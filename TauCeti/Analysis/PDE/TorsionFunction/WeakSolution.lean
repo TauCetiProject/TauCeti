@@ -26,7 +26,7 @@ that its weak formulation needs. All declarations are in the `TauCeti.PDE` names
   (`eqOn_preciseRepresentative_gradient_ballTorsionFunction`).
 * On every open set such an element solves `-Δu = 1` weakly with a scalar datum:
   `∫_Ω ∇u · ∇φ = ∫_Ω φ` for every test function `φ`
-  (`energyFormH1_ofTestFunctionₗ_eq_setIntegral_ballTorsionFunction`).
+  (`energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_ae_eq_ballTorsionFunction`).
 
 ## References
 
@@ -73,7 +73,7 @@ theorem eqOn_preciseRepresentative_gradient_ballTorsionFunction
 /-- **The torsion function solves `-Δu = 1` weakly, with a scalar datum.** On every open set `Ω`,
 an element of `H¹(Ω)` equal to the torsion function satisfies `∫_Ω ∇u · ∇φ = ∫_Ω φ` for every test
 function `φ`. -/
-theorem energyFormH1_ofTestFunctionₗ_eq_setIntegral_ballTorsionFunction
+theorem energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_ae_eq_ballTorsionFunction
     {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {u : W1p volume Ω 2}
     (hu : W1p.value u =ᵐ[volume.restrict Ω] ballTorsionFunction (Fin (n + 1)))
     (φ : 𝓓(Ω, ℝ)) :
