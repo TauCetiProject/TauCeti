@@ -306,8 +306,9 @@ theorem quasiIso_gradedCochainComplexHom_iff (f : M →ₗ[R] N)
 decompositions, the cochain map induced by a degree-preserving map `f` commuting with the
 differentials is a quasi-isomorphism exactly when every relative cycle `(x, y)`, homogeneous or
 not, with `dM x = 0` and `f x = dN y`, is a relative boundary `(dM u, f u + dN v)`. A relative
-cycle splits into homogeneous ones (`TauCeti.exists_relative_boundary_of_forall_mem_exists`), and
-the homogeneous components of a relative boundary in the right degrees are again one
+cycle splits into homogeneous ones
+(`TauCeti.exists_differential_eq_and_add_eq_of_forall_homogeneous`), and the homogeneous
+components of a relative boundary in the right degrees are again one
 (`TauCeti.exists_mem_relative_boundary_of_forall_exists`). -/
 theorem quasiIso_gradedCochainComplexHom_iff_forall_exists [DirectSum.Decomposition ℳ]
     [DirectSum.Decomposition 𝒩] (f : M →ₗ[R] N) (hf : LinearMap.IsHomogeneous f ℳ 𝒩 0)
@@ -316,8 +317,8 @@ theorem quasiIso_gradedCochainComplexHom_iff_forall_exists [DirectSum.Decomposit
         (hsqN := hsqN) f hf hcomm) ↔
       ∀ x y, dM x = 0 → f x = dN y → ∃ u v, dM u = x ∧ f u + dN v = y := by
   refine (quasiIso_gradedCochainComplexHom_iff f hf hcomm).trans
-    ⟨fun h _ _ ↦ exists_relative_boundary_of_forall_mem_exists hdeg hdegN hf
-      fun n x y hx hy hdx hxy ↦ ?_,
+    ⟨fun h _ _ ↦ exists_differential_eq_and_add_eq_of_forall_homogeneous hdeg hdegN hf
+      fun n x hx y hy hdx hxy ↦ ?_,
       fun h _ _ _ ↦ exists_mem_relative_boundary_of_forall_exists hdeg hdegN hf h⟩
   obtain ⟨u, -, v, -, huv⟩ := h (n - 1) x y (by rwa [sub_add_cancel]) hy hdx hxy
   exact ⟨u, v, huv⟩

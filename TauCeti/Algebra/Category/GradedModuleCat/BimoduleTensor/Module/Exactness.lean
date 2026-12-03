@@ -97,7 +97,7 @@ theorem bimoduleModuleTensorHomEquiv_naturality
   intro m n
   apply LinearMap.ext
   intro p
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     GradedModuleCat.bimoduleModuleTensorUnderlyingEquiv_symm_tmul]
   -- The curried functor uses bimoduleModuleTensorMap with the identity in the bimodule
   -- variable. Expose that map and the linear-map coercions for its pure-tensor equation.
