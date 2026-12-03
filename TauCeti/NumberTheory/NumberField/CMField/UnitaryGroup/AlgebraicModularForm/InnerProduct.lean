@@ -83,6 +83,8 @@ theorem levelClassNormedAddCommGroup_norm (f : V.algebraicModularFormsOfLevel ρ
     ‖f‖ = √(∑ q : DoubleCoset.Quotient (V.finiteRationalPoints :
       Set (finiteAdelicUnitaryGroup E ι)) (K : Set (finiteAdelicUnitaryGroup E ι)),
       ‖f.val.val q.out‖ ^ 2) := by
+  -- `NormedAddCommGroup.induced` takes the norm of the image by definition;
+  -- Mathlib has no separate norm lemma for this construction.
   change ‖V.levelClassEval ρ K χ f‖ = _
   simp only [PiLp.norm_eq_of_L2, levelClassEval_apply]
 
