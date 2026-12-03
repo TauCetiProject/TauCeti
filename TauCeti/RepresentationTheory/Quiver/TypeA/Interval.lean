@@ -124,6 +124,7 @@ theorem intervalRepCoord_injective (i : LineQuiver n) :
 /-- The interval generator has coordinate one on the support and zero off the support. -/
 @[simp]
 theorem intervalRepCoord_intervalRepGenerator (i : LineQuiver n) :
+    dsimp% only [Paths.of_obj]
     intervalRepCoord k a b i (intervalRepGenerator k a b i) =
       if a ≤ i ∧ i ≤ b then 1 else 0 := (rfl)
 
@@ -151,6 +152,7 @@ including in the zero spaces outside the interval. -/
 @[simp]
 theorem intervalRepCoord_smul_intervalRepGenerator (i : LineQuiver n)
     (x : (intervalRep k a b).obj ((Paths.of (LineQuiver n)).obj i)) :
+    dsimp% only [Paths.of_obj]
     intervalRepCoord k a b i x • intervalRepGenerator k a b i = x := by
   by_cases hi : a ≤ i ∧ i ≤ b
   · apply Subtype.ext
@@ -186,6 +188,7 @@ right endpoint. Coordinates outside the support are already zero. -/
 @[simp]
 theorem intervalRepCoord_map {i j : LineQuiver n} (p : Quiver.Path i j)
     (x : (intervalRep k a b).obj ((Paths.of (LineQuiver n)).obj i)) :
+    dsimp% only [Paths.of_obj]
     intervalRepCoord k a b j ((intervalRep k a b).map p x) =
       if j ≤ b then intervalRepCoord k a b i x else 0 := by
   have hij := OrientedQuiver.le_of_path_ofLinearOrder (SimpleGraph.pathGraph n) p
@@ -269,7 +272,7 @@ instance finiteDimensional_intervalRep_obj (i : LineQuiver n) :
 /-- The vertex dimension of an interval representation is the indicator of its support. -/
 @[simp]
 theorem finrank_intervalRep_obj (i : LineQuiver n) :
-    Module.finrank k ((intervalRep k a b).obj ((Paths.of (LineQuiver n)).obj i)) =
+    Module.finrank k ((intervalRep k a b).obj i) =
       if a ≤ i ∧ i ≤ b then 1 else 0 := by
   split_ifs with hi
   · exact (finrank_eq_one_iff_of_ne_zero' (intervalRepGenerator k a b i)

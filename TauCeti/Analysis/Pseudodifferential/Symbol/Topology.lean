@@ -9,7 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Topology.Algebra.UniformFilterBasis
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Topology.UniformSpace.HeineCantor
 
@@ -58,7 +58,9 @@ The main results are:
 * `TauCeti.Symbol.continuous_comp`: composition of symbols is jointly continuous, so the
   composition of two continuous parameter families is continuous (`Continuous.symbol_comp`);
   with one factor fixed it is a continuous linear map (`TauCeti.Symbol.compLeftCLM`,
-  `TauCeti.Symbol.compRightCLM`).
+  `TauCeti.Symbol.compRightCLM`);
+* `TauCeti.Symbol.continuous_smulLeft`: multiplication by a smooth function of the position, the
+  composition with a fixed symbol of order `0`, is continuous;
 * `TauCeti.Symbol.continuousOn_inclusion_of_continuousOn_mixedDeriv`: a family of symbols of
   order `m` with jointly continuous mixed derivatives and locally parameter-uniform estimates is
   continuous into the symbols of every order `m' > m`. At large frequencies the gap `m' - m` makes
@@ -705,6 +707,27 @@ theorem continuousOn_inclusion_of_continuousOn_mixedDeriv {a : Y → Symbol n V 
   · exact (hy x hx ξ hξ.le).le
 
 end FamilyContinuity
+
+section SmulLeft
+
+open scoped ContDiff
+
+/-- Multiplication `a ↦ ψ(x) a(x, ξ)` by a smooth function `ψ` of the position
+(`TauCeti.Symbol.smulLeft`) is continuous: it is the composition with a fixed symbol of
+order `0`. -/
+@[continuity, fun_prop]
+theorem continuous_smulLeft {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ) :
+    Continuous (smulLeft hψ : Symbol n V W m → Symbol n V W m) := by
+  have h : smulLeft hψ = fun a : Symbol n V W m ↦ inclusionCLM (zero_add m).le
+      (compLeftCLM (ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ W)
+        (hψ.smul contDiff_const)) a) :=
+    funext fun a ↦ Symbol.ext (funext fun p ↦ by
+      simp [coefficient_inclusion, coefficient_comp, coefficient_ofSpatial,
+        ContinuousLinearMap.smul_comp])
+  rw [h]
+  fun_prop
+
+end SmulLeft
 
 end Symbol
 
