@@ -36,7 +36,12 @@ object at `(p, q)` is the relative homology
 `Hₙ(M_{c - ε} ∪ ⋃ j, Θ j (D j ε), M_{c - ε})` of the lower sublevel with these disc bundles
 attached, for all small `ε > 0`
 (`nonempty_filteredSpaceSpectralSequence_page_two_X_iso_iUnion_negativeDiscBundle`, in the
-namespace `TauCeti.IsMorseBottFamily`). When the band contains no critical value there are no
+namespace `TauCeti.IsMorseBottFamily`). In the homological indexing
+(`TauCeti.filteredSpaceHomologicalSpectralSequence`), where the band `f⁻¹[a (p - 1), a p]` sits at
+the position `p`, this reads: the relative homology of the attachment across `c` in degree `n` is
+`E¹_{p,q}` with `p + q = n`
+(`nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_iUnion_negativeDiscBundle`, in
+the same namespace). When the band contains no critical value there are no
 pieces on the level `c`, nothing is attached, and the object is zero, as for any smooth function
 (`TauCeti.isZero_filteredSpaceSpectralSequence_page_two_X_of_forall_notMem`). When every piece is
 a point, each disc bundle is a disc of dimension the Morse index, as in Milnor's cell attachment
@@ -88,8 +93,10 @@ The identification of one band needs no compact manifold: for a Morse–Bott fun
 every compact band `f⁻¹[a q, a (q + 1)]` with a single critical value, and more generally whenever
 the critical points of a compact band lie on finitely many disjoint compact nondegenerate critical
 submanifolds on a level `c` inside it, with no global Morse–Bott family
-(`nonempty_filteredSpaceSpectralSequence_page_two_X_iso_iUnion_negativeDiscBundle`, in the
-namespace `TauCeti.SmoothEmbedding`).
+(`nonempty_filteredSpaceSpectralSequence_page_two_X_iso_iUnion_negativeDiscBundle` and its
+homological form
+`nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_iUnion_negativeDiscBundle`, in
+the namespace `TauCeti.SmoothEmbedding`).
 
 With coefficients in a field `K` of characteristic two, such as `𝔽₂`, the first page is computed
 by the critical submanifolds themselves. If the piece `S j` has index `r j`, the object at `(p, q)`
@@ -164,6 +171,9 @@ In the namespace `TauCeti.SmoothEmbedding`:
   band whose critical points lie on finitely many compact Morse–Bott submanifolds on one level, the
   first page of the spectral sequence of the sublevel filtration is the relative homology of the
   lower sublevel with their negative disc bundles attached.
+* `nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_iUnion_negativeDiscBundle`:
+  the same in the homological indexing, with this relative homology in degree `p + q` as `E¹_{p,q}`
+  for the band at the position `p`.
 
 In the namespace `TauCeti.IsMorseBottFamily`:
 
@@ -171,6 +181,9 @@ In the namespace `TauCeti.IsMorseBottFamily`:
   band of a Morse–Bott function with one critical value `c`, the first page of the spectral
   sequence of the sublevel filtration is the relative homology of the lower sublevel with the
   negative disc bundles of the critical submanifolds on the level `c` attached.
+* `nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_iUnion_negativeDiscBundle`:
+  the same in the homological indexing, with this relative homology in degree `p + q` as `E¹_{p,q}`
+  for the band at the position `p`.
 * `nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma_thomPair`: at such a band, the first
   page is the coproduct over the critical submanifolds on the level `c` of the homologies of the
   Thom pairs of their negative normal bundles.
@@ -304,6 +317,66 @@ theorem nonempty_filteredSpaceSpectralSequence_page_two_X_iso_iUnion_negativeDis
   exact ⟨filteredSpaceSpectralSequenceFirstPageXIso (Y := TopCat.of M) R
     ((sublevel_mono f).comp ha) pq pq.2 (pq.2 + 1) rfl rfl _ rfl n hpq ≪≫ e⟩
 
+/-- **The homological first page at a band of finitely many compact Morse–Bott submanifolds.**
+Let `i j : S j → M`, for `j` in a finite index type, be nondegenerate critical submanifolds of a
+smooth function `f` on a Hausdorff, second-countable, finite-dimensional, boundaryless manifold,
+each modelled on its own boundaryless model, with `S j` compact and nonempty, pairwise disjoint
+images and `f = c` along each of them. Let `g j` be a smooth fibre metric on the normal bundle of
+`i j`. Let `a : ℤ → ℝ` be monotone, with `a (p - 1) < c < a p`, such that the band
+`f⁻¹[a (p - 1), a p]` is compact and all its critical points lie on the submanifolds.
+
+Then there are smooth partial diffeomorphisms `Θ j` from the total spaces of the normal bundles to
+`M`, each defined on a neighbourhood of the zero section and sending it to `i j`, which put `f` in
+the Morse–Bott normal form `f (Θ j v) = c + ½ Hessₛ (v, v)`, and an `ε₀ > 0` with the following
+property. For every `0 < ε < ε₀` each negative disc bundle `D j ε` relative to `g j` lies in the
+source of `Θ j`, and in the homological spectral sequence of the filtration `p ↦ {f ≤ a p}`
+(`TauCeti.filteredSpaceHomologicalSpectralSequence`), the object `E¹_{p,q}` is the relative
+singular homology `H_{p+q}({f ≤ c - ε} ∪ ⋃ j, Θ j (D j ε), {f ≤ c - ε})`, for every coefficient
+object. So the relative homology of the attachment across the level `c` is `E¹` at the position
+`p` of its band, and its degree is the total degree `p + q`. -/
+theorem nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_iUnion_negativeDiscBundle
+    [T2Space M] [SecondCountableTopology M] [Finite ι] [∀ j, (J j).Boundaryless]
+    [∀ j, CompactSpace (S j)] [∀ j, Nonempty (S j)]
+    (h : ∀ j, (i j).IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
+    {a : ℤ → ℝ} (ha : Monotone a) {p : ℤ} {c : ℝ} (hc : ∀ j s, f (i j s) = c)
+    (hd : Pairwise (Disjoint on fun j ↦ range (i j))) (hcp : c ∈ Ioo (a (p - 1)) (a p))
+    (hcompact : IsCompact (f ⁻¹' Icc (a (p - 1)) (a p)))
+    (hcrit : criticalPoints I f ∩ f ⁻¹' Icc (a (p - 1)) (a p) ⊆ ⋃ j, range (i j))
+    (hdim : ∀ j, Module.finrank ℝ (P j) = Module.finrank ℝ E - Module.finrank ℝ (E' j))
+    (g : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+      ∀ j, ContMDiffRiemannianMetric (J j) ∞ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn) :
+    letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+    ∃ Θ : ∀ j, PartialDiffeomorph ((J j).prod 𝓘(ℝ, P j)) I
+        (TotalSpace (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn) M ∞,
+      (∀ j s, zeroSection (P j) (fun s ↦ (i j).isImmersion.NormalSpace s hn) s ∈ (Θ j).source) ∧
+      (∀ j s, Θ j (zeroSection (P j) (fun s ↦ (i j).isImmersion.NormalSpace s hn) s) = i j s) ∧
+      (∀ j, ∀ x ∈ (Θ j).source, f (Θ j x) = c + 2⁻¹ * (h j).normalHessian hn x.proj x.snd x.snd) ∧
+      ∃ ε₀ > 0, ∀ ε ∈ Ioo 0 ε₀,
+        (∀ j, (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε ⊆ (Θ j).source) ∧
+        ∀ {A : Type v} [Category.{w} A] [Abelian A] [HasCoproducts.{u} A] (R : A) (q : ℤ)
+          (n : ℕ), p + q = n →
+            Nonempty (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of M) R
+                ((sublevel_mono f).comp ha)).page 1).X (p, q) ≅
+              (TopPair.ofInclusion (X := TopCat.of M) (subset_union_left :
+                {y | f y ≤ c - ε} ⊆ {y | f y ≤ c - ε} ∪
+                  ⋃ j, Θ j '' (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε)
+                ).singularHomology R n) := by
+  obtain ⟨Θ, hΘz, hΘi, hΘf, ε₀, hε₀, hmain⟩ :=
+    nonempty_singularHomology_sublevelPair_iso_iUnion_negativeDiscBundle hn h hfs hc hd hcp.1
+      hcp.2 hcompact hcrit hdim g
+  refine ⟨Θ, hΘz, hΘi, hΘf, ε₀, hε₀, fun ε hε ↦ ?_⟩
+  obtain ⟨hD, hiso⟩ := hmain ε hε
+  refine ⟨hD, fun {A} _ _ _ R q n hpq ↦ ?_⟩
+  obtain ⟨e⟩ := hiso R n
+  exact ⟨filteredSpaceHomologicalSpectralSequenceFirstPageXIso (Y := TopCat.of M) R
+    ((sublevel_mono f).comp ha) p q (p - 1) p rfl rfl n hpq ≪≫ e⟩
+
 end SmoothEmbedding
 
 namespace IsMorseBottFamily
@@ -368,6 +441,68 @@ theorem nonempty_filteredSpaceSpectralSequence_page_two_X_iso_iUnion_negativeDis
   obtain ⟨e⟩ := hiso R n
   exact ⟨filteredSpaceSpectralSequenceFirstPageXIso (Y := TopCat.of M) R
     ((sublevel_mono f).comp ha) pq pq.2 (pq.2 + 1) rfl rfl _ rfl n hpq ≪≫ e⟩
+
+/-- **The homological first page of the critical-band spectral sequence of a Morse–Bott
+function.** Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function
+(`TauCeti.IsMorseBottFamily`) on a Hausdorff second-countable boundaryless manifold, not
+necessarily compact, with pieces modelled on boundaryless models, and let `g j` be a smooth fibre
+metric on the normal bundle of `i j`. Let `a : ℤ → ℝ` be monotone, and let `a (p - 1) < c < a p` be
+such that the band `f⁻¹[a (p - 1), a p]` is compact and every critical point of `f` in it lies on
+the level `c`. Index the pieces on that level by `{j // ∀ s, f (i j s) = c}`.
+
+Then there are smooth partial diffeomorphisms `Θ j` from the total spaces of the normal bundles of
+these pieces to `M`, each defined on a neighbourhood of the zero section and sending it to `i j`,
+which put `f` in the Morse–Bott normal form `f (Θ j v) = c + ½ Hessₛ (v, v)`, and an `ε₀ > 0` with
+the following property. For every `0 < ε < ε₀` each negative disc bundle `D j ε` relative to `g j`
+lies in the source of `Θ j`, and in the homological spectral sequence of the filtration
+`p ↦ {f ≤ a p}` (`TauCeti.filteredSpaceHomologicalSpectralSequence`), the object `E¹_{p,q}` is the
+relative singular homology `H_{p+q}({f ≤ c - ε} ∪ ⋃ j, Θ j (D j ε), {f ≤ c - ε})`, for every
+coefficient object. So the relative homology of the attachment across the level `c` is `E¹` at the
+position `p` of its band, and its degree is the total degree `p + q`. -/
+theorem nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_iUnion_negativeDiscBundle
+    [T2Space M] [SecondCountableTopology M] [∀ j, (J j).Boundaryless]
+    (h : IsMorseBottFamily i f) {a : ℤ → ℝ} (ha : Monotone a) {p : ℤ} {c : ℝ}
+    (hc : c ∈ Ioo (a (p - 1)) (a p)) (hcompact : IsCompact (f ⁻¹' Icc (a (p - 1)) (a p)))
+    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc (a (p - 1)) (a p) → f x = c)
+    (hdim : ∀ j, Module.finrank ℝ (P j) = Module.finrank ℝ E - Module.finrank ℝ (E' j))
+    (g : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+      ∀ j, ContMDiffRiemannianMetric (J j) ∞ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn) :
+    letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+    ∃ Θ : ∀ j : {j // ∀ s, f (i j s) = c}, PartialDiffeomorph ((J j).prod 𝓘(ℝ, P j)) I
+        (TotalSpace (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn) M ∞,
+      (∀ (j : {j // ∀ s, f (i j s) = c}) s,
+        zeroSection (P j) (fun s ↦ (i j).isImmersion.NormalSpace s hn) s ∈ (Θ j).source) ∧
+      (∀ (j : {j // ∀ s, f (i j s) = c}) s,
+        Θ j (zeroSection (P j) (fun s ↦ (i j).isImmersion.NormalSpace s hn) s) = i j s) ∧
+      (∀ j : {j // ∀ s, f (i j s) = c}, ∀ x ∈ (Θ j).source, f (Θ j x) =
+        c + 2⁻¹ * (h.isNondegenerateCriticalSubmanifold j).normalHessian hn x.proj x.snd x.snd) ∧
+      ∃ ε₀ > 0, ∀ ε ∈ Ioo 0 ε₀,
+        (∀ j : {j // ∀ s, f (i j s) = c},
+          (h.isNondegenerateCriticalSubmanifold j).negativeDiscBundle hn (P j)
+            (g j).toRiemannianMetric ε ⊆ (Θ j).source) ∧
+        ∀ {A : Type v} [Category.{w} A] [Abelian A] [HasCoproducts.{u} A] (R : A) (q : ℤ)
+          (n : ℕ), p + q = n →
+            Nonempty (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of M) R
+                ((sublevel_mono f).comp ha)).page 1).X (p, q) ≅
+              (TopPair.ofInclusion (X := TopCat.of M) (subset_union_left :
+                {y | f y ≤ c - ε} ⊆ {y | f y ≤ c - ε} ∪
+                  ⋃ j, Θ j '' (h.isNondegenerateCriticalSubmanifold j).negativeDiscBundle hn
+                    (P j) (g j).toRiemannianMetric ε)).singularHomology R n) := by
+  obtain ⟨Θ, hΘz, hΘi, hΘf, ε₀, hε₀, hmain⟩ :=
+    h.nonempty_singularHomology_sublevelPair_iso_iUnion_negativeDiscBundle hn hc.1 hc.2 hcompact
+      hcrit hdim g
+  refine ⟨Θ, hΘz, hΘi, hΘf, ε₀, hε₀, fun ε hε ↦ ?_⟩
+  obtain ⟨hD, hiso⟩ := hmain ε hε
+  refine ⟨hD, fun {A} _ _ _ R q n hpq ↦ ?_⟩
+  obtain ⟨e⟩ := hiso R n
+  exact ⟨filteredSpaceHomologicalSpectralSequenceFirstPageXIso (Y := TopCat.of M) R
+    ((sublevel_mono f).comp ha) p q (p - 1) p rfl rfl n hpq ≪≫ e⟩
 
 end IsMorseBottFamily
 
