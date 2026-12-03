@@ -5,26 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Ideal.Cotangent
 public import TauCeti.RingTheory.Extension.SquareZero.Basic
 import Mathlib.RingTheory.Ideal.Span
 
 /-!
 # Square-zero extensions from quotients by squared kernels
 
-For an `A`-algebra map `θ : R →ₐ[A] B` of commutative rings, `R ⧸ (ker θ)²` projects to `B` with
-square-zero kernel. When `θ` is surjective and `θ μ = 0`, multiplication by `μ` descends to
-`B →+ R ⧸ (ker θ)²`, compatible with the quotient action. When `ker θ = Ideal.span {ξ}` with `ξ`
+For a surjective `A`-algebra map `θ : R →ₐ[A] B` of commutative rings and `μ ∈ ker θ`,
+multiplication by `μ` descends to an additive map `B →+ R ⧸ (ker θ)²` compatible with the
+projection `θ.kerSquareLift : R ⧸ (ker θ)² →ₐ[A] B`. When `ker θ = Ideal.span {ξ}` with `ξ`
 regular and `IsUnit (θ τ)`, multiplication by `ξ * τ` identifies `B` with the kernel, assembling
 `R ⧸ (ker θ)²` into a `TauCeti.SquareZeroExtension A B B`.
 
 ## Main definitions and results
 
-* `TauCeti.SquareZeroExtension.quotientSqProj`, `quotientSqProj_mk`, `quotientSqProj_surjective`,
-  `ker_quotientSqProj_sq`: the projection `R ⧸ (ker θ)² →ₐ[A] B`, its surjectivity when `θ` is
-  surjective, and its square-zero kernel.
 * `TauCeti.SquareZeroExtension.quotientSqMul`, `quotientSqMul_apply`,
-  `quotientSqProj_quotientSqMul`, `mul_quotientSqMul`, `quotientSqMul_eq_mk_mul_iff`: the additive
+  `kerSquareLift_quotientSqMul`, `mul_quotientSqMul`, `quotientSqMul_eq_mk_mul_iff`: the additive
   map `B →+ R ⧸ (ker θ)²` induced by multiplication by `μ ∈ ker θ` and its kernel-generator
   characterization when `ker θ = Ideal.span {ξ}` with `ξ` regular.
 * `TauCeti.SquareZeroExtension.ofPrincipalKer`, `ofPrincipalKer_π`, `ofPrincipalKer_ι_apply`: the
@@ -35,8 +32,7 @@ regular and `IsUnit (θ τ)`, multiplication by `ξ * τ` identifies `B` with th
 
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-`src/Lib/PadicComparison/HodgeTate/GenericFibre.lean` (`New.Variety.PadicTest.thickeningProj`,
-`New.Variety.PadicTest.ker_thickeningProj_sq`, `New.Variety.thickeningOver.mulMu`,
+`src/Lib/PadicComparison/HodgeTate/GenericFibre.lean` (`New.Variety.thickeningOver.mulMu`,
 `New.Variety.thickeningOver.mulMu_proj_mul`, `New.Variety.thickeningOver.exact_mulMu_proj`).
 -/
 
@@ -51,45 +47,18 @@ namespace TauCeti.SquareZeroExtension
 variable {A : Type u} {R : Type w} {B : Type v} [CommRing A] [CommRing R] [CommRing B]
   [Algebra A R] [Algebra A B]
 
-/-- The `A`-algebra homomorphism `R ⧸ (ker θ)² →ₐ[A] B` induced by `θ : R →ₐ[A] B`. -/
-def quotientSqProj (θ : R →ₐ[A] B) : R ⧸ RingHom.ker θ ^ 2 →ₐ[A] B :=
-  Ideal.Quotient.liftₐ (RingHom.ker θ ^ 2) θ fun _ ha ↦
-    Ideal.pow_le_self (by decide : 2 ≠ 0) ha
-
-@[simp]
-theorem quotientSqProj_mk (θ : R →ₐ[A] B) (x : R) :
-    quotientSqProj θ (Ideal.Quotient.mk _ x) = θ x := by
-  dsimp only [quotientSqProj, Ideal.Quotient.liftₐ]
-  exact Ideal.Quotient.lift_mk _ _ _
-
-theorem quotientSqProj_surjective {θ : R →ₐ[A] B} (hθ : Function.Surjective θ) :
-    Function.Surjective (quotientSqProj θ) :=
-  fun b ↦ let ⟨x, hx⟩ := hθ b; ⟨Ideal.Quotient.mk _ x, hx⟩
-
-/-- The kernel of `R ⧸ (ker θ)² → B` has square zero. -/
-theorem ker_quotientSqProj_sq (θ : R →ₐ[A] B) :
-    RingHom.ker (quotientSqProj θ) ^ 2 = ⊥ := by
-  rw [eq_bot_iff, pow_two (RingHom.ker (quotientSqProj θ)), Ideal.mul_le]
-  intro a ha b hb
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
-  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective b
-  rw [Ideal.mem_bot, ← map_mul, Ideal.Quotient.eq_zero_iff_mem, pow_two]
-  exact Ideal.mul_mem_mul
-    (RingHom.mem_ker.mpr ((quotientSqProj_mk θ x).symm.trans (RingHom.mem_ker.mp ha)))
-    (RingHom.mem_ker.mpr ((quotientSqProj_mk θ y).symm.trans (RingHom.mem_ker.mp hb)))
-
 section Mul
 
 variable (θ : R →ₐ[A] B) (hθ : Function.Surjective θ) (μ : R) (hμ : θ μ = 0)
 
 /-- For surjective `θ : R →ₐ[A] B` and `μ ∈ ker θ`, the map `B →+ R ⧸ (ker θ)²`, `θ x ↦ ⟦μ * x⟧`. -/
-def quotientSqMul : B →+ R ⧸ RingHom.ker θ ^ 2 :=
+def quotientSqMul : B →+ R ⧸ RingHom.ker (θ : R →+* B) ^ 2 :=
   θ.toAddMonoidHom.liftOfSurjective hθ
-    ⟨(Ideal.Quotient.mkₐ A (RingHom.ker θ ^ 2)).toAddMonoidHom.comp
+    ⟨(Ideal.Quotient.mkₐ A (RingHom.ker (θ : R →+* B) ^ 2)).toAddMonoidHom.comp
       (AddMonoidHom.mulLeft μ), fun _ hx ↦ by
       rw [AddMonoidHom.mem_ker]
       exact Ideal.Quotient.eq_zero_iff_mem.mpr
-        (pow_two (RingHom.ker θ) ▸ Ideal.mul_mem_mul (RingHom.mem_ker.mpr hμ)
+        (pow_two (RingHom.ker (θ : R →+* B)) ▸ Ideal.mul_mem_mul (RingHom.mem_ker.mpr hμ)
           (RingHom.mem_ker.mpr hx))⟩
 
 @[simp]
@@ -97,19 +66,21 @@ theorem quotientSqMul_apply (x : R) :
     quotientSqMul θ hθ μ hμ (θ x) = Ideal.Quotient.mk _ (μ * x) :=
   AddMonoidHom.liftOfRightInverse_comp_apply ..
 
-@[simp]
-theorem quotientSqProj_quotientSqMul (t : B) :
-    quotientSqProj θ (quotientSqMul θ hθ μ hμ t) = 0 := by
+/-- The image of `quotientSqMul` lies in the kernel of `AlgHom.kerSquareLift`. -/
+theorem kerSquareLift_quotientSqMul (t : B) :
+    θ.kerSquareLift (quotientSqMul θ hθ μ hμ t) = 0 := by
   obtain ⟨x, rfl⟩ := hθ t
-  rw [quotientSqMul_apply, quotientSqProj_mk, map_mul, hμ, zero_mul]
+  rw [quotientSqMul_apply]
+  exact (AlgHom.kerSquareLift_mk θ (μ * x)).trans (by rw [map_mul, hμ, zero_mul])
 
-/-- Multiplication in `R ⧸ (ker θ)²` acts on `quotientSqMul` through `quotientSqProj`. -/
-theorem mul_quotientSqMul (b : R ⧸ RingHom.ker θ ^ 2) (t : B) :
-    b * quotientSqMul θ hθ μ hμ t = quotientSqMul θ hθ μ hμ (quotientSqProj θ b * t) := by
+/-- Multiplication in `R ⧸ (ker θ)²` acts on `quotientSqMul` through `AlgHom.kerSquareLift`. -/
+theorem mul_quotientSqMul (b : R ⧸ RingHom.ker (θ : R →+* B) ^ 2) (t : B) :
+    b * quotientSqMul θ hθ μ hμ t = quotientSqMul θ hθ μ hμ (θ.kerSquareLift b * t) := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective b
   obtain ⟨y, rfl⟩ := hθ t
-  rw [quotientSqProj_mk, ← map_mul, quotientSqMul_apply, quotientSqMul_apply, ← map_mul,
-    mul_left_comm]
+  have hx : θ.kerSquareLift (Ideal.Quotient.mk (RingHom.ker (θ : R →+* B) ^ 2) x) = θ x :=
+    AlgHom.kerSquareLift_mk θ x
+  rw [hx, ← map_mul, quotientSqMul_apply, quotientSqMul_apply, ← map_mul, mul_left_comm]
 
 end Mul
 
@@ -121,7 +92,8 @@ theorem quotientSqMul_eq_mk_mul_iff {θ : R →ₐ[A] B} (hθ : Function.Surject
         (by rw [map_mul, RingHom.mem_ker.mp (hker.symm ▸ Ideal.mem_span_singleton_self ξ),
           zero_mul]) a = Ideal.Quotient.mk _ (ξ * y) ↔ θ τ * a = θ y := by
   obtain ⟨x, rfl⟩ := hθ a
-  rw [quotientSqMul_apply, Ideal.Quotient.eq, hker, Ideal.span_singleton_pow,
+  have hker' : RingHom.ker (θ : R →+* B) = Ideal.span {ξ} := hker
+  rw [quotientSqMul_apply, Ideal.Quotient.eq, hker', Ideal.span_singleton_pow,
     Ideal.mem_span_singleton, pow_two, mul_assoc, ← mul_sub, hξ.left.dvd_cancel_left,
     ← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker, map_sub, map_mul, sub_eq_zero]
 
@@ -134,9 +106,9 @@ variable (θ : R →ₐ[A] B) (hθ : Function.Surjective θ) {ξ τ : R}
 then `R ⧸ (ker θ)²` is a square-zero extension of `B` by `B` over `A` via `ξ * τ`. -/
 @[expose]
 def ofPrincipalKer : SquareZeroExtension.{w} A B B where
-  Ring := R ⧸ RingHom.ker θ ^ 2
-  π := quotientSqProj θ
-  π_surjective := quotientSqProj_surjective hθ
+  Ring := R ⧸ RingHom.ker (θ : R →+* B) ^ 2
+  π := θ.kerSquareLift
+  π_surjective := Ideal.Quotient.lift_surjective_of_surjective _ _ hθ
   ι := quotientSqMul θ hθ (ξ * τ)
     (by rw [map_mul, RingHom.mem_ker.mp (hker.symm ▸ Ideal.mem_span_singleton_self ξ), zero_mul])
   ι_injective := (injective_iff_map_eq_zero _).mpr fun a ha ↦ by
@@ -146,7 +118,7 @@ def ofPrincipalKer : SquareZeroExtension.{w} A B B where
     exact hτ.mul_right_eq_zero.mp h0
   exact b := by
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective b
-    refine ⟨fun hr ↦ ?_, fun ⟨a, ha⟩ ↦ ha ▸ quotientSqProj_quotientSqMul θ hθ (ξ * τ) _ a⟩
+    refine ⟨fun hr ↦ ?_, fun ⟨a, ha⟩ ↦ ha ▸ kerSquareLift_quotientSqMul θ hθ (ξ * τ) _ a⟩
     have hr' : r ∈ Ideal.span {ξ} := hker ▸ RingHom.mem_ker.mpr hr
     obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.mp hr'
     obtain ⟨u, hu⟩ := hτ
@@ -155,7 +127,7 @@ def ofPrincipalKer : SquareZeroExtension.{w} A B B where
   mul_ι := mul_quotientSqMul θ hθ (ξ * τ) _
 
 @[simp]
-theorem ofPrincipalKer_π : (ofPrincipalKer θ hθ hker hξ hτ).π = quotientSqProj θ := rfl
+theorem ofPrincipalKer_π : (ofPrincipalKer θ hθ hker hξ hτ).π = θ.kerSquareLift := rfl
 
 @[simp]
 theorem ofPrincipalKer_ι_apply (x : R) :
