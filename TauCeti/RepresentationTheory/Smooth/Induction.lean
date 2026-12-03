@@ -177,6 +177,12 @@ theorem indFunctor_obj_ρ_apply_val_val (X : SmoothRep.{max v w} A H) (g : G)
     (f : ((indFunctor A H).obj X).obj) (x : G) :
     ((((indFunctor A H).obj X).obj.ρ g) f).val.val x = f.val.val (x * g) := (rfl)
 
+/-- Two vectors of `Ind_H^G σ` are equal if they are equal as functions on `G`. -/
+@[ext]
+theorem indFunctor_obj_ext {X : SmoothRep.{max v w} A H} {f f' : ((indFunctor A H).obj X).obj}
+    (h : ∀ g, f.val.val g = f'.val.val g) : f = f' :=
+  Subtype.ext (Subtype.ext (funext h))
+
 variable (A H)
 
 /-- Smooth induction preserves addition of morphisms. -/
@@ -187,10 +193,45 @@ instance additive_indFunctor : (indFunctor.{u, v, w} A H).Additive where
     rw [(ι A G).map_add (f := (indFunctor A H).map f) (g := (indFunctor A H).map k)]
     apply Rep.hom_ext
     ext x
-    apply Subtype.ext
-    apply Subtype.ext
-    funext g
+    refine indFunctor_obj_ext fun g ↦ ?_
     simp [h, Rep.add_hom]
+
+variable {A} in
+/-- **Evaluation at `1`**, the `H`-map `Ind_H^G σ → σ`. Over a commutative ring it corresponds to
+the identity of `Ind_H^G σ` under Frobenius reciprocity (`resIndHomEquiv_symm_apply`). -/
+noncomputable def indEvalOne (Y : SmoothRep.{max v w} A H) :
+    Rep.res H.subtype ((indFunctor A H).obj Y).obj ⟶ Y.obj :=
+  Rep.ofHom ⟨LinearMap.proj 1 ∘ₗ (Y.obj.ρ.coindV H.subtype).subtype ∘ₗ
+      (Y.obj.ρ.coind H.subtype).smoothVectors.toSubmodule.subtype, fun h ↦ by
+    ext f
+    simpa using f.val.property h 1⟩
+
+variable {A H}
+
+/-- Evaluation at `1` sends `f` to `f 1`. -/
+theorem indEvalOne_hom_apply (Y : SmoothRep.{max v w} A H)
+    (f : ((indFunctor A H).obj Y).obj) : (indEvalOne H Y).hom f = f.val.val 1 :=
+  (rfl)
+
+/-- **Evaluation at `1` is nonzero on every nonzero subrepresentation of `Ind_H^G σ`.** -/
+theorem eq_bot_of_forall_mem_indEvalOne_eq_zero (Y : SmoothRep.{max v w} A H)
+    (P : Subrepresentation ((indFunctor A H).obj Y).obj.ρ)
+    (hP : ∀ f ∈ P, (indEvalOne H Y).hom f = 0) : P = ⊥ := by
+  ext f
+  refine ⟨fun hf ↦ Subrepresentation.mem_bot.2 ?_,
+    fun hf ↦ (Subrepresentation.mem_bot.1 hf) ▸ P.toSubmodule.zero_mem⟩
+  ext g
+  -- The value of `f` at `g` is the value at `1` of its translate `g • f`, which lies in `P`.
+  have h := hP _ (P.apply_mem_toSubmodule g hf)
+  rw [indEvalOne_hom_apply, indFunctor_obj_ρ_apply_val_val, one_mul] at h
+  simpa using h
+
+/-- **Evaluation at `1` on `Ind_H^G σ` is surjective** when `G` is nonarchimedean. -/
+theorem indEvalOne_surjective [NonarchimedeanGroup G] (Y : SmoothRep.{max v w} A H) :
+    Function.Surjective (indEvalOne H Y).hom := fun v ↦ by
+  obtain ⟨f, hf, hf1⟩ := Y.obj.ρ.exists_mem_smoothVectors_coind_val_one_eq
+    (Representation.IsSmooth.isOpen_stabilizer v)
+  exact ⟨⟨f, hf⟩, (indEvalOne_hom_apply Y _).trans hf1⟩
 
 end Induction
 
@@ -206,9 +247,7 @@ instance linear_indFunctor : (indFunctor.{u, v, w} A H).Linear A where
     rw [(ι A G).map_smul r ((indFunctor A H).map f)]
     apply Rep.hom_ext
     ext x
-    apply Subtype.ext
-    apply Subtype.ext
-    funext g
+    refine indFunctor_obj_ext fun g ↦ ?_
     simp [h, Rep.smul_hom]
 
 variable {A H}
@@ -217,102 +256,56 @@ variable {A H}
 smooth representation `σ` of `H`, an `H`-map `f : π|_H → σ` corresponds to the `G`-map
 `v ↦ (g ↦ f (π g v))` into `Ind_H^G σ`; conversely a `G`-map `F` into `Ind_H^G σ` corresponds to
 `v ↦ F v 1`. It is the restriction–coinduction reciprocity `Rep.resCoindHomEquiv`, followed by
-corestriction to the smooth vectors. -/
+the adjunction `smoothPartAdjunction` between the inclusion of smooth representations and the
+smooth part. -/
 noncomputable def resIndHomEquiv (X : SmoothRep.{max v w} A G) (Y : SmoothRep.{max v w} A H) :
-    (Rep.res H.subtype X.obj ⟶ Y.obj) ≃ (X ⟶ (indFunctor A H).obj Y) where
-  toFun f := ObjectProperty.homMk <| Rep.ofHom <|
-    (Rep.resCoindHomEquiv.{w} H.subtype X.obj Y.obj f).hom.liftSmoothVectors
-  invFun F := (Rep.resCoindHomEquiv.{w} H.subtype X.obj Y.obj).symm <|
-    Rep.ofHom <| (Y.obj.ρ.coind H.subtype).smoothVectors.subtype.comp F.hom.hom
-  left_inv f := by
-    rw [← LinearEquiv.symm_apply_apply (Rep.resCoindHomEquiv.{w} H.subtype X.obj Y.obj) f]
-    ext x
-    simp
-  right_inv F := by
-    apply ObjectProperty.hom_ext
-    ext
-    -- `Rep.resCoindHomEquiv` and its lemmas need their first universe given explicitly.
-    simp only [ObjectProperty.homMk_hom, Rep.hom_ofHom, Rep.resCoindHomEquiv_apply.{w},
-      Representation.IntertwiningMap.toLinearMap_apply,
-      Representation.IntertwiningMap.coe_liftSmoothVectors_apply]
-    simp only [Rep.resCoindToHom_hom_apply_coe.{u, v, v, w},
-      Rep.resCoindHomEquiv_symm_hom_apply.{u, v, v, w}, Rep.hom_ofHom,
-      Representation.IntertwiningMap.comp_apply, Subrepresentation.coe_subtype]
-    rw [Rep.hom_comm_apply, indFunctor_obj_ρ_apply_val_val, one_mul]
+    (Rep.res H.subtype X.obj ⟶ Y.obj) ≃ (X ⟶ (indFunctor A H).obj Y) :=
+  (Rep.resCoindHomEquiv.{w} H.subtype X.obj Y.obj).toEquiv.trans
+    ((smoothPartAdjunction A G).homEquiv X (Rep.coind H.subtype Y.obj))
 
 /-- Frobenius reciprocity sends an `H`-map `f : π|_H → σ` to `v ↦ (g ↦ f (π g v))`. -/
 theorem resIndHomEquiv_apply_hom_hom_apply_val_val {X : SmoothRep.{max v w} A G}
     {Y : SmoothRep.{max v w} A H} (f : Rep.res H.subtype X.obj ⟶ Y.obj) (x : X.obj) (g : G) :
     ((resIndHomEquiv X Y f).hom.hom x).val.val g = f.hom (X.obj.ρ g x) := by
-  simp [resIndHomEquiv, Rep.resCoindHomEquiv_apply.{w},
-    Rep.resCoindToHom_hom_apply_coe.{u, v, v, w}]
+  rw [resIndHomEquiv, Equiv.trans_apply, Adjunction.homEquiv_unit]
+  simp [Rep.resCoindHomEquiv_apply.{w}, Rep.resCoindToHom_hom_apply_coe.{u, v, v, w}]
 
 /-- Inverse Frobenius reciprocity evaluates at `1`: a `G`-map `F : π → Ind_H^G σ` corresponds
 to the `H`-map `v ↦ F v 1`. -/
 theorem resIndHomEquiv_symm_apply_hom_apply {X : SmoothRep.{max v w} A G}
     {Y : SmoothRep.{max v w} A H} (F : X ⟶ (indFunctor A H).obj Y) (x : X.obj) :
     ((resIndHomEquiv X Y).symm F).hom x = (F.hom.hom x).val.val 1 := by
-  simp [resIndHomEquiv]
+  rw [resIndHomEquiv, Equiv.symm_trans_apply, Adjunction.homEquiv_counit]
+  simp
 
 /-- Frobenius reciprocity is natural in the representation `π` of `G`. -/
 theorem resIndHomEquiv_symm_comp {X' X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A H}
     (f : X' ⟶ X) (F : X ⟶ (indFunctor A H).obj Y) :
     (resIndHomEquiv X' Y).symm (f ≫ F) =
       Rep.resMap H.subtype f.hom ≫ (resIndHomEquiv X Y).symm F := by
-  ext x
-  -- The lemmas about `resIndHomEquiv` need their universe `w` given explicitly, since it only
-  -- occurs inside `max v w`.
-  simp only [Rep.hom_comp, Representation.IntertwiningMap.toLinearMap_apply,
-    Representation.IntertwiningMap.comp_apply, resIndHomEquiv_symm_apply_hom_apply.{u, v, w},
-    ObjectProperty.FullSubcategory.comp_hom, Rep.resMap_hom_apply]
+  rw [resIndHomEquiv, resIndHomEquiv, Equiv.symm_trans_apply, Equiv.symm_trans_apply,
+    Adjunction.homEquiv_naturality_left_symm]
+  exact (Rep.resCoindAdjunction.{w} A H.subtype).homEquiv_naturality_left_symm _ _
 
 /-- Frobenius reciprocity is natural in the representation `σ` of `H`. -/
 theorem resIndHomEquiv_comp {X : SmoothRep.{max v w} A G} {Y Y' : SmoothRep.{max v w} A H}
     (f : Rep.res H.subtype X.obj ⟶ Y.obj) (g : Y ⟶ Y') :
     resIndHomEquiv X Y' (f ≫ g.hom) = resIndHomEquiv X Y f ≫ (indFunctor A H).map g := by
+  simp only [resIndHomEquiv, Equiv.trans_apply]
+  refine (congrArg _ ((Rep.resCoindAdjunction.{w} A H.subtype).homEquiv_naturality_right
+    f g.hom)).trans <| ((smoothPartAdjunction A G).homEquiv_naturality_right _ _).trans ?_
+  -- The smooth part of postcomposition with `g` is smooth induction of `g`.
+  congr 1
   apply ObjectProperty.hom_ext
-  ext x g'
-  simp only [Representation.IntertwiningMap.toLinearMap_apply,
-    ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp,
-    Representation.IntertwiningMap.comp_apply, indFunctor_map_hom_hom_apply_val_val.{u, v, w},
-    resIndHomEquiv_apply_hom_hom_apply_val_val.{u, v, w}]
-
-variable (H) in
-/-- **Evaluation at `1`**, the `H`-map `Ind_H^G σ → σ`. It corresponds to the identity of
-`Ind_H^G σ` under Frobenius reciprocity. -/
-noncomputable def indEvalOne (Y : SmoothRep.{max v w} A H) :
-    Rep.res H.subtype ((indFunctor A H).obj Y).obj ⟶ Y.obj :=
-  (resIndHomEquiv _ Y).symm (𝟙 _)
-
-/-- Evaluation at `1` sends `f` to `f 1`. -/
-theorem indEvalOne_hom_apply (Y : SmoothRep.{max v w} A H)
-    (f : ((indFunctor A H).obj Y).obj) : (indEvalOne H Y).hom f = f.val.val 1 :=
-  resIndHomEquiv_symm_apply_hom_apply _ f
+  ext
+  simp
 
 /-- Inverse Frobenius reciprocity is composition with evaluation at `1`. -/
 theorem resIndHomEquiv_symm_apply {X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A H}
     (F : X ⟶ (indFunctor A H).obj Y) :
     (resIndHomEquiv X Y).symm F = Rep.resMap H.subtype F.hom ≫ indEvalOne H Y := by
-  rw [indEvalOne, ← resIndHomEquiv_symm_comp, Category.comp_id]
-
-/-- **Evaluation at `1` is nonzero on every nonzero subrepresentation of `Ind_H^G σ`.** -/
-theorem eq_bot_of_forall_mem_indEvalOne_eq_zero (Y : SmoothRep.{max v w} A H)
-    (P : Subrepresentation ((indFunctor A H).obj Y).obj.ρ)
-    (hP : ∀ f ∈ P, (indEvalOne H Y).hom f = 0) : P = ⊥ := by
-  ext f
-  refine ⟨fun hf ↦ Subrepresentation.mem_bot.2 (Subtype.ext (Subtype.ext (funext fun g ↦ ?_))),
-    fun hf ↦ (Subrepresentation.mem_bot.1 hf) ▸ P.toSubmodule.zero_mem⟩
-  -- The value of `f` at `g` is the value at `1` of its translate `g • f`, which lies in `P`.
-  have h := hP _ (P.apply_mem_toSubmodule g hf)
-  rw [indEvalOne_hom_apply, indFunctor_obj_ρ_apply_val_val, one_mul] at h
-  simpa using h
-
-/-- **Evaluation at `1` on `Ind_H^G σ` is surjective** when `G` is nonarchimedean. -/
-theorem indEvalOne_surjective [NonarchimedeanGroup G] (Y : SmoothRep.{max v w} A H) :
-    Function.Surjective (indEvalOne H Y).hom := fun v ↦ by
-  obtain ⟨f, hf, hf1⟩ := Y.obj.ρ.exists_mem_smoothVectors_coind_val_one_eq
-    (Representation.IsSmooth.isOpen_stabilizer v)
-  exact ⟨⟨f, hf⟩, (indEvalOne_hom_apply Y _).trans hf1⟩
+  ext x
+  exact resIndHomEquiv_symm_apply_hom_apply F x
 
 end Frobenius
 
