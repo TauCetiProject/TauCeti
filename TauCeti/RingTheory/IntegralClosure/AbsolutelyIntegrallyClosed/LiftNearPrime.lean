@@ -10,12 +10,10 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.RingTheory.MvPolynomial.Tower
-import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.IntegralClosure.ExtendAlgHom
+import TauCeti.RingTheory.Localization.FinitePresentation
 
 /-!
 # Lifting integral morphisms near a prime of an absolutely integrally closed ring
@@ -53,7 +51,9 @@ public section
 
 namespace TauCeti.IsAbsolutelyIntegrallyClosed
 
-open Function Ideal MvPolynomial
+open Ideal
+
+universe u
 
 /-- **Lifting a ring homomorphism along an integral, finitely presented map near a prime.**
 Let `A` be an absolutely integrally closed commutative ring and `p` a prime ideal of `A` such that
@@ -61,7 +61,7 @@ Let `A` be an absolutely integrally closed commutative ring and `p` a prime idea
 homomorphism `f : R →+* B` and any `g : R →+* A` with `ker f ≤ ker g`, there exist `a ∉ p` and a
 ring homomorphism `v : B →+* Localization.Away a` such that
 `v.comp f = (algebraMap A (Localization.Away a)).comp g`. -/
-theorem exists_ringHom_lift_away {R B A : Type*} [CommRing R] [CommRing B] [CommRing A]
+theorem exists_ringHom_lift_away {R B A : Type u} [CommRing R] [CommRing B] [CommRing A]
     [IsAbsolutelyIntegrallyClosed A] (p : Ideal A) [p.IsPrime] [IsDomain (Localization.AtPrime p)]
     (f : R →+* B) (g : R →+* A) (hf_int : f.IsIntegral) (hf_fp : f.FinitePresentation)
     (hker : RingHom.ker f ≤ RingHom.ker g) :
@@ -71,42 +71,30 @@ theorem exists_ringHom_lift_away {R B A : Type*} [CommRing R] [CommRing B] [Comm
   let κ : A →+* K := algebraMap A K
   obtain ⟨φ, hφ⟩ := f.exists_ringHom_comp_eq_of_isIntegral (κ.comp g) hf_int
     (hker.trans fun _ hx ↦ by simp [RingHom.mem_ker.mp hx])
-  algebraize [f]
-  obtain ⟨N, π, h_surj, rel, h_ker⟩ := hf_fp.out
-  have h_range (i : Fin N) : ∃ r : A, κ r = φ (π (X i)) := by
-    obtain ⟨q, hq_monic, hq_eval⟩ := (hφ ▸ (hf_int (π (X i))).map φ).of_comp
-    exact (exists_isRoot_of_eval₂_eq_zero κ hq_monic hq_eval).imp fun _ ↦ And.right
-  choose r hr using h_range
-  let θ : MvPolynomial (Fin N) R →+* A := eval₂Hom g r
-  have h_comm : κ.comp θ = φ.comp π.toRingHom := MvPolynomial.ringHom_ext
-    (fun c ↦ by simpa [θ, RingHom.algebraMap_toAlgebra] using (RingHom.congr_fun hφ c).symm)
-    (fun i ↦ by simpa [θ] using hr i)
-  have h_loc (x : rel) : algebraMap A (Localization.AtPrime p) (θ x.val) = 0 :=
-    IsFractionRing.injective (Localization.AtPrime p) K <| by
-      have hx : π x.val = 0 := RingHom.mem_ker.mp (h_ker.le (subset_span x.property))
-      rw [map_zero, ← IsScalarTower.algebraMap_apply A (Localization.AtPrime p) K]
-      exact (RingHom.congr_fun h_comm x.val).trans (by simp [hx])
-  obtain ⟨⟨a, ha⟩, h_mul⟩ := (IsLocalizedModule.pi p.primeCompl (fun _ : rel ↦
-      Algebra.linearMap A (Localization.AtPrime p))).exists_of_eq (x₁ := fun x : rel ↦ θ x.val)
-    (x₂ := 0) (funext fun x ↦ by simpa using h_loc x)
-  let ψ : A →+* Localization.Away a := algebraMap A (Localization.Away a)
-  have h_kill : ∀ x, π x = 0 → ψ (θ x) = 0 := fun x hx ↦ by
-    have h_le : span (rel : Set _) ≤ RingHom.ker (ψ.comp θ) := span_le.mpr fun y hy ↦ by
-      have h_ay : a * θ y = 0 := by simpa [Pi.zero_apply] using congrFun h_mul ⟨y, hy⟩
-      exact (IsLocalization.Away.algebraMap_isUnit a).mul_right_eq_zero.mp
-        (by rw [RingHom.comp_apply, ← map_mul, h_ay, map_zero])
-    exact RingHom.mem_ker.mp (h_le (h_ker.ge (RingHom.mem_ker.mpr hx)))
-  let v : B →+* Localization.Away a := RingHom.liftOfRightInverse π.toRingHom (surjInv h_surj)
-    (rightInverse_surjInv h_surj) ⟨ψ.comp θ, h_kill⟩
-  refine ⟨a, ha, v, RingHom.ext fun c ↦ ?_⟩
-  simpa [v, θ, RingHom.algebraMap_toAlgebra] using RingHom.liftOfRightInverse_comp_apply
-    π.toRingHom (surjInv h_surj) (rightInverse_surjInv h_surj) ⟨ψ.comp θ, h_kill⟩ (C c)
+  have h_mem (b : B) : ∃ x : Localization.AtPrime p, algebraMap _ K x = φ b := by
+    obtain ⟨q, hq_monic, hq_eval⟩ := (hφ ▸ (hf_int b).map φ).of_comp
+    obtain ⟨r, -, hr⟩ := exists_isRoot_of_eval₂_eq_zero κ hq_monic hq_eval
+    exact ⟨algebraMap A _ r, by rwa [← IsScalarTower.algebraMap_apply A (Localization.AtPrime p) K]⟩
+  choose g' hg' using h_mem
+  have hinj := IsFractionRing.injective (Localization.AtPrime p) K
+  let ψ : B →+* Localization.AtPrime p :=
+    { toFun := g'
+      map_one' := hinj (by simp [hg'])
+      map_mul' := fun x y ↦ hinj (by simp [hg'])
+      map_zero' := hinj (by simp [hg'])
+      map_add' := fun x y ↦ hinj (by simp [hg']) }
+  have hψ : ψ.comp f = (algebraMap A (Localization.AtPrime p)).comp g := RingHom.ext fun x ↦
+    hinj <| by
+      simpa [ψ, hg', κ, IsScalarTower.algebraMap_apply A (Localization.AtPrime p) K] using
+        RingHom.congr_fun hφ x
+  obtain ⟨⟨a, ha⟩, v, hv, -⟩ := f.exists_factorization_localizationAway hf_fp p.primeCompl g ψ hψ
+  exact ⟨a, ha, v, hv⟩
 
 /-- **Lifting a `k`-algebra homomorphism along an integral, finitely presented map near a prime.**
 The `k`-algebra version of `exists_ringHom_lift_away`. -/
-theorem exists_algHom_lift_away {k R B A : Type*} [CommSemiring k] [CommRing R] [Algebra k R]
-    [CommRing B] [Algebra k B] [CommRing A] [Algebra k A] [IsAbsolutelyIntegrallyClosed A]
-    (p : Ideal A) [p.IsPrime] [IsDomain (Localization.AtPrime p)]
+theorem exists_algHom_lift_away {k : Type*} {R B A : Type u} [CommSemiring k] [CommRing R]
+    [Algebra k R] [CommRing B] [Algebra k B] [CommRing A] [Algebra k A]
+    [IsAbsolutelyIntegrallyClosed A] (p : Ideal A) [p.IsPrime] [IsDomain (Localization.AtPrime p)]
     (f : R →ₐ[k] B) (g : R →ₐ[k] A) (hf_int : f.toRingHom.IsIntegral)
     (hf_fp : f.toRingHom.FinitePresentation) (hker : RingHom.ker f ≤ RingHom.ker g) :
     ∃ a ∉ p, ∃ v : B →ₐ[k] Localization.Away a,
@@ -123,7 +111,7 @@ Suppose `b : G → ι → B` is a finite family of tuples whose images under lin
 equal `f ∘ x` with `g ∘ x` generating the unit ideal of `A`. Under the hypotheses of
 `exists_algHom_lift_away`, there exist `a ∉ p`, indices `i : G → ι`, and a `k`-algebra homomorphism
 `v : B →ₐ[k] Localization.Away a` lifting `g` along `f` with `v (b σ (i σ))` a unit for all `σ`. -/
-theorem exists_algHom_lift_away_isUnit_coord {k R B A G ι κ : Type*} [CommSemiring k]
+theorem exists_algHom_lift_away_isUnit_coord {k G ι κ : Type*} {R B A : Type u} [CommSemiring k]
     [CommRing R] [Algebra k R] [CommRing B] [Algebra k B] [CommRing A] [Algebra k A]
     [IsAbsolutelyIntegrallyClosed A] [Finite G] [Fintype ι]
     (p : Ideal A) [hp : p.IsPrime] [IsDomain (Localization.AtPrime p)]
@@ -165,14 +153,14 @@ theorem exists_algHom_lift_away_isUnit_coord {k R B A G ι κ : Type*} [CommSemi
   have h_unit_a' := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away a') a'
   rw [map_mul, map_prod, IsUnit.mul_iff, IsUnit.prod_univ_iff] at h_unit_a'
   let ψ : Localization.Away a →ₐ[k] Localization.Away a' :=
-    { IsLocalization.Away.lift a h_unit_a'.1 with
-      commutes' := fun c ↦ by
-        rw [IsScalarTower.algebraMap_apply k A, IsScalarTower.algebraMap_apply k A]
-        exact IsLocalization.Away.lift_eq a h_unit_a'.1 (algebraMap k A c) }
+    IsLocalization.Away.liftAlgHom (f := IsScalarTower.toAlgHom k A (Localization.Away a'))
+      a h_unit_a'.1
   refine ⟨a', p.primeCompl.mul_mem ha (p.primeCompl.prod_mem fun σ _ ↦ hr σ), i, ψ.comp v₀,
-    AlgHom.ext fun c ↦ by simpa [ψ] using congrArg ψ (AlgHom.congr_fun hv₀ c), fun σ ↦ ?_⟩
+    AlgHom.ext fun c ↦ by
+      simpa [ψ, IsLocalization.Away.liftAlgHom] using congrArg ψ (AlgHom.congr_fun hv₀ c),
+    fun σ ↦ ?_⟩
   have h_eq : ψ (algebraMap A _ (s σ)) * ψ (v₀ (b σ (i σ))) = algebraMap A _ (r σ) := by
-    simpa [ψ, map_mul] using congrArg ψ (hs σ)
+    simpa [ψ, IsLocalization.Away.liftAlgHom, map_mul] using congrArg ψ (hs σ)
   exact isUnit_of_mul_isUnit_right (h_eq.symm ▸ h_unit_a'.2 σ)
 
 end TauCeti.IsAbsolutelyIntegrallyClosed
