@@ -20,9 +20,6 @@ spectrum through that counit, then use the spectrum-points equivalence. No finit
 or smoothness hypothesis is needed.
 
 The naturality calculation is `TauCeti.CommHopfAlgCat.mapMulEquiv_mapValue`.
-The lemmas `CommHopfAlgCat.pointsFunctor_mul_apply`, `CommHopfAlgCat.pointsFunctor_one_apply`, and
-`CommHopfAlgCat.pointsFunctor_inv_apply` compute the group laws of
-`TauCeti.CommHopfAlgCat.pointsFunctor` using comultiplication, counit, and antipode, respectively.
 -/
 
 public section
@@ -76,40 +73,3 @@ theorem algebraPointsFunctorIsoCoordinatePointsFunctor_inv_app_apply
     (_root_.CommHopfAlgCat.pointsFunctorIsoAlgebraPointsFunctor_hom_app_apply _ A p)
 
 end TauCeti.AffineGroupSchemeCat
-
-namespace _root_.CommHopfAlgCat
-
-open WithConv
-
-universe v w
-
-variable {R : Type u} [CommRing R]
-
--- Rewrite before simplifying subterms, which can reduce away the functor-object presentation.
-
-/-- Multiplication of `A`-points is convolution: apply the tensor product lift of
-`f.ofConv` and `g.ofConv` to the comultiplication of `h`. On each pure tensor
-this lift multiplies the two evaluations (Milne, Algebraic Groups, §3.5). -/
-@[simp↓]
-lemma pointsFunctor_mul_apply (H : _root_.CommHopfAlgCat.{v} R) (A : CommAlgCat.{w} R)
-    (f g : (TauCeti.CommHopfAlgCat.pointsFunctor.obj (op H)).obj A) (h : H) :
-    (f * g).ofConv h =
-      Algebra.TensorProduct.lift f.ofConv g.ofConv (fun _ _ ↦ .all ..)
-        (Coalgebra.comul (R := R) h) :=
-  AlgHom.convMul_apply f g h
-
-/-- The identity `A`-point evaluates by the counit followed by the structure map of `A`. -/
-@[simp↓]
-lemma pointsFunctor_one_apply (H : _root_.CommHopfAlgCat.{v} R) (A : CommAlgCat.{w} R) (h : H) :
-    (1 : (TauCeti.CommHopfAlgCat.pointsFunctor.obj (op H)).obj A).ofConv h =
-      algebraMap R A (Coalgebra.counit h) :=
-  AlgHom.convOne_apply (A := A) h
-
-/-- The inverse of an `A`-point `f` evaluates by applying the antipode before `f`. -/
-@[simp↓]
-lemma pointsFunctor_inv_apply (H : _root_.CommHopfAlgCat.{v} R) (A : CommAlgCat.{w} R)
-    (f : (TauCeti.CommHopfAlgCat.pointsFunctor.obj (op H)).obj A) (h : H) :
-    (f⁻¹).ofConv h = f.ofConv (HopfAlgebraStruct.antipode R h) :=
-  WithConv.algHom_inv_apply f h
-
-end _root_.CommHopfAlgCat
