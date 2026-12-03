@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.MeasuredSets
 public import Mathlib.MeasureTheory.Measure.NullMeasurable
-public import Mathlib.Topology.MetricSpace.Isometry
+public import TauCeti.Topology.MetricSpace.Isometry.SeparationQuotient
 
 /-!
 # Finite-measure sets and completion
@@ -47,16 +47,6 @@ def MeasuredSets.toCompletion (s : MeasuredSets μ) : MeasuredSets μ.completion
 theorem MeasuredSets.coe_toCompletion (s : MeasuredSets μ) :
     (s.toCompletion : Set (NullMeasurableSpace α μ)) = (s : Set α) := (rfl)
 
-/-- The separation quotient map induced by an isometry is an isometry. -/
-private theorem isometry_separationQuotient_map {X Y : Type*} [PseudoEMetricSpace X]
-    [PseudoEMetricSpace Y] {f : X → Y} (hf : Isometry f) :
-    Isometry (SeparationQuotient.map f) := by
-  intro x y
-  obtain ⟨x, rfl⟩ := SeparationQuotient.surjective_mk x
-  obtain ⟨y, rfl⟩ := SeparationQuotient.surjective_mk y
-  simp only [SeparationQuotient.map_mk hf.uniformContinuous, SeparationQuotient.edist_mk,
-    hf.edist_eq]
-
 /-- Inclusion into the completed measurable sets preserves the symmetric-difference distance. -/
 theorem MeasuredSets.isometry_toCompletion : Isometry (MeasuredSets.toCompletion (μ := μ)) := by
   intro s t
@@ -75,7 +65,7 @@ theorem MeasuredSets.inseparable_toCompletion_iff (s : MeasuredSets μ)
 /-- The inclusion of measurable sets induces an isometry on their separation quotients. -/
 theorem MeasuredSets.isometry_map_toCompletion :
     Isometry (SeparationQuotient.map (MeasuredSets.toCompletion (μ := μ))) :=
-  isometry_separationQuotient_map MeasuredSets.isometry_toCompletion
+  MeasuredSets.isometry_toCompletion.separationQuotient_map
 
 /-- Every completed measurable set has an original measurable representative modulo null sets,
 so inclusion is onto on separation quotients. -/
@@ -150,7 +140,7 @@ theorem Measure.inseparable_toCompletionFiniteMeasuredSets_iff (μ : Measure α)
 /-- The inclusion of finite-measure sets induces an isometry on their separation quotients. -/
 theorem Measure.isometry_map_toCompletionFiniteMeasuredSets (μ : Measure α) :
     Isometry (SeparationQuotient.map μ.toCompletionFiniteMeasuredSets) :=
-  isometry_separationQuotient_map μ.isometry_toCompletionFiniteMeasuredSets
+  μ.isometry_toCompletionFiniteMeasuredSets.separationQuotient_map
 
 /-- Every completed finite-measure set has an original measurable representative modulo null
 sets, so inclusion is onto on separation quotients. -/
