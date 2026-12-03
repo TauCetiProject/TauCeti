@@ -348,12 +348,8 @@ theorem homDuality_functor (a b : WalkingAdjunction) :
 theorem homDuality_inverse (a b : WalkingAdjunction) :
     (homDuality a b).inverse = dualHomInverse a b := (rfl)
 
-/-- Cell reversal is full on every walking-adjunction hom-category. -/
-instance (a b : WalkingAdjunction) : (dualHom a b).Full :=
-  (homDuality a b).toEquivalence.full_functor
-
-/-- Cell reversal is faithful on every walking-adjunction hom-category. -/
-instance (a b : WalkingAdjunction) : (dualHom a b).Faithful :=
-  (homDuality a b).toEquivalence.faithful_functor
+/-- Cell reversal is an isomorphism on every walking-adjunction hom-category. -/
+instance (a b : WalkingAdjunction) : (dualHom a b).IsIso :=
+  (homDuality a b).isIso_functor
 
 end TauCeti.WalkingAdjunction
