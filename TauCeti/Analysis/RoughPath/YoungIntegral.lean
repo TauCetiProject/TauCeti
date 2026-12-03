@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # The Young integral
@@ -44,9 +44,11 @@ differentiable and `Y` is continuous, the Young integral is the Riemann integral
 * `TauCeti.youngIntegral_eq_intervalIntegral_of_hasDerivAt` and
   `TauCeti.youngIntegral_eq_intervalIntegral`: the Young integral of a `C¹` integrator is the
   Riemann integral.
-* `TauCeti.youngIntegral_add_youngIntegral_eq_mul_sub_of_hasDerivAt`: integration by parts for
-  scalar paths, from consistency and Mathlib's interval-integral product rule
-  `intervalIntegral.integral_deriv_mul_eq_sub_of_hasDerivAt`.
+* `HolderOnWith.norm_mul_increment_sub_le`: for paths on a common set with Hölder constants
+  `Cx`, `Cy` and exponents `α`, `β`, the product increment differs from the sum of the two
+  left-point increments by at most `Cx * Cy * dist v u ^ (α + β)` for `u, v` in the set.
+* `TauCeti.youngIntegral_add_youngIntegral_eq_mul_sub`: integration by parts for real paths with
+  Hölder exponents summing to more than one, `∫_s^t Y dX + ∫_s^t X dY = X t * Y t - X s * Y s`.
 
 ## References
 
@@ -260,35 +262,54 @@ theorem youngIntegral_eq_intervalIntegral {a b : ℝ} {X : ℝ → E} {Y : ℝ �
 
 end Consistency
 
-/-- Integration by parts for real Young integrals on an ordered interval `[s, t]`. The paths
-`X` and `Y` are continuous on `[s, t]`, with derivatives `X'` and `Y'` on `(s, t)` that
-extend continuously to `[s, t]`. Scalar integrands act by `ContinuousLinearMap.mul ℝ ℝ`. -/
-theorem youngIntegral_add_youngIntegral_eq_mul_sub_of_hasDerivAt {X Y X' Y' : ℝ → ℝ}
-    {s t : ℝ} (hst : s ≤ t) (hXc : ContinuousOn X (Icc s t)) (hYc : ContinuousOn Y (Icc s t))
-    (hX : ∀ r ∈ Ioo s t, HasDerivAt X (X' r) r) (hY : ∀ r ∈ Ioo s t, HasDerivAt Y (Y' r) r)
-    (hX' : ContinuousOn X' (Icc s t)) (hY' : ContinuousOn Y' (Icc s t)) :
+/-- For real paths `X` and `Y` that are Hölder on `S` with constants `Cx`, `Cy` and exponents
+`α`, `β`, the sum of the two left-point increments approximates the product increment between
+`u, v ∈ S` with error at most `Cx * Cy * dist v u ^ (α + β)`. -/
+theorem _root_.HolderOnWith.norm_mul_increment_sub_le {X Y : ℝ → ℝ} {S : Set ℝ}
+    {Cx Cy α β : ℝ≥0} (hX : HolderOnWith Cx α X S) (hY : HolderOnWith Cy β Y S)
+    {u v : ℝ} (hu : u ∈ S) (hv : v ∈ S) :
+    ‖X v * Y v - X u * Y u - (Y u * (X v - X u) + X u * (Y v - Y u))‖ ≤
+      Cx * Cy * dist v u ^ ((α : ℝ) + β) := by
+  have hXuv := hX.dist_le hv hu
+  have hYuv := hY.dist_le hv hu
+  rw [dist_eq_norm] at hXuv hYuv
+  have hcross : X v * Y v - X u * Y u - (Y u * (X v - X u) + X u * (Y v - Y u)) =
+      (X v - X u) * (Y v - Y u) := by ring
+  rw [hcross, norm_mul, Real.rpow_add_of_nonneg dist_nonneg α.coe_nonneg β.coe_nonneg,
+    mul_mul_mul_comm]
+  exact mul_le_mul hXuv hYuv (norm_nonneg _) ((norm_nonneg _).trans hXuv)
+
+/-- Integration by parts for real Young integrals on an ordered interval `[s, t]`: if `X` and
+`Y` are Hölder with exponents summing to more than one, the sum of the two Young integrals
+is the increment of their product. Scalar integrands act by `ContinuousLinearMap.mul ℝ ℝ`. -/
+theorem youngIntegral_add_youngIntegral_eq_mul_sub {X Y : ℝ → ℝ} {s t : ℝ} {Cx Cy α β : ℝ≥0}
+    (hst : s ≤ t) (hαβ : 1 < (α : ℝ) + β) (hX : HolderOnWith Cx α X (Icc s t))
+    (hY : HolderOnWith Cy β Y (Icc s t)) :
     youngIntegral X (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (Y r)) s t +
-      youngIntegral Y (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (X r)) s t =
-        X t * Y t - X s * Y s := by
-  have hYmul : ContinuousOn (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (Y r)) (Icc s t) :=
-    (ContinuousLinearMap.mul ℝ ℝ).continuous.comp_continuousOn hYc
-  have hXmul : ContinuousOn (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (X r)) (Icc s t) :=
-    (ContinuousLinearMap.mul ℝ ℝ).continuous.comp_continuousOn hXc
-  rw [youngIntegral_eq_intervalIntegral_of_hasDerivAt hst hXc hX hX' hYmul,
-    youngIntegral_eq_intervalIntegral_of_hasDerivAt hst hYc hY hY' hXmul]
-  simp only [ContinuousLinearMap.mul_apply']
-  have hYX' : IntervalIntegrable (fun r ↦ Y r * X' r) MeasureTheory.volume s t :=
-    (hYc.mul hX').intervalIntegrable_of_Icc hst
-  have hXY' : IntervalIntegrable (fun r ↦ X r * Y' r) MeasureTheory.volume s t :=
-    (hXc.mul hY').intervalIntegrable_of_Icc hst
-  rw [← intervalIntegral.integral_add hYX' hXY']
-  simp_rw [mul_comm (Y _) (X' _)]
-  apply intervalIntegral.integral_deriv_mul_eq_sub_of_hasDerivAt
-  · rwa [uIcc_of_le hst]
-  · rwa [uIcc_of_le hst]
-  · simpa only [min_eq_left hst, max_eq_right hst] using hX
-  · simpa only [min_eq_left hst, max_eq_right hst] using hY
-  · exact hX'.intervalIntegrable_of_Icc hst
-  · exact hY'.intervalIntegrable_of_Icc hst
+      youngIntegral Y (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (X r)) s t = X t * Y t - X s * Y s := by
+  have hmul {Z : ℝ → ℝ} {C γ : ℝ≥0} (hZ : HolderOnWith C γ Z (Icc s t)) :
+      HolderOnWith C γ (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (Z r)) (Icc s t) := by
+    intro u hu v hv
+    simpa only [← ContinuousLinearMap.coe_mulₗᵢ, (ContinuousLinearMap.mulₗᵢ ℝ ℝ).isometry.edist_eq]
+      using hZ u hu v hv
+  obtain ⟨hXYadd, hXYerr⟩ := youngIntegral_holder hαβ hX (hmul hY)
+  obtain ⟨hYXadd, hYXerr⟩ := youngIntegral_holder (by rwa [add_comm]) hY (hmul hX)
+  let Ξ (u v : ℝ) := Y u * (X v - X u) + X u * (Y v - Y u)
+  trans sewing Ξ s t
+  · refine eq_sewing (Ξ := Ξ) (I := fun u v ↦
+      youngIntegral X (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (Y r)) u v +
+        youngIntegral Y (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (X r)) u v)
+      (K := (Cx * Cy + Cy * Cx) / (1 - 2 ^ (1 - ((α : ℝ) + β)))) hαβ ?_ ?_ le_rfl hst le_rfl
+    · intro u v w hu huv hvw hw
+      rw [hXYadd u v w hu huv hvw hw, hYXadd u v w hu huv hvw hw, add_add_add_comm]
+    · intro u v hu huv hv
+      simp only [ContinuousLinearMap.mul_apply', add_comm (β : ℝ) α] at hYXerr
+      simpa only [Ξ, ContinuousLinearMap.mul_apply', add_div, add_mul, add_sub_add_comm] using
+        norm_add_le_of_le (hXYerr u v hu huv hv) (hYXerr u v hu huv hv)
+  · refine (eq_sewing (Ξ := Ξ) (I := fun u v ↦ X v * Y v - X u * Y u)
+      (K := (Cx : ℝ) * Cy) hαβ (fun _ _ _ _ _ _ _ ↦ by abel) ?_ le_rfl hst le_rfl).symm
+    intro u v hu huv hv
+    simpa only [Ξ, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr huv)] using
+      HolderOnWith.norm_mul_increment_sub_le hX hY ⟨hu, huv.trans hv⟩ ⟨hu.trans huv, hv⟩
 
 end TauCeti
