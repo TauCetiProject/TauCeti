@@ -41,23 +41,11 @@ lemma resolutionStage_add (n m : ℕ) :
     rw [Nat.add_succ, resolutionStage_succ, ih, resolutionStage_succ]
     exact Functor.assoc _ _ _
 
-/-- Objectwise splitting of a resolution into its inner and outer blocks. -/
-lemma resolutionStage_add_obj (n m : ℕ) (X : C) :
-    (G.resolutionStage (n + m)).obj X =
-      (G.resolutionStage m).obj ((G.resolutionStage n).obj X) :=
-  congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add n m)
-
 /-- Block splitting when an additional length belongs to the inner block. -/
 lemma resolutionStage_add_offset (n m k : ℕ) :
     G.resolutionStage (n + m + k) = G.resolutionStage (n + k) ⋙ G.resolutionStage m := by
   rw [Nat.add_right_comm n m k]
   exact G.resolutionStage_add (n + k) m
-
-/-- Objectwise block splitting when an additional length belongs to the inner block. -/
-lemma resolutionStage_add_offset_obj (n m k : ℕ) (X : C) :
-    (G.resolutionStage (n + m + k)).obj X =
-      (G.resolutionStage m).obj ((G.resolutionStage (n + k)).obj X) :=
-  congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add_offset n m k)
 
 /-- A face in the inner block is mapped by the outer iterate. The displayed
 transports identify the source and target resolution stages with their splits. -/
@@ -89,8 +77,8 @@ lemma resolutionFace_add_inner (n m : ℕ) (i : Fin (n + 1)) :
     -- Default transparency unfolds the endpoints `(resolutionStage (k + 1)).obj`
     -- to `G.obj ((resolutionStage k).obj _)` here and in the analogous inductions below.
     congr! (transparency := .default) (closePre := false) (closePost := false) 1
-    · exact G.resolutionStage_add_offset_obj n m 1 X
-    · exact G.resolutionStage_add_obj n m X
+    · exact Functor.congr_obj (G.resolutionStage_add_offset n m 1) X
+    · exact Functor.congr_obj (G.resolutionStage_add n m) X
     · exact ih
 
 /-- A degeneracy in the inner block is mapped by the outer iterate. -/
@@ -120,8 +108,8 @@ lemma resolutionDegeneracy_add_inner (n m : ℕ) (i : Fin (n + 1)) :
         Functor.hcongr_hom (G.resolutionStage_succ m) ((G.resolutionDegeneracy n i).app X)
     refine HEq.trans ?_ hm.symm
     congr! (transparency := .default) (closePre := false) (closePost := false) 1
-    · exact G.resolutionStage_add_offset_obj n m 1 X
-    · exact G.resolutionStage_add_offset_obj n m 2 X
+    · exact Functor.congr_obj (G.resolutionStage_add_offset n m 1) X
+    · exact Functor.congr_obj (G.resolutionStage_add_offset n m 2) X
     · exact ih
 
 /-- A face in the outer block is evaluated at the inner iterate. This includes
@@ -139,7 +127,7 @@ lemma resolutionFace_add_outer (n m : ℕ) (i : Fin (m + 1)) :
   | zero =>
     obtain rfl : i = 0 := Fin.eq_zero i
     simp only [Nat.add_zero, Fin.val_zero, Fin.mk_zero, resolutionFace_zero_app]
-    exact congr_arg_heq (fun Y ↦ G.ε.app Y) (G.resolutionStage_add_obj n 0 X)
+    exact congr_arg_heq (fun Y ↦ G.ε.app Y) (Functor.congr_obj (G.resolutionStage_add n 0) X)
   | succ m ih =>
     induction i using Fin.cases with
     | zero =>
@@ -147,15 +135,15 @@ lemma resolutionFace_add_outer (n m : ℕ) (i : Fin (m + 1)) :
       rw [hi]
       simp only [Nat.add_succ, resolutionFace_zero_app]
       congr 1
-      exact G.resolutionStage_add_obj n (m + 1) X
+      exact Functor.congr_obj (G.resolutionStage_add n (m + 1)) X
     | succ i =>
       have hi : (⟨i.succ.val, by omega⟩ : Fin (n + (m + 1) + 1)) =
           (⟨i.val, by omega⟩ : Fin (n + m + 1)).succ := rfl
       rw [hi]
       simp only [Nat.add_succ, resolutionFace_succ_app]
       congr! (transparency := .default) (closePre := false) (closePost := false) 1
-      · exact G.resolutionStage_add_obj n (m + 1) X
-      · exact G.resolutionStage_add_obj n m X
+      · exact Functor.congr_obj (G.resolutionStage_add n (m + 1)) X
+      · exact Functor.congr_obj (G.resolutionStage_add n m) X
       · exact ih i
 
 /-- A degeneracy in the outer block is evaluated at the inner iterate. -/
@@ -172,7 +160,7 @@ lemma resolutionDegeneracy_add_outer (n m : ℕ) (i : Fin (m + 1)) :
   | zero =>
     obtain rfl : i = 0 := Fin.eq_zero i
     simp only [Nat.add_zero, Fin.val_zero, Fin.mk_zero, resolutionDegeneracy_zero_app]
-    exact congr_arg_heq (fun Y ↦ G.δ.app Y) (G.resolutionStage_add_obj n 0 X)
+    exact congr_arg_heq (fun Y ↦ G.δ.app Y) (Functor.congr_obj (G.resolutionStage_add n 0) X)
   | succ m ih =>
     induction i using Fin.cases with
     | zero =>
@@ -180,15 +168,15 @@ lemma resolutionDegeneracy_add_outer (n m : ℕ) (i : Fin (m + 1)) :
       rw [hi]
       simp only [Nat.add_succ, resolutionDegeneracy_zero_app]
       congr 1
-      exact G.resolutionStage_add_obj n (m + 1) X
+      exact Functor.congr_obj (G.resolutionStage_add n (m + 1)) X
     | succ i =>
       have hi : (⟨i.succ.val, by omega⟩ : Fin (n + (m + 1) + 1)) =
           (⟨i.val, by omega⟩ : Fin (n + m + 1)).succ := rfl
       rw [hi]
       simp only [Nat.add_succ, resolutionDegeneracy_succ_app]
       congr! (transparency := .default) (closePre := false) (closePost := false) 1
-      · exact G.resolutionStage_add_obj n (m + 1) X
-      · exact G.resolutionStage_add_obj n (m + 2) X
+      · exact Functor.congr_obj (G.resolutionStage_add n (m + 1)) X
+      · exact Functor.congr_obj (G.resolutionStage_add n (m + 2)) X
       · exact ih i
 
 /-- Collapsing a resolution on a sum first collapses the outer block, then
@@ -208,7 +196,7 @@ lemma resolutionCounit_add (n m : ℕ) :
     exact (heq_of_eq (Category.id_comp ((G.resolutionCounit n).app X))).symm
   | succ m ih =>
     simp only [Nat.add_succ, resolutionCounit_succ_app]
-    have h := G.resolutionStage_add_obj n m X
+    have h := Functor.congr_obj (G.resolutionStage_add n m) X
     exact (heq_comp (congrArg G.obj h) h rfl
       (congr_arg_heq (fun Y ↦ G.ε.app Y) h) ih).trans
       (heq_of_eq (Category.assoc _ _ _)).symm
