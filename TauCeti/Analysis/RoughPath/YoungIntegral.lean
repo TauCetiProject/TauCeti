@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # The Young integral
@@ -44,6 +45,8 @@ differentiable and `Y` is continuous, the Young integral is the Riemann integral
 * `TauCeti.youngIntegral_eq_intervalIntegral_of_hasDerivAt` and
   `TauCeti.youngIntegral_eq_intervalIntegral`: the Young integral of a `C¹` integrator is the
   Riemann integral.
+* `TauCeti.youngIntegral_add_youngIntegral_eq_mul_sub`: integration by parts for real paths with
+  Hölder exponents summing to more than one, `∫_s^t Y dX + ∫_s^t X dY = X t * Y t - X s * Y s`.
 
 ## References
 
@@ -256,5 +259,37 @@ theorem youngIntegral_eq_intervalIntegral {a b : ℝ} {X : ℝ → E} {Y : ℝ �
     (hX.continuous_deriv le_rfl).continuousOn (hY.mono (Icc_subset_Icc hs ht))
 
 end Consistency
+
+/-- Integration by parts for real Young integrals on an ordered interval `[s, t]`: if `X` and
+`Y` are Hölder with exponents summing to more than one, the sum of the two Young integrals
+is the increment of their product. Scalar integrands act by `ContinuousLinearMap.mul ℝ ℝ`. -/
+theorem youngIntegral_add_youngIntegral_eq_mul_sub {X Y : ℝ → ℝ} {s t : ℝ} {Cx Cy α β : ℝ≥0}
+    (hst : s ≤ t) (hαβ : 1 < (α : ℝ) + β) (hX : HolderOnWith Cx α X (Icc s t))
+    (hY : HolderOnWith Cy β Y (Icc s t)) :
+    youngIntegral X (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (Y r)) s t +
+      youngIntegral Y (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (X r)) s t = X t * Y t - X s * Y s := by
+  have hmul {Z : ℝ → ℝ} {C γ : ℝ≥0} (hZ : HolderOnWith C γ Z (Icc s t)) :
+      HolderOnWith C γ (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (Z r)) (Icc s t) := by
+    simpa only [Function.comp_def, ContinuousLinearMap.coe_mulₗᵢ] using
+      (ContinuousLinearMap.mulₗᵢ ℝ ℝ).isometry.comp_holderOnWith hZ
+  obtain ⟨hXYadd, hXYerr⟩ := youngIntegral_holder hαβ hX (hmul hY)
+  obtain ⟨hYXadd, hYXerr⟩ := youngIntegral_holder (by rwa [add_comm]) hY (hmul hX)
+  let Ξ (u v : ℝ) := Y u * (X v - X u) + X u * (Y v - Y u)
+  trans sewing Ξ s t
+  · refine eq_sewing (Ξ := Ξ) (I := fun u v ↦
+      youngIntegral X (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (Y r)) u v +
+        youngIntegral Y (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (X r)) u v)
+      (K := (Cx * Cy + Cy * Cx) / (1 - 2 ^ (1 - ((α : ℝ) + β)))) hαβ ?_ ?_ le_rfl hst le_rfl
+    · intro u v w hu huv hvw hw
+      rw [hXYadd u v w hu huv hvw hw, hYXadd u v w hu huv hvw hw, add_add_add_comm]
+    · intro u v hu huv hv
+      simp only [ContinuousLinearMap.mul_apply', add_comm (β : ℝ) α] at hYXerr
+      simpa only [Ξ, ContinuousLinearMap.mul_apply', add_div, add_mul, add_sub_add_comm] using
+        norm_add_le_of_le (hXYerr u v hu huv hv) (hYXerr u v hu huv hv)
+  · refine (eq_sewing (Ξ := Ξ) (I := fun u v ↦ X v * Y v - X u * Y u)
+      (K := (Cx : ℝ) * Cy) hαβ (fun _ _ _ _ _ _ _ ↦ by abel) ?_ le_rfl hst le_rfl).symm
+    intro u v hu huv hv
+    simpa only [Ξ, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr huv)] using
+      HolderOnWith.norm_mul_increment_sub_le hX hY ⟨hu, huv.trans hv⟩ ⟨hu.trans huv, hv⟩
 
 end TauCeti
