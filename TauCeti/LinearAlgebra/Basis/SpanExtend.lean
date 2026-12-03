@@ -118,11 +118,8 @@ theorem exists_basis_sumElim_of_span_eq {W : Submodule K V} [Module.Finite K W] 
   let y' : ι → W := fun i ↦ ⟨y i, hyW i⟩
   have hy' : LinearIndependent K y' := hy.of_comp W.subtype
   have hS' : Submodule.span K (W.subtype ⁻¹' S) = ⊤ := by
-    apply Submodule.map_injective_of_injective W.injective_subtype
-    rw [Submodule.map_span, Set.image_preimage_eq_of_subset, hS, Submodule.map_top,
-      Submodule.range_subtype]
-    rw [Submodule.coe_subtype, Subtype.range_coe_subtype]
-    exact hS ▸ Submodule.subset_span
+    subst W
+    exact Submodule.span_span_coe_preimage
   obtain ⟨n', z', b, hz', hbl, hbr, h_rank⟩ := hy'.exists_basis_sumElim_of_span_eq_top hS'
   exact ⟨n', fun j ↦ (z' j : V), b, hz', fun i ↦ congrArg Subtype.val (hbl i),
     fun j ↦ congrArg Subtype.val (hbr j), h_rank⟩
