@@ -18,7 +18,10 @@ The construction uses the existing isomorphism torsors and extension of structur
 Composition, identity and inversion are morphisms of sheaves; their laws hold on every object
 of the slice. Evaluation at its terminal object gives `ChangeBandFiber`, a groupoid with the
 positive coefficient action, simply transitive on parallel arrows, and the comparison functor
-`toChangeBandFiber`. Transport of the extended sheaves in their endpoints (`changeBandHomMap`) is
+`toChangeBandFiber`. Translation of the identity identifies the coefficients with every automorphism
+group (`changeBandFiberAutEquiv`). The comparison functor is essentially surjective, and fully
+faithful along an isomorphism of coefficient sheaves (`fullyFaithfulToChangeBandFiber`).
+Transport of the extended sheaves in their endpoints (`changeBandHomMap`) is
 composition with the images of the transporting arrows.
 
 The object and arrow universes of the site and the fibres remain independent. In particular
@@ -865,6 +868,40 @@ instance isPretransitive_changeBandFiber (x y : b.ChangeBandFiber φ U) :
     exact ⟨a, (ChangeBandFiber.homEquiv b φ x y).injective
       ((ChangeBandFiber.homEquiv_smul b φ a s).trans hg)⟩
 
+/-- The automorphisms of an object of the changed-band fibre over `U` are the coefficients `B(U)`,
+acting by translation of the identity. -/
+def changeBandFiberAutEquiv (x : b.ChangeBandFiber φ U) :
+    Multiplicative (B.obj.obj (op U)) ≃* Aut x :=
+  MulEquiv.ofBijective
+    ({ toFun := fun a ↦ .of
+        { hom := a • 𝟙 x
+          inv := a⁻¹ • 𝟙 x
+          hom_inv_id := by simp
+          inv_hom_id := by simp }
+       map_one' := by
+         ext
+         simp
+       map_mul' := fun a c ↦ by
+         ext
+         simp [mul_smul] } : Multiplicative (B.obj.obj (op U)) →* Aut x)
+    ⟨fun _ _ h ↦ b.changeBandFiber_smul_left_injective φ (𝟙 x) congr($(h).asIso.hom), fun e ↦ by
+      obtain ⟨a, ha⟩ := MulAction.exists_smul_eq (Multiplicative (B.obj.obj (op U))) (𝟙 x)
+        e.asIso.hom
+      exact ⟨a, Aut.ext (Iso.ext ha)⟩⟩
+
+/-- The automorphism of a coefficient is the translate of the identity. -/
+@[simp]
+lemma changeBandFiberAutEquiv_apply_asIso_hom (x : b.ChangeBandFiber φ U)
+    (a : Multiplicative (B.obj.obj (op U))) :
+    (b.changeBandFiberAutEquiv φ x a).asIso.hom = a • 𝟙 x := (rfl)
+
+/-- Conjugation by an isomorphism preserves the automorphism of a coefficient. -/
+lemma autMulEquivOfIso_changeBandFiberAutEquiv {x y : b.ChangeBandFiber φ U} (e : x ≅ y)
+    (a : Multiplicative (B.obj.obj (op U))) :
+    Aut.autMulEquivOfIso e (b.changeBandFiberAutEquiv φ x a) = b.changeBandFiberAutEquiv φ y a := by
+  ext
+  simp
+
 /-- Composition of representatives at the terminal slice object multiplies their coefficients. -/
 lemma changeBandFiber_smul_toMap_comp_smul_toMap {x y z : b.ChangeBandFiber φ U}
     (p : (F.presheafHom x.obj y.obj).obj (op (Over.mk (𝟙 U))))
@@ -907,6 +944,28 @@ lemma ChangeBandFiber.homEquiv_toChangeBandFiber_map {x y : F.obj (.mk (op U))} 
       ((b.toChangeBandFiber φ).map p) =
         (b.toChangeBandHom φ x y).hom.app (op (Over.mk (𝟙 U))) (F.presheafHomObjHomEquiv p) :=
   (rfl)
+
+/-- The comparison functors to the changed-band fibres are essentially surjective: the two fibres
+have the same objects. -/
+instance essSurj_toChangeBandFiber : (b.toChangeBandFiber φ (U := U)).EssSurj where
+  mem_essImage x := ⟨x.obj, ⟨Iso.refl _⟩⟩
+
+/-- Along an isomorphism of coefficient sheaves the comparison with the changed-band fibre is
+fully faithful. -/
+def fullyFaithfulToChangeBandFiber [IsIso φ] :
+    (b.toChangeBandFiber φ (U := U)).FullyFaithful :=
+  let e (x y : F.obj (.mk (op U))) :
+      (x ⟶ y) ≃ ((b.toChangeBandFiber φ).obj x ⟶ (b.toChangeBandFiber φ).obj y) :=
+    F.presheafHomObjHomEquiv.trans ((((sheafToPresheaf (J.over U) (Type v')).mapIso
+      (asIso (b.toChangeBandHom φ x y))).app (op (Over.mk (𝟙 U)))).toEquiv.trans
+        (ChangeBandFiber.homEquiv b φ _ _).symm)
+  -- `e x y` is the action of the functor on arrows, by `homEquiv_toChangeBandFiber_map`.
+  have he {x y : F.obj (.mk (op U))} (p : x ⟶ y) : e x y p = (b.toChangeBandFiber φ).map p :=
+    (Equiv.symm_apply_eq _).2 (ChangeBandFiber.homEquiv_toChangeBandFiber_map b φ p).symm
+  { preimage := fun {x y} ↦ (e x y).symm
+    map_preimage := fun {x y} s ↦ (he _).symm.trans ((e x y).apply_symm_apply s)
+    preimage_map := fun {x y} p ↦ (congrArg (e x y).symm (he p).symm).trans
+      ((e x y).symm_apply_apply p) }
 
 /-- An arrow between images of original objects, conjugated by images of original arrows,
 corresponds to the transported section. -/

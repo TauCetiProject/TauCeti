@@ -485,7 +485,7 @@ private lemma changeBandHomRestriction_comp_hom_ext {V W : C} (f : V ⟶ U) (g :
       ((Over.map f).op.obj ((Over.map g).op.obj T)) (p, c)) =
     l.hom.app T ((b.changeBandHomPairing φ x y).hom.app
       ((Over.map f).op.obj ((Over.map g).op.obj T)) (p, c))
-  erw [b.changeBandHomPairing_hom_app]
+  rw [b.changeBandHomPairing_hom_app φ x y ((Over.map f).op.obj ((Over.map g).op.obj T)) p c]
   exact h T p c
 
 /-- Restricting an extended Hom sheaf along `f : V ⟶ U` and then along `g : W ⟶ V` is restricting it

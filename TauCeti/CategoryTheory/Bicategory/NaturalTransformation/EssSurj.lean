@@ -9,6 +9,8 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Category.Cat
 
+import TauCeti.CategoryTheory.EssentialImage
+
 /-!
 # Extending a pseudofunctor along essentially surjective functors
 
@@ -81,9 +83,11 @@ attribute [instance] essSurj_toObj
 attribute [reassoc] toObjIso_hom_app_comp_mapId_hom_app toObjIso_hom_app_comp_mapComp_hom_app
 
 /-- Construct an extension whose comparison isomorphisms come from equality on objects.
-The arrow square makes these comparisons natural; the unit and composition isomorphisms
-are required to be the images of those of `F`, with transport along the object equalities.
-When the object equalities are reflexive, all comparison components are identities. -/
+The arrow square makes these comparisons natural; the components of the unit and composition
+isomorphisms on the image of `F` are required to be the images of those of `F`. These conditions
+compare arrows whose endpoints agree by `hobj`, so they are heterogeneous equalities; when the
+object equalities are reflexive, they are ordinary equalities and all comparison components are
+identities. -/
 -- The body is exposed so that reflexive object equalities give identity comparison components
 -- by definition in both the Hom-sheafification and change-of-band constructions.
 @[expose] def ofStrict
@@ -96,48 +100,38 @@ When the object equalities are reflexive, all comparison components are identiti
     (hobj : ∀ {b c : B} (f : b ⟶ c) (x : F.obj (.mk b)),
       (map f).obj ((toObj b).obj x) = (toObj c).obj ((F.map f.toLoc).toFunctor.obj x))
     (hmap : ∀ {b c : B} (f : b ⟶ c) {x y : F.obj (.mk b)} (p : x ⟶ y),
-      (toObj c).map ((F.map f.toLoc).toFunctor.map p) ≫ eqToHom (hobj f y).symm =
-        eqToHom (hobj f x).symm ≫ (map f).map ((toObj b).map p))
-    (hId : ∀ b (x : F.obj (.mk b)),
-      (mapId b).hom.app ((toObj b).obj x) = eqToHom (hobj (𝟙 b) x) ≫
-        (toObj b).map ((F.mapId' (𝟙 b).toLoc rfl).hom.toNatTrans.app x))
+      (toObj c).map ((F.map f.toLoc).toFunctor.map p) ≍ (map f).map ((toObj b).map p))
+    (hId : ∀ b (x : F.obj (.mk b)), (mapId b).hom.app ((toObj b).obj x) ≍
+      (toObj b).map ((F.mapId' (𝟙 b).toLoc rfl).hom.toNatTrans.app x))
     (hComp : ∀ {b c d : B} (f : b ⟶ c) (g : c ⟶ d) (fg : b ⟶ d)
-      (h : f ≫ g = fg) (x : F.obj (.mk b)),
-      (mapComp f g fg h).hom.app ((toObj b).obj x) = eqToHom (hobj fg x) ≫
+      (h : f ≫ g = fg) (x : F.obj (.mk b)), (mapComp f g fg h).hom.app ((toObj b).obj x) ≍
         (toObj d).map ((F.mapComp' f.toLoc g.toLoc fg.toLoc
-          (congrArg Quiver.Hom.toLoc h)).hom.toNatTrans.app x) ≫
-        eqToHom (hobj g ((F.map f.toLoc).toFunctor.obj x)).symm ≫
-        (map g).map (eqToHom (hobj f x).symm)) : F.EssSurjExtension where
+          (congrArg Quiver.Hom.toLoc h)).hom.toNatTrans.app x)) : F.EssSurjExtension where
   obj := obj
   toObj := toObj
   essSurj_toObj := essSurj_toObj
   map := map
   mapId := mapId
   mapComp := mapComp
-  toObjIso f := NatIso.ofComponents (fun x ↦ eqToIso (hobj f x).symm) (hmap f)
+  toObjIso f := NatIso.ofComponents (fun x ↦ eqToIso (hobj f x).symm) fun {x y} p ↦ by
+    simp [(conj_eqToHom_iff_heq _ _ (hobj f x).symm (hobj f y).symm).2 (hmap f p)]
   toObjIso_hom_app_comp_mapId_hom_app b x := by
-    simp only [NatIso.ofComponents, eqToIso, hId, eqToHom_trans_assoc, eqToHom_refl,
-      Category.id_comp]
+    simp only [NatIso.ofComponents_hom_app, eqToIso.hom,
+      (conj_eqToHom_iff_heq _ _ (hobj (𝟙 b) x) rfl).2 (hId b x), eqToHom_trans_assoc,
+      eqToHom_refl, Category.comp_id, Category.id_comp]
   toObjIso_hom_app_comp_mapComp_hom_app f g fg h x := by
-    simp [NatIso.ofComponents, eqToIso, hComp]
-
-/-- Two natural transformations between functors out of `D.obj b` agree if they agree on the image
-of `F`. -/
-private lemma natTrans_app_eq {b : B} {E : Type*} [Category* E] {G H : D.obj b ⥤ E} (α β : G ⟶ H)
-    (h : ∀ x, α.app ((D.toObj b).obj x) = β.app ((D.toObj b).obj x)) (y : D.obj b) :
-    α.app y = β.app y := by
-  let e := (D.toObj b).objObjPreimageIso y
-  rw [← cancel_epi (G.map e.hom), α.naturality, β.naturality, h]
+    simp [(conj_eqToHom_iff_heq _ _ (hobj fg x)
+      ((congrArg (map g).obj (hobj f x)).trans (hobj g _))).2 (hComp f g fg h x), eqToHom_map]
 
 private lemma associativity {b₀ b₁ b₂ b₃ : B} (f : b₀ ⟶ b₁) (g : b₁ ⟶ b₂) (h : b₂ ⟶ b₃)
     (fg : b₀ ⟶ b₂) (gh : b₁ ⟶ b₃) (fgh : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
     (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh) (y : D.obj b₀) :
     (D.mapComp fg h fgh hfgh).hom.app y ≫ (D.map h).map ((D.mapComp f g fg hfg).hom.app y) =
       (D.mapComp f gh fgh hfgh').hom.app y ≫ (D.mapComp g h gh hgh).hom.app ((D.map f).obj y) := by
-  refine D.natTrans_app_eq
-    ((D.mapComp fg h fgh hfgh).hom ≫ Functor.whiskerRight (D.mapComp f g fg hfg).hom (D.map h))
-    ((D.mapComp f gh fgh hfgh').hom ≫ Functor.whiskerLeft (D.map f) (D.mapComp g h gh hgh).hom)
-    (fun x ↦ ?_) y
+  refine NatTrans.congr_app (NatTrans.ext_of_essSurj (D.toObj _)
+    (α := (D.mapComp fg h fgh hfgh).hom ≫ Functor.whiskerRight (D.mapComp f g fg hfg).hom (D.map h))
+    (β := (D.mapComp f gh fgh hfgh').hom ≫ Functor.whiskerLeft (D.map f) (D.mapComp g h gh hgh).hom)
+    fun x ↦ ?_) y
   have hF := congrArg (D.toObj b₃).map (F.mapComp'_hom_app_comp_map_mapComp'_hom_app f.toLoc
     g.toLoc h.toLoc fg.toLoc gh.toLoc fgh.toLoc (congrArg Quiver.Hom.toLoc hfg)
       (congrArg Quiver.Hom.toLoc hgh) (congrArg Quiver.Hom.toLoc hfgh)
@@ -158,8 +152,9 @@ private lemma associativity {b₀ b₁ b₂ b₃ : B} (f : b₀ ⟶ b₁) (g : b
 
 private lemma left_unitality {b c : B} (f : b ⟶ c) (hf : 𝟙 b ≫ f = f) (y : D.obj b) :
     (D.mapComp (𝟙 b) f f hf).hom.app y ≫ (D.map f).map ((D.mapId b).hom.app y) = 𝟙 _ := by
-  refine D.natTrans_app_eq ((D.mapComp (𝟙 b) f f hf).hom ≫
-    Functor.whiskerRight (D.mapId b).hom (D.map f)) (𝟙 (D.map f)) (fun x ↦ ?_) y
+  refine NatTrans.congr_app (NatTrans.ext_of_essSurj (D.toObj _)
+    (α := (D.mapComp (𝟙 b) f f hf).hom ≫ Functor.whiskerRight (D.mapId b).hom (D.map f))
+    (β := 𝟙 (D.map f)) fun x ↦ ?_) y
   have hF := congrArg (D.toObj c).map (F.mapComp'_hom_app_comp_map_mapId'_hom_app (𝟙 b).toLoc rfl
     f.toLoc (congrArg Quiver.Hom.toLoc hf) x)
   have hn := (D.toObjIso f).hom.naturality
@@ -175,8 +170,9 @@ private lemma left_unitality {b c : B} (f : b ⟶ c) (hf : 𝟙 b ≫ f = f) (y 
 
 private lemma right_unitality {b c : B} (f : b ⟶ c) (hf : f ≫ 𝟙 c = f) (y : D.obj b) :
     (D.mapComp f (𝟙 c) f hf).hom.app y ≫ (D.mapId c).hom.app ((D.map f).obj y) = 𝟙 _ := by
-  refine D.natTrans_app_eq ((D.mapComp f (𝟙 c) f hf).hom ≫
-    Functor.whiskerLeft (D.map f) (D.mapId c).hom) (𝟙 (D.map f)) (fun x ↦ ?_) y
+  refine NatTrans.congr_app (NatTrans.ext_of_essSurj (D.toObj _)
+    (α := (D.mapComp f (𝟙 c) f hf).hom ≫ Functor.whiskerLeft (D.map f) (D.mapId c).hom)
+    (β := 𝟙 (D.map f)) fun x ↦ ?_) y
   have hF := congrArg (D.toObj c).map (F.mapComp'_hom_app_comp_mapId'_hom_app (𝟙 c).toLoc rfl
     f.toLoc (congrArg Quiver.Hom.toLoc hf) x)
   have hn := (D.mapId c).hom.naturality ((D.toObjIso f).hom.app x)

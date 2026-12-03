@@ -435,17 +435,11 @@ composition isomorphisms are the images under `toFiber` of those of `F`. -/
     (fun U ↦ Fiber.pullbackId J F U.unop)
     (fun f g fg h ↦ Fiber.pullbackComp J F f.unop g.unop fg.unop (by rw [← h]; rfl))
     (fun _ _ ↦ rfl)
-    (fun {_ _} f {_ _} p ↦ by
-      -- Extended rewriting reduces the fibre object wrappers in the reflexive transports.
-      erw [eqToHom_refl, eqToHom_refl, Category.comp_id, Category.id_comp]
-      exact (Fiber.pullbackHom_toFiber_map (J := J) (F := F) f.unop p).symm)
-    (fun _ _ ↦ by
-      erw [eqToHom_refl, Category.id_comp]
-      rfl)
-    (fun _ _ _ _ _ ↦ by
-      erw [eqToHom_refl, eqToHom_refl, eqToHom_refl, CategoryTheory.Functor.map_id,
-        Category.id_comp, Category.id_comp, Category.comp_id]
-      rfl)
+    -- The fibre objects agree by definition, so the heterogeneous equalities are homogeneous.
+    (fun f _ _ p ↦ heq_of_eq (Fiber.pullbackHom_toFiber_map (J := J) (F := F) f.unop p).symm)
+    (fun _ x ↦ heq_of_eq (Fiber.pullbackId_hom_app _ (Fiber.mk x)))
+    (fun f g fg h x ↦ heq_of_eq
+      (Fiber.pullbackComp_hom_app f.unop g.unop fg.unop (by rw [← h]; rfl) (Fiber.mk x)))
 
 /-- The Hom-sheafification of a pseudofunctor `F` for a Grothendieck topology `J`: its fibre over
 `U` is `Fiber J F U`, whose morphisms are the sections over the terminal object of the

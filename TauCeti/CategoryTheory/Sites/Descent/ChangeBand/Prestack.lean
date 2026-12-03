@@ -185,11 +185,6 @@ lemma pullback_map (f : V ⟶ U) {x y : b.ChangeBandFiber φ U} (s : x ⟶ y) :
 
 end ChangeBandFiber
 
-/-- The comparison functors to the changed-band fibres are essentially surjective: the two fibres
-have the same objects. -/
-instance essSurj_toChangeBandFiber : (b.toChangeBandFiber φ (U := U)).EssSurj where
-  mem_essImage x := ⟨x.obj, ⟨Iso.refl _⟩⟩
-
 end pullback
 
 section sections
@@ -250,6 +245,8 @@ lemma pullbackHom_eq_sectionEquiv (f : V ⟶ U) {x y : b.ChangeBandFiber φ U} (
   apply (homEquiv b φ _ _).injective
   rw [homEquiv_pullbackHom, homEquiv_sectionEquiv,
     Over.mkIdTerminal.map_op_map_from_op_apply]
+  -- The two sides restrict along the same terminal arrow: the source of `Over.mapObjMkIdHom` is
+  -- written with `(Over.mk f).hom` and `(Over.mk f).left`, which are `f` and `V` by definition.
   rfl
 
 /-- Pulling back along `g : W ⟶ V` the arrow corresponding to a section over `f : V ⟶ U` gives the
@@ -395,17 +392,11 @@ composition isomorphisms are the images under `toChangeBandFiber` of those of `F
     (fun U ↦ pullbackId b φ U.unop)
     (fun f g fg h ↦ pullbackComp b φ f.unop g.unop fg.unop (by rw [← h]; rfl))
     (fun _ _ ↦ rfl)
-    (fun {_ _} f {_ _} p ↦ by
-      -- Extended rewriting reduces the fibre object wrappers in the reflexive transports.
-      erw [eqToHom_refl, eqToHom_refl, Category.comp_id, Category.id_comp]
-      exact (pullbackHom_toChangeBandFiber_map (b := b) (φ := φ) f.unop p).symm)
-    (fun _ _ ↦ by
-      erw [eqToHom_refl, Category.id_comp]
-      rfl)
-    (fun _ _ _ _ _ ↦ by
-      erw [eqToHom_refl, eqToHom_refl, eqToHom_refl, CategoryTheory.Functor.map_id,
-        Category.id_comp, Category.id_comp, Category.comp_id]
-      rfl)
+    -- The fibre objects agree by definition, so the heterogeneous equalities are homogeneous.
+    (fun f _ _ p ↦ heq_of_eq (pullbackHom_toChangeBandFiber_map (b := b) (φ := φ) f.unop p).symm)
+    (fun _ x ↦ heq_of_eq (pullbackId_hom_app b φ (.mk x)))
+    (fun f g fg h x ↦ heq_of_eq
+      (pullbackComp_hom_app b φ f.unop g.unop fg.unop (by rw [← h]; rfl) (.mk x)))
 
 /-- The change of band, before stackification, of an `A`-banded gerbe `F` along `φ : A ⟶ B`. Its
 objects and its pullbacks of objects are those of `F`. Its arrows over `U` are the sections over
@@ -524,47 +515,6 @@ section banding
 
 open ChangeBandFiber
 
-section fiber
-
-variable {U : C} [HasWeakSheafify (J.over U) (Type v')]
-  [(J.over U).WEqualsLocallyBijective (Type v')]
-
-/-- The automorphisms of an object of the changed-band fibre over `U` are the coefficients `B(U)`,
-acting by translation of the identity. -/
-def changeBandFiberAutEquiv (x : b.ChangeBandFiber φ U) :
-    Multiplicative (B.obj.obj (op U)) ≃* Aut x :=
-  MulEquiv.ofBijective
-    ({ toFun := fun a ↦ .of
-        { hom := a • 𝟙 x
-          inv := a⁻¹ • 𝟙 x
-          hom_inv_id := by simp
-          inv_hom_id := by simp }
-       map_one' := by
-         ext
-         simp
-       map_mul' := fun a c ↦ by
-         ext
-         simp [mul_smul] } : Multiplicative (B.obj.obj (op U)) →* Aut x)
-    ⟨fun _ _ h ↦ b.changeBandFiber_smul_left_injective φ (𝟙 x) congr($(h).asIso.hom), fun e ↦ by
-      obtain ⟨a, ha⟩ := MulAction.exists_smul_eq (Multiplicative (B.obj.obj (op U))) (𝟙 x)
-        e.asIso.hom
-      exact ⟨a, Aut.ext (Iso.ext ha)⟩⟩
-
-/-- The automorphism of a coefficient is the translate of the identity. -/
-@[simp]
-lemma changeBandFiberAutEquiv_apply_asIso_hom (x : b.ChangeBandFiber φ U)
-    (a : Multiplicative (B.obj.obj (op U))) :
-    (b.changeBandFiberAutEquiv φ x a).asIso.hom = a • 𝟙 x := (rfl)
-
-/-- Conjugation by an isomorphism preserves the automorphism of a coefficient. -/
-lemma autMulEquivOfIso_changeBandFiberAutEquiv {x y : b.ChangeBandFiber φ U} (e : x ≅ y)
-    (a : Multiplicative (B.obj.obj (op U))) :
-    Aut.autMulEquivOfIso e (b.changeBandFiberAutEquiv φ x a) = b.changeBandFiberAutEquiv φ y a := by
-  ext
-  simp
-
-end fiber
-
 variable [∀ U : C, HasWeakSheafify (J.over U) (Type v')]
   [∀ U : C, (J.over U).WEqualsLocallyBijective (Type v')]
 
@@ -573,6 +523,8 @@ object over `U` by translating its identity. -/
 def changeBandPrestackBanding : (b.changeBandPrestack φ).AbelianBanding J B where
   mulEquiv U x := b.changeBandFiberAutEquiv φ x
   mapAut_mulEquiv {U V} f x a := Aut.ext <| Iso.ext <| by
+    refine (congrArg (pullbackHom f)
+      (b.changeBandFiberAutEquiv_apply_asIso_hom φ x a)).trans ?_
     refine (pullbackHom_smul f a (𝟙 x)).trans ?_
     refine (congrArg _ (pullbackHom_id f x)).trans ?_
     exact (b.changeBandFiberAutEquiv_apply_asIso_hom φ _ _).symm
@@ -591,7 +543,7 @@ instance bandCompatible_toChangeBandPrestack :
     have h := b.toChangeBandFiber_map_homAct φ (𝟙 x) a
     rw [homAct_def, Category.id_comp, Functor.map_id] at h
     -- The component of `toChangeBandPrestack` at `U` is `toChangeBandFiber` by definition.
-    exact h
+    exact h.trans (b.changeBandFiberAutEquiv_apply_asIso_hom φ _ _).symm
 
 /-- Along the identity of the band, the transformation to the change-of-band prestack preserves the
 bands. -/
@@ -603,34 +555,7 @@ end banding
 
 section isIso
 
-open ChangeBandFiber
-
 variable [IsIso φ]
-
-/-- Change of band along an isomorphism of coefficient sheaves does not change the Hom sheaves. -/
-instance isIso_toChangeBandHom {U : C} [HasWeakSheafify (J.over U) (Type v')]
-    [(J.over U).WEqualsLocallyBijective (Type v')] (x y : F.obj (.mk (op U))) :
-    IsIso (b.toChangeBandHom φ x y) := by
-  rw [toChangeBandHom_def]
-  exact Sheaf.Torsor.isIso_toMap _ _
-
-/-- Along an isomorphism of coefficient sheaves the comparison with the changed-band fibre is
-fully faithful. -/
-def fullyFaithfulToChangeBandFiber {U : C} [HasWeakSheafify (J.over U) (Type v')]
-    [(J.over U).WEqualsLocallyBijective (Type v')] :
-    (b.toChangeBandFiber φ (U := U)).FullyFaithful :=
-  let e (x y : F.obj (.mk (op U))) :
-      (x ⟶ y) ≃ ((b.toChangeBandFiber φ).obj x ⟶ (b.toChangeBandFiber φ).obj y) :=
-    F.presheafHomObjHomEquiv.trans ((((sheafToPresheaf (J.over U) (Type v')).mapIso
-      (asIso (b.toChangeBandHom φ x y))).app (op (Over.mk (𝟙 U)))).toEquiv.trans
-        (homEquiv b φ _ _).symm)
-  -- `e x y` is the action of the functor on arrows, by `homEquiv_toChangeBandFiber_map`.
-  have he {x y : F.obj (.mk (op U))} (p : x ⟶ y) : e x y p = (b.toChangeBandFiber φ).map p :=
-    (Equiv.symm_apply_eq _).2 (homEquiv_toChangeBandFiber_map b φ p).symm
-  { preimage := fun {x y} ↦ (e x y).symm
-    map_preimage := fun {x y} s ↦ (he _).symm.trans ((e x y).apply_symm_apply s)
-    preimage_map := fun {x y} p ↦ (congrArg (e x y).symm (he p).symm).trans
-      ((e x y).symm_apply_apply p) }
 
 variable [∀ U : C, HasWeakSheafify (J.over U) (Type v')]
   [∀ U : C, (J.over U).WEqualsLocallyBijective (Type v')]
