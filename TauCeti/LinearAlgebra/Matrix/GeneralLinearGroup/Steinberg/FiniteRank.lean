@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.GroupTheory.Commutator
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.UniversalCentralExtension
 
 /-!
@@ -34,9 +35,9 @@ embeddings `Fin m ↪ Fin n` and with the projection to `GLₙ(R)`, whose image 
 subgroup `Eₙ(R)`. Through it, the Kervaire–Steinberg lifting theorem for
 `TauCeti.IndexedSteinbergGroup` shows that, for `n ≥ 5`, every central extension of the
 finite-word group `Stₙ(R)` splits by a unique homomorphic section. Separately,
-`TauCeti.Steinberg.FiniteRank.ker_toGL_le_center_of_stabilize_injOn_ker` uses stable kernel
-centrality to show that the kernel of `Stₙ(R) → Eₙ(R)` is central when stabilization is
-injective on it.
+`TauCeti.Steinberg.FiniteRank.ker_toGL_le_center_of_injOn_ofFin_comp_equivIndexedSteinbergGroup`
+uses stable kernel centrality to show that the kernel of `Stₙ(R) → Eₙ(R)` is central when
+stabilization is injective on it.
 
 ## Main definitions
 
@@ -67,6 +68,8 @@ injective on it.
   projection to `GLₙ(R)` intertwines `map f` with entrywise scalar change and `mapIndex e` with
   extension by the identity `e.extendGL R`.
 * `TauCeti.Steinberg.FiniteRank.range_toGL`: the image of `Stₙ(R)` in `GLₙ(R)` is `Eₙ(R)`.
+* `TauCeti.Steinberg.FiniteRank.ker_toGL_le_center_of_injOn_ofFin_comp_equivIndexedSteinbergGroup`:
+  the kernel of `Stₙ(R) → GLₙ(R)` is central if stabilization is injective on it.
 * `TauCeti.Steinberg.FiniteRank.existsUnique_comp_eq_of_five_le`,
   `TauCeti.Steinberg.FiniteRank.isUniversalCentralExtension_id_of_five_le`: for `n ≥ 5`, every
   homomorphism out of `Stₙ(R)` lifts uniquely through every central extension of its target, so
@@ -76,7 +79,8 @@ injective on it.
 
 * J. Milnor, *Introduction to Algebraic K-Theory*, Annals of Mathematics Studies 72 (1971), §5.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
-  Mathematics 145 (2013), Chapter III, §5, Definition 5.1 and Theorem 5.5.1.
+  Mathematics 145 (2013), Chapter III, §5, Definition 5.1, Theorems 5.2.1 and 5.5.1,
+  and Remark 5.5.2.
 -/
 
 public section
@@ -462,36 +466,30 @@ theorem range_toGL : (toGL (R := R) (n := n)).range = elementarySubgroup (Fin n)
     refine ⟨equivIndexedSteinbergGroup.symm y, ?_⟩
     rw [← IndexedSteinbergGroup.toGL_equivIndexedSteinbergGroup, MulEquiv.apply_symm_apply]
 
-/-- The projection of a finite-rank Steinberg element to stable general linear groups agrees
-with its finite-rank projection followed by stabilization. -/
-theorem toStableGL_stabilize (z : FiniteRank R n) :
-    SteinbergGroup.toStableGL R
-      ((SteinbergGroup.ofFin R n) (equivIndexedSteinbergGroup z)) =
-        StableGeneralLinearGroup.of R n (toGL z) := by
-  simp [SteinbergGroup.toStableGL_ofFin, IndexedSteinbergGroup.toGL_equivIndexedSteinbergGroup]
-
 /-- The kernel of `Stₙ(R) → GLₙ(R)` is central if stabilization into `SteinbergGroup R`
 is injective on that kernel. See Weibel, Theorem III.5.2.1 and Remark III.5.5.2. -/
-theorem ker_toGL_le_center_of_stabilize_injOn_ker
+theorem ker_toGL_le_center_of_injOn_ofFin_comp_equivIndexedSteinbergGroup
     (hinj : Set.InjOn (SteinbergGroup.ofFin R n ∘ equivIndexedSteinbergGroup)
       (toGL (R := R) (n := n)).ker) :
     (toGL (R := R) (n := n)).ker ≤ Subgroup.center (FiniteRank R n) := by
-  let stabilize := (SteinbergGroup.ofFin R n).comp equivIndexedSteinbergGroup.toMonoidHom
+  let toStable := (SteinbergGroup.ofFin R n).comp equivIndexedSteinbergGroup.toMonoidHom
+  have hinjStable : Set.InjOn toStable (toGL (R := R) (n := n)).ker := by
+    simpa only [toStable, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom] using hinj
   intro z hz
   have hz₁ : toGL z = 1 := MonoidHom.mem_ker.mp hz
-  have hprojection : SteinbergGroup.toStableGL R (stabilize z) =
-      StableGeneralLinearGroup.of R n (toGL z) := toStableGL_stabilize z
-  have hstable : stabilize z ∈ (SteinbergGroup.toStableGL R).ker := by
-    rw [MonoidHom.mem_ker, hprojection, hz₁, map_one]
-  have hcentral : stabilize z ∈ Subgroup.center (SteinbergGroup R) :=
-    SteinbergGroup.ker_toStableGL_le_center hstable
+  have hzStable : z ∈ ((SteinbergGroup.toStableGL R).comp toStable).ker := by
+    simp only [MonoidHom.mem_ker, MonoidHom.comp_apply, toStable, MulEquiv.coe_toMonoidHom,
+      SteinbergGroup.toStableGL_ofFin, IndexedSteinbergGroup.toGL_equivIndexedSteinbergGroup,
+      hz₁, map_one]
   refine Subgroup.mem_center_iff.mpr fun g ↦ commutatorElement_eq_one_iff_mul_comm.mp ?_
   have hcomm : ⁅g, z⁆ ∈ (toGL (R := R) (n := n)).ker := by
     rw [MonoidHom.mem_ker, map_commutatorElement, hz₁, commutatorElement_one_right]
-  have hcommStable : stabilize ⁅g, z⁆ = stabilize 1 := by
-    rw [map_commutatorElement, map_one, commutatorElement_eq_one_iff_mul_comm]
-    exact Subgroup.mem_center_iff.mp hcentral (stabilize g)
-  exact hinj hcomm (Subgroup.one_mem _) hcommStable
+  have hcommStable : ⁅g, z⁆ ∈ toStable.ker :=
+    MonoidHom.commutator_top_ker_comp_le_ker SteinbergGroup.ker_toStableGL_le_center toStable
+      (Subgroup.commutator_mem_commutator (Subgroup.mem_top g) hzStable)
+  exact hinjStable hcomm (Subgroup.one_mem _) (by
+    rw [map_one]
+    exact MonoidHom.mem_ker.mp hcommStable)
 
 /-! ### Central extensions in rank at least five -/
 
