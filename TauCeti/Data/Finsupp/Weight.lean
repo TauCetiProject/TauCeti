@@ -541,6 +541,55 @@ theorem injOn_weight_pow (m B : ℕ) :
   have := finFunctionFinEquiv.injective (Fin.ext ((key d hd).symm.trans (h.trans (key d' hd'))))
   exact Finsupp.ext fun i ↦ congrArg Fin.val (congrFun this i)
 
+/-- Post-composing weights with an injective additive homomorphism `f : M →+ N` and shifting by a
+constant `c : N` preserves injectivity of `Finsupp.weight` on every fixed-degree slice. -/
+theorem injOn_weight_const_add_comp_iff {ι M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
+    [IsLeftCancelAdd N] (c : N) {f : M →+ N} (hf : Function.Injective f) (w : ι → M) (d : ℕ) :
+    Set.InjOn (weight fun i ↦ c + f (w i)) {α : ι →₀ ℕ | α.degree = d} ↔
+      Set.InjOn (weight w) {α : ι →₀ ℕ | α.degree = d} := by
+  have hcomp (α : ι →₀ ℕ) :
+      weight (fun i ↦ c + f (w i)) α = α.degree • c + f (weight w α) := by
+    have h1 : (fun i ↦ c + f (w i)) = fun i ↦ f (w i) + c := funext fun i ↦ add_comm _ _
+    rw [h1, weight_add_const, add_comm]
+    congr 1
+    simp only [weight_apply, Finsupp.sum, map_sum, map_nsmul]
+  refine ⟨fun h α hα β hβ heq ↦ h hα hβ ?_, fun h α hα β hβ heq ↦ h hα hβ ?_⟩
+  · rw [Set.mem_ofPred_eq] at hα hβ
+    rw [hcomp, hcomp, hα, hβ, heq]
+  · rw [Set.mem_ofPred_eq] at hα hβ
+    rw [hcomp, hcomp, hα, hβ] at heq
+    exact hf (add_left_cancel heq)
+
+/-- Applying `x ↦ c + ε * x` with `ε` left-regular preserves fixed-degree weight injectivity. -/
+theorem injOn_weight_const_add_mul_iff {ι R : Type*} [Semiring R] [IsLeftCancelAdd R]
+    (c : R) {ε : R} (hε : IsLeftRegular ε) (w : ι → R) (d : ℕ) :
+    Set.InjOn (weight fun i ↦ c + ε * w i) {α : ι →₀ ℕ | α.degree = d} ↔
+      Set.InjOn (weight w) {α : ι →₀ ℕ | α.degree = d} :=
+  injOn_weight_const_add_comp_iff c (f := AddMonoidHom.mulLeft ε) hε w d
+
+/-- Passing from `y : ι → ℕ` to `i ↦ -(y i : ℤ)` preserves fixed-degree weight injectivity. -/
+theorem injOn_weight_neg_natCast_iff {ι : Type*} (y : ι → ℕ) (d : ℕ) :
+    Set.InjOn (weight fun i ↦ -(y i : ℤ)) {α : ι →₀ ℕ | α.degree = d} ↔
+      Set.InjOn (weight y) {α : ι →₀ ℕ | α.degree = d} := by
+  simpa only [AddMonoidHom.neg_apply, Nat.coe_castAddMonoidHom, zero_add] using
+    injOn_weight_const_add_comp_iff (0 : ℤ) (f := -(Nat.castAddMonoidHom ℤ))
+      (fun _ _ h ↦ Nat.cast_injective (neg_injective (by simpa only [AddMonoidHom.neg_apply,
+        Nat.coe_castAddMonoidHom] using h))) y d
+
+/-- `Finsupp.weight w` is injective on `{α | α.degree = 1}` iff `w` is injective. -/
+theorem injOn_weight_degree_one_iff {ι M : Type*} [AddCommMonoid M] (w : ι → M) :
+    Set.InjOn (weight w) {α : ι →₀ ℕ | α.degree = 1} ↔ Function.Injective w := by
+  refine ⟨fun h i j hij ↦ ?_, fun h α hα β hβ heq ↦ ?_⟩
+  · have hs : single i (1 : ℕ) = single j 1 :=
+      h (by simp [degree_apply]) (by simp [degree_apply]) (by simpa [weight_single] using hij)
+    exact single_left_injective one_ne_zero hs
+  · obtain ⟨i, rfl⟩ : α ∈ Set.range fun i : ι ↦ single i (1 : ℕ) :=
+      Finsupp.range_single_one.symm ▸ hα
+    obtain ⟨j, rfl⟩ : β ∈ Set.range fun i : ι ↦ single i (1 : ℕ) :=
+      Finsupp.range_single_one.symm ▸ hβ
+    simp only [weight_single, one_smul] at heq
+    rw [h heq]
+
 /-- The weighted strip `{μ | μ 0 < B ∧ weight ![1, B] μ < N}` of two-variable exponents is
 finite. It is empty when `B = 0`; otherwise both weights are nonzero. -/
 theorem finite_weightedStrip (B N : ℕ) :
