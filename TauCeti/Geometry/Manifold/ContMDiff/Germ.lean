@@ -397,7 +397,7 @@ def analyticGermsChartEquiv (he : e ∈ maximalAtlas I ω M) (hx : x ∈ e.sourc
   have hright : (e.extend I).symm ∘ e.extend I =ᶠ[𝓝 x] id :=
     eventually_of_mem (e.extend_source_mem_nhds hx) fun _ hz ↦ (e.extend I).left_inv hz
   (analyticGerms.equivOfInverse (e.extend I).symm (e.extend I)
-    (e.contMDiffAt_extend_symm he hx (by simp [I.range_eq_univ]))
+    (e.contMDiffAt_extend_symm he (e.extend_target_mem_nhds hx))
     (e.contMDiffAt_extend he hx) (e.extend_symm_apply_of_mem_source hx) hleft hright).trans
     (RingEquiv.subringCongr (analyticGerms_modelWithCornersSelf (I (e x))))
 

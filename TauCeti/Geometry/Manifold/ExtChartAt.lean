@@ -1431,12 +1431,13 @@ theorem extendTrans_modelWithCornersSelf_refl (e : OpenPartialHomeomorph M E) :
   · simp
   · simp
 
-/-- The transition map between two charts `c.extendTrans I Ψ` is `C^m` when `c` runs over the
-maximal atlas of `M` and `Ψ` over homeomorphisms that are `C^m` with `C^m` inverses. -/
+/-- The transition map between maximal-atlas charts `c₁`, `c₂` moved by `Ψ₁`, `Ψ₂` is `C^m` when
+`Ψ₁.symm` is `C^m` on the target of `c₁.extendTrans I Ψ₁` and `Ψ₂` on that of `c₂.extend I`. -/
 theorem contDiffOn_extendTrans_comp_symm [NormedSpace 𝕜 F] [ChartedSpace H M] {m : ℕ∞ω}
     {c₁ c₂ : OpenPartialHomeomorph M H} (hc₁ : c₁ ∈ IsManifold.maximalAtlas I m M)
     (hc₂ : c₂ ∈ IsManifold.maximalAtlas I m M) {Ψ₁ Ψ₂ : E ≃ₜ F}
-    (hΨ₁ : ContDiff 𝕜 m Ψ₁.symm) (hΨ₂ : ContDiff 𝕜 m Ψ₂) :
+    (hΨ₁ : ContDiffOn 𝕜 m Ψ₁.symm (c₁.extendTrans I Ψ₁).target)
+    (hΨ₂ : ContDiffOn 𝕜 m Ψ₂ (c₂.extend I).target) :
     ContDiffOn 𝕜 m (c₂.extendTrans I Ψ₂ ∘ (c₁.extendTrans I Ψ₁).symm)
       ((c₁.extendTrans I Ψ₁).symm ≫ₕ c₂.extendTrans I Ψ₂).source := by
   have hmaps : Set.MapsTo Ψ₁.symm ((c₁.extendTrans I Ψ₁).symm ≫ₕ c₂.extendTrans I Ψ₂).source
@@ -1444,8 +1445,8 @@ theorem contDiffOn_extendTrans_comp_symm [NormedSpace 𝕜 F] [ChartedSpace H M]
     intro v hv
     simp only [extendTrans, mfld_simps, ModelWithCorners.toHomeomorph_symm_apply] at hv ⊢
     exact ⟨⟨by simp [I.range_eq_univ], hv.1⟩, hv.2⟩
-  refine (hΨ₂.comp_contDiffOn ((I.contDiffOn_extendCoordChange hc₁ hc₂).comp
-    hΨ₁.contDiffOn hmaps)).congr fun v _ ↦ ?_
+  refine (hΨ₂.comp ((I.contDiffOn_extendCoordChange hc₁ hc₂).comp (hΨ₁.mono Set.inter_subset_left)
+    hmaps) fun _ hv ↦ ((I.extendCoordChange c₁ c₂).map_source (hmaps hv)).1).congr fun v _ ↦ ?_
   simp [mfld_simps]
 
 end ExtendTrans
@@ -1490,7 +1491,7 @@ theorem IsExtendTransChart.contDiffOn_comp_symm {e₁ e₂ : OpenPartialHomeomor
     ContDiffOn 𝕜 m (e₂ ∘ e₁.symm) (e₁.symm ≫ₕ e₂).source := by
   obtain ⟨c₁, Ψ₁, hc₁, -, hΨ₁, rfl⟩ := he₁
   obtain ⟨c₂, Ψ₂, hc₂, hΨ₂, -, rfl⟩ := he₂
-  exact contDiffOn_extendTrans_comp_symm I hc₁ hc₂ hΨ₁ hΨ₂
+  exact contDiffOn_extendTrans_comp_symm I hc₁ hc₂ hΨ₁.contDiffOn hΨ₂.contDiffOn
 
 end IsExtendTransChart
 

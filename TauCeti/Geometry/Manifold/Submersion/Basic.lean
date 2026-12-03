@@ -299,11 +299,12 @@ private theorem retargetDomChart_mem_maximalAtlas [I.Boundaryless] [J.Boundaryle
     ψ.extendTrans J (Homeomorph.refl E'')
   have hτ : ContMDiffOn 𝓘(𝕜, E'') 𝓘(𝕜, E'') n τ τ.source :=
     ((OpenPartialHomeomorph.contDiffOn_extendTrans_comp_symm J h.codChart_mem_maximalAtlas hψ
-      contDiff_id contDiff_id).congr fun _ _ ↦ OpenPartialHomeomorph.trans_apply _ _).contMDiffOn
+      contDiff_id.contDiffOn contDiff_id.contDiffOn).congr fun _ _ ↦
+        OpenPartialHomeomorph.trans_apply _ _).contMDiffOn
   have hτ_symm : ContMDiffOn 𝓘(𝕜, E'') 𝓘(𝕜, E'') n τ.symm τ.symm.source := by
     rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.symm_symm]
     exact ((OpenPartialHomeomorph.contDiffOn_extendTrans_comp_symm J hψ
-      h.codChart_mem_maximalAtlas contDiff_id contDiff_id).congr fun _ _ ↦
+      h.codChart_mem_maximalAtlas contDiff_id.contDiffOn contDiff_id.contDiffOn).congr fun _ _ ↦
         OpenPartialHomeomorph.trans_apply _ _).contMDiffOn
   exact TauCeti.conj_mem_maximalAtlas h.domChart_mem_maximalAtlas
     (h.equiv.liftCodTransition_mem_maximalAtlas
