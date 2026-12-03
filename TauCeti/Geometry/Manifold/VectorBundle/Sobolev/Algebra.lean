@@ -23,8 +23,8 @@ integrable sections `u` of `W` and `v` of `W'`:
 * if `n < 2 s` and the distributional sections of `u` and `v` are `H^s`, then so is the
   distributional section of `y ↦ Q y (u y) (v y)`
   (`TauCeti.SquareChartPartition.memSobolev_ofSection_bilin_of_finrank_lt_two_mul`);
-* if `n < p < ∞`, `1 < p`, `k ≥ 1` is an integer and the distributional sections of `u` and `v`
-  are `H^{k,p}`, then so is that of `y ↦ Q y (u y) (v y)`
+* if `1 < p < ∞`, `k` is an integer with `k p > n` and the distributional sections of `u` and
+  `v` are `H^{k,p}`, then so is that of `y ↦ Q y (u y) (v y)`
   (`TauCeti.SquareChartPartition.memBesselPotential_ofSection_bilin`).
 
 Membership in these spaces with respect to a square chart partition is local regularity at every
@@ -97,13 +97,13 @@ theorem memSobolev_ofSection_bilin_of_finrank_lt_two_mul {s : ℝ} (hs : finrank
       (BundleTest.isLocallyMemSobolevAt_two_iff.2 (hvA x))
 
 /-- **`H^{k,p}` sections form an algebra above the critical exponent.** Let `Q : W × W' → W₂` be a
-smooth fibrewise bilinear map, `n < p < ∞` with `1 < p`, where `n` is the dimension of `M`, and
-`k ≥ 1` an integer. If the distributional sections of the locally integrable sections `u` of `W`
+smooth fibrewise bilinear map, `1 < p < ∞` and `k` an integer with `k p > n`, where `n` is the
+dimension of `M`. If the distributional sections of the locally integrable sections `u` of `W`
 and `v` of `W'` are `H^{k,p}` with respect to square chart partitions `A` and `A'`, then the
 distributional section of `y ↦ Q y (u y) (v y)` is `H^{k,p}` with respect to every square chart
 partition `A₂`. -/
 theorem memBesselPotential_ofSection_bilin {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 1 < p)
-    (hpn : (finrank ℝ E : ℝ≥0) < p) {k : ℕ} (hk : k ≠ 0)
+    {k : ℕ} (hkp : (finrank ℝ E : ℝ) < k * p)
     (hu : LocallyIntegrableSection I G u) (hv : LocallyIntegrableSection I G' v)
     (huA : A.MemBesselPotential k p (ofSection I G u))
     (hvA : A'.MemBesselPotential k p (ofSection I G' v)) :
@@ -112,6 +112,6 @@ theorem memBesselPotential_ofSection_bilin {p : ℝ≥0} [Fact (1 ≤ (p : ℝ�
   rw [A.memBesselPotential_iff_forall_isLocallyMemSobolevAt hp' ENNReal.coe_ne_top] at huA
   rw [A'.memBesselPotential_iff_forall_isLocallyMemSobolevAt hp' ENNReal.coe_ne_top] at hvA
   rw [A₂.memBesselPotential_iff_forall_isLocallyMemSobolevAt hp' ENNReal.coe_ne_top]
-  exact fun x ↦ isLocallyMemSobolevAt_ofSection_bilin hp hpn hk Q hu hv (huA x) (hvA x)
+  exact fun x ↦ isLocallyMemSobolevAt_ofSection_bilin hp hkp Q hu hv (huA x) (hvA x)
 
 end TauCeti.SquareChartPartition

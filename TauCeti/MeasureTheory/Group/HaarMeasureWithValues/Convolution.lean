@@ -346,6 +346,12 @@ theorem toCompactlySupported_injective :
     Injective (toCompactlySupported : HeckeAlgebra μ → LocallyConstant.compactlySupported A G A) :=
   fun _ _ ↦ HeckeAlgebra.ext
 
+/-- Rewrapping the underlying test function recovers the original Hecke algebra element. -/
+@[simp]
+theorem ofCompactlySupported_toCompactlySupported (f : HeckeAlgebra μ) :
+    ofCompactlySupported f.toCompactlySupported = f :=
+  rfl
+
 instance : Zero (HeckeAlgebra μ) := ⟨⟨0⟩⟩
 instance : Add (HeckeAlgebra μ) :=
   ⟨fun f₁ f₂ ↦ ⟨f₁.toCompactlySupported + f₂.toCompactlySupported⟩⟩
@@ -365,6 +371,12 @@ theorem toCompactlySupported_add (f₁ f₂ : HeckeAlgebra μ) :
 theorem toCompactlySupported_smul (c : A) (f : HeckeAlgebra μ) :
     (c • f).toCompactlySupported = c • f.toCompactlySupported :=
   (rfl)
+
+/-- The constructor of the Hecke algebra commutes with coefficient scalar multiplication. -/
+@[simp]
+theorem ofCompactlySupported_smul (c : A) (f : LocallyConstant.compactlySupported A G A) :
+    ofCompactlySupported (μ := μ) (c • f) = c • ofCompactlySupported f :=
+  rfl
 
 @[simp]
 theorem toCompactlySupported_nsmul (n : ℕ) (f : HeckeAlgebra μ) :

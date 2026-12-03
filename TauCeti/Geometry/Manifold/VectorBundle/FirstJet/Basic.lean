@@ -820,24 +820,18 @@ theorem trivializationAt_self_apply_snd
   (trivializationAt_apply_snd I F p.proj p).trans
     (coordChange_self_apply (mem_baseSet_self F V p.proj) p.snd)
 
-/-- Over its own base point `x`, the preferred trivialization of `J¹V` at `x` is the identity on the
-fibre. -/
+variable {I F} in
+/-- Read in the preferred trivialization of `J¹V` at `x`, a first jet over `x` itself is its own
+coordinate pair: the first-jet coordinate change from the chart at `x` to itself is the
+identity. -/
 @[simp]
-theorem continuousLinearMapAt_trivializationAt_self (x : M) (k : FirstJetBundle I F V x) :
-    (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x).continuousLinearMapAt 𝕜 x k =
-      k := by
-  rw [Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _
-    (mem_baseSet_trivializationAt _ _ x)]
-  exact trivializationAt_self_apply_snd I F ⟨x, k⟩
-
-/-- The inverse form of `TauCeti.FirstJetBundle.continuousLinearMapAt_trivializationAt_self`: over
-its own base point, the inverse of the preferred trivialization of `J¹V` is the identity. -/
-@[simp]
-theorem symmL_trivializationAt_self (x : M) (k : F × (E →L[𝕜] F)) :
-    (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x).symmL 𝕜 x k = k :=
-  (continuousLinearMapAt_trivializationAt_self I F x _).symm.trans
-    ((trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x).continuousLinearMapAt_symmL
-      (R := 𝕜) (mem_baseSet_trivializationAt _ _ x) k)
+theorem continuousLinearMapAt_trivializationAt_self (x : M) (J : FirstJetBundle I F V x) :
+    (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x).continuousLinearMapAt 𝕜 x J =
+      J := by
+  rw [VectorBundleCore.trivializationAt_continuousLinearMapAt (firstJetBundleCore I F V)
+      (by simpa using mem_baseSet_self (H := H) F V x),
+    firstJetBundleCore_indexAt, firstJetBundleCore_coordChange]
+  exact coordChange_self_apply (mem_baseSet_self (H := H) F V x) J
 
 variable {I F} in
 /-- The chart of the total space of `J¹V` at `j₀` reads a first jet `z` through its base point in

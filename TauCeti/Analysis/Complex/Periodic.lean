@@ -8,16 +8,17 @@ module
 public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.RingTheory.RootsOfUnity.Complex
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # The local parameter under translation, period rescaling, and differentiation
 
 Identities for the local parameter `𝕢 h z = exp (2 π I z / h)` at a cusp: translating
-the argument multiplies by an exponential, so that `𝕢 h` has period `h`, the `m`-th power of the
-local parameter at period `m * h` is the local parameter at period `h`, the values at the integer
-offsets `b < p` satisfy the roots-of-unity orthogonality relation for every integer frequency, the
-parameter differentiates to itself times `2πi/h`, and the logarithmic derivative of any periodic
+the argument multiplies by an exponential, so that `𝕢 h` has period `h`, for positive width
+`‖𝕢 h z‖ ≤ e^{-2π A / h}` exactly when `A ≤ Im z`, the `m`-th power of the local parameter at
+period `m * h` is the local parameter at period `h`, the values at the integer offsets `b < p`
+satisfy the roots-of-unity orthogonality relation for every integer frequency, the parameter
+differentiates to itself times `2πi/h`, and the logarithmic derivative of any periodic
 function of nonzero width `h` factors through its cusp function along the parameter.
 
 ## Main declarations
@@ -28,6 +29,9 @@ function of nonzero width `h` factors through its cusp function along the parame
 * `TauCeti.Periodic.qParam_add_half`: translation by half a period negates the parameter.
 * `TauCeti.Periodic.qParam_add_mul_I_zpow`: along the vertical ray from `z`, the integer powers
   of the local parameter acquire the factor `e^{-2πmt/h}`; this decays when `h > 0` and `m > 0`.
+* `TauCeti.Periodic.norm_qParam_le_iff`: for positive width `h`,
+  `‖𝕢 h z‖ ≤ e^{-2π A / h}` iff `A ≤ Im z`, the non-strict companion of Mathlib's
+  `Function.Periodic.norm_qParam_lt_iff`.
 * `TauCeti.Periodic.qParam_nat_mul_pow`: `𝕢 (m * h) z ^ m = 𝕢 h z` for `m ≠ 0`.
 * `TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_zpow`: `exp (π I t z) = 𝕢 h z ^ m` when
   `h t = 2 m` with `m ∈ ℤ` and `h ≠ 0`.
@@ -94,6 +98,13 @@ theorem qParam_add_mul_I_zpow (z : ℂ) (t : ℝ) (m : ℤ) :
   congr 1
   push_cast
   linear_combination (2 * π * m * t / h) * I_sq
+
+/-- For positive width `h`, the local parameter satisfies `‖𝕢 h z‖ ≤ e^{-2π A / h}` exactly when
+`A ≤ Im z`: the non-strict companion of Mathlib's `Function.Periodic.norm_qParam_lt_iff`. -/
+theorem norm_qParam_le_iff (hh : 0 < h) (A : ℝ) (z : ℂ) :
+    ‖𝕢 h z‖ ≤ Real.exp (-2 * π * A / h) ↔ A ≤ z.im := by
+  rw [norm_qParam, Real.exp_le_exp, div_le_div_iff_of_pos_right hh, mul_le_mul_left_of_neg]
+  simpa using Real.pi_pos
 
 /-- The `m`-th power of the local parameter at period `m * h` is the local parameter at
 period `h`. -/

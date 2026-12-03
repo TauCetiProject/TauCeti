@@ -29,10 +29,13 @@ records them on the model:
   lift of `h ↦ (hᵀ)⁻¹` fixing `K` pointwise
   (`TauCeti.FiniteCartanMatrixModel.eq_cartanInvolution`);
 * `TauCeti.FiniteCartanMatrixModel.coverExp`: the lift `exp~` of the exponential of `𝔭_H` along
-  `π`, the only continuous one with `exp~ 0 = 1` (`TauCeti.FiniteCartanMatrixModel.eq_coverExp`);
+  `π`, the only continuous one with `exp~ 0 = 1` (`TauCeti.FiniteCartanMatrixModel.eq_coverExp`),
+  so that `exp~ (-X) = (exp~ X)⁻¹` (`TauCeti.FiniteCartanMatrixModel.coverExp_neg`);
 * `TauCeti.FiniteCartanMatrixModel.cartanHomeomorph`: the global Cartan decomposition
   `K × 𝔭_H ≃ₜ G`, `(k, X) ↦ k * exp~ X`, on which the Cartan automorphism is
   `k * exp~ X ↦ k * (exp~ X)⁻¹` (`TauCeti.FiniteCartanMatrixModel.cartanInvolution_mul_coverExp`);
+  left multiplication by `K` acts on the first coordinate only
+  (`TauCeti.FiniteCartanMatrixModel.cartanHomeomorph_symm_mul`);
 * `π` is proper, since its fibres are cosets of the finite kernel
   (`TauCeti.FiniteCartanMatrixModel.isProperMap`), so `K` is compact
   (`TauCeti.FiniteCartanMatrixModel.isCompact_compactSubgroup`), and it is a maximal compact
@@ -194,6 +197,38 @@ theorem coe_cartanHomeomorph_symm_apply_fst (g : G) :
       g * (M.coverExp ((M.H.subgroupOfCartanHomeomorphOfIsClosed M.isClosed M.star_mem
         M.finite_connectedComponents).symm (M.π g)).2)⁻¹ :=
   Subgroup.coe_coverCartanHomeomorphOfIsClosed_symm_apply_fst _ _ _ _ g
+
+/-- The lifted exponential sends `-X` to the inverse of `exp~ X`. -/
+@[simp]
+theorem coverExp_neg (X : M.H.hermitianLieSubmodule) : M.coverExp (-X) = (M.coverExp X)⁻¹ := by
+  -- `X ↦ (exp~ (-X))⁻¹` is another continuous lift of the exponential with value `1` at `0`
+  have h := M.eq_coverExp (ε := fun X ↦ (M.coverExp (-X))⁻¹)
+    (M.continuous_coverExp.comp continuous_neg).inv (by simp) fun X ↦ by
+      rw [map_inv, Subgroup.coe_inv, Matrix.coe_units_inv, val_map_coverExp, NegMemClass.coe_neg,
+        ← Matrix.exp_neg, neg_neg]
+  have hX : (M.coverExp (-X))⁻¹ = M.coverExp X := congrFun h X
+  rw [← hX, inv_inv]
+
+/-- The Cartan coordinates of `k ∈ K` are `(k, 0)`. -/
+@[simp]
+theorem cartanHomeomorph_symm_coe (k : M.compactSubgroup) :
+    M.cartanHomeomorph.symm k = (k, 0) := by
+  rw [Homeomorph.symm_apply_eq, cartanHomeomorph_apply, coverExp_zero, mul_one]
+
+/-- The Cartan coordinates of `exp~ X` are `(1, X)`. -/
+@[simp]
+theorem cartanHomeomorph_symm_coverExp (X : M.H.hermitianLieSubmodule) :
+    M.cartanHomeomorph.symm (M.coverExp X) = (1, X) := by
+  rw [Homeomorph.symm_apply_eq, cartanHomeomorph_apply, OneMemClass.coe_one, one_mul]
+
+/-- Left multiplication by `k ∈ K` multiplies the `K`-coordinate in the Cartan decomposition by `k`
+and keeps the `𝔭_H`-coordinate. -/
+@[simp]
+theorem cartanHomeomorph_symm_mul (k : M.compactSubgroup) (g : G) :
+    M.cartanHomeomorph.symm (k * g) =
+      (k * (M.cartanHomeomorph.symm g).1, (M.cartanHomeomorph.symm g).2) := by
+  rw [Homeomorph.symm_apply_eq, cartanHomeomorph_apply, Subgroup.coe_mul, mul_assoc,
+    ← cartanHomeomorph_apply, Homeomorph.apply_symm_apply]
 
 /-- **The Cartan automorphism of a model**: the continuous involutive automorphism of `G` lifting
 `h ↦ (hᵀ)⁻¹` and fixing `K` pointwise. -/
