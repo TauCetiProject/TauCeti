@@ -60,14 +60,11 @@ theorem integral_apply_mem {R : Type*} [IsFiniteMeasure μ] [Semiring R] [Module
     refine P.sum_mem fun v _ ↦ ?_
     by_cases hv0 : μ.real (f ⁻¹' {v}) = 0
     · simp [hv0]
-    · have hne : μ (f ⁻¹' {v}) ≠ 0 := fun h ↦ hv0 (by simp [Measure.real, h])
-      have hnonempty : ((f ⁻¹' {v}) ∩ {x | f x ∈ P}).Nonempty := by
-        by_contra hempty
-        rw [Set.not_nonempty_iff_eq_empty] at hempty
-        have hsub : f ⁻¹' {v} ⊆ {x | f x ∉ P} := fun x hx hmem ↦
-          Set.notMem_empty x (hempty ▸ ⟨hx, hmem⟩)
-        exact hne (measure_mono_null hsub hP)
-      obtain ⟨x, hx_eq, hx_mem⟩ := hnonempty
+    · -- The fibre has positive measure, so it meets the conull set where `f x ∈ P`.
+      have hne : μ (f ⁻¹' {v}) ≠ 0 := (measureReal_eq_zero_iff).not.mp hv0
+      obtain ⟨x, hx_eq, hx_mem⟩ := nonempty_of_measure_ne_zero
+        ((measure_inter_conull (t := {x | f x ∈ P}) hP).symm ▸ hne)
+      rw [Set.mem_preimage, Set.mem_singleton_iff] at hx_eq
       exact P.smul_of_tower_mem _ (hx_eq ▸ hx_mem)
   · simp only [integral_of_not_completeSpace hE]; exact P.zero_mem
 
