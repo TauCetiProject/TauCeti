@@ -85,14 +85,6 @@ lemma jacobiMatrixAt_closedAffineEquations_mulVec (a d : σ → A) (p : S) :
       ∑ i, aeval a (pderiv i p.val) * d i := by
   simp [Matrix.mulVec, dotProduct, pderiv_map, eval_map, aeval_def]
 
-/-- `derivation_apply_eq_sum_vars` summed over all variables, for finitely many variables. -/
-private lemma derivation_apply_eq_sum_univ {M : Type*} [AddCommMonoid M] [Module R M]
-    [Module (MvPolynomial σ R) M] [IsScalarTower R (MvPolynomial σ R) M]
-    (D : Derivation R (MvPolynomial σ R) M) (q : MvPolynomial σ R) :
-    D q = ∑ i, pderiv i q • D (X i) := by
-  rw [derivation_apply_eq_sum_vars, Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ by
-    rw [pderiv_eq_zero_of_notMem_vars hi, zero_smul]]
-
 section Derivation
 
 variable (x : (yoneda.obj (op (closedAffineAlgebra S))).obj (op (op A)))
@@ -145,7 +137,7 @@ lemma derivation_quotientMk_eq_sum_pderiv
   let := polynomialAlgebra x
   have := polynomialAlgebra_isScalarTower x
   have := polynomialAlgebra_isScalarTower_base x
-  have h := derivation_apply_eq_sum_univ (D.compAlgebraMap (MvPolynomial σ R)) q
+  have h := derivation_apply_eq_sum (D.compAlgebraMap (MvPolynomial σ R)) q
   simpa only [Derivation.compAlgebraMap_apply, polynomialAlgebra_smul,
     Ideal.Quotient.algebraMap_eq] using h
 
@@ -161,7 +153,7 @@ noncomputable def closedAffineDerivationLinearEquiv :
   haveI := polynomialAlgebra_isScalarTower_base x
   have hmk (d : σ → A) (q : MvPolynomial σ R) :
       mkDerivation R d q = ∑ i, aeval (closedAffineCoords x) (pderiv i q) * d i := by
-    rw [derivation_apply_eq_sum_univ]
+    rw [derivation_apply_eq_sum]
     simp only [mkDerivation_X, polynomialAlgebra_smul]
   { toFun D := ⟨fun i ↦ D (Ideal.Quotient.mk _ (X i)), LinearMap.mem_ker.mpr <| funext fun p ↦ by
       rw [Matrix.mulVecLin_apply, jacobiMatrixAt_closedAffineEquations_mulVec,
