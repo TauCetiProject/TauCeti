@@ -85,8 +85,7 @@ example : IsGeneratorCogenerator (FGModuleCat.of k[ε] k[ε] ⊞ residueFG k[ε]
   have hM := (isAdditiveGenerator_self_biprod_residueFG
     (DualNumber.maximalIdeal_eq_span_singleton_eps (K := k))
     DualNumber.eps_mul_eps).isGeneratorCogenerator
-  refine ⟨hM, isGeneratorCogenerator_iff.2 ⟨(FGModuleCat.isSeparator_iff_additiveClosure _).2
-    (additiveClosure_self _), ?_⟩⟩
+  refine ⟨hM, isGeneratorCogenerator_iff.2 ⟨FGModuleCat.isSeparator _, ?_⟩⟩
   have hm := DualNumber.maximalIdeal_eq_span_singleton_eps (K := k)
   have hε := DualNumber.eps_mul_eps (R := k)
   have := (shortExact_residueSequence hm hε DualNumber.eps_ne_zero).mono_f
