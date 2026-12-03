@@ -163,3 +163,23 @@ theorem infinite_frobeniusPrimeSet_inter_setOf_inertiaDeg_eq_one (C : ConjClasse
   exact ⟨hC, by simp only [Set.mem_ofPred_eq]; omega⟩
 
 end NumberField.Chebotarev
+
+namespace IntermediateField
+
+open NumberField.Chebotarev
+
+variable {K N : Type*} [Field K] [NumberField K] [Field N] [NumberField N]
+  [Algebra K N] [IsGalois K N]
+
+/-- A prime in a Frobenius fibre admits a prime of residue degree one in an intermediate field
+exactly when some member of its Frobenius class fixes that field pointwise. -/
+theorem exists_inertiaDeg_one_iff_class_meets (E : IntermediateField K N)
+    {v : HeightOneSpectrum (𝓞 K)} {C : ConjClasses (N ≃ₐ[K] N)}
+    (hv : v ∈ frobeniusPrimeSet K N C) :
+    (∃ w : HeightOneSpectrum (𝓞 E), w.under (𝓞 K) = v ∧ w.asIdeal.inertiaDeg (𝓞 K) = 1) ↔
+      ∃ σ ∈ C.carrier, σ ∈ E.fixingSubgroup := by
+  obtain ⟨H, rfl⟩ : ∃ H, fixedField H = E := ⟨_, IsGalois.fixedField_fixingSubgroup E⟩
+  simpa only [fixingSubgroup_fixedField, Subgroup.relIndex_eq_one, Subgroup.zpowers_le] using
+    exists_inertiaDeg_eq_iff_of_mem_frobeniusPrimeSet (H := H) (n := 1) hv
+
+end IntermediateField
