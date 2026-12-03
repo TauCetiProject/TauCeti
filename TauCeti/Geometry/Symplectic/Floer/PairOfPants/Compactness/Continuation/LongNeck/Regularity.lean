@@ -150,10 +150,9 @@ private theorem contMDiffOn_and_isComplexLinearMap_pantsContinuation_of_tendstoL
     dite_eq_left hz
   -- The components of the perturbation are `C²` jointly in the domain point of `S` and the target
   -- point, so their Hamiltonian vector fields are `C¹` in every chart.
-  have hX (c : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 1)
-    (U := thricePuncturedSphereReal) (fun z hz x ↦
-      contMDiffAt_uncurry_pairOfPantsContinuationPerturbation (n := 1 + 1) hG hH
-        (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) L₀ hz x c) α
+  have hX (c : ℂ) (α : M) :=
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsContinuationPerturbation (n := 1) hG hH
+      (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) L₀ c α
   obtain ⟨hvC1, hdconv, hvfl⟩ := hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn
     (J := fun z ↦ (Jf z).almostComplexStructureAt) (K := univ) hΩ isCompact_univ
     (fun α _ ↦ ((h₀.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex

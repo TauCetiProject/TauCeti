@@ -269,9 +269,8 @@ theorem integrableOn_floerEnergyDensity_comp_realChart_endShift_pantsContinuatio
   have hX (v : ℂ) (α : M) : ContinuousOn (ω.hamiltonianVectorFieldInChartAt α
       fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c) (equivRealProdCLM.symm z) x v)
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) :=
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 0) (fun z hz x ↦
-      contMDiffAt_uncurry_pairOfPantsContinuationPerturbation (n := 0 + 1) hG hH hGs hHs _ hz x
-        v) α).continuousOn
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsContinuationPerturbation (n := 0) hG
+      hH hGs hHs _ v α).continuousOn
   have hχ := q.contDiff_realChart_endShift ℓ (n := 1)
   have hU : IsOpen (realChart (q.endShift ℓ) ⁻¹' thricePuncturedSphereReal ∩
       thricePuncturedSphereReal) :=

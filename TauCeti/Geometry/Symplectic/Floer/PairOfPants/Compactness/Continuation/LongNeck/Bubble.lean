@@ -397,11 +397,10 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_neck (h₀
     (hHs r).of_le (by norm_num)
   -- On `S` the Hamiltonian vector fields of the datum with every neck at `c` are `C¹` in every
   -- chart.
-  have hX (w : ℂ) (α : M) := (h₀.isNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt
-    (n := 1) (U := thricePuncturedSphereReal) (fun z hz x ↦
-      contMDiffAt_uncurry_pairOfPantsContinuationPerturbation (n := 1 + 1) hG hH
-        (fun r ↦ (hGs r).of_le (by norm_num)) (fun r ↦ (hHs r).of_le (by norm_num)) (fun _ ↦ c) hz
-        x w) α).mono (prod_mono hDS subset_rfl)
+  have hX (w : ℂ) (α : M) :=
+    (IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsContinuationPerturbation
+      h₀.isNondegenerate (n := 1) hG hH (fun r ↦ (hGs r).of_le (by norm_num))
+      (fun r ↦ (hHs r).of_le (by norm_num)) (fun _ ↦ c) w α).mono (prod_mono hDS subset_rfl)
   obtain ⟨ν, hν, hbub⟩ :=
     exists_pos_forall_exists_rescale_lintegral_eval₂_le_continuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂
       hJ₁p hJ₂p hJ₁s hJ₂s c hDS (hX 1) (hX Complex.I) he he_inj hκ hJc hLs hLt

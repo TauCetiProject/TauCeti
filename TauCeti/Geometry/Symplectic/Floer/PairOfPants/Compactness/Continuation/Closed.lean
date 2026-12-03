@@ -36,7 +36,10 @@ applies once its hypotheses are checked for the family.
   the domain point of `S` and the target point
   (`TauCeti.Floer.contMDiffAt_pairOfPantsContinuationPerturbation`), so their Hamiltonian vector
   fields read in the chart at any point of `M` are `C²` in `(p, z, y)`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`).
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`; for fixed
+  neck positions, `Cⁿ` for `C^(n+1)` Hamiltonians, in the namespace
+  `TauCeti.SmoothTwoForm.IsNondegenerate`,
+  `contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsContinuationPerturbation`).
 * **The energy bound.** If `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ Δ_q`, a solution whose
   topological energy `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt`, with the outer Hamiltonians at the
   asymptotic orbits, is at most `A` has Floer energy at most `A + ∑ q, (B_q + Δ_q)` over every part
@@ -147,6 +150,22 @@ theorem contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation
     ((contMDiffAt_pairOfPantsContinuationPerturbation hG hH hGs hHs (L p.1)
       ⟨equivRealProdCLM.symm p.2, hp.2⟩ x).comp (p, x) hg.contMDiffAt).clm_apply
         contMDiffAt_const) α
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- For fixed neck positions `L` and period-one `C^(n+1)` inner and outer Hamiltonians, the
+Hamiltonian vector field of each component `z ↦ K_L(z)(w)` of the continuation perturbation, read
+in the real coordinates of `S = ℂ ∖ {0, 1}` and in the chart of `M` at `α`, is `Cⁿ` on `S` times
+the chart target. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsContinuationPerturbation {n : ℕ∞}
+    (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H q))) (L : Puncture → ℝ)
+    (w : ℂ) (α : M) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α
+        fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x w)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt
+    (fun _ hz x ↦ contMDiffAt_uncurry_pairOfPantsContinuationPerturbation hG hH hGs hHs L hz x w) α
 
 /-- **Solutions of the pair-of-pants continuation family in a closed manifold converge off finitely
 many bubbling points.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `G_q`,
