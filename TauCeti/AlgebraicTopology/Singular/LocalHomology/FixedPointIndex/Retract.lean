@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Commutativity
-import Mathlib.Analysis.InnerProductSpace.EuclideanDist
+public import TauCeti.Topology.EuclideanNeighborhoodRetract
+import TauCeti.Topology.ContinuousOn.Extension
 
 /-!
 # The fixed-point index of self-maps of Euclidean neighbourhood retracts
@@ -20,12 +21,12 @@ differentiability of `f` and no orientation, and it is invariant under homeomorp
 not depend on the coordinates in which `X` is presented.
 
 **Neighbourhood retractions.** A neighbourhood retraction `ρ` of `X` into `E`
-(`TauCeti.NeighborhoodRetraction`) is an open set `W ⊆ E` with continuous maps `i : X → W` and
-`r : W → X` such that `r ∘ i = id`. A map `f : U → X` is read in `E` as the map
-`z ↦ i (f (r z))` of the open set `r⁻¹(U)` (`TauCeti.NeighborhoodRetraction.transfer`). Its fixed
-points are the images under `i` of the fixed points of `f`
-(`TauCeti.NeighborhoodRetraction.transfer_apply_eq_iff`), so it has a compact fixed set exactly
-when `f` does.
+(`TauCeti.NeighborhoodRetraction`, in `TauCeti.Topology.EuclideanNeighborhoodRetract`) is an open
+set `W ⊆ E` with continuous maps `i : X → W` and `r : W → X` such that `r ∘ i = id`. A map
+`f : U → X` is read in `E` as the map `z ↦ i (f (r z))` of the open set `r⁻¹(U)`
+(`TauCeti.NeighborhoodRetraction.transfer`). Its fixed points are the images under `i` of the
+fixed points of `f` (`TauCeti.NeighborhoodRetraction.transfer_apply_eq_iff`), so it has a compact
+fixed set exactly when `f` does.
 
 **Independence of the neighbourhood retraction.** For two neighbourhood retractions `ρ` of `X`
 into `E₁` and `σ` of `Y` into `E₂`, and maps `F : X → Y`, `G : Y → X`, the composites `G ∘ F` and
@@ -61,17 +62,10 @@ classical index, each transferred from the Euclidean one:
   its domain into itself. In particular the index is invariant under conjugation by a
   homeomorphism (`ContinuousMap.retractFixedPointIndex_eq_of_homeomorph`).
 
-Open subsets of Euclidean neighbourhood retracts and spaces homeomorphic to them are again
-Euclidean neighbourhood retracts (`TauCeti.NeighborhoodRetraction.restrict`,
-`TauCeti.IsEuclideanNeighborhoodRetract.of_homeomorph`).
-
 ## Main definitions
 
-* `TauCeti.NeighborhoodRetraction`: a retraction of an open subset of `E` onto a copy of `X`.
 * `TauCeti.NeighborhoodRetraction.transfer`: a map `U → X` read in `E` through a neighbourhood
   retraction.
-* `TauCeti.IsEuclideanNeighborhoodRetract`: the spaces with a neighbourhood retraction into some
-  `ℝⁿ`.
 * `ContinuousMap.retractFixedPointIndex`: the fixed-point index of a map `U → X` of an open subset
   of a Euclidean neighbourhood retract.
 
@@ -100,71 +94,9 @@ open Function Module Set Topology TopologicalSpace
 
 namespace TauCeti
 
-/-- A **neighbourhood retraction** of a space `X` into a space `E`: an open set `W ⊆ E`, a
-continuous map `i : X → W` and a continuous retraction `r : W → X` with `r ∘ i = id`. Then `i` is
-an embedding and `X` is a retract of the open neighbourhood `W` of its image. When `E` is a
-finite-dimensional real vector space, `X` is a Euclidean neighbourhood retract. -/
-structure NeighborhoodRetraction (X : Type*) [TopologicalSpace X] (E : Type*)
-    [TopologicalSpace E] where
-  /-- The open neighbourhood of the image of `X`. -/
-  nhd : Opens E
-  /-- The inclusion of `X` into the neighbourhood. -/
-  incl : C(X, nhd)
-  /-- The retraction of the neighbourhood onto `X`. -/
-  retract : C(nhd, X)
-  retract_incl (x : X) : retract (incl x) = x
-
 namespace NeighborhoodRetraction
 
-attribute [simp] retract_incl
-
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {E E' : Type*}
-  [TopologicalSpace E] [TopologicalSpace E']
-
-/-- The inclusion of a neighbourhood retraction is an embedding. -/
-theorem isEmbedding_incl (ρ : NeighborhoodRetraction X E) :
-    IsEmbedding fun x ↦ (ρ.incl x : E) :=
-  IsEmbedding.subtypeVal.comp (Function.LeftInverse.isEmbedding (f := ρ.retract) ρ.retract_incl
-    ρ.retract.continuous ρ.incl.continuous)
-
-/-- The inclusion of a neighbourhood retraction is injective. -/
-theorem incl_injective (ρ : NeighborhoodRetraction X E) : Injective fun x ↦ (ρ.incl x : E) :=
-  ρ.isEmbedding_incl.injective
-
-/-- The open set of points of the neighbourhood that the retraction sends into `U`. -/
-def preimage (ρ : NeighborhoodRetraction X E) (U : Opens X) : Opens E :=
-  ⟨Subtype.val '' (ρ.retract ⁻¹' U),
-    ρ.nhd.isOpenEmbedding'.isOpenMap _ (U.isOpen.preimage ρ.retract.continuous)⟩
-
-/-- A point of `E` lies in `ρ.preimage U` when it lies in the neighbourhood and retracts into
-`U`. -/
-theorem mem_preimage {ρ : NeighborhoodRetraction X E} {U : Opens X} {z : E} :
-    z ∈ ρ.preimage U ↔ ∃ h : z ∈ ρ.nhd, ρ.retract ⟨z, h⟩ ∈ U := by
-  simp [preimage]
-
-/-- The image of `x` under the inclusion lies in `ρ.preimage U` exactly when `x ∈ U`. -/
-@[simp]
-theorem incl_mem_preimage {ρ : NeighborhoodRetraction X E} {U : Opens X} {x : X} :
-    (ρ.incl x : E) ∈ ρ.preimage U ↔ x ∈ U := by
-  simp [mem_preimage]
-
-theorem preimage_le_nhd (ρ : NeighborhoodRetraction X E) (U : Opens X) : ρ.preimage U ≤ ρ.nhd :=
-  fun _ hz ↦ (mem_preimage.1 hz).1
-
-theorem preimage_mono (ρ : NeighborhoodRetraction X E) {U V : Opens X} (h : U ≤ V) :
-    ρ.preimage U ≤ ρ.preimage V :=
-  fun _ hz ↦ have ⟨hz, hU⟩ := mem_preimage.1 hz; mem_preimage.2 ⟨hz, h hU⟩
-
-/-- The retraction, restricted to the points it sends into `U`. -/
-def retractRestrict (ρ : NeighborhoodRetraction X E) (U : Opens X) : C(ρ.preimage U, U) where
-  toFun z := ⟨ρ.retract ⟨z, ρ.preimage_le_nhd U z.property⟩, (mem_preimage.1 z.property).2⟩
-  continuous_toFun := by fun_prop
-
-@[simp]
-theorem coe_retractRestrict_apply (ρ : NeighborhoodRetraction X E) (U : Opens X)
-    (z : ρ.preimage U) :
-    (ρ.retractRestrict U z : X) = ρ.retract ⟨z, ρ.preimage_le_nhd U z.property⟩ :=
-  (rfl)
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {E : Type*} [TopologicalSpace E]
 
 /-- A map `f : U → X` of an open set `U ⊆ X`, read in `E` through a neighbourhood retraction: the
 map `z ↦ i (f (r z))` on the open set `r⁻¹(U)` of `E`. -/
@@ -200,8 +132,9 @@ private theorem incl_apply_retractRestrict_eq_iff (ρ : NeighborhoodRetraction X
 /-- The fixed points of a map `f : U → X` read through `ρ` are the images of the fixed points of
 `f`. -/
 theorem transfer_apply_eq_iff (ρ : NeighborhoodRetraction X E) {U : Opens X} (f : C(U, X))
-    (z : ρ.preimage U) : ρ.transfer f z = z ↔ ∃ x : U, f x = x ∧ (z : E) = ρ.incl x :=
-  ρ.incl_apply_retractRestrict_eq_iff f z
+    (z : ρ.preimage U) : ρ.transfer f z = z ↔ ∃ x : U, f x = x ∧ (z : E) = ρ.incl x := by
+  rw [transfer_apply]
+  exact ρ.incl_apply_retractRestrict_eq_iff f z
 
 /-- The fixed set of a map `f : U → X` read through `ρ` is the image of the fixed set of `f` under
 the inclusion. -/
@@ -226,8 +159,14 @@ theorem isCompact_setOf_transfer_apply_eq_iff (ρ : NeighborhoodRetraction X E) 
 theorem transfer_comp_inclusion (ρ : NeighborhoodRetraction X E) {U V : Opens X} (hVU : V ≤ U)
     (f : C(U, X)) :
     ρ.transfer (f.comp (ContinuousMap.inclusion hVU)) =
-      (ρ.transfer f).comp (ContinuousMap.inclusion (ρ.preimage_mono hVU)) :=
-  (rfl)
+      (ρ.transfer f).comp (ContinuousMap.inclusion (ρ.preimage_mono hVU)) := by
+  ext z
+  simp only [transfer_apply, ContinuousMap.comp_apply]
+  congr 3
+  refine Subtype.ext ((ContinuousMap.inclusion_apply_coe _ _).trans ?_)
+  rw [coe_retractRestrict_apply, coe_retractRestrict_apply]
+  exact congrArg ρ.retract
+    (Subtype.ext (ContinuousMap.inclusion_apply_coe (ρ.preimage_mono hVU) z).symm)
 
 /-- A constant map read through `ρ` is constant. -/
 @[simp]
@@ -243,6 +182,12 @@ private def transferHomotopy (ρ : NeighborhoodRetraction X E) {U : Opens X} {f�
   map_zero_left z := by simp [transfer_apply]
   map_one_left z := by simp [transfer_apply]
 
+@[simp]
+private theorem transferHomotopy_apply (ρ : NeighborhoodRetraction X E) {U : Opens X}
+    {f₀ f₁ : C(U, X)} (H : f₀.Homotopy f₁) (p : unitInterval × ρ.preimage U) :
+    ρ.transferHomotopy H p = ρ.incl (H (p.1, ρ.retractRestrict U p.2)) :=
+  (rfl)
+
 /-- A homotopy of maps `U → X` with compact fixed set gives, read through `ρ`, a homotopy with
 compact fixed set. -/
 private theorem isCompact_setOf_transferHomotopy_apply_eq (ρ : NeighborhoodRetraction X E)
@@ -255,8 +200,9 @@ private theorem isCompact_setOf_transferHomotopy_apply_eq (ρ : NeighborhoodRetr
   have hg : Continuous g := by fun_prop
   convert hH.image hg using 1
   ext ⟨t, z⟩
-  have h : ρ.transferHomotopy H (t, z) = (z : E) ↔ ∃ x : U, H (t, x) = x ∧ (z : E) = ρ.incl x :=
-    ρ.incl_apply_retractRestrict_eq_iff (fun x ↦ H (t, x)) z
+  have h : ρ.transferHomotopy H (t, z) = (z : E) ↔ ∃ x : U, H (t, x) = x ∧ (z : E) = ρ.incl x := by
+    rw [transferHomotopy_apply]
+    exact ρ.incl_apply_retractRestrict_eq_iff (fun x ↦ H (t, x)) z
   constructor
   · intro hp
     obtain ⟨x, hx, hz⟩ := h.1 hp
@@ -265,113 +211,15 @@ private theorem isCompact_setOf_transferHomotopy_apply_eq (ρ : NeighborhoodRetr
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
     exact h.2 ⟨x, hx, rfl⟩
 
-/-! ### Constructions -/
-
-/-- The identity neighbourhood retraction of a space onto itself, with neighbourhood the whole
-space. -/
-@[expose] def refl (E : Type*) [TopologicalSpace E] : NeighborhoodRetraction E E where
-  nhd := ⊤
-  incl := ⟨fun z ↦ ⟨z, trivial⟩, by fun_prop⟩
-  retract := ⟨Subtype.val, continuous_subtypeVal⟩
-  retract_incl _ := rfl
-
-@[simp]
-theorem refl_nhd (E : Type*) [TopologicalSpace E] : (refl E).nhd = ⊤ :=
-  (rfl)
-
-@[simp]
-theorem coe_refl_incl_apply (E : Type*) [TopologicalSpace E] (z : E) :
-    ((refl E).incl z : E) = z :=
-  (rfl)
-
-@[simp]
-theorem refl_retract_apply (E : Type*) [TopologicalSpace E] (z : (refl E).nhd) :
-    (refl E).retract z = z :=
-  (rfl)
-
-/-- Every point of an open set `U ⊆ E` retracts into `U` under the identity neighbourhood
-retraction. -/
-@[simp]
-theorem refl_preimage (E : Type*) [TopologicalSpace E] (U : Opens E) : (refl E).preimage U = U :=
-  Opens.ext (by ext z; simp [mem_preimage])
-
 /-- A map `f : U → E` read through the identity neighbourhood retraction is `f` itself. -/
 theorem transfer_refl {E : Type*} [TopologicalSpace E] {U : Opens E} (f : C(U, E)) :
-    (refl E).transfer f = f.comp (ContinuousMap.inclusion (refl_preimage E U).le) :=
-  (rfl)
-
-/-- A neighbourhood retraction moved along a homeomorphism `e : E ≃ₜ E'` of the ambient spaces,
-with neighbourhood the image of that of `ρ`. -/
-@[expose] def transHomeomorph (ρ : NeighborhoodRetraction X E) (e : E ≃ₜ E') :
-    NeighborhoodRetraction X E' where
-  nhd := ⟨e.symm ⁻¹' ρ.nhd, ρ.nhd.isOpen.preimage e.symm.continuous⟩
-  incl := ⟨fun x ↦ ⟨e (ρ.incl x), by simp⟩, by fun_prop⟩
-  retract := ⟨fun w ↦ ρ.retract ⟨e.symm w, w.property⟩, by fun_prop⟩
-  retract_incl x := by simp
-
-@[simp]
-theorem coe_transHomeomorph_nhd (ρ : NeighborhoodRetraction X E) (e : E ≃ₜ E') :
-    ((ρ.transHomeomorph e).nhd : Set E') = e.symm ⁻¹' ρ.nhd :=
-  (rfl)
-
-@[simp]
-theorem coe_transHomeomorph_incl_apply (ρ : NeighborhoodRetraction X E) (e : E ≃ₜ E') (x : X) :
-    ((ρ.transHomeomorph e).incl x : E') = e (ρ.incl x) :=
-  (rfl)
-
-@[simp]
-theorem transHomeomorph_retract_apply (ρ : NeighborhoodRetraction X E) (e : E ≃ₜ E')
-    (w : (ρ.transHomeomorph e).nhd) :
-    (ρ.transHomeomorph e).retract w = ρ.retract ⟨e.symm w, w.property⟩ :=
-  (rfl)
-
-/-- A neighbourhood retraction of `X` pulled back along a homeomorphism `e : Y ≃ₜ X`, with the same
-neighbourhood. -/
-@[expose] def homeomorphTrans (e : Y ≃ₜ X) (ρ : NeighborhoodRetraction X E) :
-    NeighborhoodRetraction Y E where
-  nhd := ρ.nhd
-  incl := ρ.incl.comp e.toContinuousMap
-  retract := e.symm.toContinuousMap.comp ρ.retract
-  retract_incl y := by simp
-
-@[simp]
-theorem homeomorphTrans_nhd (e : Y ≃ₜ X) (ρ : NeighborhoodRetraction X E) :
-    (homeomorphTrans e ρ).nhd = ρ.nhd :=
-  (rfl)
-
-@[simp]
-theorem homeomorphTrans_incl_apply (e : Y ≃ₜ X) (ρ : NeighborhoodRetraction X E) (y : Y) :
-    (homeomorphTrans e ρ).incl y = ρ.incl (e y) :=
-  (rfl)
-
-@[simp]
-theorem homeomorphTrans_retract_apply (e : Y ≃ₜ X) (ρ : NeighborhoodRetraction X E)
-    (w : (homeomorphTrans e ρ).nhd) : (homeomorphTrans e ρ).retract w = e.symm (ρ.retract w) :=
-  (rfl)
-
-/-- The restriction of a neighbourhood retraction of `X` to an open subset `V ⊆ X`, with the
-neighbourhood `ρ.preimage V`. -/
-@[expose] def restrict (ρ : NeighborhoodRetraction X E) (V : Opens X) :
-    NeighborhoodRetraction V E where
-  nhd := ρ.preimage V
-  incl := ⟨fun x ↦ ⟨ρ.incl x, incl_mem_preimage.2 x.property⟩, by fun_prop⟩
-  retract := ρ.retractRestrict V
-  retract_incl x := Subtype.ext (by simp)
-
-@[simp]
-theorem restrict_nhd (ρ : NeighborhoodRetraction X E) (V : Opens X) :
-    (ρ.restrict V).nhd = ρ.preimage V :=
-  (rfl)
-
-@[simp]
-theorem coe_restrict_incl_apply (ρ : NeighborhoodRetraction X E) (V : Opens X) (x : V) :
-    ((ρ.restrict V).incl x : E) = ρ.incl x :=
-  (rfl)
-
-@[simp]
-theorem restrict_retract_apply (ρ : NeighborhoodRetraction X E) (V : Opens X)
-    (w : (ρ.restrict V).nhd) : (ρ.restrict V).retract w = ρ.retractRestrict V w :=
-  (rfl)
+    (refl E).transfer f = f.comp (ContinuousMap.inclusion (refl_preimage E U).le) := by
+  ext z
+  simp only [transfer_apply, coe_refl_incl_apply, ContinuousMap.comp_apply]
+  congr 1
+  refine Subtype.ext ?_
+  rw [coe_retractRestrict_apply, refl_retract_apply]
+  exact (ContinuousMap.inclusion_apply_coe _ z).symm
 
 section Ambient
 
@@ -402,7 +250,8 @@ private theorem continuousOn_ambientMap (ρ : NeighborhoodRetraction X E₁)
   have h : (ρ.preimage U : Set E₁).domRestrict (ambientMap ρ σ F) =
       fun z ↦ (σ.incl ((U : Set X).domRestrict F (ρ.retractRestrict U z)) : E₂) := by
     ext z
-    exact ambientMap_of_mem ρ σ F _
+    rw [Set.domRestrict_apply, Set.domRestrict_apply,
+      ambientMap_of_mem ρ σ F (ρ.preimage_le_nhd U z.property), coe_retractRestrict_apply]
   rw [h]
   fun_prop
 
@@ -451,16 +300,12 @@ theorem fixedPointIndex_transfer_comp_comm (ρ : NeighborhoodRetraction X E₁)
   ContinuousMap.fixedPointIndex_comp_comm (continuousOn_ambientMap ρ σ hF)
     (continuousOn_ambientMap σ ρ hG) (coe_preimage_eq_inter ρ σ hU')
     (coe_preimage_eq_inter σ ρ hV') _
-    (fun z ↦ by rw [transfer_apply, ambientMap_ambientMap ρ σ ρ F G, hk]; rfl) _
-    (fun z ↦ by rw [transfer_apply, ambientMap_ambientMap σ ρ σ G F, hl]; rfl)
-
-/-- A map `f : U → X` extended by the identity outside `U` is continuous on `U`. -/
-private theorem continuousOn_extend_val {U : Opens X} (f : C(U, X)) :
-    ContinuousOn (Function.extend Subtype.val f id) U := by
-  rw [continuousOn_iff_continuous_domRestrict]
-  convert f.continuous using 1
-  ext x
-  exact Subtype.val_injective.extend_apply _ _ x
+    (fun z ↦ by
+      rw [transfer_apply, ambientMap_ambientMap ρ σ ρ F G (ρ.preimage_le_nhd _ z.property), hk,
+        coe_retractRestrict_apply]) _
+    (fun z ↦ by
+      rw [transfer_apply, ambientMap_ambientMap σ ρ σ G F (σ.preimage_le_nhd _ z.property), hl,
+        coe_retractRestrict_apply])
 
 /-- **The fixed-point index does not depend on the neighbourhood retraction**: a map `f : U → X`
 of an open subset of `X` has the same fixed-point index read through any two neighbourhood
@@ -470,53 +315,12 @@ theorem fixedPointIndex_transfer_eq (ρ : NeighborhoodRetraction X E₁)
     (ρ.transfer f).fixedPointIndex = (σ.transfer f).fixedPointIndex :=
   -- `f` is `G ∘ F` on `U` and `F ∘ G` on `U` for `F = id` on `X` and `G` extending `f`.
   fixedPointIndex_transfer_comp_comm ρ σ (U := ⊤) (V := U) continuousOn_id
-    (continuousOn_extend_val f) (by simp) (by simp) f
+    (f.continuous.continuousOn_extend_subtypeVal id) (by simp) (by simp) f
     (fun x ↦ (Subtype.val_injective.extend_apply _ _ x).symm) f
     (fun x ↦ (Subtype.val_injective.extend_apply _ _ x).symm)
 
 end NeighborhoodRetraction
 
-/-- A space `X` is a **Euclidean neighbourhood retract** when it admits a neighbourhood retraction
-into some `ℝⁿ`: it is homeomorphic to a retract of an open subset of `ℝⁿ`. -/
-class IsEuclideanNeighborhoodRetract (X : Type*) [TopologicalSpace X] : Prop where
-  exists_neighborhoodRetraction :
-    ∃ n : ℕ, Nonempty (NeighborhoodRetraction X (EuclideanSpace ℝ (Fin n)))
-
-namespace NeighborhoodRetraction
-
-variable {X : Type*} [TopologicalSpace X] {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E]
-
-/-- A space with a neighbourhood retraction into a finite-dimensional real vector space is a
-Euclidean neighbourhood retract. -/
-theorem isEuclideanNeighborhoodRetract (ρ : NeighborhoodRetraction X E) :
-    IsEuclideanNeighborhoodRetract X :=
-  ⟨⟨_, ⟨ρ.transHomeomorph toEuclidean.toHomeomorph⟩⟩⟩
-
-end NeighborhoodRetraction
-
-namespace IsEuclideanNeighborhoodRetract
-
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-
-/-- A finite-dimensional real vector space is a Euclidean neighbourhood retract. -/
-instance (E : Type) [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] :
-    IsEuclideanNeighborhoodRetract E :=
-  (NeighborhoodRetraction.refl E).isEuclideanNeighborhoodRetract
-
-/-- An open subset of a Euclidean neighbourhood retract is a Euclidean neighbourhood retract. -/
-instance [h : IsEuclideanNeighborhoodRetract X] (V : Opens X) :
-    IsEuclideanNeighborhoodRetract V :=
-  have ⟨_, ⟨ρ⟩⟩ := h.exists_neighborhoodRetraction
-  (ρ.restrict V).isEuclideanNeighborhoodRetract
-
-/-- Being a Euclidean neighbourhood retract is invariant under homeomorphisms. -/
-theorem of_homeomorph [h : IsEuclideanNeighborhoodRetract X] (e : X ≃ₜ Y) :
-    IsEuclideanNeighborhoodRetract Y :=
-  have ⟨_, ⟨ρ⟩⟩ := h.exists_neighborhoodRetraction
-  (NeighborhoodRetraction.homeomorphTrans e.symm ρ).isEuclideanNeighborhoodRetract
-
-end IsEuclideanNeighborhoodRetract
 
 end TauCeti
 
@@ -554,6 +358,7 @@ theorem retractFixedPointIndex_of_not_isEuclideanNeighborhoodRetract
 
 /-- On an open subset of a finite-dimensional real vector space, the fixed-point index of a
 Euclidean neighbourhood retract is the fixed-point index `ContinuousMap.fixedPointIndex`. -/
+@[simp]
 theorem retractFixedPointIndex_eq_fixedPointIndex {U : Opens E} (f : C(U, E)) :
     f.retractFixedPointIndex = f.fixedPointIndex := by
   rw [retractFixedPointIndex_eq_fixedPointIndex_transfer (NeighborhoodRetraction.refl E),
@@ -639,7 +444,9 @@ theorem retractFixedPointIndex_const [h : IsEuclideanNeighborhoodRetract X] {c :
 @[simp]
 theorem retractFixedPointIndex_const_of_notMem {c : X} (hc : c ∉ U) :
     (const U c).retractFixedPointIndex = 0 :=
-  retractFixedPointIndex_eq_zero_of_forall_ne _ fun x (hx : c = x) ↦ hc (hx ▸ x.property)
+  retractFixedPointIndex_eq_zero_of_forall_ne _ fun x hx ↦ by
+    rw [const_apply] at hx
+    exact hc (hx ▸ x.property)
 
 /-- **Commutativity of the fixed-point index.** Let `X` and `Y` be Euclidean neighbourhood
 retracts, and `F : X → Y` and `G : Y → X` maps continuous on open sets `U ⊆ X` and `V ⊆ Y`. The
