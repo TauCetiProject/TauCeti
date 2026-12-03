@@ -238,14 +238,18 @@ theorem phaseRe_apply (θ : ℝ) (z : ℂ) :
     phaseRe θ z = (Complex.exp (-(θ : ℂ) * Complex.I) * z).re := by
   simp [phaseRe]
 
+private theorem re_exp_neg_ofReal_mul_I (θ : ℝ) :
+    (Complex.exp (-(θ : ℂ) * Complex.I)).re = Real.cos θ := by
+  simpa using Complex.exp_ofReal_mul_I_re (-θ)
+
+private theorem im_exp_neg_ofReal_mul_I (θ : ℝ) :
+    (Complex.exp (-(θ : ℂ) * Complex.I)).im = -Real.sin θ := by
+  simpa using Complex.exp_ofReal_mul_I_im (-θ)
+
 /-- Trigonometric expansion `Re (e^(-iθ) z) = cos θ Re z + sin θ Im z`. -/
 theorem phaseRe_apply_eq_cos_mul_re_add_sin_mul_im (θ : ℝ) (z : ℂ) :
     phaseRe θ z = Real.cos θ * z.re + Real.sin θ * z.im := by
-  have hre : (Complex.exp (-(θ : ℂ) * Complex.I)).re = Real.cos θ := by
-    simpa using Complex.exp_ofReal_mul_I_re (-θ)
-  have him : (Complex.exp (-(θ : ℂ) * Complex.I)).im = -Real.sin θ := by
-    simpa using Complex.exp_ofReal_mul_I_im (-θ)
-  rw [phaseRe_apply, Complex.mul_re, hre, him]
+  rw [phaseRe_apply, Complex.mul_re, re_exp_neg_ofReal_mul_I, im_exp_neg_ofReal_mul_I]
   ring
 
 /-- Shifting the phase by `π` negates `phaseRe`. -/
@@ -267,12 +271,8 @@ theorem phaseRe_add_two_pi (θ : ℝ) : phaseRe (θ + 2 * Real.pi) = phaseRe θ 
 Im (e^(-iθ) z)`. -/
 theorem phaseRe_add_pi_div_two_apply (θ : ℝ) (z : ℂ) :
     phaseRe (θ + Real.pi / 2) z = (Complex.exp (-(θ : ℂ) * Complex.I) * z).im := by
-  have hre : (Complex.exp (-(θ : ℂ) * Complex.I)).re = Real.cos θ := by
-    simpa using Complex.exp_ofReal_mul_I_re (-θ)
-  have him : (Complex.exp (-(θ : ℂ) * Complex.I)).im = -Real.sin θ := by
-    simpa using Complex.exp_ofReal_mul_I_im (-θ)
-  rw [phaseRe_apply_eq_cos_mul_re_add_sin_mul_im, Complex.mul_im, hre, him,
-    Real.cos_add_pi_div_two, Real.sin_add_pi_div_two]
+  rw [phaseRe_apply_eq_cos_mul_re_add_sin_mul_im, Complex.mul_im, re_exp_neg_ofReal_mul_I,
+    im_exp_neg_ofReal_mul_I, Real.cos_add_pi_div_two, Real.sin_add_pi_div_two]
   ring
 
 /-- Taking the real part of a phase rotation does not increase the modulus:

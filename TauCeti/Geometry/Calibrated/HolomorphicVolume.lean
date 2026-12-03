@@ -180,18 +180,20 @@ theorem opNorm_le_one (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω)
     ‖Ω x‖ ≤ 1 := by
   let : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
   let Jx := J.almostComplexStructureAt x
-  have hJx (u w : TangentSpace I x) : g.inner x (Jx u) (Jx w) = g.inner x u w := by
-    simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using hJ x u w
+  have hJx (u w : TangentSpace I x) : inner ℝ (Jx u) (Jx w) = inner ℝ u w := by
+    simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
+      ContMDiffRiemannianMetric.inner_riemannianBundle g] using hJ x u w
   have hΩx (v : Fin n → TangentSpace I x) (i : Fin n) :
       Ω x (Function.update v i (Jx (v i))) = Complex.I • Ω x v := by
     simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using
       hΩ.apply_update_eq_I_smul x v i
   refine (ContinuousAlternatingMap.opNorm_le_iff_le_unitary (J := Jx) hJx hΩx
     zero_le_one).2 fun u hu huJ ↦ ?_
-  refine (hΩ.norm_apply_eq_one x u (orthonormal_iff_ite.1 hu) fun i j ↦ ?_).le
-  have h := huJ i j
-  rw [SmoothAlmostComplexStructure.almostComplexStructureAt_apply] at h
-  exact h
+  refine (hΩ.norm_apply_eq_one x u (fun i j ↦ ?_) fun i j ↦ ?_).le
+  · rw [← ContMDiffRiemannianMetric.inner_riemannianBundle g]
+    exact orthonormal_iff_ite.1 hu i j
+  · simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
+      ContMDiffRiemannianMetric.inner_riemannianBundle g] using huJ i j
 
 end IsNormalizedHolomorphicVolumeForm
 
