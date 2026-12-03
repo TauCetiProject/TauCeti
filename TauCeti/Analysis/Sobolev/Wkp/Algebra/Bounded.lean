@@ -140,9 +140,7 @@ private theorem exists_norm_ofTestFunctionₗ_mulTest_le (hp : 2 ≤ p) (hp' : p
           eLpNorm_iteratedFDeriv_le_norm k φ hik, hsup hψ]
     _ = ENNReal.ofReal (c i * (R * ‖ofTestFunctionₗ (mu := mu) (p := p) k ψ‖ +
           ‖ofTestFunctionₗ (mu := mu) (p := p) k φ‖ * S)) := by
-        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal,
-          ENNReal.ofReal_add (by positivity) (by positivity),
-          ENNReal.ofReal_mul hR, ENNReal.ofReal_mul (norm_nonneg _), mul_one]
+        simp [ENNReal.ofReal_mul, ENNReal.ofReal_add, hR, hS, mul_nonneg]
 
 /-- The splitting of `φ m ψ m - φ n ψ n` around a fixed index `N`:
 `(φ m - φ N) (ψ m - ψ N) - (φ n - φ N) (ψ n - ψ N) + (φ m - φ n) ψ N + (ψ m - ψ n) φ N`. -/
@@ -289,8 +287,8 @@ private theorem eLpNorm_mulTest_sub_mul_le {φ ψ : 𝓓((⊤ : Opens E), ℝ)} 
               exact hφR x
     _ ≤ _ := by
         refine (eLpNorm_add_le Fact.out).trans ?_
-        rw [eLpNorm_const_smul, eLpNorm_const_smul, eLpNorm_norm _ hψg, eLpNorm_norm _ hφf,
-          Real.eNorm_of_nonneg hR0, Real.eNorm_of_nonneg hS0]
+        simp only [eLpNorm_const_smul, eLpNorm_norm, Real.eNorm_of_nonneg, hR0, hS0, hψg, hφf,
+          le_refl]
 
 /-- **Products of bounded approximants pass to the limit.** If `φ n → u`, `ψ n → v` and
 `φ n ψ n → w` in `W^{k,p}(E)`, with `|φ n| ≤ R` and `|v| ≤ S`, then the value of `w` is the product
