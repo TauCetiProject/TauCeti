@@ -9,22 +9,26 @@ public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.ImageDimension
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Pullback.Over
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Dimension bounds for unions of orbits and translates
 
-A finite union of geometric orbits has closure dimension at most that of the acting group.
+A finite union of geometric orbits of a finite-type monoid over a field has closure dimension
+at most that of the acting monoid. The target may be any scheme over the field.
 For a subgroup Γ of its rational points, the bound for the closure of the Γ-translates is
 the dimension of the Zariski closure of Γ in the group over the original field.
 
-The estimates hold for monoid actions and arbitrary families of rational translating sections.
+For a family of rational translating sections, the acting monoid need only be locally of
+finite type when the closure of the family is quasi-compact.
 After extension of the ground field, both the action and the point acted on may be defined
 over the larger field. The family of translating sections is still measured over the original
 field.
 
 ## References
 
+* J. S. Milne, *Algebraic Groups*, 2015 course notes, (9.40) and A.99, for the classical
+  orbit and image-dimension arguments for algebraic varieties.
 * B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, §2.7.
 -/
 
@@ -42,18 +46,19 @@ variable {k : Type u} [Field k]
 
 private theorem topologicalKrullDim_closure_orbitMap_image_le
     (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [MonObj G] [ModObj G X]
-    [LocallyOfFiniteType G.hom] [CompactSpace G.left]
-    (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) (A : Set G.left) :
+    [LocallyOfFiniteType G.hom]
+    (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) (A : Set G.left) (hc : IsCompact (closure A)) :
     topologicalKrullDim (closure ((orbitMap G x).left '' A)) ≤ topologicalKrullDim (closure A) := by
   let : G.left.Over (Spec (.of k)) := ⟨G.hom⟩
   let : X.left.Over (Spec (.of k)) := ⟨X.hom⟩
   have : LocallyOfFiniteType (G.left ↘ Spec (.of k)) := ‹LocallyOfFiniteType G.hom›
-  have : QuasiCompact G.hom := (quasiCompact_iff_compactSpace G.hom).mpr inferInstance
-  have : IsNoetherian G.left := TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType G.hom
+  let : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
+  let : NoetherianSpace (closure A) := TauCeti.AlgebraicGeometry.noetherianSpace_of_isCompact hc
   have : (orbitMap G x).left.IsOver (Spec (.of k)) := ⟨(orbitMap G x).w⟩
   exact TauCeti.AlgebraicGeometry.topologicalKrullDim_closure_image_le k _ A
 
-/-- A finite union of geometric orbits has closure dimension at most that of the acting monoid.
+/-- A finite union of geometric orbits has closure dimension at most that of the finite-type
+acting monoid.
 The family may be empty. -/
 theorem topologicalKrullDim_closure_iUnion_orbit_le {J : Type v} [Finite J]
     (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [MonObj G] [ModObj G X]
@@ -62,14 +67,15 @@ theorem topologicalKrullDim_closure_iUnion_orbit_le {J : Type v} [Finite J]
     topologicalKrullDim (closure (⋃ i, orbit G (x i))) ≤ topologicalKrullDim G.left := by
   rw [topologicalKrullDim_closure_iUnion]
   refine iSup_le fun i ↦ ?_
-  have h := topologicalKrullDim_closure_orbitMap_image_le G (x i) Set.univ
+  have h := topologicalKrullDim_closure_orbitMap_image_le G (x i) Set.univ (by
+    simpa only [closure_univ] using (isCompact_univ : IsCompact (Set.univ : Set G.left)))
   rw [Set.image_univ, closure_univ,
     (Homeomorph.Set.univ G.left).isHomeomorph.topologicalKrullDim_eq] at h
   exact (congrArg (fun A : Set X.left ↦ topologicalKrullDim (closure A))
     (orbit_def G (x i))).le.trans h
 
 /-- After a field extension, the dimension of the closure of a finite union of geometric orbits
-is bounded by the dimension of the original acting monoid. -/
+is bounded by the dimension of the original finite-type acting monoid. -/
 theorem topologicalKrullDim_closure_iUnion_orbit_baseChange_le
     (K : Type u) [Field K] [Algebra k K]
     (G : Over (Spec (.of k))) [MonObj G] [LocallyOfFiniteType G.hom] [CompactSpace G.left]
@@ -85,11 +91,14 @@ theorem topologicalKrullDim_closure_iUnion_orbit_baseChange_le
       (IsPullback.of_hasPullback G.hom f))
 
 /-- The closure of the translates of a point by a family of rational sections has dimension at
-most that of the closure of the family in the acting monoid. -/
-theorem topologicalKrullDim_closure_section_translates_le {J : Type v}
+most that of the closure of the family in the locally finite-type acting monoid, provided
+that this closure is quasi-compact. -/
+theorem topologicalKrullDim_closure_range_smul_left_apply_le {J : Type v}
     (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [MonObj G] [ModObj G X]
-    [LocallyOfFiniteType G.hom] [CompactSpace G.left]
-    (points : J → (𝟙_ (Over (Spec (.of k))) ⟶ G)) (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
+    [LocallyOfFiniteType G.hom]
+    (points : J → (𝟙_ (Over (Spec (.of k))) ⟶ G)) (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
+    (hc : IsCompact (closure (Set.range fun i ↦ (points i).left (IsLocalRing.closedPoint k))) :=
+      by exact isClosed_closure.isCompact) :
     topologicalKrullDim (closure (Set.range fun i ↦
       (points i • x).left (IsLocalRing.closedPoint k))) ≤
       topologicalKrullDim (closure (Set.range fun i ↦
@@ -99,32 +108,20 @@ theorem topologicalKrullDim_closure_section_translates_le {J : Type v}
       (points i • x).left (IsLocalRing.closedPoint k) :=
     funext fun i ↦ congrArg (fun p : Spec (.of k) ⟶ X.left ↦ p (IsLocalRing.closedPoint k))
       (left_comp_orbitMap_left G x (points i))
-  have h := topologicalKrullDim_closure_orbitMap_image_le G x (Set.range coeff)
+  have h := topologicalKrullDim_closure_orbitMap_image_le G x (Set.range coeff) hc
   rwa [← Set.range_comp, hmap] at h
 
-private theorem baseChangeSection_point {K : Type u} [Field K] [Algebra k K]
-    (G : Over (Spec (.of k))) (g : 𝟙_ (Over (Spec (.of k))) ⟶ G) :
-    let f := Spec.map (CommRingCat.ofHom (algebraMap k K))
-    let F := Over.pullback f
-    pullback.fst G.hom f ((Functor.LaxMonoidal.ε F ≫ F.map g).left (IsLocalRing.closedPoint K)) =
-      g.left (IsLocalRing.closedPoint k) := by
-  let f := Spec.map (CommRingCat.ofHom (algebraMap k K))
-  let F := Over.pullback f
-  let t := (Functor.LaxMonoidal.ε F).left (IsLocalRing.closedPoint K)
-  change (pullback.fst G.hom f) ((F.map g).left t) = _
-  rw [← Scheme.Hom.comp_apply, (Over.isPullback_pullback_map_left f g).w, Scheme.Hom.comp_apply]
-  apply congrArg g.left
-  exact @Subsingleton.elim (Spec (.of k)) (inferInstanceAs (Subsingleton (PrimeSpectrum k))) _ _
-
 /-- After a field extension, the translated orbit of a family of rational sections still has
-dimension bounded by the closure of the family over the original field. In particular, take
-the family to be all elements of a subgroup of rational points. -/
-theorem topologicalKrullDim_closure_baseChange_section_translates_le {J : Type v}
+dimension bounded by the quasi-compact closure of the family over the original field. The
+original monoid is locally of finite type. The family can be any subgroup of rational points. -/
+theorem topologicalKrullDim_closure_range_smul_left_apply_baseChange_le {J : Type v}
     (K : Type u) [Field K] [Algebra k K]
-    (G : Over (Spec (.of k))) [MonObj G] [LocallyOfFiniteType G.hom] [CompactSpace G.left]
+    (G : Over (Spec (.of k))) [MonObj G] [LocallyOfFiniteType G.hom]
     {X : Over (Spec (.of K))}
     [ModObj ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))).obj G) X]
-    (points : J → (𝟙_ (Over (Spec (.of k))) ⟶ G)) (x : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
+    (points : J → (𝟙_ (Over (Spec (.of k))) ⟶ G)) (x : 𝟙_ (Over (Spec (.of K))) ⟶ X)
+    (hc : IsCompact (closure (Set.range fun i ↦ (points i).left (IsLocalRing.closedPoint k))) :=
+      by exact isClosed_closure.isCompact) :
     let f := Spec.map (CommRingCat.ofHom (algebraMap k K))
     let F := Over.pullback f
     topologicalKrullDim (closure (Set.range fun i ↦
@@ -141,9 +138,17 @@ theorem topologicalKrullDim_closure_baseChange_section_translates_le {J : Type v
       π ⁻¹' (Z : Set G.left) := by
     apply closure_minimal _ (Z.isClosed.preimage π.continuous)
     rintro _ ⟨i, rfl⟩
-    exact subset_closure ⟨i, (baseChangeSection_point G (points i)).symm⟩
-  exact (topologicalKrullDim_closure_section_translates_le (F.obj G) g x).trans
+    have h := congrArg (fun a : Spec (.of K) ⟶ G.left ↦ a (IsLocalRing.closedPoint K))
+      (Over.baseChange_section_left_fst f (points i))
+    have hpoint : f (IsLocalRing.closedPoint K) = IsLocalRing.closedPoint k :=
+      @Subsingleton.elim (Spec (.of k)) (inferInstanceAs (Subsingleton (PrimeSpectrum k))) _ _
+    exact subset_closure ⟨i, ((congrArg (points i).left hpoint).symm.trans h.symm)⟩
+  obtain ⟨W, hWc, hWo, hZW, -⟩ := PrespectralSpace.exists_isCompact_and_isOpen_between
+    hc isOpen_univ (Set.subset_univ _)
+  have hcomp := (QuasiCompact.isCompact_preimage (f := π) _ hWo hWc).of_isClosed_subset
+    isClosed_closure (hsub.trans (Set.preimage_mono hZW))
+  exact (topologicalKrullDim_closure_range_smul_left_apply_le (F.obj G) g x hcomp).trans
     ((IsEmbedding.inclusion hsub).isInducing.topologicalKrullDim_le.trans
-      (TauCeti.AlgebraicGeometry.topologicalKrullDim_preimage_closed_of_field K G Z).le)
+      (TauCeti.AlgebraicGeometry.topologicalKrullDim_preimage_pullback_fst_eq_of_field K G Z).le)
 
 end TauCeti.SchemeAction
