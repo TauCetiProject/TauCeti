@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Thom
 public import TauCeti.Topology.FiberBundle.Separation
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
-public import TauCeti.Topology.VectorBundle.SphereBundle.Collar
 
 /-!
 # The shriek map of the unit codisc bundle
@@ -57,17 +56,12 @@ With these, `π_!` is the composite of the inverse of Poincaré duality of `M`, 
 
 ## Main definitions
 
-* `TauCeti.CotangentBundle.openCodiscBundle`: the open unit codisc bundle `{‖p‖ < 1}`.
 * `TauCeti.CotangentBundle.chartedSpaceProd`: the charts of `T*M` with values in `E × E*`.
 * `TauCeti.CotangentBundle.openCodiscOrientation`: the symplectic orientation of the open unit
   codisc bundle.
-* `TauCeti.CotangentBundle.codiscBundleProjHomotopyEquiv`: the projection `D*M ≃ₕ M`.
 
 ## Main results
 
-* `TauCeti.CotangentBundle.isCollared_inclusion_cosphereBundle`: `S*M` is collared in `D*M`.
-* `TauCeti.CotangentBundle.range_inclusion_openCodiscBundle`: the open unit codisc bundle is the
-  complement of `S*M` in `D*M`.
 * `TauCeti.CotangentBundle.bijective_shriekIntoRel_codiscBundle`: the shriek map of the
   projection `D*M → M` is bijective.
 
@@ -86,83 +80,15 @@ noncomputable section
 open Bundle CategoryTheory Module Set Topology
 open scoped Manifold ContDiff
 
-universe u
-
 namespace TauCeti
 
 namespace CotangentBundle
-
-/-! ### The open unit codisc bundle and the collar of the cosphere bundle -/
-
-section Collar
-
-variable {E H : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type u} [TopologicalSpace M]
-  [ChartedSpace H M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I 1 M]
-  [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
-
-variable (I M) in
-/-- The **open unit codisc bundle** `{‖p‖ < 1}` of a Riemannian manifold, the interior of the unit
-codisc bundle `D*M`. -/
-def openCodiscBundle : TopologicalSpace.Opens (CotangentBundle I M) :=
-  ⟨{z | ‖z.snd‖ < 1}, isOpen_lt continuous_norm_snd continuous_const⟩
-
-@[simp]
-theorem mem_openCodiscBundle {z : CotangentBundle I M} :
-    z ∈ openCodiscBundle I M ↔ ‖z.snd‖ < 1 :=
-  Iff.rfl
-
-theorem openCodiscBundle_subset_codiscBundle :
-    (openCodiscBundle I M : Set (CotangentBundle I M)) ⊆ codiscBundle I M :=
-  fun _ hz ↦ mem_codiscBundle.2 (mem_openCodiscBundle.1 hz).le
-
-/-- The inclusion of the open unit codisc bundle into the unit codisc bundle is an open
-embedding. -/
-theorem isOpenEmbedding_inclusion_openCodiscBundle :
-    IsOpenEmbedding (inclusion (openCodiscBundle_subset_codiscBundle (I := I) (M := M))) :=
-  .inclusion _ ((openCodiscBundle I M).isOpen.preimage continuous_subtypeVal)
-
-/-- **The open unit codisc bundle is the complement of the cosphere bundle in the codisc
-bundle.** -/
-theorem range_inclusion_openCodiscBundle :
-    range (inclusion (openCodiscBundle_subset_codiscBundle (I := I) (M := M))) =
-      (range (inclusion (cosphereBundle_subset_codiscBundle (I := I) (M := M))))ᶜ := by
-  ext ⟨z, hz⟩
-  simp only [range_inclusion, mem_ofPred_eq, mem_compl_iff, SetLike.mem_coe, mem_openCodiscBundle,
-    mem_cosphereBundle]
-  exact (mem_codiscBundle.1 hz).lt_iff_ne
-
-/-- **The cosphere bundle is collared in the codisc bundle**, by shrinking along the rays,
-`(z, t) ↦ (1 - t / 2) • z` (`TauCeti.IsFiberGauge.gaugeSphereCollar`). -/
-theorem isCollared_inclusion_cosphereBundle :
-    IsCollared (inclusion (cosphereBundle_subset_codiscBundle (I := I) (M := M))) :=
-  (isFiberGauge_norm_snd (I := I) (M := M)).isCollared_inclusion_of_eq (by ext; simp)
-    (by ext; simp) _
-
-variable (I M) in
-/-- **The unit codisc bundle is homotopy equivalent to the base** through the projection, with
-homotopy inverse the zero section (`TauCeti.gaugeDiscBundleProjHomotopyEquiv` for the fibre gauge
-`z ↦ ‖z.2‖`). -/
-def codiscBundleProjHomotopyEquiv : ContinuousMap.HomotopyEquiv (codiscBundle I M) M :=
-  (Homeomorph.setCongr (by ext; simp)).toHomotopyEquiv.trans
-    (gaugeDiscBundleProjHomotopyEquiv (isFiberGauge_norm_snd (I := I) (M := M)))
-
-@[simp]
-theorem codiscBundleProjHomotopyEquiv_apply (z : codiscBundle I M) :
-    codiscBundleProjHomotopyEquiv I M z = z.val.proj := by
-  simp only [codiscBundleProjHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_apply,
-    gaugeDiscBundleProjHomotopyEquiv_apply]
-  -- `Homeomorph.setCongr` keeps the underlying covector; Mathlib states no lemma for its value.
-  rfl
-
-end Collar
 
 /-! ### The orientation of the interior and the shriek map -/
 
 variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace M] [T2Space M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
 
 /-- The charts of the cotangent bundle of a manifold modelled on `E`, with values in `E × E*`
 rather than in Mathlib's type synonym `ModelProd E E*`. Through them `T*M` and its open subsets
@@ -173,6 +99,10 @@ abbrev chartedSpaceProd : ChartedSpace (E × (E →L[ℝ] ℝ)) (CotangentBundle
 
 attribute [local instance] chartedSpaceProd
 
+section Orientation
+
+variable [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 0 E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
+
 /-- **The symplectic orientation of the open unit codisc bundle**: the homological orientation of
 `{‖p‖ < 1}` restricted from the orientation of `T*M` by its canonical symplectic form
 (`TauCeti.SmoothTwoForm.IsNondegenerate.orientation`), for `dim T*M = d + 1`. -/
@@ -180,6 +110,18 @@ def openCodiscOrientation {d : ℕ} (hd : finrank ℝ (E × (E →L[ℝ] ℝ)) =
     HomologicalOrientation (openCodiscBundle 𝓘(ℝ, E) M) (E × (E →L[ℝ] ℝ)) (d + 1) :=
   (((isSymplectic_symplecticForm (I := 𝓘(ℝ, E)) (M := M)).isNondegenerate.orientation
     hd).toHomologicalOrientation hd).comap (openCodiscBundle 𝓘(ℝ, E) M).isOpenEmbedding'
+
+/-- The symplectic orientation of the open unit codisc bundle is the orientation of `T*M` by its
+canonical symplectic form, restricted along the inclusion of `{‖p‖ < 1}`. -/
+theorem openCodiscOrientation_eq_comap {d : ℕ} (hd : finrank ℝ (E × (E →L[ℝ] ℝ)) = d + 1) :
+    openCodiscOrientation (M := M) hd =
+      (((isSymplectic_symplecticForm (I := 𝓘(ℝ, E)) (M := M)).isNondegenerate.orientation
+        hd).toHomologicalOrientation hd).comap (openCodiscBundle 𝓘(ℝ, E) M).isOpenEmbedding' :=
+  (rfl)
+
+end Orientation
+
+variable [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
 
 /-- **The shriek map of the unit codisc bundle is an isomorphism.** For a compact Riemannian
 manifold `M` without boundary of dimension `n`, with a homological orientation, the shriek map of
@@ -198,7 +140,8 @@ theorem bijective_shriekIntoRel_codiscBundle [CompactSpace M] {n d : ℕ}
       isOpenEmbedding_inclusion_openCodiscBundle range_inclusion_openCodiscBundle
       isCollared_inclusion_cosphereBundle oM hn L (codiscBundleProjHomotopyEquiv 𝓘(ℝ, E) M).toFun
       hq hq') := by
-  -- `S*M` is a manifold of dimension `d`, one less than `T*M`.
+  -- `S*M` is a manifold of dimension `d`, one less than `T*M`; its manifold structure
+  -- (`TauCeti.CotangentBundle.instIsManifoldCosphereBundle`) needs a smooth metric.
   refine (openCodiscOrientation hd).bijective_shriekIntoRel hd
     isOpenEmbedding_inclusion_openCodiscBundle range_inclusion_openCodiscBundle
     isCollared_inclusion_cosphereBundle oM hn L

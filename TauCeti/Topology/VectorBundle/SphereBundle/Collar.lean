@@ -145,13 +145,17 @@ private def shellHomeomorph : gaugeSphereBundle ρ × Ico (0 : ℝ) 1 ≃ₜ she
         (lt_trans one_half_pos (show 1 / 2 < ρ w.val.val from w.property)).ne') hval
     · exact continuous_const.mul (continuous_const.sub hρc)
 
+/-- The collar is the shell homeomorphism followed by the inclusion of the shell. -/
+private theorem coe_shellHomeomorph :
+    hρ.gaugeSphereCollar = Subtype.val ∘ hρ.shellHomeomorph :=
+  rfl
+
 /-- **The sphere bundle of a fibre gauge is collared in its disc bundle**, by the collar
 `(v, t) ↦ (1 - t / 2) • v` (`TauCeti.IsFiberGauge.gaugeSphereCollar`). -/
 theorem isCollar_gaugeSphereCollar :
     IsCollar (inclusion (gaugeSphereBundle_subset_gaugeDiscBundle ρ)) hρ.gaugeSphereCollar where
   isOpenEmbedding := by
-    have h : hρ.gaugeSphereCollar = Subtype.val ∘ hρ.shellHomeomorph := rfl
-    rw [h]
+    rw [hρ.coe_shellHomeomorph]
     exact (hρ.isOpen_shell.isOpenEmbedding_subtypeVal).comp hρ.shellHomeomorph.isOpenEmbedding
   apply_zero v := Subtype.ext <| by simp
 
