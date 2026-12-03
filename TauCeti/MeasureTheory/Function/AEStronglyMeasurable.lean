@@ -36,6 +36,9 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.AEStronglyMeasurable.congr_inseparable`: a function almost everywhere pointwise
   inseparable from an `AEStronglyMeasurable[m]` function is `AEStronglyMeasurable[m]`, the
   `Inseparable` analogue of `AEStronglyMeasurable.congr` for codomains that are not T₀.
+- `MeasureTheory.aestronglyMeasurable_of_forall_restrict`: on a σ-finite measure space, a function
+  that is a.e. strongly measurable on every measurable set of finite measure is a.e. strongly
+  measurable.
 - `MeasureTheory.AEStronglyMeasurable.comp_aemeasurable_of_map_absolutelyContinuous`: if
   `μ.map f ≪ ν`, precomposition with an a.e.-measurable `f` preserves almost-everywhere strong
   measurability.
@@ -225,6 +228,16 @@ theorem AEStronglyMeasurable.congr_inseparable {α γ : Type*} {m m₀ : Measura
     · exact hm.tendsto_approx t
   · filter_upwards [hg.ae_eq_mk, hgh] with t ht hi
     simp [← ht, hi]
+
+open scoped ENNReal in
+/-- On a σ-finite measure space, a function that is a.e. strongly measurable on every measurable
+set of finite measure is a.e. strongly measurable: glue it over the spanning sets of `μ`. -/
+theorem aestronglyMeasurable_of_forall_restrict {α γ : Type*} [MeasurableSpace α]
+    {μ : Measure α} [SigmaFinite μ] [TopologicalSpace γ] [TopologicalSpace.PseudoMetrizableSpace γ]
+    {f : α → γ} (h : ∀ s, MeasurableSet s → μ s < ∞ → AEStronglyMeasurable f (μ.restrict s)) :
+    AEStronglyMeasurable f μ := by
+  rw [← Measure.restrict_univ (μ := μ), ← iUnion_spanningSets μ, aestronglyMeasurable_iUnion_iff]
+  exact fun n ↦ h _ (measurableSet_spanningSets μ n) (measure_spanningSets_lt_top μ n)
 
 variable {α β F : Type*} [MeasurableSpace α] [MeasurableSpace β] [TopologicalSpace F]
   {μ : Measure α} {ν : Measure β} {f : α → β} {g : β → F}
