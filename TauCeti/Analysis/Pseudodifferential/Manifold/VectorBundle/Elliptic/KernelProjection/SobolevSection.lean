@@ -88,8 +88,9 @@ private theorem finiteDimensional_restrictScalars_ker [CompactSpace M]
     FiniteDimensional ℝ ((LinearMap.ker P).restrictScalars ℝ) := by
   have := hPe.finiteDimensional_ker hP
   have : IsScalarTower ℝ ℂ (LinearMap.ker P) := Submodule.isScalarTower _
-  have h : FiniteDimensional ℝ (LinearMap.ker P) := Module.Finite.trans ℂ _
-  exact h
+  have : FiniteDimensional ℝ (LinearMap.ker P) := Module.Finite.trans ℂ _
+  exact Module.Finite.equiv
+    ((Submodule.restrictScalarsEquiv ℝ ℂ _ (LinearMap.ker P)).restrictScalars ℝ).symm
 
 /-- **The kernel of an elliptic operator between bundles and its orthogonal complement in
 `W^{k,p}`.** On a compact manifold with a positive continuous density measure `ν`, let
