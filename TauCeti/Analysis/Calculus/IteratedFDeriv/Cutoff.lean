@@ -79,7 +79,7 @@ theorem exists_norm_iteratedFDeriv_smul_le_mul [FiniteDimensional ℝ E] {χ : E
   swap
   · -- Away from `closedBall y ε` the function vanishes identically near `z`.
     have hsupp : z ∉ tsupport fun z ↦ χ (ε⁻¹ • (z - y)) • u z := fun hz' ↦
-      hz (tsupport_comp_inv_smul_sub_subset_closedBall hχs hε y
+      hz (mul_one ε ▸ tsupport_comp_inv_smul_sub_subset_closedBall hχs hε y
         (tsupport_smul_subset_left _ u hz'))
     rw [Function.notMem_support.mp fun h ↦ hsupp (support_iteratedFDeriv_subset i h), norm_zero]
     positivity
