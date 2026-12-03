@@ -464,7 +464,7 @@ private theorem exists_besselPotentialSpace_complexMethod_map_aux {p₀ p₁ : �
   set B₁ := ZeroAtInftyContinuousMap.compLeftFamily T₁
     (continuous_boundaryOp_apply hp₁ hp₁_top a₁ b₁ κ 1 θ) ⟨K, hK₁⟩
   obtain ⟨T, -, hT⟩ := ComplexMethodSpace.exists_map_of_forall_elementaryStripTraces hθ
-    (besselPotential E F ((1 - θ) * (a₀ - b₀) + θ * (a₁ - b₁))) hK fun G hG ↦ by
+    (besselPotential E F ((1 - θ) * (a₀ - b₀) + θ * (a₁ - b₁)) ∘L X.sumSpaceEmbed) hK fun G hG ↦ by
       obtain ⟨Ψ, g, hΨ, h₀, h₁, hθG⟩ :=
         exists_isBoundedStripFunction_of_mem_elementaryStripTraces hp₀ hp₀_top hp₁ hp₁_top hθ
           hstrip B₀ B₁ (ZeroAtInftyContinuousMap.compLeftFamily_apply _ _ _)

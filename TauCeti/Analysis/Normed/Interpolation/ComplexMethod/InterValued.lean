@@ -48,52 +48,6 @@ variable {X₀ X₁ V : Type*}
   [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
   (C : CompatibleCouple ℂ X₀ X₁ V)
 
-/-! ### Intersection-valued admissible functions -/
-
-section InterValued
-
-/-- Every elementary admissible trace is the trace of an entire function with values in
-`X₀ ∩ X₁`, bounded on the closed strip. -/
-private theorem exists_inter_of_mem_elementaryStripTraces {g : C.stripTraces}
-    (hg : g ∈ C.elementaryStripTraces) :
-    ∃ Ψ : ℂ → C.inter, Differentiable ℂ Ψ ∧ IsBounded (Ψ '' verticalClosedStrip 0 1) ∧
-      (∀ t : ℝ, C.interFst (Ψ (t * I)) = (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1 t) ∧
-      ∀ t : ℝ, C.interSnd (Ψ (1 + t * I)) = (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).2 t := by
-  induction hg using elementaryStripTraces_induction with
-  | @expGaussian δ hδ ω x =>
-    refine ⟨fun z => exp ((δ : ℂ) * z ^ 2 + (ω : ℂ) * z) • x, by fun_prop,
-      isBounded_iff_forall_norm_le.2 ⟨Real.exp (δ + |ω|) * ‖x‖, ?_⟩, fun t => by simp,
-      fun t => by simp⟩
-    rintro _ ⟨z, hz, rfl⟩
-    rw [norm_smul]
-    exact mul_le_mul_of_nonneg_right (norm_exp_ofReal_mul_sq_add_ofReal_mul_le hδ.le ω hz)
-      (norm_nonneg x)
-  | zero => exact ⟨0, differentiable_const 0,
-      isBounded_iff_forall_norm_le.2 ⟨0, by rintro _ ⟨z, -, rfl⟩; simp⟩, fun t => by simp,
-      fun t => by simp⟩
-  | add g h _ _ ihg ihh =>
-    obtain ⟨Ψ, hΨd, hΨb, hΨ₀, hΨ₁⟩ := ihg
-    obtain ⟨Χ, hΧd, hΧb, hΧ₀, hΧ₁⟩ := ihh
-    refine ⟨Ψ + Χ, hΨd.add hΧd, ?_, fun t => by rw [Pi.add_apply, map_add, hΨ₀, hΧ₀]; simp,
-      fun t => by rw [Pi.add_apply, map_add, hΨ₁, hΧ₁]; simp⟩
-    obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 hΨb
-    obtain ⟨N, hN⟩ := isBounded_iff_forall_norm_le.1 hΧb
-    refine isBounded_iff_forall_norm_le.2 ⟨M + N, ?_⟩
-    rintro _ ⟨z, hz, rfl⟩
-    exact (norm_add_le _ _).trans (add_le_add (hM _ (mem_image_of_mem _ hz))
-      (hN _ (mem_image_of_mem _ hz)))
-  | smul c g _ ih =>
-    obtain ⟨Ψ, hΨd, hΨb, hΨ₀, hΨ₁⟩ := ih
-    refine ⟨c • Ψ, hΨd.const_smul c, ?_, fun t => by rw [Pi.smul_apply, map_smul, hΨ₀]; simp,
-      fun t => by rw [Pi.smul_apply, map_smul, hΨ₁]; simp⟩
-    obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 hΨb
-    refine isBounded_iff_forall_norm_le.2 ⟨‖c‖ * M, ?_⟩
-    rintro _ ⟨z, hz, rfl⟩
-    rw [Pi.smul_apply, norm_smul]
-    exact mul_le_mul_of_nonneg_left (hM _ (mem_image_of_mem _ hz)) (norm_nonneg c)
-
-end InterValued
-
 /-! ### Dividing out a zero at `θ` -/
 
 section Factor
@@ -328,7 +282,7 @@ theorem exists_inter_of_norm_ofInter_lt [CompleteSpace X₀] [CompleteSpace X₁
     simp
   obtain ⟨h, hh⟩ := C.exists_stripTraces_eq_stripFactor_smul hθ hf
   obtain ⟨h', hh'mem, hhh'⟩ := C.dense_elementaryStripTraces.exists_dist_lt h (sub_pos.2 hgr)
-  obtain ⟨Ψ, hΨd, hΨb, hΨ₀, hΨ₁⟩ := C.exists_inter_of_mem_elementaryStripTraces hh'mem
+  obtain ⟨Ψ, hΨd, hΨb, hΨ₀, hΨ₁, -⟩ := C.exists_inter_of_mem_elementaryStripTraces hh'mem
   have hdist : ‖h' - h‖ < r - ‖g‖ := by rwa [← dist_eq_norm, dist_comm]
   have hgf : (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)) =
       (f : C₀(ℝ, X₀) × C₀(ℝ, X₁)) + C.gaussianTrace one_pos θ x := by simp [f]

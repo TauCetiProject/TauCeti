@@ -21,7 +21,10 @@ This file proves Bergh–Löfström §4.2 (Lemmas 4.2.1 and 4.2.3, Theorem 4.2.2
 * **Calderón's density lemma:** for a Banach couple `(X₀, X₁)`, `elementaryStripTraces` (the span
   of `z ↦ exp (δ z² + ω z) x`, `δ > 0`, `ω : ℝ`, `x ∈ X₀ ∩ X₁`) is dense in `stripTraces`, so
   `X₀ ∩ X₁` is dense in `[X₀, X₁]_θ`, feeding endpoint identifications and regularization.
-* **Maps from elementary traces:** a continuous linear map `L` of the ambient spaces restricts to
+* **Intersection-valued elementary functions:** every elementary admissible function is an entire
+  function with values in `X₀ ∩ X₁`, bounded on the closed strip
+  (`TauCeti.CompatibleCouple.exists_inter_of_mem_elementaryStripTraces`).
+* **Maps from elementary traces:** a continuous linear map `L` on the sum space restricts to
   a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K` as soon as every elementary admissible
   function `G` is matched by a bounded-boundary strip function with value `L (G θ)` at `θ` and
   traces of norm at most `K ‖G‖`
@@ -150,6 +153,68 @@ variable {C} in
     {g : C.stripTraces} (hg : g ∈ C.elementaryStripTraces) : p g hg :=
   Submodule.span_induction (by rintro _ ⟨_, hδ, ω, x, rfl⟩; exact expGaussian hδ ω x)
     zero add smul hg
+
+/-- The traces of an elementary admissible function are those of an entire function with values
+in `X₀ ∩ X₁`, bounded on the closed strip. -/
+private theorem exists_inter_eq_traces_of_mem_elementaryStripTraces {g : C.stripTraces}
+    (hg : g ∈ C.elementaryStripTraces) :
+    ∃ Ψ : ℂ → C.inter, Differentiable ℂ Ψ ∧ Bornology.IsBounded (Ψ '' verticalClosedStrip 0 1) ∧
+      (∀ t : ℝ, C.interFst (Ψ (t * I)) = (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1 t) ∧
+      ∀ t : ℝ, C.interSnd (Ψ (1 + t * I)) = (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).2 t := by
+  induction hg using elementaryStripTraces_induction with
+  | @expGaussian δ hδ ω x =>
+    refine ⟨fun z => exp ((δ : ℂ) * z ^ 2 + (ω : ℂ) * z) • x, by fun_prop,
+      isBounded_iff_forall_norm_le.2 ⟨Real.exp (δ + |ω|) * ‖x‖, ?_⟩, fun t => by simp,
+      fun t => by simp⟩
+    rintro _ ⟨z, hz, rfl⟩
+    rw [norm_smul]
+    exact mul_le_mul_of_nonneg_right (norm_exp_ofReal_mul_sq_add_ofReal_mul_le hδ.le ω hz)
+      (norm_nonneg x)
+  | zero => exact ⟨0, differentiable_const 0,
+      isBounded_iff_forall_norm_le.2 ⟨0, by rintro _ ⟨z, -, rfl⟩; simp⟩, fun t => by simp,
+      fun t => by simp⟩
+  | add g h _ _ ihg ihh =>
+    obtain ⟨Ψ, hΨd, hΨb, hΨ₀, hΨ₁⟩ := ihg
+    obtain ⟨Χ, hΧd, hΧb, hΧ₀, hΧ₁⟩ := ihh
+    refine ⟨Ψ + Χ, hΨd.add hΧd, ?_, fun t => by rw [Pi.add_apply, map_add, hΨ₀, hΧ₀]; simp,
+      fun t => by rw [Pi.add_apply, map_add, hΨ₁, hΧ₁]; simp⟩
+    obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 hΨb
+    obtain ⟨N, hN⟩ := isBounded_iff_forall_norm_le.1 hΧb
+    refine isBounded_iff_forall_norm_le.2 ⟨M + N, ?_⟩
+    rintro _ ⟨z, hz, rfl⟩
+    exact (norm_add_le _ _).trans (add_le_add (hM _ (mem_image_of_mem _ hz))
+      (hN _ (mem_image_of_mem _ hz)))
+  | smul c g _ ih =>
+    obtain ⟨Ψ, hΨd, hΨb, hΨ₀, hΨ₁⟩ := ih
+    refine ⟨c • Ψ, hΨd.const_smul c, ?_, fun t => by rw [Pi.smul_apply, map_smul, hΨ₀]; simp,
+      fun t => by rw [Pi.smul_apply, map_smul, hΨ₁]; simp⟩
+    obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 hΨb
+    refine isBounded_iff_forall_norm_le.2 ⟨‖c‖ * M, ?_⟩
+    rintro _ ⟨z, hz, rfl⟩
+    rw [Pi.smul_apply, norm_smul]
+    exact mul_le_mul_of_nonneg_left (hM _ (mem_image_of_mem _ hz)) (norm_nonneg c)
+
+/-- Every elementary admissible trace `g` is the trace of an entire function `Ψ` with values in
+`X₀ ∩ X₁`, bounded on the closed strip, and on the closed strip the admissible function with traces
+`g` is `Ψ`, read in the sum space. -/
+theorem exists_inter_of_mem_elementaryStripTraces {g : C.stripTraces}
+    (hg : g ∈ C.elementaryStripTraces) :
+    ∃ Ψ : ℂ → C.inter, Differentiable ℂ Ψ ∧ Bornology.IsBounded (Ψ '' verticalClosedStrip 0 1) ∧
+      (∀ t : ℝ, C.interFst (Ψ (t * I)) = (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1 t) ∧
+      (∀ t : ℝ, C.interSnd (Ψ (1 + t * I)) = (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).2 t) ∧
+      ∀ z ∈ verticalClosedStrip 0 1, C.fstToSum (C.interFst (Ψ z)) = C.stripEval z g := by
+  obtain ⟨Ψ, hΨd, hΨb, hΨ₀, hΨ₁⟩ := C.exists_inter_eq_traces_of_mem_elementaryStripTraces hg
+  -- `Ψ` read in the sum space is an admissible function with traces `g`
+  have hF : C.IsStripFunction (fun z ↦ C.fstToSum (C.interFst (Ψ z))) g := by
+    refine ⟨((C.fstToSum ∘L C.interFst).differentiable.comp hΨd).diffContOnCl, ?_,
+      fun t ↦ by rw [hΨ₀], fun t ↦ by rw [C.fstToSum_interFst, hΨ₁]⟩
+    obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 hΨb
+    refine isBounded_iff_forall_norm_le.2 ⟨M, ?_⟩
+    rintro _ ⟨z, hz, rfl⟩
+    exact ((C.norm_fstToSum_le _).trans (C.norm_interFst_le _)).trans
+      (hM _ (mem_image_of_mem _ hz))
+  exact ⟨Ψ, hΨd, hΨb, hΨ₀, hΨ₁, fun z hz ↦ by
+    rw [stripEval_apply]; exact (stripFunction_eq hF hz).symm⟩
 
 -- Private Calderón-proof constructions: periodized boundary traces, strip, and damped convolution.
 private def periodizeTrace {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -463,11 +528,13 @@ variable {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] 
   [T2Space W] {D : CompatibleCouple ℂ Y₀ Y₁ W}
 
 /-- **Maps of complex interpolation spaces defined by elementary traces.** Let `(X₀, X₁)` and
-`(Y₀, Y₁)` be Banach couples in Hausdorff ambient spaces `V` and `W`, let `L : V →L[ℂ] W` and
-`0 ≤ θ ≤ 1`. Suppose that every elementary admissible function `G` of `(X₀, X₁)`
-(`CompatibleCouple.elementaryStripTraces`) is matched by a bounded-boundary strip function `Ψ` of
-`(Y₀, Y₁)` with `Ψ θ = L (G θ)` in `W`, whose boundary traces have norm at most `K` times those of
-`G`. Then `L` restricts to a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K`.
+`(Y₀, Y₁)` be Banach couples, the second in a Hausdorff ambient space `W`, let
+`L : X₀ + X₁ →L[ℂ] W` be a continuous linear map on the sum space and `0 ≤ θ ≤ 1`. Suppose that
+every elementary admissible function `G` of `(X₀, X₁)` (`CompatibleCouple.elementaryStripTraces`)
+is matched by a bounded-boundary strip function `Ψ` of `(Y₀, Y₁)` with `Ψ θ = L (G θ)` in `W`,
+whose boundary traces have norm at most `K` times those of `G`. Then `L` restricts to a map
+`[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K`. A map `L` of the ambient spaces is the case
+`L ∘L C.sumSpaceEmbed`.
 
 This is the density and extension step of Stein's interpolation theorem for analytic families
 `z ↦ T z` defined only on `X₀ ∩ X₁`. It does not construct the strip functions: the caller
@@ -477,18 +544,18 @@ supplies, for each elementary admissible function `G`, a strip function `Ψ`, ty
 functions. -/
 theorem exists_map_of_forall_elementaryStripTraces [CompleteSpace X₀]
     [CompleteSpace X₁] [CompleteSpace Y₀] [CompleteSpace Y₁] {θ : ℝ} (hθ : θ ∈ Icc 0 1)
-    (L : V →L[ℂ] W) {K : ℝ} (hK : 0 ≤ K)
+    (L : C.SumSpace →L[ℂ] W) {K : ℝ} (hK : 0 ≤ K)
     (h : ∀ G ∈ C.elementaryStripTraces, ∃ (Ψ : ℂ → D.SumSpace) (g : (ℝ →ᵇ Y₀) × (ℝ →ᵇ Y₁)),
-      D.IsBoundedStripFunction Ψ g ∧ D.sumSpaceEmbed (Ψ θ) = L (C.sumSpaceEmbed (C.stripEval θ G)) ∧
+      D.IsBoundedStripFunction Ψ g ∧ D.sumSpaceEmbed (Ψ θ) = L (C.stripEval θ G) ∧
         ‖g‖ ≤ K * ‖G‖) :
     ∃ T : C.ComplexMethodSpace θ →L[ℂ] D.ComplexMethodSpace θ, ‖T‖ ≤ K ∧
-      ∀ u, D.sumSpaceEmbed (toSum (T u)) = L (C.sumSpaceEmbed (toSum u)) := by
+      ∀ u, D.sumSpaceEmbed (toSum (T u)) = L (toSum u) := by
   set S := C.elementaryStripTraces
   -- `J` embeds `[Y₀, Y₁]_θ` injectively into `W`.
   set J : D.ComplexMethodSpace θ →L[ℂ] W := D.sumSpaceEmbed ∘L toSum
   have hJ : Function.Injective J := D.sumSpaceEmbed_injective.comp toSum_injective
   have hex : ∀ G : S, ∃ v : D.ComplexMethodSpace θ,
-      J v = L (C.sumSpaceEmbed (C.stripEval θ G)) ∧ ‖v‖ ≤ K * ‖G‖ := by
+      J v = L (C.stripEval θ G) ∧ ‖v‖ ≤ K * ‖G‖ := by
     rintro ⟨G, hG⟩
     obtain ⟨Ψ, g, hΨ, hΨθ, hg⟩ := h G hG
     obtain ⟨v, hv⟩ := (exists_toSum_eq_iff_isBoundedStripFunction hθ).2 ⟨Ψ, g, hΨ, rfl⟩
@@ -506,7 +573,7 @@ theorem exists_map_of_forall_elementaryStripTraces [CompleteSpace X₀]
     LinearMap.extendOfNorm_eq hdense ⟨K, fun G ↦ hφn G⟩ G
   have hΦn : ∀ g, ‖Φ g‖ ≤ K * ‖g‖ :=
     LinearMap.norm_extendOfNorm_apply_le hdense K fun G ↦ hφn G
-  have hΦJ : ∀ g, J (Φ g) = L (C.sumSpaceEmbed (C.stripEval θ g)) := fun g ↦
+  have hΦJ : ∀ g, J (Φ g) = L (C.stripEval θ g) := fun g ↦
     hdense.induction_on g (isClosed_eq (by fun_prop) (by fun_prop)) fun G ↦ by
       simpa [hΦ] using hφ G
   refine ⟨ComplexMethodSpace.lift Φ fun g hg ↦ hJ (by simp [hΦJ, hg]),
