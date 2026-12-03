@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.ModelTheory.Graph
+public import TauCeti.ModelTheory.BackAndForth.Graph
 public import TauCeti.ModelTheory.Interpolation.Malitz
 
 /-!
@@ -177,16 +177,11 @@ example : ¬fullAndLeftEdge.IsUniversal := by
 def hasEdge : Language.graph.Sentenceω :=
   BoundedFormulaInf.ex (BoundedFormulaInf.ex (.rel Language.adj ![&0, &1]))
 
--- `G.structure` interprets `adj` at a pair as `G.Adj` of its entries, by definition.
-private theorem relMap_adj_structure {V : Type*} (G : SimpleGraph V) (xs : Fin 2 → V) :
-    G.structure.RelMap Language.adj xs ↔ G.Adj (xs 0) (xs 1) :=
-  Iff.rfl
-
 private theorem realize_hasEdge_iff {V : Type*} (G : SimpleGraph V) :
     @SentenceInf.Realize _ ℕ hasEdge V G.structure ↔ ∃ x y, G.Adj x y := by
   let := G.structure
   simp [hasEdge, SentenceInf.realize_def, FormulaInf.realize_def,
-    BoundedFormulaInf.realize_ex, BoundedFormulaInf.realize_rel, relMap_adj_structure, Fin.snoc]
+    BoundedFormulaInf.realize_ex, BoundedFormulaInf.realize_rel, SimpleGraph.relMap_adj, Fin.snoc]
 
 -- The edgeless graph on `Unit` embeds in the complete graph on `Bool`.
 private def unitEmbedding :
@@ -198,7 +193,7 @@ private def unitEmbedding :
     inj' := fun _ _ _ => rfl
     map_fun' := fun f => isEmptyElim f
     map_rel' := fun
-      | .adj, _ => by simp [relMap_adj_structure] }
+      | .adj, _ => by simp [SimpleGraph.relMap_adj] }
 
 /-- The sentence `∃ x y, adj(x, y)` entails itself and is not universal, and no universal sentence
 lies between it and itself: the hypothesis of `malitz_interpolation` that the consequent is
