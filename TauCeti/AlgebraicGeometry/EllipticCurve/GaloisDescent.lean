@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 
 /-!
@@ -29,10 +30,13 @@ distinguished `σ` in hand.
 
 For an arbitrary Galois extension `L/K`, possibly infinite, the same argument with Mathlib's
 `InfiniteGalois.mem_range_algebraMap_iff_fixed` in place of the quadratic fixed-point lemma
-describes curves and changes of variables: `WeierstrassCurve.mem_range_baseChange_iff_fixed`
-and `WeierstrassCurve.VariableChange.mem_range_baseChange_iff_fixed` say that such data over `L`
-is the base change of data over `K` exactly when every automorphism of `L/K` fixes its
-coefficients. The quadratic change-of-variables result is derived from this general criterion.
+describes curves, changes of variables and points:
+`WeierstrassCurve.mem_range_baseChange_iff_fixed`,
+`WeierstrassCurve.VariableChange.mem_range_baseChange_iff_fixed` and
+`WeierstrassCurve.Affine.Point.mem_range_baseChange_iff_fixed` say that such data over `L` is the
+base change of data over `K` exactly when every automorphism of `L/K` fixes it. The point
+criterion allows a curve over any base ring `R` below `K`. Both quadratic results are derived from
+these general criteria.
 
 These are the descent steps for quadratic twists: the twist point isomorphism and the
 classification of twists both descend `L`-data fixed by the Galois action to `K`-data.
@@ -103,6 +107,24 @@ theorem mem_range_baseChange_iff_fixed (C : VariableChange L) :
 
 end VariableChange
 
+namespace Affine.Point
+
+variable {R : Type*} [CommRing R] [Algebra R K] [Algebra R L] [IsScalarTower R K L]
+  [DecidableEq K] [DecidableEq L] {W : WeierstrassCurve R}
+
+/-- **Galois descent for points.** For a Galois extension `L/K`, possibly infinite, a point of
+`W(L)` is the base change of a point of `W(K)` exactly when every `K`-automorphism of `L` fixes
+it: the coordinates of a fixed point are fixed, so they lie in `K`. -/
+theorem mem_range_baseChange_iff_fixed (P : (W⁄L).toAffine.Point) :
+    P ∈ Set.range (Affine.Point.baseChange (W' := W) K L) ↔
+      ∀ σ : L ≃ₐ[K] L, Affine.Point.map σ.toAlgHom P = P := by
+  have mem (x : L) : x ∈ Set.range (Algebra.ofId K L) ↔ ∀ σ : L ≃ₐ[K] L, σ x = x :=
+    InfiniteGalois.mem_range_algebraMap_iff_fixed x
+  simp only [Set.mem_range, exists_map_eq_iff, map_eq_self_iff, mem, forall_and,
+    AlgEquiv.coe_toAlgHom]
+
+end Affine.Point
+
 end Galois
 
 variable {K : Type*} [Field K] (L : Type*) [Field L] [Algebra K L]
@@ -133,17 +155,11 @@ theorem exists_baseChange_eq_of_map_eq [DecidableEq K] [DecidableEq L]
     {W : WeierstrassCurve K} {σ : L ≃ₐ[K] L} (hσ : σ ≠ 1) {R : (W⁄L).Point}
     (hR : Affine.Point.map σ.toAlgHom R = R) :
     ∃ Q : (W⁄K).Point, Affine.Point.baseChange K L Q = R := by
-  rcases R with _ | ⟨x, y, h⟩
-  · exact ⟨0, Affine.Point.map_zero _⟩
-  · rw [Affine.Point.map_some] at hR
-    injection hR with hx hy
-    obtain ⟨x₀, rfl⟩ := (mem_range_algebraMap_iff_apply_eq_self K L hσ).mpr hx
-    obtain ⟨y₀, rfl⟩ := (mem_range_algebraMap_iff_apply_eq_self K L hσ).mpr hy
-    -- `Algebra.ofId K L` and `algebraMap K L` are the same map; make the bridge explicit.
-    simp only [← Algebra.ofId_apply] at h ⊢
-    exact ⟨.some x₀ y₀ ((Affine.baseChange_nonsingular W
-      (f := Algebra.ofId K L) (FaithfulSMul.algebraMap_injective K L) x₀ y₀).mp h),
-      Affine.Point.map_some _ _⟩
+  have := isGalois_of_algEquiv_ne_one K L hσ
+  refine Set.mem_range.mp ((mem_range_baseChange_iff_fixed R).2 fun τ ↦ ?_)
+  rcases algEquiv_eq_one_or_eq K L hσ τ with rfl | rfl
+  · exact (Affine.Point.map_eq_self_iff _ R).2 (by simp)
+  · exact hR
 
 end Affine.Point
 
