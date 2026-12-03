@@ -84,9 +84,14 @@ theorem leftDerivedCompIso_hom_app_projectiveResolution (F : C ⥤ D) [F.Additiv
         (G.mapHomotopyCategory (.down ℕ)).map P.iso.hom :=
     he.naturality P.iso.hom
   dsimp only [Functor.mapHomotopyCategory_obj] at h1
-  dsimp [leftDerivedCompIso, ProjectiveResolution.isoLeftDerivedObj,
-    ProjectiveResolution.isoLeftDerivedToHomotopyCategoryObj, Functor.associator,
-    Functor.leftDerived, Functor.leftDerivedToHomotopyCategory]
+  -- Unfold `leftDerivedCompIso` and `isoLeftDerivedObj` into their homotopy-category components.
+  -- Pass `P.iso.hom` across `U`'s homology comparison (`h1`) and across the comparison `he` of
+  -- `e` (`h2`). Then `homologyFunctorFactors` naturality (`hfac`) lands in native homology.
+  dsimp only [leftDerived, leftDerivedToHomotopyCategory, comp_obj, mapHomotopyCategory_obj,
+    HomologicalComplex.homologyFunctor_obj, leftDerivedCompIso, associator, Iso.symm_mk,
+    Iso.trans_hom, isoWhiskerLeft_hom, Iso.symm_hom, isoWhiskerRight_hom, NatTrans.comp_app,
+    whiskerLeft_app, whiskerRight_app, ProjectiveResolution.isoLeftDerivedObj,
+    ProjectiveResolution.isoLeftDerivedToHomotopyCategoryObj, mapIso_hom, Iso.app_hom]
   simp only [Functor.map_comp, id_comp, assoc]
   rw [← hE.map_comp_assoc, ← h2, hE.map_comp_assoc, ← reassoc_of% h1]
   simp only [hU, he, mapHomotopyCategoryCompHomologyFunctorIso_inv_app,

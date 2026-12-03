@@ -330,6 +330,7 @@ theorem linearTensorDualLinearEquiv_symm_apply (F : ModCat.{w} C) (G : ModCat.{w
   (rfl)
 
 /-- The tensor–dual correspondence is natural in the left module `F`. -/
+@[simp↓]
 theorem linearTensorDualHomEquiv_naturality_left {F F' : ModCat.{w} C} (f : F ⟶ F')
     (G : ModCat.{w} Cᵒᵖ) (h : (((linearTensor (C := C) R).flip.obj F').obj G) ⟶ E) :
     linearTensorDualHomEquiv R E (((linearTensor R).obj G).map f ≫ h) =

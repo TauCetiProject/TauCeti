@@ -9,12 +9,16 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import Mathlib.CategoryTheory.Abelian.Projective.Ext
+public import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
 public import Mathlib.CategoryTheory.Abelian.Projective.Resolution
 public import Mathlib.CategoryTheory.Linear.Yoneda
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.Opposite
-public import TauCeti.CategoryTheory.Abelian.Injective.Basic
 
+import Mathlib.Algebra.Homology.ShortComplex.ConcreteCategory
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import Mathlib.CategoryTheory.Abelian.Exact
+import Mathlib.CategoryTheory.Abelian.Injective.Basic
 import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
@@ -32,6 +36,10 @@ every degree (`CategoryTheory.ProjectiveResolution.homologyLinearYonedaEquiv`), 
 morphisms of resolutions and in `Y`. This is the projective counterpart of
 `TauCeti/CategoryTheory/Abelian/Injective/Ext.lean`.
 
+For an injective object `E`, the contravariant linear Hom functor `Hom(-, E)` preserves homology
+(`TauCeti.preservesHomology_linearYoneda_obj`), and so does its universe-lifted variant over
+`ModuleCat R` (`TauCeti.preservesHomology_linearYoneda_comp_ulift`).
+
 As a consequence, whenever `E` is an injective `R`-module and a functor `M : A ⥤ ModuleCat R`
 satisfies `M.op ⋙ Hom_R(-, E) ⋙ ulift ≅ Hom_A(-, Y)`, applying `Hom_R(-, E)` to the homology
 `Hₙ(M(P))` yields `Extⁿ(G, Y)` (`CategoryTheory.ProjectiveResolution.homologyDualEquiv`), naturally
@@ -44,6 +52,28 @@ public section
 universe u v w
 
 open CategoryTheory Category Limits CochainComplex HomComplex Abelian Opposite
+
+namespace TauCeti
+
+/-- For an injective object `E` of a `k`-linear abelian category, the contravariant linear Hom
+functor `Hom(-, E)` preserves homology. -/
+instance preservesHomology_linearYoneda_obj {C : Type u} [Category.{v} C] [Abelian C]
+    {k : Type*} [Ring k] [Linear k C] (E : C) [Injective E] :
+    ((linearYoneda k C).obj E).PreservesHomology := by
+  refine Functor.preservesHomology_of_map_exact _ fun S hS ↦
+    (S.map ((linearYoneda k C).obj E)).exact_iff_exact_map_forget₂.2 ?_
+  exact (hS.map (preadditiveYonedaObj E)).map (forget₂ (ModuleCat.{v} (End E)) AddCommGrpCat.{v})
+
+/-- For an injective `R`-module `E`, the universe-lifted linear Hom functor
+`Hom_R(-, E) ⋙ ulift` preserves homology. -/
+instance preservesHomology_linearYoneda_comp_ulift {R : Type*} [CommRing R]
+    (E : ModuleCat.{w} R) [Injective E] :
+    ((linearYoneda R (ModuleCat.{w} R)).obj E ⋙
+      ModuleCat.uliftFunctor.{u, w} R).PreservesHomology :=
+  Functor.preservesHomology_of_map_exact _ fun _ hS ↦
+    (hS.map ((linearYoneda R (ModuleCat.{w} R)).obj E)).map (ModuleCat.uliftFunctor.{u, w} R)
+
+end TauCeti
 
 namespace CategoryTheory
 

@@ -5,17 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Ulift
-public import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
 public import Mathlib.CategoryTheory.Abelian.Basic
-public import Mathlib.CategoryTheory.Linear.Yoneda
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
-
-import Mathlib.Algebra.Category.ModuleCat.Abelian
-import Mathlib.Algebra.Homology.ShortComplex.ConcreteCategory
-import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-import Mathlib.CategoryTheory.Abelian.Exact
-import Mathlib.CategoryTheory.Abelian.Injective.Basic
 
 /-!
 # Injective objects and split monomorphisms
@@ -36,9 +27,7 @@ namespace TauCeti
 
 open CategoryTheory Limits
 
-universe w v u
-
-section
+universe v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
 
@@ -52,24 +41,5 @@ theorem injective_iff_forall_isSplitMono (X : C) :
   have := h (pushout.inr f g)
   exact ⟨pushout.inl f g ≫ retraction (pushout.inr f g), by
     rw [pushout.condition_assoc, IsSplitMono.id, Category.comp_id]⟩
-
-/-- For an injective object `E` of a `k`-linear abelian category, the contravariant linear Hom
-functor `Hom(-, E)` preserves homology. -/
-instance preservesHomology_linearYoneda_obj {k : Type*} [Ring k] [Linear k C]
-    (E : C) [Injective E] : ((linearYoneda k C).obj E).PreservesHomology := by
-  refine Functor.preservesHomology_of_map_exact _ fun S hS ↦
-    (S.map ((linearYoneda k C).obj E)).exact_iff_exact_map_forget₂.2 ?_
-  exact (hS.map (preadditiveYonedaObj E)).map (forget₂ (ModuleCat.{v} (End E)) AddCommGrpCat.{v})
-
-end
-
-/-- For an injective `R`-module `E`, the universe-lifted linear Hom functor
-`Hom_R(-, E) ⋙ ulift` preserves homology. -/
-instance preservesHomology_linearYoneda_comp_ulift {R : Type*} [CommRing R]
-    (E : ModuleCat.{w} R) [Injective E] :
-    ((linearYoneda R (ModuleCat.{w} R)).obj E ⋙
-      ModuleCat.uliftFunctor.{u, w} R).PreservesHomology :=
-  Functor.preservesHomology_of_map_exact _ fun _ hS ↦
-    (hS.map ((linearYoneda R (ModuleCat.{w} R)).obj E)).map (ModuleCat.uliftFunctor.{u, w} R)
 
 end TauCeti

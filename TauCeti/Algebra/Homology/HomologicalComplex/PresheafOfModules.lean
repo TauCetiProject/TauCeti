@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Abelian
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 
-import Mathlib.Algebra.Homology.Functor
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!

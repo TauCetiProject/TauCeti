@@ -15,6 +15,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Projective
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
 
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
+import TauCeti.Algebra.Category.ModuleCat.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
@@ -142,7 +143,13 @@ theorem linearTorForgetIso_hom_app_app_comp_isoLeftDerivedObj_hom (n : ℕ)
           ((linearTensorForgetIso R).app G) n).hom.app F := by
     rw [← Iso.app_hom, linearTorForgetIso_app]
     simp only [U, Iso.trans_hom, NatTrans.comp_app, eqToIso.hom, eqToHom_app, eqToHom_map]
+    -- Both sides start with an `eqToHom` between the same two objects, obtained from different
+    -- equality proofs; `congr 1` identifies them by proof irrelevance.
     congr 1
+  -- `h0` has codomain `((tor n).obj G).obj F` while `isoLeftDerivedObj` starts at
+  -- `((tensor.obj G).leftDerived n).obj F`. These agree only by unfolding `tor` and
+  -- `Functor.leftDerivedLeft`. Rewriting with `tor_obj` instead changes only the object and leaves
+  -- the composition instances unaligned, so the later `assoc` rewrite fails.
   dsimp only [tor, Functor.leftDerivedLeft, Functor.comp_obj,
     Functor.whiskeringRight_obj_obj] at h0 ⊢
   rw [h0, assoc, Functor.leftDerivedCompIso_hom_app_projectiveResolution, U.map_comp_assoc]
@@ -373,17 +380,7 @@ section ScalarAction
 
 -- Over a noncommutative ring `R`, `ModuleCat R` is not `R`-linear, so `Functor.linear_leftDerived`
 -- does not apply; we compute the scalar actions from `HomologicalComplex.homologyMap_apply_eq_smul`
--- and transport them across isomorphisms.
-omit [Linear R C] in
-private lemma map_eq_smul_of_iso {M N : ModuleCat.{w} R} (e : M ≅ N) (f : M ⟶ M) (g : N ⟶ N)
-    (r : R) (hnat : f ≫ e.hom = e.hom ≫ g) (hg : ∀ y : N, g y = r • y) (z : M) :
-    f z = r • z := by
-  apply (ModuleCat.mono_iff_injective e.hom).1 inferInstance
-  calc
-    e.hom (f z) = (f ≫ e.hom) z := (ModuleCat.comp_apply _ _ z).symm
-    _ = g (e.hom z) := by rw [hnat, ModuleCat.comp_apply]
-    _ = r • e.hom z := hg (e.hom z)
-    _ = e.hom (r • z) := (e.hom.hom.map_smul r z).symm
+-- and transport them across isomorphisms with `ModuleCat.apply_eq_smul_of_iso`.
 
 /-- On `linearTor`, the scalar endomorphism `smulEnd R r` of the left module acts as scalar
 multiplication by `r`. -/
@@ -412,7 +409,7 @@ theorem linearTor_map_smulEnd_right (n : ℕ) (G : ModCat.{w} Cᵒᵖ) (F : ModC
         r • x :=
     (linearTensor_obj_map_hom_apply R G (smulEnd R r (P.complex.X n)) x).trans
       (linearTensor_smul R G (P.complex.X n) r x).symm
-  exact map_eq_smul_of_iso R iso _ _ r hnat
+  exact ModuleCat.apply_eq_smul_of_iso iso hnat
     (HomologicalComplex.homologyMap_apply_eq_smul _ n _ r hdeg) z
 
 /-- On `linearTor`, the scalar endomorphism `smulEnd R r` of the right module acts as scalar
@@ -439,7 +436,7 @@ theorem linearTor_map_smulEnd_left (n : ℕ) (G : ModCat.{w} Cᵒᵖ) (F : ModCa
     exact (linearTensor_flip_map_hom_apply R (P.complex.X n) (smulEnd R r G) x).trans <|
       (ConcreteCategory.congr_hom (tensor_map_app_smulEnd R G (P.complex.X n) r) x).trans
         (linearTensor_smul R G (P.complex.X n) r x).symm
-  exact map_eq_smul_of_iso R iso _ _ r hnat
+  exact ModuleCat.apply_eq_smul_of_iso iso hnat
     (HomologicalComplex.homologyMap_apply_eq_smul _ n _ r hdeg) z
 
 /-- Through `linearTorForgetIso`, scalar multiplication by `r` on `linearTor` corresponds to the
@@ -476,7 +473,7 @@ theorem linearTorRight_map_smulEnd_left (n : ℕ) (F : ModCat.{w} C) (G : ModCat
     have h := NatTrans.congr_app
       ((linearTorIsoLinearTorRightFlip (C := C) R n).hom.naturality (smulEnd R r G)) F
     simpa only [e, Iso.app_hom, NatTrans.comp_app, Functor.flip_map_app] using h.symm
-  exact map_eq_smul_of_iso R e.symm _ _ r hnat (linearTor_map_smulEnd_left R n G F r) z
+  exact ModuleCat.apply_eq_smul_of_iso e.symm hnat (linearTor_map_smulEnd_left R n G F r) z
 
 /-- On `linearTorRight`, the scalar endomorphism `smulEnd R r` of the left module acts as scalar
 multiplication by `r`. -/
@@ -489,7 +486,7 @@ theorem linearTorRight_map_smulEnd_right (n : ℕ) (F : ModCat.{w} C) (G : ModCa
     rw [Iso.comp_inv_eq, assoc, Iso.eq_inv_comp]
     have h := ((linearTorIsoLinearTorRightFlip (C := C) R n).hom.app G).naturality (smulEnd R r F)
     simpa only [e, Iso.app_hom, Functor.flip_obj_map] using h.symm
-  exact map_eq_smul_of_iso R e.symm _ _ r hnat (linearTor_map_smulEnd_right R n G F r) z
+  exact ModuleCat.apply_eq_smul_of_iso e.symm hnat (linearTor_map_smulEnd_right R n G F r) z
 
 end ScalarAction
 
