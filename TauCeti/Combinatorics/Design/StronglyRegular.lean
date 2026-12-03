@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.Design.Basic
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Basic
 
 import Mathlib.Tactic.Module
-import Mathlib.Tactic.Ring
+import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
 # Designs and strongly regular graphs
@@ -51,7 +51,7 @@ The proof for `ℓ = μ` is adapted from `ASGT/StronglyRegularGraphsAndDesigns/D
 project [lean-ASGT](https://github.com/bjbraams/lean-ASGT).
 -/
 
-@[expose] public section
+public section
 
 open Matrix Finset
 
@@ -67,10 +67,6 @@ they have exactly `x` common points. -/
 def blockGraph [Fintype P] [DecidableRel inc] (x : ℕ) : SimpleGraph L :=
   SimpleGraph.fromRel fun l l' ↦ #{p | inc p l ∧ inc p l'} = x
 
-instance instDecidableRelBlockGraph [Fintype P] [DecidableRel inc] [DecidableEq L] (x : ℕ) :
-    DecidableRel (blockGraph inc x).Adj :=
-  fun l l' ↦ inferInstanceAs (Decidable (l ≠ l' ∧ (_ ∨ _)))
-
 /-- Two blocks are adjacent in the block graph for `x` exactly when they are distinct and have
 exactly `x` common points. -/
 @[simp]
@@ -78,64 +74,9 @@ theorem blockGraph_adj [Fintype P] [DecidableRel inc] {x : ℕ} {l l' : L} :
     (blockGraph inc x).Adj l l' ↔ l ≠ l' ∧ #{p | inc p l ∧ inc p l'} = x := by
   simp only [blockGraph, SimpleGraph.fromRel_adj, and_comm (a := inc _ l'), or_self]
 
-/-- The `(l, l')` entry of `Nᵀ * N` counts the points incident with both `l` and `l'`. -/
-theorem transpose_incMatrix_mul_apply [Fintype P] [DecidableRel inc] {R : Type*}
-    [NonAssocSemiring R] (l l' : L) :
-    ((incMatrix R inc)ᵀ * incMatrix R inc) l l' = #{p | inc p l ∧ inc p l'} := by
-  simp only [Matrix.mul_apply, transpose_apply, incMatrix_apply, boole_mul, ← ite_and,
-    Finset.sum_boole]
-
-/-- In a `2`-`(v, k, ℓ)` design, multiplying the transposed incidence matrix on the right by an
-all-ones matrix multiplies it by the block size `k`. -/
-theorem IsTwoDesign.transpose_incMatrix_mul_ones [Fintype P] [DecidableRel inc] {R α : Type*}
-    [NonAssocSemiring R] (h : IsTwoDesign inc v k ℓ) :
-    (incMatrix R inc)ᵀ * (Matrix.of fun _ _ ↦ 1 : Matrix P α R) =
-      (k : R) • Matrix.of fun _ _ ↦ 1 := by
-  ext l a
-  simp only [Matrix.mul_apply, transpose_apply, incMatrix_apply, Matrix.of_apply, mul_one,
-    Finset.sum_boole, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
-    h.card_points_of_block, Matrix.smul_apply, smul_eq_mul]
-
-/-- In a `2`-`(v, k, ℓ)` design, multiplying the transposed incidence matrix on the left by an
-all-ones matrix multiplies it by the replication number `r`. -/
-theorem IsTwoDesign.ones_mul_transpose_incMatrix [Fintype L] [DecidableRel inc] {R α : Type*}
-    [NonAssocSemiring R] (h : IsTwoDesign inc v k ℓ) :
-    (Matrix.of fun _ _ ↦ 1 : Matrix α L R) * (incMatrix R inc)ᵀ =
-      (replication v k ℓ : R) • Matrix.of fun _ _ ↦ 1 := by
-  ext a p
-  simp only [Matrix.mul_apply, transpose_apply, incMatrix_apply, Matrix.of_apply, one_mul,
-    Finset.sum_boole, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
-    h.card_blocks_through_eq_replication, Matrix.smul_apply, smul_eq_mul, mul_one]
-
-/-- For a `2`-`(v, k, ℓ)` design with replication number `r`, the matrix `M = Nᵀ * N` of block
-intersection sizes satisfies `M * M = (r - ℓ) M + ℓ k² J`. -/
-theorem IsTwoDesign.transpose_incMatrix_mul_mul_self [Fintype P] [Fintype L] [DecidableRel inc]
-    {R : Type*} [Ring R] (h : IsTwoDesign inc v k ℓ) :
-    (incMatrix R inc)ᵀ * incMatrix R inc * ((incMatrix R inc)ᵀ * incMatrix R inc) =
-      ((replication v k ℓ : R) - ℓ) • ((incMatrix R inc)ᵀ * incMatrix R inc) +
-        ((ℓ : R) * k ^ 2) • Matrix.of fun _ _ ↦ 1 := by
-  classical
-  -- Over `ℤ`, where scalars commute with matrices, expand `Nᵀ (N Nᵀ) N` by the Gram identity.
-  have hZ : (incMatrix ℤ inc)ᵀ * incMatrix ℤ inc * ((incMatrix ℤ inc)ᵀ * incMatrix ℤ inc) =
-      ((replication v k ℓ : ℤ) - ℓ) • ((incMatrix ℤ inc)ᵀ * incMatrix ℤ inc) +
-        ((ℓ : ℤ) * k ^ 2) • Matrix.of fun _ _ ↦ 1 := by
-    calc _ = (incMatrix ℤ inc)ᵀ * (incMatrix ℤ inc * (incMatrix ℤ inc)ᵀ) * incMatrix ℤ inc := by
-          simp only [Matrix.mul_assoc]
-      _ = _ := by
-        rw [h.incMatrix_mul_transpose, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
-          Matrix.mul_one, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc,
-          h.ones_mul_incMatrix, Matrix.mul_smul, h.transpose_incMatrix_mul_ones, smul_smul]
-        module
-  have := congrArg (Int.castRingHom R).mapMatrix hZ
-  simp only [map_mul, map_add, map_zsmul, RingHom.mapMatrix_apply, Matrix.map_mul, transpose_map,
-    incMatrix_map, ← Int.cast_smul_eq_zsmul R] at this
-  have hJ : (Matrix.of fun _ _ ↦ (1 : ℤ) : Matrix L L ℤ).map (Int.castRingHom R) =
-      Matrix.of fun _ _ ↦ 1 := by
-    ext
-    simp
-  rw [hJ] at this
-  push_cast at this
-  exact this
+instance instDecidableRelBlockGraph [Fintype P] [DecidableRel inc] [DecidableEq L] (x : ℕ) :
+    DecidableRel (blockGraph inc x).Adj :=
+  fun _ _ ↦ decidable_of_iff' _ blockGraph_adj
 
 /-- If any two distinct blocks meet in `x` or in `y` points, then the intersection matrix
 `Nᵀ * N` is `(k - y) I + (x - y) A + y J`, for `A` the adjacency matrix of the block graph for
@@ -224,8 +165,8 @@ theorem IsSRGWith.isSymmetricDesign (h : G.IsSRGWith n k ℓ ℓ) (hk : 2 ≤ k)
     TauCeti.Design.IsSymmetricDesign G.Adj n k ℓ := by
   have hpair (p q : V) (hpq : p ≠ q) :
       Nat.card {l // G.Adj p l ∧ G.Adj q l} = ℓ := by
-    rw [show Nat.card {l // G.Adj p l ∧ G.Adj q l} = Fintype.card (G.commonNeighbors p q) from
-      by rw [← Nat.card_eq_fintype_card]; rfl]
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype,
+      ← G.card_commonNeighbors_eq_card_filter]
     by_cases hadj : G.Adj p q
     · exact h.of_adj p q hadj
     · exact h.of_not_adj hpq hadj
@@ -248,9 +189,6 @@ symmetric `2`-`(n, k + 1, ℓ + 2)` design on the vertex set. -/
 theorem IsSRGWith.isSymmetricDesign_eq_or_adj (h : G.IsSRGWith n k ℓ (ℓ + 2)) (hkn : k + 1 < n) :
     TauCeti.Design.IsSymmetricDesign (fun x y : V ↦ x = y ∨ G.Adj x y) n (k + 1) (ℓ + 2) := by
   classical
-  have hc (p q : V) : #{l | G.Adj p l ∧ G.Adj q l} = Fintype.card (G.commonNeighbors p q) := by
-    rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
-    rfl
   have hpair (p q : V) (hpq : p ≠ q) :
       Nat.card {l // (p = l ∨ G.Adj p l) ∧ (q = l ∨ G.Adj q l)} = ℓ + 2 := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
@@ -260,25 +198,25 @@ theorem IsSRGWith.isSymmetricDesign_eq_or_adj (h : G.IsSRGWith n k ℓ (ℓ + 2)
         ext l
         simp only [mem_filter, mem_univ, true_and, mem_insert]
         grind [SimpleGraph.adj_comm, SimpleGraph.irrefl]
-      rw [hs, card_insert_of_notMem (by simp [hpq]), card_insert_of_notMem (by simp), hc,
-        h.of_adj p q hadj]
+      rw [hs, card_insert_of_notMem (by simp [hpq]), card_insert_of_notMem (by simp),
+        ← G.card_commonNeighbors_eq_card_filter, h.of_adj p q hadj]
     · have hs : (univ.filter fun l ↦ (p = l ∨ G.Adj p l) ∧ (q = l ∨ G.Adj q l)) =
           univ.filter fun l ↦ G.Adj p l ∧ G.Adj q l := by
         ext l
         simp only [mem_filter, mem_univ, true_and]
         grind [SimpleGraph.adj_comm, SimpleGraph.irrefl]
-      rw [hs, hc, h.of_not_adj hpq hadj]
-  -- `1 ≤ k`: in the edgeless graph two distinct vertices have no common neighbour.
+      rw [hs, ← G.card_commonNeighbors_eq_card_filter, h.of_not_adj hpq hadj]
+  have htop : G ≠ ⊤ := by
+    rintro rfl
+    obtain ⟨v⟩ : Nonempty V := by rw [← Fintype.card_pos_iff, h.card]; omega
+    have hv := h.regular.degree_eq v
+    have hv' := complete_graph_degree (V := V) v
+    simp only [← card_neighborSet_eq_degree, ← Nat.card_eq_fintype_card] at hv hv'
+    simp only [completeGraph_eq_top] at hv'
+    have hn : Nat.card V = n := by rw [Nat.card_eq_fintype_card, h.card]
+    omega
   have hk : 1 ≤ k := by
-    obtain ⟨p, q, hpq⟩ : ∃ p q : V, p ≠ q := Fintype.one_lt_card_iff.1 (by rw [h.card]; omega)
-    by_contra hk0
-    have hnadj (a b : V) : ¬G.Adj a b := fun hab ↦ by
-      have := G.degree_pos_iff_exists_adj a |>.2 ⟨b, hab⟩
-      rw [h.regular.degree_eq] at this
-      omega
-    have h0 : Fintype.card (G.commonNeighbors p q) = 0 :=
-      Fintype.card_eq_zero_iff.2 ⟨fun ⟨l, hl⟩ ↦ hnadj p l hl.1⟩
-    rw [h.of_not_adj hpq (hnadj p q)] at h0
+    have := h.lt_of_ne_bot (h.ne_bot (by omega) htop)
     omega
   refine ⟨⟨by rw [Nat.card_eq_fintype_card, h.card], fun l ↦ ?_, hpair, by omega, hkn,
     by omega⟩, by rw [Nat.card_eq_fintype_card, h.card]⟩
