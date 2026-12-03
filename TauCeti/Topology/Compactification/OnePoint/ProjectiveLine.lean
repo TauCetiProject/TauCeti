@@ -64,7 +64,8 @@ stabilizer of a cusp, moved to `∞`, consists of translations.
   every invertible matrix acts on `OnePoint K` as an element of `PSL(2, K)`.
 * `OnePoint.instIsMultiplyPretransitiveGL`: `GL(2, K)` acts 2-transitively on `OnePoint K`, and
   `OnePoint.exists_smul_zero_infty_eq`: any two distinct points are the images of `0` and `∞`
-  under a matrix of determinant one.
+  under a matrix of determinant one, and so (`OnePoint.exists_psl_smul_zero_infty_eq`) under an
+  element of `PSL(2, K)`.
 * `Matrix.ProjectiveSpecialLinearGroup.mk_smul_zero_eq_infty_iff`,
   `mk_smul_infty_eq_infty_iff`, `mk_smul_zero_eq_coe_iff`, `mk_smul_infty_eq_coe_iff`: where the
   class of `!![a, b; c, d]` sends the points `0` and `∞`, in terms of its entries, and
@@ -322,6 +323,15 @@ theorem exists_smul_zero_infty_eq {a b : OnePoint K} (h : a ≠ b) :
   · rw [← e.symm_apply_apply ((0 : K) : OnePoint K), equivProjectivization_symm_toGL_smul, h₀,
       e.symm_apply_apply]
   · rw [← e.symm_apply_apply ∞, equivProjectivization_symm_toGL_smul, h₁, e.symm_apply_apply]
+
+/-- Some element of `PSL(2, K)` carries `0` to `a` and `∞` to `b`, for distinct `a` and `b`: the
+class of a matrix of determinant one doing so (`OnePoint.exists_smul_zero_infty_eq`). -/
+theorem exists_psl_smul_zero_infty_eq {a b : OnePoint K} (h : a ≠ b) :
+    ∃ g : PSL(2, K), g • ((0 : K) : OnePoint K) = a ∧ g • (∞ : OnePoint K) = b := by
+  obtain ⟨g, hdet, h0, hinf⟩ := exists_smul_zero_infty_eq h
+  let A : SL(2, K) := ⟨g, hdet⟩
+  have hA : (A : GL (Fin 2) K) = g := Units.ext (SpecialLinearGroup.coe_GL_coe_matrix A)
+  exact ⟨A, by rw [pslMk_smul, hA, h0], by rw [pslMk_smul, hA, hinf]⟩
 
 end OnePoint
 

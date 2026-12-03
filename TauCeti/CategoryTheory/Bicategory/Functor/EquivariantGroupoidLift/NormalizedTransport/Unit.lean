@@ -483,7 +483,6 @@ private lemma normalizationInvCompJointAppIso_hom_app (p : Γ) (x : fiber action
       Cat.Hom.isoMk (φ.inverseFiberIso p) ≪≫ (λ_ (L'.fiberEquivalence p).inverse.toCatHom).symm :=
     rfl
   simp [h]
-  rfl
 
 private lemma joint_naturality_factor {p q : Γ} (g : p ⟶ q)
     (a : SingleObj.star H ⟶ SingleObj.star H)

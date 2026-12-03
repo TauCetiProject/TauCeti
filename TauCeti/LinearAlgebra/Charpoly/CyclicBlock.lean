@@ -80,8 +80,9 @@ variable [CommRing R] {f : ℕ} {M : Matrix ι ι R} {b : ι → ZMod f}
 strictly block triangular for the order of the residues `b r - a`. -/
 private lemma charpoly_toSquareBlockProp_ne [NeZero f] (hM : ∀ r c, b r ≠ b c + 1 → M r c = 0)
     (a : ZMod f) :
-    (M.toSquareBlockProp fun r ↦ b r ≠ a).charpoly = X ^ Fintype.card {r // b r ≠ a} := by
-  set N := M.toSquareBlockProp fun r ↦ b r ≠ a
+    (M.toBlock (fun r ↦ b r ≠ a) (fun r ↦ b r ≠ a)).charpoly =
+      X ^ Fintype.card {r // b r ≠ a} := by
+  set N := M.toBlock (fun r ↦ b r ≠ a) (fun r ↦ b r ≠ a)
   let β : {r // b r ≠ a} → ℕᵒᵈ := fun r ↦ OrderDual.toDual (b r - a).val
   -- an entry of `N` is nonzero only if its row is one step after its column along the cycle
   have hN : ∀ r c, N r c ≠ 0 → (b c - a).val < (b r - a).val := by
@@ -102,7 +103,7 @@ private lemma charpoly_toSquareBlockProp_ne [NeZero f] (hM : ∀ r c, b r ≠ b 
     ext r c
     by_contra h
     exact (hN r c h).ne (by simpa [β] using (r.property.trans c.property.symm).symm)
-  simp_rw [hβ.charpoly, hzero, charpoly_zero, Finset.prod_pow_eq_pow_sum]
+  simp_rw [hβ.charpoly_eq, hzero, charpoly_zero, Finset.prod_pow_eq_pow_sum]
   congr 1
   rw [← Finset.card_univ, Finset.card_eq_sum_card_image β]
   exact Finset.sum_congr rfl fun k _ ↦ by rw [Fintype.card_subtype]
@@ -132,13 +133,13 @@ private lemma det_cyclicColumnOp [NeZero f] (hM : ∀ r c, b r ≠ b c + 1 → M
     simp
   rw [twoBlockTriangular_det' W (b · = a) fun r hr c hc ↦ by
     simp [W, cyclicColumnOp, hc, one_apply_ne (fun h : r = c ↦ hc (h ▸ hr))]]
-  have h1 : W.toSquareBlockProp (fun r ↦ ¬b r = a) = 1 := by
+  have h1 : W.toBlock (fun r ↦ ¬b r = a) (fun r ↦ ¬b r = a) = 1 := by
     ext r c : 1
-    simp [W, cyclicColumnOp, toSquareBlockProp_def, c.property, Matrix.one_apply, Subtype.ext_iff]
+    simp [W, cyclicColumnOp, c.property, Matrix.one_apply, Subtype.ext_iff]
   -- on the block at `a`, only the term `X ^ (f - 1)` of the sum survives
-  have h2 : W.toSquareBlockProp (b · = a) = scalar _ (X ^ (f - 1) : R[X]) := by
+  have h2 : W.toBlock (b · = a) (b · = a) = scalar _ (X ^ (f - 1) : R[X]) := by
     ext r c : 1
-    simp only [W, cyclicColumnOp, toSquareBlockProp_def, of_apply, c.property, ite_true,
+    simp only [W, cyclicColumnOp, toBlock_apply, of_apply, c.property, ite_true,
       Matrix.sum_apply, hxy]
     rw [Finset.sum_eq_single (f - 1)]
     · simp [Matrix.one_apply, diagonal_apply, Subtype.ext_iff]
@@ -177,13 +178,13 @@ private lemma det_charmatrix_mul_cyclicColumnOp [NeZero f]
       ext r c : 1
       by_cases h : r = c
       · subst h
-        simp [toSquareBlockProp_def, r.property]
-      · simp [toSquareBlockProp_def, c.property, charmatrix_apply_ne _ _ _ h,
+        simp [r.property]
+      · simp [c.property, charmatrix_apply_ne _ _ _ h,
           charmatrix_apply_ne _ _ _ (Subtype.coe_injective.ne h)]
     · rw [expand_charpoly]
       congr 1
       ext r c : 1
-      simp [toSquareBlockProp_def, toSquareBlock_def, c.property, hx, hy, diagonal_apply,
+      simp [toSquareBlock_def, c.property, hx, hy, diagonal_apply,
         Subtype.ext_iff]
   · have hrc : r ≠ c := fun h ↦ hr (h ▸ hc)
     have hf : (M ^ f) r c = 0 :=
@@ -256,7 +257,7 @@ theorem X_pow_mul_charpoly_eq_X_pow_mul_expand [NeZero f] (hV : DirectSum.IsInte
     congr 1
     ext p q
     simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.toSquareBlock_def,
-      Matrix.of_apply, toMatrix_apply, B, hV.collectedBasis_coe]
+      toMatrix_apply, B, hV.collectedBasis_coe]
     -- `(Equiv.sigmaSubtype a).symm p` unfolds to the index `⟨⟨a, p⟩, rfl⟩`
     exact (hV.collectedBasis_repr_of_mem v (mapsTo_pow_self hF a (v a q).property)).trans
       (congr_arg (fun x ↦ (v a).repr x p) (Subtype.ext (coe_restrict_apply _ _).symm))
@@ -370,7 +371,7 @@ example : (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℤ).charpoly = X ^ 2 - 1 := 
   have hsq : (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℤ) ^ 2 = 1 := by decide
   have hb : (1 : Matrix (Fin 2) (Fin 2) ℤ).toSquareBlock (fun r ↦ ((r : ℕ) : ZMod 2)) 0 = 1 := by
     ext r c
-    simp [toSquareBlock_def, Matrix.one_apply, Subtype.ext_iff]
+    simp [Matrix.one_apply, Subtype.ext_iff]
   have h1 : Fintype.card {r : Fin 2 // ((r : ℕ) : ZMod 2) = 0} = 1 := by decide
   have h2 : Fintype.card {r : Fin 2 // ((r : ℕ) : ZMod 2) ≠ 0} = 1 := by decide
   rw [hsq, hb, charpoly_one, h1, h2] at h

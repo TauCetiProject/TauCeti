@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Function.LpSection.Dense
 public import TauCeti.MeasureTheory.Function.LpSection.StrongContinuity
 public import TauCeti.RepresentationTheory.Compact.GFiniteDensity
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman
@@ -52,6 +53,8 @@ the trivial representation on the fibre, the `Lᵖ`-section representation is th
 ## Main results
 
 * `TauCeti.IsometricBundleAction.coeFn_lpSectionRepresentation`: the action on representatives.
+* `TauCeti.IsometricBundleAction.lpSectionRepresentation_apply_toLp`: the action on the classes of
+  smooth sections whose moved sections are smooth.
 * `TauCeti.IsometricBundleAction.norm_lpSectionRepresentation_apply`: each `π g` is an isometry,
   and `TauCeti.IsometricBundleAction.isUnitary_lpSectionRepresentation`: for `p = 2` the
   representation is unitary.
@@ -246,3 +249,31 @@ end Continuity
 end IsometricBundleAction
 
 end TauCeti
+
+/-! ### Smooth sections -/
+
+namespace TauCeti.IsometricBundleAction
+
+variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
+  {I : ModelWithCorners ℝ EB HB} {M F : Type*} [TopologicalSpace M] [ChartedSpace HB M]
+  [T2Space M] [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] {E : M → Type*} [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace ℂ (E x)] [FiberBundle F E]
+  [VectorBundle ℝ F E] [VectorBundle ℂ F E] [ContinuousFiberNorm F E] {G : Type*} [Group G]
+  [MulAction G M] (Φ : IsometricBundleAction ℂ F E G) {μ : Measure M} [IsFiniteMeasure μ]
+  (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **Moving smooth sections.** If moving a smooth section `u` by `g` gives a smooth section `v`,
+`v y = Φ g y (u (g⁻¹ • y))`, then the `Lᵖ`-section representation moves the class of `u` in `Lᵖ` to
+the class of `v`. -/
+theorem lpSectionRepresentation_apply_toLp {g : G} {u v : Cₛ^∞⟮I; F, E⟯}
+    (huv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) :
+    Φ.lpSectionRepresentation hμ p g (ContMDiffSection.toLp p μ u) =
+      ContMDiffSection.toLp p μ v := by
+  refine LpSection.ext _ _ ?_
+  filter_upwards [ContMDiffSection.coeFn_toLp p μ v,
+    Φ.coeFn_lpSectionRepresentation hμ g (ContMDiffSection.toLp p μ u),
+    (hμ g⁻¹).quasiMeasurePreserving.ae (ContMDiffSection.coeFn_toLp p μ u)] with y h₁ h₂ h₃
+  rw [h₁, h₂, h₃, huv]
+
+end TauCeti.IsometricBundleAction

@@ -47,24 +47,6 @@ theorem multivariateGaussian_sq_smul_one_eq_map_stdGaussian
   simpa only [multivariateGaussian_zero_one, smul_zero, add_zero] using
     (map_add_smul_multivariateGaussian 0 Matrix.PosSemidef.one m σ).symm
 
-/-- Independent Gaussian coordinates with a common variance give a Euclidean Gaussian vector
-with scalar covariance matrix. The means may vary across coordinates. -/
-theorem map_pi_gaussianReal_eq_multivariateGaussian (m : EuclideanSpace ℝ ι) (v : ℝ≥0) :
-    (Measure.pi fun i ↦ gaussianReal (m i) v).map (WithLp.toLp 2) =
-      multivariateGaussian m ((v : ℝ) • (1 : Matrix ι ι ℝ)) := by
-  let σ := Real.sqrt (v : ℝ)
-  have hσ : σ ^ 2 = (v : ℝ) := Real.sq_sqrt v.coe_nonneg
-  have hcoord (i : ι) :
-      (gaussianReal 0 1).map (fun x ↦ m i + σ * x) = gaussianReal (m i) v := by
-    rw [gaussianReal_map_const_add_const_mul, mul_zero, add_zero, mul_one]
-    congr 1
-    exact NNReal.coe_injective hσ
-  rw [← hσ, multivariateGaussian_sq_smul_one_eq_map_stdGaussian, ← map_pi_eq_stdGaussian,
-    Measure.map_map (by fun_prop) (by fun_prop)]
-  simp_rw [← hcoord]
-  rw [← Measure.pi_map_pi (fun _ ↦ by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
-  congr 1
-
 end EuclideanSpace
 
 namespace ProbabilityTheory

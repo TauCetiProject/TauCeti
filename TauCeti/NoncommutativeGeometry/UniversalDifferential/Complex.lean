@@ -84,7 +84,7 @@ def d (n : ℕ) : UniversalForms k A n →ₗ[k] UniversalForms k A (n + 1) :=
 theorem d_word {n : ℕ} (x : Unitization k A) (a : Fin n → A) :
     d k A n (word k A x a) = word k A 1 (Fin.cons x.snd a) := by
   simp only [d, word, LinearMap.comp_apply, TensorProduct.map_tmul,
-    LinearMap.id_apply, Unitization.sndHom_apply, LinearEquiv.coe_coe,
+    LinearMap.id_apply, Unitization.sndHom_apply, LinearEquiv.coe_toLinearMap,
     TensorPower.oneEquiv_symm_apply, ← TensorPower.gMul_def,
     TensorPower.tprod_mul_tprod, TensorPower.cast_tprod, TensorProduct.mk_apply]
   congr 2
@@ -280,7 +280,7 @@ def complexMap (f : A →ₙₐ[k] B) : complex k A ⟶ complex k B :=
       simp only [complex, CochainComplex.of_d, complexXIso, Iso.refl_hom,
         Iso.refl_inv, Category.id_comp, Category.comp_id]
       apply ModuleCat.hom_ext
-      exact LinearMap.ext (fun ω ↦ (map_d k f n ω).symm))
+      exact LinearMap.ext (fun ω ↦ map_d k f n ω))
 
 /-- The component of the induced chain map in tensor-word coordinates. -/
 @[simp]

@@ -44,9 +44,13 @@ zero. The sets need not be disjoint, and `S = ∅` gives independence, scaled by
 * `TauCeti.GraphicalModel.sum_margin_eq_margin_sdiff`: summing the margin on `T` over the values
   of the variables in `A ⊆ T` gives the margin on `T \ A`.
 * `TauCeti.GraphicalModel.condIndep_comm`: `A ⊥ B | S` if and only if `B ⊥ A | S`.
+* `TauCeti.GraphicalModel.condIndep_sdiff_iff`: `A ⊥ B | S` only depends on the variables of `A`
+  and `B` outside `S`.
 * `TauCeti.GraphicalModel.condIndep_of_subset`: if `A ⊆ S`, then `A ⊥ B | S` for every `B`.
 * `TauCeti.GraphicalModel.condIndep_of_subsingleton`: variables with at most one value are
   conditionally independent of all variables, given any set.
+* `TauCeti.GraphicalModel.condIndep_of_determined`: variables that are almost surely functions
+  of those in `S` are conditionally independent of all variables, given `S`.
 * `TauCeti.GraphicalModel.condIndep_smul_iff`: conditional independence does not change when the
   law is multiplied by a nonzero constant.
 * `TauCeti.GraphicalModel.condIndep_self_iff`: `A ⊥ A | S` holds if and only if at each
@@ -197,6 +201,15 @@ theorem condIndep_comm : CondIndep p A B S ↔ CondIndep p B A S :=
 theorem condIndep_of_subset (h : A ⊆ S) : CondIndep p A B S := fun x => by
   rw [union_right_comm, union_eq_right.2 h, union_comm S B]
 
+/-- Conditional independence given `S` only depends on the variables of `A` and `B` outside `S`. -/
+@[simp]
+theorem condIndep_sdiff_iff : CondIndep p (A \ S) (B \ S) S ↔ CondIndep p A B S := by
+  have h : A \ S ∪ B \ S ∪ S = A ∪ B ∪ S := by
+    ext v
+    simp only [mem_union, mem_sdiff]
+    tauto
+  simp only [condIndep_iff, h, sdiff_union_self_eq_union]
+
 /-- The empty set of variables is conditionally independent of every set, given any set. -/
 @[simp]
 theorem condIndep_empty_left : CondIndep p ∅ B S :=
@@ -212,6 +225,24 @@ set of variables. -/
 theorem condIndep_of_subsingleton (h : ∀ v ∈ A, Subsingleton (X v)) : CondIndep p A B S :=
   fun x => by
     rw [union_assoc, margin_union_of_subsingleton h, margin_union_of_subsingleton h]
+
+/-- If any two configurations of positive mass that agree on `S` agree on `A`, so that the
+variables in `A` are almost surely functions of those in `S`, then `A ⊥ B | S` for every `B`. -/
+theorem condIndep_of_determined
+    (h : ∀ y z, p y ≠ 0 → p z ≠ 0 → (∀ v ∈ S, y v = z v) → ∀ v ∈ A, y v = z v) :
+    CondIndep p A B S := fun x => by
+  rcases eq_or_ne (margin p (A ∪ S) x) 0 with h0 | h0
+  · rw [h0, margin_eq_zero_of_subset (union_subset_union_left subset_union_left) h0, mul_zero,
+      zero_mul]
+  · -- A configuration `z` of positive mass agreeing with `x` on `A ∪ S` pins down `x` on `A`.
+    rw [margin_def] at h0
+    obtain ⟨z, hz, hpz⟩ := exists_ne_zero_of_sum_ne_zero h0
+    simp only [mem_filter, mem_univ, true_and, forall_mem_union] at hz
+    have key : ∀ T, S ⊆ T → margin p (A ∪ T) x = margin p T x := fun T hST =>
+      margin_union_eq_iff.2 fun y hy hpy v hv =>
+        (h y z hpy hpz (fun w hw => (hy w (hST hw)).trans (hz.2 w hw).symm) v hv).trans
+          (hz.1 v hv)
+    rw [key S subset_rfl, union_assoc, key (B ∪ S) subset_union_right, mul_comm]
 
 /-- Conditional independence does not change when the law is multiplied by a nonzero
 constant. -/

@@ -83,9 +83,8 @@ theorem support_toSimpleGraphWalk {x y : α} (p : G.Walk x y) (hp : p.IsPath)
 theorem length_toSimpleGraphWalk {x y : α} (p : G.Walk x y) (hp : p.IsPath)
     (hx : x ∈ V(G)) (hy : y ∈ V(G)) :
     (p.toSimpleGraphWalk hp hx hy).length = p.length := by
-  have := congrArg List.length (p.support_toSimpleGraphWalk hp hx hy)
-  simpa only [List.length_unattach, SimpleGraph.Walk.length_support, length_support,
-    Nat.add_right_cancel_iff] using this
+  exact (p.toSimpleGraphWalk hp hx hy).length_eq_of_support_unattach_eq p
+    (p.support_toSimpleGraphWalk hp hx hy)
 
 /-- Projection preserves and reflects being a zero-length walk. -/
 @[simp]

@@ -19,7 +19,10 @@ with values in an open set `Ω'`. The *normal set* of `f` consists of the covect
 `η ≠ 0` and `Df(x)ᵀ η = 0`. If no covector of the wave front set of a complex distribution `T` on
 `Ω'` lies in the normal set of `f`, then `T` has a pullback `f^* T` to `Ω`
 (`Distribution.pullback`), which extends the composition of continuous functions with `f`
-(`Distribution.pullback_ofFun`) and is linear in `T` (Hörmander I, Theorem 8.2.4). When `f` is a
+(`Distribution.pullback_ofFun`) and is linear in `T` (Hörmander I, Theorem 8.2.4). It commutes with
+multiplication by functions `g` smooth on `Ω'`, `f^* (g T) = (g ∘ f) f^* T`
+(`Distribution.pullback_smulLeftCLMOfContDiffOn`), since both steps of the construction below do.
+When `f` is a
 submersion its normal set is empty, so every distribution has a pullback
 (`Distribution.adjoint_fderiv_apply_ne_zero_of_surjective`), and it is the pullback by integration
 over the fibres of `f` (`Distribution.pullback_eq_compCLMOfSubmersion`).
@@ -85,6 +88,8 @@ need composition with maps that are not submersions, which is
   `Distribution.pullback_smul_of_ne_zero`, `Distribution.pullback_zero`,
   `Distribution.pullback_neg`, `Distribution.pullback_sub`: linearity in `T`.
 * `Distribution.pullback_mapCLM_conj`: the pullback commutes with complex conjugation.
+* `Distribution.pullback_smulLeftCLMOfContDiffOn`: `f^* (g T) = (g ∘ f) f^* T` for `g` smooth on
+  `Ω'`.
 * `Distribution.isMicrolocallySmoothAt_pullback`, `Distribution.waveFrontSet_pullback_subset`:
   the wave front set of `f^* T` lies in `{(x, Df(x)ᵀ η) | (f x, η) ∈ WF(T)}`.
 * `Distribution.adjoint_fderiv_apply_ne_zero_of_comp`: if `WF(T)` meets neither the normal set
@@ -102,8 +107,8 @@ need composition with maps that are not submersions, which is
 * `Distribution.adjoint_fderiv_apply_ne_zero_comp_of_surjective`: for a submersion `k`, the
   hypothesis for `f` gives the hypothesis for `f ∘ k`.
 * `Distribution.restrictCLM_pullback`, `Distribution.pullback_restrictCLM`,
-  `Distribution.pullback_congr`: the pullback is local in the source and in the target, and only
-  depends on `f` on `Ω`.
+  `Distribution.pullback_congr`, `Distribution.pullback_congr_left`: the pullback is local in the
+  source and in the target, and only depends on `f` on `Ω` and on `T`.
 
 ## References
 
@@ -258,6 +263,15 @@ theorem adjoint_fderiv_apply_ne_zero_of_surjective
   (mem_waveFrontSet_iff.1 hη).2.1 <| (ContinuousLinearMap.adjoint_injective_iff_denseRange.2
     (hsurj x hx).denseRange) (h0.trans (map_zero _).symm)
 
+omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E'] in
+/-- The hypothesis of `Distribution.pullback` only depends on the map on `Ω`: it passes from `f` to
+any map equal to `f` on the open set `Ω`. -/
+theorem adjoint_fderiv_apply_ne_zero_of_eqOn {g : E → E'} (hfg : EqOn f g Ω) {T : 𝓓'(Ω', ℂ)}
+    (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0) :
+    ∀ x ∈ Ω, ∀ η, (g x, η) ∈ T.waveFrontSet → (fderiv ℝ g x).adjoint η ≠ 0 := fun x hx η hη ↦ by
+  rw [← (Filter.eventuallyEq_of_mem (Ω.isOpen.mem_nhds hx) hfg).fderiv_eq]
+  exact h x hx η (by rwa [hfg hx])
+
 /-! ### Linearity -/
 
 /-- **Additivity of the pullback in the distribution.** -/
@@ -322,6 +336,28 @@ theorem pullback_sub (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {S 
   have hT' := notMem_waveFrontSet_addSndPullback hf hT
   rw [pullback_eq_pullbackInl hf hfΩ hS rfl hS', pullback_eq_pullbackInl hf hfΩ hT rfl hT']
   exact (pullback_eq_pullbackInl hf hfΩ _ (map_sub _ S T) _).trans (pullbackInl_sub _ hS' hT')
+
+/-- **The pullback commutes with multiplication by smooth functions**: for `g` smooth on `Ω'`,
+`f^* (g T) = (g ∘ f) f^* T`. -/
+theorem pullback_smulLeftCLMOfContDiffOn (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω')
+    {g : E' → ℝ} (hg : ContDiffOn ℝ ∞ g Ω') {T : 𝓓'(Ω', ℂ)}
+    (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0) :
+    (smulLeftCLMOfContDiffOn hg T).pullback f hf hfΩ (fun x hx η hm ↦
+        h x hx η (waveFrontSet_smulLeftCLMOfContDiffOn_subset T hg hm).1) =
+      smulLeftCLMOfContDiffOn (hg.comp hf hfΩ) (T.pullback f hf hfΩ h) := by
+  have hT' := notMem_waveFrontSet_addSndPullback hf h
+  -- Pulled back along `(x, y) ↦ f x + y`, `g T` becomes `(g ∘ (f x + y)) g^* T`, and the
+  -- restriction of `g (f x + y)` to `y = 0` is `g ∘ f`.
+  have hgs : ContDiffOn ℝ ∞ (g ∘ addSnd f) (addSndDomain hf.continuousOn Ω') :=
+    hg.comp (contDiffOn_addSnd hf) (mapsTo_addSnd _)
+  have hgf : EqOn (fun x ↦ (g ∘ addSnd f) (toLp 2 (x, (0 : E')))) (g ∘ f) Ω := fun x _ ↦ by
+    simp [addSnd_apply]
+  rw [pullback_eq_pullbackInl hf hfΩ h rfl hT', pullback_eq_pullbackInl hf hfΩ _
+    (by rw [addSndPullback_eq_compCLMOfSubmersion, compCLMOfSubmersion_smulLeftCLMOfContDiffOn,
+      ← addSndPullback_eq_compCLMOfSubmersion hf]) fun x hx η hη hm ↦
+      hT' x hx η hη (waveFrontSet_smulLeftCLMOfContDiffOn_subset _ hgs hm).1,
+    pullbackInl_smulLeftCLMOfContDiffOn _ hgs hT',
+    smulLeftCLMOfContDiffOn_congr _ (hg.comp hf hfΩ) hgf]
 
 /-! ### The wave front set of the pullback -/
 
@@ -656,6 +692,16 @@ theorem pullback_congr (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {
   rw [pullback_eq_compCLMOfSubmersion_pullback hf hfΩ contDiffOn_id (mapsTo_id (Ω : Set E))
     (fun x _ ↦ by simpa using surjective_id) hf₂ hf₂Ω (fun _ hx ↦ (hff₂ hx).symm) h,
     compCLMOfSubmersion_id, restrictCLM_self]
+
+/-- **The pullback only depends on the distribution.** Pullbacks of equal distributions along the
+same map are equal, whichever proofs of the wave front condition they carry. -/
+theorem pullback_congr_left {hf : ContDiffOn ℝ ∞ f Ω} {hfΩ : MapsTo f Ω Ω'} {S T : 𝓓'(Ω', ℂ)}
+    (hST : S = T)
+    {hS : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ S.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0}
+    {hT : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0} :
+    S.pullback f hf hfΩ hS = T.pullback f hf hfΩ hT := by
+  subst hST
+  rfl
 
 /-- **Locality of the pullback in the target.** If `f` maps `Ω` into an open set `Ω'' ≤ Ω'`, the
 pullback of the restriction of `T` to `Ω''` is the pullback of `T`. -/
