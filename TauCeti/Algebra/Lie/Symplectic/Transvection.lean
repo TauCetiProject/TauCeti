@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Transvection.Basic
 
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import Mathlib.Algebra.Lie.Semisimple.Basic
 import Mathlib.Order.Minimal
 
@@ -226,12 +227,26 @@ section Generators
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {B : BilinForm R V}
 
 /-- The infinitesimal transvection `z ↦ B z v • v`, as an element of the symplectic Lie algebra. -/
-abbrev transvectionGenerator (hB : B.IsAlt) (v : V) : skewAdjointLieSubalgebra B :=
+def transvectionGenerator (hB : B.IsAlt) (v : V) : skewAdjointLieSubalgebra B :=
   ⟨(B.flip v).smulRight v, smulRight_flip_mem_skewAdjointSubmodule hB v⟩
 
 /-- The underlying endomorphism of a bundled infinitesimal transvection. -/
 @[simp] theorem coe_transvectionGenerator (hB : B.IsAlt) (v : V) :
-    (transvectionGenerator hB v : Module.End R V) = (B.flip v).smulRight v := rfl
+    (transvectionGenerator hB v : Module.End R V) = (B.flip v).smulRight v := by rfl
+
+/-- The zero vector has zero transvection generator over any commutative ring. -/
+@[simp] theorem transvectionGenerator_zero (hB : B.IsAlt) : transvectionGenerator hB 0 = 0 := by
+  apply Subtype.ext
+  simp
+
+/-- Over a domain, the transvection generator of a vector in a torsion-free module vanishes
+exactly when the vector belongs to the right radical of the form. -/
+theorem transvectionGenerator_eq_zero_iff [IsDomain R] [Module.IsTorsionFree R V]
+    (hB : B.IsAlt) (v : V) : transvectionGenerator hB v = 0 ↔ B.flip v = 0 := by
+  rw [Subtype.ext_iff, coe_transvectionGenerator]
+  change (B.flip v).smulRight v = 0 ↔ B.flip v = 0
+  rw [smulRight_apply_eq_zero_iff]
+  exact ⟨fun h ↦ h.elim (fun h₀ ↦ h₀) fun hv ↦ by simp [hv], Or.inl⟩
 
 /-- Polarization is the difference of three transvection generators. -/
 theorem transvectionPolar_eq_smulRight_flip_sub (B : BilinForm R V) (v w : V) :
@@ -283,6 +298,15 @@ theorem lie_lie_smulRight_flip_eq_smul {v : V} (hv : B v v = 0) (Y : Module.End 
     zero_sub, map_zero, sub_zero, LinearMap.smul_apply]
   module
 
+/-- If the square of a skew-adjoint operator kills a vector, its double bracket with the
+corresponding generator is twice the generator of the image vector. -/
+theorem lie_lie_transvectionGenerator_of_apply_apply_eq_zero (hB : B.IsAlt)
+    (X : skewAdjointLieSubalgebra B) (v : V) (hv : X.val (X.val v) = 0) :
+    ⁅X, ⁅X, transvectionGenerator hB v⁆⁆ = (2 : R) • transvectionGenerator hB (X.val v) := by
+  apply Subtype.ext
+  simpa only [LieSubalgebra.coe_bracket, coe_transvectionGenerator, SetLike.val_smul] using
+    lie_lie_smulRight_flip_of_apply_apply_eq_zero X.val X.property v hv
+
 variable [IsDomain R] [Module.IsTorsionFree R V] [NeZero (2 : R)]
 
 /-- If pairing with `v` is nonzero, the polarized rank-one operator determines its other input. -/
@@ -326,7 +350,7 @@ theorem evalSkew_surjective_of_eq_one (hB : B.IsAlt) {e w : M} (hw : B e w = 1) 
   intro v
   refine ⟨transvectionGenerator hB (w + v) - transvectionGenerator hB w -
     transvectionGenerator hB v - B e v • transvectionGenerator hB w, ?_⟩
-  simp only [AddSubgroupClass.coe_sub, SetLike.val_smul,
+  simp only [AddSubgroupClass.coe_sub, SetLike.val_smul, coe_transvectionGenerator,
     LinearMap.sub_apply, LinearMap.smul_apply, smulRight_apply, flip_apply]
   rw [map_add, hw]
   simp only [add_smul, smul_add, one_smul]
@@ -338,16 +362,14 @@ theorem transvectionGenerator_add_sub (hB : B.IsAlt) (v w : M) :
       (2 : R) • transvectionGenerator hB v + (2 : R) • transvectionGenerator hB w := by
   apply Subtype.ext
   ext x
-  simp only [AddMemClass.coe_add, SetLike.val_smul,
+  simp only [AddMemClass.coe_add, SetLike.val_smul, coe_transvectionGenerator,
     LinearMap.add_apply, LinearMap.smul_apply, smulRight_apply, flip_apply]
   simp only [map_add, map_sub, add_smul, smul_add, sub_smul, smul_sub, two_smul]
   abel
 
 /-- A scalar multiple of an infinitesimal transvection has square zero. -/
 theorem smul_transvectionGenerator_mul_self (hB : B.IsAlt) (a : R) (v : M) :
-    let X : skewAdjointLieSubalgebra B := a • transvectionGenerator hB v
-    X.val * X.val = 0 := by
-  dsimp only
+    (a • transvectionGenerator hB v).val * (a • transvectionGenerator hB v).val = 0 := by
   rw [SetLike.val_smul, coe_transvectionGenerator]
   rw [smul_mul_assoc, mul_smul_comm, smulRight_flip_mul_self hB, smul_zero, smul_zero]
 
@@ -362,8 +384,8 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {B : BilinForm K 
 /-- Over a field, evaluation at a vector with nonzero pairing is surjective. -/
 theorem evalSkew_surjective (hB : B.IsAlt) {e : V} (he : B.flip e ≠ 0) :
     Function.Surjective (fun X : skewAdjointLieSubalgebra B ↦ X.val e) := by
-  obtain ⟨w, hw⟩ : ∃ w, B w e ≠ 0 := DFunLike.ne_iff.mp he
-  have hw : B e w ≠ 0 := fun h ↦ hw (by rw [← hB.neg_eq, h, neg_zero])
+  rw [hB.flip_apply_eq_neg, neg_ne_zero] at he
+  obtain ⟨w, hw⟩ : ∃ w, B e w ≠ 0 := DFunLike.ne_iff.mp he
   exact evalSkew_surjective_of_eq_one hB (w := (B e w)⁻¹ • w) (by simp [hw])
 
 end Evaluation

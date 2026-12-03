@@ -133,6 +133,27 @@ end LinearMap.IsAlt
 
 namespace LinearMap.BilinForm
 
+/-- The right functional at a vector of a right-separating form vanishes exactly at zero. -/
+theorem flip_apply_eq_zero_iff_of_separatingRight {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] {B : LinearMap.BilinForm R M} (hB : B.SeparatingRight) (v : M) :
+    B.flip v = 0 ↔ v = 0 :=
+  ⟨separatingRight_iff_linear_flip_nontrivial.mp hB v, fun h ↦ by simp [h]⟩
+
+/-- Switching the arguments of an alternating form negates its evaluation functional. -/
+theorem IsAlt.flip_apply_eq_neg {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {B : LinearMap.BilinForm R M} (hB : B.IsAlt) (v : M) : B.flip v = -B v := by
+  ext x
+  exact (hB.neg_eq v x).symm
+
+/-- A vector is orthogonal to its image under the square of a skew-adjoint operator. -/
+theorem IsAlt.apply_apply_apply_eq_zero_of_mem_skewAdjoint {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M} (hB : B.IsAlt) {X : Module.End R M}
+    (hX : X ∈ B.skewAdjointSubmodule) (v : M) : B v (X (X v)) = 0 := by
+  have h : B (X v) (X v) = -B v (X (X v)) := by
+    simpa using (mem_skewAdjointSubmodule (B := B) X).mp hX v (X v)
+  rw [hB.self_eq_zero] at h
+  exact neg_eq_zero.mp h.symm
+
 /-- An alternating bilinear form is skew-symmetric, `B + B.flip = 0`, over any commutative
 semiring (Mathlib's `LinearMap.IsAlt.neg` needs additive inverses). -/
 theorem IsAlt.add_flip_eq_zero {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import TauCeti.Algebra.Lie.Symplectic.Automorphism.Extremal
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
@@ -39,10 +40,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V]
   [AddCommGroup W] [Module K W] {B : BilinForm K V} {C : BilinForm K W}
-
-private theorem flip_ne_zero_of_separatingRight (hC : C.SeparatingRight) {v : W} (hv : v ≠ 0) :
-    C.flip v ≠ 0 :=
-  (LinearMap.separatingRight_iff_linear_flip_nontrivial.mp hC v).mt hv
 
 private theorem exists_linearEquiv_eval [NeZero (2 : K)] (hB : B.IsAlt) (hC : C.IsAlt)
     {e : V} {d : W} (he : B.flip e ≠ 0) (hd : C.flip d ≠ 0)
@@ -100,21 +97,23 @@ private theorem map_generator_off_hyperplane [NeZero (2 : K)] (hB : B.IsAlt) (hC
     (hA : ∀ X : skewAdjointLieSubalgebra B,
       A (X.val e) = (f X).val d)
     (hsq : ∀ (a : K) (v : V),
-      let X := f (a • transvectionGenerator hB v)
-      X.val * X.val = 0) (v : V) (hv : B e v ≠ 0) :
+      (f (a • transvectionGenerator hB v)).val * (f (a • transvectionGenerator hB v)).val = 0)
+    (v : V) (hv : B e v ≠ 0) :
     f (transvectionGenerator hB v) = c • transvectionGenerator hC (A v) := by
   let a := (B e v)⁻¹
   let X := a • transvectionGenerator hB v
-  have hXe : X.val e = v := inv_smul_smul₀ hv v
+  have hXe : X.val e = v := by
+    simpa only [X, a, SetLike.val_smul, coe_transvectionGenerator, LinearMap.smul_apply,
+      smulRight_apply, flip_apply] using inv_smul_smul₀ hv v
   have hfd : (f X).val d = A v := by
     rw [← hA, hXe]
   have hs : ⁅X, ⁅X, transvectionGenerator hB e⁆⁆ = (2 : K) • transvectionGenerator hB (X.val e) :=
-    Subtype.ext (lie_lie_smulRight_flip_of_apply_apply_eq_zero X.val X.property e
-      (LinearMap.congr_fun (smul_transvectionGenerator_mul_self hB a v) e))
+    lie_lie_transvectionGenerator_of_apply_apply_eq_zero hB X e
+      (LinearMap.congr_fun (smul_transvectionGenerator_mul_self hB a v) e)
   have ht : ⁅f X, ⁅f X, transvectionGenerator hC d⁆⁆ =
       (2 : K) • transvectionGenerator hC ((f X).val d) :=
-    Subtype.ext (lie_lie_smulRight_flip_of_apply_apply_eq_zero (f X).val (f X).property d
-      (LinearMap.congr_fun (hsq a v) d))
+    lie_lie_transvectionGenerator_of_apply_apply_eq_zero hC (f X) d
+      (LinearMap.congr_fun (hsq a v) d)
   have h : f ⁅X, ⁅X, transvectionGenerator hB e⁆⁆ =
       f ((2 : K) • transvectionGenerator hB (X.val e)) := congrArg f hs
   rw [f.map_lie, f.map_lie, hED, lie_smul, lie_smul,
@@ -131,13 +130,15 @@ private theorem intertwines_of_map_transvectionGenerator [NeZero (2 : K)]
     A (X.val v) = (f X).val (A v) := by
   by_cases hz : v = 0
   · simp [hz]
-  have hv : A v ≠ 0 := fun h ↦ hz (A.injective (h.trans A.map_zero.symm))
+  have hv : A v ≠ 0 := A.map_ne_zero_iff.mpr hz
   apply transvectionPolar_injective
-    (flip_ne_zero_of_separatingRight hmd.2 hv)
+    ((flip_apply_eq_zero_iff_of_separatingRight hmd.2 _).not.mpr hv)
   have hh : ⁅X, transvectionGenerator hB v⁆ = transvectionGenerator hB (v + X.val v) -
-      transvectionGenerator hB v - transvectionGenerator hB (X.val v) :=
-    Subtype.ext ((lie_smulRight_flip_eq_transvectionPolar B _ X.property v).trans
-      (transvectionPolar_eq_smulRight_flip_sub B v _))
+      transvectionGenerator hB v - transvectionGenerator hB (X.val v) := by
+    apply Subtype.ext
+    simpa only [LieSubalgebra.coe_bracket, AddSubgroupClass.coe_sub, coe_transvectionGenerator]
+      using (lie_smulRight_flip_eq_transvectionPolar B _ X.property v).trans
+        (transvectionPolar_eq_smulRight_flip_sub B v _)
   have h : f ⁅X, transvectionGenerator hB v⁆ =
       f (transvectionGenerator hB _ - transvectionGenerator hB v - transvectionGenerator hB _) :=
     congrArg f hh
@@ -145,6 +146,7 @@ private theorem intertwines_of_map_transvectionGenerator [NeZero (2 : K)]
   rw [lie_smul, ← smul_sub, ← smul_sub] at h
   have hh' := (smul_right_injective _ hc) h
   have he := congrArg (fun Z : skewAdjointLieSubalgebra C ↦ (Z : Module.End K W)) hh'
+  simp only [AddSubgroupClass.coe_sub, LieSubalgebra.coe_bracket, coe_transvectionGenerator] at he
   exact (transvectionPolar_eq_smulRight_flip_sub C _ _).trans <|
     he.symm.trans (lie_smulRight_flip_eq_transvectionPolar C _ (f X).property _)
 
@@ -166,10 +168,10 @@ private theorem form_ne_zero_of_lieEquiv [Nontrivial V]
     ext w
     by_cases hw : w = 0
     · simp [hw]
-    have hcw := flip_ne_zero_of_separatingRight hmd.2 hw
-    exact (lie_smulRight_flip_eq_zero_iff hcw (f I).val (f I).property).mp
-      (congrArg Subtype.val (hcentral' (transvectionGenerator hC w)))
-  have hI : I = 0 := f.injective (hf.trans f.map_zero.symm)
+    have hcw := (flip_apply_eq_zero_iff_of_separatingRight hmd.2 _).not.mpr hw
+    exact (lie_transvectionGenerator_eq_zero_iff hC hcw (f I)).mp
+      (hcentral' (transvectionGenerator hC w))
+  have hI : I = 0 := (map_eq_zero_iff f f.injective).mp hf
   exact one_ne_zero (congrArg Subtype.val hI : (1 : Module.End K V) = 0)
 
 private theorem exists_similitude_intertwining_of_nontrivial [Nontrivial V]
@@ -179,13 +181,9 @@ private theorem exists_similitude_intertwining_of_nontrivial [Nontrivial V]
       ∀ (X : skewAdjointLieSubalgebra B) (v : V), (f X).val (A v) = A (X.val v) := by
   have hne := form_ne_zero_of_lieEquiv hC hmd f
   obtain ⟨e, heB⟩ : ∃ e, B e ≠ 0 := DFunLike.ne_iff.mp hne
-  obtain ⟨w, he⟩ : ∃ w, B e w ≠ 0 := DFunLike.ne_iff.mp heB
-  have hef : B.flip e ≠ 0 := by
-    intro h
-    have hw : B w e = 0 := LinearMap.congr_fun h w
-    exact he (neg_eq_zero.mp ((hB.neg_eq e w).trans hw))
+  have hef : B.flip e ≠ 0 := by rwa [hB.flip_apply_eq_neg, neg_ne_zero]
   obtain ⟨c, d, hc, hd, hED⟩ := exists_map_transvectionGenerator_eq_smul hB hC hmd f hef
-  have hdf := flip_ne_zero_of_separatingRight hmd.2 hd
+  have hdf := (flip_apply_eq_zero_iff_of_separatingRight hmd.2 _).not.mpr hd
   obtain ⟨A, hA⟩ := exists_linearEquiv_eval hB hC hef hdf f hc hED
   have hN : ∀ v, f (transvectionGenerator hB v) = c • transvectionGenerator hC (A v) := fun v ↦
     map_generator_eq_of_pairing_ne_zero hB hC heB f.toLinearEquiv.toLinearMap A.toLinearMap c
@@ -198,9 +196,9 @@ private theorem exists_similitude_intertwining_of_nontrivial [Nontrivial V]
   · simp [hy]
   have h := hX (transvectionGenerator hB y) x
   rw [hN] at h
-  simp only [SetLike.val_smul, LinearMap.smul_apply, smulRight_apply, flip_apply, map_smul,
-    smul_smul] at h
-  exact (smul_left_injective K (fun hz ↦ hy (A.injective (hz.trans A.map_zero.symm)))) h
+  simp only [SetLike.val_smul, coe_transvectionGenerator, LinearMap.smul_apply, smulRight_apply,
+    flip_apply, map_smul, smul_smul] at h
+  exact (smul_left_injective K (A.map_ne_zero_iff.mpr hy)) h
 
 private theorem exists_similitude_of_nondegenerate_target (hB : B.IsAlt)
     (hC : C.IsAlt) (hmd : C.Nondegenerate)
@@ -214,7 +212,7 @@ private theorem exists_similitude_of_nondegenerate_target (hB : B.IsAlt)
       | inl hu => exact hu
       | inr hu =>
         obtain ⟨d, hd⟩ := exists_ne (0 : W)
-        have hdf := flip_ne_zero_of_separatingRight hmd.2 hd
+        have hdf := (flip_apply_eq_zero_iff_of_separatingRight hmd.2 _).not.mpr hd
         have hs : Function.Surjective (fun X : skewAdjointLieSubalgebra B ↦ (f X).val d) :=
           (evalSkew_surjective hC hdf).comp f.surjective
         exact hs.subsingleton
@@ -260,7 +258,8 @@ theorem exists_isometryEquiv_lieConj_of_skewAdjoint (hsq : ∀ a : K, IsSquare a
     rintro rfl
     simp at hb
   let S := A.trans (LinearEquiv.smulOfNeZero K W b hne)
-  have hS (v : V) : S v = b • A v := rfl
+  have hS (v : V) : S v = b • A v := by
+    simp only [S, LinearEquiv.trans_apply, LinearEquiv.smulOfNeZero_apply]
   have hisom (x y) : C (S x) (S y) = B x y := by
     rw [hS, hS, hc, hb]
     simp [mul_assoc]

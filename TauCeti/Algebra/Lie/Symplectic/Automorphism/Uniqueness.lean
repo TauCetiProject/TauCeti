@@ -33,8 +33,9 @@ variable {B : BilinForm K V} {C : BilinForm K W}
 
 /-- Isometries of a nonzero alternating form give identical conjugations on its skew-adjoint
 endomorphisms exactly when the two isometries agree everywhere or are negatives everywhere. -/
-theorem conj_eq_on_skewAdjoint_iff (f g : B.IsometryEquiv C) (hB : B.IsAlt) (hB₀ : B ≠ 0) :
-    (∀ X : skewAdjointLieSubalgebra B, f.toLinearEquiv.conj X.val = g.toLinearEquiv.conj X.val) ↔
+theorem lieConj_eq_on_skewAdjoint_iff (f g : B.IsometryEquiv C) (hB : B.IsAlt) (hB₀ : B ≠ 0) :
+    (∀ X : skewAdjointLieSubalgebra B,
+      f.toLinearEquiv.lieConj X.val = g.toLinearEquiv.lieConj X.val) ↔
       f = g ∨ ∀ v, f v = -(g v) := by
   obtain ⟨p, q, hpq⟩ := exists_apply_eq_one_of_ne_zero hB₀
   constructor
@@ -43,14 +44,19 @@ theorem conj_eq_on_skewAdjoint_iff (f g : B.IsometryEquiv C) (hB : B.IsAlt) (hB�
     obtain ⟨c, hc⟩ := exists_eq_smul_one_of_commute_smulRight_flip hB₀ G fun v ↦ by
       ext z
       apply g.injective
-      have he := LinearMap.congr_fun (h (transvectionGenerator hB v)) (f.toLinearEquiv z)
-      simp only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply] at he
+      have hN : f.toLinearEquiv.lieConj ((B.flip v).smulRight v) =
+          g.toLinearEquiv.lieConj ((B.flip v).smulRight v) := by
+        rw [← coe_transvectionGenerator hB v]
+        exact h (transvectionGenerator hB v)
+      have he := LinearMap.congr_fun hN (f.toLinearEquiv z)
+      simp only [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply_apply,
+        LinearEquiv.symm_apply_apply] at he
       simpa only [G, mul_apply_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        coe_transvectionGenerator, LinearEquiv.apply_symm_apply, coe_toLinearEquiv] using he
+        LinearEquiv.apply_symm_apply, coe_toLinearEquiv] using he
     have hs (v : V) : f v = c • g v := by
       have hv : G v = c • v := DFunLike.congr_fun hc v
       calc f v = g.toLinearEquiv (G v) := (g.toLinearEquiv.apply_symm_apply _).symm
-           _ = c • g v := by rw [hv, map_smul]; rfl
+           _ = c • g v := by rw [hv, map_smul, coe_toLinearEquiv]
     have hc2 : c ^ 2 = 1 := by
       simpa only [hs, map_smul, LinearMap.smul_apply, smul_eq_mul, g.map_app, hpq, mul_one, sq]
         using f.map_app q p
@@ -66,7 +72,7 @@ theorem conj_eq_on_skewAdjoint_iff (f g : B.IsometryEquiv C) (hB : B.IsAlt) (hB�
         apply f.toLinearEquiv.injective
         rw [LinearEquiv.apply_symm_apply, map_neg, IsometryEquiv.coe_toLinearEquiv, h, neg_neg]
       have hg : g.toLinearEquiv.symm (g v) = v := g.toLinearEquiv.symm_apply_apply v
-      simp only [LinearEquiv.conj_apply_apply, hv, hg, map_neg, IsometryEquiv.coe_toLinearEquiv,
-        h, neg_neg]
+      simp only [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply_apply, hv, hg, map_neg,
+        IsometryEquiv.coe_toLinearEquiv, h, neg_neg]
 
 end LinearMap.BilinForm.IsometryEquiv

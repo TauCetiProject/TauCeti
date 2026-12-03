@@ -42,6 +42,6 @@ theorem exists_isometryEquiv_lieConj_unique_up_to_sign [NeZero (2 : K)] (hsq : �
   · have : Subsingleton V := ⟨fun v w ↦ sub_eq_zero.mp (hnd.1 (v - w) (by simp [hb]))⟩
     left
     exact DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _
-  · exact (g.conj_eq_on_skewAdjoint_iff h hB hb).mp fun X ↦ (hg X).symm.trans (hh X)
+  · exact (g.lieConj_eq_on_skewAdjoint_iff h hB hb).mp fun X ↦ (hg X).symm.trans (hh X)
 
 end LinearMap.BilinForm
