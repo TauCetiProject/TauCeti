@@ -148,8 +148,8 @@ theorem exists_lintegral_renewalCount_pow_le (hT : ∀ n, Measurable (T n)) (hin
       simp [pos_iff_ne_zero]
     rw [this, Ne, prob_compl_eq_zero_iff (measurableSet_eq_fun (hT 0) measurable_const)]
     exact hzero.ne
-  have hρ : ρ < 1 := mgf_lt_one_of_nonneg_of_neg (hT 0).coe_nnreal_real.aemeasurable
-    (ae_of_all _ fun ω ↦ (T 0 ω).property) hpos (by norm_num)
+  have hρ : ρ < 1 := (mgf_lt_measureReal_univ_of_nonneg_of_neg
+    (ae_of_all _ fun ω ↦ (T 0 ω).property) hpos (by norm_num)).trans_eq probReal_univ
   -- Choose `L` with `exp 1 * ρ ^ L ≤ 1`. After `M = L * ⌈t⌉₊ + 1` arrivals, the Chernoff factor
   -- `exp t` is absorbed and the tail decays like `ρ ^ (j + 1)`.
   obtain ⟨L, hL⟩ := exists_pow_lt_of_lt_one (exp_pos (-1)) hρ
