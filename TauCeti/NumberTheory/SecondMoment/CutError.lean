@@ -10,15 +10,15 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.MeasureTheory.Integral.Bochner.BlockError
 
 /-!
-# Second-moment error of cutting Bessel kernels
+# Second-moment error from a row integral budget
 
-The row of amplitude differences over a fixed first class and a fixed reduction has an
-absolute integral budget. Squaring each row's budget and summing over the first classes and
-reductions bounds the normalized second moment of the error. No count of the terms within a
-block or of the second classes is needed.
+An assumed bound on the total integrated kernel error in each row controls the normalized
+second moment of the errors in the blocks of summed integrals. The estimate needs no count
+of the blocks per row or of the terms within a block. This is the transfer needed when
+replacing Bessel kernels by their cut versions.
 
-The row budget follows `New.Filling.sum_norm_amplitudeSum_sub_cut_le` and the second-moment
-bound follows `New.Filling.secondMoment_sub_cut_le` in
+The estimate adapts `New.Filling.secondMoment_sub_cut_le`, using a generalization of the
+comparison in `New.Filling.sum_norm_amplitudeSum_sub_cut_le`, both from
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/RemainingTerms/Size.lean#L125-L214).
 -/
 
@@ -29,12 +29,11 @@ open scoped ENNReal
 
 namespace TauCeti.SecondMoment
 
-/-- A budget of `|ν| / (2 b^n)` for the sum of the integral errors over each row of
-Bessel blocks gives a normalized second-moment error at most `H / b^40`. It suffices
-that the set of reductions have size at most `b^n` and that `H` dominate the number of
-first classes. The kernels include the cutoff factors used in each block. The exponent
-`n` can be taken to be `k^3 * f` when the rank is `k` and there are `f` infinite places. -/
-theorem secondMoment_sub_cut_le {X A B J V : Type*} [MeasurableSpace X]
+/-- If the sum of the integrated pointwise errors over each row `(c, s)` is at most
+`|ν| / (2 b^n)`, the sum of the squared distances between the block integrals, normalized
+by dividing each distance by `ν` before squaring, is at most `H / b^40`. Here `n ≥ 40`,
+`C` has at most `H` elements, and `S` has at most `b^n` elements. -/
+theorem sum_sq_dist_tsum_integral_div_le {X A B J V : Type*} [MeasurableSpace X]
     [NormedAddCommGroup V] [NormedSpace ℝ V]
     {μ : Measure X} {C : Finset A} {S : Finset B} {D : Finset J}
     {I : A → B → J → Type*} {K L : (c : A) → (s : B) → (d : J) → I c s d → X → V}
@@ -62,7 +61,7 @@ theorem secondMoment_sub_cut_le {X A B J V : Type*} [MeasurableSpace X]
     rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ENNReal.ofReal_sum_of_nonneg
       (fun _ _ ↦ dist_nonneg)]
     simp only [← edist_dist, div_eq_mul_inv]
-    exact (Finset.sum_le_sum fun d hd ↦ edist_tsum_integral_le_tsum_lintegral_edist
+    exact (Finset.sum_le_sum fun d hd ↦ MeasureTheory.edist_tsum_integral_le_tsum_lintegral_edist
       (hK c hc s hs d hd) (hL c hc s hs d hd)).trans
         (by simpa only [div_eq_mul_inv, mul_inv_rev, mul_assoc] using herror c hc s hs)
   have hsq (c : A) (hc : c ∈ C) (s : B) (hs : s ∈ S) :

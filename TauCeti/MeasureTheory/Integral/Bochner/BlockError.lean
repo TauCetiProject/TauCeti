@@ -12,8 +12,7 @@ import Mathlib.Analysis.Normed.Group.InfiniteSum
 # Errors of sums of integrated kernels
 
 For almost everywhere strongly measurable kernels, the sum of the nonnegative integrals of
-the termwise errors controls the change in a block of summed Bochner integrals. A finite
-error budget makes the two blocks converge or diverge together.
+the termwise errors controls the change in a block of summed Bochner integrals.
 
 This generalizes the per-block comparison in `New.Filling.sum_norm_amplitudeSum_sub_cut_le`
 from [lsernau/grh-lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/RemainingTerms/Size.lean#L125).
@@ -21,13 +20,13 @@ from [lsernau/grh-lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5
 
 public section
 
+open MeasureTheory
 open scoped ENNReal
 
-namespace MeasureTheory
+namespace TauCeti.MeasureTheory
 
 /-- The extended distance between two sums of integrals is bounded by the sum of the
-integrated pointwise extended distances. A finite error budget forces the series of
-integrals to be summable together; otherwise the inequality is automatic. -/
+integrated pointwise extended distances, with no summability assumption. -/
 theorem edist_tsum_integral_le_tsum_lintegral_edist {α V I : Type*} [MeasurableSpace α]
     [NormedAddCommGroup V] [NormedSpace ℝ V]
     {μ : Measure α} {K L : I → α → V}
@@ -64,4 +63,4 @@ theorem edist_tsum_integral_le_tsum_lintegral_edist {α V I : Type*} [Measurable
       simpa only [sub_add_cancel] using he.add hl
     simp [tsum_eq_zero_of_not_summable hk, tsum_eq_zero_of_not_summable hl]
 
-end MeasureTheory
+end TauCeti.MeasureTheory
