@@ -9,9 +9,9 @@ public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.GroupTheory.Solvable
 import Mathlib.Algebra.Order.Ring.Abs
+import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.DerivedCentralQuotient
-import TauCeti.GroupTheory.Subgroup.Finite
 import TauCeti.GroupTheory.Subgroup.Simple
 
 /-!

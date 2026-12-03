@@ -8,12 +8,12 @@ module
 public import Mathlib.GroupTheory.SchurZassenhaus
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.GroupTheory.Complement.Local
+import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.NormalSubgroup.MinimalNormal
 import TauCeti.GroupTheory.PGroup.Coset
-import TauCeti.GroupTheory.Subgroup.Finite
 
 /-!
 # Conjugacy of coprime complements

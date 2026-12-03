@@ -8,8 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Induction.Character
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import Mathlib.GroupTheory.Nilpotent
+import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.GroupTheory.Nilpotent
-import TauCeti.GroupTheory.Subgroup.Finite
 import TauCeti.RepresentationTheory.CharacterTable.Determined
 import TauCeti.RepresentationTheory.Induction.Clifford.FullInertia
 import TauCeti.RepresentationTheory.Induction.Clifford.Surjectivity
