@@ -65,10 +65,10 @@ theorem exists_injective_of_isAlgebraic (k K L : Type*) [Field k] [Finite k]
   have hlift : lift x = lift y :=
     hemb (by simpa only [MulChar.ringHomComp_apply, AlgHom.toRingHom_eq_coe,
       AlgHom.coe_toRingHom] using h)
-  have hcoeff :
-      (WittVector.teichmuller p x).coeff 0 = (WittVector.teichmuller p y).coeff 0 :=
-    congrArg (fun w : R ↦ (w : WittVector p K).coeff 0) hlift
-  simpa only [WittVector.teichmuller_coeff_zero] using hcoeff
+  -- By construction of `lift`, its underlying Witt vector is the Teichmüller lift.
+  have lift_coe : ∀ z, ((lift z : R) : WittVector p K) = WittVector.teichmuller p z := fun _ ↦ rfl
+  have hcoeff := congrArg (fun w : R ↦ (w : WittVector p K).coeff 0) hlift
+  simpa only [lift_coe, WittVector.teichmuller_coeff_zero] using hcoeff
 
 /-- The algebraic closure of a finite field admits an injective multiplicative character into any
 algebraically closed field of characteristic zero. -/
