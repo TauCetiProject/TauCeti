@@ -106,7 +106,7 @@ finite base, from the base-changed Frobenius of `W⁄K`. -/
 theorem frobeniusPowTrace_eq_degree_baseChange (K : Type*) [Field K] [Algebra F K] (n : ℕ) :
     W.frobeniusPowTrace n = (Nat.card F : ℤ) ^ n + 1 -
       (1 - Hom.ofIsogeny (baseChangeFrobenius K W) ^ n).degree := by
-  rw [frobeniusPowTrace_def, ← Hom.degree_map _ (algebraMap F K), Hom.map_sub, Hom.map_one,
+  rw [frobeniusPowTrace_def, ← Hom.degree_map _ (algebraMap F K), map_sub, Hom.map_one,
     Hom.map_pow, Hom.ofIsogeny_map, ← baseChangeFrobenius_def]
   -- the two degrees are taken on `W.map (algebraMap F K)` and on `W⁄K`, the same curve: the
   -- base change `W⁄K` unfolds to `W.map (algebraMap F K)` only up to definitional equality

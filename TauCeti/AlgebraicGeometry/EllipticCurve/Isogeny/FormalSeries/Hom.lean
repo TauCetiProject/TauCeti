@@ -188,10 +188,10 @@ theorem formalSeries_comp (g : Hom W₂.toAffine W₃.toAffine) (f : Hom W₁.to
 
 /-- Base change of a morphism maps the coefficients of its formal series. -/
 @[simp]
-theorem formalSeries_map {L : Type*} [Field L] (f : Hom W₁.toAffine W₂.toAffine) (σ : K →+* L) :
-    (f.map σ).formalSeries = PowerSeries.map σ f.formalSeries := by
+theorem formalSeries_map {L : Type*} [Field L] [W₂.IsElliptic] (f : Hom W₁.toAffine W₂.toAffine)
+    (σ : K →+* L) : (map σ f).formalSeries = PowerSeries.map σ f.formalSeries := by
   rcases eq_zero_or_exists_ofIsogeny f with rfl | ⟨φ, rfl⟩
-  · rw [zero_map, formalSeries_zero, formalSeries_zero, map_zero]
+  · rw [map_zero, formalSeries_zero, formalSeries_zero, map_zero]
   · rw [ofIsogeny_map, formalSeries_ofIsogeny, formalSeries_ofIsogeny, Isogeny.formalSeries_map]
 
 private noncomputable def evalFormalPoint (f : Hom W₁.toAffine W₂.toAffine) {σ : Type*}

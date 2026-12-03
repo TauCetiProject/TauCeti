@@ -16,12 +16,12 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
 /-!
 # Faithful additive base change of morphisms of elliptic curves
 
-Base change of isogenies extends to `Isogeny.Hom`, sending the zero morphism to zero.
-It preserves identity and composition and is injective along every homomorphism of fields.
-For an elliptic target it also preserves addition: the tautological point of a transported
-morphism is the transported tautological point, and field embeddings preserve the point-group
-law. Thus identities between sums and composites can be checked after extending the ground
-field, for example to a separable closure. Base change also commutes with the action on points,
+For an elliptic target, base change of isogenies extends to an additive map on `Isogeny.Hom`
+(an `AddMonoidHom`): the tautological point of a transported morphism is the transported
+tautological point, and field embeddings preserve the point-group law. It preserves identity
+and composition and is injective along every homomorphism of fields. Thus identities between
+sums and composites can be checked after extending the ground field, for example to a separable
+closure. Base change also commutes with the action on points,
 the place of a transported point restricting to the place of the point; so statements about the
 action on points, too, can be checked after extending the ground field.
 
@@ -30,12 +30,10 @@ and the identification of morphisms with their tautological points in `Isogeny.H
 
 ## Main definitions and results
 
-* `TauCeti.Isogeny.Hom.map`: transport along a homomorphism of fields.
+* `TauCeti.Isogeny.Hom.map`: additive transport along a homomorphism of fields.
 * `TauCeti.Isogeny.Hom.map_injective`: transport reflects equality.
 * `TauCeti.Isogeny.Hom.tautologicalPoint_map`: compatibility with tautological points.
-* `TauCeti.Isogeny.Hom.mapAddHom`: additive base change.
-* `TauCeti.Isogeny.Hom.comp_map` and `TauCeti.Isogeny.Hom.map_add`: preservation of
-  composition and addition.
+* `TauCeti.Isogeny.Hom.comp_map`: preservation of composition.
 * `TauCeti.Isogeny.Hom.degree_map`: preservation of the degree.
 * `TauCeti.Isogeny.Hom.pointMap_map`: compatibility with the action on points.
 * `TauCeti.Isogeny.Hom.pointMap_map_algebraMap_map`: compatibility of the action on points of the
@@ -61,34 +59,94 @@ variable {F K L : Type*} [Field F] [Field K] [Field L]
   {W₁ W₂ W₃ : WeierstrassCurve.Affine F}
 
 open scoped Classical in
-/-- Transport a morphism along a homomorphism of its ground field, with zero sent to zero. -/
-noncomputable def map (h : Hom W₁ W₂) (f : F →+* K) : Hom (W₁.map f) (W₂.map f) :=
+/-- The underlying function of `Hom.map`: transport a morphism along a homomorphism of its
+ground field, with zero sent to zero. -/
+private noncomputable def mapFun (f : F →+* K) (h : Hom W₁ W₂) : Hom (W₁.map f) (W₂.map f) :=
   if hh : h = 0 then 0 else ofIsogeny ((toIsogeny hh).map f)
 
-/-- Base change sends the zero morphism to zero. -/
-@[simp]
-theorem zero_map (f : F →+* K) : (0 : Hom W₁ W₂).map f = 0 := by
+private theorem mapFun_zero (f : F →+* K) : mapFun f (0 : Hom W₁ W₂) = 0 := by
   classical
-  simp [map]
+  simp [mapFun]
+
+private theorem mapFun_ofIsogeny (φ : Isogeny W₁ W₂) (f : F →+* K) :
+    mapFun f (ofIsogeny φ) = ofIsogeny (φ.map f) := by
+  classical
+  simp [mapFun]
+
+variable [W₂.IsElliptic]
+
+open scoped Classical in
+private theorem tautologicalPoint_mapFun (h : Hom W₁ W₂) (f : F →+* K) :
+    (mapFun f h).tautologicalPoint =
+      AddEquiv.cast (M := fun V : WeierstrassCurve (W₁.map f).FunctionField ↦ V.toAffine.Point)
+        (i := (W₂⁄W₁.FunctionField).map (FunctionField.map W₁ f))
+        (j := (W₂.map f)⁄(W₁.map f).FunctionField)
+        (FunctionField.map_map_algebraMap W₁ f W₂)
+        (Point.mapAlong (W := W₂⁄W₁.FunctionField)
+          (FunctionField.map W₁ f) (FunctionField.map W₁ f).injective
+          h.tautologicalPoint) := by
+  classical
+  rcases eq_zero_or_exists_ofIsogeny h with rfl | ⟨φ, rfl⟩
+  · rw [mapFun_zero, tautologicalPoint_zero, tautologicalPoint_zero, Point.mapAlong_zero,
+      map_zero]
+  -- `erw` unfolds the base-change spelling in the endpoints of the explicit curve cast.
+  erw [mapFun_ofIsogeny, tautologicalPoint_ofIsogeny, tautologicalPoint_ofIsogeny,
+    ← Point.some_coords (CoordinatePullback.tautologicalPoint_ne_zero φ.pullback),
+    Point.mapAlong_some, AddEquiv.cast_apply,
+    Point.cast_some (FunctionField.map_map_algebraMap W₁ f W₂),
+    ← Point.some_coords (CoordinatePullback.tautologicalPoint_ne_zero (φ.map f).pullback)]
+  simp only [CoordinatePullback.xCoord_tautologicalPoint,
+    CoordinatePullback.yCoord_tautologicalPoint, Isogeny.map_pullback,
+    CoordinatePullback.map_of_X, CoordinatePullback.map_root]
+  rfl
+
+/-- **Base change of morphisms** along a homomorphism of ground fields, as an additive map: it
+sends zero to zero and preserves the group-law sum of morphisms. -/
+noncomputable def map (f : F →+* K) : Hom W₁ W₂ →+ Hom (W₁.map f) (W₂.map f) where
+  toFun := mapFun f
+  map_zero' := mapFun_zero f
+  map_add' h h' := by
+    classical
+    let := (FunctionField.map W₁ f).toAlgebra
+    apply tautologicalPoint_injective
+    simp only [tautologicalPoint_mapFun, tautologicalPoint_add]
+    -- `erw` also identifies the ring homomorphism with the algebra map of `toAlgebra`.
+    erw [Point.mapAlong_eq_map (F := W₁.FunctionField) (K := (W₁.map f).FunctionField),
+      Point.mapAlong_eq_map (F := W₁.FunctionField) (K := (W₁.map f).FunctionField),
+      Point.mapAlong_eq_map (F := W₁.FunctionField) (K := (W₁.map f).FunctionField),
+      map_add, map_add]
 
 /-- Base change on nonzero morphisms is the existing base change of isogenies. -/
 @[simp]
 theorem ofIsogeny_map (φ : Isogeny W₁ W₂) (f : F →+* K) :
-    (ofIsogeny φ).map f = ofIsogeny (φ.map f) := by
-  classical
-  simp [map]
+    map f (ofIsogeny φ) = ofIsogeny (φ.map f) :=
+  mapFun_ofIsogeny φ f
+
+open scoped Classical in
+/-- The tautological point of a transported morphism is its transported tautological point.
+The cast identifies the two coefficient maps using the function-field commuting square. -/
+@[simp]
+theorem tautologicalPoint_map (h : Hom W₁ W₂) (f : F →+* K) :
+    (map f h).tautologicalPoint =
+      AddEquiv.cast (M := fun V : WeierstrassCurve (W₁.map f).FunctionField ↦ V.toAffine.Point)
+        (i := (W₂⁄W₁.FunctionField).map (FunctionField.map W₁ f))
+        (j := (W₂.map f)⁄(W₁.map f).FunctionField)
+        (FunctionField.map_map_algebraMap W₁ f W₂)
+        (Point.mapAlong (W := W₂⁄W₁.FunctionField)
+          (FunctionField.map W₁ f) (FunctionField.map W₁ f).injective
+          h.tautologicalPoint) :=
+  tautologicalPoint_mapFun h f
 
 /-- The coordinate-ring square for the underlying multiplicative maps commutes,
 including at the zero morphism. -/
 @[simp]
 theorem map_coordinateRingMap (h : Hom W₁ W₂) (f : F →+* K) (z : W₂.CoordinateRing) :
-    (h.map f).toNonUnitalAlgHom (CoordinateRing.map W₂ f z) =
+    (map f h).toNonUnitalAlgHom (CoordinateRing.map W₂ f z) =
       FunctionField.map W₁ f (h.toNonUnitalAlgHom z) := by
   rcases eq_zero_or_exists_ofIsogeny h with rfl | ⟨φ, rfl⟩ <;> simp
 
 /-- Extending the ground field reflects equality of morphisms. -/
-theorem map_injective (f : F →+* K) :
-    Function.Injective (fun h : Hom W₁ W₂ ↦ h.map f) := by
+theorem map_injective (f : F →+* K) : Function.Injective (map f : Hom W₁ W₂ → _) := by
   intro h h' hh
   apply Hom.ext
   apply NonUnitalAlgHom.ext
@@ -99,145 +157,65 @@ theorem map_injective (f : F →+* K) :
       g.toNonUnitalAlgHom (CoordinateRing.map W₂ f z)) hh
 
 @[simp]
-theorem map_inj (f : F →+* K) {h h' : Hom W₁ W₂} : h.map f = h'.map f ↔ h = h' :=
+theorem map_inj (f : F →+* K) {h h' : Hom W₁ W₂} : map f h = map f h' ↔ h = h' :=
   (map_injective f).eq_iff
 
 @[simp]
-theorem map_eq_zero_iff (h : Hom W₁ W₂) (f : F →+* K) : h.map f = 0 ↔ h = 0 := by
-  rw [← zero_map f, map_inj]
+theorem map_eq_zero_iff (h : Hom W₁ W₂) (f : F →+* K) : map f h = 0 ↔ h = 0 :=
+  _root_.map_eq_zero_iff _ (map_injective f)
 
 /-- Base change preserves composition, including composites with zero. -/
 @[simp]
-theorem comp_map (g : Hom W₂ W₃) (h : Hom W₁ W₂) (f : F →+* K) :
-    (g.comp h).map f = (g.map f).comp (h.map f) := by
+theorem comp_map [W₃.IsElliptic] (g : Hom W₂ W₃) (h : Hom W₁ W₂) (f : F →+* K) :
+    map f (g.comp h) = (map f g).comp (map f h) := by
   rcases eq_zero_or_exists_ofIsogeny g with rfl | ⟨ψ, rfl⟩
   · simp
   rcases eq_zero_or_exists_ofIsogeny h with rfl | ⟨φ, rfl⟩ <;> simp
 
 /-- **Base change preserves the degree**, the zero morphism included. -/
 @[simp]
-theorem degree_map (h : Hom W₁ W₂) (f : F →+* K) : (h.map f).degree = h.degree := by
+theorem degree_map (h : Hom W₁ W₂) (f : F →+* K) : (map f h).degree = h.degree := by
   rcases eq_zero_or_exists_ofIsogeny h with rfl | ⟨φ, rfl⟩ <;> simp
 
 /-- Base change preserves identity morphisms. -/
 @[simp]
-theorem id_map (W : WeierstrassCurve.Affine F) (f : F →+* K) :
-    (id W).map f = id (W.map f) := by
+theorem id_map (W : WeierstrassCurve.Affine F) [W.IsElliptic] (f : F →+* K) :
+    map f (id W) = id (W.map f) := by
   simp [id_def]
 
 /-- Transport along the identity homomorphism fixes every morphism. -/
 @[simp]
-theorem map_id (h : Hom W₁ W₂) : h.map (RingHom.id F) = h := by
+theorem map_id (h : Hom W₁ W₂) : map (RingHom.id F) h = h := by
   -- The curve types agree definitionally, as in `WeierstrassCurve.map_id`.
   rcases eq_zero_or_exists_ofIsogeny h with rfl | ⟨φ, rfl⟩
-  · exact zero_map _
+  · exact map_zero _
   · rw [ofIsogeny_map]
     exact congrArg ofIsogeny (Isogeny.map_id φ)
 
 /-- Transport is functorial in the ground-field homomorphism. -/
 @[simp]
 theorem map_map (h : Hom W₁ W₂) (f : F →+* K) (g : K →+* L) :
-    (h.map f).map g = h.map (g.comp f) := by
+    map g (map f h) = map (g.comp f) h := by
   -- The curve types agree definitionally, as in `WeierstrassCurve.map_map`.
   rcases eq_zero_or_exists_ofIsogeny h with rfl | ⟨φ, rfl⟩
-  · rw [zero_map]
-    exact (zero_map g).trans (zero_map (g.comp f)).symm
+  · rw [map_zero]
+    exact (map_zero (map g)).trans (map_zero (map (g.comp f))).symm
   · simp only [ofIsogeny_map]
     exact congrArg ofIsogeny (Isogeny.map_map φ f g)
 
-section Additive
-
-variable [W₂.IsElliptic]
-
-open scoped Classical in
-/-- The tautological point of a transported morphism is its transported tautological point.
-The cast identifies the two coefficient maps using the function-field commuting square. -/
-@[simp]
-theorem tautologicalPoint_map (h : Hom W₁ W₂) (f : F →+* K) :
-    (h.map f).tautologicalPoint =
-      AddEquiv.cast (M := fun V : WeierstrassCurve (W₁.map f).FunctionField ↦ V.toAffine.Point)
-        (i := (W₂⁄W₁.FunctionField).map (FunctionField.map W₁ f))
-        (j := (W₂.map f)⁄(W₁.map f).FunctionField)
-        (FunctionField.map_map_algebraMap W₁ f W₂)
-        (Point.mapAlong (W := W₂⁄W₁.FunctionField)
-          (FunctionField.map W₁ f) (FunctionField.map W₁ f).injective
-          h.tautologicalPoint) := by
-  classical
-  rcases eq_zero_or_exists_ofIsogeny h with rfl | ⟨φ, rfl⟩
-  · rw [zero_map, tautologicalPoint_zero, tautologicalPoint_zero, Point.mapAlong_zero,
-      map_zero]
-  -- `erw` unfolds the base-change spelling in the endpoints of the explicit curve cast.
-  erw [ofIsogeny_map, tautologicalPoint_ofIsogeny, tautologicalPoint_ofIsogeny,
-    ← Point.some_coords (CoordinatePullback.tautologicalPoint_ne_zero φ.pullback),
-    Point.mapAlong_some, AddEquiv.cast_apply,
-    Point.cast_some (FunctionField.map_map_algebraMap W₁ f W₂),
-    ← Point.some_coords (CoordinatePullback.tautologicalPoint_ne_zero (φ.map f).pullback)]
-  simp only [CoordinatePullback.xCoord_tautologicalPoint,
-    CoordinatePullback.yCoord_tautologicalPoint, Isogeny.map_pullback,
-    CoordinatePullback.map_of_X, CoordinatePullback.map_root]
-  rfl
-
-/-- Base change preserves the group-law sum of morphisms. -/
-@[simp]
-theorem map_add (h h' : Hom W₁ W₂) (f : F →+* K) :
-    (h + h').map f = h.map f + h'.map f := by
-  classical
-  let := (FunctionField.map W₁ f).toAlgebra
-  apply tautologicalPoint_injective
-  simp only [tautologicalPoint_map, tautologicalPoint_add]
-  -- `erw` also identifies the ring homomorphism with the algebra map of `toAlgebra`.
-  erw [Point.mapAlong_eq_map (F := W₁.FunctionField) (K := (W₁.map f).FunctionField),
-    Point.mapAlong_eq_map (F := W₁.FunctionField) (K := (W₁.map f).FunctionField),
-    Point.mapAlong_eq_map (F := W₁.FunctionField) (K := (W₁.map f).FunctionField),
-    _root_.map_add, _root_.map_add]
-
-/-- Additive base change of morphisms along a homomorphism of ground fields. -/
-noncomputable def mapAddHom (f : F →+* K) : Hom W₁ W₂ →+ Hom (W₁.map f) (W₂.map f) where
-  toFun h := h.map f
-  map_zero' := zero_map f
-  map_add' h h' := map_add h h' f
-
-@[simp]
-theorem mapAddHom_apply (f : F →+* K) (h : Hom W₁ W₂) : mapAddHom f h = h.map f := (rfl)
-
-/-- Base change preserves negatives of morphisms. -/
-@[simp]
-theorem map_neg (h : Hom W₁ W₂) (f : F →+* K) : (-h).map f = -(h.map f) :=
-  (mapAddHom f).map_neg h
-
-/-- Base change preserves differences of morphisms. -/
-@[simp]
-theorem map_sub (h h' : Hom W₁ W₂) (f : F →+* K) :
-    (h - h').map f = h.map f - h'.map f :=
-  (mapAddHom f).map_sub h h'
-
-/-- Base change commutes with integer multiples of morphisms. -/
-@[simp]
-theorem map_zsmul (n : ℤ) (h : Hom W₁ W₂) (f : F →+* K) :
-    (n • h).map f = n • h.map f :=
-  (mapAddHom f).map_zsmul n h
-
-/-- Base change commutes with natural multiples of morphisms. -/
-@[simp]
-theorem map_nsmul (n : ℕ) (h : Hom W₁ W₂) (f : F →+* K) :
-    (n • h).map f = n • h.map f :=
-  (mapAddHom f).map_nsmul n h
-
-end Additive
-
 section PointMap
 
-variable [DecidableEq F] [DecidableEq K] [W₁.IsElliptic] [W₂.IsElliptic]
+variable [DecidableEq F] [DecidableEq K] [W₁.IsElliptic]
 
 /-- **Base change commutes with the action on points**: the transported morphism sends the
 transported point `P` to the transport of the image of `P`. -/
 @[simp]
 theorem pointMap_map (h : Hom W₁ W₂) (f : F →+* K) (P : W₁.Point) :
-    (h.map f).pointMap (P.mapAlong f f.injective) = (h.pointMap P).mapAlong f f.injective := by
+    (map f h).pointMap (P.mapAlong f f.injective) = (h.pointMap P).mapAlong f f.injective := by
   rcases P with _ | ⟨a, b, hP⟩
   · rw [← Point.zero_def, Point.mapAlong_zero, pointMap_zero, pointMap_zero, Point.mapAlong_zero]
   rcases eq_zero_or_exists_ofIsogeny h with rfl | ⟨φ, rfl⟩
-  · rw [zero_map, zero_pointMap, zero_pointMap, Point.mapAlong_zero]
+  · rw [map_zero, zero_pointMap, zero_pointMap, Point.mapAlong_zero]
   -- the place of the transported point restricts to the place of `P`, so the congruence between
   -- the tautological point and the image of `P` there persists after transport
   have he := W₁.isEquiv_comap_pointPlace_map f hP.1
@@ -289,30 +267,31 @@ points over `L` is equivariant for the Galois action. -/
 theorem pointMap_map_algebraMap_map {L M : Type*} [Field L] [Field M] [Algebra F L] [Algebra F M]
     [DecidableEq L] [DecidableEq M] (h : Hom W₁ W₂) (σ : L →ₐ[F] M)
     (P : (W₁⁄L).toAffine.Point) :
-    (h.map (algebraMap F M)).pointMap (Point.map σ P) =
-      Point.map σ ((h.map (algebraMap F L)).pointMap P) := by
+    (map (algebraMap F M) h).pointMap (Point.map σ P) =
+      Point.map σ ((map (algebraMap F L) h).pointMap P) := by
   classical
   -- transport `Point.map σ` to the transport `mapAlong σ`, along `(W⁄L).map σ = W⁄M` on both sides
   refine (congrArg _ (Point.map_eq_cast_mapAlong σ P)).trans ?_
   refine (pointMap_cast (W₁.map_baseChange σ) (W₂.map_baseChange σ)
-    (h := (h.map (algebraMap F L)).map (σ : L →+* M)) ?_ _).trans ?_
+    (h := map (W₁ := W₁.map (algebraMap F L)) (W₂ := W₂.map (algebraMap F L)) (σ : L →+* M)
+      (map (algebraMap F L) h)) ?_ _).trans ?_
   · rw [map_map]
-    exact congr_arg_heq (fun g ↦ h.map g) σ.comp_algebraMap
+    exact congr_arg_heq (fun g ↦ map g h) σ.comp_algebraMap
   · exact (congrArg _ (pointMap_map _ _ P)).trans (Point.map_eq_cast_mapAlong σ _).symm
 
 end PointMap
 
 section GenericPoint
 
-variable [W₁.IsElliptic] [W₂.IsElliptic]
+variable [W₁.IsElliptic]
 
 /-- **The base change of a morphism to `F(W₁)` sends the generic point of `W₁` to the tautological
 point of the morphism.** -/
 theorem pointMap_map_algebraMap_genericPoint [DecidableEq W₁.FunctionField] (f : Hom W₁ W₂) :
-    (f.map (algebraMap F W₁.FunctionField)).pointMap W₁.genericPoint = f.tautologicalPoint := by
+    (map (algebraMap F W₁.FunctionField) f).pointMap W₁.genericPoint = f.tautologicalPoint := by
   -- `erw` unfolds the `WeierstrassCurve.baseChange` spelling `(W⁄F(W₁)).toAffine` vs `W.map ι`.
   rcases eq_zero_or_exists_ofIsogeny f with rfl | ⟨φ, rfl⟩
-  · erw [zero_map, zero_pointMap, tautologicalPoint_zero]
+  · erw [map_zero, zero_pointMap, tautologicalPoint_zero]
     rfl
   set ι := algebraMap F W₁.FunctionField
   erw [ofIsogeny_map, pointMap_eq_iff, tautologicalPoint_ofIsogeny, tautologicalPoint_ofIsogeny,
@@ -330,7 +309,7 @@ theorem pointMap_map_algebraMap_genericPoint [DecidableEq W₁.FunctionField] (f
 tautological point forward along that `F`-algebra map.** -/
 theorem pointMap_map_algebraMap_map_genericPoint {M : Type*} [Field M] [Algebra F M]
     [DecidableEq M] (f : Hom W₁ W₂) (σ : W₁.FunctionField →ₐ[F] M) :
-    (f.map (algebraMap F M)).pointMap (Point.map σ W₁.genericPoint) =
+    (map (algebraMap F M) f).pointMap (Point.map σ W₁.genericPoint) =
       Point.map σ f.tautologicalPoint := by
   classical
   rw [pointMap_map_algebraMap_map, pointMap_map_algebraMap_genericPoint]

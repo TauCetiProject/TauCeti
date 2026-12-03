@@ -130,8 +130,7 @@ theorem ofIsogeny_frobeniusIsogeny_comp_ofIsogeny_frobeniusIsogeny :
   have h := Hom.baseChangeFrobenius_comp_baseChangeFrobenius W (K := AlgebraicClosure F)
   rw [baseChangeFrobenius_def] at h
   rw [← Hom.map_inj (algebraMap F (AlgebraicClosure F))]
-  simp only [Hom.map_sub, Hom.map_zsmul, Hom.map_nsmul, Hom.comp_map, Hom.id_map,
-    Hom.ofIsogeny_map]
+  simp only [map_sub, map_zsmul, map_nsmul, Hom.comp_map, Hom.id_map, Hom.ofIsogeny_map]
   -- `h` is stated on `W⁄K`, the goal on `W.map (algebraMap F K)`; these are the same curve, but
   -- `WeierstrassCurve.baseChange` is semireducible, so only `exact` sees through it
   exact h
@@ -178,10 +177,9 @@ theorem map_frobeniusAlgHom_map_frobeniusAlgHom [Fintype F] (W : WeierstrassCurv
         (Hom.ofIsogeny (baseChangeFrobenius K W)) =
       W.frobeniusTrace • Hom.ofIsogeny (baseChangeFrobenius K W) -
         Nat.card F • Hom.id (W⁄K).toAffine := by
-    have h := congrArg (fun f ↦ Hom.map f (algebraMap F K))
+    have h := congrArg (Hom.map (algebraMap F K))
       (ofIsogeny_frobeniusIsogeny_comp_ofIsogeny_frobeniusIsogeny W)
-    simp only [Hom.map_sub, Hom.map_zsmul, Hom.map_nsmul, Hom.comp_map, Hom.id_map,
-      Hom.ofIsogeny_map] at h
+    simp only [map_sub, map_zsmul, map_nsmul, Hom.comp_map, Hom.id_map, Hom.ofIsogeny_map] at h
     rw [baseChangeFrobenius_def]
     exact h
   -- the base-changed Frobenius acts on points as `Fr`

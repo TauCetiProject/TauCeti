@@ -110,7 +110,6 @@ theorem hasGeometricCM_of_notMem_range_intCast {f : Hom W.toAffine W.toAffine}
     (hf : f ∉ Set.range ((↑) : ℤ → Hom W.toAffine W.toAffine)) : W.HasGeometricCM := by
   refine ⟨Hom.mapRingHom (algebraMap F (SeparableClosure F)) f, fun ⟨n, hn⟩ => hf ⟨n, ?_⟩⟩
   apply Hom.map_injective (algebraMap F (SeparableClosure F))
-  dsimp only
   rw [← Hom.mapRingHom_apply, ← Hom.mapRingHom_apply, map_intCast]
   exact hn
 

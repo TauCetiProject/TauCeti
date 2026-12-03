@@ -120,7 +120,7 @@ theorem pointCoeffMap_zero (P : W₁.PointCoeff) :
     (0 : Hom W₁.toAffine W₂.toAffine).pointCoeffMap P = 0 := by
   classical
   apply W₂.pointCoeffEquiv.symm.injective
-  simp only [pointCoeffEquiv_symm_pointCoeffMap, mapSeparableClosure, zero_map, _root_.map_zero]
+  simp only [pointCoeffEquiv_symm_pointCoeffMap, mapSeparableClosure, _root_.map_zero]
   exact zero_pointMap _
 
 /-! ### The map on first cohomology -/

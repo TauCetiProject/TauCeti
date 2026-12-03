@@ -248,24 +248,22 @@ section BaseChange
 variable {K : Type*} [Field K]
 
 /-- Base change preserves the identity endomorphism, the `1` of the endomorphism ring. -/
-theorem map_one (f : F →+* K) : (1 : Hom W₁ W₁).map f = 1 :=
+theorem map_one (f : F →+* K) : map f (1 : Hom W₁ W₁) = 1 :=
   id_map W₁ f
 
 /-- **Base change of endomorphisms is a ring homomorphism**: it preserves the group law on
 morphisms, composition and the identity. -/
 noncomputable def mapRingHom (f : F →+* K) : Hom W₁ W₁ →+* Hom (W₁.map f) (W₁.map f) where
-  toFun h := h.map f
-  map_zero' := zero_map f
+  __ := map f
   map_one' := map_one f
-  map_add' h h' := map_add h h' f
   map_mul' h h' := comp_map h h' f
 
 @[simp]
-theorem mapRingHom_apply (f : F →+* K) (h : Hom W₁ W₁) : mapRingHom f h = h.map f := (rfl)
+theorem mapRingHom_apply (f : F →+* K) (h : Hom W₁ W₁) : mapRingHom f h = map f h := (rfl)
 
 /-- Base change preserves powers of endomorphisms. -/
 @[simp]
-theorem map_pow (h : Hom W₁ W₁) (n : ℕ) (f : F →+* K) : (h ^ n).map f = h.map f ^ n :=
+theorem map_pow (h : Hom W₁ W₁) (n : ℕ) (f : F →+* K) : map f (h ^ n) = map f h ^ n :=
   (mapRingHom f).map_pow h n
 
 end BaseChange
