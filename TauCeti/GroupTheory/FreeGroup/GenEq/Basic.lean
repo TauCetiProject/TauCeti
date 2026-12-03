@@ -201,7 +201,7 @@ theorem segment_eq_nil_of_le {i j : ℕ} (h : j ≤ i) (s : Bool) : Ω.segment i
 theorem segment_succ (k : Fin Ω.numItems) (s : Bool) :
     Ω.segment k (k + 1) s = [(Sum.inl k, s)] := by
   have h : Ω.segment k (k + 1) true = [(Sum.inl k, true)] := by
-    apply List.ext_getElem <;> simp [segment] <;> grind
+    apply List.ext_getElem <;> simp [segment]; grind
   cases s
   · simp [segment_false, h, FreeGroup.invRev]
   · exact h

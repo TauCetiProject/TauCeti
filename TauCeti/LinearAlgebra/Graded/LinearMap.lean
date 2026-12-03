@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.Algebra.Module.Submodule.LinearMap
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Span.Defs
+public import Mathlib.Order.SupIndep
+import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
 # Homogeneous linear maps
@@ -47,6 +49,8 @@ The multilinear counterpart, and the degree calculus for substitution, are in
   given sets is homogeneous exactly when it moves the spanning vectors to the right degree.
 * `LinearMap.IsHomogeneous.iSup_range_inf_eq`: the range of a homogeneous map out of a module
   spanned by its pieces is spanned by its intersections with the target pieces.
+* `LinearMap.IsHomogeneous.range_inf_eq_map`: if moreover the target pieces are independent, the
+  degree-`p + q` part of the range of a map of degree `q` is the image of the degree-`p` piece.
 * `LinearMap.IsHomogeneous.restrict_zero`, `LinearMap.IsHomogeneous.restrict_id`, and
   `LinearMap.IsHomogeneous.restrict_comp`: functoriality of `IsHomogeneous.restrict`.
 
@@ -243,6 +247,41 @@ theorem IsHomogeneous.sub [AddMemClass σN N] [NegMemClass σN N] {f g : M →�
   simpa only [sub_eq_add_neg] using hf.add hg.neg
 
 end Neg
+
+section Ring
+
+variable {R : Type uR} {ι : Type uι} {M : Type uM} {N : Type uN}
+  [Ring R] [Add ι] [IsRightCancelAdd ι] [AddCommMonoid M] [AddCommGroup N] [Module R M] [Module R N]
+
+/-- For a linear map of degree `q` out of a module spanned by its pieces into a module whose
+pieces are independent, the intersection of the range with the degree-`p + q` piece is the image
+of the degree-`p` piece. -/
+theorem IsHomogeneous.range_inf_eq_map {f : M →ₗ[R] N}
+    {ℳ : ι → Submodule R M} {𝒩 : ι → Submodule R N} {q : ι} (hf : IsHomogeneous f ℳ 𝒩 q)
+    (hℳ : ⨆ p, ℳ p = ⊤) (h𝒩 : iSupIndep 𝒩) (p : ι) :
+    range f ⊓ 𝒩 (p + q) = (ℳ p).map f := by
+  refine le_antisymm ?_ (le_inf map_le_range (Submodule.map_le_iff_le_comap.2 fun _ hx ↦ hf hx))
+  rintro _ ⟨⟨x, rfl⟩, hx⟩
+  -- Up to an error whose image lies in the other target pieces, `x` lies in `ℳ p`.
+  obtain ⟨y, hy, hxy⟩ : ∃ y ∈ ℳ p, f x - f y ∈ ⨆ (j) (_ : j ≠ p + q), 𝒩 j := by
+    refine Submodule.iSup_induction ℳ
+      (motive := fun x ↦ ∃ y ∈ ℳ p, f x - f y ∈ ⨆ (j) (_ : j ≠ p + q), 𝒩 j)
+      (hℳ ▸ Submodule.mem_top) (fun p' x hx ↦ ?_) ⟨0, zero_mem _, by simp⟩ ?_
+    · by_cases hp : p' = p
+      · exact ⟨x, hp ▸ hx, by simp⟩
+      · refine ⟨0, zero_mem _, ?_⟩
+        rw [map_zero, sub_zero]
+        exact Submodule.mem_iSup_of_mem (p' + q)
+          (Submodule.mem_iSup_of_mem (fun h ↦ hp (add_right_cancel h)) (hf hx))
+    · rintro x₁ x₂ ⟨y₁, hy₁, h₁⟩ ⟨y₂, hy₂, h₂⟩
+      refine ⟨y₁ + y₂, add_mem hy₁ hy₂, ?_⟩
+      rw [map_add, map_add, add_sub_add_comm]
+      exact add_mem h₁ h₂
+  have h0 : f x - f y = 0 :=
+    Submodule.disjoint_def.1 (h𝒩 (p + q)) _ (sub_mem hx (hf hy)) hxy
+  exact ⟨y, hy, (sub_eq_zero.1 h0).symm⟩
+
+end Ring
 
 section Scalars
 
