@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.AddChar.WeilIndex
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Dual
 import TauCeti.LinearAlgebra.QuadraticForm.Matrix
+import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
@@ -92,16 +93,11 @@ private theorem setIntegral_char_mul_char_dotProduct
         ∂(Measure.pi fun _ : ι ↦ ψ.selfDualMeasure) =
       ψ (-Q ((LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q))⁻¹ *ᵥ y)) *
         ∫ x in (L : Set (ι → K)), (ψ (Q x) : ℂ) ∂(Measure.pi fun _ : ι ↦ ψ.selfDualMeasure) := by
-  set z := (LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q))⁻¹ *ᵥ y
   simp_rw [char_mul_char_dotProduct_eq hQ]
   rw [integral_mul_const, mul_comm]
   congr 1
-  have hpre : (· + z) ⁻¹' (L : Set (ι → K)) = L := by
-    ext x
-    simp only [mem_preimage, SetLike.mem_coe]
-    exact ⟨fun h ↦ by simpa using sub_mem h hy, fun h ↦ add_mem h hy⟩
-  rw [← (measurePreserving_add_right _ z).setIntegral_preimage_emb
-    (measurableEmbedding_addRight _) (fun x ↦ (ψ (Q x) : ℂ)) L, hpre]
+  simp_rw [add_comm _ (_ *ᵥ y)]
+  exact setIntegral_add_left_eq_self_of_mem (fun x ↦ (ψ (Q x) : ℂ)) hy
 
 omit [DecidableEq ι] in
 /-- Fubini on a compact set `L` containing the support of `f^`: by Mathlib's swap of a Fourier
