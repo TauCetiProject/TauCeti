@@ -535,30 +535,10 @@ theorem regularizedHGFun_zero_singleton_ofReal_re_pos {b y : ℝ} (hb : 0 < b) (
 /-- The real part of `₀F₁(; b; y)` is jointly continuous in the real parameter `b` and the real
 argument `y`. -/
 theorem continuous_regularizedHGFun_zero_singleton_ofReal_re :
-    Continuous fun p : ℝ × ℝ => (regularizedHGFun 0 {(p.1 : ℂ)} p.2).re := by
-  have heq : (fun p : ℝ × ℝ => (regularizedHGFun 0 {(p.1 : ℂ)} p.2).re) =
-      fun p => ∑' n : ℕ, p.2 ^ n * ((n ! : ℝ)⁻¹ * (Real.Gamma (p.1 + n))⁻¹) := by
-    ext p
-    simp_rw [← mul_inv, ← div_eq_mul_inv]
-    exact (hasSum_regularizedHGFun_zero_singleton_ofReal_re p.1 p.2).tsum_eq.symm
-  rw [heq, continuous_iff_continuousAt]
-  rintro ⟨b₀, y₀⟩
-  obtain ⟨C, hC⟩ := Real.exists_abs_inv_Gamma_le (b₀ - 1)
-  set R := |y₀| + 1
-  have hmem : (b₀, y₀) ∈ Ioi (b₀ - 1) ×ˢ Ioo (-R) R :=
-    ⟨by simp, by constructor <;> linarith [neg_abs_le y₀, le_abs_self y₀]⟩
-  refine (continuousOn_tsum (u := fun n => C * (R ^ n / n !)) (fun n => ?_)
-    ((Real.summable_pow_div_factorial R).mul_left C) (fun n p hp => ?_)).continuousAt
-    ((isOpen_Ioi.prod isOpen_Ioo).mem_nhds hmem)
-  · exact (continuous_snd.pow n).mul (continuous_const.mul
-      (Real.continuous_inv_Gamma.comp (continuous_fst.add continuous_const))) |>.continuousOn
-  · obtain ⟨hb, hy⟩ := hp
-    have hy' : |p.2| ≤ R := (abs_lt.2 hy).le
-    have hG := hC (p.1 + n) (by simp only [mem_Ioi] at hb; linarith [n.cast_nonneg (α := ℝ)])
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_pow, abs_inv, Nat.abs_cast]
-    calc |p.2| ^ n * ((n ! : ℝ)⁻¹ * |(Real.Gamma (p.1 + n))⁻¹|)
-        ≤ R ^ n * ((n ! : ℝ)⁻¹ * C) := by gcongr
-      _ = C * (R ^ n / n !) := by ring
+    Continuous fun p : ℝ × ℝ => (regularizedHGFun 0 {(p.1 : ℂ)} p.2).re :=
+  continuous_re.comp <| continuous_iff_continuousAt.2 fun p =>
+    (analyticAt_uncurry_regularizedHGFun_zero_singleton _).continuousAt.comp
+      (f := fun p : ℝ × ℝ => ((p.1 : ℂ), (p.2 : ℂ))) (by fun_prop)
 
 /-- The derivative of `₀F₁(; b; y)` in a real argument `y` is `₀F₁(; b + 1; y)`. -/
 theorem hasDerivAt_regularizedHGFun_zero_singleton_ofReal_re (b y : ℝ) :
