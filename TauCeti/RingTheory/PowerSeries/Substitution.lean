@@ -111,6 +111,11 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.coeff_subst_eq_sum_range_degree`: the coefficient of `X^d` in `f (a)`, for `a` of
   zero constant coefficient, is the finite sum `∑_{n ≤ |d|} fₙ [X^d] aⁿ`.
 * `PowerSeries.coeff_subst_mem`: if `f` and `a` have coefficients in a subring, so does `f (a)`.
+* `PowerSeries.rescale_subst`, `PowerSeries.subst_smul_eq_subst_rescale`: rescaling commutes with
+  substitution, `f (a) (c X) = f (a (c X))` and `f (c a) = f (c X) (a)`.
+* `PowerSeries.rescale_subst_eq_subst_inv_smul_rescale`, `PowerSeries.inv_smul_rescale_subst`:
+  over a field, normalized rescaling `χ ↦ M⁻¹ χ (M X)` commutes with composition of series without
+  constant term.
 
 * `PowerSeries.homogeneousComponent_subst_left_eq_C_mul_X_pow`,
   `PowerSeries.homogeneousComponent_subst_right_eq_C_mul_X_pow`: for `φ = X + ⋯`, the degree-`n`
@@ -592,6 +597,16 @@ theorem coeff_subst_mem {τ : Type*} {A : Subring S} {a : MvPowerSeries τ S} (h
   rw [← map_subst haA, MvPowerSeries.coeff_map]
   exact Subtype.mem _
 
+/-- Rescaling the variable commutes with substitution: `f (a) (c X) = f (a (c X))`. -/
+theorem rescale_subst {a : S⟦X⟧} (ha : HasSubst a) (c : S) (f : R⟦X⟧) :
+    rescale c (f.subst a) = f.subst (rescale c a) := by
+  rw [rescale_eq_subst, rescale_eq_subst, subst_comp_subst_apply ha (HasSubst.smul_X' c)]
+
+/-- Substituting `c • a` into `f` is substituting `a` into the rescaling `f (c X)`. -/
+theorem subst_smul_eq_subst_rescale {τ : Type*} {a : MvPowerSeries τ S} (ha : HasSubst a) (c : R)
+    (f : R⟦X⟧) : f.subst (c • a) = (rescale c f).subst a := by
+  rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X' c) ha, subst_smul ha, subst_X ha]
+
 /-- The degree-`n` part of `f (φ)` is `a Xⁿ` when `f` has order at least `n` and coefficient `a`
 of `Xⁿ`, and `φ = X + ⋯`. -/
 theorem homogeneousComponent_subst_left_eq_C_mul_X_pow {f : R⟦X⟧} {φ : S⟦X⟧} {n : ℕ}
@@ -703,6 +718,36 @@ theorem exists_subst_add_X_pow_mul (f : R⟦X⟧) {a : S⟦X⟧} (ha : constantC
     linear_combination -h
 
 end Perturbation
+
+section Field
+
+variable {K : Type*} [Field K]
+
+/-- **Rescaling a substitution.** For `χ` without constant term, rescaling `f (χ)` by `M` is
+substituting the normalized rescaling `M⁻¹ χ (M X)` into the rescaling `f (M X)`. -/
+theorem rescale_subst_eq_subst_inv_smul_rescale {χ : K⟦X⟧} (hχ : constantCoeff χ = 0) (M : K)
+    (f : K⟦X⟧) : rescale M (f.subst χ) = (rescale M f).subst (M⁻¹ • rescale M χ) := by
+  set φ := M⁻¹ • rescale M χ
+  have hφ : constantCoeff φ = 0 := by
+    rw [← coeff_zero_eq_constantCoeff_apply, coeff_smul, coeff_rescale, pow_zero, one_mul,
+      coeff_zero_eq_constantCoeff_apply, hχ, smul_zero]
+  have hMφ : rescale M χ = M • φ := by
+    rcases eq_or_ne M 0 with rfl | hM
+    · simp [hχ]
+    · rw [smul_inv_smul₀ hM]
+  rw [rescale_subst (.of_constantCoeff_zero' hχ), hMφ,
+    subst_smul_eq_subst_rescale (.of_constantCoeff_zero' hφ)]
+
+/-- **Normalized rescaling of a composite.** For `ψ` without constant term, the normalized
+rescaling `M⁻¹ (χ (ψ)) (M X)` of a composite is the composite of the normalized rescalings. -/
+theorem inv_smul_rescale_subst {ψ : K⟦X⟧} (hψ : constantCoeff ψ = 0) (M : K) (χ : K⟦X⟧) :
+    M⁻¹ • rescale M (χ.subst ψ) = (M⁻¹ • rescale M χ).subst (M⁻¹ • rescale M ψ) := by
+  have hφ : constantCoeff (M⁻¹ • rescale M ψ) = 0 := by
+    rw [← coeff_zero_eq_constantCoeff_apply, coeff_smul, coeff_rescale, pow_zero, one_mul,
+      coeff_zero_eq_constantCoeff_apply, hψ, smul_zero]
+  rw [rescale_subst_eq_subst_inv_smul_rescale hψ, subst_smul (.of_constantCoeff_zero' hφ)]
+
+end Field
 
 end PowerSeries
 
