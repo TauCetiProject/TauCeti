@@ -7,13 +7,16 @@ module
 
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Degree
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 public import TauCeti.Analysis.Complex.UnitDisc.Manifold
 public import TauCeti.Analysis.Complex.UnitDisc.Subdisc
+public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ComplexDifferentiable
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Restriction
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Topology.Compactness.Compact
+import TauCeti.Analysis.Complex.UnitDisc.LocalIndex
 
 /-!
 # Positive cohomology assignments
@@ -37,7 +40,8 @@ open-disc substitute for a disc whose boundary stays away from `Z`, subject to t
 The disc `𝔻` is open; compactness of `σ⁻¹(Z)` replaces the condition that the boundary of a closed
 disc misses `Z`. Additivity is required for round subdiscs, which is how it is used below and in
 the reconstruction argument; it is implied by additivity over disjoint subdiscs parametrized by
-arbitrary orientation-preserving embeddings.
+arbitrary orientation-preserving embeddings, and implies it when `σ⁻¹(Z)` is finite
+(`TauCeti.PositiveCohomologyAssignment.charge_eq_sum_of_isOpenEmbedding`).
 
 The integers of a positive cohomology assignment are local. If `z` is an isolated point of
 `σ⁻¹(Z)`, the integer of `σ` restricted to a small round disc about `z` does not depend on the
@@ -45,13 +49,24 @@ radius (`TauCeti.PositiveCohomologyAssignment.charge_comp_subdisc_eq_of_le`); th
 **local charge** `TauCeti.PositiveCohomologyAssignment.localCharge` of `σ` at `z`, and, when
 `σ⁻¹(Z)` is compact, it vanishes off `σ⁻¹(Z)`. When `σ⁻¹(Z)` is finite, `I(σ)` is the sum of
 the local charges over `σ⁻¹(Z)`
-(`TauCeti.PositiveCohomologyAssignment.charge_eq_sum_localCharge`). More generally, for finite
-`σ⁻¹(Z)`, the integer of the restriction of `σ` to a round disc `B(c, r)` is the sum of the local
-charges of `σ` at the points of `σ⁻¹(Z)` inside `B(c, r)`
-(`TauCeti.PositiveCohomologyAssignment.charge_comp_subdisc_eq_sum_localCharge`), because the local
-charge at an isolated point of `σ⁻¹(Z)` does not change under restriction to a round subdisc on
-which the preimage of `Z` stays compact
-(`TauCeti.PositiveCohomologyAssignment.localCharge_comp_subdisc`). For a `J`-holomorphic disc
+(`TauCeti.PositiveCohomologyAssignment.charge_eq_sum_localCharge`).
+
+Local charges obey a pointwise degree law. If `w` is isolated in its fibre under a self-map `θ`
+of `𝔻`, which need not be proper, and `θ w` is isolated in `σ⁻¹(Z)`, then the local charge of
+`σ ∘ θ` at `w` is the local index of `θ` at `w` (`TauCeti.HomologicalOrientation.localIndex`)
+times the local charge of `σ` at `θ w`
+(`TauCeti.PositiveCohomologyAssignment.localCharge_comp`). The degree law of the structure only
+speaks of proper self-maps of the whole disc; near `w` the map `θ`, read in round discs about `w`
+and `θ w`, agrees with such a proper map, whose degree is its local index
+(`Complex.UnitDisc.exists_isProperMap_eventuallyEq_preimage_eq`,
+`TauCeti.PositiveCohomologyAssignment.charge_comp_eq_localIndex_mul`). So a branched
+reparametrization multiplies local charges by its local multiplicity, and an
+orientation-preserving open embedding `e : 𝔻 → 𝔻` keeps them. Hence, for finite `σ⁻¹(Z)`, the
+integer of `σ ∘ e` is the sum of the local charges of `σ` at the points of `σ⁻¹(Z)` in the image
+of `e` (`TauCeti.PositiveCohomologyAssignment.charge_comp_eq_sum_localCharge_of_isOpenEmbedding`),
+in particular for a round disc `B(c, r)`
+(`TauCeti.PositiveCohomologyAssignment.charge_comp_subdisc_eq_sum_localCharge`,
+`TauCeti.PositiveCohomologyAssignment.localCharge_comp_subdisc`). For a `J`-holomorphic disc
 that is constant near none of the points of a finite `σ⁻¹(Z)`, every local charge is positive
 (`TauCeti.PositiveCohomologyAssignment.localCharge_pos`), so `I(σ)` bounds the number of points of
 `σ⁻¹(Z)` (`TauCeti.PositiveCohomologyAssignment.card_le_charge`) and vanishes only when `σ` misses
@@ -104,9 +119,14 @@ built.
   of `σ` on every round disc `B(z, r) ⊆ 𝔻` with `0 < r < R`.
 * `TauCeti.PositiveCohomologyAssignment.charge_eq_sum_localCharge`: for finite `σ⁻¹(Z)`, `I(σ)` is
   the sum of the local charges.
-* `TauCeti.PositiveCohomologyAssignment.charge_comp_subdisc_eq_sum_localCharge`: for finite
-  `σ⁻¹(Z)`, the integer of `σ` on a round disc `B(c, r)` is the sum of the local charges at the
-  points of `σ⁻¹(Z)` in `B(c, r)`.
+* `TauCeti.PositiveCohomologyAssignment.localCharge_comp`: the local charge of `σ ∘ θ` at `w` is
+  the local index of `θ` at `w` times the local charge of `σ` at `θ w`.
+* `TauCeti.PositiveCohomologyAssignment.charge_comp_eq_sum_localCharge_of_isOpenEmbedding`: for
+  finite `σ⁻¹(Z)`, the integer of `σ` on an orientation-preserving embedded subdisc is the sum of
+  the local charges at the points of `σ⁻¹(Z)` in it, in particular on a round disc `B(c, r)`
+  (`TauCeti.PositiveCohomologyAssignment.charge_comp_subdisc_eq_sum_localCharge`).
+* `TauCeti.PositiveCohomologyAssignment.charge_eq_sum_of_isOpenEmbedding`: for finite `σ⁻¹(Z)`,
+  additivity over disjoint orientation-preserving embedded subdiscs containing `σ⁻¹(Z)`.
 * `TauCeti.PositiveCohomologyAssignment.card_le_charge`,
   `TauCeti.PositiveCohomologyAssignment.charge_eq_zero_iff`: for a `J`-holomorphic disc that is
   nowhere locally constant on a finite `σ⁻¹(Z)`, `I(σ)` is at least the number of its points, and
@@ -340,6 +360,169 @@ theorem charge_eq_sum_localCharge {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)
   rw [mem_ball] at hwb
   linarith
 
+/-! ### Reparametrizations -/
+
+/-- **The degree law for a reparametrization with one point over `Z`.** Let `σ⁻¹(Z)` lie in
+`{φ x}` for a self-map `φ` of `𝔻` whose fibre over `φ x` is `{x}`. Then the integer of `σ ∘ φ` is
+the local index of `φ` at `x` times the integer of `σ`, for any orientation of `𝔻` used on both
+sides. Unlike the degree law of the structure, this does not ask `φ` to be proper: near `x` the map
+`φ` agrees with a proper self-map of `𝔻` whose degree is its local index at `x`
+(`Complex.UnitDisc.exists_isProperMap_eventuallyEq_preimage_eq`), and the two reparametrized discs
+have the same integer on a small round disc about `x`, which contains all their points over `Z`. -/
+theorem charge_comp_eq_localIndex_mul (o : HomologicalOrientation 𝔻 ℂ 2) {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' Z)) {φ : C(𝔻, 𝔻)} {x : 𝔻} (hσ : ∀ v, σ v ∈ Z → v = φ x)
+    (hφ : φ ⁻¹' {φ x} = {x}) (h' : IsCompact ((σ.comp φ) ⁻¹' Z)) :
+    A.charge (σ.comp φ) h' = o.localIndex o φ x * A.charge σ h := by
+  have hx : ∀ᶠ z in 𝓝[≠] x, φ z ≠ φ x := eventually_nhdsWithin_of_forall fun z hz hφz ↦
+    hz (by simpa [hφ] using (show z ∈ φ ⁻¹' {φ x} from hφz))
+  obtain ⟨θ, hθp, hθφ, hθ, hdeg⟩ := exists_isProperMap_eventuallyEq_preimage_eq hx
+  -- Both `σ ∘ φ` and `σ ∘ θ` send only `x` into `Z`.
+  have hpre {ψ : C(𝔻, 𝔻)} (hψ : ψ ⁻¹' {φ x} = {x}) (v : 𝔻) (hv : (σ.comp ψ) v ∈ Z) : v = x := by
+    have hv' : v ∈ ψ ⁻¹' {φ x} := hσ _ hv
+    rwa [hψ] at hv'
+  have hθZ : IsCompact ((σ.comp θ) ⁻¹' Z) :=
+    (subsingleton_singleton.anti fun v hv ↦ hpre hθ v hv).isCompact
+  -- A round disc `B(x, r)` on which `θ = φ`, carrying the integers of both discs.
+  rw [EventuallyEq, isEmbedding_coe.isInducing.nhds_eq_comap, eventually_comap] at hθφ
+  obtain ⟨ρ, hρ, hb⟩ := Metric.eventually_nhds_iff.1 hθφ
+  obtain ⟨r, hr, hrρ, hc⟩ := exists_pos_lt_and_norm_add_le_one x hρ
+  have hloc {ψ : C(𝔻, 𝔻)} (hψ : ψ ⁻¹' {φ x} = {x}) (hψc : IsCompact ((σ.comp ψ) ⁻¹' Z)) :
+      A.charge (σ.comp ψ) hψc = A.charge ((σ.comp ψ).comp (subdisc x r hc hr))
+        (isCompact_preimage_comp_subdisc_of_isolated hψc hc hr hrρ fun v hv _ ↦ hpre hψ v hv) := by
+    rw [A.charge_eq_sum _ hψc (fun _ : Unit ↦ (x : ℂ)) (fun _ ↦ r) (fun _ ↦ hc) (fun _ ↦ hr)
+      Subsingleton.pairwise (fun v hv ↦ ⟨(), by rw [hpre hψ v hv]; exact mem_ball_self hr⟩)
+      (fun _ ↦ isCompact_preimage_comp_subdisc_of_isolated hψc hc hr hrρ fun v hv _ ↦
+        hpre hψ v hv), Fintype.sum_unique]
+  rw [hloc hφ h', ← hdeg o, ← A.charge_comp o σ h θ hθp hθZ, hloc hθ hθZ]
+  refine A.charge_congr (ContinuousMap.ext fun v ↦ ?_) _ _
+  simp only [ContinuousMap.comp_apply]
+  rw [hb (mem_ball.1 (ball_subset_ball hrρ.le (mem_range_subdisc.1 ⟨v, rfl⟩))) _ rfl]
+
+/-- **The degree law for local charges.** Let `θ` be a self-map of `𝔻` for which `w` is isolated
+in its fibre `θ⁻¹(θ w)`, and let `θ w` be isolated in `σ⁻¹(Z)`, with `σ⁻¹(Z)` and `(σ ∘ θ)⁻¹(Z)`
+compact. Then the local charge of `σ ∘ θ` at `w` is the local index of `θ` at `w` times the local
+charge of `σ` at `θ w`, for any orientation of `𝔻` used on both sides. So a branched
+reparametrization `z ↦ zᵏ` multiplies the local charge at its branch point by `k`, and an
+orientation-preserving embedding keeps it. -/
+theorem localCharge_comp (o : HomologicalOrientation 𝔻 ℂ 2) {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' Z)) {θ : C(𝔻, 𝔻)} (h' : IsCompact ((σ.comp θ) ⁻¹' Z)) {w : 𝔻}
+    (hσ : ∀ᶠ v in 𝓝[≠] θ w, σ v ∉ Z) (hθ : ∀ᶠ u in 𝓝[≠] w, θ u ≠ θ w) :
+    A.localCharge (σ.comp θ) w = o.localIndex o θ w * A.localCharge σ (θ w) := by
+  obtain ⟨R₁, hR₁, hiso₁⟩ := exists_pos_forall_eq_of_eventually_nhdsNE hσ
+  obtain ⟨R₂, hR₂, hiso₂⟩ :=
+    exists_pos_forall_eq_of_eventually_nhdsNE (p := fun u ↦ θ u = θ w) (by simpa)
+  -- A round disc `s = B(θ w, r)` isolating `θ w` in `σ⁻¹(Z)`, and a round disc `t = B(w, ρ)`
+  -- isolating `w` in its fibre, which `θ` maps into `B(θ w, r)` even after enlarging it to
+  -- `B(w, ρ₀)`. Read in these discs, `θ` is a self-map `φ` of `𝔻` with `s ∘ φ = θ ∘ t`.
+  obtain ⟨r, hr, hrR₁, hc⟩ := exists_pos_lt_and_norm_add_le_one (θ w) hR₁
+  obtain ⟨ρ₀, hρ₀, hθρ₀⟩ := exists_pos_forall_dist_lt
+    (g := fun u ↦ (θ u : ℂ)) (continuous_coe.comp θ.continuous).continuousAt hr
+  obtain ⟨ρ, hρ, hρlt, hcw⟩ := exists_pos_lt_and_norm_add_le_one w (lt_min hρ₀ hR₂)
+  set s := subdisc (θ w) r hc hr
+  set t := subdisc w ρ hcw hρ
+  have ht0 : t 0 = w := coe_injective (by simp [t])
+  obtain ⟨φ, hsφ⟩ := exists_subdisc_comp_eq (hc := hc) (hr := hr) (θ.comp t) fun u ↦
+    hθρ₀ _ (ball_subset_ball ((hρlt.trans_le (min_le_left _ _)).le) (mem_range_subdisc.1 ⟨u, rfl⟩))
+  have hφ0 : φ 0 = 0 := subdisc_injective (by
+    rw [← ContinuousMap.comp_apply, hsφ, ContinuousMap.comp_apply, ht0]
+    exact coe_injective (by simp))
+  have hσs (v : 𝔻) (hv : (σ.comp s) v ∈ Z) : v = φ 0 := by
+    rw [hφ0]
+    refine subdisc_injective ((hiso₁ _ hv (ball_subset_ball hrR₁.le
+      (mem_range_subdisc.1 ⟨v, rfl⟩))).trans (coe_injective ?_))
+    simp
+  have hφfib : φ ⁻¹' {φ 0} = {0} := by
+    ext u
+    simp only [mem_preimage, mem_singleton_iff, hφ0]
+    refine ⟨fun hu ↦ subdisc_injective ((hiso₂ _ ?_ (ball_subset_ball ((hρlt.trans_le
+      (min_le_right _ _)).le) (mem_range_subdisc.1 ⟨u, rfl⟩))).trans ht0.symm), fun hu ↦ hu ▸ hφ0⟩
+    rw [← ContinuousMap.comp_apply θ t, ← hsφ, ContinuousMap.comp_apply, hu]
+    exact coe_injective (by simp)
+  have hσsφc : IsCompact (((σ.comp s).comp φ) ⁻¹' Z) := by
+    refine (subsingleton_singleton (a := (0 : 𝔻))).anti (fun u hu ↦ ?_) |>.isCompact
+    have hu' : u ∈ φ ⁻¹' {φ 0} := hσs _ hu
+    rwa [hφfib] at hu'
+  -- `w` is isolated in `(σ ∘ θ)⁻¹(Z)` by the disc `B(w, min ρ₀ R₂)`.
+  have hiso (u : 𝔻) (hu : (σ.comp θ) u ∈ Z) (hub : (u : ℂ) ∈ ball (w : ℂ) (min ρ₀ R₂)) :
+      u = w :=
+    hiso₂ u (hiso₁ _ hu (ball_subset_ball hrR₁.le (hθρ₀ u (ball_subset_ball (min_le_left _ _)
+      hub)))) (ball_subset_ball (min_le_right _ _) hub)
+  rw [A.localCharge_eq_charge_comp_subdisc h' hcw hρ hρlt hiso,
+    A.localCharge_eq_charge_comp_subdisc h hc hr hrR₁ hiso₁,
+    A.charge_congr (show (σ.comp θ).comp t = (σ.comp s).comp φ by
+      rw [ContinuousMap.comp_assoc, ← hsφ, ContinuousMap.comp_assoc]) _ hσsφc,
+    A.charge_comp_eq_localIndex_mul o (isCompact_preimage_comp_subdisc_of_isolated h hc hr hrR₁
+      hiso₁) hσs hφfib hσsφc]
+  -- The local index of `φ` at `0` is that of `θ` at `w`, the round discs having local index `1`.
+  congr 1
+  have hs : o.localIndex o (s.comp φ) 0 = o.localIndex o φ 0 := by
+    rw [o.localIndex_comp o o Complex.finrank_real_complex
+      (eventually_nhdsWithin_of_forall fun _ hz ↦ subdisc_injective.ne hz),
+      HomologicalOrientation.localIndex_subdisc, one_mul]
+  rw [← hs, hsφ, o.localIndex_comp_of_isOpenEmbedding o o Complex.finrank_real_complex
+    isOpenEmbedding_subdisc, HomologicalOrientation.localIndex_subdisc, mul_one, ht0]
+
+open Classical in
+/-- **The integer of an embedded subdisc.** Let `e : 𝔻 → 𝔻` be an open embedding preserving the
+orientation, in the sense that `e` read in `ℂ` pulls the canonical orientation of `ℂ` back to its
+restriction to `𝔻`. If `σ⁻¹(Z)` is the finite set `s`, the integer of `σ ∘ e` is the sum of the
+local charges of `σ` at the points of `s` in the image of `e`. -/
+theorem charge_comp_eq_sum_localCharge_of_isOpenEmbedding {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' Z)) (s : Finset 𝔻) (hs : ∀ z, σ z ∈ Z ↔ z ∈ s) {e : C(𝔻, 𝔻)}
+    (he : IsOpenEmbedding e)
+    (ho : (complexHomologicalOrientation ℂ).comap (isOpenEmbedding_coe.comp he) =
+      (complexHomologicalOrientation ℂ).comap isOpenEmbedding_coe)
+    (h' : IsCompact ((σ.comp e) ⁻¹' Z)) :
+    A.charge _ h' = ∑ z ∈ s.filter (· ∈ range e), A.localCharge σ z := by
+  set O := (complexHomologicalOrientation ℂ).comap isOpenEmbedding_coe
+  have hO : O.comap he = O := by
+    rw [HomologicalOrientation.comap_comap]
+    exact ho
+  have hfin : ((σ.comp e) ⁻¹' Z).Finite :=
+    (s.finite_toSet.preimage he.injective.injOn).subset fun w hw ↦ (hs _).1 hw
+  rw [A.charge_eq_sum_localCharge h' hfin.toFinset fun w ↦ by simp]
+  refine Finset.sum_nbij e (fun w hw ↦ ?_) he.injective.injOn (fun z hz ↦ ?_) fun w _ ↦ ?_
+  · rw [Set.Finite.mem_toFinset] at hw
+    exact Finset.mem_filter.2 ⟨(hs _).1 hw, mem_range_self w⟩
+  · obtain ⟨hzs, w, rfl⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hz)
+    exact ⟨w, by simpa using (hs _).2 hzs, rfl⟩
+  · -- The points of the finite `σ⁻¹(Z)` are isolated, and `e` is injective.
+    have hσ : ∀ᶠ v in 𝓝[≠] e w, σ v ∉ Z := by
+      rw [eventually_nhdsWithin_iff]
+      filter_upwards [(s.erase (e w)).finite_toSet.isClosed.isOpen_compl.mem_nhds
+        (by simp)] with v hv hne hvZ
+      exact hv (Finset.mem_coe.2 (Finset.mem_erase.2 ⟨hne, (hs v).1 hvZ⟩))
+    rw [A.localCharge_comp O h h' hσ (eventually_nhdsWithin_of_forall fun _ hu ↦
+      he.injective.ne hu), O.localIndex_eq_one_of_comap_eq Complex.finrank_real_complex he hO,
+      one_mul]
+
+/-- **Additivity over embedded subdiscs.** Let `eᵢ : 𝔻 → 𝔻` be finitely many open embeddings that
+preserve the orientation, in the sense that `eᵢ` read in `ℂ` pulls the canonical orientation of `ℂ`
+back to its restriction to `𝔻`, with pairwise disjoint images containing the finite set
+`σ⁻¹(Z)`. Then the integer of `σ` is the sum of the integers of its restrictions `σ ∘ eᵢ`. The
+family may be empty. For round subdiscs this is the additivity law of the structure, with no
+finiteness hypothesis. -/
+theorem charge_eq_sum_of_isOpenEmbedding {ι : Type*} [Fintype ι] {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' Z)) (hfin : (σ ⁻¹' Z).Finite) (e : ι → C(𝔻, 𝔻))
+    (he : ∀ i, IsOpenEmbedding (e i))
+    (ho : ∀ i, (complexHomologicalOrientation ℂ).comap (isOpenEmbedding_coe.comp (he i)) =
+      (complexHomologicalOrientation ℂ).comap isOpenEmbedding_coe)
+    (hdisj : Pairwise fun i j ↦ Disjoint (range (e i)) (range (e j)))
+    (hcov : ∀ z, σ z ∈ Z → ∃ i, z ∈ range (e i))
+    (h' : ∀ i, IsCompact ((σ.comp (e i)) ⁻¹' Z)) :
+    A.charge σ h = ∑ i, A.charge _ (h' i) := by
+  classical
+  have hs (z : 𝔻) : σ z ∈ Z ↔ z ∈ hfin.toFinset := by simp
+  simp_rw [A.charge_comp_eq_sum_localCharge_of_isOpenEmbedding h _ hs (he _) (ho _),
+    Finset.sum_filter]
+  rw [Finset.sum_comm, A.charge_eq_sum_localCharge h _ hs]
+  -- Each point of `σ⁻¹(Z)` lies in the image of exactly one embedding.
+  refine Finset.sum_congr rfl fun z hz ↦ ?_
+  obtain ⟨i, hi⟩ := hcov z ((hs z).2 hz)
+  rw [Finset.sum_eq_single i (fun j _ hji ↦ ite_eq_right_iff.2 fun hj ↦
+    ((hdisj hji).ne_of_mem hj hi rfl).elim) (by simp)]
+  simp [hi]
+
 /-- **Local charges on a round subdisc.** Let `σ⁻¹(Z)` be compact, and let the restriction
 `σ ∘ subdisc c r` of `σ` to the round disc `B(c, r)` also have compact preimage of `Z`. If the
 point `c + r z` is alone in its disc `B(c + r z, R)` among the points of `σ⁻¹(Z)`, then the local
@@ -350,29 +533,14 @@ theorem localCharge_comp_subdisc {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z))
     (hiso : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (subdisc c r hc hr z : ℂ) R →
       w = subdisc c r hc hr z) :
     A.localCharge (σ.comp (subdisc c r hc hr)) z = A.localCharge σ (subdisc c r hc hr z) := by
-  obtain ⟨ρ, hρ, hρR, hzρ⟩ := exists_pos_lt_and_norm_add_le_one z (div_pos hR hr)
-  -- The isolating radius `R` of `c + r z` for `σ` gives the isolating radius `R / r` of `z` for
-  -- the restriction.
-  have hiso' : ∀ w, (σ.comp (subdisc c r hc hr)) w ∈ Z → (w : ℂ) ∈ ball (z : ℂ) (R / r) →
-      w = z := by
-    intro w hw hwb
-    refine subdisc_injective (hiso _ hw ?_)
-    rw [mem_ball, dist_eq_norm, lt_div_iff₀' hr] at hwb
-    simpa [dist_eq_norm, coe_subdisc_apply, ← mul_sub, norm_mul, abs_of_pos hr] using hwb
-  have hcz : ‖(subdisc c r hc hr z : ℂ)‖ + r * ρ ≤ 1 := by
-    rw [coe_subdisc_apply]
-    have hn : ‖c + r * (z : ℂ)‖ ≤ ‖c‖ + r * ‖(z : ℂ)‖ := by
-      simpa [norm_mul, abs_of_pos hr] using norm_add_le c (r * (z : ℂ))
-    nlinarith
-  rw [A.localCharge_eq_charge_comp_subdisc h' hzρ hρ hρR hiso',
-    A.localCharge_eq_charge_comp_subdisc h hcz (mul_pos hr hρ) ((lt_div_iff₀' hr).1 hρR) hiso]
-  refine A.charge_congr ?_ _ _
-  ext w
-  simp only [ContinuousMap.comp_apply]
-  congr 1
-  apply coe_injective
-  simp only [coe_subdisc_apply, Complex.ofReal_mul]
-  ring
+  have hσ : ∀ᶠ v in 𝓝[≠] subdisc c r hc hr z, σ v ∉ Z := by
+    rw [eventually_nhdsWithin_iff]
+    filter_upwards [(isOpen_ball.preimage continuous_coe).mem_nhds (mem_ball_self hR)]
+      with v hv hne hvZ
+    exact hne (hiso v hvZ hv)
+  rw [A.localCharge_comp ((complexHomologicalOrientation ℂ).comap isOpenEmbedding_coe) h h' hσ
+    (eventually_nhdsWithin_of_forall fun _ hu ↦ subdisc_injective.ne hu),
+    HomologicalOrientation.localIndex_subdisc, one_mul]
 
 open Classical in
 /-- **The integer of a round subdisc.** If `σ⁻¹(Z)` is the finite set `s`, the integer of the
@@ -382,19 +550,9 @@ theorem charge_comp_subdisc_eq_sum_localCharge {σ : C(𝔻, Y)} (h : IsCompact 
     (s : Finset 𝔻) (hs : ∀ z, σ z ∈ Z ↔ z ∈ s) {c : ℂ} {r : ℝ} (hc : ‖c‖ + r ≤ 1) (hr : 0 < r)
     (h' : IsCompact ((σ.comp (subdisc c r hc hr)) ⁻¹' Z)) :
     A.charge _ h' = ∑ z ∈ s.filter fun z : 𝔻 ↦ (z : ℂ) ∈ ball c r, A.localCharge σ z := by
-  have hinj : Function.Injective (subdisc c r hc hr) := subdisc_injective
-  have hfin : ((σ.comp (subdisc c r hc hr)) ⁻¹' Z).Finite :=
-    (s.finite_toSet.preimage hinj.injOn).subset fun w hw ↦ (hs _).1 hw
-  rw [A.charge_eq_sum_localCharge h' hfin.toFinset fun w ↦ by simp]
-  refine Finset.sum_nbij (subdisc c r hc hr) (fun w hw ↦ ?_) hinj.injOn (fun z hz ↦ ?_)
-    fun w _ ↦ ?_
-  · rw [Set.Finite.mem_toFinset] at hw
-    exact Finset.mem_filter.2 ⟨(hs _).1 hw, mem_range_subdisc.1 ⟨w, rfl⟩⟩
-  · obtain ⟨hzs, hzb⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hz)
-    obtain ⟨w, rfl⟩ := (mem_range_subdisc (hc := hc) (hr := hr)).2 hzb
-    exact ⟨w, by simpa using (hs _).2 hzs, rfl⟩
-  · obtain ⟨R, hR, hiso⟩ := (subdisc c r hc hr w).exists_pos_forall_mem_ball_eq s
-    exact A.localCharge_comp_subdisc h hc hr h' hR fun w' hw' ↦ hiso w' ((hs w').1 hw')
+  rw [A.charge_comp_eq_sum_localCharge_of_isOpenEmbedding h s hs isOpenEmbedding_subdisc
+    comap_coe_comp_subdisc_complexHomologicalOrientation h']
+  exact Finset.sum_congr (Finset.filter_congr fun _ _ ↦ mem_range_subdisc) fun _ _ ↦ rfl
 
 /-! ### Positivity -/
 

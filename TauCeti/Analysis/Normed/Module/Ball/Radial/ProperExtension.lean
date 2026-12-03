@@ -37,9 +37,16 @@ when `E` and `F` are normed, oriented and of the same finite dimension, the prop
 degree, which can be computed by summing local indices over any finite fibre. For `r = 0` the
 theorem only says that `g` agrees with `f` at the points at distance zero from `x₀`.
 
+When `E` is nontrivial and normed and `x` is isolated in its fibre `f⁻¹(f x)` under a continuous
+map `f`, a small sphere about `x` stays at positive distance from `f x`, and the extension from the
+closed ball it bounds is a proper map agreeing with `f` near `x` whose fibre over `f x` is `{x}`
+(`ContinuousMap.exists_isProperMap_eventuallyEq_preimage_eq`).
+
 ## Main results
 
 * `ContinuousOn.exists_isProperMap_eqOn_closedBall_and_le_norm_sub`: the proper radial extension.
+* `ContinuousMap.exists_isProperMap_eventuallyEq_preimage_eq`: a map with `x` isolated in its fibre
+  agrees near `x` with a proper map whose fibre over `f x` is `{x}`.
 -/
 
 public section
@@ -107,5 +114,51 @@ theorem ContinuousOn.exists_isProperMap_eqOn_closedBall_and_le_norm_sub {f : E �
         Metric.inseparable_iff.2 (by rw [Subtype.dist_eq, dist_comm, ← h0])
       exact (hins.map hf.domRestrict).eq
     · rw [centeredRadialRetraction_of_dist_pos_of_dist_le hpos (mem_closedBall.1 hx)]
+
+section Isolated
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E] [Nontrivial E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+open Filter Topology in
+/-- **Proper extension at an isolated point of a fibre.** If `x` is isolated in its fibre
+`f⁻¹(f x)` under a continuous map `f : E → F`, then `f` agrees near `x` with a proper continuous
+map `g : E → F` whose fibre over `f x` is `{x}`. -/
+theorem ContinuousMap.exists_isProperMap_eventuallyEq_preimage_eq {f : C(E, F)} {x : E}
+    (hx : ∀ᶠ z in 𝓝[≠] x, f z ≠ f x) :
+    ∃ g : C(E, F), IsProperMap g ∧ g =ᶠ[𝓝 x] f ∧ g ⁻¹' {f x} = {x} := by
+  -- An isolating ball of radius `2 r`, and the minimum `δ > 0` of `‖f - f x‖` on the sphere of
+  -- radius `r`.
+  obtain ⟨ε, hε, hiso⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hx)
+  set r := ε / 2
+  have hr : 0 < r := half_pos hε
+  obtain ⟨z₀, hz₀, hmin⟩ := (isCompact_sphere x r).exists_isMinOn
+    (NormedSpace.sphere_nonempty.2 hr.le)
+    (continuous_norm.comp (f.continuous.sub continuous_const)).continuousOn
+  have hδ : 0 < ‖f z₀ - f x‖ := by
+    refine norm_pos_iff.2 (sub_ne_zero.2 (hiso ?_ fun h ↦ ?_))
+    · rw [mem_sphere.1 hz₀]
+      exact half_lt_self hε
+    · rw [h, mem_sphere, dist_self] at hz₀
+      exact hr.ne hz₀
+  obtain ⟨g, hgp, hgf, hgout⟩ :=
+    f.continuous.continuousOn.exists_isProperMap_eqOn_closedBall_and_le_norm_sub hr.le hδ
+      fun z hz ↦ hmin hz
+  refine ⟨g, hgp, eventually_of_mem (ball_mem_nhds x hr) fun z hz ↦
+    hgf (ball_subset_closedBall hz), ?_⟩
+  -- Outside the open ball `g` stays away from `f x`; inside it agrees with `f`.
+  ext z
+  simp only [mem_preimage, mem_singleton_iff]
+  refine ⟨fun hz ↦ ?_, fun hz ↦ by subst hz; exact hgf (mem_closedBall_self hr.le)⟩
+  by_cases hd : r ≤ dist z x
+  · have := hgout z hd
+    rw [hz, sub_self, norm_zero] at this
+    exact absurd this (not_le.2 hδ)
+  · have hb : z ∈ ball x r := mem_ball.2 (not_le.1 hd)
+    rw [hgf (ball_subset_closedBall hb)] at hz
+    by_contra hne
+    exact hiso (ball_subset_ball (half_le_self hε.le) hb) hne hz
+
+end Isolated
 
 end
