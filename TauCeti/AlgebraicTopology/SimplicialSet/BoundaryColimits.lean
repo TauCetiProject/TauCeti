@@ -29,6 +29,7 @@ This is the analogue for boundaries of Mathlib's description of horns in
 * `SSet.boundary.IsCompatible.of_hom`: the faces of a map `∂Δ[n + 1] ⟶ X` are compatible.
 * `SSet.boundary.descOne`: the map `∂Δ[1] ⟶ X` given by two vertices, characterised by
   `SSet.boundary.ι_descOne`.
+* `SSet.boundary.isPushout_ι_one_ι_zero`: `∂Δ[1]` is the disjoint union of its two faces.
 * `SSet.boundary.eq_ι_comp_iff`: a map `∂Δ[n + 1] ⟶ X` is the restriction of a simplex `σ`
   exactly when its faces are the faces of `σ`.
 * `SSet.boundary.hom_ext_whiskerRight`: a map `∂Δ[n + 1] ⊗ Z ⟶ X` is determined by its
@@ -171,6 +172,34 @@ for `i = 0` and at `x` for `i = 1`. -/
 lemma ι_descOne (x y : X _⦋0⦌) (i : Fin 2) :
     ι i ≫ descOne x y = ![const y, const x] i :=
   IsCompatible.ι_desc _ _
+
+/-- The face of `∂Δ[1]` opposite to `1` is sent to the first vertex by `SSet.boundary.descOne`. -/
+lemma ι_one_comp_descOne (x y : X _⦋0⦌) :
+    ι 1 ≫ descOne x y = yonedaEquiv.symm x := by
+  rw [ι_descOne, yonedaEquiv_symm_zero]
+  rfl
+
+/-- The face of `∂Δ[1]` opposite to `0` is sent to the second vertex by `SSet.boundary.descOne`.
+-/
+lemma ι_zero_comp_descOne (x y : X _⦋0⦌) :
+    ι 0 ≫ descOne x y = yonedaEquiv.symm y := by
+  rw [ι_descOne, yonedaEquiv_symm_zero]
+  rfl
+
+/-- The boundary `∂Δ[1]` is the disjoint union of its two faces: it is their pushout over the empty
+simplicial set. -/
+lemma isPushout_ι_one_ι_zero :
+    IsPushout (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι
+      (ι (n := 0) 1) (ι 0) :=
+  IsPushout.of_isColimit' ⟨Subcomplex.isInitialBot.hom_ext _ _⟩
+    (PushoutCocone.IsColimit.mk _
+      (fun s ↦ IsCompatible.desc (f := ![s.inr, s.inl]) ((isCompatible_zero_iff_true _).2 trivial))
+      (fun _ ↦ IsCompatible.ι_desc _ 1) (fun _ ↦ IsCompatible.ι_desc _ 0)
+      fun _ _ h₁ h₀ ↦ hom_ext fun j ↦ by
+        rw [IsCompatible.ι_desc]
+        fin_cases j
+        · exact h₀
+        · exact h₁)
 
 /-- A map `σ₀ : ∂Δ[n + 1] ⟶ X` is the restriction of `σ : Δ[n + 1] ⟶ X` exactly when every face
 of the simplex `σ` is the corresponding face of `σ₀`. -/
