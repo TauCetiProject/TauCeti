@@ -6,17 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.FrobeniusRecognition
-import TauCeti.LinearAlgebra.Charpoly.Trace
 
 /-!
 # Recognition of global Galois representations by Frobenius traces
 
 Let `F` be a number field and `ρ` a continuous representation of `G_F` on a finite free module.
 If `ρ` is unramified at a finite place `v`, all arithmetic Frobenius lifts above `v` have the same
-characteristic polynomial under `ρ`
-(`TauCeti.ContinuousRep.IsUnramifiedAt.charpoly_apply_eq`), hence the same trace and determinant
-(`TauCeti.ContinuousRep.IsUnramifiedAt.trace_apply_eq`,
-`TauCeti.ContinuousRep.IsUnramifiedAt.det_apply_eq`).
+trace under `ρ` (`TauCeti.ContinuousRep.IsUnramifiedAt.trace_apply_eq`).
 
 Frobenius lifts above a set `Pl` of places of Dirichlet density one are dense in `G_F`, so the trace
 form of recognition on a dense subset
@@ -52,36 +48,6 @@ open NumberField IsDedekindDomain
 namespace TauCeti.ContinuousRep
 
 variable {F : Type*} [Field F]
-
-section Unramified
-
-variable [PerfectField F] {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M]
-  [TopologicalSpace M] [Module.Free A M] [Module.Finite A M]
-  {ρ : ContinuousRep (Field.absoluteGaloisGroup F) A M} {v : HeightOneSpectrum (𝓞 F)}
-  {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))}
-  {Φ Φ' : Field.absoluteGaloisGroup F}
-
-/-- **The Frobenius trace at an unramified place is well defined.** If `ρ` is unramified at `v`,
-then arithmetic Frobenius lifts `Φ`, `Φ'` at maximal ideals `Q`, `Q'` of `O` above `v` have the same
-trace under `ρ`. -/
-theorem IsUnramifiedAt.trace_apply_eq (h : ρ.IsUnramifiedAt v) (hQ : Q.IsMaximal)
-    (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
-    (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
-    (hΦ' : GaloisRep.IsArithFrobAtIntegralPrime Φ' Q') :
-    LinearMap.trace A M (ρ Φ') = LinearMap.trace A M (ρ Φ) :=
-  LinearMap.trace_eq_of_charpoly_eq (h.charpoly_apply_eq hQ hQ' hQv hQ'v hΦ hΦ')
-
-/-- **The Frobenius determinant at an unramified place is well defined.** If `ρ` is unramified at
-`v`, then arithmetic Frobenius lifts `Φ`, `Φ'` at maximal ideals `Q`, `Q'` of `O` above `v` have
-the same determinant under `ρ`. -/
-theorem IsUnramifiedAt.det_apply_eq (h : ρ.IsUnramifiedAt v) (hQ : Q.IsMaximal)
-    (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
-    (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
-    (hΦ' : GaloisRep.IsArithFrobAtIntegralPrime Φ' Q') :
-    LinearMap.det (ρ Φ' : M →ₗ[A] M) = LinearMap.det (ρ Φ : M →ₗ[A] M) :=
-  LinearMap.det_eq_of_charpoly_eq (h.charpoly_apply_eq hQ hQ' hQv hQ'v hΦ hΦ')
-
-end Unramified
 
 section Spread
 
@@ -175,7 +141,10 @@ theorem nonempty_equiv_semisimplification_baseChange_of_frobenius_character_eq
     Nonempty ((ρ₁.toRepresentation.baseChange E).semisimplification.Equiv
       (ρ₂.toRepresentation.baseChange E).semisimplification) :=
   nonempty_equiv_semisimplification_baseChange_of_character_map_eq_of_frobeniusSet h₁ h₂ hV hd
-    hPl fun _ hΦ ↦ trace_map_eq_of_mem_frobeniusSet hρ₁ hρ₂ h hΦ
+    hPl fun _ hΦ ↦ by
+      simpa only [Representation.character, coe_toRepresentation] using
+        trace_map_eq_of_mem_frobeniusSet hρ₁ hρ₂
+          (by simpa only [Representation.character, coe_toRepresentation] using h) hΦ
 
 /-- **Recognition by Frobenius traces, semisimple case.** If moreover the scalar extensions of `ρ₁`
 and `ρ₂` to `E` are semisimple, they are equivalent. -/
@@ -193,7 +162,10 @@ theorem nonempty_equiv_baseChange_of_frobenius_character_eq
           algebraMap E₂ E (ρ₂.toRepresentation.character Φ)) :
     Nonempty ((ρ₁.toRepresentation.baseChange E).Equiv (ρ₂.toRepresentation.baseChange E)) :=
   nonempty_equiv_baseChange_of_character_map_eq_of_frobeniusSet h₁ h₂ hV hd hPl
-    fun _ hΦ ↦ trace_map_eq_of_mem_frobeniusSet hρ₁ hρ₂ h hΦ
+    fun _ hΦ ↦ by
+      simpa only [Representation.character, coe_toRepresentation] using
+        trace_map_eq_of_mem_frobeniusSet hρ₁ hρ₂
+          (by simpa only [Representation.character, coe_toRepresentation] using h) hΦ
 
 end Recognition
 
