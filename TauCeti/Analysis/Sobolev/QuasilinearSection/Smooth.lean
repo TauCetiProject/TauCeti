@@ -160,7 +160,8 @@ private theorem quasilinearLinearization_eq
         Lp.operatorMultiplication p ΨG' ∘L jetV + T := by
   ext1 h
   refine Lp.ext ?_
-  filter_upwards [quasilinearLinearization_apply_ae (e := e) hAc hA'c hG'c hw
+  filter_upwards [quasilinearLinearization_apply_ae (e := e) (.of_forall mem_univ) hAc.continuousOn
+      hA'c.continuousOn hG'c.continuousOn hw
       b.continuous.aestronglyMeasurable (fun z ↦ b.norm_coe_le_norm z) hAC hA'K hG'K x h,
     Lp.coeFn_add (jetS h + Lp.operatorMultiplication p ΨA (jetT h) +
       Lp.operatorMultiplication p ΨB (jetV h) + Lp.operatorMultiplication p ΨG' (jetV h)) (T h),
@@ -225,7 +226,8 @@ theorem contDiff_quasilinearSection
       ContinuousLinearMap.comp_apply,
       BoundedContinuousFunction.fderiv_diagCLM_comp_apply hAF hAs hAFL hDAFd hDAFu]
   refine contDiff_succ_iff_hasFDerivAt.2 ⟨quasilinearLinearization e A A' G' w b, ?_,
-    fun x ↦ (hasStrictFDerivAt_quasilinearSection he hAc hGc hA'c hG'c hw
+    fun x ↦ (hasStrictFDerivAt_quasilinearSection he (.of_forall mem_univ) hAc.continuousOn
+      hGc.continuousOn hA'c.continuousOn hG'c.continuousOn hw
       b.continuous.aestronglyMeasurable (fun z ↦ b.norm_coe_le_norm z) hAC hA hA'K hA'u hG hG'K
       hG'u x).hasFDerivAt⟩
   set M := Lp.operatorMultiplication (E := V) (F := V) p ∘L toLpTop μ ℝ
