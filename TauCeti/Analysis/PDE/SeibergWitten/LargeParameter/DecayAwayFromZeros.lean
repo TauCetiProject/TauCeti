@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.ExponentialDecay
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.PhaseDecay
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.ModulusLowerBound
+import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
@@ -45,7 +46,7 @@ satisfy. For the vacuum defect and the curvature the section is also assumed to 
 `|α| ≤ 1`, as such limits do.
 
 **The lower bound by rescaling.** Pulling `(b, α)` back along `y ↦ s⁻¹ • y` gives a solution at
-the parameter `r' = s² r`, whose blow-up by its scale `h' = s h` about `s • x` is the blow-up of
+the parameter `r' = r / s²`, whose blow-up by its scale `h' = s h` about `s • x` is the blow-up of
 `(b, α)` by `h` about `x`; the quadratic defect bound is invariant. The uniform lower bound for
 large-parameter solutions at parameters `r' ≥ r₀`
 (`TauCeti.SeibergWitten.exists_pos_forall_le_norm_sq_of_forall_mem_ball_ne_zero`, proved by
@@ -101,16 +102,6 @@ namespace TauCeti.SeibergWitten
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
-/-- The preimage of a closed ball about `p` under the dilation `z ↦ p + c • z` about its centre,
-for `c > 0`. -/
-private theorem preimage_add_smul_closedBall {p : V} {c t : ℝ} (hc : 0 < c) :
-    (fun z ↦ p + c • z) ⁻¹' closedBall p t = closedBall 0 (t / c) := by
-  have h := TauCeti.preimage_smul_vadd_closedBall (E := V) p (c := c) (by simpa using hc.ne')
-    (t / c)
-  rwa [Real.norm_of_nonneg hc.le, mul_div_cancel₀ _ hc.ne',
-    show (fun y : V ↦ c • y +ᵥ p) = fun z ↦ p + c • z from
-      funext fun z ↦ by rw [vadd_eq_add, add_comm]] at h
-
 /-- Pulling back along `y ↦ s⁻¹ • y` turns the blow-up by `h' = s h` about `s • p` into the
 blow-up by `h` about `p`. -/
 private theorem inv_smul_add_smul_eq {s h h' : ℝ} (hs : s ≠ 0) (hsh : h' * s⁻¹ = h) (p z : V) :
@@ -143,43 +134,52 @@ private theorem exp_decayRate_eq {h r θ R : ℝ} (hh : 0 < h) (hr : h ^ 2 * r =
   field_simp
   ring
 
-/-- A bound on the first iterated covariant derivative, at the origin, of the blow-up of `(b, α)`
-by `h > 0` about `y` bounds the covariant derivative of `α` at `y` by its quotient by `h`. -/
-private theorem norm_covariantDeriv_le_div {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → ℂ} {y : V}
-    {h M : ℝ} (hh : 0 < h)
-    (hM : ‖iteratedCovariantDeriv (fun z ↦ h • b (y + h • z)) (fun z ↦ α (y + h • z)) 1 0‖ ≤
-      M) :
-    ‖covariantDeriv b α y‖ ≤ M / h := by
+/-- Bounds `B m R` on the iterated covariant derivatives of the blow-ups of `(b, α)` by `h > 0`
+bound the covariant derivative of `α` everywhere by `max (B 1 1) 1 / h`. -/
+private theorem norm_covariantDeriv_le_max_div {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → ℂ}
+    {B : ℕ → ℝ → ℝ} {h : ℝ} (hh : 0 < h)
+    (hB : ∀ x m R, ∀ z ∈ ball (0 : V) R,
+      ‖iteratedCovariantDeriv (fun z ↦ h • b (x + h • z)) (fun z ↦ α (x + h • z)) m z‖ ≤ B m R)
+    (y : V) :
+    ‖covariantDeriv b α y‖ ≤ max (B 1 1) 1 / h := by
+  have hM := hB y 1 1 0 (mem_ball_self one_pos)
   rw [norm_iteratedCovariantDeriv_one, covariantDeriv_comp_add_smul, smul_zero, add_zero,
     norm_smul, Real.norm_of_nonneg hh.le] at hM
   rw [le_div_iff₀ hh, mul_comm]
-  exact hM
+  exact hM.trans (le_max_left _ _)
+
+/-- If `α` has no zeros within distance `R + d` of `z` and `θ ≤ |α x|²` at every point `x` with no
+zeros of `α` within distance `d`, then `θ ≤ |α|²` on the closed ball of radius `R` about `z`. -/
+private theorem le_norm_sq_of_forall_mem_ball_add_ne_zero {X : Type*} [PseudoMetricSpace X]
+    {α : X → ℂ} {z : X} {R d θ : ℝ}
+    (hlow : ∀ x, (∀ y ∈ ball x d, α y ≠ 0) → θ ≤ ‖α x‖ ^ 2)
+    (hzero : ∀ y ∈ ball z (R + d), α y ≠ 0) (y : X) (hy : y ∈ closedBall z R) :
+    θ ≤ ‖α y‖ ^ 2 :=
+  hlow y fun y' hy' ↦ hzero y' <|
+    ball_subset_ball' (by rw [mem_closedBall] at hy; linarith [dist_comm y z]) hy'
 
 variable [Fact (finrank ℝ V = 4)]
 
 -- The dimension `Fact` makes the oriented four-space finite-dimensional.
 attribute [local instance] finiteDimensional_of_finrank_four
 
-/-- The comass norm of a two-form bounds its norm as a two-vector, up to a constant. -/
-private theorem exists_norm_alternatingFormEquiv_symm_le :
-    ∃ K₀ ≥ 0, ∀ ω : V [⋀^Fin 2]→L[ℝ] ℝ, ‖(alternatingFormEquiv V 2).symm ω‖ ≤ K₀ * ‖ω‖ :=
-  ⟨_, norm_nonneg _, fun ω ↦
-    (LinearMap.toContinuousLinearMap (alternatingFormEquiv V 2).symm.toLinearMap).le_opNorm ω⟩
-
-/-- The bounds of the blow-ups at the origin bound the curvature and the covariant derivative:
-`‖F‖ ≤ K₀ A / h²` and `‖∇_a α‖ ≤ B / h`. -/
+/-- A bound `A` at the origin on the blow-up of the curvature by `h > 0` about `y` bounds the
+curvature at `y`, as a two-vector, by `√(4 choose 2) A / h²`
+(through `TauCeti.norm_le_sqrt_choose_mul_norm_alternatingFormEquiv`). -/
 private theorem norm_le_div_sq_of_norm_iteratedFDeriv_le {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {y : V}
-    {h K₀ A : ℝ} (hh : 0 < h)
-    (hK₀ : ∀ ω : V [⋀^Fin 2]→L[ℝ] ℝ, ‖(alternatingFormEquiv V 2).symm ω‖ ≤ K₀ * ‖ω‖)
-    (hA : ‖iteratedFDeriv ℝ 0 (extDeriv fun z ↦ h • b (y + h • z)) 0‖ ≤ A) (hK₀0 : 0 ≤ K₀) :
-    ‖(alternatingFormEquiv V 2).symm (-extDeriv b y)‖ ≤ K₀ * A / h ^ 2 := by
+    {h A : ℝ} (hh : 0 < h)
+    (hA : ‖iteratedFDeriv ℝ 0 (extDeriv fun z ↦ h • b (y + h • z)) 0‖ ≤ A) :
+    ‖(alternatingFormEquiv V 2).symm (-extDeriv b y)‖ ≤ √((finrank ℝ V).choose 2) * A / h ^ 2 := by
   have hblow := alternatingFormEquiv_symm_neg_extDeriv_comp_add_smul h b y 0
   rw [smul_zero, add_zero] at hblow
   rw [norm_iteratedFDeriv_zero] at hA
-  have h1 := hK₀ (-extDeriv (fun z ↦ h • b (y + h • z)) 0)
-  rw [hblow, norm_smul, norm_neg, Real.norm_of_nonneg (sq_nonneg h)] at h1
+  have h1 : ‖(alternatingFormEquiv V 2).symm (-extDeriv (fun z ↦ h • b (y + h • z)) 0)‖ ≤
+      √((finrank ℝ V).choose 2) * ‖extDeriv (fun z ↦ h • b (y + h • z)) 0‖ := by
+    simpa using norm_le_sqrt_choose_mul_norm_alternatingFormEquiv
+      ((alternatingFormEquiv V 2).symm (-extDeriv (fun z ↦ h • b (y + h • z)) 0))
+  rw [hblow, norm_smul, Real.norm_of_nonneg (sq_nonneg h)] at h1
   rw [le_div_iff₀ (by positivity), mul_comm]
-  exact h1.trans (mul_le_mul_of_nonneg_left hA hK₀0)
+  exact h1.trans (mul_le_mul_of_nonneg_left hA (Real.sqrt_nonneg _))
 
 variable {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
@@ -268,8 +268,11 @@ private theorem defectMeasure_rescale_le {α : V → ℂ} {x : V} {h r h' r' s C
   have hrad : s⁻¹ * σ / h = σ / h' := by
     rw [← hsh]
     field_simp
-  rw [preimage_add_smul_closedBall hh', ← hrad] at e1
-  rw [preimage_add_smul_closedBall hh] at e2
+  have hpre {c : ℝ} (hc : 0 < c) (p : V) (t : ℝ) :
+      (fun z ↦ p + c • z) ⁻¹' closedBall p t = closedBall 0 (t / c) := by
+    rw [← preimage_add_smul_closedBall p hc.ne' (t / c), abs_of_pos hc, mul_div_cancel₀ _ hc.ne']
+  rw [hpre hh', ← hrad] at e1
+  rw [hpre hh] at e2
   have hα0 (z : V) : ![fun y ↦ α (s⁻¹ • y), fun _ ↦ 0] 0 (s • x + h' • z) = α (x + h • z) := by
     simp [inv_smul_add_smul_eq hs.ne' hsh]
   have hα1 (y : V) : ![fun y ↦ α (s⁻¹ • y), fun _ ↦ (0 : ℂ)] 1 y = 0 := by simp
@@ -279,12 +282,9 @@ private theorem defectMeasure_rescale_le {α : V → ℂ} {x : V} {h r h' r' s C
   -- The smallest admissible radius scales with `h`: `c₀ / √r ≤ σ / s`.
   have hc₀ : c₀ / √r ≤ s⁻¹ * σ := by
     have hsr : √r = √r' * s := by
-      have h1 := sqrt_mul_eq_of_sq_mul_eq hh hr
-      have h2 := sqrt_mul_eq_of_sq_mul_eq hh' hr'
-      rw [← hsh] at h1
-      have h3 : (√r * s⁻¹ - √r') * h' = 0 := by linear_combination h1 - h2
-      have h4 : √r * s⁻¹ = √r' := sub_eq_zero.1 ((mul_eq_zero.1 h3).resolve_right hh'.ne')
-      rw [← h4, mul_assoc, inv_mul_cancel₀ hs.ne', mul_one]
+      rw [← mul_left_inj' hh.ne', sqrt_mul_eq_of_sq_mul_eq hh hr, ← hsh,
+        ← sqrt_mul_eq_of_sq_mul_eq hh' hr']
+      field_simp
     rw [hsr, div_mul_eq_div_div, div_eq_mul_inv _ s, mul_comm s⁻¹ σ]
     exact mul_le_mul_of_nonneg_right hσ (inv_nonneg.2 hs.le)
   have ha' : ENNReal.ofReal (8 * h' ^ 2 / h' ^ 4) ≠ 0 := by
@@ -417,22 +417,20 @@ theorem exists_pos_forall_norm_covariantPhaseForm_le_mul_exp_of_add_hodgeStar_eq
   obtain ⟨θ, hθ, hlow⟩ :=
     exists_pos_forall_le_norm_sq_of_forall_mem_ball_ne_zero_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃
       h₂ hρ hu₀ hu₀₁ μ A B (C := C) (c₀ := c₀) hϱ
-  set B₁ := max (B 1 1) 1
+  set B₁ := max (B 1 1) 1 with hB₁
   refine ⟨2 * B₁ * Real.exp (8 / 3) / √θ, by positivity, √θ / 4, by positivity,
     fun {h r b α z R} hh hr hb hα hD hF hA hB hdef hR hzero ↦ ?_⟩
   have hr0 : 0 < r := by nlinarith [sq_nonneg h]
-  have hθα (y : V) (hy : y ∈ ball z R) : θ ≤ ‖α y‖ ^ 2 :=
-    hlow hh hr hb hα hD hF (hA y) (hB y) (hdef y) fun y' hy' ↦ hzero y' <|
-      ball_subset_ball' (by rw [mem_ball] at hy; linarith [dist_comm y z]) hy'
-  have hM (y : V) : ‖covariantDeriv b α y‖ ≤ B₁ / h :=
-    (norm_covariantDeriv_le_div hh (hB y 1 1 0 (mem_ball_self one_pos))).trans
-      (div_le_div_of_nonneg_right (le_max_left _ _) hh.le)
+  have hθα := le_norm_sq_of_forall_mem_ball_add_ne_zero
+    (fun x ↦ hlow hh hr hb hα hD hF (hA x) (hB x) (hdef x)) hzero
   have hc : 0 < √(r / 2 * θ) := Real.sqrt_pos.2 (by positivity)
   have hdecay := norm_covariantPhaseForm_le_mul_exp_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂ hρ
     hu₀ hu₀₁ hr0.le isOpen_univ (hα.of_le (by simp)).contDiffOn (fun y _ ↦ hD y)
     (fun y _ ↦ hF y) hR (subset_univ _) hθ (k := √(r / 2 * θ) / 2) (by positivity)
-    (by linarith) (Real.sq_sqrt (by positivity)).le hθα (fun y _ ↦ hM y)
-  rw [exp_decayRate_eq hh hr hθ] at hdecay
+    (by linarith) (Real.sq_sqrt (by positivity)).le
+    (fun y hy ↦ hθα y (ball_subset_closedBall hy))
+    (fun y _ ↦ norm_covariantDeriv_le_max_div hh hB y)
+  rw [exp_decayRate_eq hh hr hθ, ← hB₁] at hdecay
   refine hdecay.trans (le_of_eq ?_)
   have : 0 < √θ := Real.sqrt_pos.2 hθ
   field_simp
@@ -465,24 +463,22 @@ theorem exists_pos_forall_norm_covariantDeriv_le_mul_exp_of_add_hodgeStar_eq
     exists_pos_forall_le_norm_sq_of_forall_mem_ball_ne_zero_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃
       h₂ hρ hu₀ hu₀₁ μ A B (C := C) (c₀ := c₀) hϱ
   set B₀ := max (B 0 1) 1
-  set B₁ := max (B 1 1) 1
+  set B₁ := max (B 1 1) 1 with hB₁
   refine ⟨4 * B₁ * B₀ * Real.exp (8 / 3) / √θ, by positivity, √θ / 4, by positivity,
     fun {h r b α z R} hh hr hb hα hD hF hA hB hdef hR hzero ↦ ?_⟩
   have hr0 : 0 < r := by nlinarith [sq_nonneg h]
-  have hθα (y : V) (hy : y ∈ ball z R) : θ ≤ ‖α y‖ ^ 2 :=
-    hlow hh hr hb hα hD hF (hA y) (hB y) (hdef y) fun y' hy' ↦ hzero y' <|
-      ball_subset_ball' (by rw [mem_ball] at hy; linarith [dist_comm y z]) hy'
-  have hM (y : V) : ‖covariantDeriv b α y‖ ≤ B₁ / h :=
-    (norm_covariantDeriv_le_div hh (hB y 1 1 0 (mem_ball_self one_pos))).trans
-      (div_le_div_of_nonneg_right (le_max_left _ _) hh.le)
+  have hθα := le_norm_sq_of_forall_mem_ball_add_ne_zero
+    (fun x ↦ hlow hh hr hb hα hD hF (hA x) (hB x) (hdef x)) hzero
   have hαz : ‖α z‖ ≤ B₀ :=
     (by simpa using hB z 0 1 0 (mem_ball_self one_pos) : ‖α z‖ ≤ B 0 1).trans (le_max_left _ _)
   have hc : 0 < √(r / 2 * θ) := Real.sqrt_pos.2 (by positivity)
   have hdecay := norm_covariantDeriv_le_mul_exp_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂ hρ
     hu₀ hu₀₁ hr0.le isOpen_univ (hα.of_le (by simp)).contDiffOn (fun y _ ↦ hD y)
     (fun y _ ↦ hF y) hR (subset_univ _) hθ (k := √(r / 2 * θ) / 2) (by positivity)
-    (by linarith) (Real.sq_sqrt (by positivity)).le hθα (fun y _ ↦ hM y)
-  rw [exp_decayRate_eq hh hr hθ] at hdecay
+    (by linarith) (Real.sq_sqrt (by positivity)).le
+    (fun y hy ↦ hθα y (ball_subset_closedBall hy))
+    (fun y _ ↦ norm_covariantDeriv_le_max_div hh hB y)
+  rw [exp_decayRate_eq hh hr hθ, ← hB₁] at hdecay
   have : 0 < √θ := Real.sqrt_pos.2 hθ
   calc ‖covariantDeriv b α z‖
       ≤ 4 * (B₁ / h) / √θ * ‖α z‖ * (Real.exp (8 / 3) * Real.exp (-(√θ / 4 * R / h))) := hdecay
@@ -518,9 +514,8 @@ theorem exists_pos_forall_one_sub_norm_sq_le_mul_exp_of_add_hodgeStar_eq
   refine ⟨2 * max (-Real.log θ) 1 * Real.exp (8 / 3), by positivity, √θ / 4, by positivity,
     fun {h r b α z R} hh hr hb hα hD hF hA hB hdef hα₁ hR hzero ↦ ?_⟩
   have hr0 : 0 < r := by nlinarith [sq_nonneg h]
-  have hθα (y : V) (hy : y ∈ closedBall z R) : θ ≤ ‖α y‖ ^ 2 :=
-    hlow hh hr hb hα hD hF (hA y) (hB y) (hdef y) fun y' hy' ↦ hzero y' <|
-      ball_subset_ball' (by rw [mem_closedBall] at hy; linarith [dist_comm y z]) hy'
+  have hθα := le_norm_sq_of_forall_mem_ball_add_ne_zero
+    (fun x ↦ hlow hh hr hb hα hD hF (hA x) (hB x) (hdef x)) hzero
   have hc : 0 < √(r / 2 * θ) := Real.sqrt_pos.2 (by positivity)
   have hdecay := one_sub_norm_sq_le_two_mul_mul_exp_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂ hρ
     hu₀ hu₀₁ hr0.le isOpen_univ (hα.of_le (by simp)).contDiffOn (fun y _ ↦ hD y)
@@ -560,17 +555,16 @@ theorem exists_pos_forall_norm_le_mul_exp_of_add_hodgeStar_eq
   obtain ⟨θ, hθ, hlow⟩ :=
     exists_pos_forall_le_norm_sq_of_forall_mem_ball_ne_zero_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃
       h₂ hρ hu₀ hu₀₁ μ A B (C := C) (c₀ := c₀) hϱ
-  obtain ⟨K₀, hK₀, hK₀ω⟩ := exists_norm_alternatingFormEquiv_symm_le (V := V)
+  set K₀ := √((finrank ℝ V).choose 2)
   set A₀ := max (A 0 1) 0
   refine ⟨√2 * (max (-Real.log θ) 1 / 4 + 2 * (K₀ * A₀)) * Real.exp (8 / 3), by positivity,
     √θ / 4, by positivity, fun {h r b α z R} hh hr hb hα hD hF hA hB hdef hα₁ hR hzero ↦ ?_⟩
   have hr0 : 0 < r := by nlinarith [sq_nonneg h]
-  have hθα (y : V) (hy : y ∈ closedBall z R) : θ ≤ ‖α y‖ ^ 2 :=
-    hlow hh hr hb hα hD hF (hA y) (hB y) (hdef y) fun y' hy' ↦ hzero y' <|
-      ball_subset_ball' (by rw [mem_closedBall] at hy; linarith [dist_comm y z]) hy'
+  have hθα := le_norm_sq_of_forall_mem_ball_add_ne_zero
+    (fun x ↦ hlow hh hr hb hα hD hF (hA x) (hB x) (hdef x)) hzero
   have hMF (y : V) : ‖(alternatingFormEquiv V 2).symm (-extDeriv b y)‖ ≤ K₀ * A₀ / h ^ 2 :=
-    (norm_le_div_sq_of_norm_iteratedFDeriv_le hh hK₀ω
-      ((hA y 0 1 0 (mem_ball_self one_pos)).trans (le_max_left _ _)) hK₀)
+    norm_le_div_sq_of_norm_iteratedFDeriv_le hh
+      ((hA y 0 1 0 (mem_ball_self one_pos)).trans (le_max_left _ _))
   have hc : 0 < √(r / 2 * θ) := Real.sqrt_pos.2 (by positivity)
   have hdecay := norm_le_mul_exp_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂ hρ
     hu₀ hu₀₁ hr0.le isOpen_univ (hb.of_le (by simp)).contDiffOn (hα.of_le (by simp)).contDiffOn

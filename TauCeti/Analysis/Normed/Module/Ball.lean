@@ -32,6 +32,8 @@ scalars and their action. Balls and closed balls require `0 < ‖c‖`; spheres 
 pulls `Metric.ball (c • x) (‖c‖ * r)` back to `Metric.ball x r`
 (`TauCeti.preimage_smul_ball_smul_norm`).
 
+For `r ≠ 0`, the blow-up map `y ↦ x + r • y` pulls `closedBall x (|r| * ρ)` back to
+`closedBall 0 ρ` (`TauCeti.preimage_add_smul_closedBall`).
 Sets that agree on `ball x (r * R)` have preimages under the blow-up map `y ↦ x + r • y`,
 `r > 0`, that agree on `ball 0 R` (`TauCeti.preimage_add_smul_inter_ball_eq`), and hence the same
 symmetric difference with any set inside it (`TauCeti.preimage_add_smul_symmDiff_inter_eq`).
@@ -153,6 +155,13 @@ section Locality
 open scoped symmDiff
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {x : E} {r R : ℝ}
+
+/-- The blow-up map `y ↦ x + r • y`, `r ≠ 0`, pulls `Metric.closedBall x (|r| * ρ)` back to
+`Metric.closedBall 0 ρ`. -/
+theorem preimage_add_smul_closedBall (x : E) (hr : r ≠ 0) (ρ : ℝ) :
+    (fun y ↦ x + r • y) ⁻¹' Metric.closedBall x (|r| * ρ) = Metric.closedBall 0 ρ := by
+  simpa [vadd_eq_add, add_comm, Real.norm_eq_abs] using
+    preimage_smul_vadd_closedBall x (c := r) (norm_pos_iff.2 hr) ρ
 
 /-- Sets that agree on `Metric.ball x (r * R)` have preimages under `y ↦ x + r • y`, `r > 0`, that
 agree on `Metric.ball 0 R`. -/
