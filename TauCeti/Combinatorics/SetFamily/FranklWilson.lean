@@ -12,6 +12,8 @@ public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Algebra.Algebra.Operations
+import Mathlib.Algebra.Algebra.Pi
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -179,22 +181,18 @@ private lemma multilinearSubmodule_mono {R : Type*} [CommRing R] {d₁ d₂ : �
 private lemma mul_mem_multilinearSubmodule {R : Type*} [CommRing R] {f g : Finset α → R}
     {d₁ d₂ : ℕ} (hf : f ∈ multilinearSubmodule R α d₁) (hg : g ∈ multilinearSubmodule R α d₂) :
     f * g ∈ multilinearSubmodule R α (d₁ + d₂) := by
-  refine Submodule.span_induction (p := fun f _ ↦ f * g ∈ multilinearSubmodule R α (d₁ + d₂))
-    ?_ (by simp) (fun _ _ _ _ ha hb ↦ by rw [add_mul]; exact add_mem ha hb)
-    (fun r _ _ ha ↦ by rw [smul_mul_assoc]; exact Submodule.smul_mem _ r ha) hf
-  rintro _ ⟨I, hI, rfl⟩
-  simp only [mem_coe, mem_biUnion, mem_range, mem_powersetCard, subset_univ, true_and] at hI
-  obtain ⟨i, hi, hIi⟩ := hI
-  refine Submodule.span_induction
-    (p := fun g _ ↦ multilinearMonomial R I * g ∈ multilinearSubmodule R α (d₁ + d₂))
-    ?_ (by simp) (fun _ _ _ _ ha hb ↦ by rw [mul_add]; exact add_mem ha hb)
-    (fun r _ _ ha ↦ by rw [mul_smul_comm]; exact Submodule.smul_mem _ r ha) hg
-  rintro _ ⟨J, hJ, rfl⟩
-  simp only [mem_coe, mem_biUnion, mem_range, mem_powersetCard, subset_univ, true_and] at hJ
-  obtain ⟨j, hj, hJj⟩ := hJ
-  rw [multilinearMonomial_mul]
-  exact multilinearMonomial_mem_multilinearSubmodule
-    ((card_union_le I J).trans (by rw [hIi, hJj]; omega))
+  have hle : multilinearSubmodule R α d₁ * multilinearSubmodule R α d₂ ≤
+      multilinearSubmodule R α (d₁ + d₂) := by
+    rw [multilinearSubmodule, multilinearSubmodule, Submodule.span_mul_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨I, hI, rfl⟩, _, ⟨J, hJ, rfl⟩, rfl⟩
+    simp only [mem_coe, mem_biUnion, mem_range, mem_powersetCard, subset_univ, true_and] at hI hJ
+    obtain ⟨i, hi, hIi⟩ := hI
+    obtain ⟨j, hj, hJj⟩ := hJ
+    dsimp only
+    rw [multilinearMonomial_mul]
+    exact multilinearMonomial_mem_multilinearSubmodule
+      ((card_union_le I J).trans (by rw [hIi, hJj]; omega))
+  exact hle (Submodule.mul_mem_mul hf hg)
 
 private lemma prod_mem_multilinearSubmodule {R : Type*} [CommRing R] {ι : Type*} (s : Finset ι)
     (f : ι → Finset α → R) (hf : ∀ i ∈ s, f i ∈ multilinearSubmodule R α 1) :
@@ -230,15 +228,12 @@ private lemma prod_card_inter_sub_mem_multilinearSubmodule {R : Type*} [CommRing
 private lemma finrank_multilinearSubmodule_le (R : Type*) [CommRing R] [Nontrivial R] (d : ℕ) :
     Module.finrank R (multilinearSubmodule R α d) ≤
       ∑ i ∈ range (d + 1), (Fintype.card α).choose i := by
-  have hfin : (((range (d + 1)).biUnion fun i ↦ (univ : Finset α).powersetCard i) :
-      Set (Finset α)).Finite := Finset.finite_toSet _
-  unfold multilinearSubmodule
-  have hle := finrank_span_le_ncard (R := R)
-    ((multilinearMonomial R) ''
-      (((range (d + 1)).biUnion fun i ↦ (univ : Finset α).powersetCard i) : Set (Finset α)))
-    (hfin.image (multilinearMonomial R))
-  refine hle.trans ((Set.ncard_image_le hfin).trans ?_)
-  rw [Set.ncard_coe_finset, card_biUnion (fun i _ j _ hij ↦ disjoint_powersetCard_of_ne hij _ _)]
+  let S : Finset (Finset α) := (range (d + 1)).biUnion fun i ↦ (univ : Finset α).powersetCard i
+  have hle : Module.finrank R (multilinearSubmodule R α d) ≤ Fintype.card S := by
+    rw [multilinearSubmodule, Set.image_eq_range]
+    exact finrank_range_le_card (R := R) fun I : S ↦ multilinearMonomial R I.val
+  refine hle.trans ?_
+  rw [Fintype.card_coe, card_biUnion (fun i _ j _ hij ↦ disjoint_powersetCard_of_ne hij _ _)]
   simp only [card_powersetCard, card_univ, le_refl]
 
 private lemma card_le_sum_choose_of_linearIndependent {R : Type*} [CommRing R] [Nontrivial R]
