@@ -36,6 +36,8 @@ orthogonal families; the latter puts two commuting decompositions over a common 
 * `CompleteOrthogonalIdempotents.sum_mul_pow`: `(∑ i, a i * e i) ^ n = ∑ i, a i ^ n * e i`.
 * `CompleteOrthogonalIdempotents.sum_fiberwise`: the sums `∑ i with g i = k, e i` over the fibres
   of `g` form a complete orthogonal family.
+* `CompleteOrthogonalIdempotents.sum_fiberwise_of_maps_to`: the same, indexed by any finite set `t`
+  containing the values of `g`.
 * `CompleteOrthogonalIdempotents.mul_of_commute`: the products `e i * f j` of two commuting
   complete orthogonal families form a complete orthogonal family.
 * `TauCeti.sum_smul_add_sum_smul_eq_sum_smul_mul`: if `∑ i, e i = 1` and `∑ j, f j = 1`, two
@@ -90,6 +92,17 @@ theorem sum_fiberwise [DecidableEq κ] (he : CompleteOrthogonalIdempotents e) (g
     CompleteOrthogonalIdempotents fun k ↦ ∑ i with g i = k, e i where
   __ := he.toOrthogonalIdempotents.sum_fiberwise g
   complete := by rw [Finset.sum_fiberwise, he.complete]
+
+omit [Fintype κ] in
+/-- Summing a complete orthogonal family of idempotents over the fibres of a map `g` which takes
+values in a finite set `t` gives a complete orthogonal family of idempotents indexed by `t`. -/
+theorem sum_fiberwise_of_maps_to [DecidableEq κ] (he : CompleteOrthogonalIdempotents e)
+    {g : ι → κ} {t : Finset κ} (h : ∀ i, g i ∈ t) :
+    CompleteOrthogonalIdempotents fun k : t ↦ ∑ i with g i = k, e i where
+  __ := (he.toOrthogonalIdempotents.sum_fiberwise g).embedding (.subtype _)
+  complete := by
+    rw [Finset.sum_coe_sort t fun k ↦ ∑ i with g i = k, e i,
+      Finset.sum_fiberwise_of_maps_to fun i _ ↦ h i, he.complete]
 
 /-- The pairwise products `e i * f j` of two complete orthogonal families of idempotents which
 commute with each other form a complete orthogonal family of idempotents indexed by pairs. -/
