@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.EmbeddingIndepen
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
 import TauCeti.FieldTheory.Normal.Embeddings
-import TauCeti.GroupTheory.SpecificGroups.KleinFour
+import TauCeti.GroupTheory.FiniteAbelian.ElementProduct
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ProjectionFormula
 
 /-!
@@ -1045,7 +1045,8 @@ private theorem sum_sum_out_smul_embeddingTorsionCoeff [Fintype W.toAffine.f.Fac
       (fun i ↦ embeddingTorsionCoeff W i.1 i.2) (fun S ↦ (S : W.TorsionCoeff 2))
       (fun _ ↦ rfl),
     ← Finset.sum_subtype {S | S ≠ 0} (fun _ ↦ by simp) (fun S ↦ S), Finset.sum_filter_ne_zero]
-  exact IsAddKleinFour.sum_univ_eq_zero
+  exact AddCommGroup.sum_univ_eq_zero_iff.2
+    (by simp [IsAddKleinFour.add_self, ← Nat.card_eq_two_iff' (0 : W.TorsionCoeff 2)])
 
 /-- The norm class of a square class of the étale algebra is the product of the norm classes of
 its components at the field factors. -/
