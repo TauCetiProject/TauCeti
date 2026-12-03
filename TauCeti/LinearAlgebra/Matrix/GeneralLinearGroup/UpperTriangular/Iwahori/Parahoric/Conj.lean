@@ -12,17 +12,20 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalize
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
-# Monomial conjugation between parahoric subgroups of `GL_m(K)`
+# Valuation characterization and monomial conjugation for parahoric subgroups of `GL_m(K)`
 
 Over a field `K` with valuation subring `A` and maximal ideal `𝔪 = IsLocalRing.maximalIdeal A`,
-combining the entry formula `TauCeti.coe_permutationGL_mul_diagGL_inv_mul_mul_apply` with the
-integral-lifting criterion between `GL m A` and `GL m K` yields a general valuation criterion for
-monomial conjugation into the image of `TauCeti.parahoricSubgroup τ 𝔪`, a uniformizer criterion
-between two parahoric subgroups, and the parahoric descent conjugation by
-`diagGL (Pi.mulSingle i ϖ⁻¹)`.
+combining the integral-lifting criterion between `GL m A` and `GL m K` with the entry formula
+`TauCeti.coe_permutationGL_mul_diagGL_inv_mul_mul_apply` yields the valuation criterion for
+membership in the image of `TauCeti.parahoricSubgroup τ 𝔪`, a general valuation criterion for
+monomial conjugation into a parahoric subgroup, a uniformizer criterion between two parahoric
+subgroups, and diagonal conjugations by `diagGL (Pi.mulSingle i ϖ⁻¹)` and
+`diagGL (Pi.mulSingle b ϖ)`.
 
 ## Main declarations
 
+* `TauCeti.mem_map_parahoricSubgroup_iff`: valuation criterion for membership in the image of
+  `TauCeti.parahoricSubgroup τ 𝔪` in `GL_m(K)`.
 * `ValuationSubring.permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup`: valuation
   criterion for conjugation by `permutationGL σ * diagGL t` into the image of
   `TauCeti.parahoricSubgroup τ 𝔪`.
@@ -35,12 +38,16 @@ between two parahoric subgroups, and the parahoric descent conjugation by
   obtained from it by moving index `i` to the bottom of the order (off-diagonal `i`-th row in `𝔪`,
   `i`-th column unconstrained, and remaining entries keeping the `OrderDual.toDual (min · i)`
   conditions).
+* `ValuationSubring.conj_diagGL_mulSingle_mem_map_parahoricSubgroup`: conjugating an element of the
+  line-stabilizer parahoric subgroup at an index `b` whose `b`-row vanishes off `(b, b)` by
+  `diagGL (Pi.mulSingle b ϖ)` (`v ϖ ≤ 1`) keeps it in the line-stabilizer parahoric subgroup.
 
 ## References
 
 * Adapted from `New.conj_monomial_mem_blockParahoric_of_mem` and `New.conj_monomial_apply_self_mem`
   in `src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` and
-  `New.conj_diagGL_mulSingle_mem_blockParahoric` in
+  `New.conj_diagGL_mulSingle_mem_blockParahoric` and
+  `New.Patching.conj_diagGL_mulSingle_zero_mem_blockParahoric` in
   `src/Lib/LocalGL/Iwahori/SphericalExponents.lean` of grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), generalized from
   `GL_N` over a `ℤᵐ⁰`-valued field with `log` bounds to an arbitrary field `K`, valuation subring
@@ -56,6 +63,29 @@ namespace ValuationSubring
 open TauCeti
 
 variable {K : Type*} [Field K] (A : ValuationSubring K)
+
+/-- **Valuation criterion for membership in a parahoric subgroup of `GL_m(K)`.** An invertible
+matrix `g : GL m K` lies in the image of `parahoricSubgroup τ (maximalIdeal A)` if and only if all
+of its entries have valuation at most `1`, its entries `(i, j)` with `τ i < τ j` have valuation
+strictly less than `1`, and its determinant has valuation `1`. -/
+theorem _root_.TauCeti.mem_map_parahoricSubgroup_iff {m α : Type*} [Fintype m] [DecidableEq m]
+    [LinearOrder α] {τ : m → α} {g : GL m K} :
+    g ∈ (parahoricSubgroup τ (IsLocalRing.maximalIdeal A)).map
+      (GeneralLinearGroup.map (algebraMap A K)) ↔
+      (∀ i j : m, A.valuation ((g : Matrix m m K) i j) ≤ 1) ∧
+      (∀ i j : m, τ i < τ j → A.valuation ((g : Matrix m m K) i j) < 1) ∧
+      A.valuation (g : Matrix m m K).det = 1 := by
+  refine ⟨?_, fun ⟨h1, hlow, hdet⟩ ↦ ?_⟩
+  · rintro ⟨k, hk, rfl⟩
+    exact ⟨fun i j ↦ A.valuation_le_one _,
+      fun i j hij ↦ (A.valuation_lt_one_iff _).mp ((mem_parahoricSubgroup _ _).mp hk i j hij),
+      A.valuation_det_map_eq_one k⟩
+  · obtain ⟨k, hk⟩ := A.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one h1 hdet
+    refine Subgroup.mem_map.mpr ⟨k, (mem_parahoricSubgroup _ _).mpr fun i j hij ↦ ?_, hk⟩
+    have hentry : (((k : Matrix m m A) i j : A) : K) = (g : Matrix m m K) i j := by
+      simpa using congr_fun₂ (congrArg (fun x : GL m K ↦ (x : Matrix m m K)) hk) i j
+    rw [A.valuation_lt_one_iff, hentry]
+    exact hlow i j hij
 
 /-- Valuation criterion for a monomial conjugate `(permutationGL σ * diagGL t)⁻¹ * g *
 (permutationGL σ * diagGL t)` to lie in the image of `TauCeti.parahoricSubgroup τ (maximalIdeal A)`
@@ -78,23 +108,16 @@ theorem permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup {m α : T
       (A.valuation ((g : Matrix m m K) (σ a) (σ b)) * A.valuation (t b : K)) := by
     rw [coe_permutationGL_mul_diagGL_inv_mul_mul_apply, map_mul, map_mul,
       Units.val_inv_eq_inv_val, map_inv₀, mul_assoc]
-  have hc_le (a b : m) : A.valuation ((c : Matrix m m K) a b) ≤ 1 := by
-    rw [hval]
+  rw [mem_map_parahoricSubgroup_iff]
+  refine ⟨fun a b ↦ ?_, fun a b hab ↦ ?_, ?_⟩
+  · rw [hval]
     exact (inv_mul_le_iff₀ (pos_iff_ne_zero.mpr (by simp))).mpr (by simpa using hint a b)
-  have hcdet : A.valuation (c : Matrix m m K).det = 1 := by
-    have hcdet' : GeneralLinearGroup.det c = GeneralLinearGroup.det g := by
+  · rw [hval, inv_mul_lt_iff₀ (pos_iff_ne_zero.mpr (by simp))]; simpa using hlow a b hab
+  · have hcdet' : GeneralLinearGroup.det c = GeneralLinearGroup.det g := by
       simp only [c, map_mul, map_inv, mul_right_comm _ (GeneralLinearGroup.det g), inv_mul_cancel,
         one_mul]
     have hcdet_eq : (c : Matrix m m K).det = (g : Matrix m m K).det := congrArg Units.val hcdet'
     rw [hcdet_eq, hdet]
-  obtain ⟨k, hk⟩ := A.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one hc_le hcdet
-  refine Subgroup.mem_map.mpr ⟨k, (mem_parahoricSubgroup ..).mpr fun a b hab ↦ ?_, hk⟩
-  rw [A.valuation_lt_one_iff]
-  have hlt : A.valuation ((c : Matrix m m K) a b) < 1 := by
-    rw [hval, inv_mul_lt_iff₀ (pos_iff_ne_zero.mpr (by simp))]; simpa using hlow a b hab
-  have hentry : (((k : Matrix m m A) a b : A) : K) = (c : Matrix m m K) a b := by
-    simpa using congr_fun₂ (congrArg (fun x : GL m K ↦ (x : Matrix m m K)) hk) a b
-  simpa [hentry] using hlt
 
 /-- **Uniformizer criterion for monomial conjugation between parahoric subgroups.** Given a
 uniformizer `ϖ : Kˣ` of `A` and `g` in the image of `parahoricSubgroup τ₂ (maximalIdeal A)`, the
@@ -199,5 +222,41 @@ theorem conj_diagGL_mulSingle_inv_mem_map_parahoricSubgroup
           simp [ha, hlt, hnlt, Units.val_inv_eq_inv_val, map_inv₀]
         · have hiff : τ₂ a < τ₂ b ↔ τ₁ a < τ₁ b := by simp [τ₁, τ₂, ha, hb]
           simp [ha, hb, hiff]
+
+/-- **Conjugation in the line-stabilizer parahoric.** Let `A` be a valuation subring of `K`, `m` a
+finite index type with decidable equality, `b : m`, and `ϖ : Kˣ` with `A.valuation ϖ ≤ 1`. If `g`
+lies in the image in `GL m K` of the line-stabilizer parahoric subgroup
+`parahoricSubgroup (fun i ↦ decide (i = b)) (maximalIdeal A)` and its `b`-row vanishes off `(b, b)`,
+then `(diagGL (Pi.mulSingle b ϖ))⁻¹ * g * diagGL (Pi.mulSingle b ϖ)` again lies in that parahoric
+subgroup. -/
+theorem conj_diagGL_mulSingle_mem_map_parahoricSubgroup
+    {m : Type*} [Fintype m] [DecidableEq m] (b : m)
+    {ϖ : Kˣ} (hϖ : A.valuation (ϖ : K) ≤ 1) {g : GL m K}
+    (hg : g ∈ (parahoricSubgroup (fun i : m ↦ decide (i = b)) (IsLocalRing.maximalIdeal A)).map
+      (GeneralLinearGroup.map (algebraMap A K)))
+    (hrow : ∀ j ≠ b, (g : Matrix m m K) b j = 0) :
+    (diagGL (Pi.mulSingle b ϖ))⁻¹ * g * diagGL (Pi.mulSingle b ϖ) ∈
+      (parahoricSubgroup (fun i : m ↦ decide (i = b)) (IsLocalRing.maximalIdeal A)).map
+        (GeneralLinearGroup.map (algebraMap A K)) := by
+  obtain ⟨k, hk, rfl⟩ := Subgroup.mem_map.mp hg
+  rw [mem_parahoricSubgroup] at hk
+  simpa only [map_one, one_mul] using
+    A.permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup (fun i : m ↦ decide (i = b)) 1
+      (Pi.mulSingle b ϖ) (A.valuation_det_map_eq_one k)
+      (fun i j ↦ by
+        rcases eq_or_ne b i with rfl | hi <;> rcases eq_or_ne b j with rfl | hj
+        · simpa using mul_le_of_le_one_left'
+            ((A.valuation_le_one_iff _).mpr ((k : Matrix m m A) b b).prop)
+        · have h0 : ((k : Matrix m m A) b j : K) = 0 := by simpa using hrow j hj.symm
+          simp [h0]
+        · simpa [hi.symm] using mul_le_one'
+            ((A.valuation_lt_one_iff _).mp (hk i b (by simp [hi.symm]))).le hϖ
+        · simp [hi.symm, hj.symm])
+      (fun i j hij ↦ by
+        have hi : i ≠ b := by contrapose! hij; simp [hij]
+        have hj : j = b := by by_contra hne; simp [hi, hne] at hij
+        subst hj
+        simpa [hi] using (mul_le_of_le_one_right' hϖ).trans_lt
+          ((A.valuation_lt_one_iff _).mp (hk i j hij)))
 
 end ValuationSubring
