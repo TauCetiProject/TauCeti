@@ -149,8 +149,7 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_continuati
   have hω := h₀.isNondegenerate
   have : T2Space M := .of_injective_continuous he_inj
     (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
-  -- The structures of the family with every neck at `c₀`, extended by `J₀` off `S`, are `C²`
-  -- jointly in the domain point of `S` and the target point.
+  -- The structures of the family with every neck at `c₀`, extended by `J₀` off `S`.
   let Jf : ℝ × ℝ → SmoothAlmostComplexStructure I M := fun z ↦
     if hz : z ∈ thricePuncturedSphereReal then
       h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
@@ -160,18 +159,13 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_continuati
       Jf z = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
         ⟨equivRealProdCLM.symm z, hz⟩ :=
     dite_eq_left hz
-  have hJs (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) (x : M) :=
-    (h₀.contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s
-      (P := ℝ) (L := fun _ _ ↦ c₀) contDiff_const (Jf := fun q ↦ Jf q.2)
-      (fun q hq ↦ hJf q.2 hq) (q := (0, z)) hz x).comp (z, x)
-      ((((contDiff_const (c := (0 : ℝ))).prodMk contDiff_id).contMDiff.comp
-        contMDiff_fst).prodMk contMDiff_snd).contMDiffAt
   obtain ⟨ν, hν, hbub⟩ :=
     hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_ofReal_of_tendsto (U := U)
       (J := fun z ↦ (Jf z).almostComplexStructureAt) isCompact_univ (fun x _ ↦ he x)
       he_inj.injOn
-      (fun x _ ↦ ((contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2) (J := Jf)
-        hJs x).mono (prod_mono hUS subset_rfl)).of_le one_le_two)
+      (fun x _ ↦ ((h₀.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex
+        J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s (fun _ ↦ c₀) hJf x).mono
+          (prod_mono hUS subset_rfl)).of_le one_le_two)
       (fun x _ ↦ hXs x) (fun x _ ↦ hXt x)
       (fun z hz x ↦ hω.tames_iff.1 (by
         rw [hJf z (hUS hz)]
@@ -276,10 +270,9 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_pants (h�
     h₀.pairOfPantsContinuationAlmostComplex_eq_pairOfPantsAlmostComplex_of_forall_le J₁ J₂ hJ₁ hJ₂
       fun q ↦ ((mem_truncation.1 (hD₀T hzD)).2.2 q).trans (hL₀ q)
   -- On `S` the Hamiltonian vector fields of the pair-of-pants perturbation are `C¹` in every chart.
-  have hX (w : ℂ) (α : M) := (h₀.isNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt
-    (n := 1) (U := thricePuncturedSphereReal) (fun z hz x ↦
-      (contMDiffAt_uncurry_pairOfPantsPerturbation hG hGs hz x w).of_le (by norm_num)) α).mono
-    (prod_mono hD₀S subset_rfl)
+  have hX (w : ℂ) (α : M) :=
+    ((h₀.isNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hG hGs
+      w α).mono (prod_mono hD₀S subset_rfl)).of_le one_le_two
   obtain ⟨ν, hν, hbub⟩ :=
     exists_pos_forall_exists_rescale_lintegral_eval₂_le_continuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂
       hJ₁p hJ₂p hJ₁s hJ₂s T hD₀S (hX 1) (hX Complex.I) he he_inj hκ

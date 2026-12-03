@@ -52,7 +52,10 @@ applies once its hypotheses are checked for the family.
   that open set, so that any extension of the family off `S` is `C²` at the points of `S`:
   `TauCeti.SmoothTwoForm.Compatible.contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex`),
   hence `C²` read in the charts of `M`
-  (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt`), and they are tame.
+  (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt`; for fixed neck
+  positions, in the namespace `TauCeti.SmoothTwoForm.Compatible`,
+  `contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex`), and they are
+  tame.
 
 The almost complex structures `J_p(z, x)` of the general theorem are any family tamed by `ω` on `S`
 which, read in the charts of `M`, is `C²` jointly in `(p, z, y)` near the parameter and domain
@@ -427,6 +430,39 @@ theorem contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex (h₀ : σ.Compat
       (contMDiff_snd.comp contMDiff_subtypeVal) fun y ↦ y.property).congr fun y ↦ by
         rw [hJf _ y.property]
   exact (contMDiffAt_subtype_iff (U := U) (x := ⟨(q, x), hq⟩)).1 (hU _)
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The structures of the continuation family at fixed neck positions are `C²` in the charts of
+`M`.** Let `J_z` be structures on `M` indexed by the points `z` of the plane, equal at every
+`z ∈ S` to the structure of the continuation family at the fixed neck positions `L₀`. Then `J`,
+read in the chart at every point of `M`, is `C²` on `S` times the chart target. -/
+theorem contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex
+    (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
+    (hJ₁p : ∀ q, Periodic (J₁ q) 1) (hJ₂p : ∀ q, Periodic (J₂ q) 1)
+    (hJ₁s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₁ q p.1).toEndomorphism p.2)))
+    (hJ₂s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₂ q p.1).toEndomorphism p.2)))
+    (L₀ : Puncture → ℝ) {Jf : ℝ × ℝ → SmoothAlmostComplexStructure I M}
+    (hJf : ∀ z (hz : z ∈ thricePuncturedSphereReal),
+      Jf z = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L₀
+        ⟨equivRealProdCLM.symm z, hz⟩)
+    (α : M) :
+    ContDiffOn ℝ 2 (almostComplexInChartAt I α fun z ↦ (Jf z).almostComplexStructureAt)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) :=
+  -- `Jf` is the family over the parameter space `ℝ` with constant neck positions `L₀`, at the
+  -- parameter `0`.
+  contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2) (J := Jf)
+    (fun z hz x ↦ (h₀.contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁p
+      hJ₂p hJ₁s hJ₂s (P := ℝ) (L := fun _ ↦ L₀) contDiff_const (Jf := fun q ↦ Jf q.2)
+      (fun q hq ↦ hJf q.2 hq) (q := (0, z)) hz x).comp (z, x)
+      ((((contDiff_const (c := (0 : ℝ))).prodMk contDiff_id).contMDiff.comp
+        contMDiff_fst).prodMk contMDiff_snd).contMDiffAt) α
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The energy bound for the structures of the family.** The Floer energy of a solution of the
