@@ -286,7 +286,7 @@ theorem interior_timeVectorField_fiberForm {F : Type*} [NormedAddCommGroup F] [N
       rw [mfderiv_snd]
       exact congrArg Prod.snd
         (Manifold.tangentSpaceProdEquiv_symm_apply p ((1 : ℝ), (0 : TangentSpace I p.2))),
-    RoughForm.interior_zero_field, mpullback_zero, mpullback_zero]
+    RoughForm.interior_zero_field, map_zero, map_zero]
 
 /-- A fiber form vanishes whenever `T` fills its first slot:
 `σ_v(T, v₁, …, v_k) = 0` for every form `σ` on `M` preserved by `φ`. -/
