@@ -163,7 +163,8 @@ theorem eLpNorm_fourier_top_le (f : V → E) : eLpNorm (𝓕 f) ∞ volume ≤ e
     simp only [Circle.eNorm_smul]
   · have h : eLpNorm f 1 volume = ∞ := by
       by_contra h
-      exact hf (memLp_one_iff_integrable.1 (memLp_iff.2 (lt_top_iff_ne_top.2 h)))
+      exact hf (memLp_one_iff_integrable.1
+        ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (lt_top_iff_ne_top.2 h)))
     rw [h]
     exact le_top
 

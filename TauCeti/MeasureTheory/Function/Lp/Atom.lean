@@ -257,9 +257,8 @@ private theorem bochnerDualMap_toLp_eq_of_eq_atomDensity (hp : p ≠ ∞) (hA : 
     bochnerDualMap 𝕜 X μ p q (hg.toLp g) = Φ := by
   ext f
   rw [bochnerDualMap_apply_of_ae_eq hg.coeFn_toLp (ae_eq_refl _)]
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   obtain ⟨J, hJc, hfJ⟩ :=
-    ((Lp.memLp f).aefinStronglyMeasurable hp0 hp).exists_countable_ae_mem_biUnion_of_ne_zero hcov
+    ((Lp.memLp f).aefinStronglyMeasurable hp).exists_countable_ae_mem_biUnion_of_ne_zero hcov
   have := hJc.to_subtype
   simp only [biUnion_eq_iUnion] at hfJ
   have hdJ : Pairwise (Disjoint on fun i : J ↦ A i) := hd.comp_of_injective Subtype.val_injective

@@ -348,7 +348,7 @@ theorem nontrivial_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
       obtain ⟨f, g, hfg⟩ := h
       exact hfg (Lp.ext (.of_forall fun _ ↦ Subsingleton.elim _ _))
     obtain ⟨f, hf⟩ := exists_ne (0 : Lp E p μ)
-    obtain ⟨s, hs, hμs0, hμs⟩ := ((Lp.memLp f).aefinStronglyMeasurable hp0 hp)
+    obtain ⟨s, hs, hμs0, hμs⟩ := ((Lp.memLp f).aefinStronglyMeasurable hp)
       |>.exists_measurableSet_measure_pos_lt_top fun h ↦ hf (Lp.eq_zero_iff_ae_eq_zero.2 h)
     exact ⟨s, hs, hμs0.ne', hμs.ne⟩
   · rintro ⟨_, s, hs, hμs0, hμs⟩
@@ -381,7 +381,7 @@ theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top {f : α → E} (hf 
   -- A nonzero `Lᵖ` function on `s` sees a measurable set of finite positive measure in `s`.
   by_contra hne
   obtain ⟨t, ht, ht0, htfin⟩ :=
-    ((hf.restrict s).aefinStronglyMeasurable hp0 hp).exists_measurableSet_measure_pos_lt_top hne
+    ((hf.restrict s).aefinStronglyMeasurable hp).exists_measurableSet_measure_pos_lt_top hne
   rw [Measure.restrict_apply ht] at ht0 htfin
   obtain ⟨u, hut, hu, hμu⟩ := (ht.nullMeasurableSet.inter hs).exists_measurable_subset_ae_eq
   rw [← measure_congr hμu] at ht0 htfin

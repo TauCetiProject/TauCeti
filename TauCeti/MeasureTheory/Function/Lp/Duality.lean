@@ -1045,7 +1045,7 @@ theorem Lp.exists_eLpNorm_le_one_and_lt_re_inner {E : Type*} [NormedAddCommGroup
   by_contra! H
   refine hc.not_ge ?_
   -- `h` vanishes off a measurable set `t` on which `μ` is σ-finite: argue on `μ|_t`.
-  have hfin := MemLp.aefinStronglyMeasurable (Lp.memLp h) two_ne_zero ENNReal.ofNat_ne_top
+  have hfin := MemLp.aefinStronglyMeasurable (Lp.memLp h) ENNReal.ofNat_ne_top
   have ht : MeasurableSet hfin.sigmaFiniteSet := hfin.measurableSet
   have := hfin.sigmaFinite_restrict
   rw [← eLpNorm_congr_ae (indicator_ae_eq_of_restrict_compl_ae_eq_zero ht hfin.ae_eq_zero_compl),

@@ -350,7 +350,8 @@ theorem memLp_indicator_of_forall_norm_le {f : α → E} (hf : AEStronglyMeasura
 /-- The square of the norm of a function in `L^q` lies in `L^{q/2}`. -/
 theorem MemLp.norm_sq {F : Type*} [NormedAddCommGroup F] {q : NNReal} {u : α → F}
     (hu : MemLp u q μ) : MemLp (fun x ↦ ‖u x‖ ^ 2) (q / 2 : NNReal) μ := by
-  simpa [Real.rpow_two, ENNReal.coe_div] using hu.norm_rpow_div 2
+  simpa [Real.rpow_two, ENNReal.coe_div] using
+    hu.norm_rpow_div (q := 2) (Or.inr two_ne_zero) ENNReal.ofNat_ne_top
 
 /-- The `L^{q/2}` seminorm of the square of the norm of `u` is the square of its `L^q`
 seminorm. -/
