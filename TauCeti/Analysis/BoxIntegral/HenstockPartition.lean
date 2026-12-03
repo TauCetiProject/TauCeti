@@ -12,6 +12,8 @@ public import Mathlib.Analysis.BoxIntegral.Basic
 
 A gauge can prevent tags from crossing the faces of a fixed finite partition. Refinement then
 preserves the Henstock condition, allowing genuinely conditional integrals on the pieces to glue.
+`BoxIntegral.TaggedPrepartition.exists_gauge_norm_sum_le_of_tsum_le` combines local gauges
+with summable error bounds into a single gauge.
 -/
 
 public section
@@ -24,6 +26,53 @@ open scoped Topology
 open BoxIntegral
 
 namespace TauCeti.BoxIntegral
+
+/-- Local gauge estimates on boxes `K n` with allowed tags `S n` give
+a global estimate if the errors sum to at most `ε` and every tag has an eligible neighborhood. -/
+theorem _root_.BoxIntegral.TaggedPrepartition.exists_gauge_norm_sum_le_of_tsum_le
+    {ι κ : Type*} [Fintype ι] {A : Type*} [SeminormedAddCommGroup A]
+    {I : Box ι} {K : κ → Box ι} {S : κ → Set (ι → ℝ)}
+    {g : Box ι → (ι → ℝ) → A} {e : κ → ℝ} {ε : ℝ} (he : Summable e) (hε : ∑' n, e n ≤ ε)
+    (hcover : ∀ x ∈ Box.Icc I, ∃ n, x ∈ S n ∧ ∃ δ > 0,
+      Box.Icc I ∩ closedBall x δ ⊆ Box.Icc (K n))
+    (hlocal : ∀ n, ∃ r : (ι → ℝ) → Ioi (0 : ℝ), ∀ π : TaggedPrepartition (K n),
+      π.IsHenstock → π.IsSubordinate r → (∀ J ∈ π, π.tag J ∈ S n) →
+      ‖∑ J ∈ π.boxes, g J (π.tag J)‖ ≤ e n) :
+    ∃ r : (ι → ℝ) → Ioi (0 : ℝ), ∀ π : TaggedPrepartition I,
+      π.IsHenstock → π.IsSubordinate r → ‖∑ J ∈ π.boxes, g J (π.tag J)‖ ≤ ε := by
+  classical
+  choose r hr using hlocal
+  choose n hn δ hδ hK using hcover
+  refine ⟨fun x ↦ if hx : x ∈ Box.Icc I then
+    ⟨min (δ x hx) (r (n x hx) x), lt_min (hδ x hx) (r (n x hx) x).property⟩ else ⟨1, one_pos⟩,
+    fun π hH hs ↦ ?_⟩
+  let l J := n (π.tag J) (π.tag_mem_Icc J)
+  have hball J (hJ : J ∈ π) :
+      Box.Icc J ⊆ Box.Icc (K (l J)) ∧ Box.Icc J ⊆ closedBall (π.tag J) (r (l J) (π.tag J)) := by
+    have hb := hs J hJ
+    simp only [dite_eq_left (π.tag_mem_Icc J), Subtype.coe_mk] at hb
+    exact ⟨fun _ hz ↦ hK _ _ ⟨Box.le_iff_Icc.1 (π.le_of_mem hJ) hz,
+      closedBall_subset_closedBall (min_le_left ..) (hb hz)⟩,
+      hb.trans (closedBall_subset_closedBall (min_le_right ..))⟩
+  have hf i : ‖∑ J ∈ (π.toPrepartition.filter fun J ↦ l J = i).boxes, g J (π.tag J)‖ ≤ e i := by
+    let p := π.toPrepartition.filter fun J ↦ l J = i
+    have hm J (hJ : J ∈ p) : J ∈ π ∧ l J = i := (π.toPrepartition.mem_filter).1 hJ
+    have hle J (hJ : J ∈ p) : J ≤ K i :=
+      Box.le_iff_Icc.2 ((hm J hJ).2 ▸ (hball J (hm J hJ).1).1)
+    let q : TaggedPrepartition (K i) :=
+      ⟨⟨p.boxes, hle, p.pairwiseDisjoint⟩, fun J ↦ if J ∈ p then π.tag J else (K i).upper,
+        fun J ↦ by split_ifs with hJ
+                   · exact Box.le_iff_Icc.1 (hle J hJ) (hH J (hm J hJ).1)
+                   · exact Box.upper_mem_Icc _⟩
+    have hq J (hJ : J ∈ q) : q.tag J = π.tag J := ite_eq_left hJ
+    refine le_of_eq_of_le (congrArg norm (Finset.sum_congr rfl fun J hJ ↦
+      congrArg (g J) (hq J hJ).symm)) (hr i q ?_ ?_ ?_)
+    · exact fun J hJ ↦ (hq J hJ).symm ▸ hH J (hm J hJ).1
+    · exact fun J hJ ↦ (hq J hJ).symm ▸ (hm J hJ).2 ▸ (hball J (hm J hJ).1).2
+    · exact fun J hJ ↦ (hq J hJ).symm ▸ (hm J hJ).2 ▸ hn (π.tag J) (π.tag_mem_Icc J)
+  rw [← π.toPrepartition.sum_fiberwise l (fun J ↦ g J (π.tag J))]
+  exact (norm_sum_le ..).trans ((Finset.sum_le_sum fun i _ ↦ hf i).trans
+    ((he.sum_le_tsum _ (fun i _ ↦ (norm_nonneg _).trans (hf i))).trans hε))
 
 variable {ι E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {I J K : Box ι}

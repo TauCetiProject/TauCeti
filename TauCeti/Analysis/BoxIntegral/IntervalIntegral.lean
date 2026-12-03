@@ -101,6 +101,23 @@ theorem splitUpper_intervalBox (hac : a < c) (hcb : c < b) :
     mem_intervalBox, mem_Ioc]
   grind
 
+/-- The differences of endpoint values of `G` telescope over a partition of an interval box. -/
+theorem _root_.BoxIntegral.Prepartition.IsPartition.sum_sub_eq_intervalBox
+    {A : Type*} [AddCommGroup A] {a b : ℝ} {hab : a < b}
+    {π : Prepartition (intervalBox a b hab)} (hπ : π.IsPartition) (G : ℝ → A) :
+    (∑ J ∈ π.boxes, (G (J.lower 0) - G (J.upper 0))) = G a - G b := by
+  let A₀ : Fin 1 →ᵇᵃ[(↑(intervalBox a b hab) : WithTop (Box (Fin 1)))] A :=
+    BoxAdditiveMap.ofMapSplitAdd (fun J ↦ G (J.lower 0) - G (J.upper 0)) _ (by
+      intro J _ i x hx
+      obtain rfl : i = 0 := Subsingleton.elim _ _
+      rw [J.eq_intervalBox_lower_upper, splitLower_intervalBox hx.1 hx.2,
+        splitUpper_intervalBox hx.1 hx.2]
+      simp only [← WithBot.some_eq_coe, Option.elim'_some, intervalBox_lower, intervalBox_upper]
+      abel)
+  -- `ofMapSplitAdd` stores its input function as the underlying map.
+  have hA₀ : ⇑A₀ = fun J ↦ G (J.lower 0) - G (J.upper 0) := rfl
+  simpa only [hA₀, intervalBox_lower, intervalBox_upper] using A₀.sum_partition_boxes le_rfl hπ
+
 variable {E : Type*} [TopologicalSpace E] [ENormedAddMonoid E]
 
 /-- Integrability on an interval is equivalent to integrability on its interval box. -/
