@@ -44,9 +44,13 @@ isomorphism of groups, and under translation:
   same value at `g` and at the chosen representative of `g H` (and
   `QuotientGroup.apply_out_mk_rightRel` is the analogue for right cosets `H g`), and
   `QuotientGroup.apply_out_smul`: such a function takes the same value at `a * q.out` and at the
-  chosen representative of `a • q`;
-  `QuotientGroup.sum_ite_out_inv_mul_mem`: a function vanishing off finitely many cosets is the sum
-  of its restrictions to them.
+  chosen representative of `a • q`. Consequently `QuotientGroup.finite_support_comp_inv_mul` shows
+  that a left translate `g ↦ f (x⁻¹ * g)` of a right `H`-invariant `f` supported on finitely many
+  cosets is again supported on finitely many cosets, and `QuotientGroup.finsum_mulLeft_eq` that,
+  for every right `H`-invariant `F`, with no assumption on its support, the `finsum` of
+  `F (a * q.out)` over `q ∈ G ⧸ H` equals that of `F q.out`.
+  `QuotientGroup.sum_ite_out_inv_mul_mem` writes a function vanishing off finitely many cosets as
+  the sum of its restrictions to them.
 * `QuotientGroup.mk_out_smul` and `QuotientGroup.mk_mul_out_smul`: the representative of a
   translated coset `g • q` lies in the coset of `g * q.out`, and `QuotientGroup.inv_smul_of_mk_eq`
   and `QuotientGroup.out_inv_smul`: the inverse of a representative of `q`, for instance
@@ -70,12 +74,7 @@ isomorphism of groups, and under translation:
   `QuotientGroup.quotientRightRelEquivQuotientLeftRel_symm_smul`: translating `q` by `g⁻¹` moves
   the matching right coset to that of the representative times `g`.
 
-All of these have additive versions. Two translation lemmas have none:
-`QuotientGroup.finite_support_comp_inv_mul`, a left translate `g ↦ f (x⁻¹ * g)` of a function `f`
-invariant under right multiplication by `K` and supported on finitely many cosets of `K` is again
-supported on finitely many cosets; and `QuotientGroup.finsum_mulLeft_eq`, for every such right
-`K`-invariant `F`, the `finsum` of `F (a * q.out)` over `q ∈ G ⧸ K` equals that of `F q.out`.
-The tower-coordinate reconstruction rules retain the inverse
+All of these have additive versions. The tower-coordinate reconstruction rules retain the inverse
 laws after the coordinate maps themselves have been evaluated on quotients. Finally,
 `Subgroup.sum_out_smul_eq_relIndex_nsmul` sums an orbit map along a tower: for `K ≤ H` and an
 element `m` of an additive commutative monoid on which `G` acts, fixed by `H`, the sum of
@@ -511,6 +510,8 @@ theorem exists_out_inv_mul_mem {U : Subgroup G} {y : G} (hy : y ∈ (U : Set G) 
 
 /-- A left translate `g ↦ f (x⁻¹ g)` of a right `K`-invariant `f` supported on finitely many cosets
 is again supported on finitely many cosets. -/
+@[to_additive /-- A left translate `g ↦ f (-x + g)` of a right `K`-invariant `f` supported on
+finitely many cosets is again supported on finitely many cosets. -/]
 theorem finite_support_comp_inv_mul {A : Type*} [Zero A] {K : Subgroup G} {f : G → A}
     (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
     (hf_fin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite) (x : G) :
@@ -709,7 +710,9 @@ theorem pairwise_disjoint_out_smul_subgroupOf :
 end Action
 
 /-- Reindex a `finsum` over `G ⧸ K` along left multiplication by `a : G` when the summand is
-right `K`-invariant. -/
+right `K`-invariant. No finiteness of the support of the summand is needed. -/
+@[to_additive /-- Reindex a `finsum` over `G ⧸ K` along left addition of `a : G` when the summand
+is right `K`-invariant. No finiteness of the support of the summand is needed. -/]
 theorem finsum_mulLeft_eq {G M : Type*} [Group G] [AddCommMonoid M] {K : Subgroup G}
     (a : G) (F : G → M) (hF : ∀ g : G, ∀ k ∈ K, F (g * k) = F g) :
     (∑ᶠ q : G ⧸ K, F (a * q.out)) = ∑ᶠ q : G ⧸ K, F q.out := by
