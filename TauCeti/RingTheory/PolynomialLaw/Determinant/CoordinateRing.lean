@@ -80,13 +80,20 @@ variable {A R d}
 theorem ground_gamma_apply (x : R) :
     (gamma A R d).ground x =
       RingQuot.mkAlgHom A (commRel (RobyAlgebra A R d)) ((RobyAlgebra.gamma A R d).ground x) := by
-  rw [gamma, LinearMap.ground_toPolynomialLaw_comp, AlgHom.toLinearMap_apply]
+  rw [gamma, PolynomialLaw.ground_comp, LinearMap.ground_toPolynomialLaw, AlgHom.toLinearMap_apply]
 
 /-- The universal law is homogeneous of degree `d`. -/
 theorem isHomogeneousOfDegree_gamma : (gamma A R d).IsHomogeneousOfDegree d := by
   simpa [gamma] using
     (RingQuot.mkAlgHom A _).toLinearMap.isHomogeneousOfDegree_toPolynomialLaw.comp
       (RobyAlgebra.isHomogeneousOfDegree_gamma (R := A) (A := R) (d := d))
+
+/-- The universal law followed by the law of a linear map out of `Z_A(R, d)` is homogeneous of
+degree `d`. -/
+theorem isHomogeneousOfDegree_toPolynomialLaw_comp_gamma {M : Type*} [AddCommMonoid M]
+    [Module A M] (u : CoordinateRing A R d →ₗ[A] M) :
+    (u.toPolynomialLaw.comp (gamma A R d)).IsHomogeneousOfDegree d := by
+  simpa using u.isHomogeneousOfDegree_toPolynomialLaw.comp isHomogeneousOfDegree_gamma
 
 /-- The universal law is multiplicative. -/
 theorem isMultiplicative_gamma : (gamma A R d).IsMultiplicative :=
@@ -123,6 +130,14 @@ theorem coe_algHomEquiv_apply (φ : CoordinateRing A R d →ₐ[A] B) :
   rw [algHomEquiv, Equiv.trans_apply, RobyAlgebra.coe_algHomEquiv_apply, gamma,
     commRelAlgHomEquiv_apply, AlgHom.comp_toLinearMap, LinearMap.toPolynomialLaw_comp,
     PolynomialLaw.comp_assoc]
+
+/-- The algebra map classifying a multiplicative law `f`, composed with the universal law, is
+`f`. -/
+@[simp]
+theorem algHomEquiv_symm_comp_gamma
+    (f : {f : R →ₚₗ[A] B // f.IsHomogeneousOfDegree d ∧ f.IsMultiplicative}) :
+    ((algHomEquiv A R d B).symm f).toLinearMap.toPolynomialLaw.comp (gamma A R d) = f := by
+  rw [← coe_algHomEquiv_apply, Equiv.apply_symm_apply]
 
 /-- The algebra map classifying a multiplicative law `f` sends the class of `γ_d(x)` to `f x`. -/
 @[simp]
@@ -176,8 +191,8 @@ theorem toLaw_algHomEquivDeterminant_apply (φ : CoordinateRing A R d →ₐ[A] 
 @[simp]
 theorem algHomEquivDeterminant_apply_apply (φ : CoordinateRing A R d →ₐ[A] A) (x : R) :
     algHomEquivDeterminant A R d φ x = φ ((gamma A R d).ground x) := by
-  rw [← Determinant.ground_toLaw, toLaw_algHomEquivDeterminant_apply,
-    LinearMap.ground_toPolynomialLaw_comp, AlgHom.toLinearMap_apply]
+  rw [← Determinant.ground_toLaw, toLaw_algHomEquivDeterminant_apply, PolynomialLaw.ground_comp,
+    LinearMap.ground_toPolynomialLaw, AlgHom.toLinearMap_apply]
 
 /-- The algebra map classifying a determinant `D` sends the class of `γ_d(x)` to `D x`. -/
 @[simp]
@@ -200,12 +215,11 @@ def dimOneAlgEquiv : CoordinateRing A R 1 ≃ₐ[A] RingQuot (commRel R) :=
       -- The first map composed with `γ_1` is the law of the quotient map `R → R^ab`, and the
       -- second map composed with the quotient map is the algebra map `x ↦ γ_1(x)`.
       rw [AlgHom.comp_toLinearMap, LinearMap.toPolynomialLaw_comp, ← PolynomialLaw.comp_assoc,
-        ← coe_algHomEquiv_apply]
-      simp only [Equiv.apply_symm_apply, PolynomialLaw.coe_algHomEquiv_apply,
-        ← LinearMap.toPolynomialLaw_comp, ← AlgHom.comp_toLinearMap, AlgHom.toLinearMap_id,
-        LinearMap.toPolynomialLaw_id]
-      rw [← commRelAlgHomEquiv_apply]
-      simp [PolynomialLaw.id_comp])
+        algHomEquiv_symm_comp_gamma, PolynomialLaw.coe_algHomEquiv_apply,
+        ← LinearMap.toPolynomialLaw_comp, ← AlgHom.comp_toLinearMap,
+        commRelAlgHomEquiv_symm_comp_mkAlgHom,
+        PolynomialLaw.IsHomogeneousOfDegree.toPolynomialLaw_toAlgHom, AlgHom.toLinearMap_id,
+        LinearMap.toPolynomialLaw_id, PolynomialLaw.id_comp])
 
 /-- The isomorphism `Z_A(R, 1) ≅ R^ab` sends the class of `γ_1(x)` to the class of `x`. -/
 @[simp]
@@ -228,15 +242,22 @@ def selfAlgEquiv : CoordinateRing A A d ≃ₐ[A] A :=
       PolynomialLaw.isHomogeneousOfDegree_power d, PolynomialLaw.isMultiplicative_power A A d⟩)
     (Algebra.ofId A _)
     (Subsingleton.elim _ _)
-    (algHom_ext <| by
-      refine PolynomialLaw.IsHomogeneousOfDegree.ext_ring (n := d) ?_ ?_ ?_
-      rotate_right
-      · rw [LinearMap.ground_toPolynomialLaw_comp, LinearMap.ground_toPolynomialLaw_comp,
-          ground_gamma_one, AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, _root_.map_one,
-          _root_.map_one]
-      all_goals
-        rw [← coe_algHomEquiv_apply]
-        exact (algHomEquiv A A d _ _).property.1)
+    (algHom_ext <| PolynomialLaw.IsHomogeneousOfDegree.ext_ring
+      (isHomogeneousOfDegree_toPolynomialLaw_comp_gamma _)
+      (isHomogeneousOfDegree_toPolynomialLaw_comp_gamma _)
+      (by simp [PolynomialLaw.ground_id_apply]))
+
+/-- The universal law of `Z_A(A, d)`, read in `A` through `selfAlgEquiv`, is `a ↦ a ^ d`. -/
+theorem selfAlgEquiv_comp_gamma :
+    (selfAlgEquiv A d).toLinearMap.toPolynomialLaw.comp (gamma A A d) =
+      PolynomialLaw.power A A d :=
+  algHomEquiv_symm_comp_gamma _
+
+/-- The isomorphism `A ≅ Z_A(A, d)` is the structure map. -/
+@[simp]
+theorem selfAlgEquiv_symm_apply (a : A) :
+    (selfAlgEquiv A d).symm a = algebraMap A (CoordinateRing A A d) a := by
+  simp [selfAlgEquiv]
 
 /-- The isomorphism `Z_A(A, d) ≅ A` sends the class of `γ_d(a)` to `a ^ d`. -/
 @[simp]

@@ -20,6 +20,8 @@ of degree one (see `TauCeti.RingTheory.PolynomialLaw.Homogeneous`).
 
 * `PolynomialLaw.rid_toFun_one_tmul`: a law with values in the base semiring recovers its
   ground values after any scalar extension.
+* `PolynomialLaw.ground_comp`: the ground map of a composite law is the composite of the ground
+  maps.
 * `LinearMap.toPolynomialLaw`: the polynomial law induced by a linear map.
 * `LinearMap.toPolynomialLaw_toFun`: its component at an algebra in any universe is the base
   change of the linear map.
@@ -27,8 +29,6 @@ of degree one (see `TauCeti.RingTheory.PolynomialLaw.Homogeneous`).
   `u.toPolynomialLaw` is `u`, so a linear map is determined by its polynomial law.
 * `LinearMap.toPolynomialLaw_id`, `LinearMap.toPolynomialLaw_comp`: compatibility with identities
   and composition.
-* `LinearMap.ground_toPolynomialLaw_comp`: the ground map of a law followed by the law of `u` is
-  the ground map followed by `u`.
 * `LinearMap.toPolynomialLawₗ`: `LinearMap.toPolynomialLaw` as an `R`-linear map.
 
 ## References
@@ -52,6 +52,13 @@ theorem PolynomialLaw.rid_toFun_one_tmul {R : Type u} [CommSemiring R]
     (f : M →ₚₗ[R] R) (x : M) :
     Algebra.TensorProduct.rid R R S (f.toFun S (1 ⊗ₜ[R] x)) = algebraMap R S (f.ground x) := by
   rw [← PolynomialLaw.one_tmul_ground, Algebra.TensorProduct.rid_tmul, Algebra.smul_def, mul_one]
+
+/-- The ground map of a composite polynomial law is the composite of the ground maps. -/
+@[simp]
+theorem PolynomialLaw.ground_comp {R : Type u} [CommSemiring R] {M N P : Type*}
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
+    (g : N →ₚₗ[R] P) (f : M →ₚₗ[R] N) (m : M) : (g.comp f).ground m = g.ground (f.ground m) := by
+  rw [ground_apply, ground_apply, one_tmul_ground_apply', comp_toFun', Function.comp_apply]
 
 namespace LinearMap
 
@@ -110,17 +117,6 @@ theorem toPolynomialLaw_comp (v : N →ₗ[R] P) (u : M →ₗ[R] N) :
   ext S _ _ x
   simp only [toPolynomialLaw_toFun', PolynomialLaw.comp_toFun', baseChange_comp,
     LinearMap.coe_comp]
-
-/-- The ground map of a polynomial law followed by the law of a linear map `u` is the ground map
-followed by `u`. -/
-@[simp]
-theorem ground_toPolynomialLaw_comp (u : N →ₗ[R] P) (f : M →ₚₗ[R] N) (m : M) :
-    (u.toPolynomialLaw.comp f).ground m = u (f.ground m) := by
-  rw [PolynomialLaw.ground_apply, PolynomialLaw.ground_apply, PolynomialLaw.comp_toFun',
-    Function.comp_apply, toPolynomialLaw_toFun']
-  induction f.toFun' R (1 ⊗ₜ m) using TensorProduct.inductionOn with
-  | tmul r n => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
 
 @[simp]
 theorem toPolynomialLaw_zero : (0 : M →ₗ[R] N).toPolynomialLaw = 0 := by

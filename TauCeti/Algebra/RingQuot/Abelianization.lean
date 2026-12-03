@@ -91,6 +91,13 @@ theorem commRelAlgHomEquiv_symm_apply_mkAlgHom (f : S →ₐ[A] B) (x : S) :
     (commRelAlgHomEquiv S A B).symm f (RingQuot.mkAlgHom A (commRel S) x) = f x :=
   RingQuot.liftAlgHom_mkAlgHom_apply A f _ x
 
+/-- The algebra map induced on the abelianization by `f : S →ₐ[A] B`, composed with the quotient
+map, is `f`. -/
+@[simp]
+theorem commRelAlgHomEquiv_symm_comp_mkAlgHom (f : S →ₐ[A] B) :
+    ((commRelAlgHomEquiv S A B).symm f).comp (RingQuot.mkAlgHom A (commRel S)) = f :=
+  (commRelAlgHomEquiv S A B).apply_symm_apply f
+
 end Semiring
 
 /-- The abelianization of a ring is a commutative ring. -/
