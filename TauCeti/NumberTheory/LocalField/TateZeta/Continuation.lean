@@ -75,9 +75,9 @@ functions, so some `𝓕f` is Tate's test vector for `ω⁻¹`, and the equation
 ## References
 
 * J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, in J. W. S. Cassels and
-  A. Fröhlich, eds., *Algebraic Number Theory*, §2.5.
+  A. Fröhlich, eds., *Algebraic Number Theory*, §2.4, Theorem 2.4.1, and §2.5.
 * S. S. Kudla, *Tate's thesis*, in J. Bernstein and S. Gelbart, eds., *An Introduction to the
-  Langlands Program*, §3, (3.11)–(3.17).
+  Langlands Program*, §3, (3.11)–(3.17) and (3.23)–(3.25).
 -/
 
 public section
@@ -272,8 +272,10 @@ theorem exists_differentiable_eqOn_mul_gammaFactor_of_unramified (hψ : Continuo
 
 /-- **Meromorphic continuation of the local zeta integral.** For a locally constant compactly
 supported `f`, `s ↦ z(s, ω; f)` agrees on its half-plane of convergence `re s + r > 0` with a
-meromorphic function on `ℂ`. It is entire for ramified `ω`, and for unramified `ω` its only
-possible poles are those of `L(s, ω) = (1 - ω(ϖ) q ^ (-s))⁻¹`. -/
+meromorphic function on `ℂ`. The proof takes the entire continuation for ramified `ω`
+(`exists_differentiable_eqOn_localZetaIntegral_of_ramified`), and for unramified `ω` an entire
+function plus a multiple of `L(s, ω) = (1 - ω(ϖ) q ^ (-s))⁻¹`
+(`exists_differentiable_localZetaIntegral_eq_add`). -/
 theorem exists_meromorphic_eqOn_localZetaIntegral (ν : Measure Kˣ) [ν.IsHaarMeasure]
     (ω : Kˣ →ₜ* ℂˣ) {f : K → ℂ} (hf : IsLocallyConstant f) (hfc : HasCompactSupport f) :
     ∃ Z : ℂ → ℂ, Meromorphic Z ∧
@@ -368,8 +370,8 @@ such that for every locally constant compactly supported `f` the zeta integrals
 `z(s, ω; f)` (absolutely convergent for `re s + r > 0`) and `z(s, ω⁻¹; 𝓕f)` (absolutely convergent
 for `re s > r`) continue to meromorphic functions `Z` and `Zhat` on `ℂ` with
 `Zhat(1 - s) = γ(s) Z(s)` as germs at every point of `ℂ`, including at poles. Here
-`𝓕f(y) = ∫ ψ(x y) f(x) dμ(x)`, and `γ` is the continuation of the gamma factor
-`TauCeti.TateZeta.gammaFactor`. -/
+`𝓕f(y) = ∫ ψ(x y) f(x) dμ(x)`, and the proof takes `γ` to be the continuation of the gamma
+factor `TauCeti.TateZeta.gammaFactor` (see `exists_meromorphic_eqOn_gammaFactor`). -/
 theorem exists_meromorphic_localZetaIntegral_functional_equation (ν : Measure Kˣ)
     [ν.IsHaarMeasure] (hψ : Continuous ψ) (h1 : ψ ≠ 1) {a : K → ℝ}
     (ha : ∀ (x : K) (U : Set K), MeasurableSet U → μ ((x * ·) '' U) = ENNReal.ofReal (a x) * μ U)
