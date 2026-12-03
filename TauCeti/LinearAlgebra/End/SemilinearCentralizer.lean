@@ -338,8 +338,7 @@ noncomputable def semilinearCentralizerBaseChangeEquiv (hσ : IsOfFinOrder σ)
     (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E)) : (E ⊗[F] Zφ) ≃ₐ[E] Cφ := by
   let i : Zφ →ₐ[F] Cφ := ιφ
   apply AlgEquiv.ofBijective (AlgHom.liftEquiv F E Zφ Cφ i)
-  change Function.Bijective (AlgHom.liftEquiv F E Zφ Cφ i).toLinearMap
-  rw [AlgHom.liftEquiv_toLinearMap]
+  rw [← AlgHom.coe_toLinearMap (AlgHom.liftEquiv F E Zφ Cφ i), AlgHom.liftEquiv_toLinearMap]
   constructor
   · have he : (Cφ).toSubmodule.subtype.comp (i.toLinearMap.liftBaseChange E) =
         (Zφ).toSubmodule.subtype.liftBaseChange E := by
