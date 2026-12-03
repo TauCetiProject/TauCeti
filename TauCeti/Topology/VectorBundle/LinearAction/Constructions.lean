@@ -205,10 +205,15 @@ def pullback [TopologicalSpace N] [ContinuousInv G] [ContinuousSMul G N] :
       ?_
     -- Read in `E`, the action is the action of `G` on `E` on the image of the vector, since the
     -- inverse identification of fibres does not move points of the total space.
+    have key (q : G × TotalSpace F (f *ᵖ E)) :
+        TotalSpace.mk' F (q.1⁻¹ • (Pullback.lift f q.2).proj)
+            ((Φ q.1 (Pullback.lift f q.2).proj).symm (Pullback.lift f q.2).snd) =
+          TotalSpace.mk' F (f (q.1⁻¹ • q.2.proj))
+            ((fiberCast (R := 𝕜) (E := E) (hf q.1⁻¹ q.2.proj)).symm
+              ((Φ q.1 (f q.2.proj)).symm q.2.snd)) := by
+      rw [fiberCast_symm, mk_fiberCast, Pullback.lift_mk f q.2.proj q.2.snd]
     exact (Φ.continuous_symm.comp (continuous_fst.prodMk
-      ((Pullback.continuous_lift F E f).comp continuous_snd))).congr fun q ↦
-        (by rw [fiberCast_symm, mk_fiberCast]; rfl : TotalSpace.mk' F _
-          ((fiberCast (R := 𝕜) (E := E) (hf q.1⁻¹ q.2.proj)).symm _) = _).symm
+      ((Pullback.continuous_lift F E f).comp continuous_snd))).congr key
 
 variable [TopologicalSpace N] [ContinuousInv G] [ContinuousSMul G N]
 
