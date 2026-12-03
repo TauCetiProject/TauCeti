@@ -63,8 +63,7 @@ theorem mem_erdosTuranSet {p n : ℕ} :
     n ∈ erdosTuranSet p ↔ ∃ k < p, 2 * p * k + k ^ 2 % p = n := by
   simp [erdosTuranSet]
 
-/-- The Erdős–Turán set has `p` elements, for every `p`: the elements indexed by distinct `k` have
-distinct quotients on division by `2p`. -/
+/-- The Erdős–Turán set has `p` elements, for every `p`. -/
 @[simp]
 theorem card_erdosTuranSet (p : ℕ) : #(erdosTuranSet p) = p := by
   rw [erdosTuranSet, card_image_of_injOn, card_range]
