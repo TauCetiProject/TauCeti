@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Rat.NumDenDvd
 
 /-!
@@ -366,19 +367,34 @@ private theorem natCast_mul_mem_bot_of_den_dvd {q : ℚ} {m : ℕ} (h : q.den �
   obtain ⟨z, hz⟩ := (Rat.den_dvd_iff_exists_mul_intCast_eq q m).1 (Int.natCast_dvd_natCast.2 h)
   exact Subring.mem_bot.2 ⟨z, by rw [← hz]; push_cast; ring⟩
 
+/-- `quadraticExponent_submatrix` at an integer tuple. -/
+private theorem quadraticExponent_submatrix_intCast (e : κ ≃ ι) (v : ι → ℤ) :
+    quadraticExponent (A.submatrix e e) (B ∘ e) C (Int.cast ∘ v ∘ e) =
+      quadraticExponent A B C (Int.cast ∘ v) := by
+  rw [← Function.comp_assoc, quadraticExponent_submatrix]
+
+/-- `quadraticExponent_fromBlocks` at an integer tuple on `ι ⊕ κ`. -/
+private theorem quadraticExponent_fromBlocks_intCast (A' : Matrix κ κ ℚ) (B' : κ → ℚ) (C' : ℚ)
+    (v : ι ⊕ κ → ℤ) :
+    quadraticExponent (fromBlocks A 0 0 A') (Sum.elim B B') (C + C') (Int.cast ∘ v) =
+      quadraticExponent A B C (Int.cast ∘ v ∘ Sum.inl) +
+        quadraticExponent A' B' C' (Int.cast ∘ v ∘ Sum.inr) := by
+  rw [← quadraticExponent_fromBlocks, ← Function.comp_assoc, ← Function.comp_assoc,
+    Sum.elim_comp_inl_inr]
+
 /-- Every rational quadratic exponent has a denominator. -/
 theorem exists_isQuadraticDenominator (A : Matrix ι ι ℚ) (B : ι → ℚ) (C : ℚ) :
     ∃ d, IsQuadraticDenominator A B C d := by
   -- `2 m` is a denominator, where `m` is the product of the denominators of all the entries.
-  set m : ℕ := (∏ i, ∏ j, (A i j).den) * (∏ i, (B i).den) * C.den
-  have hdvdA (i j : ι) : (A i j).den ∣ m :=
-    (((Finset.dvd_prod_of_mem (fun j ↦ (A i j).den) (Finset.mem_univ j)).trans
-      (Finset.dvd_prod_of_mem (fun i ↦ ∏ j, (A i j).den) (Finset.mem_univ i))).mul_right
-        _).mul_right _
-  have hdvdB (i : ι) : (B i).den ∣ 2 * m :=
-    (((Finset.dvd_prod_of_mem (fun i ↦ (B i).den) (Finset.mem_univ i)).mul_left _).mul_right
-      _).mul_left _
-  have hdvdC : C.den ∣ 2 * m := Dvd.dvd.mul_left (dvd_mul_left _ _) _
+  set m : ℕ := (∏ i, ∏ j, (A i j).den) * (∏ i, (B i).den) * C.den with hm
+  have hdvdA (i j : ι) : (A i j).den ∣ m := by
+    have := (Finset.dvd_prod_of_mem (fun j ↦ (A i j).den) (Finset.mem_univ j)).trans
+      (Finset.dvd_prod_of_mem (fun i ↦ ∏ j, (A i j).den) (Finset.mem_univ i))
+    exact this.trans ⟨(∏ i, (B i).den) * C.den, by rw [hm]; ring⟩
+  have hdvdB (i : ι) : (B i).den ∣ 2 * m := by
+    have := Finset.dvd_prod_of_mem (fun i ↦ (B i).den) (Finset.mem_univ i)
+    exact this.trans ⟨2 * (∏ i, ∏ j, (A i j).den) * C.den, by rw [hm]; ring⟩
+  have hdvdC : C.den ∣ 2 * m := ⟨2 * (∏ i, ∏ j, (A i j).den) * ∏ i, (B i).den, by rw [hm]; ring⟩
   refine ⟨2 * m, ⟨by positivity, fun n ↦ Subring.mem_bot.1 ?_⟩⟩
   have hsplit : ((2 * m : ℕ) : ℚ) * quadraticExponent A B C (Int.cast ∘ n) =
       ∑ i, ∑ j, (n i : ℚ) * (n j : ℚ) * ((m : ℚ) * A i j) +
@@ -435,23 +451,23 @@ theorem isQuadraticStrongPeriod_two_mul (h : IsQuadraticDenominator A B C d) :
   rw [h₅] at hk₅
   rw [hD]
   simp only [quadraticExponent_add, quadraticExponent_smul, quadraticExponent_zero] at hk₁ hk₄ hk₅ ⊢
-  push_cast at hk₁ hk₂ hk₃ hk₄ hk₅ ⊢
-  rw [hk₁, hk₂, hk₃, hk₄, hk₅]
   simp only [quadraticExponent_def, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
-  ring
+    at hk₁ hk₂ hk₃ hk₅ ⊢
+  push_cast
+  linear_combination 2 * (hk₁ - hk₂ - hk₃ + hk₄) + (2 * (d : ℚ) - 1) * (hk₅ - 2 * hk₃ + hk₄) +
+    2 * (hk₃ - hk₄)
 
 /-- Simultaneous permutation of the coordinates preserves denominators. -/
 theorem submatrix_iff (e : κ ≃ ι) :
     IsQuadraticDenominator (A.submatrix e e) (B ∘ e) C d ↔ IsQuadraticDenominator A B C d := by
   refine ⟨fun h ↦ ⟨h.pos, fun n ↦ ?_⟩, fun h ↦ ⟨h.pos, fun n ↦ ?_⟩⟩
   · obtain ⟨k, hk⟩ := h.exists_intCast_eq (n ∘ e)
-    rw [← Function.comp_assoc, quadraticExponent_submatrix] at hk
+    rw [quadraticExponent_submatrix_intCast] at hk
     exact ⟨k, hk⟩
   · obtain ⟨k, hk⟩ := h.exists_intCast_eq (n ∘ e.symm)
-    refine ⟨k, ?_⟩
-    rw [hk, ← quadraticExponent_submatrix A B C e]
-    congr 2
-    ext i; simp
+    have hn : n = (n ∘ e.symm) ∘ e := by ext; simp
+    rw [hn, quadraticExponent_submatrix_intCast]
+    exact ⟨k, hk⟩
 
 /-- A common denominator of two quadratic exponents is a denominator of their block diagonal
 sum. -/
@@ -462,13 +478,9 @@ theorem fromBlocks {A' : Matrix κ κ ℚ} {B' : κ → ℚ} {C' : ℚ} (h : IsQ
   obtain ⟨k, hk⟩ := h.exists_intCast_eq (n ∘ Sum.inl)
   obtain ⟨k', hk'⟩ := h'.exists_intCast_eq (n ∘ Sum.inr)
   refine ⟨k + k', ?_⟩
-  have hn : (Int.cast ∘ n : ι ⊕ κ → ℚ) =
-      Sum.elim (Int.cast ∘ n ∘ Sum.inl) (Int.cast ∘ n ∘ Sum.inr) := by
-    ext (i | i) <;> rfl
-  rw [hn, quadraticExponent_fromBlocks]
+  rw [quadraticExponent_fromBlocks_intCast]
   push_cast
-  rw [hk, hk']
-  ring
+  linear_combination hk + hk'
 
 end IsQuadraticDenominator
 
@@ -501,19 +513,17 @@ theorem of_dvd (h : IsQuadraticStrongPeriod A B C D) {D' : ℕ} (hDD' : D ∣ D'
 /-- Simultaneous permutation of the coordinates preserves strong periods. -/
 theorem submatrix_iff (e : κ ≃ ι) :
     IsQuadraticStrongPeriod (A.submatrix e e) (B ∘ e) C D ↔ IsQuadraticStrongPeriod A B C D := by
-  have hQ (v : ι → ℤ) : quadraticExponent (A.submatrix e e) (B ∘ e) C (Int.cast ∘ (v ∘ e)) =
-      quadraticExponent A B C (Int.cast ∘ v) := by
-    rw [← Function.comp_assoc, quadraticExponent_submatrix]
   refine ⟨fun h ↦ ⟨h.pos, fun n u ↦ ?_⟩, fun h ↦ ⟨h.pos, fun n u ↦ ?_⟩⟩
   · obtain ⟨k, hk⟩ := h.exists_intCast_eq (n ∘ e) (u ∘ e)
     have hnu : n ∘ e + D • u ∘ e = (n + D • u) ∘ e := by rw [Pi.add_comp, Pi.smul_comp]
-    rw [hnu, hQ, hQ] at hk
+    rw [hnu, quadraticExponent_submatrix_intCast, quadraticExponent_submatrix_intCast] at hk
     exact ⟨k, hk⟩
   · obtain ⟨k, hk⟩ := h.exists_intCast_eq (n ∘ e.symm) (u ∘ e.symm)
     have hnu : n ∘ e.symm + D • u ∘ e.symm = (n + D • u) ∘ e.symm := by
       rw [Pi.add_comp, Pi.smul_comp]
     have hv (v : κ → ℤ) : v = (v ∘ e.symm) ∘ e := by ext; simp
-    rw [hnu, ← hQ, ← hQ, ← hv, ← hv] at hk
+    rw [hnu, ← quadraticExponent_submatrix_intCast e, ← quadraticExponent_submatrix_intCast e,
+      ← hv, ← hv] at hk
     exact ⟨k, hk⟩
 
 /-- A common strong period of two quadratic exponents is a strong period of their block diagonal
@@ -525,14 +535,10 @@ theorem fromBlocks {A' : Matrix κ κ ℚ} {B' : κ → ℚ} {C' : ℚ} (h : IsQ
   obtain ⟨k, hk⟩ := h.exists_intCast_eq (n ∘ Sum.inl) (u ∘ Sum.inl)
   obtain ⟨k', hk'⟩ := h'.exists_intCast_eq (n ∘ Sum.inr) (u ∘ Sum.inr)
   refine ⟨k + k', ?_⟩
-  have hsplit (v : ι ⊕ κ → ℤ) : (Int.cast ∘ v : ι ⊕ κ → ℚ) =
-      Sum.elim (Int.cast ∘ v ∘ Sum.inl) (Int.cast ∘ v ∘ Sum.inr) := by
-    ext (i | i) <;> rfl
-  rw [hsplit (n + D • u), hsplit n, quadraticExponent_fromBlocks, quadraticExponent_fromBlocks]
+  rw [quadraticExponent_fromBlocks_intCast, quadraticExponent_fromBlocks_intCast, Pi.add_comp,
+    Pi.smul_comp, Pi.add_comp, Pi.smul_comp]
   push_cast
-  rw [hk, hk']
-  simp only [Pi.add_comp, Pi.smul_comp]
-  ring
+  linear_combination hk + hk'
 
 end IsQuadraticStrongPeriod
 
@@ -542,20 +548,22 @@ denominator is `4`. -/
 
 example : IsQuadraticStrongPeriod !![(1 / 2 : ℚ)] 0 0 2 :=
   ⟨two_pos, fun n u ↦ ⟨n 0 * u 0 + u 0 ^ 2, by
-    simp [quadraticExponent_def, dotProduct, mulVec]
+    simp only [Fin.isValue, Int.cast_add, Int.cast_mul, Int.cast_pow, one_div, nsmul_eq_mul,
+      Nat.cast_ofNat, quadraticExponent_def, dotProduct, Finset.univ_unique, Fin.default_eq_zero,
+      Function.comp_apply, Pi.add_apply, Pi.mul_apply, Pi.ofNat_apply, Int.cast_ofNat, mulVec,
+      of_apply, cons_val', cons_val_fin_one, Finset.sum_singleton, zero_mul,
+      Finset.sum_const_zero, add_zero]
     ring⟩⟩
 
 example : ¬ IsQuadraticDenominator !![(1 / 2 : ℚ)] 0 0 2 := by
   intro h
   obtain ⟨k, hk⟩ := h.exists_intCast_eq 1
   have hQ : quadraticExponent !![(1 / 2 : ℚ)] 0 0 (Int.cast ∘ (1 : Fin 1 → ℤ)) = 1 / 4 := by
-    simp [quadraticExponent_def, dotProduct, mulVec]
-    norm_num
+    norm_num [quadraticExponent_def, dotProduct, mulVec]
   have hk2 : ((k * 2 : ℤ) : ℚ) = 1 := by
     rw [hQ] at hk
     push_cast
-    rw [hk]
-    norm_num
+    linear_combination 2 * hk
   have hk2' : k * 2 = 1 := by exact_mod_cast hk2
   omega
 
