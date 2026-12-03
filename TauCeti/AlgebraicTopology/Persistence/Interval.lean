@@ -136,6 +136,15 @@ theorem intervalModule_map_of_notMem_right (f : s ⟶ t) (ht : t ∉ I) :
   ext
   exact Subsingleton.elim _ _
 
+/-- Inside the interval, the structure maps of an interval module over a nontrivial ring are
+nonzero: they are the identity of `R`. -/
+theorem intervalModule_map_ne_zero [Nontrivial R] (f : s ⟶ t) (hs : s ∈ I) (ht : t ∈ I) :
+    (intervalModule R I hI).map f ≠ 0 := fun h ↦ by
+  have := intervalModuleObjEquiv_map_hom_apply (R := R) (hI := hI) f hs ht
+    ((intervalModuleObjEquiv hs).symm 1)
+  rw [h, ModuleCat.hom_zero, LinearMap.zero_apply, map_zero, LinearEquiv.apply_symm_apply] at this
+  exact zero_ne_one this
+
 /-- Every interval module is pointwise finitely generated (over a field, pointwise
 finite-dimensional). -/
 theorem isPFD_intervalModule : IsPFD (intervalModule R I hI) :=
