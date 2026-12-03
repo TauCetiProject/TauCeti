@@ -101,13 +101,12 @@ theorem perturbationInChart_apply (K : S → M → ℂ →L[ℝ] ℝ) (e : OpenP
 
 /-- In the preferred chart at `z`, read at `z` itself, the perturbation is `K z`: the tangent
 coordinates of `T_z S` are those of the preferred chart at `z`. -/
+@[simp]
 theorem perturbationInChart_chartAt_self (K : S → M → ℂ →L[ℝ] ℝ) (z : S) (x : M) :
     perturbationInChart K (chartAt ℂ z) (chartAt ℂ z z) x = K z x := by
   -- The differential of the inverse of the preferred chart at its own point is the identity.
-  have hid := (hasMFDerivAt_extChartAt_symm_self (I := 𝓘(ℝ, ℂ)) z).mfderiv
-  rw [extChartAt_model_symm_eq_chartAt_symm, extChartAt_model_apply_eq_chartAt_apply] at hid
-  rw [perturbationInChart, hid, (chartAt ℂ z).left_inv (mem_chart_source ℂ z),
-    ContinuousLinearMap.comp_id]
+  rw [perturbationInChart, mfderiv_chartAt_symm_self (𝕜 := ℝ),
+    (chartAt ℂ z).left_inv (mem_chart_source ℂ z), ContinuousLinearMap.comp_id]
 
 variable {K : S → M → ℂ →L[ℝ] ℝ} {e e' : OpenPartialHomeomorph S ℂ}
 

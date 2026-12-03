@@ -197,14 +197,12 @@ theorem mfderiv_symm_apply_eq_deriv_chartAt_comp_symm_mul [IsManifold 𝓘(ℂ) 
   have hζ : e x ∈ (e.symm ≫ₕ chartAt ℂ x).source :=
     e.toPartialEquiv.mem_symm_trans_source hx (mem_chart_source ℂ x)
   have hτζ : (e.symm ≫ₕ chartAt ℂ x) (e x) = chartAt ℂ x x := by simp [e.left_inv hx]
-  -- The differential of the inverse of the preferred chart at its own point is the identity.
-  have hid := (hasMFDerivAt_extChartAt_symm_self (I := 𝓘(ℝ, ℂ)) x).mfderiv
-  rw [extChartAt_model_symm_eq_chartAt_symm, extChartAt_model_apply_eq_chartAt_apply] at hid
   have hd : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm (e x) a =
       mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (chartAt ℂ x).symm ((e.symm ≫ₕ chartAt ℂ x) (e x))
         (deriv (chartAt ℂ x ∘ e.symm) (e x) * a) :=
     mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul he (chart_mem_maximalAtlas x) hζ a
-  rw [hd, hτζ, hid]
+  -- The differential of the inverse of the preferred chart at its own point is the identity.
+  rw [hd, hτζ, mfderiv_chartAt_symm_self (𝕜 := ℝ)]
   exact ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := ℂ) _
 
 end Transition
