@@ -14,12 +14,18 @@ An `EquivariantRetract` models a direct summand stable under a family of endomor
 its inclusion and projection intertwine the operators on the summand and the ambient object.
 `EquivariantRetract.refl a` is the identity retract with the family `a` on both sides.
 `EquivariantRetract.map` transports equivariant retracts along functors, using `Retract.map`.
-The associated idempotent on the ambient object commutes with its operators.
+For any `Retract`, `Retract.r_comp_i_idempotent` gives the associated idempotent on the ambient
+object. For an `EquivariantRetract`, this idempotent commutes with the ambient operators.
 -/
 
 public section
 
 open CategoryTheory
+
+/-- The projection followed by the inclusion of a `Retract` is idempotent. -/
+theorem CategoryTheory.Retract.r_comp_i_idempotent {C : Type*} [Category* C] {X Y : C}
+    (e : Retract X Y) : (e.r ≫ e.i) ≫ (e.r ≫ e.i) = e.r ≫ e.i := by
+  simp only [Category.assoc, Retract.retract_assoc]
 
 namespace TauCeti
 
@@ -73,11 +79,6 @@ def map {D : Type*} [Category* D] (e : EquivariantRetract a b) (F : C ⥤ D) :
 @[simp]
 theorem toRetract_map {D : Type*} [Category* D] (e : EquivariantRetract a b) (F : C ⥤ D) :
     (e.map F).toRetract = e.toRetract.map F := by rfl
-
-/-- The projection followed by the inclusion of an equivariant retract is idempotent. -/
-theorem r_comp_i_idempotent (e : EquivariantRetract a b) :
-    (e.r ≫ e.i) ≫ (e.r ≫ e.i) = e.r ≫ e.i := by
-  simp only [Category.assoc, Retract.retract_assoc]
 
 /-- The ambient idempotent of an equivariant retract commutes with every ambient operator. -/
 @[reassoc]
