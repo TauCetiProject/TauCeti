@@ -217,6 +217,14 @@ noncomputable def regradeIsoOfEq {n n' : ℤ} (h : n = n') (K : ChainComplex C �
   -- The regraded object `(K.restriction _).X k` is `K.X (n - k)` by definition of the restriction.
   rfl
 
+/-- For `n = n'`, the identification `eqToHom` of the regradings of `K` by `n` and by `n'`, as it
+arises from rewriting the shift, is `regradeIsoOfEq`. -/
+theorem eqToHom_eq_regradeIsoOfEq_hom {n n' : ℤ} (h : n = n') (K : ChainComplex C ℤ) :
+    eqToHom (congrArg (fun m ↦ K.restriction (embeddingUpIntDownIntSub m)) h) =
+      (regradeIsoOfEq h K).hom := by
+  subst h
+  simp
+
 /-- `regradeIsoOfEq` is natural in the chain complex. -/
 @[reassoc]
 theorem regradeIsoOfEq_hom_naturality {n n' : ℤ} (h : n = n') {K L : ChainComplex C ℤ}
