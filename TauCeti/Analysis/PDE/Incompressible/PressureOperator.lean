@@ -41,20 +41,21 @@ continuous on `Lᵖ`, so it holds there too. Paired with a test function `φ`, t
 `∂ⱼ∂ₖFⱼₖ` is the integral of `∑ⱼₖ ∂ⱼ∂ₖφ Fⱼₖ = tr (D(∇φ) F)`, which does not refer to a basis
 (`TestFunction.trace_fderiv_gradient_comp_eq_sum`).
 
-Solutions of the Poisson equation in Lebesgue spaces are unique, even when they lie in different
-spaces (`MeasureTheory.MemLp.ae_eq_of_integral_laplacian_smul_eq`). So `ΠF` is characterized by
-its equation (`TauCeti.ae_eq_pressureOperator_iff`). It follows that `ΠF` depends neither on the
-exponent nor on the basis, and that explicit pressures can be checked by differentiation.
+For `E` nontrivial, solutions of the Poisson equation in Lebesgue spaces are unique, even when
+they lie in different spaces (`MeasureTheory.MemLp.ae_eq_of_integral_laplacian_smul_eq`). So `ΠF`
+is characterized by its equation (`TauCeti.ae_eq_pressureOperator_iff`). It follows that `ΠF`
+depends neither on the exponent nor on the basis, and that explicit pressures can be checked by
+differentiation.
 
 ## Main declarations
 
 * `TauCeti.pressureOperator`: the pressure operator `Π` on `Lᵖ`, `1 < p < ∞`.
 * `TauCeti.integral_laplacian_mul_pressureOperator`: `-Δ(ΠF) = ∂ⱼ∂ₖFⱼₖ` in distributions.
-* `TauCeti.ae_eq_pressureOperator_iff`: `ΠF` is the only solution in a Lebesgue space `Lʳ`,
-  `1 ≤ r < ∞`; `TauCeti.ae_eq_pressureOperator_rankOne_iff` is the case `F = v ⊗ u` with `v`
-  constant.
+* `TauCeti.ae_eq_pressureOperator_iff`: for `E` nontrivial, `ΠF` is the only solution in a
+  Lebesgue space `Lʳ`, `1 ≤ r < ∞`; `TauCeti.ae_eq_pressureOperator_rankOne_iff` is the case
+  `F = v ⊗ u` with `v` constant.
 * `TauCeti.pressureOperator_ae_eq`: the pressure operators on different `Lᵖ` agree.
-* `TauCeti.pressureOperator_smul_id`: `Π(f · 1) = -f`.
+* `TauCeti.pressureOperator_smul_id`: `Π(f · 1) = -f` for `E` nontrivial.
 * `TauCeti.ofRealLI_pressureOperator_eq_sum_rieszTransform`: on `L²`,
   `ΠF = ∑ⱼₖ Rⱼ Rₖ Fⱼₖ` in every orthonormal basis.
 * `TauCeti.norm_pressureOperator_le_of_ae_eq_rankOne` and
@@ -279,9 +280,9 @@ theorem integral_laplacian_mul_pressureOperator (hp₁ : 1 < p) (hp : p ≠ ∞)
       fun x hx ↦ congrArg _ hx), h]
   exact congrArg Neg.neg (integral_congr_ae (hG₂.coeFn_toLp.mono fun x hx ↦ by simp only [hx]))
 
-/-- **The pressure is characterized by its Poisson equation.** For `F ∈ Lᵖ`, the pressure `ΠF` is
-the only function in a Lebesgue space `Lʳ`, `1 ≤ r < ∞`, that solves `-Δq = ∂ⱼ∂ₖFⱼₖ` in
-distributions. The exponent `r` need not be `p`. -/
+/-- **The pressure is characterized by its Poisson equation.** For `E` nontrivial and `F ∈ Lᵖ`,
+the pressure `ΠF` is the only function in a Lebesgue space `Lʳ`, `1 ≤ r < ∞`, that solves
+`-Δq = ∂ⱼ∂ₖFⱼₖ` in distributions. The exponent `r` need not be `p`. -/
 theorem ae_eq_pressureOperator_iff [Nontrivial E] (hp₁ : 1 < p) (hp : p ≠ ∞)
     (F : Lp (E →L[ℝ] E) p (volume : Measure E)) {q : E → ℝ} {r : ℝ≥0∞} (hr₁ : 1 ≤ r)
     (hr : r ≠ ∞) (hq : MemLp q r volume) :
@@ -311,7 +312,8 @@ theorem pressureOperator_ae_eq {q : ℝ≥0∞} [Fact (1 ≤ q)] (hp₁ : 1 < p)
   rw [integral_laplacian_mul_pressureOperator]
   exact congrArg Neg.neg (integral_congr_ae (hFG.mono fun x hx ↦ by simp only [hx]))
 
-/-- **The pressure of a scalar multiple of the identity** is `Π(f · 1) = ∑ⱼ Rⱼ Rⱼ f = -f`. -/
+/-- **The pressure of a scalar multiple of the identity** is `Π(f · 1) = ∑ⱼ Rⱼ Rⱼ f = -f`, for `E`
+nontrivial. -/
 theorem pressureOperator_smul_id [Nontrivial E] (hp₁ : 1 < p) (hp : p ≠ ∞)
     (f : Lp ℝ p (volume : Measure E)) :
     pressureOperator hp₁ hp
@@ -325,10 +327,10 @@ theorem pressureOperator_smul_id [Nontrivial E] (hp₁ : 1 < p) (hp : p ≠ ∞)
   rw [h₁, h₂, laplacian_eq_trace_iteratedGradientChain_one]
   simp [mul_comm]
 
-/-- **The pressure of `v ⊗ u`, for a constant vector `v`.** For `u ∈ Lᵖ`, the function
-`Π (v ⊗ u) = ∑ₖ R_v Rₖ uₖ` is the only function in a Lebesgue space `Lʳ`, `1 ≤ r < ∞`, that solves
-`-Δq = ∂_v (div u)` in distributions, that is, `∫ Δφ q = -∫ ⟪u, ∇(∂_v φ)⟫` for every test
-function `φ`. -/
+/-- **The pressure of `v ⊗ u`, for a constant vector `v`.** For `E` nontrivial and `u ∈ Lᵖ`, the
+function `Π (v ⊗ u) = ∑ₖ R_v Rₖ uₖ` is the only function in a Lebesgue space `Lʳ`, `1 ≤ r < ∞`,
+that solves `-Δq = ∂_v (div u)` in distributions, that is, `∫ Δφ q = -∫ ⟪u, ∇(∂_v φ)⟫` for every
+test function `φ`. -/
 theorem ae_eq_pressureOperator_rankOne_iff [Nontrivial E] (hp₁ : 1 < p) (hp : p ≠ ∞) (v : E)
     (u : Lp E p (volume : Measure E)) {q : E → ℝ} {r : ℝ≥0∞} (hr₁ : 1 ≤ r) (hr : r ≠ ∞)
     (hq : MemLp q r volume) :
@@ -418,11 +420,11 @@ theorem norm_pressureOperator_le_of_ae_eq_rankOne (hp₁ : 1 < p) (hp : p ≠ �
   have hB : ‖B‖ ≤ 1 :=
     B.opNorm_le_bound₂ zero_le_one fun x y ↦ by simpa only [one_mul] using (norm_rankOne x y).le
   rw [Lp.ext (hF.trans (B.coeFn_holder u v).symm)]
-  have h0 {t : ℝ≥0∞} (f : Lp E t (volume : Measure E)) : 0 ≤ ‖f‖ := by
-    rw [Lp.norm_def]
-    exact ENNReal.toReal_nonneg
+  -- `norm_nonneg` needs `Fact (1 ≤ r)`, which a Hölder triple does not provide.
+  have hu : 0 ≤ ‖u‖ := Lp.coe_nnNorm u ▸ ‖u‖₊.coe_nonneg
+  have hv : 0 ≤ ‖v‖ := Lp.coe_nnNorm v ▸ ‖v‖₊.coe_nonneg
   exact (B.norm_holder_apply_apply_le u v).trans
-    (mul_le_mul_of_nonneg_right (mul_le_of_le_one_left (h0 u) hB) (h0 v))
+    (mul_le_mul_of_nonneg_right (mul_le_of_le_one_left hu hB) hv)
 
 /-- **The pressure of a tensor product of `L⁴` fields** is square integrable:
 `‖Π(u ⊗ v)‖₂ ≤ d² ‖u‖₄ ‖v‖₄`, where `d` is the dimension of `E`. -/
@@ -434,6 +436,6 @@ theorem norm_pressureOperator_two_le_of_ae_eq_rankOne
   have : (4 : ℝ≥0∞).HolderTriple 4 2 := .of_toReal (by norm_num [Real.holderTriple_iff])
   refine (norm_pressureOperator_le_of_ae_eq_rankOne _ _ u v hF).trans ?_
   exact mul_le_mul_of_nonneg_right norm_pressureOperator_two_le
-    (mul_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg)
+    (mul_nonneg (Lp.coe_nnNorm u ▸ ‖u‖₊.coe_nonneg) (Lp.coe_nnNorm v ▸ ‖v‖₊.coe_nonneg))
 
 end TauCeti
