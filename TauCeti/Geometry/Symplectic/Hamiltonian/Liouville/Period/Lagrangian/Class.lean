@@ -77,8 +77,10 @@ cohomology of a cover to `H¹(B; Z¹/Λ)` is injective. So the Lagrangian class 
 `IsLagrangianTorusFibration.exists_periodTorusBundle_iff_primitiveCechClass_eq_zero`).
 
 This file treats fibrations having a smooth section, which serves as the reference for the local
-Lagrangian sections; the general torsor cocycle and the comparison with the Chern class are not
-treated here.
+Lagrangian sections. The general torsor cocycle, for fibrations without a section, is in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Torsor`, and its class in
+`H¹(B; Z¹/Λ)` in `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.CechClass`;
+the comparison with the Chern class is not treated here.
 
 ## Main results
 
