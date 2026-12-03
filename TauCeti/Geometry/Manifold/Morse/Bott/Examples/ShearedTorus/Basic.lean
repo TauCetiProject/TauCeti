@@ -63,7 +63,9 @@ identity `∂ P + P ∂ = (R_A)_* - id` holds on these cellular chains
 `k ≢ 0 (mod n)` (`TauCeti.circlePolygonRotation_eq_id_iff`). The cellular cycles are the chains
 with constant edge coefficients (`TauCeti.circlePolygonBoundary_eq_zero_iff`), and for `n > 0` the
 boundaries are the vertex chains whose coefficients sum to zero
-(`TauCeti.mem_range_circlePolygonBoundary_iff`).
+(`TauCeti.mem_range_circlePolygonBoundary_iff`). So the cell coefficient
+(`TauCeti.circlePolygonCellCoeff`), the sum of the vertex coefficients in degree `0` and the
+coefficient of the edge `e₀` in degree `1`, vanishes on a cycle exactly when it is a boundary.
 
 Only the algebraic models are constructed here: identifying them with the Bott complex of geometric
 chains or currents of the sheared metric needs its trajectory spaces and endpoint pushforwards,
@@ -78,6 +80,8 @@ which this file does not use.
   the Bott chain complex of a graded model and the isomorphism `Φ` between two of them.
 * `TauCeti.circlePolygonBoundary`, `TauCeti.circlePolygonRotation`, `TauCeti.circlePolygonPrism`:
   the cellular boundary of the `n`-gon circle, the rotation by `k` steps and its prism operator.
+* `TauCeti.circlePolygonCellCoeff`: the cell coefficient of a cellular chain of the `n`-gon
+  circle.
 * `TauCeti.BottChainData.shearedTorusPolygonComplex`,
   `TauCeti.BottChainData.symmetricTorusPolygonComplex`: the cellular Bott complexes of the sheared
   and of the symmetric torus.
@@ -354,7 +358,7 @@ noncomputable def shearedTorusComplexIso (hP : boundary ∘ₗ P + P ∘ₗ boun
         simpa using hPS _ _ h
       rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap,
         mem_totalDegree_shearedTorus_iff, mem_totalDegree_shearedTorus_iff]
-      simp only [LinearEquiv.coe_coe, shearedTorusShear_symm_apply_zero,
+      simp only [LinearEquiv.coe_toLinearMap, shearedTorusShear_symm_apply_zero,
         shearedTorusShear_symm_apply_one]
       constructor
       · rintro ⟨h0, h1⟩
@@ -525,6 +529,31 @@ theorem mem_range_circlePolygonBoundary_iff [NeZero n] {x : (ZMod n → R) × (Z
         push_cast
         ring
       rw [h, ZMod.val_natCast_of_lt (by omega), add_sub_cancel_left]
+
+variable (R n) in
+/-- **The cell coefficient of a cellular chain of the circle with `n` vertices**: for `i = 0` the
+sum of its vertex coefficients, and for `i = 1` the coefficient of the edge `e₀`. On the cycles of
+degree `i` it vanishes exactly on the boundaries (`TauCeti.circlePolygonBoundary_eq_zero_iff`,
+`TauCeti.mem_range_circlePolygonBoundary_iff`), so it identifies the cellular homology `Hᵢ = R` of
+the circle (`TauCeti.BottChainData.shearedTorusPolygonComponentHomologyEquiv`). -/
+def circlePolygonCellCoeff [NeZero n] (i : Fin 2) : (ZMod n → R) × (ZMod n → R) →ₗ[R] R :=
+  ![(∑ v : ZMod n, LinearMap.proj (R := R) (φ := fun _ ↦ R) v) ∘ₗ
+      LinearMap.fst R (ZMod n → R) (ZMod n → R),
+    LinearMap.proj (R := R) (φ := fun _ : ZMod n ↦ R) 0 ∘ₗ
+      LinearMap.snd R (ZMod n → R) (ZMod n → R)] i
+
+/-- The vertex coefficient of a cellular chain of the circle is the sum of its vertex
+coefficients. -/
+@[simp]
+theorem circlePolygonCellCoeff_zero [NeZero n] (x : (ZMod n → R) × (ZMod n → R)) :
+    circlePolygonCellCoeff R n 0 x = ∑ v, x.1 v := by
+  simp [circlePolygonCellCoeff]
+
+/-- The edge coefficient of a cellular chain of the circle is the coefficient of the edge `e₀`. -/
+@[simp]
+theorem circlePolygonCellCoeff_one [NeZero n] (x : (ZMod n → R) × (ZMod n → R)) :
+    circlePolygonCellCoeff R n 1 x = x.2 0 := by
+  simp [circlePolygonCellCoeff]
 
 /-- The cellular boundary lowers the degree by one. -/
 theorem circlePolygonBoundary_mem_sphereCellGrading {j : ℤ} {x : (ZMod n → R) × (ZMod n → R)}

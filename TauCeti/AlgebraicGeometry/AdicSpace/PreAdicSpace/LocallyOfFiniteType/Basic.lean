@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ChartLocally
-public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair
+public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Basic
 
 /-!
 # Morphisms of pre-adic spaces locally of finite type
@@ -101,18 +101,8 @@ covered by opens `Uᵢ` such that every restriction `Uᵢ → X → Y` of `f` is
 then so is `f`. An open of a restriction is an open of `X`, by `restrictRestrictIso`. -/
 theorem LocallyOfFiniteType.of_iSup_eq_top {f : X ⟶ Y} {ι : Type*} (U : ι → Opens X)
     (hU : iSup U = ⊤) (h : ∀ i, LocallyOfFiniteType (X.ofRestrict (U i).isOpenEmbedding ≫ f)) :
-    LocallyOfFiniteType f := by
-  refine (chartLocally_iff _).mpr fun x ↦ ?_
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hU.symm ▸ Set.mem_univ x : x ∈ iSup U)
-  obtain ⟨W, hx, V, hWV, A, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P', hP', φ, hφ,
-    hsheaf, eW, eV, hfac⟩ := (chartLocally_iff _).mp (h i) ⟨x, hi⟩
-  refine ⟨(U i).isOpenEmbedding.isOpenMap.functor.obj W, ⟨⟨x, hi⟩, hx, rfl⟩, V,
-    fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ hWV hy, A, inferInstance, inferInstance, inferInstance,
-    inferInstance, S, P, hP, B, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, T, P', hP', φ, hφ, hsheaf,
-    (restrictRestrictIso X (U i).isOpenEmbedding W).symm ≪≫ eW, eV, ?_⟩
-  rw [Iso.trans_hom, Iso.symm_hom, Category.assoc, ← hfac, Iso.eq_inv_comp,
-    restrictRestrictIso_hom_ofRestrict_assoc]
+    LocallyOfFiniteType f :=
+  chartLocally_of_iSup_eq_top U hU h
 
 /-- **Being locally of finite type on an open can be checked on smaller opens**: if every point
 of an open `W` of `X` has an open neighbourhood `V ≤ W` on which `f` is locally of finite type,

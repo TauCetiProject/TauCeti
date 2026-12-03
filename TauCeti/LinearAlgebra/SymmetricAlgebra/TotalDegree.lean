@@ -125,7 +125,7 @@ private noncomputable def totalDegreeι : M →ₗ[R] ⨁ n, totalDegreeSubmodul
 private theorem totalDegreeι_apply {n : Γ} (x : ℳ n) :
     totalDegreeι ℳ x = DirectSum.of (fun n => ↥(totalDegreeSubmodule ℳ n)) n
       ⟨ι R M (x : M), ι_mem_totalDegreeSubmodule ℳ x.property⟩ := by
-  simp only [totalDegreeι, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [totalDegreeι, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_coe, DirectSum.lmap_of]
   -- The codomain restriction has the same underlying value as the displayed subtype.
   rfl
