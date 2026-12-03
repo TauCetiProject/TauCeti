@@ -9,12 +9,13 @@ public import Mathlib.Algebra.Group.Action.Pi
 public import Mathlib.Data.SubtypeNeLift
 
 /-!
-# Composition and scalar multiplication with `Function.subtypeNeLift`
+# Composition, scalar multiplication, and zero-extension with `Function.subtypeNeLift`
 
 Complements to `Mathlib.Data.SubtypeNeLift`: composing `Function.subtypeNeLift i x a` on the left
-with a map `f` (`Function.comp_subtypeNeLift`) and distributing scalar multiplication or vector
+with a map `f` (`Function.comp_subtypeNeLift`), distributing scalar multiplication or vector
 addition over `Function.subtypeNeLift` (`Function.smul_subtypeNeLift`,
-`Function.vadd_subtypeNeLift`).
+`Function.vadd_subtypeNeLift`), and identifying `Function.subtypeNeLift i 0 a` with `Pi.single i a`
+(`Function.subtypeNeLift_zero`).
 -/
 
 public section
@@ -36,5 +37,15 @@ theorem smul_subtypeNeLift {ι M α : Type*} [DecidableEq ι] [SMul M α] (c : M
     (x : {j : ι // j ≠ i} → α) (a : α) :
     c • Function.subtypeNeLift i x a = Function.subtypeNeLift i (c • x) (c • a) :=
   comp_subtypeNeLift (c • ·) i x a
+
+/-- Extending the zero function on `{j // j ≠ i}` by `a` at `i` gives `Pi.single i a`. -/
+@[simp]
+theorem subtypeNeLift_zero {ι : Type*} {M : ι → Type*} [DecidableEq ι] [∀ j, Zero (M j)]
+    (i : ι) (a : M i) :
+    Function.subtypeNeLift i (0 : ∀ j : {j : ι // j ≠ i}, M j) a = Pi.single i a := by
+  ext j
+  by_cases h : j = i
+  · subst h; simp
+  · simp [Function.subtypeNeLift_of_neq _ _ _ _ h, Pi.single_eq_of_ne h]
 
 end Function
