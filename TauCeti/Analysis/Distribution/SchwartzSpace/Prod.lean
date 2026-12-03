@@ -175,7 +175,8 @@ private theorem exists_apply_eq_prod (ι : Type*) [Finite ι] :
     obtain ⟨ψ, hψ⟩ := h (φ ∘ e)
     refine ⟨compCLMOfContinuousLinearEquiv ℝ
       (ContinuousLinearEquiv.piCongrLeft ℝ (fun _ ↦ E) e).symm ψ, fun u ↦ ?_⟩
-    rw [compCLMOfContinuousLinearEquiv_apply, Function.comp_apply, hψ]
+    simp only [compCLMOfContinuousLinearEquiv_apply, Function.comp_apply, hψ,
+      ContinuousLinearEquiv.piCongrLeft_symm_apply]
     exact e.prod_comp fun i ↦ φ i (u i)
   · intro _ φ
     refine ⟨HasCompactSupport.toSchwartzMap (f := fun _ ↦ (1 : 𝕜))

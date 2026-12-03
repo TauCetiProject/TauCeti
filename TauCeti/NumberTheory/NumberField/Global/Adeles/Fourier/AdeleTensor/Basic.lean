@@ -10,10 +10,9 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Haar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SelfDual
 
 import Mathlib.MeasureTheory.Integral.Pi
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.SchwartzBruhat
 
 /-!
-# Fourier inversion on an adelic vector space with a pairing
+# The Fourier transform of coordinate products on an adelic vector space
 
 Let `K` be a number field with adele ring `𝔸` and standard character `ψ` (`adeleAddChar K`), let
 `V` be a finite-dimensional `K`-vector space with a nondegenerate bilinear form `B`, and let
@@ -22,10 +21,7 @@ form `B_𝔸`. The Fourier transform for the pairing `ψ (B_𝔸 (·, ·))` is M
 
 `f̂ (y) = VectorFourier.fourierIntegral ψ dx B_𝔸 f y = ∫ ψ (-B_𝔸 x y) f x dx`.
 
-This file shows that `dx` is self-dual for this pairing on products of adelic Schwartz–Bruhat
-functions in the coordinates of a basis: with `τ` the `K`-linear map with `B (τ x) y = B y x`,
-`f̂̂ (x) = f (-τ x)`; this is `f (-x)` for symmetric `B` and `f x` for alternating `B`.
-
+This file computes the transform of a product of functions in the coordinates of a basis.
 For a basis `b` of `V` and its `B`-dual basis `c = B.dualBasis hB b`, `B_𝔸 x y = ∑ᵢ xᵢ yᵢ`, where
 `xᵢ` are the coordinates of `x` in `c` and `yᵢ` those of `y` in `b`
 (`LinearMap.BilinForm.baseChange_eq_sum_dualBasis`). The self-dual measure is the
@@ -34,19 +30,15 @@ product of the measures `adeleSelfDualHaar K` in the coordinates of `c`
 `y ↦ ∏ᵢ 𝓕_sd gᵢ (yᵢ)`, a product in the coordinates of `b`
 (`fourierIntegral_prod_baseChange_dualBasis`).
 
-Such a product of functions in `S(𝔸)` lies in the Schwartz–Bruhat space `S(V_𝔸)`
-(`prod_baseChange_mem_adeleTensorSchwartzBruhat`), so inversion for it is a special case of
-Fourier inversion on all of `S(V_𝔸)` (`fourierIntegral_fourierIntegral_baseChange_of_transpose`,
-in `TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.SchwartzBruhat`).
+Fourier inversion on the Schwartz–Bruhat space `S(V_𝔸)`, which contains such products of functions
+in `S(𝔸)`, is in
+`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.SchwartzBruhat`.
 
 ## Main results
 
 * `TauCeti.GlobalNumberFields.fourierIntegral_prod_baseChange_dualBasis`: the transform of a
   product in the coordinates of `B.dualBasis hB b` is the product of the self-dual transforms in the
   coordinates of `b`.
-* `TauCeti.GlobalNumberFields.fourierIntegral_fourierIntegral_prod_baseChange_of_transpose`:
-  `f̂̂ (x) = f (-τ x)` for a product `f` of adelic Schwartz–Bruhat functions in the coordinates of
-  any basis, with the symmetric and alternating cases `..._of_isSymm` and `..._of_isAlt`.
 
 ## References
 
@@ -94,48 +86,5 @@ theorem fourierIntegral_prod_baseChange_dualBasis [Fintype ι] [DecidableEq ι]
     AddChar.map_sum_eq_prod, Circle.smul_def, smul_eq_mul, c]
   rw [Finset.prod_mul_distrib]
   exact congrArg (· * _) (map_prod Circle.coeHom _ _)
-
-/-- **Fourier inversion on `V_𝔸`**: for a nondegenerate form `B` on `V`, a `K`-linear `τ` with
-`B (τ x) y = B y x` and a product `f (x) = ∏ᵢ gᵢ (xᵢ)` of adelic Schwartz–Bruhat functions in the
-coordinates `xᵢ` of `x` in `c.baseChange 𝔸[K]` for a basis `c` of `V`, the transform for
-`ψ (B_𝔸 (·, ·))` and the self-dual measure satisfies `f̂̂ (x) = f (-τ x)`. -/
-theorem fourierIntegral_fourierIntegral_prod_baseChange_of_transpose [Fintype ι]
-    (hB : B.Nondegenerate) {τ : V →ₗ[K] V} (hτ : ∀ x y, B (τ x) y = B y x) (c : Basis ι K V)
-    {g : ι → 𝔸[K] → ℂ} (hg : ∀ i, g i ∈ adeleSchwartzBruhat K) (z : 𝔸[K] ⊗[K] V) :
-    VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
-        (B.baseChange 𝔸[K])
-        (VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
-          (B.baseChange 𝔸[K]) fun x ↦ ∏ i, g i ((c.baseChange 𝔸[K]).equivFun x i)) z =
-      ∏ i, g i ((c.baseChange 𝔸[K]).equivFun (-τ.baseChange 𝔸[K] z) i) :=
-  fourierIntegral_fourierIntegral_baseChange_of_transpose hB hτ
-    (prod_baseChange_mem_adeleTensorSchwartzBruhat c hg) z
-
-/-- **Fourier inversion on `V_𝔸` for a symmetric form**: `f̂̂ (x) = f (-x)` for a product `f` of
-adelic Schwartz–Bruhat functions in the coordinates of a basis. -/
-theorem fourierIntegral_fourierIntegral_prod_baseChange_of_isSymm [Fintype ι]
-    (hB : B.Nondegenerate) (hsymm : B.IsSymm) (c : Basis ι K V)
-    {g : ι → 𝔸[K] → ℂ} (hg : ∀ i, g i ∈ adeleSchwartzBruhat K) (z : 𝔸[K] ⊗[K] V) :
-    VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
-        (B.baseChange 𝔸[K])
-        (VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
-          (B.baseChange 𝔸[K]) fun x ↦ ∏ i, g i ((c.baseChange 𝔸[K]).equivFun x i)) z =
-      ∏ i, g i ((c.baseChange 𝔸[K]).equivFun (-z) i) := by
-  simpa using fourierIntegral_fourierIntegral_prod_baseChange_of_transpose hB
-    (τ := LinearMap.id) (fun x y ↦ hsymm.eq x y) c hg z
-
-/-- **Fourier inversion on `V_𝔸` for an alternating form**: `f̂̂ = f` for a product `f` of adelic
-Schwartz–Bruhat functions in the coordinates of a basis. -/
-theorem fourierIntegral_fourierIntegral_prod_baseChange_of_isAlt [Fintype ι]
-    (hB : B.Nondegenerate) (halt : B.IsAlt) (c : Basis ι K V)
-    {g : ι → 𝔸[K] → ℂ} (hg : ∀ i, g i ∈ adeleSchwartzBruhat K) (z : 𝔸[K] ⊗[K] V) :
-    VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
-        (B.baseChange 𝔸[K])
-        (VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
-          (B.baseChange 𝔸[K]) fun x ↦ ∏ i, g i ((c.baseChange 𝔸[K]).equivFun x i)) z =
-      ∏ i, g i ((c.baseChange 𝔸[K]).equivFun z i) := by
-  simpa [LinearMap.baseChange_neg] using
-    fourierIntegral_fourierIntegral_prod_baseChange_of_transpose hB (τ := -LinearMap.id)
-      (fun x y ↦ by rw [LinearMap.neg_apply, LinearMap.id_apply, LinearMap.map_neg₂,
-        halt.neg_eq]) c hg z
 
 end TauCeti.GlobalNumberFields

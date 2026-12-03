@@ -230,12 +230,12 @@ theorem mem_adelePiSchwartzBruhat_iff {f : (ι → 𝔸[K]) → ℂ} :
 
 open scoped Classical in
 /-- **Coordinate products of Schwartz–Bruhat functions**: for `gᵢ ∈ S(𝔸_K)`, the function
-`x ↦ ∏ᵢ gᵢ (xᵢ)` lies in `S(𝔸_K^ι)`. Each `gᵢ` is a finite sum `∑ⱼ φᵢⱼ ⊗ hᵢⱼ`
-(`mem_adeleSchwartzBruhat_iff`), and expanding the product gives a finite sum of tensors
-`(∏ᵢ φᵢ,σ(i)) ⊗ ∏ᵢ hᵢ,σ(i)`, whose Schwartz factor is `SchwartzMap.piProd`. -/
+`x ↦ ∏ᵢ gᵢ (xᵢ)` lies in `S(𝔸_K^ι)`. -/
 theorem prod_mem_adelePiSchwartzBruhat {g : ι → 𝔸[K] → ℂ}
     (hg : ∀ i, g i ∈ adeleSchwartzBruhat K) :
     (fun x : ι → 𝔸[K] ↦ ∏ i, g i (x i)) ∈ adelePiSchwartzBruhat K ι := by
+  -- Expand each `gᵢ = ∑ⱼ φᵢⱼ ⊗ hᵢⱼ`; the product is a finite sum of tensors
+  -- `(∏ᵢ φᵢ,σ(i)) ⊗ ∏ᵢ hᵢ,σ(i)`, whose Schwartz factor is `SchwartzMap.piProd`.
   choose n φ h hh hhc hg using fun i ↦ mem_adeleSchwartzBruhat_iff.1 (hg i)
   have heq : (fun x : ι → 𝔸[K] ↦ ∏ i, g i (x i)) = ∑ σ : (i : ι) → Fin (n i),
       adelePiTensor K (piProd fun i ↦ φ i (σ i)) fun b ↦ ∏ i, h i (σ i) (b i) := by

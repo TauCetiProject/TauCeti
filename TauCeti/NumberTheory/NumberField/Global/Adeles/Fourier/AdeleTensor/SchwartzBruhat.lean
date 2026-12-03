@@ -38,7 +38,8 @@ this twice and the inversion formula `adelePiFourier_adelePiFourier` on `S(𝔸^
 (`fourierIntegral_fourierIntegral_baseChange_of_transpose`).
 
 Products `x ↦ ∏ᵢ gᵢ (xᵢ)` of functions `gᵢ ∈ S(𝔸)` in the coordinates of a basis lie in `S(V_𝔸)`
-(`prod_baseChange_mem_adeleTensorSchwartzBruhat`, from `prod_mem_adelePiSchwartzBruhat`).
+(`prod_baseChange_mem_adeleTensorSchwartzBruhat`, from `prod_mem_adelePiSchwartzBruhat`), so
+inversion holds for them (`fourierIntegral_fourierIntegral_prod_baseChange_of_transpose`).
 
 ## Main definitions
 
@@ -62,6 +63,9 @@ Products `x ↦ ∏ᵢ gᵢ (xᵢ)` of functions `gᵢ ∈ S(𝔸)` in the coord
 * `TauCeti.GlobalNumberFields.fourierIntegral_fourierIntegral_baseChange_of_transpose`:
   `f̂̂ (x) = f (-τ x)` on `S(V_𝔸)`, with the symmetric and alternating cases `..._of_isSymm` and
   `..._of_isAlt`.
+* `TauCeti.GlobalNumberFields.fourierIntegral_fourierIntegral_prod_baseChange_of_transpose`:
+  `f̂̂ (x) = f (-τ x)` for a product `f` of adelic Schwartz–Bruhat functions in the coordinates of
+  any basis, with the symmetric and alternating cases `..._of_isSymm` and `..._of_isAlt`.
 
 ## References
 
@@ -250,5 +254,48 @@ theorem fourierIntegral_fourierIntegral_baseChange_of_isAlt (hB : B.Nondegenerat
     fourierIntegral_fourierIntegral_baseChange_of_transpose hB (τ := -LinearMap.id)
       (fun x y ↦ by rw [LinearMap.neg_apply, LinearMap.id_apply, LinearMap.map_neg₂,
         halt.neg_eq]) hf z
+
+/-- **Fourier inversion on `V_𝔸`**: for a nondegenerate form `B` on `V`, a `K`-linear `τ` with
+`B (τ x) y = B y x` and a product `f (x) = ∏ᵢ gᵢ (xᵢ)` of adelic Schwartz–Bruhat functions in the
+coordinates `xᵢ` of `x` in `c.baseChange 𝔸[K]` for a basis `c` of `V`, the transform for
+`ψ (B_𝔸 (·, ·))` and the self-dual measure satisfies `f̂̂ (x) = f (-τ x)`. -/
+theorem fourierIntegral_fourierIntegral_prod_baseChange_of_transpose
+    (hB : B.Nondegenerate) {τ : V →ₗ[K] V} (hτ : ∀ x y, B (τ x) y = B y x) (c : Basis ι K V)
+    {g : ι → 𝔸[K] → ℂ} (hg : ∀ i, g i ∈ adeleSchwartzBruhat K) (z : 𝔸[K] ⊗[K] V) :
+    VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
+        (B.baseChange 𝔸[K])
+        (VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
+          (B.baseChange 𝔸[K]) fun x ↦ ∏ i, g i ((c.baseChange 𝔸[K]).equivFun x i)) z =
+      ∏ i, g i ((c.baseChange 𝔸[K]).equivFun (-τ.baseChange 𝔸[K] z) i) :=
+  fourierIntegral_fourierIntegral_baseChange_of_transpose hB hτ
+    (prod_baseChange_mem_adeleTensorSchwartzBruhat c hg) z
+
+/-- **Fourier inversion on `V_𝔸` for a symmetric form**: `f̂̂ (x) = f (-x)` for a product `f` of
+adelic Schwartz–Bruhat functions in the coordinates of a basis. -/
+theorem fourierIntegral_fourierIntegral_prod_baseChange_of_isSymm
+    (hB : B.Nondegenerate) (hsymm : B.IsSymm) (c : Basis ι K V)
+    {g : ι → 𝔸[K] → ℂ} (hg : ∀ i, g i ∈ adeleSchwartzBruhat K) (z : 𝔸[K] ⊗[K] V) :
+    VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
+        (B.baseChange 𝔸[K])
+        (VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
+          (B.baseChange 𝔸[K]) fun x ↦ ∏ i, g i ((c.baseChange 𝔸[K]).equivFun x i)) z =
+      ∏ i, g i ((c.baseChange 𝔸[K]).equivFun (-z) i) := by
+  simpa using fourierIntegral_fourierIntegral_prod_baseChange_of_transpose hB
+    (τ := LinearMap.id) (fun x y ↦ hsymm.eq x y) c hg z
+
+/-- **Fourier inversion on `V_𝔸` for an alternating form**: `f̂̂ = f` for a product `f` of adelic
+Schwartz–Bruhat functions in the coordinates of a basis. -/
+theorem fourierIntegral_fourierIntegral_prod_baseChange_of_isAlt
+    (hB : B.Nondegenerate) (halt : B.IsAlt) (c : Basis ι K V)
+    {g : ι → 𝔸[K] → ℂ} (hg : ∀ i, g i ∈ adeleSchwartzBruhat K) (z : 𝔸[K] ⊗[K] V) :
+    VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
+        (B.baseChange 𝔸[K])
+        (VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
+          (B.baseChange 𝔸[K]) fun x ↦ ∏ i, g i ((c.baseChange 𝔸[K]).equivFun x i)) z =
+      ∏ i, g i ((c.baseChange 𝔸[K]).equivFun z i) := by
+  simpa [LinearMap.baseChange_neg] using
+    fourierIntegral_fourierIntegral_prod_baseChange_of_transpose hB (τ := -LinearMap.id)
+      (fun x y ↦ by rw [LinearMap.neg_apply, LinearMap.id_apply, LinearMap.map_neg₂,
+        halt.neg_eq]) c hg z
 
 end TauCeti.GlobalNumberFields
