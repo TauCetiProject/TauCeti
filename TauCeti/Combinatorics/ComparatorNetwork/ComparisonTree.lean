@@ -109,7 +109,7 @@ theorem Sorts.eval_toCompTree {c : ComparatorNetwork n} (hc : c.Sorts Bool)
   simp only [Equiv.coe_refl, Function.comp_id] at h
   have hs := c.apply_eq_comp_sort_of_monotone (⇑σ)
     (sorts_iff.mp (c.sorts_of_sorts_bool hc (Fin n)) σ)
-  rw [h, Tuple.sort_perm] at hs
+  rw [h, Tuple.sort_perm, Equiv.Perm.inv_def] at hs
   apply Equiv.ext
   intro i
   exact σ.injective (congrFun hs i)
