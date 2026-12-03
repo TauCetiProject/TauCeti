@@ -15,26 +15,25 @@ import TauCeti.Data.Fin.Basic
 /-!
 # The swap of two points: weak specification without strong specification
 
-The swap of two points `a ≠ b` has weak specification with every gap bounded by `1`: each gap is
-chosen to be `0` or `1` so that the shadowing orbit is at the starting point of the next segment
-at the right time. It has no strong specification at any scale below `dist a b`: the segments
-`(a, 1), (a, 1)` need `1 + τ` even, and the segments `(a, 1), (b, 1)` need it odd.
+The swap of two points has weak specification but no strong specification.
 
-The statements are proved for a map `T` with `T^[2] = id` that moves every point to every other
-point (`∀ z w, z = w ∨ T z = w`); these hypotheses say that the space has at most two points and
-that `T` swaps them.
+The statements are proved for a map `T` that moves every point to every other point
+(`∀ z w, z = w ∨ T z = w`); this says that the space has at most two points and that `T` swaps
+them. In particular `T^[2] = id`.
 
 ## Main results
 
-* `TauCeti.Examples.hasWeakSpecification_of_iterate_two`: such a map on a nonempty space has
-  weak specification, with gap bound `1` at every scale.
-* `TauCeti.Examples.not_hasStrongSpecification_of_iterate_two`: such a map with a point at
-  positive distance from its image has no strong specification.
+* `TauCeti.Examples.hasWeakSpecification_of_eq_or_apply_eq`: such a map on a nonempty space has
+  weak specification.
+* `TauCeti.Examples.not_hasStrongSpecification_of_eq_or_apply_eq`: such a map with a point `a`
+  satisfying `0 < dist a (T a)` has no strong specification.
 
-## References
+## Implementation notes
 
-* The Check in §2.2 of the HyperbolicDynamicsAndThermodynamicFormalism roadmap of
-  TauCetiRoadmap.
+The proof of weak specification takes every gap to be `0` or `1`, chosen so that the shadowing
+orbit is at the starting point of the next segment at the right time. Strong specification fails
+at the scale `dist a (T a)`: with a constant gap `τ`, the segments `(a, 1), (a, 1)` need `1 + τ`
+even, and the segments `(a, 1), (T a, 1)` need it odd.
 -/
 
 public section
@@ -45,16 +44,14 @@ namespace TauCeti.Examples
 
 variable {X : Type*} [PseudoMetricSpace X] {T : X → X}
 
-omit [PseudoMetricSpace X] in
-/-- For a map of period two, an iterate depends only on the parity of the number of steps. -/
-theorem iterate_mod_two_apply (hT : T^[2] = id) (m : ℕ) (z : X) : T^[m % 2] z = T^[m] z :=
-  IsPeriodicPt.iterate_mod_apply (congrFun hT z) m
-
-/-- **The swap has weak specification.** A map `T` with `T^[2] = id` moving every point to every
-other point, on a nonempty space, has weak specification, with gap bound `1` at every scale: each
-gap is `0` or `1`, chosen so that the parity of the start time of every segment is right. -/
-theorem hasWeakSpecification_of_iterate_two [Nonempty X] (hT : T^[2] = id)
+/-- **The swap has weak specification.** A map `T` on a nonempty space that moves every point
+to every other point has weak specification. -/
+theorem hasWeakSpecification_of_eq_or_apply_eq [Nonempty X]
     (hswap : ∀ z w : X, z = w ∨ T z = w) : HasWeakSpecification T := by
+  have hT : T^[2] = id := involutive_iff_iter_2_eq_id.1 fun z ↦
+    (hswap (T z) z).elim (fun h ↦ by rw [h, h]) id
+  -- Every gap is `0` or `1`, chosen so that the parity of the start time of every segment is
+  -- right.
   refine hasWeakSpecification_iff.2 fun ε hε ↦ ⟨1, fun k x length ↦ ?_⟩
   classical
   let y : X := if h : 0 < k then x ⟨0, h⟩ else Classical.arbitrary X
@@ -83,17 +80,18 @@ theorem hasWeakSpecification_of_iterate_two [Nonempty X] (hT : T^[2] = id)
     rw [hP0, sub_zero, ← Nat.cast_sum, hP] at h
     rw [← Nat.mod_eq_of_lt (hc2 (x i))]
     exact ((ZMod.natCast_eq_natCast_iff' _ _ 2).1 h).symm
-  rw [add_comm, iterate_add_apply, ← iterate_mod_two_apply hT (∑ l ∈ Finset.Iio i, _) y, hmod,
-    hc, dist_self]
+  rw [add_comm, iterate_add_apply,
+    ← IsPeriodicPt.iterate_mod_apply (congrFun hT y) (∑ l ∈ Finset.Iio i, _), hmod, hc, dist_self]
   exact hε
 
-/-- **The swap has no strong specification.** If `T^[2] = id`, `T` moves every point to every
-other point, and some point `a` has `dist a (T a) > 0`, then `T` has no strong specification:
-at the scale `dist a (T a)`, the segments `(a, 1), (a, 1)` need an even gap plus one and the
-segments `(a, 1), (T a, 1)` an odd one. -/
-theorem not_hasStrongSpecification_of_iterate_two (hT : T^[2] = id)
+/-- **The swap has no strong specification.** If `T` moves every point to every other point and
+some point `a` has `0 < dist a (T a)`, then `T` has no strong specification. -/
+theorem not_hasStrongSpecification_of_eq_or_apply_eq
     (hswap : ∀ z w : X, z = w ∨ T z = w) {a : X} (ha : 0 < dist a (T a)) :
     ¬ HasStrongSpecification T := by
+  have hinv : Involutive T := fun z ↦ (hswap (T z) z).elim (fun h ↦ by rw [h, h]) id
+  -- At the scale `dist a (T a)`, the segments `(a, 1), (a, 1)` need an even gap plus one and the
+  -- segments `(a, 1), (T a, 1)` an odd one.
   intro h
   obtain ⟨τ, hτ⟩ := hasStrongSpecification_iff.1 h _ ha
   -- A point within `dist a (T a)` of `a` is `a`, and one within that distance of `T a` is `T a`.
@@ -101,11 +99,11 @@ theorem not_hasStrongSpecification_of_iterate_two (hT : T^[2] = id)
     refine (hswap z w).resolve_right fun hzw ↦ ?_
     have hz' : z = T w := by
       rw [← hzw]
-      exact (show T (T z) = z from congrFun hT z).symm
+      exact (hinv z).symm
     rcases hw with rfl | rfl
     · rw [hz', dist_comm] at hz
       exact lt_irrefl _ hz
-    · rw [hz', show T (T a) = a from congrFun hT a] at hz
+    · rw [hz', hinv a] at hz
       exact lt_irrefl _ hz
   -- Shadow two segments of length one starting at `w₀`, `w₁`.
   have hshadow (w : Fin 2 → X) (hw : ∀ i, w i = a ∨ w i = T a) : T^[1 + τ] (w 0) = w 1 := by
