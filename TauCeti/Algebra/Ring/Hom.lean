@@ -289,6 +289,13 @@ theorem toMonoidHom_comp {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring 
     (g.comp f).toMonoidHom = g.toMonoidHom.comp f.toMonoidHom :=
   MonoidHom.ext fun _ ↦ by simp [RingHom.toMonoidHom_eq_coe]
 
+/-- The composite of two ring homomorphisms intertwining endomorphisms also intertwines them. -/
+theorem comp_intertwines {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [NonAssocSemiring T] {σ : R →+* R} {τ : S →+* S} {υ : T →+* T}
+    {f : R →+* S} {g : S →+* T} (hf : f.comp σ = τ.comp f) (hg : g.comp τ = υ.comp g) :
+    (g.comp f).comp σ = υ.comp (g.comp f) := by
+  rw [comp_assoc, hf, ← comp_assoc f τ g, hg, comp_assoc]
+
 /-- If two ring homomorphisms `g, g' : R →+* S` into a nontrivial commutative semiring satisfy
 `g x ^ d * g' x ^ n = 1` (`d ≠ 0 ∨ n ≠ 0`) on every nonzero element `x` of a nontrivial ring `R`,
 then `R` is a domain. -/

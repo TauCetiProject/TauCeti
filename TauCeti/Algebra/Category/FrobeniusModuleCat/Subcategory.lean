@@ -115,15 +115,13 @@ instance (M : (isFiniteFree σ).FullSubcategory) : Module.Finite S M.obj.carrier
 instance (M : (isFiniteFree σ).FullSubcategory) : Module.Free S M.obj.carrier :=
   (isFiniteFree_iff.mp M.property).2
 
-instance : (isFG σ).IsStableUnderRetracts where
-  of_retract {M N} h hN := by
-    rw [isFG_eq_inverseImage] at hN ⊢
-    exact (ModuleCat.isFG S).prop_of_retract (h.map (forget σ)) hN
+instance : (isFG σ).IsStableUnderRetracts := by
+  rw [isFG_eq_inverseImage]
+  infer_instance
 
-instance : (isFiniteProjective σ).IsStableUnderRetracts where
-  of_retract {M N} h hN := by
-    rw [isFiniteProjective_eq_inverseImage] at hN ⊢
-    exact (finiteProjectiveModules S).prop_of_retract (h.map (forget σ)) hN
+instance : (isFiniteProjective σ).IsStableUnderRetracts := by
+  rw [isFiniteProjective_eq_inverseImage]
+  infer_instance
 
 instance : (isFiniteFree σ).IsClosedUnderIsomorphisms := by
   rw [isFiniteFree_eq_inverseImage]
