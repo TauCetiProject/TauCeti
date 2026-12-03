@@ -91,8 +91,10 @@ private theorem rpow_tsum_rpow_le_of_le {ι : Type*} {c ρ : ℝ} (hρ : 0 < ρ)
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
           mul_one_div_cancel hρ.ne', ENNReal.rpow_one]
 
-/-- For `q < ∞`, the two-sided geometric maximal function `k ↦ ⨆ j, 2^{-c|k - j|} b_j` is bounded
-on `ℓ_q` with constant `(∑_{m ∈ ℤ} 2^{-cq|m|})^{1/q}`. -/
+/-- For `0 < q < ∞`, the `ℓ_q` norm of the two-sided geometric maximal function
+`k ↦ ⨆ j, 2^{-c|k - j|} b_j` is at most `(∑_{m ∈ ℤ} 2^{-cq|m|})^{1/q} ‖b‖_{ℓ_q}`. The constant is
+finite when `c > 0` (see `tsum_two_rpow_neg_mul_abs_ne_top`) and infinite when `c ≤ 0`; the
+resulting boundedness for every `q` is `exists_eLpNorm_iSup_two_rpow_neg_mul_abs_sub_mul_le`. -/
 theorem eLpNorm_iSup_two_rpow_neg_mul_abs_sub_mul_le {q : ℝ≥0∞} (hq0 : q ≠ 0) (hq : q ≠ ∞)
     (c : ℝ) (b : ℕ → ℝ≥0∞) :
     eLpNorm (fun k : ℕ ↦ ⨆ j : ℕ, (2 : ℝ≥0∞) ^ (-(c * |(k : ℝ) - j|)) * b j) q count ≤
@@ -183,6 +185,41 @@ private theorem two_rpow_mul_two_rpow_of_add_eq_zero {x y : ℝ} (h : x + y = 0)
     (2 : ℝ≥0∞) ^ x * 2 ^ y = 1 := by
   rw [← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top, h, ENNReal.rpow_zero]
 
+/-- Weighting the `ρ`-sum of the terms `a (e i)` by `2^{t_k}`, where the weights grow away from
+`k` like `t_{e i} - t_k = s|k - e i|`, gives at most the constant of `exists_eLpNorm_le_of_le_iSup`
+times the two-sided geometric maximal function of `b_j = 2^{t_j} a_j` at `k`. -/
+private theorem two_rpow_mul_rpow_tsum_le_mul_iSup {ι : Type*} {s ρ : ℝ} (hρ : 0 < ρ)
+    {t : ℕ → ℝ} {k : ℕ} {e : ι → ℕ} (he : Function.Injective e)
+    (ht : ∀ i, t (e i) - t k = s * |(k : ℝ) - e i|) (a : ℕ → ℝ≥0∞) :
+    (2 : ℝ≥0∞) ^ t k * (∑' i, a (e i) ^ ρ) ^ (1 / ρ) ≤
+      (∑' m : ℤ, (2 : ℝ≥0∞) ^ (-(s / 2 * ρ * |(m : ℝ)|))) ^ (1 / ρ) *
+        ⨆ j : ℕ, (2 : ℝ≥0∞) ^ (-(s / 2 * |(k : ℝ) - j|)) * (2 ^ t j * a j) := by
+  set Z := (∑' m : ℤ, (2 : ℝ≥0∞) ^ (-(s / 2 * ρ * |(m : ℝ)|))) ^ (1 / ρ)
+  set M := ⨆ j : ℕ, (2 : ℝ≥0∞) ^ (-(s / 2 * |(k : ℝ) - j|)) * (2 ^ t j * a j)
+  -- Each term is dominated by the maximal function.
+  have hx (i : ι) : a (e i) ≤
+      (2 : ℝ≥0∞) ^ (-(s / 2 * |(k : ℝ) - e i|)) * (2 ^ (-t k) * M) := by
+    have hM := le_iSup (fun j : ℕ ↦
+      (2 : ℝ≥0∞) ^ (-(s / 2 * |(k : ℝ) - j|)) * (2 ^ t j * a j)) (e i)
+    calc a (e i)
+        = ((2 : ℝ≥0∞) ^ (-(s / 2 * |(k : ℝ) - e i|)) * 2 ^ (-t k)) *
+            ((2 : ℝ≥0∞) ^ (-(s / 2 * |(k : ℝ) - e i|)) * 2 ^ t (e i)) * a (e i) := by
+          rw [← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top,
+            ← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top,
+            two_rpow_mul_two_rpow_of_add_eq_zero (by linarith [ht i]), one_mul]
+      _ ≤ ((2 : ℝ≥0∞) ^ (-(s / 2 * |(k : ℝ) - e i|)) * 2 ^ (-t k)) * M := by
+          rw [mul_assoc]
+          gcongr
+          simpa only [mul_assoc] using hM
+      _ = _ := mul_assoc _ _ _
+  calc (2 : ℝ≥0∞) ^ t k * (∑' i, a (e i) ^ ρ) ^ (1 / ρ)
+      ≤ (2 : ℝ≥0∞) ^ t k * (Z * (2 ^ (-t k) * M)) := by
+        gcongr
+        exact rpow_tsum_rpow_le_of_le hρ he hx
+    _ = Z * M := by
+        rw [mul_left_comm, ← mul_assoc ((2 : ℝ≥0∞) ^ t k),
+          two_rpow_mul_two_rpow_of_add_eq_zero (add_neg_cancel _), one_mul]
+
 /-- **Discrete Hardy inequality for tails.** For `s > 0`, `ρ > 0` and every exponent `q` there is
 a constant `C` such that every `a : ℕ → ℝ≥0∞` satisfies
 `‖(2^{ks} (∑_{j ≥ k} a_j^ρ)^{1/ρ})_k‖_{ℓ_q} ≤ C ‖(2^{ks} a_k)_k‖_{ℓ_q}`. -/
@@ -193,33 +230,12 @@ theorem exists_eLpNorm_two_rpow_mul_rpow_tsum_le {s ρ : ℝ} (hs : 0 < s) (hρ 
           count ≤
         C * eLpNorm (fun k : ℕ ↦ (2 : ℝ≥0∞) ^ ((k : ℝ) * s) * a k) q count := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_le_of_le_iSup hs hρ q
-  refine ⟨C, fun a ↦ hC _ _ fun k ↦ ?_⟩
-  set Z := (∑' m : ℤ, (2 : ℝ≥0∞) ^ (-(s / 2 * ρ * |(m : ℝ)|))) ^ (1 / ρ)
-  set M := ⨆ j : ℕ, (2 : ℝ≥0∞) ^ (-(s / 2 * |(k : ℝ) - j|)) * (2 ^ ((j : ℝ) * s) * a j)
-  -- Each term of the tail is dominated by the maximal function.
-  have hx (i : ℕ) : a (k + i) ≤
-      (2 : ℝ≥0∞) ^ (-(s / 2 * |(k : ℝ) - (k + i : ℕ)|)) * (2 ^ (-((k : ℝ) * s)) * M) := by
-    have habs : |(k : ℝ) - (k + i : ℕ)| = i := by push_cast; simp
-    have hM := le_iSup (fun j : ℕ ↦
-      (2 : ℝ≥0∞) ^ (-(s / 2 * |(k : ℝ) - j|)) * (2 ^ ((j : ℝ) * s) * a j)) (k + i)
-    calc a (k + i)
-        = ((2 : ℝ≥0∞) ^ (-(s / 2 * i)) * 2 ^ (-((k : ℝ) * s))) *
-            ((2 : ℝ≥0∞) ^ (-(s / 2 * i)) * 2 ^ (((k + i : ℕ) : ℝ) * s)) * a (k + i) := by
-          rw [← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top,
-            ← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top,
-            two_rpow_mul_two_rpow_of_add_eq_zero (by push_cast; ring), one_mul]
-      _ ≤ ((2 : ℝ≥0∞) ^ (-(s / 2 * i)) * 2 ^ (-((k : ℝ) * s))) * M := by
-          rw [mul_assoc]
-          gcongr
-          simpa only [habs, mul_assoc] using hM
-      _ = _ := by rw [habs, mul_assoc]
-  calc (2 : ℝ≥0∞) ^ ((k : ℝ) * s) * (∑' j, a (k + j) ^ ρ) ^ (1 / ρ)
-      ≤ (2 : ℝ≥0∞) ^ ((k : ℝ) * s) * (Z * (2 ^ (-((k : ℝ) * s)) * M)) := by
-        gcongr
-        exact rpow_tsum_rpow_le_of_le hρ (add_right_injective k) hx
-    _ = Z * M := by
-        rw [mul_left_comm, ← mul_assoc ((2 : ℝ≥0∞) ^ ((k : ℝ) * s)),
-          two_rpow_mul_two_rpow_of_add_eq_zero (by ring), one_mul]
+  refine ⟨C, fun a ↦ hC _ _ fun k ↦ two_rpow_mul_rpow_tsum_le_mul_iSup (t := fun j ↦ (j : ℝ) * s)
+    hρ (add_right_injective k) (fun i ↦ ?_) a⟩
+  have habs : |(k : ℝ) - (k + i : ℕ)| = i := by push_cast; simp
+  rw [habs]
+  push_cast
+  ring
 
 /-- **Discrete Hardy inequality for partial sums.** For `s > 0`, `ρ > 0` and every exponent `q`
 there is a constant `C` such that every `a : ℕ → ℝ≥0∞` satisfies
@@ -232,34 +248,12 @@ theorem exists_eLpNorm_two_rpow_neg_mul_rpow_sum_range_le {s ρ : ℝ} (hs : 0 <
         C * eLpNorm (fun k : ℕ ↦ (2 : ℝ≥0∞) ^ (-((k : ℝ) * s)) * a k) q count := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_le_of_le_iSup hs hρ q
   refine ⟨C, fun a ↦ hC _ _ fun k ↦ ?_⟩
-  set Z := (∑' m : ℤ, (2 : ℝ≥0∞) ^ (-(s / 2 * ρ * |(m : ℝ)|))) ^ (1 / ρ)
-  set M := ⨆ j : ℕ, (2 : ℝ≥0∞) ^ (-(s / 2 * |(k : ℝ) - j|)) * (2 ^ (-((j : ℝ) * s)) * a j)
-  -- Each term of the partial sum is dominated by the maximal function.
-  have hx (j : Finset.range (k + 1)) : a j ≤
-      (2 : ℝ≥0∞) ^ (-(s / 2 * |(k : ℝ) - (j : ℕ)|)) * (2 ^ ((k : ℝ) * s) * M) := by
-    have hjk : ((j : ℕ) : ℝ) ≤ k := by
-      exact_mod_cast Nat.lt_succ_iff.1 (Finset.mem_range.1 j.property)
-    have habs : |(k : ℝ) - (j : ℕ)| = k - (j : ℕ) := abs_of_nonneg (sub_nonneg.2 hjk)
-    have hM := le_iSup (fun i : ℕ ↦
-      (2 : ℝ≥0∞) ^ (-(s / 2 * |(k : ℝ) - i|)) * (2 ^ (-((i : ℝ) * s)) * a i)) j
-    calc a j
-        = ((2 : ℝ≥0∞) ^ (-(s / 2 * (k - (j : ℕ)))) * 2 ^ ((k : ℝ) * s)) *
-            ((2 : ℝ≥0∞) ^ (-(s / 2 * (k - (j : ℕ)))) * 2 ^ (-(((j : ℕ) : ℝ) * s))) * a j := by
-          rw [← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top,
-            ← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top,
-            two_rpow_mul_two_rpow_of_add_eq_zero (by ring), one_mul]
-      _ ≤ ((2 : ℝ≥0∞) ^ (-(s / 2 * (k - (j : ℕ)))) * 2 ^ ((k : ℝ) * s)) * M := by
-          rw [mul_assoc]
-          gcongr
-          simpa only [habs, mul_assoc] using hM
-      _ = _ := by rw [habs, mul_assoc]
-  calc (2 : ℝ≥0∞) ^ (-((k : ℝ) * s)) * (∑ j ∈ Finset.range (k + 1), a j ^ ρ) ^ (1 / ρ)
-      ≤ (2 : ℝ≥0∞) ^ (-((k : ℝ) * s)) * (Z * (2 ^ ((k : ℝ) * s) * M)) := by
-        gcongr
-        rw [← Finset.tsum_subtype]
-        exact rpow_tsum_rpow_le_of_le hρ Subtype.val_injective hx
-    _ = Z * M := by
-        rw [mul_left_comm, ← mul_assoc ((2 : ℝ≥0∞) ^ (-((k : ℝ) * s))),
-          two_rpow_mul_two_rpow_of_add_eq_zero (by ring), one_mul]
+  rw [← Finset.tsum_subtype]
+  refine two_rpow_mul_rpow_tsum_le_mul_iSup (t := fun j ↦ -((j : ℝ) * s)) hρ
+    Subtype.val_injective (fun j ↦ ?_) a
+  have hjk : ((j : ℕ) : ℝ) ≤ k := by
+    exact_mod_cast Nat.lt_succ_iff.1 (Finset.mem_range.1 j.property)
+  rw [abs_of_nonneg (sub_nonneg.2 hjk)]
+  ring
 
 end TauCeti
