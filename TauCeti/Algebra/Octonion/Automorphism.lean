@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
-public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.Algebra.AutomorphismGroup
 public import TauCeti.Algebra.Octonion.Basic
+public import TauCeti.RepresentationTheory.Intertwining.Transport
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
 
@@ -49,8 +49,10 @@ The corresponding action of `𝔰𝔩₃` by derivations is `TauCeti.Octonion.sl
 
 * `TauCeti.Octonion.octonionRep`: the representation of an automorphism-valued parameter on the
   split octonions.
-* `TauCeti.Octonion.octonionRepConj`: the equivalence between the representations of conjugate
-  parameters.
+* `TauCeti.Octonion.octonionRep_conj`: conjugation of the parameter agrees with transport of
+  `octonionRep` along the octonion automorphism, so `Representation.transportEquiv` intertwines
+  the two actions. The forward and inverse maps compute by `Representation.transportEquiv_apply`
+  and `Representation.transportEquiv_symm_apply`.
 * `TauCeti.Octonion.restrictImaginary`: restriction of automorphisms to the imaginary octonions.
 * `TauCeti.Octonion.specialLinearAut`: the long-root homomorphism `SL₃(R) → Aut(𝕆)`.
 
@@ -101,31 +103,16 @@ def octonionRep (ρ : Γ →* automorphismGroup R (Octonion R)) : Representation
   simp only [MonoidHom.comp_apply, Subgroup.subtype_apply,
     LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply, LinearEquiv.coe_toLinearMap]
 
-/-- An octonion automorphism `g` intertwines the action of `ρ` with that of the parameter
-obtained by conjugating `ρ` by `g` inside the octonion automorphism group. -/
-def octonionRepConj (ρ : Γ →* automorphismGroup R (Octonion R))
+/-- Conjugating an octonion automorphism-valued parameter by `g` gives the same action as
+transporting its representation along the underlying linear equivalence of `g`. -/
+theorem octonionRep_conj (ρ : Γ →* automorphismGroup R (Octonion R))
     (g : automorphismGroup R (Octonion R)) :
-    (octonionRep ρ).Equiv (octonionRep ((MulAut.conj g).toMonoidHom.comp ρ)) :=
-  Representation.Equiv.mk g.val fun γ ↦ by
-    ext1 x
-    simp [LinearMap.comp_apply, MulAut.conj_apply, Subgroup.coe_mul, mul_apply_eq_comp]
-
-/-- The linear equivalence underlying `octonionRepConj ρ g` is the octonion automorphism `g`. -/
-@[simp] theorem octonionRepConj_toLinearEquiv (ρ : Γ →* automorphismGroup R (Octonion R))
-    (g : automorphismGroup R (Octonion R)) : (octonionRepConj ρ g).toLinearEquiv = g.val := by
-  rw [octonionRepConj, Representation.Equiv.toLinearEquiv_mk']
-
-/-- The intertwining equivalence for conjugation by `g` acts by `g` on octonions. -/
-@[simp] theorem octonionRepConj_apply (ρ : Γ →* automorphismGroup R (Octonion R))
-    (g : automorphismGroup R (Octonion R)) (x : Octonion R) :
-    octonionRepConj ρ g x = g.val x := by
-  rw [octonionRepConj, Representation.Equiv.mk_apply]
-
-/-- The inverse of the intertwining equivalence for conjugation by `g` acts by `g⁻¹`. -/
-@[simp] theorem octonionRepConj_symm_apply (ρ : Γ →* automorphismGroup R (Octonion R))
-    (g : automorphismGroup R (Octonion R)) (x : Octonion R) :
-    (octonionRepConj ρ g).symm x = g.val.symm x := by
-  rw [← Representation.Equiv.coe_symm, octonionRepConj_toLinearEquiv]
+    octonionRep ((MulAut.conj g).toMonoidHom.comp ρ) = (octonionRep ρ).transport g.val := by
+  rw [octonionRep, octonionRep, Representation.transport_toLinearMapMonoidHom_comp]
+  apply MonoidHom.ext
+  intro γ
+  simp only [MonoidHom.comp_apply, Subgroup.subtype_apply, MulEquiv.coe_toMonoidHom,
+    MulAut.conj_apply, Subgroup.coe_mul, Subgroup.coe_inv]
 
 end Representation
 
