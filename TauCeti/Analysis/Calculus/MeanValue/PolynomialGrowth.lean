@@ -30,11 +30,13 @@ open Metric
 /-- **Polynomial growth from the derivative.** If `f` is differentiable and
 `‖f' x‖ ≤ C (1 + ‖x‖) ^ m` for every `x`, then `‖f x‖ ≤ (‖f 0‖ + C) (1 + ‖x‖) ^ (m + 1)` for every
 `x`. -/
-theorem Differentiable.norm_le_mul_one_add_norm_pow_succ {𝕜 E F : Type*} [RCLike 𝕜]
+theorem Differentiable.norm_le_mul_one_add_norm_pow_succ {𝕜 E F : Type*}
+    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {f : E → F} (hf : Differentiable 𝕜 f) {C : ℝ} {m : ℕ}
     (h : ∀ x, ‖fderiv 𝕜 f x‖ ≤ C * (1 + ‖x‖) ^ m) (x : E) :
     ‖f x‖ ≤ (‖f 0‖ + C) * (1 + ‖x‖) ^ (m + 1) := by
+  let := IsRCLikeNormedField.rclike 𝕜
   let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
   have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (h 0)
   have h1 : 1 ≤ 1 + ‖x‖ := le_add_of_nonneg_right (norm_nonneg x)

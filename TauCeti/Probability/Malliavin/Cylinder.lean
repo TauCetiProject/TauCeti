@@ -72,14 +72,13 @@ variable {Ω H ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 /-- The vector `(W (h i) ω)ᵢ` of the values of a family `W` of random variables at the indices
 `h i`, as a point of `EuclideanSpace ℝ ι`. -/
-@[expose]
 def wVec (W : H → Ω → ℝ) (h : ι → H) (ω : Ω) : EuclideanSpace ℝ ι :=
   WithLp.toLp 2 fun i ↦ W (h i) ω
 
 /-- The coordinates of `wVec W h ω` are the values `W (h i) ω`. -/
 @[simp]
 theorem wVec_apply (W : H → Ω → ℝ) (h : ι → H) (ω : Ω) (i : ι) : wVec W h ω i = W (h i) ω :=
-  rfl
+  (rfl)
 
 section Gradient
 
@@ -87,7 +86,6 @@ variable [AddCommMonoid H] [Module ℝ H] [Fintype ι] [DecidableEq ι]
 
 /-- The gradient `∑ᵢ ∂ᵢ f (W h₁, …, W hₙ) hᵢ` of the cylinder functional `f (W h₁, …, W hₙ)`:
 its Malliavin derivative when `f` is smooth with derivatives of polynomial growth. -/
-@[expose]
 noncomputable def cylinderGrad (W : H → Ω → ℝ) (h : ι → H) (f : EuclideanSpace ℝ ι → ℝ)
     (ω : Ω) : H :=
   ∑ i, fderiv ℝ f (wVec W h ω) (EuclideanSpace.single i 1) • h i
@@ -95,7 +93,7 @@ noncomputable def cylinderGrad (W : H → Ω → ℝ) (h : ι → H) (f : Euclid
 /-- The defining formula of `cylinderGrad`. -/
 theorem cylinderGrad_def (W : H → Ω → ℝ) (h : ι → H) (f : EuclideanSpace ℝ ι → ℝ) (ω : Ω) :
     cylinderGrad W h f ω = ∑ i, fderiv ℝ f (wVec W h ω) (EuclideanSpace.single i 1) • h i :=
-  rfl
+  (rfl)
 
 end Gradient
 
@@ -115,6 +113,18 @@ variable [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
 theorem measurable_wVec (hW : IsIsonormal W P) (h : ι → H) : Measurable (wVec W h) :=
   (WithLp.measurable_toLp 2 _).comp (measurable_pi_iff.2 fun i ↦ hW.measurable (h i))
 
+/-- Every finite vector `(W h₁, …, W hₙ)` of an isonormal process has Gaussian law. -/
+theorem hasGaussianLaw_wVec [Finite ι] (hW : IsIsonormal W P) (h : ι → H) :
+    HasGaussianLaw (wVec W h) P := by
+  classical
+  let := Fintype.ofFinite ι
+  have hW' : wVec W h = fun ω ↦ WithLp.toLp 2 fun i ↦ W (h i) ω := by
+    ext ω i
+    simp
+  refine ⟨(hW.measurable_wVec h).aemeasurable, ?_⟩
+  rw [hW', hW.isGaussianProcess.map_toLp_eq_multivariateGaussian h]
+  infer_instance
+
 /-- **Moments of functions of polynomial growth.** If `W` is isonormal and
 `‖g x‖ ≤ C (1 + ‖x‖) ^ m`, then `g (W h₁, …, W hₙ)` lies in `Lᵖ` for every finite `p`. -/
 theorem memLp_comp_wVec [Fintype ι] (hW : IsIsonormal W P) (h : ι → H) {F : Type*}
@@ -124,11 +134,7 @@ theorem memLp_comp_wVec [Fintype ι] (hW : IsIsonormal W P) (h : ι → H) {F : 
     MemLp (fun ω ↦ g (wVec W h ω)) p P := by
   classical
   have := hW.isProbabilityMeasure
-  have hW' : wVec W h = fun ω ↦ WithLp.toLp 2 fun i ↦ W (h i) ω := rfl
-  have hY : HasGaussianLaw (wVec W h) P :=
-    ⟨(hW.measurable_wVec h).aemeasurable, by
-      rw [hW', hW.isGaussianProcess.map_toLp_eq_multivariateGaussian h]
-      infer_instance⟩
+  have hY := hW.hasGaussianLaw_wVec h
   -- The function `(1 + ‖wVec W h‖) ^ m` lies in `Lᵖ`.
   have hpow : MemLp (fun ω ↦ (1 + ‖wVec W h ω‖) ^ m) p P := by
     rcases eq_or_ne m 0 with rfl | hm
@@ -169,20 +175,17 @@ theorem integral_mul_comp_wVec [Fintype ι] [DecidableEq ι] (hW : IsIsonormal W
   set s : Option ι → H := fun j ↦ j.elim h k
   have hs0 : s none = h := rfl
   have hs1 (i : ι) : s (some i) = k i := rfl
-  -- `wVec W s` unfolds to the vector of `map_toLp_eq_multivariateGaussian`.
-  have hs : wVec W s = fun ω ↦ WithLp.toLp 2 fun j ↦ W (s j) ω := rfl
-  have hY : HasGaussianLaw (wVec W s) P :=
-    ⟨(hW.measurable_wVec s).aemeasurable, by
-      rw [hs, hW.isGaussianProcess.map_toLp_eq_multivariateGaussian s]
-      infer_instance⟩
+  have hY := hW.hasGaussianLaw_wVec s
   -- The projection `π` forgetting the coordinate `none`, and the test function `g = f ∘ π`.
   let π : EuclideanSpace ℝ (Option ι) →L[ℝ] EuclideanSpace ℝ ι :=
     (EuclideanSpace.equiv ι ℝ).symm.toContinuousLinearMap ∘L
       ContinuousLinearMap.pi fun i ↦ EuclideanSpace.proj (some i)
-  -- Both identities hold coordinatewise by definition of `π`.
-  have hπY (ω : Ω) : π (wVec W s ω) = wVec W k ω := rfl
+  have hπY (ω : Ω) : π (wVec W s ω) = wVec W k ω := by
+    ext i
+    simp [π, s]
   have hπs (l : Option ι) (i : ι) :
-      π (EuclideanSpace.single l 1) i = EuclideanSpace.single l (1 : ℝ) (some i) := rfl
+      π (EuclideanSpace.single l 1) i = EuclideanSpace.single l (1 : ℝ) (some i) := by
+    simp [π]
   have hπ0 : π (EuclideanSpace.single none 1) = 0 := by
     ext i
     simp [hπs]
@@ -192,7 +195,7 @@ theorem integral_mul_comp_wVec [Fintype ι] [DecidableEq ι] (hW : IsIsonormal W
   set g := f ∘ π
   have hdg (y v : EuclideanSpace ℝ (Option ι)) : fderiv ℝ g y v = fderiv ℝ f (π y) (π v) := by
     rw [((hf (π y)).hasFDerivAt.comp y π.hasFDerivAt).fderiv]
-    rfl
+    exact ContinuousLinearMap.comp_apply _ _ _
   have hint : Integrable (fun ω ↦ W h ω * f (wVec W k ω)) P :=
     (hW.memLp_two h).integrable_mul (memLp_comp_wVec hW k (hf.continuous.comp_aestronglyMeasurable
       (hW.measurable_wVec k).aestronglyMeasurable) (hf.norm_le_mul_one_add_norm_pow_succ hfC)
@@ -203,12 +206,7 @@ theorem integral_mul_comp_wVec [Fintype ι] [DecidableEq ι] (hW : IsIsonormal W
       rcases l with _ | i
       · simp [hdg, hπ0]
       · simpa [hdg, hπ1, hπY] using hW.integrable_fderiv_apply_wVec k hfC _)
-  simp only [OrthonormalBasis.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr,
-    OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply, hdg, hπ0, hπ1, hπY, wVec_apply,
-    Fintype.sum_option, map_zero, integral_zero, mul_zero, smul_eq_mul, zero_add, g,
-    Function.comp_apply, hs0, hs1, hW.integral_eq_zero, sub_zero] at hibp
-  rw [hibp]
-  simp_rw [hW.covariance_eq]
+  simpa [hdg, hπ0, hπ1, hπY, hs0, hs1, hW.integral_eq_zero, hW.covariance_eq, g] using hibp
 
 /-- **Gaussian integration by parts for cylinder functionals.** If `W` is isonormal and `f` is
 differentiable with `‖f' x‖ ≤ C (1 + ‖x‖) ^ m`, then for `F = f (W k₁, …, W kₙ)` with gradient
