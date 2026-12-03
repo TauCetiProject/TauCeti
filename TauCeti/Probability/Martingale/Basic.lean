@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
-public import Mathlib.Probability.Martingale.OptionalStopping
 public import TauCeti.Probability.Process.Filtration.Comp
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
@@ -108,17 +107,6 @@ theorem Submartingale.comp [LE E] (hX : Submartingale X ℱ μ) (hτ : Monotone 
   simpa only [Filtration.comp_apply] using hX.ae_le_condExp (hτ hij)
 
 end Sampling
-
-/-- Stopping a supermartingale at a stopping time preserves the supermartingale property.
-This follows by negating and applying the corresponding submartingale result. -/
-theorem Supermartingale.stoppedProcess {Ω : Type*} {m : MeasurableSpace Ω}
-    {μ : Measure Ω} {ℱ : Filtration ℕ m} {V : ℕ → Ω → ℝ}
-    {τ : Ω → WithTop ℕ} [SigmaFiniteFiltration μ ℱ]
-    (hV : Supermartingale V ℱ μ) (hτ : IsStoppingTime ℱ τ) :
-    Supermartingale (stoppedProcess V τ) ℱ μ := by
-  have hneg : MeasureTheory.stoppedProcess (-V) τ = -MeasureTheory.stoppedProcess V τ :=
-    stoppedProcess_comp (τ := τ) (u := V) Neg.neg
-  simpa only [hneg, neg_neg] using (hV.neg.stoppedProcess hτ).neg
 
 /-- An adapted integrable process is a martingale exactly when its integrals on every
 event known at an earlier date are unchanged between the two dates. -/
