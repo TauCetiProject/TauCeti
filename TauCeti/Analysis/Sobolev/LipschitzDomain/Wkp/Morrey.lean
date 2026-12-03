@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Morrey
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Frontier
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Embedding
+public import TauCeti.Data.ENNReal.Mul
 import TauCeti.Data.ENNReal.Inv
 
 /-!
@@ -46,8 +47,6 @@ compact operator for every `β` below the respective exponent.
   `C^{0,β}(closure Ω)` is compact for every `β < 1 - n/(k p)`.
 * `TauCeti.Wkp.exists_continuousOn_closure_ae_eq_of_isLipschitzDomainWith`: for `n < k p` every
   `u ∈ W^{k,p}(Ω)` has a representative continuous on `closure Ω`.
-* `TauCeti.fact_one_le_coe_two_mul`: the instance `Fact (1 ≤ 2 p)` from `Fact (1 ≤ p)`, so
-  that `W^{1,2p}(Ω)` is a normed space.
 * `TauCeti.Wkp.exists_sobolevEmbeddingL_two_mul_of_isLipschitzDomain`: for `n < 2 p` and `p < ∞`,
   the embedding `W^{2,p}(Ω) →L[ℝ] W^{1,2p}(Ω)` on a bounded Lipschitz domain of a Euclidean space,
   given intrinsically (`Set.IsLipschitzDomain`).
@@ -185,14 +184,6 @@ theorem Wkp.exists_continuousOn_closure_ae_eq_of_isLipschitzDomainWith {p : ℝ�
   obtain ⟨f, hf, hTf⟩ :=
     W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomainWith hkp hΩ hb (T u)
   exact ⟨f, hf, (hT u).symm.trans hTf⟩
-
-/-- The exponent `2 p` is at least `1` whenever `p` is: the instance that makes `W^{1,2p}` and
-`L^{2p}` normed spaces in the embedding `W^{2,p} → W^{1,2p}`. -/
-instance fact_one_le_coe_two_mul {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] :
-    Fact (1 ≤ ((2 * p : ℝ≥0) : ℝ≥0∞)) :=
-  ⟨(Fact.out : (1 : ℝ≥0∞) ≤ p).trans (by
-    rw [ENNReal.coe_mul, ENNReal.coe_ofNat]
-    exact le_mul_of_one_le_left zero_le one_le_two)⟩
 
 section Intrinsic
 
