@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.DoubleCoset
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.DoubleCoset
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.GroupTheory.DoubleCoset.RightCoset
 -- the swap `diag(π, 1) ↦ diag(1, π)` is used only inside the proofs
@@ -30,7 +30,7 @@ pairwise disjoint when the residues of `α` are distinct and `ϖ` is not a unit
 `TauCeti.disjoint_rightCoset_lowerTriRep_rightCoset_diagGL`): `q + 1` cosets over a local field
 with residue field of `q` elements. The analogous decomposition of the `U_v` double coset at the
 levels `K₀(ϖᵗ)` and `K₁(ϖᵗ)`, `t ≥ 1`, has `q` cosets and is in
-`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/CongruenceLevel/DoubleCoset.lean`.
+`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Congruence/Level/DoubleCoset.lean`.
 
 ## References
 

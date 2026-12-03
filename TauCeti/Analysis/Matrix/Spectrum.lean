@@ -103,6 +103,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   `Fin (Fintype.card ι) ≃ ι` reindexes the sorted eigenvalues `hB.eigenvalues₀` as the
   matrix-indexed eigenvalues `hB.eigenvalues`, so a simple sorted eigenvalue is simple as a
   matrix-indexed one;
+* `Matrix.IsHermitian.eigenvalues₀_mem_spectrum_real` — each sorted eigenvalue belongs to the
+  real spectrum;
 * `Matrix.IsHermitian.prod_erase_sub_eigenvalues_ne_zero` — at a simple sorted eigenvalue `λᵢ`,
   the gaps `λᵢ - λₖ` to the other matrix-indexed eigenvalues have nonzero product;
 * `Matrix.IsHermitian.det_scalar_eigenvalues₀_sub_eq_zero` — every sorted eigenvalue `μ` is a root
@@ -533,6 +535,11 @@ theorem eigenvalues_apply_equivOfCardEq (hA : A.IsHermitian)
     hA.eigenvalues (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι)) i) =
       hA.eigenvalues₀ i := by
   simp only [IsHermitian.eigenvalues, Equiv.symm_apply_apply]
+
+/-- Each sorted eigenvalue of a Hermitian matrix belongs to its real spectrum. -/
+theorem eigenvalues₀_mem_spectrum_real (hA : A.IsHermitian) (i : Fin (Fintype.card ι)) :
+    hA.eigenvalues₀ i ∈ spectrum ℝ A :=
+  hA.eigenvalues_apply_equivOfCardEq i ▸ hA.eigenvalues_mem_spectrum_real _
 
 /-- The sorted eigenvalue at the index the canonical finite equivalence sends to `i` is the
 matrix-indexed eigenvalue at `i`. -/

@@ -271,6 +271,10 @@ theorem localMass_add_le : localMass (T + S) U ≤ localMass T U + localMass S U
 /-- The mass of a sum is bounded by the sum of the masses. -/
 theorem mass_add_le : mass (T + S) ≤ mass T + mass S := localMass_add_le
 
+/-- The sum of two currents of finite mass has finite mass. -/
+theorem mass_add_ne_top (hT : mass T ≠ ⊤) (hS : mass S ≠ ⊤) : mass (T + S) ≠ ⊤ :=
+  ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hT, hS⟩) mass_add_le
+
 /-- Local mass is homogeneous under arbitrary real scalars. -/
 @[simp]
 theorem localMass_smul (a : ℝ) : localMass (a • T) U = ‖a‖ₑ * localMass T U := by
@@ -279,6 +283,11 @@ theorem localMass_smul (a : ℝ) : localMass (a • T) U = ‖a‖ₑ * localMas
 /-- Mass is homogeneous under real scalar multiplication. -/
 @[simp]
 theorem mass_smul (a : ℝ) : mass (a • T) = ‖a‖ₑ * mass T := localMass_smul a
+
+/-- A real multiple of a current of finite mass has finite mass. -/
+theorem mass_smul_ne_top (hT : mass T ≠ ⊤) (a : ℝ) : mass (a • T) ≠ ⊤ := by
+  rw [mass_smul]
+  exact ENNReal.mul_ne_top eNorm_ne_top hT
 
 /-- An integer multiplicity scales local mass by its absolute value. -/
 @[simp]

@@ -44,8 +44,9 @@ The order of a group acting freely divides the degree by
 * `MulAction.smul_regularEquiv_of_mem_stabilizer`,
   `MulAction.regularEquiv_symm_apply_smul_of_mem_stabilizer`: an element `g` fixing the base point
   of a regular normal subgroup acts on coordinates by conjugation.
-* `MulAction.natCard_eq_of_regular`: the order of a group acting regularly on a nonempty set is the
-  degree.
+* `MulAction.natCard_eq_of_regular`, `MulAction.enatCard_eq_of_regular`: the order of a group
+  acting regularly on a nonempty set is the degree, as a natural number and as an extended natural
+  number.
 * `MulAction.isPretransitive_of_natCard_eq`, `MulAction.isCancelSMul_of_natCard_eq`: for a finite
   set acted on by a monoid of the same order, freeness gives transitivity and transitivity gives
   freeness.
@@ -100,6 +101,11 @@ variable (N)
 /-- In a regular action with a base point the order equals the degree. -/
 theorem natCard_eq_of_regular (a : Ω) : Nat.card N = Nat.card Ω :=
   Nat.card_congr (regularEquiv N a)
+
+/-- In a regular action with a base point the order equals the degree, as extended natural numbers:
+this includes the infinite case, where `natCard_eq_of_regular` says `0 = 0`. -/
+theorem enatCard_eq_of_regular (a : Ω) : ENat.card N = ENat.card Ω :=
+  ENat.card_congr (regularEquiv N a)
 
 end BasePoint
 
