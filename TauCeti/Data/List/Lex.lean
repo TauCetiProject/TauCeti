@@ -78,6 +78,11 @@ section LinearOrder
 
 variable {α : Type*} [LinearOrder α]
 
+/-- A prefix is at most the containing list in Mathlib's lexicographic linear order. -/
+theorem IsPrefix.le' {l₁ l₂ : List α} (h : l₁ <+: l₂) : l₁ ≤ l₂ := by
+  -- Core and Mathlib list orders have different definitions of ≤; use their lt-or-eq lemmas.
+  simpa only [List.le_iff_lt_or_eq, le_iff_lt_or_eq] using h.le
+
 /-- The empty list is the least element of the lexicographic order. -/
 instance instOrderBot : OrderBot (List α) where
   bot := []

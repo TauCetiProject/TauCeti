@@ -251,7 +251,7 @@ theorem tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_ze
   refine seminorm_le_bound ℝ k n _ (by positivity) fun y ↦ ?_
   have hy := hC t⁻¹ (inv_pos.2 ht0) ht1 n hn y
   have hsupp := TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall hφs (inv_pos.2 ht0) x
-  simp only [inv_inv] at hy hsupp
+  simp only [inv_inv, mul_one] at hy hsupp
   rw [smulLeftCLM_comp_smul_sub_apply hφ hφc ht0.ne']
   by_cases hyx : y ∈ closedBall x t⁻¹
   · have hy1 : ‖y‖ ≤ ‖x‖ + 1 := by
