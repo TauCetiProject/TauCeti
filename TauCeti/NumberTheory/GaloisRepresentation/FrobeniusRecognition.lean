@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.GlobalRamification
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Chebotarev
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.DenseRecognition
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
-import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
 
 /-!
 # Recognition of global Galois representations by Frobenius polynomials
@@ -18,7 +16,9 @@ Let `F` be a number field, `G_F` its absolute Galois group and `O` the integral 
 in `F^alg`. If a continuous representation `ρ` of `G_F` on a finite free module is unramified at
 a finite place `v`, then all arithmetic Frobenius lifts at all maximal ideals of `O` above `v` have
 the same characteristic polynomial under `ρ`: two lifts at the same ideal differ by inertia, and
-the ideals above `v` are `G_F`-conjugate. This is the Frobenius polynomial of `ρ` at `v`.
+the ideals above `v` are `G_F`-conjugate
+(`TauCeti.ContinuousRep.IsUnramifiedAt.charpoly_apply_eq`). This is the Frobenius polynomial of
+`ρ` at `v`.
 
 Frobenius lifts above a set of places of Dirichlet density one are dense in `G_F`
 (`TauCeti.GaloisRep.dense_frobeniusSet`), so recognition on a dense subset
@@ -32,8 +32,6 @@ finiteness of the ramification sets is assumed.
 
 ## Main results
 
-* `TauCeti.ContinuousRep.IsUnramifiedAt.charpoly_apply_eq`: at an unramified place, all
-  arithmetic Frobenius lifts above it have the same characteristic polynomial.
 * `TauCeti.ContinuousRep.nonempty_equiv_semisimplification_baseChange_of_frobeniusSet`,
   `TauCeti.ContinuousRep.nonempty_equiv_baseChange_of_frobeniusSet`: agreement of the mapped
   characteristic polynomials on the Frobenius set of a set of places of density one.
@@ -52,42 +50,12 @@ finiteness of the ramification sets is assumed.
 
 public section
 
-open NumberField IsDedekindDomain Pointwise
+open NumberField IsDedekindDomain
 open scoped TensorProduct
 
 namespace TauCeti.ContinuousRep
 
 variable {F : Type*} [Field F]
-
-section Unramified
-
-variable {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M] [TopologicalSpace M]
-  [Module.Free A M] [Module.Finite A M] {ρ : ContinuousRep (Field.absoluteGaloisGroup F) A M}
-  {v : HeightOneSpectrum (𝓞 F)}
-
-/-- **The Frobenius polynomial at an unramified place is well defined.** If `ρ` is unramified at
-`v`, then arithmetic Frobenius lifts `Φ`, `Φ'` at maximal ideals `Q`, `Q'` of `O` above `v` have
-the same characteristic polynomial: `Q' = τ • Q`, so `τ Φ τ⁻¹` and `Φ'` are Frobenius lifts at
-`Q'`, which differ by an element of the inertia group at `Q'`. -/
-theorem IsUnramifiedAt.charpoly_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt v)
-    {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
-    (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
-    {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
-    (hΦ' : GaloisRep.IsArithFrobAtIntegralPrime Φ' Q') :
-    (ρ Φ').charpoly = (ρ Φ).charpoly := by
-  have := hQ.isPrime
-  have := hQ'.isPrime
-  obtain ⟨τ, rfl⟩ := GaloisRep.exists_smul_eq_of_under_eq Q Q' (hQv.trans hQ'v.symm)
-  have hi : Φ' * (τ * Φ * τ⁻¹)⁻¹ ∈ GaloisRep.inertiaGroup F (τ • Q) :=
-    hΦ'.mul_inv_mem_inertia (hΦ.conj τ)
-  have h1 : ρ (Φ' * (τ * Φ * τ⁻¹)⁻¹) = 1 := isUnramifiedAt_iff.1 h _ hQ' hQ'v _ hi
-  have h2 : ρ Φ' = ρ (τ * Φ * τ⁻¹) := by
-    rw [← mul_one (ρ Φ'), ← mul_one Φ', ← inv_mul_cancel (τ * Φ * τ⁻¹), ← mul_assoc, map_mul,
-      h1, one_mul]
-    simp
-  rw [h2, charpoly_apply_conj]
-
-end Unramified
 
 section Spread
 
