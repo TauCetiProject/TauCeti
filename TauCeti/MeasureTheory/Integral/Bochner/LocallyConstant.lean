@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+public import TauCeti.MeasureTheory.Integral.Bochner.SimpleFunc
 
 /-!
 # Bochner integrals of locally constant functions
@@ -22,17 +22,14 @@ constant function on a compact space) on a measurable space with `[OpensMeasurab
   (`IsLocallyConstant.integral_eq_sum_measureReal_smul_of_finite_range`,
   `IsLocallyConstant.integral_eq_sum_measureReal_smul`), and more generally for any measure `μ` when
   `Integrable f μ` (`IsLocallyConstant.integral_eq_sum_measureReal_smul_of_integrable`).
-* For a simple function `f : X →ₛ (Z → E)` on any measurable space with a finite measure `μ`, the
-  pointwise integral satisfies the same sum formula
-  (`MeasureTheory.SimpleFunc.integral_apply_eq_sum_measureReal_smul`) and lies in every
-  `R`-submodule containing all `f x` (`MeasureTheory.SimpleFunc.integral_apply_mem`), for any
-  `[SMul ℝ R]` with `[IsScalarTower ℝ R E]` (no completeness needed). Specializing via
-  `SimpleFunc.mk` yields the corresponding lemmas for locally constant families
+* Specializing `MeasureTheory.SimpleFunc.integral_apply_eq_sum_measureReal_smul` and
+  `MeasureTheory.SimpleFunc.integral_apply_mem` via `SimpleFunc.mk` yields the pointwise sum
+  formula and almost-everywhere submodule-membership lemmas for locally constant families
   (`IsLocallyConstant.integral_apply_eq_sum_measureReal_smul_of_finite_range`,
   `IsLocallyConstant.integral_apply_mem_of_finite_range`, `IsLocallyConstant.integral_apply_mem`).
-* For an arbitrary measure `μ`, the integral of a locally constant function on a compact space lies
-  in every `R`-submodule containing its values (`IsLocallyConstant.integral_mem`), via
-  `MeasureTheory.integral_mem_of_finite_range`.
+* For an arbitrary measure `μ`, the integral of a locally constant function on a compact space
+  taking values almost everywhere in an `R`-submodule lies in that submodule
+  (`IsLocallyConstant.integral_mem`), via `MeasureTheory.integral_mem_of_finite_range`.
 
 This supplies the averaging step for locally constant families of Schwartz–Bruhat functions over
 compact groups.
@@ -44,60 +41,22 @@ Adapted from `New.integral_mem_of_isLocallyConstant` in
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 generalized from `ℂ`-valued functions on a compact Borel space with a finite measure to normed
 `ℝ`-vector spaces, `[OpensMeasurableSpace X]`, simple functions and finite-range locally constant
-functions, arbitrary measures for `integral_mem`, and `R`-submodules for any `[SMul ℝ R]` with
-`[IsScalarTower ℝ R E]`.
+functions, arbitrary measures for `integral_mem`, almost-everywhere membership hypotheses, and
+`R`-submodules for any `[SMul ℝ R]` with `[IsScalarTower ℝ R E]`.
 -/
 
 public section
 
 open MeasureTheory Set
 
-namespace MeasureTheory.SimpleFunc
-
-variable {X Z E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {μ : Measure X}
-
-/-- The pointwise Bochner integral of a simple function `f : X →ₛ (Z → E)` into a complete normed
-`ℝ`-vector space equals the finite sum of its values weighted by the real measures of their fibres,
-for any finite measure `μ`. -/
-theorem integral_apply_eq_sum_measureReal_smul [CompleteSpace E] [IsFiniteMeasure μ]
-    (f : SimpleFunc X (Z → E)) :
-    (fun z ↦ ∫ x, f x z ∂μ) = ∑ v ∈ f.range, μ.real (f ⁻¹' {v}) • v := by
-  ext z
-  calc ∫ x, f x z ∂μ
-      = ∫ x, ∑ v ∈ f.range, (f ⁻¹' {v}).indicator (fun _ ↦ v z) x ∂μ := by
-          congr 1; ext x; classical simp [Set.indicator_apply, f.mem_range_self]
-    _ = ∑ v ∈ f.range, ∫ x, (f ⁻¹' {v}).indicator (fun _ ↦ v z) x ∂μ :=
-          integral_finsetSum _ fun v _ ↦
-            (integrable_const (v z)).indicator (f.measurableSet_fiber v)
-    _ = (∑ v ∈ f.range, μ.real (f ⁻¹' {v}) • v) z := by
-          rw [Finset.sum_apply]
-          exact Finset.sum_congr rfl fun v _ ↦
-            integral_indicator_const (v z) (f.measurableSet_fiber v)
-
-/-- The pointwise Bochner integral of a simple function `f : X →ₛ (Z → E)` lies in every
-`R`-submodule `P : Submodule R (Z → E)` containing all members `f x`, for any finite measure `μ`
-and any `[SMul ℝ R]` with `[IsScalarTower ℝ R E]`. -/
-theorem integral_apply_mem {R : Type*} [IsFiniteMeasure μ] [Semiring R] [Module R E] [SMul ℝ R]
-    [IsScalarTower ℝ R E] (f : SimpleFunc X (Z → E)) {P : Submodule R (Z → E)}
-    (hP : ∀ x, f x ∈ P) :
-    (fun z ↦ ∫ x, f x z ∂μ) ∈ P := by
-  by_cases hE : CompleteSpace E
-  · rw [f.integral_apply_eq_sum_measureReal_smul]
-    exact P.sum_mem fun v hv ↦
-      let ⟨x, hx⟩ := f.mem_range.mp hv; P.smul_of_tower_mem _ (hx ▸ hP x)
-  · simp only [integral_of_not_completeSpace hE]; exact P.zero_mem
-
-end MeasureTheory.SimpleFunc
-
 namespace IsLocallyConstant
 
-/-- The Bochner integral of a locally constant function on a compact space lies in every
-`R`-submodule containing its values, for any measure `μ`. -/
+/-- The Bochner integral of a locally constant function on a compact space taking values almost
+everywhere in an `R`-submodule `P` lies in `P`, for any measure `μ`. -/
 theorem integral_mem {X E R : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X]
     [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} [Semiring R] [Module R E] [SMul ℝ R]
     [IsScalarTower ℝ R E] {f : X → E} (hf : IsLocallyConstant f) {P : Submodule R E}
-    (hP : ∀ x, f x ∈ P) : ∫ x, f x ∂μ ∈ P :=
+    (hP : ∀ᵐ x ∂μ, f x ∈ P) : ∫ x, f x ∂μ ∈ P :=
   MeasureTheory.integral_mem_of_finite_range hf.range_finite hP
 
 variable {X E : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
@@ -151,20 +110,20 @@ theorem integral_apply_eq_sum_measureReal_smul_of_finite_range {Z : Type*} [Comp
     hfin).integral_apply_eq_sum_measureReal_smul
 
 /-- The pointwise Bochner integral of a locally constant family `f : X → Z → E` with finite range
-lies in every `R`-submodule `P : Submodule R (Z → E)` containing all members `f x`, for any finite
-measure `μ` and any `[SMul ℝ R]` with `[IsScalarTower ℝ R E]`. -/
+taking values almost everywhere in an `R`-submodule `P : Submodule R (Z → E)` lies in `P`, for any
+finite measure `μ` and any `[SMul ℝ R]` with `[IsScalarTower ℝ R E]`. -/
 theorem integral_apply_mem_of_finite_range {Z R : Type*} [IsFiniteMeasure μ] [Semiring R]
     [Module R E] [SMul ℝ R] [IsScalarTower ℝ R E] {f : X → Z → E} (hf : IsLocallyConstant f)
-    (hfin : (range f).Finite) {P : Submodule R (Z → E)} (hP : ∀ x, f x ∈ P) :
+    (hfin : (range f).Finite) {P : Submodule R (Z → E)} (hP : ∀ᵐ x ∂μ, f x ∈ P) :
     (fun z ↦ ∫ x, f x z ∂μ) ∈ P :=
   (SimpleFunc.mk f (fun v ↦ (hf.isOpen_fiber v).measurableSet) hfin).integral_apply_mem hP
 
 /-- The pointwise Bochner integral of a locally constant family `f : X → Z → E` on a compact space
-lies in every `R`-submodule `P : Submodule R (Z → E)` containing all members `f x`, for any finite
-measure `μ`. -/
+taking values almost everywhere in an `R`-submodule `P : Submodule R (Z → E)` lies in `P`, for any
+finite measure `μ`. -/
 theorem integral_apply_mem {Z R : Type*} [CompactSpace X] [IsFiniteMeasure μ] [Semiring R]
     [Module R E] [SMul ℝ R] [IsScalarTower ℝ R E] {f : X → Z → E} (hf : IsLocallyConstant f)
-    {P : Submodule R (Z → E)} (hP : ∀ x, f x ∈ P) :
+    {P : Submodule R (Z → E)} (hP : ∀ᵐ x ∂μ, f x ∈ P) :
     (fun z ↦ ∫ x, f x z ∂μ) ∈ P :=
   hf.integral_apply_mem_of_finite_range hf.range_finite hP
 
