@@ -141,8 +141,7 @@ theorem eq_of_pow_eq_one_of_sub_lt_one {R : Type*} [CommRing R] [NoZeroDivisors 
     rintro rfl
     simp only [Nat.cast_zero, map_zero] at hm
     exact (zero_le.trans_lt h).ne hm
-  have hyy' : y * y ^ (m - 1) = 1 := by
-    rw [← pow_succ', Nat.sub_add_cancel (Nat.pos_of_ne_zero hm0), hy]
+  have hyy' : y * y ^ (m - 1) = 1 := by rw [mul_pow_sub_one hm0, hy]
   have hxy' : (x * y ^ (m - 1)) ^ m = 1 := by
     rw [mul_pow, hx, one_mul, ← pow_mul, mul_comm, pow_mul, hy, one_pow]
   have hlt : v (x * y ^ (m - 1) - 1) < 1 := by
@@ -150,7 +149,7 @@ theorem eq_of_pow_eq_one_of_sub_lt_one {R : Type*} [CommRing R] [NoZeroDivisors 
     exact h
   have h1 : x * y ^ (m - 1) = 1 := v.eq_one_of_pow_eq_one_of_sub_one_lt_one hxy' hm hlt
   calc
-    x = x * (y ^ (m - 1) * y) := by rw [mul_comm (y ^ (m - 1)), hyy', mul_one]
+    x = x * (y ^ (m - 1) * y) := by rw [pow_sub_one_mul hm0, hy, mul_one]
     _ = (x * y ^ (m - 1)) * y := (mul_assoc _ _ _).symm
     _ = y := by rw [h1, one_mul]
 
