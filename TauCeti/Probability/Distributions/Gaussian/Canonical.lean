@@ -14,9 +14,18 @@ import TauCeti.LinearAlgebra.Matrix.Symmetric
 /-!
 # Canonical parametrization of multivariate Gaussians
 
-The law `gaussianCanonical b Q` uses inverse precision as covariance and has mean parameter
-`Q⁻¹ *ᵥ b`. For positive-definite `Q`, `gaussianCanonical_eq_withDensity` rewrites
-`multivariateGaussian_eq_withDensity` in these parameters and transports it to coordinate space.
+The canonical parametrization used for Gaussian Markov random fields expresses the density
+as proportional to `exp (-(x ⬝ᵥ Q *ᵥ x) / 2 + b ⬝ᵥ x)`, where `Q` is the precision matrix.
+
+* `gaussianCanonical` defines the probability law on coordinate space.
+* `gaussianCanonical_map_toLp` identifies the same law on Euclidean space.
+* `gaussianCanonical_eq_withDensity` gives the normalized Lebesgue density for positive-definite
+  precision.
+
+## References
+
+* Håvard Rue and Leonhard Held, *Gaussian Markov Random Fields: Theory and Applications*,
+  Chapman & Hall/CRC (2005), Definition 2.2.
 -/
 
 public section
@@ -28,41 +37,39 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The Gaussian law on coordinate space with mean `Q⁻¹ *ᵥ b` and covariance parameter `Q⁻¹`.
-When `Q⁻¹` is not positive semidefinite, this uses the fallback of `multivariateGaussian`. -/
+/-- For positive-definite precision `Q`, the canonical Gaussian law on coordinate space has
+mean `Q⁻¹ *ᵥ b` and covariance matrix `Q⁻¹`. For singular `Q`, it is `Measure.dirac 0`.
+If `Q⁻¹` is not positive semidefinite, it is `Measure.dirac (Q⁻¹ *ᵥ b)`. -/
 noncomputable def gaussianCanonical (b : ι → ℝ) (Q : Matrix ι ι ℝ) : Measure (ι → ℝ) :=
   (multivariateGaussian (WithLp.toLp 2 (Q⁻¹ *ᵥ b)) Q⁻¹).map WithLp.ofLp
 
-/-- The coordinate law is the pushforward of the Euclidean multivariate Gaussian. -/
-@[simp]
-theorem gaussianCanonical_def (b : ι → ℝ) (Q : Matrix ι ι ℝ) :
-    gaussianCanonical b Q =
-      (multivariateGaussian (WithLp.toLp 2 (Q⁻¹ *ᵥ b)) Q⁻¹).map WithLp.ofLp := by
+/-- The coordinate law `gaussianCanonical b Q` is a probability measure for every `b` and `Q`. -/
+instance isProbabilityMeasure_gaussianCanonical (b : ι → ℝ) (Q : Matrix ι ι ℝ) :
+    IsProbabilityMeasure (gaussianCanonical b Q) := by
   rw [gaussianCanonical]
+  exact (Measure.isProbabilityMeasure_map_iff (WithLp.measurable_ofLp 2 _).aemeasurable).2
+    inferInstance
 
 /-- Passing from coordinates to Euclidean space recovers the underlying
 `multivariateGaussian`. -/
+@[simp]
 theorem gaussianCanonical_map_toLp (b : ι → ℝ) (Q : Matrix ι ι ℝ) :
     (gaussianCanonical b Q).map (WithLp.toLp 2) =
       multivariateGaussian (WithLp.toLp 2 (Q⁻¹ *ᵥ b)) Q⁻¹ := by
-  rw [gaussianCanonical_def, ← MeasurableEquiv.coe_toLp 2 (ι → ℝ),
+  rw [gaussianCanonical, ← MeasurableEquiv.coe_toLp 2 (ι → ℝ),
     ← MeasurableEquiv.coe_toLp_symm 2 (ι → ℝ), MeasurableEquiv.map_map_symm]
 
-/-- For symmetric invertible precision `Q`, the centered exponent of the Gaussian
-with mean `Q⁻¹ *ᵥ b` and covariance parameter `Q⁻¹` expands to the canonical exponent. -/
-theorem _root_.Matrix.IsSymm.gaussianCanonical_exponent {Q : Matrix ι ι ℝ}
+private theorem neg_inner_sub_inv_mulVec_div_two_eq {Q : Matrix ι ι ℝ}
     (hQ : Q.IsSymm) (hunit : IsUnit Q.det) (b x : ι → ℝ) :
     -⟪WithLp.toLp 2 x - WithLp.toLp 2 (Q⁻¹ *ᵥ b),
       (Q⁻¹)⁻¹.toEuclideanLin (WithLp.toLp 2 x - WithLp.toLp 2 (Q⁻¹ *ᵥ b))⟫ / 2 =
       -(b ⬝ᵥ Q⁻¹ *ᵥ b) / 2 + (-(x ⬝ᵥ Q *ᵥ x) / 2 + b ⬝ᵥ x) := by
-  have hmul : Q *ᵥ (Q⁻¹ *ᵥ b) = b := by
-    rw [mulVec_mulVec, mul_nonsing_inv Q hunit, one_mulVec]
-  have hquad : (x - Q⁻¹ *ᵥ b) ⬝ᵥ Q *ᵥ (x - Q⁻¹ *ᵥ b) =
-      x ⬝ᵥ Q *ᵥ x + b ⬝ᵥ Q⁻¹ *ᵥ b - 2 * (b ⬝ᵥ x) := by
-    rw [hQ.sub_dotProduct_mulVec_sub, hmul, dotProduct_comm (Q⁻¹ *ᵥ b) b,
-      dotProduct_comm x b]
-  rw [nonsing_inv_nonsing_inv (A := Q) hunit, ← WithLp.toLp_sub, real_inner_comm,
-    inner_toEuclideanLin_toLp_eq_dotProduct_mulVec, hquad]
+  have hquad : (x - Q⁻¹ *ᵥ b) ⬝ᵥ (Q⁻¹)⁻¹ *ᵥ (x - Q⁻¹ *ᵥ b) =
+      x ⬝ᵥ Q *ᵥ x + 2 * -(b ⬝ᵥ x) + b ⬝ᵥ Q⁻¹ *ᵥ b := by
+    simpa only [mulVec_neg, ← sub_eq_add_neg, dotProduct_neg, neg_dotProduct, neg_neg,
+      dotProduct_comm x b, nonsing_inv_nonsing_inv Q hunit] using
+      hQ.inv.add_mulVec_dotProduct_inv_mulVec_add_mulVec (isUnit_nonsing_inv_det Q hunit) x (-b)
+  rw [← WithLp.toLp_sub, real_inner_comm, inner_toEuclideanLin_toLp_eq_dotProduct_mulVec, hquad]
   ring
 
 /-- For positive-definite precision `Q`, `gaussianCanonical b Q` has the canonical
@@ -88,7 +95,7 @@ theorem gaussianCanonical_eq_withDensity (b : ι → ℝ) {Q : Matrix ι ι ℝ}
     -- Inverting the determinant reverses the sign of the exponent.
     rw [det_nonsing_inv, Ring.inverse_eq_inv, neg_div, Real.rpow_neg_eq_inv_rpow, inv_inv,
       Real.sqrt_eq_rpow]
-  simp only [hdet, hQ.isHermitian.isSymm.gaussianCanonical_exponent hunit b x,
+  simp only [hdet, neg_inner_sub_inv_mulVec_div_two_eq hQ.isHermitian.isSymm hunit b x,
     Real.exp_add, mul_assoc]
 
 end TauCeti.Probability
