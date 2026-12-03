@@ -71,7 +71,5 @@ theorem transport_toLinearMapMonoidHom_comp (σ : G →* (V ≃ₗ[A] V)) (e : V
   ext g v
   simp only [transport_apply, MonoidHom.comp_apply,
     LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply, LinearEquiv.coe_toLinearMap,
-    MulEquiv.coe_toMonoidHom, MulAut.conj_apply, mul_apply_eq_comp]
-  rfl
-
+    MulEquiv.coe_toMonoidHom, MulAut.conj_apply, mul_apply_eq_comp, LinearEquiv.coe_inv]
 end Representation
