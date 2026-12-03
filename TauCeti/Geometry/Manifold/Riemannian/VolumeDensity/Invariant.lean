@@ -27,8 +27,14 @@ has a smooth positive density (`TauCeti.hasSmoothPositiveDensity_riemannianVolum
 finite, and is preserved by every isometry (`TauCeti.measurePreserving_smul_riemannianVolume`). On
 a compact manifold it is therefore a finite measure.
 
+Without a group, the volume of any smooth metric shows that every σ-compact Hausdorff manifold
+without boundary carries a locally finite measure with a smooth positive density
+(`TauCeti.exists_hasSmoothPositiveDensity`).
+
 ## Main results
 
+* `TauCeti.exists_hasSmoothPositiveDensity`: a σ-compact Hausdorff manifold carries a locally
+  finite measure with a smooth positive density.
 * `TauCeti.exists_hasSmoothPositiveDensity_measurePreserving_smul`: a compact Lie group acting
   smoothly on a σ-compact Hausdorff manifold preserves a locally finite measure with a smooth
   positive density.
@@ -56,6 +62,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
   [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
+
+/-- **Smooth positive densities exist.** A σ-compact Hausdorff manifold without boundary carries a
+locally finite measure with a smooth positive density: the Riemannian volume of a smooth metric.
+On a compact manifold such a measure is finite. -/
+theorem exists_hasSmoothPositiveDensity :
+    ∃ μ : Measure M, HasSmoothPositiveDensity E μ ∧ IsLocallyFiniteMeasure μ := by
+  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := 𝓘(ℝ, E)) (n := ⊤) (F := E)
+    (E := fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)
+  let : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
+  let : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
+    Bundle.instIsContMDiffRiemannianBundle g
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
+  exact ⟨riemannianVolume 𝓘(ℝ, E) M, hasSmoothPositiveDensity_riemannianVolume, inferInstance⟩
 
 omit [T2Space M] in
 /-- The Riemannian volume of a smooth metric preserved by an action by smooth maps has a smooth
