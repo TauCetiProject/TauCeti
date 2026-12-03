@@ -19,6 +19,7 @@ For a coalition `S` not containing a player `i`, exactly
 `S.card! * (Fintype.card ι - 1 - S.card)!` orders have `S` as the predecessors of `i`.
 This multiplicity converts uniform averages of marginal vectors into coalition sums.
 The proof counts equivalences preserving the three blocks before, at, and after the player.
+It uses `Nat.card_subtype_equiv_of_map_univ_eq` to count these block-preserving equivalences.
 
 The counting convention follows L. S. Shapley, *A value for n-person games*, RAND P-295
 (1952), Section 6, and the coefficients in formulas (12)–(13).
@@ -70,8 +71,7 @@ private lemma count_positionBlock {S : Finset ι} {i : ι} (hi : i ∉ S) (c : F
     Function.occCount (positionBlock (ι := ι) S.card) c =
       (if c = 0 then S.card else if c = 1 then 1 else Fintype.card ι - 1 - S.card) := by
   classical
-  have hlt : S.card < Fintype.card ι :=
-    lt_of_lt_of_le (card_lt_card (ssubset_insert hi)) (card_le_univ _)
+  have hlt := Finset.card_lt_univ_of_notMem hi
   have hzero : Function.occCount (positionBlock (ι := ι) S.card) 0 = S.card := by
     rw [Function.occCount_eq_card_filter]
     have h : (univ.filter fun j ↦ positionBlock (ι := ι) S.card j = 0) =
