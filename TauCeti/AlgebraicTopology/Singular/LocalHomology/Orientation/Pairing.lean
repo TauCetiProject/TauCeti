@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Transport
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
 
@@ -70,31 +70,15 @@ namespace TauCeti
 variable {M E : Type w} [TopologicalSpace M] [T2Space M] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [ChartedSpace E M] {d : ℕ}
 
-/-- The coordinate of a class with respect to a local orientation `z` is the integer `c` with
-`c • z` equal to the class. -/
-private lemma coord_smul (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d)
-    (a : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d) :
-    (LocalOrientation.linearEquiv hd z).symm a • z.val = a := by
-  rw [← LocalOrientation.linearEquiv_apply hd z, LinearEquiv.apply_symm_apply]
-
-/-- Reversing the local orientation negates the coordinates. -/
-private lemma coord_neg (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d)
-    (a : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d) :
-    (LocalOrientation.linearEquiv hd (-z)).symm a =
-      -(LocalOrientation.linearEquiv hd z).symm a := by
-  rw [LinearEquiv.symm_apply_eq, LocalOrientation.linearEquiv_apply, LocalOrientation.coe_neg,
-    neg_zsmul, zsmul_neg, neg_neg, coord_smul]
-
 /-- The pairing computed in the coordinates of one local orientation. -/
 private def pairingOf (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d) :
     localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d ⊗[ℤ]
       localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d ≃+ ℤ :=
-  -- The tensor product carries two `ℤ`-module structures, its own and `AddCommGroup.toIntModule`,
-  -- which agree only propositionally. Composing as linear equivalences without an expected type
-  -- keeps the tensor product's own structure; the additive equivalence forgets it.
-  let e := TensorProduct.congr (LocalOrientation.linearEquiv hd z).symm
-    (LocalOrientation.linearEquiv hd z).symm ≪≫ₗ TensorProduct.lid ℤ ℤ
-  { e.toEquiv with map_add' := map_add e }
+  -- `LinearEquiv.toAddEquiv` would synthesize the `ℤ`-module structure of the tensor product as
+  -- `AddCommGroup.toIntModule`, which is not the tensor product's own `TensorProduct.instModule`;
+  -- the coercion reads the structure off the equivalence.
+  AddEquivClass.toAddEquiv (TensorProduct.congr (LocalOrientation.linearEquiv hd z).symm
+    (LocalOrientation.linearEquiv hd z).symm ≪≫ₗ TensorProduct.lid ℤ ℤ)
 
 private lemma pairingOf_tmul (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d)
     (a b : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d) :
@@ -109,7 +93,8 @@ private lemma pairingOf_eq (hd : finrank ℝ E = d) {x : M} (z z' : LocalOrienta
   · rfl
   · ext t
     induction t using TensorProduct.inductionOn with
-    | tmul a b => rw [pairingOf_tmul, pairingOf_tmul, coord_neg, coord_neg, neg_mul_neg]
+    | tmul a b => rw [pairingOf_tmul, pairingOf_tmul, LocalOrientation.linearEquiv_neg_symm_apply,
+      LocalOrientation.linearEquiv_neg_symm_apply, neg_mul_neg]
     | add s t hs ht => rw [map_add, map_add, hs, ht]
 
 /-- **The orientation pairing.** On a manifold of dimension `d`, the integral local homology
@@ -259,18 +244,26 @@ theorem localHomologySystemTensorSelfIso_hom_app_tmul (hd : finrank ℝ E = d)
     (a b : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x.as} : Set M)
       d) :
     ((localHomologySystemTensorSelfIso hd).hom.app x).hom (a ⊗ₜ b) =
-      ULift.up (localOrientationPairing hd x.as (a ⊗ₜ b)) :=
-  (rfl)
+      ULift.up (localOrientationPairing hd x.as (a ⊗ₜ b)) := by
+  -- Write `F` for the orientation local system. The component is
+  -- `(tensorSelfEquiv hd x).toModuleIso`, the orientation pairing followed by `ULift.up`. Its
+  -- domain is the functor-category tensor `(F ⊗ F).obj x`, which becomes
+  -- `ModuleCat.of ℤ (F.obj x ⊗[ℤ] F.obj x)` only after unfolding the monoidal structure of
+  -- `ModuleCat`, so `LinearEquiv.toModuleIso_hom` cannot rewrite it and the equation is closed by
+  -- definitional unfolding.
+  rfl
 
 /-- The inverse trivialization sends `1` to `z ⊗ z`, for either local orientation `z` at `x`.
 These elements form the canonical transport-invariant section of the tensor square. -/
 theorem localHomologySystemTensorSelfIso_inv_app_one (hd : finrank ℝ E = d)
     (x : FundamentalGroupoid M) (z : LocalOrientation M x.as d) :
     ((localHomologySystemTensorSelfIso hd).inv.app x).hom (ULift.up 1) = z.val ⊗ₜ z.val := by
-  -- The functor-category and `ModuleCat` wrappers prevent rewriting the inverse component. Its
-  -- underlying function is the inverse of the orientation pairing.
-  change (localOrientationPairing hd x.as).symm 1 = z.val ⊗ₜ z.val
-  exact localOrientationPairing_symm_one hd z
+  rw [← localOrientationPairing_tmul_self hd z, ← localHomologySystemTensorSelfIso_hom_app_tmul,
+    ← LinearMap.comp_apply, ← ModuleCat.hom_comp, Iso.hom_inv_id_app, ModuleCat.hom_id,
+    LinearMap.id_apply]
+  -- The two sides are the same pure tensor, typed once in the functor-category tensor
+  -- `(F ⊗ F).obj x` and once in `F.obj x ⊗[ℤ] F.obj x`.
+  rfl
 
 end TensorSquare
 
