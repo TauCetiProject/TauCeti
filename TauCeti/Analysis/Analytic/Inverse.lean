@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.ImplicitFunction.ProdDomain
 public import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 
 /-!
 # The analytic inverse and implicit function theorems
@@ -42,6 +43,8 @@ Everything holds over an arbitrary nontrivially normed field `𝕜`, in particul
 * `ImplicitFunctionData.analyticAt_implicitFunction` and
   `HasStrictFDerivAt.analyticAt_implicitFunctionOfProdDomain`: the **analytic implicit function
   theorem**.
+* `HasStrictFDerivAt.analyticAt_implicitFunctionOfComplemented`: the implicit parametrization of
+  a level set is analytic at the origin of the complemented derivative kernel.
 * `AnalyticAt.exists_analyticAt_eventually_eq_zero_iff`: the **analytic implicit root theorem**.
 
 ## References
@@ -139,6 +142,19 @@ theorem analyticAt_implicitFunction {φ : ImplicitFunctionData 𝕜 E F G}
 end ImplicitFunctionData
 
 namespace HasStrictFDerivAt
+
+/-- If `f` is analytic at `a` with surjective derivative `A` and complemented kernel, the implicit
+parametrization of the level set through `a` is analytic at the origin of the kernel. -/
+theorem analyticAt_implicitFunctionOfComplemented [CompleteSpace F]
+    {f : E → F} {A : E →L[𝕜] F} {a : E} (hf : HasStrictFDerivAt f A a)
+    (hr : A.range = ⊤) (hc : A.ker.ClosedComplemented) (ha : AnalyticAt 𝕜 f a) :
+    AnalyticAt 𝕜 (hf.implicitFunctionOfComplemented f A hr hc (f a)) 0 := by
+  have han := (hf.contDiffAt_implicitToOpenPartialHomeomorphOfComplemented_symm
+    ha.contDiffAt hr hc).analyticAt
+  have hs : hf.implicitFunctionOfComplemented f A hr hc (f a) =ᶠ[𝓝 0] fun k ↦
+      (hf.implicitToOpenPartialHomeomorphOfComplemented f A hr hc).symm (f a, k) :=
+    hf.eventually_implicitFunctionOfComplemented_eq hr hc
+  exact (han.comp (analyticAt_const.prod analyticAt_id)).congr hs.symm
 
 variable [CompleteSpace F] {E₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁]
   [CompleteSpace E₁] {f : E₁ × E → F} {f'u : E₁ × E →L[𝕜] F} {u : E₁ × E}

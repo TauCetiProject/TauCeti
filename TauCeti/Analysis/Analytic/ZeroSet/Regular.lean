@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import TauCeti.Geometry.Manifold.Submersion.Split
+import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 
@@ -66,11 +67,12 @@ theorem IsRegularAnalyticZeroSet.exists_local_graph [CompleteSpace E] {f : E →
       (∀ x, (e x).1 = fderiv 𝕜 f a x) ∧ AnalyticAt 𝕜 g 0 ∧ g 0 = 0 ∧
       HasFDerivAt (fun k ↦ a + e.symm (g k, k)) (fderiv 𝕜 f a).ker.subtypeL 0 ∧
       ∀ᶠ x in 𝓝 a, f x = 0 ↔ (e (x - a)).1 = g (e (x - a)).2 := by
+  -- Choose derivative coordinates using the given splitting.
   let A := fderiv 𝕜 f a
   let K := A.ker
   obtain ⟨R, hR⟩ := h.hasRightInverse_fderiv
   have : CompleteSpace F := ContinuousLinearMap.HasLeftInverse.completeSpace ⟨A, hR⟩
-  have hr : A.range = ⊤ := LinearMap.range_eq_top.2 h.hasRightInverse_fderiv.surjective
+  have hr : A.range = ⊤ := LinearMap.range_eq_top.2 hR.surjective
   have hc : K.ClosedComplemented := A.closedComplemented_ker_of_rightInverse R hR
   let e := A.implicitCoordEquiv hr hc
   have he (x : E) : e x = (A x, Classical.choose hc x) := A.implicitCoordEquiv_apply hr hc x
@@ -79,23 +81,20 @@ theorem IsRegularAnalyticZeroSet.exists_local_graph [CompleteSpace E] {f : E →
   let φ := hf.implicitFunctionOfComplemented f A hr hc (f a)
   have hc_apply (x : E) : c x = (f x, (e (x - a)).2) := by
     rw [hf.implicitToOpenPartialHomeomorphOfComplemented_apply hr hc, he]
-  have hφc : φ =ᶠ[𝓝 0] fun k ↦ c.symm (f a, k) :=
-    hf.eventually_implicitFunctionOfComplemented_eq hr hc
-  have hφan : AnalyticAt 𝕜 φ 0 := by
-    have han := (hf.contDiffAt_implicitToOpenPartialHomeomorphOfComplemented_symm
-      h.analyticAt.contDiffAt hr hc).analyticAt
-    exact (han.comp (analyticAt_const.prod analyticAt_id)).congr hφc.symm
-  have hslice : Tendsto (fun k : K ↦ (f a, k)) (𝓝 0) (𝓝 (f a, (0 : K))) :=
-    (continuous_const.prodMk continuous_id).tendsto 0
+  -- Restrict the coordinate map’s right inverse to the level `f a`.
   have hright : ∀ᶠ k in 𝓝 (0 : K), c (φ k) = (f a, k) := by
-    filter_upwards [hφc, hslice.eventually (c.eventually_right_inverse
-      (hf.mem_implicitToOpenPartialHomeomorphOfComplemented_target hr hc))] with k hk hi
+    have hs : ContinuousAt (fun k : K ↦ (f a, k)) 0 := continuousAt_const.prodMk continuousAt_id
+    filter_upwards [hf.eventually_implicitFunctionOfComplemented_eq hr hc,
+      hs.eventually (c.eventually_right_inverse
+        (hf.mem_implicitToOpenPartialHomeomorphOfComplemented_target hr hc))] with k hk hi
     exact (congrArg c hk).trans hi
+  -- In derivative coordinates the parametrization is a graph over the kernel.
   let g (k : K) := (e (φ k - a)).1
   have hcoords : ∀ᶠ k in 𝓝 (0 : K), e (φ k - a) = (g k, k) :=
     hright.mono fun k hk ↦
       have hk₂ : (e (φ k - a)).2 = k := congrArg Prod.snd ((hc_apply (φ k)).symm.trans hk)
       Prod.ext rfl hk₂
+  have hφan : AnalyticAt 𝕜 φ 0 := hf.analyticAt_implicitFunctionOfComplemented hr hc h.analyticAt
   refine ⟨e, g, fun x ↦ congrArg Prod.fst (he x),
     analyticAt_fst.comp ((e.analyticAt _).comp (hφan.sub analyticAt_const)), ?_, ?_, ?_⟩
   · have hφ0 : φ 0 = a := hf.implicitFunctionOfComplemented_apply_image hr hc
@@ -103,12 +102,11 @@ theorem IsRegularAnalyticZeroSet.exists_local_graph [CompleteSpace E] {f : E →
   · apply (hf.to_implicitFunctionOfComplemented hr hc).hasFDerivAt.congr_of_eventuallyEq
     filter_upwards [hcoords] with k hk
     rw [← hk, e.symm_apply_apply, add_sub_cancel]
-  · have hcont : Continuous fun x ↦ (e (x - a)).2 := by fun_prop
+  · -- The inverse identities characterize the nearby zeros.
+    have hcont : Continuous fun x ↦ (e (x - a)).2 := by fun_prop
     have ht := hcont.tendsto' a (0 : K) (by simp only [sub_self, map_zero, Prod.snd_zero])
-    have hleft : ∀ᶠ x in 𝓝 a,
-        hf.implicitFunctionOfComplemented f A hr hc (f x) (c x).2 = x :=
-      hf.eq_implicitFunctionOfComplemented hr hc
-    filter_upwards [hleft, ht.eventually hright, ht.eventually hcoords] with x hleft hrightx hcoord
+    filter_upwards [hf.eq_implicitFunctionOfComplemented hr hc, ht.eventually hright,
+      ht.eventually hcoords] with x hleft hrightx hcoord
     refine ⟨fun hz ↦ ?_, fun hg ↦ ?_⟩
     · have hφx : φ (e (x - a)).2 = x := by
         rw [hc_apply x, hz.trans h.eq_zero.symm] at hleft
