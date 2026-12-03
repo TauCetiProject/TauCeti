@@ -59,7 +59,10 @@ For surjective pieces no stabilizer is needed: if `D₁` and `D₂` themselves h
 inverses `Q₁` and `Q₂`, then so does `D_R` for every sufficiently long neck, of norm at most
 `4 (‖Q₁‖ + ‖Q₂‖)`
 (`TauCeti.StripSobolev.exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff`). This is
-the case of zero stabilizers.
+the case of zero stabilizers, whose sections vanish everywhere
+(`TauCeti.StripSobolev.ae_zero_apply_eq_zero`): the first component of a right inverse of the
+stabilized glued operator is then a right inverse of `D_R`
+(`TauCeti.StripSobolev.exists_rightInverse_of_coprod_gluedStabilizer_zero`).
 
 Written in a trivialization along a broken Floer trajectory, the linearized Floer operators
 `∂s + J ∂t + S` along its two cylinders, the first ending and the second starting at the same
@@ -221,8 +224,7 @@ theorem exists_rightInverse_jetOperator_comp_add {M : ℝ × ℝ → V × V × V
     (by rw [ContinuousLinearMap.coprod_zero_comp_prod_zero, hQ]) a
   refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q', ?_, Q'.opNorm_fst_comp_le.trans
     (hQ'n.trans_eq Q.opNorm_prod_zero)⟩
-  rw [← hQ', ContinuousLinearMap.comp_zero, ContinuousLinearMap.coprod_zero_right,
-    ← ContinuousLinearMap.comp_assoc]
+  rw [← hQ', ContinuousLinearMap.comp_zero, ContinuousLinearMap.coprod_zero_comp]
 
 end Translation
 
@@ -608,6 +610,38 @@ theorem gluedStabilizer_apply (ι₁ : S₁ →L[ℝ] Lp W p stripMeasure)
     gluedStabilizer ι₁ ι₂ R σ = translateLp R (ι₁ σ.1) + translateLp (-R) (ι₂ σ.2) :=
   (rfl)
 
+/-- The glued stabilizer of the zero stabilizers is zero. -/
+@[simp]
+theorem gluedStabilizer_zero (R : ℝ) :
+    gluedStabilizer (0 : S₁ →L[ℝ] Lp W p stripMeasure) (0 : S₂ →L[ℝ] Lp W p stripMeasure) R =
+      0 := by
+  ext <;> simp
+
+/-- The sections of the zero stabilizer vanish, so it satisfies every support condition. -/
+theorem ae_zero_apply_eq_zero {U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
+    {P : ℝ × ℝ → Prop} (σ : U) :
+    ∀ᵐ z ∂stripMeasure, P z → (0 : U →L[ℝ] Lp W p stripMeasure) σ z = 0 :=
+  (Lp.coeFn_zero W p stripMeasure).mono fun z hz _ ↦ by
+    rw [zero_apply]; exact hz
+
+/-- **Dropping zero stabilizers.** If `A` stabilized by the glued stabilizer of the zero
+stabilizers on the zero space has a right inverse `Q` of norm at most `c (‖(Q₁, 0)‖ + ‖(Q₂, 0)‖)`,
+then the first component of `Q` is a right inverse of `A` of norm at most `c (‖Q₁‖ + ‖Q₂‖)`. -/
+theorem exists_rightInverse_of_coprod_gluedStabilizer_zero {X Y : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] {A : X →L[ℝ] Lp W p stripMeasure}
+    {R c : ℝ} {Q₁ Q₂ : Lp W p stripMeasure →L[ℝ] Y}
+    (h : ∃ Q : Lp W p stripMeasure →L[ℝ] X × (Unit × Unit),
+      (A.coprod (gluedStabilizer (0 : Unit →L[ℝ] Lp W p stripMeasure) 0 R)).comp Q =
+          ContinuousLinearMap.id ℝ _ ∧
+        ‖Q‖ ≤ c * (‖Q₁.prod (0 : _ →L[ℝ] Unit)‖ + ‖Q₂.prod (0 : _ →L[ℝ] Unit)‖)) :
+    ∃ Q : Lp W p stripMeasure →L[ℝ] X, A.comp Q = ContinuousLinearMap.id ℝ _ ∧
+      ‖Q‖ ≤ c * (‖Q₁‖ + ‖Q₂‖) := by
+  obtain ⟨Q, hQ, hQn⟩ := h
+  refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q, ?_, ?_⟩
+  · rw [← hQ, gluedStabilizer_zero, ContinuousLinearMap.coprod_zero_comp]
+  · rw [← Q₁.opNorm_prod_zero (G := Unit), ← Q₂.opNorm_prod_zero (G := Unit)]
+    exact Q.opNorm_fst_comp_le.trans hQn
+
 /-- If the sections `ι σ` vanish for `s > T`, then their translates `(ι σ)(· + a, ·)` vanish for
 `s > T - a`. -/
 theorem ae_translateLp_eq_zero_of_sub_lt {U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
@@ -823,24 +857,13 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff
           (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
           (jetClosure p S).subtypeL).comp Q = ContinuousLinearMap.id ℝ _ ∧
         ‖Q‖ ≤ 4 * (‖Q₁‖ + ‖Q₂‖) := by
-  -- The zero stabilizer on the zero space.
-  have h0 : ∀ σ : Unit, ∀ᵐ z ∂stripMeasure,
-      (0 : Unit →L[ℝ] Lp W p stripMeasure) σ z = 0 := fun σ ↦ by
-    filter_upwards [Lp.coeFn_zero W p stripMeasure] with z hz
-    rw [zero_apply, hz, Pi.zero_apply]
+  -- Stabilize by the zero stabilizers on the zero space.
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff hM₁ hM₂
-    h₁ h₂ (T := 0) (fun σ ↦ (h0 σ).mono fun z hz _ ↦ hz) (fun σ ↦ (h0 σ).mono fun z hz _ ↦ hz)
+    h₁ h₂ (T := 0) (ι₁ := (0 : Unit →L[ℝ] Lp W p stripMeasure))
+    (ι₂ := (0 : Unit →L[ℝ] Lp W p stripMeasure)) ae_zero_apply_eq_zero ae_zero_apply_eq_zero
     (Q₁ := Q₁.prod 0) (Q₂ := Q₂.prod 0)
     (by rw [ContinuousLinearMap.coprod_zero_comp_prod_zero, hQ₁])
     (by rw [ContinuousLinearMap.coprod_zero_comp_prod_zero, hQ₂])
-  refine ⟨R₀, fun R hR ↦ ?_⟩
-  obtain ⟨Q, hQ, hQn⟩ := hR₀ R hR
-  refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q, ?_, ?_⟩
-  · have hj : gluedStabilizer (0 : Unit →L[ℝ] Lp W p stripMeasure)
-        (0 : Unit →L[ℝ] Lp W p stripMeasure) R = 0 := by
-      ext <;> simp
-    rw [← hQ, hj, ContinuousLinearMap.coprod_zero_right, ← ContinuousLinearMap.comp_assoc]
-  · rw [← Q₁.opNorm_prod_zero (G := Unit), ← Q₂.opNorm_prod_zero (G := Unit)]
-    exact Q.opNorm_fst_comp_le.trans hQn
+  exact ⟨R₀, fun R hR ↦ exists_rightInverse_of_coprod_gluedStabilizer_zero (hR₀ R hR)⟩
 
 end TauCeti.StripSobolev

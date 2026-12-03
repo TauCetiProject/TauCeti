@@ -84,6 +84,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   extends to a `k`-th root function analytic at that point.
 * `TauCeti.cpow_mul_inv`, `TauCeti.cpow_add_one'` -- multiplying a principal power by `w⁻¹` or `w`
   lowers or raises the exponent by one, including at the base `0`.
+* `TauCeti.cpow_add_one_of_ne_zero` -- `w ^ (s + 1) = w ^ s * w` for every exponent at a nonzero
+  base `w`.
 * `TauCeti.hasDerivAt_sub_div_sub_cpow` -- the derivative of `w ↦ ((w - α) / (w - γ)) ^ a` where
   the quotient lies in the slit plane.
 * `TauCeti.hasDerivAt_factorial_mul_choose_mul_cpow` -- the derivatives of `x ↦ x ^ α` on
@@ -415,6 +417,11 @@ theorem cpow_add_one' {s : ℂ} (hs : s + 1 ≠ 0) (w : ℂ) : w ^ (s + 1) = w ^
   rcases eq_or_ne w 0 with rfl | hw
   · rw [zero_cpow hs, mul_zero]
   · rw [cpow_add _ _ hw, cpow_one]
+
+/-- Multiplying a principal power by its nonzero base raises the exponent by one:
+`w ^ (s + 1) = w ^ s * w` for every exponent `s`. -/
+theorem cpow_add_one_of_ne_zero {w : ℂ} (hw : w ≠ 0) (s : ℂ) : w ^ (s + 1) = w ^ s * w := by
+  rw [cpow_add _ _ hw, cpow_one]
 
 /-- The derivative of the power `w ↦ ((w - α) / (w - γ)) ^ a` at a point `z` where the quotient
 lies in the slit plane is the power times its logarithmic derivative

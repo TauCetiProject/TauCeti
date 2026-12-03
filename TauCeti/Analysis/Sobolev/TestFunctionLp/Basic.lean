@@ -27,9 +27,10 @@ This file provides the generic bridge from compactly supported test functions on
 `Lp` classes. A test function belongs to every `Lᵖ` space for any measure finite on compact sets.
 The construction is used by the closed-graph presentations of weak Sobolev spaces.
 
-The bridge is linear: `TauCeti.testFunctionLp_add` and `TauCeti.testFunctionLp_smul` record that
-passing to the `Lᵖ` class commutes with the vector space structure of the test functions, and
-`TauCeti.testFunctionLpₗ` bundles it as a linear map. For an inner product space,
+The bridge is linear: `TauCeti.testFunctionLp_add`, `TauCeti.testFunctionLp_sub` and
+`TauCeti.testFunctionLp_smul` record that passing to the `Lᵖ` class commutes with the vector
+space structure of the test functions, and `TauCeti.testFunctionLpₗ` bundles it as a linear map.
+For an inner product space,
 `TauCeti.gradientTestFunctionLp` and `TauCeti.gradientTestFunctionLpₗ` provide the parallel
 construction for the gradient. These facts make the image of `C_c^∞(Ω)` in an `Lᵖ`-based function
 space a subspace. On the whole space, passing a test function or its gradient to `Lᵖ`
@@ -113,6 +114,12 @@ def testFunctionLpₗ (q : ENNReal) : 𝓓(Omega, ℝ) →ₗ[ℝ] Lp ℝ q (mu.
 theorem testFunctionLpₗ_apply (q : ENNReal) (phi : 𝓓(Omega, ℝ)) :
     testFunctionLpₗ mu Omega q phi = testFunctionLp q phi :=
   (rfl)
+
+@[simp]
+theorem testFunctionLp_sub (q : ENNReal) (phi psi : 𝓓(Omega, ℝ)) :
+    testFunctionLp (mu := mu) q (phi - psi) =
+      testFunctionLp (mu := mu) q phi - testFunctionLp (mu := mu) q psi :=
+  (testFunctionLpₗ mu Omega q).map_sub phi psi
 
 section Injectivity
 

@@ -787,7 +787,7 @@ theorem summable_lerchZeta_term_of_im_nonneg {s a : ℂ} (hs : 1 < s.re) (ha : 0
     Summable (fun n : ℕ =>
       Complex.exp (2 * Real.pi * I * n * a) * Complex.exp (-s * Complex.log (n + c))) :=
   (summable_lerchSeries_term_of_norm_le_one
-    ((UpperHalfPlane.norm_exp_two_pi_I_mul_le ha).trans_eq (by simp)) hs c).congr
+    ((UpperHalfPlane.norm_exp_two_pi_I_mul_le_iff.mpr ha).trans_eq (by simp)) hs c).congr
     fun n => by rw [Complex.exp_two_pi_mul_I_mul_pow]
 
 /-- `HasSum` form of `lerchZeta` on `0 ≤ a.im` (including real `a`) when `1 < s.re`. -/
@@ -797,6 +797,6 @@ theorem hasSum_lerchZeta_of_im_nonneg {s a : ℂ} (hs : 1 < s.re) (ha : 0 ≤ a.
       (lerchZeta s a c) := by
   simpa only [lerchZeta_def, Complex.exp_two_pi_mul_I_mul_pow] using
     hasSum_lerchSeries_of_norm_le_one
-      ((UpperHalfPlane.norm_exp_two_pi_I_mul_le ha).trans_eq (by simp)) hs c
+      ((UpperHalfPlane.norm_exp_two_pi_I_mul_le_iff.mpr ha).trans_eq (by simp)) hs c
 
 end TauCeti
