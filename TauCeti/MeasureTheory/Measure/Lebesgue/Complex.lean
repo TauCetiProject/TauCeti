@@ -49,7 +49,9 @@ The real coordinates `(x, y) ↦ x + y i` of the plane preserve area
 integrals over the plane (`Complex.setIntegral_preimage_equivRealProdCLM_symm`). Since the disc
 `|w| ≤ r`, read in the real coordinates, lies in the square `‖z‖ ≤ r`, the integral of a
 nonnegative function over the disc is at most its integral over any square `‖z‖ ≤ s` with `r ≤ s`
-(`TauCeti.setIntegral_setOf_norm_equivRealProdCLM_symm_le_le`).
+(`TauCeti.setIntegral_setOf_norm_equivRealProdCLM_symm_le_le`). Likewise a function integrable on
+the square `‖z - z₀‖ < R`, read in the complex coordinate, is integrable on the disc of radius `R`
+about the point with real coordinates `z₀` (`TauCeti.integrableOn_comp_equivRealProdCLM_ball`).
 Multiplication by a complex number of modulus one is a rotation, so it preserves integrals
 (`Complex.integral_comp_mul_left_of_norm_eq_one`).
 Reflection across the imaginary axis transports integrability and integrals along preimages
@@ -280,6 +282,17 @@ theorem setIntegral_setOf_norm_equivRealProdCLM_symm_le_le {μ : Measure (ℝ ×
   setIntegral_mono_set hf hf0 (Filter.Eventually.of_forall fun _ hz ↦
     Metric.closedBall_subset_closedBall hrs
       (setOf_norm_equivRealProdCLM_symm_le_subset_closedBall r hz))
+
+/-- A function integrable on the sup-norm ball `B_R(z₀)` of `ℝ × ℝ`, read in the complex
+coordinate, is integrable on the disc of radius `R` about the complex coordinate of `z₀`, which
+lies in that ball. -/
+theorem integrableOn_comp_equivRealProdCLM_ball {E : Type*} [NormedAddCommGroup E]
+    {ρ : ℝ × ℝ → E} {z₀ : ℝ × ℝ} {R : ℝ} (hρ : IntegrableOn ρ (Metric.ball z₀ R)) :
+    IntegrableOn (fun w ↦ ρ (Complex.equivRealProdCLM w))
+      (Metric.ball (Complex.equivRealProdCLM.symm z₀) R) :=
+  ((Complex.volume_preserving_equiv_real_prod.integrableOn_comp_preimage
+    Complex.measurableEquivRealProd.measurableEmbedding).2 hρ).mono_set
+      (mapsTo_equivRealProdCLM_ball z₀ R)
 
 /-- The half-disc `Ω ∩ {0 ≤ im}` and its interior `Ω ∩ {0 < im}` agree up to a null set: they
 differ by a subset of the real axis. So the half-disc and its interior carry the same restricted

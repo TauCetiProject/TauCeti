@@ -290,7 +290,8 @@ theorem bijective_algebraMap_mk {X : C} {Y : D} (hX : Function.Bijective (algebr
   -- Both sides reduce to `r • 𝟙 (X, Y)`: the right-hand side to `r` times the identity written
   -- through `homEquiv`, which `homEquiv_symm_tmul` and `tmul_id_id` turn into `𝟙 (X, Y)`.
   simp only [e, eX, eY, End.algebraMap_asHom, LinearEquiv.trans_apply, lid_symm_apply, congr_tmul,
-    LinearEquiv.ofBijective_apply, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    LinearEquiv.ofBijective_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+        Function.comp_apply,
     Algebra.linearMap_apply, map_one, End.linearEquiv_apply, AddEquiv.toEquiv_eq_coe,
     Equiv.toFun_as_coe, EquivLike.coe_coe, End.addEquiv_apply, End.one_asHom,
     TensorProduct.tmul_smul, map_smul, End.linearEquiv_symm_apply, Equiv.invFun_as_coe,

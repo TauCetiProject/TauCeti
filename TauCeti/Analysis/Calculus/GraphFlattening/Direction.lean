@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import Mathlib.Topology.MetricSpace.Holder
@@ -23,7 +24,9 @@ import TauCeti.Topology.MetricSpace.Holder
 For a real function `γ` on a real normed space `E` and a vector `ν`, the shear
 `TauCeti.shearAlong γ ν z = z + γ z • ν` moves each point along `ν` by the height `γ z`. When `γ`
 is invariant under translation along `ν`, the shear by `-γ` inverts it
-(`TauCeti.shearAlong_neg_shearAlong`, `TauCeti.shearAlong_shearAlong_neg`), and for a unit vector
+(`TauCeti.shearAlong_neg_shearAlong`, `TauCeti.shearAlong_shearAlong_neg`), so if `s` is the
+preimage of `t` under the shear, `t` is the preimage of `s` under the inverse shear
+(`TauCeti.eq_preimage_shearAlong_neg_of_eq_preimage`), and for a unit vector
 `ν` in an inner product space it raises the height `⟪y, ν⟫` by `γ y`
 (`TauCeti.real_inner_shearAlong`), so it carries the height `⟪y, ν⟫` to the height
 `⟪x, ν⟫ - γ x` above the graph of `γ` (`TauCeti.real_inner_shearAlong_sub`). So it flattens
@@ -34,8 +37,9 @@ splitting `E = ℝ × ν^⊥` used by `TauCeti.graphFlattening`.
 This file records the calculus of this shear. It is `C^m` when `γ` is
 (`TauCeti.contDiff_shearAlong`), its derivative is `id + Dγ(y) ν`
 (`TauCeti.hasFDerivAt_shearAlong`), of norm at most `1 + ‖Dγ(y)‖` when `‖ν‖ ≤ 1`
-(`TauCeti.norm_fderiv_shearAlong_le`). When `Dγ(y) ν = 0`, for instance when `γ` is invariant
-along `ν`, this derivative is a transvection, of Jacobian determinant one
+(`TauCeti.norm_fderiv_shearAlong_le`), and on a complete inner product space so is its adjoint
+(`TauCeti.norm_adjoint_fderiv_shearAlong_apply_le`). When `Dγ(y) ν = 0`, for instance when `γ` is
+invariant along `ν`, this derivative is a transvection, of Jacobian determinant one
 (`TauCeti.det_fderiv_shearAlong`, and `TauCeti.abs_det_fderiv_shearAlong` for `γ` differentiable
 and invariant along `ν`). The derivative is Lipschitz with the constant of `Dγ`
 (`TauCeti.lipschitzWith_fderiv_shearAlong`), which makes the shear a `C^{1,1}` chart when `γ` is
@@ -99,6 +103,13 @@ theorem neg_apply_add_smul_eq (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x
 theorem injective_shearAlong (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) :
     Function.Injective (shearAlong γ ν) :=
   Function.LeftInverse.injective (g := shearAlong (-γ) ν) (shearAlong_neg_shearAlong hγν)
+
+/-- If `s` is the preimage of `t` under the shear by `γ`, then `t` is the preimage of `s` under the
+inverse shear by `-γ`, when `γ` is invariant along `ν`. -/
+theorem eq_preimage_shearAlong_neg_of_eq_preimage (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    {s t : Set E} (h : s = shearAlong γ ν ⁻¹' t) : t = shearAlong (-γ) ν ⁻¹' s := by
+  ext x
+  rw [h, mem_preimage, mem_preimage, shearAlong_shearAlong_neg hγν]
 
 end Module
 
@@ -405,5 +416,20 @@ theorem norm_fderiv_fderiv_comp_shearAlong_le (hν : ‖ν‖ ≤ 1) {w : E → 
     gcongr
 
 end Derivative
+
+section Adjoint
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  {γ : E → ℝ} {ν : E}
+
+/-- The adjoint of the derivative of the shear `shearAlong γ ν` at `y` increases norms by at most
+the factor `1 + K` when `‖Dγ(y)‖ ≤ K` and `‖ν‖ ≤ 1`. -/
+theorem norm_adjoint_fderiv_shearAlong_apply_le (hν : ‖ν‖ ≤ 1) {K : ℝ≥0} {y : E}
+    (hγ : DifferentiableAt ℝ γ y) (hK : ‖fderiv ℝ γ y‖ ≤ K) (w : E) :
+    ‖(fderiv ℝ (shearAlong γ ν) y).adjoint w‖ ≤ (1 + K) * ‖w‖ :=
+  ContinuousLinearMap.le_of_opNorm_le _ ((LinearIsometryEquiv.norm_map _ _).trans_le
+    (norm_fderiv_shearAlong_le hν hγ hK)) _
+
+end Adjoint
 
 end TauCeti

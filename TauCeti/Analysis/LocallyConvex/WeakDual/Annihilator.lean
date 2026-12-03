@@ -69,7 +69,8 @@ theorem isClosed_map_orthogonalBilin_topDualPairing_flip (F : Submodule 𝕜 E) 
     refine (mem_map_equiv (e := StrongDual.toWeakDual (𝕜 := 𝕜) (E := E)) _).trans ?_
     simp
   rw [heq]
-  exact isClosed_biInter fun x _ ↦ isClosed_singleton.preimage (WeakDual.eval_continuous x)
+  exact isClosed_biInter fun x _ ↦
+    isClosed_singleton.preimage (WeakDual.continuous_eval continuous_id x)
 
 end Closedness
 
@@ -96,7 +97,7 @@ theorem map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure
       (H.topologicalClosure.restrictScalars ℝ).convex H.isClosed_topologicalClosure hn
     obtain ⟨x, hx⟩ := WeakDual.exists_forall_apply_eq_apply l
     have hG' : ∀ g ∈ G, RCLike.re (g x) < u := fun g hg ↦ by
-      simpa only [hx, LinearEquiv.coe_coe, StrongDual.toWeakDual_apply] using
+      simpa only [hx, LinearEquiv.coe_toLinearMap, StrongDual.toWeakDual_apply] using
         hG _ (H.le_topologicalClosure (mem_map_of_mem hg))
     -- A real upper bound on a functional over a subspace forces the functional to vanish there.
     have hxG : x ∈ G.orthogonalBilin (topDualPairing 𝕜 E) := by
@@ -108,7 +109,7 @@ theorem map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure
       linarith
     have hfx : f x = 0 := by simpa using mem_orthogonalBilin.mp hf x hxG
     have hu := hG' 0 G.zero_mem
-    rw [hx, LinearEquiv.coe_coe, StrongDual.toWeakDual_apply, hfx, map_zero] at hf'
+    rw [hx, LinearEquiv.coe_toLinearMap, StrongDual.toWeakDual_apply, hfx, map_zero] at hf'
     rw [zero_apply, map_zero] at hu
     exact (hu.trans hf').false
   · exact H.topologicalClosure_minimal
@@ -208,7 +209,7 @@ theorem mem_annihilatorOrderIso_symm_iff {G : (ClosedSubmodule 𝕜 (WeakDual �
     topDualPairing_apply]
   refine ⟨fun h φ hφ ↦ ?_, fun h n hn ↦ ?_⟩
   · obtain ⟨n, rfl⟩ := StrongDual.toWeakDual.surjective φ
-    simpa only [LinearEquiv.coe_coe, StrongDual.toWeakDual_apply] using h n hφ
-  · simpa only [LinearEquiv.coe_coe, StrongDual.toWeakDual_apply] using h _ hn
+    simpa only [LinearEquiv.coe_toLinearMap, StrongDual.toWeakDual_apply] using h n hφ
+  · simpa only [LinearEquiv.coe_toLinearMap, StrongDual.toWeakDual_apply] using h _ hn
 
 end ClosedSubmodule

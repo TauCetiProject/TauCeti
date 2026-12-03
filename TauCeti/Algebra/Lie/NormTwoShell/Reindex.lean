@@ -121,7 +121,7 @@ theorem reindex_cartan (h : I → ℤ) : reindex e he (cartan B h) = cartan B' (
         ext j
         simp [LinearMap.funLeft_apply, Pi.single_apply, Equiv.symm_apply_eq]
       rw [Pi.basisFun_apply, LinearMap.comp_apply, LinearMap.comp_apply, hsingle, ← basis_inl,
-        ← basis_inl, LinearEquiv.coe_coe, reindex, Basis.equiv_apply]
+        ← basis_inl, LinearEquiv.coe_toLinearMap, reindex, Basis.equiv_apply]
       simp [Basis.unitsSMul_apply]
   exact congr($key h)
 
