@@ -123,8 +123,8 @@ theorem summable_convolutionPower_real {μ : Measure α} {s : Set α}
     (hU : μ.renewalMeasure s ≠ ∞) : Summable fun n ↦ (μ.convolutionPower n).real s :=
   ENNReal.summable_toReal (ne_top_of_le_ne_top hU (le_sum_apply _ s))
 
-/-- The renewal measure of an s-finite measure is s-finite. -/
-instance sfinite_renewalMeasure (μ : Measure α) [SFinite μ] : SFinite μ.renewalMeasure := by
+/-- The renewal measure of any measure is s-finite: each convolution power is s-finite. -/
+instance sfinite_renewalMeasure (μ : Measure α) : SFinite μ.renewalMeasure := by
   rw [renewalMeasure_def]
   infer_instance
 
