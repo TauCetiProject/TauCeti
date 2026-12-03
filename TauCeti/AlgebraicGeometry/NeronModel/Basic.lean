@@ -27,7 +27,8 @@ stronger than the unmarked statement that any two Néron models are isomorphic.
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.NeronModel`: marked finite-type Néron models.
-* `NeronModel.extend`: extension of a generic morphism from a smooth test object.
+* `NeronModel.extend`: extension of generic morphisms from a smooth test object, as a bijection
+  inverse to marked restriction.
 * `NeronModel.extend_isIso`: the extension between two marked models is an isomorphism.
 * `NeronModel.unique_iso`: uniqueness of marked Néron models up to unique isomorphism.
 -/
@@ -88,54 +89,41 @@ theorem identity_unique {f : M.model ⟶ M.model}
     (hf : (Over.pullback j).map f ≫ M.genericIso.hom = M.genericIso.hom) : f = 𝟙 M.model :=
   M.hom_ext (by simpa using hf)
 
-/-- The extension of a morphism `f` from the pullback of a smooth test object `Y` to `A`: the
-unique `S`-morphism `Y ⟶ M.model` whose marked restriction is `f`
-(Bosch–Lütkebohmert–Raynaud, §1.2, Proposition 2). -/
-def extend (Y : Over S) [Smooth Y.hom] (f : (Over.pullback j).obj Y ⟶ A) : Y ⟶ M.model :=
-  (Equiv.ofBijective _ (M.mapping.bijective Y)).symm (f ≫ M.genericIso.inv)
+/-- Extension from a smooth test object `Y`: the bijection sending a morphism `f` from the
+pullback of `Y` to `A` to the unique `S`-morphism `Y ⟶ M.model` whose marked restriction is `f`
+(Bosch–Lütkebohmert–Raynaud, §1.2, Proposition 2). Its inverse is marked restriction. -/
+def extend (Y : Over S) [Smooth Y.hom] : ((Over.pullback j).obj Y ⟶ A) ≃ (Y ⟶ M.model) :=
+  ((Equiv.ofBijective _ (M.mapping.bijective Y)).trans ((Iso.refl _).homCongr M.genericIso)).symm
 
-/-- Unfolding lemma for `NeronModel.extend`. -/
-theorem extend_def (Y : Over S) [Smooth Y.hom] (f : (Over.pullback j).obj Y ⟶ A) :
-    M.extend Y f = (Equiv.ofBijective _ (M.mapping.bijective Y)).symm (f ≫ M.genericIso.inv) :=
-  (rfl)
+/-- The inverse of `NeronModel.extend` is marked restriction. -/
+@[simp]
+theorem extend_symm_apply (Y : Over S) [Smooth Y.hom] (g : Y ⟶ M.model) :
+    (M.extend Y).symm g = (Over.pullback j).map g ≫ M.genericIso.hom := by
+  simp [extend]
 
 /-- The marked restriction of `M.extend Y f` is `f`. -/
 @[reassoc (attr := simp)]
 theorem extend_restrict (Y : Over S) [Smooth Y.hom] (f : (Over.pullback j).obj Y ⟶ A) :
     (Over.pullback j).map (M.extend Y f) ≫ M.genericIso.hom = f := by
-  have := (Equiv.ofBijective _ (M.mapping.bijective Y)).apply_symm_apply (f ≫ M.genericIso.inv)
-  simp only [Equiv.ofBijective_apply] at this
-  simp [extend, this]
-
-/-- A morphism whose marked restriction is `f` is the extension of `f`. -/
-theorem extend_unique {Y : Over S} [Smooth Y.hom] {f : (Over.pullback j).obj Y ⟶ A}
-    (g : Y ⟶ M.model) (hg : (Over.pullback j).map g ≫ M.genericIso.hom = f) :
-    g = M.extend Y f :=
-  M.hom_ext (by simp [hg])
-
-/-- Extending the marked restriction of an `S`-morphism returns that morphism. -/
-@[simp]
-theorem extend_map {Y : Over S} [Smooth Y.hom] (g : Y ⟶ M.model) :
-    M.extend Y ((Over.pullback j).map g ≫ M.genericIso.hom) = g :=
-  (M.extend_unique g rfl).symm
+  rw [← extend_symm_apply, Equiv.symm_apply_apply]
 
 /-- Extending the marking of `M` from the model itself gives the identity. -/
 @[simp]
 theorem extend_identity : M.extend M.model M.genericIso.hom = 𝟙 M.model :=
-  (M.extend_unique _ (by simp)).symm
+  ((M.extend _).symm_apply_eq.1 (by simp)).symm
 
 /-- Extension commutes with precomposition by a morphism of smooth test objects. -/
 theorem extend_precomp {Z Y : Over S} [Smooth Z.hom] [Smooth Y.hom] (g : Z ⟶ Y)
     (f : (Over.pullback j).obj Y ⟶ A) :
     M.extend Z ((Over.pullback j).map g ≫ f) = g ≫ M.extend Y f :=
-  (M.extend_unique _ (by simp)).symm
+  ((M.extend _).symm_apply_eq.1 (by simp)).symm
 
 /-- The extensions between three marked models of `A` compose: extending from `P` to `N` and
 then from `N` to `M` is extending from `P` to `M`. -/
 theorem extend_comp_model (P N : NeronModel j A) :
     N.extend P.model P.genericIso.hom ≫ M.extend N.model N.genericIso.hom =
       M.extend P.model P.genericIso.hom :=
-  M.extend_unique _ (by simp)
+  (M.extend _).symm_apply_eq.1 (by simp)
 
 /-- The extensions between two marked models of `A` are mutually inverse. -/
 @[reassoc (attr := simp)]
@@ -154,7 +142,8 @@ theorem unique_iso (N : NeronModel j A) :
     ∃! e : M.model ≅ N.model,
       (Over.pullback j).map e.hom ≫ N.genericIso.hom = M.genericIso.hom := by
   refine ⟨⟨N.extend M.model M.genericIso.hom, M.extend N.model N.genericIso.hom, by simp,
-    by simp⟩, by simp, fun e he ↦ Iso.ext (N.extend_unique e.hom he)⟩
+    by simp⟩, by simp, fun e he ↦
+    Iso.ext ((N.extend _).symm_apply_eq.1 (by simpa using he))⟩
 
 end NeronModel
 
