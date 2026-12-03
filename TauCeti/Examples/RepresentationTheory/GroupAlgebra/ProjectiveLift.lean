@@ -44,14 +44,12 @@ abbrev C₂ : Type := Multiplicative (ZMod 2)
 
 /-- **`ℤ₂[C₂]` is a local ring.** -/
 instance isLocalRing_padicInt : IsLocalRing (MonoidAlgebra ℤ_[2] C₂) :=
-  haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   TauCeti.MonoidAlgebra.isLocalRing_of_isPGroup
     (PadicInt.not_isUnit_iff.mpr (by rw [PadicInt.norm_p]; norm_num))
     (ZModModule.isPGroup_multiplicative 2 (ZMod 2))
 
 /-- **`𝔽₂[C₂]` is a local ring.** -/
 instance isLocalRing_zmod : IsLocalRing (MonoidAlgebra (ZMod 2) C₂) :=
-  haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   TauCeti.MonoidAlgebra.isLocalRing_of_isPGroup (by decide)
     (ZModModule.isPGroup_multiplicative 2 (ZMod 2))
 
@@ -70,7 +68,6 @@ theorem isIndecomposableModule_zmod :
 /-- Reduction of coefficients `ℤ₂[C₂] → 𝔽₂[C₂]` is surjective. -/
 theorem mapRingHom_toZMod_surjective :
     Function.Surjective (mapRingHom C₂ (PadicInt.toZMod (p := 2))) :=
-  haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   padicMonoidAlgebraReduction_surjective 2 C₂
 
 /-- **The kernel of reduction `ℤ₂[C₂] → 𝔽₂[C₂]` is `2 ℤ₂[C₂]`**, the extension of the maximal
@@ -79,7 +76,6 @@ ideal `2 ℤ₂` of `ℤ₂`; with `mapRingHom_toZMod_surjective`, `𝔽₂[C₂
 theorem ker_mapRingHom_toZMod :
     RingHom.ker (mapRingHom C₂ (PadicInt.toZMod (p := 2))) =
       Ideal.span {(2 : MonoidAlgebra ℤ_[2] C₂)} :=
-  haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   mod_cast ker_padicMonoidAlgebraReduction 2 C₂
 
 /-- The augmentation ideal of `𝔽₂[C₂]`, with quotient the trivial module. -/
