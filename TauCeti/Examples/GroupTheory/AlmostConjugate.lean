@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import TauCeti.GroupTheory.AlmostConjugate
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.Perm.FinThree.Basic
+import TauCeti.GroupTheory.Perm.FixedBy
 
 /-!
 # Examples: coset permutation characters of the order-two subgroups of `S₃`
@@ -68,28 +69,19 @@ theorem natCard_fixedBy_quotient_H₂ (g : Perm (Fin 3)) :
     Nat.card (fixedBy (Perm (Fin 3) ⧸ H₂) g) = Nat.card (fixedBy (Fin 3) g) :=
   stabilizer_zero ▸ natCard_fixedBy_quotient_stabilizer (Perm (Fin 3)) 0 g
 
-/-- The number of points of `Fin 3` fixed by a permutation is `3` minus the size of its
-support. -/
-private theorem natCard_fixedBy_fin_three (g : Perm (Fin 3)) :
-    Nat.card (fixedBy (Fin 3) g) = 3 - g.support.card := by
-  have h : (fixedBy (Fin 3) g).toFinset = g.supportᶜ := by
-    ext x
-    simp [Perm.smul_def]
-  rw [Nat.card_eq_card_toFinset, h, Finset.card_compl, Fintype.card_fin]
-
 /-- The identity fixes the three points of `Fin 3`. -/
 theorem natCard_fixedBy_fin_three_one : Nat.card (fixedBy (Fin 3) (1 : Perm (Fin 3))) = 3 := by
-  rw [natCard_fixedBy_fin_three, Perm.support_one, Finset.card_empty]
+  rw [Perm.natCard_fixedBy, Perm.support_one, Finset.card_empty, Fintype.card_fin]
 
 /-- A transposition of `Fin 3` fixes one point. -/
 theorem natCard_fixedBy_fin_three_of_isSwap {g : Perm (Fin 3)} (hg : g.IsSwap) :
     Nat.card (fixedBy (Fin 3) g) = 1 := by
-  rw [natCard_fixedBy_fin_three, Perm.card_support_eq_two.2 hg]
+  rw [hg.natCard_fixedBy, Fintype.card_fin]
 
 /-- A three-cycle of `Fin 3` fixes no point. -/
 theorem natCard_fixedBy_fin_three_of_isThreeCycle {g : Perm (Fin 3)} (hg : g.IsThreeCycle) :
     Nat.card (fixedBy (Fin 3) g) = 0 := by
-  rw [natCard_fixedBy_fin_three, hg.card_support]
+  rw [hg.natCard_fixedBy, Fintype.card_fin]
 
 -- The coset permutation characters of `⟨(0 1)⟩` and `⟨(1 2)⟩` are `3` at the identity.
 example : Nat.card (fixedBy (Perm (Fin 3) ⧸ H₁) (1 : Perm (Fin 3))) = 3 := by
