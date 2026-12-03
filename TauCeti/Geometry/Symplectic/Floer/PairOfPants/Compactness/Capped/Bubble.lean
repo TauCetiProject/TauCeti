@@ -66,9 +66,13 @@ masses together are at most `A + 2 (B₀ + B₁ + B_∞)`, and every point of `Z
 point. The uniform tameness of `J₀` with respect to `e` comes from the compactness of `M`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le`).
 
-The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity at
-infinity for manifold targets, which is not proved here. The long-neck end `R → ∞` is not treated
-here either.
+The bubbles are planes. They extend to spheres of `M` by the removal of their singularity at
+infinity (in the namespace `TauCeti.SmoothTwoForm`,
+`IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`, in
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`) under three conditions: `M` is closed,
+the frozen structure is tamed by `ω` at every point of `M`, and it is uniformly tame with respect
+to an injective differentiable map `e` on all of `M`. The long-neck end `R → ∞` is not treated
+here.
 
 ## References
 

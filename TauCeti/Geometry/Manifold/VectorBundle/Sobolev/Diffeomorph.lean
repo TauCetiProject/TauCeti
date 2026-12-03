@@ -97,6 +97,20 @@ variable [InnerProductSpace ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold �
   (A : FiniteBundleAtlas E M F (Trivial M F)) (φ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N)
   (hφ : ∀ i, closure (φ '' A.dom i) ⊆ (chartAt E (φ (A.center i))).source)
 
+omit [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E) ∞ N] in
+/-- The closure of the image of chart `i` of `A` lies in the domain of the coordinate expression
+of `φ` from chart `i` of `A` to chart `i` of its image atlas. -/
+theorem closure_image_subset_source_map (i : Fin A.n) :
+    closure (A.image i : Set E) ⊆ ((A.chart i).symm ≫ₕ φ.toHomeomorph.transOpenPartialHomeomorph
+      ((A.map φ.toHomeomorph hφ).chart i)).source := by
+  intro y hy
+  obtain ⟨x, hx, rfl⟩ := A.closure_image_subset_chart_image_closure_dom i hy
+  have hxs : x ∈ (A.chart i).source := A.closure_dom_subset_source i hx
+  have hφx : φ x ∈ ((A.map φ.toHomeomorph hφ).chart i).source :=
+    hφ i (image_closure_subset_closure_image φ.continuous (mem_image_of_mem φ hx))
+  refine ⟨(A.chart i).map_source hxs, ?_⟩
+  simpa [(A.chart i).left_inv hxs] using hφx
+
 /-- The coordinate expression `y ↦ chartAt E (φ (center i)) (φ ((chartAt E (center i)).symm y))`
 of `φ`, from chart `i` of `A` to chart `i` of its image atlas, is a change of variables of every
 order from the image of chart `i` of `A` onto that of the image atlas: it is a transition between
@@ -106,24 +120,13 @@ theorem exists_isChangeOfVariables_map (k : ℕ) (i : Fin A.n) :
     ∃ L c, Wkp.IsChangeOfVariables k (A.image i) ((A.map φ.toHomeomorph hφ).image i)
       ((A.chart i).symm ≫ₕ φ.toHomeomorph.transOpenPartialHomeomorph
         ((A.map φ.toHomeomorph hφ).chart i)) L c := by
-  set Φ := (A.chart i).symm ≫ₕ φ.toHomeomorph.transOpenPartialHomeomorph
-    ((A.map φ.toHomeomorph hφ).chart i)
-  -- The closure of the chart image lies in the domain of the coordinate expression.
-  have hsrc : closure (A.image i : Set E) ⊆ Φ.source := by
-    intro y hy
-    obtain ⟨x, hx, rfl⟩ := A.closure_image_subset_chart_image_closure_dom i hy
-    have hxs : x ∈ (A.chart i).source := A.closure_dom_subset_source i hx
-    have hφx : φ x ∈ ((A.map φ.toHomeomorph hφ).chart i).source :=
-      hφ i (image_closure_subset_closure_image φ.continuous (mem_image_of_mem φ hx))
-    refine ⟨(A.chart i).map_source hxs, ?_⟩
-    simpa [(A.chart i).left_inv hxs] using hφx
   refine Wkp.IsChangeOfVariables.exists_symm_trans_of_mem_maximalAtlas (n := ∞) (e := A.chart i)
     (e' := φ.toHomeomorph.transOpenPartialHomeomorph ((A.map φ.toHomeomorph hφ).chart i))
     (by exact_mod_cast le_top) (by exact_mod_cast le_top)
     (IsManifold.chart_mem_maximalAtlas (A.center i))
     (φ.transOpenPartialHomeomorph_mem_maximalAtlas le_rfl
       (IsManifold.chart_mem_maximalAtlas (φ (A.center i))))
-    (A.isCompact_closure_image i) hsrc ?_
+    (A.isCompact_closure_image i) (A.closure_image_subset_source_map φ hφ i) ?_
   intro y hy
   obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
   refine (A.map φ.toHomeomorph hφ).mem_image.2 ⟨φ x, mem_image_of_mem φ hx, ?_⟩
