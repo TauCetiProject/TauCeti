@@ -57,7 +57,8 @@ For `p > 1` the `Lᵖ` norm of `M f` is explicit:
 
 `∫ (M f)ᵖ = (1 + 2^{1 - p} / (p - 1)) (b - a) = (1 + 2^{1 - p} / (p - 1)) ∫ |f|ᵖ`
 
-(`TauCeti.lintegral_rpow_maximalFunction_indicator_Icc`), while for `p ≤ 1` the integral of
+(`TauCeti.lintegral_rpow_maximalFunction_indicator_Icc`, with `∫ |f|ᵖ = b - a` by
+`TauCeti.lintegral_rpow_enorm_indicator_Icc`), while for `p ≤ 1` the integral of
 `(M f)ᵖ` diverges (`TauCeti.lintegral_rpow_maximalFunction_indicator_Icc_eq_top`). So `M f` lies in
 `Lᵖ` exactly for `p > 1` (`TauCeti.memLp_maximalFunction_indicator_Icc_iff`). The ratio
 `1 + 2^{1 - p} / (p - 1)` is therefore a lower bound for every constant `C` in the strong type
@@ -260,12 +261,21 @@ theorem ofReal_mul_volume_lt_maximalFunction_indicator_Icc (hab : a < b) {t : �
 
 /-- The maximal function of the indicator of a degenerate interval `[a, b]`, `b ≤ a`, vanishes,
 since the interval is a null set. -/
-theorem maximalFunction_indicator_Icc_of_le (hba : b ≤ a) (x : ℝ) :
+theorem maximalFunction_indicator_Icc_eq_zero_of_le (hba : b ≤ a) (x : ℝ) :
     maximalFunction volume ((Icc a b).indicator (1 : ℝ → ℝ)) x = 0 := by
   rw [maximalFunction_congr_ae (g := (0 : ℝ → ℝ)), maximalFunction_zero]
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 (by
     rw [Real.volume_Icc, ENNReal.ofReal_of_nonpos (sub_nonpos.2 hba)])] with y hy
   simp [indicator_of_notMem hy]
+
+/-- The `p`-th power of the indicator of an interval integrates to the interval's length: for
+`p > 0`, `∫ |1_{[a, b]}|ᵖ = b - a`, since `|1_{[a, b]}|ᵖ = 1_{[a, b]}`. -/
+theorem lintegral_rpow_enorm_indicator_Icc {p : ℝ} (hp : 0 < p) :
+    ∫⁻ x, ‖(Icc a b).indicator (1 : ℝ → ℝ) x‖ₑ ^ p = ENNReal.ofReal (b - a) := by
+  have : (fun x => ‖(Icc a b).indicator (1 : ℝ → ℝ) x‖ₑ ^ p) = (Icc a b).indicator 1 := by
+    ext x
+    by_cases hx : x ∈ Icc a b <;> simp [hx, ENNReal.zero_rpow_of_pos hp]
+  rw [this, lintegral_indicator_one measurableSet_Icc, Real.volume_Icc]
 
 /-- The tail of `(M f)ᵖ` beyond `b`: for `p > 1`,
 `∫_{x ≥ b} ((b - a) / (2 (x - a)))ᵖ dx = 2⁻ᵖ (b - a) / (p - 1)`. -/
@@ -310,8 +320,8 @@ private theorem setLIntegral_Ici_rpow_maximalFunction_indicator_Icc (hab : a < b
 
 for `f = 1_{[a, b]}`: the interval contributes `b - a`, and each of the two tails
 `(b - a) / (2 |x - c|)`, `c` the far endpoint, contributes `2⁻ᵖ (b - a) / (p - 1)`. Since
-`∫ |f|ᵖ = b - a`, the ratio `1 + 2^{1 - p} / (p - 1)` does not depend on the interval. For
-`b ≤ a` both sides vanish. -/
+`∫ |f|ᵖ = b - a` (`TauCeti.lintegral_rpow_enorm_indicator_Icc`), the ratio
+`1 + 2^{1 - p} / (p - 1)` does not depend on the interval. For `b ≤ a` both sides vanish. -/
 theorem lintegral_rpow_maximalFunction_indicator_Icc {p : ℝ} (hp : 1 < p) :
     ∫⁻ x, maximalFunction volume ((Icc a b).indicator (1 : ℝ → ℝ)) x ^ p =
       ENNReal.ofReal ((1 + 2 ^ (1 - p) / (p - 1)) * (b - a)) := by
@@ -319,7 +329,7 @@ theorem lintegral_rpow_maximalFunction_indicator_Icc {p : ℝ} (hp : 1 < p) :
   · have hc : 0 ≤ 1 + 2 ^ (1 - p) / (p - 1) := by
       have := div_nonneg (Real.rpow_nonneg zero_le_two (1 - p)) (sub_pos.2 hp).le
       linarith
-    simp only [maximalFunction_indicator_Icc_of_le hba,
+    simp only [maximalFunction_indicator_Icc_eq_zero_of_le hba,
       ENNReal.zero_rpow_of_pos (zero_lt_one.trans hp), lintegral_zero]
     exact (ENNReal.ofReal_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hc (sub_nonpos.2 hba))).symm
   have hmeas : Measurable fun x =>
@@ -401,15 +411,8 @@ theorem ofReal_le_of_forall_lintegral_rpow_maximalFunction_le {p : ℝ} (hp : 1 
       ∫⁻ x, maximalFunction volume f x ^ p ≤ C * ∫⁻ x, ‖f x‖ₑ ^ p) :
     ENNReal.ofReal (1 + 2 ^ (1 - p) / (p - 1)) ≤ C := by
   have h := hC _ (measurable_one.indicator measurableSet_Icc (s := Icc (0 : ℝ) 1))
-  have hf : ∫⁻ x, ‖(Icc (0 : ℝ) 1).indicator (1 : ℝ → ℝ) x‖ₑ ^ p = 1 := by
-    have : (fun x => ‖(Icc (0 : ℝ) 1).indicator (1 : ℝ → ℝ) x‖ₑ ^ p) =
-        (Icc (0 : ℝ) 1).indicator 1 := by
-      ext x
-      by_cases hx : x ∈ Icc (0 : ℝ) 1 <;>
-        simp [hx, ENNReal.zero_rpow_of_pos (zero_lt_one.trans hp)]
-    rw [this, lintegral_indicator_one measurableSet_Icc, Real.volume_Icc, sub_zero,
-      ENNReal.ofReal_one]
-  rwa [hf, mul_one, lintegral_rpow_maximalFunction_indicator_Icc hp, sub_zero,
+  rwa [lintegral_rpow_enorm_indicator_Icc (zero_lt_one.trans hp),
+    lintegral_rpow_maximalFunction_indicator_Icc hp, sub_zero, ENNReal.ofReal_one, mul_one,
     mul_one] at h
 
 /-- **No strong type `(p, p)` bound for the maximal function is uniform as `p → 1`.** If `C p` is
