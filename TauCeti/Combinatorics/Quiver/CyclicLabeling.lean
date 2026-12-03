@@ -13,8 +13,9 @@ public import Mathlib.Data.ZMod.Basic
 
 A labelling by `ZMod m` is cyclic if it increases by one along every arrow.
 `Quiver.Path.eq_add_length_of_forall_arrow` propagates this rule along a `Quiver.Path`.
-`Quiver.IsStronglyConnected.existsUnique_cyclicLabelling_iff_dvd_length` characterizes the
-moduli admitting a cyclic labelling by the lengths of closed paths at a base vertex.
+`Quiver.IsStronglyConnected.existsUnique_cyclicLabeling_iff_dvd_length` characterizes,
+for a strongly connected quiver, the moduli `m` admitting a unique cyclic `ZMod m` labelling
+vanishing at a base vertex: those dividing every closed path length at that vertex.
 
 The path-length construction is the one used for cyclic classes of irreducible nonnegative
 matrices in Brouwer–Haemers, *Spectra of Graphs*, proof of Theorem 2.2.1 (iii).
@@ -39,7 +40,7 @@ theorem Path.eq_add_length_of_forall_arrow {R : Type*} [AddMonoidWithOne R]
 /-- In a strongly connected quiver, there is a unique labelling by `ZMod m` that is zero at
 `a` and increases by one along each arrow if and only if `m` divides the length of every
 closed path at `a`. -/
-theorem IsStronglyConnected.existsUnique_cyclicLabelling_iff_dvd_length
+theorem IsStronglyConnected.existsUnique_cyclicLabeling_iff_dvd_length
     (h : IsStronglyConnected V) (a : V) (m : ℕ) :
     (∃! c : V → ZMod m, c a = 0 ∧ ∀ ⦃i j : V⦄, (i ⟶ j) → c j = c i + 1) ↔
       ∀ p : Path a a, m ∣ p.length := by
