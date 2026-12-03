@@ -132,7 +132,7 @@ private theorem totalVariationOn_mul_add_le_liminf_normed_convolution {Ω' : Ope
     hu.mul_bdd hv.aestronglyMeasurable (C := 1) (ae_of_all _ (hnorm hv01))
   have hlsc₁ := totalVariationOn_le_liminf (Ω := Ω') (l := atTop)
     (.of_forall fun n => hli ((hsmooth hu n).mul (hsmooth hv n))) (huv.locallyIntegrableOn _)
-    fun K hK _ => hlim₂ (fun n x => enorm_mul_sub_mul_le (hnorm hu01 x)
+    fun K hK _ => hlim₂ (fun n x => eNorm_mul_sub_mul_le (hnorm hu01 x)
       (hnorm (hmem (φ n) hv hv01) x)) hK
   have hlsc₂ := totalVariationOn_le_liminf (Ω := Ω') (l := atTop)
     (.of_forall fun n => hli (((hsmooth hu n).add (hsmooth hv n)).sub

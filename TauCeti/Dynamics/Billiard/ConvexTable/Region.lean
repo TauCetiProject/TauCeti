@@ -187,9 +187,8 @@ theorem affineSpan_range_eq_top : affineSpan ℝ (range T) = ⊤ := by
   -- `f` also kills `i τ(0)`, so `f = 0`.
   have hI : f (I * deriv T 0) = 0 := by
     have hℓ : (0 : ℝ) < ℓ := Fact.out
-    have hpos := T.im_conj_deriv_mul_sub_pos (s := 0) (t := ℓ / 2)
-      ((AddCircle.coe_eq_coe_iff_of_mem_Ico (a := 0) ⟨le_rfl, by linarith⟩
-        ⟨by linarith, by linarith⟩).not.2 (by linarith))
+    have hpos := T.im_conj_deriv_mul_sub_pos_of_mem_Ioo (s := 0) (t := ℓ / 2)
+      ⟨by linarith, by linarith⟩
     have h := f.apply_eq_mul_im_conj_mul (T.conj_deriv_mul_deriv 0) (hτ 0) (T (ℓ / 2) - T 0)
     rw [map_sub, hconst, sub_self] at h
     exact (mul_eq_zero.1 h.symm).resolve_right hpos.ne'

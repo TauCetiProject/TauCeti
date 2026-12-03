@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Data.Matrix.Block
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import TauCeti.Data.Fin.Parity
 
@@ -80,6 +81,8 @@ them.
   block-diagonal matrix is blockwise congruence.
 * `Matrix.diagonal_comp_sumElim`: the diagonal matrix of concatenated entries is block diagonal.
 * `Matrix.fromBlocks_mul_sub_mul`: the four blocks of a difference of products.
+* `Matrix.toCols₁_eq_fromRows_iff`, `Matrix.toCols₂_eq_fromRows_iff`: a block of columns is given
+  by its two blocks.
 * `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁` and `IsStarProjection.fromBlocks_zero₁₂_zero₂₁`:
   the direct sum of idempotent matrices is idempotent, and that of star projections is a star
   projection. Conversely, by `Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff` and
@@ -560,3 +563,53 @@ public theorem sumHeight_lt_of_fromBlocks [Fintype X] [Zero A] {D : Matrix X X A
 end SumHeight
 
 end TauCeti
+
+namespace Matrix
+
+variable {R a b m n : Type*} [AddCommMonoid R] [Mul R] [Fintype m]
+
+/-- The first rows of a product are the product of the first rows with the right factor. -/
+public theorem toRows₁_mul (A : Matrix (a ⊕ b) m R) (B : Matrix m n R) :
+    (A * B).toRows₁ = A.toRows₁ * B := by
+  ext i j
+  simp only [toRows₁, of_apply, Matrix.mul_apply]
+
+/-- The last rows of a product are the product of the last rows with the right factor. -/
+public theorem toRows₂_mul (A : Matrix (a ⊕ b) m R) (B : Matrix m n R) :
+    (A * B).toRows₂ = A.toRows₂ * B := by
+  ext i j
+  simp only [toRows₂, of_apply, Matrix.mul_apply]
+
+/-- The first columns of a product are the left factor times the first columns. -/
+public theorem toCols₁_mul (A : Matrix n m R) (B : Matrix m (a ⊕ b) R) :
+    (A * B).toCols₁ = A * B.toCols₁ := by
+  ext i j
+  simp only [toCols₁, of_apply, Matrix.mul_apply]
+
+/-- The last columns of a product are the left factor times the last columns. -/
+public theorem toCols₂_mul (A : Matrix n m R) (B : Matrix m (a ⊕ b) R) :
+    (A * B).toCols₂ = A * B.toCols₂ := by
+  ext i j
+  simp only [toCols₂, of_apply, Matrix.mul_apply]
+
+end Matrix
+
+namespace Matrix
+
+variable {α l m n p : Type*}
+
+/-- The first block of columns of `M` is `fromRows B C` exactly when the left blocks of `M` are
+`B` (upper) and `C` (lower). -/
+public theorem toCols₁_eq_fromRows_iff {M : Matrix (m ⊕ n) (l ⊕ p) α} {B : Matrix m l α}
+    {C : Matrix n l α} : M.toCols₁ = fromRows B C ↔ M.toBlocks₁₁ = B ∧ M.toBlocks₂₁ = C := by
+  have hM : M.toCols₁ = fromRows M.toBlocks₁₁ M.toBlocks₂₁ := by ext (i | i) j <;> rfl
+  rw [hM, fromRows_ext_iff]
+
+/-- The last block of columns of `M` is `fromRows B C` exactly when the right blocks of `M` are
+`B` (upper) and `C` (lower). -/
+public theorem toCols₂_eq_fromRows_iff {M : Matrix (m ⊕ n) (l ⊕ p) α} {B : Matrix m p α}
+    {C : Matrix n p α} : M.toCols₂ = fromRows B C ↔ M.toBlocks₁₂ = B ∧ M.toBlocks₂₂ = C := by
+  have hM : M.toCols₂ = fromRows M.toBlocks₁₂ M.toBlocks₂₂ := by ext (i | i) j <;> rfl
+  rw [hM, fromRows_ext_iff]
+
+end Matrix

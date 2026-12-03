@@ -5,7 +5,9 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Cyclotomic.CompatibleTower
 public import TauCeti.NumberTheory.FrobeniusRiesz.Host.Degree
+import TauCeti.Algebra.GroupWithZero.Divisibility
 import TauCeti.NumberTheory.NumberField.Cyclotomic.DyadicCompositum
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
@@ -30,6 +32,37 @@ open Filter IntermediateField Module NumberField Real
 open TauCeti.Cyclotomic
 
 namespace TauCeti.FrobeniusRiesz
+
+/-- For every sufficiently large target `X`, there is a dyadic layer `n` above the prescribed
+cutoff with `2^n ≤ 2X` and host real degree in `[2X, 4X]`. The layer depends on the base field
+but not on its cyclotomic presentation. The window holds for all pairs of distinct primes
+`q, d ≡ 3 mod 4` not dividing the chosen base level and for every common ambient level. -/
+theorem exists_finrank_maximalRealSubfield_dyadicHost_mem_Icc (M : IntermediateField ℚ ℂ)
+    (nmin : ℕ) :
+    ∃ X₀ : ℝ, ∀ X ≥ X₀, ∃ n ≥ nmin, (2 : ℝ) ^ n ≤ 2 * X ∧
+      ∀ {N f q d : ℕ} [NeZero N], M ≤ complexField f → f ∣ N →
+        ∀ (h₂ : 2 ^ (n + 2) ∣ N) (hqdN : ∀ p : ({q, d} : Finset ℕ), (p : ℕ) ∣ N),
+        q.Prime → d.Prime → q % 4 = 3 → d % 4 = 3 → q ≠ d → ¬ q ∣ f → ¬ d ∣ f →
+        (finrank ℚ (maximalRealSubfield
+          ↥(dyadicHost (M.comap (complexField N).val) {q, d} h₂ hqdN)) : ℝ) ∈
+          Set.Icc (2 * X) (4 * X) := by
+  by_cases hfin : FiniteDimensional ℚ M
+  · obtain ⟨X₀, hX₀⟩ :=
+      CompatibleCyclotomicTower.complex.exists_finrank_sup_adjoin_add_inv_two_pow_mem_Icc M nmin
+    refine ⟨X₀, fun X hX ↦ ?_⟩
+    obtain ⟨n, hn, hwindow, hpow⟩ := hX₀ X hX
+    refine ⟨n, hn, hpow, fun hM hf h₂ hqdN hq hd hq₄ hd₄ hqd hqf hdf ↦ ?_⟩
+    rw [finrank_maximalRealSubfield_dyadicHost_pair hM hf h₂ hqdN hq hd hq₄ hd₄ hqd hqf hdf,
+      Nat.cast_mul, Nat.cast_ofNat]
+    rw [CompatibleCyclotomicTower.root_complex_eq_complexRoot] at hwindow
+    exact ⟨by linarith [hwindow.1], by linarith [hwindow.2]⟩
+  · -- Without finite dimension, the base cannot be contained in any of the cyclotomic levels.
+    refine ⟨(2 : ℝ) ^ nmin, fun X hX ↦ ⟨nmin, le_rfl, ?_, ?_⟩⟩
+    · linarith [show (0 : ℝ) ≤ 2 ^ nmin by positivity]
+    · intro N f q d _ hM hf
+      have : NeZero f := NeZero.of_dvd hf
+      exact (hfin (FiniteDimensional.of_injective (inclusion hM).toLinearMap
+        (inclusion hM).injective)).elim
 
 /-- Fix a cyclotomic base subfield `M ⊆ ℚ(ζ_f)` and exponents `A > 0`, `B < A`. For every
 sufficiently large `x`, one can select a layer `n` above any prescribed cutoff with `x^B ≤ 2^n`
@@ -64,9 +97,7 @@ theorem eventually_exists_dyadicHost_layer_at_scale {f : ℕ} {M : IntermediateF
   dsimp only
   rw [finrank_maximalRealSubfield_dyadicHost_pair hM hf h₂ hqdN hq hd hq₄ hd₄ hqd hqf hdf,
     Nat.cast_mul, Nat.cast_ofNat, Set.mem_Icc]
-  have hroot : T.root (2 ^ (n + 2)) = complexRoot (2 ^ (n + 2)) := by
-    rw [CompatibleCyclotomicTower.root_complex, complexRoot_def]
-  rw [hroot] at hwindow
+  rw [CompatibleCyclotomicTower.root_complex_eq_complexRoot] at hwindow
   constructor <;> linarith [hwindow.1, hwindow.2]
 
 end TauCeti.FrobeniusRiesz

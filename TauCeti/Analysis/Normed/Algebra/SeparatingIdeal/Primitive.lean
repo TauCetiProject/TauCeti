@@ -126,7 +126,7 @@ theorem finiteDimensional_quotient_of_isPrimitive {J : Submodule ℂ B}
     (hJP : ¬ J ≤ P.restrictScalars ℂ) : FiniteDimensional ℂ (B ⧸ P) := by
   obtain ⟨L, hL, rfl⟩ := (Ideal.isPrimitive_iff_exists_isMaximal P).mp hP
   have : IsSimpleModule B (B ⧸ L) := isSimpleModule_iff_isCoatom.mpr (Ideal.isMaximal_def.mp hL)
-  obtain ⟨j, hj, hjP⟩ := IsConcreteLE.not_le_iff_exists.mp hJP
+  obtain ⟨j, hj, hjP⟩ := not_le_iff_exists_mem_notMem.mp hJP
   obtain ⟨m, hm⟩ : ∃ m : B ⧸ L, j • m ≠ 0 := by
     by_contra! h
     exact hjP (Module.mem_annihilator.mpr h)
