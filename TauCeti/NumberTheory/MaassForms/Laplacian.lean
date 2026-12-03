@@ -24,6 +24,8 @@ for weight-zero automorphic functions of level `N` with nebentypus `χ` are reco
 
 ## Main results
 
+* `TauCeti.MaassForms.IsSmoothOnUpperHalfPlane` uses real smoothness of the extension along
+  `UpperHalfPlane.ofComplex`, restricted to the open half-plane.
 * `TauCeti.MaassForms.hyperbolicLaplacian_reflection`: `Δ (ι f) = ι (Δ f)`.
 * `TauCeti.MaassForms.IsAutomorphic.hyperbolicLaplacian`: the Laplacian of a `C²` automorphic
   function is automorphic.
@@ -38,9 +40,38 @@ public section
 
 open UpperHalfPlane CongruenceSubgroup ModularGroup
 
-open scoped MatrixGroups
+open scoped ContDiff MatrixGroups
 
 namespace TauCeti.MaassForms
+
+/-- A function on `ℍ` is smooth if its composition with `UpperHalfPlane.ofComplex` is
+`C^∞` over `ℝ` on `UpperHalfPlane.upperHalfPlaneSet`. No smoothness at the boundary or
+outside the half-plane is required. -/
+def IsSmoothOnUpperHalfPlane (f : ℍ → ℂ) : Prop :=
+  ContDiffOn ℝ ∞ (f ∘ ofComplex) upperHalfPlaneSet
+
+/-- The smoothness predicate is exactly real smoothness of the coordinate function on the
+open upper half-plane. Use this equivalence explicitly: `simp` leaves the predicate folded
+so that rules such as smoothness of constants can match it. -/
+theorem isSmoothOnUpperHalfPlane_iff (f : ℍ → ℂ) :
+    IsSmoothOnUpperHalfPlane f ↔ ContDiffOn ℝ ∞ (f ∘ ofComplex) upperHalfPlaneSet :=
+  Iff.rfl
+
+/-- Every constant complex-valued function on `ℍ` is smooth. -/
+@[simp]
+theorem isSmoothOnUpperHalfPlane_const (c : ℂ) : IsSmoothOnUpperHalfPlane (fun _ ↦ c) := by
+  rw [isSmoothOnUpperHalfPlane_iff]
+  exact contDiffOn_const
+
+/-- To prove smoothness on `ℍ`, it suffices to prove real smoothness of the coordinate
+function `f ∘ ofComplex` at each point of `ℍ`. -/
+theorem isSmoothOnUpperHalfPlane_of_contDiffAt {f : ℍ → ℂ}
+    (hf : ∀ z : ℍ, ContDiffAt ℝ ∞ (f ∘ ofComplex) (z : ℂ)) :
+    IsSmoothOnUpperHalfPlane f := by
+  rw [isSmoothOnUpperHalfPlane_iff]
+  intro z hz
+  have h : ContDiffAt ℝ ∞ (f ∘ ofComplex) z := hf ⟨z, hz⟩
+  exact h.contDiffWithinAt
 
 variable {N : ℕ} {χ : DirichletCharacter ℂ N} {f : ℍ → ℂ}
 
