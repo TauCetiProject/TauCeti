@@ -7,7 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.Basic
 public import TauCeti.Combinatorics.Young.Rect.Basic
-public import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
+public import TauCeti.Combinatorics.Young.Determinant
 import Mathlib.LinearAlgebra.Matrix.Block
 
 /-!
