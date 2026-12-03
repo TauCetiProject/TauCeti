@@ -13,7 +13,7 @@ import TauCeti.RingTheory.MvPowerSeries.Compact
 import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Prod
 
 /-!
-# Two-variable coordinates on completed group algebras
+# Two-variable coordinates for products of procyclic pro-`p` groups
 
 For a product of two infinite procyclic pro-`p` groups, `powerSeriesCoordinateProd`
 identifies the completed group algebra over `ℤ_[p]` with `ℤ_[p]⟦X₀,X₁⟧`, sending each
@@ -34,9 +34,8 @@ generating sets, here the two factor generators.
 public section
 
 open scoped MvPowerSeries.WithPiTopology
-open TauCeti.completedGroupAlgebra
 
-namespace TauCeti.Iwasawa
+namespace TauCeti.completedGroupAlgebra
 
 /-- The factor generators embedded in the product, in variable order. -/
 def prodGenerator {G H : Type*} [One G] [One H] (a : G) (b : H) : Fin 2 → G × H := ![(a, 1), (1, b)]
@@ -182,4 +181,4 @@ theorem powerSeriesCoordinateProd_symm_of (i : Fin 2) :
   simpa only [prodGenerator_one] using
     powerSeriesCoordinateProd_symm_of hG hH ha hb 1
 
-end TauCeti.Iwasawa
+end TauCeti.completedGroupAlgebra
