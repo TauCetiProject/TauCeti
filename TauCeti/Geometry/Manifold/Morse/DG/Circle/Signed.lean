@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.OneDimensional
 public import TauCeti.Geometry.Manifold.Morse.DG.Circle.PathLoop
 public import TauCeti.Geometry.Manifold.Morse.DG.Unbroken
 public import TauCeti.Geometry.Manifold.Orientation.AddCircle
+import TauCeti.Geometry.Manifold.Morse.Boundary.AddCircle
 
 /-!
 # The integral representing chain system of the height function of the circle
@@ -34,7 +35,7 @@ chain systems of the oriented trajectory spaces.
   `r ([γ₊] - [γ₋])`. Indeed the trajectory
   through a point `z` of the level `cos = 0` has sign `ε η sgn(-sin z)`, where `ε` is the
   fundamental sign of the maximum for the orientation of the circle and `η` the augmentation sign
-  of the minimum (`TauCeti.fundamentalSign_mul_trajectorySign_of_finrank_eq_one`), and the two
+  of the minimum (`TauCeti.IsAdaptedPseudoGradient.trajectorySign_coe_of_mvfderiv_eq`), and the two
   trajectories cross this level at `π / 2` and `-π / 2`, where `-sin` takes the values `-1` and
   `1`.
 
@@ -96,32 +97,8 @@ private theorem trajectorySign_circleCos_coe (𝔬 : MorseOrientation circleCos 
       hX.fundamentalSign 𝔬
           ((AddCircle.orientation (2 * π)).reindex (finCongr (Module.finrank_self ℝ).symm))
           circleCosMaxCrit *
-        𝔬.augmentationSign circleCosMinCrit * (SignType.sign (-Real.sin t) : ℤ) := by
-  set oM := (AddCircle.orientation (2 * π)).reindex (finCongr (Module.finrank_self ℝ).symm)
-  set b := (Module.Basis.singleton (Fin 1) ℝ).reindex (finCongr (Module.finrank_self ℝ).symm)
-  -- The tangent spaces of the circle are `ℝ`, read through the local real lifts.
-  have hb : b.orientation = oM.orientationAt (t : AddCircle (2 * π)) := by
-    rw [Manifold.Orientation.orientationAt_reindex, AddCircle.orientationAt_orientation,
-      Module.Basis.orientation_reindex]
-    rfl
-  have hsign := fundamentalSign_mul_trajectorySign_of_finrank_eq_one isMorse_circleCos
-    (Module.finrank_self ℝ) 𝔬 oM manifoldMorseIndex_circleCosMaxCrit_eq_add_one hz b hb
-    ⟨0, by simp⟩
-  -- At `t`, `df` is `-sin t` on the positive tangent vector `b 0 = 1`.
-  have hd : mvfderiv 𝓘(ℝ) circleCos (t : AddCircle (2 * π)) (b ⟨0, by simp⟩) = -Real.sin t := by
-    have hb0 : b ⟨0, by simp⟩ = 1 := by simp [b]
-    rw [mvfderiv_circleCos_coe, hb0]
-    -- The map `u ↦ u • c` is applied to `1`, a tangent vector of the circle read in `ℝ`.
-    exact (ContinuousLinearMap.smulRight_apply (c := (1 : ℝ →L[ℝ] ℝ)) (x := (1 : ℝ))).trans
-      (by rw [one_apply_eq_self, one_smul])
-  have hs : 𝔬.augmentationSign circleCosMinCrit *
-        (SignType.sign (mvfderiv 𝓘(ℝ) circleCos (t : AddCircle (2 * π)) (b ⟨0, by simp⟩)) : ℤ) =
-      𝔬.augmentationSign circleCosMinCrit * (SignType.sign (-Real.sin t) : ℤ) := by
-    rw [hd]
-  have hsign' := hsign.trans hs
-  rcases fundamentalSign_eq_one_or_eq_neg_one (hX := hX) (𝔬 := 𝔬) (oM := oM)
-    (p := circleCosMaxCrit) (by simp) with h | h <;>
-    rw [h] at hsign' ⊢ <;> linarith
+        𝔬.augmentationSign circleCosMinCrit * (SignType.sign (-Real.sin t) : ℤ) :=
+  hX.trajectorySign_coe_of_mvfderiv_eq isMorse_circleCos 𝔬 _ hz (mvfderiv_circleCos_coe t)
 
 /-- On the middle level `cos = 0` of the trajectories from the maximum to the minimum, a point is
 `π / 2` or `-π / 2`. -/
@@ -283,8 +260,9 @@ manifolds, as exists by `TauCeti.IsAdaptedPseudoGradient.exists_twistingChainSys
 Then every cycle of the DG Morse complex with coefficients in `C_*(Ω₀ S¹; R)` whose coefficient of
 the minimum has augmentation zero is a boundary: the DG Morse homology is that of the contractible
 total space of the path fibration, as in
-`TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_circleCos_of_homotopicRel`, with no
-hypothesis on the coefficients of `S`. -/
+`TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_circleCos_of_homotopicRel`, with the
+hypotheses there on the coefficients of `S` replaced by the condition that `S` gives each
+trajectory its sign. -/
 theorem exists_twistedDifferential_eq_circleCos_of_trajectorySign {R : Type} [CommRing R]
     {θ : C(AddCircle (2 * π), AddCircle (2 * π))}
     (hθ : ∀ x : criticalPoints 𝓘(ℝ) circleCos, θ x = 0)
