@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 
 /-!
 # Basic properties of quadratic maps
