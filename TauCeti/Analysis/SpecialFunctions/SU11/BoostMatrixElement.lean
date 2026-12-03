@@ -127,6 +127,18 @@ theorem boostFactor_ne_zero (t θ : ℝ) : boostFactor t θ ≠ 0 :=
 theorem boostFactor_zero_left (θ : ℝ) : boostFactor 0 θ = 1 := by
   simp [boostFactor_def]
 
+/-- `A_t(0) = cosh(t/2) + sinh(t/2) = e^{t/2}`. -/
+@[simp]
+theorem boostFactor_zero_right (t : ℝ) : boostFactor t 0 = exp (t / 2) := by
+  rw [boostFactor_def, ofReal_zero, zero_mul, exp_zero, mul_one, ← ofReal_add, Real.cosh_add_sinh,
+    ofReal_exp, ofReal_div, ofReal_ofNat]
+
+/-- `A_t(π) = cosh(t/2) - sinh(t/2) = e^{-t/2}`. -/
+@[simp]
+theorem boostFactor_pi (t : ℝ) : boostFactor t π = exp (-(t / 2)) := by
+  rw [boostFactor_def, exp_pi_mul_I, mul_neg_one, ← sub_eq_add_neg, ← ofReal_sub,
+    Real.cosh_sub_sinh, ofReal_exp, ofReal_neg, ofReal_div, ofReal_ofNat]
+
 @[simp]
 theorem conj_boostFactor (t θ : ℝ) : conj (boostFactor t θ) = boostFactor t (-θ) := by
   simp only [boostFactor_def, map_add, map_mul, conj_ofReal, ← exp_conj, conj_I, ofReal_neg,
@@ -167,6 +179,18 @@ theorem conj_boostFactor_cpow (t θ : ℝ) (s : ℂ) :
     conj (boostFactor t θ ^ s) = boostFactor t (-θ) ^ conj s := by
   rw [← conj_boostFactor, conj_cpow _ _ (slitPlane_arg_ne_pi (boostFactor_mem_slitPlane t θ)),
     conj_conj]
+
+/-- The two conjugate powers combine into a power of `|A_t(θ)|²`:
+`A_t(θ)^s A_t(-θ)^s = (cosh t + sinh t cos θ)^s`. The arguments of the conjugate bases cancel, so
+the principal powers multiply. -/
+theorem boostFactor_cpow_mul_boostFactor_neg_cpow (t θ : ℝ) (s : ℂ) :
+    boostFactor t θ ^ s * boostFactor t (-θ) ^ s =
+      ((Real.cosh t + Real.sinh t * Real.cos θ : ℝ) : ℂ) ^ s := by
+  have harg : (boostFactor t θ).arg + (boostFactor t (-θ)).arg ∈ Ioc (-π) π := by
+    rw [← conj_boostFactor, arg_conj]
+    simp only [slitPlane_arg_ne_pi (boostFactor_mem_slitPlane t θ), ↓reduceIte, add_neg_cancel]
+    exact ⟨neg_lt_zero.mpr Real.pi_pos, Real.pi_pos.le⟩
+  rw [← mul_cpow harg, boostFactor_mul_boostFactor_neg]
 
 /-! ### The matrix elements -/
 
@@ -289,13 +313,8 @@ theorem boostMatrixElement_zero_zero (τ : ℂ) (t : ℝ) :
       ((π : ℝ) : ℂ)⁻¹ * ∫ φ in (0 : ℝ)..π,
         ((Real.cosh t + Real.sinh t * Real.cos φ : ℝ) : ℂ) ^ τ := by
   set g : ℝ → ℂ := fun φ => ((Real.cosh t + Real.sinh t * Real.cos φ : ℝ) : ℂ) ^ τ with hg_def
-  -- The two conjugate factors combine into a power of `|A_t(φ)|² = cosh t + sinh t cos φ`.
-  have hprod : ∀ φ, boostFactor t φ ^ τ * boostFactor t (-φ) ^ τ = g φ := fun φ => by
-    have harg : (boostFactor t φ).arg + (boostFactor t (-φ)).arg ∈ Ioc (-π) π := by
-      rw [← conj_boostFactor, arg_conj]
-      simp only [slitPlane_arg_ne_pi (boostFactor_mem_slitPlane t φ), ↓reduceIte, add_neg_cancel]
-      exact ⟨neg_lt_zero.mpr Real.pi_pos, Real.pi_pos.le⟩
-    rw [← mul_cpow harg, boostFactor_mul_boostFactor_neg]
+  have hprod : ∀ φ, boostFactor t φ ^ τ * boostFactor t (-φ) ^ τ = g φ :=
+    fun φ => boostFactor_cpow_mul_boostFactor_neg_cpow t φ τ
   -- `g` is even and `2π`-periodic, so its integral over `[0, 2π]` is twice that over `[0, π]`.
   have hper : Function.Periodic g (2 * π) := fun φ => by simp only [hg_def, Real.cos_add_two_pi]
   have heven : Function.Even g := fun φ => by simp only [hg_def, Real.cos_neg]
