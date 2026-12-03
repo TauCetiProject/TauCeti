@@ -78,6 +78,10 @@ theorem mulAlphaRep_apply (g : C₃) :
     mulAlphaRep g = Matrix.mulVecLin (mulAlpha ^ (Multiplicative.toAdd g).val) :=
   (rfl)
 
+/-- The generator `r` acts by `mulAlpha`. -/
+theorem mulAlphaRep_r : mulAlphaRep r = Matrix.mulVecLin mulAlpha := by
+  rw [mulAlphaRep_apply, toAdd_ofAdd, ZMod.val_one, pow_one]
+
 /-- Every nonzero vector of `𝔽₂²` and its image under `r` span `𝔽₂²`. -/
 private theorem exists_eq_add_mulVec (v : Fin 2 → ZMod 2) (hv : v ≠ 0) (w : Fin 2 → ZMod 2) :
     ∃ a b : ZMod 2, a • v + b • mulAlpha.mulVec v = w := by
@@ -100,7 +104,7 @@ theorem isIrreducible_mulAlphaRep :
       obtain ⟨v, hvW, hv⟩ := W.toSubmodule.ne_bot_iff.1 hW
       have hrv : mulAlpha.mulVec v ∈ W.toSubmodule := by
         have := W.apply_mem_toSubmodule r hvW
-        rwa [mulAlphaRep_apply, Matrix.mulVecLin_apply, toAdd_ofAdd, ZMod.val_one, pow_one] at this
+        rwa [mulAlphaRep_r, Matrix.mulVecLin_apply] at this
       refine Subrepresentation.toSubmodule_injective (eq_top_iff.2 fun w _ ↦ ?_)
       obtain ⟨a, b, rfl⟩ := exists_eq_add_mulVec v hv w
       exact W.toSubmodule.add_mem (W.toSubmodule.smul_mem a hvW) (W.toSubmodule.smul_mem b hrv)
@@ -222,13 +226,11 @@ private noncomputable def cyclicMap {V : Type*} [AddCommGroup V] [Module (ZMod 2
 
 private theorem cyclicMap_single_zero {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
     (T : Module.End (ZMod 2) V) (v : V) : cyclicMap T v (Pi.single 0 1) = v := by
-  rw [cyclicMap, ← Pi.basisFun_apply, Module.Basis.constr_basis]
-  rfl
+  simp [cyclicMap]
 
 private theorem cyclicMap_single_one {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
     (T : Module.End (ZMod 2) V) (v : V) : cyclicMap T v (Pi.single 1 1) = T v := by
-  rw [cyclicMap, ← Pi.basisFun_apply, Module.Basis.constr_basis]
-  rfl
+  simp [cyclicMap]
 
 /-- If `T (T v) = v + T v`, then `cyclicMap T v` carries `mulAlpha` to `T`. -/
 private theorem comp_cyclicMap {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
@@ -244,6 +246,13 @@ private theorem comp_cyclicMap {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
       unfold mulAlpha
       decide
     simp [h, map_add, cyclicMap_single_zero, cyclicMap_single_one, hv]
+
+/-- A nonzero intertwining map between irreducible representations is an equivalence. -/
+private theorem nonempty_equiv_of_ne_zero {k G V W : Type*} [Field k] [Monoid G] [AddCommGroup V]
+    [Module k V] [AddCommGroup W] [Module k W] {ρ : Representation k G V}
+    {σ : Representation k G W} [ρ.IsIrreducible] [σ.IsIrreducible] (f : IntertwiningMap ρ σ)
+    (hf : f ≠ 0) : Nonempty (σ.Equiv ρ) :=
+  ⟨(f.ofBijective ((IsIrreducible.bijective_or_eq_zero f).resolve_right hf)).symm⟩
 
 /-- **The simple `𝔽₂[C₃]`-modules are the trivial module and `𝔽₄`.** Let `T` be the action of
 `r` on an irreducible representation, so `T³ = 1`. If `T` fixes a nonzero vector `v`, then `C₃`
@@ -265,7 +274,7 @@ theorem nonempty_equiv_trivial_or_mulAlphaRep {V : Type*} [AddCommGroup V] [Modu
     let f : IntertwiningMap (trivial (ZMod 2) C₃ (ZMod 2)) σ :=
       ⟨LinearMap.toSpanSingleton (ZMod 2) V v, fun g ↦ by ext; simp [hgv]⟩
     have hf : f ≠ 0 := fun h ↦ hv (by simpa [f] using DFunLike.congr_fun h 1)
-    exact Or.inl ⟨(f.ofBijective ((IsIrreducible.bijective_or_eq_zero f).resolve_right hf)).symm⟩
+    exact Or.inl (nonempty_equiv_of_ne_zero f hf)
   · push Not at hfix
     obtain ⟨v, hv⟩ := exists_ne (0 : V)
     have hT : σ r (σ r v) = v + σ r v := by
@@ -277,15 +286,13 @@ theorem nonempty_equiv_trivial_or_mulAlphaRep {V : Type*} [AddCommGroup V] [Modu
       rw [add_assoc] at h0
       rw [eq_neg_of_add_eq_zero_left h0, ZModModule.neg_eq_self, add_comm]
     have := isIrreducible_mulAlphaRep
-    have hgen : mulAlphaRep r = Matrix.mulVecLin mulAlpha := by
-      rw [mulAlphaRep_apply, toAdd_ofAdd, ZMod.val_one, pow_one]
     let f : IntertwiningMap mulAlphaRep σ :=
       ⟨cyclicMap (σ r) v, fun g ↦ by
-        rw [apply_eq_pow σ g, apply_eq_pow mulAlphaRep g, hgen,
+        rw [apply_eq_pow σ g, apply_eq_pow mulAlphaRep g, mulAlphaRep_r,
           Module.End.commute_pow_left_of_commute (comp_cyclicMap (σ r) v hT)]⟩
     have hf : f ≠ 0 := fun h ↦ hv (by
       simpa [f, cyclicMap_single_zero] using DFunLike.congr_fun h (Pi.single 0 1))
-    exact Or.inr ⟨(f.ofBijective ((IsIrreducible.bijective_or_eq_zero f).resolve_right hf)).symm⟩
+    exact Or.inr (nonempty_equiv_of_ne_zero f hf)
 
 /-- The trivial module and `𝔽₄` are not isomorphic: they have dimensions `1` and `2`. -/
 theorem not_nonempty_equiv_trivial_mulAlphaRep :
@@ -304,7 +311,7 @@ theorem card_pRegularConjClasses_two : Nat.card (pRegularConjClasses 2 C₃) = 3
     obtain ⟨g, rfl⟩ := ConjClasses.mk_surjective c
     simp only [Set.mem_univ, iff_true, mk_mem_pRegularConjClasses_iff]
     exact (coprime_two_orderOf g).symm
-  rw [h, Nat.card_univ, ← Nat.card_congr ConjClasses.mkEquiv, Nat.card_eq_fintype_card,
-    Fintype.card_multiplicative, ZMod.card]
+  rw [h, Nat.card_univ, ← Nat.card_congr ConjClasses.mkEquiv]
+  simp
 
 end TauCeti.Examples.BrauerCharacterNonSplit
