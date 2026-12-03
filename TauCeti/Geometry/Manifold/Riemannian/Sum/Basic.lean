@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -237,15 +238,21 @@ instance instIsContMDiffRiemannianBundleSum [IsManifold I 1 M] [IsManifold I 1 M
     [IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I n E (fun x : M' ↦ TangentSpace I x)] :
     IsContMDiffRiemannianBundle I n E (fun p : M ⊕ M' ↦ TangentSpace I p) :=
-  ⟨⟨_, (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle.sumTangentSpace
+  ⟨⟨(ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle.sumTangentSpace
+      ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle).inner,
+    (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle.sumTangentSpace
       ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle).contMDiff,
     fun p v w ↦ by
-      -- Both sides are the inner product of the disjoint union of the two metrics.
-      change _ = (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle.sumTangentSpace
-        ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle).toRiemannianMetric.inner p v w
-      rw [ContMDiffRiemannianMetric.toRiemannianMetric_sumTangentSpace,
-        ContMDiffRiemannianMetric.toRiemannianMetric_ofIsContMDiffRiemannianBundle,
-        ContMDiffRiemannianMetric.toRiemannianMetric_ofIsContMDiffRiemannianBundle]
-      rfl⟩⟩
+      rcases p with x | y
+      · rw [← ContMDiffRiemannianMetric.toRiemannianMetric_inner,
+          ContMDiffRiemannianMetric.toRiemannianMetric_sumTangentSpace,
+          RiemannianMetric.sumTangentSpace_inner_inl,
+          ContMDiffRiemannianMetric.toRiemannianMetric_ofIsContMDiffRiemannianBundle,
+          RiemannianMetric.inner_riemannianBundle (Sum.inl x), riemannianBundle_g_inner_sum_inl]
+      · rw [← ContMDiffRiemannianMetric.toRiemannianMetric_inner,
+          ContMDiffRiemannianMetric.toRiemannianMetric_sumTangentSpace,
+          RiemannianMetric.sumTangentSpace_inner_inr,
+          ContMDiffRiemannianMetric.toRiemannianMetric_ofIsContMDiffRiemannianBundle,
+          RiemannianMetric.inner_riemannianBundle (Sum.inr y), riemannianBundle_g_inner_sum_inr]⟩⟩
 
 end Bundle
