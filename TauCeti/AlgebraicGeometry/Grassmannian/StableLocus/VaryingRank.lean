@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Basic
 public import TauCeti.RingTheory.Grassmannian.VaryingRank
 public import TauCeti.AlgebraicGeometry.Scheme.Rank
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.BaseChange
-import TauCeti.AlgebraicGeometry.Limits.Coproduct
+public import TauCeti.AlgebraicGeometry.Limits.Coproduct
 import TauCeti.AlgebraicGeometry.Limits.Sigma
 
 /-!
@@ -184,52 +184,22 @@ section LocalKernels
 
 variable (d : ℕ) (t : Module.End R M)
 
-/-- The locally constant quotient-rank label on the disjoint union of stable Grassmannians. -/
-noncomputable def schemeStableLocusCoproductRank :
-    LocallyConstant (schemeStableLocusCoproduct d t) (Fin (d + 1)) := by
-  classical
-  let X := fun r : Fin (d + 1) ↦ (schemeStableLocus (r : ℕ) t).subscheme
-  let label : (∐ X : Scheme) → Fin (d + 1) := fun x ↦
-    (TauCeti.AlgebraicGeometry.sigmaι_jointly_surjective X x).choose
-  have hf (r : Fin (d + 1)) : label ⁻¹' {r} = Set.range (Sigma.ι X r) := by
-    ext x
-    obtain ⟨y, hy⟩ := (TauCeti.AlgebraicGeometry.sigmaι_jointly_surjective X x).choose_spec
-    constructor
-    · rintro rfl
-      exact ⟨y, hy⟩
-    · rintro ⟨z, hz⟩
-      exact congrArg Sigma.fst ((sigmaι_eq_iff X _ _ _ _).mp (hy.trans hz.symm))
-  exact ⟨label, IsLocallyConstant.iff_isOpen_fiber.mpr fun r ↦
-    (hf r).symm ▸ (TauCeti.AlgebraicGeometry.isClopen_range_sigmaι X r).isOpen⟩
-
-/-- A point of the rank-`r` summand has label `r`. -/
-@[simp]
-theorem schemeStableLocusCoproductRank_ι (r : Fin (d + 1))
-    (x : (schemeStableLocus (r : ℕ) t).subscheme) :
-    schemeStableLocusCoproductRank d t
-      (Sigma.ι (fun r : Fin (d + 1) ↦ (schemeStableLocus (r : ℕ) t).subscheme) r x) = r := by
-  obtain ⟨y, hy⟩ := (TauCeti.AlgebraicGeometry.sigmaι_jointly_surjective
-    (fun r : Fin (d + 1) ↦ (schemeStableLocus (r : ℕ) t).subscheme)
-      (Sigma.ι (fun r : Fin (d + 1) ↦ (schemeStableLocus (r : ℕ) t).subscheme) r x)).choose_spec
-  exact congrArg Sigma.fst ((sigmaι_eq_iff _ _ _ _ _).mp hy)
-
-/-- The fibre of the quotient-rank label is exactly the corresponding summand. -/
-@[simp]
-theorem schemeStableLocusCoproductRank_fiber (r : Fin (d + 1)) :
-    schemeStableLocusCoproductRank d t ⁻¹' {r} =
-      Set.range (Sigma.ι (fun r : Fin (d + 1) ↦
-        (schemeStableLocus (r : ℕ) t).subscheme) r) := by
-  ext x
-  obtain ⟨i, y, rfl⟩ := TauCeti.AlgebraicGeometry.sigmaι_jointly_surjective
-    (fun r : Fin (d + 1) ↦ (schemeStableLocus (r : ℕ) t).subscheme) x
-  simp only [Set.mem_preimage, Set.mem_singleton_iff, schemeStableLocusCoproductRank_ι,
-    TauCeti.AlgebraicGeometry.sigmaι_apply_mem_range_sigmaι_iff]
-
 variable (f : Spec (.of A) ⟶ schemeStableLocusCoproduct d t)
 
 /-- The locally constant rank label of an affine point of the stable Grassmannian coproduct. -/
 noncomputable def stableCoproductRank : LocallyConstant (PrimeSpectrum A) (Fin (d + 1)) :=
-  (schemeStableLocusCoproductRank d t).comap ⟨f, f.continuous⟩
+  (TauCeti.AlgebraicGeometry.sigmaIndex fun r : Fin (d + 1) ↦
+    (schemeStableLocus (r : ℕ) t).subscheme).comap ⟨f, f.continuous⟩
+
+omit [Algebra R A] in
+/-- The rank label of an affine point at a prime is the summand index of its image.
+Not a simp lemma: it would rewrite the left-hand side of
+`stableCoproductRank_stableQuotientToScheme`. -/
+theorem stableCoproductRank_apply (p : PrimeSpectrum A) :
+    stableCoproductRank d t f p =
+      TauCeti.AlgebraicGeometry.sigmaIndex
+        (fun r : Fin (d + 1) ↦ (schemeStableLocus (r : ℕ) t).subscheme) (f p) :=
+  (rfl)
 
 omit [Algebra R A] in
 /-- The rank-labelled clopen piece of an affine point is its inverse image of that summand. -/
@@ -237,9 +207,10 @@ theorem stableCoproductRank_fiber (r : Fin (d + 1)) :
     stableCoproductRank d t f ⁻¹' {r} =
       f ⁻¹' Set.range (Sigma.ι (fun r : Fin (d + 1) ↦
         (schemeStableLocus (r : ℕ) t).subscheme) r) := by
-  rw [stableCoproductRank, LocallyConstant.coe_comap, Set.preimage_comp,
-    schemeStableLocusCoproductRank_fiber]
-  rfl
+  ext p
+  rw [Set.mem_preimage, stableCoproductRank_apply, ← Set.mem_preimage,
+    TauCeti.AlgebraicGeometry.sigmaIndex_fiber]
+  exact Set.mem_preimage.symm
 
 /-- The coefficient ring of the rank-`r` clopen piece of an affine coproduct-valued point. -/
 noncomputable abbrev stableCoproductRing (r : Fin (d + 1)) :=
@@ -331,6 +302,8 @@ theorem stableCoproductLocalPoint_reconstruct :
   -- Normalize the identity embedding in the dependent family of quotient-ring instances.
   erw [Sigma.ι_map, schemeStableLocusHomEquiv_stableCoproductLocalPoint,
     stableCoproductPiece_comp_ι]
+  -- The sides differ only in writing the coefficient ring as the abbreviation
+  -- `stableCoproductRing d t f r` or as its unfolding `(stableCoproductRank d t f).fiberRing r`.
   rfl
 
 variable {B : Type u} [CommRing B] [Algebra R B]
@@ -338,13 +311,13 @@ variable {B : Type u} [CommRing B] [Algebra R B]
 omit [Algebra R A] [Algebra R B] in
 /-- The clopen rank labels pull back under every coefficient map. -/
 @[simp]
-theorem stableCoproductRank_comp_specMap (φ : A →+* B) :
+theorem stableCoproductRank_specMap_comp (φ : A →+* B) :
     stableCoproductRank d t (Spec.map (CommRingCat.ofHom (φ : A →+* B)) ≫ f) =
       (stableCoproductRank d t f).comap ⟨PrimeSpectrum.comap (φ : A →+* B),
         continuous_comap (φ : A →+* B)⟩ := by
-  apply LocallyConstant.ext
-  intro p
-  exact congrArg (schemeStableLocusCoproductRank d t)
+  refine LocallyConstant.ext fun p ↦ ?_
+  rw [LocallyConstant.coe_comap_apply, stableCoproductRank_apply, stableCoproductRank_apply]
+  exact congrArg (TauCeti.AlgebraicGeometry.sigmaIndex _)
     ((Scheme.Hom.comp_apply (Spec.map (CommRingCat.ofHom (φ : A →+* B))) f p).trans
       (congrArg f (Spec.map_apply (CommRingCat.ofHom (φ : A →+* B)) p)))
 
@@ -354,7 +327,7 @@ noncomputable def stableCoproductRingMap (φ : A →ₐ[R] B) (r : Fin (d + 1)) 
     stableCoproductRing d t f r →ₐ[R]
       stableCoproductRing d t (Spec.map (CommRingCat.ofHom (φ : A →+* B)) ≫ f) r :=
   (stableCoproductRank d t f).fiberRingMap φ
-    (stableCoproductRank_comp_specMap d t f (φ : A →+* B)) r
+    (stableCoproductRank_specMap_comp d t f (φ : A →+* B)) r
 
 /-- The coefficient map on rank pieces commutes with the quotient maps from the test rings. -/
 -- Rewrite before simp normalizes the quotient algebra map to `Ideal.Quotient.mk`.
