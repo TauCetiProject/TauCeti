@@ -14,6 +14,7 @@ import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
+import TauCeti.Data.Nat.Cast.Basic
 
 /-!
 # The polygamma functions
@@ -216,9 +217,8 @@ theorem polygamma_add_nat (n : ℕ) {z : ℂ} (hz : ∀ m : ℕ, z ≠ -m) (m : 
   induction m with
   | zero => simp
   | succ m ih =>
-    have hzm : ∀ j : ℕ, z + m ≠ -j := fun j h ↦
-      hz (j + m) (by rw [Nat.cast_add, neg_add, ← h]; ring)
-    rw [Nat.cast_succ, ← add_assoc, polygamma_add_one n hzm, ih, Finset.sum_range_succ, add_assoc]
+    rw [Nat.cast_succ, ← add_assoc, polygamma_add_one n (TauCeti.add_natCast_ne_neg_natCast hz m),
+      ih, Finset.sum_range_succ, add_assoc]
 
 /-- **The reflection formula of `ψ⁽ⁿ⁾`** (DLMF 5.15.6): for `z ∉ ℤ`,
 `ψ⁽ⁿ⁾(1 - z) = (-1)ⁿ (ψ⁽ⁿ⁾(z) + π dⁿ/dzⁿ cot(πz))`, that is,
