@@ -142,7 +142,7 @@ private theorem isIso_pullbackExteriorPowerComparison_app :
     (pullbackStalkEquiv φ M y).exteriorPower n
   have h : ⇑e' ∘ ⇑(PresheafOfModules.stalkMapCommRing (S := S.obj) y c.val) ∘ ⇑e = ⇑b := by
     have hf := congrArg DFunLike.coe (pullbackExteriorPowerComparison_stalk φ M n y)
-    dsimp only [LinearMap.coe_comp, LinearEquiv.coe_coe] at hf
+    dsimp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] at hf
     exact hf
   have hb : Function.Bijective (PresheafOfModules.stalkMapCommRing (S := S.obj) y c.val) :=
     (EquivLike.comp_bijective _ e').mp

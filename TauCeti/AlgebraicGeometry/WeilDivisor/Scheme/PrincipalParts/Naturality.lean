@@ -189,11 +189,13 @@ private lemma map_stalkSubmodule_mulLeft (D : SchemeWeilDivisor X)
     rw [WeilDivisor.OrderSystem.principalDivisor_neg]
     abel
   refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun f hf ↦ ?_) ?_
-  · simpa only [Submodule.mem_comap, LinearEquiv.coe_coe, Units.mulLeftLinearEquiv_apply] using
+  · simpa only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+      Units.mulLeftLinearEquiv_apply] using
       mul_mem_stalkSubmodule_sub_principalDivisor g hf
   · rw [Submodule.map_equiv_eq_comap_symm]
     intro f hf
-    simpa only [Submodule.mem_comap, LinearEquiv.coe_coe, Units.symm_mulLeftLinearEquiv_apply,
+    simpa only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+        Units.symm_mulLeftLinearEquiv_apply,
       hD, toMul_neg] using mul_mem_stalkSubmodule_sub_principalDivisor (-g) hf
 
 /-- Multiplication by `g` identifies local principal parts for `D` and `D - div g`. -/
@@ -211,7 +213,7 @@ lemma principalPartMulEquiv_mk (D : SchemeWeilDivisor X) (x : CodimensionOnePoin
     principalPartMulEquiv g D x (Submodule.Quotient.mk f) =
       Submodule.Quotient.mk (((Additive.toMul g : X.functionFieldˣ) : X.functionField) * f) := by
   rw [principalPartMulEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    LinearEquiv.coe_coe, Units.mulLeftLinearEquiv_apply]
+    LinearEquiv.coe_toLinearMap, Units.mulLeftLinearEquiv_apply]
 
 /-- The inverse sends the class of `f` to the class of `g⁻¹ * f`. -/
 @[simp]
@@ -220,7 +222,7 @@ lemma principalPartMulEquiv_symm_mk (D : SchemeWeilDivisor X) (x : CodimensionOn
     (principalPartMulEquiv g D x).symm (Submodule.Quotient.mk f) =
       Submodule.Quotient.mk (((Additive.toMul g : X.functionFieldˣ)⁻¹ : X.functionField) * f) := by
   rw [principalPartMulEquiv, Submodule.Quotient.equiv_symm, Submodule.Quotient.equiv_apply,
-    Submodule.mapQ_apply, LinearEquiv.coe_coe, Units.symm_mulLeftLinearEquiv_apply,
+    Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, Units.symm_mulLeftLinearEquiv_apply,
     Units.val_inv_eq_inv_val]
 
 /-- Multiplication by a nonzero rational function `g`, as a morphism of principal-parts sheaves
@@ -254,7 +256,7 @@ def principalPartsMulIso (D : SchemeWeilDivisor X) :
     intro x
     simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
       principalPartsHomMk_app_apply, principalPartsMul_app_apply,
-      LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply, Scheme.Modules.Hom.id_app,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, Scheme.Modules.Hom.id_app,
       ConcreteCategory.id_apply]
   inv_hom_id := by
     refine Scheme.Modules.hom_ext _ _ fun U ↦ ?_
@@ -264,7 +266,7 @@ def principalPartsMulIso (D : SchemeWeilDivisor X) :
     intro x
     simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
       principalPartsHomMk_app_apply, principalPartsMul_app_apply,
-      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, Scheme.Modules.Hom.id_app,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, Scheme.Modules.Hom.id_app,
       ConcreteCategory.id_apply]
 
 /-- The forward morphism of the principal-parts isomorphism is multiplication by `g`. -/

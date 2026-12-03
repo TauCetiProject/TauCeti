@@ -159,7 +159,7 @@ noncomputable def directSumLinearEquiv :
   exact
     { toFun f i := ⟨LinearMap.proj i ∘ₗ e.toLinearMap ∘ₗ f.toLinearMap, fun g ↦
         LinearMap.ext fun x ↦ by
-          simp only [LinearMap.comp_apply, LinearMap.proj_apply, LinearEquiv.coe_coe,
+          simp only [LinearMap.comp_apply, LinearMap.proj_apply, LinearEquiv.coe_toLinearMap,
             coe_toLinearMap]
           rw [f.isIntertwining, he]⟩
       invFun f := ⟨e.symm.toLinearMap ∘ₗ LinearMap.pi fun i ↦ (f i).toLinearMap, fun g ↦

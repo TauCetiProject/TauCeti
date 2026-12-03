@@ -58,7 +58,7 @@ adjoints is `(Q†)' g = Q† (Q (Z y₀) - Z† (Q† g))` with `Z = Z(Da(p₀)
 multiplication by the coefficients of `Z` and of its transpose on `H^k` give the second bound. The
 steps that do not depend on the weight are those of the window estimates, stated there for any
 weight (`exists_inclusionLp_ae_eq_adjoint_orthogonalRightInverse`,
-`exists_inclusionLp_ae_eq_fderiv_adjoint_orthogonalRightInverse`). For the derivatives of every
+`exists_norm_exp_mul_smul_fderiv_adjoint_orthogonalRightInverse_le`). For the derivatives of every
 order, the induction on `n` through
 `(Q†)ₙ g = -∑_{i<n} C(n,i) (Q†)ᵢ (Z(a_(n-i), ·)† (Q† g) + π_(n-i) y₀)` holds for every weight
 (`exists_norm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le`); it takes the
@@ -280,28 +280,13 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_fderiv_adjoint_orthogonalRig
       m B hc k
   obtain ⟨KQ, hKQ, hKQb⟩ :=
     exists_forall_norm_exp_mul_softMinDist_smul_orthogonalRightInverse_le m B hc k
-  obtain ⟨C, hC, hCb⟩ := exists_forall_exists_inclusionLp_ae_eq_holderL k
-  obtain ⟨Ct, hCt, hCtb⟩ := exists_forall_exists_inclusionLp_ae_eq_adjoint_holderL k
-  refine ⟨KA * (KQ * C * K₀ + Ct * KA), by positivity, ?_⟩
-  intro x D hx hbound hxb hsol hframe hD X _ _ a p₀ hax ha v β M hb hβ hβb g w hw
-  have hM : 0 ≤ M := (norm_nonneg _).trans (hβb 0 0 (Nat.zero_le k) 0)
-  -- The projection `y₀` of `g` onto the values of the kernel, `Z y₀`, `Q (Z y₀)`, `Q† g` and
-  -- `Z† (Q† g)`, each with its weighted coordinates.
-  obtain ⟨y₀, hy₀, horth, u₀, hu₀, hu₀n⟩ :=
-    hK₀b x D hx hbound hxb hsol hframe hD (a p₀) hax g w hw
-  obtain ⟨WZ, hWZ, hWZn⟩ := hCb _ β M c hb hβ hβb _ u₀ hu₀
-  obtain ⟨uS, huS, huSn⟩ := hKQb x D hx hxb hsol hframe hD (a p₀) hax _ WZ hWZ
-  obtain ⟨ug, hug, hugn⟩ := hKAb x D hx hbound hxb hsol hframe hD (a p₀) hax g w hw
-  obtain ⟨W, hW, hWn⟩ := hCtb _ β M c hb hβ hβb _ ug hug
-  -- `(Q†)' g = Q† (Q (Z y₀) - Z† (Q† g))`, and the estimate for `Q†` applies.
-  obtain ⟨u, hu, hun⟩ := exists_inclusionLp_ae_eq_fderiv_adjoint_orthogonalRightInverse hx hsol
-    hframe hax ha v hKA (hKAb x D hx hbound hxb hsol hframe hD (a p₀) hax) hy₀ horth huS hW
-  refine ⟨u, hu, hun.trans ?_⟩
-  calc KA * (‖uS‖ + ‖W‖) ≤ KA * (KQ * (C * M * (K₀ * ‖w‖)) + Ct * M * (KA * ‖w‖)) := by
-        gcongr
-        · exact huSn.trans (by gcongr; exact hWZn.trans (by gcongr))
-        · exact hWn.trans (by gcongr)
-    _ = KA * (KQ * C * K₀ + Ct * KA) * M * ‖w‖ := by ring
+  obtain ⟨K, hK, hKb⟩ :=
+    exists_norm_exp_mul_smul_fderiv_adjoint_orthogonalRightInverse_le k hKA hK₀ hKQ
+  refine ⟨K, hK, fun x D hx hbound hxb hsol hframe hD X _ _ a p₀ hax ha ↦ ?_⟩
+  exact hKb (φ := softMinDist 1 D.toFinset) hx hsol hframe hax ha
+    (hKAb x D hx hbound hxb hsol hframe hD (a p₀) hax)
+    (hK₀b x D hx hbound hxb hsol hframe hD (a p₀) hax)
+    (hKQb x D hx hxb hsol hframe hD (a p₀) hax)
 
 /-- **The weighted Sobolev estimate centred on the zeros for the derivatives of every order of the
 adjoints of the orthogonal right inverses, uniformly over the moduli space.** For every degree `m`,
