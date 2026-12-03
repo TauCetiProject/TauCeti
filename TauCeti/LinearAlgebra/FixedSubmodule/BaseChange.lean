@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.FixedSubmodule.WeaklySemisimple
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
 # Scalar extension of fixed vectors
 
 Extending the inclusion of a fixed submodule gives a canonical map into the fixed
-submodule after scalar extension. This construction requires no flatness assumption.
+submodule after scalar extension. This construction and
+`Module.End.IsWeaklySemisimple.baseChange` require no flatness assumption.
 -/
 
 public section
@@ -58,3 +61,31 @@ theorem subtype_comp_fixedSubmoduleBaseChange (f : M →ₗ[R] M) (A : Type*) [S
   rfl
 
 end LinearMap
+
+/-- The scalar extension of `p` is the range of its scalar-extended inclusion. -/
+theorem Submodule.baseChange_eq_range {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (p : Submodule R M) (A : Type*) [Semiring A] [Algebra R A] :
+    p.baseChange A = LinearMap.range (p.subtype.baseChange A) := by
+  rw [LinearMap.range_baseChange, p.range_subtype]
+namespace Module.End
+
+open LinearMap Submodule
+
+/-- Weak semisimplicity on a finite module is preserved by scalar extension to any commutative
+algebra: the extended fixed vectors and the extended range of `f - 1` still span. -/
+theorem IsWeaklySemisimple.baseChange
+    {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Finite R M]
+    {f : End R M} (hf : f.IsWeaklySemisimple) (A : Type*) [CommRing A] [Algebra R A] :
+    IsWeaklySemisimple (f.baseChange A) := by
+  apply (isWeaklySemisimple_iff_surjective _).mpr
+  rw [surjective_invariantCoinvariantMap_iff, codisjoint_iff]
+  have htop := congrArg (Submodule.baseChange A)
+    ((isWeaklySemisimple_iff_isCompl f).mp hf).sup_eq_top
+  rw [baseChange_sup, baseChange_top, ← range_baseChange, baseChange_sub,
+    baseChange_one] at htop
+  have hfix : f.fixedSubmodule.baseChange A ≤ (f.baseChange A).fixedSubmodule := by
+    rw [Submodule.baseChange_eq_range, ← subtype_comp_fixedSubmoduleBaseChange]
+    exact (range_comp_le_range _ _).trans_eq (range_subtype _)
+  exact top_unique (htop ▸ sup_le_sup_right hfix _)
+
+end Module.End
