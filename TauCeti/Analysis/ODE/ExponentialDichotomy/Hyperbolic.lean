@@ -323,9 +323,8 @@ theorem exists_projection_exponential_bounds_of_aeval_mul_eq_zero (A : E →L[�
     {ps pu : ℝ[X]} (hp : aeval A (ps * pu) = 0) (hcop : IsCoprime ps pu)
     (hps : ∀ z : ℂ, aeval z ps = 0 → z.re < 0) (hpu : ∀ z : ℂ, aeval z pu = 0 → 0 < z.re) :
     ∃ P : E →L[ℝ] E, IsIdempotentElem P ∧ Commute A P ∧
-      LinearMap.range (P : E →ₗ[ℝ] E) = LinearMap.ker (aeval (A : E →ₗ[ℝ] E) ps) ∧
-      LinearMap.range ((1 - P : E →L[ℝ] E) : E →ₗ[ℝ] E) =
-        LinearMap.ker (aeval (A : E →ₗ[ℝ] E) pu) ∧
+      P.range = LinearMap.ker (aeval (A : E →ₗ[ℝ] E) ps) ∧
+      (ContinuousLinearMap.id ℝ E - P).range = LinearMap.ker (aeval (A : E →ₗ[ℝ] E) pu) ∧
       ∃ K α : ℝ≥0, 0 < K ∧ 0 < α ∧
       (∀ t : ℝ, 0 ≤ t → ∀ v : E, ‖exp (t • A) (P v)‖ ≤ K * Real.exp (-α * t) * ‖v‖) ∧
       (∀ t : ℝ, t ≤ 0 → ∀ v : E, ‖exp (t • A) (v - P v)‖ ≤ K * Real.exp (α * t) * ‖v‖) := by
@@ -363,7 +362,7 @@ theorem exists_projection_exponential_bounds_of_aeval_mul_eq_zero (A : E →L[�
   · -- The range of `P` and of `1 - P` are computed from the Bézout identity.
     rw [hPdef, toLinearMap_aeval]
     exact Module.End.range_aeval_mul_eq_ker_aeval hab hpL
-  · rw [hP1, toLinearMap_aeval]
+  · rw [← one_def, hP1, toLinearMap_aeval]
     exact Module.End.range_aeval_mul_eq_ker_aeval (by rw [add_comm]; exact hab)
       (by rw [mul_comm]; exact hpL)
   · gcongr

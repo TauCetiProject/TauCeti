@@ -113,13 +113,14 @@ namespace LinearMap
 variable {K V L : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V] [Field L]
   [Algebra K L]
 
-/-- **The characteristic and the minimal polynomial have the same roots**, in every field
-extension: a root `z` of the characteristic polynomial of `f`, integral over `K`, is a root of the
-minimal polynomial of `f`. The minimal polynomial `q` of `z` divides the characteristic polynomial,
-so `q(f)` is not invertible (`LinearMap.isUnit_aeval_iff_isCoprime_charpoly`), so the irreducible
-`q` is not coprime to the minimal polynomial of `f`, and divides it. -/
+/-- **Every root of the characteristic polynomial is a root of the minimal polynomial.** If `z`
+lies in a field extension `L` of `K` and is integral over `K`, and `z` is a root of the
+characteristic polynomial of `f`, then it is a root of the minimal polynomial of `f`. -/
 theorem aeval_minpoly_eq_zero_of_aeval_charpoly_eq_zero {f : Module.End K V} {z : L}
     (hz : IsIntegral K z) (h : aeval z f.charpoly = 0) : aeval z (minpoly K f) = 0 := by
+  -- The minimal polynomial `q` of `z` divides the characteristic polynomial, so `q(f)` is not
+  -- invertible, so the irreducible `q` is not coprime to the minimal polynomial of `f`, and
+  -- divides it.
   have hirr := minpoly.irreducible hz
   have hdvd : minpoly K z ∣ f.charpoly := minpoly.dvd K z h
   have hcop : ¬IsCoprime (minpoly K z) (minpoly K f) := fun hc ↦

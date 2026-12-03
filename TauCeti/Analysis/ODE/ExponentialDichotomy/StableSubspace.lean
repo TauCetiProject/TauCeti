@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import TauCeti.Analysis.InnerProductSpace.LyapunovForm.Inertia
 public import TauCeti.Analysis.ODE.ExponentialDichotomy.Hyperbolic
 import Mathlib.FieldTheory.IsAlgClosed.Basic
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Analysis.ODE.ExponentialDichotomy
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Charpoly
@@ -112,8 +113,9 @@ theorem unstableSubspace_eq_ker_aeval (hp : aeval A (ps * pu) = 0) (hcop : IsCop
     A.unstableSubspace = LinearMap.ker (aeval (A : E →ₗ[ℝ] E) pu) := by
   obtain ⟨P, hP, hAP, -, hran, K, α, -, hα, hs, hu⟩ :=
     A.exists_projection_exponential_bounds_of_aeval_mul_eq_zero hp hcop hps hpu
-  rw [← hran, ← range_id_sub_eq_unstableSubspace_of_exponential_bounds (K := K)
-    (NNReal.coe_pos.2 hα) hP hAP hs hu, one_def]
+  rw [← hran]
+  exact (range_id_sub_eq_unstableSubspace_of_exponential_bounds (K := K) (NNReal.coe_pos.2 hα) hP
+    hAP hs hu).symm
 
 /-- **A hyperbolic operator splits the space into its stable and unstable subspaces.** If `A` is
 annihilated by a real polynomial without complex roots on the imaginary axis, then every vector is
@@ -140,9 +142,8 @@ theorem finrank_stableSubspace_eq_card_filter_aroots
     (A : E →ₗ[ℝ] E).charpoly.exists_isCoprime_mul_eq_of_re_ne_zero hA
   rw [stableSubspace_eq_ker_aeval (hmul ▸ A.aeval_self_charpoly) hcop hps hpu,
     LinearMap.finrank_ker_aeval_of_charpoly_eq_mul hmul.symm hcop, ← hmul,
-    aroots_mul (hmul ▸ (LinearMap.charpoly_monic _).ne_zero), Multiset.filter_add,
-    Multiset.filter_eq_self.2 fun z hz ↦ hps z (mem_aroots.1 hz).2,
-    Multiset.filter_eq_nil.2 fun z hz ↦ (hpu z (mem_aroots.1 hz).2).not_gt, add_zero,
+    filter_aroots_mul_eq_aroots_left (hmul ▸ (LinearMap.charpoly_monic _).ne_zero)
+      (fun z hz ↦ hps z (mem_aroots.1 hz).2) fun z hz ↦ (hpu z (mem_aroots.1 hz).2).not_gt,
     IsAlgClosed.card_aroots_eq_natDegree]
 
 /-- **The dimension of the unstable subspace counts the eigenvalues of positive real part.** If
@@ -158,9 +159,10 @@ theorem finrank_unstableSubspace_eq_card_filter_aroots
     (A : E →ₗ[ℝ] E).charpoly.exists_isCoprime_mul_eq_of_re_ne_zero hA
   rw [unstableSubspace_eq_ker_aeval (hmul ▸ A.aeval_self_charpoly) hcop hps hpu,
     LinearMap.finrank_ker_aeval_of_charpoly_eq_mul (hmul.symm.trans (mul_comm ps pu)) hcop.symm,
-    ← hmul, aroots_mul (hmul ▸ (LinearMap.charpoly_monic _).ne_zero), Multiset.filter_add,
-    Multiset.filter_eq_nil.2 fun z hz ↦ (hps z (mem_aroots.1 hz).2).not_gt,
-    Multiset.filter_eq_self.2 fun z hz ↦ hpu z (mem_aroots.1 hz).2, zero_add,
+    ← hmul, mul_comm ps pu,
+    filter_aroots_mul_eq_aroots_left
+      (by rw [mul_comm, hmul]; exact (LinearMap.charpoly_monic _).ne_zero)
+      (fun z hz ↦ hpu z (mem_aroots.1 hz).2) fun z hz ↦ (hps z (mem_aroots.1 hz).2).not_gt,
     IsAlgClosed.card_aroots_eq_natDegree]
 
 end Normed
