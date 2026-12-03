@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Kernel.IonescuTulcea.PartialTraj
 public import TauCeti.Probability.Process.MarkovChain
 
 /-!
@@ -30,34 +29,6 @@ open MeasureTheory ProbabilityTheory Finset
 namespace TauCeti.Probability
 
 variable {E : Type*} [MeasurableSpace E]
-
-/-- The transition out of a finite path uses its last state. -/
-def chainStep (P : ℕ → Kernel E E) (n : ℕ) : Kernel (Iic n → E) E :=
-  (P n).comap (pathEval n le_rfl) (measurable_pathEval n le_rfl)
-
-/-- The path transition is the comap of the state transition along the last coordinate. -/
-theorem chainStep_def (P : ℕ → Kernel E E) (n : ℕ) :
-    chainStep P n = (P n).comap (pathEval n le_rfl) (measurable_pathEval n le_rfl) := (rfl)
-
-/-- Evaluation of the transition kernel on a finite path. -/
-@[simp]
-theorem chainStep_apply (P : ℕ → Kernel E E) (n : ℕ) (x : Iic n → E) :
-    chainStep P n x = P n (pathEval n le_rfl x) := (rfl)
-
-instance (P : ℕ → Kernel E E) (n : ℕ) [IsMarkovKernel (P n)] :
-    IsMarkovKernel (chainStep P n) := by
-  rw [chainStep_def]
-  infer_instance
-
-instance (P : ℕ → Kernel E E) (n : ℕ) [IsFiniteKernel (P n)] :
-    IsFiniteKernel (chainStep P n) := by
-  rw [chainStep_def]
-  infer_instance
-
-instance (P : ℕ → Kernel E E) (n : ℕ) [IsSFiniteKernel (P n)] :
-    IsSFiniteKernel (chainStep P n) := by
-  rw [chainStep_def]
-  infer_instance
 
 /-- The law of a finite path, with initial law `μ` and transition from time `n` to time
 `n + 1` given by `P n`. -/
@@ -107,19 +78,20 @@ instance [SFinite μ] (T : ℕ) : SFinite (chainPath μ P T) := by
   rw [chainPath_def]
   infer_instance
 
-instance [IsFiniteMeasure μ] [∀ n, IsFiniteKernel (P n)] (t : ℕ) :
+instance isFiniteMeasure_chainMarginal [IsFiniteMeasure μ] [∀ n, IsFiniteKernel (P n)] (t : ℕ) :
     IsFiniteMeasure (chainMarginal μ P t) := by
   induction t with
   | zero => simpa only [chainMarginal_zero] using ‹IsFiniteMeasure μ›
   | succ t ih => rw [chainMarginal_succ]; infer_instance
 
-instance [IsProbabilityMeasure μ] [∀ n, IsMarkovKernel (P n)] (t : ℕ) :
+instance isProbabilityMeasure_chainMarginal [IsProbabilityMeasure μ]
+    [∀ n, IsMarkovKernel (P n)] (t : ℕ) :
     IsProbabilityMeasure (chainMarginal μ P t) := by
   induction t with
   | zero => simpa only [chainMarginal_zero] using ‹IsProbabilityMeasure μ›
   | succ t ih => rw [chainMarginal_succ]; infer_instance
 
-instance [SFinite μ] [∀ n, IsSFiniteKernel (P n)] (t : ℕ) :
+instance sFinite_chainMarginal [SFinite μ] [∀ n, IsSFiniteKernel (P n)] (t : ℕ) :
     SFinite (chainMarginal μ P t) := by
   induction t with
   | zero => simpa only [chainMarginal_zero] using ‹SFinite μ›
@@ -141,9 +113,11 @@ theorem chainPath_eq_map_trajMeasure (T : ℕ) :
         (Preorder.frestrictLe (π := fun _ ↦ E) T) := by
   rw [Kernel.trajMeasure, Measure.map_comp _ _ (Preorder.measurable_frestrictLe T),
     Kernel.traj_map_frestrictLe, chainPath_def]
+  -- The inverse piUnique equivalence sends a state to its constant length-one path.
   rfl
 
 /-- Restricting a chain to a shorter horizon gives the path law at that horizon. -/
+@[simp]
 theorem chainPath_map_frestrictLe₂ {T T' : ℕ} (h : T ≤ T') :
     (chainPath μ P T').map (Preorder.frestrictLe₂ (π := fun _ ↦ E) h) = chainPath μ P T := by
   rw [chainPath_def, Measure.map_comp _ _
@@ -151,7 +125,7 @@ theorem chainPath_map_frestrictLe₂ {T T' : ℕ} (h : T ≤ T') :
     Kernel.partialTraj_map_frestrictLe₂, ← chainPath_def]
 
 /-- The last coordinate of the finite path has the recursively defined marginal law. -/
-theorem chainPath_map_last (t : ℕ) :
+private theorem chainPath_map_last (t : ℕ) :
     (chainPath μ P t).map (pathEval t le_rfl) = chainMarginal μ P t := by
   induction t with
   | zero =>
@@ -165,6 +139,7 @@ theorem chainPath_map_last (t : ℕ) :
       ih, chainMarginal_succ]
 
 /-- Every coordinate of the finite path has the recursively defined marginal law. -/
+@[simp]
 theorem chainPath_map_pathEval {T t : ℕ} (ht : t ≤ T) :
     (chainPath μ P T).map (pathEval t ht) = chainMarginal μ P t := by
   rw [chainPath_def, Measure.map_comp _ _ (by fun_prop), Kernel.partialTraj_map_pathEval,
@@ -184,7 +159,10 @@ theorem chainPath_map_prefix_succ [SFinite μ] (t : ℕ) :
     Kernel.map_frestrictLe_trajMeasure_compProd_eq_map_trajMeasure_of_sFinite]
   -- Restricting the infinite path and then taking its prefix and last state is the same map.
   simp only [Function.comp_def, pathEval_apply]
-  rfl
+  apply Measure.map_congr
+  filter_upwards [] with x
+  exact Prod.ext (congrFun (Preorder.frestrictLe₂_comp_frestrictLe t.le_succ) x)
+    (Preorder.frestrictLe_apply (t + 1) x _)
 
 /-- The consecutive states at times `t` and `t + 1` have joint law given by the current
 marginal and the transition kernel `P t`, independently of the later horizon. -/
@@ -213,11 +191,5 @@ theorem chainPath_const (κ : Kernel E E) [IsMarkovKernel κ] (T : ℕ) :
     chainPath μ (fun _ ↦ κ) T =
       (markovChainLaw μ κ).map (Preorder.frestrictLe (π := fun _ ↦ E) T) := by
   rw [chainPath_eq_map_trajMeasure, Measure.markovChainLaw_eq_trajMeasure]
-  have hstep : chainStep (fun _ ↦ κ) =
-      (fun n ↦ κ.comap (fun u ↦ u ⟨n, mem_Iic.2 le_rfl⟩) (measurable_pi_apply _)) := by
-    funext n
-    ext x : 1
-    simp only [chainStep_apply, pathEval_apply, Kernel.comap_apply]
-  simp only [hstep]
 
 end TauCeti.Probability
