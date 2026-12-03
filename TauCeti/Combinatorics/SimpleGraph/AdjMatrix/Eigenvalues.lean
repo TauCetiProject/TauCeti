@@ -11,6 +11,7 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
 
@@ -26,7 +27,8 @@ spectrum vanishes exactly for the edgeless graph, and any edge forces both a pos
 eigenvalue. The extreme eigenvalues bound the adjacency quadratic form, with equality
 characterizing membership in the corresponding eigenspace. The Rayleigh bound at the all-ones
 vector bounds the average degree by `SimpleGraph.largestEigenvalue`, with equality exactly for
-regular graphs. Gershgorin’s theorem bounds `SimpleGraph.largestEigenvalue` by the maximum degree.
+regular graphs. Gershgorin’s theorem bounds the absolute value of every adjacency eigenvalue by
+the maximum degree (`SimpleGraph.abs_adjEigenvalues_le_maxDegree`).
 For a real `c`, the matrix `c I - A`
 is positive definite exactly when the largest eigenvalue is below `c`, and positive semidefinite
 exactly when it is at most `c`. The spectrum of an induced subgraph interlaces the full spectrum
@@ -208,16 +210,8 @@ theorem dotProduct_mulVec_adjMatrix_eq_smallestEigenvalue_mul_iff [Nonempty V] (
 
 /-! ### Degree bounds -/
 
-omit [DecidableEq V] in
-/-- The adjacency quadratic form at the all-ones vector counts each edge twice. -/
-theorem one_dotProduct_mulVec_adjMatrix_eq_two_mul_card_edgeFinset :
-    (1 : V → ℝ) ⬝ᵥ (G.adjMatrix ℝ *ᵥ 1) = 2 * (#G.edgeFinset : ℝ) := by
-  classical
-  rw [dotProduct_comm (1 : V → ℝ), ← G.natCast_card_dart_eq_dotProduct,
-    G.dart_card_eq_twice_card_edges, Nat.cast_mul, Nat.cast_ofNat]
-
 /-- Twice the edge count is at most the vertex count times the largest adjacency eigenvalue. -/
-theorem two_mul_card_edgeFinset_le [Nonempty V] :
+theorem two_mul_card_edgeFinset_le_card_mul_largestEigenvalue [Nonempty V] :
     2 * (#G.edgeFinset : ℝ) ≤ Fintype.card V * G.largestEigenvalue := by
   have h : (1 : V → ℝ) ⬝ᵥ (G.adjMatrix ℝ *ᵥ 1) ≤
       G.largestEigenvalue * ((1 : V → ℝ) ⬝ᵥ 1) :=
@@ -226,19 +220,13 @@ theorem two_mul_card_edgeFinset_le [Nonempty V] :
     one_dotProduct_one, mul_comm G.largestEigenvalue] at h
   exact h
 
-/-- The largest adjacency eigenvalue belongs to the spectrum of the real adjacency matrix. -/
-theorem largestEigenvalue_mem_spectrum [Nonempty V] :
-    G.largestEigenvalue ∈ spectrum ℝ (G.adjMatrix ℝ) := by
-  rw [G.largestEigenvalue_def, G.adjEigenvalues_def,
-    (G.isHermitian_adjMatrix ℝ).spectrum_real_eq_range_eigenvalues]
-  let e : V ≃ Fin (Fintype.card V) := (Fintype.equivOfCardEq (Fintype.card_fin _)).symm
-  obtain ⟨v, hv⟩ := e.surjective ⟨0, Fintype.card_pos⟩
-  exact ⟨v, by rw [Matrix.IsHermitian.eigenvalues, hv]⟩
-
-/-- The largest adjacency eigenvalue is at most the maximum vertex degree. -/
-theorem largestEigenvalue_le_maxDegree [Nonempty V] : G.largestEigenvalue ≤ G.maxDegree := by
-  have hspec := G.largestEigenvalue_mem_spectrum
-  have heig : Module.End.HasEigenvalue (G.adjMatrix ℝ).mulVecLin G.largestEigenvalue := by
+/-- The absolute value of each adjacency eigenvalue is at most the maximum vertex degree. -/
+theorem abs_adjEigenvalues_le_maxDegree (i : Fin (Fintype.card V)) :
+    |G.adjEigenvalues i| ≤ G.maxDegree := by
+  have hspec : G.adjEigenvalues i ∈ spectrum ℝ (G.adjMatrix ℝ) := by
+    rw [G.adjEigenvalues_def]
+    exact (G.isHermitian_adjMatrix ℝ).eigenvalues₀_mem_spectrum_real i
+  have heig : Module.End.HasEigenvalue (G.adjMatrix ℝ).mulVecLin (G.adjEigenvalues i) := by
     rwa [Module.End.hasEigenvalue_iff_mem_spectrum, Matrix.spectrum_mulVecLin]
   obtain ⟨v, hv⟩ := eigenvalue_mem_ball heig
   have hdiag : G.adjMatrix ℝ v v = 0 := by simp
@@ -246,14 +234,19 @@ theorem largestEigenvalue_le_maxDegree [Nonempty V] : G.largestEigenvalue ≤ G.
     Real.norm_of_nonneg (G.adjMatrix_apply_nonneg v w)
   have hrow : (∑ w ∈ univ.erase v, ‖G.adjMatrix ℝ v w‖) = (G.degree v : ℝ) := by
     simp only [hnorm]
-    rw [sum_erase_eq_sub (mem_univ v), hdiag, sub_zero, ← dotProduct_one]
-    exact G.adjMatrix_mulVec_const_apply (a := (1 : ℝ)) (v := v) |>.trans (mul_one _)
+    rw [sum_erase_eq_sub (mem_univ v), hdiag, sub_zero]
+    simpa only [adjMatrix_apply] using (G.degree_eq_sum_if_adj (R := ℝ) v).symm
   rw [mem_closedBall_iff_norm, hdiag, sub_zero, hrow, Real.norm_eq_abs] at hv
-  exact (le_abs_self _).trans (hv.trans (by exact_mod_cast G.degree_le_maxDegree v))
+  exact hv.trans (by exact_mod_cast G.degree_le_maxDegree v)
+
+/-- The largest adjacency eigenvalue is at most the maximum vertex degree. -/
+theorem largestEigenvalue_le_maxDegree [Nonempty V] : G.largestEigenvalue ≤ G.maxDegree := by
+  rw [G.largestEigenvalue_def]
+  exact (le_abs_self _).trans (G.abs_adjEigenvalues_le_maxDegree _)
 
 /-- Equality in the average-degree bound holds exactly when all vertices have the same degree. -/
 @[simp]
-theorem card_mul_largestEigenvalue_eq_iff [Nonempty V] :
+theorem card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff [Nonempty V] :
     Fintype.card V * G.largestEigenvalue = 2 * (#G.edgeFinset : ℝ) ↔
       ∃ d : ℕ, G.IsRegularOfDegree d := by
   constructor
@@ -271,7 +264,7 @@ theorem card_mul_largestEigenvalue_eq_iff [Nonempty V] :
       exact_mod_cast hd.two_mul_card_edgeFinset.symm
     have hle : G.largestEigenvalue ≤ (d : ℝ) := hd.maxDegree_eq ▸ G.largestEigenvalue_le_maxDegree
     exact le_antisymm (hsum ▸ mul_le_mul_of_nonneg_left hle (Nat.cast_nonneg _))
-      G.two_mul_card_edgeFinset_le
+      G.two_mul_card_edgeFinset_le_card_mul_largestEigenvalue
 
 /-! ### Shifted positive definiteness -/
 
