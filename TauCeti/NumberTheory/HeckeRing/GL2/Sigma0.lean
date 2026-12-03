@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.NumberTheory.HeckeRing.GL2.CosetDecomposition
 public import TauCeti.NumberTheory.HeckeRing.GL2.Delta0
 public import TauCeti.NumberTheory.HeckeRing.GLn.OfIntMatrix
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
 
 import Mathlib.Data.ZMod.Units
 -- the `Γ₀(N)` divisibility and unit-entry lemmas, only inside proofs
@@ -41,6 +42,7 @@ positive-determinant part of `Σ₀(N)`.
   on the cusps.
 * `HeckeRing.GL2.Sigma0.upperTri N p b`, `HeckeRing.GL2.Sigma0.scale N p hp hpN`: the elements
   `!![1, b; 0, p]` (`b < p`) and `!![p, 0; 0, 1]` (`p > 0` coprime to `N`) of the Hecke operators.
+* `HeckeRing.GL2.Sigma0.iota N`: the involution `ι = !![-1, 0; 0, 1]`.
 
 ## Main results
 
@@ -57,6 +59,12 @@ positive-determinant part of `Σ₀(N)`.
 * `HeckeRing.GL2.Sigma0.toGL_upperTri`, `HeckeRing.GL2.Sigma0.toGL_scale`: the images of the
   elements `!![1, b; 0, p]` and `!![p, 0; 0, 1]` of `Σ₀(N)` are the representatives
   `upperTriRep p b` and `scaleRep p` of the right cosets of the Hecke double cosets.
+* `HeckeRing.GL2.Sigma0.iota_mul_iota`, `HeckeRing.GL2.Sigma0.coe_iota_mul_mul_iota`: `ι² = 1`, and
+  conjugation by `ι` negates the off-diagonal entries; on `Γ₀(N)` it is
+  `Matrix.SpecialLinearGroup.conjJ` (`HeckeRing.GL2.Sigma0.coe_iota_mul_gamma0ToSigma0_mul_iota`).
+* `HeckeRing.GL2.Sigma0.commute_iota_scale`, `HeckeRing.GL2.Sigma0.exists_upperTri_mul_iota_eq`:
+  `ι` commutes with `!![p, 0; 0, 1]`, and `!![1, b; 0, p] ι` lies in the right coset of `Γ₀(N)` of
+  `ι !![1, -b; 0, p]`, so conjugation by `ι` permutes the right cosets of the Hecke operators.
 * `HeckeRing.GL2.Sigma0.toGL_mem_Delta0_iff`, `HeckeRing.GL2.mem_Delta0_iff_exists_Sigma0`: the
   comparison with `Δ₀(N)`.
 
@@ -228,6 +236,72 @@ theorem toGL_scale (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) :
   rw [coe_toGL, coe_scale, coe_scaleRep p hp]
   fin_cases i <;> fin_cases j <;> simp
 
+variable (N) in
+/-- **The involution `ι = !![-1, 0; 0, 1]`** as an element of `Σ₀(N)`. It has determinant `-1`
+(`det_iota`) and square `1` (`iota_mul_iota`), and conjugation by it negates the off-diagonal
+entries (`coe_iota_mul_mul_iota`). -/
+def iota : Sigma0 N :=
+  ⟨!![-1, 0; 0, 1], iota_mem_Sigma0⟩
+
+/-- The matrix of `iota N` is `!![-1, 0; 0, 1]`. -/
+@[simp]
+theorem coe_iota : (iota N : Matrix (Fin 2) (Fin 2) ℤ) = !![-1, 0; 0, 1] :=
+  (rfl)
+
+/-- `ι` has determinant `-1`, so it does not come from `SL(2, ℤ)`. -/
+theorem det_iota : (iota N : Matrix (Fin 2) (Fin 2) ℤ).det = -1 := by
+  simp [det_fin_two_of]
+
+/-- **`ι² = 1`.** -/
+@[simp]
+theorem iota_mul_iota : iota N * iota N = 1 :=
+  Subtype.ext <| by simp [one_fin_two]
+
+/-- **Conjugation by `ι` negates the off-diagonal entries**: `ι A ι = !![a, -b; -c, d]` for
+`A = !![a, b; c, d]`. -/
+theorem coe_iota_mul_mul_iota (A : Sigma0 N) :
+    ((iota N * A * iota N : Sigma0 N) : Matrix (Fin 2) (Fin 2) ℤ) =
+      !![(A : Matrix (Fin 2) (Fin 2) ℤ) 0 0, -(A : Matrix (Fin 2) (Fin 2) ℤ) 0 1;
+        -(A : Matrix (Fin 2) (Fin 2) ℤ) 1 0, (A : Matrix (Fin 2) (Fin 2) ℤ) 1 1] := by
+  rw [Submonoid.coe_mul, Submonoid.coe_mul, coe_iota,
+    eta_fin_two (A : Matrix (Fin 2) (Fin 2) ℤ)]
+  simp
+
+/-- On `Γ₀(N)`, conjugation by `ι` is `Matrix.SpecialLinearGroup.conjJ`, conjugation by
+`diag(-1, 1)`. -/
+theorem coe_iota_mul_gamma0ToSigma0_mul_iota (γ : Gamma0 N) :
+    ((iota N * gamma0ToSigma0 N γ * iota N : Sigma0 N) : Matrix (Fin 2) (Fin 2) ℤ) =
+      ((conjJ (γ : SL(2, ℤ)) : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) := by
+  rw [coe_iota_mul_mul_iota, coe_gamma0ToSigma0, coe_conjJ]
+
+/-- `ι` commutes with the diagonal matrix `!![p, 0; 0, 1]`. -/
+theorem commute_iota_scale (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) :
+    Commute (iota N) (scale N p hp hpN) :=
+  Subtype.ext <| by simp
+
+/-- **`!![1, b; 0, p] ι` and `ι !![1, -b; 0, p]` lie in the same right coset of `Γ₀(N)`**, where
+`-b` is the negative of `b` modulo `p`: the two matrices `!![-1, b; 0, p]` and
+`!![-1, -(-b mod p); 0, p]` differ by a power of `T = !![1, 1; 0, 1]` on the left. -/
+theorem exists_upperTri_mul_iota_eq (p : ℕ) (b : Fin p) :
+    ∃ γ : Gamma0 N,
+      upperTri N p b * iota N = gamma0ToSigma0 N γ * (iota N * upperTri N p (-b)) := by
+  have : NeZero p := ⟨fun hp ↦ (hp ▸ b).elim0⟩
+  -- `b + (-b mod p)` is a multiple `p m` of `p`, since `b + (-b) = 0` in `Fin p`.
+  obtain ⟨m, hm⟩ : (p : ℤ) ∣ (b : ℕ) + ((-b : Fin p) : ℕ) := by
+    have h := congrArg Fin.val (add_neg_cancel b)
+    rw [Fin.val_add, Fin.val_zero] at h
+    exact_mod_cast Nat.dvd_of_mod_eq_zero h
+  have hT : (ModularGroup.T ^ m : SL(2, ℤ)) ∈ Gamma0 N := by
+    rw [Gamma0_mem, ModularGroup.coe_T_zpow]
+    simp
+  refine ⟨⟨_, hT⟩, Subtype.ext ?_⟩
+  rw [Submonoid.coe_mul, Submonoid.coe_mul, Submonoid.coe_mul, coe_gamma0ToSigma0,
+    ModularGroup.coe_T_zpow, coe_iota, coe_upperTri, coe_upperTri]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+  -- Only the upper-right entry remains: `b = -(-b mod p) + m p`.
+  linear_combination hm
+
 /-- The image of `Σ₀(N)` in `GL₂(ℚ)` has integer entries. -/
 theorem toGL_mem_intEntries (A : Sigma0 N) : toGL N A ∈ intEntries 2 :=
   ofIntMatrix_mem_intEntries _
@@ -258,9 +332,8 @@ theorem mem_Delta0_iff_exists_Sigma0 {g : GL (Fin 2) ℚ} :
 
 /-- `ι = !![-1, 0; 0, 1]` has determinant `-1`, so its image in `GL₂(ℚ)` is not in `Δ₀(N)`:
 `Σ₀(N)` is strictly larger than the integral form of `Δ₀(N)`. -/
-theorem toGL_iota_notMem_Delta0 :
-    Sigma0.toGL N ⟨!![-1, 0; 0, 1], iota_mem_Sigma0⟩ ∉ Delta0 N := by
-  rw [Sigma0.toGL_mem_Delta0_iff]
-  simp
+theorem toGL_iota_notMem_Delta0 : Sigma0.toGL N (Sigma0.iota N) ∉ Delta0 N := by
+  rw [Sigma0.toGL_mem_Delta0_iff, Sigma0.det_iota]
+  decide
 
 end HeckeRing.GL2
