@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Splitting
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Points
 public import TauCeti.Geometry.Hodge.Dual.Basic
 public import TauCeti.Geometry.Hodge.Tate.Twist
 public import TauCeti.Geometry.Hodge.TensorProduct.Basic
@@ -44,6 +46,8 @@ tensor product structure carries the tensor product action).
 * `TauCeti.Hodge.HodgeStructureOn.complexDeligneAction_mu_apply_of_mem`,
   `TauCeti.Hodge.HodgeStructureOn.complexDeligneAction_weight`: `μ(z)` acts on `H^{p,n-p}` by
   `z^{-p}` and the weight `w(r)` acts by `r^n`.
+* `TauCeti.Hodge.HodgeStructureOn.weightCocharacter_rational`: in a rational basis the pure
+  weight is the constant-weight `TauCeti.GeneralLinear.weightCocharacter` over `ℚ`.
 * `TauCeti.Hodge.HodgeStructureOn.deligneAction_realPointsMulEquiv_symm_apply_of_mem`: the real
   point `z` acts on `H^{p,n-p}` by `z^{-p} conj(z)^{p-n}`.
 * `TauCeti.Hodge.HodgeStructureOn.deligneAction_neg_I`: the real point `-i` acts by the Weil
@@ -67,7 +71,7 @@ tensor product structure carries the tensor product action).
 public section
 
 open TauCeti.DeligneTorus WithConv
-open scoped TensorProduct
+open scoped TensorProduct Matrix
 
 namespace TauCeti.Hodge
 
@@ -183,6 +187,38 @@ theorem deligneAction_weight (hs : HodgeStructureOn W ω n) (r : ℝˣ) (x : W) 
   rw [deligneAction_apply, mapValue_weight, hs.complexDeligneAction_weight]
   simp
 
+section RationalWeight
+
+/-- The `ℚ`-module structure on `W` obtained by restricting scalars from `ℂ`. -/
+noncomputable local instance : Module ℚ W := Module.restrictScalars ℚ ℂ W
+local instance : IsScalarTower ℚ ℂ W := IsScalarTower.restrictScalars ℚ ℂ W
+
+/-- In a rational basis `b`, the weight of a pure Hodge structure is the rational
+`GeneralLinear.weightCocharacter` with every weight equal to `n`. Its complex points give the
+restriction of the Deligne action to the inverse diagonal in the extended basis `h.basis b`,
+and its rational points act by `r ^ n` on the sole rational weight summand `V`. -/
+theorem weightCocharacter_rational (hs : HodgeStructureOn W ω n)
+    {V : Type v} [AddCommMonoid V] [Module ℚ V] {ι : V →ₗ[ℚ] W}
+    (h : IsBaseChange ℂ ι) {N : ℕ} (b : Module.Basis (Fin N) ℚ V) :
+    (∀ (r : ℂˣ) (x : W),
+      (GeneralLinear.pointsMulEquiv N
+        (Cocharacter.pointsHom ℂ (GeneralLinear.weightCocharacter (R := ℚ) (fun _ ↦ n)) r) :
+        Matrix (Fin N) (Fin N) ℂ) *ᵥ (h.basis b).equivFun x =
+        (h.basis b).equivFun (hs.complexDeligneAction (weight ℂ r) x)) ∧
+    (∀ (r : ℚˣ) (x : V),
+      (GeneralLinear.pointsMulEquiv N
+        (Cocharacter.pointsHom ℚ (GeneralLinear.weightCocharacter (R := ℚ) (fun _ ↦ n)) r) :
+        Matrix (Fin N) (Fin N) ℚ) *ᵥ b.equivFun x =
+        b.equivFun (((r ^ n : ℚˣ) : ℚ) • x)) := by
+  constructor
+  · intro r x
+    rw [GeneralLinear.pointsMulEquiv_pointsHom_weightCocharacter_const,
+      Matrix.diagonal_const_mulVec, hs.complexDeligneAction_weight, map_smul]
+  · intro r x
+    rw [GeneralLinear.pointsMulEquiv_pointsHom_weightCocharacter_const,
+      Matrix.diagonal_const_mulVec, map_smul]
+
+end RationalWeight
 /-- **The Weil operator is `h(-i)`**: the real point `-i` acts on `H^{p,n-p}` by
 `(-i)^{-p} i^{p-n} = i^{2p-n}`. -/
 theorem deligneAction_neg_I (hs : HodgeStructureOn W ω n) :
