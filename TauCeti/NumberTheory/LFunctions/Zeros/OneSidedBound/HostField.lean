@@ -155,6 +155,13 @@ instance instIsQuadraticExtensionBaseField : Algebra.IsQuadraticExtension ℚ P.
 /-- The imaginary quadratic base is a CM field. -/
 instance instIsCMFieldBaseField : IsCMField P.baseField := IsCMField.ofCMExtension ℚ _
 
+/-- Complex conjugation negates the quadratic generator. -/
+@[simp] theorem complexConj_baseRoot :
+    IsCMField.complexConj P.baseField P.baseRoot = -P.baseRoot := by
+  apply P.baseField.val.injective
+  rw [IsCMField.complexEmbedding_complexConj _ P.baseField.val.toRingHom, map_neg]
+  exact P.conj_baseRoot
+
 /-- The imaginary quadratic base has a unique infinite place. -/
 instance instSubsingletonInfinitePlaceBaseField : Subsingleton (InfinitePlace P.baseField) := by
   have heq := TauCeti.NumberField.infinitePlace_eq_mk_of_finrank_eq_two P.finrank_baseField
@@ -237,6 +244,5 @@ theorem even_card_infinitePlace (P : Parameters) {s : ℕ} {E : Type*} [Field E]
     simpa using Nat.totient_prime_pow_succ Nat.prime_two 2
   rw [hφ]
   exact even_two_mul _
-
 
 end TauCeti.OneSidedBound.Parameters
