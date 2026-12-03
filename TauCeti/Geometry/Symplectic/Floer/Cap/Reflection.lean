@@ -60,6 +60,8 @@ behaviour of reflection under gluing spheres, without smoothing arbitrary caps.
 
 * `TauCeti.Floer.RawCap.reflect_vadd`, `TauCeti.Floer.SphericalCapClass.reflect_vadd`: reflection
   reverses the glued sphere and the recapping class.
+* `TauCeti.Floer.RawCap.reflect_bijective`, `TauCeti.Floer.SphericalCapClass.reflect_bijective`:
+  reflection is a bijection.
 * `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_comp_prodMap_neg`: the reflected raw cap of a
   smooth cap is the raw cap of the reflected smooth cap.
 * `TauCeti.Floer.RawCap.area_reflect`, `TauCeti.Floer.RawCap.action_reflect`,
@@ -146,6 +148,24 @@ theorem reflect_vsub_reflect (D' D : RawCap γ) : reflect D' -ᵥ reflect D = -(
   have : Nonempty (RawCap γ) := ⟨D⟩
   have : Nonempty (RawCap γ.symm) := ⟨reflect D⟩
   conv_lhs => rw [← vsub_vadd D' D, reflect_vadd, vadd_vsub]
+
+/-- **Reflection of raw caps is a bijection.** When `γ` is not contractible, neither is `γ.symm`,
+and both sets of raw caps are empty. -/
+theorem reflect_bijective : Function.Bijective (reflect : RawCap γ → RawCap γ.symm) := by
+  refine ⟨fun D D' h => ?_, fun D' => ?_⟩
+  · have : Nonempty (RawCap γ) := ⟨D⟩
+    have : Nonempty (RawCap γ.symm) := ⟨reflect D⟩
+    -- reflection negates the difference `D -ᵥ D'`, which is therefore `0`
+    refine eq_of_vsub_eq_zero (neg_eq_zero.1 ?_)
+    rw [← reflect_vsub_reflect, h, vsub_self]
+  · -- a raw cap of `γ.symm` reflects to a raw cap of `γ.symm.symm = γ`
+    obtain ⟨D₀⟩ : Nonempty (RawCap γ) := by
+      rw [← Path.symm_symm γ]
+      exact ⟨reflect D'⟩
+    have : Nonempty (RawCap γ) := ⟨D₀⟩
+    have : Nonempty (RawCap γ.symm) := ⟨D'⟩
+    refine ⟨-(D' -ᵥ reflect D₀) +ᵥ D₀, ?_⟩
+    rw [reflect_vadd, neg_neg, vsub_vadd]
 
 end Topological
 
@@ -286,9 +306,7 @@ def reflect : SphericalCapClass ω c γ → SphericalCapClass ω c γ.symm :=
 /-- The reflection of the cap class of a raw cap is the cap class of the reflected raw cap. -/
 @[simp]
 theorem reflect_mk (D : RawCap γ) : reflect (mk ω c D) = mk ω c D.reflect := by
-  -- `reflect` is `RawCap.reflect` on the orbit quotient.
-  rw [mk_def, mk_def]
-  rfl
+  rw [mk_def, mk_def, reflect, Quotient.map'_mk'']
 
 /-- **Reflection negates the class by which two cap classes differ.** -/
 @[simp]
@@ -307,6 +325,18 @@ theorem reflect_vadd [PathConnectedSpace X] (B : SphericalPeriodGroup ω c)
   induction q using induction_on with
   | h D => rw [ofHomotopyGroup_vadd_mk, reflect_mk, reflect_mk, ← map_neg,
       ofHomotopyGroup_vadd_mk, RawCap.reflect_vadd]
+
+/-- **Reflection of cap classes is a bijection.** When `γ` is not contractible, neither is
+`γ.symm`, and both sets of cap classes are empty. -/
+theorem reflect_bijective :
+    Function.Bijective (reflect : SphericalCapClass ω c γ → SphericalCapClass ω c γ.symm) := by
+  refine ⟨fun q q' h => ?_, fun q' => ?_⟩
+  · induction q using induction_on with | h D =>
+    induction q' using induction_on with | h D' =>
+    simpa [mk_eq_mk_iff] using h
+  · induction q' using induction_on with | h D' =>
+    obtain ⟨D, rfl⟩ := RawCap.reflect_bijective.2 D'
+    exact ⟨mk ω c D, reflect_mk D⟩
 
 end Topological
 
