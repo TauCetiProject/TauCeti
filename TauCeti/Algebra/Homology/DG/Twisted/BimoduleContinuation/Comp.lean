@@ -314,9 +314,14 @@ theorem continuationHom_map_comp (ν₁ : BimoduleContinuationCocycle mP mQ N₁
     (M : DGRightModuleCat.{uR, uA, max uM uN} hA) :
     ((ν₁.comp ν₂).map μ).continuationHom M =
       ν₁.continuationHom M ≫ ν₂.continuationHom (tensorBimoduleObj M N₁) ≫
-        (mS.twistedCochainComplexFunctor hC).map (DGBimoduleCat.forgetToRightModuleCat.map
-          ((DGBimoduleCat.tensorAssoc M.toScalarBimodule N₁ N₂).hom ≫
-            DGBimoduleCat.tensorMap (𝟙 M.toScalarBimodule) μ)) := by
+        -- The coefficient modules are given by unification: instance search cannot find the
+        -- right action of `𝒞` on the carriers of these nested tensor products.
+        @TwistingCocycle.twistedCochainComplexMap (m := mS)
+          (hM := (tensorBimoduleObj (tensorBimoduleObj M N₁) N₂).isDGRightModule)
+          (hN := (tensorBimoduleObj M N₃).isDGRightModule)
+          (f := DGBimoduleCat.forgetToRightModuleCat.map
+            ((DGBimoduleCat.tensorAssoc M.toScalarBimodule N₁ N₂).hom ≫
+              DGBimoduleCat.tensorMap (𝟙 M.toScalarBimodule) μ)) .. := by
   refine twistedCochainComplex_hom_ext_apply fun n f y ↦ ?_
   -- `continuationHom_f_apply` reads the coefficients `ℳ ⊗ N₃` through the instances found for
   -- `TauCeti.tensorBimoduleObj`, which agree with the bundled ones only up to unfolding.
@@ -372,8 +377,12 @@ theorem continuationHom_comp (ν₁ : BimoduleContinuationCocycle mP mQ N₁)
     (ν₂ : BimoduleContinuationCocycle mQ mS N₂) (M : DGRightModuleCat.{uR, uA, max uM uN} hA) :
     (ν₁.comp ν₂).continuationHom M =
       ν₁.continuationHom M ≫ ν₂.continuationHom (tensorBimoduleObj M N₁) ≫
-        (mS.twistedCochainComplexFunctor hC).map (DGBimoduleCat.forgetToRightModuleCat.map
-          (DGBimoduleCat.tensorAssoc M.toScalarBimodule N₁ N₂).hom) := by
+        -- The coefficient modules are given by unification, as in `continuationHom_map_comp`.
+        @TwistingCocycle.twistedCochainComplexMap (m := mS)
+          (hM := (tensorBimoduleObj (tensorBimoduleObj M N₁) N₂).isDGRightModule)
+          (hN := (tensorBimoduleObj M (DGBimoduleCat.tensorObj N₁ N₂)).isDGRightModule)
+          (f := DGBimoduleCat.forgetToRightModuleCat.map
+            (DGBimoduleCat.tensorAssoc M.toScalarBimodule N₁ N₂).hom) .. := by
   simpa using continuationHom_map_comp ν₁ ν₂ (𝟙 _) M
 
 end Comp

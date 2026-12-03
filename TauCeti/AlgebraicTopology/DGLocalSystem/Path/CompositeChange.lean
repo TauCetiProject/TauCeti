@@ -321,8 +321,13 @@ theorem BimoduleContinuationCocycle.continuationHom_map_pathChainConcat_comp
       BimoduleContinuationCocycle.continuationHom.{w, max u w, max u w, v, max u w, uP} M ν₁ ≫
         BimoduleContinuationCocycle.continuationHom.{w, max u w, max u w, v, max u w, uP}
           (tensorBimoduleObj M (pathChainBimodule B a b R)) ν₂ ≫
-        (mS.twistedCochainComplexFunctor (loopChain_isDGAlgebra B c R)).map
-          (tensorPathChainConcat M b c) :=
+        -- The coefficient modules are given by unification, as in
+        -- `BimoduleContinuationCocycle.continuationHom_map_comp`.
+        @TwistingCocycle.twistedCochainComplexMap (m := mS)
+          (hM := (tensorBimoduleObj (tensorBimoduleObj M (pathChainBimodule B a b R))
+            (pathChainBimodule B b c R)).isDGRightModule)
+          (hN := (tensorBimoduleObj M (pathChainBimodule B a c R)).isDGRightModule)
+          (f := tensorPathChainConcat M b c) .. :=
   BimoduleContinuationCocycle.continuationHom_map_comp.{w, max u w, max u w, max u w, v, max u w,
     uP} ν₁ ν₂ _ M
 
