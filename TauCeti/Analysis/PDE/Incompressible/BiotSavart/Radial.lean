@@ -9,13 +9,12 @@ public import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Basic
 public import TauCeti.Analysis.PDE.Incompressible.LambOseen
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Analysis.Complex.MeanValue
-import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.TwoDim
+import TauCeti.Analysis.PDE.HeatKernel.Disc
 import TauCeti.MeasureTheory.Integral.Circle.Average
+import TauCeti.MeasureTheory.Integral.Circle.Reciprocal
 import TauCeti.MeasureTheory.Integral.PolarCoord
-import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # The Biot–Savart velocity of a radial vorticity
@@ -67,14 +66,6 @@ open scoped ComplexConjugate Convolution
 attribute [local instance] Complex.finrank_real_complex_fact
 
 namespace Complex
-
-/-- On `ℂ`, the Biot–Savart kernel is `i / (2π)` times the conjugate of the Cauchy kernel. -/
-private theorem biotSavartKernel_eq_mul_conj_inv (w : ℂ) :
-    Complex.orientation.biotSavartKernel w = I / (2 * π) * conj w⁻¹ := by
-  rw [Orientation.biotSavartKernel_apply, Complex.rightAngleRotation, map_inv₀, inv_def, conj_conj,
-    normSq_eq_norm_sq, norm_conj, real_smul]
-  push_cast
-  field_simp
 
 /-- The angular integral of the Biot–Savart kernel `y ↦ K (x - y)` of `ℂ` over a circle
 `|y| = |r|` with `|r| < |x|` is `2π K x`: the velocity at `x` of a uniform vortex ring that `x`
@@ -158,7 +149,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {ω : E → ℝ} {x : E}
 
 /-- If the Biot–Savart integral of `ω` converges at `x`, then `ω` is integrable on the closed disc
-of radius `‖x‖`, on which `‖K (x - y)‖ ≥ 1 / (4π ‖x‖)`. -/
+of radius `‖x‖`, on which `‖K (x - y)‖ ≥ 1 / (4π ‖x‖)` away from `y = x`, hence almost
+everywhere. -/
 private theorem integrableOn_closedBall_of_convolutionExistsAt
     (h : ConvolutionExistsAt ω o.biotSavartKernel x (lsmul ℝ ℝ)) :
     IntegrableOn ω (closedBall 0 ‖x‖) := by
@@ -248,51 +240,14 @@ theorem areaForm_convolution_biotSavartKernel (hω : ∀ y z : E, ‖y‖ = ‖z
     simp [closedBall_zero, measure_singleton]
   · field_simp
 
-/-- **The Biot–Savart flow of a nonnegative radial vorticity is counterclockwise**: its velocity
-has a nonnegative component along `J x` at every point where the Biot–Savart integral
-converges. -/
+/-- **The Biot–Savart flow of a nonnegative radial vorticity is counterclockwise**: if `ω` is
+almost everywhere nonnegative, its velocity has a nonnegative component along `J x` at every point
+where the Biot–Savart integral converges. -/
 theorem areaForm_convolution_biotSavartKernel_nonneg (hω : ∀ y z : E, ‖y‖ = ‖z‖ → ω y = ω z)
-    (hω₀ : ∀ y, 0 ≤ ω y) (hx : ConvolutionExistsAt ω o.biotSavartKernel x (lsmul ℝ ℝ)) :
+    (hω₀ : 0 ≤ᵐ[volume] ω) (hx : ConvolutionExistsAt ω o.biotSavartKernel x (lsmul ℝ ℝ)) :
     0 ≤ o.areaForm x ((ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) := by
   rw [o.areaForm_convolution_biotSavartKernel hω hx]
-  exact mul_nonneg (by positivity) (setIntegral_nonneg measurableSet_closedBall fun y _ ↦ hω₀ y)
-
-/-- In the plane, the heat kernel `K_τ` has mass `1 - exp (-ρ² / (4τ))` in the closed disc of
-radius `ρ ≥ 0`. -/
-private theorem setIntegral_closedBall_heatKernel {τ ρ : ℝ} (hτ : 0 < τ) (hρ : 0 ≤ ρ) :
-    ∫ y in closedBall (0 : E) ρ, TauCeti.heatKernel τ y = 1 - Real.exp (-ρ ^ 2 / (4 * τ)) := by
-  have hfin : Module.finrank ℝ E = 2 := Fact.out
-  have := Module.nontrivial_of_finrank_eq_succ hfin
-  set g : ℝ → ℝ := fun r ↦ Real.exp (-r ^ 2 / (4 * τ)) / (4 * π * τ)
-  have hind : (closedBall (0 : E) ρ).indicator (TauCeti.heatKernel τ) =
-      fun y ↦ (Iic ρ).indicator g ‖y‖ := by
-    funext y
-    by_cases hy : ‖y‖ ≤ ρ
-    · rw [indicator_of_mem (by simpa using hy), indicator_of_mem (mem_Iic.2 hy),
-        TauCeti.heatKernel_apply_of_finrank_eq_two hfin]
-    · rw [indicator_of_notMem (by simpa using hy), indicator_of_notMem (by simpa using hy)]
-  -- `r g(r)` is the derivative of `-exp (-r² / (4τ)) / (2π)`.
-  have hderiv (r : ℝ) :
-      HasDerivAt (fun r ↦ -Real.exp (-r ^ 2 / (4 * τ)) / (2 * π)) (r * g r) r := by
-    convert (((hasDerivAt_pow 2 r).fun_neg.div_const (4 * τ)).exp.fun_neg.div_const (2 * π))
-      using 1
-    simp only [g]
-    field_simp
-    ring
-  have hradial : ∫ r in Ioi (0 : ℝ), r ^ (2 - 1) • (Iic ρ).indicator g r =
-      ∫ r in (0 : ℝ)..ρ, r * g r := by
-    simp only [Nat.reduceSub, pow_one, smul_eq_mul]
-    rw [show (fun r ↦ r * (Iic ρ).indicator g r) = (Iic ρ).indicator (fun r ↦ r * g r) from
-        funext fun r ↦ (indicator_mul_right (Iic ρ) (fun r ↦ r) g).symm,
-      setIntegral_indicator measurableSet_Iic, Ioi_inter_Iic, intervalIntegral.integral_of_le hρ]
-  rw [← integral_indicator measurableSet_closedBall, hind, integral_fun_norm_addHaar, hfin,
-    hradial, intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ ↦ hderiv r)
-      ((by fun_prop : Continuous fun r ↦ r * g r).intervalIntegrable _ _),
-    TauCeti.volume_real_ball_of_finrank_eq_two hfin 0 zero_le_one]
-  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, neg_zero, zero_div,
-    Real.exp_zero, nsmul_eq_mul, Nat.cast_ofNat, one_pow, mul_one, smul_eq_mul]
-  field_simp
-  ring
+  exact mul_nonneg (by positivity) (setIntegral_nonneg_of_ae hω₀)
 
 /-- **The velocity of a Gaussian vorticity is the Lamb–Oseen vortex.** For `τ > 0`, the
 Biot–Savart velocity of the vorticity `Γ K_τ`, a multiple of the heat kernel, is the Lamb–Oseen
@@ -312,7 +267,7 @@ theorem convolution_mul_heatKernel_biotSavartKernel_eq_lambOseenVelocity (Γ : �
   have hconv := o.convolutionExistsAt_biotSavartKernel
     ((TauCeti.integrable_heatKernel hτ).const_mul Γ) hM x
   rw [o.convolution_biotSavartKernel_eq_setIntegral_smul hω hconv, integral_const_mul,
-    setIntegral_closedBall_heatKernel hτ (norm_nonneg x)]
+    TauCeti.setIntegral_closedBall_heatKernel_of_finrank_eq_two Fact.out hτ (norm_nonneg x)]
   rcases eq_or_ne x 0 with rfl | hx
   · simp [lambOseenVelocity_zero]
   · rw [o.lambOseenVelocity_apply_of_ne Γ hτ.ne' hx, biotSavartKernel_apply, smul_smul]

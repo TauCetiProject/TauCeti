@@ -24,13 +24,6 @@ holomorphic on the disc and continuous on its closure
 (`DiffContOnCl.circleAverage_div_sub_pow_mul_conj_eq_zero`). Together with the Cauchy formula
 this expresses `f^{(k)}(z)` through the real part of `f` alone, which is the starting point of
 the derivative form of the Borel–Carathéodory inequality.
-
-The circle average of the Cauchy kernel `z ↦ (z - w)⁻¹` itself is `(c - w)⁻¹` when `w` lies
-outside the closed disc (`Complex.circleAverage_sub_inv_of_notMem_closedBall`), by the mean value
-property, and `0` when `w` lies inside the open disc (`Complex.circleAverage_sub_inv_of_mem_ball`).
-These are the circle-average forms of Mathlib's `circleIntegral.integral_sub_inv_of_mem_ball`; as
-averages of a function over a circle, they compute the field of a uniformly charged ring, for
-instance the velocity induced by a ring of vorticity in the plane.
 -/
 
 public section
@@ -128,59 +121,3 @@ theorem DiffContOnCl.circleAverage_div_sub_pow_mul_conj_eq_zero {g : ℂ → ℂ
           (hh.continuousOn_ball.mono sphere_subset_closedBall).circleIntegrable',
           hh.circleAverage]
         simp [A, zero_pow (Nat.one_le_iff_ne_zero.mp hk)]
-
-namespace Complex
-
-/-- The circle average of the Cauchy kernel `z ↦ (z - w)⁻¹` over a circle about `c` that does not
-enclose `w` is its value `(c - w)⁻¹` at the centre. -/
-theorem circleAverage_sub_inv_of_notMem_closedBall {w : ℂ} {R : ℝ} (hw : w ∉ closedBall c |R|) :
-    Real.circleAverage (fun z ↦ (z - w)⁻¹) c R = (c - w)⁻¹ := by
-  refine DiffContOnCl.circleAverage (DifferentiableOn.diffContOnCl ?_)
-  refine DifferentiableOn.mono (fun z hz ↦ ?_) closure_ball_subset_closedBall
-  refine (differentiableAt_id.sub (differentiableAt_const w)).inv (sub_ne_zero.2 ?_)
-    |>.differentiableWithinAt
-  rintro rfl
-  exact hw hz
-
-/-- The circle average of the Cauchy kernel `z ↦ (z - w)⁻¹` over a circle about `c` that encloses
-`w` vanishes. -/
-theorem circleAverage_sub_inv_of_mem_ball {w : ℂ} {R : ℝ} (hw : w ∈ ball c |R|) :
-    Real.circleAverage (fun z ↦ (z - w)⁻¹) c R = 0 := by
-  have hne {z : ℂ} (hz : z ∈ sphere c |R|) : z - w ≠ 0 := by
-    rintro hzw
-    rw [sub_eq_zero.1 hzw, mem_sphere] at hz
-    exact (mem_ball.1 hw).ne hz
-  rcases eq_or_ne w c with rfl | hwc
-  · -- On the circle about `w`, `(z - w)⁻¹ = conj (z - w) / R²`, whose average is that of the
-    -- holomorphic function `z - w`, conjugated.
-    have h0 : Real.circleAverage (fun z ↦ z - w) w R = 0 := by
-      rw [DiffContOnCl.circleAverage
-        (by fun_prop : Differentiable ℂ fun z : ℂ ↦ z - w).diffContOnCl, sub_self]
-    calc Real.circleAverage (fun z ↦ (z - w)⁻¹) w R
-        = Real.circleAverage (fun z ↦ ((R ^ 2)⁻¹ : ℝ) • conjCLE (z - w)) w R := by
-          refine circleAverage_congr_sphere fun z hz ↦ ?_
-          rw [mem_sphere, dist_eq_norm] at hz
-          rw [inv_def, normSq_eq_norm_sq, hz, sq_abs, conjCLE_apply, real_smul, mul_comm]
-      _ = 0 := by
-          rw [circleAverage_fun_smul, ← ContinuousLinearEquiv.coe_coe,
-            ← Function.comp_def (conjCLE : ℂ →L[ℝ] ℂ),
-            ContinuousLinearMap.circleAverage_comp_comm _ (by fun_prop : Continuous fun z : ℂ ↦
-              z - w).continuousOn.circleIntegrable', h0, map_zero, smul_zero]
-  · -- The mean value property with the kernel `(z - c) / (z - w) = 1 + (w - c) (z - w)⁻¹`.
-    have key := DiffContOnCl.circleAverage_smul_div (f := fun _ : ℂ ↦ (1 : ℂ)) diffContOnCl_const hw
-    have hint : CircleIntegrable (fun z ↦ (w - c) • (z - w)⁻¹) c R := by
-      refine ContinuousOn.circleIntegrable' fun z hz ↦ ContinuousAt.continuousWithinAt ?_
-      exact (continuousAt_const (y := w - c)).mul
-        ((continuousAt_id.sub continuousAt_const).inv₀ (hne hz))
-    have hcongr : Real.circleAverage (fun z ↦ ((z - c) / (z - w)) • (1 : ℂ)) c R =
-        Real.circleAverage (fun z ↦ (1 : ℂ) + (w - c) • (z - w)⁻¹) c R := by
-      refine circleAverage_congr_sphere fun z hz ↦ ?_
-      have h := hne hz
-      simp only [smul_eq_mul, mul_one]
-      field_simp
-      ring
-    rw [hcongr, circleAverage_fun_add (f₁ := fun _ ↦ (1 : ℂ)) (circleIntegrable_const _ _ _) hint,
-      circleAverage_const, circleAverage_fun_smul, add_eq_left, smul_eq_mul] at key
-    exact (mul_eq_zero.1 key).resolve_left (sub_ne_zero.2 hwc)
-
-end Complex

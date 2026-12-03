@@ -23,7 +23,9 @@ field of a scalar vorticity `ω` is `u = K ⋆ ω`, where
 `K x = J x / (2π ‖x‖²)`
 
 is the Biot–Savart kernel (`Orientation.biotSavartKernel`). On `EuclideanSpace ℝ (Fin 2)`,
-oriented by its standard basis, `J (x₁, x₂) = (-x₂, x₁)`, so `K x = x^⊥ / (2π ‖x‖²)`. The kernel
+oriented by its standard basis, `J (x₁, x₂) = (-x₂, x₁)`, so `K x = x^⊥ / (2π ‖x‖²)`; on `ℂ`,
+oriented by `Complex.orientation`, `K w = (i / (2π)) conj w⁻¹`
+(`Complex.biotSavartKernel_eq_mul_conj_inv`). The kernel
 has size `‖K x‖ = 1 / (2π ‖x‖)`, and since `x ↦ x / ‖x‖²` is the inversion in the unit circle,
 its values at two points `x ≠ 0` and `y ≠ 0` differ by exactly
 `‖K x - K y‖ = ‖x - y‖ / (2π ‖x‖ ‖y‖)`.
@@ -527,3 +529,20 @@ theorem continuousOn_convolution_biotSavartKernel {T : Type*} [TopologicalSpace 
 end Velocity
 
 end Orientation
+
+namespace Complex
+
+open scoped ComplexConjugate
+
+attribute [local instance] Complex.finrank_real_complex_fact
+
+/-- On `ℂ`, oriented by `Complex.orientation`, the Biot–Savart kernel is `i / (2π)` times the
+conjugate of the Cauchy kernel: `K w = (i / (2π)) conj w⁻¹`. -/
+theorem biotSavartKernel_eq_mul_conj_inv (w : ℂ) :
+    Complex.orientation.biotSavartKernel w = I / (2 * π) * conj w⁻¹ := by
+  rw [Orientation.biotSavartKernel_apply, Complex.rightAngleRotation, map_inv₀, inv_def, conj_conj,
+    normSq_eq_norm_sq, norm_conj, real_smul]
+  push_cast
+  field_simp
+
+end Complex
