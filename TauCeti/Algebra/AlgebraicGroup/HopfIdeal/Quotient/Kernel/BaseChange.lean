@@ -165,12 +165,11 @@ theorem moduleFaithfullyFlat_quotient_kernelHopfIdeal {f : H ⟶ K}
   exact Module.FaithfullyFlat.of_linearEquiv R _
     ((quotientKernelHopfIdealAlgEquiv f).restrictScalars R).toLinearEquiv
 
-/-- Formation of the kernel Hopf ideal commutes with extension of the base ring. -/
-@[simp]
-theorem baseChangeHopfIdeal_kernelHopfIdeal {S : Type w} [CommRing S] [Algebra R S]
-    (f : H ⟶ K) :
-    baseChangeHopfIdeal (K := S) (kernelHopfIdeal f) =
-      kernelHopfIdeal (baseChangeMap (K := S) f) := by
+/-- Extending an ideal along an affine-group coordinate map commutes with base change. -/
+theorem baseChangeHopfIdeal_map {S : Type w} [CommRing S] [Algebra R S]
+    (f : H ⟶ K) (I : HopfIdeal R H) :
+    baseChangeHopfIdeal (K := S) (I.map f.hom) =
+      (baseChangeHopfIdeal (K := S) I).map (baseChangeMap (K := S) f).hom := by
   have hmap : ((Algebra.TensorProduct.includeRight : K →ₐ[R] S ⊗[R] K) :
       K →+* S ⊗[R] K).comp (f.hom : H →+* K) =
       ((baseChangeMap (K := S) f).hom :
@@ -179,13 +178,20 @@ theorem baseChangeHopfIdeal_kernelHopfIdeal {S : Type w} [CommRing S] [Algebra R
     ext x
     exact (baseChangeMap_apply_tmul f 1 x).symm
   ext y
-  rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal,
-    baseChangeHopfIdeal_toIdeal, kernelHopfIdeal_toIdeal,
-    kernelHopfIdeal_toIdeal, ← baseChangeHopfIdeal_augmentation,
-    baseChangeHopfIdeal_toIdeal]
-  rw [← Ideal.map_coe (f := (Algebra.TensorProduct.includeRight : K →ₐ[R] S ⊗[R] K)),
+  rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal, baseChangeHopfIdeal_toIdeal,
+    HopfIdeal.map_toIdeal, HopfIdeal.map_toIdeal, baseChangeHopfIdeal_toIdeal,
+    ← Ideal.map_coe (f := (Algebra.TensorProduct.includeRight : K →ₐ[R] S ⊗[R] K)),
     ← Ideal.map_coe (f := (Algebra.TensorProduct.includeRight : H →ₐ[R] S ⊗[R] H)),
     Ideal.map_map, Ideal.map_map, hmap]
+
+/-- Formation of the kernel Hopf ideal commutes with extension of the base ring. -/
+@[simp]
+theorem baseChangeHopfIdeal_kernelHopfIdeal {S : Type w} [CommRing S] [Algebra R S]
+    (f : H ⟶ K) :
+    baseChangeHopfIdeal (K := S) (kernelHopfIdeal f) =
+      kernelHopfIdeal (baseChangeMap (K := S) f) := by
+  rw [kernelHopfIdeal_def, baseChangeHopfIdeal_map, baseChangeHopfIdeal_augmentation,
+    kernelHopfIdeal_def]
 
 end CommHopfAlgCat
 

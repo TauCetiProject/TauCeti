@@ -10,7 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
-import TauCeti.RingTheory.Etale.Reduced
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Etale
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.FiniteType.Tensor.PointSeparation
 import TauCeti.RingTheory.Idempotents.Connected.Pi
 import Mathlib.RingTheory.TotallySplit
@@ -18,10 +20,11 @@ import Mathlib.RingTheory.TotallySplit
 /-!
 # Finite étale normal subgroups are central
 
-A finite geometrically reduced normal subgroup of a geometrically connected affine group is
+A finite reduced normal subgroup of a geometrically connected affine group is
 central over any field. This includes every finite étale normal subgroup.
 
-Over an algebraically closed field the subgroup is a finite disjoint union of points.
+Mathlib’s `Algebra.IsFiniteSplit.nonempty_algEquiv_fun` splits the subgroup over an algebraically
+closed field. The connected-ring constancy input is `AlgHom.eq_algebraMap_comp_of_connected`.
 For each of these points, conjugation by the universal ambient point defines a map from the
 connected ambient group to this disjoint union. It is constant, and evaluation at the identity
 determines its value. Point separation on the finite reduced subgroup yields scheme-theoretic
@@ -39,12 +42,12 @@ open scoped TensorProduct
 
 namespace TauCeti.HopfIdeal
 
-universe u
+universe u v
 
 section AlgebraicallyClosed
 
 variable {k : Type u} [Field k] [IsAlgClosed k]
-  {H : _root_.CommHopfAlgCat.{u} k}
+  {H : _root_.CommHopfAlgCat.{v} k}
   [ConnectedSpace (PrimeSpectrum H)] {I : HopfIdeal k H}
   [Module.Finite k (CommHopfAlgCat.quotient H I)] [IsReduced (CommHopfAlgCat.quotient H I)]
 
@@ -69,31 +72,25 @@ private theorem conjugate_generic_eq (hI : I.IsNormal) (t : WithConv (H →ₐ[k
     CommHopfAlgCat.liftQuotientPoint_mk H I (CommAlgCat.of k H) p _ x
   let Q := CommHopfAlgCat.quotient H I
   let _ : Algebra.Etale k Q :=
-    algebraEtale_iff_finite_and_isReduced.mpr ⟨inferInstance, inferInstance⟩
-  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun k Q
+    HopfAlgebra.algebraEtale_of_finite_of_isReduced k Q
   let ε := Bialgebra.counitAlgHom k H
-  have hconst (z : Q) : q z = algebraMap k H (ε (q z)) := by
-    have h := AlgHom.congr_fun ((q.comp e.symm.toAlgHom).eq_algebraMap_comp_of_connected ε) (e z)
-    simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, e.symm_apply_apply,
-      Algebra.ofId_apply] using h
-  have hone : toConv (Bialgebra.counitAlgHom k H) = (1 : WithConv (H →ₐ[k] k)) := by
-    apply WithConv.ofConv_injective
-    ext x
-    simp [AlgHom.convOne_apply]
+  have hconst (z : Q) : q z = algebraMap k H (ε (q z)) :=
+    AlgHom.congr_fun (q.eq_algebraMap_comp_of_finiteSplit_of_connected ε) z
   have hε : AlgHom.mapValue ε p = t := by
     dsimp only [p]
     rw [map_mul, map_mul, map_inv]
-    simp [generic, tH, ε, AlgHom.mapValue_apply, ← AlgHom.comp_assoc, Algebra.comp_ofId, hone]
-  change p = tH
-  apply WithConv.ofConv_injective
-  ext x
-  simp only [tH, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, Algebra.ofId_apply]
-  have hc := hconst (Ideal.Quotient.mkₐ k I.toIdeal x)
-  rw [hq] at hc
-  apply hc.trans
-  apply congrArg (algebraMap k H)
-  simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply] using
-    congrArg (fun z ↦ (WithConv.ofConv z) x) hε
+    simp [generic, tH, ε, AlgHom.mapValue_apply, ← AlgHom.comp_assoc, Algebra.comp_ofId]
+  have hp_eq : p = tH := by
+    apply WithConv.ofConv_injective
+    ext x
+    simp only [tH, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, Algebra.ofId_apply]
+    have hc := hconst (Ideal.Quotient.mkₐ k I.toIdeal x)
+    rw [hq] at hc
+    apply hc.trans
+    apply congrArg (algebraMap k H)
+    simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply] using
+      congrArg (fun z ↦ (WithConv.ofConv z) x) hε
+  simpa only [p, generic, tH] using hp_eq
 
 /-- A finite reduced normal subgroup of a connected affine group over an algebraically closed
 field is central as a subgroup scheme. -/
@@ -118,9 +115,15 @@ theorem IsNormal.isCentral_of_finite_of_isReduced (hI : I.IsNormal) : I.IsCentra
         (TensorProduct.map t.toLinearMap LinearMap.id
           (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ k I.toIdeal) (AlgHom.id k H) z)) =
         Algebra.TensorProduct.productMap sH.ofConv g.ofConv z := by
-    induction z using TensorProduct.inductionOn with
-    | add a b ha hb => simp_all
-    | tmul a b => simp [sH, s, g, CommHopfAlgCat.quotientPointsHom_apply, Algebra.smul_def]
+    let m := Algebra.TensorProduct.map (Ideal.Quotient.mkₐ k I.toIdeal) (AlgHom.id k H)
+    have hm :
+        (Algebra.TensorProduct.productMap ((Algebra.ofId k H).comp t) (AlgHom.id k H)).comp m =
+          Algebra.TensorProduct.productMap sH.ofConv g.ofConv := by
+      apply Algebra.TensorProduct.ext'
+      intro a b
+      simp [m, sH, s, g, CommHopfAlgCat.quotientPointsHom_apply]
+    exact (Algebra.TensorProduct.lid_map_toLinearMap_apply t (AlgHom.id k H) (m z)).trans
+      (AlgHom.congr_fun hm z)
   simpa only [heval, Algebra.TensorProduct.includeRight_apply,
     Algebra.TensorProduct.productMap_right_apply, AlgHom.comp_apply] using h
 
@@ -128,7 +131,7 @@ end AlgebraicallyClosed
 
 section Field
 
-variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {I : HopfIdeal k H}
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{v} k} {I : HopfIdeal k H}
 
 /-- A finite geometrically reduced normal subgroup of a geometrically connected affine group
 is central over any field. -/
@@ -149,6 +152,15 @@ theorem IsNormal.isCentral_of_finite_of_isGeometricallyReduced (hI : I.IsNormal)
   have hcentral : I'.IsCentral :=
     (CommHopfAlgCat.isNormal_baseChangeHopfIdeal hI).isCentral_of_finite_of_isReduced
   exact (CommHopfAlgCat.isCentral_baseChangeHopfIdeal_iff (K := K) I).mp hcentral
+
+/-- A finite reduced normal subgroup of a geometrically connected affine group is central
+over any field. -/
+theorem IsNormal.isCentral_of_finite_of_reduced (hI : I.IsNormal)
+    (hH : geometricallyConnectedCommHopfAlgProperty k H)
+    [Module.Finite k (CommHopfAlgCat.quotient H I)] [IsReduced (CommHopfAlgCat.quotient H I)] :
+    I.IsCentral := by
+  have := HopfAlgebra.algebraEtale_of_finite_of_isReduced k (CommHopfAlgCat.quotient H I)
+  exact hI.isCentral_of_finite_of_isGeometricallyReduced hH
 
 end Field
 
