@@ -276,7 +276,7 @@ theorem equivalent_toQuadraticMap_singularCupPairing_map {X Y : TopCat.{w}} (g :
     -- `L` is the pullback along `g`, by its definition through `singularCohomologyFunctor`.
     have hL : L α = TopCat.singularCohomologyMap g.hom p α := rfl
     simp only [LinearMap.BilinMap.toQuadraticMap_apply, QuadraticMap.comp_apply,
-      LinearEquiv.coe_coe, Q, hL, singularCupPairing_naturality]
+      LinearEquiv.coe_toLinearMap, Q, hL, singularCupPairing_naturality]
   rw [hQ]
   exact ⟨(QuadraticMap.isometryEquivOfCompLinearEquiv Q L).symm⟩
 

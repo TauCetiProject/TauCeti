@@ -205,7 +205,7 @@ theorem laplacian_hermitianForm_apply_self_eq (hr : 0 ≤ r) {x : V} (hb : ContD
   have hB (y : V) : J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v =
       -extDeriv b y ![v, J v] := by
     rw [AlmostComplexStructure.hermitianForm_apply_self, inner_alternatingFormEquiv_symm_ιMulti,
-      ContinuousAlternatingMap.neg_apply]
+      _root_.neg_apply]
   have hneg := congrFun (laplacian_neg (f := fun y ↦ extDeriv b y ![v, J v])) x
   simp only [Pi.neg_def] at hneg
   simp only [hB, hneg]

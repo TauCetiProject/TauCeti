@@ -81,6 +81,9 @@ map this multiple is the degree of the map with coefficients in `K`, the mod `2`
   equal.
 * `TauCeti.IsFundamentalClass.map_homeomorph`: homeomorphisms carry fundamental classes to
   fundamental classes.
+* `TauCeti.span_singularHomologyMap_ofSubsetIso_hom_eq_top`: homeomorphisms of pairs carry
+  relative classes generating the local homology at every point outside the subspace to classes
+  with the same property.
 * `TauCeti.isFundamentalClass_iff_forall_isLocalOrientation`: with integral coefficients, `μ` is a
   fundamental class exactly when its image at each point is a local orientation.
 * `TauCeti.HomologicalOrientation.isFundamentalClass_fundamentalClass`: the integral fundamental
@@ -230,26 +233,57 @@ theorem IsFundamentalClass.map_homeomorph
     (hμ : IsFundamentalClass μ) (e : M ≃ₜ M') :
     IsFundamentalClass
       ((((singularHomologyFunctor (ModuleCat.{w} R) n).obj N).map
-        (TopCat.ofHom (e : C(M, M')))).hom μ) := by
+        (TopCat.ofHom e.toContinuousMap)).hom μ) := by
   intro y
-  obtain ⟨x, rfl⟩ : ∃ x, (e : C(M, M')) x = y := e.surjective y
-  have hx : (e : C(M, M')) ⁻¹' {(e : C(M, M')) x} ⊆ {x} := fun z hz ↦ e.injective hz
-  have hx' : (e.symm : C(M', M)) ⁻¹' {x} ⊆ {(e : C(M, M')) x} := fun z hz ↦
+  obtain ⟨x, rfl⟩ : ∃ x, e.toContinuousMap x = y := e.surjective y
+  have hx : e.toContinuousMap ⁻¹' {e.toContinuousMap x} ⊆ {x} := fun z hz ↦ e.injective hz
+  have hx' : e.symm.toContinuousMap ⁻¹' {x} ⊆ {e.toContinuousMap x} := fun z hz ↦
     e.symm_apply_eq.1 hz
   -- The map of local homology induced by `e` has the one induced by `e.symm` as a section.
-  have hsurj : Function.Surjective (localHomologyMap N (e : C(M, M')) hx n) := fun z ↦ by
-    refine ⟨localHomologyMap N (e.symm : C(M', M)) hx' n z, ?_⟩
+  have hsurj : Function.Surjective (localHomologyMap N e.toContinuousMap hx n) := fun z ↦ by
+    refine ⟨localHomologyMap N e.symm.toContinuousMap hx' n z, ?_⟩
     rw [← ConcreteCategory.comp_apply, localHomologyMap_comp,
       localHomologyMap_congr N (ContinuousMap.ext fun y ↦ e.apply_symm_apply y :
-        (e : C(M, M')).comp e.symm = ContinuousMap.id M'), localHomologyMap_id]
+        e.toContinuousMap.comp e.symm.toContinuousMap = ContinuousMap.id M'), localHomologyMap_id]
     exact congrArg (fun φ ↦ φ.hom z) (localHomologyRestriction_refl N _ n)
-  have h := congrArg (Submodule.map (localHomologyMap N (e : C(M, M')) hx n).hom) (hμ x)
+  have h := congrArg (Submodule.map (localHomologyMap N e.toContinuousMap hx n).hom) (hμ x)
   rw [Submodule.map_span, Set.image_singleton, Submodule.map_top,
     LinearMap.range_eq_top.2 hsurj] at h
   -- The local class of `e_* μ` at `e x` is read through the naturality of local homology.
   rw [singularHomologyFunctor_obj_map_hom_apply,
-    singularHomologyToLocalHomology_singularHomologyMap N (e : C(M, M')) hx]
+    singularHomologyToLocalHomology_singularHomologyMap N e.toContinuousMap hx]
   exact h
+
+/-- **Local generation by relative classes is natural under homeomorphisms of pairs**, the relative
+analogue of `TauCeti.IsFundamentalClass.map_homeomorph`. Let `e : M ≃ₜ M'` carry `A` onto `A'`. If
+the image of a class `μ` of `Hₙ(M, A; N)` generates the local homology `Hₙ(M, M ∖ {x}; N)` at every
+`x ∉ A`, then the image of `e_* μ ∈ Hₙ(M', A'; N)` generates the local homology
+`Hₙ(M', M' ∖ {y}; N)` at every `y ∉ A'`. -/
+theorem span_singularHomologyMap_ofSubsetIso_hom_eq_top {A : Set (TopCat.of M)}
+    {A' : Set (TopCat.of M')} (e : M ≃ₜ M') (h : ∀ x, x ∈ A ↔ e x ∈ A')
+    {μ : ((TopPair.ofSubset A).singularHomology N n : ModuleCat.{w} R)}
+    (hμ : ∀ x (hx : x ∉ A), (R ∙ (TopPair.singularHomologyMap
+      (TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (subset_compl_singleton_iff.2 hx)) N n).hom μ) = ⊤)
+    (y : M') (hy : y ∉ A') :
+    (R ∙ (TopPair.singularHomologyMap
+      (TopPair.ofSubsetMap (𝟙 (TopCat.of M')) (subset_compl_singleton_iff.2 hy)) N n).hom
+        ((TopPair.singularHomologyMap
+          (TopPair.ofSubsetIso (X := TopCat.of M) (Y := TopCat.of M') e h).hom N n).hom μ)) =
+      ⊤ := by
+  obtain ⟨x, rfl⟩ := e.surjective y
+  have hx : x ∉ A := fun hx ↦ hy ((h x).1 hx)
+  -- Near `x`, the homeomorphism `e` is an isomorphism of pairs `(M, M ∖ {x}) ≅ (M', M' ∖ {e x})`.
+  let L := TopPair.ofSubsetIso (X := TopCat.of M) (Y := TopCat.of M') e
+    (B := {x}ᶜ) (B' := {e x}ᶜ) fun z ↦ e.injective.eq_iff.not.symm
+  have hsq : (TopPair.ofSubsetIso (X := TopCat.of M) (Y := TopCat.of M') e h).hom ≫
+      TopPair.ofSubsetMap (𝟙 (TopCat.of M')) (subset_compl_singleton_iff.2 hy) =
+      TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (subset_compl_singleton_iff.2 hx) ≫ L.hom := by
+    rw [TopPair.ofSubsetIso_hom, show L.hom = _ from TopPair.ofSubsetIso_hom _ _]
+    exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ rfl
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← TopPair.singularHomologyMap_comp, hsq,
+    TopPair.singularHomologyMap_comp, ModuleCat.hom_comp, LinearMap.comp_apply]
+  exact (TopPair.singularHomologyMapIso N L n).toLinearEquiv.span_singleton_apply_eq_top_iff.2
+    (hμ x hx)
 
 end Homeomorph
 
@@ -580,12 +614,12 @@ theorem exists_eq_smul_mapFundamentalClass_of_isFundamentalClass [ConnectedSpace
     [TopologicalSpace X] (e : M ≃ₜ X)
     {μ : ((TopCat.toSSet.obj (TopCat.of X)).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) n :
       ModuleCat.{0} ℤ)} (hμ : IsFundamentalClass μ) :
-    ∃ s : ℤ, (s = 1 ∨ s = -1) ∧ μ = s • o.mapFundamentalClass hn (e : C(M, X)) := by
+    ∃ s : ℤ, (s = 1 ∨ s = -1) ∧ μ = s • o.mapFundamentalClass hn e.toContinuousMap := by
   -- Pull `μ` back to `M`, where it is `±[M]`, and push it forward again along `e`.
   have hμe : (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
-      (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom (e : C(M, X)))).hom
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom e.toContinuousMap)).hom
       ((((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
-        (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom (e.symm : C(X, M)))).hom μ) = μ :=
+        (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom e.symm.toContinuousMap)).hom μ) = μ :=
     congrArg (fun φ ↦ φ.hom μ) (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
       (ModuleCat.of ℤ (ULift.{0} ℤ))).mapIso (TopCat.isoOfHomeo (X := TopCat.of M) e)).inv_hom_id
   rcases (o.isFundamentalClass_iff_eq_or_eq_neg hn _).1 (hμ.map_homeomorph e.symm) with h | h

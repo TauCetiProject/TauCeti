@@ -92,7 +92,7 @@ theorem mpullback_representative_timeForm_apply (i : ι) (z : E × (ι → ℝ))
   have hsnd : (fun w : E × (ι → ℝ) ↦ w.2 i) = (fun t : ι → ℝ ↦ t i) ∘ Prod.snd := rfl
   have hfst : (fun w : E × (ι → ℝ) ↦ (p i w.1 : ℝ)) = (fun x ↦ (p i x : ℝ)) ∘ Prod.fst := rfl
   simp only [mpullback_representative_timeForm hp i, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply, mextDeriv_ofFunction,
+    _root_.sub_apply, _root_.smul_apply, mextDeriv_ofFunction,
     ContinuousAlternatingMap.ofSubsingleton_apply_apply, hsnd, hfst, mvfderiv_comp_snd_apply,
     mvfderiv_comp_fst_apply, mvfderiv_eq_fderiv, (hasFDerivAt_apply i z.2).fderiv, smul_eq_mul]
   -- The identifications `NormedSpace.fromTangentSpace` of the tangent spaces of the factors with

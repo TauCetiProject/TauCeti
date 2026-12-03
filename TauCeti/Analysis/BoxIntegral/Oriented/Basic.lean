@@ -17,7 +17,14 @@ import Mathlib.Analysis.Normed.Module.Completion
 `HasHenstockIntervalIntegral f a b y` is the existing Henstock box integral on the one-dimensional
 interval box, with the sign reversed when `b < a` and value zero when the endpoints coincide.
 No new choice of integral values is introduced. Restriction and subdivision use Mathlib's
-subbox theorem and box additivity, and apply to conditionally integrable functions.
+subbox theorem and box additivity, and apply to conditionally integrable functions. For real
+integrands the integral is monotone: an almost everywhere inequality between integrands on
+`(a, b]`, `a ≤ b`, passes to their integrals, again without absolute integrability.
+
+## References
+
+* V. I. Bogachev, *Measure Theory*, Vol. 1, Springer, 2007, Proposition 5.7.6(iv), p. 356, for
+  monotonicity.
 -/
 
 public section
@@ -153,6 +160,17 @@ theorem HasHenstockIntervalIntegral.congr_ae (h : HasHenstockIntervalIntegral f 
   · rw [hasHenstockIntervalIntegral_iff_of_gt hba] at h ⊢
     exact h.congr_ae (ae_eq_intervalBox hba (by simpa only [uIoc_of_ge hba.le] using hfg)) rfl
 
+/-- If a property `p` holds almost everywhere on `uIoc a b` for the values of `f`, then `f` and
+its indicator on the set of points of `uIoc a b` where `p` holds have the same oriented Henstock
+integral. -/
+theorem HasHenstockIntervalIntegral.indicator_of_ae {p : E → Prop}
+    (h : HasHenstockIntervalIntegral f a b y) (hp : ∀ᵐ x, x ∈ uIoc a b → p (f x)) :
+    HasHenstockIntervalIntegral ({x | x ∈ uIoc a b ∧ p (f x)}.indicator f) a b y := by
+  refine h.congr_ae ?_
+  filter_upwards [(ae_restrict_iff' measurableSet_uIoc).2 hp, ae_restrict_mem measurableSet_uIoc]
+    with x hx hxs
+  exact (indicator_of_mem (s := {x | x ∈ uIoc a b ∧ p (f x)}) ⟨hxs, hx⟩ f).symm
+
 /-- Addition is valid without absolute or Bochner integrability. -/
 theorem HasHenstockIntervalIntegral.add (hf : HasHenstockIntervalIntegral f a b y)
     (hg : HasHenstockIntervalIntegral g a b z) : HasHenstockIntervalIntegral (fun t ↦ f t + g t)
@@ -247,18 +265,15 @@ theorem hasHenstockIntervalIntegral_zero (a b : ℝ) :
 private theorem norm_le_of_norm_le_const_ae_of_lt {C : ℝ} (hab : a < b)
     (h : HasHenstockIntervalIntegral f a b y) (hC : ∀ᵐ x, x ∈ uIoc a b → ‖f x‖ ≤ C) :
     ‖y‖ ≤ C * |b - a| := by
+  -- Changing `f` on a null set makes the bound hold at every point of the closed box.
+  set S := {x | x ∈ uIoc a b ∧ ‖f x‖ ≤ C}
+  have hg : HasHenstockIntervalIntegral (S.indicator f) a b y :=
+    h.indicator_of_ae (p := fun v ↦ ‖v‖ ≤ C) hC
   rw [uIoc_of_le hab.le, ← ae_restrict_iff' measurableSet_Ioc] at hC
   have : (ae (volume.restrict (Ioc a b))).NeBot := ae_restrict_neBot.2 (by simp [hab])
   have hC0 : 0 ≤ C := by
     obtain ⟨x, hx⟩ := hC.exists
     exact (norm_nonneg _).trans hx
-  -- Changing `f` on a null set makes the bound hold at every point of the closed box.
-  set S := {x | x ∈ Ioc a b ∧ ‖f x‖ ≤ C}
-  have hg : HasHenstockIntervalIntegral (S.indicator f) a b y := by
-    refine h.congr_ae ?_
-    rw [uIoc_of_le hab.le]
-    filter_upwards [hC, ae_restrict_mem measurableSet_Ioc] with x hx hxs
-    exact (indicator_of_mem (s := S) ⟨hxs, hx⟩ f).symm
   have hle (x : Fin 1 → ℝ) : ‖S.indicator f (x 0)‖ ≤ C := by
     by_cases hx : x 0 ∈ S
     · simpa only [indicator_of_mem hx] using hx.2
@@ -287,6 +302,42 @@ theorem HasHenstockIntervalIntegral.norm_le_of_norm_le_const {C : ℝ}
     (h : HasHenstockIntervalIntegral f a b y) (hC : ∀ x ∈ uIoc a b, ‖f x‖ ≤ C) :
     ‖y‖ ≤ C * |b - a| :=
   h.norm_le_of_norm_le_const_ae (Filter.Eventually.of_forall hC)
+
+section Order
+
+variable {f g : ℝ → ℝ} {y z : ℝ}
+
+/-- On an interval `[a, b]` with `a ≤ b`, a real integrand that is almost everywhere nonnegative
+on `(a, b]` has nonnegative oriented Henstock integral. The integrand need not be Lebesgue
+integrable. -/
+theorem HasHenstockIntervalIntegral.nonneg_of_ae (hab : a ≤ b)
+    (h : HasHenstockIntervalIntegral f a b y) (hf : ∀ᵐ x, x ∈ Ioc a b → 0 ≤ f x) : 0 ≤ y := by
+  rcases hab.lt_or_eq with hab | rfl
+  swap
+  · exact (hasHenstockIntervalIntegral_same.mp h).ge
+  -- Changing `f` on a null set makes it nonnegative at every point of the closed box.
+  set S := {x | x ∈ uIoc a b ∧ 0 ≤ f x}
+  have hS : HasHenstockIntervalIntegral (S.indicator f) a b y :=
+    h.indicator_of_ae (p := (0 ≤ ·)) (by rwa [uIoc_of_le hab.le])
+  -- `BoxAdditiveMap.volume` is by definition `volume.toBoxAdditive.toSMul`, the form in which
+  -- Mathlib's `integral_nonneg` is stated; naming the integrand and the measure lets the
+  -- elaborator unfold it directly.
+  have hnonneg : 0 ≤ integral (intervalBox a b hab) IntegrationParams.Henstock
+      (fun x ↦ S.indicator f (x 0)) BoxAdditiveMap.volume :=
+    _root_.BoxIntegral.integral_nonneg (g := fun x ↦ S.indicator f (x 0))
+      (fun x _ ↦ indicator_nonneg (s := S) (fun _ ht ↦ ht.2) (x 0))
+      (volume : Measure (Fin 1 → ℝ))
+  rwa [((hasHenstockIntervalIntegral_iff_of_lt hab).mp hS).integral_eq] at hnonneg
+
+/-- Monotonicity of the oriented Henstock integral: on an interval `[a, b]` with `a ≤ b`, if the
+real integrands satisfy `f ≤ g` almost everywhere on `(a, b]`, then their integrals satisfy
+`y ≤ z`. Neither integrand need be Lebesgue integrable. -/
+theorem HasHenstockIntervalIntegral.le_of_ae_le (hab : a ≤ b)
+    (hf : HasHenstockIntervalIntegral f a b y) (hg : HasHenstockIntervalIntegral g a b z)
+    (hfg : ∀ᵐ x, x ∈ Ioc a b → f x ≤ g x) : y ≤ z :=
+  sub_nonneg.mp <| (hg.sub hf).nonneg_of_ae hab <| hfg.mono fun _ h hx ↦ sub_nonneg.mpr (h hx)
+
+end Order
 
 /-- A linear isometry `e : E →ₗᵢ[ℝ] F` preserves and reflects the oriented Henstock integral with a
 prescribed value: `e ∘ f` has integral `e y` if and only if `f` has integral `y`. This does not
@@ -476,6 +527,29 @@ theorem HasHenstockIntervalIntegral.trans (h₁ : HasHenstockIntervalIntegral f 
     (e.hasHenstockIntervalIntegral_comp_iff.2 h₂)
   rwa [← map_add, e.hasHenstockIntervalIntegral_comp_iff] at h
 
+
+omit [CompleteSpace E] in
+/-- The increments of a primitive are integrals on the corresponding intervals. -/
+theorem hasHenstockIntervalIntegral_sub_of_primitive {F : ℝ → E}
+    (hF : ∀ x ∈ Icc a b, HasHenstockIntervalIntegral f a x (F x)) {u v : ℝ} (hu : u ∈ Icc a b)
+    (hv : v ∈ Icc a b) : HasHenstockIntervalIntegral f u v (F v - F u) := by
+  simpa only [neg_add_eq_sub] using (hF u hu).symm.trans (hF v hv)
+
+omit [CompleteSpace E] in
+/-- If `F x` is the integral of `f` on `[a, x]` for every `x ∈ [a, b]`, then on every subbox
+`(c, d]` of `(a, b]` the box integral of `f` is `F d - F c`. -/
+theorem hasIntegral_of_le_intervalBox {F : ℝ → E} (hab : a < b)
+    (hF : ∀ x ∈ Icc a b, HasHenstockIntervalIntegral f a x (F x)) {J : Box (Fin 1)}
+    (hJ : J ≤ intervalBox a b hab) :
+    HasIntegral J IntegrationParams.Henstock (fun x ↦ f (x 0)) BoxAdditiveMap.volume
+      (F (J.upper 0) - F (J.lower 0)) := by
+  have hcd := J.lower_lt_upper 0
+  rw [J.eq_intervalBox_lower_upper, intervalBox_le_intervalBox_iff] at hJ
+  have h := hasHenstockIntervalIntegral_sub_of_primitive hF
+    ⟨hJ.1, hcd.le.trans hJ.2⟩ ⟨hJ.1.trans hcd.le, hJ.2⟩
+  rw [J.eq_intervalBox_lower_upper]
+  simpa only [intervalBox_upper, intervalBox_lower] using
+    (hasHenstockIntervalIntegral_iff_of_lt hcd).1 h
 
 /-- Any finite subdivision whose nodes lie in the endpoint interval admits actual gauge values
 on its pieces whose sum is the value on the whole interval. Nodes may repeat and backtrack. -/

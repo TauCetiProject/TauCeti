@@ -238,6 +238,8 @@ lemma linearYonedaFunctor_obj (X : (ChainComplex C α)ᵒᵖ) :
 @[simp]
 lemma linearYonedaFunctor_map_f_hom_apply {X X' : (ChainComplex C α)ᵒᵖ} (φ : X ⟶ X') (i : α)
     (g : (X.unop.linearYonedaObj k Y).X i) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, linearYoneda_obj_obj_carrier,
+      linearYonedaFunctor_obj]
     ConcreteCategory.hom (X := (X.unop.linearYonedaObj k Y).X i)
       (Y := (X'.unop.linearYonedaObj k Y).X i) (((linearYonedaFunctor k Y).map φ).f i) g =
         φ.unop.f i ≫ g := rfl
@@ -256,6 +258,8 @@ lemma _root_.ChainComplex.linearYonedaFunctor_map_smul_id {S : Type*} [CommRing 
 @[simp]
 lemma _root_.Homotopy.linearYonedaFunctorMap_hom_apply {X X' : ChainComplex C α} {φ ψ : X ⟶ X'}
     (h : Homotopy φ ψ) (i j : α) (g : (X'.linearYonedaObj k Y).X i) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, linearYoneda_obj_obj_carrier,
+      linearYonedaFunctor_obj]
     ConcreteCategory.hom (X := (X'.linearYonedaObj k Y).X i) (Y := (X.linearYonedaObj k Y).X j)
       ((h.linearYonedaFunctorMap k Y).hom i j) g = h.hom j i ≫ g := (rfl)
 
@@ -298,6 +302,15 @@ lemma _root_.ChainComplex.linearYonedaObjMap_smul {S : Type*} [CommRing S] [Line
   -- The coefficient maps are postcomposition by definition (`linearYonedaObjMap_f_hom_apply`).
   ext i (a : X.X i ⟶ Y)
   exact Linear.comp_smul _ _ _ a r g
+
+/-- Coefficient maps on cochain complexes are additive in the coefficient morphism: the coefficient
+map of `g + h` is the sum of the coefficient maps of `g` and `h`. -/
+@[simp]
+lemma _root_.ChainComplex.linearYonedaObjMap_add (X : ChainComplex C α) {Y Z : C} (g h : Y ⟶ Z) :
+    X.linearYonedaObjMap k (g + h) = X.linearYonedaObjMap k g + X.linearYonedaObjMap k h := by
+  -- The coefficient maps are postcomposition by definition (`linearYonedaObjMap_f_hom_apply`).
+  ext i (a : X.X i ⟶ Y)
+  exact Preadditive.comp_add _ _ _ a g h
 
 /-- Coefficient maps commute with the maps induced by chain maps: postcomposing with `g : Y ⟶ Z`
 and precomposing with `β : X ⟶ X'` can be done in either order. -/
@@ -427,13 +440,7 @@ noncomputable def _root_.ChainComplex.linearYonedaObjFunctor (X : ChainComplex C
 
 instance _root_.ChainComplex.linearYonedaObjFunctor_additive (X : ChainComplex C α) :
     (X.linearYonedaObjFunctor k).Additive where
-  map_add {Y Z g h} := by
-    ext i (a : X.X i ⟶ Y)
-    -- The components of both sides send `a` to `a ≫ (g + h)` and `a ≫ g + a ≫ h`: the maps are
-    -- postcomposition by definition (`linearYonedaObjMap_f_hom_apply`), and sums of cochain maps
-    -- are computed degreewise and pointwise. `simp` cannot use the former, whose statement is
-    -- typed in `X.linearYonedaObj k Y` rather than in the image of the functor.
-    exact Preadditive.comp_add _ _ _ a g h
+  map_add {_ _ g h} := X.linearYonedaObjMap_add k g h
 
 /-- A chain map `β : X ⟶ X'` induces, by precomposition, a natural transformation from
 `Hom(X', -)` to `Hom(X, -)`. -/

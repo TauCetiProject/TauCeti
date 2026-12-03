@@ -125,7 +125,7 @@ noncomputable def fullyBlockedHomologyEquivOfIntertwining :
       have hsymm : e.symm (c : GridChain (ZMod 2) n) = b := by
         calc
           e.symm (c : GridChain (ZMod 2) n) = e.symm (e b) := by
-            simpa only [LinearEquiv.coe_coe] using congrArg e.symm hbe.symm
+            simpa only [LinearEquiv.coe_toLinearMap] using congrArg e.symm hbe.symm
           _ = b := e.symm_apply_apply b
       rw [hsymm]
       exact hb

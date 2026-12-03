@@ -174,7 +174,7 @@ theorem fluxForm_cylinderShearDiffeotopy_cylinderAreaForm :
           SmoothForm (𝓘(ℝ).prod 𝓘(ℝ)) (ℝ × AddCircle p) ℝ 1).val y v = g y.1 * (v 0).1 := by
       refine (SmoothForm.mpullback_fst_apply _ y v).trans ?_
       rw [SmoothForm.coe_funSMulₗ]
-      simp only [ContinuousAlternatingMap.coe_smul, Pi.smul_apply,
+      simp only [FunLike.coe_smul, Pi.smul_apply,
         SmoothForm.realLineCoordForm_apply]
       -- The identification of the tangent space of the product with the product of the tangent
       -- spaces is the identity of `ℝ × ℝ`, and scalar multiplication on `ℝ` is multiplication.

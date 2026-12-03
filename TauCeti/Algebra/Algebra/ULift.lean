@@ -77,9 +77,8 @@ theorem ulift_symm_apply (e : A ≃ₐ[R] B) (x : ULift.{t₂} B) :
 /-- Lifting both scalars and the algebra preserves its full automorphism group. -/
 def uliftAutEquiv : (A ≃ₐ[R] A) ≃* (ULift.{t} A ≃ₐ[ULift.{t} R] ULift.{t} A) where
   toFun := ulift
-  invFun e :=
-    { toRingEquiv := ULift.ringEquiv.symm.trans (e.toRingEquiv.trans ULift.ringEquiv)
-      commutes' r := congrArg ULift.down (e.commutes (ULift.up r)) }
+  invFun e := AlgEquiv.ofCommutes (ULift.ringEquiv.symm.trans (e.toRingEquiv.trans ULift.ringEquiv))
+    fun r => congrArg ULift.down (e.commutes (ULift.up r))
   left_inv e := by ext x; rfl
   right_inv e := by ext x; rfl
   map_mul' e f := by ext x; rfl

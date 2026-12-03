@@ -172,7 +172,6 @@ def dgNerveIso :
     exact x.liftDGFullSubcategory_mapDGNerveSimplex_inclusion
   inv_hom_id := by
     ext n x
-    apply Subtype.ext
     -- Normalize component composition and the subtype lift before using the action lemma.
     change (inclusion (R := R)).mapDGNerve.app n (x.val.liftDGFullSubcategory _) = x.val
     exact (CategoryTheory.EnrichedFunctor.mapDGNerve_app (inclusion (R := R))

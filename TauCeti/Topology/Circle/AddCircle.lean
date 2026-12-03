@@ -18,6 +18,8 @@ For a nonzero real period `T`, Mathlib's `AddCircle.homeomorphCircle` identifies
 with the complex unit circle `Circle`. This file records where that identification sends the
 distinguished points: `0 : AddCircle T` is the point `1 : Circle`, so the inverse homeomorphism
 carries `1` back to `0`; more generally it carries `exp (2πix / T)` back to the class of `x`.
+For every topological space `X`, applying the circle exponential in the second factor gives
+a quotient map `X × ℝ → X × Circle`.
 In the other direction, `AddCircle.toCircle` sends the class of `t` to
 `cos (2πt / T) + i sin (2πt / T)`, and the only points it sends to the real points `±1` of `Circle`
 are `0` and the half period `T / 2`.
@@ -45,6 +47,7 @@ A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an intege
 
 ## Main results
 
+* `TauCeti.isQuotientMap_prodMap_id_circleExp` — the map `id × Circle.exp` is a quotient map.
 * `AddCircle.homeomorphCircle_symm_one` — the inverse circle homeomorphism sends `1` to `0` for
   every nonzero real period.
 * `AddCircle.homeomorphCircle_symm_exp` — it sends `exp (2πix / T)` to the class of `x`.
@@ -90,6 +93,12 @@ A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an intege
 -/
 
 public section
+
+/-- Applying the circle exponential in the second factor is a quotient map. -/
+theorem TauCeti.isQuotientMap_prodMap_id_circleExp {X : Type*} [TopologicalSpace X] :
+    Topology.IsQuotientMap (Prod.map (id : X → X) Circle.exp) :=
+  (IsOpenQuotientMap.id.prodMap
+    Circle.isAddQuotientCoveringMap_exp.isOpenQuotientMap).isQuotientMap
 
 namespace AddCircle
 
@@ -296,6 +305,11 @@ theorem UnitAddCircle.coe_eq_zero_iff {a : ℝ} :
     (a : UnitAddCircle) = 0 ↔ ∃ n : ℤ, a = n := by
   rw [AddCircle.coe_eq_zero_iff]
   simp only [zsmul_one, eq_comm]
+
+/-- Two real numbers are equal in `ℝ/ℤ` exactly when their difference is an integer. -/
+theorem UnitAddCircle.coe_eq_coe_iff {a b : ℝ} :
+    (a : UnitAddCircle) = b ↔ ∃ n : ℤ, a - b = n := by
+  rw [← sub_eq_zero, ← AddCircle.coe_sub, UnitAddCircle.coe_eq_zero_iff]
 
 namespace ContinuousMap
 

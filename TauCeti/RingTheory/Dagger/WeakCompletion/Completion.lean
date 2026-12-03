@@ -85,8 +85,7 @@ variable (S) in
 parameter-adic completion `S^∧` as an `S†`-algebra. -/
 noncomputable def adicCompletionEquiv :
     piAdicCompletion π (weakCompletion π S) ≃ₐ[weakCompletion π S] piAdicCompletion π S :=
-  { adicCompletionEquivAux π S with
-    commutes' := adicCompletionEquivAux_algebraMap π }
+  .ofCommutes (adicCompletionEquivAux π S) (adicCompletionEquivAux_algebraMap π)
 
 /-- On each parameter-power quotient, the completion comparison is the
 quotient comparison of the weak completion with the original algebra. -/

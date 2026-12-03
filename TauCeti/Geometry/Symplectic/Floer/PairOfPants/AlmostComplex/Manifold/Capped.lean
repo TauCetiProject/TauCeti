@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Basic
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Capping
 
 /-!
 # Almost complex structures on the capped pair of pants in a manifold
@@ -35,7 +36,11 @@ coordinate relative to `J₀` is `β(r) • ∑ q, β(σ_q - 1) β(L + 3 - σ_q)
   structure `TauCeti.SmoothTwoForm.Compatible.pairOfPantsAlmostComplex` wherever every
   `σ_q ≤ L + 2`, so on the truncation `S_T` the pair-of-pants structure is the capped structure
   with `r = 1` and `L = T`
-  (`Compatible.pairOfPantsAlmostComplex_eq_cappedAlmostComplex_of_mem_truncation`).
+  (`Compatible.pairOfPantsAlmostComplex_eq_cappedAlmostComplex_of_mem_truncation`). From the neck
+  onwards, at end coordinates `±(z + L + 4)`, it is the negative plane structure
+  `TauCeti.SmoothTwoForm.Compatible.negativePlaneAlmostComplex` of the end family `t ↦ J q (±t)`
+  at the point with coordinates `z` of the end at `∞`
+  (`TauCeti.SmoothTwoForm.Compatible.cappedAlmostComplex_cylindricalEndLift_endSign_mul_add`).
 * For period-one end structures which are jointly `C^n` on `ℝ × M`, it is jointly `C^n` along
   `C^n` families of cutoff parameters, neck lengths, points of `ℂ`, including the poles `0` and
   `1`, and points of `M`
@@ -211,6 +216,21 @@ theorem cappedAlmostComplex_endShift (hJp : Function.Periodic (J q) 1) (r : ℝ)
     rw [almostComplexStructureAt_cappedAlmostComplex, almostComplexStructureAt_cappedAlmostComplex]
     exact Floer.cappedAlmostComplex_endShift (h₀.compatibleAt x) (fun t => by simp only [hJp t])
       r hL hw ()
+
+/-- **The PSS plane pieces are negative planes.** If `J q` has period one in `t` and `r ≥ 1`, then
+at the point of the end `q` with end coordinates `±(z + L + 4)`, where `Re z + L ≥ -2`, the capped
+structure is the negative plane structure of the end family `t ↦ J q (±t)` at the point with end
+coordinates `z` of the end at `∞`, which does not depend on `L`. -/
+theorem cappedAlmostComplex_cylindricalEndLift_endSign_mul_add (hJp : Function.Periodic (J q) 1)
+    (hr : 1 ≤ r) {z : ℂ} (hz : -2 ≤ z.re + L) :
+    h₀.cappedAlmostComplex J hJ r L (q.cylindricalEndLift (q.endSign * (z + ↑(L + 4)))) =
+      h₀.negativePlaneAlmostComplex (fun t => J q (q.endSign * t)) (fun _ => hJ q _)
+        (inf.cylindricalEndLift z) :=
+  SmoothAlmostComplexStructure.ext_almostComplexStructureAt fun x => by
+    rw [almostComplexStructureAt_cappedAlmostComplex,
+      almostComplexStructureAt_negativePlaneAlmostComplex]
+    exact Floer.cappedAlmostComplex_cylindricalEndLift_endSign_mul_add (h₀.compatibleAt x)
+      (fun t => by simp only [hJp t]) hr hz ()
 
 /-- **The structure is the pair-of-pants structure up to the necks.** For `r ≥ 1`, at points of
 the pair of pants where the signed longitudinal coordinate of every end is at most `L + 2`, the

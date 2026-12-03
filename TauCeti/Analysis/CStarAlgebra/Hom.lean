@@ -113,7 +113,7 @@ namespace StarAlgEquiv
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
 /-- A star-algebra equivalence between C⋆-algebras preserves the extended norm. -/
-theorem eNorm_map {F : Type*} [EquivLike F A B] [NonUnitalAlgEquivClass F ℂ A B]
+theorem eNorm_map {F : Type*} [EquivLike F A B] [AlgEquivClass F ℂ A B]
     [StarHomClass F A B] (φ : F) (a : A) : ‖φ a‖ₑ = ‖a‖ₑ := by
   simp only [eNorm_eq_nnNorm, StarAlgEquiv.nnNorm_map]
 

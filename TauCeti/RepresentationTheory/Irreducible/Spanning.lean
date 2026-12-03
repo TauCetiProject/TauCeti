@@ -51,8 +51,9 @@ theorem isIrreducible_map_of_span_range_eq_top {M k : Type*} [Monoid M] [Field k
     Representation.IsIrreducible
       (((Matrix.toLinAlgEquiv' (R := k) (n := n)).toAlgHom : Matrix n n k →* End k (n → k)).comp
         ((f.mapMatrix (m := n)).toMonoidHom.comp u)) :=
-  Matrix.toLinAlgEquiv'.toAlgHom.isIrreducible_toMonoidHom_comp_of_span_eq_top
-    Matrix.toLinAlgEquiv'.surjective ((f.mapMatrix (m := n)).toMonoidHom.comp u)
+  (Matrix.toLinAlgEquiv' (R := k) (n := n)).toAlgHom.isIrreducible_toMonoidHom_comp_of_span_eq_top
+    (Matrix.toLinAlgEquiv' (R := k) (n := n)).surjective
+    ((f.mapMatrix (m := n)).toMonoidHom.comp u)
     (Matrix.span_range_map_eq_top f hu)
 
 

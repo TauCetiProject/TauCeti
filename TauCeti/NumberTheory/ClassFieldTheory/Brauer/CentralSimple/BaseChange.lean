@@ -51,7 +51,7 @@ theorem brauerGroupEquivBr_baseChange (σ : L →ₐ[K] SeparableClosure K)
   -- the explicit model of `H²`, where `brauerGroupEquivBr` and `brRes` are both defined.
   let φ : AbsoluteGaloisGroup L →ₜ* AbsoluteGaloisGroup K :=
     (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
-      (absoluteGaloisGroupEquivFixingSubgroup K L σ)
+      (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom
   have h := brauerCohomologyEquiv_baseChange σ x
   rw [galoisResUnits_def, brauerCohomologyEquiv_apply, brauerCohomologyEquiv_apply] at h
   replace h := h.trans

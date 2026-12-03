@@ -85,13 +85,14 @@ Floer cylinder or strip, `F(w) = 0`, these zeros are the weak solutions of the F
 satisfies the Floer equation for `u = w + ξ` almost everywhere. On the cylinder, for periodic `w`,
 `J` of class `C^ℓ` and `Ks`, `Kt` of class `C^(ℓ+1)`, with `J(z, u z)² = -1`, elliptic regularity
 makes `u` of class `C^ℓ` (`TauCeti.SymplecticForm.contDiff_add_continuousValue_of_ae_floer`); on
-the strip it is not proved here. The Floer section is the map to which the implicit function
-theorem and the Sard–Smale theorem are applied in the transversality theory of Floer cylinders and
-strips. For a reference map with `F(w)` in `Lᵖ`, such as a pre-glued map, the Floer section plus the
-constant `F(w)` agrees with `ξ ↦ F(w + ξ)` on jets of differentiable sections, and has the same
-derivative. For any `c ∈ Lᵖ` representing `F(w)`, the zeros of `c + S` are exactly the `x` for which
-`w + ξ` is a weak solution of the Floer equation
-(`TauCeti.SymplecticForm.add_floerSection_eq_zero_iff`).
+the strip, for `w` of class `C^ℓ` on the open strip, it makes `u` of class `C^ℓ` on the open strip
+`ℝ × (0, 1)` (`TauCeti.SymplecticForm.contDiffOn_add_continuousValueIccExtend_of_ae_floer`). The
+Floer section is the map to which the implicit function theorem and the Sard–Smale theorem are
+applied in the transversality theory of Floer cylinders and strips. For a reference map with
+`F(w)` in `Lᵖ`, such as a pre-glued map, the Floer section plus the constant `F(w)` agrees with
+`ξ ↦ F(w + ξ)` on jets of differentiable sections, and has the same derivative. For any `c ∈ Lᵖ`
+representing `F(w)`, the zeros of `c + S` are exactly the `x` for which `w + ξ` is a weak solution
+of the Floer equation (`TauCeti.SymplecticForm.add_floerSection_eq_zero_iff`).
 
 **Zeros near an approximate solution.** On `W^{1,p}` of the cylinder, a right inverse `Q` of `D_w`
 is a right inverse of the derivative of the Floer section at `0`

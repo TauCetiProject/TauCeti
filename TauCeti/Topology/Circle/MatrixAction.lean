@@ -133,7 +133,7 @@ theorem coe_torusHomeomorph (A : GL (Fin 2) ℤ) : ⇑A.torusHomeomorph = Matrix
 continuous monomial self-map of the matrix. -/
 @[simp]
 theorem toContinuousMap_torusHomeomorph (A : GL (Fin 2) ℤ) :
-    (A.torusHomeomorph : C(Circle × Circle, Circle × Circle)) =
+    A.torusHomeomorph.toContinuousMap =
       (A : Matrix (Fin 2) (Fin 2) ℤ).torusContinuousMap :=
   (rfl)
 

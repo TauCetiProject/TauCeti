@@ -40,6 +40,12 @@ along `Λ'`.
   dimensions when the torus is replaced by a cover of odd degree, as for the twists of a double
   cover that are not pulled back from the torus
   (`TauCeti.even_finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker`).
+* **Covers of any finite degree.** If `Λ'` has finite index in `Λ`, then for `1 < p < ∞` the kernel
+  of the realization on `ℂ ⧸ Λ'` has, modulo `2`, the dimension of the sum over the sign characters
+  `χ` of `Λ` trivial on `Λ'` of the spaces of `C¹` solutions on the plane twisted by `χ`
+  (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_modEq_finsum`,
+  from `TauCeti.finrank_signTwisted_domRestrict_inf_modEq_finsum`). These are the kernels of the
+  realizations on `ℂ ⧸ Λ` of the operators twisted by the `χ`, in phase frames.
 
 As in the double cover file, the coefficients are given on each torus, with the relations between
 their lifts to the plane as hypotheses.
@@ -50,6 +56,9 @@ their lifts to the plane as hypotheses.
   cover forces an injective realization on the torus.
 * `TauCeti.finrank_ker_torusCauchyRiemannSobolevL_modEq_of_odd_index`: on a cover of odd degree
   the kernel has the dimension of the kernel on the torus modulo `2`.
+* `TauCeti.finrank_ker_torusCauchyRiemannSobolevL_modEq_finsum`: on a cover of any finite degree
+  the kernel has, modulo `2`, the total dimension of the twisted kernels on the torus over the sign
+  characters trivial on the cover.
 
 ## References
 
@@ -113,5 +122,40 @@ theorem finrank_ker_torusCauchyRiemannSobolevL_modEq_of_odd_index (hΛ : Λ' ≤
   rw [(kerTorusCauchyRiemannSobolevLEquiv A hν hμ hp).finrank_eq, e'.finrank_eq]
   exact finrank_signTwisted_inf_modEq_of_odd_index
     (fun g _ hv ↦ translate_mem_contDiffCauchyRiemannKernel_quotientMk ν μ g hv) hH
+
+omit [DiscreteTopology Λ] in
+/-- **The kernel on a finite cover.** Let `Λ' ⊆ Λ` have finite index, so that `ℂ ⧸ Λ'` is a finite
+cover of the torus `ℂ ⧸ Λ`, and let the coefficients `ν''`, `μ''` on `ℂ ⧸ Λ'` be pulled back from
+`ν`, `μ` on `ℂ ⧸ Λ`. For `1 < p < ∞`, the kernel of the realization of the pulled-back operator on
+`ℂ ⧸ Λ'` has, modulo `2`, the dimension of the sum, over the sign characters `χ` of `Λ` trivial on
+`Λ'`, of the spaces of `C¹` solutions of `∂bar v + ν v + μ conj v = 0` twisted by `χ`. The term of
+`χ = 0` is the kernel of the realization on `ℂ ⧸ Λ`
+(`TauCeti.kerTorusCauchyRiemannSobolevLEquiv`), and the term of `χ` is the kernel of the
+realization of the operator twisted by `χ` in a phase frame of `χ`
+(`TauCeti.kerTorusCauchyRiemannSobolevLEquivSignTwisted`). -/
+theorem finrank_ker_torusCauchyRiemannSobolevL_modEq_finsum (hΛ : Λ' ≤ Λ)
+    [(Λ'.addSubgroupOf Λ).FiniteIndex] (hν''_eq : ∀ z : ℂ, ν'' z = ν z)
+    (hμ''_eq : ∀ z : ℂ, μ'' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    finrank ℝ (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker ≡
+      ∑ᶠ χ ∈ {χ : Λ →+ ZMod 2 | χ.domRestrict (Λ'.addSubgroupOf Λ) = 0},
+        finrank ℝ ↥(signTwisted ℝ Λ.subtype χ ⊓
+          contDiffCauchyRiemannKernel (fun z : ℂ ↦ ν z) (fun z : ℂ ↦ μ z)) [MOD 2] := by
+  -- The periodic maps along `Λ'` are those along the subgroup `Λ' ∩ Λ` of `Λ`.
+  have hmap : (Λ'.addSubgroupOf Λ).map Λ.subtype = Λ' := by
+    rw [AddSubgroup.addSubgroupOf_map_subtype, inf_of_le_left hΛ]
+  have hsub : signTwisted ℝ Λ'.subtype 0 ⊓
+        contDiffCauchyRiemannKernel (fun z : ℂ ↦ ν z) (fun z : ℂ ↦ μ z) =
+      signTwisted ℝ (Λ.subtype.domRestrict (Λ'.addSubgroupOf Λ)) 0 ⊓
+        contDiffCauchyRiemannKernel (fun z : ℂ ↦ ν z) (fun z : ℂ ↦ μ z) := by
+    rw [← signTwisted_subtype_map_zero, hmap]
+  have e' := kerTorusCauchyRiemannSobolevLEquiv A' hν'' hμ'' hp
+  rw [funext hν''_eq, funext hμ''_eq] at e'
+  have e := e'.trans (LinearEquiv.ofEq _ _ hsub)
+  have : FiniteDimensional ℝ (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker :=
+    (isFredholm_torusCauchyRiemannSobolevL A' hν'' hμ'' p hp hp_top).finite_ker
+  have := Module.Finite.equiv e
+  rw [e.finrank_eq]
+  exact finrank_signTwisted_domRestrict_inf_modEq_finsum
+    (fun g _ hv ↦ translate_mem_contDiffCauchyRiemannKernel_quotientMk ν μ g hv) _ 0
 
 end TauCeti

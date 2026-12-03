@@ -148,6 +148,13 @@ theorem chartCkSeminorm_le_of_le (x : M)
   refine (chartCkSeminorm_le_iff x K k _ f (apply_nonneg _ _)).mpr fun m hm z hz ↦ ?_
   exact (chartCkSeminorm_le_iff x K l hl f (apply_nonneg _ _)).mp le_rfl m (hm.trans hkl) z hz
 
+/-- Enlarging the compact coordinate set can only increase the compact chart `C^k` seminorm. -/
+theorem chartCkSeminorm_mono (x : M)
+    {K L : TopologicalSpace.Compacts (extChartAt I x).target} (hKL : K ≤ L)
+    (k : ℕ) (hk : k ≤ n) :
+    chartCkSeminorm (F := F) x K k hk ≤ chartCkSeminorm x L k hk :=
+  Finset.sup_mono_fun fun m _ ↦ chartDerivativeSeminorm_mono x hKL m _
+
 /-- The compact chart `C^k` seminorm bounds every derivative seminorm of order at most `k`. -/
 theorem chartDerivativeSeminorm_le_chartCkSeminorm (x : M)
     (K : TopologicalSpace.Compacts (extChartAt I x).target) {m k : ℕ} (hm : m ≤ n) (hk : k ≤ n)

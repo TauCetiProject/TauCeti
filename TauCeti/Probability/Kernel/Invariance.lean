@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Kernel.PMF
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
 # Invariant measures and detailed balance for kernels
@@ -58,6 +59,8 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
 * `ProbabilityTheory.Kernel.Invariant.sum_sum_mul_measureReal_right` and
   `ProbabilityTheory.Kernel.sum_sum_mul_measureReal_left`: weighted sums over the transitions
   of an invariant measure and of a Markov kernel.
+* `ProbabilityTheory.Kernel.isReversible_iff_map_swap_compProd_eq`: detailed balance as
+  symmetry of the two-time law under exchanging coordinates.
 * `ProbabilityTheory.Kernel.isReversible_iff_on_disjoint`: detailed balance can be checked on
   disjoint measurable sets.
 * `ProbabilityTheory.Kernel.Invariant.compProd_prod_compl_comm`: for an invariant finite measure
@@ -65,6 +68,8 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   set the same mass as the transitions into it.
 * `ProbabilityTheory.Kernel.isReversible_iff_singleton`: detailed balance as equality of the
   two directed fluxes between each pair of states.
+* `ProbabilityTheory.Kernel.IsReversible.pow`: on a countable space, detailed balance passes to
+  every power of the kernel.
 * `ProbabilityTheory.Kernel.invariant_deterministic_equiv_iff`: the deterministic kernel of a
   bijection leaves a measure invariant exactly when the bijection preserves the singleton masses.
 * `ProbabilityTheory.Kernel.isReversible_deterministic_iff`: a deterministic kernel satisfies
@@ -133,6 +138,16 @@ theorem invariant_iff_of_apply_eq_smul_dirac_add_smul {κ η : Kernel α α} {a 
     _ ↔ (κ ∘ₘ μ) s = μ s := by
         rw [ENNReal.add_right_inj (ENNReal.mul_ne_top ha (measure_ne_top μ s)),
           ENNReal.mul_right_inj hb hb']
+
+/-- Detailed balance for a finite kernel is equivalent to symmetry of its two-time law.
+No standard Borel or measurable-singleton assumption is needed. -/
+theorem isReversible_iff_map_swap_compProd_eq {κ : Kernel α α} [IsFiniteKernel κ]
+    {π : Measure α} [IsFiniteMeasure π] :
+    κ.IsReversible π ↔ (π ⊗ₘ κ).map Prod.swap = π ⊗ₘ κ := by
+  rw [IsReversible, Measure.ext_prod_iff]
+  refine forall₂_congr fun A B => forall₂_congr fun hA hB => ?_
+  rw [Measure.map_apply measurable_swap (hA.prod hB), Set.preimage_swap_prod,
+    Measure.compProd_apply_prod hB hA, Measure.compProd_apply_prod hA hB, eq_comm]
 
 /-- A kernel is reversible if and only if it satisfies detailed balance between disjoint
 measurable sets. This criterion applies to any reference measure. -/
@@ -211,6 +226,33 @@ theorem isReversible_iff_singleton {κ : Kernel α α} {π : Measure α} :
   · rw [hflux, hflux, tsum_comm]
     refine tsum_congr fun y => tsum_congr fun x => ?_
     by_cases hx : x ∈ A <;> by_cases hy : y ∈ B <;> simp [hx, hy, h y x]
+
+/-- On a countable space, every power of a kernel satisfying detailed balance with respect to a
+measure satisfies detailed balance with respect to the same measure. Neither finiteness of the
+measure nor the Markov property of the kernel is needed. -/
+theorem IsReversible.pow {κ : Kernel α α} {π : Measure α} (h : κ.IsReversible π) (n : ℕ) :
+    (κ ^ n).IsReversible π := by
+  rw [isReversible_iff_singleton] at h ⊢
+  induction n with
+  | zero =>
+    intro x y
+    rcases eq_or_ne x y with rfl | hxy
+    · rfl
+    · simp [hxy, hxy.symm]
+  | succ n ih =>
+    intro x y
+    -- Split `n + 1` steps as `n` steps followed by one step from `x`, and as one step followed
+    -- by `n` steps from `y`; detailed balance moves the weight `π` across both factors.
+    rw [pow_succ_apply_eq_lintegral _ _ _ (measurableSet_singleton y), Nat.add_comm n 1,
+      pow_add_apply_eq_lintegral _ _ _ _ (measurableSet_singleton x), pow_one,
+      lintegral_countable', lintegral_countable', ← ENNReal.tsum_mul_left,
+      ← ENNReal.tsum_mul_left]
+    refine tsum_congr fun z => ?_
+    calc π {x} * (κ z {y} * (κ ^ n) x {z}) = κ z {y} * (π {x} * (κ ^ n) x {z}) := by ring
+      _ = κ z {y} * (π {z} * (κ ^ n) z {x}) := by rw [ih x z]
+      _ = (κ ^ n) z {x} * (π {z} * κ z {y}) := by ring
+      _ = (κ ^ n) z {x} * (π {y} * κ y {z}) := by rw [h z y]
+      _ = π {y} * ((κ ^ n) z {x} * κ y {z}) := by ring
 
 /-- On a countable space, the deterministic kernel of a bijection `e` leaves `π` invariant exactly
 when `e` preserves the singleton masses, `π {e x} = π {x}` for every state `x`. -/

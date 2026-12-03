@@ -72,7 +72,7 @@ theorem norm_siegelFunction_le (r : Fin 2 → ℝ) {τ : ℂ} (hτ : 0 < τ.im) 
   rw [siegelFunction_eq_qTheta, norm_mul, norm_mul, norm_neg, hB, hph, mul_one]
   refine (mul_le_mul_of_nonneg_left ((norm_qTheta_le hq _).trans_eq ?_) (by positivity)).trans_eq
     (mul_assoc _ _ _).symm
-  rw [UpperHalfPlane.norm_exp_two_pi_I_mul_add, Real.rpow_add hA, Real.rpow_sub hA,
+  rw [UpperHalfPlane.norm_exp_two_pi_I_mul_add_ofReal, Real.rpow_add hA, Real.rpow_sub hA,
     Real.rpow_one]
   congr 2
   field_simp
@@ -89,7 +89,7 @@ theorem norm_siegelFunction_le_exp (r : Fin 2 → ℝ) {τ : ℂ} (hτ : 0 < τ.
   -- `|1 - w| ≤ 1 + |w| ≤ e^{|w|}`, and `A^a + (A^{1+a} + A^{1-a}) / (1 - A)` simplifies.
   have hw : ‖1 - cexp (2 * π * I * (r 0 * τ + r 1))‖ ≤ Real.exp (A ^ r 0) := by
     refine (norm_sub_le _ _).trans ?_
-    rw [norm_one, UpperHalfPlane.norm_exp_two_pi_I_mul_add, add_comm]
+    rw [norm_one, UpperHalfPlane.norm_exp_two_pi_I_mul_add_ofReal, add_comm]
     exact Real.add_one_le_exp _
   have hsum : A ^ r 0 + (A ^ (1 + r 0) + A ^ (1 - r 0)) / (1 - A) =
       (A ^ r 0 + A ^ (1 - r 0)) / (1 - A) := by

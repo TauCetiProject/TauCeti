@@ -141,7 +141,7 @@ theorem mfderiv_flowOf_hamiltonianVectorField_of_mlieDerivForm_eq {t : ℝ} {x :
     rw [SmoothBundleForm.eval₂_apply, ← mpullback_apply_pair,
       mpullback_flowOf_apply_eq_exp_smul_of_forall_mem_uIcc hZ hx
         (fun _ _ ↦ σ.mdifferentiable _) hZσ, SmoothForm.eval₂_smul,
-      SmoothBundleForm.eval₂_apply, ContinuousAlternatingMap.smul_apply]
+      SmoothBundleForm.eval₂_apply, _root_.smul_apply]
   -- `dF ∘ dφₜ = dF` at `x`, since `F ∘ φₜ = F + t` near `x`.
   have hF : mvfderiv I (F ∘ flowOf Z t) x = mvfderiv I (fun y ↦ F y + t) x :=
     Filter.EventuallyEq.mvfderiv_eq hFt

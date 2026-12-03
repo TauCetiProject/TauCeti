@@ -80,7 +80,8 @@ homology. -/
 theorem trace_homologyMap_eq_trace_singularHomologyMap
     (hl : l.IsSimplicialApproximation h) (hS : S ≫ orderedSimplicialChainComplexMap R l = 𝟙 _)
     {a : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex}
-    {φ : C(Realization K, Realization K)} (ha : a.IsSimplicialApproximation (φ.comp h)) (n : ℕ) :
+    {φ : C(Realization K, Realization K)}
+    (ha : a.IsSimplicialApproximation (φ.comp h.toContinuousMap)) (n : ℕ) :
     LinearMap.trace R _
         (HomologicalComplex.homologyMap (S ≫ orderedSimplicialChainComplexMap R a) n).hom =
       LinearMap.trace R _ (φ.singularHomologyMap R n) := by
@@ -109,7 +110,8 @@ the Lefschetz number of `φ`. -/
 theorem finsum_neg_one_pow_trace_eq_lefschetzNumber [Finite (TauCeti.SetLike.Face K)]
     (hl : l.IsSimplicialApproximation h) (hS : S ≫ orderedSimplicialChainComplexMap k l = 𝟙 _)
     {a : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex}
-    {φ : C(Realization K, Realization K)} (ha : a.IsSimplicialApproximation (φ.comp h)) :
+    {φ : C(Realization K, Realization K)}
+    (ha : a.IsSimplicialApproximation (φ.comp h.toContinuousMap)) :
     ∑ᶠ n : ℕ, (-1 : k) ^ n *
         LinearMap.trace k _ ((S ≫ orderedSimplicialChainComplexMap k a).f n).hom =
       φ.lefschetzNumber k := by
@@ -156,7 +158,7 @@ theorem finsum_neg_one_pow_trace_iteratedSubdivision_eq_lefschetzNumber
       K.toPreAbstractSimplicialComplex}
     {φ : C(Realization K, Realization K)}
     (ha : a.IsSimplicialApproximation
-      (φ.comp (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r))) :
+      (φ.comp (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r).toContinuousMap)) :
     ∑ᶠ n : ℕ, (-1 : k) ^ n * LinearMap.trace k _
         (((iteratedSubdivisionHomotopyEquiv K k r).hom ≫
           orderedSimplicialChainComplexMap k a).f n).hom =

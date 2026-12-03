@@ -17,8 +17,8 @@ Given a square matrix `A : Matrix n n R` and a decidable predicate `p : n → Pr
 and replaces all other rows by the corresponding rows of the identity matrix `1`.
 
 Reindexing along `Equiv.sumCompl p : {i // p i} ⊕ {i // ¬ p i} ≃ n` puts `rowPad p A` in block
-upper-triangular form `fromBlocks (A.toSquareBlockProp p) (A.toBlock p (fun i ↦ ¬ p i)) 0 1`, so
-its determinant equals the principal minor `(A.toSquareBlockProp p).det` (`Matrix.det_rowPad`).
+upper-triangular form `fromBlocks (A.toBlock p p) (A.toBlock p (fun i ↦ ¬ p i)) 0 1`, so
+its determinant equals the principal minor `(A.toBlock p p).det` (`Matrix.det_rowPad`).
 When `n = Fin m` and `p i := i.val < j` (`j ≤ m`), this recovers the leading minor of order `j`
 (`Matrix.det_rowPad_lt`).
 
@@ -126,13 +126,13 @@ theorem map_rowPad {S F : Type*} [Zero S] [One S] [FunLike F R S] [ZeroHomClass 
     · simp [hi, hij]
 
 /-- Reindexing `rowPad p A` along `Equiv.sumCompl p : {i // p i} ⊕ {i // ¬ p i} ≃ n` yields a
-block upper-triangular matrix with top-left block `A.toSquareBlockProp p` and bottom-right block
+block upper-triangular matrix with top-left block `A.toBlock p p` and bottom-right block
 `1`. -/
 theorem submatrix_rowPad_sumCompl (p : n → Prop) [DecidablePred p] (A : Matrix n n R) :
     (rowPad p A).submatrix (Equiv.sumCompl p) (Equiv.sumCompl p) =
-      fromBlocks (A.toSquareBlockProp p) (A.toBlock p (fun i ↦ ¬ p i)) 0 1 := by
+      fromBlocks (A.toBlock p p) (A.toBlock p (fun i ↦ ¬ p i)) 0 1 := by
   ext (i | i) (j | j)
-  · simp [i.property, toSquareBlockProp_def]
+  · simp [i.property]
   · simp [i.property, toBlock]
   · have hne : (i : n) ≠ (j : n) := fun h ↦ i.property (h ▸ j.property)
     simp [i.property, hne]
@@ -181,10 +181,10 @@ section Determinant
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
 /-- **Determinant of a row-padded matrix**: replacing every row `i` with `¬ p i` by the
-corresponding row of `1` leaves the principal minor `(A.toSquareBlockProp p).det`. -/
+corresponding row of `1` leaves the principal minor `(A.toBlock p p).det`. -/
 @[simp]
 theorem det_rowPad (p : n → Prop) [DecidablePred p] (A : Matrix n n R) :
-    (rowPad p A).det = (A.toSquareBlockProp p).det := by
+    (rowPad p A).det = (A.toBlock p p).det := by
   rw [← det_submatrix_equiv_self (Equiv.sumCompl p), submatrix_rowPad_sumCompl,
     det_fromBlocks_zero₂₁, det_one, mul_one]
 
@@ -195,17 +195,17 @@ theorem det_rowPad_lt {m j : ℕ} (hj : j ≤ m) (A : Matrix (Fin m) (Fin m) R) 
       (A.submatrix (Fin.castLE hj) (Fin.castLE hj)).det :=
   (det_rowPad _ A).trans (det_submatrix_castLE_eq_det_toSquareBlockProp A hj).symm
 
-/-- `rowPad p A` is invertible if and only if the principal minor `(A.toSquareBlockProp p).det`
+/-- `rowPad p A` is invertible if and only if the principal minor `(A.toBlock p p).det`
 is a unit. -/
 theorem isUnit_rowPad_iff (p : n → Prop) [DecidablePred p] (A : Matrix n n R) :
-    IsUnit (rowPad p A) ↔ IsUnit (A.toSquareBlockProp p).det := by
+    IsUnit (rowPad p A) ↔ IsUnit (A.toBlock p p).det := by
   rw [isUnit_iff_isUnit_det, det_rowPad]
 
-/-- If the principal minor `(A.toSquareBlockProp p).det` is a unit and `¬ p b`, then a vector `v`
+/-- If the principal minor `(A.toBlock p p).det` is a unit and `¬ p b`, then a vector `v`
 with `(A *ᵥ v) i = 0` for `p i` and `v i = (1 : Matrix n n R).col b i` for `¬ p i` equals column
 `b` of `(rowPad p A)⁻¹`. -/
 theorem col_inv_rowPad_eq_of_mulVec_eq_zero {p : n → Prop} [DecidablePred p] {A : Matrix n n R}
-    (hdet : IsUnit (A.toSquareBlockProp p).det) {b : n} (hb : ¬ p b) {v : n → R}
+    (hdet : IsUnit (A.toBlock p p).det) {b : n} (hb : ¬ p b) {v : n → R}
     (hpos : ∀ i, p i → (A *ᵥ v) i = 0) (hneg : ∀ i, ¬ p i → v i = (1 : Matrix n n R).col b i) :
     (rowPad p A)⁻¹.col b = v := by
   have hmul : rowPad p A *ᵥ v = Pi.single b 1 := by

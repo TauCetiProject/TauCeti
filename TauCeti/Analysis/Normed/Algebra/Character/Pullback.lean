@@ -204,8 +204,7 @@ theorem characterSpaceHomeomorph_symm (e : A ≃ₐ[𝕜] B) :
 
 @[simp]
 theorem coe_characterSpaceHomeomorph (e : A ≃ₐ[𝕜] B) :
-    (e.characterSpaceHomeomorph : C(characterSpace 𝕜 B, characterSpace 𝕜 A)) =
-      e.toAlgHom.characterPullback := by
+    e.characterSpaceHomeomorph.toContinuousMap = e.toAlgHom.characterPullback := by
   ext φ a
   simp
 

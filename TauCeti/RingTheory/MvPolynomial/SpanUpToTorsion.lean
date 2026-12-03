@@ -83,10 +83,11 @@ theorem exists_finset_smul_mem_span_of_isDomain {A σ : Type*} [CommRing A] [IsD
   · rw [Finset.coe_image]
     exact Set.image_subset_iff.mpr hs
   have hx' : e.symm x ∈ K :=
-    Submodule.mem_comap.mpr (by simpa only [LinearEquiv.coe_coe, e.apply_symm_apply] using hx)
+    Submodule.mem_comap.mpr (by simpa only [LinearEquiv.coe_toLinearMap, e.apply_symm_apply]
+        using hx)
   obtain ⟨b, hb, hbx⟩ := hspan (e.symm x) hx'
   have himage := Submodule.apply_mem_span_image_of_mem_span e.toLinearMap hbx
-  rw [LinearEquiv.coe_coe, LinearMapClass.map_smul_of_tower, e.apply_symm_apply,
+  rw [LinearEquiv.coe_toLinearMap, LinearMapClass.map_smul_of_tower, e.apply_symm_apply,
     ← Finset.coe_image, Ideal.submodule_span_eq] at himage
   exact ⟨b, nonZeroDivisors.ne_zero hb, himage⟩
 

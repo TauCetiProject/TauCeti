@@ -77,8 +77,10 @@ cohomology of a cover to `H¹(B; Z¹/Λ)` is injective. So the Lagrangian class 
 `IsLagrangianTorusFibration.exists_periodTorusBundle_iff_primitiveCechClass_eq_zero`).
 
 This file treats fibrations having a smooth section, which serves as the reference for the local
-Lagrangian sections; the general torsor cocycle and the comparison with the Chern class are not
-treated here.
+Lagrangian sections. The general torsor cocycle, for fibrations without a section, is in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Torsor`, and its class in
+`H¹(B; Z¹/Λ)` in `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.CechClass`;
+the comparison with the Chern class is not treated here.
 
 ## Main results
 
@@ -147,7 +149,7 @@ include hsm in
 /-- **A smooth section is locally the section moved by a one-form `a`**: near every point `b`, a
 smooth section `s'` is `Φ_s ∘ a` for a smooth one-form `a` on `B` whose exterior derivative is
 `s^* σ - s'^* σ` near `b`. -/
-private theorem exists_eventually_sectionMapGraph_eq {s' : B → M} (hs'm : ContMDiff J I ∞ s')
+theorem exists_eventually_sectionMapGraph_eq {s' : B → M} (hs'm : ContMDiff J I ∞ s')
     (hs' : ∀ b, π (s' b) = b) (b : B) :
     ∃ a : SmoothForm J B ℝ 1, ∀ᶠ y in 𝓝 b, h.sectionMapGraph hσc hs a y = s' y ∧
       (mextDerivₗ J 1 a).val y =

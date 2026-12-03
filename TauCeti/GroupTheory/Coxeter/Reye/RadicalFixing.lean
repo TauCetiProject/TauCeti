@@ -258,7 +258,7 @@ theorem range_reyeShear : reyeShear.range = reyeSymplecticReduction.ker := by
     refine ⟨Multiplicative.ofAdd ((LinearMap.ker (polarBilin reyeQuadratic)).liftQ ℓ₀ hℓ₀), ?_⟩
     refine Subtype.ext <| Subtype.ext <| LinearEquiv.ext fun x ↦ ?_
     rw [reyeShear_apply, toAdd_ofAdd, Submodule.liftQ_apply]
-    simp only [ℓ₀, LinearMap.comp_apply, LinearMap.sub_apply, LinearEquiv.coe_coe,
+    simp only [ℓ₀, LinearMap.comp_apply, LinearMap.sub_apply, LinearEquiv.coe_toLinearMap,
       LinearMap.id_apply, LinearMap.proj_apply]
     rw [← hdisp, add_sub_cancel]
 
@@ -282,7 +282,7 @@ theorem mul_reyeShear_mul_inv (g : reyeRadicalFixingSubgroup)
       reyeRadicalU = reyeRadicalU :=
     reyeRadicalFixingSubgroup_apply_of_mem_ker g reyeRadicalU_mem_ker_polarBilin
   refine Subtype.ext <| Subtype.ext <| LinearEquiv.ext fun x ↦ ?_
-  rw [← map_inv, reyeShear_apply, toAdd_ofAdd, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [← map_inv, reyeShear_apply, toAdd_ofAdd, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     reyeSymplecticReduction_apply_mk]
   simp [mul_apply_eq_comp, hGu]
 

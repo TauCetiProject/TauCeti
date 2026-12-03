@@ -299,7 +299,7 @@ theorem exists_skewProd_eq_iff {M₂ : Type*} [AddCommGroup M₂] [Module R M₂
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨e₁, e₂, f, rfl⟩
     ext ⟨x, y⟩
-    simp only [Submodule.mem_map, LinearMap.mem_range, LinearMap.inr_apply, coe_coe,
+    simp only [Submodule.mem_map, LinearMap.mem_range, LinearMap.inr_apply, coe_toLinearMap,
       skewProd_apply, map_zero, add_zero, exists_exists_eq_and, Prod.mk.injEq]
     exact ⟨fun ⟨_, hx, _⟩ ↦ ⟨y, hx, rfl⟩, fun ⟨_, hx, hy⟩ ↦
       ⟨e₂.symm y, hx, by simp [← hy]⟩⟩
@@ -603,7 +603,7 @@ theorem map_antidiagDiagEquiv_range_inl :
   simp only [mem_map, mem_range, inl_apply, mem_graph_iff, LinearMap.neg_apply, id_apply]
   refine ⟨?_, fun h ↦ ⟨(a, 0), ⟨a, rfl⟩, by simp [h]⟩⟩
   rintro ⟨_, ⟨x, rfl⟩, h⟩
-  simp only [LinearEquiv.coe_coe, antidiagDiagEquiv_apply, add_zero, zero_sub,
+  simp only [LinearEquiv.coe_toLinearMap, antidiagDiagEquiv_apply, add_zero, zero_sub,
     Prod.mk.injEq] at h
   rw [← h.1, ← h.2]
 
@@ -615,7 +615,7 @@ theorem map_antidiagDiagEquiv_range_inr :
   simp only [mem_map, mem_range, inr_apply, mem_graph_iff, id_apply]
   refine ⟨?_, fun h ↦ ⟨(0, a), ⟨a, rfl⟩, by simp [h]⟩⟩
   rintro ⟨_, ⟨x, rfl⟩, h⟩
-  simp only [LinearEquiv.coe_coe, antidiagDiagEquiv_apply, zero_add, sub_zero,
+  simp only [LinearEquiv.coe_toLinearMap, antidiagDiagEquiv_apply, zero_add, sub_zero,
     Prod.mk.injEq] at h
   rw [← h.1, ← h.2]
 
@@ -863,7 +863,7 @@ theorem surjective_coprod_neg_comm (h : Function.Surjective (α.coprod (-β))) :
   obtain ⟨w, hw⟩ := h (-z)
   refine ⟨LinearEquiv.prodComm R X Y w, ?_⟩
   have hw' := LinearMap.congr_fun (coprod_neg_comp_prodComm α β) w
-  simp only [coe_comp, LinearEquiv.coe_coe, Function.comp_apply, LinearMap.neg_apply] at hw'
+  simp only [coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearMap.neg_apply] at hw'
   rw [hw', hw, neg_neg]
 
 section Assoc

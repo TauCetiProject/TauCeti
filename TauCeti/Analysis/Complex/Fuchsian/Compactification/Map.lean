@@ -58,7 +58,7 @@ theorem compactifiedQuotientMap_self :
   funext x
   cases x with
   | ofQuotient p =>
-      induction p using Quotient.inductionOn' with
+      induction p using Quotient.inductionOn with
       | h z => simp
   | ofCusp C => simp
 
@@ -70,7 +70,7 @@ theorem compactifiedQuotientMap_compactifiedQuotientMap (h : Δ ≤ Γ) (k : Γ 
       compactifiedQuotientMap (h.trans k) x := by
   cases x with
   | ofQuotient p =>
-      induction p using Quotient.inductionOn' with
+      induction p using Quotient.inductionOn with
       | h z => simp
   | ofCusp C => simp
 

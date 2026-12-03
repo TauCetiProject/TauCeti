@@ -56,6 +56,8 @@ integral is restated with its Jacobian computed: substituting `z = c • z'` con
 * `MeasureTheory.Measure.map_mul_pi_addHaar_eq_smul`: the image of an additive Haar measure on
   `ℝ^ι` under `x ↦ (cᵢ xᵢ)ᵢ` is the measure scaled by `|∏ᵢ cᵢ|⁻¹`.
 * `TauCeti.integral_comp_mul_pi`: `∫ x, F (fun i ↦ cᵢ xᵢ) = |∏ᵢ cᵢ|⁻¹ • ∫ y, F y` on `ℝ^ι`.
+* `TauCeti.integral_inv_pow_finrank_smul_comp_inv_smul`: for `ε > 0` the dilation `k_ε` has the
+  same integral as `k`.
 * `TauCeti.integral_comp_inv_smul_smul`: the average of a function against the dilation
   `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` of a kernel is the average of its rescaling `g (ε • ·)` against `k`.
 * `MeasureTheory.Integrable.inv_pow_finrank_smul_comp_inv_smul`: the dilation `k_ε` of an
@@ -130,7 +132,7 @@ private theorem mul_pi_eq_toLin'_diagonal {ι : Type*} [Fintype ι] [DecidableEq
 /-- The determinant of multiplying the `i`-th coordinate of `ℝ^ι` by `cᵢ` is `∏ᵢ cᵢ`. -/
 private theorem det_toLin'_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι] (c : ι → ℝ) :
     LinearMap.det (Matrix.toLin' (Matrix.diagonal c)) = ∏ i, c i := by
-  rw [LinearMap.det_toLin', Matrix.det_diagonal]
+  rw [Matrix.toLin'_apply', Matrix.det_mulVecLin, Matrix.det_diagonal]
 
 /-- **Rescaling the coordinates of `ℝ^ι`.** The image of an additive Haar measure under the
 map multiplying the `i`-th coordinate by `cᵢ ≠ 0` is the measure scaled by `|∏ᵢ cᵢ|⁻¹`. -/
@@ -207,6 +209,14 @@ variable [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
   {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V]
   [IsScalarTower ℝ 𝕜 V]
 
+omit [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
+/-- **Dilations preserve integrals.** For `ε > 0`, the dilation `y ↦ ε⁻ᵈ • g (ε⁻¹ • y)` of a
+function `g` has the same integral as `g`. -/
+theorem integral_inv_pow_finrank_smul_comp_inv_smul {ε : ℝ} (hε : 0 < ε) (g : E → V) :
+    ∫ y, (ε ^ finrank ℝ E)⁻¹ • g (ε⁻¹ • y) ∂μ = ∫ y, g y ∂μ := by
+  rw [integral_smul, Measure.integral_comp_inv_smul_of_nonneg μ g hε.le,
+    inv_smul_smul₀ (pow_ne_zero _ hε.ne')]
+
 /-- **Rescaling an average against a dilated kernel.** For `ε > 0`, the average of `g` against
 the dilation `ε⁻ᵈ k(ε⁻¹ • y)` of a kernel `k` is the average of `z ↦ g (ε • z)` against `k`. -/
 theorem integral_comp_inv_smul_smul {ε : ℝ} (hε : 0 < ε) (k : E → 𝕜) (g : E → V) :
@@ -216,8 +226,7 @@ theorem integral_comp_inv_smul_smul {ε : ℝ} (hε : 0 < ε) (k : E → 𝕜) (
       ((ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) • g y = (ε ^ finrank ℝ E)⁻¹ • G (ε⁻¹ • y) := by
     simp only [G, smul_assoc, smul_inv_smul₀ hε.ne']
   simp_rw [h]
-  rw [integral_smul, Measure.integral_comp_inv_smul_of_nonneg μ G hε.le,
-    inv_smul_smul₀ (pow_ne_zero _ hε.ne')]
+  exact integral_inv_pow_finrank_smul_comp_inv_smul hε G
 
 omit [MeasurableSpace E] [BorelSpace E] [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
 /-- On a zero-dimensional space every dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of `k` is `k` itself. -/

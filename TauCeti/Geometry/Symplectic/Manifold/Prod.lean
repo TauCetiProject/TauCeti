@@ -45,6 +45,8 @@ Neither nondegeneracy nor finite dimensionality is needed.
   respectively symplectic, factors give a closed, respectively symplectic, product.
 * `TauCeti.SmoothTwoForm.mpullback_prodMap_prod`: the pullback of the product form along a product
   map is the product of the pullbacks.
+* `TauCeti.SmoothTwoForm.mpullback_prodComm_prod`: the pullback of the product form along the swap
+  of the factors is the product form in the other order.
 * `TauCeti.SmoothTwoForm.volumeForm_prod_apply_append`: the volume form of the product form is the
   product of the volume forms of the factors.
 
@@ -88,7 +90,7 @@ theorem prod_apply (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (p : M × N
       σ.val p.1 (fun i ↦ (Manifold.tangentSpaceProdEquiv p (v i)).1) +
         τ.val p.2 (fun i ↦ (Manifold.tangentSpaceProdEquiv p (v i)).2) := by
   simp only [Manifold.tangentSpaceProdEquiv_apply, prod_def, SmoothForm.add_toRoughForm,
-    Pi.add_apply, ContinuousAlternatingMap.add_apply, SmoothForm.mpullback_apply, mfderiv_fst,
+    Pi.add_apply, _root_.add_apply, SmoothForm.mpullback_apply, mfderiv_fst,
     mfderiv_snd]
   -- The projections act on product tangent vectors through the identity identification.
   rfl
@@ -104,7 +106,7 @@ theorem prod_toRoughForm_apply (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N)
         (Manifold.tangentSpaceProdEquiv p).toContinuousLinearMap := by
   ext v
   rw [prod_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
+    _root_.add_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply]
   -- The projections act on product tangent vectors through the identity identification.
   congr 1
@@ -222,6 +224,16 @@ theorem mpullback_prodMap_prod {E₀ H₀ M₀ F₀ H₀' N₀ : Type*}
   rw [prod_def, prod_def, map_add, SmoothForm.mpullback_prodMap_mpullback_fst hf hg,
     SmoothForm.mpullback_prodMap_mpullback_snd hf hg]
 
+/-- **Exchanging the factors of a product form.** The swap `M × N → N × M` pulls the product form
+`pr₁*τ + pr₂*σ` on `N × M` back to the product form `pr₁*σ + pr₂*τ` on `M × N`. -/
+theorem mpullback_prodComm_prod (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
+    SmoothForm.mpullback (Diffeomorph.prodComm I J M N ∞)
+        (Diffeomorph.prodComm I J M N ∞).contMDiff (prod τ σ) =
+      prod σ τ := by
+  simp only [prod_def, map_add, ← LinearMap.comp_apply, ← SmoothForm.mpullback_comp,
+    Diffeomorph.coe_prodComm, Function.comp_def, Prod.fst_swap, Prod.snd_swap]
+  exact add_comm _ _
+
 /-- **The volume form of a product.** For two-forms `σ` on `M` and `τ` on `N`, the volume form
 `(σ ⊕ τ)^(n + m) / (n + m)!` of the product form takes the value `(σⁿ / n!)(u) · (τᵐ / m!)(w)` on
 the tangent vectors `(u₁, 0), …, (u₂ₙ, 0), (0, w₁), …, (0, w₂ₘ)`. Neither form needs to be
@@ -238,8 +250,8 @@ theorem volumeForm_prod_apply_append {n m : ℕ} (σ : SmoothTwoForm I M) (τ : 
         (Fin.cast (Nat.mul_add 2 n m) r) := by
     funext r
     exact (Manifold.tangentSpaceProdEquiv p).apply_symm_apply _
-  rw [volumeForm_apply, volumeForm_apply, volumeForm_apply, ContinuousAlternatingMap.smul_apply,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  rw [volumeForm_apply, volumeForm_apply, volumeForm_apply, _root_.smul_apply,
+    _root_.smul_apply, _root_.smul_apply, smul_eq_mul,
     smul_eq_mul, smul_eq_mul, prod_toRoughForm_apply,
     ← ContinuousAlternatingMap.wedgePow_compContinuousLinearMap,
     ContinuousAlternatingMap.compContinuousLinearMap_apply, hfam]

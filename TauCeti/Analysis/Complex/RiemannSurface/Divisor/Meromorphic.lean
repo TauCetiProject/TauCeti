@@ -182,7 +182,7 @@ theorem _root_.TauCeti.RiemannSurface.MeromorphicFunction.exists_order_eq_neg_of
     rw [LinearMap.finrank_range_of_inj (toMeromorphic_injective D),
       LinearMap.finrank_range_of_inj (toMeromorphic_injective E)] at this
     omega
-  obtain ⟨f, hfE, hfD⟩ := IsConcreteLE.not_le_iff_exists.mp hlt
+  obtain ⟨f, hfE, hfD⟩ := not_le_iff_exists_mem_notMem.mp hlt
   rw [mem_range_toMeromorphic_iff] at hfE hfD
   push Not at hfD
   obtain ⟨y, hy⟩ := hfD

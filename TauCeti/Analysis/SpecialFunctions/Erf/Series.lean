@@ -102,8 +102,7 @@ theorem ofReal_erf_eq_mul_tricomiIncompleteGamma (x : ℝ) :
     have hrec := Complex.tricomiIncompleteGamma_eq_mul_tricomiIncompleteGamma_add_one
       (1 / 2) ((y : ℂ) ^ 2)
     have hΓ : Complex.Gamma (1 / 2 + 1) = ((√π / 2 : ℝ) : ℂ) := by
-      have hcast : (1 / 2 + 1 : ℂ) = (((1 / 2 : ℝ) + 1 : ℝ) : ℂ) := by push_cast; ring
-      rw [hcast, Complex.Gamma_ofReal, Real.Gamma_add_one (by norm_num), Real.Gamma_one_half_eq]
+      rw [Complex.Gamma_add_one _ (by norm_num), Complex.Gamma_one_half_eq_sqrt]
       push_cast
       ring
     have hπ : (√π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
@@ -131,15 +130,12 @@ theorem hasSum_erf (x : ℝ) :
   have h := (Complex.hasSum_tricomiIncompleteGamma_of_ne_neg_natCast ha ((x : ℂ) ^ 2)).mul_left
     (x : ℂ)
   rw [← ofReal_erf_eq_mul_tricomiIncompleteGamma x] at h
-  have hΓ : Complex.Gamma (1 / 2) = (√π : ℂ) := by
-    have hcast : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by norm_num
-    rw [hcast, Complex.Gamma_ofReal, Real.Gamma_one_half_eq]
   have hπ : (√π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
   refine Complex.hasSum_ofReal.mp (h.congr_fun fun n => ?_)
   have hn : (2 * (n : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (2 * n)
   have h12 : (1 / 2 : ℂ) + n = (2 * (n : ℂ) + 1) / 2 := by ring
   have hnf : ((n ! : ℂ)) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  rw [hΓ, h12]
+  rw [Complex.Gamma_one_half_eq_sqrt, h12]
   push_cast
   rw [neg_pow ((x : ℂ) ^ 2) n, ← pow_mul, pow_succ]
   field_simp

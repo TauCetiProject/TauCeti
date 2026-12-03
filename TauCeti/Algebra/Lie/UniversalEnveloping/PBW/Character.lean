@@ -215,7 +215,7 @@ private theorem _root_.UniversalEnvelopingAlgebra.characterForm_map_incl
           complementMonomial (A := (A : Submodule R L)) bA α' * map R B.incl 1 := by
         rw [map_one, mul_one, complementMonomial, Basis.pbwBasis_apply, map_pbwMonomial]
         simp only [pbwMonomial_def, List.map_map, Function.comp_def, LieSubalgebra.coe_incl]
-      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
         Basis.repr_self, Finsupp.lapply_apply, Finsupp.single_apply]
       rw [hmon, _root_.UniversalEnvelopingAlgebra.characterForm_complementMonomial_mul, map_one]
   exact LinearMap.congr_fun hlin y
@@ -257,11 +257,11 @@ private theorem characterForm_single_ι_add_algebraMap (j : ιA) (w : A) (r : R)
         Finsupp.lapply j ∘ₗ bA.repr.toLinearMap :=
     bA.ext fun i ↦ by
       simp only [LinearMap.comp_apply, Submodule.subtype_apply, LieHom.coe_toLinearMap,
-        characterForm_ι_basis, LinearEquiv.coe_coe, Basis.repr_self, Finsupp.lapply_apply]
+        characterForm_ι_basis, LinearEquiv.coe_toLinearMap, Basis.repr_self, Finsupp.lapply_apply]
       simp [Finsupp.single_apply, Finsupp.single_left_inj one_ne_zero]
   have hw := LinearMap.congr_fun hι w
   simp only [LinearMap.comp_apply, Submodule.subtype_apply, LieHom.coe_toLinearMap,
-    LinearEquiv.coe_coe, Finsupp.lapply_apply] at hw
+    LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply] at hw
   rw [map_add, hw, Algebra.algebraMap_eq_smul_one, map_smul, characterForm_one_apply]
   simp [(Finsupp.single_ne_zero.2 one_ne_zero).symm]
 

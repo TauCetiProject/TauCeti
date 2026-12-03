@@ -114,7 +114,7 @@ theorem detLineEquivOfIsCompl_detLineCongr {g : M' →ₗ[R] N'} {H' : Submodule
     congr 1
     rw [comp_assoc, key]
     refine LinearMap.ext fun y ↦ ?_
-    simp only [LinearEquiv.dualMap_apply, comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearEquiv.dualMap_apply, comp_apply, LinearEquiv.coe_toLinearMap]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- **An automorphism of the target preserving the complement.** If `g ∘ e₁ = e₂ ∘ f` for an

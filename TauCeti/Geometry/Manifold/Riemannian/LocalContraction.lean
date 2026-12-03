@@ -114,7 +114,7 @@ theorem exists_locallyLipschitz_contraction {x : M} {s : Set M} (hs : s ∈ 𝓝
   let xU : U := ⟨x, hx⟩
   let V := ball (extChartAt I x x) r ∩ range I
   have hconvex : Convex ℝ V := (convex_ball _ _).inter I.convex_range
-  let f : C(U, V) := e
+  let f : C(U, V) := e.toContinuousMap
   let g : C(U, V) := ContinuousMap.const U (e xU)
   let a := ContinuousMap.Homotopy.affineOfConvex hconvex f g
   have ha : LocallyLipschitz a :=

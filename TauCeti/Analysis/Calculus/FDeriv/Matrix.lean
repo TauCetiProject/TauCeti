@@ -339,7 +339,7 @@ theorem differentiableWithinAt_toContinuousLinearMap_toLin'
     simpa [Matrix.mulVec_single] using differentiableWithinAt_pi.mp hv i
   · refine differentiableWithinAt_clm_apply.mpr fun v ↦
       differentiableWithinAt_pi.mpr fun i ↦ ?_
-    simp only [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply, Matrix.mulVec, dotProduct]
+    simp only [LinearMap.coe_toContinuousLinearMap']
     exact DifferentiableWithinAt.fun_sum fun j _ ↦ (h i j).mul_const (v j)
 
 /-- A family of finite matrices induces a continuous-linear-map family differentiable at `x` if and
@@ -414,7 +414,7 @@ theorem exists_eq_mulVec_add_of_forall_exists_fderiv_eq (hDo : IsOpen D) (hD : I
   -- So `A' - M A` has zero derivative on `D`.
   set N : (ι → ℝ) →L[ℝ] (ι → ℝ) :=
     LinearMap.toContinuousLinearMap (Matrix.toLin' ((M c₀).map (↑)))
-  have hN (w : ι → ℝ) : N w = (M c₀).map (↑) *ᵥ w := Matrix.toLin'_apply _ _
+  have hN (w : ι → ℝ) : N w = (M c₀).map (↑) *ᵥ w := Matrix.mulVecLin_apply _ _
   have hdA {c} (hc : c ∈ D) : DifferentiableAt ℝ A c :=
     (hA.differentiableOn one_ne_zero c hc).differentiableAt (hDo.mem_nhds hc)
   have hdA' {c} (hc : c ∈ D) : DifferentiableAt ℝ A' c :=

@@ -95,7 +95,7 @@ theorem wedgePow_div_eq_prod_relEigenvalues {n : ℕ} (hn : finrank ℂ E = n) (
     (hv : (alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow n v ≠ 0) :
     α.wedgePow n v / (alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow n v =
       ∏ j, (isSymm_hermitianSesqForm hα).relEigenvalues hn j := by
-  rw [wedgePow_ofComplexModule hα hn, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  rw [wedgePow_ofComplexModule hα hn, smul_apply, smul_eq_mul,
     mul_div_assoc, div_self hv, mul_one]
 
 /-- **The Maclaurin form inequality.** On a complex inner product space of dimension `n`, with

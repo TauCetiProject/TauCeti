@@ -249,7 +249,7 @@ private theorem coefficientCochainComplexXEquiv_inlX (t : ℤ)
     (α : (shiftedModuleComplex.{u, _, w, 0} 𝓕.isDGRightModule 0).X t) :
     (𝒦e t (inlX 𝓕 hx hdx t α) : Unit ⊕ Unit →₀ 𝓕) =
       Finsupp.single (Sum.inl ()) (shiftedModuleComplexXEquiv 𝓕.isDGRightModule 0 t α : 𝓕) := by
-  simp only [inlX, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [inlX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, Finsupp.lsingle_apply,
     Submodule.coe_subtype]
 
@@ -265,7 +265,7 @@ private def sndX (t : ℤ) :
 private theorem shiftedModuleComplexXEquiv_sndX (t : ℤ) (f : (𝒦).X t) :
     (shiftedModuleComplexXEquiv 𝓕.isDGRightModule ((n : ℤ) + 1) t (sndX 𝓕 hx hdx t f) : 𝓕) =
       (𝒦e t f : Unit ⊕ Unit →₀ 𝓕) (Sum.inr ()) := by
-  simp only [sndX, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [sndX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, Finsupp.lapply_apply,
     Submodule.coe_subtype]
 

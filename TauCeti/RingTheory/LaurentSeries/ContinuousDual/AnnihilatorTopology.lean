@@ -58,7 +58,7 @@ noncomputable def annihilatorLattice (a : ℤ) : Submodule R (HahnModule ℤ R V
 theorem mem_annihilatorLattice_iff {a : ℤ} {ℓ : HahnModule ℤ R V →L[R] R} :
     ℓ ∈ annihilatorLattice R V a ↔ lattice R V (-a) ≤ LinearMap.ker ℓ.toLinearMap := by
   simp only [annihilatorLattice, Submodule.mem_comap, Submodule.mem_dualAnnihilator,
-    ContinuousLinearMap.coeLM, LinearMap.coe_mk, AddHom.coe_mk, IsConcreteLE.le_iff,
+    ContinuousLinearMap.coeLM, LinearMap.coe_mk, AddHom.coe_mk, IsMemLE.le_iff_mem_imp_mem,
     LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
 
 /-- The annihilator neighbourhoods decrease with their index. -/
@@ -104,7 +104,7 @@ theorem tendsto_iff {ι : Type*} {l : Filter ι} (s : ι → HahnModule ℤ R V 
     Tendsto s l (𝓝 ℓ) ↔
       ∀ a : ℤ, ∀ᶠ i in l, ∀ f ∈ lattice R V (-a), s i f = ℓ f := by
   rw [((hasBasis_nhds_zero R V).nhds_of_zero ℓ).tendsto_right_iff]
-  simp [mem_annihilatorLattice_iff, IsConcreteLE.le_iff, LinearMap.mem_ker, sub_eq_zero]
+  simp [mem_annihilatorLattice_iff, IsMemLE.le_iff_mem_imp_mem, LinearMap.mem_ker, sub_eq_zero]
 
 /-- Every annihilator lattice is open in the dual topology. -/
 theorem isOpen_annihilatorLattice (a : ℤ) :

@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicTopology.Sphere.Puncture
 public import TauCeti.Analysis.InnerProductSpace.Sphere.Stereographic
 import Mathlib.Analysis.Convex.Combination
 import TauCeti.Analysis.SpecialFunctions.Hat
-import TauCeti.Topology.Homotopy.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Spheres are simply connected above rank two

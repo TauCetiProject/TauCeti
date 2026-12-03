@@ -84,7 +84,7 @@ theorem exists_kerOfSurjective_eq {H : FiniteTypeCommHopfAlgCat.{u, u} k} {J : H
     (C := H ⧸ J.toIdeal)).mp ((DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mp hJ)
   let e := GroupLike.evaluationBialgEquiv k (H ⧸ J.toIdeal) hspan
   let π : H →ₐc[k] MonoidAlgebra k (_root_.GroupLike k (H ⧸ J.toIdeal)) :=
-    (e.symm : H ⧸ J.toIdeal →ₐc[k] _).comp (Bialgebra.Quotient.mkBialgHom J.toIdeal)
+    e.symm.toBialgHom.comp (Bialgebra.Quotient.mkBialgHom J.toIdeal)
   have hπ : Function.Surjective π :=
     e.symm.surjective.comp Ideal.Quotient.mk_surjective
   refine ⟨_, inferInstance, π, hπ, HopfIdeal.ext fun x ↦ ?_⟩

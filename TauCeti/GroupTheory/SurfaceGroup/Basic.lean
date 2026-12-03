@@ -121,6 +121,28 @@ theorem map_orientableWord (f : G →* H) (α β : Fin g → G) (γ : Fin m → 
       orientableWord (fun i ↦ f (α i)) (fun i ↦ f (β i)) fun j ↦ f (γ j) := by
   simp [orientableWord, map_list_prod, List.map_ofFn, Function.comp_def]
 
+/-- Replacing `βᵢ` by `αᵢ ^ k * βᵢ` does not change the orientable surface word. -/
+theorem orientableWord_update_right (α β : Fin g → G) (γ : Fin m → G) (i : Fin g) (k : ℤ) :
+    orientableWord α (Function.update β i (α i ^ k * β i)) γ = orientableWord α β γ := by
+  simp only [orientableWord_def]
+  congr 3
+  funext l
+  rcases eq_or_ne l i with rfl | hl
+  · rw [Function.update_self]
+    group
+  · rw [Function.update_of_ne hl]
+
+/-- Replacing `αᵢ` by `βᵢ ^ k * αᵢ` does not change the orientable surface word. -/
+theorem orientableWord_update_left (α β : Fin g → G) (γ : Fin m → G) (i : Fin g) (k : ℤ) :
+    orientableWord (Function.update α i (β i ^ k * α i)) β γ = orientableWord α β γ := by
+  simp only [orientableWord_def]
+  congr 3
+  funext l
+  rcases eq_or_ne l i with rfl | hl
+  · rw [Function.update_self]
+    group
+  · rw [Function.update_of_ne hl]
+
 /-- Appending a last boundary element multiplies the orientable surface word by it on the
 right. -/
 theorem orientableWord_snoc (α β : Fin g → G) (γ : Fin m → G) (x : G) :

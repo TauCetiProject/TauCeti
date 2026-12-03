@@ -205,8 +205,9 @@ weaken them for no gain.
   the whole space against every smooth function with compact support makes `U` a weak derivative
   of `u` on every open set, which is how a function with an integrable singularity, such as a
   fundamental solution, is shown to be weakly differentiable.
-* `TauCeti.hasWeakLineDerivOn_const`: against an additive Haar measure on a finite-dimensional
-  `E` with its Borel σ-algebra and for complete `F`, a constant has weak derivative `0`.
+* `TauCeti.hasWeakLineDerivOn_const` and `TauCeti.hasWeakFDerivOn_const`: against an additive Haar
+  measure on a finite-dimensional `E` with its Borel σ-algebra and for complete `F`, a constant
+  has weak derivative `0`.
 * `TauCeti.hasWeakFDerivOn_of_eqOn_continuousLinearMap`: under the same assumptions, a map that
   agrees on `Ω` with a continuous linear map `A` has the constant weak derivative `A`.
 * `TauCeti.HasWeakFDerivOn.locallyIntegrableOn_gradient`: in finite dimension, a weak gradient is
@@ -934,6 +935,12 @@ theorem hasWeakLineDerivOn_const (c : F) :
     HasWeakLineDerivOn μ Ω (fun _ => c) (fun _ => 0) v :=
   hasWeakLineDerivOn_of_hasLineDerivAt (locallyIntegrableOn_const c) locallyIntegrableOn_zero
     fun x _ => (hasFDerivAt_const c x).hasLineDerivAt v
+
+/-- A constant function has weak Fréchet derivative zero against an additive Haar measure. -/
+theorem hasWeakFDerivOn_const (c : F) :
+    HasWeakFDerivOn μ Ω (fun _ ↦ c) (fun _ ↦ 0) := fun v ↦ by
+  simpa only [zero_apply] using
+    hasWeakLineDerivOn_const (μ := μ) (Ω := Ω) (v := v) c
 
 /-- **A classical Fréchet derivative is a weak one.** If `u` is differentiable at every point of
 the open set `Ω`, and `fderiv ℝ u` is locally integrable on `Ω`, then `fderiv ℝ u` is a weak

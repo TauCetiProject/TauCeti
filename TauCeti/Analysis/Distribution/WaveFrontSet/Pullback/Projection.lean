@@ -46,7 +46,7 @@ conormal covectors `((0, y), (ξ, 0))` with `ξ ≠ 0`
   transport of the pullback of `T` along `Prod.fst`.
 * `Distribution.compCLMOfSubmersion_fstL_delta_apply`: `π^* δ_{x₀}` is `φ ↦ ∫ φ (x₀, y) dy`.
 * `Distribution.waveFrontSet_compCLMOfSubmersion_fstL_delta`: the wave front set of `π^* δ_{x₀}` is
-  the conormal set of the slice `{x₀} × D`.
+  the conormal set of the slice `{x₀} × D` (empty when `x₀ ∉ Ω`).
 
 ## References
 
@@ -141,16 +141,25 @@ theorem compCLMOfSubmersion_fstL_delta_apply {hπ : ContDiffOn ℝ ∞ (fstL 2 �
 
 /-- **Example: the wave front set of the pullback of a point mass along a projection.** The wave
 front set of `π^* δ_{x₀}` for `π (x, y) = x` is the conormal set
-`{((x₀, y), (ξ, 0)) | ξ ≠ 0}` of the slice `{x₀} × D`, over `W`. -/
+`{((x₀, y), (ξ, 0)) | ξ ≠ 0}` of the slice `{x₀} × D`, over `W`. When `x₀ ∉ Ω` both sides are
+empty. -/
 theorem waveFrontSet_compCLMOfSubmersion_fstL_delta (μ : Measure (WithLp 2 (E × D)))
-    [μ.IsAddHaarMeasure] (ν : Measure E) [ν.IsAddHaarMeasure]
+    [μ.IsAddHaarMeasure] (ν : Measure E) [ν.IsAddHaarMeasure] (x₀ : E)
     {hπ : ContDiffOn ℝ ∞ (fstL 2 ℝ E D) W} {hπΩ : MapsTo (fstL 2 ℝ E D) W Ω}
-    {hπs : ∀ p ∈ W, Function.Surjective (fderiv ℝ (fstL 2 ℝ E D) p)} {x₀ : E} (hx₀ : x₀ ∈ Ω) :
+    {hπs : ∀ p ∈ W, Function.Surjective (fderiv ℝ (fstL 2 ℝ E D) p)} :
     (compCLMOfSubmersion μ ν (fstL 2 ℝ E D) hπ hπΩ hπs
         (mapCLM Complex.ofRealCLM (delta x₀ : 𝓓'(Ω, ℝ)))).waveFrontSet =
       {q | q.1 ∈ W ∧ q.1.fst = x₀ ∧ q.2.fst ≠ 0 ∧ q.2.snd = 0} := by
-  rw [waveFrontSet_compCLMOfSubmersion_fstL, waveFrontSet_delta hx₀]
-  ext
-  simp [and_assoc]
+  by_cases hx₀ : x₀ ∈ Ω
+  · rw [waveFrontSet_compCLMOfSubmersion_fstL, waveFrontSet_delta hx₀]
+    ext
+    simp [and_assoc]
+  -- Otherwise `δ_{x₀}` vanishes on `Ω`, and no point of the domain lies over `x₀`.
+  have h0 : (delta x₀ : 𝓓'(Ω, ℝ)) = 0 := by
+    ext φ
+    simpa using image_eq_zero_of_notMem_tsupport fun h ↦ hx₀ (φ.tsupport_subset h)
+  rw [h0, map_zero, map_zero, waveFrontSet_zero]
+  refine (eq_empty_of_forall_notMem fun q (hq : q.1 ∈ W ∧ q.1.fst = x₀ ∧ _) ↦ hx₀ ?_).symm
+  simpa [hq.2.1] using hπΩ hq.1
 
 end Distribution

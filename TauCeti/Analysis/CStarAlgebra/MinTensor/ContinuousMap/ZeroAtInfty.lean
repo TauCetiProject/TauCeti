@@ -184,7 +184,8 @@ theorem denseRange_zeroAtInftySMulTensorHom :
   obtain ⟨h, hh⟩ := g.exists_compactlySupported_norm_sub_le hε3
   obtain ⟨s, ρ, hρc, hρ⟩ := CompactlySupportedContinuousMap.exists_partitionOfUnity_dist_lt h
     (S := Set.univ) dense_univ (K := Set.univ) (by simp) hε3
-  let r (i : s) : C₀(X, ℂ) := CompactlySupportedContinuousMap.realToRCLike ℂ ⟨ρ i, hρc i⟩
+  let r (i : s) : C₀(X, ℂ) :=
+    .ofClass (CompactlySupportedContinuousMap.realToRCLike ℂ ⟨ρ i, hρc i⟩)
   refine ⟨∑ i : s, r i ⊗ₜ (i.val.val : B), ?_⟩
   have happ (x : X) : zeroAtInftySMulTensorHom X B (∑ i : s, r i ⊗ₜ (i.val.val : B)) x =
       ∑ i : s, ρ i x • (i.val.val : B) := by

@@ -45,6 +45,13 @@ the stabilizer `G_x` of `x` in the whole group, so on an orbit `O` of `G_x` on w
 quasi-primitively it is either trivial or transitive; the first case is excluded by the
 fixed-point property, so `N_x` is transitive on `O` and the length of `O` divides its order.
 
+The fifth concerns the blocks of a normal subgroup `N`. Their translates by elements of the whole
+group are again blocks of `N`, and translation preserves the blocks of `N` that are minimal among
+those with at least two points. Such a minimal block is contained in every block with which it
+shares two points, so two distinct ones share at most one point, and it is fixed by an element
+fixing a point of each. A transitive action on a finite type that is not primitive has a minimal
+block other than the whole type.
+
 Finally, a block containing `a` is a union of stabilizer-`a` orbits. For a finite transitive
 action covered by `a` and two such orbits, this gives primitivity when neither orbit size
 plus one divides the degree.
@@ -54,6 +61,18 @@ plus one divides the degree.
 * `MulAction.IsBlock.orbit_stabilizer_subset`,
   `MulAction.IsBlock.orbit_inf_stabilizer_subset`: a block containing a point contains every
   orbit of its point stabilizer that it meets, also for an acting subgroup.
+* `MulAction.isBlock_pair_inv`: for a monoid acting on a group by endomorphisms, an element
+  together with its inverse is a block.
+* `MulAction.IsBlock.translate_of_normal`, `MulAction.minimal_isBlock_nontrivial_smul_of_normal`:
+  a translate of a block of a normal subgroup is a block of that subgroup, and is minimal among
+  its blocks with at least two points if the block is.
+* `MulAction.exists_minimal_isBlock_nontrivial_ne_univ`,
+  `MulAction.IsBlock.subset_of_minimal_of_nontrivial_inter`,
+  `MulAction.smul_eq_self_of_minimal_isBlock_nontrivial_of_ne`: a transitive action on a finite
+  type that is not primitive has a block other than the whole type that is minimal among the
+  blocks with at least two points; such a block is contained in every block with which it shares
+  two points; and an element fixing a point of each of two distinct such blocks fixes their common
+  points.
 * `MulAction.IsBlock.of_le`, `MulAction.IsPreprimitive.of_le`: blocks pass to smaller subgroups
   and primitivity to larger ones.
 * `MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot`: in a faithful
@@ -135,7 +154,82 @@ theorem _root_.MulAction.IsBlock.setOf_stabilizer_eq_of_normal {N : Subgroup G} 
     (⟨stabilizer N, stabilizer_smul_eq_conjNormal_smul⟩ :
       X →ₑ[(MulAut.conjNormal : G → MulAut N)] Subgroup N)
 
+/-- For a monoid `M` acting on a group `N` by endomorphisms (`MulDistribMulAction M N`), an element
+of `N` together with its inverse is a block. -/
+theorem _root_.MulAction.isBlock_pair_inv {M N : Type*} [Monoid M] [Group N]
+    [MulDistribMulAction M N] (n : N) : IsBlock M ({n, n⁻¹} : Set N) := by
+  -- The translates are the sets `{g • n, (g • n)⁻¹}`, and two such sets that meet are equal.
+  refine isBlock_iff_smul_eq_smul_of_nonempty.mpr fun g₁ g₂ ⟨z, hz₁, hz₂⟩ ↦ ?_
+  simp only [Set.smul_set_insert, Set.smul_set_singleton, smul_inv', Set.mem_insert_iff,
+    Set.mem_singleton_iff] at hz₁ hz₂ ⊢
+  rcases hz₁ with rfl | rfl <;> rcases hz₂ with h | h
+  · rw [h]
+  · rw [h, inv_inv, Set.pair_comm]
+  · rw [← h, inv_inv, Set.pair_comm]
+  · rw [inv_inj.mp h]
+
+/-- Translating a block for a normal subgroup `N` by an element of the whole group gives a block
+for `N`. -/
+theorem _root_.MulAction.IsBlock.translate_of_normal {N : Subgroup G} [N.Normal]
+    (hB : IsBlock N B) (g : G) : IsBlock N (g • B) := by
+  have h := hB.of_subgroup_of_conjugate g
+  rwa [MulEquiv.toMonoidHom_eq_coe, Subgroup.Normal.map_conj_eq N g] at h
+
 end Blocks
+
+section MinimalBlocks
+
+/-- If a transitive action on a finite type is not primitive, it has a block other than the whole
+type that is minimal among the blocks with at least two points. -/
+theorem _root_.MulAction.exists_minimal_isBlock_nontrivial_ne_univ {M α : Type*} [SMul M α]
+    [Finite α] [IsPretransitive M α] (h : ¬ IsPreprimitive M α) :
+    ∃ B : Set α, Minimal (fun B : Set α ↦ IsBlock M B ∧ B.Nontrivial) B ∧ B ≠ Set.univ := by
+  obtain ⟨C, hC, hCt⟩ : ∃ C : Set α, IsBlock M C ∧ ¬ IsTrivialBlock C := by
+    by_contra! hall
+    exact h ⟨fun hB ↦ hall _ hB⟩
+  rw [IsTrivialBlock, not_or, Set.not_subsingleton_iff] at hCt
+  obtain ⟨B, hBC, hB⟩ := exists_minimal_le_of_wellFoundedLT
+    (fun B : Set α ↦ IsBlock M B ∧ B.Nontrivial) C ⟨hC, hCt.1⟩
+  exact ⟨B, hB, fun hu ↦ hCt.2 (Set.univ_subset_iff.mp (hu ▸ hBC))⟩
+
+variable {G X : Type*} [Group G] [MulAction G X] {B C : Set X}
+
+/-- A block that is minimal among the blocks with at least two points is contained in every block
+with which it shares two distinct points. -/
+theorem _root_.MulAction.IsBlock.subset_of_minimal_of_nontrivial_inter (hC : IsBlock G C)
+    (hB : Minimal (fun B : Set X ↦ IsBlock G B ∧ B.Nontrivial) B) (h : (B ∩ C).Nontrivial) :
+    B ⊆ C :=
+  (hB.le_of_le ⟨hB.prop.1.inter hC, h⟩ Set.inter_subset_left).trans Set.inter_subset_right
+
+/-- Let `B` and `C` be distinct blocks, each minimal among the blocks with at least two points.
+An element of the group fixing a point of `B` and a point of `C` fixes every point of `B ∩ C`. -/
+theorem _root_.MulAction.smul_eq_self_of_minimal_isBlock_nontrivial_of_ne
+    (hB : Minimal (fun B : Set X ↦ IsBlock G B ∧ B.Nontrivial) B)
+    (hC : Minimal (fun B : Set X ↦ IsBlock G B ∧ B.Nontrivial) C) (hBC : B ≠ C) {g : G}
+    {x y z : X} (hx : g • x = x) (hy : g • y = y) (hxB : x ∈ B) (hyC : y ∈ C) (hzB : z ∈ B)
+    (hzC : z ∈ C) : g • z = z := by
+  -- `g` maps `B` and `C` to themselves, so `g • z` and `z` are common points of `B` and `C`.
+  have hgB : g • z ∈ B :=
+    (hB.prop.1.smul_eq_of_mem hxB (hx.symm ▸ hxB)).subset (Set.smul_mem_smul_set hzB)
+  have hgC : g • z ∈ C :=
+    (hC.prop.1.smul_eq_of_mem hyC (hy.symm ▸ hyC)).subset (Set.smul_mem_smul_set hzC)
+  by_contra hne
+  exact hBC <| (hC.prop.1.subset_of_minimal_of_nontrivial_inter hB
+    ⟨_, ⟨hgB, hgC⟩, _, ⟨hzB, hzC⟩, hne⟩).antisymm <|
+      hB.prop.1.subset_of_minimal_of_nontrivial_inter hC ⟨_, ⟨hgC, hgB⟩, _, ⟨hzC, hzB⟩, hne⟩
+
+/-- For a normal subgroup `N`, translating by an element of the whole group preserves the blocks
+of `N` that are minimal among its blocks with at least two points. -/
+theorem _root_.MulAction.minimal_isBlock_nontrivial_smul_of_normal {N : Subgroup G} [N.Normal]
+    (hB : Minimal (fun B : Set X ↦ IsBlock N B ∧ B.Nontrivial) B) (g : G) :
+    Minimal (fun B : Set X ↦ IsBlock N B ∧ B.Nontrivial) (g • B) := by
+  have hnt (k : G) {C : Set X} (hC : C.Nontrivial) : (k • C).Nontrivial :=
+    Set.image_smul (a := k) (t := C) ▸ hC.image (MulAction.injective k)
+  exact ⟨⟨hB.prop.1.translate_of_normal g, hnt g hB.prop.2⟩, fun _ hC hCB ↦
+    Set.smul_set_subset_iff_subset_inv_smul_set.mpr <| hB.le_of_le
+      ⟨hC.1.translate_of_normal g⁻¹, hnt g⁻¹ hC.2⟩ (Set.subset_smul_set_iff.mp hCB)⟩
+
+end MinimalBlocks
 
 section Enlarge
 
@@ -361,7 +455,7 @@ theorem fixedPoints_stabilizer_eq_singleton (a : X) (ha : stabilizer G a ≠ ⊥
   by_contra hga
   have : (stabilizer G a).Normal := by
     rw [← Subgroup.normalizer_eq_top_iff]
-    refine hco.2 _ (IsConcreteLE.lt_iff_le_and_exists.mpr ⟨Subgroup.le_normalizer, g, ?_, hga⟩)
+    refine hco.2 _ (lt_iff_le_and_exists_mem_notMem.mpr ⟨Subgroup.le_normalizer, g, ?_, hga⟩)
     rw [Subgroup.mem_normalizer_iff]
     intro h
     conv_rhs => rw [← heq]

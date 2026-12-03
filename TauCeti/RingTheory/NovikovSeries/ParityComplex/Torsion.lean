@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Basic
-public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Dual
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.GradedMatrix
 public import TauCeti.RingTheory.NovikovSeries.ParityComplex.Basic
 public import TauCeti.RingTheory.NovikovSeries.TorsionClass
 
@@ -32,6 +31,11 @@ the nonzero ones.
 The parity complex depends on choices that change its bases by signs and deck monomials of `K`,
 so its torsion is well defined as a class modulo signed deck monomials
 (`TauCeti.NovikovSeries.parityComplexTorsionClass`, in `TauCeti.NovikovSeries.TorsionClass`).
+It is the torsion class of the parity matrix as a graded matrix (`TauCeti.gradedMatrixTorsionClass`,
+`TauCeti.NovikovSeries.parityComplexTorsionClass_eq_gradedMatrixTorsionClass`). If the parity
+matrix of `D'` is obtained from that of `D` by rescaling each generator `i` by a signed deck
+monomial `±e^(s i)` of `K`, with degrees of the same parities, `D'` and `D` have the same class
+(`TauCeti.NovikovSeries.parityComplexTorsionClass_eq_of_parityMatrix_apply_eq`).
 This class does not change under
 
 * the enumeration of the generators of each parity
@@ -43,8 +47,12 @@ This class does not change under
   of each generator `i` by a deck transformation `s i` multiplies its basis vector by the deck
   monomial `e^(ρ (s i))` of `K`, for the retraction `ρ` of `H` onto `K` along `g`
   (`TauCeti.NovikovSeries.parityComplexLiftChangeIso`);
+* reversing the orientations of some generators (`Matrix.orientationChange`,
+  `TauCeti.NovikovSeries.parityComplexTorsionClass_orientationChange`), which rescales them by
+  signs;
 * replacing `g` by `-g`, which does not change the torsion itself
-  (`TauCeti.NovikovSeries.parityComplexTorsion_neg_generator`);
+  (`TauCeti.NovikovSeries.parityComplexTorsion_neg_generator`,
+  `TauCeti.NovikovSeries.parityComplexTorsionClass_neg_generator`);
 * shifting the degrees of all generators by an even integer
   (`TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_even`).
 
@@ -58,7 +66,10 @@ Two checks pin the normalization. Without generators the parity complex is zero,
 with torsion `1` (`TauCeti.NovikovSeries.parityComplexTorsion_of_isEmpty`). With at least one
 generator and the zero differential, as for the single constant section of the zero-dimensional
 model, no base change is acyclic and the torsion is `0`
-(`TauCeti.NovikovSeries.parityComplexTorsion_zero`); this is not the zero complex.
+(`TauCeti.NovikovSeries.parityComplexTorsion_zero`); this is not the zero complex. More generally,
+an acyclic complex over a field has even and odd terms of the same dimension, so the torsion is `0`
+whenever the numbers of even and odd generators differ
+(`TauCeti.NovikovSeries.parityComplexTorsion_eq_zero_of_card_ne`).
 
 ## Main definitions
 
@@ -70,15 +81,25 @@ model, no base change is acyclic and the torsion is `0`
 * `TauCeti.NovikovSeries.mk_componentwiseParityTorsion_parityComplex_reindex`,
   `TauCeti.NovikovSeries.parityComplexTorsionClass_submatrix`: independence of the enumeration and
   of the order of the generators.
-* `TauCeti.NovikovSeries.parityComplexTorsionClass_diagonal_mul_mul_diagonal`: independence of the
-  reference lifts.
-* `TauCeti.NovikovSeries.parityComplexTorsion_neg_generator`: independence of the sign of `g`.
+* `TauCeti.NovikovSeries.parityComplexTorsionClass_eq_gradedMatrixTorsionClass`: the class is the
+  torsion class of the parity matrix as a graded matrix.
+* `TauCeti.NovikovSeries.parityComplexTorsionClass_eq_of_parityMatrix_apply_eq`: rescaling the
+  generators by signed deck monomials does not change the class.
+* `TauCeti.NovikovSeries.parityComplexTorsionClass_diagonal_mul_mul_diagonal`,
+  `TauCeti.NovikovSeries.parityComplexTorsionClass_orientationChange`: independence of the
+  reference lifts and of the orientations.
+* `TauCeti.NovikovSeries.parityComplexTorsion_neg_generator`,
+  `TauCeti.NovikovSeries.parityComplexTorsionClass_neg_generator`: independence of the sign of `g`.
 * `TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_even`,
   `TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_odd`: the class under a shift of the
   degrees.
 * `TauCeti.NovikovSeries.parityComplexTorsion_of_isEmpty`,
+  `TauCeti.NovikovSeries.parityComplexTorsionClass_of_isEmpty`,
   `TauCeti.NovikovSeries.parityComplexTorsion_zero`: the torsion without generators and with the
   zero differential.
+* `TauCeti.NovikovSeries.parityComplexTorsion_eq_zero_of_card_ne`,
+  `TauCeti.NovikovSeries.parityComplexTorsionClass_eq_zero_of_card_ne`: the torsion is `0` when the
+  numbers of even and odd generators differ.
 
 ## References
 
@@ -86,6 +107,8 @@ model, no base change is acyclic and the torsion is `0`
   Section 2 (torsion in the total ring of fractions, modulo signed deck monomials).
 * Y.-J. Lee, *Reidemeister torsion in Floer–Novikov theory and counting pseudo-holomorphic tori,
   I*, J. Symplectic Geom. 3 (2005), §2 (the two-periodic Floer–Novikov complex and its torsion).
+* M. Hutchings, Y.-J. Lee, *Circle-valued Morse theory, Reidemeister torsion, and Seiberg–Witten
+  invariants of 3-manifolds*, Topology 38 (1999), §2.
 * V. Turaev, *Introduction to Combinatorial Torsions*, Birkhäuser 2001, Chapter I.
 -/
 
@@ -139,6 +162,16 @@ theorem parityComplexTorsionClass_def :
       TauCeti.TorsionClass.mk _ (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) :=
   (rfl)
 
+/-- The parity torsion class is the torsion class of the parity matrix of `D` as a graded matrix
+(`TauCeti.gradedMatrixTorsionClass`), graded by the parities of the degrees. -/
+theorem parityComplexTorsionClass_eq_gradedMatrixTorsionClass :
+    parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q =
+      gradedMatrixTorsionClass (fun i ↦ (deg i : ZMod 2)) (parityMatrix ψ g deg D)
+        (intCast_deg_eq_add_one_of_parityMatrix_ne_zero hψ hD)
+        (parityMatrix_mul_self_eq_zero hg hD hDD) (algebraMap _ Q) _ := by
+  rw [gradedMatrixTorsionClass_eq_mk fun a ↦ Fintype.equivFin _]
+  rfl
+
 /-- **Independence of the enumeration of the generators.** In the bases of generators of each parity
 enumerated in any order, the componentwise torsion of the parity complex has the parity torsion
 class. -/
@@ -185,59 +218,66 @@ theorem parityComplexTorsionClass_diagonal_mul_mul_diagonal :
 
 end LiftChange
 
+section Rescaling
+
+/-- **Rescaling by signed deck monomials.** If the degrees `deg'` and `deg` have the same parities
+and the parity matrix of `D'` is obtained from that of `D` by rescaling each generator `i` by the
+signed deck monomial `ε i e^(s i)`, then `D'` and `D` have the same parity torsion class. -/
+theorem parityComplexTorsionClass_eq_of_parityMatrix_apply_eq {g' : H} {deg' : ι → ℤ}
+    {D' : Matrix ι ι (NovikovSeries R H N)} {hg' : ∀ h, ψ g' ∣ ψ h}
+    {hD' : ∀ i k, D' i k ∈ gradeBy R N ψ (deg' i + 1 - deg' k)} {hDD' : D' * D' = 0}
+    (hdeg : ∀ i, (deg' i : ZMod 2) = deg i) (ε : ι → ℤˣ) (s : ι → ψ.ker)
+    (hP : ∀ i k, parityMatrix ψ g' deg' D' i k = ((ε i * ε k : ℤˣ) : ℤ) •
+      (single (s i) 1 * parityMatrix ψ g deg D i k * single (-s k) 1)) :
+    parityComplexTorsionClass ψ g' deg' D' hg' hψ hD' hDD' Q =
+      parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q := by
+  -- The signed deck monomial `ε i e^(s i)` as a unit of the Novikov series on `ker ψ`.
+  let u (i : ι) : (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))ˣ :=
+    Units.map (Int.castRingHom _).toMonoidHom (ε i) *
+      AddMonoidAlgebra.deckUnitsHom R ofAddMonoidAlgebra (Multiplicative.ofAdd (s i))
+  have hu (i : ι) : (u i : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) =
+      ((ε i : ℤ) : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) * single (s i) 1 := by
+    simp [u]
+  have hu' (i : ι) : (↑(u i)⁻¹ : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) =
+      ((ε i : ℤ) : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) * single (-s i) 1 :=
+    -- The sign squares to `1`, and the monomials `e^(s i)` and `e^(-s i)` are inverse.
+    Units.inv_eq_of_mul_eq_one_right <| by
+      simp [hu, mul_mul_mul_comm, single_mul_single, ← Int.cast_mul, Int.isUnit_mul_self]
+  rw [parityComplexTorsionClass_eq_gradedMatrixTorsionClass,
+    parityComplexTorsionClass_eq_gradedMatrixTorsionClass]
+  refine gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul hdeg u (fun i k ↦ ?_) fun i ↦ ?_
+  · rw [hP, hu, hu', zsmul_eq_mul, Units.val_mul, Int.cast_mul]
+    ring
+  · rw [hu, _root_.map_mul, _root_.map_mul,
+      map_intCast (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q),
+      TauCeti.TorsionClass.mk_intCast_units, one_mul]
+    simpa using TauCeti.TorsionClass.mk_monomial
+      (AddMonoidAlgebra.deckUnitsHom R ((algebraMap _ Q).comp ofAddMonoidAlgebra))
+      (Multiplicative.ofAdd (s i))
+
+/-- **Independence of the orientations.** Reversing the orientations of the generators `i` with
+`ε i = -1` does not change the parity torsion class. -/
+theorem parityComplexTorsionClass_orientationChange (ε : ι → ℤˣ) :
+    parityComplexTorsionClass ψ g deg (D.orientationChange ε) hg hψ
+        (orientationChange_mem_gradeBy ψ hD ε) (orientationChange_mul_self_eq_zero hDD ε) Q =
+      parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q := by
+  simp only [parityComplexTorsionClass_eq_gradedMatrixTorsionClass,
+    parityMatrix_orientationChange]
+  exact gradedMatrixTorsionClass_orientationChange ε
+
+end Rescaling
+
 section Reorder
-
-variable {κ : Type v} [Fintype κ] (σ : κ ≃ ι)
-
-/-- The generators of degree `a` after reordering by `σ` correspond to those before. -/
-private def degSubtypeEquiv (a : ZMod 2) :
-    {k // ((deg (σ k) : ℤ) : ZMod 2) = a} ≃ {i // ((deg i : ℤ) : ZMod 2) = a} :=
-  σ.subtypeEquiv fun _ ↦ Iff.rfl
-
-/-- The generator basis of the parity complex of the reordered generators, indexed through `σ` by
-the generators of `ι`. -/
-private noncomputable def submatrixBasis
-    (hD' : ∀ i k, D.submatrix σ σ i k ∈ gradeBy R N ψ ((deg ∘ σ) i + 1 - (deg ∘ σ) k))
-    (hDD' : D.submatrix σ σ * D.submatrix σ σ = 0) (a : ZMod 2) :
-    Basis {i // ((deg i : ℤ) : ZMod 2) = a} (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))
-      ((parityComplex ψ g (deg ∘ σ) (D.submatrix σ σ) hg hψ hD' hDD').X a) :=
-  (gradedMatrixComplexBasis _ _ _ _ a).reindex (degSubtypeEquiv σ a)
-
-/-- On the generator basis indexed by `ι`, the differential of the parity complex of the reordered
-generators is given by the rows of the parity matrix of `D`. -/
-private theorem parityComplex_submatrix_d_submatrixBasis
-    (hD' : ∀ i k, D.submatrix σ σ i k ∈ gradeBy R N ψ ((deg ∘ σ) i + 1 - (deg ∘ σ) k))
-    (hDD' : D.submatrix σ σ * D.submatrix σ σ = 0) (a a' : ZMod 2)
-    (i : {i // ((deg i : ℤ) : ZMod 2) = a}) :
-    ((parityComplex ψ g (deg ∘ σ) (D.submatrix σ σ) hg hψ hD' hDD').d a a').hom
-        (submatrixBasis ψ hg hψ σ hD' hDD' a i) =
-      ∑ k : {k // ((deg k : ℤ) : ZMod 2) = a'}, parityMatrix ψ g deg D i k •
-        submatrixBasis ψ hg hψ σ hD' hDD' a' k := by
-  rw [submatrixBasis, Basis.reindex_apply, gradedMatrixComplex_d_basis]
-  refine Fintype.sum_equiv (degSubtypeEquiv σ a') _ _ fun k ↦ ?_
-  simp [submatrixBasis, degSubtypeEquiv, Equiv.subtypeEquiv_symm]
 
 /-- **Independence of the order of the generators.** Reordering the generators along a bijection
 `σ`, which reindexes `D` and the degrees, does not change the parity torsion class. -/
-theorem parityComplexTorsionClass_submatrix
+theorem parityComplexTorsionClass_submatrix {κ : Type*} [Fintype κ] (σ : κ ≃ ι)
     {hD' : ∀ i k, D.submatrix σ σ i k ∈ gradeBy R N ψ ((deg ∘ σ) i + 1 - (deg ∘ σ) k)}
     {hDD' : D.submatrix σ σ * D.submatrix σ σ = 0} :
     parityComplexTorsionClass ψ g (deg ∘ σ) (D.submatrix σ σ) hg hψ hD' hDD' Q =
       parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q := by
-  rw [parityComplexTorsionClass_def, parityComplexTorsionClass_def]
-  refine (TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_iso
-    (m := AddMonoidAlgebra.deckUnitsHom R ofAddMonoidAlgebra) (fun _ ↦ Units.ext (by simp))
-    (isoGradedMatrixComplexOfBasis _ _ _ _ _
-      (parityComplex_submatrix_d_submatrixBasis ψ hg hψ σ hD' hDD'))
-    (fun a ↦ (Fintype.equivFin _).symm.trans ((degSubtypeEquiv σ a).trans
-      (Fintype.equivFin _))) (u := fun _ _ ↦ 1) (fun _ _ ↦ one_mem _) fun a j ↦ ?_).symm
-  have h := isoGradedMatrixComplexOfBasis_hom_f_basis
-    (hD := intCast_deg_eq_add_one_of_parityMatrix_ne_zero hψ hD)
-    (hDD := parityMatrix_mul_self_eq_zero hg hD hDD) _
-    (parityComplex_submatrix_d_submatrixBasis ψ hg hψ σ hD' hDD') a
-    (degSubtypeEquiv σ a ((Fintype.equivFin _).symm j))
-  simp only [submatrixBasis, Basis.reindex_apply, Equiv.symm_apply_apply] at h
-  simpa [Basis.reindex_apply] using h
+  simp only [parityComplexTorsionClass_eq_gradedMatrixTorsionClass, parityMatrix_submatrix]
+  exact gradedMatrixTorsionClass_submatrix (e := fun i ↦ (deg i : ZMod 2)) σ
 
 end Reorder
 
@@ -256,6 +296,13 @@ theorem parityComplexTorsion_neg_generator (hg' : ∀ h, ψ (-g) ∣ ψ h) :
     rintro _ rfl _ _
     rw [parityComplexTorsion_def]
   exact key _ (parityMatrix_neg_generator ψ g deg D) _ _
+
+/-- Replacing the deck transformation `g` by `-g` does not change the parity torsion class. -/
+theorem parityComplexTorsionClass_neg_generator (hg' : ∀ h, ψ (-g) ∣ ψ h) :
+    parityComplexTorsionClass ψ (-g) deg D hg' hψ hD hDD Q =
+      parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q := by
+  rw [parityComplexTorsionClass_def, parityComplexTorsionClass_def,
+    parityComplexTorsion_neg_generator ψ hg hψ hD hDD Q hg']
 
 end Generator
 
@@ -409,6 +456,29 @@ section Checks
 theorem parityComplexTorsion_of_isEmpty [IsEmpty ι] :
     parityComplexTorsion ψ g deg D hg hψ hD hDD Q = 1 :=
   componentwiseParityTorsion_eq_one (by simp) (by simp)
+
+/-- Without generators the parity torsion class is `1`. -/
+@[simp]
+theorem parityComplexTorsionClass_of_isEmpty [IsEmpty ι] :
+    parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q = 1 := by
+  rw [parityComplexTorsionClass_def, parityComplexTorsion_of_isEmpty, _root_.map_one]
+
+/-- **The parity torsion is `0` when the numbers of even and odd generators differ**: an acyclic
+complex over a field has even and odd terms of the same dimension, so no base change of the parity
+complex to a residue field of `Q` is acyclic. -/
+theorem parityComplexTorsion_eq_zero_of_card_ne
+    (h : Fintype.card {i // ((deg i : ℤ) : ZMod 2) = 0} ≠
+      Fintype.card {i // ((deg i : ℤ) : ZMod 2) = 1}) :
+    parityComplexTorsion ψ g deg D hg hψ hD hDD Q = 0 :=
+  componentwiseParityTorsion_eq_zero_of_ne h
+
+/-- The parity torsion class is `0` when the numbers of even and odd generators differ. -/
+theorem parityComplexTorsionClass_eq_zero_of_card_ne
+    (h : Fintype.card {i // ((deg i : ℤ) : ZMod 2) = 0} ≠
+      Fintype.card {i // ((deg i : ℤ) : ZMod 2) = 1}) :
+    parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q = 0 := by
+  rw [parityComplexTorsionClass_def, parityComplexTorsion_eq_zero_of_card_ne ψ hg hψ hD hDD Q h,
+    TauCeti.TorsionClass.mk_zero]
 
 /-- With at least one generator and the zero differential, no base change of the parity complex to
 a residue field of `Q` is acyclic, so the parity torsion is `0`. For a single generator, as in

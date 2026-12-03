@@ -280,8 +280,8 @@ def extendByZero {U W : Opens M} (h : U ≤ W) :
       simp only [Category.assoc, compactlySupportedDeRhamComplex_d, Iso.inv_hom_id_assoc,
         Iso.inv_hom_id, Category.comp_id, compactlySupportedDeRhamComplex_d_assoc]
       ext φ : 2
-      simpa using compactlySupportedForms.mextDerivₗ_extendByZero h k
-        ((compactlySupportedDeRhamComplexXIso I k).hom φ)
+      simpa using (compactlySupportedForms.mextDerivₗ_extendByZero h k
+        ((compactlySupportedDeRhamComplexXIso I k).hom φ)).symm
 
 /-- Under the canonical identifications of the objects, the cochain map is extension by zero of
 compactly supported forms. -/
@@ -527,7 +527,8 @@ theorem equivOfDiffeomorph_extendByZeroTop (U : Opens M) (k : ℕ)
     (x : compactlySupportedDeRhamCohomology I U k) :
     equivOfDiffeomorph (Diffeomorph.ofTop ⊤ rfl) k (extendByZeroTop U k x) =
       extendByZero le_top k x := by
-  rw [extendByZeroTop, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  rw [extendByZeroTop, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply]
 
 /-- Extension by zero into `M` sends the class of a compactly supported closed form on `U` to the
 class of the pullback, along the identification of `M` with the open subset `⊤`, of its extension
@@ -539,7 +540,7 @@ theorem extendByZeroTop_mk (U : Opens M) (k : ℕ) (φ : compactlySupportedClose
         (Diffeomorph.ofTop (⊤ : Opens M) rfl).symm.contMDiff
         (Diffeomorph.ofTop (⊤ : Opens M) rfl).symm.toHomeomorph.isProperMap k
         (compactlySupportedClosedForms.extendByZero le_top k φ)) := by
-  rw [extendByZeroTop, LinearMap.comp_apply, extendByZero_mk, LinearEquiv.coe_coe,
+  rw [extendByZeroTop, LinearMap.comp_apply, extendByZero_mk, LinearEquiv.coe_toLinearMap,
     equivOfDiffeomorph_symm_apply]
   exact map_mk _ _ _ k _
 

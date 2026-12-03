@@ -560,7 +560,7 @@ noncomputable def cokernelBaseChangeEquiv (f : M →ₗ[R] N) :
     S ⊗[R] (N ⧸ range f) ≃ₗ[S] (S ⊗[R] N) ⧸ range (f.baseChange S) :=
   TensorProduct.AlgebraTensorModule.tensorQuotientEquiv S R S (range f) ≪≫ₗ
     Submodule.quotEquivOfEq _ _ (by
-      rw [← baseChange_range, Submodule.baseChange]
+      rw [range_baseChange, Submodule.baseChange]
       ext x
       constructor <;> rintro ⟨y, rfl⟩ <;> exact ⟨y, rfl⟩)
 
@@ -716,7 +716,7 @@ theorem quotient_map_tensor_bijective (p : Ideal R)
     rw [← LinearMap.rTensor_comp]
     exact congrArg (LinearMap.rTensor N) (LinearMap.ext fun m ↦ by
       simp only [e, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-        LinearEquiv.coe_coe, LinearEquiv.trans_apply, Submodule.mkQ_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, Submodule.mkQ_apply,
         Submodule.quotEquivOfEq_mk, Submodule.Quotient.restrictScalarsEquiv_mk])
   rw [heq, LinearMap.coe_comp]
   exact (LinearEquiv.bijective (e.rTensor N)).comp (quotient_tensor_bijective p hN)

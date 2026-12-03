@@ -13,7 +13,7 @@ import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.RingTheory.MvPolynomial.MonomialOrder
-import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous
+import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Basic
 
 /-!
 # The standard bideterminant basis of the dual Weyl module

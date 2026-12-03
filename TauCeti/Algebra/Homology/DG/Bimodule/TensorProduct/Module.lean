@@ -95,7 +95,7 @@ def tensorBimoduleAct : tensorBimoduleObj M N →ₗ[R] M :=
 @[simp]
 theorem tensorBimoduleAct_tmul (m : M) (x : N) :
     tensorBimoduleAct M N ρ hρ (tmul R B m x) = op (ρ x) • m := by
-  rw [tensorBimoduleAct, LinearMap.comp_apply, map_tmul, LinearEquiv.coe_coe, rid_tmul,
+  rw [tensorBimoduleAct, LinearMap.comp_apply, map_tmul, LinearEquiv.coe_toLinearMap, rid_tmul,
     LinearMap.id_apply]
 
 variable {M N ρ}

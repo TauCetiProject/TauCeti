@@ -164,14 +164,14 @@ theorem const_eq_mk (r : ℝ) :
   have hconst : LocallyConstant.constₗ ℝ r = LocallyConstant.const M r := by
     ext x
     exact LocallyConstant.constₗ_apply_apply ℝ r x
-  rw [const, LinearMap.comp_apply, LinearEquiv.coe_coe, hconst,
+  rw [const, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hconst,
     deRhamCohomologyZeroEquiv_symm_apply]
 
 /-- The degree-zero identification takes a constant class to its constant function. -/
 @[simp]
 theorem deRhamCohomologyZeroEquiv_const (r : ℝ) :
     deRhamCohomologyZeroEquiv I M (const I M r) = LocallyConstant.const M r := by
-  rw [const, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  rw [const, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   ext x
   exact LocallyConstant.constₗ_apply_apply ℝ r x
 
@@ -232,7 +232,7 @@ theorem mextDerivₗ_mem_exactCompactlySupportedForms_of_eq_const {g : SmoothFor
     by_contra hxK
     refine RoughForm.mem_support_iff.mp hx (ContinuousAlternatingMap.ext fun v ↦ ?_)
     have hκ : (g - κ.val).val x 0 = g.val x 0 - c := by simp [κ]
-    rw [Subsingleton.elim v 0, hκ, hg x hxK, sub_self, ContinuousAlternatingMap.coe_zero,
+    rw [Subsingleton.elim v 0, hκ, hg x hxK, sub_self, FunLike.coe_zero,
       Pi.zero_apply]
   · rw [map_sub, (mem_closedForms_iff_mextDerivₗ_eq_zero I κ.val).mp κ.property, sub_zero]
 
@@ -252,7 +252,7 @@ theorem eq_zero_of_mem_compactlySupportedClosedForms_zero [PreconnectedSpace M]
     simp
   · refine absurd (hφ.1.of_isClosed_subset isClosed_univ fun x _ ↦ ?_) (noncompact_univ M)
     refine subset_tsupport _ (RoughForm.mem_support_iff.mpr fun h ↦ h0 ?_)
-    rw [← hφc x, h, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+    rw [← hφc x, h, FunLike.coe_zero, Pi.zero_apply]
 
 variable (M) in
 /-- **Compactly supported cohomology in degree zero.** On a preconnected noncompact manifold,

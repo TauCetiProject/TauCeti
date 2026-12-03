@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Infinitesimal.TangentSpace
+import Mathlib.Algebra.Group.Ext
 
 /-!
 # Infinitesimally linear functors and the module structure on tangent spaces

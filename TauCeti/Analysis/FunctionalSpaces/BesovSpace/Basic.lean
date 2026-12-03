@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
+public import TauCeti.Analysis.Fourier.L2Multiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
@@ -56,7 +57,10 @@ both its tempered distribution and this `Lᵖ` data.
 * `TauCeti.BesovSpace.block`: the block `Δⱼ u` as an `Lᵖ` function (with linear-map form
   `TauCeti.BesovSpace.blockₗ`), with `TauCeti.BesovSpace.norm_eq_tsum_rpow` and
   `TauCeti.BesovSpace.hasSum_norm` (`q < ∞`) and `TauCeti.BesovSpace.norm_eq_ciSup` (`q = ∞`)
-  expressing the norm through the blocks, and the
+  expressing the norm through the blocks, with their forms
+  `TauCeti.BesovSpace.norm_eq_of_block_eq_zero` (a single nonzero block,
+  `‖u‖ = 2^{ms} ‖Δₘ u‖_p`), `TauCeti.BesovSpace.norm_rpow_eq_sum_of_block_eq_zero` and
+  `TauCeti.BesovSpace.norm_eq_sup'_of_block_eq_zero` (finitely many nonzero blocks), and the
   single-block bounds `TauCeti.BesovSpace.rpow_mul_norm_block_le` and
   `TauCeti.BesovSpace.norm_block_le`, and the block-norm sum at negative regularity
   `TauCeti.BesovSpace.sum_norm_block_le_of_neg`; conversely
@@ -87,6 +91,8 @@ both its tempered distribution and this `Lᵖ` data.
   not depend on the bump function; the identity on tempered distributions is an isomorphism of
   normed spaces between the Besov spaces built from two bump functions.
 * `TauCeti.BesovSpace.continuous_block`: each block depends continuously on the element.
+* `TauCeti.BesovSpace.block_eq_fourierMultiplierCLM`: the blocks of an `L²` element of
+  `B^s_{2,q}` are its `L²` Fourier multiplier blocks.
 * `TauCeti.BesovSpace.tendsto_rpow_mul_norm_block`: for `q < ∞` the weighted blocks vanish at high
   frequency, and `TauCeti.BesovSpace.isClosed_setOf_tendsto_rpow_mul_norm_block`: the set of
   elements with vanishing high-frequency weighted blocks is closed in `B^s_{p,q}`.
@@ -689,6 +695,16 @@ theorem rpow_mul_norm_block_le (u : BesovSpace F φ s p q) (j : ℕ) :
   rw [← norm_weightedBlocks_apply, ← norm_weightedBlocks]
   exact lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' _ j
 
+/-- The weighted block norm of `u` exceeds that of `v` by at most `‖u - v‖`. -/
+theorem rpow_mul_norm_block_le_norm_sub_add (u v : BesovSpace F φ s p q) (j : ℕ) :
+    2 ^ (s * j) * ‖u.block j‖ ≤ ‖u - v‖ + 2 ^ (s * j) * ‖v.block j‖ := by
+  have hsub := rpow_mul_norm_block_le (u - v) j
+  rw [block_sub] at hsub
+  calc 2 ^ (s * j) * ‖u.block j‖
+      ≤ 2 ^ (s * j) * ‖u.block j - v.block j‖ + 2 ^ (s * j) * ‖v.block j‖ := by
+        rw [← mul_add]; gcongr; exact norm_le_norm_sub_add _ _
+    _ ≤ ‖u - v‖ + 2 ^ (s * j) * ‖v.block j‖ := by gcongr
+
 /-- The `ℓ^q` norm of the weighted block norms of `u` is the Besov norm of `u`. -/
 @[simp]
 theorem norm_weightedBlockNorms (u : BesovSpace F φ s p q) : ‖u.weightedBlockNorms‖ = ‖u‖ := by
@@ -773,13 +789,7 @@ theorem isClosed_setOf_tendsto_rpow_mul_norm_block :
   refine ⟨J, fun j hj ↦ ?_⟩
   have hvj := hJ j hj
   rw [Real.dist_0_eq_abs, abs_of_nonneg (by positivity)] at hvj ⊢
-  have hsub := rpow_mul_norm_block_le (u - v) j
-  rw [block_sub] at hsub
-  calc (2 : ℝ) ^ (s * j) * ‖u.block j‖
-      ≤ 2 ^ (s * j) * ‖u.block j - v.block j‖ + 2 ^ (s * j) * ‖v.block j‖ := by
-        rw [← mul_add]; gcongr; exact norm_le_norm_sub_add _ _
-    _ < ε / 2 + ε / 2 := add_lt_add_of_le_of_lt (hsub.trans hvu.le) hvj
-    _ = ε := add_halves ε
+  linarith [rpow_mul_norm_block_le_norm_sub_add u v j]
 
 /-- For `q = 2` the squared Besov norm is the sum `∑ⱼ (2^{js} ‖Δⱼ u‖_p)²`. -/
 theorem hasSum_norm_sq (u : BesovSpace F φ s p 2) :
@@ -791,6 +801,44 @@ theorem norm_eq_ciSup (u : BesovSpace F φ s p ∞) :
     ‖u‖ = ⨆ j : ℕ, 2 ^ (s * j) * ‖u.block j‖ := by
   rw [← norm_weightedBlocks, lp.norm_eq_ciSup]
   simp_rw [norm_weightedBlocks_apply]
+
+/-- **The norm of an element with a single block.** If every Littlewood–Paley block of `u` other
+than `Δₘ u` vanishes, then `‖u‖ = 2^{ms} ‖Δₘ u‖_p`, for every `q`. -/
+theorem norm_eq_of_block_eq_zero {u : BesovSpace F φ s p q} {m : ℕ}
+    (hu : ∀ k, k ≠ m → u.block k = 0) : ‖u‖ = 2 ^ (s * m) * ‖u.block m‖ := by
+  have h : u.weightedBlocks = lp.single q m (u.weightedBlocks m) := by
+    refine lp.ext (funext fun k ↦ ?_)
+    rcases eq_or_ne k m with rfl | hk
+    · rw [lp.single_apply_self]
+    · rw [lp.single_apply_ne _ _ _ hk, weightedBlocks_apply, hu k hk, smul_zero]
+  rw [← norm_weightedBlocks, h, lp.norm_single (zero_lt_one.trans_le Fact.out),
+    norm_weightedBlocks_apply]
+
+/-- **The norm of an element with finitely many blocks.** For `q < ∞`, if the Littlewood–Paley
+blocks of `u` vanish outside a finite set `t` of indices, then
+`‖u‖^q = ∑_{k ∈ t} (2^{ks} ‖Δₖ u‖_p)^q`. -/
+theorem norm_rpow_eq_sum_of_block_eq_zero (hq : q ≠ ∞) {u : BesovSpace F φ s p q}
+    {t : Finset ℕ} (hu : ∀ k ∉ t, u.block k = 0) :
+    ‖u‖ ^ q.toReal = ∑ k ∈ t, (2 ^ (s * k) * ‖u.block k‖) ^ q.toReal := by
+  refine (hasSum_norm hq u).unique (hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_)
+  rw [hu k hk, norm_zero, mul_zero,
+    Real.zero_rpow (ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hq).ne']
+
+/-- **The norm of an element with finitely many blocks, for `q = ∞`.** If the Littlewood–Paley
+blocks of `u ∈ B^s_{p,∞}` vanish outside a nonempty finite set `t` of indices, then `‖u‖` is the
+largest of the weighted block norms `2^{ks} ‖Δₖ u‖_p`, `k ∈ t`. -/
+theorem norm_eq_sup'_of_block_eq_zero {u : BesovSpace F φ s p ∞} {t : Finset ℕ}
+    (ht : t.Nonempty) (hu : ∀ k ∉ t, u.block k = 0) :
+    ‖u‖ = t.sup' ht fun k : ℕ ↦ 2 ^ (s * k) * ‖u.block k‖ := by
+  refine le_antisymm ?_ (Finset.sup'_le ht _ fun k _ ↦ rpow_mul_norm_block_le u k)
+  rw [norm_eq_ciSup]
+  refine ciSup_le fun k ↦ ?_
+  by_cases hk : k ∈ t
+  · exact Finset.le_sup' (fun k : ℕ ↦ 2 ^ (s * k) * ‖u.block k‖) hk
+  · obtain ⟨i, hi⟩ := ht
+    rw [hu k hk, norm_zero, mul_zero]
+    exact (by positivity : (0 : ℝ) ≤ 2 ^ (s * i) * ‖u.block i‖).trans
+      (Finset.le_sup' (fun k : ℕ ↦ 2 ^ (s * k) * ‖u.block k‖) hi)
 
 /-- **Membership from a bound on the blocks.** If the blocks `Δⱼ u` of a tempered distribution
 are `Lᵖ` functions `gⱼ` with `2^{js} ‖gⱼ‖_p ≤ bⱼ` for a sequence `b ∈ ℓ^q`, then `u` is an element
@@ -1418,6 +1466,28 @@ theorem norm_mkContinuousOfHasSum₂_le (hC0 : 0 ≤ C) :
   LinearMap.mkContinuous₂_norm_le _ hC0 _
 
 end BilinearSeries
+
+section L2
+
+variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [CompleteSpace G]
+
+/-- **The blocks of an `L²` function.** If `u ∈ B^s_{2,q}` is an `L²` function `u₀`, its block
+`Δⱼ u` is the `L²` Fourier multiplier with any symbol `m` almost everywhere equal to `ψⱼ`, applied
+to `u₀`. -/
+theorem block_eq_fourierMultiplierCLM {u : BesovSpace G φ s 2 q}
+    {u₀ : Lp G 2 (volume : Measure E)} (hu : u.toDistr = u₀) {j : ℕ}
+    {m : Lp ℂ ∞ (volume : Measure E)}
+    (hm : m =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) :
+    u.block j = Lp.fourierMultiplierCLM G m u₀ := by
+  have hmem : MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞ (volume : Measure E) :=
+    (Lp.memLp m).ae_eq hm
+  rw [show m = hmem.toLp _ from Lp.ext (hm.trans hmem.coeFn_toLp.symm)]
+  refine Lp.toTemperedDistribution_injective ?_
+  simp only [coe_block, hu, littlewoodPaleyBlock_apply]
+  exact Lp.fourierMultiplierCLM_toTemperedDistribution_eq u₀
+    (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) hmem
+
+end L2
 
 end BesovSpace
 

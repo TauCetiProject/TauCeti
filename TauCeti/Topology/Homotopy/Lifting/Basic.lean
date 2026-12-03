@@ -151,7 +151,7 @@ theorem HasHomotopyLiftingProperty.prodMap {E' : Type*} {B' : Type*} [Topologica
 /-- A homeomorphism has the homotopy lifting property with respect to every space. -/
 theorem _root_.Homeomorph.hasHomotopyLiftingProperty (e : E ≃ₜ B) (A : Type w)
     [TopologicalSpace A] : HasHomotopyLiftingProperty e A :=
-  fun f H hH ↦ ⟨(e.symm : C(B, E)).comp H, funext fun x ↦ by simp, fun a ↦ by simp [hH a]⟩
+  fun f H hH ↦ ⟨e.symm.toContinuousMap.comp H, funext fun x ↦ by simp, fun a ↦ by simp [hH a]⟩
 
 /-- The homotopy lifting property is closed under composition. -/
 theorem HasHomotopyLiftingProperty.comp {C : Type*} [TopologicalSpace C] {q : B → C}
@@ -233,7 +233,7 @@ theorem HasHomotopyLiftingProperty.of_homeomorph (h : HasHomotopyLiftingProperty
   intro f H hH
   let φ : C(I × A, I × A') := ⟨fun x ↦ (x.1, e x.2), by fun_prop⟩
   let ψ : C(I × A', I × A) := ⟨fun x ↦ (x.1, e.symm x.2), by fun_prop⟩
-  obtain ⟨G, hG, hG₀⟩ := h (f.comp e.symm) (H.comp ψ) fun y ↦ hH (e.symm y)
+  obtain ⟨G, hG, hG₀⟩ := h (f.comp e.symm.toContinuousMap) (H.comp ψ) fun y ↦ hH (e.symm y)
   refine ⟨G.comp φ, funext fun x ↦ ?_, fun x ↦ by simpa [φ] using hG₀ (e x)⟩
   simpa [φ, ψ] using congrFun hG (φ x)
 

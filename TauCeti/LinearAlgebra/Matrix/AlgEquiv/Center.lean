@@ -79,10 +79,12 @@ namespace AlgEquiv
 
 variable {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
 
+omit [DecidableEq ι] in
 /-- An automorphism of a matrix algebra commuting with every inner derivation is the identity.
 This criterion uses associative commutators and holds in every characteristic. -/
 theorem eq_one_of_map_commutator (f : Matrix ι ι R ≃ₐ[R] Matrix ι ι R)
     (hf : ∀ X Y, f (X * Y - Y * X) = X * f Y - f Y * X) : f = 1 := by
+  classical
   apply AlgEquiv.coe_toAlgHom_injective
   apply f.toAlgHom.eq_id_of_sub_mem_range_scalar
   intro X

@@ -188,7 +188,7 @@ theorem exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le
       (hη.of_le zero_le_one)).continuous.eval_const _).integrable_of_hasCompactSupport
       (hcw _)
   have hsplit (x : E) : wedge (cutoffPhaseForm χ b α x) (η x) e₁ = A x + B x := by
-    simp only [A, B, hdec, wedge_add_left, ContinuousAlternatingMap.add_apply]
+    simp only [A, B, hdec, wedge_add_left, add_apply]
   have hB : Integrable B e₁.addHaar :=
     (hT.sub hA).congr (Eventually.of_forall fun x ↦ by
       rw [Pi.sub_apply, hsplit, add_sub_cancel_left])
@@ -495,7 +495,7 @@ theorem tendsto_integral_cutoffCurrent_wedge_iff (e : Module.Basis (Fin (2 + n))
       contDiff_cutoffCurrent (n := 1) hαi hbi hχ hχ₀ (by norm_num)
     rw [← integral_add (hint (hΘ.add hdb)) (hint hdb.neg)]
     congr 1 with x
-    rw [← ContinuousAlternatingMap.add_apply, ← wedge_add_left, add_neg_cancel_right]
+    rw [← add_apply, ← wedge_add_left, add_neg_cancel_right]
   constructor
   · intro h
     simpa using (h.congr' (hsplit.mono fun _ h ↦ h.symm)).sub h₀

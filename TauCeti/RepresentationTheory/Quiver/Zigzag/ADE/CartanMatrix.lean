@@ -11,9 +11,9 @@ public import TauCeti.RepresentationTheory.Quiver.Zigzag.CartanMatrix
 /-!
 # Graded Cartan matrices of the named ADE zigzag algebras
 
-This file specializes the graded Cartan formula for zigzag algebras to the Bourbaki-labelled
-`D₄` and `E₈` graphs and to the arm-labelled affine `E₈ = T_{2,3,6}` graph.  In each case the
-matrix is
+This file specializes the graded Cartan formula for zigzag algebras to the `D₄` and `E₈`
+graphs, labelled as their standard Cartan matrices, and to the arm-labelled affine
+`E₈ = T_{2,3,6}` graph.  In each case the matrix is
 
 ```text
 (1 + q²) I + q A,
@@ -79,14 +79,15 @@ theorem zigzagGradedCartanMatrix_affineE8_eq (k : Type*) [Field k] :
   zigzagGradedCartanMatrix_eq k zigzagAffineE8Graph
     connected_zigzagAffineE8Graph.preconnected.exists_adj_of_nontrivial
 
-/-- **The entries of the Bourbaki-labelled `D₄` graded Cartan matrix.** The three listed pairs
-are precisely its off-diagonal entries equal to `q`; its diagonal entries are `1 + q²`. -/
+/-- **The entries of the `D₄` graded Cartan matrix**, numbered as in `CartanMatrix.D`. The three
+listed pairs are precisely its off-diagonal entries equal to `q`; its diagonal entries are
+`1 + q²`. -/
 @[simp]
 theorem zigzagGradedCartanMatrix_D4_apply (k : Type*) [Field k] (i j : Fin 4) :
     zigzagGradedCartanMatrix k zigzagD4Graph i j =
       (if i = j then 1 + X ^ 2 else 0) +
         if (min (i : ℕ) (j : ℕ), max (i : ℕ) (j : ℕ)) ∈
-          [((0 : ℕ), (1 : ℕ)), (1, 2), (1, 3)] then X else 0 := by
+          [((0 : ℕ), (2 : ℕ)), (1, 2), (2, 3)] then X else 0 := by
   rw [zigzagGradedCartanMatrix_apply k zigzagD4Graph
     connected_zigzagD4Graph.preconnected.exists_adj_of_nontrivial]
   simp only [zigzagD4Graph_adj]

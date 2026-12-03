@@ -89,7 +89,7 @@ theorem quotientEquiv_trans_quotientEquivOfIsCompl {R M M' : Type*} [Ring R] [Ad
   ext x
   obtain ⟨y, rfl⟩ := (quotientEquivOfIsCompl p H hH).symm.surjective x
   simp only [LinearEquiv.trans_apply, quotientEquivOfIsCompl_symm_apply, Quotient.equiv_apply,
-    mapQ_apply, LinearEquiv.coe_coe]
+    mapQ_apply, LinearEquiv.coe_toLinearMap]
   rw [← LinearEquiv.ofSubmodules_apply (h := hHH'), quotientEquivOfIsCompl_apply_mk_right,
     quotientEquivOfIsCompl_apply_mk_right]
 

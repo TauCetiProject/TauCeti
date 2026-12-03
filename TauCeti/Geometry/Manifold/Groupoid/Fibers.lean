@@ -35,7 +35,7 @@ geometric product `b · a`):
 
 * **left multiplication** (`IsLieGroupoid.leftMulDiffeomorph`) sends `h` with `h.right = g.left` to
   `h ≫ g` with `(h ≫ g).right = g.right`, giving a diffeomorphism between target fibres
-  `t⁻¹(s(g)) ≃ₘ^∞ t⁻¹(t(g))`;
+  `t⁻¹(s(g)) ≃ₘ^∞ t⁻¹(t(g))` that carries the identity arrow `1_{s(g)}` to `g`;
 * **right multiplication** (`IsLieGroupoid.rightMulDiffeomorph`) sends `h` with `h.left = g.right`
   to `g ≫ h` with `(g ≫ h).left = g.left`, giving a diffeomorphism between source fibres
   `s⁻¹(t(g)) ≃ₘ^∞ s⁻¹(s(g))` that carries the identity arrow `1_{t(g)}` to `g`.
@@ -124,6 +124,14 @@ theorem range_mfderiv_coe_sourceFiber (x : C) :
         (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a.val).ker :=
   range_mfderiv_coe_regularFiber (m := ∞) (by simp) (contMDiff_source I J C)
     BoundarylessManifold.isInteriorPoint (isRegularValue_source I J x)
+
+/-- The target map of a Lie groupoid is smooth on every source fibre. -/
+theorem contMDiff_target_sourceFiber (x : C) :
+    letI := sourceFiberChartedSpace I J x
+    ContMDiff 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) I ∞
+      (fun a : {a : Quiver.Total C // a.left = x} ↦ a.val.right) :=
+  letI := sourceFiberChartedSpace I J x
+  (contMDiff_target I J C).comp (isSmoothEmbedding_coe_sourceFiber I J x).contMDiff
 
 /-- The source kernel `ker ds_a` of a Lie groupoid has dimension `dim(arrows) - dim(objects)`. -/
 theorem finrank_ker_mfderiv_source_add (a : Quiver.Total C) :
@@ -356,6 +364,15 @@ theorem coe_leftMulDiffeomorph_symm_apply (g : Quiver.Total C)
     ((leftMulDiffeomorph I J g).symm b).val =
       b.val.comp (⟨g.right, g.left, inv g.hom⟩ : Quiver.Total C) b.property :=
   (rfl)
+
+@[simp]
+theorem leftMulDiffeomorph_apply_unit (g : Quiver.Total C) :
+    letI := targetFiberChartedSpace I J g.left
+    letI := targetFiberChartedSpace I J g.right
+    leftMulDiffeomorph I J g ⟨⟨g.left, g.left, 𝟙 g.left⟩, rfl⟩ = ⟨g, rfl⟩ := by
+  let := targetFiberChartedSpace I J g.left
+  let := targetFiberChartedSpace I J g.right
+  exact Subtype.ext g.unit_comp
 
 @[simp]
 theorem leftMulDiffeomorph_unit (x : C) :

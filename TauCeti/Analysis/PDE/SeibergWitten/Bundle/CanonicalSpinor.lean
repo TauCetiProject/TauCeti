@@ -318,7 +318,7 @@ theorem map_vectorFrame_canonicalSpinCStructureInl_kahlerForm {x : X} [FiniteDim
   refine AlmostComplexStructure.map_kahlerForm_of_isComplexLinearMap
     (fun v w ↦ by rw [hJx, hJx, LinearIsometryEquiv.inner_map_map])
     ((isComplexLinearMap_iff_apply _ _ _).2 fun v ↦ ?_)
-  simp only [LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+  simp only [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
   rw [hJx]
   exact vectorFrame_canonicalSpinCStructureInl_apply_apply hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p v
 

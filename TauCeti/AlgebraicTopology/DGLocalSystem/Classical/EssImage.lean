@@ -99,7 +99,8 @@ omit hM in
 of the endomorphism algebra. -/
 private def opAction (M : DGLocalSystem.{w} X x R) :
     loopChainAlgebra X x R →ₐ[R] (Module.End R M)ᵐᵒᵖ :=
-  (AlgHom.op (Algebra.lsmul R R M)).comp (AlgEquiv.opOp R (loopChainAlgebra X x R)).toAlgHom
+  (AlgHom.op (Algebra.lsmul R R M)).comp
+    (AlgEquiv.ofCommutes (R := R) (RingEquiv.opOp (loopChainAlgebra X x R)) fun _ ↦ rfl).toAlgHom
 
 omit hM in
 /-- The algebra map `opAction` is the right action. -/

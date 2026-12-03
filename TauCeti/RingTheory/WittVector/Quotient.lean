@@ -63,7 +63,8 @@ theorem quotSMulTopPEquiv_mk (R : Type*) [CommRing R] [Algebra R (WittVector p S
   -- unfold the three steps; the class of `x` in `QuotSMulTop` is its class in the quotient ring
   simp only [quotSMulTopPEquiv, RingEquiv.toAddEquiv_eq_coe, RingEquiv.coe_addEquiv_trans,
     AddEquiv.trans_apply, AddEquiv.coe_mk, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom,
-    LinearEquiv.coe_coe, LinearEquiv.invFun_eq_symm, LinearEquiv.symm_symm, Equiv.coe_fn_mk, h,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.invFun_eq_symm, LinearEquiv.symm_symm,
+    Equiv.coe_fn_mk, h,
     Ideal.Quotient.mk_eq_mk, QuotSMulTop.equivQuotSpanSingleton_mk, RingEquiv.coe_toAddEquiv,
     Ideal.quotEquivOfEq_mk]
   -- `Ideal.Quotient.mk` is `Quot.mk` and `constantCoeff x` is `x.coeff 0`
