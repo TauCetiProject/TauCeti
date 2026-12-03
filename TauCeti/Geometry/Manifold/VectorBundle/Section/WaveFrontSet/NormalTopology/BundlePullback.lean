@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Bundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Bundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Pullback
 import TauCeti.Geometry.Manifold.BumpFunction
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.ReproducingFamily
 
 /-!
 # Continuity of the pullback of distributional sections in the normal topology
@@ -89,19 +90,6 @@ variable {E H X E' H' Y : Type*}
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V J]
   {f : C^∞⟮I, X; J, Y⟯}
 
-/-- A linear form `L` and a family `(eⱼ, δʲ)` with `∑ⱼ δʲ(v) eⱼ = v` for all `v` satisfy
-`c L = ∑ⱼ c L(eⱼ) δʲ`; the hypothesis is only needed when `c ≠ 0`. -/
-private theorem smul_eq_sum_mul_smul {W ι : Type*} [Fintype ι] [AddCommGroup W] [Module ℝ W]
-    [TopologicalSpace W] (L : W →L[ℝ] ℝ) (e : ι → W) (δ : ι → W →L[ℝ] ℝ) {c : ℝ}
-    (h : c ≠ 0 → ∀ v, ∑ j, δ j v • e j = v) :
-    c • L = ∑ j, (c * L (e j)) • δ j := by
-  by_cases hc : c = 0
-  · simp [hc]
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  conv_lhs => rw [← h hc v]
-  simp only [_root_.smul_apply, map_sum, map_smul, smul_eq_mul, FunLike.coe_sum, Finset.sum_apply]
-  exact Finset.sum_congr rfl fun j _ ↦ by ring
-
 omit [J.Boundaryless] [LindelofSpace Y] [∀ y, IsTopologicalAddGroup (V y)]
   [∀ y, ContinuousSMul ℝ (V y)] in
 /-- **Contractions with the pullback bundle in a cut-off frame.** Let `eⱼ = ψ t⁻¹ bⱼ` be a cut-off
@@ -128,23 +116,26 @@ private theorem smulLeftDualCLM_mapCLM_eq_sum {y : Y} {ψ : C^∞⟮J, Y; ℝ⟯
   have hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
       (E := fun x ↦ ((ContinuousMap.ofClass f) *ᵖ V) x →L[ℝ] Trivial X ℝ x) x (ρ x • ε x)) :=
     ρ.contMDiff.smul_section hε
-  have hρε : BundleTest.smulLeftDualCLM ρ (mapCLM hε S) = mapCLM hA S := by
-    rw [mapCLM_eq_sum_smulLeftDualCLM hA (Finset.univ : Finset Unit) (fun _ ↦ ρ) (fun _ ↦ hε)
-      fun x ↦ by simp only [Finset.sum_const, Finset.card_univ, Fintype.card_unit, one_smul],
-      Finset.sum_const, Finset.card_univ, Fintype.card_unit, one_smul]
-  rw [hρε]
+  rw [← mapCLM_eq_smulLeftDualCLM hA ρ hε fun _ ↦ rfl]
   refine mapCLM_eq_sum_smulLeftDualCLM hA _ _ _ (fun x ↦ ?_) S
   simp only [ContMDiffMap.coe_mul, Pi.mul_apply, contractSection_apply]
+  -- The fibre of `f*V` at `x` is `V (f x)` only after unfolding the pullback, so the identities
+  -- below are closed by `exact`, which unifies up to this unfolding, rather than by rewriting.
+  rcases eq_or_ne (ρ x) 0 with hx | hx
+  · exact (congrArg (· • ε x) hx).trans ((zero_smul ℝ _).trans (Finset.sum_eq_zero fun j _ ↦
+      (congrArg (· • _) (mul_eq_zero_of_left hx _)).trans (zero_smul ℝ _)).symm)
   -- Where `ρ ≠ 0`, `ψ ∘ f = 1` and the frame and the dual frame reproduce every vector.
-  refine smul_eq_sum_mul_smul (ε x) _ _ fun hx v ↦ ?_
+  refine (congrArg (ρ x • ·) (ContinuousLinearMap.sum_apply_smul_eq_of_forall_sum_smul_eq (ε x)
+    (e := fun j ↦ ((t.cutoffFrameSection ψ hψ (b j)).pullback f) x)
+    (δ := fun j ↦ t.cutoffDualFrame ψ (LinearMap.toContinuousLinearMap (b.coord j)) (f x))
+    fun v ↦ ?_).symm).trans
+    (Finset.smul_sum.trans (Finset.sum_congr rfl fun j _ ↦ smul_smul _ _ _))
   have h1 : ψ (f x) ^ 2 = 1 := by rw [hρ x hx, one_pow]
   have hv := t.sum_cutoffDualFrame_smul_cutoffFrameSection b hψ (f x) v
   rw [h1] at hv
   have hpb (j : Fin (Module.finrank ℝ F)) :
       ((t.cutoffFrameSection ψ hψ (b j)).pullback f) x = t.cutoffFrameSection ψ hψ (b j) (f x) :=
     ContMDiffSection.pullback_apply _ _ _
-  -- The fibre of `f*V` at `x` is `V (f x)` only after unfolding the pullback, so the terms are
-  -- compared one at a time rather than rewritten under the sum.
   exact (Finset.sum_congr rfl fun j _ ↦ congrArg (HSMul.hSMul _) (hpb j)).trans
     (hv.trans (one_smul ℝ _))
 

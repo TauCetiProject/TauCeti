@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.SmulLeft
-import TauCeti.Geometry.Manifold.BumpFunction
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.Ext
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -40,15 +38,12 @@ contraction is a smooth multiple of it, so `𝓓'_Γ(M; ℝ)` is `𝓓'_Γ(M)`
 (`TauCeti.BundleDistribution.BundleWaveFrontSpace.trivialEquiv`).
 
 A distributional section is determined by its contractions
-(`TauCeti.BundleDistribution.eq_of_forall_mapCLM_eq`): near each point, a dual-density test `τ` is
-`∑ⱼ τ(eⱼ) εʲ` in a cut-off frame. Hence `𝓓'_Γ(M; V)` is Hausdorff. Smooth bundle maps
-`A : V → W` act continuously (`TauCeti.BundleDistribution.BundleWaveFrontSpace.mapCLM`), since
-`⟨A T, ε⟩ = ⟨T, ε ∘ A⟩`.
+(`TauCeti.BundleDistribution.eq_of_forall_mapCLM_eq`), hence `𝓓'_Γ(M; V)` is Hausdorff. Smooth
+bundle maps `A : V → W` act continuously
+(`TauCeti.BundleDistribution.BundleWaveFrontSpace.mapCLM`), since `⟨A T, ε⟩ = ⟨T, ε ∘ A⟩`.
 
 ## Main declarations
 
-* `TauCeti.BundleDistribution.eq_of_forall_mapCLM_eq`: a distributional section of `V` is
-  determined by its contractions with the smooth sections of `V*`.
 * `TauCeti.BundleDistribution.BundleWaveFrontSpace F V Γ`: the space `𝓓'_Γ(M; V)` with its normal
   topology.
 * `TauCeti.BundleDistribution.BundleWaveFrontSpace.contractCLM`: the contraction with a smooth
@@ -89,62 +84,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-
-/-! ### Distributional sections are determined by their contractions -/
-
-section Ext
-
-variable [LindelofSpace M] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-
-/-- **Expansion of a dual-density test in a cut-off frame.** Where the cutoff `ψ` of a cut-off frame
-`eⱼ = ψ t⁻¹ bⱼ` with dual frame `εʲ = ψ bⱼ* ∘ t` is `1`, a dual-density test `τ` of `V` is
-`∑ⱼ τ(eⱼ) εʲ`. -/
-private theorem sum_precompCLM_cutoffDualFrame_toSpanSingletonSection {y : M}
-    {ψ : C^∞⟮I, M; ℝ⟯} (hψ : tsupport ψ ⊆ (trivializationAt F V y).baseSet)
-    (τ : DualDensityTest I M F V) (hτ : ∀ x, τ x ≠ 0 → ψ x = 1) :
-    ∑ j, BundleTest.precompCLM (W := Trivial M ℝ)
-        ((trivializationAt F V y).contMDiff_cutoffDualFrame hψ
-          (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j)))
-        (BundleTest.precompCLM (contMDiff_toSpanSingletonSection
-          ((trivializationAt F V y).cutoffFrameSection ψ hψ (Module.finBasis ℝ F j))) τ) = τ := by
-  refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_
-  rw [BundleTest.sum_apply, FunLike.coe_sum, Finset.sum_apply]
-  simp only [BundleTest.precompCLM_apply, ContinuousLinearMap.comp_apply,
-    toSpanSingletonSection_apply]
-  rw [← map_sum, (trivializationAt F V y).sum_cutoffDualFrame_smul_cutoffFrameSection
-    (Module.finBasis ℝ F) hψ x v]
-  by_cases hx : τ x = 0
-  · rw [hx, zero_apply, zero_apply]
-  · rw [hτ x hx, one_pow, one_smul]
-
-/-- **A distributional section is determined by its contractions** with the smooth sections of the
-dual bundle `V* = Hom(V, ℝ)`. -/
-theorem eq_of_forall_mapCLM_eq {S T : BundleDistribution I M F V}
-    (h : ∀ (ε : ∀ x, V x →L[ℝ] Trivial M ℝ x)
-      (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-        (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))),
-      mapCLM hε S = mapCLM hε T) :
-    S = T := by
-  -- Around each point `y`, a cutoff `ψ y` supported in the base set of the trivialization at `y`
-  -- and equal to `1` near `y`.
-  have hex (y : M) := ContMDiffMap.exists_tsupport_subset_eventually_eq_one (I := I) (n := ∞)
-    ((trivializationAt F V y).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V y))
-  choose ψ hψ hψ1 using hex
-  refine BundleTest.eq_of_forall_tsupport_subset
-    (U := fun y ↦ ⟨interior {x | ψ y x = 1}, isOpen_interior⟩)
-    (top_le_iff.1 fun y _ ↦ Opens.mem_iSup.2 ⟨y, mem_interior_iff_mem_nhds.2 (hψ1 y)⟩)
-    fun y τ hτ ↦ ?_
-  have hτ1 : ∀ x, τ x ≠ 0 → ψ y x = 1 := fun x hx ↦ interior_subset (hτ (subset_closure hx))
-  rw [← sum_precompCLM_cutoffDualFrame_toSpanSingletonSection (hψ y) τ hτ1, map_sum, map_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  -- Each term is the contraction of `S` with a dual frame section, evaluated at a test.
-  have hj := DFunLike.congr_fun (h _ ((trivializationAt F V y).contMDiff_cutoffDualFrame (hψ y)
-    (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))))
-    (BundleTest.precompCLM (contMDiff_toSpanSingletonSection
-      ((trivializationAt F V y).cutoffFrameSection (ψ y) (hψ y) (Module.finBasis ℝ F j))) τ)
-  rwa [mapCLM_apply, mapCLM_apply] at hj
-
-end Ext
 
 /-! ### The space `𝓓'_Γ(M; V)` -/
 
@@ -255,6 +194,16 @@ def contractCLM
   ⟨contractₗ hε, continuous_iInf_dom (i := ε) (continuous_iInf_dom (i := hε)
     continuous_induced_dom)⟩
 
+-- Not `@[simp]`: it would rewrite the left-hand side of
+-- `TauCeti.BundleDistribution.BundleWaveFrontSpace.toBundleDistribution_contractCLM`.
+/-- The contraction `contractCLM hε` is the linear map `contractₗ hε` that defines the normal
+topology. -/
+theorem coe_contractCLM
+    (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))) :
+    ⇑(contractCLM (Γ := Γ) hε) = contractₗ hε :=
+  (rfl)
+
 @[simp]
 theorem toBundleDistribution_contractCLM
     (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
@@ -270,9 +219,8 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → BundleWaveFro
     Continuous f ↔ ∀ (ε : ∀ x, V x →L[ℝ] Trivial M ℝ x)
       (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
         (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))),
-      Continuous fun a ↦ contractCLM hε (f a) :=
-  continuous_iInf_rng.trans (forall_congr' fun _ ↦ continuous_iInf_rng.trans
-    (forall_congr' fun _ ↦ continuous_induced_rng))
+      Continuous fun a ↦ contractCLM hε (f a) := by
+  simp only [continuous_iInf_rng, continuous_induced_rng, coe_contractCLM, Function.comp_def]
 
 /-- **Convergence in `𝓓'_Γ(M; V)`** is convergence of all the contractions with smooth sections of
 `V*`, in the normal topology of `𝓓'_Γ(M)`. -/
@@ -282,8 +230,8 @@ theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → BundleWaveFron
       (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
         (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))),
       Tendsto (fun i ↦ contractCLM hε (f i)) l (𝓝 (contractCLM hε u)) := by
-  simp only [nhds_iInf, tendsto_iInf, nhds_induced, tendsto_comap_iff]
-  rfl
+  simp only [nhds_iInf, tendsto_iInf, nhds_induced, tendsto_comap_iff, coe_contractCLM,
+    Function.comp_def]
 
 instance : IsTopologicalAddGroup (BundleWaveFrontSpace F V Γ) :=
   isTopologicalAddGroup_iInf fun _ ↦ isTopologicalAddGroup_iInf fun hε ↦
@@ -355,14 +303,6 @@ section Trivial
 
 variable [LindelofSpace M] {Γ : Set (CotangentBundle I M)}
 
-omit [I.Boundaryless] [LindelofSpace M] in
-/-- The identity of the trivial line bundle is a smooth section of its endomorphism bundle. -/
-private theorem contMDiff_id_trivial :
-    ContMDiff I (I.prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞ (fun x ↦ TotalSpace.mk' (ℝ →L[ℝ] ℝ)
-      (E := fun x ↦ Trivial M ℝ x →L[ℝ] Trivial M ℝ x) x
-        (ContinuousLinearMap.id ℝ (Trivial M ℝ x))) :=
-  (Manifold.contMDiff_hom_iff (V := Trivial M ℝ) (W := Trivial M ℝ) _).2 fun _ hs ↦ hs
-
 variable {ε : ∀ x, Trivial M ℝ x →L[ℝ] Trivial M ℝ x}
   (hε : ContMDiff I (I.prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞
     (fun x ↦ TotalSpace.mk' (ℝ →L[ℝ] ℝ) (E := fun x ↦ Trivial M ℝ x →L[ℝ] Trivial M ℝ x) x (ε x)))
@@ -382,17 +322,11 @@ the smooth function `x ↦ ε x 1`. -/
 private theorem mapCLM_eq_smulLeftDualCLM_trivialCoeff
     (T : BundleDistribution I M ℝ (Trivial M ℝ)) :
     BundleDistribution.mapCLM hε T = BundleTest.smulLeftDualCLM (trivialCoeff hε) T := by
-  rw [BundleDistribution.mapCLM_eq_sum_smulLeftDualCLM hε (Finset.univ : Finset Unit)
-      (fun _ ↦ trivialCoeff hε) (fun _ ↦ contMDiff_id_trivial) fun x ↦ ?_,
-    Finset.sum_const, Finset.card_univ, Fintype.card_unit, one_smul,
-    BundleDistribution.mapCLM_id]
+  rw [BundleDistribution.mapCLM_eq_smulLeftDualCLM hε (trivialCoeff hε)
+    contMDiff_id_endomorphism (fun x ↦ ?_), BundleDistribution.mapCLM_id]
   -- A linear map on the real line is multiplication by its value at `1`.
   refine ContinuousLinearMap.ext fun r ↦ ?_
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_unit, one_smul]
-  have h1 : r = r • (1 : ℝ) := (mul_one r).symm
-  conv_lhs => rw [h1, map_smul]
-  rw [_root_.smul_apply, ContinuousLinearMap.id_apply, trivialCoeff_apply]
-  exact mul_comm _ _
+  simpa [trivialCoeff_apply, mul_comm] using (ε x).map_smul r 1
 
 /-- **The trivial line bundle.** On the trivial line bundle, `𝓓'_Γ(M; ℝ)` is the space `𝓓'_Γ(M)`
 of scalar distributions: the normal topology defined by the contractions with the smooth sections
@@ -406,7 +340,7 @@ def trivialEquiv : BundleWaveFrontSpace ℝ (Trivial M ℝ) Γ ≃L[ℝ] ScalarW
   map_smul' _ _ := ScalarWaveFrontSpace.ext (by simp)
   left_inv _ := ext (by simp)
   right_inv _ := ScalarWaveFrontSpace.ext (by simp)
-  continuous_toFun := (contractCLM contMDiff_id_trivial).continuous.congr fun u ↦
+  continuous_toFun := (contractCLM contMDiff_id_endomorphism).continuous.congr fun u ↦
     ScalarWaveFrontSpace.ext (by simp [BundleDistribution.mapCLM_id])
   continuous_invFun := continuous_iff.2 fun _ hε ↦
     (ScalarWaveFrontSpace.smulLeftCLM (trivialCoeff hε)).continuous.congr fun u ↦
