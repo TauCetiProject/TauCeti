@@ -16,12 +16,64 @@ The Laplacian of an edge-disjoint union is the sum of the two Laplacians. In par
 the Laplacians of a graph and its complement sum to the Laplacian of the complete graph.
 The trace of the Laplacian is twice the number of edges
 (`SimpleGraph.trace_lapMatrix_eq_twice_card_edges`), which feeds the Laplacian eigenvalue sum.
+The per-edge matrix `Sym2.edgeLapMatrix` is the outer product of the difference of the endpoint
+coordinate vectors by `Sym2.edgeLapMatrix_mk`, and is positive semidefinite by
+`Sym2.posSemidef_edgeLapMatrix`.
+
 Since the Laplacian is symmetric with `L 𝟙 = 0`, the all-ones vector is orthogonal to its range.
 -/
 
 public section
 
 open Matrix
+
+namespace Sym2
+
+variable {V : Type*}
+
+/-- The ordinary edge contribution is zero on diagonal pairs or outside the endpoints;
+on a nondiagonal pair its supported entries are `1` on the diagonal and `-1` elsewhere. -/
+noncomputable def edgeLapMatrix (e : Sym2 V) (R : Type*) [Zero R] [One R] [Neg R] : Matrix V V R :=
+  open scoped Classical in
+  Matrix.of fun i j ↦ if ¬ e.IsDiag ∧ i ∈ e ∧ j ∈ e then
+    (if i = j then 1 else -1) else 0
+
+/-- Entries of the ordinary edge contribution are guarded by endpoint membership. -/
+@[simp]
+theorem edgeLapMatrix_apply (e : Sym2 V) (R : Type*) [Zero R] [One R] [Neg R] (i j : V) :
+    e.edgeLapMatrix R i j = (open scoped Classical in
+      if ¬ e.IsDiag ∧ i ∈ e ∧ j ∈ e then (if i = j then 1 else -1) else 0) := by
+  rfl
+
+/-- The ordinary edge contribution vanishes on diagonal pairs. -/
+@[simp]
+theorem edgeLapMatrix_of_isDiag {e : Sym2 V} (R : Type*) [Zero R] [One R] [Neg R]
+    (he : e.IsDiag) : e.edgeLapMatrix R = 0 :=
+  Matrix.ext fun i j ↦ by simp [he]
+
+/-- The edge Laplacian of `s(x, y)` is the outer product of `eₓ - eᵧ` with itself. -/
+@[simp]
+theorem edgeLapMatrix_mk [DecidableEq V] (R : Type*) [NonAssocRing R] (x y : V) :
+    (s(x, y) : Sym2 V).edgeLapMatrix R =
+      vecMulVec (Pi.single x 1 - Pi.single y 1) (Pi.single x 1 - Pi.single y 1) := by
+  classical
+  rcases eq_or_ne x y with rfl | hxy
+  · simp [mk_isDiag_iff]
+  · ext i j
+    by_cases hix : i = x <;> by_cases hiy : i = y <;>
+      by_cases hjx : j = x <;> by_cases hjy : j = y <;>
+      simp_all [mk_isDiag_iff, mem_iff, vecMulVec_apply, Pi.single_apply, Pi.sub_apply, eq_comm]
+
+/-- Every ordinary edge contribution is positive semidefinite over a star-ordered ring. -/
+theorem posSemidef_edgeLapMatrix (e : Sym2 V) (R : Type*) [Ring R] [PartialOrder R]
+    [StarRing R] [StarOrderedRing R] : (e.edgeLapMatrix R).PosSemidef := by
+  classical
+  induction e using Sym2.ind with | _ x y =>
+    rw [edgeLapMatrix_mk]
+    have h := posSemidef_vecMulVec_self_star (Pi.single x 1 - Pi.single y 1 : V → R)
+    simpa only [star_sub, Pi.star_single, star_one] using h
+
+end Sym2
 
 namespace SimpleGraph
 
