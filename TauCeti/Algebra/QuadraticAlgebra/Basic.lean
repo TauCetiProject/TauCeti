@@ -18,6 +18,13 @@ The real coordinate projection also transfers `NeZero (2)` from the base semirin
 quadratic algebra.
 For `QuadraticAlgebra R (-1) b`, the generator is the unit `omegaUnit b`.
 The square formulas for `b = 0` and `b = 1` specialize `omega_pow_two_eq_add`.
+
+Over any commutative semiring `R`, every `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A` is
+determined in coordinates by its value on the generator: `σ z = algebraMap R A z.re + z.im • σ ω`
+(`QuadraticAlgebra.algHom_apply`).
+
+Over any semiring `R` and arbitrary parameters `a b : R`, `QuadraticAlgebra.famCoords` bundles
+the `R`-linear coordinate equivalence `(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`.
 -/
 
 public section
@@ -70,5 +77,43 @@ def omegaUnit {R : Type*} [CommRing R] (b : R) : (QuadraticAlgebra R (-1) b)ˣ :
     (ω : QuadraticAlgebra R (-1) 1) ^ 2 = ω - 1 := by
   rw [omega_pow_two_eq_add]
   simp [sub_eq_add_neg, add_comm]
+
+/-- Coordinate evaluation of any `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A`:
+`σ z = algebraMap R A z.re + z.im • σ ω`. -/
+theorem algHom_apply {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {a b : R}
+    (σ : QuadraticAlgebra R a b →ₐ[R] A) (z : QuadraticAlgebra R a b) :
+    σ z = algebraMap R A z.re + z.im • σ ω := by
+  conv_lhs => rw [← z.mk_eta, mk_eq_add_smul_omega]
+  rw [map_add, map_smul, AlgHom.commutes]
+
+/-- Bundled `R`-linear coordinate equivalence
+`(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`, sending `v` to `(k, 0) ↦ (v k).re` and
+`(k, 1) ↦ (v k).im`, with inverse `f ↦ fun k ↦ ⟨f (k, 0), f (k, 1)⟩`. -/
+def famCoords {R : Type*} [Semiring R] (a b : R) (κ : Type*) :
+    (κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R) :=
+  (LinearEquiv.piCongrRight fun _ : κ ↦ QuadraticAlgebra.linearEquivTuple a b).trans
+    (LinearEquiv.curry R R κ (Fin 2)).symm
+
+/-- First-coordinate extraction of `QuadraticAlgebra.famCoords`. -/
+@[simp]
+theorem famCoords_zero {R : Type*} [Semiring R] {a b : R} {κ : Type*}
+    (v : κ → QuadraticAlgebra R a b) (k : κ) :
+    famCoords a b κ v (k, 0) = (v k).re := by
+  simp [famCoords, linearEquivTuple_apply]
+
+/-- Second-coordinate extraction of `QuadraticAlgebra.famCoords`. -/
+@[simp]
+theorem famCoords_one {R : Type*} [Semiring R] {a b : R} {κ : Type*}
+    (v : κ → QuadraticAlgebra R a b) (k : κ) :
+    famCoords a b κ v (k, 1) = (v k).im := by
+  simp [famCoords, linearEquivTuple_apply]
+
+/-- Reconstruction of a `QuadraticAlgebra R a b`-tuple from its coordinates under
+`(QuadraticAlgebra.famCoords a b κ).symm`. -/
+@[simp]
+theorem famCoords_symm_apply {R : Type*} [Semiring R] (a b : R) {κ : Type*}
+    (f : κ × Fin 2 → R) (k : κ) :
+    (famCoords a b κ).symm f k = ⟨f (k, 0), f (k, 1)⟩ := by
+  simp [famCoords, linearEquivTuple_symm_apply]
 
 end QuadraticAlgebra

@@ -42,9 +42,10 @@ Both inequalities interpolate these endpoints by the Riesz–Thorin theorem betw
 `L¹ → L^∞` and `L² → L²` (`TauCeti.eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_two_le`), which is
 stated for linear maps on simple functions. For Hausdorff's inequality the map sends a simple
 function on the circle to its Fourier coefficients; the Haar measure is finite, so simple functions
-are integrable and the coefficients are linear on them. A function `f ∈ Lᵖ` is the limit of simple
-functions `gₙ` both in `L¹` and in `Lᵖ`; the `L¹` convergence makes `ĝₙ → f̂` at every frequency,
-by the `ℓ^∞` bound, and Fatou's lemma for the `ℓ^{p'}` norms passes the inequality to the limit
+are integrable and the coefficients are linear on them. An integrable `f` is the limit in `L¹` of
+simple functions `gₙ` with `‖gₙ‖_p → ‖f‖_p`; the `L¹` convergence makes `ĝₙ → f̂` at every
+frequency, by the `ℓ^∞` bound, and Fatou's lemma for the `ℓ^{p'}` norms passes the inequality to
+the limit
 (`MeasureTheory.Integrable.eLpNorm_le_of_forall_simpleFunc`). This is the argument for the
 Fourier integral on a Euclidean space (`MeasureTheory.Integrable.eLpNorm_fourier_le`), with the
 counting measure on the frequency side.
@@ -128,13 +129,9 @@ theorem eLpNorm_fourierCoeff_le (f : AddCircle T → ℂ) {p : ℝ≥0∞} (hp�
   swap
   · rw [fourierCoeff_eq_zero_of_not_integrable hf, eLpNorm_zero]
     exact bot_le
-  rcases eq_or_ne (eLpNorm f p haarAddCircle) ∞ with h | h
-  · rw [h]
-    exact le_top
   -- Approximate `f` by simple functions; the `L¹` convergence makes the Fourier coefficients
   -- converge at every frequency, by the `ℓ^∞` bound.
-  simpa using hf.eLpNorm_le_of_forall_simpleFunc (memLp_iff.2 h.lt_top)
-    hp₁ (hp₂.trans_lt ENNReal.ofNat_lt_top).ne (C := 1) (fun _ _ ↦ .of_discrete)
+  simpa using hf.eLpNorm_le_of_forall_simpleFunc (C := 1)
     (fun g _ ↦ by simpa using eLpNorm_fourierCoeff_simpleFunc_le g hp₁ hp₂)
     fun g hg hg₁ ↦ ae_of_all _ fun k ↦ by
       rw [tendsto_iff_edist_tendsto_0]
