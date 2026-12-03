@@ -160,34 +160,6 @@ private lemma exists_family_isom {x y z : X _⦋0⦌} {f : Edge x y} {g : Edge y
   · rw [curry_evalAt, lift_braiding_hom_assoc, reassoc_of% lift_toVertexJoin_one.2.1]
     simp
 
-/-- Families of equivalences extend along monomorphisms, with a given extension of their sources or
-of their targets. -/
-private lemma exists_lift_isom [Quasicategory X] {A B : SSet.{u}} (i : A ⟶ B) [Mono i] (j : Fin 2)
-    {a : A ⟶ (ihom Δ[1]).obj X} (ha : Subcomplex.range a ≤ isom X) (b : B ⟶ X)
-    (w : a ≫ ev X j = i ≫ b) :
-    ∃ l : B ⟶ (ihom Δ[1]).obj X, Subcomplex.range l ≤ isom X ∧ i ≫ l = a ∧ l ≫ ev X j = b := by
-  have := isom.rlp_evalAt (C := X) j i (monomorphisms.infer_property i)
-  have sq : CommSq (Subcomplex.lift a ha) i ((isom X).ι ≫ ev X j) b :=
-    ⟨by rw [Subcomplex.lift_ι_assoc, w]⟩
-  exact ⟨sq.lift ≫ (isom X).ι, (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le,
-    by rw [sq.fac_left_assoc, Subcomplex.lift_ι], by rw [Category.assoc, sq.fac_right]⟩
-
-/-- A map of simplicial sets preserves families of equivalences. -/
-private lemma range_comp_ihom_map_le_isom (p : X ⟶ S) {Z : SSet.{u}} {a : Z ⟶ (ihom Δ[1]).obj X}
-    (ha : Subcomplex.range a ≤ isom X) : Subcomplex.range (a ≫ (ihom Δ[1]).map p) ≤ isom S := by
-  rw [range_le_isom_iff] at ha ⊢
-  intro z
-  rw [NatTrans.comp_app_apply, ihomObj₀Equiv_ihom_map_app, NatTrans.comp_app_apply]
-  exact (Edge.isEquivalence_iff_of_edge_eq (by simp)).2 ((ha z).map p)
-
-/-- The initial edge of the horn at `0` is a monomorphism `Δ[1] ⟶ Λ[n + 2, 0]`. -/
-private lemma mono_hornEdge (n : ℕ) : Mono (yonedaEquiv.symm
-    (horn.edge.{u} (n + 2) 0 0 1 (Fin.zero_le _) (by simp)) : Δ[1] ⟶ Λ[n + 2, 0]) := by
-  refine Nonsingular.mono' _ ((nonDegenerate_iff_of_mono Λ[n + 2, 0].ι _).1
-    ((stdSimplex.mem_nonDegenerate_iff_strictMono _).2 (Fin.strictMono_iff_lt_succ.2 fun i ↦ ?_)))
-  obtain rfl := Subsingleton.elim i 0
-  exact Fin.zero_lt_one
-
 namespace Edge
 
 /-- **A composite of a coCartesian edge with an equivalence is coCartesian.** Let `p : X ⟶ S` be a
@@ -199,20 +171,19 @@ theorem IsCoCartesian.of_compStruct_of_isEquivalence [Quasicategory X] [S.IsStri
     f'.IsCoCartesian p := by
   obtain ⟨Φ, hΦ, hΦ₀, hΦ₁⟩ := exists_family_isom hg c
   refine isCoCartesian_of_hornFilling_zero f' p fun n σ₀ τ hσ₀ hτ ↦ ?_
-  have := mono_hornEdge.{u} n
   -- Extend the family `Φ` to a family of equivalences along the horn, with targets `σ₀`.
   have hcard : Finset.card {0, 0, (1 : Fin (n + 3))} ≤ n + 2 := by simp
-  obtain ⟨Ψ, hΨ, heΨ, hΨ₁⟩ := exists_lift_isom (yonedaEquiv.symm
+  obtain ⟨Ψ, hΨ, heΨ, hΨ₁⟩ := isom.exists_lift_evalAt (yonedaEquiv.symm
     (horn.edge (n + 2) 0 0 1 (Fin.zero_le _) hcard) : Δ[1] ⟶ Λ[n + 2, 0]) 1 hΦ σ₀
     (by rw [hΦ₁, yonedaEquiv_symm_comp, hσ₀])
-  obtain ⟨T, -, hΛT, hT₁⟩ := exists_lift_isom Λ[n + 2, 0].ι 1
+  obtain ⟨T, -, hΛT, hT₁⟩ := isom.exists_lift_evalAt Λ[n + 2, 0].ι 1
     (range_comp_ihom_map_le_isom p hΨ) τ
     (by rw [Category.assoc, ihom_map_evalAt, reassoc_of% hΨ₁, hτ])
   -- Fill the horn of sources along `f`, and extend the family over the filler.
   obtain ⟨R₀, hR₀, hR₀p⟩ := hf.exists_lift_horn_zero (Ψ ≫ ev X 0) (by
       rw [← yonedaEquiv.symm.injective.eq_iff, ← yonedaEquiv_symm_comp, reassoc_of% heΨ, hΦ₀])
     (T ≫ ev S 0) (by rw [reassoc_of% hΛT, ihom_map_evalAt, Category.assoc])
-  obtain ⟨R, hR, hΛR, hRev⟩ := exists_lift_isom Λ[n + 2, 0].ι 0 hΨ R₀ hR₀.symm
+  obtain ⟨R, hR, hΛR, hRev⟩ := isom.exists_lift_evalAt Λ[n + 2, 0].ι 0 hΨ R₀ hR₀.symm
   refine ⟨R ≫ ev X 1, by rw [reassoc_of% hΛR, hΨ₁], ?_⟩
   rw [Category.assoc, ← ihom_map_evalAt, ← Category.assoc, ← hT₁]
   exact comp_ev_one_eq (range_comp_ihom_map_le_isom p hR) (by rw [reassoc_of% hΛR, hΛT])

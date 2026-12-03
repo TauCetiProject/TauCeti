@@ -182,14 +182,10 @@ private lemma homMk_eq_homMk_of_comp_eq_comp {Y : SSet.{u}} {v v' w w' v₀ w₀
     (h : homMk e ≫ homMk d = homMk c ≫ homMk e') (hc : c.edge = (Edge.id v').edge)
     (hd : d.edge = (Edge.id w').edge) {e₀ e₀' : Edge v₀ w₀} (he : e₀.edge = e.edge)
     (he' : e₀'.edge = e'.edge) : homMk e₀ = homMk e₀' := by
-  obtain rfl : v₀ = v := by rw [← e₀.src_eq, he, e.src_eq]
-  obtain rfl : w₀ = w := by rw [← e₀.tgt_eq, he, e.tgt_eq]
-  obtain rfl : v₀ = v' := by rw [← c.src_eq, hc, Edge.src_eq]
-  obtain rfl : w₀ = w' := by rw [← d.src_eq, hd, Edge.src_eq]
-  obtain rfl := Edge.ext he
-  obtain rfl := Edge.ext he'
-  obtain rfl := Edge.ext hc
-  obtain rfl := Edge.ext hd
+  cases Edge.sigma_ext hc
+  cases Edge.sigma_ext hd
+  cases Edge.sigma_ext he
+  cases Edge.sigma_ext he'
   simpa using h
 
 /-- **Homotopy classes of families of edges.** For a quasicategory `X`, two maps
@@ -223,8 +219,8 @@ theorem homMk_familyEquiv_eq_iff (a b : K ⟶ (X.mappingSpace x y : SSet.{u})) :
         ((pre c).app X).app _ ((constMaps _ X).app _ z) = (constMaps K X).app _ z := by
       rw [← NatTrans.comp_app_apply, constMaps_pre]
     exact homMk_eq_homMk_of_comp_eq_comp key
-      ((H.component_preApp_constMaps x).trans (by rw [hM b]))
-      ((H.component_preApp_constMaps y).trans (by rw [hM b]))
+      ((H.component_preApp_constMaps_edge x).trans (by rw [hM b]))
+      ((H.component_preApp_constMaps_edge y).trans (by rw [hM b]))
       (by rw [← familyEquiv_comp_edge, Category.comp_id])
       (by rw [← familyEquiv_comp_edge, Category.comp_id])
 

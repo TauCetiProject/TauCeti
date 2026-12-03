@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
@@ -42,6 +43,9 @@ homotopy `X_s × Δ[1] ⟶ X` over `e`, starting at the inclusion of `X_s`, whos
   of transports with a common source.
 * `SSet.CoCartesianTransport p e`: a functor `X_s ⟶ X_t` of fibers associated to the edge
   `e : s ⟶ t`, with a coCartesian homotopy exhibiting it.
+* `SSet.CoCartesianTransport.toHomotopy`: the homotopy underlying a coCartesian transport, whose
+  components are coCartesian lifts of `e` (`SSet.CoCartesianTransport.isCoCartesian_component`,
+  `SSet.CoCartesianTransport.component_map_edge`).
 
 ## Main results
 
@@ -281,6 +285,42 @@ noncomputable def ofIsIso (p : X ⟶ S) [IsIso p] {s t : S _⦋0⦌} (e : Edge s
       comp_const]
   homotopy_comp := by simp
   isCoCartesian _ := Edge.isCoCartesian_of_isIso _ _
+
+section toHomotopy
+
+variable {p : X ⟶ S} {s t : S _⦋0⦌} {e : Edge s t} (T : CoCartesianTransport p e)
+
+/-- The homotopy from the inclusion of the fiber `X_s` to the transport functor `X_s ⟶ X_t`
+underlying a coCartesian transport. -/
+noncomputable def toHomotopy : SSet.Homotopy (fiber p s).ι (T.functor ≫ (fiber p t).ι) :=
+  .mk' T.homotopy T.ι₀_homotopy T.ι₁_homotopy
+
+/-- The map underlying the homotopy of a transport. -/
+@[simp]
+lemma toHomotopy_h : T.toHomotopy.h = T.homotopy :=
+  Homotopy.mk'_h ..
+
+/-- The component at `a` of the homotopy of a transport is its restriction to `{a} × Δ[1]`. -/
+lemma component_toHomotopy_edge (a : (fiber p s : SSet) _⦋0⦌) :
+    (T.toHomotopy.component a).edge =
+      yonedaEquiv (lift (const a) (𝟙 Δ[1]) ≫ T.homotopy) := by
+  rw [Homotopy.component_edge, yonedaEquiv_comp]
+  exact congrArg (T.homotopy.app _) (Prod.ext
+    ((verticalEdge_fst a).trans (yonedaEquiv_const_one a).symm)
+      ((verticalEdge_snd a).trans stdSimplex.edge_one_zero_one))
+
+/-- The components of the homotopy of a transport are coCartesian. -/
+lemma isCoCartesian_component (a : (fiber p s : SSet) _⦋0⦌) :
+    (T.toHomotopy.component a).IsCoCartesian p :=
+  (T.isCoCartesian a).of_edge_eq ((Edge.mk'_edge _).trans (T.component_toHomotopy_edge a).symm)
+
+/-- The components of the homotopy of a transport along `e` lie over `e`. -/
+lemma component_map_edge (a : (fiber p s : SSet) _⦋0⦌) :
+    ((T.toHomotopy.component a).map p).edge = e.edge := by
+  rw [Edge.map_edge, component_toHomotopy_edge, ← yonedaEquiv_comp, Category.assoc, homotopy_comp,
+    lift_snd_assoc, Category.id_comp, Equiv.apply_symm_apply]
+
+end toHomotopy
 
 end CoCartesianTransport
 

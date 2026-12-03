@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.Product
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Morphisms between constant functors
@@ -53,9 +54,7 @@ identification of their endpoints. -/
 lemma homMk_eq_of_edge_eq {v w v' w' : X _⦋0⦌} {e : Edge v w} {e' : Edge v' w'}
     (h : e'.edge = e.edge) (hv : mk v' = mk v) (hw : mk w = mk w') :
     homMk e' = eqToHom hv ≫ homMk e ≫ eqToHom hw := by
-  obtain rfl : v' = v := by rw [← e'.src_eq, h, e.src_eq]
-  obtain rfl : w' = w := by rw [← e'.tgt_eq, h, e.tgt_eq]
-  obtain rfl := Edge.ext h
+  cases Edge.sigma_ext h
   simp
 
 variable (K : SSet.{u})
@@ -92,20 +91,6 @@ lemma mapConstHom_homMk (f : X ⟶ Y) {x y : X _⦋0⦌}
     (h : e'.edge = (e.map ((ihom K).map f)).edge) : mapConstHom K f (homMk e) = homMk e' :=
   (homMk_eq_of_edge_eq h _ _).symm
 
-/-- Conjugation by equalities of objects is compatible with composition. -/
-private lemma eqToHom_comp_comp_eqToHom {C : Type*} [Category* C] {a b c a' b' c' : C} (α : a ⟶ b)
-    (β : b ⟶ c) (ha : a' = a) (hb : b = b') (hc : c = c') :
-    eqToHom ha ≫ (α ≫ β) ≫ eqToHom hc =
-      (eqToHom ha ≫ α ≫ eqToHom hb) ≫ eqToHom hb.symm ≫ β ≫ eqToHom hc := by
-  simp
-
-/-- Conjugation by equalities of objects is injective on morphisms. -/
-private lemma eqToHom_comp_comp_eqToHom_inj {C : Type*} [Category* C] {a b a' b' : C} {α β : a ⟶ b}
-    (ha : a' = a) (hb : b = b') :
-    eqToHom ha ≫ α ≫ eqToHom hb = eqToHom ha ≫ β ≫ eqToHom hb ↔ α = β := by
-  subst ha hb
-  simp
-
 /-- The action of `f` is compatible with composition of morphisms. -/
 @[simp]
 lemma mapConstHom_comp (f : X ⟶ Y) {x y z : X _⦋0⦌}
@@ -113,7 +98,9 @@ lemma mapConstHom_comp (f : X ⟶ Y) {x y z : X _⦋0⦌}
     (θ' : mk ((constMaps K X).app _ y) ⟶ mk ((constMaps K X).app _ z)) :
     mapConstHom K f (θ ≫ θ') = mapConstHom K f θ ≫ mapConstHom K f θ' := by
   rw [mapConstHom, Functor.map_comp]
-  exact eqToHom_comp_comp_eqToHom _ _ _ _ _
+  exact (TauCeti.eqToHom_conjugate_eq_comp_iff _
+    (congrArg mk (ihom_map_app_constMaps_app K f y).symm)
+    (congrArg mk (ihom_map_app_constMaps_app K f z).symm) _ _ _).2 rfl
 
 /-- The action of `f` sends the constant edge at `e` to the constant edge at `f e`. -/
 @[simp]
@@ -122,18 +109,26 @@ lemma mapConstHom_homMk_map (f : X ⟶ Y) {x y : X _⦋0⦌} (e : Edge x y) :
   mapConstHom_homMk f _ (by
     simp only [Edge.map_edge, ← NatTrans.comp_app_apply, constMaps_ihom_map])
 
-/-- Functors acting up to equalities of objects compose. -/
-private lemma map_map_eq_of_comp_eq {C D E : Type*} [Category* C] [Category* D] [Category* E]
-    {F : C ⥤ D} {G : D ⥤ E} {H : C ⥤ E} (h : F ⋙ G = H) {a b : C} (θ : a ⟶ b) {a' b' : D}
-    {a'' b'' : E} (ha : a' = F.obj a) (hb : F.obj b = b') (ha' : a'' = G.obj a')
-    (hb' : G.obj b' = b'') :
-    eqToHom ha' ≫ G.map (eqToHom ha ≫ F.map θ ≫ eqToHom hb) ≫ eqToHom hb' =
-      eqToHom (by rw [ha', ha, ← h, Functor.comp_obj]) ≫ H.map θ ≫
-        eqToHom (by rw [← hb', ← hb, ← h, Functor.comp_obj]) := by
-  subst h ha hb ha' hb'
-  simp
+/-- Acting on an identity gives an identity. -/
+@[simp]
+lemma mapConstHom_id (f : X ⟶ Y) (x : X _⦋0⦌) :
+    mapConstHom K f (𝟙 (mk ((constMaps K X).app _ x))) = 𝟙 _ :=
+  (TauCeti.eqToHom_conjugate_eq_id_iff _ _).2 (CategoryTheory.Functor.map_id _ _)
+
+/-- The identity map acts as the identity. -/
+@[simp]
+lemma mapConstHom_id_map {x y : X _⦋0⦌}
+    (θ : mk ((constMaps K X).app _ x) ⟶ mk ((constMaps K X).app _ y)) :
+    mapConstHom K (𝟙 X) θ = θ := by
+  have h : mapHomotopyCategory ((ihom K).map (𝟙 X)) = 𝟭 _ := by
+    rw [CategoryTheory.Functor.map_id]
+    exact congrArg Cat.Hom.toFunctor (hoFunctor.map_id _)
+  refine (Functor.eqToHom_conjugate_map_congr h _ _ θ).trans ?_
+  -- The endpoints agree by definition, since the identity map fixes `x` and `y`.
+  exact (TauCeti.eqToHom_self_comp _ _).trans (Category.comp_id _)
 
 /-- Acting by `f` and then by `g` is acting by `f ≫ g`. -/
+@[simp]
 lemma mapConstHom_mapConstHom (f : X ⟶ Y) (g : Y ⟶ Z) {x y : X _⦋0⦌}
     (θ : mk ((constMaps K X).app _ x) ⟶ mk ((constMaps K X).app _ y)) :
     mapConstHom K g (mapConstHom K f θ) = mapConstHom K (f ≫ g) θ := by
@@ -141,10 +136,12 @@ lemma mapConstHom_mapConstHom (f : X ⟶ Y) (g : Y ⟶ Z) {x y : X _⦋0⦌}
       mapHomotopyCategory ((ihom K).map (f ≫ g)) := by
     rw [Functor.map_comp]
     exact (congrArg Cat.Hom.toFunctor (hoFunctor.map_comp _ _)).symm
-  exact map_map_eq_of_comp_eq h θ (congrArg mk (ihom_map_app_constMaps_app K f x).symm)
-    (congrArg mk (ihom_map_app_constMaps_app K f y))
+  exact (Functor.eqToHom_conjugate_map_conjugate (mapHomotopyCategory ((ihom K).map g))
+    (congrArg mk (ihom_map_app_constMaps_app K f x).symm)
+    (congrArg mk (ihom_map_app_constMaps_app K f y).symm)
     (congrArg mk (ihom_map_app_constMaps_app K g (f.app _ x)).symm)
-    (congrArg mk (ihom_map_app_constMaps_app K g (f.app _ y)))
+    (congrArg mk (ihom_map_app_constMaps_app K g (f.app _ y)).symm) _).trans
+    (Functor.eqToHom_conjugate_map_congr h _ _ θ)
 
 /-- A homotopy `H` from `f` to `g` gives a natural transformation between their actions, whose
 components are the constant edges at the components of `H`. -/
@@ -153,13 +150,15 @@ lemma mapConstHom_comp_homMk_component {f g : X ⟶ Y}
     (θ : mk ((constMaps K X).app _ x) ⟶ mk ((constMaps K X).app _ y)) :
     mapConstHom K f θ ≫ homMk ((H.component y).map (constMaps K Y)) =
       homMk ((H.component x).map (constMaps K Y)) ≫ mapConstHom K g θ := by
-  have hc (z : X _⦋0⦌) := homMk_eq_of_edge_eq (H.component_ihomMap_constMaps K z).symm
+  have hc (z : X _⦋0⦌) := homMk_eq_of_edge_eq (H.component_ihomMap_constMaps_edge K z).symm
     (congrArg mk (ihom_map_app_constMaps_app K f z).symm)
     (congrArg mk (ihom_map_app_constMaps_app K g z))
   have key := (H.ihomMap K).mapHomotopyCategory_map_comp_homMk_component θ
   rw [hc, hc, mapConstHom, mapConstHom]
-  exact (eqToHom_comp_comp_eqToHom _ _ _ _ _).symm.trans
-    ((congrArg (fun γ ↦ _ ≫ γ ≫ _) key).trans (eqToHom_comp_comp_eqToHom _ _ _ _ _))
+  exact (TauCeti.eqToHom_conjugate_square _
+    (congrArg mk (ihom_map_app_constMaps_app K f y).symm)
+    (congrArg mk (ihom_map_app_constMaps_app K g y).symm)
+    (congrArg mk (ihom_map_app_constMaps_app K g x).symm) _ _ _ _).2 key
 
 /-- The action of `f` identifies two morphisms exactly when the functor induced by postcomposition
 with `f` does. -/
@@ -167,7 +166,7 @@ lemma mapConstHom_eq_iff (f : X ⟶ Y) {x y : X _⦋0⦌}
     {θ θ' : mk ((constMaps K X).app _ x) ⟶ mk ((constMaps K X).app _ y)} :
     mapConstHom K f θ = mapConstHom K f θ' ↔ (mapHomotopyCategory ((ihom K).map f)).map θ =
       (mapHomotopyCategory ((ihom K).map f)).map θ' := by
-  exact eqToHom_comp_comp_eqToHom_inj _ _
+  exact TauCeti.eqToHom_conjugate_inj _ _
 
 /-- The action of `f` sends `θ` to the class of an edge exactly when the functor induced by
 postcomposition with `f` sends `θ` to the class of the same edge. -/
@@ -180,7 +179,7 @@ lemma mapConstHom_eq_homMk_iff (f : X ⟶ Y) {x y : X _⦋0⦌}
     mapConstHom K f θ = homMk e' ↔ (mapHomotopyCategory ((ihom K).map f)).map θ = homMk e := by
   rw [homMk_eq_of_edge_eq h (congrArg mk (ihom_map_app_constMaps_app K f x).symm)
     (congrArg mk (ihom_map_app_constMaps_app K f y))]
-  exact eqToHom_comp_comp_eqToHom_inj _ _
+  exact TauCeti.eqToHom_conjugate_inj _ _
 
 /-- If postcomposition with `f` induces a fully faithful functor of homotopy categories, the action
 of `f` on the morphisms between constant functors is bijective. -/
@@ -203,20 +202,6 @@ section Pi
 
 variable {ι : Type*} {G : ι → SSet.{u}} [HasProduct G]
 
-/-- Simplices of a functor simplicial set into a product agree if their components do. -/
-private lemma ihom_pi_ext {n : ℕ} {s t : ((ihom K).obj (∏ᶜ G)) _⦋n⦌}
-    (h : ∀ i, ((ihom K).map (Pi.π G i)).app _ s = ((ihom K).map (Pi.π G i)).app _ t) : s = t :=
-  (ihomObjEquiv K _).injective (Pi.hom_ext _ _ fun i ↦ by
-    rw [← ihomObjEquiv_ihom_map_app, h, ihomObjEquiv_ihom_map_app])
-
-/-- A family of simplices of the `Fun(K, G i)` is a simplex of `Fun(K, ∏ᵢ G i)`. -/
-private lemma exists_ihom_pi {n : ℕ} (s : ∀ i, ((ihom K).obj (G i)) _⦋n⦌) :
-    ∃ t : ((ihom K).obj (∏ᶜ G)) _⦋n⦌, ∀ i, ((ihom K).map (Pi.π G i)).app _ t = s i :=
-  ⟨(ihomObjEquiv K _).symm (Pi.lift fun i ↦ ihomObjEquiv K _ (s i)), fun i ↦
-    (ihomObjEquiv K _).injective (by
-      rw [ihomObjEquiv_ihom_map_app, Equiv.apply_symm_apply]
-      exact limit.lift_π _ _)⟩
-
 /-- For a product of quasicategories, the morphisms between constant functors `K ⟶ ∏ᵢ G i` are the
 families of morphisms between their components. -/
 theorem bijective_mapConstHom_π [∀ i, Quasicategory (G i)] (x y : (∏ᶜ G : SSet.{u}) _⦋0⦌) :
@@ -228,15 +213,20 @@ theorem bijective_mapConstHom_π [∀ i, Quasicategory (G i)] (x y : (∏ᶜ G :
     have c (i : ι) : Nonempty (Edge.CompStruct (.id _) (e.map ((ihom K).map (Pi.π G i)))
         (e'.map ((ihom K).map (Pi.π G i)))) :=
       (homMk_eq_homMk_iff _ _).1 ((mapConstHom_eq_iff _).1 (congrFun h i))
-    obtain ⟨t, ht⟩ := exists_ihom_pi fun i ↦ (c i).some.simplex
-    refine (homMk_eq_homMk_iff _ _).2 ⟨.mk t (ihom_pi_ext fun i ↦ ?_) (ihom_pi_ext fun i ↦ ?_)
-      (ihom_pi_ext fun i ↦ ?_)⟩ <;> rw [δ_naturality_apply, ht]
+    let t := (ihomObjPiEquiv K G).symm fun i ↦ (c i).some.simplex
+    have ht (i : ι) : ((ihom K).map (Pi.π G i)).app _ t = (c i).some.simplex :=
+      ihom_map_π_app_ihomObjPiEquiv_symm K _ i
+    refine (homMk_eq_homMk_iff _ _).2 ⟨.mk t (ihom_pi_ext K fun i ↦ ?_)
+      (ihom_pi_ext K fun i ↦ ?_) (ihom_pi_ext K fun i ↦ ?_)⟩ <;> rw [δ_naturality_apply, ht]
     · exact (c i).some.d₂.trans (congrArg Edge.edge (Edge.map_id _ _)).symm
     · exact (c i).some.d₀
     · exact (c i).some.d₁
   · choose e he using fun i ↦ homMk_surjective (χ i)
-    obtain ⟨t, ht⟩ := exists_ihom_pi fun i ↦ (e i).edge
-    refine ⟨homMk (.mk t (ihom_pi_ext fun i ↦ ?_) (ihom_pi_ext fun i ↦ ?_)), funext fun i ↦ ?_⟩
+    let t := (ihomObjPiEquiv K G).symm fun i ↦ (e i).edge
+    have ht (i : ι) : ((ihom K).map (Pi.π G i)).app _ t = (e i).edge :=
+      ihom_map_π_app_ihomObjPiEquiv_symm K _ i
+    refine ⟨homMk (.mk t (ihom_pi_ext K fun i ↦ ?_) (ihom_pi_ext K fun i ↦ ?_)),
+      funext fun i ↦ ?_⟩
     · rw [δ_naturality_apply, ht, (e i).src_eq, ihom_map_app_constMaps_app]
     · rw [δ_naturality_apply, ht, (e i).tgt_eq, ihom_map_app_constMaps_app]
     · exact (mapConstHom_homMk _ _ (ht i).symm).trans (he i)

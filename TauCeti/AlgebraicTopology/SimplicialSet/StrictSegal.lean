@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicTopology.Quasicategory.StrictSegal
 public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Colimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Truncated
+import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 
 /-!
 # Strict Segal simplicial sets
@@ -342,9 +343,7 @@ degenerate has the underlying simplex of `e₀₁`. -/
 lemma Edge.CompStruct.edge_eq_of_isStrictSegal [X.IsStrictSegal] {x₀ x₁ x₂ z : X _⦋0⦌}
     {e₀₁ : Edge x₀ x₁} {e₁₂ : Edge x₁ x₂} {e₀₂ : Edge x₀ x₂} (h : CompStruct e₀₁ e₁₂ e₀₂)
     (h₁₂ : e₁₂.edge = (Edge.id z).edge) : e₀₂.edge = e₀₁.edge := by
-  obtain rfl : z = x₁ := by rw [← e₁₂.src_eq, h₁₂, Edge.src_eq]
-  obtain rfl : z = x₂ := by rw [← e₁₂.tgt_eq, h₁₂, Edge.tgt_eq]
-  obtain rfl : e₁₂ = .id z := Edge.ext h₁₂
+  cases Edge.sigma_ext h₁₂
   rw [h.eq_of_isStrictSegal (.compId e₀₁)]
 
 end Core

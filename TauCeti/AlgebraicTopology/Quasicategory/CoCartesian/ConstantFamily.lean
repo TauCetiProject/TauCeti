@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.ConstantFamily
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HomotopyCategory
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Pointwise
+import TauCeti.CategoryTheory.FiberedCategory.Cocartesian
 
 /-!
 # CoCartesian transport and morphisms between constant functors
@@ -28,8 +29,6 @@ every compatible family of morphisms to the `c i` arises in this way.
 
 ## Main definitions and results
 
-* `SSet.CoCartesianTransport.toHomotopy`: the homotopy underlying a coCartesian transport, whose
-  components are coCartesian lifts.
 * `SSet.Edge.IsCoCartesian.isStronglyCocartesian_homMk_map_constMaps`: constant edges at coCartesian
   edges are strongly coCartesian in homotopy categories.
 * `SSet.HomotopyCategory.existsUnique_mapConstHom_fiber_ι_eq`: the morphisms over an identity come
@@ -54,37 +53,6 @@ open CategoryTheory MonoidalCategory MonoidalClosed CartesianMonoidalCategory Li
 namespace SSet
 
 variable {X S K : SSet.{u}} {p : X ⟶ S} {s t : S _⦋0⦌}
-
-namespace CoCartesianTransport
-
-variable {e : Edge s t} (T : CoCartesianTransport p e)
-
-/-- The homotopy from the inclusion of the fiber `X_s` to the transport functor `X_s ⟶ X_t`
-underlying a coCartesian transport. -/
-noncomputable def toHomotopy : SSet.Homotopy (fiber p s).ι (T.functor ≫ (fiber p t).ι) :=
-  .mk' T.homotopy T.ι₀_homotopy T.ι₁_homotopy
-
-/-- The component at `a` of the homotopy of a transport is its restriction to `{a} × Δ[1]`. -/
-lemma component_toHomotopy_edge (a : (fiber p s : SSet) _⦋0⦌) :
-    (T.toHomotopy.component a).edge =
-      yonedaEquiv (lift (const a) (𝟙 Δ[1]) ≫ T.homotopy) := by
-  rw [Homotopy.component_edge, yonedaEquiv_comp]
-  exact congrArg (T.homotopy.app _) (Prod.ext
-    ((verticalEdge_fst a).trans (yonedaEquiv_const_one a).symm)
-      ((verticalEdge_snd a).trans stdSimplex.edge_one_zero_one))
-
-/-- The components of the homotopy of a transport are coCartesian. -/
-lemma isCoCartesian_component (a : (fiber p s : SSet) _⦋0⦌) :
-    (T.toHomotopy.component a).IsCoCartesian p :=
-  (T.isCoCartesian a).of_edge_eq ((Edge.mk'_edge _).trans (T.component_toHomotopy_edge a).symm)
-
-/-- The components of the homotopy of a transport along `e` lie over `e`. -/
-lemma component_map_edge (a : (fiber p s : SSet) _⦋0⦌) :
-    ((T.toHomotopy.component a).map p).edge = e.edge := by
-  rw [Edge.map_edge, component_toHomotopy_edge, ← yonedaEquiv_comp, Category.assoc, homotopy_comp,
-    lift_snd_assoc, Category.id_comp, Equiv.apply_symm_apply]
-
-end CoCartesianTransport
 
 open HomotopyCategory
 
@@ -154,35 +122,6 @@ theorem existsUnique_mapConstHom_fiber_ι_eq {a b : (fiber p s : SSet) _⦋0⦌}
   exact (isHomLift_id_homMk_iff e₀).2 (((isHomLift_id_homMk_iff e).1 hθ).trans
     (congrArg (fun v ↦ (Edge.id v).edge) (ihom_map_app_fiber_ι_constMaps K a).symm))
 
-omit [((ihom K).obj S).IsStrictSegal] [InnerFibration p] in
-/-- The part of `SSet.HomotopyCategory.existsUnique_comp_homMk_eq_of_fiber` that only concerns
-categories. The morphisms `v i`, `u i` and `l i` are strongly coCartesian over `f i`, and the
-morphisms over identities from `A` to `B` and from `M i` to `N i` are parametrized by `Θ`. -/
-private lemma existsUnique_comp_eq {𝒳 𝒮 : Type*} [Category* 𝒳] [Category* 𝒮] (P : 𝒳 ⥤ 𝒮)
-    {ι : Type*} {R : 𝒮} {T : ι → 𝒮} {f : ∀ i, R ⟶ T i} {A B : 𝒳} {M N C : ι → 𝒳} {v : ∀ i, A ⟶ M i}
-    {u : ∀ i, B ⟶ N i} {l : ∀ i, B ⟶ C i} [∀ i, P.IsStronglyCocartesian (f i) (v i)]
-    [∀ i, P.IsStronglyCocartesian (f i) (u i)] [∀ i, P.IsStronglyCocartesian (f i) (l i)]
-    {Θ : Type*} {Φ : Θ → (A ⟶ B)} (hΦ : ∀ φ, P.IsHomLift (𝟙 R) φ ↔ ∃ θ, Φ θ = φ)
-    {τ : Θ → ∀ i, M i ⟶ N i} [hτ : ∀ θ i, P.IsHomLift (𝟙 (T i)) (τ θ i)]
-    (hΦτ : ∀ θ i, Φ θ ≫ u i = v i ≫ τ θ i)
-    (h : ∀ χ : ∀ i, M i ⟶ N i, (∀ i, P.IsHomLift (𝟙 (T i)) (χ i)) → ∃! θ, τ θ = χ)
-    (ψ : ∀ i, A ⟶ C i) [∀ i, P.IsHomLift (f i) (ψ i)] :
-    ∃! φ : A ⟶ B, P.IsHomLift (𝟙 R) φ ∧ ∀ i, φ ≫ l i = ψ i := by
-  -- The lifts `l i` and `u i` of the same morphism differ by an isomorphism over an identity.
-  let j (i : ι) : N i ⟶ C i := IsCocartesian.map P (f i) (u i) (l i)
-  let j' (i : ι) : C i ⟶ N i := IsCocartesian.map P (f i) (l i) (u i)
-  let χ (i : ι) : M i ⟶ C i := IsCocartesian.map P (f i) (v i) (ψ i)
-  obtain ⟨θ, hθ, hθ'⟩ := h (fun i ↦ χ i ≫ j' i) fun i ↦ inferInstance
-  have hj (i : ι) : j' i ≫ j i = 𝟙 _ :=
-    (IsCocartesian.codomainUniqueUpToIso P (f i) (u i) (l i)).inv_hom_id
-  refine ⟨Φ θ, ⟨(hΦ _).2 ⟨θ, rfl⟩, fun i ↦ ?_⟩, ?_⟩
-  · rw [← IsCocartesian.fac P (f i) (u i) (l i), reassoc_of% hΦτ θ i, hθ, Category.assoc, hj,
-      Category.comp_id, IsCocartesian.fac]
-  · rintro φ ⟨hφ, hφl⟩
-    obtain ⟨θ', rfl⟩ := (hΦ φ).1 hφ
-    rw [hθ' θ' (funext fun i ↦ IsCocartesian.ext P (f i) (v i) _ _ ?_)]
-    rw [← hΦτ, IsCocartesian.fac_assoc, ← hφl, Category.assoc, IsCocartesian.fac]
-
 /-- **Morphisms of a fiber into a tuple.** Let `T i : X_s ⟶ X_{t i}` be coCartesian transports along
 `e i : s ⟶ t i` which jointly identify the morphisms between the constant functors `K ⟶ X_s` at `a`
 and `b` with the families of morphisms between their images. For coCartesian lifts `l i : b ⟶ c i`
@@ -208,7 +147,7 @@ theorem existsUnique_comp_homMk_eq_of_fiber {ι : Type*} {t : ι → S _⦋0⦌}
   have hv (i : ι) := ((T i).isCoCartesian_component a).isStronglyCocartesian_homMk_map_constMaps
     ((T i).component_map_edge a) K
   have hl' (i : ι) := (hl i).isStronglyCocartesian_homMk_map_constMaps (hle i) K
-  refine existsUnique_comp_eq (mapHomotopyCategory ((ihom K).map p))
+  refine IsCocartesian.existsUnique_comp_eq (mapHomotopyCategory ((ihom K).map p))
     (f := fun i ↦ homMk ((e i).map (constMaps K S)))
     (v := fun i ↦ homMk (((T i).toHomotopy.component a).map (constMaps K X)))
     (u := fun i ↦ homMk (((T i).toHomotopy.component b).map (constMaps K X)))

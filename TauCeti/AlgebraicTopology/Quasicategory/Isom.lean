@@ -41,7 +41,9 @@ the evaluations, being trivial fibrations, induce weak equivalences of right map
 
 * `SSet.isom.range_constMaps_le`: the identity edges are equivalences.
 * `SSet.isom.rlp_evalAt`: for a quasicategory `C`, evaluation `SSet.isom C ⟶ C` at either vertex
-  of `Δ[1]` is a trivial fibration.
+  of `Δ[1]` is a trivial fibration. `SSet.isom.exists_lift_evalAt` states the lifting property for
+  maps to `Fun(Δ[1], C)` which are families of equivalences.
+* `SSet.range_comp_ihom_map_le_isom`: maps of simplicial sets preserve families of equivalences.
 
 ## References
 
@@ -99,6 +101,14 @@ lemma range_le_isom_iff {Z : SSet.{u}} (f : Z ⟶ (ihom Δ[1]).obj C) :
     Subcomplex.range f ≤ isom C ↔ ∀ z : Z _⦋0⦌, (Edge.mk' ((ihomObj₀Equiv _ C (f.app _ z)).app _
       (stdSimplex.edge 1 0 1 (Fin.zero_le _)))).IsEquivalence :=
   range_le_fullEnhancedSubcategory_iff _ f
+
+/-- A map of simplicial sets preserves families of equivalences. -/
+lemma range_comp_ihom_map_le_isom {D Z : SSet.{u}} (p : C ⟶ D) {a : Z ⟶ (ihom Δ[1]).obj C}
+    (ha : Subcomplex.range a ≤ isom C) : Subcomplex.range (a ≫ (ihom Δ[1]).map p) ≤ isom D := by
+  rw [range_le_isom_iff] at ha ⊢
+  intro z
+  rw [NatTrans.comp_app_apply, ihomObj₀Equiv_ihom_map_app, NatTrans.comp_app_apply]
+  exact (Edge.isEquivalence_iff_of_edge_eq (by simp)).2 ((ha z).map p)
 
 namespace isom
 
@@ -198,6 +208,21 @@ theorem rlp_evalAt [Quasicategory C] (i : Fin 2) :
     · exact hasLift_boundary_succ 1 0 (by decide)
         (by rw [stdSimplex.δ_zero_eq_const, yonedaEquiv_symm_zero])
         (prodStdSimplex.exists_ext_unionProd_horn_one_one) sq
+
+/-- Families of equivalences extend along monomorphisms, with a given extension of their sources
+(`j = 0`) or of their targets (`j = 1`). This is the lifting property `SSet.isom.rlp_evalAt` for
+maps to `Fun(Δ[1], C)` instead of `SSet.isom C`. -/
+lemma exists_lift_evalAt [Quasicategory C] {A B : SSet.{u}} (i : A ⟶ B) [Mono i] (j : Fin 2)
+    {a : A ⟶ (ihom Δ[1]).obj C} (ha : Subcomplex.range a ≤ isom C) (b : B ⟶ C)
+    (w : a ≫ evalAt (stdSimplex.obj₀Equiv.symm j) C = i ≫ b) :
+    ∃ l : B ⟶ (ihom Δ[1]).obj C, Subcomplex.range l ≤ isom C ∧ i ≫ l = a ∧
+      l ≫ evalAt (stdSimplex.obj₀Equiv.symm j) C = b := by
+  have := rlp_evalAt (C := C) j i (monomorphisms.infer_property i)
+  have sq : CommSq (Subcomplex.lift a ha) i
+      ((isom C).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm j) C) b :=
+    ⟨by rw [Subcomplex.lift_ι_assoc, w]⟩
+  exact ⟨sq.lift ≫ (isom C).ι, (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le,
+    by rw [sq.fac_left_assoc, Subcomplex.lift_ι], by rw [Category.assoc, sq.fac_right]⟩
 
 end isom
 

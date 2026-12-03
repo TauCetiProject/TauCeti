@@ -49,18 +49,20 @@ noncomputable def component (H : SSet.Homotopy f g) (x : X _⦋0⦌) : Edge (f.a
     (by rw [← δ_naturality_apply, δ_one_verticalEdge, ← NatTrans.comp_app_apply, H.h₀])
     (by rw [← δ_naturality_apply, δ_zero_verticalEdge, ← NatTrans.comp_app_apply, H.h₁])
 
+/-- The `1`-simplex underlying a component is the image of the vertical edge of the cylinder. -/
+@[simp]
 lemma component_edge (H : SSet.Homotopy f g) (x : X _⦋0⦌) :
     (H.component x).edge = H.h.app _ (verticalEdge x) :=
   (rfl)
 
 /-- The component at `x` of a homotopy restricted along `e : W ⟶ X` is its component at `e x`. -/
-lemma component_precomp (H : SSet.Homotopy f g) (e : W ⟶ X) (w : W _⦋0⦌) :
+lemma component_precomp_edge (H : SSet.Homotopy f g) (e : W ⟶ X) (w : W _⦋0⦌) :
     ((H.precomp e).component w).edge = (H.component (e.app _ w)).edge := by
   rw [component_edge, component_edge, precomp_h, NatTrans.comp_app_apply,
     whiskerRight_app_verticalEdge]
 
 /-- The components of a homotopy composed with `e : Y ⟶ Z` are the images of its components. -/
-lemma component_postcomp (H : SSet.Homotopy f g) (e : Y ⟶ Z) (x : X _⦋0⦌) :
+lemma component_postcomp_edge (H : SSet.Homotopy f g) (e : Y ⟶ Z) (x : X _⦋0⦌) :
     ((H.postcomp e).component x).edge = ((H.component x).map e).edge := by
   rw [component_edge, postcomp_h, NatTrans.comp_app_apply, Edge.map_edge, component_edge]
 
@@ -137,6 +139,12 @@ noncomputable def ihomMap (K : SSet.{u}) (H : SSet.Homotopy f g) :
     (by rw [(H.precomp ((ihom.ev K).app X)).curry.h₁, curry_natural_right, ← uncurry_id_eq_ev,
       curry_uncurry, Category.id_comp])
 
+/-- The map underlying `H.ihomMap K` evaluates at a point of `K` and then applies `H`. -/
+@[simp]
+lemma ihomMap_h (K : SSet.{u}) (H : SSet.Homotopy f g) :
+    (H.ihomMap K).h = MonoidalClosed.curry ((α_ _ _ _).inv ≫ (ihom.ev K).app X ▷ Δ[1] ≫ H.h) := by
+  rw [ihomMap, mk'_h, curry_h, precomp_h]
+
 private lemma constMaps_whiskerRight_curry (K : SSet.{u}) (h : X ⊗ Δ[1] ⟶ Y) :
     constMaps K X ▷ Δ[1] ≫
       MonoidalClosed.curry ((α_ _ _ _).inv ≫ (ihom.ev K).app X ▷ Δ[1] ≫ h) =
@@ -149,14 +157,13 @@ private lemma constMaps_whiskerRight_curry (K : SSet.{u}) (h : X ⊗ Δ[1] ⟶ Y
 
 /-- The component of the homotopy `H.ihomMap K` at the constant functor at `x` is the constant edge
 at the component of `H` at `x`. -/
-lemma component_ihomMap_constMaps (K : SSet.{u}) (H : SSet.Homotopy f g) (x : X _⦋0⦌) :
+lemma component_ihomMap_constMaps_edge (K : SSet.{u}) (H : SSet.Homotopy f g) (x : X _⦋0⦌) :
     ((H.ihomMap K).component ((constMaps K X).app _ x)).edge =
       ((H.component x).map (constMaps K Y)).edge := by
   have h : constMaps K X ▷ Δ[1] ≫ (H.ihomMap K).h = H.h ≫ constMaps K Y := by
-    rw [ihomMap, mk'_h, curry_h, precomp_h]
-    exact constMaps_whiskerRight_curry K H.h
-  rw [← component_precomp, ← component_postcomp, component_edge, component_edge, precomp_h,
-    postcomp_h, h]
+    rw [ihomMap_h, constMaps_whiskerRight_curry]
+  rw [← component_precomp_edge, ← component_postcomp_edge, component_edge, component_edge,
+    precomp_h, postcomp_h, h]
 
 /-- The map underlying `SSet.Homotopy.preApp`, on the functors out of the target of a map `h` out of
 a cylinder. -/
@@ -183,6 +190,15 @@ noncomputable def preApp (H : SSet.Homotopy f g) (Z : SSet.{u}) :
     ((lift_const_preAppMap H.h Z _).trans (congrArg (fun k ↦ (pre k).app Z) H.h₀))
     ((lift_const_preAppMap H.h Z _).trans (congrArg (fun k ↦ (pre k).app Z) H.h₁))
 
+/-- The map underlying `H.preApp Z` evaluates a functor out of `Y` at the values of `H`. -/
+@[simp]
+lemma preApp_h (H : SSet.Homotopy f g) (Z : SSet.{u}) :
+    (H.preApp Z).h = MonoidalClosed.curry
+      (lift (lift (fst _ _) (snd _ _ ≫ snd _ _) ≫ H.h) (snd _ _ ≫ fst _ _) ≫
+        (ihom.ev Y).app Z) := by
+  rw [preApp]
+  exact mk'_h (preAppMap H.h Z) _ _
+
 private lemma constMaps_whiskerRight_preAppMap (h : X ⊗ Δ[1] ⟶ Y) (Z : SSet.{u}) :
     constMaps Y Z ▷ Δ[1] ≫ preAppMap h Z = fst _ _ ≫ constMaps X Z := by
   have h' : X ◁ constMaps Y Z ▷ Δ[1] ≫
@@ -196,12 +212,12 @@ private lemma constMaps_whiskerRight_preAppMap (h : X ⊗ Δ[1] ⟶ Y) (Z : SSet
     whiskerLeft_snd, reassoc_of% h', ← uncurry_eq, uncurry_constMaps, lift_snd]
 
 /-- The component of the homotopy `H.preApp Z` at the constant functor at `z` is degenerate. -/
-lemma component_preApp_constMaps (H : SSet.Homotopy f g) (z : Z _⦋0⦌) :
+lemma component_preApp_constMaps_edge (H : SSet.Homotopy f g) (z : Z _⦋0⦌) :
     ((H.preApp Z).component ((constMaps Y Z).app _ z)).edge =
       (Edge.id ((constMaps X Z).app _ z)).edge := by
   have h : constMaps Y Z ▷ Δ[1] ≫ (H.preApp Z).h = fst _ _ ≫ constMaps X Z :=
     constMaps_whiskerRight_preAppMap H.h Z
-  rw [← component_precomp, component_edge, precomp_h, h, NatTrans.comp_app_apply]
+  rw [← component_precomp_edge, component_edge, precomp_h, h, NatTrans.comp_app_apply]
   exact (congrArg ((constMaps X Z).app _) (verticalEdge_fst z)).trans
     (σ_naturality_apply (constMaps X Z) 0 z)
 

@@ -53,9 +53,7 @@ theorem Edge.IsCoCartesian.isStronglyCocartesian_homMk [Quasicategory Y] {q : Y 
     {x y : Y _⦋0⦌} {f : Edge x y} (hf : f.IsCoCartesian q) {v w : T _⦋0⦌} {g : Edge v w}
     (hg : (f.map q).edge = g.edge) :
     (mapHomotopyCategory q).IsStronglyCocartesian (homMk g) (homMk f) := by
-  obtain rfl : q.app _ x = v := by rw [← g.src_eq, ← hg, Edge.src_eq]
-  obtain rfl : q.app _ y = w := by rw [← g.tgt_eq, ← hg, Edge.tgt_eq]
-  obtain rfl := Edge.ext hg
+  cases Edge.sigma_ext hg
   -- The functor `h q` sends the class of `f` to the class of its image, by definition.
   have : (mapHomotopyCategory q).IsHomLift (homMk (f.map q)) (homMk f) := IsHomLift.map (homMk f)
   refine { universal_property' := fun {z} g φ' _ ↦ ?_ }
@@ -102,12 +100,9 @@ omit [T.IsStrictSegal] in
 /-- The class of an edge `e` lies over the class of an edge `g` when `e` lies over `g`. -/
 lemma isHomLift_homMk {q : Y ⟶ T} {v w : T _⦋0⦌} {g : Edge v w} {x y : Y _⦋0⦌} {e : Edge x y}
     (h : (e.map q).edge = g.edge) : (mapHomotopyCategory q).IsHomLift (homMk g) (homMk e) := by
-  have key {v' w' : T _⦋0⦌} (e' : Edge v' w') (h : e'.edge = g.edge) :
-      Arrow.mk (homMk e') = Arrow.mk (homMk g) := by
-    obtain rfl : v' = v := by rw [← e'.src_eq, h, g.src_eq]
-    obtain rfl : w' = w := by rw [← e'.tgt_eq, h, g.tgt_eq]
-    rw [Edge.ext h]
-  exact isHomLift_iff_arrow_mk_eq.2 (key (e.map q) h)
+  cases Edge.sigma_ext h
+  -- The functor `h q` sends the class of `e` to the class of its image, by definition.
+  exact IsHomLift.map (homMk e)
 
 /-- Over a strict Segal simplicial set, the class of an edge `e` lies over the class of an edge `g`
 exactly when `e` lies over `g`. -/
@@ -148,7 +143,7 @@ lemma isHomLift_id_map (w : j ≫ q = r ≫ t) (hP : IsTerminal P) {a b : F _⦋
   -- The base vertex is that of `a`, also for the intermediate vertices of a composite.
   have key {a' b' : F.HomotopyCategory} (θ : a' ⟶ b') : (mapHomotopyCategory q).IsHomLift
       (𝟙 (mk (q.app _ (j.app _ a)))) ((mapHomotopyCategory j).map θ) := by
-    induction θ with
+    induction θ using HomotopyCategory.hom_rec with
     | homMk e =>
       rw [← homMk_id]
       refine isHomLift_homMk (e := e.map j) ?_
