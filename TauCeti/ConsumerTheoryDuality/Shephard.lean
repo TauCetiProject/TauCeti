@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
+import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # Shephard's lemma
@@ -82,11 +83,7 @@ private theorem tendsto_of_hicksianDemand_eq_singleton (hu : UpperSemicontinuous
     rw [smul_dotProduct, smul_eq_mul] at h₁ h₂
     exact ⟨hx₀, hxu, by linarith [hxmin h hh₀ hhu]⟩
   · -- A cluster point `y` costs at most `p ⬝ᵥ h`, since `q ⬝ᵥ x q ≤ q ⬝ᵥ h`, so it is `h`.
-    have hcl' : MapClusterPt (p, y) (𝓝 p) (fun q => (q, x q)) := by
-      refine mapClusterPt_iff_frequently.2 fun s hs => ?_
-      obtain ⟨U, hU, W, hW, hUW⟩ := mem_nhds_prod_iff.1 hs
-      exact ((mapClusterPt_iff_frequently.1 hcl W hW).and_eventually hU).mono
-        fun q hq => hUW ⟨hq.2, hq.1⟩
+    have hcl' : MapClusterPt (p, y) (𝓝 p) (fun q => (q, x q)) := hcl.prodMk_of_tendsto tendsto_id
     have hyh : p ⬝ᵥ y ≤ p ⬝ᵥ h :=
       (isClosed_le (continuous_fst.dotProduct continuous_snd)
         (continuous_fst.dotProduct continuous_const)).mem_of_mapClusterPt
@@ -117,13 +114,15 @@ theorem hasFDerivAt_expenditure (hu : UpperSemicontinuousOn u (Ici 0)) (hp : ∀
   have hxh := tendsto_of_hicksianDemand_eq_singleton hu hp hh hx
   -- The error term `(q - p) ⬝ᵥ (x q - h)` is `o(q - p)`.
   have hR : (fun q => (q - p) ⬝ᵥ (x q - h)) =o[𝓝 p] fun q => q - p := by
+    simp only [dotProduct]
     refine IsLittleO.fun_sum fun i _ => ?_
     have h₁ : (fun q => (x q - h) i) =o[𝓝 p] fun _ => (1 : ℝ) := by
       refine (isLittleO_one_iff ℝ).2 ?_
       simpa using (((continuous_apply i).tendsto h).comp hxh).sub_const (h i)
-    have h₂ : (fun q => (q - p) i) =O[𝓝 p] fun q => q - p :=
-      isBigO_of_le _ fun q => norm_le_pi_norm (q - p) i
-    simpa only [smul_eq_mul, one_smul, mul_comm] using h₁.smul_isBigO h₂
+    have h₂ : (fun q => (q - p) i) =O[𝓝 p] fun q => ‖q - p‖ :=
+      (isBigO_of_le _ fun q => norm_le_pi_norm (q - p) i).norm_right
+    -- `(q - p) i * (x q - h) i = o(‖q - p‖ * 1)`, and `o(‖q - p‖)` is `o(q - p)`.
+    simpa using h₂.mul_isLittleO h₁
   -- The expenditure lies between `e(p) + (q - p) ⬝ᵥ x q` and `e(p) + (q - p) ⬝ᵥ h`.
   refine HasFDerivAt.of_isLittleO <| (IsBigO.of_bound' ?_).trans_isLittleO hR
   filter_upwards [hx] with q hxq
