@@ -69,9 +69,10 @@ Lagrangian section, hence to `π` being symplectomorphic over `B` to its model `
   `IsLagrangianTorusFibration.exists_isLagrangianMap_iff_primitiveCechClass_eq_zero`,
   `IsLagrangianTorusFibration.exists_periodTorusBundle_iff_primitiveCechClass_eq_zero`).
 
-The classes are taken in the Čech cohomology of a fixed cover; the comparison of covers by
-refinement, and the relation with the Chern class through the connecting map
-`H¹(B; Z¹/Λ) → H²(B; Λ)`, are not treated here.
+The torsor class is taken in the Čech cohomology of a fixed cover; its comparison across covers
+by refinement, and the relation with the Chern class through the connecting map
+`H¹(B; Z¹/Λ) → H²(B; Λ)`, are not treated here. Only the primitive class `[s₀^* σ]_Λ` of a
+section is placed in `H¹(B; Z¹/Λ)`.
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
