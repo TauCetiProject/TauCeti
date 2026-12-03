@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Module.LinearMap.FiniteRank
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
+public import TauCeti.Topology.ContinuousMap.Bounded.FiniteSupport
 
 /-!
 # The model space `C₀(I, E)` on a discrete index
@@ -55,6 +56,10 @@ This file develops the coordinate structure of `C₀(I, E)`:
 * `ZeroAtInftyContinuousMap.dense_setOf_finite_support` and
   `ZeroAtInftyContinuousMap.dense_span_single_one`: finitely supported families are dense, and
   the coordinate vectors `single i 1` span a dense submodule of `C₀(I, R)`;
+* `ZeroAtInftyContinuousMap.closure_setOf_hasFiniteSupport_eq_range_toBCF`:
+  the uniform closure of finitely supported bounded continuous functions is the image of
+  `C₀(I, E)` under `ZeroAtInftyContinuousMap.toBCF`; for sequences this identifies
+  `c₀` inside `ℓ∞`;
 * `ZeroAtInftyContinuousMap.linearIndependent_single_one`: the coordinate vectors `single i 1`
   are linearly independent, so over a ring with the strong rank condition a finitely generated
   submodule contains only finitely many of them
@@ -485,6 +490,21 @@ theorem dense_setOf_finite_support : Dense {f : C₀(I, β) | (Function.support 
       exact hj (by simp only [sum_single_apply]; simp [Finset.mem_coe.not.1 h])
 
 end Normed
+
+open scoped BoundedContinuousFunction
+
+open Set in
+/-- On a discrete source, the uniform closure of the finitely supported bounded continuous
+functions is the image of the functions vanishing at infinity under `toBCF`. -/
+theorem closure_setOf_hasFiniteSupport_eq_range_toBCF [PseudoMetricSpace β] [Zero β] :
+    closure {g : I →ᵇ β | Function.HasFiniteSupport g} =
+      range (toBCF : C₀(I, β) → I →ᵇ β) := by
+  ext f
+  rw [f.mem_closure_setOf_hasFiniteSupport_iff_tendsto_cofinite]
+  refine ⟨fun hf ↦ ⟨mkOfDiscrete f hf, BoundedContinuousFunction.ext fun _ ↦ by
+    simp only [toBCF_apply, coe_mkOfDiscrete]⟩, ?_⟩
+  rintro ⟨g, rfl⟩
+  exact g.tendsto_cofinite
 
 /-- On an infinite index type, the coordinate vectors `single i b` with a fixed nonzero value `b`
 do not tend to zero in norm along the cofinite filter. In particular the unit coordinate vectors
