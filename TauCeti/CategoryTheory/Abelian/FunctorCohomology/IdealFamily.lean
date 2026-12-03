@@ -178,12 +178,18 @@ def zerosCoeff (G : C ⥤ AddCommGrpCat.{w}) : C ⥤ AddCommGrpCat.{w} where
     ext x
     simp
 
+@[local simp]
+private lemma zerosCoeff_map_mk (G : C ⥤ AddCommGrpCat.{w}) {a b : C} (f : a ⟶ b) (x : G.obj a) :
+    (I.zerosCoeff G).map f (QuotientAddGroup.mk x) = QuotientAddGroup.mk (G.map f x) := by
+  dsimp [zerosCoeff]
+  exact QuotientAddGroup.map_mk (I.zerosKer G a) (I.zerosKer G b) (G.map f).hom _ x
+
 /-- The canonical quotient morphism `G ⟶ I.zerosCoeff G`. -/
 def toZerosCoeff (G : C ⥤ AddCommGrpCat.{w}) : G ⟶ I.zerosCoeff G where
   app c := AddCommGrpCat.ofHom (QuotientAddGroup.mk' (I.zerosKer G c))
   naturality {_ _} f := by
     ext x
-    rfl
+    exact (I.zerosCoeff_map_mk G f x).symm
 
 private lemma toZerosCoeff_app_apply (G : C ⥤ AddCommGrpCat.{w}) {c : C} (x : G.obj c) :
     (I.toZerosCoeff G).app c x = QuotientAddGroup.mk x :=
@@ -216,14 +222,21 @@ instance epi_toZerosCoeff (G : C ⥤ AddCommGrpCat.{w}) : Epi (I.toZerosCoeff G)
 /-- Universal property of `I.zerosCoeff G`: a natural transformation `α : G ⟶ H` vanishing on
 `I.zerosKer G` descends to a natural transformation `I.zerosCoeff G ⟶ H`. -/
 def zerosCoeffDesc {G H : C ⥤ AddCommGrpCat.{w}} (α : G ⟶ H)
-    (h : ∀ c x, x ∈ I.zerosKer G c → α.app c x = 0) : I.zerosCoeff G ⟶ H where
-  app c := AddCommGrpCat.ofHom
-    (QuotientAddGroup.lift (I.zerosKer G c) (α.app c).hom fun x hx ↦
-      AddMonoidHom.mem_ker.mpr (h c x hx))
-  naturality {a b} f := by
-    refine AddCommGrpCat.hom_ext (QuotientAddGroup.addMonoidHom_ext _ ?_)
-    ext x
-    simp [zerosCoeff]
+    (h : ∀ c x, x ∈ I.zerosKer G c → α.app c x = 0) : I.zerosCoeff G ⟶ H :=
+  let hker (c : C) : I.zerosKer G c ≤ (α.app c).hom.ker :=
+    fun x hx ↦ AddMonoidHom.mem_ker.mpr (h c x hx)
+  let app (c : C) : (I.zerosCoeff G).obj c ⟶ H.obj c :=
+    AddCommGrpCat.ofHom (QuotientAddGroup.lift (I.zerosKer G c) (α.app c).hom (hker c))
+  { app
+    naturality {a b} f := by
+      have : Epi ((I.toZerosCoeff G).app a) :=
+        ConcreteCategory.epi_of_surjective _ (I.toZerosCoeff_app_surjective G a)
+      have happ (c : C) : (I.toZerosCoeff G).app c ≫ app c = α.app c := by
+        ext x
+        exact QuotientAddGroup.lift_mk' (I.zerosKer G c) (hker c) x
+      rw [← cancel_epi ((I.toZerosCoeff G).app a), ← Category.assoc,
+        ← (I.toZerosCoeff G).naturality, Category.assoc, happ, ← Category.assoc, happ,
+        α.naturality] }
 
 private lemma zerosCoeffDesc_app_mk {G H : C ⥤ AddCommGrpCat.{w}} (α : G ⟶ H)
     (h : ∀ c x, x ∈ I.zerosKer G c → α.app c x = 0) (c : C) (x : G.obj c) :
