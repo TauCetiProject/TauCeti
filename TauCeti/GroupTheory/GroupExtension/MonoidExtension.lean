@@ -77,37 +77,43 @@ def toNonnegSubmonoid (hker : ι.range = deg.ker) : G →* nonnegSubmonoid deg :
 @[simp] theorem coe_toNonnegSubmonoid (hker : ι.range = deg.ker) (g : G) :
     (toNonnegSubmonoid ι deg hker g : Γtilde) = ι g := by rfl
 
-section ConjAut
-variable (hι : Function.Injective ι) (hker : ι.range = deg.ker)
+/-- The image of `G` is normal in `Γtilde`, being the kernel of `deg`. -/
+theorem normal_range (hker : ι.range = deg.ker) : ι.range.Normal := hker ▸ deg.normal_ker
 
-/-- Conjugation by `γ : Γtilde` on `G` across `1 → G → Γtilde → ℤ`, as a homomorphism to
-`MulAut G`. -/
+section ConjAut
+variable (hι : Function.Injective ι) [hN : ι.range.Normal]
+
+/-- Conjugation by `γ : Γtilde` on `G`, for an injective `ι : G →* Γtilde` with normal image,
+as a homomorphism to `MulAut G`. -/
 def conjAut : Γtilde →* MulAut G :=
-  have : ι.range.Normal := hker ▸ deg.normal_ker
   (MulAut.congr (MonoidHom.ofInjective hι).symm).toMonoidHom.comp
     (MulAut.conjNormal (H := ι.range))
 
 @[simp] theorem apply_conjAut (γ : Γtilde) (g : G) :
-    ι (conjAut ι deg hι hker γ g) = γ * ι g * γ⁻¹ := by
-  have : ι.range.Normal := hker ▸ deg.normal_ker
+    ι (conjAut ι hι γ g) = γ * ι g * γ⁻¹ := by
   simp [conjAut, MulAut.congr_apply, MonoidHom.apply_ofInjective_symm, MulAut.conjNormal_apply,
     MonoidHom.ofInjective_apply]
 
-@[simp] theorem conjAut_map (k : G) : conjAut ι deg hι hker (ι k) = MulAut.conj k := by
+@[simp] theorem apply_conjAut_symm (γ : Γtilde) (g : G) :
+    ι ((conjAut ι hι γ).symm g) = γ⁻¹ * ι g * γ := by
+  rw [← MulAut.inv_def, ← map_inv, apply_conjAut, inv_inv]
+
+@[simp] theorem conjAut_map (k : G) : conjAut ι hι (ι k) = MulAut.conj k := by
   ext g; exact hι (by simp)
 
 /-- Fixed points of `conjAut` on `G` are precisely `centralizerSubgroup ι γ`. -/
 theorem eqLocus_conjAut (γ : Γtilde) :
-    (conjAut ι deg hι hker γ).toMonoidHom.eqLocus (.id G) = centralizerSubgroup ι γ := by
+    (conjAut ι hι γ).toMonoidHom.eqLocus (.id G) = centralizerSubgroup ι γ := by
   ext g; rw [MonoidHom.mem_eqLocus, MulEquiv.coe_toMonoidHom, MonoidHom.id_apply, ← hι.eq_iff,
     apply_conjAut, mul_inv_eq_iff_eq_mul, mem_centralizerSubgroup, eq_comm]
+end ConjAut
 
 /-- Commuting a `G`-element past `γ ∈ nonnegSubmonoid deg` conjugates it by `conjAut`. -/
-theorem mul_toNonnegSubmonoid (γ : nonnegSubmonoid deg) (g : G) :
+theorem mul_toNonnegSubmonoid (hι : Function.Injective ι) (hker : ι.range = deg.ker)
+    (γ : nonnegSubmonoid deg) (g : G) :
     γ * toNonnegSubmonoid ι deg hker g =
-      toNonnegSubmonoid ι deg hker (conjAut ι deg hι hker γ.val g) * γ := by
+      toNonnegSubmonoid ι deg hker (conjAut ι hι (hN := normal_range ι deg hker) γ.val g) * γ := by
   ext; simp [mul_assoc]
-end ConjAut
 
 /-- Elements of `centralizerSubgroup ι γ.val` commute with `γ` inside `nonnegSubmonoid deg`. -/
 theorem commute_toNonnegSubmonoid_comp_subtype (hker : ι.range = deg.ker)
@@ -286,7 +292,8 @@ theorem apply_degreeFiberEquivGroup_mul (γ₀ γ : DegreeFiber deg d) :
 /-- How `degreeFiberEquivGroup` transforms under `G`-conjugation on `DegreeFiber deg d`. -/
 theorem degreeFiberEquivGroup_conj {hker : ι.range = deg.ker} (γ₀ γ : DegreeFiber deg d) (g : G) :
     degreeFiberEquivGroup hι hker γ₀ (DegreeFiber.conj ι g γ) =
-      degreeFiberEquivGroup hι hker γ₀ γ * conjAut ι deg hι hker γ.val.val g * g⁻¹ := by
+      degreeFiberEquivGroup hι hker γ₀ γ *
+        conjAut ι hι (hN := normal_range ι deg hker) γ.val.val g * g⁻¹ := by
   apply hι; apply mul_right_cancel (b := (DegreeFiber.conj ι g γ).val.val)
   rw [apply_degreeFiberEquivGroup_mul, ← apply_degreeFiberEquivGroup_mul hι hker γ₀ γ]
   simp only [DegreeFiber.val_conj, coe_conjNonneg, map_mul, map_inv, apply_conjAut]; group
