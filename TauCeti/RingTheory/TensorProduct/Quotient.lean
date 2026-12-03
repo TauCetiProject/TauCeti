@@ -20,11 +20,13 @@ tensor products involving quotient algebras:
   `TensorProduct.quotientTensorQuotientEquiv`, constructed from `Algebra.TensorProduct.map_ker` and
   `Ideal.quotientKerAlgEquivOfSurjective`.
 * **Ideals killed under base change** (`Algebra.TensorProduct.tensorQuotientEquivOfLeKer`,
-  `Algebra.TensorProduct.tensorQuotientEquivOfLeMap`): when an ideal `J` of an `R`-algebra `T` lies
-  in the kernel of `Algebra.TensorProduct.includeRight : T →ₐ[R] A ⊗[R] T` (in particular, when
-  `A = R ⧸ I` and `J ≤ I.map (algebraMap R T)`), its extended ideal in `A ⊗[R] T` is `⊥`, so
+  `Algebra.TensorProduct.tensorQuotientEquivOfLeMap`,
+  `Algebra.TensorProduct.ker_includeRight_of_surjective`): when an ideal `J` of an `R`-algebra `T`
+  lies in the kernel of `Algebra.TensorProduct.includeRight : T →ₐ[R] A ⊗[R] T` (in particular,
+  when `A = R ⧸ I` and `J ≤ I.map (algebraMap R T)`), its extended ideal in `A ⊗[R] T` is `⊥`, so
   `Algebra.TensorProduct.tensorQuotientEquiv` collapses to an equivalence `A ⊗[R] (T ⧸ J) ≃ₐ[S]
-  A ⊗[R] T`.
+  A ⊗[R] T`; conversely, whenever `algebraMap R S` is surjective, the kernel of `includeRight` into
+  `S ⊗[R] T` is `(RingHom.ker (algebraMap R S)).map (algebraMap R T)`.
 * **Quotients of multivariate polynomials** (`MvPolynomial.quotientTensorQuotientEquivSum`):
   transporting the double-quotient comparison along `MvPolynomial.tensorEquivSum`, the tensor
   product of quotients of `R[X_σ]` and `R[X_ι]` is the quotient of `R[X_(σ ⊕ ι)]` by the images of
@@ -151,6 +153,23 @@ theorem tensorQuotientEquivOfLeMap_symm_tmul (I : Ideal R) {J : Ideal T}
     (hJ : J ≤ I.map (algebraMap R T)) (x : R ⧸ I) (t : T) :
     (tensorQuotientEquivOfLeMap I hJ).symm (x ⊗ₜ[R] t) = x ⊗ₜ[R] Ideal.Quotient.mk J t :=
   tensorQuotientEquivOfLeKer_symm_tmul (R ⧸ I) _ x t
+
+/-- If `algebraMap R S` is surjective, then the kernel of `includeRight : T →ₐ[R] S ⊗[R] T` is
+the extension of `ker (algebraMap R S)` to `T`. -/
+theorem ker_includeRight_of_surjective {S : Type*} [CommRing S] [Algebra R S]
+    (hS : Function.Surjective (algebraMap R S)) :
+    RingHom.ker (includeRight (R := R) (A := S) (B := T)).toRingHom =
+      (RingHom.ker (algebraMap R S)).map (algebraMap R T) := by
+  let I := RingHom.ker (algebraMap R S)
+  let eS : (R ⧸ I) ≃ₐ[R] S :=
+    Ideal.quotientKerAlgEquivOfSurjective (f := Algebra.ofId R S) hS
+  let e : (T ⧸ I.map (algebraMap R T)) ≃ₐ[R] S ⊗[R] T :=
+    ((quotIdealMapEquivQuotTensor T I).restrictScalars R).trans (congr eS AlgEquiv.refl)
+  ext t
+  have he : e (Ideal.Quotient.mk _ t) = includeRight (R := R) (A := S) (B := T) t := by
+    simp [e]
+  rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← he,
+    map_eq_zero_iff e e.injective, Ideal.Quotient.eq_zero_iff_mem]
 
 end Map
 
