@@ -182,7 +182,8 @@ theorem tsum_one_div_natCast_add_add_one_sq_le {T : ℕ} (hT : 0 < T) :
   calc
     _ = ∑ i ∈ Finset.Ioc T (T + M), ((i : ℝ) ^ 2)⁻¹ := by
       rw [← Finset.Ico_add_one_add_one_eq_Ioc, Finset.sum_Ico_eq_sum_range]
-      rw [show T + M + 1 - (T + 1) = M by omega]
+      have hLength : T + M + 1 - (T + 1) = M := by omega
+      rw [hLength]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       push_cast
       rw [one_div]

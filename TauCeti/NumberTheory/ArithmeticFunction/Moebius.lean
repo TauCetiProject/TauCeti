@@ -448,7 +448,8 @@ theorem sum_divisors_filter_sq_dvd_moebius [Ring R] (n : ℕ) :
     rw [hf, hm, hn, isMultiplicative_moebius.map_mul_of_coprime hmn, Int.cast_mul,
       (Int.cast_commute _ _).mul_pow]
 
-/-- The sum of `μ(d)` over the square divisors `d ^ 2 ∣ n` is the squarefree indicator. -/
+/-- The sum of `μ(d)` over divisors `d` of `n` with `d ^ 2 ∣ n` is the squarefree indicator.
+At `n = 0` the divisor finset is empty and the indicator is zero. -/
 theorem sum_divisors_filter_sq_dvd_moebius_eq_ite [AddCommGroupWithOne R] (n : ℕ) :
     (∑ d ∈ n.divisors with d ^ 2 ∣ n, (μ d : R)) = if Squarefree n then 1 else 0 := by
   have h : (∑ d ∈ n.divisors with d ^ 2 ∣ n, μ d) = if Squarefree n then (1 : ℤ) else 0 := by

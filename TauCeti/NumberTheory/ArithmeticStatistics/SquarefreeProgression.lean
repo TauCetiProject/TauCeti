@@ -26,8 +26,8 @@ using `ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius` and counts each re
 progression. Mathlib's `EulerProduct.eulerProduct_hasProd_mulIndicator`,
 `EulerProduct.eulerProduct_completely_multiplicative_hasProd`, and `hasSum_zeta_two`
 give the density by removing Euler factors at primes dividing the modulus.
-For `X < 1` the count is zero. At modulus zero, the count is at most one and the density
-term vanishes.
+For `0 ≤ X < 1` the count is zero. At modulus zero, a coprime residue is `1`. The count
+is then one exactly when `1 ≤ X`, and the density term vanishes.
 
 ## References
 
