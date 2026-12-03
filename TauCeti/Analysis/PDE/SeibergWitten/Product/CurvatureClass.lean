@@ -14,11 +14,13 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.AddCircleProd
 
 Let `Y` be a boundaryless smooth manifold and `X = (ℝ / pℤ) × Y`, with the unit vector field
 `∂ₛ = (1, 0)` of the circle factor. For a `Spinᶜ` structure on `X` twisted by a Hermitian line `E`,
-with `e = c₁(E)`, canonical class `κ` and determinant class `l = 2e - κ`, the energy identity of the
-unperturbed Seiberg–Witten equations on a product with the product metric shows that, when
-`d(e) ≥ 0`, the real curvature form `F` of a solution, `F_A = i F`, satisfies `ι_{∂ₛ} F = 0`
-(`TauCeti.SeibergWitten.`
-`interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_diracOperator_eq_zero`).
+with `e = c₁(E)`, canonical class `κ` and determinant class `l = 2e - κ`, let `F` be the real
+curvature form of a solution of the unperturbed Seiberg–Witten equations, `F_A = i F`. The abstract
+energy argument (`TauCeti.SeibergWitten.`
+`interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_diracOperator_eq_zero`) shows that a
+solution of the Dirac equation whose curvature satisfies `∫ F ∧ F ≥ 0` has `ι_{∂ₛ} F = 0`; on the
+product with the product metric and `κ` pulled back from `Y`, Chern–Weil turns `d(e) ≥ 0` into
+`∫ F ∧ F ≥ 0`.
 The closed form `-F / 2π` represents the real first Chern class of the determinant line, the real
 image of `l`. This file shows that a label whose real determinant class has a closed representative
 without circle component is pulled back from `Y`, two-torsion included
@@ -33,10 +35,11 @@ without circle component is pulled back from `Y`, two-torsion included
   (`TauCeti.SeibergWitten.`
   `homologyMap_two_smul_sub_mem_range_singularCohomologyMap_snd_addCircle_iff`).
 
-Combined with the energy identity on the product and with the identification of the real class of
-`-F / 2π` with the real image of `l` (Chern–Weil), which is a hypothesis here, this says that a
-label that is not pulled back from `Y` and has `d(e) ≥ 0` admits no solution of the unperturbed
-equations.
+Two links are not formalized here: the instantiation of the abstract energy argument for the
+product `Spinᶜ` bundle on `X`, with its hypothesis `∫ F ∧ F ≥ 0` derived from `d(e) ≥ 0`, and the
+identification of the real class of `-F / 2π` with the real image of `l` (Chern–Weil), which is a
+hypothesis here. Together with them, this would say that a label that is not pulled back from `Y`
+and has `d(e) ≥ 0` admits no solution of the unperturbed equations.
 
 ## Main results
 
@@ -100,15 +103,19 @@ theorem mem_range_singularCohomologyMap_snd_addCircle_of_interior_eq_zero
     (ModuleCat.unitToRestrictScalars (Int.castRingHom ℝ))
     (ModuleCat.injective_unitToRestrictScalars_iff.2 Int.cast_injective) hκ).1 ?_
   -- The real class of `α` is pulled back from a class `c` of `Y`, and the comparison is natural.
+  -- The coefficients `ModuleCat.of ℝ ℝ` of the de Rham homomorphism are the monoidal unit
+  -- `𝟙_ (ModuleCat ℝ)` of the comparison by definition, so `c` is a class over `𝟙_ (ModuleCat ℝ)`.
   obtain ⟨c, hc⟩ := deRhamHom_mk_mem_range_singularCohomologyMap_snd_of_interior_eq_zero
     (k := 1) α hι
   have h := ConcreteCategory.congr_hom (TopCat.restrictScalarsCohomologyMap_naturality
     (Int.castRingHom ℝ) (ModuleCat.unitToRestrictScalars (Int.castRingHom ℝ))
-    (TopCat.ofHom (X := AddCircle p × Y) ⟨Prod.snd, continuous_snd⟩) 2) c
-  -- The projection `TopCat.ofHom Prod.snd` of `AddCircle p × Y` is the projection
-  -- `CartesianMonoidalCategory.snd` of `TopCat.of (AddCircle p) ⊗ TopCat.of Y` by definition.
-  exact hα ▸ ⟨_, h.symm.trans (congrArg (ConcreteCategory.hom
+    (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) (TopCat.of Y)) 2) c
+  refine ⟨_, h.symm.trans ?_⟩
+  rw [← hα]
+  -- The object `TopCat.of (AddCircle p) ⊗ TopCat.of Y` is `TopCat.of (AddCircle p × Y)` by
+  -- definition, so both sides apply the same comparison.
+  exact congrArg (ConcreteCategory.hom
     ((TopCat.of (AddCircle p × Y)).restrictScalarsCohomologyMap (Int.castRingHom ℝ)
-      (ModuleCat.unitToRestrictScalars (Int.castRingHom ℝ)) 2)) hc)⟩
+      (ModuleCat.unitToRestrictScalars (Int.castRingHom ℝ)) 2)) hc
 
 end TauCeti.SeibergWitten

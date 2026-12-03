@@ -20,13 +20,13 @@ class is pulled back from `Y`
 (`TauCeti.deRhamCohomology.mk_mem_range_map_snd_of_interior_eq_zero`), and, by the naturality of
 the de Rham homomorphism (`TauCeti.deRhamHom_map`), so is its class in singular cohomology with
 real coefficients (`TauCeti.deRhamHom_mk_mem_range_singularCohomologyMap_snd_of_interior_eq_zero`).
+The projection is stated as `CartesianMonoidalCategory.snd` of
+`TopCat.of (AddCircle p) ⊗ TopCat.of Y`, the form used by the cohomology of products with a circle
+in `TauCeti.AlgebraicTopology.Cohomology.AddCircle`.
 
-In the decomposition `Hᵏ⁺¹(X; ℝ) = pr₂^* Hᵏ⁺¹(Y; ℝ) ⊕ θ ⌣ pr₂^* Hᵏ(Y; ℝ)` of the cohomology of a
-product with a circle (`TopCat.singularCohomologyAddCircleProdSlantEquiv`), the class of such a
-form therefore has no component along the angular class `θ` of the circle. For `k + 1 = 2` this
-is the cohomological form of the conclusion of the energy argument for the unperturbed
-Seiberg–Witten equations on `S¹ × Y`: the curvature of a solution satisfies `ι_{∂ₛ} F_A = 0`, so
-the real first Chern class of its determinant line is pulled back from `Y`.
+For `k + 1 = 2` this is the cohomological form of the conclusion `ι_{∂ₛ} F = 0` of the energy
+argument for the unperturbed Seiberg–Witten equations on `S¹ × Y`: a curvature form satisfying it
+has a real class pulled back from `Y`.
 
 ## Main results
 
@@ -91,8 +91,14 @@ theorem deRhamHom_mk_mem_range_singularCohomologyMap_snd_of_interior_eq_zero
       (fun _ ↦ ((1 : ℝ), (0 : E))) α.val.val = 0) :
     deRhamHom (𝓘(ℝ).prod I) (AddCircle p × Y) (k + 1) (deRhamCohomology.mk _ (k + 1) α) ∈
       LinearMap.range (TopCat.singularCohomologyMap (R := ModuleCat.of ℝ ℝ) (k := ℝ)
-        (M := ModuleCat.of ℝ ℝ) (TopCat.ofHom ⟨Prod.snd, continuous_snd⟩) (k + 1)).hom := by
+        (M := ModuleCat.of ℝ ℝ) (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p))
+          (TopCat.of Y)) (k + 1)).hom := by
   obtain ⟨c, hc⟩ := deRhamCohomology.mk_mem_range_map_snd_of_interior_eq_zero α hι
-  exact ⟨deRhamHom I Y (k + 1) c, by rw [← hc, deRhamHom_map]⟩
+  -- The object `TopCat.of (AddCircle p) ⊗ TopCat.of Y` is `TopCat.of (AddCircle p × Y)`, and its
+  -- projection `CartesianMonoidalCategory.snd` is `TopCat.ofHom ⟨Prod.snd, continuous_snd⟩`, by
+  -- definition.
+  have hsnd : CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) (TopCat.of Y) =
+      TopCat.ofHom ⟨Prod.snd, continuous_snd⟩ := rfl
+  exact ⟨deRhamHom I Y (k + 1) c, by rw [← hc, deRhamHom_map, hsnd]; rfl⟩
 
 end TauCeti
