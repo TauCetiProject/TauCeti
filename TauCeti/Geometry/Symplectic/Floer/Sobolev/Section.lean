@@ -218,8 +218,8 @@ theorem floerSection_apply_ae
         (J z (w z + e x z) (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p μ) z).2.2) -
           J z (w z) (fderiv ℝ w z (0, 1))) +
         (ω.floerZerothOrder J Ks Kt z (w z + e x z) - ω.floerZerothOrder J Ks Kt z (w z)) :=
-  quasilinearSection_apply_ae he hJc hGc hw (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1))
-    hwB hJC hJL hGL x
+  quasilinearSection_apply_ae he (ae_of_all _ Set.mem_univ) hJc.continuousOn hGc.continuousOn hw
+    (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJL hGL x
 
 /-- **The Floer section on jets of sections is the change of the Floer operator.** Let `e` give
 continuous representatives of the values of the elements of `X`, let `w` be differentiable with
@@ -237,9 +237,9 @@ theorem floerSection_ae_eq_of_ae_eq_jet
     (hξ : Differentiable ℝ ξ) (hx : (x : Lp (V × V × V) p μ) =ᵐ[μ] jet ξ) :
     ω.floerSection e J Ks Kt w x =ᵐ[μ] fun z ↦
       ω.floerOperator J Ks Kt (w + ξ) z - ω.floerOperator J Ks Kt w z := by
-  filter_upwards [quasilinearSection_ae_eq_of_ae_eq_jet he hJc hGc
-    hw.continuous.aestronglyMeasurable (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1))
-    hwB hJC hJL hGL hx]
+  filter_upwards [quasilinearSection_ae_eq_of_ae_eq_jet he (ae_of_all _ Set.mem_univ)
+    hJc.continuousOn hGc.continuousOn hw.continuous.aestronglyMeasurable
+    (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJL hGL hx]
     with z hz
   rw [floerSection_def, hz, floerOperator_eq_add_floerZerothOrder,
     floerOperator_eq_add_floerZerothOrder, fderiv_add (hw z) (hξ z), Pi.add_apply]
@@ -302,7 +302,8 @@ theorem hasStrictFDerivAt_floerSection
     HasStrictFDerivAt (ω.floerSection e J Ks Kt w)
       (quasilinearLinearization e J J' G' w (fun z ↦ fderiv ℝ w z (0, 1)) x₀) x₀ := by
   rw [floerSection_def]
-  exact hasStrictFDerivAt_quasilinearSection he hJc hGc hJ'c hG'c hw
+  exact hasStrictFDerivAt_quasilinearSection he (ae_of_all _ Set.mem_univ) hJc.continuousOn
+    hGc.continuousOn hJ'c.continuousOn hG'c.continuousOn hw
     (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x₀
 
 /-- **The Floer section is `C¹`.** Under the hypotheses of
@@ -351,8 +352,9 @@ theorem contDiff_floerSection_of_uniformContDiffOn
     (hG'FL : LipschitzWith CG' G'F) (hG'Fn : UniformContDiffOn ℝ n G'F Set.univ) :
     ContDiff ℝ (n + 1) (ω.floerSection e J Ks Kt w) := by
   rw [floerSection_def, ← hb]
-  exact contDiff_quasilinearSection he hJc hGc hJ'c hG'c hw hJC hJ hG hG'K hJF hJFn hJ'bF hJ'bFL
-    hJ'bFn hG'F hG'FL hG'Fn
+  exact contDiff_quasilinearSection he (ae_of_all _ Set.mem_univ) hJc.continuousOn hGc.continuousOn
+    hJ'c.continuousOn hG'c.continuousOn hw hJC hJ hG hG'K hJF hJFn hJ'bF hJ'bFL hJ'bFn hG'F hG'FL
+    hG'Fn
 
 section ContDiffTwo
 
@@ -388,7 +390,9 @@ theorem contDiff_two_floerSection
     (hG''K : ∀ z y, ‖G'' z y‖ ≤ N) (hG''u : UniformEquicontinuous G'') :
     ContDiff ℝ 2 (ω.floerSection e J Ks Kt w) := by
   rw [floerSection_def]
-  exact contDiff_two_quasilinearSection he hJc hGc hJ'c hG'c hJ''c hG''c hw
+  exact contDiff_two_quasilinearSection he (ae_of_all _ Set.mem_univ) hJc.continuousOn
+    hGc.continuousOn
+    hJ'c.continuousOn hG'c.continuousOn hJ''c.continuousOn hG''c.continuousOn hw
     (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ' hJ''K hJ''u hG hG'K
     hG' hG''K hG''u
 
@@ -437,7 +441,8 @@ theorem quasilinearLinearization_eq_floerSobolevOperator (hp : 2 < p) (hpt : p �
       (hw.add (continuousValue p x₀).continuous.aestronglyMeasurable) hJC hJ'K hG'K hJ hG hKs hKt
       hx₀B
   refine ContinuousLinearMap.ext fun h ↦ Lp.ext ?_
-  filter_upwards [quasilinearLinearization_apply_ae (e := continuousValue p) hJc hJ'c hG'c hw
+  filter_upwards [quasilinearLinearization_apply_ae (e := continuousValue p)
+      (ae_of_all _ Set.mem_univ) hJc.continuousOn hJ'c.continuousOn hG'c.continuousOn hw
       (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ'K hG'K x₀ h,
     coeFn_floerSobolevOperator ω hM h, hx₀, fst_ae_eq_continuousValue hp hpt h]
     with z e₁ e₂ e₃ e₄
@@ -560,7 +565,8 @@ theorem exists_mem_range_norm_le_add_floerSection_eq_zero (hp : 2 < p) (hpt : p 
   rw [← quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
     hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt] at hQ
   exact exists_mem_range_norm_le_add_quasilinearSection_eq_zero
-    (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw
+    (fst_ae_eq_continuousValue hp hpt) (ae_of_all _ Set.mem_univ) hJc.continuousOn hGc.continuousOn
+    hJ'c.continuousOn hG'c.continuousOn hw
     (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ hc
 
 /-- **Uniqueness of the zeros of the Floer section near an approximate solution.** Under the
@@ -588,9 +594,10 @@ theorem eq_of_add_floerSection_eq_zero (hp : 2 < p) (hpt : p ≠ ∞)
     (hyc : c + ω.floerSection (continuousValue p) J Ks Kt w y = 0) : x = y := by
   rw [← quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
     hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt] at hQ
-  exact eq_of_add_quasilinearSection_eq_zero (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c
-    hw (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ hr
-    hx hy hxQ hxc hyQ hyc
+  exact eq_of_add_quasilinearSection_eq_zero (fst_ae_eq_continuousValue hp hpt)
+    (ae_of_all _ Set.mem_univ) hJc.continuousOn hGc.continuousOn hJ'c.continuousOn
+    hG'c.continuousOn hw (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ'L
+    hG hG'K hG'L hQ hr hx hy hxQ hxc hyQ hyc
 
 /-- **The derivative of the Floer section is onto near the reference map.** Under the hypotheses
 of `TauCeti.SymplecticForm.exists_mem_range_norm_le_add_floerSection_eq_zero`, let `Q` be a right
@@ -625,7 +632,8 @@ theorem exists_rightInverse_fderiv_floerSection_of_mul_norm_le (hp : 2 < p) (hpt
   rw [(hasStrictFDerivAt_floerSection (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB
     hJC hJ hJ'K (LipschitzWith.uniformEquicontinuous J' M hJ'L) hG hG'K
     (LipschitzWith.uniformEquicontinuous G' N hG'L) x).hasFDerivAt.fderiv]
-  exact exists_rightInverse_quasilinearLinearization_of_mul_norm_le hJc hJ'c hG'c hw
+  exact exists_rightInverse_quasilinearLinearization_of_mul_norm_le (ae_of_all _ Set.mem_univ)
+    hJc.continuousOn hJ'c.continuousOn hG'c.continuousOn hw
     (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJL hJ'K hJ'L hG'K hG'L hQ
     (by rwa [← two_mul])
 
