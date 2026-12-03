@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.Padics.CyclotomicPowerSeries
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.DeltaRing.Distinguished
 import TauCeti.RingTheory.PowerSeries.Dvd
-import TauCeti.RingTheory.PowerSeries.NonZeroDivisors
 
 /-!
 # Frobenius lifts on power series rings
@@ -137,7 +136,7 @@ its Frobenius applies the Frobenius of `A` to the coefficients and sends `X` to 
 `∑ aₙ Xⁿ ↦ ∑ φ(aₙ) X ^ (p n)`. -/
 @[instance_reducible]
 noncomputable def powerSeries (hA : IsRegular (p : A)) : DeltaRing p A⟦X⟧ :=
-  ofFrobeniusLift (PowerSeries.isRegular_natCast hA) _
+  ofFrobeniusLift (PowerSeries.isRegular_natCast_iff.mpr hA) _
     (isFrobeniusLift_frobenius p A).powerSeries
 
 variable (hA : IsRegular (p : A))
@@ -162,7 +161,7 @@ theorem frobenius_X_powerSeries :
 theorem delta_X_powerSeries :
     letI := powerSeries p A hA
     delta p (PowerSeries.X : A⟦X⟧) = 0 := by
-  apply (PowerSeries.isRegular_natCast hA).left
+  apply (PowerSeries.isRegular_natCast_iff.mpr hA).left
   dsimp only
   rw [mul_zero, natCast_mul_delta_ofFrobeniusLift, ← frobenius_powerSeries hA,
     frobenius_X_powerSeries, sub_self]
@@ -172,7 +171,8 @@ theorem isDeltaMap_C_powerSeries :
     letI := powerSeries p A hA
     IsDeltaMap p (PowerSeries.C (R := A)) := by
   let := powerSeries p A hA
-  rw [isDeltaMap_iff_comp_frobenius (PowerSeries.isRegular_natCast hA), frobenius_powerSeries]
+  rw [isDeltaMap_iff_comp_frobenius (PowerSeries.isRegular_natCast_iff.mpr hA),
+    frobenius_powerSeries]
   ext a : 1
   simp [PowerSeries.expand_C]
 
