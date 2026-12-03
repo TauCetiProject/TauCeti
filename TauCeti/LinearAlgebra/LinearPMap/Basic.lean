@@ -21,6 +21,7 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
   anticommuting with `A` negates eigenvalues on eigenvectors.
 * `LinearPMap.eq_of_le_of_smul_sub_surjective_of_injective`: an extension `B` of `A` equals `A`
   when `lambda • I - A` is surjective and `lambda • I - B` is injective.
+* `LinearPMap.vadd_eq_add_toPMap_top`: `T +ᵥ A` is the sum `A + T.toPMap ⊤`.
 * `LinearPMap.exists_eq_add_smul_supSpanSingleton`: every vector of the domain of
   `f.supSpanSingleton x y hx` is `s + c • x` with `s` in the domain of `f`, sent to `f s + σ c • y`.
 * `LinearPMap.supSpanSingleton_injective`: extending an injective partial map by `x ↦ y` with `y`
@@ -87,6 +88,12 @@ theorem eq_of_le_of_smul_sub_surjective_of_injective {A B : E →ₗ.[R] E} {lam
   have hcoe : (x : E) = y := by rw [hx'coe, hxy]
   rw [← hcoe]
   exact x.property
+
+/-- Adding an everywhere defined linear map `T` to a partial linear map `A` by `T +ᵥ A` is the sum
+`A + T` with `T` read as a partial map on `⊤`. -/
+theorem vadd_eq_add_toPMap_top (T : E →ₛₗ[σ] F) (A : E →ₛₗ.[σ] F) :
+    T +ᵥ A = A + T.toPMap ⊤ :=
+  ext (inf_top_eq _).symm fun _ _ _ ↦ by simp [add_apply, add_comm]
 
 section supSpanSingleton
 

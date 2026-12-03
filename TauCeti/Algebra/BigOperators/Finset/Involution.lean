@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Submonoid.Defs
+import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Group.Submonoid.BigOperators
 
 /-!
@@ -33,6 +34,9 @@ theorem for Markoff graphs.
 * `Finset.sq_prod_eq_pow_card_of_involution`, `Finset.two_nsmul_sum_eq_card_nsmul_of_involution`:
   the square of a product (twice a sum) over a `τ`-invariant `Finset` whose paired values are
   constant.
+* `Finset.prod_eq_prod_of_involution`, `Finset.sum_eq_sum_of_involution`: two products (or sums)
+  over a `τ`-invariant `Finset` are equal if they agree at the fixed points and on every
+  two-element orbit.
 
 ## References
 
@@ -93,5 +97,25 @@ theorem sq_prod_eq_pow_card_of_involution {ι M : Type*} [CommMonoid M] (s : Fin
   rw [sq]
   nth_rw 2 [← hcomp]
   rw [← prod_mul_distrib, prod_congr rfl hf, prod_const]
+
+/-- **Comparing two products over an involution.** Let `τ` map `s` into itself with
+`τ (τ x) = x` on `s`. If `f x = g x` at every fixed point of `τ` in `s` and
+`f x * f (τ x) = g x * g (τ x)` on every non-fixed element of `s`, then
+`∏ x ∈ s, f x = ∏ x ∈ s, g x`. -/
+@[to_additive /-- **Comparing two sums over an involution.** Let `τ` map `s` into itself with
+`τ (τ x) = x` on `s`. If `f x = g x` at every fixed point of `τ` in `s` and
+`f x + f (τ x) = g x + g (τ x)` on every non-fixed element of `s`, then
+`∑ x ∈ s, f x = ∑ x ∈ s, g x`. -/]
+theorem prod_eq_prod_of_involution {ι M : Type*} [CommMonoid M] (s : Finset ι) {f g : ι → M}
+    (τ : ι → ι) (hmem : ∀ x ∈ s, τ x ∈ s) (hτ : ∀ x ∈ s, τ (τ x) = x)
+    (hfix : ∀ x ∈ s, τ x = x → f x = g x)
+    (horb : ∀ x ∈ s, τ x ≠ x → f x * f (τ x) = g x * g (τ x)) :
+    ∏ x ∈ s, f x = ∏ x ∈ s, g x := by
+  -- The pairs `(f x, g x)` have their product in the diagonal of `M × M`.
+  have h : ∏ x ∈ s, (f x, g x) ∈ (MonoidHom.fst M M).eqLocusM (MonoidHom.snd M M) :=
+    prod_mem_of_involution s τ hmem hτ
+      (fun x hx hfx ↦ MonoidHom.mem_eqLocusM.mpr (by simpa using hfix x hx hfx))
+      (fun x hx hne ↦ MonoidHom.mem_eqLocusM.mpr (by simpa using horb x hx hne))
+  simpa [Prod.fst_prod, Prod.snd_prod] using MonoidHom.mem_eqLocusM.mp h
 
 end Finset

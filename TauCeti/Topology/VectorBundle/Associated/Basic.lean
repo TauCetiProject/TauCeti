@@ -19,8 +19,12 @@ principal fibre identifies the model vector space linearly with the associated f
 that point acts by the given representation, with the convention `[p g, v] = [p, g v]`.
 
 Structure on the model that is compatible with the representation therefore descends to the
-fibers: an equivariant alternating map `η` induces `TauCeti.AssociatedBundle.alternatingMap`, which
-reads `[p, v i] ↦ [p, η v]` in every frame `p` (`TauCeti.AssociatedBundle.alternatingMap_mk`).
+fibers. A family `φ` of linear maps out of the model, indexed by the principal fiber and
+equivariant in the sense `φ (p g) v = φ p (g v)`, induces
+`TauCeti.AssociatedBundle.descendLinearMap`, which reads `[p, v] ↦ φ p v` in every frame `p`
+(`TauCeti.AssociatedBundle.descendLinearMap_mk`). An equivariant alternating map `η` induces
+`TauCeti.AssociatedBundle.alternatingMap`, which reads `[p, v i] ↦ [p, η v]` in every frame `p`
+(`TauCeti.AssociatedBundle.alternatingMap_mk`).
 The induced alternating map vanishes only when `η` does
 (`TauCeti.AssociatedBundle.alternatingMap_eq_zero_iff`).
 
@@ -221,6 +225,34 @@ theorem coordChangeL_apply [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
     exact ⟨⟨hb.1, mem_baseSet_trivializationAt G P b⟩, hb.2⟩
   · simpa only [baseSet_trivializationAt] using hb
 
+/-- **The class `[p, v]` in a preferred chart.** Over a point `b` of the base set of the preferred
+chart at `b'`, the class `[p, v]` is the inverse of that chart applied to `(e p).2 • v`, where
+`e = trivializationAt G P b'`. -/
+theorem mk_eq_symmL [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] {b' b : B}
+    (hb : b ∈ (trivializationAt G P b').baseSet) (p : P b) (v : F) :
+    mk G p v = (trivializationAt F (AssociatedBundle G P F) b').symmL 𝕜 b
+      ((trivializationAt G P b' ⟨b, p⟩).2 • v) := by
+  have hb' : b ∈ (trivializationAt F (AssociatedBundle G P F) b').baseSet := by
+    rwa [baseSet_trivializationAt]
+  rw [← trivializationAt_mk_snd hb,
+    ← Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ hb',
+    Trivialization.symmL_continuousLinearMapAt _ hb']
+
+/-- **Points as classes in the preferred section.** Over a point `b` of the base set of the
+preferred chart at `b'`, every point `v` of the associated bundle is the class of its coordinate in
+the associated chart at `b'`, taken in the point of `P` with coordinate `1` in the preferred
+trivialization of `P` at `b'`. -/
+theorem mk_symm_one_trivializationAt_snd [∀ b, Nonempty (P b)] {b' b : B}
+    (hb : b ∈ (trivializationAt G P b').baseSet) (v : AssociatedBundle G P F b) :
+    mk G ((trivializationAt G P b').symm b 1)
+      (trivializationAt F (AssociatedBundle G P F) b' ⟨b, v⟩).2 = v := by
+  have hb' : b ∈ (trivializationAt F (AssociatedBundle G P F) b').baseSet := by
+    rwa [baseSet_trivializationAt]
+  -- Both sides have the same coordinate in the associated chart at `b'`.
+  refine ((trivializationAt F (AssociatedBundle G P F) b').symm_apply_apply_mk hb' _).symm.trans
+    (Eq.trans ?_ ((trivializationAt F (AssociatedBundle G P F) b').symm_apply_apply_mk hb' v))
+  rw [trivializationAt_mk_snd hb, (trivializationAt G P b').apply_mk_symm hb, one_smul]
+
 /-! ### Descent of structure on the model -/
 
 variable (G P) in
@@ -245,6 +277,41 @@ instance instIsModuleTopology [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] (b
     IsModuleTopology 𝕜 (AssociatedBundle G P F b) :=
   haveI := FiberBundle.t2Space F (AssociatedBundle G P F) b
   isModuleTopologyOfFiniteDimensional
+
+section LinearMap
+
+variable {S M : Type*} [Semiring S] [AddCommMonoid M] [Module S M] [Module S F]
+
+variable (𝕜 G P) in
+/-- The linear map on the fiber over `b` induced by a family `φ` of linear maps out of the model,
+indexed by the principal fiber over `b`, read through a fixed reference point `p₀` as
+`[p₀, v] ↦ φ p₀ v`. The maps may be linear over any scalars `S` compatible with the
+`𝕜`-linear structure, such as `ℝ` for complex `𝕜`. When `φ` is equivariant,
+`φ (p g) v = φ p (g v)`, it reads `[p, v] ↦ φ p v` in every frame `p`
+(`TauCeti.AssociatedBundle.descendLinearMap_mk`), so it does not depend on that choice. -/
+def descendLinearMap {b : B} [Module S (AssociatedBundle G P F b)]
+    [LinearMap.CompatibleSMul (AssociatedBundle G P F b) F S 𝕜] (φ : P b → F →ₗ[S] M) :
+    AssociatedBundle G P F b →ₗ[S] M :=
+  φ (refPoint G P b) ∘ₗ
+    (((mkContinuousLinearEquiv 𝕜 G (F := F) (refPoint G P b)).symm.toLinearEquiv :
+      AssociatedBundle G P F b →ₗ[𝕜] F).restrictScalars S)
+
+/-- **An equivariant family of linear maps descends**: if `φ (p g) v = φ p (g v)`, the induced
+linear map sends `[p, v]` to `φ p v` in every frame `p`. -/
+theorem descendLinearMap_mk {b : B} [Module S (AssociatedBundle G P F b)]
+    [LinearMap.CompatibleSMul (AssociatedBundle G P F b) F S 𝕜] {φ : P b → F →ₗ[S] M}
+    (hφ : ∀ (p : P b) (g : G) (v : F), φ (op g • p) v = φ p (g • v)) (p : P b) (v : F) :
+    descendLinearMap 𝕜 G P φ (mk G p v) = φ p v := by
+  simp [descendLinearMap, mkContinuousLinearEquiv_symm_apply_mk, ← hφ,
+    PrincipalBundle.smul_division]
+
+/-- The induced linear map is injective when every map of the family is. -/
+theorem descendLinearMap_injective {b : B} [Module S (AssociatedBundle G P F b)]
+    [LinearMap.CompatibleSMul (AssociatedBundle G P F b) F S 𝕜] {φ : P b → F →ₗ[S] M}
+    (hφ : ∀ p, Function.Injective (φ p)) : Function.Injective (descendLinearMap 𝕜 G P φ) :=
+  (hφ _).comp (mkContinuousLinearEquiv 𝕜 G (F := F) _).symm.injective
+
+end LinearMap
 
 section AlternatingMap
 
@@ -271,7 +338,7 @@ theorem alternatingMap_mk {η : F [⋀^ι]→ₗ[𝕜] F'}
     (v : ι → F) :
     alternatingMap G P η b (fun i ↦ mk G p (v i)) = mk G p (η v) := by
   simp only [alternatingMap, LinearMap.compAlternatingMap_apply,
-    AlternatingMap.compLinearMap_apply, LinearEquiv.coe_coe,
+    AlternatingMap.compLinearMap_apply, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv,
     mkContinuousLinearEquiv_symm_apply_mk, hη, mkContinuousLinearEquiv_apply]
   rw [← mk_smul, PrincipalBundle.smul_division]

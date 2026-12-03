@@ -48,7 +48,7 @@ theorem mem_upperTriangularRealDiagonal_iff {𝕜 : Type*} [RCLike 𝕜] {ι : T
 def upperTriangularRealDiagonalSubalgebra (𝕜 : Type*) [RCLike 𝕜]
     (ι : Type*) [Fintype ι] [DecidableEq ι] [LinearOrder ι] : Subalgebra ℝ (Matrix ι ι 𝕜) where
   carrier := upperTriangularRealDiagonal 𝕜 ι
-  zero_mem' := ⟨blockTriangular_zero, by simp⟩
+  zero_mem' := ⟨Matrix.BlockTriangular.zero, by simp⟩
   one_mem' := ⟨blockTriangular_one, by simp⟩
   add_mem' := by
     rintro A B ⟨hA, ha⟩ ⟨hB, hb⟩

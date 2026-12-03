@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SpectralObject.FilteredAbutment
-public import TauCeti.Algebra.Homology.SpectralSequence.Convergence
+public import TauCeti.Algebra.Homology.SpectralSequence.Convergence.Basic
 import TauCeti.Algebra.Homology.SpectralSequence.FiniteConvergence
 
 /-!
 # Strong convergence from degreewise spectral-object bounds
 
 The degreewise stabilization bounds identify the limit page with the associated graded
-of the filtered abutment. The filtration is finite in each of the specified degrees.
+of the filtered abutment, naturally in morphisms of spectral objects. The filtration is
+finite in each of the specified degrees.
 
 This is the spectral-object form of Stacks Project, Tag 0BK5, Lemma 24.13.
 -/
@@ -24,19 +25,33 @@ open CategoryTheory Limits Set
 
 namespace CategoryTheory.Abelian.SpectralObject
 
-variable {C : Type*} [Category* C] [Abelian C] {X : SpectralObject C EInt}
+variable {C : Type*} [Category* C] [Abelian C] {X Y : SpectralObject C EInt}
 
 namespace HasConvergenceBounds
 
 variable {n a b : ℤ}
 
+/-- A page `r ≥ 2` satisfying the inequalities `q - a + 2 ≤ r` and `b - q + 1 ≤ r` under which
+convergence bounds `a, b` control the position `pq = (p, q)`. -/
+private def boundsPage (a b : ℤ) (pq : ℤ × ℤ) : ℤ := max 2 (max (pq.2 - a + 2) (b - pq.2 + 1))
+
+private theorem two_le_boundsPage (a b : ℤ) (pq : ℤ × ℤ) : 2 ≤ boundsPage a b pq :=
+  le_max_left _ _
+
+private theorem sub_add_two_le_boundsPage (a b : ℤ) (pq : ℤ × ℤ) :
+    pq.2 - a + 2 ≤ boundsPage a b pq := by
+  unfold boundsPage; omega
+
+private theorem sub_add_one_le_boundsPage (a b : ℤ) (pq : ℤ × ℤ) :
+    b - pq.2 + 1 ≤ boundsPage a b pq := by
+  unfold boundsPage; omega
+
 /-- Convergence bounds give a limit page at every position of the bounded total degree. -/
 theorem hasLimitPageAt (h : X.HasConvergenceBounds n a b) (pq : ℤ × ℤ)
     (hn : n = pq.1 + pq.2) : (X.spectralSequence coreE₂Cohomological).HasLimitPageAt pq :=
-  let r := max 2 (max (pq.2 - a + 2) (b - pq.2 + 1))
-  SpectralSequence.hasLimitPageAt_of_stabilisesAt _ pq (le_max_left _ _)
-    (h.stabilisesAt pq hn (r := r) (le_max_left _ _) (by dsimp [r]; omega)
-      (by dsimp [r]; omega))
+  SpectralSequence.hasLimitPageAt_of_stabilisesAt _ pq (two_le_boundsPage a b pq)
+    (h.stabilisesAt pq hn (two_le_boundsPage a b pq) (sub_add_two_le_boundsPage a b pq)
+      (sub_add_one_le_boundsPage a b pq))
 
 open ComposableArrows in
 private theorem limitPageIsoGrHom_le (h : X.HasConvergenceBounds n a b)
@@ -64,14 +79,13 @@ noncomputable def limitPageIsoGr (h : X.HasConvergenceBounds n a b) (pq : ℤ ×
     (X.spectralSequence coreE₂Cohomological).limitPage pq ≅
       (FilteredObject.gr pq.1).obj (X.filteredAbutment n) := by
   letI := h.hasLimitPageAt pq hn
-  let r := max 2 (max (pq.2 - a + 2) (b - pq.2 + 1))
-  have hr : 2 ≤ r := le_max_left _ _
-  have ha : pq.2 - a + 2 ≤ r := by dsimp [r]; omega
-  have hb : b - pq.2 + 1 ≤ r := by dsimp [r]; omega
-  haveI := h.isIso_spectralSequencePageXToEInfty r hr pq hn ha hb
-  exact (X.spectralSequence coreE₂Cohomological).limitPageIsoPageX pq r hr
+  have hr := two_le_boundsPage a b pq
+  have ha := sub_add_two_le_boundsPage a b pq
+  have hb := sub_add_one_le_boundsPage a b pq
+  haveI := h.isIso_spectralSequencePageXToEInfty _ hr pq hn ha hb
+  exact (X.spectralSequence coreE₂Cohomological).limitPageIsoPageX pq _ hr
       (h.stabilisesAt pq hn hr ha hb) ≪≫
-    asIso (X.spectralSequencePageXToEInfty r hr pq n hn (h.isZero_H_add_one _ (by omega))) ≪≫
+    asIso (X.spectralSequencePageXToEInfty _ hr pq n hn (h.isZero_H_add_one _ (by omega))) ≪≫
     eqToIso (congrArg (fun q ↦ X.EInfty q n) (by omega : pq.2 = n - pq.1)) ≪≫
     X.EInftyIsoGr n pq.1
 
@@ -87,17 +101,16 @@ theorem limitPageIsoGr_hom (h : X.HasConvergenceBounds n a b) (pq : ℤ × ℤ)
       (eqToIso (congrArg (fun q ↦ X.EInfty q n) (by omega : pq.2 = n - pq.1))).hom ≫
       (X.EInftyIsoGr n pq.1).hom := by
   intro _
-  let t := max 2 (max (pq.2 - a + 2) (b - pq.2 + 1))
-  have ht : 2 ≤ t := le_max_left _ _
-  have hta : pq.2 - a + 2 ≤ t := by dsimp [t]; omega
-  have htb : b - pq.2 + 1 ≤ t := by dsimp [t]; omega
+  have ht := two_le_boundsPage a b pq
+  have hta := sub_add_two_le_boundsPage a b pq
+  have htb := sub_add_one_le_boundsPage a b pq
   unfold limitPageIsoGr
   simp only [Iso.trans_hom, asIso_hom]
   simpa only [Category.assoc] using congrArg (fun f ↦ f ≫
     (eqToIso (congrArg (fun q ↦ X.EInfty q n) (by omega : pq.2 = n - pq.1))).hom ≫
       (X.EInftyIsoGr n pq.1).hom)
-    ((h.limitPageIsoGrHom_le pq hn ht hta htb (le_max_left t r)).trans
-      (h.limitPageIsoGrHom_le pq hn hr ha hb (le_max_right t r)).symm)
+    ((h.limitPageIsoGrHom_le pq hn ht hta htb (le_max_left (boundsPage a b pq) r)).trans
+      (h.limitPageIsoGrHom_le pq hn hr ha hb (le_max_right (boundsPage a b pq) r)).symm)
 
 /-- The comparison with the graded abutment is independent of the convergence bounds. -/
 theorem limitPageIsoGr_eq {a' b' : ℤ} (h : X.HasConvergenceBounds n a b)
@@ -112,6 +125,32 @@ theorem limitPageIsoGr_eq {a' b' : ℤ} (h : X.HasConvergenceBounds n a b)
       (by dsimp [r]; omega) (by dsimp [r]; omega),
     h'.limitPageIsoGr_hom pq hn (r := r) (by dsimp [r]; omega)
       (by dsimp [r]; omega) (by dsimp [r]; omega)]
+
+/-- The comparison isomorphisms `E_∞ ≅ gr` of the convergence structures of spectral objects with
+convergence bounds are natural in morphisms of spectral objects. -/
+@[reassoc]
+theorem limitPageMap_comp_limitPageIsoGr_hom (φ : X ⟶ Y)
+    (hX : X.HasConvergenceBounds n a b) (hY : Y.HasConvergenceBounds n a b) (pq : ℤ × ℤ)
+    (hn : n = pq.1 + pq.2) :
+    let := hX.hasLimitPageAt pq hn
+    let := hY.hasLimitPageAt pq hn
+    (spectralSequenceMap coreE₂Cohomological φ).limitPageMap pq ≫
+        (hY.limitPageIsoGr pq hn).hom =
+      (hX.limitPageIsoGr pq hn).hom ≫
+        (FilteredObject.gr pq.1).map ((filteredAbutmentFunctor n).map φ) := by
+  intro _ _
+  have hr := two_le_boundsPage a b pq
+  have ha := sub_add_two_le_boundsPage a b pq
+  have hb := sub_add_one_le_boundsPage a b pq
+  rw [hX.limitPageIsoGr_hom pq hn hr ha hb, hY.limitPageIsoGr_hom pq hn hr ha hb,
+    SpectralSequence.Hom.limitPageMap_comp_limitPageIsoPageX_hom_assoc _ pq _ hr
+      (hX.stabilisesAt pq hn hr ha hb) (hY.stabilisesAt pq hn hr ha hb)]
+  simp only [Category.assoc, spectralSequenceMap_hom, spectralSequencePageMap_f,
+    eqToIso.hom]
+  rw [spectralSequencePageXToEInfty_naturality_assoc φ _ hr pq n hn
+      (hX.isZero_H_add_one _ (by omega)) (hY.isZero_H_add_one _ (by omega)),
+    eqToHom_naturality_assoc (fun q ↦ EInftyMap φ q n) (show pq.2 = n - pq.1 by omega),
+    EInftyIsoGr_hom_naturality]
 
 end HasConvergenceBounds
 

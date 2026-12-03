@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.MaurerCartan
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.PartitionOfUnity
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.FundamentalVectorField
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Basic
 
 /-!
 # Principal connections
@@ -37,7 +38,9 @@ base subordinate to the base sets glues these local forms to
 `A = ∑_e (ρ_e ∘ π) g_e^* θ`.
 
 The weights are invariant under the action, so both laws survive the gluing: equivariance
-because each term is equivariant, reproduction because the weights add up to `1`. Smoothness of
+because each term is equivariant, reproduction because the weights add up to `1`. This holds for
+any local forms glued in this way
+(`TauCeti.PrincipalBundle.isConnectionForm_of_apply_eq_sum_finsupport_smul`). Smoothness of
 the glued form is `TauCeti.isSmoothForm_sum_finsupport_smul_mpullback`.
 
 A connection form splits every tangent vector `v` of the total space into the vertical vector
@@ -60,6 +63,9 @@ connection forms take values in `EG`, as the Maurer–Cartan form does.
 ## Main results
 
 * `TauCeti.PrincipalBundle.exists_isConnectionForm`: existence of connection forms.
+* `TauCeti.PrincipalBundle.isConnectionForm_of_apply_eq_sum_finsupport_smul`: local forms which
+  reproduce generators and are equivariant, glued by a partition of unity on the base, give a
+  connection form.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_op_smul`: equivariance as the pullback
   identity `R_g^* A = Ad(g⁻¹) ∘ A`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.apply_sub_rightFundamentalVectorField_eq_zero`:
@@ -81,6 +87,7 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite Set
 open scoped ContDiff Manifold Topology
+open TauCeti.ManifoldTotalSpace (proj proj_homeomorph proj_smul)
 
 namespace TauCeti.PrincipalBundle
 
@@ -137,7 +144,7 @@ vector field. -/
 theorem sub_apply_rightFundamentalVectorField_eq_zero (hA : IsConnectionForm A)
     (hA' : IsConnectionForm A') (x : ManifoldTotalSpace G P) (ξ : GroupLieAlgebra IG G) :
     (A - A').val x ![rightFundamentalVectorField (IB.prod IG) ξ x] = 0 := by
-  rw [Submodule.coe_sub, Pi.sub_apply, ContinuousAlternatingMap.sub_apply,
+  rw [Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply,
     hA.apply_rightFundamentalVectorField, hA'.apply_rightFundamentalVectorField]
   exact sub_self _
 
@@ -159,14 +166,14 @@ theorem smul_add_smul (hA : IsConnectionForm A) (hA' : IsConnectionForm A') {c c
     (hc : c + c' = 1) : IsConnectionForm (c • A + c' • A') where
   apply_rightFundamentalVectorField x ξ := by
     simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
-      ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+      _root_.add_apply, _root_.smul_apply,
       hA.apply_rightFundamentalVectorField, hA'.apply_rightFundamentalVectorField]
     -- The value `ξ` is read in the model space, where the weights add up to `1`.
     have key (y : EG) : c • y + c' • y = y := by rw [← add_smul, hc, one_smul]
     exact key ξ
   apply_mfderiv_op_smul g x v := by
     simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
-      ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+      _root_.add_apply, _root_.smul_apply,
       hA.apply_mfderiv_op_smul, hA'.apply_mfderiv_op_smul]
     -- The adjoint action is read as a linear map of the model space.
     have key (L : EG →L[ℝ] EG) (y y' : EG) : c • L y + c' • L y' = L (c • y + c' • y') := by
@@ -179,17 +186,42 @@ end IsConnectionForm
 
 variable [PrincipalBundle G P]
 
-variable (G P) in
-/-- The base point of a point of the charted total space. -/
-private abbrev proj (x : ManifoldTotalSpace G P) : B :=
-  ((ManifoldTotalSpace.homeomorph G P).symm x).proj
-
-omit [TopologicalSpace B] [TopologicalSpace G] [∀ b, TopologicalSpace (P b)] [FiberBundle G P]
-  [PrincipalBundle G P] in
-/-- The right action preserves base points. -/
-private theorem proj_op_smul (g : G) (x : ManifoldTotalSpace G P) :
-    proj G P (op g • x) = proj G P x := by
-  rw [proj, ManifoldTotalSpace.homeomorph_symm_smul]
+omit [PrincipalBundle G P] in
+/-- **Gluing connection forms with a partition of unity.** Let `ρ` be a smooth partition of unity
+on the base and `ψ k` one-forms on the total space which reproduce the generators of fundamental
+vector fields and are equivariant over the support of `ρ k`. A form `A` given at each point by the
+weighted sum `∑ₖ ρₖ(π x) • ψ k x` is a connection form: the weights are invariant under the action,
+so equivariance survives, and they add up to `1`, so reproduction does. -/
+theorem isConnectionForm_of_apply_eq_sum_finsupport_smul {ι : Type*}
+    {ρ : SmoothPartitionOfUnity ι IB B univ}
+    {ψ : ι → RoughForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    (hA : ∀ x, A.val x = ∑ k ∈ ρ.finsupport (proj G P x), ρ k (proj G P x) • ψ k x)
+    (hrep : ∀ k x, proj G P x ∈ tsupport (ρ k) →
+      ∀ ξ : GroupLieAlgebra IG G, ψ k x ![rightFundamentalVectorField (IB.prod IG) ξ x] = ξ)
+    (heqv : ∀ k x, proj G P x ∈ tsupport (ρ k) →
+      ∀ (g : G) (v : TangentSpace (IB.prod IG) x),
+        ψ k (op g • x) ![mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v] =
+          Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (ψ k x ![v])) :
+    IsConnectionForm A := by
+  -- The indices whose weight does not vanish at a point have that point in their support, as `ρ`
+  -- is subordinate to its own supports.
+  have hmem {x : ManifoldTotalSpace G P} {k : ι} (hk : k ∈ ρ.finsupport (proj G P x)) :
+      proj G P x ∈ tsupport (ρ k) :=
+    SmoothPartitionOfUnity.IsSubordinate.mem_of_mem_finsupport (U := fun k ↦ tsupport (ρ k))
+      (fun _ ↦ subset_rfl) hk
+  refine ⟨fun x ξ ↦ ?_, fun g x v ↦ ?_⟩
+  · rw [hA, _root_.sum_apply]
+    simp only [_root_.smul_apply]
+    exact ρ.sum_finsupport_smul_eq_of_forall_eq (mem_univ _) fun k hk ↦ hrep k x (hmem hk) ξ
+  · rw [hA, hA, proj_smul, _root_.sum_apply,
+      _root_.sum_apply]
+    -- The adjoint action is read as a linear map of the model space, where the sum lives.
+    refine (Finset.sum_congr rfl fun k hk ↦ ?_).trans
+      (map_sum (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG) _ _).symm
+    rw [_root_.smul_apply, _root_.smul_apply,
+      heqv k x (hmem hk)]
+    exact ((Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG).map_smul _ _).symm
 
 open TauCeti.ManifoldTotalSpace (fiberCoord contMDiffAt_fiberCoord) in
 /-- **Existence of connection forms.** A smooth principal bundle over a Hausdorff σ-compact
@@ -199,43 +231,15 @@ theorem exists_isConnectionForm [FiniteDimensional ℝ EB] [T2Space B] [SigmaCom
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate IB isClosed_univ
     (fun b ↦ (trivializationAt G P b).baseSet) (fun b ↦ (trivializationAt G P b).open_baseSet)
     fun b _ ↦ mem_iUnion.2 ⟨b, mem_baseSet_trivializationAt G P b⟩
-  -- The indices whose weight does not vanish at a point have that point in their base set.
-  have hmem {b₀ b : B} (hb : b ∈ ρ.finsupport b₀) : b₀ ∈ (trivializationAt G P b).baseSet :=
-    hρ b (subset_tsupport _ ((ρ.mem_finsupport b₀).1 hb))
   have hsmooth := isSmoothForm_sum_finsupport_smul_mpullback (F := EG) hρ
     (fun b ↦ (trivializationAt G P b).open_baseSet) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
     (g := fiberCoord G P) (fun _ _ hx ↦ contMDiffAt_fiberCoord hx) (leftMaurerCartanForm IG G)
-  let A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1 :=
-    ⟨_, hsmooth.mem_smoothBundleForms⟩
-  -- The value of the glued form is the defining sum, by construction of the subtype element.
-  have hA (x : ManifoldTotalSpace G P) : A.val x = ∑ b ∈ ρ.finsupport (proj G P x),
-      ρ b (proj G P x) •
-        mpullback (F := EG) (IB.prod IG) IG (fiberCoord G P b) (leftMaurerCartanForm IG G).val x :=
-    rfl
-  refine ⟨A, ⟨fun x ξ ↦ ?_, fun g x v ↦ ?_⟩⟩
-  · rw [hA, ContinuousAlternatingMap.sum_apply]
-    have h (b : B) (hb : b ∈ ρ.finsupport (proj G P x)) :
-        (ρ b (proj G P x) •
-          mpullback (F := EG) (IB.prod IG) IG (fiberCoord G P b) (leftMaurerCartanForm IG G).val x)
-            ![rightFundamentalVectorField (IB.prod IG) ξ x] = ρ b (proj G P x) • (ξ : EG) := by
-      rw [ContinuousAlternatingMap.smul_apply, mpullback_apply_one,
-        mfderiv_fiberCoord_rightFundamentalVectorField (hmem hb),
-        leftMaurerCartanForm_apply_mulInvariantVectorField]
-      -- The left side scales `ξ` in the Lie algebra, the right side in the model space `EG`, which
-      -- is the Lie algebra by definition.
-      rfl
-    have hsum (c : EG) : ∑ b ∈ ρ.finsupport (proj G P x), ρ b (proj G P x) • c = c := by
-      rw [← Finset.sum_smul, ρ.sum_finsupport _ (mem_univ _), one_smul]
-    exact (Finset.sum_congr rfl h).trans (hsum ξ)
-  · rw [hA, hA, proj_op_smul, ContinuousAlternatingMap.sum_apply,
-      ContinuousAlternatingMap.sum_apply]
-    -- The adjoint action is read as a linear map of the model space, where the sum lives.
-    refine (Finset.sum_congr rfl fun b hb ↦ ?_).trans
-      (map_sum (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG) _ _).symm
-    rw [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply]
-    refine (congrArg (ρ b (proj G P x) • ·) ?_).trans
-      ((Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG).map_smul _ _).symm
-    rw [mpullback_apply_one, mpullback_apply_one, mfderiv_fiberCoord_mfderiv_op_smul (hmem hb),
-      fiberCoord_op_smul (hmem hb), leftMaurerCartanForm_apply_mfderiv_mul_right]
+  refine ⟨⟨_, hsmooth.mem_smoothBundleForms⟩,
+    isConnectionForm_of_apply_eq_sum_finsupport_smul (fun _ ↦ rfl) (fun b x hx ξ ↦ ?_)
+      fun b x hx g v ↦ ?_⟩
+  · rw [mpullback_apply_one, mfderiv_fiberCoord_rightFundamentalVectorField (hρ b hx),
+      leftMaurerCartanForm_apply_mulInvariantVectorField]
+  · rw [mpullback_apply_one, mpullback_apply_one, mfderiv_fiberCoord_mfderiv_op_smul (hρ b hx),
+      fiberCoord_op_smul (hρ b hx), leftMaurerCartanForm_apply_mfderiv_mul_right]
 
 end TauCeti.PrincipalBundle

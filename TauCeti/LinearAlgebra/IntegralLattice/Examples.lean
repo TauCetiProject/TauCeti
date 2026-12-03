@@ -24,6 +24,7 @@ are genuine full `ℤ`-lattices in their displayed rational ambient spaces.
 
 * `TauCeti.IntegralLattice.a1`: the positive rank-one lattice with Gram matrix `[2]`.
 * `TauCeti.IntegralLattice.negativeA1`: the negative rank-one lattice with Gram matrix `[-2]`.
+* `TauCeti.IntegralLattice.negativeA1Basis`: its integral basis vector `1`, of norm `-2`.
 * `TauCeti.IntegralLattice.hyperbolicPlane`: the hyperbolic plane with Gram matrix
   `!![0, 1; 1, 0]`.
 * `TauCeti.IntegralLattice.integralForm_hyperbolicPlaneBasis`: the form of the hyperbolic plane in
@@ -58,6 +59,9 @@ private theorem hyperbolicPlaneMatrix_isSymm : hyperbolicPlaneMatrix.IsSymm := b
   intro i j
   simp only [hyperbolicPlaneMatrix, eq_comm]
 
+private theorem negativeA1Matrix_isSymm : negativeA1Matrix.IsSymm :=
+  Matrix.IsSymm.ext fun _ _ ↦ rfl
+
 /-- The positive rank-one root lattice `A₁`, with Gram matrix `[2]`. -/
 noncomputable def a1 : IntegralLattice ℚ := by
   exact
@@ -69,15 +73,33 @@ noncomputable def a1 : IntegralLattice ℚ := by
 /-- The negative rank-one root lattice `⟨-2⟩`. -/
 noncomputable def negativeA1 : IntegralLattice ℚ := by
   exact
-  ofGramMatrix (Basis.singleton (Fin 1) ℚ) negativeA1Matrix (by
-    apply Matrix.IsSymm.ext
-    intro i j
-    rfl)
+  ofGramMatrix (Basis.singleton (Fin 1) ℚ) negativeA1Matrix negativeA1Matrix_isSymm
 
 /-- The hyperbolic plane, with Gram matrix `!![0, 1; 1, 0]`. -/
 noncomputable def hyperbolicPlane : IntegralLattice (Fin 2 → ℚ) := by
   exact
   ofGramMatrix (Pi.basisFun ℚ (Fin 2)) hyperbolicPlaneMatrix hyperbolicPlaneMatrix_isSymm
+
+/-- The integral basis `1` of the negative rank-one root lattice. -/
+noncomputable def negativeA1Basis : Basis (Fin 1) ℤ negativeA1 :=
+  ofGramMatrix.basis (Basis.singleton (Fin 1) ℚ) negativeA1Matrix negativeA1Matrix_isSymm
+
+/-- The basis vector of the negative rank-one root lattice is `1`. -/
+@[simp] theorem coe_negativeA1Basis (i : Fin 1) : (negativeA1Basis i : ℚ) = 1 := by
+  have h := ofGramMatrix.coe_basis (Basis.singleton (Fin 1) ℚ) negativeA1Matrix
+    negativeA1Matrix_isSymm i
+  exact h.trans (Basis.singleton_apply (Fin 1) ℚ i)
+
+/-- The basis vector of the negative rank-one root lattice has norm `-2`. -/
+@[simp] theorem gramMatrix_negativeA1Basis : negativeA1.gramMatrix negativeA1Basis = !![-2] := by
+  have h := gramMatrix_ofGramMatrix (Basis.singleton (Fin 1) ℚ) negativeA1Matrix
+    negativeA1Matrix_isSymm
+  have hg : negativeA1.gramMatrix negativeA1Basis = negativeA1Matrix := by
+    simpa only [negativeA1, negativeA1Basis] using h
+  rw [hg]
+  ext i j
+  fin_cases i; fin_cases j
+  rfl
 
 /-- The coordinate integral basis of the hyperbolic plane. -/
 noncomputable def hyperbolicPlaneBasis : Basis (Fin 2) ℤ hyperbolicPlane :=
