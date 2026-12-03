@@ -84,10 +84,10 @@ theorem affineAction_eq_one_iff (hc : IsCocycle₁ c) (g : G) :
 theorem affineAction_pow_apply_of_smul_eq_self (hc : IsCocycle₁ c) {g : G}
     (hg : ∀ m : M, g • m = m) (k : ℕ) (m : M) :
     (hc.affineAction g ^ k) m = m + k • c g := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', Equiv.Perm.mul_apply, ih, affineAction_apply, hg, add_assoc, succ_nsmul]
+  have htrans : hc.affineAction g = Equiv.addRight (c g) := by
+    ext x
+    simp [hg]
+  rw [htrans, Equiv.nsmul_addRight, Equiv.coe_addRight]
 
 /-- If `g ^ m` acts trivially on `M` and `k` kills `M`, then
 `(hc.affineAction g) ^ (m * k) = 1`. -/
@@ -139,13 +139,16 @@ theorem length_le_add_length_ker_sub_id {G R M : Type*} [Group G] [Ring R] [AddC
           (hconj x.val.val x.val.property ((hmem_ker x.val).mp x.property))⟩
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
+  have hevalF_apply (x : LinearMap.ker evalT) : (evalF x : M) = x.val.val φ := by
+    simp [evalF]
   have hker : Module.length R (LinearMap.ker evalT) ≤
       Module.length R (LinearMap.ker (DistribSMul.toLinearMap R M γ - LinearMap.id)) :=
     Module.length_le_of_injective evalF fun x y hxy ↦ Subtype.ext <| Subtype.ext <| by
       have hsub : (x.val.val - y.val.val) ∈ Z := Z.sub_mem x.val.property y.val.property
       have hsub_t : (x.val.val - y.val.val) t = 0 := by
         simp [(hmem_ker x.val).mp x.property, (hmem_ker y.val).mp y.property]
-      have hsub_φ : (x.val.val - y.val.val) φ = 0 := sub_eq_zero.mpr (congrArg Subtype.val hxy)
+      have hsub_φ : (x.val.val - y.val.val) φ = 0 := by
+        rw [Pi.sub_apply, ← hevalF_apply, ← hevalF_apply, hxy, sub_self]
       exact sub_eq_zero.mp (hdet _ hsub hsub_t hsub_φ)
   rw [evalT.length_eq_length_ker_add_length_range, add_comm]
   exact add_le_add hrange hker
