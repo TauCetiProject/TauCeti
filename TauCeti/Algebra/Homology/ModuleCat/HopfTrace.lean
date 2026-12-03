@@ -396,11 +396,8 @@ theorem finprod_det_one_sub_smul_f_zpow_eq_finprod_homologyMap (φ : K ⟶ K) (t
   set δ : ℤ → k := fun j ↦ LinearMap.det (1 - t • φ.boundaryMap j (j - 1))
   have hδ' (j : ℤ) : LinearMap.det (1 - t • φ.boundaryMap (j + 1) j) = δ (j + 1) := by
     -- The degrees `j + 1 - 1` and `j` are only propositionally equal.
-    have key : ∀ a, a = j → LinearMap.det (1 - t • φ.boundaryMap (j + 1) a) =
-        LinearMap.det (1 - t • φ.boundaryMap (j + 1) j) := by
-      rintro a rfl
-      rfl
-    exact (key _ (add_sub_cancel_right j 1)).symm
+    exact (congrArg (fun a ↦ LinearMap.det (1 - t • φ.boundaryMap (j + 1) a))
+      (add_sub_cancel_right j 1)).symm
   -- In degree `j` the determinant splits off the boundaries `Bⱼ` and `Bⱼ₋₁`, which telescope.
   have hdeg (j : ℤ) : LinearMap.det (1 - t • (φ.f j).hom) =
       LinearMap.det (1 - t • (homologyMap φ j).hom) * (δ (j + 1) * δ j) := by

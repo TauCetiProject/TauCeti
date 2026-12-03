@@ -494,8 +494,9 @@ private def bijConeBoundaryBasis {n : ℤ → ℕ} (cL : ∀ i, Basis (Fin (n i)
 private theorem coe_bijConeBoundaryBasis {n : ℤ → ℕ} (cL : ∀ i, Basis (Fin (n i)) F (L.X i))
     (j : ℤ) (k : Fin (n j)) :
     (bijConeBoundaryBasis ψ hψ cL j k : (homotopyCofiber ψ).X j) =
-      bijConeBoundaryMap ψ hψ j (cL j k) :=
-  rfl
+      bijConeBoundaryMap ψ hψ j (cL j k) := by
+  rw [bijConeBoundaryBasis, Basis.map_apply, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.ofInjective_apply]
 
 /-- The basis `ψ⁻¹ (cL i)` of `K.X i`. -/
 private def bijBasis {n : ℤ → ℕ} (cL : ∀ i, Basis (Fin (n i)) F (L.X i)) (i : ℤ) :
@@ -511,8 +512,9 @@ private def bijConeLift {n : ℤ → ℕ} (cL : ∀ i, Basis (Fin (n i)) F (L.X 
 private theorem bijConeLift_spec {n : ℤ → ℕ} (cL : ∀ i, Basis (Fin (n i)) F (L.X i)) (j : ℤ)
     (k : Fin (n j)) :
     ((homotopyCofiber ψ).d (j + 1) j).hom (bijConeLift ψ hψ cL j k) =
-      bijConeBoundaryBasis ψ hψ cL j k :=
-  rfl
+      bijConeBoundaryBasis ψ hψ cL j k := by
+  rw [coe_bijConeBoundaryBasis, bijConeLift, bijBasis, Basis.map_apply, bijConeBoundaryMap,
+    LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
 
 variable {n : ℤ → ℕ} (cK : ∀ i, Basis (Fin (n i)) F (K.X i))
   (cL : ∀ i, Basis (Fin (n i)) F (L.X i))
@@ -570,27 +572,28 @@ private theorem torsionBracket_bijConeBoundaryBasis (j : ℤ)
   -- lifts `inlX (ψ⁻¹ (cL j))`, which do not change the determinant.
   set f := (basis ψ cK cL (j + 1)).det.domDomCongr (finCongr hn)
   have hf (v : Fin (n (j + 1) + n j) → (homotopyCofiber ψ).X (j + 1)) :
-      (basis ψ cK cL (j + 1)).det (v ∘ Fin.cast hn) = f v :=
-    rfl
+      (basis ψ cK cL (j + 1)).det (v ∘ Fin.cast hn) = f v := by
+    rw [AlternatingMap.domDomCongr_apply, funext (finCongr_apply hn)]
   rw [hf, coe_bijConeBoundaryBasis_add_one ψ hψ cL j hrel,
     AlternatingMap.map_append_add_of_mem_span _ _ _ _
-      fun k ↦ neg_mem (inlX_mem_span_range_bijConeLift ψ hψ cL j hrel _), ← hf,
-    basis_det_eq_mul ψ cK cL (j + 1) _
-      (fun k ↦ cL (j + 1) k) (bijBasis ψ hψ cL (j + 1 - 1)), Basis.det_self, one_mul,
-    det_bijBasis ψ hψ cK cL]
-  · -- The degrees `j + 1 - 1` and `j` are only propositionally equal.
-    exact congrArg (fun a ↦ (LinearMap.toMatrix (cK a) (cL a) (ψ.f a).hom).det⁻¹)
-      (add_sub_cancel_right j 1)
-  · -- The `hu` obligation of `basis_det_eq_mul`: the first block is `inrX (cL (j + 1))`.
-    intro k
-    simp
-  · -- The `hv` obligation of `basis_det_eq_mul`: the second block is `inlX (ψ⁻¹ (cL j))`.
-    intro k
+      fun k ↦ neg_mem (inlX_mem_span_range_bijConeLift ψ hψ cL j hrel _), ← hf]
+  -- The first block is `inrX (cL (j + 1))` and the second is `inlX (ψ⁻¹ (cL j))`.
+  set w := Fin.append (fun k ↦ (inrX ψ (j + 1)).hom (cL (j + 1) k)) (bijConeLift ψ hψ cL j) ∘
+    Fin.cast hn
+  have hu (k : Fin (n (j + 1))) : w (Fin.castAdd _ k) = (inrX ψ (j + 1)).hom (cL (j + 1) k) := by
+    simp [w]
+  have hv (k : Fin (n (j + 1 - 1))) :
+      w (Fin.natAdd _ k) = (inlX ψ (j + 1 - 1) (j + 1) (by simp)).hom (bijBasis ψ hψ cL _ k) := by
     have hk : Fin.cast hn (Fin.natAdd (n (j + 1)) k) =
         Fin.natAdd (n (j + 1)) (Fin.cast (by simp) k) :=
       Fin.ext (by simp)
-    simp only [Function.comp_apply, hk, Fin.append_right, bijConeLift]
+    simp only [w, Function.comp_apply, hk, Fin.append_right, bijConeLift]
     exact inlX_hom_cast ψ (bijBasis ψ hψ cL) (add_sub_cancel_right j 1) k _ _
+  rw [basis_det_eq_mul ψ cK cL (j + 1) w _ _ hu hv, Basis.det_self, one_mul,
+    det_bijBasis ψ hψ cK cL]
+  -- The degrees `j + 1 - 1` and `j` are only propositionally equal.
+  exact congrArg (fun a ↦ (LinearMap.toMatrix (cK a) (cL a) (ψ.f a).hom).det⁻¹)
+    (add_sub_cancel_right j 1)
 
 include hψ in
 /-- **The torsion of the mapping cone of a degreewise isomorphism.** Let `ψ : K ⟶ L` be a chain
