@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Injective
 public import Mathlib.LinearAlgebra.Dual.Defs
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
+public import TauCeti.Algebra.Module.DiscreteValuationRing.Injective
 
 import TauCeti.Algebra.Module.Injective.Bidual
-import TauCeti.Algebra.Module.Injective.PrincipalIdealRing
 import TauCeti.Algebra.Module.Injective.Reflexive
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.Quotient
@@ -37,14 +35,6 @@ open IsLocalRing
 namespace TauCeti
 
 variable (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-
-/-- Every truncation of a discrete valuation ring is self-injective. -/
-instance quotientMaximalIdealPow_injective (k : ℕ) :
-    Module.Injective (R ⧸ maximalIdeal R ^ k) (R ⧸ maximalIdeal R ^ k) := by
-  apply Module.Injective.quotient_self
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · simp
-  · exact fun h ↦ IsDiscreteValuationRing.not_a_field R ((Ideal.pow_eq_bot hk.ne').mp h)
 
 /-- A module over a discrete valuation ring modulo a power of its maximal ideal is reflexive
 exactly when it is finitely generated. The exponent may be zero, when all modules are trivial. -/
