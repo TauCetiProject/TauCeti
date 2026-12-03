@@ -79,8 +79,7 @@ endomorphism ring is local and the functor is surjective on its endomorphisms. -
 theorem indecomposable_obj_of_map_surjective_of_isLocalRing_end [HasBinaryBiproducts D]
     [IsLocalRing (End X)] (hX : ¬ IsZero (F.obj X))
     (hF : Function.Surjective (F.mapEnd X)) : Indecomposable (F.obj X) :=
-  have := F.isLocalRing_end_obj_of_mapEndRingHom_surjective hX fun f ↦
-    (hF f).imp fun g hg ↦ by subst hg; ext; simp
+  have := F.isLocalRing_end_obj_of_mapEndRingHom_surjective hX (by rwa [coe_mapEndRingHom])
   TauCeti.indecomposable_of_isLocalRing_end
 
 /-- An additive functor surjective on morphisms from `Y` to `X` reflects invertibility

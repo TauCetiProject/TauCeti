@@ -29,6 +29,8 @@ and records that the embedded indices `Fin.castLE` form an initial segment.
   if they determine the same order cut on the embedded indices `i'.castSucc` (`i' : Fin k`).
 * `Fin.galoisConnection_predAbove_castSucc_succAbove`: `i.predAbove ⊣ i.castSucc.succAbove`.
 * `Fin.galoisConnection_succ_succAbove_predAbove`: `i.succ.succAbove ⊣ i.predAbove`.
+* `Fin.eq_of_predAbove_eq`: two different codegeneracies `i.predAbove` and `j.predAbove` are jointly
+  injective.
 * `Fin.monotone_snoc`, `Fin.strictMono_snoc`: appending a coordinate above (resp. strictly above)
   all previous coordinates preserves monotonicity (resp. strict monotonicity).
 * `Fin.strictMono_of_forall_mem_Ioo`: a tuple separated by a sequence, `a k < w k < a (k + 1)`,
@@ -114,6 +116,24 @@ theorem galoisConnection_succ_succAbove_predAbove {n : ℕ} (i : Fin (n + 1)) :
     (OrderDual.toDual x.rev) (OrderDual.toDual y.rev)
   simp only [Function.comp_apply, OrderDual.ofDual_toDual, OrderDual.toDual_le_toDual] at h
   rw [← Fin.rev_le_rev, Fin.rev_succAbove, Fin.rev_succ, h, ← Fin.rev_predAbove, Fin.rev_le_rev]
+
+/-- Two different codegeneracies `i.predAbove` and `j.predAbove` are jointly injective: the only
+elements identified by `i.predAbove` are `i.castSucc` and `i.succ`. -/
+theorem eq_of_predAbove_eq {n : ℕ} {i j : Fin n} (hij : i ≠ j) {a b : Fin (n + 1)}
+    (hi : i.predAbove a = i.predAbove b) (hj : j.predAbove a = j.predAbove b) : a = b := by
+  -- The smaller of two different elements identified by `k.predAbove` is `k.castSucc`.
+  have key (k : Fin n) {a b : Fin (n + 1)} (hab : a < b) (hk : k.predAbove a = k.predAbove b) :
+      a = k.castSucc := by
+    by_contra ha
+    by_cases hb : b = k.castSucc
+    · have hbk : b < k.succ := hb ▸ k.castSucc_lt_succ
+      exact hab.ne (by rw [← succ_succAbove_predAbove (hab.trans hbk).ne, hk,
+        succ_succAbove_predAbove hbk.ne])
+    · exact hab.ne (by rw [← succAbove_predAbove ha, hk, succAbove_predAbove hb])
+  rcases lt_trichotomy a b with h | h | h
+  · exact absurd (castSucc_injective n ((key i h hi).symm.trans (key j h hj))) hij
+  · exact h
+  · exact absurd (castSucc_injective n ((key i h hi.symm).symm.trans (key j h hj.symm))) hij
 
 /-- Appending a coordinate that bounds all previous coordinates preserves monotonicity. -/
 theorem monotone_snoc {n : ℕ} {α : Type*} [Preorder α] {f : Fin n → α} {a : α}

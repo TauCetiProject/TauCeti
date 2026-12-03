@@ -35,6 +35,8 @@ of `ℕ∞`, with value `⊤` if there is no such time.
 
 * `Kernel.tvToStationary` and `Kernel.tvBetweenStarts`: the worst-case distances `d(t)` to a
   reference measure and `D(t)` between two starts.
+* `Kernel.tvBetweenStarts_one_eq_zero_iff`: for a finite kernel, `D(1) = 0` exactly when
+  all row measures are equal.
 * `Kernel.isGreatest_tvToStationary` and `Kernel.isGreatest_tvBetweenStarts`: on a nonempty
   finite space with measurable singletons, point starts attain the worst-case distances over
   all initial probability laws.
@@ -168,6 +170,28 @@ theorem tvBetweenStarts_le_one : κ.tvBetweenStarts t ≤ 1 := by
   exact Real.iSup_le (fun _ ↦ tvDist_div_two_le_one) zero_le_one
 
 end ProbabilityBounds
+
+/-- The one-step Dobrushin coefficient `κ.tvBetweenStarts 1` of a finite kernel vanishes
+exactly when all its row measures are equal. -/
+@[simp] theorem tvBetweenStarts_one_eq_zero_iff (κ : Kernel α α) [IsFiniteKernel κ] :
+    κ.tvBetweenStarts 1 = 0 ↔ ∀ x y, κ x = κ y := by
+  simp only [tvBetweenStarts_def, pow_one]
+  constructor
+  · intro h x y
+    have hb : BddAbove (range fun z : α × α ↦ tvDist (κ z.1) (κ z.2) / 2) := by
+      have hmass (a : α) : (κ a).real univ ≤ κ.bound.toReal :=
+        ENNReal.toReal_mono κ.bound_ne_top (κ.measure_le_bound a univ)
+      refine ⟨κ.bound.toReal, ?_⟩
+      rintro _ ⟨⟨a, b⟩, rfl⟩
+      linarith [tvDist_le_add (μ := κ a) (ν := κ b), hmass a, hmass b]
+    have hle : tvDist (κ x) (κ y) / 2 ≤ 0 := h ▸ le_ciSup hb (x, y)
+    have hzero : tvDist (κ x) (κ y) = 0 := by
+      linarith [tvDist_nonneg (μ := κ x) (ν := κ y)]
+    exact tvDist_eq_zero_iff.mp hzero
+  · intro h
+    have hzero (z : α × α) : tvDist (κ z.1) (κ z.2) / 2 = 0 := by
+      rw [h z.1 z.2, tvDist_self, zero_div]
+    simp only [hzero, Real.iSup_const_zero]
 
 section TimeZero
 
