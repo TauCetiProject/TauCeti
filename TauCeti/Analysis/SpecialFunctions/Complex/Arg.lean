@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.FiniteProduct
+import TauCeti.Basic.Complex.Basic
 
 /-!
 # The argument of a quotient, and rotations onto the nonpositive real axis
@@ -60,6 +61,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   `arg (z - 1) + arg (z + 1) ∈ (-π, π]`.
 * `Complex.arg_eq_arctan_of_re_pos`: `arg w = arctan (im w / re w)` in the open right half-plane.
 * `Complex.norm_mul_exp_arctan_mul_I`: the corresponding polar form in the right half-plane.
+* `Complex.norm_mul_exp_arctan_natCast_add_one_add_mul_I`: the polar form of `n + 1 + iη`.
 * `Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos`: in the open upper half-plane,
   `arg w = π / 2 - arctan (re w / im w)`.
 * `Complex.pi_div_two_sub_arg_le_div`: for `0 ≤ z.re` and `0 < z.im`,
@@ -218,6 +220,12 @@ theorem norm_mul_exp_arctan_mul_I {w : ℂ} (hw : 0 < w.re) :
     (‖w‖ : ℂ) * exp ((Real.arctan (w.im / w.re) : ℂ) * I) = w := by
   rw [← arg_eq_arctan_of_re_pos hw]
   exact norm_mul_exp_arg_mul_I w
+
+/-- The polar form of a positive shifted natural number plus a purely imaginary number. -/
+theorem norm_mul_exp_arctan_natCast_add_one_add_mul_I (n : ℕ) (η : ℝ) :
+    (‖(n : ℂ) + 1 + η * I‖ : ℂ) * exp ((Real.arctan (η / ((n : ℝ) + 1)) : ℂ) * I) =
+      (n : ℂ) + 1 + η * I := by
+  simpa using norm_mul_exp_arctan_mul_I (re_natCast_add_one_add_mul_I_pos n η)
 
 /-- In the open upper half-plane the argument is measured from the imaginary axis by an arctangent:
 `arg w = π / 2 - arctan (re w / im w)`. -/

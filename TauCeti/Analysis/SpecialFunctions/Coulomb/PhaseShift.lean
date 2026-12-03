@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Gamma.ModulusProduct
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
@@ -67,7 +68,7 @@ namespace TauCeti
 /-- The Coulomb phase shift `σ_ℓ(η)` (DLMF 33.2.10), by the argument of Weierstrass's product:
 `σ_ℓ(η) = −γη + ∑_{n≥1} (η/n − arctan(η/n)) + ∑_{k=1}^{ℓ} arctan(η/k)`. It is the continuous
 phase of `Γ(ℓ + 1 + iη)` that vanishes at `η = 0` (`TauCeti.coulombPhase_spec`). -/
-@[expose] def coulombPhase (ℓ : ℕ) (η : ℝ) : ℝ :=
+def coulombPhase (ℓ : ℕ) (η : ℝ) : ℝ :=
   -Real.eulerMascheroniConstant * η +
       ∑' n : ℕ, (η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1))) +
     ∑ k ∈ Finset.range ℓ, Real.arctan (η / ((k : ℝ) + 1))
@@ -77,22 +78,7 @@ theorem coulombPhase_def (ℓ : ℕ) (η : ℝ) :
     coulombPhase ℓ η = -Real.eulerMascheroniConstant * η +
       ∑' n : ℕ, (η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1))) +
     ∑ k ∈ Finset.range ℓ, Real.arctan (η / ((k : ℝ) + 1)) :=
-  rfl
-
-/-- The terms of the series in `coulombPhase` are bounded by `|η|³/(n + 1)³`. -/
-theorem norm_div_add_one_sub_arctan_le (η : ℝ) (n : ℕ) :
-    ‖η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1))‖ ≤ |η| ^ 3 / ((n : ℝ) + 1) ^ 3 := by
-  rw [Real.norm_eq_abs, abs_sub_comm]
-  refine (Real.abs_arctan_sub_self_le _).trans_eq ?_
-  rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < (n : ℝ) + 1), div_pow]
-
-/-- The series `∑_{n≥1} (η/n − arctan(η/n))` in `coulombPhase` converges. -/
-theorem summable_div_add_one_sub_arctan (η : ℝ) :
-    Summable fun n : ℕ => η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1)) := by
-  exact Summable.of_norm_bounded
-    (by simpa only [Nat.cast_one] using
-      (summable_pow_div_add (α := ℝ) (|η| ^ 3) 3 1 (by norm_num)).of_norm)
-    (norm_div_add_one_sub_arctan_le η)
+  (rfl)
 
 /-- The Coulomb phase shift is continuous in `η`. -/
 theorem continuous_coulombPhase (ℓ : ℕ) : Continuous (coulombPhase ℓ) := by
@@ -106,7 +92,7 @@ theorem continuous_coulombPhase (ℓ : ℕ) : Continuous (coulombPhase ℓ) := b
         ∑' n : ℕ, (η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1))))
         (Set.Icc (-(|x| + 1)) (|x| + 1)) := by
       refine continuousOn_tsum (fun n => by fun_prop) h fun n η hη => ?_
-      refine (norm_div_add_one_sub_arctan_le η n).trans ?_
+      refine (Real.norm_div_add_one_sub_arctan_le η n).trans ?_
       have : |η| ≤ |x| + 1 := abs_le.2 ⟨hη.1, hη.2⟩
       gcongr
     exact hc.continuousAt (Icc_mem_nhds (by linarith [neg_abs_le x]) (by linarith [le_abs_self x]))
@@ -139,13 +125,6 @@ theorem coulombPhase_neg (ℓ : ℕ) (η : ℝ) : coulombPhase ℓ (-η) = -coul
 theorem GammaSeq_one_add_mul_I_eq_norm_mul_exp (η : ℝ) (n : ℕ) :
     GammaSeq (1 + η * I) n = ‖GammaSeq (1 + η * I) n‖ * exp ((η * Real.log n -
       ∑ j ∈ Finset.range (n + 1), Real.arctan (η / ((j : ℝ) + 1)) : ℝ) * I) := by
-  have hre (j : ℕ) : 0 < (1 + η * I + j : ℂ).re := by
-    simpa only [add_comm, add_left_comm, add_assoc] using re_natCast_add_one_add_mul_I_pos j η
-  have hfac (j : ℕ) : (1 + η * I + j : ℂ) =
-      ‖(1 + η * I + j : ℂ)‖ * exp ((Real.arctan (η / ((j : ℝ) + 1)) : ℂ) * I) := by
-    have h := (norm_mul_exp_arctan_mul_I (hre j)).symm
-    rwa [show (1 + η * I + j : ℂ).im / (1 + η * I + j : ℂ).re = η / ((j : ℝ) + 1) by
-      simp [add_comm]] at h
   rcases eq_or_ne n 0 with rfl | hn
   · have h0 : (1 + η * I : ℂ) ≠ 0 := fun h => by simpa using congrArg re h
     simp [GammaSeq, zero_cpow h0]
@@ -155,12 +134,19 @@ theorem GammaSeq_one_add_mul_I_eq_norm_mul_exp (η : ℝ) (n : ℕ) :
       ← ofReal_log (Nat.cast_nonneg n)]
     push_cast
     ring_nf
-  have hP : (∏ j ∈ Finset.range (n + 1), (‖(1 + η * I + j : ℂ)‖ : ℂ)) ≠ 0 :=
+  have hP : (∏ j ∈ Finset.range (n + 1), (‖(j : ℂ) + 1 + η * I‖ : ℂ)) ≠ 0 :=
     Finset.prod_ne_zero_iff.2 fun j _ =>
-      ofReal_ne_zero.2 (norm_ne_zero_iff.2 fun h => by simpa [h] using hre j)
-  set r : ℝ := n * n ! / ∏ j ∈ Finset.range (n + 1), ‖(1 + η * I + j : ℂ)‖ with hr
+      ofReal_ne_zero.2 (norm_ne_zero_iff.2 fun h => by
+        simpa [h] using re_natCast_add_one_add_mul_I_pos j η)
+  set r : ℝ := n * n ! / ∏ j ∈ Finset.range (n + 1), ‖(j : ℂ) + 1 + η * I‖ with hr
   have hG : GammaSeq (1 + η * I) n = r * exp ((η * Real.log n -
       ∑ j ∈ Finset.range (n + 1), Real.arctan (η / ((j : ℝ) + 1)) : ℝ) * I) := by
+    have hfac (j : ℕ) : (1 + η * I + j : ℂ) =
+        (‖(j : ℂ) + 1 + η * I‖ : ℂ) *
+          exp ((Real.arctan (η / ((j : ℝ) + 1)) : ℂ) * I) := by
+      -- Euler's product orders each factor as `1 + iη + j`; align it with `j + 1 + iη`.
+      simpa only [add_comm, add_left_comm, add_assoc] using
+        (norm_mul_exp_arctan_natCast_add_one_add_mul_I j η).symm
     rw [GammaSeq, hpow, Finset.prod_congr rfl fun j _ => hfac j, Finset.prod_mul_distrib,
       ← Complex.exp_sum, ofReal_sub, sub_mul, ofReal_sum, Finset.sum_mul, exp_sub, hr]
     push_cast
@@ -177,7 +163,7 @@ theorem tendsto_mul_log_sub_sum_arctan (η : ℝ) :
   have hH : Tendsto (fun n : ℕ => (harmonic (n + 1) : ℝ) - Real.log ((n : ℝ) + 1)) atTop
       (𝓝 Real.eulerMascheroniConstant) :=
     (Real.tendsto_harmonic_sub_log.comp (tendsto_add_atTop_nat 1)).congr fun n => by simp
-  have hS := (summable_div_add_one_sub_arctan η).hasSum.tendsto_sum_nat.comp
+  have hS := (Real.summable_div_add_one_sub_arctan η).hasSum.tendsto_sum_nat.comp
     (tendsto_add_atTop_nat 1)
   have h := ((hH.add Real.tendsto_log_nat_add_one_sub_log).const_mul (-η)).add hS
   rw [coulombPhase_def, Finset.sum_range_zero, add_zero]
@@ -216,13 +202,10 @@ theorem Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp (ℓ : ℕ) (η : ℝ) :
     simp only [Nat.cast_zero, zero_add]
     exact Gamma_one_add_mul_I_eq_norm_mul_exp η
   | succ n ih =>
-    have ha := (norm_mul_exp_arctan_mul_I (re_natCast_add_one_add_mul_I_pos n η)).symm
-    rw [show ((n : ℂ) + 1 + η * I).im / ((n : ℂ) + 1 + η * I).re = η / ((n : ℝ) + 1) by
-      simp] at ha
     rw [Gamma_natCast_succ_add_one_add_mul_I, norm_mul, coulombPhase_succ, ofReal_add,
       add_mul (coulombPhase n η : ℂ), exp_add]
     generalize Gamma ((n : ℂ) + 1 + η * I) = g at ih ⊢
-    conv_lhs => rw [ha, ih]
+    conv_lhs => rw [← norm_mul_exp_arctan_natCast_add_one_add_mul_I n η, ih]
     push_cast
     ring
 
@@ -239,7 +222,7 @@ theorem coulombPhase_spec (ℓ : ℕ) :
 
 /-- The Coulomb normalising constant `C_ℓ(η) = 2^ℓ e^{−πη/2} |Γ(ℓ + 1 + iη)| / (2ℓ + 1)!`
 (DLMF 33.2.5). -/
-@[expose] def coulombC (ℓ : ℕ) (η : ℝ) : ℝ :=
+def coulombC (ℓ : ℕ) (η : ℝ) : ℝ :=
   2 ^ ℓ * Real.exp (-(π * η) / 2) * ‖Gamma ((ℓ : ℂ) + 1 + (η : ℂ) * I)‖ / ((2 * ℓ + 1)! : ℝ)
 
 /-- The defining formula of the Coulomb normalising constant. -/
@@ -247,11 +230,11 @@ theorem coulombC_def (ℓ : ℕ) (η : ℝ) :
     coulombC ℓ η =
       2 ^ ℓ * Real.exp (-(π * η) / 2) * ‖Gamma ((ℓ : ℂ) + 1 + (η : ℂ) * I)‖ /
         ((2 * ℓ + 1)! : ℝ) :=
-  rfl
+  (rfl)
 
 /-- The Coulomb normalising constant is positive. -/
 theorem coulombC_pos (ℓ : ℕ) (η : ℝ) : 0 < coulombC ℓ η := by
-  have := norm_pos_iff.2 (Gamma_natCast_add_one_add_mul_I_ne_zero ℓ η)
+  have := norm_pos_iff.2 (Gamma_ne_zero_of_re_pos (re_natCast_add_one_add_mul_I_pos ℓ η))
   rw [coulombC_def]
   positivity
 
@@ -280,8 +263,7 @@ theorem coulombC_succ (ℓ : ℕ) (η : ℝ) :
     coulombC (ℓ + 1) η =
       Real.sqrt (((ℓ : ℝ) + 1) ^ 2 + η ^ 2) / (((ℓ : ℝ) + 1) * (2 * ℓ + 3)) * coulombC ℓ η := by
   have hn : ‖(ℓ : ℂ) + 1 + η * I‖ = Real.sqrt (((ℓ : ℝ) + 1) ^ 2 + η ^ 2) := by
-    rw [norm_eq_sqrt_sq_add_sq]
-    simp
+    rw [← norm_natCast_add_one_add_mul_I_sq, Real.sqrt_sq (norm_nonneg _)]
   rw [coulombC_def, coulombC_def,
     Gamma_natCast_succ_add_one_add_mul_I, norm_mul, hn,
     show 2 * (ℓ + 1) + 1 = 2 * ℓ + 1 + 1 + 1 by ring, Nat.factorial_succ, Nat.factorial_succ]

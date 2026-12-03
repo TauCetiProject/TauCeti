@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Log.Summable
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import TauCeti.Basic.Complex.Basic
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
@@ -29,7 +30,6 @@ monotonicity of `|Γ(x + iy)| / Γ(x)` in `x > 0`, and the values of `|Γ|²` on
   `0 < x ≤ x′`.
 * `Real.norm_Gamma_mul_I_sq`: `|Γ(iy)|² = π / (y sinh(πy))` (DLMF 5.4.3).
 * `TauCeti.norm_Gamma_one_add_mul_I_sq`: `|Γ(1 + iy)|² = πy / sinh(πy)` for `y ≠ 0`.
-* `TauCeti.Gamma_natCast_add_one_add_mul_I_ne_zero`: `Γ(ℓ + 1 + iy) ≠ 0`.
 * `TauCeti.norm_Gamma_natCast_add_one_add_mul_I_sq`: the product formula for `|Γ(ℓ + 1 + iy)|²`.
 
 ## Implementation notes
@@ -174,11 +174,6 @@ theorem Gamma_natCast_succ_add_one_add_mul_I (ℓ : ℕ) (η : ℝ) :
   rw [show ((ℓ + 1 : ℕ) : ℂ) + 1 + η * I = ((ℓ : ℂ) + 1 + η * I) + 1 by push_cast; ring]
   exact Gamma_add_one _ (fun h => by simpa [h] using re_natCast_add_one_add_mul_I_pos ℓ η)
 
-/-- `Γ(ℓ + 1 + iη) ≠ 0`. -/
-theorem Gamma_natCast_add_one_add_mul_I_ne_zero (ℓ : ℕ) (η : ℝ) :
-    Gamma ((ℓ : ℂ) + 1 + η * I) ≠ 0 :=
-  Gamma_ne_zero_of_re_pos (re_natCast_add_one_add_mul_I_pos ℓ η)
-
 /-- `|Γ(ℓ + 1 + iη)|² = |Γ(1 + iη)|² ∏_{k=1}^{ℓ} (η² + k²)`. -/
 theorem norm_Gamma_natCast_add_one_add_mul_I_sq (ℓ : ℕ) (η : ℝ) :
     ‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ ^ 2 =
@@ -188,11 +183,8 @@ theorem norm_Gamma_natCast_add_one_add_mul_I_sq (ℓ : ℕ) (η : ℝ) :
   | succ n ih =>
     rw [Gamma_natCast_succ_add_one_add_mul_I, norm_mul, mul_pow, ih,
       Finset.prod_Icc_succ_top (by omega)]
-    have hn : ‖(n : ℂ) + 1 + η * I‖ ^ 2 = η ^ 2 + ((n + 1 : ℕ) : ℝ) ^ 2 := by
-      rw [← ofReal_natCast, ← ofReal_one, ← ofReal_add, Complex.sq_norm, normSq_add_mul_I,
-        add_comm]
-      norm_cast
-    rw [hn]
+    rw [norm_natCast_add_one_add_mul_I_sq]
+    push_cast
     ring
 
 end TauCeti
