@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.ProbabilityMassFunction.Monad
-public import TauCeti.Data.ENNReal.Sub
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Contraction of `PMF.bind` under a minorization
@@ -16,8 +16,7 @@ Let `K : α → PMF β` be a family of probability mass functions with a common 
 `ν ↦ ν.bind K` contracts the `ℓ¹` distance `∑' a, |ν a - ν' a|` between probability mass functions
 by the factor `1 - ε`: writing `K a = ε ρ + (1 - ε) K' a`, the common part `ε ρ` cancels in
 `ν.bind K - ν'.bind K`. For `ε = 0` this says that `ν ↦ ν.bind K` does not increase the distance.
-The minorization forces `ε ≤ 1` (`PMF.le_one_of_forall_mul_le`), and the factor `1 - ε` is
-attained.
+The minorization forces `ε ≤ 1` (`PMF.le_one_of_forall_mul_le`).
 
 This is the contraction estimate behind Doeblin's condition for Markov chains with a countable
 state space, and behind the exponential forgetting of the initial law by the filter of a hidden
@@ -73,27 +72,20 @@ theorem tsum_bind_sub_add_sub_le (ν ν' : PMF α) {K : α → PMF β} {ρ : PMF
       ∑' a, f a * K a b = ∑' a, f a * k a b + ε * ρ b * ∑' a, f a := by
     rw [← ENNReal.tsum_mul_left, ← tsum_add]
     simp only [← hk_add, mul_add, mul_comm (ε * ρ b)]
-  -- The excesses `d` of `ν` over `ν'` and `e` of `ν'` over `ν` balance: `ν + e = ν' + d`, so
-  -- `d` and `e` have the same finite total weight.
+  -- The excesses `d` of `ν` over `ν'` and `e` of `ν'` over `ν` balance: `ν + e = ν' + d`.
   set d : α → ℝ≥0∞ := fun a ↦ ν a - ν' a with hd
   set e : α → ℝ≥0∞ := fun a ↦ ν' a - ν a with he
   have hbal (a : α) : ν a + e a = ν' a + d a := by
     simp only [hd, he, add_tsub_eq_max, max_comm]
-  have hde : ∑' a, d a = ∑' a, e a := by
-    have h : ∑' a, (ν a + e a) = ∑' a, (ν' a + d a) := tsum_congr hbal
-    rw [tsum_add, tsum_add, ν.tsum_coe, ν'.tsum_coe] at h
-    exact ((ENNReal.add_right_inj ENNReal.one_ne_top).1 h).symm
-  have hd_top : ∑' a, d a ≠ ∞ :=
-    ne_top_of_le_ne_top ν.tsum_coe_ne_top (tsum_le_tsum fun _ ↦ tsub_le_self)
-  -- Hence the masses of `ν.bind K` and `ν'.bind K` at `b` differ by the difference of the
-  -- weights of `d` and `e` against `k · b`.
+  -- Hence the masses of `ν.bind K` and `ν'.bind K` at `b`, which both carry the common part
+  -- `ε ρ b`, differ by the difference of the weights of `d` and `e` against `k · b`.
   have hpt (b : β) :
       ν.bind K b + ∑' a, e a * k a b = ν'.bind K b + ∑' a, d a * k a b := by
-    have h : ∑' a, (ν a + e a) * K a b = ∑' a, (ν' a + d a) * K a b :=
-      tsum_congr fun a ↦ by rw [hbal a]
-    simp only [add_mul, tsum_add, hsplit e, hsplit d, ← add_assoc, hde] at h
-    exact (ENNReal.add_left_inj (ENNReal.mul_ne_top (ENNReal.mul_ne_top hε (ρ.apply_ne_top b))
-      (hde ▸ hd_top))).1 h
+    have h : ∑' a, ν a * k a b + ∑' a, e a * k a b =
+        ∑' a, ν' a * k a b + ∑' a, d a * k a b := by
+      simp only [← tsum_add, ← add_mul, hbal]
+    rw [PMF.bind_apply, PMF.bind_apply, hsplit, hsplit, ν.tsum_coe, ν'.tsum_coe,
+      add_right_comm, h, add_right_comm]
   calc ∑' b, (ν.bind K b - ν'.bind K b + (ν'.bind K b - ν.bind K b))
       ≤ ∑' b, ∑' a, (d a + e a) * k a b := by
         refine tsum_le_tsum fun b ↦ ?_
@@ -105,24 +97,6 @@ theorem tsum_bind_sub_add_sub_le (ν ν' : PMF α) {K : α → PMF β} {ρ : PMF
         rw [tsum_comm, ← ENNReal.tsum_mul_left]
         simp only [ENNReal.tsum_mul_left, hk_tsum, mul_comm]
 
-/-- The distance between two probability mass functions, written as the sum of the two truncated
-differences of their masses, is finite. -/
-theorem tsum_sub_add_sub_ne_top (μ μ' : PMF α) : ∑' a, (μ a - μ' a + (μ' a - μ a)) ≠ ∞ := by
-  rw [tsum_add]
-  exact ENNReal.add_ne_top.2
-    ⟨ne_top_of_le_ne_top μ.tsum_coe_ne_top (tsum_le_tsum fun _ ↦ tsub_le_self),
-      ne_top_of_le_ne_top μ'.tsum_coe_ne_top (tsum_le_tsum fun _ ↦ tsub_le_self)⟩
-
-/-- The distance between two probability mass functions, written in `ℝ≥0∞` as the sum of the two
-truncated differences of their masses, is the `ℓ¹` distance `∑' a, |μ a - μ' a|` of the masses read
-in `ℝ`. -/
-theorem toReal_tsum_sub_add_sub (μ μ' : PMF α) :
-    (∑' a, (μ a - μ' a + (μ' a - μ a))).toReal = ∑' a, |(μ a).toReal - (μ' a).toReal| := by
-  rw [ENNReal.tsum_toReal_eq fun a ↦ ENNReal.add_ne_top.2
-    ⟨ENNReal.sub_ne_top (μ.apply_ne_top a), ENNReal.sub_ne_top (μ'.apply_ne_top a)⟩]
-  exact tsum_congr fun a ↦
-    ENNReal.toReal_sub_add_sub_eq_abs (μ.apply_ne_top a) (μ'.apply_ne_top a)
-
 /-- **Contraction under a minorization** (van Handel, Lemma 5.2). If `ε * ρ b ≤ K a b` for all
 `a` and `b`, where `ρ` is a probability mass function, then
 `∑' b, |(ν.bind K) b - (ν'.bind K) b| ≤ (1 - ε) * ∑' a, |ν a - ν' a|`, the masses and `ε` being
@@ -132,11 +106,12 @@ theorem tsum_abs_bind_sub_le (ν ν' : PMF α) {K : α → PMF β} {ρ : PMF β}
     ∑' b, |(ν.bind K b).toReal - (ν'.bind K b).toReal| ≤
       (1 - ε.toReal) * ∑' a, |(ν a).toReal - (ν' a).toReal| := by
   obtain ⟨a₀, -⟩ := ν.support_nonempty
-  rw [← toReal_tsum_sub_add_sub, ← toReal_tsum_sub_add_sub, ← ENNReal.toReal_one,
+  rw [← ENNReal.toReal_tsum_sub_add_sub (ν.bind K).apply_ne_top (ν'.bind K).apply_ne_top,
+    ← ENNReal.toReal_tsum_sub_add_sub ν.apply_ne_top ν'.apply_ne_top, ← ENNReal.toReal_one,
     ← ENNReal.toReal_sub_of_le (le_one_of_forall_mul_le (hK a₀)) ENNReal.one_ne_top,
     ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono
-    (ENNReal.mul_ne_top (ENNReal.sub_ne_top ENNReal.one_ne_top) (tsum_sub_add_sub_ne_top ν ν'))
+    (ENNReal.mul_ne_top (ENNReal.sub_ne_top ENNReal.one_ne_top) (by simp))
     (tsum_bind_sub_add_sub_le ν ν' hK)
 
 /-- The map `ν ↦ ν.bind K` does not increase the `ℓ¹` distance between probability mass
