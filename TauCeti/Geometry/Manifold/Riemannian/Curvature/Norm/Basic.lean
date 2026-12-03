@@ -47,6 +47,24 @@ theorem riemannCurvatureNorm_def (x : M) :
       (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureNorm x := by
   rfl
 
+/-- A smooth metric has the norm computed from any bundle carrying the same metric. -/
+theorem riemannCurvatureNorm_eq_of_toRiemannianMetric_eq
+    [RiemannianBundle (TangentSpace I : M → Type _)]
+    [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)]
+    (h : g.toRiemannianMetric = RiemannianBundle.g) (x : M) :
+    g.riemannCurvatureNorm x =
+      (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureNorm x := by
+  let B := {k : RiemannianBundle (TangentSpace I : M → Type _) //
+    letI := k
+    IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)}
+  let g₁ : B := ⟨⟨g.toRiemannianMetric⟩, inferInstance⟩
+  let g₂ : B := ⟨inferInstance, inferInstance⟩
+  let curvatureNorm (k : B) : ℝ :=
+    letI := k.val
+    letI := k.property
+    (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureNorm x
+  exact congrArg curvatureNorm (Subtype.ext (congrArg RiemannianBundle.mk h) : g₁ = g₂)
+
 /-- The full Riemann curvature norm of a smooth metric is nonnegative. -/
 theorem riemannCurvatureNorm_nonneg (x : M) : 0 ≤ g.riemannCurvatureNorm x := by
   let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
