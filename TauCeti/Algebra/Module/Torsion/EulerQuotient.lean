@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Length
 public import TauCeti.Algebra.Module.Torsion.Snake
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 import TauCeti.GroupTheory.Index.Exact
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.LinearMap.Cardinality
-import TauCeti.RingTheory.Length
 
 /-!
 # Orders of the kernel and cokernel of multiplication by a scalar
@@ -26,8 +24,7 @@ cokernel of multiplication by `r`. When both are finite, the *Euler quotient*
 is the Herbrand quotient of the pair of commuting endomorphisms `(0, r)` of `M`. This file proves
 its basic properties:
 
-* it is `1` on a finite module: `#(M ⧸ rM) = #M[r]` when `M` is finite, and likewise
-  `length (M ⧸ rM) = length M[r]` when `M` has finite length;
+* it is `1` on a finite module: `#(M ⧸ rM) = #M[r]` when `M` is finite;
 * the cokernel `M ⧸ rM` of a finite product is the product of the cokernels;
 * it is multiplicative along a short exact sequence `0 → M₁ → M₂ → M₃ → 0`, by counting along the
   six-term kernel–cokernel sequence `TauCeti.torsionByδ` of the snake lemma;
@@ -49,8 +46,6 @@ need not agree.
 ## Main results
 
 * `TauCeti.natCard_quotSMulTop_eq_natCard_torsionBy`: `#(M ⧸ rM) = #M[r]` for finite `M`.
-* `TauCeti.length_quotSMulTop_eq_length_torsionBy`: `length (M ⧸ rM) = length M[r]` for `M` of
-  finite length.
 * `TauCeti.natCard_quotSMulTop_prod`, `TauCeti.natCard_quotSMulTop_pi`: the order of the cokernel
   of multiplication by `r` on a finite product is the product of the orders.
 * `TauCeti.natCard_torsionBy_mul_natCard_quotSMulTop_of_exact`: the count along the six-term
@@ -102,23 +97,6 @@ theorem natCard_quotSMulTop_eq_natCard_torsionBy [Finite M] :
   exact Nat.eq_of_mul_eq_mul_left (Nat.card_pos (α := ↥(r • ⊤ : Submodule R M))) h
 
 end Finite
-
-section FiniteLength
-
-variable {M : Type*} [AddCommGroup M] [Module R M]
-
-/-- **The kernel and the cokernel of a scalar on a module of finite length have the same length**:
-`length (M ⧸ rM) = length M[r]` when `M` has finite length. -/
-theorem length_quotSMulTop_eq_length_torsionBy (hM : Module.length R M ≠ ⊤) :
-    Module.length R (QuotSMulTop r M) = Module.length R (torsionBy R M r) := by
-  have hrange : LinearMap.range (DistribSMul.toLinearMap R M r) = r • ⊤ := by
-    rw [pointwise_smul_def, Submodule.map_top]
-  have hker : LinearMap.ker (DistribSMul.toLinearMap R M r) = torsionBy R M r := by
-    rw [(exact_subtype_torsionBy r M).linearMap_ker_eq, range_subtype]
-  rw [← (quotEquivOfEq _ _ hrange).length_eq,
-    LinearMap.length_quotient_range_eq_length_ker _ hM, hker]
-
-end FiniteLength
 
 section Product
 

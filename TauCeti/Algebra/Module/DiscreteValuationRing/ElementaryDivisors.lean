@@ -8,10 +8,10 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import Mathlib.RingTheory.Length
-import TauCeti.Algebra.Module.Torsion.EulerQuotient
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Combinatorics.Hall.Threshold
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.Kernel
 import TauCeti.RingTheory.Length.SMulTop
 
 /-!
@@ -108,6 +108,13 @@ theorem length_quotient_pow_maximalIdeal_quotient_smul_top (e k : ℕ) :
 variable {M : Type*} [AddCommGroup M] [Module R M] {ι : Type*} [Fintype ι] {e : ι → ℕ}
 
 variable (e) in
+/-- The product `∏ i, R ⧸ 𝔪 ^ e i` has length `∑ i, e i`. -/
+theorem length_pi_quotient_pow_maximalIdeal :
+    length R (∀ i, R ⧸ maximalIdeal R ^ e i) = (∑ i, e i : ℕ) := by
+  rw [length_pi_of_fintype]
+  simp [_root_.IsDiscreteValuationRing.length_quotient_pow_maximalIdeal]
+
+variable (e) in
 /-- **Quotients by products of powers of `𝔪`.** The quotient of `∏ i, R ⧸ 𝔪 ^ e i` by the product
 of the submodules `𝔪 ^ a i (R ⧸ 𝔪 ^ e i)` has length `∑ i, min (a i) (e i)`. -/
 theorem length_quotient_pi_pow_maximalIdeal_smul_top (a : ι → ℕ) :
@@ -189,8 +196,8 @@ theorem length_pow_maximalIdeal_smul_top_quotient_smul_top_le_of_injective {N : 
       rw [map_smul'', Submodule.map_top]
       exact smul_mono_right _ le_top
     exact this ⟨y, hy, rfl⟩
-  have hg' : Function.Injective (g.restrict hYX) := fun a b h ↦
-    Subtype.ext (hg (congrArg Subtype.val h))
+  have hg' : Function.Injective (g.restrict hYX) :=
+    (LinearMap.injective_restrict_iff hYX).mpr (by simp [LinearMap.ker_eq_bot.mpr hg])
   have hX : length R X ≠ ⊤ := ne_top_of_le_ne_top hM (length_le_of_injective _ X.injective_subtype)
   have hY : length R Y ≠ ⊤ := ne_top_of_le_ne_top hX (length_le_of_injective _ hg')
   have htors : ∀ y ∈ torsionBy R Y ϖ, g.restrict hYX y ∈ torsionBy R X ϖ := fun y hy ↦ by
@@ -198,8 +205,8 @@ theorem length_pow_maximalIdeal_smul_top_quotient_smul_top_le_of_injective {N : 
     rw [← map_smul, hy, map_zero]
   rw [length_quotient_maximalIdeal_smul_top_eq_length_torsionBy hϖ hY,
     length_quotient_maximalIdeal_smul_top_eq_length_torsionBy hϖ hX]
-  exact length_le_of_injective ((g.restrict hYX).restrict htors) fun a b h ↦
-    Subtype.ext (hg' (congrArg Subtype.val h))
+  exact length_le_of_injective ((g.restrict hYX).restrict htors)
+    ((LinearMap.injective_restrict_iff htors).mpr (by simp [LinearMap.ker_eq_bot.mpr hg']))
 
 /-- **Elementary divisors grow along injections: column counts.** Let `N ≃ ∏ i, R ⧸ 𝔪 ^ e i` and
 `M ≃ ∏ j, R ⧸ 𝔪 ^ e' j` be finitely generated torsion modules over a discrete valuation ring. If
@@ -209,9 +216,7 @@ theorem card_filter_lt_le_of_injective {N : Type*} [AddCommGroup N] [Module R N]
     (fM : M ≃ₗ[R] ∀ j, R ⧸ maximalIdeal R ^ e' j) {g : N →ₗ[R] M} (hg : Function.Injective g)
     (k : ℕ) : #{i | k < e i} ≤ #{j | k < e' j} := by
   have hM : length R M ≠ ⊤ := by
-    rw [fM.length_eq, length_pi_of_fintype]
-    simp only [_root_.IsDiscreteValuationRing.length_quotient_pow_maximalIdeal]
-    rw [← Nat.cast_sum]
+    rw [fM.length_eq, length_pi_quotient_pow_maximalIdeal]
     exact ENat.natCast_ne_top _
   have h := length_pow_maximalIdeal_smul_top_quotient_smul_top_le_of_injective hg hM k
   rw [length_pow_maximalIdeal_smul_top_quotient_smul_top fN,
@@ -276,9 +281,8 @@ theorem exists_equiv_of_linearEquiv_pi_quotient_pow {ι κ : Type*} [Finite ι] 
       fun y ↦ ⟨fun j ↦ Submodule.Quotient.mk (Quotient.out (y j)), funext fun j ↦ by simp⟩
     have hle := length_le_of_surjective _ hsurj
     rw [length_pi, ENat.card_eq_top_of_infinite, Ideal.length_quotient_eq_one, mul_one, top_le_iff,
-      ← f.length_eq, length_pi_of_fintype] at hle
-    simp only [_root_.IsDiscreteValuationRing.length_quotient_pow_maximalIdeal] at hle
-    exact ENat.natCast_ne_top _ (by rwa [Nat.cast_sum])
+      ← f.length_eq, length_pi_quotient_pow_maximalIdeal] at hle
+    exact ENat.natCast_ne_top _ hle
   let := Fintype.ofFinite κ
   refine Fintype.exists_equiv_of_forall_sum_min_eq he he' fun k ↦ ?_
   have h := length_quotient_pow_maximalIdeal_smul_top (LinearEquiv.refl R _) (e := e) k
