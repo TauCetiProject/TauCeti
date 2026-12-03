@@ -52,19 +52,21 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The components of a moment map in a basis of `𝔤` form a differentiable map to `ι → ℝ`. -/
-theorem mdifferentiableAt_components (h : σ.IsMomentMap a μ) (b : Basis ι ℝ 𝔤) (x : M) :
+/-- The components `x ↦ (μ x (b i))ᵢ` of a moment map along a finite family `b` of elements of
+`𝔤`, such as a basis, form a differentiable map to `ι → ℝ`. -/
+theorem mdifferentiableAt_components (h : σ.IsMomentMap a μ) (b : ι → 𝔤) (x : M) :
     MDifferentiableAt I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x :=
   mdifferentiableAt_pi_space.2 fun i ↦ h.mdifferentiableAt (b i) x
 
-/-- The components of a moment map in a basis of `𝔤` form a smooth map to `ι → ℝ`. -/
-theorem contMDiff_components (h : σ.IsMomentMap a μ) (b : Basis ι ℝ 𝔤) :
+/-- The components `x ↦ (μ x (b i))ᵢ` of a moment map along a finite family `b` of elements of
+`𝔤`, such as a basis, form a smooth map to `ι → ℝ`. -/
+theorem contMDiff_components (h : σ.IsMomentMap a μ) (b : ι → 𝔤) :
     ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ fun y i ↦ μ y (b i) :=
   contMDiff_pi_module_iff.2 fun i ↦ h.contMDiff (b i)
 
-/-- The derivative of the components of a moment map in a basis `b` of `𝔤` is the differential
-`dμ_x` read in that basis. -/
-theorem mfderiv_components_apply (h : σ.IsMomentMap a μ) (b : Basis ι ℝ 𝔤) (x : M)
+/-- The derivative of the components of a moment map along a finite family `b` of elements of
+`𝔤` is the differential `dμ_x` evaluated on that family. -/
+theorem mfderiv_components_apply (h : σ.IsMomentMap a μ) (b : ι → 𝔤) (x : M)
     (v : TangentSpace I x) (i : ι) :
     mfderiv I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x v i = h.differential x v (b i) := by
   have := congrArg (fun L ↦ L v) (mvfderiv_apply (h.mdifferentiableAt_components b x) i)
