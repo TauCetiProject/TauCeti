@@ -46,39 +46,45 @@ of `b` by a multiple of it. The de Rham class of `-i dlog u`
 periods of `u` (`TauCeti.deRhamCohomology.homologyPeriod_circleLogDerivClass`): the large gauge
 transformations translate the harmonic part of a connection by the lattice `2π H¹(M; ℤ)`. The
 generators `uⱼ` translate it by `2π θⱼ` for the integral basis `θⱼ`
-(`TauCeti.circleLogDerivClass_basedCircleGenerator`). Consequently every class of `H¹_dR(M)` is
-carried by a product of the generators into the parallelotope `2π [0, 1)^b` of this basis
-(`TauCeti.exists_integralBasis_repr_sub_circleLogDerivClass_mem_Ico`), the compact fundamental
-domain on which sequences of connections are compared modulo gauge.
+(`TauCeti.circleLogDerivClass_eq_of_circlePeriodHom_eq`). Consequently every class of `H¹_dR(M)`
+is carried by a product of the generators into the half-open parallelotope `2π [0, 1)^b` of this
+basis (`TauCeti.exists_integralBasis_repr_sub_circleLogDerivClass_mem_Ico`), a fundamental domain
+of the lattice. Its closure `2π [0, 1]^b` is the compact parallelotope on which sequences of
+connections are compared modulo gauge.
+
+The integral period basis (`TauCeti.deRhamCohomology.integralPeriodBasis`), the based maps with
+prescribed periods (`TauCeti.exists_circlePeriodHom_eq_and_apply_eq_one`) and the class of
+`-i dlog u` with its basic properties live with the period theory they belong to, in
+`TauCeti.Geometry.Manifold.DeRham.IntegralLattice`,
+`TauCeti.Geometry.Manifold.DeRham.PrescribedPeriods` and
+`TauCeti.Geometry.Manifold.DeRham.LogDeriv`.
 
 ## Main definitions
 
-* `TauCeti.deRhamCohomology.integralPeriodBasis`: the basis of `Hom(H₁(M; ℤ), ℤ)` dual to the
-  integral homology classes.
 * `TauCeti.basedCircleGenerator`: smooth circle-valued maps with value `1` at the base point whose
-  periods are the vectors of this basis.
+  periods are the vectors of the integral period basis.
 * `TauCeti.circleMapEquiv`: the decomposition `U(1) × ℤ^b × E₀ ≃ C^∞(M, U(1))`.
-* `ContMDiffMap.circleLogDerivClass`: the de Rham class of the real logarithmic derivative.
 
 ## Main results
 
-* `TauCeti.exists_circlePeriodHom_eq_and_apply_eq_one`: a based smooth circle-valued map with any
-  prescribed integral periods.
 * `TauCeti.exists_circlePeriodHom_eq_and_apply_eq_one_and_codifferential_circleLogDeriv_eq_zero`:
-  on a closed connected oriented Riemannian manifold, one whose `-i dlog u` is harmonic.
+  on a closed connected oriented Riemannian manifold, a based map with prescribed periods whose
+  `-i dlog u` is harmonic.
 * `TauCeti.circleMapEquiv_apply`, `TauCeti.circleMapEquiv_symm_apply_fst`,
-  `TauCeti.toAdd_circleMapEquiv_symm_apply_snd_fst`: the decomposition and its components.
-* `ContMDiffMap.circleLogDerivClass_circleExp`,
-  `TauCeti.deRhamCohomology.homologyPeriod_circleLogDerivClass`: the identity component fixes the
-  harmonic part of a connection, and a map translates it by `2π` times its integral periods.
+  `TauCeti.toAdd_circleMapEquiv_symm_apply_snd_fst`,
+  `TauCeti.circleExp_circleMapEquiv_symm_apply_snd_snd`: the decomposition and its components.
+* `TauCeti.circleLogDerivClass_eq_of_circlePeriodHom_eq`: a generator translates the harmonic part
+  of a connection by `2π` times the corresponding vector of the integral basis.
 * `TauCeti.exists_integralBasis_repr_sub_circleLogDerivClass_mem_Ico`: every class of
-  `H¹_dR(M)` is congruent, modulo the classes of the based gauge transformations, to one in the
-  parallelotope `2π [0, 1)^b`.
+  `H¹_dR(M)` is congruent, modulo the classes of products of generators, to one in the
+  half-open parallelotope `2π [0, 1)^b`.
 
 ## References
 
-* C. Okonek and A. Teleman, *Seiberg–Witten invariants and rationality of complex surfaces*,
-  Math. Z. 225 (1997), 139–149, proof of Lemma 5 (the components of the gauge group).
+* C. Okonek and A. Teleman, *Seiberg–Witten invariants for manifolds with b⁺ = 1, and the
+  universal wall crossing formula*, arXiv:alg-geom/9603003: proof of Lemma 5, p. 6 (the
+  components of the gauge group), and §4.1, p. 10 (the translation of the harmonic part of a
+  connection by the integral lattice).
 * J. W. Morgan, *The Seiberg–Witten equations and applications to the topology of smooth
   four-manifolds*, Mathematical Notes 44, Princeton University Press, 1996 (the gauge group of
   circle-valued maps).
@@ -97,19 +103,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
 
-/-! ### Maps with trivial periods -/
-
-/-- A constant circle-valued map has trivial periods. -/
-@[simp]
-theorem circlePeriodHom_const (z : Circle) :
-    circlePeriodHom I M (ContMDiffMap.const z) = 1 :=
-  circlePeriodHom_eq_one_iff.mpr
-    ⟨fun _ ↦ Complex.arg z, contMDiff_const, fun _ ↦ (Circle.exp_arg z).symm⟩
-
-/-- The map `exp (i f)` of a smooth real function `f` has trivial periods. -/
-@[simp]
-theorem circlePeriodHom_circleExp (f : C^∞⟮I, M; ℝ⟯) : circlePeriodHom I M f.circleExp = 1 :=
-  circlePeriodHom_eq_one_iff.mpr ⟨f, f.contMDiff, f.circleExp_apply⟩
+/-! ### Smooth logarithms of the constant map `1` -/
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- On a preconnected manifold, `exp (i f) = 1` for a smooth real function `f` vanishing at one
@@ -123,90 +117,14 @@ theorem _root_.ContMDiffMap.eq_zero_of_circleExp_eq_one [PreconnectedSpace M] {f
   ext x
   rw [hd.apply_eq_of_preconnectedSpace x x₀, hx₀, ContMDiffMap.coe_zero, Pi.zero_apply]
 
-/-- Evaluation at a point, as a homomorphism from the group of smooth circle-valued maps. -/
-private def evalCircle (x : M) : C^∞⟮I, M; 𝓡 1, Circle⟯ →* Circle :=
-  (Pi.evalMonoidHom (fun _ : M ↦ Circle) x).comp ContMDiffMap.coeFnMonoidHom
-
-omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
-private theorem evalCircle_apply (x : M) (u : C^∞⟮I, M; 𝓡 1, Circle⟯) : evalCircle x u = u x :=
-  rfl
-
-omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
-/-- The value of a product of integer powers of circle-valued maps is the product of the powers of
-their values. -/
-private theorem prod_zpow_apply {ι : Type*} [Fintype ι] (u : ι → C^∞⟮I, M; 𝓡 1, Circle⟯)
-    (n : ι → ℤ) (x : M) :
-    (∏ j, u j ^ n j) x = ∏ j, u j x ^ n j := by
-  rw [← evalCircle_apply x (∏ j, u j ^ n j), map_prod]
-  simp only [map_zpow, evalCircle_apply]
-
-/-! ### The basis of integral period homomorphisms -/
-
-namespace deRhamCohomology
-
-section Basis
-
-variable [SigmaCompactSpace M] [PathConnectedSpace M]
-  [AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1)]
-
-variable (I M) in
-/-- The **integral period basis**: the basis of `Hom(H₁(M; ℤ), ℤ)` dual to the integral homology
-classes `c₁, …, c_b` (`TauCeti.deRhamCohomology.integralPeriodBasis_apply_integralHomologyClass`),
-so that the coordinates of a homomorphism are its values on them
-(`TauCeti.deRhamCohomology.integralPeriodBasis_repr_apply`). It is the integral basis of the
-integral lattice, read through the periods of its classes. -/
-def integralPeriodBasis :
-    Basis (Fin (finrank ℝ (deRhamCohomology I M 1))) ℤ
-      (((singularChains ℤ).obj (.of M)).homology 1 →+ ℤ) :=
-  (integralLatticeBasis I M).map (integralLatticeEquiv I M).symm
-
-/-- The coordinates of a homomorphism `H₁(M; ℤ) → ℤ` in the integral period basis are its values
-on the integral homology classes. -/
-@[simp]
-theorem integralPeriodBasis_repr_apply (p : ((singularChains ℤ).obj (.of M)).homology 1 →+ ℤ)
-    (j : Fin (finrank ℝ (deRhamCohomology I M 1))) :
-    (integralPeriodBasis I M).repr p j = p (integralHomologyClass I M j) := by
-  refine Int.cast_injective (α := ℝ) ?_
-  rw [integralPeriodBasis, Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
-    intCast_integralLatticeBasis_repr_apply, homologyPeriod_integralLatticeEquiv]
-
-/-- The integral period basis is dual to the integral homology classes. -/
-@[simp]
-theorem integralPeriodBasis_apply_integralHomologyClass
-    (i j : Fin (finrank ℝ (deRhamCohomology I M 1))) :
-    integralPeriodBasis I M i (integralHomologyClass I M j) = if i = j then 1 else 0 := by
-  rw [← integralPeriodBasis_repr_apply, Basis.repr_self, Finsupp.single_apply]
-
-/-- The periods of the class of the integral basis vector `θⱼ` are the values of the `j`-th
-vector of the integral period basis. -/
-theorem homologyPeriod_integralBasis (j : Fin (finrank ℝ (deRhamCohomology I M 1)))
-    (c : ((singularChains ℤ).obj (.of M)).homology 1) :
-    homologyPeriod (integralBasis I M j) c = integralPeriodBasis I M j c := by
-  rw [integralPeriodBasis, Basis.map_apply, intCast_integralLatticeEquiv_symm_apply,
-    coe_integralLatticeBasis]
-
-end Basis
-
-end deRhamCohomology
-
 open deRhamCohomology
 
-/-! ### Based maps with prescribed periods -/
+/-! ### Based generators -/
 
 section Based
 
 variable [SigmaCompactSpace M] [PathConnectedSpace M]
-
-/-- **Based maps with prescribed periods.** On a path-connected σ-compact manifold, every
-homomorphism `p : H₁(M; ℤ) → ℤ` is the period homomorphism of a smooth circle-valued map with
-value `1` at a given point. -/
-theorem exists_circlePeriodHom_eq_and_apply_eq_one (x₀ : M)
-    (p : Multiplicative (((singularChains ℤ).obj (.of M)).homology 1 →+ ℤ)) :
-    ∃ u : C^∞⟮I, M; 𝓡 1, Circle⟯, circlePeriodHom I M u = p ∧ u x₀ = 1 := by
-  obtain ⟨u, hu⟩ := circlePeriodHom_surjective (I := I) p
-  exact ⟨u * ContMDiffMap.const (u x₀)⁻¹, by simp [hu], by simp⟩
-
-variable [AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1)]
+  [AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1)]
 
 variable (I) in
 /-- The **based generators** `u₁, …, u_b` of the components of `C^∞(M, U(1))`: smooth
@@ -275,14 +193,6 @@ section Decomposition
 
 variable {x₀ : M} {u : Fin (finrank ℝ (deRhamCohomology I M 1)) → C^∞⟮I, M; 𝓡 1, Circle⟯}
 
-omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
-/-- A smooth real function in the kernel of evaluation at `x₀` vanishes at `x₀`. -/
-private theorem apply_eq_zero_of_mem_ker_evalAlgHom
-    (f : LinearMap.ker (ContMDiffMap.evalAlgHom x₀ : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ).toLinearMap) :
-    (f : C^∞⟮I, M; ℝ⟯) x₀ = 0 := by
-  have h := LinearMap.mem_ker.mp f.property
-  rwa [AlgHom.toLinearMap_apply, ContMDiffMap.evalAlgHom_apply] at h
-
 /-- The homomorphism `(c, n, f) ↦ c · ∏ⱼ uⱼ^(nⱼ) · exp (i f)` behind `TauCeti.circleMapEquiv`. -/
 private def circleMapHom (u : Fin (finrank ℝ (deRhamCohomology I M 1)) → C^∞⟮I, M; 𝓡 1, Circle⟯)
     (x₀ : M) :
@@ -292,10 +202,7 @@ private def circleMapHom (u : Fin (finrank ℝ (deRhamCohomology I M 1)) → C^�
       C^∞⟮I, M; 𝓡 1, Circle⟯ where
   toFun p := ContMDiffMap.const p.1 * (∏ j, u j ^ p.2.1.toAdd j) *
     (p.2.2.toAdd : C^∞⟮I, M; ℝ⟯).circleExp
-  map_one' := by
-    simp only [Prod.fst_one, Prod.snd_one, toAdd_one, Pi.zero_apply, zpow_zero,
-      Finset.prod_const_one, ZeroMemClass.coe_zero, ContMDiffMap.circleExp_zero, mul_one]
-    rfl
+  map_one' := ContMDiffMap.ext fun x ↦ by simp [ContMDiffMap.const_apply]
   map_mul' p q := by
     have hc : (ContMDiffMap.const (p.1 * q.1) : C^∞⟮I, M; 𝓡 1, Circle⟯) =
         ContMDiffMap.const p.1 * ContMDiffMap.const q.1 := by
@@ -322,8 +229,9 @@ private theorem circleMapHom_apply_apply (p : Circle ×
     (x : M) :
     circleMapHom u x₀ p x =
       p.1 * (∏ j, u j x ^ p.2.1.toAdd j) * Circle.exp ((p.2.2.toAdd : C^∞⟮I, M; ℝ⟯) x) := by
-  rw [circleMapHom_apply, ContMDiffMap.coe_mul, ContMDiffMap.coe_mul, Pi.mul_apply, Pi.mul_apply,
-    prod_zpow_apply, ContMDiffMap.const_apply, ContMDiffMap.circleExp_apply]
+  simp only [circleMapHom_apply, ContMDiffMap.coe_mul, Pi.mul_apply, ContMDiffMap.coe_prod,
+    Finset.prod_apply, ContMDiffMap.coe_zpow, Pi.pow_apply, ContMDiffMap.const_apply,
+    ContMDiffMap.circleExp_apply]
 
 variable [SigmaCompactSpace M] [PathConnectedSpace M]
   [AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1)]
@@ -348,7 +256,8 @@ private theorem circleMapHom_injective (hu₀ : ∀ j, u j x₀ = 1)
     exact toAdd_eq_zero.mp ((integralPeriodBasis I M).equivFun.symm.map_eq_zero_iff.mp
       (ofAdd_eq_one.mp hp))
   subst hn
-  have hf₀ : (f.toAdd : C^∞⟮I, M; ℝ⟯) x₀ = 0 := apply_eq_zero_of_mem_ker_evalAlgHom f.toAdd
+  have hf₀ : (f.toAdd : C^∞⟮I, M; ℝ⟯) x₀ = 0 :=
+    ContMDiffMap.apply_eq_zero_of_mem_ker_evalAlgHom x₀ f.toAdd
   -- Evaluating at the base point gives `c = 1`, and then `exp (i f) = 1` forces `f = 0`.
   have hc : c = 1 := by
     have h₀ := congrArg (fun v : C^∞⟮I, M; 𝓡 1, Circle⟯ ↦ v x₀) h
@@ -378,16 +287,20 @@ private theorem circleMapHom_surjective
     simp [n, Finsupp.single_apply]
   obtain ⟨g, hg, hvg⟩ := circlePeriodHom_eq_one_iff.mp hper
   -- The exponent, normalized to vanish at `x₀`, and the constant `exp (i g(x₀))`.
+  let g' : C^∞⟮I, M; ℝ⟯ := ⟨g, hg⟩
   let f : LinearMap.ker (ContMDiffMap.evalAlgHom x₀ : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ).toLinearMap :=
-    ⟨⟨g, hg⟩ - ContMDiffMap.const (g x₀), by
+    ⟨g' - ContMDiffMap.const (g x₀), by
       rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, ContMDiffMap.evalAlgHom_apply]
       exact sub_self (g x₀)⟩
   refine ⟨(Circle.exp (g x₀), .ofAdd n, .ofAdd f), ContMDiffMap.ext fun x ↦ ?_⟩
   have hx := hvg x
-  rw [ContMDiffMap.coe_mul, ContMDiffMap.coe_inv, Pi.mul_apply, Pi.inv_apply, prod_zpow_apply,
+  simp only [ContMDiffMap.coe_mul, ContMDiffMap.coe_inv, Pi.mul_apply, Pi.inv_apply,
+    ContMDiffMap.coe_prod, Finset.prod_apply, ContMDiffMap.coe_zpow, Pi.pow_apply,
     mul_inv_eq_iff_eq_mul] at hx
   rw [circleMapHom_apply_apply, hx]
-  have hfx : ((Multiplicative.ofAdd f).toAdd : C^∞⟮I, M; ℝ⟯) x = g x - g x₀ := rfl
+  have hfx : ((Multiplicative.ofAdd f).toAdd : C^∞⟮I, M; ℝ⟯) x = g x - g x₀ := by
+    simp only [f, toAdd_ofAdd]
+    rw [ContMDiffMap.coe_sub, Pi.sub_apply, ContMDiffMap.coeFn_mk, ContMDiffMap.const_apply]
   rw [hfx, Circle.exp_sub, div_eq_mul_inv]
   calc Circle.exp (g x₀) * (∏ j, u j x ^ n j) * (Circle.exp (g x) * (Circle.exp (g x₀))⁻¹)
       = Circle.exp (g x₀) * (Circle.exp (g x₀))⁻¹ * (Circle.exp (g x) * ∏ j, u j x ^ n j) := by
@@ -433,7 +346,7 @@ theorem circleMapEquiv_symm_apply_fst (v : C^∞⟮I, M; 𝓡 1, Circle⟯) :
     ((circleMapEquiv x₀ u hu₀ hu).symm v).1 = v x₀ := by
   conv_rhs => rw [← (circleMapEquiv x₀ u hu₀ hu).apply_symm_apply v]
   rw [circleMapEquiv_apply]
-  simp [hu₀, apply_eq_zero_of_mem_ker_evalAlgHom]
+  simp [hu₀]
 
 /-- The lattice component of a map in the decomposition consists of its periods on the integral
 homology classes. -/
@@ -447,85 +360,72 @@ theorem toAdd_circleMapEquiv_symm_apply_snd_fst (v : C^∞⟮I, M; 𝓡 1, Circl
   rw [← hv, circleMapHom_apply]
   simp [circlePeriodHom_prod_zpow hu]
 
+/-- The exponent component of a map `v` in the decomposition: `exp (i f)` is `v` divided by its
+value at the base point and by the product `∏ⱼ uⱼ^(nⱼ)` of the generators to its periods
+`nⱼ` on the integral homology classes. -/
+@[simp]
+theorem circleExp_circleMapEquiv_symm_apply_snd_snd (v : C^∞⟮I, M; 𝓡 1, Circle⟯) :
+    ((((circleMapEquiv x₀ u hu₀ hu).symm v).2.2.toAdd : C^∞⟮I, M; ℝ⟯)).circleExp =
+      v * ContMDiffMap.const (v x₀)⁻¹ *
+        (∏ j, u j ^ (circlePeriodHom I M v).toAdd (integralHomologyClass I M j))⁻¹ := by
+  set p := (circleMapEquiv x₀ u hu₀ hu).symm v
+  have hv : circleMapEquiv x₀ u hu₀ hu p = v := (circleMapEquiv x₀ u hu₀ hu).apply_symm_apply v
+  rw [← circleMapEquiv_symm_apply_fst hu₀ hu v]
+  simp_rw [← toAdd_circleMapEquiv_symm_apply_snd_fst hu₀ hu v]
+  refine ContMDiffMap.ext fun x ↦ ?_
+  conv_rhs => rw [← hv]
+  simp only [ContMDiffMap.coe_mul, ContMDiffMap.coe_inv, Pi.mul_apply, Pi.inv_apply,
+    ContMDiffMap.coe_prod, Finset.prod_apply, ContMDiffMap.coe_zpow, Pi.pow_apply,
+    ContMDiffMap.const_apply, ContMDiffMap.circleExp_apply, circleMapEquiv_apply,
+    MulEquiv.symm_apply_apply]
+  rw [eq_mul_inv_iff_mul_eq, eq_mul_inv_iff_mul_eq]
+  ac_rfl
+
 end Decomposition
 
-/-! ### The classes of the logarithmic derivatives -/
-
-/-- The **class of the real logarithmic derivative** `-i dlog u` of a smooth circle-valued map, in
-the first de Rham cohomology. A gauge transformation `u` changes the closed part of a connection
-form `i b` on a Hermitian line bundle by a multiple of `-i dlog u`, so its harmonic part by a
-multiple of this class. -/
-def _root_.ContMDiffMap.circleLogDerivClass (u : C^∞⟮I, M; 𝓡 1, Circle⟯) :
-    deRhamCohomology I M 1 :=
-  mk I 1 ⟨u.circleLogDeriv, (mem_closedForms I _).mpr u.mextDeriv_circleLogDeriv⟩
-
-/-- The periods of the class of `-i dlog u` are `2π` times the periods of `u`. -/
-@[simp]
-theorem deRhamCohomology.homologyPeriod_circleLogDerivClass (u : C^∞⟮I, M; 𝓡 1, Circle⟯)
-    (c : ((singularChains ℤ).obj (.of M)).homology 1) :
-    homologyPeriod u.circleLogDerivClass c = (circlePeriodHom I M u).toAdd c * (2 * π) := by
-  rw [ContMDiffMap.circleLogDerivClass, homologyPeriod_mk, u.homologyPeriodHom_circleLogDeriv]
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- The class of `-i dlog (u v)` is the sum of the classes of `-i dlog u` and `-i dlog v`. -/
-@[simp]
-theorem _root_.ContMDiffMap.circleLogDerivClass_mul (u v : C^∞⟮I, M; 𝓡 1, Circle⟯) :
-    (u * v).circleLogDerivClass = u.circleLogDerivClass + v.circleLogDerivClass := by
-  rw [ContMDiffMap.circleLogDerivClass, ContMDiffMap.circleLogDerivClass,
-    ContMDiffMap.circleLogDerivClass, ← map_add]
-  congr 1
-  exact Subtype.ext (ContMDiffMap.circleLogDeriv_mul u v)
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- **The identity component acts trivially on classes.** The class of `-i dlog (exp (i f)) = df`
-vanishes. -/
-@[simp]
-theorem _root_.ContMDiffMap.circleLogDerivClass_circleExp (f : C^∞⟮I, M; ℝ⟯) :
-    f.circleExp.circleLogDerivClass = 0 := by
-  rw [ContMDiffMap.circleLogDerivClass, mk_eq_zero_iff]
-  simp only [ContMDiffMap.circleLogDeriv_circleExp, exactForms_succ]
-  exact LinearMap.mem_range_self _ _
+/-! ### The classes of the generators and the fundamental parallelotope -/
 
 section Parallelotope
 
 variable [SigmaCompactSpace M] [PathConnectedSpace M]
   [AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1)]
 
-/-- **The based generators translate by the integral basis.** The class of `-i dlog uⱼ` is
-`2π θⱼ`. -/
+/-- **The generators translate by the integral basis.** A map whose periods are the `j`-th vector
+of the integral period basis has class `[-i dlog v] = 2π θⱼ`. -/
+theorem circleLogDerivClass_eq_of_circlePeriodHom_eq {v : C^∞⟮I, M; 𝓡 1, Circle⟯}
+    {j : Fin (finrank ℝ (deRhamCohomology I M 1))}
+    (hv : circlePeriodHom I M v = .ofAdd (integralPeriodBasis I M j)) :
+    v.circleLogDerivClass = (2 * π) • integralBasis I M j := by
+  refine homologyPeriod_injective (AddMonoidHom.ext fun c ↦ ?_)
+  rw [homologyPeriod_circleLogDerivClass, hv, toAdd_ofAdd, map_smul, AddMonoidHom.smul_apply,
+    homologyPeriod_integralBasis, smul_eq_mul, mul_comm]
+
+/-- The class of `-i dlog uⱼ` for the based generator `uⱼ` is `2π θⱼ`. -/
 @[simp]
 theorem circleLogDerivClass_basedCircleGenerator (x₀ : M)
     (j : Fin (finrank ℝ (deRhamCohomology I M 1))) :
-    (basedCircleGenerator I x₀ j).circleLogDerivClass = (2 * π) • integralBasis I M j := by
-  refine homologyPeriod_injective (AddMonoidHom.ext fun c ↦ ?_)
-  rw [homologyPeriod_circleLogDerivClass, circlePeriodHom_basedCircleGenerator, toAdd_ofAdd,
-    map_smul, AddMonoidHom.smul_apply, homologyPeriod_integralBasis, smul_eq_mul, mul_comm]
+    (basedCircleGenerator I x₀ j).circleLogDerivClass = (2 * π) • integralBasis I M j :=
+  circleLogDerivClass_eq_of_circlePeriodHom_eq (circlePeriodHom_basedCircleGenerator x₀ j)
 
-/-- **The fundamental parallelotope.** Every class `x ∈ H¹_dR(M)` is carried by a product
-`∏ⱼ uⱼ^(nⱼ)` of the based generators into the parallelotope `2π [0, 1)^b` of the integral basis:
-the coordinates of `x - [-i dlog ∏ⱼ uⱼ^(nⱼ)]` in the integral basis lie in `[0, 2π)`. -/
-theorem exists_integralBasis_repr_sub_circleLogDerivClass_mem_Ico (x₀ : M)
+/-- **The fundamental parallelotope.** For any maps `uⱼ` whose periods are the integral period
+basis, such as the based generators `TauCeti.basedCircleGenerator` or the harmonic ones of
+`TauCeti.exists_circlePeriodHom_eq_and_apply_eq_one_and_codifferential_circleLogDeriv_eq_zero`,
+every class `x ∈ H¹_dR(M)` is carried by a product `∏ⱼ uⱼ^(nⱼ)` into the half-open parallelotope
+`2π [0, 1)^b` of the integral basis: the coordinates of `x - [-i dlog ∏ⱼ uⱼ^(nⱼ)]` in the
+integral basis lie in `[0, 2π)`. -/
+theorem exists_integralBasis_repr_sub_circleLogDerivClass_mem_Ico
+    {u : Fin (finrank ℝ (deRhamCohomology I M 1)) → C^∞⟮I, M; 𝓡 1, Circle⟯}
+    (hu : ∀ j, circlePeriodHom I M (u j) = .ofAdd (integralPeriodBasis I M j))
     (x : deRhamCohomology I M 1) :
     ∃ n : Fin (finrank ℝ (deRhamCohomology I M 1)) → ℤ, ∀ j,
-      (integralBasis I M).repr
-          (x - (∏ i, basedCircleGenerator I x₀ i ^ n i).circleLogDerivClass) j ∈
+      (integralBasis I M).repr (x - (∏ i, u i ^ n i).circleLogDerivClass) j ∈
         Ico 0 (2 * π) := by
   refine ⟨fun j ↦ ⌊(integralBasis I M).repr x j / (2 * π)⌋, fun j ↦ ?_⟩
-  have hclass (n : Fin (finrank ℝ (deRhamCohomology I M 1)) → ℤ) :
-      (∏ i, basedCircleGenerator I x₀ i ^ n i).circleLogDerivClass =
-        ∑ i, (n i * (2 * π)) • integralBasis I M i := by
-    refine homologyPeriod_injective (AddMonoidHom.ext fun c ↦ ?_)
-    rw [homologyPeriod_circleLogDerivClass, circlePeriodHom_prod_zpow
-      (circlePeriodHom_basedCircleGenerator x₀), toAdd_ofAdd, Basis.equivFun_symm_apply,
-      map_sum, AddMonoidHom.finsetSum_apply, AddMonoidHom.finsetSum_apply, Int.cast_sum,
-      Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [map_smul, AddMonoidHom.smul_apply, homologyPeriod_integralBasis, smul_eq_mul,
-      Int.cast_mul]
-    ring
-  rw [hclass, map_sub, map_sum, Finsupp.sub_apply, Finsupp.finsetSum_apply]
-  simp only [map_smul, Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
-    Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  simp only [ContMDiffMap.circleLogDerivClass_prod, ContMDiffMap.circleLogDerivClass_zpow,
+    circleLogDerivClass_eq_of_circlePeriodHom_eq (hu _), map_sub, map_sum, map_zsmul, map_smul,
+    Basis.repr_self, Finsupp.sub_apply, Finsupp.finsetSum_apply, Finsupp.smul_apply,
+    Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, zsmul_eq_mul,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   exact ⟨Int.sub_floor_div_mul_nonneg _ Real.two_pi_pos,
     Int.sub_floor_div_mul_lt _ Real.two_pi_pos⟩
 
