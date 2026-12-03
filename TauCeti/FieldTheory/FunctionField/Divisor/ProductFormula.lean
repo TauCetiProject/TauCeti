@@ -330,20 +330,20 @@ theorem exists_degreeClass_mem_Ico_of_surjective_of_map_eq_zero
   obtain ⟨c, hc⟩ := hf x
   have hd : (0 : ℤ) < (P.degree : ℤ) := by
     exact_mod_cast P.one_le_degree_of_isFunctionField hF
-  let d := c - (degreeClass hF c / (P.degree : ℤ)) •
-    (Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)
+  set d := c - (degreeClass hF c / (P.degree : ℤ)) •
+    (Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P) with hd_eq
   have hmod : degreeClass hF d = degreeClass hF c % (P.degree : ℤ) := by
-    rw [map_sub, map_zsmul, degreeClass_divisorClass, degree_ofPoint, smul_eq_mul]
+    -- Correcting by a multiple of `[P]` replaces the degree by its remainder modulo `deg P`.
+    rw [hd_eq, map_sub, map_zsmul, degreeClass_divisorClass, degree_ofPoint, smul_eq_mul]
     exact (eq_sub_of_add_eq (Int.emod_add_ediv_mul _ _)).symm
   refine ⟨d, ⟨?_, ?_⟩, ?_⟩
   · rw [hmod]
     exact Int.emod_nonneg _ hd.ne'
   · rw [hmod]
     exact Int.emod_lt_of_pos _ hd
-  · have hmultiple : f ((degreeClass hF c / (P.degree : ℤ)) •
-        (Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) = 0 := by
-      rw [map_zsmul, hP, smul_zero]
-    rw [map_sub, hmultiple, sub_zero, hc]
+  · -- The correction maps to zero because `f` kills the class of `P`.
+    rw [hd_eq, map_sub, map_zsmul, hP, smul_zero]
+    exact (sub_zero _).trans hc
 
 /-- **`Cl⁰(F)` is the abstract `Pic⁰` of the function-field order system**: the kernel of
 degree map on divisor classes is the weighted-degree-zero part of the class group, for the
