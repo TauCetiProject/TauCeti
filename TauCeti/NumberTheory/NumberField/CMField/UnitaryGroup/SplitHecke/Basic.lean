@@ -213,6 +213,24 @@ theorem apply_ofSplitPlace_comm {g : finiteAdelicUnitaryGroup E ι}
   rw [← mul_apply_eq_comp, ← map_mul, (commute_ofSplitPlace hw hg x).eq, map_mul,
     mul_apply_eq_comp]
 
+/-- A linear map intertwining `ρ ∘ ι_w` and `ρ' ∘ ι_w` preserves vectors spherical at `w`. -/
+theorem map_mem_splitSphericalVectors {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (finiteAdelicUnitaryGroup E ι) W'} (L : W →ₗ[A] W')
+    (hL : ∀ (x : GL ι (w.adicCompletion E)) (y : W),
+      L (ρ (ofSplitPlace E ι w hw x) y) = ρ' (ofSplitPlace E ι w hw x) (L y))
+    (hv : v ∈ ρ.splitSphericalVectors w hw) :
+    L v ∈ ρ'.splitSphericalVectors w hw := by
+  rw [mem_splitSphericalVectors_iff_mem_weightSpace, mem_weightSpace] at hv ⊢
+  intro k
+  simpa [MonoidHom.comp_apply] using (hL k.val v).symm.trans (congrArg L (hv k))
+
+/-- Elements of `G_f` trivial at `w` and `w.conjPlace` preserve vectors spherical at `w`. -/
+theorem apply_mem_splitSphericalVectors {g : finiteAdelicUnitaryGroup E ι}
+    (hg : g ∈ supportedOn E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
+    (hv : v ∈ ρ.splitSphericalVectors w hw) :
+    ρ g v ∈ ρ.splitSphericalVectors w hw :=
+  map_mem_splitSphericalVectors hw (ρ g) (apply_ofSplitPlace_comm hw hg) hv
+
 /-! ### The Hecke operators `T_{w,j}` -/
 
 variable {n : ℕ} (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
