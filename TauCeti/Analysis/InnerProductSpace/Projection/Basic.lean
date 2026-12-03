@@ -186,6 +186,9 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   `Submodule.apply_mem_of_commute_starProjection`: additive maps vanishing on `Uᗮ` factor through
   `U.starProjection`, commutation with `Uᗮ.starProjection` is equivalent to commutation with
   `U.starProjection`, and operators commuting with `U.starProjection` leave `U` invariant.
+* `Submodule.apply_starProjection_orthogonal_apply_starProjection_orthogonal`: a bilinear map
+  vanishing whenever either argument lies in `K` takes the same values on vectors and on their
+  projections onto `Kᗮ`.
 * `Submodule.starProjection_toLinearMap_comp_self`: orthogonal projection is idempotent as a
   linear map.
 * `Submodule.id_eq_sum_starProjection_toLinearMap_self_orthogonalComplement`:
@@ -754,6 +757,18 @@ theorem apply_starProjection_eq_of_forall_mem_orthogonal
     T (U.starProjection x) = T x := by
   have h := congrArg T (sub_add_cancel x (U.starProjection x))
   rwa [map_add, hker _ (U.sub_starProjection_mem_orthogonal x), zero_add] at h
+
+/-- A bilinear map `B` vanishing whenever either argument lies in `K` takes the same values on
+vectors and on their projections onto `Kᗮ`: `B (P_{Kᗮ} x) (P_{Kᗮ} y) = B x y`. -/
+theorem apply_starProjection_orthogonal_apply_starProjection_orthogonal
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {K : Submodule 𝕜 E} [K.HasOrthogonalProjection] {B : E →L[𝕜] E →L[𝕜] F}
+    (hleft : ∀ k ∈ K, ∀ y, B k y = 0) (hright : ∀ k ∈ K, ∀ x, B x k = 0) (x y : E) :
+    B (Kᗮ.starProjection x) (Kᗮ.starProjection y) = B x y := by
+  rw [Kᗮ.apply_starProjection_eq_of_forall_mem_orthogonal (T := B) fun k hk ↦
+      ContinuousLinearMap.ext (hleft k (K.orthogonal_orthogonal ▸ hk)),
+    Kᗮ.apply_starProjection_eq_of_forall_mem_orthogonal (T := B x) fun k hk ↦
+      hright k (K.orthogonal_orthogonal ▸ hk) x]
 
 /-- A bounded operator vanishing on `Uᗮ` is fixed by right multiplication by `U.starProjection`. -/
 theorem mul_starProjection_eq_self {U : Submodule 𝕜 E} [U.HasOrthogonalProjection]

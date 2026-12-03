@@ -13,9 +13,12 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 The Laplacian of an edge-disjoint union is the sum of the two Laplacians. In particular,
 the Laplacians of a graph and its complement sum to the Laplacian of the complete graph.
+Since the Laplacian is symmetric with `L 𝟙 = 0`, the all-ones vector is orthogonal to its range.
 -/
 
 public section
+
+open Matrix
 
 namespace SimpleGraph
 
@@ -30,5 +33,18 @@ theorem lapMatrix_add_lapMatrix_compl (R : Type*) [AddGroupWithOne R] (G : Simpl
     congr 1
     exact sup_compl_eq_top
   rw [← lapMatrix_sup_of_disjoint R disjoint_compl_right, htop, lapMatrix_top]
+
+/-- The all-ones vector is orthogonal to the range of the Laplacian: `𝟙 ⬝ᵥ (L *ᵥ y) = 0`. -/
+theorem one_dotProduct_mulVec_lapMatrix (G : SimpleGraph V) [DecidableRel G.Adj] {R : Type*}
+    [NonAssocRing R] (y : V → R) : 1 ⬝ᵥ (G.lapMatrix R *ᵥ y) = 0 := by
+  -- Exchange the sums; each column of `L` sums to `0` since `L` is symmetric and `L 𝟙 = 0`.
+  rw [one_dotProduct]
+  simp only [mulVec, dotProduct]
+  rw [Finset.sum_comm]
+  refine Finset.sum_eq_zero fun z _ ↦ ?_
+  have h := congrFun (G.lapMatrix_mulVec_one_eq_zero (R := R)) z
+  simp only [mulVec, dotProduct, Pi.one_apply, mul_one, Pi.zero_apply] at h
+  rw [← Finset.sum_mul, Finset.sum_congr rfl fun x _ ↦ (isSymm_lapMatrix R G).apply z x, h,
+    zero_mul]
 
 end SimpleGraph

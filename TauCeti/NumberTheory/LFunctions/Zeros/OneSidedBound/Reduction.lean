@@ -15,7 +15,7 @@ import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 
 At each positive multiple `q₀` of `1680`, the designated class `q₀ / 2 - 1` is reduced
 (`Nat.coprime_div_two_sub_one_of_four_dvd`) and congruent to `7` modulo `8`
-(`Nat.div_two_sub_one_modEq_of_mul_dvd`). Dirichlet's theorem gives arbitrarily large primes in
+(`Nat.sub_one_modEq_sub_one_iff_dvd`). Dirichlet's theorem gives arbitrarily large primes in
 this class, so the possible parameter moduli are exactly the positive multiples of `1680`.
 
 The reduction `forall_zeroFreeRightOf_LFunction_iff_forall_parameters` shows that it is enough

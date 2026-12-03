@@ -43,7 +43,8 @@ spectra of commutative rings:
   for a finitely generated projective `S`-module `M`
   (`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.finite_projective_moduleSpecΓ`), whose
   restriction of scalars to `R` remains finitely generated and projective
-  (`RingHom.isFG_restrictScalars_of_finite`, `RingHom.projective_restrictScalars_of_projective`);
+  (`RingHom.finite_restrictScalars_iff_of_finite`,
+  `RingHom.projective_restrictScalars_of_projective`);
   its associated sheaf on `Spec R` is finite locally free and agrees with `(Spec φ)_* (M~)`
   (`TauCeti.AlgebraicGeometry.tildeRestrictScalarsIsoPushforward`).
 * Conversely, when `(Spec φ)_* 𝒪_{Spec S} ≅ (S|_R)~` is finite locally free on `Spec R`, `S` is a
@@ -115,8 +116,7 @@ private lemma isFiniteLocallyFree_pushforward_specMap [IsFinite (Spec.map φ)] [
   let N : ModuleCat.{u} S := moduleSpecΓFunctor.obj M
   obtain ⟨hfinN, hprojN⟩ := FiniteLocallyFreeSheaf.finite_projective_moduleSpecΓ ⟨M, hM⟩
   have : _root_.Module.Finite R ((ModuleCat.restrictScalars φ.hom).obj N) :=
-    (ModuleCat.isFG_iff _).mp
-      (φ.hom.isFG_restrictScalars_of_finite hfinRS ((ModuleCat.isFG_iff _).mpr hfinN))
+    (φ.hom.finite_restrictScalars_iff_of_finite hfinRS N).mpr hfinN
   have : _root_.Module.Projective R ((ModuleCat.restrictScalars φ.hom).obj N) :=
     φ.hom.projective_restrictScalars_of_projective hprojRS N
   have hcounit : IsIso (fromTildeΓ M) := isIso_fromTildeΓ_of_isQuasicoherent M

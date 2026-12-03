@@ -8,6 +8,8 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+
 /-!
 # Basic properties of Kullback–Leibler divergence
 
@@ -21,12 +23,19 @@ divergence.
   the two real singleton masses.
 * `MeasureTheory.Measure.klDiv_map_measurableEquiv`: relative entropy between σ-finite measures
   is invariant under a measurable equivalence.
+* `TauCeti.integrable_llr_of_ae_le`: for finite measures `μ ≪ ν`, the log-likelihood ratio
+  `llr μ ν` is `μ`-integrable as soon as it is bounded above by a `μ`-integrable function.
+* `TauCeti.ae_llr_le_log_of_le_smul`, `TauCeti.klDiv_ne_top_of_le_smul`: for `μ ≤ c • ν`, the
+  log-likelihood ratio is at most `log c` `μ`-almost everywhere, and for finite measures the
+  relative entropy `klDiv μ ν` is finite.
+* `TauCeti.klDiv_le_ofReal_log_of_le_smul`: for probability measures with `μ ≤ c • ν`, the
+  relative entropy `klDiv μ ν` is at most `log c`.
 -/
 
 public section
 
 open MeasureTheory InformationTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -63,3 +72,56 @@ theorem klDiv_map_measurableEquiv (μ ν : Measure α) [SigmaFinite μ] [SigmaFi
   · rw [klDiv_of_not_integrable hi, klDiv_of_not_integrable (mt hint.1 hi)]
 
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+open Real
+
+variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {g : α → ℝ}
+
+/-- For finite measures `μ ≪ ν`, an integrable upper bound on the log-likelihood ratio
+`llr μ ν` makes it integrable. Its negative part needs no hypothesis: `log t ≥ 1 - t⁻¹` bounds it
+below by `1 - dν/dμ`, which is `μ`-integrable since `ν` is finite. -/
+theorem integrable_llr_of_ae_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμν : μ ≪ ν)
+    (hg : Integrable g μ) (h : ∀ᵐ x ∂μ, llr μ ν x ≤ g x) : Integrable (llr μ ν) μ := by
+  refine integrable_of_le_of_le (measurable_llr μ ν).aestronglyMeasurable ?_ h
+    ((integrable_const 1).sub (Measure.integrable_toReal_rnDeriv (μ := ν) (ν := μ))) hg
+  filter_upwards [Measure.inv_rnDeriv hμν, Measure.rnDeriv_pos hμν,
+    hμν.ae_le (Measure.rnDeriv_lt_top μ ν)] with x hx hpos hlt
+  rw [Pi.sub_apply, ← hx, Pi.inv_apply, ENNReal.toReal_inv]
+  exact one_sub_inv_le_log_of_pos (ENNReal.toReal_pos hpos.ne' hlt.ne)
+
+/-- If `μ ≤ c • ν`, then `dμ/dν ≤ c`, so the log-likelihood ratio `llr μ ν` is at most `log c`
+almost everywhere for `μ`. For `c = 0` the measure `μ` is zero and the claim is vacuous. -/
+theorem ae_llr_le_log_of_le_smul [SigmaFinite ν] {c : ℝ≥0}
+    (h : μ ≤ c • ν) : ∀ᵐ x ∂μ, llr μ ν x ≤ log c := by
+  have : SigmaFinite μ := Measure.sigmaFinite_of_le (c • ν) h
+  have hac : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul (c := c) h
+  have hrn : ∀ᵐ x ∂μ, μ.rnDeriv ν x ≤ c := hac.ae_le <|
+    Measure.rnDeriv_le_of_le_smul (c := (c : ℝ≥0∞)) (by rwa [ENNReal.smul_def] at h)
+  filter_upwards [hrn, Measure.rnDeriv_pos hac] with x hx hpos
+  rw [llr_def]
+  exact log_le_log (ENNReal.toReal_pos hpos.ne' (hx.trans_lt ENNReal.coe_lt_top).ne)
+    (by simpa using ENNReal.toReal_mono ENNReal.coe_ne_top hx)
+
+/-- **Finiteness of the relative entropy of a dominated law.** If the finite measure `μ` is at
+most `c • ν` for a finite measure `ν`, then `klDiv μ ν` is finite. -/
+theorem klDiv_ne_top_of_le_smul [IsFiniteMeasure μ] [IsFiniteMeasure ν] {c : ℝ≥0}
+    (h : μ ≤ c • ν) : klDiv μ ν ≠ ∞ :=
+  have hac : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul (c := c) h
+  klDiv_ne_top hac
+    (integrable_llr_of_ae_le hac (integrable_const (log c)) (ae_llr_le_log_of_le_smul h))
+
+/-- **Relative entropy of a dominated law.** If the probability measure `μ` is at most `c • ν`
+for a probability measure `ν`, then `dμ/dν ≤ c`, so `klDiv μ ν ≤ log c`. For instance each
+component of a uniform mixture of `M` laws has divergence at most `log M` from the mixture. -/
+theorem klDiv_le_ofReal_log_of_le_smul [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {c : ℝ≥0} (h : μ ≤ c • ν) : klDiv μ ν ≤ ENNReal.ofReal (log c) := by
+  have hac : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul (c := c) h
+  have hllr := ae_llr_le_log_of_le_smul h
+  have hint := integrable_llr_of_ae_le hac (integrable_const (log c)) hllr
+  rw [klDiv_of_ac_of_integrable hac hint]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simpa using integral_mono_ae hint (integrable_const (log c)) hllr
+
+end TauCeti
