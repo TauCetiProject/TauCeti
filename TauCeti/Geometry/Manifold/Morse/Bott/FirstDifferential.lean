@@ -398,6 +398,19 @@ noncomputable def spectralSequenceFirstPageXIsoX (pq : ℤ × ℤ) (n : ℤ) (hn
       (B.complexOn_d_eq_zero v hv hboundary hpushforward hB _ hband _ _)
       (B.complexOn_d_eq_zero v hv hboundary hpushforward hB _ hband _ _)).symm
 
+/-- The identification of the first page with the chains of the band is that with the homology
+of the band (`TauCeti.BottChainData.spectralSequenceFirstPageXIso`), followed by the inverse of the
+identification of the chains of a complex with zero differential with its homology. -/
+theorem spectralSequenceFirstPageXIsoX_def (pq : ℤ × ℤ) (n : ℤ) (hn : pq.1 + pq.2 = -n)
+    (hband : ∀ C D, v C ∈ Ioc (a pq.2) (a (pq.2 + 1)) → v D ∈ Ioc (a pq.2) (a (pq.2 + 1)) →
+      v C = v D) :
+    B.spectralSequenceFirstPageXIsoX v hv hboundary hpushforward ha hB pq n hn hband =
+      B.spectralSequenceFirstPageXIso v hv hboundary hpushforward ha pq n hn ≪≫
+        ((B.complexOn v hv hboundary hpushforward _).XIsoHomologyOfDEqZero n
+          (B.complexOn_d_eq_zero v hv hboundary hpushforward hB _ hband _ _)
+          (B.complexOn_d_eq_zero v hv hboundary hpushforward hB _ hband _ _)).symm :=
+  (rfl)
+
 /-- The first differential of Bott data with zero boundary, between the positions `(p, q + 1)` and
 `(p + 2, q)`. -/
 private theorem spectralSequenceFirstPageXIsoX_hom_page_two_d_aux (p q k : ℤ)
