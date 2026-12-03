@@ -53,6 +53,8 @@ integral is restated with its Jacobian computed: substituting `z = c • z'` con
   about any centre.
 * `MeasureTheory.Measure.setLIntegral_comp_add_smul`: the same law for the affine map
   `y ↦ c + r • y`, on the preimage of any set.
+* `MeasureTheory.Measure.setLIntegral_comp_add_mul`: the 1-D specialization on `ℝ` for
+  `y ↦ c + r * y`.
 * `MeasureTheory.Measure.map_mul_pi_addHaar_eq_smul`: the image of an additive Haar measure on
   `ℝ^ι` under `x ↦ (cᵢ xᵢ)ᵢ` is the measure scaled by `|∏ᵢ cᵢ|⁻¹`.
 * `TauCeti.integral_comp_mul_pi`: `∫ x, F (fun i ↦ cᵢ xᵢ) = |∏ᵢ cᵢ|⁻¹ • ∫ y, F y` on `ℝ^ι`.
@@ -156,6 +158,15 @@ theorem setIntegral_prod_eq_mul_smul_setIntegral_comp_smul {F : Type*} [NormedAd
   rw [setIntegral_comp_smul (μ.prod ν) f _ hc, smul_inv_smul₀ hc, smul_smul]
   -- `finrank ℝ (ℝ × ℝ) = 2`, so the factor is `(c * c) * |(c ^ 2)⁻¹| = 1`.
   simp [finrank_prod, hc, ← sq]
+
+/-- **Affine scaling of a set lower Lebesgue integral on `ℝ`.** Precomposing with
+`y ↦ c + r * y`, `r ≠ 0`, and integrating over the preimage of a set `s` gives `|r|⁻¹` times the
+integral over `s`. Neither `g` nor `s` need be measurable. -/
+theorem setLIntegral_comp_add_mul (μ : Measure ℝ) [μ.IsAddHaarMeasure]
+    (g : ℝ → ℝ≥0∞) (c : ℝ) {r : ℝ} (hr : r ≠ 0) (s : Set ℝ) :
+    ∫⁻ y in (fun y ↦ c + r * y) ⁻¹' s, g (c + r * y) ∂μ =
+      ENNReal.ofReal |r|⁻¹ * ∫⁻ z in s, g z ∂μ := by
+  simpa [smul_eq_mul, abs_inv] using setLIntegral_comp_add_smul μ g c hr s
 
 end MeasureTheory.Measure
 

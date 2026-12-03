@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.MeasureTheory.Function.Jacobian
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.Topology.Instances.AddCircle.Annulus
@@ -70,6 +71,10 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
 * `AddCircle.measurePreserving_of_lift`: a measure-preserving map of `ℝ × Y` commuting with the
   translation by `T` of the first coordinate descends to a measure-preserving map of
   `AddCircle T × Y`.
+* `AddCircle.lintegral_Ioo_preimage`, `AddCircle.lintegral_Ico_sub_coe`,
+  `AddCircle.lintegral_Ico_add_div`: change-of-variables identities for lower Lebesgue integrals
+  over periods `(t, t + T)`, `[a, a + T)` (reflected and shifted), and `[a, a + c * T)` (rescaled
+  and shifted) on `AddCircle T`.
 * `TauCeti.isAddFundamentalDomain_Ico_op_zmultiples`: `[t, t + θ)` is a fundamental domain for
   the right translation action of `θℤ` on `ℝ`, the `Ico` companion of Mathlib's
   `isAddFundamentalDomain_Ioc'`.
@@ -318,6 +323,75 @@ theorem measurePreserving_of_lift [SFinite ν] {f : ℝ × Y → ℝ × Y}
   rw [this, hf.measure_preimage (hEm.inter hFm).nullMeasurableSet]
 
 end Descent
+
+section LIntegral
+
+/-- Integrating a function on `AddCircle T` over the open period `(t, t + T)` equals its integral
+over the whole circle, with no measurability hypothesis on `f`. -/
+theorem lintegral_Ioo_preimage (t : ℝ) (f : AddCircle T → ℝ≥0∞) :
+    (∫⁻ a in Ioo t (t + T), f a) = ∫⁻ b : AddCircle T, f b := by
+  rw [setLIntegral_congr Ioo_ae_eq_Ioc, AddCircle.lintegral_preimage]
+
+/-- Shifting and reflecting a fundamental interval `[a, a + T)` preserves lower Lebesgue integrals
+on `AddCircle T`, with no measurability hypothesis on `F`. -/
+theorem lintegral_Ico_sub_coe (F : AddCircle T → ℝ≥0∞) (c : AddCircle T) (a : ℝ) :
+    ∫⁻ x in Ico a (a + T), F (c - (x : AddCircle T)) = ∫⁻ v : AddCircle T, F v := by
+  rcases QuotientAddGroup.mk_surjective c with ⟨c₀, rfl⟩
+  have hpre : (fun x : ℝ ↦ c₀ + (-1 : ℝ) * x) ⁻¹' Ioc (c₀ - a - T) (c₀ - a - T + T) =
+      Ico a (a + T) := by
+    ext x
+    simp only [mem_preimage, neg_one_mul, mem_Ioc, mem_Ico]
+    exact ⟨fun h ↦ ⟨by linarith, by linarith⟩, fun h ↦ ⟨by linarith, by linarith⟩⟩
+  have hdil := Measure.setLIntegral_comp_add_mul (volume : Measure ℝ)
+    (fun v : ℝ ↦ F (v : AddCircle T)) c₀ (by norm_num : (-1 : ℝ) ≠ 0)
+    (Ioc (c₀ - a - T) (c₀ - a - T + T))
+  rw [hpre, abs_neg, abs_one, inv_one, ENNReal.ofReal_one, one_mul,
+    AddCircle.lintegral_preimage] at hdil
+  rw [← hdil]
+  refine setLIntegral_congr_fun measurableSet_Ico fun x _ ↦ ?_
+  rw [neg_one_mul, ← sub_eq_add_neg, AddCircle.coe_sub]
+
+/-- Rescaling and shifting an interval of length `c * T` in `ℝ` covers `AddCircle T` with
+multiplicity factor `c`, with no measurability hypothesis on `F`. -/
+theorem lintegral_Ico_add_div (F : AddCircle T → ℝ≥0∞) (a α c : ℝ) :
+    ∫⁻ γ in Ico a (a + c * T), F (((α + γ) / c : ℝ) : AddCircle T) =
+      ENNReal.ofReal c * ∫⁻ u : AddCircle T, F u := by
+  rcases le_or_gt c 0 with hc | hc
+  · have hle : a + c * T ≤ a := add_le_of_nonpos_right (mul_nonpos_of_nonpos_of_nonneg hc hT.out.le)
+    rw [Ico_eq_empty (not_lt.mpr hle), setLIntegral_empty, ENNReal.ofReal_of_nonpos hc, zero_mul]
+  · let g : ℝ → ℝ≥0∞ := fun γ ↦ F (((α + γ) / c : ℝ) : AddCircle T)
+    have hpre : (fun u : ℝ ↦ -α + c * u) ⁻¹' Ico a (a + c * T) =
+        Ico ((a + α) / c) ((a + α) / c + T) := by
+      ext u
+      simp only [mem_preimage, mem_Ico]
+      constructor
+      · rintro ⟨h1, h2⟩
+        exact ⟨(div_le_iff₀ hc).mpr (by linarith),
+          by rw [← mul_lt_mul_iff_right₀ hc, mul_add, mul_div_cancel₀ _ hc.ne']; linarith⟩
+      · rintro ⟨h1, h2⟩
+        have h1' := (div_le_iff₀ hc).mp h1
+        have h2' := (mul_lt_mul_iff_right₀ hc).mpr h2
+        rw [mul_add, mul_div_cancel₀ _ hc.ne'] at h2'
+        exact ⟨by linarith, by linarith⟩
+    have hdil := Measure.setLIntegral_comp_add_mul (volume : Measure ℝ) g (-α) hc.ne'
+      (Ico a (a + c * T))
+    rw [hpre, abs_of_pos hc, ENNReal.ofReal_inv_of_pos hc] at hdil
+    have hLHS :
+        ∫⁻ u in Ico ((a + α) / c) ((a + α) / c + T), g (-α + c * u) =
+          ∫⁻ u : AddCircle T, F u := by
+      have hcongr :
+          ∫⁻ u in Ico ((a + α) / c) ((a + α) / c + T), g (-α + c * u) =
+            ∫⁻ u in Ico ((a + α) / c) ((a + α) / c + T), F (u : AddCircle T) := by
+        refine setLIntegral_congr_fun measurableSet_Ico fun u _ ↦ ?_
+        simp [g, mul_div_cancel_left₀ u hc.ne']
+      rw [hcongr, setLIntegral_congr Ico_ae_eq_Ioc, AddCircle.lintegral_preimage]
+    rw [hLHS] at hdil
+    have hmul := congrArg (ENNReal.ofReal c * ·) hdil
+    rw [← mul_assoc, ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.mpr hc).ne' ENNReal.ofReal_ne_top,
+      one_mul] at hmul
+    exact hmul.symm
+
+end LIntegral
 
 end AddCircle
 

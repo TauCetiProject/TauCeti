@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import Mathlib.Analysis.Normed.Affine.MazurUlam
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -46,6 +47,10 @@ times that of the Euclidean ball of radius `r`, since that ball contains the cub
 * `TauCeti.lintegral_eq_lintegral_euclideanSpaceEquivProd_symm`,
   `TauCeti.integral_eq_integral_euclideanSpaceEquivProd_symm`: Fubini's theorem in these
   coordinates, integrating first along the `i`-th coordinate line.
+* `EuclideanSpace.measurePreserving_finTwoEquivProd`,
+  `EuclideanSpace.measurePreserving_toLp_finTwo`,
+  `EuclideanSpace.lintegral_eq_lintegral_prod_toLp`: identification of Lebesgue measure on
+  `EuclideanSpace 𝕜 (Fin 2)` with `𝕜 × 𝕜` for any `RCLike` field `𝕜`.
 -/
 
 public section
@@ -145,6 +150,41 @@ theorem measurePreserving_consEquivL (n : ℕ) : MeasurePreserving (consEquivL �
   convert ((PiLp.volume_preserving_toLp (Fin (n + 1))).comp hcons).comp h using 1
   ext z i
   refine Fin.cases ?_ (fun j => ?_) i <;> simp
+
+/-- For any `RCLike` field `𝕜`, identifying `EuclideanSpace 𝕜 (Fin 2)` with `WithLp 2 (𝕜 × 𝕜)`
+via `EuclideanSpace.finTwoEquivProd 𝕜` preserves Lebesgue volume. -/
+theorem measurePreserving_finTwoEquivProd (𝕜 : Type*) [RCLike 𝕜] [MeasurableSpace 𝕜]
+    [BorelSpace 𝕜] : MeasurePreserving (finTwoEquivProd 𝕜) :=
+  ((finTwoEquivProd 𝕜).toIsometryEquiv.toRealLinearIsometryEquivOfMapZero
+    (map_zero (finTwoEquivProd 𝕜))).measurePreserving
+
+/-- For any `RCLike` field `𝕜`, the map `z ↦ WithLp.toLp 2 ![z.1, z.2]` from `𝕜 × 𝕜` to
+`EuclideanSpace 𝕜 (Fin 2)` preserves Lebesgue volume. -/
+theorem measurePreserving_toLp_finTwo (𝕜 : Type*) [RCLike 𝕜] [MeasurableSpace 𝕜]
+    [BorelSpace 𝕜] :
+    MeasurePreserving (fun z : 𝕜 × 𝕜 ↦ (WithLp.toLp 2 ![z.1, z.2] : EuclideanSpace 𝕜 (Fin 2))) := by
+  have hsymm : MeasurePreserving (finTwoEquivProd 𝕜).toHomeomorph.toMeasurableEquiv.symm :=
+    (measurePreserving_finTwoEquivProd 𝕜).symm _
+  convert hsymm.comp (WithLp.volume_preserving_toLp 𝕜 𝕜) using 1
+  funext z
+  simp [finTwoEquivProd_symm_apply]
+
+/-- Integrating over `EuclideanSpace 𝕜 (Fin 2)` reduces to integrating over `𝕜 × 𝕜` via
+`z ↦ WithLp.toLp 2 ![z.1, z.2]`. -/
+theorem lintegral_eq_lintegral_prod_toLp (𝕜 : Type*) [RCLike 𝕜] [MeasurableSpace 𝕜]
+    [BorelSpace 𝕜] (f : EuclideanSpace 𝕜 (Fin 2) → ℝ≥0∞) :
+    ∫⁻ x, f x = ∫⁻ z : 𝕜 × 𝕜, f (WithLp.toLp 2 ![z.1, z.2]) := by
+  have hcomp :
+      (fun z : 𝕜 × 𝕜 ↦ (WithLp.toLp 2 ![z.1, z.2] : EuclideanSpace 𝕜 (Fin 2))) =
+        (finTwoEquivProd 𝕜).symm ∘ (MeasurableEquiv.toLp 2 (𝕜 × 𝕜)) := by
+    funext z
+    simp [finTwoEquivProd_symm_apply]
+  have hemb : MeasurableEmbedding
+      (fun z : 𝕜 × 𝕜 ↦ (WithLp.toLp 2 ![z.1, z.2] : EuclideanSpace 𝕜 (Fin 2))) := by
+    rw [hcomp]
+    exact (finTwoEquivProd 𝕜).symm.toHomeomorph.measurableEmbedding.comp
+      (MeasurableEquiv.toLp 2 (𝕜 × 𝕜)).measurableEmbedding
+  exact ((measurePreserving_toLp_finTwo 𝕜).lintegral_comp_emb hemb f).symm
 
 end EuclideanSpace
 

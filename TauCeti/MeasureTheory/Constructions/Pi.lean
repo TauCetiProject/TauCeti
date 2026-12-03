@@ -95,6 +95,7 @@ product of a mixture of laws into products of its components.
 
 * `TauCeti.measurePreserving_pi_comp_embedding` — restricting a product assignment along an
   embedding is measure preserving;
+* `Measurable.vecCons` — measurability of `Matrix.vecCons`;
 * `MeasureTheory.Measure.measurePreserving_finCons` — prepending a coordinate with `Fin.cons` is
   measure preserving;
 * `TauCeti.measurePreserving_piCurry` — currying a product measure over a sigma type is measure
@@ -166,6 +167,13 @@ theorem _root_.Measurable.comp_finCons {β γ : Type*} [MeasurableSpace β] [Mea
   convert hF.comp (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => β) 0).symm.measurable
     using 1
   exact funext fun p => congrArg F (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons ..).symm
+
+/-- Prepending a measurable coordinate with `Matrix.vecCons` is measurable. -/
+@[fun_prop]
+theorem _root_.Measurable.vecCons {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {n : ℕ} {a : α → β} {b : α → Fin n → β} (ha : Measurable a) (hb : Measurable b) :
+    Measurable fun x ↦ Matrix.vecCons (a x) (b x) :=
+  Measurable.of_eval (Fin.cases ha fun i ↦ (measurable_pi_apply i).comp hb)
 
 /-- Restricting a finite product-distributed assignment along an embedding of index types is
 measure preserving. The target product uses exactly the marginals selected by the embedding. -/

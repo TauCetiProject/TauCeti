@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.AxisRotation
 public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -47,6 +48,9 @@ power map `z ↦ z²` of the circle, which changes its character and period latt
 ## Main results
 
 * `TauCeti.SU2.toSO3_torusHom`: on the maximal tori, the double cover is `z ↦ z²`.
+* `TauCeti.SU2.coe_rotationTorusHom_exp`, `TauCeti.SU2.toSO3_torusExp`,
+  `TauCeti.SU2.coe_toSO3_torusExp`: angle-parametrised forms of `rotationTorusHom (Circle.exp α)`
+  and `toSO3 (torusExp θ)` in terms of `TauCeti.Matrix.SpecialOrthogonalGroup.rotationZ`.
 * `TauCeti.SU2.rotationTorusHom_injective`: the rotation parametrization is injective.
 * `TauCeti.SU2.mem_range_rotationTorusHom_iff`: the rotations about `e₃` are exactly the rotations
   fixing `e₃`.
@@ -62,7 +66,7 @@ power map `z ↦ z²` of the circle, which changes its character and period latt
 
 public section
 
-open Matrix
+open Matrix TauCeti.Matrix.SpecialOrthogonalGroup
 
 namespace TauCeti
 
@@ -190,6 +194,28 @@ theorem forall_apply_eq_of_toSO3_torusHom_eq_iff (χ : Circle →ₜ* Circle) :
   · rintro ⟨k, hk⟩ z w hzw
     rw [hk, hk, _root_.zpow_mul, _root_.zpow_mul]
     exact_mod_cast congrArg (· ^ k) hzw
+
+/-! ### Angle parametrisation of third-axis rotations -/
+
+/-- `rotationTorusHom (Circle.exp α)` is the matrix of the third-axis rotation `rotationZ (-α)`. -/
+theorem coe_rotationTorusHom_exp (α : ℝ) :
+    (rotationTorusHom (Circle.exp α) : Matrix (Fin 3) (Fin 3) ℝ) = rotationZ (-α) := by
+  rw [coe_rotationTorusHom, rotationZ_def]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Circle.coe_exp, Complex.exp_mul_I, Complex.cos_ofReal_re, Complex.sin_ofReal_re]
+
+/-- The double cover `SU(2) → SO(3)` sends `torusExp θ` to `rotationTorusHom (Circle.exp (2 * θ))`.
+-/
+@[simp]
+theorem toSO3_torusExp (θ : ℝ) :
+    toSO3 (torusExp θ) = rotationTorusHom (Circle.exp (2 * θ)) := by
+  rw [torusExp_def, toSO3_torusHom, sq, ← Circle.exp_add, two_mul]
+
+/-- The matrix of `toSO3 (torusExp θ)` is `rotationZ (-(2 * θ))`. -/
+theorem coe_toSO3_torusExp (θ : ℝ) :
+    (toSO3 (torusExp θ) : Matrix (Fin 3) (Fin 3) ℝ) = rotationZ (-(2 * θ)) := by
+  rw [toSO3_torusExp, coe_rotationTorusHom_exp]
 
 end SU2
 
