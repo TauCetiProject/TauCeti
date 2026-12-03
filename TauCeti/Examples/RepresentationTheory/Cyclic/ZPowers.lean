@@ -79,6 +79,12 @@ example (n : ℤ) :
       (Coinvariants.mk (AddEquiv.neg ℤ).zpowersRepresentation n) = n := by
   simp
 
+-- The parity `n` comes back to the class of `n`.
+example (n : ℤ) :
+    TauCeti.intZPowersRepresentationNegCoinvariantsEquiv.symm n =
+      Coinvariants.mk (AddEquiv.neg ℤ).zpowersRepresentation n := by
+  simp
+
 -- The class of `1` is nonzero.
 example : Coinvariants.mk (AddEquiv.neg ℤ).zpowersRepresentation 1 ≠ 0 := fun h ↦ by
   simpa using congrArg TauCeti.intZPowersRepresentationNegCoinvariantsEquiv h
