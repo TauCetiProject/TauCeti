@@ -16,8 +16,9 @@ For an odd exponent, nonzero terms whose valuations at primes at least the lengt
 by the exponent split uniquely as positive smooth coefficients times signed powers. A primitive
 solution with odd prime exponent supplies these hypotheses. The coefficients keep all powers of
 the primes strictly below the length. If the length is prime and divides a term, it divides
-that term's root. The coefficients enter the generalized Fermat equations obtained from triples
-of progression terms.
+that term's root. The coefficients enter the generalized Fermat equations
+`Aᵢ zᵢ^ℓ + Aₕ zₕ^ℓ = Aⱼ zⱼ^ℓ + Aₘ zₘ^ℓ` obtained from index pairs with equal sums, in particular
+`Aᵢ zᵢ^ℓ - 2 Aⱼ zⱼ^ℓ + Aₕ zₕ^ℓ = 0` from triples of progression terms.
 
 See M. Bennett and S. Siksek, *A conjecture of Erdős, supersingular primes and short character
 sums*, §3, equation (6).
@@ -71,6 +72,16 @@ theorem IsSignedFactorization.le_of_prime_dvd_natAbs_root
     (hp : p.Prime) (hd : p ∣ (z i).natAbs) : k ≤ p :=
   h.le_of_mem_primeFactors_root i p (Nat.mem_primeFactors.mpr ⟨hp, hd, Int.natAbs_ne_zero.mpr
     (h.root_ne_zero i)⟩)
+
+/-- **The generalized Fermat relation of a signed factorization.** Index pairs with equal sums
+give `Aᵢ zᵢ^ℓ + Aₕ zₕ^ℓ = Aⱼ zⱼ^ℓ + Aₘ zₘ^ℓ`. For three indices in progression, `i + h = 2 j`,
+this is the equation `Aᵢ zᵢ^ℓ - 2 Aⱼ zⱼ^ℓ + Aₕ zₕ^ℓ = 0`. -/
+theorem IsSignedFactorization.coeff_mul_pow_add_coeff_mul_pow
+    (h : IsSignedFactorization n d k ℓ A z) {i₁ i₂ j₁ j₂ : Fin k}
+    (hs : (i₁ : ℕ) + i₂ = j₁ + j₂) :
+    (A i₁ : ℤ) * z i₁ ^ ℓ + A i₂ * z i₂ ^ ℓ = A j₁ * z j₁ ^ ℓ + A j₂ * z j₂ ^ ℓ := by
+  rw [← h.term_eq, ← h.term_eq, ← h.term_eq, ← h.term_eq]
+  exact n.progressionTerm_add_progressionTerm_of_add_eq d hs
 
 /-- Signed factorization is equivalent to the term equations with positive coefficients,
 nonzero roots, and the prime-divisor cutoff bounds on both factors. -/

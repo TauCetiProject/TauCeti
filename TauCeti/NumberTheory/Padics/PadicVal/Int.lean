@@ -11,11 +11,20 @@ import Mathlib.RingTheory.Int.Basic
 /-!
 # Integer valuations in finite products
 
-When a finite product is a perfect power and a prime divides only one factor, the exponent
-divides the valuation of that factor.
+Multiplying by an integer prime to `p` does not change the valuation at `p`. When a finite
+product is a perfect power and a prime divides only one factor, the exponent divides the valuation
+of that factor.
 -/
 
 public section
+
+/-- Multiplying by an integer prime to `p` does not change the valuation at `p`. -/
+theorem padicValInt.mul_of_not_dvd_left {p : ℕ} [Fact p.Prime] {a b : ℤ} (ha : ¬ (p : ℤ) ∣ a) :
+    padicValInt p (a * b) = padicValInt p b := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp
+  · have ha0 : a ≠ 0 := by rintro rfl; exact ha (dvd_zero _)
+    rw [padicValInt.mul ha0 hb, padicValInt.eq_zero_of_not_dvd ha, zero_add]
 
 /-- If only the factor at `i` can contribute to the valuation at a prime, that factor's
 valuation is divisible by the exponent of the perfect-power product. -/
