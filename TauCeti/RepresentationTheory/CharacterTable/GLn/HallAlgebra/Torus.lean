@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.FieldTheory.Finite.CharpolyMulLeft
 public import TauCeti.LinearAlgebra.End.MulGenerator
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
-public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal
+public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
