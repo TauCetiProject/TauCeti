@@ -45,6 +45,8 @@ to its extension.
 * `QuadraticMap.liftBaseChange_tmul`: `Q.liftBaseChange A (a ⊗ₜ m) = (a * a) • Q m`.
 * `QuadraticMap.eq_liftBaseChange_iff`: `Q.liftBaseChange A` is the unique `A`-quadratic map on
   `A ⊗[R] M` agreeing with `Q` on the pure tensors `1 ⊗ₜ m`.
+* `QuadraticMap.liftBaseChange_comp_baseChange`: extension commutes with pulling back along a
+  linear map.
 * `QuadraticMap.polarBilin_liftBaseChange`, `QuadraticMap.associated_liftBaseChange`: its polar
   form and its associated bilinear map are the extensions of those of `Q`.
 * `QuadraticMap.exists_smul_liftBaseChange_eq`: over a localization, every element of `A ⊗[R] M`
@@ -90,6 +92,13 @@ pure tensors `1 ⊗ₜ m`. -/
 theorem existsUnique_liftBaseChange (Q : QuadraticMap R M N) :
     ∃! Q' : QuadraticMap A (A ⊗[R] M) N, ∀ m, Q' (1 ⊗ₜ m) = Q m :=
   ⟨Q.liftBaseChange A, liftBaseChange_one_tmul Q, fun _ h ↦ eq_liftBaseChange_iff.mpr h⟩
+
+/-- Extending scalars commutes with pulling back along a linear map: the extension of `Q ∘ f`
+is the extension of `Q` composed with the base change of `f`. -/
+theorem liftBaseChange_comp_baseChange {M' : Type*} [AddCommGroup M'] [Module R M']
+    (Q : QuadraticMap R M N) (f : M' →ₗ[R] M) :
+    (Q.liftBaseChange A).comp (f.baseChange A) = (Q.comp f).liftBaseChange A :=
+  eq_liftBaseChange_iff.mpr fun m ↦ by simp
 
 /-- The polar form of the extension of `Q` is the extension of the polar form of `Q`. -/
 theorem polarBilin_liftBaseChange (Q : QuadraticMap R M N) :
