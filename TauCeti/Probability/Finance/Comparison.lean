@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.PDE.MaximumPrinciple.Parabolic.WholeLine
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Probability.Finance.LogSpot
 
 /-!
@@ -124,13 +125,6 @@ private theorem differentiableAt_reversed_div_cosh {C : ℝ → ℝ → ℝ}
     DifferentiableAt ℝ (fun τ' ↦ C (exp y) (T - τ') / cosh (p * y)) τ :=
   ((hdiff (exp_pos y) hτ).comp τ
     ((differentiableAt_const T).sub differentiableAt_id)).div_const _
-
-/-- The growth class `|C(s, t)| ≤ A (s ^ p + s ^ (-p))` in log-spot coordinates: the weight
-`s ^ p + s ^ (-p)` at `s = e^y` is `2 cosh (p y)`. -/
-private theorem exp_rpow_add_exp_rpow_neg (p y : ℝ) :
-    exp y ^ p + exp y ^ (-p) = 2 * cosh (p * y) := by
-  rw [← exp_mul, ← exp_mul, cosh_eq]
-  ring_nf
 
 /-- The first-order coefficient `β - a + 2 a p tanh (p y)`, `a = σ² / 2`, in weighted log-spot
 coordinates is bounded. -/
