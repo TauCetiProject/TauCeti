@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
 /-!
@@ -29,30 +30,9 @@ open Module Polynomial UniqueFactorizationMonoid Finset ComplexConjugate TauCeti
 namespace TauCeti.HallAlgebra
 variable {k : Type*} [Field k]
 
-private theorem rep_ofEnd_eq_one_iff {V : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V]
-    {g : End k V} : (ofEnd g).rep = 1 ↔ g = 1 :=
-  let ⟨e, he⟩ := ofEnd_eq_iff.1 (ofEnd_rep (ofEnd g))
-  ⟨fun h ↦ LinearMap.ext fun x ↦ by simpa [h] using (he (e.symm x)).symm,
-    fun h ↦ LinearMap.ext fun y ↦ e.injective (by simpa [h] using he y)⟩
-
-private theorem toLin'_coe_eq_one_iff {d : ℕ} (g : GL (Fin d) k) :
-    Matrix.toLin' (g : Matrix (Fin d) (Fin d) k) = 1 ↔ g = 1 :=
-  ⟨fun h ↦ Units.ext (Matrix.toLin'.injective (h.trans Matrix.mulVecLin_one.symm)),
-    fun h ↦ by subst h; simp; rfl⟩
-
 variable [Finite k]
 open scoped Classical in
 private noncomputable def idMoebius : HallAlgebra k := fun c ↦ if c.rep = 1 then moebius c else 0
-
-private theorem moebius_ofEnd_one {V : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V] :
-    moebius (ofEnd (1 : End k V)) =
-      (-1 : ℂ) ^ finrank k V * (Nat.card k : ℂ) ^ (finrank k V).choose 2 := by
-  have hz : Algebra.adjoin k {(1 : k)} = ⊤ := eq_top_iff.2 fun x _ ↦ by
-    have := (Algebra.adjoin k {(1 : k)}).smul_mem (one_mem _) x; simp_all
-  have h := moebius_ofEnd_lsmul (V := V) hz
-  rwa [(by ext; simp : Algebra.lsmul k k V (1 : k) = 1), Lagrange.eval_nodal, prod_congr rfl fun _ _
-    ↦ zero_sub _, prod_neg, card_range, prod_pow_eq_pow_sum, sum_range_id, ← Nat.choose_two_right]
-    at h
 
 open scoped Classical in
 private theorem blockAverage_idMoebius [Fintype k] (a : SimilarityClass k) {d : ℕ}
@@ -92,7 +72,7 @@ private theorem rankInner_greenTau_mul_idMoebius [Fintype k] [DecidableEq k]
   have hmul (a : SimilarityClass k) : mulAdjoint d (greenTau T P) idMoebius a *
       ((Nat.card k : ℂ) ^ d - 1) = (-1 : ℂ) ^ d * idMoebius a := by
     rw [mulAdjoint_apply, rankInner_def, expect_univ, sum_eq_single_of_mem 1 (mem_univ _)]
-    · simp only [(toLin'_coe_eq_one_iff 1).2 rfl, blockAverage_idMoebius, greenTau_eq T hP hx,
+    · simp only [Matrix.toLin'_coe_eq_one_iff.2 rfl, blockAverage_idMoebius, greenTau_eq T hP hx,
         NNRat.smul_def, NNRat.cast_inv, NNRat.cast_natCast, ← Nat.card_eq_fintype_card,
         moebius_ofEnd_one, finrank_fin_fun, smul_apply, rankPart_apply, dim_ofEnd, d, ↓reduceIte,
         map_mul, map_pow, map_neg, map_one]
@@ -112,7 +92,7 @@ private theorem rankInner_greenTau_mul_idMoebius [Fintype k] [DecidableEq k]
       have hGL0 : (Nat.card (GL (Fin d) k) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
       field_simp [hGL0]; linear_combination idMoebius a * hgc
     · exact fun g _ hg ↦ by
-        rw [blockAverage_idMoebius, ite_eq_right ((toLin'_coe_eq_one_iff g).not.2 hg), mul_zero]
+        rw [blockAverage_idMoebius, ite_eq_right (Matrix.toLin'_coe_eq_one_iff.not.2 hg), mul_zero]
   simp only [rankInner_def, expect_univ, NNRat.smul_def, NNRat.cast_inv, NNRat.cast_natCast]
   rw [mul_assoc, mul_left_comm ((-1 : ℂ) ^ d)]; refine congrArg _ ?_; rw [sum_mul, mul_sum]
   exact sum_congr rfl fun g _ ↦ by
@@ -146,25 +126,19 @@ theorem toClassFunction_labelChar_one_mul_prod {K : Type*} [Field K] [Algebra k 
         ((normalizedFactors c).map fun P ↦ (Nat.card k : ℂ) ^ P.natDegree - 1).prod =
       ∏ i ∈ range (Fintype.card n), ((Nat.card k : ℂ) ^ (i + 1) - 1) := by
   have := Fintype.ofFinite k
-  obtain ⟨u, hu⟩ := prod_normalizedFactors hc
-  have h0 : (0 : k[X]) ∉ normalizedFactors c := fun h ↦
-    (irreducible_of_normalized_factor 0 h).ne_zero rfl
-  have hdeg : ((normalizedFactors c).map natDegree).sum = c.natDegree := by
-    simpa [natDegree_mul (Multiset.prod_ne_zero h0) u.ne_zero, natDegree_eq_zero_of_isUnit u.isUnit,
-      natDegree_multiset_prod _ h0] using congrArg natDegree hu
   have h1 := rankInner_prod_greenTau_idMoebius T (normalizedFactors c) fun P hP ↦ by
     have hP' := irreducible_of_normalized_factor P hP
     obtain ⟨x, hx⟩ := (hsplits.of_dvd (map_ne_zero hc) (map_dvd _ <| dvd_of_mem_normalizedFactors
       hP)).exists_eval_eq_zero (by
       rw [degree_map_eq_of_injective (algebraMap k K).injective]; exact hP'.degree_pos.ne')
     exact ⟨hP', x, by rwa [aeval_def, ← eval_map]⟩
-  rw [hdeg, ← labelChar_apply_of_ne_zero T hc, ← hn, rankInner_def, expect_univ,
-    sum_eq_single_of_mem 1 (mem_univ _)] at h1
+  rw [sum_natDegree_normalizedFactors, ← labelChar_apply_of_ne_zero T hc, ← hn, rankInner_def,
+    expect_univ, sum_eq_single_of_mem 1 (mem_univ _)] at h1
   · have hval : ((labelChar T c).toClassFunction n).val 1 =
         labelChar T c (ofEnd (1 : End k (Fin (Fintype.card n) → k))) := by
       rw [toClassFunction_apply]; exact congrArg _ (ofEnd_eq_of_apply_eq
         (LinearEquiv.funCongrLeft k k (Fintype.equivFin n).symm) fun x ↦ by simp)
-    rw [(toLin'_coe_eq_one_iff 1).2 rfl, idMoebius, ite_eq_left (rep_ofEnd_eq_one_iff.2 rfl),
+    rw [Matrix.toLin'_coe_eq_one_iff.2 rfl, idMoebius, ite_eq_left (rep_ofEnd_eq_one_iff.2 rfl),
       moebius_ofEnd_one, finrank_fin_fun, NNRat.smul_def, NNRat.cast_inv, NNRat.cast_natCast,
       ← Nat.card_eq_fintype_card, natCard_GL_fin] at h1; replace h1 := congrArg star h1
     simp only [map_mul, map_inv₀, map_pow, map_neg, map_one, Complex.star_def, Complex.conj_conj,
@@ -176,5 +150,5 @@ theorem toClassFunction_labelChar_one_mul_prod {K : Type*} [Field K] [Algebra k 
         (Nat.one_lt_cast.2 (Finite.one_lt_card (α := k)) : (1 : ℝ) < _) i.succ_ne_zero).ne'
     rw [hval]; field_simp [Nat.cast_ne_zero.mpr (Nat.card_pos (α := k)).ne', hN0] at h1; exact h1
   · exact fun g _ hg ↦ by rw [idMoebius,
-      ite_eq_right (rep_ofEnd_eq_one_iff.not.2 ((toLin'_coe_eq_one_iff g).not.2 hg)), mul_zero]
+      ite_eq_right (rep_ofEnd_eq_one_iff.not.2 (Matrix.toLin'_coe_eq_one_iff.not.2 hg)), mul_zero]
 end TauCeti.HallAlgebra
