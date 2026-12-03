@@ -35,39 +35,23 @@ namespace TauCeti
 
 variable {X : Type*} {s : ℕ}
 
-/-- The nonnegative part of the string in decreasing grade order, regarded as column indices.
-For length `2ρ + 1` this is the ordered frame of `ρ` isotropic vectors followed by the middle
-string vector. -/
-def gradedBesselFrameIndex (X : Type*) (s : ℕ) : Fin ((s + 1) / 2) ↪ X ⊕ Fin s where
-  toFun i := .inr (i.castLE (by omega))
-  inj' i j h := Fin.castLE_injective _ (Sum.inr.inj h)
-
-/-- The nonnegative string indices are included without changing their positions. -/
-@[simp] theorem gradedBesselFrameIndex_apply (i : Fin ((s + 1) / 2)) :
-    gradedBesselFrameIndex X s i = .inr (i.castLE (by omega)) := (rfl)
-
-/-- The grade of a frame index decreases by two at each position. -/
-theorem gradedGrade_gradedBesselFrameIndex (i : Fin ((s + 1) / 2)) :
-    gradedGrade X s (gradedBesselFrameIndex X s i) = (s : ℤ) - 1 - 2 * (i : ℕ) := by
-  simp
-
 variable {𝕜 : Type*} [RCLike 𝕜] [Fintype X] [DecidableEq X] {N : 𝕜}
 
 local notation "G" => unitaryGroupOf (gradedGram X s N)
 
 /-- The Bessel frame at `y` is the family of nonnegative-grade string columns of `y⁻¹`,
 viewed as vectors with the Euclidean inner product. -/
-def besselFrameVector (y : G) (i : Fin ((s + 1) / 2)) : EuclideanSpace 𝕜 (X ⊕ Fin s) :=
+def gradedBesselFrameVector (y : G) (i : Fin ((s + 1) / 2)) : EuclideanSpace 𝕜 (X ⊕ Fin s) :=
   WithLp.toLp 2 fun a ↦ ((y⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix _ _ 𝕜) a (gradedBesselFrameIndex X s i)
 
 /-- The coordinates of a frame vector are the corresponding entries of the inverse matrix. -/
-@[simp] theorem besselFrameVector_apply (y : G) (i : Fin ((s + 1) / 2)) (a : X ⊕ Fin s) :
-    besselFrameVector y i a =
+@[simp] theorem gradedBesselFrameVector_apply (y : G) (i : Fin ((s + 1) / 2)) (a : X ⊕ Fin s) :
+    gradedBesselFrameVector y i a =
       ((y⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix _ _ 𝕜) a (gradedBesselFrameIndex X s i) := (rfl)
 
 /-- The inverse columns of the Bessel frame are linearly independent. -/
-theorem linearIndependent_besselFrameVector (y : G) :
-    LinearIndependent 𝕜 (besselFrameVector y) := by
+theorem linearIndependent_gradedBesselFrameVector (y : G) :
+    LinearIndependent 𝕜 (gradedBesselFrameVector y) := by
   let A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜 := ↑(y⁻¹ : GL (X ⊕ Fin s) 𝕜)
   have hA : LinearIndependent 𝕜 A.col :=
     Matrix.linearIndependent_col_iff_isUnit.mpr (y⁻¹ : GL (X ⊕ Fin s) 𝕜).isUnit
@@ -76,28 +60,25 @@ theorem linearIndependent_besselFrameVector (y : G) :
     (gradedBesselFrameIndex X s).injective)
 
 /-- Each column of the inverse frame is continuous in the isometry. -/
-theorem continuous_besselFrameVector (i : Fin ((s + 1) / 2)) :
-    Continuous (fun y : G ↦ besselFrameVector y i) := by
+theorem continuous_gradedBesselFrameVector (i : Fin ((s + 1) / 2)) :
+    Continuous (fun y : G ↦ gradedBesselFrameVector y i) := by
   have hval := unitaryGroupOf.continuous_val (A := gradedGram X s N)
   have hc := hval.comp (continuous_inv : Continuous (fun y : G ↦ y⁻¹))
   exact (PiLp.continuous_toLp 2 _).comp <| continuous_pi fun a ↦
     (continuous_apply _).comp ((continuous_apply a).comp hc)
 
 /-- Each unnormalized Gram–Schmidt residual varies continuously with the isometry. -/
-theorem continuous_gramSchmidt_besselFrameVector (i : Fin ((s + 1) / 2)) :
-    Continuous (fun y : G ↦ gramSchmidt 𝕜 (besselFrameVector y) i) := by
-  rw [continuous_iff_continuousAt]
-  intro y
-  rw [← continuousWithinAt_univ]
-  exact ContinuousWithinAt.gramSchmidt (v := fun j y ↦ besselFrameVector y j) i
-    (fun j _ ↦ (continuous_besselFrameVector j).continuousWithinAt)
-    ((linearIndependent_besselFrameVector y).linearIndepOn _)
+theorem continuous_gramSchmidt_gradedBesselFrameVector (i : Fin ((s + 1) / 2)) :
+    Continuous (fun y : G ↦ gramSchmidt 𝕜 (gradedBesselFrameVector y) i) :=
+  Continuous.gramSchmidt i (fun j _ ↦ continuous_gradedBesselFrameVector j)
+    (fun y ↦ (linearIndependent_gradedBesselFrameVector y).linearIndepOn _)
 
 /-- Left Bessel translation changes the frame only by adding combinations of earlier columns;
 therefore all its unnormalized Gram–Schmidt residuals are unchanged. -/
-@[simp] theorem gramSchmidt_besselFrameVector_mul_left (y : G)
+@[simp] theorem gramSchmidt_gradedBesselFrameVector_mul_left (y : G)
     (h : gradedBesselGroup X s N) :
-    gramSchmidt 𝕜 (besselFrameVector (h.val * y)) = gramSchmidt 𝕜 (besselFrameVector y) := by
+    gramSchmidt 𝕜 (gradedBesselFrameVector (h.val * y)) =
+      gramSchmidt 𝕜 (gradedBesselFrameVector y) := by
   classical
   apply gramSchmidt_eq_iff_sub_mem_span_Iio.mpr
   intro i
@@ -118,27 +99,39 @@ therefore all its unnormalized Gram–Schmidt residuals are unchanged. -/
         have hbi : b.val < i.val := by
           rw [gradedGrade_inr, gradedGrade_gradedBesselFrameIndex] at hlt
           omega
-        exact ha (mem_map.mpr ⟨⟨b, hbi.trans i.isLt⟩, mem_Iio.mpr hbi, rfl⟩)
-    simp only [e, gradedBesselFrameIndex_apply] at hi hai ⊢
+        exact ha (mem_map.mpr ⟨⟨b, hbi.trans i.isLt⟩, mem_Iio.mpr hbi, by simp [e]⟩)
+    have he : e i = Sum.inr (i.castLE (by omega)) := gradedBesselFrameIndex_apply i
+    rw [he] at hi hai ⊢
     exact (mem_gradedBesselGroup_iff.mp (inv_mem h.property)) _ _ hi hai
   -- Left translating the isometry multiplies its inverse on the right, by `B`.
-  have hdiff : besselFrameVector (h.val * y) i - besselFrameVector y i =
-      ∑ j ∈ Iio i, (B - 1) (e j) (e i) • besselFrameVector y j := by
+  have hdiff : gradedBesselFrameVector (h.val * y) i - gradedBesselFrameVector y i =
+      ∑ j ∈ Iio i, (B - 1) (e j) (e i) • gradedBesselFrameVector y j := by
     ext a
+    have htrans : gradedBesselFrameVector (h.val * y) i a = (A * B) a (e i) := by
+      rw [gradedBesselFrameVector_apply]
+      change (↑(((h.val : GL (X ⊕ Fin s) 𝕜) * (y : GL (X ⊕ Fin s) 𝕜))⁻¹) :
+        Matrix _ _ 𝕜) a (e i) = (A * B) a (e i)
+      rw [_root_.mul_inv_rev]
+      rfl
     have hsum : (A * (B - 1)) a (e i) =
-        ∑ j ∈ Iio i, A a (e j) * (B - 1) (e j) (e i) := by
-      rw [Matrix.mul_apply, ← Finset.sum_map (Iio i) e (fun j ↦ A a j * (B - 1) j (e i))]
-      exact (sum_subset (subset_univ _) fun j _ hj ↦ by rw [hzero j hj, mul_zero]).symm
+        ∑ j ∈ Iio i, (B - 1) (e j) (e i) * A a (e j) := by
+      rw [Matrix.mul_apply, ← Finset.sum_map (Iio i) e (fun j ↦ (B - 1) j (e i) * A a j)]
+      calc
+        _ = ∑ j, (B - 1) j (e i) * A a j := sum_congr rfl fun j _ ↦ mul_comm _ _
+        _ = _ := (sum_subset (subset_univ _) fun j _ hj ↦ by rw [hzero j hj, zero_mul]).symm
     rw [Matrix.mul_sub, mul_one, Matrix.sub_apply] at hsum
-    simpa [A, B, e, mul_comm, _root_.mul_inv_rev] using hsum
+    rw [PiLp.sub_apply, htrans, gradedBesselFrameVector_apply]
+    simpa only [WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, smul_eq_mul,
+      gradedBesselFrameVector_apply] using hsum
   rw [hdiff]
   exact Submodule.sum_mem _ fun j hj ↦ Submodule.smul_mem _ _
     (Submodule.subset_span (Set.mem_image_of_mem _ (mem_Iio.mp hj)))
 
 /-- The upper unitriangular coefficients expressing the inverse frame in its residuals vary
 continuously with the isometry. -/
-theorem continuous_gramSchmidtCoeffs_besselFrameVector :
-    Continuous (fun y : G ↦ gramSchmidtCoeffs (𝕜 := 𝕜) (besselFrameVector y)) :=
-  (continuous_pi continuous_besselFrameVector).gramSchmidtCoeffs linearIndependent_besselFrameVector
+theorem continuous_gramSchmidtCoeffs_gradedBesselFrameVector :
+    Continuous (fun y : G ↦ gramSchmidtCoeffs (𝕜 := 𝕜) (gradedBesselFrameVector y)) :=
+  (continuous_pi continuous_gradedBesselFrameVector).gramSchmidtCoeffs
+    linearIndependent_gradedBesselFrameVector
 
 end TauCeti

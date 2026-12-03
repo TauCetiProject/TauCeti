@@ -62,21 +62,46 @@ end InnerProductSpace
 
 open InnerProductSpace
 
+section Continuity
+
+variable {𝕜 E ι Y : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [LinearOrder ι] [LocallyFiniteOrderBot ι] [TopologicalSpace Y] {f : Y → ι → E}
+  {s : Set Y} {x : Y}
+
+/-- The Gram–Schmidt coefficient matrix is continuous within a set at a parameter where the
+input family is continuous within the set and linearly independent. -/
+theorem ContinuousWithinAt.gramSchmidtCoeffs (hf : ContinuousWithinAt f s x)
+    (hind : LinearIndependent 𝕜 (f x)) :
+    ContinuousWithinAt (fun y ↦ gramSchmidtCoeffs (𝕜 := 𝕜) (f y)) s x := by
+  have hv := continuousWithinAt_pi.mp hf
+  refine continuousWithinAt_pi.mpr fun j ↦ continuousWithinAt_pi.mpr fun i ↦ ?_
+  simp only [gramSchmidtCoeffs_apply]
+  have hj := ContinuousWithinAt.gramSchmidt (v := fun i y ↦ f y i) j
+    (fun i _ ↦ hv i) (hind.linearIndepOn (Set.Iio j))
+  have hn : ContinuousWithinAt
+      (fun y ↦ (‖InnerProductSpace.gramSchmidt 𝕜 (f y) j‖ : 𝕜)) s x :=
+    RCLike.continuous_ofReal.continuousAt.comp_continuousWithinAt hj.norm
+  exact (hj.inner (hv i)).div (hn.pow _) (pow_ne_zero _ (by simp [gramSchmidt_ne_zero j hind]))
+
+/-- The Gram–Schmidt coefficient matrix is continuous at a parameter where the input family
+is continuous and linearly independent. -/
+theorem ContinuousAt.gramSchmidtCoeffs (hf : ContinuousAt f x)
+    (hind : LinearIndependent 𝕜 (f x)) :
+    ContinuousAt (fun y ↦ gramSchmidtCoeffs (𝕜 := 𝕜) (f y)) x := by
+  rw [← continuousWithinAt_univ] at hf ⊢
+  exact hf.gramSchmidtCoeffs hind
+
+/-- The Gram–Schmidt coefficient matrix is continuous on a set where the input family is
+continuous and pointwise linearly independent. -/
+theorem ContinuousOn.gramSchmidtCoeffs (hf : ContinuousOn f s)
+    (hind : ∀ y ∈ s, LinearIndependent 𝕜 (f y)) :
+    ContinuousOn (fun y ↦ gramSchmidtCoeffs (𝕜 := 𝕜) (f y)) s :=
+  fun y hy ↦ (hf y hy).gramSchmidtCoeffs (hind y hy)
+
 /-- The Gram–Schmidt coefficient matrix depends continuously on a continuous family of
 linearly independent inputs. This uses the entrywise topology on matrices. -/
-theorem Continuous.gramSchmidtCoeffs {𝕜 E ι Y : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
-    [InnerProductSpace 𝕜 E] [LinearOrder ι] [LocallyFiniteOrderBot ι] [TopologicalSpace Y]
-    {f : Y → ι → E} (hf : Continuous f) (hind : ∀ y, LinearIndependent 𝕜 (f y)) :
-    Continuous (fun y ↦ gramSchmidtCoeffs (𝕜 := 𝕜) (f y)) := by
-  have hv := continuous_pi_iff.mp hf
-  refine continuous_pi fun j ↦ continuous_pi fun i ↦ ?_
-  simp only [gramSchmidtCoeffs_apply]
-  have hj : Continuous (fun y ↦ gramSchmidt 𝕜 (f y) j) := by
-    rw [continuous_iff_continuousAt]
-    intro y
-    rw [← continuousWithinAt_univ]
-    exact ContinuousWithinAt.gramSchmidt (v := fun i y ↦ f y i) j
-      (fun i _ ↦ (hv i).continuousWithinAt) ((hind y).linearIndepOn _)
-  refine (hj.inner (hv i)).div ((RCLike.continuous_ofReal.comp hj.norm).pow _) ?_
-  intro y
-  exact pow_ne_zero _ (by simp [gramSchmidt_ne_zero j (hind y)])
+theorem Continuous.gramSchmidtCoeffs (hf : Continuous f) (hind : ∀ y, LinearIndependent 𝕜 (f y)) :
+    Continuous (fun y ↦ gramSchmidtCoeffs (𝕜 := 𝕜) (f y)) :=
+  continuous_iff_continuousAt.mpr fun y ↦ hf.continuousAt.gramSchmidtCoeffs (hind y)
+
+end Continuity
