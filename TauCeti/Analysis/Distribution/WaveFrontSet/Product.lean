@@ -134,8 +134,9 @@ wherever both factors are (`Distribution.singularSupport_product_subset`).
 * `Distribution.cutoffProduct_comm`, `Distribution.product_comm`: commutativity.
 * `Distribution.dsupport_product_subset`: the support lies in `supp S ∩ supp T`.
 * `Distribution.product_apply_of_apply_eq_integral_right`,
-  `Distribution.product_apply_of_apply_eq_integral_left`: the product with a smooth function is
-  multiplication by that function.
+  `Distribution.product_apply_of_apply_eq_integral_left`, `Distribution.ofFun_product`,
+  `Distribution.product_ofFun`: the product with a smooth function is multiplication by that
+  function.
 * `Distribution.waveFrontSet_product_subset`: Hörmander's pointwise bound for the wave front set
   of the product.
 * `Distribution.singularSupport_product_subset`: the singular support of `S T` lies in the union
@@ -1201,6 +1202,27 @@ theorem product_apply_of_apply_eq_integral_left (h : ∀ x, NoOppositeCovectorsO
   by_cases hx : x ∈ tsupport ψ
   · simp [hχ, hφ1.self_of_nhdsSet x hx]
   · simp [hχ, image_eq_zero_of_notMem_tsupport hx]
+
+/-- **The product with a smooth function, on the left, in closed form.** The product of the
+function `g`, real and smooth on `Ω`, with a distribution `T` is the multiple `g T` of `T`. -/
+theorem ofFun_product {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g Ω)
+    (h : ∀ x, NoOppositeCovectorsOn (ofFun Ω (fun y ↦ (g y : ℂ)) volume ⊤) T {x}) :
+    (ofFun Ω (fun y ↦ (g y : ℂ)) volume ⊤).product T h = smulLeftCLMOfContDiffOn hg T := by
+  have hgc : ContDiffOn ℝ ∞ (fun y ↦ (g y : ℂ)) Ω := ofRealCLM.contDiff.comp_contDiffOn hg
+  ext ψ
+  rw [product_apply_of_apply_eq_integral_left h Ω.isOpen hgc
+      (fun χ _ ↦ ofFun_apply (hgc.continuousOn.locallyIntegrableOn Ω.isOpen.measurableSet))
+      ψ.tsupport_subset (χ := postcompCLM (𝕜 := ℝ) ofRealCLM
+        (TestFunction.smulLeftCLMOfContDiffOn hg ψ))
+        fun x ↦ by simp [TestFunction.smulLeftCLMOfContDiffOn_apply, mul_comm],
+    complexPairing_postcompCLM_ofRealCLM, smulLeftCLMOfContDiffOn_apply]
+
+/-- **The product with a smooth function, on the right, in closed form.** The product of a
+distribution `T` with the function `g`, real and smooth on `Ω`, is the multiple `g T` of `T`. -/
+theorem product_ofFun {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g Ω)
+    (h : ∀ x, NoOppositeCovectorsOn T (ofFun Ω (fun y ↦ (g y : ℂ)) volume ⊤) {x}) :
+    T.product (ofFun Ω (fun y ↦ (g y : ℂ)) volume ⊤) h = smulLeftCLMOfContDiffOn hg T := by
+  rw [← product_comm h, ofFun_product hg]
 
 /-! ### The wave front set of the product -/
 
