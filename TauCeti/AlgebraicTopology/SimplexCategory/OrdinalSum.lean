@@ -246,3 +246,18 @@ lemma ordinalSumLeftObj_assoc (X : SimplexCategory) (A B : AugmentedSimplexCateg
   simp [Nat.add_assoc]
 
 end SimplexCategory
+
+namespace AugmentedSimplexCategory
+
+/-- Left ordinal sum with a sum is the composite of the two left-sum functors,
+with the right summand applied first. This is an equality of functors. -/
+lemma tensorLeft_tensor (X Y : AugmentedSimplexCategory) :
+    tensorLeft (X ⊗ Y) = tensorLeft Y ⋙ tensorLeft X := by
+  refine Functor.ext_of_iso (tensorLeftTensor X Y) (fun Z ↦ ?_) (fun Z ↦ ?_)
+  · cases X <;> cases Y <;> cases Z
+    all_goals simp [tensorLeft, curriedTensor, MonoidalCategoryStruct.tensorObj,
+      tensorObj, tensorObjOf, Nat.add_assoc]
+    omega
+  · cases X <;> cases Y <;> cases Z <;> rfl
+
+end AugmentedSimplexCategory
