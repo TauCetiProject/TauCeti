@@ -6,6 +6,7 @@ Authors: Chris Birkbeck
 module
 
 public import Mathlib.Algebra.Algebra.Rat
+public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
@@ -302,6 +303,17 @@ theorem isPrimitive_smul_iff (g : SpecialLinearGroup m ℤ) (A : FixedDetMatrix 
 end ToGL
 
 /-! ### Primitive representatives -/
+
+/-- Every two by two integral matrix of squarefree determinant is primitive: a common
+scalar factor of the entries would contribute its square to the determinant. -/
+theorem isPrimitive_of_squarefree (hn : Squarefree n) (A : FixedDetMatrix (Fin 2) ℤ n) :
+    TauCeti.IsPrimitive A.val := by
+  have hA : A.val ≠ 0 := fun h ↦ hn.ne_zero (by simpa [h] using A.property.symm)
+  obtain ⟨d, B, hd, hB, heq⟩ := TauCeti.exists_eq_zsmul_isPrimitive hA
+  have hunit : IsUnit d := hn d ⟨B.det, by
+    simpa only [heq, Matrix.det_smul, Fintype.card_fin, sq] using A.property.symm⟩
+  have hd1 := (Int.isUnit_iff.mp hunit).resolve_right (by omega)
+  simpa [heq, hd1] using hB
 
 open scoped Classical in
 /-- The primitive matrices among the upper-triangular representatives `reps n`: the matrices
