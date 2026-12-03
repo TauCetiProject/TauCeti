@@ -43,7 +43,9 @@ variable {𝕜 X Y I : Type*} [NormedRing 𝕜] [NormedSpace ℝ 𝕜] [Measurab
 
 /-- A finite family of kernels `k i : X → Y → 𝕜` is an `L²` contraction for `(m, μ, n)` when
 `∫⁻ x, ∑ i, ‖∫ y, φ y * k i x y ∂μ‖ₑ ^ 2 ∂m ≤ ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂n` for every bounded measurable
-`φ : Y → 𝕜`. -/
+`φ : Y → 𝕜`. Note that Lean's Bochner integral defaults to `0` when `y ↦ φ y * k i x y` is not
+`μ`-integrable, so this predicate is only meaningful for `μ`-integrable kernels (as assumed via
+`hi` in `IsL2Contraction.prod` and `IsL2Contraction.pi`). -/
 def IsL2Contraction (m : Measure X) (μ n : Measure Y) (k : I → X → Y → 𝕜) : Prop :=
   ∀ (φ : Y → 𝕜) (C : ℝ), Measurable φ → (∀ y : Y, ‖φ y‖ ≤ C) →
     ∫⁻ x : X, ∑ i : I, ‖∫ y : Y, φ y * k i x y ∂μ‖ₑ ^ 2 ∂m ≤ ∫⁻ y : Y, ‖φ y‖ₑ ^ 2 ∂n
@@ -153,9 +155,12 @@ private theorem IsL2Contraction.pi_fin {N : ℕ} {X Y I : Fin N → Type*}
         (f := fun p : (∀ j : Fin N, X j.succ) × (∀ j : Fin N, Y j.succ) ↦ (p.1 j, p.2 j))
         (((measurable_pi_apply j).comp measurable_fst).prodMk
           ((measurable_pi_apply j).comp measurable_snd))
-    exact .of_comp_equiv (Fin.consEquiv I) (measurePreserving_piFinSuccAbove m 0).symm
+    exact .of_comp_equiv (Fin.insertNthEquiv I 0) (measurePreserving_piFinSuccAbove m 0).symm
       (measurePreserving_piFinSuccAbove μ 0).symm (measurePreserving_piFinSuccAbove n 0).symm
-      (fun i x y ↦ by rw [Fin.prod_univ_succ]; rfl) -- defeq via `Fin.consEquiv`/`piFinSuccAbove`
+      (fun i x y ↦ by
+        simp only [Fin.prod_univ_succ, MeasurableEquiv.piFinSuccAbove_symm_apply,
+          Fin.insertNthEquiv_apply, Fin.insertNth_apply_same, ← Fin.succAbove_zero,
+          Fin.insertNth_apply_succAbove, k'])
       ((h 0).prod (hk 0) hk' (hi 0) (fun i x ↦ Integrable.fintype_prod_dep
         (μ := fun j : Fin N ↦ μ j.succ) fun j ↦ hi j.succ (i j) (x j))
         (ih (fun j ↦ hk j.succ) (fun j ↦ hi j.succ) fun j ↦ h j.succ))
@@ -173,7 +178,8 @@ theorem IsL2Contraction.pi {ι : Type*} [Fintype ι] [DecidableEq ι] {X Y I : �
   let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
   exact .of_comp_equiv (e.piCongrLeft I) (measurePreserving_piCongrLeft m e)
     (measurePreserving_piCongrLeft μ e) (measurePreserving_piCongrLeft n e)
-    (fun i x y ↦ by simp [← e.prod_comp, MeasurableEquiv.piCongrLeft])
+    (fun i x y ↦ by
+      simp_rw [← e.prod_comp, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply])
     (pi_fin (fun j ↦ hk (e j)) (fun j ↦ hi (e j)) fun j ↦ h (e j))
 end Pi
 end TauCeti
