@@ -287,7 +287,7 @@ theorem dimVector_intervalRep :
   simp only [dimVector_apply, finrank_intervalRep_obj]
 
 /-- The integral dimension vector of an interval representation is its support indicator. -/
-theorem cast_dimVector_intervalRep :
+theorem intCast_dimVector_intervalRep :
     ((↑) ∘ dimVector (intervalRep k a b) : LineQuiver n → ℤ) = (Set.Icc a b).indicator 1 := by
   funext i
   simp [dimVector_intervalRep, Set.indicator_apply]
