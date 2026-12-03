@@ -20,8 +20,8 @@ on the "boundary circle" `|t| = 1⁻` with no convergence condition inside: unli
 the negative tail only tends to zero, with no exponential decay, so the series need not converge on
 any annulus `r < |t| < 1` and `E` is not a ring of functions on an annulus. Its subring
 `O_E` consists of the series with coefficients in the closed unit ball. For a complete discretely
-valued field, `E` is a field with valuation ring `O_E` and residue field the Laurent series over
-the residue field; that structure is not constructed here.
+valued field, `E` is a field with valuation ring `O_E` (`TauCeti.RingTheory.Robba.Amice.Field`);
+its residue field, the Laurent series over the residue field, is not constructed here.
 
 The bounded Robba ring embeds in `E` (`TauCeti.RobbaRing.boundedToAmice`): the coefficients of a
 series converging on an annulus `r < |t| < 1` tend to zero at `-∞`. Its image consists exactly of
