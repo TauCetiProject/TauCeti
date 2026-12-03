@@ -472,6 +472,21 @@ theorem map_comap_range_mfderiv (hFx : (mfderiv I I₁ F (f y)).IsInvertible)
   ext w
   simp [mfderiv_comp y hFd hf, LinearEquiv.eq_symm_apply]
 
+omit [CompleteSpace E] [IsManifold I 2 M] [CompleteSpace E₁] [IsManifold I₁ 2 M₁] in
+/-- If the tangent image of `f` at `y` meets `D (f y)` only in zero, and `dF_(f y)` is invertible
+with inverse mapping `D₁ (F (f y))` into `D (f y)`, then the tangent image of `F ∘ f` at `y` meets
+`D₁ (F (f y))` only in zero. -/
+theorem disjoint_range_mfderiv_comp (hFx : (mfderiv I I₁ F (f y)).IsInvertible)
+    (hFD' : ∀ v ∈ D₁ (F (f y)), (mfderiv I I₁ F (f y)).inverse v ∈ D (f y))
+    (hFd : MDifferentiableAt I I₁ F (f y)) (hf : MDifferentiableAt J I f y)
+    (h : Disjoint (LinearMap.range (mfderiv J I f y).toLinearMap) (D (f y))) :
+    Disjoint (LinearMap.range (mfderiv J I₁ (F ∘ f) y).toLinearMap) (D₁ ((F ∘ f) y)) := by
+  rw [Submodule.disjoint_def] at h ⊢
+  rintro _ ⟨w, rfl⟩ hw
+  rw [mfderiv_comp y hFd hf] at hw ⊢
+  have := h _ ⟨w, rfl⟩ (hFx.inverse_apply_self (mfderiv J I f y w) ▸ hFD' _ hw)
+  simp_all
+
 /-- The restriction of `dF` to `D x ≃ D₁ (F x)` carries the Levi form of `D` to that of `D₁`, up to
 the map of quotients induced by `dF`. -/
 private theorem distributionLeviForm_ofSubmodules_ofBijective {n : ℕ∞ω} {x : M}
@@ -637,11 +652,11 @@ theorem mfderiv_mem_leviOrthogonal {n : ℕ∞ω} (hD : IsContMDiffDistribution 
   exact ⟨_, Submodule.mem_map_of_mem hw, by simp⟩
 
 /-- **The identification of the conformal symplectic normal space of a point with the hyperplane is
-natural.** If the tangent images of `f` at `y` and of `F ∘ f` at `y` meet `D (f y)` and
-`D₁ (F (f y))` trivially, as they do when `N` is a point, then through the identifications of the
-conformal symplectic normal spaces with `D (f y)` and `D₁ (F (f y))`
-(`TauCeti.conformalSymplecticNormalEquivOfDisjoint`), the isomorphism induced by `F` is the
-differential `dF_(f y)`. -/
+natural.** If the tangent image of `f` at `y` meets `D (f y)` trivially, as it does when `N` is a
+point, then so does that of `F ∘ f` with `D₁ (F (f y))` (`TauCeti.disjoint_range_mfderiv_comp`).
+Through the identifications of the conformal symplectic normal spaces with `D (f y)` and
+`D₁ (F (f y))` (`TauCeti.conformalSymplecticNormalEquivOfDisjoint`), the isomorphism induced by
+`F` is the differential `dF_(f y)`. -/
 theorem coe_conformalSymplecticNormalEquivOfDisjoint_conformalSymplecticNormalEquiv {n : ℕ∞ω}
     (hD : IsContMDiffDistribution I 1 k D) (hD₁ : IsContMDiffDistribution I₁ 1 k₁ D₁)
     (hF : ContMDiffAt I I₁ n F (f y)) (hn : 2 ≤ n) (hFx : (mfderiv I I₁ F (f y)).IsInvertible)
@@ -649,9 +664,9 @@ theorem coe_conformalSymplecticNormalEquivOfDisjoint_conformalSymplecticNormalEq
     (hFD' : ∀ᶠ z in 𝓝 (f y), ∀ v ∈ D₁ (F z), (mfderiv I I₁ F z).inverse v ∈ D z)
     (hf : MDifferentiableAt J I f y)
     (h : Disjoint (LinearMap.range (mfderiv J I f y).toLinearMap) (D (f y)))
-    (h₁ : Disjoint (LinearMap.range (mfderiv J I₁ (F ∘ f) y).toLinearMap) (D₁ ((F ∘ f) y)))
     (a : ConformalSymplecticNormal J D f y) :
-    ((conformalSymplecticNormalEquivOfDisjoint h₁
+    ((conformalSymplecticNormalEquivOfDisjoint (disjoint_range_mfderiv_comp hFx hFD'.self_of_nhds
+        (hF.mdifferentiableAt (two_pos.trans_le hn).ne') hf h)
         (conformalSymplecticNormalEquiv J D f y hD hD₁ hF hn hFx hFD hFD' hf a) :
           D₁ ((F ∘ f) y)) : TangentSpace I₁ ((F ∘ f) y)) =
       mfderiv I I₁ F (f y) (conformalSymplecticNormalEquivOfDisjoint h a : D (f y)) := by
@@ -660,7 +675,8 @@ theorem coe_conformalSymplecticNormalEquivOfDisjoint_conformalSymplecticNormalEq
     have hu : (⟨_, hFD _ (u : D (f y)).property⟩ : D₁ ((F ∘ f) y)) ∈
         ((LinearMap.range (mfderiv J I₁ (F ∘ f) y).toLinearMap).comap
           (D₁ ((F ∘ f) y)).subtype).orthogonalBilin (distributionLeviForm D₁ ((F ∘ f) y)) := by
-      rw [comap_range_mfderiv_eq_bot h₁, Submodule.orthogonalBilin_bot]
+      rw [comap_range_mfderiv_eq_bot (disjoint_range_mfderiv_comp hFx hFD'.self_of_nhds
+        (hF.mdifferentiableAt (two_pos.trans_le hn).ne') hf h), Submodule.orthogonalBilin_bot]
       exact Submodule.mem_top
     rw [conformalSymplecticNormalEquiv_mk hD hD₁ hF hn hFx hFD hFD' hf u ⟨_, hu⟩ rfl]
     simp

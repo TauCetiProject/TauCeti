@@ -267,9 +267,8 @@ theorem IsRefl.symplecticNormalForm_eq_of_disjoint (hB : B.IsRefl)
 /-- **The symplectic normal space of the zero subspace is the whole space.** For `W = 0`, the
 quotient `W^⊥ ⧸ (W ∩ W^⊥)` is `V`, `[u] ↦ u`. -/
 def symplecticNormalEquivOfEqBot (hW : W = ⊥) : SymplecticNormal B W ≃ₗ[K] V :=
-  have hW' : W.orthogonalBilin B = ⊤ := hW ▸ Submodule.orthogonalBilin_bot
   (symplecticNormalEquivOfDisjoint (hW ▸ disjoint_bot_left)).trans
-    ((LinearEquiv.ofEq _ _ hW').trans Submodule.topEquiv)
+    (LinearEquiv.ofTop _ (hW ▸ Submodule.orthogonalBilin_bot))
 
 /-- For `W = 0`, the identification of the symplectic normal space with `V` sends the class of
 `u` to `u`. -/
@@ -290,11 +289,9 @@ theorem symplecticNormalEquivOfEqBot_symm_apply (hW : W = ⊥) (v : V) :
 theorem IsRefl.symplecticNormalForm_eq_of_eq_bot (hB : B.IsRefl) (hW : W = ⊥)
     (x y : SymplecticNormal B W) :
     hB.symplecticNormalForm W x y =
-      B (symplecticNormalEquivOfEqBot hW x) (symplecticNormalEquivOfEqBot hW y) := by
-  induction x using Submodule.Quotient.induction_on with
-  | H u =>
-    induction y using Submodule.Quotient.induction_on with
-    | H v => simp
+      B (symplecticNormalEquivOfEqBot hW x) (symplecticNormalEquivOfEqBot hW y) :=
+  -- `LinearEquiv.ofTop` leaves the underlying vector unchanged, by definition.
+  hB.symplecticNormalForm_eq_of_disjoint (hW ▸ disjoint_bot_left) x y
 
 end Disjoint
 
