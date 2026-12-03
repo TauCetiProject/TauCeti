@@ -471,7 +471,7 @@ private theorem eLpNorm_max_const_sub_le_of_convex (hpstar : pstar ≠ ∞)
     filter_upwards [ae_restrict_of_ae_restrict_of_subset hS (W1p.value_neg_ae u), huS] with x hx hxm
     rw [hx, Pi.neg_apply]
     exact neg_le_neg hxm)
-  rw [W1p.gradient_neg, eNorm_neg] at h
+  rw [map_neg, eNorm_neg] at h
   refine (le_of_eq (eLpNorm_congr_ae ?_)).trans h
   filter_upwards [W1p.value_neg_ae u] with x hx
   rw [hx, Pi.neg_apply, sub_neg_eq_add, neg_add_eq_sub]

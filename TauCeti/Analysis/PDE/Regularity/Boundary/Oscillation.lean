@@ -124,12 +124,12 @@ private theorem mul_indicator_le_matrixBilinearForm_gradient
           (W1p.gradient u x) := by
   set up := W1p.posPart (p := 2) (mu := mu) (Omega := Omega) (by norm_num) u
   have hsmul : ⇑(W1p.gradient (ε • v)) =ᵐ[mu.restrict Omega] ε • ⇑(W1p.gradient v) := by
-    rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+    rw [map_smul]
     exact Lp.coeFn_smul _ _
   have hgsub (w₁ w₂ : W1p mu Omega 2) :
       ⇑(W1p.gradient (w₁ - w₂)) =ᵐ[mu.restrict Omega]
         ⇑(W1p.gradient w₁) - ⇑(W1p.gradient w₂) := by
-    rw [W1p.gradient_sub]
+    rw [map_sub]
     exact Lp.coeFn_sub _ _
   filter_upwards [hgsub up (W1p.posPart (by norm_num) (up - ε • v)),
     hgsub up (ε • v), hsmul, W1p.gradient_posPart_ae (by norm_num) u,

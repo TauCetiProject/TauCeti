@@ -31,7 +31,7 @@ mean zero and vanishing gradient, so the least Rayleigh quotient `‖∇u‖² /
 
 The multiplicity of `0` is exactly `2`. The Neumann Laplacian `-Δ_∅` has a kernel of dimension
 `2`, and `Ω` has the Rellich property, being the union of two intervals that each have it
-(`TauCeti.W1p.isCompactOperator_valueL_sup`), so in the min–max sequence
+(`TauCeti.W1p.isCompactOperator_value_sup`), so in the min–max sequence
 `λ₀ = λ₁ = 0 < λ₂`.
 
 ## Main declarations
@@ -163,10 +163,10 @@ instance instFiniteConnectedComponentsTwoIntervals :
 
 /-- **The kernel of the weak gradient on `(0, 1) ∪ (2, 3)` has dimension `2`.** -/
 theorem finrank_ker_gradientL_twoIntervals {p : ℝ≥0∞} [Fact (1 ≤ p)] :
-    finrank ℝ (LinearMap.ker (W1p.gradientL : W1p volume twoIntervals p →L[ℝ]
+    finrank ℝ (LinearMap.ker (W1p.gradient : W1p volume twoIntervals p →L[ℝ]
         Lp (EuclideanSpace ℝ (Fin 1)) p
           (volume.restrict (twoIntervals : Set (EuclideanSpace ℝ (Fin 1))))).toLinearMap) = 2 := by
-  rw [W1p.finrank_ker_gradientL, card_connectedComponents_twoIntervals]
+  rw [W1p.finrank_ker_gradient, card_connectedComponents_twoIntervals]
 
 /-- **The Neumann kernel on `(0, 1) ∪ (2, 3)`.** A function `u ∈ H¹(Ω)` satisfies
 `∫_Ω u' v' = 0` for every `v ∈ H¹(Ω)` exactly when it is almost everywhere a combination
@@ -255,12 +255,12 @@ private theorem unitBump_eq_zero {c : ℝ} {x : EuclideanSpace ℝ (Fin 1)} (hx 
 /-- **On `(0, 1) ∪ (2, 3)` the functions of vanishing gradient lie in `H¹_∅(Ω)`.** Such a function
 is `a 1_{(0,1)} + b 1_{(2,3)}`, which agrees on `Ω` with a combination of two smooth bumps. -/
 theorem ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals :
-    LinearMap.ker (W1p.gradientL : W1p volume twoIntervals 2 →L[ℝ]
+    LinearMap.ker (W1p.gradient : W1p volume twoIntervals 2 →L[ℝ]
         Lp (EuclideanSpace ℝ (Fin 1)) 2
           (volume.restrict (twoIntervals : Set (EuclideanSpace ℝ (Fin 1))))).toLinearMap ≤
       (w1pVanishingOnSubmodule volume twoIntervals 2 ∅).toSubmodule := by
   intro u hu
-  have hgrad : W1p.gradient u = 0 := by simpa [W1p.gradientL_apply] using hu
+  have hgrad : W1p.gradient u = 0 := by simpa using hu
   obtain ⟨a, b, hab⟩ := (forall_energyFormH1_eq_zero_iff_twoIntervals u).1 fun v => by
     rw [PDE.energyFormH1_one_zero_zero_eq_inner, hgrad, inner_zero_left]
   refine W1p.mem_w1pVanishingOnSubmodule_of_locallyLipschitz (G := fun x =>
@@ -304,12 +304,12 @@ nonempty connected domain of finite measure with the Rellich property, `λ₁(�
 (`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`). -/
 theorem mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero {k : ℕ} (hk : k ≤ 1) :
     PDE.mixedEigenvalue volume twoIntervals ∅ (fun _ => 1) 0 0 k = 0 := by
-  let G := (W1p.gradientL : W1p volume twoIntervals 2 →L[ℝ] Lp (EuclideanSpace ℝ (Fin 1)) 2
+  let G := (W1p.gradient : W1p volume twoIntervals 2 →L[ℝ] Lp (EuclideanSpace ℝ (Fin 1)) 2
     (volume.restrict (twoIntervals : Set (EuclideanSpace ℝ (Fin 1))))).toLinearMap
   let W : Submodule ℝ (W1pVanishingOn volume twoIntervals 2 ∅) :=
     (LinearMap.ker G).comap (W1pVanishingOn volume twoIntervals 2 ∅).subtype
   refine PDE.mixedEigenvalue_laplacian_eq_zero_of_le_finrank W (fun v hv => ?_) ?_
-  · simpa [W, G, W1p.gradientL_apply] using hv
+  · simpa [W, G] using hv
   · rw [← (Submodule.equivMapOfInjective _ W1pVanishingOn.valueL_injective W).finrank_eq,
       (Submodule.comapSubtypeEquivOfLe
         ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals).finrank_eq,
@@ -321,8 +321,8 @@ theorem mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero {k : ℕ} (hk : k �
 /-- **Rellich compactness on `(0, 1) ∪ (2, 3)`.** For `1 ≤ p ≤ ∞` the value map
 `W^{1,p}(Ω) → Lᵖ(Ω)` is compact, since it is compact on each of the two intervals. -/
 theorem isCompactOperator_valueL_twoIntervals {p : ℝ≥0∞} [Fact (1 ≤ p)] :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := twoIntervals) (p := p)) :=
-  W1p.isCompactOperator_valueL_sup PDE.isCompactOperator_valueL_intervalDomain
+    IsCompactOperator (W1p.value (mu := volume) (Omega := twoIntervals) (p := p)) :=
+  W1p.isCompactOperator_value_sup PDE.isCompactOperator_valueL_intervalDomain
     PDE.isCompactOperator_valueL_intervalDomain
 
 /-- **On `(0, 1) ∪ (2, 3)` with `Γ = ∅` the mixed eigenvalues of `-Δ` from `λ₂` on are

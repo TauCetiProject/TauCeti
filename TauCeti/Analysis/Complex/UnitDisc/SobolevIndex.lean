@@ -76,8 +76,8 @@ private def imaginaryL : X →L[ℝ] H :=
 /-- The conjugate Wirtinger derivative of a real-trace Sobolev section, with the standard
 factor `1 / 2`. -/
 def sobolevConjWirtingerDerivL : X →L[ℝ] Lp ℂ 2 μ :=
-  (2 : ℝ)⁻¹ • (W1p.gradientL.comp (ContinuousLinearMap.fst ℝ H (W1p0 volume D 2)) +
-    (rotate.compLpL 2 μ).comp (W1p.gradientL.comp imaginaryL))
+  (2 : ℝ)⁻¹ • (W1p.gradient.comp (ContinuousLinearMap.fst ℝ H (W1p0 volume D 2)) +
+    (rotate.compLpL 2 μ).comp (W1p.gradient.comp imaginaryL))
 
 private theorem rotate_apply (z : ℂ) : rotate z = Complex.I * z := by
   rw [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
@@ -215,7 +215,7 @@ private theorem isClosed_range_sobolevConjWirtingerDerivL :
       simp only [mean, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst', map_sub,
         W1p.integralL_const, c, mul_div_cancel₀ _ disc_realVolume_ne_zero, sub_self]
     refine ⟨⟨_, LinearMap.mem_ker.mpr hc⟩, ?_⟩
-    simp [sobolevConjWirtingerDerivL_apply, W1p.gradient_sub]
+    simp [sobolevConjWirtingerDerivL_apply, map_sub]
   · rintro ⟨u, rfl⟩
     exact ⟨u, rfl⟩
 

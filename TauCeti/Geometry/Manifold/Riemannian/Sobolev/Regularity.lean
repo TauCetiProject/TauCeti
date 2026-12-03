@@ -1337,7 +1337,7 @@ theorem exists_norm_wkp_le_of_dirichletForm_add_eq {V : M → ℝ} (hV : Continu
   -- The chart reading on `U` factors through `W^{2,2}(U)` by interior regularity, so by the closed
   -- graph theorem the factorization is bounded.
   let F : S →L[ℝ] Lp ℝ 2 (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (finrank ℝ E))))) :=
-    W1p.valueL.comp ((W1p.restrictL hUΩ').comp
+    W1p.value.comp ((W1p.restrictL hUΩ').comp
       (d.T.comp ((ContinuousLinearMap.fst ℝ _ _).comp S.subtypeL)))
   have hF (q : S) : (F q : _ → ℝ) =ᵐ[volume.restrict (U : Set _)]
       fun y ↦ toLp q.val.1 (chartInvMap (I := I) p y) := by

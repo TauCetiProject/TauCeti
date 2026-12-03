@@ -565,7 +565,7 @@ theorem norm_gradient_schwarzRearrangementNorm_le (u : W1p mu ⊤ 1) :
     W1p.gradient_posPart_ae ENNReal.one_ne_top u,
     W1p.gradient_posPart_ae ENNReal.one_ne_top (-u),
     W1p.value_neg_ae u, Lp.coeFn_neg (W1p.gradient u)] with x hadd hp1 hp2 hvneg hgneg
-  rw [W1p.gradient_add, hadd, Pi.add_apply, hp1, hp2]
+  rw [map_add, hadd, Pi.add_apply, hp1, hp2]
   by_cases hxpos : (0 : ℝ) < W1p.value u x
   · have hxneg : ¬ (0 : ℝ) < W1p.value (-u) x := by
       rw [hvneg, Pi.neg_apply]
@@ -573,7 +573,7 @@ theorem norm_gradient_schwarzRearrangementNorm_le (u : W1p mu ⊤ 1) :
     rw [indicator_of_mem hxpos, indicator_of_notMem hxneg, add_zero]
   · rw [indicator_of_notMem hxpos, zero_add]
     refine (norm_indicator_le_norm_self _ _).trans_eq ?_
-    rw [W1p.gradient_neg, hgneg, Pi.neg_apply, norm_neg]
+    rw [map_neg, hgneg, Pi.neg_apply, norm_neg]
 
 /-- **Signed `W^{1,1}` Pólya–Szegő inequality, Bochner integral form.** -/
 theorem integral_norm_gradient_schwarzRearrangementNorm_le (u : W1p mu ⊤ 1) :

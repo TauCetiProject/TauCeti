@@ -790,9 +790,9 @@ private theorem integral_add_integral_eq_of_isWeakSolution {q : ℝ≥0∞} [Fac
         ∫ x, κ * W1p.value u x * W1p.value w x ∂volume := by
     refine ((hell.transpose.continuous_energyFormIntegral_jetField_left (Omega := ⊤) (p := q)
       (q := p) ((continuous_id.matrix_transpose).comp_aestronglyMeasurable ha.restrict) u).add
-      ((hκu.innerLpCLM ℝ (q' := q)).comp W1p.valueL).continuous).congr fun w => ?_
+      ((hκu.innerLpCLM ℝ (q' := q)).comp W1p.value).continuous).congr fun w => ?_
     rw [Pi.add_apply, energyFormIntegral_zero_zero_eq_integral, ContinuousLinearMap.comp_apply,
-      MemLp.innerLpCLM_apply, W1p.valueL_apply]
+      MemLp.innerLpCLM_apply]
     simp only [hμ, Opens.coe_top, Measure.restrict_univ, jetField_apply]
     congr 1
     · exact integral_congr_ae (ae_of_all _ fun x => matrixBilinearForm_transpose_apply _ _ _)
@@ -800,13 +800,12 @@ private theorem integral_add_integral_eq_of_isWeakSolution {q : ℝ≥0∞} [Fac
         simp only [RCLike.inner_apply, conj_trivial]
         ring)
   let Ψ : W1p volume (⊤ : Opens E) q →L[ℝ] ℝ :=
-    ((hf.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.valueL +
-      ((hG.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.gradientL
+    ((hf.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.value +
+      ((hG.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.gradient
   have hΨ (w : W1p volume (⊤ : Opens E) q) : Ψ w =
       ∫ x, f x * W1p.value w x ∂volume + ∫ x, ⟪G x, W1p.gradient w x⟫_ℝ ∂volume := by
     simp only [Ψ, add_apply, ContinuousLinearMap.comp_apply, MemLp.innerLpCLM_apply,
       Opens.coe_top, Measure.restrict_univ]
-    rw [W1p.gradientL_apply, W1p.valueL_apply]
     congr 1
     exact integral_congr_ae (ae_of_all _ fun x => by
       simp only [RCLike.inner_apply, conj_trivial]

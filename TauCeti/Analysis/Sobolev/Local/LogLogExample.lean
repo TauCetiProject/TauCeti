@@ -183,7 +183,7 @@ private theorem hasWeakFDerivOn_logLogInterior_ball :
       fun z => -(InnerProductSpace.toDual ℝ ℂ).symm ((‖z‖ ^ 2)⁻¹ • innerSL ℝ z) := by
     filter_upwards [Lp.coeFn_sub (W1p.gradient (W1p.const (Real.log 4) : W1p volume B 1))
       (W1p.gradient v), Lp.coeFn_zero ℂ 1 (volume.restrict (B : Set ℂ)), hvg] with z h1 h2 h3
-    rw [W1p.gradient_sub, h1, Pi.sub_apply, W1p.gradient_const, h2, h3, Pi.zero_apply, zero_sub]
+    rw [map_sub, h1, Pi.sub_apply, W1p.gradient_const, h2, h3, Pi.zero_apply, zero_sub]
   have hlow : ∀ᵐ z ∂volume.restrict B, Real.log 4 ≤ W1p.value a z := by
     filter_upwards [hav, ae_restrict_mem B.isOpen.measurableSet] with z hz hzB
     have hz1 : ‖z‖ ≤ 1 := by

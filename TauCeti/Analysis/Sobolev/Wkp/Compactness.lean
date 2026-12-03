@@ -118,17 +118,17 @@ theorem isCompactOperator_of_isCompactOperator_lowerOrderL_iteratedGradientL
 `W^{1,p}(Ω) → Lᵖ(Ω)` is compact, then forgetting the highest weak derivative is a compact operator
 `W^{k+1,p}(Ω) → W^{k,p}(Ω)` for every `k`. -/
 theorem isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
-    (h : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p))) :
+    (h : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p))) :
     ∀ k : ℕ, IsCompactOperator (lowerOrderL (mu := mu) (Omega := Omega) (p := p) k) := by
   intro k
   induction k with
   | zero =>
       have heq : lowerOrderL (mu := mu) (Omega := Omega) (p := p) 0 =
-          W1p.valueL (mu := mu) (Omega := Omega) (p := p) := by
+          W1p.value (mu := mu) (Omega := Omega) (p := p) := by
         apply ContinuousLinearMap.ext
         intro u
         rw [lowerOrderL_apply 0 u, lowerOrder_zero u]
-        exact (W1p.valueL_apply _).symm
+        rfl
       rw [heq]
       exact h
   | succ k ih =>

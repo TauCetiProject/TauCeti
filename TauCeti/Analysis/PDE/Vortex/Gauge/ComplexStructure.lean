@@ -500,7 +500,7 @@ theorem sobolevGaugeFixedOperator_sobolevVariationAlmostComplexStructure
         (sobolevGaugeFixedOperator a y) := by
   refine Lp.ext ?_
   have hg (j : Fin 4) : W1p.gradient (-y j) =ᵐ[μ⊤] fun z ↦ -W1p.gradient (y j) z := by
-    rw [W1p.gradient_neg]; exact Lp.coeFn_neg _
+    rw [map_neg]; exact Lp.coeFn_neg _
   filter_upwards [sobolevGaugeFixedOperator_apply_ae a (sobolevVariationAlmostComplexStructure y),
     sobolevGaugeFixedOperator_apply_ae a y,
     ContinuousLinearMap.coeFn_compLp

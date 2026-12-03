@@ -158,7 +158,7 @@ theorem isMixedEigenvalue_firstMixedEigenvalue
     (hsymm : ∀ u v : W1pVanishingOn mu Omega 2 Γ,
       energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
         energyFormH1 a b c (v : W1p mu Omega 2) (u : W1p mu Omega 2))
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     IsMixedEigenvalue mu Omega Γ a b c (firstMixedEigenvalue hcoeff Γ hB) := by
   rw [isMixedEigenvalue_iff]
@@ -226,7 +226,7 @@ theorem isLeast_rayleighQuotient_firstMixedEigenvalue
     (hsymm : ∀ u v : W1pVanishingOn mu Omega 2 Γ,
       energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
         energyFormH1 a b c (v : W1p mu Omega 2) (u : W1p mu Omega 2))
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     IsLeast {r : ℝ | ∃ u : W1pVanishingOn mu Omega 2 Γ, W1p.value (u : W1p mu Omega 2) ≠ 0 ∧
         energyFormH1 a b c (u : W1p mu Omega 2) (u : W1p mu Omega 2) /
@@ -268,7 +268,7 @@ theorem isLeast_spectrum_mixedOperator_firstMixedEigenvalue
     (hsymm : ∀ u v : W1pVanishingOn mu Omega 2 Γ,
       energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
         energyFormH1 a b c (v : W1p mu Omega 2) (u : W1p mu Omega 2))
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     IsLeast (mixedOperator hcoeff Γ).spectrum (firstMixedEigenvalue hcoeff Γ hB) := by
   obtain ⟨theta, htheta, hgarding⟩ := exists_garding_of_isCoercive_mixedForm_zero hcoeff hB
@@ -378,7 +378,7 @@ theorem exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomainWith
     refine ne_empty_iff_nonempty.mp fun h ↦ hΓ ?_
     rw [h, frontier_empty, inter_empty, measure_empty]
   have hB := isCoercive_mixedForm_laplacian_of_isLipschitzDomainWith hV hVb e hVΩ hconn hΓ
-  have hK := W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv
+  have hK := W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv
     (p := 2) hV hVb e hVΩ
   have hsymm (u v : W1pVanishingOn volume Omega 2 Γ) :
       energyFormH1 (fun _ ↦ 1) 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =

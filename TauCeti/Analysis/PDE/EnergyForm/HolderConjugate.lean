@@ -136,9 +136,9 @@ theorem UniformlyEllipticOn.forall_energyFormIntegral_eq_iff_forall_testFunction
   · -- The equation defines a closed set of `W^{1,q}(Ω)` containing the test functions.
     have hR : Continuous fun w : W1p mu Omega q =>
         -∫ x in Omega, ⟪F x, W1p.gradient w x⟫_ℝ ∂mu := by
-      refine (-((hF.innerLpCLM ℝ (q' := q)).comp W1p.gradientL)).continuous.congr fun w => ?_
+      refine (-((hF.innerLpCLM ℝ (q' := q)).comp W1p.gradient)).continuous.congr fun w => ?_
       simp only [neg_apply, ContinuousLinearMap.comp_apply,
-        MemLp.innerLpCLM_apply, W1p.gradientL_apply]
+        MemLp.innerLpCLM_apply]
     have hsub := w1p0Submodule_subset_of_isClosed
       (isClosed_eq (h.continuous_energyFormIntegral_jetField_right ha u) hR) fun φ => by
         simp only [Set.mem_ofPred_eq, (hφ φ).1, (hφ φ).2]
