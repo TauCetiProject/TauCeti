@@ -13,8 +13,8 @@ import TauCeti.RingTheory.PowerSeries.Trunc
 /-!
 # Integral series beyond the unit disc
 
-An integral complex power series uniformized by a function holomorphic on a disc of radius greater
-than one is the image of an integer polynomial.
+An integral complex power series uniformized along the identity by a function holomorphic on a
+disc of radius greater than one is the image of an integer polynomial.
 -/
 
 public section
@@ -23,8 +23,9 @@ open Filter Metric PowerSeries
 
 namespace TauCeti
 
-/-- An `IntegralSeries ℤ f` uniformized by a function `g` differentiable on the disc `ball 0 R`,
-with `1 < R`, is the image of an integer polynomial (Calegari–Dimitrov–Tang, Lemma 1.1.2). -/
+/-- An `IntegralSeries ℤ f` uniformized along the identity by a function `g` differentiable on
+`ball 0 R`, with `1 < R`, is the image of an integer polynomial (Calegari–Dimitrov–Tang,
+Lemma 1.1.2). -/
 theorem exists_intPolynomial_map_coe_eq_of_integralSeries_of_differentiableOn
     {f : ℂ⟦X⟧} {g : ℂ → ℂ} {R : ℝ} (hf : IntegralSeries ℤ f)
     (hg : Uniformizes id f g) (hR : 1 < R) (hhol : DifferentiableOn ℂ g (ball 0 R)) :
@@ -48,8 +49,8 @@ theorem exists_intPolynomial_map_coe_eq_of_integralSeries_of_differentiableOn
     have hratio : M / r ^ n < 1 := by
       simpa only [div_lt_iff₀ (pow_pos hr₀ n), one_mul] using hN n hn
     have hsmall : ‖((coeff n a : ℤ) : ℂ)‖ < 1 := (hbound n).trans_lt hratio
-    rwa [Complex.norm_intCast, ← Int.cast_abs, ← Int.cast_one, Int.cast_lt,
-      Int.abs_lt_one_iff] at hsmall
+    rw [Complex.norm_intCast] at hsmall
+    exact Int.abs_lt_one_iff.mp (by exact_mod_cast hsmall)
   refine ⟨trunc N a, ?_⟩
   rw [Polynomial.polynomial_map_coe, coe_trunc_eq_self_of_coeff_eq_zero hzero, ha]
 

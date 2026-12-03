@@ -46,7 +46,8 @@ of series with integral coefficients uniformized along a common map `φ` with `|
   source, for instance replacing `φ z` and `g z` by `φ (r * z)` and `g (r * z)`.
 * `TauCeti.Uniformizes.taylorSeries_eq`: the Taylor series of `g` at `0` is the formal
   substitution of the Taylor series of `φ` into `f`.
-* `TauCeti.Uniformizes.taylorSeries_eq_of_id`: for `φ = id`, the Taylor series of `g` is `f`.
+* `TauCeti.Uniformizes.taylorSeries_eq_of_id`: for `φ = id`, the Taylor series of `g` at `0`
+  is the image of `f` in `𝕜⟦X⟧`.
 
 ## References
 
@@ -96,7 +97,8 @@ theorem uniformizes_taylorSeries {F : 𝕜 → 𝕜} (hF : AnalyticAt 𝕜 F 0) 
     Uniformizes φ (taylorSeries F 0) (F ∘ φ) :=
   ⟨F, hF, by rw [Algebra.algebraMap_self, PowerSeries.map_id, id], EventuallyEq.rfl⟩
 
-/-- A uniformization along the identity has Taylor series `f` at `0`. -/
+/-- If `g` uniformizes `f` along the identity, the Taylor series of `g` at `0` is the image of `f`
+in `𝕜⟦X⟧`. -/
 theorem Uniformizes.taylorSeries_eq_of_id (h : Uniformizes id f g) :
     taylorSeries g 0 = f.map (algebraMap K 𝕜) := by
   obtain ⟨F, _, hFf, hg⟩ := h
