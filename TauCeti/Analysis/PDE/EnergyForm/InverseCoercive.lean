@@ -40,6 +40,17 @@ drift vanishing almost everywhere and almost everywhere bounds on the mass coeff
   `λ/(P² + 1) ‖u‖²_{H¹} ≤ a(u, u)` when `c ≥ 0`, under a Poincaré inequality `‖u‖ ≤ P ‖∇u‖`;
 * `TauCeti.PDE.IsUniformlyEllipticAE.min_mul_norm_sq_le_energyFormH1_self_of_zero_drift`:
   `min λ δ ‖u‖²_{H¹} ≤ a(u, u)` when `c ≥ δ`.
+
+With lower-order terms bounded almost everywhere, `‖b‖ ≤ β` and `|c| ≤ γ` with no sign condition,
+the energy form is bounded and satisfies Gårding's inequality with the constants of Evans,
+§6.2.2, Theorem 2, without normalizing `a`:
+
+* `TauCeti.PDE.IsUniformlyEllipticAE.memLp_energyIntegrand`: the energy density is essentially
+  bounded by `Λ + β + γ`;
+* `TauCeti.PDE.IsUniformlyEllipticAE.norm_energyFormH1_le`:
+  `|a(u, v)| ≤ (Λ + β + γ) ‖u‖_{H¹} ‖v‖_{H¹}`, with the inverse-coercive `Λ`;
+* `TauCeti.PDE.IsUniformlyEllipticAE.garding_energyFormH1_self_norm_of_norm_le`:
+  `(λ/2)‖u‖²_{H¹} - (λ/2 + γ + β²/(2λ))‖u‖²_{L²} ≤ a(u, u)`.
 -/
 
 public section
@@ -254,6 +265,69 @@ theorem min_mul_norm_sq_le_energyFormH1_self_of_zero_drift {delta : ℝ}
   rw [W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq]
   nlinarith [min_le_left lam delta, min_le_right lam delta, sq_nonneg ‖W1p.value u‖,
     sq_nonneg ‖W1p.gradient u‖]
+
+/-! ### Boundedness and Gårding's inequality with lower-order terms -/
+
+variable {beta gamma : ℝ}
+
+omit [mu.IsAddHaarMeasure] in
+/-- **Inverse-coercive coefficients have an essentially bounded energy density.** For a
+measurable inverse-coercive principal coefficient `a` with upper constant `Λ` and measurable
+lower-order coefficients with `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere on `Ω`, the pointwise
+energy forms are bounded by `Λ + β + γ` almost everywhere on `Ω`. -/
+theorem memLp_energyIntegrand
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma) :
+    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) := by
+  refine memLp_top_of_bound (f := fun x => energyIntegrand (a x) (b x) (c x))
+    (aestronglyMeasurable_energyIntegrand ha hb hc) (Lam + beta + gamma) ?_
+  filter_upwards [h.ae_upper_bound, hb_bound, hc_bound] with x hax hbx hcx
+  exact opNorm_energyIntegrand_le_of_bounds (h.pos.le.trans h.le) hax hbx hcx
+
+/-- **Boundedness of the energy form for inverse-coercive coefficients.** For an inverse-coercive
+principal coefficient with upper constant `Λ` and lower-order coefficients with `‖b‖ ≤ β` and
+`|c| ≤ γ` almost everywhere on `Ω`,
+
+`|a(u, v)| ≤ (Λ + β + γ) ‖u‖_{H¹} ‖v‖_{H¹}`
+
+for all `u, v ∈ H¹(Ω)`. The constant is the inverse-coercive `Λ` itself, through the mixed bound
+`|η ⬝ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` (`TauCeti.PDE.IsUniformlyEllipticAE.ae_upper_bound`). -/
+theorem norm_energyFormH1_le
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma) (u v : W1p mu Omega 2) :
+    ‖energyFormH1 a b c u v‖ ≤ (Lam + beta + gamma) * (‖u‖ * ‖v‖) :=
+  norm_energyFormH1_le_of_bounds (h.pos.le.trans h.le) h.ae_upper_bound hb_bound hc_bound u v
+
+/-- **Gårding's inequality for inverse-coercive coefficients.** For a measurable inverse-coercive
+principal coefficient `a` with lower constant `λ`, not necessarily symmetric, and measurable
+lower-order coefficients with `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere on `Ω`, of either sign,
+
+`(λ/2)‖u‖²_{H¹} - (λ/2 + γ + β²/(2λ))‖u‖²_{L²} ≤ a(u, u)`
+
+for every `u ∈ H¹(Ω)`, in particular on `H¹₀(Ω)`. The lower constant enters through
+`λ‖ξ‖² ≤ ξ ⬝ a(x) ξ` alone; the upper constant only makes the energy density bounded. -/
+theorem garding_energyFormH1_self_norm_of_norm_le
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma) (u : W1p mu Omega 2) :
+    lam / 2 * ‖u‖ ^ 2 - (lam / 2 + gamma + beta ^ 2 / (2 * lam)) * ‖W1p.value u‖ ^ 2
+      ≤ energyFormH1 a b c u u := by
+  have key := garding_energyFormH1_self_of_mass_lower_bound_with_parameter (delta := -gamma)
+    (h.memLp_energyIntegrand ha hb hc hb_bound hc_bound) (h.ae_bounds.mono fun _ hx => hx.1)
+    hb_bound (hc_bound.mono fun _ hx => neg_le_of_abs_le ((Real.norm_eq_abs _).symm.trans_le hx))
+    (half_pos h.pos) u
+  have hconst : beta ^ 2 / (4 * (lam / 2)) = beta ^ 2 / (2 * lam) := by ring
+  rw [hconst] at key
+  rw [W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq]
+  linarith
 
 end IsUniformlyEllipticAE
 
