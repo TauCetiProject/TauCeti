@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -73,7 +74,7 @@ namespace Complex
 `J_ν′(z) = (ν / z) J_ν(z) − J_{ν+1}(z)`. -/
 theorem hasDerivAt_besselJ (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     HasDerivAt (besselJ ν) (ν / z * besselJ ν z - besselJ (ν + 1) z) z := by
-  have hz2 : z / 2 ∈ slitPlane := by simpa [slitPlane] using hz
+  have hz2 : z / 2 ∈ slitPlane := by simpa using TauCeti.div_ofReal_mem_slitPlane hz two_pos
   have hz0 : z / 2 ≠ 0 := slitPlane_ne_zero hz2
   have hd : HasDerivAt (fun w : ℂ => w / 2) (1 / 2) z := (hasDerivAt_id' z).div_const 2
   have hpow : HasDerivAt (fun w : ℂ => (w / 2) ^ ν) (ν * (z / 2) ^ (ν - 1) * (1 / 2)) z :=
@@ -238,7 +239,7 @@ theorem iterate_inv_mul_deriv_cpow_neg_mul_besselJ (ν : ℂ) (k : ℕ) {z : ℂ
 plane. -/
 theorem analyticAt_uncurry_besselJ {p : ℂ × ℂ} (hp : p.2 ∈ slitPlane) :
     AnalyticAt ℂ (fun q : ℂ × ℂ => besselJ q.1 q.2) p := by
-  have h2 : p.2 / 2 ∈ slitPlane := by simpa [slitPlane] using hp
+  have h2 : p.2 / 2 ∈ slitPlane := by simpa using TauCeti.div_ofReal_mem_slitPlane hp two_pos
   have hfst : AnalyticAt ℂ (fun q : ℂ × ℂ => q.1) p := analyticAt_fst
   have hsnd : AnalyticAt ℂ (fun q : ℂ × ℂ => q.2 / 2) p := analyticAt_snd.div_const
   rw [besselJ_def]

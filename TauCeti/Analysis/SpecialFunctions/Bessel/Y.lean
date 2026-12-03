@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Complex.RemovableSingularity
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
@@ -93,11 +94,10 @@ theorem besselY_zero_left (z : ℂ) :
   simp
   ring
 
-/-- An integer within distance `1` of an integer `n` is `n`. -/
-private theorem intCast_eq_of_norm_sub_lt_one {m n : ℤ} (h : ‖(m : ℂ) - n‖ < 1) : m = n := by
-  rw [← Int.cast_sub, norm_intCast, ← Int.cast_abs] at h
-  have : |m - n| < 1 := by exact_mod_cast h
-  rwa [Int.abs_lt_one_iff, sub_eq_zero] at this
+/-- The derivative of `μ ↦ sin μπ`, the denominator of DLMF 10.2.3. -/
+private theorem hasDerivAt_sin_mul_pi (x : ℂ) :
+    HasDerivAt (fun μ : ℂ => sin (μ * π)) (cos (x * π) * π) x := by
+  simpa using ((hasDerivAt_id x).mul_const (π : ℂ)).csin
 
 /-- Near an integer `n`, `Y_ν(z)` is the ratio of the slopes at `n` of the numerator
 `J_ν(z) cos νπ − J_{−ν}(z)` and the denominator `sin νπ` of DLMF 10.2.3; both vanish at `n`. -/
@@ -124,22 +124,16 @@ private theorem besselY_eventuallyEq_dslope_div_dslope {z : ℂ} (hz : z ≠ 0) 
       refine ((hJ n).hasDerivAt.mul ?_).sub ?_
       · simpa using ((hasDerivAt_id (n : ℂ)).mul_const (π : ℂ)).ccos
       · exact (hJ _).hasDerivAt.comp (n : ℂ) (hasDerivAt_neg (n : ℂ))
-    have hs' : HasDerivAt s (cos (n * π) * π) n := by
-      simpa using ((hasDerivAt_id (n : ℂ)).mul_const (π : ℂ)).csin
-    rw [dslope_same, dslope_same, hf'.deriv, hs'.deriv, besselY, ite_eq_left ⟨n, rfl⟩,
-      sin_int_mul_pi]
+    rw [dslope_same, dslope_same, hf'.deriv, (hasDerivAt_sin_mul_pi n).deriv, besselY,
+      ite_eq_left ⟨n, rfl⟩, sin_int_mul_pi]
     have hc₀ : cos (n * π) ≠ 0 := by
       intro h
       simp [h] at hcos
     field_simp
     linear_combination (deriv J (-n)) * hcos
   · -- Away from `n`, the ball contains no integer, and the slopes cancel the factor `ν - n`.
-    have hν' : ∀ m : ℤ, ν ≠ m := by
-      rintro m rfl
-      refine hne (congrArg _ (intCast_eq_of_norm_sub_lt_one ?_))
-      simpa [dist_eq_norm] using hν
-    rw [besselY_eq_div_sin hν', dslope_of_ne _ hne, dslope_of_ne _ hne, slope_def_field,
-      slope_def_field, hfn, hsn, sub_zero, sub_zero,
+    rw [besselY_eq_div_sin (TauCeti.ne_intCast_of_mem_ball hν hne), dslope_of_ne _ hne,
+      dslope_of_ne _ hne, slope_def_field, slope_def_field, hfn, hsn, sub_zero, sub_zero,
       div_div_div_cancel_right₀ (sub_ne_zero.mpr hne)]
 
 /-- For `z ≠ 0`, `Y_ν(z)` is an entire function of the order `ν`: the quotient DLMF 10.2.3 has
@@ -158,9 +152,7 @@ theorem differentiable_besselY_left {z : ℂ} (hz : z ≠ 0) :
     have hd (g : ℂ → ℂ) (hg : Differentiable ℂ g) : DifferentiableAt ℂ (dslope g n) n :=
       ((differentiableOn_dslope univ_mem).mpr hg.differentiableOn).differentiableAt univ_mem
     refine (hd _ hf).div (hd _ hs) ?_
-    have hs' : HasDerivAt (fun μ : ℂ => sin (μ * π)) (cos (n * π) * π) n := by
-      simpa using ((hasDerivAt_id (n : ℂ)).mul_const (π : ℂ)).csin
-    rw [dslope_same, hs'.deriv, cos_int_mul_pi]
+    rw [dslope_same, (hasDerivAt_sin_mul_pi n).deriv, cos_int_mul_pi]
     exact mul_ne_zero (zpow_ne_zero _ (by norm_num)) (ofReal_ne_zero.mpr Real.pi_ne_zero)
   · refine DifferentiableAt.congr_of_eventuallyEq ((hf ν₀).div (hs ν₀) hs₀) ?_
     filter_upwards [(hs ν₀).continuousAt.eventually_ne hs₀] with ν hν
@@ -176,9 +168,7 @@ theorem tendsto_besselY_intCast {z : ℂ} (hz : z ≠ 0) (n : ℤ) :
     nhdsWithin_le_nhds).congr' ?_
   filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (n : ℂ) one_pos),
     self_mem_nhdsWithin] with ν hν hne
-  refine besselY_eq_div_sin (fun m hm => hne ?_) z
-  rw [hm] at hν ⊢
-  exact congrArg _ (intCast_eq_of_norm_sub_lt_one (by simpa [dist_eq_norm] using hν))
+  exact besselY_eq_div_sin (TauCeti.ne_intCast_of_mem_ball hν hne) z
 
 /-- `Y_ν` is holomorphic on the slit plane, for every order `ν`. -/
 theorem analyticOnNhd_besselY (ν : ℂ) : AnalyticOnNhd ℂ (besselY ν) slitPlane := by
