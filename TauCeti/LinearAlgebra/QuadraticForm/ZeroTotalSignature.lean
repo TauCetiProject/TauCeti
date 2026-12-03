@@ -174,9 +174,7 @@ theorem HasZeroTotalSignature.prod {q' : QuadraticForm K V'} (hq : q.HasZeroTota
         simp [hiso.apply_eq_zero (Submodule.mem_prod.mp hv).1,
           hiso'.apply_eq_zero (Submodule.mem_prod.mp hv).2]
     refine ⟨_, ?_, hiso''.map_isometryEquiv (baseChangeProd q q').symm⟩
-    rw [LinearEquiv.finrank_map_eq, ← W.range_subtype, ← W'.range_subtype,
-      ← LinearMap.range_prodMap, LinearMap.finrank_range_of_inj
-        (W.injective_subtype.prodMap W'.injective_subtype), Module.finrank_prod,
+    rw [LinearEquiv.finrank_map_eq, (W.prodEquiv W').finrank_eq, Module.finrank_prod,
       Module.finrank_prod, mul_add, hW, hW']
   · exact ⟨⊥, by simp [Module.finrank_of_not_finite hfin], QuadraticMap.isTotallyIsotropic_bot⟩
 
