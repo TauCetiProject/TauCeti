@@ -327,18 +327,20 @@ section Projection
 variable (S M : Type*) [Semiring S] [AddCommMonoid M] [Module S M] [DecidableEq H.EpsilonClass]
 
 /-- The projection of the chains with coefficients in `M` onto the summand of the `ε`-class `c`:
-it keeps the terms of a chain on the generators of `c` and discards the others. -/
-def epsilonProjection (c : H.EpsilonClass) : (H.Generator →₀ M) →ₗ[S] H.Generator →₀ M where
-  toFun v := v.filter fun x => H.epsilonClass x = c
-  map_add' _ _ := Finsupp.filter_add
-  map_smul' _ _ := Finsupp.filter_smul
+it keeps the terms of a chain on the generators of `c` and discards the others. It is
+`Finsupp.restrictDom` to these generators, followed by the inclusion of the chains supported on
+them. -/
+noncomputable def epsilonProjection (c : H.EpsilonClass) :
+    (H.Generator →₀ M) →ₗ[S] H.Generator →₀ M :=
+  (Finsupp.supported M S {x | H.epsilonClass x = c}).subtype ∘ₗ
+    Finsupp.restrictDom M S {x | H.epsilonClass x = c}
 
 variable {H S M}
 
 @[simp]
 theorem epsilonProjection_apply (c : H.EpsilonClass) (v : H.Generator →₀ M) :
     H.epsilonProjection S M c v = v.filter fun x => H.epsilonClass x = c :=
-  (rfl)
+  Finsupp.restrictDom_apply _ v
 
 /-- The projection onto the summand of `c` fixes the chains supported on `c`. -/
 theorem epsilonProjection_eq_self_iff {c : H.EpsilonClass} {v : H.Generator →₀ M} :
@@ -349,7 +351,27 @@ theorem epsilonProjection_eq_self_iff {c : H.EpsilonClass} {v : H.Generator →�
 /-- The projections onto the summands are idempotent. -/
 theorem epsilonProjection_epsilonProjection (c : H.EpsilonClass) (v : H.Generator →₀ M) :
     H.epsilonProjection S M c (H.epsilonProjection S M c v) = H.epsilonProjection S M c v :=
-  epsilonProjection_eq_self_iff.mpr fun x hx => by simp [hx]
+  congr(((Finsupp.supported M S {x | H.epsilonClass x = c}).subtype
+    ($(Finsupp.restrictDom_comp_subtype (M := M) (R := S) {x | H.epsilonClass x = c})
+      (Finsupp.restrictDom M S {x | H.epsilonClass x = c} v))))
+
+variable (S) in
+/-- The projection onto the summand of `c` lands in the summand of `c`. -/
+theorem epsilonProjection_mem_epsilonSummand (c : H.EpsilonClass) (v : H.Generator →₀ S) :
+    H.epsilonProjection S S c v ∈ H.epsilonSummand S c :=
+  (Finsupp.restrictDom S S {x | H.epsilonClass x = c} v).property
+
+variable (S) in
+/-- **The projection onto the summand of `c` has image the summand of `c`.** -/
+theorem range_epsilonProjection (c : H.EpsilonClass) :
+    LinearMap.range (H.epsilonProjection S S c) = H.epsilonSummand S c := by
+  rw [epsilonProjection, LinearMap.range_comp, Finsupp.range_restrictDom, Submodule.map_top,
+    Submodule.range_subtype, epsilonSummand_eq_supported]
+
+/-- The projection onto the summand of `c` fixes exactly the chains of the summand of `c`. -/
+theorem epsilonProjection_eq_self_iff_mem {c : H.EpsilonClass} {v : H.Generator →₀ S} :
+    H.epsilonProjection S S c v = v ↔ v ∈ H.epsilonSummand S c :=
+  epsilonProjection_eq_self_iff.trans mem_epsilonSummand_iff.symm
 
 /-- The projections onto the summands of distinct classes are orthogonal. -/
 theorem epsilonProjection_epsilonProjection_of_ne {c d : H.EpsilonClass} (h : c ≠ d)
