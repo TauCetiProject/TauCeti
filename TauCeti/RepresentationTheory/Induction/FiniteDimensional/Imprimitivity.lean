@@ -116,7 +116,8 @@ theorem Equiv.exists_iSup_map_eq_top [H.FiniteIndex] {U : Type*} [AddCommGroup U
   have hρf (g : G) (u : U) : ρ g (f u) = e.symm (IndV.mk H.subtype σ g⁻¹ u) := by
     have := e.symm.toIntertwiningMap.isIntertwining (g := g) (v := IndV.mk H.subtype σ 1 u)
     rw [Representation.ind_mk, one_mul] at this
-    exact this.symm
+    simpa only [f, LinearMap.comp_apply, Equiv.coe_toLinearMap,
+      Equiv.coe_toIntertwiningMap] using this.symm
   let W : Subrepresentation (ρ.comp H.subtype) :=
     ⟨LinearMap.range f, by
       rintro h _ ⟨u, rfl⟩
@@ -124,7 +125,8 @@ theorem Equiv.exists_iSup_map_eq_top [H.FiniteIndex] {U : Type*} [AddCommGroup U
       have := e.symm.toIntertwiningMap.isIntertwining (g := H.subtype h)
         (v := IndV.mk H.subtype σ 1 u)
       rw [Representation.ind_apply_map_mk_one] at this
-      exact this⟩
+      simpa only [f, LinearMap.comp_apply, Equiv.coe_toLinearMap,
+        Equiv.coe_toIntertwiningMap, MonoidHom.comp_apply, Subgroup.subtype_apply] using this⟩
   refine ⟨W, eq_top_iff.2 fun v _ ↦ ?_, ?_⟩
   · -- The generators span the induced representation, so their images span `V`.
     obtain ⟨x, rfl⟩ := e.symm.toLinearEquiv.surjective v
@@ -134,7 +136,9 @@ theorem Equiv.exists_iSup_map_eq_top [H.FiniteIndex] {U : Type*} [AddCommGroup U
     rw [Submodule.map_iSup] at hx
     refine le_iff_mem_imp_mem.mp (iSup_le fun s ↦ le_iSup_of_le s⁻¹ ?_) hx
     rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩
-    exact ⟨f u, ⟨u, rfl⟩, (hρf s⁻¹ u).trans (by rw [inv_inv]; rfl)⟩
+    refine ⟨f u, ⟨u, rfl⟩, ?_⟩
+    rw [hρf, inv_inv, LinearEquiv.coe_toLinearMap, Equiv.toLinearEquiv_apply,
+      Equiv.coe_toIntertwiningMap]
   · rw [e.toLinearEquiv.finrank_eq, finrank_indV, LinearMap.finrank_range_of_inj hf]
 
 end Representation

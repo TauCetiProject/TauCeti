@@ -17,6 +17,7 @@ import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.GroupTheory.IndexNormal
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.GroupTheory.Index.Comap
 import TauCeti.GroupTheory.Index.CommutePow
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Imprimitivity
@@ -379,14 +380,22 @@ theorem isWeaklyPrimitive_iff_isStronglyPrimitive_of_finrank_lt (p : ℕ) [CharP
   exact ⟨IsWeaklyPrimitive.isStronglyPrimitive, IsStronglyPrimitive.isWeaklyPrimitive⟩
 
 omit [TopologicalSpace G] in
-/-- The dimension count behind properness: a nonzero space with `n = [G : H] · d` and `n ≤ d`
-forces `H = ⊤`. -/
-private theorem eq_top_of_eq_index_mul_of_le {H : Subgroup G} [H.FiniteIndex] {n d : ℕ}
-    (hn : 0 < n) (h₁ : n = H.index * d) (h₂ : n ≤ d) : H = ⊤ := by
-  have hd : 0 < d := Nat.pos_of_mul_pos_left (h₁ ▸ hn)
-  refine Subgroup.index_eq_one.1 (le_antisymm ?_ (Nat.pos_of_ne_zero
-    Subgroup.FiniteIndex.index_ne_zero))
-  exact Nat.le_of_mul_le_mul_right (by rwa [one_mul, ← h₁]) hd
+/-- A spanning subspace with the dimension ratio of a proper subgroup cannot be stable under
+the whole group. -/
+private theorem ne_top_of_finrank_eq_index_mul {G₀ : Type*} [Group G₀]
+    {H₀ : Subgroup G₀} {H : Subgroup G}
+    (W : Subrepresentation (ρ.comp H.subtype)) (hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤)
+    (hn : 0 < Module.finrank k V)
+    (hdim : Module.finrank k V = H₀.index * Module.finrank k W.toSubmodule)
+    (hne : H₀ ≠ ⊤) : H ≠ ⊤ := by
+  intro htop
+  subst H
+  have hle := W.finrank_le_index_mul_finrank_of_iSup_map_eq_top hW
+  rw [Subgroup.index_top, one_mul] at hle
+  have hd : 0 < Module.finrank k W.toSubmodule := Nat.pos_of_mul_pos_left (hdim ▸ hn)
+  apply hne (Subgroup.index_eq_one.1 (le_antisymm ?_
+    (Nat.pos_of_mul_pos_right (hdim ▸ hn))))
+  exact Nat.le_of_mul_le_mul_right (by rwa [one_mul, ← hdim]) hd
 
 omit [TopologicalSpace G] in
 /-- A subgroup `Γ₁` with `ρ(Γ₁) = ρ(G)` moves a subspace to the same translates as `G` does. -/
@@ -417,15 +426,9 @@ theorem IsWeaklyPrimitive.of_comp_subtype [FiniteDimensional k V] [Nontrivial V]
   have hW₁ : ⨆ g₁, W₁.toSubmodule.map (ρ.comp Γ₁.subtype g₁) = ⊤ :=
     (iSup_map_comp_subtype_eq him _).trans hW
   have hidx : H₁.index ≤ H.index := by
-    have h0 : H.relIndex ⊤ ≠ 0 := by
-      rw [Subgroup.relIndex_top_right]
-      exact Subgroup.FiniteIndex.index_ne_zero
-    exact (Subgroup.relIndex_le_of_le_right le_top h0).trans_eq H.relIndex_top_right
-  have hne₁ : H₁ ≠ ⊤ := by
-    intro htop
-    have := W₁.finrank_le_index_mul_finrank_of_iSup_map_eq_top hW₁
-    rw [Subgroup.index_eq_one.2 htop, one_mul] at this
-    exact hne (eq_top_of_eq_index_mul_of_le finrank_pos hdim this)
+    -- `subgroupOf` is the preimage under the subgroup inclusion.
+    simpa only [H₁, Subgroup.subgroupOf] using H.index_comap_le Γ₁.subtype
+  have hne₁ : H₁ ≠ ⊤ := ne_top_of_finrank_eq_index_mul W₁ hW₁ finrank_pos hdim hne
   obtain ⟨e₁⟩ := W₁.nonempty_equiv_ind_of_iSup_map_eq_top hW₁
     ((Nat.mul_le_mul_right _ hidx).trans hdim.ge)
   exact (h (hH.preimage continuous_subtypeVal) hne₁ _ W₁.toRepresentation).false e₁
@@ -475,11 +478,7 @@ theorem IsWeaklyPrimitive.comp_subtype [SeparatelyContinuousMul G] [FiniteDimens
       rw [MonoidHom.comp_apply, Subgroup.subtype_apply, hρ]
       exact W₁.apply_mem_toSubmodule ⟨h₁, hh₁⟩ hv⟩
   have hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤ := (iSup_map_comp_subtype_eq him _).symm.trans hW₁
-  have hne' : H ≠ ⊤ := by
-    intro htop
-    have := W.finrank_le_index_mul_finrank_of_iSup_map_eq_top hW
-    rw [Subgroup.index_eq_one.2 htop, one_mul] at this
-    exact hne (eq_top_of_eq_index_mul_of_le finrank_pos hdim₁ this)
+  have hne' : H ≠ ⊤ := ne_top_of_finrank_eq_index_mul W hW finrank_pos hdim₁ hne
   obtain ⟨e'⟩ := W.nonempty_equiv_ind_of_iSup_map_eq_top hW
     ((Nat.mul_le_mul_right _ (hidx.trans_le (Subgroup.index_antitone
       (Subgroup.le_comap_map f H₁)))).trans hdim₁.ge)
