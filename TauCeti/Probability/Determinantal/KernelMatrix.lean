@@ -218,7 +218,7 @@ theorem PosSemidef.pairCorrelation_nonneg (hK : PosSemidef K) (x y : S) :
     0 ≤ pairCorrelation K x y := by
   rw [pairCorrelation_def, sub_nonneg, ← RCLike.normSq_eq_def']
   exact div_le_one_of_le₀ (hK.normSq_le x y)
-    (mul_nonneg (RCLike.nonneg_iff.mp hK.diag_nonneg).1 (RCLike.nonneg_iff.mp hK.diag_nonneg).1)
+    (mul_nonneg (hK.re_apply_self_nonneg x) (hK.re_apply_self_nonneg y))
 
 /-- The pair correlation of a positive-semidefinite kernel is at most `1`: the points of a
 determinantal process repel one another. -/
@@ -226,7 +226,7 @@ theorem PosSemidef.pairCorrelation_le_one (hK : PosSemidef K) (x y : S) :
     pairCorrelation K x y ≤ 1 := by
   rw [pairCorrelation_def, sub_le_self_iff]
   exact div_nonneg (sq_nonneg _)
-    (mul_nonneg (RCLike.nonneg_iff.mp hK.diag_nonneg).1 (RCLike.nonneg_iff.mp hK.diag_nonneg).1)
+    (mul_nonneg (hK.re_apply_self_nonneg x) (hK.re_apply_self_nonneg y))
 
 end Matrix
 
