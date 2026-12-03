@@ -19,7 +19,7 @@ A function on a set of characters is an integral measure if one finitely support
 The integral measures on `S` form a subring of the character functions, so they are closed under
 the ring operations, finite sums and finite products by the `Subring` API. When the coefficient
 subring is closed under complex conjugation and the characters are unitary, conjugating
-coefficients and inverting basis elements represents complex conjugation.
+coefficients and inverting basis elements represents complex conjugation, provided `G` is a group.
 
 ## Main declarations
 
@@ -30,7 +30,8 @@ coefficients and inverting basis elements represents complex conjugation.
 * `Subring.integralMeasures_anti` and `Subring.mem_integralMeasures_of_eqOn` restrict the
   character set and replace the function by an equal one on that set.
 * `Subring.star_mem_integralMeasures` and `Subring.norm_sq_mem_integralMeasures` give closure
-  under conjugation and squared modulus.
+  under conjugation and squared modulus, when `G` is a group, `R` is closed under complex
+  conjugation and the characters in `S` are unitary.
 
 ## References
 
@@ -53,13 +54,14 @@ def integralMeasures (R : Subring ℂ) {G : Type*} [Monoid G] (S : Set (G →* �
     (RingHom.pi fun ϑ : S ↦ Pi.evalRingHom (fun _ ↦ ℂ) ϑ.val)
 
 /-- An integral measure is represented by one monoid-algebra element on all of `S`. -/
+@[simp]
 theorem mem_integralMeasures {R : Subring ℂ} {G : Type*} [Monoid G]
     {S : Set (G →* ℂˣ)} {F : (G →* ℂˣ) → ℂ} :
     F ∈ R.integralMeasures S ↔
       ∃ μ : MonoidAlgebra R G, ∀ ϑ ∈ S,
         F ϑ = MonoidAlgebra.lift R ℂ G ((Units.coeHom ℂ).comp ϑ) μ :=
-  mem_comap.trans <| RingHom.mem_range.trans <| exists_congr fun _ ↦
-    funext_iff.trans <| Subtype.forall.trans <| forall₂_congr fun _ _ ↦ eq_comm
+  by simp only [integralMeasures, mem_comap, RingHom.mem_range, funext_iff, Subtype.forall,
+    RingHom.pi_apply, Pi.evalRingHom_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, eq_comm]
 
 /-- A single term given by an integral coefficient times character evaluation is an integral
 measure. -/
@@ -84,7 +86,9 @@ theorem mem_integralMeasures_of_eqOn {R : Subring ℂ} {G : Type*} [Monoid G]
   obtain ⟨μ, hμ⟩ := mem_integralMeasures.1 hF
   exact mem_integralMeasures.2 ⟨μ, fun ϑ hϑ ↦ (h hϑ).symm.trans (hμ ϑ hϑ)⟩
 
-/-- Conjugation of an integral measure is an integral measure on unitary characters. -/
+/-- Conjugation of an integral measure is an integral measure, when `G` is a group, the
+coefficient subring `R` is closed under complex conjugation and the characters in `S` are
+unitary. -/
 theorem star_mem_integralMeasures {R : Subring ℂ} {G : Type*} [Group G]
     {S : Set (G →* ℂˣ)} {F : (G →* ℂˣ) → ℂ}
     (hR : ∀ z ∈ R, Star.star z ∈ R) (hS : ∀ ϑ ∈ S, ∀ u, ‖(ϑ u : ℂ)‖ = 1)
@@ -107,7 +111,9 @@ theorem star_mem_integralMeasures {R : Subring ℂ} {G : Type*} [Group G]
   simpa only [← StarAlgHom.coe_toAlgHom, heval] using
     (map_star (MonoidAlgebra.starLift R G ℂ χu) μ).symm
 
-/-- Squared modulus of an integral measure is an integral measure on unitary characters. -/
+/-- Squared modulus of an integral measure is an integral measure, when `G` is a group, the
+coefficient subring `R` is closed under complex conjugation and the characters in `S` are
+unitary. -/
 theorem norm_sq_mem_integralMeasures {R : Subring ℂ} {G : Type*} [Group G]
     {S : Set (G →* ℂˣ)} {F : (G →* ℂˣ) → ℂ}
     (hR : ∀ z ∈ R, Star.star z ∈ R) (hS : ∀ ϑ ∈ S, ∀ u, ‖(ϑ u : ℂ)‖ = 1)
