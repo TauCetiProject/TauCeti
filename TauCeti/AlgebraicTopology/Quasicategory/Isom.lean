@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Parametrized
-public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
+public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 
 /-!
 # The quasicategory of equivalences
@@ -39,6 +38,8 @@ the evaluations, being trivial fibrations, induce weak equivalences of right map
 
 ## Main results
 
+* `SSet.range_ihomSwapEquiv_le_isom_iff`: a natural transformation of functors to a quasicategory
+  `C` is an equivalence exactly when its family of components factors through `SSet.isom C`.
 * `SSet.isom.range_constMaps_le`: the identity edges are equivalences.
 * `SSet.isom.rlp_evalAt`: for a quasicategory `C`, evaluation `SSet.isom C ⟶ C` at either vertex
   of `Δ[1]` is a trivial fibration. `SSet.isom.exists_lift_evalAt` states the lifting property for
@@ -109,6 +110,19 @@ lemma range_comp_ihom_map_le_isom {D Z : SSet.{u}} (p : C ⟶ D) {a : Z ⟶ (iho
   intro z
   rw [NatTrans.comp_app_apply, ihomObj₀Equiv_ihom_map_app, NatTrans.comp_app_apply]
   exact (Edge.isEquivalence_iff_of_edge_eq (by simp)).2 ((ha z).map p)
+
+/-- **Natural equivalences are families of equivalences.** Let `C` be a quasicategory. A natural
+transformation `α : Δ[1] ⟶ Fun(K, C)` is an equivalence of `Fun(K, C)` exactly when the
+corresponding family `K ⟶ Fun(Δ[1], C)` of its components factors through the quasicategory of
+equivalences of `C`. -/
+lemma range_ihomSwapEquiv_le_isom_iff [Quasicategory C] {K : SSet.{u}}
+    (α : Δ[1] ⟶ (ihom K).obj C) :
+    Subcomplex.range (ihomSwapEquiv K Δ[1] C α) ≤ isom C ↔
+      (Edge.mk' (yonedaEquiv α)).IsEquivalence := by
+  rw [range_le_isom_iff, Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt]
+  refine forall_congr' fun x ↦ Edge.isEquivalence_iff_of_edge_eq ?_
+  rw [Edge.mk'_edge, ihomObj₀Equiv_ihomSwapEquiv_app, stdSimplex.edge_one_zero_one,
+    ← yonedaEquiv_comp, Category.id_comp, yonedaEquiv_comp, Edge.map_edge, Edge.mk'_edge]
 
 namespace isom
 

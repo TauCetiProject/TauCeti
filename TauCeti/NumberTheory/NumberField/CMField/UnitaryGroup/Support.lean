@@ -472,10 +472,7 @@ theorem exists_finset_inf_supportedOn_compl_le_and_forall_iff
   refine ⟨S, hS, fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩⟩
   · -- If `H` contains the elements of `K₀` supported on `P = {w, conj w}`, then removing `P`
     -- from `S` keeps the defining property: cut an element of `K₀` trivial on `S \ P` along `P`.
-    have hP : conjPlace ⁻¹' {w, w.conjPlace} = {w, w.conjPlace} := by
-      simpa only [← Function.Involutive.image_eq_preimage_symm conjPlace_conjPlace,
-        Set.image_singleton, Set.singleton_union] using
-        Function.Involutive.preimage_union_preimage conjPlace_conjPlace {w}
+    have hP := preimage_conjPlace_pair w
     have hT : integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (↑(S \ {w, w.conjPlace}))ᶜ ≤ H := by
       rintro g ⟨hg₀, hgT⟩
       rw [← cut_mul_cut_compl hP g]
