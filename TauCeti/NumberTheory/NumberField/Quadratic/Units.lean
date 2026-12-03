@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 public import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.Algebra.Squarefree
 import TauCeti.Data.Nat.Totient
+import TauCeti.NumberTheory.NumberField.Units.Basic
 import TauCeti.NumberTheory.NumberField.Units.Dirichlet
 import TauCeti.NumberTheory.NumberField.Quadratic.RingOfIntegers
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
