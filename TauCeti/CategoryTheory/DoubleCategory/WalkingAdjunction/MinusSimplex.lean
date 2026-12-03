@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Simplex
+public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Full
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Duality
 
 /-!
@@ -21,8 +21,9 @@ case is the generating counit up to boundary transports. Cofaces remove a
 
 The object map is bijective, including the empty ordinal and empty path.
 The map formulas give the duals of every resolution operator and identify the
-images of all opposite simplex generators. This constructs one direction
-of the negative hom-category comparison; no full or faithful instance is asserted.
+images of all opposite simplex generators. Fullness transfers from the positive
+realization through cell reversal, so every negative cell is realized by an
+opposite augmented simplex map.
 
 ## References
 
@@ -45,6 +46,17 @@ open CategoryTheory CategoryTheory.Bicategory Opposite Simplicial
 The object equations supply the boundary transports for realized cells. -/
 def minusSimplex : AugmentedSimplexCategoryᵒᵖ ⥤ (minus ⟶ minus) :=
   (plusSimplex.op ⋙ (dualHom plus plus).leftOp).copyObj
+    (fun X ↦ swapPath (plusSimplex.obj X.unop))
+    (fun X ↦ eqToIso (by simp [Functor.comp_obj]))
+
+/-- Every cell between negative endopaths is realized by an opposite augmented simplex map. -/
+instance : minusSimplex.Full := by
+  have : (dualHom plus plus).Full := by
+    rw [← homDuality_functor plus plus]
+    exact (homDuality plus plus).toEquivalence.full_functor
+  apply Functor.Full.of_iso (F := plusSimplex.op ⋙ (dualHom plus plus).leftOp)
+  -- Use the defining object-copy comparison, keeping the chosen path boundaries.
+  exact (plusSimplex.op ⋙ (dualHom plus plus).leftOp).isoCopyObj
     (fun X ↦ swapPath (plusSimplex.obj X.unop))
     (fun X ↦ eqToIso (by simp [Functor.comp_obj]))
 
