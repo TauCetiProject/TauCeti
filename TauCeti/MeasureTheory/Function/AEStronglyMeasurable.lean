@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Basic
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Measure.Prod
@@ -34,9 +33,15 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
   infimum.
 - `aestronglyMeasurable_iInf_of_tendsto_ae_antitone`: an a.e. limit of a sequence adapted to an
   antitone family `𝔽` is `AEStronglyMeasurable[⨅ n, 𝔽 n]`.
+- `MeasureTheory.AEStronglyMeasurable.congr_inseparable`: a function almost everywhere pointwise
+  inseparable from an `AEStronglyMeasurable[m]` function is `AEStronglyMeasurable[m]`, the
+  `Inseparable` analogue of `AEStronglyMeasurable.congr` for codomains that are not T₀.
 - `MeasureTheory.AEStronglyMeasurable.comp_aemeasurable_of_map_absolutelyContinuous`: if
   `μ.map f ≪ ν`, precomposition with an a.e.-measurable `f` preserves almost-everywhere strong
   measurability.
+- `MeasureTheory.AEStronglyMeasurable.of_restrict_of_ae_compl_eq`: a function that is a.e.
+  strongly measurable for `μ.restrict s` and agrees almost everywhere off `s` with an a.e.
+  strongly measurable function is a.e. strongly measurable for `μ`, even if `s` is not measurable.
 - `MeasureTheory.AEStronglyMeasurable.comp_prod_sub`: a measurable family of translations
   preserves a.e. strong measurability for the product measure.
 - `MeasureTheory.aestronglyMeasurable_uncurry_sum_indicator`: a function of two variables that is
@@ -45,9 +50,14 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le`: an a.e. strongly
   measurable function with `‖f‖ ≤ C` almost everywhere agrees almost everywhere with a strongly
   measurable function bounded everywhere by `max C 0`.
+- `MeasureTheory.AEStronglyMeasurable.of_smul_restrict_norm_ne_zero`: over a seminormed ring `𝕜`
+  acting on a seminormed module `E` with `‖c • x‖ = ‖c‖ * ‖x‖`, if `t ↦ f t • u t` and `u` are
+  a.e. strongly measurable, then `f` is a.e. strongly measurable on `{t | ‖u t‖ ≠ 0}`, with no
+  measurability hypothesis on `f`.
 - `MeasureTheory.aestronglyMeasurable_star_smul_of_aestronglyMeasurable` and
-  `MeasureTheory.aestronglyMeasurable_star_smul_iff`: over a normed field `𝕜` with a
-  norm-preserving additive star involution and a normed `𝕜`-space `E`, for an a.e. strongly
+  `MeasureTheory.aestronglyMeasurable_star_smul_iff`: over a seminormed ring `𝕜` with a
+  continuous star involution and a seminormed `𝕜`-module `E` with `‖c • x‖ = ‖c‖ * ‖x‖` (for
+  instance a normed space over a normed field, or a quaternionic module), for an a.e. strongly
   measurable `u : α → E`, `t ↦ star (f t) • u t` is a.e. strongly measurable if and only if
   `t ↦ f t • u t` is, with no measurability hypothesis on `f`.
 - `TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`: under a null-singleton measure, a
@@ -198,6 +208,24 @@ end TauCeti
 
 namespace MeasureTheory
 
+/-- A function that is almost everywhere pointwise inseparable from an a.e. strongly measurable
+function is a.e. strongly measurable. This is the `Inseparable` analogue of
+`AEStronglyMeasurable.congr`; it is useful when the codomain is not T₀, for instance a
+seminormed group. -/
+theorem AEStronglyMeasurable.congr_inseparable {α γ : Type*} {m m₀ : MeasurableSpace α}
+    {μ : Measure[m₀] α} [TopologicalSpace γ] {g h : α → γ} (hg : AEStronglyMeasurable[m] g μ)
+    (hgh : ∀ᵐ t ∂μ, Inseparable (g t) (h t)) : AEStronglyMeasurable[m] h μ := by
+  classical
+  have hm := hg.stronglyMeasurable_mk
+  refine ⟨fun t ↦ if Inseparable (hg.mk g t) (h t) then h t else hg.mk g t,
+    ⟨hm.approx, fun t ↦ ?_⟩, ?_⟩
+  · dsimp only
+    split_ifs with ht
+    · exact ht.nhds_eq ▸ hm.tendsto_approx t
+    · exact hm.tendsto_approx t
+  · filter_upwards [hg.ae_eq_mk, hgh] with t ht hi
+    simp [← ht, hi]
+
 variable {α β F : Type*} [MeasurableSpace α] [MeasurableSpace β] [TopologicalSpace F]
   {μ : Measure α} {ν : Measure β} {f : α → β} {g : β → F}
 
@@ -207,6 +235,32 @@ theorem AEStronglyMeasurable.comp_aemeasurable_of_map_absolutelyContinuous
     (hg : AEStronglyMeasurable g ν) (hf : AEMeasurable f μ) (hmap : μ.map f ≪ ν) :
     AEStronglyMeasurable (g ∘ f) μ :=
   (hg.mono_ac hmap).comp_aemeasurable hf
+
+/-- A function `u` that is almost everywhere strongly measurable for `μ.restrict s`, and agrees
+almost everywhere outside `s` with a function `v` almost everywhere strongly measurable for `μ`,
+is almost everywhere strongly measurable for `μ`. The set `s` need not be measurable. -/
+theorem AEStronglyMeasurable.of_restrict_of_ae_compl_eq {u v : α → F} {s : Set α}
+    (hu : AEStronglyMeasurable u (μ.restrict s)) (hv : AEStronglyMeasurable v μ)
+    (huv : ∀ᵐ x ∂μ, x ∉ s → u x = v x) : AEStronglyMeasurable u μ := by
+  classical
+  -- Glue a representative `u'` of `u` on `μ.restrict s` and a representative `v'` of `v` along a
+  -- measurable hull `M` of `{u ≠ u'}` for `μ.restrict s`: use `v'` on `M` and `u'` off `M`.
+  -- Almost every point of `M` lies outside `s`, where `u = v`.
+  obtain ⟨u', hu', huu'⟩ := hu
+  obtain ⟨v', hv', hvv'⟩ := hv
+  set M := toMeasurable (μ.restrict s) {x | u x ≠ u' x}
+  have hM : MeasurableSet M := measurableSet_toMeasurable _ _
+  have hMs : ∀ᵐ x ∂μ, x ∉ M ∩ s := by
+    rw [← measure_eq_zero_iff_ae_notMem, ← Measure.restrict_apply hM, measure_toMeasurable]
+    exact ae_iff.1 huu'
+  refine ⟨M.piecewise v' u', hv'.piecewise hM hu', ?_⟩
+  filter_upwards [huv, hvv', hMs] with x hx hxv hxM
+  by_cases hxM' : x ∈ M
+  · rw [Set.piecewise_eq_of_mem _ _ _ hxM', ← hxv]
+    exact hx fun hxs ↦ hxM ⟨hxM', hxs⟩
+  · rw [Set.piecewise_eq_of_notMem _ _ _ hxM']
+    by_contra h
+    exact hxM' (subset_toMeasurable _ _ h)
 
 /-- A measurable family of translations preserves a.e. strong measurability for the product
 measure when the measure on the translated variable is right invariant. -/
@@ -249,12 +303,13 @@ theorem aestronglyMeasurable_uncurry_sum_indicator {ι M : Type*} [Fintype ι]
 /-- An a.e. strongly measurable function with `‖f‖ ≤ C` almost everywhere agrees almost
 everywhere with a strongly measurable function bounded everywhere by `max C 0`. -/
 theorem AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le {E : Type*}
-    [SeminormedAddCommGroup E] {f : α → E} (hf : AEStronglyMeasurable f μ) {C : ℝ}
+    [SeminormedAddGroup E] {f : α → E} (hf : AEStronglyMeasurable f μ) {C : ℝ}
     (hC : ∀ᵐ x ∂μ, ‖f x‖ ≤ C) :
     ∃ f₀ : α → E, StronglyMeasurable f₀ ∧ f =ᵐ[μ] f₀ ∧ ∀ x, ‖f₀ x‖ ≤ max C 0 := by
   set g := hf.mk f
   refine ⟨{x | ‖g x‖ ≤ C}.indicator g, hf.stronglyMeasurable_mk.indicator
-    (measurableSet_le hf.stronglyMeasurable_mk.norm.measurable measurable_const), ?_, fun x ↦ ?_⟩
+    (measurableSet_le (continuous_norm.comp_stronglyMeasurable hf.stronglyMeasurable_mk).measurable
+      measurable_const), ?_, fun x ↦ ?_⟩
   · filter_upwards [hf.ae_eq_mk, hC] with x hx hxC
     rw [hx]
     exact (Set.indicator_of_mem (show x ∈ {x | ‖g x‖ ≤ C} by simpa [g, ← hx] using hxC) g).symm
@@ -270,81 +325,108 @@ namespace MeasureTheory
 
 section StarSMul
 
-variable {𝕜 E : Type*} [NormedField 𝕜] [StarAddMonoid 𝕜] [NormedStarGroup 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+/-- Pairs `(x, c • x)` with `‖x‖ ≠ 0` and `c : 𝕜`, the domain of `pairScalar`. -/
+private abbrev ScalarPairs (𝕜 E : Type*) [Norm E] [SMul 𝕜 E] : Type _ :=
+  {r : E × E // ‖r.1‖ ≠ 0 ∧ ∃ c : 𝕜, r.2 = c • r.1}
 
-private def starPairMap (q : {r : E × E // ∃ c : 𝕜, r.2 = c • r.1}) : E :=
-  letI := Classical.propDecidable
-  if q.val.1 = 0 then 0 else star q.property.choose • q.val.1
+variable {𝕜 E : Type*} [SeminormedRing 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
+  [NormSMulClass 𝕜 E]
 
-omit [NormedStarGroup 𝕜] in
-private theorem starPairMap_apply {x : E} {c : 𝕜}
-    (h : (x, c • x) ∈ {r : E × E | ∃ c : 𝕜, r.2 = c • r.1}) :
-    starPairMap (𝕜 := 𝕜) ⟨(x, c • x), h⟩ = star c • x := by
-  dsimp [starPairMap]
-  split_ifs with hx
-  · simp [hx]
-  · rw [smul_left_injective 𝕜 hx h.choose_spec.symm]
+omit [NormSMulClass 𝕜 E] in
+/-- The scalar `c` of a pair `(x, c • x)` with `‖x‖ ≠ 0`; it is unique up to inseparability. -/
+private def pairScalar (q : ScalarPairs 𝕜 E) : 𝕜 :=
+  q.property.2.choose
 
-private theorem continuous_starPairMap :
-    Continuous (starPairMap (𝕜 := 𝕜) (E := E)) := by
-  rw [Metric.continuous_iff]
-  rintro ⟨⟨x₀, y₀⟩, hp₀⟩ ε hε
-  obtain ⟨c₀, rfl⟩ : ∃ c₀ : 𝕜, y₀ = c₀ • x₀ := hp₀
-  have hC : 0 < 1 + 2 * ‖c₀‖ := by positivity
-  refine ⟨ε / (1 + 2 * ‖c₀‖), div_pos hε hC, ?_⟩
-  rintro ⟨⟨x, y⟩, hp⟩ hdist
-  obtain ⟨c, rfl⟩ : ∃ c : 𝕜, y = c • x := hp
-  rw [starPairMap_apply, starPairMap_apply, _root_.dist_eq_norm]
-  have hd : max ‖x - x₀‖ ‖c • x - c₀ • x₀‖ < ε / (1 + 2 * ‖c₀‖) := by
-    simpa [Subtype.dist_eq, Prod.dist_eq, _root_.dist_eq_norm] using hdist
-  have hx : ‖x - x₀‖ ≤ max ‖x - x₀‖ ‖c • x - c₀ • x₀‖ := le_max_left _ _
-  have hy : ‖c • x - c₀ • x₀‖ ≤ max ‖x - x₀‖ ‖c • x - c₀ • x₀‖ := le_max_right _ _
-  have hdiff : (c - c₀) • x = (c • x - c₀ • x₀) - c₀ • (x - x₀) := by
-    rw [sub_smul, smul_sub, sub_sub_sub_cancel_right]
-  have hbound : ‖star c • x - star c₀ • x₀‖ ≤
-      (1 + 2 * ‖c₀‖) * max ‖x - x₀‖ ‖c • x - c₀ • x₀‖ := by
-    calc ‖star c • x - star c₀ • x₀‖
-        = ‖(star c - star c₀) • x + star c₀ • (x - x₀)‖ := by
-          rw [sub_smul, smul_sub, sub_add_sub_cancel]
-      _ ≤ ‖(star c - star c₀) • x‖ + ‖star c₀ • (x - x₀)‖ := norm_add_le _ _
-      _ = ‖star (c - c₀)‖ * ‖x‖ + ‖star c₀‖ * ‖x - x₀‖ := by
-          rw [← star_sub, norm_smul, norm_smul]
-      _ = ‖(c - c₀) • x‖ + ‖c₀‖ * ‖x - x₀‖ := by
-          rw [norm_star, norm_star, ← norm_smul]
-      _ ≤ (‖c • x - c₀ • x₀‖ + ‖c₀ • (x - x₀)‖) + ‖c₀‖ * ‖x - x₀‖ := by
-          gcongr; rw [hdiff]; exact norm_sub_le _ _
-      _ = ‖c • x - c₀ • x₀‖ + 2 * ‖c₀‖ * ‖x - x₀‖ := by
-          rw [norm_smul]; ring
-      _ ≤ 1 * max ‖x - x₀‖ ‖c • x - c₀ • x₀‖ +
-          2 * ‖c₀‖ * max ‖x - x₀‖ ‖c • x - c₀ • x₀‖ := by
-          gcongr; linarith
-      _ = (1 + 2 * ‖c₀‖) * max ‖x - x₀‖ ‖c • x - c₀ • x₀‖ := by ring
-  exact hbound.trans_lt ((lt_div_iff₀' hC).1 hd)
+omit [NormSMulClass 𝕜 E] in
+private theorem pairScalar_spec (q : ScalarPairs 𝕜 E) :
+    q.val.2 = pairScalar q • q.val.1 :=
+  q.property.2.choose_spec
+
+private theorem continuous_pairScalar :
+    Continuous (pairScalar (𝕜 := 𝕜) (E := E)) := by
+  refine continuous_iff_continuousAt.2 fun q₀ ↦ ?_
+  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
+  have hval : Continuous fun q : ScalarPairs 𝕜 E ↦ q.val := continuous_subtypeVal
+  have hx : Tendsto (fun q : ScalarPairs 𝕜 E ↦ ‖q.val.1‖) (𝓝 q₀) (𝓝 ‖q₀.val.1‖) :=
+    (continuous_norm.comp (continuous_fst.comp hval)).tendsto q₀
+  have hnum : Tendsto (fun q : ScalarPairs 𝕜 E ↦
+      ‖q.val.2 - q₀.val.2‖ + ‖pairScalar q₀‖ * ‖q.val.1 - q₀.val.1‖) (𝓝 q₀) (𝓝 0) := by
+    have h₁ := tendsto_iff_norm_sub_tendsto_zero.1 ((continuous_snd.comp hval).tendsto q₀)
+    have h₂ := tendsto_iff_norm_sub_tendsto_zero.1 ((continuous_fst.comp hval).tendsto q₀)
+    simpa using h₁.add (h₂.const_mul ‖pairScalar q₀‖)
+  have hlim := hnum.div hx q₀.property.1
+  rw [zero_div] at hlim
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun q ↦ ?_) hlim
+  rw [Pi.div_apply, le_div_iff₀ ((norm_nonneg _).lt_of_ne' q.property.1), ← norm_smul, sub_smul,
+    ← pairScalar_spec]
+  calc ‖q.val.2 - pairScalar q₀ • q.val.1‖
+      = ‖(q.val.2 - q₀.val.2) - pairScalar q₀ • (q.val.1 - q₀.val.1)‖ := by
+        rw [smul_sub, ← pairScalar_spec, sub_sub_sub_cancel_right]
+    _ ≤ ‖q.val.2 - q₀.val.2‖ + ‖pairScalar q₀‖ * ‖q.val.1 - q₀.val.1‖ := by
+        rw [← norm_smul]; exact norm_sub_le _ _
 
 section Measure
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
-/-- Over a normed field `𝕜` with a norm-preserving additive star involution, if `u : α → E` and
-`t ↦ f t • u t` are almost-everywhere strongly measurable, then so is `t ↦ star (f t) • u t`
-(with no measurability hypothesis on `f`). -/
-theorem aestronglyMeasurable_star_smul_of_aestronglyMeasurable {f : α → 𝕜} {u : α → E}
-    (hu : AEStronglyMeasurable u μ)
+private theorem nullMeasurableSet_norm_ne_zero {F : Type*} [SeminormedAddGroup F] {u : α → F}
+    (hu : AEStronglyMeasurable u μ) : NullMeasurableSet {t | ‖u t‖ ≠ 0} μ :=
+  (continuous_norm.comp_aestronglyMeasurable hu).aemeasurable.nullMeasurableSet_preimage
+    (measurableSet_singleton 0).compl
+
+/-- Over a seminormed ring `𝕜` acting on a seminormed module `E` with `‖c • x‖ = ‖c‖ * ‖x‖`,
+if `t ↦ f t • u t` and `u` are a.e. strongly measurable, then the scalar coefficient `f` is a.e.
+strongly measurable on the set where `‖u t‖ ≠ 0` (with no measurability hypothesis on `f`). -/
+theorem AEStronglyMeasurable.of_smul_restrict_norm_ne_zero {f : α → 𝕜} {u : α → E}
+    (hfu : AEStronglyMeasurable (fun t ↦ f t • u t) μ) (hu : AEStronglyMeasurable u μ) :
+    AEStronglyMeasurable f (μ.restrict {t | ‖u t‖ ≠ 0}) := by
+  classical
+  set A := {t | ‖u t‖ ≠ 0}
+  rcases A.eq_empty_or_nonempty with hA | ⟨t₀, ht₀⟩
+  · simp [hA]
+  have hAm : NullMeasurableSet A μ := nullMeasurableSet_norm_ne_zero hu
+  let G : α → ScalarPairs 𝕜 E := fun t ↦
+    if ht : t ∈ A then ⟨(u t, f t • u t), ht, f t, rfl⟩ else ⟨(u t₀, f t₀ • u t₀), ht₀, f t₀, rfl⟩
+  have hG : AEStronglyMeasurable G (μ.restrict A) := by
+    refine Topology.IsEmbedding.subtypeVal.aestronglyMeasurable_comp_iff.1
+      ((hu.prodMk hfu).restrict.congr ?_)
+    filter_upwards [ae_restrict_mem₀ hAm] with t ht
+    simp [G, ht]
+  refine (continuous_pairScalar.comp_aestronglyMeasurable hG).congr_inseparable ?_
+  filter_upwards [ae_restrict_mem₀ hAm] with t ht
+  have hspec := pairScalar_spec (G t)
+  simp only [G, ht, dite_true] at hspec ⊢
+  rw [Metric.inseparable_iff, dist_eq_norm]
+  have hzero : ‖pairScalar (𝕜 := 𝕜) ⟨(u t, f t • u t), ht, f t, rfl⟩ - f t‖ * ‖u t‖ = 0 := by
+    rw [← norm_smul, sub_smul, ← hspec, sub_self, norm_zero]
+  exact (mul_eq_zero.1 hzero).resolve_right ht
+
+/-- Over a seminormed ring `𝕜` with a continuous star operation, acting on a seminormed module
+`E` with `‖c • x‖ = ‖c‖ * ‖x‖`, if `u : α → E` and `t ↦ f t • u t` are almost-everywhere
+strongly measurable, then so is `t ↦ star (f t) • u t` (with no measurability hypothesis
+on `f`). -/
+theorem aestronglyMeasurable_star_smul_of_aestronglyMeasurable [Star 𝕜] [ContinuousStar 𝕜]
+    {f : α → 𝕜} {u : α → E} (hu : AEStronglyMeasurable u μ)
     (hfu : AEStronglyMeasurable (fun t ↦ f t • u t) μ) :
     AEStronglyMeasurable (fun t ↦ star (f t) • u t) μ := by
-  let g : α → {r : E × E // ∃ c : 𝕜, r.2 = c • r.1} :=
-    fun t ↦ ⟨(u t, f t • u t), f t, rfl⟩
-  have hg : AEStronglyMeasurable g μ :=
-    Topology.IsEmbedding.subtypeVal.aestronglyMeasurable_comp_iff.1 (hu.prodMk hfu)
-  exact (continuous_starPairMap.comp_aestronglyMeasurable hg).congr
-    (Filter.Eventually.of_forall fun _ ↦ starPairMap_apply _)
+  classical
+  set A := {t | ‖u t‖ ≠ 0}
+  have hAm : NullMeasurableSet A μ := nullMeasurableSet_norm_ne_zero hu
+  rw [← A.piecewise_same fun t ↦ star (f t) • u t]
+  refine AEStronglyMeasurable.piecewise hAm ?_ ?_
+  · exact (continuous_star.comp_aestronglyMeasurable
+      (hfu.of_smul_restrict_norm_ne_zero hu)).smul hu.restrict
+  · refine (aestronglyMeasurable_const (b := (0 : E))).congr_inseparable ?_
+    filter_upwards [ae_restrict_mem₀ hAm.compl] with t ht
+    have hut : ‖u t‖ = 0 := by simpa [A] using ht
+    simp [Metric.inseparable_iff, dist_eq_norm, norm_smul, hut]
 
-/-- Over a normed field `𝕜` with a norm-preserving additive star involution, for an
-almost-everywhere strongly measurable vector function `u : α → E`, `t ↦ star (f t) • u t` is
-almost-everywhere strongly measurable if and only if `t ↦ f t • u t` is. -/
-theorem aestronglyMeasurable_star_smul_iff {f : α → 𝕜} {u : α → E}
-    (hu : AEStronglyMeasurable u μ) :
+/-- Over a seminormed ring `𝕜` with a continuous star involution, acting on a seminormed module
+`E` with `‖c • x‖ = ‖c‖ * ‖x‖`, for an almost-everywhere strongly measurable vector function
+`u : α → E`, `t ↦ star (f t) • u t` is almost-everywhere strongly measurable if and only if
+`t ↦ f t • u t` is. -/
+theorem aestronglyMeasurable_star_smul_iff [InvolutiveStar 𝕜] [ContinuousStar 𝕜]
+    {f : α → 𝕜} {u : α → E} (hu : AEStronglyMeasurable u μ) :
     AEStronglyMeasurable (fun t ↦ star (f t) • u t) μ ↔
       AEStronglyMeasurable (fun t ↦ f t • u t) μ :=
   ⟨fun h ↦ by

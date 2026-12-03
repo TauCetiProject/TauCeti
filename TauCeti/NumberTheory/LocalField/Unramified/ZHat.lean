@@ -12,7 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.ZMod
 
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Map
-import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow
+import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Ring
 
 /-!
@@ -87,7 +87,7 @@ private def maximalUnramifiedLevelEquiv (f : ℕ) :
     right_inv := fun _ ↦ rfl
     map_add' := fun _ _ ↦ rfl
     map_mul' := fun _ _ ↦ rfl
-    commutes' := fun _ ↦ rfl }
+    map_smul' := fun _ _ ↦ rfl }
 
 private instance (f : ℕ) : IsGalois K (maximalUnramifiedLevel K Ω f) :=
   IsGalois.of_algEquiv (maximalUnramifiedLevelEquiv K Ω f).symm
@@ -204,8 +204,7 @@ private theorem restrictNormalHom_maximalUnramifiedGaloisGroupEquivZHat_symm (f 
     ⟨AlgEquiv.restrictNormalHom E, InfiniteGalois.restrictNormalHom_continuous E⟩
   -- The inverse isomorphism is the lift of Frobenius, so `r` sends it to the lift of `r Frob`,
   -- an element of order `f`.
-  have hsymm : ((maximalUnramifiedGaloisGroupEquivZHat K Ω).symm :
-      zHat.{max u v} →ₜ* Gal(maximalUnramifiedExtension K Ω/K)) =
+  have hsymm : (maximalUnramifiedGaloisGroupEquivZHat K Ω).symm.toContinuousMonoidHom =
         zHat.lift (maximalUnramifiedFrobenius K Ω) :=
     zHat.lift_unique _ _ (maximalUnramifiedGaloisGroupEquivZHat_symm_apply_gen K Ω)
   have hr : r (maximalUnramifiedFrobenius K Ω) ^ (f : ℕ) = 1 := by
@@ -213,7 +212,7 @@ private theorem restrictNormalHom_maximalUnramifiedGaloisGroupEquivZHat_symm (f 
     exact pow_orderOf_eq_one _
   calc r ((maximalUnramifiedGaloisGroupEquivZHat K Ω).symm a)
       = r (zHat.lift (maximalUnramifiedFrobenius K Ω) a) := by
-        rw [← hsymm, ContinuousMonoidHom.coe_coe]
+        rw [← hsymm, ContinuousMulEquiv.coe_toContinuousMonoidHom]
     _ = zpowHat (r (maximalUnramifiedFrobenius K Ω)) (Additive.ofMul a) := by
         rw [zHat.map_lift, zpowHat_def, toMul_ofMul]
     _ = r (maximalUnramifiedFrobenius K Ω ^ (zHat.toZMod f (Additive.ofMul a)).val) := by

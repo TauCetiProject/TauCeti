@@ -81,12 +81,12 @@ theorem hasFDerivAt_inv {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintyp
   have hz : H * A⁻¹ + A * fderiv 𝕜 Inv.inv A H = 0 := by
     have h := congrArg (fun L : Matrix ι ι 𝕜 →L[𝕜] Matrix ι ι 𝕜 ↦ L H)
       (hzero.unique (hasFDerivAt_const (1 : Matrix ι ι 𝕜) A))
-    simpa [_root_.add_apply (β := Matrix ι ι 𝕜),
-      _root_.smul_apply (β := Matrix ι ι 𝕜), smul_eq_mul, op_smul_eq_mul,
+    simpa [add_apply,
+      smul_apply, smul_eq_mul, op_smul_eq_mul,
       ContinuousLinearMap.id_apply, add_comm] using! h
   have hz' := congrArg (fun M ↦ A⁻¹ * M) hz
   simpa [mul_add, ← Matrix.mul_assoc, nonsing_inv_mul _ hdet,
-    eq_neg_iff_add_eq_zero, add_comm, _root_.neg_apply (β := Matrix ι ι 𝕜),
+    eq_neg_iff_add_eq_zero, add_comm, neg_apply,
     ContinuousLinearMap.mulLeftRight_apply] using! hz'
 
 end Matrix

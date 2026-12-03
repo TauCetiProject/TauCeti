@@ -447,6 +447,21 @@ theorem boundary_euclideanHalfSpace (n : ℕ) :
     frontier_range_modelWithCornersEuclideanHalfSpace]
   simp [extChartAt, chartAt_self_eq, eq_comm]
 
+namespace EuclideanHalfSpace
+
+/-- A boundary point of the half-space has vanishing zeroth coordinate. -/
+@[simp]
+theorem coe_boundary_apply_zero {n : ℕ}
+    (q : (𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1))) : q.val.val 0 = 0 :=
+  (boundary_euclideanHalfSpace n).subset q.property
+
+/-- The boundary parametrization takes values in the boundary of the half-space. -/
+theorem boundaryParam_mem_boundary (n : ℕ) (y : EuclideanSpace ℝ (Fin n)) :
+    boundaryParam n y ∈ (𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1)) := by
+  simp
+
+end EuclideanHalfSpace
+
 end TauCeti
 
 namespace ContinuousLinearMap

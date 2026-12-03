@@ -124,6 +124,13 @@ theorem smulCommutator_eq_lie (a : A) (D : Module.End R N) :
   ext x
   simp [Ring.lie_def]
 
+/-- For an `R`-linear endomorphism `D` of a commutative `R`-algebra `B`, the commutator
+`smulCommutator R a D = [D, a]` is `-⁅a, D⁆`, for left multiplication `LinearMap.mulLeft R a`. -/
+theorem smulCommutator_eq_neg_lie_mulLeft {B : Type*} [CommRing B] [Algebra R B] (a : B)
+    (D : Module.End R B) : smulCommutator R a D = -⁅LinearMap.mulLeft R a, D⁆ := by
+  ext x
+  simp [Ring.lie_def]
+
 theorem apply_smul_eq_smulCommutator_add (a : A) (D : M →ₗ[R] N) (x : M) :
     D (a • x) = smulCommutator R a D x + a • D x := by
   simp

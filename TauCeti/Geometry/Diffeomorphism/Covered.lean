@@ -175,7 +175,7 @@ theorem isCoveredByDiffeomorphisms_of_smul {F H : Type} [NormedAddCommGroup F] [
     (h : (((singularHomologyFunctor (ModuleCat.{0} ℤ) d).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
       (TopCat.ofHom f)).hom a = ℓ • o.mapFundamentalClass hd (ContinuousMap.id M)) :
     o.IsCoveredByDiffeomorphisms hd n x₀ ℓ := by
-  refine .of_homologyMap (Diffeomorph.smulContinuousMonoidHom I 𝓘(ℝ, E) n G M) a ?_
+  refine .of_homologyMap (Diffeomorph.smulContinuousMonoidHom I 𝓘(ℝ, E) n G M).toContinuousMap a ?_
   convert h
   ext g
   simp [hf]

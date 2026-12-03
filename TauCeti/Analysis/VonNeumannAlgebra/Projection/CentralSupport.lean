@@ -28,7 +28,8 @@ as the orthogonal projection onto the closed span of `{x (a ξ) | x ∈ M, ξ �
 ## Main declarations
 
 * `VonNeumannAlgebra.centralSupportProjection`, `VonNeumannAlgebra.centralSupport`: central support
-  of an operator relative to `M`.
+  of an operator relative to `M`, which is central by
+  `VonNeumannAlgebra.isCentralProjection_centralSupport`.
 * `VonNeumannAlgebra.centralSupportProjection_le_iff`, `VonNeumannAlgebra.centralSupport_le_iff`,
   `VonNeumannAlgebra.galoisConnection_centralSupportProjection`: universal property and adjunction
   of central support.
@@ -78,6 +79,12 @@ theorem centralSupport_mem_commutant (M : VonNeumannAlgebra H) (a : H →L[ℂ] 
     M.centralSupport a ∈ M.commutant :=
   (mem_inf.1 (M.centralSupportProjection a).coe_mem).2
 
+/-- The central support of any operator is a central projection of `M`. -/
+@[simp]
+theorem isCentralProjection_centralSupport (M : VonNeumannAlgebra H) (a : H →L[ℂ] H) :
+    M.IsCentralProjection (M.centralSupport a) :=
+  coe_centralSupportProjection M a ▸ (M.centralSupportProjection a).isCentralProjection
+
 @[simp]
 theorem centralSupport_mul_self (M : VonNeumannAlgebra H) (a : H →L[ℂ] H) :
     M.centralSupport a * a = a := by
@@ -112,10 +119,9 @@ theorem galoisConnection_centralSupportProjection (M : VonNeumannAlgebra H) :
 /-- Universal property of `M.centralSupport`: for a central projection `z` of `M`,
 `M.centralSupport a ≤ z ↔ z * a = a`. -/
 theorem centralSupport_le_iff {M : VonNeumannAlgebra H} {a z : H →L[ℂ] H}
-    (hz : IsStarProjection z) (hzM : z ∈ M) (hzC : z ∈ M.commutant) :
-    M.centralSupport a ≤ z ↔ z * a = a := by
-  rw [← coe_centralSupportProjection,
-    ← Projection.coe_mk z hz (mem_inf.2 ⟨hzM, hzC⟩), Projection.coe_le_coe]
+    (hz : M.IsCentralProjection z) : M.centralSupport a ≤ z ↔ z * a = a := by
+  obtain ⟨p, rfl⟩ := isCentralProjection_iff_exists_projection.1 hz
+  rw [← coe_centralSupportProjection, Projection.coe_le_coe]
   exact centralSupportProjection_le_iff
 
 /-- Bundled central support is monotone with respect to range inclusion. -/
@@ -151,15 +157,15 @@ theorem le_centralSupport {M : VonNeumannAlgebra H} {p : H →L[ℂ] H} (hp : Is
   (hp.le_iff_mul_eq_right (M.isStarProjection_centralSupport p)).2 (M.centralSupport_mul_self p)
 
 /-- A central projection is equal to its own central support. -/
-theorem centralSupport_eq_self_of_mem_commutant {M : VonNeumannAlgebra H} {z : H →L[ℂ] H}
-    (hz : IsStarProjection z) (hzM : z ∈ M) (hzC : z ∈ M.commutant) :
-    M.centralSupport z = z :=
-  le_antisymm ((centralSupport_le_iff hz hzM hzC).2 hz.isIdempotentElem.eq) (le_centralSupport hz)
+theorem IsCentralProjection.centralSupport_eq_self {M : VonNeumannAlgebra H} {z : H →L[ℂ] H}
+    (hz : M.IsCentralProjection z) : M.centralSupport z = z :=
+  le_antisymm ((centralSupport_le_iff hz).2 hz.isStarProjection.isIdempotentElem.eq)
+    (le_centralSupport hz.isStarProjection)
 
 @[simp]
 theorem centralSupport_zero (M : VonNeumannAlgebra H) : M.centralSupport 0 = 0 :=
   le_antisymm
-    ((centralSupport_le_iff (.zero _) (zero_mem M) (zero_mem M.commutant)).2 (zero_mul 0))
+    ((centralSupport_le_iff (isCentralProjection_zero M)).2 (zero_mul 0))
     (M.isStarProjection_centralSupport 0).nonneg
 
 @[simp]
@@ -186,7 +192,7 @@ theorem centralSupport_eq_zero_iff {M : VonNeumannAlgebra H} {a : H →L[ℂ] H}
 
 @[simp]
 theorem centralSupport_one (M : VonNeumannAlgebra H) : M.centralSupport 1 = 1 :=
-  centralSupport_eq_self_of_mem_commutant (.one _) (one_mem M) (one_mem M.commutant)
+  (isCentralProjection_one M).centralSupport_eq_self
 
 @[simp]
 theorem centralSupportProjection_one (M : VonNeumannAlgebra H) :
@@ -301,8 +307,10 @@ theorem centralSupport_eq_starProjection_closure_span {M : VonNeumannAlgebra H} 
     exact (orbitSpan M a).le_topologicalClosure (Submodule.subset_span ⟨1, one_mem M, ξ, rfl⟩)
   -- Step 3: Every central projection `z` with `z * a = a` satisfies `1 - z ∈ M.commutant` and
   -- `(1 - z) * a = 0`, so `orbitSpan M a ≤ (1 - z).ker ≤ z.range`, hence `K ≤ z.range`.
-  refine le_antisymm
-    ((centralSupport_le_iff isStarProjection_starProjection hKM hKC).2 hKa) ?_
+  have hK : M.IsCentralProjection K.starProjection :=
+    (isCentralProjection_iff_mem_inf_commutant M _).2
+      ⟨isStarProjection_starProjection, mem_inf.2 ⟨hKM, hKC⟩⟩
+  refine le_antisymm ((centralSupport_le_iff hK).2 hKa) ?_
   rw [← coe_centralSupportProjection]
   set z := M.centralSupportProjection a
   rw [← z.starProjection_range, Submodule.starProjection_le_starProjection_iff]

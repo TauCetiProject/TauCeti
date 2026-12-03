@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Combinatorics.NoncrossingPartition.Basic
+public import TauCeti.Order.Partition.Pairing
 
 /-!
 # Rotation of noncrossing partitions
@@ -29,6 +30,7 @@ order automorphism of the lattice `NC(n)`: the rotation of `NC(n)`.
   `TauCeti.NoncrossingPartition.parts_rotate_symm` — the parts of `rotate n π` are the images of
   the parts of `π` under `finRotate n`, and those of `(rotate n).symm π` their images under its
   inverse.
+* `TauCeti.NoncrossingPartition.isPairing_rotate` — rotation preserves the pairing property.
 * `TauCeti.NoncrossingPartition.mem_part_rotate` and
   `TauCeti.NoncrossingPartition.mem_part_rotate_symm` — two positions lie in a common part of
   `rotate n π` (of `(rotate n).symm π`) exactly when the positions before (after) them lie in a
@@ -141,6 +143,11 @@ def rotate (n : ℕ) :
 theorem parts_rotate (π : NoncrossingPartition (univ : Finset (Fin n))) :
     (rotate n π).val.parts = π.val.parts.image fun B => B.map (finRotate n).toEmbedding :=
   Finpartition.parts_comap_copy_equiv π.val (finRotate n).symm
+
+/-- `rotate` preserves `Finpartition.IsPairing` for noncrossing partitions. -/
+theorem isPairing_rotate {π : NoncrossingPartition (univ : Finset (Fin n))}
+    (hπ : π.val.IsPairing) : (rotate n π).val.IsPairing :=
+  (Finpartition.isPairing_comap_equiv_iff π.val (finRotate n).symm).2 hπ
 
 /-- The parts of the inverse rotation `(rotate n).symm π` are the images of the parts of `π` under
 `(finRotate n).symm`. -/

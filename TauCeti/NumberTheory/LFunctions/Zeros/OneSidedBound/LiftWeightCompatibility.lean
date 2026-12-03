@@ -73,17 +73,8 @@ theorem initialLiftWeight_modEq (v : (ZMod (P.q₁ s))ˣ) :
 private theorem prod_hostEmbedding_pow_zpow_initialLiftWeight_eq_one (a : ℤ) (k : ℕ) :
     (∏ v : (ZMod (P.q₁ s))ˣ,
       P.hostEmbedding s v (P.hostRoot s ^ k) ^ (-a * D.initialLiftWeight v)) = 1 := by
-  let : Normal P.baseField E := (P.instIsAbelianGaloisHostField s).toIsGalois.to_normal
-  let e := (autEquivPow E (P.irreducible_cyclotomic_baseField s)).symm.toEquiv.trans
-    (Normal.algHomEquivAut P.baseField ℂ E).symm
+  let e := Equiv.ofBijective (P.hostEmbedding s) (P.hostEmbedding_bijective s)
   have hζ := P.isPrimitiveRoot_hostRoot s
-  have he (v : (ZMod (P.q₁ s))ˣ) : e v = P.hostEmbedding s v := by
-    apply (hζ.powerBasis P.baseField).algHom_ext
-    rw [IsPrimitiveRoot.powerBasis_gen, P.hostEmbedding_hostRoot]
-    change (algebraMap E ℂ) (((autEquivPow E (P.irreducible_cyclotomic_baseField s)).symm v)
-      (P.hostRoot s)) = _
-    rw [autEquivPow_apply_of_pow_eq_one E (P.irreducible_cyclotomic_baseField s) _ hζ.pow_eq_one]
-    simp
   have hord : 2 < P.q₁ s := by
     have := P.le_q₀.trans (Nat.le_of_dvd (P.q₁_pos s) (P.q₀_dvd_q₁ s))
     omega
@@ -94,7 +85,7 @@ private theorem prod_hostEmbedding_pow_zpow_initialLiftWeight_eq_one (a : ℤ) (
     _ = ∏ σ : E →ₐ[P.baseField] ℂ,
         σ (P.hostRoot s ^ k) ^ (-a * D.initialLiftWeight (e.symm σ)) := by
       refine Fintype.prod_equiv e _ _ fun v ↦ ?_
-      rw [e.symm_apply_apply, he]
+      rw [e.symm_apply_apply, Equiv.ofBijective_apply]
     _ = algebraMap P.baseField ℂ
         (Algebra.norm P.baseField (P.hostRoot s ^ k) ^ (-a * ((3 : ℤ) ^ D.e') ^ 8)) := by
       apply Algebra.prod_embeddings_zpow_eq_norm_zpow_of_modEq hpow

@@ -76,7 +76,7 @@ ball of the Tate algebra `T = K⟨X⟩`. Overconvergent series are dense in `T°
   is, every overconvergent series becomes integral after multiplication by a power of `π`.
 * `TauCeti.Dagger.intWashnitzerAlgebra.mem_span_algebraMap_iff_norm_le`: over a field, a series in
   `K°⟨X⟩†` is a multiple of the constant `a ∈ K°` iff its Gauss norm is at most `‖a‖`.
-* `TauCeti.Dagger.isUnit_intWashnitzerAlgebra_iff`: over a complete ultrametric normed field, `f`
+* `TauCeti.Dagger.isUnit_intWashnitzerAlgebra_iff`: over an ultrametric normed field, `f`
   is a unit of `K°⟨X⟩†` iff its constant coefficient has norm one and all other coefficients have
   norm less than one.
 * `TauCeti.Dagger.mem_jacobson_intWashnitzerAlgebra_iff`: the Jacobson radical of
@@ -493,11 +493,9 @@ theorem mem_span_algebraMap_iff_norm_le {a : Subring.unitClosedBall K}
 
 end intWashnitzerAlgebra
 
-variable [CompleteSpace K]
-
-/-- **Units of the integral Monsky–Washnitzer algebra.** Over a complete ultrametric normed
-field, a series in `K°⟨X⟩†` is a unit there iff its constant coefficient has norm one and every
-other coefficient has norm less than one. -/
+/-- **Units of the integral Monsky–Washnitzer algebra.** Over an ultrametric normed field, a
+series in `K°⟨X⟩†` is a unit there iff its constant coefficient has norm one and every other
+coefficient has norm less than one. -/
 theorem isUnit_intWashnitzerAlgebra_iff {f : intWashnitzerAlgebra σ K} :
     IsUnit f ↔ ‖constantCoeff (f : MvPowerSeries σ K)‖ = 1 ∧
       ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ K)‖ < 1 := by
@@ -537,8 +535,8 @@ theorem isUnit_intWashnitzerAlgebra_iff {f : intWashnitzerAlgebra σ K} :
     · simpa [hu, F] using congrArg Subtype.val u.mul_inv
     · simpa [hu, F] using congrArg Subtype.val u.inv_mul
 
-/-- **The Jacobson radical of the integral Monsky–Washnitzer algebra.** Over a complete
-ultrametric normed field, a series in `K°⟨X⟩†` lies in the Jacobson radical iff all its
+/-- **The Jacobson radical of the integral Monsky–Washnitzer algebra.** Over an ultrametric
+normed field, a series in `K°⟨X⟩†` lies in the Jacobson radical iff all its
 coefficients have norm less than one. In particular, for every constant `π` with `‖π‖ < 1` and
 every `f ∈ K°⟨X⟩†`, the series `1 + π f` is a unit. -/
 theorem mem_jacobson_intWashnitzerAlgebra_iff {f : intWashnitzerAlgebra σ K} :
