@@ -76,9 +76,20 @@ structure IsSingularSystem (K : X →L[𝕜] Y) (σ : ι → ℝ) (e : ι → X)
   adjoint_apply_g : ∀ i, ContinuousLinearMap.adjoint K (g i) = (σ i : 𝕜) • e i
   apply_eq_zero : ∀ x, (∀ i, ⟪e i, x⟫_𝕜 = 0) → K x = 0
 
+/-- Every vector `K x` of the range of `K` is orthogonal to the kernel of `K*`. -/
+private theorem apply_mem_orthogonal_ker_adjoint (K : X →L[𝕜] Y) (x : X) :
+    K x ∈ (LinearMap.ker (ContinuousLinearMap.adjoint K : Y →ₗ[𝕜] X))ᗮ := by
+  rw [← ContinuousLinearMap.orthogonal_range]
+  exact Submodule.le_orthogonal_orthogonal _ (LinearMap.mem_range_self _ x)
+
 namespace IsSingularSystem
 
 variable {K : X →L[𝕜] Y} {σ : ι → ℝ} {e : ι → X} {g : ι → Y}
+
+/-- Scaling by a singular value scales the norm: `‖σᵢ c‖ = σᵢ ‖c‖`. -/
+private theorem norm_ofReal_mul (h : IsSingularSystem K σ e g) (i : ι) (c : 𝕜) :
+    ‖(σ i : 𝕜) * c‖ = σ i * ‖c‖ := by
+  rw [norm_mul, RCLike.norm_ofReal, abs_of_pos (h.pos i)]
 
 /-- The singular relation `⟪gᵢ, K x⟫ = σᵢ ⟪eᵢ, x⟫`: the coefficients of `K x` along `g` are those
 of `x` along `e`, scaled by the singular values. -/
@@ -142,17 +153,12 @@ theorem hasSum_apply (h : IsSingularSystem K σ e g) (x : X) :
 /-- **The norm in the singular value expansion**: `‖K x‖² = ∑ σᵢ² |⟪eᵢ, x⟫|²`. -/
 theorem hasSum_norm_apply_sq (h : IsSingularSystem K σ e g) (x : X) :
     HasSum (fun i ↦ σ i ^ 2 * ‖⟪e i, x⟫_𝕜‖ ^ 2) (‖K x‖ ^ 2) := by
-  have hK := h.hasSum_apply x
-  have hc := h.orthonormal_g.inner_eq_of_hasSum hK
-  -- Pair the expansion of `K x` with `K x` itself: `⟪K x, K x⟫ = ∑ ⟪K x, gᵢ⟫ σᵢ ⟪eᵢ, x⟫`.
-  have hsum := (hK.mapL (innerSL 𝕜 (K x))).mapL (RCLike.reCLM (K := 𝕜))
-  rw [@norm_sq_eq_re_inner 𝕜]
-  convert hsum using 1
-  · ext i
-    rw [RCLike.reCLM_apply, innerSL_apply_apply, inner_smul_right, ← inner_conj_symm (K x), hc,
-      RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.ofReal_re, norm_mul, RCLike.norm_ofReal,
-      abs_of_pos (h.pos i), mul_pow]
-  · rw [RCLike.reCLM_apply, innerSL_apply_apply]
+  -- The terms of the singular value expansion of `K x` are pairwise orthogonal.
+  have hv : Pairwise fun i j ↦
+      ⟪((σ i : 𝕜) * ⟪e i, x⟫_𝕜) • g i, ((σ j : 𝕜) * ⟪e j, x⟫_𝕜) • g j⟫_𝕜 = 0 :=
+    fun i j hij ↦ by simp [inner_smul_left, inner_smul_right, h.orthonormal_g.inner_eq_zero hij]
+  simpa only [norm_smul, h.norm_ofReal_mul, h.orthonormal_g.1, mul_one, mul_pow] using
+    hasSum_norm_sq_of_pairwise_inner_eq_zero hv (h.hasSum_apply x)
 
 /-- Every vector orthogonal to the kernel of `K` is the sum `∑ ⟪eᵢ, x⟫ eᵢ` of its expansion
 along `e`. -/
@@ -242,7 +248,7 @@ private theorem exists_hasSum_picard_of_summable (h : IsSingularSystem K σ e g)
   obtain ⟨x, hx⟩ : Summable fun i ↦ ((σ i : 𝕜)⁻¹ * ⟪g i, y⟫_𝕜) • e i := by
     refine (h.orthonormal_e.orthogonalFamily.summable_iff_norm_sq_summable
       fun i ↦ (σ i : 𝕜)⁻¹ * ⟪g i, y⟫_𝕜).2 ?_
-    simpa [norm_mul, norm_inv, mul_pow, div_eq_inv_mul, abs_of_pos (h.pos _)] using hsum
+    simpa [norm_mul, norm_inv, mul_pow, div_eq_inv_mul] using hsum
   refine ⟨x, hx, ?_, h.mem_orthogonal_ker_of_hasSum hx⟩
   -- `K x = ∑ ⟪gᵢ, y⟫ gᵢ`, and `y` minus this sum is in `ker K* ∩ (ker K*)ᗮ = 0`.
   have hKx : HasSum (fun i ↦ ⟪g i, y⟫_𝕜 • g i) (K x) := by
@@ -252,8 +258,7 @@ private theorem exists_hasSum_picard_of_summable (h : IsSingularSystem K σ e g)
       (LinearMap.ker (ContinuousLinearMap.adjoint K : Y →ₗ[𝕜] X))ᗮ := by
     refine ⟨h.adjoint.apply_eq_zero _ fun i ↦ ?_, Submodule.sub_mem _ hy ?_⟩
     · rw [inner_sub_right, h.orthonormal_g.inner_eq_of_hasSum hKx, sub_self]
-    · rw [← ContinuousLinearMap.orthogonal_range]
-      exact Submodule.le_orthogonal_orthogonal _ (LinearMap.mem_range_self _ x)
+    · exact apply_mem_orthogonal_ker_adjoint K x
   rw [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot, sub_eq_zero] at hdiff
   exact hdiff.symm
 
@@ -265,12 +270,10 @@ theorem exists_eq_image_iff_picard (h : IsSingularSystem K σ e g) (y : Y) :
   refine ⟨?_, fun ⟨hy, hsum⟩ ↦ (h.exists_hasSum_picard_of_summable hy hsum).imp
     fun x hx ↦ hx.2.1⟩
   rintro ⟨x, rfl⟩
-  refine ⟨?_, ?_⟩
-  · rw [← ContinuousLinearMap.orthogonal_range]
-    exact Submodule.le_orthogonal_orthogonal _ (LinearMap.mem_range_self _ x)
+  refine ⟨apply_mem_orthogonal_ker_adjoint K x, ?_⟩
   -- `|⟪gᵢ, K x⟫|² / σᵢ² = |⟪eᵢ, x⟫|²`, which is summable by Bessel's inequality.
   convert h.orthonormal_e.inner_products_summable x using 2 with i
-  rw [h.inner_g_apply, norm_mul, RCLike.norm_ofReal, abs_of_pos (h.pos i), mul_pow,
+  rw [h.inner_g_apply, h.norm_ofReal_mul, mul_pow,
     mul_div_cancel_left₀ _ (pow_ne_zero 2 (h.pos i).ne')]
 
 /-- **The Picard series**: if `K x = y` is solvable, then `∑ σᵢ⁻¹ ⟪gᵢ, y⟫ eᵢ` converges to a
