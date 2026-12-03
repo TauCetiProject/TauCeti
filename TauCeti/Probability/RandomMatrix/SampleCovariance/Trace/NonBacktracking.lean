@@ -294,7 +294,7 @@ private theorem eventually_integral_re_trace_pow_toBlocks₁₁_le
   set c := 1 + 2 / √y
   set γ : ℕ → ℝ := fun n ↦ c * √(max (K n) 0)
   have hκγ : Tendsto (fun n ↦ (κ n : ℝ) * γ n) atTop (𝓝 0) := by
-    have := (Real.tendsto_natCeil_mul_log_mul_sqrt hK B).const_mul c
+    have := (Real.tendsto_natCeil_mul_log_add_one_mul_sqrt_atTop_nhds_zero hK B).const_mul c
     rw [mul_zero] at this
     exact this.congr fun n ↦ by ring
   have hδ : Tendsto (fun n ↦ ((2 * (2 * κ n * (k + 1)) : ℕ) : ℝ) * γ n) atTop (𝓝 0) := by

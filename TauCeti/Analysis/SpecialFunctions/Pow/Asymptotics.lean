@@ -75,7 +75,8 @@ For every real `B` and every `s > 0`, the rounded-up orders `⌈B * log x⌉₊`
 are the shifted orders `⌈B * log (x + c)⌉₊` for every real `c`. This is how orders of logarithmic
 size are chosen in the moment method for the largest eigenvalue of a random matrix. Along the
 natural numbers, if `log (n + 1) ^ 2 * K n` tends to zero, so does
-`⌈B * log (n + 1)⌉₊ * √(max (K n) 0)` (`Real.tendsto_natCeil_mul_log_mul_sqrt`).
+`⌈B * log (n + 1)⌉₊ * √(max (K n) 0)`
+(`Real.tendsto_natCeil_mul_log_add_one_mul_sqrt_atTop_nhds_zero`).
 
 ## Powers of a fixed base tending to one
 
@@ -774,7 +775,7 @@ theorem tendsto_natCeil_mul_log_add_div_rpow_atTop_nhds_zero (B c : ℝ) {s : �
 
 /-- If `log (n + 1) ^ 2 * K n` tends to zero along the natural numbers, so does
 `⌈B * log (n + 1)⌉₊ * √(max (K n) 0)` for every real `B`. -/
-theorem tendsto_natCeil_mul_log_mul_sqrt {K : ℕ → ℝ}
+theorem tendsto_natCeil_mul_log_add_one_mul_sqrt_atTop_nhds_zero {K : ℕ → ℝ}
     (hK : Tendsto (fun n : ℕ ↦ log (n + 1) ^ 2 * K n) atTop (𝓝 0)) (B : ℝ) :
     Tendsto (fun n : ℕ ↦ (⌈B * log (n + 1)⌉₊ : ℝ) * √(max (K n) 0)) atTop (𝓝 0) := by
   have hlog (n : ℕ) : 0 ≤ log (n + 1) := Real.log_nonneg (by linarith [n.cast_nonneg (α := ℝ)])
