@@ -101,8 +101,11 @@ private theorem ae_reflectedEquation (R : F ≃ₗᵢ[ℝ] F)
     rw [twistedReflection_of_im_neg hzneg, hA', twistedReflection_of_im_neg hzneg]
     simp only [L, reflectFDerivL_apply, ContinuousLinearEquiv.coe_coe,
       LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-    have hRR (w : F) : R (R w) = w := hR w
-    simpa [hRR, map_neg] using congrArg R (hn ⟨hzU, hzneg⟩)
+    -- Below the axis this is the equation at `conj z`, using `conj I = -I`, carried back by the
+    -- involution `R`.
+    rw [map_one, conj_I, hR]
+    simp only [map_neg, neg_neg]
+    rw [← map_add, hn ⟨hzU, hzneg⟩]
   · have hA' : A' z = A z := by
       dsimp only [A']
       rw [crReflectionCoeff_of_im_pos hzpos]
@@ -127,8 +130,9 @@ private theorem halfDiscEstimate {p : ℝ≥0∞} (hp : 1 ≤ p) {δ C : ℝ≥0
     (hA : AEStronglyMeasurable A (volume.restrict U.upperHalf))
     (hAδ : ∀ z ∈ U.upperHalf, ∀ w, ‖A z w - I • w‖ ≤ δ * ‖w‖)
     (heq : ∀ᵐ z ∂volume.restrict U.upperHalf, D z 1 + A z (D z I) = f z)
-    (hD : let L := R.toContinuousLinearEquiv.toContinuousLinearMap
-      HasWeakFDerivOn volume U (twistedReflection L u) (twistedReflection (reflectFDerivL L) D)) :
+    (hD : HasWeakFDerivOn volume U
+      (twistedReflection R.toContinuousLinearEquiv.toContinuousLinearMap u)
+      (twistedReflection (reflectFDerivL R.toContinuousLinearEquiv.toContinuousLinearMap) D)) :
     eLpNorm D p (volume.restrict (K ∩ {z : ℂ | 0 < z.im})) ≤
       (2 * C : ℝ≥0) * (eLpNorm f p (volume.restrict U.upperHalf) +
         eLpNorm u p (volume.restrict U.upperHalf)) := by
@@ -173,15 +177,15 @@ private theorem halfDiscEstimate {p : ℝ≥0∞} (hp : 1 ≤ p) {δ C : ℝ≥0
 /-- A weak derivative of the twisted reflection gives the perturbation estimate on the upper
 half of a symmetric domain. The reflected derivative is obtained by conjugating its input and
 output below the axis. This formulation accepts weak reflection constructed from trace data. -/
-theorem exists_eLpNorm_weakFDeriv_upperHalf_le_of_twistedReflection {p : ℝ≥0∞} (hp : 1 < p)
+theorem exists_eLpNorm_upperHalf_le_of_hasWeakFDerivOn_twistedReflection {p : ℝ≥0∞} (hp : 1 < p)
     (hp_top : p ≠ ∞) :
     ∃ δ : ℝ≥0, 0 < δ ∧ ∀ ⦃U : Opens ℂ⦄ ⦃K : Set ℂ⦄, (∀ z ∈ U, conj z ∈ U) →
       IsCompact K → K ⊆ U → ∃ C : ℝ≥0,
       ∀ (R : F ≃ₗᵢ[ℝ] F), Involutive R → (∀ w, R (I • w) = -(I • R w)) →
         ∀ (u f : ℂ → F) (D : ℂ → ℂ →L[ℝ] F) (A : ℂ → F →L[ℝ] F),
-        (let L := R.toContinuousLinearEquiv.toContinuousLinearMap
-         HasWeakFDerivOn volume U (twistedReflection L u)
-           (twistedReflection (reflectFDerivL L) D)) →
+        HasWeakFDerivOn volume U
+          (twistedReflection R.toContinuousLinearEquiv.toContinuousLinearMap u)
+          (twistedReflection (reflectFDerivL R.toContinuousLinearEquiv.toContinuousLinearMap) D) →
         MemLp u p (volume.restrict U.upperHalf) →
         MemLp D p (volume.restrict U.upperHalf) →
         AEStronglyMeasurable A (volume.restrict U.upperHalf) →
@@ -191,7 +195,7 @@ theorem exists_eLpNorm_weakFDeriv_upperHalf_le_of_twistedReflection {p : ℝ≥0
           C * (eLpNorm f p (volume.restrict U.upperHalf) +
             eLpNorm u p (volume.restrict U.upperHalf)) := by
   obtain ⟨δ, hδ, hEstimate⟩ :=
-    exists_eLpNorm_weakFDeriv_le_of_norm_sub_I_smul_le (F := F) hp hp_top
+    exists_eLpNorm_le_of_hasWeakFDerivOn_of_norm_sub_I_smul_le (F := F) hp hp_top
   refine ⟨δ, hδ, fun U K hU hK hKU ↦ ?_⟩
   obtain ⟨C, hC⟩ := hEstimate hK hKU
   exact ⟨2 * C, fun R hR hRI u f D A hD hu hDp hA hAδ heq ↦
@@ -202,7 +206,7 @@ theorem exists_eLpNorm_weakFDeriv_upperHalf_le_of_twistedReflection {p : ℝ≥0
 real subspace of the target conjugation. The coefficient is constrained only on the open upper
 half; its values on the real axis are irrelevant. Taking the larger domain to
 be a disc centred on the real axis gives the estimate on a smaller half-disc. -/
-theorem exists_eLpNorm_weakFDeriv_upperHalf_le_of_norm_sub_I_smul_le {p : ℝ≥0∞} (hp : 1 < p)
+theorem exists_eLpNorm_upperHalf_le_of_hasWeakFDerivOn_of_norm_sub_I_smul_le {p : ℝ≥0∞} (hp : 1 < p)
     (hp_top : p ≠ ∞) :
     ∃ δ : ℝ≥0, 0 < δ ∧ ∀ ⦃U : Opens ℂ⦄ ⦃K : Set ℂ⦄, (∀ z ∈ U, conj z ∈ U) →
       IsCompact K → K ⊆ U → ∃ C : ℝ≥0,
@@ -220,15 +224,12 @@ theorem exists_eLpNorm_weakFDeriv_upperHalf_le_of_norm_sub_I_smul_le {p : ℝ≥
           C * (eLpNorm f p (volume.restrict U.upperHalf) +
             eLpNorm u p (volume.restrict U.upperHalf)) := by
   obtain ⟨δ, hδ, hEstimate⟩ :=
-    exists_eLpNorm_weakFDeriv_upperHalf_le_of_twistedReflection (F := F) hp hp_top
+    exists_eLpNorm_upperHalf_le_of_hasWeakFDerivOn_twistedReflection (F := F) hp hp_top
   refine ⟨δ, hδ, fun U K hU hK hKU ↦ ?_⟩
   obtain ⟨C, hC⟩ := hEstimate hU hK hKU
   refine ⟨C, fun R hR hRI u f D A hD hc hfix hu hDp hA hAδ heq ↦ ?_⟩
   refine hC R hR hRI u f D A ?_ hu hDp hA hAδ heq
-  have hμ := restrict_inter_setOf_im_nonneg_eq_restrict_upperHalf U
-  have hD₁ : MemLpLoc 1 ((U : Set ℂ) ∩ {z : ℂ | 0 ≤ z.im}) D := by
-    apply MemLpLoc.mono_exponent (p := p) _ hp.le
-    exact MemLp.memLpLoc (hμ ▸ hDp)
+  have hD₁ := hDp.memLpLoc_one_inter_setOf_im_nonneg hp.le
   rw [← Opens.interior_inter_setOf_im_nonneg_eq_upperHalf] at hD
   exact hD.twistedReflection (fun z hz _ ↦ hU z hz)
     R.toContinuousLinearEquiv.toContinuousLinearMap hc hfix hD₁

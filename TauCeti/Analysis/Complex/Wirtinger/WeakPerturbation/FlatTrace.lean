@@ -16,7 +16,7 @@ The half-disc estimate for complex-valued maps also holds when the imaginary com
 native Sobolev trace on the flat segment. The conjugate reflection of such a map is weakly
 differentiable on smaller discs
 (`TauCeti.hasWeakFDerivOn_twistedReflection_conjCLE_of_hasZeroRealAxisTrace_im`), so the reflected
-estimate `TauCeti.exists_eLpNorm_weakFDeriv_upperHalf_le_of_twistedReflection` applies.
+estimate `TauCeti.exists_eLpNorm_upperHalf_le_of_hasWeakFDerivOn_twistedReflection` applies.
 
 ## References
 
@@ -35,7 +35,7 @@ namespace TauCeti
 zero imaginary flat trace. The weak equation and the trace have their native Sobolev meanings,
 including for exponents at or below two. The instance `Fact (1 ≤ p)` is needed to state the trace
 hypothesis. -/
-theorem exists_eLpNorm_weakFDeriv_upperHalfDisc_le_of_hasZeroRealAxisTrace_im {p : ℝ≥0∞}
+theorem exists_eLpNorm_upperHalfDisc_le_of_hasWeakFDerivOn_of_hasZeroRealAxisTrace_im {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     ∃ δ : ℝ≥0, 0 < δ ∧ ∀ (x : ℂ), x.im = 0 → ∀ {s r : ℝ}, s < r → 0 < r →
       ∃ C : ℝ≥0, ∀ (u f : ℂ → ℂ) (D A : ℂ → ℂ →L[ℝ] ℂ),
@@ -50,7 +50,7 @@ theorem exists_eLpNorm_weakFDeriv_upperHalfDisc_le_of_hasZeroRealAxisTrace_im {p
           C * (eLpNorm f p (volume.restrict (upperHalfDisc x r)) +
             eLpNorm u p (volume.restrict (upperHalfDisc x r))) := by
   obtain ⟨δ, hδ, hEstimate⟩ :=
-    exists_eLpNorm_weakFDeriv_upperHalf_le_of_twistedReflection (F := ℂ) hp hp_top
+    exists_eLpNorm_upperHalf_le_of_hasWeakFDerivOn_twistedReflection (F := ℂ) hp hp_top
   refine ⟨δ, hδ, fun x hx s r hsr hr ↦ ?_⟩
   obtain ⟨ρ, hsρ, hρr⟩ := exists_between hsr
   let U : Opens ℂ := ⟨ball x ρ, isOpen_ball⟩
@@ -63,7 +63,7 @@ theorem exists_eLpNorm_weakFDeriv_upperHalfDisc_le_of_hasZeroRealAxisTrace_im {p
     simp [conjLIE_apply, map_mul]
   have hR := hasWeakFDerivOn_twistedReflection_conjCLE_of_hasZeroRealAxisTrace_im hp_top hx hρr hr
     hD hu hDp ht
-  refine (hC conjLIE (fun _ ↦ star_star _) hRI u f D A hR
+  refine (hC conjLIE (fun _ ↦ star_star _) hRI u f D A (by rw [conjLIE_toCLE]; exact hR)
     (hu.mono_measure hμ) (hDp.mono_measure hμ) (hA.mono_measure hμ)
     (fun z hz ↦ hAδ z (hsub hz)) (heq.filter_mono (ae_mono hμ))).trans ?_
   gcongr

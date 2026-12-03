@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.MeasureTheory.Function.MemLpLoc
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Analysis.Complex.Coordinates
@@ -300,6 +301,19 @@ theorem restrict_inter_setOf_im_nonneg_eq_restrict_upperHalf (Ω : Opens ℂ) :
     volume.restrict ((Ω : Set ℂ) ∩ {z : ℂ | 0 ≤ z.im}) = volume.restrict Ω.upperHalf := by
   rw [Measure.restrict_congr_set (inter_setOf_im_nonneg_ae_eq_interior Ω),
     Opens.interior_inter_setOf_im_nonneg_eq_upperHalf]
+
+/-- A function in `Lᵖ` on the open upper half of `Ω`, with `1 ≤ p`, is locally integrable on the
+half `Ω ∩ {0 ≤ im}`. -/
+theorem _root_.MeasureTheory.MemLp.memLpLoc_one_inter_setOf_im_nonneg {E : Type*}
+    [NormedAddCommGroup E] {Ω : Opens ℂ} {p : ℝ≥0∞} {f : ℂ → E}
+    (hf : MemLp f p (volume.restrict Ω.upperHalf)) (hp : 1 ≤ p) :
+    MemLpLoc 1 ((Ω : Set ℂ) ∩ {z : ℂ | 0 ≤ z.im}) f :=
+  (MemLp.memLpLoc (restrict_inter_setOf_im_nonneg_eq_restrict_upperHalf Ω ▸ hf)).mono_exponent hp
+
+/-- Complex conjugation, as a continuous real-linear equivalence, preserves Lebesgue measure. -/
+theorem measurePreserving_conjCLE : MeasurePreserving Complex.conjCLE volume volume := by
+  simpa only [← Complex.conjLIE_toCLE, LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
+    Complex.conjLIE.measurePreserving
 
 /-- Conjugation preserves Lebesgue measure restricted to a conjugation-invariant set. -/
 theorem measurePreserving_conjLIE_restrict {s : Set ℂ} (hs : MapsTo (starRingEnd ℂ) s s) :

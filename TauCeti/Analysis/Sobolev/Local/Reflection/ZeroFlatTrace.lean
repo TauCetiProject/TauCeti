@@ -174,7 +174,7 @@ private theorem hasWeakFDerivOn_twistedReflection_conjCLE_of_exists {U : Opens �
       (twistedReflection_of_im_pos (Opens.mem_upperHalf.1 hz).2).symm))
   have hmap : MapsTo conjCLE Lo Up := fun z hz ↦ Opens.mem_upperHalf.2
     ⟨hU z hz.1, by simpa using hz.2⟩
-  have hpres : MeasurePreserving conjCLE (volume : Measure ℂ) volume := conjLIE.measurePreserving
+  have hpres := measurePreserving_conjCLE
   have hlo₀ := (hu.comp_continuousLinearEquiv conjCLE hpres hmap).clm_comp
     (conjCLE : ℂ →L[ℝ] ℂ)
   have hlo := (hG.mono hLo).ae_eq (hlo₀.congr_ae
@@ -214,18 +214,15 @@ theorem hasWeakFDerivOn_twistedReflection_conjCLE_of_hasZeroRealAxisTrace_im {p 
   have hsub : U.upperHalf ≤ upperHalfDisc x r := Opens.upperHalf_mono
     (ball_subset_ball hρr.le)
   have hD' := hD.mono hsub
-  have hμ := restrict_inter_setOf_im_nonneg_eq_restrict_upperHalf U
   have hle := Measure.restrict_mono_set (volume : Measure ℂ) (SetLike.coe_subset_coe.mpr hsub)
-  have hu₁ : MemLpLoc 1 ((U : Set ℂ) ∩ {z : ℂ | 0 ≤ z.im}) u :=
-    (MemLp.memLpLoc (hμ ▸ hu.mono_measure hle)).mono_exponent (Fact.out : 1 ≤ p)
-  have hD₁ : MemLpLoc 1 ((U : Set ℂ) ∩ {z : ℂ | 0 ≤ z.im}) D :=
-    (MemLp.memLpLoc (hμ ▸ hDp.mono_measure hle)).mono_exponent (Fact.out : 1 ≤ p)
+  have hu₁ := (hu.mono_measure hle).memLpLoc_one_inter_setOf_im_nonneg (Fact.out : 1 ≤ p)
+  have hD₁ := (hDp.mono_measure hle).memLpLoc_one_inter_setOf_im_nonneg (Fact.out : 1 ≤ p)
   let d : Fin 1 → ℝ := fun _ ↦ 1
   have hEven := ((hD'.clm_comp reCLM).mono
     (le_of_eq (Opens.interior_inter_setOf_im_nonneg_eq_upperHalf U))).planarReflection
     (imDilation_higherReflectionNode_fin_one_mem fun z hz _ ↦ hU z hz) (hu₁.clm_comp reCLM)
     (hD₁.clm_comp (ContinuousLinearMap.compL ℝ ℂ ℂ ℝ reCLM)) (d := d) (by simp [d])
-  have hpres : MeasurePreserving conjCLE (volume : Measure ℂ) volume := conjLIE.measurePreserving
+  have hpres := measurePreserving_conjCLE
   have hOdd := (hDw.mono (le_top : U ≤ ⊤)).sub
     (hDw.comp_continuousLinearEquiv conjCLE hpres (fun _ _ ↦ trivial : MapsTo conjCLE U ⊤))
   have hSum := (hEven.clm_comp ofRealCLM).add (hOdd.clm_comp (I • ofRealCLM))

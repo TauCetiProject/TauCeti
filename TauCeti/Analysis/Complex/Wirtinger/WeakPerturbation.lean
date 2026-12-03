@@ -99,7 +99,7 @@ private theorem tendsto_eLpNorm_sub_crExpression {p : ℝ≥0∞} {μ : Measure 
 measurable family of real-linear maps within a fixed distance of multiplication by `I`.
 The threshold depends only on the exponent and target. The estimate holds on compact subsets
 of the domain, in particular on every smaller concentric disc. -/
-theorem exists_eLpNorm_weakFDeriv_le_of_norm_sub_I_smul_le {p : ℝ≥0∞} (hp : 1 < p)
+theorem exists_eLpNorm_le_of_hasWeakFDerivOn_of_norm_sub_I_smul_le {p : ℝ≥0∞} (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     ∃ δ : ℝ≥0, 0 < δ ∧ ∀ ⦃U : Opens ℂ⦄ ⦃K : Set ℂ⦄, IsCompact K → K ⊆ U →
       ∃ C : ℝ≥0, ∀ (u f : ℂ → F) (D : ℂ → ℂ →L[ℝ] F) (A : ℂ → F →L[ℝ] F),
