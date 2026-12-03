@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Euclidean.Incenter.Basic
+public import TauCeti.Geometry.Euclidean.Altitude
 import Mathlib.Analysis.Convex.Topology
 
 /-!
@@ -97,22 +98,6 @@ theorem inv_inradius_eq_sum_inv_height : s.inradius⁻¹ = ∑ i, (s.height i)�
   rw [inradius_eq_abs_inv_sum, abs_of_pos (inv_pos.2 s.sum_excenterWeightsUnnorm_empty_pos),
     inv_inv]
   simp
-
-/-- The height from a vertex of a simplex is at most the distance from that vertex to any point
-of the affine span of the opposite face. -/
-theorem height_le_dist_of_mem_affineSpan {i : Fin (n + 1)} {p : P}
-    (hp : p ∈ affineSpan ℝ (range (s.faceOpposite i).points)) :
-    s.height i ≤ dist (s.points i) p := by
-  rw [height, altitudeFoot, orthogonalProjectionSpan,
-    EuclideanGeometry.dist_orthogonalProjection_eq_infDist]
-  exact infDist_le_dist_of_mem hp
-
-/-- The height from a vertex of a simplex is at most the length of every edge at that vertex. -/
-theorem height_le_dist {i j : Fin (n + 1)} (hij : i ≠ j) :
-    s.height i ≤ dist (s.points i) (s.points j) :=
-  s.height_le_dist_of_mem_affineSpan <| by
-    rw [range_faceOpposite_points, s.mem_affineSpan_image_iff]
-    exact hij.symm
 
 /-- The diameter `2 r` of the inscribed ball of a simplex is at most each of its heights. -/
 theorem two_mul_inradius_le_height (i : Fin (n + 1)) : 2 * s.inradius ≤ s.height i := by
