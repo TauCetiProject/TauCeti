@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.DedekindDomain
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.DedekindDomain
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Splitting
 
