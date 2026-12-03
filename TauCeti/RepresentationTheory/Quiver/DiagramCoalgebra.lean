@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.DualCoalgebra
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.SubquotientHull
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 public import TauCeti.Algebra.Coalgebra.DirectLimit
 public import TauCeti.RepresentationTheory.Quiver.CompatibleEnd
 
@@ -33,6 +35,12 @@ functor is `T`, and which sends edges represented by isomorphisms to isomorphism
 category is the category of finite right comodules over `A(D,T)`, and this representation is the
 canonical lift of `T` to it.
 
+The lifted vertices generate the diagram category. A functional on `A(D,T)` restricts on each
+stage to evaluation at some `a ∈ End(T|s)`, and if it kills the matrix coefficients of every
+`T v` then every component of `a` vanishes. So these coefficients span `A(D,T)`, and since
+membership in a finite-sum and subquotient hull is cut out by coefficients, every finite
+`A(D,T)`-comodule is a subquotient of a finite direct sum of lifted vertices.
+
 The stages are indexed by finite sets of vertices with all edges between them; the edge set may
 be infinite, since the vertices alone bound the dimension of `End(T|s)`. For a diagram with no
 vertices the only stage is the dual of the zero algebra, so `A(D,T)` is zero.
@@ -58,6 +66,10 @@ vertices the only stage is the dual of the zero algebra, so `A(D,T)` is zero.
 * `Prefunctor.diagramLift_comp_forget`: forgetting the coactions recovers `T`.
 * `Prefunctor.isIso_diagramLift_map`: edges represented by isomorphisms lift to isomorphisms.
 * `Prefunctor.subsingleton_diagramCoalgebra`: the empty diagram has the zero coalgebra.
+* `Prefunctor.iSup_matrixCoefficientSubmodule_diagramComodule_eq_top`: the matrix coefficients of
+  the vertex comodules span `A(D,T)`.
+* `Prefunctor.exists_subquotientHull_diagramLift`: every finite `A(D,T)`-comodule lies in the
+  finite-sum and subquotient hull of `⨁_{v ∈ s} T v` for some finite set `s` of vertices.
 
 ## References
 
@@ -71,7 +83,7 @@ public section
 
 universe w v u u'
 
-open CategoryTheory TauCeti
+open CategoryTheory Limits TauCeti
 
 namespace Prefunctor
 
@@ -416,6 +428,98 @@ theorem isIso_diagramLift_map {a b : D} (f : a ⟶ b) [IsIso (T.map f)] :
   have : IsIso (FGComoduleCat.incl.map (T.diagramLift.map f)) :=
     isIso_of_reflects_iso _ (forget _)
   exact isIso_of_reflects_iso _ FGComoduleCat.incl
+
+/-! ### Generation by the vertices -/
+
+/-- A matrix coefficient of the comodule of `T v` at a stage `s` evaluates at a compatible
+family `a` by applying the component of `a` at `v` and then the functional. -/
+theorem diagramStage_matrixCoefficient_apply {s : Finset D} {v : D} (hv : v ∈ s)
+    (φ : Module.Dual K (T.obj v)) (y : T.obj v) (a : T.compatibleEnd (s : Set D) Set.univ) :
+    (letI := T.diagramStageComodule hv
+     (Comodule.matrixCoefficient (C := T.DiagramStage s) φ y).ofConv a) =
+      φ (T.compatibleEndEval ⟨v, hv⟩ a y) := by
+  -- The stage is by definition the convolution dual of `End(T|s)`, where the evaluation lemmas
+  -- are stated.
+  let : Comodule K (ConvolutionDual K (T.compatibleEnd (s : Set D) Set.univ)) (T.obj v) :=
+    T.diagramStageComodule hv
+  have hc := LinearMap.apply_matrixCoefficient
+    (ConvolutionDual.evalAlgEquiv K (T.compatibleEnd (s : Set D) Set.univ) a).ofConv φ y
+  rw [ConvolutionDual.evalAlgEquiv_apply_apply, Comodule.coactComponent_apply] at hc
+  exact hc.trans (congrArg φ (Comodule.tensorComponent_ofAlgebraAction _ a y))
+
+/-- The matrix coefficients of the comodule of `T v` over `A(D,T)` are the images of its
+matrix coefficients at any stage containing `v`. -/
+theorem matrixCoefficient_diagramComodule {s : Finset D} {v : D} (hv : v ∈ s)
+    (φ : Module.Dual K (T.obj v)) (y : T.obj v) :
+    (letI := T.diagramComodule v
+     Comodule.matrixCoefficient (C := T.DiagramCoalgebra) φ y) =
+      T.toDiagramCoalgebra s
+        (letI := T.diagramStageComodule hv
+         Comodule.matrixCoefficient (C := T.DiagramStage s) φ y) := by
+  let := T.diagramStageComodule hv
+  have hc := CoalgHom.matrixCoefficient_corestrict (T.toDiagramCoalgebra s) φ y
+  simpa only [Comodule.matrixCoefficient_def, Comodule.corestrict_coact_apply,
+    ← LinearMap.lTensor_def, ← LinearMap.comp_apply, ← T.diagramComodule_coact hv] using hc
+
+/-- **Coefficient generation.** The matrix coefficients of the vertex comodules `T v` span the
+diagram coalgebra `A(D,T)`. -/
+theorem iSup_matrixCoefficientSubmodule_diagramComodule_eq_top :
+    (⨆ v, letI := T.diagramComodule v
+      Comodule.matrixCoefficientSubmodule (R := K) (C := T.DiagramCoalgebra) (M := T.obj v)) =
+      ⊤ := by
+  by_contra hn
+  obtain ⟨f, hf, hzero⟩ := Submodule.exists_dual_map_eq_bot_of_lt_top
+    (lt_top_iff_ne_top.mpr hn) inferInstance
+  have hcoeff (v : D) (φ : Module.Dual K (T.obj v)) (y : T.obj v) :
+      f (letI := T.diagramComodule v
+        Comodule.matrixCoefficient (C := T.DiagramCoalgebra) φ y) = 0 := by
+    let := T.diagramComodule v
+    exact (Submodule.mem_bot K).1 (hzero ▸ Submodule.mem_map_of_mem (Submodule.mem_iSup_of_mem v
+      (Comodule.matrixCoefficient_mem_submodule (C := T.DiagramCoalgebra) φ y)))
+  apply hf
+  ext c
+  obtain ⟨s, x, rfl⟩ := T.exists_toDiagramCoalgebra_eq c
+  -- The functional `f` restricted to the stage `s` is evaluation at some `a ∈ End(T|s)`. It
+  -- kills every coefficient of every `T v` with `v ∈ s`, so every component of `a` vanishes.
+  obtain ⟨a, ha⟩ := (ConvolutionDual.evalAlgEquiv K
+    (T.compatibleEnd (s : Set D) Set.univ)).surjective
+      (WithConv.toConv (f.comp (T.toDiagramCoalgebra s).toLinearMap))
+  have heval (z : T.DiagramStage s) : z.ofConv a = f (T.toDiagramCoalgebra s z) :=
+    (ConvolutionDual.evalAlgEquiv_apply_apply K _ a z).symm.trans
+      (congrArg (fun e ↦ e.ofConv z) ha)
+  have hazero : a = 0 := by
+    refine Subtype.ext (funext fun ⟨v, hv⟩ ↦ LinearMap.ext fun y ↦ ?_)
+    refine (Module.forall_dual_apply_eq_zero_iff K _).1 fun φ ↦ ?_
+    have hc := heval (letI := T.diagramStageComodule hv
+      Comodule.matrixCoefficient (C := T.DiagramStage s) φ y)
+    rw [diagramStage_matrixCoefficient_apply, ← T.matrixCoefficient_diagramComodule hv,
+      hcoeff] at hc
+    rwa [← compatibleEndEval_apply]
+  rw [← heval, hazero, map_zero, LinearMap.zero_apply]
+
+/-- **Nori's diagram category is generated by the vertices.** Every finite comodule over the
+diagram coalgebra `A(D,T)` is a quotient of a subobject of a finite direct sum of copies of
+`⨁_{v ∈ s} T v`, for some finite set `s` of vertices, with the coactions of the canonical lift
+`Prefunctor.diagramLift`. -/
+theorem exists_subquotientHull_diagramLift
+    (M : FGComoduleCat.{u', max u w u', w} K T.DiagramCoalgebra) :
+    ∃ s : Finset D, subquotientHull (⨁ fun v : s ↦ T.diagramLift.obj v) M := by
+  -- The coefficients of the lifted vertex `T.diagramLift.obj v` are those of the comodule
+  -- `T.diagramComodule v`: the lift is `FGComoduleCat.of (T.obj v)` with this coaction.
+  have hlift (v : D) : (letI := T.diagramComodule v
+      Comodule.matrixCoefficientSubmodule (R := K) (C := T.DiagramCoalgebra) (M := T.obj v)) =
+      Comodule.matrixCoefficientSubmodule (R := K) (C := T.DiagramCoalgebra)
+        (M := T.diagramLift.obj v) :=
+    (rfl)
+  obtain ⟨s, hs⟩ := ((Submodule.fg_iff_compact _).1 (Module.Finite.iff_fg.1 inferInstance)
+    ).exists_finset_of_le_iSup _
+      ((le_top (a := Comodule.matrixCoefficientSubmodule (R := K) (C := T.DiagramCoalgebra)
+        (M := M))).trans T.iSup_matrixCoefficientSubmodule_diagramComodule_eq_top.ge)
+  refine ⟨s, FGComoduleCat.subquotientHull_iff_matrixCoefficientSubmodule_le.2 <|
+    hs.trans <| iSup₂_le fun v hv ↦ ?_⟩
+  rw [hlift]
+  exact FGComoduleCat.matrixCoefficientSubmodule_le_of_epi
+    (biproduct.π (fun v : s ↦ T.diagramLift.obj v) ⟨v, hv⟩)
 
 end Prefunctor
 
