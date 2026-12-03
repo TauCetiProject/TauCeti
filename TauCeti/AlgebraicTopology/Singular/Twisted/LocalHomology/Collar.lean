@@ -7,11 +7,10 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
-public import TauCeti.AlgebraicTopology.Singular.Twisted.Relative
-public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Triple
+public import TauCeti.Geometry.Manifold.Boundary.Collar.Deformation
 import TauCeti.AlgebraicTopology.Singular.Twisted.HomotopyInvariance.Relative
 import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Compact
-import TauCeti.Geometry.Manifold.Boundary.Collar.Deformation
 import TauCeti.Geometry.Manifold.Boundary.Collar.Topological
 import TauCeti.Geometry.Manifold.Boundary.Interior
 import TauCeti.Geometry.Manifold.Boundary.Invariance
@@ -41,10 +40,13 @@ Let `C = c(N × [0, 1))` be the image of a collar `c` of `f`. It is an open neig
 and the collar coordinates deform it onto `∂X` relative to `∂X`
 (`TauCeti.IsCollar.collarDeformation`), so `Hₖ(C, ∂X; L) = 0` in every degree
 (`TopPair.isZero_twistedHomology_ofInclusion_of_homotopyRel`). By the long exact sequence of the
-triple `(X, C, ∂X)`, `Hₖ(X, ∂X; L) ≅ Hₖ(X, C; L)`. The complement `K = X ∖ C` is a compact subset of
-the open set `U`, so excision identifies `Hₖ(X, X ∖ K; L)` with `Hₖ(U, U ∖ K; L|U)`, which vanishes
-for `k > n` by the vanishing of local homology of compact sets of a manifold with twisted
-coefficients (`TauCeti.LocalCoefficientSystem.isZero_twistedHomology_ofSubset_compl_of_isCompact`).
+triple `(X, C, ∂X)`, `Hₖ(X, ∂X; L) ≅ Hₖ(X, C; L)`, and likewise for the collar
+`Cₜ = c(N × [0, t))` of any positive depth
+(`TauCeti.IsCollar.isIso_twistedHomologyTotalToOuter_collarPart`). The complement `K = X ∖ C` is a
+compact subset of the open set `U`, so excision identifies `Hₖ(X, X ∖ K; L)` with
+`Hₖ(U, U ∖ K; L|U)`, which vanishes for `k > n` by the vanishing of local homology of compact sets
+of a manifold with twisted coefficients
+(`TauCeti.LocalCoefficientSystem.isZero_twistedHomology_ofSubset_compl_of_isCompact`).
 
 ## References
 
@@ -59,7 +61,39 @@ noncomputable section
 open CategoryTheory Limits Module Set Topology
 open scoped Manifold
 
-universe u
+universe u v w
+
+namespace TauCeti.IsCollar
+
+variable {X : Type v} [TopologicalSpace X] {N : Type*} [TopologicalSpace N] {f : N → X}
+  {c : N × Ico (0 : ℝ) 1 → X} {R : Type u} [Ring R]
+
+/-- The twisted homology of the collar `Cₜ` of positive depth relative to the boundary `f(N)`
+vanishes: the collar coordinates deform `Cₜ` onto `f(N)` relative to `f(N)`. -/
+private lemma isZero_twistedHomology_ofInclusion_collarPart (hc : IsCollar f c) {t : ℝ}
+    (ht : 0 < t) (L : LocalCoefficientSystem.{u, v, max v w} R
+      (TopPair.ofInclusion (X := TopCat.of X) (hc.range_subset_collarPart ht)).fst) (k : ℕ) :
+    IsZero ((TopPair.ofInclusion (X := TopCat.of X) (hc.range_subset_collarPart ht)).twistedHomology
+      L k) :=
+  TopPair.isZero_twistedHomology_ofInclusion_of_homotopyRel _ (hc.collarRetraction t)
+    (hc.collarDeformation ht) L k
+
+/-- **Twisted homology relative to the boundary is twisted homology relative to a collar.** For
+`0 < t` and every local coefficient system `L` on `X`, the quotient `Hₖ(X, f(N); L) ⟶ Hₖ(X, Cₜ; L)`
+from homology relative to the boundary `f(N)` to homology relative to the collar
+`Cₜ = c(N × [0, t))` is an isomorphism, by the long exact sequence of the triple `(X, Cₜ, f(N))`.
+This is the twisted counterpart of
+`TauCeti.IsCollar.isIso_localHomologyRestriction_compl_collarPart`. -/
+theorem isIso_twistedHomologyTotalToOuter_collarPart (hc : IsCollar f c) {t : ℝ} (ht : 0 < t)
+    (L : LocalCoefficientSystem.{u, v, max v w} R (TopCat.of X)) (k : ℕ) :
+    IsIso ((TopTriple.ofSubset (X := TopCat.of X)
+      (hc.range_subset_collarPart ht)).twistedHomologyTotalToOuter L k) :=
+  TopTriple.isIso_twistedHomologyTotalToOuter_of_isZero
+    (TopTriple.ofSubset (X := TopCat.of X) (hc.range_subset_collarPart ht)) L k
+    (isZero_twistedHomology_ofInclusion_collarPart hc ht _ k) fun m _ ↦
+      isZero_twistedHomology_ofInclusion_collarPart hc ht _ m
+
+end TauCeti.IsCollar
 
 namespace TauCeti.LocalCoefficientSystem
 
@@ -79,10 +113,6 @@ theorem isZero_twistedHomology_ofSubset_compl_of_isCollared [CompactSpace X] {U 
     IsZero ((TopPair.ofSubset (Uᶜ : Set (TopCat.of X))).twistedHomology L k) := by
   obtain ⟨c, hc⟩ := isCollared_iff.1 hf
   have hfC : range f ⊆ collarPart c 1 := hc.range_subset_collarPart one_pos
-  -- The collar deforms onto the boundary relative to the boundary.
-  have hinner (m : ℕ) := TopPair.isZero_twistedHomology_ofInclusion_of_homotopyRel.{u, u, u}
-    (X := TopCat.of X) hfC (hc.collarRetraction 1) (hc.collarDeformation one_pos)
-    ((TopTriple.outerPair.obj (TopTriple.ofSubset (X := TopCat.of X) hfC)).subspaceSystem L) m
   -- The complement of the collar is a compact subset of `U`.
   have hK : IsClosed (collarPart c 1)ᶜ := (hc.isOpen_collarPart 1).isClosed_compl
   have hKU : (collarPart c 1)ᶜ ⊆ U := compl_subset_comm.1 (hfU ▸ hfC)
@@ -103,8 +133,8 @@ theorem isZero_twistedHomology_ofSubset_compl_of_isCollared [CompactSpace X] {U 
   -- By the triple `(X, C, ∂X)`, relative homology modulo `∂X` is relative homology modulo `C`.
   -- Instance search does not see the total pair of the triple as `(X, ∂X)`, so the instance is
   -- passed explicitly.
-  exact houter.of_iso (@asIso _ _ _ _ _ (TopTriple.isIso_twistedHomologyTotalToOuter_of_isZero
-    (TopTriple.ofSubset (X := TopCat.of X) hfC) L k (hinner k) fun m _ ↦ hinner m))
+  exact houter.of_iso
+    (@asIso _ _ _ _ _ (hc.isIso_twistedHomologyTotalToOuter_collarPart one_pos L k))
 
 variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
 
