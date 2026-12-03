@@ -38,7 +38,8 @@ Two facts about the right-hand side, the **twisting sum** `TauCeti.twistingChain
   (`TauCeti.cubicalChainSumMap_twistingChainSum`).
 
 Twisting chain systems are carried along maps of the spaces that carry the composition maps to
-composition maps (`TauCeti.TwistingChainSystem.map`), functorially.
+composition maps (`TauCeti.TwistingChainSystem.map`), functorially, and along bijections of the
+generators that preserve the grading (`TauCeti.TwistingChainSystem.reindex`).
 
 Consequently the push-forwards `q_* (s x y)` form a twisting cocycle with values in the
 differential graded algebra `C^□_*(G; R)` (`TauCeti.TwistingChainSystem.twistingCocycle`). When
@@ -61,6 +62,8 @@ broken trajectories are recorded, carries chain systems and their cocycles.
   multiplicative evaluation maps.
 * `TauCeti.TwistingChainSystem.map`: the push-forward of a twisting chain system along maps
   compatible with the composition maps.
+* `TauCeti.TwistingChainSystem.reindex`: a twisting chain system reindexed along a bijection of
+  the generators preserving the grading.
 
 ## Main results
 
@@ -459,5 +462,38 @@ theorem twistingCocycle_map (S : TwistingChainSystem ind ι R)
 end TwistingChainSystem
 
 end Map
+
+/-! ### Reindexing along a bijection of the generators -/
+
+section Reindex
+
+variable {P' : Type*} [Fintype P'] {ind' : P' → ℤ} {M' : P' → P' → Type*}
+  [∀ x y, TopologicalSpace (M' x y)] {ι' : ∀ x y z, C(M' x y × M' y z, M' x z)}
+
+namespace TwistingChainSystem
+
+/-- **Reindexing a twisting chain system** along a bijection `e : P ≃ P'` of the generators that
+preserves the grading: the chains `s (e x) (e y)` of the spaces `M' (e x) (e y)`, with the
+composition maps `ι' (e x) (e y) (e z)`, form a twisting chain system on `P`. -/
+def reindex (S : TwistingChainSystem ind' ι' R) (e : P ≃ P') (hind : ∀ x, ind' (e x) = ind x) :
+    TwistingChainSystem (M := fun x y ↦ M' (e x) (e y)) ind (fun x y z ↦ ι' (e x) (e y) (e z))
+      R where
+  chain x y := S.chain (e x) (e y)
+  mem_graded x y := by simpa only [hind] using S.mem_graded (e x) (e y)
+  twisting x y := by
+    rw [S.twisting, twistingChainSum_def, twistingChainSum_def, ← e.sum_comp]
+    simp only [hind]
+
+/-- The chains of a reindexed twisting chain system are the chains of the system at the images of
+the generators. -/
+@[simp]
+theorem reindex_chain (S : TwistingChainSystem ind' ι' R) (e : P ≃ P')
+    (hind : ∀ x, ind' (e x) = ind x) (x y : P) :
+    (S.reindex e hind).chain x y = S.chain (e x) (e y) :=
+  (rfl)
+
+end TwistingChainSystem
+
+end Reindex
 
 end TauCeti

@@ -193,7 +193,7 @@ theorem integralTopForm_le_riemannianVolumeForm [CompactSpace M] {η : RoughForm
         (integrableTopForm_riemannianVolumeForm_iff_compactSpace o).2 inferInstance
       have hnonneg : 0 ≤ integralTopForm o (riemannianVolumeForm o - η) :=
         integralTopForm_nonneg o fun x c hc ↦ by
-          rw [Pi.sub_apply, ContinuousAlternatingMap.sub_apply, sub_nonneg]
+          rw [Pi.sub_apply, _root_.sub_apply, sub_nonneg]
           exact apply_le_riemannianVolumeForm o x (η x) (hcomass x) c hc
       rwa [integralTopForm_sub_of_integrable o hvi hηi, sub_nonneg] at hnonneg
   · rw [integralTopForm_eq_zero_of_not_integrable o _ hηi]
@@ -254,7 +254,7 @@ theorem integralTopForm_eq_riemannianVolumeForm_iff [CompactSpace M] {η : Rough
     by_contra hne
     have hlt : η x b < 1 := lt_of_le_of_ne ((le_abs_self _).trans (hcomass x b hb_orth)) hne
     have hpos_val : 0 < (riemannianVolumeForm o - η) x b := by
-      rw [Pi.sub_apply, ContinuousAlternatingMap.sub_apply,
+      rw [Pi.sub_apply, _root_.sub_apply,
         riemannianVolumeForm_apply_of_orthonormal o x b hb hb_orth]
       exact sub_pos.2 hlt
     have hsm : IsSmoothForm I 0 (riemannianVolumeForm o - η) := by
@@ -263,7 +263,7 @@ theorem integralTopForm_eq_riemannianVolumeForm_iff [CompactSpace M] {η : Rough
     have hpos_int : 0 < integralTopForm o (riemannianVolumeForm o - η) :=
       integralTopForm_pos o hsm (isClosed_tsupport _).isCompact
         (fun y c hc ↦ by
-          rw [Pi.sub_apply, ContinuousAlternatingMap.sub_apply, sub_nonneg]
+          rw [Pi.sub_apply, _root_.sub_apply, sub_nonneg]
           exact apply_le_riemannianVolumeForm o y (η y) (hcomass y) c hc)
         ⟨x, b, hb, hpos_val⟩
     linarith

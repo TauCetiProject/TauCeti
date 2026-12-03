@@ -180,7 +180,8 @@ theorem _root_.StarConvex.fundamentalGroupMulEquivInt_sphereLoop (hV : StarConve
     obtain rfl : γ = Circle.expLoop := Path.ext (funext hγ)
     exact Circle.fundamentalGroupMulEquiv_expLoop
   exact key _ ((sphereCircleHomeomorph p hr).apply_symm_apply 1) _ fun t => by
-    simp [Complex.sphereLoop]
+    change (sphereCircleHomeomorph p hr) ((sphereCircleHomeomorph p hr).symm (Circle.expLoop t)) = _
+    simp
 
 /-- A punctured star-convex subset of `ℂ` containing a circle about the puncture is not simply
 connected. -/

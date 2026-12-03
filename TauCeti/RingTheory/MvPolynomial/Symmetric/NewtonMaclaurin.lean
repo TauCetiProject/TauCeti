@@ -230,7 +230,7 @@ theorem esymm_mul_esymm_lt_sq_of_ne_zero {j : ℕ} (hmid : s.esymm (j + 1) ≠ 0
       exact_mod_cast Nat.choose_pos hj
     have hnew := s.esymm_div_choose_mul_esymm_div_choose_le_sq j
     simp only [div_mul_div_comm, div_pow] at hnew
-    have hab : a * c < b ^ 2 := Nat.cast_choose_mul_choose_lt_sq (by omega)
+    have hab : a * c < b ^ 2 := Nat.cast_choose_mul_choose_lt_sq_iff.mpr (by omega)
     apply (mul_lt_mul_iff_of_pos_right (sq_pos_of_pos hb)).mp
     calc
       _ ≤ s.esymm (j + 1) ^ 2 * (a * c) :=

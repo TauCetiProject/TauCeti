@@ -242,7 +242,7 @@ private theorem averageIsometry_apply (g : G) (y : M)
     (u : WithFiberMetric (Φ.averageMetric μ h) (g⁻¹ • y)) :
     averageIsometry Φ μ h g y u = Φ g y u := by
   simp only [averageIsometry, LinearMap.coe_isometryOfInner, LinearMap.coe_comp,
-    Function.comp_apply, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
+    Function.comp_apply, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
   rw [WithFiberMetric.toWithFiberMetric_symm_apply, WithFiberMetric.toWithFiberMetric_apply]
 
 /-- **The action is isometric for the averaged metric.** For a left-invariant measure `μ`, the
