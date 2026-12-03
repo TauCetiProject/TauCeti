@@ -71,20 +71,12 @@ private theorem dilation_apply (p : Matrix (Fin 2) (Fin 2) K × Kˣ) :
   simp [dilation]
 
 /-- The function `(m, y) ↦ |y|²` on `M₂(K) × Kˣ`, locally constant because the normalized
-valuation is. -/
+absolute value is locally constant on `Kˣ`. -/
 private noncomputable def absSq : LocallyConstant (Matrix (Fin 2) (Fin 2) K × Kˣ) ℂ where
   toFun p := ((normalizedAbsoluteValue K (p.2 : K) : ℝ) : ℂ) ^ 2
-  isLocallyConstant := by
-    have hv : IsLocallyConstant (normalizedValuation K) :=
-      (IsLocallyConstant.iff_continuous (normalizedValuation K : Kˣ → Multiplicative ℤ)).2
-        (continuous_normalizedValuation K)
-    have h : (fun p : Matrix (Fin 2) (Fin 2) K × Kˣ ↦
-        ((normalizedAbsoluteValue K (p.2 : K) : ℝ) : ℂ) ^ 2) =
-        (fun n : Multiplicative ℤ ↦ (((Nat.card 𝓀[K] : ℝ) ^ (-n.toAdd) : ℝ) : ℂ) ^ 2) ∘
-          normalizedValuation K ∘ Prod.snd :=
-      funext fun p ↦ by simp only [Function.comp_apply, coe_normalizedAbsoluteValue_eq_zpow]
-    rw [h, ← Function.comp_assoc]
-    exact (hv.comp _).comp_continuous continuous_snd
+  isLocallyConstant :=
+    ((isLocallyConstant_normalizedAbsoluteValue_units K).comp
+      fun r : ℚ≥0 ↦ ((r : ℝ) : ℂ) ^ 2).comp_continuous continuous_snd
 
 private theorem absSq_apply (p : Matrix (Fin 2) (Fin 2) K × Kˣ) :
     absSq p = ((normalizedAbsoluteValue K (p.2 : K) : ℝ) : ℂ) ^ 2 :=
@@ -178,10 +170,10 @@ theorem middleWeyl_middleWeyl [μ.IsAddHaarMeasure]
     ((mem_compactlySupported.1 Ψ.property).comp_prodMk_left y)) m
   rw [hflip] at hinv
   rw [middleWeyl_apply_eq, hinner, fourierIntegral_const_smul, Pi.smul_apply, hdil, inv_smul_smul,
-    hinv, hdim, smul_eq_mul, ← mul_assoc, Complex.real_smul, Complex.ofReal_inv,
-    Complex.ofReal_pow]
-  calc c ^ 2 * c ^ 2 * ((c ^ 4)⁻¹ * g (-m)) = (c ^ 2 * c ^ 2 * (c ^ 4)⁻¹) * g (-m) := by ring
-    _ = g (-m) := by rw [show c ^ 2 * c ^ 2 * (c ^ 4)⁻¹ = 1 by field_simp, one_mul]
+    hinv, hdim]
+  simp only [smul_eq_mul, Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_pow]
+  field_simp
+  exact mul_div_cancel_left₀ _ (pow_ne_zero 2 hc)
 
 /-- The fourth power of the middle Weyl operator is the identity, for the self-dual measure. -/
 private theorem middleWeyl_four [μ.IsAddHaarMeasure]
@@ -198,9 +190,8 @@ theorem middleWeyl_bijective [μ.IsAddHaarMeasure]
     (hvol : ∀ L : Submodule 𝒪[K] (Matrix (Fin 2) (Fin 2) K), L.IsFullLattice K →
       μ.real L * μ.real (L.characterAnnihilator ψ (Matrix.detFinTwoBilin K)) = 1) :
     Function.Bijective (middleWeyl hψ h1 μ) :=
-  ⟨Function.LeftInverse.injective (g := fun Ψ ↦ middleWeyl hψ h1 μ (middleWeyl hψ h1 μ
-      (middleWeyl hψ h1 μ Ψ))) (middleWeyl_four hψ h1 μ hvol),
-    Function.RightInverse.surjective (g := fun Ψ ↦ middleWeyl hψ h1 μ (middleWeyl hψ h1 μ
-      (middleWeyl hψ h1 μ Ψ))) (middleWeyl_four hψ h1 μ hvol)⟩
+  Function.bijective_iff_has_inverse.2
+    ⟨fun Ψ ↦ middleWeyl hψ h1 μ (middleWeyl hψ h1 μ (middleWeyl hψ h1 μ Ψ)),
+      middleWeyl_four hψ h1 μ hvol, middleWeyl_four hψ h1 μ hvol⟩
 
 end TauCeti.GL2Triality

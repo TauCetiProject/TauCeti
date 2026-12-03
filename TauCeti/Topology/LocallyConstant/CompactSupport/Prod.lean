@@ -127,14 +127,6 @@ theorem sliceLeft_swap (x : X) (f : compactlySupported R (X × Y) M) :
 
 section Glue
 
-/-- A locally constant function supported in a compact set has compact support: its support is
-clopen, so it is its own closure. -/
-private theorem hasCompactSupport_of_isLocallyConstant {Z N : Type*} [TopologicalSpace Z]
-    [Zero N] {g : Z → N} (hg : IsLocallyConstant g) {S : Set Z} (hS : IsCompact S)
-    (hgS : Function.support g ⊆ S) : HasCompactSupport g :=
-  hS.of_isClosed_subset (isClosed_tsupport g) <| by
-    rwa [show tsupport g = Function.support g from tsupport_eq_support ⟨g, hg⟩]
-
 /-- The slices `x ↦ f (x, y)` of a locally constant function `f` on `X × Y` with compact support
 are locally constant in `y`: near every `y₀`, the slice at `y` is the slice at `y₀`. -/
 theorem isLocallyConstant_sliceLeft (f : compactlySupported R (X × Y) M) :
@@ -157,7 +149,7 @@ theorem isLocallyConstant_sliceLeft (f : compactlySupported R (X × Y) M) :
 vanish for `y` outside a compact set. -/
 theorem hasCompactSupport_sliceLeft (f : compactlySupported R (X × Y) M) :
     HasCompactSupport fun y ↦ sliceLeft R M y f := by
-  refine hasCompactSupport_of_isLocallyConstant (isLocallyConstant_sliceLeft f)
+  refine (isLocallyConstant_sliceLeft f).hasCompactSupport_of_support_subset
     ((mem_compactlySupported.1 f.property).isCompact.image continuous_snd) fun y hy ↦ ?_
   obtain ⟨x, hx⟩ : ∃ x, (f : LocallyConstant (X × Y) M) (x, y) ≠ 0 := by
     by_contra! h
@@ -178,7 +170,7 @@ noncomputable def ofSliceLeft (G : Y → compactlySupported R X M) (hG : IsLocal
   -- compact support of a single member of the family.
   obtain ⟨t, -, ht⟩ := hGc.isCompact.elim_nhds_subcover (fun y ↦ G ⁻¹' {G y})
     fun y _ ↦ (hG.isOpen_fiber _).mem_nhds rfl
-  refine hasCompactSupport_of_isLocallyConstant F.isLocallyConstant
+  refine F.isLocallyConstant.hasCompactSupport_of_support_subset
     ((t.isCompact_biUnion fun y _ ↦
       (mem_compactlySupported.1 (G y).property).isCompact).prod hGc.isCompact)
     fun p hp ↦ ?_

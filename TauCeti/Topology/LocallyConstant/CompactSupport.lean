@@ -132,6 +132,14 @@ theorem hasCompactSupport_comap_subtypeVal_of_support_subset {U : Set X}
   rw [← tsupport_eq_support]
   exact hf.isCompact
 
+/-- A locally constant function supported in a compact set has compact support: its support is
+clopen, so it is its own closure. -/
+theorem _root_.IsLocallyConstant.hasCompactSupport_of_support_subset {g : X → M}
+    (hg : IsLocallyConstant g) {S : Set X} (hS : IsCompact S) (hgS : support g ⊆ S) :
+    HasCompactSupport g :=
+  hS.of_isClosed_subset (isClosed_tsupport g) <| by
+    rwa [show tsupport g = support g from tsupport_eq_support ⟨g, hg⟩]
+
 section Indicator
 
 variable [T2Space X]

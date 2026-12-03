@@ -36,8 +36,8 @@ measure of `ψ` and `B`.
 
 * `LocallyConstant.sliceLeft_compactlySupportedPartialFourier`: the slice of `𝓕₁ f` at `x` is the
   Fourier transform of the slice of `f` at `x`.
-* `LocallyConstant.compactlySupportedPartialFourier_flip_compactlySupportedPartialFourier`,
-  `LocallyConstant.compactlySupportedPartialFourier_compactlySupportedPartialFourier_flip`:
+* `LocallyConstant.compactlySupportedPartialFourier_compactlySupportedPartialFourier`,
+  `LocallyConstant.compactlySupportedPartialFourier_flip_compactlySupportedPartialFourier`:
   inversion `(w, x) ↦ f (-w, x)` in both orders, for the self-dual measure.
 * `LocallyConstant.compactlySupportedPartialFourier_bijective`: for the self-dual measure the
   partial transform is a bijection of `C_c^∞(V × X, E)`.
@@ -100,7 +100,7 @@ variable [CompleteSpace E]
 /-- **Partial Fourier inversion.** If `μ(L) ν(L^∨) = 1` for every lattice `L` of `V`, then
 transforming a locally constant compactly supported `f` on `V × X` in the first variable for
 `(μ, B)` and then for `(ν, B.flip)` gives `(w, x) ↦ f (-w, x)`. -/
-theorem compactlySupportedPartialFourier_flip_compactlySupportedPartialFourier
+theorem compactlySupportedPartialFourier_compactlySupportedPartialFourier
     (hψ : Continuous ψ) (h1 : ψ ≠ 1) (hB : B.Nondegenerate) (μ ν : Measure V)
     [μ.IsAddRightInvariant] [ν.IsAddRightInvariant] [IsFiniteMeasureOnCompacts μ]
     [IsFiniteMeasureOnCompacts ν]
@@ -118,7 +118,7 @@ theorem compactlySupportedPartialFourier_flip_compactlySupportedPartialFourier
 /-- **Partial Fourier inversion in the other order.** If `μ(L) ν(L^∨) = 1` for every lattice `L`
 of `V`, then transforming a locally constant compactly supported `f` on `V × X` in the first
 variable for `(ν, B.flip)` and then for `(μ, B)` gives `(w, x) ↦ f (-w, x)`. -/
-theorem compactlySupportedPartialFourier_compactlySupportedPartialFourier_flip
+theorem compactlySupportedPartialFourier_flip_compactlySupportedPartialFourier
     (hψ : Continuous ψ) (h1 : ψ ≠ 1) (hB : B.Nondegenerate) (μ ν : Measure V)
     [μ.IsAddRightInvariant] [ν.IsAddRightInvariant] [IsFiniteMeasureOnCompacts μ]
     [IsFiniteMeasureOnCompacts ν]
@@ -141,9 +141,9 @@ theorem compactlySupportedPartialFourier_bijective (hψ : Continuous ψ) (h1 : �
       μ.real L * μ.real (L.characterAnnihilator ψ B) = 1) :
     Bijective (compactlySupportedPartialFourier (X := X) (E := E) hψ h1 hB μ) := by
   have h₁ (f : compactlySupported ℂ (V × X) E) :=
-    compactlySupportedPartialFourier_flip_compactlySupportedPartialFourier hψ h1 hB μ μ hvol f
+    compactlySupportedPartialFourier_compactlySupportedPartialFourier hψ h1 hB μ μ hvol f
   have h₂ (f : compactlySupported ℂ (V × X) E) :=
-    compactlySupportedPartialFourier_compactlySupportedPartialFourier_flip hψ h1 hB μ μ hvol f
+    compactlySupportedPartialFourier_flip_compactlySupportedPartialFourier hψ h1 hB μ μ hvol f
   refine ⟨fun f g hfg ↦ compactlySupported.ext fun ⟨w, x⟩ ↦ ?_,
     fun g ↦ ⟨compactlySupportedPartialFourier hψ h1 hB.flip μ
       (compactlySupportedPartialFourier hψ h1 hB μ
