@@ -25,8 +25,8 @@ this compares fibred categories with pseudofunctors in the direction from cleava
 ## Main declarations
 
 * `CategoryTheory.Functor.Cleavage.fromCoGrothendieck`: the functor `∫ᶜ L.pseudofunctor ⥤ 𝒳`.
-* `CategoryTheory.Functor.Cleavage.fromCoGrothendieck_comp_eq_forget`: it lies over `𝒮`, that is, its
-  composite with `p` is the projection `Pseudofunctor.CoGrothendieck.forget`.
+* `CategoryTheory.Functor.Cleavage.fromCoGrothendieck_comp_eq_forget`: it lies over `𝒮`, that
+  is, its composite with `p` is the projection `Pseudofunctor.CoGrothendieck.forget`.
 * `CategoryTheory.Functor.Cleavage.fromCoGrothendieck`'s `IsEquivalence` instance: it is an
   equivalence of categories.
 
