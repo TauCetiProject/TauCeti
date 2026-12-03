@@ -9,10 +9,15 @@ public import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
-# Tensor kernels after localization
+# Tensor maps after localization
 
 Localization makes a tensor map injective exactly when every element of the original tensor
 kernel is killed by an element of the localization submonoid.
+
+For a localization `A` of `R`, the maps `M → A ⊗[R] M` are localizations of `R`-modules, and the
+map they induce from a linear map `f : M → N` is `f.lTensor A`
+(`IsLocalizedModule.map_tensorProductMk_eq_lTensor`). So the criteria for maps of localized
+modules apply to `f.lTensor A`.
 -/
 
 public section
@@ -20,6 +25,18 @@ public section
 open TensorProduct LinearMap
 
 namespace IsLocalizedModule
+
+/-- For a localization `A` of `R` at `T`, the map `A ⊗[R] M → A ⊗[R] N` induced by `f : M → N`
+on the localizations `M → A ⊗[R] M` and `N → A ⊗[R] N` is `f.lTensor A`. -/
+@[simp]
+theorem map_tensorProductMk_eq_lTensor {R A M N : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    (T : Submonoid R) [IsLocalization T A] (f : M →ₗ[R] N) :
+    map T (TensorProduct.mk R A M 1) (TensorProduct.mk R A N 1) f = f.lTensor A :=
+  linearMap_ext T (TensorProduct.mk R A M 1) (TensorProduct.mk R A N 1) <| by
+    rw [map_comp]
+    ext
+    simp
 
 variable {R S M : Type*} [CommRing R] [CommRing S] [Algebra R S]
   [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M]
