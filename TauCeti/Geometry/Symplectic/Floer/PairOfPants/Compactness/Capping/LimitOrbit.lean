@@ -23,8 +23,9 @@ In a closed manifold, a sequence of solutions of the family with bounded change 
 has a subsequence converging in `C¹` off a finite set `Z` of bubbling points to a solution `v` of
 the limit datum `K_{L₀}` of finite energy on `S₀ \ Z`
 (`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_capping_ne_zero`, in
-the namespace `TauCeti.SmoothTwoForm.IsNondegenerate` like the theorem of this file). This file
-shows that such a limit breaks off a one-periodic orbit at each of its two ends.
+the namespace `TauCeti.SmoothTwoForm.IsNondegenerate` like the theorems of this file). This file
+shows that such a limit breaks off a one-periodic orbit at each of its two ends. Its first result
+is the sequence theorem:
 
 * `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_capping_off_finset`: let `v` be
   a `C¹` solution of the Floer equation for `K_L`, `L > 2`, on `S₀ \ Z` with `Z` finite, of finite
