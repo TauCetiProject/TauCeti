@@ -70,7 +70,8 @@ spatial support, and they are the pieces that are patched together on manifolds.
   (`IsCompact.exists_schwartzMap_support_subset_ball_and_eq_one`).
 * `TauCeti.Symbol.isSmoothing_kernelCutoff_sub`: if `χ = 1` near `0`, then `c - b` is smoothing.
 * `TauCeti.Symbol.HasNearDiagonalKernel.quantizeSchwartzValue_kernelCutoff_eq`: a cutoff
-  equal to one on the full propagation ball preserves quantization.
+  equal to one on the full propagation ball preserves quantization, and hence the symbol
+  (`TauCeti.Symbol.HasNearDiagonalKernel.kernelCutoff_eq`).
 * `TauCeti.Symbol.HasPropagationLE a ε`: `Op(a) u (x) = 0` whenever `u` vanishes on the ball of
   radius `ε` about `x`. Then `Op(a) u (x)` only depends on `u` near `x`
   (`TauCeti.Symbol.HasPropagationLE.quantizeSchwartzValue_congr`) and `Op(a)` preserves compact
@@ -385,6 +386,15 @@ def kernelCutoff (b : Symbol n V W m) : Symbol n V W m where
 theorem coefficient_kernelCutoff (b : Symbol n V W m) (x ξ : CoordinateSpace n) :
     (kernelCutoff χ b).coefficient (x, ξ) = ∫ θ, 𝓕 χ θ • b.coefficient (x, ξ - (2 * π) • θ) :=
   (rfl)
+
+/-- The kernel cutoff applied to a vector: `c(x, ξ) v = ∫ 𝓕χ(θ) b(x, ξ - 2πθ) v dθ`. -/
+theorem coefficient_kernelCutoff_apply (b : Symbol n V W m) (x ξ : CoordinateSpace n) (v : V) :
+    (kernelCutoff χ b).coefficient (x, ξ) v =
+      ∫ θ, 𝓕 χ θ • b.coefficient (x, ξ - (2 * π) • θ) v := by
+  rw [coefficient_kernelCutoff, ContinuousLinearMap.integral_apply
+    (φ := fun θ ↦ 𝓕 χ θ • b.coefficient (x, ξ - (2 * π) • θ))
+    (integrable_cutoffIntegrand χ b (2 * π) (x, ξ))]
+  simp only [smul_apply]
 
 /-- The kernel cutoff of a spatial multiplier depends only on the cutoff value at zero.
 Completeness is needed only for the actual operator-valued integral. -/
@@ -750,6 +760,17 @@ theorem HasNearDiagonalKernel.quantizeSchwartzValue_kernelCutoff_eq
   have hmem : x - y ∈ Metric.ball (0 : CoordinateSpace n) R := by
     simpa only [Metric.mem_ball, dist_eq_norm, sub_zero, norm_sub_rev] using hy
   simp only [SchwartzMap.smulLeftCLM_apply_apply hg, hχ₁ hmem, Pi.one_apply, one_smul]
+
+/-- A kernel cutoff that is one on the full propagation ball leaves the symbol unchanged: if the
+kernel of `Op(a)` is supported within distance `R` of the diagonal and `χ = 1` on the ball of
+radius `R` about `0`, then the kernel cutoff of `a` by `χ` is `a`. -/
+theorem HasNearDiagonalKernel.kernelCutoff_eq [CompleteSpace V] [CompleteSpace W] {R : ℝ}
+    {a : Symbol n V W m} (ha : a.HasNearDiagonalKernel R) (χ : 𝓢(CoordinateSpace n, ℂ))
+    (hχ₁ : Set.EqOn (χ : CoordinateSpace n → ℂ) 1 (Metric.ball 0 R)) :
+    kernelCutoff χ a = a := by
+  ext1
+  exact coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦
+    funext (ha.quantizeSchwartzValue_kernelCutoff_eq χ hχ₁ u)
 
 /-- If `a` has propagation at most `ε`, then `Op(a) u` is supported within distance `ε` of the
 support of `u`. -/
