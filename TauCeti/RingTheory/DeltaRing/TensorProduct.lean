@@ -34,6 +34,7 @@ tensor is `δ(a ⊗ b) = a ^ p ⊗ δ b + δ a ⊗ b ^ p + p (δ a ⊗ δ b)`
 
 * `TauCeti.DeltaRing.isDeltaMap_includeLeft_tensorProduct`,
   `TauCeti.DeltaRing.isDeltaMap_includeRight_tensorProduct`: the inclusions are `δ`-maps.
+* `TauCeti.DeltaRing.frobenius_tmul_tensorProduct`: `φ (a ⊗ b) = φ a ⊗ φ b`.
 * `TauCeti.DeltaRing.isDeltaMap_productMap`: the universal property of the pushout.
 * `TauCeti.DeltaRing.eq_tensorProduct`: uniqueness of the `δ`-structure on `A ⊗[R] B`.
 
@@ -83,7 +84,7 @@ private def tensorWittSection (hA : IsDeltaMap p (algebraMap R A))
             AlgHom.comp_algebraMap]
         simp [map_wittSection_algebraMap hA hi, RingHom.algebraMap_toAlgebra] }
     { toRingHom := (TruncatedWittVector.map 2
-          (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)).toRingHom).comp
+          (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B) : B →+* A ⊗[R] B)).comp
         (wittSection p B)
       commutes' r := by
         simp [map_wittSection_algebraMap hB (AlgHom.comp_algebraMap _),
@@ -94,9 +95,9 @@ private theorem tensorWittSection_tmul (hA : IsDeltaMap p (algebraMap R A))
     tensorWittSection hA hB (a ⊗ₜ b) =
       TruncatedWittVector.map 2 Algebra.TensorProduct.includeLeftRingHom (wittSection p A a) *
         TruncatedWittVector.map 2
-          (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)).toRingHom
-          (wittSection p B b) :=
-  (rfl)
+          (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B) : B →+* A ⊗[R] B)
+          (wittSection p B b) := by
+  simp [tensorWittSection, Algebra.TensorProduct.productMap_apply_tmul]
 
 private theorem constantCoeff_comp_tensorWittSection (hA : IsDeltaMap p (algebraMap R A))
     (hB : IsDeltaMap p (algebraMap R B)) :
@@ -130,7 +131,8 @@ theorem isDeltaMap_includeLeft_tensorProduct :
 /-- For `TauCeti.DeltaRing.tensorProduct`, `b ↦ 1 ⊗ b` is a `δ`-map. -/
 theorem isDeltaMap_includeRight_tensorProduct :
     letI := tensorProduct p hA hB
-    IsDeltaMap p (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)).toRingHom := by
+    IsDeltaMap p
+      (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B) : B →+* A ⊗[R] B) := by
   let := tensorProduct p hA hB
   rw [isDeltaMap_iff_wittSection_comp, tensorProduct, wittSection_ofWittSection]
   ext b : 1
@@ -141,7 +143,8 @@ omit [Fact p.Prime] [DeltaRing p R] in
 `δ (a ⊗ b) = a ^ p ⊗ δ b + δ a ⊗ b ^ p + p (δ a ⊗ δ b)`. -/
 theorem delta_tmul_of_isDeltaMap [d : DeltaRing p (A ⊗[R] B)]
     (hl : IsDeltaMap p (Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := B)))
-    (hr : IsDeltaMap p (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)).toRingHom)
+    (hr : IsDeltaMap p
+      (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B) : B →+* A ⊗[R] B))
     (a : A) (b : B) :
     delta p (a ⊗ₜ[R] b) =
       (a ^ p) ⊗ₜ delta p b + delta p a ⊗ₜ (b ^ p) + (p : A ⊗[R] B) * (delta p a ⊗ₜ delta p b) := by
@@ -161,11 +164,25 @@ theorem delta_tmul_tensorProduct (a : A) (b : B) :
   delta_tmul_of_isDeltaMap (d := tensorProduct p hA hB)
     (isDeltaMap_includeLeft_tensorProduct hA hB) (isDeltaMap_includeRight_tensorProduct hA hB) a b
 
+/-- For `TauCeti.DeltaRing.tensorProduct`, the Frobenius lift is `φ (a ⊗ b) = φ a ⊗ φ b`. -/
+theorem frobenius_tmul_tensorProduct (a : A) (b : B) :
+    letI := tensorProduct p hA hB
+    frobenius p (A ⊗[R] B) (a ⊗ₜ[R] b) = frobenius p A a ⊗ₜ frobenius p B b := by
+  let := tensorProduct p hA hB
+  have hab : a ⊗ₜ[R] b = (a ⊗ₜ[R] (1 : B)) * ((1 : A) ⊗ₜ[R] b) := by
+    rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+  have hl := (isDeltaMap_includeLeft_tensorProduct hA hB).map_frobenius a
+  have hr := (isDeltaMap_includeRight_tensorProduct hA hB).map_frobenius b
+  simp only [Algebra.TensorProduct.includeLeftRingHom_apply, AlgHom.coe_toRingHom,
+    Algebra.TensorProduct.includeRight_apply] at hl hr
+  rw [hab, map_mul, ← hl, ← hr, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+
 /-- **Uniqueness of the `δ`-structure on a tensor product.** A `δ`-structure on `A ⊗[R] B` for
 which `a ↦ a ⊗ 1` and `b ↦ 1 ⊗ b` are `δ`-maps is `TauCeti.DeltaRing.tensorProduct`. -/
 theorem eq_tensorProduct (d : DeltaRing p (A ⊗[R] B))
     (hl : IsDeltaMap p (Algebra.TensorProduct.includeLeftRingHom (R := R) (A := A) (B := B)))
-    (hr : IsDeltaMap p (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)).toRingHom) :
+    (hr : IsDeltaMap p
+      (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B) : B →+* A ⊗[R] B)) :
     d = tensorProduct p hA hB := by
   ext x
   induction x using TensorProduct.inductionOn with
@@ -180,23 +197,23 @@ theorem eq_tensorProduct (d : DeltaRing p (A ⊗[R] B))
 `g : B →ₐ[R] D` into a `δ`-ring `D`, the induced map `a ⊗ b ↦ f a * g b` is a `δ`-map for
 `TauCeti.DeltaRing.tensorProduct`. -/
 theorem isDeltaMap_productMap {D : Type*} [CommRing D] [Algebra R D] [DeltaRing p D]
-    {f : A →ₐ[R] D} {g : B →ₐ[R] D} (hf : IsDeltaMap p f.toRingHom)
-    (hg : IsDeltaMap p g.toRingHom) :
+    {f : A →ₐ[R] D} {g : B →ₐ[R] D} (hf : IsDeltaMap p (f : A →+* D))
+    (hg : IsDeltaMap p (g : B →+* D)) :
     letI := tensorProduct p hA hB
-    IsDeltaMap p (Algebra.TensorProduct.productMap f g).toRingHom := by
+    IsDeltaMap p (Algebra.TensorProduct.productMap f g : A ⊗[R] B →+* D) := by
   let := tensorProduct p hA hB
   refine ⟨fun x ↦ ?_⟩
   induction x using TensorProduct.inductionOn with
   | tmul a b =>
     have hf' := hf.map_delta a
     have hg' := hg.map_delta b
-    simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] at hf' hg' ⊢
+    simp only [AlgHom.coe_toRingHom] at hf' hg' ⊢
     rw [delta_tmul_tensorProduct, Algebra.TensorProduct.productMap_apply_tmul, delta_mul]
     simp only [map_add, map_mul, map_natCast, Algebra.TensorProduct.productMap_apply_tmul,
       map_pow, hf', hg']
     ring
   | add x y hx hy =>
-    simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] at hx hy ⊢
-    rw [delta_add, map_add, map_add, map_add, hx, hy, delta_add, map_addCorrection]
+    simp only [AlgHom.coe_toRingHom] at hx hy ⊢
+    simp [delta_add, map_addCorrection, hx, hy]
 
 end TauCeti.DeltaRing

@@ -21,6 +21,7 @@ prismatic cohomology*, Remark 2.7): the product `A × B` of `δ`-rings carries t
 
 ## Main results
 
+* `TauCeti.DeltaRing.frobenius_prod`: the Frobenius lift of `A × B` is coordinatewise.
 * `TauCeti.DeltaRing.isDeltaMap_fst`, `TauCeti.DeltaRing.isDeltaMap_snd`,
   `TauCeti.DeltaRing.IsDeltaMap.prod`: the universal property of the product.
 
@@ -55,6 +56,12 @@ instance instDeltaRingProd : DeltaRing p (A × B) where
 @[simp]
 theorem delta_prod (x : A × B) : delta p x = (delta p x.1, delta p x.2) :=
   (rfl)
+
+/-- The Frobenius lift of `A × B` is computed coordinatewise. -/
+@[simp]
+theorem frobenius_prod [Fact p.Prime] (x : A × B) :
+    frobenius p (A × B) x = (frobenius p A x.1, frobenius p B x.2) := by
+  ext <;> simp [frobenius_apply]
 
 /-- The first projection `A × B → A` is a `δ`-map. -/
 theorem isDeltaMap_fst : IsDeltaMap p (RingHom.fst A B) :=
