@@ -65,7 +65,7 @@ so `h ≥ -T` on `B`.
   (`TauCeti.PDE.energyFormH1_add_const_left_eq_add_setIntegral`), with `u ≤ g ≤ u + 2T`.
 * A shift of a solution is not a solution when `c ≠ 0`, but `g = h + 2T ≥ T` solves the homogeneous
   equation with the mass coefficient `c h / (h + 2T)`, which is bounded by `c`
-  (`TauCeti.PDE.energyFormH1_add_const_left_eq_of_ae_mul_eq`), with `u ≤ g ≤ u + 3T`.
+  (`TauCeti.PDE.exists_forall_energyFormH1_add_const_eq_zero`), with `u ≤ g ≤ u + 3T`.
 
 Moser's inequalities apply to `g` and transfer to `u`, and `k(ρ) ≤ c² k(R)` for `ρ = c R` with
 `c ≥ 1`, since both powers of the radius are at most `2`. For the Harnack inequality with a large
@@ -154,42 +154,6 @@ private lemma mul_add_mul_le_mul_mul_add {C K c R u A B lam m : ℝ} {r q : ℝ�
   gcongr
   nlinarith [mul_le_mul_of_nonneg_left hT hm, mul_nonneg (mul_nonneg hm (mul_nonneg hK
     (sq_nonneg c))) hu]
-
-omit [DecidableEq ι] in
-/-- **A shifted solution with an adjusted mass coefficient.** Let `h ∈ H¹(B)` solve
-`-∂ᵢ(aⁱʲ ∂ⱼh) + bⁱ ∂ᵢh + c h = 0` weakly on a domain `B` of finite measure, with `h ≥ -T`
-almost everywhere, `T ≥ 0`. Then `h + 2T` solves the same equation with a measurable mass
-coefficient `c'`, `|c'| ≤ |c|`, namely `c' = c h / (h + 2T)` where `h ≥ -T`. -/
-private lemma exists_forall_energyFormH1_add_const_eq_zero {B : Opens (EuclideanSpace ℝ ι)}
-    [IsFiniteMeasure (mu.restrict (B : Set (EuclideanSpace ℝ ι)))]
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
-    {c : EuclideanSpace ℝ ι → ℝ} (hc : AEStronglyMeasurable c (mu.restrict B))
-    {h : W1p mu B 2} {T : ℝ} (hT : 0 ≤ T)
-    (hh : ∀ v : W1p0 mu B 2, energyFormH1 a b c h (v : W1p mu B 2) = 0)
-    (hlow : ∀ᵐ x ∂mu.restrict B, -T ≤ W1p.value h x) :
-    ∃ c' : EuclideanSpace ℝ ι → ℝ, AEStronglyMeasurable c' (mu.restrict B) ∧
-      (∀ x, ‖c' x‖ ≤ ‖c x‖) ∧
-      ∀ v : W1p0 mu B 2, energyFormH1 a b c' (h + W1p.const (2 * T)) (v : W1p mu B 2) = 0 := by
-  set m : EuclideanSpace ℝ ι → ℝ := fun x => max (W1p.value h x) (-T)
-  have hm : AEMeasurable m (mu.restrict B) :=
-    (Lp.aestronglyMeasurable (W1p.value h)).aemeasurable.max aemeasurable_const
-  refine ⟨fun x => c x * (m x / (m x + 2 * T)),
-    hc.mul (hm.div (hm.add_const _)).aestronglyMeasurable, fun x => ?_, fun v => ?_⟩
-  · -- `|m| ≤ m + 2T` since `m ≥ -T`.
-    have hmx : -T ≤ m x := le_max_right _ _
-    rw [norm_mul, Real.norm_eq_abs (m x / _), abs_div,
-      abs_of_nonneg (by linarith : 0 ≤ m x + 2 * T)]
-    exact mul_le_of_le_one_right (norm_nonneg _)
-      (div_le_one_of_le₀ (abs_le.2 ⟨by linarith, by linarith⟩) (by linarith))
-  rw [energyFormH1_add_const_left_eq_of_ae_mul_eq h _ ?_, hh v]
-  filter_upwards [hlow] with x hx
-  have hmx : m x = W1p.value h x := max_eq_left hx
-  rw [hmx]
-  rcases eq_or_ne (W1p.value h x + 2 * T) 0 with h0 | h0
-  · -- Then `h = -2T ≥ -T`, so `T = 0` and `h = 0`.
-    have : W1p.value h x = 0 := by linarith
-    simp [this]
-  · field_simp
 
 /-- **Shifting a supersolution up, for a nonnegative mass term.** Let `h ∈ H¹(B)` be a weak
 supersolution of `-∂ᵢ(aⁱʲ ∂ⱼh) + bⁱ ∂ᵢh + c h ≥ 0` on an open set `B ⊆ Ω` of finite measure, with
@@ -440,7 +404,7 @@ private theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_two_mul_mul_le
   have hT : 0 ≤ T := by have := h.pos; positivity
   have hg := ae_le_value_add_const_and_le (B := B) hu0 hbound (by linarith : T ≤ 2 * T)
   obtain ⟨c', hc'm, hc'b, hg₀⟩ := exists_forall_energyFormH1_add_const_eq_zero
-    (hc.mono_measure hres) hT hh₀ ((hu0.and hbound).mono fun x hx => by
+    (hc.mono_measure hres) hT le_rfl hh₀ ((hu0.and hbound).mono fun x hx => by
       have := (abs_le.1 hx.2).2
       linarith [hx.1])
   have hβ0 : 0 ≤ beta := (norm_nonneg _).trans (hb_bound x₀ (hball (mem_ball_self
