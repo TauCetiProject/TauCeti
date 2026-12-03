@@ -262,8 +262,9 @@ computed with the Haar measure `TauCeti.unitsHaar K` (it does not depend on this
 The definition uses the Bochner integral `z(1 - s, ω⁻¹; 𝓕f₀)`, so it is the gamma factor only on
 the half-plane `re s + r < 1` (`r` the exponent of `ω`) where that integral converges; outside it
 the value is meaningless. The continuation beyond this half-plane is given by
-`TauCeti.TateZeta.exists_differentiable_eqOn_gammaFactor_of_ramified` and
-`TauCeti.TateZeta.exists_differentiable_eqOn_mul_gammaFactor_of_unramified`. -/
+`TauCeti.TateZeta.exists_differentiable_eqOn_gammaFactor_of_ramified`,
+`TauCeti.TateZeta.exists_differentiable_eqOn_mul_gammaFactor_of_unramified` and
+`TauCeti.TateZeta.exists_meromorphic_eqOn_gammaFactor`. -/
 def gammaFactor (μ : Measure K) (ψ : AddChar K Circle) (s : ℂ) : ℂ :=
   𝔷[unitsHaar K] ω⁻¹ (𝓕[ψ, μ] (gammaTestFunction ω)) (1 - s) /
     (unitsHaar K).real (unitFiltration K (ClassFieldTheory.characterConductorExp K ω))

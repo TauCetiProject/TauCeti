@@ -71,6 +71,8 @@ zeta integrals of `f` and of `𝓕 f`. Nothing here uses the characteristic of `
   `x ∈ P ^ (-ν - m)` and `0` otherwise.
 * `AddChar.fourierIntegral_fourierIntegral_selfDualMeasure`: Fourier inversion
   `𝓕 (𝓕 f) x = f (-x)` for locally constant compactly supported `f`.
+* `AddChar.exists_fourierIntegral_eq`: for every additive Haar measure, every locally constant
+  compactly supported function is the Fourier transform of one.
 
 ## References
 
@@ -418,6 +420,31 @@ theorem coe_fourierCompactlySupported_symm_apply (hψ : Continuous ψ) (h1 : ψ 
     ((fourierCompactlySupported ψ hψ h1).symm g : LocallyConstant K E) x =
       Fourier.fourierIntegral ψ ψ.selfDualMeasure ⇑(g : LocallyConstant K E) (-x) :=
   (rfl)
+
+/-- **The Fourier transform of `S(K)` is onto, for every Haar measure.** For a nontrivial
+continuous additive character `ψ` and any additive Haar measure `μ` on `K`, every locally constant
+compactly supported `g : K → E` is the Fourier transform `y ↦ ∫ ψ (-(x * y)) f x dμ(x)` of a
+locally constant compactly supported `f`. -/
+theorem exists_fourierIntegral_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1) (μ : Measure K)
+    [μ.IsAddHaarMeasure] {g : K → E} (hg : IsLocallyConstant g) (hgc : HasCompactSupport g) :
+    ∃ f : K → E, IsLocallyConstant f ∧ HasCompactSupport f ∧
+      Fourier.fourierIntegral ψ μ f = g := by
+  -- `μ = c • μ_ψ` for the self-dual measure `μ_ψ`; take `f = c⁻¹ • 𝓕⁻¹ g` for `μ_ψ`.
+  set c := addHaarScalarFactor μ ψ.selfDualMeasure with hc_def
+  have hc : ((c : ℝ) : ℂ) ≠ 0 := by
+    exact_mod_cast (addHaarScalarFactor_pos_of_isAddHaarMeasure μ ψ.selfDualMeasure).ne'
+  set G : compactlySupported ℂ K E := ⟨⟨g, hg⟩, mem_compactlySupported.2 hgc⟩
+  set f : compactlySupported ℂ K E := ((c : ℝ) : ℂ)⁻¹ • (fourierCompactlySupported ψ hψ h1).symm G
+  refine ⟨⇑(f : LocallyConstant K E), (f : LocallyConstant K E).isLocallyConstant,
+    mem_compactlySupported.1 f.property, funext fun y ↦ ?_⟩
+  have hG := congrArg (fun F : compactlySupported ℂ K E ↦ (F : LocallyConstant K E) y)
+    ((fourierCompactlySupported ψ hψ h1).apply_symm_apply G)
+  simp only [coe_fourierCompactlySupported_apply] at hG
+  rw [isAddLeftInvariant_eq_smul μ ψ.selfDualMeasure, ← hc_def, Fourier.fourierIntegral_def,
+    integral_smul_nnreal_measure, ← Fourier.fourierIntegral_def]
+  simp only [f, Submodule.coe_smul, LocallyConstant.coe_smul, Fourier.fourierIntegral_const_smul,
+    Pi.smul_apply, hG, NNReal.smul_def, ← Complex.coe_smul, smul_smul, mul_inv_cancel₀ hc, one_smul,
+    G, LocallyConstant.coe_mk]
 
 end Fourier
 
