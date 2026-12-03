@@ -29,7 +29,8 @@ closure is not built into the definition.
 Every closure property proved here follows directly from the definition:
 
 * the Boolean operations, including finite unions and intersections;
-* every polynomial sign condition, such as `{x | p(x) ≤ q(x)}` or `{x | sign p(x) = ε}`;
+* every prescribed polynomial sign `{x | sign p(x) = ε}`;
+* comparisons `{x | p(x) ≤ q(x)}` when addition preserves the order (`IsOrderedAddMonoid R`);
 * any condition on the signs of finitely many polynomials
   (`TauCeti.isSemialgebraic_setOf_sign_eval`), in particular a prescribed permanences minus
   variations of their values (`TauCeti.isSemialgebraic_setOf_permanencesMinusVariations_eval`);

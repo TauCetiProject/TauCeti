@@ -140,6 +140,12 @@ theorem IsInjectiveEnvelope.fgModuleCatMatlisDuality_counitIso_inv_app (hf : IsI
         (isFiniteLength_of_finite_trans R Aᵐᵒᵖ N.obj)).hom :=
   rfl
 
+/-- Matlis duality on finitely generated modules is additive, as is every equivalence of
+preadditive categories. -/
+instance IsInjectiveEnvelope.fgModuleCatMatlisDuality_functor_additive
+    (hf : IsInjectiveEnvelope f) : (hf.fgModuleCatMatlisDuality (A := A)).functor.Additive :=
+  Functor.additive_of_preserves_binary_products _
+
 end Duality
 
 section Regular

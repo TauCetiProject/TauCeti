@@ -85,6 +85,7 @@ the elementary matrices against the diagonal torus.
   transvection at the relabelled pair of indices.
 * `TauCeti.det_transvectionUnit` and `TauCeti.transvectionUnit_injective`: a transvection has
   determinant `1`, and distinct parameters give distinct transvections.
+* `TauCeti.transvectionUnit_pow`: the `m`-th power of `xᵢⱼ(c)` is `xᵢⱼ(mc)`.
 * `TauCeti.diagGL_mul_transvectionUnit_mul_inv`: conjugation by an invertible diagonal matrix.
 * `TauCeti.permutationGL_inv_mul_transvectionUnit_mul_permutationGL`: conjugation by a
   permutation matrix relabels the two indices.
@@ -222,6 +223,18 @@ def transvectionHom (hij : i ≠ j) : Multiplicative A →* GL n A where
 theorem transvectionHom_apply (hij : i ≠ j) (c : Multiplicative A) :
     transvectionHom hij c = transvectionUnit hij (Multiplicative.toAdd c) :=
   (rfl)
+
+/-- The `m`-th power of a transvection is the transvection with `m` times the parameter. -/
+@[simp]
+theorem transvectionUnit_pow (hij : i ≠ j) (c : A) (m : ℕ) :
+    transvectionUnit hij c ^ m = transvectionUnit hij ((m : A) * c) := by
+  simpa [nsmul_eq_mul] using (map_pow (transvectionHom hij) (Multiplicative.ofAdd c) m).symm
+
+/-- Transvections with equal index pairs are equal. -/
+theorem transvectionUnit_congr {i' j' : n} (hij : i ≠ j) (hij' : i' ≠ j') (hi : i = i')
+    (hj : j = j') (c : A) : transvectionUnit hij c = transvectionUnit hij' c := by
+  subst hi hj
+  rfl
 
 /-- The `(i, j)` entry of the transvection `1 + c Eᵢⱼ` is `c`. -/
 @[simp]

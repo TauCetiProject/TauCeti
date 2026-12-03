@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.FinitePresentation
+import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
 # Finite generation of equalizer ideals of algebra homomorphisms
@@ -18,7 +19,8 @@ finitely-indexed difference ideals, and finite presentation of `B` passes to the
 ## Main results
 
 * `AlgHom.span_range_sub_eq_of_adjoin_eq_top`, `AlgHom.fg_span_range_sub`,
-  `AlgHom.finitePresentation_quotient_span_range_sub`: single pair `f g : A →ₐ[R] B`.
+  `AlgHom.fg_ker_of_finiteType`, `AlgHom.finitePresentation_quotient_span_range_sub`: single pair
+  `f g : A →ₐ[R] B` and augmentation kernels.
 * `TauCeti.fg_iSup_span_range_sub`, `TauCeti.finitePresentation_quotient_iSup_span_range_sub`:
   finitely indexed families `f g : ∀ i, A i →ₐ[R] B`.
 -/
@@ -53,6 +55,18 @@ theorem fg_span_range_sub [Algebra.FiniteType R A] (f g : A →ₐ[R] B) :
     rw [Finset.coe_image, ← span_range_sub_eq_of_adjoin_eq_top f g hs]⟩
 
 end FiniteType
+
+/-- If `A` is of finite type over `R`, the kernel of any `R`-algebra augmentation `x : A →ₐ[R] R`
+is finitely generated. -/
+theorem fg_ker_of_finiteType {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+    [Algebra.FiniteType R A] (x : A →ₐ[R] R) : (RingHom.ker x).FG := by
+  have hker : RingHom.ker x =
+      Ideal.span (Set.range fun s : A ↦ AlgHom.id R A s - ((Algebra.ofId R A).comp x) s) := by
+    refine le_antisymm ?_ (Ideal.span_le.mpr (Set.range_subset_iff.mpr fun s ↦ ?_))
+    · exact fun s hs ↦ Ideal.subset_span ⟨s, by simp [RingHom.mem_ker.mp hs]⟩
+    · simpa using x.sub_algebraMap_apply_mem_ker s
+  rw [hker]
+  exact (AlgHom.id R A).fg_span_range_sub ((Algebra.ofId R A).comp x)
 
 section FinitePresentation
 

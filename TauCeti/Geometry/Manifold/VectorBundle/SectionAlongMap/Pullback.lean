@@ -17,7 +17,10 @@ trivialization of the pullback bundle at `x` is the pullback of the preferred tr
 `B` at `f x`, so the coordinate reading of the total-space section agrees near `x` with the
 coordinate reading `sectionCoord` in the trivialization of `B` at `f x`. Hence a section of
 `f *ᵖ B` differentiable into the total space has a differentiable coordinate reading
-(`TauCeti.Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback`). On a
+(`TauCeti.Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback`). Conversely, a
+section of `B` along a map `g`, differentiable into the total space of `B`, is differentiable as a
+section of `g *ᵖ B`
+(`TauCeti.Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt`). On a
 boundaryless source, a section of `g *ᵖ B` along a `C^n` map `g`, `C^n` into the total space, read
 in any trivialization of `B` containing the image point through an inverse chart of the source, is
 `C^n` in the ordinary sense
@@ -111,6 +114,20 @@ theorem differentiableAt_sectionCoord_comp_extChartAt_symm_of_mdifferentiableAt_
     have h := (Bundle.Pullback.mdifferentiableAt_lift g hg).comp _ hσ
     simpa only [Function.comp_def, Bundle.Pullback.lift] using h
   exact differentiableAt_sectionCoord_comp_extChartAt_symm (F := F₀) g σ hz hlift hq
+
+omit [∀ x, Module 𝕜 (B x)] [VectorBundle 𝕜 F₀ B] in
+/-- A section of `B` along a map `g` which is differentiable at `x` into the total space of `B` is
+differentiable at `x` as a section of the pullback bundle `g *ᵖ B`. -/
+theorem mdifferentiableAt_pullback_of_mdifferentiableAt (g : K) {σ : ∀ y, ((g : N → M) *ᵖ B) y}
+    {x : N}
+    (hσ : MDifferentiableAt J (I.prod 𝓘(𝕜, F₀))
+      (fun y ↦ TotalSpace.mk' F₀ (E := B) (g y) (σ y)) x) :
+    MDifferentiableAt J (J.prod 𝓘(𝕜, F₀))
+      (fun y ↦ TotalSpace.mk' F₀ (E := (g : N → M) *ᵖ B) y (σ y)) x := by
+  rw [mdifferentiableAt_totalSpace] at hσ ⊢
+  simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
+    Trivialization.pullback_apply]
+  exact ⟨mdifferentiableAt_id, hσ.2⟩
 
 end Regularity
 

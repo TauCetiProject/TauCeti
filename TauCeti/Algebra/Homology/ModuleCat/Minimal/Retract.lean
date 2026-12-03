@@ -235,7 +235,7 @@ theorem exists_isMinimal_homotopyEquiv [IsLocalRing R] (hc : ∀ k, ¬ c.Rel k k
   by_cases hmin : C.IsMinimal
   · exact ⟨C, HomotopyEquiv.refl C, hmin, by simp, fun _ h ↦ h,
       fun k ↦ ⟨Module.free_of_projective_of_isLocalRing, inferInstance⟩⟩
-  simp only [isMinimal_iff_range_le_maximalIdeal_smul, not_forall, IsConcreteLE.not_le_iff_exists,
+  simp only [isMinimal_iff_range_le_maximalIdeal_smul, not_forall, not_le_iff_exists_mem_notMem,
     LinearMap.mem_range] at hmin
   obtain ⟨i, j, _, ⟨y, rfl⟩, hy⟩ := hmin
   have hij := rel_of_d_apply_notMem hy

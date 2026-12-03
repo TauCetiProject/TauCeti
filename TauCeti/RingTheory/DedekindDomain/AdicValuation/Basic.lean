@@ -293,12 +293,11 @@ instance isLocalization_valuationSubring
     [IsScalarTower R (v.valuation K).valuationSubring K] :
     IsLocalization.AtPrime (v.valuation K).valuationSubring v.asIdeal := by
   let e : valuationSubringAtPrime K v ≃ₐ[R] (v.valuation K).valuationSubring :=
-    { RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
-        (v.valuationSubringAtPrime_eq_valuationSubring (K := K))) with
-      commutes' := fun r ↦ by
-        apply Subtype.ext
-        exact (IsScalarTower.algebraMap_apply R (valuationSubringAtPrime K v) K r).symm.trans
-          (IsScalarTower.algebraMap_apply R (v.valuation K).valuationSubring K r) }
+    AlgEquiv.ofCommutes (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (v.valuationSubringAtPrime_eq_valuationSubring (K := K)))) fun r ↦ by
+      apply Subtype.ext
+      exact (IsScalarTower.algebraMap_apply R (valuationSubringAtPrime K v) K r).symm.trans
+        (IsScalarTower.algebraMap_apply R (v.valuation K).valuationSubring K r)
   exact IsLocalization.isLocalization_of_algEquiv v.asIdeal.primeCompl e
 
 /-- Any valuation subring equal to the adic valuation ring at `v` is a localization at

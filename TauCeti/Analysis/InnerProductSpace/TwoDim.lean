@@ -32,7 +32,9 @@ the angle from `a` to `b`: `√(1 - ⟪a, b⟫²) = |ω(a, b)|`, so `⟪a, b⟫ 
 For a unit vector `e`, the pair `(e, J e)` is a positively oriented orthonormal frame. Every vector
 expands in it (`Orientation.eq_inner_smul_add_inner_smul`), an operator is determined by its matrix
 entries in it (`Orientation.ext_inner_frame`), and the trace is the sum of its diagonal entries
-(`Orientation.trace_eq_inner_add_inner`). The quarter turn is trace-free
+(`Orientation.trace_eq_inner_add_inner`). Products of two values of the area form satisfy the
+Binet–Cauchy identity `ω(a, b) ω(u, v) = ⟪a, u⟫ ⟪b, v⟫ - ⟪a, v⟫ ⟪b, u⟫`
+(`Orientation.areaForm_mul_areaForm`). The quarter turn is trace-free
 (`Orientation.trace_rightAngleRotation`), and every operator `A` satisfies
 `J A + A† J = (trace A) J`
 (`Orientation.rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation`).
@@ -178,6 +180,20 @@ theorem eq_inner_smul_add_inner_smul {e : E} (he : ‖e‖ = 1) (v : E) :
 theorem trace_rightAngleRotation :
     LinearMap.trace ℝ E ((J : E ≃L[ℝ] E) : E →ₗ[ℝ] E) = 0 := by
   simp [LinearMap.trace_eq_sum_inner _ (stdOrthonormalBasis ℝ E)]
+
+/-- **The Binet–Cauchy identity in an oriented plane**:
+`ω(a, b) ω(u, v) = ⟪a, u⟫ ⟪b, v⟫ - ⟪a, v⟫ ⟪b, u⟫`, where `ω` is the area form. -/
+theorem areaForm_mul_areaForm (a b u v : E) :
+    o.areaForm a b * o.areaForm u v = ⟪a, u⟫_ℝ * ⟪b, v⟫_ℝ - ⟪a, v⟫_ℝ * ⟪b, u⟫_ℝ := by
+  obtain ⟨e, he⟩ : ∃ e : E, ‖e‖ = 1 :=
+    ⟨_, (o.finOrthonormalBasis two_pos Fact.out).orthonormal.1 0⟩
+  have h (w : E) : ∃ s t : ℝ, w = s • e + t • J e := ⟨_, _, o.eq_inner_smul_add_inner_smul he w⟩
+  obtain ⟨a₁, a₂, rfl⟩ := h a
+  obtain ⟨b₁, b₂, rfl⟩ := h b
+  obtain ⟨u₁, u₂, rfl⟩ := h u
+  obtain ⟨v₁, v₂, rfl⟩ := h v
+  simp [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right, he]
+  ring
 
 /-- In an oriented plane, `J A + A† J = (trace A) J` for every operator `A`. -/
 theorem rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation (A : E →L[ℝ] E) :

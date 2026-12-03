@@ -30,7 +30,8 @@ The statements that need only scalar tests live in the lower-level module
 * **convex detection:** on a semifinite measure space, an a.e. strongly measurable, weakly
   integrable `f` takes values almost everywhere in a closed convex set `C` as soon as, on every
   measurable set of finite positive measure, `f` has a weak average in `C`
-  (`TauCeti.ae_mem_of_weak_set_averages`).
+  (`TauCeti.ae_mem_of_weak_set_averages`), and on an arbitrary measure space when `0 ∈ C`
+  (`TauCeti.ae_mem_of_weak_set_averages_of_zero_mem`).
 
 This file deduces from them:
 * a weak integral lies in the closed convex hull of the values of `f` on any set of full measure
