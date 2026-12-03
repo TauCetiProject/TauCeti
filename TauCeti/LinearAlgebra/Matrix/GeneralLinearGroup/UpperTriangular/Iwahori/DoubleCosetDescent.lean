@@ -77,10 +77,10 @@ theorem mem_doubleCoset_iwahoriOne_of_conj_map_eq_twistedNorm
     simpa [← map_inv, mul_assoc] using congrArg (fun g : GL m K ↦ (g : Matrix m m K) i i) hk_map
   have h_fixed : GeneralLinearGroup.map σ (k * diagGL e⁻¹) = k * diagGL e⁻¹ := by
     rw [map_mul, hk_map, mul_assoc]; congr 1
-    rw [map_inv, map_inv, map_diagGL, ← map_inv, ← map_inv, ← map_inv, ← map_mul, ← map_mul]
+    simp only [map_diagGL, ← map_inv, ← map_mul]
     congr 1; ext i
     simp only [Pi.mul_apply, Pi.inv_apply, Units.val_mul, Units.val_inv_eq_inv_val,
-      Units.coe_map, MonoidHom.coe_ofClass, e, Units.val_mk0, hσii i]
+      Units.coe_map, MonoidHom.coe_ofClass, map_inv, e, Units.val_mk0, hσii i]
     field_simp
   obtain ⟨g, hg⟩ := GeneralLinearGroup.mem_range_map_iff.mpr fun i j ↦
     h_range _ (congrArg (fun u : GL m K ↦ (u : Matrix m m K) i j) h_fixed)

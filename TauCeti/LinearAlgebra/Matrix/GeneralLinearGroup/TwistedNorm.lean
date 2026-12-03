@@ -65,16 +65,18 @@ theorem twistedNorm_diagGL_val (σ : R →+* R) (p : ℕ) (u : n → Rˣ) :
       Matrix.diagonal fun i ↦ ∏ l ∈ Finset.range p, (σ ^ l) (u i : R) := by
   let τ : (n → Rˣ) →* (n → Rˣ) :=
     MonoidHom.pi fun i ↦ (Units.map (σ : R →* R)).comp (Pi.evalMonoidHom _ i)
+  have hτ (v : n → Rˣ) : τ v = fun i ↦ Units.map (σ : R →* R) (v i) := by ext i; simp [τ]
   have hdiag : MonoidHom.twistedNorm (map σ) p (TauCeti.diagGL u) =
       TauCeti.diagGL (MonoidHom.twistedNorm τ p u) :=
-    (MonoidHom.map_twistedNorm TauCeti.diagGL (fun v ↦ (TauCeti.map_diagGL σ v).symm) p u).symm
+    (MonoidHom.map_twistedNorm TauCeti.diagGL
+      (fun v ↦ by simp [TauCeti.map_diagGL, hτ]) p u).symm
   rw [hdiag, TauCeti.diagGL_coe]
   congr 1; ext i
   have heval : ((Units.coeHom R).comp (Pi.evalMonoidHom (fun _ : n ↦ Rˣ) i))
       (MonoidHom.twistedNorm τ p u) =
       MonoidHom.twistedNorm (σ : R →* R) p (u i : R) :=
     MonoidHom.map_twistedNorm ((Units.coeHom R).comp (Pi.evalMonoidHom (fun _ : n ↦ Rˣ) i))
-      (fun _ ↦ rfl) p u
+      (fun v ↦ by simp [hτ]) p u
   simpa [MonoidHom.twistedNorm_ringHom_eq_prod_pow] using heval
 
 end Matrix.GeneralLinearGroup
