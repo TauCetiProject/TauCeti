@@ -451,7 +451,9 @@ theorem relIndex_leAddSubgroup_eq_card_residueField {K : Type*} [Field K] (A : V
     simp only [AddSubgroup.mem_addSubgroupOf, Valuation.mem_leAddSubgroup_iff,
       Submodule.mem_toAddSubgroup, A.valuation_lt_one_iff]
     exact ⟨fun h ↦ h.trans_lt hϖ_lt, hϖ_max a⟩
-  rw [AddSubgroup.relIndex, AddSubgroup.index, hsub]
+  rw [AddSubgroup.relIndex, hsub, AddSubgroup.index_eq_card]
+  -- `IsLocalRing.ResidueField A = A ⧸ maximalIdeal A` is defined via
+  -- `QuotientAddGroup.leftRel (maximalIdeal A).toAddSubgroup`, matching `Submodule.cardQuot_apply`.
   rfl
 
 end ValuationSubring
