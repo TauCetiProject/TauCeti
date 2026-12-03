@@ -10,11 +10,11 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 /-!
 # String lattices and the map shortening a string
 
-In string-power coordinates the string part of a glued lattice has coefficient lines scaled by
-`a^(s-i) * (star a)^(-1-i)` for a string of length `s`. The enlarged string lattice adds an
-inverse level factor at nonpositive grades; the intersection lattice adds it only at negative
-grades. On these coefficient lattices the string map takes the enlarged lattice onto the
-intersection lattice of the next shorter string, scaled by `a`.
+We define coefficient models for the string projection and intersection of a glued lattice,
+with lines scaled by `a^(s-i) * (star (a⁻¹))^(i+1)` for a string of length `s`. The projection
+model adds an inverse level factor at nonpositive grades; the intersection model adds it only
+at negative grades. For unit `c`, the string map takes the projection model onto the
+intersection model of the next shorter string, scaled by `a`.
 
 The formula and the shortening identity are those of `New.Grading.SpansLattice` in
 `New/UpperBound/Seesaw/StandardLines.lean` of
@@ -28,23 +28,17 @@ open scoped Pointwise
 
 namespace TauCeti
 
-variable {A : Type*} [CommRing A] [Star A]
+variable {A : Type*}
 
-/-- The coefficient of the `i`th generator of a length-`s` glued string lattice. The inverse
-level factor occurs when `k ≤ 2*i`. The cutoffs `k = s - 1` and `k = s` describe nonpositive
-and negative grades, respectively. -/
-def gluedStringScale (s k : ℕ) (N a : Aˣ) (i : Fin s) : A :=
+/-- The coefficient of the `i`th generator of a length-`s` glued string lattice: the product
+of the `(s-i)`th power of `a` and the `(i+1)`st power of `star` applied to the inverse of `a`.
+The inverse level factor occurs when `k ≤ 2*i`. The cutoffs `k = s - 1` and `k = s` describe
+nonpositive and negative grades, respectively. -/
+def gluedStringScale [Monoid A] [Star A] (s k : ℕ) (N a : Aˣ) (i : Fin s) : A :=
   (a : A) ^ (s - i.val) * star (↑a⁻¹ : A) ^ (i.val + 1) *
     (if 2 * i.val < k then 1 else (↑N⁻¹ : A))
 
-/-- The coefficient line is scaled by the powers of `a` and its conjugate and, past the cutoff,
-by the inverse level. -/
-theorem gluedStringScale_def (s k : ℕ) (N a : Aˣ) (i : Fin s) :
-    gluedStringScale s k N a i =
-      (a : A) ^ (s - i.val) * star (↑a⁻¹ : A) ^ (i.val + 1) *
-        (if 2 * i.val < k then 1 else (↑N⁻¹ : A)) := (rfl)
-
-variable (R : Type*) [CommSemiring R] [Algebra R A]
+variable [CommRing A] [Star A] (R : Type*) [CommSemiring R] [Algebra R A]
 
 /-- The `R`-span of the string powers scaled by `gluedStringScale`. Its vectors have zero
 coordinates in the definite block `X`. -/
@@ -53,16 +47,23 @@ noncomputable def gluedStringPowerLattice (X : Type*) (s k : ℕ) (N a : Aˣ) (c
   Submodule.span R (Set.range fun i : Fin s ↦
     gluedStringScale s k N a i • stringPower X s (N : A) c i.val)
 
-/-- Membership in the string lattice is an expansion with integral coefficients on the
-scaled string powers. -/
-theorem mem_gluedStringPowerLattice_iff (X : Type*) (s k : ℕ) (N a : Aˣ) (c : A)
-    {v : X ⊕ Fin s → A} :
-    v ∈ gluedStringPowerLattice R X s k N a c ↔ ∃ t : Fin s → R,
-      ∑ i, t i • (gluedStringScale s k N a i • stringPower X s (N : A) c i.val) = v := by
-  rw [gluedStringPowerLattice, Submodule.mem_span_range_iff_exists_fun]
+/-- Each scaled string power belongs to the coefficient lattice. -/
+@[simp] theorem gluedStringScale_smul_stringPower_mem (X : Type*) (s k : ℕ)
+    (N a : Aˣ) (c : A) (i : Fin s) :
+    gluedStringScale s k N a i • stringPower X s (N : A) c i.val ∈
+      gluedStringPowerLattice R X s k N a c :=
+  Submodule.subset_span (Set.mem_range_self i)
+
+/-- To bound the coefficient lattice by a submodule, it suffices to bound its scaled
+string powers. -/
+theorem gluedStringPowerLattice_le_iff (X : Type*) (s k : ℕ) (N a : Aˣ) (c : A)
+    {L : Submodule R (X ⊕ Fin s → A)} :
+    gluedStringPowerLattice R X s k N a c ≤ L ↔ ∀ i : Fin s,
+      gluedStringScale s k N a i • stringPower X s (N : A) c i.val ∈ L := by
+  simp only [gluedStringPowerLattice, Submodule.span_le, Set.range_subset_iff, SetLike.mem_coe]
 
 /-- A vector is in the string lattice exactly when it vanishes on the definite block and
-its string coordinates lie on the corresponding integral coefficient lines. -/
+its string coordinates are `R`-multiples of the corresponding displayed generators. -/
 theorem mem_gluedStringPowerLattice_iff_coordinates (X : Type*) (s k : ℕ)
     (N a : Aˣ) (c : A) {v : X ⊕ Fin s → A} :
     v ∈ gluedStringPowerLattice R X s k N a c ↔ (∀ x : X, v (.inl x) = 0) ∧
@@ -76,7 +77,7 @@ theorem mem_gluedStringPowerLattice_iff_coordinates (X : Type*) (s k : ℕ)
       (∑ j, t j • (gluedStringScale s k N a j • stringPower X s (N : A) c j.val)) (.inr i) =
         t i • (gluedStringScale s k N a i * stringPowerCoeff s (N : A) c i.val) := by
     rw [hsum, sum_smul_stringPower_inr, smul_mul_assoc]
-  rw [mem_gluedStringPowerLattice_iff]
+  rw [gluedStringPowerLattice, Submodule.mem_span_range_iff_exists_fun]
   constructor
   · rintro ⟨t, rfl⟩
     exact ⟨fun x ↦ by simp, fun i ↦ ⟨t i, (hcoord t i).symm⟩⟩
@@ -87,21 +88,31 @@ theorem mem_gluedStringPowerLattice_iff_coordinates (X : Type*) (s k : ℕ)
     · simp [hX x]
     · exact (hcoord t i).trans (ht i)
 
-/-- The image of the enlarged lattice of a string of length `s + 1` is `a` times the
-intersection lattice of a string of length `s`. In these two lattices the inverse level
-factor occurs at the same indices: nonpositive grades of the source become negative grades
-of the target. The last source line is killed. -/
-theorem map_stringMap_gluedStringPowerLattice_plus {X X' : Type*} [Fintype X]
-    (s : ℕ) (N a : Aˣ) {c : A} (hc : IsUnit c) :
-    (gluedStringPowerLattice R X (s + 1) s N a c).map
+/-- For unit `c`, membership of a sum in string-power coordinates is equivalent to each
+coefficient being an `R`-multiple of its corresponding lattice scale. -/
+theorem sum_smul_stringPower_mem_gluedStringPowerLattice_iff (X : Type*) (s k : ℕ)
+    (N a : Aˣ) {c : A} (hc : IsUnit c) (t : Fin s → A) :
+    (∑ i, t i • stringPower X s (N : A) c i.val) ∈ gluedStringPowerLattice R X s k N a c ↔
+      ∀ i : Fin s, ∃ r : R, r • gluedStringScale s k N a i = t i := by
+  rw [mem_gluedStringPowerLattice_iff_coordinates, and_iff_right (by intro x; simp)]
+  simp only [sum_smul_stringPower_inr, ← smul_mul_assoc]
+  exact forall_congr' fun i ↦ exists_congr fun r ↦
+    (isUnit_stringPowerCoeff (s := s) N.isUnit hc i.val).mul_left_inj
+
+/-- For unit `c`, shortening a string of length `s + 1` gives `a` times the coefficient
+lattice of length `s` at the same cutoff `k`. The last source line is killed. At `k = s`,
+this is the plus-to-minus identity: nonpositive source grades become negative target grades. -/
+@[simp] theorem map_stringMap_gluedStringPowerLattice {X X' : Type*} [Fintype X]
+    (s k : ℕ) (N a : Aˣ) {c : A} (hc : IsUnit c) :
+    (gluedStringPowerLattice R X (s + 1) k N a c).map
         ((stringMap X X' s (N : A) c).mulVecLin.restrictScalars R) =
-      (a : A) • gluedStringPowerLattice R X' s s N a c := by
+      (a : A) • gluedStringPowerLattice R X' s k N a c := by
   simp only [gluedStringPowerLattice, Submodule.map_span, Submodule.smul_span]
   let w (i : Fin (s + 1)) :=
-    gluedStringScale (s + 1) s N a i • stringPower X' s (N : A) c i.val
+    gluedStringScale (s + 1) k N a i • stringPower X' s (N : A) c i.val
   have hw : ((stringMap X X' s (N : A) c).mulVecLin.restrictScalars R) ''
       Set.range (fun i : Fin (s + 1) ↦
-        gluedStringScale (s + 1) s N a i • stringPower X (s + 1) (N : A) c i.val) =
+        gluedStringScale (s + 1) k N a i • stringPower X (s + 1) (N : A) c i.val) =
       Set.range w := by
     rw [← Set.range_comp']
     congr 1
@@ -110,22 +121,16 @@ theorem map_stringMap_gluedStringPowerLattice_plus {X X' : Type*} [Fintype X]
       stringMap_mulVec_stringPower hc, w]
   rw [hw]
   have hcast (i : Fin s) : w i.castSucc = (a : A) •
-      (gluedStringScale s s N a i • stringPower X' s (N : A) c i.val) := by
+      (gluedStringScale s k N a i • stringPower X' s (N : A) c i.val) := by
     have hpow : s + 1 - i.val = (s - i.val) + 1 := by omega
-    simp only [w, gluedStringScale_def, Fin.val_castSucc, hpow, pow_succ', mul_assoc, mul_smul]
+    simp only [w, gluedStringScale, Fin.val_castSucc, hpow, pow_succ', mul_assoc, mul_smul]
   have hlast : w (Fin.last s) = 0 := by simp [w]
-  apply le_antisymm
-  · apply Submodule.span_le.mpr
-    rintro _ ⟨i, rfl⟩
-    refine Fin.lastCases ?_ (fun j ↦ ?_) i
-    · rw [hlast]
-      exact Submodule.zero_mem _
-    · rw [hcast]
-      exact Submodule.subset_span (Set.smul_mem_smul_set (Set.mem_range_self j))
-  · apply Submodule.span_le.mpr
-    rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-    dsimp only
-    rw [← hcast i]
-    exact Submodule.subset_span (Set.mem_range_self i.castSucc)
+  calc
+    Submodule.span R (Set.range w) = Submodule.span R (Set.range (Fin.init w)) := by
+      conv_lhs => rw [← Fin.snoc_init_self w, hlast, Fin.range_snoc, Submodule.span_insert_zero]
+    _ = _ := by
+      have hinit : Fin.init w = fun i : Fin s ↦ (a : A) •
+          (gluedStringScale s k N a i • stringPower X' s (N : A) c i.val) := funext hcast
+      rw [hinit, Set.range_smul]
 
 end TauCeti
