@@ -145,12 +145,10 @@ theorem comap_coe_volume_eq_withDensity :
     Measure.comap UpperHalfPlane.coe (volume : Measure ℂ) =
       (volume : Measure ℍ).withDensity fun τ ↦ ENNReal.ofReal (τ.im ^ 2) := by
   rw [volume_def, ← withDensity_mul _ (by fun_prop) (by fun_prop)]
-  conv_lhs => rw [← withDensity_one (μ := Measure.comap UpperHalfPlane.coe (volume : Measure ℂ))]
-  congr 1
-  ext τ
-  rw [Pi.one_apply, Pi.mul_apply, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
-  simp [τ.im_pos.ne']
+  -- The densities `(Im τ)⁻²` and `(Im τ)²` cancel.
+  refine withDensity_one.symm.trans (congrArg _ (funext fun τ ↦ ?_))
+  simp [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (inv_nonneg.2 (sq_nonneg τ.im)),
+    τ.im_pos.ne']
 
 /-- **The Lebesgue measure on `ℍ` is quasi-invariant under `GL(2, ℝ)`**, with density
 `ρ(g, τ) = (Im (g⁻¹ • τ) / Im τ)²`: pushing it forward by `g` weights it by this ratio. -/
@@ -170,8 +168,8 @@ theorem isQuasiInvariantWith_comap_coe_volume :
 theorem _root_.Complex.inv_enorm_pow_four {w : ℂ} (hw : w ≠ 0) :
     (‖w‖ₑ ^ 4)⁻¹ = ENNReal.ofReal (Complex.normSq w ^ 2)⁻¹ := by
   rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_inv_of_pos (by positivity [norm_pos_iff.2 hw]), Complex.normSq_eq_norm_sq,
-    ← pow_mul]
+    ← ENNReal.ofReal_inv_of_pos (by positivity [norm_pos_iff.2 hw])]
+  simp [Complex.normSq_eq_norm_sq, ← pow_mul]
 
 /-- **The Lebesgue measure on `ℍ` is quasi-invariant under `SL(2, ℝ)`**: for
 `g = [[a, b], [c, d]]` the translate by `g` has density `ρ(g, τ) = |a - c τ|⁻⁴`. -/

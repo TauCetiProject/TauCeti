@@ -49,9 +49,12 @@ the constant densities `ρ(g, x) = e^{-g}`. -/
 theorem isQuasiInvariantWith_withDensity_exp :
     (volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (Real.exp x)).IsQuasiInvariantWith
       fun (g : Multiplicative ℝ) _ ↦ ENNReal.ofReal (Real.exp (-g.toAdd)) := by
-  have : MeasurableConstSMul (Multiplicative ℝ) ℝ := ⟨fun g ↦ measurable_const_add g.toAdd⟩
+  -- `g • x = g.toAdd + x` for `g : Multiplicative ℝ` acting on `ℝ`.
+  have : MeasurableConstSMul (Multiplicative ℝ) ℝ :=
+    ⟨fun g ↦ by simpa only [← toAdd_vadd, vadd_eq_add] using measurable_const_add g.toAdd⟩
   have : SMulInvariantMeasure (Multiplicative ℝ) ℝ volume :=
-    ⟨fun g _ _ ↦ measure_preimage_add volume g.toAdd _⟩
+    ⟨fun g s _ ↦ by
+      simpa only [← toAdd_vadd, vadd_eq_add] using measure_preimage_add volume g.toAdd s⟩
   refine (isQuasiInvariantWith_withDensity (by fun_prop) (ae_of_all _ fun x ↦ ?_)
     (ae_of_all _ fun x ↦ ENNReal.ofReal_ne_top)).congr fun g ↦ ae_of_all _ fun x ↦ ?_
   · simp [Real.exp_pos]
