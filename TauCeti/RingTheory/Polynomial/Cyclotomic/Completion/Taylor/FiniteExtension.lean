@@ -9,16 +9,20 @@ public import Mathlib.RingTheory.Finiteness.Defs
 
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.RingTheory.TensorProduct.Finite
+import Mathlib.RingTheory.TensorProduct.Pi
 import TauCeti.Algebra.Module.Torsion.Localization
-import TauCeti.RingTheory.Localization.IntegerMultiple
+import TauCeti.LinearAlgebra.Dimension.Localization
+import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Principal-ideal separation in finite domain extensions
 
-Using fraction-field base change and common denominators,
+Using fraction-field base change and
+`TauCeti.IsFractionRing.exists_injective_linearMap_of_injective`,
 `exists_injective_linearMap_of_finiteExtension` embeds a finite domain extension in a finite
-free module. The coordinate embedding gives `separated_of_finiteExtension`, the transfer of
-principal-ideal separation used in Habiro, proof of Theorem 5.2.
+free module. With `IsHausdorff.of_injective`, this gives `separated_of_finiteExtension`, the
+transfer of principal-ideal separation used in Habiro, proof of Theorem 5.2.
 -/
 
 public section
@@ -44,17 +48,13 @@ theorem exists_injective_linearMap_of_finiteExtension
   let r := Module.finrank K V
   have hr : 0 < r := Module.finrank_pos
   let e : V ≃ₗ[K] (Fin r → K) := (Module.finBasis K V).equivFun
-  let g : B →ₗ[R] (Fin r → K) := (e.toLinearMap.restrictScalars R).comp j
-  have hg : Function.Injective g := e.injective.comp hj
-  obtain ⟨d, φ, hφ⟩ :=
-    LinearMap.exists_algebraMap_apply_eq_smul (P := nonZeroDivisors R)
-      (fun i : Fin r ↦ (LinearMap.proj i).comp g) (IsFractionRing.injective R K)
-  refine ⟨r, hr, LinearMap.pi φ, fun x y hxy ↦ hg (funext fun i ↦ ?_)⟩
-  have heq : algebraMap R K (φ i x) = algebraMap R K (φ i y) :=
-    congrArg (fun v : Fin r → R ↦ algebraMap R K (v i)) hxy
-  rw [hφ i x, hφ i y] at heq
-  apply (IsLocalization.map_units K d).mul_left_cancel
-  simpa only [Algebra.smul_def, LinearMap.comp_apply, LinearMap.proj_apply] using heq
+  let φ : TensorProduct R B K ≃ₗ[R] TensorProduct R (Fin r → R) K :=
+    TensorProduct.comm R B K ≪≫ₗ e.restrictScalars R ≪≫ₗ
+      (Algebra.TensorProduct.piScalarRight R R K (Fin r)).symm.toLinearEquiv ≪≫ₗ
+      TensorProduct.comm R K (Fin r → R)
+  obtain ⟨f, hf⟩ :=
+    TauCeti.IsFractionRing.exists_injective_linearMap_of_injective K φ.toLinearMap φ.injective
+  exact ⟨r, hr, f, hf⟩
 
 /-- If the only element of `R` divisible by every power of `c` is zero, the same holds
 for the image of `c` in an injective finite domain extension `B`. -/
@@ -62,15 +62,11 @@ theorem separated_of_finiteExtension (hinj : Function.Injective (algebraMap R B)
     (hc : ∀ a : R, (∀ n : ℕ, c ^ n ∣ a) → a = 0) :
     ∀ b : B, (∀ n : ℕ, (algebraMap R B c) ^ n ∣ b) → b = 0 := by
   obtain ⟨r, -, f, hf⟩ := exists_injective_linearMap_of_finiteExtension hinj
-  intro b hb
-  apply hf
-  rw [map_zero]
-  ext i
-  apply hc
-  intro n
-  obtain ⟨a, ha⟩ := hb n
-  have hba : b = c ^ n • a := by
-    simpa only [Algebra.smul_def, map_pow] using ha
-  exact ⟨f a i, by rw [hba, map_smul]; rfl⟩
+  have : IsHausdorff (Ideal.span {c}) R :=
+    ⟨fun a ha ↦ hc a fun n ↦ (Ideal.mem_span_singleton_pow_smul_top_iff c a n).mp
+      (SModEq.zero.mp (ha n))⟩
+  have hB : IsHausdorff (Ideal.span {c}) B := IsHausdorff.of_injective _ f hf
+  exact fun b hb ↦ hB.haus' b fun n ↦ SModEq.zero.mpr
+    ((Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd c n b).mpr (hb n))
 
 end TauCeti.CycloCompletion

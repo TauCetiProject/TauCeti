@@ -10,9 +10,7 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.Data.Matrix.Diagonal
 public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
-public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.Algebra.Algebra.Tower
-import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.RingTheory.Localization.Algebra
 
 /-!
@@ -40,8 +38,6 @@ of polynomials, over the localization.
 * `TauCeti.IsLocalization.exists_polynomial_map_eq_smul`: some element of the submonoid multiplies
   every member of a finite family of polynomials over the localization into the image of the
   polynomials over the base ring.
-* `LinearMap.exists_algebraMap_apply_eq_smul`: a common denominator clears a finite family of
-  linear maps from a finite module to an injective localization.
 -/
 
 public section
@@ -127,24 +123,5 @@ lemma exists_polynomial_map_eq_smul (M : Submonoid A) [IsLocalization M S] {κ :
 end
 
 end TauCeti.IsLocalization
-
-/-- A common denominator clears the values of a finite family of linear maps `g` from a
-finitely generated module to a localization with injective structure map. -/
-theorem LinearMap.exists_algebraMap_apply_eq_smul
-    {R K M ι : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K] {P : Submonoid R}
-    [IsLocalization P K] [AddCommMonoid M] [Module R M] [Module.Finite R M] [Finite ι]
-    (g : ι → M →ₗ[R] K) (hK : Function.Injective (algebraMap R K)) :
-    ∃ (d : P) (f : ι → M →ₗ[R] R), ∀ i m, algebraMap R K (f i m) = (d : R) • g i m := by
-  classical
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
-  obtain ⟨d, hd⟩ := IsLocalization.exist_integer_multiples_of_finite P
-    (fun p : ι × s ↦ g p.1 p.2)
-  let q (i : ι) : M →ₗ[R] K := (d : R) • g i
-  have hq (i : ι) (m : M) : q i m ∈ LinearMap.range (Algebra.linearMap R K) := by
-    suffices ⊤ ≤ (LinearMap.range (Algebra.linearMap R K)).comap (q i) from this trivial
-    rw [← hs, Submodule.span_le]
-    exact fun x hx ↦ hd (i, ⟨x, hx⟩)
-  exact ⟨d, fun i ↦ (q i).codRestrictOfInjective (Algebra.linearMap R K) hK (hq i),
-    fun i m ↦ LinearMap.codRestrictOfInjective_comp_apply (q i) _ hK (hq i) m⟩
 
 end
