@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Theta
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.InfiniteSum
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
 
 /-!
@@ -42,7 +42,7 @@ theorem measurable_adelicTheta {f : 𝔸[K] → ℂ}
   have : Countable Kˣ := Units.val_injective.countable
   apply QuotientGroup.measurable_from_quotient.mpr
   simp only [Function.comp_def, adelicTheta_mk]
-  refine (StronglyMeasurable.tsum_of_countable fun (u : Kˣ) ↦ ?_).measurable
+  refine (StronglyMeasurable.tsum fun (u : Kˣ) ↦ ?_).measurable
   have hu := hf.comp (measurable_mul_const (IdeleGroup.unitEmbedding (𝓞 K) K u))
   simpa only [Function.comp_def, Units.val_mul, IdeleGroup.val_unitEmbedding_apply] using
     hu.stronglyMeasurable
