@@ -51,9 +51,9 @@ exactly when it is analytic into `ℂP² × ℂP¹` (`Manifold.IsSmoothEmbedding
 
 **The blow-down.** Away from the centre `c = [0 : 1 : 0]`, the point `[z₀ : z₁ : z₂]` determines
 the unique point `[z₀ : z₂]` of `ℂP¹` with `([z₀ : z₁ : z₂], [z₀ : z₂]) ∈ B`
-(`TauCeti.blownUpPlaneSection`). The projection `B → ℂP²` restricts to a biholomorphism from the
-complement of `E` onto `ℂP² ∖ {c}`, with this section as inverse
-(`TauCeti.blownUpPlaneBlowDown`).
+(`TauCeti.blownUpPlaneDirection`). The projection `B → ℂP²` restricts to a biholomorphism from the
+complement of `E` onto `ℂP² ∖ {c}`, with inverse the lift `x ↦ (x, [z₀ : z₂])`
+(`TauCeti.blownUpPlaneBlowDown`, `TauCeti.blownUpPlaneLift`).
 
 **The exceptional sphere.** The map `w ↦ (c, w)` is an analytic closed embedding of `ℂP¹` into `B`
 with image `E` (`TauCeti.isClosedEmbedding_blownUpPlaneExceptionalSphereEmbedding`,
@@ -111,16 +111,14 @@ private theorem coe_sliceChart (i : Fin 3) (j : Fin 2) :
     ⇑(sliceChart Ψ i j) = Ψ ∘ Prod.map (affineChart i) (affineChart j) := by
   funext x
   simp only [sliceChart, OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
-    OpenPartialHomeomorph.prod_apply, coe_affineOpenPartialHomeomorph]
-  rfl
+    OpenPartialHomeomorph.prod_apply, coe_affineOpenPartialHomeomorph, Prod.map_apply']
 
 private theorem coe_sliceChart_symm (i : Fin 3) (j : Fin 2) :
     ⇑(sliceChart Ψ i j).symm = Prod.map (affineChart i).symm (affineChart j).symm ∘ Ψ.symm := by
   funext x
   simp only [sliceChart, OpenPartialHomeomorph.transHomeomorph_symm_apply, Function.comp_apply,
     OpenPartialHomeomorph.prod_symm, OpenPartialHomeomorph.prod_apply,
-    coe_affineOpenPartialHomeomorph_symm]
-  rfl
+    coe_affineOpenPartialHomeomorph_symm, Prod.map_apply']
 
 private theorem contMDiffOn_sliceChart (i : Fin 3) (j : Fin 2) (hΨ : ContDiff ℂ ω Ψ)
     (r : ℕ∞ω) :
@@ -160,6 +158,7 @@ private theorem contDiff_vecCons_prod {f₀ f₁ g : (ℂ × ℂ) × ℂ → ℂ
 /-- The coordinate change of the lower pole chart on `U₁ × V₀`, in the affine coordinates
 `(a, b) = (z₀/z₁, z₂/z₁)` and `v = w₁/w₀`: it keeps `(u, v) = (a, v)` and records the incidence
 equation `a v - b`. -/
+@[simps apply symm_apply]
 private noncomputable def lowerPoleCoord : (Fin 2 → ℂ) × (Fin 1 → ℂ) ≃ₜ (ℂ × ℂ) × ℂ where
   toFun p := ((p.1 0, p.2 0), p.1 0 * p.2 0 - p.1 1)
   invFun q := (![q.1.1, q.1.1 * q.1.2 - q.2], ![q.1.2])
@@ -174,6 +173,7 @@ private noncomputable def lowerPoleCoord : (Fin 2 → ℂ) × (Fin 1 → ℂ) �
 /-- The coordinate change of the upper pole chart on `U₁ × V₁`, in the affine coordinates
 `(a, b) = (z₀/z₁, z₂/z₁)` and `s = w₀/w₁`: it keeps `(s, w) = (s, b)` and records the incidence
 equation `a - s b`. -/
+@[simps apply symm_apply]
 private noncomputable def upperPoleCoord : (Fin 2 → ℂ) × (Fin 1 → ℂ) ≃ₜ (ℂ × ℂ) × ℂ where
   toFun p := ((p.2 0, p.1 1), p.1 0 - p.2 0 * p.1 1)
   invFun q := (![q.1.1 * q.1.2 + q.2, q.1.2], ![q.1.1])
@@ -187,6 +187,7 @@ private noncomputable def upperPoleCoord : (Fin 2 → ℂ) × (Fin 1 → ℂ) �
 
 /-- The coordinate change on `U₀ × V₀`, in the affine coordinates `(x, y) = (z₁/z₀, z₂/z₀)` and
 `v = w₁/w₀`: it keeps `(x, y)` and records the incidence equation `v - y`. -/
+@[simps apply symm_apply]
 private noncomputable def minCoord : (Fin 2 → ℂ) × (Fin 1 → ℂ) ≃ₜ (ℂ × ℂ) × ℂ where
   toFun p := ((p.1 0, p.1 1), p.2 0 - p.1 1)
   invFun q := (![q.1.1, q.1.2], ![q.1.2 + q.2])
@@ -200,6 +201,7 @@ private noncomputable def minCoord : (Fin 2 → ℂ) × (Fin 1 → ℂ) ≃ₜ (
 
 /-- The coordinate change on `U₂ × V₁`, in the affine coordinates `(x, y) = (z₀/z₂, z₁/z₂)` and
 `s = w₀/w₁`: it keeps `(x, y)` and records the incidence equation `x - s`. -/
+@[simps apply symm_apply]
 private noncomputable def maxCoord : (Fin 2 → ℂ) × (Fin 1 → ℂ) ≃ₜ (ℂ × ℂ) × ℂ where
   toFun p := ((p.1 0, p.1 1), p.1 0 - p.2 0)
   invFun q := (![q.1.1, q.1.2], ![q.1.1 - q.2])
@@ -212,23 +214,19 @@ private noncomputable def maxCoord : (Fin 2 → ℂ) × (Fin 1 → ℂ) ≃ₜ (
   continuous_invFun := (contDiff_vecCons_prod (by fun_prop) (by fun_prop) (by fun_prop)).continuous
 
 private theorem contDiff_lowerPoleCoord : ContDiff ℂ ω lowerPoleCoord := by
-  -- The coercion of the homeomorphism unfolds to its defining formula, which `fun_prop` reads.
-  change ContDiff ℂ ω fun p : (Fin 2 → ℂ) × (Fin 1 → ℂ) ↦ ((p.1 0, p.2 0), p.1 0 * p.2 0 - p.1 1)
+  rw [show ⇑lowerPoleCoord = _ from funext lowerPoleCoord_apply]
   fun_prop
 
 private theorem contDiff_upperPoleCoord : ContDiff ℂ ω upperPoleCoord := by
-  -- The coercion of the homeomorphism unfolds to its defining formula, which `fun_prop` reads.
-  change ContDiff ℂ ω fun p : (Fin 2 → ℂ) × (Fin 1 → ℂ) ↦ ((p.2 0, p.1 1), p.1 0 - p.2 0 * p.1 1)
+  rw [show ⇑upperPoleCoord = _ from funext upperPoleCoord_apply]
   fun_prop
 
 private theorem contDiff_minCoord : ContDiff ℂ ω minCoord := by
-  -- The coercion of the homeomorphism unfolds to its defining formula, which `fun_prop` reads.
-  change ContDiff ℂ ω fun p : (Fin 2 → ℂ) × (Fin 1 → ℂ) ↦ ((p.1 0, p.1 1), p.2 0 - p.1 1)
+  rw [show ⇑minCoord = _ from funext minCoord_apply]
   fun_prop
 
 private theorem contDiff_maxCoord : ContDiff ℂ ω maxCoord := by
-  -- The coercion of the homeomorphism unfolds to its defining formula, which `fun_prop` reads.
-  change ContDiff ℂ ω fun p : (Fin 2 → ℂ) × (Fin 1 → ℂ) ↦ ((p.1 0, p.1 1), p.1 0 - p.2 0)
+  rw [show ⇑maxCoord = _ from funext maxCoord_apply]
   fun_prop
 
 private theorem contDiff_lowerPoleCoord_symm : ContDiff ℂ ω lowerPoleCoord.symm :=
@@ -413,6 +411,8 @@ noncomputable def projectiveBlownUpPlaneChartedSpace :
   linearSliceChartedSpace (fun x ↦ chartOf x) (fun x ↦ isSliceChart_chartOf x)
     (fun x ↦ mem_chartOf_source x.property)
 
+-- An instance body is exposed to importing modules, so it cannot name the private charts above;
+-- the atlas is therefore the unexposed definition `projectiveBlownUpPlaneChartedSpace`.
 noncomputable instance instChartedSpaceProjectiveBlownUpPlane :
     ChartedSpace (ℂ × ℂ) projectiveBlownUpPlane :=
   projectiveBlownUpPlaneChartedSpace
@@ -483,9 +483,7 @@ theorem coe_chartAt_blownUpPlaneLowerPole_symm (q : ℂ × ℂ) :
         mk ℂ (blownUpPlaneLowerPoleChart q).2
           (by simp)) := by
   rw [coe_chartAt_symm, chartOf_lowerPole, coe_sliceChart_symm]
-  -- The inverse coordinate change evaluated on the slice, by its defining formula.
-  change ((affineChart 1).symm ![q.1, q.1 * q.2 - 0], (affineChart 0).symm ![q.2]) = _
-  simp [insertNth_one_three]
+  simp [lowerPoleCoord_symm_apply, insertNth_one_three]
 
 /-- **The chart of the blown-up plane at the upper pole** `([0 : 1 : 0], [0 : 1])` of the
 exceptional sphere is the inverse of the blowup chart `(s, w) ↦ ([s w : 1 : w], [s : 1])`. -/
@@ -496,9 +494,7 @@ theorem coe_chartAt_blownUpPlaneUpperPole_symm (q : ℂ × ℂ) :
         mk ℂ (blownUpPlaneUpperPoleChart q).2
           (by simp)) := by
   rw [coe_chartAt_symm, chartOf_upperPole, coe_sliceChart_symm]
-  -- The inverse coordinate change evaluated on the slice, by its defining formula.
-  change ((affineChart 1).symm ![q.1 * q.2 + 0, q.2], (affineChart 1).symm ![q.1]) = _
-  simp [insertNth_one_three, insertNth_one_two]
+  simp [upperPoleCoord_symm_apply, insertNth_one_three, insertNth_one_two]
 
 /-- **The chart of the blown-up plane at `([1 : 0 : 0], [1 : 0])`** is the inverse of
 `(x, y) ↦ ([1 : x : y], [1 : y])`. -/
@@ -508,9 +504,7 @@ theorem coe_chartAt_blownUpPlaneMinPoint_symm (q : ℂ × ℂ) :
       (mk ℂ (blownUpPlaneMinChart q).1 (by simp),
         mk ℂ (blownUpPlaneMinChart q).2 (by simp)) := by
   rw [coe_chartAt_symm, chartOf_minPoint, coe_sliceChart_symm]
-  -- The inverse coordinate change evaluated on the slice, by its defining formula.
-  change ((affineChart 0).symm ![q.1, q.2], (affineChart 0).symm ![q.2 + 0]) = _
-  simp
+  simp [minCoord_symm_apply]
 
 /-- **The chart of the blown-up plane at `([0 : 0 : 1], [0 : 1])`** is the inverse of
 `(x, y) ↦ ([x : y : 1], [x : 1])`. -/
@@ -520,9 +514,7 @@ theorem coe_chartAt_blownUpPlaneMaxPoint_symm (q : ℂ × ℂ) :
       (mk ℂ (blownUpPlaneMaxChart q).1 (by simp),
         mk ℂ (blownUpPlaneMaxChart q).2 (by simp)) := by
   rw [coe_chartAt_symm, chartOf_maxPoint, coe_sliceChart_symm]
-  -- The inverse coordinate change evaluated on the slice, by its defining formula.
-  change ((affineChart 2).symm ![q.1, q.2], (affineChart 1).symm ![q.1 - 0]) = _
-  simp [insertNth_two_three, insertNth_one_two]
+  simp [maxCoord_symm_apply, insertNth_two_three, insertNth_one_two]
 
 /-- The chart of the blown-up plane at the lower pole is centred there. -/
 @[simp]
@@ -564,9 +556,9 @@ theorem chartAt_blownUpPlaneMaxPoint_self :
 
 /-- The point `[z₀ : z₂]` of `ℂP¹` attached to a point `[z₀ : z₁ : z₂]` of `ℂP²` other than the
 centre `[0 : 1 : 0]` of the blow-up: the unique point of `ℂP¹` paired with it in the blown-up plane
-(`TauCeti.eq_blownUpPlaneSection`). At the centre, where `z₀ = z₂ = 0`, it is `[1 : 0]`; every
+(`TauCeti.eq_blownUpPlaneDirection`). At the centre, where `z₀ = z₂ = 0`, it is `[1 : 0]`; every
 point of `ℂP¹` is paired with the centre. -/
-noncomputable def blownUpPlaneSection (x : ℙ ℂ (Fin 3 → ℂ)) : ℙ ℂ (Fin 2 → ℂ) :=
+noncomputable def blownUpPlaneDirection (x : ℙ ℂ (Fin 3 → ℂ)) : ℙ ℂ (Fin 2 → ℂ) :=
   if h : ![x.rep 0, x.rep 2] = 0 then mk ℂ (Pi.single 0 1) (by simp)
   else mk ℂ ![x.rep 0, x.rep 2] h
 
@@ -583,10 +575,10 @@ private theorem mk_eq_mk_single_one_iff (v : Fin 3 → ℂ) (hv : v ≠ 0) :
     fin_cases k
     exacts [congrFun h 0, absurd rfl hk, congrFun h 1]
 
-/-- Away from the centre, `TauCeti.blownUpPlaneSection` reads `[z₀ : z₂]` off any homogeneous
+/-- Away from the centre, `TauCeti.blownUpPlaneDirection` reads `[z₀ : z₂]` off any homogeneous
 coordinates. -/
-theorem blownUpPlaneSection_mk (v : Fin 3 → ℂ) (hv : v ≠ 0) (h : ![v 0, v 2] ≠ 0) :
-    blownUpPlaneSection (mk ℂ v hv) = mk ℂ ![v 0, v 2] h := by
+theorem blownUpPlaneDirection_mk (v : Fin 3 → ℂ) (hv : v ≠ 0) (h : ![v 0, v 2] ≠ 0) :
+    blownUpPlaneDirection (mk ℂ v hv) = mk ℂ ![v 0, v 2] h := by
   obtain ⟨a, ha⟩ := exists_smul_eq_mk_rep ℂ v hv
   have hrep : ![(mk ℂ v hv).rep 0, (mk ℂ v hv).rep 2] = a • ![v 0, v 2] := by
     rw [← ha]
@@ -595,30 +587,30 @@ theorem blownUpPlaneSection_mk (v : Fin 3 → ℂ) (hv : v ≠ 0) (h : ![v 0, v 
   have hne : ![(mk ℂ v hv).rep 0, (mk ℂ v hv).rep 2] ≠ 0 := by
     rw [hrep]
     exact (smul_ne_zero_iff_ne a).2 h
-  simp only [blownUpPlaneSection, hne, ↓reduceDIte]
+  simp only [blownUpPlaneDirection, hne, ↓reduceDIte]
   rw [mk_eq_mk_iff]
   exact ⟨a, hrep.symm⟩
 
-/-- Every point of `ℂP²` is paired with `TauCeti.blownUpPlaneSection` of it in the blown-up
+/-- Every point of `ℂP²` is paired with `TauCeti.blownUpPlaneDirection` of it in the blown-up
 plane. -/
-theorem mk_blownUpPlaneSection_mem_projectiveBlownUpPlane (x : ℙ ℂ (Fin 3 → ℂ)) :
-    (x, blownUpPlaneSection x) ∈ projectiveBlownUpPlane := by
+theorem prodMk_blownUpPlaneDirection_mem_projectiveBlownUpPlane (x : ℙ ℂ (Fin 3 → ℂ)) :
+    (x, blownUpPlaneDirection x) ∈ projectiveBlownUpPlane := by
   induction x using Projectivization.ind with | h v hv =>
   by_cases h : ![v 0, v 2] = 0
-  · rw [← mk_rep (blownUpPlaneSection (mk ℂ v hv)), mk_mem_projectiveBlownUpPlane_iff,
+  · rw [← mk_rep (blownUpPlaneDirection (mk ℂ v hv)), mk_mem_projectiveBlownUpPlane_iff,
       mem_blownUpPlane_iff]
     exact ⟨hv, rep_ne_zero _,
       by simp [show v 0 = 0 from congrFun h 0, show v 2 = 0 from congrFun h 1]⟩
-  · rw [blownUpPlaneSection_mk v hv h, mk_mem_projectiveBlownUpPlane_iff, mem_blownUpPlane_iff]
+  · rw [blownUpPlaneDirection_mk v hv h, mk_mem_projectiveBlownUpPlane_iff, mem_blownUpPlane_iff]
     exact ⟨hv, h, by simp [mul_comm]⟩
 
 /-- **Uniqueness of the lift away from the centre.** A point of the blown-up plane whose first
-factor is not the centre `[0 : 1 : 0]` has second factor `TauCeti.blownUpPlaneSection` of its first
-factor: the incidence relation `z₀ w₁ = z₂ w₀` with `(z₀, z₂) ≠ 0` makes `(w₀, w₁)` proportional to
-`(z₀, z₂)`. -/
-theorem eq_blownUpPlaneSection {y : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)}
+factor is not the centre `[0 : 1 : 0]` has second factor `TauCeti.blownUpPlaneDirection` of its
+first factor: the incidence relation `z₀ w₁ = z₂ w₀` with `(z₀, z₂) ≠ 0` makes `(w₀, w₁)`
+proportional to `(z₀, z₂)`. -/
+theorem eq_blownUpPlaneDirection {y : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)}
     (hy : y ∈ projectiveBlownUpPlane) (hc : y.1 ≠ mk ℂ (Pi.single 1 1) (by simp)) :
-    y.2 = blownUpPlaneSection y.1 := by
+    y.2 = blownUpPlaneDirection y.1 := by
   obtain ⟨y₁, y₂⟩ := y
   induction y₁ using Projectivization.ind with | h z hz =>
   induction y₂ using Projectivization.ind with | h w hw =>
@@ -626,7 +618,7 @@ theorem eq_blownUpPlaneSection {y : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 �
   rw [mk_mem_projectiveBlownUpPlane_iff, mem_blownUpPlane_iff] at hy
   obtain ⟨-, -, hzw⟩ := hy
   dsimp only at hzw ⊢
-  rw [blownUpPlaneSection_mk z hz h, mk_eq_mk_iff']
+  rw [blownUpPlaneDirection_mk z hz h, mk_eq_mk_iff']
   by_cases h₀ : z 0 = 0
   · have h₂ : z 2 ≠ 0 := fun h₂ ↦ h (by ext k; fin_cases k <;> simp [h₀, h₂])
     have hw₀ : w 0 = 0 := by simpa [h₀, h₂] using hzw
@@ -644,12 +636,12 @@ theorem eq_blownUpPlaneSection {y : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 �
       rw [div_mul_eq_mul_div, div_eq_iff h₀]
       linear_combination -hzw
 
-/-- **The blow-down section is analytic away from the centre.** Near a point other than
-`[0 : 1 : 0]`, `TauCeti.blownUpPlaneSection` is `[z₀ : z₂]` for analytic local homogeneous
+/-- **The direction map is analytic away from the centre.** Near a point other than
+`[0 : 1 : 0]`, `TauCeti.blownUpPlaneDirection` is `[z₀ : z₂]` for analytic local homogeneous
 coordinates `z`, so it is `C^r` there for every `r`. -/
-theorem contMDiffAt_blownUpPlaneSection {x : ℙ ℂ (Fin 3 → ℂ)}
+theorem contMDiffAt_blownUpPlaneDirection {x : ℙ ℂ (Fin 3 → ℂ)}
     (hx : x ≠ mk ℂ (Pi.single 1 1) (by simp)) (r : ℕ∞ω) :
-    ContMDiffAt 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ, Fin 1 → ℂ) r blownUpPlaneSection x := by
+    ContMDiffAt 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ, Fin 1 → ℂ) r blownUpPlaneDirection x := by
   obtain ⟨F, hF, hFx⟩ := exists_contMDiffAt_eventually_eq_mk (contMDiffAt_id (I := 𝓘(ℂ, Fin 2 → ℂ))
     (n := r) (x := x))
   have hG : ContMDiffAt 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ, Fin 2 → ℂ) r (fun y ↦ ![F y 0, F y 2]) x := by
@@ -663,16 +655,16 @@ theorem contMDiffAt_blownUpPlaneSection {x : ℙ ℂ (Fin 3 → ℂ)}
   have h : ![F y 0, F y 2] ≠ 0 := by
     rw [mem_compl_iff, mem_singleton_iff, hyF', mk_eq_mk_single_one_iff] at hyc
     exact hyc
-  exact ⟨h, (congrArg blownUpPlaneSection hyF').trans (blownUpPlaneSection_mk _ _ h)⟩
+  exact ⟨h, (congrArg blownUpPlaneDirection hyF').trans (blownUpPlaneDirection_mk _ _ h)⟩
 
 /-- The lift `x ↦ (x, [z₀ : z₂])` of `ℂP²` to the blown-up plane, the inverse of the blow-down away
 from the centre. -/
 noncomputable def blownUpPlaneLift (x : ℙ ℂ (Fin 3 → ℂ)) : projectiveBlownUpPlane :=
-  ⟨(x, blownUpPlaneSection x), mk_blownUpPlaneSection_mem_projectiveBlownUpPlane x⟩
+  ⟨(x, blownUpPlaneDirection x), prodMk_blownUpPlaneDirection_mem_projectiveBlownUpPlane x⟩
 
 @[simp]
 theorem coe_blownUpPlaneLift (x : ℙ ℂ (Fin 3 → ℂ)) :
-    (blownUpPlaneLift x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)) = (x, blownUpPlaneSection x) :=
+    (blownUpPlaneLift x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)) = (x, blownUpPlaneDirection x) :=
   (rfl)
 
 /-- **The blow-down.** The projection of the blown-up plane to `ℂP²` restricts to a biholomorphism
@@ -687,8 +679,8 @@ noncomputable def blownUpPlaneBlowDown (r : ℕ∞ω) :
   target := {mk ℂ (Pi.single 1 1) (by simp)}ᶜ
   map_source' _ hx h := hx (mem_blownUpPlaneExceptionalSphere_iff.2 h)
   map_target' _ hx h := hx (mem_blownUpPlaneExceptionalSphere_iff.1 h)
-  left_inv' x hx := Subtype.ext (Prod.ext rfl
-    (eq_blownUpPlaneSection x.property fun h ↦ hx (mem_blownUpPlaneExceptionalSphere_iff.2 h)).symm)
+  left_inv' x hx := Subtype.ext (Prod.ext rfl (eq_blownUpPlaneDirection x.property
+    fun h ↦ hx (mem_blownUpPlaneExceptionalSphere_iff.2 h)).symm)
   right_inv' _ _ := rfl
   open_source :=
     (isClosed_blownUpPlaneExceptionalSphere.preimage continuous_subtypeVal).isOpen_compl
@@ -698,7 +690,7 @@ noncomputable def blownUpPlaneBlowDown (r : ℕ∞ω) :
       (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane r).contMDiff).contMDiffOn
   contMDiffOn_invFun x hx :=
     ((isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane r).contMDiffAt_iff_comp.2
-      (contMDiffAt_id.prodMk (contMDiffAt_blownUpPlaneSection hx r))).contMDiffWithinAt
+      (contMDiffAt_id.prodMk (contMDiffAt_blownUpPlaneDirection hx r))).contMDiffWithinAt
 
 @[simp]
 theorem blownUpPlaneBlowDown_apply (r : ℕ∞ω) (x : projectiveBlownUpPlane) :
@@ -713,6 +705,10 @@ theorem blownUpPlaneBlowDown_target (r : ℕ∞ω) :
     (blownUpPlaneBlowDown r).target = {mk ℂ (Pi.single 1 1) (by simp)}ᶜ :=
   (rfl)
 
+/-- The inverse of the blow-down is the lift. This is stated through `toPartialEquiv.symm`, the
+simp normal form of `(blownUpPlaneBlowDown r).symm x` (`PartialDiffeomorph.symm_toPartialEquiv`),
+so `simp` also evaluates the bundled inverse. -/
+@[simp]
 theorem blownUpPlaneBlowDown_symm_apply (r : ℕ∞ω) (x : ℙ ℂ (Fin 3 → ℂ)) :
     (blownUpPlaneBlowDown r).toPartialEquiv.symm x = blownUpPlaneLift x :=
   (rfl)
