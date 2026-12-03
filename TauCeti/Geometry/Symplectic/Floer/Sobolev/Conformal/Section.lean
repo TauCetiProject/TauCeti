@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Sobolev.QuasilinearSection
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
-import TauCeti.Analysis.Calculus.FDeriv.Measurable
 
 /-!
 # The Floer section on `W^{1,p}` of a conformal metric
@@ -120,13 +119,14 @@ theorem hasFDerivAt_floerConformalZerothOrder (ω : SymplecticForm V) (ρ : ℝ 
     HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) ((√(ρ z))⁻¹ • G') y :=
   hG.const_smul _
 
-/-- The orthonormal-frame derivative `ρ^(-1/2) ∂t u` of a map is almost everywhere strongly
-measurable for an almost everywhere measurable weight. -/
-private theorem aestronglyMeasurable_inv_sqrt_smul_fderiv {μ : Measure (ℝ × ℝ)}
-    {ρ : ℝ × ℝ → ℝ} (hρ : AEMeasurable ρ μ) (u : ℝ × ℝ → V) :
-    AEStronglyMeasurable (fun z ↦ (√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)) μ :=
-  (Real.continuous_sqrt.measurable.comp_aemeasurable hρ).inv.aestronglyMeasurable.smul
-    (aestronglyMeasurable_fderiv_apply_const ℝ u (0, 1))
+/-- For the flat weight `ρ = 1`, the zeroth-order term in the orthonormal frame is
+`G = -X_{K_s} - J X_{K_t}`. -/
+@[simp]
+theorem floerConformalZerothOrder_one (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) :
+    ω.floerConformalZerothOrder (fun _ ↦ 1) J Ks Kt = ω.floerZerothOrder J Ks Kt := by
+  ext z y
+  rw [floerConformalZerothOrder_def, Real.sqrt_one, inv_one, one_smul]
 
 /-! ### The section -/
 
@@ -171,10 +171,8 @@ theorem floerConformalSection_zero (ω : SymplecticForm V) (ρ : ℝ × ℝ → 
 theorem floerConformalSection_one (ω : SymplecticForm V) (e : X →L[ℝ] (ℝ × ℝ →ᵇ V))
     (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (w : ℝ × ℝ → V) :
     ω.floerConformalSection (fun _ ↦ 1) e J Ks Kt w = ω.floerSection e J Ks Kt w := by
-  have hG : ω.floerConformalZerothOrder (fun _ ↦ 1) J Ks Kt = ω.floerZerothOrder J Ks Kt := by
-    ext z y
-    rw [floerConformalZerothOrder_def, Real.sqrt_one, inv_one, one_smul]
-  simp only [floerConformalSection_def, floerSection_def, hG, Real.sqrt_one, inv_one, one_smul]
+  simp only [floerConformalSection_def, floerSection_def, floerConformalZerothOrder_one,
+    Real.sqrt_one, inv_one, one_smul]
 
 variable {ω : SymplecticForm V} {ρ : ℝ × ℝ → ℝ} {e : X →L[ℝ] (ℝ × ℝ →ᵇ V)}
   {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
@@ -201,8 +199,8 @@ theorem floerConformalSection_apply_ae
           J z (w z) ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1))) +
         (ω.floerConformalZerothOrder ρ J Ks Kt z (w z + e x z) -
           ω.floerConformalZerothOrder ρ J Ks Kt z (w z)) :=
-  quasilinearSection_apply_ae he hJc hGc hw (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ w) hwB
-    hJC hJL hGL x
+  quasilinearSection_apply_ae he hJc hGc hw
+    (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ w (0, 1)) hwB hJC hJL hGL x
 
 /-- **The conformal Floer section on orthonormal jets is the change of the Floer operator.** Under
 the hypotheses of `TauCeti.SymplecticForm.floerConformalSection_apply_ae`, with `w`
@@ -287,7 +285,7 @@ theorem hasStrictFDerivAt_floerConformalSection
     HasStrictFDerivAt (ω.floerConformalSection ρ e J Ks Kt w)
       (quasilinearLinearization e J J' G' w (fun z ↦ (√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)) x₀) x₀ :=
   hasStrictFDerivAt_quasilinearSection he hJc hGc hJ'c hG'c hw
-    (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ w) hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x₀
+    (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ w (0, 1)) hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x₀
 
 /-- **The conformal Floer section is `C¹`.** Under the hypotheses of
 `TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection`, the conformal Floer section is
@@ -341,8 +339,8 @@ theorem contDiff_two_floerConformalSection
     (hG''K : ∀ z y, ‖G'' z y‖ ≤ N) (hG''u : UniformEquicontinuous G'') :
     ContDiff ℝ 2 (ω.floerConformalSection ρ e J Ks Kt w) :=
   contDiff_two_quasilinearSection he hJc hGc hJ'c hG'c hJ''c hG''c hw
-    (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ w) hwB hJC hJ hJ'K hJ' hJ''K hJ''u hG hG'K hG'
-    hG''K hG''u
+    (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ w (0, 1)) hwB hJC hJ hJ'K hJ' hJ''K hJ''u hG
+    hG'K hG' hG''K hG''u
 
 end ContDiffTwo
 
@@ -402,27 +400,9 @@ theorem memLp_top_floerConformalJetCoeff (ω : SymplecticForm V) {μ : Measure (
     MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ μ := by
   have hcoeff (z : ℝ × ℝ) :=
     ω.floerConformalJetCoeff_eq_firstOrderJetCoeff (hJ z) (hG z) (hKs z) (hKt z)
-  refine memLp_top_of_bound ?_ (1 + C + (K * B + L)) ?_
-  · rw [funext hcoeff]
-    have hΦ : Continuous fun q : (V →L[ℝ] V) × ((V →L[ℝ] V →L[ℝ] V) × V) × (V →L[ℝ] V) ↦
-        firstOrderJetCoeff q.1 (q.2.1.1.flip q.2.1.2 + q.2.2) :=
-      continuous_iff_continuousAt.2 fun q ↦ continuousAt_firstOrderJetCoeff
-        continuous_fst.continuousAt
-        ((((flipₗᵢ ℝ V V V).continuous.comp continuous_snd.fst.fst).clm_apply
-          continuous_snd.fst.snd).add continuous_snd.snd).continuousAt
-    have hy (Φ : ℝ × ℝ → V → V →L[ℝ] V) (hΦc : Continuous (uncurry Φ)) :
-        AEStronglyMeasurable (fun z ↦ Φ z (u z)) μ :=
-      hΦc.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu)
-    exact hΦ.comp_aestronglyMeasurable ((hy J hJc).prodMk
-      ((hJ'c.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu)).prodMk
-        (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ u) |>.prodMk (hy G' hG'c)))
-  · filter_upwards [huB] with z hz
-    rw [hcoeff]
-    refine (norm_firstOrderJetCoeff_le _ _).trans (add_le_add (add_le_add_right (hJC _ _) _) ?_)
-    refine (norm_add_le _ _).trans (add_le_add ?_ (hG'K _ _))
-    refine ((J' z (u z)).flip.le_opNorm _).trans ?_
-    rw [opNorm_flip]
-    exact mul_le_mul (hJ'K _ _) hz (norm_nonneg _) K.coe_nonneg
+  rw [funext hcoeff]
+  exact memLp_top_firstOrderJetCoeff_flip_add hJc hJ'c hG'c hu
+    (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ u (0, 1)) hJC hJ'K hG'K huB
 
 /-! ### The `W^{1,p}` realization of the linearized operator -/
 
@@ -520,8 +500,8 @@ theorem quasilinearLinearization_eq_floerConformalW1pOperator (hρ : HasBoundedG
       hKt hx₀B
   refine ContinuousLinearMap.ext fun h ↦ Lp.ext ?_
   filter_upwards [quasilinearLinearization_apply_ae (e := continuousValue p hρ) hJc hJ'c hG'c hw
-      (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ.isWeight.aemeasurable w) hwB hJC hJ'K hG'K x₀
-      h,
+      (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ.isWeight.aemeasurable w (0, 1)) hwB hJC hJ'K
+      hG'K x₀ h,
     ω.coeFn_floerConformalW1pOperator hM h, hx₀, fst_ae_eq_continuousValue hρ hp hpt h]
     with z e₁ e₂ e₃ e₄
   rw [e₁, e₂, ω.floerConformalJetCoeff_eq_firstOrderJetCoeff (hJ z) (hG z) (hKs z) (hKt z),

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Sobolev.Conformal
 import Mathlib.Topology.ContinuousMap.CompactlySupported
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
@@ -93,6 +94,15 @@ theorem areaMeasure_def :
 theorem IsWeight.aemeasurable (hρ : IsWeight U ρ) : AEMeasurable ρ (areaMeasure U ρ) :=
   (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet).mono_ac
     (withDensity_absolutelyContinuous _ _)
+
+/-- The derivative `ρ^(-1/2) dξ(v)` of a map `ξ` in a direction `v`, rescaled by an almost
+everywhere measurable weight as in the orthonormal frame of the metric `ρ (ds² + dt²)`, is almost
+everywhere strongly measurable. No differentiability is assumed. -/
+theorem aestronglyMeasurable_inv_sqrt_smul_fderiv [CompleteSpace V] [SecondCountableTopology V]
+    {μ : Measure (ℝ × ℝ)} (hρ : AEMeasurable ρ μ) (ξ : ℝ × ℝ → V) (v : ℝ × ℝ) :
+    AEStronglyMeasurable (fun z ↦ (√(ρ z))⁻¹ • fderiv ℝ ξ z v) μ :=
+  (Real.continuous_sqrt.measurable.comp_aemeasurable hρ).inv.aestronglyMeasurable.smul
+    (aestronglyMeasurable_fderiv_apply_const ℝ ξ v)
 
 /-- The **orthonormal jet** `(ξ, ρ^(-1/2) ∂s ξ, ρ^(-1/2) ∂t ξ)` of a map `ξ : ℝ × ℝ → V`: its value
 and the components of its differential in the orthonormal frame `ρ^(-1/2) ∂s, ρ^(-1/2) ∂t` of the
