@@ -102,7 +102,7 @@ This is summability of the terms for the conditional summation filter
 `SummationFilter.conditional ℕ`, whose limits are taken along the partial sums over `range N`
 (`TauCeti.LSeriesConverges_iff_tendsto`).  It is weaker than `LSeriesSummable f s`, which is
 summability for the unconditional filter and in `ℂ` amounts to absolute convergence; an absolutely
-convergent series converges by `Summable.mono_filter` and `SummationFilter.le_atTop`. -/
+convergent series converges (`LSeriesSummable.LSeriesConverges`). -/
 def LSeriesConverges (f : ℕ → ℂ) (s : ℂ) : Prop :=
   Summable (LSeries.term f s) (SummationFilter.conditional ℕ)
 
@@ -116,6 +116,12 @@ theorem LSeriesConverges_iff_summable :
 theorem LSeriesConverges_iff_tendsto : LSeriesConverges f s ↔
     ∃ L : ℂ, Tendsto (fun N ↦ ∑ n ∈ range N, LSeries.term f s n) atTop (𝓝 L) :=
   summable_conditional_nat_iff
+
+/-- An absolutely convergent Dirichlet series converges: unconditional summability implies
+summability for the conditional filter. -/
+theorem _root_.LSeriesSummable.LSeriesConverges (h : LSeriesSummable f s) :
+    LSeriesConverges f s :=
+  h.mono_filter SummationFilter.le_atTop
 
 /-- Ordinary convergence depends only on the coefficients away from the ignored index zero. -/
 theorem LSeriesConverges_congr {g : ℕ → ℂ} (s : ℂ) (h : ∀ {n}, n ≠ 0 → f n = g n) :
@@ -227,7 +233,7 @@ theorem abscissaOfConv_le_of_forall_lt_LSeriesConverges {x : EReal}
 /-- **The ordinary abscissa lies to the left of the absolute one.** -/
 theorem abscissaOfConv_le_abscissaOfAbsConv (f : ℕ → ℂ) :
     abscissaOfConv f ≤ _root_.LSeries.abscissaOfAbsConv f :=
-  sInf_le_sInf <| Set.image_mono fun _ hx ↦ Summable.mono_filter hx SummationFilter.le_atTop
+  sInf_le_sInf <| Set.image_mono fun _ hx ↦ hx.LSeriesConverges
 
 /-- Partial sums of the coefficients that are `O(n ^ r)` bound the abscissa of ordinary
 convergence by `r`. -/
@@ -325,7 +331,7 @@ they are bounded. -/
 theorem LSeriesConverges_iff_LSeriesSummable_of_nonneg
     (ha : ∀ n, n ≠ 0 → 0 ≤ f n) (x : ℝ) :
     LSeriesConverges f (x : ℂ) ↔ LSeriesSummable f (x : ℂ) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.mono_filter SummationFilter.le_atTop⟩
+  refine ⟨fun h ↦ ?_, LSeriesSummable.LSeriesConverges⟩
   obtain ⟨L, hL⟩ := LSeriesConverges_iff_tendsto.mp h
   have hre (n : ℕ) : (LSeries.term f x n).re = ‖LSeries.term f x n‖ := by
     rcases eq_or_ne n 0 with rfl | hn
