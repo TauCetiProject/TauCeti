@@ -133,8 +133,8 @@ noncomputable abbrev reduction (S : Scheme.{u}) : S.Alt :=
     (S.nilradical.subschemeι.isMaximallyDominating_of_generalizingMap
       ((S.nilradical.subschemeι.isClosedEmbedding.isEmbedding.isOpenEmbedding_of_surjective
         (by
-          rw [← Set.range_eq_univ, IdealSheafData.range_subschemeι, support_nilradical]
-          rfl)).generalizingMap))
+          rw [← Set.range_eq_univ, IdealSheafData.range_subschemeι, support_nilradical,
+            TopologicalSpace.Closeds.coe_top])).generalizingMap))
     S.nilradical.subschemeι.isFiniteOverGenericPoints_of_isFinite
 
 /-- The canonical morphism from an alteration object to the reduction of its base. -/
