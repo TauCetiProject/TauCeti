@@ -208,27 +208,39 @@ private theorem comp_fstLinearMap_comp_inrLinearMap_comp :
   rw [LinearMap.comp_assoc, ← LinearMap.comp_assoc d₁, HermitianSum.fstLinearMap_comp_inrLinearMap,
     LinearMap.zero_comp, LinearMap.comp_zero]
 
+omit [FiniteDimensional ℂ V₀] [FiniteDimensional ℂ V₂] in
+/-- The projection `Γ(E₀ ⊕ E₂) → Γ(E₀)` has order `0`. -/
+private theorem HermitianSum.fstLinearMap_mem_sectionClassicalPseudodifferentialOperators :
+    HermitianSum.fstLinearMap E₀ E₂ V₀ V₂ 𝓘(ℝ, CoordinateSpace n) ∞ ∈
+      sectionClassicalPseudodifferentialOperators 0 :=
+  -- `HermitianSum.fstLinearMap` is by definition the projection `ContMDiffSection.fstLinearMap`
+  -- of `E₀ ×ᵇ E₂`, so the product lemma applies after unfolding `HermitianSum E₀ E₂`.
+  TauCeti.fstLinearMap_mem_sectionClassicalPseudodifferentialOperators
+
+omit [FiniteDimensional ℂ V₀] [FiniteDimensional ℂ V₂] in
+/-- The inclusion `Γ(E₂) → Γ(E₀ ⊕ E₂)` has order `0`. -/
+private theorem HermitianSum.inrLinearMap_mem_sectionClassicalPseudodifferentialOperators :
+    HermitianSum.inrLinearMap E₀ E₂ V₀ V₂ 𝓘(ℝ, CoordinateSpace n) ∞ ∈
+      sectionClassicalPseudodifferentialOperators 0 :=
+  -- `HermitianSum.inrLinearMap` is by definition the inclusion `ContMDiffSection.inrLinearMap`
+  -- into `E₀ ×ᵇ E₂`, so the product lemma applies after unfolding `HermitianSum E₀ E₂`.
+  TauCeti.inrLinearMap_mem_sectionClassicalPseudodifferentialOperators
+
 omit [FiniteDimensional ℂ V₂] in
 /-- The differential `P = d₀ ∘ fst` of the folded complex has the order of `d₀`. -/
 private theorem comp_fstLinearMap_mem (hd₀ : d₀ ∈ sectionClassicalPseudodifferentialOperators m) :
     d₀ ∘ₗ HermitianSum.fstLinearMap E₀ E₂ V₀ V₂ 𝓘(ℝ, CoordinateSpace n) ∞ ∈
       sectionClassicalPseudodifferentialOperators m := by
-  -- The projection of `E₀ ⊕ E₂` is that of `E₀ ×ᵇ E₂`, of order `0`.
-  have hfst : HermitianSum.fstLinearMap E₀ E₂ V₀ V₂ 𝓘(ℝ, CoordinateSpace n) ∞ ∈
-      sectionClassicalPseudodifferentialOperators 0 :=
-    fstLinearMap_mem_sectionClassicalPseudodifferentialOperators
-  simpa using comp_mem_sectionClassicalPseudodifferentialOperators hd₀ hfst
+  simpa using comp_mem_sectionClassicalPseudodifferentialOperators hd₀
+    HermitianSum.fstLinearMap_mem_sectionClassicalPseudodifferentialOperators
 
 omit [FiniteDimensional ℂ V₀] in
 /-- The differential `Q = inr ∘ d₁` of the folded complex has the order of `d₁`. -/
 private theorem inrLinearMap_comp_mem (hd₁ : d₁ ∈ sectionClassicalPseudodifferentialOperators m) :
     HermitianSum.inrLinearMap E₀ E₂ V₀ V₂ 𝓘(ℝ, CoordinateSpace n) ∞ ∘ₗ d₁ ∈
       sectionClassicalPseudodifferentialOperators m := by
-  -- The inclusion into `E₀ ⊕ E₂` is that into `E₀ ×ᵇ E₂`, of order `0`.
-  have hinr : HermitianSum.inrLinearMap E₀ E₂ V₀ V₂ 𝓘(ℝ, CoordinateSpace n) ∞ ∈
-      sectionClassicalPseudodifferentialOperators 0 :=
-    inrLinearMap_mem_sectionClassicalPseudodifferentialOperators
-  simpa using comp_mem_sectionClassicalPseudodifferentialOperators hinr hd₁
+  simpa using comp_mem_sectionClassicalPseudodifferentialOperators
+    HermitianSum.inrLinearMap_mem_sectionClassicalPseudodifferentialOperators hd₁
 
 variable [MeasurableSpace M] {μ : Measure M}
 
@@ -270,7 +282,10 @@ theorem isSectionClassicalElliptic_comp_fstLinearMap_add_comp_sndLinearMap_iff
     (HermitianSum.integral_inner_inrLinearMap_comp hd₁d₁')
     (inrLinearMap_comp_comp_comp_fstLinearMap hd) comp_fstLinearMap_comp_inrLinearMap_comp]
   refine forall_congr' fun x ↦ forall_congr' fun ξ ↦ forall_congr' fun hξ ↦ ?_
-  -- The symbols of the folded complex are `σ(d₀) ∘ pr₁` and `(0, σ(d₁))`.
+  -- The symbols of the folded complex are `σ(d₀) ∘ pr₁` and `(0, σ(d₁))`. The maps
+  -- `HermitianSum.fstLinearMap` and `HermitianSum.inrLinearMap` are by definition those of
+  -- `E₀ ×ᵇ E₂`, and `HermitianSum.toProd x` is by definition `LinearEquiv.refl`, so the symbols
+  -- of the product projection and inclusion are these up to unfolding.
   have hσfst : sectionClassicalPrincipalSymbol 0
       (HermitianSum.fstLinearMap E₀ E₂ V₀ V₂ 𝓘(ℝ, CoordinateSpace n) ∞) x ξ =
         LinearMap.fst ℂ (E₀ x) (E₂ x) ∘ₗ (HermitianSum.toProd x).toLinearMap :=
@@ -279,14 +294,12 @@ theorem isSectionClassicalElliptic_comp_fstLinearMap_add_comp_sndLinearMap_iff
       (HermitianSum.inrLinearMap E₀ E₂ V₀ V₂ 𝓘(ℝ, CoordinateSpace n) ∞) x ξ =
         (HermitianSum.toProd x).symm.toLinearMap ∘ₗ LinearMap.inr ℂ (E₀ x) (E₂ x) :=
     sectionClassicalPrincipalSymbol_inrLinearMap hξ
-  have hfst : HermitianSum.fstLinearMap E₀ E₂ V₀ V₂ 𝓘(ℝ, CoordinateSpace n) ∞ ∈
-      sectionClassicalPseudodifferentialOperators 0 :=
-    fstLinearMap_mem_sectionClassicalPseudodifferentialOperators
-  have hinr : HermitianSum.inrLinearMap E₀ E₂ V₀ V₂ 𝓘(ℝ, CoordinateSpace n) ∞ ∈
-      sectionClassicalPseudodifferentialOperators 0 :=
-    inrLinearMap_mem_sectionClassicalPseudodifferentialOperators
-  have hσP := sectionClassicalPrincipalSymbol_comp hd₀ hfst x ξ
-  have hσQ := sectionClassicalPrincipalSymbol_comp hinr hd₁ x ξ
+  have hσP := sectionClassicalPrincipalSymbol_comp hd₀
+    (HermitianSum.fstLinearMap_mem_sectionClassicalPseudodifferentialOperators (E₂ := E₂)
+      (V₂ := V₂)) x ξ
+  have hσQ := sectionClassicalPrincipalSymbol_comp
+    (HermitianSum.inrLinearMap_mem_sectionClassicalPseudodifferentialOperators (E₀ := E₀)
+      (V₀ := V₀)) hd₁ x ξ
   rw [add_zero, hσfst, ← LinearMap.comp_assoc] at hσP
   rw [zero_add, hσinr, LinearMap.comp_assoc] at hσQ
   -- Exactness at `E₀ₓ ⊕ E₂ₓ` is injectivity of `σ(d₀)` and surjectivity of `σ(d₁)`; exactness at
