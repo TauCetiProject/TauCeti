@@ -49,10 +49,10 @@ theorem AdmissibleData.heightLe_inv_norm_sq_of_turn_factors
       (by linarith [D.sixty_four_le_log_b]) (by decide)
     _ ≤ x := D.log_b_pow_le
   have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
-  have hm : ((2 : ℕ) ^ D.e) ^ 2 ≤ 4 * x := by
-    exact_mod_cast (calc
-      ((2 : ℝ) ^ D.e) ^ 2 ≤ (2 * √(x : ℝ)) ^ 2 := by gcongr; exact D.length_mem.2
-      _ = 4 * x := by rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)]; norm_num)
+  have hmReal : ((2 : ℝ) ^ D.e) ^ 2 ≤ 4 * (x : ℝ) := calc
+    _ ≤ (2 * √(x : ℝ)) ^ 2 := by gcongr; exact D.length_mem.2
+    _ = 4 * x := by rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)]; norm_num
+  have hm : ((2 : ℕ) ^ D.e) ^ 2 ≤ 4 * x := by exact_mod_cast hmReal
   have hx' : 2 ≤ x := by exact_mod_cast hx
   have h := heightLe_auxiliary_inv_norm_sq e B ratio hN hA hB hratio hγ
     (hx'.trans hxx₁) hxx₁
