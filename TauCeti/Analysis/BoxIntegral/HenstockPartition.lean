@@ -12,7 +12,7 @@ public import Mathlib.Analysis.BoxIntegral.Basic
 
 A gauge can prevent tags from crossing the faces of a fixed finite partition. Refinement then
 preserves the Henstock condition, allowing genuinely conditional integrals on the pieces to glue.
-`BoxIntegral.TaggedPrepartition.exists_gauge_norm_sum_le_of_tsum_le` combines local gauges
+`TauCeti.BoxIntegral.exists_gauge_norm_sum_le_of_tsum_le` combines local gauges
 with summable error bounds into a single gauge.
 -/
 
@@ -29,7 +29,7 @@ namespace TauCeti.BoxIntegral
 
 /-- Local gauge estimates on boxes `K n` with allowed tags `S n` give
 a global estimate if the errors sum to at most `ε` and every tag has an eligible neighborhood. -/
-theorem _root_.BoxIntegral.TaggedPrepartition.exists_gauge_norm_sum_le_of_tsum_le
+theorem exists_gauge_norm_sum_le_of_tsum_le
     {ι κ : Type*} [Fintype ι] {A : Type*} [SeminormedAddCommGroup A]
     {I : Box ι} {K : κ → Box ι} {S : κ → Set (ι → ℝ)}
     {g : Box ι → (ι → ℝ) → A} {e : κ → ℝ} {ε : ℝ} (he : Summable e) (hε : ∑' n, e n ≤ ε)

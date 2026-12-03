@@ -74,16 +74,13 @@ private theorem hasHenstockIntervalIntegral_of_tendsto_left (hab : a < b)
     have hd := abs_le.1 ((Real.dist_eq _ _).symm ▸ (dist_le_pi_dist z x 0).trans hz.2)
     exact mem_Icc_intervalBox.2 ⟨by linarith [hd.1], (mem_Icc_intervalBox.1 hz.1).2⟩
   refine (hasHenstockIntervalIntegral_iff_of_lt hab).2 (hasIntegral_iff.2 fun ε hε ↦ ?_)
-  have he : HasSum (fun n ↦ ε / 2 * (1 / 2 : ℝ) ^ n) ε := by
-    convert (hasSum_geometric_of_lt_one (r := 1 / 2) (by norm_num) (by norm_num)).mul_left
-      (ε / 2) using 1
-    ring_nf
+  have he := hasSum_geometric_two' ε
   let g (J : Box (Fin 1)) (t : Fin 1 → ℝ) :=
     (J.upper 0 - J.lower 0) • f (t 0) - (G (J.lower 0) - G (J.upper 0))
   obtain ⟨r, hr⟩ :=
-    TaggedPrepartition.exists_gauge_norm_sum_le_of_tsum_le (g := g) he.summable he.tsum_eq.le hc (by
+    exists_gauge_norm_sum_le_of_tsum_le (g := g) he.summable he.tsum_eq.le hc (by
     intro n
-    have hen : 0 < ε / 2 * (1 / 2 : ℝ) ^ n := by positivity
+    have hen : 0 < ε / 2 / 2 ^ n := by positivity
     cases n with
     | zero => exact exists_gauge_norm_sum_le_of_tag_eq_left hab hlim hen
     | succ n =>
