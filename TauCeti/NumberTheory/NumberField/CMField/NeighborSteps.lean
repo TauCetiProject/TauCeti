@@ -130,7 +130,7 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.IsCMField
 open WithZero
-open scoped NumberField.AdeleRing LinearAlgebra.Projectivization Pointwise
+open scoped NumberField.AdeleRing LinearAlgebra.Projectivization
 
 namespace IsDedekindDomain.HeightOneSpectrum
 

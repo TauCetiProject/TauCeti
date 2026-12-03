@@ -121,11 +121,9 @@ theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
   simp
 
 /-- The conjugate of a finite place has the same absolute norm as the place itself. -/
-@[simp]
 theorem absNorm_asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
     Ideal.absNorm w.conjPlace.asIdeal = Ideal.absNorm w.asIdeal := by
-  rw [asIdeal_conjPlace, ← map_ringOfIntegersComplexConj_eq_smul]
-  exact Ideal.absNorm_map_of_ringEquiv (ringOfIntegersComplexConj E).toRingEquiv w.asIdeal
+  rw [asIdeal_conjPlace, Ideal.absNorm_smul]
 
 /-- `|conj x|_w = |x|_{conj w}`: the valuation at `w` of a conjugate is the valuation at the
 conjugate place. -/

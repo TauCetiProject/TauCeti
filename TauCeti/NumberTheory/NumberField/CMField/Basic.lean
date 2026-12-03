@@ -284,8 +284,11 @@ of `complexConj K`. -/
 theorem map_ringOfIntegersComplexConj_eq_smul (I : Ideal (𝓞 K)) :
     I.map (ringOfIntegersComplexConj K) = complexConj K • I := by
   rw [Ideal.pointwise_smul_def]
-  exact congrArg (fun f : 𝓞 K →+* 𝓞 K ↦ I.map f)
-    (RingHom.ext fun _ ↦ RingOfIntegers.ext rfl)
+  refine congrArg (fun f : 𝓞 K →+* 𝓞 K ↦ I.map f)
+    (RingHom.ext fun x ↦ FaithfulSMul.algebraMap_injective (𝓞 K) K ?_)
+  simp only [MulSemiringAction.toRingHom_apply, algebraMap_smul_eq_apply,
+    ← RingOfIntegers.coe_eq_algebraMap]
+  exact coe_ringOfIntegersComplexConj K x
 
 /-- Complex conjugation maps the integers of a CM number field to integers: the conjugate of an
 element of `𝓞 K` lies in the submodule `1 = 𝓞 K` of `K`. -/
