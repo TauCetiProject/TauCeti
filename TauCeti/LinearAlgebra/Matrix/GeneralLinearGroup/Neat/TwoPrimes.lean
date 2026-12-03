@@ -121,11 +121,9 @@ private theorem eigenvalueSubgroup_le_congruenceUnits {B : Type*} [CommRing B] {
     exact hμ.pow N
   have hroot : aeval ((u : integralClosure A K) ^ N) ((g ^ N : GL n A) : Matrix n n A).charpoly =
       0 := by
-    apply Subtype.val_injective
-    rw [← (integralClosure A K).val_apply, ← aeval_algHom_apply, Subalgebra.val_apply,
-      SubmonoidClass.coe_pow, ZeroMemClass.coe_zero]
     rw [hlin] at hμN
-    exact Matrix.aeval_charpoly_eq_zero_of_hasEigenvalue_map hμN
+    exact Subtype.val_injective (by
+      simpa [aeval_subalgebra_coe] using Matrix.aeval_charpoly_eq_zero_of_hasEigenvalue_map hμN)
   have hM : ((g ^ N : GL n A) : Matrix n n A).map f = 1 := by
     ext i j
     rw [Matrix.map_apply, ← Matrix.GeneralLinearGroup.map_apply, map_pow, hg, Units.val_one]
@@ -143,8 +141,8 @@ private theorem exists_pow_mul_prime_pow_eq_one {P : Ideal (integralClosure A K)
   have hm : orderOf u ≠ 0 :=
     (orderOf_injective _ hι u ▸ hfin.orderOf_pos).ne'
   obtain ⟨k, hk⟩ := exists_pow_prime_pow_eq_one_of_sub_one_mem hP hq hqP hm
-    (by rw [← pow_mul, mul_comm, pow_mul, ← Units.val_pow_eq_pow_val, pow_orderOf_eq_one,
-      Units.val_one, one_pow]) hmem
+    (by rw [← pow_mul, mul_comm N, pow_mul]; simp [← Units.val_pow_eq_pow_val, pow_orderOf_eq_one])
+    hmem
   have hu1 : u ^ (N * q ^ k) = 1 :=
     Units.ext (by rw [Units.val_pow_eq_pow_val, pow_mul, hk, Units.val_one])
   exact ⟨k, by rw [← map_pow, hu1, map_one]⟩

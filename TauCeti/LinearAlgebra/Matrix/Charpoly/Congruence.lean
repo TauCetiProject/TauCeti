@@ -164,9 +164,8 @@ theorem sub_one_mem_of_aeval_charpoly_eq_zero {n A B S : Type*} [Fintype n] [Dec
       (hQ (hf ((RingHom.sub_mem_ker_iff f).mpr congr($hM1 i j))))
   have h : aeval (Ideal.Quotient.mk Q μ) M.charpoly = 0 := by
     rw [← Ideal.Quotient.mkₐ_eq_mk A, aeval_algHom_apply, hμ, map_zero]
-  rw [aeval_def, ← eval_map, ← Matrix.charpoly_map, hMQ, Matrix.charpoly_one, eval_pow, eval_sub,
-    eval_X, eval_one] at h
+  rw [aeval_def, ← eval_map, ← Matrix.charpoly_map, hMQ, Matrix.charpoly_one] at h
   rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one]
-  exact IsNilpotent.eq_zero ⟨_, h⟩
+  exact IsNilpotent.eq_zero ⟨Fintype.card n, by simpa using h⟩
 
 end Matrix
