@@ -196,10 +196,7 @@ private theorem toDistr_quantizeSobolev_integral_toBesselPotentialSpaceCLM_apply
         (SchwartzMap.toBesselPotentialSpaceCLM s 2 v)).toDistr φ ∂μ := by
   simp only [toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply,
     quantizeSchwartzValue_integral]
-  have hc : Continuous (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦
-      (a p.1).coefficient p.2) := by
-    simpa only [iteratedFDeriv_zero_apply] using (hjets 0).eval
-      (continuous_const (y := (0 : Fin 0 → CoordinateSpace n × CoordinateSpace n)))
+  have hc := continuous_coefficient_of_continuous_jets a hjets
   obtain ⟨C, hC0, hC⟩ := hbound K K.isCompact [] []
   have hCb (y : Y) (x ξ : CoordinateSpace n) :
       ‖(a y).coefficient (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by

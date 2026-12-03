@@ -178,18 +178,14 @@ parameter integral of the quantized values. The hypotheses are exactly those of
 theorem quantizeSchwartzValue_integral (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
     quantizeSchwartzValue (integral μ a hjets hbound).coefficient u x =
       ∫ y, quantizeSchwartzValue (a y).coefficient u x ∂μ := by
-  have hc : Continuous (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦
-      (a p.1).coefficient p.2) := by
-    have h := (hjets 0).eval
-      (continuous_const (y := (0 : Fin 0 → CoordinateSpace n × CoordinateSpace n)))
-    simpa only [iteratedFDeriv_zero_apply] using h
   obtain ⟨C, hC, h⟩ := hbound {x} isCompact_singleton [] []
   calc
     _ = quantizeSchwartzValue (fun p ↦ ∫ y, (a y).coefficient p ∂μ) u x :=
       quantizeSchwartzValue_congr_left (fun ξ ↦ coefficient_integral μ a hjets hbound (x, ξ)) u
     _ = _ := quantizeSchwartzValue_integral_of_uniform_bound μ
       (fun y ↦ (a y).coefficient) u x
-      (hc.comp (continuous_fst.prodMk (continuous_const.prodMk continuous_snd)))
+      ((continuous_coefficient_of_continuous_jets a hjets).comp
+        (continuous_fst.prodMk (continuous_const.prodMk continuous_snd)))
       ⟨C, hC, fun y ξ ↦ by
         simpa only [mixedDeriv_nil_nil, List.length_nil, Nat.cast_zero, sub_zero]
           using h y x (by simp) ξ⟩

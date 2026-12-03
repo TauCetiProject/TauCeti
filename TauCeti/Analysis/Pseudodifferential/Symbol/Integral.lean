@@ -213,6 +213,14 @@ theorem seminorm_integral_le_of_probability [IsProbabilityMeasure μ]
   simpa using seminorm_integral_le μ a hjets hbound K α β hC h
 
 omit [CompactSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] in
+/-- The coefficients of a family of symbols with jointly continuous jets are jointly continuous in
+the parameter and in `(x, ξ)`: they are the degree-zero jets. -/
+theorem continuous_coefficient_of_continuous_jets :
+    Continuous (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦ (a p.1).coefficient p.2) := by
+  simpa only [iteratedFDeriv_zero_apply] using (hjets 0).eval
+    (continuous_const (y := (0 : Fin 0 → CoordinateSpace n × CoordinateSpace n)))
+
+omit [CompactSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] in
 /-- The mixed derivatives of a family of symbols with jointly continuous jets are jointly
 continuous in the parameter, the position and the frequency. -/
 private theorem continuous_mixedDeriv_of_continuous_jets (α β : List (Fin n)) :
@@ -255,13 +263,8 @@ private theorem continuous_coefficient_family (a : Y → Symbol n V W m)
       (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦
         iteratedFDeriv ℝ k (a p.1).coefficient p.2))
     (p : CoordinateSpace n × CoordinateSpace n) :
-    Continuous (fun y ↦ (a y).coefficient p) := by
-  have hc := (hjets 0).comp (continuous_id.prodMk (continuous_const (y := p)))
-  -- Evaluating a degree-zero jet recovers the coefficient itself.
-  have he : Continuous (fun y ↦ (iteratedFDeriv ℝ 0 (a y).coefficient p)
-      (0 : Fin 0 → CoordinateSpace n × CoordinateSpace n)) :=
-    hc.eval continuous_const
-  simpa only [iteratedFDeriv_zero_apply] using he
+    Continuous (fun y ↦ (a y).coefficient p) :=
+  (continuous_coefficient_of_continuous_jets a hjets).comp (continuous_id.prodMk continuous_const)
 
 variable [CompactSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
 
