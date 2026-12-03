@@ -79,9 +79,8 @@ private theorem abs_weighted_card_sub_le_one {q a : ℕ} (hq : 0 < q) (ha : a.Co
   rcases eq_or_ne d 0 with rfl | hd
   · simp [coprimeMoebiusTerm]
   by_cases hcop : d.Coprime q
-  · have hu : 0 < d ^ 2 := Nat.pow_pos (Nat.pos_of_ne_zero hd)
-    have hY : 0 ≤ X / ((d ^ 2 : ℕ) : ℝ) := by positivity
-    have hCard := Nat.card_Ioc_filter_modEq_filter_dvd (q := q) (a := a) (X := X) hu
+  · have hY : 0 ≤ X / ((d ^ 2 : ℕ) : ℝ) := by positivity
+    have hCard := Nat.card_Ioc_filter_modEq_filter_dvd (q := q) (a := a) (u := d ^ 2) (X := X)
     have he : (X / q) * coprimeMoebiusTerm q d =
         (ArithmeticFunction.moebius d : ℝ) * (X / ((d ^ 2 : ℕ) : ℝ) / q) := by
       simp only [coprimeMoebiusTerm, ite_eq_left hcop, Nat.cast_pow]

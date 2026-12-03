@@ -156,13 +156,16 @@ theorem abs_card_range_filter_mul_succ_modEq_sub_div_le_one {K : Type*}
     simp only [hcong, hcount, ite_eq_right hb_rem, Nat.add_zero, hquot, abs_sub_le_iff]
     exact ⟨by linarith, by linarith⟩
 
-/-- Counting multiples of `u > 0` in `(0, X]` with residue `a` modulo `q` reduces to
+/-- Counting multiples of `u` in `(0, X]` with residue `a` modulo `q` reduces to
 counting indices of the progression `u * (k + 1)` below the rescaled cutoff. -/
 theorem card_Ioc_filter_modEq_filter_dvd {K : Type*}
-    [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
-    {q a u : ℕ} {X : K} (hu : 0 < u) :
+    [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
+    {q a u : ℕ} {X : K} :
     #{n ∈ {n ∈ Ioc 0 ⌊X⌋₊ | n ≡ a [MOD q]} | u ∣ n} =
       #{k ∈ range ⌊X / (u : K)⌋₊ | u * (k + 1) ≡ a [MOD q]} := by
+  rcases Nat.eq_zero_or_pos u with rfl | hu
+  · simp
+    omega
   have hScale (k : ℕ) : k < ⌊X / (u : K)⌋₊ ↔ u * (k + 1) ≤ ⌊X⌋₊ := by
     rw [Nat.floor_div_natCast, Nat.lt_iff_add_one_le, Nat.le_div_iff_mul_le hu, Nat.mul_comm]
   symm
