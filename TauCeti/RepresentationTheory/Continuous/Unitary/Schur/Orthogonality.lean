@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearMap
 public import TauCeti.RepresentationTheory.Continuous.Unitary.FormalDegree
+public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.L2Space
 
@@ -39,8 +40,10 @@ the defining identity with `d = 2` for normalized Haar measure, while
 `∫ ⟪R_θ e₁, e₁⟫ ⟪R_θ e₂, e₂⟫ dθ = ∫ cos² θ dθ = 1/2` although `⟪e₁, e₂⟫ = 0`.
 
 For a square-integrable irreducible unitary representation of a unimodular locally compact group
-the existence of a formal degree is Schur orthogonality itself; this file derives the coefficient
-maps and the polarized relations from it.
+the existence of a formal degree is Schur orthogonality itself
+(`ContRepresentation.IsTopologicallyIrreducible.exists_hasFormalDegree` in
+`TauCeti/RepresentationTheory/Continuous/Unitary/SquareIntegrable.lean`); this file derives the
+coefficient maps and the polarized relations from it.
 
 ## References
 
@@ -86,24 +89,31 @@ theorem memLp_inner (v w : V) : MemLp (fun g ↦ ⟪π g v, w⟫_𝕜) 2 μ :=
     rw [h.eLpNorm_inner hπ]
     exact ENNReal.ofReal_lt_top)
 
-/-- The **coefficient map** of `v`: `w ↦ ⟪π(·) v, w⟫` as a linear map into `L²(μ)`. -/
-noncomputable def matrixCoeffLp (v : V) : V →ₗ[𝕜] Lp 𝕜 2 μ where
-  toFun w := (h.memLp_inner hπ v w).toLp _
-  map_add' w₁ w₂ := by
-    simp only [inner_add_right]
-    exact MemLp.toLp_add (h.memLp_inner hπ v w₁) (h.memLp_inner hπ v w₂)
-  map_smul' c w := by
-    simp only [inner_smul_right, RingHom.id_apply]
-    exact MemLp.toLp_const_smul c (h.memLp_inner hπ v w)
+/-- Every vector of a strongly continuous representation with a formal degree is square
+integrable. -/
+theorem mem_squareIntegrableVectors (v : V) : v ∈ π.squareIntegrableVectors μ :=
+  ContRepresentation.mem_squareIntegrableVectors.2 (h.memLp_inner hπ v)
+
+/-- The **coefficient map** of `v`: `w ↦ ⟪π(·) v, w⟫` as a linear map into `L²(μ)`, the
+coefficient map `ContRepresentation.coeffLp` of the square-integrable vector `v`. -/
+noncomputable def matrixCoeffLp (v : V) : V →ₗ[𝕜] Lp 𝕜 2 μ :=
+  coeffLp (h.mem_squareIntegrableVectors hπ v)
+
+/-- The coefficient map of `v` is the coefficient map `ContRepresentation.coeffLp` of `v` as a
+square-integrable vector, so the `coeffLp` API applies to it. -/
+theorem matrixCoeffLp_eq_coeffLp (v : V) :
+    h.matrixCoeffLp hπ v = coeffLp (h.mem_squareIntegrableVectors hπ v) :=
+  (rfl)
 
 /-- `h.matrixCoeffLp hπ v w` is `g ↦ ⟪π g v, w⟫` as an element of `L²(μ)`. -/
 theorem matrixCoeffLp_apply (v w : V) :
-    h.matrixCoeffLp hπ v w = (h.memLp_inner hπ v w).toLp _ :=
-  (rfl)
+    h.matrixCoeffLp hπ v w = (h.memLp_inner hπ v w).toLp _ := by
+  rw [matrixCoeffLp_eq_coeffLp, coeffLp_apply]
 
 /-- `h.matrixCoeffLp hπ v w` is the class of `g ↦ ⟪π g v, w⟫`. -/
-theorem coeFn_matrixCoeffLp (v w : V) : h.matrixCoeffLp hπ v w =ᵐ[μ] fun g ↦ ⟪π g v, w⟫_𝕜 :=
-  MemLp.coeFn_toLp (h.memLp_inner hπ v w)
+theorem coeFn_matrixCoeffLp (v w : V) : h.matrixCoeffLp hπ v w =ᵐ[μ] fun g ↦ ⟪π g v, w⟫_𝕜 := by
+  rw [matrixCoeffLp_eq_coeffLp]
+  exact coeFn_coeffLp _ w
 
 /-- The coefficient map multiplies norms by `‖v‖ / √d`. -/
 @[simp]
@@ -116,8 +126,8 @@ conjugate of the first coefficient with the second. -/
 theorem inner_matrixCoeffLp_matrixCoeffLp_eq_integral (v₁ v₂ w₁ w₂ : V) :
     ⟪h.matrixCoeffLp hπ v₁ w₁, h.matrixCoeffLp hπ v₂ w₂⟫_𝕜 =
       ∫ g, conj ⟪π g v₁, w₁⟫_𝕜 * ⟪π g v₂, w₂⟫_𝕜 ∂μ := by
-  rw [matrixCoeffLp_apply, L2.toLp_inner_of_ae_eq _ (h.coeFn_matrixCoeffLp hπ v₂ w₂)]
-  simp only [RCLike.inner_apply']
+  rw [matrixCoeffLp_eq_coeffLp, matrixCoeffLp_eq_coeffLp]
+  exact inner_coeffLp_coeffLp_eq_integral _ _ w₁ w₂
 
 /-- **Schur orthogonality in the second vectors**, `L²` form:
 `⟪⟪π(·) v, w₁⟫, ⟪π(·) v, w₂⟫⟫ = (‖v‖² / d) ⟪w₁, w₂⟫`. -/
