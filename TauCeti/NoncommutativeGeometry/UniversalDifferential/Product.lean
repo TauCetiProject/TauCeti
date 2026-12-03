@@ -134,7 +134,7 @@ theorem snocEquiv_tmul {n : ℕ} (ω : UniversalForms k A n) (b : A) :
 theorem snoc_word {n : ℕ} (x : Unitization k A) (a : Fin n → A) (b : A) :
     snoc k A n (word k A x a) b = word k A x (Fin.snoc a b) := by
   simp only [snoc, snocEquiv, word_def, LinearMap.compr₂_apply, TensorProduct.mk_apply,
-    LinearEquiv.coe_coe, LinearEquiv.trans_apply, TensorProduct.assoc_tmul,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, TensorProduct.assoc_tmul,
     TensorProduct.congr_tmul, LinearEquiv.refl_apply, TauCeti.TensorPower.oneEquiv_symm_apply,
     ← TensorPower.gMul_def, TensorPower.tprod_mul_tprod, Fin.append_right_eq_snoc]
 

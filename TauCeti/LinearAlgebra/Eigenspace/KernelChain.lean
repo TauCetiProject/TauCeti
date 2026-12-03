@@ -71,7 +71,7 @@ theorem ker_aeval_prod_range_lt_succ [IsDomain 𝕜] [Module.IsTorsionFree 𝕜 
         (∏ i ∈ Finset.range m, (μ n - μ i)) • v := by
     rw [aeval_apply_of_hasEigenvector hv, eval_prod]
     simp only [eval_sub, eval_X, eval_C]
-  refine IsConcreteLE.lt_iff_le_and_exists.2
+  refine lt_iff_le_and_exists_mem_notMem.2
     ⟨f.ker_aeval_prod_range_le_succ μ n, v, ?_, ?_⟩
   · rw [LinearMap.mem_ker, hPv,
       Finset.prod_eq_zero (Finset.self_mem_range_succ n) (sub_self _), zero_smul]

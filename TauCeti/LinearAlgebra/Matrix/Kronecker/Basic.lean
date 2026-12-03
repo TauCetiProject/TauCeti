@@ -24,6 +24,8 @@ the single block of the product of the `X t`.
 
 * `Matrix.add_kroneckerTMul'`: `(A₁ + A₂) ⊗ₖₜ[R] B = A₁ ⊗ₖₜ[R] B + A₂ ⊗ₖₜ[R] B`.
 * `Matrix.map_kronecker`: `(A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f` for multiplicative `f`.
+* `Matrix.mul_mul_apply_eq_sum_kronecker_transpose`: entrywise expansion of `A * X * B` as a sum
+  weighted by `A ⊗ₖ Bᵀ`.
 * `Matrix.dotProduct_one_kronecker_mulVec`: the pairing for `1 ⊗ₖ A` is the sum of the
   pairings for `A` on its blocks.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
@@ -49,6 +51,17 @@ theorem map_kronecker {R S l m n p F : Type*} [Mul R] [Mul S] [FunLike F R S]
     [MulHomClass F R S] (A : Matrix l m R) (B : Matrix n p R) (f : F) :
     (A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f :=
   Matrix.ext fun ⟨i, k⟩ ⟨j, l⟩ ↦ map_mul f (A i j) (B k l)
+
+/-- Entrywise expansion of a two-sided matrix product `A * X * B` as a sum weighted by the
+Kronecker product `A ⊗ₖ Bᵀ`. -/
+theorem mul_mul_apply_eq_sum_kronecker_transpose {R m₁ m₂ n₁ n₂ : Type*} [CommSemiring R]
+    [Fintype m₂] [Fintype n₂] (A : Matrix m₁ m₂ R) (X : Matrix m₂ n₂ R) (B : Matrix n₂ n₁ R)
+    (p : m₁) (q : n₁) :
+    (A * X * B) p q = ∑ k : m₂ × n₂, (A ⊗ₖ Bᵀ) (p, q) k * X k.1 k.2 := by
+  rw [Fintype.sum_prod_type]
+  simp only [Matrix.mul_apply, Finset.sum_mul, kroneckerMap_apply, transpose_apply]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ mul_right_comm _ _ _
 
 /-- Pairing two vectors against `1 ⊗ₖ A` sums the pairings against `A` on the blocks. -/
 theorem dotProduct_one_kronecker_mulVec {R m n : Type*} [NonAssocSemiring R]

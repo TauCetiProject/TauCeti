@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.ThetaLift.TranslationCoefficients
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.GenusBudget
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.AuxiliaryReductionOrder
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
 
@@ -43,8 +43,7 @@ private theorem translation_log_budget {n : ℕ} (hn : n ≤ 2 * (r + 1 - m + m 
     ↑(3 * f * m * n ^ 2 : ℕ) * log (M : ℕ) +
       ↑(f * (m / 2) * n : ℕ) * log D.N ≤ (x : ℝ) ^ 60 := by
   have hL : 64 ≤ log (D.b : ℝ) := D.sixty_four_le_log_b
-  have hLx : log (D.b : ℝ) ≤ x := by
-    refine le_trans (le_self_pow₀ (by linarith) (by decide : (100 : ℕ) ≠ 0)) D.log_b_pow_le
+  have hLx := D.log_b_le_cutoff
   have hx : (64 : ℝ) ≤ x := hL.trans hLx
   have hm : (m : ℝ) ≤ x := by exact_mod_cast D.chainLength_le_cutoff
   have hfn := D.place_count_mul_rank_sq_le hn
