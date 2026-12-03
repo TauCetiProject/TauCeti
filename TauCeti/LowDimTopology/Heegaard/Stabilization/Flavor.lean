@@ -20,12 +20,11 @@ consequence for the hat complex. This file draws it for the other flavors and fo
 
 * **The flavored complexes.** The domains counted by the minus differential are those of the
   original diagram (`TauCeti.HeegaardRegionSystem.minusDomains_stabilize`), and so are its
-  coefficients (`TauCeti.HeegaardRegionSystem.minusCoefficient_stabilize`). So the identifications
-  `x ↦ x ∪ {x₀}` of the chain groups of `CF⁻` and of `CF^∞`
-  (`TauCeti.HeegaardRegionSystem.stabilizeMinusChainEquiv`,
-  `TauCeti.HeegaardRegionSystem.stabilizeInfinityChainEquiv`) intertwine the minus and the infinity
-  differentials. The second carries `CF⁻ ⊆ CF^∞` onto its counterpart
-  (`TauCeti.HeegaardRegionSystem.map_minusLattice_stabilizeInfinityChainEquiv`), so it descends to
+  coefficients (`TauCeti.HeegaardRegionSystem.minusCoefficient_stabilize`). So the identification
+  `x ↦ x ∪ {x₀}` of chain groups (`TauCeti.HeegaardRegionSystem.stabilizeChainEquiv`), with
+  coefficients `(ZMod 2)[X]` for `CF⁻` and `(ZMod 2)[T;T⁻¹]` for `CF^∞`, intertwines the minus and
+  the infinity differentials. The second carries `CF⁻ ⊆ CF^∞` onto its counterpart
+  (`TauCeti.HeegaardRegionSystem.map_minusLattice_stabilizeChainEquiv`), so it descends to
   an identification of `CF⁺ = CF^∞ ⧸ CF⁻`
   (`TauCeti.HeegaardRegionSystem.stabilizePlusChainEquiv`) intertwining the plus differentials.
   When the minus differential squares to zero, these identifications induce isomorphisms
@@ -41,19 +40,18 @@ consequence for the hat complex. This file draws it for the other flavors and fo
   diagrams correspond under `x ↦ x ∪ {x₀}`, and the stabilized diagram carries one exactly when the
   original diagram does.
 * **The identifications have degree zero.** For any grading `gr'` of the generators of the
-  stabilized diagram, the four identifications of chain groups have degree zero when the original
-  chain groups are graded by `x ↦ gr'(x ∪ {x₀})`
-  (`TauCeti.HeegaardRegionSystem.isHomogeneous_stabilizeChainEquiv` and its three siblings).
+  stabilized diagram, the identifications of the chain groups of the four flavors have degree zero
+  when the original chain groups are graded by `x ↦ gr'(x ∪ {x₀})`
+  (`TauCeti.HeegaardRegionSystem.isHomogeneous_stabilizeChainEquiv_hatGrading` and its three
+  siblings).
 
 This is the combinatorial content of the stabilization invariance of all four flavors of Heegaard
 Floer homology, together with the transported gradings.
 
 ## Main definitions
 
-* `TauCeti.HeegaardRegionSystem.stabilizeMinusChainEquiv`,
-  `TauCeti.HeegaardRegionSystem.stabilizeInfinityChainEquiv`,
-  `TauCeti.HeegaardRegionSystem.stabilizePlusChainEquiv`: the identifications of the chain groups
-  of `CF⁻`, `CF^∞` and `CF⁺` with those of the stabilized diagram.
+* `TauCeti.HeegaardRegionSystem.stabilizePlusChainEquiv`: the identification of the chain group
+  of `CF⁺` with that of the stabilized diagram.
 * `TauCeti.HeegaardRegionSystem.minusHomologyStabilizeEquiv`,
   `TauCeti.HeegaardRegionSystem.infinityHomologyStabilizeEquiv`,
   `TauCeti.HeegaardRegionSystem.plusHomologyStabilizeEquiv`: the induced isomorphisms of
@@ -61,16 +59,16 @@ Floer homology, together with the transported gradings.
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.minusDifferential_comp_stabilizeMinusChainEquiv`,
-  `TauCeti.HeegaardRegionSystem.infinityDifferential_comp_stabilizeInfinityChainEquiv`,
+* `TauCeti.HeegaardRegionSystem.minusDifferential_comp_stabilizeChainEquiv`,
+  `TauCeti.HeegaardRegionSystem.infinityDifferential_comp_stabilizeChainEquiv`,
   `TauCeti.HeegaardRegionSystem.plusDifferential_comp_stabilizePlusChainEquiv`: the
   identifications intertwine the differentials.
 * `TauCeti.HeegaardRegionSystem.isMaslovGradingMod_stabilize_iff`,
   `TauCeti.HeegaardRegionSystem.isMaslovGrading_stabilize_iff`: the Maslov gradings of the
   stabilized diagram.
-* `TauCeti.HeegaardRegionSystem.isHomogeneous_stabilizeChainEquiv`,
-  `TauCeti.HeegaardRegionSystem.isHomogeneous_stabilizeMinusChainEquiv`,
-  `TauCeti.HeegaardRegionSystem.isHomogeneous_stabilizeInfinityChainEquiv`,
+* `TauCeti.HeegaardRegionSystem.isHomogeneous_stabilizeChainEquiv_hatGrading`,
+  `TauCeti.HeegaardRegionSystem.isHomogeneous_stabilizeChainEquiv_minusGradedPiece`,
+  `TauCeti.HeegaardRegionSystem.isHomogeneous_stabilizeChainEquiv_infinityGradedPiece`,
   `TauCeti.HeegaardRegionSystem.isHomogeneous_stabilizePlusChainEquiv`: the identifications have
   degree zero.
 
@@ -126,77 +124,32 @@ section Chain
 
 variable (r₀ : Region)
 
-/-- The identification of the chain group of `CF⁻` of the original diagram with that of the
-stabilized diagram, sending a generator `x` to `x ∪ {x₀}`. -/
-noncomputable def stabilizeMinusChainEquiv :
-    (H.Generator →₀ (ZMod 2)[X]) ≃ₗ[(ZMod 2)[X]] ((H.stabilize r₀).Generator →₀ (ZMod 2)[X]) :=
-  Finsupp.domLCongr (H.stabilizeGeneratorEquiv r₀)
-
-/-- The identification of `CF⁻` sends `a x` to `a (x ∪ {x₀})`. -/
-@[simp]
-theorem stabilizeMinusChainEquiv_single (x : H.Generator) (a : (ZMod 2)[X]) :
-    H.stabilizeMinusChainEquiv r₀ (Finsupp.single x a) =
-      Finsupp.single (H.stabilizeGenerator r₀ x) a := by
-  simp [stabilizeMinusChainEquiv]
-
-/-- The coefficient of `x ∪ {x₀}` in the image of a chain of `CF⁻` is that of `x`. -/
-@[simp]
-theorem stabilizeMinusChainEquiv_apply_stabilizeGenerator (c : H.Generator →₀ (ZMod 2)[X])
-    (x : H.Generator) :
-    H.stabilizeMinusChainEquiv r₀ c (H.stabilizeGenerator r₀ x) = c x := by
-  simp [stabilizeMinusChainEquiv, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply,
-    ← stabilizeGeneratorEquiv_apply]
-
-/-- The identification of the chain group of `CF^∞` of the original diagram with that of the
-stabilized diagram, sending a generator `x` to `x ∪ {x₀}`. -/
-noncomputable def stabilizeInfinityChainEquiv :
-    (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ≃ₗ[(ZMod 2)[T;T⁻¹]]
-      ((H.stabilize r₀).Generator →₀ (ZMod 2)[T;T⁻¹]) :=
-  Finsupp.domLCongr (H.stabilizeGeneratorEquiv r₀)
-
-/-- The identification of `CF^∞` sends `a x` to `a (x ∪ {x₀})`. -/
-@[simp]
-theorem stabilizeInfinityChainEquiv_single (x : H.Generator) (a : (ZMod 2)[T;T⁻¹]) :
-    H.stabilizeInfinityChainEquiv r₀ (Finsupp.single x a) =
-      Finsupp.single (H.stabilizeGenerator r₀ x) a := by
-  simp [stabilizeInfinityChainEquiv]
-
-/-- The coefficient of `x ∪ {x₀}` in the image of a chain of `CF^∞` is that of `x`. -/
-@[simp]
-theorem stabilizeInfinityChainEquiv_apply_stabilizeGenerator
-    (c : H.Generator →₀ (ZMod 2)[T;T⁻¹]) (x : H.Generator) :
-    H.stabilizeInfinityChainEquiv r₀ c (H.stabilizeGenerator r₀ x) = c x := by
-  simp [stabilizeInfinityChainEquiv, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply,
-    ← stabilizeGeneratorEquiv_apply]
-
 /-- The identification of `CF^∞` carries the chains with polynomial coefficients, `CF⁻`, onto
 those of the stabilized diagram. -/
-theorem map_minusLattice_stabilizeInfinityChainEquiv :
+theorem map_minusLattice_stabilizeChainEquiv :
     H.minusLattice.map
-        ((H.stabilizeInfinityChainEquiv r₀).restrictScalars (ZMod 2)[X]).toLinearMap =
+        ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X]).toLinearMap =
       (H.stabilize r₀).minusLattice := by
   ext c
-  rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, mem_minusLattice_iff,
-    mem_minusLattice_iff, ((H.stabilizeGeneratorEquiv r₀).forall_congr_right).symm]
-  refine forall_congr' fun x => ?_
-  rw [stabilizeGeneratorEquiv_apply, ← stabilizeInfinityChainEquiv_apply_stabilizeGenerator,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_symm_apply,
-    LinearEquiv.apply_symm_apply]
+  simp only [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, mem_minusLattice_iff]
+  rw [← (H.stabilizeGeneratorEquiv r₀).forall_congr_right]
+  simp
 
 /-- The identification of the chain group of `CF⁺ = CF^∞ ⧸ CF⁻` of the original diagram with that
 of the stabilized diagram, induced by that of `CF^∞`. -/
 noncomputable def stabilizePlusChainEquiv :
     ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) ≃ₗ[(ZMod 2)[X]]
       ((H.stabilize r₀).Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ (H.stabilize r₀).minusLattice :=
-  Submodule.Quotient.equiv _ _ ((H.stabilizeInfinityChainEquiv r₀).restrictScalars (ZMod 2)[X])
-    (H.map_minusLattice_stabilizeInfinityChainEquiv r₀)
+  Submodule.Quotient.equiv _ _
+    ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X])
+    (H.map_minusLattice_stabilizeChainEquiv r₀)
 
 /-- The identification of `CF⁺` sends the class of a chain of `CF^∞` to the class of its image. -/
 @[simp]
 theorem stabilizePlusChainEquiv_mk (c : H.Generator →₀ (ZMod 2)[T;T⁻¹]) :
     H.stabilizePlusChainEquiv r₀ (Submodule.Quotient.mk c) =
-      Submodule.Quotient.mk (H.stabilizeInfinityChainEquiv r₀ c) :=
-  (rfl)
+      Submodule.Quotient.mk (H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀ c) := by
+  simp [stabilizePlusChainEquiv]
 
 end Chain
 
@@ -208,23 +161,23 @@ variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoin
   {χ : Region → ℤ}
 
 /-- Stabilization does not change the minus complex: under
-`TauCeti.HeegaardRegionSystem.stabilizeMinusChainEquiv` the minus differential of the stabilized
-diagram is that of the original diagram. -/
-theorem minusDifferential_comp_stabilizeMinusChainEquiv :
+`TauCeti.HeegaardRegionSystem.stabilizeChainEquiv` with coefficients `(ZMod 2)[X]` the minus
+differential of the stabilized diagram is that of the original diagram. -/
+theorem minusDifferential_comp_stabilizeChainEquiv :
     (H.stabilize r₀).minusDifferential (stabilizeEuler χ r₀) ∘ₗ
-        (H.stabilizeMinusChainEquiv r₀).toLinearMap =
-      (H.stabilizeMinusChainEquiv r₀).toLinearMap ∘ₗ H.minusDifferential χ := by
+        (H.stabilizeChainEquiv (ZMod 2)[X] r₀).toLinearMap =
+      (H.stabilizeChainEquiv (ZMod 2)[X] r₀).toLinearMap ∘ₗ H.minusDifferential χ := by
   ext x g
   obtain ⟨y, rfl⟩ := (H.stabilizeGeneratorEquiv r₀).surjective g
   simp
 
 /-- Stabilization does not change the infinity complex: under
-`TauCeti.HeegaardRegionSystem.stabilizeInfinityChainEquiv` the infinity differential of the
-stabilized diagram is that of the original diagram. -/
-theorem infinityDifferential_comp_stabilizeInfinityChainEquiv :
+`TauCeti.HeegaardRegionSystem.stabilizeChainEquiv` with coefficients `(ZMod 2)[T;T⁻¹]` the
+infinity differential of the stabilized diagram is that of the original diagram. -/
+theorem infinityDifferential_comp_stabilizeChainEquiv :
     (H.stabilize r₀).infinityDifferential (stabilizeEuler χ r₀) ∘ₗ
-        (H.stabilizeInfinityChainEquiv r₀).toLinearMap =
-      (H.stabilizeInfinityChainEquiv r₀).toLinearMap ∘ₗ H.infinityDifferential χ := by
+        (H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).toLinearMap =
+      (H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).toLinearMap ∘ₗ H.infinityDifferential χ := by
   ext x g
   obtain ⟨y, rfl⟩ := (H.stabilizeGeneratorEquiv r₀).surjective g
   simp
@@ -237,7 +190,7 @@ theorem plusDifferential_comp_stabilizePlusChainEquiv :
         (H.stabilizePlusChainEquiv r₀).toLinearMap =
       (H.stabilizePlusChainEquiv r₀).toLinearMap ∘ₗ H.plusDifferential χ := by
   refine Submodule.linearMap_qext _ (LinearMap.ext fun c => ?_)
-  have h := congr($(H.infinityDifferential_comp_stabilizeInfinityChainEquiv (χ := χ) r₀) c)
+  have h := congr($(H.infinityDifferential_comp_stabilizeChainEquiv (χ := χ) r₀) c)
   simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap] at h
   simp [h]
 
@@ -247,64 +200,66 @@ theorem minusDifferential_stabilize_comp_self_eq_zero
     (hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
     (H.stabilize r₀).minusDifferential (stabilizeEuler χ r₀) ∘ₗ
       (H.stabilize r₀).minusDifferential (stabilizeEuler χ r₀) = 0 := by
-  rw [((H.stabilizeMinusChainEquiv r₀).eq_conjRingEquiv_apply_iff (H.minusDifferential χ)).mpr
-    (H.minusDifferential_comp_stabilizeMinusChainEquiv r₀)]
-  exact (H.stabilizeMinusChainEquiv r₀).conjRingEquiv_apply_comp_self hd
+  rw [((H.stabilizeChainEquiv (ZMod 2)[X] r₀).eq_conjRingEquiv_apply_iff
+    (H.minusDifferential χ)).mpr (H.minusDifferential_comp_stabilizeChainEquiv r₀)]
+  exact (H.stabilizeChainEquiv (ZMod 2)[X] r₀).conjRingEquiv_apply_comp_self hd
 
 /-- **Stabilization does not change `HF⁻`**: the identification of chain groups
-`TauCeti.HeegaardRegionSystem.stabilizeMinusChainEquiv` induces an isomorphism of
+`TauCeti.HeegaardRegionSystem.stabilizeChainEquiv` with coefficients `(ZMod 2)[X]` induces an
+isomorphism of
 `(ZMod 2)[X]`-modules `HF⁻(D) ≅ HF⁻(D')` for the stabilized diagram `D'`. -/
 noncomputable def minusHomologyStabilizeEquiv
     (hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
     H.minusHomology χ hd ≃ₗ[(ZMod 2)[X]]
       (H.stabilize r₀).minusHomology (stabilizeEuler χ r₀)
         (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd) :=
-  (H.stabilizeMinusChainEquiv r₀).homologyEquiv hd _
-    (H.minusDifferential_comp_stabilizeMinusChainEquiv r₀).symm
+  (H.stabilizeChainEquiv (ZMod 2)[X] r₀).homologyEquiv hd _
+    (H.minusDifferential_comp_stabilizeChainEquiv r₀).symm
 
 /-- `TauCeti.HeegaardRegionSystem.minusHomologyStabilizeEquiv` sends the class of a cycle `z` to
-the class of its image `TauCeti.HeegaardRegionSystem.stabilizeMinusChainEquiv r₀ z`. -/
+the class of its image `TauCeti.HeegaardRegionSystem.stabilizeChainEquiv (ZMod 2)[X] r₀ z`. -/
 @[simp]
 theorem minusHomologyStabilizeEquiv_mk (hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0)
     (z : LinearMap.ker (H.minusDifferential χ)) :
     H.minusHomologyStabilizeEquiv r₀ hd (Submodule.Quotient.mk z) =
-      Submodule.Quotient.mk ⟨H.stabilizeMinusChainEquiv r₀ z,
-        LinearMap.map_mem_ker_of_comp_eq (H.stabilizeMinusChainEquiv r₀).toLinearMap
-          (H.minusDifferential_comp_stabilizeMinusChainEquiv r₀).symm z.property⟩ :=
+      Submodule.Quotient.mk ⟨H.stabilizeChainEquiv (ZMod 2)[X] r₀ z,
+        LinearMap.map_mem_ker_of_comp_eq (H.stabilizeChainEquiv (ZMod 2)[X] r₀).toLinearMap
+          (H.minusDifferential_comp_stabilizeChainEquiv r₀).symm z.property⟩ :=
   LinearEquiv.homologyEquiv_mk _ _ _ _ z
 
 /-- The identification of `CF^∞`, as a `(ZMod 2)[X]`-linear map, intertwines the infinity
 differentials. -/
-theorem restrictScalars_infinityDifferential_comp_stabilizeInfinityChainEquiv :
-    ((H.stabilizeInfinityChainEquiv r₀).restrictScalars (ZMod 2)[X]).toLinearMap ∘ₗ
-        (H.infinityDifferential χ).restrictScalars (ZMod 2)[X] =
-      ((H.stabilize r₀).infinityDifferential (stabilizeEuler χ r₀)).restrictScalars (ZMod 2)[X] ∘ₗ
-        ((H.stabilizeInfinityChainEquiv r₀).restrictScalars (ZMod 2)[X]).toLinearMap :=
-  LinearMap.ext fun c =>
-    congr($(H.infinityDifferential_comp_stabilizeInfinityChainEquiv r₀) c).symm
+theorem restrictScalars_infinityDifferential_comp_stabilizeChainEquiv :
+    ((H.stabilize r₀).infinityDifferential (stabilizeEuler χ r₀)).restrictScalars (ZMod 2)[X] ∘ₗ
+        ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X]).toLinearMap =
+      ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X]).toLinearMap ∘ₗ
+        (H.infinityDifferential χ).restrictScalars (ZMod 2)[X] :=
+  LinearMap.ext fun c => congr($(H.infinityDifferential_comp_stabilizeChainEquiv r₀) c)
 
 /-- **Stabilization does not change `HF^∞`**: the identification of chain groups
-`TauCeti.HeegaardRegionSystem.stabilizeInfinityChainEquiv` induces an isomorphism of
+`TauCeti.HeegaardRegionSystem.stabilizeChainEquiv` with coefficients `(ZMod 2)[T;T⁻¹]` induces an
+isomorphism of
 `(ZMod 2)[X]`-modules `HF^∞(D) ≅ HF^∞(D')` for the stabilized diagram `D'`. -/
 noncomputable def infinityHomologyStabilizeEquiv
     (hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
     H.infinityHomology χ hd ≃ₗ[(ZMod 2)[X]]
       (H.stabilize r₀).infinityHomology (stabilizeEuler χ r₀)
         (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd) :=
-  ((H.stabilizeInfinityChainEquiv r₀).restrictScalars (ZMod 2)[X]).homologyEquiv _ _
-    (H.restrictScalars_infinityDifferential_comp_stabilizeInfinityChainEquiv r₀)
+  ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X]).homologyEquiv _ _
+    (H.restrictScalars_infinityDifferential_comp_stabilizeChainEquiv r₀).symm
 
 /-- `TauCeti.HeegaardRegionSystem.infinityHomologyStabilizeEquiv` sends the class of a cycle `z`
-to the class of its image `TauCeti.HeegaardRegionSystem.stabilizeInfinityChainEquiv r₀ z`. -/
+to the class of its image
+`TauCeti.HeegaardRegionSystem.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀ z`. -/
 @[simp]
 theorem infinityHomologyStabilizeEquiv_mk
     (hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0)
     (z : LinearMap.ker ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X])) :
     H.infinityHomologyStabilizeEquiv r₀ hd (Submodule.Quotient.mk z) =
-      Submodule.Quotient.mk ⟨H.stabilizeInfinityChainEquiv r₀ z,
+      Submodule.Quotient.mk ⟨H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀ z,
         LinearMap.map_mem_ker_of_comp_eq
-          ((H.stabilizeInfinityChainEquiv r₀).restrictScalars (ZMod 2)[X]).toLinearMap
-          (H.restrictScalars_infinityDifferential_comp_stabilizeInfinityChainEquiv r₀)
+          ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X]).toLinearMap
+          (H.restrictScalars_infinityDifferential_comp_stabilizeChainEquiv r₀).symm
           z.property⟩ :=
   LinearEquiv.homologyEquiv_mk _ _ _ _ z
 
@@ -401,8 +356,8 @@ variable (r₀ : Region) (gr' : (H.stabilize r₀).Generator → ℚ)
 
 /-- **The identification of the hat chain groups has degree zero**, when the original generators
 are graded by `x ↦ gr'(x ∪ {x₀})`. -/
-theorem isHomogeneous_stabilizeChainEquiv :
-    LinearMap.IsHomogeneous (H.stabilizeChainEquiv r₀).toLinearMap
+theorem isHomogeneous_stabilizeChainEquiv_hatGrading :
+    LinearMap.IsHomogeneous (H.stabilizeChainEquiv (ZMod 2) r₀).toLinearMap
       (H.hatGrading fun x => gr' (H.stabilizeGenerator r₀ x)).piece
       ((H.stabilize r₀).hatGrading gr').piece 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
@@ -415,8 +370,8 @@ theorem isHomogeneous_stabilizeChainEquiv :
 
 /-- **The identification of the chain groups of `CF⁻` has degree zero**, when the original
 generators are graded by `x ↦ gr'(x ∪ {x₀})`. -/
-theorem isHomogeneous_stabilizeMinusChainEquiv :
-    LinearMap.IsHomogeneous (H.stabilizeMinusChainEquiv r₀).toLinearMap
+theorem isHomogeneous_stabilizeChainEquiv_minusGradedPiece :
+    LinearMap.IsHomogeneous (H.stabilizeChainEquiv (ZMod 2)[X] r₀).toLinearMap
       (H.minusGradedPiece fun x => gr' (H.stabilizeGenerator r₀ x))
       ((H.stabilize r₀).minusGradedPiece gr') 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
@@ -424,13 +379,13 @@ theorem isHomogeneous_stabilizeMinusChainEquiv :
   rw [mem_minusGradedPiece_iff] at hc
   intro g k hk
   obtain ⟨x, rfl⟩ := H.stabilizeGenerator_surjective r₀ g
-  rw [LinearEquiv.coe_toLinearMap, stabilizeMinusChainEquiv_apply_stabilizeGenerator] at hk
+  rw [LinearEquiv.coe_toLinearMap, stabilizeChainEquiv_apply_stabilizeGenerator] at hk
   exact hc x k hk
 
 /-- **The identification of the chain groups of `CF^∞` has degree zero**, when the original
 generators are graded by `x ↦ gr'(x ∪ {x₀})`. -/
-theorem isHomogeneous_stabilizeInfinityChainEquiv :
-    LinearMap.IsHomogeneous (H.stabilizeInfinityChainEquiv r₀).toLinearMap
+theorem isHomogeneous_stabilizeChainEquiv_infinityGradedPiece :
+    LinearMap.IsHomogeneous (H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).toLinearMap
       (H.infinityGradedPiece fun x => gr' (H.stabilizeGenerator r₀ x))
       ((H.stabilize r₀).infinityGradedPiece gr') 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
@@ -438,7 +393,7 @@ theorem isHomogeneous_stabilizeInfinityChainEquiv :
   rw [mem_infinityGradedPiece_iff] at hc
   intro g k hk
   obtain ⟨x, rfl⟩ := H.stabilizeGenerator_surjective r₀ g
-  rw [LinearEquiv.coe_toLinearMap, stabilizeInfinityChainEquiv_apply_stabilizeGenerator] at hk
+  rw [LinearEquiv.coe_toLinearMap, stabilizeChainEquiv_apply_stabilizeGenerator] at hk
   exact hc x k hk
 
 /-- **The identification of the chain groups of `CF⁺` has degree zero**, when the original
@@ -450,7 +405,8 @@ theorem isHomogeneous_stabilizePlusChainEquiv :
   refine LinearMap.isHomogeneous_def.2 fun q y hy => ?_
   obtain ⟨c, hc, rfl⟩ := mem_plusGrading_piece_iff.mp hy
   rw [LinearEquiv.coe_toLinearMap, stabilizePlusChainEquiv_mk]
-  exact mk_mem_plusGrading_piece ((H.isHomogeneous_stabilizeInfinityChainEquiv r₀ gr').map_mem hc)
+  exact mk_mem_plusGrading_piece
+    ((H.isHomogeneous_stabilizeChainEquiv_infinityGradedPiece r₀ gr').map_mem hc)
 
 end ChainGrading
 
