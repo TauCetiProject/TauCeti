@@ -515,8 +515,8 @@ theorem _root_.Manifold.IsImmersionAt.exists_chart_eq_linearMap {x : M₀}
   set φ := h.domChart.restr (g ⁻¹' U)
   have hφs : φ.source = h.domChart.source ∩ g ⁻¹' U :=
     OpenPartialHomeomorph.restr_source' _ _ (hU.preimage hg)
-  refine ⟨c, (ψ.restr U).contMDiffOn_extendTrans hψ contDiff_id,
-    (ψ.restr U).contMDiffOn_extendTrans_symm hψ contDiff_id, hcs ▸ inter_subset_right, φ,
+  refine ⟨c, (ψ.restr U).contMDiffOn_extendTrans hψ contDiff_id.contDiffOn,
+    (ψ.restr U).contMDiffOn_extendTrans_symm hψ contDiff_id.contDiffOn, hcs ▸ inter_subset_right, φ,
     (h.equiv : (E × h.complement) →L[𝕜] E') ∘L ContinuousLinearMap.inl 𝕜 E h.complement,
     hcs ▸ ⟨h.mem_codChart_source, hxU⟩,
     restr_mem_maximalAtlas _ h.domChart_mem_maximalAtlas (hU.preimage hg),
