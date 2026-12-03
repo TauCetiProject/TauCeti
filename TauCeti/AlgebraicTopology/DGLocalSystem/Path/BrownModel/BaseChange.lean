@@ -346,18 +346,15 @@ theorem exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_isHu
   -- The base change of `p` along `φ` and its projection to `E`.
   let p' := (TopCat.pullbackFst (TopCat.ofHom φ) (TopCat.ofHom p)).hom
   let h := (TopCat.pullbackSnd (TopCat.ofHom φ) (TopCat.ofHom p)).hom
-  have hsq : p.comp h = φ.comp p' := ContinuousMap.ext fun x ↦ x.property.symm
-  have hF : ∀ b' (hb' : φ (cwApproximationBasepoint X b) = b'),
-      DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R h φ hsq hb') := by
-    rintro _ rfl
-    exact isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd hp φ _
+  have hsq : p.comp h = φ.comp p' :=
+    TopCat.comp_pullbackSnd_eq_comp_pullbackFst (TopCat.ofHom φ) (TopCat.ofHom p)
   have hh : h.IsWeakHomotopyEquivalence := TopCat.isWeakHomotopyEquivalence_pullbackSnd
     (IsHurewiczFibration.mem_serreFibrations (p := TopCat.ofHom p) hp) hφ
   -- Push Brown's model of `W` forward to `B`, and compare it with `M`.
   refine M.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_brownModel
     (MW.map φ hb (hφ.mooreLoopSpaceMap hb)) (fun u v hu hv ↦ ?_) u v hu hv
   exact MW.exists_coefficientDifferential_eq_and_fibrationComparison_map_add_eq φ hb _ h hsq
-    (hF b hb) hh
+    (isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd hp φ hb) hh
     (fun u v hu hv ↦ exists_coefficientDifferential_eq_and_brownModel_fibrationComparison_add_eq
       _ _ p' (Set.subset_univ _) hu hv) u v hu hv
 

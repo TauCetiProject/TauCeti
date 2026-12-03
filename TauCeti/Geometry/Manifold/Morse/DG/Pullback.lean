@@ -378,13 +378,14 @@ theorem quasiIso_map_fibrationLocalSystemSquareMap_pullbackSnd_comp_dgMorseCompl
         (fibrationLocalSystemSquareMap R
           (p := (TopCat.pullbackFst (TopCat.ofHom g) (TopCat.ofHom p')).hom) (p' := p')
           (TopCat.pullbackSnd (TopCat.ofHom g) (TopCat.ofHom p')).hom g
-          (ContinuousMap.ext fun x ↦ x.property.symm) hg) ≫
+          (TopCat.comp_pullbackSnd_eq_comp_pullbackFst (TopCat.ofHom g) (TopCat.ofHom p'))
+          hg) ≫
       (hX.dgMorseComplexPullbackIso hf hdense hθ g hg hc S
         (fibrationLocalSystem R p' y₁)).hom) := by
   subst hg
   exact quasiIso_comp _ _
     (hφ := hX.quasiIso_dgMorseComplexFunctor_map hf hdense hθ hc S
-      (isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd hp' g y₀))
+      (isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd hp' g rfl))
     -- Elaborated without the expected type, as in
     -- `quasiIso_map_fibrationLocalSystemSquareMap_comp_dgMorseComplexPullbackIso_hom`.
     (hφ' := (quasiIso_of_isIso
