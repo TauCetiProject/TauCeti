@@ -631,6 +631,28 @@ theorem sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem {s
       (piMap_inclusion_sectionChartReading he' φ t' χ hχ b' hq)
       (exists_norm_sectionChartReading_apply_le hP hψ hρψ hqs')]
 
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **The extension of the identity.** The extension of the identity of `Γ(E)` to
+`H^s(M; E) → H^s(M; E)` is the identity. -/
+theorem sectionChartSobolevExtension_id_self :
+    sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b LinearMap.id s s = 1 :=
+  LinearMap.rangeClosureExtension_id_self
+
+/-- **The extension of the identity is the inclusion.** For `q ≤ s`, the extension of the identity
+of `Γ(E)` to `H^s(M; E) → H^q(M; E)` is the inclusion `H^s(M; E) ⊆ H^q(M; E)`. -/
+theorem sectionChartSobolevExtension_id_eq_sectionChartSobolevInclusion
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hqs : q ≤ s) :
+    sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b LinearMap.id s q =
+      sectionChartSobolevInclusion he ψ t ρ hρ b hqs := by
+  have h := sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem
+    (t := t) (hρ := hρ) (b := b) (he' := he) (φ := ψ) (t' := t) (hχ := hρ) (b' := b) (s := q)
+    (s' := s) (q := q) (q' := q)
+    id_mem_sectionClassicalPseudodifferentialOperators hψ hρψ hqs le_rfl (by simp) (by simpa)
+  rw [sectionChartSobolevExtension_id_self, sectionChartSobolevInclusion_self,
+    ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp, ContinuousLinearMap.id_comp] at h
+  exact h.symm
+
 /-- **Extensions of sums.** The extension to `H^s(M; E) → H^q(M; F)` of the sum of classical
 pseudodifferential operators `P, R : Γ(E) → Γ(F)` of orders `m` and `m'`, with `q ≤ s - m` and
 `q ≤ s - m'`, is the sum of their extensions. -/

@@ -162,10 +162,10 @@ private def centerAction (A : Type u) [CommSemiring A] [Algebra k A] :
       (unipotentRadicalCenterConjLinearAut G A (BialgHom.mapDomain π t)).toLinearMap ∘ₗ
         (Module.Dual.baseChangeLinearMapEquiv).toLinearMap
     map_one' := LinearMap.ext fun x ↦ by
-      simp only [map_one, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+      simp only [map_one, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
         one_apply_eq_self, LinearEquiv.symm_apply_apply]
     map_mul' s t := LinearMap.ext fun x ↦ by
-      simp only [map_mul, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+      simp only [map_mul, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
         mul_apply_eq_comp, LinearEquiv.apply_symm_apply] }
 
 private theorem baseChangeLinearMapEquiv_centerAction (A : Type u) [CommRing A] [Algebra k A]
@@ -174,7 +174,7 @@ private theorem baseChangeLinearMapEquiv_centerAction (A : Type u) [CommRing A] 
       unipotentRadicalCenterConjLinearAut G A (BialgHom.mapDomain π t)
         (Module.Dual.baseChangeLinearMapEquiv x) := by
   simp only [centerAction, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.coe_comp,
-    Function.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+    Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   -- `centerAction` takes a commutative semiring `A` and rebuilds its ring structure from the
   -- `k`-algebra structure. Its negation is not definitionally that of the given `CommRing A`, but
   -- the two ring structures have the same addition and multiplication, so they are equal. This

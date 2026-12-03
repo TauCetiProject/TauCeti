@@ -261,6 +261,12 @@ lemma verticalEdge_fst {X : SSet.{w}} (v : X _⦋0⦌) : (verticalEdge v).1 = X.
 lemma verticalEdge_snd {X : SSet.{w}} (v : X _⦋0⦌) :
     (verticalEdge v).2 = stdSimplex.edge 1 0 1 (by decide) := (rfl)
 
+/-- The vertical edge over `v` is the inclusion of `{v} × Δ[1]` in the cylinder. -/
+lemma yonedaEquiv_lift_const_id {X : SSet.{w}} (v : X _⦋0⦌) :
+    yonedaEquiv (lift (const v) (𝟙 Δ[1])) = verticalEdge v :=
+  Prod.ext (σ_zero_eq_yonedaEquiv_const v).symm
+    (stdSimplex.ext _ _ fun i ↦ by fin_cases i <;> rfl)
+
 /-- A map of cylinders sends a vertical edge to the vertical edge of the image vertex. -/
 lemma whiskerRight_app_verticalEdge {X Y : SSet.{w}} (f : X ⟶ Y) (v : X _⦋0⦌) :
     (f ▷ Δ[1]).app _ (verticalEdge v) = verticalEdge (f.app _ v) := by
@@ -441,7 +447,7 @@ lemma ofUlift_ulift (H : SSet.Homotopy f g) : H.ulift.{w, w'}.ofUlift = H := by
   apply RelativeMorphism.Homotopy.ext
   ext m p
   exact (ofUlift_h_app_apply H.ulift.{w, w'} m p).trans <|
-    (congrArg ULift.down (ulift_h_app_apply.{w, w'} H m _)).trans (by simp; rfl)
+    (congrArg ULift.down (ulift_h_app_apply.{w, w'} H m _)).trans (by simp)
 
 /-- Lifting a lowered simplicial homotopy recovers the lifted homotopy. -/
 @[simp]

@@ -71,6 +71,8 @@ The Haar characters do not depend on the normalizations; those enter only in the
   real places and `2 dx dy` at the complex places.
 * `TauCeti.GlobalNumberFields.infiniteAdeleHaar_apply`, `TauCeti.GlobalNumberFields.adeleHaar_prod`:
   evaluation of the infinite and full adelic measures.
+* `TauCeti.GlobalNumberFields.map_infiniteAdeleHaar`: `μ_∞` transported to `ℝ^{r₁} × ℂ^{r₂}` is
+  `2 ^ r₂` times its volume.
 * `TauCeti.GlobalNumberFields.distribHaarChar_finiteAdeleRing`: main's
   `IsDedekindDomain.FiniteAdeleRing.distribHaarChar_eq_finprod`, with the local factors written as
   norms.
@@ -348,6 +350,22 @@ theorem infiniteAdeleHaar_apply (s : Set (InfiniteAdeleRing K)) :
   rw [infiniteAdeleHaar_def, _root_.smul_apply, he.map_apply, smul_eq_mul]
   exact congrArg (_ * volume ·)
     ((InfiniteAdeleRing.continuousAddEquivMixedSpace K).toHomeomorph.image_eq_preimage_symm s).symm
+
+open scoped Classical in
+/-- `μ_∞` transported to the Minkowski space `ℝ^{r₁} × ℂ^{r₂}` is `2 ^ r₂` times its volume. -/
+theorem map_infiniteAdeleHaar :
+    (infiniteAdeleHaar K).map (InfiniteAdeleRing.continuousAddEquivMixedSpace K) =
+      ((2 : ℝ≥0) ^ InfinitePlace.nrComplexPlaces K) •
+        (volume : Measure (mixedEmbedding.mixedSpace K)) := by
+  let e := InfiniteAdeleRing.continuousAddEquivMixedSpace K
+  have hm : Measurable (e : InfiniteAdeleRing K → mixedEmbedding.mixedSpace K) :=
+    e.continuous.measurable
+  have hm' : Measurable (e.symm : mixedEmbedding.mixedSpace K → InfiniteAdeleRing K) :=
+    e.symm.continuous.measurable
+  rw [infiniteAdeleHaar_def, Measure.map_smul, Measure.map_map hm hm',
+    show ⇑e ∘ ⇑e.symm = id from funext e.apply_symm_apply, Measure.map_id, ENNReal.smul_def,
+    ENNReal.coe_pow, ENNReal.coe_ofNat]
+  exact hm.aemeasurable
 
 open scoped Classical in
 instance isAddHaarMeasure_infiniteAdeleHaar : (infiniteAdeleHaar K).IsAddHaarMeasure := by

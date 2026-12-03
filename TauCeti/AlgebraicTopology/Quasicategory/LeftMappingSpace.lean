@@ -584,8 +584,7 @@ instance leftFibration_coneπ [X.Quasicategory] : LeftFibration (coneπ X x) := 
 @[reassoc]
 lemma lift_const_coneVertex_coneContraction {Z : SSet.{u}} (f : Z ⟶ Δ[1]) :
     lift (SSet.const (coneVertex x)) f ≫ coneContraction x = SSet.const (coneVertex x) := by
-  ext ⟨⟨n⟩⟩ z : 4
-  apply Subtype.ext
+  ext ⟨⟨n⟩⟩ z : 5
   -- Evaluate the pairing before applying the component formula for the contraction.
   change ((coneContraction x).app _ ((SSet.const (coneVertex x)).app _ z, f.app _ z)).val =
     ((SSet.const (coneVertex x)).app _ z).val
@@ -600,8 +599,7 @@ value `G (z, 1)` at the end of the path, gives the same result. -/
 lemma lift_snd_coneContraction {Z : SSet.{u}} (G : Z ⊗ Δ[1] ⟶ (coneSpace X x : SSet.{u})) :
     lift G (snd _ _) ≫ coneContraction x =
       lift (fst _ _ ≫ ι₁ ≫ G) (snd _ _) ≫ coneContraction x := by
-  ext ⟨⟨n⟩⟩ ⟨z, e⟩ : 4
-  apply Subtype.ext
+  ext ⟨⟨n⟩⟩ ⟨z, e⟩ : 5
   -- Evaluate the products and compositions; the contraction itself is rewritten by its API.
   change ((coneContraction x).app _ (G.app _ (z, e), e)).val =
     ((coneContraction x).app _ (G.app _ (ι₁.app _ z), e)).val

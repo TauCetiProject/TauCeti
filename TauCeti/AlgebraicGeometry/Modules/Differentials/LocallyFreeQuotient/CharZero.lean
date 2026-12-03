@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Support
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.LocallyFreeQuotient.Basic
 public import TauCeti.Topology.PureDimension
+import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.StalkDifferentials
 import TauCeti.AlgebraicGeometry.Noetherian

@@ -676,7 +676,7 @@ theorem ricci_compContinuousLinearMap_linearIsometryEquiv {W : Type*} [NormedAdd
     LinearMap.ext₂ fun x y ↦ by
       simp only [ricciSlice_apply, LinearMap.compl₁₂_apply, compContinuousLinearMap_apply_vec,
         LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
-        LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+        LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
   rw [ricci_apply, ricci_apply, h, LinearMap.BilinMap.metricTrace_compl₁₂_linearIsometryEquiv]
 
 /-- The scalar contraction of a four-tensor: the metric trace of its Ricci contraction. -/
@@ -702,7 +702,7 @@ theorem scalar_compContinuousLinearMap_linearIsometryEquiv {W : Type*} [NormedAd
       (ricci r).compl₁₂ e.toLinearEquiv.toLinearMap e.toLinearEquiv.toLinearMap :=
     LinearMap.ext₂ fun u v ↦ by
       rw [ricci_compContinuousLinearMap_linearIsometryEquiv, LinearMap.compl₁₂_apply,
-        LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+        LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
   rw [scalar_apply, scalar_apply, h, LinearMap.BilinMap.metricTrace_compl₁₂_linearIsometryEquiv]
 
 /-- The Ricci contraction of the Kulkarni–Nomizu product of `h` with the inner product:
