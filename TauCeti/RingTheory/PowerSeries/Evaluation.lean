@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.RingTheory.PowerSeries.Evaluation
 public import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
 import Mathlib.Algebra.Polynomial.Div
+import Mathlib.RingTheory.AdicCompletion.Topology
+import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -75,6 +77,13 @@ topology; `PowerSeries.continuous_eval₂_of_continuous` specializes the multiva
 * `PowerSeries.X_sub_C_mul_divXSubC_add_C_aeval`: the division `f = (X - C c) * q + C (f(c))`.
 * `PowerSeries.X_sub_C_mul_divXSubC`: the factorization `f = (X - C c) * q` when `f(c) = 0`.
 * `PowerSeries.X_sub_C_dvd_iff_aeval_eq_zero`: divisibility by `X - C c` is vanishing at `c`.
+* `PowerSeries.ringHom_coe_eq_eval₂`, `PowerSeries.ringHom_ext_of_mem`: a ring homomorphism out of
+  `R⟦X⟧` is polynomial evaluation on polynomials, and it is determined by the constants and the
+  image of `X` when that image lies in an ideal for which the target is Hausdorff.
+* `PowerSeries.adicEval₂Hom`: evaluation along `φ : R →+* S` at a point `a` of an ideal `I` for
+  which `S` is complete, with no topology in its statement; `PowerSeries.eq_adicEval₂Hom` says it
+  is the only ring homomorphism with `C r ↦ φ r` and `X ↦ a`, and
+  `PowerSeries.comp_adicEval₂Hom` that it commutes with ring homomorphisms.
 
 ## References
 
@@ -303,5 +312,87 @@ theorem X_sub_C_dvd_iff_aeval_eq_zero (hc : HasEval c) (f : A⟦X⟧) :
   · exact fun hf ↦ ⟨_, (X_sub_C_mul_divXSubC hc hf).symm⟩
 
 end LinearFactor
+
+section AdicComplete
+
+/-! ### Evaluation in an adically complete ring
+
+Let `S` be complete for the `I`-adic filtration of an ideal `I`. A power series can be evaluated
+along a ring homomorphism `φ : R →+* S` at any `a ∈ I`, without choosing topologies: this is
+`PowerSeries.eval₂` for the discrete topology on `R` and the `I`-adic topology on `S`. The result
+is the unique ring homomorphism with `C r ↦ φ r` and `X ↦ a`, and uniqueness holds among all ring
+homomorphisms, continuous or not, as soon as the target is `I`-adically Hausdorff. -/
+
+variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
+
+/-- A ring homomorphism out of `R⟦X⟧` restricts on polynomials to evaluation at the image of `X`
+along its restriction to the constants. No continuity is assumed. -/
+theorem ringHom_coe_eq_eval₂ (ψ : R⟦X⟧ →+* S) (f : Polynomial R) :
+    ψ (f : R⟦X⟧) = f.eval₂ (ψ.comp C) (ψ X) := by
+  rw [← Polynomial.eval₂_C_X_eq_coe, Polynomial.hom_eval₂]
+
+/-- **Ring homomorphisms out of `R⟦X⟧` are determined by the constants and `X`** when `X` goes to
+an ideal `I` for which the target is Hausdorff. No continuity is assumed: writing a series as a
+polynomial plus `X ^ n` times a series shows that the two values agree modulo `I ^ n`. -/
+theorem ringHom_ext_of_mem {I : Ideal S} [IsHausdorff I S] {ψ χ : R⟦X⟧ →+* S}
+    (hC : ψ.comp C = χ.comp C) (hX : ψ X = χ X) (hI : ψ X ∈ I) : ψ = χ := by
+  refine RingHom.ext fun f ↦ (IsHausdorff.eq_iff_smodEq (I := I)).mpr fun n ↦ ?_
+  rw [eq_X_pow_mul_shift_add_trunc n f]
+  simp only [map_add, map_mul, map_pow, ringHom_coe_eq_eval₂, hC, hX, SModEq.sub_mem,
+    smul_eq_mul, Ideal.mul_top, add_sub_add_right_eq_sub, ← mul_sub]
+  exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow (hX ▸ hI) n)
+
+/-- **Evaluation of power series in an adically complete ring.** For `S` complete for the
+`I`-adic filtration, `φ : R →+* S` and `a ∈ I`, the ring homomorphism `R⟦X⟧ →+* S` sending
+`∑ rₙ Xⁿ` to the `I`-adically convergent sum `∑ φ(rₙ) aⁿ`. It is characterized by
+`C r ↦ φ r` and `X ↦ a` (`PowerSeries.eq_adicEval₂Hom`). It is `PowerSeries.eval₂Hom` for the
+discrete topology on `R` and the `I`-adic topology on `S`; no topology appears in its
+statement. -/
+noncomputable def adicEval₂Hom (φ : R →+* S) (I : Ideal S) [IsAdicComplete I S] {a : S}
+    (ha : a ∈ I) : R⟦X⟧ →+* S :=
+  letI : WithIdeal S := ⟨I⟩
+  letI : UniformSpace R := ⊥
+  haveI : CompleteSpace S := ((IsAdic.isAdicComplete_iff (I := I) rfl).mp ‹_›).1
+  haveI : T2Space S := ((IsAdic.isAdicComplete_iff (I := I) rfl).mp ‹_›).2
+  eval₂Hom (φ := φ) continuous_of_discreteTopology
+    (WithIdeal.isTopologicallyNilpotent_of_mem ha)
+
+variable (φ : R →+* S) (I : Ideal S) [IsAdicComplete I S] {a : S} (ha : a ∈ I)
+
+/-- On polynomials, evaluation in an adically complete ring is polynomial evaluation. -/
+@[simp]
+theorem adicEval₂Hom_coe (f : Polynomial R) : adicEval₂Hom φ I ha (f : R⟦X⟧) = f.eval₂ φ a := by
+  simp [adicEval₂Hom, coe_eval₂Hom]
+
+/-- Evaluation in an adically complete ring sends `C r` to `φ r`. -/
+@[simp]
+theorem adicEval₂Hom_C (r : R) : adicEval₂Hom φ I ha (C r) = φ r := by
+  simpa using adicEval₂Hom_coe φ I ha (Polynomial.C r)
+
+/-- Evaluation in an adically complete ring restricts to `φ` on the constants. -/
+theorem adicEval₂Hom_comp_C : (adicEval₂Hom φ I ha).comp C = φ :=
+  RingHom.ext (adicEval₂Hom_C φ I ha)
+
+/-- Evaluation in an adically complete ring at `a` sends `X` to `a`. -/
+@[simp]
+theorem adicEval₂Hom_X : adicEval₂Hom φ I ha X = a := by
+  simpa using adicEval₂Hom_coe φ I ha Polynomial.X
+
+/-- **Uniqueness of evaluation.** A ring homomorphism `R⟦X⟧ →+* S` restricting to `φ` on the
+constants and sending `X` to `a ∈ I` is evaluation at `a`. No continuity is assumed. -/
+theorem eq_adicEval₂Hom {ψ : R⟦X⟧ →+* S} (hC : ψ.comp C = φ) (hX : ψ X = a) :
+    ψ = adicEval₂Hom φ I ha :=
+  ringHom_ext_of_mem (I := I) (by rw [hC, adicEval₂Hom_comp_C]) (by rw [hX, adicEval₂Hom_X])
+    (hX ▸ ha)
+
+/-- Evaluation commutes with ring homomorphisms: for `ψ : S →+* T` with `T` complete for the
+`J`-adic filtration and `ψ a ∈ J`, applying `ψ` to the value at `a` along `φ` is the value at
+`ψ a` along `ψ.comp φ`. No compatibility of `ψ` with `I` and `J` is needed. -/
+theorem comp_adicEval₂Hom (ψ : S →+* T) (J : Ideal T) [IsAdicComplete J T] (hψa : ψ a ∈ J) :
+    ψ.comp (adicEval₂Hom φ I ha) = adicEval₂Hom (ψ.comp φ) J hψa :=
+  eq_adicEval₂Hom _ J hψa (by rw [RingHom.comp_assoc, adicEval₂Hom_comp_C])
+    (by rw [RingHom.comp_apply, adicEval₂Hom_X])
+
+end AdicComplete
 
 end PowerSeries
