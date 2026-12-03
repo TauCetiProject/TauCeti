@@ -8,11 +8,12 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
-import TauCeti.Analysis.Complex.PeriodicCarlson
+import TauCeti.Analysis.Complex.Periodic.Carlson
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegerTranslates
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.GaussSummation
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Dougall's bilateral sum
@@ -49,7 +50,7 @@ The proof is the one of Andrews–Askey–Roy, in the variable `d` for fixed `a`
 * `Complex.exists_norm_dougallTerm_le`: a summable majorant, uniform on vertical strips.
 * `Complex.summable_dougallTerm`, `Complex.differentiableOn_tsum_dougallTerm`: absolute
   convergence and holomorphy in `d`.
-* `Complex.mul_dougallTerm_add_one_sub_mul_dougallTerm`, `Complex.tsum_dougallTerm_add_one`,
+* `Complex.mul_dougallTerm_add_one_sub_mul_dougallTerm`, `Complex.mul_tsum_dougallTerm_add_one`,
   `Complex.tsum_dougallTerm_add_one_mul`: the recurrence in `d`, and the periodicity of the
   normalized sum.
 * `Complex.dougallTerm_intCast_eq_zero`, `Complex.hasSum_dougallTerm_intCast`: the sum at an
@@ -72,13 +73,13 @@ open scoped Real Topology
 namespace Complex
 
 /-- The `n`-th term `Γ(a + n) Γ(b + n) Γ(c + n)⁻¹ Γ(d + n)⁻¹` of Dougall's bilateral series. -/
-@[expose] noncomputable def dougallTerm (a b c d : ℂ) (n : ℤ) : ℂ :=
+noncomputable def dougallTerm (a b c d : ℂ) (n : ℤ) : ℂ :=
   Gamma (a + n) * Gamma (b + n) * (Gamma (c + n))⁻¹ * (Gamma (d + n))⁻¹
 
 /-- Unfolding lemma for `Complex.dougallTerm`. -/
 theorem dougallTerm_def (a b c d : ℂ) (n : ℤ) :
     dougallTerm a b c d n =
-      Gamma (a + n) * Gamma (b + n) * (Gamma (c + n))⁻¹ * (Gamma (d + n))⁻¹ := rfl
+      Gamma (a + n) * Gamma (b + n) * (Gamma (c + n))⁻¹ * (Gamma (d + n))⁻¹ := (rfl)
 
 /-- Dougall's terms are symmetric in the two denominator parameters. -/
 theorem dougallTerm_comm (a b c d : ℂ) (n : ℤ) : dougallTerm a b c d n = dougallTerm a b d c n := by
@@ -181,6 +182,15 @@ private theorem summable_norm_mul_invGammaWeight_natCast {x₁ : ℝ}
     abs_norm]
   ring
 
+private theorem eventually_Gamma_add_neg_natCast_eq_zero {N : ℕ} {z : ℂ}
+    (hz : ∃ j : ℤ, z = j) :
+    ∀ᶠ k : ℕ in atTop, Gamma (z + (-((k + N : ℕ) : ℤ) : ℤ)) = 0 := by
+  obtain ⟨j, rfl⟩ := hz
+  filter_upwards [eventually_ge_atTop j.toNat] with k hk
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, j + -((k + N : ℕ) : ℤ) = -(m : ℤ) :=
+    ⟨(k + N - j).toNat, by omega⟩
+  exact (Gamma_eq_zero_iff _).2 ⟨m, by exact_mod_cast hm⟩
+
 /-- The left tail of the `n`-independent part of the majorant is summable: by the reflection
 formula, and trivially when `a` or `b` is an integer, since the tail then vanishes. -/
 private theorem summable_norm_mul_invGammaWeight_neg_natCast {x₁ : ℝ}
@@ -189,17 +199,12 @@ private theorem summable_norm_mul_invGammaWeight_neg_natCast {x₁ : ℝ}
     Summable fun k : ℕ => ‖Gamma (a + (-((k + N : ℕ) : ℤ) : ℤ)) *
       Gamma (b + (-((k + N : ℕ) : ℤ) : ℤ)) * (Gamma (c + (-((k + N : ℕ) : ℤ) : ℤ)))⁻¹‖ *
         invGammaWeight x₁ N (-((k + N : ℕ) : ℤ)) := by
-  -- at an integer, `Γ` vanishes on the left tail
-  have hint : ∀ z : ℂ, (∃ j : ℤ, z = j) →
-      ∀ᶠ k : ℕ in atTop, Gamma (z + (-((k + N : ℕ) : ℤ) : ℤ)) = 0 := by
-    rintro z ⟨j, rfl⟩
-    filter_upwards [eventually_ge_atTop j.toNat] with k hk
-    obtain ⟨m, hm⟩ : ∃ m : ℕ, j + -((k + N : ℕ) : ℤ) = -(m : ℤ) := ⟨(k + N - j).toNat, by omega⟩
-    exact (Gamma_eq_zero_iff _).2 ⟨m, by exact_mod_cast hm⟩
   by_cases hab : (∃ j : ℤ, a = j) ∨ ∃ j : ℤ, b = j
   · refine summable_zero.congr_cofinite ?_
     rw [Nat.cofinite_eq_atTop]
-    rcases hab with h | h <;> filter_upwards [hint _ h] with k hk <;> rw [hk] <;> simp
+    rcases hab with h | h <;>
+      filter_upwards [eventually_Gamma_add_neg_natCast_eq_zero (N := N) h] with k hk <;>
+        rw [hk] <;> simp
   push Not at hab
   obtain ⟨ha, hb⟩ := hab
   simp only [sub_re, add_re] at hx
@@ -210,11 +215,23 @@ private theorem summable_norm_mul_invGammaWeight_neg_natCast {x₁ : ℝ}
   refine hq.congr fun k => ?_
   set m : ℕ := k + N
   have hm : (m : ℝ) = k + N := by simp [m]
-  have hA := norm_Gamma_sub_natCast_mul_norm_sin (a := a) (k := m) fun j h =>
+  have hA := norm_Gamma_mul_norm_sin_pi_mul (s := a - m) fun j h =>
     ha (m - j) (by push_cast; linear_combination h)
-  have hB := norm_Gamma_sub_natCast_mul_norm_sin (a := b) (k := m) fun j h =>
+  have hB := norm_Gamma_mul_norm_sin_pi_mul (s := b - m) fun j h =>
     hb (m - j) (by push_cast; linear_combination h)
-  have hC := pi_mul_norm_inv_Gamma_sub_natCast (c := c) (k := m) (by rw [hm]; linarith)
+  have hC := (norm_Gamma_mul_norm_sin_pi_mul (s := m + (1 - c))
+    (ne_neg_natCast_of_re_pos (by
+      simp only [add_re, sub_re, natCast_re, one_re]
+      rw [hm]
+      linarith))).symm
+  have hsin (z : ℂ) : ‖sin (π * (z - m))‖ = ‖sin (π * z)‖ := by
+    simpa only [Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg] using
+      norm_sin_pi_mul_add_intCast z (-(m : ℤ))
+  rw [hsin, show 1 - (a - m) = (m : ℂ) + (1 - a) by ring] at hA
+  rw [hsin, show 1 - (b - m) = (m : ℂ) + (1 - b) by ring] at hB
+  rw [show (m : ℂ) + (1 - c) = 1 - (c - m) by ring, mul_sub, mul_one, sin_pi_sub,
+    hsin, show 1 - (1 - (c - m)) = c - m by ring,
+    show 1 - (c - m) = (m : ℂ) + (1 - c) by ring] at hC
   have hpos := Real.Gamma_pos_of_pos (show 0 < 1 - x₁ + m by rw [hm]; linarith)
   have hw : invGammaWeight x₁ N (-((m : ℕ) : ℤ)) = Real.Gamma (1 - x₁ + m) / π := by
     have hN1 : 1 ≤ N := by exact_mod_cast (show (1 : ℝ) < N by linarith).le
@@ -224,21 +241,14 @@ private theorem summable_norm_mul_invGammaWeight_neg_natCast {x₁ : ℝ}
   have hnorm : ‖Gamma ((m : ℂ) + ((1 - x₁ : ℝ) : ℂ))‖ = Real.Gamma (1 - x₁ + m) := by
     rw [show (m : ℂ) + ((1 - x₁ : ℝ) : ℂ) = ((1 - x₁ + m : ℝ) : ℂ) by push_cast; ring,
       Gamma_ofReal, norm_real, Real.norm_of_nonneg hpos.le]
-  have hπ : (π : ℝ) ≠ 0 := Real.pi_pos.ne'
   have hsa := norm_ne_zero_iff.2 (sin_pi_mul_ne_zero (x := a) fun ⟨n, hn⟩ => ha n hn.symm)
   have hsb := norm_ne_zero_iff.2 (sin_pi_mul_ne_zero (x := b) fun ⟨n, hn⟩ => hb n hn.symm)
-  have hA' : ‖(Gamma (m + (1 - a)))⁻¹‖ = ‖Gamma (a - m)‖ * ‖sin (π * a)‖ / π :=
-    eq_div_of_mul_eq hπ (by rw [hA, mul_comm])
-  have hB' : ‖(Gamma (m + (1 - b)))⁻¹‖ = ‖Gamma (b - m)‖ * ‖sin (π * b)‖ / π :=
-    eq_div_of_mul_eq hπ (by rw [hB, mul_comm])
+  rw [mul_comm π, ← div_eq_iff Real.pi_ne_zero] at hA hB
   rw [hw]
-  simp only [Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg, norm_mul, hnorm, hA', hB']
-  rw [show ‖sin (π * c)‖ / (‖sin (π * a)‖ * ‖sin (π * b)‖) * (‖Gamma (m + (1 - c))‖ *
-      Real.Gamma (1 - x₁ + m) * (‖Gamma (a - m)‖ * ‖sin (π * a)‖ / π) *
-      (‖Gamma (b - m)‖ * ‖sin (π * b)‖ / π)) = ‖Gamma (m + (1 - c))‖ * ‖sin (π * c)‖ *
-      Real.Gamma (1 - x₁ + m) * ‖Gamma (a - m)‖ * ‖Gamma (b - m)‖ / π ^ 2 by
-    field_simp, ← hC]
+  simp only [Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg, norm_mul, hnorm, ← hA, ← hB]
   field_simp
+  simp only [one_div]
+  linear_combination -(‖Gamma (a - m)‖ * ‖Gamma (b - m)‖) * hC
 
 /-- **A summable majorant for Dougall's terms**, uniform on vertical strips: for
 `x₁ > 1 + Re(a + b - c)` there are `C, K ≥ 0` and a summable `u ≥ 0` with
@@ -283,10 +293,9 @@ theorem summable_dougallTerm {d : ℂ} (h : 1 < (c + d - a - b).re) :
 `Re(c + d - a - b) > 1`. -/
 theorem differentiableOn_tsum_dougallTerm :
     DifferentiableOn ℂ (fun d => ∑' n : ℤ, dougallTerm a b c d n)
-      {d : ℂ | 1 < (c + d - a - b).re} := by
-  intro d₀ hd₀'
-  have hd₀ : 1 < (c + d₀ - a - b).re := hd₀'
-  simp only [sub_re, add_re] at hd₀
+      {d : ℂ | 1 + (a + b - c).re < d.re} := by
+  intro d₀ hd₀
+  simp only [mem_ofPred_eq, sub_re, add_re] at hd₀
   set r : ℝ := min (1 / 2) (((c + d₀ - a - b).re - 1) / 2)
   have hr0 : 0 < r := lt_min (by norm_num) (by simp only [sub_re, add_re]; linarith)
   have hr1 : r ≤ 1 / 2 := min_le_left _ _
@@ -340,9 +349,14 @@ theorem mul_dougallTerm_add_one_sub_mul_dougallTerm (ha : ∀ n : ℤ, a ≠ n) 
   rw [e1, e2, e3, e5, e6, e7, e4]
   ring
 
+private theorem mem_dougall_halfPlane_iff (d : ℂ) :
+    1 + (a + b - c).re < d.re ↔ 1 < (c + d - a - b).re := by
+  simp only [sub_re, add_re]
+  constructor <;> intro h <;> linarith
+
 /-- **The recurrence of Dougall's sum in `d`**: for `a, b ∉ ℤ` and `Re(c + d - a - b) > 1`,
 `(d - a)(d - b) ∑ₙ T(d + 1)ₙ = (c + d - a - b - 1) ∑ₙ T(d)ₙ`. -/
-theorem tsum_dougallTerm_add_one (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ, b ≠ n) {d : ℂ}
+theorem mul_tsum_dougallTerm_add_one (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ, b ≠ n) {d : ℂ}
     (h : 1 < (c + d - a - b).re) :
     (d - a) * (d - b) * ∑' n : ℤ, dougallTerm a b c (d + 1) n =
       (c + d - a - b - 1) * ∑' n : ℤ, dougallTerm a b c d n := by
@@ -368,12 +382,10 @@ theorem tsum_dougallTerm_add_one (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ, 
     rw [h4.tsum_sub h3, hshift, sub_self]
   -- the identity theorem on the half-plane of convergence
   set U : Set ℂ := {d : ℂ | 1 + (a + b - c).re < d.re}
-  have hmem : ∀ d : ℂ, d ∈ U ↔ 1 < (c + d - a - b).re := fun d ↦ by
-    simp only [U, mem_ofPred_eq, sub_re, add_re]
-    constructor <;> intro h <;> linarith
+  have hmem : ∀ d : ℂ, d ∈ U ↔ 1 < (c + d - a - b).re := mem_dougall_halfPlane_iff
   have hUo : IsOpen U := isOpen_lt continuous_const continuous_re
   have hS : DifferentiableOn ℂ (fun d => ∑' n : ℤ, dougallTerm a b c d n) U :=
-    differentiableOn_tsum_dougallTerm.mono fun d hd ↦ (hmem d).1 hd
+    differentiableOn_tsum_dougallTerm
   have hF : DifferentiableOn ℂ F U := by
     refine (((by fun_prop : Differentiable ℂ fun d : ℂ ↦ (d - a) * (d - b)).differentiableOn).mul
       (hS.comp (differentiableOn_id.add_const 1) fun d hd ↦ ?_)).sub
@@ -434,10 +446,10 @@ theorem hasSum_dougallTerm_intCast (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ
     linarith
   convert (hasSum_coeff_regularizedGaussHGFunSeries_one hre).mul_left (Gamma α * Gamma β) using 1
   -- reflection: `Γ(α) = π / sin (π α) / Γ(m - a)`, and likewise for `β`
-  have rα := Gamma_eq_pi_div_sin_mul_inv_Gamma_one_sub (z := α) fun k h => ha (m + k) (by
-    simp only [α] at h; push_cast; linear_combination -h)
-  have rβ := Gamma_eq_pi_div_sin_mul_inv_Gamma_one_sub (z := β) fun k h => hb (m + k) (by
-    simp only [β] at h; push_cast; linear_combination -h)
+  have rα := (eq_mul_inv_iff_mul_eq₀ (Gamma_ne_zero (s := 1 - α) fun k h => ha (m + k)
+    (by simp only [α] at h; push_cast; linear_combination -h))).2 (Gamma_mul_Gamma_one_sub α)
+  have rβ := (eq_mul_inv_iff_mul_eq₀ (Gamma_ne_zero (s := 1 - β) fun k h => hb (m + k)
+    (by simp only [β] at h; push_cast; linear_combination -h))).2 (Gamma_mul_Gamma_one_sub β)
   have hsin : sin (π * α) * sin (π * β) = sin (π * a) * sin (π * b) := by
     simpa [α, β, add_sub_assoc] using sin_pi_mul_add_intCast_mul_sin_pi_mul_add_intCast a b (1 - m)
   rw [show γ - α - β = c + m - a - b - 1 by simp only [α, β, γ]; ring,
@@ -449,7 +461,7 @@ theorem hasSum_dougallTerm_intCast (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ
 
 /-- The normalizing factor `Γ(d - a) Γ(d - b) / Γ(c + d - a - b - 1)` decays like
 `(1 + |Im d|)^K e^{-π |Im d| / 2}` on the strip `1 ≤ Re (d - e) ≤ 2`. -/
-theorem exists_norm_Gamma_mul_Gamma_mul_inv_Gamma_le (e : ℂ) :
+private theorem exists_norm_dougall_normalizer_le (e : ℂ) :
     ∃ C K T : ℝ, 0 ≤ C ∧ ∀ w : ℂ, w.re ∈ Icc 1 2 → T ≤ |w.im| →
       ‖Gamma (e + w - a)‖ * ‖Gamma (e + w - b)‖ * ‖(Gamma (c + (e + w) - a - b - 1))⁻¹‖ ≤
         C * (1 + |w.im|) ^ K * (Real.exp (π / 2 * |w.im|))⁻¹ := by
@@ -484,7 +496,7 @@ private theorem exists_norm_tsum_dougallTerm_mul_sub_le {m₀ : ℕ} (hm₀ : (a
         C * (1 + |w.im|) ^ K * Real.exp (π / 2 * |w.im|) := by
   obtain ⟨C, K, u, hC, -, hu, hu0, hbd⟩ := exists_norm_dougallTerm_le (a := a) (b := b)
     (c := c) (x₁ := m₀ + 1) (by linarith)
-  obtain ⟨C', K', T, hC', hG⟩ := exists_norm_Gamma_mul_Gamma_mul_inv_Gamma_le (a := a) (b := b)
+  obtain ⟨C', K', T, hC', hG⟩ := exists_norm_dougall_normalizer_le (a := a) (b := b)
     (c := c) (m₀ : ℂ)
   have hS : 0 ≤ ∑' n, u n := tsum_nonneg hu0
   refine ⟨C * (∑' n, u n) * C' + ‖K₀‖, max (K + K') 0, T, fun w hw hT => ?_⟩
@@ -528,7 +540,7 @@ theorem tsum_dougallTerm_add_one_mul (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : �
         (Gamma (d + 1 - a) * Gamma (d + 1 - b) * (Gamma (c + (d + 1) - a - b - 1))⁻¹) =
       (∑' n : ℤ, dougallTerm a b c d n) *
         (Gamma (d - a) * Gamma (d - b) * (Gamma (c + d - a - b - 1))⁻¹) := by
-  have hrec := tsum_dougallTerm_add_one (c := c) ha hb h
+  have hrec := mul_tsum_dougallTerm_add_one (c := c) ha hb h
   have he : c + d - a - b - 1 ≠ 0 := fun h0 => by
     have := congrArg re h0
     simp only [sub_re, one_re, zero_re, add_re] at this h
@@ -547,7 +559,8 @@ private theorem differentiableAt_tsum_dougallTerm_mul {d : ℂ} (h1 : 0 < (d - a
     DifferentiableAt ℂ (fun d => (∑' n : ℤ, dougallTerm a b c d n) *
       (Gamma (d - a) * Gamma (d - b) * (Gamma (c + d - a - b - 1))⁻¹)) d := by
   refine ((differentiableOn_tsum_dougallTerm).differentiableAt
-    ((isOpen_lt continuous_const (by fun_prop)).mem_nhds h3)).mul ?_
+    ((isOpen_lt continuous_const continuous_re).mem_nhds
+      ((mem_dougall_halfPlane_iff d).2 h3))).mul ?_
   exact (((differentiableAt_Gamma _ (ne_neg_natCast_of_re_pos h1)).comp d
     (by fun_prop)).mul ((differentiableAt_Gamma _ (ne_neg_natCast_of_re_pos h2)).comp d
     (by fun_prop))).mul ((differentiable_one_div_Gamma _).comp d (by fun_prop))
@@ -634,11 +647,9 @@ theorem hasSum_dougall {a b c d : ℂ} (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n :
   obtain ⟨m₀, hm₀⟩ := exists_tsum_dougallTerm_eq (c := c) ha hb
   set U : Set ℂ := {d : ℂ | 1 + (a + b - c).re < d.re}
   have hUo : IsOpen U := isOpen_lt continuous_const continuous_re
-  have hmem : ∀ d : ℂ, d ∈ U ↔ 1 < (c + d - a - b).re := fun d => by
-    simp only [U, mem_ofPred_eq, sub_re, add_re]
-    constructor <;> intro h <;> linarith
+  have hmem : ∀ d : ℂ, d ∈ U ↔ 1 < (c + d - a - b).re := mem_dougall_halfPlane_iff
   have hL : DifferentiableOn ℂ (fun d => ∑' n : ℤ, dougallTerm a b c d n) U :=
-    differentiableOn_tsum_dougallTerm.mono fun d hd => (hmem d).1 hd
+    differentiableOn_tsum_dougallTerm
   set R : ℂ → ℂ := fun d => (π : ℂ) ^ 2 / (sin (π * a) * sin (π * b)) *
     Gamma (c + d - a - b - 1) *
       ((Gamma (c - a))⁻¹ * (Gamma (d - a))⁻¹ * (Gamma (c - b))⁻¹ * (Gamma (d - b))⁻¹)

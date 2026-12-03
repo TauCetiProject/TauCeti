@@ -13,6 +13,7 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.Periodic
 import Mathlib.Analysis.Complex.ReImTopology
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Complex.ReProdIm
 
 /-!
 # A periodic form of Carlson's theorem
@@ -45,11 +46,11 @@ public section
 open Filter Set Topology
 open scoped Real
 
-namespace Complex
+namespace TauCeti
 
 /-- The polynomially modulated exponential `(1 + t) ^ K e^{-b t}` tends to `0` as `t → ∞`,
 for `0 < b`. -/
-theorem tendsto_one_add_rpow_mul_exp_neg_mul_atTop_nhds_zero (K : ℝ) {b : ℝ} (hb : 0 < b) :
+private theorem tendsto_one_add_rpow_mul_exp_neg_mul_atTop_nhds_zero (K : ℝ) {b : ℝ} (hb : 0 < b) :
     Tendsto (fun t : ℝ => (1 + t) ^ K * Real.exp (-(b * t))) atTop (𝓝 0) := by
   have := ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero K b hb).comp
     (tendsto_atTop_add_const_left _ 1 tendsto_id)).mul_const (Real.exp b)
@@ -58,14 +59,18 @@ theorem tendsto_one_add_rpow_mul_exp_neg_mul_atTop_nhds_zero (K : ℝ) {b : ℝ}
   simp only [Function.comp, id, mul_assoc, ← Real.exp_add]
   ring_nf
 
+end TauCeti
+
+namespace Complex
+
 /-- A `1`-periodic real function on `ℂ` that is bounded by `M` on the strip `0 ≤ Re z ≤ 1` is
 bounded by `M` everywhere. -/
 theorem le_of_periodic_of_le_on_strip {q : ℂ → ℝ} (hq : Function.Periodic q 1) {M : ℝ}
     (hM : ∀ z : ℂ, z.re ∈ Icc 0 1 → q z ≤ M) (z : ℂ) : q z ≤ M := by
   rw [← hq.sub_int_mul_eq ⌊z.re⌋]
   refine hM _ ?_
-  simp only [mul_one, sub_re, intCast_re]
-  exact ⟨by linarith [Int.floor_le z.re], by linarith [Int.lt_floor_add_one z.re]⟩
+  have h := (sub_floor_mem_reProdIm z).1
+  simpa using (Ico_subset_Icc_self h)
 
 /-- **Boundedness at `i∞`.** A `1`-periodic entire function satisfying
 `‖f z‖ ≤ C (1 + Im z) ^ K e^{σ Im z}` with `σ < 2π` on the strip `0 ≤ Re z ≤ 1` for `Im z ≥ T`
@@ -81,15 +86,15 @@ theorem exists_norm_le_of_periodic_of_norm_le {f : ℂ → ℂ} (hf : Differenti
     simp [g, norm_exp]
   have hgper : Function.Periodic g 1 := fun z => by
     simp only [g, hper z, mul_add, mul_one, exp_add, exp_two_pi_mul_I]
-  have hdecay := tendsto_one_add_rpow_mul_exp_neg_mul_atTop_nhds_zero K
+  have hdecay := TauCeti.tendsto_one_add_rpow_mul_exp_neg_mul_atTop_nhds_zero K
     (b := 2 * π - σ) (by linarith)
   have hzero : Tendsto g (comap im atTop) (𝓝 0) := by
     refine squeeze_zero_norm' ?_ (by simpa using (hdecay.comp tendsto_comap).const_mul |C|)
     filter_upwards [tendsto_comap.eventually (eventually_ge_atTop (max T 0))] with z hz
     have hw := hgper.sub_int_mul_eq (n := ⌊z.re⌋) (x := z)
     have hre : (z - ⌊z.re⌋ * 1).re ∈ Icc 0 1 := by
-      simp only [mul_one, sub_re, intCast_re]
-      exact ⟨by linarith [Int.floor_le z.re], by linarith [Int.lt_floor_add_one z.re]⟩
+      have h := (sub_floor_mem_reProdIm z).1
+      simpa using (Ico_subset_Icc_self h)
     have him : (z - ⌊z.re⌋ * 1).im = z.im := by simp
     rw [← hw, hnorm, him]
     have hfz := hb _ hre (him ▸ (le_max_left _ _).trans hz)
