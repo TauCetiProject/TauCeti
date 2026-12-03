@@ -34,7 +34,8 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
 * `LaurentSeries.expand_algebraMap_ratFunc` and `LaurentSeries.expand_comp_algebraMap_ratFunc`:
   evaluating `r(X ^ N)` in `K⸨X⸩` agrees with applying `LaurentSeries.expand K N` to `r`.
 * `TauCeti.LaurentSeries.rescale_algebraMap_ratFunc`: Laurent expansion commutes with rescaling.
-* `RatFunc.rescale_eq_self_iff_mem_range_C`: an infinite-order shift fixes exactly the constants.
+* `TauCeti.RatFunc.rescale_eq_self_iff_mem_range_C`: an infinite-order shift fixes exactly the
+  constants.
 * `LaurentSeries.isAlgebraic_powerSeriesPart`: `g.powerSeriesPart` is algebraic over `K(X)`
   whenever `g` is.
 -/
@@ -126,9 +127,9 @@ variable {K : Type*} [Field K]
 @[simp]
 theorem rescale_algebraMap_ratFunc (q : Kˣ) (f : RatFunc K) :
     rescale q (algebraMap (RatFunc K) K⸨X⸩ f) =
-      algebraMap (RatFunc K) K⸨X⸩ (_root_.RatFunc.rescale q f) := by
+      algebraMap (RatFunc K) K⸨X⸩ (TauCeti.RatFunc.rescale q f) := by
   have h : (rescale q).toRingEquiv.toRingHom.comp (algebraMap (RatFunc K) K⸨X⸩) =
-      (algebraMap (RatFunc K) K⸨X⸩).comp (_root_.RatFunc.rescale q).toRingEquiv.toRingHom := by
+      (algebraMap (RatFunc K) K⸨X⸩).comp (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom := by
     refine IsLocalization.ringHom_ext (nonZeroDivisors (Polynomial K))
       (Polynomial.ringHom_ext' ?_ ?_)
     · refine RingHom.ext fun a ↦ ?_
@@ -138,7 +139,9 @@ theorem rescale_algebraMap_ratFunc (q : Kˣ) (f : RatFunc K) :
 
 end TauCeti.LaurentSeries
 
-namespace RatFunc
+namespace TauCeti.RatFunc
+
+open _root_.RatFunc
 
 variable {K : Type*} [Field K]
 
@@ -153,4 +156,4 @@ theorem rescale_eq_self_iff_mem_range_C {q : Kˣ} (hq : ¬ IsOfFinOrder q) (f : 
   · rintro ⟨c, rfl⟩
     simp
 
-end RatFunc
+end TauCeti.RatFunc
