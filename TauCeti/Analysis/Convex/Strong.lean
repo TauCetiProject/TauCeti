@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Convex.Strong
 import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -37,8 +38,9 @@ subgradient of its potential energy on the Wasserstein space.
 Adding a convex function preserves strong convexity. Uniform concavity is preserved by
 translation. Restriction to an affine line rescales a signed strong modulus by the squared
 direction norm. At a point where the derivative is differentiable,
-strong concavity and convexity bound the diagonal second derivative; differentiability of the
-original function is needed only in a neighbourhood, not continuity of its second derivative.
+strong concavity and convexity bound the diagonal second derivative, so that a convex function has
+nonnegative second derivative in every direction; differentiability of the original function is
+needed only in a neighbourhood, not continuity of its second derivative.
 
 ## References
 
@@ -279,3 +281,21 @@ theorem StrongConvexOn.le_fderiv_fderiv_self {f : E → ℝ} {U : Set E} {m : �
     (hf.mono fun _ hy ↦ hy.neg) hneg v
   rw [TauCeti.fderiv_fderiv_neg] at h
   simpa only [neg_apply, neg_mul, neg_le_neg_iff] using h
+
+/-- A convex function has nonnegative second derivative in every direction at an interior point
+where the first derivative is differentiable; the function need only be differentiable nearby. -/
+theorem ConvexOn.fderiv_fderiv_self_nonneg {f : E → ℝ} {U : Set E} (hconv : ConvexOn ℝ U f)
+    {x : E} (hx : U ∈ 𝓝 x) (hf : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y)
+    (hf' : DifferentiableAt ℝ (fderiv ℝ f) x) (v : E) :
+    0 ≤ fderiv ℝ (fderiv ℝ f) x v v := by
+  simpa using (strongConvexOn_zero.2 hconv).le_fderiv_fderiv_self hx hf hf' v
+
+/-- The second derivative of a convex function that is `C²` on an open set is nonnegative there
+in every direction. -/
+theorem ConvexOn.fderiv_fderiv_self_nonneg_of_contDiffOn {f : E → ℝ} {U : Set E}
+    (hconv : ConvexOn ℝ U f) (hU : IsOpen U) (hf : ContDiffOn ℝ 2 f U) {x : E} (hx : x ∈ U)
+    (v : E) : 0 ≤ fderiv ℝ (fderiv ℝ f) x v v := by
+  have hc : ContDiffAt ℝ 2 f x := hf.contDiffAt (hU.mem_nhds hx)
+  exact hconv.fderiv_fderiv_self_nonneg (hU.mem_nhds hx)
+    ((hc.eventually (by simp)).mono fun _ hy => hy.differentiableAt (by norm_num))
+    ((hc.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)) v
