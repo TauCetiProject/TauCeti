@@ -53,8 +53,7 @@ private theorem det_fin_mem_of_row_col_sizes {k : ℕ} (hk : k ≤ Fintype.card 
           (M := M.submatrix Fin.succ j.succAbove) (fun a b ↦ hM a.succ (j.succAbove b))
         have h := S.mul_mem (hM 0 j) hm
         rw [Fin.sum_univ_succ r, Fin.sum_univ_succAbove c j]
-        simpa only [Function.comp_apply, Nat.add_right_comm, Nat.add_left_comm, Nat.add_assoc,
-          Nat.add_comm, Nat.add_one_sub_one] using h
+        exact S.mem_of_le h (by simp only [Function.comp_apply]; omega)
       have hsum := S.sum_mem Finset.univ
         (fun j : Fin (k + 2) ↦ (-1) ^ (j : ℕ) * M 0 j *
           (M.submatrix Fin.succ j.succAbove).det) (by simpa using hk)
@@ -100,8 +99,7 @@ theorem det_conjTranspose_mul_mul_mem_of_col_sizes {κ : Type*} [Fintype κ] [De
         have ha := (S.star_mem_vecsOfSize_iff).mpr (hF a)
         have hb := S.mulVec_mem_vecsOfSize hB (hG b)
         rw [← Matrix.mul_assoc, Matrix.conjTranspose_mul_mul_apply]
-        simpa only [Nat.add_left_comm, Nat.add_assoc, Nat.add_comm, col_apply] using
-          S.dotProduct_mem ha hb)
+        exact S.mem_of_le (S.dotProduct_mem ha hb) (by omega))
     refine S.mem_of_le h (le_of_eq ?_)
     simp only [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, Finset.card_univ,
       Nat.cast_id]

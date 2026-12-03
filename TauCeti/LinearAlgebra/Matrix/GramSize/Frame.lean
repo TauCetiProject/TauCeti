@@ -36,7 +36,7 @@ variable {ι A : Type*} [Fintype ι] [DecidableEq ι] [CommRing A] [StarRing A]
 /-- Bound a leading cross-pairing minor from bounded matrices `ξ g` and `η γ⁻¹ g`.
 The actions of `ξ` and `η` on the respective frames must be upper unitriangular.
 The column budgets apply to the Gram columns of the truncated frames. -/
-theorem det_pairing_mem_of_bounded_representatives {n l : ℕ} (hl : l ≤ n)
+theorem det_submatrix_castLE_pairing_mem_of_bounded_representatives {n l : ℕ} (hl : l ≤ n)
     (hJi : IsUnit J) (g γ ξ η : unitaryGroupOf J)
     {F G : Matrix ι (Fin n) A} {P Q : Matrix (Fin n) (Fin n) A} {i j : ℕ}
     {r c : Fin l → ℕ}
@@ -67,10 +67,8 @@ theorem det_pairing_mem_of_bounded_representatives {n l : ℕ} (hl : l ≤ n)
       (Uᴴ * (Jᴴ * F))ᴴ * (J⁻¹ * (Vᴴ * (J * G))) := by
     simp only [T, val_inv_of_mem_unitaryGroupOf hJi v.property, star_eq_conjTranspose,
       conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc, V]
-  rw [hmatrix, submatrix_mul _ _ _ id _ Function.bijective_id, ← conjTranspose_submatrix,
-    submatrix_mul Uᴴ _ id id _ Function.bijective_id,
-    submatrix_mul J⁻¹ _ id id _ Function.bijective_id,
-    submatrix_mul Vᴴ _ id id _ Function.bijective_id, submatrix_id_id, submatrix_id_id,
+  rw [hmatrix]
+  simp only [submatrix_mul _ _ _ id _ Function.bijective_id, ← conjTranspose_submatrix,
     submatrix_id_id]
   have hcols {k d : ℕ} {W : Matrix ι ι A} {B : Matrix ι (Fin n) A} {a : Fin l}
       (hW : W ∈ S.matsOfSize k) (hB : B.col (Fin.castLE hl a) ∈ S.vecsOfSize d) :
@@ -84,17 +82,23 @@ theorem det_pairing_mem_of_bounded_representatives {n l : ℕ} (hl : l ≤ n)
   exact le_of_eq (by ring)
 
 omit S in
-/-- The selected Gram column at a hyperbolic frame vector has only zero and unit entries. -/
+/-- At a hyperbolic frame vector, both Gram columns (of the Gram matrix and its adjoint)
+have only zero and unit entries. -/
 private theorem splitGram_besselFrame_castSucc_col_mem {ϱ : ℕ} {κ : Type*}
     [Fintype κ] [DecidableEq κ] (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A)
     (s : GramSize (splitGram ϱ T)) (a : Fin ϱ) :
-    (splitGram ϱ T).col (besselFrame a.castSucc) ∈ s.vecsOfSize 0 := by
-  refine s.mem_vecsOfSize.mpr fun x ↦ ?_
-  rcases x with (x | x | x) <;> simp only [Matrix.col_apply, besselFrame_castSucc,
-    splitGram_inl_inl, splitGram_middle_inl, splitGram_eStar_inl]
-  · exact s.zero_mem _
-  · exact s.zero_mem _
-  · by_cases h : x = a <;> simp [Matrix.one_apply, h]
+    (splitGram ϱ T).col (besselFrame a.castSucc) ∈ s.vecsOfSize 0 ∧
+      ((splitGram ϱ T)ᴴ).col (besselFrame a.castSucc) ∈ s.vecsOfSize 0 := by
+  have h (x : BesselIndex ϱ κ) : splitGram ϱ T x (.inl a) ∈ s.ofSize 0 ∧
+      splitGram ϱ T (.inl a) x ∈ s.ofSize 0 := by
+    rcases x with (x | x | x)
+    · simp
+    · simp
+    · by_cases h : x = a
+      · simp [h]
+      · simp [h, Ne.symm h]
+  exact ⟨s.mem_vecsOfSize.mpr fun x ↦ by simpa using (h x).1,
+    s.mem_vecsOfSize.mpr fun x ↦ by simpa [s.star_mem_iff] using (h x).2⟩
 
 omit S in
 /-- For a split Bessel frame, the leading minor of order `l` of `frameGram T γ` has
@@ -126,40 +130,26 @@ theorem det_submatrix_frameGram_mem_of_bounded_representatives {ϱ l : ℕ} {κ 
   have hselect (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A) : M * F = M.submatrix id e := by
     simpa [F] using mul_submatrix_one (Equiv.refl _) e M
   let r (a : Fin l) : ℕ := if Fin.castLE hl a = Fin.last ϱ then 1 else 0
-  have hcol (a : Fin l) : (splitGram ϱ T * F).col a ∈ s.vecsOfSize (r a) := by
-    rw [hselect]
-    induction h : Fin.castLE hl a using Fin.lastCases with
-    | last => simpa [r, e, h, col_submatrix_eq_comp] using
-        (s.mem_vecsOfSize.mpr (fun x ↦ s.gram_mem x (BesselIndex.z ϱ κ)) :
-          (splitGram ϱ T).col (BesselIndex.z ϱ κ) ∈ s.vecsOfSize 1)
-    | cast i => simpa [r, e, h, col_submatrix_eq_comp, (Fin.castSucc_lt_last i).ne] using
-        splitGram_besselFrame_castSucc_col_mem T s i
-  have hcol' (a : Fin l) : ((splitGram ϱ T)ᴴ * F).col a ∈ s.vecsOfSize (r a) := by
-    rw [hselect]
+  have hcol (a : Fin l) : (splitGram ϱ T * F).col a ∈ s.vecsOfSize (r a) ∧
+      ((splitGram ϱ T)ᴴ * F).col a ∈ s.vecsOfSize (r a) := by
+    rw [hselect, hselect]
     induction h : Fin.castLE hl a using Fin.lastCases with
     | last =>
-      refine s.mem_vecsOfSize.mpr fun x ↦ ?_
-      simpa only [r, h, ↓reduceIte, Matrix.col_apply, submatrix_apply, Function.comp_apply,
-        id_eq, e, besselFrame_last, conjTranspose_apply, s.star_mem_iff] using
-        s.gram_mem (BesselIndex.z ϱ κ) x
-    | cast i =>
-      have hx : ((splitGram ϱ T)ᴴ).col (.inl i) = (splitGram ϱ T).col (.inl i) := by
-        funext x
-        rcases x with (a | a | a) <;> simp [Matrix.col_apply, eq_comm, Matrix.one_apply]
-        split_ifs <;> simp
-      simp only [r, e, h, col_submatrix_eq_comp, Function.comp_apply, Function.comp_id,
-        besselFrame_castSucc, hx, (Fin.castSucc_lt_last i).ne, ↓reduceIte]
-      simpa only [besselFrame_castSucc] using splitGram_besselFrame_castSucc_col_mem T s i
+      constructor <;> refine s.mem_vecsOfSize.mpr fun x ↦ ?_
+      · simpa [r, e, h] using s.gram_mem x (BesselIndex.z ϱ κ)
+      · simpa [r, e, h, s.star_mem_iff] using s.gram_mem (BesselIndex.z ϱ κ) x
+    | cast i => simpa [r, e, h, col_submatrix_eq_comp, (Fin.castSucc_lt_last i).ne] using
+        splitGram_besselFrame_castSucc_col_mem T s i
   have hsum : ∑ a, r a ≤ 1 := by
     classical
     unfold r
     simp only [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, Nat.cast_id, mul_one]
     exact Finset.card_le_one.mpr fun a ha b hb ↦ (Fin.castLE_injective hl)
       ((Finset.mem_filter.mp ha).2.trans (Finset.mem_filter.mp hb).2.symm)
-  have h := s.det_pairing_mem_of_bounded_representatives (le_refl l) (isUnit_splitGram ϱ hT)
-    g γ ξ η (F := F) (G := F) hP hQ (by rw [hselect]; exact hξ)
+  have h := s.det_submatrix_castLE_pairing_mem_of_bounded_representatives (le_refl l)
+    (isUnit_splitGram ϱ hT) g γ ξ η (F := F) (G := F) hP hQ (by rw [hselect]; exact hξ)
     (by rw [hselect]; exact hη) hu hv (r := r) (c := r)
-    (by simpa using hcol') (by simpa using hcol)
+    (by simpa using fun a ↦ (hcol a).2) (by simpa using fun a ↦ (hcol a).1)
   let M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A := (γ : GL (BesselIndex ϱ κ) A)
   have heq : Fᴴ * splitGram ϱ T * (M * F) =
       (frameGram T M).submatrix (Fin.castLE hl) (Fin.castLE hl) := calc
