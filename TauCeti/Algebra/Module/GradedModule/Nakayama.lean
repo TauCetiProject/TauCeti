@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Algebra.Module.GradedModule.Generated
+import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
 # Graded Nakayama and detection of generating degrees
@@ -57,24 +58,11 @@ over `A` has grading bounded below: all homogeneous pieces strictly below some d
 theorem exists_piece_eq_bot_of_lt_of_moduleFinite [Module.Finite A M]
     (h𝒜 : ∀ i < 0, 𝒜 i = ⊥) :
     ∃ b : ℤ, ∀ p < b, G.piece p = ⊥ := by
-  classical
-  obtain ⟨s, hs, hspan⟩ := G.exists_finset_span_eq_top A
-  choose d hd using fun x : s ↦ hs x x.property
-  obtain ⟨b, hb⟩ := (Set.finite_range d).bddBelow
-  refine ⟨b, fun p hp ↦ (Submodule.eq_bot_iff _).mpr fun y hy ↦ ?_⟩
-  have hmem : y ∈ Submodule.span A (s : Set M) := hspan ▸ Submodule.mem_top
-  obtain ⟨n, c, g, rfl⟩ := Submodule.mem_span_set'.mp hmem
-  rw [← decompose_of_mem_same G.piece hy, decompose_sum,
-    DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum]
-  refine Finset.sum_eq_zero fun i _ ↦ ?_
-  have hgi : (g i : M) ∈ G.piece (d (g i)) := hd (g i)
-  have h := _root_.DirectSum.coe_decompose_smul_add_of_right_mem 𝒜 G.piece hgi
-    (a := c i) (i := p - d (g i))
-  rw [sub_add_cancel] at h
-  have hbi : b ≤ d (g i) := hb ⟨g i, rfl⟩
-  have h0 : (decompose 𝒜 (c i) (p - d (g i)) : A) = 0 :=
-    (Submodule.eq_bot_iff _).mp (h𝒜 _ (by omega)) _ (decompose 𝒜 (c i) _).property
-  rw [h, h0, zero_smul]
+  obtain ⟨b, hb⟩ := GradedModule.exists_forall_lt_forall_mem_piece_eq_zero 𝒜 G.piece id
+    (fun i hi ↦ (Submodule.eq_bot_iff _).mp (h𝒜 i hi)) fun i j a ha x hx ↦ by
+      rw [id_eq, add_comm]
+      exact SetLike.GradedSMul.smul_mem ha hx
+  exact ⟨b, fun p hp ↦ (Submodule.eq_bot_iff _).mpr (hb p hp)⟩
 
 end Semiring
 
