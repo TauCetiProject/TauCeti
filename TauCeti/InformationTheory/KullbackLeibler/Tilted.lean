@@ -8,6 +8,8 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
 
+import TauCeti.InformationTheory.KullbackLeibler.Basic
+
 /-!
 # Relative entropy against an exponentially tilted reference
 
@@ -31,8 +33,6 @@ divided by the temperature and `ν` is the product of the two marginals.
 
 ## Main statements
 
-* `TauCeti.integrable_llr_of_ae_le`: for finite measures `μ ≪ ν`, the log-likelihood ratio
-  `llr μ ν` is `μ`-integrable as soon as it is bounded above by a `μ`-integrable function.
 * `TauCeti.klDiv_tilted_neg_add_ofReal_neg_log`: the change-of-reference identity
   `klDiv μ (ν.tilted (-f)) + ENNReal.ofReal (-log Z) = ∫⁻ x, ENNReal.ofReal (f x) ∂μ + klDiv μ ν`.
 
@@ -49,19 +49,7 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {f g : α → ℝ}
-
-/-- For finite measures `μ ≪ ν`, an integrable upper bound on the log-likelihood ratio
-`llr μ ν` makes it integrable. Its negative part needs no hypothesis: `log t ≥ 1 - t⁻¹` bounds it
-below by `1 - dν/dμ`, which is `μ`-integrable since `ν` is finite. -/
-theorem integrable_llr_of_ae_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμν : μ ≪ ν)
-    (hg : Integrable g μ) (h : ∀ᵐ x ∂μ, llr μ ν x ≤ g x) : Integrable (llr μ ν) μ := by
-  refine integrable_of_le_of_le (measurable_llr μ ν).aestronglyMeasurable ?_ h
-    ((integrable_const 1).sub (Measure.integrable_toReal_rnDeriv (μ := ν) (ν := μ))) hg
-  filter_upwards [Measure.inv_rnDeriv hμν, Measure.rnDeriv_pos hμν,
-    hμν.ae_le (Measure.rnDeriv_lt_top μ ν)] with x hx hpos hlt
-  rw [Pi.sub_apply, ← hx, Pi.inv_apply, ENNReal.toReal_inv]
-  exact one_sub_inv_le_log_of_pos (ENNReal.toReal_pos hpos.ne' hlt.ne)
+variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {f : α → ℝ}
 
 /-- **Change of reference to a Gibbs measure.** For probability measures `μ` and `ν` and a
 nonnegative potential `f`, the relative entropy of `μ` against the Gibbs measure
