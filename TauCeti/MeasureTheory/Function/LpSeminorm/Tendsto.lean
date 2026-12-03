@@ -127,9 +127,9 @@ theorem tendsto_eLpNorm_top_sub_of_continuousAt_of_norm_sub_le {X α E : Type*}
   filter_upwards [ae_restrict_mem hS] with z hz
   rw [eNorm_one, mul_one, Pi.sub_apply, ← eDist_eq_eNorm_sub]
   by_cases hzK : z ∈ K
-  · exact (edist_lt_coe.2 (by simpa [nndist_comm] using hν z hzK)).le
+  · exact (edist_lt_coe.2 (by simpa [nnDist_comm] using hν z hzK)).le
   · refine edist_le_coe.2 ?_
-    rw [← NNReal.coe_le_coe, coe_nndist, dist_eq_norm]
+    rw [← NNReal.coe_le_coe, coe_nnDist, dist_eq_norm]
     exact hνK z hz hzK
 
 /-- **`L^∞` continuity of a family modified on a compact set.** Let `M ν` be fields on a

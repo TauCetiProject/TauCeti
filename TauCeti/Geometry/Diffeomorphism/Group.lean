@@ -36,6 +36,8 @@ topological group (`Diffeomorph.isTopologicalGroup`, in
   group `Equiv.Perm M`, which is injective.
 * `Diffeomorph.toHomeomorphHom`: the forgetful group homomorphism to the underlying
   homeomorphism group, which is injective.
+* `TauCeti.Diff.ofLE`: the forgetful group homomorphism `Diff I M n →* Diff I M m` for `m ≤ n`,
+  which is injective.
 
 ## Main results
 
@@ -266,5 +268,31 @@ namespace TauCeti
 under composition. With `n = ∞` this is the group underlying the diffeomorphism group `Diff(M)`. -/
 abbrev Diff (I : ModelWithCorners 𝕜 E H) (M : Type*) [TopologicalSpace M] [ChartedSpace H M]
     (n : ℕ∞ω) : Type _ := M ≃ₘ^n⟮I, I⟯ M
+
+/-- The forgetful group homomorphism from `Cⁿ` to `Cᵐ` self-diffeomorphisms, for `m ≤ n`. -/
+def Diff.ofLE {m : ℕ∞ω} (hmn : m ≤ n) : Diff I M n →* Diff I M m where
+  toFun f := ⟨f.toEquiv, f.contMDiff.of_le hmn, f.symm.contMDiff.of_le hmn⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+/-- The forgetful homomorphism does not change the underlying map. -/
+@[simp] theorem Diff.coe_ofLE {m : ℕ∞ω} (hmn : m ≤ n) (f : Diff I M n) :
+    ⇑(Diff.ofLE hmn f) = f := (rfl)
+
+/-- The forgetful homomorphism does not change the underlying inverse map. -/
+@[simp] theorem Diff.coe_ofLE_symm {m : ℕ∞ω} (hmn : m ≤ n) (f : Diff I M n) :
+    ⇑(Diff.ofLE hmn f).symm = f.symm := (rfl)
+
+/-- The forgetful homomorphisms are injective. -/
+theorem Diff.ofLE_injective {m : ℕ∞ω} (hmn : m ≤ n) :
+    Function.Injective (Diff.ofLE (I := I) (M := M) hmn) :=
+  fun _ _ h ↦ Diffeomorph.ext fun x ↦ by simpa using DFunLike.congr_fun h x
+
+/-- Forgetting to the same smoothness level is the identity. -/
+@[simp] theorem Diff.ofLE_rfl : Diff.ofLE (I := I) (M := M) (le_refl n) = MonoidHom.id _ := (rfl)
+
+/-- Forgetting smoothness in two steps is forgetting it in one. -/
+@[simp] theorem Diff.ofLE_ofLE {l m : ℕ∞ω} (hlm : l ≤ m) (hmn : m ≤ n) (f : Diff I M n) :
+    Diff.ofLE hlm (Diff.ofLE hmn f) = Diff.ofLE (hlm.trans hmn) f := (rfl)
 
 end TauCeti

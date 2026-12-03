@@ -96,7 +96,7 @@ private theorem exists_mvBinomialPolynomialBasis (σ : Type*) :
   let v := fun n : σ →₀ ℕ => n.prod (fun i k => Ring.choose (X i : MvPolynomial σ K) k)
   -- Each finite family is contained in a finite-variable polynomial ring.
   have hli : LinearIndependent K v := by
-    apply linearIndependent_iff_finset_linearIndependent.mpr
+    apply linearIndependent_iff_linearIndepOn_finset.mpr
     intro t
     let s := t.biUnion Finsupp.support
     have hs (n : t) : n.val.support ⊆ s :=
@@ -117,6 +117,7 @@ private theorem exists_mvBinomialPolynomialBasis (σ : Type*) :
       funext n
       simp only [Function.comp_apply, f, AlgHom.toLinearMap_apply, hb]
       exact prod_ringChoose_X_eq_rename K s n.val (hs n)
+    change LinearIndependent K (v ∘ (Subtype.val : t → σ →₀ ℕ))
     rw [heq]
     exact (b.linearIndependent.map' f
       (LinearMap.ker_eq_bot.mpr (rename_injective _ Subtype.val_injective))).comp _ hinj

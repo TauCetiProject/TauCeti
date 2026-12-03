@@ -329,11 +329,8 @@ private noncomputable def cutTerm {k n : ℕ} (φ : X → Y → M) (z : X) (y' :
 /-- A cut of the inputs with a decreasing step contributes nothing. -/
 private theorem cutTerm_eq_zero {k n : ℕ} (φ : X → Y → M) (z : X) (y' : Y)
     {c : Fin (k + 1) → Fin (n + 1)} (hc : ¬ Monotone c) : P.cutTerm Γ Mm φ z y' c = 0 := by
-  obtain ⟨t, ht⟩ : ∃ t : Fin k, c t.succ < c t.castSucc := by
-    by_contra! h
-    exact hc (Fin.monotone_iff_le_succ.mpr h)
   refine Finset.sum_eq_zero fun x _ => ?_
-  rw [((Mm.matrix Y).act k).map_coord_zero t (P.blockMatrix_apply_of_lt _ ht),
+  rw [P.apply_blockMatrix_eq_zero_of_not_monotone _ ((Mm.matrix Y).act k) hc,
     LinearMap.zero_apply, Pi.zero_apply]
 
 /-- The contribution of the cut at the partial sums of `j` is the operation of the matrix module
