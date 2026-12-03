@@ -19,6 +19,9 @@ In addition, a natural number `n` that has a Hölder conjugate exponent satisfie
 Hölder conjugate exponents are greater than one (`Real.HolderConjugate.two_le_of_natCast`,
 `NNReal.HolderConjugate.two_le_of_natCast`). This is how the dimension bound `2 ≤ n` is read off
 the Sobolev exponent `n / (n - 1)` of the Gagliardo–Nirenberg–Sobolev inequality.
+
+Finally, an exponent `p` in `ℝ≥0∞` with `1 / 2 < 1 / p < 1` has `1 < p` and Hölder conjugate
+exponent `2 < q` (`ENNReal.one_lt_toNNReal_and_two_lt_conjExponent`).
 -/
 
 public section
@@ -57,3 +60,20 @@ theorem Real.HolderConjugate.two_le_of_natCast {n : ℕ} {q : ℝ}
 theorem NNReal.HolderConjugate.two_le_of_natCast {n : ℕ} {q : ℝ≥0}
     (h : (n : ℝ≥0).HolderConjugate q) : 2 ≤ n := by
   exact_mod_cast h.lt
+
+/-- An exponent `p` in `ℝ≥0∞` with `1 / 2 < 1 / p < 1` has `1 < p` and Hölder conjugate exponent
+`2 < q`. -/
+theorem ENNReal.one_lt_toNNReal_and_two_lt_conjExponent {p : ℝ≥0∞} (hp₁ : 2⁻¹ < p.toReal⁻¹)
+    (hp₂ : p.toReal⁻¹ < 1) : 1 < p.toNNReal ∧ 2 < p.toNNReal.conjExponent := by
+  have hp₀ : 1 < p.toNNReal := by
+    have hpos : 0 < p.toReal⁻¹ := (by norm_num : (0 : ℝ) < 2⁻¹).trans hp₁
+    rw [← NNReal.coe_lt_coe, ENNReal.coe_toNNReal_eq_toReal]
+    simpa using (inv_lt_inv₀ (inv_pos.mp hpos) one_pos).mp (by simpa using hp₂)
+  have hconj := NNReal.HolderConjugate.conjExponent hp₀
+  have hq_inv : ((p.toNNReal.conjExponent : ℝ≥0) : ℝ)⁻¹ = 1 - p.toReal⁻¹ := by
+    have h' := congrArg (fun x : ℝ≥0 ↦ (x : ℝ)) hconj.inv_add_inv_eq_one
+    push_cast at h'
+    linarith
+  have hq_pos : (0 : ℝ) < (p.toNNReal.conjExponent : ℝ) := by exact_mod_cast hconj.symm.pos
+  have : ((p.toNNReal.conjExponent : ℝ≥0) : ℝ)⁻¹ < 2⁻¹ := by rw [hq_inv]; linarith
+  exact ⟨hp₀, by exact_mod_cast (inv_lt_inv₀ hq_pos (by norm_num)).mp this⟩

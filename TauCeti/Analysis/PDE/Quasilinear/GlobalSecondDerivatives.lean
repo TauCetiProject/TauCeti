@@ -25,8 +25,9 @@ Let `0 < α < 1`, let `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{2,α}`
 
 whose coefficient matrix depends on the solution. The boundary condition means `u - g ∈ H¹₀(Ω)`
 for some `g ∈ H¹(Ω)` representing `φ`. Suppose that on `closure Ω` every `A(·, s)` is
-uniformly elliptic with constants `λ, Λ`, `α`-Hölder in `x` uniformly in `s` and Lipschitz in `s`
-uniformly in `x`; that the entries of `A` are `C¹` in `(x, s)` on `Ω × ℝ`, with derivatives that are
+uniformly elliptic with constants `λ, Λ`, and that on each bounded range `s ∈ [-M, M]` the field `A`
+is `α`-Hölder in `x` uniformly in `s` and Lipschitz in `s` uniformly in `x`, with constants
+depending on `M`; that the entries of `A` are `C¹` in `(x, s)` on `Ω × ℝ`, with derivatives that are
 `α`-Hölder on `Ω × [-M, M]` for every `M`; that `f` is `α`-Hölder on `Ω`; and that the vector field
 `G` has a weak divergence which is `α`-Hölder on `Ω`, as every `G` of class `C^{1,α}` on `Ω` does.
 This file proves that every weak solution `u ∈ H¹(Ω)` agrees almost everywhere on `Ω` with an
@@ -131,13 +132,14 @@ a field `h` that is `α`-Hölder on `Ω`. -/
 private theorem exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
-    (hα1 : α < 1) {lam Lam : ℝ} {Kx L : ℝ≥0}
+    (hα1 : α < 1) {lam Lam : ℝ}
     (hA : ∀ s, UniformlyEllipticOn (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
       (fun x => A x s) lam Lam)
-    (hAx : ∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
-      (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
-    (hAs : ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      LipschitzWith L fun s => matrixBilinearForm (A x s))
+    (hAx : ∀ M : ℝ, ∃ Kx : ℝ≥0, ∀ s ∈ Icc (-M) M,
+      HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
+    (hAs : ∀ M : ℝ, ∃ L : ℝ≥0, ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M))
     {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Kf : ℝ≥0} (hf : HolderOnWith Kf α f Ω)
     (φ : CkHolderSpaceOn 2 α Ω ℝ) {u g : W1p volume Ω 2}
     (hug : u - g ∈ w1p0Submodule volume Ω 2)
@@ -184,14 +186,15 @@ private theorem exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt
   exact ⟨v, h, M₀, Kv, C, huv, hvC, hder,
     fun x hx => by simpa using hM₀ _ (mem_image_of_mem _ (hΩΩ hx)), hvL, hhH.mono hΩΩ⟩
 
-/-- **Global `C^{2,α}` regularity for quasilinear divergence-form equations with `C^{2,α}`
-boundary values.** Let `0 < α < 1`, let `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{2,α}` boundary,
-and let `A(x, s)` be a field of matrices which, on `closure Ω`, is uniformly elliptic with constants
-`λ, Λ` in `x` for every `s`, `α`-Hölder in `x` with a constant independent of `s`, and Lipschitz in
-`s` with a constant independent of `x`. Suppose that the entries of `A` are `C¹` in `(x, s)` on
-`Ω × ℝ`, with derivatives `α`-Hölder on `Ω × [-M, M]` for every `M`, let `f` be `α`-Hölder on `Ω`,
-let the vector field `G` have a weak divergence `d` on `Ω` which is `α`-Hölder on `Ω`, and let
-`φ ∈ C^{2,α}(Ω)` be represented by `g ∈ H¹(Ω)`. If `u ∈ H¹(Ω)` is a weak solution of
+/-- **Global `C^{2,α}` regularity for quasilinear divergence-form equations with `C^{2,α}` boundary
+values.** Let `0 < α < 1`, let `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{2,α}` boundary, and let
+`A(x, s)` be a field of matrices which, on `closure Ω`, is uniformly elliptic with constants `λ, Λ`
+in `x` for every `s` and, for every `M`, `α`-Hölder in `x` with a constant independent of
+`s ∈ [-M, M]` and Lipschitz in `s ∈ [-M, M]` with a constant independent of `x`. Suppose that the
+entries of `A` are `C¹` in `(x, s)` on `Ω × ℝ`, with derivatives `α`-Hölder on `Ω × [-M, M]` for
+every `M`, let `f` be `α`-Hölder on `Ω`, let the vector field `G` have a weak divergence `d` on `Ω`
+which is `α`-Hölder on `Ω`, and let `φ ∈ C^{2,α}(Ω)` be represented by `g ∈ H¹(Ω)`. If `u ∈ H¹(Ω)`
+is a weak solution of
 
 `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`, `u = φ` on `∂Ω`,
 
@@ -202,13 +205,14 @@ function `ψ`, then `u` agrees almost everywhere on `Ω` with an element `v` of 
 theorem exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
-    (hα1 : α < 1) {lam Lam : ℝ} {Kx L : ℝ≥0}
+    (hα1 : α < 1) {lam Lam : ℝ}
     (hA : ∀ s, UniformlyEllipticOn (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
       (fun x => A x s) lam Lam)
-    (hAx : ∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
-      (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
-    (hAs : ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      LipschitzWith L fun s => matrixBilinearForm (A x s))
+    (hAx : ∀ M : ℝ, ∃ Kx : ℝ≥0, ∀ s ∈ Icc (-M) M,
+      HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
+    (hAs : ∀ M : ℝ, ∃ L : ℝ≥0, ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M))
     (hAC : ∀ i j, ContDiffOn ℝ 1 (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
       ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ univ))
     (hdA : ∀ M : ℝ, ∃ K : ℝ≥0, ∀ i j, HolderOnWith K α
@@ -252,11 +256,12 @@ theorem exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasil
 
 /-- **Global `C^{2,α}` regularity for quasilinear divergence-form equations.** Let `0 < α < 1`, let
 `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{2,α}` boundary, and let `A(x, s)` be a field of matrices
-which, on `closure Ω`, is uniformly elliptic with constants `λ, Λ` in `x` for every `s`, `α`-Hölder
-in `x` with a constant independent of `s`, and Lipschitz in `s` with a constant independent of `x`.
-Suppose that the entries of `A` are `C¹` in `(x, s)` on `Ω × ℝ`, with derivatives `α`-Hölder on
-`Ω × [-M, M]` for every `M`, let `f` be `α`-Hölder on `Ω`, and let the vector field `G` have a weak
-divergence `g` on `Ω` which is `α`-Hölder on `Ω`. If `u ∈ H¹₀(Ω)` is a weak solution of
+which, on `closure Ω`, is uniformly elliptic with constants `λ, Λ` in `x` for every `s` and, for
+every `M`, `α`-Hölder in `x` with a constant independent of `s ∈ [-M, M]` and Lipschitz in
+`s ∈ [-M, M]` with a constant independent of `x`. Suppose that the entries of `A` are `C¹` in
+`(x, s)` on `Ω × ℝ`, with derivatives `α`-Hölder on `Ω × [-M, M]` for every `M`, let `f` be
+`α`-Hölder on `Ω`, and let the vector field `G` have a weak divergence `g` on `Ω` which is
+`α`-Hölder on `Ω`. If `u ∈ H¹₀(Ω)` is a weak solution of
 
 `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`, `u = 0` on `∂Ω`,
 
@@ -268,13 +273,14 @@ equation is `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f`. -/
 theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
-    (hα1 : α < 1) {lam Lam : ℝ} {Kx L : ℝ≥0}
+    (hα1 : α < 1) {lam Lam : ℝ}
     (hA : ∀ s, UniformlyEllipticOn (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
       (fun x => A x s) lam Lam)
-    (hAx : ∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
-      (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
-    (hAs : ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      LipschitzWith L fun s => matrixBilinearForm (A x s))
+    (hAx : ∀ M : ℝ, ∃ Kx : ℝ≥0, ∀ s ∈ Icc (-M) M,
+      HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
+    (hAs : ∀ M : ℝ, ∃ L : ℝ≥0, ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M))
     (hAC : ∀ i j, ContDiffOn ℝ 1 (fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
       ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ univ))
     (hdA : ∀ M : ℝ, ∃ K : ℝ≥0, ∀ i j, HolderOnWith K α

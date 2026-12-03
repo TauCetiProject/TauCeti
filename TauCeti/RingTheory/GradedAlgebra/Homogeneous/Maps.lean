@@ -155,7 +155,8 @@ variable {S} {B : Type*} [CommSemiring B] [Algebra R B] [Algebra S B] [IsScalarT
 `f` over the coefficient extension `R → S`. It is the graded ring homomorphism underlying
 `GradedAlgHom.liftEquiv`, applied to `f` as a graded `R`-algebra homomorphism. -/
 noncomputable def baseChangeLift : (fun n ↦ (𝒜 n).baseChange S) →+*ᵍ ℬ :=
-  (GradedAlgHom.liftEquiv 𝒜 ℬ ⟨⟨f.toRingHom, hfR⟩, f.map_mem⟩).toGradedRingHom
+  (GradedAlgHom.liftEquiv 𝒜 ℬ
+    ⟨{ toRingHom := f.toRingHom, commutes' := hfR }, f.map_mem⟩).toGradedRingHom
 
 /-- The graded comparison map sends a pure tensor `s ⊗ a` to `s • f a`
 (`GradedAlgHom.liftEquiv_tmul`). -/
@@ -174,7 +175,7 @@ variable {𝒜 f hfR} in
 /-- If `f` exhibits `B` as the base change of `A`, the graded comparison map `S ⊗[R] A → B` is
 bijective. -/
 theorem bijective_baseChangeLift
-    (hf : IsBaseChange S (AlgHom.mk f.toRingHom hfR).toLinearMap) :
+    (hf : IsBaseChange S ({ toRingHom := f.toRingHom, commutes' := hfR } : A →ₐ[R] B).toLinearMap) :
     Function.Bijective (baseChangeLift 𝒜 f hfR) := by
   have h : ⇑(baseChangeLift 𝒜 f hfR) = hf.equiv := by
     funext x
@@ -184,7 +185,8 @@ theorem bijective_baseChangeLift
   rw [h]
   exact hf.equiv.bijective
 
-variable (hf : IsBaseChange S (AlgHom.mk f.toRingHom hfR).toLinearMap)
+variable
+  (hf : IsBaseChange S ({ toRingHom := f.toRingHom, commutes' := hfR } : A →ₐ[R] B).toLinearMap)
 
 /-- The inverse of the graded comparison map `S ⊗[R] A → B` of a graded ring homomorphism
 exhibiting `B` as the base change of `A`, which is graded as well. -/
@@ -248,7 +250,7 @@ variable {S} {B : Type*} [CommSemiring B] [Algebra R B] [Algebra S B] [IsScalarT
 /-- If a graded ring homomorphism `f : 𝒜 →+*ᵍ ℬ` over `R → S` exhibits `B` as the base change
 `S ⊗[R] A`, then `ℬ₊ ≤ 𝒜₊.map f`, so that `f` induces a morphism `Proj ℬ ⟶ Proj 𝒜`. -/
 theorem irrelevant_le_map_of_isBaseChange
-    (hf : IsBaseChange S (AlgHom.mk f.toRingHom hfR).toLinearMap) :
+    (hf : IsBaseChange S ({ toRingHom := f.toRingHom, commutes' := hfR } : A →ₐ[R] B).toLinearMap) :
     irrelevant ℬ ≤ (irrelevant 𝒜).map f := by
   rw [← baseChangeLift_comp_baseChangeMap 𝒜 f hfR]
   exact irrelevant_le_map_comp (irrelevant_le_map_baseChangeMap S 𝒜)

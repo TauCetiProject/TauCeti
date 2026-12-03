@@ -297,7 +297,7 @@ theorem mk_surjective : Function.Surjective (mk ω c : RawCap γ → SphericalCa
 @[elab_as_elim]
 theorem induction_on {motive : SphericalCapClass ω c γ → Prop} (q : SphericalCapClass ω c γ)
     (h : ∀ D, motive (mk ω c D)) : motive q :=
-  Quotient.inductionOn' q h
+  Quotient.inductionOn q h
 
 /-- Two raw caps of a contractible loop have the same cap class exactly when the sphere by which
 they differ has zero area and zero first Chern number. -/

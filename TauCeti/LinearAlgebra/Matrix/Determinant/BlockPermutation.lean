@@ -42,7 +42,7 @@ theorem det_toSquareBlockProp_eq_zero_of_block_maps_out
     (M : Matrix n n R) (b : n → α) (f : α → α)
     (hsupport : ∀ i j, b i ≠ f (b j) → M i j = 0)
     (p : α → Prop) [DecidablePred p] (j : n) (hj : p (b j)) (hfj : ¬p (f (b j))) :
-    (M.toSquareBlockProp fun i => p (b i)).det = 0 := by
+    (M.toBlock (fun i => p (b i)) (fun i => p (b i))).det = 0 := by
   apply det_eq_zero_of_column_eq_zero ⟨j, hj⟩
   intro i
   exact hsupport i j fun h => hfj (h ▸ i.property)
@@ -52,7 +52,7 @@ occurring label to a label no larger than itself. -/
 theorem apply_le_of_det_toSquareBlockProp_le_ne_zero [Preorder α] [DecidableLE α]
     (M : Matrix n n R) (b : n → α) (f : α → α)
     (hsupport : ∀ i j, b i ≠ f (b j) → M i j = 0)
-    (hminor : ∀ a, (M.toSquareBlockProp fun i => b i ≤ a).det ≠ 0) (j : n) :
+    (hminor : ∀ a, (M.toBlock (fun i => b i ≤ a) (fun i => b i ≤ a)).det ≠ 0) (j : n) :
     f (b j) ≤ b j := by
   by_contra hj
   exact hminor (b j) (det_toSquareBlockProp_eq_zero_of_block_maps_out M b f hsupport
@@ -65,7 +65,7 @@ nonzero. The blocks may have arbitrary sizes and arbitrary internal matrices. -/
 theorem eq_one_of_det_toSquareBlockProp_le_ne_zero
     (M : Matrix n n R) (b : n → α) (hb : Function.Surjective b) (σ : Equiv.Perm α)
     (hsupport : ∀ i j, b i ≠ σ (b j) → M i j = 0)
-    (hminor : ∀ a, (M.toSquareBlockProp fun i => b i ≤ a).det ≠ 0) :
+    (hminor : ∀ a, (M.toBlock (fun i => b i ≤ a) (fun i => b i ≤ a)).det ≠ 0) :
     σ = 1 := by
   have : Finite α := Finite.of_surjective b hb
   have hle (a : α) : σ a ≤ a := by
@@ -83,7 +83,7 @@ all leading block minors are units if and only if the block permutation is trivi
 theorem isUnit_det_toSquareBlockProp_le_iff_eq_one [Nontrivial R]
     (M : Matrix n n R) (hM : IsUnit M.det) (b : n → α) (hb : Function.Surjective b)
     (σ : Equiv.Perm α) (hsupport : ∀ i j, b i ≠ σ (b j) → M i j = 0) :
-    (∀ a, IsUnit (M.toSquareBlockProp fun i => b i ≤ a).det) ↔ σ = 1 := by
+    (∀ a, IsUnit (M.toBlock (fun i => b i ≤ a) (fun i => b i ≤ a)).det) ↔ σ = 1 := by
   refine ⟨fun h => eq_one_of_det_toSquareBlockProp_le_ne_zero M b hb σ hsupport
     (fun a => (h a).ne_zero), ?_⟩
   rintro rfl a
@@ -101,7 +101,8 @@ theorem eqOn_range_of_det_toSquareBlockProp_le_ne_zero {W : Type*}
     (M : Matrix n n R) (wt : n → W) (f : W → W)
     (hf : Set.InjOn f (Set.range wt)) (r : Set.range wt ≃ α)
     (hsupport : ∀ i j, wt i ≠ f (wt j) → M i j = 0)
-    (hminor : ∀ a, (M.toSquareBlockProp fun i => r ⟨wt i, Set.mem_range_self i⟩ ≤ a).det ≠ 0) :
+    (hminor : ∀ a, (M.toBlock (fun i => r ⟨wt i, Set.mem_range_self i⟩ ≤ a)
+      (fun i => r ⟨wt i, Set.mem_range_self i⟩ ≤ a)).det ≠ 0) :
     Set.EqOn f id (Set.range wt) := by
   classical
   have hstable : Set.MapsTo f (Set.range wt) (Set.range wt) := by
@@ -139,7 +140,8 @@ theorem isUnit_det_toSquareBlockProp_le_iff_eqOn_range [Nontrivial R] {W : Type*
     (M : Matrix n n R) (hM : IsUnit M.det) (wt : n → W) (f : W → W)
     (hf : Set.InjOn f (Set.range wt)) (r : Set.range wt ≃ α)
     (hsupport : ∀ i j, wt i ≠ f (wt j) → M i j = 0) :
-    (∀ a, IsUnit (M.toSquareBlockProp fun i => r ⟨wt i, Set.mem_range_self i⟩ ≤ a).det) ↔
+    (∀ a, IsUnit (M.toBlock (fun i => r ⟨wt i, Set.mem_range_self i⟩ ≤ a)
+      (fun i => r ⟨wt i, Set.mem_range_self i⟩ ≤ a)).det) ↔
       Set.EqOn f id (Set.range wt) := by
   refine ⟨fun h => eqOn_range_of_det_toSquareBlockProp_le_ne_zero M wt f hf r hsupport
     (fun a => (h a).ne_zero), ?_⟩

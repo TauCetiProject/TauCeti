@@ -326,6 +326,12 @@ theorem quantizeSchwartzValue_smul_left (c : ℂ) (a : E × E → V →L[ℂ] W)
     smul_comm (𝐞 _) c]
   exact integral_smul c _
 
+/-- The quantization of the negated coefficient is the negated quantization. -/
+@[simp]
+theorem quantizeSchwartzValue_neg_left (a : E × E → V →L[ℂ] W) (u : 𝓢(E, V)) (x : E) :
+    quantizeSchwartzValue (-a) u x = -quantizeSchwartzValue a u x := by
+  rw [← neg_one_smul ℂ a, quantizeSchwartzValue_smul_left, neg_one_smul]
+
 /-- Multiplying the coefficient by a function `ψ` of the position multiplies the quantization at
 `x` by `ψ x`: `Op(ψ(x) a) u (x) = ψ(x) Op(a) u (x)`. -/
 theorem quantizeSchwartzValue_comp_fst_smul_left (ψ : E → ℂ) (a : E × E → V →L[ℂ] W)
@@ -1243,8 +1249,7 @@ theorem quantizeSchwartzValue_smulLeftCLM_one_add_norm_sub_sq (a : Symbol n V W 
     (a.continuous_coefficient_slice x).aestronglyMeasurable hC,
     quantizeSchwartzValue_smulLeftCLM_norm_sub_sq, hsub,
     Symbol.quantizeSchwartzValue_coefficient_add a (-frequencyLaplacian a) u x, coefficient_neg,
-    ← neg_one_smul ℂ (frequencyLaplacian a).coefficient, quantizeSchwartzValue_smul_left,
-    neg_one_smul]
+    quantizeSchwartzValue_neg_left]
 
 /-- **Trading `(1 - Δ_ξ) ^ N` against `(1 + ‖x - y‖²) ^ (-N)`.** At `x`, `Op(a) u (x)` equals
 `Op((1 - Δ_ξ) ^ N a)` applied to `y ↦ (1 + ‖x - y‖²) ^ (-N) u(y)`. -/

@@ -280,7 +280,7 @@ theorem mvfderiv_cyclicAction_eq_zero_iff {S : ZMod N → Q × Q → ℝ} {q : Z
   · intro h
     refine ContinuousLinearMap.ext fun v : ZMod N → E ↦ ?_
     rw [mvfderiv_cyclicAction_apply hS]
-    refine (Finset.sum_eq_zero fun i _ ↦ ?_).trans (zero_apply v).symm
+    refine (Finset.sum_eq_zero fun i _ ↦ ?_).trans rfl
     -- Evaluate the matching equation at vertex `i` on the component `v_i`.
     exact (add_apply (mvfderiv I (fun x ↦ S i (x, q (i + 1))) (q i))
       (mvfderiv I (fun x ↦ S (i - 1) (q (i - 1), x)) (q i)) (v i)).symm.trans

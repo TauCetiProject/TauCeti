@@ -587,10 +587,10 @@ theorem prod_mul_measure_le_two_pow_mul_covolume [FiniteDimensional ℝ E] (L : 
     simp [Finset.prod_eq_zero (Finset.mem_univ i) hi]
   push Not at hgz
   have hKint : μ (interior K) = μ K := measure_interior_of_null_frontier (hK.addHaar_frontier μ)
-  rcases (interior K).eq_empty_or_nonempty with hempty | ⟨x₀, hx₀⟩
+  rcases (interior K).eq_empty_or_nonempty with hempty | hne
   · simp [← hKint, hempty]
   -- Otherwise `K` is a neighbourhood of `0`, being convex and symmetric.
-  have h0 : (0 : E) ∈ interior K := hK.zero_mem_interior_of_symmetric hKs ⟨x₀, hx₀⟩
+  have h0 : (0 : E) ∈ interior K := (hK.zero_mem_interior_iff_interior_nonempty hKs).2 hne
   -- The gap condition at index `0` makes `0` isolated in `L`, so `L` is discrete.
   have : DiscreteTopology L := by
     rcases Nat.eq_zero_or_pos n with rfl | hnpos
@@ -643,7 +643,8 @@ theorem prod_successiveMin_mul_measure_le_two_pow_mul_covolume (L : Submodule �
   rcases (interior (K : Set E)).eq_empty_or_nonempty with hK | hK
   · rw [← measure_interior_of_null_frontier (K.convex.addHaar_frontier μ), hK]
     simp
-  have hK₀ : (0 : E) ∈ interior (K : Set E) := K.convex.zero_mem_interior_of_symmetric hKs hK
+  have hK₀ : (0 : E) ∈ interior (K : Set E) :=
+    (K.convex.zero_mem_interior_iff_interior_nonempty hKs).2 hK
   obtain ⟨a, ha, haL⟩ := exists_linearIndependent_gauge_eq_successiveMin L hK₀
   exact prod_mul_measure_le_two_pow_mul_covolume L μ K.convex hKs rfl (fun i ↦ (haL i).1) ha
     (successiveMin_nonneg L K) fun j v hvL hv ↦ mem_span_image_Iio_of_gauge_lt_successiveMin hK₀ ha
@@ -700,7 +701,8 @@ theorem successiveMin_pow_mul_measureReal_le_two_pow_mul_covolume (L : Submodule
   rcases (interior (K : Set E)).eq_empty_or_nonempty with hK | hK
   · rw [measureReal_def, ← measure_interior_of_null_frontier (K.convex.addHaar_frontier μ), hK]
     simp
-  have hK₀ : (0 : E) ∈ interior (K : Set E) := K.convex.zero_mem_interior_of_symmetric hKs hK
+  have hK₀ : (0 : E) ∈ interior (K : Set E) :=
+    (K.convex.zero_mem_interior_iff_interior_nonempty hKs).2 hK
   gcongr
   rw [← Fin.prod_const]
   exact Finset.prod_le_prod₀ (fun _ _ ↦ successiveMin_nonneg L K _)

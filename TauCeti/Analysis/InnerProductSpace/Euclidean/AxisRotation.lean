@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.WithLp
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
@@ -30,6 +31,8 @@ The `Spinᶜ(3)` lift of these rotations is `TauCeti.axisSpinCLift`, in
 * `TauCeti.axisRotationAngle`: the angle `SO(2) → U(1)` of a rotation about the first axis.
 * `TauCeti.axisPlaneInclusion`: the plane `⟨e₁, e₂⟩` as the complex line `ℂ`,
   `w ↦ Re w e₁ + Im w e₂`.
+* `TauCeti.axisRotate w`: the map of `ℝ³` fixing `x₀` and multiplying `x₁ + i x₂` by the complex
+  number `w`, the rotation about the first axis by `w` when `‖w‖ = 1`.
 
 ## Main results
 
@@ -40,6 +43,12 @@ The `Spinᶜ(3)` lift of these rotations is `TauCeti.axisSpinCLift`, in
 * `TauCeti.range_axisPlaneInclusion`, `TauCeti.axisRotation_axisPlaneInclusion`: the image of
   `axisPlaneInclusion` is the plane orthogonal to `e₀`, on which a rotation about the first axis
   is multiplication by its angle.
+* `TauCeti.axisRotate_mul`, `TauCeti.norm_axisRotate`, `TauCeti.axisRotate_eq_self_iff`,
+  `TauCeti.contDiff_axisRotate`: the maps `axisRotate w` compose by multiplying the complex
+  numbers, preserve the norm when `‖w‖ = 1`, fix exactly the points whose `x₁ + i x₂` is fixed by
+  `w`, and depend smoothly on `(w, x)`.
+* `TauCeti.axisRotation_apply_eq_axisRotate`: a rotation about the first axis is `axisRotate` by
+  its angle.
 -/
 
 public section
@@ -294,5 +303,88 @@ theorem axisRotation_axisPlaneInclusion (g : axisRotationGroup) (w : ℂ) :
   · simp [axisRotation_apply_one]
   · simp [axisRotation_apply_two]
     ring
+
+/-! ### The map multiplying the plane `⟨e₁, e₂⟩` by a complex number -/
+
+/-- The map of `ℝ³` that fixes the coordinate `x₀` and multiplies the point `x₁ + i x₂` of the
+plane `⟨e₁, e₂⟩` by the complex number `w`. It is a rotation only when `‖w‖ = 1`: then it is the
+rotation about the first coordinate axis by `w`, which preserves norms (`TauCeti.norm_axisRotate`).
+-/
+def axisRotate (w : ℂ) (x : ℝ³) : ℝ³ :=
+  !₂[x 0, w.re * x 1 - w.im * x 2, w.im * x 1 + w.re * x 2]
+
+/-- The map `axisRotate w` fixes the coordinate `x₀`. -/
+@[simp]
+theorem axisRotate_apply_zero (w : ℂ) (x : ℝ³) : axisRotate w x 0 = x 0 := by
+  simp [axisRotate]
+
+/-- The coordinate `x₁` of `axisRotate w x` is the real part of `w (x₁ + i x₂)`. -/
+@[simp]
+theorem axisRotate_apply_one (w : ℂ) (x : ℝ³) :
+    axisRotate w x 1 = w.re * x 1 - w.im * x 2 := by
+  simp [axisRotate]
+
+/-- The coordinate `x₂` of `axisRotate w x` is the imaginary part of `w (x₁ + i x₂)`. -/
+@[simp]
+theorem axisRotate_apply_two (w : ℂ) (x : ℝ³) :
+    axisRotate w x 2 = w.im * x 1 + w.re * x 2 := by
+  simp [axisRotate]
+
+/-- The map `axisRotate 1` is the identity. -/
+@[simp]
+theorem axisRotate_one (x : ℝ³) : axisRotate 1 x = x := by
+  ext i
+  fin_cases i <;> simp
+
+/-- The maps `axisRotate w` compose by multiplying their complex numbers. -/
+theorem axisRotate_mul (w w' : ℂ) (x : ℝ³) :
+    axisRotate (w * w') x = axisRotate w (axisRotate w' x) := by
+  ext i
+  fin_cases i <;> simp <;> ring
+
+/-- A rotation by a unit complex number preserves the norm. -/
+theorem norm_axisRotate {w : ℂ} (hw : ‖w‖ = 1) (x : ℝ³) : ‖axisRotate w x‖ = ‖x‖ := by
+  have hw' : w.re ^ 2 + w.im ^ 2 = 1 := by
+    simpa [hw, Complex.normSq_apply, sq] using (Complex.sq_norm w).symm
+  simp only [EuclideanSpace.norm_eq, Fin.sum_univ_three, Real.norm_eq_abs, sq_abs,
+    axisRotate_apply_zero, axisRotate_apply_one, axisRotate_apply_two]
+  congr 1
+  linear_combination (x 1 ^ 2 + x 2 ^ 2) * hw'
+
+/-- The map `axisRotate w` fixes `x` exactly when `w` fixes the point `x₁ + i x₂`. -/
+theorem axisRotate_eq_self_iff {w : ℂ} {x : ℝ³} :
+    axisRotate w x = x ↔ w * ⟨x 1, x 2⟩ = ⟨x 1, x 2⟩ := by
+  rw [Complex.ext_iff]
+  simp only [Complex.mul_re, Complex.mul_im]
+  constructor
+  · intro h
+    exact ⟨(axisRotate_apply_one w x).symm.trans congr($h 1),
+      by linarith [(axisRotate_apply_two w x).symm.trans congr($h 2)]⟩
+  · rintro ⟨h₁, h₂⟩
+    ext i
+    fin_cases i <;> simp <;> linarith
+
+/-- The map `(w, x) ↦ axisRotate w x` is jointly smooth. -/
+theorem contDiff_axisRotate {n : WithTop ℕ∞} :
+    ContDiff ℝ n fun p : ℂ × ℝ³ ↦ axisRotate p.1 p.2 := by
+  refine contDiff_piLp' 2 fun i ↦ ?_
+  have hx (j : Fin 3) : ContDiff ℝ n fun p : ℂ × ℝ³ ↦ p.2 j :=
+    (contDiff_piLp_apply (p := 2)).comp contDiff_snd
+  have hre : ContDiff ℝ n fun p : ℂ × ℝ³ ↦ p.1.re := Complex.reCLM.contDiff.comp contDiff_fst
+  have him : ContDiff ℝ n fun p : ℂ × ℝ³ ↦ p.1.im := Complex.imCLM.contDiff.comp contDiff_fst
+  fin_cases i
+  · simpa using hx 0
+  · simpa using (hre.mul (hx 1)).sub (him.mul (hx 2))
+  · simpa using (him.mul (hx 1)).add (hre.mul (hx 2))
+
+/-- **A rotation about the first axis is the rotation by its angle**: `g v = axisRotate z v` for
+the angle `z = axisRotationAngle g`. -/
+theorem axisRotation_apply_eq_axisRotate (g : axisRotationGroup) (v : ℝ³) :
+    (g : ℝ³ →L[ℝ] ℝ³) v = axisRotate (axisRotationAngle g) v := by
+  ext i
+  fin_cases i
+  · simp
+  · simp [axisRotation_apply_one]
+  · simp [axisRotation_apply_two]
 
 end TauCeti
