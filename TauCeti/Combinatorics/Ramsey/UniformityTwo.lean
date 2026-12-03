@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Ramsey.Basic
 public import TauCeti.Combinatorics.Ramsey.Hypergraph
+public import TauCeti.Combinatorics.SimpleGraph.Basic
 
 /-!
 # Graph Ramsey numbers as hypergraph Ramsey numbers
@@ -33,34 +34,22 @@ variable {K : Type*} {f : K → ℕ} {n : ℕ}
 /-- The hypergraph Ramsey property at uniformity two is the graph Ramsey property, for any
 colour type and any demand, including zero and one. -/
 @[simp]
-theorem hypergraphRamseyProp_two_iff : HypergraphRamseyProp 2 f n ↔ RamseyProp f n := by
+theorem hypergraphRamseyProp_two_uniformity_iff : HypergraphRamseyProp 2 f n ↔ RamseyProp f n := by
   classical
   rw [hypergraphRamseyProp_iff_forall, ramseyProp_iff]
   constructor
   · intro h C
-    have hex (t : {t : Finset (Fin n) // #t = 2}) :
-        ∃ e : (⊤ : SimpleGraph (Fin n)).edgeSet, e.val.toFinset = t.val := by
-      obtain ⟨x, y, hxy, ht⟩ := card_eq_two.mp t.property
-      exact ⟨⟨s(x, y), hxy⟩, by simp [ht, Sym2.toFinset_mk_eq]⟩
-    choose e he using hex
-    obtain ⟨k, S, hS, hc⟩ := h (fun t ↦ C (e t))
+    obtain ⟨k, S, hS, hc⟩ := h (fun t ↦ C ((topEdgeSetEquivFinsetCardTwo (Fin n)).symm t))
     refine ⟨k, S, ⟨?_, hS⟩⟩
     intro x hx y hy hxy
     have hpair : #({x, y} : Finset (Fin n)) = 2 := card_pair hxy
-    have hedge : e ⟨{x, y}, hpair⟩ = ⟨s(x, y), hxy⟩ := by
-      apply Subtype.ext
-      apply Sym2.ext
-      intro a
-      rw [← Sym2.mem_toFinset, he]
-      simp
     apply (TopEdgeLabeling.labelGraph_adj x y).mpr
     refine ⟨hxy, ?_⟩
-    rw [EdgeLabeling.get_eq, ← hedge]
-    exact hc _ hpair (insert_subset hx (singleton_subset_iff.mpr hy))
+    rw [EdgeLabeling.get_eq]
+    simpa only [topEdgeSetEquivFinsetCardTwo_symm_apply_pair hxy] using
+      hc _ hpair (insert_subset hx (singleton_subset_iff.mpr hy))
   · intro h c
-    let C : TopEdgeLabeling (Fin n) K := fun e ↦ c ⟨e.val.toFinset,
-      Sym2.card_toFinset_of_not_isDiag _ ((⊤ : SimpleGraph (Fin n)).not_isDiag_of_mem_edgeSet
-        e.property)⟩
+    let C : TopEdgeLabeling (Fin n) K := fun e ↦ c (topEdgeSetEquivFinsetCardTwo (Fin n) e)
     obtain ⟨k, S, hS⟩ := h C
     refine ⟨k, S, hS.card_eq, ?_⟩
     intro t ht htS
@@ -68,13 +57,13 @@ theorem hypergraphRamseyProp_two_iff : HypergraphRamseyProp 2 f n ↔ RamseyProp
     obtain ⟨_, hk⟩ := (TopEdgeLabeling.labelGraph_adj x y).mp
       (hS.isClique (htS (by simp)) (htS (by simp)) hxy)
     rw [EdgeLabeling.get_eq] at hk
-    simpa only [C, Sym2.toFinset_mk_eq] using hk
+    simpa only [C, topEdgeSetEquivFinsetCardTwo_apply_mk] using hk
 
 /-- Uniformity-two hypergraph Ramsey numbers equal graph Ramsey numbers, without a finiteness
 assumption on the colours. -/
 @[simp]
-theorem hypergraphRamseyNumber_two (f : K → ℕ) :
+theorem hypergraphRamseyNumber_two_uniformity (f : K → ℕ) :
     hypergraphRamseyNumber 2 f = ramseyNumber f := by
-  simp only [hypergraphRamseyNumber_def, ramseyNumber_def, hypergraphRamseyProp_two_iff]
+  simp only [hypergraphRamseyNumber_def, ramseyNumber_def, hypergraphRamseyProp_two_uniformity_iff]
 
 end TauCeti
