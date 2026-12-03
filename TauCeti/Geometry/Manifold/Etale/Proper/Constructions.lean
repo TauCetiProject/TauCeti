@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Etale.Proper.Basic
 public import TauCeti.Geometry.Manifold.FullSubcategory
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
+public import TauCeti.Topology.CategoryTheory.Functor.Proper
 public import TauCeti.Topology.CategoryTheory.Groupoid.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
@@ -23,6 +24,21 @@ arrow charts along the homeomorphism between total arrows of the product and pai
 arrows. The resulting groupoids are proper étale. Proper étaleness also transfers along a functor
 whose object and total-arrow maps are diffeomorphisms. This also supplies the Lie groupoid
 structure on the source of that functor.
+
+Among Hausdorff étale Lie groupoids, proper étaleness is invariant under essential equivalences.
+If `F : D ⥤ C` is full and continuous on objects, the arrows of `D` carry the topology induced by
+`a ↦ (F a, a.left, a.right)`, and `C` is proper étale, then so is `D`
+(`CategoryTheory.Functor.isProperEtaleGroupoid_of_isInducing`). If `F : C ⥤ D` is full,
+continuous on arrows and essentially surjective with continuous local choices, and `C` is proper
+étale, then so is `D` (`CategoryTheory.Functor.isProperEtaleGroupoid_of_local_sections`).
+Applying the two in turn along a span `C ← E → D` of such functors between Hausdorff étale Lie
+groupoids carries proper étaleness from `C` to `E` and then to `D`. Étaleness is a hypothesis, not
+a conclusion: the pair groupoid of `ℝ` is equivalent to a point without being étale.
+
+## References
+
+* I. Moerdijk, *Orbifolds as groupoids: an introduction*, Section 2.
+* I. Moerdijk and J. Mrčun, *Introduction to foliations and Lie groupoids*, Chapter 5.
 -/
 
 public noncomputable section
@@ -202,5 +218,35 @@ theorem isProperEtaleGroupoid_of_diffeomorphisms
     exact (e₀.symm.toHomeomorph.prodCongr e₀.symm.toHomeomorph).isProperMap.comp
       ((IsProperEtaleGroupoid.isProperMap_source_target (I := I) (J := J)).comp
         e₁.toHomeomorph.isProperMap)
+
+include I J in
+/-- **Proper étaleness pulls back along a fully faithful functor.** An étale Lie groupoid `D` with
+Hausdorff arrows is proper étale if it has a full functor `F` to a proper étale Lie groupoid that is
+continuous on objects and induces the arrow topology of `D` from `a ↦ (F a, a.left, a.right)`. -/
+theorem isProperEtaleGroupoid_of_isInducing [IsLieGroupoid I' J' D] [T2Space (Quiver.Total D)]
+    (hs : IsLocalDiffeomorph J' I' ∞ (Quiver.Total.left : Quiver.Total D → D)) (F : D ⥤ C)
+    [F.Full] (hF : Continuous F.obj)
+    (hFi : IsInducing fun a : Quiver.Total D ↦ (F.toPrefunctor.mapTotal a, a.left, a.right)) :
+    IsProperEtaleGroupoid I' J' D where
+  isLocalDiffeomorph_source := hs
+  isProperMap_source_target := F.isProperMap_source_target_of_isInducing hF hFi
+    (IsProperEtaleGroupoid.isProperMap_source_target (I := I) (J := J))
+
+include I J in
+/-- **Proper étaleness descends along an essentially surjective full functor.** An étale Lie
+groupoid `D` with Hausdorff arrows is proper étale if it receives a full functor `F` from a proper
+étale Lie groupoid, continuous on arrows, such that near every object `y` of `D` one can choose an
+object `c y'` of `C` and an arrow `F (c y') ⟶ y'`, both continuous at `y`. -/
+theorem isProperEtaleGroupoid_of_local_sections [IsLieGroupoid I' J' D]
+    [T2Space (Quiver.Total D)]
+    (hs : IsLocalDiffeomorph J' I' ∞ (Quiver.Total.left : Quiver.Total D → D)) (F : C ⥤ D)
+    [F.Full] (hF : Continuous F.toPrefunctor.mapTotal)
+    (hsec : ∀ y : D, ∃ (c : D → C) (α : D → Quiver.Total D), ContinuousAt c y ∧
+      ContinuousAt α y ∧ ∀ᶠ y' in 𝓝 y, (α y').left = F.obj (c y') ∧ (α y').right = y') :
+    IsProperEtaleGroupoid I' J' D :=
+  let := IsLieGroupoid.isTopologicalGroupoid I' J' D
+  { isLocalDiffeomorph_source := hs
+    isProperMap_source_target := F.isProperMap_source_target_of_local_sections hF hsec
+      (IsProperEtaleGroupoid.isProperMap_source_target (I := I) (J := J)) }
 
 end CategoryTheory.Functor
