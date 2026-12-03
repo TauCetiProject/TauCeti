@@ -92,16 +92,36 @@ theorem HasWeakLineDerivOn.integral_fderiv_smul_eq_neg_integral_smul
     _ = η * C := by ring
     _ ≤ ε := by rw [div_mul_eq_mul_div, div_le_iff₀ (by linarith)]; nlinarith
 
-/-- Set-integral form of `TauCeti.HasWeakLineDerivOn.integral_fderiv_smul_eq_neg_integral_smul`. -/
+/-- Weak integration by parts over any set containing the topological support of the test
+function. The support is also contained in the open set where the weak derivative holds. -/
 theorem HasWeakLineDerivOn.setIntegral_fderiv_smul_eq_neg_setIntegral_smul
     (h : HasWeakLineDerivOn μ Ω u u' v) {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
-    (hφc : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω) :
-    ∫ x in Ω, fderiv ℝ φ x v • u x ∂μ = -∫ x in Ω, φ x • u' x ∂μ := by
+    (hφc : HasCompactSupport φ) (hφΩ : tsupport φ ⊆ Ω)
+    {s : Set E} (hφs : tsupport φ ⊆ s) :
+    ∫ x in s, fderiv ℝ φ x v • u x ∂μ = -∫ x in s, φ x • u' x ∂μ := by
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun _ hx => by
       rw [fderiv_of_notMem_tsupport ℝ (hx <| hφs ·)]; simp,
     setIntegral_eq_integral_of_forall_compl_eq_zero fun _ hx => by
       rw [image_eq_zero_of_notMem_tsupport (hx <| hφs ·), zero_smul],
-    h.integral_fderiv_smul_eq_neg_integral_smul hφ hφc hφs]
+    h.integral_fderiv_smul_eq_neg_integral_smul hφ hφc hφΩ]
+
+/-- The directional derivative of a compactly supported `C¹` test function times the
+weakly differentiable function is integrable. -/
+theorem HasWeakLineDerivOn.integrable_fderiv_smul
+    (h : HasWeakLineDerivOn μ Ω u u' v) {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
+    (hφc : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω) :
+    Integrable (fun x ↦ fderiv ℝ φ x v • u x) μ :=
+  h.locallyIntegrableOn.integrable_smul_left_of_hasCompactSupport
+    (((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const).continuousOn)
+    (hφc.fderiv_apply ℝ v) ((tsupport_fderiv_apply_subset ℝ v).trans hφs)
+
+/-- A compactly supported continuous scalar test function times the weak derivative is
+integrable. -/
+theorem HasWeakLineDerivOn.integrable_smul
+    (h : HasWeakLineDerivOn μ Ω u u' v) {φ : E → ℝ} (hφ : Continuous φ)
+    (hφc : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω) :
+    Integrable (fun x ↦ φ x • u' x) μ :=
+  h.locallyIntegrableOn_deriv.integrable_smul_left_of_hasCompactSupport hφ.continuousOn hφc hφs
 
 /-- Weak directional differentiability is equivalent to integration by parts against all `C¹`
 functions compactly supported in `Ω`. -/
@@ -145,24 +165,35 @@ theorem HasWeakLineDerivOn.integral_bilin_fderiv_eq_neg
         integral_congr_ae (.of_forall fun _ => by
           dsimp only; rw [hrepr]; exact Finset.sum_congr rfl fun i _ => by rw [hφd])
     _ = ∑ i, ∫ x, fderiv ℝ (φ i) x v • B (b i) (u x) ∂μ :=
-        integral_finsetSum _ fun i _ =>
-          (hw i).locallyIntegrableOn.integrable_smul_left_of_hasCompactSupport
-            (((hφ i).continuous_fderiv one_ne_zero).clm_apply continuous_const).continuousOn
-            ((hφc i).fderiv_apply ℝ v) ((tsupport_fderiv_apply_subset ℝ v).trans (hφs i))
-    _ = ∑ i, -∫ x, φ i x • B (b i) (u' x) ∂μ := Finset.sum_congr rfl fun i _ =>
+        integral_finsetSum _ fun i _ ↦ (hw i).integrable_fderiv_smul (hφ i) (hφc i) (hφs i)
+    _ = ∑ i, -∫ x, φ i x • B (b i) (u' x) ∂μ := Finset.sum_congr rfl fun i _ ↦
         (hw i).integral_fderiv_smul_eq_neg_integral_smul (hφ i) (hφc i) (hφs i)
     _ = -∫ x, B (ψ x) (u' x) ∂μ := by
-        rw [Finset.sum_neg_distrib, ← integral_finsetSum _ fun i _ =>
-          (hw i).locallyIntegrableOn_deriv.integrable_smul_left_of_hasCompactSupport
-            (hφ i).continuous.continuousOn (hφc i) (hφs i)]
+        rw [Finset.sum_neg_distrib,
+          ← integral_finsetSum _ fun i _ ↦
+            (hw i).integrable_smul (hφ i).continuous (hφc i) (hφs i)]
         congr 1; exact integral_congr_ae (.of_forall fun x => (hrepr (ψ x) (u' x)).symm)
 
-/-- Set-integral scalar-multiplication form of weak integration by parts against `C¹` functions. -/
+/-- Scalar weak integration by parts over a set containing the test function's support. -/
 theorem HasWeakLineDerivOn.setIntegral_fderiv_mul_eq_neg {u u' : E → ℝ}
     (h : HasWeakLineDerivOn μ Ω u u' v) {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
-    (hφc : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω) :
-    ∫ x in Ω, fderiv ℝ φ x v * u x ∂μ = -∫ x in Ω, φ x * u' x ∂μ := by
-  simpa only [smul_eq_mul] using h.setIntegral_fderiv_smul_eq_neg_setIntegral_smul hφ hφc hφs
+    (hφc : HasCompactSupport φ) (hφΩ : tsupport φ ⊆ Ω)
+    {s : Set E} (hφs : tsupport φ ⊆ s) :
+    ∫ x in s, fderiv ℝ φ x v * u x ∂μ = -∫ x in s, φ x * u' x ∂μ := by
+  simpa only [smul_eq_mul] using h.setIntegral_fderiv_smul_eq_neg_setIntegral_smul hφ hφc hφΩ hφs
+
+/-- The two scalar weak integration-by-parts integrands are integrable over any set
+containing the test function's support, and their integrals are negatives of each other. -/
+theorem HasWeakLineDerivOn.integrableOn_fderiv_mul_pair {u u' : E → ℝ}
+    (h : HasWeakLineDerivOn μ Ω u u' v) {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
+    (hφc : HasCompactSupport φ) (hφΩ : tsupport φ ⊆ Ω)
+    {s : Set E} (hφs : tsupport φ ⊆ s) :
+    IntegrableOn (fun x ↦ fderiv ℝ φ x v * u x) s μ ∧
+      IntegrableOn (fun x ↦ φ x * u' x) s μ ∧
+      ∫ x in s, fderiv ℝ φ x v * u x ∂μ = -∫ x in s, φ x * u' x ∂μ := by
+  refine ⟨?_, ?_, h.setIntegral_fderiv_mul_eq_neg hφ hφc hφΩ hφs⟩
+  · simpa only [smul_eq_mul] using (h.integrable_fderiv_smul hφ hφc hφΩ).integrableOn (s := s)
+  · simpa only [smul_eq_mul] using (h.integrable_smul hφ.continuous hφc hφΩ).integrableOn (s := s)
 
 /-- **Operator-valued weak integration by parts.** -/
 theorem HasWeakLineDerivOn.integral_fderiv_apply_eq_neg [FiniteDimensional ℝ F]
@@ -188,17 +219,18 @@ theorem HasWeakLineDerivOn.integral_fderiv_apply_eq_neg [FiniteDimensional ℝ F
     h.integral_bilin_fderiv_eq_neg (.id ℝ (F →L[ℝ] ℝ)) (L.contDiff.comp hΦ)
       (hΦc.comp_left L.map_zero) ((tsupport_comp_subset L.map_zero Φ).trans hΦs)
 
-/-- Set-integral form of `TauCeti.HasWeakLineDerivOn.integral_fderiv_apply_eq_neg`. -/
+/-- Operator-valued weak integration by parts over a set containing the test field's support. -/
 theorem HasWeakLineDerivOn.setIntegral_fderiv_apply_eq_neg [FiniteDimensional ℝ F]
     {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
     (h : HasWeakLineDerivOn μ Ω u u' v) {Φ : E → F →L[ℝ] H}
-    (hΦ : ContDiff ℝ 1 Φ) (hΦc : HasCompactSupport Φ) (hΦs : tsupport Φ ⊆ Ω) :
-    ∫ x in Ω, fderiv ℝ Φ x v (u x) ∂μ = -∫ x in Ω, Φ x (u' x) ∂μ := by
+    (hΦ : ContDiff ℝ 1 Φ) (hΦc : HasCompactSupport Φ) (hΦΩ : tsupport Φ ⊆ Ω)
+    {s : Set E} (hΦs : tsupport Φ ⊆ s) :
+    ∫ x in s, fderiv ℝ Φ x v (u x) ∂μ = -∫ x in s, Φ x (u' x) ∂μ := by
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun _ hx => by
       rw [fderiv_of_notMem_tsupport ℝ (hx <| hΦs ·)]; simp,
     setIntegral_eq_integral_of_forall_compl_eq_zero fun _ hx => by
       rw [image_eq_zero_of_notMem_tsupport (hx <| hΦs ·)]; simp,
-    h.integral_fderiv_apply_eq_neg hΦ hΦc hΦs]
+    h.integral_fderiv_apply_eq_neg hΦ hΦc hΦΩ]
 
 end
 

@@ -58,6 +58,7 @@ private theorem setIntegral_evalTupleL_succ_eq_neg (k : ℕ) (v : Fin (k + 2) �
     rw [(S.hasFDerivAt.comp y (hφ1.differentiable one_ne_zero y).hasFDerivAt).fderiv,
       ContinuousLinearMap.comp_apply]
   have hw := (hasWeakFDerivOn_iteratedGradient k u).hasWeakLineDerivOn w
+  have hΨs := (tsupport_comp_subset S.map_zero φ).trans hφs
   calc ∫ y in Omega, evalTupleL (k + 1) v (iteratedGradient (k + 1) u y) * φ y ∂mu
       = ∫ y in Omega, (S ∘ φ) y (iteratedGradient (k + 1) u y w) ∂mu :=
         setIntegral_congr_fun Omega.isOpen.measurableSet fun _ _ => by
@@ -65,7 +66,7 @@ private theorem setIntegral_evalTupleL_succ_eq_neg (k : ℕ) (v : Fin (k + 2) �
           simp [S, w, mul_comm]
     _ = _ := by
         rw [← neg_eq_iff_eq_neg, ← hw.setIntegral_fderiv_apply_eq_neg (S.contDiff.comp hφ1)
-          (hφc.comp_left S.map_zero) ((tsupport_comp_subset S.map_zero φ).trans hφs)]
+          (hφc.comp_left S.map_zero) hΨs hΨs]
         exact setIntegral_congr_fun Omega.isOpen.measurableSet fun y _ => by
           rw [hΨd y]; simp [S, w, mul_comm]
 
@@ -83,7 +84,7 @@ theorem setIntegral_evalTupleL_mul_eq_iteratedFDerivAlong :
           (.of_forall fun _ => by simp [real_inner_comm])
       have hibp : ∫ y in Omega, φ y * evalTupleL 0 v (iteratedGradient 0 u y) ∂mu =
           -∫ y in Omega, fderiv ℝ φ y (v 0) * value 1 u y ∂mu := by
-        linarith [hw.setIntegral_fderiv_mul_eq_neg hφ hφc hφs]
+        linarith [hw.setIntegral_fderiv_mul_eq_neg hφ hφc hφs hφs]
       rw [setIntegral_congr_fun Omega.isOpen.measurableSet fun _ _ => mul_comm _ _, hibp,
         List.ofFn_succ, List.ofFn_zero]; simp
   | k + 1, v, u, φ, hφ, hφc, hφs => by

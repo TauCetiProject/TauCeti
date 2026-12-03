@@ -71,7 +71,7 @@ private theorem sum_slot_setIntegral_iteratedFDerivAlong_eq_neg
           (hgc.fderiv_apply ℝ (b i))
           ((tsupport_fderiv_apply_subset ℝ (b i)).trans hgs)).const_mul ⟪b i, h⟫_ℝ).integrableOn
   simp_rw [Fin.insertNth_apply_same, hstep, ← integral_const_mul, ← mul_assoc]
-  rw [← integral_finsetSum _ fun i _ => hint_i i, ← hu.setIntegral_fderiv_mul_eq_neg hg hgc hgs]
+  rw [← integral_finsetSum _ fun i _ => hint_i i, ← hu.setIntegral_fderiv_mul_eq_neg hg hgc hgs hgs]
   refine setIntegral_congr_fun Ω.isOpen.measurableSet fun y _ => ?_
   rw [← Finset.sum_mul]; congr 1
   conv_rhs => rw [← b.sum_repr' h, map_sum]
