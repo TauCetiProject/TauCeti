@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 
 /-!
@@ -85,8 +86,8 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The **Weyl fractional integral** of order `a`,
-`W^a g(c) = Γ(a)⁻¹ ∫_c^∞ (w - c)^(a - 1) g(w) dw`. It is meant for `a > 0` and for `g` whose
-support is bounded above, where the integral converges absolutely
+`W^a g(c) = Γ(a)⁻¹ ∫_c^∞ (w - c)^(a - 1) g(w) dw`. It is meant for `a > 0`, `g` continuous on
+`[c₀, ∞)` with support bounded above, and `c ≥ c₀`, where the integral converges absolutely
 (`TauCeti.integrableOn_Ioi_rpow_sub_smul`). -/
 def weylFractionalIntegral (a : ℝ) (g : ℝ → E) (c : ℝ) : E :=
   (Real.Gamma a)⁻¹ • ∫ w in Ioi c, (w - c) ^ (a - 1) • g w
@@ -102,6 +103,11 @@ theorem weylFractionalIntegral_congr {g₁ g₂ : ℝ → E} {c : ℝ} (h : EqOn
   rw [weylFractionalIntegral_def, weylFractionalIntegral_def]
   congr 1
   exact setIntegral_congr_fun measurableSet_Ioi fun w hw ↦ by simp only [h hw]
+
+/-- `W^a` maps the zero function to zero. -/
+@[simp]
+theorem weylFractionalIntegral_zero (a c : ℝ) : weylFractionalIntegral a (0 : ℝ → E) c = 0 := by
+  simp [weylFractionalIntegral_def]
 
 /-- `W^a` commutes with negation. -/
 @[simp]
@@ -122,6 +128,15 @@ theorem weylFractionalIntegral_add {g₁ g₂ : ℝ → E} {a c : ℝ}
     weylFractionalIntegral a (g₁ + g₂) c =
       weylFractionalIntegral a g₁ c + weylFractionalIntegral a g₂ c := by
   simp only [weylFractionalIntegral_def, Pi.add_apply, smul_add, integral_add hg₁ hg₂]
+
+/-- `W^a` is additive on functions for which both defining integrals converge, so it commutes
+with subtraction on them. -/
+theorem weylFractionalIntegral_sub {g₁ g₂ : ℝ → E} {a c : ℝ}
+    (hg₁ : IntegrableOn (fun w ↦ (w - c) ^ (a - 1) • g₁ w) (Ioi c))
+    (hg₂ : IntegrableOn (fun w ↦ (w - c) ^ (a - 1) • g₂ w) (Ioi c)) :
+    weylFractionalIntegral a (g₁ - g₂) c =
+      weylFractionalIntegral a g₁ c - weylFractionalIntegral a g₂ c := by
+  simp only [weylFractionalIntegral_def, Pi.sub_apply, smul_sub, integral_sub hg₁ hg₂]
 
 /-- `W^1 g(c) = ∫_c^∞ g`. -/
 theorem weylFractionalIntegral_one (g : ℝ → E) (c : ℝ) :
@@ -273,10 +288,12 @@ end Semigroup
 
 /-! ### Continuity -/
 
-/-- `W^a g` is continuous on `[c₀, ∞)`. In the variable `s = w - c` the kernel is `s^(a - 1)`,
-independent of `c`, and the integrand is dominated by `s^(a - 1) sup |g|` on a bounded range. -/
+/-- `W^a g` is continuous on `[c₀, ∞)` for `a > 0` and `g` continuous on `[c₀, ∞)` and
+vanishing to the right of `M`. -/
 theorem continuousOn_weylFractionalIntegral (ha : 0 < a) (hg : ContinuousOn g (Ici c₀))
     (hgM : ∀ w, M < w → g w = 0) : ContinuousOn (weylFractionalIntegral a g) (Ici c₀) := by
+  -- in the variable `s = w - c` the kernel is `s^(a - 1)`, independent of `c`, and the
+  -- integrand is dominated by `s^(a - 1) sup ‖g‖` on a bounded range
   have hsub : ∀ c, weylFractionalIntegral a g c =
       (Real.Gamma a)⁻¹ • ∫ s in Ioi 0, s ^ (a - 1) • g (s + c) := by
     intro c
@@ -364,21 +381,6 @@ theorem hasDerivWithinAt_weylFractionalIntegral_add_one [CompleteSpace E] (ha : 
     (fun x hx ↦ ?_) ?_
   · rw [weylFractionalIntegral_weylFractionalIntegral one_pos ha hg hgM hx, add_comm]
   · rw [weylFractionalIntegral_weylFractionalIntegral one_pos ha hg hgM hc, add_comm]
-
-/-- An iterated derivative within `s` of a function vanishing to the right of `M` vanishes to
-the right of `M`. -/
-private theorem iteratedDerivWithin_eq_zero_of_lt (hgM : ∀ w, M < w → g w = 0) (n : ℕ)
-    (s : Set ℝ) {w : ℝ} (hw : M < w) : iteratedDerivWithin n g s w = 0 := by
-  have hev : g =ᶠ[𝓝[s] w] fun _ ↦ 0 :=
-    nhdsWithin_le_nhds ((eventually_gt_nhds hw).mono fun x hx ↦ hgM x hx)
-  rw [hev.iteratedDerivWithin_eq (hgM w hw), iteratedDerivWithin_const]
-  split_ifs <;> rfl
-
-/-- The derivative within `s` of a function vanishing to the right of `M` vanishes to the right
-of `M`. -/
-private theorem derivWithin_eq_zero_of_lt (hgM : ∀ w, M < w → g w = 0) (s : Set ℝ) {w : ℝ}
-    (hw : M < w) : derivWithin g s w = 0 := by
-  simpa using iteratedDerivWithin_eq_zero_of_lt hgM 1 s hw
 
 /-- **`W^a` commutes with differentiation.** For `a > 0` and `g` differentiable on `[c₀, ∞)`
 with continuous derivative, vanishing to the right of `M`, the derivative of `W^a g` within
