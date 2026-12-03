@@ -68,8 +68,7 @@ theorem integral_sub_inv_smul_eq_inv_smul_setIntegral_ball {f : ℂ → V}
     rw [intervalIntegral.integral_smul_const,
       integral_neg_pi_pi_circleMap_sub_inv hr (Ne.symm hne)]
     by_cases h : r < ‖a‖
-    · rw [ite_eq_left h, indicator_of_mem h, ← Complex.coe_smul, ← Complex.coe_smul, smul_smul,
-        smul_smul]
+    · simp only [h, ite_true, indicator_of_mem (mem_Iio.2 h), ← Complex.coe_smul, smul_smul]
       congr 1
       push_cast
       ring

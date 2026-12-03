@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.Integral.Radial.Plane
 In an oriented Euclidean plane with quarter turn `J`, a radial vorticity `ω(x) = W(‖x‖²)` induces
 a circular flow: its Biot–Savart velocity `ω ⋆ K` is
 
-`(ω ⋆ K)(x) = (1 / (2π ‖x‖²)) (∫_{‖y‖ ≤ ‖x‖} ω) J x`,
+`(ω ⋆ K)(x) = (1 / (2π ‖x‖²)) (∫_{‖y‖ < ‖x‖} ω) J x`,
 
 so each circle about the origin turns rigidly, at the angular velocity given by the total vorticity
 it encloses, counterclockwise where that vorticity is positive. In the notation of
@@ -36,8 +36,6 @@ angular velocity profile `ρ_W(s) = ½ ∫₀¹ W(s t) dt`, whose circulation fu
   `ρ_W` has scalar vorticity `W(‖x‖²)`.
 * `Orientation.convolution_biotSavartKernel_eq_circularFlow`: for a `C¹` profile `W` with
   `ω = W(‖·‖²)` bounded and integrable, `ω ⋆ K` is this circular flow, at every point.
-* `Orientation.convolution_biotSavartKernel_apply_eq_setIntegral_closedBall_smul`: the formula
-  above.
 * `Orientation.lambOseenVelocity_eq_convolution_biotSavartKernel`: for `ω = Γ K_τ` the velocity is
   the Lamb–Oseen velocity.
 * `Orientation.trace_fderiv_convolution_biotSavartKernel`,
@@ -46,14 +44,11 @@ angular velocity profile `ρ_W(s) = ½ ∫₀¹ W(s t) dt`, whose circulation fu
 * `Orientation.isSolenoidalOn_smul_convolution_biotSavartKernel`: the vorticity flux `ω u` is
   divergence free, so the vorticity is transported trivially: `∫ ω ⟪u, ∇φ⟫ = 0` for every test
   function `φ`.
-* `Orientation.isFlowOn_convolution_biotSavartKernel_rotation` and
-  `Orientation.eq_rotation_of_isFlowOn_convolution_biotSavartKernel`: the flow of `ω ⋆ K` turns
-  the circle of radius `r` at the angular velocity `(1 / (2π r²)) ∫_{‖y‖ ≤ r} ω`.
 
 ## Radial vorticities without regularity
 
-The formula holds for every radial vorticity `ω` (`Function.IsRadial`) at every point where the
-Biot–Savart integral converges, with no regularity or sign condition:
+The formula above holds for every radial vorticity `ω` (`Function.IsRadial`) at every point where
+the Biot–Savart integral converges, with no regularity or sign condition:
 
 * `Orientation.convolution_biotSavartKernel_apply_eq_setIntegral_ball_smul`:
   `(ω ⋆ K)(x) = (∫_{‖y‖ < ‖x‖} ω) K x`. The vorticity outside the circle through `x` does not
@@ -61,8 +56,10 @@ Biot–Savart integral converges, with no regularity or sign condition:
   circulation.
 * `Orientation.convolution_biotSavartKernel_eq_circularFlow_of_isRadial`: `ω ⋆ K` is the circular
   flow with profile `ρ(s) = (2π s)⁻¹ ∫_{‖y‖ < √s} ω`.
-* `Orientation.isFlowOn_convolution_biotSavartKernel_of_isRadial`: its flow turns each circle
-  `‖x‖ = r` rigidly, at angular velocity `(2π r²)⁻¹ ∫_{‖y‖ < r} ω`.
+* `Orientation.isFlowOn_convolution_biotSavartKernel_rotation_of_isRadial`: its flow turns each
+  circle `‖x‖ = r` rigidly, at angular velocity `(2π r²)⁻¹ ∫_{‖y‖ < r} ω`.
+* `Orientation.eq_rotation_of_isFlowOn_convolution_biotSavartKernel`: for bounded integrable `ω`,
+  every flow of `ω ⋆ K` is this rotation.
 
 These results do not use the Biot–Savart law. They come from Newton's theorem for the planar
 Cauchy kernel (`TauCeti.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball`): in a complex
@@ -268,21 +265,6 @@ theorem convolution_biotSavartKernel_eq_circularFlow (hW : ContDiff ℝ 1 W)
     (o.logLipschitzWith_convolution_biotSavartKernel hω hM').continuous hu.continuous).1
     hae.symm)
 
-/-- **The velocity of a radial vortex.** For a `C¹` function `W` with `ω(x) = W(‖x‖²)` bounded and
-integrable, the Biot–Savart velocity is
-
-`(ω ⋆ K)(x) = (1 / (2π ‖x‖²)) (∫_{‖y‖ ≤ ‖x‖} ω) J x`,
-
-a counterclockwise rotation of each circle about the origin when `ω ≥ 0`. -/
-theorem convolution_biotSavartKernel_apply_eq_setIntegral_closedBall_smul (hW : ContDiff ℝ 1 W)
-    (hω : Integrable fun y : E ↦ W (‖y‖ ^ 2)) (hM : ∀ y : E, |W (‖y‖ ^ 2)| ≤ M) (x : E) :
-    ((fun y : E ↦ W (‖y‖ ^ 2)) ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x =
-      ((2 * π * ‖x‖ ^ 2)⁻¹ * ∫ y in closedBall (0 : E) ‖x‖, W (‖y‖ ^ 2)) • J x := by
-  rw [o.convolution_biotSavartKernel_eq_circularFlow hW hω hM, circularFlow_apply]
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  rw [radialVortexProfile_norm_sq_eq hW.continuous hx]
-
 /-- **The Lamb–Oseen vortex is the Biot–Savart velocity of a heat kernel.** For `τ > 0`, the
 vorticity `Γ K_τ` has the Lamb–Oseen velocity of circulation `Γ` at heat time `τ`. -/
 theorem lambOseenVelocity_eq_convolution_biotSavartKernel (Γ : ℝ) {τ : ℝ} (hτ : 0 < τ) :
@@ -365,57 +347,34 @@ theorem isSolenoidalOn_smul_convolution_biotSavartKernel (hW : ContDiff ℝ 1 W)
   rw [h]
   exact o.isSolenoidalOn_circularFlow (hW.mul (contDiff_radialVortexProfile hW))
 
-/-- The rotations by the angle `(t - a) ρ_W(‖x‖²)` are the rotations by `(t - a)` times the
-vorticity enclosed by the circle through `x`, divided by `2π ‖x‖²`. -/
-private theorem rotation_radialVortexProfile_eq (hW : Continuous W) (a t : ℝ) (x : E) :
-    o.rotation (((t - a) * radialVortexProfile W (‖x‖ ^ 2) : ℝ) : Real.Angle) x =
-      o.rotation (((t - a) * ((2 * π * ‖x‖ ^ 2)⁻¹ *
-        ∫ y in closedBall (0 : E) ‖x‖, W (‖y‖ ^ 2)) : ℝ) : Real.Angle) x := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  rw [radialVortexProfile_norm_sq_eq hW hx]
-
-/-- **The flow of a radial vortex turns each circle rigidly.** For a `C¹` function `W` with
-`ω(x) = W(‖x‖²)` bounded and integrable, the flow of the velocity `ω ⋆ K` from time `a` turns the
-circle of radius `r` about the origin at the angular velocity `(1 / (2π r²)) ∫_{‖y‖ ≤ r} ω`. This
-flow is unique: `Orientation.eq_rotation_of_isFlowOn_convolution_biotSavartKernel`. -/
-theorem isFlowOn_convolution_biotSavartKernel_rotation (hW : ContDiff ℝ 1 W)
-    (hω : Integrable fun y : E ↦ W (‖y‖ ^ 2)) (hM : ∀ y : E, |W (‖y‖ ^ 2)| ≤ M) (a b : ℝ) :
-    IsFlowOn (fun _ : ℝ ↦ (fun y : E ↦ W (‖y‖ ^ 2)) ⋆[lsmul ℝ ℝ] o.biotSavartKernel)
-      (fun t x ↦ o.rotation (((t - a) * ((2 * π * ‖x‖ ^ 2)⁻¹ *
-        ∫ y in closedBall (0 : E) ‖x‖, W (‖y‖ ^ 2)) : ℝ) : Real.Angle) x) a b := by
-  rw [o.convolution_biotSavartKernel_eq_circularFlow hW hω hM]
-  simpa only [o.rotation_radialVortexProfile_eq hW.continuous] using
-    o.isFlowOn_circularFlow (radialVortexProfile W) a b
-
-/-- **Uniqueness of the flow of a radial vortex.** Every flow `ψ` of the velocity `ω ⋆ K` of a
-radial vorticity `ω(x) = W(‖x‖²)`, with `W` of class `C¹` and `ω` bounded and integrable, turns
-the circle of radius `r` about the origin at the angular velocity
-`(1 / (2π r²)) ∫_{‖y‖ ≤ r} ω`. -/
-theorem eq_rotation_of_isFlowOn_convolution_biotSavartKernel (hW : ContDiff ℝ 1 W)
-    (hω : Integrable fun y : E ↦ W (‖y‖ ^ 2)) (hM : ∀ y : E, |W (‖y‖ ^ 2)| ≤ M) {a b : ℝ}
-    {ψ : ℝ → E → E}
-    (hψ : IsFlowOn (fun _ : ℝ ↦ (fun y : E ↦ W (‖y‖ ^ 2)) ⋆[lsmul ℝ ℝ] o.biotSavartKernel) ψ a b)
-    {t : ℝ} (ht : t ∈ Icc a b) (x : E) :
-    ψ t x = o.rotation (((t - a) * ((2 * π * ‖x‖ ^ 2)⁻¹ *
-      ∫ y in closedBall (0 : E) ‖x‖, W (‖y‖ ^ 2)) : ℝ) : Real.Angle) x := by
-  have hM' : ∀ᵐ y : E, ‖W (‖y‖ ^ 2)‖ ≤ M := .of_forall fun y ↦ hM y
-  have hLL := o.logLipschitzWith_convolution_biotSavartKernel hω hM'
-  exact congrFun ((o.isFlowOn_convolution_biotSavartKernel_rotation hW hω hM a b)
-    |>.eqOn_of_logLipschitzWith (fun _ _ ↦ hLL) hψ ht).symm x
-
 /-! ### Radial vorticities without regularity -/
 
 section IsRadial
 
 open ComplexConjugate
 
+omit [Fact (finrank ℝ E = 2)] [MeasurableSpace E] [BorelSpace E] in
+/-- The real-linear isomorphism `c ↦ f⁻¹ ((I / 2π) conj c)`. In a complex coordinate `f` in
+which the quarter turn is multiplication by `I`, it carries the Cauchy kernel `(f v)⁻¹` to the
+Biot–Savart kernel `K v` (`Orientation.biotSavartKernel_eq_cauchyToBiotSavart`). -/
+private def cauchyToBiotSavart (f : E ≃ₗᵢ[ℝ] ℂ) : ℂ ≃L[ℝ] E :=
+  Complex.conjCLE.trans <|
+    (((LinearEquiv.smulOfNeZero ℂ ℂ (Complex.I / (2 * π))
+      (div_ne_zero Complex.I_ne_zero (by exact_mod_cast two_pi_pos.ne'))).restrictScalars ℝ
+        ).toContinuousLinearEquiv).trans f.symm.toContinuousLinearEquiv
+
+omit [Fact (finrank ℝ E = 2)] [MeasurableSpace E] [BorelSpace E] in
+private theorem cauchyToBiotSavart_apply (f : E ≃ₗᵢ[ℝ] ℂ) (c : ℂ) :
+    cauchyToBiotSavart f c = f.symm ((Complex.I / (2 * π)) * conj c) :=
+  (rfl)
+
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- In a complex coordinate `f` in which the quarter turn is multiplication by `I`, the
 Biot–Savart kernel is `K v = f⁻¹ ((I / 2π) conj ((f v)⁻¹))`. -/
-private theorem biotSavartKernel_eq_symm_conj_inv {f : E ≃ₗᵢ[ℝ] ℂ}
+private theorem biotSavartKernel_eq_cauchyToBiotSavart {f : E ≃ₗᵢ[ℝ] ℂ}
     (hf : ∀ v, f (J v) = Complex.I * f v) (v : E) :
-    o.biotSavartKernel v = f.symm ((Complex.I / (2 * π)) * conj (f v)⁻¹) := by
+    o.biotSavartKernel v = cauchyToBiotSavart f (f v)⁻¹ := by
+  rw [cauchyToBiotSavart_apply]
   apply f.injective
   rw [LinearIsometryEquiv.apply_symm_apply, biotSavartKernel_apply, map_smul, hf,
     ← f.norm_map v, Complex.real_smul]
@@ -426,42 +385,25 @@ private theorem biotSavartKernel_eq_symm_conj_inv {f : E ≃ₗᵢ[ℝ] ℂ}
   push_cast
   field_simp
 
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- In a complex coordinate `f` in which the quarter turn is multiplication by `I`, the
-Biot–Savart integrand at `x` is the image of the Cauchy integrand `ω y • (f x - f y)⁻¹` under a
-real-linear isomorphism, so one is integrable when the other is. -/
+Biot–Savart integrand at `x` is the image of the Cauchy integrand `ω y • (f x - f y)⁻¹` under
+`cauchyToBiotSavart f`. -/
+private theorem lsmul_biotSavartKernel_sub {f : E ≃ₗᵢ[ℝ] ℂ}
+    (hf : ∀ v, f (J v) = Complex.I * f v) (ω : E → ℝ) (x : E) :
+    (fun y ↦ lsmul ℝ ℝ (ω y) (o.biotSavartKernel (x - y))) =
+      fun y ↦ cauchyToBiotSavart f (ω y • (f x - f y)⁻¹) := by
+  ext y
+  rw [lsmul_apply, map_smul, o.biotSavartKernel_eq_cauchyToBiotSavart hf, map_sub]
+
+/-- In a complex coordinate `f` in which the quarter turn is multiplication by `I`, the
+Cauchy integrand `ω y • (f x - f y)⁻¹` is integrable when the Biot–Savart integral converges. -/
 private theorem integrable_smul_inv_sub {f : E ≃ₗᵢ[ℝ] ℂ} (hf : ∀ v, f (J v) = Complex.I * f v)
     {ω : E → ℝ} {x : E} (hx : ConvolutionExistsAt ω o.biotSavartKernel x (lsmul ℝ ℝ) volume) :
     Integrable fun y ↦ ω y • (f x - f y)⁻¹ := by
-  -- `Ψ` inverts `c ↦ f⁻¹ ((I / 2π) conj c)`, which carries the Cauchy kernel to `K`.
-  let Ψ : E →L[ℝ] ℂ := (Complex.conjCLE : ℂ →L[ℝ] ℂ).comp
-    ((-(2 * π) * Complex.I) • (f.toContinuousLinearEquiv : E →L[ℝ] ℂ))
-  have hΨ (v : E) : Ψ (o.biotSavartKernel v) = (f v)⁻¹ := by
-    simp only [Ψ, o.biotSavartKernel_eq_symm_conj_inv hf, coe_comp, FunLike.coe_smul,
-      Function.comp_apply, Pi.smul_apply, ContinuousLinearEquiv.coe_coe,
-      LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.apply_symm_apply,
-      Complex.conjCLE_apply, smul_eq_mul, map_mul, Complex.conj_conj, map_neg, Complex.conj_I,
-      Complex.conj_ofReal, map_div₀, map_ofNat]
-    field_simp
-    simp [neg_div]
-  refine (Ψ.integrable_comp hx.integrable).congr (ae_of_all _ fun y ↦ ?_)
-  simp only [lsmul_apply, map_smul, hΨ, map_sub]
-
-/-- In a complex coordinate `f` in which the quarter turn is multiplication by `I`, the
-Biot–Savart velocity is `(ω ⋆ K) x = f⁻¹ ((I / 2π) conj (∫ ω y • (f x - f y)⁻¹ dy))`. -/
-private theorem convolution_biotSavartKernel_apply_eq_symm_conj {f : E ≃ₗᵢ[ℝ] ℂ}
-    (hf : ∀ v, f (J v) = Complex.I * f v) {ω : E → ℝ} {x : E}
-    (hx : ConvolutionExistsAt ω o.biotSavartKernel x (lsmul ℝ ℝ) volume) :
-    (ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x =
-      f.symm ((Complex.I / (2 * π)) * conj (∫ y, ω y • (f x - f y)⁻¹)) := by
-  let Φ : ℂ →L[ℝ] E := (f.symm.toContinuousLinearEquiv : ℂ →L[ℝ] E).comp
-    ((Complex.I / (2 * π)) • (Complex.conjCLE : ℂ →L[ℝ] ℂ))
-  have hΦ (v : E) : o.biotSavartKernel v = Φ (f v)⁻¹ := by
-    simp [Φ, o.biotSavartKernel_eq_symm_conj_inv hf]
-  calc (ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x
-      = ∫ y, Φ (ω y • (f x - f y)⁻¹) := by
-        simp only [convolution_lsmul, hΦ, map_sub, map_smul]
-    _ = Φ (∫ y, ω y • (f x - f y)⁻¹) := Φ.integral_comp_comm (o.integrable_smul_inv_sub hf hx)
-    _ = _ := by simp [Φ]
+  have h := hx.integrable
+  rw [o.lsmul_biotSavartKernel_sub hf] at h
+  exact (cauchyToBiotSavart f).integrable_comp_iff.1 h
 
 /-- **The velocity of a radial vorticity.** If `ω` is radial and the Biot–Savart
 integral converges at `x`, then the velocity at `x` is the Biot–Savart kernel at `x` times the
@@ -498,12 +440,10 @@ theorem convolution_biotSavartKernel_apply_eq_setIntegral_ball_smul {ω : E → 
     rw [f.norm_map, integral_complex_ofReal, ← f.symm.measurePreserving.setIntegral_preimage_emb
       f.symm.toHomeomorph.measurableEmbedding, LinearIsometryEquiv.preimage_ball,
       LinearIsometryEquiv.symm_symm, map_zero]
-  rw [o.convolution_biotSavartKernel_apply_eq_symm_conj hf hx, hcx,
-    integral_sub_inv_smul_eq_inv_smul_setIntegral_ball hg hint, hball,
-    o.biotSavartKernel_eq_symm_conj_inv hf, ← map_smul]
-  congr 1
-  simp only [smul_eq_mul, map_mul, Complex.conj_ofReal, Complex.real_smul]
-  ring
+  rw [convolution_def, o.lsmul_biotSavartKernel_sub hf, ContinuousLinearEquiv.integral_comp_comm,
+    hcx, integral_sub_inv_smul_eq_inv_smul_setIntegral_ball hg hint, hball,
+    o.biotSavartKernel_eq_cauchyToBiotSavart hf, ← map_smul, smul_eq_mul, Complex.real_smul,
+    mul_comm]
 
 /-- **A radial vorticity drives a circular flow.** If `ω` is radial and the Biot–Savart integral
 converges everywhere, then the velocity `ω ⋆ K` is the circular flow
@@ -519,8 +459,10 @@ theorem convolution_biotSavartKernel_eq_circularFlow_of_isRadial {ω : E → ℝ
 
 /-- **The flow of a radial vorticity is a differential rotation.** If `ω` is radial and the
 Biot–Savart integral converges everywhere, then the flow of the velocity `ω ⋆ K` turns each
-circle `‖x‖ = r` rigidly at the angular velocity `(2π r²)⁻¹ ∫_{‖y‖ < r} ω y dy`. -/
-theorem isFlowOn_convolution_biotSavartKernel_of_isRadial {ω : E → ℝ}
+circle `‖x‖ = r` rigidly at the angular velocity `(2π r²)⁻¹ ∫_{‖y‖ < r} ω y dy`. For bounded
+integrable `ω` this flow is unique:
+`Orientation.eq_rotation_of_isFlowOn_convolution_biotSavartKernel`. -/
+theorem isFlowOn_convolution_biotSavartKernel_rotation_of_isRadial {ω : E → ℝ}
     (hω : ω.IsRadial)
     (hx : ∀ x, ConvolutionExistsAt ω o.biotSavartKernel x (lsmul ℝ ℝ) volume) (a b : ℝ) :
     IsFlowOn (fun _ ↦ ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel)
@@ -529,6 +471,20 @@ theorem isFlowOn_convolution_biotSavartKernel_of_isRadial {ω : E → ℝ}
   rw [o.convolution_biotSavartKernel_eq_circularFlow_of_isRadial hω hx]
   simpa only [Real.sqrt_sq (norm_nonneg _)] using
     o.isFlowOn_circularFlow (fun s ↦ (2 * π * s)⁻¹ * ∫ y in ball 0 √s, ω y) a b
+
+/-- **Uniqueness of the flow of a radial vortex.** Every flow `ψ` of the velocity `ω ⋆ K` of a
+bounded integrable radial vorticity `ω` turns the circle of radius `r` about the origin at the
+angular velocity `(2π r²)⁻¹ ∫_{‖y‖ < r} ω y dy`. -/
+theorem eq_rotation_of_isFlowOn_convolution_biotSavartKernel {ω : E → ℝ} (hω : ω.IsRadial)
+    (hint : Integrable ω) (hM : ∀ᵐ y, ‖ω y‖ ≤ M) {a b : ℝ} {ψ : ℝ → E → E}
+    (hψ : IsFlowOn (fun _ : ℝ ↦ ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) ψ a b)
+    {t : ℝ} (ht : t ∈ Icc a b) (x : E) :
+    ψ t x = o.rotation
+      (((t - a) * ((2 * π * ‖x‖ ^ 2)⁻¹ * ∫ y in ball 0 ‖x‖, ω y) : ℝ) : Real.Angle) x := by
+  have hLL := o.logLipschitzWith_convolution_biotSavartKernel hint hM
+  exact congrFun ((o.isFlowOn_convolution_biotSavartKernel_rotation_of_isRadial hω
+    (o.convolutionExistsAt_biotSavartKernel hint hM) a b)
+    |>.eqOn_of_logLipschitzWith (fun _ _ ↦ hLL) hψ ht).symm x
 
 end IsRadial
 
