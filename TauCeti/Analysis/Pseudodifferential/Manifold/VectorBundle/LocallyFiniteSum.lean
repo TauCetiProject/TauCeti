@@ -32,6 +32,12 @@ compact set `K` only the finitely many `Pᵢ` with `Sᵢ` meeting `K` act, and a
 principal symbol is local (`TauCeti.sectionClassicalPrincipalSymbol_eq_of_eventually_apply_eq`),
 and near a point the sum is the finite sum of the `Pᵢ` whose sets `Sᵢ` come close.
 
+Such sums arise by splitting a properly supported operator `Q` along a locally finite family of
+compactly supported functions `gᵢ` into the pieces `s ↦ gᵢ Q (gⱼ s)`. Only finitely many of these
+pieces are nonzero near each compact set
+(`IsSectionProperlySupported.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero`):
+the bundle form of the scalar statement for `TauCeti.IsProperlySupported`.
+
 ## Main results
 
 * `TauCeti.isSectionProperlySupported_locallyFiniteSum`: a locally finite sum of operators with
@@ -45,6 +51,9 @@ and near a point the sum is the finite sum of the `Pᵢ` whose sets `Sᵢ` come 
   sum with compact sets `Sᵢ`, each `Pᵢ` only seeing its input near `Sᵢ`, is one.
 * `TauCeti.sectionClassicalPrincipalSymbol_locallyFiniteSum`: its principal symbol is the locally
   finite sum of the principal symbols.
+* `IsSectionProperlySupported.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero`: the
+  nonzero pieces `gᵢ Q gⱼ` of a properly supported operator along a locally finite family are
+  locally finite.
 
 ## References
 
@@ -205,5 +214,88 @@ theorem sectionClassicalPrincipalSymbol_locallyFiniteSum [T2Space M]
   rw [sectionClassicalPrincipalSymbol_eq_of_eventually_apply_eq (hPm i) (zero_mem _)
     (mem_of_superset hU fun y hy s ↦ by simp [hzero i h s hy]),
     sectionClassicalPrincipalSymbol_zero]
+
+/-! ### Pieces of a properly supported operator along a locally finite family -/
+
+section Pieces
+
+variable {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+
+/-- **Only finitely many pieces `gᵢ Q gⱼ` with `j` fixed are nonzero.** If `Q` is properly
+supported and the supports of the functions `gᵢ` form a locally finite family, then for every `j`
+with `gⱼ` compactly supported, `gᵢ Q gⱼ ≠ 0` for only finitely many `i`: the outputs of `Q` on
+sections supported in `supp gⱼ` lie in a compact set, which meets only finitely many `supp gᵢ`.
+This is `TauCeti.IsProperlySupported.finite_setOf_mulLeft_comp_comp_mulLeft_ne_zero_right` for
+operators between bundles. -/
+theorem IsSectionProperlySupported.finite_setOf_smul_comp_comp_smul_ne_zero_right
+    (hQ : IsSectionProperlySupported Q) (hg : LocallyFinite fun i ↦ tsupport (g i)) {j : ι}
+    (hgj : HasCompactSupport (g j)) :
+    {i | g i • (Q ∘ₗ (g j • LinearMap.id)) ≠ 0}.Finite := by
+  obtain ⟨K', hK', hsupp, -⟩ := isSectionProperlySupported_iff.1 hQ _ hgj
+  refine (hg.finite_nonempty_inter_compact hK').subset fun i hi ↦ ?_
+  by_contra hiK
+  refine hi (LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_)
+  -- At a point of `supp gᵢ`, which misses `K'`, the output `Q (gⱼ s)` vanishes.
+  simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.id_apply,
+    ContMDiffSection.smul_apply_of_normedAlgebra, LinearMap.zero_apply,
+    ContMDiffSection.coe_zero, Pi.zero_apply]
+  by_cases hx : x ∈ tsupport (g i)
+  · rw [(Q (g j • s)).eq_zero_of_notMem_tsupport fun h ↦ hiK ⟨x, hx, hsupp _
+      ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra _ _).trans
+        inter_subset_left) h⟩, smul_zero]
+  · rw [image_eq_zero_of_notMem_tsupport hx, zero_smul]
+
+/-- **Only finitely many pieces `gᵢ Q gⱼ` with `i` fixed are nonzero.** If `Q` is properly
+supported and the supports of the functions `gⱼ` form a locally finite family, then for every `i`
+with `gᵢ` compactly supported, `gᵢ Q gⱼ ≠ 0` for only finitely many `j`: the values of `Q` on
+`supp gᵢ` only depend on its input near a compact set, which meets only finitely many `supp gⱼ`.
+This is `TauCeti.IsProperlySupported.finite_setOf_mulLeft_comp_comp_mulLeft_ne_zero_left` for
+operators between bundles. -/
+theorem IsSectionProperlySupported.finite_setOf_smul_comp_comp_smul_ne_zero_left
+    (hQ : IsSectionProperlySupported Q) (hg : LocallyFinite fun j ↦ tsupport (g j)) {i : ι}
+    (hgi : HasCompactSupport (g i)) :
+    {j | g i • (Q ∘ₗ (g j • LinearMap.id)) ≠ 0}.Finite := by
+  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
+  obtain ⟨K', hK', -, hloc⟩ := isSectionProperlySupported_iff.1 hQ _ hgi
+  obtain ⟨L, hL, hK'L⟩ := exists_compact_superset hK'
+  refine (hg.finite_nonempty_inter_compact hL).subset fun j hj ↦ ?_
+  by_contra hjL
+  refine hj (LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_)
+  simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.id_apply,
+    ContMDiffSection.smul_apply_of_normedAlgebra, LinearMap.zero_apply,
+    ContMDiffSection.coe_zero, Pi.zero_apply]
+  by_cases hx : x ∈ tsupport (g i)
+  · -- `gⱼ s` vanishes on `interior L`, a neighbourhood of `K'` which misses `supp gⱼ`.
+    rw [hloc _ (mem_of_superset (isOpen_interior.mem_nhdsSet.2 hK'L) fun y hy ↦ ?_) x hx,
+      smul_zero]
+    simp [image_eq_zero_of_notMem_tsupport fun h ↦ hjL ⟨y, h, interior_subset hy⟩]
+  · rw [image_eq_zero_of_notMem_tsupport hx, zero_smul]
+
+/-- **The nonzero pieces `gᵢ Q gⱼ` are locally finite.** If `Q` is properly supported and the
+compactly supported functions `gᵢ` have supports in sets `Bᵢ` forming a locally finite family, then
+the sets `Bᵢ ∪ Bⱼ`, over the pairs `(i, j)` with `gᵢ Q gⱼ ≠ 0`, form a locally finite family. This
+is `TauCeti.IsProperlySupported.locallyFinite_setOf_mem_union_and_mulLeft_comp_comp_mulLeft_ne_zero`
+for operators between bundles. -/
+theorem IsSectionProperlySupported.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero
+    (hQ : IsSectionProperlySupported Q) {B : ι → Set M} (hB : LocallyFinite B)
+    (hgB : ∀ i, tsupport (g i) ⊆ B i) (hgc : ∀ i, HasCompactSupport (g i)) :
+    LocallyFinite fun p : ι × ι ↦
+      {x | x ∈ B p.1 ∪ B p.2 ∧ g p.1 • (Q ∘ₗ (g p.2 • LinearMap.id)) ≠ 0} := by
+  have hgf : LocallyFinite fun i ↦ tsupport (g i) := hB.subset hgB
+  intro x
+  obtain ⟨U, hU, hUf⟩ := hB x
+  -- A pair whose set meets `U` has a first or second index among the finitely many with `Bᵢ`
+  -- meeting `U`, and then finitely many choices of the other index.
+  refine ⟨U, hU, ((hUf.biUnion fun i _ ↦
+    ((hQ.finite_setOf_smul_comp_comp_smul_ne_zero_left hgf (hgc i)).image
+      fun j ↦ (i, j))).union (hUf.biUnion fun j _ ↦
+    ((hQ.finite_setOf_smul_comp_comp_smul_ne_zero_right hgf (hgc j)).image
+      fun i ↦ (i, j)))).subset ?_⟩
+  rintro ⟨i, j⟩ ⟨y, ⟨hyB | hyB, hT⟩, hyU⟩
+  · exact Or.inl (mem_biUnion ⟨y, hyB, hyU⟩ ⟨j, hT, rfl⟩)
+  · exact Or.inr (mem_biUnion ⟨y, hyB, hyU⟩ ⟨i, hT, rfl⟩)
+
+end Pieces
 
 end TauCeti
