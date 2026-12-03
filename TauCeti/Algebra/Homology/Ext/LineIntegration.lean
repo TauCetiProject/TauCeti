@@ -33,8 +33,8 @@ every class decomposes uniquely as `Φ(a) + Φ(b) · η`; extracting `b` defines
   `lineIntegrate_comp_right`, `lineBaseCoeff_map`, `lineBaseCoeff_comp_right`: evaluation on base
   and `η`-classes.
 * `lineIntegrate_comp_add_map`, `lineBaseCoeff_comp_add_map`: formulas for `Φ(y) · (η + Φ(ξ))`.
-* `lineIntegrate_naturality`, `lineBaseCoeff_naturality`, `lineIntegrate_comp_left`,
-  `lineBaseCoeff_comp_left`: naturality under maps intertwining `lineMap` and under Yoneda
+* `lineIntegrate_naturality`, `lineBaseCoeff_naturality`, `comp_lineIntegrate`,
+  `comp_lineBaseCoeff`: naturality under maps intertwining `lineMap` and under Yoneda
   precomposition.
 
 ## References
@@ -190,14 +190,14 @@ theorem lineBaseCoeff_naturality (h : Function.Bijective (lineMap Φ η S))
 end Naturality
 
 /-- Line integration commutes with Yoneda precomposition by a base class `u`. -/
-theorem lineIntegrate_comp_left (h : Function.Bijective (lineMap Φ η S))
+theorem comp_lineIntegrate (h : Function.Bijective (lineMap Φ η S))
     (h' : Function.Bijective (lineMap Φ η S')) (u : TotalExt.{w} S' S)
     (x : TotalExt.{w'} (Φ.obj S) (Φ.obj M)) :
     comp u (lineIntegrate h x) = lineIntegrate h' (comp (map Φ u) x) :=
   lineIntegrate_naturality h h' (fun a b ↦ comp_lineMap Φ η u (a, b)) x
 
 /-- The base coefficient commutes with Yoneda precomposition by a base class `u`. -/
-theorem lineBaseCoeff_comp_left (h : Function.Bijective (lineMap Φ η S))
+theorem comp_lineBaseCoeff (h : Function.Bijective (lineMap Φ η S))
     (h' : Function.Bijective (lineMap Φ η S')) (u : TotalExt.{w} S' S)
     (x : TotalExt.{w'} (Φ.obj S) (Φ.obj M)) :
     comp u (lineBaseCoeff h x) = lineBaseCoeff h' (comp (map Φ u) x) :=
