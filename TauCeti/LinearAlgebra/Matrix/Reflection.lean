@@ -55,7 +55,7 @@ theorem isNegReflection_iff {R : Type*} [Ring R] {J : Matrix n n R} :
 @[simp]
 theorem IsNegReflection.mul_self {R : Type*} [Ring R] {J : Matrix n n R}
     (hJ : IsNegReflection J) : J * J = 1 := by
-  rcases hJ with ⟨u, w, hdot, rfl⟩
+  rcases isNegReflection_iff.mp hJ with ⟨u, w, hdot, rfl⟩
   have h := TauCeti.one_sub_vecMulVec_mul_inv (1 : Rˣ)
     (by simpa only [Units.val_one, one_add_one_eq_two] using hdot)
   simpa only [inv_one, Units.val_one, one_smul, ← neg_sub (1 : Matrix n n R), neg_mul_neg] using h
@@ -64,15 +64,16 @@ theorem IsNegReflection.mul_self {R : Type*} [Ring R] {J : Matrix n n R}
 theorem IsNegReflection.conj {R : Type*} [Ring R] {J : Matrix n n R}
     (hJ : IsNegReflection J) (P : GL n R) :
     IsNegReflection (P.val * J * (P⁻¹).val) := by
-  rcases hJ with ⟨u, w, hdot, rfl⟩
-  refine ⟨P.val *ᵥ u, w ᵥ* (P⁻¹).val, ?_, ?_⟩
+  rcases isNegReflection_iff.mp hJ with ⟨u, w, hdot, rfl⟩
+  refine isNegReflection_iff.mpr ⟨P.val *ᵥ u, w ᵥ* (P⁻¹).val, ?_, ?_⟩
   · rw [dotProduct_mulVec, vecMul_vecMul, Units.inv_mul, vecMul_one, hdot]
   · rw [mul_sub, sub_mul, mul_one, mul_vecMulVec, vecMulVec_mul, Units.mul_inv]
 
 /-- The diagonal negative reflection `diagonal (Pi.single i 2) - 1` is a negative reflection. -/
 theorem isNegReflection_diagonal_single_sub_one {R : Type*} [Ring R] (i : n) :
     IsNegReflection (diagonal (Pi.single i (2 : R)) - 1) := by
-  refine ⟨Pi.single i 1, Pi.single i 2, by simp [dotProduct, Pi.single_apply], ?_⟩
+  refine isNegReflection_iff.mpr
+    ⟨Pi.single i 1, Pi.single i 2, by simp [dotProduct, Pi.single_apply], ?_⟩
   congr 1; ext a b; by_cases ha : a = i <;> by_cases hb : b = i <;>
     simp [ha, hb, Ne.symm, diagonal_apply, vecMulVec_apply]
 
@@ -84,7 +85,7 @@ theorem IsNegReflection.exists_eq_diagonal_single_sub_one_of_commute_diagonal
     (h2 : (2 : R) ≠ 0) (hρ : Function.Injective ρ) (hJ : IsNegReflection J)
     (hcomm : Commute (diagonal ρ) J) :
     ∃ i : n, J = diagonal (Pi.single i (2 : R)) - 1 := by
-  rcases hJ with ⟨u, w, hdot, rfl⟩
+  rcases isNegReflection_iff.mp hJ with ⟨u, w, hdot, rfl⟩
   have hcomm_uw : Commute (diagonal ρ) (vecMulVec u w) := by
     simpa only [Commute, SemiconjBy, mul_sub, sub_mul, mul_one, one_mul, sub_left_inj] using hcomm
   have hd : (vecMulVec u w).IsDiag := TauCeti.isDiag_of_commute_diagonal hρ hcomm_uw
