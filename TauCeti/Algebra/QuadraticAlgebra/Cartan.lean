@@ -40,20 +40,23 @@ lies in the Cartan subgroup exactly when it is the identity, that is when `2 = 0
 two for every étale `A` over a nontrivial ring, the étale algebras being those whose discriminant
 `b² + 4a` is a unit.
 
-Over `ℤ/N`, `ℤ_ℓ` and `ℤ̂` the Cartan subgroups are the split ones (`A ≅ R × R`, for instance
-`a = 0`, `b = 1`, with `|Rˣ|²` elements), the non-split ones (`A` unramified of degree two), and
-the unit groups of imaginary quadratic orders tensored with `R` acting on themselves, which are not
-Cartan subgroups at the primes dividing the discriminant; the extended Cartan subgroups are the
-corresponding groups `C⁺`. When `R` is a field and `A` is a field, the Cartan subgroup is a
-non-split torus of `GL₂(R)`; Tau Ceti's `TauCeti.GL2NonSplitTorus` builds that torus from an
-abstract quadratic extension through the same embedding `TauCeti.unitsLeftMulMatrix`.
+For context (none of this classification is proved in this file): over `ℤ/N`, `ℤ_ℓ` and `ℤ̂` the
+algebras of interest are the split ones (`A ≅ R × R`, for instance `a = 0`, `b = 1`, with `|Rˣ|²`
+units), the non-split ones (`A` unramified of degree two), and imaginary quadratic orders tensored
+with `R`. In the classical terminology (Serre) only the étale cases are called Cartan subgroups;
+here `cartan a b` is defined for every `a` and `b`, ramified ones included. The extended Cartan
+subgroups are the corresponding groups `C⁺`. When `R` is a field and `A` is a field, the Cartan
+subgroup is a non-split torus of `GL₂(R)`; Tau Ceti's `TauCeti.GL2NonSplitTorus` builds that
+torus from an abstract quadratic extension through the same embedding
+`TauCeti.unitsLeftMulMatrix`.
 
 The Cartan subgroup depends on the presentation of `A` only up to conjugacy: a change of
 generator `ω ↦ uω + k` with `u` a unit conjugates it by `!![1, k; 0, u]`
 (`cartan_eq_map_conj_changeGeneratorEquiv`). The subgroup `QuadraticAlgebra.periodMatrixGroup`,
 which reads multiplication on row coordinates in the basis `(ω, 1)`, is the conjugate of
-`cartan a b` by `!![1, b; 0, 1]` (`periodMatrixGroup_eq_map_conj_cartan`). Both subgroups, and
-their extended versions, are compatible with changes of coefficients `R →+* S`.
+`cartan a b` by `!![1, b; 0, 1]` (`periodMatrixGroup_eq_map_conj_cartan`). The subgroups
+`cartan a b` and `extendedCartan a b` are compatible with changes of coefficients `R →+* S`
+(`map_cartan_le`, `map_extendedCartan_le`).
 
 ## Main definitions
 
@@ -254,13 +257,9 @@ theorem starGL_mul_mul_starGL_mem_cartan {g : GL (Fin 2) R} (hg : g ∈ cartan a
 /-- The involution lies in the Cartan subgroup exactly when it is the identity matrix, that is
 when `2 = 0` and `b = 0` in `R`. -/
 theorem starGL_mem_cartan_iff : starGL b ∈ cartan a b ↔ (2 : R) = 0 ∧ b = 0 := by
-  simp only [mem_cartan_iff, Fin.isValue, coe_starGL, of_apply, cons_val', cons_val_one,
-    cons_val_fin_one, cons_val_zero, mul_zero, add_zero]
-  constructor
-  · rintro ⟨hb, h⟩
-    exact ⟨by linear_combination -h, hb⟩
-  · rintro ⟨h, hb⟩
-    exact ⟨hb, by linear_combination -h⟩
+  have h : starGL b ∈ cartan a b ↔ b = 0 ∧ (-1 : R) = 1 := by simp [mem_cartan_iff]
+  rw [h, and_comm]
+  exact and_congr_left fun _ ↦ ⟨fun h ↦ by linear_combination -h, fun h ↦ by linear_combination -h⟩
 
 end Involution
 
@@ -396,6 +395,17 @@ theorem map_extendedCartan_le :
 
 end Functoriality
 
+/-- If `f z = c * g (e z) * c⁻¹` for a multiplicative equivalence `e`, then the range of `f` is
+the conjugate of the range of `g` by `c`. -/
+private theorem range_eq_map_conj {G H K : Type*} [Group G] [Group H] [Group K] (f : G →* K)
+    (g : H →* K) (e : G ≃* H) (c : K) (h : ∀ z, f z = c * g (e z) * c⁻¹) :
+    f.range = g.range.map (MulAut.conj c).toMonoidHom := by
+  have hf : f = ((MulAut.conj c).toMonoidHom.comp g).comp e.toMonoidHom := by
+    ext z
+    simp [h]
+  rw [hf, MonoidHom.range_comp, MonoidHom.range_eq_top.2 e.surjective, ← MonoidHom.range_eq_map,
+    MonoidHom.range_comp]
+
 section ChangeGenerator
 
 variable {a' b' : R} (u : Rˣ) (k : R) (ha : a' = (u : R) ^ 2 * a - (u : R) * b * k - k ^ 2)
@@ -420,26 +430,22 @@ conjugates the Cartan subgroup of `QuadraticAlgebra R a' b'` onto that of
 `QuadraticAlgebra R a b` by `!![1, k; 0, u]`. -/
 theorem cartan_eq_map_conj_changeGeneratorEquiv :
     cartan a b = (cartan a' b').map (MulAut.conj (GL2Borel.mk 1 u k)).toMonoidHom := by
-  ext g
-  simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
-  constructor
-  · rintro ⟨w, rfl⟩
-    refine ⟨_, unitsLeftMulMatrix_mem_cartan
-      (Units.map ((changeGeneratorEquiv a b u k ha hb).symm : _ →* _) w), ?_⟩
-    rw [← unitsLeftMulMatrix_changeGeneratorEquiv u k ha hb]
-    congr 1
-    exact Units.ext ((changeGeneratorEquiv a b u k ha hb).apply_symm_apply _)
-  · rintro ⟨_, ⟨z, rfl⟩, rfl⟩
-    rw [← unitsLeftMulMatrix_changeGeneratorEquiv u k ha hb]
-    exact unitsLeftMulMatrix_mem_cartan _
+  refine range_eq_map_conj _ _
+    (Units.mapEquiv (changeGeneratorEquiv a b u k ha hb : QuadraticAlgebra R a' b' ≃* _)).symm
+    _ fun z ↦ ?_
+  rw [← unitsLeftMulMatrix_changeGeneratorEquiv u k ha hb]
+  exact congrArg _ (Units.ext
+    ((changeGeneratorEquiv a b u k ha hb).apply_symm_apply (z : QuadraticAlgebra R a b)).symm)
 
 include hb in
 /-- The change of generator `ω ↦ uω + k` conjugates the involution of `QuadraticAlgebra R a' b'`
 to that of `QuadraticAlgebra R a b`. -/
 theorem mul_starGL_mul_inv_eq_starGL :
     GL2Borel.mk 1 u k * starGL b' * (GL2Borel.mk 1 u k)⁻¹ = starGL b := by
-  rw [mul_inv_eq_iff_eq_mul, starGL, starGL, GL2Borel.mk_mul_mk, GL2Borel.mk_mul_mk, hb]
-  congr 1 <;> simp
+  rw [mul_inv_eq_iff_eq_mul, starGL, starGL, GL2Borel.mk_mul_mk, GL2Borel.mk_mul_mk, hb,
+    mul_neg_one, neg_one_mul]
+  congr 1
+  push_cast
   ring
 
 include ha hb in
@@ -466,14 +472,11 @@ theorem periodMatrixGroup_eq_map_conj_cartan :
     fin_cases i <;> fin_cases j <;>
       simp [Algebra.leftMulMatrix_quadraticAlgebra, periodMulMatrix_eq, Matrix.mul_apply,
         Fin.sum_univ_two] <;> ring
-  ext g
-  simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
-  constructor
-  · intro hg
-    refine ⟨_, unitsLeftMulMatrix_mem_cartan (periodUnitMatrixEquiv.symm ⟨g, hg⟩), ?_⟩
-    rw [← h, ← coe_periodUnitMatrixEquiv, MulEquiv.apply_symm_apply]
-  · rintro ⟨_, ⟨z, rfl⟩, rfl⟩
-    rw [← h, ← coe_periodUnitMatrixEquiv]
-    exact Subtype.property _
+  have hp : ((periodMatrixGroup a b).subtype.comp periodUnitMatrixEquiv.toMonoidHom).range =
+      periodMatrixGroup a b := by
+    rw [MonoidHom.range_comp, MonoidHom.range_eq_top.2 periodUnitMatrixEquiv.surjective,
+      ← MonoidHom.range_eq_map, Subgroup.range_subtype]
+  rw [← hp]
+  exact range_eq_map_conj _ _ (MulEquiv.refl _) _ fun z ↦ (coe_periodUnitMatrixEquiv z).trans (h z)
 
 end QuadraticAlgebra
