@@ -84,6 +84,7 @@ namespace TauCeti.MatrixFactorization
 
 open CategoryTheory Limits
 open scoped TensorProduct ChangeOfRings
+open ModuleCat.restrictScalars (smul_eq_zero_of_map_eq_zero)
 
 variable {S : Type u} [CommRing S] {w : S}
 
@@ -100,7 +101,8 @@ adjoint `S/(w) ⊗ Q → M` of `g` kills the reduction of `f`. -/
 private def quotientCokernelDesc (hf : Function.Injective f.hom.hom)
     (hfg : Function.Exact f.hom.hom g.hom) :
     (cokernelFunctor.obj ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj
-      (ofInjective f hf (hfg.smul_mem_range (Ideal.Quotient.mk_singleton_self w))))).obj ⟶ M :=
+      (ofInjective f hf (hfg.smul_mem_range (smul_eq_zero_of_map_eq_zero
+        (Ideal.Quotient.mk_singleton_self w)))))).obj ⟶ M :=
   (isColimitCokernelπ _).desc (CokernelCofork.ofπ
     (((ModuleCat.extendRestrictScalarsAdj.{u} (Ideal.Quotient.mk (Ideal.span {w}))).homEquiv
       _ _).symm g) (by
@@ -121,7 +123,8 @@ private def quotientCokernelDesc (hf : Function.Injective f.hom.hom)
 private theorem cokernelπ_quotientCokernelDesc (hf : Function.Injective f.hom.hom)
     (hfg : Function.Exact f.hom.hom g.hom) :
     cokernelπ ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj
-        (ofInjective f hf (hfg.smul_mem_range (Ideal.Quotient.mk_singleton_self w)))) ≫
+        (ofInjective f hf (hfg.smul_mem_range (smul_eq_zero_of_map_eq_zero
+          (Ideal.Quotient.mk_singleton_self w))))) ≫
         quotientCokernelDesc hf hfg =
       ((ModuleCat.extendRestrictScalarsAdj.{u} (Ideal.Quotient.mk (Ideal.span {w}))).homEquiv
         _ _).symm g :=
@@ -131,7 +134,8 @@ private theorem cokernelπ_quotientCokernelDesc (hf : Function.Injective f.hom.h
 private theorem quotientCokernelπ_comp_quotientCokernelDesc (hf : Function.Injective f.hom.hom)
     (hfg : Function.Exact f.hom.hom g.hom) :
     quotientCokernelπ
-        (ofInjective f hf (hfg.smul_mem_range (Ideal.Quotient.mk_singleton_self w))) ≫
+        (ofInjective f hf (hfg.smul_mem_range (smul_eq_zero_of_map_eq_zero
+          (Ideal.Quotient.mk_singleton_self w)))) ≫
       (ModuleCat.restrictScalars (Ideal.Quotient.mk (Ideal.span {w}))).map
         (quotientCokernelDesc hf hfg) = g := by
   -- The class of `y` is the image of `1 ⊗ y`, on which the adjoint of `g` takes the value `g y`.
@@ -150,7 +154,8 @@ isomorphism sends the class of `1 ⊗ y` to `g y`. -/
 def quotientCokernelIsoOfExact (hf : Function.Injective f.hom.hom)
     (hfg : Function.Exact f.hom.hom g.hom) (hg : Function.Surjective g) :
     (cokernelFunctor.obj ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj
-      (ofInjective f hf (hfg.smul_mem_range (Ideal.Quotient.mk_singleton_self w))))).obj ≅ M :=
+      (ofInjective f hf (hfg.smul_mem_range (smul_eq_zero_of_map_eq_zero
+        (Ideal.Quotient.mk_singleton_self w)))))).obj ≅ M :=
   have h := quotientCokernelπ_comp_quotientCokernelDesc hf hfg
   (LinearEquiv.ofBijective (quotientCokernelDesc hf hfg).hom
     ⟨fun a b hab ↦ by
@@ -173,7 +178,8 @@ theorem quotientCokernelIsoOfExact_hom_quotientCokernelπ (hf : Function.Injecti
     (hfg : Function.Exact f.hom.hom g.hom) (hg : Function.Surjective g) (y : Q) :
     (quotientCokernelIsoOfExact hf hfg hg).hom.hom
       (quotientCokernelπ
-        (ofInjective f hf (hfg.smul_mem_range (Ideal.Quotient.mk_singleton_self w))) y) = g y :=
+        (ofInjective f hf (hfg.smul_mem_range (smul_eq_zero_of_map_eq_zero
+          (Ideal.Quotient.mk_singleton_self w)))) y) = g y :=
   ConcreteCategory.congr_hom (quotientCokernelπ_comp_quotientCokernelDesc hf hfg) y
 
 /-- **Eisenbud's modules are Gorenstein-projective.** For a non-zero-divisor `w`, an

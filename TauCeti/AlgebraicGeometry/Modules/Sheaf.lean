@@ -72,6 +72,11 @@ namespace Scheme.Modules
 
 variable (X : Scheme.{u})
 
+/-- Filtered colimits indexed by categories in `Type` (such as `ℕ`) are exact in the scheme's
+module category. This is the universe-zero case of the universe-`u` AB5 property. -/
+instance instAB5OfSizeSmall : AB5OfSize.{0, 0} X.Modules :=
+  AB5OfSize_of_univLE.{0, 0, u, u} _
+
 variable {X} in
 /-- An isomorphism of `𝒪_X`-modules induces a `Γ(X, U)`-linear equivalence between the modules
 of sections over `U`, given by the components of the isomorphism and of its inverse at `U`. -/
