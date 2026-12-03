@@ -74,6 +74,9 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.mem_ker_map_quotientMk_iff`,
   `Matrix.SpecialLinearGroup.ker_map_quotientMk_mono`: the same entrywise description modulo an
   ideal `I`, and monotonicity of these kernels in `I`.
+  `Matrix.SpecialLinearGroup.apply_mem_of_mem_ker_map_quotientMk` and
+  `Matrix.SpecialLinearGroup.apply_self_sub_one_mem_of_mem_ker_map_quotientMk` read off the
+  off-diagonal and diagonal entries.
 * `Matrix.SpecialLinearGroup.toGL_mem_ker_map_iff`, `Matrix.SpecialLinearGroup.kerMapToGL`:
   `toGL` identifies the kernel of base change on `SL(ι, -)` with its preimage of the kernel of
   base change on `GL ι`, and restricts to a homomorphism between these kernels.
@@ -874,6 +877,20 @@ theorem mem_ker_map_quotientMk_iff {ι : Type*} [Fintype ι] [DecidableEq ι] {A
     γ ∈ (map (Ideal.Quotient.mk I)).ker ↔
       ∀ i j, (γ : Matrix ι ι A) i j - (1 : Matrix ι ι A) i j ∈ I := by
   rw [mem_ker_map_iff, Ideal.mk_ker]
+
+/-- An off-diagonal entry of a matrix of `SL(ι, A)` in the kernel of reduction modulo `I` lies
+in `I`. -/
+theorem apply_mem_of_mem_ker_map_quotientMk {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*}
+    [CommRing A] {I : Ideal A} {g : SpecialLinearGroup ι A}
+    (hg : g ∈ (map (Ideal.Quotient.mk I)).ker) {i j : ι} (hij : i ≠ j) : g i j ∈ I := by
+  simpa [Matrix.one_apply_ne hij] using mem_ker_map_quotientMk_iff.1 hg i j
+
+/-- A diagonal entry of a matrix of `SL(ι, A)` in the kernel of reduction modulo `I` is congruent
+to `1` modulo `I`. -/
+theorem apply_self_sub_one_mem_of_mem_ker_map_quotientMk {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Type*} [CommRing A] {I : Ideal A} {g : SpecialLinearGroup ι A}
+    (hg : g ∈ (map (Ideal.Quotient.mk I)).ker) (i : ι) : g i i - 1 ∈ I := by
+  simpa using mem_ker_map_quotientMk_iff.1 hg i i
 
 /-- Principal congruence subgroups decrease with the level: `I ≤ J` gives `Γ(I) ≤ Γ(J)`. -/
 theorem ker_map_quotientMk_mono {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*}
