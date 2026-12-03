@@ -91,14 +91,12 @@ theorem euclideanCrossProduct_apply (u v : EuclideanSpace ℝ (Fin 3)) :
 /-- The axis `u` is orthogonal to the rotated vector `u ⨯₃ v`. -/
 theorem inner_self_euclideanCrossProduct (u v : EuclideanSpace ℝ (Fin 3)) :
     ⟪u, euclideanCrossProduct u v⟫_ℝ = 0 := by
-  rw [euclideanCrossProduct_apply, EuclideanSpace.inner_eq_star_dotProduct, star_trivial, ofLp_toLp,
-    dotProduct_comm, dot_self_cross]
+  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm, dot_self_cross]
 
 /-- The vector `v` is orthogonal to its rotation `u ⨯₃ v`. -/
 theorem inner_euclideanCrossProduct_self (u v : EuclideanSpace ℝ (Fin 3)) :
     ⟪v, euclideanCrossProduct u v⟫_ℝ = 0 := by
-  rw [euclideanCrossProduct_apply, EuclideanSpace.inner_eq_star_dotProduct, star_trivial, ofLp_toLp,
-    dotProduct_comm, dot_cross_self]
+  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm, dot_cross_self]
 
 /-- The cross product is bounded by the product of the norms: `‖u ⨯₃ v‖ ≤ ‖u‖ ‖v‖`. -/
 theorem norm_euclideanCrossProduct_le (u v : EuclideanSpace ℝ (Fin 3)) :

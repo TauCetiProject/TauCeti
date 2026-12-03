@@ -157,10 +157,7 @@ theorem inner_integral_euclideanCrossProduct_smul_pos {g : ℝ³ → ℝ} {a x :
     rw [map_smul, LinearMap.smul_apply, smul_comm]
   simp_rw [hF]
   -- The kernel is bounded on the tube, where `g` lives, so the integrand is integrable.
-  have hkm : Measurable k :=
-    ((measurable_const.sub measurable_id).norm.pow_const 3).inv.smul
-      ((LinearMap.continuous_of_finiteDimensional _).comp
-        (continuous_const.sub continuous_id)).measurable
+  have hkm : Measurable k := by fun_prop
   have hint : Integrable fun y ↦ g y • k y := by
     refine Integrable.mono' (hg.norm.const_mul (‖a‖ ^ 3 / (‖b‖ - r) ^ 2))
       (hg.aestronglyMeasurable.smul hkm.aestronglyMeasurable) ?_
