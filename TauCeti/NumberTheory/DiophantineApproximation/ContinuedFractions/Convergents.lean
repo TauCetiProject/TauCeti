@@ -40,10 +40,15 @@ non-strictly; the strict bound needs the next error to be nonzero.
 
 * `Real.convNum`, `Real.convDen`: the numerator and denominator of `ξ.convergent n`.
 * `Real.convErr`: the signed error `qₙ ξ - pₙ`.
+* `Real.partQuot`: the natural partial quotient, with zero used after termination.
 
 ## Main statements
 
 * `Real.convDen_add_two`, `Real.convNum_add_two`: the recurrences.
+* `Real.convDen_one_eq_partQuot`, `Real.convDen_add_two_eq_partQuot_mul_add`: the first
+  denominator and its recurrence expressed using `Real.partQuot`.
+* `Real.partQuot_eq_zero_iff`, `Real.one_le_partQuot`: the digit is zero at termination and
+  positive otherwise.
 * `Real.convNum_mul_convDen_succ_sub_convNum_succ_mul_convDen`: the determinant identity.
 * `Real.neg_one_pow_mul_convErr_pos`, `Real.convErr_eq_zero_iff`: before termination the error
   `qₙ ξ - pₙ` has sign `(-1) ^ n`; it vanishes exactly after termination.
@@ -138,6 +143,56 @@ theorem convNum_add_two {a : ℕ} (ha : (of ξ).partDens.get? (n + 1) = some (a 
   rw [of_partNum_eq_one (partNum_eq_s_a hs), hb, one_mul, ← num_convergent, ← num_convergent,
     ← num_convergent] at h
   exact_mod_cast h
+
+/-! ### Natural partial quotients
+
+For irrational inputs, `Irrational.not_of_terminatedAt` supplies the nontermination hypotheses
+at every index.
+-/
+
+/-- The partial quotient `aₖ₊₁` of `ξ`, or zero if the expansion has terminated at `k`. -/
+noncomputable def partQuot (ξ : ℝ) (k : ℕ) : ℕ :=
+  ⌊((of ξ).partDens.get? k).getD 0⌋₊
+
+/-- `partQuot` is the natural floor of the partial denominator, with zero as the default. -/
+theorem partQuot_def (ξ : ℝ) (k : ℕ) :
+    ξ.partQuot k = ⌊((of ξ).partDens.get? k).getD 0⌋₊ := (rfl)
+
+variable {k : ℕ}
+
+/-- Before termination, the partial denominator at `k` is the natural digit `ξ.partQuot k`. -/
+theorem partDens_get?_eq_some_partQuot_of_not_terminatedAt (h : ¬(of ξ).TerminatedAt k) :
+    (of ξ).partDens.get? k = some (ξ.partQuot k : ℝ) := by
+  obtain ⟨a, ha⟩ := exists_nat_partDens_get?_eq h
+  have hdigit : ξ.partQuot k = a := by
+    simp only [partQuot_def, ha, Option.getD_some, Nat.floor_natCast]
+  rw [hdigit, ha]
+
+/-- If the digit at `k + 1` exists, then `qₖ₊₂ = aₖ₊₂ qₖ₊₁ + qₖ`. -/
+theorem convDen_add_two_eq_partQuot_mul_add (h : ¬(of ξ).TerminatedAt (k + 1)) :
+    ξ.convDen (k + 2) = ξ.partQuot (k + 1) * ξ.convDen (k + 1) + ξ.convDen k :=
+  convDen_add_two (partDens_get?_eq_some_partQuot_of_not_terminatedAt h)
+
+/-- If the first partial quotient exists, it equals the denominator `ξ.convDen 1`. -/
+theorem convDen_one_eq_partQuot (h : ¬(of ξ).TerminatedAt 0) : ξ.convDen 1 = ξ.partQuot 0 :=
+  convDen_one (partDens_get?_eq_some_partQuot_of_not_terminatedAt h)
+
+/-- The digit `ξ.partQuot k` vanishes exactly when the expansion has terminated at `k`. -/
+@[simp]
+theorem partQuot_eq_zero_iff : ξ.partQuot k = 0 ↔ (of ξ).TerminatedAt k := by
+  constructor
+  · intro hzero
+    by_contra h
+    have hcast : (1 : ℝ) ≤ ξ.partQuot k :=
+      of_one_le_get?_partDen (partDens_get?_eq_some_partQuot_of_not_terminatedAt h)
+    exact Nat.one_le_cast_iff_ne_zero.mp hcast hzero
+  · intro h
+    simp only [partQuot_def, terminatedAt_iff_partDen_none.mp h,
+      Option.getD_none, Nat.floor_zero]
+
+/-- The digit `ξ.partQuot k` is at least one if the expansion has not terminated at `k`. -/
+theorem one_le_partQuot (h : ¬(of ξ).TerminatedAt k) : 1 ≤ ξ.partQuot k :=
+  Nat.one_le_iff_ne_zero.mpr (mt partQuot_eq_zero_iff.mp h)
 
 /-- The denominators strictly increase from index `1` on, as long as the expansion continues. -/
 theorem convDen_succ_lt_convDen_add_two (h : ¬(of ξ).TerminatedAt (n + 1)) :

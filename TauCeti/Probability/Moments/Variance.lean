@@ -116,6 +116,28 @@ public section
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal RealInnerProductSpace Topology
 
+namespace MeasureTheory.AEStronglyMeasurable
+
+/-- For an a.e. strongly measurable real function, its extended variance is the squared
+extended L² seminorm of the function centered at its integral. -/
+theorem evariance_eq_eLpNorm_sub_integral_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ) :
+    evariance X μ = eLpNorm (fun ω ↦ X ω - ∫ x, X x ∂μ) 2 μ ^ 2 := by
+  rw [evariance, TauCeti.eLpNorm_two_sq_eq_lintegral (f := fun ω ↦ X ω - ∫ x, X x ∂μ)
+    (hX.sub aestronglyMeasurable_const)]
+
+/-- For an a.e. strongly measurable real function, its extended variance is the squared
+extended L² seminorm of the distance to its integral. -/
+theorem evariance_eq_eLpNorm_edist_integral_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ) :
+    evariance X μ = eLpNorm (fun ω ↦ edist (∫ x, X x ∂μ) (X ω)) 2 μ ^ 2 := by
+  rw [hX.evariance_eq_eLpNorm_sub_integral_sq]
+  simp_rw [edist_comm (∫ x, X x ∂μ), eDist_eq_eNorm_sub]
+  exact congrArg (· ^ 2) (eLpNorm_eNorm (fun ω ↦ X ω - ∫ x, X x ∂μ)
+    (hX.sub (aestronglyMeasurable_const (b := ∫ x, X x ∂μ)))).symm
+
+end MeasureTheory.AEStronglyMeasurable
+
 namespace ProbabilityTheory
 
 /-- For `f ∈ L²(μ)` on a finite measure space, the variance of `f` equals
@@ -646,17 +668,15 @@ theorem _root_.MeasureTheory.Integrable.evariance_integral_prod_le
     rw [hG_def, integral_sub ha hmint, ← integral_prod_symm _ hint, integral_prod _ hint]
   -- The squared `L²(ν)` seminorms of the centered sections are their extended variances.
   have hsec : ∀ᵐ w ∂π, eLpNorm (fun a => G a w) 2 ν ^ 2 = evariance (fun a => F (a, w)) ν := by
-    filter_upwards [hG.prod_swap.prodMk_left] with w hw
-    rw [eLpNorm_two_sq_eq_lintegral (f := fun a => G a w) hw, evariance]
+    filter_upwards [hint.1.prod_swap.prodMk_left] with w hw
+    exact hw.evariance_eq_eLpNorm_sub_integral_sq.symm
   have hJ := rpow_lintegral_le_measure_univ_rpow_mul (μ := π)
     (u := fun w => eLpNorm (fun a => G a w) 2 ν) one_le_two
   rw [show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.rpow_one] at hJ
   simp only [ENNReal.rpow_two] at hJ
   calc evariance (fun a => ∫ w, F (a, w) ∂π) ν
       = eLpNorm (fun a => ∫ w, G a w ∂π) 2 ν ^ 2 := by
-        rw [evariance,
-          eLpNorm_two_sq_eq_lintegral (f := fun a => ∫ w, G a w ∂π) hG.integral_prod_right']
-        exact lintegral_congr_ae (hc.mono fun a ha => by simp only [ha])
+        rw [hint.integral_prod_left.1.evariance_eq_eLpNorm_sub_integral_sq, eLpNorm_congr_ae hc]
     _ ≤ (∫⁻ w, eLpNorm (fun a => G a w) 2 ν ∂π) ^ 2 := by
         gcongr
         exact eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top hG one_le_two ENNReal.ofNat_ne_top
