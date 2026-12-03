@@ -7,16 +7,19 @@ module
 
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -50,8 +53,12 @@ used for automorphic Green kernels.
 * `Complex.isBigO_legendreQ_rpow_atTop`, `Complex.tendsto_cpow_mul_legendreQ_atTop` — the decay
   `Q_ν(t) = O(t ^ (-(re ν + 1)))` at infinity, and its sharp form
   `t ^ (ν + 1) Q_ν(t) → 2 ^ ν Γ(ν + 1)² / Γ(2ν + 2)`.
-* `Complex.isBigO_legendreQ_add_half_log_nhdsGT_one` — the logarithmic singularity
-  `Q_ν(t) = -½ log (t - 1) + O(1)` as `t → 1⁺`.
+* `Complex.tendsto_legendreQ_sub_half_log_div_nhdsGT_one`,
+  `Complex.tendsto_legendreQ_sub_legendreQ_zero_nhdsGT_one` — the expansion at `t = 1` with its
+  constant term, `Q_ν(t) = ½ log((t + 1) / (t - 1)) - (ψ(ν + 1) - ψ(1)) + o(1)` as `t → 1⁺`,
+  where `ψ` is the digamma function; equivalently `Q_ν(t) - Q₀(t) → -(ψ(ν + 1) - ψ(1))`.
+* `Complex.isBigO_legendreQ_add_half_log_nhdsGT_one` — its consequence, the logarithmic
+  singularity `Q_ν(t) = -½ log (t - 1) + O(1)` as `t → 1⁺`.
 
 Together, `legendreQ_zero`, `legendreQ_one` and the recurrence at natural `ν` determine `Q_n(t)`
 for every natural number `n` in terms of `Q₀(t) = ½ log((t + 1) / (t - 1))`.
@@ -75,16 +82,21 @@ The recurrence and the value `Q₁` come from integrating the derivative of
 The bound `norm_legendreQ_le` compares the base with `√(t² - 1) eᵘ / 2`, which gives the decay
 `O(t ^ (-(re ν + 1)))` at infinity. Its sharp form follows from the hypergeometric form, since
 `t · 2 / (1 + t) → 2` and the regularized Gauss function is continuous at `0` with value
-`1 / Γ(2ν + 2)`. Near `t = 1` the
-singularity is that of `Q₀(t) = ½ log((t + 1) / (t - 1))`: the mean value theorem in the degree
-bounds the difference of the integrands of `Q_ν` and `Q₀` by `‖ν‖ log b · b ^ (-m)`, with `b` the
-base and `m = min (re ν + 1) 1`, and splitting at `u = log (2 / √(t² - 1))`, where
-`√(t² - 1) cosh u` reaches size `1`, bounds its integral uniformly for `1 < t < 2`.
+`1 / Γ(2ν + 2)`.
+
+Near `t = 1` the mass of Heine's integrand escapes to `u → ∞`, so the limit of
+`Q_ν(t) - Q₀(t)` is computed after the substitution `w = r (t + √(t² - 1) cosh u)` with
+`r = t - √(t² - 1)`. It carries `(0, ∞)` onto `(1, ∞)` for every `t`, and
+`Q_ν(t) - Q₀(t) = ∫_{w > 1} ((w / r) ^ (-(ν + 1)) - (w / r)⁻¹) / √((w - 1)(w - r²)) dw`.
+As `t → 1⁺`, `r → 1⁻`; the integrand is dominated uniformly in `r` by a multiple of
+`w ^ (-1 - m / 2) √(w / (w - 1))` with `m = min 1 (re ν + 1)`, and its limit
+`(w ^ (-(ν + 1)) - w⁻¹) / (w - 1)` integrates to `-(ψ(ν + 1) + γ)` by Gauss' integral
+`Complex.digamma_add_eulerMascheroniConstant_eq_integral`.
 
 ## References
 
 * B. Gross and D. Zagier, *Heegner points and derivatives of L-series*, Invent. Math. 84 (1986),
-  Chapter II, §2, (2.5)–(2.8).
+  Chapter II, §2, (2.5)–(2.8), and §5, the display after (5.7).
 * *NIST Digital Library of Mathematical Functions*, §14.5 (special values), §14.8 (behavior at
   singularities), §14.10 (recurrence relations) and §14.12 (integral representations).
 -/
@@ -682,165 +694,209 @@ theorem tendsto_cpow_mul_legendreQ_atTop {ν : ℂ} (hν : -1 < ν.re) :
     ofReal_mul_cpow (by linarith)]
   ring
 
-private lemma log_mul_base_rpow_neg_nonneg (ht : 1 < t) (m u : ℝ) :
-    0 ≤ Real.log (t + √(t ^ 2 - 1) * Real.cosh u) * (t + √(t ^ 2 - 1) * Real.cosh u) ^ (-m) :=
-  mul_nonneg (Real.log_nonneg (one_lt_base ht u).le) (Real.rpow_nonneg (base_pos ht u).le _)
+/-! ### The constant term at `t = 1` -/
 
-private lemma continuous_log_mul_base_rpow_neg (ht : 1 < t) (m : ℝ) :
-    Continuous fun u => Real.log (t + √(t ^ 2 - 1) * Real.cosh u) *
-      (t + √(t ^ 2 - 1) * Real.cosh u) ^ (-m) :=
-  ((by fun_prop : Continuous fun u => t + √(t ^ 2 - 1) * Real.cosh u).log
-    fun u => (base_pos ht u).ne').mul
-    ((by fun_prop : Continuous fun u => t + √(t ^ 2 - 1) * Real.cosh u).rpow_const
-      fun u => Or.inl (base_pos ht u).ne')
+/-- For `1 < t`, the point `t - √(t² - 1)` is positive. -/
+private lemma sub_sqrt_sq_sub_one_pos (ht : 1 < t) : 0 < t - √(t ^ 2 - 1) := by
+  have h := sq_sqrt_sq_sub_one ht
+  nlinarith [sqrt_sq_sub_one_pos ht]
 
-private lemma integrableOn_log_mul_base_rpow_neg (ht : 1 < t) {m : ℝ} (hm : 0 < m) :
-    IntegrableOn (fun u => Real.log (t + √(t ^ 2 - 1) * Real.cosh u) *
-      (t + √(t ^ 2 - 1) * Real.cosh u) ^ (-m)) (Ioi 0) :=
-  ((integrableOn_base_rpow_neg ht (by linarith : 0 < m / 2)).const_mul (2 / m)).mono'
-    (continuous_log_mul_base_rpow_neg ht m).aestronglyMeasurable (ae_of_all _ fun u => by
-      rw [Real.norm_of_nonneg (log_mul_base_rpow_neg_nonneg ht m u)]
-      exact log_mul_base_rpow_neg_le ht hm u)
+/-- For `1 < t`, the point `t - √(t² - 1)` is less than `1`. -/
+private lemma sub_sqrt_sq_sub_one_lt_one (ht : 1 < t) : t - √(t ^ 2 - 1) < 1 := by
+  have h := sq_sqrt_sq_sub_one ht
+  nlinarith [sqrt_sq_sub_one_pos ht]
 
-private lemma sqrt_sq_sub_one_lt_two (ht : 1 < t) (ht2 : t < 2) : √(t ^ 2 - 1) < 2 := by
-  rw [Real.sqrt_lt' two_pos]
-  nlinarith
+/-- The points `t ∓ √(t² - 1)` are reciprocal. -/
+private lemma sub_sqrt_mul_add_sqrt (ht : 1 < t) :
+    (t - √(t ^ 2 - 1)) * (t + √(t ^ 2 - 1)) = 1 := by
+  linear_combination -sq_sqrt_sq_sub_one ht
 
-private lemma exp_log_two_div_sqrt (ht : 1 < t) :
-    Real.exp (Real.log (2 / √(t ^ 2 - 1))) = 2 / √(t ^ 2 - 1) :=
-  Real.exp_log (div_pos two_pos (sqrt_sq_sub_one_pos ht))
+/-- Heine's substitution `w = r (t + √(t² - 1) cosh u)` with `r = t - √(t² - 1)`, which
+carries `u ∈ (0, ∞)` onto `w ∈ (1, ∞)` with `du = dw / √((w - 1)(w - r²))`. The lower endpoint
+of the new integral no longer depends on `t`. -/
+private lemma integral_base_eq_integral_Ioi_one (ht : 1 < t) (φ : ℝ → ℂ) :
+    ∫ u in Ioi (0 : ℝ), φ (t + √(t ^ 2 - 1) * Real.cosh u) =
+      ∫ w in Ioi (1 : ℝ), φ (w / (t - √(t ^ 2 - 1))) /
+        (√((w - 1) * (w - (t - √(t ^ 2 - 1)) ^ 2)) : ℂ) := by
+  have hε := sqrt_sq_sub_one_pos ht
+  have hr := sub_sqrt_sq_sub_one_pos ht
+  have hrt := sub_sqrt_mul_add_sqrt ht
+  set ε := √(t ^ 2 - 1)
+  set r := t - ε
+  have hκ : 0 < r * ε := mul_pos hr hε
+  set f : ℝ → ℝ := fun u ↦ 1 + r * ε * (Real.cosh u - 1) with hf
+  have himage : f '' Ioi 0 = Ioi 1 := by
+    ext w
+    simp only [hf, mem_image, mem_Ioi]
+    constructor
+    · rintro ⟨u, hu, rfl⟩
+      have := Real.one_lt_cosh.2 hu.ne'
+      nlinarith
+    · intro hw
+      have h1 : 1 < 1 + (w - 1) / (r * ε) := lt_add_of_pos_right _ (div_pos (by linarith) hκ)
+      refine ⟨Real.arcosh (1 + (w - 1) / (r * ε)), Real.arcosh_pos h1, ?_⟩
+      rw [Real.cosh_arcosh h1.le]
+      field_simp
+      ring
+  have hinj : InjOn f (Ioi 0) := fun a ha b hb hab ↦
+    Real.cosh_strictMonoOn.injOn (mem_Ici.2 (le_of_lt ha)) (mem_Ici.2 (le_of_lt hb))
+      (by simpa [hf, hκ.ne'] using hab)
+  have hderiv (u : ℝ) (_ : u ∈ Ioi (0 : ℝ)) :
+      HasDerivWithinAt f (r * ε * Real.sinh u) (Ioi 0) u :=
+    (((Real.hasDerivAt_cosh u).sub_const 1).const_mul (r * ε) |>.const_add 1).hasDerivWithinAt
+  rw [← himage, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi hderiv hinj]
+  refine setIntegral_congr_fun measurableSet_Ioi fun u hu ↦ ?_
+  have hsinh : 0 < Real.sinh u := Real.sinh_pos_iff.2 hu
+  have hfu : f u / r = t + ε * Real.cosh u := by
+    rw [div_eq_iff hr.ne', hf]
+    linear_combination -hrt
+  -- `(w - 1)(w - r²) = (r ε sinh u)²`, using `1 - r² = 2 r ε` and `cosh² u - 1 = sinh² u`
+  have hsq : √((f u - 1) * (f u - r ^ 2)) = r * ε * Real.sinh u := by
+    rw [Real.sqrt_eq_iff_mul_self_eq_of_pos (by positivity), hf]
+    linear_combination (r * ε * (Real.cosh u - 1)) * hrt -
+      (r * ε) ^ 2 * Real.cosh_sq u
+  rw [hfu, hsq, abs_of_pos (by positivity), real_smul,
+    mul_div_cancel₀ _ (ofReal_ne_zero.2 (by positivity))]
 
-/-- For `1 < t < 2` the cut `U = log (2 / √(t² - 1))` is positive. -/
-private lemma log_two_div_sqrt_pos (ht : 1 < t) (ht2 : t < 2) :
-    0 < Real.log (2 / √(t ^ 2 - 1)) :=
-  Real.log_pos ((one_lt_div (sqrt_sq_sub_one_pos ht)).2 (sqrt_sq_sub_one_lt_two ht ht2))
+/-- The integrand of `Q_ν(t) - Q₀(t)` after Heine's substitution, with `r = t - √(t² - 1)`:
+`((w / r) ^ (-(ν + 1)) - (w / r)⁻¹) / √((w - 1)(w - r²))` on `1 < w`. -/
+private def nearOneKernel (ν : ℂ) (r w : ℝ) : ℂ :=
+  (((w / r : ℝ) : ℂ) ^ (-(ν + 1)) - ((w / r : ℝ) : ℂ)⁻¹) / (√((w - 1) * (w - r ^ 2)) : ℂ)
 
-/-- Before the cut `U = log (2 / √(t² - 1))`, the log-weighted integrand is at most
-`b - 1 ≤ (t - 1) + √(t² - 1) eᵘ`, whose integral over `(0, U]` is at most `4` when `t < 2`. -/
-private lemma setIntegral_Ioc_log_mul_base_rpow_neg_le (ht : 1 < t) (ht2 : t < 2) {m : ℝ}
-    (hm : 0 ≤ m) :
-    ∫ u in Ioc 0 (Real.log (2 / √(t ^ 2 - 1))), Real.log (t + √(t ^ 2 - 1) * Real.cosh u) *
-      (t + √(t ^ 2 - 1) * Real.cosh u) ^ (-m) ≤ 4 := by
-  have hε0 := sqrt_sq_sub_one_pos ht
-  have htε : t - 1 ≤ √(t ^ 2 - 1) := Real.le_sqrt_of_sq_le (by nlinarith)
-  have hU0 := log_two_div_sqrt_pos ht ht2
-  have hexpU := exp_log_two_div_sqrt ht
-  set U := Real.log (2 / √(t ^ 2 - 1))
-  have hg : Continuous fun u => (t - 1) + √(t ^ 2 - 1) * Real.exp u := by fun_prop
-  refine (setIntegral_mono_on
-    ((continuous_log_mul_base_rpow_neg ht m).integrableOn_Icc.mono_set Ioc_subset_Icc_self)
-    (hg.integrableOn_Icc.mono_set Ioc_subset_Icc_self) measurableSet_Ioc
-    fun u hu => ?_).trans ?_
-  · have hb := one_lt_base ht u
-    calc Real.log (t + √(t ^ 2 - 1) * Real.cosh u) * (t + √(t ^ 2 - 1) * Real.cosh u) ^ (-m)
-        ≤ Real.log (t + √(t ^ 2 - 1) * Real.cosh u) * 1 :=
-          mul_le_mul_of_nonneg_left (Real.rpow_le_one_of_one_le_of_nonpos hb.le
-            (by linarith)) (Real.log_nonneg hb.le)
-      _ ≤ t + √(t ^ 2 - 1) * Real.cosh u - 1 := by
-          rw [mul_one]
-          exact Real.log_le_sub_one_of_pos (by linarith)
-      _ ≤ (t - 1) + √(t ^ 2 - 1) * Real.exp u := by
-          have : Real.cosh u ≤ Real.exp u := by
-            rw [Real.cosh_eq]
-            linarith [Real.exp_le_exp.2 (by linarith [hu.1] : -u ≤ u)]
-          nlinarith
-  · rw [← intervalIntegral.integral_of_le hU0.le,
-      intervalIntegral.integral_add intervalIntegrable_const
-        ((by fun_prop : Continuous fun u => √(t ^ 2 - 1) * Real.exp u).intervalIntegrable _ _),
-      intervalIntegral.integral_const, intervalIntegral.integral_const_mul, integral_exp,
-      hexpU, Real.exp_zero, smul_eq_mul]
-    have hUle : U ≤ 2 / √(t ^ 2 - 1) := by
-      rw [← hexpU]
-      linarith [Real.add_one_le_exp U]
-    have h2 : 2 / √(t ^ 2 - 1) * √(t ^ 2 - 1) = 2 := div_mul_cancel₀ _ hε0.ne'
-    nlinarith
-
-/-- After the cut `U = log (2 / √(t² - 1))`, the log-weighted integrand decays like
-`(2 / m) e ^ (-(m / 2) (u - U))`, since `b ≥ e ^ (u - U)`; its integral over `(U, ∞)` is at most
-`4 / m²`. -/
-private lemma setIntegral_Ioi_log_mul_base_rpow_neg_le (ht : 1 < t) (ht2 : t < 2) {m : ℝ}
-    (hm : 0 < m) :
-    ∫ u in Ioi (Real.log (2 / √(t ^ 2 - 1))), Real.log (t + √(t ^ 2 - 1) * Real.cosh u) *
-      (t + √(t ^ 2 - 1) * Real.cosh u) ^ (-m) ≤ 4 / m ^ 2 := by
-  have hε0 := sqrt_sq_sub_one_pos ht
-  have hU0 := (log_two_div_sqrt_pos ht ht2).le
-  have hexpU := exp_log_two_div_sqrt ht
-  set U := Real.log (2 / √(t ^ 2 - 1))
-  have hle (u : ℝ) : Real.log (t + √(t ^ 2 - 1) * Real.cosh u) *
-      (t + √(t ^ 2 - 1) * Real.cosh u) ^ (-m) ≤
-        2 / m * Real.exp (m / 2 * U) * Real.exp (-(m / 2) * u) := by
-    have hlow : Real.exp (u - U) ≤ t + √(t ^ 2 - 1) * Real.cosh u := by
-      have he : Real.exp (u - U) = √(t ^ 2 - 1) / 2 * Real.exp u := by
-        rw [Real.exp_sub, hexpU]
-        field_simp
-      rw [he]
-      exact mul_exp_le_base ht u
-    calc Real.log (t + √(t ^ 2 - 1) * Real.cosh u) * (t + √(t ^ 2 - 1) * Real.cosh u) ^ (-m)
-        ≤ 2 / m * (t + √(t ^ 2 - 1) * Real.cosh u) ^ (-(m / 2)) :=
-          log_mul_base_rpow_neg_le ht hm u
-      _ ≤ 2 / m * Real.exp (u - U) ^ (-(m / 2)) :=
-          mul_le_mul_of_nonneg_left
-            (Real.rpow_le_rpow_of_nonpos (Real.exp_pos _) hlow (by linarith)) (by positivity)
-      _ = 2 / m * Real.exp (m / 2 * U) * Real.exp (-(m / 2) * u) := by
-          rw [← Real.exp_mul, mul_assoc, ← Real.exp_add]
-          ring_nf
-  have hg := (integrableOn_exp_mul_Ioi (by linarith : -(m / 2) < 0) U).const_mul
-    (2 / m * Real.exp (m / 2 * U))
-  refine (setIntegral_mono_on
-    ((integrableOn_log_mul_base_rpow_neg ht hm).mono_set (Ioi_subset_Ioi hU0)) hg
-    measurableSet_Ioi fun u _ => hle u).trans_eq ?_
-  rw [integral_const_mul, integral_exp_mul_Ioi (by linarith), neg_div_neg_eq, mul_assoc,
-    ← mul_div_assoc, ← Real.exp_add, show m / 2 * U + -(m / 2) * U = 0 by ring, Real.exp_zero]
-  field_simp
-  ring
-
-/-- Near `t = 1` the difference `Q_ν(t) - Q₀(t)` stays bounded: for `1 < t < 2`,
-`‖Q_ν(t) - Q₀(t)‖ ≤ ‖ν‖ (4 + 4 / m²)` with `m = min (re ν + 1) 1`. -/
-private lemma norm_legendreQ_sub_legendreQ_zero_le {ν : ℂ} (hν : -1 < ν.re) (ht : 1 < t)
-    (ht2 : t < 2) :
-    ‖legendreQ ν t - legendreQ 0 t‖ ≤ ‖ν‖ * (4 + 4 / min (ν.re + 1) 1 ^ 2) := by
-  set m := min (ν.re + 1) 1
-  have hm0 : 0 < m := lt_min (by linarith) one_pos
-  have hU0 := (log_two_div_sqrt_pos ht ht2).le
-  have hφ := integrableOn_log_mul_base_rpow_neg ht hm0
+private lemma legendreQ_sub_legendreQ_zero_eq_integral {ν : ℂ} (hν : -1 < ν.re) (ht : 1 < t) :
+    legendreQ ν t - legendreQ 0 t =
+      ∫ w in Ioi (1 : ℝ), nearOneKernel ν (t - √(t ^ 2 - 1)) w := by
   rw [legendreQ, legendreQ, ← integral_sub (integrableOn_legendreQ_integrand hν ht)
     (integrableOn_legendreQ_integrand (by simp) ht)]
-  refine (norm_integral_le_of_norm_le (hφ.const_mul ‖ν‖) (ae_of_all _ fun u => ?_)).trans ?_
-  · -- the exponents `-(ν + 1)` and `-1` both have real part at most `-m`
-    have hm1 : m ≤ ν.re + 1 := min_le_left _ _
-    have hm2 : m ≤ 1 := min_le_right _ _
-    have h := norm_ofReal_cpow_sub_ofReal_cpow_le (one_lt_base ht u).le (z := -(ν + 1))
-      (w := -(0 + 1)) (M := -m) (by rw [neg_re, add_re, one_re]; linarith)
-      (by rw [neg_re, add_re, zero_re, one_re]; linarith)
-    rw [show -(ν + 1) - -(0 + 1) = -ν by ring, norm_neg] at h
-    exact h.trans_eq (by ring)
-  · rw [integral_const_mul, ← Ioc_union_Ioi_eq_Ioi hU0, setIntegral_union Ioc_disjoint_Ioi_same
-      measurableSet_Ioi (hφ.mono_set Ioc_subset_Ioi_self) (hφ.mono_set (Ioi_subset_Ioi hU0))]
-    gcongr
-    · exact setIntegral_Ioc_log_mul_base_rpow_neg_le ht ht2 hm0.le
-    · exact setIntegral_Ioi_log_mul_base_rpow_neg_le ht ht2 hm0
+  simpa only [zero_add, cpow_neg_one, nearOneKernel] using
+    integral_base_eq_integral_Ioi_one ht fun b ↦ (b : ℂ) ^ (-(ν + 1)) - (b : ℂ)⁻¹
+
+/-- For `1 / 2 ≤ r ≤ 1`, the kernel is bounded by `‖ν‖ (4 / m) w ^ (-1 - m / 2) √(w / (w - 1))`
+with `m = min 1 (re ν + 1)`: integrable near `w = 1` and at infinity, uniformly in `r`. -/
+private lemma norm_nearOneKernel_le {ν : ℂ} (hν : -1 < ν.re) {r w : ℝ} (hr : 1 / 2 ≤ r)
+    (hr1 : r ≤ 1) (hw : 1 < w) :
+    ‖nearOneKernel ν r w‖ ≤
+      ‖ν‖ * (4 / min 1 (ν.re + 1)) * (w ^ (-1 - min 1 (ν.re + 1) / 2) * √(w / (w - 1))) := by
+  set m := min 1 (ν.re + 1)
+  have hm : 0 < m := lt_min one_pos (by linarith)
+  have hr0 : 0 < r := by linarith
+  have hw0 : 0 < w := by linarith
+  have hc : w ≤ w / r := le_div_self hw0.le hr0 hr1
+  have hc1 : 1 < w / r := hw.trans_le hc
+  have hw1 : 0 < w - 1 := by linarith
+  have hwr : 0 < w - r ^ 2 := by nlinarith
+  -- the numerator, by the bound on the integrand of Gauss' integral for digamma
+  have hnum : ‖((w / r : ℝ) : ℂ) ^ (-(ν + 1)) - ((w / r : ℝ) : ℂ)⁻¹‖ ≤
+      ‖ν‖ * (2 / m) * w ^ (-1 - m / 2) * (2 * (w - r ^ 2)) := by
+    have h := norm_inv_sub_cpow_neg_div_sub_one_le (s := ν + 1) hm (min_le_left _ _)
+      (by rw [add_re, one_re]; exact min_le_right _ _) hc1.le
+    have hc0 : 0 < w / r - 1 := by linarith
+    have hd : ‖((w / r : ℝ) : ℂ) - 1‖ = w / r - 1 := by
+      norm_cast
+      exact Real.norm_of_nonneg hc0.le
+    have hpow : (w / r) ^ (-1 - m / 2) ≤ w ^ (-1 - m / 2) :=
+      Real.rpow_le_rpow_of_nonpos hw0 hc (by linarith)
+    have hsub : w / r - 1 ≤ 2 * (w - r ^ 2) := by
+      rw [div_sub_one hr0.ne', div_le_iff₀ hr0]
+      nlinarith
+    calc ‖((w / r : ℝ) : ℂ) ^ (-(ν + 1)) - ((w / r : ℝ) : ℂ)⁻¹‖
+        = ‖(((w / r : ℝ) : ℂ)⁻¹ - ((w / r : ℝ) : ℂ) ^ (-(ν + 1))) / (((w / r : ℝ) : ℂ) - 1)‖ *
+          (w / r - 1) := by rw [norm_div, hd, div_mul_cancel₀ _ hc0.ne', norm_sub_rev]
+      _ ≤ ‖ν‖ * (2 / m) * (w / r) ^ (-1 - m / 2) * (w / r - 1) := by
+          gcongr
+          simpa using h
+      _ ≤ ‖ν‖ * (2 / m) * w ^ (-1 - m / 2) * (2 * (w - r ^ 2)) := by gcongr
+  have hden : 0 < √((w - 1) * (w - r ^ 2)) := Real.sqrt_pos.2 (mul_pos hw1 hwr)
+  -- `w - r² ≤ √((w - 1)(w - r²)) √(w / (w - 1))`, as both sides squared compare `w - r² ≤ w`
+  have hkey : w - r ^ 2 ≤ √((w - 1) * (w - r ^ 2)) * √(w / (w - 1)) := by
+    rw [← Real.sqrt_mul (mul_pos hw1 hwr).le, Real.le_sqrt hwr.le
+      (by positivity), mul_comm, ← mul_assoc, div_mul_cancel₀ _ hw1.ne']
+    nlinarith
+  rw [nearOneKernel, norm_div, norm_real, Real.norm_of_nonneg hden.le, div_le_iff₀ hden]
+  refine hnum.trans ?_
+  calc ‖ν‖ * (2 / m) * w ^ (-1 - m / 2) * (2 * (w - r ^ 2))
+      ≤ ‖ν‖ * (2 / m) * w ^ (-1 - m / 2) *
+        (2 * (√((w - 1) * (w - r ^ 2)) * √(w / (w - 1)))) := by gcongr
+    _ = _ := by ring
+
+private lemma nearOneKernel_one {ν : ℂ} {w : ℝ} (hw : 1 < w) :
+    nearOneKernel ν 1 w = -(((w : ℂ)⁻¹ - (w : ℂ) ^ (-(ν + 1))) / ((w : ℂ) - 1)) := by
+  rw [nearOneKernel, one_pow, ← sq, Real.sqrt_sq (by linarith), div_one, ofReal_sub, ofReal_one,
+    ← neg_div, neg_sub]
+
+private lemma tendsto_nearOneKernel {ν : ℂ} {w : ℝ} (hw : 1 < w) :
+    Tendsto (fun r ↦ nearOneKernel ν r w) (𝓝[<] 1) (𝓝 (nearOneKernel ν 1 w)) := by
+  have hq : ContinuousAt (fun r : ℝ ↦ ((w / r : ℝ) : ℂ)) 1 :=
+    continuous_ofReal.continuousAt.comp (continuousAt_const.div continuousAt_id one_ne_zero)
+  have hq1 : ((w / 1 : ℝ) : ℂ) ∈ slitPlane := ofReal_mem_slitPlane.2 (by simp; linarith)
+  have hden : ContinuousAt (fun r : ℝ ↦ ((√((w - 1) * (w - r ^ 2)) : ℝ) : ℂ)) 1 := by fun_prop
+  refine ContinuousAt.tendsto ?_ |>.mono_left nhdsWithin_le_nhds
+  refine ((hq.cpow continuousAt_const hq1).sub (hq.inv₀ (slitPlane_ne_zero hq1))).div hden ?_
+  rw [one_pow, ← sq, Real.sqrt_sq (by linarith), ofReal_ne_zero]
+  linarith
+
+/-- The integral of the kernel tends to its value at `r = 1` as `r → 1⁻`, by dominated
+convergence. -/
+private lemma tendsto_integral_nearOneKernel {ν : ℂ} (hν : -1 < ν.re) :
+    Tendsto (fun r ↦ ∫ w in Ioi (1 : ℝ), nearOneKernel ν r w) (𝓝[<] 1)
+      (𝓝 (∫ w in Ioi (1 : ℝ), nearOneKernel ν 1 w)) := by
+  have hm : 0 < min 1 (ν.re + 1) := lt_min one_pos (by linarith)
+  refine tendsto_integral_filter_of_dominated_convergence (fun w : ℝ ↦ ‖ν‖ *
+      (4 / min 1 (ν.re + 1)) * (w ^ (-1 - min 1 (ν.re + 1) / 2) * √(w / (w - 1))))
+    (Eventually.of_forall fun r ↦ (by unfold nearOneKernel; fun_prop : Measurable
+      (nearOneKernel ν r)).aestronglyMeasurable) ?_
+    ((TauCeti.integrableOn_rpow_mul_sqrt_div_sub_one (by linarith)).const_mul _) ?_
+  · filter_upwards [Ioo_mem_nhdsLT (by norm_num : (1 / 2 : ℝ) < 1)] with r hr
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with w hw
+    exact norm_nearOneKernel_le hν hr.1.le hr.2.le hw
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with w hw
+    exact tendsto_nearOneKernel hw
+
+/-- The constant term of `Q_ν(t)` relative to `Q₀(t)` at `t = 1`: for `-1 < re ν`,
+`Q_ν(t) - Q₀(t) → -(ψ(ν + 1) - ψ(1))` as `t → 1⁺`, where `ψ = Γ′ / Γ` is the digamma function.
+-/
+theorem tendsto_legendreQ_sub_legendreQ_zero_nhdsGT_one {ν : ℂ} (hν : -1 < ν.re) :
+    Tendsto (fun t : ℝ ↦ legendreQ ν t - legendreQ 0 t) (𝓝[>] 1)
+      (𝓝 (-(digamma (ν + 1) - digamma 1))) := by
+  have hr : Tendsto (fun t : ℝ ↦ t - √(t ^ 2 - 1)) (𝓝[>] 1) (𝓝[<] 1) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have h : ContinuousAt (fun t : ℝ ↦ t - √(t ^ 2 - 1)) 1 := by fun_prop
+      simpa using h.tendsto.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with t ht
+      exact sub_sqrt_sq_sub_one_lt_one ht
+  have hval : ∫ w in Ioi (1 : ℝ), nearOneKernel ν 1 w = -(digamma (ν + 1) - digamma 1) := by
+    rw [setIntegral_congr_fun measurableSet_Ioi fun w hw ↦ nearOneKernel_one hw, integral_neg,
+      ← digamma_add_eulerMascheroniConstant_eq_integral (by simp; linarith), digamma_one]
+    ring
+  rw [← hval]
+  refine ((tendsto_integral_nearOneKernel hν).comp hr).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  exact (legendreQ_sub_legendreQ_zero_eq_integral hν ht).symm
+
+/-- The Legendre function `Q_ν(t)` near `t = 1`, with its constant term: for `-1 < re ν`,
+`Q_ν(t) = ½ log((t + 1) / (t - 1)) - (ψ(ν + 1) - ψ(1)) + o(1)` as `t → 1⁺`, where
+`ψ = Γ′ / Γ` is the digamma function. With `ν = s - 1` this is the expansion
+`Q_{s-1}(t) = ½ log((t + 1) / (t - 1)) - (Γ′/Γ(s) - Γ′/Γ(1)) + o(1)` of Gross–Zagier. -/
+theorem tendsto_legendreQ_sub_half_log_div_nhdsGT_one {ν : ℂ} (hν : -1 < ν.re) :
+    Tendsto (fun t : ℝ ↦ legendreQ ν t - (Real.log ((t + 1) / (t - 1)) / 2 : ℝ)) (𝓝[>] 1)
+      (𝓝 (-(digamma (ν + 1) - digamma 1))) := by
+  refine (tendsto_legendreQ_sub_legendreQ_zero_nhdsGT_one hν).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  rw [legendreQ_zero ht]
 
 /-- The logarithmic singularity of `Q_ν` at `t = 1`: for `-1 < re ν`,
 `Q_ν(t) = -½ log (t - 1) + O(1)` as `t → 1⁺`. -/
 theorem isBigO_legendreQ_add_half_log_nhdsGT_one {ν : ℂ} (hν : -1 < ν.re) :
     (fun t : ℝ => legendreQ ν t + (Real.log (t - 1) / 2 : ℝ)) =O[𝓝[>] 1] fun _ => (1 : ℝ) := by
-  refine IsBigO.of_bound (‖ν‖ * (4 + 4 / min (ν.re + 1) 1 ^ 2) + Real.log 3 / 2) ?_
-  filter_upwards [Ioo_mem_nhdsGT (by norm_num : (1 : ℝ) < 2)] with t ⟨ht, ht2⟩
-  have hQ0 : legendreQ 0 t + (Real.log (t - 1) / 2 : ℝ) = (Real.log (t + 1) / 2 : ℝ) := by
-    rw [legendreQ_zero ht, ← ofReal_add, Real.log_div (by linarith) (by linarith)]
-    congr 1
-    ring
-  have hl : ‖((Real.log (t + 1) / 2 : ℝ) : ℂ)‖ ≤ Real.log 3 / 2 := by
-    rw [norm_real, Real.norm_of_nonneg (div_nonneg (Real.log_nonneg (by linarith)) two_pos.le)]
-    gcongr
-    linarith
-  calc ‖legendreQ ν t + (Real.log (t - 1) / 2 : ℝ)‖
-      = ‖(legendreQ ν t - legendreQ 0 t) + (legendreQ 0 t + (Real.log (t - 1) / 2 : ℝ))‖ := by
-        congr 1
-        ring
-    _ ≤ ‖ν‖ * (4 + 4 / min (ν.re + 1) 1 ^ 2) + Real.log 3 / 2 :=
-        (norm_add_le _ _).trans
-          (add_le_add (norm_legendreQ_sub_legendreQ_zero_le hν ht ht2) (by rw [hQ0]; exact hl))
-    _ = (‖ν‖ * (4 + 4 / min (ν.re + 1) 1 ^ 2) + Real.log 3 / 2) * ‖(1 : ℝ)‖ := by simp
+  have hlog : ContinuousAt (fun t : ℝ => ((Real.log (t + 1) / 2 : ℝ) : ℂ)) 1 :=
+    continuous_ofReal.continuousAt.comp
+      (((continuousAt_id.add continuousAt_const).log (by norm_num)).div_const 2)
+  refine (((tendsto_legendreQ_sub_half_log_div_nhdsGT_one hν).add
+    (hlog.tendsto.mono_left nhdsWithin_le_nhds)).isBigO_one ℝ).congr' ?_ EventuallyEq.rfl
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  have ht1 : 0 < t - 1 := sub_pos.2 ht
+  rw [Real.log_div (by linarith) ht1.ne']
+  push_cast
+  ring
 
 end Complex
