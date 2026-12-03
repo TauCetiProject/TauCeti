@@ -53,7 +53,7 @@ variable {F : Type*} [TopologicalSpace F]
 
 /-- **Monodromy of the trivial cover.** For the first projection `X × F → X`, transporting a point
 `(x, i)` of the fibre over `x` along a path class from `x` to `y` gives `(y, i)`. -/
-theorem coe_monodromy_fst (hp : IsCoveringMap (Prod.fst : X × F → X)) {x y : X}
+@[simp] theorem coe_monodromy_fst (hp : IsCoveringMap (Prod.fst : X × F → X)) {x y : X}
     (a : Path.Homotopic.Quotient x y) (e : (Prod.fst : X × F → X) ⁻¹' {x}) :
     (hp.monodromy a e : X × F) = (y, (e : X × F).2) := by
   obtain ⟨⟨x₀, i⟩, rfl : x₀ = x⟩ := e
@@ -62,7 +62,7 @@ theorem coe_monodromy_fst (hp : IsCoveringMap (Prod.fst : X × F → X)) {x y : 
     (hp.monodromy_section (s := fun x' ↦ (x', i)) (by fun_prop) (fun _ ↦ rfl) a)
 
 /-- **The trivial cover has trivial monodromy representation.** -/
-theorem monodromyPerm_fst_eq_one (hp : IsCoveringMap (Prod.fst : X × F → X)) (x : X) :
+@[simp] theorem monodromyPerm_fst_eq_one (hp : IsCoveringMap (Prod.fst : X × F → X)) (x : X) :
     hp.monodromyPerm x = 1 := by
   refine MonoidHom.ext fun γ ↦ Equiv.ext fun e ↦ Subtype.ext ?_
   rw [coe_monodromyPerm, hp.coe_monodromy_fst, MonoidHom.one_apply, Equiv.Perm.coe_one, id_eq]
