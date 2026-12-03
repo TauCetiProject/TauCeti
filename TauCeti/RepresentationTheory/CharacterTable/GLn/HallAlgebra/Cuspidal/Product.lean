@@ -49,7 +49,7 @@ namespace TauCeti.HallAlgebra
 
 variable {k : Type*} [Field k] [Fintype k] [DecidableEq k]
 
-/-- For `d ≠ 0` and `c` with cuspidal rank-`d` part,
+/-- For `d ≠ 0`, `c` with cuspidal rank-`d` part, and cuspidal `f i` for `i ∈ s`,
 `∂_{d, c} (∏ i ∈ s, f i) = ∑ i ∈ s, ⟨c, f i⟩_d • ∏ j ∈ s.erase i, f j`. -/
 theorem mulAdjoint_prod_of_isCuspidal {ι : Type*} [DecidableEq ι] {c : HallAlgebra k} {d : ℕ}
     (hc : (rankPart d c).IsCuspidal) (hd : d ≠ 0) (s : Finset ι) {f : ι → HallAlgebra k}
