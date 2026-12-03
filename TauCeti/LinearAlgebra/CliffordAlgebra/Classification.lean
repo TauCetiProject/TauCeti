@@ -99,7 +99,7 @@ def IsRealCliffordClassified (p q : ℕ) : Prop :=
 
 /-- The carrier of `realCliffordForm 0 0` is `Fin 0 → ℝ`, but instance search does not see
 through `0 + 0`; this lets `CliffordAlgebra.equivOfSubsingleton` identify `Cl(0,0)` with `ℝ`. -/
-local instance subsingleton_realCliffordForm_zero_zero_carrier :
+private local instance subsingleton_realCliffordForm_zero_zero_carrier :
     Subsingleton (Fin (0 + 0) → ℝ) :=
   inferInstanceAs (Subsingleton (Fin 0 → ℝ))
 
