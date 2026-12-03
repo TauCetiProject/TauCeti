@@ -37,8 +37,6 @@ non-measurable process yields the limit law of a measurable statistic of it.
 
 * `TauCeti.tendstoInOuterDistribution_iff_tendstoInDistribution`: for almost everywhere
   measurable maps, weak convergence is Mathlib's convergence in distribution.
-* `TauCeti.outerIntegral_comp_eq_integral`: the outer integral of a bounded continuous function
-  of an almost everywhere measurable map is its integral.
 * `TauCeti.TendstoInOuterDistribution.comp`: the continuous mapping theorem.
 * `TauCeti.TendstoInOuterDistribution.tendstoInDistribution_comp`: a measurable continuous image
   of a weakly convergent sequence converges in distribution.
@@ -102,15 +100,6 @@ section Topological
 variable [TopologicalSpace E] [MeasurableSpace E] {X : ∀ i, Ω i → E} {l : Filter ι}
   {L : Measure E} {μ : ∀ i, Measure (Ω i)}
 
-/-- Under a finite measure, the outer integral of `f ∘ Y` for a bounded continuous `f` and an
-almost everywhere measurable `Y` is the integral. -/
-theorem outerIntegral_comp_eq_integral [OpensMeasurableSpace E] {Ω₀ : Type*}
-    [MeasurableSpace Ω₀] {ν : Measure Ω₀} [IsFiniteMeasure ν] {Y : Ω₀ → E}
-    (hY : AEMeasurable Y ν) (f : E →ᵇ ℝ) :
-    outerIntegral ν (fun ω ↦ f (Y ω)) = ∫ ω, f (Y ω) ∂ν :=
-  outerIntegral_eq_integral_of_aemeasurable (f.continuous.measurable.comp_aemeasurable hY)
-    ⟨fun _ ↦ ‖f‖, measurable_const, fun ω ↦ (le_abs_self _).trans (f.norm_coe_le_norm (Y ω))⟩
-
 /-- Convergence in distribution in Mathlib's sense implies weak convergence in the sense of
 Hoffmann-Jørgensen. -/
 theorem _root_.MeasureTheory.TendstoInDistribution.tendstoInOuterDistribution
@@ -166,7 +155,7 @@ theorem TendstoInOuterDistribution.tendsto_innerIntegral (h : TendstoInOuterDist
     Tendsto (fun i ↦ innerIntegral (μ i) (fun ω ↦ f (X i ω))) l (𝓝 (∫ x, f x ∂L)) := by
   have := (h (-f)).neg
   simp only [FunLike.coe_neg, Pi.neg_apply, integral_neg, neg_neg] at this
-  simpa only [innerIntegral_def, Pi.neg_def] using this
+  simpa only [← Pi.neg_def, outerIntegral_neg, neg_neg] using this
 
 /-- **Asymptotic measurability**: if `X i` converges weakly, then for every bounded continuous
 `f` the outer and inner integrals of `f ∘ X i` are asymptotically equal. -/
@@ -177,7 +166,9 @@ theorem TendstoInOuterDistribution.tendsto_outerIntegral_sub_innerIntegral
   simpa only [sub_self] using (h f).sub (h.tendsto_innerIntegral f)
 
 /-- **Portmanteau theorem, closed sets**: if `X i` converges weakly to `L`, then the limit
-superior of the outer probabilities that `X i` lies in a closed set `F` is at most `L F`. -/
+superior of the outer probabilities that `X i` lies in a closed set `F` is at most `L F`.
+The proof adapts Mathlib's `MeasureTheory.FiniteMeasure.limsup_measure_closed_le_of_tendsto`,
+with outer integrals bounding the outer probabilities. -/
 theorem TendstoInOuterDistribution.limsup_measure_preimage_le [HasOuterApproxClosed E]
     [OpensMeasurableSpace E] [∀ i, IsFiniteMeasure (μ i)]
     (h : TendstoInOuterDistribution X l L μ) {F : Set E} (hF : IsClosed F) :
@@ -201,8 +192,7 @@ theorem TendstoInOuterDistribution.limsup_measure_preimage_le [HasOuterApproxClo
   refine ge_of_tendsto (HasOuterApproxClosed.tendsto_lintegral_apprSeq hF L)
     (.of_forall fun n ↦ ?_)
   -- The `n`-th continuous approximation of the indicator of `F`, as a real function.
-  let g : E →ᵇ ℝ := ⟨⟨fun x ↦ hF.apprSeq n x, NNReal.continuous_coe.comp (hF.apprSeq n).continuous⟩,
-    (hF.apprSeq n).map_bounded'⟩
+  let g : E →ᵇ ℝ := (hF.apprSeq n).comp _ NNReal.isometry_coe.lipschitzWith
   have hg (x : E) : g x = hF.apprSeq n x := rfl
   have hle (i : ι) :
       μ i (X i ⁻¹' F) ≤ ENNReal.ofReal (outerIntegral (μ i) (fun ω ↦ g (X i ω))) := by
