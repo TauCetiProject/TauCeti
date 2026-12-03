@@ -33,8 +33,10 @@ the end Hamiltonian and `σ_n → ∞` along which the end loops of `v` converge
 `M` and uniformly after applying `e`. The structures are uniformly tame on the whole end because
 they are those of one compact circle of the end, by periodicity in `t`.
 
-The Floer cylinders that break off along the ends between a sequence of solutions and its limit,
-and the convergence of the end loops along the whole end, are not treated here.
+For nondegenerate end orbits and data `C³` in the charts of `M`, the end loops converge to a
+single orbit along the whole end
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds.Closed`). The Floer cylinders that
+break off along the ends between a sequence of solutions and its limit are not treated here.
 
 ## Main results
 
