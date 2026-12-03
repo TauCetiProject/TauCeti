@@ -50,9 +50,9 @@ transvection membership properties:
   line-stabilizer parahoric subgroup at an index `b` whose `b`-row vanishes off `(b, b)` by
   `diagGL (Pi.mulSingle b ϖ)` (`v ϖ ≤ 1`) keeps it in the line-stabilizer parahoric subgroup.
 * `ValuationSubring.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne`: over a field `K` with a
-  multiplicatively Archimedean valuation subring `A`, conjugating an upper-triangular `u : GL m K`
-  with diagonal entries congruent to `1` modulo the maximal ideal by `diagGL (s ^ k)` eventually
-  lands in `I₁`.
+  multiplicatively Archimedean valuation subring `A` and `s : m → Kˣ` with strictly increasing
+  entry valuations, conjugating an upper-triangular `u : GL m K` with diagonal entries congruent
+  to `1` modulo the maximal ideal by `diagGL (s ^ k)` eventually lands in `I₁`.
 
 ## References
 
