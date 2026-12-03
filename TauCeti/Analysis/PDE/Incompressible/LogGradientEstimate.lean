@@ -18,6 +18,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LineDeriv
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LogInterpolation
+import TauCeti.Analysis.InnerProductSpace.Adjoint.SubAdjoint
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
@@ -315,19 +316,10 @@ private theorem exists_lineDerivOp_sub_eq_and_norm_le (hU : HasWeakFDerivOn volu
   refine ⟨(entryL (b j) (b k)).compLp (hUr.toLp U) - (entryL (b k) (b j)).compLp (hUr.toLp U),
     ?_, ?_⟩
   · simp_rw [lineDerivOp_compLp_componentL hU hUr, Lp.toTemperedDistribution_sub]
-  rw [Lp.norm_def, toReal_eLpNorm]
-  refine (lpNorm_le_mul_lpNorm_of_ae_le_mul (c := 1) (Lp.aestronglyMeasurable _)
-    (hUr.sub (adjoint.lipschitzWith.comp_memLp (map_zero _) hUr)) ?_).trans_eq (one_mul _)
-  filter_upwards [Lp.coeFn_sub ((entryL (b j) (b k)).compLp (hUr.toLp U))
-    ((entryL (b k) (b j)).compLp (hUr.toLp U)), (entryL (b j) (b k)).coeFn_compLp (hUr.toLp U),
-    (entryL (b k) (b j)).coeFn_compLp (hUr.toLp U), hUr.coeFn_toLp] with x hsub h₁ h₂ hx
-  have hentry : ⟪b j, U x (b k)⟫_ℝ - ⟪b k, U x (b j)⟫_ℝ =
-      ⟪b j, (U x - adjoint (U x)) (b k)⟫_ℝ := by
-    rw [_root_.sub_apply, inner_sub_right, adjoint_inner_right, real_inner_comm (U x (b j))]
-  rw [hsub, Pi.sub_apply, h₁, h₂, hx, entryL_apply, entryL_apply, ← Complex.ofReal_sub, hentry,
-    Complex.norm_real, one_mul]
-  refine (norm_inner_le_norm _ _).trans ?_
-  simpa using (U x - adjoint (U x)).le_opNorm (b k)
+  rw [Lp.norm_def, ← toReal_eLpNorm]
+  exact ENNReal.toReal_mono
+    (hUr.sub (adjoint.lipschitzWith.comp_memLp (map_zero _) hUr)).eLpNorm_ne_top
+    (hUr.eLpNorm_compLp_sub_compLp_le (b.norm_eq_one j) (b.norm_eq_one k) r)
 
 /-- The component along `e` of the complexification of `u` is the complexification of the
 component of `u`. -/

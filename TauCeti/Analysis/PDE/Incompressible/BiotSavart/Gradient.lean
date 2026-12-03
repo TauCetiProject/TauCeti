@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fourier.RieszTransform.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
 import TauCeti.Analysis.Fourier.Postcomposition
+import TauCeti.Analysis.InnerProductSpace.Adjoint.SubAdjoint
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Complexification
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.PDE.Incompressible.Fourier
@@ -124,9 +125,8 @@ theorem IsSolenoidalOn.compLp_weakFDeriv_eq_neg_sum_rieszTransform
   · simp
   -- `∑ₖ ⟪ξ, bₖ⟫² = ‖ξ‖²`.
   have hnorm : ∑ k, (⟪ξ, b k⟫ : ℂ) * ⟪ξ, b k⟫ = (‖ξ‖ : ℂ) ^ 2 := by
-    have h := b.sum_inner_mul_inner ξ ξ
-    simp only [real_inner_comm ξ, real_inner_self_eq_norm_sq] at h
-    exact_mod_cast (by simpa only [real_inner_comm ξ] using h)
+    simp_rw [← sq]
+    exact_mod_cast b.sum_sq_inner_left ξ
   calc 2 * π * Complex.I * ⟪ξ, v⟫ * 𝓕 (f e) ξ
       = 2 * π * Complex.I * ⟪ξ, v⟫ / (‖ξ‖ : ℂ) ^ 2 *
           ((∑ k, (⟪ξ, b k⟫ : ℂ) * ⟪ξ, b k⟫) * 𝓕 (f e) ξ -
@@ -139,27 +139,6 @@ theorem IsSolenoidalOn.compLp_weakFDeriv_eq_neg_sum_rieszTransform
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         push_cast
         ring
-
-/-- The antisymmetrized entry `⟪e, U w⟫ - ⟪w, U e⟫ = ⟪e, (U - U†) w⟫` of `U` has `Lᵖ` norm at most
-that of `U - U†`, for unit vectors `e` and `w`. -/
-private theorem eLpNorm_compLp_sub_compLp_le {p : ℝ≥0∞} (hU₂ : MemLp U 2 volume) {e w : E}
-    (he : ‖e‖ = 1) (hw : ‖w‖ = 1) :
-    eLpNorm (((Complex.ofRealCLM ∘L innerSL ℝ e) ∘L apply ℝ E w).compLp (hU₂.toLp U) -
-        ((Complex.ofRealCLM ∘L innerSL ℝ w) ∘L apply ℝ E e).compLp (hU₂.toLp U)) p volume ≤
-      eLpNorm (fun x ↦ U x - adjoint (U x)) p volume := by
-  refine eLpNorm_mono_ae (Lp.aestronglyMeasurable _) ?_
-  filter_upwards [Lp.coeFn_sub
-      (((Complex.ofRealCLM ∘L innerSL ℝ e) ∘L apply ℝ E w).compLp (hU₂.toLp U))
-      (((Complex.ofRealCLM ∘L innerSL ℝ w) ∘L apply ℝ E e).compLp (hU₂.toLp U)),
-    ((Complex.ofRealCLM ∘L innerSL ℝ e) ∘L apply ℝ E w).coeFn_compLp (hU₂.toLp U),
-    ((Complex.ofRealCLM ∘L innerSL ℝ w) ∘L apply ℝ E e).coeFn_compLp (hU₂.toLp U),
-    hU₂.coeFn_toLp] with x hsub h₁ h₂ hx
-  have hentry : ⟪e, U x w⟫ - ⟪w, U x e⟫ = ⟪e, (U x - adjoint (U x)) w⟫ := by
-    rw [sub_apply, inner_sub_right, adjoint_inner_right, real_inner_comm (U x e)]
-  simp only [hsub, Pi.sub_apply, h₁, h₂, hx, comp_apply, apply_apply, innerSL_apply_apply,
-    Complex.ofRealCLM_apply, ← Complex.ofReal_sub, hentry, Complex.norm_real]
-  refine (norm_inner_le_norm _ _).trans ?_
-  simpa [he, hw] using (U x - adjoint (U x)).le_opNorm w
 
 /-- The `Lᵖ` bound for one entry of the derivative, from the Riesz-transform identity. -/
 private theorem eLpNorm_inner_weakFDeriv_le {p : ℝ≥0∞} (hp : 1 ≤ p) {C : ℝ≥0}
@@ -175,7 +154,7 @@ private theorem eLpNorm_inner_weakFDeriv_le {p : ℝ≥0∞} (hp : 1 ≤ p) {C :
     ((Complex.ofRealCLM ∘L innerSL ℝ e) ∘L apply ℝ E (b k)).compLp (hU₂.toLp U) -
       ((Complex.ofRealCLM ∘L innerSL ℝ (b k)) ∘L apply ℝ E e).compLp (hU₂.toLp U)
   have hω (k : ι) : eLpNorm (ω k) p volume ≤ eLpNorm Ω p volume :=
-    eLpNorm_compLp_sub_compLp_le hU₂ he (b.norm_eq_one k)
+    hU₂.eLpNorm_compLp_sub_compLp_le he (b.norm_eq_one k) p
   have hR (k : ι) : eLpNorm (rieszTransform ℂ v (rieszTransform ℂ (b k) (ω k))) p volume ≤
       C * C * eLpNorm Ω p volume := by
     have hv' : ‖v‖₊ = 1 := Subtype.ext hv
