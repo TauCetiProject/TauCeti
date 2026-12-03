@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Ring.Periodic
+public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.GroupTheory.Torsion
 
 import Mathlib.Data.Nat.Periodic
@@ -81,6 +82,8 @@ additive-group statement.
   `TauCeti.periodicSequences.shift_eq_self_iff`, `TauCeti.periodicSequences.exists_shift_sub_eq`:
   the corresponding statements and underlying-submonoid / additive-subgroup bridges for
   `periodicSequences R S`.
+* `TauCeti.periodicSequences.exists_periodic_factorial`: every element of `periodicSequences R S`
+  has a factorial period `n !`.
 
 ## References
 
@@ -365,6 +368,14 @@ theorem exists_shift_sub_eq {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
   refine ⟨⟨g.val, g.property⟩, Subtype.ext ?_⟩
   simpa only [Subalgebra.coe_sub, AddSubgroup.coe_sub, shift_val_eq_addSubgroup] using
     congr_arg Subtype.val hg
+
+open scoped Nat in
+/-- Every element of `periodicSequences R S` has a factorial period `n !`. -/
+theorem exists_periodic_factorial (y : periodicSequences R S) :
+    ∃ n : ℕ, Function.Periodic y.val n ! := by
+  obtain ⟨n, hn, hper⟩ := mem_periodicSequences_iff.mp y.property
+  obtain ⟨c, hc⟩ := Nat.dvd_factorial hn le_rfl
+  exact ⟨n, by rw [hc, mul_comm]; exact hper.nat_mul c⟩
 
 end periodicSequences
 
