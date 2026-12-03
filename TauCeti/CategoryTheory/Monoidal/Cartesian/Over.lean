@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Products and base-change factorizations in a slice category
@@ -160,6 +161,18 @@ theorem inv_left_comp_of_mul_left_comp [GrpObj G] [GrpObj G']
   simpa [Hom.inv_def] using congr($(eq_inv_of_mul_eq_one_right (h.symm.trans h1)).left)
 
 end MulLeftComp
+
+/-- The base change of a section projects to the original section after the base map. -/
+@[reassoc (attr := simp)]
+theorem baseChange_section_left_fst {S' : C} (f : S' ⟶ S) {G : Over S} (g : 𝟙_ (Over S) ⟶ G) :
+    (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map g).left ≫
+      pullback.fst G.hom f = f ≫ g.left := by
+  rw [Over.comp_left, Category.assoc, (Over.isPullback_pullback_map_left f g).w]
+  rw [ε_pullback_left, ← Category.assoc]
+  congr 1
+  apply (cancel_epi (pullback.snd (𝟙 S) f)).mp
+  simpa only [IsIso.hom_inv_id_assoc, Category.comp_id, tensorUnit_hom, tensorUnit_left] using
+    (pullback.condition (f := 𝟙 S) (g := f))
 
 /-- If the base change of `f : X ⊗ Y ⟶ Z` in `Over S` along `y ≫ Y.hom` factors through the second
 projection in `Over R`, then the restriction of `f.left` to the pullback of

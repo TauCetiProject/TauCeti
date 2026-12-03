@@ -11,6 +11,8 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import TauCeti.RingTheory.KrullDimension.Equidimensional
 public import TauCeti.Topology.KrullDimension.ClosedCover
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 
@@ -228,6 +230,34 @@ theorem topologicalKrullDim_pullback_Spec_map_of_field {K L : Type u} [Field K] 
   refine iSup_congr fun (i : X.affineOpenCover.openCover.I₀) ↦ ?_
   have : LocallyOfFiniteType (X.affineOpenCover.openCover.f i ≫ f) := inferInstance
   exact topologicalKrullDim_pullback_Spec_of_field (A := X.affineOpenCover.X i) (hg := this) _
+
+/-- Pullback along the projection from a field extension preserves the dimension of a closed
+subset of a scheme locally of finite type over the original field. Apply
+`topologicalKrullDim_pullback_Spec_map_of_field` to the reduced closed subscheme. -/
+theorem topologicalKrullDim_preimage_pullback_fst_eq_of_field {k : Type u} [Field k]
+    (K : Type u) [Field K] [Algebra k K] (G : Over (Spec (.of k))) [LocallyOfFiniteType G.hom]
+    (Z : TopologicalSpace.Closeds G.left) :
+    topologicalKrullDim (pullback.fst G.hom (Spec.map (CommRingCat.ofHom (algebraMap k K)))
+      ⁻¹' (Z : Set G.left)) = topologicalKrullDim Z := by
+  let φ := Spec.map (CommRingCat.ofHom (algebraMap k K))
+  let π := pullback.fst G.hom φ
+  let I := Scheme.IdealSheafData.vanishingIdeal Z
+  have hr : Set.range I.subschemeι = (Z : Set G.left) := by
+    rw [I.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal]
+  have hl : Set.range (I.comap π).subschemeι = π ⁻¹' (Z : Set G.left) := by
+    rw [Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.support_comap]
+    exact congrArg (Set.preimage π) (Scheme.IdealSheafData.coe_support_vanishingIdeal Z)
+  calc
+    _ = topologicalKrullDim (I.comap π).subscheme := by
+      have hdim : topologicalKrullDim (π ⁻¹' (Z : Set G.left)) =
+          topologicalKrullDim (I.comap π).subscheme := by
+        rw [← hl]
+        exact topologicalKrullDim_range_of_isPreimmersion _
+      simpa only [π, φ] using hdim
+    _ = _ := (I.comapPullbackFstIso G.hom φ).hom.homeomorph.isHomeomorph.topologicalKrullDim_eq
+    _ = _ := topologicalKrullDim_pullback_Spec_map_of_field (L := K) (I.subschemeι ≫ G.hom)
+    _ = _ := (topologicalKrullDim_range_of_isPreimmersion I.subschemeι).symm.trans
+      (congrArg (fun W : Set G.left ↦ topologicalKrullDim W) hr)
 
 /-- **Dimension under extension of the base field, for a cartesian square.** If `X'` is the base
 change of a scheme `X` locally of finite type over a field `K` along `Spec K' ⟶ Spec K`, then

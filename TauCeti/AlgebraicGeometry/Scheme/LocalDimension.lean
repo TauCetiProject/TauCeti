@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+public import TauCeti.RingTheory.KrullDimension.TranscendenceDegree
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
@@ -109,6 +110,12 @@ variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
 variable [LocallyOfFiniteType (X ↘ Spec (.of k))]
 
+private theorem topologicalKrullDim_closure_singleton_Spec {R : CommRingCat.{u}}
+    (y : PrimeSpectrum R) :
+    topologicalKrullDim (closure ({y} : Set (Spec R))) = ringKrullDim (R ⧸ y.asIdeal) :=
+  (congrArg (fun s : Set (PrimeSpectrum R) ↦ topologicalKrullDim s)
+    (PrimeSpectrum.closure_singleton y)).trans (Ideal.topologicalKrullDim_zeroLocus _)
+
 /-- **Dimension of a point closure.** On a scheme `X` locally of finite type over a field `k`, the
 closure of a point `x` has dimension the transcendence degree of the residue field `κ(x)`
 over `k`. -/
@@ -121,8 +128,8 @@ theorem topologicalKrullDim_closure_singleton_eq_toNat_trdeg_residueField (x : X
   -- The closure of `g y` meets the chart in the closure `V(y)` of `y`, a nonempty open part of an
   -- irreducible closed set; so it has the dimension `dim (R ⧸ y) = trdeg_k κ(y)` of `V(y)`.
   have hpre : g ⁻¹' closure {g y} = closure {y} := by
-    rw [g.isOpenEmbedding.isOpenMap.preimage_closure_eq_closure_preimage g.continuous,
-      ← Set.image_singleton, g.isOpenEmbedding.injective.preimage_image]
+    simpa only [Set.image_singleton] using
+      (g.isOpenEmbedding.isEmbedding.closure_eq_preimage_closure_image ({y} : Set _)).symm
   calc topologicalKrullDim (closure ({g y} : Set X))
       = topologicalKrullDim ↥(closure {g y} ∩ Set.range g) :=
         (topologicalKrullDim_inter_eq_of_locallyOfFiniteType (X ↘ Spec (.of k))
@@ -130,10 +137,7 @@ theorem topologicalKrullDim_closure_singleton_eq_toNat_trdeg_residueField (x : X
           ⟨g y, subset_closure rfl, y, rfl⟩).symm
     _ = topologicalKrullDim (closure ({y} : Set (Spec R))) := by
         rw [← g.isOpenEmbedding.isEmbedding.topologicalKrullDim_preimage, hpre]
-    -- The underlying space of `Spec R` is `PrimeSpectrum R` by definition.
-    _ = ringKrullDim (R ⧸ y.asIdeal) :=
-        (congrArg (fun s : Set (PrimeSpectrum R) ↦ topologicalKrullDim s)
-          (PrimeSpectrum.closure_singleton y)).trans (Ideal.topologicalKrullDim_zeroLocus _)
+    _ = ringKrullDim (R ⧸ y.asIdeal) := topologicalKrullDim_closure_singleton_Spec y
     _ = _ := by
         rw [Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField k,
           (g.residueFieldAlgEquivOfIsOpenImmersion φ hφ y).trdeg_eq]
@@ -445,5 +449,74 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.trdeg_residueField_eq_of_isIso_resid
   let e : Y.residueField (f x) ≃+* X.residueField x :=
     (asIso (f.residueFieldMap x)).commRingCatIsoToRingEquiv
   exact (AlgEquiv.ofCommutes (e := e) fun c ↦ f.residueFieldMap_algebraMap k x c).trdeg_eq.symm
+
+open CategoryTheory.Limits Set Topology TopologicalSpace Order
+
+private theorem topologicalKrullDim_preimage_closure_singleton_le (k : Type u) [Field k]
+    {X : Scheme.{u}} [X.Over (Spec (.of k))]
+    {R : CommRingCat.{u}} (g : Spec R ⟶ X) [IsOpenImmersion g] (x : X) :
+    topologicalKrullDim (g ⁻¹' closure ({x} : Set X)) ≤
+      ((Algebra.trdeg k (X.residueField x)).toENat : WithBot ℕ∞) := by
+  by_cases hx : x ∈ Set.range g
+  · obtain ⟨y, rfl⟩ := hx
+    have hpre := (g.isOpenEmbedding.isEmbedding.closure_eq_preimage_closure_image
+      ({y} : Set (Spec R))).symm
+    rw [Set.image_singleton] at hpre
+    rw [hpre]
+    refine (topologicalKrullDim_closure_singleton_Spec (R := R) y).le.trans ?_
+    obtain ⟨φ, hφ⟩ := Spec.map_surjective (g ≫ X ↘ Spec (.of k))
+    let := φ.hom.toAlgebra
+    have := y.isPrime
+    have e := g.residueFieldAlgEquivOfIsOpenImmersion φ hφ y
+    rw [e.trdeg_eq]
+    refine (ringKrullDim_le_toENat_trdeg k (R ⧸ y.asIdeal)).trans
+      (WithBot.coe_le_coe.mpr (Cardinal.toENat.monotone' ?_))
+    exact trdeg_le_of_injective (IsScalarTower.toAlgHom k (R ⧸ y.asIdeal) y.asIdeal.ResidueField)
+      (IsFractionRing.injective (R ⧸ y.asIdeal) y.asIdeal.ResidueField)
+  · have hem : g ⁻¹' ({x} : Set X) = ∅ := by
+      apply Set.eq_empty_iff_forall_notMem.mpr
+      exact fun t ht ↦ hx ⟨t, ht⟩
+    rw [g.isOpenEmbedding.isOpenMap.preimage_closure_eq_closure_preimage g.continuous, hem,
+      closure_empty]
+    exact (topologicalKrullDim_zero_of_discreteTopology _).trans (by simp)
+
+/-- In any scheme over a field, the dimension of the closure of a point is bounded by
+the transcendence degree of its residue field. -/
+theorem topologicalKrullDim_closure_singleton_le_toENat_trdeg_residueField
+    (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] (x : X) :
+    topologicalKrullDim (closure ({x} : Set X)) ≤
+      ((Algebra.trdeg k (X.residueField x)).toENat : WithBot ℕ∞) := by
+  let C := closure ({x} : Set X)
+  let 𝒰 := X.affineOpenCover
+  have hcov (p : C) : ∃ i, p ∈ Set.range (C.restrictPreimage (𝒰.f i)) := by
+    obtain ⟨i, q, hq⟩ := 𝒰.openCover.exists_eq p.val
+    refine ⟨i, ⟨q, Set.mem_preimage.mpr (hq.symm ▸ p.property)⟩, ?_⟩
+    exact Subtype.ext hq
+  rw [TauCeti.topologicalKrullDim_eq_iSup_of_isOpenEmbedding
+    (fun i ↦ C.restrictPreimage (𝒰.f i))
+    (fun i ↦ (𝒰.f i).isOpenEmbedding.restrictPreimage C) hcov]
+  exact iSup_le fun i ↦ topologicalKrullDim_preimage_closure_singleton_le k (𝒰.f i) x
+
+/-- A scheme morphism over k cannot increase the dimension of a point closure if its
+source alone is locally of finite type. -/
+theorem height_apply_le_of_locallyOfFiniteType_source (k : Type u) [Field k]
+    {X Y : Scheme.{u}}
+    [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
+    [LocallyOfFiniteType (X ↘ Spec (.of k))] (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) :
+    height (f x) ≤ height x := by
+  let : Algebra (Y.residueField (f x)) (X.residueField x) := (f.residueFieldMap x).hom.toAlgebra
+  have : IsScalarTower k (Y.residueField (f x)) (X.residueField x) :=
+    IsScalarTower.of_algebraMap_eq fun c ↦ (f.residueFieldMap_algebraMap k x c).symm
+  have hd := trdeg_le_of_injective
+    (IsScalarTower.toAlgHom k (Y.residueField (f x)) (X.residueField x))
+    (algebraMap (Y.residueField (f x)) (X.residueField x)).injective
+  have hh := topologicalKrullDim_closure_singleton_le_toENat_trdeg_residueField k (f x)
+  rw [← height_eq_topologicalKrullDim_closure_singleton] at hh
+  have hfin := trdeg_residueField_lt_aleph0 k x
+  rw [height_eq_toNat_trdeg_residueField k x]
+  refine (WithBot.coe_le_coe.mp hh).trans ((Cardinal.toENat.monotone' hd).trans_eq ?_)
+  generalize hcard : Algebra.trdeg k (X.residueField x) = c at hfin ⊢
+  lift c to ℕ using hfin
+  simp
 
 end TauCeti.AlgebraicGeometry
