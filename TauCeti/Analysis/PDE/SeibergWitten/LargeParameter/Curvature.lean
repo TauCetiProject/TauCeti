@@ -635,9 +635,9 @@ theorem lieMap_lieMap_eq_of_add_hodgeStar_eq
 `‖D_J² F‖ ≤ √2 r ‖φ‖ ‖β‖ + 2 ‖η‖`,
 
 so the anti-`J`-invariant part `-D_J² F / 4` of `F` is at most `r ‖φ‖ ‖β‖ / (2 √2) + ‖η‖ / 2`:
-it is the cross term `r q'(φ, β)`, of norm at most `r ‖φ‖ ‖β‖ / √2`
-(`TauCeti.SeibergWitten.norm_quadraticTwoFormPolar_le`), up to the anti-`J`-invariant part of
-`η` (`lieMap_lieMap_eq_of_add_hodgeStar_eq`). -/
+it is `-(r / 2) q'(φ, β)`, of norm at most `r ‖φ‖ ‖β‖ / (2 √2)`
+(`TauCeti.SeibergWitten.norm_quadraticTwoFormPolar_le`), minus half the anti-`J`-invariant part
+of `η` (`lieMap_lieMap_eq_of_add_hodgeStar_eq`). -/
 theorem norm_lieMap_lieMap_le_of_add_hodgeStar_eq
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hr : 0 ≤ r)
