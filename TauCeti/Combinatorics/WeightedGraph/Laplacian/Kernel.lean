@@ -53,28 +53,26 @@ namespace TauCeti.WeightedGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {W : Matrix V V ℝ}
 
+/-- The normalized Laplacian of a weighted graph is positive semidefinite. -/
+theorem posSemidef_normalizedLaplacian (hW : IsWeightedGraph W) :
+    (normalizedLaplacian W).PosSemidef := by
+  simpa [normalizedLaplacian_def] using (posSemidef_laplacian hW).conjTranspose_mul_mul_same
+    (diagonal fun i ↦ (√(degree W i))⁻¹)
+
 /-- **The quadratic form of the Laplacian.** For a weighted graph,
 `fᵀ L f = ½ ∑ᵢ ∑ⱼ Wᵢⱼ (fᵢ - fⱼ)²`, and both the Laplacian `L` and the normalized Laplacian
 `𝓛 = D^{-1/2} L D^{-1/2}`, a congruence of `L` by a diagonal matrix, are positive semidefinite. -/
 theorem laplacian_quadForm (hW : IsWeightedGraph W) (f : V → ℝ) :
     f ⬝ᵥ (laplacian W *ᵥ f) = (1 / 2 : ℝ) * ∑ i, ∑ j, W i j * (f i - f j) ^ 2 ∧
       (laplacian W).PosSemidef ∧ (normalizedLaplacian W).PosSemidef := by
-  have hL := posSemidef_laplacian hW
-  refine ⟨?_, hL, ?_⟩
-  · rw [dotProduct_laplacian_mulVec_self hW.symm, one_div_mul_eq_div]
-  · simpa [normalizedLaplacian_def] using hL.conjTranspose_mul_mul_same
-      (diagonal fun i ↦ (√(degree W i))⁻¹)
-
-/-- The normalized Laplacian of a weighted graph is positive semidefinite. -/
-theorem posSemidef_normalizedLaplacian (hW : IsWeightedGraph W) :
-    (normalizedLaplacian W).PosSemidef :=
-  (laplacian_quadForm hW 0).2.2
+  refine ⟨?_, posSemidef_laplacian hW, posSemidef_normalizedLaplacian hW⟩
+  rw [dotProduct_laplacian_mulVec_self hW.symm, one_div_mul_eq_div]
 
 /-- The kernel of the Laplacian of a weighted graph consists of the functions that are constant
 along every path of the graph of positive weights. -/
 theorem laplacian_mulVec_eq_zero_iff_forall_reachable (hW : IsWeightedGraph W) (f : V → ℝ) :
     laplacian W *ᵥ f = 0 ↔ ∀ i j, (positiveGraph W).Reachable i j → f i = f j := by
-  rw [← (laplacian_quadForm hW f).2.1.dotProduct_mulVec_zero_iff, star_trivial,
+  rw [← (posSemidef_laplacian hW).dotProduct_mulVec_zero_iff, star_trivial,
     dotProduct_laplacian_mulVec hW.symm, div_eq_zero_iff, or_iff_left two_ne_zero]
   simp only [mul_assoc]
   have hnonneg (i j : V) : 0 ≤ W i j * ((f i - f j) * (f i - f j)) :=
