@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 public import TauCeti.NumberTheory.NumberField.Frobenius
 public import TauCeti.NumberTheory.NumberField.Quadratic.Basic
 public import TauCeti.NumberTheory.QuadraticOrder.PrimeIdeal
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.Multiquadratic.Frobenius
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # Frobenius in a quadratic number field
@@ -23,6 +26,9 @@ applied to Mathlib's chosen arithmetic Frobenius. Comparing with the presented o
 Frobenius is nontrivial exactly when `(p)` is maximal in `ℤ[√d]`
 (`arithFrobAt_ne_one_iff_isMaximal_span_natCast`), which is the hypothesis of the integral
 Frobenius congruence `QuadraticAlgebra.frobenius_congruence`.
+
+At an inert prime of an imaginary quadratic field, the nontrivial Frobenius is
+complex conjugation at any complex place of the field.
 
 The splitting interpretation is the quadratic case of the Frobenius splitting
 law in Neukirch, *Algebraic Number Theory*, Chapter I, §10.
@@ -70,6 +76,31 @@ theorem arithFrobAt_ne_one_iff_isMaximal_span_natCast [IsGalois ℚ K]
     QuadraticAlgebra.isMaximal_span_natCast_iff_not_isSquare]
 
 end TauCeti.NumberField
+
+namespace Ideal
+
+open NumberField (InfinitePlace)
+open TauCeti.NumberField (complexConjugationAt complexConjugationAt_ne_one)
+
+/-- At a nonzero prime of residue degree two in an imaginary quadratic field, complex
+conjugation at `w` is arithmetic Frobenius. -/
+theorem isArithFrobAt_complexConjugationAt_of_inert {K : Type*} [Field K] [NumberField K]
+    [Algebra.IsQuadraticExtension ℚ K] (P : Ideal (𝓞 K)) [P.IsPrime] (hP : P ≠ ⊥)
+    (hdeg : P.inertiaDeg ℤ = 2) (w : InfinitePlace K) (hw : w.IsRamified ℚ) :
+    IsArithFrobAt ℤ (complexConjugationAt ℚ w hw) P := by
+  obtain ⟨τ, hτ⟩ := NumberField.exists_isArithFrobAt ℚ P hP
+  have hτ' := (isArithFrobAt_ringOfIntegers_rat_iff τ P).mp hτ
+  have hne : τ ≠ 1 := by
+    intro h
+    have hdvd := P.inertiaDeg_dvd_orderOf hτ'
+    rw [h, orderOf_one, hdeg] at hdvd
+    exact (by decide : ¬ 2 ∣ 1) hdvd
+  rcases Algebra.IsQuadraticExtension.algEquiv_eq_one_or_eq ℚ K
+    (complexConjugationAt_ne_one ℚ w hw) τ with h | h
+  · exact (hne h).elim
+  · exact h ▸ hτ'
+
+end Ideal
 
 end
 end
