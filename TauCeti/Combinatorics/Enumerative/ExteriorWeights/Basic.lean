@@ -82,7 +82,7 @@ theorem finite_support_wedgeMultiplicity (w : Fin m → ℤ) (k : ℕ) :
   simp [wedgeWeightSupport_def, Finset.powersetCard_zero]
 
 /-- The full set of indices contributes the sole weight in top degree. -/
-@[simp] theorem wedgeWeightSupport_top (w : Fin m → ℤ) :
+@[simp] theorem wedgeWeightSupport_self (w : Fin m → ℤ) :
     wedgeWeightSupport w m = {∑ i, w i} := by
   have h := Finset.powersetCard_self (Finset.univ : Finset (Fin m))
   simp only [Finset.card_univ, Fintype.card_fin] at h
@@ -155,7 +155,7 @@ theorem wedgeWeightSupport_compl (w : Fin m → ℤ) {k : ℕ} (hk : k ≤ m) :
     simp [wedgeMultiplicity, Finset.powersetCard_zero, Finset.filter_singleton, h, eq_comm]
 
 /-- In top degree the only weight is the sum of all weights. -/
-@[simp] theorem wedgeMultiplicity_top (w : Fin m → ℤ) (t : ℤ) :
+@[simp] theorem wedgeMultiplicity_self (w : Fin m → ℤ) (t : ℤ) :
     wedgeMultiplicity w m t = if t = ∑ i, w i then 1 else 0 := by
   have h : (Finset.univ : Finset (Fin m)).powersetCard m = {Finset.univ} := by
     simpa using Finset.powersetCard_self (Finset.univ : Finset (Fin m))
@@ -172,9 +172,5 @@ theorem wedgeWeightSupport_compl (w : Fin m → ℤ) {k : ℕ} (hk : k ≤ m) :
 @[simp] theorem wedgeMultiplicity_zero_weights_apply (m k : ℕ) (t : ℤ) :
     wedgeMultiplicity (fun _ : Fin m => 0) k t = if t = 0 then m.choose k else 0 := by
   by_cases ht : t = 0 <;> simp [wedgeMultiplicity_def, Finset.card_powersetCard, ht, eq_comm]
-
-/-- When all weights vanish, every degree-`k` subset contributes to weight zero. -/
-theorem wedgeMultiplicity_zero_weights (m k : ℕ) :
-    wedgeMultiplicity (fun _ : Fin m => 0) k 0 = m.choose k := by simp
 
 end TauCeti

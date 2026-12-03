@@ -77,17 +77,19 @@ abbrev WeightHistogram (w : Fin m → ℤ) :=
   (j : weightSupport w) → Fin ((weightFiber w j).card + 1)
 
 private def weightPart (w : Fin m → ℤ) (s : Finset (Fin m)) (j : weightSupport w) :=
-  s.filter fun i => w i = j.val
+  s ∩ weightFiber w j
 
 /-- The histogram of a subset records how many indices it selects at each weight. -/
 def weightHistogram (w : Fin m → ℤ) (s : Finset (Fin m)) : WeightHistogram w := fun j =>
-  ⟨(s.filter fun i => w i = j.val).card, Nat.lt_succ_of_le
-    (Finset.card_le_card (Finset.filter_subset_filter _ (Finset.subset_univ s)))⟩
+  ⟨(weightPart w s j).card, Nat.lt_succ_of_le (Finset.card_le_card Finset.inter_subset_right)⟩
 
 /-- The occupancy of a subset at a weight is its number of selected indices of that weight. -/
 theorem weightHistogram_apply (w : Fin m → ℤ) (s : Finset (Fin m)) (j : weightSupport w) :
     (weightHistogram w s j : ℕ) = (s.filter fun i => w i = j.val).card := by
-  rfl
+  change (s ∩ weightFiber w j).card = _
+  congr 1
+  ext i
+  simp
 
 /-- The empty subset has zero occupancy at every weight. -/
 @[simp] theorem weightHistogram_empty (w : Fin m → ℤ) (j : weightSupport w) :
@@ -111,10 +113,6 @@ theorem weightHistogram_apply (w : Fin m → ℤ) (s : Finset (Fin m)) (j : weig
   simp only [Finset.mem_filter, Finset.mem_compl, Finset.mem_sdiff, Finset.mem_univ, true_and]
   tauto
 
-private theorem weightHistogram_eq_card_weightPart (w : Fin m → ℤ) (s : Finset (Fin m))
-    (j : weightSupport w) : (weightHistogram w s j : ℕ) = (weightPart w s j).card := by
-  rw [weightHistogram_apply, weightPart]
-
 private def indexWeight (w : Fin m → ℤ) (i : Fin m) : weightSupport w :=
   ⟨w i, mem_weightSupport.mpr ⟨i, rfl⟩⟩
 
@@ -132,7 +130,7 @@ private theorem indexWeight_val (w : Fin m → ℤ) (i : Fin m) : (indexWeight w
   simpa [weightHistogram_apply, indexWeight_eq_iff] using h
 
 /-- Weighting each occupancy by its weight recovers the sum over the selected indices. -/
-@[simp↓] theorem sum_weight_mul_weightHistogram (w : Fin m → ℤ) (s : Finset (Fin m)) :
+@[simp↓] theorem sum_weightHistogram_mul (w : Fin m → ℤ) (s : Finset (Fin m)) :
     ∑ j, (weightHistogram w s j : ℤ) * j.val = ∑ i ∈ s, w i := by
   have h := Finset.sum_fiberwise_of_maps_to' (s := s) (t := Finset.univ) (g := indexWeight w)
     (fun i _ => Finset.mem_univ _) (fun j => j.val)
@@ -145,29 +143,25 @@ private theorem indexWeight_val (w : Fin m → ℤ) (i : Fin m) : (indexWeight w
     using sum_weightHistogram w Finset.univ
 
 /-- Weighting each fiber size by its label recovers the sum over all indices. -/
-@[simp↓] theorem sum_weight_mul_card_weightFiber (w : Fin m → ℤ) :
+@[simp↓] theorem sum_card_weightFiber_mul (w : Fin m → ℤ) :
     ∑ j : weightSupport w, ((weightFiber w j).card : ℤ) * j.val = ∑ i, w i := by
-  simpa only [weightHistogram_univ] using sum_weight_mul_weightHistogram w Finset.univ
+  simpa only [weightHistogram_univ] using sum_weightHistogram_mul w Finset.univ
 
 private def joinWeightParts (w : Fin m → ℤ) (p : weightSupport w → Finset (Fin m)) :=
   Finset.univ.filter fun i => i ∈ p (indexWeight w i)
 
 private theorem joinWeightParts_weightPart (w : Fin m → ℤ) (s : Finset (Fin m)) :
     joinWeightParts w (weightPart w s) = s := by
-  apply Finset.ext
-  intro i
-  constructor
-  · intro hi
-    exact (Finset.mem_filter.mp (Finset.mem_filter.mp hi).2).1
-  · intro hi
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_filter.mpr ⟨hi, rfl⟩⟩
+  ext i
+  simp [joinWeightParts, weightPart, indexWeight_val]
 
 private theorem weightPart_joinWeightParts (w : Fin m → ℤ)
     (p : weightSupport w → Finset (Fin m)) (hp : ∀ j, p j ⊆ weightFiber w j) :
     weightPart w (joinWeightParts w p) = p := by
   funext j
   ext i
-  simp only [weightPart, joinWeightParts, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [weightPart, joinWeightParts, Finset.mem_inter, mem_weightFiber, Finset.mem_filter,
+    Finset.mem_univ, true_and]
   constructor
   · rintro ⟨hi, hj⟩
     rwa [indexWeight_eq_iff.mpr hj] at hi
@@ -189,9 +183,7 @@ theorem card_filter_weightHistogram_eq (w : Fin m → ℤ) (h : WeightHistogram 
         have hh := (Finset.mem_filter.mp hs).2
         exact Fintype.mem_piFinset.mpr fun j =>
           Finset.mem_powersetCard.mpr
-            ⟨Finset.filter_subset_filter _ (Finset.subset_univ s),
-              (weightHistogram_eq_card_weightPart w s j).symm.trans
-                (congrArg Fin.val (congrFun hh j))⟩
+            ⟨Finset.inter_subset_right, congrArg Fin.val (congrFun hh j)⟩
       · intro s _ t _ heq
         simpa only [joinWeightParts_weightPart] using congrArg (joinWeightParts w) heq
       · intro p hp
@@ -200,12 +192,14 @@ theorem card_filter_weightHistogram_eq (w : Fin m → ℤ) (h : WeightHistogram 
         refine ⟨joinWeightParts w p, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, heq⟩
         funext j
         apply Fin.ext
-        rw [weightHistogram_eq_card_weightPart, heq]
+        change (weightPart w (joinWeightParts w p) j).card = _
+        rw [heq]
         exact (Finset.mem_powersetCard.mp (hmem j)).2
     _ = _ := by simp [choices]
 
-/-- At the degree and weight reconstructed from a histogram, its multiplicity is the product
-of the binomial choices within each individual weight fiber. -/
+/-- The binomial product counts the subsets with one specified histogram `h` at its
+reconstructed degree and weight. Summing these counts over all histograms with those totals
+gives the exterior weight multiplicity in `wedgeMultiplicity_eq_sum_histograms`. -/
 theorem card_powersetCard_filter_weightHistogram_eq (w : Fin m → ℤ) (h : WeightHistogram w)
     {k : ℕ} {t : ℤ} (hk : (∑ j, (h j : ℕ)) = k) (ht : (∑ j, (h j : ℤ) * j.val) = t) :
     ((Finset.univ.powersetCard k).filter (fun s ↦ (∑ i ∈ s, w i) = t ∧
@@ -219,7 +213,7 @@ theorem card_powersetCard_filter_weightHistogram_eq (w : Fin m → ℤ) (h : Wei
   · exact fun hs ↦ hs.2.2
   · rintro rfl
     exact ⟨(sum_weightHistogram w s).symm.trans hk,
-      (sum_weight_mul_weightHistogram w s).symm.trans ht, rfl⟩
+      (sum_weightHistogram_mul w s).symm.trans ht, rfl⟩
 
 /-- Every bounded histogram is realized by a subset of indices. -/
 theorem exists_weightHistogram_eq (w : Fin m → ℤ) (u : WeightHistogram w) :
@@ -246,7 +240,7 @@ theorem wedgeMultiplicity_eq_sum_histograms (w : Fin m → ℤ) (k : ℕ) (t : �
       congr 1
       ext s
       simp only [H, Finset.mem_powersetCard, Finset.mem_filter, Finset.mem_univ, true_and,
-        Finset.subset_univ, sum_weightHistogram, sum_weight_mul_weightHistogram]
+        Finset.subset_univ, sum_weightHistogram, sum_weightHistogram_mul]
     _ = ∑ h ∈ H, (Finset.univ.filter fun s => weightHistogram w s = h).card :=
       (Finset.sum_card_fiberwise_eq_card_filter Finset.univ H (weightHistogram w)).symm
     _ = _ := Finset.sum_congr rfl fun h _ => card_filter_weightHistogram_eq w h
