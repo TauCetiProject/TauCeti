@@ -37,8 +37,9 @@ closed oriented manifold, which is defined through Bockstein lifts to `ℚ/ℤ`.
 
 When the pairings take values in a third short exact sequence `0 ⟶ L₁ ⟶ L₂ ⟶ L₃ ⟶ 0`, with
 `μ : M₂ ⊗ N₂ ⟶ L₂` inducing `μ₃₃ : M₃ ⊗ N₃ ⟶ L₃` on the quotients and mapping `M₁ ⊗ N₂` and
-`M₂ ⊗ N₁` into `L₁` through `μ₁₃` and `μ₃₁`, the Bockstein homomorphism is a graded derivation of
-the cup product (`TopCat.singularCohomologyBockstein_singularCup`):
+`M₂ ⊗ N₁` into `L₁` through `μ₁₃` and `μ₃₁`, and with `T` also projective, the Bockstein
+homomorphism is a graded derivation of the cup product
+(`TopCat.singularCohomologyBockstein_singularCup`):
 
 `β (a ⌣ b) = β a ⌣ b + (-1)ᵖ • a ⌣ β b`   in `H^(p + q + 1)(X; T, L₁)`.
 
@@ -98,7 +99,8 @@ theorem singularCup_singularCohomologyBockstein_eq_zsmul (X : TopCat.{w}) (k : T
   exact TauCeti.ChainComplex.cup_δ_eq_zsmul (X.alexanderWhitneyDiagonal u) hM hN μ μ₁₃ μ₃₁
     hμ₁₃ hμ₃₁ p q p' q' n hp hq h₁ h₂ a b
 
-/-- **The Bockstein homomorphism is a derivation of the cup product.** Let
+/-- **The Bockstein homomorphism is a derivation of the cup product.** Let `R`, `S` and `T` be
+projective objects with a map `u : T ⟶ R ⊗ S`. Let
 `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0`, `0 ⟶ N₁ ⟶ N₂ ⟶ N₃ ⟶ 0` and `0 ⟶ L₁ ⟶ L₂ ⟶ L₃ ⟶ 0` be short exact
 sequences of coefficients, with Bockstein homomorphisms `β`, and let `μ : M₂ ⊗ N₂ ⟶ L₂` be a pairing
 which induces `μ₃₃ : M₃ ⊗ N₃ ⟶ L₃` on the quotients and whose restrictions to `M₁ ⊗ N₂` and
