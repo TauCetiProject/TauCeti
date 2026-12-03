@@ -44,9 +44,10 @@ In both cases the statement on cohomology follows from the identity of cochains 
 leaf data, so this is graded commutativity up to the identification of the products of
 `(X₀; X₁, X₂)` and `(X₀; X₂, X₁)`; with `f₁ = f₂` and a single pseudo-gradient for both leaves the
 Y-slices are in general not transverse, and comparing the products of two choices of data needs
-continuation maps, which are not treated here. On the two-torus, with the data of
-`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus`, the sign is visible on degree-one
-cochains: there `(a ∪ b)[T] = 1` and `(b ∪' a)[T] = -1`.
+continuation maps, which are not treated here. The Koszul sign is also visible for a single
+product: on the two-torus, `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus` shows
+`(a ∪ b)[T] = 1` and `(b ∪ a)[T] = -1` for one fixed cup product `∪`, with degree-one cochains
+placed on swapped leaves; that computation does not use the exchanged triple `(X₀; X₂, X₁)`.
 
 ## Main results
 
