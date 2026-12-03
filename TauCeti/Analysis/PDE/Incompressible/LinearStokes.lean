@@ -44,7 +44,8 @@ weak solution is given by **Duhamel's formula** with the Stokes semigroup `S_ν`
 
 Finally, it proves **maximal regularity in `L²`**: if `F = 0`, `f ∈ L²(a, b; L²(E; E))` and
 `u₀ ∈ H¹_σ(E)`, then `∂ₜu ∈ L²(a, b; L²_σ(E))`, `u` is continuous with values in `H¹_σ(E)`, and, for
-Lebesgue measure, `Δu ∈ L²(a, b; L²)`, so that `u ∈ L²(a, b; H²)`.
+Lebesgue measure, `u(t)` lies in the domain of the weak Laplacian for almost every `t`, with
+`Δu = ν⁻¹ (∂ₜu - ℙf)` a field in `L²(a, b; L²)`.
 
 A weak solution (`TauCeti.IsLinearStokesSolution`) is a `u ∈ L²(a, b; H¹_σ(E))` such that, for every
 `v ∈ H¹_σ(E)`,
@@ -98,8 +99,8 @@ test function at every time, then the solutions are those for `f = 0`.
   `L²(a, b; L²_σ(E))`, `u` has a representative `v` continuous with values in `H¹_σ(E)`, and
   `ν ‖∇v(t)‖² + ∫ₐᵗ ‖d‖² ≤ ν ‖∇v(a)‖² + ∫ₐᵗ ‖ℙf‖²`.
 * `TauCeti.IsLinearStokesSolution.exists_hasWeakLineDerivOn_and_ae_mem_graph_weakLaplacianLp`: in
-  the same setting, for Lebesgue measure, `Δu = ν⁻¹ (d - ℙf)` at almost every time, so
-  `Δu ∈ L²(a, b; L²)`.
+  the same setting, for Lebesgue measure, `u(t)` lies in the domain of the weak Laplacian with
+  `Δu = ν⁻¹ (d - ℙf)` at almost every time, a field in `L²(a, b; L²)`.
 
 ## The argument
 
@@ -129,8 +130,8 @@ semigroup of a coercive form on a Hilbert space, to the Stokes semigroup and the
 Maximal regularity is the abstract time regularity theorem
 `TauCeti.HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm` for the
 symmetric operator `ν A`, which satisfies Gårding's inequality, and the forcing
-`ℙf ∈ L²(a, b; L²_σ)`. It gives `∂ₜu = d ∈ L²(a, b; L²_σ)` with `ν A u = ℙf - d`, and the weak
-Stokes operator is `-Δ`
+`ℙf ∈ L²(a, b; L²_σ)`. It gives `∂ₜu = d ∈ L²(a, b; L²_σ)` with `ν A u = ℙf - d` tested against
+`H¹_σ`, and, for Lebesgue measure, the weak Stokes operator is `-Δ`
 (`TauCeti.SolenoidalW1p.mem_graph_weakLaplacianLp_of_forall_gradientForm_eq`), so `ν Δu = d - ℙf`.
 
 ## References
@@ -797,8 +798,8 @@ namespace IsLinearStokesSolution
 representative `w` of a weak solution `u` has `w a = v₀` with `v₀ ∈ H¹_σ(E)`. Then
 
 * the time derivative `d` of `u`, with values in `L²_σ(E)`, lies in `L²(a, b; L²_σ(E))`;
-* `ν A u = ℙf - d` for almost every `t`, where `A` is the gradient form: in the sense of
-  distributions, `ν Δu = d - ℙf`;
+* `ν A u = ℙf - d` for almost every `t`, tested against every `v' ∈ H¹_σ(E)`, where `A` is the
+  gradient form: this is the weak Stokes equation, which determines `Δu` only up to a gradient;
 * `u` has a representative `v` continuous on `[a, b]` with values in `H¹_σ(E)`, with `v a = v₀`, so
   `u ∈ L^∞(a, b; H¹_σ(E))`;
 * the second energy identity `ν ‖∇v(t)‖² - ν ‖∇v(s)‖² = 2 ∫ₛᵗ ⟪ℙf - d, d⟫` holds for all
@@ -806,7 +807,7 @@ representative `w` of a weak solution `u` has `w a = v₀` with `v₀ ∈ H¹_σ
 
 Here `‖∇v‖²` is `TauCeti.SolenoidalW1p.gradientForm` on the diagonal. For Lebesgue measure,
 `TauCeti.IsLinearStokesSolution.exists_hasWeakLineDerivOn_and_ae_mem_graph_weakLaplacianLp`
-identifies `Δu` with the field `ν⁻¹ (d - ℙf)` of `L²(a, b; L²)`, so that `u ∈ L²(a, b; H²)`. -/
+identifies `Δu` with the field `ν⁻¹ (d - ℙf)` of `L²(a, b; L²)`. -/
 theorem exists_memLp_hasWeakLineDerivOn (hν : 0 < ν) (h : IsLinearStokesSolution ν f 0 a b u)
     (hf : MemLp f 2 (volume.restrict (Ioo a b))) (hw : ContinuousOn w (Icc a b))
     (hae : (fun t ↦ toLpL E 2 μ (u t)) =ᵐ[volume.restrict (Ioo a b)] w)
@@ -852,11 +853,13 @@ end IsLinearStokesSolution
 
 /-- **The Laplacian of the solution of the linear Stokes system.** For Lebesgue measure, `ν > 0`,
 `f ∈ L²(a, b; L²(E; E))`, `F = 0` and an initial value in `H¹_σ(E)`, the time derivative `d` of a
-weak solution `u` lies in `L²(a, b; L²_σ(E))`, and for almost every `t` the Laplacian of `u(t)` in
-the sense of distributions is `Δu(t) = ν⁻¹ (d t - ℙf(t))`. So `Δu ∈ L²(a, b; L²)`: since `u(t)` is
-square integrable and its Laplacian is too, every component of `u(t)` lies in `H²(E)`
-(`TauCeti.mem_domain_heatSemigroup_iff_forall_memSobolev`), and `u ∈ L²(a, b; H²)`. This is the
-equation `∂ₜu - ν Δu = ℙf` in `L²(a, b; L²)`. -/
+weak solution `u` lies in `L²(a, b; L²_σ(E))`, and for almost every `t` the field `u(t)` lies in
+the domain of the weak Laplacian `TauCeti.weakLaplacianLp`, with `Δu(t) = ν⁻¹ (d t - ℙf(t))`, a
+field in `L²(a, b; L²)`. This is the equation `∂ₜu - ν Δu = ℙf` in `L²(a, b; L²)`. Informally, it
+gives `u(t) ∈ H²(E)` for almost every `t`, through the identification of the weak Laplacian with
+the generator of the heat semigroup (`TauCeti.generator_heatSemigroup_eq_weakLaplacianLp`) and of
+the domain of that generator (`TauCeti.mem_domain_heatSemigroup_iff_forall_memSobolev`); this
+statement does not prove it. -/
 theorem IsLinearStokesSolution.exists_hasWeakLineDerivOn_and_ae_mem_graph_weakLaplacianLp
     {f : ℝ → Lp E 2 (volume : Measure E)} {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)}
     {w : ℝ → (solenoidalLp E 2 (volume : Measure E)).toSubmodule}

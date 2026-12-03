@@ -274,31 +274,30 @@ private theorem exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm_of_contin
       ∀ s ∈ Icc a b, ∀ t ∈ Icc a b,
         A (v t) (v t) - A (v s) (v s) = 2 * ∫ r in s..t, ⟪g r - d r, d r⟫_ℝ := by
   set T := (e : W →L[ℝ] V)
-  set S := (e.symm : V →L[ℝ] W)
-  have hTS (v : V) : T (S v) = v := e.apply_symm_apply v
-  set T' : StrongDual ℝ V →L[ℝ] StrongDual ℝ W := ContinuousLinearMap.precomp ℝ T
-  set S' : StrongDual ℝ W →L[ℝ] StrongDual ℝ V := ContinuousLinearMap.precomp ℝ S
-  have hS' (φ : StrongDual ℝ V) : S' (T' φ) = φ := by
+  have hTS (v : V) : T (e.symm v) = v := e.apply_symm_apply v
+  -- The transpose `φ ↦ φ ∘ e` of `e`.
+  set D : StrongDual ℝ V ≃L[ℝ] StrongDual ℝ W := e.symm.arrowCongr (.refl ℝ ℝ)
+  have hD (x : H) : D (ι.gelfandDual x) = (ι.comp T).gelfandDual x := by
     ext v
-    simp [S', T', hTS]
-  have hT' (x : H) : T' (ι.gelfandDual x) = (ι.comp T).gelfandDual x := by
-    ext v
-    simp [T', ContinuousLinearMap.gelfandDual_apply]
+    simp [D, T, ContinuousLinearMap.gelfandDual_apply]
   obtain ⟨d, v, hd, hdd, hu'd, hv, huv, hva, hid⟩ :=
     exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm_of_le (ι := ι.comp T)
-      (A := T'.comp (A.comp T)) (u := fun t ↦ S (u t)) (u' := fun t ↦ T' (u' t)) (v₀ := S v₀)
-      hab (hι.comp e.injective) (fun x y ↦ by simpa [T'] using hsymm (T x) (T y)) one_pos
-      (fun x ↦ by simpa [T', T] using hA x) hg (by simpa [hTS, hT'] using h.clm_comp T')
-      (S.comp_memLp' hu) (T'.comp_memLp' hu')
+      (A := (D : StrongDual ℝ V →L[ℝ] StrongDual ℝ W).comp (A.comp T))
+      (u := fun t ↦ e.symm (u t)) (u' := fun t ↦ D (u' t)) (v₀ := e.symm v₀)
+      hab (hι.comp e.injective) (fun x y ↦ by simpa [D, T] using hsymm (T x) (T y)) one_pos
+      (fun x ↦ by simpa [D, T] using hA x) hg
+      (by simpa [hTS, hD] using h.clm_comp (D : StrongDual ℝ V →L[ℝ] StrongDual ℝ W))
+      ((e.symm : V →L[ℝ] W).comp_memLp' hu)
+      ((D : StrongDual ℝ V →L[ℝ] StrongDual ℝ W).comp_memLp' hu')
       (by
         filter_upwards [heq] with t ht
-        rw [← hT', ← ht]
-        simp [T', hTS])
+        rw [← hD, ← ht]
+        simp [D, hTS])
       hw (by simpa [hTS] using hae) (by simp [hTS, h₀])
   refine ⟨d, fun t ↦ T (v t), hd, by simpa [hTS] using hdd, ?_, T.continuous.comp_continuousOn hv,
-    ?_, by simp [hva, hTS], fun s hs t ht ↦ by simpa [T'] using hid s hs t ht⟩
+    ?_, by simp [hva, hTS], fun s hs t ht ↦ by simpa [D, T] using hid s hs t ht⟩
   · filter_upwards [hu'd] with t ht
-    rw [← hS' (u' t), ht, ← hT', hS']
+    rw [← D.symm_apply_apply (u' t), ht, ← hD, D.symm_apply_apply]
   · filter_upwards [huv] with t ht
     rw [← ht, hTS]
 
@@ -327,9 +326,7 @@ private theorem exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm_of_le_of_
   have hA₁ (x y : V) : A₁ x y = A x y + β * ⟪ι x, ι y⟫_ℝ := by
     simp [A₁, ContinuousLinearMap.gelfandDual_apply]
   have hsymm₁ (x y : V) : A₁ x y = A₁ y x := by rw [hA₁, hA₁, hsymm, real_inner_comm]
-  have hcoer : IsCoercive A₁ := ⟨α, hα, fun v ↦ by
-    rw [mul_assoc, ← sq, hA₁, real_inner_self_eq_norm_sq]
-    linarith [hA v]⟩
+  have hcoer : IsCoercive A₁ := ι.isCoercive_add_smul_gelfandDual_comp hα hA
   set B := IsCoercive.coerciveHermitianForm hcoer
   have hB (x : B.EnergySpace) : ‖x‖ ^ 2 ≤ A₁ (B.toEnergySpace.symm x) (B.toEnergySpace.symm x) := by
     have hx := B.norm_toEnergySpace_sq (B.toEnergySpace.symm x)
