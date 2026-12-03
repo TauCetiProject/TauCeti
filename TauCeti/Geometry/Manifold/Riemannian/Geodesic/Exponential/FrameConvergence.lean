@@ -33,44 +33,6 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
 
 local notation "Frames[" N "," V "]" => OrthonormalFrameBundle ℝ F (TangentSpace J : N → Type _) V
 
-section FrameSubsequence
-
-variable {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [ContinuousFiberNorm F (fun y : N ↦ TangentSpace J y)]
-
-/-- A sequence of orthonormal frames over convergent base points admits a convergent subsequence
-whose limit lies over the limiting base point. -/
-theorem exists_subseq_tendsto_orthonormalFrame {e : ℕ → Frames[N,V]} {q : N}
-    (hq : Tendsto (fun i ↦ (e i).proj) atTop (𝓝 q)) :
-    ∃ (φ : ℕ → ℕ) (e₀ : Frames[N,V]),
-      StrictMono φ ∧ e₀.proj = q ∧ Tendsto (e ∘ φ) atTop (𝓝 e₀) := by
-  obtain ⟨L⟩ := (e 0).nonempty_linearEquiv
-  have : FiniteDimensional ℝ V := L.symm.finiteDimensional
-  have : FirstCountableTopology G := J.isClosedEmbedding.isEmbedding.firstCountableTopology
-  have : FirstCountableTopology N := by
-    constructor
-    intro x
-    rw [← (chartAt G x).symm_map_nhds_eq (mem_chart_source G x)]
-    infer_instance
-  have : FirstCountableTopology Frames[N,V] := by
-    constructor
-    intro p
-    obtain ⟨t, ht, -⟩ := OrthonormalFrameBundle.exists_trivialization
-      (E := TangentSpace J) (V := V) L.finrank_eq p.proj
-    have hpt : p ∈ t.source := by rwa [t.source_eq]
-    rw [← t.toOpenPartialHomeomorph.symm_map_nhds_eq hpt]
-    infer_instance
-  have hK := OrthonormalFrameBundle.isProperMap_proj
-    (𝕜 := ℝ) (F := F) (E := (TangentSpace J : N → Type _)) (V := V)
-  have hq' : MapClusterPt q (map e atTop) (fun p : Frames[N,V] ↦ p.proj) :=
-    mapClusterPt_comp.mpr hq.mapClusterPt
-  obtain ⟨e₀, he₀, he⟩ := hK.clusterPt_of_mapClusterPt hq'
-  obtain ⟨φ, hφ, hφe⟩ := (show MapClusterPt e₀ atTop e from he).tendsto_subseq
-  exact ⟨φ, e₀, hφ, he₀, hφe⟩
-
-end FrameSubsequence
-
 variable [J.Boundaryless]
 
 section ContinuousAt
@@ -85,8 +47,7 @@ theorem continuousAt_riemannianExp_frame (e : Frames[N,V]) (x : V)
     (hx : e.frame x ∈ expDomain J N e.proj) :
     ContinuousAt
       (fun z : Frames[N,V] × V ↦ riemannianExp J N z.1.proj (z.1.frame z.2)) (e, x) := by
-  obtain ⟨L⟩ := e.nonempty_linearEquiv
-  have : FiniteDimensional ℝ V := L.symm.finiteDimensional
+  have : FiniteDimensional ℝ V := e.finiteDimensional
   have hcont := OrthonormalFrameBundle.continuous_totalSpaceMk_frame_apply
     (𝕜 := ℝ) (F := F) (E := (TangentSpace J : N → Type _)) (V := V)
   exact (continuousOn_riemannianExp_tangentBundle.continuousAt
@@ -123,8 +84,7 @@ theorem _root_.IsCompact.tendstoUniformlyOn_riemannianExp_frame_comp {K : Set V}
     TendstoUniformlyOn (fun i y ↦ riemannianExp J N (e i).proj ((e i).frame (v i y)))
       (fun y ↦ riemannianExp J N e₀.proj (e₀.frame (v₀ y))) l S := by
   have : T1Space N := J.t1Space N
-  obtain ⟨L⟩ := e₀.nonempty_linearEquiv
-  have : FiniteDimensional ℝ V := L.symm.finiteDimensional
+  have : FiniteDimensional ℝ V := e₀.finiteDimensional
   have : ProperSpace V := FiniteDimensional.proper_rclike ℝ V
   have hd : IsOpen (e₀.frame ⁻¹' expDomain J N e₀.proj) :=
     (isOpen_expDomain e₀.proj).preimage e₀.frame.continuous
