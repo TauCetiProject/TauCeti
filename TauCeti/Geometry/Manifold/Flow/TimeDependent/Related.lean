@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 import TauCeti.Geometry.Manifold.Flow.Related
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # Naturality of time-dependent flows under related maps
