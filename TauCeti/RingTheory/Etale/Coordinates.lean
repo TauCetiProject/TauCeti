@@ -74,11 +74,6 @@ private theorem etale_formallyEtale {A B : Type*} [CommRing A] [CommRing B] {f :
   algebraize [f]
   exact formallyEtale_algebraMap.2 (etale_algebraMap.1 hf).formallyEtale
 
-private theorem etale_finitePresentation {A B : Type*} [CommRing A] [CommRing B] {f : A →+* B}
-    (hf : f.Etale) : f.FinitePresentation := by
-  algebraize [f]
-  exact finitePresentation_algebraMap.2 (etale_algebraMap.1 hf).finitePresentation
-
 /-- If `MvPolynomial.aeval x` is formally unramified, two `k`-algebra maps `R →ₐ[k] B` agreeing
 modulo a nilpotent kernel and on every `x i` are equal. -/
 theorem RingHom.FormallyUnramified.algHom_ext_aeval
@@ -189,12 +184,9 @@ theorem RingHom.FormallyEtale.aeval_add_algebraMap
 theorem RingHom.Etale.aeval_add_algebraMap
     (hx : (aeval (R := k) x).toRingHom.Etale) (c : ι → k) :
     (aeval (R := k) fun i ↦ x i + algebraMap k R (c i)).toRingHom.Etale := by
-  algebraize [(aeval (R := k) fun i ↦ x i + algebraMap k R (c i)).toRingHom]
-  exact etale_algebraMap.2
-    ⟨formallyEtale_algebraMap.1 ((etale_formallyEtale hx).aeval_add_algebraMap c),
-      finitePresentation_algebraMap.1 <| by
-        rw [algebraMap_toAlgebra, aeval_add_algebraMap_eq_comp]
-        exact (etale_finitePresentation hx).comp
-          (FinitePresentation.of_bijective (shiftEquiv c).bijective)⟩
+  rw [aeval_add_algebraMap_eq_comp, RingHom.etale_iff_formallyUnramified_and_smooth]
+  rw [RingHom.etale_iff_formallyUnramified_and_smooth] at hx
+  exact ⟨(FormallyUnramified.of_surjective (shiftEquiv c).surjective).comp hx.1,
+    (Smooth.of_bijective (shiftEquiv c).bijective).comp hx.2⟩
 
 end Coordinates
