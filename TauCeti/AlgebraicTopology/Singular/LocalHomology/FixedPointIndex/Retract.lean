@@ -162,11 +162,7 @@ theorem transfer_comp_inclusion (ρ : NeighborhoodRetraction X E) {U V : Opens X
       (ρ.transfer f).comp (ContinuousMap.inclusion (ρ.preimage_mono hVU)) := by
   ext z
   simp only [transfer_apply, ContinuousMap.comp_apply]
-  congr 3
-  refine Subtype.ext ((ContinuousMap.inclusion_apply_coe _ _).trans ?_)
-  rw [coe_retractRestrict_apply, coe_retractRestrict_apply]
-  exact congrArg ρ.retract
-    (Subtype.ext (ContinuousMap.inclusion_apply_coe (ρ.preimage_mono hVU) z).symm)
+  rw [retractRestrict_inclusion]
 
 /-- A constant map read through `ρ` is constant. -/
 @[simp]
@@ -215,11 +211,7 @@ private theorem isCompact_setOf_transferHomotopy_apply_eq (ρ : NeighborhoodRetr
 theorem transfer_refl {E : Type*} [TopologicalSpace E] {U : Opens E} (f : C(U, E)) :
     (refl E).transfer f = f.comp (ContinuousMap.inclusion (refl_preimage E U).le) := by
   ext z
-  simp only [transfer_apply, coe_refl_incl_apply, ContinuousMap.comp_apply]
-  congr 1
-  refine Subtype.ext ?_
-  rw [coe_retractRestrict_apply, refl_retract_apply]
-  exact (ContinuousMap.inclusion_apply_coe _ z).symm
+  simp only [transfer_apply, refl_retractRestrict, coe_refl_incl_apply, ContinuousMap.comp_apply]
 
 section Ambient
 

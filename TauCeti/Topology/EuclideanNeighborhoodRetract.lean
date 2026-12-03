@@ -111,6 +111,13 @@ theorem coe_retractRestrict_apply (ρ : NeighborhoodRetraction X E) (U : Opens X
     (ρ.retractRestrict U z : X) = ρ.retract ⟨z, ρ.preimage_le_nhd U z.property⟩ :=
   (rfl)
 
+/-- Restricting the retraction commutes with the inclusion of a smaller open set. -/
+theorem retractRestrict_inclusion (ρ : NeighborhoodRetraction X E) {U V : Opens X} (h : V ≤ U)
+    (z : ρ.preimage V) :
+    ρ.retractRestrict U (ContinuousMap.inclusion (ρ.preimage_mono h) z) =
+      ContinuousMap.inclusion h (ρ.retractRestrict V z) :=
+  (rfl)
+
 /-! ### Constructions -/
 
 /-- The identity neighbourhood retraction of a space onto itself, with neighbourhood the whole
@@ -140,6 +147,13 @@ retraction. -/
 @[simp]
 theorem refl_preimage (E : Type*) [TopologicalSpace E] (U : Opens E) : (refl E).preimage U = U :=
   Opens.ext (by ext z; simp [mem_preimage])
+
+/-- The identity neighbourhood retraction, restricted to an open set `U`, is the inclusion of its
+preimage into `U`. -/
+theorem refl_retractRestrict (E : Type*) [TopologicalSpace E] (U : Opens E)
+    (z : (refl E).preimage U) :
+    (refl E).retractRestrict U z = ContinuousMap.inclusion (refl_preimage E U).le z :=
+  (rfl)
 
 /-- A neighbourhood retraction moved along a homeomorphism `e : E ≃ₜ E'` of the ambient spaces,
 with neighbourhood the image of that of `ρ`. -/
