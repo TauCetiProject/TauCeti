@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Sites.Descent.ChangeBand.Restriction
 public import TauCeti.CategoryTheory.Sites.Descent.EssSurj
 
 import TauCeti.CategoryTheory.Limits.Shapes.IsTerminal
+import TauCeti.CategoryTheory.Sites.Descent.Gerbe.MorphismPullback
 
 /-!
 # The change-of-band prestack of a banded gerbe
@@ -678,10 +679,10 @@ theorem exists_covering_iso_changeBandPrestack {U : C}
     (x y : (b.changeBandPrestack φ).obj (.mk (op U))) :
     ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →
       Nonempty (((b.changeBandPrestack φ).map f.op.toLoc).toFunctor.obj x ≅
-        ((b.changeBandPrestack φ).map f.op.toLoc).toFunctor.obj y) := by
-  obtain ⟨R, hR, h⟩ := IsGerbe.exists_covering_iso (J := J) (ChangeBandFiber.obj (φ := φ) x)
-    (ChangeBandFiber.obj (φ := φ) y)
-  exact ⟨R, hR, fun V f hf ↦ (h f hf).map (b.toChangeBandFiber φ).mapIso⟩
+        ((b.changeBandPrestack φ).map f.op.toLoc).toFunctor.obj y) :=
+  GerbeMorphismPullback.exists_covering_iso_map (b.toChangeBandPrestack φ)
+    (IsGerbe.exists_covering_iso (J := J) (ChangeBandFiber.obj (φ := φ) x)
+      (ChangeBandFiber.obj (φ := φ) y))
 
 end locality
 
