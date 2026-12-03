@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Graph
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Goursat's dichotomy for two Lie algebras
@@ -80,14 +81,12 @@ theorem eq_top_or_exists_surjective_lieHom_graph (S : LieSubalgebra R (L₁ × L
       exact Prod.ext ((hfst x).symm.trans (fst.mem_ker.mp hx))
         ((hsnd x).symm.trans (snd.mem_ker.mp (LieIdeal.map_eq_bot_iff.mp hzero hx)))
     let e := LieEquiv.ofBijective fst ⟨hinj, h₁surj⟩
-    have he : e.toLieHom = fst := rfl
+    have he (x : S) : e x = x.val.1 :=
+      (LieEquiv.ofBijective_apply fst _ x).trans (hfst x)
     let f := snd.comp e.symm.toLieHom
     have hcoord (x : S) : f x.val.1 = x.val.2 := by
-      calc
-        f x.val.1 = snd (e.symm (e x)) := by
-          simp only [f, LieHom.comp_apply, LieEquiv.coe_toLieHom]
-          rw [← hfst x, ← he, LieEquiv.coe_toLieHom]
-        _ = x.val.2 := by rw [e.symm_apply_apply, hsnd]
+      rw [← he x]
+      simpa only [f, LieHom.comp_apply, LieEquiv.coe_toLieHom, e.symm_apply_apply] using hsnd x
     exact Or.inr ⟨f, h₂surj.comp e.symm.surjective, eq_graph_of_fst_surjective S p₁ f hcoord⟩
   · left
     have hprod : S.incl.toLinearMap = fst.toLinearMap.prod snd.toLinearMap := by
@@ -114,8 +113,8 @@ theorem eq_top_or_exists_lieEquiv_graph (S : LieSubalgebra R (L₁ × L₂))
   · exact Or.inl h
   rcases h₁ f.ker with hker | hker
   · let e := LieEquiv.ofBijective f ⟨f.ker_eq_bot.mp hker, hf⟩
-    have he : e.toLieHom = f := rfl
-    exact Or.inr ⟨e, he ▸ hS⟩
+    have he : e.toLieHom = f := LieHom.ext fun x ↦ LieEquiv.ofBijective_apply f _ x
+    exact Or.inr ⟨e, hS.trans (congrArg LieHom.graph he.symm)⟩
   · have hzero (b : L₂) : b = 0 := by
       obtain ⟨a, rfl⟩ := hf b
       exact f.mem_ker.mp (hker ▸ LieSubmodule.mem_top a)
