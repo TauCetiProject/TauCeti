@@ -121,7 +121,6 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_continuati
         ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃v : ℝ × ℝ → M⦄ ⦃δ m r : ℝ⦄,
       IsOpen Ω → Ω ⊆ U → z₀ ∈ Ω → 0 < δ → 0 < r →
       (∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) Ω) →
-      (∀ n, IntegrableOn (σ.floerEnergyDensity Ks Kt (u n)) Ω) →
       (∀ n y (hy : y ∈ thricePuncturedSphereReal), y ∈ Ω →
         IsComplexLinearMap (AlmostComplexStructure.product ℝ)
           ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
@@ -175,13 +174,13 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_continuati
           SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using hJc z hz x v)
       (fun z hz x _ ↦ hLs z hz x) (fun z hz x _ ↦ hLt z hz x)
       (fun z _ ↦ ⟨Jf z, (Jf z).almostComplexStructureAt_apply⟩)
-  refine ⟨ν, hν, fun z₀ hz₀ Ω u v δ m r hΩ hΩU hz₀Ω hδ hr hu hint hfl hconc hv hm ↦ ?_⟩
+  refine ⟨ν, hν, fun z₀ hz₀ Ω u v δ m r hΩ hΩU hz₀Ω hδ hr hu hfl hconc hv hm ↦ ?_⟩
   obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hconv, hw, -, hhol, hνw, hwle⟩ :=
     hbub hΩ hΩU hz₀Ω hδ hr hu (fun _ ↦ mapsTo_univ _ _)
       (fun n ↦ σ.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hΩ
         ((hu n).of_le (by simp)) (fun α ↦ (hXs α).continuousOn.mono (prod_mono hΩU subset_rfl))
         (fun α ↦ (hXt α).continuousOn.mono (prod_mono hΩU subset_rfl)))
-      hint (fun n y hy ↦ by rw [hJf y (hUS (hΩU hy))]; exact hfl n y _ hy) hconc hv hm
+      (fun n y hy ↦ by rw [hJf y (hUS (hΩU hy))]; exact hfl n y _ hy) hconc hv hm
   exact ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hconv, hw, fun y ↦ by rw [hhol y, hJf z₀ hz₀], hνw, hwle⟩
 
 /-- **Bubbles on the pair of pants at the long-neck end.** On a window `D₀` of the truncation
@@ -228,10 +227,6 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_pants (h�
             (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
               Complex.I)
             (u k) z).toLinearMap) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z₀ ε ∩ Ω, σ.floerEnergyDensity
         (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) (u n) y) →
@@ -277,15 +272,12 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_pants (h�
     exists_pos_forall_exists_rescale_lintegral_eval₂_le_continuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂
       hJ₁p hJ₂p hJ₁s hJ₂s T hD₀S (hX 1) (hX Complex.I) he he_inj hκ
       (fun z hz x v ↦ by rw [hJT (fun _ ↦ le_rfl) hz]; exact hJcT z hz x v) hLsT hLtT
-  refine ⟨ν, hν, fun z₀ hz₀ Ω L u v δ m r hΩ hΩD hz₀Ω hδ hr hLT hu hfl hint hconc hv hm ↦ ?_⟩
+  refine ⟨ν, hν, fun z₀ hz₀ Ω L u v δ m r hΩ hΩD hz₀Ω hδ hr hLT hu hfl hconc hv hm ↦ ?_⟩
   have hΩS : Ω ⊆ thricePuncturedSphereReal := hΩD.trans hD₀S
   -- On `S_T` the solutions solve the Floer equation of the pair-of-pants data, whose energy
   -- densities are those of the continuation data there.
   obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hconv, hw, hhol, hνw, hwle⟩ :=
     hbub hz₀ hΩ hΩD hz₀Ω hδ hr (fun n ↦ (hu n).mono hΩS)
-      (fun n ↦ ((hint n).mono_set hΩS).congr_fun (fun y hy ↦
-        σ.floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation (hLT n) _
-          (hD₀T (hΩD hy))) hΩ.measurableSet)
       (fun n y hy hyΩ ↦ by
         have h := hfl n y hy
         rwa [hJT (hLT n) (hΩD hyΩ) hy, ← hJT (fun _ ↦ le_rfl) (hΩD hyΩ) hy,
@@ -323,7 +315,7 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_neck (h₀
     (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (G q)))
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (q : Puncture) (c : ℝ)
-    {D : Set (ℝ × ℝ)} (hD : IsCompact D)
+    {D : Set (ℝ × ℝ)}
     (hDq : ∀ w ∈ D, 2 ≤ q.endSign * (q.endCoord (equivRealProdCLM.symm w)).re)
     (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {κ L' : ℝ} (hκ : 0 < κ)
     (hJc : ∀ w (hw : w ∈ D), ∀ x v, κ * ‖mvfderiv I e x v‖ ^ 2 ≤
@@ -413,9 +405,7 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_neck (h₀
   refine hbub hz₀ hΩ hΩD hz₀Ω hδ hr
     (fun k ↦ (hu k).comp (q.contDiff_realChart_endShift _).contMDiff.contMDiffOn
       fun w hw ↦ hχS k (hΩD hw))
-    (fun n ↦ (integrableOn_floerEnergyDensity_comp_realChart_endShift_pantsContinuation
-      h₀.isNondegenerate hG hH hGs1 hHs1 c (sub_nonneg.2 (hLc n)) hD hDq
-      ((hu n).of_le (by simp))).mono_set hΩD) (fun n y hy hyΩ ↦ ?_) hconc hv hm
+    (fun n y hy hyΩ ↦ ?_) hconc hv hm
   have h := hfl n _ (hχS n (hΩD hyΩ))
   rw [pairOfPantsContinuationAlmostComplex_realChart_endShift h₀ J₁ J₂ hJ₁ hJ₂ (hLc n)
     (hDq y (hΩD hyΩ)) hy] at h
@@ -647,7 +637,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_pantsContinuation_
   obtain ⟨ν, hν, hbub⟩ := exists_pos_forall_exists_rescale_lintegral_eval₂_le_pants (H := H) h₀ J₁
     J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hGs T hD₀T he he_inj hκ hJcT hLsT hLtT
   choose ν' hν' hbub' using fun q ↦ exists_pos_forall_exists_rescale_lintegral_eval₂_le_neck h₀
-    J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs q c (hD q) (hDq q) he he_inj hκ (hJc q)
+    J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs q c (hDq q) he he_inj hκ (hJc q)
     (hLs q) (hLt q)
   refine ⟨δ, hδ, ν, ν', hν, hν',
     fun Ω Ω' L u x A hΩ hΩD hΩ' hΩ'D hLT hLc hTc hu hfl hx hint harea htop ↦ ?_⟩
@@ -660,7 +650,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_pantsContinuation_
   · obtain ⟨r, hr, -, hrZ⟩ :=
       exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ Z.finite_toSet (hZ hz)
     exact hbub hzS hΩ hΩD (hZ hz) hδ hr (fun k ↦ hLT (φ k)) (fun k ↦ hu (φ k))
-      (fun k ↦ hfl (φ k)) (fun k ↦ hint (φ k)) (hconc z hz) (hvint.mono_set hrZ) (hm z hz)
+      (fun k ↦ hfl (φ k)) (hconc z hz) (hvint.mono_set hrZ) (hm z hz)
   · obtain ⟨hZ', hconc', -, -, -, -, -, hvint', -, hm'⟩ := hneck q
     obtain ⟨r, hr, -, hrZ⟩ := exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff
       (hΩ' q) (Z' q).finite_toSet (hZ' hz)
