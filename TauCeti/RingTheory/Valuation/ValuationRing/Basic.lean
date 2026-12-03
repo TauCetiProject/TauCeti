@@ -325,13 +325,13 @@ theorem Subalgebra.preValuationRing_saturation {S A : Type*} [CommSemiring S] [C
   · exact .inl ⟨1, Subsingleton.elim _ _⟩
   obtain ⟨v, ⟨hvT, hvnzd⟩, hvy⟩ := y.property
   obtain ⟨v', ⟨hv'T, hv'nzd⟩, hv'z⟩ := z.property
-  rcases hT _ (mul_mem hv'T hvy) _ (mul_mem hvT hv'z) with h | h
-  · rw [← mul_assoc, mul_left_comm v v', ← mul_assoc] at h
-    exact .inl <| T.dvd_saturation_of_coe_dvd <|
-      (mul_dvd_mul_iff_left (nonZeroDivisors.ne_zero (mul_mem hv'nzd hvnzd))).mp h
-  · rw [← mul_assoc, mul_left_comm v' v, ← mul_assoc] at h
-    exact .inr <| T.dvd_saturation_of_coe_dvd <|
-      (mul_dvd_mul_iff_left (nonZeroDivisors.ne_zero (mul_mem hvnzd hv'nzd))).mp h
+  have key {a b : T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left} {c d : A}
+      (hc : c ∈ nonZeroDivisors A) (hd : d ∈ nonZeroDivisors A)
+      (h : c * (d * (a : A)) ∣ d * (c * (b : A))) : a ∣ b := by
+    have h' : c * d * (a : A) ∣ c * d * (b : A) := by convert h using 1 <;> ring
+    exact T.dvd_saturation_of_coe_dvd
+      ((mul_dvd_mul_iff_left (nonZeroDivisors.ne_zero (mul_mem hc hd))).mp h')
+  exact (hT _ (mul_mem hv'T hvy) _ (mul_mem hvT hv'z)).imp (key hv'nzd hvnzd) (key hvnzd hv'nzd)
 
 /-- The saturation of a subalgebra of an integral domain whose elements have totally ordered
 divisibility in the ambient domain by its nonzerodivisors is a valuation ring. -/
