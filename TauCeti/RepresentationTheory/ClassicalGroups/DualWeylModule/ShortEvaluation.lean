@@ -130,8 +130,10 @@ theorem schurMatrix_mulVec_smul_evalVector_mul_apply_mem {R : Type*} [CommRing R
     (schurMatrix μ T *ᵥ (c • evalVector μ hμ (B * x))) j ∈ S := by
   obtain ⟨y, hy⟩ := Matrix.exists_map_subtype_val_eq (s := (S : Set R))
     (Matrix.mul_apply_mem hB hx)
-  change y.map S.subtype = (T * B) * x at hy
-  rw [mulVec_smul, schurMatrix_mulVec_evalVector, ← Matrix.mul_assoc, ← hy,
+  have hy' : y.map S.subtype = (T * B) * x := by
+    rw [Subring.coe_subtype]
+    exact hy
+  rw [mulVec_smul, schurMatrix_mulVec_evalVector, ← Matrix.mul_assoc, ← hy',
     evalVector_map, Pi.smul_apply, smul_eq_mul]
   exact S.mul_mem hc (evalVector μ hμ y j).property
 
