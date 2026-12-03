@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Abelian.SerreClass.MorphismProperty
 public import Mathlib.CategoryTheory.Filtered.Final
@@ -34,7 +35,8 @@ the error terms that derived limits of towers cannot see.
   systems indexed by a preorder.
 * `CategoryTheory.Functor.IsProZero.isZero_of_isLimit`: a limit of a pro-zero diagram is zero;
   dually, `CategoryTheory.Functor.isZero_of_isColimit_of_forall_exists`: a colimit of a diagram
-  whose every term is killed by a map out of it is zero.
+  whose every term is killed by a map out of it is zero, and its elementwise form for modules,
+  `CategoryTheory.Functor.isZero_of_isColimit_of_forall_exists_apply_eq_zero`.
 * `CategoryTheory.Functor.IsProZero.of_mono`, `CategoryTheory.Functor.IsProZero.of_epi`: closure
   of pro-zero diagrams under componentwise subobjects and quotients.
 * `CategoryTheory.MorphismProperty.forall_exists_iff_forall_exists_le` and
@@ -162,6 +164,18 @@ lemma isZero_of_isColimit_of_forall_exists {F : J ⥤ C}
   obtain ⟨i, f, hf⟩ := hF j
   rw [← c.w f, hf]
   simp
+
+/-- Elementwise form for modules: the colimit of a diagram of modules is a zero object when every
+element of every term is killed by some map of the diagram out of that term. -/
+lemma isZero_of_isColimit_of_forall_exists_apply_eq_zero {R : Type w} [Ring R]
+    {F : J ⥤ ModuleCat.{v₂} R} (hF : ∀ j (x : F.obj j), ∃ (i : J) (f : j ⟶ i), F.map f x = 0)
+    {c : Cocone F} (hc : IsColimit c) : IsZero c.pt := by
+  rw [IsZero.iff_id_eq_zero]
+  refine hc.hom_ext fun j ↦ ?_
+  ext x
+  obtain ⟨i, f, hf⟩ := hF j x
+  simp only [Category.comp_id, comp_zero, ModuleCat.hom_zero, LinearMap.zero_apply]
+  rw [← c.w f, ModuleCat.comp_apply, hf, map_zero]
 
 /-- A subdiagram of a pro-zero diagram is pro-zero. It suffices that `f` is a monomorphism in each
 component, which holds for every monomorphism of diagrams when `C` has pullbacks, e.g. when `C` is
