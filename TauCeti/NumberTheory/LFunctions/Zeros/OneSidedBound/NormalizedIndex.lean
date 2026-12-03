@@ -22,7 +22,8 @@ The rational inverse gain factor carries this submodule into the integral vector
 whole twisted lattice. The logarithmic cost is then charged once per translate, not once
 per vector or per twist.
 
-The index estimate corresponds to `New.Data.indexLe_of_mem_image_normalizedPoincare` in
+The local integrality test adapts `New.Data.normalizedPoincare_mem_integralVectors`, and the
+index estimate corresponds to `New.Data.indexLe_of_mem_image_normalizedPoincare` in
 [lsernau/grh-lean, `New/Reduction/ShortAndEnough.lean`][short-proof].
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/ShortAndEnough.lean
@@ -39,6 +40,34 @@ variable {T C U V κ I : Type*} [One T] [Fintype C] [Fintype I] [DecidableEq I]
   [AddCommMonoid U] [Module ℂ U] [AddCommMonoid V] [Module ℂ V]
   {S : T → Type*} [∀ t, NormedAddCommGroup (S t)] [∀ t, InnerProductSpace ℂ (S t)]
   {J : T → Type*}
+
+/-- A vector becomes integral at every allowed twist after scaling by the inverse gain factor
+if its coordinates satisfy the net gain bound at a prime in `P`, or already have local norm at
+most one at a prime outside `P`. The coordinate test need only suffice for integrality. -/
+theorem inverseGainFactor_smul_mem_integralVectors (L : TwistedLattice S C V) (ι : PrimePadicIso)
+    (coord : ∀ t, S t →ₗ[ℂ] (J t → ℂ))
+    (hint : ∀ t (ht : L.allowed t ι.primeIndex) (z : S t),
+      (∀ j, coord t z j ∈ ι.integers) → z ∈ L.integral t ι ht)
+    (P : Finset Nat.Primes) (gain loss : Nat.Primes → ℝ) {v : V}
+    (hnorm : ∀ t, L.allowed t ι.primeIndex → ∀ j,
+      ‖ι.iso (coord t (L.lift t v) j)‖ ≤
+        if ι.primeIndex ∈ P then (ι.prime : ℝ) ^ (loss ι.primeIndex - gain ι.primeIndex) else 1) :
+    ((P.inverseGainFactor gain loss : ℚ) : ℂ) • v ∈ L.integralVectors ι := by
+  apply (L.mem_integralVectors_iff ι).mpr
+  intro t ht
+  apply hint t ht
+  intro j
+  have hj := hnorm t ht j
+  simp only [map_smul, Pi.smul_apply, smul_eq_mul]
+  have hidx : (⟨ι.prime, ι.fact_prime.out⟩ : Nat.Primes) = ι.primeIndex :=
+    Subtype.ext ι.coe_primeIndex.symm
+  by_cases hp : ι.primeIndex ∈ P
+  · apply ι.inverseGainFactor_mul_mem_integers_of_norm_le P gain loss
+    · rw [hidx]
+      exact fun h ↦ (h hp).elim
+    · simpa only [hidx, ite_eq_left hp] using hj
+  · apply (ι.inverseGainFactor_mul_mem_integers_iff P gain loss).mpr
+    simpa only [hidx, ite_eq_right hp] using hj
 
 /-- Bound the index of a family drawn from gain-normalized images by charging the common
 logarithmic budget once per selected map. The local colength witness may depend on the map and
@@ -69,20 +98,8 @@ theorem indexLe_of_mem_image_inverseGainFactor (L : TwistedLattice S C V)
   refine ⟨M, hX, n, hn, hcol.mono le_rfl ?_⟩
   intro x hx
   rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, LinearMap.smul_apply]
-  apply (L.mem_integralVectors_iff ι).mpr
-  intro t ht
-  apply hint t ι ht
-  intro j
-  have hj := htest x hx t ht j
-  simp only [map_smul, Pi.smul_apply, smul_eq_mul]
-  have hidx : (⟨ι.prime, ι.fact_prime.out⟩ : Nat.Primes) = ι.primeIndex :=
-    Subtype.ext ι.coe_primeIndex.symm
-  by_cases hp : ι.primeIndex ∈ P
-  · apply ι.inverseGainFactor_mul_mem_integers_of_norm_le P gain loss
-    · simp [hidx, hp]
-    · simpa only [hidx, ite_eq_left hp] using hj
-  · apply (ι.inverseGainFactor_mul_mem_integers_iff P gain loss).mpr
-    simpa only [hidx, ite_eq_right hp] using hj
+  exact L.inverseGainFactor_smul_mem_integralVectors ι coord (fun t ↦ hint t ι) P gain loss
+    (htest x hx)
 
 /-- With the allowed losses of a theta-lift chain, the index of a family of normalized images
 is at most the number of translates times `R · F · (xb) · (log b)³`. Here `F` counts places,
