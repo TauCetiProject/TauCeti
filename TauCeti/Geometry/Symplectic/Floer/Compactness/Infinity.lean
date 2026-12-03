@@ -101,7 +101,7 @@ neighbourhoods of `0` (`TauCeti.Complex.tendsto_realChart_inv_cocompact`).
   (`IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`, in the namespace
   `TauCeti.SmoothTwoForm`): a `C¹` map `u` that is `J₀`-holomorphic outside the disc of radius `T`
   with integrable area density has a limit `q` at infinity, and `y ↦ u(y⁻¹)`, filled with `q` at
-  `0`, is `Cⁿ` for every `n ≤ ∞` and `J₀`-holomorphic on the disc `‖y‖ < T⁻¹`. So the bubbles of
+  `0`, is smooth and `J₀`-holomorphic on the disc `‖y‖ < T⁻¹`. So the bubbles of
   Gromov compactness in a closed manifold, finite-energy holomorphic planes, extend to spheres.
 * **Compactness at infinity in a closed manifold with the singularity removed**
   (`IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_update_inv`,
@@ -692,15 +692,15 @@ nondegenerate two-form on a closed manifold `M` taming a smooth almost complex s
 uniformly tame with respect to an injective differentiable map `e : M → F`. Let `u` be `C¹` and
 `J₀`-holomorphic at every point `z` with `‖z‖ > T`, in complex coordinates, with integrable area
 density `ω(∂ₛu, ∂ₜu)` on that exterior. Then `u` has a limit `q ∈ M` at infinity, and its
-expression `y ↦ u(y⁻¹)` in the chart at infinity, filled with `q` at `0`, is `Cⁿ` for every
-`n ≤ ∞` and `J₀`-holomorphic on the disc `‖y‖ < T⁻¹`, the point at infinity included. For
+expression `y ↦ u(y⁻¹)` in the chart at infinity, filled with `q` at `0`, is smooth and
+`J₀`-holomorphic on the disc `‖y‖ < T⁻¹`, the point at infinity included. For
 `T ≤ 0` the disc is empty. -/
 theorem IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv
     (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
     (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
     (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
     (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v)) {n : ℕ∞}
+      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ))
     (hhol : ∀ z ∈ equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ,
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J₀.almostComplexStructureAt (u z))
@@ -710,7 +710,7 @@ theorem IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
       (equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ)) :
     ∃ q : M, Tendsto u (cocompact (ℝ × ℝ)) (𝓝 q) ∧
-      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (update (fun y ↦ u (realChart (fun ζ ↦ ζ⁻¹) y)) 0 q)
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (update (fun y ↦ u (realChart (fun ζ ↦ ζ⁻¹) y)) 0 q)
         (equivRealProdCLM.symm ⁻¹' ball 0 T⁻¹) ∧
       ∀ y ∈ equivRealProdCLM.symm ⁻¹' ball 0 T⁻¹, IsComplexLinearMap
         (AlmostComplexStructure.product ℝ)
@@ -729,9 +729,9 @@ theorem IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv
     exact ⟨q, hlim, hD ▸ contMDiffOn_empty, by simp [hD]⟩
   have hDo : IsOpen D := isOpen_ball.preimage equivRealProdCLM.symm.continuous
   set w : ℝ × ℝ → M := fun y ↦ u (realChart (fun ζ ↦ ζ⁻¹) y)
-  obtain ⟨hmd, hwD1, hholw, hintw⟩ := hω.contMDiffOn_comp_inv_and_integrableOn hJ₀
-    le_rfl hu hhol hint
-  -- Off `0`, `w` is smooth by elliptic regularity in a manifold.
+  obtain ⟨hmd, hwD1, hholw, hintw⟩ := hω.contMDiffOn_comp_inv_and_integrableOn hJ₀ le_rfl hu
+    hhol hint
+  -- Off `0`, `w` is smooth by elliptic regularity.
   have hwD : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w (D \ {0}) :=
     ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀ (hDo.sdiff isClosed_singleton)
       hwD1 hholw
@@ -742,16 +742,16 @@ theorem IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv
     rw [mem_ball_zero_iff] at hy
     rw [mem_preimage, mem_ball_zero_iff]
     linarith [norm_equivRealProdCLM_symm_le_two_mul y]
-  obtain ⟨q, hq, hcont⟩ := hω.exists_contMDiffOn_update_of_finite_energy (n := ⊤) J₀ hJ₀ he
-    he_inj hc hJc hρ (hwD1.mono (sdiff_subset_sdiff_left hBD))
-    (fun y hy ↦ hholw y ⟨hBD hy.1, hy.2⟩) (hintw isOpen_ball hBD)
+  obtain ⟨q, hq, hcont⟩ := hω.exists_contMDiffOn_update_of_finite_energy J₀ hJ₀ he he_inj hc hJc
+    hρ (hwD1.mono (sdiff_subset_sdiff_left hBD)) (fun y hy ↦ hholw y ⟨hBD hy.1, hy.2⟩)
+    (hintw isOpen_ball hBD)
   -- The filled map is smooth on `D`: at `0` by the removal of singularities, elsewhere it is `w`.
   have hcontD : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (update w 0 q) D :=
     contMDiffOn_update_of_contMDiffOn_diff_singleton hDo hwD
       (hcont.contMDiffAt (ball_mem_nhds _ hρ))
-  refine ⟨q, ?_, hcontD.of_le (WithTop.coe_le_coe.2 le_top), fun y hy ↦
-    isComplexLinearMap_perturbedMFDeriv_zero_of_eq_comp_inv ω J₀ hDo subset_rfl hmd hhol
-      (hcontD.of_le (WithTop.coe_le_coe.2 le_top)) (fun y _ hy0 ↦ update_of_ne hy0 _ _) hy⟩
+  refine ⟨q, ?_, hcontD, fun y hy ↦ isComplexLinearMap_perturbedMFDeriv_zero_of_eq_comp_inv ω J₀
+    hDo subset_rfl hmd hhol (hcontD.of_le (WithTop.coe_le_coe.2 le_top))
+    (fun y _ hy0 ↦ update_of_ne hy0 _ _) hy⟩
   -- Since the inversion `ι` is an involution, `u = w ∘ ι`, and `ι` carries infinity to `0`.
   have huw : u = w ∘ realChart (fun ζ ↦ ζ⁻¹) := funext fun z ↦ by
     simp [w, TauCeti.Complex.realChart_inv_involutive z]
@@ -813,13 +813,14 @@ theorem
       hJc T
   refine ⟨δ, hδ, fun Ω u E hΩ hΩT hu hhol hint hE ↦ ?_⟩
   choose q hlim hw _ using fun k ↦
-    hω.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv (n := 3) J₀ hJ₀ he he_inj hc hJc
+    hω.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv J₀ hJ₀ he he_inj hc hJc
       (hu k) (hhol k) (hint k)
+  have hw3 (k : ℕ) := (hw k).of_le (WithTop.coe_le_coe.2 (le_top (a := (3 : ℕ∞))))
   have hSo : IsOpen (equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) T)ᶜ) :=
     isClosed_closedBall.isOpen_compl.preimage equivRealProdCLM.symm.continuous
-  exact ⟨q, _, hlim, fun k ↦ rfl, hw, hconv hΩ hΩT
+  exact ⟨q, _, hlim, fun k ↦ rfl, hw3, hconv hΩ hΩT
     (fun k z hz ↦ ((hu k).contMDiffAt (hSo.mem_nhds hz)).mdifferentiableAt (by norm_num))
-    hhol hint hE (fun k ↦ (hw k).mono hΩT) fun k y _ hy ↦ update_of_ne hy _ _⟩
+    hhol hint hE (fun k ↦ (hw3 k).mono hΩT) fun k y _ hy ↦ update_of_ne hy _ _⟩
 
 end Closed
 

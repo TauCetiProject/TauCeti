@@ -35,15 +35,16 @@ equation with zero perturbation, of finite energy `∫ ω(∂ₛu, ∂ₜu)`. Th
 extends continuously across the puncture
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_finite_energy`), with no
 condition on where the map takes its values; for a map into a symplectic vector space with compact
-image this is `TauCeti.SymplecticForm.exists_continuousOn_update_of_finite_energy`. The filled
-map is moreover `Cⁿ` on the whole disc for every `n ≤ ∞`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_update_of_finite_energy`): in the chart
-at the limit, a punctured disc about `z₀` is mapped into a compact ball on which `J₀` is tamed by a
-constant form, and the removal of singularities in a vector space
+image this is `TauCeti.SymplecticForm.exists_continuousOn_update_of_finite_energy`. When `u` is
+`C¹`, the filled map is smooth on the whole disc
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_update_of_finite_energy`). Off the
+puncture this is elliptic regularity
+(`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero`). At the
+puncture, in the chart at the limit, a punctured disc about `z₀` is mapped into a compact ball on
+which `J₀` is tamed by a constant form, and the removal of singularities in a vector space
 (`TauCeti.SymplecticForm.exists_contDiffOn_update_of_finite_energy`) applies to the coordinate
-expression of `u`, since `J₀` is smooth; off the puncture `u` is `Cⁿ` by elliptic regularity in a
-manifold (`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`). Together
-these are the removal of singularities for pseudoholomorphic curves in a closed manifold.
+expression of `u`, since `J₀` is smooth. Together these are the removal of singularities for
+pseudoholomorphic curves in a closed manifold.
 
 As in `TauCeti.Geometry.Symplectic.Floer.Compactness.Puncture`, sizes in `M` are measured through
 an injective differentiable map `e : M → F`, such as a Whitney embedding, with respect to which
@@ -733,8 +734,8 @@ theorem IsNondegenerate.exists_continuousOn_update_of_finite_energy
     ∃ q : M, Tendsto u (𝓝[≠] z₀) (𝓝 q) ∧ ContinuousOn (Function.update u z₀ q) (ball z₀ R) := by
   -- Off the puncture `u` is `C³` by elliptic regularity.
   have hu3 : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}) :=
-    ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀
-      (isOpen_ball.sdiff isClosed_singleton) hu hhol
+    (ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀
+      (isOpen_ball.sdiff isClosed_singleton) hu hhol).of_le (WithTop.coe_le_coe.2 le_top)
   obtain ⟨q, hq⟩ := hω.exists_tendsto_nhdsNE_of_finite_energy J₀ hJ₀ he he_inj hc hJc hR hu3 hhol
     hint
   exact ⟨q, hq, continuousOn_update_iff.mpr ⟨hu.continuousOn, fun _ ↦
@@ -775,19 +776,20 @@ private theorem contMDiffAt_update_of_eq_chart {W : Type*} [NormedAddCommGroup W
     (hfn.comp _ L'.symm.contDiff.contDiffAt)).contMDiffAt).congr_of_eventuallyEq heq.symm
 
 omit [CompactSpace M] in
-/-- The main step of `IsNondegenerate.exists_contMDiffOn_update_of_finite_energy`: if `u` has the
-limit `q` at the puncture, then `u` updated at the puncture to `q` is `Cⁿ` there. -/
+/-- The main step of `IsNondegenerate.exists_contMDiffOn_update_of_finite_energy`: if a `C³`,
+`J₀`-holomorphic map `u` of finite energy on a punctured disc has the limit `q` at the puncture,
+then `u` updated to `q` at the puncture is smooth there. -/
 private theorem IsNondegenerate.contMDiffAt_update_of_tendsto
     (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
     (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x))
-    {u : ℝ × ℝ → M} {z₀ : ℝ × ℝ} {R : ℝ} (hR : 0 < R) {n : ℕ∞} (hn : 3 ≤ n)
+    {u : ℝ × ℝ → M} {z₀ : ℝ × ℝ} {R : ℝ} (hR : 0 < R)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}))
     (hhol : ∀ z ∈ ball z₀ R \ {z₀}, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J₀.almostComplexStructureAt (u z))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap)
     (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball z₀ R))
     {q : M} (hq : Tendsto u (𝓝[≠] z₀) (𝓝 q)) :
-    ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n (Function.update u z₀ q) z₀ := by
+    ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (Function.update u z₀ q) z₀ := by
   /- **Setup.** The domain is read in the complex coordinate `w`, with `z = L' w`, and the target
   in the chart `φ` at `q` and linear coordinates `L`, in which `J₀` is tamed on `closedBall y₀ r`
   by the constant form `Jc.symplecticForm hJco`. -/
@@ -824,10 +826,10 @@ private theorem IsNondegenerate.contMDiffAt_update_of_tendsto
   obtain ⟨-, -, -, -, -, hvint⟩ :=
     hω.exists_forall_norm_fderiv_chart_comp_sq_le_and_integrableOn J₀ hJ₀ q L
       (isCompact_closedBall y₀ r) hrsub hu hhol hint
-  /- **The vector-space removal of singularities** fills `v` at `w₀` to a `Cⁿ` map; its value
+  /- **The vector-space removal of singularities** fills `v` at `w₀` to a smooth map; its value
   there is `y₀`, the limit of `v`. -/
   obtain ⟨q', -, hlim, -, hvn, -⟩ := SymplecticForm.exists_contDiffOn_update_of_finite_energy
-    (ℓ := n) (le_trans (by norm_num) hn) hg one_half_pos
+    (ℓ := ⊤) le_top hg one_half_pos
     (lt_min hb hR) ((isOpen_extChartAt_target q).preimage L.symm.continuous)
     (contDiffOn_chartStructure J₀ q L) (isCompact_closedBall y₀ r) hrsub
     (fun y hy v ↦ chartStructure_apply_apply J₀ q L (hrsub hy) v) hv3
@@ -845,8 +847,7 @@ nondegenerate two-form on a compact boundaryless manifold `M` taming a smooth al
 structure `J₀`, uniformly tame with respect to an injective differentiable map `e : M → F` with
 constant `c > 0`. Let `u` be `C¹` and `J₀`-holomorphic on a punctured disc `B_R(z₀) \ {z₀}` of
 `ℝ × ℝ`, with integrable energy density `ρ = ω(∂ₛu, ∂ₜu)` on `B_R(z₀)`. Then `u` has a limit
-`q ∈ M` at `z₀`, and updating `u` at `z₀` to `q` gives a `Cⁿ` map on `B_R(z₀)`, for every
-`n ≤ ∞`.
+`q ∈ M` at `z₀`, and updating `u` at `z₀` to `q` gives a smooth map on `B_R(z₀)`.
 
 The filling is `J₀`-holomorphic at `z₀` too, by
 `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_zero_of_forall_ne`. -/
@@ -856,23 +857,24 @@ theorem IsNondegenerate.exists_contMDiffOn_update_of_finite_energy
     (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
     (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
       hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
-    {u : ℝ × ℝ → M} {z₀ : ℝ × ℝ} {R : ℝ} (hR : 0 < R) {n : ℕ∞}
+    {u : ℝ × ℝ → M} {z₀ : ℝ × ℝ} {R : ℝ} (hR : 0 < R)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (ball z₀ R \ {z₀}))
     (hhol : ∀ z ∈ ball z₀ R \ {z₀}, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J₀.almostComplexStructureAt (u z))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap)
     (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball z₀ R)) :
     ∃ q : M, Tendsto u (𝓝[≠] z₀) (𝓝 q) ∧
-      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (Function.update u z₀ q) (ball z₀ R) := by
-  -- Off the puncture `u` is smooth by elliptic regularity.
-  have hDo : IsOpen (ball z₀ R \ {z₀}) := isOpen_ball.sdiff isClosed_singleton
-  have hu' (m : ℕ∞) : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I m u (ball z₀ R \ {z₀}) :=
-    ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀ hDo hu hhol
-  obtain ⟨q, hq⟩ := hω.exists_tendsto_nhdsNE_of_finite_energy J₀ hJ₀ he he_inj hc hJc hR (hu' 3)
-    hhol hint
-  exact ⟨q, hq, contMDiffOn_update_of_contMDiffOn_diff_singleton isOpen_ball (hu' n)
-    ((hω.contMDiffAt_update_of_tendsto (n := ⊤) J₀ hJ₀ hR le_top (hu' 3) hhol hint hq).of_le
-      (WithTop.coe_le_coe.2 le_top))⟩
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (Function.update u z₀ q) (ball z₀ R) := by
+  -- Off the puncture, `u` is smooth by elliptic regularity.
+  have hreg : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u (ball z₀ R \ {z₀}) :=
+    ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀
+      (isOpen_ball.sdiff isClosed_singleton) hu hhol
+  have hreg3 : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}) :=
+    hreg.of_le (WithTop.coe_le_coe.2 le_top)
+  obtain ⟨q, hq⟩ := hω.exists_tendsto_nhdsNE_of_finite_energy J₀ hJ₀ he he_inj hc hJc hR
+    hreg3 hhol hint
+  exact ⟨q, hq, contMDiffOn_update_of_contMDiffOn_diff_singleton isOpen_ball hreg
+    (hω.contMDiffAt_update_of_tendsto J₀ hJ₀ hR hreg3 hhol hint hq)⟩
 
 end Closed
 
