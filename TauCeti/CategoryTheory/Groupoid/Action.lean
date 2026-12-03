@@ -28,8 +28,9 @@ total arrows by composition (`TauCeti.GroupoidAction.instTotalRight`).
 
 An arrow `f : m ⟶ n` carries the fibre of `p` over `m` to the fibre over `n`
 (`TauCeti.GroupoidAction.fiberMap`), functorially, so an action is a functor `C ⥤ Type` sending
-`m` to the fibre `p⁻¹(m)` (`TauCeti.GroupoidAction.toFunctor`). In a groupoid each `fiberMap f` is
-a bijection, with inverse the map of `inv f` (`TauCeti.GroupoidAction.fiberEquiv`).
+`m` to the fibre `p⁻¹(m)` (`TauCeti.GroupoidAction.toFunctor`). For an isomorphism `f`, for
+instance any arrow of a groupoid, `fiberMap f` is a bijection, with inverse the map of `inv f`
+(`TauCeti.GroupoidAction.fiberEquiv`).
 
 The arrows `ξ ⟶ ξ` form the isotropy group `TauCeti.Isotropy C ξ`, with product `g * h = h ≫ g`,
 and the action restricts to a `MulAction` of `Isotropy C ξ` on the fibre `Z_ξ = p⁻¹(ξ)`
@@ -185,47 +186,47 @@ theorem toFunctor_map_apply {m n : C} (f : m ⟶ n) (x : {x : X // p x = m}) :
     (toFunctor C p).map f x = fiberMap f x :=
   (rfl)
 
-section IsGroupoid
-
-variable [IsGroupoid C]
-
+/-- Transport along an isomorphism `f` followed by transport along `inv f` is the identity. -/
 @[simp]
-theorem fiberMap_inv_fiberMap {m n : C} (f : m ⟶ n) (x : {x : X // p x = m}) :
+theorem fiberMap_inv_fiberMap {m n : C} (f : m ⟶ n) [IsIso f] (x : {x : X // p x = m}) :
     fiberMap (inv f) (fiberMap f x) = x := by
   rw [← fiberMap_comp, IsIso.hom_inv_id, fiberMap_id]
 
+/-- Transport along `inv f` followed by transport along an isomorphism `f` is the identity. -/
 @[simp]
-theorem fiberMap_fiberMap_inv {m n : C} (f : m ⟶ n) (x : {x : X // p x = n}) :
+theorem fiberMap_fiberMap_inv {m n : C} (f : m ⟶ n) [IsIso f] (x : {x : X // p x = n}) :
     fiberMap f (fiberMap (inv f) x) = x := by
   rw [← fiberMap_comp, IsIso.inv_hom_id, fiberMap_id]
 
-/-- In a groupoid, transport along an arrow `f : m ⟶ n` is a bijection from the fibre over `m` to
-the fibre over `n`, with inverse the transport along `inv f`. -/
-def fiberEquiv {m n : C} (f : m ⟶ n) : {x : X // p x = m} ≃ {x : X // p x = n} where
+/-- Transport along an isomorphism `f : m ⟶ n`, for instance any arrow of a groupoid, is a
+bijection from the fibre over `m` to the fibre over `n`, with inverse the transport along
+`inv f`. -/
+def fiberEquiv {m n : C} (f : m ⟶ n) [IsIso f] : {x : X // p x = m} ≃ {x : X // p x = n} where
   toFun := fiberMap f
   invFun := fiberMap (inv f)
   left_inv := fiberMap_inv_fiberMap f
   right_inv := fiberMap_fiberMap_inv f
 
 @[simp]
-theorem fiberEquiv_apply {m n : C} (f : m ⟶ n) (x : {x : X // p x = m}) :
+theorem fiberEquiv_apply {m n : C} (f : m ⟶ n) [IsIso f] (x : {x : X // p x = m}) :
     fiberEquiv f x = fiberMap f x :=
   (rfl)
 
 @[simp]
-theorem fiberEquiv_symm_apply {m n : C} (f : m ⟶ n) (x : {x : X // p x = n}) :
+theorem fiberEquiv_symm_apply {m n : C} (f : m ⟶ n) [IsIso f] (x : {x : X // p x = n}) :
     (fiberEquiv f).symm x = fiberMap (inv f) x :=
   (rfl)
 
-/-- An arrow `a` maps the points over its source bijectively onto the points over its target. -/
-theorem act_eq_act_iff (a : Quiver.Total C) {x y : X} (hx : a.left = p x) (hy : a.left = p y) :
+/-- An arrow `a` whose morphism is an isomorphism, for instance any arrow of a groupoid, acts
+injectively on the points over its source. The bijection onto the points over its target is
+`TauCeti.GroupoidAction.fiberEquiv`. -/
+theorem act_eq_act_iff (a : Quiver.Total C) [IsIso a.hom] {x y : X} (hx : a.left = p x)
+    (hy : a.left = p y) :
     act a x hx = act a y hy ↔ x = y := by
   refine ⟨fun h ↦ ?_, fun h ↦ act_congr rfl h hx hy⟩
   obtain ⟨m, n, f⟩ := a
   exact congrArg Subtype.val
     ((fiberEquiv f).injective (a₁ := ⟨x, hx.symm⟩) (a₂ := ⟨y, hy.symm⟩) (Subtype.ext h))
-
-end IsGroupoid
 
 /-! ### The action of the isotropy groups on the fibres -/
 
@@ -242,6 +243,7 @@ instance instMulActionIsotropy (ξ : C) : MulAction (Isotropy C ξ) {x : X // p 
     (act_comp _ _ _ _ _)
 
 /-- The isotropy group acts on the fibre through the action of its arrows. -/
+@[simp]
 theorem coe_smul {ξ : C} (g : Isotropy C ξ) (x : {x : X // p x = ξ}) :
     ((g • x : {x : X // p x = ξ}) : X) = act g.arrow x.val (g.left_eq.trans x.property.symm) :=
   (rfl)
@@ -262,7 +264,7 @@ theorem orbitRel_iff [IsGroupoid C] {ξ : C} (x y : {x : X // p x = ξ}) :
   constructor
   · rintro ⟨g, rfl⟩
     induction g using Isotropy.induction_on with
-    | hom f => exact ⟨f, rfl⟩
+    | hom f => exact ⟨f, fiberMap_eq_smul f x⟩
   · rintro ⟨f, rfl⟩
     exact ⟨_, (fiberMap_eq_smul f x).symm⟩
 
@@ -275,6 +277,13 @@ variable (C p) in
 `Z_ξ` of `p` over `ξ`. -/
 abbrev IsotropyQuotient (ξ : C) : Type w :=
   MulAction.orbitRel.Quotient (Isotropy C ξ) {x : X // p x = ξ}
+
+/-- Two points of the fibre over `ξ` have the same class in the orbit space exactly when an arrow
+`ξ ⟶ ξ` carries the first to the second. -/
+theorem isotropyQuotient_mk_eq_mk_iff {ξ : C} (x y : {x : X // p x = ξ}) :
+    (Quotient.mk'' x : IsotropyQuotient C p ξ) = Quotient.mk'' y ↔
+      ∃ f : ξ ⟶ ξ, fiberMap f x = y :=
+  Quotient.eq''.trans (orbitRel_iff x y)
 
 /-- The orbit of a point `f · x` transported along `f : ξ ⟶ η` only depends on the orbit of `x`:
 the isotropy element `g` at `ξ` is carried to the isotropy element `inv f ≫ g ≫ f` at `η`. -/
@@ -315,12 +324,15 @@ theorem isotropyQuotientMap_eq {ξ η : C} (f f' : ξ ⟶ η) :
   rw [isotropyQuotientMap_mk, isotropyQuotientMap_mk, fiberMap_eq_smul_fiberMap f f' x]
   exact (Quotient.sound' (MulAction.orbitRel_apply.mpr (MulAction.mem_orbit _ _))).symm
 
+/-- The identity arrow induces the identity map of orbit spaces. -/
 @[simp]
 theorem isotropyQuotientMap_id (ξ : C) (q : IsotropyQuotient C p ξ) :
     isotropyQuotientMap (𝟙 ξ) q = q := by
   obtain ⟨x, rfl⟩ := Quotient.mk''_surjective q
   rw [isotropyQuotientMap_mk, fiberMap_id]
 
+/-- The map of orbit spaces induced by `f ≫ g` is the composite of the maps induced by `f` and by
+`g`. -/
 theorem isotropyQuotientMap_comp {ξ η ζ : C} (f : ξ ⟶ η) (g : η ⟶ ζ)
     (q : IsotropyQuotient C p ξ) :
     isotropyQuotientMap (f ≫ g) q = isotropyQuotientMap g (isotropyQuotientMap f q) := by
@@ -353,16 +365,21 @@ theorem isotropyQuotientEquiv_eq {ξ η : C} (f f' : ξ ⟶ η) :
     isotropyQuotientEquiv (p := p) f = isotropyQuotientEquiv f' :=
   Equiv.coe_fn_injective (isotropyQuotientMap_eq f f')
 
+/-- The identity arrow induces the identity bijection of orbit spaces. -/
 @[simp]
 theorem isotropyQuotientEquiv_id (ξ : C) :
     isotropyQuotientEquiv (p := p) (𝟙 ξ) = Equiv.refl _ :=
   Equiv.ext (isotropyQuotientMap_id ξ)
 
+/-- The bijection of orbit spaces induced by `f ≫ g` is the composite of the bijections induced by
+`f` and by `g`. -/
 theorem isotropyQuotientEquiv_comp {ξ η ζ : C} (f : ξ ⟶ η) (g : η ⟶ ζ) :
     isotropyQuotientEquiv (p := p) (f ≫ g) =
       (isotropyQuotientEquiv f).trans (isotropyQuotientEquiv g) :=
   Equiv.ext (isotropyQuotientMap_comp f g)
 
+/-- The inverse of the bijection of orbit spaces induced by `f` is the bijection induced by
+`inv f`. -/
 @[simp]
 theorem isotropyQuotientEquiv_symm {ξ η : C} (f : ξ ⟶ η) :
     (isotropyQuotientEquiv (p := p) f).symm = isotropyQuotientEquiv (inv f) :=
@@ -400,6 +417,7 @@ theorem isotropyQuotientLift_isotropyQuotientEquiv {Z : Sort*} (F : X → Z)
       isotropyQuotientLift (fun x : {x : X // p x = ξ} ↦ F x)
         (fun g x ↦ (congrArg F (coe_fiberMap g x)).trans (hF _ _ _)) q := by
   obtain ⟨x, rfl⟩ := Quotient.mk''_surjective q
+  rw [isotropyQuotientEquiv_mk, isotropyQuotientLift_mk, isotropyQuotientLift_mk, coe_fiberMap]
   exact hF _ _ _
 
 end IsGroupoid
@@ -419,6 +437,18 @@ structure IsEquivariant (p : X → C) (p' : Y → C) [GroupoidAction C p] [Group
   /-- The map commutes with the actions. -/
   map_act (a : Quiver.Total C) (x : X) (h : a.left = p x) :
     φ (act a x h) = act a (φ x) (h.trans (p_comp x).symm)
+
+/-- The identity map is equivariant. -/
+protected theorem IsEquivariant.id : IsEquivariant p p id where
+  p_comp _ := rfl
+  map_act _ _ _ := rfl
+
+/-- A composite of equivariant maps is equivariant. -/
+theorem IsEquivariant.comp {Z : Type*} {p'' : Z → C} [GroupoidAction C p''] {ψ : Y → Z}
+    {φ : X → Y} (hψ : IsEquivariant p' p'' ψ) (hφ : IsEquivariant p p' φ) :
+    IsEquivariant p p'' (ψ ∘ φ) where
+  p_comp x := (hψ.p_comp (φ x)).trans (hφ.p_comp x)
+  map_act a x h := (congrArg ψ (hφ.map_act a x h)).trans (hψ.map_act a (φ x) _)
 
 namespace IsEquivariant
 
@@ -474,6 +504,26 @@ theorem IsEquivariant.isotropyQuotientMap_isotropyQuotientEquiv {φ : X → Y}
   obtain ⟨x, rfl⟩ := Quotient.mk''_surjective q
   rw [isotropyQuotientEquiv_mk, hφ.isotropyQuotientMap_mk, hφ.isotropyQuotientMap_mk,
     isotropyQuotientEquiv_mk, hφ.fiberRestrict_fiberMap]
+
+/-- The identity map induces the identity map of orbit spaces. -/
+@[simp]
+theorem IsEquivariant.isotropyQuotientMap_id (ξ : C) (q : IsotropyQuotient C p ξ) :
+    (IsEquivariant.id (p := p)).isotropyQuotientMap ξ q = q := by
+  obtain ⟨x, rfl⟩ := Quotient.mk''_surjective q
+  rw [IsEquivariant.isotropyQuotientMap_mk]
+  exact congrArg _ (Subtype.ext (IsEquivariant.coe_fiberRestrict _ ξ x))
+
+/-- The map of orbit spaces induced by a composite of equivariant maps is the composite of the
+induced maps. -/
+theorem IsEquivariant.isotropyQuotientMap_comp {Z : Type*} {p'' : Z → C} [GroupoidAction C p'']
+    {ψ : Y → Z} {φ : X → Y} (hψ : IsEquivariant p' p'' ψ) (hφ : IsEquivariant p p' φ) (ξ : C)
+    (q : IsotropyQuotient C p ξ) :
+    (hψ.comp hφ).isotropyQuotientMap ξ q =
+      hψ.isotropyQuotientMap ξ (hφ.isotropyQuotientMap ξ q) := by
+  obtain ⟨x, rfl⟩ := Quotient.mk''_surjective q
+  rw [IsEquivariant.isotropyQuotientMap_mk, hφ.isotropyQuotientMap_mk, hψ.isotropyQuotientMap_mk]
+  exact congrArg _
+    (Subtype.ext (by simp only [IsEquivariant.coe_fiberRestrict, Function.comp_apply]))
 
 end IsGroupoid
 
@@ -532,6 +582,7 @@ theorem sigmaSubtype_fiberMap (F : C ⥤ Type w) {m n : C} (f : m ⟶ n)
     Equiv.sigmaSubtype n (fiberMap f y) = F.map f (Equiv.sigmaSubtype m y) := by
   obtain ⟨⟨m, v⟩, rfl⟩ := y
   rw [← Equiv.eq_symm_apply]
+  -- The `rfl` unfolds `Equiv.sigmaSubtype`, whose inverse sends `⟨n, v⟩` to `⟨⟨n, v⟩, rfl⟩`.
   exact Subtype.ext ((coe_fiberMap f _).trans (by rw [act_sigma_mk]; rfl))
 
 /-- The fibre functor of the action of `F` on its total space is `F`, through the identification
@@ -553,6 +604,7 @@ theorem isEquivariant_sigmaFiberEquiv :
     dsimp only at h
     subst h
     simp only [act_sigma, Quiver.homOfEq_rfl, toFunctor_map_apply]
+    -- The `rfl` unfolds `Equiv.sigmaFiberEquiv`, which sends `⟨m, x⟩` to the point `x : X`.
     rfl
 
 variable {Y : Type w} {p' : Y → C} [GroupoidAction C p']
@@ -574,6 +626,11 @@ theorem IsEquivariant.natTrans_app_apply {φ : X → Y} (hφ : IsEquivariant p p
 /-- The map of total spaces given by a natural transformation of fibre functors. -/
 def ofNatTrans (τ : toFunctor C p ⟶ toFunctor C p') (x : X) : Y :=
   (τ.app (p x) ⟨x, rfl⟩).val
+
+@[simp]
+theorem ofNatTrans_apply (τ : toFunctor C p ⟶ toFunctor C p') (x : X) :
+    ofNatTrans τ x = (τ.app (p x) ⟨x, rfl⟩).val :=
+  (rfl)
 
 /-- The components of a natural transformation of fibre functors agree on equal points of equal
 fibres. -/
@@ -608,6 +665,17 @@ def equivariantEquivNatTrans :
     ext m ⟨x, hx⟩
     subst hx
     rfl
+
+@[simp]
+theorem equivariantEquivNatTrans_apply (φ : {φ : X → Y // IsEquivariant p p' φ}) :
+    equivariantEquivNatTrans φ = φ.property.natTrans :=
+  (rfl)
+
+@[simp]
+theorem coe_equivariantEquivNatTrans_symm_apply (τ : toFunctor C p ⟶ toFunctor C p') :
+    ((equivariantEquivNatTrans.symm τ : {φ : X → Y // IsEquivariant p p' φ}) : X → Y) =
+      ofNatTrans τ :=
+  (rfl)
 
 end Functor
 
