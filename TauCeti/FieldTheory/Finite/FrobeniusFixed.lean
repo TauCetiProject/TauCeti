@@ -29,6 +29,10 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
 
 * `TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap`: the criterion above, with
   `TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` its `Nat.card` spelling.
+* `TauCeti.FiniteField.splits_of_forall_aeval_eq_zero_pow_natCard_eq` and
+  `TauCeti.FiniteField.splits_iff_forall_aeval_eq_zero_pow_natCard_eq`: a polynomial over `K`
+  splitting over a domain `L` splits over `K` if and only if every root in `L` is fixed by the
+  `q`-power map.
 * `TauCeti.algebraMap_bijective_of_pow_card_eq_self`: its immediate global consequence, that a
   domain over `K` *all* of whose elements are fixed by the `q`-power map is `K` itself.
 * `Ideal.exists_natCast_sub_mem_of_pow_sub_self_mem`: its case `K = 𝔽_p` read modulo a prime
@@ -78,6 +82,12 @@ nonzero polynomial that splits over `K` comes from `K`), applied to `X ^ q - X`,
 over `K` by `FiniteField.isSplittingField_sub`. And the source's other public theorem is stated
 in terms of its own `private` finsets, so it cannot be applied from outside; it is not
 reproduced. Nine declarations become one.
+
+`splits_of_forall_aeval_eq_zero_pow_natCard_eq` and
+`splits_iff_forall_aeval_eq_zero_pow_natCard_eq` are adapted from
+`src/Lib/LocalGL/Green/LabelCharacters.lean` in `grh-lean` (`https://github.com/lsernau/grh-lean`,
+Apache 2.0, Copyright 2026 Anthropic PBC), `New.splits_of_forall_root_pow_card_eq`, generalized from
+an algebraically closed field to an arbitrary commutative domain `L` over which `c` splits.
 -/
 
 public section
@@ -151,6 +161,25 @@ theorem pow_natCard_ne {a : L} (ha : a ∉ Set.range (algebraMap K L)) : a ^ Nat
   · rw [not_finite_iff_infinite] at hK
     rw [Nat.card_eq_zero_of_infinite, pow_zero]
     exact fun h => ha ⟨1, by rw [map_one, h]⟩
+
+/-- **A polynomial over a finite field `K` that splits over a domain `L` splits over `K` if every
+root in `L` is fixed by the `q`-power map.** -/
+theorem splits_of_forall_aeval_eq_zero_pow_natCard_eq {c : K[X]}
+    (hcL : (c.map (algebraMap K L)).Splits)
+    (hroots : ∀ x : L, aeval x c = 0 → x ^ Nat.card K = x) : c.Splits :=
+  Splits.of_splits_map_of_injective (algebraMap K L).injective hcL fun x hx ↦
+    (pow_natCard_eq_self_iff_mem_range_algebraMap (K := K) x).mp
+      (hroots x (mem_aroots.mp hx).right)
+
+/-- **A nonzero polynomial over a finite field `K` that splits over a domain `L` splits over `K`
+if and only if every root in `L` is fixed by the `q`-power map.** -/
+theorem splits_iff_forall_aeval_eq_zero_pow_natCard_eq {c : K[X]} (hc : c ≠ 0)
+    (hcL : (c.map (algebraMap K L)).Splits) :
+    c.Splits ↔ ∀ x : L, aeval x c = 0 → x ^ Nat.card K = x := by
+  refine ⟨fun hsplits x hx ↦ ?_, splits_of_forall_aeval_eq_zero_pow_natCard_eq hcL⟩
+  have hmem : x ∈ Set.range (algebraMap K L) :=
+    hsplits.mem_range_of_isRoot hc (by simpa [IsRoot, eval_map, aeval_def] using hx)
+  exact (pow_natCard_eq_self_iff_mem_range_algebraMap (K := K) x).mpr hmem
 
 end Finite
 

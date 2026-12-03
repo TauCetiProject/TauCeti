@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.Algebra.Polynomial.Splits
+public import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Prime
@@ -36,6 +37,10 @@ and scalar extension.
   roots `α`.
 * `Polynomial.Splits.eq_prod_roots_of_coeff_zero_eq_one`: the case of constant coefficient `1`,
   where the polynomial is the product of the factors `1 - α⁻¹ X` alone.
+* `Polynomial.Splits.exists_eq_prod_X_sub_C_units` and
+  `Polynomial.Splits.exists_injective_eq_prod_X_sub_C_units`: a split monic polynomial with nonzero
+  constant term factors as a product of `natDegree` linear factors `X - C (a i)` indexed by units
+  `a : Fin f.natDegree → Kˣ`, with `a` injective when `f` is squarefree.
 * `Polynomial.Splits.eval_nonpos_of_forall_mem_erase_le`: over an ordered domain, a split
   polynomial with nonnegative leading coefficient is nonpositive between its largest root and the
   remaining ones.
@@ -103,6 +108,44 @@ theorem Splits.eq_C_mul_prod_roots_of_coeff_zero_ne_zero {f : K[X]} (hf : f.Spli
 theorem Splits.eq_prod_roots_of_coeff_zero_eq_one {f : K[X]} (hf : f.Splits)
     (h0 : f.coeff 0 = 1) : f = (f.roots.map fun α ↦ 1 - C α⁻¹ * X).prod := by
   simpa [h0] using hf.eq_C_mul_prod_roots_of_coeff_zero_ne_zero (by simp [h0])
+
+/-- **A split monic polynomial with nonzero constant term** factors as a product of `f.natDegree`
+linear factors `X - C (a i : K)` indexed by units `a : Fin f.natDegree → Kˣ`. -/
+theorem Splits.exists_eq_prod_X_sub_C_units {f : K[X]} (hf_splits : f.Splits)
+    (hf_monic : f.Monic) (hf_coeff : f.coeff 0 ≠ 0) :
+    ∃ a : Fin f.natDegree → Kˣ, f = ∏ i : Fin f.natDegree, (X - C (a i : K)) := by
+  have hcard : f.roots.toList.length = f.natDegree := by
+    rw [Multiset.length_toList, hf_splits.natDegree_eq_card_roots]
+  have hne (i : Fin f.natDegree) : f.roots.toList[i.val]'(by omega) ≠ 0 := by
+    intro h0
+    have hmem : (0 : K) ∈ f.roots := h0 ▸ Multiset.mem_toList.mp (List.getElem_mem _)
+    exact hf_coeff
+      (by simpa [Polynomial.mem_roots hf_monic.ne_zero, coeff_zero_eq_eval_zero] using hmem)
+  refine ⟨fun i ↦ Units.mk0 (f.roots.toList[i.val]'(by omega)) (hne i), ?_⟩
+  have hprod : (∏ i : Fin f.natDegree, (X - C (f.roots.toList[i.val]'(by omega)))) =
+      (f.roots.map fun r ↦ X - C r).prod := by
+    conv_rhs => rw [← Multiset.coe_toList f.roots, Multiset.map_coe, Multiset.prod_coe]
+    rw [← List.prod_ofFn]
+    exact congrArg List.prod (List.ext_getElem (by simp [hcard]) fun n _ _ ↦ by simp)
+  simpa [Units.val_mk0, hprod] using hf_splits.eq_prod_roots_of_monic hf_monic
+
+/-- **A split monic squarefree polynomial with nonzero constant term** factors as a product of
+distinct linear factors `X - C (a i : K)` indexed by units `a : Fin f.natDegree → Kˣ`. -/
+theorem Splits.exists_injective_eq_prod_X_sub_C_units {f : K[X]} (hf_splits : f.Splits)
+    (hf_monic : f.Monic) (hf_sqfree : Squarefree f) (hf_coeff : f.coeff 0 ≠ 0) :
+    ∃ a : Fin f.natDegree → Kˣ,
+      Function.Injective a ∧ f = ∏ i : Fin f.natDegree, (X - C (a i : K)) := by
+  obtain ⟨a, ha⟩ := hf_splits.exists_eq_prod_X_sub_C_units hf_monic hf_coeff
+  refine ⟨a, fun i j hij ↦ ?_, ha⟩
+  by_contra hne
+  have hdvd : (X - C (a i : K)) * (X - C (a i : K)) ∣ f := by
+    rw [ha]
+    have hpair : (X - C (a i : K)) * (X - C (a i : K)) =
+        ∏ l ∈ ({i, j} : Finset _), (X - C (a l : K)) := by
+      rw [Finset.prod_pair hne, hij]
+    rw [hpair]
+    exact Finset.prod_dvd_prod_of_subset _ _ _ (Finset.subset_univ _)
+  exact (irreducible_X_sub_C (a i : K)).not_isUnit (hf_sqfree _ hdvd)
 
 section Order
 
