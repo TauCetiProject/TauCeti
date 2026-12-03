@@ -66,8 +66,8 @@ example :
 example :
     kktMultipliers id (fun _ : Unit ↦ fun x : ℝ ↦ x ^ 2) (Empty.elim : Empty → ℝ → ℝ) 0 = ∅ := by
   refine eq_empty_iff_forall_notMem.2 fun p hp ↦ ?_
-  have h := congrArg (fun φ : StrongDual ℝ ℝ ↦ φ 1)
-    (mem_kktMultipliers.1 hp).fderiv_add_sum_add_sum_eq_zero
+  have h := fderiv_add_sum_add_sum_eq_zero_iff_forall.1
+    (mem_kktMultipliers.1 hp).fderiv_add_sum_add_sum_eq_zero 1
   simp at h
 
 /-- Guignard's condition fails on `{x : ℝ | x ^ 2 ≤ 0}` at `0`: some continuous linear
@@ -86,6 +86,6 @@ example : ¬ ∀ φ : StrongDual ℝ ℝ,
         pow_eq_zero_iff two_ne_zero |>.1 <| le_antisymm ((mem_feasibleSet.1 hy).1 ()) (sq_nonneg y)
       simp [hy0]
   obtain ⟨p, hp⟩ := hmin.kktMultipliers_nonempty differentiableAt_id hG
-  have h := congrArg (fun φ : StrongDual ℝ ℝ ↦ φ 1)
-    (mem_kktMultipliers.1 hp).fderiv_add_sum_add_sum_eq_zero
+  have h := fderiv_add_sum_add_sum_eq_zero_iff_forall.1
+    (mem_kktMultipliers.1 hp).fderiv_add_sum_add_sum_eq_zero 1
   simp at h
