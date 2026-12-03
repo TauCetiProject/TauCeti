@@ -156,13 +156,10 @@ open scoped ModuleCat.Algebra in
 /-- Restriction of scalars on the integrated module recovers the original coefficient action. -/
 theorem heckeModule_coeff_smul (c : A) (v : heckeModule μ ρ) :
     c • v = (LinearMap.lsmul A V c (v : V) : heckeModule μ ρ) := by
-  have hs := IsScalarTower.algebraMap_smul (A := Unitization A (HeckeAlgebra μ))
-    (M := heckeModule μ ρ) c v
-  have hc : integratedActionAlgHom μ ρ (algebraMap A (Unitization A (HeckeAlgebra μ)) c) (v : V) =
-      LinearMap.lsmul A V c (v : V) :=
-    (congrArg (fun T : Module.End A V ↦ T (v : V)) ((integratedActionAlgHom μ ρ).commutes c)).trans
-      (Module.algebraMap_end_apply A A V c (v : V))
-  exact hs.symm.trans ((heckeModule_smul μ ρ _ v).trans hc)
+  rw [← IsScalarTower.algebraMap_smul (A := Unitization A (HeckeAlgebra μ)) c v,
+    heckeModule_smul]
+  rw [(integratedActionAlgHom μ ρ).commutes]
+  exact Module.algebraMap_end_apply A A V c (v : V)
 
 /-- **Smooth representations are nondegenerate Hecke modules.** If `G` has a cofinal family of
 compact open subgroups of invertible pro-order in `A` and `μ` gives a compact open subgroup a unit
@@ -253,9 +250,8 @@ instance linear_heckeModuleFunctor (hG : HasCofinalUnitProOrder A G) {U₀ : Ope
     change (heckeModuleMap μ X.obj.ρ (c • f.hom.hom)).hom m =
       (c • heckeModuleMap μ X.obj.ρ f.hom.hom).hom m
     rw [ModuleCat.hom_smul, LinearMap.smul_apply, heckeModuleMap_apply, heckeModuleMap_apply]
-    exact (Representation.IntertwiningMap.smul_apply X.obj.ρ Y.obj.ρ c f.hom.hom
-      (m : X.obj)).trans
-      (heckeModule_coeff_smul μ Y.obj.ρ c (f.hom.hom (m : X.obj))).symm
+    rw [Representation.IntertwiningMap.smul_apply X.obj.ρ Y.obj.ρ c f.hom.hom (m : X.obj)]
+    exact (heckeModule_coeff_smul μ Y.obj.ρ c _).symm
 
 end Module
 

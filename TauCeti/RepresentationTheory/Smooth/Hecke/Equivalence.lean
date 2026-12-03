@@ -79,9 +79,13 @@ private theorem representationOfHeckeModuleOp_apply_smul (g : G) (f : HeckeAlgeb
       (↑(HeckeAlgebra.ofCompactlySupported (μ := μ)
         (compactlySupportedRep A G G A g f.toCompactlySupported)) :
         Unitization A (HeckeAlgebra μ)) • m := by
-  rw [representationOfHeckeModuleOp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    (TensorOverSelf.mulLinearEquiv hM).symm_apply_eq.2 (by rw [TensorOverSelf.mulLinearEquiv_apply,
-      TensorOverSelf.mulMap_tmul]), TensorOverSelf.lift_tmul, translatedAction_apply]
+  have htmul : (TensorOverSelf.mulLinearEquiv hM).symm
+      ((f : Unitization A (HeckeAlgebra μ)) • m) =
+        BalancedTensorProduct.tmul A (Unitization A (HeckeAlgebra μ)) f m := by
+    apply (TensorOverSelf.mulLinearEquiv hM).symm_apply_eq.2
+    rw [TensorOverSelf.mulLinearEquiv_apply, TensorOverSelf.mulMap_tmul]
+  simp only [representationOfHeckeModuleOp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    htmul, TensorOverSelf.lift_tmul, translatedAction_apply]
 
 /-- The group representation on a nondegenerate Hecke module, obtained by translating
 any local unit of the vector being acted on. -/
@@ -252,17 +256,18 @@ theorem representationOfHeckeModule_heckeModule_apply
     (hM : IsNondegenerate A (HeckeAlgebra μ) (heckeModule μ ρ)) (g : G) (v : heckeModule μ ρ) :
     representationOfHeckeModule μ hM g v = (ρ g (v : V) : heckeModule μ ρ) := by
   obtain ⟨e, -, he⟩ := isNondegenerate_iff.1 hM v
-  have hfix : integratedAction μ ρ e.toCompactlySupported (v : V) = (v : V) :=
-    (integratedActionAlgHom_inr μ ρ e (v : V)).symm.trans
-      ((heckeModule_smul μ ρ e v).symm.trans he)
+  have hfix : integratedAction μ ρ e.toCompactlySupported (v : V) = (v : V) := by
+    rw [← integratedActionAlgHom_inr μ ρ e (v : V), ← heckeModule_smul μ ρ _ v]
+    exact he
   let f : HeckeAlgebra μ :=
     .ofCompactlySupported (compactlySupportedRep A G G A g e.toCompactlySupported)
-  have htranslated : integratedActionAlgHom μ ρ f (v : V) = ρ g (v : V) :=
-    (integratedActionAlgHom_inr μ ρ f (v : V)).trans
-      ((integratedAction_compactlySupportedRep μ ρ g e.toCompactlySupported (v : V)).trans
-        (congrArg (ρ g) hfix))
-  exact (representationOfHeckeModule_apply_of_smul_eq μ hM g he).trans
-    ((heckeModule_smul μ ρ f v).trans htranslated)
+  -- The projection reads the translated function used to construct `f` above.
+  have hf : f.toCompactlySupported = compactlySupportedRep A G G A g e.toCompactlySupported := rfl
+  have htranslated : integratedAction μ ρ f.toCompactlySupported (v : V) = ρ g (v : V) := by
+    rw [hf, integratedAction_compactlySupportedRep μ ρ g e.toCompactlySupported (v : V), hfix]
+  rw [representationOfHeckeModule_apply_of_smul_eq μ hM g he, heckeModule_smul μ ρ f v,
+    integratedActionAlgHom_inr μ ρ f (v : V)]
+  exact htranslated
 
 /-- Restricting the integrated action to the coefficient ring recovers the original scalars. -/
 private def heckeModuleCoeffEquiv : V ≃ₗ[A] heckeModule μ ρ where
@@ -329,6 +334,10 @@ theorem heckeModuleEquivalence_inverse :
     (heckeModuleEquivalence μ hG hU₀ h₀).inverse = smoothRepOfHeckeModuleFunctor μ :=
   (rfl)
 
+-- Both functors reuse the input carrier when equipping it with the new action. This gives
+-- the carrier equalities by reduction here. The component formulas use these equalities
+-- to transport vectors, so their statements also type-check when the equivalence is opaque.
+
 /-- Integrating and then reconstructing preserves the underlying type of vectors. -/
 theorem heckeModuleEquivalence_unit_carrier (V : SmoothRep.{w} A G) :
     (V.obj : Type w) =
@@ -384,15 +393,8 @@ theorem heckeModuleEquivalence_counitIso_inv_app_hom_hom_apply
   (rfl)
 
 instance linear_heckeModuleEquivalence_functor :
-    (heckeModuleEquivalence μ hG hU₀ h₀ : SmoothRep.{w} A G ≌ _).functor.Linear A := by
-  rw [heckeModuleEquivalence_functor]
-  infer_instance
-
-instance linear_heckeModuleEquivalence_inverse :
-    (heckeModuleEquivalence μ hG hU₀ h₀ : SmoothRep.{w} A G ≌ _).inverse.Linear A := by
-  have := HeckeAlgebra.isIdempotented hG hU₀ h₀
-  rw [heckeModuleEquivalence_inverse]
-  infer_instance
+    (heckeModuleEquivalence μ hG hU₀ h₀ : SmoothRep.{w} A G ≌ _).functor.Linear A :=
+  inferInstanceAs ((heckeModuleFunctor μ hG hU₀ h₀ : SmoothRep.{w} A G ⥤ _).Linear A)
 
 end Equivalence
 
