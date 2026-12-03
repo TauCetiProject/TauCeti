@@ -244,7 +244,7 @@ variable {K L : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ]
 omit [HasBinaryBiproducts C] in
 /-- The inclusion of `K` followed by the projection to `K` is the identity. -/
 @[simp]
-lemma inl_comp_fst :
+lemma inl_fst :
     (inl φ).comp (Cochain.ofHom (fst φ)) (add_zero 0) = Cochain.ofHom (𝟙 K) := by
   ext p
   simp
@@ -252,21 +252,21 @@ lemma inl_comp_fst :
 omit [HasBinaryBiproducts C] in
 /-- The inclusion of `K` followed by the projection to `L` is zero. -/
 @[simp]
-lemma inl_comp_snd : (inl φ).comp (snd φ) (zero_add (-1)) = 0 := by
+lemma inl_snd : (inl φ).comp (snd φ) (zero_add (-1)) = 0 := by
   ext p q hpq
   simp
 
 omit [HasBinaryBiproducts C] in
 /-- The inclusion of `L` followed by the projection to `K` is zero. -/
 @[simp]
-lemma inr_comp_fst : (inr φ).val.comp (Cochain.ofHom (fst φ)) (add_zero 1) = 0 := by
+lemma inr_fst : (inr φ).val.comp (Cochain.ofHom (fst φ)) (add_zero 1) = 0 := by
   ext p q hpq
   simp
 
 omit [HasBinaryBiproducts C] in
 /-- The inclusion of `L` followed by the projection to `L` is the identity. -/
 @[simp]
-lemma inr_comp_snd :
+lemma inr_snd :
     (inr φ).val.comp (snd φ) (add_neg_cancel 1) = Cochain.ofHom (𝟙 L) := by
   ext p
   simp [Cochain.comp_v _ _ (add_neg_cancel 1) p (p + 1) p rfl (by omega)]
@@ -274,32 +274,32 @@ lemma inr_comp_snd :
 variable {M : CochainComplex C ℤ} {d e : ℤ}
 
 omit [HasBinaryBiproducts C] in
-/-- A variant of `inl_comp_fst` followed by a further cochain. -/
+/-- A variant of `inl_fst` followed by a further cochain. -/
 @[simp]
-lemma inl_comp_fst_assoc (γ : Cochain K M d) :
+lemma inl_fst_assoc (γ : Cochain K M d) :
     (inl φ).comp ((Cochain.ofHom (fst φ)).comp γ (zero_add d)) (zero_add d) = γ := by
-  rw [← Cochain.comp_assoc_of_first_is_zero_cochain, inl_comp_fst, Cochain.id_comp]
+  rw [← Cochain.comp_assoc_of_first_is_zero_cochain, inl_fst, Cochain.id_comp]
 
 omit [HasBinaryBiproducts C] in
-/-- A variant of `inl_comp_snd` followed by a further cochain. -/
+/-- A variant of `inl_snd` followed by a further cochain. -/
 @[simp]
-lemma inl_comp_snd_assoc (γ : Cochain L M d) (he : -1 + d = e) :
+lemma inl_snd_assoc (γ : Cochain L M d) (he : -1 + d = e) :
     (inl φ).comp ((snd φ).comp γ he) (zero_add e) = 0 := by
-  rw [← Cochain.comp_assoc_of_first_is_zero_cochain, inl_comp_snd, Cochain.zero_comp]
+  rw [← Cochain.comp_assoc_of_first_is_zero_cochain, inl_snd, Cochain.zero_comp]
 
 omit [HasBinaryBiproducts C] in
-/-- A variant of `inr_comp_fst` followed by a further cochain. -/
+/-- A variant of `inr_fst` followed by a further cochain. -/
 @[simp]
-lemma inr_comp_fst_assoc (γ : Cochain K M d) (he : 1 + d = e) :
+lemma inr_fst_assoc (γ : Cochain K M d) (he : 1 + d = e) :
     (inr φ).val.comp ((Cochain.ofHom (fst φ)).comp γ (zero_add d)) he = 0 := by
-  rw [← Cochain.comp_assoc_of_second_is_zero_cochain, inr_comp_fst, Cochain.zero_comp]
+  rw [← Cochain.comp_assoc_of_second_is_zero_cochain, inr_fst, Cochain.zero_comp]
 
 omit [HasBinaryBiproducts C] in
-/-- A variant of `inr_comp_snd` followed by a further cochain. -/
+/-- A variant of `inr_snd` followed by a further cochain. -/
 @[simp]
-lemma inr_comp_snd_assoc (γ : Cochain L M d) (he : -1 + d = e) :
+lemma inr_snd_assoc (γ : Cochain L M d) (he : -1 + d = e) :
     (inr φ).val.comp ((snd φ).comp γ he) (by omega) = γ := by
-  rw [← Cochain.comp_assoc _ _ _ (add_neg_cancel 1) he (by omega), inr_comp_snd, Cochain.id_comp]
+  rw [← Cochain.comp_assoc _ _ _ (add_neg_cancel 1) he (by omega), inr_snd, Cochain.id_comp]
 
 end
 
@@ -332,12 +332,10 @@ lemma inl_comp_ofHom_of_comm [HasHomotopyCofiber φ₁] [HasHomotopyCofiber φ�
       (Cochain.ofHom a).comp (inl φ₂) (zero_add 0) := by
   apply (ext_cochain_to_iff φ₂ 0 (-1) (by omega)).2
   constructor
-  · rw [Cochain.comp_assoc_of_third_is_zero_cochain, ← Cochain.ofHom_comp, hfst,
-      Cochain.ofHom_comp, ← Cochain.comp_assoc_of_third_is_zero_cochain, inl_comp_fst,
-      Cochain.comp_assoc_of_third_is_zero_cochain, inl_comp_fst, Cochain.comp_id, Cochain.id_comp]
-  · rw [Cochain.comp_assoc_of_second_is_zero_cochain, hsnd,
-      ← Cochain.comp_assoc_of_third_is_zero_cochain, inl_comp_snd, Cochain.zero_comp,
-      Cochain.comp_assoc_of_second_is_zero_cochain, inl_comp_snd, Cochain.comp_zero]
+  · rw [Cochain.comp_assoc_of_third_is_zero_cochain, ← Cochain.ofHom_comp, hfst]
+    simp
+  · rw [Cochain.comp_assoc_of_second_is_zero_cochain, hsnd]
+    simp
 
 omit [HasBinaryBiproducts C] in
 /-- A map of mapping cocones compatible with the projections, in terms of two cochain maps `a` and
@@ -350,13 +348,10 @@ lemma inr_comp_ofHom_of_comm [HasHomotopyCofiber φ₁] [HasHomotopyCofiber φ�
       (Cochain.ofHom b).comp (inr φ₂).val (zero_add 1) := by
   apply (ext_cochain_to_iff φ₂ 1 0 (by omega)).2
   constructor
-  · rw [Cochain.comp_assoc_of_third_is_zero_cochain, ← Cochain.ofHom_comp, hfst,
-      Cochain.ofHom_comp, ← Cochain.comp_assoc_of_third_is_zero_cochain, inr_comp_fst,
-      Cochain.zero_comp, Cochain.comp_assoc_of_third_is_zero_cochain, inr_comp_fst,
-      Cochain.comp_zero]
-  · rw [Cochain.comp_assoc_of_second_is_zero_cochain, hsnd,
-      ← Cochain.comp_assoc_of_third_is_zero_cochain, inr_comp_snd, Cochain.id_comp,
-      Cochain.comp_assoc_of_first_is_zero_cochain, inr_comp_snd, Cochain.comp_id]
+  · rw [Cochain.comp_assoc_of_third_is_zero_cochain, ← Cochain.ofHom_comp, hfst]
+    simp
+  · rw [Cochain.comp_assoc_of_second_is_zero_cochain, hsnd]
+    simp [Cochain.comp_assoc_of_first_is_zero_cochain]
 
 /-- The second projection of the mapping cocone is natural in commutative squares, as a cochain. -/
 lemma ofHom_shiftFunctor_map_mappingCone_map_comp_snd :

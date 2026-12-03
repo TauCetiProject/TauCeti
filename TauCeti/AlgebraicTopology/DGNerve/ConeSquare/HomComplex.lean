@@ -23,9 +23,10 @@ and its mapping cocone are mapping cones and cocones of postcomposition and prec
 This file identifies the components of these isomorphisms with composition, in the dg category of
 complexes, with the edges and the filling cochain of the triangles
 `TauCeti.dgNerve.mappingConeTriangle` and `TauCeti.dgNerve.mappingCoconeTriangle` of the dg nerve.
-These are the triangles with nonzero coherence in the cone square and the cocone square. Composition
-with them is what the mapping spaces of the dg nerve see, so these formulas compare the universal
-properties of the two squares with mapping cones of Hom complexes.
+These are the triangles with nonzero coherence in the cone square and the cocone square. The
+formulas express the comparisons of Hom complexes through composition with the edges and the filling
+cochains of the triangles. They are the input for comparing the universal properties of the two
+squares with mapping cones of Hom complexes, which is not done here.
 
 The objects of a simplex built by `TauCeti.DGNerve.Simplex.mk₂` agree with the given ones only
 propositionally from the outside. So the filling cochain enters the statements as a homogeneous
@@ -37,8 +38,9 @@ A strictly commuting square of maps of complexes induces maps of mapping cones a
 edges and the filling cochains of the triangles are compatible with these maps on the nose. For the
 edge `X ⟶ Y` of both triangles this is the given square, and the long edges are zero.
 
-Two cases are checked. The mapping cone and the mapping cocone of an identity are zero vertices of
-the dg nerve. If `Y` is zero, then the third map of the mapping cone triangle is an equivalence from
+Some special cases are checked. The mapping cone and the mapping cocone of an identity are zero
+vertices of the dg nerve. If `X` is zero, then the edge from `Y` to the mapping cone of `f` is an
+equivalence. If `Y` is zero, then the third map of the mapping cone triangle is an equivalence from
 the mapping cone of `f` to `X⟦1⟧`, and it carries the filling cochain to minus the canonical
 degree `-1` cochain from `X` to `X⟦1⟧`.
 
@@ -184,7 +186,7 @@ theorem linearHomComplexMappingCoconePrecompIso_inv_f_inr_eq_dgComp
       dgComp R e.val a (zero_add n) := by
   rw [eq_fst he, dgComp_linearHomComplex, zero_mul, Int.negOnePow_zero, one_smul]
   have h := (Iso.eq_comp_inv _).2
-    (linearHomComplexPrecomp_fst_comp_mappingCoconePrecompIso_hom R f Z)
+    (linearHomComplexPrecomp_fst_comp_linearHomComplexMappingCoconePrecompIso_hom R f Z)
   exact (congrArg (fun g ↦ (g.f n).hom a) h.symm).trans
     (linearHomComplexPrecomp_f_apply (mappingCocone.fst f) Z n a)
 
@@ -223,8 +225,8 @@ theorem dgComp_edge_mappingCone_map {e₁ : dgCycles R Y₁ (mappingCone f₁)}
   rw [eq_inr he₁, eq_inr he₂]
   simp only [cochainHomLinearEquivDGCycles_apply_coe, dgComp_linearHomComplex, mul_zero,
     Int.negOnePow_zero, one_smul]
-  rw [← Cochain.ofHom_comp, ← Cochain.ofHom_comp]
-  simp [mappingCone.map]
+  refine Cochain.ext₀ _ _ fun p ↦ ?_
+  simp
 
 /-- The filling cochains of the cone triangles commute with the map of mapping cones induced by a
 commuting square. -/
@@ -238,7 +240,8 @@ theorem dgComp_coh_mappingCone_map {γ₁ : DGHom R (-1) X₁ (mappingCone f₁)
   rw [eq_inl hγ₁, eq_inl hγ₂]
   simp only [cochainHomLinearEquivDGCycles_apply_coe, dgComp_linearHomComplex, mul_zero, zero_mul,
     Int.negOnePow_zero, one_smul]
-  simp [mappingCone.map]
+  refine Cochain.ext _ _ fun p q hpq ↦ ?_
+  simp
 
 /-- The edges `mappingCocone f ⟶ X` of the cocone triangles commute with the map of mapping cocones
 induced by a commuting square. -/
@@ -302,6 +305,8 @@ variable (R) in
 theorem isZeroVertex_mappingCocone_id (K : CochainComplex C ℤ) [HasHomotopyCofiber (𝟙 K)] :
     (dgNerve R (CochainComplex C ℤ)).IsZeroVertex
       ((dgNerveEquiv R (CochainComplex C ℤ)).symm (mappingCocone (𝟙 K))) :=
+  -- The shifted homotopy is typed on the shifted cone `(mappingCone (𝟙 K))⟦-1⟧`, which is
+  -- `mappingCocone (𝟙 K)` only up to unfolding.
   isZeroVertex_cochainComplex_of_homotopy_id_zero R
     (((Homotopy.ofEq (CategoryTheory.Functor.map_id _ _).symm).trans
       (Homotopy.shift (K := mappingCone (𝟙 K)) (L := mappingCone (𝟙 K))

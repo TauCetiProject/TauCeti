@@ -100,11 +100,11 @@ private lemma coconePrecompEquiv_symm_d (n : ℤ)
   apply (mappingCocone.ext_cochain_from_iff f (n + 1) (n + 1 + 1) (by omega)).2
   constructor
   · simp only [mappingCocone.inl_comp_descCochain, Cochain.comp_add,
-      mappingCocone.inl_comp_fst_assoc, mappingCocone.inl_comp_snd_assoc, add_zero]
+      mappingCocone.inl_fst_assoc, mappingCocone.inl_snd_assoc, add_zero]
     rw [ofHom_comp_negOnePow_smul]
     exact add_comm (G := Cochain X Z (n + 1)) _ _
   · simp only [mappingCocone.inr_comp_descCochain, Cochain.comp_add,
-      mappingCocone.inr_comp_fst_assoc, mappingCocone.inr_comp_snd_assoc, zero_add,
+      mappingCocone.inr_fst_assoc, mappingCocone.inr_snd_assoc, zero_add,
       Int.negOnePow_succ, Units.neg_smul, smul_neg, neg_neg]
     exact (δ_units_smul (n := n + 1) (m := n + 1 + 1) n.negOnePow _).symm
 
@@ -173,7 +173,7 @@ lemma linearHomComplexMappingCoconePrecompIso_hom_f_fst (n m : ℤ) (hm : n + 1 
 /-- The comparison sends restriction along the projection `mappingCocone f ⟶ X` to the right
 inclusion of the mapping cone. -/
 @[reassoc (attr := simp)]
-lemma linearHomComplexPrecomp_fst_comp_mappingCoconePrecompIso_hom :
+lemma linearHomComplexPrecomp_fst_comp_linearHomComplexMappingCoconePrecompIso_hom :
     linearHomComplexPrecomp R (mappingCocone.fst f) Z ≫
         (linearHomComplexMappingCoconePrecompIso R f Z).hom =
       mappingCone.inr (linearHomComplexPrecomp R f Z) := by
