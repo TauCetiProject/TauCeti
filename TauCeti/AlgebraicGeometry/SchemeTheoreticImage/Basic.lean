@@ -106,7 +106,11 @@ theorem range_imageι_of_isReduced [IsReduced X] : Set.range f.imageι = closure
     TopologicalSpace.Closeds.coe_closure]
 
 /-- The factorization of a morphism from a reduced scheme through its scheme-theoretic image is
-dominant. -/
+dominant.
+
+The proof is adapted from Mathlib's instance that `f.toImage` is dominant for quasi-compact `f`,
+in `Mathlib/AlgebraicGeometry/IdealSheaf/Subscheme.lean`, with the support of the kernel replaced
+by `range_imageι_of_isReduced`. -/
 instance isDominant_toImage_of_isReduced [IsReduced X] : IsDominant f.toImage where
   denseRange := by
     rw [denseRange_iff_closure_range, f.imageι.isEmbedding.closure_eq_preimage_closure_image,

@@ -78,14 +78,6 @@ section Integral
 
 variable [IsIntegral X]
 
-/-- The inclusion of the domain of the representative of `f` has topological degree one: it is
-an open immersion, so it induces an isomorphism of function fields. -/
-private theorem topologicalDegree_representative_domain_ι :
-    f.representative.domain.ι.toRationalMap.topologicalDegree = 1 := by
-  have := Opens.isDominant_ι f.representative.dense_domain
-  rw [topologicalDegree_eq_one_iff_isIso, Hom.functionFieldMap_toRationalMap]
-  infer_instance
-
 /-- The factorization `V → Γ_f` of `γ_f` through the graph, followed by `π_1`, is the inclusion
 of `V`, which has topological degree one. -/
 private theorem topologicalDegree_toGraph_mul_topologicalDegree_graphFst :
@@ -93,7 +85,7 @@ private theorem topologicalDegree_toGraph_mul_topologicalDegree_graphFst :
       1 := by
   rw [← Hom.topologicalDegree_comp,
     topologicalDegree_congr (congrArg Hom.toRationalMap (toGraphClosure_graphClosureFst ..)),
-    topologicalDegree_representative_domain_ι]
+    IsOpenImmersion.topologicalDegree_toRationalMap]
 
 /-- **The first projection has topological degree one**: `π_1^* : K(X) → K(Γ_f)` is an
 isomorphism. The factorization `V → Γ_f` of `γ_f` through the graph is dominant, as `V` is
@@ -114,7 +106,7 @@ theorem topologicalDegree_graphSnd [IsIntegral Y] [f.IsDominant] :
   rw [(mul_eq_one.mp (topologicalDegree_toGraph_mul_topologicalDegree_graphFst f)).1, one_mul,
     topologicalDegree_congr (congrArg Hom.toRationalMap (toGraphClosure_graphClosureSnd ..)),
     ← topologicalDegree_congr f.representative.domain_ι_toRationalMap_comp, topologicalDegree_comp,
-    topologicalDegree_representative_domain_ι, one_mul,
+    IsOpenImmersion.topologicalDegree_toRationalMap, one_mul,
     topologicalDegree_congr f.toRationalMap_representative] at h
   exact h.symm
 

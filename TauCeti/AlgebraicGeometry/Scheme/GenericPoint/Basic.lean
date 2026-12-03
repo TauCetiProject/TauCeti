@@ -23,7 +23,8 @@ it is the only maximal point: a point with no proper generization is generized b
 point and generizes it, hence equals it because the underlying space of a scheme is T₀. Since the
 points of coheight zero are the maximal ones, this identifies the points of coheight zero of an
 irreducible scheme with its generic point. On an irreducible scheme of dimension at most one,
-every other point then has codimension exactly one.
+every other point then has codimension exactly one. Open subschemes inherit preirreducibility,
+and nonempty ones inherit irreducibility.
 
 On an integral scheme `X`, the morphism `Spec k(X) ⟶ X` from the spectrum of the function field
 to the generic point is quasi-compact, since `Spec k(X)` is a single point. Over a nonempty affine
@@ -38,6 +39,9 @@ spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Opens.preirreducibleSpace` and
+  `AlgebraicGeometry.Scheme.Opens.irreducibleSpace`: an open subscheme of a preirreducible scheme
+  is preirreducible, and a nonempty open subscheme of an irreducible scheme is irreducible;
 * `TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem`: the generic point of an irreducible scheme
   lies in every nonempty open subset;
 * `TauCeti.AlgebraicGeometry.Scheme.isMax_genericPoint`: the generic point of an irreducible
@@ -98,7 +102,17 @@ namespace Scheme
 
 universe u
 
+/-- An open subscheme of a preirreducible scheme is preirreducible. -/
+instance _root_.AlgebraicGeometry.Scheme.Opens.preirreducibleSpace {X : Scheme.{u}}
+    [PreirreducibleSpace X] (U : X.Opens) : PreirreducibleSpace U :=
+  U.ι.isOpenEmbedding.preirreducibleSpace
+
 variable {X : Scheme.{u}} [IrreducibleSpace X]
+
+/-- A nonempty open subscheme of an irreducible scheme is irreducible. -/
+instance _root_.AlgebraicGeometry.Scheme.Opens.irreducibleSpace (U : X.Opens) [Nonempty U] :
+    IrreducibleSpace U :=
+  U.ι.isOpenEmbedding.irreducibleSpace
 
 /-- The generic point of an irreducible scheme lies in every nonempty open subset. -/
 theorem genericPoint_mem (U : X.Opens) [Nonempty U] : genericPoint X ∈ U :=
