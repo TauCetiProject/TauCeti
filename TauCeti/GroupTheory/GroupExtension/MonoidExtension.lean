@@ -80,26 +80,19 @@ def toNonnegSubmonoid (hker : ι.range = deg.ker) : G →* nonnegSubmonoid deg :
 section ConjAut
 variable (hι : Function.Injective ι) (hker : ι.range = deg.ker)
 
-/-- Conjugation by `γ : Γtilde` on `G` across `1 → G → Γtilde → ℤ`. -/
-def conjAut (γ : Γtilde) : G ≃* G :=
+/-- Conjugation by `γ : Γtilde` on `G` across `1 → G → Γtilde → ℤ`, as a homomorphism to
+`MulAut G`. -/
+def conjAut : Γtilde →* MulAut G :=
   have : ι.range.Normal := hker ▸ deg.normal_ker
-  (MonoidHom.ofInjective hι).trans <| (MulAut.conjNormal γ).trans (MonoidHom.ofInjective hι).symm
+  (MulAut.congr (MonoidHom.ofInjective hι).symm).toMonoidHom.comp
+    (MulAut.conjNormal (H := ι.range))
 
 @[simp] theorem apply_conjAut (γ : Γtilde) (g : G) :
     ι (conjAut ι deg hι hker γ g) = γ * ι g * γ⁻¹ := by
   have : ι.range.Normal := hker ▸ deg.normal_ker
-  simp [conjAut, MonoidHom.apply_ofInjective_symm, MulAut.conjNormal_apply,
+  simp [conjAut, MulAut.congr_apply, MonoidHom.apply_ofInjective_symm, MulAut.conjNormal_apply,
     MonoidHom.ofInjective_apply]
 
-@[simp] theorem conjAut_one : conjAut ι deg hι hker 1 = MulEquiv.refl G := by
-  ext g; exact hι (by simp)
-@[simp] theorem conjAut_mul (γ₁ γ₂ : Γtilde) :
-    conjAut ι deg hι hker (γ₁ * γ₂) =
-      (conjAut ι deg hι hker γ₂).trans (conjAut ι deg hι hker γ₁) := by
-  ext g; exact hι (by simp [mul_assoc])
-@[simp] theorem conjAut_symm (γ : Γtilde) :
-    (conjAut ι deg hι hker γ).symm = conjAut ι deg hι hker γ⁻¹ := by
-  ext g; exact (conjAut ι deg hι hker γ).injective <| hι (by simp [mul_assoc])
 @[simp] theorem conjAut_map (k : G) : conjAut ι deg hι hker (ι k) = MulAut.conj k := by
   ext g; exact hι (by simp)
 
