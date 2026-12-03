@@ -24,7 +24,8 @@ used for orientation-free integration and density-valued test sections.
 
 Densities are transported along linear equivalences by `TauCeti.Density.map`, the analogue of
 `Orientation.map`; along an automorphism `f` the transport is scaling by `|det f|⁻¹`
-(`TauCeti.Density.map_eq_abs_det_inv_smul`).
+(`TauCeti.Density.map_eq_abs_det_inv_smul`). A density of degree `m` is read in an equal degree
+`m'` by `TauCeti.Density.castDegree`.
 
 The construction adapts Li Xuanji’s implementation in Tau Ceti PR #22145.
 
@@ -260,5 +261,25 @@ theorem map_eq_abs_det_inv_smul (f : V ≃ₗ[ℝ] V) (μ : Density V m) :
   ext v
   rw [map_apply, smul_apply, smul_eq_mul, ← LinearEquiv.coe_toLinearMap, comp_apply,
     LinearEquiv.det_coe_symm, abs_inv]
+
+/-! ### Changes of degree -/
+
+/-- A density of degree `m` read in degree `m'`, for `m = m'`: its value on an `m'`-tuple `v` is
+its value on the `m`-tuple `v ∘ Fin.cast h`. -/
+def castDegree {m' : ℕ} (h : m = m') : Density V m →ₗ[ℝ] Density V m' where
+  toFun μ := ⟨fun v ↦ μ (v ∘ Fin.cast h), fun T v ↦ μ.comp_apply T (v ∘ Fin.cast h)⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem castDegree_apply {m' : ℕ} (h : m = m') (μ : Density V m) (v : Fin m' → V) :
+    castDegree h μ v = μ (v ∘ Fin.cast h) :=
+  (rfl)
+
+/-- Reading a density in its own degree does not change it. -/
+@[simp]
+theorem castDegree_rfl (μ : Density V m) : castDegree rfl μ = μ := by
+  ext v
+  rw [castDegree_apply, Fin.cast_refl, Function.comp_id]
 
 end TauCeti.Density

@@ -89,50 +89,6 @@ namespace TauCeti
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {j l : ℕ}
 
-/-! ### Changes of degree -/
-
-/-- A density of degree `m` read in degree `m'`, for `m = m'`: its value on an `m'`-tuple `v` is
-its value on the `m`-tuple `v ∘ Fin.cast h`. -/
-private def castDegree {V : Type*} [AddCommGroup V] [Module ℝ V] {m m' : ℕ} (h : m = m') :
-    Density V m →ₗ[ℝ] Density V m' where
-  toFun μ := ⟨fun v ↦ μ (v ∘ Fin.cast h), fun T v ↦ μ.comp_apply T (v ∘ Fin.cast h)⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-private theorem castDegree_apply {V : Type*} [AddCommGroup V] [Module ℝ V] {m m' : ℕ}
-    (h : m = m') (μ : Density V m) (v : Fin m' → V) :
-    castDegree h μ v = μ (v ∘ Fin.cast h) := (rfl)
-
-/-- Integration of densities does not see a change of degree. -/
-private theorem integralDensity_castDegree {m m' : ℕ} (h : m = m') (μ : RoughDensity I M m) :
-    integralDensity (fun x ↦ castDegree h (μ x)) = integralDensity μ := by
-  subst h
-  congr
-
-/-- A density is integrable exactly when its reading in another, equal, degree is. -/
-private theorem integrableDensity_castDegree_iff {m m' : ℕ} (h : m = m')
-    (μ : RoughDensity I M m) :
-    IntegrableDensity (fun x ↦ castDegree h (μ x)) ↔ IntegrableDensity μ := by
-  subst h
-  rfl
-
-/-- A change of degree preserves the integrability of top forms. -/
-private theorem integrableTopForm_cast {m m' : ℕ} (h : m = m') (φ : RoughForm I M ℝ m) :
-    IntegrableTopForm (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q) h φ) ↔
-      IntegrableTopForm φ := by
-  subst h
-  rfl
-
-/-- Integrating a top form against an orientation reindexed along `Fin m ≃ Fin m'` is integrating
-the form, read in degree `m`, against the original orientation. -/
-private theorem integralTopForm_reindex_finCongr [FiniteDimensional ℝ E] {m m' : ℕ} (h : m = m')
-    (o : Manifold.Orientation I M (Fin m)) (φ : RoughForm I M ℝ m') :
-    integralTopForm (o.reindex (finCongr h)) φ =
-      integralTopForm o (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q) h.symm φ) := by
-  subst h
-  rw [finCongr_refl, Manifold.Orientation.reindex_refl]
-  rfl
-
 namespace Manifold.Orientation
 
 variable [FiniteDimensional ℝ E]
@@ -156,7 +112,7 @@ the orientation of the tangent space. -/
 def formCurrentSection (x : M) :
     (TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] DensityBundle I M x :=
   haveI := o.fact_finrank_tangentSpace x
-  LinearMap.toContinuousLinearMap <| (castDegree o.add_eq_finrank) ∘ₗ
+  LinearMap.toContinuousLinearMap <| (Density.castDegree o.add_eq_finrank) ∘ₗ
     { toFun ψ := (ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
           (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (F x) ψ).toAlternatingMap.toDensity
             (o.orientationAt x)
@@ -176,7 +132,8 @@ theorem formCurrentSection_apply (x : M) (ψ : TangentSpace I x [⋀^Fin l]→L[
       haveI := o.fact_finrank_tangentSpace x
       (ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
         (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (F x) ψ).toAlternatingMap.toDensity
-          (o.orientationAt x) (v ∘ Fin.cast (by simpa using o.card_eq)) := (rfl)
+          (o.orientationAt x) (v ∘ Fin.cast (by simpa using o.card_eq)) :=
+  Density.castDegree_apply _ _ v
 
 /-- Evaluated on the value of an `l`-form `α`, the density-valued `l`-vector of `F` is the density
 of the top form `F ∧ α`. -/
@@ -190,35 +147,13 @@ theorem formCurrentSection_apply_apply (α : RoughForm I M ℝ l) (x : M)
   let b : Basis (Fin (j + l)) ℝ (TangentSpace I x) := finBasisOfFinrankEq ℝ _ Fact.out
   rw [Density.apply_eq_abs_det_mul _ b, Density.apply_eq_abs_det_mul ((F.wedge α).toDensity o x) b,
     RoughForm.toDensity_apply_basis, AlternatingMap.toDensity_apply_basis, RoughForm.wedge_def,
-    RoughForm.wedgeWith_apply']
-  rfl
+    RoughForm.wedgeWith_apply', ContinuousAlternatingMap.coe_toAlternatingMap]
 
 private theorem formCurrentSection_apply_apply_eq (α : RoughForm I M ℝ l) (x : M) :
-    o.formCurrentSection F x (α x) = castDegree o.add_eq_finrank ((F.wedge α).toDensity o x) := by
+    o.formCurrentSection F x (α x) =
+      Density.castDegree o.add_eq_finrank ((F.wedge α).toDensity o x) := by
   ext v
-  rw [formCurrentSection_apply_apply, castDegree_apply]
-
-omit [FiniteDimensional ℝ E] in
-/-- In the preferred trivializations at `x₀`, the inverse chart of the bundle of `l`-covectors
-sends a model `l`-covector `ψ` to the `l`-covector at `y` whose coordinates are `ψ`. -/
-private theorem compContinuousLinearMap_symm_continuousLinearEquivAt {x₀ y : M}
-    (hyA : y ∈ (trivializationAt (E [⋀^Fin l]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) x₀).baseSet)
-    (ψ : E [⋀^Fin l]→L[ℝ] ℝ) :
-    ((Trivialization.continuousLinearEquivAt ℝ (trivializationAt (E [⋀^Fin l]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) x₀) y hyA).symm ψ).compContinuousLinearMap
-        ((trivializationAt E (TangentSpace I : M → Type _) x₀).symmL ℝ y) = ψ := by
-  set θ := (Trivialization.continuousLinearEquivAt ℝ (trivializationAt (E [⋀^Fin l]→L[ℝ] ℝ)
-    (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) x₀) y hyA).symm ψ with hθ
-  have h := (Trivialization.continuousLinearEquivAt ℝ (trivializationAt (E [⋀^Fin l]→L[ℝ] ℝ)
-    (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) x₀) y hyA).apply_symm_apply ψ
-  have h2 : Trivialization.continuousLinearEquivAt ℝ (trivializationAt (E [⋀^Fin l]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) x₀) y hyA θ =
-      (trivializationAt (E [⋀^Fin l]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) x₀ ⟨y, θ⟩).2 :=
-    Trivialization.continuousLinearEquivAt_apply' _ ⟨y, θ⟩ ((Trivialization.mem_source _).2 hyA)
-  rw [← hθ, h2, FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd] at h
-  exact h
+  rw [formCurrentSection_apply_apply, Density.castDegree_apply]
 
 /-- In the preferred trivialization at `x₀`, the density-valued `l`-vector of `F` at `y`, applied
 to an `l`-covector `θ`, is read on the model basis carried to `T_y M`: the sign of that basis for
@@ -251,8 +186,7 @@ private theorem continuousLinearEquivAt_formCurrentSection_apply {x₀ y : M}
         ((trivializationAt E (TangentSpace I : M → Type _) x₀).linearEquivAt ℝ y hy).symm) := by
     ext i
     simp [modelBasis, Trivialization.linearEquivAt_symm_apply]
-  rw [hBv, AlternatingMap.toDensity_apply_basis]
-  rfl
+  rw [hBv, AlternatingMap.toDensity_apply_basis, ContinuousAlternatingMap.coe_toAlternatingMap]
 
 /-- In the preferred trivializations at `x₀`, the density-valued `l`-vector of `F` at `y` sends an
 `l`-covector `ψ` of the model to `F ∧ ψ` read in coordinates on the model basis, weighted by the
@@ -292,7 +226,8 @@ private theorem inCoordinates_formCurrentSection_apply {x₀ y : M}
       exact (Trivialization.symmL_apply _ hy _).symm
     rw [hBf, ← ContinuousAlternatingMap.compContinuousLinearMap_apply,
       ContinuousAlternatingMap.pairedWedge_compContinuousLinearMap,
-      compContinuousLinearMap_symm_continuousLinearEquivAt hyA, ContinuousAlternatingMap.wedge_def]
+      FiberBundle.compContinuousLinearMap_symm_continuousLinearEquivAt x₀ hyA,
+      ContinuousAlternatingMap.wedge_def]
     congr 2
     ext v
     simp [ContinuousAlternatingMap.inCoordinates]
@@ -362,18 +297,24 @@ def formCurrent : Current I M l :=
 
 variable {F}
 
+/-- The current of `F` is the distributional section of its density-valued `l`-vector field, for
+any Borel measurable structure on the model. -/
+private theorem formCurrent_eq_ofSection [MeasurableSpace E] [BorelSpace E] :
+    o.formCurrent F =
+      BundleDistribution.ofSection I ((E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ) (o.formCurrentSection F) := by
+  obtain rfl : ‹MeasurableSpace E› = borel E := BorelSpace.measurable_eq
+  rfl
+
 /-- **The current of a continuous form** `F` evaluates a test form `ζ` to the integral of the top
 form `F ∧ ζ` over `M`. -/
 theorem formCurrent_apply (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin j]→L[ℝ] ℝ) x (F x))
     (s : TestForm I M l) :
     o.formCurrent F s = integralTopForm o (F.wedge ⇑(TestForm.formEquiv s)) := by
-  let : MeasurableSpace E := borel E
-  have : BorelSpace E := ⟨rfl⟩
-  rw [formCurrent, BundleDistribution.ofSection_apply
+  borelize E
+  rw [formCurrent_eq_ofSection, BundleDistribution.ofSection_apply
     ((o.continuous_formCurrentSection hF).locallyIntegrableSection I),
     integralTopForm_eq_integralDensity, ← integralDensity_castDegree o.add_eq_finrank]
-  congr
-  funext x
+  refine congrArg integralDensity (funext fun x ↦ ?_)
   rw [← TestForm.apply_formEquiv_apply, formCurrentSection_apply_apply_eq]
 
 include o in
@@ -382,8 +323,7 @@ integrable. -/
 private theorem integrableTopForm_wedge_formEquiv
     (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin j]→L[ℝ] ℝ) x (F x)) (s : TestForm I M l) :
     IntegrableTopForm (F.wedge ⇑(TestForm.formEquiv s)) := by
-  let : MeasurableSpace E := borel E
-  have : BorelSpace E := ⟨rfl⟩
+  borelize E
   have h := ((o.continuous_formCurrentSection hF).locallyIntegrableSection I).integrableDensity s
   simp_rw [← TestForm.apply_formEquiv_apply, formCurrentSection_apply_apply_eq] at h
   rwa [integrableDensity_castDegree_iff, integrableDensity_toDensity_iff] at h
@@ -392,11 +332,10 @@ variable (F) in
 /-- The current of a form is homogeneous in the form. -/
 @[simp]
 theorem formCurrent_smul (c : ℝ) : o.formCurrent (c • F) = c • o.formCurrent F := by
-  let : MeasurableSpace E := borel E
-  have : BorelSpace E := ⟨rfl⟩
+  borelize E
   have h : o.formCurrentSection (c • F) = c • o.formCurrentSection F :=
     funext (o.formCurrentSection_smul F c)
-  rw [formCurrent, formCurrent, h, BundleDistribution.ofSection_smul]
+  rw [formCurrent_eq_ofSection, formCurrent_eq_ofSection, h, BundleDistribution.ofSection_smul]
 
 /-- The current of the zero form is zero. -/
 @[simp]
@@ -414,12 +353,12 @@ theorem formCurrent_add {F' : RoughForm I M ℝ j}
     (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin j]→L[ℝ] ℝ) x (F x))
     (hF' : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin j]→L[ℝ] ℝ) x (F' x)) :
     o.formCurrent (F + F') = o.formCurrent F + o.formCurrent F' := by
-  let : MeasurableSpace E := borel E
-  have : BorelSpace E := ⟨rfl⟩
+  borelize E
   have h : o.formCurrentSection (F + F') =
       fun x ↦ o.formCurrentSection F x + o.formCurrentSection F' x :=
     funext (o.formCurrentSection_add F F')
-  rw [formCurrent, formCurrent, formCurrent, h, BundleDistribution.ofSection_add
+  rw [formCurrent_eq_ofSection, formCurrent_eq_ofSection, formCurrent_eq_ofSection, h,
+    BundleDistribution.ofSection_add
     ((o.continuous_formCurrentSection hF).locallyIntegrableSection I)
     ((o.continuous_formCurrentSection hF').locallyIntegrableSection I)]
 
@@ -455,8 +394,7 @@ theorem boundaryCLM_formCurrent {k : ℕ} (o : Manifold.Orientation I M (Fin (j 
     ext v
     rw [mextDeriv_wedge (hF.contMDiff.mdifferentiableAt one_ne_zero)
       (hα.contMDiff.mdifferentiableAt one_ne_zero) v, Pi.add_apply, _root_.add_apply,
-      RoughForm.cast_apply, Pi.smul_apply, _root_.smul_apply]
-    rfl
+      RoughForm.cast_apply, Pi.smul_apply, _root_.smul_apply, Fin.cast_refl, Function.comp_id]
   -- The integral of `d (F ∧ α)` vanishes, `F ∧ α` being compactly supported.
   have hc : IsCompact (_root_.tsupport (α := E [⋀^Fin (j + k)]→L[ℝ] ℝ) (F.wedge α)) := by
     refine (TestForm.formEquiv s).isCompact_tsupport.of_isClosed_subset (isClosed_tsupport _)
@@ -465,6 +403,8 @@ theorem boundaryCLM_formCurrent {k : ℕ} (o : Manifold.Orientation I M (Fin (j 
     apply hx
     rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply', show α x = 0 from h0]
     simp only [ContinuousAlternatingMap.pairedWedge_zero_right]
+    -- The zero alternating map on `T_x M` is, definitionally, the zero `(j + k)`-covector of the
+    -- model `E` that `tsupport` sees: `T_x M` is `E`.
     rfl
   have hS := integralTopForm_mextDeriv_eq_zero_of_disjoint_boundary
     (o : Manifold.Orientation I M (Fin (j + k + 1))) (hF.wedge hα) hc
