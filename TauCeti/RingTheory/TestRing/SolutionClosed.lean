@@ -36,7 +36,9 @@ preserving divisibility, polynomial roots, idempotent splitting, and principal a
 * `TauCeti.TestRing.exists_isSolutionClosed`: every ring homomorphism `φ : B →+* V` extends to
   `g : MvPolynomial (SolutionName B) B →+* V` with `g.comp MvPolynomial.C = φ` and
   `IsSolutionClosed g.kerLift`.
-* `TauCeti.TestRing.IsSolutionClosed.map_dvd_iff`: reflects divisibility (`g x ∣ g y ↔ x ∣ y`).
+* `TauCeti.TestRing.IsSolutionClosed.exists_eval_eq_zero`, `map_dvd_iff`, and `sModEq_map_iff`:
+  reflection of polynomial roots, divisibility, and principal-ideal-power congruences along a
+  solution-closed homomorphism.
 * `TauCeti.TestRing.IsSolutionClosed.isAbsolutelyIntegrallyClosed`, `isTestRing`,
   `preValuationRing`, `valuationRing`, and `isAdicComplete`: descent of absolute integral closure,
   `IsTestRing`, `PreValuationRing`, `ValuationRing`, and principal `IsAdicComplete`.
@@ -137,13 +139,22 @@ namespace IsSolutionClosed
 
 variable {W : Type v} {V : Type w} [CommRing W] [CommRing V] {g : W →+* V}
 
+/-- If a polynomial over `W` has a root in `V`, then it already has a root in `W`. -/
+theorem exists_eval_eq_zero (h : IsSolutionClosed g) (P : Polynomial W) :
+    (∃ x : V, P.eval₂ g x = 0) → ∃ w : W, P.eval w = 0 := by
+  rintro ⟨x, hx⟩
+  obtain ⟨w, hw⟩ := h.exists_solution (P.natDegree + 1 + 2) P.coeff
+    ⟨x, by simpa [Polynomial.eval₂_eq_sum_range] using hx⟩
+  rw [isSolution_add_two_iff] at hw
+  refine ⟨w, (P.eval_eq_sum_range w).trans (h.injective ?_)⟩
+  simpa using hw
+
 /-- A solution-closed ring homomorphism reflects divisibility: `g x ∣ g y ↔ x ∣ y`. -/
 theorem map_dvd_iff (h : IsSolutionClosed g) {x y : W} : g x ∣ g y ↔ x ∣ y := by
   refine ⟨fun ⟨c, hc⟩ ↦ ?_, map_dvd g⟩
-  obtain ⟨z, hz⟩ := h.exists_solution 4 (fun k ↦ [-y].getD k x)
-    ⟨c, by simp [IsSolution, Finset.sum_range_succ, hc]⟩
-  have h_eq : g (-y + x * z) = g 0 := by simpa [IsSolution, Finset.sum_range_succ] using hz
-  exact ⟨z, neg_add_eq_zero.mp (h.injective h_eq)⟩
+  obtain ⟨z, hz⟩ := h.exists_eval_eq_zero (Polynomial.C x * Polynomial.X - Polynomial.C y)
+    ⟨c, by simp [hc]⟩
+  exact ⟨z, (sub_eq_zero.mp (by simpa using hz)).symm⟩
 
 /-- Absolute integral closure descends along a solution-closed ring homomorphism. -/
 theorem isAbsolutelyIntegrallyClosed (h : IsSolutionClosed g) [IsAbsolutelyIntegrallyClosed V] :
@@ -154,18 +165,14 @@ theorem isAbsolutelyIntegrallyClosed (h : IsSolutionClosed g) [IsAbsolutelyInteg
       exact absurd hdeg (by simp [Polynomial.natDegree_of_subsingleton])
     obtain ⟨x, hx⟩ := IsAbsolutelyIntegrallyClosed.exists_root (P.map g) (hP.map g)
       (by rwa [hP.natDegree_map])
-    have hx' : Polynomial.eval₂ g x P = 0 := by rwa [← Polynomial.eval_map]
-    obtain ⟨w, hw⟩ := h.exists_solution (P.natDegree + 3) P.coeff
-      ⟨x, by simpa [IsSolution, Polynomial.eval₂_eq_sum_range] using hx'⟩
-    refine ⟨w, (P.eval_eq_sum_range w).trans (h.injective ?_)⟩
-    simpa [IsSolution] using hw
+    exact h.exists_eval_eq_zero P ⟨x, by rwa [← Polynomial.eval_map]⟩
 
 /-- The test-ring property (`IsTestRing`) descends along a solution-closed ring homomorphism. -/
 theorem isTestRing (h : IsSolutionClosed g) [IsTestRing V] : IsTestRing W where
   toIsAbsolutelyIntegrallyClosed := h.isAbsolutelyIntegrallyClosed
   toIsReduced := isReduced_of_injective g h.injective
   exists_isIdempotentElem_dvd_mul x y := by
-    obtain ⟨e, he⟩ := h.exists_solution 0 (fun k ↦ [x].getD k y)
+    obtain ⟨e, he⟩ := h.exists_solution 0 (fun k ↦ if k = 0 then x else y)
       (by simpa using IsTestRing.exists_isIdempotentElem_dvd_mul (g x) (g y))
     rw [isSolution_zero_iff] at he
     obtain ⟨he_idem, h_dvd_x, h_dvd_y⟩ := he
@@ -189,26 +196,32 @@ theorem valuationRing (h : IsSolutionClosed g) [IsDomain V] [ValuationRing V] :
   have : IsDomain W := h.injective.isDomain
   { toPreValuationRing := h.preValuationRing }
 
+/-- A solution-closed ring homomorphism reflects congruences modulo powers of a principal ideal. -/
+theorem sModEq_map_iff (h : IsSolutionClosed g) {a x y : W} {n : ℕ} :
+    g x ≡ g y [SMOD (Ideal.span {g a} ^ n • ⊤ : Submodule V V)] ↔
+      x ≡ y [SMOD (Ideal.span {a} ^ n • ⊤ : Submodule W W)] := by
+  rw [sModEq_span_singleton_pow_iff, sModEq_span_singleton_pow_iff, ← map_pow, ← map_sub,
+    h.map_dvd_iff]
+
 /-- Principal adic completeness descends along a solution-closed ring homomorphism: if `V` is
 `(g a)`-adically complete, then `W` is `a`-adically complete. -/
 theorem isAdicComplete (h : IsSolutionClosed g) {a : W} [hV : IsAdicComplete (Ideal.span {g a}) V] :
     IsAdicComplete (Ideal.span {a}) W where
   haus' x hx := by
     refine (map_eq_zero_iff g h.injective).mp (hV.haus' (g x) fun n ↦ ?_)
-    rw [sModEq_span_singleton_pow_iff, sub_zero, ← map_pow, h.map_dvd_iff]
-    simpa [↓sModEq_span_singleton_pow_iff] using hx n
+    rw [← map_zero g, h.sModEq_map_iff]
+    exact hx n
   prec' f hf := by
     have h_cauchy {m n : ℕ} (hle : m ≤ n) :
-        g (f m) ≡ g (f n) [SMOD (Ideal.span {g a} ^ m • ⊤ : Submodule V V)] := by
-      rw [sModEq_span_singleton_pow_iff, ← map_pow, ← map_sub, h.map_dvd_iff]
-      simpa [↓sModEq_span_singleton_pow_iff] using hf hle
+        g (f m) ≡ g (f n) [SMOD (Ideal.span {g a} ^ m • ⊤ : Submodule V V)] :=
+      h.sModEq_map_iff.mpr (hf hle)
     let seq : ℕ → W := fun n ↦ n.casesOn a f
     have h_lim : ∃ x : V, IsSolution (g ∘ seq) x 1 := by
       simpa [seq, ↓sModEq_span_singleton_pow_iff] using hV.prec' (g ∘ f) h_cauchy
     obtain ⟨x, hx⟩ := h.exists_solution 1 seq h_lim
     rw [isSolution_one_iff] at hx
-    refine ⟨x, fun n ↦ ?_⟩
-    rw [sModEq_span_singleton_pow_iff, ← h.map_dvd_iff, map_pow, map_sub]
+    refine ⟨x, fun n ↦ h.sModEq_map_iff.mp ?_⟩
+    rw [sModEq_span_singleton_pow_iff]
     simpa [seq] using hx n
 
 end IsSolutionClosed
