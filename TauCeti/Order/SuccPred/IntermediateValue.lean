@@ -16,7 +16,7 @@ import Mathlib.Order.SuccPred.Int
 A sequence in a linearly ordered successor order that increases by at most one successor at
 each step attains every value between its initial and final values. Downward jumps and repeated
 values are allowed (`Nat.exists_mem_Icc_eq_of_le_succ`). For integer-valued functions on
-integer intervals, `Set.Icc.exists_eq_of_step` gives the corresponding result for downward steps.
+integer intervals, `TauCeti.exists_eq_of_le_add_one` gives the version for downward steps.
 
 This separates finite level crossing from the limit argument in
 `TauCeti.map_atTop_eq_of_le_add_one`: a sequence tending to infinity with eventually bounded
@@ -47,11 +47,11 @@ theorem exists_mem_Icc_eq_of_le_succ {α : Type*} [LinearOrder α] [SuccOrder α
 
 end Nat
 
-namespace Set.Icc
+namespace TauCeti
 
 /-- An integer-valued function on a nonempty integer interval takes the value `k` if it
 starts at or above `k`, ends at or below `k`, and drops by at most one per step. -/
-theorem exists_eq_of_step {l u k : ℤ} (f : Set.Icc l u → ℤ) (hlu : l ≤ u)
+theorem exists_eq_of_le_add_one {l u k : ℤ} (hlu : l ≤ u) (f : Set.Icc l u → ℤ)
     (hl : k ≤ f ⟨l, le_rfl, hlu⟩) (hu : f ⟨u, hlu, le_rfl⟩ ≤ k)
     (hstep : ∀ i j : Set.Icc l u, (j : ℤ) = i + 1 → f i ≤ f j + 1) :
     ∃ i, f i = k := by
@@ -77,4 +77,4 @@ theorem exists_eq_of_step {l u k : ℤ} (f : Set.Icc l u → ℤ) (hlu : l ≤ u
   obtain ⟨i, _, hi⟩ := Nat.exists_mem_Icc_eq_of_le_succ (Nat.zero_le n) hsucc hfirst hlast
   exact ⟨v i, neg_injective hi⟩
 
-end Set.Icc
+end TauCeti
