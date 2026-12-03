@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Convex.StdSimplex.Boundary
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 /-!
 # The Fisher–Rao metric and the Amari–Chentsov tensor on probability simplices
@@ -448,7 +448,7 @@ rewriting images to compositions would keep the membership and invariance lemmas
 theorem toLinearMap_ofPerm_apply (σ : Equiv.Perm (Fin m)) (p : Fin m → ℝ) :
     (ofPerm σ).toLinearMap p = p ∘ σ := by
   ext j
-  simp [ofPerm]
+  simp [ofPerm_q]
 
 /-- The block map of a congruent self-embedding is a surjection of `Fin m` onto itself, hence
 injective. -/
@@ -467,11 +467,14 @@ theorem q_eq_one (e : CongruentEmbedding m m) : e.q = 1 := by
 /-- Every congruent self-embedding is the embedding of a permutation: its block map is a
 bijection of `Fin m` and its weights are `1`. -/
 theorem exists_eq_ofPerm (e : CongruentEmbedding m m) : ∃ σ : Equiv.Perm (Fin m), e = ofPerm σ := by
-  refine ⟨Equiv.ofBijective e.block ⟨e.injective_block, e.surjective⟩, ?_⟩
-  have he := e.q_eq_one
-  cases e
-  subst he
-  rfl
+  have hb : Function.Bijective e.block := ⟨e.injective_block, e.surjective⟩
+  refine ⟨Equiv.ofBijective e.block hb, ?_⟩
+  apply CongruentEmbedding.ext
+  apply LinearMap.ext
+  intro p
+  funext j
+  simp only [toLinearMap_apply, ofPerm_block, q_eq_one, Pi.one_apply, mul_one]
+  rw [Equiv.ofBijective_apply]
 
 /-- The congruent embedding of the identity permutation has the identity map. -/
 @[simp]
@@ -491,9 +494,10 @@ theorem fisherRao_congruentEmbedding {m n : ℕ} (e : CongruentEmbedding m n) (p
   -- The summand at `j` is the summand at `block j` times `q j`, also where `p (block j) = 0`.
   have h (j : Fin n) : u (e.block j) * e.q j * (v (e.block j) * e.q j) / (p (e.block j) * e.q j) =
       u (e.block j) * v (e.block j) / p (e.block j) * e.q j := by
-    simp only [div_eq_mul_inv, mul_inv]
-    linear_combination u (e.block j) * v (e.block j) * (p (e.block j))⁻¹ * e.q j *
-      mul_inv_cancel₀ (e.q_pos j).ne'
+    calc
+      _ = (u (e.block j) * v (e.block j) * e.q j) * e.q j /
+          (p (e.block j) * e.q j) := by ring
+      _ = _ := by rw [mul_div_mul_right _ _ (e.q_pos j).ne', mul_div_right_comm]
   simp only [fisherRao_def, CongruentEmbedding.toLinearMap_apply, h]
   exact e.sum_comp_block_mul_q fun i ↦ u i * v i / p i
 
@@ -509,9 +513,11 @@ theorem amariChentsov_congruentEmbedding {m n : ℕ} (e : CongruentEmbedding m n
   have h (j : Fin n) : u (e.block j) * e.q j * (v (e.block j) * e.q j) * (w (e.block j) * e.q j) /
       (p (e.block j) * e.q j) ^ 2 =
         u (e.block j) * v (e.block j) * w (e.block j) / p (e.block j) ^ 2 * e.q j := by
-    simp only [div_eq_mul_inv, mul_pow, mul_inv]
-    linear_combination u (e.block j) * v (e.block j) * w (e.block j) * (p (e.block j) ^ 2)⁻¹ *
-      e.q j * (e.q j * (e.q j)⁻¹ + 1) * mul_inv_cancel₀ (e.q_pos j).ne'
+    calc
+      _ = (u (e.block j) * v (e.block j) * w (e.block j) * e.q j) * e.q j ^ 2 /
+          (p (e.block j) ^ 2 * e.q j ^ 2) := by rw [mul_pow]; ring
+      _ = _ := by
+        rw [mul_div_mul_right _ _ (pow_ne_zero 2 (e.q_pos j).ne'), mul_div_right_comm]
   simp only [amariChentsov_def, CongruentEmbedding.toLinearMap_apply, h]
   exact e.sum_comp_block_mul_q fun i ↦ u i * v i * w i / p i ^ 2
 
