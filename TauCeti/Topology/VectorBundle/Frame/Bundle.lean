@@ -161,20 +161,16 @@ theorem frameEquiv_apply (v : FrameBundle 𝕜 n F E) (w : Fin n → 𝕜) : v.f
   congrArg (· w) v.coe_frameEquiv
 
 /-- Evaluation of a frame at a fixed coordinate vector is continuous as a map to the total space. -/
-theorem continuous_frameEquiv_apply (𝕜 : Type*) [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-    {n : ℕ} {B : Type*} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace 𝕜 F] {E : B → Type*} [∀ x, NormedAddCommGroup (E x)]
-    [∀ x, Module 𝕜 (E x)] [∀ x, ContinuousSMul 𝕜 (E x)] [TopologicalSpace (TotalSpace F E)]
-    [FiberBundle F E] [VectorBundle 𝕜 F E] (w : Fin n → 𝕜) :
+theorem continuous_frameEquiv_apply (w : Fin n → 𝕜) :
     Continuous (fun v : FrameBundle 𝕜 n F E ↦ TotalSpace.mk' F v.proj (v.frameEquiv w)) := by
+  -- The total-space constructor in the next map just reassembles the projections of `v.val`.
   have hframe : Continuous (fun v : FrameBundle 𝕜 n F E ↦
       TotalSpace.mk' ((Fin n → 𝕜) →L[𝕜] F)
         (E := fun b ↦ Trivial B (Fin n → 𝕜) b →L[𝕜] E b) v.proj v.val.snd) :=
     continuous_subtypeVal
   have hconst : Continuous (fun v : FrameBundle 𝕜 n F E ↦
       TotalSpace.mk' (Fin n → 𝕜) (E := Trivial B (Fin n → 𝕜)) v.proj w) :=
-    (Trivial.isInducing_toProd B (Fin n → 𝕜)).continuous_iff.2
-      (continuous_proj.prodMk continuous_const)
+    (Trivial.continuous_section_iff.2 continuous_const).comp continuous_proj
   simpa only [frameEquiv_apply] using hframe.clm_bundle_apply hconst
 
 @[simp]
