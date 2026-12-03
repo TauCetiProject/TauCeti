@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 
 /-!
 # The Young integral
@@ -44,6 +44,9 @@ differentiable and `Y` is continuous, the Young integral is the Riemann integral
 * `TauCeti.youngIntegral_eq_intervalIntegral_of_hasDerivAt` and
   `TauCeti.youngIntegral_eq_intervalIntegral`: the Young integral of a `C¹` integrator is the
   Riemann integral.
+* `TauCeti.youngIntegral_add_youngIntegral_eq_mul_sub_of_hasDerivAt`: integration by parts for
+  scalar paths, from consistency and Mathlib's interval-integral product rule
+  `intervalIntegral.integral_deriv_mul_eq_sub_of_hasDerivAt`.
 
 ## References
 
@@ -256,5 +259,36 @@ theorem youngIntegral_eq_intervalIntegral {a b : ℝ} {X : ℝ → E} {Y : ℝ �
     (hX.continuous_deriv le_rfl).continuousOn (hY.mono (Icc_subset_Icc hs ht))
 
 end Consistency
+
+/-- Integration by parts for real Young integrals on an ordered interval `[s, t]`. The paths
+`X` and `Y` are continuous on `[s, t]`, with derivatives `X'` and `Y'` on `(s, t)` that
+extend continuously to `[s, t]`. Scalar integrands act by `ContinuousLinearMap.mul ℝ ℝ`. -/
+theorem youngIntegral_add_youngIntegral_eq_mul_sub_of_hasDerivAt {X Y X' Y' : ℝ → ℝ}
+    {s t : ℝ} (hst : s ≤ t) (hXc : ContinuousOn X (Icc s t)) (hYc : ContinuousOn Y (Icc s t))
+    (hX : ∀ r ∈ Ioo s t, HasDerivAt X (X' r) r) (hY : ∀ r ∈ Ioo s t, HasDerivAt Y (Y' r) r)
+    (hX' : ContinuousOn X' (Icc s t)) (hY' : ContinuousOn Y' (Icc s t)) :
+    youngIntegral X (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (Y r)) s t +
+      youngIntegral Y (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (X r)) s t =
+        X t * Y t - X s * Y s := by
+  have hYmul : ContinuousOn (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (Y r)) (Icc s t) :=
+    (ContinuousLinearMap.mul ℝ ℝ).continuous.comp_continuousOn hYc
+  have hXmul : ContinuousOn (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (X r)) (Icc s t) :=
+    (ContinuousLinearMap.mul ℝ ℝ).continuous.comp_continuousOn hXc
+  rw [youngIntegral_eq_intervalIntegral_of_hasDerivAt hst hXc hX hX' hYmul,
+    youngIntegral_eq_intervalIntegral_of_hasDerivAt hst hYc hY hY' hXmul]
+  simp only [ContinuousLinearMap.mul_apply']
+  have hYX' : IntervalIntegrable (fun r ↦ Y r * X' r) MeasureTheory.volume s t :=
+    (hYc.mul hX').intervalIntegrable_of_Icc hst
+  have hXY' : IntervalIntegrable (fun r ↦ X r * Y' r) MeasureTheory.volume s t :=
+    (hXc.mul hY').intervalIntegrable_of_Icc hst
+  rw [← intervalIntegral.integral_add hYX' hXY']
+  simp_rw [mul_comm (Y _) (X' _)]
+  apply intervalIntegral.integral_deriv_mul_eq_sub_of_hasDerivAt
+  · rwa [uIcc_of_le hst]
+  · rwa [uIcc_of_le hst]
+  · simpa only [min_eq_left hst, max_eq_right hst] using hX
+  · simpa only [min_eq_left hst, max_eq_right hst] using hY
+  · exact hX'.intervalIntegrable_of_Icc hst
+  · exact hY'.intervalIntegrable_of_Icc hst
 
 end TauCeti
