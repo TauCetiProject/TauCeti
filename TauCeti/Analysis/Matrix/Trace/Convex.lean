@@ -81,7 +81,8 @@ theorem IsHermitian.re_trace_cfc_smul_add_smul_le (hA : A.IsHermitian) (hB : B.I
     (fun σ μ _ ↦ congrArg Neg.neg (Equiv.sum_comp σ fun i ↦ φ (μ i))) hf).2
     (x := A') (hmem hA hAI) (y := B') (hmem hB hBI) ha hb hab
   have hc : ((a • A' + b • B' : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) : Matrix ι ι 𝕜) =
-      a • A + b • B := rfl
+      a • A + b • B := by
+    simp only [Submodule.coe_add, Submodule.coe_smul, A', B']
   rw [hA.trace_cfc_eq_sum_eigenvalues₀, hB.trace_cfc_eq_sum_eigenvalues₀, ← hc,
     (a • A' + b • B').property.isHermitian.trace_cfc_eq_sum_eigenvalues₀]
   simp only [map_sum, RCLike.ofReal_re]

@@ -89,6 +89,29 @@ private theorem matrixLpGauge_add_self_rpow {p : ℝ≥0} (hp : 0 < p) (x : CSta
   rw [← two_smul ℂ x, matrixLpGauge_smul hp, Complex.norm_ofNat,
     Real.mul_rpow zero_le_two (matrixLpGauge_nonneg p x)]
 
+/-- Substituting `x + y` and `x - y` for `x` and `y` turns `‖x + y‖ₚᵖ + ‖x - y‖ₚᵖ` into
+`2 ^ (p - 1) (2 (‖x‖ₚᵖ + ‖y‖ₚᵖ))`, which exchanges the constants `2` and `2 ^ (p - 1)` in
+Clarkson's inequalities. -/
+private theorem matrixLpGauge_add_add_sub_rpow_add_matrixLpGauge_add_sub_sub_rpow {p : ℝ≥0}
+    (hp : 0 < p) (x y : CStarMatrix n n ℂ) :
+    matrixLpGauge p (x + y + (x - y)) ^ (p : ℝ) + matrixLpGauge p (x + y - (x - y)) ^ (p : ℝ) =
+      2 ^ ((p : ℝ) - 1) * (2 * (matrixLpGauge p x ^ (p : ℝ) + matrixLpGauge p y ^ (p : ℝ))) := by
+  rw [show x + y + (x - y) = x + x by abel, show x + y - (x - y) = y + y by abel,
+    matrixLpGauge_add_self_rpow hp, matrixLpGauge_add_self_rpow hp,
+    Real.rpow_sub_one two_ne_zero]
+  ring
+
+/-- `x⋆x`, read as an ordinary matrix, is positive semidefinite. -/
+private theorem posSemidef_ofMatrix_symm_star_mul_self (z : CStarMatrix n n ℂ) :
+    (CStarMatrix.ofMatrix.symm (star z * z)).PosSemidef :=
+  CStarMatrix.nonneg_iff_posSemidef.mp (star_mul_self_nonneg z)
+
+/-- The spectrum of `x⋆x`, read as an ordinary matrix, is nonnegative. -/
+private theorem spectrum_ofMatrix_symm_star_mul_self_subset_Ici [DecidableEq n]
+    (z : CStarMatrix n n ℂ) :
+    spectrum ℝ (CStarMatrix.ofMatrix.symm (star z * z)) ⊆ Set.Ici 0 :=
+  fun _ ht ↦ spectrum_nonneg_of_nonneg (posSemidef_ofMatrix_symm_star_mul_self z).nonneg ht
+
 /-- The common core of Clarkson's inequalities for `2 ≤ p`: McCarthy's superadditivity and the
 convexity of `a ↦ Re tr aʳ` for `r = p / 2 ≥ 1`. -/
 private theorem matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow_le {p : ℝ≥0} (hp : 2 ≤ p)
@@ -101,10 +124,8 @@ private theorem matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow_le {p : ℝ≥
     rw [le_div_iff₀ zero_lt_two, one_mul]
     exact_mod_cast hp
   have hφ := convexOn_rpow hr
-  have hP (z : CStarMatrix n n ℂ) := CStarMatrix.nonneg_iff_posSemidef.mp (star_mul_self_nonneg z)
-  have hS (z : CStarMatrix n n ℂ) :
-      spectrum ℝ (CStarMatrix.ofMatrix.symm (star z * z)) ⊆ Set.Ici 0 :=
-    fun _ ht ↦ spectrum_nonneg_of_nonneg (hP z).nonneg ht
+  have hP := posSemidef_ofMatrix_symm_star_mul_self (n := n)
+  have hS := spectrum_ofMatrix_symm_star_mul_self_subset_Ici (n := n)
   have hM := (hP (x + y)).re_trace_cfc_add_re_trace_cfc_le_re_trace_cfc_add (hP (x - y)) hφ
     (Real.zero_rpow (by positivity)).le
   have hJ := (hP (x + x)).isHermitian.re_trace_cfc_smul_add_smul_le (hP (y + y)).isHermitian hφ
@@ -127,10 +148,8 @@ private theorem le_matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow {p : ℝ≥
     rw [div_le_iff₀ zero_lt_two, one_mul]
     exact_mod_cast hp
   have hφ := Real.concaveOn_rpow hr0.le hr
-  have hP (z : CStarMatrix n n ℂ) := CStarMatrix.nonneg_iff_posSemidef.mp (star_mul_self_nonneg z)
-  have hS (z : CStarMatrix n n ℂ) :
-      spectrum ℝ (CStarMatrix.ofMatrix.symm (star z * z)) ⊆ Set.Ici 0 :=
-    fun _ ht ↦ spectrum_nonneg_of_nonneg (hP z).nonneg ht
+  have hP := posSemidef_ofMatrix_symm_star_mul_self (n := n)
+  have hS := spectrum_ofMatrix_symm_star_mul_self_subset_Ici (n := n)
   have hM := (hP (x + y)).re_trace_cfc_add_le_re_trace_cfc_add_re_trace_cfc (hP (x - y)) hφ
     (Real.zero_rpow hr0.ne').ge
   have hJ := (hP (x + x)).isHermitian.le_re_trace_cfc_smul_add_smul (hP (y + y)).isHermitian hφ
@@ -149,7 +168,6 @@ theorem matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow_le_two_rpow_mul {p : �
     (x y : CStarMatrix n n ℂ) :
     matrixLpGauge p (x + y) ^ (p : ℝ) + matrixLpGauge p (x - y) ^ (p : ℝ) ≤
       2 ^ ((p : ℝ) - 1) * (matrixLpGauge p x ^ (p : ℝ) + matrixLpGauge p y ^ (p : ℝ)) := by
-  classical
   have hp0 : 0 < p := zero_lt_two.trans_le hp
   refine (matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow_le hp x y).trans_eq ?_
   rw [matrixLpGauge_add_self_rpow hp0, matrixLpGauge_add_self_rpow hp0,
@@ -165,12 +183,8 @@ theorem two_mul_le_matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow {p : ℝ≥
   have hp0 : 0 < p := zero_lt_two.trans_le hp
   -- Apply the upper bound to `x + y` and `x - y`, whose sum and difference are `x + x`, `y + y`.
   have h := matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow_le_two_rpow_mul hp (x + y) (x - y)
-  rw [show x + y + (x - y) = x + x by abel, show x + y - (x - y) = y + y by abel,
-    matrixLpGauge_add_self_rpow hp0, matrixLpGauge_add_self_rpow hp0,
-    Real.rpow_sub_one two_ne_zero] at h
-  have h2 : (0 : ℝ) < 2 ^ (p : ℝ) := by positivity
-  rw [← mul_le_mul_iff_right₀ h2]
-  linarith
+  rw [matrixLpGauge_add_add_sub_rpow_add_matrixLpGauge_add_sub_sub_rpow hp0] at h
+  exact le_of_mul_le_mul_left h (by positivity)
 
 /-- **Clarkson's inequality** for the Schatten classes, `p ≤ 2`:
 `2 ^ (p - 1) (‖x‖ₚᵖ + ‖y‖ₚᵖ) ≤ ‖x + y‖ₚᵖ + ‖x - y‖ₚᵖ`. For `p < 1` the gauge `‖·‖ₚ` is only a
@@ -180,7 +194,6 @@ theorem two_rpow_mul_le_matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow {p : �
     (x y : CStarMatrix n n ℂ) :
     2 ^ ((p : ℝ) - 1) * (matrixLpGauge p x ^ (p : ℝ) + matrixLpGauge p y ^ (p : ℝ)) ≤
       matrixLpGauge p (x + y) ^ (p : ℝ) + matrixLpGauge p (x - y) ^ (p : ℝ) := by
-  classical
   rcases eq_zero_or_pos p with rfl | hp0
   · norm_num
   refine le_of_eq_of_le ?_ (le_matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow hp0 hp x y)
@@ -199,11 +212,7 @@ theorem matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow_le_two_mul {p : ℝ≥
   · norm_num
   -- Apply the lower bound to `x + y` and `x - y`, whose sum and difference are `x + x`, `y + y`.
   have h := two_rpow_mul_le_matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow hp (x + y) (x - y)
-  rw [show x + y + (x - y) = x + x by abel, show x + y - (x - y) = y + y by abel,
-    matrixLpGauge_add_self_rpow hp0, matrixLpGauge_add_self_rpow hp0,
-    Real.rpow_sub_one two_ne_zero] at h
-  have h2 : (0 : ℝ) < 2 ^ (p : ℝ) := by positivity
-  rw [← mul_le_mul_iff_right₀ h2]
-  linarith
+  rw [matrixLpGauge_add_add_sub_rpow_add_matrixLpGauge_add_sub_sub_rpow hp0] at h
+  exact le_of_mul_le_mul_left h (by positivity)
 
 end TauCeti
