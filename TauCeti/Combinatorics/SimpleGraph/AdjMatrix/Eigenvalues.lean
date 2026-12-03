@@ -33,6 +33,9 @@ characterizing membership in the corresponding eigenspace. The Rayleigh bound at
 vector bounds the average degree by `SimpleGraph.largestEigenvalue`, with equality exactly for
 regular graphs. Gershgorin’s theorem bounds the absolute value of every adjacency eigenvalue by
 the maximum degree (`SimpleGraph.abs_adjEigenvalues_le_maxDegree`).
+For a `d`-regular graph,
+`SimpleGraph.card_filter_adjEigenvalues_eq_degree_eq_card_connectedComponent` counts the occurrences
+of `d` by identifying its adjacency eigenspace with the kernel of the graph Laplacian.
 For a real `c`, the matrix `c I - A`
 is positive definite exactly when the largest eigenvalue is below `c`, and positive semidefinite
 exactly when it is at most `c`. The spectrum of an induced subgraph interlaces the full spectrum
@@ -392,6 +395,45 @@ theorem card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff [Nonempty V] :
     have hle : G.largestEigenvalue ≤ (d : ℝ) := hd.maxDegree_eq ▸ G.largestEigenvalue_le_maxDegree
     exact le_antisymm (hsum ▸ mul_le_mul_of_nonneg_left hle (Nat.cast_nonneg _))
       G.two_mul_card_edgeFinset_le_card_mul_largestEigenvalue
+
+/-- The Laplacian action in a regular graph is degree times the identity minus adjacency. -/
+theorem lapMatrix_mulVecLin_eq_degree_sub_adjMatrix {d : ℕ}
+    (hd : G.IsRegularOfDegree d) (x : V → ℝ) :
+    (G.lapMatrix ℝ).mulVecLin x = (d : ℝ) • x - G.adjMatrix ℝ *ᵥ x := by
+  simp only [mulVecLin_apply, lapMatrix, sub_mulVec, degMatrix, hd.degree_eq,
+    diagonal_const_mulVec]
+
+/-- The degree eigenspace identifies with the Laplacian kernel under `WithLp.linearEquiv`. -/
+theorem eigenspace_adjMatrix_eq_ker_lapMatrix {d : ℕ} (hd : G.IsRegularOfDegree d) :
+    Module.End.eigenspace (G.adjMatrix ℝ).toEuclideanLin (d : ℝ) =
+      (G.lapMatrix ℝ).mulVecLin.ker.comap (WithLp.linearEquiv 2 ℝ (V → ℝ)).toLinearMap := by
+  let e := WithLp.linearEquiv 2 ℝ (V → ℝ)
+  have hadj (x : EuclideanSpace ℝ V) :
+      e ((G.adjMatrix ℝ).toEuclideanLin x) = G.adjMatrix ℝ *ᵥ e x :=
+    ofLp_toLpLin 2 2 _ x
+  ext x
+  simp only [Submodule.mem_comap, LinearMap.mem_ker, LinearEquiv.coe_toLinearMap,
+    G.lapMatrix_mulVecLin_eq_degree_sub_adjMatrix hd, sub_eq_zero]
+  rw [Module.End.mem_eigenspace_iff, ← e.injective.eq_iff, map_smul, hadj]
+  exact eq_comm
+
+/-- In a `d`-regular graph, the multiplicity of `d` in `SimpleGraph.adjEigenvalues` equals
+    the number of connected components; see Brouwer and Haemers, Proposition 1.3.8. -/
+theorem card_filter_adjEigenvalues_eq_degree_eq_card_connectedComponent {d : ℕ}
+    (hd : G.IsRegularOfDegree d) :
+    #{i | G.adjEigenvalues i = (d : ℝ)} = Nat.card G.ConnectedComponent := by
+  let e := WithLp.linearEquiv 2 ℝ (V → ℝ)
+  have hspace := G.eigenspace_adjMatrix_eq_ker_lapMatrix hd
+  have hsymm : (G.adjMatrix ℝ).toEuclideanLin.IsSymmetric :=
+    isSymmetric_toEuclideanLin_iff.mpr (G.isHermitian_adjMatrix ℝ)
+  have hcount : #{i | G.adjEigenvalues i = (d : ℝ)} =
+      Module.finrank ℝ (Module.End.eigenspace (G.adjMatrix ℝ).toEuclideanLin (d : ℝ)) := by
+    rw [adjEigenvalues_def, Matrix.IsHermitian.eigenvalues₀]
+    simpa only [RCLike.ofReal_real_eq_id, id_eq] using
+      hsymm.card_filter_eigenvalues_eq finrank_euclideanSpace (d : ℝ)
+  rw [hcount, hspace, Nat.card_eq_fintype_card,
+    G.card_connectedComponent_eq_finrank_ker_mulVecLin_lapMatrix]
+  exact (e.ofSubmodule' _).finrank_eq
 
 /-! ### Shifted positive definiteness -/
 
