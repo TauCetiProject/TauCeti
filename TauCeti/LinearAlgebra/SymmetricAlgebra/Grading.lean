@@ -41,6 +41,9 @@ a maximal ideal over a field.
 * `isRadical_toIdeal_irrelevant`: over a reduced base, the irrelevant ideal is radical.
 * `isPrime_toIdeal_irrelevant` and `isMaximal_toIdeal_irrelevant`: over a domain, respectively a
   field, the irrelevant ideal is prime, respectively maximal.
+* `isMaximal_ker_algebraMapInv`: over a field, the augmentation ideal is maximal.
+* `Ideal.IsHomogeneous.le_ker_algebraMapInv`: over a field, a proper homogeneous ideal lies in the
+  augmentation ideal.
 * `sub_decompose_mem_wordFiltrationPrevious`: an element of degree at most `n` in the degree
   filtration agrees with its homogeneous component of degree `n` up to lower degree.
 -/
@@ -138,12 +141,34 @@ instance isPrime_toIdeal_irrelevant [IsDomain R] :
   rw [toIdeal_irrelevant_eq_ker_algebraMapInv]
   exact RingHom.ker_isPrime _
 
+/-- Over a field, the kernel of the augmentation `SymmetricAlgebra.algebraMapInv` of a symmetric
+algebra, the augmentation ideal, is maximal: the quotient by it is the base field. -/
+instance isMaximal_ker_algebraMapInv (K : Type*) [Field K] [Module K M] :
+    (RingHom.ker (SymmetricAlgebra.algebraMapInv : SymmetricAlgebra K M →ₐ[K] K)).IsMaximal :=
+  RingHom.ker_isMaximal_of_surjective _ (SymmetricAlgebra.algebraMap_leftInverse M).surjective
+
 /-- Over a field, the irrelevant ideal of a symmetric algebra is maximal: the quotient by it is the
 base field. -/
 instance isMaximal_toIdeal_irrelevant (K : Type*) [Field K] [Module K M] :
     (HomogeneousIdeal.irrelevant (homogeneousSubmodule K M)).toIdeal.IsMaximal := by
   rw [toIdeal_irrelevant_eq_ker_algebraMapInv]
-  exact RingHom.ker_isMaximal_of_surjective _ (SymmetricAlgebra.algebraMap_leftInverse M).surjective
+  infer_instance
+
+variable {M} in
+/-- Over a field, a proper homogeneous ideal of a symmetric algebra lies in the kernel of the
+augmentation `SymmetricAlgebra.algebraMapInv`: every element of a proper homogeneous ideal has
+zero constant term. -/
+theorem _root_.Ideal.IsHomogeneous.le_ker_algebraMapInv {K : Type*} [Field K] [Module K M]
+    {I : Ideal (SymmetricAlgebra K M)} (hI : I.IsHomogeneous (homogeneousSubmodule K M))
+    (hI' : I ≠ ⊤) :
+    I ≤ RingHom.ker (SymmetricAlgebra.algebraMapInv : SymmetricAlgebra K M →ₐ[K] K) :=
+  fun p hp ↦ by
+    rw [RingHom.mem_ker]
+    by_contra h0
+    have h := hI 0 hp
+    rw [← GradedRing.projZeroRingHom_apply, projZeroRingHom_eq_algebraMap_comp_algebraMapInv,
+      RingHom.comp_apply] at h
+    exact hI' (I.eq_top_of_isUnit_mem h ((isUnit_iff_ne_zero.2 h0).map _))
 
 end TauCeti.SymmetricAlgebra
 
