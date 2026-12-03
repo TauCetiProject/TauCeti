@@ -110,14 +110,19 @@ instance isStronglyCartesian_πOp {R S : C} {a b : F.Elementsᵒᵖ} (f : R ⟶ 
     obtain rfl := IsHomLift.eq_of_isHomLift (πOp F) f φ
     have hφ' : (πOp F).map φ' = g ≫ (πOp F).map φ :=
       (IsHomLift.eq_of_isHomLift (πOp F) (g ≫ (πOp F).map φ) φ').symm
+    rw [πOp_map, πOp_map] at hφ'
+    -- In `Cᵒᵖ`, `(f ≫ g).unop = g.unop ≫ f.unop` and `g.op.unop = g` hold by definition, so
+    -- `hφ'` is the `unop` of the following equation; the same applies below.
+    have hhom : φ'.unop.hom = φ.unop.hom ≫ g.op := Quiver.Hom.unop_inj hφ'
     have hval : F.map g.op a.unop.val = a'.unop.val := by
-      have hhom : φ'.unop.hom = φ.unop.hom ≫ g.op := Quiver.Hom.unop_inj hφ'
       rw [← φ.unop.map_val, ← φ'.unop.map_val, hhom, F.map_comp, types_comp_apply]
     let χ : a' ⟶ a := op ⟨g.op, hval⟩
     have hχ : (πOp F).IsHomLift g χ := IsHomLift.map (p := πOp F) χ
-    refine ⟨χ, ⟨hχ, Quiver.Hom.unop_inj (hom_ext (Quiver.Hom.unop_inj hφ'.symm))⟩,
+    refine ⟨χ, ⟨hχ, Quiver.Hom.unop_inj (hom_ext hhom.symm)⟩,
       fun χ' ⟨_, _⟩ ↦ Quiver.Hom.unop_inj (hom_ext (Quiver.Hom.unop_inj ?_))⟩
-    exact (IsHomLift.eq_of_isHomLift (πOp F) g χ').symm
+    have hχ' := (IsHomLift.eq_of_isHomLift (πOp F) g χ').symm
+    rw [πOp_map] at hχ'
+    exact hχ'
 
 /-- The category fibred in sets of a presheaf is fibred in groupoids. -/
 instance isFiberedInGroupoids_πOp : (πOp F).IsFiberedInGroupoids where
@@ -133,7 +138,7 @@ lemma fiberInclusion_map_unop_hom {U : C} {a b : Fiber (πOp F) U} (φ : a ⟶ b
   have : (πOp F).IsHomLift (𝟙 U) (Fiber.fiberInclusion.map φ) := φ.property
   apply Quiver.Hom.unop_inj
   have h := IsHomLift.fac' (πOp F) (𝟙 U) (Fiber.fiberInclusion.map φ)
-  simp only [Category.id_comp, eqToHom_trans] at h
+  simp only [πOp_map, Category.id_comp, eqToHom_trans] at h
   exact h.trans (eqToHom_unop _).symm
 
 /-- The fibres of the category fibred in sets of a presheaf are discrete. -/
@@ -198,12 +203,23 @@ lemma basedMapElements_map (φ : F ⟶ G) {x y : F.Elementsᵒᵖ} (f : x ⟶ y)
     (basedMapElements φ).map f = (φ.mapElements.map f.unop).op :=
   rfl
 
+@[simp]
+lemma basedMapElements_id (F : Cᵒᵖ ⥤ Type w) :
+    basedMapElements (𝟙 F) = BasedFunctor.id (basedCategory F) :=
+  rfl
+
+lemma basedMapElements_comp {H : Cᵒᵖ ⥤ Type w} (φ : F ⟶ G) (ψ : G ⟶ H) :
+    basedMapElements (φ ≫ ψ) = (basedMapElements φ).comp (basedMapElements ψ) :=
+  rfl
+
 end NatTrans
 
 namespace Functor.Elements
 
 /-- The category fibred in sets of the representable presheaf `yoneda.obj U` is equivalent to
 `Over U`. -/
+-- The body is exposed because the `simps!` lemmas are `rfl` proofs, which the module system
+-- only accepts for exposed definitions.
 @[expose, simps! functor_obj functor_map inverse_obj inverse_map]
 def yonedaOverEquivalence (U : C) : (CategoryTheory.yoneda.obj U).Elementsᵒᵖ ≌ Over U where
   functor :=
