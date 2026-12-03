@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.GroupTheory.Subgroup.Center
 public import TauCeti.Algebra.Group.End
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # The outer automorphism group of a group
@@ -49,6 +50,8 @@ For commutative `G` every inner automorphism is trivial, and `OuterAut G` is `Mu
   `φ * conj g * φ⁻¹ = conj (φ g)` (`MulAut.mul_conj_mul_inv`).
 * `MulAut.ker_conj`: the kernel of `MulAut.conj` is the centre, and the inner automorphisms are
   all trivial exactly when `G` is commutative (`MulAut.range_conj_eq_bot_iff`).
+* `MulAut.quotientCenterEquivInn`: conjugation induces an isomorphism from the quotient by the
+  centre onto the inner automorphism subgroup, using `QuotientGroup.quotientKerEquivRange`.
 * `MulAut.map_congr_range_conj`: transport along an isomorphism `e`, which sends `conj g` to
   `conj (e g)` (`MulAut.congr_conj`), identifies the inner automorphism subgroups.
 * `MulAut.congr_inv'`: transport along the inversion `G ≃* Gᵐᵒᵖ` is `MulEquiv.op`.
@@ -81,6 +84,19 @@ theorem ker_conj : (conj : G →* MulAut G).ker = Subgroup.center G := by
   simp only [MonoidHom.mem_ker, MulEquiv.ext_iff, conj_apply, one_apply,
     Subgroup.mem_center_iff, mul_inv_eq_iff_eq_mul]
   exact forall_congr' fun _ ↦ eq_comm
+
+/-- Conjugation induces an isomorphism from `G ⧸ Subgroup.center G` to the inner
+automorphism subgroup `(MulAut.conj : G →* MulAut G).range`. -/
+noncomputable def quotientCenterEquivInn (G : Type*) [Group G] :
+    G ⧸ Subgroup.center G ≃* (conj : G →* MulAut G).range :=
+  (QuotientGroup.quotientMulEquivOfEq ker_conj.symm).trans
+    (QuotientGroup.quotientKerEquivRange conj)
+
+/-- The isomorphism `quotientCenterEquivInn` sends the class of `g` to conjugation by `g`. -/
+@[simp] theorem quotientCenterEquivInn_apply_mk (g : G) :
+    (quotientCenterEquivInn G (QuotientGroup.mk g) : MulAut G) = conj g := by
+  rw [quotientCenterEquivInn, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
+    TauCeti.QuotientGroup.quotientKerEquivRange_apply_mk]
 
 /-- Every inner automorphism is trivial exactly when `G` is commutative. -/
 theorem range_conj_eq_bot_iff : (conj : G →* MulAut G).range = ⊥ ↔ IsMulCommutative G := by

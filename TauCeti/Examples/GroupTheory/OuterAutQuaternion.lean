@@ -187,7 +187,7 @@ theorem nonempty_mulEquiv_perm : Nonempty (MulAut Q₈ ≃* Equiv.Perm (Fin 4)) 
 
 /-- The inner automorphisms of `Q₈` form a group of order `4 = |Q₈ / Z(Q₈)|`. -/
 theorem card_range_conj : Nat.card (MulAut.conj : Q₈ →* MulAut Q₈).range = 4 := by
-  rw [← Nat.card_congr (QuotientGroup.quotientKerEquivRange _).toEquiv, MulAut.ker_conj,
+  rw [← Nat.card_congr (MulAut.quotientCenterEquivInn Q₈).toEquiv,
     ← Subgroup.index_eq_card, index_center_quaternionGroup (by decide)]
 
 /-- `OuterAut Q₈` has order `24 / 4 = 6`. -/
