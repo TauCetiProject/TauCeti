@@ -163,6 +163,9 @@ and letting the truncations increase to `F` gives the bound for `∫⁻ F ^ q`.
 * `TauCeti.lintegral_rpow_maximalFunction_le`, `TauCeti.eLpNorm_maximalFunction_le`: the
   **strong type `(p, p)` maximal inequality** for `1 < p < ∞`, with the explicit constant
   `TauCeti.maximalFunctionConst`.
+* `TauCeti.eLpNorm_maximalFunction_top_le`, `TauCeti.exists_eLpNorm_maximalFunction_le`: the
+  `L^∞` endpoint `‖M f‖_∞ ≤ ‖f‖_∞`, and one constant for the maximal inequality for every
+  `1 < p ≤ ∞`.
 * `TauCeti.eLpNorm_maximalFunction_rpow_rpow_inv_le`: the maximal function
   `M_q f = (M (‖f‖ₑ ^ q)) ^ (1 / q)` is bounded on `Lᵖ` for `0 < q < p < ∞`.
 * `TauCeti.lintegral_rpow_le_of_rpow_le_maximalFunction`: integrating a pointwise bound of `g^γ`
@@ -178,6 +181,7 @@ and letting the truncations increase to `F` gives the bound for `∫⁻ F ^ q`.
   `TauCeti.ae_maximalFunction_lt_top_of_eLpNorm_ne_top`: a function with finite `Lᵖ` seminorm
   has a maximal function with finite `Lᵖ` seminorm for `1 < p ≤ ∞`, and the maximal function
   is finite almost everywhere for every `1 ≤ p ≤ ∞`.
+  For `p = ∞` it is finite everywhere (`TauCeti.maximalFunction_lt_top_of_eLpNorm_top_ne_top`).
 
 The maximal function defined here is the *centred* one, whose averages are over the balls centred
 at the point. The uncentred variant, over all balls containing the point, is comparable to it with
@@ -266,6 +270,12 @@ theorem maximalFunction_le_eLpNormEssSup (μ : Measure X) (f : X → F) (x : X) 
     maximalFunction μ f x ≤ eLpNormEssSup f μ := by
   rw [eLpNormEssSup_eq_essSup_eNorm]
   exact maximalFunction_le fun r _ => setLAverage_le_essSup _ _
+
+/-- The maximal function of a function with finite `L^∞` seminorm is finite at every point. -/
+theorem maximalFunction_lt_top_of_eLpNorm_top_ne_top [TopologicalSpace F] (μ : Measure X)
+    (hf_top : eLpNorm f ∞ μ ≠ ∞) (x : X) : maximalFunction μ f x < ∞ :=
+  (maximalFunction_le_eLpNormEssSup μ f x).trans_lt
+    (eLpNormEssSup_le_eLpNorm_top.trans_lt hf_top.lt_top)
 
 /-- The maximal function of a constant is its extended norm for any open positive, locally finite
 measure. Local finiteness supplies a ball with positive finite measure at each point. -/
@@ -813,17 +823,35 @@ section Finiteness
 
 variable [TopologicalSpace F] {p : ℝ≥0∞} {f : E → F}
 
+/-- The `L^∞` endpoint of the maximal inequality for the `Lᵖ` seminorms: `‖M f‖_∞ ≤ ‖f‖_∞`. -/
+theorem eLpNorm_maximalFunction_top_le (μ : Measure E) [μ.IsAddHaarMeasure] (f : E → F) :
+    eLpNorm (maximalFunction μ f) ∞ μ ≤ eLpNorm f ∞ μ := by
+  rw [eLpNorm_exponent_top (measurable_maximalFunction μ f).aestronglyMeasurable]
+  refine (eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun x => ?_)).trans
+    eLpNormEssSup_le_eLpNorm_top
+  rw [eNorm_eq_self]
+  exact maximalFunction_le_eLpNormEssSup μ f x
+
+/-- **The maximal inequality for `1 < p ≤ ∞`**, with one constant `C` for all functions:
+`‖M f‖_p ≤ C ‖f‖_p`. For finite `p` this is `TauCeti.eLpNorm_maximalFunction_le`, and for `p = ∞`
+it is `TauCeti.eLpNorm_maximalFunction_top_le`, with `C = 1`. -/
+theorem exists_eLpNorm_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMeasure] (hp : 1 < p) :
+    ∃ C : ℝ≥0, ∀ f : E → F, AEMeasurable (fun x => ‖f x‖ₑ) μ →
+      eLpNorm (maximalFunction μ f) p μ ≤ C * eLpNorm f p μ := by
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · exact ⟨1, fun f _ => by simpa using eLpNorm_maximalFunction_top_le μ f⟩
+  · refine ⟨(maximalFunctionConst (finrank ℝ E) p.toReal ^ (1 / p.toReal)).toNNReal,
+      fun f hf => ?_⟩
+    rw [ENNReal.coe_toNNReal (ENNReal.rpow_ne_top_of_nonneg (by positivity)
+      (maximalFunctionConst_ne_top _ _))]
+    exact eLpNorm_maximalFunction_le μ hf hp hp_top
+
 /-- The maximal function of an `Lᵖ` function has finite `Lᵖ` seminorm when `1 < p ≤ ∞`. -/
 theorem eLpNorm_maximalFunction_lt_top (μ : Measure E) [μ.IsAddHaarMeasure]
     (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) (hf_top : eLpNorm f p μ ≠ ∞)
     (hp : 1 < p) : eLpNorm (maximalFunction μ f) p μ < ∞ := by
-  have hfm : AEStronglyMeasurable f μ := aestronglyMeasurable_of_eLpNorm_ne_top hf_top
   rcases eq_or_ne p ∞ with rfl | hp_top
-  · rw [eLpNorm_exponent_top (measurable_maximalFunction μ f).aestronglyMeasurable]
-    refine (eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun x => ?_)).trans_lt (by
-        simpa only [eLpNorm_exponent_top hfm] using hf_top.lt_top)
-    rw [eNorm_eq_self]
-    exact maximalFunction_le_eLpNormEssSup μ f x
+  · exact (eLpNorm_maximalFunction_top_le μ f).trans_lt hf_top.lt_top
   · exact (eLpNorm_maximalFunction_le μ hf hp hp_top).trans_lt
       (ENNReal.mul_lt_top (by finiteness) hf_top.lt_top)
 
@@ -834,8 +862,7 @@ theorem ae_maximalFunction_lt_top_of_eLpNorm_ne_top (μ : Measure E) [μ.IsAddHa
     (hp : 1 ≤ p) : ∀ᵐ x ∂μ, maximalFunction μ f x < ∞ := by
   have hfm : AEStronglyMeasurable f μ := aestronglyMeasurable_of_eLpNorm_ne_top hf_top
   rcases eq_or_ne p ∞ with rfl | hp_top
-  · exact .of_forall fun x => (maximalFunction_le_eLpNormEssSup μ f x).trans_lt
-      (by simpa only [eLpNorm_exponent_top hfm] using hf_top.lt_top)
+  · exact .of_forall (maximalFunction_lt_top_of_eLpNorm_top_ne_top μ hf_top)
   rcases hp.eq_or_lt with rfl | hp
   · exact ae_maximalFunction_lt_top μ f (by
       simpa only [eLpNorm_one_eq_lintegral_eNorm hfm] using hf_top)
