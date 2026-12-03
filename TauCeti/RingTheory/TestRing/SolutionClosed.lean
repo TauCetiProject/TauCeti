@@ -180,10 +180,9 @@ theorem preValuationRing (h : IsSolutionClosed g) [PreValuationRing V] : PreValu
 /-- Being a valuation ring descends along a solution-closed ring homomorphism. -/
 theorem valuationRing (h : IsSolutionClosed g) [IsDomain V] [ValuationRing V] :
     haveI : IsDomain W := h.injective.isDomain
-    ValuationRing W := by
+    ValuationRing W :=
   have : IsDomain W := h.injective.isDomain
-  exact ValuationRing.iff_dvd_total.mpr ⟨fun x y ↦ by
-    simpa [← h.map_dvd_iff] using ValuationRing.dvd_total (g x) (g y)⟩
+  { toPreValuationRing := h.preValuationRing }
 
 /-- Principal adic completeness descends along a solution-closed ring homomorphism: if `V` is
 `(g a)`-adically complete, then `W` is `a`-adically complete. -/
