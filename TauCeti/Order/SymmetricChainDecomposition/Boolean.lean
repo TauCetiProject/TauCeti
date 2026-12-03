@@ -15,7 +15,8 @@ public import Mathlib.Data.Finset.Grade
 The Boolean decomposition is the de Bruijn–Tengbergen–Kruyswijk decomposition of binary vectors,
 transported to subsets by their characteristic functions. The order of coordinates is fixed by
 `Fin n`, so this specifies a particular decomposition, rather than merely proving existence.
-Its parts are saturated chains symmetric about rank `n`, and their number is `n.choose (n / 2)`.
+Its parts are saturated chains of total rank `n`: each chain's endpoint grades sum to `n`.
+Their number is `n.choose (n / 2)`.
 
 ## References
 
@@ -42,7 +43,8 @@ vectors share a part of the binary product decomposition. -/
       finTwoOrderIso t ∈ (deBruijnTengbergenKruyswijk n fun _ ↦ 1).part
         (finTwoOrderIso s) := by
   rw [booleanDecomposition, Finpartition.part_comap_copy_equiv, mem_map_equiv]
-  rfl
+  -- The binary product uses `Fin (1 + 1)`, definitionally equal to `Fin 2`.
+  simp only [Equiv.symm_symm, OrderIso.coe_toEquiv]
 
 /-- The Boolean decomposition is a symmetric chain decomposition of total rank `n`. -/
 theorem isSymmetricChainDecomposition_booleanDecomposition (n : ℕ) :
