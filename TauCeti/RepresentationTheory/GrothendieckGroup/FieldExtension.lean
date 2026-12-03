@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+public import TauCeti.LinearAlgebra.Dimension.End
 public import TauCeti.RepresentationTheory.GrothendieckGroup.EulerDuality
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Semisimple
 
@@ -90,13 +91,16 @@ theorem cartanMatrix_field :
 variable [Algebra k K] [FiniteDimensional k K]
 
 omit [FiniteDimensional k K] in
-/-- A `K`-module isomorphic to `K` has an endomorphism algebra of `k`-dimension `[K : k]`:
-`End_K(M) ≃ Hom_K(K, M) ≃ M` by evaluation at `1`. The `k`-module structures are those that
-`ModuleCat.Algebra` puts on a bundled `K`-module. -/
+/-- A bundled `K`-module isomorphic to `K` has an endomorphism algebra of `k`-dimension `[K : k]`
+(`LinearEquiv.finrank_end`). It is stated for a bundled `M` so that the `k`-module structure is
+the one that `ModuleCat.Algebra` puts on a bundled `K`-module, which is the structure in the
+Ext-Euler lemmas. Stated directly for `FGModuleCat.of K K`, instance search would instead pick
+`Algebra.toModule` on the carrier `K`, which is not definitionally equal to it for an abstract
+`Algebra k K`. Below it is applied to `M = (FGModuleCat.of K K).obj`, whose carrier is `K` by
+definition, so that `LinearEquiv.refl K K` serves as `e`. -/
 private theorem finrank_end_of_linearEquiv {M : ModuleCat.{u} K} (e : M ≃ₗ[K] K) :
     Module.finrank k (Module.End K M) = Module.finrank k K :=
-  ((LinearEquiv.congrLeft M k e).trans (LinearMap.ringLmapEquivSelf K k M)).finrank_eq.trans
-    (e.restrictScalars k).finrank_eq
+  LinearEquiv.finrank_end k e
 
 /-- **The Ext-Euler matrix of a finite field extension.** For `K` as a finite-dimensional
 `k`-algebra, the Ext-Euler matrix of its simple module `K` is the one-by-one matrix `[K : k]`:
@@ -137,9 +141,9 @@ theorem cartanMatrix_transpose_mul_extEulerMatrix_field_ne_one
         ((simpleClassBasis (fun _ : Unit ↦ FGModuleCat.of K K) Subsingleton.pairwise
           (isExhaustiveSimpleFamily_field K)).map
             (finiteModulesExactK0Equiv K).toIntLinearEquiv) ≠ 1 := by
-  rw [cartanMatrix_field, Matrix.transpose_one, Matrix.one_mul, extEulerMatrix_field,
-    ← Matrix.diagonal_natCast, ← Matrix.diagonal_one, Ne, Matrix.diagonal_eq_diagonal_iff]
-  simpa using h
+  rw [cartanMatrix_field, extEulerMatrix_field]
+  refine fun h' ↦ h ?_
+  simpa [Matrix.natCast_apply] using congrFun (congrFun h' ()) ()
 
 /-- **The Euler form of `K` against itself is `[K : k]`**: `χ([K], [K]) = dim_k Hom_K(K, K)`.
 By contrast, the multiplicity pairing of `[K]` with `[K]` is `1`

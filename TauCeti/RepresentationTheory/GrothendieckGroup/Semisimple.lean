@@ -30,7 +30,7 @@ division algebras `End_A(S i)` rather than the integral multiplicity pairing.
 ## Main results
 
 * `TauCeti.cartanMatrix_eq_one_of_isSemisimpleRing`: the Cartan matrix of a semisimple ring is
-  the identity.
+  the identity when the families are indexed compatibly, i.e. each `P i` surjects onto `S i`.
 * `TauCeti.extEulerMatrix_eq_diagonal_of_isSemisimpleRing`: the Ext-Euler matrix of the simple
   modules of a semisimple algebra is `diagonal (fun i ↦ dim_k End_A(S i))`.
 
@@ -60,9 +60,11 @@ variable (hPexhaustive : IsExhaustiveIndecomposableProjectiveFamily P)
 variable (hSnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[A] S j))
 variable (hSexhaustive : IsExhaustiveSimpleFamily S)
 
-/-- **The Cartan matrix of a semisimple ring is the identity.** If each indecomposable projective
-`P i` surjects onto the simple module `S i`, then `P i`, being simple, is isomorphic to `S i`, so
-the composition multiplicity `[P j : S i]` is `1` when `i = j` and `0` otherwise. -/
+/-- **The Cartan matrix of a semisimple ring is the identity when `P i ↠ S i` for each `i`.** If
+each indecomposable projective `P i` surjects onto the simple module `S i`, then `P i`, being
+simple, is isomorphic to `S i`, so the composition multiplicity `[P j : S i]` is `1` when `i = j`
+and `0` otherwise. Without this compatible indexing the Cartan matrix is only a permutation
+matrix. -/
 theorem cartanMatrix_eq_one_of_isSemisimpleRing {f : ∀ i, (P i).obj →ₗ[A] (S i).obj}
     (hf : ∀ i, Function.Surjective (f i)) :
     cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive = 1 := by
@@ -70,12 +72,9 @@ theorem cartanMatrix_eq_one_of_isSemisimpleRing {f : ∀ i, (P i).obj →ₗ[A] 
   have : IsSimpleModule A (P j).obj := (hind j).isSimpleModule
   have : IsSimpleModule A (S j).obj := hS j
   -- `f j` is a nonzero map between simple modules, hence an isomorphism `P j ≃ S j`.
-  have hne : f j ≠ 0 := by
+  have hne : f j ≠ 0 :=
     have := IsSimpleModule.nontrivial A (S j).obj
-    obtain ⟨x, hx⟩ := exists_ne (0 : (S j).obj)
-    obtain ⟨y, rfl⟩ := hf j x
-    rintro h
-    exact hx (by rw [h, LinearMap.zero_apply])
+    LinearMap.ne_zero_of_surjective (hf j)
   let e := LinearEquiv.ofBijective (f j) (LinearMap.bijective_of_ne_zero hne)
   rw [cartanMatrix_apply, Matrix.one_apply]
   split_ifs with hij
