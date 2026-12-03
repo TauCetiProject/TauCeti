@@ -33,19 +33,19 @@ and maximizes `u` on that set. -/
     x ∈ marshallianDemand u p m ↔ x ∈ budgetSet p m ∧ IsMaxOn u (budgetSet p m) x :=
   Iff.rfl
 
-/-- If utility `u` is locally nonsatiated, each bundle demanded at prices `p` and income
-`m` costs exactly `m` (Border, *Traditional Derivation*, Lemma 1). -/
+/-- Under `LocallyNonsatiated u`, a bundle `x` in `marshallianDemand u p m` costs
+exactly `m` (Border, *Traditional Derivation*, Lemma 1). -/
 theorem dotProduct_eq_of_mem_marshallianDemand {u : (ι → ℝ) → ℝ} {p x : ι → ℝ} {m : ℝ}
-    (hu : ∀ ε > 0, ∃ y, 0 ≤ y ∧ dist y x < ε ∧
-      u x < u y) (hx : x ∈ marshallianDemand u p m) : p ⬝ᵥ x = m := by
+    (hlns : LocallyNonsatiated u) (hx : x ∈ marshallianDemand u p m) :
+    p ⬝ᵥ x = m := by
   obtain ⟨hxBudget, hxMax⟩ := mem_marshallianDemand_iff.mp hx
-  obtain ⟨_, hxCost⟩ := mem_budgetSet_iff.mp hxBudget
+  obtain ⟨hxNonneg, hxCost⟩ := mem_budgetSet_iff.mp hxBudget
   refine hxCost.antisymm (le_of_not_gt ?_)
   intro hslack
   have hcost : Continuous (fun y : ι → ℝ => p ⬝ᵥ y) := continuous_const.dotProduct continuous_id
   have hopen : IsOpen {y : ι → ℝ | p ⬝ᵥ y < m} := isOpen_lt hcost continuous_const
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hopen x hslack
-  obtain ⟨y, hyNonneg, hyDist, hyUtility⟩ := hu ε hε
+  obtain ⟨y, hyNonneg, hyDist, hyUtility⟩ := (locallyNonsatiated_iff u).mp hlns x hxNonneg ε hε
   have hyCost : p ⬝ᵥ y < m := hball (Metric.mem_ball.mpr hyDist)
   have hyBudget : y ∈ budgetSet p m := mem_budgetSet_iff.mpr ⟨hyNonneg, hyCost.le⟩
   exact hyUtility.not_ge (isMaxOn_iff.mp hxMax y hyBudget)
