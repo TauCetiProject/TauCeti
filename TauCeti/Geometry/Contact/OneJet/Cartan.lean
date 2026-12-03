@@ -32,6 +32,18 @@ are local diffeomorphisms, and both local frames and the nondegeneracy of the Le
 along local diffeomorphisms, so the Cartan distribution is a contact structure
 (`TauCeti.FirstJetBundle.isContactDistribution_cartanDistribution`).
 
+Through the chart at a first jet `j`, the Levi form of the Cartan distribution `ξ` is the
+exterior derivative `dq ∧ dA` of `dz - A dq`: the identification `T_j J¹V ⧸ ξ_j ≃ Vₓ` of the Cartan
+form (`TauCeti.FirstJetBundle.cartanLineEquiv`) sends the Levi form of vectors read as
+`(u, A u, B)` and `(u', A u', B')` to `B' u - B u'`
+(`TauCeti.FirstJetBundle.cartanLineEquiv_distributionLeviForm`). Along the zero section, where
+`ξ = TₓM ⊕ Hom(TₓM, Vₓ)`, this is the `Vₓ`-valued symplectic form
+`((u, L), (u', L')) ↦ L' u - L u'` of the tautological pairing between `TₓM` and
+`Hom(TₓM, Vₓ) = T*ₓM ⊗ Vₓ`
+(`TauCeti.FirstJetBundle.cartanLineEquiv_distributionLeviForm_zeroSection`).
+This is the linear model of a Legendrian `Λ` with contact line `V`: the zero section and the fibres
+are isotropic, and the Levi form pairs them by evaluation.
+
 No connection, trivialization or contact form is chosen. The Cartan form takes values in the
 fibres of `V` and is onto (`TauCeti.FirstJetBundle.cartanForm_surjective`), so the contact line of
 `J¹V` is the pullback of `V`, which may be a nontrivial line bundle. This is the twisted one-jet
@@ -46,6 +58,10 @@ model of a neighbourhood of a Legendrian submanifold whose contact line is nontr
 * `TauCeti.isContactForm_firstJetContactForm`: `dz - A dq` is a contact form.
 * `TauCeti.FirstJetBundle.isContactDistribution_cartanDistribution`: the Cartan distribution of
   the first jets of a real line bundle is a contact structure.
+* `TauCeti.FirstJetBundle.cartanLineEquiv_distributionLeviForm`: the Levi form of the Cartan
+  distribution is `dq ∧ dA`.
+* `TauCeti.FirstJetBundle.cartanLineEquiv_distributionLeviForm_zeroSection`: along the zero
+  section the Levi form is the tautological pairing between `TₓM` and `Hom(TₓM, Vₓ)`.
 
 ## References
 
@@ -223,6 +239,17 @@ theorem eventually_cartanDistribution_eq_comap_kerDistribution
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
+omit [FiniteDimensional ℝ E] in
+/-- The chart of the total space of `J¹V` at a first jet `j₀` is a smooth local diffeomorphism at
+`j₀`. -/
+private theorem isLocalDiffeomorphAt_extChartAt_self
+    (j₀ : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) :
+    IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) 𝓘(ℝ, E × (ℝ × (E →L[ℝ] ℝ))) ∞
+      (extChartAt (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j₀) j₀ :=
+  isLocalDiffeomorphAt_extChartAt (mem_extChartAt_source j₀) (by
+    rw [(isOpen_extChartAt_target j₀).interior_eq]
+    exact mem_extChartAt_target j₀)
+
 /-- **The first jets of a real line bundle form a contact manifold.** For a smooth real line bundle
 `V` over a smooth boundaryless finite-dimensional manifold, the Cartan distribution of `J¹V` is a
 contact structure of every class `C^n`, `n ≤ ∞`: in the charts of `J¹V` it is the kernel of the
@@ -233,16 +260,10 @@ theorem isContactDistribution_cartanDistribution {n : ℕ∞ω} [ENat.LEInfty n]
   suffices h : IsContactDistribution (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) ∞
       (cartanDistribution I ℝ V) from h.of_le ENat.LEInfty.out
   have hσ := isContactForm_firstJetContactForm E
-  -- The chart of the total space at each first jet is a smooth local diffeomorphism there.
-  have hloc (j₀ : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) :
-      IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) 𝓘(ℝ, E × (ℝ × (E →L[ℝ] ℝ))) ∞
-        (extChartAt (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j₀) j₀ :=
-    isLocalDiffeomorphAt_extChartAt (mem_extChartAt_source j₀) (by
-      rw [(isOpen_extChartAt_target j₀).interior_eq]
-      exact mem_extChartAt_target j₀)
   refine ⟨.of_mem_nhds fun j₀ ↦ ?_, fun j htop ↦ ?_, fun j ↦ ?_⟩
   · exact IsContMDiffDistribution.exists_isDistributionFrameOn_of_eventually_eq_comap
-      (hσ.isContMDiffDistribution_kerDistribution (n := ∞)) (hloc j₀) ENat.coe_top_add_one.le
+      (hσ.isContMDiffDistribution_kerDistribution (n := ∞))
+      (isLocalDiffeomorphAt_extChartAt_self j₀) ENat.coe_top_add_one.le
       (eventually_cartanDistribution_eq_comap_kerDistribution j₀)
   · -- The vertical vector `∂_z` does not lie in the Cartan distribution. It is named as a tangent
     -- vector through an equation `he`, which exposes the model vector across the `TangentSpace`
@@ -253,9 +274,92 @@ theorem isContactDistribution_cartanDistribution {n : ℕ∞ω} [ENat.LEInfty n]
     rw [he] at h
     simp at h
   · exact (bijective_distributionLeviForm_iff_of_isLocalDiffeomorphAt
-      (hσ.isContMDiffDistribution_kerDistribution (n := 1)) le_rfl (hloc j) (by simp)
+      (hσ.isContMDiffDistribution_kerDistribution (n := 1)) le_rfl
+      (isLocalDiffeomorphAt_extChartAt_self j) (by simp)
       (eventually_cartanDistribution_eq_comap_kerDistribution j)).1
       ((hσ.isContactDistribution_kerDistribution (n := 1)).bijective_distributionLeviForm _)
+
+/-- **The Levi form of the Cartan distribution.** At a first jet `j` of a real line bundle `V`, read
+two vectors `v` and `w` of the Cartan distribution in the chart at `j` as `(u, A u, B)` and
+`(u', A u', B')`. The contact line identification `T_j J¹V ⧸ ξ_j ≃ V` of the Cartan form carries
+their Levi form to `B' u - B u'`, read back in `V` through the trivialization at the base point:
+the Levi form is `d(dz - A dq) = dq ∧ dA`. -/
+theorem cartanLineEquiv_distributionLeviForm
+    (j : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) (v w : cartanDistribution I ℝ V j) :
+    cartanLineEquiv I ℝ V j (distributionLeviForm (cartanDistribution I ℝ V) j v w) =
+      (trivializationAt ℝ V j.proj).symmL ℝ j.proj
+        ((w : TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j).2.2
+            (v : TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j).1 -
+          (v : TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j).2.2
+            (w : TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j).1) := by
+  -- The chart `κ` at `j` is a smooth local diffeomorphism with derivative the identity at `j`, and
+  -- it carries the Cartan distribution to the kernel of `dz - A dq` near `j`.
+  have hκ := isLocalDiffeomorphAt_extChartAt_self (V := V) j
+  have hDκ := eventually_cartanDistribution_eq_comap_kerDistribution (I := I) (V := V) j
+  set κ := extChartAt (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j
+  set α := firstJetContactForm E
+  have hσ := isContactForm_firstJetContactForm E
+  have hd (z : TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j) :
+      mfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) 𝓘(ℝ, E × (ℝ × (E →L[ℝ] ℝ))) κ j z = z := by
+    rw [mfderiv_extChartAt_self]
+    rfl
+  -- The derivative coordinate of `j` in its own chart is that of `j`.
+  have hκj : (κ j).2.2 = j.snd.2 := by
+    rw [extChartAt_totalSpace_apply, trivializationAt_apply_snd]
+    exact congrArg Prod.snd (coordChange_self_apply (mem_baseSet_self (H := H) ℝ V j.proj)
+      (j.snd : ℝ × (E →L[ℝ] ℝ)))
+  have hL := distributionLeviForm_mfderivRestrictEquiv
+    (hσ.isContMDiffDistribution_kerDistribution (n := 1)) le_rfl hκ (by simp) hDκ v w
+  obtain ⟨y, hy⟩ :=
+    Submodule.mkQ_surjective _ (distributionLeviForm (cartanDistribution I ℝ V) j v w)
+  rw [← hy] at hL ⊢
+  -- Apply the isomorphism `T ⧸ ker α ≃ ℝ` given by `α` at `κ j` to both sides.
+  have h := congrArg ((α.kerDistribution (κ j)).liftQ (SmoothForm.degreeOneEquiv α (κ j) :
+      TangentSpace 𝓘(ℝ, E × (ℝ × (E →L[ℝ] ℝ))) (κ j) →ₗ[ℝ] ℝ)
+    (SmoothForm.kerDistribution_def α (κ j)).le) hL
+  rw [SmoothForm.liftQ_distributionLeviForm_kerDistribution (hσ.apply_ne_zero _),
+    mextDeriv_firstJetContactForm_apply, Submodule.mkQ_apply,
+    IsLocalDiffeomorphAt.mfderivQuotientEquiv_mk, Submodule.liftQ_apply,
+    SmoothForm.degreeOneEquiv_coe_apply, firstJetContactForm_apply] at h
+  simp only [IsLocalDiffeomorphAt.coe_mfderivRestrictEquiv_apply, hd, hκj] at h
+  rw [Submodule.mkQ_apply, cartanLineEquiv_mk, cartanForm_apply, h]
+
+variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+
+/-- **The Levi pairing along the zero section is the tautological pairing.** Along the zero
+section of the first jets `J¹V` of a real line bundle `V`, the Cartan distribution at `0ₓ` is
+`TₓM ⊕ Hom(TₓM, Vₓ)`: the tangent space of the zero section plus the jets `ofDeriv L` of
+homomorphisms `L : TₓM → Vₓ`, through the splitting
+`T_(0ₓ) J¹V ≃ TₓM × J¹V_x` (`TauCeti.Bundle.zeroSectionTangentEquiv`). Under the contact line
+identification `T_(0ₓ) J¹V ⧸ ξ ≃ Vₓ`, the Levi form of the Cartan distribution is the
+`Vₓ`-valued symplectic form `((u, L), (u', L')) ↦ L' u - L u'` of the tautological pairing
+between `TₓM` and `Hom(TₓM, Vₓ)`. In particular the zero section and the fibres are isotropic. -/
+theorem cartanLineEquiv_distributionLeviForm_zeroSection (x : M) (u u' : TangentSpace I x)
+    (L L' : TangentSpace I x →L[ℝ] V x) :
+    cartanLineEquiv I ℝ V (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) x)
+        (distributionLeviForm (cartanDistribution I ℝ V)
+          (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) x)
+          ⟨_, zeroSectionTangentEquiv_symm_ofDeriv_mem_cartanDistribution x u L⟩
+          ⟨_, zeroSectionTangentEquiv_symm_ofDeriv_mem_cartanDistribution x u' L'⟩) =
+      L' u - L u' := by
+  have hx := mem_baseSet_trivializationAt ℝ V x
+  -- The trivialization of `J¹V` at `x` reads the jets over `x` as they are.
+  have hjet (k : FirstJetBundle I ℝ V x) :
+      (trivializationAt (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) x).continuousLinearMapAt ℝ x k =
+        k := by
+    rw [Trivialization.continuousLinearMapAt_apply_of_mem ℝ _
+      (mem_baseSet_trivializationAt _ _ x), trivializationAt_apply_snd]
+    exact coordChange_self_apply (mem_baseSet_self (H := H) ℝ V x) (k : ℝ × (E →L[ℝ] ℝ))
+  rw [cartanLineEquiv_distributionLeviForm]
+  simp only [TauCeti.Bundle.zeroSectionTangentEquiv_symm_apply, hjet, ofDeriv_snd,
+    zeroSection_proj]
+  have h := (trivializationAt ℝ V x).symmL_continuousLinearMapAt (R := ℝ) hx (L' u - L u')
+  rw [map_sub] at h
+  -- The goal is `h` up to `ContinuousLinearMap.comp_apply`, which does not rewrite the goal:
+  -- there the composites are elements of the model fibre `E →L[ℝ] ℝ` applied to vectors of `E`,
+  -- not maps on its type synonym `TangentSpace I x`, so the coercion instances differ
+  -- syntactically.
+  exact h
 
 end FirstJetBundle
 

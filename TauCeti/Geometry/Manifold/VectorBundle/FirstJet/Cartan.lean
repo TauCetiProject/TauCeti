@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
@@ -24,7 +25,8 @@ first jet `j` over `x` gives coordinates `(q, z, A)`: the base point read in the
 read back in `Vₓ`, where `A` is the derivative coordinate of `j`. Its kernel is the **Cartan
 distribution** (`TauCeti.FirstJetBundle.cartanDistribution`), the hyperplane field `dz = A dq`
 (`TauCeti.FirstJetBundle.mem_cartanDistribution_iff`). The Cartan form is onto `Vₓ`
-(`TauCeti.FirstJetBundle.cartanForm_surjective`).
+(`TauCeti.FirstJetBundle.cartanForm_surjective`), so it identifies the line `T_j J¹V ⧸ ξ_j` of the
+Cartan distribution `ξ` with `Vₓ` (`TauCeti.FirstJetBundle.cartanLineEquiv`).
 
 The definition reads each point in its own chart, so the content of this file is that the Cartan
 form is the same in every chart: read in the trivialization of `V` at any `b₀` whose first-jet
@@ -47,13 +49,19 @@ derivative of the chart at `j₀`, of the kernel of the coordinate form `dz - A 
 The Cartan distribution is the distribution of the first jets of sections: the graph of the first
 jet `y ↦ j¹s(y)` of a section is tangent to it
 (`TauCeti.FirstJetBundle.mfderiv_jet_mem_cartanDistribution`), since the derivative of the value
-coordinate of `j¹s` is its derivative coordinate.
+coordinate of `j¹s` is its derivative coordinate. Along the zero section, through the canonical
+splitting `T_(0ₓ) J¹V ≃ TₓM × J¹V_x` (`TauCeti.Bundle.zeroSectionTangentEquiv`), the Cartan
+hyperplane at `0ₓ` consists of the vectors whose jet component has value zero
+(`TauCeti.FirstJetBundle.mem_cartanDistribution_zeroSection_iff`): it is the sum of the tangent
+space of the zero section and of the jets `ofDeriv L` of homomorphisms `L : TₓM → Vₓ`.
 
 ## Main definitions
 
 * `TauCeti.FirstJetBundle.coordCartanForm A`: the coordinate Cartan form `(u, w, B) ↦ w - A u`.
 * `TauCeti.FirstJetBundle.cartanForm`: the `V`-valued Cartan form of `J¹V`.
 * `TauCeti.FirstJetBundle.cartanDistribution`: its kernel.
+* `TauCeti.FirstJetBundle.cartanLineEquiv`: the identification `T_j J¹V ⧸ ξ_j ≃ Vₓ` of the line
+  of the Cartan distribution.
 
 ## Main results
 
@@ -63,6 +71,8 @@ coordinate of `j¹s` is its derivative coordinate.
   distribution in the charts of the total space of `J¹V`.
 * `TauCeti.FirstJetBundle.mfderiv_jet_mem_cartanDistribution`: first jets of sections are tangent
   to the Cartan distribution.
+* `TauCeti.FirstJetBundle.mem_cartanDistribution_zeroSection_iff`: the Cartan distribution along
+  the zero section.
 
 ## References
 
@@ -338,6 +348,56 @@ theorem mem_cartanDistribution_iff {j : TotalSpace (F × (E →L[𝕜] F)) (Firs
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
   rw [← (trivializationAt F V j.proj).continuousLinearMapAt_symmL (R := 𝕜) hb (v.2.1 - _), h,
     map_zero]
+
+variable (I F V) in
+/-- The **contact line** of the Cartan distribution: the Cartan form at a first jet `j` over `x`
+identifies the quotient of `T_j J¹V` by the Cartan hyperplane with `Vₓ`. So the line field
+`T J¹V ⧸ ξ` of the Cartan distribution `ξ` is the pullback of `V` to `J¹V`. -/
+def cartanLineEquiv (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) :
+    (TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j ⧸ cartanDistribution I F V j) ≃ₗ[𝕜]
+      V j.proj :=
+  LinearMap.quotKerEquivOfSurjective _ (cartanForm_surjective j)
+
+/-- The contact line identification sends the class of a tangent vector to its value under the
+Cartan form. -/
+@[simp]
+theorem cartanLineEquiv_mk (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V))
+    (v : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j) :
+    cartanLineEquiv I F V j (Submodule.Quotient.mk v) = cartanForm I F V j v :=
+  LinearMap.quotKerEquivOfSurjective_apply_mk _ _ v
+
+/-- **The Cartan distribution along the zero section.** At the zero first jet `0ₓ`, a tangent
+vector lies in the Cartan distribution exactly when the first-jet component of its canonical
+splitting `T_(0ₓ) J¹V ≃ TₓM × J¹V_x` (`TauCeti.Bundle.zeroSectionTangentEquiv`) has value zero.
+So the Cartan hyperplane at `0ₓ` is the sum of the tangent space of the zero section and of the
+vertical jets with value zero, which are the jets of homomorphisms `TₓM → Vₓ`
+(`TauCeti.FirstJetBundle.range_ofDeriv`). -/
+theorem mem_cartanDistribution_zeroSection_iff {x : M}
+    {v : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F)))
+      (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x)} :
+    v ∈ cartanDistribution I F V (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x) ↔
+      value I F x (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) x v).2 = 0 := by
+  rw [mem_cartanDistribution_iff, TauCeti.Bundle.zeroSectionTangentEquiv_apply,
+    value_eq_zero_iff]
+  -- The trivialization of `J¹V` at `x` reads the jets over `x` as they are.
+  have hx := mem_baseSet_self (H := H) F V x
+  have h : (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x).symm x v.2 = v.2 := by
+    have h₁ := (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x).symm_apply_apply_mk
+      (mem_baseSet_trivializationAt _ _ x) v.2
+    rwa [trivializationAt_apply_snd, coordChange_self_apply hx] at h₁
+  rw [Trivialization.symmL_apply _ (mem_baseSet_trivializationAt _ _ x), h]
+  simp
+
+/-- A tangent vector at the zero first jet `0ₓ` whose splitting `T_(0ₓ) J¹V ≃ TₓM × J¹V_x` has
+as first-jet component the jet `ofDeriv L` of a homomorphism `L : TₓM → Vₓ` lies in the Cartan
+distribution. -/
+theorem zeroSectionTangentEquiv_symm_ofDeriv_mem_cartanDistribution
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)] (x : M)
+    (u : TangentSpace I x) (L : TangentSpace I x →L[𝕜] V x) :
+    (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) x).symm (u, ofDeriv I F x L) ∈
+      cartanDistribution I F V (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x) := by
+  rw [mem_cartanDistribution_zeroSection_iff, ContinuousLinearEquiv.apply_symm_apply,
+    value_ofDeriv]
 
 /-- **The Cartan distribution in the charts of `J¹V`.** Near a first jet `j₀`, the Cartan
 distribution is the preimage, under the derivative of the chart at `j₀`, of the kernel of the
