@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.Basic
 import TauCeti.Analysis.Sobolev.Trace.Kernel
+import TauCeti.Analysis.Sobolev.W1p.HyperplaneReflection
 
 /-!
 # `W^{2,p}` solutions of `u - Δu = f` on a half-space with zero boundary values
@@ -41,6 +42,13 @@ boundary hyperplane. The formula does not depend on `p`, so solutions for differ
 agree whenever the data do. This is what a fixed-point argument needs in order to improve the
 integrability of a strong solution up to a flat boundary portion, as for the whole-space operator
 `TauCeti.Wkp.oneSubLaplacianEquiv`.
+
+The same construction solves the shifted problem `μ u - Δu = f`, `μ > 0`, on a half-space
+`H = {x | c < ⟪x, ν⟫}`, `ν ≠ 0`, of `E` itself, with value `G_μ ⋆ F` on `H`
+(`TauCeti.Wkp.exists_firstOrder_mem_w1p0Submodule_and_smul_value_sub_trace_ae_eq_of_inner_lt`).
+Here the oddness of `G_μ ⋆ F` with respect to the reflection in an arbitrary hyperplane is
+`TauCeti.heatResolventKernel_convolution_hyperplaneReflection`. This is the starting point of the
+method of continuity for shifted equations with variable coefficients on a half-space.
 
 ## The argument
 
@@ -73,7 +81,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Set TopologicalSpace
-open scoped Convolution ENNReal
+open scoped Convolution ENNReal InnerProductSpace
 
 namespace TauCeti
 
@@ -95,20 +103,18 @@ private theorem sub_comp_normalReflection_odd (a : ℝ) (g : WithLp 2 (ℝ × E)
   ring
 
 /-- **Convolution with the heat resolvent kernel preserves oddness across a hyperplane.** If `g`
-is odd with respect to the reflection `ρ` in `{a} × E`, so is `G_λ ⋆ g`. -/
-private theorem heatResolventKernel_convolution_normalReflection (lam a : ℝ)
-    {g : WithLp 2 (ℝ × E) → ℝ} (hg : ∀ x, g (normalReflection E a x) = -g x)
-    (x : WithLp 2 (ℝ × E)) :
-    (heatResolventKernel lam ⋆ g) (normalReflection E a x) =
+is odd with respect to the reflection `ρ` in the hyperplane `{x | ⟪x, ν⟫ = c}`, so is `G_λ ⋆ g`. -/
+theorem heatResolventKernel_convolution_hyperplaneReflection (lam : ℝ) (ν : E) (c : ℝ)
+    {g : E → ℝ} (hg : ∀ x, g (hyperplaneReflection ν c x) = -g x) (x : E) :
+    (heatResolventKernel lam ⋆ g) (hyperplaneReflection ν c x) =
       -(heatResolventKernel lam ⋆ g) x := by
-  set R := normalLinearReflection E
-  -- `ρ x - t = ρ (x - R t)`, because `ρ = R + (2a, 0)` and `R` is an involution.
-  have hρ (t : WithLp 2 (ℝ × E)) :
-      normalReflection E a x - t = normalReflection E a (x - R t) := by
-    simp only [normalReflection_eq_add, map_sub, R, normalLinearReflection_normalLinearReflection]
+  set R := (ℝ ∙ ν)ᗮ.reflection
+  -- `ρ x - t = ρ (x - R t)`, because `ρ = R + 2 (c / ‖ν‖²) ν` and `R` is an involution.
+  have hρ (t : E) : hyperplaneReflection ν c x - t = hyperplaneReflection ν c (x - R t) := by
+    simp only [hyperplaneReflection_eq_reflection_add, map_sub, R, Submodule.reflection_reflection]
     abel
   simp only [convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul]
-  calc ∫ t, heatResolventKernel lam t * g (normalReflection E a x - t)
+  calc ∫ t, heatResolventKernel lam t * g (hyperplaneReflection ν c x - t)
       = ∫ t, -(heatResolventKernel lam (R t) * g (x - R t)) := by
         refine integral_congr_ae (.of_forall fun t => ?_)
         dsimp only
@@ -228,8 +234,14 @@ theorem firstOrder_halfSpaceDirichletResolventL_mem_w1p0Submodule (hp : 1 < p) (
       with x h₁ h₂
     simp only [Function.comp_apply] at h₂
     rw [h₁, h₂]
-    exact heatResolventKernel_convolution_normalReflection 1 a
-      (sub_comp_normalReflection_odd a _) x
+    have h := heatResolventKernel_convolution_hyperplaneReflection 1
+      (WithLp.toLp 2 ((1 : ℝ), (0 : E))) a (g := fun y =>
+        (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator f y -
+          (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator f
+            (normalReflection E a y)) (fun y => by
+        rw [← normalReflection_eq_hyperplaneReflection]
+        exact sub_comp_normalReflection_odd a _ y) x
+    rwa [← normalReflection_eq_hyperplaneReflection] at h
   rw [halfSpaceDirichletResolventL_apply, firstOrder_one, lowerOrder_restrictL, restrictL_one]
   exact W1p.restrictL_mem_w1p0Submodule_normalHalfSpace_of_odd hp_top a _ hodd
 
@@ -326,6 +338,64 @@ theorem eq_halfSpaceDirichletResolventL (hp : 1 < p) (hp_top : p ≠ ⊤) {a : �
     rw [value_sub, h₁, h₂, Pi.sub_apply, Pi.sub_apply, ContinuousLinearMap.toLinearMap_sub, map_sub,
       Pi.zero_apply]
     linear_combination h₃ - h₄
+
+/-! ### The shifted problem on an arbitrary half-space -/
+
+/-- **The shifted Dirichlet problem on a half-space.** Let `1 < p < ∞`, `μ > 0`, and let
+`H = {x | c < ⟪x, ν⟫}` with `ν ≠ 0`. For every `f ∈ Lᵖ(H)` there is `u ∈ W^{2,p}(H)` whose
+first-order part lies in `W^{1,p}_0(H)` with `μ u - tr D²u = f` almost everywhere on `H`. On `H`
+its value is `G_μ ⋆ F`, where `G_μ` is the heat resolvent kernel at `μ` and `F` is the odd
+extension of `f` across `∂H`: `F = f` on `H` and `F = -f ∘ ρ` on the other side, `ρ` being the
+reflection in `∂H`. The formula does not depend on `p`. -/
+theorem exists_firstOrder_mem_w1p0Submodule_and_smul_value_sub_trace_ae_eq_of_inner_lt
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {μ : ℝ} (hμ : 0 < μ) {ν : E} (hν : ν ≠ 0) {c : ℝ}
+    {H : Opens E} (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ) {f : E → ℝ}
+    (hf : MemLp f p ((volume : Measure E).restrict H)) :
+    ∃ u : Wkp (volume : Measure E) H p 2, firstOrder 1 u ∈ w1p0Submodule volume H p ∧
+      (∀ᵐ x ∂(volume : Measure E).restrict H,
+        μ * value 2 u x - LinearMap.trace ℝ E (iteratedGradient 1 u x) = f x) ∧
+      (value 2 u : E → ℝ) =ᵐ[(volume : Measure E).restrict H] heatResolventKernel μ ⋆
+        fun x => (H : Set E).indicator f x -
+          (H : Set E).indicator f (hyperplaneReflection ν c x) := by
+  set ρ := hyperplaneReflection ν c
+  set F : E → ℝ := fun x => (H : Set E).indicator f x - (H : Set E).indicator f (ρ x)
+  have hHm : MeasurableSet (H : Set E) := H.isOpen.measurableSet
+  have hFp : MemLp F p ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) := by
+    have h := memLp_indicator_sub_indicator_comp_hyperplaneReflection (μ := volume) (ν := ν)
+      (c := c) hHm MeasurableSet.univ (mapsTo_univ _ _) (f := f) (g := f) (p := p)
+      (by rwa [univ_inter]) (by rwa [univ_inter])
+    rwa [Opens.coe_top]
+  -- The whole-space solution `w` of `μ w - Δw = F`.
+  obtain ⟨w, hw⟩ := smul_valueL_sub_laplacianL_surjective (E := E) hp hp_top hμ (hFp.toLp F)
+  have hFw : F =ᵐ[volume] ((μ • valueL 2 - valueL 0 ∘L laplacianL 0 :
+      Wkp (volume : Measure E) ⊤ p 2 →L[ℝ] Lp ℝ p ((volume : Measure E).restrict (⊤ : Opens E)))
+        w : E → ℝ) := by
+    rw [hw, ← Measure.ae_restrict_coe_opens_top]
+    exact hFp.coeFn_toLp.symm
+  have hconv : (value 2 w : E → ℝ) =ᵐ[volume] heatResolventKernel μ ⋆ F := by
+    rw [convolution_congr (ContinuousLinearMap.lsmul ℝ ℝ) (EventuallyEq.refl _ _) hFw]
+    exact (heatResolventKernel_convolution_smul_valueL_sub_laplacianL_ae_eq hp_top hμ w).symm
+  -- `F` is odd with respect to `ρ`, hence so is `G_μ ⋆ F`, and so is the value of `w`.
+  have hFodd : ∀ x, F (ρ x) = -F x := fun x => by
+    simp only [F, ρ, hyperplaneReflection_hyperplaneReflection]
+    ring
+  have hρm : MeasurePreserving ρ volume volume := measurePreserving_hyperplaneReflection volume ν c
+  have hodd : ∀ᵐ x ∂volume, W1p.value (lowerOrder 1 w) (ρ x) = -W1p.value (lowerOrder 1 w) x := by
+    rw [value_lowerOrder_one]
+    filter_upwards [hconv, hρm.quasiMeasurePreserving.ae_eq_comp hconv] with x h₁ h₂
+    simp only [Function.comp_apply] at h₂
+    rw [h₁, h₂]
+    exact heatResolventKernel_convolution_hyperplaneReflection μ ν c hFodd x
+  refine ⟨restrictL (le_top : H ≤ ⊤) 2 w, ?_, ?_, ?_⟩
+  · rw [firstOrder_one, lowerOrder_restrictL, restrictL_one]
+    exact W1p.restrictL_mem_w1p0Submodule_of_odd hp_top hH _ hodd
+  · filter_upwards [value_restrictL_ae le_top 2 w, iteratedGradient_restrictL_ae le_top 1 w,
+      ae_restrict_of_ae (smul_valueL_sub_laplacianL_ae μ w), ae_restrict_of_ae hFw,
+      ae_restrict_mem hHm] with x h₁ h₂ h₃ h₄ hx
+    have hρx : ρ x ∉ (H : Set E) := hyperplaneReflection_notMem hν hH hx
+    rw [h₁, h₂, ← h₃, ← h₄]
+    simp only [F, indicator_of_mem hx, indicator_of_notMem hρx, sub_zero]
+  · exact (value_restrictL_ae le_top 2 w).trans (ae_restrict_of_ae hconv)
 
 end Wkp
 

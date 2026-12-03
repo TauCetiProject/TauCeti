@@ -115,7 +115,7 @@ variable {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n 
 
 /-- The coefficients `t a + (1 - t) I`, `0 ≤ t ≤ 1`, are uniformly elliptic with the constants
 `min λ 1` and `max Λ 1`. -/
-private theorem uniformlyEllipticOn_smul_add_one_sub_smul_one {lam Lam t : ℝ}
+theorem uniformlyEllipticOn_smul_add_one_sub_smul_one {lam Lam t : ℝ}
     (hell : UniformlyEllipticOn univ a lam Lam) (ht : t ∈ Icc (0 : ℝ) 1) :
     UniformlyEllipticOn univ (fun x => t • a x + (1 - t) • 1) (min lam 1) (max Lam 1) := by
   have hone : UniformlyEllipticOn univ (fun _ : EuclideanSpace ℝ (Fin (n + 1)) =>
@@ -127,7 +127,7 @@ private theorem uniformlyEllipticOn_smul_add_one_sub_smul_one {lam Lam t : ℝ}
     (fun x hx => absurd (mem_univ x) hx)
 
 /-- The coefficients `t a + (1 - t) I` have vanishing mean oscillation when `a` has. -/
-private theorem memVMO_smul_add_one_sub_smul_one
+theorem memVMO_smul_add_one_sub_smul_one
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume) (t : ℝ) :
     MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ)
       (t • a x + (1 - t) • 1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)) volume := by
@@ -329,9 +329,11 @@ private theorem ae_sum_mul_inner_sub_mul_eq_shiftedL
   filter_upwards [hTa t (Wkp.iteratedGradient 1 u), coeFn_shiftedL (T t) μ u] with x h₁ h₂
   rw [h₂, h₁, contraction_apply]
 
-/-- For `μ ≥ 1`, `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖` bounds the `W^{2,p}` norm of `u`. -/
-private theorem norm_le_mul_norm_add {μ : ℝ} (hμ : 1 ≤ μ)
-    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2) :
+/-- For `μ ≥ 1`, `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖`, the left side of the shifted estimates, bounds the
+`W^{2,p}(Ω)` norm of `u`. -/
+theorem norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm {μ : ℝ} (hμ : 1 ≤ μ)
+    {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Ω p 2) :
     ‖u‖ ≤ μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
       ‖Wkp.iteratedGradient 1 u‖ := by
   have h₁ := Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
@@ -467,7 +469,7 @@ private theorem exists_shiftedL_segment (hp : 1 < p) (hp_top : p ≠ ⊤) {lam L
   refine ⟨T, K, 2 * C, max lam₀ 1, hK, by positivity, le_max_right _ _, hTc, hT, hTa,
     fun μ hμ t ht u => ?_⟩
   rw [shiftedL_apply]
-  exact (norm_le_mul_norm_add ((le_max_right _ _).trans hμ) u).trans
+  exact (norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm ((le_max_right _ _).trans hμ) u).trans
     (hest t ht μ ((le_max_left _ _).trans hμ) u)
 
 /-! ### Solvability -/
