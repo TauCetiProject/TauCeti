@@ -104,16 +104,9 @@ kernelHopfIdeal_coinvariantsι_unipotentRadical_comp_mkQuotient_eq_augmentation_
         (CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal G) ≫
           CommHopfAlgCat.mkQuotient G.obj I) =
       HopfIdeal.augmentation k (CommHopfAlgCat.quotient G.obj I) := by
-  -- The kernel of `O(G ⧸ R_u(G)) → O(G) → O(G) ⧸ I` is the image of `I_u` in `O(G) ⧸ I`.
-  rw [CommHopfAlgCat.kernelHopfIdeal_comp,
+  rw [CommHopfAlgCat.kernelHopfIdeal_comp_mkQuotient_eq_augmentation_iff,
     CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq (isNormal_unipotentRadicalDefiningIdeal G)]
-  -- Both sides are images of Hopf ideals of `O(G)` containing `I`, so they agree exactly when their
-  -- pullbacks to `O(G)` do: these are `I_u ⊔ I` and the augmentation ideal.
-  rw [← HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff (CommHopfAlgCat.mkQuotient G.obj I).hom
-      (CommHopfAlgCat.mkQuotient_surjective G.obj I),
-    HopfIdeal.comapOfSurjective_map, HopfIdeal.comapOfSurjective_augmentation, sup_comm]
-  have hsup := sup_unipotentRadicalDefiningIdeal_eq_augmentation_of_groupLikeSpanned G hI
-  simpa only [CommHopfAlgCat.hom_mkQuotient, HopfIdeal.kerOfSurjective_mkBialgHom] using hsup
+  exact sup_unipotentRadicalDefiningIdeal_eq_augmentation_of_groupLikeSpanned G hI
 
 /-- **A torus of a reduced group maps to the quotient by the unipotent radical with trivial
 kernel**, over an algebraically closed field and scheme-theoretically: if the Hopf ideal `I` cuts

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+public import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.Algebra.Coalgebra.Convolution
+import Mathlib.Algebra.Ring.Ext
 
 /-!
 # Comodules from natural actions on points
@@ -27,6 +29,10 @@ multiplicativity at the two inclusions `H → H ⊗[R] H`, whose convolution pro
 comultiplication.
 
 Thus a linear action of an affine group on a vector group, given on points, is a representation.
+For a finite projective module `M`, the points of the vector group `Spec (Sym M)` are the linear
+maps `M →ₗ[R] A`, which are the scalar extensions of the dual module of `M`; a natural family of
+linear actions on them is a comodule structure on the dual module
+(`TauCeti.Comodule.dualOfNaturality`).
 This is how a torus acting by conjugation on the centre of the unipotent radical of a group gives
 a comodule over its coordinate ring.
 
@@ -37,6 +43,9 @@ a comodule over its coordinate ring.
 * `TauCeti.Comodule.endOfPoint_ofNaturality`: its points act by the given family.
 * `TauCeti.Comodule.eq_ofNaturality`: it is the only comodule structure whose points act by the
   given family.
+* `TauCeti.Comodule.dualOfNaturality`: the comodule structure on the dual module of `M` defined by a
+  natural family of linear actions on the linear maps `M →ₗ[R] A`, with points acting by the given
+  family (`TauCeti.Comodule.baseChangeLinearMapEquiv_endOfPoint_dualOfNaturality`).
 
 ## References
 
@@ -207,5 +216,70 @@ theorem eq_ofNaturality [c : Comodule R H V]
   exact h.trans (coact_ofNaturality_apply hρ v).symm
 
 end Naturality
+
+section Dual
+
+variable {R : Type u} [CommRing R] {H : Type v} [CommSemiring H] [Bialgebra R H]
+  {M : Type w} [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
+  (ρ : ∀ (A : Type v) [CommRing A] [Algebra R A],
+    WithConv (H →ₐ[R] A) →* Module.End A (M →ₗ[R] A))
+
+/-- The action on the linear maps `M →ₗ[R] A`, read on `A ⊗[R] Module.Dual R M`. -/
+private noncomputable def dualAction (A : Type v) [CommSemiring A] [Algebra R A] :
+    WithConv (H →ₐ[R] A) →* Module.End A (A ⊗[R] Module.Dual R M) :=
+  letI : CommRing A := (algebraMap R A).commSemiringToCommRing
+  { toFun g := Module.Dual.baseChangeLinearMapEquiv.symm.toLinearMap ∘ₗ ρ A g ∘ₗ
+      Module.Dual.baseChangeLinearMapEquiv.toLinearMap
+    map_one' := LinearMap.ext fun x ↦ by simp
+    map_mul' g h := LinearMap.ext fun x ↦ by simp }
+
+private theorem baseChangeLinearMapEquiv_dualAction (A : Type v) [CommRing A] [Algebra R A]
+    (g : WithConv (H →ₐ[R] A)) (x : A ⊗[R] Module.Dual R M) :
+    Module.Dual.baseChangeLinearMapEquiv (dualAction ρ A g x) =
+      ρ A g (Module.Dual.baseChangeLinearMapEquiv x) := by
+  -- `dualAction` takes a commutative semiring `A` and rebuilds its ring structure from the
+  -- `R`-algebra structure. Its negation is not definitionally that of the given `CommRing A`, but
+  -- the two ring structures have the same addition and multiplication, so they are equal. This
+  -- equality is the only goal that `congr!` leaves.
+  simp only [dualAction, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.coe_comp,
+    Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+  congr! 3
+  exact CommRing.ext rfl rfl
+
+variable {ρ} (hρ : ∀ (A B : Type v) [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+    (φ : A →ₐ[R] B) (g : WithConv (H →ₐ[R] A)) (f : M →ₗ[R] A),
+    φ.toLinearMap ∘ₗ ρ A g f = ρ B (AlgHom.mapValue φ g) (φ.toLinearMap ∘ₗ f))
+
+include hρ in
+private theorem rTensor_dualAction (A B : Type v) [CommSemiring A] [Algebra R A] [CommSemiring B]
+    [Algebra R B] (φ : A →ₐ[R] B) (g : WithConv (H →ₐ[R] A)) (x : A ⊗[R] Module.Dual R M) :
+    LinearMap.rTensor _ φ.toLinearMap (dualAction ρ A g x) =
+      dualAction ρ B (AlgHom.mapValue φ g) (LinearMap.rTensor _ φ.toLinearMap x) := by
+  let : CommRing A := (algebraMap R A).commSemiringToCommRing
+  let : CommRing B := (algebraMap R B).commSemiringToCommRing
+  refine (Module.Dual.baseChangeLinearMapEquiv).injective ?_
+  rw [baseChangeLinearMapEquiv_dualAction, AlgHom.baseChangeLinearMapEquiv_rTensor,
+    AlgHom.baseChangeLinearMapEquiv_rTensor, baseChangeLinearMapEquiv_dualAction, hρ]
+
+/-- **The representation defined by a natural linear action on a vector group.** Let `M` be a
+finite projective module. A family `ρ` of `A`-linear actions of the convolution monoids
+`WithConv (H →ₐ[R] A)` on the modules `M →ₗ[R] A`, the points of the vector group `Spec (Sym M)`,
+natural in the commutative value algebra `A` (`hρ`), defines a comodule structure on the dual
+module of `M`. Its points act by `ρ`
+(`TauCeti.Comodule.baseChangeLinearMapEquiv_endOfPoint_dualOfNaturality`). -/
+@[instance_reducible]
+noncomputable def dualOfNaturality : Comodule R H (Module.Dual R M) :=
+  ofNaturality (rTensor_dualAction hρ)
+
+/-- **The points of the comodule `TauCeti.Comodule.dualOfNaturality` act by the given family**,
+under the identification of `A ⊗[R] Module.Dual R M` with `M →ₗ[R] A`. -/
+theorem baseChangeLinearMapEquiv_endOfPoint_dualOfNaturality (A : Type v) [CommRing A]
+    [Algebra R A] (g : WithConv (H →ₐ[R] A)) (x : A ⊗[R] Module.Dual R M) :
+    letI := dualOfNaturality hρ
+    Module.Dual.baseChangeLinearMapEquiv (endOfPoint (Module.Dual R M) g.ofConv x) =
+      ρ A g (Module.Dual.baseChangeLinearMapEquiv x) := by
+  rw [dualOfNaturality, endOfPoint_ofNaturality, baseChangeLinearMapEquiv_dualAction]
+
+end Dual
 
 end TauCeti.Comodule

@@ -12,8 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.TensorPoints
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
 import TauCeti.Algebra.Coalgebra.Comodule.Yoneda
-import TauCeti.LinearAlgebra.Dual.BaseChange
-import Mathlib.Algebra.Ring.Ext
 
 /-!
 # Diagonalizable subgroups modulo the centre of the unipotent radical
@@ -42,7 +40,7 @@ Its hypotheses are supplied as follows.
   (`TauCeti.AdditiveGroup.tensorPointsMulEquiv`), and the linear maps `P →ₗ[k] A` they induce are
   computed by the `A`-linear equivalence `TauCeti.Module.Dual.baseChangeLinearMapEquiv`.
 * Conjugation by `T` acts on these points by `A`-linear automorphisms, naturally in `A`; by the
-  Yoneda lemma (`TauCeti.Comodule.ofNaturality`) this is the action of a comodule structure on
+  Yoneda lemma (`TauCeti.Comodule.dualOfNaturality`) this is the action of a comodule structure on
   `P*` over the coordinate algebra `k[X]` of `T`, so `T` acts on `N` through a representation.
 * The diagonalizable subgroup `T'` meets the smooth unipotent subgroup `N` trivially
   (`TauCeti.FiniteTypeCommHopfAlgCat.sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent`).
@@ -94,24 +92,17 @@ private theorem eq_mapDomain_tensorPointsMulEquiv_iff (A : Type u) [CommRing A] 
         (AdditiveGroup.tensorPointsMulEquiv (centerPrimitive G) A (.ofAdd x)) ↔
       n.ofConv.toLinearMap ∘ₗ (centerPrimitive G).subtype =
         Module.Dual.baseChangeLinearMapEquiv x := by
-  have hx (p : centerPrimitive G) : (AdditiveGroup.tensorPointsMulEquiv (centerPrimitive G) A
-      (.ofAdd x)).ofConv (SymmetricAlgebra.ι k _ p) = Module.Dual.baseChangeLinearMapEquiv x p := by
-    induction x using TensorProduct.inductionOn with
-    | tmul a φ => simp [Algebra.smul_def, mul_comm]
-    | add x y hx hy =>
-      simp only [AdditiveGroup.tensorPointsMulEquiv_apply_ι, map_add,
-        LinearMap.add_apply] at hx hy ⊢
-      rw [hx, hy]
   have hn (p : centerPrimitive G) :
       ((unipotentRadicalCenterVectorGroupEquiv G).mapDomainMulEquiv n).ofConv
         (SymmetricAlgebra.ι k _ p) = n.ofConv p := by
     rw [BialgEquiv.mapDomainMulEquiv_apply, BialgHom.mapDomain_apply_apply]
     exact congrArg n.ofConv (unipotentRadicalCenterVectorGroupEquiv_ι G p)
-  rw [MulEquiv.eq_symm_apply]
+  rw [MulEquiv.eq_symm_apply, ← AdditiveGroup.toLinearMap_tensorPointsMulEquiv_comp_ι]
   refine ⟨fun h ↦ LinearMap.ext fun p ↦ ?_, fun h ↦ WithConv.ofConv_injective
     (SymmetricAlgebra.algHom_ext (LinearMap.ext fun p ↦ ?_))⟩
-  · rw [← hx, ← h, hn, LinearMap.comp_apply, Submodule.subtype_apply, AlgHom.toLinearMap_apply]
-  · exact (hn p).trans ((LinearMap.congr_fun h p).trans (hx p).symm)
+  · rw [← h]
+    exact (hn p).symm
+  · exact (hn p).trans (LinearMap.congr_fun h p)
 
 /-- The identification of the scalar extensions of the dual of the primitive elements with the
 points of the centre inside the points of `G`. -/
@@ -152,64 +143,44 @@ section Action
 
 variable {X : Type u} [CommGroup X] (π : G →ₐc[k] MonoidAlgebra k X)
 
-/-- The action of the points of the diagonalizable group `D(X)`, through `π`, on the scalar
-extensions of the dual of the primitive elements of the centre, by conjugation. -/
-private def centerAction (A : Type u) [CommSemiring A] [Algebra k A] :
-    WithConv (MonoidAlgebra k X →ₐ[k] A) →*
-      Module.End A (A ⊗[k] Module.Dual k (centerPrimitive G)) :=
-  letI : CommRing A := (algebraMap k A).commSemiringToCommRing
-  { toFun t := (Module.Dual.baseChangeLinearMapEquiv).symm.toLinearMap ∘ₗ
-      (unipotentRadicalCenterConjLinearAut G A (BialgHom.mapDomain π t)).toLinearMap ∘ₗ
-        (Module.Dual.baseChangeLinearMapEquiv).toLinearMap
-    map_one' := LinearMap.ext fun x ↦ by
-      simp only [map_one, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-        one_apply_eq_self, LinearEquiv.symm_apply_apply]
-    map_mul' s t := LinearMap.ext fun x ↦ by
-      simp only [map_mul, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-        mul_apply_eq_comp, LinearEquiv.apply_symm_apply] }
+/-- The action of the points of the diagonalizable group `D(X)`, through `π`, on the linear maps
+of the points of the centre, by conjugation. -/
+private def centerAction (A : Type u) [CommRing A] [Algebra k A] :
+    WithConv (MonoidAlgebra k X →ₐ[k] A) →* Module.End A (centerPrimitive G →ₗ[k] A) :=
+  LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp
+    ((unipotentRadicalCenterConjLinearAut G A).comp (BialgHom.mapDomain π))
 
-private theorem baseChangeLinearMapEquiv_centerAction (A : Type u) [CommRing A] [Algebra k A]
-    (t : WithConv (MonoidAlgebra k X →ₐ[k] A)) (x : A ⊗[k] Module.Dual k (centerPrimitive G)) :
-    Module.Dual.baseChangeLinearMapEquiv (centerAction G π A t x) =
-      unipotentRadicalCenterConjLinearAut G A (BialgHom.mapDomain π t)
-        (Module.Dual.baseChangeLinearMapEquiv x) := by
-  simp only [centerAction, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.coe_comp,
-    Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-  -- `centerAction` takes a commutative semiring `A` and rebuilds its ring structure from the
-  -- `k`-algebra structure. Its negation is not definitionally that of the given `CommRing A`, but
-  -- the two ring structures have the same addition and multiplication, so they are equal. This
-  -- equality is the only goal that `congr!` leaves.
-  congr! 3
-  exact CommRing.ext rfl rfl
+private theorem centerAction_apply (A : Type u) [CommRing A] [Algebra k A]
+    (t : WithConv (MonoidAlgebra k X →ₐ[k] A)) (f : centerPrimitive G →ₗ[k] A) :
+    centerAction G π A t f =
+      unipotentRadicalCenterConjLinearAut G A (BialgHom.mapDomain π t) f :=
+  rfl
 
 /-- The conjugation action on the centre is natural in the value algebra. -/
-private theorem rTensor_centerAction (A B : Type u) [CommSemiring A] [Algebra k A] [CommSemiring B]
+private theorem centerAction_mapValue (A B : Type u) [CommRing A] [Algebra k A] [CommRing B]
     [Algebra k B] (φ : A →ₐ[k] B) (t : WithConv (MonoidAlgebra k X →ₐ[k] A))
-    (x : A ⊗[k] Module.Dual k (centerPrimitive G)) :
-    LinearMap.rTensor _ φ.toLinearMap (centerAction G π A t x) =
-      centerAction G π B (AlgHom.mapValue φ t) (LinearMap.rTensor _ φ.toLinearMap x) := by
-  let : CommRing A := (algebraMap k A).commSemiringToCommRing
-  let : CommRing B := (algebraMap k B).commSemiringToCommRing
-  refine (Module.Dual.baseChangeLinearMapEquiv).injective ?_
-  rw [baseChangeLinearMapEquiv_centerAction, AlgHom.baseChangeLinearMapEquiv_rTensor,
-    AlgHom.baseChangeLinearMapEquiv_rTensor, baseChangeLinearMapEquiv_centerAction,
-    unipotentRadicalCenterConjLinearAut_mapValue, BialgHom.mapDomain_mapValue_apply]
+    (f : centerPrimitive G →ₗ[k] A) :
+    φ.toLinearMap ∘ₗ centerAction G π A t f =
+      centerAction G π B (AlgHom.mapValue φ t) (φ.toLinearMap ∘ₗ f) := by
+  rw [centerAction_apply, centerAction_apply, unipotentRadicalCenterConjLinearAut_mapValue,
+    BialgHom.mapDomain_mapValue_apply]
 
 /-- Conjugation by the points of `D(X)` acts on the points of the centre through the comodule
 structure defined by the conjugation action. -/
 private theorem centerPointsEquiv_endOfPoint (A : Type u) [CommRing A] [Algebra k A]
     (t : WithConv (MonoidAlgebra k X →ₐ[k] A)) (x : A ⊗[k] Module.Dual k (centerPrimitive G)) :
-    letI := Comodule.ofNaturality (rTensor_centerAction G π)
+    letI := Comodule.dualOfNaturality (centerAction_mapValue G π)
     (centerPointsEquiv G A (.ofAdd (Comodule.endOfPoint _ t.ofConv x)) : WithConv (G →ₐ[k] A)) =
       BialgHom.mapDomain π t * centerPointsEquiv G A (.ofAdd x) *
         (BialgHom.mapDomain π t)⁻¹ := by
   have := HopfAlgebra.isReduced_of_charZero k G
   have hN := isNormal_reducedConnectedCenter_unipotentRadicalDefiningIdeal G
-  rw [Comodule.endOfPoint_ofNaturality, coe_centerPointsEquiv, coe_centerPointsEquiv,
+  rw [coe_centerPointsEquiv, coe_centerPointsEquiv,
     ← hN.mapDomain_conjPoints]
   congr 1
   symm
-  rw [eq_mapDomain_tensorPointsMulEquiv_iff, baseChangeLinearMapEquiv_centerAction,
+  rw [eq_mapDomain_tensorPointsMulEquiv_iff,
+    Comodule.baseChangeLinearMapEquiv_endOfPoint_dualOfNaturality, centerAction_apply,
     ← (eq_mapDomain_tensorPointsMulEquiv_iff G A x _).mp rfl,
     unipotentRadicalCenterConjLinearAut_apply G hN]
 
@@ -241,7 +212,7 @@ theorem exists_eq_conjugate_of_reducedConnectedCenter_sup_eq {J J' : HopfIdeal k
         (unipotentRadicalDefiningIdeal G).reducedConnectedCenter (CommAlgCat.of k k),
       J' = J.conjugate y := by
   obtain ⟨X, _, π, hπ, rfl⟩ := hJ.exists_kerOfSurjective_eq
-  let _ := Comodule.ofNaturality (rTensor_centerAction G π)
+  let _ := Comodule.dualOfNaturality (centerAction_mapValue G π)
   have hN : smoothUnipotentCommHopfAlgProperty k (quotient G (centerIdeal G)) :=
     HopfIdeal.smoothUnipotent_reducedConnectedCenter (geometricallyUnipotent_unipotentRadical G)
   exact HopfIdeal.exists_eq_conjugate_kerOfSurjective_of_vectorGroup (centerIdeal G) J' π hπ

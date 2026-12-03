@@ -45,6 +45,9 @@ ambient group.
   conjugate closed subgroups, with formulas in both directions.
 * `TauCeti.HopfIdeal.quotientConjugationIso`: the same isomorphism in the category of finite-type
   commutative Hopf algebras.
+* `TauCeti.HopfIdeal.comap_conjugate`: the image of a conjugate is a conjugate of the image.
+* `TauCeti.CommHopfAlgCat.isIso_comp_mkQuotient_conjugate`: if a homomorphism maps a closed subgroup
+  isomorphically onto its target, so does it map the conjugates of this subgroup.
 * `TauCeti.HopfIdeal.quotientPointConjugation`: conjugation by a normalizing point, restricted to
   the subgroup, as a bialgebra endomorphism of its coordinate algebra.
 * `TauCeti.CommHopfAlgCat.mapDomain_pointConjugation_mem_conjugate_iff`: the pointwise
@@ -378,6 +381,42 @@ theorem quotientConjugationIso_inv_apply (I J : HopfIdeal R H) (g : WithConv (H 
   (rfl)
 
 end HopfIdeal
+
+section Image
+
+open CategoryTheory _root_.CommHopfAlgCat
+
+/-- The image of a conjugate of a closed subgroup under a homomorphism `Spec K → Spec H` is the
+conjugate of its image by the image of the conjugating point. -/
+theorem HopfIdeal.comap_conjugate {k : Type u} [Field k] {H : Type v} {K : Type w} [CommRing H]
+    [HopfAlgebra k H] [CommRing K] [HopfAlgebra k K] (f : H →ₐc[k] K) (J : HopfIdeal k K)
+    (g : WithConv (K →ₐ[k] k)) :
+    (J.conjugate g).comap f = (J.comap f).conjugate (BialgHom.mapDomain f g) := by
+  ext x
+  rw [mem_comap, mem_conjugate, mem_conjugate, mem_comap]
+  exact iff_of_eq (congrArg (· ∈ J)
+    (DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain f g) x).symm)
+
+/-- If a homomorphism `Spec K → Spec H` maps the closed subgroup cut out by `J` isomorphically onto
+`Spec H`, it maps every conjugate of this subgroup isomorphically onto `Spec H`. In particular, a
+conjugate of a complement of a normal subgroup is a complement. -/
+theorem CommHopfAlgCat.isIso_comp_mkQuotient_conjugate {R : Type u} [CommRing R]
+    {H K : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) (J : HopfIdeal R K) [IsIso (f ≫ mkQuotient K J)]
+    (g : WithConv (K →ₐ[R] R)) : IsIso (f ≫ mkQuotient K (J.conjugate g)) := by
+  let e := _root_.CommHopfAlgCat.isoMk (J.quotientConjugationEquiv _ g rfl)
+  let c := _root_.CommHopfAlgCat.isoMk
+    (HopfAlgebra.pointConjugationBialgEquiv (BialgHom.mapDomain f.hom g))
+  have h : (f ≫ mkQuotient K (J.conjugate g)) ≫ e.hom = c.hom ≫ f ≫ mkQuotient K J := by
+    ext x
+    refine (J.quotientConjugationEquiv_mk _ g rfl (f.hom x)).trans
+      (congrArg (Ideal.Quotient.mk J.toIdeal) ?_)
+    exact (DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain f.hom g) x).symm.trans
+      (congrArg f.hom (DFunLike.congr_fun (HopfAlgebra.pointConjugationBialgEquiv_toAlgHom
+        (BialgHom.mapDomain f.hom g)) x).symm)
+  have : IsIso ((f ≫ mkQuotient K (J.conjugate g)) ≫ e.hom) := h ▸ inferInstance
+  exact IsIso.of_isIso_comp_right _ e.hom
+
+end Image
 
 namespace CommHopfAlgCat
 
