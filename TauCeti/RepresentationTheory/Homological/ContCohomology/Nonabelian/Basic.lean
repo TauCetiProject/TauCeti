@@ -50,7 +50,8 @@ restriction. Inflation, the other named instance, is in
   `a : A`; two cocycles are cohomologous exactly when one is a twist of the other
   (`TauCeti.NonabelianH1.Cocycle.equiv_iff_exists_twist_eq`).
 * `TauCeti.NonabelianH1.Cocycle.coboundary`: the cocycle `g ↦ u * (g • u)⁻¹`, obtained by
-  twisting the trivial cocycle by `u⁻¹`.
+  twisting the trivial cocycle by `u⁻¹`. Its class is the base point
+  (`TauCeti.NonabelianH1.mk_coboundary`).
 * `TauCeti.NonabelianH1 G A`: the pointed set `H¹(G, A)` of cohomology classes, with
   `TauCeti.NonabelianH1.mk` the class of a cocycle and `TauCeti.NonabelianH1.lift` the descent of
   functions of cocycles constant on classes.
@@ -220,7 +221,10 @@ def coboundary (u : A) : Cocycle G A :=
 /-- The value of the coboundary of `u` at `g` is `u * (g • u)⁻¹`. -/
 @[simp]
 theorem coboundary_apply (u : A) (g : G) : coboundary u g = u * (g • u)⁻¹ := by
-  simp only [coboundary, twist_apply, one_apply, inv_inv, mul_one, smul_inv']
+  calc
+    coboundary u g = (u⁻¹)⁻¹ * (1 : Cocycle G A) g * g • u⁻¹ := by
+      rw [coboundary, twist_apply]
+    _ = u * (g • u)⁻¹ := by simp only [one_apply, inv_inv, mul_one, smul_inv']
 
 /-- The crossed cocycle underlying a twist by `a` is the gauge by `a⁻¹`. -/
 @[simp]
@@ -314,6 +318,12 @@ theorem mk_eq_one_iff {f : Cocycle G A} : mk f = 1 ↔ ∃ a : A, ∀ g, f g = a
 theorem mk_twist [ContinuousMul A] [ContinuousSMul G A] (f : Cocycle G A) (a : A) :
     mk (f.twist a) = mk f :=
   (Quotient.sound (f.equiv_twist a)).symm
+
+/-- The continuous coboundary of `u` represents the base point of `NonabelianH1 G A`. -/
+@[simp]
+theorem mk_coboundary [ContinuousMul A] [ContinuousSMul G A] (u : A) :
+    mk (Cocycle.coboundary u : Cocycle G A) = 1 := by
+  rw [Cocycle.coboundary, mk_twist, mk_one]
 
 section Map
 
