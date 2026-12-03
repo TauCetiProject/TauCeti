@@ -171,7 +171,8 @@ theorem exists_norm_fourier_le_mul_one_add_norm_sq_rpow (hf : Integrable f) {C �
     have hh1 : ‖h‖ ≤ 1 :=
       hh ▸ Real.rpow_le_one_of_one_le_of_nonpos (by nlinarith) (by norm_num)
     have hhα : ‖h‖ ^ α ≤ (1 + ‖w‖ ^ 2) ^ (-α / 2) := by
-      rw [hh, ← Real.rpow_mul (by positivity), show -1 / 2 * α = -α / 2 by ring]
+      have hexp : -1 / 2 * α = -α / 2 := by ring
+      rw [hh, ← Real.rpow_mul (by positivity), hexp]
       exact Real.rpow_le_rpow_of_nonpos hw1 (by nlinarith) (by linarith)
     calc ‖𝓕 f w‖ ≤ 2⁻¹ * ∫ v, ‖f (v + h) - f v‖ :=
           hdef ▸ norm_fourier_le_integral_norm_half_period_translate_sub hf hw0

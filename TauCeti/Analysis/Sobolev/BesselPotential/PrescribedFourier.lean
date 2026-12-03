@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -145,14 +146,8 @@ theorem memSobolev_toL1_of_integral_norm_sub_le {s C α : ℝ} {f : E → ℂ} (
     (continuous_const.add (continuous_norm.pow 2)).rpow_const fun η ↦ Or.inl (hpos η).ne'
   -- The majorant `K ⟨η⟩ ^ (s - α)` is square integrable since `2 (α - s) > n`.
   have hg : MemLp (fun η : E ↦ K * (1 + ‖η‖ ^ 2) ^ ((s - α) / 2)) 2 volume := by
-    refine MemLp.const_mul ?_ K
-    refine (memLp_two_iff_integrable_sq (hcont _).aestronglyMeasurable).2 ?_
-    refine (integrable_rpow_neg_one_add_norm_sq hs).congr (.of_forall fun η ↦ ?_)
-    dsimp only
-    rw [← Real.rpow_mul_natCast (hpos η).le]
-    congr 1
-    push_cast
-    ring
+    have hexp : -(α - s) / 2 = (s - α) / 2 := by ring
+    simpa only [hexp] using (TauCeti.memLp_rpow_neg_one_add_norm_sq volume hs).const_mul K
   refine hg.of_le ((hcont _).aestronglyMeasurable.smul hf.continuous_fourier.aestronglyMeasurable)
     (.of_forall fun η ↦ ?_)
   rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (hpos η).le _)]

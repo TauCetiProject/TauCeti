@@ -46,6 +46,9 @@ Interval integrals of elementary functions in closed form or as series, continui
   `∫ x in a..b, |x - c|^r = ((c - a)^(r + 1) + (b - c)^(r + 1)) / (r + 1)`.
 * `TauCeti.integral_abs_abs_add_rpow_neg_sub_le`: for `0 ≤ a < 1`, the translate of `|x|^(-a)`
   by `h` differs from it by at most `4 |h|^(1 - a) / (1 - a)` in `L¹` of every interval.
+* `TauCeti.exists_integral_norm_rpow_neg_smul_add_sub_le`: for `0 ≤ a < 1` and a Lipschitz
+  compactly supported `χ`, `∫ ‖|x + h|^(-a) χ(x + h) - |x|^(-a) χ(x)‖ ≤ C |h|^(1 - a)` for
+  `|h| ≤ 1`.
 * `TauCeti.integral_sub_rpow_le_of_lt_neg_one`: `∫ x in a..b - c, (b - x)^r ≤ c^(r + 1) / -(r + 1)`
   for `r < -1`.
 * `TauCeti.integral_const_mul_rpow_le`: `∫ t in δ..1, c * t ^ T ≤ c / (T + 1)` for `T > -1`,
@@ -196,8 +199,6 @@ private theorem integral_zero_abs_abs_add_rpow_neg_sub_le {a h L : ℝ} (ha0 : 0
     ∫ x in (0 : ℝ)..L, |(|x + h| ^ (-a) - |x| ^ (-a))| ≤ h ^ (1 - a) / (1 - a) := by
   have hp : -1 < -a := by linarith
   have hg := intervalIntegrable_abs_rpow hp
-  have hgs : IntervalIntegrable (fun x ↦ |x + h| ^ (-a)) volume 0 L := by
-    simpa using (hg h (L + h)).comp_add_right h
   have hcongr : ∫ x in (0 : ℝ)..L, |(|x + h| ^ (-a) - |x| ^ (-a))| =
       ∫ x in (0 : ℝ)..L, (|x| ^ (-a) - |x + h| ^ (-a)) := by
     refine integral_congr_ae (.of_forall fun x hx ↦ ?_)
@@ -212,7 +213,8 @@ private theorem integral_zero_abs_abs_add_rpow_neg_sub_le {a h L : ℝ} (ha0 : 0
   have h0h := integral_abs_sub_rpow_of_le (r := -a) (c := 0) hp le_rfl hh
   simp only [sub_zero, sub_self, neg_add_eq_sub, Real.zero_rpow (by linarith : 1 - a ≠ 0),
     zero_add] at h0h
-  rw [hcongr, integral_sub (hg 0 L) hgs, integral_comp_add_right (fun x ↦ |x| ^ (-a)),
+  rw [hcongr, integral_sub (hg 0 L) (intervalIntegrable_abs_add_rpow hp h 0 L),
+    integral_comp_add_right (fun x ↦ |x| ^ (-a)),
     zero_add, ← integral_add_adjacent_intervals (hg 0 h) (hg h L),
     ← integral_add_adjacent_intervals (hg h L) (hg L (L + h)), h0h]
   linarith
@@ -225,21 +227,22 @@ private theorem integral_abs_abs_add_rpow_neg_sub_le_of_nonneg {a h L : ℝ} (ha
     ∫ x in -L - h..L, |(|x + h| ^ (-a) - |x| ^ (-a))| ≤ 4 * (h ^ (1 - a) / (1 - a)) := by
   have hp : -1 < -a := by linarith
   have hg := intervalIntegrable_abs_rpow hp
-  have hgs (u v : ℝ) : IntervalIntegrable (fun x ↦ |x + h| ^ (-a)) volume u v := by
-    simpa using (hg (u + h) (v + h)).comp_add_right h
-  have hF (u v : ℝ) :
-      IntervalIntegrable (fun x ↦ |(|x + h| ^ (-a) - |x| ^ (-a))|) volume u v :=
-    ((hgs u v).sub (hg u v)).abs
+  have hgs := intervalIntegrable_abs_add_rpow hp h
+  have hF := intervalIntegrable_abs_abs_add_rpow_sub hp h
   have h0L := integral_zero_abs_abs_add_rpow_neg_sub_le ha0 ha hh hL
   have hleft : ∫ x in -L - h..-h, |(|x + h| ^ (-a) - |x| ^ (-a))| =
       ∫ x in (0 : ℝ)..L, |(|x + h| ^ (-a) - |x| ^ (-a))| := by
+    -- The reflection `x ↦ -h - x` maps `[0, L]` onto `[-L - h, -h]` and swaps `|x|` with
+    -- `|x + h|`.
     have := integral_comp_sub_left (fun x ↦ |(|x + h| ^ (-a) - |x| ^ (-a))|) (a := 0) (b := L)
       (-h)
-    rw [show -h - L = -L - h by ring, sub_zero] at this
+    have hend : -h - L = -L - h := by ring
+    rw [hend, sub_zero] at this
     rw [← this]
     refine integral_congr fun x _ ↦ ?_
-    rw [show -h - x + h = -x by ring, abs_neg, show -h - x = -(x + h) by ring, abs_neg,
-      abs_sub_comm]
+    have hx₁ : -h - x + h = -x := by ring
+    have hx₂ : -h - x = -(x + h) := by ring
+    rw [hx₁, abs_neg, hx₂, abs_neg, abs_sub_comm]
   have h0h := integral_abs_sub_rpow_of_le (r := -a) (c := 0) hp (neg_nonpos.2 hh) hh
   simp only [sub_zero, zero_sub, neg_neg, neg_add_eq_sub] at h0h
   have hmid : ∫ x in -h..0, |(|x + h| ^ (-a) - |x| ^ (-a))| ≤ 2 * (h ^ (1 - a) / (1 - a)) := by
@@ -261,23 +264,27 @@ private theorem integral_abs_abs_add_rpow_neg_sub_le_of_nonneg {a h L : ℝ} (ha
 open MeasureTheory Set intervalIntegral in
 /-- **The `L¹` modulus of continuity of `|x| ^ (-a)`.** For `0 ≤ a < 1`, translating the power
 `|x| ^ (-a)` by `h` changes it by at most `4 |h| ^ (1 - a) / (1 - a)` in `L¹` of every interval:
-`∫_u^v | |x + h| ^ (-a) - |x| ^ (-a) | ≤ 4 |h| ^ (1 - a) / (1 - a)` for `u ≤ v`. -/
+`∫_u^v | |x + h| ^ (-a) - |x| ^ (-a) | ≤ 4 |h| ^ (1 - a) / (1 - a)`. -/
 theorem integral_abs_abs_add_rpow_neg_sub_le {a : ℝ} (ha0 : 0 ≤ a) (ha : a < 1) (h : ℝ)
-    {u v : ℝ} (huv : u ≤ v) :
+    {u v : ℝ} :
     ∫ x in u..v, |(|x + h| ^ (-a) - |x| ^ (-a))| ≤ 4 * |h| ^ (1 - a) / (1 - a) := by
-  have hg := intervalIntegrable_abs_rpow (by linarith : -1 < -a)
+  have hp : -1 < -a := by linarith
+  rcases le_total u v with huv | hvu
+  swap
+  · -- For `v ≤ u` the integral is `-∫_v^u` of a nonnegative function.
+    have h0 : 0 ≤ ∫ x in v..u, |(|x + h| ^ (-a) - |x| ^ (-a))| :=
+      integral_nonneg hvu fun x _ ↦ abs_nonneg _
+    have h1 : 0 ≤ 4 * |h| ^ (1 - a) / (1 - a) := div_nonneg (by positivity) (by linarith)
+    rw [integral_symm]
+    linarith
   -- For `h ≥ 0`, the interval `[u, v]` lies in `[-L - h, L]` for `L = max |u| |v|`.
   have hpos (h : ℝ) (hh : 0 ≤ h) (u v : ℝ) (huv : u ≤ v) :
       ∫ x in u..v, |(|x + h| ^ (-a) - |x| ^ (-a))| ≤ 4 * (h ^ (1 - a) / (1 - a)) := by
     have hL : 0 ≤ max |u| |v| := le_max_of_le_left (abs_nonneg u)
     have hu : -max |u| |v| - h ≤ u := by
       linarith [neg_abs_le u, le_max_left |u| |v|]
-    have hF : IntervalIntegrable (fun x ↦ |(|x + h| ^ (-a) - |x| ^ (-a))|) volume
-        (-max |u| |v| - h) (max |u| |v|) := by
-      refine (IntervalIntegrable.sub ?_ (hg _ _)).abs
-      simpa using (hg (-max |u| |v| - h + h) (max |u| |v| + h)).comp_add_right h
     exact (integral_mono_interval hu huv ((le_abs_self v).trans (le_max_right _ _))
-      (.of_forall fun x ↦ abs_nonneg _) hF).trans
+      (.of_forall fun x ↦ abs_nonneg _) (intervalIntegrable_abs_abs_add_rpow_sub hp h _ _)).trans
       (integral_abs_abs_add_rpow_neg_sub_le_of_nonneg ha0 ha hh hL)
   rw [mul_div_assoc]
   rcases le_total 0 h with hh | hh
@@ -289,6 +296,95 @@ theorem integral_abs_abs_add_rpow_neg_sub_le {a : ℝ} (ha0 : 0 ≤ a) (ha : a <
     rw [abs_of_nonpos hh]
     refine le_of_eq_of_le (integral_congr fun x _ ↦ ?_) this
     rw [add_neg_cancel_right, abs_sub_comm]
+
+open Set NNReal in
+/-- For a cutoff `χ` bounded by `M`, `K`-Lipschitz and vanishing outside `[-R, R]`, a nonnegative
+`g` and a shift `|h| ≤ 1`, `‖g (x + h) χ (x + h) - g x χ x‖` is at most
+`M |g (x + h) - g x| + K |h| g x` on `(-L, L]` for `L = |R| + 2`, and vanishes outside it. -/
+private theorem norm_smul_comp_add_sub_le_indicator {g : ℝ → ℝ} (hg : ∀ x, 0 ≤ g x)
+    {χ : ℝ → ℂ} {K : ℝ≥0} (hχ : LipschitzWith K χ) {M R : ℝ} (hM : ∀ x, ‖χ x‖ ≤ M)
+    (hzero : ∀ y, R < |y| → χ y = 0) {h : ℝ} (hh : |h| ≤ 1) (x : ℝ) :
+    ‖g (x + h) • χ (x + h) - g x • χ x‖ ≤ (Ioc (-(|R| + 2)) (|R| + 2)).indicator
+      (fun x ↦ M * |g (x + h) - g x| + K * |h| * g x) x := by
+  by_cases hx : x ∈ Ioc (-(|R| + 2)) (|R| + 2)
+  · -- Split the difference into the change of `g` and the change of `χ`.
+    have hsplit : g (x + h) • χ (x + h) - g x • χ x =
+        (g (x + h) - g x) • χ (x + h) + g x • (χ (x + h) - χ x) := by
+      rw [sub_smul, smul_sub]
+      abel
+    rw [indicator_of_mem hx, hsplit]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_of_nonneg (hg x), mul_comm M,
+      mul_comm (K * |h| : ℝ)]
+    gcongr
+    · exact hM _
+    · exact hg x
+    · simpa [dist_eq_norm, Real.norm_eq_abs] using hχ.dist_le_mul (x + h) x
+  · -- Outside `(-L, L]`, `|x| ≥ L` and `|x + h| ≥ L - 1`, both beyond `R`.
+    have hxL : |R| + 2 ≤ |x| := by
+      rw [mem_Ioc, not_and_or, not_lt, not_le] at hx
+      rcases hx with hx | hx
+      · rw [abs_of_neg (a := x) (by linarith [abs_nonneg R])]; linarith
+      · rw [abs_of_pos (a := x) (by linarith [abs_nonneg R])]; linarith
+    have hxh : |x| - |h| ≤ |x + h| := by
+      have := abs_sub_abs_le_abs_sub x (-h)
+      rwa [abs_neg, sub_neg_eq_add] at this
+    rw [indicator_of_notMem hx, hzero x (by linarith [le_abs_self R]),
+      hzero (x + h) (by linarith [le_abs_self R]), smul_zero, smul_zero, sub_zero, norm_zero]
+
+open MeasureTheory Set Metric NNReal in
+/-- **The `L¹` modulus of continuity of a cut-off power singularity on the line.** For `0 ≤ a < 1`
+and a Lipschitz compactly supported `χ`, translating `|x| ^ (-a) χ(x)` by `h`, `|h| ≤ 1`, changes
+it by at most `C |h| ^ (1 - a)` in `L¹`. -/
+theorem exists_integral_norm_rpow_neg_smul_add_sub_le {a : ℝ} (ha0 : 0 ≤ a) (ha : a < 1)
+    {χ : ℝ → ℂ} {K : ℝ≥0} (hχ : LipschitzWith K χ) (hχc : HasCompactSupport χ) :
+    ∃ C, ∀ h : ℝ, ‖h‖ ≤ 1 →
+      ∫ x, ‖‖x + h‖ ^ (-a) • χ (x + h) - ‖x‖ ^ (-a) • χ x‖ ≤ C * ‖h‖ ^ (1 - a) := by
+  obtain ⟨M, hM⟩ := hχ.continuous.bounded_above_of_compact_support hχc
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
+  obtain ⟨R, hR⟩ := hχc.isCompact.isBounded.subset_closedBall (0 : ℝ)
+  have hzero (y : ℝ) (hy : R < |y|) : χ y = 0 :=
+    image_eq_zero_of_notMem_tsupport fun hmem ↦ by
+      have := hR hmem
+      rw [mem_closedBall, dist_zero_right, Real.norm_eq_abs] at this
+      linarith
+  -- Both `χ (x + h)` and `χ x` vanish outside `(-L, L]`.
+  set L := |R| + 2
+  have hL : 0 < L := by positivity
+  have hp : -1 < -a := by linarith
+  have hg := intervalIntegrable_abs_rpow hp
+  have hint : ∫ x in -L..L, |x| ^ (-a) = 2 * L ^ (1 - a) / (1 - a) := by
+    have := integral_abs_sub_rpow_of_le (r := -a) (c := 0) (a := -L) (b := L) (by linarith)
+      (by linarith) hL.le
+    simp only [sub_zero] at this
+    rw [this]
+    simp only [zero_sub, neg_neg, neg_add_eq_sub]
+    ring
+  refine ⟨M * 4 / (1 - a) + K * (2 * L ^ (1 - a) / (1 - a)), fun h hh ↦ ?_⟩
+  simp only [Real.norm_eq_abs] at hh ⊢
+  have hA := intervalIntegrable_abs_abs_add_rpow_sub hp h (-L) L
+  have hB : IntervalIntegrable (fun x ↦ M * |(|x + h| ^ (-a) - |x| ^ (-a))| + K * |h| * |x| ^ (-a))
+      volume (-L) L :=
+    (hA.const_mul M).add ((hg _ _).const_mul _)
+  have hpt := norm_smul_comp_add_sub_le_indicator (g := fun x ↦ |x| ^ (-a))
+    (fun x ↦ Real.rpow_nonneg (abs_nonneg x) _) hχ hM hzero hh
+  have hh1 : |h| ≤ |h| ^ (1 - a) := Real.self_le_rpow_of_le_one (abs_nonneg h) hh (by linarith)
+  calc ∫ x, ‖|x + h| ^ (-a) • χ (x + h) - |x| ^ (-a) • χ x‖
+      ≤ ∫ x, (Ioc (-L) L).indicator
+          (fun x ↦ M * |(|x + h| ^ (-a) - |x| ^ (-a))| + K * |h| * |x| ^ (-a)) x :=
+        integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
+          ((integrable_indicator_iff measurableSet_Ioc).2 hB.1) (.of_forall fun x ↦ hpt x)
+    _ = M * (∫ x in -L..L, |(|x + h| ^ (-a) - |x| ^ (-a))|) +
+          K * |h| * ∫ x in -L..L, |x| ^ (-a) := by
+        rw [integral_indicator measurableSet_Ioc, ← intervalIntegral.integral_of_le (by linarith),
+          intervalIntegral.integral_add (hA.const_mul M) ((hg _ _).const_mul _),
+          intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+    _ ≤ M * (4 * |h| ^ (1 - a) / (1 - a)) + K * |h| ^ (1 - a) * (2 * L ^ (1 - a) / (1 - a)) := by
+        rw [hint]
+        have : 0 ≤ 2 * L ^ (1 - a) / (1 - a) := div_nonneg (by positivity) (by linarith)
+        gcongr
+        exact integral_abs_abs_add_rpow_neg_sub_le ha0 ha h
+    _ = (M * 4 / (1 - a) + K * (2 * L ^ (1 - a) / (1 - a))) * |h| ^ (1 - a) := by ring
 
 open MeasureTheory Set in
 /-- Away from the singularity, the weight `(b - x)^r` with `r < -1` has integral at most

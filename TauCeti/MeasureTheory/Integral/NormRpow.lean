@@ -92,6 +92,8 @@ at most `|x - Re e| ^ s`.
   dominated almost everywhere by `C ‖x - y‖ ^ s` is `Lʳ` for every finite `r` with `-d < s r`.
 * `Bornology.IsBounded.memLp_norm_inv_restrict`, `TauCeti.not_memLp_norm_inv_closedBall`:
   `‖x‖⁻¹` is `Lʳ` on bounded sets for `r < dim E`, and not near the origin for `r ≥ dim E`.
+* `TauCeti.not_memLp_norm_rpow_neg_smul`: if `χ = 1` near the origin, `‖x‖ ^ (-b) χ(x)` is not
+  `L^q` when `dim E ≤ b q`.
 * `Bornology.IsBounded.memLp_norm_rpow_restrict`,
   `Bornology.IsBounded.memLp_norm_rpow_restrict_iff`: `‖x‖ ^ s` is `Lᵖ` on a bounded
   neighbourhood of the origin exactly when `-d < s p`.
@@ -742,6 +744,28 @@ theorem not_memLp_norm_inv_closedBall [Nontrivial E] {ε : ℝ} (hε : 0 < ε) {
   simp only [← Real.rpow_neg_one] at h2
   exact lt_irrefl _ (((isBounded_closedBall.memLp_norm_rpow_restrict_iff
     (closedBall_mem_nhds 0 hε) (by simp)).1 h2).trans_eq (by simp))
+
+/-- A power singularity `‖x‖ ^ (-b)` with `b q ≥ dim E` is not in `L^q` near the origin: if
+`χ = 1` near `0`, the function `‖x‖ ^ (-b) χ(x)` is not in `L^q`. -/
+theorem not_memLp_norm_rpow_neg_smul [Nontrivial E] {b : ℝ} {q : ℝ≥0∞}
+    (hbq : Module.finrank ℝ E ≤ b * q.toReal) {χ : E → ℂ} (hχ : χ =ᶠ[𝓝 0] 1) :
+    ¬ MemLp (fun x : E ↦ ‖x‖ ^ (-b) • χ x) q mu := by
+  intro hmem
+  have hd : (0 : ℝ) < Module.finrank ℝ E := Nat.cast_pos.2 Module.finrank_pos
+  -- `q = ∞` would force `dim E ≤ 0`.
+  have hq : q ≠ ∞ := by
+    rintro rfl
+    rw [ENNReal.toReal_top, mul_zero] at hbq
+    linarith
+  obtain ⟨r, hr, hχr⟩ := Metric.eventually_nhds_iff_ball.1 hχ
+  -- On the ball where `χ = 1`, `‖f x‖ = ‖x‖ ^ (-b)`, which is `L^q` there only if
+  -- `-dim E < -b q`.
+  have h := (isBounded_ball.memLp_norm_rpow_restrict_iff (ball_mem_nhds (0 : E) hr) hq
+    (mu := mu) (s := -b)).1 <| (hmem.norm.restrict (ball 0 r)).ae_eq <|
+      (ae_restrict_mem measurableSet_ball).mono fun x hx ↦ by
+        rw [hχr x hx, Pi.one_apply, norm_smul, norm_one, mul_one, Real.norm_of_nonneg
+          (Real.rpow_nonneg (norm_nonneg x) _)]
+  linarith
 
 end Inverse
 
