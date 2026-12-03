@@ -60,6 +60,8 @@ So a definition of Lipschitz domains through cone conditions alone would accept 
   point.
 * `TauCeti.not_exists_isLipschitzChart_sqrtAbsCusp`, `TauCeti.not_isLipschitzDomain_sqrtAbsCusp`:
   no chart of the cusp is centred at the origin.
+* `TauCeti.closure_setOfPred_apply_fst_lt_snd`, `TauCeti.closure_setOfPred_snd_lt_apply_fst`: the
+  closures of the strict epigraph and hypograph of a continuous function.
 * `TauCeti.sqrtAbsCuspCompl`: the complement `{(s, t) | t < √|s|}` of the closed cusp, with
   `TauCeti.compl_closure_sqrtAbsCusp`, `TauCeti.closure_sqrtAbsCusp` and
   `TauCeti.closure_sqrtAbsCuspCompl`.
@@ -479,6 +481,34 @@ theorem not_isLipschitzDomainWith_slitUnitDisc (L : ℝ≥0) :
     ¬ slitUnitDisc.IsLipschitzDomainWith (E := ℝ) L := fun H =>
   not_isLipschitzDomain_slitUnitDisc H.isLipschitzDomain
 
+/-! ### Closures of strict epigraphs and hypographs -/
+
+/-- The closure of the strict epigraph `{(s, t) | f s < t}` of a continuous function `f` is the
+epigraph `{(s, t) | f s ≤ t}`. -/
+theorem closure_setOfPred_apply_fst_lt_snd {E : Type*} [SeminormedAddCommGroup E] {f : E → ℝ}
+    (hf : Continuous f) :
+    closure {x : WithLp 2 (E × ℝ) | f x.fst < x.snd} = {x | f x.fst ≤ x.snd} := by
+  refine Subset.antisymm (closure_lt_subset_le (by fun_prop) (by fun_prop))
+    fun x hx => Metric.mem_closure_iff.2 fun ε hε => ⟨x + WithLp.toLp 2 (0, ε / 2), ?_, ?_⟩
+  · simp only [mem_ofPred_eq, WithLp.add_fst, WithLp.add_snd, WithLp.toLp_fst,
+      WithLp.toLp_snd, add_zero]
+    linarith [mem_ofPred.1 hx, half_pos hε]
+  · rw [dist_self_add_right, WithLp.norm_toLp_snd, Real.norm_of_nonneg (half_pos hε).le]
+    exact half_lt_self hε
+
+/-- The closure of the strict hypograph `{(s, t) | t < f s}` of a continuous function `f` is the
+hypograph `{(s, t) | t ≤ f s}`. -/
+theorem closure_setOfPred_snd_lt_apply_fst {E : Type*} [SeminormedAddCommGroup E] {f : E → ℝ}
+    (hf : Continuous f) :
+    closure {x : WithLp 2 (E × ℝ) | x.snd < f x.fst} = {x | x.snd ≤ f x.fst} := by
+  refine Subset.antisymm (closure_lt_subset_le (by fun_prop) (by fun_prop))
+    fun x hx => Metric.mem_closure_iff.2 fun ε hε => ⟨x - WithLp.toLp 2 (0, ε / 2), ?_, ?_⟩
+  · simp only [mem_ofPred_eq, WithLp.sub_fst, WithLp.sub_snd, WithLp.toLp_fst,
+      WithLp.toLp_snd, sub_zero]
+    linarith [mem_ofPred.1 hx, half_pos hε]
+  · rw [dist_self_sub_right, WithLp.norm_toLp_snd, Real.norm_of_nonneg (half_pos hε).le]
+    exact half_lt_self hε
+
 /-! ### The square-root cusp -/
 
 /-- The cusp `{(s, t) | √|s| < t}` in the Euclidean plane. -/
@@ -575,15 +605,8 @@ theorem not_isLipschitzDomainWith_sqrtAbsCusp (L : ℝ≥0) :
 
 /-- The closure of the cusp is the region on or above the graph of `√|s|`. -/
 @[simp]
-theorem closure_sqrtAbsCusp : closure sqrtAbsCusp = {x | √|x.fst| ≤ x.snd} := by
-  refine Subset.antisymm (closure_minimal (fun _ hx => mem_ofPred.2 (mem_sqrtAbsCusp.1 hx).le)
-    (isClosed_le (by fun_prop) (by fun_prop))) fun x hx => Metric.mem_closure_iff.2 fun ε hε =>
-      ⟨x + WithLp.toLp 2 (0, ε / 2), ?_, ?_⟩
-  · simp only [mem_sqrtAbsCusp, WithLp.add_fst, WithLp.add_snd, WithLp.toLp_fst,
-      WithLp.toLp_snd, add_zero]
-    linarith [mem_ofPred.1 hx, half_pos hε]
-  · rw [dist_self_add_right, WithLp.norm_toLp_snd, Real.norm_of_nonneg (half_pos hε).le]
-    exact half_lt_self hε
+theorem closure_sqrtAbsCusp : closure sqrtAbsCusp = {x | √|x.fst| ≤ x.snd} :=
+  closure_setOfPred_apply_fst_lt_snd (f := fun s => √|s|) (by fun_prop)
 
 /-! ### The complement of the cusp -/
 
@@ -609,15 +632,8 @@ theorem compl_closure_sqrtAbsCusp : (closure sqrtAbsCusp)ᶜ = sqrtAbsCuspCompl 
 
 /-- The closure of the complement of the cusp is the region on or below the graph of `√|s|`. -/
 @[simp]
-theorem closure_sqrtAbsCuspCompl : closure sqrtAbsCuspCompl = {x | x.snd ≤ √|x.fst|} := by
-  refine Subset.antisymm (closure_minimal (fun _ hx => mem_ofPred.2 (mem_sqrtAbsCuspCompl.1 hx).le)
-    (isClosed_le (by fun_prop) (by fun_prop))) fun x hx => Metric.mem_closure_iff.2 fun ε hε =>
-      ⟨x - WithLp.toLp 2 (0, ε / 2), ?_, ?_⟩
-  · simp only [mem_sqrtAbsCuspCompl, WithLp.sub_fst, WithLp.sub_snd, WithLp.toLp_fst,
-      WithLp.toLp_snd, sub_zero]
-    linarith [mem_ofPred.1 hx, half_pos hε]
-  · rw [dist_self_sub_right, WithLp.norm_toLp_snd, Real.norm_of_nonneg (half_pos hε).le]
-    exact half_lt_self hε
+theorem closure_sqrtAbsCuspCompl : closure sqrtAbsCuspCompl = {x | x.snd ≤ √|x.fst|} :=
+  closure_setOfPred_snd_lt_apply_fst (f := fun s => √|s|) (by fun_prop)
 
 /-- The complement of the closure of `TauCeti.sqrtAbsCuspCompl` is the cusp. -/
 theorem compl_closure_sqrtAbsCuspCompl : (closure sqrtAbsCuspCompl)ᶜ = sqrtAbsCusp := by
