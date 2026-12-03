@@ -6,17 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
-
-import Mathlib.Tactic.Linarith
+public import TauCeti.Analysis.Normed.Group.FirmlyNonexpansive
 
 /-!
-# Firm nonexpansiveness
+# Firm nonexpansiveness in inner product spaces
 
-For use with resolvents, `firmlyNonexpansiveOn_iff_norm_sub_sq_le_inner` bounds the squared
-output distance, and `firmlyNonexpansiveOn_iff_inner_sub_sub_nonneg` expresses monotonicity of
-the relation with pairs `(T x, x - T x)`. The residual map has the same property by
-`firmlyNonexpansiveOn_sub_iff`, and `firmlyNonexpansiveOn_iff_lipschitzOnWith_reflection`
-characterizes it by nonexpansiveness of the reflection.
+For use with resolvents, `FirmlyNonexpansiveOn.iff_norm_sub_sq_le_re_inner` bounds the squared
+output distance, and `FirmlyNonexpansiveOn.iff_re_inner_sub_sub_nonneg` expresses monotonicity of
+the relation with pairs `(T x, x - T x)` using the real part of the inner product.
+`FirmlyNonexpansiveOn.iff_lipschitzOnWith_reflection` characterizes firm nonexpansiveness by
+nonexpansiveness of the reflection.
 -/
 
 public section
@@ -25,98 +24,59 @@ open scoped InnerProductSpace
 
 namespace TauCeti
 
-/-- A map `T` is firmly nonexpansive on `s` if the squared distances between its values
-and between the corresponding residuals sum to at most the squared input distance.
-See Bauschke–Combettes, Definition 4.1(i). -/
-def FirmlyNonexpansiveOn {E : Type*} [SeminormedAddCommGroup E] (T : E → E) (s : Set E) : Prop :=
-  ∀ x ∈ s, ∀ y ∈ s, ‖T x - T y‖ ^ 2 + ‖(x - T x) - (y - T y)‖ ^ 2 ≤ ‖x - y‖ ^ 2
-
-/-- Unpack firm nonexpansiveness on `s` as the squared-distance inequality for
-each pair of points in `s`. -/
-theorem firmlyNonexpansiveOn_iff_norm_sub_sq_add_le {E : Type*} [SeminormedAddCommGroup E]
-    {T : E → E} {s : Set E} :
-    FirmlyNonexpansiveOn T s ↔
-      ∀ x ∈ s, ∀ y ∈ s, ‖T x - T y‖ ^ 2 + ‖(x - T x) - (y - T y)‖ ^ 2 ≤ ‖x - y‖ ^ 2 :=
-  Iff.rfl
-
-/-- Firm nonexpansiveness is preserved under restriction of the domain. -/
-theorem FirmlyNonexpansiveOn.mono {E : Type*} [SeminormedAddCommGroup E]
-    {T : E → E} {s t : Set E} (h : FirmlyNonexpansiveOn T s) (hst : t ⊆ s) :
-    FirmlyNonexpansiveOn T t :=
-  fun x hx y hy ↦ h x (hst hx) y (hst hy)
-
-/-- The residual map is firmly nonexpansive exactly when the original map is. -/
-@[simp] theorem firmlyNonexpansiveOn_sub_iff {E : Type*} [SeminormedAddCommGroup E]
-    (T : E → E) (s : Set E) :
-    FirmlyNonexpansiveOn (fun x ↦ x - T x) s ↔ FirmlyNonexpansiveOn T s := by
-  simp only [firmlyNonexpansiveOn_iff_norm_sub_sq_add_le, sub_sub_cancel, add_comm]
-
-/-- Every firmly nonexpansive map is nonexpansive on the same set. -/
-theorem FirmlyNonexpansiveOn.lipschitzOnWith_one {E : Type*} [SeminormedAddCommGroup E]
-    {T : E → E} {s : Set E} (h : FirmlyNonexpansiveOn T s) : LipschitzOnWith 1 T s := by
-  rw [lipschitzOnWith_iff_dist_le_mul]
-  intro x hx y hy
-  simp only [NNReal.coe_one, one_mul, dist_eq_norm]
-  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-    (le_trans (le_add_of_nonneg_right (sq_nonneg _)) (h x hx y hy))
-
-variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
 /-- Firm nonexpansiveness on `s` is equivalent to bounding the squared output
-distance by the inner product of the input and output differences.
+distance by the real part of the inner product of the input and output differences.
 See Bauschke–Combettes, Proposition 4.4. -/
-theorem firmlyNonexpansiveOn_iff_norm_sub_sq_le_inner (T : E → E) (s : Set E) :
+theorem FirmlyNonexpansiveOn.iff_norm_sub_sq_le_re_inner (T : E → E) (s : Set E) :
     FirmlyNonexpansiveOn T s ↔
-      ∀ x ∈ s, ∀ y ∈ s, ‖T x - T y‖ ^ 2 ≤ ⟪x - y, T x - T y⟫_ℝ := by
-  rw [firmlyNonexpansiveOn_iff_norm_sub_sq_add_le]
+      ∀ x ∈ s, ∀ y ∈ s, ‖T x - T y‖ ^ 2 ≤ RCLike.re ⟪x - y, T x - T y⟫_𝕜 := by
+  rw [FirmlyNonexpansiveOn.iff_norm_sub_sq_add_le]
   refine forall_congr' fun x ↦ imp_congr_right fun _ ↦
     forall_congr' fun y ↦ imp_congr_right fun _ ↦ ?_
-  have hres : (x - T x) - (y - T y) = (x - y) - (T x - T y) :=
-    sub_sub_sub_comm _ _ _ _
-  rw [hres, norm_sub_sq_real (x - y) (T x - T y)]
+  rw [sub_sub_sub_comm x (T x) y (T y), norm_sub_sq (𝕜 := 𝕜) (x - y) (T x - T y)]
   constructor <;> intro h <;> linarith only [h]
 
 /-- Firm nonexpansiveness on `s` is equivalent to monotonicity of the relation
-`(T x, x - T x)` for `x ∈ s`: output and residual differences have nonnegative
-inner product. See Bauschke–Combettes, Proposition 4.4. -/
-theorem firmlyNonexpansiveOn_iff_inner_sub_sub_nonneg (T : E → E) (s : Set E) :
+`(T x, x - T x)` for `x ∈ s`: the real part of the inner product of output and residual
+differences is nonnegative. See Bauschke–Combettes, Proposition 4.4. -/
+theorem FirmlyNonexpansiveOn.iff_re_inner_sub_sub_nonneg (T : E → E) (s : Set E) :
     FirmlyNonexpansiveOn T s ↔
-      ∀ x ∈ s, ∀ y ∈ s, 0 ≤ ⟪T x - T y, (x - T x) - (y - T y)⟫_ℝ := by
-  rw [firmlyNonexpansiveOn_iff_norm_sub_sq_le_inner]
+      ∀ x ∈ s, ∀ y ∈ s, 0 ≤ RCLike.re ⟪T x - T y, (x - T x) - (y - T y)⟫_𝕜 := by
+  rw [FirmlyNonexpansiveOn.iff_norm_sub_sq_le_re_inner (𝕜 := 𝕜)]
   refine forall_congr' fun x ↦ imp_congr_right fun _ ↦
     forall_congr' fun y ↦ imp_congr_right fun _ ↦ ?_
-  have hres : (x - T x) - (y - T y) = (x - y) - (T x - T y) :=
-    sub_sub_sub_comm _ _ _ _
-  rw [hres, inner_sub_right (T x - T y) (x - y) (T x - T y), real_inner_self_eq_norm_sq,
-    real_inner_comm (x - y) (T x - T y), sub_nonneg]
+  rw [sub_sub_sub_comm x (T x) y (T y), inner_sub_right (T x - T y) (x - y) (T x - T y)]
+  rw [map_sub, inner_self_eq_norm_sq, inner_re_symm (𝕜 := 𝕜) (x - y) (T x - T y), sub_nonneg]
 
 /-- Firm nonexpansiveness bounds the squared output distance for each pair in the set. -/
-theorem FirmlyNonexpansiveOn.norm_sub_sq_le_inner {T : E → E} {s : Set E}
+theorem FirmlyNonexpansiveOn.norm_sub_sq_le_re_inner {T : E → E} {s : Set E}
     (h : FirmlyNonexpansiveOn T s) {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
-    ‖T x - T y‖ ^ 2 ≤ ⟪x - y, T x - T y⟫_ℝ :=
-  (firmlyNonexpansiveOn_iff_norm_sub_sq_le_inner T s).mp h x hx y hy
+    ‖T x - T y‖ ^ 2 ≤ RCLike.re ⟪x - y, T x - T y⟫_𝕜 :=
+  (FirmlyNonexpansiveOn.iff_norm_sub_sq_le_re_inner (𝕜 := 𝕜) T s).mp h x hx y hy
 
-/-- Firm nonexpansiveness gives a nonnegative pairing of output and residual differences. -/
-theorem FirmlyNonexpansiveOn.inner_sub_sub_nonneg {T : E → E} {s : Set E}
+/-- Firm nonexpansiveness gives a nonnegative real pairing of output and residual differences. -/
+theorem FirmlyNonexpansiveOn.re_inner_sub_sub_nonneg {T : E → E} {s : Set E}
     (h : FirmlyNonexpansiveOn T s) {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
-    0 ≤ ⟪T x - T y, (x - T x) - (y - T y)⟫_ℝ :=
-  (firmlyNonexpansiveOn_iff_inner_sub_sub_nonneg T s).mp h x hx y hy
+    0 ≤ RCLike.re ⟪T x - T y, (x - T x) - (y - T y)⟫_𝕜 :=
+  (FirmlyNonexpansiveOn.iff_re_inner_sub_sub_nonneg (𝕜 := 𝕜) T s).mp h x hx y hy
 
 /-- A map is firmly nonexpansive on a set exactly when its reflection is nonexpansive there.
 See Bauschke–Combettes, Proposition 4.4. -/
-theorem firmlyNonexpansiveOn_iff_lipschitzOnWith_reflection (T : E → E) (s : Set E) :
-    FirmlyNonexpansiveOn T s ↔ LipschitzOnWith 1 (fun x ↦ (2 : ℝ) • T x - x) s := by
-  rw [firmlyNonexpansiveOn_iff_inner_sub_sub_nonneg, lipschitzOnWith_iff_dist_le_mul]
+theorem FirmlyNonexpansiveOn.iff_lipschitzOnWith_reflection (T : E → E) (s : Set E) :
+    FirmlyNonexpansiveOn T s ↔ LipschitzOnWith 1 (fun x ↦ (2 : 𝕜) • T x - x) s := by
+  rw [FirmlyNonexpansiveOn.iff_re_inner_sub_sub_nonneg (𝕜 := 𝕜), lipschitzOnWith_iff_dist_le_mul]
   refine forall_congr' fun x ↦ imp_congr_right fun _ ↦
     forall_congr' fun y ↦ imp_congr_right fun _ ↦ ?_
   simp only [NNReal.coe_one, one_mul, dist_eq_norm]
   have hsum : (T x - T y) + ((x - T x) - (y - T y)) = x - y := by abel
-  have hdiff : (2 : ℝ) • T x - x - ((2 : ℝ) • T y - y) =
+  have hdiff : (2 : 𝕜) • T x - x - ((2 : 𝕜) • T y - y) =
       (T x - T y) - ((x - T x) - (y - T y)) := by
     simp only [two_smul]
     abel
-  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), hdiff, ← hsum,
-    norm_sub_sq_real, norm_add_sq_real]
-  constructor <;> intro h <;> linarith only [h]
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), hdiff, ← hsum]
+  rw [re_inner_eq_norm_add_mul_self_sub_norm_sub_mul_self_div_four (𝕜 := 𝕜), ← sq, ← sq]
+  rw [le_div_iff₀ (by norm_num : (0 : ℝ) < 4), zero_mul, sub_nonneg]
 
 end TauCeti
