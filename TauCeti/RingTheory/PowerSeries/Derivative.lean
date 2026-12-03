@@ -395,23 +395,29 @@ noncomputable def signedUnitDerivCoeff (n : ℕ) (u : R⟦X⟧ˣ) : R :=
 
 /-- `signedUnitDerivCoeff` is the coefficient of `u′ * u⁻¹` multiplied by the sign
 `(-1) ^ n`. -/
-@[simp]
-theorem signedUnitDerivCoeff_apply (n : ℕ) (u : R⟦X⟧ˣ) :
+theorem signedUnitDerivCoeff_def (n : ℕ) (u : R⟦X⟧ˣ) :
     signedUnitDerivCoeff n u = (-1) ^ n * coeff n (d⁄dX (u : R⟦X⟧) * (↑u⁻¹ : R⟦X⟧)) := by
   rw [signedUnitDerivCoeff]
 
 /-- `signedUnitDerivCoeff` is the signed successor coefficient of `xLogDeriv`, allowing the
 coefficient and logarithmic-derivative APIs to be used interchangeably. -/
 theorem signedUnitDerivCoeff_eq_xLogDeriv (n : ℕ) (u : R⟦X⟧ˣ) :
-    (-1) ^ n * coeff (n + 1) (xLogDeriv u).toAdd = signedUnitDerivCoeff n u := by
-  rw [toAdd_xLogDeriv, mul_assoc, coeff_succ_X_mul, signedUnitDerivCoeff_apply]
+    signedUnitDerivCoeff n u = (-1) ^ n * coeff (n + 1) (xLogDeriv u).toAdd := by
+  rw [toAdd_xLogDeriv, mul_assoc, coeff_succ_X_mul, signedUnitDerivCoeff_def]
 
 /-- The signed logarithmic-derivative coefficients `signedUnitDerivCoeff` turn products of
 unit power series over a commutative ring into sums. -/
+@[simp]
 theorem signedUnitDerivCoeff_mul (n : ℕ) (u v : R⟦X⟧ˣ) :
     signedUnitDerivCoeff n (u * v) = signedUnitDerivCoeff n u + signedUnitDerivCoeff n v := by
-  rw [← signedUnitDerivCoeff_eq_xLogDeriv, map_mul, toAdd_mul]
-  rw [map_add, mul_add, signedUnitDerivCoeff_eq_xLogDeriv, signedUnitDerivCoeff_eq_xLogDeriv]
+  rw [signedUnitDerivCoeff_eq_xLogDeriv, map_mul, toAdd_mul]
+  rw [map_add, mul_add, ← signedUnitDerivCoeff_eq_xLogDeriv, ← signedUnitDerivCoeff_eq_xLogDeriv]
+
+/-- The signed logarithmic-derivative coefficient of the identity unit is zero. -/
+@[simp]
+theorem signedUnitDerivCoeff_one (n : ℕ) : signedUnitDerivCoeff n (1 : R⟦X⟧ˣ) = 0 := by
+  rw [signedUnitDerivCoeff_eq_xLogDeriv]
+  simp
 
 /-- Over a commutative ring with unique division by positive integers, a formal power series `P`
 solving `u * d⁄dX P = w * P`, where `constantCoeff u` is not a zero divisor, is uniquely
