@@ -6,22 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Conjugate block embeddings of products of general linear groups
 
 A family of changes of basis identifies the smaller general linear groups with their
 block images, even when the changes of basis vary independently across the factors.
+A block diagonal matrix comes from a subring exactly when both blocks do.
 -/
 
 public section
 
-open TauCeti Matrix
+open Matrix
 
-namespace Matrix.GeneralLinearGroup
+namespace TauCeti
 
 variable {ι κ σ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-  {A : σ → Type*} [∀ i, CommRing (A i)]
+  {A : σ → Type*} [∀ i, Ring (A i)]
 
 /-- Insert the identity block and express the resulting matrix in the given basis at each
 coordinate of a product of general linear groups. -/
@@ -44,4 +46,21 @@ theorem piConjBlockHom_injective (d : ∀ i, GL (ι ⊕ κ) (A i)) :
   simp only [piConjBlockHom_apply, mul_right_cancel_iff, mul_left_cancel_iff] at hxy
   exact congrArg Prod.fst (fromBlocksGL_injective hxy)
 
-end Matrix.GeneralLinearGroup
+/-- A block diagonal invertible matrix comes from a subring exactly when both of its
+invertible blocks come from that subring. -/
+theorem fromBlocksGL_mem_range_map_subtype_iff {S : Type*} [CommRing S]
+    (s : Subring S) {x : GL ι S} {y : GL κ S} :
+    fromBlocksGL (x, y) ∈ (GeneralLinearGroup.map s.subtype).range ↔
+      x ∈ (GeneralLinearGroup.map s.subtype).range ∧
+        y ∈ (GeneralLinearGroup.map s.subtype).range := by
+  constructor
+  · intro h
+    rw [GeneralLinearGroup.mem_range_map_subtype_iff] at h ⊢
+    rw [GeneralLinearGroup.mem_range_map_subtype_iff]
+    simp only [← map_inv fromBlocksGL, Prod.inv_mk, coe_fromBlocksGL] at h
+    exact ⟨⟨fun i j ↦ h.1 (.inl i) (.inl j), fun i j ↦ h.2 (.inl i) (.inl j)⟩,
+      ⟨fun i j ↦ h.1 (.inr i) (.inr j), fun i j ↦ h.2 (.inr i) (.inr j)⟩⟩
+  · rintro ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
+    exact ⟨fromBlocksGL (u, v), by rw [RingHom.map_fromBlocksGL, hu, hv]⟩
+
+end TauCeti

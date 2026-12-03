@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Conjugate
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalGL
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -28,10 +28,10 @@ and `New.Filling.relIndex_sourceLevel` in `New/Spanning/Unfolding/ReducedGroups.
 
 public noncomputable section
 
-open IsDedekindDomain Matrix NumberField IsLocalRing TauCeti
+open IsDedekindDomain Matrix NumberField IsLocalRing
 open scoped NumberField.AdeleRing
 
-namespace Matrix.GeneralLinearGroup
+namespace TauCeti
 
 variable {ι κ σ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
@@ -80,16 +80,9 @@ private theorem exists_localBlock_of_mem_gluedBlockIntegralSubgroup
     simp only [map_mul, map_inv, f, gᵥ, hc, map_subtype_map_integralProj, ← ha,
       RingHom.map_fromBlocksGL, map_one, finiteAdelicUnitaryGroup.proj_eq_map, aᵥ]
     group
-  have hentry (b : GL ι (v.adicCompletion E)) (A : GL (ι ⊕ κ) (v.adicCompletionIntegers E))
-      (h : f A = fromBlocksGL (b, 1)) (j k : ι) : b.val j k ∈ v.adicCompletionIntegers E := by
-    have he' : (A.val (.inl j) (.inl k) : v.adicCompletion E) = b.val j k := by
-      simpa [f, GeneralLinearGroup.map_apply] using
-        congrArg (fun M : GL (ι ⊕ κ) (v.adicCompletion E) ↦ M.val (.inl j) (.inl k)) h
-    exact he' ▸ (A.val (.inl j) (.inl k)).property
-  obtain ⟨t, ht⟩ : aᵥ ∈ (GeneralLinearGroup.map (v.adicCompletionIntegers E).subtype).range := by
-    apply (GeneralLinearGroup.mem_range_map_subtype_iff (v.adicCompletionIntegers E).toSubring).mpr
-    refine ⟨hentry _ _ he, hentry _ ((c * gᵥ * c⁻¹)⁻¹) ?_⟩
-    rw [map_inv, he, ← map_inv fromBlocksGL, Prod.inv_mk, inv_one]
+  obtain ⟨t, ht⟩ : aᵥ ∈ (GeneralLinearGroup.map (v.adicCompletionIntegers E).subtype).range :=
+    ((fromBlocksGL_mem_range_map_subtype_iff (v.adicCompletionIntegers E).toSubring).mp
+      ⟨c * gᵥ * c⁻¹, he⟩).1
   have heq : c * gᵥ * c⁻¹ = fromBlocksGL (t, 1) := by
     apply GeneralLinearGroup.map_injective (v.adicCompletionIntegers E).subtype_injective
     simpa [f, RingHom.map_fromBlocksGL, ht] using he
@@ -112,8 +105,9 @@ private theorem conjugated_block_mem_integralGL_of_supported
   intro v
   have hdiag : fromBlocksGL (finiteAdelicUnitaryGroup.proj E ι v a, (1 : GL κ _)) ∈
       (GeneralLinearGroup.map (v.adicCompletionIntegers E).subtype).range := by
-    exact ⟨fromBlocksGL (integralAdelicUnitaryGroup.integralProj E ι v a, 1), by
-      rw [RingHom.map_fromBlocksGL, map_one, integralAdelicUnitaryGroup.map_subtype_integralProj]⟩
+    exact (fromBlocksGL_mem_range_map_subtype_iff (v.adicCompletionIntegers E).toSubring).mpr
+      ⟨⟨integralAdelicUnitaryGroup.integralProj E ι v a,
+        integralAdelicUnitaryGroup.map_subtype_integralProj v a⟩, one_mem _⟩
   simp only [map_mul, map_inv, RingHom.map_fromBlocksGL, map_one,
     ← finiteAdelicUnitaryGroup.proj_eq_map]
   by_cases hv : v ∈ S
@@ -133,18 +127,16 @@ theorem map_gluedBlockIntegralSubgroup_eq_range
       GeneralLinearGroup.map (proj E (w i)) C)
     (hc' : ∀ i, GeneralLinearGroup.map (proj E (w i).conjPlace) C ∈
       (GeneralLinearGroup.map ((w i).conjPlace.adicCompletionIntegers E).subtype).range) :
-    let red := MonoidHom.pi fun i ↦ GeneralLinearGroup.map
-      ((residue ((w i).adicCompletionIntegers E)).comp (integralProj E (w i)))
-    let d (i : σ) := GeneralLinearGroup.map (residue ((w i).adicCompletionIntegers E)) (c i)
-    (gluedBlockIntegralSubgroup C).map red = (piConjBlockHom d).range := by
+    (gluedBlockIntegralSubgroup C).map (integralGLResiduePi E (ι ⊕ κ) w) =
+      (piConjBlockHom fun i ↦ GeneralLinearGroup.map (residue ((w i).adicCompletionIntegers E))
+        (c i)).range := by
   classical
-  dsimp only
   refine le_antisymm ?_ ?_
   · rintro y ⟨g, hg, rfl⟩
     choose t ht using fun i ↦ exists_localBlock_of_mem_gluedBlockIntegralSubgroup hg (w i)
       (c i) (hc i)
     refine ⟨fun i ↦ GeneralLinearGroup.map (residue _) (t i), funext fun i ↦ ?_⟩
-    simp [GeneralLinearGroup.map_comp, MonoidHom.comp_apply, ht, RingHom.map_fromBlocksGL]
+    simp [ht, RingHom.map_fromBlocksGL]
   · rintro y ⟨x, rfl⟩
     obtain ⟨a, hs, ha⟩ := integralAdelicUnitaryGroup.exists_mem_supportedOn_residuePi_eq hw hconj x
     obtain ⟨g, hg⟩ := conjugated_block_mem_integralGL_of_supported C a hs (by
@@ -163,7 +155,7 @@ theorem map_gluedBlockIntegralSubgroup_eq_range
         (integralAdelicUnitaryGroup.integralProj E ι (w i) a) = x i := by
       simpa only [integralAdelicUnitaryGroup.residuePi_apply,
         integralAdelicUnitaryGroup.residueProj_apply] using congrFun ha i
-    simp [GeneralLinearGroup.map_comp, MonoidHom.comp_apply, hi, RingHom.map_fromBlocksGL, hx]
+    simp [hi, RingHom.map_fromBlocksGL, hx]
 
 /-- The index of the principal residue condition in the integral block subgroup equals
 the order of the product of the smaller general linear groups. -/
@@ -175,12 +167,9 @@ theorem relIndex_ker_gluedBlockIntegralSubgroup
       GeneralLinearGroup.map (proj E (w i)) C)
     (hc' : ∀ i, GeneralLinearGroup.map (proj E (w i).conjPlace) C ∈
       (GeneralLinearGroup.map ((w i).conjPlace.adicCompletionIntegers E).subtype).range) :
-    let red := MonoidHom.pi fun i ↦ GeneralLinearGroup.map
-      ((residue ((w i).adicCompletionIntegers E)).comp (integralProj E (w i)))
-    red.ker.relIndex (gluedBlockIntegralSubgroup C) =
+    (integralGLResiduePi E (ι ⊕ κ) w).ker.relIndex (gluedBlockIntegralSubgroup C) =
       Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) := by
-  dsimp only
   rw [Subgroup.relIndex_ker, map_gluedBlockIntegralSubgroup_eq_range C hw hconj c hc hc']
   exact Nat.card_congr (MonoidHom.ofInjective (piConjBlockHom_injective _)).symm.toEquiv
 
-end Matrix.GeneralLinearGroup
+end TauCeti
