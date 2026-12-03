@@ -69,6 +69,10 @@ theorem orderOf_toRingEquiv (σ : A ≃ₐ[R] A) : orderOf (σ : A ≃+* A) = or
       (fun _ _ h ↦ AlgEquiv.toRingEquiv_injective (by
         simpa only [MulSemiringAction.toRingEquiv_algEquiv] using h)) σ
 
+/-- Iterating an algebra automorphism by its group-theoretic order gives the identity. -/
+theorem iterate_orderOf_eq_id (σ : A ≃ₐ[R] A) : (σ : A → A)^[orderOf σ] = id :=
+  (AlgEquiv.coe_pow σ _).symm.trans (congrArg DFunLike.coe (pow_orderOf_eq_one σ))
+
 /-- If an algebra `B` has no nontrivial automorphisms, then there is at most one isomorphism from
 any algebra onto `B`. -/
 theorem subsingleton_of_subsingleton_aut {B : Type*} [Semiring B] [Algebra R B]

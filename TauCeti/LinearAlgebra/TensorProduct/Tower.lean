@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.LinearAlgebra.TensorProduct.Lift
+import Mathlib.LinearAlgebra.TensorProduct.Associator
 
 /-!
 # Scalar extension along algebra maps
@@ -360,6 +362,27 @@ theorem AddMonoidHom.apply_liftBaseChangeSemilinear (f : X →+ V) (σ : S →+*
   LinearMap.apply_liftBaseChangeSemilinear _ F φ hF z
 
 end AddMonoidHomSemilinear
+
+/-- When the coefficient homomorphism `F → K` is surjective, restricting a linear map
+to `F` does not affect injectivity of its scalar extension to `E`. -/
+theorem LinearMap.injective_liftBaseChange_restrictScalars_iff {F K E D W : Type*}
+    [CommSemiring F] [CommSemiring K] [CommSemiring E] [Algebra F K] [Algebra F E]
+    [Algebra K E] [IsScalarTower F K E] [AddCommMonoid D] [Module F D] [Module K D]
+    [IsScalarTower F K D] [AddCommMonoid W] [Module F W] [Module K W] [Module E W]
+    [IsScalarTower F K W] [IsScalarTower F E W] [IsScalarTower K E W]
+    (l : D →ₗ[K] W) (hq : Function.Surjective (algebraMap F K)) :
+    Function.Injective ((l.restrictScalars F).liftBaseChange E) ↔
+      Function.Injective (l.liftBaseChange E) := by
+  have : TensorProduct.CompatibleSMul F K E D := .of_algebraMap_surjective E D hq
+  let e := equivOfCompatibleSMul F K E E D
+  let i := (l.restrictScalars F).liftBaseChange E
+  have he : i.comp e.toLinearMap = l.liftBaseChange E := by
+    apply AlgebraTensorModule.ext
+    intro a x
+    exact (congrArg i (mapOfCompatibleSMul_tmul F K E E D a x)).trans
+      (LinearMap.liftBaseChange_tmul ..)
+  rw [← he, LinearMap.coe_comp]
+  exact (Function.Injective.of_comp_iff' i e.bijective).symm
 
 namespace TauCeti
 
