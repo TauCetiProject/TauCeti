@@ -212,26 +212,11 @@ theorem mem_adeleSchwartzBruhat_iff {f : 𝔸[K] → ℂ} :
       (∀ j, IsLocallyConstant (g j)) ∧ (∀ j, HasCompactSupport (g j)) ∧
         f = ∑ j, adeleTensor K (φ j) (g j) := by
   refine ⟨fun hf ↦ ?_, ?_⟩
-  · induction hf using adeleSchwartzBruhat_induction with
-    | tensor φ L a hL =>
-      exact ⟨1, fun _ ↦ φ, fun _ x ↦ (L : Set 𝔸f).indicator 1 (x - a),
-        fun _ ↦ L.isLocallyConstant_indicator_sub a, fun _ ↦ hL.hasCompactSupport_indicator_sub 1 a,
-        by simp⟩
-    | zero => exact ⟨0, Fin.elim0, Fin.elim0, fun j ↦ j.elim0, fun j ↦ j.elim0, by simp⟩
-    | add f f' _ _ hf hf' =>
-      obtain ⟨n, φ, g, hg, hgc, rfl⟩ := hf
-      obtain ⟨m, φ', g', hg', hgc', rfl⟩ := hf'
-      refine ⟨n + m, Fin.append φ φ', Fin.append g g', fun j ↦ ?_, fun j ↦ ?_, ?_⟩
-      · exact Fin.addCases (motive := fun j ↦ IsLocallyConstant (Fin.append g g' j))
-          (fun j ↦ by simpa using hg j) (fun j ↦ by simpa using hg' j) j
-      · exact Fin.addCases (motive := fun j ↦ HasCompactSupport (Fin.append g g' j))
-          (fun j ↦ by simpa using hgc j) (fun j ↦ by simpa using hgc' j) j
-      · simp [Fin.sum_univ_add]
-    | smul c f _ hf =>
-      obtain ⟨n, φ, g, hg, hgc, rfl⟩ := hf
-      refine ⟨n, c • φ, g, hg, hgc, ?_⟩
-      ext x
-      simp [Finset.mul_sum, mul_assoc]
+  · obtain ⟨n, c, t, rfl⟩ := Submodule.mem_span_set'.mp (adeleSchwartzBruhat_eq_span (K := K) ▸ hf)
+    choose φ g hg hgc ht using fun j ↦ (t j).property
+    refine ⟨n, fun j ↦ c j • φ j, g, hg, hgc, ?_⟩
+    ext x
+    simp [ht, mul_assoc]
   · rintro ⟨n, φ, g, hg, hgc, rfl⟩
     exact sum_mem fun j _ ↦ adeleTensor_mem_adeleSchwartzBruhat (φ j) (hg j) (hgc j)
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
 public import Mathlib.Analysis.Normed.Operator.Prod
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+public import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 import Mathlib.Data.Fintype.Option
 
@@ -163,15 +164,6 @@ theorem lineDerivOp_prodSMul (ψ : 𝓢(D, 𝕜)) (u : 𝓢(E, F)) (s : D) (a : 
 
 /-! ### Products over a finite type -/
 
-/-- The continuous linear equivalence `(Option ι → E) ≃ E × (ι → E)` splitting off the coordinate
-`none`. -/
-private def piOptionEquivProd (ι : Type*) : (Option ι → E) ≃L[ℝ] E × (ι → E) :=
-  { LinearEquiv.piOptionEquivProd (R := ℝ) (M := fun _ ↦ E) with
-    continuous_toFun := (continuous_apply none).prodMk (continuous_pi fun _ ↦ continuous_apply _)
-    continuous_invFun := continuous_pi fun
-      | none => continuous_fst
-      | some i => (continuous_apply i).comp continuous_snd }
-
 /-- For a finite type `ι`, `u ↦ ∏ᵢ φ i (u i)` is a Schwartz function on `ι → E`: induction on `ι`,
 splitting off one coordinate with `prodSMul`. -/
 private theorem exists_apply_eq_prod (ι : Type*) [Finite ι] :
@@ -193,10 +185,12 @@ private theorem exists_apply_eq_prod (ι : Type*) [Finite ι] :
   · intro α _ h inst φ
     obtain rfl := Subsingleton.elim inst instFintypeOption
     obtain ⟨ψ, hψ⟩ := h fun i ↦ φ (some i)
-    refine ⟨compCLMOfContinuousLinearEquiv ℝ (piOptionEquivProd α) (prodSMul (φ none) ψ),
-      fun u ↦ ?_⟩
-    rw [compCLMOfContinuousLinearEquiv_apply, Function.comp_apply, prodSMul_apply,
-      Fintype.prod_option, smul_eq_mul]
+    refine ⟨compCLMOfContinuousLinearEquiv ℝ
+      (ContinuousLinearEquiv.piOptionEquivProd ℝ (M := fun _ : Option α ↦ E))
+      (prodSMul (φ none) ψ), fun u ↦ ?_⟩
+    rw [compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
+      ContinuousLinearEquiv.piOptionEquivProd_apply, prodSMul_apply, Fintype.prod_option,
+      smul_eq_mul]
     exact congrArg (φ none (u none) * ·) (hψ _)
 
 variable {ι : Type*} [Fintype ι]
