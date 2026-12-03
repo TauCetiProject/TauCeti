@@ -668,6 +668,15 @@ theorem ext {f g : FormalGroupIso F G} (h : f.toHom = g.toHom) : f = g := by
   cases hinv
   rfl
 
+/-- Isomorphisms with equal endpoints are equal when their forward power series agree. -/
+theorem cast_eq_of_toPowerSeries_eq {F G F' G' : FormalGroup R}
+    (hF : F = F') (hG : G = G') (e : FormalGroupIso F G) (e' : FormalGroupIso F' G')
+    (he : e.toHom.toPowerSeries = e'.toHom.toPowerSeries) :
+    cast (congrArg₂ FormalGroupIso hF hG) e = e' := by
+  subst F'
+  subst G'
+  exact FormalGroupIso.ext (FormalGroupHom.ext he)
+
 /-- A strict isomorphism has linear coefficient one. -/
 class IsStrict (f : FormalGroupIso F G) : Prop where
   /-- The forward coordinate is tangent to the identity. -/

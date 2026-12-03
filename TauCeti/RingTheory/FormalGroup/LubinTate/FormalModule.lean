@@ -66,6 +66,8 @@ interpolate the sum of the three variables.
 * `TauCeti.IsLubinTateSeries.map_formalModuleHom_toPowerSeries`: the construction commutes with
   base change along `φ : O → O'`, when `φ π` is a uniformizer of `O'` and the image of `f` is
   Lubin–Tate for it.
+* `TauCeti.IsLubinTateSeries.map_formalGroupIso`: the coordinate isomorphism `[u]_(f, g)`
+  commutes with the same base change, including the strict comparison for `u = 1`.
 * `TauCeti.IsLubinTatePolynomial.formalModule_act_uniformizer_pow`: for a Lubin–Tate polynomial
   `f`, multiplication by `π ^ k` is the `k`-th iterate of `f`.
 
@@ -450,6 +452,27 @@ theorem map_formalModule_act (a : O) :
       ((hf'.formalModule hπ').act (φ a)).toPowerSeries := by
   simpa only [formalModuleHom_self_toFormalGroupHom] using
     hf.map_formalModuleHom_toPowerSeries hf hπ φ hf' hπ' a
+
+include hg in
+/-- The comparison `[u]_(f, g)` of Lubin–Tate laws commutes with coefficient base change along `φ`
+when `φ π` is a uniformizer and `f.map φ` is Lubin–Tate for it. In particular this applies to
+the strict comparison at `u = 1`. -/
+theorem map_formalGroupIso (u : Oˣ) :
+    cast (congrArg₂ FormalGroupIso
+      (hg.map_formalGroup hπ φ (hg.map φ hf hf' (hφ :=
+        TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map φ hπ hπ'.not_isUnit)) hπ')
+      (hf.map_formalGroup hπ φ hf' hπ')) ((hf.formalGroupIso hg hπ u).map φ) =
+      hf'.formalGroupIso (hg.map φ hf hf' (hφ :=
+        TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map φ hπ hπ'.not_isUnit))
+        hπ' (Units.map φ u) := by
+  have hg' : IsLubinTateSeries (φ π) (Nat.card (ResidueField O')) (g.map φ) :=
+    hg.map φ hf hf' (hφ :=
+      TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map φ hπ hπ'.not_isUnit)
+  apply FormalGroupIso.cast_eq_of_toPowerSeries_eq
+    (hg.map_formalGroup hπ φ hg' hπ') (hf.map_formalGroup hπ φ hf' hπ')
+  simp only [FormalGroupIso.map_toHom, formalGroupIso_toHom, FormalGroupHom.map_toPowerSeries,
+    Units.coe_map]
+  exact hf.map_formalModuleHom_toPowerSeries hg hπ φ hf' hπ' (u : O)
 
 end BaseChange
 
