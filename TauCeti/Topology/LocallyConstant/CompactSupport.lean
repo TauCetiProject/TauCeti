@@ -12,6 +12,8 @@ public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.LocallyConstant.Fiber
 public import TauCeti.Topology.Sets.CompactOpens
+import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Algebra.Module.Submodule.Range
 
 /-!
 # Locally constant functions with compact support

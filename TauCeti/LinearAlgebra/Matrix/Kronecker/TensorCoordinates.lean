@@ -44,7 +44,7 @@ theorem span_range_prod_coordinates_eq_top {R : Type*} [CommSemiring R]
     simp only [e, B, Module.Basis.equivFun_apply, Basis.piTensorProduct_repr_tprod_apply,
       Pi.basisFun_repr]
   have he := congrArg (Submodule.map e.toLinearMap) (PiTensorProduct.submodule_span_eq_top hv)
-  simpa only [Submodule.map_span, ← Set.range_comp, Function.comp_def, LinearEquiv.coe_coe, h,
-    Submodule.map_top, LinearEquiv.range] using he
+  simpa only [Submodule.map_span, ← Set.range_comp, Function.comp_def, LinearEquiv.coe_toLinearMap,
+    h, Submodule.map_top, LinearEquiv.range] using he
 
 end TauCeti

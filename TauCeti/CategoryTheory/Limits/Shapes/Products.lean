@@ -456,3 +456,13 @@ theorem ι_comp_sum_π_comp_ι {C : Type*} [Category* C] [Preadditive C] {β : T
     rw [Sigma.ι_π_of_ne_assoc _ (Ne.symm hj), zero_comp]
 
 end CategoryTheory.Limits.Sigma
+
+namespace CategoryTheory.Limits.IsColimit
+
+/-- For any colimit cocone over a diagram whose objects admit a coproduct, the induced map from the
+coproduct of the diagram's values to the colimit point is an epimorphism. -/
+theorem epi_sigmaDesc {J C : Type*} [Category* J] [Category* C] {D : J ⥤ C}
+    [HasCoproduct D.obj] {c : Cocone D} (hc : IsColimit c) : Epi (Sigma.desc c.ι.app) :=
+  ⟨fun _ _ w ↦ hc.hom_ext fun j ↦ by simpa using Sigma.ι D.obj j ≫= w⟩
+
+end CategoryTheory.Limits.IsColimit

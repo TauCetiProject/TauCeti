@@ -703,18 +703,18 @@ theorem HasLocallyFiniteMass.comp_intervalCylinderHomotopyCLM
   obtain ⟨C, hC, hTC⟩ := hT _ ((hK.inter_right (isClosed_univ.prod isClosed_uIcc)).image
     continuous_fst) (by rintro _ ⟨p, ⟨hpK, -, hp⟩, rfl⟩; exact hW p (hKW hpK) hp)
   refine ⟨C * |b - a|, by positivity, fun ω hω ↦ ?_⟩
-  have hb : ‖(intervalCylinderHomotopyCLM a b hW ω : E →ᵇ E [⋀^Fin k]→L[ℝ] F)‖ ≤
-      |b - a| * ‖(ω : E × ℝ →ᵇ (E × ℝ) [⋀^Fin (k + 1)]→L[ℝ] F)‖ :=
+  have hb : ‖(intervalCylinderHomotopyCLM a b hW ω).toBoundedContinuousFunction‖ ≤
+      |b - a| * ‖ω.toBoundedContinuousFunction‖ :=
     (BoundedContinuousFunction.norm_le (by positivity)).2 fun x ↦
       norm_intervalCylinderHomotopyCLM_apply_le ω fun t _ ↦
         BoundedContinuousFunction.norm_coe_le_norm
-          (ω : E × ℝ →ᵇ (E × ℝ) [⋀^Fin (k + 1)]→L[ℝ] F) (x, t)
+          ω.toBoundedContinuousFunction (x, t)
   calc ‖(T ∘ intervalCylinderHomotopyCLM a b hW) ω‖
-      ≤ C * ‖(intervalCylinderHomotopyCLM a b hW ω : E →ᵇ E [⋀^Fin k]→L[ℝ] F)‖ :=
+      ≤ C * ‖(intervalCylinderHomotopyCLM a b hW ω).toBoundedContinuousFunction‖ :=
         hTC _ ((tsupport_intervalCylinderHomotopyCLM_subset ω).trans
           (image_mono (inter_subset_inter_left _ hω)))
-    _ ≤ C * (|b - a| * ‖(ω : E × ℝ →ᵇ (E × ℝ) [⋀^Fin (k + 1)]→L[ℝ] F)‖) := by gcongr
-    _ = C * |b - a| * ‖(ω : E × ℝ →ᵇ (E × ℝ) [⋀^Fin (k + 1)]→L[ℝ] F)‖ := (mul_assoc ..).symm
+    _ ≤ C * (|b - a| * ‖ω.toBoundedContinuousFunction‖) := by gcongr
+    _ = C * |b - a| * ‖ω.toBoundedContinuousFunction‖ := (mul_assoc ..).symm
 
 end LocallyFiniteMass
 

@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
 public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Integral
 public import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
 public import TauCeti.Topology.LocallyConstant.CompactSupport.MapCoeff
+import Mathlib.Algebra.Module.BigOperators
 
 /-!
 # Integration against a Haar measure with values in a ring

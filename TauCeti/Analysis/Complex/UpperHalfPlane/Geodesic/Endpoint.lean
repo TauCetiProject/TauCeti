@@ -479,7 +479,8 @@ theorem exists_geodesicLine_zero_eq_and_smul_infty_eq (z : ℍ) (ξ : OnePoint �
       apply UpperHalfPlane.coe_injective
       rw [UpperHalfPlane.coe_vadd, coe_dilation_smul, Real.exp_log w.im_pos, UpperHalfPlane.coe_I]
       apply Complex.ext <;> simp
-    rw [geodesicLine_zero, mul_smul, mul_smul, UpperHalfPlane.pslMk_smul, upperRightHom_smul, hw,
+    rw [geodesicLine_zero, mul_smul, mul_smul, UpperHalfPlane.pslMk_smul,
+        TauCeti.UpperHalfPlane.upperRightHom_smul, hw,
       smul_inv_smul]
   · rw [mul_smul, mul_smul, dilation_smul_infty, upperRightHom_smul_infty, hk]
 
@@ -523,7 +524,8 @@ theorem toPoint_smul_infty (A : ℍ) : toPoint A • (∞ : OnePoint ℝ) = ∞ 
   -- `toPoint A` is the translation by `Re A` after the dilation by `Im A`, by faithfulness
   have h : toPoint A = upperRightHom A.re * ↑(dilation (Real.log A.im)) := by
     refine FaithfulSMul.eq_of_smul_eq_smul fun z ↦ UpperHalfPlane.coe_injective ?_
-    rw [coe_toPoint_smul, mul_smul, UpperHalfPlane.pslMk_smul, upperRightHom_smul,
+    rw [coe_toPoint_smul, mul_smul, UpperHalfPlane.pslMk_smul,
+        TauCeti.UpperHalfPlane.upperRightHom_smul,
       UpperHalfPlane.coe_vadd, coe_dilation_smul, Real.exp_log A.im_pos, add_comm]
   rw [h, mul_smul, dilation_smul_infty, upperRightHom_smul_infty]
 
