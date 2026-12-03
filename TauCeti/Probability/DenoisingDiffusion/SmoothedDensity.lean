@@ -103,19 +103,33 @@ theorem smoothedDensity_apply (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : �
 /-- At noise level `0`, the Gaussian weight is constant, so the smoothed density is the
 real mass times the zero-covariance Gaussian weight at the origin. -/
 @[simp]
-theorem _root_.MeasureTheory.Measure.smoothedDensity_zero_noise
+theorem smoothedDensity_zero_noise
     (μ₀ : Measure (EuclideanSpace ℝ ι)) (c : ℝ)
     (y : EuclideanSpace ℝ ι) : smoothedDensity μ₀ c 0 y =
-    μ₀.real Set.univ * multivariateGaussianPDFReal (0 : EuclideanSpace ℝ ι) ((0 : ℝ) • 1) 0 := by
-  rw [smoothedDensity_apply, ← smul_eq_mul, ← integral_const]
+    μ₀.real Set.univ * multivariateGaussianPDFReal (0 : EuclideanSpace ℝ ι) 0 0 := by
+  have hcov : (0 : Matrix ι ι ℝ) = (0 : ℝ) • 1 := (zero_smul _ _).symm
+  rw [hcov, smoothedDensity_apply, ← smul_eq_mul, ← integral_const]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   simp only [multivariateGaussianPDFReal_smul, inv_zero, zero_pow (by decide : 2 ≠ 0),
     zero_mul, zero_div, neg_zero, Real.exp_zero, mul_one]
 
-/-- A radius bounding a norm eventually along a nontrivial filter is nonnegative. -/
-theorem _root_.Filter.Eventually.nonneg_of_norm_le {α E : Type*} [SeminormedAddGroup E]
-    {l : Filter α} [l.NeBot] {f : α → E} {R : ℝ} (h : ∀ᶠ x in l, ‖f x‖ ≤ R) : 0 ≤ R :=
-  Filter.eventually_const.mp (h.mono fun x hx ↦ (norm_nonneg (f x)).trans hx)
+/-- The isotropic Gaussian likelihood at `y` is bounded below by a positive constant on a
+ball of data points when the noise variance is positive. -/
+theorem exists_pos_le_multivariateGaussianPDFReal_smul_one_of_norm_le {v : ℝ}
+    (hv : 0 < v) (c R : ℝ)
+    (y : EuclideanSpace ℝ ι) :
+    ∃ ε > 0, ∀ x : EuclideanSpace ℝ ι, ‖x‖ ≤ R →
+      ε ≤ multivariateGaussianPDFReal 0 (v • 1) (y - c • x) := by
+  let p (x : EuclideanSpace ℝ ι) := multivariateGaussianPDFReal 0 (v • 1) (y - c • x)
+  obtain ⟨a, _, ha⟩ :=
+    (isCompact_closedBall (0 : EuclideanSpace ℝ ι) (max R 0)).exists_isMinOn
+      (Metric.nonempty_closedBall.mpr (le_max_right R 0))
+      ((contDiff_multivariateGaussianPDFReal_smul_one (n := 0) hv 0).continuous.comp
+        (by fun_prop) |>.continuousOn : ContinuousOn p _)
+  refine ⟨p a, multivariateGaussianPDFReal_pos (Matrix.PosDef.one.smul hv).det_pos _ _, ?_⟩
+  intro x hx
+  exact isMinOn_iff.mp ha x
+    (by simpa only [Metric.mem_closedBall, dist_zero_right] using hx.trans (le_max_left R 0))
 
 /-- A data measure of infinite mass concentrated in a ball has zero totalized
 `smoothedDensity`. -/
@@ -125,25 +139,14 @@ theorem smoothedDensity_eq_zero_of_not_isFiniteMeasure {R : ℝ}
   by_cases hs : s = 0
   · have hmass : μ₀.real Set.univ = 0 := by
       rw [Measure.real, not_isFiniteMeasure_iff.mp hμ, ENNReal.toReal_top]
-    rw [hs, μ₀.smoothedDensity_zero_noise, hmass, zero_mul]
+    rw [hs, smoothedDensity_zero_noise, hmass, zero_mul]
   rw [smoothedDensity_apply]
   refine integral_undef fun hi ↦ hμ ?_
-  have : NeZero μ₀ := ⟨fun h ↦ hμ (by rw [h]; infer_instance)⟩
-  have hR₀ : 0 ≤ R := hR.nonneg_of_norm_le
-  let p (a : EuclideanSpace ℝ ι) := multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • a)
-  have hball : (Metric.closedBall (0 : EuclideanSpace ℝ ι) R).Nonempty :=
-    Metric.nonempty_closedBall.mpr hR₀
-  have hφ : Continuous (multivariateGaussianPDFReal (0 : EuclideanSpace ℝ ι) (s ^ 2 • 1)) :=
-    (contDiff_multivariateGaussianPDFReal_smul_one (n := 0) (by positivity) 0).continuous
-  obtain ⟨a, _, ha⟩ := (isCompact_closedBall (0 : EuclideanSpace ℝ ι) R).exists_isMinOn
-    hball (hφ.comp (by fun_prop) |>.continuousOn : ContinuousOn p _)
-  have ha₀ : 0 < p a := multivariateGaussianPDFReal_pos
-    (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _
-  apply (integrable_const_iff_isFiniteMeasure ha₀.ne').mp
-  refine hi.mono' aestronglyMeasurable_const ?_
-  filter_upwards [hR] with a' ha'
-  rw [Real.norm_of_nonneg ha₀.le]
-  exact isMinOn_iff.mp ha a' (by simpa only [Metric.mem_closedBall, dist_zero_right] using ha')
+  obtain ⟨ε, hε, hle⟩ := exists_pos_le_multivariateGaussianPDFReal_smul_one_of_norm_le
+    (v := s ^ 2) (by positivity) c R y
+  apply (integrable_const_iff_isFiniteMeasure hε.ne').mp
+  exact hi.mono' aestronglyMeasurable_const
+    (hR.mono fun x hx ↦ (Real.norm_of_nonneg hε.le).symm ▸ hle x hx)
 
 /-- The defining formula of the score. -/
 theorem noisyScore_apply (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) (y : EuclideanSpace ℝ ι) :
@@ -360,7 +363,7 @@ theorem noisyScore_zero (c s : ℝ) :
 /-- At noise level `0`, the totalized density is constant in the observation, so its score
 vanishes. -/
 @[simp]
-theorem _root_.MeasureTheory.Measure.noisyScore_zero_noise
+theorem noisyScore_zero_noise
     (μ₀ : Measure (EuclideanSpace ℝ ι)) (c : ℝ) :
     noisyScore μ₀ c 0 = 0 := by
   funext y
