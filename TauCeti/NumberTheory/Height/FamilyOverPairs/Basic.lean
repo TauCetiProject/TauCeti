@@ -43,6 +43,8 @@ finite set `S` of primes. Only this upper bound is defined.
   exponents of any sign gives a height bound.
 * `TauCeti.PrimePadicIso.HeightLe.div_const_of_le`: the corresponding quotient bound from
   nonarchimedean bounds on a numerator family and an archimedean bound on its denominator.
+* `TauCeti.PrimePadicIso.heightLe_inv_pow_mul_div_const`: a height bound for the product of
+  an inverse-ratio power and a family divided by a constant.
 * `TauCeti.PrimePadicIso.HeightLe.inv_const`: the constant family `H⁻¹` has height at most `c`
   when `|σ(H)| ≤ e^c` for every `σ`; `TauCeti.PrimePadicIso.heightLe_one`,
   `TauCeti.PrimePadicIso.heightLe_zero`: the constant families `1` and `0` have heights at most
@@ -317,6 +319,28 @@ theorem HeightLe.prod {κ : Type*} {s : Finset κ} {y : κ → PrimePadicIso →
 /-- If `y` has height at most `c`, then `y ^ n` has height at most `n c`. -/
 theorem HeightLe.pow (hy : HeightLe y c) (n : ℕ) : HeightLe (y ^ n) (n * c) := by
   simpa using HeightLe.prod (s := range n) fun _ _ ↦ hy
+
+/-- The product of an inverse-ratio power and a quotient by a constant has height at most
+`d * c_ratio + c_arch + s * β_tot` under the stated local and archimedean bounds. -/
+theorem heightLe_inv_pow_mul_div_const (result ratio numerator : PrimePadicIso → ℂ)
+    (denominator : ℂ) (d : ℕ) (s c_ratio c_arch β_tot : ℝ) (β : ℕ → ℝ)
+    (hresult : ∀ ι, result ι = (ratio ι)⁻¹ ^ d * (numerator ι / denominator))
+    (hratio : HeightLe (fun ι ↦ (ratio ι)⁻¹) c_ratio)
+    (h_arch : ∀ σ : ℂ ≃+* ℂ, ‖σ denominator‖ ≤ Real.exp c_arch)
+    (h_padic : ∀ ι : PrimePadicIso,
+      ‖ι.iso (numerator ι)‖ ≤ Real.exp (s * β ι.prime))
+    (hβ_sum : ∀ S : Finset ℕ, (∀ ℓ ∈ S, ℓ.Prime) → ∑ ℓ ∈ S, β ℓ ≤ β_tot)
+    (hs : 0 ≤ s) :
+    HeightLe result (d * c_ratio + c_arch + s * β_tot) := by
+  have hnum : HeightLe (fun ι ↦ numerator ι / denominator)
+      (c_arch + s * β_tot) :=
+    HeightLe.div_const_of_le h_arch (fun ℓ ↦ s * β ℓ) h_padic
+      fun S hS ↦ by
+        rw [← Finset.mul_sum]
+        exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (hβ_sum S hS) hs)
+  refine ((hratio.pow d).mul hnum).mono (by rw [add_assoc]) fun ι ↦ ?_
+  simp only [hresult, Pi.mul_apply, Pi.pow_apply]
+  exact le_rfl
 
 end PrimePadicIso
 

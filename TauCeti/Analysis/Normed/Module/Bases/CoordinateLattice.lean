@@ -61,7 +61,7 @@ theorem exists_localAuerbachBasis {ι : Type u} {𝕜 : Type*} {E : Type v} {K :
     ∃ (a : Fin (Module.finrank 𝕜 Z) → ι)
       (z : Module.Basis (Fin (Module.finrank 𝕜 Z)) 𝕜 Z),
       (∀ i k, b.repr ((z k : Z) : E) (a i) = if i = k then 1 else 0) ∧
-      ∀ j k, ‖place (b.repr ((z k : Z) : E) j)‖ ≤ 1 := by
+      ∀ k, ((z k : Z) : E) ∈ localCoordinateLattice place b := by
   classical
   let : _root_.Finite ι := Module.Finite.finite_basis b
   let : TopologicalSpace ι := ⊥
@@ -77,7 +77,7 @@ theorem exists_localAuerbachBasis {ι : Type u} {𝕜 : Type*} {E : Type v} {K :
   obtain ⟨a, z, hdual, hz⟩ := place.exists_auerbachBasis ℓ
     (fun _ ↦ continuous_of_discreteTopology) hsep
   exact ⟨a, z, by simpa [ℓ, Module.Basis.coord_apply] using hdual,
-    by simpa [ℓ, Module.Basis.coord_apply] using hz⟩
+    fun k j ↦ by simpa [localCoordinateLattice, ℓ, Module.Basis.coord_apply] using hz j k⟩
 
 /-- An endomorphism preserving the local coordinate lattice on a subspace has determinant norm at
 most one. No basis of the subspace needs to be supplied. -/
@@ -91,7 +91,7 @@ theorem norm_det_le_one_of_preserves_localCoordinateLattice {ι : Type u} {𝕜 
   classical
   obtain ⟨a, z, hdual, hz⟩ := exists_localAuerbachBasis place b Z
   have hTz (k) : ((T (z k) : Z) : E) ∈ localCoordinateLattice place b :=
-    hT (z k) (fun j ↦ hz j k)
+    hT (z k) (hz k)
   have hcoordmap (i) : z.coord i = (b.coord (a i)).comp Z.subtype := by
     apply z.ext
     intro k
