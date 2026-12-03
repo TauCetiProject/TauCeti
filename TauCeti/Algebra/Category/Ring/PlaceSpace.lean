@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Ring.Basic
+public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
-public import TauCeti.CategoryTheory.Subfunctor.Basic
 public import TauCeti.RingTheory.Valuation.FractionGraph
 import Mathlib.Tactic.LinearCombination
 
