@@ -186,7 +186,11 @@ theorem pullbackCharacter_apply (q : G →* Q)
 theorem isLocallyConstant_pullbackCharacter {q : G →* Q} (hq : IsLocallyConstant q)
     (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup) :
     IsLocallyConstant (pullbackCharacter A q χ) := by
-  exact hq.comp (fun z ↦ (χ z : A.obj.leftˣ))
+  -- The application law expresses the pulled-back character as a function composition.
+  have hcomp : ⇑(pullbackCharacter A q χ) = (fun z ↦ (χ z : A.obj.leftˣ)) ∘ q :=
+    funext (pullbackCharacter_apply q χ)
+  rw [hcomp]
+  exact hq.comp _
 
 omit [TopologicalSpace G] in
 /-- A pulled-back principal-unit character acts trivially on the residual representation. -/
