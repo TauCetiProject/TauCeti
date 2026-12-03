@@ -41,6 +41,9 @@ opposite signs can cancel; it does not vanish on an open neighbourhood `W` of th
 
 ## Main results
 
+* `TauCeti.IsContMDiffDistribution.exists_smoothForm_pos_smul_near`: near a point of the image, a
+  smooth one-form annihilating the hyperplanes is a positive multiple of the covectors along the
+  map.
 * `TauCeti.IsContMDiffDistribution.exists_opens_smoothForm_pos_smul`: a continuous nowhere-zero
   section of the annihilator line along an inducing map is, along the map, a positive multiple of
   a smooth defining form on an open neighbourhood of its image.
@@ -67,10 +70,11 @@ variable {E H M X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace IsContMDiffDistribution
 
-/-- Near a point `ι q`, a local defining form of a smooth hyperplane field, multiplied by a
-constant, annihilates the hyperplanes and is a positive multiple of a continuous nowhere-zero
-annihilating covector field `σ` along `ι` at every point of `ι` close to `ι q`. -/
-private theorem exists_smoothForm_pos_smul_near (hD : IsContMDiffDistribution I ∞ k D)
+/-- **A smooth one-form with prescribed sign near a point.** Let `D` be a smooth hyperplane field
+and `σ` a continuous nowhere-zero covector field along an inducing map `ι`, annihilating `D`. Near a
+point `ι q` there are an open set `U` and a smooth one-form `α` on `M` which annihilates `D` on `U`
+and is a positive multiple of `σ` at every point of `ι` lying in `U`. -/
+theorem exists_smoothForm_pos_smul_near (hD : IsContMDiffDistribution I ∞ k D)
     (hk : k + 1 = finrank ℝ E) {ι : X → M} (hι : IsInducing ι)
     {σ : Π q : X, TangentSpace I (ι q) →L[ℝ] ℝ}
     (hσ : Continuous fun q ↦ TotalSpace.mk' (E →L[ℝ] ℝ)

@@ -63,7 +63,9 @@ Pointwise, `D x` and `D⁰_x` have complementary dimensions
 (`TauCeti.CotangentBundle.finrank_add_finrank_annihilatorSpace`), `D x` is recovered as the common
 kernel of `D⁰_x` (`TauCeti.CotangentBundle.mem_iff_forall_mem_annihilatorSpace`), and for a
 hyperplane `D x = ker α` the annihilator is the line spanned by `α`
-(`TauCeti.CotangentBundle.annihilatorSpace_eq_span_singleton`).
+(`TauCeti.CotangentBundle.annihilatorSpace_eq_span_singleton`); conversely every nonzero covector
+of the annihilator of a hyperplane has that hyperplane as kernel
+(`TauCeti.CotangentBundle.ker_eq_of_mem_annihilatorSpace`).
 
 A vector field `V` on `M` determines the function `F_V(z) = z(V x)` on the annihilators
 (`TauCeti.CotangentBundle.annihilatorPairing`). It is linear on each fibre
@@ -148,6 +150,21 @@ theorem mem_iff_forall_mem_annihilatorSpace {x : M} {v : TangentSpace I x} :
     v ∈ D x ↔ ∀ p ∈ annihilatorSpace I D x, p v = 0 := by
   rw [annihilatorSpace_def]
   exact StrongDual.mem_iff_forall_mem_polarSubmodule (E := E) (D x)
+
+omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] in
+/-- **A nonzero annihilating covector of a hyperplane has the hyperplane as kernel.** If `D x` has
+codimension one, every nonzero covector `p ∈ D⁰_x` has kernel exactly `D x`. -/
+theorem ker_eq_of_mem_annihilatorSpace {x : M} {p : TangentSpace I x →L[𝕜] 𝕜}
+    (hp : p ∈ annihilatorSpace I D x) (hp₀ : p ≠ 0) (hD : finrank 𝕜 (D x) + 1 = finrank 𝕜 E) :
+    LinearMap.ker p.toLinearMap = D x := by
+  have : FiniteDimensional 𝕜 E := Module.finite_of_finrank_pos (by omega)
+  have : FiniteDimensional 𝕜 (TangentSpace I x) := inferInstanceAs (FiniteDimensional 𝕜 E)
+  have hker := Module.Dual.finrank_ker_add_one_of_ne_zero (f := p.toLinearMap)
+    (by rwa [Ne, ← ContinuousLinearMap.toLinearMap_zero, ContinuousLinearMap.coe_inj])
+  -- The tangent space at `x` is the model space `E`.
+  have hT : finrank 𝕜 (TangentSpace I x) = finrank 𝕜 E := rfl
+  exact (Submodule.eq_of_le_of_finrank_eq (mem_annihilatorSpace_iff_le_ker.1 hp)
+    (by omega)).symm
 
 end FiniteDimensional
 
