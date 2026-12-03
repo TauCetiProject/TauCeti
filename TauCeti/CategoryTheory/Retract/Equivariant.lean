@@ -10,37 +10,81 @@ public import Mathlib.CategoryTheory.Retract
 /-!
 # Equivariant retracts
 
-An `EquivariantRetract` is a categorical `Retract` whose inclusion and projection
-intertwine two indexed families of endomorphisms. `EquivariantRetract.id` uses
-`Retract.refl` to give an equivariant retract for any such family.
+An `EquivariantRetract` models a direct summand stable under a family of endomorphisms:
+its inclusion and projection intertwine the operators on the summand and the ambient object.
+`EquivariantRetract.refl a` is the identity retract with the family `a` on both sides.
+`EquivariantRetract.map` transports equivariant retracts along functors, using `Retract.map`.
+The associated idempotent on the ambient object commutes with its operators.
 -/
 
 public section
 
-namespace CategoryTheory
+open CategoryTheory
+
+namespace TauCeti
 
 variable {C : Type*} [Category* C] {ι : Type*} {X Y : C}
 
 /-- A `Retract X Y` whose inclusion and projection intertwine the operators `a j` and `b j`
 for every index `j`. No algebraic laws on the families are required. -/
-structure EquivariantRetract (a : ι → (X ⟶ X)) (b : ι → (Y ⟶ Y)) where
-  /-- Discard the equivariance equations to obtain the underlying `Retract`. -/
-  forget : Retract X Y
+structure EquivariantRetract (a : ι → (X ⟶ X)) (b : ι → (Y ⟶ Y)) extends Retract X Y where
   /-- The inclusion intertwines each pair of operators. -/
-  i_comm (j : ι) : a j ≫ forget.i = forget.i ≫ b j
+  i_comm (j : ι) : a j ≫ i = i ≫ b j
   /-- The projection intertwines each pair of operators. -/
-  r_comm (j : ι) : b j ≫ forget.r = forget.r ≫ a j
+  r_comm (j : ι) : b j ≫ r = r ≫ a j
 
-/-- The identity inclusion and projection give an `EquivariantRetract` for `a`. -/
-def EquivariantRetract.id (a : ι → (X ⟶ X)) : EquivariantRetract a a where
-  forget := Retract.refl X
-  i_comm j := (Category.comp_id (a j)).trans (Category.id_comp (a j)).symm
-  r_comm j := (Category.comp_id (a j)).trans (Category.id_comp (a j)).symm
+namespace EquivariantRetract
 
-/-- Forgetting `EquivariantRetract.id` yields the reflexive categorical retract. -/
-@[simp]
-theorem EquivariantRetract.forget_id (a : ι → (X ⟶ X)) :
-    (EquivariantRetract.id a).forget = Retract.refl X := by
+attribute [reassoc] i_comm r_comm
+
+variable {a : ι → (X ⟶ X)} {b : ι → (Y ⟶ Y)}
+
+/-- Equivariant retracts are determined by their inclusion and projection. -/
+@[ext]
+theorem ext {e e' : EquivariantRetract a b} (hi : e.i = e'.i) (hr : e.r = e'.r) : e = e' := by
+  rcases e with ⟨⟨i, r, h⟩, hi₁, hr₁⟩
+  rcases e' with ⟨⟨i', r', h'⟩, hi₂, hr₂⟩
+  cases hi
+  cases hr
   rfl
 
-end CategoryTheory
+/-- The identity inclusion and projection give an `EquivariantRetract` for `a`. -/
+def refl (a : ι → (X ⟶ X)) : EquivariantRetract a a where
+  toRetract := Retract.refl X
+  i_comm j := by simp
+  r_comm j := by simp
+
+/-- The underlying retract of `EquivariantRetract.refl` is `Retract.refl`. -/
+@[simp]
+theorem toRetract_refl (a : ι → (X ⟶ X)) : (refl a).toRetract = Retract.refl X := by rfl
+
+/-- A functor sends an equivariant retract to an equivariant retract for the image operators. -/
+def map {D : Type*} [Category* D] (e : EquivariantRetract a b) (F : C ⥤ D) :
+    EquivariantRetract (F.map ∘ a) (F.map ∘ b) where
+  toRetract := e.toRetract.map F
+  i_comm j := by
+    simpa only [Function.comp_apply, Retract.map_i, Functor.map_comp] using
+      congrArg F.map (e.i_comm j)
+  r_comm j := by
+    simpa only [Function.comp_apply, Retract.map_r, Functor.map_comp] using
+      congrArg F.map (e.r_comm j)
+
+/-- The underlying retract of a mapped equivariant retract is the mapped underlying retract. -/
+@[simp]
+theorem toRetract_map {D : Type*} [Category* D] (e : EquivariantRetract a b) (F : C ⥤ D) :
+    (e.map F).toRetract = e.toRetract.map F := by rfl
+
+/-- The projection followed by the inclusion of an equivariant retract is idempotent. -/
+theorem r_comp_i_idempotent (e : EquivariantRetract a b) :
+    (e.r ≫ e.i) ≫ (e.r ≫ e.i) = e.r ≫ e.i := by
+  simp only [Category.assoc, Retract.retract_assoc]
+
+/-- The ambient idempotent of an equivariant retract commutes with every ambient operator. -/
+@[reassoc]
+theorem r_comp_i_comm (e : EquivariantRetract a b) (j : ι) :
+    b j ≫ (e.r ≫ e.i) = (e.r ≫ e.i) ≫ b j := by
+  rw [← Category.assoc, e.r_comm, Category.assoc, e.i_comm, ← Category.assoc]
+
+end EquivariantRetract
+
+end TauCeti
