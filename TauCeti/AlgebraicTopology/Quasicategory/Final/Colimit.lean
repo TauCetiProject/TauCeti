@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Quasicategory.Final.RightAnodyne
 import TauCeti.AlgebraicTopology.Quasicategory.Final.TrivialFibrationCancellation
-import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
+import TauCeti.AlgebraicTopology.Quasicategory.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 
 /-!
@@ -89,27 +89,6 @@ private lemma IsFinal.exists_leftAnodyneExtensions_section [Quasicategory L]
   · rw [Category.assoc, ← Functor.map_comp_assoc, hiq]
     exact (Iso.inv_comp_eq _).2 (e.hom.naturality f)
 
-/-- Let `m` be a section of a trivial fibration `b` and `a` a trivial fibration, over `C`. Then
-`m ≫ a` induces weak homotopy equivalences on the fibres over the vertices of `C`. -/
-private lemma isWeakHomotopyEquivalence_fiber_map_of_section {D E E' : SSet.{u}} {π : E ⟶ C}
-    {π' : E' ⟶ C} {m : E ⟶ D} {b : D ⟶ E} {a : D ⟶ E'} {g : E ⟶ E'}
-    (hb : (monomorphisms SSet.{u}).rlp b) (ha : (monomorphisms SSet.{u}).rlp a) (hmb : m ≫ b = 𝟙 _)
-    (hma : m ≫ a = g) (hba : b ≫ π = a ≫ π') (hg : g ≫ π' = π) (y : C _⦋0⦌) :
-    IsWeakHomotopyEquivalence (fiber.map g hg y) := by
-  subst hma
-  have hm : m ≫ a ≫ π' = π := by rw [← hba, reassoc_of% hmb]
-  have := isWeakHomotopyEquivalence_of_rlp_monomorphisms
-    ((monomorphisms SSet.{u}).rlp.of_isPullback (fiber.isPullback_map b hba y) hb)
-  have := isWeakHomotopyEquivalence_of_rlp_monomorphisms
-    ((monomorphisms SSet.{u}).rlp.of_isPullback (fiber.isPullback_map a (rfl : a ≫ π' = _) y) ha)
-  have : IsWeakHomotopyEquivalence (fiber.map m hm y ≫ fiber.map b hba y) := by
-    rw [← fiber.map_comp]
-    simp only [hmb, fiber.map_id]
-    infer_instance
-  have := IsWeakHomotopyEquivalence.of_postcomp (fiber.map m hm y) (fiber.map b hba y)
-  rw [fiber.map_comp m hm a rfl]
-  infer_instance
-
 namespace coslice
 
 variable [Quasicategory C] {p : L ⟶ C} {r : K ⟶ C}
@@ -121,16 +100,10 @@ private lemma exists_comp_eq_map_of_isFinal [Quasicategory L] (hf : IsFinal f)
     ∃ (D : SSet.{u}) (m : coslice p ⟶ D) (b : D ⟶ coslice p) (a : D ⟶ coslice r),
       (monomorphisms SSet.{u}).rlp b ∧ (monomorphisms SSet.{u}).rlp a ∧ m ≫ b = 𝟙 _ ∧
         m ≫ a = map f (𝟙 C) h ∧ b ≫ π p = a ≫ π r := by
-  -- Restriction of cocones along a right anodyne map is the relative coslice map of `C ⟶ Δ[0]`.
-  have key {A B : SSet.{u}} {j : A ⟶ B} (hj : rightAnodyneExtensions j) {t : B ⟶ C} {t' : A ⟶ C}
-      (ht : j ≫ t ≫ 𝟙 C = t') : (monomorphisms SSet.{u}).rlp (map j (𝟙 C) ht) := by
+  have key {A B : SSet.{u}} {j : A ⟶ B} (hj : rightAnodyneExtensions j) {t : B ⟶ C}
+      {t' : A ⟶ C} (ht : j ≫ t ≫ 𝟙 C = t') : (monomorphisms SSet.{u}).rlp (map j (𝟙 C) ht) := by
     obtain rfl : j ≫ t = t' := by simpa using ht
-    have : IsIso (map j (𝟙 _) (by simp) :
-        coslice (t ≫ terminal.from C) ⟶ coslice (j ≫ t ≫ terminal.from C)) :=
-      isIso_of_isTerminal (isTerminal _ terminalIsTerminal) (isTerminal _ terminalIsTerminal) _
-    rw [← restrictionMap_fst j (terminal.from C) t,
-      cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp]
-    exact rlp_restrictionMap j hj _ _
+    exact rlp_map_of_rightAnodyneExtensions t hj
   obtain ⟨X, i, q, s, hi, hs, hsq, hiq⟩ := hf.exists_rightAnodyneExtensions_section
   have hb : s ≫ (q ≫ p) ≫ 𝟙 C = p := by simp [reassoc_of% hsq]
   have ha : i ≫ (q ≫ p) ≫ 𝟙 C = r := by simp [reassoc_of% hiq, ← h]
@@ -140,8 +113,8 @@ private lemma exists_comp_eq_map_of_isFinal [Quasicategory L] (hf : IsFinal f)
   · simp [map_comp, hiq]
   · rw [map_π, map_π]
 
-/-- **Restriction of cocones along a final map is an equivalence on mapping spaces** (HTT
-Definition 4.1.1.1). For a final map `f : K ⟶ L` into a quasicategory and a diagram `p : L ⟶ C` in a
+/-- **Restriction of cocones along a final map is a fibrewise weak homotopy equivalence**. For a
+final map `f : K ⟶ L` into a quasicategory and a diagram `p : L ⟶ C` in a
 quasicategory, restriction of cocones `C_{p/} ⟶ C_{f ≫ p/}` along `f` induces a weak homotopy
 equivalence on the fibres over every vertex of `C`. -/
 theorem isWeakHomotopyEquivalence_fiber_map_of_isFinal [Quasicategory L] (hf : IsFinal f)
@@ -158,8 +131,8 @@ theorem isColimit_map_iff_of_isFinal [Quasicategory L] (hf : IsFinal f) (h : f �
   obtain ⟨D, m, b, a, hb, ha, hmb, hma, -⟩ := exists_comp_eq_map_of_isFinal hf h
   rw [isColimit_iff, isColimit_iff, ← hma, NatTrans.comp_app_apply,
     isInitialVertex_app_iff_of_rlp_monomorphisms ha,
-    ← isInitialVertex_app_iff_of_rlp_monomorphisms hb, ← NatTrans.comp_app_apply, hmb]
-  rfl
+    ← isInitialVertex_app_iff_of_rlp_monomorphisms hb, ← NatTrans.comp_app_apply, hmb,
+    NatTrans.id_app, types_id_apply]
 
 /-- For a final map `f : K ⟶ L` into a quasicategory, a diagram `p : L ⟶ C` in a quasicategory has a
 colimit cocone exactly when its restriction along `f` has one. -/
@@ -186,16 +159,10 @@ private lemma exists_comp_eq_map_of_isFinal_op [Quasicategory L] (hf : IsFinal (
     ∃ (D : SSet.{u}) (m : slice p ⟶ D) (b : D ⟶ slice p) (a : D ⟶ slice r),
       (monomorphisms SSet.{u}).rlp b ∧ (monomorphisms SSet.{u}).rlp a ∧ m ≫ b = 𝟙 _ ∧
         m ≫ a = map f (𝟙 C) h ∧ b ≫ π p = a ≫ π r := by
-  -- Restriction of cones along a left anodyne map is the relative slice map of `C ⟶ Δ[0]`.
-  have key {A B : SSet.{u}} {j : A ⟶ B} (hj : leftAnodyneExtensions j) {t : B ⟶ C} {t' : A ⟶ C}
-      (ht : j ≫ t ≫ 𝟙 C = t') : (monomorphisms SSet.{u}).rlp (map j (𝟙 C) ht) := by
+  have key {A B : SSet.{u}} {j : A ⟶ B} (hj : leftAnodyneExtensions j) {t : B ⟶ C}
+      {t' : A ⟶ C} (ht : j ≫ t ≫ 𝟙 C = t') : (monomorphisms SSet.{u}).rlp (map j (𝟙 C) ht) := by
     obtain rfl : j ≫ t = t' := by simpa using ht
-    have : IsIso (map j (𝟙 _) (by simp) :
-        slice (t ≫ terminal.from C) ⟶ slice (j ≫ t ≫ terminal.from C)) :=
-      isIso_of_isTerminal (isTerminal _ terminalIsTerminal) (isTerminal _ terminalIsTerminal) _
-    rw [← restrictionMap_fst j (terminal.from C) t,
-      cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp]
-    exact rlp_restrictionMap j hj _ _
+    exact rlp_map_of_leftAnodyneExtensions t hj
   obtain ⟨X, i, q, s, hi, hs, hsq, hiq⟩ := hf.exists_leftAnodyneExtensions_section
   have hb : s ≫ (q ≫ p) ≫ 𝟙 C = p := by simp [reassoc_of% hsq]
   have ha : i ≫ (q ≫ p) ≫ 𝟙 C = r := by simp [reassoc_of% hiq, ← h]
@@ -205,10 +172,10 @@ private lemma exists_comp_eq_map_of_isFinal_op [Quasicategory L] (hf : IsFinal (
   · simp [map_comp, hiq]
   · rw [map_π, map_π]
 
-/-- **Restriction of cones along a map whose opposite is final is an equivalence on mapping
-spaces**. If the opposite of `f : K ⟶ L` is final, for a diagram `p : L ⟶ C` and quasicategories
-`L` and `C`, restriction of cones `C_{/p} ⟶ C_{/f ≫ p}` along `f` induces a weak homotopy
-equivalence on the fibres over every vertex of `C`. It is dual to
+/-- **Restriction of cones along a map whose opposite is final is a fibrewise weak homotopy
+equivalence**. If the opposite of `f : K ⟶ L` is final, for a diagram `p : L ⟶ C` and
+quasicategories `L` and `C`, restriction of cones `C_{/p} ⟶ C_{/f ≫ p}` along `f` induces a weak
+homotopy equivalence on the fibres over every vertex of `C`. It is dual to
 `SSet.coslice.isWeakHomotopyEquivalence_fiber_map_of_isFinal`. -/
 theorem isWeakHomotopyEquivalence_fiber_map_of_isFinal_op [Quasicategory L]
     (hf : IsFinal (opFunctor.map f)) (h : f ≫ p ≫ 𝟙 C = r) (hπ : map f (𝟙 C) h ≫ π r = π p)
@@ -226,8 +193,8 @@ theorem isLimit_map_iff_of_isFinal_op [Quasicategory L] (hf : IsFinal (opFunctor
   obtain ⟨D, m, b, a, hb, ha, hmb, hma, -⟩ := exists_comp_eq_map_of_isFinal_op hf h
   rw [isLimit_iff, isLimit_iff, ← hma, NatTrans.comp_app_apply,
     isTerminalVertex_app_iff_of_rlp_monomorphisms ha,
-    ← isTerminalVertex_app_iff_of_rlp_monomorphisms hb, ← NatTrans.comp_app_apply, hmb]
-  rfl
+    ← isTerminalVertex_app_iff_of_rlp_monomorphisms hb, ← NatTrans.comp_app_apply, hmb,
+    NatTrans.id_app, types_id_apply]
 
 /-- If the opposite of `f : K ⟶ L` is final, for quasicategories `L` and `C`, a diagram `p : L ⟶ C`
 has a limit cone exactly when its restriction along `f` has one. -/

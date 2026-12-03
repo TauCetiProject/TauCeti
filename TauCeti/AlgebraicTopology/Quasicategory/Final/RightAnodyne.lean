@@ -62,8 +62,9 @@ theorem rightAnodyneExtensions.isFinal [Quasicategory L] {i : K ⟶ L}
 
 /-- The fibre of a right fibration `q : X ⟶ L` over a vertex `y` is weakly contractible when the
 fibre product `X ×_L L_{y/}` is. -/
-lemma RightFibration.isWeaklyContractible_fiber_of_comma (q : X ⟶ L) [RightFibration q]
-    (y : L _⦋0⦌) [IsWeaklyContractible (comma q y)] : IsWeaklyContractible (fiber q y : SSet) := by
+lemma RightFibration.isWeaklyContractible_fiber_of_isWeaklyContractible_comma (q : X ⟶ L)
+    [RightFibration q] (y : L _⦋0⦌) [IsWeaklyContractible (comma q y)] :
+    IsWeaklyContractible (fiber q y : SSet) := by
   -- Lift the homotopy from the constant map at `y` given by the cone on `X ×_L L_{y/}`,
   -- starting from the projection to `X` at its end.
   have := (rightAnodyneExtensions_ι₁ (comma q y)).hasLiftingProperty q
@@ -92,7 +93,7 @@ theorem RightFibration.isFinal_iff_rlp_monomorphisms [Quasicategory L] (q : X �
   · rw [RightFibration.rlp_monomorphisms_iff_isWeaklyContractible_fiber]
     intro y
     have := (isFinal_iff q).1 hq y
-    exact RightFibration.isWeaklyContractible_fiber_of_comma q y
+    exact RightFibration.isWeaklyContractible_fiber_of_isWeaklyContractible_comma q y
   · rw [← Category.comp_id q, isFinal_precomp_iff_of_rlp_monomorphisms hq]
     exact (rightAnodyneExtensions.id_mem L).isFinal
 

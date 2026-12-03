@@ -40,6 +40,11 @@ noncomputable def cylinderToCone (Z : SSet.{u}) : Z ⊗ Δ[1] ⟶ join Δ[0] Z :
 
 variable {Z W : SSet.{u}}
 
+/-- The map from the cylinder to the cone lies over `Δ[1]`. -/
+@[reassoc (attr := simp)]
+lemma cylinderToCone_π : cylinderToCone Z ≫ π Δ[0] Z = snd Z Δ[1] :=
+  homEquiv_symm_comp_π _
+
 /-- The map from the cylinder to the cone collapses the start of the cylinder to the cone point. -/
 @[reassoc (attr := simp)]
 lemma ι₀_cylinderToCone :
@@ -62,6 +67,8 @@ lemma whiskerRight_cylinderToCone (f : Z ⟶ W) :
   apply homEquiv.injective
   rw [homEquiv_comp, homEquiv_comp_map, cylinderToCone, cylinderToCone, Equiv.apply_symm_apply,
     Equiv.apply_symm_apply]
+  -- On each fibre both sides are computed pointwise: the components of `f ▷ Δ[1]`, of the fibre
+  -- inclusions and of `fst` are the evident maps of tuples, so the two sides agree by `rfl`.
   exact JoinData.ext (by simp) (fun _ _ _ _ ↦ by
     rw [JoinData.precomp_left_app, JoinData.postcomp_left_app]
     rfl) (fun _ _ _ _ ↦ by

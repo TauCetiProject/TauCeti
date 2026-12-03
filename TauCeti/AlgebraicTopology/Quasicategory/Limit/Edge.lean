@@ -21,8 +21,8 @@ point, a cocone is a colimit cocone exactly when its edge is an equivalence
 initial exactly when `f` is an equivalence. Under the identification of iterated coslices
 (`SSet.coslice.iteratedIso`), this says that an edge `f : x ⟶ y` is an equivalence exactly when the
 restriction of cocones `C_{f/} ⟶ C_{x/}` is a trivial fibration
-(`SSet.Edge.isEquivalence_iff_rlp_coslice_map`), which is dual to
-`SSet.Edge.isEquivalence_iff_rlp_slice_map`.
+(`SSet.Edge.isEquivalence_iff_rlp_coslice_map`, in
+`TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian`).
 
 ## References
 
@@ -40,69 +40,9 @@ namespace SSet
 
 variable {K L C : SSet.{u}}
 
-namespace Edge
-
-variable {x y : C _⦋0⦌}
-
-/-- An edge `f : x ⟶ y` of a quasicategory `C` is an equivalence exactly when the restriction of
-cocones `C_{f/} ⟶ C_{x/}` is a trivial fibration. -/
-theorem isEquivalence_iff_rlp_coslice_map [Quasicategory C] (f : Edge x y) :
-    f.IsEquivalence ↔ (monomorphisms SSet.{u}).rlp (coslice.map (stdSimplex.δ 1) (𝟙 C) (by simp) :
-      coslice (yonedaEquiv.symm f.edge) ⟶ coslice (stdSimplex.δ 1 ≫ yonedaEquiv.symm f.edge)) := by
-  -- Pass to the restriction of cones for the opposite edge, reindexed along `Δ[n]ᵒᵖ ≅ Δ[n]`.
-  let g : Δ[1] ⟶ C := yonedaEquiv.symm f.edge
-  have hg : (stdSimplex.opIso ⦋1⦌).inv ≫ opFunctor.map g ≫ 𝟙 C.op =
-      yonedaEquiv.symm (opEquiv f).edge := by
-    rw [Category.comp_id, stdSimplex.opIso_inv_comp_opFunctor_map_yonedaEquiv_symm, opEquiv_edge]
-  have hδ : (stdSimplex.δ 0 : Δ[0] ⟶ Δ[1]) ≫ (stdSimplex.opIso.{u} ⦋1⦌).inv =
-      (stdSimplex.opIso ⦋0⦌).inv ≫ opFunctor.map (stdSimplex.δ 1) := by
-    exact (stdSimplex.map_comp_opIso_inv (SimplexCategory.δ 0)).trans (by
-      rw [SimplexCategory.rev_map_δ]
-      rfl)
-  have hg' : (stdSimplex.opIso ⦋0⦌).inv ≫ opFunctor.map (stdSimplex.δ 1 ≫ g) ≫ 𝟙 C.op =
-      stdSimplex.δ 0 ≫ yonedaEquiv.symm (opEquiv f).edge := by
-    rw [← hg, Functor.map_comp, reassoc_of% hδ, Category.assoc]
-  have sq : slice.map (stdSimplex.opIso ⦋1⦌).inv (𝟙 _) hg ≫ slice.map (stdSimplex.δ 0) (𝟙 _)
-      (by simp) = slice.map (opFunctor.map (stdSimplex.δ 1)) (𝟙 _) (by simp) ≫
-        slice.map (stdSimplex.opIso ⦋0⦌).inv (𝟙 _) hg' := by
-    simp [hδ]
-  rw [← isEquivalence_opEquiv_iff, isEquivalence_iff_rlp_slice_map,
-    ← cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp
-      (slice.map (stdSimplex.opIso ⦋1⦌).inv (𝟙 _) hg), sq,
-    cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp,
-    ← rlp_monomorphisms_opFunctor_map_iff,
-    ← cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _ (coslice.opSliceIso _).inv,
-    ← coslice.opSliceIso_inv_comp_map (stdSimplex.δ 1) (𝟙 C) (by simp) rfl
-      (CategoryTheory.Functor.map_id _ _), cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
-
-end Edge
-
 namespace coslice
 
 variable {p : K ⟶ C}
-
-/-- The edge from `p k` to the cone point of a cocone `c` under a diagram `p : K ⟶ C`, for a vertex
-`k` of `K`. -/
-noncomputable def edge (c : (coslice p) _⦋0⦌) (k : K _⦋0⦌) :
-    C.Edge (p.app _ k) ((π p).app _ c) :=
-  join.coneEdgeEquiv _ _ ⟨join.map (const k) (𝟙 _) ≫ (objEquiv c).val, by
-    rw [join.inl_map_assoc, (objEquiv c).property, const_comp], by
-    rw [join.inr_map_assoc, Category.id_comp, π_app]
-    exact (yonedaEquiv.symm_apply_apply _).symm.trans (yonedaEquiv_symm_zero _)⟩
-
-@[simp]
-lemma edge_edge (c : (coslice p) _⦋0⦌) (k : K _⦋0⦌) :
-    (edge c k).edge = yonedaEquiv ((join.stdSimplexIso 0 0).inv ≫
-      join.map (const k) (𝟙 _) ≫ (objEquiv c).val) := by
-  rw [edge, join.coneEdgeEquiv_apply_edge]
-
-/-- The edges of a restricted cocone are edges of the cocone: restricting a cocone `c` along
-`i : L ⟶ K` and pushing it forward along `g` sends the edge at `i l` to the edge at `l`. -/
-lemma edge_map_app {D : SSet.{u}} {q : L ⟶ D} (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q)
-    (c : (coslice p) _⦋0⦌) (l : L _⦋0⦌) :
-    (edge ((map i g h).app _ c) l).edge = g.app _ (edge c (i.app _ l)).edge := by
-  rw [edge_edge, edge_edge, objEquiv_map_app_coe, ← yonedaEquiv_comp, ← join.map_comp_assoc,
-    const_comp, Category.id_comp, Category.assoc, Category.assoc]
 
 /-- A cocone `c` under a diagram `p : Δ[0] ⟶ C` on a vertex of a quasicategory is a colimit cocone
 exactly when the edge from the vertex to the cone point of `c` is an equivalence. -/
@@ -163,29 +103,6 @@ end coslice
 namespace slice
 
 variable {p : K ⟶ C}
-
-/-- The edge from the cone point of a cone `c` over a diagram `p : K ⟶ C` to `p k`, for a vertex
-`k` of `K`. -/
-noncomputable def edge (c : (slice p) _⦋0⦌) (k : K _⦋0⦌) :
-    C.Edge ((π p).app _ c) (p.app _ k) :=
-  join.coneEdgeEquiv _ _ ⟨join.map (𝟙 _) (const k) ≫ (objEquiv c).val, by
-    rw [join.inl_map_assoc, Category.id_comp, π_app]
-    exact (yonedaEquiv.symm_apply_apply _).symm.trans (yonedaEquiv_symm_zero _), by
-    rw [join.inr_map_assoc, (objEquiv c).property, const_comp]⟩
-
-@[simp]
-lemma edge_edge (c : (slice p) _⦋0⦌) (k : K _⦋0⦌) :
-    (edge c k).edge = yonedaEquiv ((join.stdSimplexIso 0 0).inv ≫
-      join.map (𝟙 _) (const k) ≫ (objEquiv c).val) := by
-  rw [edge, join.coneEdgeEquiv_apply_edge]
-
-/-- The edges of a restricted cone are edges of the cone: restricting a cone `c` along
-`i : L ⟶ K` and pushing it forward along `g` sends the edge at `i l` to the edge at `l`. -/
-lemma edge_map_app {D : SSet.{u}} {q : L ⟶ D} (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q)
-    (c : (slice p) _⦋0⦌) (l : L _⦋0⦌) :
-    (edge ((map i g h).app _ c) l).edge = g.app _ (edge c (i.app _ l)).edge := by
-  rw [edge_edge, edge_edge, objEquiv_map_app_coe, ← yonedaEquiv_comp, ← join.map_comp_assoc,
-    const_comp, Category.id_comp, Category.assoc, Category.assoc]
 
 /-- A cone `c` over a diagram `p : Δ[0] ⟶ C` on a vertex of a quasicategory is a limit cone exactly
 when the edge from the cone point of `c` to the vertex is an equivalence. -/

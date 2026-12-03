@@ -313,13 +313,9 @@ theorem rightAnodyneExtensions_opFunctor_map_iff {A B : SSet.{u}} (i : A ⟶ B) 
 anodyne extension exactly when `i` is a right anodyne extension. -/
 theorem leftAnodyneExtensions_opFunctor_map_iff {A B : SSet.{u}} (i : A ⟶ B) :
     leftAnodyneExtensions (opFunctor.map i) ↔ rightAnodyneExtensions i := by
-  refine ⟨fun hi X Y p hp ↦ ?_, fun hi X Y p hp ↦ ?_⟩
-  · have : RightFibration p := ⟨hp⟩
-    exact (opFunctor.hasLiftingProperty_iff_of_isEquivalence i p).1 (hi.hasLiftingProperty _)
-  · have : LeftFibration p := ⟨hp⟩
-    have : RightFibration (opEquivalence.inverse.map p) :=
-      (rightFibration_opFunctor_map_iff p).2 inferInstance
-    exact (opEquivalence.toAdjunction.hasLiftingProperty_iff i p).2 (hi.hasLiftingProperty _)
+  rw [← rightAnodyneExtensions_opFunctor_map_iff]
+  exact rightAnodyneExtensions.arrow_mk_iso_iff
+    (Arrow.isoMk (opFunctorCompOpFunctorIso.app A) (opFunctorCompOpFunctorIso.app B))
 
 lemma leftAnodyneExtensions_le_anodyneExtensions :
     leftAnodyneExtensions.{u} ≤ anodyneExtensions :=

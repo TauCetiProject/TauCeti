@@ -54,6 +54,8 @@ Conversely, an edge is `p`-Cartesian once these horns lift
 
 * `SSet.Edge.isEquivalence_iff_rlp_slice_map`: an edge `f : x ⟶ y` of a quasicategory is an
   equivalence exactly when the restriction of cones `X_{/f} ⟶ X_{/y}` is a trivial fibration.
+* `SSet.Edge.isEquivalence_iff_rlp_coslice_map`: dually, `f` is an equivalence exactly when the
+  restriction of cocones `X_{f/} ⟶ X_{x/}` is a trivial fibration.
 * `SSet.Edge.isEquivalence_iff_isCartesian`: **an edge of a quasicategory is an equivalence
   exactly when it is Cartesian over a point.**
 * `SSet.Edge.isCartesian_of_kanComplex`, `CategoryTheory.nerve.isCartesian_edgeMk_iff`,
@@ -209,6 +211,39 @@ theorem isEquivalence_iff_rlp_slice_map [Quasicategory X] (f : Edge x y) :
     obtain ⟨σ, hσ, -⟩ := hf.exists_lift_horn_last σ₀ hσ₀ (stdSimplex.isTerminalObj₀.from _)
       (stdSimplex.isTerminalObj₀.hom_ext _ _)
     exact ⟨σ, hσ.symm⟩
+
+/-- An edge `f : x ⟶ y` of a quasicategory `X` is an equivalence exactly when the restriction of
+cocones `X_{f/} ⟶ X_{x/}` is a trivial fibration. -/
+theorem isEquivalence_iff_rlp_coslice_map [Quasicategory X] (f : Edge x y) :
+    f.IsEquivalence ↔ (monomorphisms SSet.{u}).rlp (coslice.map (stdSimplex.δ 1) (𝟙 X) (by simp) :
+      coslice (yonedaEquiv.symm f.edge) ⟶ coslice (stdSimplex.δ 1 ≫ yonedaEquiv.symm f.edge)) := by
+  -- Pass to the restriction of cones for the opposite edge, reindexed along `Δ[n]ᵒᵖ ≅ Δ[n]`.
+  let g : Δ[1] ⟶ X := yonedaEquiv.symm f.edge
+  have hg : (stdSimplex.opIso ⦋1⦌).inv ≫ opFunctor.map g ≫ 𝟙 X.op =
+      yonedaEquiv.symm (opEquiv f).edge := by
+    rw [Category.comp_id, stdSimplex.opIso_inv_comp_opFunctor_map_yonedaEquiv_symm, opEquiv_edge]
+  have hδ : (stdSimplex.δ 0 : Δ[0] ⟶ Δ[1]) ≫ (stdSimplex.opIso.{u} ⦋1⦌).inv =
+      (stdSimplex.opIso ⦋0⦌).inv ≫ opFunctor.map (stdSimplex.δ 1) := by
+    exact (stdSimplex.map_comp_opIso_inv (SimplexCategory.δ 0)).trans (by
+      -- `stdSimplex.δ i` is by definition `stdSimplex.map (SimplexCategory.δ i)`
+      -- (`CosimplicialObject.δ`), and Mathlib states no unfolding lemma for it.
+      rw [SimplexCategory.rev_map_δ]
+      rfl)
+  have hg' : (stdSimplex.opIso ⦋0⦌).inv ≫ opFunctor.map (stdSimplex.δ 1 ≫ g) ≫ 𝟙 X.op =
+      stdSimplex.δ 0 ≫ yonedaEquiv.symm (opEquiv f).edge := by
+    rw [← hg, Functor.map_comp, reassoc_of% hδ, Category.assoc]
+  have sq : slice.map (stdSimplex.opIso ⦋1⦌).inv (𝟙 _) hg ≫ slice.map (stdSimplex.δ 0) (𝟙 _)
+      (by simp) = slice.map (opFunctor.map (stdSimplex.δ 1)) (𝟙 _) (by simp) ≫
+        slice.map (stdSimplex.opIso ⦋0⦌).inv (𝟙 _) hg' := by
+    simp [hδ]
+  rw [← isEquivalence_opEquiv_iff, isEquivalence_iff_rlp_slice_map,
+    ← cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp
+      (slice.map (stdSimplex.opIso ⦋1⦌).inv (𝟙 _) hg), sq,
+    cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp,
+    ← rlp_monomorphisms_opFunctor_map_iff,
+    ← cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _ (coslice.opSliceIso _).inv,
+    ← coslice.opSliceIso_inv_comp_map (stdSimplex.δ 1) (𝟙 X) (by simp) rfl
+      (CategoryTheory.Functor.map_id _ _), cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
 
 /-- **An edge of a quasicategory is an equivalence exactly when it is Cartesian over a point**
 (HTT Proposition 2.4.1.5 over a point): for the map `p` to a terminal simplicial set, the

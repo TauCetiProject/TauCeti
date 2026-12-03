@@ -20,10 +20,11 @@ of Joyal and Lurie, left fibrations are smooth and right fibrations are proper.
 
 A monomorphism `i : A ⟶ B` is right anodyne as soon as there is a homotopy from the identity of
 `B` to a map into `A` which preserves `A` throughout
-(`SSet.rightAnodyneExtensions.of_homotopy`). For `0 < i`, the map `Δ[n] ⊗ Δ[1] ⟶ Δ[n]`
-sending `(x, 0)` to `x` and `(x, 1)` to `max x i` is such a homotopy for the horn `Λ[n, i]`. Such
-homotopies lift along left fibrations, which proves the claim for horn inclusions. The general case
-follows since base change of simplicial sets is a left adjoint
+(`SSet.rightAnodyneExtensions.of_homotopy`, in
+`TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder`). For `0 < i`, the map
+`Δ[n] ⊗ Δ[1] ⟶ Δ[n]` sending `(x, 0)` to `x` and `(x, 1)` to `max x i` is such a homotopy for the
+horn `Λ[n, i]`. Such homotopies lift along left fibrations, which proves the claim for horn
+inclusions. The general case follows since base change of simplicial sets is a left adjoint
 (`CategoryTheory.Over.isLeftAdjoint_pullback_comp_forget`).
 
 ## References
@@ -41,27 +42,6 @@ open CategoryTheory Limits MorphismProperty MonoidalCategory CartesianMonoidalCa
 namespace SSet
 
 variable {A B X Y : SSet.{u}}
-
-/-- A monomorphism `i : A ⟶ B` is right anodyne if there is a homotopy `H` from the identity of `B`
-to a map `i ∘ r` with values in `A`, whose restriction to `A` takes values in `A`. -/
-lemma rightAnodyneExtensions.of_homotopy {i : A ⟶ B} [Mono i] (H : B ⊗ Δ[1] ⟶ B)
-    (h₀ : ι₀ ≫ H = 𝟙 B) (r : B ⟶ A) (hr : ι₁ ≫ H = r ≫ i) (k : A ⊗ Δ[1] ⟶ A)
-    (hk : i ▷ Δ[1] ≫ H = k ≫ i) : rightAnodyneExtensions i := by
-  rw [rightAnodyneExtensions_eq_llp]
-  intro E S p hp
-  have : RightFibration p := ⟨hp⟩
-  refine ⟨fun {a b} sq ↦ ?_⟩
-  have hrk : i ≫ r = ι₁ ≫ k := by
-    rw [← cancel_mono i, Category.assoc, Category.assoc, ← hr, ← hk, ι₁_comp_assoc]
-  have hk₀ : ι₀ ≫ k = 𝟙 A := by
-    rw [← cancel_mono i, Category.assoc, ← hk, ι₀_comp_assoc, h₀, Category.comp_id,
-      Category.id_comp]
-  -- Lift the homotopy `H ≫ b` backwards from `r ≫ a`, extending `k ≫ a`, and restrict to its start.
-  obtain ⟨L, -, hL, hLp⟩ := exists_lift_cylinder_ι₁_of_mono i p (H ≫ b) (r ≫ a) (k ≫ a)
-    (by simp [sq.w, reassoc_of% hr]) (by simp [sq.w, reassoc_of% hk]) (by rw [reassoc_of% hrk])
-  refine ⟨⟨ι₀ ≫ L, ?_, ?_⟩⟩
-  · rw [← ι₀_comp_assoc, hL, reassoc_of% hk₀]
-  · rw [Category.assoc, hLp, reassoc_of% h₀]
 
 /-- The pullback along a left fibration of a monomorphism which admits a homotopy as in
 `SSet.rightAnodyneExtensions.of_homotopy` is right anodyne. -/
@@ -99,6 +79,12 @@ private noncomputable def maxHomotopy (n : ℕ) (i : Fin (n + 1)) :
     ext p
     rfl
 
+/-- The pointwise formula for `maxHomotopy`. -/
+private lemma maxHomotopy_app_apply {n m : ℕ} (i : Fin (n + 1))
+    (p : ((Δ[n] : SSet.{u}) ⊗ Δ[1]) _⦋m⦌) (k : Fin (m + 1)) :
+    (maxHomotopy n i).app _ p k = if p.2 k = 0 then p.1 k else max (p.1 k) i :=
+  rfl
+
 /-- The pullback of the horn inclusion `Λ[n, i] ⟶ Δ[n]` with `0 < i` along a left fibration is
 right anodyne. -/
 private lemma rightAnodyneExtensions_of_isPullback_horn {n : ℕ} {i : Fin (n + 1)} (hi : 0 < i)
@@ -107,17 +93,23 @@ private lemma rightAnodyneExtensions_of_isPullback_horn {n : ℕ} {i : Fin (n + 
   refine rightAnodyneExtensions_of_isPullback_of_homotopy sq (maxHomotopy n i) ?_
     (Subcomplex.lift (ι₁ ≫ maxHomotopy n i) ?_) (Subcomplex.lift_ι _ _).symm
     (Subcomplex.lift (Λ[n, i].ι ▷ Δ[1] ≫ maxHomotopy n i) ?_) (Subcomplex.lift_ι _ _).symm
-  · ext ⟨⟨m⟩⟩ p
+  · -- At the start `(x, 0)` of the cylinder, the formula `maxHomotopy_app_apply` takes the first
+    -- branch and returns `x`.
+    ext ⟨⟨m⟩⟩ p
     rfl
   · rintro ⟨⟨m⟩⟩ _ ⟨x, rfl⟩
     refine (mem_horn_iff_notMem_range _ _).2 ⟨0, hi.ne, ?_⟩
     rintro ⟨k, hk⟩
-    have : max (x k) i = 0 := hk
-    exact hi.ne' (Fin.le_zero_iff.1 (this ▸ le_max_right _ _))
+    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, maxHomotopy_app_apply] at hk
+    simp only [Nat.reduceAdd, Monoidal.tensorObj_obj, ι₁_app_snd_apply, Fin.isValue,
+      Fin.one_eq_zero_iff, OfNat.ofNat_ne_one, ↓reduceIte, ι₁_app_fst, sup_eq_zero] at hk
+    exact hi.ne' hk.2
   · rintro ⟨⟨m⟩⟩ _ ⟨⟨⟨x, hx⟩, s⟩, rfl⟩
     obtain ⟨j, hj, hjx⟩ := (mem_horn_iff_notMem_range _ _).1 hx
     refine (mem_horn_iff_notMem_range _ _).2 ⟨j, hj, ?_⟩
     rintro ⟨k, hk⟩
+    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, maxHomotopy_app_apply] at hk
+    -- The components of `Λ[n, i].ι ▷ Δ[1]` at `(x, s)` are `x` and `s`.
     have hk : (if s k = 0 then x k else max (x k) i) = j := hk
     split_ifs at hk with h
     · exact hjx ⟨k, hk⟩
