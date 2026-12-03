@@ -91,12 +91,11 @@ theorem botOrdinal_obj_f : botOrdinal.obj f = BotPreserving.mk 0 := by
 theorem botOrdinal_obj_eq (p : plus ⟶ minus) :
     botOrdinal.obj p = BotPreserving.mk (p.length / 2) := by
   have hp : (f ≫ g).loopPow (p.length / 2) ≫ f = p := by
-    apply WalkingAdjunctionQuiver.length_injective
-    have h := p.walkingAdjunction_length_mod_two
-    -- Normalize the named bicategory objects and the free-path composition.
-    change p.length % 2 = 1 at h
-    erw [Quiver.Path.length_comp, Quiver.Path.length_loopPow, Quiver.Path.length_comp,
-      length_f]
+    apply (WalkingAdjunctionQuiver.pathEquiv _ _).injective
+    -- The coordinate formulas apply to the quiver paths behind the named endpoints.
+    erw [Quiver.Path.walkingAdjunction_pathEquiv_apply,
+      Quiver.Path.walkingAdjunction_pathEquiv_apply, Quiver.Path.length_comp,
+      Quiver.Path.length_loopPow, Quiver.Path.length_comp, length_f]
     omega
   conv_lhs => rw [← hp]
   exact botOrdinal_obj_loopPow_comp_f _
@@ -112,15 +111,10 @@ theorem botOrdinal_obj_bijective : Function.Bijective botOrdinal.obj := by
   · intro p q h
     have hlen := congrArg (fun X : BotPreserving ↦ X.obj.len) h
     rw [botOrdinal_obj_eq, botOrdinal_obj_eq] at hlen
-    apply WalkingAdjunctionQuiver.length_injective
-    have hp := p.walkingAdjunction_length_mod_two
-    have hq := q.walkingAdjunction_length_mod_two
-    -- Both named endpoints reduce to the distinct generating-quiver objects.
-    change p.length % 2 = 1 at hp
-    change q.length % 2 = 1 at hq
-    -- Projection from the wide subcategory and simplex object computes to the index.
-    change p.length / 2 = q.length / 2 at hlen
-    omega
+    apply (WalkingAdjunctionQuiver.pathEquiv _ _).injective
+    erw [Quiver.Path.walkingAdjunction_pathEquiv_apply,
+      Quiver.Path.walkingAdjunction_pathEquiv_apply]
+    exact hlen
   · intro X
     exact ⟨_, botOrdinal_obj_loopPow_comp_f_obj X⟩
 
