@@ -124,6 +124,12 @@ lemma eventually_eq_zero_nhdsNE [TopologicalSpace X] [T1Space X] (D : WeilDiviso
 noncomputable def ofPoint (x : X) : WeilDivisor X :=
   Finsupp.single x 1
 
+/-- The Abel sum of the point divisor `ofPoint x` is `x`. -/
+@[simp]
+lemma linearCombination_ofPoint [AddCommGroup X] (x : X) :
+    Finsupp.linearCombination ℤ (id : X → X) (ofPoint x) = x := by
+  rw [ofPoint, Finsupp.linearCombination_single, id_eq, one_zsmul]
+
 @[simp]
 lemma coeff_ofPoint_self (x : X) : coeff (ofPoint x) x = 1 :=
   Finsupp.single_eq_same
