@@ -10,24 +10,32 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Algebra.PeriodicSequences
 
+import Mathlib.Tactic.FieldSimp
+
 /-!
 # Ring and algebra homomorphisms out of periodic sequences
 
-For a commutative ring `R`, an `R`-algebra `S`, and the subalgebra `TauCeti.periodicSequences R S`
-of periodic sequences `ℕ → S`, this file studies homomorphisms out of `periodicSequences R S` into
-rings without zero divisors.
+For a commutative semiring `R`, an `R`-algebra `S`, and the subalgebra
+`TauCeti.periodicSequences R S` of periodic sequences `ℕ → S`, this file studies homomorphisms out
+of `periodicSequences R S` into semirings without zero divisors.
 
-Any ring homomorphism from `periodicSequences R S` to a ring `D` with no zero divisors agrees on
+Any ring homomorphism from `periodicSequences R S` to a semiring `D` with no zero divisors agrees on
 every finite family of periodic sequences with evaluation at a single index `k : ℕ`
-(`TauCeti.periodicSequences.exists_eq_eval`). Dually, any sequence of indices `a : ℕ → ℕ` that is
-eventually constant modulo `n !` for every `n : ℕ` defines a limit evaluation ring homomorphism
-`periodicSequences R S →+* S` (`TauCeti.periodicSequences.exists_ringHom_of_eventually_mod`).
+(`TauCeti.periodicSequences.exists_eq_eval`). Dually, any sequence of indices `a : ℕ → ℕ` such that,
+for every `n : ℕ`, `a m ≡ a n [MOD n !]` for all sufficiently large `m` defines a limit evaluation
+ring homomorphism `periodicSequences R S →+* S`
+(`TauCeti.periodicSequences.exists_ringHom_of_eventually_mod`).
+
+For multiplicative characters `ζ, r, u : Multiplicative ℚ≥0 →* E` into an integral domain `E` with
+`ζ a` a primitive `a.den`-th root of unity, `r (ofAdd 1) ≠ 0`, and `u (ofAdd 1) = r (ofAdd 1)`,
+there is an index sequence `a : ℕ → ℕ` satisfying `(ζ ^ a m * r) t = u t` eventually for every `t`,
+`a m ≡ a n [MOD n !]` eventually for every `n`, and `a n = k % n !` whenever `k` solves the
+character equation at `1 / n !`
+(`TauCeti.periodicSequences.exists_eventually_mod_of_isPrimitiveRoot`).
 
 Combining these gives the Kummer-torsor universal property: given a ring homomorphism
-`f : S →+* D`, a map `s : D → E` into an integral domain `E`, multiplicative characters
-`ζ, r, u : Multiplicative ℚ≥0 →* E` with `ζ a` a primitive `a.den`-th root of unity,
-`r (ofAdd 1) ≠ 0`, and `u (ofAdd 1) = r (ofAdd 1)`, and periodic sequences `x n` lifting
-`k ↦ (ζ ^ k * r) n` along `s ∘ f`, there is a unique ring homomorphism
+`f : S →+* D`, a map `s : D → E`, characters `ζ, r, u` as above, and periodic sequences `x n`
+lifting `k ↦ (ζ ^ k * r) n` along `s ∘ f`, there is a unique ring homomorphism
 `ϕ : periodicSequences R S →+* D` extending `f` on constants with `s (ϕ (x n)) = u n`
 (`TauCeti.periodicSequences.existsUnique_ringHom`). The same holds for `R`-algebra homomorphisms
 (`TauCeti.periodicSequences.existsUnique_algHom`).
@@ -38,13 +46,18 @@ compatible root systems of units with points of `periodicSequences` in the toric
 ## Main results
 
 * `TauCeti.periodicSequences.exists_eq_eval`: a ring homomorphism from `periodicSequences R S` into
-  a ring without zero divisors agrees with evaluation at a single index `k : ℕ` on any finite
+  a semiring without zero divisors agrees with evaluation at a single index `k : ℕ` on any finite
   family of periodic sequences.
 * `TauCeti.periodicSequences.exists_periodic_factorial`: every element of `periodicSequences R S`
   has a factorial period `n !`.
-* `TauCeti.periodicSequences.exists_ringHom_of_eventually_mod`: a sequence `a : ℕ → ℕ` that is
-  eventually constant modulo every `n !` induces a ring homomorphism `periodicSequences R S →+* S`
-  evaluating each `n !`-periodic sequence at `a n`.
+* `TauCeti.periodicSequences.exists_ringHom_of_eventually_mod`: a sequence `a : ℕ → ℕ` with
+  `a m ≡ a n [MOD n !]` eventually for every `n : ℕ` induces a ring homomorphism
+  `periodicSequences R S →+* S` evaluating each `n !`-periodic sequence at `a n`.
+* `TauCeti.periodicSequences.exists_eventually_mod_of_isPrimitiveRoot`: given multiplicative
+  characters `ζ, r, u : Multiplicative ℚ≥0 →* E` into an integral domain `E` with `ζ a` a primitive
+  `a.den`-th root of unity, `r (ofAdd 1) ≠ 0`, and `u (ofAdd 1) = r (ofAdd 1)`, constructs an
+  eventually `n !`-compatible index sequence `a : ℕ → ℕ` solving `(ζ ^ a m * r) t = u t` eventually
+  and uniquely determined modulo `n !` by the character equation at `1 / n !`.
 * `TauCeti.periodicSequences.existsUnique_ringHom`: the Kummer-torsor universal property for ring
   homomorphisms `periodicSequences R S →+* D`.
 * `TauCeti.periodicSequences.existsUnique_algHom`: the corresponding universal property for
@@ -70,12 +83,12 @@ namespace TauCeti.periodicSequences
 
 section Eval
 
-variable {R S D F : Type*} {ι : Sort*} [CommRing R] [Ring S] [Algebra R S] [Ring D]
+variable {R S D F : Type*} {ι : Sort*} [CommSemiring R] [Semiring S] [Algebra R S] [Semiring D]
   [NoZeroDivisors D] [FunLike F (periodicSequences R S) D]
   [RingHomClass F (periodicSequences R S) D]
 
-/-- For a ring homomorphism `ψ` from `periodicSequences R S` into a ring `D` without zero divisors
-and a finite family of periodic sequences `w`, there exists `k : ℕ` such that
+/-- For a ring homomorphism `ψ` from `periodicSequences R S` into a semiring `D` without zero
+divisors and a finite family of periodic sequences `w`, there exists `k : ℕ` such that
 `ψ (w i) = ψ (const R S ((w i).val k))` for every `i`. -/
 theorem exists_eq_eval [Finite ι] (ψ : F) (w : ι → periodicSequences R S) :
     ∃ k : ℕ, ∀ i : ι, ψ (w i) = ψ (const R S ((w i).val k)) := by
@@ -93,24 +106,32 @@ theorem exists_eq_eval [Finite ι] (ψ : F) (w : ι → periodicSequences R S) :
       have hN_eq : N = c * n i := by dsimp only [N]; rw [hc, e.symm_apply_apply, mul_comm]
       rw [hN_eq]
       exact (hper i).nat_mul c
-    by_contra! h_bad
-    choose f hf using h_bad
-    let L : List (periodicSequences R S) :=
-      (List.range N).map fun k ↦ w (f k) - const R S ((w (f k)).val k)
-    have h_prod : L.prod = 0 := by
+    let δ (k : ℕ) : periodicSequences R S :=
+      ⟨fun x ↦ if x % N = k then 1 else 0,
+        mem_periodicSequences_iff.mpr ⟨N, hN_pos, fun x ↦ by simp [Nat.add_mod_right]⟩⟩
+    have h_sum : ∑ k ∈ Finset.range N, δ k = 1 := by
       refine Subtype.ext (funext fun x ↦ ?_)
-      have h_eval : (L.prod).val x = (L.map fun g ↦ g.val x).prod :=
-        map_list_prod
-          ((Pi.evalRingHom (fun _ : ℕ ↦ S) x).comp (periodicSequences R S).val.toRingHom) L
-      rw [h_eval, Subalgebra.coe_zero, Pi.zero_apply]
-      refine List.prod_eq_zero (List.mem_map.mpr
-        ⟨w (f (x % N)) - const R S ((w (f (x % N))).val (x % N)),
-        List.mem_map.mpr ⟨x % N, List.mem_range.mpr (Nat.mod_lt x hN_pos), rfl⟩, ?_⟩)
-      simp [(hN_per (f (x % N))).map_mod_nat]
-    have h_zero : (L.map ψ).prod = 0 := by rw [← map_list_prod ψ L, h_prod, map_zero]
-    obtain ⟨g, hg, hψg⟩ := List.mem_map.mp (List.prod_eq_zero_iff.mp h_zero)
-    obtain ⟨k, _, rfl⟩ := List.mem_map.mp hg
-    exact hf k (sub_eq_zero.mp (by simpa [map_sub] using hψg))
+      simp [δ, Nat.mod_lt x hN_pos]
+    have h_sum_ψ : ∑ k ∈ Finset.range N, ψ (δ k) = 1 := by
+      rw [← map_sum, h_sum, map_one]
+    obtain ⟨k, hk_mem, hk_ne⟩ : ∃ k ∈ Finset.range N, ψ (δ k) ≠ 0 := by
+      by_contra! h
+      exact one_ne_zero (h_sum_ψ.symm.trans (Finset.sum_eq_zero h))
+    have h_orth {j : ℕ} (hjk : j ≠ k) : ψ (δ j) = 0 := by
+      have hmul : δ k * δ j = 0 := Subtype.ext (funext fun x ↦ by
+        by_cases hx : x % N = k <;> simp [δ, hx, hjk.symm])
+      exact (_root_.mul_eq_zero.mp (by rw [← map_mul, hmul, map_zero])).resolve_left hk_ne
+    have hδk : ψ (δ k) = 1 := by
+      rwa [Finset.sum_eq_single k (fun j _ hjk ↦ h_orth hjk) (fun hk ↦ (hk hk_mem).elim)] at h_sum_ψ
+    refine ⟨k, fun i ↦ ?_⟩
+    have h_mul : w i * δ k = const R S ((w i).val k) * δ k := Subtype.ext (funext fun x ↦ by
+      by_cases hx : x % N = k
+      · simp [δ, hx, ← (hN_per i).map_mod_nat x]
+      · simp [δ, hx])
+    calc ψ (w i) = ψ (w i) * ψ (δ k) := by rw [hδk, mul_one]
+      _ = ψ (w i * δ k) := (map_mul ψ _ _).symm
+      _ = ψ (const R S ((w i).val k) * δ k) := by rw [h_mul]
+      _ = ψ (const R S ((w i).val k)) := by rw [map_mul, hδk, mul_one]
 
 end Eval
 
@@ -123,9 +144,9 @@ theorem exists_periodic_factorial {R S : Type*} [CommSemiring R] [Semiring S] [A
   obtain ⟨c, hc⟩ := Nat.dvd_factorial hn le_rfl
   exact ⟨n, by rw [hc, mul_comm]; exact hper.nat_mul c⟩
 
-/-- A sequence of indices `a : ℕ → ℕ` that is eventually constant modulo `n !` for every `n : ℕ`
-induces a ring homomorphism `lim : periodicSequences R S →+* S` evaluating each `n !`-periodic
-sequence at `a n`. -/
+/-- A sequence of indices `a : ℕ → ℕ` such that, for every `n : ℕ`, `a m ≡ a n [MOD n !]` for all
+sufficiently large `m` induces a ring homomorphism `lim : periodicSequences R S →+* S` evaluating
+each `n !`-periodic sequence at `a n`. -/
 theorem exists_ringHom_of_eventually_mod {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
     (a : ℕ → ℕ) (ha : ∀ n : ℕ, ∀ᶠ m in atTop, a m % n ! = a n % n !) :
     ∃ lim : periodicSequences R S →+* S,
@@ -150,25 +171,23 @@ end Limit
 
 section Kummer
 
-variable {R S D E : Type*} [CommRing R] [Ring S] [Algebra R S] [Ring D] [NoZeroDivisors D]
-  [CommRing E] [IsDomain E]
-
-/-- The Kummer-torsor universal property of `periodicSequences R S` for ring homomorphisms.
-Let `ζ`, `r`, `u` be multiplicative characters of `(ℚ≥0, +)` into an integral domain `E`, with
-`ζ a` a primitive `a.den`-th root of unity for every `a : ℚ≥0`, `r (ofAdd 1) ≠ 0`, and
-`u (ofAdd 1) = r (ofAdd 1)`. Given a ring homomorphism `f : S →+* D` into a ring `D` without zero
-divisors, any map `s : D → E`, and periodic sequences `x n` satisfying
-`s (f ((x n).val k)) = (ζ ^ k * r) n` for all `n` and `k`, there is a unique ring homomorphism
-`ϕ : periodicSequences R S →+* D` extending `f` on constants with `s (ϕ (x n)) = u n` for all `n`.
--/
-theorem existsUnique_ringHom (f : S →+* D) (s : D → E) (ζ r u : Multiplicative ℚ≥0 →* E)
-    (x : Multiplicative ℚ≥0 → periodicSequences R S)
-    (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ), s (f ((x n).val k)) = (ζ ^ k * r) n)
+/-- Given multiplicative characters `ζ, r, u : Multiplicative ℚ≥0 →* E` into an integral domain `E`
+such that `ζ a` is a primitive `a.den`-th root of unity for every `a`, `r (ofAdd 1) ≠ 0`, and
+`u (ofAdd 1) = r (ofAdd 1)`, there exists a sequence `a : ℕ → ℕ` such that:
+1. for every `t : Multiplicative ℚ≥0`, `(ζ ^ a m * r) t = u t` for all sufficiently large `m`;
+2. for every `n : ℕ`, `a m ≡ a n [MOD n !]` for all sufficiently large `m`;
+3. for every `n k : ℕ`, if `(ζ ^ k * r) (ofAdd (n ! : ℚ≥0)⁻¹) = u (ofAdd (n ! : ℚ≥0)⁻¹)`, then
+   `a n = k % n !`. -/
+theorem exists_eventually_mod_of_isPrimitiveRoot {E : Type*} [CommRing E] [IsDomain E]
+    {ζ r u : Multiplicative ℚ≥0 →* E}
     (hr_ne : r (ofAdd 1) ≠ 0)
     (hζ : ∀ a : Multiplicative ℚ≥0, IsPrimitiveRoot (ζ a) a.toAdd.den)
     (hu : u (ofAdd 1) = r (ofAdd 1)) :
-    ∃! ϕ : periodicSequences R S →+* D,
-      ϕ.comp (const R S).toRingHom = f ∧ ∀ n : Multiplicative ℚ≥0, s (ϕ (x n)) = u n := by
+    ∃ a : ℕ → ℕ,
+      (∀ t : Multiplicative ℚ≥0, ∀ᶠ m in atTop, (ζ ^ a m * r) t = u t) ∧
+      (∀ n : ℕ, ∀ᶠ m in atTop, a m % n ! = a n % n !) ∧
+      (∀ n k : ℕ, (ζ ^ k * r) (ofAdd (n ! : ℚ≥0)⁻¹) = u (ofAdd (n ! : ℚ≥0)⁻¹) →
+        a n = k % n !) := by
   let q (n : ℕ) : Multiplicative ℚ≥0 := ofAdd (n ! : ℚ≥0)⁻¹
   have h_one (n : ℕ) : ofAdd (1 : ℚ≥0) = q n ^ n ! := by
     simp [q, ← ofAdd_nsmul,
@@ -181,38 +200,63 @@ theorem existsUnique_ringHom (f : S →+* D) (s : D → E) (ζ r u : Multiplicat
     rwa [← Polynomial.mem_nthRoots (Nat.factorial_pos n), (h_prim n).nthRoots_eq rfl,
       Multiset.mem_map] at h_pow
   choose a ha_lt ha using h_root
-  have h_mod (n k : ℕ) (hk : ζ (q n) ^ k * r (q n) = u (q n)) : a n = k % n ! := by
+  have h_mod (n k : ℕ) (hk : (ζ ^ k * r) (q n) = u (q n)) : a n = k % n ! := by
     have hr : r (q n) ≠ 0 := ne_zero_pow (Nat.factorial_ne_zero n) (by rwa [← map_pow, ← h_one n])
     refine (h_prim n).pow_inj (Finset.mem_range.mp (ha_lt n)) (Nat.mod_lt k (Nat.factorial_pos n))
       (mul_right_cancel₀ hr ?_)
-    rw [← pow_eq_pow_mod k (h_prim n).pow_eq_one, ha, hk]
+    rw [← pow_eq_pow_mod k (h_prim n).pow_eq_one, ha]
+    simpa [MonoidHom.mul_apply, MonoidHom.pow_apply] using hk.symm
   have h_large (t : Multiplicative ℚ≥0) : ∀ᶠ m in atTop, (ζ ^ a m * r) t = u t := by
     filter_upwards [mem_atTop t.toAdd.den] with m hm
     have h_pow : q m ^ (t.toAdd.num * (m ! / t.toAdd.den)) = t := toAdd.injective <| by
-      simp only [q, toAdd_pow, toAdd_ofAdd, nsmul_eq_mul, Nat.cast_mul,
-        Nat.cast_div (Nat.dvd_factorial t.toAdd.den_pos hm)
-          (Nat.cast_ne_zero.mpr t.toAdd.den_pos.ne')]
-      rw [mul_assoc, div_mul_eq_mul_div,
-        mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)),
-        one_div, ← div_eq_mul_inv, NNRat.num_div_den]
+      have hm_ne : (m ! : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
+      have hden_ne : (t.toAdd.den : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.mpr t.toAdd.den_pos.ne'
+      calc toAdd (q m ^ (t.toAdd.num * (m ! / t.toAdd.den)))
+          = (t.toAdd.num : ℚ≥0) * ((m ! : ℚ≥0) / t.toAdd.den) * (m ! : ℚ≥0)⁻¹ := by
+            simp [q, Nat.cast_div (Nat.dvd_factorial t.toAdd.den_pos hm) hden_ne]
+        _ = (t.toAdd.num : ℚ≥0) / t.toAdd.den := by field_simp [hm_ne, hden_ne]
+        _ = toAdd t := NNRat.num_div_den t.toAdd
     rw [← h_pow, map_pow, map_pow, ← ha m, MonoidHom.mul_apply, MonoidHom.pow_apply]
-  obtain ⟨lim, hlim⟩ := exists_ringHom_of_eventually_mod (R := R) (S := S) a fun n ↦
-    (h_large (q n)).mono fun m hm ↦ by
-      rw [← h_mod n (a m) hm, Nat.mod_eq_of_lt (Finset.mem_range.mp (ha_lt n))]
+  refine ⟨a, h_large, fun n ↦ (h_large (q n)).mono fun m hm ↦ ?_, h_mod⟩
+  rw [← h_mod n (a m) hm, Nat.mod_eq_of_lt (Finset.mem_range.mp (ha_lt n))]
+
+variable {R S D E : Type*} [CommSemiring R] [Semiring S] [Algebra R S] [Semiring D]
+  [NoZeroDivisors D] [CommRing E] [IsDomain E]
+
+/-- The Kummer-torsor universal property of `periodicSequences R S` for ring homomorphisms.
+Let `ζ`, `r`, `u` be multiplicative characters of `(ℚ≥0, +)` into an integral domain `E`, with
+`ζ a` a primitive `a.den`-th root of unity for every `a : ℚ≥0`, `r (ofAdd 1) ≠ 0`, and
+`u (ofAdd 1) = r (ofAdd 1)`. Given a ring homomorphism `f : S →+* D` into a semiring `D` without
+zero divisors, any map `s : D → E`, and periodic sequences `x n` satisfying
+`s (f ((x n).val k)) = (ζ ^ k * r) n` for all `n` and `k`, there is a unique ring homomorphism
+`ϕ : periodicSequences R S →+* D` extending `f` on constants with `s (ϕ (x n)) = u n` for all `n`.
+-/
+theorem existsUnique_ringHom (f : S →+* D) (s : D → E) (ζ r u : Multiplicative ℚ≥0 →* E)
+    (x : Multiplicative ℚ≥0 → periodicSequences R S)
+    (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ), s (f ((x n).val k)) = (ζ ^ k * r) n)
+    (hr_ne : r (ofAdd 1) ≠ 0)
+    (hζ : ∀ a : Multiplicative ℚ≥0, IsPrimitiveRoot (ζ a) a.toAdd.den)
+    (hu : u (ofAdd 1) = r (ofAdd 1)) :
+    ∃! ϕ : periodicSequences R S →+* D,
+      ϕ.comp (const R S).toRingHom = f ∧ ∀ n : Multiplicative ℚ≥0, s (ϕ (x n)) = u n := by
+  obtain ⟨a, h_large, ha_mod, h_mod⟩ := exists_eventually_mod_of_isPrimitiveRoot hr_ne hζ hu
+  obtain ⟨lim, hlim⟩ := exists_ringHom_of_eventually_mod (R := R) (S := S) a ha_mod
   refine ⟨f.comp lim, ⟨RingHom.ext fun c ↦ by simp [hlim (const R S c) 0 fun _ ↦ by simp],
     fun t ↦ ?_⟩, fun ψ ⟨hψ_comp, hψ⟩ ↦ ?_⟩
   · obtain ⟨n, hper⟩ := exists_periodic_factorial (x t)
-    obtain ⟨m, hm1, hm2⟩ := ((h_large (q n)).and (h_large t)).exists
+    obtain ⟨m, hm1, hm2⟩ := ((h_large (ofAdd (n ! : ℚ≥0)⁻¹)).and (h_large t)).exists
     rw [RingHom.comp_apply, hlim (x t) n hper, h_mod n (a m) hm1, hper.map_mod_nat, hx, hm2]
   · subst hψ_comp
     ext y
     obtain ⟨n, hper⟩ := exists_periodic_factorial y
-    obtain ⟨k, hk⟩ := exists_eq_eval ψ ![y, x (q n)]
-    have hk1 : ψ (x (q n)) = ψ (const R S ((x (q n)).val k)) := hk 1
-    have h_exp : (ζ ^ k * r) (q n) = u (q n) := by
-      rw [← hx, ← hψ, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← hk1]
+    obtain ⟨k, hk⟩ := exists_eq_eval ψ ![y, x (ofAdd (n ! : ℚ≥0)⁻¹)]
+    have hk0 : ψ y = ψ (const R S (y.val k)) := by simpa using hk 0
+    have hk1 : ψ (x (ofAdd (n ! : ℚ≥0)⁻¹)) =
+        ψ (const R S ((x (ofAdd (n ! : ℚ≥0)⁻¹)).val k)) := by simpa using hk 1
+    have h_exp : (ζ ^ k * r) (ofAdd (n ! : ℚ≥0)⁻¹) = u (ofAdd (n ! : ℚ≥0)⁻¹) := by
+      simp [← hx, ← hψ, hk1]
     rw [RingHom.comp_apply, hlim y n hper, h_mod n k h_exp, hper.map_mod_nat]
-    exact hk 0
+    exact hk0
 
 /-- The Kummer-torsor universal property of `periodicSequences R S` for `R`-algebra homomorphisms:
 under the hypotheses of `existsUnique_ringHom`, an `R`-algebra homomorphism `f : S →ₐ[R] D` extends
