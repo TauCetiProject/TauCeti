@@ -20,7 +20,13 @@ whose reading in the coordinates of `Module.finBasis K V` lies in `S(𝔸^n)`
 (`comp_linearEquiv_mem_adelePiSchwartzBruhat`), the coordinates of any basis can be used instead
 (`mem_adeleTensorSchwartzBruhat_iff`): the space does not depend on the basis, and composing with
 an `𝔸`-linear isomorphism `V_𝔸 ≃ W_𝔸` carries `S(W_𝔸)` onto `S(V_𝔸)`
-(`comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff`).
+(`comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff`). More generally `S(V_𝔸)` pulls back into
+`S(W_𝔸)` along every `𝔸`-linear map `W_𝔸 → V_𝔸` with an `𝔸`-linear left inverse
+(`comp_linearMap_mem_adeleTensorSchwartzBruhat`, from `comp_linearMap_mem_adelePiSchwartzBruhat`),
+for instance along the base change of an injective `K`-linear map `W → V`
+(`comp_baseChange_mem_adeleTensorSchwartzBruhat`). In particular the restriction of `f ∈ S(V_𝔸)` to
+`W_𝔸` for a subspace `W ⊆ V` lies in `S(W_𝔸)`
+(`comp_baseChange_subtype_mem_adeleTensorSchwartzBruhat`).
 
 For a nondegenerate bilinear form `B` on `V`, the transform for the pairing `ψ (B_𝔸 (·, ·))` and the
 self-dual measure `dx = adeleTensorSelfDualHaar K V` is Mathlib's
@@ -53,6 +59,12 @@ inversion holds for them (`fourierIntegral_fourierIntegral_prod_baseChange_of_tr
   a basis of `V`, the product `x ↦ ∏ᵢ gᵢ (xᵢ)` in its coordinates lies in `S(V_𝔸)`.
 * `TauCeti.GlobalNumberFields.comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff`: `S(V_𝔸)` is
   carried to `S(W_𝔸)` by `𝔸`-linear isomorphisms `V_𝔸 ≃ W_𝔸`.
+* `TauCeti.GlobalNumberFields.comp_linearMap_mem_adeleTensorSchwartzBruhat`,
+  `TauCeti.GlobalNumberFields.comp_baseChange_mem_adeleTensorSchwartzBruhat`: `S(V_𝔸)` pulls back
+  into `S(W_𝔸)` along `𝔸`-linear split injections `W_𝔸 → V_𝔸` and along base changes of injective
+  `K`-linear maps `W → V`.
+* `TauCeti.GlobalNumberFields.comp_baseChange_subtype_mem_adeleTensorSchwartzBruhat`: restriction
+  to `W_𝔸` for a subspace `W ⊆ V` preserves the Schwartz–Bruhat class.
 * `TauCeti.GlobalNumberFields.continuous_of_mem_adeleTensorSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.integrable_of_mem_adeleTensorSchwartzBruhat`: functions in `S(V_𝔸)`
   are continuous and integrable for the self-dual measure.
@@ -142,6 +154,47 @@ theorem comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff {W : Type*} [AddCommG
   · convert comp_linearEquiv_mem_adelePiSchwartzBruhat T h using 1
     funext x
     simp only [comp_apply, T, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
+
+section Pullback
+
+variable {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
+
+/-- **`S(V_𝔸)` pulls back along split injections**: for `𝔸`-linear maps `g : W_𝔸 → V_𝔸` and
+`l : V_𝔸 → W_𝔸` with `l ∘ g = id` and `f ∈ S(V_𝔸)`, `f ∘ g ∈ S(W_𝔸)`. In the coordinates of bases of
+`W` and `V` this is `comp_linearMap_mem_adelePiSchwartzBruhat`. -/
+theorem comp_linearMap_mem_adeleTensorSchwartzBruhat
+    (g : (𝔸[K] ⊗[K] W) →ₗ[𝔸[K]] (𝔸[K] ⊗[K] V)) (l : (𝔸[K] ⊗[K] V) →ₗ[𝔸[K]] (𝔸[K] ⊗[K] W))
+    (hlg : LeftInverse l g) {f : 𝔸[K] ⊗[K] V → ℂ} (hf : f ∈ adeleTensorSchwartzBruhat K V) :
+    f ∘ g ∈ adeleTensorSchwartzBruhat K W := by
+  rw [mem_adeleTensorSchwartzBruhat_iff (Module.finBasis K V)] at hf
+  rw [mem_adeleTensorSchwartzBruhat_iff (Module.finBasis K W)]
+  set e := ((Module.finBasis K V).baseChange 𝔸[K]).equivFun
+  set e' := ((Module.finBasis K W).baseChange 𝔸[K]).equivFun
+  convert comp_linearMap_mem_adelePiSchwartzBruhat (e.toLinearMap ∘ₗ g ∘ₗ e'.symm.toLinearMap)
+    (e'.toLinearMap ∘ₗ l ∘ₗ e.symm.toLinearMap) (fun x ↦ by simp [hlg _]) hf using 1
+  funext x
+  simp
+
+/-- **Pullback of `S(V_𝔸)` along an injective `K`-linear map**: for `u : W → V` injective and
+`f ∈ S(V_𝔸)`, `f ∘ u_𝔸 ∈ S(W_𝔸)`, where `u_𝔸 = u.baseChange 𝔸`. The map `u` has a `K`-linear left
+inverse `r`, and `r_𝔸` is a left inverse of `u_𝔸`. -/
+theorem comp_baseChange_mem_adeleTensorSchwartzBruhat {u : W →ₗ[K] V} (hu : Injective u)
+    {f : 𝔸[K] ⊗[K] V → ℂ} (hf : f ∈ adeleTensorSchwartzBruhat K V) :
+    f ∘ u.baseChange 𝔸[K] ∈ adeleTensorSchwartzBruhat K W := by
+  obtain ⟨r, hr⟩ := u.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hu)
+  refine comp_linearMap_mem_adeleTensorSchwartzBruhat _ (r.baseChange 𝔸[K]) (fun x ↦ ?_) hf
+  rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hr, LinearMap.baseChange_id,
+    LinearMap.id_apply]
+
+end Pullback
+
+/-- **Restriction to a subspace**: for a subspace `W` of `V` and `f ∈ S(V_𝔸)`, the restriction of
+`f` to `W_𝔸`, that is `f` composed with the base change `W_𝔸 → V_𝔸` of the inclusion, lies in
+`S(W_𝔸)`. -/
+theorem comp_baseChange_subtype_mem_adeleTensorSchwartzBruhat (W : Submodule K V)
+    {f : 𝔸[K] ⊗[K] V → ℂ} (hf : f ∈ adeleTensorSchwartzBruhat K V) :
+    f ∘ W.subtype.baseChange 𝔸[K] ∈ adeleTensorSchwartzBruhat K W :=
+  comp_baseChange_mem_adeleTensorSchwartzBruhat W.injective_subtype hf
 
 variable [TopologicalSpace (𝔸[K] ⊗[K] V)] [IsModuleTopology 𝔸[K] (𝔸[K] ⊗[K] V)]
 
