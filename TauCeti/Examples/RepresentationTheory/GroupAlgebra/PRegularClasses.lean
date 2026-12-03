@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GroupAlgebra.PRegularClasses
 public import Mathlib.RepresentationTheory.Basic
+import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.PGroup
 import Mathlib.Algebra.MonoidAlgebra.Module
 import Mathlib.Data.ZMod.Basic
@@ -94,14 +95,11 @@ theorem nonempty_linearEquiv_trivial_multiplicative_zmod (M : Type*) [AddCommGro
       (Representation.trivial k (Multiplicative (ZMod p)) k).asModule) :=
   nonempty_linearEquiv_trivial_of_isPGroup p (IsPGroup.of_card (n := 1) (by simp)) M
 
+omit [CharP k p] in
 /-- **The trivial line is a simple `k[C_p]`-module.** -/
 theorem isSimpleModule_trivial_multiplicative_zmod :
     IsSimpleModule (MonoidAlgebra k (Multiplicative (ZMod p)))
-      (Representation.trivial k (Multiplicative (ZMod p)) k).asModule := by
-  obtain ⟨I, hI⟩ := Ideal.exists_maximal (MonoidAlgebra k (Multiplicative (ZMod p)))
-  have := isSimpleModule_iff_isCoatom.2 hI.out
-  obtain ⟨e⟩ := nonempty_linearEquiv_trivial_multiplicative_zmod p k
-    (MonoidAlgebra k (Multiplicative (ZMod p)) ⧸ I)
-  exact IsSimpleModule.congr e.symm
+      (Representation.trivial k (Multiplicative (ZMod p)) k).asModule :=
+  inferInstance
 
 end TauCeti.PRegularClassesExamples
