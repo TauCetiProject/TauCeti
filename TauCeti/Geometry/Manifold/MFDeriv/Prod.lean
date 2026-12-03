@@ -80,6 +80,8 @@ fields on a product manifold.
   differentiable jointly is differentiable in each variable separately.
 * `MDifferentiableAt.mfderiv_uncurry_apply_zero_mk`: the differential of an uncurried family on
   a vertical vector `(0, v)` is the differential of the member of the family on `v`.
+* `MDifferentiableAt.mfderiv_apply_inl_eq_of_eventuallyEq`: the differential of a map restricting
+  to `g` on a slice `M × {y}` is the differential of `g` on horizontal vectors `(u, 0)`.
 * `MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply`: the differential of a family
   inverse at each parameter to another undoes the differential of that family, keeping the
   parameter direction.
@@ -630,6 +632,21 @@ theorem MDifferentiableAt.mfderiv_uncurry_apply_zero_mk
     mfderiv (I.prod I') J (Function.uncurry f) (x, y) (0, v) = mfderiv I' J (f x) y v :=
   -- The product rule, whose first summand vanishes at the zero vector.
   (mfderiv_prod_eq_add_apply hf).trans ((congrArg (· + _) (map_zero _)).trans (zero_add _))
+
+open Topology in
+/-- Along the slice `M × {y}`, a map `τ : M × M' → N` agreeing near `x` with `g : M → N` there has
+differential `dg` on horizontal vectors: `dτ_(x,y) (u, 0) = dg_x u`. -/
+theorem MDifferentiableAt.mfderiv_apply_inl_eq_of_eventuallyEq {τ : M × M' → N} {g : M → N}
+    (hτ : MDifferentiableAt (I.prod I') J τ (x, y)) (hcore : (fun x' ↦ τ (x', y)) =ᶠ[𝓝 x] g)
+    (u : TangentSpace I x) :
+    mfderiv (I.prod I') J τ (x, y) (u, 0) = mfderiv I J g x u := by
+  -- The chain rule along the slice inclusion `x' ↦ (x', y)`, whose differential is `inl`.
+  have hz : HasMFDerivAt I (I.prod I') (fun x' ↦ (x', y)) x (ContinuousLinearMap.inl 𝕜 E E') :=
+    (hasMFDerivAt_id x).prodMk (hasMFDerivAt_const y x)
+  rw [((hτ.hasMFDerivAt.comp x hz).congr_of_eventuallyEq_abuse hcore.symm).mfderiv]
+  -- `(dτ ∘L inl) u` is `dτ (u, 0)` by definition; `comp_apply` cannot rewrite here, as the tangent
+  -- space `TangentSpace I x` is only definitionally the model space `E` that `inl` acts on.
+  rfl
 
 /-- The differentials of two families inverse to each other at each parameter: if
 `ψ x (φ x y) = y` for all `x` and `y`, then the differential of `(x, w) ↦ ψ x w` at
