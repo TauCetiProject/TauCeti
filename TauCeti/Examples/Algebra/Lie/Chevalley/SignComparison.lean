@@ -34,6 +34,10 @@ variable {ι X Y : Type*} [IsEmpty ι] [AddCommGroup X] [AddCommGroup Y] {P : Ro
 example (c c' : P.ChevalleyConstants) (s : ι → ℤˣ) : c' = c.twist s isEmptyElim :=
   Subsingleton.elim _ _
 
+example (c c' : P.ChevalleyConstants) (b : P.Base) :
+    ∃! s : ι → ℤˣ, ∃ hs : ∀ i, s (P.reflectionPerm i i) = s i, c' = c.twist s hs := by
+  simpa [Subsingleton.elim _ (1 : b.support → ℤˣ)] using c.existsUnique_eq_twist c' b 1
+
 end RootFree
 
 section TypeAOneTimesAOne
@@ -134,8 +138,7 @@ theorem eq_or_eq_twist_highestRootSign (c' : glThreeDatum.ChevalleyConstants) :
   rcases Int.units_eq_one_or (s (idx 0 2 (by decide))) with h | h
   · left
     obtain rfl : s = 1 := signs_ext hs (fun _ ↦ rfl) h01 h12 h
-    refine ChevalleyConstants.ext_of_mem_range fun i j ⟨k, hk⟩ ↦ ?_
-    simp [c.twist_structConst_of_root_eq_add 1 hs hk]
+    exact c.twist_one
   · right
     obtain rfl : s = highestRootSign :=
       signs_ext hs highestRootSign_reflectionPerm (by simp [h01, highestRootSign])
