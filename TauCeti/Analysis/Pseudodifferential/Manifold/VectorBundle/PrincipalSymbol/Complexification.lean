@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 public import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.Complexification
+public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification.Section
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
 /-!
@@ -26,6 +27,11 @@ real and complex operators are elliptic at the same points.
   including at the zero covector.
 * `TauCeti.isSectionClassicalEllipticAt_iff_of_complexification_intertwining` compares
   ellipticity at a point.
+* `TauCeti.exact_sectionClassicalPrincipalSymbol_iff_of_complexification_intertwining` compares
+  exactness of symbol sequences at a covector, as needed for elliptic complexes.
+* `TauCeti.complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators`: the
+  complexification of a real differential operator of order at most `k` is a classical
+  pseudodifferential operator of order `k`.
 -/
 
 public noncomputable section
@@ -138,5 +144,57 @@ theorem isSectionClassicalEllipticAt_iff_of_complexification_intertwining
   rw [isSectionClassicalEllipticAt_iff, isSectionEllipticAt_iff]
   exact ⟨fun h _ ξ hξ ↦ (hbij ξ).1 (h ξ hξ),
     fun h ξ hξ ↦ (hbij ξ).2 (h BoundarylessManifold.isInteriorPoint ξ hξ)⟩
+
+omit [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] in
+/-- **Complexified differential operators are classical pseudodifferential operators.** The
+complexification of a real differential operator of order at most `k` between real bundles is a
+classical pseudodifferential operator of order `k` between the complexified bundles. -/
+theorem complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators {k : ℕ}
+    {D : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; G, W⟯}
+    (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k) :
+    ContMDiffSection.complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators k :=
+  mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
+    (ContMDiffSection.complexifyLinearMap_mem_differentialOperators hD)
+
+/-- **Exactness of symbol sequences under complexification.** For two pairs of intertwined
+first-order operators `D : Γ(V) → Γ(W)`, `D' : Γ(W) → Γ(U)` and `Q`, `Q'` on the complexified
+bundles, the classical symbol sequence `σ(Q)(x, ξ)`, `σ(Q')(x, ξ)` is exact exactly when the
+geometric symbol sequence `σ(D)(ξ)`, `σ(D')(ξ)` of the real operators is, at every covector `ξ`.
+The factor `i` of the Fourier convention does not affect exactness, and complexification
+preserves and reflects it since `ℂ` is faithfully flat over `ℝ`. -/
+theorem exact_sectionClassicalPrincipalSymbol_iff_of_complexification_intertwining
+    {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K] [FiniteDimensional ℝ K]
+    {U : M → Type*} [TopologicalSpace (TotalSpace K U)] [∀ x, AddCommGroup (U x)]
+    [∀ x, Module ℝ (U x)] [∀ x, TopologicalSpace (U x)] [FiberBundle K U] [VectorBundle ℝ K U]
+    [ContMDiffVectorBundle ∞ K U 𝓘(ℝ, CoordinateSpace n)]
+    [∀ x, TopologicalSpace (ℂ ⊗[ℝ] U x)] [∀ x, IsComplexificationTopology (U x)]
+    {D : differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ 1}
+    {D' : differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; K, U⟯ 1}
+    {Q : Γℂ⟮F, V⟯ →ₗ[ℂ] Γℂ⟮G, W⟯} {Q' : Γℂ⟮G, W⟯ →ₗ[ℂ] Γℂ⟮K, U⟯}
+    (hQ : Q ∈ differentialOperators ℂ C^∞⟮I₀, M; 𝓘(ℝ, ℂ), ℂ⟯ Γℂ⟮F, V⟯ Γℂ⟮G, W⟯ 1)
+    (hQ' : Q' ∈ differentialOperators ℂ C^∞⟮I₀, M; 𝓘(ℝ, ℂ), ℂ⟯ Γℂ⟮G, W⟯ Γℂ⟮K, U⟯ 1)
+    (h : ∀ s, Q (oneTmulLinearMap I₀ F ∞ V s) =
+      oneTmulLinearMap I₀ G ∞ W ((D : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; G, W⟯) s))
+    (h' : ∀ s, Q' (oneTmulLinearMap I₀ G ∞ W s) =
+      oneTmulLinearMap I₀ K ∞ U ((D' : Cₛ^∞⟮I₀; G, W⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; K, U⟯) s))
+    (x : M) (ξ : TangentSpace I₀ x →L[ℝ] ℝ) :
+    Function.Exact (sectionClassicalPrincipalSymbol 1 Q x ξ)
+        (sectionClassicalPrincipalSymbol 1 Q' x ξ) ↔
+      Function.Exact (sectionPrincipalSymbol I₀ BoundarylessManifold.isInteriorPoint D ξ)
+        (sectionPrincipalSymbol I₀ BoundarylessManifold.isInteriorPoint D' ξ) := by
+  rw [sectionClassicalPrincipalSymbol_eq_I_smul_baseChange_of_intertwining hQ h x ξ,
+    sectionClassicalPrincipalSymbol_eq_I_smul_baseChange_of_intertwining hQ' h' x ξ]
+  set σ := sectionPrincipalSymbol I₀ BoundarylessManifold.isInteriorPoint D ξ
+  set σ' := sectionPrincipalSymbol I₀ BoundarylessManifold.isInteriorPoint D' ξ
+  -- Multiplication by `i` is an isomorphism, applied before `σ` and after `σ'`.
+  let e := LinearEquiv.smulOfNeZero ℂ (ℂ ⊗[ℝ] V x) Complex.I Complex.I_ne_zero
+  let e' := LinearEquiv.smulOfNeZero ℂ (ℂ ⊗[ℝ] U x) Complex.I Complex.I_ne_zero
+  have he : Complex.I • σ.baseChange ℂ = σ.baseChange ℂ ∘ₗ e.toLinearMap :=
+    LinearMap.ext fun v ↦ by simp [e]
+  have he' : Complex.I • σ'.baseChange ℂ = e'.toLinearMap ∘ₗ σ'.baseChange ℂ :=
+    LinearMap.ext fun v ↦ by simp [e']
+  rw [he, he', LinearEquiv.precomp_exact_iff_exact, LinearEquiv.postcomp_exact_iff_exact,
+    LinearMap.baseChange_eq_lTensor, LinearMap.baseChange_eq_lTensor]
+  exact Module.FaithfullyFlat.lTensor_exact_iff_exact ℝ ℂ σ σ'
 
 end TauCeti
