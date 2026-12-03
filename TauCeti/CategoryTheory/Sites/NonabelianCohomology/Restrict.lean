@@ -28,7 +28,7 @@ finite limits, such as `TauCeti.FiniteEtaleScheme.toEtale`), and to an equivalen
 ## Main declarations
 
 * `CategoryTheory.Sheaf.Torsor.restrictTrivialIso J u G`: the restriction of the trivial torsor is
-  trivial.
+  trivial, by the identity on sections (`restrictTrivialIso_hom_hom_app`).
 * `CategoryTheory.Sheaf.Torsor.restrictMap_translationHom`: the restriction of a translation is the
   translation by the restricted section.
 * `CategoryTheory.Sheaf.NonabelianH1.restrict J u`: the induced map `H¹(G) → H¹(u_* G)`.
@@ -63,7 +63,12 @@ namespace Torsor
 
 variable (G) in
 /-- The restriction of the trivial torsor is the trivial torsor of the restricted sheaf of
-groups. -/
+groups.
+
+Both torsors have, by definition, the sheaf underlying the restriction of `G` with the action of
+`G` on itself by left multiplication, so the identity of that sheaf is equivariant by `rfl`. Use
+`restrictTrivialIso_hom_hom_app` and `restrictTrivialIso_inv_hom_hom_app` rather than unfolding
+it. -/
 def restrictTrivialIso : (trivial G).restrict J u ≅
     trivial ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G) :=
   asIso ⟨𝟙 _, fun _ _ _ ↦ rfl⟩
@@ -72,6 +77,13 @@ def restrictTrivialIso : (trivial G).restrict J u ≅
 lemma restrictTrivialIso_hom_hom_app (U : Cᵒᵖ) (g : G.obj.obj (u.op.obj U)) :
     (restrictTrivialIso J u G).hom.hom.hom.app U g = g :=
   (rfl)
+
+/-- On sections, the inverse of the trivialization of the restricted trivial torsor is the
+identity. -/
+lemma restrictTrivialIso_inv_hom_hom_app (U : Cᵒᵖ) (g : G.obj.obj (u.op.obj U)) :
+    (restrictTrivialIso J u G).inv.hom.hom.app U g = g :=
+  -- The forward isomorphism is the identity on sections, so this is `hom_inv_id` at `g`.
+  congrArg (fun k ↦ k.hom.hom.app U g) (restrictTrivialIso J u G).hom_inv_id
 
 section Translation
 
@@ -85,6 +97,8 @@ lemma restrictMap_translationHom (Q : Torsor G) (s : (G.obj ⋙ forget GrpCat).s
       (Q.restrict J u).translationHom (GrpCat.sectionsPrecomp u.op s) := by
   ext U p
   rw [restrictMap_hom]
+  -- Both sides act on `p` by the value of `s` at `u.op.obj U`. The two translations live on
+  -- different (definitionally equal) sheaves, so `simp` cannot rewrite under the restriction.
   refine (Q.translationHom_hom_app s (u.op.obj U) p).trans (Eq.trans ?_
     ((Q.restrict J u).translationHom_hom_app (GrpCat.sectionsPrecomp u.op s) U p).symm)
   exact congrArg (fun g : G.obj.obj (u.op.obj U) ↦ (Q.mulAction (u.op.obj U)).smul g p)

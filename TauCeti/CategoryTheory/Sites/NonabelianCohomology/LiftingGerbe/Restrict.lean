@@ -58,16 +58,11 @@ Use these lemmas rather than unfolding it. -/
   obj L := CostructuredArrow.mk
     ((L.left.mapRestrictCanonicalIso u φ).hom ≫ Torsor.restrictMap K u L.hom)
   map {L M} f := CostructuredArrow.homMk (Torsor.restrictMap K u f.left) (by
-    have h : Torsor.restrictMap K u ((mapFunctor φ).map f.left) ≫ Torsor.restrictMap K u M.hom =
-        Torsor.restrictMap K u L.hom := by
-      ext1
-      simp only [comp_hom, restrictMap_hom]
-      exact (Functor.map_comp _ _ _).symm.trans
-        (congrArg (fun k ↦ (u.sheafPushforwardContinuous (Type w) K J).map k.hom)
-          (CostructuredArrow.w f))
-    exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ Torsor.restrictMap K u M.hom)
-      (mapRestrictCanonicalIso_hom_naturality u L.left φ f.left)).trans
-        ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) h))))
+    -- `(mapFunctor φ).obj` and `Torsor.map φ` are only definitionally equal, so `rw` cannot
+    -- match these lemmas and they are applied by unification.
+    exact (mapRestrictCanonicalIso_hom_naturality_assoc u L.left φ f.left _).trans <|
+      (Category.assoc _ _ _).trans <| congrArg (_ ≫ ·) <|
+        (restrictMap_comp K u _ _).symm.trans (congrArg (restrictMap K u) (CostructuredArrow.w f)))
   map_id L := by ext1; ext1; simp
   map_comp {_ _ _} f g := by ext1; ext1; simp
 
@@ -91,11 +86,14 @@ lemma restrict_obj_hom (L : LiftingFiber φ P) :
 
 /-- The structure isomorphism of a restricted lift, on the image of the restricted torsor, is the
 restriction of the structure isomorphism of the lift. -/
+@[reassoc (attr := simp)]
 lemma toMap_restrict_obj_hom (L : LiftingFiber φ P) :
     (L.left.restrict K u).toMap ((u.sheafPushforwardContinuous GrpCat.{w} K J).map φ) ≫
         ((restrict K u φ P).obj L).hom.hom =
       (u.sheafPushforwardContinuous (Type w) K J).map (L.left.toMap φ ≫ L.hom.hom) := by
   rw [restrict_obj_hom]
+  -- The restricted sheaf is only definitionally the pushforward of the sheaf, so `restrictMap_hom`
+  -- and `Functor.map_comp` are applied by unification rather than by `rw`.
   exact (L.left.toMap_mapRestrictCanonicalIso_hom_assoc u φ _).trans
     ((congrArg (_ ≫ ·) (restrictMap_hom K u L.hom)).trans (Functor.map_comp _ _ _).symm)
 
@@ -126,15 +124,14 @@ lemma restrict_map_kernelTranslationHom :
         (φ := (u.sheafPushforwardContinuous GrpCat.{w} K J).map φ)
         (fun U ↦ hle (u.op.obj U)) ((restrict K u φ P).obj L)
         (GrpCat.sectionsPrecomp u.op a) :=
-  CostructuredArrow.hom_ext _ _ <| (restrict_map_left K u _).trans <|
-    (congrArg (Torsor.restrictMap K u) (kernelTranslationHom_left hle L a)).trans <|
-    (restrictMap_translationHom K u L.left _).trans <|
-    (congrArg (L.left.restrict K u).translationHom
-      (GrpCat.sectionsMap_whiskerLeft_sectionsPrecomp u.op i.hom a).symm).trans
-    (kernelTranslationHom_left (i := (u.sheafPushforwardContinuous GrpCat.{w} K J).map i)
+  CostructuredArrow.hom_ext _ _ <| by
+    simp only [restrict_map_left, kernelTranslationHom_left, restrictMap_translationHom,
+      ← GrpCat.sectionsMap_whiskerLeft_sectionsPrecomp]
+    -- The right side is `kernelTranslationHom_left` for the restricted lift, up to the
+    -- definitional equality `(u.sheafPushforwardContinuous _ K J).map i = whiskerLeft u.op i`.
+    exact (kernelTranslationHom_left (i := (u.sheafPushforwardContinuous GrpCat.{w} K J).map i)
       (φ := (u.sheafPushforwardContinuous GrpCat.{w} K J).map φ)
-      (fun U ↦ hle (u.op.obj U)) ((restrict K u φ P).obj L)
-      (GrpCat.sectionsPrecomp u.op a)).symm
+      (fun U ↦ hle (u.op.obj U)) ((restrict K u φ P).obj L) (GrpCat.sectionsPrecomp u.op a)).symm
 
 /-- Restriction of lifts commutes with the positive action of kernel sections on automorphisms. -/
 @[simp]
@@ -178,13 +175,12 @@ def restrictTrivialIso :
   CostructuredArrow.isoMk (Torsor.restrictTrivialIso K u B) (by
     apply map_hom_ext
     let φ' := (u.sheafPushforwardContinuous GrpCat.{w} K J).map φ
-    -- Both composites send a section `b` of the restriction of `B` to `φ b`.
-    have hl := congrArg (· ≫ (trivial φ').hom.hom)
-      (toMap_mapFunctor_map φ' (Torsor.restrictTrivialIso K u B).hom)
-    have hr := congrArg (· ≫ (Torsor.restrictTrivialIso K u D).hom.hom)
-      (toMap_restrict_obj_hom K u (trivial φ))
-    refine (Category.assoc _ _ _).symm.trans (hl.trans (Eq.trans ?_
-      (hr.symm.trans (Category.assoc _ _ _))))
+    -- Both composites send a section `b` of the restriction of `B` to `φ b`. The torsors involved
+    -- are only definitionally equal (`(mapFunctor φ').obj` and `Torsor.map φ'`, the restricted
+    -- trivial torsor and the trivial torsor of the restriction), so `simp` cannot rewrite with
+    -- `toMap_mapFunctor_map` or `toMap_restrict_obj_hom`: they are applied by unification.
+    refine (toMap_mapFunctor_map_assoc φ' (Torsor.restrictTrivialIso K u B).hom _).trans
+      (Eq.trans ?_ (toMap_restrict_obj_hom_assoc K u (trivial φ) _).symm)
     refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) (toMap_trivial_hom φ')).trans
       (Eq.trans ?_ (congrArg (fun k ↦ (u.sheafPushforwardContinuous (Type w) K J).map k ≫ _)
         (toMap_trivial_hom φ).symm)))

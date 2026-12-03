@@ -101,6 +101,18 @@ lemma sectionsPrecomp_apply {K : Type*} [Category* K] (u : K ⥤ J)
     (s : (F ⋙ forget GrpCat).sections) (k : K) :
     (sectionsPrecomp u s).val k = s.val (u.obj k) := (rfl)
 
+/-- Restricting sections along the identity functor does nothing. -/
+@[to_additive (attr := simp)
+/-- Restricting sections along the identity functor does nothing. -/]
+lemma sectionsPrecomp_id : sectionsPrecomp (F := F) (𝟭 J) = MonoidHom.id _ := by ext s k; rfl
+
+/-- Restricting sections along a composite functor is restricting along each in turn. -/
+@[to_additive (attr := simp)
+/-- Restricting sections along a composite functor is restricting along each in turn. -/]
+lemma sectionsPrecomp_comp {K L : Type*} [Category* K] [Category* L] (v : L ⥤ K) (u : K ⥤ J) :
+    sectionsPrecomp (F := F) (v ⋙ u) = (sectionsPrecomp v).comp (sectionsPrecomp u) := by
+  ext s k; rfl
+
 /-- Restricting sections along a functor commutes with the maps induced by a natural
 transformation. -/
 @[to_additive

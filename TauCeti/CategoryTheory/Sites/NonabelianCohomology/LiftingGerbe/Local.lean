@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.LiftingGerbe.Restrict
 
 /-!
@@ -88,18 +89,6 @@ section Slice
 
 variable {U : C} {B D : Sheaf (J.over U) GrpCat.{w}} (φ : B ⟶ D) {P : Torsor D}
 
-/-- A section of a presheaf on `Over U` over an object `Z` receiving a map from `f : V ⟶ U`
-restricts to a compatible family of sections over `Over V`. -/
-private def sectionsOfHom (F : (Over U)ᵒᵖ ⥤ Type w) {V : C} {f : V ⟶ U} {Z : Over U}
-    (e : Over.mk f ⟶ Z) (x : F.obj (op Z)) : ((Over.map f).op ⋙ F).sections where
-  val X := F.map ((Over.homMk X.unop.hom : (Over.map f).obj X.unop ⟶ Over.mk f) ≫ e).op x
-  property {X Y} g := by
-    dsimp only [Functor.comp_map, Functor.op_map]
-    rw [← Functor.map_comp_apply, ← op_comp]
-    congr 3
-    ext
-    simp
-
 variable [∀ V, HasWeakSheafify (J.over V) (Type w)]
   [∀ V, (J.over V).WEqualsLocallyBijective (Type w)]
 
@@ -112,8 +101,9 @@ theorem exists_mem_forall_nonempty : ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U
       (P.restrict (J.over V) (Over.map f))) := by
   refine ⟨_, (J.mem_over_iff _).mp (P.coversTop (Over.mk (𝟙 U))), fun V f hf ↦ ?_⟩
   obtain ⟨⟨Z, ⟨p⟩⟩, ⟨e⟩⟩ := (Sieve.overEquiv_iff _ _).mp hf
-  exact nonempty_of_sections_nonempty _ ⟨_, (sectionsOfHom P.sheaf.obj
-    ((Over.homMk (𝟙 V) : Over.mk f ⟶ Over.mk (f ≫ 𝟙 U)) ≫ e) p).property⟩
+  let e' : Over.mk f ⟶ Z := (Over.homMk (𝟙 V) : Over.mk f ⟶ Over.mk (f ≫ 𝟙 U)) ≫ e
+  exact nonempty_of_sections_nonempty _
+    ⟨_, (Over.mapSection P.sheaf.obj (P.sheaf.obj.map e'.op p)).property⟩
 
 variable {φ} in
 /-- Two lifts of a torsor on the slice site over `U` through a locally surjective homomorphism have
@@ -128,12 +118,16 @@ theorem exists_mem_forall_nonempty_iso [Sheaf.IsLocallySurjective φ] (L M : Lif
   let e : Over.mk f ⟶ Over.mk (f ≫ 𝟙 U) := Over.homMk (𝟙 V)
   obtain ⟨k, -⟩ := exists_hom_app_eq (L := (restrict (J.over V) (Over.map f) φ P).obj L)
     (M := (restrict (J.over V) (Over.map f) φ P).obj M)
-    (sectionsOfHom L.left.sheaf.obj e q) (sectionsOfHom M.left.sheaf.obj e r) fun X ↦
-      (restrict_obj_hom_app_toMap _ _ L X _).trans <|
-      (NatTrans.naturality_apply (L.left.toMap φ ≫ L.hom.hom).hom _ q).trans <|
-      (congrArg (P.sheaf.obj.map _) hqr).trans <|
-      (NatTrans.naturality_apply (M.left.toMap φ ≫ M.hom.hom).hom _ r).symm.trans
-      (restrict_obj_hom_app_toMap _ _ M X _).symm
+    (Over.mapSection L.left.sheaf.obj (L.left.sheaf.obj.map e.op q))
+    (Over.mapSection M.left.sheaf.obj (M.left.sheaf.obj.map e.op r)) fun X ↦ by
+      simp only [Over.mapSection_coe, ← Functor.map_comp_apply]
+      -- The restricted lifts live on sheaves only definitionally equal to the pushforwards, so
+      -- `restrict_obj_hom_app_toMap` is applied by unification rather than by `simp`.
+      exact (restrict_obj_hom_app_toMap _ _ L X _).trans <|
+        (NatTrans.naturality_apply (L.left.toMap φ ≫ L.hom.hom).hom _ q).trans <|
+        (congrArg (P.sheaf.obj.map _) hqr).trans <|
+        (NatTrans.naturality_apply (M.left.toMap φ ≫ M.hom.hom).hom _ r).symm.trans
+        (restrict_obj_hom_app_toMap _ _ M X _).symm
   exact ⟨asIso k⟩
 
 end Slice

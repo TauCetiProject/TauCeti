@@ -311,7 +311,11 @@ section Cocontinuous
 variable [u.IsCocontinuous K J]
 
 /-- Restriction along a continuous and cocontinuous functor commutes with extension of structure
-group: the comparison `mapRestrictComparison` for the restrictions `Torsor.restrict`. -/
+group: the comparison `mapRestrictComparison` for the restrictions `Torsor.restrict`.
+
+The identifications `𝟙 _` are type-correct, and their compatibility with the actions holds by
+`rfl`, because `Torsor.restrict` is by definition the pushforward of the underlying sheaf with the
+restricted action. Use `toMap_mapRestrictCanonicalIso_hom` rather than unfolding it. -/
 noncomputable def mapRestrictCanonicalIso :
     (P.restrict K u).map ((u.sheafPushforwardContinuous GrpCat.{w} K J).map φ) ≅
       (P.map φ).restrict K u :=
@@ -325,6 +329,9 @@ lemma toMap_mapRestrictCanonicalIso_hom :
     (P.restrict K u).toMap ((u.sheafPushforwardContinuous GrpCat.{w} K J).map φ) ≫
         (P.mapRestrictCanonicalIso u φ).hom.hom =
       (u.sheafPushforwardContinuous (Type w) K J).map (P.toMap φ) := by
+  -- The target identification is `𝟙 _`, so the comparison is `mapRestrictIso`. That identity
+  -- lives on the restricted sheaf, only definitionally the pushforward of the sheaf of `P`, so
+  -- `mapRestrictComparison_hom_hom_comp` is applied by `congrArg`: `rw` and `simp` cannot match it.
   have h := P.mapRestrictComparison_hom_hom_comp u φ (P.restrict K u) (𝟙 _) (fun _ _ _ ↦ rfl)
     ((P.map φ).restrict K u) (𝟙 _) (fun _ _ _ ↦ rfl)
   rw [mapRestrictCanonicalIso, ← Category.comp_id (Hom.hom _)]
@@ -332,11 +339,15 @@ lemma toMap_mapRestrictCanonicalIso_hom :
     (Category.id_comp _))
 
 /-- The comparison of restriction with extension of structure group is natural in the torsor. -/
+@[reassoc]
 lemma mapRestrictCanonicalIso_hom_naturality {Q : Torsor G} (f : P ⟶ Q) :
     (mapFunctor ((u.sheafPushforwardContinuous GrpCat.{w} K J).map φ)).map (restrictMap K u f) ≫
         (Q.mapRestrictCanonicalIso u φ).hom =
       (P.mapRestrictCanonicalIso u φ).hom ≫ restrictMap K u ((mapFunctor φ).map f) := by
   apply map_hom_ext
+  -- `(mapFunctor φ').obj` and `Torsor.map φ'`, and the restricted sheaf and the pushforward of
+  -- the sheaf, are only definitionally equal, so `comp_hom`, `restrictMap_hom` and
+  -- `Functor.map_comp` cannot be rewritten or simplified in place: the steps are applied by hand.
   refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ (Q.mapRestrictCanonicalIso u φ).hom.hom)
     (toMap_mapFunctor_map _ (restrictMap K u f))).trans (Eq.trans ?_
       (P.toMap_mapRestrictCanonicalIso_hom_assoc u φ _).symm))
