@@ -18,7 +18,8 @@ This file defines `ω_k = TauCeti.unitBallVolume k`, the volume of the unit ball
 `EuclideanSpace ℝ (Fin k)`, and expresses the volume of every ball of radius `r` in a
 `k`-dimensional real inner product space as `ω_k r ^ k`
 (`TauCeti.volume_ball_eq_unitBallVolume_mul`, `TauCeti.volume_closedBall_eq_unitBallVolume_mul`).
-It records `ω_1 = 2` and `ω_2 = π` (`TauCeti.unitBallVolume_one`, `TauCeti.unitBallVolume_two`),
+It records `ω_0 = 1`, `ω_1 = 2` and `ω_2 = π` (`TauCeti.unitBallVolume_zero`,
+`TauCeti.unitBallVolume_one`, `TauCeti.unitBallVolume_two`),
 and that a disc of radius `r ≥ 0` in the plane has area `r ^ 2 π`
 (`EuclideanSpace.volume_ball_fin_two_eq_ofReal`).
 The duplication formula for `Real.Gamma` evaluates the factorial-weighted real volume
@@ -89,6 +90,11 @@ theorem volume_ball_eq_unitBallVolume_mul (x : E) {r : ℝ} (hr : 0 < r) :
     ENNReal.ofReal_pow hr.le, mul_comm]
 
 end InnerProductSpace
+
+/-- `ω_0 = 1`: the unit ball of the zero space `ℝ ^ 0` is a point, of volume one. -/
+@[simp]
+theorem unitBallVolume_zero : unitBallVolume 0 = 1 :=
+  volume_eq_one_of_subsingleton (nonempty_ball.2 one_pos)
 
 /-- `ω_1 = 2`: the unit ball of `ℝ` is an interval of length `2`. -/
 @[simp]

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.Thickening
+import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Module
 import TauCeti.Topology.MetricSpace.Thickening
@@ -53,6 +54,8 @@ is `[-2, 2]`, while `0` is at distance `1` from both points.
   least linearly along rays from its centre.
 * `StarConvex.frontier_cthickening` and `Convex.frontier_cthickening`: the frontier of a closed
   parallel set of a star-convex or convex set is a level set of the distance.
+* `Convex.inter_add_closedBall_of_union`: for closed `K` and `M` with convex union, the parallel
+  set of `K ∩ M` is the intersection of the parallel sets of `K` and `M`.
 -/
 
 public section
@@ -169,6 +172,28 @@ theorem frontier_cthickening {K : Set E} (hK : Convex ℝ K) {t : ℝ} (ht : 0 <
   rcases K.eq_empty_or_nonempty with rfl | ⟨y, hy⟩
   · simp [ht.ne]
   exact (hK.starConvex hy).frontier_cthickening ht
+
+/-- **Parallel sets of an intersection.** If `K` and `M` are closed and `K ∪ M` is convex, the
+outer parallel set of radius `r` of `K ∩ M` is the intersection of those of `K` and `M`. -/
+theorem inter_add_closedBall_of_union {K M : Set E} (hKM : Convex ℝ (K ∪ M)) (hK : IsClosed K)
+    (hM : IsClosed M) (r : ℝ) :
+    K ∩ M + closedBall 0 r = (K + closedBall 0 r) ∩ (M + closedBall 0 r) := by
+  refine Subset.antisymm ?_ ?_
+  · rintro _ ⟨x, ⟨hxK, hxM⟩, b, hb, rfl⟩
+    exact ⟨⟨x, hxK, b, hb, rfl⟩, ⟨x, hxM, b, hb, rfl⟩⟩
+  · rintro z ⟨⟨x, hx, b, hb, hbx⟩, ⟨y, hy, c, hc, hcy⟩⟩
+    have hbx' : x ∈ closedBall z r := by
+      rw [← hbx, mem_closedBall, dist_comm, dist_eq_norm, add_sub_cancel_left]
+      exact mem_closedBall_zero_iff.mp hb
+    have hcy' : y ∈ closedBall z r := by
+      rw [← hcy, mem_closedBall, dist_comm, dist_eq_norm, add_sub_cancel_left]
+      exact mem_closedBall_zero_iff.mp hc
+    obtain ⟨w, hw, hwKM⟩ := isPreconnected_closed_iff.mp
+      ((convex_closedBall _ _).inter hKM).isPreconnected K M hK hM inter_subset_right
+      ⟨x, ⟨hbx', Or.inl hx⟩, hx⟩ ⟨y, ⟨hcy', Or.inr hy⟩, hy⟩
+    refine ⟨w, hwKM, z - w, ?_, add_sub_cancel w z⟩
+    rw [mem_closedBall_zero_iff, ← dist_eq_norm, dist_comm]
+    exact hw.1
 
 end Normed
 

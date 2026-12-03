@@ -42,6 +42,8 @@ isometries on both sides keeps the Hölder constant of its derivative.
 * `AffineIsometryEquiv.norm_fderiv_le`: the derivative of an affine isometry equivalence has norm
   at most one.
 * `AffineIsometryEquiv.image_frontier`: an affine isometry equivalence maps frontiers to frontiers.
+* `AffineIsometryEquiv.image_add_closedBall_zero`: an affine isometry equivalence of normed
+  spaces maps outer parallel sets to outer parallel sets of the same radius.
 * `AffineIsometryEquiv.norm_iteratedFDeriv_comp_left`,
   `AffineIsometryEquiv.norm_iteratedFDeriv_comp_right`: composition with an affine isometry
   equivalence preserves the norms of iterated derivatives.
@@ -103,6 +105,25 @@ theorem image_frontier {𝕜 V V₂ P P₂ : Type*} [NormedField 𝕜] [Seminorm
     [NormedSpace 𝕜 V₂] [PseudoMetricSpace P₂] [NormedAddTorsor V₂ P₂] (e : P ≃ᵃⁱ[𝕜] P₂)
     (s : Set P) : e '' frontier s = frontier (e '' s) :=
   e.toHomeomorph.image_frontier s
+
+open scoped Pointwise in
+/-- An affine isometry equivalence between normed spaces maps the outer parallel set
+`s + closedBall 0 r` onto the outer parallel set of the same radius of the image of `s`. -/
+theorem image_add_closedBall_zero {𝕜 V V₂ : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [SeminormedAddCommGroup V₂] [NormedSpace 𝕜 V₂] (e : V ≃ᵃⁱ[𝕜] V₂)
+    (s : Set V) (r : ℝ) :
+    e '' (s + Metric.closedBall (0 : V) r) = e '' s + Metric.closedBall (0 : V₂) r := by
+  have hadd (k b : V) : e (k + b) = e k + e.linearIsometryEquiv b := by
+    simpa only [vadd_eq_add, add_comm] using e.map_vadd k b
+  ext y
+  constructor
+  · rintro ⟨_, ⟨k, hk, b, hb, rfl⟩, rfl⟩
+    refine ⟨e k, ⟨k, hk, rfl⟩, e.linearIsometryEquiv b, ?_, (hadd k b).symm⟩
+    simpa only [Metric.mem_closedBall, dist_zero_right, LinearIsometryEquiv.norm_map] using hb
+  · rintro ⟨_, ⟨k, hk, rfl⟩, b, hb, rfl⟩
+    refine ⟨k + e.linearIsometryEquiv.symm b, ⟨k, hk, _, ?_, rfl⟩, ?_⟩
+    · simpa only [Metric.mem_closedBall, dist_zero_right, LinearIsometryEquiv.norm_map] using hb
+    · rw [hadd, LinearIsometryEquiv.apply_symm_apply]
 
 section IteratedFDeriv
 
