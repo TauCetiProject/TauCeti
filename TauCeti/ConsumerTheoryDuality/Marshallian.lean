@@ -6,6 +6,7 @@ Authors: Tau Ceti Project
 module
 
 public import Mathlib.Order.Filter.Extr
+public import Mathlib.Topology.Semicontinuity.Basic
 public import TauCeti.ConsumerTheoryDuality.Budget
 
 /-!
@@ -13,7 +14,10 @@ public import TauCeti.ConsumerTheoryDuality.Budget
 
 The set `marshallianDemand` selects the maximizers of utility on `budgetSet`.
 The theorem `dotProduct_eq_of_mem_marshallianDemand` uses `LocallyNonsatiated` to show that
-every demanded bundle spends the entire income, without any restriction on prices.
+every demanded bundle spends the entire income, without any restriction on prices. The theorem
+`nonempty_marshallianDemand` is the existence of demand for an upper semicontinuous utility at
+prices with positive coordinates and nonnegative income, by the extreme value theorem on the
+compact budget set.
 -/
 
 public section
@@ -40,14 +44,17 @@ theorem dotProduct_eq_of_mem_marshallianDemand {u : (ι → ℝ) → ℝ} {p x :
     p ⬝ᵥ x = m := by
   obtain ⟨hxBudget, hxMax⟩ := mem_marshallianDemand_iff.mp hx
   obtain ⟨hxNonneg, hxCost⟩ := mem_budgetSet_iff.mp hxBudget
-  refine hxCost.antisymm (le_of_not_gt ?_)
-  intro hslack
-  have hcost : Continuous (fun y : ι → ℝ => p ⬝ᵥ y) := continuous_const.dotProduct continuous_id
-  have hopen : IsOpen {y : ι → ℝ | p ⬝ᵥ y < m} := isOpen_lt hcost continuous_const
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hopen x hslack
-  obtain ⟨y, hyNonneg, hyDist, hyUtility⟩ := (locallyNonsatiated_iff u).mp hlns x hxNonneg ε hε
-  have hyCost : p ⬝ᵥ y < m := hball (Metric.mem_ball.mpr hyDist)
-  have hyBudget : y ∈ budgetSet p m := mem_budgetSet_iff.mpr ⟨hyNonneg, hyCost.le⟩
-  exact hyUtility.not_ge (isMaxOn_iff.mp hxMax y hyBudget)
+  refine hxCost.antisymm (le_of_not_gt fun hslack => ?_)
+  obtain ⟨z, hz, hxz⟩ := hlns.exists_mem_budgetSet_lt hxNonneg hslack
+  exact hxz.not_ge (isMaxOn_iff.mp hxMax z hz)
+
+/-- For `u` upper semicontinuous on the nonnegative orthant, prices with positive coordinates and
+nonnegative income, Marshallian demand is nonempty. -/
+theorem nonempty_marshallianDemand {u : (ι → ℝ) → ℝ} {p : ι → ℝ} {m : ℝ}
+    (hu : UpperSemicontinuousOn u (Set.Ici 0)) (hp : ∀ i, 0 < p i) (hm : 0 ≤ m) :
+    (marshallianDemand u p m).Nonempty := by
+  obtain ⟨x, hx, hxMax⟩ := (hu.mono (budgetSet_subset_Ici p m)).exists_isMaxOn
+    (nonempty_budgetSet p hm) (isCompact_budgetSet hp m)
+  exact ⟨x, mem_marshallianDemand_iff.mpr ⟨hx, hxMax⟩⟩
 
 end TauCeti.ConsumerTheoryDuality
