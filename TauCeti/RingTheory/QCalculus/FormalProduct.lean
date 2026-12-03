@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
-public import Mathlib.GroupTheory.OrderOfElement
-public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.RingTheory.QCalculus.Series
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.RingTheory.PowerSeries.Order
@@ -57,8 +55,6 @@ The positive tail is also the specialization `Q ↦ X`, `T ↦ a X` of the integ
 * `TauCeti.formalQPochhammerTail_one`: `∏_{j ≥ 1} (1 - X ^ j)` is Mathlib's pentagonal series.
 * `TauCeti.coeff_formalQPochhammerTail_eq_sum_coeff_integralQPochhammer`: the positive tail is the
   specialization of the integral infinite product.
-* `Polynomial.eval_prod_cyclotomic_eq_zero_of_dvd`: a finite product of cyclotomic polynomials
-  vanishes at roots of unity of bounded order.
 
 ## References
 
@@ -71,21 +67,6 @@ public section
 
 open Filter Finset PowerSeries PowerSeries.WithPiTopology
 open scoped Polynomial
-
-/-- The product of `cyclotomic i R` for `1 ≤ i ≤ N` vanishes at `ζ` if its order
-divides a positive integer `n ≤ N`. -/
-theorem Polynomial.eval_prod_cyclotomic_eq_zero_of_dvd {R : Type*} [CommRing R]
-    {ζ : R} {n N : ℕ} (hn : 0 < n) (hN : n ≤ N) (hζ : orderOf ζ ∣ n) :
-    (∏ i ∈ Finset.Icc 1 N, cyclotomic i R).eval ζ = 0 := by
-  have hdvd : X ^ n - 1 ∣ ∏ i ∈ Finset.Icc 1 N, cyclotomic i R := by
-    rw [← prod_cyclotomic_eq_X_pow_sub_one hn R]
-    exact Finset.prod_dvd_prod_of_subset _ _ _ fun i hi ↦
-      Finset.mem_Icc.mpr ⟨Nat.pos_of_mem_divisors hi, (Nat.divisor_le hi).trans hN⟩
-  have hpow : ζ ^ n = 1 := orderOf_dvd_iff_pow_eq_one.mp hζ
-  have hzero : (X ^ n - (1 : R[X])).eval ζ = 0 := by
-    simp only [eval_sub, eval_pow, eval_X, eval_one, hpow, sub_self]
-  have hev := eval_dvd (x := ζ) hdvd
-  rwa [hzero, zero_dvd_iff] at hev
 
 namespace TauCeti
 
