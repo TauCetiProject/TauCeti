@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.FrobeniusRecognition
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.RankTwo
 import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+import TauCeti.RepresentationTheory.BrauerNesbitt
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
 
 /-!
 # Rank-two Galois representations: recognition by Frobenius traces and determinants
@@ -96,10 +98,7 @@ theorem charpoly_eq_of_frobenius_trace_eq_of_det_eq (h₁ : finrank A M₁ = 2)
         refine ⟨Q, hQ, hQv, Φ₀, hΦ₀, ?_⟩
         simpa only [Algebra.algebraMap_self, Polynomial.map_id] using
           (LinearMap.charpoly_eq_charpoly_iff_of_finrank_eq_two h₁ h₂ _ _).2 ⟨htr, hdet⟩) hΦ
-  refine charpoly_eq_of_trace_eq_of_det_eq_of_frobeniusSet h₁ h₂ hPl (fun Φ hΦ ↦ ?_)
-    (fun Φ hΦ ↦ ?_) g
-  · exact ((LinearMap.charpoly_eq_charpoly_iff_of_finrank_eq_two h₁ h₂ _ _).1 (hcp Φ hΦ)).1
-  · exact ((LinearMap.charpoly_eq_charpoly_iff_of_finrank_eq_two h₁ h₂ _ _).1 (hcp Φ hΦ)).2
+  exact charpoly_eq_of_dense ρ₁ ρ₂ (GaloisRep.dense_frobeniusSet hPl) hcp g
 
 end Ring
 
@@ -142,10 +141,9 @@ theorem nonempty_equiv_semisimplification_of_frobenius_trace_eq_of_det_eq
         LinearMap.det (σ₁ Φ : V₁ →ₗ[k] V₁) = LinearMap.det (σ₂ Φ : V₂ →ₗ[k] V₂)) :
     Nonempty (σ₁.toRepresentation.semisimplification.Equiv
       σ₂.toRepresentation.semisimplification) := by
-  have hcp := charpoly_eq_of_frobenius_trace_eq_of_det_eq h₁ h₂ hPl hσ₁ hσ₂ h
-  exact nonempty_equiv_semisimplification_of_trace_eq_of_det_eq_of_frobeniusSet h₁ h₂ hPl
-    (fun Φ _ ↦ ((LinearMap.charpoly_eq_charpoly_iff_of_finrank_eq_two h₁ h₂ _ _).1 (hcp Φ)).1)
-    (fun Φ _ ↦ ((LinearMap.charpoly_eq_charpoly_iff_of_finrank_eq_two h₁ h₂ _ _).1 (hcp Φ)).2)
+  rw [Representation.nonempty_equiv_semisimplification_iff_charpoly_eq]
+  simpa only [coe_toRepresentation] using
+    charpoly_eq_of_frobenius_trace_eq_of_det_eq h₁ h₂ hPl hσ₁ hσ₂ h
 
 end Field
 
