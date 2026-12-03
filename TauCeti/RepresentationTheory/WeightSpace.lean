@@ -79,6 +79,11 @@ provided each element of its image lifts through `red`. The resulting representa
 The lift action and its two supporting lemmas generalize `New.levelRep`,
 `New.apply_liftResidue_eq`, and `New.map_liftResidue_mem_levelSpace` in the `rh-new`
 development (`src/Lib/Adelic/Unitary/CongruenceLevels.lean`).
+`Representation.weightSpaceQuotient` and its supporting lemmas adapt the quotient representation
+in `New.exists_representation_heckeFun_inflateConj`
+(`src/Lib/GaloisRep/BaseChange/ShintaniLift.lean` of `grh-lean`,
+https://github.com/lsernau/grh-lean, commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section

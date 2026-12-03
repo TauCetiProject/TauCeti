@@ -17,7 +17,8 @@ let `red : H →* Q` be a group homomorphism with kernel `N = red.ker.map H.subt
 
 When `red` is surjective, `ρ|_H` descends to the quotient representation
 `ρ.weightSpaceQuotient red hred` of `Q` on `W^N = Representation.weightSpace (ρ.comp N.subtype) 1`.
-Extending `f : Q → A` along `red` by zero outside `H` gives `Function.extend H.subtype (f ∘ red) 0`.
+Extending `f : Q → A` along `red` by zero outside `H` gives `Function.extend H.subtype (f ∘ red) 0`,
+which is right-invariant under `N` (`Representation.extend_subtype_comp_mul_mem_ker`).
 Its Hecke operator at level `N` acts on `W^N` as a sum over lifts of the support of `f`
 (`Representation.heckeOperator_extend_apply_eq_sum`), agrees on `a : MonoidAlgebra A Q` with
 `(ρ.weightSpaceQuotient red hred).asAlgebraHom a` (`Representation.heckeOperator_extend_apply`),
@@ -43,6 +44,29 @@ public section
 
 namespace Representation
 
+private theorem extend_subtype_apply {G A : Type*} [Group G] [Zero A] {H : Subgroup G}
+    (φ : H → A) (h : H) :
+    Function.extend H.subtype φ 0 (h : G) = φ h := by
+  rw [← Subgroup.coe_subtype, H.subtype_injective.extend_apply]
+
+/-- Extending `f ∘ red` from a subgroup `H ≤ G` by zero is right-invariant under
+`red.ker.map H.subtype`. -/
+theorem extend_subtype_comp_mul_mem_ker {G Q A : Type*} [Group G] [Group Q] [Zero A]
+    {H : Subgroup G} (red : H →* Q) (f : Q → A) (g k : G)
+    (hk : k ∈ red.ker.map H.subtype) :
+    Function.extend H.subtype (f ∘ red) 0 (g * k) =
+      Function.extend H.subtype (f ∘ red) 0 g := by
+  rcases hk with ⟨k, hk, rfl⟩
+  by_cases hg : g ∈ H
+  · rw [H.subtype_apply, ← H.coe_mul ⟨g, hg⟩ k,
+      extend_subtype_apply, extend_subtype_apply (f ∘ red) ⟨g, hg⟩]
+    simp [MonoidHom.mem_ker.mp hk]
+  · have hgk : g * H.subtype k ∉ Set.range H.subtype := by
+      simpa [Subgroup.coe_subtype, H.mul_mem_cancel_right k.property] using hg
+    have hg' : g ∉ Set.range H.subtype := by simpa [Subgroup.coe_subtype] using hg
+    rw [Function.extend_apply' _ _ _ hgk, Function.extend_apply' _ _ _ hg',
+      Pi.zero_apply, Pi.zero_apply]
+
 variable {A G Q W : Type*} [CommSemiring A] [Group G] [Group Q] [AddCommMonoid W] [Module A W]
 
 /-- On invariants of `N = red.ker.map H.subtype`, the Hecke operator of the inflated function
@@ -56,22 +80,6 @@ theorem heckeOperator_extend_apply_eq_sum (ρ : Representation A G W) {H : Subgr
     ρ.heckeOperator (red.ker.map H.subtype) (Function.extend H.subtype (f ∘ red) 0) v =
       ∑ q ∈ s, f q • ρ (r q) v := by
   set N : Subgroup G := red.ker.map H.subtype
-  have hright : ∀ g, ∀ k ∈ N,
-      Function.extend H.subtype (f ∘ red) 0 (g * k) =
-        Function.extend H.subtype (f ∘ red) 0 g := by
-    rintro g _ ⟨k, hk, rfl⟩
-    by_cases hg : g ∈ H
-    · have h1 := H.subtype_injective.extend_apply (f ∘ red) 0 (⟨g, hg⟩ * k)
-      have h2 : Function.extend H.subtype (f ∘ red) 0 g = (f ∘ red) ⟨g, hg⟩ :=
-        H.subtype_injective.extend_apply (f ∘ red) 0 ⟨g, hg⟩
-      have hgk : g * H.subtype k = H.subtype (⟨g, hg⟩ * k) := rfl
-      rw [hgk, h1, h2]
-      simp [MonoidHom.mem_ker.mp hk]
-    · have hgk : g * H.subtype k ∉ Set.range H.subtype := by
-        simpa [Subgroup.coe_subtype, H.mul_mem_cancel_right k.property] using hg
-      have hg' : g ∉ Set.range H.subtype := by simpa [Subgroup.coe_subtype] using hg
-      rw [Function.extend_apply' _ _ _ hgk, Function.extend_apply' _ _ _ hg']
-      rfl
   have hinj : Set.InjOn (fun q ↦ ((r q : G) : G ⧸ N)) s := by
     intro q₁ hq₁ q₂ hq₂ hEq
     obtain ⟨k, hk, hmul⟩ := QuotientGroup.eq.mp hEq
@@ -85,15 +93,14 @@ theorem heckeOperator_extend_apply_eq_sum (ρ : Representation A G W) {H : Subgr
       by_contra hnot
       exact hg (Function.extend_apply' _ _ _ (by simpa [Subgroup.coe_subtype] using hnot))
     have hf : f (red ⟨g, hgH⟩) ≠ 0 := by
-      have hg' : g = H.subtype ⟨g, hgH⟩ := rfl
-      rwa [hg', H.subtype_injective.extend_apply] at hg
+      rwa [extend_subtype_apply (f ∘ red) ⟨g, hgH⟩] at hg
     refine ⟨red ⟨g, hgH⟩, hs ⟨g, hgH⟩ hf, QuotientGroup.eq.mpr ⟨(r (red ⟨g, hgH⟩))⁻¹ * ⟨g, hgH⟩,
       ?_, rfl⟩⟩
     simp [MonoidHom.mem_ker, hr _ (hs ⟨g, hgH⟩ hf)]
-  rw [ρ.heckeOperator_apply_eq_sum hright hv (r := fun q ↦ (r q : G)) hinj hcov]
+  rw [ρ.heckeOperator_apply_eq_sum (extend_subtype_comp_mul_mem_ker red f) hv
+    (r := fun q ↦ (r q : G)) hinj hcov]
   refine Finset.sum_congr rfl fun q hq ↦ ?_
-  have hrq : (r q : G) = H.subtype (r q) := rfl
-  rw [hrq, H.subtype_injective.extend_apply, Function.comp_apply, hr q hq]
+  rw [extend_subtype_apply, Function.comp_apply, hr q hq]
 
 /-- On invariants of `N = red.ker.map H.subtype`, the Hecke operator of the inflation of
 `a : MonoidAlgebra A Q` agrees with the monoid-algebra action of `a` through
