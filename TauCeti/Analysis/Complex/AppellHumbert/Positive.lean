@@ -81,7 +81,7 @@ theorem hasPositiveRiemannForm_iff {B : V →L[ℝ] V →L[ℂ] ℂ} :
 /-- The sum of two forms with positive Riemann form has positive Riemann form. -/
 theorem HasPositiveRiemannForm.add {B B' : V →L[ℝ] V →L[ℂ] ℂ} (hB : B.HasPositiveRiemannForm)
     (hB' : B'.HasPositiveRiemannForm) : (B + B').HasPositiveRiemannForm := fun u hu ↦ by
-  rw [riemannForm_add, LinearMap.add_apply, LinearMap.add_apply]
+  rw [map_add, LinearMap.add_apply, LinearMap.add_apply]
   exact add_pos (hB u hu) (hB' u hu)
 
 /-- A positive natural multiple of a form with positive Riemann form has positive Riemann form. -/
