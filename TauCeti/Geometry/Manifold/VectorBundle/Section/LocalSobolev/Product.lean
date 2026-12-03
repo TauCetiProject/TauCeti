@@ -24,7 +24,7 @@ chart.
 Let `Q : W × W' → W₂` be a smooth fibrewise bilinear map of vector bundles, a smooth section of
 `Hom(W, Hom(W', W₂))`, and `u`, `v` locally integrable sections of `W` and `W'`. If the
 distributional sections of `u` and `v` (`TauCeti.BundleDistribution.ofSection`) are `H^{k,p}` near
-`x`, with `n < p` and `k ≥ 1`, then so is the distributional section of `y ↦ Q y (u y) (v y)`
+`x`, with `1 < p` and `k p > n`, then so is the distributional section of `y ↦ Q y (u y) (v y)`
 (`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin`). The same holds on the `L²`
 scale for every real order `s` with `n < 2 s`
 (`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_two_mul`). If
@@ -211,12 +211,12 @@ theorem isLocallyMemSobolevAt_ofSection_bilin_zero {p q r : ℝ≥0∞} [Fact (1
       Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero ha hb hg ha' hb') Q hu hv hux hvx
 
 /-- **Products of locally `H^{k,p}` sections above the critical exponent.** Let `Q : W × W' → W₂`
-be a smooth fibrewise bilinear map, `n < p < ∞` with `1 < p`, where `n` is the dimension of `M`,
-and `k ≥ 1` an integer. If the distributional sections of the locally integrable sections `u` of
+be a smooth fibrewise bilinear map, `1 < p < ∞` and `k` an integer with `k p > n`, where `n` is the
+dimension of `M`. If the distributional sections of the locally integrable sections `u` of
 `W` and `v` of `W'` are `H^{k,p}` near `x`, then so is the distributional section of
 `y ↦ Q y (u y) (v y)`. -/
 theorem isLocallyMemSobolevAt_ofSection_bilin {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 1 < p)
-    (hpn : (finrank ℝ E : ℝ≥0) < p) {k : ℕ} (hk : k ≠ 0)
+    {k : ℕ} (hkp : (finrank ℝ E : ℝ) < k * p)
     (Q : Cₛ^∞⟮I; G →L[ℝ] G' →L[ℝ] G₂, fun x ↦ W x →L[ℝ] W' x →L[ℝ] W₂ x⟯)
     {u : (x : M) → W x} {v : (x : M) → W' x} (hu : LocallyIntegrableSection I G u)
     (hv : LocallyIntegrableSection I G' v) {x : M}
@@ -226,7 +226,7 @@ theorem isLocallyMemSobolevAt_ofSection_bilin {p : ℝ≥0} [Fact (1 ≤ (p : �
   have hp' : 1 < (p : ℝ≥0∞) := by exact_mod_cast hp
   isLocallyMemSobolevAt_ofSection_bilin_of hp' ENNReal.coe_ne_top hp' ENNReal.coe_ne_top hp'
     ENNReal.coe_ne_top (fun _ _ _ _ _ ha hb hg ha' hb' ↦
-      Distribution.isLocallyMemSobolevAt_ofFun_bilin hp hpn hk ha hb hg ha' hb') Q hu hv hux hvx
+      Distribution.isLocallyMemSobolevAt_ofFun_bilin hp hkp ha hb hg ha' hb') Q hu hv hux hvx
 
 /-- **Products of locally `H^s` sections above half the dimension.** Let `Q : W × W' → W₂` be a
 smooth fibrewise bilinear map and `n < 2 s`, where `n` is the dimension of `M`, for a real order

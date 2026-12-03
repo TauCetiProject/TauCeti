@@ -157,7 +157,7 @@ theorem modularLambda_eq_mul_tprod_div_tprod {τ : ℂ} (hτ : 0 < τ.im) :
         ∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1))) ^ 8 := by
   rw [modularLambda_eq_mul_tprod hτ]
   set q := cexp (π * I * τ)
-  have hq : ‖q‖ < 1 := UpperHalfPlane.norm_exp_pi_I_lt_one hτ
+  have hq : ‖q‖ < 1 := UpperHalfPlane.norm_exp_pi_I_mul_lt_one_iff.mpr hτ
   have hE : ∏' n : ℕ, (1 + q ^ (2 * n + 2)) = ∏' n : ℕ, (1 + (q ^ 2) ^ (n + 1)) := by
     simp only [← pow_mul, mul_add, mul_one]
   -- Euler's identity, with `∏_{n ≥ 1} (1 + qⁿ)` split into its odd and even factors.
