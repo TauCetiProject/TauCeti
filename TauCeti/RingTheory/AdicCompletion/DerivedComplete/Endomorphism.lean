@@ -74,11 +74,12 @@ open scoped Pointwise
 namespace TauCeti.IsDerivedComplete
 
 variable {R : Type*} [CommRing R] {I : Ideal R}
-  {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {M : Type*} [AddCommGroup M] [Module R M]
 
 /-- If `M` is derived `I`-complete, then `N →ₗ[R] M` is derived `I`-complete for every `R`-module
 `N`. In particular, `Module.End R M` is derived `I`-complete. -/
-theorem linearMap (hM : IsDerivedComplete I M) : IsDerivedComplete I (N →ₗ[R] M) := by
+theorem linearMap {N : Type*} [AddCommMonoid N] [Module R N] (hM : IsDerivedComplete I M) :
+    IsDerivedComplete I (N →ₗ[R] M) := by
   refine isDerivedComplete_iff.mpr fun f hf ↦
     ⟨fun φ ψ hφψ ↦ funext fun n ↦ LinearMap.ext fun x ↦ ?_, fun ψ ↦ ?_⟩
   · have h : telescope M f (fun k ↦ φ k x) = telescope M f (fun k ↦ ψ k x) :=
@@ -120,12 +121,7 @@ theorem isUnit_one_sub_smul {A : Type*} [Ring A] [Algebra R A] (hA : IsDerivedCo
   obtain ⟨c, hc⟩ := (hA.bijective_one_sub_smul hf (LinearMap.mulRight R a)).surjective 1
   have hb' : (1 - f • a) * b = 1 := by simpa [sub_mul, smul_mul_assoc] using hb
   have hc' : c * (1 - f • a) = 1 := by simpa [mul_sub, mul_smul_comm] using hc
-  have hcb : c = b := calc
-    c = c * ((1 - f • a) * b) := by rw [hb', mul_one]
-    _ = c * (1 - f • a) * b := by rw [mul_assoc]
-    _ = b := by rw [hc', one_mul]
-  rw [hcb] at hc'
-  exact ⟨⟨1 - f • a, b, hb', hc'⟩, rfl⟩
+  exact isUnit_iff_exists_and_exists.mpr ⟨⟨b, hb'⟩, ⟨c, hc'⟩⟩
 
 /-- If an `R`-algebra `A` is derived `I`-complete as an `R`-module and `f ∈ I`, then `1 + f • a` is
 a unit of `A` for every `a : A`. -/
@@ -161,7 +157,8 @@ theorem map_le_jacobson_end (hM : IsDerivedComplete I M) :
 
 /-- If `M` is derived `I`-complete, `f ∈ I`, and `u : M →ₗ[R] N` is bijective, then `u - f • w` is
 bijective for every `w : M →ₗ[R] N`. No completeness assumption on `N` is needed. -/
-theorem bijective_sub_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I) {u : M →ₗ[R] N}
+theorem bijective_sub_smul {N : Type*} [AddCommGroup N] [Module R N]
+    (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I) {u : M →ₗ[R] N}
     (hu : Bijective u) (w : M →ₗ[R] N) : Bijective (u - f • w) := by
   let e : M ≃ₗ[R] N := LinearEquiv.ofBijective u hu
   have hcomp : u - f • w = e.toLinearMap ∘ₗ (1 - f • (e.symm.toLinearMap ∘ₗ w)) := by
@@ -172,13 +169,16 @@ theorem bijective_sub_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I) {
 
 /-- If `M` is derived `I`-complete, `f ∈ I`, and `u : M →ₗ[R] N` is bijective, then `u + f • w` is
 bijective for every `w : M →ₗ[R] N`. No completeness assumption on `N` is needed. -/
-theorem bijective_add_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I) {u : M →ₗ[R] N}
+theorem bijective_add_smul {N : Type*} [AddCommMonoid N] [Module R N]
+    (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I) {u : M →ₗ[R] N}
     (hu : Bijective u) (w : M →ₗ[R] N) : Bijective (u + f • w) := by
+  let := Module.addCommMonoidToAddCommGroup R (M := N)
   simpa [sub_neg_eq_add] using hM.bijective_sub_smul hf hu (-w)
 
 /-- If `M` is derived `I`-complete, `f ∈ I`, and `u - v = f • w` for linear maps
 `u, v, w : M →ₗ[R] N`, then `u` is bijective if and only if `v` is bijective. -/
-theorem bijective_iff_of_sub_eq_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
+theorem bijective_iff_of_sub_eq_smul {N : Type*} [AddCommGroup N] [Module R N]
+    (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
     {u v w : M →ₗ[R] N} (h : u - v = f • w) : Bijective u ↔ Bijective v := by
   refine ⟨fun hu ↦ ?_, fun hv ↦ ?_⟩
   · have hv : v = u - f • w := by rw [← h, sub_sub_cancel]
