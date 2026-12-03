@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FirstVariation
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Normal.Bundle
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.EndpointVariation
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength
@@ -21,7 +22,8 @@ geodesic `γ` on `[a, b]` from a point `γ a` of `N` to `γ b = p` has length at
 leaves `N` orthogonally: its initial velocity is orthogonal to the velocity at `0` of every `C²`
 curve `σ` with `σ 0 = γ a` and `σ s ∈ N` for `s` near `0`. When `N`
 contains, near `γ a`, the image of a `C²` map `f`, for instance a parametrization of an embedded
-submanifold, the initial velocity is therefore orthogonal to the range of the differential of `f`.
+submanifold, the initial velocity therefore lies in the normal space of `f`, the orthogonal
+complement of the range of its differential (`TauCeti.orthogonalNormalSpace`).
 
 The proof is the first variation of length with a moving endpoint. The endpoint variation of
 `TauCeti.Manifold.exists_contMDiffAt_endpointVariation` moves the initial point of `γ` along `σ`
@@ -44,9 +46,9 @@ In the namespace `TauCeti.Manifold`:
   `γ a`.
 * `IsGeodesicCurve.inner_curveVelocity_eq_zero_of_pathELength_le_infEDist`: the same for a
   geodesic defined for all time.
-* `inner_curveVelocity_mfderiv_eq_zero_of_pathELength_le_infEDist`: such a geodesic is orthogonal
-  to the range of the differential at an interior point of any `C²` map whose values near that
-  point lie in `N`.
+* `curveVelocity_mem_orthogonalNormalSpace_of_pathELength_le_infEDist`: the initial velocity of
+  such a geodesic lies in the normal space `TauCeti.orthogonalNormalSpace` at an interior point of
+  any `C²` map whose values near that point lie in `N`.
 * `exists_isGeodesicCurve_pathELength_eq_infEDist`: in a complete Riemannian manifold, the
   distance from a point to a closed nonempty set is realized by a geodesic segment from a point of
   the set.
@@ -151,20 +153,28 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
 /-- **A shortest geodesic to a submanifold is normal to it.** Let `γ` be `C²` at every point of
 `[a, b]` (`a < b`) and a geodesic on `(a, b)`, whose length on `[a, b]` is at most the distance
 `infEDist (γ b) N` from its endpoint to a set `N`. If `f` is `C²` at an interior point `x` with
-`f x = γ a` and `f y ∈ N` for `y` near `x`, then the initial velocity of `γ` is orthogonal to the
-range of `mfderiv I' I f x`. -/
-theorem inner_curveVelocity_mfderiv_eq_zero_of_pathELength_le_infEDist (hab : a < b)
+`f x = γ a` and `f y ∈ N` for `y` near `x`, then the initial velocity of `γ` lies in the normal
+space `TauCeti.orthogonalNormalSpace I' I f x`, the orthogonal complement of the range of
+`mfderiv I' I f x`. -/
+theorem curveVelocity_mem_orthogonalNormalSpace_of_pathELength_le_infEDist (hab : a < b)
     (hγ : ∀ t ∈ Icc a b, ContMDiffAt 𝓘(ℝ, ℝ) I 2 γ t) (hgeo : IsGeodesicCurveOn I γ (Ioo a b))
     (hmin : Manifold.pathELength I γ a b ≤ infEDist (γ b) N) {f : P → M} {x : P}
     (hx : I'.IsInteriorPoint x) (hf : ContMDiffAt I' I 2 f x) (hfx : f x = γ a)
-    (hfN : ∀ᶠ y in 𝓝 x, f y ∈ N) (v : TangentSpace I' x) :
-    ⟪curveVelocity I γ a, mfderiv I' I f x v⟫_ℝ = 0 := by
-  -- Realize `v` as the velocity of a curve `c` through `x`; then `f ∘ c` is a curve in `N`.
-  obtain ⟨c, rfl, hc, hcv⟩ := exists_contMDiffAt_curveVelocity_eq (n := 2) x hx v (0 : ℝ)
-  rw [← hcv, ← curveVelocity_map (hf.mdifferentiableAt two_ne_zero)
-    (hc.mdifferentiableAt two_ne_zero)]
-  exact inner_curveVelocity_eq_zero_of_pathELength_le_infEDist hab hγ hgeo hmin (hf.comp 0 hc) hfx
-    (hc.continuousAt.tendsto.eventually hfN)
+    (hfN : ∀ᶠ y in 𝓝 x, f y ∈ N) :
+    curveVelocity I γ a ∈ orthogonalNormalSpace I' I f x := by
+  -- Realize each `v` as the velocity of a curve `c` through `x`; then `f ∘ c` is a curve in `N`.
+  have key (v : TangentSpace I' x) : ⟪curveVelocity I γ a, mfderiv I' I f x v⟫_ℝ = 0 := by
+    obtain ⟨c, rfl, hc, hcv⟩ := exists_contMDiffAt_curveVelocity_eq (n := 2) x hx v (0 : ℝ)
+    rw [← hcv, ← curveVelocity_map (hf.mdifferentiableAt two_ne_zero)
+      (hc.mdifferentiableAt two_ne_zero)]
+    exact inner_curveVelocity_eq_zero_of_pathELength_le_infEDist hab hγ hgeo hmin (hf.comp 0 hc)
+      hfx (hc.continuousAt.tendsto.eventually hfN)
+  -- The normal space uses the metric at `f x`, which is the metric at `γ a`.
+  refine mem_orthogonalNormalSpace_iff.2 fun v ↦ ?_
+  have hv := key v
+  generalize mfderiv I' I f x v = w at hv ⊢
+  rw [hfx]
+  exact (real_inner_comm (curveVelocity I γ a) w).trans hv
 
 end Submanifold
 
