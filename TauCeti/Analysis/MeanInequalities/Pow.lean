@@ -38,6 +38,9 @@ such a relative separation there is no uniform improvement.
 
 * `Real.rpow_add_le_mul_rpow_add_rpow`: the power mean inequality
   `(s + t) ^ q ≤ 2 ^ (q - 1) * (s ^ q + t ^ q)` for `1 ≤ q`, `0 ≤ s` and `0 ≤ t`, in `ℝ`.
+* `Real.rpow_le_mul_rpow_add_rpow_of_le_add`: hence
+  `u ^ q ≤ 2 ^ (q - 1) * (a ^ q * x ^ q + b ^ q * y ^ q)` whenever `0 ≤ u ≤ a x + b y`, for
+  nonnegative `a`, `b`, `x` and `y`.
 * `Real.rpow_lt_mul_rpow_add_rpow_of_le_add_of_ne_or_lt_add`:
   `u ^ q < 2 ^ (q - 1) * (s ^ q + t ^ q)` for `1 < q`, `0 ≤ s`, `0 ≤ t` and `0 ≤ u ≤ s + t`, when
   `s ≠ t` or `u < s + t`.
@@ -59,6 +62,15 @@ in `ℝ`. -/
 theorem rpow_add_le_mul_rpow_add_rpow {q s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (hq : 1 ≤ q) :
     (s + t) ^ q ≤ 2 ^ (q - 1) * (s ^ q + t ^ q) := by
   exact_mod_cast NNReal.rpow_add_le_mul_rpow_add_rpow ⟨s, hs⟩ ⟨t, ht⟩ hq
+
+/-- **The power mean inequality below a weighted sum.** For `1 ≤ q`, nonnegative `a`, `b`, `x`
+and `y`, and `0 ≤ u ≤ a x + b y`, `u ^ q ≤ 2 ^ (q - 1) * (a ^ q * x ^ q + b ^ q * y ^ q)`. -/
+theorem rpow_le_mul_rpow_add_rpow_of_le_add {q u a b x y : ℝ} (hq : 1 ≤ q) (hu : 0 ≤ u)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hx : 0 ≤ x) (hy : 0 ≤ y) (h : u ≤ a * x + b * y) :
+    u ^ q ≤ 2 ^ (q - 1) * (a ^ q * x ^ q + b ^ q * y ^ q) := by
+  rw [← mul_rpow ha hx, ← mul_rpow hb hy]
+  exact (rpow_le_rpow hu h (zero_le_one.trans hq)).trans
+    (rpow_add_le_mul_rpow_add_rpow (mul_nonneg ha hx) (mul_nonneg hb hy) hq)
 
 /-- **A strict power mean inequality.** For `1 < q`, `0 ≤ s`, `0 ≤ t` and `0 ≤ u ≤ s + t`,
 `u ^ q < 2 ^ (q - 1) * (s ^ q + t ^ q)` unless `s = t` and `u = s + t`. -/

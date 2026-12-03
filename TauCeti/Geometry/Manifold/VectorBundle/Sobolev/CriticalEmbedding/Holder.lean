@@ -197,7 +197,7 @@ theorem not_isCompactOperator_toHolderSectionL
       B.MemHolderSection l 0 (toSection w)) :
     ¬ IsCompactOperator (toHolderSectionL B h hs) :=
   not_isCompactOperator_toHolderSectionL_of_hasExtensionByZero B
-    (hasExtensionByZero (n := ∞) (by simp) (mod_cast le_top)) h hs
+    (hasExtensionByZero_of_le (n := ∞) (by simp) (mod_cast le_top)) h hs
 
 /-- **Check.** Over a compact surface the critical embedding `W^{2,1}(V) → C⁰(V)` is a bounded
 operator that is not compact, while `W^{3,1}(V) → C⁰(V)` is compact. -/

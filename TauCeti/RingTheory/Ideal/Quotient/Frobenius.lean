@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Perfection
 public import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 public import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+public import TauCeti.RingTheory.IntegralClosure.PRootClosure
 
 /-!
 # Frobenius between quotient rings
@@ -23,7 +24,8 @@ not an instance of Mathlib's `frobenius`.
 The main case is `I = (ϖ)` and `J = (ϖ ^ p)` for an element `ϖ` with `ϖ ^ p ∣ p`, the map
 `A ⧸ ϖ → A ⧸ ϖ ^ p` whose bijectivity on the power-bounded subring defines perfectoid Tate rings
 (Scholze, *Étale cohomology of diamonds*, Definition 3.1). When `A` is integrally closed in a ring
-in which `ϖ` becomes a unit, this map is automatically injective.
+in which `ϖ` becomes a unit, this map is automatically injective. When `ϖ` is a nonzerodivisor,
+injectivity is equivalent to `A` being `p`-root closed in `A[1/ϖ]`.
 
 When moreover `J ≤ I`, the reduction `A ⧸ J → A ⧸ I` and `frobeniusQuot` compose, in either
 order, to the `p`-th power map. Hence the kernel `I ⧸ J` of the reduction is invisible to maps out
@@ -49,6 +51,8 @@ to `A ⧸ J`. This is how maps from perfect rings into `A ⧸ 𝔡`, for an idea
   `frobeniusModPow`, as divisibility conditions.
 * `TauCeti.frobeniusModPow_injective`: `frobeniusModPow` is injective when `A` is integrally closed
   in an algebra in which `ϖ` is a unit.
+* `TauCeti.frobeniusModPow_injective_iff_isPRootClosed`: for a nonzerodivisor `ϖ`,
+  `frobeniusModPow` is injective exactly when `A` is `p`-root closed in `A[1/ϖ]`.
 * `TauCeti.frobeniusModPow_surjective_of_isLocalization_atPrime`: surjectivity of
   `frobeniusModPow` passes to the localization at a prime containing `ϖ`.
 * `TauCeti.surjective_pow_modP_iff`, `TauCeti.surjective_frobenius_modP_iff`: the `p`-th power map
@@ -58,6 +62,7 @@ to `A ⧸ J`. This is how maps from perfect rings into `A ⧸ 𝔡`, for an idea
 ## References
 
 * P. Scholze, *Étale cohomology of diamonds*, Definition 3.1 and Remark 3.2.
+* K. Česnavičius, P. Scholze, *Purity for flat cohomology*, §2.1.7 and (2.1.7.1).
 -/
 
 public section
@@ -211,6 +216,14 @@ theorem frobeniusModPow_injective {B : Type*} [CommRing B] [Algebra A B]
     Function.Injective (frobeniusModPow p h) :=
   (frobeniusModPow_injective_iff h).mpr fun _ ↦
     (IsIntegrallyClosedIn.pow_dvd_pow_iff (NeZero.ne p) hϖ).mp
+
+/-- **Injectivity of relative Frobenius is `p`-root closedness** (Česnavičius–Scholze, *Purity for
+flat cohomology*, (2.1.7.1)). For a nonzerodivisor `ϖ` with `ϖ ^ p ∣ p`, Frobenius
+`A ⧸ (ϖ) → A ⧸ (ϖ ^ p)` is injective if and only if `A` is `p`-root closed in `B = A[1/ϖ]`. -/
+theorem frobeniusModPow_injective_iff_isPRootClosed (B : Type*) [CommRing B] [Algebra A B]
+    [IsLocalization.Away ϖ B] (hϖ : ϖ ∈ nonZeroDivisors A) :
+    Function.Injective (frobeniusModPow p h) ↔ (⊥ : Subalgebra A B).IsPRootClosed p := by
+  rw [frobeniusModPow_injective_iff, isPRootClosed_bot_iff_of_isLocalizationAway hϖ]
 
 /-- Surjectivity of Frobenius `A ⧸ (ϖ) → A ⧸ (ϖ ^ p)` passes to the localization `S` of `A` at a
 prime `𝔮` containing `ϖ`. -/

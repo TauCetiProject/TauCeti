@@ -97,8 +97,10 @@ theorem deriv_mul_fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one (hJ :
     rw [funext hface] at hYx
     rwa [← (hasDerivAt_const x c).unique hYx, zero_mul, sub_zero] at h
   have htw := htwist _ hq
-  rw [hB, fderiv_fderiv_stripBandGeneratingFunction_apply hJ hJc h0 hF hY hdet htwist hq,
-    fderiv_fderiv_stripBandGeneratingFunction_apply hJ hJc h0 hF hY hdet htwist hq]
+  rw [hB, fderiv_fderiv_stripBandGeneratingFunction_apply hJ hJc subset_rfl hJc h0 hF hY hdet htwist
+      (hJ.interior_eq.symm ▸ hq),
+    fderiv_fderiv_stripBandGeneratingFunction_apply hJ hJc subset_rfl hJc h0 hF hY hdet htwist
+      (hJ.interior_eq.symm ▸ hq)]
   field_simp
   linear_combination v.2 * hXY
 
@@ -121,7 +123,8 @@ theorem neg_fderiv_fderiv_stripBandGeneratingFunction_apply_face (hJ : IsOpen J)
   have hq : (x, c) ∈ Prod.snd ⁻¹' J := mem_preimage.2 hc
   have hd := (hF _ hq).differentiableAt two_ne_zero
   have hB := (hasDerivAt_fst_slice_left hd).deriv
-  rw [hB, fderiv_fderiv_stripBandGeneratingFunction_apply hJ hJc h0 hF hY hdet htwist hq]
+  rw [hB, fderiv_fderiv_stripBandGeneratingFunction_apply hJ hJc subset_rfl hJc h0 hF hY hdet htwist
+      (hJ.interior_eq.symm ▸ hq)]
   ring
 
 /-- **The momentum does not leave a lower face against the twist.** In the setting of
