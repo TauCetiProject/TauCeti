@@ -106,11 +106,11 @@ theorem exists_ne_zero_mem_realAntiperiodicLaplacianEigenspace_iff (μ : ℝ) :
     simp at he
 
 /-- The least eigenvalue of the real antiperiodic Fourier model is `1/4`. -/
-theorem isLeast_realAntiperiodicLaplacianEigenvalue :
+theorem isLeast_setOf_exists_ne_zero_mem_realAntiperiodicLaplacianEigenspace :
     IsLeast {μ | ∃ a : H[2], a ≠ 0 ∧ a ∈ realAntiperiodicLaplacianEigenspace μ} (1 / 4) := by
   refine ⟨(exists_ne_zero_mem_realAntiperiodicLaplacianEigenspace_iff _).2
     ⟨0, by norm_num⟩, fun μ ⟨a, ha0, ha⟩ ↦
-      isLeast_antiperiodicLaplacianEigenvalue.2
+      isLeast_setOf_exists_ne_zero_mem_antiperiodicLaplacianEigenspace.2
         ⟨a, ha0, (mem_realAntiperiodicLaplacianEigenspace_iff.1 ha).1⟩⟩
 
 local instance : Fact (0 < 4 * π) := ⟨by positivity⟩

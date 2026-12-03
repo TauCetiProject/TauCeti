@@ -188,7 +188,7 @@ theorem finrank_antiperiodicLaplacianEigenspace (j : ℕ) :
   simp
 
 /-- The least eigenvalue of the antiperiodic Fourier model is `1/4`. -/
-theorem isLeast_antiperiodicLaplacianEigenvalue :
+theorem isLeast_setOf_exists_ne_zero_mem_antiperiodicLaplacianEigenspace :
     IsLeast {μ | ∃ a : H[2], a ≠ 0 ∧ a ∈ antiperiodicLaplacianEigenspace μ} (1 / 4) := by
   refine ⟨(exists_ne_zero_mem_antiperiodicLaplacianEigenspace_iff _).2
     ⟨0, by norm_num⟩, ?_⟩
