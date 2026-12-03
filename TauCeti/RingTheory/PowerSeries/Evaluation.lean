@@ -114,25 +114,16 @@ theorem eval₂_map {A B S : Type*} [CommRing A] [CommRing B] [CommRing S]
   exact hsum.unique (hasSum_eval₂ hφψ ha f)
 
 open scoped PowerSeries.WithPiTopology in
-/-- Evaluating a power series `f ∈ R⟦X⟧` at `X` through `PowerSeries.C` recovers `f`.
-Only separation of `R` is needed: on polynomials this evaluation is the inclusion into `R⟦X⟧`,
-whose extension by density is the identity. -/
+/-- For a Hausdorff uniform ring `R`, evaluating a power series `f ∈ R⟦X⟧` at `X` through
+`PowerSeries.C`, with `R⟦X⟧` carrying the coefficientwise topology, recovers `f`. The ring `R`
+need not be complete or a topological ring. -/
 @[simp]
 theorem eval₂_C_X {R : Type*} [CommRing R] [UniformSpace R] [T2Space R] (f : R⟦X⟧) :
     eval₂ C (X : R⟦X⟧) f = f := by
-  have hcoe : MvPolynomial.eval₂ (C : R →+* R⟦X⟧) (fun _ ↦ X) =
-      MvPolynomial.toMvPowerSeries (σ := Unit) (R := R) := by
-    funext p
-    induction p using MvPolynomial.induction_on <;> simp_all [C_apply, X_apply]
-  rw [eval₂, MvPowerSeries.eval₂, hcoe]
-  split_ifs with h
-  · exact h.choose_spec
-  · -- The topology on polynomials behind `IsDenseInducing.extend` is a private Mathlib instance,
-    -- so unfold the extension to its limit along `comap toMvPowerSeries (𝓝 f)`, which is a proper
-    -- filter because polynomials are dense.
-    have : (Filter.comap MvPolynomial.toMvPowerSeries (nhds f)).NeBot :=
-      Filter.comap_neBot fun _ ↦ MvPowerSeries.WithPiTopology.denseRange_toMvPowerSeries.mem_nhds
-    exact Filter.tendsto_comap.limUnder_eq
+  have hC : (C : R →+* R⟦X⟧) = MvPowerSeries.C := RingHom.ext fun _ ↦ C_apply
+  have hX : (fun _ : Unit ↦ (X : R⟦X⟧)) = MvPowerSeries.X := funext fun _ ↦ X_apply
+  rw [eval₂, hC, hX]
+  exact MvPowerSeries.eval₂_C_X f
 
 section AlgHom
 
@@ -297,7 +288,8 @@ theorem X_sub_C_mul_divXSubC_add_C_aeval (hc : HasEval c) (f : A⟦X⟧) :
     simp [sub_mul, divXSubC, h]
   · simp [sub_mul, aeval_mk_coeff_add hc f (n + 1)]
 
-/-- A power series factors as `f = (X - C c) * divXSubC hc f` exactly when it vanishes at `c`. -/
+/-- A power series factors as `f = (X - C c) * divXSubC hc f` exactly when it vanishes at `c`.
+This is the power-series analogue of Mathlib's `Polynomial.mul_divByMonic_eq_iff_isRoot`. -/
 theorem X_sub_C_mul_divXSubC_eq_iff_aeval_eq_zero (hc : HasEval c) (f : A⟦X⟧) :
     (X - C c) * divXSubC hc f = f ↔ aeval hc f = 0 := by
   refine ⟨fun h ↦ ?_, fun hf ↦ by simpa [hf] using X_sub_C_mul_divXSubC_add_C_aeval hc f⟩
