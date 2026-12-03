@@ -12,7 +12,9 @@ public import Mathlib.Topology.ContinuousMap.Basic
 
 For continuous maps `p : E → B` and `q : E' → B`, a map `f : E → E'` over `B` (`q ∘ f = p`) carries
 the preimage `p⁻¹(S)` of a subset `S` of `B` into `q⁻¹(S)`. This file records the restriction
-`TauCeti.restrictPreimageMap S hf : C(p ⁻¹' S, q ⁻¹' S)` and its functoriality.
+`TauCeti.restrictPreimageMap S hf : C(p ⁻¹' S, q ⁻¹' S)` and its functoriality. Restricting a
+closed embedding over `B` to the parts over `S` gives a closed embedding
+(`Topology.IsClosedEmbedding.restrictPreimageMap`).
 -/
 
 public section
@@ -57,13 +59,14 @@ theorem Topology.IsClosedEmbedding.restrictPreimageMap {E : Type u} {E' : Type u
     [TopologicalSpace E] [TopologicalSpace E'] [TopologicalSpace B] {f : C(E, E')}
     (hf : IsClosedEmbedding f) {p : C(E, B)} {q : C(E', B)} (S : Set B) (hqf : q.comp f = p) :
     IsClosedEmbedding (TauCeti.restrictPreimageMap S hqf) := by
-  have hmaps : Set.MapsTo f (p ⁻¹' S) (q ⁻¹' S) := fun e he ↦
-    (TauCeti.restrictPreimageMap S hqf ⟨e, he⟩).property
+  -- Followed by the inclusion of `q⁻¹(S)`, the restriction is `f` after the inclusion of `p⁻¹(S)`.
+  have hcomp : Subtype.val ∘ TauCeti.restrictPreimageMap S hqf = f ∘ Subtype.val :=
+    funext (TauCeti.coe_restrictPreimageMap S hqf)
   have hrange : Set.range (TauCeti.restrictPreimageMap S hqf) = Subtype.val ⁻¹' Set.range f := by
     ext ⟨x, hx⟩
-    refine ⟨fun ⟨e, he⟩ ↦ ⟨e.val, congrArg Subtype.val he⟩, fun ⟨e, he⟩ ↦ ?_⟩
+    refine ⟨fun ⟨e, he⟩ ↦ ⟨e.val, (congrFun hcomp e).symm.trans (congrArg Subtype.val he)⟩,
+      fun ⟨e, he⟩ ↦ ?_⟩
     subst he
-    exact ⟨⟨e, by rwa [Set.mem_preimage, ← hqf]⟩, rfl⟩
-  exact ⟨hf.isEmbedding.restrict hmaps,
+    exact ⟨⟨e, by rwa [Set.mem_preimage, ← hqf]⟩, Subtype.ext (congrFun hcomp _)⟩
+  exact ⟨IsEmbedding.subtypeVal.of_comp_iff.1 (hcomp ▸ hf.isEmbedding.comp .subtypeVal),
     hrange ▸ hf.isClosed_range.preimage continuous_subtypeVal⟩
-

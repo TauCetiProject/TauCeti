@@ -90,6 +90,8 @@ theorem isWeakHomotopyEquivalence_desc_cyclicDistanceCutCocone (hpos : 0 < δ 0 
     (hlt : ∀ n i, δ n i < r) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j)
     {c : Cocone (cyclicDistanceCutFunctor M hpos.le hδ)} (hc : IsColimit c) :
     (hc.desc (cyclicDistanceCutCocone hr hlt hpos.le hδ)).hom.IsWeakHomotopyEquivalence :=
+  -- The stages are `TopCat.of` bundles assembled by `Functor.ofSequence`, whose carriers instance
+  -- search does not unfold; the `T1` instance of the underlying cut is supplied by hand.
   have (n : ℕ) : T1Space ((cyclicDistanceCutFunctor M hpos.le hδ).obj n) :=
     inferInstanceAs (T1Space (cyclicDistanceCut (X := M) (δ n)))
   TauCeti.TopCat.isWeakHomotopyEquivalence_desc_of_isColimit hc
@@ -110,6 +112,8 @@ theorem isWeakHomotopyEquivalence_desc_restrictPreimage_cyclicDistanceCutCocone
     (hc : IsColimit c) :
     ContinuousMap.IsWeakHomotopyEquivalence
       (hc.desc ((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S)).hom :=
+  -- The stages are `TopCat.of` bundles assembled by `preimageFunctor`, whose carriers instance
+  -- search does not unfold; the `T1` instance of the underlying preimage is supplied by hand.
   have (n : ℕ) : T1Space (((cyclicDistanceCutCocone hr hlt hpos.le hδ).preimageFunctor S).obj n) :=
     inferInstanceAs (T1Space (cyclicDistanceCutBrokenGeodesic hr (hlt n) ⁻¹' S))
   TauCeti.TopCat.isWeakHomotopyEquivalence_desc_of_isColimit hc

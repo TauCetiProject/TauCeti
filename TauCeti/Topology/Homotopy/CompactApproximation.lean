@@ -68,8 +68,8 @@ space.
   a preorder, with the later index given by an inequality.
 * `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox`: approximation on compact sets by
   homotopies whose traces agree, which controls base points.
-* `TauCeti.TopCat.isCoherentCompactApprox_of_isColimit`: a sequential colimit of `T1` spaces along
-  embeddings approximates itself coherently.
+* `TauCeti.TopCat.isCoherentCompactApprox_of_isColimit`: a sequential colimit of `T1` spaces whose
+  maps from the stages to the colimit are embeddings approximates itself coherently.
 
 ## References
 
@@ -256,9 +256,10 @@ open Topology
 
 variable {F : ℕ ⥤ TopCat.{w}} {c : Cocone F}
 
-/-- **A sequential colimit of `T1` spaces along embeddings approximates itself coherently on
-compact sets**, with constant homotopies: every compact subset of the colimit lies in the image
-of a single stage, and is read back there through the embedding from that stage. -/
+/-- **A sequential colimit of `T1` spaces whose maps from the stages to the colimit are
+embeddings approximates itself coherently on compact sets**, with constant homotopies: every
+compact subset of the colimit lies in the image of a single stage, and is read back there through
+the embedding from that stage. -/
 theorem isCoherentCompactApprox_of_isColimit [∀ n, T1Space (F.obj n)] (hc : IsColimit c)
     (hι : ∀ n, IsEmbedding (c.ι.app n)) : c.IsCoherentCompactApprox := by
   refine ⟨fun j K K' _ hK' hKK' ↦ ?_⟩

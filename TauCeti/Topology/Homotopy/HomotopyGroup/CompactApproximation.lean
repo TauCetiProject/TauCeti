@@ -45,8 +45,9 @@ halves that make `π_N(X, gⱼ(q))` the colimit of the groups `π_N(Fₖ, F.map 
 Together these identify the homotopy groups of two coherent approximations of the same diagram, so
 a morphism of cocones between them is a weak homotopy equivalence
 (`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence`). A sequential
-colimit of `T1` spaces along embeddings is such an approximation of itself, so the map from it to a
-coherently approximated space is a weak homotopy equivalence
+colimit of `T1` spaces whose maps from the stages to the colimit are embeddings is such an
+approximation of itself, so the map from it to a coherently approximated space is a weak homotopy
+equivalence
 (`TauCeti.TopCat.isWeakHomotopyEquivalence_desc_of_isColimit`).
 
 ## Main results
@@ -59,8 +60,8 @@ coherently approximated space is a weak homotopy equivalence
 * `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence`: a morphism of
   coherent approximations of the same diagram is a weak homotopy equivalence.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_desc_of_isColimit`: the map from a sequential colimit
-  of `T1` spaces along embeddings to a coherently approximated space is a weak homotopy
-  equivalence.
+  of `T1` spaces whose maps from the stages to the colimit are embeddings to a coherently
+  approximated space is a weak homotopy equivalence.
 
 ## References
 
@@ -252,8 +253,9 @@ apex coherently on compact sets, and let `φ : c ⟶ d` be a morphism of cocones
 homotopy equivalence: at a point of the image of a leg, the homotopy groups of both apices are
 the colimits of those of the diagram, compatibly with `φ`.
 
-For a sequential colimit of `T1` spaces along embeddings, which approximates itself coherently
-(`TauCeti.TopCat.isCoherentCompactApprox_of_isColimit`), this is
+For a sequential colimit of `T1` spaces whose maps from the stages to the colimit are embeddings,
+which approximates itself coherently (`TauCeti.TopCat.isCoherentCompactApprox_of_isColimit`), this
+is
 `TauCeti.TopCat.isWeakHomotopyEquivalence_desc_of_isColimit`. -/
 theorem _root_.CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence
     [Nonempty J] {c d : Cocone F} (hc : c.IsCoherentCompactApprox)
