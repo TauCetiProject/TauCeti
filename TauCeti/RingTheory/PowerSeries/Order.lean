@@ -46,10 +46,10 @@ least `n`, the coefficient of `X ^ (n * k)` in `f ^ k` is the `k`-th power of th
   degree `N` iff the mapped series has order at least `N`.
 * `PowerSeries.exists_forall_le_order_sub`: a sequence whose consecutive terms agree below degree
   `n` has a limit agreeing with its `n`-th term below degree `n`.
+* `PowerSeries.order_X_pow_mul`: `X ^ k * f` has order `k + order f`.
 * `PowerSeries.order_map_le_order_map_apply`: an endomorphism of `R⟦X⟧` that preserves the kernel
   of reduction along a surjection `R → S`, and sends `X` into that kernel modulo `X`, does not
   lower the order of reductions.
-* `PowerSeries.order_X_pow_mul`: `X ^ k * f` has order `k + order f`.
 * `PowerSeries.coeff_pow_mul_of_le_order`: the coefficient of `X ^ (n * k)` in `f ^ k` is
   `(coeff n f) ^ k` when `f` has order at least `n`.
 * `PowerSeries.order_eq_zero_iff_constantCoeff_ne_zero`: `f` has order `0` exactly when its
@@ -124,6 +124,18 @@ theorem span_coeff_le_ker_iff {S : Type*} [Semiring S] (φ : R →+* S) (f : R�
   rw [Ideal.span_le, Set.image_subset_iff, nat_le_order_iff]
   simp [Set.subset_def]
 
+/-- Multiplying a power series by `X ^ k` raises its order by exactly `k`. -/
+@[simp]
+theorem order_X_pow_mul (k : ℕ) (f : R⟦X⟧) : (X ^ k * f).order = k + f.order := by
+  have hX : (k : ℕ∞) ≤ (X ^ k : R⟦X⟧).order :=
+    nat_le_order _ _ fun i hi ↦ by simp [coeff_X_pow, hi.ne]
+  refine le_antisymm ?_ ((add_le_add_left hX _).trans (le_order_mul _ _))
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  calc (X ^ k * f).order ≤ ((f.order.toNat + k : ℕ) : ℕ∞) :=
+        order_le _ (by rw [coeff_X_pow_mul]; exact coeff_order hf)
+    _ = k + f.order := by rw [Nat.cast_add, coe_toNat_order hf, add_comm]
+
 section Ring
 
 variable {R : Type*} [Ring R]
@@ -147,8 +159,7 @@ theorem order_map_le_order_map_apply {S : Type*} [Ring S] {φ : R →+* S}
   have h := hσ (f - X ^ m * G) (by simp [hg])
   rw [map_sub, map_sub, sub_eq_zero, map_mul, map_mul, map_pow, map_pow, hu,
     (commute_X u).symm.mul_pow, mul_assoc] at h
-  rw [h]
-  exact nat_le_order _ _ fun i hi ↦ by simp [coeff_X_pow_mul', not_le.mpr hi]
+  simp [h]
 
 /-- **Limits of `X`-adic Cauchy sequences.** If consecutive terms of a sequence of power series
 agree below degree `n`, then there is a power series agreeing with its `n`-th term below degree `n`
@@ -169,18 +180,6 @@ theorem coeff_pow_mul_of_le_order {f : R⟦X⟧} {n : ℕ} (hn : n ≤ f.order) 
     coeff_of_lt_order m ((Nat.cast_lt.mpr hm).trans_le hn)
   rw [(commute_X_pow u n).symm.mul_pow k, ← pow_mul]
   simp [coeff_X_pow_mul', coeff_zero_eq_constantCoeff_apply]
-
-/-- Multiplying a power series by `X ^ k` raises its order by exactly `k`. -/
-@[simp]
-theorem order_X_pow_mul (k : ℕ) (f : R⟦X⟧) : (X ^ k * f).order = k + f.order := by
-  have hX : (k : ℕ∞) ≤ (X ^ k : R⟦X⟧).order :=
-    nat_le_order _ _ fun i hi ↦ by simp [coeff_X_pow, hi.ne]
-  refine le_antisymm ?_ ((add_le_add_left hX _).trans (le_order_mul _ _))
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp
-  calc (X ^ k * f).order ≤ ((f.order.toNat + k : ℕ) : ℕ∞) :=
-        order_le _ (by rw [coeff_X_pow_mul]; exact coeff_order hf)
-    _ = k + f.order := by rw [Nat.cast_add, coe_toNat_order hf, add_comm]
 
 /-- A power series has order `0` if and only if its constant coefficient is nonzero. -/
 theorem order_eq_zero_iff_constantCoeff_ne_zero {f : R⟦X⟧} :
