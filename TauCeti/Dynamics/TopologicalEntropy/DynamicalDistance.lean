@@ -33,20 +33,31 @@ At `n = 0` the distance is zero. -/
 noncomputable def dynamicalDistance (T : X → X) (n : ℕ) (x y : X) : ℝ :=
   ((Finset.range n).sup fun k ↦ nnDist (T^[k] x) (T^[k] y) : NNReal)
 
+/-- `dynamicalDistance` is the supremum of the first `n` orbit `nnDist` values, computed in
+`NNReal` and coerced to `ℝ`. The formula has low `simp` priority so the specialized rules
+for zero, one, and coincident points take precedence. -/
+@[simp low] theorem dynamicalDistance_def (T : X → X) (n : ℕ) (x y : X) :
+    dynamicalDistance T n x y =
+      ((Finset.range n).sup fun k ↦ nnDist (T^[k] x) (T^[k] y) : NNReal) := by
+  rfl
+
 /-- The dynamical distance over zero iterates is `0`. -/
 @[simp] theorem dynamicalDistance_zero (T : X → X) (x y : X) : dynamicalDistance T 0 x y = 0 := by
-  rw [dynamicalDistance, Finset.range_zero, Finset.sup_empty, NNReal.bot_eq_zero,
+  rw [dynamicalDistance_def, Finset.range_zero, Finset.sup_empty, NNReal.bot_eq_zero,
     NNReal.coe_zero]
 
-/-- The dynamical distance is nonnegative, including at a horizon of zero. -/
-@[simp] theorem dynamicalDistance_nonneg (T : X → X) (n : ℕ) (x y : X) :
-    0 ≤ dynamicalDistance T n x y :=
-  NNReal.coe_nonneg _
+/-- The dynamical distance is nonnegative, including at a horizon of zero.
+`simp` already proves this via `dynamicalDistance_def`. -/
+theorem dynamicalDistance_nonneg (T : X → X) (n : ℕ) (x y : X) : 0 ≤ dynamicalDistance T n x y := by
+  rw [dynamicalDistance_def]
+  exact NNReal.coe_nonneg _
 
 /-- Extending the horizon can only increase the dynamical distance. -/
 theorem dynamicalDistance_monotone (T : X → X) (x y : X) :
-    Monotone (fun n ↦ dynamicalDistance T n x y) :=
-  fun _ _ hmn ↦ NNReal.coe_le_coe.mpr (Finset.sup_mono (Finset.range_subset_range.mpr hmn))
+    Monotone (fun n ↦ dynamicalDistance T n x y) := by
+  intro m n hmn
+  simp only [dynamicalDistance_def, NNReal.coe_le_coe]
+  exact Finset.sup_mono (Finset.range_subset_range.mpr hmn)
 
 /-- The dynamical distance at time `n` is bounded by the distance at time `n + 1`. -/
 theorem dynamicalDistance_le_succ (T : X → X) (n : ℕ) (x y : X) :
@@ -60,13 +71,13 @@ variable [PseudoMetricSpace X]
 /-- Swapping the two starting points preserves their dynamical distance. -/
 theorem dynamicalDistance_comm (T : X → X) (n : ℕ) (x y : X) :
     dynamicalDistance T n x y = dynamicalDistance T n y x := by
-  rw [dynamicalDistance, dynamicalDistance]
+  rw [dynamicalDistance_def, dynamicalDistance_def]
   exact congrArg NNReal.toReal (Finset.sup_congr rfl fun k _ ↦ nnDist_comm _ _)
 
 /-- The distance at any time `k < n` is bounded by the dynamical distance. -/
 theorem dist_iterate_le_dynamicalDistance {T : X → X} {k n : ℕ} (x y : X) (hk : k < n) :
     dist (T^[k] x) (T^[k] y) ≤ dynamicalDistance T n x y := by
-  rw [← coe_nnDist, dynamicalDistance, NNReal.coe_le_coe]
+  rw [← coe_nnDist, dynamicalDistance_def, NNReal.coe_le_coe]
   exact Finset.le_sup (f := fun i ↦ nnDist (T^[i] x) (T^[i] y)) (Finset.mem_range.mpr hk)
 
 /-- The dynamical distance is less than a positive radius iff every iterate before `n`
@@ -77,7 +88,7 @@ theorem dynamicalDistance_lt_iff {T : X → X} {n : ℕ} {x y : X} {ε : ℝ} (h
     dynamicalDistance T n x y < ε ↔ ∀ k < n, dist (T^[k] x) (T^[k] y) < ε := by
   lift ε to NNReal using hε.le
   have hε' : (⊥ : NNReal) < ε := NNReal.coe_pos.mp hε
-  rw [dynamicalDistance]
+  rw [dynamicalDistance_def]
   simp only [← coe_nnDist, NNReal.coe_lt_coe, Finset.sup_lt_iff hε',
     Finset.mem_range]
 
@@ -88,7 +99,7 @@ This is not a `@[simp]` lemma: it expands a single comparison into a quantified 
 theorem dynamicalDistance_le_iff {T : X → X} {n : ℕ} {x y : X} {ε : ℝ} (hε : 0 ≤ ε) :
     dynamicalDistance T n x y ≤ ε ↔ ∀ k < n, dist (T^[k] x) (T^[k] y) ≤ ε := by
   lift ε to NNReal using hε
-  rw [dynamicalDistance]
+  rw [dynamicalDistance_def]
   simp only [← coe_nnDist, NNReal.coe_le_coe, Finset.sup_le_iff,
     Finset.mem_range]
 
