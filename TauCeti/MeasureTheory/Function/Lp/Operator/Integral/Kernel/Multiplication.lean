@@ -19,8 +19,7 @@ essentially bounded `f ∈ L^∞(μ)` and `g ∈ L^∞(ν)`, write `D_f` for the
 
 is again square integrable, and its integral operator is `D_f T_K D_g`. For σ-finite measures
 this computes the kernel of `D_f A D_g` for a Hilbert–Schmidt operator `A`:
-`k_{D_f A D_g} (x, y) = f x * k_A (x, y) * g y` for almost every `(x, y)`
-(SchattenClassesAndSchurMultipliers §2.2).
+`k_{D_f A D_g} (x, y) = f x * k_A (x, y) * g y` for almost every `(x, y)`.
 
 ## Main declarations
 
@@ -29,8 +28,6 @@ this computes the kernel of `D_f A D_g` for a Hilbert–Schmidt operator `A`:
 * `TauCeti.integralOperatorL2_mulKernel`: `T_{f ⊗ g · K} = D_f T_K D_g`.
 * `TauCeti.SchattenClass.kernel_eq_mulKernel`,
   `TauCeti.SchattenClass.kernel_ae_eq_mul_mul`: the kernel of `D_f A D_g`.
-* `TauCeti.SchattenClass.exists_toContinuousLinearMap_eq_multiplicationOperator_comp`: `D_f A D_g`
-  is Hilbert–Schmidt.
 
 ## References
 
@@ -108,16 +105,6 @@ theorem kernel_ae_eq_mul_mul (f : Lp 𝕜 ∞ μ) (g : Lp 𝕜 ∞ ν)
     kernel C =ᵐ[μ.prod ν] fun p ↦ f p.1 * kernel A p * g p.2 := by
   rw [kernel_eq_mulKernel f g A h]
   exact coeFn_mulKernel _ _ _
-
-/-- For a Hilbert–Schmidt operator `A` between `L²` spaces and essentially bounded `f`, `g`, the
-operator `D_f A D_g` is Hilbert–Schmidt: it is the integral operator of `f ⊗ g · k_A`. -/
-theorem exists_toContinuousLinearMap_eq_multiplicationOperator_comp (f : Lp 𝕜 ∞ μ)
-    (g : Lp 𝕜 ∞ ν) (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) :
-    ∃ C : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ), C.toContinuousLinearMap =
-      multiplicationOperator f ∘L A.toContinuousLinearMap ∘L multiplicationOperator g :=
-  ⟨integralOperatorL2S2 μ ν (mulKernel f g (kernel A)), by
-    rw [toContinuousLinearMap_integralOperatorL2S2, integralOperatorL2_mulKernel,
-      integralOperatorL2_kernel]⟩
 
 end SchattenClass
 
