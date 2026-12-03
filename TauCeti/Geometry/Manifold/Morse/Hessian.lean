@@ -55,6 +55,8 @@ Morse index is the negative index of inertia of the critical Hessian.
 * `ContMDiffAt.criticalHessian_self_nonneg_of_isLocalMin` and
   `ContMDiffAt.criticalHessian_self_nonpos_of_isLocalMax`: the necessary sign tests at an interior
   local extremum, without a metric or finite-dimensionality assumption.
+* `IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_eq_finrank_of_isLocalMax`: at a
+  nondegenerate interior local maximum the Morse index is the dimension.
 * `TauCeti.criticalHessian_apply_swap`: the critical Hessian of a `C²` function is symmetric.
 * `TauCeti.criticalHessian_apply_eq_mvfderiv`: at a critical point, differentiating `df(Y)`
   computes the Hessian against the value of the vector field `Y`.
@@ -276,6 +278,18 @@ theorem _root_.ContMDiffAt.criticalHessian_self_nonpos_of_isLocalMax
   have h : 0 ≤ criticalHessian I (-f) x v v :=
     hf.neg.criticalHessian_self_nonneg_of_isLocalMin hx hmax.neg v
   simpa only [criticalHessian_neg, neg_apply, neg_nonneg] using h
+
+/-- **At a nondegenerate interior local maximum the Morse index is the dimension.** At a
+nondegenerate critical point `x` of a `C¹` function `f` which is an interior local maximum, the
+Morse index of `f` is the dimension of the model space: `-f` has a local minimum there, so its
+index vanishes, and the two indices add to the dimension. -/
+theorem IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_eq_finrank_of_isLocalMax
+    (h : IsManifoldNondegenerateCriticalPoint I f x) (hf : ContMDiffAt I 𝓘(ℝ) 1 f x)
+    (hx : I.IsInteriorPoint x) (hmax : IsLocalMax f x) :
+    manifoldMorseIndex I f x = Module.finrank ℝ E := by
+  have h₀ := manifoldMorseIndex_eq_zero_of_isLocalMin (f := -f) hf.neg hx hmax.neg
+  have := h.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  omega
 
 /-- The Morse index of `-f` is the positive inertia index of the critical Hessian of `f`. -/
 theorem manifoldMorseIndex_neg_eq_sigPos_criticalHessian :
