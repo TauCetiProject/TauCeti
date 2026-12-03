@@ -21,10 +21,6 @@ random variable exceeds a fraction of its mean from below: for `0 ≤ θ ≤ 1`,
 (`TauCeti.one_sub_sq_mul_sq_integral_le_integral_sq_mul_measureReal_lt`). It is the lower-tail
 counterpart of Chebyshev's inequality.
 
-On a probability space, the strict upper-tail probability of a square-integrable real variable is
-bounded below in terms of its variance and squared mean–threshold gap whenever the threshold is at
-most the mean. No sign condition on the variable is needed.
-
 Applied to `Z = (X - v)²`, it shows that a centred random variable `X` with `E X² ≥ 1` and a finite
 fourth moment is not concentrated near any point: for `|r| ≤ 1` and every `v`,
 
@@ -36,6 +32,17 @@ for sums of independent random variables, and so of lower bounds for the least s
 random matrices. The radius must be below `1` for the bound to be informative: a variable equal to
 `±(1 - δ)` with probability close to `1` has `E X² ≥ 1` for a suitable small mass far away,
 yet puts almost all of its mass in the open interval of radius `1` around `0`.
+
+For a square-integrable real variable on a probability space and `t ≤ E X`, the variance form is
+
+`(E X - t)² ≤ P(X > t) · (Var X + (E X - t)²)`
+
+(`MeasureTheory.MemLp.sq_integral_sub_le_measureReal_lt_mul_variance_add_sq`). If `0 ≤ E X`
+and `θ ≤ 1`, the fractional-threshold form is
+
+`(1 - θ)² (E X)² ≤ P(X > θ E X) · (Var X + (1 - θ)² (E X)²)`
+
+(`MeasureTheory.MemLp.one_sub_sq_mul_sq_integral_le_measureReal_lt_mul_variance_add`).
 
 ## References
 
@@ -101,10 +108,9 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
 /-- The variance form of the Paley–Zygmund inequality: for a square-integrable real random
 variable `X`, the probability of exceeding a threshold `t` at most the mean is bounded from
-below in terms of the squared gap `(E X - t)²` and `variance X μ`. In particular one may take
-`t = θ * E X` when the mean is nonnegative and `θ ≤ 1`. -/
-theorem MemLp.paleyZygmund_variance [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ)
-    {t : ℝ} (ht : t ≤ ∫ ω, X ω ∂μ) :
+below in terms of the squared gap `(E X - t)²` and `variance X μ`. -/
+theorem MemLp.sq_integral_sub_le_measureReal_lt_mul_variance_add_sq [IsProbabilityMeasure μ]
+    {X : Ω → ℝ} (hX : MemLp X 2 μ) {t : ℝ} (ht : t ≤ ∫ ω, X ω ∂μ) :
     ((∫ ω, X ω ∂μ) - t) ^ 2 ≤
       μ.real {ω | t < X ω} * (ProbabilityTheory.variance X μ + ((∫ ω, X ω ∂μ) - t) ^ 2) := by
   let Y : Ω → ℝ := fun ω ↦ X ω - t
@@ -142,6 +148,21 @@ theorem MemLp.paleyZygmund_variance [IsProbabilityMeasure μ] {X : Ω → ℝ} (
     _ ≤ (∫ ω, Y ω ^ 2 ∂μ) * μ.real {ω | t < X ω} :=
       mul_le_mul_of_nonneg_right hsquare_le measureReal_nonneg
     _ = _ := by rw [hsecond, mul_comm]
+
+/-- The fractional-threshold variance form of the Paley–Zygmund inequality: if a square-integrable
+real random variable `X` has nonnegative mean and `θ ≤ 1`, the probability of exceeding `θ * E X`
+is bounded from below in terms of `(1 - θ)² (E X)²` and `variance X μ`. -/
+theorem MemLp.one_sub_sq_mul_sq_integral_le_measureReal_lt_mul_variance_add
+    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ)
+    (hmean : 0 ≤ ∫ ω, X ω ∂μ) {θ : ℝ} (hθ : θ ≤ 1) :
+    (1 - θ) ^ 2 * (∫ ω, X ω ∂μ) ^ 2 ≤
+      μ.real {ω | θ * (∫ ω, X ω ∂μ) < X ω} *
+        (ProbabilityTheory.variance X μ + (1 - θ) ^ 2 * (∫ ω, X ω ∂μ) ^ 2) := by
+  have ht : θ * (∫ ω, X ω ∂μ) ≤ ∫ ω, X ω ∂μ := by
+    simpa only [one_mul] using mul_le_mul_of_nonneg_right hθ hmean
+  have hgap : ((∫ ω, X ω ∂μ) - θ * (∫ ω, X ω ∂μ)) ^ 2 =
+      (1 - θ) ^ 2 * (∫ ω, X ω ∂μ) ^ 2 := by ring
+  simpa only [hgap] using hX.sq_integral_sub_le_measureReal_lt_mul_variance_add_sq ht
 
 end MeasureTheory
 
