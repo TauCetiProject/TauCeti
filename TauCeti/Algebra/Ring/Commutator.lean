@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.NoncommRing
+import Mathlib.Algebra.Ring.Semiconj
 
 /-!
 # Commutators in semirings and rings

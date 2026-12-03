@@ -40,6 +40,8 @@ the self-adjoint operator `Δ⁺`.
   a linear equivalence from the weak `μ`-eigenspace onto `ker (Δ⁺ - μ)`.
 * `TauCeti.Manifold.SobolevH1.mem_spectrum_negLaplacian_iff`: the spectrum of `Δ⁺` consists of
   the weak eigenvalues.
+* `TauCeti.Manifold.SobolevH1.mem_spectrum_negLaplacian_iff_ker_subScalar_ne_bot`: for a `C¹`
+  metric, the spectrum of `Δ⁺` consists of its eigenvalues.
 * `TauCeti.Manifold.SobolevH1.spectrum_negLaplacian_subset_Ici`: the spectrum of `Δ⁺` is
   nonnegative.
 
@@ -116,5 +118,14 @@ theorem toLp_weakEigenspaceEquivKerSubScalar_symm_apply (μ : ℝ)
     (f : ((negLaplacian I M).subScalar μ).ker) :
     toLp ((weakEigenspaceEquivKerSubScalar I M μ).symm f : SobolevH1 I M) = f := by
   rw [← coe_weakEigenspaceEquivKerSubScalar_apply, LinearEquiv.apply_symm_apply]
+
+/-- **The spectrum of the Laplacian consists of its eigenvalues.** For a `C¹` metric, `μ` lies in
+the spectrum of the self-adjoint Laplacian `Δ⁺` on `L²(M)` exactly when its eigenspace
+`ker (Δ⁺ - μ)` is nonzero. -/
+theorem mem_spectrum_negLaplacian_iff_ker_subScalar_ne_bot {μ : ℝ} :
+    μ ∈ (negLaplacian I M).spectrum ↔ ((negLaplacian I M).subScalar μ).ker ≠ ⊥ := by
+  rw [mem_spectrum_negLaplacian_iff, ← Submodule.nontrivial_iff_ne_bot,
+    ← Submodule.nontrivial_iff_ne_bot]
+  exact (weakEigenspaceEquivKerSubScalar I M μ).toEquiv.nontrivial_congr
 
 end TauCeti.Manifold.SobolevH1

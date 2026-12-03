@@ -84,6 +84,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   zero.
 * `twistedMorseComplexToChains`, `twistedMorseComplexOfChains`: its terms read among all chains,
   and the part of a chain in a given degree.
+* `projective_twistedMorseComplex_X`: its terms are projective when the fibres of `L` are.
 * `IsMorseSmale.twistedMorseComplexMap`, `IsMorseSmale.twistedMorseComplexIso`: the cochain map
   of a morphism of local systems, and the isomorphism of an isomorphism.
 
@@ -227,7 +228,7 @@ theorem twistedMorseBoundaryMap_apply_eq_sum_of_equiv {p q : criticalPoints 𝓘
         (φ i) • LocalCoefficientSystem.transport L (hX.trajectoryPathClass (φ i)) v := by
   rw [twistedMorseBoundaryMap_of_morseIndex_eq_add_one hpq, ← finsum_comp_equiv φ,
     finsum_eq_sum_of_fintype, LinearMap.sum_apply]
-  simp only [LinearMap.smul_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
 
 /-- The component of the twisted boundary vanishes unless the index drops by one. -/
 @[simp]
@@ -358,7 +359,7 @@ theorem twistedMorseBoundaryMap_apply {p q : criticalPoints 𝓘(ℝ, E) f}
   have := Fintype.ofFinite (hX.morseTrajectorySlice p q)
   rw [twistedMorseBoundaryMap_of_morseIndex_eq_add_one hpq, finsum_eq_sum_of_fintype,
     finsum_eq_sum_of_fintype, LinearMap.sum_apply]
-  simp only [LinearMap.smul_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
 
 include h hf in
 /-- **Constant coefficients.** For the constant local system with fibre `N`, the component of the
@@ -811,6 +812,17 @@ theorem twistedMorseComplexOfChains_neg_one_pow_smul (n : ℤ)
   split_ifs with hp
   · rw [← Int.coe_negOnePow_natCast, hp, Int.negOnePow_neg]
   · rw [smul_zero]
+
+variable (hsq) in
+/-- **The terms of the Morse complex with coefficients in a projective local system are
+projective.** If every fibre of `L` is a projective module, then so is each term of the Morse
+complex with coefficients in `L`: it is a direct summand, through `twistedMorseComplexToChains` and
+`twistedMorseComplexOfChains`, of the product of the fibres at the finitely many critical points. -/
+instance projective_twistedMorseComplex_X [∀ x, Module.Projective R (L.obj x)] (n : ℤ) :
+    Module.Projective R ((hX.twistedMorseComplex 𝔬 L hf hsq).X n) :=
+  have := hf.finite_criticalPoints.to_subtype
+  .of_split (twistedMorseComplexToChains hsq n) (twistedMorseComplexOfChains hsq n)
+    (LinearMap.ext (twistedMorseComplexOfChains_toChains n))
 
 end Complex
 

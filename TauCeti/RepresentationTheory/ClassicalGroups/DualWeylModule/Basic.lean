@@ -12,7 +12,9 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.Combinatorics.Young.ColumnStrictFilling
+public import TauCeti.Combinatorics.Young.Sum
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
+import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -70,6 +72,10 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 * `TauCeti.DualWeylModule.mvPolynomialMinor_mem_dualWeylModule`: minors on initial columns are
   members.
 * `TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`: bideterminants are members.
+* `TauCeti.DualWeylModule.bideterminant_mul_bideterminant_mem_dualWeylModule`: the product of
+  bideterminants of shapes `μ` and `μ'` is a member for the sum of the two shapes.
+* `TauCeti.DualWeylModule.exists_bideterminant_eq_mul`: the bideterminant of a filling of a sum of
+  two shapes is the product of bideterminants of fillings of the two shapes.
 * `TauCeti.DualWeylModule.rename_bideterminant`: bideterminants do not depend on the number of
   columns of the matrix of variables.
 * `TauCeti.DualWeylModule.bideterminant_filling` and
@@ -84,7 +90,10 @@ lattice `TauCeti.dualWeylLattice` of the weight. The membership of minors and bi
 adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic
 PBC),
 `src/Lib/GLn/SchurModule/Basic.lean` (`New.minor_mem_nabla`, `New.tableauPoly`), where the module
-is defined as the semi-invariants of a Borel subgroup instead. The conventions follow
+is defined as the semi-invariants of a Borel subgroup instead. The factorisation of the
+bideterminants of a sum of shapes (`TauCeti.DualWeylModule.exists_bideterminant_eq_mul`) is adapted
+from the proof of `New.GL.hasLeftInv_comulMatrix` in the file
+`grh/src/Lib/GLn/SchurModule/GramMatrix.lean` of grh-lean. The conventions follow
 * C. De Concini, D. Eisenbud, C. Procesi, *Young diagrams and determinantal varieties*,
   Invent. Math. **56** (1980), 129-165.
 -/
@@ -476,6 +485,13 @@ theorem bideterminant_eq_prod_range (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n
     Finset.prod_eq_one (s := Ico _ _) (fun j hj => columnMinor_eq_one_of_rowLen_le R μ hμ T
       (Finset.mem_Ico.mp hj).1), mul_one]
 
+/-- The bideterminant is the product of the column minors over the columns `Fin (μ.rowLen 0)` of
+`μ`. -/
+theorem bideterminant_eq_prod_univ (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) :
+    bideterminant R μ hμ T = ∏ j : Fin (μ.rowLen 0), columnMinor R μ hμ T j :=
+  (Fin.prod_univ_eq_prod_range _ _).symm
+
 /-- **Bideterminants are dual Weyl vectors.** The bideterminant of a filling of a Young diagram
 `μ` lies in the dual Weyl module whose column degrees are the row lengths of `μ`. -/
 theorem bideterminant_mem_dualWeylModule (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
@@ -483,6 +499,54 @@ theorem bideterminant_mem_dualWeylModule (μ : YoungDiagram) (hμ : μ.colLen 0 
     bideterminant R μ hμ T ∈ dualWeylModule R N fun s : Fin n => μ.rowLen s := by
   rw [← sum_initialColumns_colLen μ le_rfl, bideterminant]
   exact SetLike.prod_mem_graded _ _ _ fun j _ => mvPolynomialMinor_mem_dualWeylModule R _ _
+
+/-- The product of a bideterminant of shape `μ` and a bideterminant of shape `μ'` lies in the dual
+Weyl module of every shape `ν` whose first `n` rows are those of `μ` and `μ'` added up. -/
+theorem bideterminant_mul_bideterminant_mem_dualWeylModule {μ μ' ν : YoungDiagram}
+    (h : ∀ i : Fin n, ν.rowLen i = μ.rowLen i + μ'.rowLen i) (hμ : μ.colLen 0 ≤ n)
+    (hμ' : μ'.colLen 0 ≤ n) (F : ∀ i j : ℕ, (i, j) ∈ μ → Fin N)
+    (F' : ∀ i j : ℕ, (i, j) ∈ μ' → Fin N) :
+    bideterminant R μ hμ F * bideterminant R μ' hμ' F' ∈
+      dualWeylModule R N fun s : Fin n => ν.rowLen s := by
+  have hd : ((fun s : Fin n => μ.rowLen s) + fun s : Fin n => μ'.rowLen s) =
+      fun s : Fin n => ν.rowLen s := funext fun s => (h s).symm
+  exact hd ▸ SetLike.mul_mem_graded (bideterminant_mem_dualWeylModule R μ hμ F)
+    (bideterminant_mem_dualWeylModule R μ' hμ' F')
+
+/-- **Bideterminants of a sum of shapes factor.** If the rows of `ν` are those of `μ` and `μ'`
+added up, the bideterminant of every filling of `ν` is the product of the bideterminant of a
+filling of `μ` and the bideterminant of a filling of `μ'`: these are the columns of the filling
+of `ν`, sorted into those matched with the columns of `μ` and those matched with the columns of
+`μ'`. -/
+theorem exists_bideterminant_eq_mul {μ μ' ν : YoungDiagram}
+    (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i) (hν : ν.colLen 0 ≤ n)
+    (G : ∀ i j : ℕ, (i, j) ∈ ν → Fin N) :
+    ∃ (F : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (F' : ∀ i j : ℕ, (i, j) ∈ μ' → Fin N),
+      bideterminant R ν hν G =
+        bideterminant R μ ((YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0).trans hν) F *
+        bideterminant R μ' ((YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0).trans hν) F' := by
+  obtain ⟨e, he, he'⟩ := YoungDiagram.exists_equiv_colLen_of_rowLen_eq_add h
+  -- a cell `(i, j)` of `μ` lies in the column `j < μ.rowLen 0`, and `(i, e j)` is a cell of `ν`
+  have hlt : ∀ {κ : YoungDiagram} {i j : ℕ}, (i, j) ∈ κ → j < κ.rowLen 0 := fun {κ} _ _ hc =>
+    (YoungDiagram.mem_iff_lt_rowLen.mp hc).trans_le (YoungDiagram.rowLen_anti κ 0 _ (Nat.zero_le _))
+  have hmem : ∀ {κ : YoungDiagram} {c : Fin (κ.rowLen 0) → Fin (ν.rowLen 0)}
+      (_ : ∀ j, ν.colLen (c j) = κ.colLen j) {i j : ℕ} (hc : (i, j) ∈ κ),
+      (i, (c ⟨j, hlt hc⟩ : ℕ)) ∈ ν := fun hcol _ _ hc => by
+    rw [YoungDiagram.mem_iff_lt_colLen, hcol]
+    exact YoungDiagram.mem_iff_lt_colLen.mp hc
+  -- the column `c j` of the filling of `ν` is the column `j` of the filling of `κ`
+  have hminor : ∀ {κ : YoungDiagram} (hκ : κ.colLen 0 ≤ n) {c : Fin (κ.rowLen 0) → Fin (ν.rowLen 0)}
+      (hcol : ∀ j, ν.colLen (c j) = κ.colLen j) (j : Fin (κ.rowLen 0)),
+      columnMinor R ν hν G (c j) = columnMinor R κ hκ (fun i _ hc => G i _ (hmem hcol hc)) j := by
+    intro κ hκ c hcol j
+    rw [columnMinor_def, columnMinor_def]
+    exact (Matrix.mvPolynomialMinor_castLE_congr (hcol j).symm (fun _ => rfl) _ _).symm
+  refine ⟨fun i j hc => G i _ (hmem he hc), fun i j hc => G i _ (hmem he' hc), ?_⟩
+  -- split the product over the columns of `ν` along `e`
+  rw [bideterminant_eq_prod_univ, bideterminant_eq_prod_univ, bideterminant_eq_prod_univ,
+    ← e.prod_comp, Fintype.prod_sum_type]
+  exact congrArg₂ (· * ·) (Finset.prod_congr rfl fun j _ => hminor _ he j)
+    (Finset.prod_congr rfl fun j _ => hminor _ he' j)
 
 /-- Bideterminants commute with a change of coefficients. -/
 @[simp]

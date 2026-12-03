@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Exact.Split
+public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Section
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.ExteriorPower.Prod
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.Submodule
 
@@ -26,7 +27,8 @@ isometrically. The map sends `(x₁ ∧ ⋯ ∧ x_p) ⊗ (y₁ ∧ ⋯ ∧ y_q)`
 `F × E ⧸ F ≃ E`, `(x, y) ↦ x + s y` (`Submodule.prodEquivOfSection`), it is the wedge product
 `TauCeti.exteriorPower.wedgeTensorEquivOfFinrank` (the map of
 `TauCeti.HermitianBundle.isometryEquivDetProd`) followed by the induced map of top exterior
-powers.
+powers. The isometry does not depend on the choice of section, so
+`TauCeti.HermitianBundle.isometryEquivDetQuotient` is canonical.
 
 It is an isometry by a Gram determinant computation at each embedding `σ`. Write
 `s yⱼ = Lⱼ + wⱼ` in `E_σ` with `Lⱼ` orthogonal to `F_σ` (the lift defining the quotient metric)
@@ -46,6 +48,10 @@ matrix with diagonal blocks the Gram matrices of the `xᵢ` and of the `Lⱼ`.
 
 * `TauCeti.HermitianMetric.exteriorPower_form_wedgeQuotient`: the map multiplies the exterior
   power forms.
+* `TauCeti.HermitianMetric.isometryEquivWedgeQuotient_eq`: the isometries built from any two
+  sections are equal.
+* `TauCeti.HermitianBundle.isometryEquivDetQuotient_eq`: `det F ⊗ det (Ē ⧸ F) ≅ det Ē` is the
+  isometry `x ⊗ y ↦ x ∧ s y` for every section `s`.
 
 ## References
 
@@ -223,7 +229,7 @@ theorem exteriorPower_form_wedgeQuotient (σ : K →+* ℂ) {p q n : ℕ}
   have hπ : ∀ v : Fin q → E ⧸ F, ∀ i,
       F.mkQ.baseChange (Codomain σ) (1 ⊗ₜ s (v i)) = 1 ⊗ₜ v i := fun v i ↦ by
     rw [LinearMap.baseChange_tmul, ← LinearMap.comp_apply, hs, LinearMap.id_apply]
-  simp only [w, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+  simp only [w, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
     exteriorPower.wedgeTensor_tmul_ιMulti, Fin.cast_refl, Function.comp_id,
     LinearEquiv.exteriorPower_apply_ιMulti, exteriorPower_form_tmul_ιMulti, comap_form_tmul]
   simp only [Function.comp_apply, happ]
@@ -240,7 +246,7 @@ def isometryEquivWedgeQuotient {p q n : ℕ} (hp : Module.finrank (𝓞 K) F = p
   toLinearEquiv := (exteriorPower.wedgeTensorEquivOfFinrank (𝓞 K) F (E ⧸ F) hp hq hpq).trans
     ((F.prodEquivOfSection s hs).exteriorPower n)
   form_tmul σ := form_tmul_map_eq_of_tmul_tmul _ σ fun x x' y y' ↦ by
-    simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
       exteriorPower.wedgeTensorEquivOfFinrank_apply, tmul_form_tmul_tmul]
     exact h.exteriorPower_form_wedgeQuotient F s hs σ hp hpq x x' y y'
 
@@ -253,6 +259,20 @@ theorem isometryEquivWedgeQuotient_apply {p q n : ℕ} (hp : Module.finrank (�
         (exteriorPower.wedgeTensor (𝓞 K) F (E ⧸ F) p q n hpq t) :=
   congrArg ((F.prodEquivOfSection s hs).exteriorPower n)
     (exteriorPower.wedgeTensorEquivOfFinrank_apply hp hq hpq t)
+
+/-- **The isometry does not depend on the section**: for two sections `s, s'` of `E → E ⧸ F`,
+the isometries `x ⊗ y ↦ x ∧ s y` and `x ⊗ y ↦ x ∧ s' y` are equal. The underlying algebraic
+statement is `TauCeti.exteriorPower.prodEquivOfSection_wedgeTensor_eq`. -/
+theorem isometryEquivWedgeQuotient_eq (s' : E ⧸ F →ₗ[𝓞 K] E) (hs' : F.mkQ ∘ₗ s' = LinearMap.id)
+    {p q n : ℕ} (hp : Module.finrank (𝓞 K) F = p) (hq : Module.finrank (𝓞 K) (E ⧸ F) = q)
+    (hpq : p + q = n) :
+    h.isometryEquivWedgeQuotient F s hs hp hq hpq =
+      h.isometryEquivWedgeQuotient F s' hs' hp hq hpq := by
+  have : Module.Finite (𝓞 K) F := Module.Finite.of_injective F.subtype F.injective_subtype
+  have : Module.Projective (𝓞 K) E := .of_equiv (F.prodEquivOfSection s hs)
+  refine IsometryEquiv.ext fun t ↦ ?_
+  rw [isometryEquivWedgeQuotient_apply, isometryEquivWedgeQuotient_apply]
+  exact exteriorPower.prodEquivOfSection_wedgeTensor_eq F hs hs' hp.le hpq t
 
 end HermitianMetric
 
@@ -293,6 +313,14 @@ theorem toLinearEquiv_isometryEquivDetQuotient :
         ((F.prodEquivOfSection (Ē.quotientSection F)
           (Ē.mkQ_comp_quotientSection F)).exteriorPower Ē.rank) :=
   (rfl)
+
+/-- **`det F ⊗ det (Ē ⧸ F) ≅ det Ē` does not depend on the section**: it is the isometry
+`x ⊗ y ↦ x ∧ s y` for every section `s` of `E → E ⧸ F`, not only for `quotientSection Ē F`. -/
+theorem isometryEquivDetQuotient_eq (s : Ē ⧸ F →ₗ[𝓞 K] Ē) (hs : F.mkQ ∘ₗ s = LinearMap.id) :
+    Ē.isometryEquivDetQuotient F =
+      Ē.metric.isometryEquivWedgeQuotient F s hs (rank_def (Ē.ofSubmodule F)).symm
+        (rank_def (Ē.quotient F)).symm (Ē.rank_ofSubmodule_add_rank_quotient F) :=
+  HermitianMetric.isometryEquivWedgeQuotient_eq _ _ _ _ _ _ _ _ _
 
 end HermitianBundle
 

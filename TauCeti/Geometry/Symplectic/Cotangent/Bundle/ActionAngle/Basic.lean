@@ -313,7 +313,7 @@ theorem eval₂_symplecticForm_mfderiv_actionAngleCover (x : (ι → ℝ) × (ι
     (liouvilleForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) x v w
   rw [hpull, mextDeriv_eq_extDeriv] at h
   rw [SmoothBundleForm.eval₂_apply, symplecticForm_eq_neg_mextDeriv, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, ← h]
+    _root_.neg_apply, ← h]
   refine (congrArg Neg.neg (extDeriv_actionAngleLiouville_apply x v w)).trans ?_
   rw [← Finset.sum_neg_distrib]
   exact Finset.sum_congr rfl fun j _ ↦ by ring

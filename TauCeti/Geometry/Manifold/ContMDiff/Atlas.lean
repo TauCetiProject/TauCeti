@@ -429,4 +429,26 @@ theorem coe_extChartAtDiffeomorph_symm_apply [I.Boundaryless] [IsManifold I n M]
     ((extChartAtDiffeomorph (I := I) n x).symm z : M) = (extChartAt I x).symm z :=
   (rfl)
 
+open Set Filter
+open scoped Topology
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+
+/-- A `C^n` map into the model space composes with the inverse extended chart at a point
+where its value lies in the chart target, provided nearby values lie in the model range. -/
+theorem _root_.ContMDiffAt.extChartAt_symm_comp_of_eventually_mem_range
+    [IsManifold I n M] {P : N → E} {x : N} {a : M}
+    (hP : ContMDiffAt J 𝓘(𝕜, E) n P x) (hrange : ∀ᶠ z in 𝓝 x, P z ∈ range I)
+    (htarget : P x ∈ (extChartAt I a).target) :
+    ContMDiffAt J I n ((extChartAt I a).symm ∘ P) x := by
+  have hwithin : ContMDiffWithinAt J I n
+      ((extChartAt I a).symm ∘ P) (univ ∩ P ⁻¹' range I) x :=
+    (contMDiffWithinAt_extChartAt_symm_range a htarget).comp' x
+      hP.contMDiffWithinAt
+  apply hwithin.contMDiffAt
+  apply inter_mem univ_mem
+  exact Filter.eventually_mem_set.mp hrange
+
 end TauCeti

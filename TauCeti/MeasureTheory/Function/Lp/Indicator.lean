@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.One
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
+import TauCeti.MeasureTheory.Measure.Continuity
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Function.UniformIntegrable
 
@@ -40,7 +41,9 @@ sum of the indicator classes of the fibres of `G` with constants `φ w`.
 For finite exponents, the indicator classes of the partial unions of a sequence of sets converge
 to the indicator class of the union when the union has finite measure. Hence a closed additive
 subgroup of `Lᵖ` containing the indicator classes of a pairwise disjoint sequence contains the
-indicator class of its union.
+indicator class of its union. The indicator maps `c ↦ indicatorConstLp p hs hμs c` of two sets
+differ in operator norm by at most `μ(s ∆ t) ^ (1 / p)`, so for finite exponents they are even
+countably additive in operator norm.
 
 In `L∞` the indicator of any measurable set is essentially bounded, whatever its measure. The
 class `TauCeti.linftyIndicator μ R s hs` of `1_s` in `Lp R ∞ μ` (for any normed additive group `R`
@@ -71,10 +74,14 @@ supporting sets.
   linear map.
 * `ContinuousLinearMap.norm_comp_indicatorConstLpL_le`: for a continuous linear map `T` on `Lᵖ`,
   the map `c ↦ T (1_s c)` has norm at most `‖T‖ μ(s) ^ (1 / p)`.
+* `TauCeti.norm_indicatorConstLpL_sub_le`: the indicator maps of two sets differ in operator norm
+  by at most `μ(s ∆ t) ^ (1 / p)`.
+* `TauCeti.hasSum_indicatorConstLpL`: for a finite exponent, the indicator maps of countably many
+  pairwise disjoint sets sum in operator norm to the indicator map of their union.
 * `MeasureTheory.MemLp.toLp_indicator_eq_indicatorConstLp`: the cut-off to `s` of a function that is
   a.e. equal to a constant `c` on `s` is the indicator class of `c`.
 * `TauCeti.norm_sum_indicatorConstLp_one`: the `L¹` norm of a sum of indicator classes of pairwise
-  disjoint sets.
+  disjoint sets; `TauCeti.norm_sum_indicatorConstLp_le` bounds the `Lᵖ` norm of such a sum.
 * `TauCeti.tendsto_indicatorConstLp_of_monotone`: for a finite exponent, the indicator classes of
   an increasing family of measurable sets converge to the class of their union of finite measure.
 * `TauCeti.indicatorConstLp_sdiff`, `TauCeti.sum_indicatorConstLp`,
@@ -100,6 +107,9 @@ supporting sets.
   `ContinuousLinearMap.eNorm_apply_indicatorConstLp_one_le` is the case of scalar `L¹` and `c = 1`.
 * `ContinuousLinearMap.eq_zero_of_apply_indicatorConstLp_singleton`: a continuous linear map out of
   counting-measure `Lᵖ`, `p ≠ ∞`, that vanishes on singleton-supported vectors is zero.
+* `ContinuousLinearMap.lpPairing_eq_of_apply_indicatorConstLp_eq`: a continuous linear map out of
+  `Lᵖ`, `p ≠ ∞`, given on indicator classes by integration against `g ∈ L^q` through a bilinear
+  map `B` is the integral pairing `B.lpPairing` with `g`.
 * `LinearMap.ext_linftyIndicator`: a continuous linear map out of real `L∞` is determined by its
   values at the classes `linftyIndicator μ ℝ s hs`.
 * `PositiveLinearMap.ext_linftyIndicator`: the same for positive linear functionals on real `L∞`,
@@ -236,6 +246,14 @@ theorem indicatorConstLpL_apply [Fact (1 ≤ p)] (hs : MeasurableSet s) (hμs : 
     indicatorConstLpL 𝕜 p hs hμs c = indicatorConstLp p hs hμs c := by
   simp [indicatorConstLpL]
 
+/-- Indicator maps of equal sets are equal; this transports the measurability and finiteness
+proofs. -/
+theorem indicatorConstLpL_congr [Fact (1 ≤ p)] {s t : Set α} (hst : s = t) (hs : MeasurableSet s)
+    (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hμt : μ t ≠ ∞) :
+    (indicatorConstLpL 𝕜 p hs hμs : E →L[𝕜] Lp E p μ) = indicatorConstLpL 𝕜 p ht hμt := by
+  subst hst
+  rfl
+
 section NormedField
 
 variable {α 𝕜 E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
@@ -258,6 +276,18 @@ theorem _root_.ContinuousLinearMap.norm_comp_indicatorConstLpL_le {F : Type*}
     ‖T.comp (indicatorConstLpL 𝕜 p hs hμs)‖ ≤ ‖T‖ * μ.real s ^ (1 / p.toReal) :=
   (T.opNorm_comp_le _).trans
     (mul_le_mul_of_nonneg_left (norm_indicatorConstLpL_le 𝕜 E hs hμs) (norm_nonneg T))
+
+open scoped symmDiff in
+/-- The indicator maps `c ↦ 𝟙_s c` of two sets of finite measure differ in operator norm by at
+most `μ(s ∆ t) ^ (1 / p)`. -/
+theorem norm_indicatorConstLpL_sub_le [Fact (1 ≤ p)] {s t : Set α} (hs : MeasurableSet s)
+    (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hμt : μ t ≠ ∞) :
+    ‖(indicatorConstLpL 𝕜 p hs hμs - indicatorConstLpL 𝕜 p ht hμt : E →L[𝕜] Lp E p μ)‖ ≤
+      μ.real (s ∆ t) ^ (1 / p.toReal) := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (Real.rpow_nonneg measureReal_nonneg _) fun c ↦ ?_
+  rw [sub_apply, indicatorConstLpL_apply, indicatorConstLpL_apply,
+    ← dist_eq_norm, dist_indicatorConstLp_eq_norm, mul_comm]
+  exact norm_indicatorConstLp_le
 
 end NormedField
 
@@ -301,6 +331,33 @@ theorem norm_sum_indicatorConstLp_one (hs : ∀ i, MeasurableSet (s i)) (hμs : 
   rw [integral_congr_ae hae, integral_finsetSum _ fun i _ ↦
     (integrableOn_const (hμs i)).integrable_indicator (hs i)]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [integral_indicator_const _ (hs i), smul_eq_mul]
+
+/-- A sum of indicator classes `c i 𝟙_{s i}` of pairwise disjoint sets contained in a set `t` of
+finite measure, with constants of norm at most `C`, has `Lᵖ` norm at most `C μ(t) ^ (1 / p)`. -/
+theorem norm_sum_indicatorConstLp_le (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
+    (hd : Pairwise (Function.onFun Disjoint s)) {t : Set α} (ht : MeasurableSet t)
+    (hμt : μ t ≠ ∞) (hst : ∀ i, s i ⊆ t) {c : ι → E} {C : ℝ} (hC : 0 ≤ C) (hc : ∀ i, ‖c i‖ ≤ C) :
+    ‖∑ i, indicatorConstLp p (hs i) (hμs i) (c i)‖ ≤ C * μ.real t ^ (1 / p.toReal) := by
+  calc ‖∑ i, indicatorConstLp p (hs i) (hμs i) (c i)‖
+      ≤ ‖indicatorConstLp p ht hμt C‖ := by
+        refine Lp.norm_le_norm_of_ae_le ?_
+        filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
+            fun i ↦ indicatorConstLp p (hs i) (hμs i) (c i),
+          ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := hs i) (hμs := hμs i)
+            (c := c i),
+          indicatorConstLp_coeFn (p := p) (hs := ht) (hμs := hμt) (c := C)] with x h₁ h₂ h₃
+        rw [h₁, h₃]
+        simp only [h₂]
+        by_cases hx : ∃ k, x ∈ s k
+        · obtain ⟨k, hk⟩ := hx
+          have hne (i : ι) (hi : i ≠ k) : x ∉ s i := fun hxi ↦ Set.disjoint_left.1 (hd hi) hxi hk
+          rw [Finset.sum_eq_single k (fun i _ hi ↦ by simp [hne i hi]) (by simp)]
+          simpa [hk, hst k hk, abs_of_nonneg hC] using hc k
+        · simp only [not_exists] at hx
+          simp [hx]
+    _ ≤ C * μ.real t ^ (1 / p.toReal) := by
+        simpa only [Real.norm_of_nonneg hC] using
+          norm_indicatorConstLp_le (p := p) (hs := ht) (hμs := hμt) (c := C)
 
 /-- An `Lᵖ` class that is almost everywhere `φ ∘ G`, for a simple function `G`, is the sum over a
 finite set `S` of values of `G` of the indicator classes of the fibres `G ⁻¹' {w}` with constants
@@ -367,15 +424,7 @@ theorem tendsto_indicatorConstLp_of_monotone [Fact (1 ≤ p)] (hp : p ≠ ∞) [
         (ne_top_of_le_ne_top hμu (measure_mono (htu ▸ Set.subset_iUnion t i))) c) atTop
       (𝓝 (indicatorConstLp p hu hμu c)) := by
   subst htu
-  have hμt (i : ι) : μ (t i) ≠ ∞ := ne_top_of_le_ne_top hμu (measure_mono (Set.subset_iUnion t i))
-  refine tendsto_indicatorConstLp_set hp ?_
-  have hdiff (i : ι) : μ (t i ∆ ⋃ j, t j) = μ (⋃ j, t j) - μ (t i) := by
-    rw [symmDiff_of_le (Set.subset_iUnion t i),
-      measure_sdiff (Set.subset_iUnion t i) (ht i).nullMeasurableSet (hμt i)]
-  simp_rw [hdiff]
-  have := ENNReal.Tendsto.sub tendsto_const_nhds (tendsto_measure_iUnion_atTop (μ := μ) hmono)
-    (.inl hμu)
-  rwa [tsub_self] at this
+  exact tendsto_indicatorConstLp_set hp (tendsto_measure_symmDiff_iUnion_of_monotone ht hmono hμu)
 
 /-- **Countable additivity of indicator classes.** For a finite exponent, the classes in `Lᵖ` of
 the indicators of countably many pairwise disjoint measurable sets whose union has finite measure
@@ -406,6 +455,53 @@ theorem indicatorConstLp_iUnion_mem [Countable ι] [Fact (1 ≤ p)] {V : AddSubg
     (Eventually.of_forall fun _ ↦ V.sum_mem fun i _ ↦ hsV i _)
 
 end Countable
+
+section CountableNormedField
+
+open Filter
+open scoped symmDiff Topology
+
+variable {α 𝕜 E ι : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
+  [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] {s : ι → Set α}
+
+/-- For a finite exponent, the indicator maps `c ↦ 𝟙_{sᵢ} c` of pairwise disjoint measurable sets
+whose union has finite measure sum in operator norm to the indicator map of their union. -/
+theorem hasSum_indicatorConstLpL [Countable ι] [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    (hs : ∀ i, MeasurableSet (s i)) (hd : Pairwise (Function.onFun Disjoint s))
+    (hμ : μ (⋃ i, s i) ≠ ∞) :
+    HasSum (fun i ↦ (indicatorConstLpL 𝕜 p (hs i)
+        (ne_top_of_le_ne_top hμ (measure_mono (Set.subset_iUnion s i))) : E →L[𝕜] Lp E p μ))
+      (indicatorConstLpL 𝕜 p (MeasurableSet.iUnion hs) hμ) := by
+  have hsub (t : Finset ι) : ⋃ i ∈ t, s i ⊆ ⋃ i, s i :=
+    Set.iUnion₂_subset fun i _ ↦ Set.subset_iUnion s i
+  have hμt (t : Finset ι) : μ (⋃ i ∈ t, s i) ≠ ∞ := ne_top_of_le_ne_top hμ (measure_mono (hsub t))
+  have hsum (t : Finset ι) : ∑ i ∈ t, (indicatorConstLpL 𝕜 p (hs i)
+      (ne_top_of_le_ne_top hμ (measure_mono (Set.subset_iUnion s i))) : E →L[𝕜] Lp E p μ) =
+        indicatorConstLpL 𝕜 p (t.measurableSet_biUnion fun i _ ↦ hs i) (hμt t) := by
+    ext1 c
+    rw [sum_apply]
+    simp only [indicatorConstLpL_apply]
+    exact sum_indicatorConstLp t hs _ (hd.set_pairwise _) c
+  simp_rw [HasSum, hsum, SummationFilter.unconditional_filter]
+  -- The measures of the symmetric differences with the union tend to zero.
+  have hmono : Monotone fun t : Finset ι ↦ ⋃ i ∈ t, s i :=
+    fun t t' h ↦ Set.biUnion_subset_biUnion_left h
+  have hlim : Tendsto (fun t : Finset ι ↦ μ ((⋃ i ∈ t, s i) ∆ ⋃ i, s i)) atTop (𝓝 0) := by
+    have hU : ⋃ t : Finset ι, ⋃ i ∈ t, s i = ⋃ i, s i := (Set.iUnion_eq_iUnion_finset s).symm
+    have := tendsto_measure_symmDiff_iUnion_of_monotone (μ := μ)
+      (fun t : Finset ι ↦ t.measurableSet_biUnion fun i _ ↦ hs i) hmono (hU ▸ hμ)
+    rwa [hU] at this
+  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
+  have hlim' : Tendsto (fun t : Finset ι ↦ μ.real ((⋃ i ∈ t, s i) ∆ ⋃ i, s i) ^ (1 / p.toReal))
+      atTop (𝓝 0) := by
+    have h := ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim).rpow_const
+      (p := 1 / p.toReal) (.inr (by positivity))
+    rwa [Function.comp_def, ENNReal.toReal_zero, Real.zero_rpow (by positivity)] at h
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) (fun t ↦ ?_)
+    hlim')
+  exact norm_indicatorConstLpL_sub_le _ _ _ _
+
+end CountableNormedField
 
 section IndicatorContinuousOn
 
@@ -724,6 +820,27 @@ theorem eq_zero_of_apply_indicatorConstLp_singleton
   refine eq_zero_of_apply_indicatorConstLp hp T fun s hs hμs c ↦ ?_
   obtain ⟨t, rfl⟩ := (Measure.count_apply_lt_top.mp hμs.lt_top).exists_finset_coe
   exact hfin c t
+
+/-- Let `1 ≤ p < ∞`, let `q` be the Hölder conjugate exponent and let `B` be a continuous bilinear
+map. If `g ∈ L^q(μ; E')` is a density of the continuous linear map `Φ` out of `Lᵖ(μ; E)` with
+respect to `B`, in the sense that `Φ (𝟙_s c) = ∫_s B (g x) c dμ` for all measurable `s` of finite
+measure and all `c ∈ E`, then `Φ` is the integral pairing `f ↦ ∫ B (g x) (f x) dμ` with `g`. -/
+theorem lpPairing_eq_of_apply_indicatorConstLp_eq {α 𝕜 E E' G : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [NormedSpace ℝ G] [SMulCommClass ℝ 𝕜 G] [CompleteSpace G] {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+    [Fact (1 ≤ q)] [p.HolderConjugate q] (B : E' →L[𝕜] E →L[𝕜] G) (hp : p ≠ ∞)
+    {Φ : Lp E p μ →L[𝕜] G} {g : α → E'} (hg : MemLp g q μ)
+    (hΦ : ∀ (s : Set α) (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (c : E),
+      Φ (indicatorConstLp p hs hμs c) = ∫ x in s, B (g x) c ∂μ) :
+    B.lpPairing μ q p (hg.toLp g) = Φ := by
+  refine ext_indicatorConstLp hp fun s hs hμs c ↦ ?_
+  rw [lpPairing_eq_integral, hΦ s hs hμs c, ← integral_indicator hs]
+  refine integral_congr_ae ?_
+  filter_upwards [hg.coeFn_toLp, indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := c)]
+    with x h₁ h₂
+  rw [h₁, h₂]
+  by_cases hx : x ∈ s <;> simp [hx]
 
 end ContinuousLinearMap
 

@@ -95,7 +95,9 @@ use.
 * `ContinuousLinearMap.apply_self_eq_norm_sq_mul_apply_inv_norm_smul`: the diagonal of a
   continuous bilinear form at `v` is `‖v‖²` times its value at the unit vector `‖v‖⁻¹ • v`.
 * `TauCeti.mul_norm_sq_le_of_forall_mem_sphere`: a lower bound `c` for the diagonal of a
-  continuous bilinear form on the unit sphere gives `c ‖v‖² ≤ b v v` for every `v`.
+  continuous bilinear form on the unit sphere gives `c ‖v‖² ≤ b v v` for every `v`;
+  `LinearMap.BilinForm.mul_norm_sq_le_of_forall_mem_sphere` is the same for a bilinear form on a
+  finite-dimensional space.
 * `IsCompact.exists_pos_forall_mul_norm_sq_le`: in finite dimensions, a family of continuous
   bilinear forms, continuous on a compact set and positive on nonzero diagonal vectors, is bounded
   below on the diagonal by one positive multiple of the squared norm.
@@ -365,16 +367,12 @@ theorem convex_setOfPred_symm_pos_isVonNBounded :
     rcases eq_or_ne v 0 with rfl | hv
     · simp
     · exact (hg v hv).le
-  rintro g ⟨hgs, hgp, hgb⟩ g' ⟨hgs', hgp', hgb'⟩ a b ha hb hab
+  rw [convex_iff_forall_pos]
+  rintro g ⟨hgs, hgp, hgb⟩ g' ⟨hgs', hgp', -⟩ a b ha hb hab
   have hab' (v : V) : (a • g + b • g') v v = a * g v v + b * g' v v := by simp
-  obtain ⟨hs, hp⟩ := convex_setOfPred_symm_pos ⟨hgs, hgp⟩ ⟨hgs', hgp'⟩ ha hb hab
-  refine ⟨hs, hp, ?_⟩
-  -- One of the two coefficients is at least `1 / 2`, and that term dominates.
-  rcases le_total (1 / 2 : ℝ) a with ha' | hb'
-  · exact isVonNBounded_setOfPred_lt_one_of_le one_half_pos (fun v ↦ by
-      rw [hab']; nlinarith [nonneg hgp v, mul_nonneg hb (nonneg hgp' v)]) hgb
-  · exact isVonNBounded_setOfPred_lt_one_of_le one_half_pos (fun v ↦ by
-      rw [hab']; nlinarith [nonneg hgp' v, mul_nonneg ha (nonneg hgp v)]) hgb'
+  obtain ⟨hs, hp⟩ := convex_setOfPred_symm_pos ⟨hgs, hgp⟩ ⟨hgs', hgp'⟩ ha.le hb.le hab
+  exact ⟨hs, hp, isVonNBounded_setOfPred_lt_one_of_le ha (fun v ↦ by
+    rw [hab']; exact le_add_of_nonneg_right (mul_nonneg hb.le (nonneg hgp' v))) hgb⟩
 
 omit [ContinuousConstSMul ℝ V] in
 /-- A continuous bilinear form that reads as the inner product of a real inner product space
@@ -466,6 +464,15 @@ theorem mul_norm_sq_le_of_forall_mem_sphere {E : Type*} [NormedAddCommGroup E]
   · simp
   rw [ContinuousLinearMap.apply_self_eq_norm_sq_mul_apply_inv_norm_smul, mul_comm]
   exact mul_le_mul_of_nonneg_left (h _ (by simp [norm_smul, hv])) (by positivity)
+
+/-- On a finite-dimensional real normed space, a bilinear form `B` with `c ≤ B u u` on the unit
+sphere satisfies `c ‖v‖² ≤ B v v` for every `v`. -/
+theorem _root_.LinearMap.BilinForm.mul_norm_sq_le_of_forall_mem_sphere {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    (B : LinearMap.BilinForm ℝ E) {c : ℝ} (h : ∀ u ∈ Metric.sphere (0 : E) 1, c ≤ B u u)
+    (v : E) : c * ‖v‖ ^ 2 ≤ B v v := by
+  simpa using TauCeti.mul_norm_sq_le_of_forall_mem_sphere (b := B.toContinuousBilinearMap)
+    (fun u hu ↦ by simpa using h u hu) v
 
 /-- **Uniform coercivity over a compact family.** On a finite-dimensional real normed space, let
 `b x` be a family of continuous bilinear forms, continuous on a compact set `K`, such that

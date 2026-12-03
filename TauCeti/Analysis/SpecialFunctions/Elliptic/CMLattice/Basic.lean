@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 public import TauCeti.NumberTheory.QuadraticOrder.ComplexEmbedding
+import TauCeti.Algebra.Squarefree
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
 
@@ -45,9 +46,16 @@ All three conditions depend only on the lattice of the period pair
 * `PeriodPair.IsCMLattice.pow_four_eq_one`: for `d ≡ 7 mod 8`, if `c Λ_C = Λ_D` for two CM
   lattices `C` and `D`, then `c⁴ = 1`.
 * `PeriodPair.complexOrder_le_leftOrder_of_cmOmega_mul_mem`: a lattice stable under `ω` is a
-  module over the embedded quadratic order `TauCeti.QuadraticOrder.complexOrder (-d)`; for `d`
-  squarefree this order is its whole multiplier ring
-  (`PeriodPair.leftOrder_eq_complexOrder_of_cmOmega_mul_mem`).
+  module over the embedded quadratic order `TauCeti.QuadraticOrder.complexOrder (-d)`, which
+  contains `ω` for `d ≡ 3 mod 4` (`TauCeti.cmOmega_mem_complexOrder`); for `d` squarefree this
+  order is its whole multiplier ring (`PeriodPair.leftOrder_eq_complexOrder_of_cmOmega_mul_mem`).
+* `PeriodPair.leftOrder_lattice_eq_complexOrder_iff`: for squarefree `d` with `d ≡ 3 mod 4`, a
+  lattice is stable under `ω` exactly when its multiplier order is `ℤ[ω] = complexOrder (-d)`. For
+  `d` with a square factor this fails: the lattice `ℤ[(1 + √-3) / 2]` is stable under
+  `(1 + √-27) / 2` and has a larger multiplier order.
+
+The ideal classes of these lattices are in
+`TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Ideal`.
 
 ## References
 
@@ -123,8 +131,19 @@ theorem complexGenerator_eq_cmOmega_sub (hd : d % 4 = 3) :
   rw [cmOmega_eq_complexGenerator_add, he', he'']
   ring
 
+/-- For odd `d`, `ω` differs from the generator `(-d + √-d) / 2` of the embedded order of
+discriminant `-d` by the natural number `(d + 1) / 2`. -/
+theorem exists_cmOmega_eq_complexGenerator_add_natCast (hd : Odd d) :
+    ∃ j : ℕ, cmOmega d = QuadraticOrder.complexGenerator (-d) + j := by
+  obtain ⟨k, rfl⟩ := hd
+  refine ⟨k + 1, ?_⟩
+  rw [cmOmega_eq_complexGenerator_add]
+  push_cast
+  ring
+
 /-- For `d ≡ 3 mod 4`, `ω` lies in the embedded quadratic order `ℤ[ω]` of discriminant `-d`. -/
-theorem cmOmega_mem_complexOrder (hd : d % 4 = 3) {hD : (-d : ℤ) % 4 = 0 ∨ (-d : ℤ) % 4 = 1} :
+@[simp] theorem cmOmega_mem_complexOrder (hd : d % 4 = 3)
+    {hD : (-d : ℤ) % 4 = 0 ∨ (-d : ℤ) % 4 = 1} :
     cmOmega d ∈ QuadraticOrder.complexOrder (-d) (by simp) hD := by
   rw [← sub_add_cancel (cmOmega d) ((d + 1) / 2 : ℕ), ← complexGenerator_eq_cmOmega_sub hd]
   exact add_mem (QuadraticOrder.complexGenerator_mem_complexOrder _ _ _) (natCast_mem _ _)
@@ -449,16 +468,19 @@ theorem IsCMLattice.pow_four_eq_one (hd : d % 8 = 7) {L' : PeriodPair} {t' a₁'
   linear_combination h₂ / 4
 
 /-- A lattice stable under `ω` is a module over the embedded quadratic order
-`ℤ[(-d + √-d) / 2] = ℤ[ω]` of discriminant `-d` (where `d ≡ 3 mod 4` holds automatically). -/
+`ℤ[(-d + √-d) / 2] = ℤ[ω]` of discriminant `-d` (where `d ≡ 3 mod 4` holds automatically, by
+`PeriodPair.mod_four_eq_three_of_cmOmega_mul_mem`). -/
 theorem complexOrder_le_leftOrder_of_cmOmega_mul_mem
-    (hL : ∀ l ∈ L.lattice, cmOmega d * l ∈ L.lattice)
-    (hD : (-d : ℤ) % 4 = 0 ∨ (-d : ℤ) % 4 = 1) :
-    QuadraticOrder.complexOrder (-d) (by simp) hD ≤ L.lattice.leftOrder := by
-  intro x hx
-  obtain ⟨m, k, rfl⟩ := (QuadraticOrder.mem_complexOrder_iff _ _ _).mp hx
-  rw [complexGenerator_eq_cmOmega_sub (mod_four_eq_three_of_cmOmega_mul_mem hL)]
-  exact add_mem (intCast_mem _ m) (mul_mem (intCast_mem _ k)
-    (sub_mem (Submodule.mem_leftOrder_iff.mpr hL) (natCast_mem _ _)))
+    (hL : ∀ l ∈ L.lattice, cmOmega d * l ∈ L.lattice) :
+    QuadraticOrder.complexOrder (-d) (by simp)
+      (Or.inr (by have := mod_four_eq_three_of_cmOmega_mul_mem hL; omega)) ≤
+        L.lattice.leftOrder := by
+  obtain ⟨j, hj⟩ := exists_cmOmega_eq_complexGenerator_add_natCast (d := d)
+    (Nat.odd_iff.mpr (by have := mod_four_eq_three_of_cmOmega_mul_mem hL; omega))
+  rw [QuadraticOrder.complexOrder_eq_adjoin]
+  refine Algebra.adjoin_singleton_le ?_
+  rw [eq_sub_of_add_eq hj.symm]
+  exact sub_mem (Submodule.mem_leftOrder_iff.mpr hL) (Subalgebra.natCast_mem _ j)
 
 /-- A multiplier `α` of a lattice stable under `ω`, for `d` squarefree, is `j + m ω` with integers
 `j`, `m`: the integers `2 Re α`, `2 Re (α conj(ω))` and `|α|²` force `2 Im α = m √d`, with
@@ -521,7 +543,7 @@ theorem leftOrder_eq_complexOrder_of_cmOmega_mul_mem (hsq : Squarefree d)
     (hL : ∀ l ∈ L.lattice, cmOmega d * l ∈ L.lattice)
     (hD : (-d : ℤ) % 4 = 0 ∨ (-d : ℤ) % 4 = 1) :
     L.lattice.leftOrder = QuadraticOrder.complexOrder (-d) (by simp) hD := by
-  refine le_antisymm (fun α hα ↦ ?_) (complexOrder_le_leftOrder_of_cmOmega_mul_mem hL hD)
+  refine le_antisymm (fun α hα ↦ ?_) (complexOrder_le_leftOrder_of_cmOmega_mul_mem hL)
   obtain ⟨j, m, rfl⟩ := exists_intCast_add_intCast_mul_cmOmega hsq hL hα
   exact add_mem (intCast_mem _ j)
     (mul_mem (intCast_mem _ m) (cmOmega_mem_complexOrder (mod_four_eq_three_of_cmOmega_mul_mem hL)))
@@ -533,5 +555,18 @@ theorem cmOmega_mul_mem_of_leftOrder_eq (hd : d % 4 = 3)
     (hL : L.lattice.leftOrder = QuadraticOrder.complexOrder (-d) (by simp) hD) {l : ℂ}
     (hl : l ∈ L.lattice) : cmOmega d * l ∈ L.lattice :=
   Submodule.mem_leftOrder_iff.mp (hL ▸ cmOmega_mem_complexOrder hd) l hl
+
+/-- **The multiplier order of a CM lattice.** For squarefree `d` with `d ≡ 3 mod 4`, a lattice is
+stable under multiplication by `ω = (1 + √-d) / 2` exactly when its multiplier order is the order
+`ℤ[ω] = complexOrder (-d)` of discriminant `-d`. -/
+theorem leftOrder_lattice_eq_complexOrder_iff (hd : Squarefree d)
+    (hn : (-d : ℤ) % 4 = 0 ∨ (-d : ℤ) % 4 = 1) :
+    L.lattice.leftOrder = QuadraticOrder.complexOrder (-d)
+        (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)) hn ↔
+      ∀ l ∈ L.lattice, cmOmega d * l ∈ L.lattice := by
+  -- For squarefree `d`, `4 ∤ d`, so `-d ≡ 0, 1 mod 4` forces `d ≡ 3 mod 4`.
+  have h4 := TauCeti.Int.not_four_dvd_of_squarefree (Int.squarefree_natCast.mpr hd)
+  exact ⟨fun h _ hl ↦ cmOmega_mul_mem_of_leftOrder_eq (by omega) h hl,
+    fun hL ↦ leftOrder_eq_complexOrder_of_cmOmega_mul_mem hd hL hn⟩
 
 end PeriodPair

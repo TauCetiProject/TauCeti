@@ -38,7 +38,8 @@ namespace SchwartzMap
 are zero. -/
 theorem tsum_apply_int_mul_add_eq_tsum_fourier (f : 𝓢(ℝ, ℂ)) (T a : ℝ) :
     (∑' n : ℤ, f (n * T + a)) = ∑' n : ℤ,
-      ((|T|⁻¹ : ℝ) : ℂ) * (𝓕 f) ((n : ℝ) / T) * fourier n ((a / T : ℝ) : UnitAddCircle) := by
+      ((|T|⁻¹ : ℝ) : ℂ) * (𝓕 f) ((n : ℝ) / T) *
+        AddCircle.fourier n ((a / T : ℝ) : UnitAddCircle) := by
   rcases eq_or_ne T 0 with rfl | hT
   · have hz : ((|0|⁻¹ : ℝ) : ℂ) = 0 := by simp only [abs_zero, _root_.inv_zero, Complex.ofReal_zero]
     simp only [mul_zero, zero_add, hz, zero_mul, tsum_zero, tsum_const,

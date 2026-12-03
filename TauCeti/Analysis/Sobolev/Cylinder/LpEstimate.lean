@@ -162,15 +162,9 @@ omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 `I`, then `‖jet ξ z‖ ≤ ‖ξ z‖ + ‖D‖`. -/
 private theorem norm_jet_le_of_fderiv_apply [NormedSpace ℝ F] {ξ : ℝ × ℝ → F} {z : ℝ × ℝ}
     {D : ℂ →L[ℝ] F} (h₁ : D 1 = fderiv ℝ ξ z (1, 0)) (h₂ : D I = fderiv ℝ ξ z (0, 1)) :
-    ‖jet ξ z‖ ≤ ‖ξ z‖ + ‖D‖ := by
-  have h₁' := D.le_opNorm 1
-  have h₂' := D.le_opNorm I
-  rw [h₁, norm_one, mul_one] at h₁'
-  rw [h₂, Complex.norm_I, mul_one] at h₂'
-  rw [jet_apply, Prod.norm_mk, Prod.norm_mk]
-  exact max_le (le_add_of_nonneg_right (norm_nonneg _)) (max_le
-    (h₁'.trans (le_add_of_nonneg_left (norm_nonneg _)))
-    (h₂'.trans (le_add_of_nonneg_left (norm_nonneg _))))
+    ‖jet ξ z‖ ≤ ‖ξ z‖ + ‖D‖ :=
+  StripSobolev.norm_jet_le_norm_add_of_le (by simpa [h₁] using D.le_opNorm 1)
+    (by simpa [h₂] using D.le_opNorm I)
 
 /-- **The local `Lᵖ` estimate on the cylinder.** For `1 < p < ∞` there is a constant `A` such
 that every `C¹` section `ξ` of period one in `t` satisfies, on every window `[c - 1, c + 1]` of the

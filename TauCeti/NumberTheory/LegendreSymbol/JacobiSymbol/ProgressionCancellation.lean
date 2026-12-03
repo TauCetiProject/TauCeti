@@ -101,7 +101,8 @@ open scoped Classical in
 observed number of primes in its coarse class: the relative error is `3ε / (1 - ε)`, plus at
 most `24 * |v| * U^(β - 1)` if the exceptional term survives, where `v` scales the fine
 correction. The coarse endpoint estimates may include a correction with exponent `γ`; only
-when there is a nonzero surviving term is a non-depletion margin `1 ≤ (1 - γ) * log U` needed.
+when there is a nonzero surviving term and a positive coarse correction is a non-depletion
+margin `1 ≤ (1 - γ) * log U` needed.
 A zero coefficient models the absence of an exceptional term at either level. -/
 theorem eventually_abs_sum_primesLE_sdiff_filter_jacobiSym_le_of_relative_error :
     ∀ᶠ U : ℝ in atTop, ∀ {m s : ℕ} [NeZero m] [NeZero s], Odd s → s ≠ 1 →
@@ -119,7 +120,7 @@ theorem eventually_abs_sum_primesLE_sdiff_filter_jacobiSym_le_of_relative_error 
       (primeCountAP m a √U : ℝ) ≤ E √U + E √U / 5 →
       (∀ x ∈ ({√U, U} : Set ℝ), ∀ b : (ZMod (m * s))ˣ, ZMod.unitsMap h b = a →
         |(primeCountAP (m * s) b x : ℝ) - F x b| ≤ ε * F x b) →
-      ((J * χ).FactorsThrough m → v ≠ 0 → 1 ≤ (1 - γ) * log U) →
+      ((J * χ).FactorsThrough m → v ≠ 0 → 0 < w → 1 ≤ (1 - γ) * log U) →
       |∑ p ∈ P, (jacobiSym p s : ℝ)| ≤
         (3 * ε / (1 - ε) + (if (J * χ).FactorsThrough m then 24 * |v| * U ^ (β - 1) else 0)) *
           P.card := by
@@ -143,7 +144,11 @@ theorem eventually_abs_sum_primesLE_sdiff_filter_jacobiSym_le_of_relative_error 
     by_cases hv : v = 0
     · simp [hv]
     have hsize := hcount m a γ hγ w hw hhi hlo
-    rw [min_eq_left (hnd hsurvives hv), mul_one] at hsize
+    have hfactor : (if 0 < w then min 1 ((1 - γ) * log U) else 1) = 1 := by
+      split_ifs with hwpos
+      · exact min_eq_left (hnd hsurvives hv hwpos)
+      · rfl
+    rw [hfactor, one_mul] at hsize
     rw [← mul_sub, abs_mul]
     calc
       _ ≤ (|v| * (6 * U ^ (β - 1) * (U / log U))) / (m.totient : ℝ) :=

@@ -443,27 +443,28 @@ noncomputable def gspinEvenBase : (gspinEvenRootDatum n).Base :=
 noncomputable def gsoBase : (gsoRootDatum n).Base :=
   (typeDClassicalBase hn).extendRoot _ _ _
 
-/-- The simple roots of `GSpin_{2n}` are the Bourbaki simple roots of type `Dₙ`. -/
+/-- The simple roots of `GSpin_{2n}` are the simple roots of type `Dₙ`. -/
 theorem mem_gspinEvenBase_support {x : TypeDRoot n} :
     x ∈ (gspinEvenBase hn).support ↔ ∃ i, typeDClassicalSimpleIndex hn i = x := by
   rw [gspinEvenBase, RootPairing.Base.extendCoroot_support]
   exact mem_typeDClassicalBase_support hn
 
-/-- The simple roots of `GSO₂ₙ` are the Bourbaki simple roots of type `Dₙ`. -/
+/-- The simple roots of `GSO₂ₙ` are the simple roots of type `Dₙ`. -/
 theorem mem_gsoBase_support {x : TypeDRoot n} :
     x ∈ (gsoBase hn).support ↔ ∃ i, typeDClassicalSimpleIndex hn i = x := by
   rw [gsoBase, RootPairing.Base.extendRoot_support]
   exact mem_typeDClassicalBase_support hn
 
-/-- The coroot of the last simple root `εₙ₋₁ + εₙ` of `GSpin_{2n}` is `εₙ₋₁∨ + εₙ∨ - ε₀∨`. -/
-theorem gspinEvenRootDatum_coroot_typeDClassicalSimpleIndex_last :
-    (gspinEvenRootDatum n).coroot (typeDClassicalSimpleIndex hn ⟨n - 1, by omega⟩) =
+/-- The coroot of the fork simple root `εₙ₋₁ + εₙ` of `GSpin_{2n}`, at node `0` in the numbering
+of `CartanMatrix.D`, is `εₙ₋₁∨ + εₙ∨ - ε₀∨`. -/
+theorem gspinEvenRootDatum_coroot_typeDClassicalSimpleIndex_zero :
+    (gspinEvenRootDatum n).coroot (typeDClassicalSimpleIndex hn ⟨0, by omega⟩) =
       (Pi.single ⟨n - 2, by omega⟩ 1 + Pi.single ⟨n - 1, by omega⟩ 1, -1) := by
   rw [gspinEvenRootDatum_coroot, typeDClassicalSimpleIndex_val,
-    typeDSimpleRoot_of_not_add_one_lt hn (by simp; omega)]
+    typeDSimpleRoot_zero hn]
   congr 1
   rw [halfNegCoordinateSum, typeDClassicalSimpleIndex_val,
-    typeDSimpleRoot_of_not_add_one_lt hn (by simp; omega)]
+    typeDSimpleRoot_zero hn]
   simp [Finset.sum_add_distrib]
 
 end Even

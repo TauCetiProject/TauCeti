@@ -78,15 +78,15 @@ def ofFramed (ρ : Γ →ₜ* GL n A) : ContinuousRep Γ A (n → A) where
   continuous_action := by
     refine (TauCeti.ModuleTopology.continuous_linearMap_apply_iff_continuous_toMatrix
       (Pi.basisFun A n) (Pi.basisFun A n) _).2 ?_
-    simp only [LinearMap.toMatrix_eq_toMatrix', Representation.ofGL_apply,
-      LinearMap.toMatrix'_toLin']
+    simp only [LinearMap.toMatrix_eq_toMatrix', Representation.ofGL_apply, Matrix.toLin'_apply',
+      Matrix.toMatrix'_mulVecLin]
     exact Units.continuous_val.comp ρ.continuous
 
 @[simp]
 theorem ofFramed_apply (ρ : Γ →ₜ* GL n A) (g : Γ) (v : n → A) :
     ofFramed ρ g v = (ρ g : Matrix n n A) *ᵥ v :=
   (LinearMap.congr_fun (Representation.ofGL_apply (ρ : Γ →* GL n A) g) v).trans
-    (Matrix.toLin'_apply _ v)
+    (Matrix.mulVecLin_apply _ v)
 
 theorem ofFramed_apply_eq_toLin' (ρ : Γ →ₜ* GL n A) (g : Γ) :
     ofFramed ρ g = Matrix.toLin' (ρ g : Matrix n n A) :=
@@ -128,7 +128,7 @@ variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
 theorem det_ofFramed (ρ : Γ →ₜ* GL n A) :
     (ofFramed ρ).det = Matrix.GeneralLinearGroup.det.comp (ρ : Γ →* GL n A) := by
   ext g
-  simp [ofFramed_apply_eq_toLin', LinearMap.det_toLin']
+  simp [ofFramed_apply_eq_toLin', Matrix.det_mulVecLin]
 
 end Group
 
@@ -155,7 +155,7 @@ theorem coe_frame_apply (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (g 
 theorem frame_pi_basisFun_ofFramed (ρ : Γ →ₜ* GL n A) : frame (Pi.basisFun A n) (ofFramed ρ) = ρ :=
   ContinuousMonoidHom.ext fun g => Units.ext <| by
     rw [coe_frame_apply, LinearMap.toMatrix_eq_toMatrix', ofFramed_apply_eq_toLin',
-      LinearMap.toMatrix'_toLin']
+      Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
 
 /-- **Change of basis for frames**: `frame b' ρ = (b'.toMatrix b) (frame b ρ) (b.toMatrix b')`,
 where `b'.toMatrix b` and `b.toMatrix b'` are inverse matrices. -/
@@ -170,7 +170,7 @@ isomorphism `n → A ≃ M` of the basis `b` is an isomorphism `ofFramed (frame 
 def ofFramedFrameIso (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) :
     Iso (ofFramed (frame b ρ)) ρ :=
   Iso.ofEquiv (.mk b.equivFun.symm fun g => LinearMap.ext fun v => b.equivFun.injective <| by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
       coe_toRepresentation, ofFramed_apply, coe_frame_apply]
     -- The matrix of `ρ g` in `b` acts on the coordinates `v` of `b.equivFun.symm v`.
     rw [Module.Basis.equivFun_apply, ← LinearMap.toMatrix_mulVec_repr b b,

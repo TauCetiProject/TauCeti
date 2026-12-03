@@ -32,6 +32,8 @@ set-theoretic API for these arguments.
   orbit of `x` is reached in fewer iterations than the number of points of the type.
 * `Function.forwardOrbit_eq_insert`: the forward orbit of `x` is `x` together with the forward
   orbit of `f x`.
+* `Function.exists_iterate_eq_iff_exists_iterate_apply_eq`: a point `x ≠ y` reaches `y` under
+  iteration of `f` exactly when `f x` does.
 * `Set.MapsTo.forwardOrbit_subset_iff`: the forward orbit of `x` is the smallest set containing
   `x` and mapped into itself by `f`.
 * `Function.Semiconj.image_forwardOrbit`: a semiconjugacy `g` from `fa` to `fb` maps the forward
@@ -108,6 +110,12 @@ theorem forwardOrbit_eq_insert (f : α → α) (x : α) :
   rintro _ ⟨_ | n, rfl⟩
   · exact mem_insert _ _
   · exact mem_insert_of_mem _ ⟨n, (iterate_succ_apply f n x).symm⟩
+
+/-- A point `x ≠ y` reaches `y` under iteration of `f` exactly when its image `f x` does. -/
+theorem exists_iterate_eq_iff_exists_iterate_apply_eq (hxy : x ≠ y) :
+    (∃ n : ℕ, f^[n] x = y) ↔ ∃ n : ℕ, f^[n] (f x) = y := by
+  simp only [← mem_forwardOrbit, forwardOrbit_eq_insert f x, Set.mem_insert_iff, hxy.symm,
+    false_or]
 
 /-- The forward orbit of `x` under an iterate `f^[k]` is contained in its forward orbit under
 `f`. -/
