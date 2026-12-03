@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
+public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Diffeomorph
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap
+import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Map.Hom
 
 /-!
@@ -97,46 +98,18 @@ variable [NormedSpace ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(�
   (hφ : ∀ i, closure (φ '' A.dom i) ⊆ (chartAt E (φ (A.center i))).source)
 
 /-- The coordinate expression `y ↦ chart'ᵢ (φ (chartᵢ⁻¹ y))` of `φ` from chart `i` of `A` to
-chart `i` of its image atlas. -/
-private def coordMap (i : Fin A.n) (y : E) : E :=
-  (A.map φ.toHomeomorph hφ).chart i (φ ((A.chart i).symm y))
-
-/-- An open set on which the coordinate expression of `φ` is defined and smooth. -/
-private def coordDomain (i : Fin A.n) : Set E :=
-  (A.chart i).target ∩ (A.chart i).symm ⁻¹' (φ ⁻¹' ((A.map φ.toHomeomorph hφ).chart i).source)
-
-omit [NormedSpace ℝ F] [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E) ∞ N] in
-/-- The coordinate expression of `φ` is the coercion of the composite partial homeomorphism of
+chart `i` of its image atlas, as the partial homeomorphism of
 `TauCeti.FiniteBundleAtlas.exists_isChangeOfVariables_map`. -/
-private theorem coordMap_eq (i : Fin A.n) :
-    coordMap A φ hφ i = ⇑((A.chart i).symm ≫ₕ φ.toHomeomorph.transOpenPartialHomeomorph
-      ((A.map φ.toHomeomorph hφ).chart i)) := by
-  ext y
-  simp only [coordMap, OpenPartialHomeomorph.coe_trans, Homeomorph.transOpenPartialHomeomorph_apply,
-    Function.comp_apply, Diffeomorph.coe_toHomeomorph]
-
-omit [NormedSpace ℝ F] [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E) ∞ N] in
-private theorem isOpen_coordDomain (i : Fin A.n) :
-    IsOpen (coordDomain A φ hφ i) :=
-  (A.chart i).isOpen_inter_preimage_symm
-    (((A.map φ.toHomeomorph hφ).chart i).open_source.preimage φ.continuous)
-
-omit [NormedSpace ℝ F] [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E) ∞ N] in
-private theorem closure_image_subset_coordDomain (i : Fin A.n) :
-    closure (A.image i : Set E) ⊆ coordDomain A φ hφ i := by
-  intro y hy
-  obtain ⟨x, hx, rfl⟩ := A.closure_image_subset_chart_image_closure_dom i hy
-  have hxs : x ∈ (A.chart i).source := A.closure_dom_subset_source i hx
-  refine ⟨(A.chart i).map_source hxs, ?_⟩
-  simp only [mem_preimage, (A.chart i).left_inv hxs]
-  exact hφ i (image_closure_subset_closure_image φ.continuous (mem_image_of_mem φ hx))
+private abbrev coordMap (i : Fin A.n) : OpenPartialHomeomorph E E :=
+  (A.chart i).symm ≫ₕ φ.toHomeomorph.transOpenPartialHomeomorph
+    ((A.map φ.toHomeomorph hφ).chart i)
 
 omit [NormedSpace ℝ F] in
 private theorem contDiffOn_coordMap (i : Fin A.n) :
-    ContDiffOn ℝ ∞ (coordMap A φ hφ i) (coordDomain A φ hφ i) := by
-  rw [← contMDiffOn_iff_contDiffOn]
-  refine contMDiffOn_chart.comp ((φ.contMDiff.contMDiffOn (s := univ)).comp
-    (contMDiffOn_chart_symm.mono inter_subset_left) fun _ _ ↦ mem_univ _) fun y hy ↦ hy.2
+    ContDiffOn ℝ ∞ (coordMap A φ hφ i) (coordMap A φ hφ i).source :=
+  contDiffOn_symm_trans_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas (A.center i))
+    (φ.transOpenPartialHomeomorph_mem_maximalAtlas le_rfl
+      (IsManifold.chart_mem_maximalAtlas (φ (A.center i))))
 
 /-- The operator coefficient `L ↦ L ∘ DΦᵢ(y)` by which the readings of a pulled-back one-form
 in chart `i` are multiplied, for the coordinate expression `Φᵢ` of `φ`. -/
@@ -157,9 +130,9 @@ variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
 
 omit [MeasurableSpace E] [BorelSpace E] in
 private theorem contDiffOn_coeff (i : Fin A.n) :
-    ContDiffOn ℝ ∞ (coeff A φ hφ i) (coordDomain A φ hφ i) :=
+    ContDiffOn ℝ ∞ (coeff A φ hφ i) (coordMap A φ hφ i).source :=
   contDiffOn_clm_apply.2 fun _ ↦ contDiffOn_const.clm_comp
-    ((contDiffOn_coordMap A φ hφ i).fderiv_of_isOpen (m := ∞) (isOpen_coordDomain A φ hφ i)
+    ((contDiffOn_coordMap A φ hφ i).fderiv_of_isOpen (m := ∞) (coordMap A φ hφ i).open_source
       (by simp))
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F] in
@@ -170,10 +143,10 @@ private theorem isCompact_closure_sectionChartData_image (i : Fin A.n) :
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F]
   [IsManifold 𝓘(ℝ, E) ∞ N] in
-private theorem closure_sectionChartData_image_subset_coordDomain (i : Fin A.n) :
-    closure (A.tangentHom.sectionChartData.image i : Set E) ⊆ coordDomain A φ hφ i := by
+private theorem closure_sectionChartData_image_subset_source (i : Fin A.n) :
+    closure (A.tangentHom.sectionChartData.image i : Set E) ⊆ (coordMap A φ hφ i).source := by
   rw [sectionChartData_image_tangentHom]
-  exact closure_image_subset_coordDomain A φ hφ i
+  exact A.closure_image_subset_source_map φ hφ i
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F] in
 /-- The coordinate expression of `φ` is a change of variables of every order between the chart
@@ -183,7 +156,7 @@ private theorem exists_isChangeOfVariables_coordMap (i : Fin A.n) :
       ((A.map φ.toHomeomorph hφ).tangentHom.sectionChartData.image i) (coordMap A φ hφ i) L c := by
   rw [(A.tangentHom.sectionChartData_image i).trans (image_tangentHom A i),
     ((A.map φ.toHomeomorph hφ).tangentHom.sectionChartData_image i).trans
-      (image_tangentHom (A.map φ.toHomeomorph hφ) i), coordMap_eq]
+      (image_tangentHom (A.map φ.toHomeomorph hφ) i)]
   exact A.exists_isChangeOfVariables_map φ hφ k i
 
 /-- Chartwise precomposition with the coordinate expressions of `φ`, followed by multiplication
@@ -193,9 +166,9 @@ private def compOneFormData :
     (A.map φ.toHomeomorph hφ).tangentHom.sectionChartData.SobolevData μ p k →L[ℝ]
       A.tangentHom.sectionChartData.SobolevData μ p k :=
   ContinuousLinearMap.pi fun i ↦
-    (Wkp.contDiffOnCLMApplyL (isOpen_coordDomain A φ hφ i).uniqueDiffOn
+    (Wkp.contDiffOnCLMApplyL (coordMap A φ hφ i).open_source.uniqueDiffOn
       (isCompact_closure_sectionChartData_image A i)
-      (closure_sectionChartData_image_subset_coordDomain A φ hφ i) k
+      (closure_sectionChartData_image_subset_source A φ hφ i) k
       (finBasis ℝ (E →L[ℝ] F)) (finBasis ℝ (E →L[ℝ] F)) (contDiffOn_coeff A φ hφ i)).comp
     ((ContinuousLinearMap.piMap fun _ : Fin (finrank ℝ (E →L[ℝ] F)) ↦
       Wkp.compL (exists_isChangeOfVariables_coordMap A φ hφ k i).choose_spec.choose_spec).comp
@@ -207,9 +180,9 @@ private def compOneFormData :
 private theorem compOneFormData_apply
     (w : (A.map φ.toHomeomorph hφ).tangentHom.sectionChartData.SobolevData μ p k) (i : Fin A.n) :
     compOneFormData A φ hφ μ p k w i =
-      Wkp.contDiffOnCLMApplyL (isOpen_coordDomain A φ hφ i).uniqueDiffOn
+      Wkp.contDiffOnCLMApplyL (coordMap A φ hφ i).open_source.uniqueDiffOn
         (isCompact_closure_sectionChartData_image A i)
-        (closure_sectionChartData_image_subset_coordDomain A φ hφ i) k
+        (closure_sectionChartData_image_subset_source A φ hφ i) k
         (finBasis ℝ (E →L[ℝ] F)) (finBasis ℝ (E →L[ℝ] F)) (contDiffOn_coeff A φ hφ i)
         fun l ↦ Wkp.compL (exists_isChangeOfVariables_coordMap A φ hφ k i).choose_spec.choose_spec
           (w i l) :=
@@ -262,8 +235,10 @@ private theorem chartValueL_compOneFormData_ae
   have hyA : y ∈ A.image i := by
     rw [← (A.tangentHom.sectionChartData_image i).trans (image_tangentHom A i)]
     exact hy
-  rw [hread, coeff, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply]
-  exact (coord_tangentHom_comp_mfderiv A φ hφ θ hyA).symm
+  rw [hread, coeff, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply,
+    coord_tangentHom_comp_mfderiv A φ hφ θ hyA]
+  simp only [coordMap, OpenPartialHomeomorph.coe_trans, Homeomorph.transOpenPartialHomeomorph_apply,
+    Function.comp_def, Diffeomorph.coe_toHomeomorph]
 
 /-- Pullback of one-forms along `φ`, from Sobolev one-forms for the image atlas of `A` to Sobolev
 one-forms for `A`. -/
