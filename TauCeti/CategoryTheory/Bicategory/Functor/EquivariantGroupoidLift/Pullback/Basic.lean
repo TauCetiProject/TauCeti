@@ -351,9 +351,10 @@ lemma pullback_comparisonNaturality_inv_app (l : Λ) (a : SingleObj.star H ⟶ S
   -- As in `pullback_comparisonNaturality_hom_app`.
   rfl
 
--- The commuting isomorphism of the joint functors, stated through the composition comparisons
--- `mapComp'` of the joint pseudofunctor at arrows `x` and `x'` equal to identities.
-private lemma mapComp'_inv_comp_mapComp'_hom_app {p q : Γ} (g : p ⟶ q) (x : p ⟶ p)
+/-- The commuting isomorphism `jointActCommIso g a` of the joint functors, stated through the
+composition comparisons `mapComp'` of the joint pseudofunctor at arrows `x` and `x'` equal to
+identities, such as `ψ.map (𝟙 l)` for a functor `ψ`. -/
+lemma mapComp'_inv_comp_mapComp'_hom_app {p q : Γ} (g : p ⟶ q) (x : p ⟶ p)
     (x' : q ⟶ q) (hx : x = 𝟙 p) (hx' : x' = 𝟙 q) (a : SingleObj.star H ⟶ SingleObj.star H)
     (Y : L.jointFiber p) :
     (L.joint.mapComp' (x ×ₘ a).toLoc (g ×ₘ 𝟙 (SingleObj.star H)).toLoc (g ×ₘ a).toLoc
