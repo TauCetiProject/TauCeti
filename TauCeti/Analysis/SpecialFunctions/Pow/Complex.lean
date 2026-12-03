@@ -109,6 +109,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 * `Complex.normSq_rpow` -- `normSq z ^ σ = ‖z‖ ^ (2 σ)`.
 * `Complex.mul_cpow_sub_one` -- `x * x ^ (s - 1) = x ^ s` for `x ≠ 0`.
 * `Complex.exp_log_add_mul` -- split an exponential at a principal logarithm.
+* `Complex.I_cpow`, `Complex.neg_I_cpow` -- the principal powers `i ^ s = e^{s π i / 2}` and
+  `(-i) ^ s = e^{-s π i / 2}`.
 * `Complex.cpow_neg_half_mul_self`, `Complex.cpow_neg_half_mul_eq_cpow_half`,
   `Complex.neg_cpow_half_eq_or_eq_neg` -- algebraic identities for principal `±1/2` powers,
   including at `w = 0`, and the sign dichotomy `(-w) ^ (1/2) = ±(I * w ^ (1/2))`.
@@ -762,6 +764,16 @@ exponential of the remaining summand. -/
 theorem exp_log_add_mul {z : ℂ} (hz : z ≠ 0) (w e : ℂ) :
     exp ((log z + w) * e) = z ^ e * exp (w * e) := by
   rw [add_mul, exp_add, cpow_def_of_ne_zero hz]
+
+/-- The principal power of `I` is `I ^ s = exp (s π i / 2)`, since `log I = π i / 2`. -/
+theorem I_cpow (s : ℂ) : I ^ s = exp (s * Real.pi * I / 2) := by
+  rw [cpow_def_of_ne_zero I_ne_zero, log_I]
+  ring_nf
+
+/-- The principal power of `-I` is `(-I) ^ s = exp (-(s π i / 2))`, since `log (-I) = -π i / 2`. -/
+theorem neg_I_cpow (s : ℂ) : (-I) ^ s = exp (-(s * Real.pi * I / 2)) := by
+  rw [cpow_def_of_ne_zero (neg_ne_zero.mpr I_ne_zero), log_neg_I]
+  ring_nf
 
 /-- The product of two principal powers `w ^ (-1/2)` is `w⁻¹`, including at `w = 0`. -/
 theorem cpow_neg_half_mul_self (w : ℂ) : w ^ (-(1 / 2) : ℂ) * w ^ (-(1 / 2) : ℂ) = w⁻¹ := by

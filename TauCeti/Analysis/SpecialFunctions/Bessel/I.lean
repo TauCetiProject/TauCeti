@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -158,34 +159,16 @@ theorem besselI_zero (ν : ℝ) : besselI ν 0 = if ν = 0 then 1 else 0 := by
 of `besselI` and of `Real.rpow` fixed in the module docstring. -/
 theorem hasSum_besselI (ν x : ℝ) :
     HasSum (fun j : ℕ => (x / 2) ^ (2 * j + ν) / (j ! * Gamma (j + ν + 1))) (besselI ν x) := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · rw [besselI_zero]
-    split_ifs with hν
-    · subst hν
-      convert hasSum_ite_eq 0 (1 : ℝ) using 1
-      ext j
-      rcases Nat.eq_zero_or_pos j with rfl | hj
-      · simp
-      · simp [hj.ne']
-    · convert hasSum_zero with j
-      rw [zero_div]
-      by_cases h : 2 * (j : ℝ) + ν = 0
-      · have hj : (j : ℝ) + ν + 1 = -((j - 1 : ℕ) : ℝ) := by
-          rcases Nat.eq_zero_or_pos j with rfl | hj
-          · exact absurd (by simpa using h) hν
-          · push_cast [Nat.one_le_iff_ne_zero.mpr hj.ne']; linarith
-        rw [hj, Gamma_neg_nat_eq_zero, mul_zero, div_zero]
-      · rw [zero_rpow h, zero_div]
-  have hx2 : x / 2 ≠ 0 := div_ne_zero hx two_ne_zero
-  have hcast (j : ℕ) : 2 * (j : ℝ) + ν = ν + ((2 * j : ℕ) : ℝ) := by
-    push_cast
+  have h := Complex.hasSum_re
+    (Complex.hasSum_cpow_mul_regularizedHGFun_zero_singleton 1 ν ((x : ℂ) / 2))
+  rw [one_mul, ← besselI_def] at h
+  convert h using 2 with j
+  have hb : (x : ℂ) / 2 = ((x / 2 : ℝ) : ℂ) := by push_cast; ring
+  have he : 2 * (j : ℂ) + ν = ((2 * j + ν : ℝ) : ℂ) := by push_cast; ring
+  have hd : (j ! : ℂ) * Complex.Gamma (j + ν + 1) = ((j ! * Gamma (j + ν + 1) : ℝ) : ℂ) := by
+    push_cast [← Complex.Gamma_ofReal]
     ring
-  have hadd (j : ℕ) : (j : ℝ) + ν + 1 = ν + 1 + j := by ring
-  rw [besselI_eq_rpow_mul]
-  convert (Complex.hasSum_regularizedHGFun_zero_singleton_ofReal_re (ν + 1) ((x / 2) ^ 2)).mul_left
-    ((x / 2) ^ ν) using 2 with j
-  rw [hcast, rpow_add_natCast hx2, pow_mul, hadd]
-  ring
+  rw [one_pow, one_mul, hb, he, hd, Complex.div_ofReal_re, ← rpow_def]
 
 /-- For a natural order `n`, `I_n(x)` is the sum of its power series
 `∑ⱼ (x / 2) ^ (2 j + n) / (j! (j + n)!)` at every real `x`, including `x ≤ 0`. -/
@@ -530,12 +513,9 @@ theorem besselI_eq_exp_mul_besselJ_I_mul (ν : ℂ) {z : ℂ} (hz : arg z ≤ π
   have harg : arg I + arg (z / 2) ∈ Set.Ioc (-π) π := by
     rw [arg_I, arg_div_ofNat]
     constructor <;> linarith [neg_pi_lt_arg z, Real.pi_pos]
-  have hI : I ^ ν = exp (ν * π * I / 2) := by
-    rw [cpow_def_of_ne_zero I_ne_zero, log_I]
-    ring_nf
   have hJ : besselJ ν (I * z) = (I * (z / 2)) ^ ν * regularizedHGFun 0 {ν + 1} ((z / 2) ^ 2) := by
     simp only [besselJ_def, mul_div_assoc, mul_pow, I_sq, neg_one_mul, neg_neg]
-  rw [hJ, mul_cpow harg, hI, besselI_def]
+  rw [hJ, mul_cpow harg, I_cpow, besselI_def]
   simp [← mul_assoc, ← exp_add]
 
 /-- DLMF 10.27.6 with the lower signs: `I_ν(z) = e^{νπi/2} J_ν(−i z)` whenever `−π / 2 < arg z`, so
@@ -545,13 +525,10 @@ theorem besselI_eq_exp_mul_besselJ_neg_I_mul (ν : ℂ) {z : ℂ} (hz : -(π / 2
   have harg : arg (-I) + arg (z / 2) ∈ Set.Ioc (-π) π := by
     rw [arg_neg_I, arg_div_ofNat]
     constructor <;> linarith [arg_le_pi z, Real.pi_pos]
-  have hI : (-I) ^ ν = exp (-(ν * π * I / 2)) := by
-    rw [cpow_def_of_ne_zero (neg_ne_zero.mpr I_ne_zero), log_neg_I]
-    ring_nf
   have hJ : besselJ ν (-I * z) =
       (-I * (z / 2)) ^ ν * regularizedHGFun 0 {ν + 1} ((z / 2) ^ 2) := by
     simp only [besselJ_def, mul_div_assoc, mul_pow, neg_sq, I_sq, neg_one_mul, neg_neg]
-  rw [hJ, mul_cpow harg, hI, besselI_def]
+  rw [hJ, mul_cpow harg, neg_I_cpow, besselI_def]
   simp [← mul_assoc, ← exp_add]
 
 /-- For a real order `ν` and `x ≥ 0`, `I_ν(x)` is real and equal to `Real.besselI ν x`. -/
