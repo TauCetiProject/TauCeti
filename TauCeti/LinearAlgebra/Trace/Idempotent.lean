@@ -72,13 +72,20 @@ projection `diag(1, 0)` in a basis adapted to the two.
   idempotent matrix has trace zero if and only if it is zero.
 * `TauCeti.LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one`: for an involution `σ`,
   `2 rank ker (1 + σ) = rank M - tr σ`, applying the above to `f = 1 + σ`, whose square is `2 f`.
+* `TauCeti.LinearMap.two_mul_finrank_ker_one_sub_of_sq_eq_one`: the companion
+  `2 rank ker (1 - σ) = rank M + tr σ`, for the involution `-σ`.
+* `TauCeti.LinearMap.finrank_ker_one_sub_add_finrank_ker_one_add_of_sq_eq_one`: if moreover
+  `2 ≠ 0`, then `rank ker (1 - σ) + rank ker (1 + σ) = rank M`, for every finite module `M`.
+* `TauCeti.LinearMap.trace_eq_finrank_ker_one_sub_sub_finrank_ker_one_add_of_sq_eq_one`: and then
+  `tr σ = rank ker (1 - σ) - rank ker (1 + σ)`.
 * `TauCeti.LinearMap.three_mul_finrank_ker_one_add_add_sq_of_pow_three_eq_one`: for `υ ^ 3 = 1`,
   `3 rank ker (1 + υ + υ²) = 2 rank M - tr υ - tr υ²`, applying it to `f = 1 + υ + υ²`, whose square
   is `3 f`.
 
-These two dimension formulas hold over any domain `R` and need no hypothesis on the characteristic:
-when `2`, respectively `3`, vanishes in `R`, the essentially idempotent `f` is nilpotent and both
-sides are zero.
+The three formulas of the form `n rank ker f = …` hold over any domain `R` and need no hypothesis on
+the characteristic: when `2`, respectively `3`, vanishes in `R`, the essentially idempotent `f` is
+nilpotent and both sides are zero. Splitting the rank of `M` between the two eigenspaces of an
+involution, and hence its trace formula, needs `2 ≠ 0`.
 -/
 
 public section
@@ -194,6 +201,64 @@ theorem LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one {σ : End R M} (hσ :
   have hnull := congrArg (Nat.cast : ℕ → R) (1 + σ).finrank_range_add_finrank_ker
   push_cast at hnull
   linear_combination 2 * hnull + htr
+
+/-- **The trace of an involution determines its `1`-eigenspace**: if `σ ^ 2 = 1`, then
+`2 rank ker (1 - σ) = rank M + tr σ` in `R`. This is
+`TauCeti.LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one` for the involution `-σ`. -/
+theorem LinearMap.two_mul_finrank_ker_one_sub_of_sq_eq_one {σ : End R M} (hσ : σ ^ 2 = 1) :
+    2 * (finrank R (_root_.LinearMap.ker (1 - σ)) : R) =
+      finrank R M + _root_.LinearMap.trace R M σ := by
+  have h := two_mul_finrank_ker_one_add_of_sq_eq_one (σ := -σ) (by rw [neg_sq, hσ])
+  rwa [← sub_eq_add_neg, map_neg, sub_neg_eq_add] at h
+
+omit [Module.Free R M] in
+/-- **The eigenspaces of an involution have complementary dimensions**: if `σ ^ 2 = 1` and `2 ≠ 0`
+in the domain `R`, then `rank ker (1 - σ) + rank ker (1 + σ) = rank M`. The finite module `M`
+need not be free.
+
+The map `1 + σ` takes `M` into `ker (1 - σ)` and acts there as multiplication by `2`, whose kernel
+is torsion, so `ker (1 - σ)` and the range of `1 + σ` have the same rank. The hypothesis `2 ≠ 0` is
+needed: in characteristic `2`, for `σ = 1` on `M = R`, both kernels are all of `R`. -/
+theorem LinearMap.finrank_ker_one_sub_add_finrank_ker_one_add_of_sq_eq_one {σ : End R M}
+    (hσ : σ ^ 2 = 1) (h2 : (2 : R) ≠ 0) :
+    finrank R (_root_.LinearMap.ker (1 - σ)) + finrank R (_root_.LinearMap.ker (1 + σ)) =
+      finrank R M := by
+  have hσσ (x : M) : σ (σ x) = x := by rw [← mul_apply_eq_comp, ← sq, hσ, one_apply_eq_self]
+  have hle : _root_.LinearMap.range (1 + σ) ≤ _root_.LinearMap.ker (1 - σ) := by
+    rintro _ ⟨x, rfl⟩
+    simp only [_root_.LinearMap.mem_ker, _root_.LinearMap.sub_apply, _root_.LinearMap.add_apply,
+      one_apply_eq_self, map_add, hσσ]
+    abel
+  -- on `ker (1 - σ)` the map `1 + σ` is multiplication by `2`, so its kernel there has rank zero
+  set f := (1 + σ).domRestrict (_root_.LinearMap.ker (1 - σ))
+  have hker : Module.rank R (_root_.LinearMap.ker f) = 0 := by
+    refine rank_eq_zero_iff.2 fun ⟨⟨x, hx⟩, hfx⟩ ↦ ⟨2, h2, ?_⟩
+    have hx' : σ x = x := (sub_eq_zero.1 (_root_.LinearMap.mem_ker.1 hx)).symm
+    have hfx' : x + σ x = 0 := _root_.LinearMap.mem_ker.1 hfx
+    refine Subtype.ext (Subtype.ext ?_)
+    change (2 : R) • x = 0
+    rw [two_smul]
+    nth_rw 2 [← hx']
+    exact hfx'
+  have hrank : Module.rank R (_root_.LinearMap.ker (1 - σ)) =
+      Module.rank R (_root_.LinearMap.range (1 + σ)) := by
+    refine le_antisymm ?_ (Submodule.rank_mono hle)
+    rw [← f.rank_range_add_rank_ker, hker, add_zero]
+    exact Submodule.rank_mono (_root_.LinearMap.range_domRestrict_le_range _ _)
+  rw [← (1 + σ).finrank_range_add_finrank_ker]
+  exact congrArg (· + _) (congrArg Cardinal.toNat hrank)
+
+/-- **The trace of an involution is the difference of its eigenspace dimensions**: if `σ ^ 2 = 1`
+and `2 ≠ 0` in the domain `R`, then `tr σ = rank ker (1 - σ) - rank ker (1 + σ)` in `R`. In
+characteristic `2` this fails for `σ = 1` on `R`, whose trace is `1`. -/
+theorem LinearMap.trace_eq_finrank_ker_one_sub_sub_finrank_ker_one_add_of_sq_eq_one
+    {σ : End R M} (hσ : σ ^ 2 = 1) (h2 : (2 : R) ≠ 0) :
+    _root_.LinearMap.trace R M σ =
+      finrank R (_root_.LinearMap.ker (1 - σ)) - finrank R (_root_.LinearMap.ker (1 + σ)) := by
+  have hsum := congrArg (Nat.cast : ℕ → R)
+    (finrank_ker_one_sub_add_finrank_ker_one_add_of_sq_eq_one hσ h2)
+  push_cast at hsum
+  linear_combination two_mul_finrank_ker_one_add_of_sq_eq_one hσ - hsum
 
 /-- **The traces of an order-three map determine the kernel of `1 + υ + υ²`**: if `υ ^ 3 = 1`,
 then `3 rank ker (1 + υ + υ²) = 2 rank M - tr υ - tr υ²` in `R`. -/

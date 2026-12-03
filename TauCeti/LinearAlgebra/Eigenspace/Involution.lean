@@ -32,6 +32,8 @@ identity.
   `-μ` add up to the identity.
 * `Module.End.hasEigenvalue_or_neg_of_involutive`: one of these eigenspaces is nonzero if
   `Y` is nontrivial.
+* `Module.End.eigenspace_one_eq_bot_iff_eq_neg_one`: if `2` is a non-zero-divisor on `Y`, an
+  involution has no nonzero fixed vector exactly when it is `-1`.
 * `Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive`: over a field in which `2` is
   invertible, a nonzero functional `φ` with `φ ∘ g = -φ` takes the value `1` on the
   `-1`-eigenspace of `g`.
@@ -103,6 +105,26 @@ theorem hasEigenvalue_or_neg_of_involutive [Nontrivial Y] (hg : Function.Involut
     exact hasEigenvalue_of_hasEigenvector
       ⟨(eigenProjOfInvolutive hg hμ' y).property, hsum.trans_ne hy⟩
   · exact Or.inl <| hasEigenvalue_of_hasEigenvector ⟨(eigenProjOfInvolutive hg hμ y).property, hp⟩
+
+omit [Invertible (2 : k)] in
+/-- **An involution without nonzero fixed vectors is `-1`**: if `2` is a non-zero-divisor on `Y`,
+the `1`-eigenspace of an involution `g` is trivial exactly when `g = -1`. Each `y + g y` is fixed by
+`g`, and a vector fixed by `-1` is killed by `2`. -/
+theorem eigenspace_one_eq_bot_iff_eq_neg_one (hg : Function.Involutive g)
+    (h2 : IsSMulRegular Y (2 : k)) : g.eigenspace 1 = ⊥ ↔ g = -1 := by
+  refine ⟨fun h ↦ LinearMap.ext fun y ↦ ?_, ?_⟩
+  · have hfix : y + g y ∈ g.eigenspace 1 := by
+      rw [mem_eigenspace_iff, one_smul, map_add, hg y, add_comm]
+    rw [h, Submodule.mem_bot] at hfix
+    rw [LinearMap.neg_apply, one_apply_eq_self]
+    exact eq_neg_of_add_eq_zero_right hfix
+  · rintro rfl
+    refine (Submodule.eq_bot_iff _).2 fun y hy ↦ h2 ?_
+    rw [mem_eigenspace_iff, one_smul, LinearMap.neg_apply, one_apply_eq_self] at hy
+    change (2 : k) • y = (2 : k) • 0
+    rw [smul_zero, two_smul]
+    nth_rw 1 [← hy]
+    exact neg_add_cancel y
 
 /-- Over a field in which `2` is invertible, a nonzero functional `φ` that an involution `g`
 negates (`φ ∘ g = -φ`) takes the value `1` at a vector `c` with `g c = -c`: project a vector on
