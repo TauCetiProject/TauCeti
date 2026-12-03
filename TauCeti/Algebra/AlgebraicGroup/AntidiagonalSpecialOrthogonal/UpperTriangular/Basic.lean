@@ -41,7 +41,8 @@ connectedness or Borel maximality is claimed here.
 * `TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular.orthogonalHopfIdeal`: the Hopf ideal of
   `O(SO_l^J)` cutting out the upper triangular subgroup, the image of the upper triangular Hopf
   ideal of `GL_l`; its inverse image in `O(GL_l)` is `definingHopfIdeal`
-  (`comapOfSurjective_orthogonalHopfIdeal`).
+  (`comapOfSurjective_orthogonalHopfIdeal`), and on points it cuts out the upper triangular
+  matrices of `SO_l^J` (`mem_quotientPointsSubgroup_orthogonalHopfIdeal_iff`).
 * `TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular.groupScheme` and
   `TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular.inclusion`: the closed subgroup scheme
   and its closed immersion into `SO_l^J`.
@@ -280,6 +281,26 @@ theorem inclusion_comp_inclusion :
 section Points
 
 variable {A : Type w} [CommRing A] [Algebra R A]
+
+/-- An `SO_l^J`-point belongs to the closed subgroup cut out by `orthogonalHopfIdeal` exactly when
+its matrix is upper triangular. -/
+@[simp↓]
+theorem mem_quotientPointsSubgroup_orthogonalHopfIdeal_iff
+    (g : HopfAlgebra.points (R := R)
+      (H := AntidiagonalSpecialOrthogonal.coordinateHopfAlgebra R l) (CommAlgCat.of R A)) :
+    g ∈ CommHopfAlgCat.quotientPointsSubgroup
+        (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebra R l) (orthogonalHopfIdeal R l)
+        (CommAlgCat.of R A) ↔
+      (AntidiagonalSpecialOrthogonal.pointsMulEquiv R l (A := A) g : GL (Fin l) A) ∈
+        upperTriangularGroup (Fin l) A := by
+  rw [orthogonalHopfIdeal_def,
+    CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff
+      (AntidiagonalSpecialOrthogonal.coordinateMap R l),
+    GeneralLinear.UpperTriangular.mem_definingPointsSubgroup_iff,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, AntidiagonalSpecialOrthogonal.coordinateMap_def,
+    ← CommHopfAlgCat.quotientPointsHom_apply (GeneralLinear.coordinateHopfAlgebra R l)
+      (AntidiagonalSpecialOrthogonal.definingHopfIdeal R l) (CommAlgCat.of R A) g,
+    AntidiagonalSpecialOrthogonal.pointsMulEquiv_coe]
 
 /-- The matrix subgroup of `GL_l(A)` cut out by the defining Hopf ideal is the group of upper
 triangular points of `SO_l^J`. -/
