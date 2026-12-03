@@ -8,8 +8,13 @@ module
 public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.Topology.Semicontinuity.Basic
 
+import Mathlib.Analysis.Convex.Continuous
+import Mathlib.Analysis.Convex.Jensen
+import TauCeti.Algebra.Order.Interval.Set.Group
+import TauCeti.Analysis.Convex.Function.Basic
+
 /-!
-# Jensen's inequality for semicontinuous functions and closed convex hulls
+# Jensen's inequality for semicontinuous functions, and integrability of convex functions
 
 Mathlib proves Jensen's inequality `g (⨍ x, f x ∂μ) ≤ ⨍ x, g (f x) ∂μ` for a Bochner integrable
 `f : α → E` with values almost everywhere in a closed convex set `s`, and a convex function `g`
@@ -21,6 +26,10 @@ interior. For instance, on `s = {(x, y) ∈ ℝ² | y ^ 2 ≤ x ≤ 1}` the func
 lower semicontinuous on `s` (as `g ≥ 0 = g (0, 0)`), but not continuous at the origin, since
 `g = 1` along the curve `x = y ^ 2`. Only the values of `g` on `s` matter, so a convex function
 defined on `s` alone may be extended to `E` arbitrarily.
+
+The file also shows that a real function convex or concave on a compact interval `Icc a b` is
+integrable there for every locally finite measure (`ConvexOn.integrableOn_Icc`,
+`ConcaveOn.integrableOn_Icc`), with no continuity hypothesis at the endpoints.
 
 ## Implementation notes
 
@@ -51,6 +60,9 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
   `MeasureTheory.IntegrableOn.setAverage_mem_closedConvexHull_image`: an integral against a
   probability measure, or an average, lies in the closed convex hull of the values of the
   function on any set of full measure.
+* `ConvexOn.integrableOn_Icc`, `ConcaveOn.integrableOn_Icc`: a real function convex (or concave)
+  on `Icc a b` is integrable there for every locally finite measure. It need not be continuous at
+  the endpoints, but it is continuous on `Ioo a b` and bounded on `Icc a b`.
 
 ## References
 
@@ -180,3 +192,38 @@ theorem MeasureTheory.IntegrableOn.setAverage_mem_closedConvexHull_image
     ⨍ x in t, f x ∂μ ∈ closedConvexHull ℝ (f '' t) :=
   convex_closedConvexHull.set_average_mem isClosed_closedConvexHull h0 ht
     ((ae_restrict_mem₀ htm).mono fun _ hx ↦ subset_closedConvexHull (mem_image_of_mem f hx)) hfi
+
+/-! ### Integrability of convex functions on compact intervals -/
+
+/-- A real function convex on `Icc a b` is integrable on `Icc a b` for every locally finite
+measure: it is continuous on `Ioo a b`, below `max (φ a) (φ b)`, and above
+`2 φ ((a + b) / 2) - max (φ a) (φ b)`. -/
+theorem ConvexOn.integrableOn_Icc {a b : ℝ} {φ : ℝ → ℝ} {μ : Measure ℝ}
+    [IsLocallyFiniteMeasure μ] (hφ : ConvexOn ℝ (Icc a b) φ) : IntegrableOn φ (Icc a b) μ := by
+  rcases lt_or_ge b a with hba | hab
+  · simp [Icc_eq_empty_of_lt hba]
+  rw [integrableOn_Icc_iff_integrableOn_Ioo' (ha := isCompact_singleton.measure_lt_top.ne)
+    (hb := isCompact_singleton.measure_lt_top.ne)]
+  have hcont : ContinuousOn φ (Ioo a b) := by
+    simpa only [interior_Icc] using hφ.continuousOn_interior
+  refine IntegrableOn.of_bound measure_Ioo_lt_top (hcont.aestronglyMeasurable measurableSet_Ioo)
+    (max |φ a| |φ b| + 2 * |φ ((a + b) / 2)|) ?_
+  refine (ae_restrict_mem measurableSet_Ioo).mono fun y hy ↦ ?_
+  have hy' := Ioo_subset_Icc_self hy
+  have hy'' := add_sub_mem_Icc hy'
+  have ha := left_mem_Icc.2 hab
+  have hb := right_mem_Icc.2 hab
+  have h₁ := hφ.le_max_of_mem_Icc ha hb hy'
+  have h₂ := hφ.le_max_of_mem_Icc ha hb hy''
+  have h₃ := hφ.two_mul_map_add_div_two_le hy'
+  have h₄ : max (φ a) (φ b) ≤ max |φ a| |φ b| := max_le_max (le_abs_self _) (le_abs_self _)
+  have h₅ := neg_abs_le (φ ((a + b) / 2))
+  have h₆ := abs_nonneg (φ ((a + b) / 2))
+  rw [Real.norm_eq_abs, abs_le]
+  constructor <;> linarith
+
+/-- A real function concave on `Icc a b` is integrable on `Icc a b` for every locally finite
+measure. -/
+theorem ConcaveOn.integrableOn_Icc {a b : ℝ} {φ : ℝ → ℝ} {μ : Measure ℝ}
+    [IsLocallyFiniteMeasure μ] (hφ : ConcaveOn ℝ (Icc a b) φ) : IntegrableOn φ (Icc a b) μ := by
+  simpa using hφ.neg.integrableOn_Icc.neg

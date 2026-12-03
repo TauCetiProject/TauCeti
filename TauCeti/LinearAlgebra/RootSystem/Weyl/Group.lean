@@ -59,6 +59,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   ring with no zero divisors in which `2 ≠ 0`.
 * `RootPairing.weylGroup.smul_sub_mem_rootSpan` says every Weyl-group element moves each weight by
   an element of the root span.
+* `RootPairing.weylGroup.smul_mem_iff_of_forall_mapsTo` says a set of weights mapped into itself
+  by every reflection is stable under the Weyl group.
 * `RootPairing.weylGroup.eq_one_of_smul_eq_self` says a Weyl-group element acting trivially
   on the weight space is the identity.
 * `RootPairing.weylGroup.ext` says two Weyl-group elements agreeing on the weight space are
@@ -409,6 +411,25 @@ theorem weylGroup.smul_sub_mem_rootSpan (w : P.weylGroup) (x : M) :
       ← sub_add_sub_cancel ((⟨a, ha⟩ : P.weylGroup) • ((⟨b, hb⟩ : P.weylGroup) • x))
         ((⟨b, hb⟩ : P.weylGroup) • x) x]
     exact add_mem (iha _) (ihb x)
+
+variable {P} in
+/-- **A set of weights stable under the reflections is stable under the Weyl group**: if every
+reflection maps `S` into itself, then a Weyl-group element sends a weight into `S` exactly when
+the weight lies in `S`. -/
+theorem weylGroup.smul_mem_iff_of_forall_mapsTo {S : Set M}
+    (hS : ∀ i, MapsTo (P.reflection i) S S) (w : P.weylGroup) {x : M} :
+    w • x ∈ S ↔ x ∈ S := by
+  have hmaps (w : P.weylGroup) {x : M} (hx : x ∈ S) : w • x ∈ S := by
+    obtain ⟨g, hg⟩ := w
+    induction hg using weylGroup.induction generalizing x with
+    | mem i =>
+      rw [Subgroup.smul_def, Equiv.reflection_smul]
+      exact hS i hx
+    | one => simpa using hx
+    | mul a b ha hb iha ihb =>
+      rw [← Submonoid.mk_mul_mk _ _ _ ha hb, mul_smul]
+      exact iha (ihb hx)
+  exact ⟨fun h ↦ by simpa using hmaps w⁻¹ h, hmaps w⟩
 
 variable {P} in
 /-- A Weyl-group element acting trivially on the weight space is the identity: the weight-space
