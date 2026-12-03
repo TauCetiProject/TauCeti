@@ -13,14 +13,14 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 This file records that `X - a` and the radicands `c X ^ a (X - 1) ^ b` with `c ≠ 0` are nonzero
 elements of `k(X)`, independently of the place theory of `k(X)`, and that a linear polynomial
 `c X + d` in `k(X)` over an integral domain vanishes exactly when both coefficients do. It also
-packages a nonzero polynomial as a unit of `k(X)`.
+packages a nonzero polynomial over an integral domain as a unit of `K(X)`.
 
 ## Main results
 
 * `TauCeti.RatFunc.X_sub_C_ne_zero`: `X - a` is nonzero in `k(X)`.
 * `TauCeti.RatFunc.algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero`: `c X ^ a (X - 1) ^ b` is
   nonzero in `k(X)` for `c ≠ 0`.
-* `TauCeti.RatFunc.polyUnit`: a nonzero polynomial as a unit of `k(X)`.
+* `TauCeti.RatFunc.polyUnit`: a nonzero polynomial as a unit of `K(X)`, over an integral domain.
 * `RatFunc.C_mul_X_add_C_ne_zero` and `RatFunc.C_mul_X_add_C_eq_zero_iff`: `c X + d` is nonzero in
   `K(X)` when `c` or `d` is, and it vanishes exactly when `c = d = 0`.
 -/
@@ -45,14 +45,20 @@ theorem algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero {c : k} (hc : c ≠ 0)
   mul_ne_zero (mul_ne_zero ((map_ne_zero _).mpr hc) (zpow_ne_zero a X_ne_zero))
     (zpow_ne_zero b (by simpa using X_sub_C_ne_zero (1 : k)))
 
-/-- A nonzero polynomial `p`, as a unit of `k(X)`. -/
-noncomputable def polyUnit (p : Polynomial k) (hp : p ≠ 0) : (RatFunc k)ˣ :=
-  Units.mk0 (algebraMap (Polynomial k) (RatFunc k) p) (algebraMap_ne_zero hp)
+section CommRing
+
+variable {K : Type*} [CommRing K] [IsDomain K]
+
+/-- A nonzero polynomial `p`, as a unit of `K(X)`. -/
+noncomputable def polyUnit (p : Polynomial K) (hp : p ≠ 0) : (RatFunc K)ˣ :=
+  Units.mk0 (algebraMap (Polynomial K) (RatFunc K) p) (algebraMap_ne_zero hp)
 
 @[simp]
-theorem coe_polyUnit (p : Polynomial k) (hp : p ≠ 0) :
-    (polyUnit p hp : RatFunc k) = algebraMap (Polynomial k) (RatFunc k) p :=
+theorem coe_polyUnit (p : Polynomial K) (hp : p ≠ 0) :
+    (polyUnit p hp : RatFunc K) = algebraMap (Polynomial K) (RatFunc K) p :=
   Units.val_mk0 _
+
+end CommRing
 
 end TauCeti.RatFunc
 
