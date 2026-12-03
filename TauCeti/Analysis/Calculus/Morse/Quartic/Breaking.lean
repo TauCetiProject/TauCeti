@@ -67,6 +67,7 @@ the extended time shifts.
 * `TauCeti.exists_strictMono_tendsto_quarticBrokenPiece`: sequential broken compactness.
 * `TauCeti.tendstoLocallyUniformly_quarticBrokenPiece`: convergence of the translated
   trajectories to the pieces, once the time separations converge.
+* `TauCeti.quarticBrokenPiece_injective`: a piece determines its extended time shifts.
 * `TauCeti.quarticBrokenPiece_mem_quarticConnectingSet`,
   `TauCeti.quarticWellSumFlow_quarticBrokenPiece`, `TauCeti.quarticBrokenPiece_trichotomy`,
   `TauCeti.quarticBreakSource_eq_or_exists_quarticBreakTarget_eq`,
@@ -303,6 +304,19 @@ theorem quarticWellSumFlow_quarticBrokenPiece (D : {i // p i ≠ q i} → EReal)
   congr 1
   funext j
   ring
+
+omit hq in
+/-- **A piece determines its extended time shifts**: at any time, the point of the piece records
+the extended time shift of every moving coordinate. -/
+theorem quarticBrokenPiece_injective (t : ℝ) :
+    Function.Injective fun D : {i // p i ≠ q i} → EReal ↦ quarticBrokenPiece p q D t := by
+  intro D D' h
+  funext j
+  have hj := congr_fun h j
+  have hq0 : q j ≠ 0 := fun h0 ↦ j.property (by rw [hpq j j.property, h0])
+  simp only [quarticBrokenPiece_apply_coe, mul_right_inj' hq0] at hj
+  have h' := congrArg (· - (t : EReal)) (strictMono_intervalBaseOrbitEReal.injective hj)
+  simpa only [EReal.add_sub_cancel_right] using h'
 
 omit hpq in
 /-- **Convergence of trajectories to the pieces.** Let `τ n` be time shifts of trajectories from
