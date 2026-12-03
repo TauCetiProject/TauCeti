@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.FormallySmooth
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
@@ -20,7 +21,9 @@ import TauCeti.RingTheory.Ideal.Maps
 
 A schematically dominant homomorphism of affine groups over a field of characteristic zero
 induces an injection on cotangent spaces at the identity and a surjection on Lie algebras with
-values in every coefficient algebra. Both groups may be of infinite type.
+values in every coefficient algebra. Both groups may be of infinite type. More generally, the
+base-field Lie differential is surjective if and only if the coordinate kernel lies in the
+square of the augmentation ideal.
 
 Surjectivity on points valued in an algebra that separates the coordinate functions of the
 target group suffices. For a finite-type target, surjectivity on points over one algebraically
@@ -88,6 +91,39 @@ theorem cotangentSpaceMap_injective_of_injective (f : H ⟶ K) (hf : Function.In
   rw [← hx']
   exact Ideal.map_mem_pow_of_le_comap j.hom.toAlgHom.toRingHom
     j.hom.comap_augmentationIdeal.ge hbase
+
+/-- Schematic dominance can be weakened exactly to vanishing of the first-order part
+of the coordinate kernel. -/
+theorem cotangentSpaceMap_injective_iff_ker_le_sq (f : H ⟶ K) :
+    Function.Injective (cotangentSpaceMap f.hom) ↔
+      (HopfIdeal.ker f.hom).toIdeal ≤ AugmentationIdeal k H ^ 2 := by
+  let i := TauCeti.CommHopfAlgCat.imageι f
+  let q := TauCeti.CommHopfAlgCat.mkImage f
+  have hi := cotangentSpaceMap_injective_of_injective i
+    (TauCeti.CommHopfAlgCat.imageι_injective f)
+  have heq : cotangentSpaceMap f.hom =
+      cotangentSpaceMap i.hom ∘ₗ cotangentSpaceMap q.hom := calc
+    _ = cotangentSpaceMap (q ≫ i).hom := congrArg (fun g : H ⟶ K => cotangentSpaceMap g.hom)
+      (TauCeti.CommHopfAlgCat.mkImage_comp_imageι f).symm
+    _ = _ := cotangentSpaceMap_comp i.hom q.hom
+  have hq : cotangentSpaceMap q.hom = (HopfIdeal.ker f.hom).quotientCotangentMap := by
+    apply LinearMap.ext
+    intro x
+    obtain ⟨a, rfl⟩ := cotangentMap_surjective k H x
+    rw [cotangentSpaceMap_cotangentMap, HopfIdeal.quotientCotangentMap_cotangentMap]
+    rfl
+  rw [← HopfIdeal.conormalSubspace_eq_bot_iff_toIdeal_le_sq_augmentationIdeal,
+    ← HopfIdeal.ker_quotientCotangentMap, LinearMap.ker_eq_bot, ← hq, heq]
+  exact ⟨fun h x y he => h (congrArg (cotangentSpaceMap i.hom) he), fun h => hi.comp h⟩
+
+/-- The base-field Lie differential is surjective exactly when every function in the
+coordinate kernel vanishes to second order at the identity. -/
+theorem derivationCompLieHom_surjective_iff_ker_le_sq (f : H ⟶ K) :
+    Function.Surjective (derivationCompLieHom (B := k) f.hom) ↔
+      (HopfIdeal.ker f.hom).toIdeal ≤ AugmentationIdeal k H ^ 2 := by
+  simpa only [Function.Surjective, derivationCompLieHom_apply] using
+    f.hom.cotangentSpaceMap_injective_iff_derivationComp_surjective.symm.trans
+      (cotangentSpaceMap_injective_iff_ker_le_sq f)
 
 /-- A schematically dominant homomorphism of affine groups over a characteristic-zero
 field induces a surjection on Lie algebras with values in every coefficient algebra. -/
