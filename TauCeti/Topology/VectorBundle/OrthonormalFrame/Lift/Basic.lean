@@ -222,6 +222,16 @@ theorem toFrame_smul_of_map_eq_one (s : OrthonormalFrameLift F E n G ρ) {g : G}
   OrthonormalFrameBundle.ext_totalSpaceMk fun v ↦ by
     rw [s.toFrame_smul, hg, FunLike.coe_one_eq_id, id_eq]
 
+/-- An element `g` of `G` fixes the frame of a point `p` exactly when it lies in the kernel of
+`ρ`: the frame of `p • g` is the frame of `p` if and only if `ρ g = 1`. -/
+theorem toFrame_smul_eq_toFrame_iff (s : OrthonormalFrameLift F E n G ρ) {g : G} {x : X}
+    {p : s.P x} : s.toFrame ⟨x, op g • p⟩ = s.toFrame ⟨x, p⟩ ↔ ρ g = 1 := by
+  refine ⟨fun h ↦ LinearEquiv.ext fun v ↦ ?_, fun hg ↦ s.toFrame_smul_of_map_eq_one hg x p⟩
+  rw [toFrame_mk, toFrame_mk, OrthonormalFrameBundle.mk_eq_mk_iff] at h
+  have hv := s.frameAt_smul p g v
+  rw [h] at hv
+  exact (WithLp.toLp_injective 2 ((s.frameAt p).injective hv)).symm
+
 /-! ### Equivalences -/
 
 /-- An **equivalence of lifts** `s ≃ t` on the same bundle: an equivalence of their principal
