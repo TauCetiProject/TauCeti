@@ -54,6 +54,8 @@ with no condition on the lower parameters.
 
 ## Main results
 
+* `Complex.add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one` — the coefficient
+  recurrence `(n + 1) ∏ (bⱼ + n) cₙ₊₁ = ∏ (aᵢ + n) cₙ`, valid for all parameters.
 * `Complex.hasSum_regularizedHGFun_of_mem_eball`,
   `Complex.summable_norm_regularizedHGFun_of_mem_eball` — `HasSum` and absolute convergence on the
   formal convergence ball of `regularizedHGFunSeries`.
@@ -168,6 +170,27 @@ theorem regularizedHGFun_zero_singleton_ofReal_zero_re (b : ℝ) :
     rw [ofReal_inv, ← Gamma_ofReal]
     simp
   rw [h, ofReal_re]
+
+/-- The recurrence `(n + 1) ∏ (bⱼ + n) cₙ₊₁ = ∏ (aᵢ + n) cₙ` of the coefficients
+`cₙ = (a)ₙ / (n! ∏ Γ(bⱼ + n))` of `regularizedHGFun a b`, for all parameters: the
+denominator-cleared form of Mathlib's recurrence `regularizedHGFunCoeff_add_one`. Away from the
+poles it is that recurrence; at a pole `-n ∈ b` both sides vanish, so it reduces to `0 = 0` and
+no longer determines `cₙ₊₁`. -/
+theorem add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one (a b : Multiset ℂ) (n : ℕ) :
+    ((n : ℂ) + 1) * (b.map (· + (n : ℂ))).prod * regularizedHGFunCoeff a b (n + 1) =
+      (a.map (· + (n : ℂ))).prod * regularizedHGFunCoeff a b n := by
+  by_cases! hb : ∀ k ∈ b, k ≠ -n
+  · have hP : (b.map (· + (n : ℂ))).prod ≠ 0 := Multiset.prod_ne_zero fun h => by
+      obtain ⟨k, hk, h0⟩ := Multiset.mem_map.1 h
+      exact hb k hk (eq_neg_of_add_eq_zero_left h0)
+    rw [regularizedHGFunCoeff_add_one hb]
+    field_simp [Nat.cast_add_one_ne_zero n]
+  · -- At a pole `-n ∈ b`, both `∏ (bⱼ + n)` and `cₙ` vanish.
+    obtain ⟨k, hk, rfl⟩ := hb
+    have hP : (b.map (· + (n : ℂ))).prod = 0 :=
+      Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨-n, hk, neg_add_cancel _⟩)
+    rw [hP, regularizedHGFunCoeff_eq_zero_right a b n 0 (by simpa using hk)]
+    ring
 
 /-- If `0` is an upper parameter, all positive-degree terms of the regularized hypergeometric
 series vanish, so `regularizedHGFun a b z = (b.map Gamma).prod⁻¹`. -/
