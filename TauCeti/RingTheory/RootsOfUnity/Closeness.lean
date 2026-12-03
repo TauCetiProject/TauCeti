@@ -81,11 +81,8 @@ variable {B : Type*} [CommRing B] {n : ℕ} {a : B}
 `1 - a` is a unit over any commutative coefficient ring. -/
 theorem isUnit_one_sub_of_cyclotomic_of_not_isPrimePow (ha : (cyclotomic n B).IsRoot a)
     (hn₁ : n ≠ 1) (hn : ¬IsPrimePow n) : IsUnit (1 - a) := by
-  have he : (cyclotomic n B).eval 1 = 1 := by
-    refine eval_one_cyclotomic_not_prime_pow fun hp k hk ↦ ?_
-    cases k with
-    | zero => exact hn₁ (by simpa using hk.symm)
-    | succ k => exact hn ⟨_, k + 1, hp.prime, Nat.succ_pos _, hk⟩
+  have he : (cyclotomic n B).eval 1 = 1 :=
+    eval_one_cyclotomic_of_not_isPrimePow hn₁ hn
   apply isUnit_of_dvd_one
   simpa only [he, ha.eq_zero, sub_zero] using sub_dvd_eval_sub 1 a (cyclotomic n B)
 
