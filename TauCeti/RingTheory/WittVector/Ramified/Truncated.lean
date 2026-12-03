@@ -100,6 +100,16 @@ theorem coeff_out {O A : Type*} {π : O} {n : ℕ} [Zero A] (x : TruncatedRamifi
     (i : Fin n) : x.out.coeff i = x.coeff i := by
   simp [out]
 
+/-- The coordinates of `out` of index at least `n` vanish. -/
+@[simp]
+theorem coeff_out_of_le {O A : Type*} {π : O} {n : ℕ} [Zero A]
+    (x : TruncatedRamifiedWittVector π n A) {k : ℕ} (hk : n ≤ k) : x.out.coeff k = 0 := by
+  simp [out, Nat.not_lt.mpr hk]
+
+theorem out_injective {O A : Type*} {π : O} {n : ℕ} [Zero A] :
+    Function.Injective (out (O := O) (π := π) (n := n) (A := A)) := fun x y h ↦
+  TruncatedRamifiedWittVector.ext <| funext fun i ↦ by rw [← coeff_out x, h, coeff_out]
+
 end TruncatedRamifiedWittVector
 
 namespace RamifiedWittVector
@@ -302,6 +312,12 @@ private noncomputable def algHomOfTruncate {B : Type*} [Semiring B] [Algebra O B
     rw [← map_mul, h, h, h, map_mul]
   commutes' a := by rw [← AlgHom.commutes (RamifiedWittVector.truncate n), h, AlgHom.commutes]
 
+@[simp]
+private theorem algHomOfTruncate_apply {B : Type*} [Semiring B] [Algebra O B]
+    (g : TW n A → B) (φ : W A →ₐ[O] B) (h : ∀ x, g (RamifiedWittVector.truncate n x) = φ x)
+    (x : TW n A) : algHomOfTruncate g φ h x = g x :=
+  rfl
+
 /-- The coordinate restriction `W_{O,m}(A) → W_{O,n}(A)` for `n ≤ m`, as a function. -/
 private def truncateFun (hm : n ≤ m) (x : TW m A) : TW n A :=
   ⟨fun i ↦ x.coeff (Fin.castLE hm i)⟩
@@ -415,8 +431,8 @@ noncomputable def coeffZeroEquiv : TW 1 A ≃ₐ[O] A :=
     (algHomOfTruncate (fun x ↦ x.coeff 0) (RamifiedWittVector.ghostComponent 0)
       coeff_zero_truncate_one)
     ⟨fun _ _ h ↦ TruncatedRamifiedWittVector.ext <| funext fun i ↦ by
-        rwa [Subsingleton.elim i 0],
-      fun a ↦ ⟨⟨fun _ ↦ a⟩, rfl⟩⟩
+        simpa [algHomOfTruncate_apply, Subsingleton.elim i 0] using h,
+      fun a ↦ ⟨⟨fun _ ↦ a⟩, by simp [algHomOfTruncate_apply]⟩⟩
 
 @[simp]
 theorem coeffZeroEquiv_apply (x : TW 1 A) : coeffZeroEquiv x = x.coeff 0 :=
@@ -451,7 +467,8 @@ private theorem truncate_liftFun (s : S) : truncate n (liftFun f s) = f n s := b
   ext i
   rw [coeff_truncate, liftFun, coeff_mk, ← hf (i + 1) n i.isLt, AlgHom.comp_apply,
     TruncatedRamifiedWittVector.coeff_truncate]
-  congr 1
+  -- The indices `Fin.castLE _ (Fin.last i)` and `i` agree, both having value `i`.
+  exact congrArg _ (Fin.ext rfl)
 
 /-- Compatible algebra maps into all truncations lift to the ramified Witt vectors: `W_O(A)` is
 the inverse limit of the truncations. -/
