@@ -29,9 +29,10 @@ version of Mathlib's `MeasureTheory.eLpNorm_restrict_eq_of_support_subset`. For 
 this says that restricting an element of `Lᵖ(μ|t)` vanishing off `s ⊆ t` to `Lᵖ(μ|s)` preserves
 its norm (`MeasureTheory.Lp.norm_eq_norm_of_ae_eq_restrict`).
 
-The `L¹` seminorm is additive on functions whose supports are almost everywhere disjoint
-(`MeasureTheory.AEDisjoint.eLpNorm_one_add`), in particular on functions with disjoint supports
-(`Disjoint.eLpNorm_one_add`).
+For `0 < p < ∞` the `p`-th power of the `Lᵖ` seminorm is additive on functions whose supports are
+almost everywhere disjoint (`MeasureTheory.AEDisjoint.eLpNorm_add_rpow`). For `p = 1` this says
+that the `L¹` seminorm itself is additive on them (`MeasureTheory.AEDisjoint.eLpNorm_one_add`), in
+particular on functions with disjoint supports (`Disjoint.eLpNorm_one_add`).
 -/
 
 public section
@@ -124,22 +125,40 @@ theorem Lp.norm_eq_norm_of_ae_eq_restrict {s t : Set α} {p : ℝ≥0∞} (hst :
   rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hgf, ← Measure.restrict_restrict_of_subset hst,
     eLpNorm_restrict_eq_of_ae_compl_eq_zero hf]
 
-/-- The `L¹` seminorm is additive on functions whose supports are almost everywhere disjoint. -/
-theorem AEDisjoint.eLpNorm_one_add {E : Type*} [SeminormedAddCommGroup E] {f g : α → E}
-    (h : AEDisjoint μ (Function.support f) (Function.support g)) (hf : AEStronglyMeasurable f μ)
-    (hg : AEStronglyMeasurable g μ) : eLpNorm (f + g) 1 μ = eLpNorm f 1 μ + eLpNorm g 1 μ := by
-  rw [eLpNorm_one_eq_lintegral_eNorm (hf.add hg), eLpNorm_one_eq_lintegral_eNorm hf,
-    eLpNorm_one_eq_lintegral_eNorm hg, ← lintegral_add_left' hf.eNorm]
+/-- The `p`-th power of the `Lᵖ` seminorm, `0 < p < ∞`, is additive on functions whose supports
+are almost everywhere disjoint, provided `f` is almost everywhere strongly measurable. -/
+theorem AEDisjoint.eLpNorm_add_rpow {E : Type*} [SeminormedAddCommGroup E] {f g : α → E}
+    {p : ℝ≥0∞} (h : AEDisjoint μ (Function.support f) (Function.support g)) (hp0 : p ≠ 0)
+    (hp : p ≠ ∞) (hf : AEStronglyMeasurable f μ) :
+    eLpNorm (f + g) p μ ^ p.toReal = eLpNorm f p μ ^ p.toReal + eLpNorm g p μ ^ p.toReal := by
+  have hP : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+  by_cases hg : AEStronglyMeasurable g μ
+  swap
+  · -- Both sides are infinite: `f + g` is not a.e. strongly measurable either.
+    have hfg : ¬AEStronglyMeasurable (f + g) μ := fun hfg ↦ hg <| by simpa using hfg.sub hf
+    simp [eLpNorm_of_not_aestronglyMeasurable hg, eLpNorm_of_not_aestronglyMeasurable hfg,
+      ENNReal.top_rpow_of_pos hP]
+  rw [eLpNorm_eq_eLpNorm' hp0 hp (hf.add hg), eLpNorm_eq_eLpNorm' hp0 hp hf,
+    eLpNorm_eq_eLpNorm' hp0 hp hg, ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' hP,
+    ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' hP, ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' hP,
+    ← lintegral_add_left' (hf.eNorm.pow_const _)]
   refine lintegral_congr_ae ?_
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with x hx
   by_cases hfx : f x = 0
-  · simp [hfx]
-  · simp [Function.notMem_support.1 fun hgx ↦ hx ⟨Function.mem_support.2 hfx, hgx⟩]
+  · simp [hfx, ENNReal.zero_rpow_of_pos hP]
+  · simp [Function.notMem_support.1 fun hgx ↦ hx ⟨Function.mem_support.2 hfx, hgx⟩,
+      ENNReal.zero_rpow_of_pos hP]
+
+/-- The `L¹` seminorm is additive on functions whose supports are almost everywhere disjoint. -/
+theorem AEDisjoint.eLpNorm_one_add {E : Type*} [SeminormedAddCommGroup E] {f g : α → E}
+    (h : AEDisjoint μ (Function.support f) (Function.support g)) (hf : AEStronglyMeasurable f μ) :
+    eLpNorm (f + g) 1 μ = eLpNorm f 1 μ + eLpNorm g 1 μ := by
+  simpa using h.eLpNorm_add_rpow one_ne_zero ENNReal.one_ne_top hf
 
 /-- The `L¹` seminorm is additive on functions with disjoint supports. -/
 theorem _root_.Disjoint.eLpNorm_one_add {E : Type*} [SeminormedAddCommGroup E] {f g : α → E}
-    (h : Disjoint (Function.support f) (Function.support g)) (hf : AEStronglyMeasurable f μ)
-    (hg : AEStronglyMeasurable g μ) : eLpNorm (f + g) 1 μ = eLpNorm f 1 μ + eLpNorm g 1 μ :=
-  h.aedisjoint.eLpNorm_one_add hf hg
+    (h : Disjoint (Function.support f) (Function.support g)) (hf : AEStronglyMeasurable f μ) :
+    eLpNorm (f + g) 1 μ = eLpNorm f 1 μ + eLpNorm g 1 μ :=
+  h.aedisjoint.eLpNorm_one_add hf
 
 end MeasureTheory

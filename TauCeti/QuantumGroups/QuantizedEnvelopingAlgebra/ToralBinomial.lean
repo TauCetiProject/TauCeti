@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
-public import TauCeti.Algebra.Polynomial.Laurent.Basic
-
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial.Polynomial
 
 /-!
 # Toral binomials of the quantized enveloping algebra
@@ -21,15 +18,14 @@ For a parameter `u` in a field `K`, an integer `c` and `m : ℕ`, the toral bino
 
 This file defines it in `TauCeti.QuantizedEnvelopingAlgebra D q` as the value at the unit `K_y` of
 the Laurent polynomial `TauCeti.toralBinomialPolynomial u c m` in `K[T;T⁻¹]` given by the same
-product with `T` in place of `K_y`. Two families enter the integral form: the simple-coroot
-binomials `[Kᵢ; 0 choose m]` in the parameter `qᵢ = q^(dᵢ)`, with `Kᵢ = K_(dᵢhᵢ)`
-(`simpleToralBinomial`), and the full-lattice binomials `[K_y; c choose m]` in the parameter `q`
-itself, for every `y ∈ Y` and `c ∈ ℤ` (`toralBinomial D q q y c m`).
+product with `T` in place of `K_y`, defined in `ToralBinomial/Polynomial.lean`. Two families
+enter the integral form: the simple-coroot binomials `[Kᵢ; 0 choose m]` in the parameter
+`qᵢ = q^(dᵢ)`, with `Kᵢ = K_(dᵢhᵢ)` (`simpleToralBinomial`), and the full-lattice binomials
+`[K_y; c choose m]` in the parameter `q` itself, for every `y ∈ Y` and `c ∈ ℤ`
+(`toralBinomial D q q y c m`).
 
 ## Main definitions
 
-* `TauCeti.toralBinomialPolynomial u c m`: the Laurent polynomial
-  `∏_{s=1}^m (u^(c-s+1) T - u^(-c+s-1) T⁻¹) / (u^s - u^(-s))`.
 * `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial D q u y c m`: its value at `T = K_y`.
 * `TauCeti.QuantizedEnvelopingAlgebra.simpleToralBinomial D q i m`: `[Kᵢ; 0 choose m]` in `qᵢ`.
 
@@ -60,104 +56,6 @@ public section
 open Finset LaurentPolynomial
 
 namespace TauCeti
-
-section Polynomial
-
-variable {K : Type*} [Field K]
-
-/-- The Laurent polynomial
-`∏_{s=1}^m (u^(c-s+1) T - u^(-c+s-1) T⁻¹) / (u^s - u^(-s))` in `K[T;T⁻¹]`, written with the index
-`s + 1` for `s ∈ range m`. Its value at a unit `K_y` is the toral binomial `[K_y; c choose m]_u`. -/
-noncomputable def toralBinomialPolynomial (u : K) (c : ℤ) (m : ℕ) : K[T;T⁻¹] :=
-  ∏ s ∈ range m, C (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹ *
-    (C (u ^ (c - s)) * T 1 - C (u ^ ((s : ℤ) - c)) * T (-1))
-
-@[simp] theorem toralBinomialPolynomial_zero (u : K) (c : ℤ) :
-    toralBinomialPolynomial u c 0 = 1 := by
-  simp [toralBinomialPolynomial]
-
-theorem toralBinomialPolynomial_succ (u : K) (c : ℤ) (m : ℕ) :
-    toralBinomialPolynomial u c (m + 1) = toralBinomialPolynomial u c m *
-      (C (u ^ ((m : ℤ) + 1) - u ^ (-((m : ℤ) + 1)))⁻¹ *
-        (C (u ^ (c - m)) * T 1 - C (u ^ ((m : ℤ) - c)) * T (-1))) :=
-  prod_range_succ _ _
-
-/-- The toral binomial polynomial as a constant times the product of its numerators. -/
-theorem toralBinomialPolynomial_eq_C_mul_prod (u : K) (c : ℤ) (m : ℕ) :
-    toralBinomialPolynomial u c m =
-      C (∏ s ∈ range m, (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹) *
-        ∏ s ∈ range m, (C (u ^ (c - s)) * T 1 - C (u ^ ((s : ℤ) - c)) * T (-1)) := by
-  rw [toralBinomialPolynomial, prod_mul_distrib, map_prod]
-
-/-- The toral binomial polynomial vanishes as soon as one of its denominators does, by the
-convention `0⁻¹ = 0`. -/
-theorem toralBinomialPolynomial_eq_zero_of_lt {u : K} {s m : ℕ} (hs : s < m)
-    (h : u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)) = 0) (c : ℤ) :
-    toralBinomialPolynomial u c m = 0 :=
-  prod_eq_zero (mem_range.mpr hs) (by rw [h, inv_zero, map_zero, zero_mul])
-
-/-- The reflection `T ↦ T⁻¹` sends `[T; 0 choose m]` to `(-1)^m [T; m-1 choose m]`. -/
-theorem invert_toralBinomialPolynomial_zero (u : K) (m : ℕ) :
-    invert (toralBinomialPolynomial u 0 m) = (-1) ^ m * toralBinomialPolynomial u (m - 1) m := by
-  rw [toralBinomialPolynomial_eq_C_mul_prod, toralBinomialPolynomial_eq_C_mul_prod, map_mul,
-    invert_C, map_prod invert, mul_left_comm]
-  congr 1
-  have hm : (-1 : K[T;T⁻¹]) ^ m = (-1) ^ #(range m) := by rw [card_range]
-  rw [← prod_range_reflect (fun s : ℕ =>
-      C (u ^ ((m : ℤ) - 1 - s)) * T 1 - C (u ^ ((s : ℤ) - (m - 1))) * T (-1)) m, hm, ← prod_neg]
-  refine prod_congr rfl fun s hs => ?_
-  have hs := mem_range.mp hs
-  have h₁ : (m : ℤ) - 1 - ((m - 1 - s : ℕ) : ℤ) = s := by omega
-  have h₂ : ((m - 1 - s : ℕ) : ℤ) - (m - 1) = -s := by omega
-  simp only [h₁, h₂, zero_sub, sub_zero, map_sub, map_mul, invert_C, invert_T, neg_neg]
-  ring
-
-/-- The shift of the toral binomial polynomial in its integer argument:
-`[T; c+1 choose t+1] = u^(t+1) [T; c choose t+1] + u^(t-c) T⁻¹ [T; c choose t]`, provided
-`u^(t+1) ≠ u^(-(t+1))`. -/
-theorem toralBinomialPolynomial_add_one {u : K} {t : ℕ}
-    (ht : u ^ ((t : ℤ) + 1) - u ^ (-((t : ℤ) + 1)) ≠ 0) (c : ℤ) :
-    toralBinomialPolynomial u (c + 1) (t + 1) =
-      C (u ^ ((t : ℤ) + 1)) * toralBinomialPolynomial u c (t + 1) +
-        C (u ^ ((t : ℤ) - c)) * T (-1) * toralBinomialPolynomial u c t := by
-  have hu : u ≠ 0 := by
-    rintro rfl
-    exact ht (by rw [zero_zpow _ (by omega), zero_zpow _ (by omega), sub_zero])
-  set N : ℤ → ℕ → K[T;T⁻¹] := fun c s => C (u ^ (c - s)) * T 1 - C (u ^ ((s : ℤ) - c)) * T (-1)
-  have hshift : ∀ s : ℕ, N (c + 1) (s + 1) = N c s := fun s => by
-    simp only [N, Nat.cast_add_one, add_sub_add_right_eq_sub]
-  have e₁ : C (u ^ ((t : ℤ) + 1)) * C (u ^ (c - t)) = C (u ^ (c + 1)) := by
-    rw [← map_mul, ← zpow_add₀ hu]; ring_nf
-  have e₂ : C (u ^ (-((t : ℤ) + 1))) * C (u ^ ((t : ℤ) - c)) = C (u ^ (-(c + 1))) := by
-    rw [← map_mul, ← zpow_add₀ hu]; ring_nf
-  -- The one-factor relation: the new first numerator `N (c + 1) 0` is `u^(t+1)` times the old last
-  -- numerator `N c t` plus `(u^(t+1) - u^(-(t+1))) u^(t-c) T⁻¹`.
-  have hone : N (c + 1) 0 = C (u ^ ((t : ℤ) + 1)) * N c t +
-      (C (u ^ ((t : ℤ) + 1)) - C (u ^ (-((t : ℤ) + 1)))) * C (u ^ ((t : ℤ) - c)) * T (-1) := by
-    simp only [N, Nat.cast_zero, sub_zero, zero_sub]
-    linear_combination -(e₁ * T 1) + e₂ * T (-1)
-  have hinv : C (u ^ ((t : ℤ) + 1) - u ^ (-((t : ℤ) + 1)))⁻¹ *
-      (C (u ^ ((t : ℤ) + 1)) - C (u ^ (-((t : ℤ) + 1)))) = 1 := by
-    rw [← map_sub, ← map_mul, inv_mul_cancel₀ ht, map_one]
-  rw [toralBinomialPolynomial_eq_C_mul_prod, toralBinomialPolynomial_eq_C_mul_prod,
-    toralBinomialPolynomial_eq_C_mul_prod, prod_range_succ' (fun s => N (c + 1) s),
-    prod_range_succ (fun s => N c s), prod_range_succ _ t, map_mul]
-  simp only [hshift]
-  -- Multiply the one-factor relation by the common factor `C (∏ s < t, dₛ⁻¹) · ∏ s < t, N c s`.
-  linear_combination (C (∏ s ∈ range t, (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹) *
-      C (u ^ ((t : ℤ) + 1) - u ^ (-((t : ℤ) + 1)))⁻¹ * ∏ s ∈ range t, N c s) * hone +
-    (C (u ^ ((t : ℤ) - c)) * T (-1) *
-      C (∏ s ∈ range t, (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹) *
-      ∏ s ∈ range t, N c s) * hinv
-
-/-- The value of the toral binomial polynomial at a unit `a`. -/
-@[simp] theorem laurentEval_toralBinomialPolynomial (u : K) (c : ℤ) (m : ℕ) (a : Kˣ) :
-    laurentEval a (toralBinomialPolynomial u c m) =
-      ∏ s ∈ range m, (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹ *
-        (u ^ (c - s) * a - u ^ ((s : ℤ) - c) * (a : K)⁻¹) := by
-  simp [toralBinomialPolynomial, map_prod, Units.val_inv_eq_inv_val]
-
-end Polynomial
 
 namespace QuantizedEnvelopingAlgebra
 
@@ -195,8 +93,8 @@ theorem toralBinomial_succ (u : K) (y : Y) (c : ℤ) (m : ℕ) :
     toralBinomial D q u y c (m + 1) = toralBinomial D q u y c m *
       ((u ^ ((m : ℤ) + 1) - u ^ (-((m : ℤ) + 1)))⁻¹ •
         (u ^ (c - m) • k D q y - u ^ ((m : ℤ) - c) • k D q (-y))) := by
-  rw [toralBinomial_def, toralBinomialPolynomial_succ, map_mul, ← toralBinomial_def]
-  simp [Algebra.smul_def]
+  simpa [← toralBinomial_def] using
+    laurentEval_toralBinomialPolynomial_succ u c m (kUnitsHom D q (.ofAdd y))
 
 theorem toralBinomial_one (u : K) (y : Y) (c : ℤ) :
     toralBinomial D q u y c 1 = (u - u⁻¹)⁻¹ • (u ^ c • k D q y - u ^ (-c) • k D q (-y)) := by

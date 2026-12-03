@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Order.Filter.AtTopBot.Finset
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Simultaneous approximation along filters and nets
 
-Let `F k : α → X` be a family of maps into a pseudometric space, indexed by `k : κ`, with
+Let `F k : α → X k` be a family of maps into pseudometric spaces, indexed by `k : κ`, with
 targets `x k`, and let `p` be a predicate on `α`. The following are equivalent:
 
 * there is a proper filter on `α`, eventually satisfying `p`, along which every `F k` tends
@@ -32,7 +31,8 @@ open Filter Topology
 
 namespace TauCeti
 
-variable {α κ X : Type*} [PseudoMetricSpace X] {p : α → Prop} {F : κ → α → X} {x : κ → X}
+variable {α κ : Type*} {X : κ → Type*} [∀ k, PseudoMetricSpace (X k)] {p : α → Prop}
+  {F : ∀ k, α → X k} {x : ∀ k, X k}
 
 /-- Along a proper filter that eventually satisfies `p` and along which each `F k` tends to
 `x k`, finitely many of these convergences can be met simultaneously by a point satisfying
@@ -58,28 +58,24 @@ theorem exists_net_tendsto_of_forall_finset_dist_lt
   exact hi.2
 
 /-- A proper filter eventually satisfying `p` along which every `F k` tends to `x k` exists
-exactly when, for every finite set of indices and every `ε > 0`, a single point satisfying `p`
-brings each of those `F k` within `ε` of `x k`. -/
-theorem exists_neBot_tendsto_iff_forall_finset_dist_lt :
-    (∃ l : Filter α, l.NeBot ∧ (∀ᶠ e in l, p e) ∧ ∀ k, Tendsto (F k) l (𝓝 (x k))) ↔
-      ∀ s : Finset κ, ∀ ε > 0, ∃ e, p e ∧ ∀ k ∈ s, dist (F k e) (x k) < ε := by
-  refine ⟨fun ⟨l, _, hp, hF⟩ s ε hε ↦ exists_forall_mem_dist_lt_of_tendsto hp hF s hε,
-    fun h ↦ ?_⟩
-  obtain ⟨e, hep, heF⟩ := exists_net_tendsto_of_forall_finset_dist_lt h
-  classical
-  exact ⟨map e atTop, atTop_neBot.map e, eventually_map.2 (.of_forall hep),
-    fun k ↦ tendsto_map'_iff.2 (heF k)⟩
-
-/-- A proper filter eventually satisfying `p` along which every `F k` tends to `x k` exists
 exactly when there is such a net indexed by `Finset κ × ℕ`, all of whose values satisfy `p`. -/
 theorem exists_neBot_tendsto_iff_exists_net :
     (∃ l : Filter α, l.NeBot ∧ (∀ᶠ e in l, p e) ∧ ∀ k, Tendsto (F k) l (𝓝 (x k))) ↔
       ∃ e : Finset κ × ℕ → α, (∀ i, p (e i)) ∧
         ∀ k, Tendsto (fun i ↦ F k (e i)) atTop (𝓝 (x k)) := by
-  refine ⟨fun h ↦ exists_net_tendsto_of_forall_finset_dist_lt
-    (exists_neBot_tendsto_iff_forall_finset_dist_lt.1 h), fun ⟨e, hep, heF⟩ ↦ ?_⟩
+  refine ⟨fun ⟨l, _, hp, hF⟩ ↦ exists_net_tendsto_of_forall_finset_dist_lt fun s _ hε ↦
+    exists_forall_mem_dist_lt_of_tendsto hp hF s hε, fun ⟨e, hep, heF⟩ ↦ ?_⟩
   classical
   exact ⟨map e atTop, atTop_neBot.map e, eventually_map.2 (.of_forall hep),
     fun k ↦ tendsto_map'_iff.2 (heF k)⟩
+
+/-- A proper filter eventually satisfying `p` along which every `F k` tends to `x k` exists
+exactly when, for every finite set of indices and every `ε > 0`, a single point satisfying `p`
+brings each of those `F k` within `ε` of `x k`. -/
+theorem exists_neBot_tendsto_iff_forall_finset_dist_lt :
+    (∃ l : Filter α, l.NeBot ∧ (∀ᶠ e in l, p e) ∧ ∀ k, Tendsto (F k) l (𝓝 (x k))) ↔
+      ∀ s : Finset κ, ∀ ε > 0, ∃ e, p e ∧ ∀ k ∈ s, dist (F k e) (x k) < ε :=
+  ⟨fun ⟨_, _, hp, hF⟩ s _ hε ↦ exists_forall_mem_dist_lt_of_tendsto hp hF s hε,
+    fun h ↦ exists_neBot_tendsto_iff_exists_net.2 (exists_net_tendsto_of_forall_finset_dist_lt h)⟩
 
 end TauCeti

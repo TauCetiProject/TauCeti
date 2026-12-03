@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Subgraph
 
+import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.Data.Sym.Sym2
 
 /-!
@@ -24,6 +25,10 @@ This file collects general lemmas for `SimpleGraph.Subgraph` extending Mathlib's
 * `SimpleGraph.subgraphInduceEquiv`: subgraphs of the induced graph `G.induce s` are the subgraphs
   of `G` whose vertices lie in `s`, and `SimpleGraph.ncard_edgeSet_subgraphInduceEquiv`: this
   preserves their numbers of edges.
+* `SimpleGraph.Subgraph.symmDiffEdges M N`: the *edge symmetric difference* of two subgraphs,
+  whose edges are those lying in exactly one of `M` and `N`, and
+  `SimpleGraph.Subgraph.edgeSet_symmDiffEdges` and `SimpleGraph.Subgraph.spanningCoe_symmDiffEdges`:
+  its edges and its spanning graph are the symmetric differences of those of `M` and `N`.
 -/
 
 public section
@@ -55,6 +60,57 @@ theorem ncard_edgeSet_map {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
     (M : G.Subgraph) (hf : Set.InjOn f M.support) :
     (M.map f).edgeSet.ncard = M.edgeSet.ncard := by
   rw [Set.ncard_def, Set.ncard_def, encard_edgeSet_map f M hf]
+
+/-! ### The edge symmetric difference -/
+
+section symmDiffEdges
+
+open scoped symmDiff
+
+variable {G : SimpleGraph V} {M N : G.Subgraph} {v w : V}
+
+/-- The *edge symmetric difference* of two subgraphs `M` and `N` of `G`: its edges are the edges
+lying in exactly one of `M` and `N`, and its vertices are the vertices of those edges. Unlike the
+spanning subgraph `G.toSubgraph (M.spanningCoe ∆ N.spanningCoe) _`, which Mathlib's proof of
+Tutte's theorem exchanges perfect matchings with, it has no isolated vertices, so exchanging an
+alternating path in a matching that is not perfect again gives a matching. -/
+def symmDiffEdges (M N : G.Subgraph) : G.Subgraph where
+  verts := {v | ∃ w, Xor (M.Adj v w) (N.Adj v w)}
+  Adj v w := Xor (M.Adj v w) (N.Adj v w)
+  adj_sub h := (xor_def.mp h).elim (fun h ↦ h.1.adj_sub) (fun h ↦ h.1.adj_sub)
+  edge_vert h := ⟨_, h⟩
+  symm.symm _ _ h := by rwa [M.adj_comm, N.adj_comm]
+
+@[simp]
+theorem symmDiffEdges_adj : (M.symmDiffEdges N).Adj v w ↔ Xor (M.Adj v w) (N.Adj v w) :=
+  Iff.rfl
+
+@[simp]
+theorem mem_verts_symmDiffEdges :
+    v ∈ (M.symmDiffEdges N).verts ↔ ∃ w, Xor (M.Adj v w) (N.Adj v w) :=
+  Iff.rfl
+
+/-- The edge symmetric difference is commutative. -/
+theorem symmDiffEdges_comm (M N : G.Subgraph) : M.symmDiffEdges N = N.symmDiffEdges M := by
+  ext <;> simp [xor_comm]
+
+/-- The edges of the edge symmetric difference are the symmetric difference of the edge sets. -/
+@[simp]
+theorem edgeSet_symmDiffEdges (M N : G.Subgraph) :
+    (M.symmDiffEdges N).edgeSet = M.edgeSet ∆ N.edgeSet := by
+  ext e
+  induction e using Sym2.ind
+  simp [Set.mem_symmDiff, xor_def]
+
+/-- As a spanning graph, the edge symmetric difference is the symmetric difference of the spanning
+graphs. -/
+@[simp]
+theorem spanningCoe_symmDiffEdges (M N : G.Subgraph) :
+    (M.symmDiffEdges N).spanningCoe = M.spanningCoe ∆ N.spanningCoe := by
+  ext
+  simp
+
+end symmDiffEdges
 
 end SimpleGraph.Subgraph
 
