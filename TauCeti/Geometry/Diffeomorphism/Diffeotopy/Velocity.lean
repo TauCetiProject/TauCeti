@@ -143,7 +143,13 @@ theorem velocity_eq_zero_of_forall_apply_eq (hn : 1 ≤ n) {x : M} (h : ∀ s, �
   rw [velocity_def, Φ.symm_apply_eq_self_iff.2 (h t)]
   refine (mfderiv_prod_eq_add_apply (Φ.contMDiff_cylinderMap.mdifferentiableAt
     (zero_lt_one.trans_le (by exact_mod_cast hn)).ne')).trans ?_
+  -- The spatial component of the tangent vector `(0, ∂ₜ)` is zero, so its summand vanishes by
+  -- `map_zero`. As in `velocity_eq_eulerianField`, the product tangent space is a type synonym
+  -- which `rw [map_zero]` cannot see through, so the summand is dropped by `congrArg`.
   refine ((congrArg (· + _) (map_zero _)).trans (zero_add _)).trans ?_
+  -- Only the time derivative of the trajectory `s ↦ φ_s x` remains, and it is constant. The zero
+  -- map applied to `∂ₜ` is `0` by definition; `zero_apply` does not apply, since the codomain
+  -- `TangentSpace J (φ_t x)` is only a type synonym of `TangentSpace J x` after rewriting.
   rw [htraj, mfderiv_const]
   rfl
 

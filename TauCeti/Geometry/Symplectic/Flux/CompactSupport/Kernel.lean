@@ -101,7 +101,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 `u ∈ ℝ`, be a smooth family of diffeomorphisms, with smooth inverses, all preserving a closed
 two-form `σ` and all equal to the identity outside a compact set `K`. At every time `u`, the
 contraction `ι_(X_u) σ` of the Eulerian velocity field `X_u` with `σ` is a compactly supported
-closed one-form, supported in `K`. -/
+closed one-form. -/
 theorem interiorₗ_mem_compactlySupportedClosedForms_of_eulerianField {σ : SmoothTwoForm I M}
     (hσ : σ.IsClosed) {φ : ℝ → M ≃ M}
     (hφ : ContMDiff (𝓘(ℝ, ℝ).prod I) I ∞ (fun p : ℝ × M ↦ φ p.1 p.2))
@@ -186,8 +186,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 finite-dimensional manifold `M`, let `φ_t` be a diffeotopy preserving a two-form `σ` at every
 time and equal to the identity outside a compact set. If at every time `t` its velocity field is
 the Hamiltonian vector field of a smooth compactly supported function, then `φ₁` lies in
-`Ham_c(M, σ)`: these functions vanish outside one compact set, and they assemble into one
-Hamiltonian of `φ_t` vanishing outside it. -/
+`Ham_c(M, σ)`. -/
 theorem Diffeotopy.final_mem_compactHamiltonianGroup_of_forall_hasCompactSupport
     {σ : SmoothTwoForm I M} {Φ : Diffeotopy I ∞ M} {K : Set M} (hK : IsCompact K)
     (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ)
