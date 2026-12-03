@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Strip.Bilinear
+public import TauCeti.Analysis.Sobolev.Strip.W1p
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.MeasureTheory.Function.Lp.Norm
