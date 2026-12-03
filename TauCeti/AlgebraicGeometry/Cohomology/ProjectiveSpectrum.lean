@@ -10,7 +10,10 @@ public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Affine
 public import TauCeti.AlgebraicGeometry.Cohomology.OpenImmersion
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Proper
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import Mathlib.AlgebraicGeometry.Modules.Tilde
+import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.FiniteSet
 
 /-!
 # Cohomological bounds from finite homogeneous covers of Proj
@@ -23,10 +26,17 @@ affine scheme, in particular `Proj.toSpecZero 𝒜`.
 These are the finite affine-cover bounds used for the high-degree part of projective-space
 cohomology. No generation-in-degree-one or Noetherian hypothesis on the graded ring is needed.
 
+A Noetherian scheme of dimension below `q` that is affine over a projective spectrum is covered
+by `q` such affine opens, so its quasi-coherent cohomology vanishes in degree `q`. In particular
+this is Grothendieck's vanishing theorem for schemes projective over a Noetherian ring, over any
+field, finite or not: a projective scheme of dimension `d` has no quasi-coherent cohomology above
+degree `d`, whatever the dimension of the ambient projective space.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Exercise III.4.8.
 * The Stacks Project, Lemma 30.4.2 (tag 01XD).
+* The Stacks Project, Proposition 20.20.7 (tag 02UZ), Grothendieck vanishing.
 -/
 
 public section
@@ -84,4 +94,40 @@ theorem isZero_higherDirectImage_of_card_le_of_isAffineHom_to_proj
   simpa only [Scheme.Opens.opensRange_ι] using
     e.addCommGroupIsoToAddEquiv.toEquiv.subsingleton
 
+/-- **Grothendieck vanishing for schemes affine over a projective spectrum.** On a Noetherian
+scheme of dimension below `q` with an affine morphism to a projective spectrum, quasi-coherent
+cohomology vanishes in degree `q`. -/
+@[stacks 02UZ "for schemes affine over a projective spectrum, by a cover with `q` affine opens"]
+theorem subsingleton_cohomology_of_topologicalKrullDim_lt_of_isAffineHom_to_proj
+    {X : Scheme.{u}} [TopologicalSpace.NoetherianSpace X] (f : X ⟶ Proj 𝒜) [IsAffineHom f]
+    (F : X.Modules) [F.IsQuasicoherent] {q : ℕ} (hq : topologicalKrullDim X < q) :
+    Subsingleton (Cohomology F q) := by
+  obtain ⟨a, ha, hcov⟩ := f.exists_iSup_preimage_basicOpen_eq_top_of_topologicalKrullDim_lt hq
+  rcases Nat.eq_zero_or_pos q with rfl | hq0
+  · -- In degree zero the cover is empty, so `X` is empty.
+    have : IsEmpty X := ⟨fun x ↦ by simpa using hcov.ge (Set.mem_univ x)⟩
+    exact Modules.subsingleton_cohomology_of_isEmpty F 0
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated f
+  refine Modules.subsingleton_cohomology_of_isAffineOpen_of_card_le F (s := Finset.univ)
+    ⟨⟨0, hq0⟩, Finset.mem_univ _⟩ (fun j ↦ f ⁻¹ᵁ Proj.basicOpen 𝒜 (a j)) (fun j _ ↦ ?_)
+    (by simpa [Finset.sup_eq_iSup] using hcov) q (by simp)
+  obtain ⟨m, hm, hai⟩ := ha j
+  exact (Proj.isAffineOpen_basicOpen 𝒜 _ hai hm).preimage f
+
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+/-- **Grothendieck vanishing on projective schemes.** If `X` is projective over a Noetherian ring
+`R` and has dimension below `q`, every quasi-coherent sheaf on `X` has vanishing cohomology in
+degree `q`. -/
+@[stacks 02UZ "for schemes projective over a Noetherian ring"]
+theorem subsingleton_cohomology_of_topologicalKrullDim_lt (R : Type u) [CommRing R]
+    [IsNoetherianRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] [X.IsProjectiveOver R]
+    (F : X.Modules) [F.IsQuasicoherent] {q : ℕ} (hq : topologicalKrullDim X < q) :
+    Subsingleton (Cohomology F q) := by
+  obtain ⟨M, _, _, _, f, _, -⟩ := IsProjectiveOver.exists_isClosedImmersion (R := R) (X := X)
+  have := TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType (X ↘ Spec (.of R))
+  exact f.subsingleton_cohomology_of_topologicalKrullDim_lt_of_isAffineHom_to_proj F hq
+
+end AlgebraicGeometry.Scheme.Modules

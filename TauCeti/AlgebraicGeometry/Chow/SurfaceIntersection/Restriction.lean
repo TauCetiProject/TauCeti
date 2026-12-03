@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.IdealSheaf
 import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpectrum
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 
@@ -22,8 +23,10 @@ is integral of dimension at most one.
 
 The comparison uses the twisted ideal sequence
 `0 → L ⊗ I → L → i_* (L|D) → 0`. Its Euler characteristics are truncated at degree
-three on `X` and degree two on `D`. The vanishing of `H²(D, L|D)` makes the
-connecting map cut off by the degree-three truncation zero.
+`n + 1` on `X` and degree `n` on `D`, for any `n` above the dimension of `D`. Grothendieck
+vanishing `Hⁿ(D, L|D) = 0` on the projective scheme `D` makes the connecting map cut off by
+the truncation zero, so `χ(L) - χ(L ⊗ I) = χ(D, L|D)` for every effective Cartier divisor,
+reduced or not (`IsEffectiveCartier.eulerCharBelow_sub_eulerCharBelow_mul_mk`).
 
 ## References
 
@@ -41,30 +44,49 @@ universe u
 
 noncomputable section
 
-namespace TauCeti.AlgebraicGeometry.Chow
+namespace AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier
+
+open TauCeti.AlgebraicGeometry
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-  [X.IsProjectiveOver k] (I : X.IdealSheafData) (hI : I.IsEffectiveCartier)
+  [X.IsProjectiveOver k] {I : X.IdealSheafData}
 
-private lemma classEulerCharBelow_sub_mul_mk (a : LineBundleClass X)
-    (hvan : ∀ L : InvertibleSheaf X, Subsingleton (Scheme.Modules.Cohomology
-      ((InvertibleSheaf.pullback I.subschemeι).obj L).obj 2)) :
-    LineBundleClass.eulerCharBelow k a 3 -
-        LineBundleClass.eulerCharBelow k (a * LineBundleClass.mk hI.toInvertibleSheaf) 3 =
-      LineBundleClass.eulerCharBelow k (LineBundleClass.pullback I.subschemeι a) 2 := by
+/-- **Euler characteristics along an effective Cartier divisor.** For an effective Cartier divisor
+`D = V(I)` on a projective scheme over a field and a line-bundle class `a`, the Euler
+characteristics of `a` and of its twist `a(-D) = a ⊗ I` differ by the Euler characteristic of the
+restriction of `a` to `D`. The truncation degree `n` on `D` exceeds the dimension of `D`, so the
+connecting map out of `Hⁿ(D, a|_D) = 0` cut off by the truncation is zero; `D` need not be
+reduced or irreducible. -/
+theorem eulerCharBelow_sub_eulerCharBelow_mul_mk (hI : I.IsEffectiveCartier) {n : ℕ}
+    (hdim : topologicalKrullDim I.subscheme < n) (a : LineBundleClass X) :
+    LineBundleClass.eulerCharBelow k a (n + 1) -
+        LineBundleClass.eulerCharBelow k (a * LineBundleClass.mk hI.toInvertibleSheaf) (n + 1) =
+      LineBundleClass.eulerCharBelow k (LineBundleClass.pullback I.subschemeι a) n := by
+  have : I.subscheme.IsProjectiveOver k :=
+    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
   let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
   let e := InvertibleSheaf.tensorProductObjIso L hI.toInvertibleSheaf ≪≫
     whiskerLeftIso L.obj (eqToIso hI.toInvertibleSheaf_obj)
-  have h := I.eulerCharBelow_sub_tensor_sheaf k E 2
+  -- Grothendieck vanishing on the projective scheme `D` kills the top truncated term.
+  have hvan := Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_lt k
+    ((InvertibleSheaf.pullback I.subschemeι).obj L).obj hdim
+  have h := I.eulerCharBelow_sub_tensor_sheaf k E n
     (fun i _ _ ↦ (finiteDimensional_cohomology_congr k e i).mp inferInstance)
     (fun _ _ ↦ inferInstance)
-    (by simpa only [E, InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] using hvan L)
+    (by simpa only [E, InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] using hvan)
   rw [← LineBundleClass.mk_tensorProduct, LineBundleClass.pullback_mk,
     LineBundleClass.eulerCharBelow_mk, LineBundleClass.eulerCharBelow_mk,
-    LineBundleClass.eulerCharBelow_mk, eulerCharBelow_congr k e 3]
+    LineBundleClass.eulerCharBelow_mk, eulerCharBelow_congr k e (n + 1)]
   rw [InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] at h
   exact h
+
+end AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier
+
+namespace TauCeti.AlgebraicGeometry.Chow
+
+variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  [X.IsProjectiveOver k] (I : X.IdealSheafData) (hI : I.IsEffectiveCartier)
 
 /-- The surface intersection of an effective Cartier divisor with a line-bundle class
 is the degree of the restricted class on the divisor, when the divisor is integral
@@ -78,12 +100,9 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf [IsIntegral I.subscheme
     Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr hdim
-  have hO₂ := Scheme.Modules.subsingleton_cohomology_trivial_of_topologicalKrullDim_le_one
-    k hdim 2 le_rfl
-  have hvan (L : InvertibleSheaf X) := InvertibleSheaf.subsingleton_cohomology_of_isIntegral k
-    ((InvertibleSheaf.pullback I.subschemeι).obj L) le_rfl hO₂
-  have hO := classEulerCharBelow_sub_mul_mk k I hI 1 hvan
-  have hL := classEulerCharBelow_sub_mul_mk k I hI a⁻¹ hvan
+  have hdim₂ : topologicalKrullDim I.subscheme < (2 : ℕ) := hdim.trans_lt (by decide)
+  have hO := hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k hdim₂ 1
+  have hL := hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k hdim₂ a⁻¹
   have hinv := LineBundleClass.intersectionNumber_inv_of_isIntegral k I.subschemeι a
   rw [LineBundleClass.intersectionNumber_def,
     LineBundleClass.eulerDegree_eq_eulerCharBelow_sub] at hinv
@@ -104,25 +123,5 @@ theorem classIntersectionNumber_toLineBundleClass_of_isEffective [IsIntegral X]
   simpa only [hD.mk_toInvertibleSheaf_sectionsIdealSheaf, inv_inv] using
     classIntersectionNumber_inv_mk_toInvertibleSheaf k hD.sectionsIdealSheaf
       hD.isEffectiveCartier_sectionsIdealSheaf hdim a
-
-/-- When a second effective Cartier divisor meets the integral Cartier curve properly,
-the surface pairing is the residue-degree-weighted sum of ambient local intersection lengths. -/
-theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum
-    [IsIntegral I.subscheme] (hdim : topologicalKrullDim I.subscheme ≤ 1)
-    {J : X.IdealSheafData} (hJ : J.IsEffectiveCartier)
-    (hJI : (J.comap I.subschemeι).IsEffectiveCartier) :
-    classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
-        (LineBundleClass.mk hJ.toInvertibleSheaf)⁻¹ =
-      ∑ᶠ y : I.subscheme, ((I.subscheme ↘ Spec (.of k)).residueDegree y : ℤ) *
-        (Module.length (X.presheaf.stalk (I.subschemeι y))
-          (X.presheaf.stalk (I.subschemeι y) ⧸
-            (J.stalkIdeal (I.subschemeι y) ⊔ I.stalkIdeal (I.subschemeι y)))).toNat := by
-  have : I.subscheme.IsProjectiveOver k :=
-    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
-  have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hdim
-  rw [classIntersectionNumber_inv_mk_toInvertibleSheaf k I hI hdim,
-    LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_isClosedImmersion
-      k I.subschemeι hJ hJI, I.ker_subschemeι]
 
 end TauCeti.AlgebraicGeometry.Chow
