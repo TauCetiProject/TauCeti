@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Complex.Tietze
 public import Mathlib.Topology.PartitionOfUnity
 public import TauCeti.Topology.VectorBundle.Hom
 
-import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.Topology.FiberBundle.Extension
 import TauCeti.Topology.VectorBundle.Ball
 
@@ -22,6 +21,8 @@ extension property, for instance a finite-dimensional real or complex normed spa
 defined on all of `B` (`TauCeti.exists_continuous_section_extension`). In each trivialization the
 coordinates of the section are extended by the Tietze extension theorem, and these local
 extensions are glued with a partition of unity subordinate to the trivializations.
+If the fibre norm is continuous on the total space, the extension can preserve a uniform norm
+bound on `s` (`TauCeti.exists_continuous_section_extension_norm_le`).
 
 Applied to Mathlib's Hom bundle, this extends a fibrewise continuous linear map between finite-rank
 real or complex vector bundles from a closed subset to the whole base. If the given map is
@@ -157,6 +158,37 @@ theorem exists_continuous_clm_bundle_extension_isInvertible {s : Set B} (hs : Is
 
 end Hom
 
+section BoundedSection
+
+variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  {B : Type u} [TopologicalSpace B] [NormalSpace B] [ParacompactSpace B]
+  {F : Type w} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TietzeExtension.{u, w} F]
+  {E : B → Type*} [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace 𝕜 (E x)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+
+include 𝕜 in
+/-- Over a normal paracompact base, a section continuous on a closed set `s` and bounded there
+in norm by `R` extends to a continuous section with the same bound, provided the model fibre
+has the Tietze extension property and the fibre norm is continuous on the total space. -/
+theorem exists_continuous_section_extension_norm_le {s : Set B} (hs : IsClosed s)
+    (hnorm : Continuous (fun z : TotalSpace F E ↦ ‖z.snd‖)) {σ : ∀ x, E x}
+    (hσ : ContinuousOn (fun x ↦ TotalSpace.mk' F x (σ x)) s)
+    {R : NNReal} (hR : ∀ x ∈ s, ‖σ x‖ ≤ (R : ℝ)) :
+    ∃ τ : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (τ x)) ∧
+      (∀ x ∈ s, τ x = σ x) ∧ ∀ x, ‖τ x‖ ≤ (R : ℝ) := by
+  obtain ⟨τ, hτ, hagree⟩ := exists_continuous_section_extension 𝕜 hs hσ
+  let : ∀ x, NormedSpace ℝ (E x) := fun x ↦ NormedSpace.restrictScalars ℝ 𝕜 (E x)
+  have : ∀ x, IsScalarTower ℝ 𝕜 (E x) := fun x ↦ IsScalarTower.restrictScalars ℝ 𝕜 (E x)
+  have hτnorm : Continuous fun x ↦ ‖τ x‖ := hnorm.comp hτ
+  refine ⟨fun x ↦ radialRetraction (R : ℝ) (τ x),
+    hτ.radialRetraction_totalSpace (𝕜 := 𝕜) (fun x _ ↦ hτnorm.continuousAt (x := x)) R, ?_, ?_⟩
+  · intro x hx
+    simpa only [hagree x hx] using radialRetraction_of_norm_le (hR x hx)
+  · intro x
+    exact (norm_radialRetraction R.coe_nonneg (τ x)).trans_le (min_le_right _ _)
+
+end BoundedSection
+
 section BoundedHom
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
@@ -169,9 +201,10 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
   [FiberBundle F₁ E₁] [VectorBundle 𝕜 F₁ E₁]
   [FiberBundle F₂ E₂] [VectorBundle 𝕜 F₂ E₂]
 
-/-- A continuous Hom-bundle section `ϕ` on a closed set `s` extends with the same uniform
-operator-norm bound `R` when the fibre operator norm is continuous on the total space.
-If `ϕ` is invertible on `s`, the extension is invertible on an open neighbourhood of `s`. -/
+/-- A Hom-bundle section `ϕ` that is continuous, invertible and of operator norm at most `R`
+on a closed set `s` extends to a continuous section of operator norm at most `R` everywhere
+that is invertible on an open neighbourhood of `s`, provided the model Hom space has the
+Tietze extension property and the fibre operator norm is continuous on the total space. -/
 theorem exists_continuous_clm_bundle_extension_isInvertible_norm_le {s : Set B} (hs : IsClosed s)
     (hnorm : Continuous (fun z : TotalSpace (F₁ →L[𝕜] F₂) (fun x ↦ E₁ x →L[𝕜] E₂ x) ↦ ‖z.snd‖))
     {ϕ : ∀ x, E₁ x →L[𝕜] E₂ x}
@@ -182,23 +215,9 @@ theorem exists_continuous_clm_bundle_extension_isInvertible_norm_le {s : Set B} 
       Continuous (fun x ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun y ↦ E₁ y →L[𝕜] E₂ y) x (ψ x)) ∧
       (∀ x ∈ s, ψ x = ϕ x) ∧ (∀ x, ‖ψ x‖ ≤ (R : ℝ)) ∧
       ∃ U, IsOpen U ∧ s ⊆ U ∧ ∀ x ∈ U, (ψ x).IsInvertible := by
-  obtain ⟨ψ, hψ, hagree⟩ := exists_continuous_section_extension 𝕜 hs hϕ
-  let : ∀ x, NormedSpace ℝ (E₁ x →L[𝕜] E₂ x) :=
-    fun x ↦ NormedSpace.restrictScalars ℝ 𝕜 (E₁ x →L[𝕜] E₂ x)
-  let ψR (x : B) := radialRetraction (R : ℝ) (ψ x)
-  have hscale (x : B) :
-      ψR x = algebraMap ℝ 𝕜 (min 1 ((R : ℝ) / ‖ψ x‖)) • ψ x := radialRetraction_def _ _
-  have hψR : Continuous (fun x ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂)
-      (E := fun y ↦ E₁ y →L[𝕜] E₂ y) x (ψR x)) := by
-    have hψnorm : Continuous fun x ↦ ‖ψ x‖ := hnorm.comp hψ
-    simpa only [hscale] using
-      hψ.radialRetraction_totalSpace (fun x _ ↦ hψnorm.continuousAt (x := x)) R
-  have hψRϕ (x : B) (hx : x ∈ s) : ψR x = ϕ x := by
-    simpa only [ψR, hagree x hx] using radialRetraction_of_norm_le (hR x hx)
-  have hψRnorm (x : B) : ‖ψR x‖ ≤ (R : ℝ) :=
-    (norm_radialRetraction R.coe_nonneg (ψ x)).trans_le (min_le_right _ _)
-  exact ⟨ψR, hψR, hψRϕ, hψRnorm, _, hψR.isOpen_setOf_clm_bundle_isInvertible,
-    fun x hx ↦ by simpa only [mem_ofPred_eq, hψRϕ x hx] using hinv x hx, fun _ hx ↦ hx⟩
+  obtain ⟨ψ, hψ, hagree, hψnorm⟩ := exists_continuous_section_extension_norm_le 𝕜 hs hnorm hϕ hR
+  exact ⟨ψ, hψ, hagree, hψnorm, _, hψ.isOpen_setOf_clm_bundle_isInvertible,
+    fun x hx ↦ by simpa only [mem_ofPred_eq, hagree x hx] using hinv x hx, fun _ hx ↦ hx⟩
 
 end BoundedHom
 
