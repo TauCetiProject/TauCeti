@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Probability.Distributions.CircularLaw
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 import TauCeti.Analysis.Matrix.SpectralMeasure.Hermitization
-import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.RandomMatrices.Ginibre.Frobenius
@@ -98,8 +97,7 @@ theorem ae_tendsto_eigenvalueMeasure_ginibreComplex
   · -- Singular-value laws converge to a limit whose logarithmic integral is the potential.
     refine ae_of_all _ fun z ↦ ?_
     obtain ⟨ν, -, hlog, hlim⟩ := exists_ae_tendsto_singularValueMeasure_of_hasLaw hY
-      (by simpa using integral_pow_mul_conj_pow_properComplexGaussianScalar 1 0)
-      (by simpa using integral_pow_mul_conj_pow_properComplexGaussianScalar 2 0)
+      integral_id_properComplexGaussianScalar integral_sq_properComplexGaussianScalar
       integral_norm_sq_properComplexGaussianScalar z
     filter_upwards [hlim] with ω hω
     exact ⟨ν, by simpa only [hshift] using hω, hlog⟩

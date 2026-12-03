@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Matrix.Frobenius
-import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
+import TauCeti.Probability.Moments.Variance
 import TauCeti.Probability.RandomMatrices.Ginibre.Radial
 
 /-!
@@ -17,11 +17,11 @@ import TauCeti.Probability.RandomMatrices.Ginibre.Radial
 The squared Frobenius norm of an `m × n` complex Ginibre matrix `X` is the real trace of its
 Gram matrix `X Xᴴ`, which has the gamma law of shape `m n` and rate one
 (`ProbabilityTheory.HasLaw.trace_re_gaussianGramComplex`), so its mean and variance are both
-`m n`. For square Ginibre matrices of sizes `n + 1`, Chebyshev's inequality bounds the
-probability that the squared Frobenius norm divided by the number `(n + 1) ^ 2` of entries
-deviates from one by at least `ε` by `ε⁻² (n + 1)⁻²`, which is summable in `n`. By the
-Borel–Cantelli lemma the normalized squared Frobenius norms tend to one almost surely, whatever
-the coupling between different sizes.
+`m n`. For square Ginibre matrices of sizes `n + 1`, the squared Frobenius norm divided by
+the number `(n + 1) ^ 2` of entries therefore has mean one and variance `(n + 1)⁻²`, which is
+summable in `n`. By Chebyshev's inequality and the Borel–Cantelli lemma
+(`TauCeti.Probability.ae_tendsto_sub_integral_of_summable_variance`) the normalized squared
+Frobenius norms tend to one almost surely, whatever the coupling between different sizes.
 
 In the normalization `Xₙ / √(n + 1)`, this says that the second moments
 `‖Xₙ / √(n + 1)‖² / (n + 1)` of the singular-value measures tend to one almost surely, the
@@ -59,27 +59,25 @@ theorem ae_tendsto_frobenius_norm_sq_div_sq_ginibreComplex
         RCLike.re_to_complex]
     rw [← hnorm, ← Nat.cast_add_one, sq]
     exact (hX n).mul_conjTranspose_self_ginibreComplex.trace_re_gaussianGramComplex
-  -- Chebyshev's inequality bounds each deviation probability by `ε⁻² (n + 1)⁻²`.
-  have hbound {ε : ℝ} (hε : 0 < ε) (n : ℕ) :
-      P {ω | ε ≤ dist (‖X n ω‖ ^ 2 / ((n : ℝ) + 1) ^ 2) 1} ≤
-        ENNReal.ofReal ((ε ^ 2)⁻¹ * (((n : ℝ) + 1) ^ 2)⁻¹) := by
-    have hN : (0 : ℝ) < ((n : ℝ) + 1) ^ 2 := by positivity
-    have hmem : MemLp (fun ω ↦ ‖X n ω‖ ^ 2) 2 P :=
+  have hN (n : ℕ) : (0 : ℝ) < ((n : ℝ) + 1) ^ 2 := by positivity
+  -- Divided by `N`, they have mean one and variance `N⁻¹`, which is summable.
+  have hmem (n : ℕ) : MemLp (fun ω ↦ ‖X n ω‖ ^ 2 / ((n : ℝ) + 1) ^ 2) 2 P := by
+    have hsq : MemLp (fun ω ↦ ‖X n ω‖ ^ 2) 2 P :=
       (memLp_two_iff_integrable_sq (hS n).aemeasurable.aestronglyMeasurable).2
-        ((hS n).integrable_pow_gammaMeasure hN one_pos 2)
-    refine (measure_mono fun ω hω ↦ ?_).trans
-      ((meas_ge_le_variance_div_sq hmem (mul_pos hε hN)).trans_eq ?_)
-    · rw [Set.mem_ofPred_eq, Real.dist_eq, div_sub_one hN.ne', abs_div, abs_of_pos hN,
-        le_div_iff₀ hN] at hω
-      rwa [Set.mem_ofPred_eq, (hS n).integral_gammaMeasure hN one_pos, div_one]
-    · rw [(hS n).variance_gammaMeasure hN one_pos]
-      congr 1
-      field_simp
+        ((hS n).integrable_pow_gammaMeasure (hN n) one_pos 2)
+    simpa only [div_eq_mul_inv] using hsq.mul_const (((n : ℝ) + 1) ^ 2)⁻¹
+  have hmean (n : ℕ) : ∫ ω, ‖X n ω‖ ^ 2 / ((n : ℝ) + 1) ^ 2 ∂P = 1 := by
+    rw [integral_div, (hS n).integral_gammaMeasure (hN n) one_pos, div_one, div_self (hN n).ne']
+  have hvar (n : ℕ) :
+      Var[fun ω ↦ ‖X n ω‖ ^ 2 / ((n : ℝ) + 1) ^ 2; P] = (((n : ℝ) + 1) ^ 2)⁻¹ := by
+    simp only [div_eq_mul_inv]
+    rw [variance_mul_const, (hS n).variance_gammaMeasure (hN n) one_pos]
+    field_simp
   have hsum : Summable fun n : ℕ ↦ (((n : ℝ) + 1) ^ 2)⁻¹ := by
     simpa only [Nat.cast_add_one] using
       (summable_nat_add_iff 1).2 (Real.summable_nat_pow_inv.2 one_lt_two)
-  exact TauCeti.MeasureTheory.ae_tendsto_of_tsum_dist_ge_ne_top fun ε hε ↦
-    ne_top_of_le_ne_top ((hsum.mul_left _).tsum_ofReal_ne_top)
-      (tsum_le_tsum (hbound hε))
+  filter_upwards [ae_tendsto_sub_integral_of_summable_variance hmem
+    (by simpa only [hvar] using hsum)] with ω hω
+  simpa only [hmean, sub_add_cancel, zero_add] using hω.add_const 1
 
 end TauCeti.Probability

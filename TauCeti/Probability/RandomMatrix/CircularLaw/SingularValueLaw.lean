@@ -12,7 +12,6 @@ public import TauCeti.Probability.RandomMatrices.Ginibre.ShiftedResolventLimit
 import TauCeti.Analysis.Matrix.SpectralMeasure.HermitianDilation
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
-import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.RandomMatrix.CircularLaw.LogarithmicPotential
 import TauCeti.Probability.RandomMatrix.CircularLaw.Replacement.AlmostSure
@@ -155,8 +154,8 @@ theorem exists_ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw
     exists_ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_properComplexGaussianScalar hY z
   refine ⟨ρ, hρ, ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_of_ae_tendsto hX hY hμ
     integrable_norm_sq_properComplexGaussianScalar ?_ ?_ ?_ (fun k ↦ -(z • 1)) hlim⟩
-  · simpa [hmean] using (integral_pow_mul_conj_pow_properComplexGaussianScalar 1 0).symm
-  · simpa [hsq] using (integral_pow_mul_conj_pow_properComplexGaussianScalar 2 0).symm
+  · rw [hmean, integral_id_properComplexGaussianScalar]
+  · rw [hsq, integral_sq_properComplexGaussianScalar]
   · rw [habs, integral_norm_sq_properComplexGaussianScalar]
 
 /-- Let the entries of each array be independent with a common law `μ` of mean `0`,
