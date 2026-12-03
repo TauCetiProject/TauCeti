@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Polynomial.BigOperators
-import Mathlib.Algebra.Polynomial.Eval.Subring
 
 /-!
 # Geometric root chains of polynomials
