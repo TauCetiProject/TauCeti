@@ -286,17 +286,27 @@ theorem typeABoxDifferential_typeABoxDifferential_of_act_eq_zero [CharP R 2]
 
 /-! ### Bounded type `D` structures -/
 
-/-- The operations of the matrix module along the coefficient matrix of `N`, with linear maps `L`
-applied to the coefficients, evaluate the operations of `M` on the iterates `δⁿ` of `N`. -/
-theorem matrixAct_map_coeff_apply (N : TypeDStructure d ι X)
-    (Mm : UngradedAInfinityRightModule d M) (n : ℕ) (L : Fin n → A →ₗ[R] A) (φ : X → M) (z : X) :
-    Mm.matrixAct X n (fun l => N.coeff.map (L l)) φ z =
-      ∑ x, PiTensorProduct.lift ((Mm.act n).compLinearMap L) (N.iteratedCoeff n x z) (φ x) := by
-  rw [Mm.matrixAct_apply, ← Finset.sum_filter]
+/-- Path sums of `f` along the coefficients of `N`, with maps `L` applied, evaluate `f` on `δⁿ`. -/
+theorem ungradedMatrixAct_map_coeff_apply (N : TypeDStructure d ι X) {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M)) (L : Fin n → A →ₗ[R] A)
+    (φ : X → M) (z : X) : ungradedMatrixAct X n f (fun l => N.coeff.map (L l)) φ z =
+      ∑ x, PiTensorProduct.lift (f.compLinearMap L) (N.iteratedCoeff n x z) (φ x) := by
+  rw [ungradedMatrixAct_apply, ← Finset.sum_filter]
   convert (N.sum_lift_iteratedCoeff n (fun x => (LinearMap.applyₗ (φ x)).compMultilinearMap
-    ((Mm.act n).compLinearMap L)) z).symm using 2 with x
-  · simp
-  · simp
+    (f.compLinearMap L)) z).symm using 2 with x <;> simp
+
+/-- If the iterate `δⁿ` of `N` vanishes, so do the path sums of every multilinear map `f` on every
+tuple of copies of the coefficient matrix of `N` and of its derivative. -/
+theorem ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero (N : TypeDStructure d ι X) {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M))
+    (hn : ∀ x z, N.iteratedCoeff n x z = 0) {F : Fin n → Matrix X X A}
+    (hF : ∀ l, F l = N.coeff ∨ F l = N.coeff.map d) : ungradedMatrixAct X n f F = 0 := by
+  classical
+  have hL : F = fun l => N.coeff.map ⇑(if F l = N.coeff then LinearMap.id else d) :=
+    funext fun l => by split_ifs with h; exacts [h.trans (by simp), (hF l).resolve_left h]
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  rw [hL, ungradedMatrixAct_map_coeff_apply]
+  simp [hn]
 
 /-- If the iterate `δⁿ` of `N` vanishes, so does the operation `m_{n+1}` of the matrix module on
 every tuple of copies of the coefficient matrix of `N` and of its derivative. -/
@@ -304,16 +314,7 @@ theorem matrixAct_eq_zero_of_iteratedCoeff_eq_zero (N : TypeDStructure d ι X)
     (Mm : UngradedAInfinityRightModule d M) {n : ℕ} (hn : ∀ x z, N.iteratedCoeff n x z = 0)
     {F : Fin n → Matrix X X A} (hF : ∀ l, F l = N.coeff ∨ F l = N.coeff.map d) :
     Mm.matrixAct X n F = 0 := by
-  classical
-  have hL : F = fun l => N.coeff.map ⇑(if F l = N.coeff then LinearMap.id else d) := by
-    funext l
-    split_ifs with h
-    · rw [h]
-      simp
-    · exact (hF l).resolve_left h
-  refine LinearMap.ext fun φ => funext fun z => ?_
-  rw [hL, matrixAct_map_coeff_apply]
-  simp [hn]
+  rw [Mm.matrixAct_def, N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ hn hF]
 
 /-- **The operations of a bounded type `D` structure vanish along `δ` from some arity on.** If `N`
 is bounded, there is a `K` such that `m_{n+1}(·, δ, …, δ)` of the matrix module of every `A∞`
@@ -337,8 +338,8 @@ theorem typeABoxDifferential_apply_eq_sum_lift_iteratedCoeff (N : TypeDStructure
     (by simpa only [UngradedAInfinityRightModule.matrix_act] using hK)]
   simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act]
   refine Finset.sum_congr rfl fun n _ => ?_
-  simpa [MultilinearMap.compLinearMap_id] using
-    N.matrixAct_map_coeff_apply Mm n (fun _ => LinearMap.id) φ z
+  simpa [UngradedAInfinityRightModule.matrixAct_def, MultilinearMap.compLinearMap_id] using
+    N.ungradedMatrixAct_map_coeff_apply (Mm.act n) (fun _ => LinearMap.id) φ z
 
 /-- **The box tensor differential of a bounded type `D` structure in terms of its iterates.** If
 the iterates `δⁿ` of `N` vanish for `n ≥ K`, the box tensor differential is

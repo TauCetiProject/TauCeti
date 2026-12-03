@@ -11,6 +11,7 @@ public import TauCeti.Algebra.CharP.Two
 public import TauCeti.Algebra.Homology.DG.Ungraded
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Fin.StrictMono
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.Update
@@ -634,13 +635,7 @@ theorem twistedDifferential_twistedDifferential_eq_sum [CharP R 2] {β : A} {U :
   simp only [LinearMap.sum_apply, map_sum]
   -- `∂^β ∘ ∂^β` is the sum of the composite terms of all lengths at most `2 K`.
   calc _ = ∑ i ∈ range K, ∑ j ∈ range K, f i j := rfl
-    _ = ∑ i ∈ range (2 * K + 1), ∑ j ∈ range (2 * K + 1 - i), f i j := by
-        rw [← sum_subset (range_subset_range.mpr (by omega : K ≤ 2 * K + 1)) fun i _ hi =>
-          sum_eq_zero fun j _ => hfi i j (by simpa using hi)]
-        refine sum_congr rfl fun i hi => ?_
-        exact sum_subset (range_subset_range.mpr (by simp at hi; omega)) fun j _ hj =>
-          hfj i j (by simpa using hj)
-    _ = _ := by rw [← sum_range_diag_flip, hrel]
+    _ = _ := by rw [← sum_range_triangle_two_mul_add_one K f hfi hfj, hrel]
 
 /-- **The twisted differential squares to zero.** Let `β` be a Maurer–Cartan element,
 `d β + β * β = 0`, over a ring of characteristic two, and suppose that `m_{n+1}` vanishes for

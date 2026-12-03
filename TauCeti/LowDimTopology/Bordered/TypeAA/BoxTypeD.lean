@@ -56,9 +56,13 @@ modules) is not treated here.
 
 ## Main results
 
-* `TauCeti.TypeDStructure.typeAABoxAct_apply_eq_sum` and
-  `TauCeti.TypeDStructure.typeAABoxAct_apply_eq_sum_of_act_eq_zero`: the operations of `M ⊠ N` as
-  finite sums over paths of generators.
+* `TauCeti.TypeDStructure.typeAABoxAct_apply_eq_sum`,
+  `TauCeti.TypeDStructure.typeAABoxAct_apply_eq_sum_of_act_eq_zero` and
+  `TauCeti.TypeDStructure.typeAABoxAct_apply_eq_sum_of_iteratedCoeff_eq_zero`: the operations of
+  `M ⊠ N` as finite sums over paths of generators, in general and under each boundedness
+  hypothesis.
+* `TauCeti.TypeDStructure.IsBounded.exists_bimoduleMatrixAct_eq_zero`: for a bounded type `D`
+  structure, the operations of every matrix bimodule vanish along `δ` from some arity on.
 * `TauCeti.TypeDStructure.typeAABoxModule_act`: the operations of the module over `Bᵐᵒᵖ`.
 * `TauCeti.TypeDStructure.typeAABoxAct_zero` and `TauCeti.TypeDStructure.typeAABoxModule_act_zero`:
   the operation `m₁` of `M ⊠ N` is the box tensor differential of the underlying right module.
@@ -126,34 +130,35 @@ theorem typeAABoxAct_apply_eq_sum_of_act_eq_zero (N : TypeDStructure dA ι X)
         Mm.act i n b (fun l => N.coeff (x l.castSucc) (x l.succ)) (φ (x 0))
       else 0 :=
   N.typeAABoxAct_apply_eq_sum Mm (fun n hn b' => by
-    rw [Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn)]
-    rfl) b φ z
+    rw [Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn), zero_apply, zero_apply]) b φ z
 
-/-- If the iterate `δⁿ` of `N` vanishes, so does the operation `m_{i,1,n}` of the matrix bimodule
-on every tuple of copies of the coefficient matrix of `N` and of its derivative. -/
-private theorem bimoduleMatrixAct_eq_zero_of_iteratedCoeff_eq_zero (N : TypeDStructure dA ι X)
-    (Mm : UngradedAInfinityBimodule dB dA M) {i n : ℕ} (hn : ∀ x z, N.iteratedCoeff n x z = 0)
-    (b : Fin i → B) {F : Fin n → Matrix X X A} (hF : ∀ l, F l = N.coeff ∨ F l = N.coeff.map dA) :
-    Mm.matrixAct X i n b F = 0 := by
-  classical
-  -- Each entry of `F` is the image of the coefficient matrix under `id` or `dA`.
-  set L : Fin n → A →ₗ[R] A := fun l => if F l = N.coeff then LinearMap.id else dA
-  have hL : F = fun l => N.coeff.map (L l) := by
-    funext l
-    simp only [L]
-    split_ifs with h
-    · rw [h]
-      simp
-    · exact (hF l).resolve_left h
-  refine LinearMap.ext fun φ => funext fun z => ?_
-  calc Mm.matrixAct X i n b F φ z = ∑ x, PiTensorProduct.lift ((Mm.act i n b).compLinearMap L)
-        (N.iteratedCoeff n x z) (φ x) := by
-        rw [hL, UngradedAInfinityBimodule.matrixAct_apply, ← Finset.sum_filter]
-        convert (N.sum_lift_iteratedCoeff n (fun x => (LinearMap.applyₗ (φ x)).compMultilinearMap
-          ((Mm.act i n b).compLinearMap L)) z).symm using 2 with x
-        · simp
-        · simp
-    _ = 0 := by simp [hn]
+/-- **The operations of `M ⊠ N` for a bounded type `D` structure, as sums over paths.** If the
+iterates `δⁿ` of `N` vanish for `n ≥ K`, as they do from some `K` on when `N` is bounded
+(`TauCeti.TypeDStructure.isBounded_iff`), the `z`-component of `m_{i+1}(b, φ)` is the sum, over
+the paths `x₀ → ⋯ → xₙ = z` of length `n < K`, of `m_{i,1,n}(b, φ x₀, δ x₀ x₁, …, δ xₙ₋₁ xₙ)`. -/
+theorem typeAABoxAct_apply_eq_sum_of_iteratedCoeff_eq_zero (N : TypeDStructure dA ι X)
+    (Mm : UngradedAInfinityBimodule dB dA M) {i K : ℕ}
+    (hK : ∀ n, K ≤ n → ∀ x z, N.iteratedCoeff n x z = 0) (b : Fin i → B) (φ : X → M) (z : X) :
+    N.typeAABoxAct Mm i b φ z = ∑ n ∈ range K, ∑ x : Fin (n + 1) → X,
+      if x (Fin.last n) = z then
+        Mm.act i n b (fun l => N.coeff (x l.castSucc) (x l.succ)) (φ (x 0))
+      else 0 :=
+  N.typeAABoxAct_apply_eq_sum Mm (fun n hn b' => by
+    rw [UngradedAInfinityBimodule.matrixAct_apply_eq,
+      N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ (hK n hn) fun _ => Or.inl rfl]) b φ z
+
+/-- **The operations of a bounded type `D` structure vanish along `δ` from some arity on.** If `N`
+is bounded, there is a `K` such that `m_{i,1,n}(b, ·, δ, …, δ)` of the matrix bimodule of every
+`A∞` bimodule vanishes for `n ≥ K`. -/
+theorem IsBounded.exists_bimoduleMatrixAct_eq_zero {N : TypeDStructure dA ι X}
+    (hN : N.IsBounded) :
+    ∃ K, ∀ {B M : Type*} [Ring B] [Algebra R B] [AddCommGroup M] [Module R M] {dB : B →ₗ[R] B}
+      (Mm : UngradedAInfinityBimodule dB dA M) (i n : ℕ), K ≤ n → ∀ b : Fin i → B,
+        (Mm.matrixAct X i n b fun _ => N.coeff) = 0 := by
+  obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
+  exact ⟨K, fun Mm i n hn b => by
+    rw [UngradedAInfinityBimodule.matrixAct_apply_eq,
+      N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ (hK n hn) fun _ => Or.inl rfl]⟩
 
 /-- Under either boundedness hypothesis, the operations of the matrix bimodule vanish for all large
 numbers of right inputs, on the tuples of copies of the coefficient matrix of `N` and of its
@@ -167,12 +172,12 @@ private theorem exists_matrixAct_eq_zero (N : TypeDStructure dA ι X)
   rcases h with hN | hM
   · obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
     exact ⟨K, fun n hn b F hF => by
-      rw [UngradedAInfinityBimodule.matrix_act]
-      exact N.bimoduleMatrixAct_eq_zero_of_iteratedCoeff_eq_zero Mm (hK n hn) b hF⟩
+      rw [UngradedAInfinityBimodule.matrix_act, UngradedAInfinityBimodule.matrixAct_apply_eq]
+      exact N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ (hK n hn) hF⟩
   · obtain ⟨K, hK⟩ := hM i
     exact ⟨K, fun n hn b F _ => by
-      rw [UngradedAInfinityBimodule.matrix_act, Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn)]
-      rfl⟩
+      rw [UngradedAInfinityBimodule.matrix_act, Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn),
+        zero_apply, zero_apply]⟩
 
 /-- **The box tensor product of a type `AA` bimodule with a type `D` structure.** Let `M` be a
 type `AA` bimodule `_B M_A` and `N` a type `D` structure over `A`, and suppose that `N` is bounded
@@ -200,19 +205,23 @@ theorem typeAABoxModule_act (N : TypeDStructure dA ι X) (Mm : UngradedAInfinity
 /-- **Forgetting the left action.** The operation `m₁` of `M ⊠ N`, with no left input, is the box
 tensor differential of the underlying right module of `M` with `N`. No boundedness is needed: the
 two sides are the same sum, finite or not. -/
+@[simp]
 theorem typeAABoxAct_zero (N : TypeDStructure dA ι X) (Mm : UngradedAInfinityBimodule dB dA M)
     (b : Fin 0 → B) : N.typeAABoxAct Mm 0 b = N.typeABoxDifferential Mm.toRightModule := by
-  set e := (MultilinearMap.constLinearEquivOfIsEmpty R (RingHom.id R) (fun _ : Fin 0 => B)
-    ((X → M) →ₗ[R] X → M)).toAddEquiv
+  set e := MultilinearMap.constLinearEquivOfIsEmpty R (RingHom.id R) (fun _ : Fin 0 => B)
+    ((X → M) →ₗ[R] X → M)
   have h (n : ℕ) : ungradedBimoduleLeftFamily (Mm.matrix X).act n (fun _ => N.coeff) 0 =
       e ((Mm.toRightModule.matrix X).act n fun _ => N.coeff) :=
     MultilinearMap.ext fun b' => by
-      rw [ungradedBimoduleLeftFamily_apply, UngradedAInfinityBimodule.matrix_act,
-        UngradedAInfinityBimodule.matrixAct_zero_left, UngradedAInfinityRightModule.matrix_act]
-      rfl
+      simp only [e, ungradedBimoduleLeftFamily_apply, UngradedAInfinityBimodule.matrix_act,
+        UngradedAInfinityBimodule.matrixAct_zero_left, UngradedAInfinityRightModule.matrix_act,
+        MultilinearMap.constLinearEquivOfIsEmpty_apply, MultilinearMap.constOfIsEmpty_apply,
+        Function.const_apply]
   rw [typeAABoxAct_def, UngradedAInfinityBimodule.twistedLeftAct_def, finsum_congr h,
-    ← e.map_finsum, typeABoxDifferential_def, UngradedAInfinityRightModule.twistedDifferential_def]
-  rfl
+    ← AddEquivClass.map_finsum e, typeABoxDifferential_def,
+    UngradedAInfinityRightModule.twistedDifferential_def]
+  simp only [e, MultilinearMap.constLinearEquivOfIsEmpty_apply,
+    MultilinearMap.constOfIsEmpty_apply, Function.const_apply]
 
 /-- The operation `m₁` of `M ⊠ N` over `Bᵐᵒᵖ` is the box tensor differential of the underlying
 right module of `M` with `N`. -/

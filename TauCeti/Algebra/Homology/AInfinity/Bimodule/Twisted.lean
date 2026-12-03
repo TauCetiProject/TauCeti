@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Ungraded
-import Mathlib.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Multilinear.Family
 
@@ -113,21 +113,6 @@ theorem matrixAct_apply (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X 
       else 0 := by
   rw [matrixAct_apply_eq, ungradedMatrixAct_apply]
 
-/-- **Composing operations of the matrix bimodule.** The `z`-component of
-`m_{p,1,k}(b, m_{q,1,j}(b', φ, F₁, …, Fⱼ), G₁, …, Gₖ)` is the sum over the paths
-`w₀ → ⋯ → wⱼ₊ₖ = z` of `m_{p,1,k}(b, m_{q,1,j}(b', φ w₀, F₁ w₀ w₁, …), G₁ wⱼ wⱼ₊₁, …)`. -/
-theorem matrixAct_matrixAct_apply {p q j k n : ℕ} (h : j + k = n) (b : Fin p → B)
-    (b' : Fin q → B) (G : Fin k → Matrix X X A) (F : Fin j → Matrix X X A) (φ : X → M) (z : X) :
-    Mm.matrixAct X p k b G (Mm.matrixAct X q j b' F φ) z = ∑ w : Fin (n + 1) → X,
-      if w (Fin.last n) = z then
-        Mm.act p k b (fun l => G l (w ⟨j + l, by have := l.isLt; omega⟩)
-          (w ⟨j + l + 1, by have := l.isLt; omega⟩))
-          (Mm.act q j b' (fun l => F l (w ⟨l, by have := l.isLt; omega⟩)
-            (w ⟨l + 1, by have := l.isLt; omega⟩)) (φ (w 0)))
-      else 0 := by
-  rw [matrixAct_apply_eq, matrixAct_apply_eq]
-  exact ungradedMatrixAct_ungradedMatrixAct_apply X h (Mm.act p k b) (Mm.act q j b') G F φ z
-
 /-- The composite terms of the matrix bimodule are sums over paths. -/
 private theorem stasheffComp_matrixAct (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A)
     (φ : X → M) (z : X) :
@@ -136,8 +121,8 @@ private theorem stasheffComp_matrixAct (i j : ℕ) (b : Fin i → B) (F : Fin j 
         ungradedBimoduleStasheffComp Mm.act i j b (fun l => F l (x l.castSucc) (x l.succ))
           (φ (x 0))
       else 0 := by
-  simp only [ungradedBimoduleStasheffComp_def, Finset.sum_apply]
-  rw [sum_congr rfl fun p _ => sum_congr rfl fun q _ => Mm.matrixAct_matrixAct_apply X
+  simp only [ungradedBimoduleStasheffComp_def, Finset.sum_apply, matrixAct_apply_eq]
+  rw [sum_congr rfl fun p _ => sum_congr rfl fun q _ => ungradedMatrixAct_ungradedMatrixAct_apply X
     (Nat.add_sub_of_le (Nat.lt_succ_iff.mp q.isLt)) _ _ _ _ φ z]
   simp only [ite_sum_zero]
   conv_rhs => rw [sum_comm]
@@ -290,18 +275,11 @@ private theorem sum_stasheffComp_const {i K : ℕ}
     simp [hf, hc (i - p) (by omega) q hq]
   have hfj (q r : ℕ) (hr : K ≤ r) : f q r = 0 := by
     simp [hf, hc p (by omega) r hr]
-  rw [sum_congr rfl fun N _ => hN N, sum_range_diag_flip,
+  rw [sum_congr rfl fun N _ => hN N, sum_range_triangle_two_mul_add_one K f hfi hfj,
     Mm.twistedLeftAct_apply_eq_sum β (hc (i - p) (by omega)),
     Mm.twistedLeftAct_eq_sum β (hc p (by omega)), _root_.sum_apply, LinearMap.sum_apply]
   simp only [ungradedBimoduleLeftFamily_apply, map_sum]
   rw [sum_comm]
-  calc _ = ∑ q ∈ range (2 * K + 1), ∑ r ∈ range (2 * K + 1 - q), f q r := rfl
-    _ = ∑ q ∈ range K, ∑ r ∈ range K, f q r := by
-        rw [← sum_subset (range_subset_range.mpr (by omega : K ≤ 2 * K + 1)) fun q _ hq =>
-          sum_eq_zero fun r _ => hfi q r (by simpa using hq)]
-        refine sum_congr rfl fun q hq => ?_
-        exact (sum_subset (range_subset_range.mpr (by simp at hq; omega)) fun r _ hr =>
-          hfj q r (by simpa using hr)).symm
 
 /-- The differential terms in the left inputs of the relations of `M` with right inputs
 `β, …, β`, summed over at least `K` right inputs, are those of the twisted operations, when the
@@ -462,8 +440,9 @@ noncomputable def twistedLeftModule (hβ : dA β + β * β = 0) {U : Set A} (hβ
     have hL (k : ℕ) (c' : Fin k → Bᵐᵒᵖ) :
         ((Mm.twistedLeftAct β k).compLinearMap fun _ =>
           (opLinearEquiv R (M := B)).symm.toLinearMap).domDomCongr Fin.revPerm c' =
-        Mm.twistedLeftAct β k fun l => unop (c' (Fin.rev l)) :=
-      rfl
+        Mm.twistedLeftAct β k fun l => unop (c' (Fin.rev l)) := by
+      simp only [MultilinearMap.domDomCongr_apply, MultilinearMap.compLinearMap_apply,
+        Fin.revPerm_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv_symm]
     rw [stasheffComp_op _ _ hL, stasheffDiff_op _ _ hL, stasheffMul_op _ _ hL]
     exact Mm.twistedLeftAct_stasheff β hβ hβU hdβU hU n (fun l => unop (c (Fin.rev l))) m
 
