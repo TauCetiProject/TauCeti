@@ -156,6 +156,16 @@ lemma IsEquivalence.isIso_homotopyCategoryHomMk {X : SSet.{u}} {x y : X _⦋0⦌
     (HomotopyCategory.homMk_comp_homMk he.invStruct.homInvId).trans (HomotopyCategory.homMk_id x),
     (HomotopyCategory.homMk_comp_homMk he.invStruct.invHomId).trans (HomotopyCategory.homMk_id y)⟩
 
+/-- In any simplicial set, two edges with the same underlying `1`-simplex have classes in the
+homotopy category that are isomorphisms together. -/
+lemma isIso_homotopyCategoryHomMk_iff_of_edge_eq {X : SSet.{u}} {x₀ x₁ y₀ y₁ : X _⦋0⦌}
+    {e : X.Edge x₀ x₁} {e' : X.Edge y₀ y₁} (h : e.edge = e'.edge) :
+    IsIso (HomotopyCategory.homMk e) ↔ IsIso (HomotopyCategory.homMk e') := by
+  obtain rfl : x₀ = y₀ := by rw [← e.src_eq, ← e'.src_eq, h]
+  obtain rfl : x₁ = y₁ := by rw [← e.tgt_eq, ← e'.tgt_eq, h]
+  obtain rfl : e = e' := Edge.ext h
+  rfl
+
 variable {X : SSet.{u}} [Quasicategory X] {x y : X _⦋0⦌}
 
 /-- An edge of a quasicategory is an equivalence exactly when its class in the
