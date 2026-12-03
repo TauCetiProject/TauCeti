@@ -36,37 +36,12 @@ example (X : Scheme.{u}) (K : CochainComplex X.Modules ℤ) : CochainComplex.IsK
     (((restrictFunctor (⊤ : X.Opens).ι).mapHomologicalComplex (.up ℤ)).obj K) ↔ K.IsKFlat := by
   refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
   let i : restrictFunctor (⊤ : X.Opens).ι ⋙ restrictFunctor X.topIso.inv ≅ 𝟭 X.Modules :=
-    (restrictFunctorComp X.topIso.inv (⊤ : X.Opens).ι).symm ≪≫
-      restrictFunctorCongr (by rw [← Scheme.topIso_hom, Iso.inv_hom_id]) ≪≫ restrictFunctorId
+    restrictFunctorInvCompHomIso X.topIso.symm
   exact CochainComplex.isKFlat_of_iso
     (K := ((restrictFunctor X.topIso.inv).mapHomologicalComplex _).obj
       (((restrictFunctor (⊤ : X.Opens).ι).mapHomologicalComplex _).obj K))
     ((Functor.mapHomologicalComplexCompIso i (.up ℤ) ≪≫
       Functor.mapHomologicalComplexIdIso _ _).app K)
-
-namespace TauCeti.Examples.KFlatRestriction
-
-/-- For module sheaves placed in two arbitrary degrees, the projection formula for complexes is, on
-the occupied summand, the projection formula for the two module sheaves. -/
-theorem single_extendByZeroProjectionComplexIso_hom_f {X : Scheme.{u}} (U : X.Opens)
-    (M : X.Modules) (N : U.toScheme.Modules) (p q : ℤ) :
-    let K := (single X.Modules (.up ℤ) p).obj M
-    let E := (single U.toScheme.Modules (.up ℤ) q).obj N
-    (extendByZero U).map ((restrictFunctor U.ι).map (singleObjXSelf (.up ℤ) p M).inv ⊗ₘ
-          (singleObjXSelf (.up ℤ) q N).inv) ≫
-        (extendByZero U).map (ιTensorObj
-          (((restrictFunctor U.ι).mapHomologicalComplex (.up ℤ)).obj K) E p q (p + q) rfl) ≫
-        (extendByZeroProjectionComplexIso U K E).hom.f (p + q) =
-      (extendByZeroProjectionIso U M).hom.app N ≫
-        ((singleObjXSelf (.up ℤ) p M).inv ⊗ₘ
-          (extendByZero U).map (singleObjXSelf (.up ℤ) q N).inv) ≫
-        ιTensorObj K (((extendByZero U).mapHomologicalComplex (.up ℤ)).obj E) p q (p + q) rfl := by
-  intro K E
-  have h := (extendByZeroProjectionBifunctorIso U).hom.naturality (X := (M, N))
-    (Y := (K.X p, E.X q)) ((singleObjXSelf (.up ℤ) p M).inv, (singleObjXSelf (.up ℤ) q N).inv)
-  rw [map_ι_extendByZeroProjectionComplexIso_hom_f]
-  simpa using h =≫
-    ιTensorObj K (((extendByZero U).mapHomologicalComplex (.up ℤ)).obj E) p q (p + q) rfl
 
 /-- The distinguished open `D(2)` of `Spec ℤ` is neither full nor empty. -/
 example :
@@ -102,6 +77,4 @@ example :
         ((singleObjXSelf (.up ℤ) (-3) (𝟙_ _)).inv ⊗ₘ
           (extendByZero U).map (singleObjXSelf (.up ℤ) 2 (𝟙_ _)).inv) ≫
         ιTensorObj K (((extendByZero U).mapHomologicalComplex (.up ℤ)).obj E) (-3) 2 (-1) rfl :=
-  single_extendByZeroProjectionComplexIso_hom_f _ _ _ (-3) 2
-
-end TauCeti.Examples.KFlatRestriction
+  single_extendByZeroProjectionComplexIso_hom_f _ _ _ (-3) 2 (-1) rfl

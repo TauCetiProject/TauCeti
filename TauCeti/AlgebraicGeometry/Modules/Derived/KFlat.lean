@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Derived.Tensor
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.KFlat
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.ProjectionFormula
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.ProjectionFormula
 import TauCeti.Algebra.Homology.Monoidal.KFlat.ProjectionFormula
@@ -82,6 +82,33 @@ lemma ι_extendByZeroProjectionComplexIso_inv_f (K : CochainComplex X.Modules �
           (ιTensorObj (((restrictFunctor U.ι).mapHomologicalComplex (.up ℤ)).obj K) E p q n h) := by
   rw [extendByZeroProjectionComplexIso, Functor.ι_projectionFormulaHomologicalComplexIso_inv_f,
     Iso.app_inv, extendByZeroProjectionBifunctorIso_inv_app]
+
+/-- For module sheaves `M` and `N` placed in degrees `p` and `q`, the projection formula for
+complexes is, on the summand of these degrees, the projection formula for `M` and `N`. -/
+@[reassoc]
+lemma single_extendByZeroProjectionComplexIso_hom_f (M : X.Modules) (N : U.toScheme.Modules)
+    (p q n : ℤ) (h : p + q = n) :
+    (extendByZero U).map ((restrictFunctor U.ι).map (singleObjXSelf (.up ℤ) p M).inv ⊗ₘ
+          (singleObjXSelf (.up ℤ) q N).inv) ≫
+        (extendByZero U).map (ιTensorObj (((restrictFunctor U.ι).mapHomologicalComplex (.up ℤ)).obj
+          ((single X.Modules (.up ℤ) p).obj M)) ((single U.toScheme.Modules (.up ℤ) q).obj N)
+            p q n h) ≫
+        (extendByZeroProjectionComplexIso U ((single X.Modules (.up ℤ) p).obj M)
+          ((single U.toScheme.Modules (.up ℤ) q).obj N)).hom.f n =
+      (extendByZeroProjectionIso U M).hom.app N ≫
+        ((singleObjXSelf (.up ℤ) p M).inv ⊗ₘ
+          (extendByZero U).map (singleObjXSelf (.up ℤ) q N).inv) ≫
+        ιTensorObj ((single X.Modules (.up ℤ) p).obj M)
+          (((extendByZero U).mapHomologicalComplex (.up ℤ)).obj
+            ((single U.toScheme.Modules (.up ℤ) q).obj N)) p q n h := by
+  have hnat := (extendByZeroProjectionBifunctorIso U).hom.naturality (X := (M, N))
+    (Y := (((single X.Modules (.up ℤ) p).obj M).X p,
+      ((single U.toScheme.Modules (.up ℤ) q).obj N).X q))
+    ((singleObjXSelf (.up ℤ) p M).inv, (singleObjXSelf (.up ℤ) q N).inv)
+  rw [map_ι_extendByZeroProjectionComplexIso_hom_f]
+  simpa using hnat =≫ ιTensorObj ((single X.Modules (.up ℤ) p).obj M)
+    (((extendByZero U).mapHomologicalComplex (.up ℤ)).obj
+      ((single U.toScheme.Modules (.up ℤ) q).obj N)) p q n h
 
 /-- The projection formula for complexes is natural in both complexes. -/
 @[reassoc]
