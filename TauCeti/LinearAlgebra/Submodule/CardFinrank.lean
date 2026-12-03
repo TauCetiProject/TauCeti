@@ -97,15 +97,14 @@ theorem card_submodule_le_finrank_eq_gaussianBinomial (U : Submodule K V) (k : �
     rw [LinearMap.finrank_comap_of_surjective U.mkQ_surjective, ker_mkQ]
   let e : {W' : Submodule K (V ⧸ U) // finrank K W' = k} ≃
       {W : Submodule K V // U ≤ W ∧ finrank K W = finrank K U + k} :=
-    { toFun W' := ⟨W'.val.comap U.mkQ, U.le_comap_mkQ W'.val, by rw [hcomap, W'.property, add_comm]⟩
-      invFun W := ⟨W.val.map U.mkQ, by
-        have h := hcomap (W.val.map U.mkQ)
-        rw [comap_map_mkQ, sup_eq_right.mpr W.property.left, W.property.right] at h
-        omega⟩
-      left_inv W' := Subtype.ext (map_comap_eq_of_surjective U.mkQ_surjective W'.val)
-      right_inv W := Subtype.ext (by
-        simp only
-        rw [comap_map_mkQ, sup_eq_right.mpr W.property.left]) }
+    ((comapMkQRelIso U).toEquiv.subtypeEquiv
+      (p := fun W' : Submodule K (V ⧸ U) ↦ finrank K W' = k)
+      (q := fun W : Set.Ici U ↦ finrank K W.val = finrank K U + k) fun W' ↦ by
+        -- `comapMkQRelIso U W'` is `W'.comap U.mkQ`
+        change _ ↔ finrank K (W'.comap U.mkQ) = _
+        rw [hcomap]
+        omega).trans
+      (Equiv.subtypeSubtypeEquivSubtypeInter (U ≤ ·) fun W ↦ finrank K W = finrank K U + k)
   have : Finite (V ⧸ U) := Finite.of_surjective _ U.mkQ_surjective
   rw [← Nat.card_congr e, card_submodule_finrank_eq_gaussianBinomial,
     ← finrank_quotient_add_finrank U, Nat.add_sub_cancel]

@@ -210,6 +210,7 @@ theorem minusculeDiag_mul (π π' : Kˣ) (n j : ℕ) :
   by_cases h : (i : ℕ) < j <;> simp [h]
 
 /-- `diag(π^{(j)}, 1^{(n - j)})⁻¹ = diag(π⁻¹^{(j)}, 1^{(n - j)})`. -/
+@[simp]
 theorem minusculeDiag_inv (π : Kˣ) (n j : ℕ) :
     (minusculeDiag π n j)⁻¹ = minusculeDiag π⁻¹ n j := by
   rw [minusculeDiag, minusculeDiag, ← map_inv]
@@ -218,6 +219,7 @@ theorem minusculeDiag_inv (π : Kˣ) (n j : ℕ) :
   by_cases h : (i : ℕ) < j <;> simp [h]
 
 /-- For `j ≤ n` the determinant of `η_j = diag(π^{(j)}, 1^{(n - j)})` is `π ^ j`. -/
+@[simp]
 theorem det_minusculeDiag (π : Kˣ) {n j : ℕ} (hj : j ≤ n) :
     ((minusculeDiag π n j : GL (Fin n) K) : Matrix (Fin n) (Fin n) K).det = (π : K) ^ j := by
   simp only [minusculeDiag_def, diagGL_coe, det_diagonal, apply_ite Units.val, Units.val_one]
