@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Module.Rat
 The expression `rationalSmoothing c g gc` is the additive formula used for rationalized Siegel
 units in Kazuya Kato, *p-adic Hodge theory and values of zeta functions of modular forms*,
 Astérisque 295 (2004), §§1.4–1.5, pp. 122–123.
+The lemma `rationalSmoothing_eq` gives the formula on arbitrary inputs.
 The lemmas `rationalSmoothing_add`, `rationalSmoothing_sub`, `rationalSmoothing_neg`,
 and `rationalSmoothing_smul` give its linearity laws on pairs.
 The lemmas `rationalSmoothing_zero_right` and `rationalSmoothing_zero_left` evaluate its
@@ -22,7 +23,7 @@ For equal inputs, `rationalSmoothing_self` gives the scalar `c² - 1`.
 
 public section
 
-namespace TauCeti
+namespace TauCeti.ModularForm
 
 variable {M : Type*}
 
@@ -31,48 +32,51 @@ and `gc` the class at the index multiplied by `c`. -/
 def rationalSmoothing [Sub M] [SMul ℚ M] (c : ℚ) (g gc : M) : M :=
   c ^ 2 • g - gc
 
+/-- Smoothing is the difference of the original class scaled by `c²` and the class
+at the index multiplied by `c`. -/
+theorem rationalSmoothing_eq [Sub M] [SMul ℚ M] (c : ℚ) (g gc : M) :
+    rationalSmoothing c g gc = c ^ 2 • g - gc := rationalSmoothing.eq_def ..
+
 /-- With zero as the second input, `rationalSmoothing` scales the first input by `c²`. -/
 @[simp]
 theorem rationalSmoothing_zero_right [SubNegZeroMonoid M] [SMul ℚ M] (c : ℚ) (g : M) :
     rationalSmoothing c g 0 = c ^ 2 • g := by
-  rw [rationalSmoothing.eq_def, sub_zero]
+  rw [rationalSmoothing_eq, sub_zero]
 
 /-- With zero as the first input, `rationalSmoothing` negates the second input. -/
 @[simp]
 theorem rationalSmoothing_zero_left [SubNegMonoid M] [SMulZeroClass ℚ M] (c : ℚ) (gc : M) :
     rationalSmoothing c 0 gc = -gc := by
-  rw [rationalSmoothing.eq_def, smul_zero, zero_sub]
+  rw [rationalSmoothing_eq, smul_zero, zero_sub]
 
 /-- At fixed `c`, `rationalSmoothing` sends componentwise addition of input pairs to addition. -/
 theorem rationalSmoothing_add [AddCommGroup M] [DistribSMul ℚ M] (c : ℚ) (g gc h hc : M) :
     rationalSmoothing c (g + h) (gc + hc) =
       rationalSmoothing c g gc + rationalSmoothing c h hc := by
-  rw [rationalSmoothing.eq_def, rationalSmoothing.eq_def, rationalSmoothing.eq_def]
-  simp only [smul_add, add_sub_add_comm]
+  simp only [rationalSmoothing_eq, smul_add, add_sub_add_comm]
 
 /-- At fixed `c`, `rationalSmoothing` sends componentwise subtraction of pairs to subtraction. -/
 theorem rationalSmoothing_sub [AddCommGroup M] [DistribSMul ℚ M] (c : ℚ) (g gc h hc : M) :
     rationalSmoothing c (g - h) (gc - hc) =
       rationalSmoothing c g gc - rationalSmoothing c h hc := by
-  rw [rationalSmoothing.eq_def, rationalSmoothing.eq_def, rationalSmoothing.eq_def]
-  simp only [smul_sub, sub_sub_sub_comm]
+  simp only [rationalSmoothing_eq, smul_sub, sub_sub_sub_comm]
 
 /-- Smoothing commutes with componentwise negation. -/
 theorem rationalSmoothing_neg [AddCommGroup M] [DistribSMul ℚ M] (c : ℚ) (g gc : M) :
     rationalSmoothing c (-g) (-gc) = -rationalSmoothing c g gc := by
-  rw [rationalSmoothing.eq_def, rationalSmoothing.eq_def, smul_neg, neg_sub_neg, neg_sub]
+  rw [rationalSmoothing_eq, rationalSmoothing_eq, smul_neg, neg_sub_neg, neg_sub]
 
 /-- Smoothing commutes with scaling both inputs by a rational scalar. -/
 theorem rationalSmoothing_smul [AddGroup M] [DistribSMul ℚ M] [SMulCommClass ℚ ℚ M]
     (c r : ℚ) (g gc : M) :
     rationalSmoothing c (r • g) (r • gc) = r • rationalSmoothing c g gc := by
-  rw [rationalSmoothing.eq_def, rationalSmoothing.eq_def, smul_sub, smul_comm (c ^ 2) r]
+  rw [rationalSmoothing_eq, rationalSmoothing_eq, smul_sub, smul_comm (c ^ 2) r]
 
 /-- For equal inputs, smoothing acts by the scalar `c² - 1`, so at `c = 5` the result
 is `24 • g`. -/
 @[simp]
 theorem rationalSmoothing_self [AddCommGroup M] [Module ℚ M] (c : ℚ) (g : M) :
     rationalSmoothing c g g = (c ^ 2 - 1) • g := by
-  rw [rationalSmoothing.eq_def, sub_smul, one_smul]
+  rw [rationalSmoothing_eq, sub_smul, one_smul]
 
-end TauCeti
+end TauCeti.ModularForm
