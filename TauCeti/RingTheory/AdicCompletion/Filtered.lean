@@ -40,6 +40,14 @@ The motivating example is the integral completion of a universal enveloping alge
   generated scalar ideal.
 * `Ideal.extendedIdealCompletionQuotientEquiv` identifies finite reductions when `I` is finitely
   generated, with representative equations for the equivalence and its inverse.
+* `Ideal.extendedIdealToCompletionAlgEquiv`: an `I`-adically complete algebra is its own
+  completion.
+* `Ideal.extendedIdealCompletionExtension`: an algebra map into an `I`-adically complete algebra
+  extends to the completion, with no finiteness hypothesis on `I`;
+  `Ideal.extendedIdealCompletion_algHom_ext` and `Ideal.extendedIdealCompletionExtension_unique`
+  show the extension is unique when `I` is finitely generated, the first for every `I`-adically
+  separated target. For complete targets and finitely generated `I`, existence and uniqueness
+  together also follow from `AdicCompletion.bijective_algHom_comp_of_map_bijective`.
 
 The commutative comparison is adapted from `yuma-mizuno-lean/Mei`, commit
 `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca`,
@@ -378,5 +386,115 @@ theorem extendedIdealCompletionQuotientEquiv_factor (hI : I.FG) {k l : ℕ} (h :
   rw [Ideal.Quotient.factor_mk, extendedIdealCompletionQuotientEquiv_mk,
     extendedIdealCompletionQuotientEquiv_mk]
   exact (factor_extendedIdealCompletionProjection I h x).symm
+
+/-! ### Extension of algebra maps into complete algebras -/
+
+section Extension
+
+variable {B : Type*} [Ring B] [Algebra R B]
+
+/-- The canonical map of an `I`-adically complete algebra into its extended-ideal completion is
+bijective. -/
+theorem extendedIdealToCompletionₐ_bijective [IsAdicComplete I B] :
+    Function.Bijective (I.extendedIdealToCompletionₐ B) := by
+  have h : ⇑(I.extendedIdealToCompletionₐ B) = extendedIdealCompletionEquiv I ∘ of I B :=
+    funext fun b => (extendedIdealCompletionEquiv_of I b).symm
+  rw [h]
+  exact (extendedIdealCompletionEquiv I).bijective.comp (of_bijective I B)
+
+/-- An `I`-adically complete algebra is its own extended-ideal completion. -/
+def extendedIdealToCompletionAlgEquiv [IsAdicComplete I B] :
+    B ≃ₐ[R] I.extendedIdealCompletion B :=
+  AlgEquiv.ofBijective (I.extendedIdealToCompletionₐ B) (extendedIdealToCompletionₐ_bijective I)
+
+/-- The identification of a complete algebra with its completion is the canonical map. -/
+@[simp]
+theorem extendedIdealToCompletionAlgEquiv_apply [IsAdicComplete I B] (b : B) :
+    I.extendedIdealToCompletionAlgEquiv b = I.extendedIdealToCompletionₐ B b := (rfl)
+
+/-- The extension of an algebra map `f : A → B` into an `I`-adically complete algebra to the
+extended-ideal completion of `A`: the induced map of completions, followed by the inverse of the
+identification of `B` with its own completion. -/
+def extendedIdealCompletionExtension [IsAdicComplete I B] (f : A →ₐ[R] B) :
+    I.extendedIdealCompletion A →ₐ[R] B :=
+  (I.extendedIdealToCompletionAlgEquiv (B := B)).symm.toAlgHom.comp
+    (I.extendedIdealCompletionMap f)
+
+/-- The extension of `f` agrees with `f` on the image of `A`. -/
+@[simp]
+theorem extendedIdealCompletionExtension_toCompletion [IsAdicComplete I B] (f : A →ₐ[R] B)
+    (a : A) :
+    I.extendedIdealCompletionExtension f ((I.map (algebraMap R A)).algFiltration.toCompletion a) =
+      f a := by
+  rw [extendedIdealCompletionExtension, AlgHom.comp_apply,
+    extendedIdealCompletionMap_toCompletion, AlgEquiv.coe_toAlgHom,
+    ← AlgFiltration.toCompletionₐ_apply (R := R), ← extendedIdealToCompletionAlgEquiv_apply,
+    AlgEquiv.symm_apply_apply]
+
+/-- The extension of `f` restricts to `f` along the canonical map. -/
+@[simp]
+theorem extendedIdealCompletionExtension_comp_toCompletionₐ [IsAdicComplete I B]
+    (f : A →ₐ[R] B) :
+    (I.extendedIdealCompletionExtension f).comp (I.extendedIdealToCompletionₐ A) = f :=
+  AlgHom.ext fun a => by
+    rw [AlgHom.comp_apply, extendedIdealToCompletionₐ, AlgFiltration.toCompletionₐ_apply,
+      extendedIdealCompletionExtension_toCompletion]
+
+/-- Modulo each power of the extended ideal of `B`, the extension of `f` is `f` applied to the
+corresponding finite-order projection: the extension is continuous. -/
+@[simp]
+theorem mk_extendedIdealCompletionExtension [IsAdicComplete I B] (f : A →ₐ[R] B) (k : ℕ)
+    (x : I.extendedIdealCompletion A) :
+    Ideal.Quotient.mk _ (I.extendedIdealCompletionExtension f x) =
+      Ideal.quotientMapₐ _ f (map_algebraMap_pow_le_comap I f (k + 1))
+        (extendedIdealCompletionProjection I k x) := by
+  have h : I.extendedIdealToCompletionₐ B (I.extendedIdealCompletionExtension f x) =
+      I.extendedIdealCompletionMap f x := by
+    rw [← extendedIdealToCompletionAlgEquiv_apply, extendedIdealCompletionExtension,
+      AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply]
+  rw [← extendedIdealCompletionProjection_extendedIdealCompletionMap, ← h,
+    extendedIdealToCompletionₐ, AlgFiltration.toCompletionₐ_apply,
+    extendedIdealCompletionProjection_toCompletion]
+
+/-- Over a finitely generated ideal, algebra maps from the extended-ideal completion into an
+`I`-adically separated algebra are determined by their restrictions along the canonical map.
+Finite generation makes every such algebra map continuous: the kernels of the finite-order
+projections are the powers of the extended ideal of the completion. -/
+theorem extendedIdealCompletion_algHom_ext (hI : I.FG) [IsHausdorff I B]
+    {g₁ g₂ : I.extendedIdealCompletion A →ₐ[R] B}
+    (h : g₁.comp (I.extendedIdealToCompletionₐ A) = g₂.comp (I.extendedIdealToCompletionₐ A)) :
+    g₁ = g₂ := by
+  ext x
+  rw [← sub_eq_zero]
+  refine IsHausdorff.haus' (I := I) _ fun n => SModEq.zero.mpr ?_
+  rw [pow_smul_top_eq_restrictScalars_map_pow, Submodule.restrictScalars_mem]
+  cases n with
+  | zero => rw [Submodule.pow_zero, one_eq_top]; exact Submodule.mem_top
+  | succ k =>
+    -- `x` agrees with the image of some `a : A` modulo the `(k + 1)`-st extended ideal power.
+    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (extendedIdealCompletionProjection I k x)
+    have hx : x - I.extendedIdealToCompletionₐ A a ∈
+        (I.map (algebraMap R (I.extendedIdealCompletion A))) ^ (k + 1) := by
+      rw [← ker_extendedIdealCompletionProjection I hI k, RingHom.mem_ker, map_sub,
+        extendedIdealToCompletionₐ, AlgFiltration.toCompletionₐ_apply,
+        extendedIdealCompletionProjection_toCompletion, ha, sub_self]
+    have hg : g₁ x - g₂ x =
+        g₁ (x - I.extendedIdealToCompletionₐ A a) - g₂ (x - I.extendedIdealToCompletionₐ A a) := by
+      rw [map_sub, map_sub, ← AlgHom.comp_apply, ← AlgHom.comp_apply g₂, h,
+        sub_sub_sub_cancel_right]
+    rw [hg]
+    exact sub_mem (map_algebraMap_pow_le_comap I g₁ (k + 1) hx)
+      (map_algebraMap_pow_le_comap I g₂ (k + 1) hx)
+
+/-- **Uniqueness of the extension.** Over a finitely generated ideal, an algebra map from the
+extended-ideal completion into an `I`-adically complete algebra restricts to `f` along the
+canonical map exactly when it is the extension of `f`. -/
+theorem extendedIdealCompletionExtension_unique (hI : I.FG) [IsAdicComplete I B]
+    (f : A →ₐ[R] B) (g : I.extendedIdealCompletion A →ₐ[R] B) :
+    g.comp (I.extendedIdealToCompletionₐ A) = f ↔ g = I.extendedIdealCompletionExtension f := by
+  refine ⟨fun hg => extendedIdealCompletion_algHom_ext I hI ?_, fun hg => ?_⟩ <;>
+    rw [hg, extendedIdealCompletionExtension_comp_toCompletionₐ]
+
+end Extension
 
 end Ideal
