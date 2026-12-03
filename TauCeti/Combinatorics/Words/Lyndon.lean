@@ -88,20 +88,14 @@ theorem IsLyndon.lt_of_suffix (hw : w.IsLyndon) (hv : v <:+ w) (hv₀ : v ≠ []
 theorem IsLyndon.eq_nil_of_prefix_of_suffix (hw : w.IsLyndon) (hp : v <+: w)
     (hs : v <:+ w) (hne : v ≠ w) : v = [] := by
   by_contra hv
-  -- Core and Mathlib list orders have different definitions of ≤; use their lt-or-eq lemmas.
-  have hle : v ≤ w := by
-    simpa only [List.le_iff_lt_or_eq, le_iff_lt_or_eq] using hp.le
-  exact not_lt_of_ge hle (hw.lt_of_suffix hs hv hne)
+  exact not_lt_of_ge hp.le' (hw.lt_of_suffix hs hv hne)
 
 /-- Prepending a nonempty word to a Lyndon word gives a smaller word precisely when
 the prepended word is smaller. -/
 theorem IsLyndon.append_lt_iff (hv : v.IsLyndon) (hu : u ≠ []) :
     u ++ v < v ↔ u < v := by
   constructor
-  · have hle : u ≤ u ++ v := by
-      simpa only [List.le_iff_lt_or_eq, le_iff_lt_or_eq] using
-        (le_append_left (l₁ := u) (l₂ := v))
-    exact fun h ↦ lt_of_le_of_lt hle h
+  · exact fun h ↦ lt_of_le_of_lt (prefix_append u v).le' h
   · intro h
     by_cases hp : u <+: v
     · obtain ⟨t, rfl⟩ := hp
@@ -136,9 +130,7 @@ theorem isLyndon_iff_take_lt_drop : w.IsLyndon ↔
     w ≠ [] ∧ ∀ i, 0 < i → i < w.length → w.take i < w.drop i := by
   constructor
   · refine fun hw ↦ ⟨hw.ne_nil, fun i hi hilt ↦ ?_⟩
-    have hle : w.take i ≤ w := by
-      simpa only [List.le_iff_lt_or_eq, le_iff_lt_or_eq] using (take_prefix i w).le
-    exact lt_of_le_of_lt hle (hw.lt_drop hi hilt)
+    exact lt_of_le_of_lt (take_prefix i w).le' (hw.lt_drop hi hilt)
   · rintro ⟨hw, h⟩
     obtain ⟨v, ⟨u, rfl⟩, hv, hmin⟩ := exists_isLyndon_suffix_le hw
     rcases eq_or_ne u [] with rfl | hu
