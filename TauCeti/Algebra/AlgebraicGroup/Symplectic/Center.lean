@@ -104,7 +104,8 @@ theorem rootsOfUnityScalarPoints_injective (hm : m ≠ 0) {R : Type u} [CommRing
   rw [GLSymplecticFin.coe_rootsOfUnityScalar, GLSymplecticFin.coe_rootsOfUnityScalar] at hmat
   exact Matrix.scalar_inj.mp hmat
 
-/-- In positive rank every abstractly central symplectic point is a unique scalar square root of one. -/
+/-- In positive rank every abstractly central symplectic point is a unique scalar square root of
+one. -/
 theorem mem_center_iff_existsUnique_rootsOfUnityScalarPoints
     (hm : m ≠ 0) {R : Type u} [CommRing R]
     {A : Type v} [CommRing A] [Algebra R A]
@@ -130,7 +131,8 @@ theorem mem_center_iff_existsUnique_rootsOfUnityScalarPoints
     exact HopfAlgebra.center_le_center (HopfAlgebra.mem_center.mpr
       (isCentralPoint_rootsOfUnityScalarPoints m f))
 
-/-- Over any coefficient algebra, a central symplectic point of positive rank is universally central. -/
+/-- Over any coefficient algebra, a central symplectic point of positive rank is universally
+central. -/
 theorem isCentralPoint_iff_mem_center (hm : m ≠ 0) {R : Type u} [CommRing R]
     {A : Type v} [CommRing A] [Algebra R A] (g : WithConv (coordinateHopfAlgebra R m →ₐ[R] A)) :
     HopfAlgebra.IsCentralPoint g ↔ g ∈ Subgroup.center _ := by
@@ -145,7 +147,8 @@ theorem isCentralPoint_iff_existsUnique_rootsOfUnityScalarPoints
     {A : Type v} [CommRing A] [Algebra R A]
     (g : WithConv (coordinateHopfAlgebra R m →ₐ[R] A)) :
     HopfAlgebra.IsCentralPoint g ↔ ∃! f, rootsOfUnityScalarPoints m f = g :=
-  (isCentralPoint_iff_mem_center hm g).trans (mem_center_iff_existsUnique_rootsOfUnityScalarPoints hm g)
+  (isCentralPoint_iff_mem_center hm g).trans
+    (mem_center_iff_existsUnique_rootsOfUnityScalarPoints hm g)
 
 variable {R : Type u} [CommRing R]
 

@@ -30,12 +30,14 @@ open FiniteTypeCommHopfAlgCat (iteratedTensorProduct finiteProductPointsMulEquiv
   finiteProductPointsMulEquiv_apply includeFactor pointsFunctor)
 
 /-- The actual affine coordinate Hopf algebra of the family of symplectic groups. -/
-noncomputable abbrev coordinateHopfAlgebra (R : Type u) [CommRing R] {ι : Type*} [Finite ι] (m : ι → ℕ) :=
+noncomputable abbrev coordinateHopfAlgebra (R : Type u) [CommRing R] {ι : Type*} [Finite ι]
+    (m : ι → ℕ) :=
   (iteratedTensorProduct R fun i =>
     FiniteTypeCommHopfAlgCat.of R (Symplectic.coordinateHopfAlgebra R (m i))).obj
 
 /-- The homomorphism of coordinate algebras representing projection to the specified factor. -/
-noncomputable abbrev coordinateInclusion (R : Type u) [CommRing R] {ι : Type*} [Finite ι] (m : ι → ℕ)
+noncomputable abbrev coordinateInclusion (R : Type u) [CommRing R] {ι : Type*} [Finite ι]
+    (m : ι → ℕ)
     (i : ι) : Symplectic.coordinateHopfAlgebra R (m i) ⟶ coordinateHopfAlgebra R m :=
   (includeFactor R (fun j =>
     FiniteTypeCommHopfAlgCat.of R (Symplectic.coordinateHopfAlgebra R (m j))) i).hom
@@ -89,7 +91,8 @@ noncomputable abbrev matrixSubgroup (k : Type u) [CommRing k] {ι : Type*} [Fini
   (CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k m) I (CommAlgCat.of k K)).map
     (pointsMulEquiv k m K).toMonoidHom
 
-/-- A tuple belongs to the subgroup exactly when its corresponding point kills the defining ideal. -/
+/-- A tuple belongs to the subgroup exactly when its corresponding point kills the defining
+ideal. -/
 @[simp] theorem mem_matrixSubgroup_iff (k : Type u) [CommRing k] {ι : Type*} [Finite ι] (m : ι → ℕ)
     (I : HopfIdeal k (coordinateHopfAlgebra k m)) (A : Type v) [CommRing A] [Algebra k A]
     (g : ∀ i, GLSymplecticFin (m i) A) :

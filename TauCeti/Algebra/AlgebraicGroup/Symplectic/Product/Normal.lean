@@ -53,7 +53,8 @@ private theorem map_eval_matrixSubgroup_le_center_iff
 every positive-rank factor equals the whole group scheme. The projection hypothesis can be
 tested on points over any single algebraically closed extension of the base field. -/
 private theorem eq_bot_of_geometric_projections
-    (k : Type u) [Field k] {ι : Type*} [Finite ι] (m : ι → ℕ) (I : HopfIdeal k (coordinateHopfAlgebra k m))
+    (k : Type u) [Field k] {ι : Type*} [Finite ι] (m : ι → ℕ)
+      (I : HopfIdeal k (coordinateHopfAlgebra k m))
     (hn : I.IsNormal) (K : Type v) [Field K] [Algebra k K] [IsAlgClosed K]
     (hp : ∀ i, m i ≠ 0 → ¬ (matrixSubgroup k m I K).map (Pi.evalMonoidHom _ i) ≤
       Subgroup.center (GLSymplecticFin (m i) K)) : I = ⊥ := by
@@ -161,7 +162,8 @@ theorem eq_bot_of_forall_centerDefiningIdeal_not_le_comap
   intro x hx
   apply HopfIdeal.mem_comap.mpr
   apply (CommHopfAlgCat.mkQuotient_eq_zero_iff H I (π.hom x)).mp
-  have hx0 := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff P (CommHopfAlgCat.centerDefiningIdeal P)
+  have hx0 := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff P
+    (CommHopfAlgCat.centerDefiningIdeal P)
     (CommAlgCat.of k Q) p).mp hmem x hx
   simpa only [p, BialgHom.mapDomain_apply_apply, WithConv.ofConv_toConv, AlgHom.id_apply,
     f, BialgHom.comp_apply] using hx0

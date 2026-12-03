@@ -309,7 +309,8 @@ variable {H K L : FiniteTypeCommHopfAlgCat.{u, v} R}
 /-- The morphism out of the tensor product determined by a morphism on each factor. -/
 noncomputable def tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) : tensorProduct H K ⟶ L :=
   letI : Algebra.FiniteType R (H ⊗[R] K) := tensorProduct_finiteType (R := R) H K
-  ofHom ((Bialgebra.mulBialgHom R L).comp (Bialgebra.TensorProduct.map (toBialgHom f) (toBialgHom g)))
+  ofHom ((Bialgebra.mulBialgHom R L).comp
+      (Bialgebra.TensorProduct.map (toBialgHom f) (toBialgHom g)))
 
 /-- Restricting the induced morphism to the left tensor factor recovers its left input. -/
 @[simp] theorem includeLeft_tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) :
@@ -363,7 +364,8 @@ noncomputable def finiteProduct (R : Type u) [CommRing R] :
       (finiteProduct R (fun i : Fin n => H i.succ))
 
 /-- The tensor product of an empty family has coordinate algebra the ground ring. -/
-theorem finiteProduct_zero (R : Type u) [CommRing R] (H : Fin 0 → FiniteTypeCommHopfAlgCat.{u, u} R) :
+theorem finiteProduct_zero (R : Type u) [CommRing R]
+    (H : Fin 0 → FiniteTypeCommHopfAlgCat.{u, u} R) :
     finiteProduct R H = of R R := by
   rfl
 
@@ -374,7 +376,8 @@ theorem finiteProduct_succ (R : Type u) [CommRing R] {n : ℕ}
   rfl
 
 /-- The points of the iterated tensor product form the product of its factors' point groups. -/
-private noncomputable def finiteProductPointsMulEquiv (R : Type u) [CommRing R] (A : CommAlgCat.{v} R) :
+private noncomputable def finiteProductPointsMulEquiv (R : Type u) [CommRing R]
+    (A : CommAlgCat.{v} R) :
     {n : ℕ} → (H : Fin n → FiniteTypeCommHopfAlgCat.{u, u} R) →
       HopfAlgebra.points (R := R) (H := finiteProduct R H) A ≃*
         (∀ i, HopfAlgebra.points (R := R) (H := H i) A)
@@ -406,7 +409,8 @@ private theorem includeFactor_succ (R : Type u) [CommRing R] {n : ℕ}
       includeRight (H 0) (finiteProduct R (fun i => H i.succ)) := rfl
 
 /-- The algebra morphism specified on the factors of a finite tensor product. -/
-private noncomputable def finiteProductDesc (R : Type u) [CommRing R] {L : FiniteTypeCommHopfAlgCat.{u, u} R} :
+private noncomputable def finiteProductDesc (R : Type u) [CommRing R]
+    {L : FiniteTypeCommHopfAlgCat.{u, u} R} :
     {n : ℕ} → (H : Fin n → FiniteTypeCommHopfAlgCat.{u, u} R) →
       ((i : Fin n) → H i ⟶ L) → (finiteProduct R H ⟶ L)
   | 0, _, _ => ofHom (Bialgebra.unitBialgHom R L)
@@ -497,7 +501,8 @@ noncomputable def iteratedTensorProduct (H : ι → FiniteTypeCommHopfAlgCat.{u,
 
 /-- A finite tensor product is computed by enumerating the indices. -/
 theorem iteratedTensorProduct_def (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R) :
-    iteratedTensorProduct R H = FinTensor.finiteProduct R (fun j => H ((Finite.equivFin ι).symm j)) := by
+    iteratedTensorProduct R H =
+      FinTensor.finiteProduct R (fun j => H ((Finite.equivFin ι).symm j)) := by
   rfl
 
 /-- The coordinate inclusion of one factor into a finite tensor product. -/
@@ -543,7 +548,8 @@ noncomputable def finiteProductPointsMulEquiv (A : CommAlgCat.{v} R)
     (MulEquiv.piCongrLeft (fun i => HopfAlgebra.points (R := R) (H := H i) A)
       (Finite.equivFin ι).symm)
 
-/-- Evaluating the tuple at one factor is restriction along the corresponding coordinate inclusion. -/
+/-- Evaluating the tuple at one factor is restriction along the corresponding coordinate
+inclusion. -/
 @[simp] theorem finiteProductPointsMulEquiv_apply (A : CommAlgCat.{v} R)
     (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
     (p : HopfAlgebra.points (R := R) (H := iteratedTensorProduct R H) A) (i : ι) :

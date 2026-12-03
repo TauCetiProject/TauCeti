@@ -34,7 +34,8 @@ variable {k : Type u} {K : Type v} [Field k] [Field K] [Algebra k K]
 /-- Let a finite-type affine scheme map to a finite-type affine group. If the group is
 reduced over an algebraically closed extension and all points of the source over that field
 map into the abstract center, each function defining the center pulls back to a nilpotent. -/
-theorem _root_.AlgHom.isNilpotent_map_of_mem_centerDefiningIdeal_of_forall_mem_center [IsAlgClosed K]
+theorem _root_.AlgHom.isNilpotent_map_of_mem_centerDefiningIdeal_of_forall_mem_center
+    [IsAlgClosed K]
     {P : _root_.CommHopfAlgCat.{v} k} {Q : Type w} [CommRing Q] [Algebra k Q]
     [Algebra.FiniteType k P] [Algebra.FiniteType k Q] [IsReduced (K ⊗[k] P)]
     (f : P →ₐ[k] Q) (hc : ∀ p : Q →ₐ[k] K, toConv (p.comp f) ∈ Subgroup.center _)
