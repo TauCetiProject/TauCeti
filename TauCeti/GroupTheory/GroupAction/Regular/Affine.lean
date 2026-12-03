@@ -140,9 +140,8 @@ theorem linear_regularAffineHom_apply (g : G) (v : Additive N) :
 @[simp]
 theorem regularAffineHom_coe (n : N) :
     regularAffineHom K N a n = constVAdd K (Additive N) (ofMul n) :=
-  AffineEquiv.ext fun v ↦ by
-    rw [regularAffineHom_apply, ← Subgroup.smul_def, regularEquiv_symm_apply_smul_eq_mul,
-      regularEquiv_symm_apply_smul, ofMul_mul, ofMul_toMul, constVAdd_apply, vadd_eq_add]
+  AffineEquiv.ext <| ((regularEquiv N a).symm.trans ofMul).surjective.forall.mpr fun x ↦ by
+    simp [← Subgroup.smul_def, regularEquiv_symm_apply_smul_eq_mul]
 
 /-- The image of `N` under `regularAffineHom K N a` is the group of all translations of
 `Additive N`. -/
@@ -195,13 +194,9 @@ the translation by `-n`. -/
 theorem regularAffineHom_smul_base (n : N) (g : G) :
     regularAffineHom K N (n • a) g =
       MulAut.conj (constVAdd K (Additive N) (-ofMul n)) (regularAffineHom K N a g) := by
-  rw [← ofMul_inv, ← regularAffineHom_coe K N a, MulAut.conj_apply, ← map_mul, ← map_inv,
-    ← map_mul]
-  refine AffineEquiv.ext fun v ↦ ?_
-  rw [regularAffineHom_apply, regularAffineHom_apply, regularEquiv_smul_base_symm_apply,
-    mul_smul, mul_smul, ← Subgroup.smul_def n⁻¹, regularEquiv_symm_apply_smul_eq_mul, mul_comm,
-    ← InvMemClass.coe_inv, inv_inv, ← Subgroup.smul_def n, ← mul_smul, ← mul_smul,
-    mul_comm n v.toMul]
+  refine AffineEquiv.ext <|
+    ((regularEquiv N (n • a)).symm.trans ofMul).surjective.forall.mpr fun x ↦ ?_
+  simp [regularEquiv_smul_base_symm_apply, inv_def, constVAdd_symm, add_comm, mul_smul]
 
 section Faithful
 
@@ -291,26 +286,20 @@ theorem exists_affineEquiv_map_eq_range_constVAddHom :
         N.map φ = (constVAddHom K V).range := by
   obtain ⟨a⟩ := ‹Nonempty Ω›
   have : IsCancelSMul N Ω := isCancelSMul_of_isMulCommutative
+  -- Carry the module structure of `Additive N` to `Ω` along the coordinates `c`, whose inverse
+  -- becomes an affine equivalence `L`, and conjugate `regularAffineHom K N a` by `L`.
   let c : Ω ≃ Additive N := (regularEquiv N a).symm.trans ofMul
   let : AddCommGroup Ω := c.addCommGroup
   let : Module K Ω := c.addEquiv.module K
-  let L : Ω ≃ᵃ[K] Additive N := (c.addEquiv.linearEquiv K).toAffineEquiv
-  let φ : G →* (Ω ≃ᵃ[K] Ω) :=
-    { toFun g := (L.trans (regularAffineHom K N a g)).trans L.symm
-      map_one' := by ext x; simp
-      map_mul' g h := by ext x; simp }
-  have hφ (g : G) (x : Ω) : φ g x = g • x :=
-    c.symm_apply_eq.mpr (regularAffineHom_apply_regularEquiv_symm K N a g x)
-  have hT (n : N) : φ n = constVAdd K Ω (c.symm (ofMul n)) :=
-    AffineEquiv.ext fun x ↦
-      (congrArg (fun f ↦ L.symm (f (L x))) (regularAffineHom_coe K N a n)).trans
-        ((L.symm.map_vadd (L x) (ofMul n)).trans (congrArg _ (L.symm_apply_apply x)))
-  refine ⟨Ω, inferInstance, inferInstance, Equiv.refl Ω, φ, fun g h hgh ↦ ?_,
-    fun g x ↦ (hφ g x).symm, ?_⟩
-  · exact FaithfulSMul.eq_of_smul_eq_smul fun x ↦ by rw [← hφ, ← hφ, hgh]
-  · ext f
-    exact ⟨fun ⟨n, hn, h⟩ ↦ ⟨.ofAdd (c.symm (ofMul ⟨n, hn⟩)), (hT ⟨n, hn⟩).symm.trans h⟩,
-      fun ⟨v, h⟩ ↦ ⟨(c v.toAdd).toMul, (c v.toAdd).toMul.property, (hT _).trans (by simpa using h)⟩⟩
+  let L : Additive N ≃ᵃ[K] Ω := (c.addEquiv.linearEquiv K).symm.toAffineEquiv
+  -- By definition of the structure on `Ω`, the inverse of `L` is the coordinate map.
+  have hL (x : Ω) : L.symm x = ofMul ((regularEquiv N a).symm x) := rfl
+  refine ⟨Ω, inferInstance, inferInstance, Equiv.refl Ω,
+    (autCongr L).toMonoidHom.comp (regularAffineHom K N a),
+    (autCongr L).injective.comp (regularAffineHom_injective K N a),
+    fun g x ↦ by simp [hL, ← L.symm_apply_eq], ?_⟩
+  rw [← map_map, map_regularAffineHom]
+  exact map_autCongr_range_constVAddHom L
 
 omit [IsCancelSMul N Ω] in
 /-- **Recognition of affine groups.** Let `G` act faithfully on a nonempty type `Ω`, and let `N` be
