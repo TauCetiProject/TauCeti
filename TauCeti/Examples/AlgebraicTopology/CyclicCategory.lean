@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.CyclicCategory.Basic
 /-!
 # Checks for Connes' cyclic category
 
-Checks from RefinedTraceMethods §1.1 for `TauCeti.CyclicCategory`:
+Checks for `TauCeti.CyclicCategory`:
 
 * the cyclic operator `τ_n` of `[n]` has order `n + 1`; for `n = 0` it is the identity;
 * in the paracyclic category `τ_n` has infinite order;
