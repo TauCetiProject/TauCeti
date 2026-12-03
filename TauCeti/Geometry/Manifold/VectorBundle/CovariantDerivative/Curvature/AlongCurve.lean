@@ -282,12 +282,15 @@ theorem alongCurve_curvatureTensor_eq_of_alongCurve_eq_zero
     (hW₀ : alongCurve cov γ W t = 0) :
     alongCurve cov γ (fun r ↦ cov.curvatureTensor (γ r) (U r) (V r) (W r)) t =
       cov.derivCurvatureTensor cov (γ t) (curveVelocity I γ t) (U t) (V t) (W t) := by
-  obtain ⟨hγ, hUc⟩ := (mdifferentiableAt_totalSpace_mk_iff γ U).mp hU
-  have hVc := ((mdifferentiableAt_totalSpace_mk_iff γ V).mp hV).2
-  have hWc := ((mdifferentiableAt_totalSpace_mk_iff γ W).mp hW).2
+  have hγ : MDifferentiableAt 𝓘(ℝ) I γ t :=
+    (mdifferentiableAt_proj (TangentSpace I)).comp t hU
+  have hx := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t)
+  have hUc := differentiableAt_sectionCoord γ U hU hx
+  have hVc := differentiableAt_sectionCoord γ V hV hx
+  have hWc := differentiableAt_sectionCoord γ W hW hx
   have hprod := cov.alongCurveWithin_curvatureTensor uniqueDiffWithinAt_univ
-    hγ.mdifferentiableWithinAt hUc.differentiableAt.differentiableWithinAt
-    hVc.differentiableAt.differentiableWithinAt hWc.differentiableAt.differentiableWithinAt
+    hγ.mdifferentiableWithinAt hUc.differentiableWithinAt hVc.differentiableWithinAt
+    hWc.differentiableWithinAt
   simpa only [alongCurveWithin_univ, curveVelocityWithin_univ, hU₀, hV₀, hW₀,
     map_zero, LinearMap.zero_apply, add_zero] using hprod
 
@@ -315,20 +318,22 @@ theorem HasParallelCurvature.curvatureTensor_eq_of_alongCurve_eq_zero
     (hinit : cov.curvatureTensor (γ a) (U a) (V a) (W a) = Z a) :
     cov.curvatureTensor (γ b) (U b) (V b) (W b) = Z b := by
   have hbase (t : ℝ) (ht : t ∈ s) : MDifferentiableAt 𝓘(ℝ) I γ t :=
-    ((mdifferentiableAt_totalSpace_mk_iff γ U).mp (hU t ht).1).1
+    (mdifferentiableAt_proj (TangentSpace I)).comp t (hU t ht).1
   have hcoord {P : ∀ t, TangentSpace I (γ t)} {t : ℝ}
       (hlift : MDifferentiableAt 𝓘(ℝ) I.tangent (fun r ↦ TotalSpace.mk' E (γ r) (P r)) t) :
-      DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ P (γ t)) Set.univ t :=
-    ((mdifferentiableAt_totalSpace_mk_iff γ P).mp hlift).2.differentiableAt.differentiableWithinAt
+      DifferentiableAt ℝ (sectionCoord ℝ (F := E) γ P (γ t)) t :=
+    differentiableAt_sectionCoord γ P hlift
+      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
   -- Apply uniqueness to the curvature field and the comparison field.
   refine hcov.eq_of_alongCurve_eq_zero hs hbase
     (V := fun t ↦ cov.curvatureTensor (γ t) (U t) (V t) (W t)) ?_
-    (fun t ht ↦ differentiableWithinAt_univ.mp (hcoord (hZ t ht).1))
+    (fun t ht ↦ hcoord (hZ t ht).1)
     ?_ (fun t ht ↦ (hZ t ht).2) ha hb hinit
   · intro t ht
     exact differentiableWithinAt_univ.mp
       (cov.differentiableWithinAt_sectionCoord_curvatureTensor (hbase t ht).mdifferentiableWithinAt
-        (hcoord (hU t ht).1) (hcoord (hV t ht).1) (hcoord (hW t ht).1))
+        (hcoord (hU t ht).1).differentiableWithinAt
+        (hcoord (hV t ht).1).differentiableWithinAt (hcoord (hW t ht).1).differentiableWithinAt)
   · intro t ht
     rw [cov.alongCurve_curvatureTensor_eq_of_alongCurve_eq_zero
       (hU t ht).1 (hV t ht).1 (hW t ht).1 (hU t ht).2 (hV t ht).2 (hW t ht).2,
