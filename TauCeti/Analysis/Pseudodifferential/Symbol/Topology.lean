@@ -50,7 +50,8 @@ The main results are:
   frequencies;
 * `TauCeti.Symbol.tendsto_inclusion_of_continuousAt_mixedDeriv`: a parameter family of symbols of
   order `m` with jointly continuous mixed derivatives and locally uniform estimates converges in
-  the symbols of every order `m' > m`;
+  the symbols of every order `m' > m`; for a family over a subset `S` of the parameter space,
+  `TauCeti.Symbol.continuousOn_inclusion_of_continuousOn_mixedDeriv` gives continuity on `S`;
 * `TauCeti.Symbol.isUniform_iff_bddAbove_seminorm`: a symbol is uniform exactly when its seminorms
   are bounded independently of the compact set.
 * `TauCeti.Symbol.seminorm_comp_le`: the Leibniz estimate bounding the seminorms of a composition
@@ -534,6 +535,28 @@ theorem tendsto_inclusion_of_continuousAt_mixedDeriv (h : m < m')
     Tendsto (fun y ↦ inclusion h.le (b y)) (𝓝 y₀) (𝓝 (inclusion h.le (b y₀))) :=
   tendsto_inclusion_of_eventually_bound h hbound fun K α β ρ _ hε ↦
     eventually_norm_mixedDeriv_sub_le_of_norm_le (hcont α β) K.isCompact ρ hε
+
+/-- **Continuity into a larger symbol class.** Let `y ↦ a y` be a family of symbols of order `m`
+whose mixed derivatives `∂ₓ^α ∂_ξ^β (a y)(x, ξ)` are jointly continuous on `S × ℝⁿ × ℝⁿ`, and whose
+estimates on each compact set of positions hold, near each point of `S` within `S`, with a constant
+independent of the parameter. Then for `m < m'` the family is continuous on `S` into the symbols of
+order `m'`. This is `TauCeti.Symbol.tendsto_inclusion_of_continuousAt_mixedDeriv` for the family
+restricted to `S`. -/
+theorem continuousOn_inclusion_of_continuousOn_mixedDeriv {a : Y → Symbol n V W m} {S : Set Y}
+    (h : m < m')
+    (hcont : ∀ α β : List (Fin n), ContinuousOn
+      (fun q : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+        mixedDeriv α β (a q.1).coefficient q.2.1 q.2.2) (S ×ˢ Set.univ))
+    (hbound : ∀ y₀ ∈ S, ∀ K : Set (CoordinateSpace n), IsCompact K → ∀ α β : List (Fin n),
+      ∃ C : ℝ, ∀ᶠ y in 𝓝[S] y₀, ∀ x ∈ K, ∀ ξ,
+        ‖mixedDeriv α β (a y).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) :
+    ContinuousOn (fun y ↦ inclusion h.le (a y)) S := fun y₀ hy₀ ↦ by
+  rw [continuousWithinAt_iff_continuousAt_domRestrict _ hy₀]
+  refine tendsto_inclusion_of_continuousAt_mixedDeriv (b := fun y : S ↦ a y) h
+    (fun α β _ ↦ ((hcont α β).comp_continuous (continuous_subtypeVal.prodMap continuous_id)
+      fun p ↦ ⟨p.1.property, Set.mem_univ _⟩).continuousAt) fun K α β ↦ ?_
+  obtain ⟨C, hC⟩ := hbound y₀ hy₀ K K.isCompact α β
+  exact ⟨C, (eventually_nhds_subtype_iff S ⟨y₀, hy₀⟩ _).2 hC⟩
 
 end LargerOrder
 
