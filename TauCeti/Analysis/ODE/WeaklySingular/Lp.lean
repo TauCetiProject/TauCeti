@@ -8,12 +8,11 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Function.UniformIntegrable
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Normed.Operator.QuadraticCorrection.BilinearFixedPoint
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.IntervalIndicator
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Duhamel
 import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 
 /-!
@@ -255,45 +254,6 @@ section Duhamel
 variable {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y]
   [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z] {S : ℝ → Y →L[ℝ] X}
   {B : X →L[ℝ] X →L[ℝ] Y} {D : X →L[ℝ] Z} {q C : ℝ≥0} {T t : ℝ} {f : ℝ → Y} {u v U : ℝ → X}
-
-/-- If `S` is strongly continuous on `(0, ∞)` and `f` is almost everywhere strongly measurable on
-`(0, t)`, then so is the Duhamel integrand `s ↦ S (t - s) (f s)`. -/
-theorem aestronglyMeasurable_clm_apply_sub (hS : ∀ y, ContinuousOn (S · y) (Ioi 0))
-    (hf : AEStronglyMeasurable f (volume.restrict (Ioo 0 t))) :
-    AEStronglyMeasurable (fun s ↦ S (t - s) (f s)) (volume.restrict (Ioo 0 t)) :=
-  hf.apply_of_forall_of_continuousAt (g := fun s y ↦ S (t - s) y)
-    (fun y ↦ ((hS y).comp (f := (t - ·)) (s := Ioo 0 t) (by fun_prop) fun _ hs ↦
-      sub_pos.2 hs.2).aestronglyMeasurable measurableSet_Ioo)
-    (.of_forall fun s ↦ (S (t - s)).continuous.continuousAt)
-
-/-- If `S` is strongly continuous on `(0, ∞)` and `f` is almost everywhere strongly measurable on
-`(0, T)`, then so is the Duhamel integral `t ↦ ∫ s in 0..t, S (t - s) (f s)`. -/
-theorem aestronglyMeasurable_integral_clm_apply_sub (hS : ∀ y, ContinuousOn (S · y) (Ioi 0))
-    (hf : AEStronglyMeasurable f (volume.restrict (Ioo 0 T))) :
-    AEStronglyMeasurable (fun t ↦ ∫ s in 0..t, S (t - s) (f s)) (volume.restrict (Ioo 0 T)) := by
-  obtain ⟨g, hg, hfg⟩ := hf
-  -- The substitution `t - s = exp r` gives a function that is continuous in `r` on all of `ℝ`.
-  have hu : StronglyMeasurable (Function.uncurry fun r s : ℝ ↦ S (Real.exp r) (g s)) :=
-    stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable
-      (fun s ↦ (hS (g s)).comp_continuous Real.continuous_exp Real.exp_pos)
-      fun r ↦ (S (Real.exp r)).continuous.comp_stronglyMeasurable hg
-  have hG : StronglyMeasurable ({z : ℝ × ℝ | z.2 < z.1}.indicator
-      fun z ↦ S (Real.exp (Real.log (z.1 - z.2))) (g z.2)) :=
-    (hu.comp_measurable (g := fun z : ℝ × ℝ ↦ (Real.log (z.1 - z.2), z.2))
-      (by fun_prop)).indicator (measurableSet_lt measurable_snd measurable_fst)
-  refine (hG.integral_prod_right' (ν := volume.restrict (Ioo 0 T))).aestronglyMeasurable.congr ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-  have hind (s : ℝ) : {z : ℝ × ℝ | z.2 < z.1}.indicator
-      (fun z ↦ S (Real.exp (Real.log (z.1 - z.2))) (g z.2)) (t, s) =
-        (Iio t).indicator (fun s ↦ S (Real.exp (Real.log (t - s))) (g s)) s := by
-    simp [indicator_apply]
-  simp_rw [hind]
-  rw [setIntegral_indicator measurableSet_Iio, Ioo_inter_Iio, min_eq_right ht.2.le,
-    intervalIntegral.integral_of_le ht.1.le, integral_Ioc_eq_integral_Ioo]
-  refine integral_congr_ae ?_
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right ht.2.le) hfg,
-    ae_restrict_mem measurableSet_Ioo] with s hs hst
-  rw [hs, Real.exp_log (sub_pos.2 hst.2)]
 
 /-- The bilinear Duhamel integral at a time in `(0, T)` depends only on the classes of its arguments
 for almost everywhere equality on `(0, T)`. -/

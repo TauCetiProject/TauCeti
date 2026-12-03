@@ -89,32 +89,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 section Tensor
 
-/-- The bounds for the product of two `H¹` functions along a bilinear map of norm at most one. The
-spaces are variables because instance search does not find the norm on the bilinear maps
-`E × E → (E →L[ℝ] E)`. -/
-private theorem norm_holderW1pL_le {X V : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
-    [CompleteSpace X] [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
-    {r s : ℝ≥0∞} [Fact (1 ≤ r)] [Fact (1 ≤ s)] [ENNReal.HolderTriple 2 r s]
-    (B : X →L[ℝ] X →L[ℝ] V) (hB : ∀ x y, ‖B x y‖ ≤ ‖x‖ * ‖y‖) (hr : r ≠ ∞)
-    (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
-    (u v : WeakDerivStep volume ⊤ 2
-      (ContinuousLinearMap.id ℝ (Lp X 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    ‖prev _ (B.holderW1pL (r := s) hr hexp u v)‖ ≤
-        sobolevConst (finrank ℝ E) 2 * (‖prev _ u‖ * ‖weakFDeriv _ v‖) ∧
-      ‖prev _ (B.holderW1pL (r := s) hr hexp u v)‖ ≤
-        sobolevConst (finrank ℝ E) 2 * (‖weakFDeriv _ u‖ * ‖prev _ v‖) ∧
-      ‖weakFDeriv _ (B.holderW1pL (r := s) hr hexp u v)‖ ≤
-        2 * sobolevConst (finrank ℝ E) 2 * (‖weakFDeriv _ u‖ * ‖weakFDeriv _ v‖) := by
-  have hB₁ : ‖B‖ ≤ 1 :=
-    B.opNorm_le_bound₂ zero_le_one fun x y ↦ by simpa only [one_mul] using hB x y
-  have hK : ‖B‖ * sobolevConst (finrank ℝ E) (2 : ℝ≥0∞).toReal ≤ sobolevConst (finrank ℝ E) 2 := by
-    rw [ENNReal.toReal_ofNat]
-    exact mul_le_of_le_one_left NNReal.zero_le_coe hB₁
-  refine ⟨(B.norm_prev_holderW1pL_le_left hr hexp u v).trans ?_,
-    (B.norm_prev_holderW1pL_le_right hr hexp u v).trans ?_,
-    (B.norm_weakFDeriv_holderW1pL_le hr hexp u v).trans ?_⟩
-  all_goals gcongr
-
 variable {r s : ℝ≥0∞} [Fact (1 ≤ r)] [Fact (1 ≤ s)] [ENNReal.HolderTriple 2 r s]
 
 variable (s) in
@@ -157,7 +131,8 @@ theorem norm_tensorW1pL_le :
         sobolevConst (finrank ℝ E) 2 * (‖weakFDeriv _ u‖ * ‖prev _ v‖) ∧
       ‖weakFDeriv _ (tensorW1pL s hr hexp u v)‖ ≤
         2 * sobolevConst (finrank ℝ E) 2 * (‖weakFDeriv _ u‖ * ‖weakFDeriv _ v‖) :=
-  norm_holderW1pL_le (V := E →L[ℝ] E) _ (fun x y ↦ (norm_rankOne x y).le) hr hexp u v
+  ContinuousLinearMap.norm_holderW1pL_le (H := E →L[ℝ] E) _ hr hexp u v
+    fun x y ↦ (norm_rankOne x y).le
 
 end Tensor
 

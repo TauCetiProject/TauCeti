@@ -35,6 +35,7 @@ product of two vector fields, this puts the quadratic term of the Navier–Stoke
 * `ContinuousLinearMap.norm_prev_holderW1pL_le_left`,
   `ContinuousLinearMap.norm_prev_holderW1pL_le_right`,
   `ContinuousLinearMap.norm_weakFDeriv_holderW1pL_le`: the bounds in terms of the components.
+* `ContinuousLinearMap.norm_holderW1pL_le`: the same bounds for a bilinear map of norm at most one.
 -/
 
 public section
@@ -249,5 +250,26 @@ theorem _root_.ContinuousLinearMap.norm_weakFDeriv_holderW1pL_le :
     ‖weakFDeriv _ (L.holderW1pL (r := r) hpstar hexp u v)‖ ≤
       2 * (‖L‖ * sobolevConst (finrank ℝ E) p.toReal) * (‖weakFDeriv _ u‖ * ‖weakFDeriv _ v‖) :=
   norm_weakFDeriv_bilin_le L hpstar hexp u v
+
+/-- The bounds for the product along a bilinear map `L` with `‖L(x, y)‖ ≤ ‖x‖ ‖y‖`:
+`‖L(u, v)‖_r` is at most `C(d, p) ‖u‖_p ‖Dv‖_p` and at most `C(d, p) ‖Du‖_p ‖v‖_p`, and
+`‖D(L(u, v))‖_r` is at most `2 C(d, p) ‖Du‖_p ‖Dv‖_p`, where `C(d, p) = TauCeti.sobolevConst d p`.
+The bound on `L` is stated pointwise because instance search need not find the norm on the
+bilinear maps of a concrete application, such as the tensor product `E × E → (E →L[ℝ] E)`. -/
+theorem _root_.ContinuousLinearMap.norm_holderW1pL_le (hL : ∀ x y, ‖L x y‖ ≤ ‖x‖ * ‖y‖) :
+    ‖prev _ (L.holderW1pL (r := r) hpstar hexp u v)‖ ≤
+        sobolevConst (finrank ℝ E) p.toReal * (‖prev _ u‖ * ‖weakFDeriv _ v‖) ∧
+      ‖prev _ (L.holderW1pL (r := r) hpstar hexp u v)‖ ≤
+        sobolevConst (finrank ℝ E) p.toReal * (‖weakFDeriv _ u‖ * ‖prev _ v‖) ∧
+      ‖weakFDeriv _ (L.holderW1pL (r := r) hpstar hexp u v)‖ ≤
+        2 * sobolevConst (finrank ℝ E) p.toReal * (‖weakFDeriv _ u‖ * ‖weakFDeriv _ v‖) := by
+  have hL₁ : ‖L‖ ≤ 1 :=
+    L.opNorm_le_bound₂ zero_le_one fun x y ↦ by simpa only [one_mul] using hL x y
+  have hK : ‖L‖ * sobolevConst (finrank ℝ E) p.toReal ≤ sobolevConst (finrank ℝ E) p.toReal :=
+    mul_le_of_le_one_left NNReal.zero_le_coe hL₁
+  refine ⟨(L.norm_prev_holderW1pL_le_left hpstar hexp u v).trans ?_,
+    (L.norm_prev_holderW1pL_le_right hpstar hexp u v).trans ?_,
+    (L.norm_weakFDeriv_holderW1pL_le hpstar hexp u v).trans ?_⟩
+  all_goals gcongr
 
 end TauCeti.WeakDerivStep
