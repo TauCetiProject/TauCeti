@@ -32,6 +32,8 @@ therefore also continuous for the fpqc topology on `Over S`, so a sheaf on the b
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.hasIsos_fppfPrecoverage`: singletons of isomorphisms are fppf
+  coverings.
 * `AlgebraicGeometry.Scheme.exists_mem_range_of_mem_fppfTopology`: fppf covering sieves of a
   scheme are jointly surjective.
 * `AlgebraicGeometry.Scheme.zariskiTopology_le_fppfTopology`: Zariski coverings are fppf
@@ -55,12 +57,15 @@ namespace AlgebraicGeometry.Scheme
 
 universe v u
 
+/-- Singletons of isomorphisms are fppf coverings. -/
+instance hasIsos_fppfPrecoverage : fppfPrecoverage.{u}.HasIsos :=
+  ⟨fun f _ ↦ f.singleton_mem_fppfPrecoverage⟩
+
 /-- **Fppf covers are jointly surjective.** Every point of a scheme lies in the image of some
 member of any fppf covering sieve. -/
 theorem exists_mem_range_of_mem_fppfTopology {T : Scheme.{u}} {S : Sieve T}
     (hS : S ∈ fppfTopology T) (t : T) :
     ∃ (Y : Scheme.{u}) (g : Y ⟶ T), S g ∧ t ∈ Set.range g := by
-  have : fppfPrecoverage.HasIsos := ⟨fun f _ ↦ f.singleton_mem_fppfPrecoverage⟩
   rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
   obtain ⟨R, ⟨hsurj, -⟩, hRS⟩ := hS
   obtain ⟨_, _, hg, ht⟩ := hsurj t
