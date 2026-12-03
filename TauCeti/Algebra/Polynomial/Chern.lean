@@ -179,21 +179,56 @@ theorem elementaryCoefficient_of_nonneg {R : Type*} [Semiring R] {a : ℕ}
   · rw [← Polynomial.coeff_map, f.map_chernPolynomial]
   · exact map_zero f
 
+/-- The formal quotient `E(e,t) / E(c,t)` of two total Chern polynomials.
+The denominator has constant coefficient one, so no coefficient needs to be inverted. -/
+def chernQuotientSeries {R : Type*} [CommRing R] {a n : ℕ}
+    (c : Fin a → R) (e : Fin n → R) : PowerSeries R :=
+  (chernPolynomial e : PowerSeries R) * PowerSeries.invOfUnit (chernPolynomial c) 1
+
+/-- Multiplying the Chern quotient by its denominator recovers its numerator. -/
+theorem chernQuotientSeries_mul {R : Type*} [CommRing R] {a n : ℕ}
+    (c : Fin a → R) (e : Fin n → R) :
+    chernQuotientSeries c e * (chernPolynomial c : PowerSeries R) = chernPolynomial e := by
+  rw [chernQuotientSeries, mul_assoc, PowerSeries.invOfUnit_mul, mul_one]
+  simp
+
+/-- The quotient of normalized Chern polynomials has constant coefficient one. -/
+@[simp] theorem constantCoeff_chernQuotientSeries {R : Type*} [CommRing R] {a n : ℕ}
+    (c : Fin a → R) (e : Fin n → R) :
+    PowerSeries.constantCoeff (chernQuotientSeries c e) = 1 := by
+  simp [chernQuotientSeries]
+
+/-- Coefficient homomorphisms preserve the quotient of total Chern polynomials. -/
+@[simp] theorem _root_.RingHom.map_chernQuotientSeries {R S : Type*}
+    [CommRing R] [CommRing S] (f : R →+* S) {a n : ℕ}
+    (c : Fin a → R) (e : Fin n → R) :
+    PowerSeries.map f (chernQuotientSeries c e) =
+      chernQuotientSeries (fun i ↦ f (c i)) (fun i ↦ f (e i)) := by
+  simp only [chernQuotientSeries, map_mul, PowerSeries.map_invOfUnit_ringHom,
+    ← Polynomial.polynomial_map_coe, f.map_chernPolynomial, map_one]
+
+/-- A factorization of total Chern polynomials identifies the quotient with its second factor. -/
+theorem chernQuotientSeries_eq_of_mul {R : Type*} [CommRing R] {a b n : ℕ}
+    (c : Fin a → R) (d : Fin b → R) (e : Fin n → R)
+    (h : chernPolynomial c * chernPolynomial d = chernPolynomial e) :
+    chernQuotientSeries c e = (chernPolynomial d : PowerSeries R) := by
+  rw [chernQuotientSeries, ← h, Polynomial.coe_mul, mul_right_comm,
+    PowerSeries.mul_invOfUnit, one_mul]
+  simp
+
 /-- The complete-symmetric series of a difference alphabet with elementary families
 `c` and `e`: the quotient `E(e,-t) / E(c,-t)`. The denominator has constant term one,
 so its inverse exists over every commutative ring. -/
 def chernDifferenceSeries {R : Type*} [CommRing R] {a n : ℕ}
     (c : Fin a → R) (e : Fin n → R) : PowerSeries R :=
-  PowerSeries.rescale (-1 : R) (chernPolynomial e) *
-    PowerSeries.invOfUnit (PowerSeries.rescale (-1 : R) (chernPolynomial c)) 1
+  PowerSeries.rescale (-1 : R) (chernQuotientSeries c e)
 
 /-- Multiplying the complete difference series by `E(c,-t)` recovers `E(e,-t)`. -/
 theorem chernDifferenceSeries_mul {R : Type*} [CommRing R] {a n : ℕ}
     (c : Fin a → R) (e : Fin n → R) :
     chernDifferenceSeries c e * PowerSeries.rescale (-1 : R) (chernPolynomial c) =
       PowerSeries.rescale (-1 : R) (chernPolynomial e) := by
-  rw [chernDifferenceSeries, mul_assoc, PowerSeries.invOfUnit_mul, mul_one]
-  simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+  rw [chernDifferenceSeries, ← map_mul, chernQuotientSeries_mul]
 
 /-- Coefficient homomorphisms preserve the complete series of a difference alphabet. -/
 @[simp] theorem _root_.RingHom.map_chernDifferenceSeries {R S : Type*}
@@ -201,9 +236,8 @@ theorem chernDifferenceSeries_mul {R : Type*} [CommRing R] {a n : ℕ}
     (c : Fin a → R) (e : Fin n → R) :
     PowerSeries.map f (chernDifferenceSeries c e) =
       chernDifferenceSeries (fun i ↦ f (c i)) (fun i ↦ f (e i)) := by
-  simp only [chernDifferenceSeries, map_mul, PowerSeries.map_invOfUnit_ringHom,
-    ← PowerSeries.rescale_map, map_neg, map_one, ← Polynomial.polynomial_map_coe,
-    f.map_chernPolynomial]
+  simp only [chernDifferenceSeries, ← PowerSeries.rescale_map, map_neg, map_one,
+    f.map_chernQuotientSeries]
 
 /-- If the total Chern polynomial factors as `E(c,t) E(b,t) = E(e,t)`, the complete
 series of the difference alphabet is the polynomial `E(b,-t)`. -/
@@ -211,12 +245,7 @@ theorem chernDifferenceSeries_eq_of_mul {R : Type*} [CommRing R] {a b n : ℕ}
     (c : Fin a → R) (d : Fin b → R) (e : Fin n → R)
     (h : chernPolynomial c * chernPolynomial d = chernPolynomial e) :
     chernDifferenceSeries c e = PowerSeries.rescale (-1 : R) (chernPolynomial d) := by
-  have hs := congrArg (fun p : Polynomial R ↦
-    PowerSeries.rescale (-1 : R) (p : PowerSeries R)) h
-  simp only [Polynomial.coe_mul, map_mul] at hs
-  rw [chernDifferenceSeries, ← hs, mul_right_comm,
-    PowerSeries.mul_invOfUnit, one_mul]
-  simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+  rw [chernDifferenceSeries, chernQuotientSeries_eq_of_mul c d e h]
 
 /-- The integer-indexed complete coefficient of the difference alphabet; negative indices
 are zero, as required in Jacobi–Trudi matrices. -/
