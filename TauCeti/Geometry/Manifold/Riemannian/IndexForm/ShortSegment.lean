@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.Young
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Uniqueness
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
+import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
 # Positivity of the index form on short segments
@@ -435,8 +436,7 @@ theorem exists_pos_forall_indexForm_self_nonneg_of_forall_eq_zero
         (∀ j, W (τ j) = 0) → 0 ≤ indexForm I γ W W a b := by
   obtain ⟨δ, hδ, hnonneg⟩ := exists_pos_forall_indexForm_self_nonneg hγ
   refine ⟨δ, hδ, fun k τ hτ hτa hτb hmesh W hW hWτ ↦ ?_⟩
-  have hmem (j : Fin (k + 2)) : τ j ∈ Icc a b :=
-    ⟨hτa ▸ hτ.monotone (Fin.zero_le j), hτb ▸ hτ.monotone (Fin.le_last j)⟩
+  have hmem := hτ.monotone.mem_Icc_of_map_zero_of_map_last hτa hτb
   have hpiece (i : Fin (k + 1)) :
       IsPiecewiseContMDiffOn I.tangent 1 (fun r ↦ TotalSpace.mk' E (γ r) (W r))
         (τ i.castSucc) (τ i.succ) :=

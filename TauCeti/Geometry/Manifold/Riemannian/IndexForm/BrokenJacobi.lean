@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.NegativeIndex
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Smoothness
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Data.Fin.Basic
+import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
 # Broken Jacobi fields
@@ -108,8 +109,7 @@ include hτ
 
 /-- Every subdivision point lies in `[a, b]`. -/
 theorem mem_Icc (j : Fin (k + 2)) : τ j ∈ Icc a b :=
-  ⟨hτ.zero ▸ hτ.strictMono.monotone (Fin.zero_le j),
-    hτ.last ▸ hτ.strictMono.monotone (Fin.le_last j)⟩
+  hτ.strictMono.monotone.mem_Icc_of_map_zero_of_map_last hτ.zero hτ.last j
 
 /-- Each piece of the subdivision is nondegenerate. -/
 theorem lt (i : Fin (k + 1)) : τ i.castSucc < τ i.succ :=
@@ -159,8 +159,7 @@ theorem exists_isNonconjugateSubdivision_mesh_lt (hγ : IsGeodesicCurveOn I γ (
   have hstep (i : Fin (k + 1)) : τ i.succ - τ i.castSucc = h := by
     simp only [τ, Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one]
     ring
-  have hmem (j : Fin (k + 2)) : τ j ∈ Icc a b :=
-    ⟨hτa ▸ hτ.monotone (Fin.zero_le j), hτb ▸ hτ.monotone (Fin.le_last j)⟩
+  have hmem := hτ.monotone.mem_Icc_of_map_zero_of_map_last hτa hτb
   refine ⟨k, τ, ⟨hτ, hτa, hτb, fun i ↦ hconj _ (hmem _) _ (hmem _) ?_⟩, fun i ↦ ?_⟩
   · rw [hstep, abs_of_pos hh]
     exact hhδ.trans_le (min_le_right δ δ')
@@ -404,11 +403,8 @@ theorem piecewiseIndexForm_brokenJacobiSection_eq_zero (hn : 1 ≤ n)
     {W : PiecewiseContMDiffSectionAlong (F := E) (V := TangentSpace I) hγp}
     (hW : PiecewiseContMDiffSectionAlong.nodeValues τ hτ.mem_Icc W = 0) :
     piecewiseIndexForm hγp hn (brokenJacobiSection hγ hτ hγp v) W = 0 := by
-  have h (j : Fin (k + 2)) : W.extendByZero (τ j) = 0 := by
-    rw [W.extendByZero_apply_of_mem (hτ.mem_Icc j)]
-    simpa using congrFun hW j
   rw [piecewiseIndexForm_brokenJacobiSection]
-  simp [h]
+  simp [PiecewiseContMDiffSectionAlong.extendByZero_apply_eq_zero_of_nodeValues_eq_zero hW]
 
 /-- **Splitting off the broken Jacobi fields.** Every continuous piecewise smooth section along
 `γ` is uniquely the sum of a broken Jacobi section and a section vanishing at all subdivision
@@ -500,9 +496,8 @@ theorem exists_pos_forall_negativeIndex_endpointZeroIndexForm_eq_negativeIndexOn
   refine negativeIndex_endpointZeroIndexForm_eq_negativeIndexOn hγ hτ hγp hn fun X hX ↦ ?_
   rw [endpointZeroIndexForm_apply, piecewiseIndexForm_apply]
   refine hnonneg k τ hτ.strictMono hτ.zero hτ.last hmesh _
-    (X.val.isPiecewiseContMDiffOn_extendByZero.of_le hn) fun j ↦ ?_
-  rw [X.val.extendByZero_apply_of_mem (hτ.mem_Icc j)]
-  simpa using congrFun hX j
+    (X.val.isPiecewiseContMDiffOn_extendByZero.of_le hn)
+    (PiecewiseContMDiffSectionAlong.extendByZero_apply_eq_zero_of_nodeValues_eq_zero hX)
 
 include hγ in
 /-- **Finiteness of the index.** Along a geodesic on `[a, b]`, the negative index of the
