@@ -110,10 +110,11 @@ theorem map_mulVec_addHaar_eq_smul [DecidableEq ι] {μ : Measure (ι → ℂ)} 
     μ.map (fun x : ι → ℂ ↦ u *ᵥ x) = (ENNReal.ofReal (‖u.det‖ ^ 2))⁻¹ • μ := by
   let f : (ι → ℂ) →ₗ[ℝ] (ι → ℂ) := u.toLin'.restrictScalars ℝ
   have h_det : LinearMap.det f = ‖u.det‖ ^ 2 := by
-    rw [LinearMap.det_restrictScalars_eq_normSq, LinearMap.det_toLin', Complex.normSq_eq_norm_sq]
+    rw [LinearMap.det_restrictScalars_eq_normSq, Matrix.toLin'_apply', Matrix.det_mulVecLin,
+      Complex.normSq_eq_norm_sq]
   have h_mulVec : (fun x : ι → ℂ ↦ u *ᵥ x) = (f : (ι → ℂ) → (ι → ℂ)) := by
     funext x
-    rw [LinearMap.restrictScalars_apply, Matrix.toLin'_apply]
+    rw [LinearMap.restrictScalars_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   rw [h_mulVec]
   simp [μ.map_linearMap_addHaar_eq_smul_addHaar, h_det, hu]
 
@@ -422,8 +423,9 @@ theorem volume_setOf_forall_abs_mulVec_le (A : Matrix ι ι ℝ) (hA : A.det ≠
   have hS : {x : ι → ℝ | ∀ i, |(A *ᵥ x) i| ≤ a i} = toLin' A ⁻¹' Icc (-a) a := by
     ext x
     simp [abs_le, Pi.le_def, forall_and]
-  rw [hS, Measure.addHaar_preimage_linearMap _ (by rwa [LinearMap.det_toLin']),
-    LinearMap.det_toLin', Real.volume_Icc_pi]
+  rw [hS,
+    Measure.addHaar_preimage_linearMap _ (by rwa [Matrix.toLin'_apply', Matrix.det_mulVecLin]),
+    Matrix.toLin'_apply', Matrix.det_mulVecLin, Real.volume_Icc_pi]
   simp_rw [Pi.neg_apply, sub_neg_eq_add, ← two_mul]
   rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ mul_nonneg zero_le_two (ha i),
     ← ENNReal.ofReal_mul (abs_nonneg _), abs_inv, Finset.prod_mul_distrib, Finset.prod_const,

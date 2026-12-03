@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian
+public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
@@ -38,6 +38,8 @@ homotopy `X_s × Δ[1] ⟶ X` over `e`, starting at the inclusion of `X_s`, whos
 * `SSet.Edge.IsCoCartesian f p`: the edge `f` is `p`-coCartesian.
 * `SSet.CoCartesianFibration p`: the inner fibration `p` admits coCartesian lifts of all edges
   with specified source.
+* `SSet.CoCartesianTransport.piFunctor`: the map to the product of target fibres of a family
+  of transports with a common source.
 * `SSet.CoCartesianTransport p e`: a functor `X_s ⟶ X_t` of fibers associated to the edge
   `e : s ⟶ t`, with a coCartesian homotopy exhibiting it.
 
@@ -61,7 +63,7 @@ public section
 
 open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory Simplicial
 
-universe u
+universe u v
 
 namespace SSet
 
@@ -132,7 +134,7 @@ fibration when `p` is. A coCartesian lift of an edge `e` of `S'` is assembled fr
 coCartesian lift of its image in `S`. -/
 lemma of_isPullback {X' S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'} {p : X ⟶ S} {b : S' ⟶ S}
     (sq : IsPullback t p' p b) [CoCartesianFibration p] : CoCartesianFibration p' where
-  mem := innerFibrations.of_isPullback sq (mem_innerFibrations p)
+  toInnerFibration := InnerFibration.of_isPullback sq
   exists_isCoCartesian_lift {x' t'} e' := by
     have hx : b.app _ (p'.app _ x') = p.app _ (t.app _ x') := by
       simpa using (ConcreteCategory.congr_hom (NatTrans.congr_app sq.w _) x').symm
@@ -194,6 +196,73 @@ namespace CoCartesianTransport
 attribute [reassoc (attr := simp)] ι₀_homotopy ι₁_homotopy homotopy_comp
 
 variable {X S : SSet.{u}}
+
+/-- CoCartesian transports agree when their homotopies agree: their functors are determined
+by the final endpoint of the homotopy. -/
+@[ext]
+lemma ext {p : X ⟶ S} {s t : S _⦋0⦌} {e : Edge s t} {T U : CoCartesianTransport p e}
+    (h : T.homotopy = U.homotopy) : T = U := by
+  have hf : T.functor = U.functor := by
+    rw [← cancel_mono (fiber p t).ι, ← T.ι₁_homotopy, ← U.ι₁_homotopy, h]
+  cases T
+  cases U
+  congr
+
+/-- Reindex a chosen transport along an equality of base edges, retaining its functor
+and homotopy. -/
+def ofEdgeEq {p : X ⟶ S} {s t : S _⦋0⦌} {e e' : Edge s t}
+    (T : CoCartesianTransport p e) (h : e = e') : CoCartesianTransport p e' where
+  functor := T.functor
+  homotopy := T.homotopy
+  ι₀_homotopy := T.ι₀_homotopy
+  ι₁_homotopy := T.ι₁_homotopy
+  homotopy_comp := by rw [← h]; exact T.homotopy_comp
+  isCoCartesian := T.isCoCartesian
+
+@[simp]
+lemma ofEdgeEq_functor {p : X ⟶ S} {s t : S _⦋0⦌} {e e' : Edge s t}
+    (T : CoCartesianTransport p e) (h : e = e') :
+    (T.ofEdgeEq h).functor = T.functor := (rfl)
+
+@[simp]
+lemma ofEdgeEq_homotopy {p : X ⟶ S} {s t : S _⦋0⦌} {e e' : Edge s t}
+    (T : CoCartesianTransport p e) (h : e = e') :
+    (T.ofEdgeEq h).homotopy = T.homotopy := (rfl)
+
+@[simp]
+lemma ofEdgeEq_rfl {p : X ⟶ S} {s t : S _⦋0⦌} {e : Edge s t} (T : CoCartesianTransport p e) :
+    T.ofEdgeEq rfl = T :=
+  ext rfl
+
+@[simp]
+lemma ofEdgeEq_ofEdgeEq {p : X ⟶ S} {s t : S _⦋0⦌} {e e' e'' : Edge s t}
+    (T : CoCartesianTransport p e) (h : e = e') (k : e' = e'') :
+    (T.ofEdgeEq h).ofEdgeEq k = T.ofEdgeEq (h.trans k) :=
+  ext rfl
+
+/-- The map to the product of target fibres defined by a family of chosen transports with
+a common source, whenever that product exists. -/
+noncomputable def piFunctor {ι : Type v} {s : S _⦋0⦌} {r : ι → S _⦋0⦌}
+    {e : ∀ i, Edge s (r i)} (T : ∀ i, CoCartesianTransport p (e i))
+    [HasProduct fun i ↦ (fiber p (r i) : SSet)] :
+    (fiber p s : SSet) ⟶ ∏ᶜ fun i ↦ (fiber p (r i) : SSet) :=
+  Pi.lift fun i ↦ (T i).functor
+
+@[reassoc (attr := simp)]
+lemma piFunctor_π {ι : Type v} {s : S _⦋0⦌} {r : ι → S _⦋0⦌}
+    {e : ∀ i, Edge s (r i)} (T : ∀ i, CoCartesianTransport p (e i))
+    [HasProduct fun i ↦ (fiber p (r i) : SSet)] (i : ι) :
+    piFunctor T ≫ Pi.π _ i = (T i).functor := by
+  simp [piFunctor]
+
+/-- Reindexing a family of transports along equalities of base edges does not change its map to
+the product of target fibres. -/
+@[simp]
+lemma piFunctor_ofEdgeEq {ι : Type v} {s : S _⦋0⦌} {r : ι → S _⦋0⦌}
+    {e e' : ∀ i, Edge s (r i)} (T : ∀ i, CoCartesianTransport p (e i)) (h : ∀ i, e i = e' i)
+    [HasProduct fun i ↦ (fiber p (r i) : SSet)] :
+    piFunctor (fun i ↦ (T i).ofEdgeEq (h i)) = piFunctor T :=
+  Pi.hom_ext _ _ fun i ↦ by simp
 
 /-- Along an isomorphism `p`, every edge `e` of the base has a coCartesian transport: the
 fibers are terminal, and the homotopy is `e` lifted along the inverse of `p`. -/

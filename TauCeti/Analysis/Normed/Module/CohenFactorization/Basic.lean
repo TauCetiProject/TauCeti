@@ -155,7 +155,7 @@ private lemma isUnit_and_norm_inverse_le_step {τ s : 𝕜} {C M : ℝ} (hτ : �
     nlinarith [norm_nonneg τ, norm_nonneg (f - e * f),
       mul_nonneg (norm_nonneg τ) (norm_nonneg (f - e * f))]
   obtain ⟨ha', hM'⟩ := NormedRing.isUnit_one_sub_mul_add_and_norm_inverse_le (w := w) (d := d)
-    hu hM (by linarith) (by linarith)
+    hu hM (by linarith)
   rw [toLp_inl_add_eq_one_sub_mul_add]
   refine ⟨ha', hM'.trans ?_⟩
   rw [div_le_iff₀ (by linarith)]

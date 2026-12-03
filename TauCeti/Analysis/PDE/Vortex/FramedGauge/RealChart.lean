@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.Vortex.Gauge.Sobolev
 public import TauCeti.Analysis.Sobolev.BesselPotential.Real
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 /-!
 # The real chart of the framed vortex fields and the real vortex equation map
@@ -34,7 +35,10 @@ every field of `A_m^s` is moreover a `Cⁿ` map (`SobolevFieldSpace.contDiff`). 
 field is the reference section `α_m` plus a continuous real-linear function of its real coordinates
 with values in the bounded continuous functions (`SobolevFieldSpace.sectionBCF`), so it is
 Lipschitz in the real coordinates, uniformly on the plane
-(`SobolevFieldSpace.exists_forall_norm_sectionValue_sub_le_mul`).
+(`SobolevFieldSpace.exists_forall_norm_sectionValue_sub_le_mul`). Likewise the whole field of real
+coordinates is a continuous real-linear function of them, with values in the bounded continuous
+functions (`continuousRepFieldBCF`) and, through its `L²` class, in `L²(ℂ; ℝ⁴)`
+(`continuousRepFieldLp`).
 
 **The real equation map.** The vortex equation `∂bar_a α = 0`, `*iF_a = (1 - |α|²) / 8` is
 realized on complexified coordinates by the analytic map
@@ -154,6 +158,55 @@ theorem continuousRepField_mem_sobolevFields (hs : 1 < s) {h : 0 ≤ s}
     (u : Fin 4 → realSubmodule ℂ h) : continuousRepField u ∈ sobolevFields s :=
   mem_sobolevFields.2 fun j ↦
     continuousRep_mem_realSobolevFunctions (finrank_real_complex_lt_two_mul hs) (u j)
+
+section Bounded
+
+open BoundedContinuousFunction Complex
+open scoped BoundedContinuousFunction
+
+variable {h : 0 ≤ s}
+
+/-- The field of real coordinates `u ∈ (H^s_ℝ)⁴`, `s > 1`, as a bounded continuous function,
+real-linear and continuous in `u` (`continuousRepFieldBCF_apply`). -/
+def continuousRepFieldBCF (hs : 1 < s) :
+    (Fin 4 → realSubmodule ℂ h) →L[ℝ] ℂ →ᵇ EuclideanSpace ℝ (Fin 4) :=
+  ∑ j : Fin 4, ((ContinuousLinearMap.toSpanSingleton ℝ
+      (EuclideanSpace.single j (1 : ℝ))).compLeftContinuousBounded ℂ).comp
+    ((reCLM.compLeftContinuousBounded ℂ).comp
+      ((((toBCF (finrank_real_complex_lt_two_mul hs)).restrictScalars ℝ).comp
+        (realSubmodule ℂ h).subtypeL).comp (ContinuousLinearMap.proj j)))
+
+/-- `continuousRepFieldBCF hs u` is the field of continuous representatives of `u`. -/
+@[simp]
+theorem continuousRepFieldBCF_apply (hs : 1 < s) (u : Fin 4 → realSubmodule ℂ h) (z : ℂ) :
+    continuousRepFieldBCF hs u z = continuousRepField u z := by
+  ext j
+  simp [continuousRepFieldBCF, toZeroAtInfty_coe_apply_eq_continuousRep, Pi.single_apply]
+
+/-- The `L²` class of the field of real coordinates `u ∈ (H^s_ℝ)⁴`, real-linear and continuous in
+`u`; for `s > 1` it is the class of `continuousRepField u` (`coeFn_continuousRepFieldLp`). -/
+def continuousRepFieldLp (h : 0 ≤ s) :
+    (Fin 4 → realSubmodule ℂ h) →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ) :=
+  ((PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 4 ↦ Lp ℝ 2 (volume : Measure ℂ)).symm.trans
+      (Lp.piLpEquiv 2 ℝ (fun _ : Fin 4 ↦ ℝ) volume).symm.toContinuousLinearEquiv :
+    (Fin 4 → Lp ℝ 2 (volume : Measure ℂ)) →L[ℝ] _).comp
+    (ContinuousLinearMap.pi fun j ↦ (reCLM.compLpL 2 volume).comp
+      ((((inclusionLp h).restrictScalars ℝ).comp (realSubmodule ℂ h).subtypeL).comp
+        (ContinuousLinearMap.proj j)))
+
+/-- For `s > 1`, the `L²` class `continuousRepFieldLp h u` is represented by the field of
+continuous representatives of `u`. -/
+theorem coeFn_continuousRepFieldLp (hs : 1 < s) (u : Fin 4 → realSubmodule ℂ h) :
+    continuousRepFieldLp h u =ᵐ[volume] continuousRepField u := by
+  filter_upwards [Lp.coeFn_piLpEquiv_symm (𝕜 := ℝ) (WithLp.toLp 2 fun j : Fin 4 ↦
+      reCLM.compLpL 2 volume (inclusionLp h (u j : H^{s}(ℂ)))),
+    ae_all_iff.2 fun j ↦ (reCLM.coeFn_compLpL (μ := volume) (p := 2)
+      (inclusionLp h (u j : H^{s}(ℂ)))).and (coeFn_inclusionLp_ae_eq_continuousRepField hs u j)]
+    with z h₁ h₂
+  ext j
+  simp [continuousRepFieldLp, h₁, (h₂ j).1, (h₂ j).2]
+
+end Bounded
 
 namespace SobolevFieldSpace
 
@@ -301,20 +354,16 @@ variable {h : 0 ≤ s}
 /-- The section of the field of real coordinates `u ∈ (H^s_ℝ)⁴`, `s > 1`, as a bounded continuous
 function, real-linear and continuous in `u` (`sectionCLM_apply`). -/
 def sectionCLM (hs : 1 < s) : (Fin 4 → realSubmodule ℂ h) →L[ℝ] ℂ →ᵇ ℂ :=
-  let T : realSubmodule ℂ h →L[ℝ] ℂ →ᵇ ℂ :=
-    ((toBCF (finrank_real_complex_lt_two_mul hs)).restrictScalars ℝ).comp
-      (realSubmodule ℂ h).subtypeL
-  (2 : ℂ) • (T.comp (ContinuousLinearMap.proj 2) + (I : ℂ) • T.comp (ContinuousLinearMap.proj 3))
+  -- The section `2 (p + i q)` of a field value, as a real-linear map.
+  let S : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℂ := (2 : ℂ) •
+    ((EuclideanSpace.proj 2).smulRight (1 : ℂ) + (EuclideanSpace.proj 3).smulRight I)
+  (S.compLeftContinuousBounded ℂ).comp (continuousRepFieldBCF hs)
 
 /-- `sectionCLM hs u` is the section of the field of continuous representatives of `u`. -/
 @[simp]
 theorem sectionCLM_apply (hs : 1 < s) (u : Fin 4 → realSubmodule ℂ h) (z : ℂ) :
     sectionCLM hs u z = sectionValue (continuousRepField u) z := by
-  simp only [sectionCLM, smul_add, add_apply, smul_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.proj_apply, Submodule.coe_subtypeL, Submodule.subtype_apply,
-    ContinuousLinearMap.coe_restrictScalars', coe_toBCF, toZeroAtInfty_coe_apply_eq_continuousRep,
-    smul_eq_mul, sectionValue_apply, continuousRepField_apply]
-  ring
+  simp [sectionCLM, sectionValue_apply, mul_add]
 
 /-- The reference section `α_m`, as a bounded continuous function. -/
 def referenceSectionBCF (f : ContDiffBump (0 : ℝ)) (m : ℕ) : ℂ →ᵇ ℂ :=
