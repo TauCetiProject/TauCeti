@@ -15,19 +15,15 @@ import TauCeti.RepresentationTheory.Invariants
 
 Let `E` be a CM field, `G_f = U(1_n)(𝔸_f)` its finite adelic unitary group
 (`TauCeti.finiteAdelicUnitaryGroup`), and `w` a split finite place (`hw : w.conjPlace ≠ w`).
-Cutting `g ∈ G_f` along `{w, w.conjPlace}` recovers `ι_w(g_w)`, so every `g ∈ G_f` factors as
-`ι_w(g_w)` times its cut off `{w, w.conjPlace}`. For a representation `ρ` of `G_f` on an
-`A`-module `W`, elements supported off `{w, w.conjPlace}` commute with `ι_w` and therefore fix any
-`GL_n(E_w)`-subrepresentation of `ρ.atSplitPlace w hw` once they fix a generating set. When `A` is
-noetherian and `ρ` is admissible, every finitely generated (in particular cyclic)
-`GL_n(E_w)`-subrepresentation of `ρ.atSplitPlace w hw` is admissible.
+For a representation `ρ` of `G_f` on an `A`-module `W`, elements supported off `{w, w.conjPlace}`
+commute with `ι_w` and therefore fix any `GL_n(E_w)`-subrepresentation of `ρ.atSplitPlace w hw`
+once they fix a generating set. Combining this with the split-place factorization
+`ofSplitPlace_proj_mul_cut_compl`, when `A` is noetherian and `ρ` is admissible, every finitely
+generated (in particular cyclic) `GL_n(E_w)`-subrepresentation of `ρ.atSplitPlace w hw` is
+admissible.
 
 ## Main results
 
-* `TauCeti.finiteAdelicUnitaryGroup.cut_pair_eq_ofSplitPlace`: cutting `g ∈ G_f` along
-  `{w, w.conjPlace}` equals `ofSplitPlace E ι w hw (proj E ι w g)`.
-* `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_proj_mul_cut_compl`: `g ∈ G_f` factors as
-  `ofSplitPlace E ι w hw (proj E ι w g) * cut E ι {w, w.conjPlace}ᶜ _ g`.
 * `Representation.apply_eq_self_of_mem_subrepresentation_atSplitPlace`: an element of `G_f`
   supported off `{w, w.conjPlace}` fixing a generating set of `S` fixes all of `S`.
 * `Representation.invariants_subrepresentation_atSplitPlace_le`: `U`-invariants in `S` lie in
@@ -55,42 +51,6 @@ noncomputable section
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
 open TauCeti TauCeti.finiteAdelicUnitaryGroup
 open scoped Pointwise MonoidAlgebra
-
-namespace TauCeti.finiteAdelicUnitaryGroup
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
-  [DecidableEq ι]
-
-/-- Cutting `g ∈ G_f` along `{w, w.conjPlace}` at a split place `w` recovers
-`ofSplitPlace E ι w hw (proj E ι w g)`. -/
-theorem cut_pair_eq_ofSplitPlace {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
-    (hS : conjPlace ⁻¹' ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) = {w, w.conjPlace})
-    (g : finiteAdelicUnitaryGroup E ι) :
-    cut E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) hS g =
-      ofSplitPlace E ι w hw (proj E ι w g) := by
-  refine ext_proj fun u ↦ ?_
-  rcases eq_or_ne u w with rfl | hu
-  · rw [proj_cut_of_mem hS g (Set.mem_insert u _), proj_ofSplitPlace_self]
-  rcases eq_or_ne u w.conjPlace with rfl | hu'
-  · rw [proj_cut_of_mem hS g (Set.mem_insert_of_mem _ rfl), proj_conjPlace_ofSplitPlace,
-      proj_conjPlace]
-  · rw [proj_cut_of_notMem hS g (by simp [hu, hu']), proj_ofSplitPlace_of_ne hw hu hu']
-
-/-- Every element `g ∈ G_f` factors at a split place `w` as the product of its split-place
-component `ofSplitPlace E ι w hw (proj E ι w g)` and its cut off `{w, w.conjPlace}`. -/
-theorem ofSplitPlace_proj_mul_cut_compl {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
-    (hSc : conjPlace ⁻¹' ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ =
-      ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
-    (g : finiteAdelicUnitaryGroup E ι) :
-    ofSplitPlace E ι w hw (proj E ι w g) *
-        cut E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ hSc g = g := by
-  have hS : conjPlace ⁻¹' ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) =
-      {w, w.conjPlace} := by
-    rw [← compl_compl ({w, w.conjPlace} : Set _), Set.preimage_compl, hSc]
-  rw [← cut_pair_eq_ofSplitPlace hw hS g]
-  exact cut_mul_cut_compl hS g
-
-end TauCeti.finiteAdelicUnitaryGroup
 
 namespace Representation
 
@@ -126,8 +86,6 @@ theorem apply_eq_self_of_mem_subrepresentation_atSplitPlace
 `S` is `K`-invariant. -/
 theorem invariants_subrepresentation_atSplitPlace_le
     {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
-    (hSc : conjPlace ⁻¹' ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ =
-      ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
     {S : Subrepresentation (ρ.atSplitPlace w hw)}
     {s : Set (ρ.atSplitPlace w hw).asModule}
     (hs : S.asSubmodule ≤ Submodule.span A[GL (Fin n) (w.adicCompletion E)] s)
@@ -135,24 +93,23 @@ theorem invariants_subrepresentation_atSplitPlace_le
     {K_off K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
     (hKoff_s : ∀ v ∈ s, ∀ k ∈ K_off, ρ k v = v)
     (hKU : K ≤ U.comap (proj E (Fin n) w))
-    (hKoff : K ≤ K_off.comap (cut E (Fin n) ({w, w.conjPlace} : Set _)ᶜ hSc)) :
+    (hKoff : K ≤ K_off.comap
+      (cut E (Fin n) ({w, w.conjPlace} : Set _)ᶜ (preimage_conjPlace_compl_pair w))) :
     S.toSubmodule ⊓ invariants ((ρ.atSplitPlace w hw).comp U.subtype) ≤
       invariants (ρ.comp K.subtype) := by
   intro y hy
   obtain ⟨hy_S, hy_U⟩ := Submodule.mem_inf.mp hy
   rw [mem_invariants] at hy_U ⊢
   intro k
-  have hk_supp : cut E (Fin n) ({w, w.conjPlace} : Set _)ᶜ hSc k ∈
-      supportedOn E (Fin n) ({w, w.conjPlace} : Set _)ᶜ := by
-    rw [← range_cut (hS := hSc)]
-    exact ⟨k, rfl⟩
-  have hk_y : ρ (cut E (Fin n) ({w, w.conjPlace} : Set _)ᶜ hSc k) y = y :=
-    apply_eq_self_of_mem_subrepresentation_atSplitPlace hw hk_supp hs
+  have hk_y :
+      ρ (cut E (Fin n) ({w, w.conjPlace} : Set _)ᶜ (preimage_conjPlace_compl_pair w) k) y = y :=
+    apply_eq_self_of_mem_subrepresentation_atSplitPlace hw
+      (cut_mem_supportedOn (preimage_conjPlace_compl_pair w) k) hs
       (fun v hv ↦ hKoff_s v hv _ (hKoff k.property)) hy_S
   have hk_w : ρ (ofSplitPlace E (Fin n) w hw (proj E (Fin n) w k)) y = y := by
     simpa [MonoidHom.comp_apply, atSplitPlace_apply] using
       hy_U ⟨proj E (Fin n) w k, hKU k.property⟩
-  rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← ofSplitPlace_proj_mul_cut_compl hw hSc k.val,
+  rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← ofSplitPlace_proj_mul_cut_compl hw k.val,
     map_mul, mul_apply_eq_comp, hk_y, hk_w]
 
 /-- Over a noetherian commutative ring, if `ρ` is an admissible representation of `G_f`, then every
@@ -162,13 +119,7 @@ theorem isAdmissible_of_fg_atSplitPlace [IsNoetherianRing A] [IsAdmissible ρ]
     {S : Subrepresentation (ρ.atSplitPlace w hw)} (hS : S.asSubmodule.FG) :
     IsAdmissible S.toRepresentation := by
   obtain ⟨s, hs⟩ := hS
-  have hSc : conjPlace ⁻¹' ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ =
-      ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ := by
-    ext u
-    simp only [Set.mem_preimage, Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
-    rw [Function.Involutive.eq_iff conjPlace_conjPlace,
-      (Function.Involutive.injective conjPlace_conjPlace).eq_iff, or_comm]
-  let cutOff := cut E (Fin n) ({w, w.conjPlace} : Set _)ᶜ hSc
+  let cutOff := cut E (Fin n) ({w, w.conjPlace} : Set _)ᶜ (preimage_conjPlace_compl_pair w)
   let stab (v : (ρ.atSplitPlace w hw).asModule) :
       OpenSubgroup (finiteAdelicUnitaryGroup E (Fin n)) :=
     ⟨ρ.stabilizer (v : W), (IsAdmissible.toIsSmooth (ρ := ρ)).isOpen_stabilizer _⟩
@@ -178,30 +129,28 @@ theorem isAdmissible_of_fg_atSplitPlace [IsNoetherianRing A] [IsAdmissible ρ]
   refine ⟨fun U hU ↦ ?_⟩
   let K : OpenSubgroup (finiteAdelicUnitaryGroup E (Fin n)) :=
     U.comap (proj E (Fin n) w) (continuous_proj w) ⊓
-      K_off.comap cutOff (continuous_cut _ hSc) ⊓ K₀.comap cutOff (continuous_cut _ hSc)
+      K_off.comap cutOff (continuous_cut _ (preimage_conjPlace_compl_pair w)) ⊓
+      K₀.comap cutOff (continuous_cut _ (preimage_conjPlace_compl_pair w))
   have hK_compact : IsCompact (K : Set (finiteAdelicUnitaryGroup E (Fin n))) :=
     ((hU.image (continuous_ofSplitPlace hw)).mul
       (isCompact_integralAdelicUnitaryGroup E (Fin n))).of_isClosed_subset K.isClosed fun k hk ↦
       ⟨_, ⟨proj E (Fin n) w k, hk.left.left, rfl⟩, cutOff k, hk.right,
-        ofSplitPlace_proj_mul_cut_compl hw hSc k⟩
+        ofSplitPlace_proj_mul_cut_compl hw k⟩
   have hK_fin := IsAdmissible.finite_invariants (ρ := ρ) K hK_compact
   have hle : S.toSubmodule ⊓ invariants ((ρ.atSplitPlace w hw).comp (U : Subgroup _).subtype) ≤
       invariants (ρ.comp (K : Subgroup _).subtype) :=
-    invariants_subrepresentation_atSplitPlace_le hw hSc hs.ge (K_off := K_off.toSubgroup)
+    invariants_subrepresentation_atSplitPlace_le hw hs.ge (K_off := K_off.toSubgroup)
       (fun v hv _ hk ↦ mem_stabilizer.mp (le_iff_mem_imp_mem.mp (Finset.inf_le (f := stab) hv) hk))
       (fun _ hk ↦ hk.left.left) (fun _ hk ↦ hk.left.right)
-  let f : invariants (S.toRepresentation.comp (U : Subgroup _).subtype) →ₗ[A]
-      invariants (ρ.comp (K : Subgroup _).subtype) :=
-    { toFun := fun y ↦ ⟨y.val.val, hle (Submodule.mem_inf.mpr ⟨y.val.property, by
-        rw [mem_invariants]
-        intro u
-        have hy := y.property
-        rw [mem_invariants] at hy
-        exact congrArg Subtype.val (hy u)⟩)⟩
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  exact Module.Finite.of_injective f fun _ _ hxy ↦
-    Subtype.ext (Subtype.ext (by simpa [f] using congrArg Subtype.val hxy))
+  have hsub : (invariants (S.toRepresentation.comp (U : Subgroup _).subtype)).map
+        S.toSubmodule.subtype ≤ invariants (ρ.comp (K : Subgroup _).subtype) := by
+    rw [map_subtype_invariants_toRepresentation_comp, inf_comm]
+    exact hle
+  let e := Submodule.equivMapOfInjective S.toSubmodule.subtype S.toSubmodule.injective_subtype
+    (invariants (S.toRepresentation.comp (U : Subgroup _).subtype))
+  exact Module.Finite.of_injective
+    ((Submodule.inclusion hsub).comp e.toLinearMap)
+    ((Submodule.inclusion_injective hsub).comp e.injective)
 
 /-- Over a noetherian commutative ring, if `ρ` is an admissible representation of `G_f`, then the
 `GL_n(E_w)`-cyclic subrepresentation generated by any vector `v : W` is admissible. -/

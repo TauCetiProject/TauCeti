@@ -43,6 +43,9 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   place with this property.
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_conjPlace`: conjugation of finite places is an
   involution.
+* `IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_pair`,
+  `IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_compl_pair`: `{w, w.conjPlace}` and its
+  complement are stable under `conjPlace`.
 
 ## Provenance
 
@@ -87,6 +90,21 @@ theorem eq_conjPlace_iff {w w' : HeightOneSpectrum (𝓞 E)} :
 theorem conjPlace_conjPlace (w : HeightOneSpectrum (𝓞 E)) : w.conjPlace.conjPlace = w :=
   (eq_conjPlace_iff.2 fun x ↦ by
     rw [← valuation_conjPlace w (complexConj E x), complexConj_apply_apply]).symm
+
+/-- The pair `{w, w.conjPlace}` is stable under `conjPlace`. -/
+@[simp]
+theorem preimage_conjPlace_pair (w : HeightOneSpectrum (𝓞 E)) :
+    conjPlace ⁻¹' ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) = {w, w.conjPlace} := by
+  ext u
+  simp only [Set.mem_preimage, Set.mem_insert_iff, Set.mem_singleton_iff]
+  rw [Function.Involutive.eq_iff conjPlace_conjPlace,
+    (Function.Involutive.injective conjPlace_conjPlace).eq_iff, or_comm]
+
+/-- The complement of `{w, w.conjPlace}` is stable under `conjPlace`. -/
+theorem preimage_conjPlace_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
+    conjPlace ⁻¹' ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ =
+      ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ := by
+  rw [Set.preimage_compl, preimage_conjPlace_pair]
 
 /-- `|conj x|_w = |x|_{conj w}`: the valuation at `w` of a conjugate is the valuation at the
 conjugate place. -/
