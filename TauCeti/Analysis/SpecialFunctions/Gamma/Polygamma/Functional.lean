@@ -29,8 +29,8 @@ At `n = 0` the first two are Mathlib's `Complex.digamma_apply_add_one` and
 `Complex.digamma_one_sub`. The reflection formula is obtained by differentiating
 `Complex.digamma_one_sub` `n` times; the recurrence, the multiplication formula and the values
 come from the series `Complex.hasSum_polygamma`: shifting it by one term, splitting it by the
-residue of the summation index modulo `m`, and comparing it with the series of `ζ(n + 1)` and of
-its odd part.
+residue of the summation index modulo `m`, and comparing it with the series of `ζ(n + 1)`.
+The value at `1/2` then follows from the multiplication formula at `m = 2`.
 
 The statements follow lean-DLMF (https://github.com/bjbraams/lean-DLMF), `DLMF/Gamma/Polygamma.lean`
 (`polygamma_add_one`, `polygamma_reflection`, `polygamma_multiplication`, `polygamma_one`,
@@ -89,7 +89,7 @@ theorem polygamma_one_sub (n : ℕ) {z : ℂ} (hz : ∀ m : ℤ, z ≠ m) :
   rw [iteratedDeriv_comp_const_sub, iteratedDeriv_fun_add (analyticAt_digamma hz').contDiffAt
     (contDiffAt_const.mul hcot), iteratedDeriv_const_mul _ hcot, ← polygamma_def] at h
   simp only [smul_eq_mul] at h
-  have hs : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+  have hs : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul]; simp
   linear_combination (-1 : ℂ) ^ n * h - polygamma n (1 - z) * hs
 
 /-- **Multiplication formula of the polygamma functions**: for `n ≥ 1` and `mz` off the poles,
@@ -109,7 +109,8 @@ theorem polygamma_mul_nat {n m : ℕ} (hn : 1 ≤ n) {z : ℂ} (hz : ∀ j : ℕ
         ((-1) ^ (n + 1) * (n.factorial : ℂ) / ((l : ℂ) + (z + (k : ℕ) / m)) ^ (n + 1)) := by
     intro l k
     rw [show ((l * m + k : ℕ) : ℂ) + m * z = m * (l + (z + (k : ℕ) / m)) by
-      push_cast; field_simp; ring, mul_pow, div_mul_eq_div_div_swap, div_eq_inv_mul _ (_ ^ _)]
+      push_cast; field_simp; ring, mul_pow]
+    field_simp
   have hparts := hasSum_sum (s := univ) fun (k : Fin m) _ =>
     (hasSum_polygamma hn (hk k)).mul_left ((m : ℂ) ^ (n + 1))⁻¹
   have hsum := HasSum.sum_fin_add_add_nat (hasSum_polygamma hn (z := m * z) hz) m
@@ -123,9 +124,6 @@ theorem polygamma_one_and_half {n : ℕ} (hn : 1 ≤ n) :
     polygamma n 1 = (-1) ^ (n + 1) * n.factorial * riemannZeta (n + 1) ∧
       polygamma n (1 / 2) =
         (-1) ^ (n + 1) * n.factorial * (2 ^ (n + 1) - 1) * riemannZeta (n + 1) := by
-  have hc : (-1 : ℂ) ^ (n + 1) * n.factorial ≠ 0 :=
-    mul_ne_zero (pow_ne_zero _ (by norm_num)) (Nat.cast_ne_zero.2 n.factorial_ne_zero)
-  have h2 : (2 : ℂ) ^ (n + 1) ≠ 0 := pow_ne_zero _ two_ne_zero
   have hf : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
   -- The series at `1` is `(−1)ⁿ⁺¹ n!` times the series of `ζ(n + 1)`.
   have hζ : HasSum (fun k : ℕ => 1 / (k : ℂ) ^ (n + 1))
@@ -143,31 +141,13 @@ theorem polygamma_one_and_half {n : ℕ} (hn : 1 ≤ n) :
     rw [this, hζ.tsum_eq]
     field_simp
   refine ⟨h1, ?_⟩
-  -- The even terms of `∑ 1/kⁿ⁺¹` sum to `ζ(n + 1)/2ⁿ⁺¹`; the odd terms are the series at `1/2`
-  -- divided by `(−1)ⁿ⁺¹ n! 2ⁿ⁺¹`.
-  have heven : HasSum (fun k : ℕ => 1 / ((2 * k : ℕ) : ℂ) ^ (n + 1))
-      (polygamma n 1 / ((-1) ^ (n + 1) * n.factorial) / 2 ^ (n + 1)) := by
-    convert hζ.div_const (2 ^ (n + 1)) using 1
-    ext k
-    push_cast
-    rw [mul_pow]
-    field_simp
-  have hodd : HasSum (fun k : ℕ => 1 / ((2 * k + 1 : ℕ) : ℂ) ^ (n + 1))
-      (polygamma n (1 / 2) / ((-1) ^ (n + 1) * n.factorial * 2 ^ (n + 1))) := by
-    convert (hasSum_polygamma hn (z := 1 / 2)
-      (ne_neg_natCast_of_re_pos (by norm_num))).div_const
-        ((-1) ^ (n + 1) * n.factorial * 2 ^ (n + 1)) using 1
-    ext k
-    push_cast
-    rw [show (k : ℂ) + 1 / 2 = (2 * k + 1) / 2 by ring, div_pow]
-    field_simp
-  have h := hζ.unique (heven.even_add_odd hodd)
-  rw [h1, mul_div_cancel_left₀ _ hc] at h
-  have h' : polygamma n (1 / 2) / ((-1) ^ (n + 1) * n.factorial * 2 ^ (n + 1)) =
-      riemannZeta (n + 1) - riemannZeta (n + 1) / 2 ^ (n + 1) := by
-    linear_combination -h
-  rw [div_eq_iff (mul_ne_zero hc h2)] at h'
-  rw [h']
-  field_simp
+  -- Specialize the multiplication formula to `m = 2`, `z = 1/2`.
+  have h := polygamma_mul_nat (m := 2) hn (z := 1 / 2) (by
+    norm_num
+    exact ne_neg_natCast_of_re_pos (by norm_num))
+  norm_num [Finset.sum_range_succ] at h
+  rw [h1] at h
+  field_simp at h
+  linear_combination -h
 
 end Complex
