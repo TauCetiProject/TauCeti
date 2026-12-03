@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 public import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Data.Set.Card
 
+import Mathlib.Algebra.Order.Floor.Extended
 import Mathlib.MeasureTheory.MeasurableSpace.NCard
 
 /-!
@@ -90,18 +91,12 @@ theorem lintegral_enat_le_tsum {β : Type*} [MeasurableSpace β] (μ : Measure �
 /-- An extended nonnegative number `r` is at most the number of natural numbers below it. -/
 theorem _root_.ENNReal.le_encard_setOf_natCast_lt (r : ℝ≥0∞) :
     r ≤ ({m : ℕ | (m : ℝ≥0∞) < r}.encard : ℝ≥0∞) := by
-  rcases eq_or_ne r ∞ with rfl | hr
-  · simp [ENNReal.natCast_lt_top]
-  -- Every `m < ⌈r⌉₊` lies below `r`, so the count is at least `⌈r⌉₊ ≥ r`.
-  set N := ⌈r.toReal⌉₊
-  have hsub : {m | m < N} ⊆ {m : ℕ | (m : ℝ≥0∞) < r} := fun m hm => by
-    rw [Set.mem_ofPred_eq, ← ENNReal.ofReal_toReal hr, ← ENNReal.ofReal_natCast]
-    exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (Nat.cast_nonneg m)).2 (Nat.lt_ceil.1 hm)
-  calc r = ENNReal.ofReal r.toReal := (ENNReal.ofReal_toReal hr).symm
-    _ ≤ ({m | m < N}.encard : ℝ≥0∞) := by
-        rw [Set.Nat.encard_range, ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
-        exact ENNReal.ofReal_le_ofReal (Nat.le_ceil _)
-    _ ≤ _ := ENat.toENNReal_mono (Set.encard_le_encard hsub)
+  -- The set is `{m | m < ⌈r⌉ₑ}`, whose cardinality is the extended ceiling `⌈r⌉ₑ ≥ r`.
+  have hset : {m : ℕ | (m : ℝ≥0∞) < r} = {m : ℕ | (m : ℕ∞) < ⌈r⌉ₑ} := by
+    ext
+    simp [ENat.lt_ceil]
+  rw [hset, Set.encard_setOf_natCast_lt]
+  exact ENat.le_ceil_self
 
 /-- **Outer-measure tail-sum bound for `ℝ≥0∞`-valued functions.** For any (not necessarily
 measurable) `f : β → ℝ≥0∞`, the lower Lebesgue integral of `f` is bounded above by the sum of the
