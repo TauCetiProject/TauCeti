@@ -27,7 +27,8 @@ for a group acting and an additive group of indices this holds for integer power
 automorphism of a tree acting on its axis, parametrized by the integers, is an example.
 
 If the action of `g` commutes with an action of scalars and `g • v = μ • v`, then the powers of
-`g` act on `v` by the powers of `μ`.
+`g` act on `v` by the powers of `μ`. A map intertwining the actions of two group elements
+intertwines the actions of their integer powers.
 
 Along a path `a 0, a 1, …, a n` whose step `i` is carried back by `g i` to a translate by `l`, in
 the sense that `g i • a (i + 1) = l • a i`, with `l` commuting with every `g i`, the product
@@ -44,6 +45,8 @@ product of `n` coefficients along a path of generators shifts the degree by `l�
 * `TauCeti.pow_smul_eq_add_nsmul`, `TauCeti.zpow_smul_eq_add_zsmul`: if `g • c n = c (n + t)` for
   all `n`, then `gᵏ • c n = c (n + k • t)`.
 * `TauCeti.pow_smul_eq_of_smul_eq`: if `g • v = μ • v`, then `gˡ • v = μˡ • v`.
+* `TauCeti.apply_zpow_smul`: if `f (a • x) = b • f x` for all `x`, then `f (aᶻ • x) = bᶻ • f x` for
+  every integer `z`.
 * `TauCeti.prod_ofFn_smul_eq_pow_smul`: if `g i • a (i + 1) = l • a i` along a path of length `n`,
   then `(g 0 * ⋯ * g (n - 1)) • a n = lⁿ • a 0`.
 -/
@@ -106,6 +109,20 @@ theorem pow_smul_eq_of_smul_eq {G K α : Type*} [Monoid G] [Monoid K] [MulAction
   induction l with
   | zero => simp
   | succ l ih => rw [pow_succ', mul_smul, ih, smul_comm, hg, smul_smul, pow_succ]
+
+/-- A map intertwining the actions of group elements `a` and `b`, `f (a • x) = b • f x`,
+intertwines the actions of their integer powers. For natural powers this is
+`Function.Semiconj.iterate_right` read through `smul_iterate`. -/
+theorem apply_zpow_smul {G H α β : Type*} [Group G] [Group H] [MulAction G α] [MulAction H β]
+    {f : α → β} {a : G} {b : H} (h : ∀ x, f (a • x) = b • f x) (z : ℤ) (x : α) :
+    f (a ^ z • x) = b ^ z • f x := by
+  -- `Function.Semiconj f ga gb` is by definition `∀ x, f (ga x) = gb (f x)`.
+  have hpow (n : ℕ) (x : α) : f (a ^ n • x) = b ^ n • f x := by
+    simpa only [smul_iterate] using
+      (show Function.Semiconj f (a • ·) (b • ·) from h).iterate_right n x
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg z
+  · rw [zpow_natCast, zpow_natCast, hpow]
+  · rw [zpow_neg, zpow_neg, zpow_natCast, zpow_natCast, eq_inv_smul_iff, ← hpow, smul_inv_smul]
 
 /-- **Products along a path of translates.** Along a path `a 0, …, a n` in which the step `i` is
 carried back by `g i` to the translate of the previous point by `l`, `g i • a (i + 1) = l • a i`,

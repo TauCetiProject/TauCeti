@@ -192,6 +192,36 @@ theorem continuationMap_mem_boxGradedPart [Fintype X]
 
 end BoxTensor
 
+section BoxTensorAlong
+
+variable {M : Type*} [AddCommMonoid M] [Module R M] {S U V : Type*} (Mg : S → Submodule R M)
+
+/-- The row vectors `φ : X → M`, standing for `∑ x, φ x ⊗ x` in a box tensor product, **of degree
+`v` along a map `π : S → U → V`** of grading sets: each `φ x` is a sum of elements of the `Mg s`
+with `π s (gr x) = v`. Along the quotient map to the balanced product `S ×_G U` these are the
+parts `TauCeti.boxGradedPart` (`TauCeti.boxGradedPartAlong_mk`); other maps grade box tensor
+products whose second factor carries a further action, such as type `DA` bimodules. -/
+def boxGradedPartAlong (π : S → U → V) (gr : X → U) (v : V) : Submodule R (X → M) where
+  carrier := {φ | ∀ x, φ x ∈ ⨆ s : {s : S // π s (gr x) = v}, Mg s}
+  add_mem' hφ hψ x := add_mem (hφ x) (hψ x)
+  zero_mem' _ := zero_mem _
+  smul_mem' r _ hφ x := Submodule.smul_mem _ r (hφ x)
+
+variable {Mg}
+
+@[simp]
+theorem mem_boxGradedPartAlong_iff {π : S → U → V} {gr : X → U} {v : V} {φ : X → M} :
+    φ ∈ boxGradedPartAlong Mg π gr v ↔ ∀ x, φ x ∈ ⨆ s : {s : S // π s (gr x) = v}, Mg s :=
+  Iff.rfl
+
+/-- Along the quotient map to the balanced product, the graded parts of row vectors are those of
+`TauCeti.boxGradedPart`. -/
+theorem boxGradedPartAlong_mk [MulAction G S] (gr : X → T) :
+    boxGradedPartAlong Mg (BalancedProduct.mk G) gr = boxGradedPart Mg gr :=
+  (rfl)
+
+end BoxTensorAlong
+
 section BoxDifferential
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {Ag : G → Submodule R A}
