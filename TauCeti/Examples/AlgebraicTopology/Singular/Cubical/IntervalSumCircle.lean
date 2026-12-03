@@ -109,10 +109,6 @@ theorem exists_isCubicalRepresentative_intervalSumCircleChain :
       (AddCircle.circuitGenLoop 1 : SingularCube (AddCircle (1 : ℝ)) 1))
     ⟨0, (map_zero _).trans ((normalizedCubicalChainComplex_obj_d_apply _ 0 _).trans
       (GenLoop.boundary_ofCube_eq_zero ℤ _)).symm⟩
-  have hzμ₂ := homologyMap_homologyπ_eq_of_isCubicalRepresentative ℤ _
-    (GenLoop.cubicalCycle ℤ (AddCircle.circuitGenLoop 1)) hμ₂ ⟨0, by
-      rw [map_zero, eq_comm]
-      exact sub_eq_zero.2 (GenLoop.iCycles_cubicalCycle ℤ _)⟩
   -- The sum of the two classes, which add over the disjoint union.
   refine ⟨_, ?_, span_localHomologyRestriction_sumInlMap_add_sumInrMap_eq_top
     (X₁ := TopCat.of I) (X₂ := TopCat.of (AddCircle (1 : ℝ))) (j₁ := intervalInterior)
@@ -123,15 +119,7 @@ theorem exists_isCubicalRepresentative_intervalSumCircleChain :
       (X₂ := TopCat.of (AddCircle (1 : ℝ))) hμ₁ hμ₂
   · -- The class of the circuit generates the local homology of the circle, being fundamental.
     have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
-    have hfund := (isFundamentalClass_iff _).1
-      (AddCircle.isFundamentalClass_singularCubicalHomologyIso_inv_cubicalHurewicz_circuitGenLoop
-        1) r
-    convert hfund using 3
-    rw [← hzμ₂]
-    erw [GenLoop.homologyπ_eq_cubicalHurewicz ℤ _ (GenLoop.iCycles_cubicalCycle ℤ _)]
-    exact (congrArg _ (ConcreteCategory.congr_hom
-      (TopPair.homologyMap_π_comp_singularCubicalHomologyIso_inv ℤ
-        (ofSubset (X := TopCat.of (AddCircle (1 : ℝ))) (range id)ᶜ) 1) _)).trans
-      (singularHomologyToLocalHomology_eq_localHomologyRestriction _ (mem_range_self r) _).symm
+    exact AddCircle.span_localHomologyRestriction_eq_top_of_isCubicalRepresentative_circuitGenLoop
+      hμ₂ (mem_range_self r)
 
 end TauCeti.Examples

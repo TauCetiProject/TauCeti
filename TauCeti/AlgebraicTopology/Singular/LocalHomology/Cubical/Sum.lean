@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # Fundamental chains of a disjoint union
@@ -155,6 +156,9 @@ private theorem span_localHomologyRestriction_add_eq_top {X X' : TopCat.{u}} {Y 
   -- local pair.
   rw [localHomologyRestriction_def, ← ModuleCat.comp_apply,
     ← singularCubicalHomologyIso_inv_naturality, ModuleCat.comp_apply, map_add, map_add]
+  -- The goal applies the restriction through the `ConcreteCategory` coercion, at the identity of
+  -- `↧(TopCat.of Y)` and with the `MapsTo` proof given as `Bᶜ ⊆ {g (j r)}ᶜ`, while the lemma
+  -- applies it through `ModuleCat.Hom.hom` at `𝟙 (TopCat.of Y)`: they agree only up to unfolding.
   erw [homologyMap_cubicalChainComplexMap_ofSubsetMap_apply_of_comp_eq hg _ h (Category.comp_id _),
     homologyMap_cubicalChainComplexMap_ofSubsetMap_apply_of_comp_eq hg' _ h' (Category.comp_id _)]
   rw [singularCubicalHomologyIso_inv_homologyMap_eq_zero hg'r h' μ', add_zero,
@@ -185,9 +189,6 @@ theorem span_localHomologyRestriction_sumInlMap_add_sumInrMap_eq_top [T1Space X�
           (ofSubset (X := TopCat.of (X₁ ⊕ X₂)) (range (Sum.map j₁ j₂))ᶜ) n).inv.hom
           ((homologyMap (cubicalChainComplexMap k (sumInlMap j₁ j₂)) n).hom μ₁ +
             (homologyMap (cubicalChainComplexMap k (sumInrMap j₁ j₂)) n).hom μ₂))) = ⊤ := by
-  have : T1Space (X₁ ⊕ X₂) := ⟨fun
-    | .inl a => by simpa using isClosedMap_inl _ (isClosed_singleton (x := a))
-    | .inr b => by simpa using isClosedMap_inr _ (isClosed_singleton (x := b))⟩
   rcases r with r | r
   · exact span_localHomologyRestriction_add_eq_top hj₁ mapsTo_inl_compl_range_sumMap
       mapsTo_inr_compl_range_sumMap (IsOpenEmbedding.inl.comp hj₁)
