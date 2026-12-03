@@ -573,6 +573,22 @@ end Function
 
 namespace Subgroup
 
+/-- Class-function induction can be summed over right cosets by taking inverse representatives. -/
+theorem sum_rightCosets_indTerm_eq_indClassFun (S : Subgroup G) [S.FiniteIndex]
+    [Fintype (Quotient (QuotientGroup.rightRel S))] {f : S → k}
+    (hf : f ∈ ClassFunction k S) (g : G) :
+    (∑ q : Quotient (QuotientGroup.rightRel S), Function.indTerm f g q.out⁻¹) =
+      S.indClassFun f g := by
+  classical
+  let := Fintype.ofFinite (G ⧸ S)
+  rw [indClassFun_apply]
+  apply Fintype.sum_equiv (QuotientGroup.quotientRightRelEquivQuotientLeftRel S)
+  intro q
+  rw [← Function.indTerm_apply]
+  exact Function.indTerm_eq_of_mk_eq _ hf _ _ _
+    ((QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply q).symm.trans
+      (Quotient.out_eq' _).symm)
+
 /-- **The induced function of a class function is a class function.** -/
 theorem indClassFun_mem_classFunction (S : Subgroup G) [S.FiniteIndex] {f : S → k}
     (hf : f ∈ ClassFunction k S) :

@@ -6,43 +6,35 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Finset.Grade
+public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Order.Antichain
 public import Mathlib.Order.Interval.Finset.Nat
+public import Mathlib.Order.Preorder.Chain
 public import TauCeti.Order.SymmetricChainDecomposition.Basic
 
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Order.SymmetricChainDecomposition.Sperner
 
 /-!
 # Peck orders
 
-Let `α` be a finite partial order graded by `ℕ`, and write `N k = #{x : α | grade ℕ x = k}` for
-the size of level `k`. Following Stanley, `α` is *Peck of total rank `R`* if every element has
-grade at most `R` and
-
-* its rank numbers are *symmetric*: `N (R - k) = N k` for `k ≤ R`;
-* its rank numbers are *unimodal*: `N` is monotone on `[0, R / 2]`;
-* it is *strongly Sperner*: for `k ≤ R + 1`, a set containing no chain of `k + 1` elements has at
-  most `∑ j ∈ Icc 1 k, N ((R + 1 - j) / 2)` elements.
-
-By symmetry and unimodality, the numbers `N ((R + 1 - j) / 2)` for `j = 1, …, k` are the sizes of
-`k` largest levels, so the bound in the last clause is the total size of the `k` largest levels.
+`TauCeti.IsPeck` combines rank symmetry, rank unimodality, and the strong Sperner property for a
+finite `GradeOrder`. The rank numbers count the fibers of `grade ℕ`. The parameter `R` bounds
+the grades and specifies the reflection `i ↦ R - i`; the levels at `0` and `R` may be empty.
+The two-element chain `Finset (Fin 1)` gives a witness in `TauCeti.isPeck_finset_fin_one`.
 
 Peck orders are the conclusion of the linear-algebraic criteria of Stanley (an order-raising
 operator whose powers are bijective between opposite levels) and of Proctor (a representation of
 `sl₂` compatible with the grading), which apply for instance to Young's lattice of partitions in
-an `m × n` box. This file contains the definition and its first consequences:
+an `m × n` box. Writing `N k = #{x : α | grade ℕ x = k}`, this file also proves the first
+consequences of the definition:
 
 * the **Sperner property**: an antichain has at most `N (R / 2)` elements, so the middle level is
   a largest level;
 * the upper half of **unimodality**: `N` is antitone from `R / 2` on.
 
-A finite graded order with a symmetric chain decomposition of total rank `R` is Peck of total
-rank `R`.
-
-## Main definitions
-
-* `TauCeti.IsPeck α R`: the finite graded order `α` is Peck of total rank `R`.
+A finite graded order with a symmetric chain decomposition of total rank `R` is Peck with rank
+bound `R`.
 
 ## Main results
 
@@ -52,7 +44,7 @@ rank `R`.
 * `TauCeti.IsPeck.antitoneOn_card_filter_grade_eq`: the rank numbers of a Peck order are antitone
   from the middle level on.
 * `Finpartition.IsSymmetricChainDecomposition.isPeck`: an order with a symmetric chain
-  decomposition of total rank `R` is Peck of total rank `R`.
+  decomposition of total rank `R` is Peck with rank bound `R`.
 
 ## References
 
@@ -65,38 +57,69 @@ rank `R`.
 
 public section
 
-open Finset
+open Finset Order
+open scoped BigOperators
 
 namespace TauCeti
 
-variable (α : Type*) [PartialOrder α] [GradeOrder ℕ α] [Fintype α]
-
-/-- A finite `ℕ`-graded order `α` is *Peck of total rank `R`* if every element has grade at most
-`R`, its rank numbers `N k = #{x : α | grade ℕ x = k}` are symmetric (`N (R - k) = N k` for
-`k ≤ R`) and unimodal (monotone on `[0, R / 2]`), and it is strongly Sperner: for `k ≤ R + 1`, a
-set containing no chain of `k + 1` elements has at most as many elements as the `k` largest levels
-together, `∑ j ∈ Icc 1 k, N ((R + 1 - j) / 2)`. -/
-structure IsPeck (R : ℕ) : Prop where
-  /-- Every element has grade at most `R`. -/
+/-- A finite `ℕ`-graded preorder is Peck with rank bound `R` if all grades are at most `R`,
+the rank numbers are symmetric under `i ↦ R - i` and unimodal, and for each `k ≤ R + 1` a
+family containing no chain of more than `k` elements is at most as large as the `k` largest levels
+together. The levels at `0` and `R` need not be inhabited. -/
+structure IsPeck (α : Type*) [Preorder α] [Fintype α] [GradeOrder ℕ α] (R : ℕ) : Prop where
+  /-- All elements have grade at most `R`. -/
   grade_le (x : α) : grade ℕ x ≤ R
-  /-- The rank numbers are symmetric about `R / 2`. -/
-  card_filter_grade_eq_sub {k : ℕ} (hk : k ≤ R) :
-    #{x : α | grade ℕ x = R - k} = #{x : α | grade ℕ x = k}
-  /-- The rank numbers are monotone up to the middle level `R / 2`. -/
-  monotoneOn_card_filter_grade_eq :
-    MonotoneOn (fun k ↦ #{x : α | grade ℕ x = k}) (Set.Iic (R / 2))
-  /-- The strongly Sperner property: for `k ≤ R + 1`, a set containing no chain of `k + 1`
-  elements has at most as many elements as the `k` largest levels together. -/
-  card_le_sum_of_forall_isChain {k : ℕ} (hk : k ≤ R + 1) {s : Finset α}
+  /-- The levels `R - i` and `i` have equal cardinalities when `i ≤ R`. -/
+  rank_symmetric {i : ℕ} (hi : i ≤ R) :
+    #{x : α | grade ℕ x = R - i} = #{x : α | grade ℕ x = i}
+  /-- The rank numbers are nondecreasing up to `R / 2`; symmetry gives the other half. -/
+  rank_unimodal : MonotoneOn (fun i ↦ #{x : α | grade ℕ x = i}) (Set.Iic (R / 2))
+  /-- If every chain in `s` has at most `k` elements, then `s` is no larger than the union of the
+  `k` largest levels, whose sizes are listed from the middle outwards. -/
+  card_le_sum_of_forall_isChain {s : Finset α} {k : ℕ} (hk : k ≤ R + 1)
     (hs : ∀ t ⊆ s, IsChain (· ≤ ·) (t : Set α) → #t ≤ k) :
     #s ≤ ∑ j ∈ Icc 1 k, #{x : α | grade ℕ x = (R + 1 - j) / 2}
 
+/-- The two-element chain `Finset (Fin 1)` is Peck of total rank `1` under inclusion. -/
+theorem isPeck_finset_fin_one : IsPeck (Finset (Fin 1)) 1 := by
+  have hlevel {i : ℕ} (hi : i ≤ 1) : #{x : Finset (Fin 1) | grade ℕ x = i} = 1 := by
+    have hfiber : ({x : Finset (Fin 1) | grade ℕ x = i} : Finset (Finset (Fin 1))) =
+        (univ : Finset (Fin 1)).powersetCard i := by
+      rw [← Finset.univ_filter_card_eq (Fin 1) i]
+      exact Finset.filter_congr fun x _ ↦ by rw [Finset.grade_eq]
+    rw [hfiber, card_powersetCard, card_univ, Fintype.card_fin]
+    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hi with rfl | rfl
+    · exact Nat.choose_zero_right 1
+    · exact Nat.choose_one_right 1
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro x
+    simpa only [Finset.grade_eq, Fintype.card_fin] using x.card_le_univ
+  · intro i hi
+    rw [hlevel (Nat.sub_le ..), hlevel hi]
+  · intro i _ j hj hij
+    have hj' : j ≤ 1 / 2 := Set.mem_Iic.mp hj
+    have heq : i = j := by omega
+    exact heq ▸ le_rfl
+  · intro s k _ hs
+    have hchain : IsChain (· ≤ ·) (s : Set (Finset (Fin 1))) := by
+      intro a _ b _ _
+      rcases a.eq_empty_or_nonempty with rfl | ha
+      · exact .inl (empty_subset b)
+      · exact .inr (ha.eq_univ ▸ subset_univ b)
+    calc
+      #s ≤ k := hs s Subset.rfl hchain
+      _ = _ := by
+        symm
+        calc
+          _ = #(Icc 1 k) * 1 := sum_const_nat fun j _ ↦ hlevel (by omega)
+          _ = k := by simp
+
 namespace IsPeck
 
-variable {α} {R : ℕ} (h : IsPeck α R)
+variable {α : Type*} [Preorder α] [Fintype α] [GradeOrder ℕ α] {R : ℕ} (h : IsPeck α R)
 include h
 
-/-- **Sperner property.** In a Peck order of total rank `R`, no antichain has more elements than
+/-- **Sperner property.** In a Peck order with rank bound `R`, no antichain has more elements than
 the middle level `R / 2`. -/
 theorem card_le_of_isAntichain {s : Finset α} (hs : IsAntichain (· ≤ ·) (s : Set α)) :
     #s ≤ #{x : α | grade ℕ x = R / 2} := by
@@ -104,7 +127,7 @@ theorem card_le_of_isAntichain {s : Finset α} (hs : IsAntichain (· ≤ ·) (s 
     card_le_one.2 fun x hx y hy ↦
       subsingleton_of_isChain_of_isAntichain ht (hs.subset (coe_subset.2 hts)) hx hy
 
-/-- In a Peck order of total rank `R`, the middle level `R / 2` is a largest level. -/
+/-- In a Peck order with rank bound `R`, the middle level `R / 2` is a largest level. -/
 theorem card_filter_grade_eq_le_card_filter_grade_eq_half (k : ℕ) :
     #{x : α | grade ℕ x = k} ≤ #{x : α | grade ℕ x = R / 2} :=
   h.card_le_of_isAntichain <| .of_strictMonoOn_antitoneOn (f := grade ℕ)
@@ -112,7 +135,7 @@ theorem card_filter_grade_eq_le_card_filter_grade_eq_half (k : ℕ) :
       simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hx hy
       rw [hx, hy]
 
-/-- **Unimodality of the rank numbers, upper half.** In a Peck order of total rank `R`, the size
+/-- **Unimodality of the rank numbers, upper half.** In a Peck order with rank bound `R`, the size
 of level `k` is antitone in `k` for `k ≥ R / 2`. -/
 theorem antitoneOn_card_filter_grade_eq :
     AntitoneOn (fun k ↦ #{x : α | grade ℕ x = k}) (Set.Ici (R / 2)) := by
@@ -120,15 +143,15 @@ theorem antitoneOn_card_filter_grade_eq :
   simp only [Set.mem_Ici] at hk
   dsimp only
   rcases lt_or_ge R l with hl | hl
-  · -- Levels above the total rank are empty.
+  · -- Levels above the rank bound are empty.
     refine (card_eq_zero.2 (filter_eq_empty_iff.2 fun x _ hx ↦ ?_)).trans_le (Nat.zero_le _)
     have := h.grade_le x
     omega
   rcases hk.eq_or_lt with rfl | hk
   · exact h.card_filter_grade_eq_le_card_filter_grade_eq_half l
   -- Above the middle, reflect `k ≤ l` to `R - l ≤ R - k ≤ R / 2` and use the lower half.
-  rw [← h.card_filter_grade_eq_sub hl, ← h.card_filter_grade_eq_sub (hkl.trans hl)]
-  exact h.monotoneOn_card_filter_grade_eq (by simp only [Set.mem_Iic]; omega)
+  rw [← h.rank_symmetric hl, ← h.rank_symmetric (hkl.trans hl)]
+  exact h.rank_unimodal (by simp only [Set.mem_Iic]; omega)
     (by simp only [Set.mem_Iic]; omega) (by omega)
 
 end IsPeck
@@ -140,12 +163,12 @@ namespace Finpartition.IsSymmetricChainDecomposition
 variable {α : Type*} [PartialOrder α] [GradeOrder ℕ α] [Fintype α] [DecidableEq α]
   {P : Finpartition (univ : Finset α)} {R : ℕ}
 
-/-- A finite graded order with a symmetric chain decomposition of total rank `R` is Peck of total
-rank `R`. -/
+/-- A finite graded order with a symmetric chain decomposition of total rank `R` is Peck with rank
+bound `R`. -/
 theorem isPeck (hP : P.IsSymmetricChainDecomposition R) : TauCeti.IsPeck α R where
   grade_le := hP.grade_le
-  card_filter_grade_eq_sub := hP.card_filter_grade_eq_sub
-  monotoneOn_card_filter_grade_eq := hP.monotoneOn_card_filter_grade_eq
+  rank_symmetric := hP.card_filter_grade_eq_sub
+  rank_unimodal := hP.monotoneOn_card_filter_grade_eq
   card_le_sum_of_forall_isChain _ := hP.card_le_sum_of_forall_isChain
 
 end Finpartition.IsSymmetricChainDecomposition
