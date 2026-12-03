@@ -29,6 +29,10 @@ with no condition on the image of the Cartan element: the homomorphism
 `H = E₀₀ - E₁₁` to `e`, `f`, `h`, and `TauCeti.sl2TripleOrZeroEquivLieHom` is the resulting
 bijection. This is the map along which a representation of `L` restricts to `sl₂`; the zero triple
 gives the zero homomorphism, along which every representation restricts to a trivial one.
+Use `LieRingModule.compLieHom` for the restricted action and `LieModule.compLieHom` for its
+scalar compatibility. On morphisms, use `LieModuleHom.compLieHom` from
+`TauCeti.Algebra.Lie.Faithful` with `t.toLieHom K`. For the standard triple, the action is unchanged
+by `IsSl2TripleOrZero.toLieHom_isSl2TripleOrZero_single` and `LieRingModule.compLieHom_id`.
 
 ## Main definitions
 

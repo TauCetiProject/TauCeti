@@ -49,6 +49,8 @@ provides the factorization over any prescribed base arrow, and `Λ[3, 0]` makes 
   by a strongly coCartesian morphism is coCartesian for the map of nerves.
 * `CategoryTheory.nerve.isStronglyCocartesian_of_isCoCartesian_edgeMk`: a morphism whose edge
   is coCartesian for the map of nerves is strongly coCartesian for the functor.
+* `CategoryTheory.nerve.coCartesianFibration_nerveMap_iff`: the map of nerves is a coCartesian
+  fibration exactly when the morphisms of the base have strongly coCartesian lifts.
 
 ## References
 
@@ -234,5 +236,36 @@ theorem isStronglyCocartesian_of_isCoCartesian_edgeMk {R S : B} {a b : E} (f : R
   rintro χ' ⟨hχ', hfac'⟩
   exact hom_ext_of_isCoCartesian_edgeMk F φ hφ χ' χ
     ((isHomLift_iff_map_eq.1 hχ').trans hχ.symm) (hfac'.trans hfac.symm)
+
+/-- A strongly coCartesian morphism `φ` with source `x`, over the morphism of an edge `e` of the
+nerve of the base, gives a coCartesian edge with source `x` over `e`. -/
+lemma exists_isCoCartesian_lift_of_isStronglyCocartesian {x : (nerve E) _⦋0⦌} {t : (nerve B) _⦋0⦌}
+    (e : Edge ((nerveMap F).app _ x) t) {b : E} (φ : nerveEquiv x ⟶ b)
+    [hφ : F.IsStronglyCocartesian (R := F.obj (nerveEquiv x)) (homEquiv e) φ] :
+    ∃ (y : (nerve E) _⦋0⦌) (f : Edge x y),
+      f.IsCoCartesian (nerveMap F) ∧ (f.map (nerveMap F)).edge = e.edge := by
+  refine ⟨nerveEquiv.symm b, homEquiv.symm φ,
+    (isCoCartesian_edgeMk_of_isStronglyCocartesian (R := F.obj (nerveEquiv x)) F
+      (homEquiv e) φ).of_edge_eq rfl,
+    (Edge.map_edge _ _).trans ((nerveMap_app_mk₁ F φ).trans ?_)⟩
+  exact (ComposableArrows.mk₁_eq_mk₁_iff.2 (isHomLift_iff_arrow_mk_eq.1 hφ.toIsHomLift)).trans
+    ((mk₁_homEquiv_apply e).trans (ComposableArrows.mk₁_hom e.edge))
+
+/-- **The nerve of a cofibered category is a coCartesian fibration.** The map of nerves of a
+functor `F : E ⥤ B` is a coCartesian fibration exactly when every morphism `F.obj x ⟶ t` of `B` has
+a strongly coCartesian lift with source `x`. -/
+theorem coCartesianFibration_nerveMap_iff : CoCartesianFibration (nerveMap F) ↔
+    ∀ {x : E} {t : B} (f : F.obj x ⟶ t), ∃ (y : E) (φ : x ⟶ y), F.IsStronglyCocartesian f φ := by
+  refine ⟨fun _ x t f ↦ ?_, fun h ↦ ⟨fun {x t} e ↦ ?_⟩⟩
+  · obtain ⟨y, g, hg, hge⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := nerveMap F)
+      (x := nerveEquiv.symm x) (Edge.mk (edgeMk f).edge
+        ((edgeMk f).src_eq.trans (nerveMap_app_nerveEquiv_symm F x).symm) (edgeMk f).tgt_eq)
+    obtain ⟨y, rfl⟩ := nerveEquiv.symm.surjective y
+    obtain ⟨φ, rfl⟩ := edgeMk_surjective g
+    have : F.IsHomLift f φ := isHomLift_iff_arrow_mk_eq.2 <| ComposableArrows.mk₁_eq_mk₁_iff.1 <|
+      (nerveMap_app_mk₁ F φ).symm.trans hge
+    exact ⟨y, φ, isStronglyCocartesian_of_isCoCartesian_edgeMk F f φ hg⟩
+  · obtain ⟨b, φ, _⟩ := h (x := nerveEquiv x) (homEquiv e)
+    exact exists_isCoCartesian_lift_of_isStronglyCocartesian F e φ
 
 end CategoryTheory.nerve

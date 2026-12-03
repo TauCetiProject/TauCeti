@@ -37,6 +37,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 
 * `AlgHom.rTensor_toLinearMap_apply_smul`: the scalar-extension comparison induced by an algebra
   map is semilinear over that map.
+* `AlgHom.tensorProduct_map_smul`: the tensor product `φ ⊗ f` of an algebra map `φ` and a linear
+  map `f` is semilinear over `φ`.
 * `TensorProduct.AlgebraTensorModule.rTensor_linearMap_apply`: the `A`-linear base change of the
   structure map `A → B` is the base change of the `R`-algebra map `A →ₐ[R] B`.
 * `TensorProduct.AlgebraTensorModule.lTensor_eq_baseChange`: over the coefficient algebra itself,
@@ -82,6 +84,18 @@ theorem AlgHom.rTensor_toLinearMap_apply_smul {R A B M : Type*} [CommSemiring R]
     (f : A →ₐ[R] B) (a : A) (z : A ⊗[R] M) :
     LinearMap.rTensor M f.toLinearMap (a • z) =
       f a • LinearMap.rTensor M f.toLinearMap z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul x m => simp [smul_tmul']
+  | add x y hx hy => simp [smul_add, hx, hy]
+
+/-- For an `R`-algebra map `φ : A →ₐ[R] B` and an `R`-linear map `f : M →ₗ[R] N`, the tensor
+product map `φ ⊗ f : A ⊗[R] M → B ⊗[R] N` is semilinear over `φ`. -/
+@[simp]
+theorem AlgHom.tensorProduct_map_smul {R A B M N : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Semiring B] [Algebra R B] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (φ : A →ₐ[R] B) (f : M →ₗ[R] N) (a : A) (z : A ⊗[R] M) :
+    TensorProduct.map φ.toLinearMap f (a • z) =
+      φ a • TensorProduct.map φ.toLinearMap f z := by
   induction z using TensorProduct.inductionOn with
   | tmul x m => simp [smul_tmul']
   | add x y hx hy => simp [smul_add, hx, hy]
