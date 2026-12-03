@@ -27,7 +27,9 @@ map in the holomorphic category, and records how germs of maps behave under prec
   (`TauCeti.RiemannSurface.FiniteHolomorphicMap.exists_mdifferentiable_comp_eq`). The map `h` is
   continuous because `f` is an open surjection, hence a quotient map. Near a point `f x` at which
   `f` is a local biholomorphism, `h` is `g` composed with a local inverse of `f`, and the finitely
-  many remaining points, images of ramification points, are removable singularities.
+  many remaining points, images of ramification points, are removable singularities. So a map
+  `h : Y → Z` is holomorphic exactly when `h ∘ f` is
+  (`TauCeti.RiemannSurface.FiniteHolomorphicMap.mdifferentiable_comp_iff`).
 * **Fibres agreeing off a finite set.** If a continuous map `g` to a Hausdorff space is constant
   on the fibres of `f` as soon as these fibres are taken off a finite set, then it is constant on
   all fibres of `f`
@@ -149,6 +151,17 @@ theorem exists_mdifferentiable_comp_eq [CompactSpace X] [T2Space Y] [Preconnecte
   have hL := (localMultiplicity_eq_one_iff_isLocalDiffeomorphAt
     (.of_forall fun z ↦ f.holomorphic z)).1 ((f.notMem_branchValues_iff _).1 hy x rfl)
   exact ((hL.mdifferentiableAt_comp_iff one_ne_zero).1 (hhf ▸ hg x)).mdifferentiableWithinAt
+
+/-- **Holomorphic descent, as a criterion.** Let `f : X → Y` be a finite holomorphic map from a
+compact Riemann surface to a connected one. A map `g : Y → Z` to a Riemann surface is holomorphic
+if and only if its pullback `g ∘ f` is. -/
+theorem mdifferentiable_comp_iff [CompactSpace X] [T2Space Y] [PreconnectedSpace Y]
+    [TopologicalSpace Z] [ChartedSpace ℂ Z] [IsManifold 𝓘(ℂ) 1 Z] {g : Y → Z} :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (g ∘ f) ↔ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) g := by
+  refine ⟨fun hg ↦ ?_, fun hg ↦ hg.comp f.holomorphic⟩
+  obtain ⟨h, hh, hhf⟩ := f.exists_mdifferentiable_comp_eq hg fun x x' hxx' ↦ by
+    simp only [comp_apply, hxx']
+  rwa [f.surjective.injective_comp_right hhf] at hh
 
 /-- **Fibres agreeing off a finite set.** Let `f : X → Y` be a finite holomorphic map. If a
 continuous map `g` to a Hausdorff space takes the same value at any two points outside a finite set

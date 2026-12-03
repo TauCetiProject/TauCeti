@@ -53,9 +53,8 @@ theorem finite_sections_pushforward (M : X.Modules) [M.IsQuasicoherent] [M.IsFin
     Module.Finite Γ(Y, U) Γ((pushforward f).obj M, U) := by
   -- Pushforward sections are the restriction of scalars of the preimage sections
   -- along `f.app U`, definitionally as objects of `ModuleCat`.
-  exact (ModuleCat.isFG_iff _).mp
-    ((f.app U).hom.isFG_restrictScalars_of_finite (f.finite_app U hU)
-      ((ModuleCat.isFG_iff _).mpr (M.finite_sections_of_isAffineOpen _ (hU.preimage f))))
+  exact ((f.app U).hom.finite_restrictScalars_iff_of_finite (f.finite_app U hU) _).mpr
+    (M.finite_sections_of_isAffineOpen _ (hU.preimage f))
 
 /-- The sections of a finite pushforward along a locally finitely presented morphism over an affine
 open form a finitely presented module if the original sheaf is finitely presented. -/

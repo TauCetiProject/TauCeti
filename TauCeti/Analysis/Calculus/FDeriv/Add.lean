@@ -29,6 +29,9 @@ The derivative of the composition `y ↦ f (c - y)` with a point reflection is `
 
 If `f (x + a) = f x + b` for every `x`, then the derivative of `f` is invariant under the
 translation by `a` (`TauCeti.fderiv_add_eq_of_forall_add_eq_add`).
+
+The affine map `z ↦ w + A (z - c)` given by a continuous linear map `A` has derivative `A`
+everywhere (`ContinuousLinearMap.hasFDerivAt_const_add_comp_sub`).
 -/
 
 public section
@@ -91,6 +94,16 @@ theorem fderiv_add_eq_of_forall_add_eq_add {𝕜 E F : Type*} [NontriviallyNorme
   simpa only [fderiv_comp_add_right, fderiv_add_const] using h
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+/-- The affine map `z ↦ w + A (z - c)` has derivative `A` everywhere. -/
+theorem hasFDerivAt_const_add_comp_sub {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (A : E →L[𝕜] F) (w : F) (c x : E) : HasFDerivAt (fun z ↦ w + A (z - c)) A x :=
+  (hasFDerivAt_const_add_iff w).2 ((hasFDerivAt_comp_sub c).2 A.hasFDerivAt)
+
+end ContinuousLinearMap
 
 namespace LinearMap
 
