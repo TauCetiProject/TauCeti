@@ -23,8 +23,8 @@ Any ring homomorphism `ψ` from `periodicSequences R S` to a semiring `D` with n
 agrees on every finite family of periodic sequences with evaluation at a single index `k : ℕ`
 followed by the restriction of `ψ` to constants (`TauCeti.periodicSequences.exists_eq_eval`).
 Dually, any sequence of indices `a : ℕ → ℕ` such that, for every `n : ℕ`, `a m ≡ a n [MOD n !]` for
-all sufficiently large `m` defines a limit evaluation ring homomorphism
-`TauCeti.periodicSequences.limEval a ha : periodicSequences R S →+* S` evaluating each
+all sufficiently large `m` defines a limit evaluation `R`-algebra homomorphism
+`TauCeti.periodicSequences.limEval a ha : periodicSequences R S →ₐ[R] S` evaluating each
 `n !`-periodic sequence at `a n` (`TauCeti.periodicSequences.limEval_apply_of_periodic`).
 
 Combining these with the character index-sequence construction
@@ -43,7 +43,7 @@ compatible root systems of units with points of `periodicSequences` in the toric
 ## Main definitions
 
 * `TauCeti.periodicSequences.limEval`: given `a : ℕ → ℕ` with `a m ≡ a n [MOD n !]` eventually for
-  every `n : ℕ`, the limit evaluation ring homomorphism `periodicSequences R S →+* S`.
+  every `n : ℕ`, the limit evaluation `R`-algebra homomorphism `periodicSequences R S →ₐ[R] S`.
 
 ## Main results
 
@@ -134,13 +134,13 @@ section Limit
 
 variable {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
 
-/-- The limit evaluation ring homomorphism `periodicSequences R S →+* S` associated to a sequence
-of indices `a : ℕ → ℕ` such that, for every `n : ℕ`, `a m ≡ a n [MOD n !]` for all sufficiently
-large `m`. It evaluates each `n !`-periodic sequence at `a n`
+/-- The limit evaluation `R`-algebra homomorphism `periodicSequences R S →ₐ[R] S` associated to a
+sequence of indices `a : ℕ → ℕ` such that, for every `n : ℕ`, `a m ≡ a n [MOD n !]` for all
+sufficiently large `m`. It evaluates each `n !`-periodic sequence at `a n`
 (`TauCeti.periodicSequences.limEval_apply_of_periodic`). -/
 noncomputable def limEval (a : ℕ → ℕ)
     (ha : ∀ n : ℕ, ∀ᶠ m in atTop, a m % n ! = a n % n !) :
-    periodicSequences R S →+* S :=
+    periodicSequences R S →ₐ[R] S :=
   let h_lim (y : periodicSequences R S) (n : ℕ) (hn : Function.Periodic y.val n !) :
       (fun _ ↦ y.val (a n)) =ᶠ[atTop] fun m ↦ y.val (a m) :=
     (ha n).mono fun m hm ↦ by dsimp only; rw [← hn.map_mod_nat (a n), ← hn.map_mod_nat (a m), hm]
@@ -154,7 +154,8 @@ noncomputable def limEval (a : ℕ → ℕ)
     map_add' y y' := eventually_const.mp <|
       (h_lim (y + y') _ (exists_periodic_factorial (y + y')).choose_spec).trans
         ((h_lim y _ (exists_periodic_factorial y).choose_spec).add
-          (h_lim y' _ (exists_periodic_factorial y').choose_spec)).symm }
+          (h_lim y' _ (exists_periodic_factorial y').choose_spec)).symm
+    commutes' _ := rfl }
 
 /-- For an `n !`-periodic sequence `y`, `limEval a ha y` equals `y.val (a n)`. -/
 theorem limEval_apply_of_periodic (a : ℕ → ℕ)
@@ -176,8 +177,8 @@ theorem limEval_const (a : ℕ → ℕ)
 @[simp]
 theorem limEval_comp_const (a : ℕ → ℕ)
     (ha : ∀ n : ℕ, ∀ᶠ m in atTop, a m % n ! = a n % n !) :
-    (limEval a ha).comp (const R S : S →+* periodicSequences R S) = RingHom.id S :=
-  RingHom.ext (limEval_const a ha)
+    (limEval a ha).comp (const R S) = AlgHom.id R S :=
+  AlgHom.ext (limEval_const a ha)
 
 end Limit
 
@@ -205,13 +206,13 @@ theorem existsUnique_ringHom (f : S →+* D) (s : D → E) (ζ r u : Multiplicat
         ∀ n : Multiplicative ℚ≥0, s (ϕ (x n)) = u n := by
   obtain ⟨a, h_large, ha_mod, h_mod⟩ :=
     TauCeti.exists_eventually_mod_of_isPrimitiveRoot hr_ne hζ hu
-  refine ⟨f.comp (limEval a ha_mod),
-    ⟨by rw [RingHom.comp_assoc, limEval_comp_const, RingHom.comp_id], fun t ↦ ?_⟩,
+  refine ⟨f.comp (limEval a ha_mod).toRingHom,
+    ⟨RingHom.ext fun c ↦ by simp, fun t ↦ ?_⟩,
     fun ψ ⟨hψ_comp, hψ⟩ ↦ ?_⟩
   · obtain ⟨n, hper⟩ := exists_periodic_factorial (x t)
     obtain ⟨m, hm1, hm2⟩ := ((h_large (ofAdd (n ! : ℚ≥0)⁻¹)).and (h_large t)).exists
-    rw [RingHom.comp_apply, limEval_apply_of_periodic a ha_mod hper, h_mod n (a m) hm1,
-      hper.map_mod_nat, hx, hm2]
+    rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      limEval_apply_of_periodic a ha_mod hper, h_mod n (a m) hm1, hper.map_mod_nat, hx, hm2]
   · subst hψ_comp
     ext y
     obtain ⟨n, hper⟩ := exists_periodic_factorial y
@@ -221,8 +222,8 @@ theorem existsUnique_ringHom (f : S →+* D) (s : D → E) (ζ r u : Multiplicat
         ψ (const R S ((x (ofAdd (n ! : ℚ≥0)⁻¹)).val k)) := by simpa using hk 1
     have h_exp : (ζ ^ k * r) (ofAdd (n ! : ℚ≥0)⁻¹) = u (ofAdd (n ! : ℚ≥0)⁻¹) := by
       simp [← hx, ← hψ, hk1]
-    rw [RingHom.comp_apply, limEval_apply_of_periodic a ha_mod hper, h_mod n k h_exp,
-      hper.map_mod_nat]
+    rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      limEval_apply_of_periodic a ha_mod hper, h_mod n k h_exp, hper.map_mod_nat]
     exact hk0
 
 /-- The Kummer-torsor universal property of `periodicSequences R S` for `R`-algebra homomorphisms:
@@ -237,17 +238,20 @@ theorem existsUnique_algHom [Algebra R D] (f : S →ₐ[R] D) (s : D → E)
     (hu : u (ofAdd 1) = r (ofAdd 1)) :
     ∃! ϕ : periodicSequences R S →ₐ[R] D,
       ϕ.comp (const R S) = f ∧ ∀ n : Multiplicative ℚ≥0, s (ϕ (x n)) = u n := by
-  obtain ⟨ϕ₀, ⟨hϕ₀_comp, hϕ₀_x⟩, hϕ₀_uniq⟩ :=
-    existsUnique_ringHom (f : S →+* D) s ζ r u x hx hr_ne hζ hu
-  let ϕ : periodicSequences R S →ₐ[R] D :=
-    { toRingHom := ϕ₀
-      commutes' c := by
-        rw [← (const R S).commutes c]
-        exact (RingHom.congr_fun hϕ₀_comp (algebraMap R S c)).trans (f.commutes c) }
-  refine ⟨ϕ, ⟨AlgHom.ext fun c ↦ RingHom.congr_fun hϕ₀_comp c, hϕ₀_x⟩, ?_⟩
+  obtain ⟨a, h_large, ha_mod, h_mod⟩ :=
+    TauCeti.exists_eventually_mod_of_isPrimitiveRoot hr_ne hζ hu
+  have h_x (t : Multiplicative ℚ≥0) : s ((f.comp (limEval a ha_mod)) (x t)) = u t := by
+    obtain ⟨n, hper⟩ := exists_periodic_factorial (x t)
+    obtain ⟨m, hm1, hm2⟩ := ((h_large (ofAdd (n ! : ℚ≥0)⁻¹)).and (h_large t)).exists
+    rw [AlgHom.comp_apply, limEval_apply_of_periodic a ha_mod hper, h_mod n (a m) hm1,
+      hper.map_mod_nat, hx, hm2]
+  refine ⟨f.comp (limEval a ha_mod),
+    ⟨by rw [AlgHom.comp_assoc, limEval_comp_const, AlgHom.comp_id], h_x⟩, ?_⟩
   rintro ψ ⟨hψ_comp, hψ_x⟩
-  exact AlgHom.toRingHom_injective <| hϕ₀_uniq (ψ : periodicSequences R S →+* D)
-    ⟨RingHom.ext fun c ↦ AlgHom.congr_fun hψ_comp c, hψ_x⟩
+  exact AlgHom.toRingHom_injective <|
+    (existsUnique_ringHom (f : S →+* D) s ζ r u x hx hr_ne hζ hu).unique
+      ⟨RingHom.ext fun c ↦ AlgHom.congr_fun hψ_comp c, hψ_x⟩
+      ⟨RingHom.ext fun c ↦ by simp, h_x⟩
 
 end Kummer
 
