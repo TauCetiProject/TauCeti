@@ -202,11 +202,8 @@ theorem continuous_mulLoopL2 : Continuous (mulLoopL2 (F := F) T) :=
 /-- **A loop of invertible maps acts invertibly on `H⁰`.** If every `S t` is invertible, so is
 multiplication by `S`. -/
 theorem isUnit_mulLoopL2 {S : C(AddCircle T, F →L[ℝ] F)} (hS : ∀ t, IsUnit (S t)) :
-    IsUnit (mulLoopL2 T S) := by
-  obtain ⟨u, rfl⟩ := (ContinuousMap.isUnit_iff_forall_isUnit S).2 hS
-  exact ⟨⟨mulLoopL2 T u, mulLoopL2 T ↑u⁻¹,
-    by rw [← mulLoopL2_mul, u.mul_inv, mulLoopL2_one],
-    by rw [← mulLoopL2_mul, u.inv_mul, mulLoopL2_one]⟩, rfl⟩
+    IsUnit (mulLoopL2 T S) :=
+  ((ContinuousMap.isUnit_iff_forall_isUnit S).2 hS).map (mulLoopL2AlgHom T).toMonoidHom
 
 /-! ### The real inner product -/
 
@@ -231,11 +228,13 @@ theorem norm_mulLoopL2_apply {S : C(AddCircle T, F →L[ℝ] F)} (hS : ∀ t x, 
   refine (denseRange_ofContinuousMap T).induction_on a
     (isClosed_eq (by fun_prop) continuous_norm) fun f ↦ ?_
   rw [mulLoopL2_ofContinuousMap]
+  have h x : ‖applyContinuousLinearMap S f x‖ = ‖f x‖ := by
+    rw [applyContinuousLinearMap_apply, hS]
   refine le_antisymm ?_ ?_
-  · simpa using norm_ofContinuousMap_le_of_forall_norm_le T zero_le_one fun x ↦ by
-      simp [applyContinuousLinearMap_apply, hS]
-  · simpa using norm_ofContinuousMap_le_of_forall_norm_le T zero_le_one fun x ↦ by
-      simp [applyContinuousLinearMap_apply, hS]
+  · simpa only [one_mul] using norm_ofContinuousMap_le_of_forall_norm_le T
+      (f := applyContinuousLinearMap S f) (g := f) zero_le_one fun x ↦ by rw [h, one_mul]
+  · simpa only [one_mul] using norm_ofContinuousMap_le_of_forall_norm_le T
+      (f := f) (g := applyContinuousLinearMap S f) zero_le_one fun x ↦ by rw [h, one_mul]
 
 end CircleSobolev
 
