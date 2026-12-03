@@ -81,32 +81,6 @@ private theorem exists_isMurrayVonNeumannEquivalent_map_starMap_eq {π : A →�
   rw [hij]
   rcases i with i | i <;> rcases j with j | j <;> simp [Matrix.one_apply, apply_ite]
 
-omit [StarModule ℂ J] in
-/-- **Pulling back to the ideal.** For an extension, a matrix projection `q` over `A⁺` whose entries
-have components in `A` killed by `π` is the entrywise image under `ι⁺` of a matrix projection over
-`J⁺`. -/
-private theorem exists_isStarProjection_map_starMap_eq {ι : J →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] Q}
-    (hι : Function.Injective ι) (h : Function.Exact ι π) {m : Type*} [Fintype m]
-    {q : Matrix m m (Unitization ℂ A)} (hq : IsStarProjection q)
-    (hqπ : ∀ i j, π (q i j).snd = 0) :
-    ∃ G : Matrix m m (Unitization ℂ J), IsStarProjection G ∧
-      G.map (Unitization.starMap ι) = q := by
-  -- Each entry `q i j = (r, a)` has `a = ι j'`, so it is `ι⁺ (r, j')`.
-  have hlift (i j : m) : ∃ y, Unitization.starMap ι y = q i j := by
-    obtain ⟨j', hj'⟩ := (h (q i j).snd).1 (hqπ i j)
-    exact ⟨Unitization.inl (q i j).fst + (j' : Unitization ℂ J),
-      Unitization.ext (by simp) (by simp [hj'])⟩
-  choose G hG using hlift
-  have hGq : (Matrix.of G).map (Unitization.starMap ι) = q := Matrix.ext hG
-  -- `ι⁺` is injective, so `G` inherits the projection identities of `q`.
-  have hinj := Matrix.map_injective (m := m) (n := m) (Unitization.starMap_injective hι)
-  refine ⟨Matrix.of G, ⟨hinj ?_, hinj ?_⟩, hGq⟩
-  · dsimp only
-    rw [Matrix.map_mul, hGq, hq.isIdempotentElem.eq]
-  · dsimp only
-    rw [star_eq_conjTranspose, conjTranspose_map _ (map_star _), hGq, ← star_eq_conjTranspose,
-      hq.isSelfAdjoint.star_eq]
-
 /-- **Half-exactness of `K₀`.** For an extension `0 → J → A → Q → 0`, given by a surjective star
 homomorphism `π` of C⋆-algebras and an injective star homomorphism `ι` with
 `Function.Exact ι π`, the sequence `K₀(J) → K₀(A) → K₀(Q)` is exact at `K₀(A)`. -/
@@ -131,8 +105,9 @@ theorem range_map_eq_ker_map {ι : J →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
     he.fromBlocks_zero₁₂_zero₂₁ (.one _)
   obtain ⟨q, hEq, hq_snd⟩ := exists_isMurrayVonNeumannEquivalent_map_starMap_eq hπ hE
     (by simpa [fromBlocks_map, Matrix.map_one] using hk')
-  obtain ⟨G, hG, hGq⟩ := exists_isStarProjection_map_starMap_eq hι h hEq.isStarProjection_right
-    hq_snd
+  obtain ⟨G, hG, hGq⟩ := hEq.isStarProjection_right.exists_isStarProjection_matrix_map_eq
+    (Unitization.starMap_injective hι) fun i j ↦
+      Unitization.mem_range_starMap_iff.2 ((h _).1 (hq_snd i j))
   -- Then `y = [G] - [0 ⊕ 1]` lies in `K₀(J)` and maps to `[E] - [1] = x`.
   have hC : IsStarProjection (fromBlocks (0 : Matrix (Fin k ⊕ Fin k') (Fin k ⊕ Fin k') _) 0 0
       (1 : Matrix (Fin l ⊕ Fin k') (Fin l ⊕ Fin k') (Unitization ℂ J))) :=

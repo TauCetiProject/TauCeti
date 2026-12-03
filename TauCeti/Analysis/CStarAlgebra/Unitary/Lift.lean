@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Star.StarAlgHom
 import Mathlib.Analysis.CStarAlgebra.Spectrum
 import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Exponential
 import TauCeti.Analysis.CStarAlgebra.Unitary.Connected
 
 /-!
@@ -18,7 +19,7 @@ import TauCeti.Analysis.CStarAlgebra.Unitary.Connected
 
 Let `φ : A → B` be a surjective unital star homomorphism of unital C⋆-algebras. Every unitary of
 `B` in the path component of `1` is the image of a unitary of `A` in the path component of `1`
-(`Unitary.exists_map_eq_of_mem_pathComponent_one`). Indeed the path component of `1` consists of
+(`Unitary.exists_map_eq_of_mem_pathComponentOne`). Indeed the path component of `1` consists of
 the finite products of exponential unitaries `exp (i h)` of self-adjoint elements `h`
 (`Unitary.mem_pathComponentOne_iff`); a self-adjoint element of `B` is the image of the real part
 of any of its preimages, and `φ` commutes with exponential unitaries
@@ -43,26 +44,16 @@ unitary matrix over `B` is the entrywise image of a unitary matrix over `A`
 
 public section
 
-open NormedSpace Complex
+open Complex
 open scoped ComplexStarModule CStarAlgebra
 
 variable {A B F : Type*} [CStarAlgebra A] [CStarAlgebra B] [FunLike F A B]
   [AlgHomClass F ℂ A B] [StarHomClass F A B]
 
-/-- A unital star homomorphism of C⋆-algebras commutes with exponential unitaries:
-`φ (exp (i h)) = exp (i φ(h))`. -/
-theorem selfAdjoint.map_expUnitary (φ : F) (h : selfAdjoint A) :
-    φ (selfAdjoint.expUnitary h : A) =
-      (selfAdjoint.expUnitary ⟨φ h, h.property.map φ⟩ : B) := by
-  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
-  let +nondep : NormedAlgebra ℚ B := .restrictScalars ℚ ℂ B
-  rw [selfAdjoint.expUnitary_coe, selfAdjoint.expUnitary_coe, map_exp φ (map_continuous φ),
-    map_smul]
-
 /-- **Unitaries of the identity component lift along surjections.** For a surjective unital star
 homomorphism `φ : A → B` of C⋆-algebras, every unitary of `B` in the path component of `1` is the
 image of a unitary of `A` in the path component of `1`. -/
-theorem Unitary.exists_map_eq_of_mem_pathComponent_one (φ : F) (hφ : Function.Surjective φ)
+theorem Unitary.exists_map_eq_of_mem_pathComponentOne (φ : F) (hφ : Function.Surjective φ)
     {u : unitary B} (hu : u ∈ pathComponent 1) :
     ∃ v : unitary A, v ∈ pathComponent 1 ∧ φ (v : A) = u := by
   -- Each self-adjoint element of `B` is the image of a self-adjoint element of `A`.
@@ -85,7 +76,7 @@ theorem Unitary.exists_map_eq_of_mem_pathComponent_one (φ : F) (hφ : Function.
 `φ : A → B` of C⋆-algebras, every self-adjoint unitary of `B` is the image of a unitary of `A`. -/
 theorem IsSelfAdjoint.exists_mem_unitary_map_eq (φ : F) (hφ : Function.Surjective φ) {w : B}
     (hw : w ∈ unitary B) (hsa : IsSelfAdjoint w) : ∃ u ∈ unitary A, φ u = w := by
-  obtain ⟨v, -, hv⟩ := Unitary.exists_map_eq_of_mem_pathComponent_one φ hφ
+  obtain ⟨v, -, hv⟩ := Unitary.exists_map_eq_of_mem_pathComponentOne φ hφ
     (u := ⟨w, hw⟩) (Unitary.joined_one_of_isSelfAdjoint ⟨w, hw⟩ hsa)
   exact ⟨v, v.property, hv⟩
 
