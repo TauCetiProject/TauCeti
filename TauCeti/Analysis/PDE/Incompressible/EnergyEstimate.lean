@@ -17,6 +17,7 @@ import TauCeti.Analysis.Sobolev.BesselPotential.LineDeriv
 import TauCeti.Analysis.Sobolev.BesselPotential.Operator
 import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 
 /-!
 # The `Hˢ` energy estimate for transport by a solenoidal field
@@ -205,24 +206,6 @@ private theorem exists_besselPotential_smul_eq_and_norm_sub_le {s : ℝ} (hs : 0
   have := mul_le_mul hfsn hgn (norm_nonneg _) (norm_nonneg _)
   linarith
 
-omit [CompleteSpace H] in
-/-- If `N = V (u)` almost everywhere, and `fᵢ = ⟪bᵢ, u⟫` and `gᵢ = V (bᵢ)` for an orthonormal basis
-`(bᵢ)`, then `N = ∑ᵢ fᵢ gᵢ`. -/
-private theorem eq_sum_smul {u : E → E} {V : E → E →L[ℝ] H} (b : OrthonormalBasis ι ℝ E)
-    {N : Lp H ∞ (volume : Measure E)} (hN : N =ᵐ[volume] (fun x ↦ V x (u x)))
-    {f : ι → Lp ℂ ∞ (volume : Measure E)}
-    (hf : ∀ i, f i =ᵐ[volume] fun x ↦ ((⟪b i, u x⟫_ℝ : ℝ) : ℂ))
-    {g : ι → Lp H ∞ (volume : Measure E)} (hg : ∀ i, g i =ᵐ[volume] fun x ↦ V x (b i)) :
-    N = ∑ i, (f i • g i : Lp H ∞ (volume : Measure E)) := by
-  refine Lp.ext ?_
-  filter_upwards [hN, Lp.coeFn_finsetSum Finset.univ fun i ↦ (f i • g i : Lp H ∞ volume),
-    ae_all_iff.2 fun i ↦ Lp.coeFn_lpSMul (r := ∞) (f i) (g i), ae_all_iff.2 hf,
-    ae_all_iff.2 hg] with x hNx hsum hsmul hfx hgx
-  rw [hNx, hsum, Finset.sum_apply]
-  simp only [hsmul, Pi.smul_apply', hfx, hgx, Complex.coe_smul]
-  conv_lhs => rw [← b.sum_repr' (u x)]
-  simp only [map_sum, map_smul]
-
 /-- **The `Hˢ` energy estimate for transport by a solenoidal field.** Let `s > 0`. There is a
 constant `C ≥ 0`, depending only on `E`, `H` and `s`, with the following property. Let `u : E → E`
 be a bounded, `K`-Lipschitz, solenoidal field whose complexification is `U ∈ Hˢ`, and let
@@ -251,7 +234,10 @@ theorem exists_toDistr_eq_and_abs_re_inner_le {s : ℝ} (hs : 0 < s) :
   -- Bound each summand `uᵢ ∂ᵢ v` of the transport term by the Kato–Ponce commutator estimate.
   choose f hf g hg w hw hwn using fun i ↦ hC hu hv hmem hK hV hL hU hW (b.norm_eq_one i)
   refine ⟨⟨(N : 𝓢'(E, H)), ∑ i, w i, ?_⟩, rfl, ?_⟩
-  · rw [eq_sum_smul b hN hf hg, Lp.toTemperedDistribution_sum, map_sum,
+  · have hf' (i) : f i =ᵐ[volume] fun x ↦ algebraMap ℝ ℂ (b.toBasis.coord i (u x)) :=
+      (hf i).trans (.of_forall fun x ↦ by simp [b.repr_apply_apply])
+    rw [b.toBasis.eq_sum_smul_of_ae_eq_apply hN hf' fun i ↦ by simpa using hg i,
+      Lp.toTemperedDistribution_sum, map_sum,
       Lp.toTemperedDistribution_sum]
     exact Finset.sum_congr rfl fun i _ ↦ hw i
   -- The derivatives of `J^s v` are `J^s ∂ᵢ v`, as `v ∈ H^{s+1}`.
