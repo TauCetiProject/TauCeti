@@ -10,9 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer
 
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Complex.HasPrimitives.Basic
-import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Airy.Equation
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # Values of the Scorer functions, variation of parameters and Maclaurin series
@@ -28,8 +26,8 @@ segment integrals `∫₀^z f = ∫₀¹ z f(s z) ds` (DLMF 9.12.4–9.12.5):
 
 `Gi(z) = Bi(z) (1/3 − ∫₀^z Ai) + Ai(z) ∫₀^z Bi`, `Hi(z) = Bi(z) (2/3 + ∫₀^z Ai) − Ai(z) ∫₀^z Bi`.
 
-The values at the origin follow from the Gamma values `Hi⁽ⁿ⁾(0) = 3^{(n−2)/3} Γ((n+1)/3)/π` and
-the reflection formula `Γ(1/3) Γ(2/3) = 2π/√3`. The right side of the variation formula for `Gi`
+The values of `Gi` and `Gi′` at the origin follow from `Gi = Bi − Hi`, `Hi(0) = (2/3) Bi(0)` and
+`Hi′(0) = (2/3) Bi′(0)`. The right side of the variation formula for `Gi`
 solves `w′′ = z w − 1/π`, because the Wronskian of `Ai` and `Bi` is `1/π`; it has the value and
 derivative of `Gi` at the origin, so it equals `Gi` by uniqueness for Airy's equation.
 
@@ -40,9 +38,6 @@ Maclaurin series of `Hi` and `Hi′` (DLMF 9.12.17–9.12.18).
 
 * `TauCeti.deriv_scorerHi_zero`: `Hi′(0) = 3^{−1/3} Γ(2/3)/π`; `TauCeti.deriv_scorerGi`:
   `Gi′ = Bi′ − Hi′`.
-* `TauCeti.scorerHi_zero_eq_two_div_three_mul_airyBi_zero`,
-  `TauCeti.deriv_scorerHi_zero_eq_two_div_three_mul_deriv_airyBi_zero`: `Hi(0) = (2/3) Bi(0)` and
-  `Hi′(0) = (2/3) Bi′(0)`.
 * `TauCeti.scorerGi_zero_eq_scorerHi_zero_div_two`,
   `TauCeti.scorerGi_zero_eq_airyBi_zero_div_three`, `TauCeti.scorerGi_zero`: DLMF 9.12.6.
 * `TauCeti.deriv_scorerGi_zero_eq_deriv_scorerHi_zero_div_two`,
@@ -80,49 +75,6 @@ namespace TauCeti
 theorem deriv_scorerHi_zero : deriv scorerHi 0 = (3 : ℂ) ^ (-1 / 3 : ℂ) * Gamma (2 / 3) / π := by
   rw [← Function.iterate_one deriv, Nat.iterate_deriv_scorerHi_zero]
   norm_num
-
-/-- `Hi(0) = (2/3) Bi(0)`. -/
-theorem scorerHi_zero_eq_two_div_three_mul_airyBi_zero : scorerHi 0 = 2 / 3 * airyBi 0 := by
-  have h2 : Gamma (2 / 3 : ℂ) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hs0 : (3 : ℂ) ^ (1 / 2 : ℂ) ≠ 0 := by simp
-  have e : (3 : ℂ) ^ (-2 / 3 : ℂ) * 3 = (3 : ℂ) ^ (1 / 2 : ℂ) * (3 : ℂ) ^ (-1 / 6 : ℂ) := by
-    rw [← cpow_add _ _ three_ne_zero, show (3 : ℂ) ^ (-2 / 3 : ℂ) * 3 =
-      (3 : ℂ) ^ (-2 / 3 : ℂ) * (3 : ℂ) ^ (1 : ℂ) by rw [cpow_one], ← cpow_add _ _ three_ne_zero]
-    norm_num
-  have hG : Gamma (1 / 3 : ℂ) * Gamma (2 / 3) * (3 : ℂ) ^ (1 / 2 : ℂ) = 2 * π := by
-    have h30 : (Real.sqrt 3 : ℂ) ≠ 0 := by simp
-    rw [Complex.Gamma_one_third_mul_Gamma_two_thirds, ofNat_cpow_one_half]
-    field_simp
-  rw [scorerHi_zero, airyBi_zero]
-  generalize (3 : ℂ) ^ (-2 / 3 : ℂ) = a, (3 : ℂ) ^ (1 / 2 : ℂ) = b, (3 : ℂ) ^ (-1 / 6 : ℂ) = c
-    at e hs0 hG ⊢
-  rw [show Gamma (1 / 3 : ℂ) = 2 * π / (b * Gamma (2 / 3)) by
-    rw [eq_div_iff (mul_ne_zero hs0 h2)]; linear_combination hG]
-  field_simp
-  linear_combination e
-
-/-- `Hi′(0) = (2/3) Bi′(0)`. -/
-theorem deriv_scorerHi_zero_eq_two_div_three_mul_deriv_airyBi_zero :
-    deriv scorerHi 0 = 2 / 3 * deriv airyBi 0 := by
-  have h1 : Gamma (1 / 3 : ℂ) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hs0 : (3 : ℂ) ^ (1 / 2 : ℂ) ≠ 0 := by simp
-  have hG : Gamma (1 / 3 : ℂ) * Gamma (2 / 3) * (3 : ℂ) ^ (1 / 2 : ℂ) = 2 * π := by
-    have h30 : (Real.sqrt 3 : ℂ) ≠ 0 := by simp
-    rw [Complex.Gamma_one_third_mul_Gamma_two_thirds, ofNat_cpow_one_half]
-    field_simp
-  have e : (3 : ℂ) ^ (-1 / 3 : ℂ) * 3 = (3 : ℂ) ^ (1 / 2 : ℂ) * (3 : ℂ) ^ (1 / 6 : ℂ) := by
-    rw [← cpow_add _ _ three_ne_zero, show (3 : ℂ) ^ (-1 / 3 : ℂ) * 3 =
-      (3 : ℂ) ^ (-1 / 3 : ℂ) * (3 : ℂ) ^ (1 : ℂ) by rw [cpow_one], ← cpow_add _ _ three_ne_zero]
-    norm_num
-  rw [deriv_scorerHi_zero, deriv_airyBi_zero]
-  generalize (3 : ℂ) ^ (-1 / 3 : ℂ) = a, (3 : ℂ) ^ (1 / 2 : ℂ) = b, (3 : ℂ) ^ (1 / 6 : ℂ) = c
-    at e hs0 hG ⊢
-  rw [show Gamma (2 / 3 : ℂ) = 2 * π / (b * Gamma (1 / 3)) by
-    rw [eq_div_iff (mul_ne_zero hs0 h1)]; linear_combination hG]
-  field_simp
-  linear_combination e
 
 /-- `Gi(0) = Hi(0)/2` (DLMF 9.12.6). -/
 theorem scorerGi_zero_eq_scorerHi_zero_div_two : scorerGi 0 = scorerHi 0 / 2 := by
