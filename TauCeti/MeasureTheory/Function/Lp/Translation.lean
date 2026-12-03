@@ -13,9 +13,12 @@ public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreser
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.MeasureTheory.Group.LIntegral
+import Mathlib.MeasureTheory.Measure.ContinuousPreimage
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.Holder.Interpolation
+import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.MeasureTheory.Function.LpSeminorm.FDeriv
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
 # The `Lᵖ` translation estimate
@@ -27,8 +30,9 @@ quantitative translation estimate for `C¹` functions on a real normed space:
 `‖u(· + h) - u‖_p ≤ ‖h‖ ‖Du‖_p`.
 
 Translation of `Lᵖ` classes is a linear isometric equivalence, it is an action of the additive
-group, and for `p < ∞` it is strongly continuous. Consequently, the translation increments of any
-`Lᵖ` function tend to zero. The translation estimate is the quantitative form of this continuity
+group, and for `1 ≤ p < ∞` it is strongly continuous. The translation increments of any `Lᵖ`
+function tend to zero for every `p < ∞`, including the quasi-normed range `p < 1`, by density of
+simple functions. The translation estimate is the quantitative form of this continuity
 for a `C¹` function, and needs no integrability of the function itself.
 
 ## Main declarations
@@ -44,6 +48,8 @@ for a `C¹` function, and needs no integrability of the function itself.
 * `MeasureTheory.Measure.translateLp_zero`, `MeasureTheory.Measure.translateLp_symm`,
   `MeasureTheory.Measure.translateLp_add`: translation is an action of the additive group.
 * `MeasureTheory.Measure.continuous_translateLp`: strong continuity of `translateLp` for `p < ∞`.
+* `TauCeti.integrable_smul_translateLp`: for `p < ∞`, the translates of an `Lᵖ` function weighted
+  by an integrable kernel form a Bochner-integrable `Lᵖ`-valued function.
 * `MeasureTheory.Measure.tendsto_translateLp_of_tendsto`: translates of convergent `Lᵖ` classes
   by vanishing translations converge to the same limit.
 * `MeasureTheory.Measure.enorm_translateLp_sub`: identifies the norm of an `Lᵖ` translation
@@ -52,8 +58,16 @@ for a `C¹` function, and needs no integrability of the function itself.
   domain whose translate stays in the original domain.
 * `Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo`: the same for almost everywhere
   equality.
+* `MeasureTheory.tendsto_eLpNorm_indicator_const_comp_add_sub`: translation increments of the
+  indicator of a set of finite measure tend to zero, for every `p < ∞`.
 * `MeasureTheory.MemLp.tendsto_eLpNorm_comp_add_sub`: translation increments of an `Lᵖ` function
-  tend to zero.
+  tend to zero, for every `p < ∞`.
+* `MeasureTheory.MemLp.tendsto_eLpNorm_comp_add_restrict_closedBall`: translates escaping to
+  infinity tend to zero in `Lᵖ` on every ball, for `p < ∞`.
+* `MeasureTheory.MemLp.ae_eq_zero_of_tendsto_eLpNorm_comp_add_sub`: translates of a nonzero `Lᵖ`
+  function escaping to infinity have no `Lᵖ` limit, for `0 < p < ∞`.
+* `MeasureTheory.eLpNorm_comp_add_right`, `MeasureTheory.eLpNorm_comp_sub_right`: translation
+  invariance of the `Lᵖ` seminorm.
 * `MeasureTheory.eLpNorm_comp_add_sub_le_two_mul`: a translation increment is at most twice the
   function.
 * `ContDiff.setLIntegral_enorm_comp_add_sub_rpow_le`,
@@ -80,7 +94,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal symmDiff
 
 namespace MeasureTheory
 
@@ -245,22 +259,171 @@ end
 variable {E F : Type*} [AddZeroClass E] [MeasurableSpace E] {mu : Measure E}
   [mu.IsAddRightInvariant] {p : ℝ≥0∞}
 
-/-- Translation increments of an `Lᵖ` function tend to zero as the translation tends to zero. -/
+/-- Translation increments of the indicator of a set of finite measure tend to zero in `Lᵖ` as the
+translation tends to zero, for every `p < ∞`: the increment is supported on the symmetric
+difference of the set and its translate. -/
+theorem _root_.MeasureTheory.tendsto_eLpNorm_indicator_const_comp_add_sub [TopologicalSpace E]
+    [ContinuousAdd E] [BorelSpace E] [R1Space E] [mu.InnerRegularCompactLTTop]
+    [IsLocallyFiniteMeasure mu] [NormedAddCommGroup F] (hp' : p ≠ ∞) {s : Set E}
+    (hs : MeasurableSet s) (hμs : mu s ≠ ∞) (c : F) :
+    Filter.Tendsto (fun h : E ↦ eLpNorm (fun x ↦ s.indicator (fun _ ↦ c) (x + h) -
+      s.indicator (fun _ ↦ c) x) p mu) (nhds 0) (nhds 0) := by
+  have hmeas : AEStronglyMeasurable (s.indicator fun _ ↦ c) mu :=
+    (memLp_indicator_const p hs.nullMeasurableSet c (Or.inr hμs)).aestronglyMeasurable
+  have hinc (h : E) : AEStronglyMeasurable
+      (fun x ↦ s.indicator (fun _ ↦ c) (x + h) - s.indicator (fun _ ↦ c) x) mu :=
+    (hmeas.comp_measurePreserving (measurePreserving_add_right mu h)).sub hmeas
+  rcases eq_or_ne p 0 with rfl | hp0
+  · exact tendsto_const_nhds.congr fun h ↦ (eLpNorm_exponent_zero (hinc h)).symm
+  let T : E → C(E, E) := fun h ↦ ⟨(· + h), by fun_prop⟩
+  have hT : Continuous T := ContinuousMap.continuous_of_continuous_uncurry T <| by
+    dsimp only [T, Function.uncurry_apply_pair, ContinuousMap.coe_mk]
+    fun_prop
+  have hsd : Filter.Tendsto (fun h ↦ mu (((fun x ↦ x + h) ⁻¹' s) ∆ s)) (nhds 0) (nhds 0) := by
+    simpa [T] using tendsto_measure_symmDiff_preimage_nhds_zero (hT.tendsto 0)
+      (Filter.Eventually.of_forall fun h ↦ measurePreserving_add_right mu h)
+      (measurePreserving_add_right mu 0) hs.nullMeasurableSet hμs
+  have hlim : Filter.Tendsto (fun h ↦ ‖c‖ₑ * mu (((fun x ↦ x + h) ⁻¹' s) ∆ s) ^ (1 / p.toReal))
+      (nhds 0) (nhds 0) := by
+    have hr : 0 < 1 / p.toReal := one_div_pos.2 (ENNReal.toReal_pos hp0 hp')
+    have := ENNReal.Tendsto.const_mul (a := ‖c‖ₑ) (hsd.ennrpow_const (1 / p.toReal))
+      (Or.inr ENNReal.coe_ne_top)
+    rwa [ENNReal.zero_rpow_of_pos hr, mul_zero] at this
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ bot_le)
+    fun h ↦ (eLpNorm_mono (hinc h) fun x ↦ ?_).trans (eLpNorm_indicator_const_le c p
+      ((measurable_add_const h hs).symmDiff hs).nullMeasurableSet)
+  by_cases h₁ : x + h ∈ s <;> by_cases h₂ : x ∈ s <;>
+    simp [Set.indicator, Set.mem_symmDiff, h₁, h₂]
+
+/-- Translation increments of an `Lᵖ` function tend to zero as the translation tends to zero,
+for every `p < ∞`, including the quasi-normed range `p < 1`. -/
 theorem tendsto_eLpNorm_comp_add_sub [TopologicalSpace E] [ContinuousAdd E] [BorelSpace E]
     [R1Space E] [mu.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure mu] [NormedAddCommGroup F]
-    {u : E → F} (hu : MemLp u p mu) (hp : 1 ≤ p) (hp' : p ≠ ∞) :
+    {u : E → F} (hu : MemLp u p mu) (hp' : p ≠ ∞) :
     Filter.Tendsto (fun h : E ↦ eLpNorm (fun x ↦ u (x + h) - u x) p mu) (nhds 0) (nhds 0) := by
-  have : Fact (1 ≤ p) := ⟨hp⟩
-  have htend := (Lp.continuous_compMeasurePreserving_add_right hp' (hu.toLp u)).tendsto 0
-  have hzero : (fun x : E ↦ x + 0) = id := funext fun x ↦ add_zero x
-  simp only [hzero, Lp.compMeasurePreserving_id_apply] at htend
-  rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm _ _ hu] at htend
-  refine htend.congr' (Filter.Eventually.of_forall fun h ↦ eLpNorm_congr_ae ?_)
-  exact ((Lp.coeFn_compMeasurePreserving _ _).trans
-    ((measurePreserving_add_right mu h).quasiMeasurePreserving.ae_eq_comp hu.coeFn_toLp)).sub
-      Filter.EventuallyEq.rfl
+  -- The property to propagate from indicators to all of `Lᵖ` by density.
+  let P : (E → F) → Prop := fun g ↦ MemLp g p mu ∧
+    Filter.Tendsto (fun h : E ↦ eLpNorm (fun x ↦ g (x + h) - g x) p mu) (nhds 0) (nhds 0)
+  have hadd (f g : E → F) (hf : P f) (hg : P g) : P (f + g) := by
+    refine ⟨hf.1.add hg.1, ?_⟩
+    have hlim := ENNReal.Tendsto.const_mul (hf.2.add hg.2) (Or.inr (ENNReal.LpAddConst_lt_top p).ne)
+    rw [add_zero, mul_zero] at hlim
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ bot_le)
+      fun h ↦ le_of_eq_of_le (congrArg (eLpNorm · p mu) (funext fun x ↦ ?_)) (eLpNorm_add_le' p)
+    simp only [Pi.add_apply]
+    abel
+  -- Density: approximate `u` by `g` with `P g`, and split the increment of `u` into the
+  -- translate of `u - g`, the increment of `g`, and `g - u`.
+  refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+  obtain ⟨η₁, hη₁, H₁⟩ := exists_Lp_half F mu p hε.ne'
+  obtain ⟨η₂, hη₂, H₂⟩ := exists_Lp_half F mu p hη₁.ne'
+  obtain ⟨g, hug, hg⟩ := hu.induction_dense hp' P (fun c s hs hμs δ _ ↦
+    ⟨_, by simp, memLp_indicator_const p hs.nullMeasurableSet c (Or.inr hμs.ne),
+      tendsto_eLpNorm_indicator_const_comp_add_sub hp' hs hμs.ne c⟩) hadd (lt_min hη₁ hη₂).ne'
+  filter_upwards [(ENNReal.tendsto_nhds_zero.1 hg.2) η₂ hη₂] with h hh
+  have hshift : eLpNorm (fun x ↦ (u - g) (x + h)) p mu = eLpNorm (u - g) p mu :=
+    eLpNorm_comp_measurePreserving (hu.sub hg.1).aestronglyMeasurable
+      (measurePreserving_add_right mu h)
+  have hgu : eLpNorm (g - u) p mu ≤ η₂ := by
+    rw [eLpNorm_sub_comm]
+    exact hug.trans (min_le_right _ _)
+  refine le_of_eq_of_le (congrArg (eLpNorm · p mu) (funext fun x ↦ ?_))
+    (H₁ _ _ (hshift.trans_le (hug.trans (min_le_left _ _))) (H₂ _ _ hh hgu).le).le
+  simp only [Pi.add_apply, Pi.sub_apply]
+  abel
+
+section Escape
+
+variable {E F : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+  [MeasurableAdd E] {mu : Measure E} [mu.IsAddRightInvariant] [NormedAddCommGroup F]
+  {p : ℝ≥0∞} {ι : Type*} {l : Filter ι} {f : E → F} {h : ι → E}
+
+/-- **Translates escaping to infinity vanish locally.** If `‖h i‖ → ∞` and `f ∈ Lᵖ` with
+`p < ∞`, the `Lᵖ` seminorm of the translate `f (· + h i)` over a fixed ball tends to zero. -/
+theorem tendsto_eLpNorm_comp_add_restrict_closedBall [l.IsCountablyGenerated] (hf : MemLp f p mu)
+    (hp : p ≠ ∞) (hh : Filter.Tendsto (fun i ↦ ‖h i‖) l Filter.atTop) (R : ℝ) :
+    Filter.Tendsto (fun i ↦ eLpNorm (fun x ↦ f (x + h i)) p (mu.restrict (Metric.closedBall 0 R)))
+      l (nhds 0) := by
+  -- Over `closedBall 0 R` the translate by `h i` is `f` itself over `closedBall (h i) R`.
+  have hcov (i : ι) : eLpNorm (fun x ↦ f (x + h i)) p (mu.restrict (Metric.closedBall 0 R)) =
+      eLpNorm f p (mu.restrict (Metric.closedBall (h i) R)) := by
+    have hpre : (· + h i) ⁻¹' Metric.closedBall (h i) R = Metric.closedBall 0 R := by
+      ext x
+      simp [dist_eq_norm]
+    have hmp := (measurePreserving_add_right mu (h i)).restrict_preimage_emb
+      (measurableEmbedding_addRight (h i)) (Metric.closedBall (h i) R)
+    rw [hpre] at hmp
+    exact eLpNorm_comp_measurePreserving hf.aestronglyMeasurable.restrict hmp
+  simp only [hcov]
+  -- Each point eventually leaves the escaping balls, so dominated convergence applies.
+  have hout (y : E) : ∀ᶠ i in l, y ∉ Metric.closedBall (h i) R := by
+    filter_upwards [hh.eventually_gt_atTop (‖y‖ + R)] with i hi hy
+    have hy' : ‖y - h i‖ ≤ R := mem_closedBall_iff_norm.1 hy
+    have := norm_sub_norm_le (h i) y
+    rw [norm_sub_rev] at hy'
+    linarith
+  have H := TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (m := mu) (l := l) (C := 1) hp
+    (f := fun i ↦ (Metric.closedBall (h i) R).indicator f) (g := 0)
+    (Filter.Eventually.of_forall fun i ↦
+      hf.aestronglyMeasurable.indicator Metric.isClosed_closedBall.measurableSet)
+    hf
+    (Filter.Eventually.of_forall fun i ↦ Filter.Eventually.of_forall fun x ↦ by
+      rw [Pi.zero_apply, sub_zero, ENNReal.coe_one, one_mul]
+      exact eNorm_indicator_le_eNorm_self _ x)
+    (Filter.Eventually.of_forall fun y ↦ tendsto_const_nhds.congr' <|
+      (hout y).mono fun i hi ↦ (Set.indicator_of_notMem hi f).symm)
+  simpa only [sub_zero, eLpNorm_indicator_eq_eLpNorm_restrict
+    measurableSet_closedBall.nullMeasurableSet] using H
+
+/-- **Translates escaping to infinity have no `Lᵖ` limit.** If `‖h i‖ → ∞`, `0 < p < ∞` and the
+translates `f (· + h i)` of `f ∈ Lᵖ` converge in `Lᵖ` to some `g`, then `f = 0` almost
+everywhere. -/
+theorem ae_eq_zero_of_tendsto_eLpNorm_comp_add_sub [l.NeBot] [l.IsCountablyGenerated] {g : E → F}
+    (hf : MemLp f p mu) (hp0 : p ≠ 0) (hp : p ≠ ∞)
+    (hh : Filter.Tendsto (fun i ↦ ‖h i‖) l Filter.atTop)
+    (hg : Filter.Tendsto (fun i ↦ eLpNorm (fun x ↦ f (x + h i) - g x) p mu) l (nhds 0)) :
+    f =ᵐ[mu] 0 := by
+  -- On each ball the translates tend both to `0` and to `g`.
+  have hball (R : ℝ) : g =ᵐ[mu.restrict (Metric.closedBall 0 R)] 0 :=
+    (ae_eq_of_tendsto_eLpNorm_sub hp0 Measure.restrict_le_self
+      (w := fun i x ↦ f (x + h i)) (f := 0)
+      (by simpa only [sub_zero] using tendsto_eLpNorm_comp_add_restrict_closedBall hf hp hh R)
+      hg).symm
+  have hg0 : g =ᵐ[mu] 0 := by
+    rw [← Measure.restrict_univ (μ := mu), ← Metric.iUnion_closedBall_nat (0 : E),
+      Filter.EventuallyEq, ae_restrict_iUnion_iff]
+    exact fun n ↦ hball n
+  -- The translates all have the norm of `f`, and they tend to `g = 0`.
+  have hnorm (i : ι) : eLpNorm f p mu = eLpNorm (fun x ↦ f (x + h i) - g x) p mu := by
+    rw [← eLpNorm_comp_measurePreserving hf.aestronglyMeasurable
+      (measurePreserving_add_right mu (h i))]
+    refine eLpNorm_congr_ae ?_
+    filter_upwards [hg0] with x hx
+    simp [hx]
+  rw [← eLpNorm_eq_zero_iff hp0]
+  exact tendsto_nhds_unique (tendsto_const_nhds.congr hnorm) hg
+
+end Escape
 
 end MemLp
+
+/-- The `Lᵖ` seminorm is invariant under translation for a right-invariant measure:
+`‖f (· + h)‖_p = ‖f‖_p`, for every function `f` and every exponent `p`. -/
+theorem eLpNorm_comp_add_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [MeasurableAdd E]
+    {mu : Measure E} [mu.IsAddRightInvariant] [TopologicalSpace ε] [ContinuousENorm ε]
+    {p : ℝ≥0∞} (f : E → ε) (h : E) :
+    eLpNorm (fun x ↦ f (x + h)) p mu = eLpNorm f p mu := by
+  have hmap := (measurableEmbedding_addRight h).eLpNorm_map_measure (g := f) (p := p) (μ := mu)
+  rw [(measurePreserving_add_right mu h).map_eq] at hmap
+  exact hmap.symm
+
+/-- The `Lᵖ` seminorm is invariant under translation for a right-invariant measure:
+`‖f (· - h)‖_p = ‖f‖_p`, for every function `f` and every exponent `p`. -/
+theorem eLpNorm_comp_sub_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [MeasurableAdd E]
+    {mu : Measure E} [mu.IsAddRightInvariant] [TopologicalSpace ε] [ContinuousENorm ε]
+    {p : ℝ≥0∞} (f : E → ε) (h : E) :
+    eLpNorm (fun x ↦ f (x - h)) p mu = eLpNorm f p mu := by
+  simpa only [sub_eq_add_neg] using eLpNorm_comp_add_right f (-h)
 
 /-- A translation increment is at most twice the function: `‖u(· + h) - u‖_p ≤ 2 ‖u‖_p` for
 `1 ≤ p` and a right-invariant measure. -/
@@ -307,6 +470,20 @@ theorem Integrable.tendsto_integral_norm_translate_sub
     Filter.Tendsto (fun a ↦ ∫ z : G, ‖k (z - c a) - k (z - b)‖ ∂μ) l (nhds 0) := by
   simpa only [Function.comp_def, sub_self, norm_zero, integral_zero] using
     (hk.continuous_integral_norm_translate_sub b).continuousAt.tendsto.comp hc
+
+/-- For `p < ∞`, weighting the translates `f(· - y)` of an `Lᵖ` function by an integrable kernel
+gives a Bochner-integrable `Lᵖ`-valued function of `y`. The kernel may take values in any normed
+field acting on `F`, for instance `ℝ` or `ℂ`. -/
+theorem _root_.TauCeti.integrable_smul_translateLp {G F 𝕜 : Type*} [AddGroup G]
+    [TopologicalSpace G] [ContinuousAdd G] [ContinuousNeg G] [R1Space G]
+    [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedField 𝕜] [NormedSpace 𝕜 F] {μ : Measure G} [μ.IsAddRightInvariant]
+    [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : p ≠ ∞) {k : G → 𝕜} (hk : Integrable k μ) (f : Lp F p μ) :
+    Integrable (fun y ↦ k y • μ.translateLp p (-y) f) μ :=
+  hk.smul_of_top_left <| memLp_top_of_bound
+    ((Measure.continuous_translateLp hp f).comp continuous_neg).aestronglyMeasurable ‖f‖
+    (ae_of_all _ fun _ ↦ (LinearIsometryEquiv.norm_map _ f).le)
 
 end MeasureTheory
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.KrullSchmidt.Cancellation
 public import TauCeti.RingTheory.KrullSchmidt.Existence
+import TauCeti.LinearAlgebra.Projection.ProdEquiv
 
 /-!
 # Cancellation of a Noetherian summand
@@ -87,11 +88,7 @@ private theorem nonempty_linearEquiv_of_prod_linearEquiv_of_isCompl [IsNoetheria
   have hlt₂ : K < K ⊔ Q₂ :=
     left_lt_sup.mpr fun h ↦ hQ₂0 ((hQK.disjoint.mono_left hQ₂.le).eq_bot_of_le h)
   -- Split `Q ≃ Q₁ × Q₂` by the sum map, then cancel `Q₂` and afterwards `Q₁`.
-  have hinj : Function.Injective (Q₁.subtype.coprod Q₂.subtype) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_coprod_of_disjoint_range] <;> simp [hd]
-  let eQ : (Q₁ × Q₂) ≃ₗ[A] Q := (LinearEquiv.ofInjective _ hinj).trans
-    (LinearEquiv.ofEq _ _ (by rw [LinearMap.range_coprod, Submodule.range_subtype,
-      Submodule.range_subtype, hs]))
+  let eQ := (Q₁.prodEquivSupOfDisjoint Q₂ hd).trans (LinearEquiv.ofEq _ _ hs)
   let split (L : Type (max y x)) [AddCommGroup L] [Module A L] : ((L × Q₁) × Q₂) ≃ₗ[A] (L × Q) :=
     (LinearEquiv.prodAssoc A L Q₁ Q₂).trans ((LinearEquiv.refl A L).prodCongr eQ)
   obtain ⟨e₁⟩ := ih _ hlt₁ Q₂ hcompl₂ (M × Q₁) (N × Q₁) ⟨(split M).trans (e.trans (split N).symm)⟩

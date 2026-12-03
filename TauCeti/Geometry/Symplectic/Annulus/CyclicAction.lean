@@ -294,6 +294,15 @@ theorem exists_equiv_periodic_of_isStripGenerating
 
 /-! ### The diagonal integer quotient -/
 
+/-- Two configurations have the same class modulo the diagonal integers exactly when they differ by
+an integer translation. -/
+theorem mk_eq_mk_iff_exists_forall_eq_add_intCast {ι : Type*} {q q' : ι → ℝ} :
+    (q : (ι → ℝ) ⧸ AddSubgroup.zmultiples (1 : ι → ℝ)) = q' ↔ ∃ m : ℤ, ∀ i, q' i = q i + m := by
+  rw [QuotientAddGroup.eq, AddSubgroup.mem_zmultiples_iff]
+  refine exists_congr fun m ↦ funext_iff.trans <| forall_congr' fun i ↦ ?_
+  simp only [Pi.smul_apply, Pi.one_apply, zsmul_eq_mul, mul_one, Pi.add_apply, Pi.neg_apply]
+  constructor <;> intro h <;> linarith
+
 omit [NeZero N] in
 /-- The diagonal translate of a configuration by an integer `k`. -/
 private theorem add_zsmul_one_apply (q : ZMod N → ℝ) (k : ℤ) (i : ZMod N) :
@@ -355,7 +364,7 @@ theorem prodMap_coe_eq_prodMap_coe_iff_mk_eq_mk_of_isStripGenerating
       (QuotientAddGroup.mk (fun i ↦ (z i).1) :
           (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)) =
         QuotientAddGroup.mk fun i ↦ (z' i).1 := by
-  rw [QuotientAddGroup.eq, AddSubgroup.mem_zmultiples_iff]
+  rw [mk_eq_mk_iff_exists_forall_eq_add_intCast]
   constructor
   · intro hmap
     obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1
@@ -363,14 +372,8 @@ theorem prodMap_coe_eq_prodMap_coe_iff_mk_eq_mk_of_isStripGenerating
     simp only [zsmul_eq_mul, mul_one] at hk
     have h0 : z' 0 = z 0 + ((k : ℝ), 0) :=
       Prod.ext (by simp [hk]) (by simpa using (congrArg Prod.snd hmap).symm)
-    refine ⟨k, funext fun i ↦ ?_⟩
-    simp [chain_fst_eq_add_of_eq_add hgen hS hWper hz hz' h0 i]
-  · rintro ⟨k, hk⟩
-    have hi (i : ZMod N) : (z' i).1 = (z i).1 + k := by
-      have h := congrFun hk i
-      simp only [Pi.smul_apply, Pi.one_apply, zsmul_eq_mul, mul_one, Pi.add_apply,
-        Pi.neg_apply] at h
-      linarith
+    exact ⟨k, chain_fst_eq_add_of_eq_add hgen hS hWper hz hz' h0⟩
+  · rintro ⟨k, hi⟩
     -- The initial state of a chain is the source point over its first two positions.
     rw [← stripGeneratingSource_eq_of_chain hgen hz' 0, hi, hi,
       stripGeneratingSource_add (by simpa using (hS 0).zsmul k),

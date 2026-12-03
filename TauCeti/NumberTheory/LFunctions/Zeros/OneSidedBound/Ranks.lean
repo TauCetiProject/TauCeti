@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Data.Nat.Log
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SearchModulus
 
 /-!
 # Ranks and tower bounds for one-sided prime sums
@@ -60,37 +61,19 @@ theorem exists_admissible_ranks {x : ℕ} (hx : 1 < x) :
 
 /-- A dyadic tower bounded by `2 ^ 22 * x ^ 11` has exponent at most `32 log x` once
 `log x ≥ 6`. -/
-private theorem towerExponent_le {x s : ℕ} (hlog : 6 ≤ log (x : ℝ))
-    (hs : 2 ^ s ≤ 2 ^ 22 * x ^ 11) : (s : ℝ) ≤ 32 * log (x : ℝ) := by
-  have hx : 0 < x := Nat.pos_of_ne_zero fun h ↦ by norm_num [h, log_zero] at hlog
-  have h := log_le_log (x := (2 : ℝ) ^ s) (by positivity)
-    (by exact_mod_cast hs : (2 : ℝ) ^ s ≤ 2 ^ 22 * (x : ℝ) ^ 11)
-  simp only [log_mul (by positivity : (2 : ℝ) ^ 22 ≠ 0) (by positivity : (x : ℝ) ^ 11 ≠ 0),
+theorem towerExponent_le {x : ℝ} {s : ℕ} (hlog : 6 ≤ log x)
+    (hs : (2 : ℝ) ^ s ≤ 2 ^ 22 * x ^ 11) : (s : ℝ) ≤ 32 * log x := by
+  have hx : x ≠ 0 := by
+    rintro rfl
+    norm_num at hlog
+  have h := log_le_log (x := (2 : ℝ) ^ s) (by positivity) hs
+  simp only [log_mul (by positivity : (2 : ℝ) ^ 22 ≠ 0) (by positivity : x ^ 11 ≠ 0),
     log_pow, Nat.cast_ofNat] at h
   have hslope : (s : ℝ) / 2 ≤ s * log 2 := by
     calc
       (s : ℝ) / 2 = s * (1 / 2) := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_left (by linarith [log_two_gt_d9]) (by positivity)
   linarith [log_two_lt_d9]
-
-/-- The prescribed prime-search modulus is bounded by a fixed power of `x` when the tower
-exponent is at most `32 log x` and `log x ≥ 6`. -/
-private theorem primeSearchModulus_le (a : ℕ) {x s : ℕ} (hlog : 6 ≤ log (x : ℝ))
-    (hs : (s : ℝ) ≤ 32 * log (x : ℝ)) : a ^ (s + 6) ≤ x ^ (33 * a) := by
-  rcases Nat.eq_zero_or_pos a with rfl | ha
-  · simp
-  have hx : 0 < x := Nat.pos_of_ne_zero fun h ↦ by norm_num [h, log_zero] at hlog
-  have hexp : ((s + 6 : ℕ) : ℝ) ≤ 33 * log (x : ℝ) := by
-    push_cast
-    linarith
-  have h := calc
-    log ((a : ℝ) ^ (s + 6)) = (s + 6) * log (a : ℝ) := by
-      simp only [log_pow, Nat.cast_add, Nat.cast_ofNat]
-    _ ≤ (s + 6) * a := mul_le_mul_of_nonneg_left (log_le_self (by positivity)) (by positivity)
-    _ ≤ (33 * log (x : ℝ)) * a := mul_le_mul_of_nonneg_right (by exact_mod_cast hexp)
-      (Nat.cast_nonneg a)
-    _ = log ((x : ℝ) ^ (33 * a : ℕ)) := by rw [log_pow]; push_cast; ring
-  exact_mod_cast (log_le_log_iff (by positivity) (by positivity)).mp h
 
 /-- Bounds on the dyadic tower obtained by taking the twenty-second power of the rank
 bounds. -/
@@ -154,7 +137,8 @@ theorem eventually_exists_admissible_ranks (q₀ d : ℕ) (hq₀ : 0 < q₀) :
   let l₀ : ℕ := 3 ^ (Nat.log 3 s + 4)
   have hdyadic : x ^ 11 ≤ 2 ^ s ∧ 2 ^ s ≤ 2 ^ 22 * x ^ 11 :=
     dyadicTower_bounds (by exact_mod_cast hm.1.2) (by exact_mod_cast hm₂.le)
-  have hslog := towerExponent_le hlog hdyadic.2
+  have hslog := towerExponent_le hlog (by exact_mod_cast hdyadic.2 :
+    (2 : ℝ) ^ s ≤ 2 ^ 22 * (x : ℝ) ^ 11)
   have hl₀ : l₀ ≤ 81 * s := by
     have h := Nat.pow_log_le_self 3 (x := s) (by dsimp [s]; omega)
     simpa [l₀, pow_add, Nat.mul_comm] using Nat.mul_le_mul_left 81 h
@@ -167,7 +151,7 @@ theorem eventually_exists_admissible_ranks (q₀ d : ℕ) (hq₀ : 0 < q₀) :
       _ = _ := by ring
     exact_mod_cast hle.trans_lt hsmall
   refine ⟨e, e', he, he', hm, hr, hm₂, hr₃, hslog, hdyadic.1, by positivity, ?_,
-    primeSearchModulus_le _ hlog hslog, ?_⟩
+    primeSearchModulus_le (by omega) hslog, ?_⟩
   · calc
       q₀ * (3 * l₀ * 2 ^ s) ≤ q₀ * (3 * l₀ * (2 ^ 22 * x ^ 11)) := by gcongr; exact hdyadic.2
       _ = (q₀ * 3 * 2 ^ 22) * l₀ * x ^ 11 := by ring

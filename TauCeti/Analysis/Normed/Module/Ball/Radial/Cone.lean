@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Ball.RadialEquiv
 public import TauCeti.Analysis.Normed.Module.Normalize
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Cones and radial extensions over maps on the unit sphere
@@ -57,9 +58,11 @@ extension used in the Alexander trick.
 * `TauCeti.norm_sphereCone`: the cone over a map into the unit sphere preserves norms.
 * `TauCeti.sphereCone_sphereCone`, `Homeomorph.sphereCone_trans`: the cone over a composite is the
   composite of the cones.
-* `Homeomorph.bijOn_sphereCone_closedBall`, `Homeomorph.tendsto_sphereCone_cobounded`: the cone
-  over a homeomorphism of unit spheres maps each closed ball about the origin onto itself and tends
-  to infinity at infinity.
+* `Homeomorph.bijOn_sphereCone_closedBall`, `Homeomorph.image_sphereCone_closedBall`,
+  `Homeomorph.image_sphereCone_ball`, `Homeomorph.image_sphereCone_sphere`,
+  `Homeomorph.tendsto_sphereCone_cobounded`: the cone over a homeomorphism of unit spheres maps
+  each closed ball, open ball, and sphere about the origin onto itself and tends to infinity at
+  infinity.
 -/
 
 public section
@@ -95,9 +98,8 @@ theorem sphereCone_smul_coe {r : ℝ} (hr : 0 ≤ r) (u : sphere (0 : E) 1) :
     sphereCone f (r • (u : E)) = r • f u := by
   rcases hr.eq_or_lt with rfl | hr
   · simp
-  have hu : ‖(u : E)‖ = 1 := norm_eq_of_mem_sphere u
-  have hne : r • (u : E) ≠ 0 := smul_ne_zero hr.ne' (norm_ne_zero_iff.1 (by simp [hu]))
-  have hn : ‖r • (u : E)‖ = r := by rw [norm_smul, hu, mul_one, Real.norm_of_nonneg hr.le]
+  have hn : ‖r • (u : E)‖ = r := norm_smul_of_mem_sphere hr.le u
+  have hne : r • (u : E) ≠ 0 := norm_ne_zero_iff.1 (hn.trans_ne hr.ne')
   rw [sphereCone_of_ne_zero hne, hn]
   congr 2
   ext
@@ -447,6 +449,31 @@ theorem bijOn_sphereCone_closedBall (r : ℝ) :
     BijOn σ.sphereCone (closedBall 0 r) (closedBall 0 r) := by
   refine ⟨fun x hx => by simpa using hx, σ.sphereCone.injective.injOn, fun y hy => ?_⟩
   exact ⟨σ.sphereCone.symm y, by simpa using hy, σ.sphereCone.apply_symm_apply y⟩
+
+/-- The cone over a homeomorphism of unit spheres maps each closed ball about the origin onto
+itself. -/
+@[simp]
+theorem image_sphereCone_closedBall (r : ℝ) :
+    σ.sphereCone '' closedBall 0 r = closedBall 0 r :=
+  (σ.bijOn_sphereCone_closedBall r).image_eq
+
+/-- The cone over a homeomorphism of unit spheres maps each open ball about the origin onto
+itself. -/
+@[simp]
+theorem image_sphereCone_ball (r : ℝ) :
+    σ.sphereCone '' ball 0 r = ball 0 r := by
+  rw [σ.sphereCone.image_eq_preimage_symm]
+  ext y
+  simp
+
+/-- The cone over a homeomorphism of unit spheres maps each sphere about the origin onto
+itself. -/
+@[simp]
+theorem image_sphereCone_sphere (r : ℝ) :
+    σ.sphereCone '' sphere 0 r = sphere 0 r := by
+  rw [σ.sphereCone.image_eq_preimage_symm]
+  ext y
+  simp
 
 /-- The cone over a homeomorphism of unit spheres tends to infinity at infinity. -/
 theorem tendsto_sphereCone_cobounded :

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Analysis.ODE.Gronwall.TwoSided
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # Ricci bounds and distance comparison between time slices
@@ -44,6 +45,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   (g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+
+/-- The diagonal Ricci flow equation makes the metric pairing at a fixed point and vector
+nonincreasing when the corresponding Ricci quadratic value is nonnegative. Continuity includes
+both endpoints of the convex time set. -/
+theorem antitoneOn_inner_self_of_ricci_flow {S : Set ℝ} (hS : Convex ℝ S)
+    (x : M) (v : TangentSpace I x)
+    (hcont : ContinuousOn (fun t ↦ (g t).inner x v v) S)
+    (hflow : ∀ t ∈ interior S, HasDerivWithinAt (fun s ↦ (g s).inner x v v)
+      (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+        ⟨(g t).toRiemannianMetric⟩;
+        (CovariantDerivative.leviCivitaConnection I M).ricciTensor x v v)) S t)
+    (hRic : ∀ t ∈ interior S,
+      letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨(g t).toRiemannianMetric⟩
+      0 ≤ (CovariantDerivative.leviCivitaConnection I M).ricciTensor x v v) :
+    AntitoneOn (fun t ↦ (g t).inner x v v) S :=
+  antitoneOn_of_hasDerivWithinAt_nonpos hS hcont
+    (fun t ht ↦ (hflow t ht).mono interior_subset)
+    (fun t ht ↦ mul_nonpos_of_nonpos_of_nonneg (by norm_num) (hRic t ht))
 
 /-- A Ricci quadratic bound at a fixed point and vector gives exponential comparison of the
 metric pairing between any two included times in a convex time set. Only the diagonal Ricci

@@ -32,8 +32,9 @@ squaring `√(1 - (b / a)²)` recovers its argument, as needed for AGM evaluatio
 `t ∈ (-1, 1)` the square root `√(1 - t²)` itself is positive.
 
 A real number `x` of the same sign as `c` is rescaled to `c` by the positive square of
-`√(c / x)`. For `0 ≤ t < √2 - 1`, completing `(t + 1)² < 2` bounds the quadratic majorant
-`2 t + t² < 1`.
+`√(c / x)`. For `p ≤ 0` and `p ≤ q`, the ratio satisfies `√(q / p) ≤ 1`, and rescaling `p` by
+the square of any `a ≥ √(q / p)` gives at most `q`. For `0 ≤ t < √2 - 1`, completing
+`(t + 1)² < 2` bounds the quadratic majorant `2 t + t² < 1`.
 
 For nonnegative `a` and `b`, the geometric mean is at most the arithmetic mean,
 `√(ab) ≤ (a + b) / 2`, as `NNReal.sqrt_mul_le_half_add` states in `ℝ≥0`, and the square of
@@ -70,6 +71,8 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
 * `Real.sqrt_div_mul_mul_sqrt_div`: `√(u / t) * t * √(u / t) = u` for `0 ≤ u / t` and `t ≠ 0`.
 * `Real.sqrt_le_sqrt_two_mul`: `√x ≤ √(2 * x)`.
 * `Real.inv_sqrt_le_of_inv_sq_le`: `(√ρ)⁻¹ ≤ d` when `0 < d` and `(d ^ 2)⁻¹ ≤ ρ`.
+* `Real.sqrt_div_le_sqrt_div_add_sqrt_div`: dividing by `p ≥ 0` preserves a square-root triangle
+  inequality `√x ≤ √a + √b`.
 * `Real.inv_sqrt_pow_mul_pow`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `0 < a` and `2p ≤ n`.
 * `Real.sqrt_natCast_pow_self_pos`: `0 < √n ^ n` for every natural number `n`.
 * `Real.one_sub_sq_two_mul_sqrt_div_one_add`: the complementary square of `2√k / (1 + k)`.
@@ -81,6 +84,8 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
 * `Real.sq_sqrt_one_sub_sq_lt_one`: `√(1 - t²)² < 1` for nonzero `t`.
 * `Real.sqrt_one_sub_sq_pos`: `0 < √(1 - t²)` for `t ∈ (-1, 1)`.
 * `Real.exists_pos_sq_mul_eq_of_mul_pos`: `μ ^ 2 * x = c` for some `μ > 0` when `0 < c * x`.
+* `Real.sqrt_div_le_one_of_nonpos_of_le`, `Real.sq_mul_le_of_sqrt_div_le`: for `p ≤ 0` and
+  `p ≤ q`, `√(q / p) ≤ 1`, and `a ^ 2 * p ≤ q` whenever `√(q / p) ≤ a`.
 * `Real.two_mul_add_sq_lt_one`: `2 * t + t ^ 2 < 1` for `0 ≤ t < √2 - 1`.
 * `Real.sqrt_mul_le_half_add`: `√(ab) ≤ (a + b) / 2` for `0 ≤ a` and `0 ≤ b`.
 * `Real.abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt`: `|√x - √y| (√x + √y) = |x - y|` for `0 ≤ x` and
@@ -98,6 +103,7 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
   `1 / √(1 + t²)`.
 * `Real.sqrt_one_add_sq_sub_one_le_abs`: for every real `t`, `√(1 + t²) - 1 ≤ |t|`.
 * `Real.sqrt_one_add_sq_sub_one_le_sq_div_two`: for every real `t`, `√(1 + t²) - 1 ≤ t² / 2`.
+* `Real.sqrt_sq_add_sq_sub_mem_Icc`: for `t, ε ≥ 0`, `0 ≤ √(t² + ε²) - ε ≤ t`.
 * `Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le`: for all reals `a` and `b`,
   `|√(1 + a²) - √(1 + b²)| ≤ |a - b| (|a| + |b|)`.
 * `Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le_abs_sub`: `t ↦ √(1 + t²)` is `1`-Lipschitz.
@@ -237,6 +243,13 @@ theorem sqrt_le_sqrt_two_mul (x : ℝ) : √x ≤ √(2 * x) := by
   · rw [sqrt_eq_zero_of_nonpos h]
     positivity
 
+/-- Dividing by `p ≥ 0` preserves a square-root triangle inequality: if `√x ≤ √a + √b`, then
+`√(x / p) ≤ √(a / p) + √(b / p)`. -/
+theorem sqrt_div_le_sqrt_div_add_sqrt_div {x a b p : ℝ} (h : √x ≤ √a + √b) (hp : 0 ≤ p) :
+    √(x / p) ≤ √(a / p) + √(b / p) := by
+  rw [sqrt_div' _ hp, sqrt_div' _ hp, sqrt_div' _ hp, ← add_div]
+  exact div_le_div_of_nonneg_right h (sqrt_nonneg p)
+
 /-- Powers of `(√a)⁻¹` absorb powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for
 `0 < a` and `2p ≤ n`. -/
 theorem inv_sqrt_pow_mul_pow {a : ℝ} (ha : 0 < a) {n p : ℕ} (h : 2 * p ≤ n) :
@@ -335,6 +348,22 @@ theorem exists_pos_sq_mul_eq_of_mul_pos {c x : ℝ} (h : 0 < c * x) :
   refine ⟨√(c / x), sqrt_pos.2 hcx, ?_⟩
   rw [sq_sqrt hcx.le]
   field_simp
+
+/-- For `p ≤ 0` and `p ≤ q`, the ratio `q / p` is at most `1`, so `√(q / p) ≤ 1`. -/
+theorem sqrt_div_le_one_of_nonpos_of_le {p q : ℝ} (hp : p ≤ 0) (hpq : p ≤ q) :
+    √(q / p) ≤ 1 := by
+  rcases hp.lt_or_eq with hp | rfl
+  · exact sqrt_le_one.2 ((div_le_one_of_neg hp).2 hpq)
+  · simp
+
+/-- For `p ≤ 0` and `p ≤ q`, rescaling `p` by the square of any `a ≥ √(q / p)` gives at most `q`:
+`a ^ 2 * p ≤ q`. -/
+theorem sq_mul_le_of_sqrt_div_le {p q a : ℝ} (hp : p ≤ 0) (hpq : p ≤ q) (ha : √(q / p) ≤ a) :
+    a ^ 2 * p ≤ q := by
+  rcases hp.lt_or_eq with hp | rfl
+  · calc a ^ 2 * p ≤ q / p * p := mul_le_mul_of_nonpos_right (sqrt_le_iff.1 ha).2 hp.le
+      _ = q := div_mul_cancel₀ q hp.ne
+  · simpa using hpq
 
 /-- Whenever `0 ≤ t < √2 - 1`, the quadratic majorant `2 * t + t ^ 2` is strictly less than `1`. -/
 theorem two_mul_add_sq_lt_one {t : ℝ} (ht₀ : 0 ≤ t) (ht : t < √2 - 1) :
@@ -437,6 +466,12 @@ theorem sqrt_one_add_sq_sub_one_le_abs (t : ℝ) : √(1 + t ^ 2) - 1 ≤ |t| :=
   rw [sub_le_iff_le_add']
   have h := sqrt_add_le_add_sqrt 1 (t ^ 2)
   rwa [sqrt_one, sqrt_sq_eq_abs] at h
+
+/-- For `t, ε ≥ 0`, the regularized modulus `√(t² + ε²) - ε` lies between `0` and `t`. -/
+theorem sqrt_sq_add_sq_sub_mem_Icc {t ε : ℝ} (ht : 0 ≤ t) (hε : 0 ≤ ε) :
+    √(t ^ 2 + ε ^ 2) - ε ∈ Set.Icc 0 t :=
+  ⟨sub_nonneg.2 (le_sqrt_of_sq_le (by nlinarith [sq_nonneg t])),
+    sub_le_iff_le_add.2 (sqrt_le_iff.2 ⟨by positivity, by nlinarith [mul_nonneg ht hε]⟩)⟩
 
 /-- The modular `√(1 + t²) - 1` is at most quadratic: `√(1 + t²) - 1 ≤ t² / 2`. -/
 theorem sqrt_one_add_sq_sub_one_le_sq_div_two (t : ℝ) : √(1 + t ^ 2) - 1 ≤ t ^ 2 / 2 := by

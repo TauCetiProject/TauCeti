@@ -36,6 +36,11 @@ set with unique derivatives), Leibniz's rule
 * `TauCeti.iteratedDeriv_pow_sub_smul_self`: the `n = p` specialization.
 * `TauCeti.inv_factorial_smul_iteratedDeriv_pow_sub_smul`: the `(p + i)`-th Taylor coefficient of
   `z ↦ (z - a) ^ p • h z` at `a` is the `i`-th Taylor coefficient of `h`.
+* `ContDiffAt.iteratedDeriv_pow_sub_smul_eq_zero` and
+  `TauCeti.iteratedDeriv_prod_pow_sub_smul_eq_zero`: derivatives of order `< m a` at `a` vanish
+  when a `C^k` function is multiplied by `(z - a) ^ n` or `∏ b ∈ S, (z - b) ^ m b`.
+* `TauCeti.iteratedDeriv_two_fun_mul`: the second-order case of Leibniz's rule,
+  `(f g)'' = f'' g + 2 f' g' + f g''` for `f`, `g` that are `C²` at `x`.
 * `ContinuousLinearMap.iteratedDerivWithin_of_bilinear`: Leibniz's rule within a set for a
   continuous bilinear map.
 * `ContinuousLinearMap.iteratedDeriv_of_bilinear`: the same rule for the plain iterated
@@ -120,6 +125,40 @@ theorem inv_factorial_smul_iteratedDeriv_pow_sub_smul [CharZero 𝕜] (p i : ℕ
   rw [← h]
   push_cast
   field_simp
+
+/-- All derivatives of order `k < n` of `z ↦ (z - a) ^ n • h z` vanish at `a` whenever `h` is
+`C^k` at `a`. -/
+theorem _root_.ContDiffAt.iteratedDeriv_pow_sub_smul_eq_zero {h : 𝕜 → E} {n k : ℕ}
+    (hh : ContDiffAt 𝕜 k h a) (hk : k < n) :
+    iteratedDeriv k (fun z ↦ (z - a) ^ n • h z) a = 0 := by
+  rw [iteratedDeriv_pow_sub_smul k n hh, Nat.descFactorial_of_lt hk, zero_smul]
+
+/-- Multiplying a function `C^k` at `a ∈ S` by `∏ b ∈ S, (z - b) ^ m b` annihilates all
+derivatives of order `k < m a` at `a`. -/
+theorem iteratedDeriv_prod_pow_sub_smul_eq_zero (S : Finset 𝕜) (m : 𝕜 → ℕ) {r : 𝕜 → E}
+    {a : 𝕜} (ha : a ∈ S) {k : ℕ} (hra : ContDiffAt 𝕜 k r a) (hk : k < m a) :
+    iteratedDeriv k (fun z ↦ (∏ b ∈ S, (z - b) ^ m b) • r z) a = 0 := by
+  classical
+  have hfactor : (fun z ↦ (∏ b ∈ S, (z - b) ^ m b) • r z) =
+      fun z ↦ (z - a) ^ m a • ((∏ b ∈ S.erase a, (z - b) ^ m b) • r z) := by
+    ext z
+    rw [← Finset.mul_prod_erase S (fun b ↦ (z - b) ^ m b) ha, mul_smul]
+  rw [hfactor]
+  have hr' : ContDiffAt 𝕜 k (fun z ↦ (∏ b ∈ S.erase a, (z - b) ^ m b) • r z) a :=
+    (by fun_prop : ContDiffAt 𝕜 k (fun z : 𝕜 ↦ ∏ b ∈ S.erase a, (z - b) ^ m b) a).smul hra
+  exact hr'.iteratedDeriv_pow_sub_smul_eq_zero hk
+
+/-- **The second-order product rule**: for `f`, `g` that are `C²` at `x`,
+`(f g)'' = f'' g + 2 f' g' + f g''` at `x`. -/
+theorem iteratedDeriv_two_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
+    {x : 𝕜} (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x) :
+    iteratedDeriv 2 (fun t => f t * g t) x =
+      iteratedDeriv 2 f x * g x + 2 * (deriv f x * deriv g x) + f x * iteratedDeriv 2 g x := by
+  rw [iteratedDeriv_fun_mul hf hg]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
+    Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
+    iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
+  abel
 
 end TauCeti
 

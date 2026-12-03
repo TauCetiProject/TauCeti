@@ -39,6 +39,10 @@ standard subgroups of `GL n R` cut out by entry conditions.
   upper unitriangular subgroup.
 * `TauCeti.leviSubgroup_le_parahoricSubgroup`: the Levi subgroup is contained in the parahoric
   subgroup for any ideal `I`.
+* `TauCeti.parahoricSubgroup_le_of_lt_imp_lt`: monotonicity of `parahoricSubgroup` under
+  refinements of the labelling.
+* `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
+  Levi and parahoric subgroups are all of `GL n R`.
 
 ## References
 
@@ -123,10 +127,8 @@ theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangula
   have hd_bt : (d : Matrix n n R).BlockTriangular lev := mem_blockTriangularGroup_iff.1 hd
   have hd_inv : ((d⁻¹ : GL n R) : Matrix n n R).BlockTriangular lev :=
     mem_blockTriangularGroup_iff.1 ((blockTriangularGroup R lev).inv_mem hd)
-  have hu_entry : ∀ k l : n, lev l ≤ lev k → u.val k l = (1 : Matrix n n R) k l := fun k l h ↦ by
-    rcases h.lt_or_eq with hlt | heq
-    · rw [hu.blockTriangular hlt, one_apply_ne fun hkl ↦ hlt.ne (congrArg lev hkl.symm)]
-    · exact hu.apply_of_eq heq.symm
+  have hu_entry : ∀ k l : n, lev l ≤ lev k → u.val k l = (1 : Matrix n n R) k l :=
+    blockUnitriangular_iff_forall_le.1 hu
   have h_term : ∀ k l : n, d⁻¹.val i k * u.val k l * d.val l j =
       d⁻¹.val i k * (1 : Matrix n n R) k l * d.val l j := fun k l ↦ by
     grind [@hd_inv i k, @hd_bt l j, hu_entry k l, not_le, not_lt]
@@ -166,9 +168,29 @@ def parahoricSubgroup [LinearOrder α] (I : Ideal R) : Subgroup (GL n R) :=
     g ∈ parahoricSubgroup τ I ↔ ∀ i j : n, τ i < τ j → (g : Matrix n n R) i j ∈ I := by
   simp [parahoricSubgroup, BlockTriangular, Ideal.Quotient.eq_zero_iff_mem]
 
+/-- If every strict inequality `τ i < τ j` implies `τ' i < τ' j`, then
+`parahoricSubgroup τ' I ≤ parahoricSubgroup τ I`. -/
+theorem parahoricSubgroup_le_of_lt_imp_lt {β : Type*} [LinearOrder α] [LinearOrder β]
+    {τ : n → α} {τ' : n → β} (h : ∀ i j : n, τ i < τ j → τ' i < τ' j) (I : Ideal R) :
+    parahoricSubgroup τ' I ≤ parahoricSubgroup τ I :=
+  fun _ hg ↦ (mem_parahoricSubgroup τ I).mpr fun i j hij ↦
+    (mem_parahoricSubgroup τ' I).mp hg i j (h i j hij)
+
 theorem leviSubgroup_le_parahoricSubgroup [LinearOrder α] (I : Ideal R) :
     leviSubgroup τ R ≤ parahoricSubgroup τ I := fun _ hg ↦
   (mem_parahoricSubgroup τ I).2 fun i j hij ↦ hg i j hij.ne ▸ I.zero_mem
+
+/-- For a constant labelling, the Levi subgroup is all of `GL n R`. -/
+@[simp]
+theorem leviSubgroup_const (c : α) (R : Type*) [CommRing R] :
+    leviSubgroup (fun _ : n ↦ c) R = ⊤ :=
+  eq_top_iff.mpr fun _ _ ↦ (mem_leviSubgroup _).2 fun _ _ h ↦ (h rfl).elim
+
+/-- For a constant labelling, the parahoric subgroup is all of `GL n R`. -/
+@[simp]
+theorem parahoricSubgroup_const [LinearOrder α] (c : α) (I : Ideal R) :
+    parahoricSubgroup (fun _ : n ↦ c) I = ⊤ :=
+  eq_top_iff.mpr fun _ _ ↦ (mem_parahoricSubgroup _ I).2 fun _ _ h ↦ (lt_irrefl c h).elim
 
 end Parahoric
 

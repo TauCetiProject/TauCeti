@@ -1,0 +1,109 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
+public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
+
+import TauCeti.Data.Finset.Basic
+
+/-!
+# Lowest `K`-type parameter combinatorics for discrete series
+
+For a signature `s : n → α` and an injective ordering `l : n → ℤ` satisfying the parity condition
+`Even (l a + Fintype.card n - 1)` (in particular any `TauCeti.DiscreteSeries.HasGap gap s l`), the
+integer shift `TauCeti.paramAddRho l a = (l a + twoRhoOn l (fun _ _ ↦ True) a) / 2` and the
+integer lowest `K`-type
+`TauCeti.lowestKType s l a = paramAddRho l a - twoRhoOn l (fun i j ↦ s i = s j) a` satisfy the
+exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestKType`, and
+`TauCeti.DiscreteSeries.HasGap.two_mul_lowestKType`.
+
+## Main definitions
+
+* `TauCeti.paramAddRho`: the integer shift `(l a + twoRhoOn l (fun _ _ ↦ True) a) / 2`.
+* `TauCeti.lowestKType`: the integer lowest `K`-type `paramAddRho l - 2ρ_c`.
+
+## Main results
+
+* `TauCeti.paramAddRho_def`, `TauCeti.lowestKType_def`: unfolding lemmas for `paramAddRho` and
+  `lowestKType`.
+* `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestKType`,
+  `TauCeti.DiscreteSeries.HasGap.two_mul_lowestKType`: exact doubled identities for `paramAddRho`
+  and `lowestKType` under injectivity and parity (`HasGap`).
+
+## Provenance
+
+Adapted from `New.paramAddRho`, `New.HCParam.lowestKType`, `New.two_mul_paramAddRho`, and
+`New.two_mul_lowestKType` (`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`) of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), expressed over
+`TauCeti.twoRhoOn` and `TauCeti.DiscreteSeries.HasGap`.
+-/
+
+public section
+
+namespace TauCeti
+
+open Finset
+
+variable {n : Type*} [Fintype n]
+
+/-- The integer shift `(l a + 2ρ a) / 2`, where `2ρ = twoRhoOn l (fun _ _ ↦ True)` is the sum of
+all positive roots for the ordering `l`. When `l` is injective and `l a ≡ card n - 1 [MOD 2]`,
+the division by `2` is exact (`TauCeti.two_mul_paramAddRho`). -/
+def paramAddRho (l : n → ℤ) (a : n) : ℤ :=
+  (l a + twoRhoOn l (fun _ _ ↦ True) a) / 2
+
+/-- Unfolding lemma for `paramAddRho`. -/
+theorem paramAddRho_def (l : n → ℤ) (a : n) :
+    paramAddRho l a = (l a + twoRhoOn l (fun _ _ ↦ True) a) / 2 :=
+  (rfl)
+
+/-- The integer **lowest `K`-type** `Λ = paramAddRho l - 2ρ_c` attached to a signature `s : n → α`
+and ordering `l : n → ℤ`, where `2ρ_c = twoRhoOn l (fun i j ↦ s i = s j)` is the sum of the
+compact roots positive for `l`. -/
+def lowestKType {α : Type*} [DecidableEq α] (s : n → α) (l : n → ℤ) (a : n) : ℤ :=
+  paramAddRho l a - twoRhoOn l (fun i j ↦ s i = s j) a
+
+/-- Unfolding lemma for `lowestKType`. -/
+theorem lowestKType_def {α : Type*} [DecidableEq α] (s : n → α) (l : n → ℤ) (a : n) :
+    lowestKType s l a = paramAddRho l a - twoRhoOn l (fun i j ↦ s i = s j) a :=
+  (rfl)
+
+/-- When `l : n → ℤ` is injective and `Even (l a + Fintype.card n - 1)`, the division by `2` in
+`paramAddRho l a` is exact: `2 * paramAddRho l a = l a + twoRhoOn l (fun _ _ ↦ True) a`. -/
+theorem two_mul_paramAddRho {l : n → ℤ} (hl : Function.Injective l) (a : n)
+    (hpar : Even (l a + Fintype.card n - 1)) :
+    2 * paramAddRho l a = l a + twoRhoOn l (fun _ _ ↦ True) a := by
+  classical
+  have hcard : #{b : n | l b < l a} + #{b : n | l a < l b} + 1 = Fintype.card n := by
+    simpa [Finset.filter_image, Finset.card_image_of_injective _ hl] using
+      Finset.card_filter_lt_add_card_filter_gt_add_one
+        (Finset.mem_image_of_mem l (Finset.mem_univ a))
+  have heven : Even (l a + twoRhoOn l (fun _ _ ↦ True) a) := by
+    obtain ⟨k, hk⟩ := hpar
+    refine ⟨k - #{b : n | l a < l b}, ?_⟩
+    simp only [twoRhoOn_def, true_and]
+    omega
+  rw [paramAddRho_def, Int.mul_ediv_cancel' heven.two_dvd]
+
+/-- Exact doubled identity for `lowestKType s l`: when `l` is injective and
+`Even (l a + Fintype.card n - 1)`,
+`2 * lowestKType s l a = l a + twoRhoOn l (fun _ _ ↦ True) a`
+`  - 2 * twoRhoOn l (fun i j ↦ s i = s j) a`. -/
+theorem two_mul_lowestKType {α : Type*} [DecidableEq α] (s : n → α) {l : n → ℤ}
+    (hl : Function.Injective l) (a : n) (hpar : Even (l a + Fintype.card n - 1)) :
+    2 * lowestKType s l a =
+      l a + twoRhoOn l (fun _ _ ↦ True) a - 2 * twoRhoOn l (fun i j ↦ s i = s j) a := by
+  rw [lowestKType_def, mul_sub, two_mul_paramAddRho hl a hpar]
+
+/-- Exact doubled identity for `lowestKType s l` on any `HasGap` parameter `(s, l)`. -/
+theorem DiscreteSeries.HasGap.two_mul_lowestKType {gap : ℕ} {s : n → ℤˣ} {l : n → ℤ}
+    (hg : DiscreteSeries.HasGap gap s l) (a : n) :
+    2 * lowestKType s l a =
+      l a + twoRhoOn l (fun _ _ ↦ True) a - 2 * twoRhoOn l (fun i j ↦ s i = s j) a :=
+  TauCeti.two_mul_lowestKType s hg.injective a (hg.parity a)
+
+end TauCeti

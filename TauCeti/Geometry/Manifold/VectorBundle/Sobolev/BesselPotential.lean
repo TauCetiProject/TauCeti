@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.SquareCha
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
@@ -215,6 +216,16 @@ theorem testLocalization_apply_of_notMem (i : ι) (j : Fin (Module.finrank ℝ F
     A.testLocalization i j s y = 0 := by
   simp [testLocalization, A.localizationCLM_apply_of_notMem _ _ _ _ hy]
 
+/-- The localization of a bundle test vanishes at every point of the model space where the
+`i`-th cutoff, read in the `i`-th chart, vanishes, and off the chart target. -/
+theorem testLocalization_apply_eq_zero (i : ι) (j : Fin (Module.finrank ℝ F))
+    (s : BundleTest I F V) {y : E}
+    (hy : y ∈ (A.chartData i).chart.target → A.cutoff i ((A.chartData i).chart.symm y) = 0) :
+    A.testLocalization i j s y = 0 := by
+  by_cases hyc : y ∈ (A.chartData i).chart.target
+  · rw [A.testLocalization_apply_of_mem i j s hyc, hy hyc, zero_mul, Complex.ofReal_zero]
+  · exact A.testLocalization_apply_of_notMem i j s hyc
+
 /-- The functional `s ↦ ∑ᵢⱼ Re vᵢⱼ (sᵢⱼ)` on bundle tests. -/
 private def reconstructionCLM (v : ι × Fin (Module.finrank ℝ F) → 𝓢'(E, ℂ)) :
     BundleTest I F V →L_c[ℝ] ℝ where
@@ -333,6 +344,29 @@ theorem localization_apply (i : ι) (j : Fin (Module.finrank ℝ F)) (T : Bundle
       (A.chartData i).contMDiffOn_chart (A.chartData i).source_subset T
         (Module.finBasis ℝ F j)).cutoffTempered (A.chartCutoff i) :=
   (rfl)
+
+omit [IsManifold I ∞ M] [T2Space M] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V I] in
+/-- There is a Schwartz function equal to `1` on every chart support `A.chartSupport i`: these are
+finitely many compact sets. -/
+theorem exists_schwartzMap_eqOn_one_chartSupport :
+    ∃ φ : 𝓢(E, ℂ), ∀ i, EqOn φ 1 (A.chartSupport i) := by
+  obtain ⟨φ, -, -, hφ1⟩ :=
+    (isCompact_iUnion fun i ↦ (A.chartSupport i).isCompact).exists_schwartzMap_cutoff isOpen_univ
+      (subset_univ _)
+  exact ⟨φ, fun i y hy ↦ hφ1.self_of_nhdsSet y (mem_iUnion_of_mem i hy)⟩
+
+/-- **Localizations are fixed by cutoffs equal to one on the chart supports.** If a function `g` of
+temperate growth equals `1` on the compact set `A.chartSupport i`, then multiplication by `g` fixes
+every localization `χᵢ Tᵢⱼ` of a functional `T` on bundle tests in the `i`-th chart. -/
+theorem smulLeftCLM_localization_of_eqOn_one {g : E → ℂ} (hg : g.HasTemperateGrowth) {i : ι}
+    (hgi : EqOn g 1 (A.chartSupport i)) (j : Fin (Module.finrank ℝ F))
+    (T : BundleTest I F V →L_c[ℝ] ℝ) :
+    TemperedDistribution.smulLeftCLM ℂ g (A.localization i j T) = A.localization i j T := by
+  rw [localization_apply]
+  exact Distribution.smulLeftCLM_cutoffTempered_of_eqOn_one _ _ hg
+    (hgi.mono (A.tsupport_chartCutoff_subset i))
 
 /-- The localization, in the slot `(i, j)`, of the test `φ • v` extended through the `i`-th chart
 and frame is `bⱼ*(v) χᵢ φ`, where `χᵢ` is read in the chart and `(bⱼ*)` is the dual basis of the

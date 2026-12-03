@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
-public import TauCeti.Topology.Algebra.Group.Generation
+public import TauCeti.Topology.Algebra.Group.Generation.Basic
 
 /-!
 # Finiteness of `H¹` over a topologically finitely generated group

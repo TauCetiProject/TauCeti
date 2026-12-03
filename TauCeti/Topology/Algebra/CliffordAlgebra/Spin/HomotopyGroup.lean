@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.Basic
 public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
-public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Covering
+public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Covering.Basic
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.SimplyConnected
 public import TauCeti.Topology.Algebra.QuadraticForm.RealSpecialOrthogonal
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Covering
@@ -84,7 +84,7 @@ def realCliffordSpinProjectionZeroHomotopyGroupMulEquiv (n : ℕ) [NeZero n] :
     HomotopyGroup N (realCliffordSpinGroupZero n) 1 ≃*
       HomotopyGroup N (QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0)) 1 :=
   MulEquiv.ofBijective
-    (HomotopyGroup.mapHom (realCliffordSpinProjectionZero n : C(_, _))
+    (HomotopyGroup.mapHom (realCliffordSpinProjectionZero n).toContinuousMap
       (map_one (realCliffordSpinProjectionZero n)))
     (HomotopyGroup.map_bijective (isCoveringMap_realCliffordSpinProjectionZero n) _)
 
@@ -93,7 +93,7 @@ def realCliffordSpinProjectionZeroHomotopyGroupMulEquiv (n : ℕ) [NeZero n] :
 theorem realCliffordSpinProjectionZeroHomotopyGroupMulEquiv_apply (n : ℕ) [NeZero n]
     (a : HomotopyGroup N (realCliffordSpinGroupZero n) 1) :
     realCliffordSpinProjectionZeroHomotopyGroupMulEquiv n a =
-      HomotopyGroup.map (realCliffordSpinProjectionZero n : C(_, _))
+      HomotopyGroup.map (realCliffordSpinProjectionZero n).toContinuousMap
         (map_one (realCliffordSpinProjectionZero n)) a :=
   (rfl)
 
@@ -112,7 +112,7 @@ the Spin projection after the quaternion model of compact `Spin(3)`. -/
 theorem realSpecialOrthogonalThreeHomotopyGroupMulEquivSphere_symm_apply
     (a : HomotopyGroup N (sphere (0 : ℍ[ℝ]) 1) 1) :
     realSpecialOrthogonalThreeHomotopyGroupMulEquivSphere.symm a =
-      HomotopyGroup.map ((realCliffordSpinProjectionZero 3 : C(_, _)).comp
+      HomotopyGroup.map ((realCliffordSpinProjectionZero 3).toContinuousMap.comp
           ⟨realSpinThreeHomeomorphQuaternionSphere.symm,
             realSpinThreeHomeomorphQuaternionSphere.symm.continuous⟩)
         (by simp [realSpinThreeHomeomorphQuaternionSphere_symm_one,
@@ -163,7 +163,7 @@ theorem specialOrthogonalGroupThreeHomotopyGroupMulEquivSphere_apply
     specialOrthogonalGroupThreeHomotopyGroupMulEquivSphere a =
       CliffordAlgebra.realSpecialOrthogonalThreeHomotopyGroupMulEquivSphere
         (HomotopyGroup.map
-          (QuadraticMap.matrixSpecialOrthogonalContinuousMulEquivRealCliffordForm 3 : C(_, _))
+          (QuadraticMap.matrixSpecialOrthogonalContinuousMulEquivRealCliffordForm 3).toContinuousMap
           (map_one (QuadraticMap.matrixSpecialOrthogonalContinuousMulEquivRealCliffordForm 3))
           a) :=
   (rfl)

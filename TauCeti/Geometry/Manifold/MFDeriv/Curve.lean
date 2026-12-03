@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -639,7 +640,24 @@ theorem curveVelocity_comp_add_right (γ : 𝕜 → M) (t c : 𝕜) :
   have hshift := mt mdifferentiableAt_comp_add_right_iff.mp hγ
   rw [curveVelocity_apply, curveVelocity_apply, mfderiv_zero_of_not_mdifferentiableAt hshift,
     mfderiv_zero_of_not_mdifferentiableAt hγ]
-  exact (zero_apply _).trans (zero_apply _).symm
+  rfl
+
+variable (I) in
+/-- Dividing the parameter by `c` scales the velocity by `c⁻¹`, also at nondifferentiable
+points and when `c = 0`. -/
+theorem curveVelocity_comp_div (γ : 𝕜 → M) (c t : 𝕜) :
+    curveVelocity I (fun s ↦ γ (s / c)) t = c⁻¹ • curveVelocity I γ (t / c) := by
+  have harg (s : 𝕜) : 0 + c⁻¹ • s = s / c := by
+    rw [zero_add, smul_eq_mul, div_eq_mul_inv, mul_comm]
+  have hcurve : (fun s : 𝕜 ↦ γ (0 + c⁻¹ • s)) = fun s ↦ γ (s / c) :=
+    funext fun s ↦ congrArg γ (harg s)
+  -- Both tangent fibres are definitionally the model space, so the curve rewrite
+  -- can use a fixed target type.
+  change (curveVelocity I (fun s ↦ γ (s / c)) t : E) =
+    (c⁻¹ • curveVelocity I γ (t / c) : E)
+  rw [← hcurve, ← harg t]
+  simpa only [curveVelocity_apply] using
+    (mfderiv_comp_const_add_smul_apply (I := I) γ 0 t c⁻¹ (1 : 𝕜))
 
 /-- Reflecting the parameter negates the velocity, including at nondifferentiable points. -/
 theorem curveVelocity_comp_const_sub (γ : 𝕜 → M) (d t : 𝕜) :
@@ -1393,5 +1411,36 @@ theorem fromTangentSpace_curveVelocityWithin {γ : ℝ → U} {s : Set ℝ} {t :
     (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero) hs hγ
   rw [curveVelocityWithin_eq_derivWithin, mfderiv_subtype_val] at h
   exact congrArg (NormedSpace.fromTangentSpace (γ t).val) h.symm
+
+end TauCeti.Manifold
+
+
+namespace TauCeti.Manifold
+
+open Set Filter
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+
+/-- Two curves with the same value in the extended chart target and the same derivative
+have equal manifold velocities after composition with the inverse chart, provided both
+curves stay locally in the model range. -/
+theorem _root_.HasDerivAt.curveVelocity_extChartAt_symm_comp_eq_of_hasDerivAt
+    {P Q : ℝ → E} {x : ℝ} {a : M} {v : E}
+    (hP : HasDerivAt P v x) (hQ : HasDerivAt Q v x) (hvalue : P x = Q x)
+    (htarget : P x ∈ (extChartAt I a).target)
+    (hPrange : ∀ᶠ z in 𝓝 x, P z ∈ range I)
+    (hQrange : ∀ᶠ z in 𝓝 x, Q z ∈ range I) :
+    curveVelocity I ((extChartAt I a).symm ∘ P) x =
+      curveVelocity I ((extChartAt I a).symm ∘ Q) x := by
+  have hp := hasMFDerivWithinAt_extChartAt_symm_comp (J := univ) htarget
+    (by simpa only [nhdsWithin_univ] using hPrange) hP.hasDerivWithinAt
+  have hq := hasMFDerivWithinAt_extChartAt_symm_comp (J := univ)
+    (hvalue ▸ htarget) (by simpa only [nhdsWithin_univ] using hQrange) hQ.hasDerivWithinAt
+  have hpv := curveVelocityWithin_eq_of_hasMFDerivWithinAt hp uniqueDiffWithinAt_univ
+  have hqv := curveVelocityWithin_eq_of_hasMFDerivWithinAt hq uniqueDiffWithinAt_univ
+  rw [← hvalue] at hqv
+  simpa only [curveVelocityWithin_univ, Function.comp_def] using hpv.trans hqv.symm
 
 end TauCeti.Manifold

@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Homology.Linear
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.Topology.Sheaves.KSheaf
 public import TauCeti.Algebra.Category.ModuleCat.Invariants
+public import TauCeti.Algebra.Homology.Embedding.Restriction.Shift
+public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.Algebra.Homology.OrderedCech.IntervalDiagram
 public import TauCeti.AlgebraicTopology.Singular.EquivariantChains
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Representation
@@ -18,6 +20,7 @@ public import TauCeti.RepresentationTheory.Pi.External
 public import TauCeti.Topology.Category.TopPair.Action
 public import TauCeti.Topology.ImplicitAtlas.DeformationSpace.Basic
 import TauCeti.Algebra.BigOperators.Finset.SDiff
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # The partial virtual complexes of an implicit atlas
@@ -56,6 +59,13 @@ This file constructs them, for coefficients in a commutative ring `k`.
   complexes on `X`, `TauCeti.ImplicitAtlas.partialVirtualComplex`, the invariant chains of the
   K-presheaf of deformation pairs: for `K ⊆ L` the restriction `R_IJ(L) ⟶ R_IJ(K)` is induced by
   the identity of `D_(I,J,B)`.
+* **Reindexing.** For `n + d = n'`, the invariant chains in the cochain degrees `n' - •` are the
+  native shift by `-d` of those in the degrees `n - •`, naturally in the pair, through the sign
+  `(-1)^(d (q - d))` in degree `q` (`TauCeti.ImplicitAtlas.invariantChainsFunctorReindexIso`). In
+  cohomology, in degree `q = n' - i`, it is `(-1)^(d q')`, `q' = n - i`, times the identity of the
+  homology of the invariant chains in dimension `i`, through the identifications of both
+  cohomologies with it
+  (`homologyMap_invariantChainsFunctorReindexIso_hom_app_comp_shiftIso_hom_app`).
 * **The interval arrows.** For `I ⊆ I' ⊆ J' ⊆ J ⊆ B`, the comparison map
   `D_(I,J,B) ⟶ D_(I',J',B)` (`TauCeti.ImplicitAtlas.deformationMap`) is an equivariant map of
   pairs, so it induces a map of K-presheaves (`TauCeti.ImplicitAtlas.partialVirtualComplexMap`).
@@ -80,7 +90,8 @@ coincide.
 
 * J. Pardon, *An algebraic approach to virtual fundamental cycles on moduli spaces of
   pseudo-holomorphic curves*, Geom. Topol. 20 (2016), 779–1034, Definition 4.2.5 (the partial
-  complexes) and Definition 4.2.6 (the weighted interval arrows and the virtual cochain complex).
+  complexes), Definition 4.2.6 (the weighted interval arrows and the virtual cochain complex) and
+  equation (4.2.12) (the reindexing of the invariant chains by the virtual dimension).
 -/
 
 public section
@@ -129,7 +140,7 @@ homeomorphism `deformationAction g` of `D_(I,J,B)`. -/
 theorem deformationPairFunctor_map (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (K : Set X)
     (g : (α : B) → Γ α) :
     (𝒜.deformationPairFunctor I hJB K).map (X := SingleObj.star _) (Y := SingleObj.star _) g =
-      TopPair.ofSubsetMap (TopCat.ofHom (𝒜.deformationAction I hJB g : C(_, _)))
+      TopPair.ofSubsetMap (TopCat.ofHom (𝒜.deformationAction I hJB g).toContinuousMap)
         fun p hp ↦ (deformationAction_mem_deformationSupport_iff g p).not.2 hp :=
   (rfl)
 
@@ -317,6 +328,102 @@ theorem invariantChainsFunctor_map (B : Finset A) (n : ℤ)
       (TopPair.diagonalChainActionMap (partialVirtualCoefficients ρ k B) τ))
           (ComplexShape.embeddingUpIntLE n) :=
   (rfl)
+
+omit [DecidableEq A] [∀ α, Finite (Γ α)] in
+/-- The invariant chains of a pair in the cochain degrees `n - •` are concentrated in the degrees
+`≤ n`, the image of `ComplexShape.embeddingUpIntLE n`. -/
+instance isStrictlySupported_invariantChainsFunctor_obj (B : Finset A) (n : ℤ)
+    (P : SingleObj ((α : B) → Γ α) ⥤ TopPair.{u}) :
+    ((invariantChainsFunctor ρ k B n).obj P).IsStrictlySupported
+      (ComplexShape.embeddingUpIntLE n) := by
+  rw [invariantChainsFunctor_obj]
+  infer_instance
+
+/-! ### Reindexing the invariant chains -/
+
+section Reindex
+
+omit [DecidableEq A] [∀ α, Finite (Γ α)]
+
+variable (ρ)
+
+/-- **Reindexing the invariant chains** (Pardon, (4.2.12)). The invariant chains of a pair in the
+cochain degrees `n' - •` are the native shift by `-d` of the invariant chains in the degrees
+`n - •`, when `n + d = n'`, naturally in the pair: both have the invariant chains of dimension
+`n' - q` in degree `q`, and the comparison multiplies degree `q` by `(-1)^(d (q - d))`, which is
+`+1` in degree `d`. For the obstruction pair and `n = m_B` this is the comparison `T_B ≅ B_B[-d]`
+of the target `T_B^q = C_(d + m_B - q)(E_B, E_B ∖ 0; o_(E_B)^∨)^(Γ_B)` of the global obstruction
+trace with the shifted obstruction complex. -/
+def invariantChainsFunctorReindexIso (B : Finset A) {n n' : ℤ} (d : ℤ) (h : n + d = n') :
+    invariantChainsFunctor ρ k B n' ≅
+      invariantChainsFunctor ρ k B n ⋙ CategoryTheory.shiftFunctor (CochainComplex _ ℤ) (-d) :=
+  d.negOnePow • Functor.isoWhiskerLeft
+    (TopPair.diagonalChainActionFunctor (partialVirtualCoefficients ρ k B) ⋙ lim)
+    (CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift (ModuleCat.{u} k) (-d)
+      (by rw [← h, add_neg_cancel_right]))
+
+/-- The reindexing of the invariant chains of a pair `P` is `(-1)^d` times the comparison of the
+two readings of its invariant chains in shifted cochain degrees
+(`CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift`). -/
+theorem invariantChainsFunctorReindexIso_hom_app (B : Finset A) {n n' : ℤ} (d : ℤ)
+    (h : n + d = n') (P : SingleObj ((α : B) → Γ α) ⥤ TopPair.{u}) :
+    (invariantChainsFunctorReindexIso ρ k B d h).hom.app P =
+      d.negOnePow • (CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift (ModuleCat.{u} k) (-d)
+        (by rw [← h, add_neg_cancel_right])).hom.app
+          (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B) P)) :=
+  (rfl)
+
+/-- In the degree `q = n' - i`, the reindexing of the invariant chains of a pair `P` is
+`(-1)^(d (q - d))` times the composite of the identifications of both terms with the invariant
+chains of dimension `i`. -/
+theorem invariantChainsFunctorReindexIso_hom_app_f (B : Finset A) {n n' : ℤ} (d : ℤ)
+    (h : n + d = n') (P : SingleObj ((α : B) → Γ α) ⥤ TopPair.{u}) {i : ℕ} {q : ℤ}
+    (hq : (ComplexShape.embeddingUpIntLE n').f i = q)
+    (hq' : (ComplexShape.embeddingUpIntLE n).f i = q + -d) :
+    ((invariantChainsFunctorReindexIso ρ k B d h).hom.app P).f q =
+      (d * (q - d)).negOnePow •
+        (((limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B) P)).extendXIso
+            _ hq).hom ≫
+          ((limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B) P)).extendXIso
+            _ hq').inv) := by
+  rw [invariantChainsFunctorReindexIso_hom_app, Units.smul_def, HomologicalComplex.zsmul_f_apply,
+    CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift_hom_app_f _ _ _ _ hq hq',
+    ← Int.negOnePow_mul_negOnePow_mul_neg]
+  simp only [mul_smul, Units.smul_def]
+  -- Both sides now agree, but the left one is typed with the values of `invariantChainsFunctor`
+  -- and the right one with the extensions of the invariant chains, which they are by definition
+  -- (`invariantChainsFunctor_obj`).
+  rfl
+
+/-- **The reindexing of the invariant chains in cohomology.** In the degree `q = n' - i`, the
+reindexing of the invariant chains of a pair `P`, followed by the identification of the cohomology
+of the shift (`(homologyFunctor _ (up ℤ) 0).shiftIso`), is `(-1)^(d q')`, `q' = n - i`, times the
+composite of the identifications of both cohomologies with the homology of the invariant chains in
+dimension `i`. -/
+theorem homologyMap_invariantChainsFunctorReindexIso_hom_app_comp_shiftIso_hom_app
+    (B : Finset A) {n n' : ℤ} (d : ℤ) (h : n + d = n') (P : SingleObj ((α : B) → Γ α) ⥤ TopPair.{u})
+    {i : ℕ} {q q' : ℤ} (hq : (ComplexShape.embeddingUpIntLE n').f i = q)
+    (hq' : (ComplexShape.embeddingUpIntLE n).f i = q') (hqq' : -d + q = q') :
+    HomologicalComplex.homologyMap ((invariantChainsFunctorReindexIso ρ k B d h).hom.app P) q ≫
+      ((HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) 0).shiftIso (-d) q q' hqq').hom.app
+        _ =
+      (d * q').negOnePow • ((HomologicalComplex.extendHomologyIso
+          (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B) P)) _ hq).hom ≫
+        (HomologicalComplex.extendHomologyIso
+          (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B) P)) _
+            hq').inv) := by
+  have hsign : (d * q').negOnePow = d.negOnePow * (q * -d).negOnePow := by
+    rw [Int.negOnePow_mul_negOnePow_mul_neg, ← hqq', neg_add_eq_sub]
+  rw [invariantChainsFunctorReindexIso_hom_app, Units.smul_def]
+  refine (congrArg (· ≫ _) (HomologicalComplex.homologyMap_smul _ _ q)).trans ?_
+  rw [Linear.smul_comp, hsign, mul_smul, Units.smul_def, Units.smul_def]
+  -- The values of `invariantChainsFunctor` are by definition the extensions of the invariant
+  -- chains (`invariantChainsFunctor_obj`).
+  exact congrArg _
+    (CochainComplex.homologyMap_extendFunctorEmbeddingUpIntLEIsoShift_hom_app_comp_shiftIso_hom_app
+      _ _ _ _ hq hq' hqq')
+
+end Reindex
 
 -- The body is exposed so that the values are definitionally the extended chain complexes: the
 -- statement of `partialVirtualComplexMap_app`, a map between values, typechecks only then.

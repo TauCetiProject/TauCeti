@@ -1,0 +1,210 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
+
+/-!
+# The Weierstrass model `y² + a₁xy = x³ + x` of a normalised pointed lattice
+
+Let `(Λ, t, a₁)` be a normalised pointed lattice (`PeriodPair.IsNormalizedPointed`): `t` is a
+point of order two of `Λ`, `g₂(Λ) = 12 ℘(t)² - 4` and `a₁² = 12 ℘(t)`. Write `e = ℘(t)`. As
+`℘'(t) = 0`, the value `e` is a root of `4 X³ - g₂ X - g₃`, so `g₃ = 4 e³ - g₂ e`, and the change of
+variables
+
+  `X = x + e`, `Y = y + a₁ x / 2`
+
+carries the Weierstrass curve `Y² = X³ - (g₂ / 4) X - g₃ / 4` of `Λ` (`PeriodPair.weierstrassCurve`)
+to the curve `W_C : y² + a₁xy = x³ + x` (`WeierstrassCurve.orderTwoForm a₁`). The point
+`P_C = (0, 0)` of `W_C` corresponds to the point `(e, 0)` of order two, the image of `t`. So `W_C`
+is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked point `t` placed at
+`(0, 0)`, and its discriminant `a₁⁴ - 64` is the discriminant `g₂³ - 27 g₃²` of `Λ`.
+
+## Main definitions
+
+* `PeriodPair.IsNormalizedPointed.pointAddEquiv`: the isomorphism `W_C(ℂ) ≃+ E_Λ(ℂ)`,
+  `(x, y) ↦ (x + e, y + a₁ x / 2)`.
+* `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv`: the uniformization
+  `φ_C : ℂ / Λ ≃+ W_C(ℂ)`, the complex uniformization `PeriodPair.weierstrassPointEquiv` of `Λ`
+  followed by the inverse of `pointAddEquiv`.
+
+## Main results
+
+* `PeriodPair.IsNormalizedPointed.twelve_mul_g₂`: `12 g₂ = a₁⁴ - 48`.
+* `PeriodPair.IsNormalizedPointed.weierstrassCurve_Δ`: `g₂³ - 27 g₃² = a₁⁴ - 64`.
+* `PeriodPair.IsNormalizedPointed.variableChange_weierstrassCurve`: the change of variables
+  `(u, r, s, t) = (1, e, a₁ / 2, 0)` carries the Weierstrass curve of `Λ` to `W_C`.
+* `PeriodPair.IsNormalizedPointed.isElliptic_orderTwoForm`: `W_C` is an elliptic curve, and
+  `PeriodPair.IsNormalizedPointed.orderTwoForm_j_eq`: its `j`-invariant is that of `Λ`, which is
+  `1728 g₂³ / (g₂³ - 27 g₃²)` (`PeriodPair.weierstrassCurve_j`).
+* `PeriodPair.IsNormalizedPointed.pointAddEquiv_some` and
+  `PeriodPair.IsNormalizedPointed.pointAddEquiv_symm_some`: the coordinate formulas of
+  `pointAddEquiv` and of its inverse.
+* `PeriodPair.IsNormalizedPointed.pointAddEquiv_orderTwoFormPoint`: `P_C` is sent to the point
+  `(e, 0)` of `t`.
+* `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_self`: `φ_C(t) = P_C`, and
+  `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_of_notMem`: for `z ∉ Λ`,
+  `φ_C(z) = (℘(z) - e, ℘'(z) / 2 - a₁ (℘(z) - e) / 2)`.
+
+## References
+
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.1 and Table 3.1 (the
+  change of variables and its effect on the invariants), VI.3, Proposition 3.6 (the complex
+  uniformization `ℂ / Λ ≃ E_Λ(ℂ)`).
+-/
+
+public section
+
+open WeierstrassCurve
+
+namespace PeriodPair
+
+variable {L : PeriodPair} {t a₁ : ℂ}
+
+namespace IsNormalizedPointed
+
+/-! ### The lattice invariants -/
+
+/-- For a normalised pointed lattice, `12 g₂ = a₁⁴ - 48`. -/
+theorem twelve_mul_g₂ (h : L.IsNormalizedPointed t a₁) : 12 * L.g₂ = a₁ ^ 4 - 48 := by
+  linear_combination 12 * h.g₂_eq - (a₁ ^ 2 + 12 * ℘[L] t) * h.a₁_sq
+
+/-- **The discriminant of a normalised pointed lattice** is `g₂³ - 27 g₃² = a₁⁴ - 64`. -/
+theorem weierstrassCurve_Δ (h : L.IsNormalizedPointed t a₁) :
+    L.weierstrassCurve.Δ = a₁ ^ 4 - 64 := by
+  have hg₃ : L.g₃ = 4 * ℘[L] t ^ 3 - L.g₂ * ℘[L] t := by
+    linear_combination -L.weierstrassP_cubic_eq_zero h.notMem h.two_mul_mem
+  rw [L.weierstrassCurve_Δ, hg₃, h.g₂_eq]
+  linear_combination -(a₁ ^ 2 + 12 * ℘[L] t) * h.a₁_sq
+
+/-! ### The change of variables -/
+
+/-- **The Weierstrass model of a normalised pointed lattice.** The change of variables
+`X = x + ℘(t)`, `Y = y + a₁ x / 2`, that is `(u, r, s, t) = (1, ℘(t), a₁ / 2, 0)`, carries the
+Weierstrass curve `Y² = X³ - (g₂ / 4) X - g₃ / 4` of `Λ` to `y² + a₁xy = x³ + x`. -/
+theorem variableChange_weierstrassCurve (h : L.IsNormalizedPointed t a₁) :
+    (⟨1, ℘[L] t, a₁ / 2, 0⟩ : VariableChange ℂ) • L.weierstrassCurve = orderTwoForm a₁ := by
+  ext
+  · simp [variableChange_a₁, mul_div_cancel₀ a₁ two_ne_zero]
+  · simp only [variableChange_a₂, weierstrassCurve_a₁, weierstrassCurve_a₂, inv_one,
+      Units.val_one, one_pow, one_mul, orderTwoForm_a₂]
+    linear_combination -h.a₁_sq / 4
+  · simp [variableChange_a₃]
+  · simp only [variableChange_a₄, weierstrassCurve_a₁, weierstrassCurve_a₂, weierstrassCurve_a₃,
+      weierstrassCurve_a₄, inv_one, Units.val_one, one_pow, one_mul, orderTwoForm_a₄]
+    linear_combination -h.g₂_eq / 4
+  · simp only [variableChange_a₆, weierstrassCurve_a₁, weierstrassCurve_a₂, weierstrassCurve_a₃,
+      weierstrassCurve_a₄, weierstrassCurve_a₆, inv_one, Units.val_one, one_pow, one_mul,
+      orderTwoForm_a₆]
+    linear_combination L.weierstrassP_cubic_eq_zero h.notMem h.two_mul_mem / 4
+
+/-- The Weierstrass model `y² + a₁xy = x³ + x` of a normalised pointed lattice is an elliptic
+curve. -/
+theorem isElliptic_orderTwoForm (h : L.IsNormalizedPointed t a₁) :
+    (orderTwoForm a₁).IsElliptic := by
+  rw [← h.variableChange_weierstrassCurve]
+  infer_instance
+
+/-- The `j`-invariant of the Weierstrass model `y² + a₁xy = x³ + x` of a normalised pointed
+lattice is the `j`-invariant `1728 g₂³ / (g₂³ - 27 g₃²)` of the lattice. -/
+theorem orderTwoForm_j_eq (h : L.IsNormalizedPointed t a₁) [(orderTwoForm a₁).IsElliptic] :
+    (orderTwoForm a₁).j = L.weierstrassCurve.j := by
+  have hg₂ : 1728 * L.g₂ ^ 3 = (a₁ ^ 4 - 48) ^ 3 := by
+    rw [← h.twelve_mul_g₂]
+    ring
+  rw [orderTwoForm_j, weierstrassCurve_j, ← L.weierstrassCurve_Δ, h.weierstrassCurve_Δ, hg₂]
+
+/-! ### Points -/
+
+/-- The isomorphism `W_C(ℂ) ≃+ E_Λ(ℂ)` from the points of the Weierstrass model
+`y² + a₁xy = x³ + x` of a normalised pointed lattice to the points of the Weierstrass curve of the
+lattice, given by the change of variables `(x, y) ↦ (x + ℘(t), y + a₁ x / 2)`
+(`PeriodPair.IsNormalizedPointed.pointAddEquiv_some`). -/
+noncomputable def pointAddEquiv (h : L.IsNormalizedPointed t a₁) :
+    (orderTwoForm a₁).toAffine.Point ≃+ L.weierstrassCurve.toAffine.Point :=
+  (AddEquiv.cast (M := fun V : WeierstrassCurve ℂ ↦ V.toAffine.Point)
+    h.variableChange_weierstrassCurve.symm).trans
+    (Affine.Point.addEquivVariableChange L.weierstrassCurve _)
+
+/-- On affine points, `PeriodPair.IsNormalizedPointed.pointAddEquiv` is
+`(x, y) ↦ (x + ℘(t), y + a₁ x / 2)`. -/
+theorem pointAddEquiv_some (h : L.IsNormalizedPointed t a₁) {x y x' y' : ℂ}
+    (hxy : (orderTwoForm a₁).toAffine.Nonsingular x y)
+    (hxy' : L.weierstrassCurve.toAffine.Nonsingular x' y') (hx : x' = x + ℘[L] t)
+    (hy : y' = y + a₁ / 2 * x) :
+    h.pointAddEquiv (.some x y hxy) = .some x' y' hxy' := by
+  simp [pointAddEquiv, Affine.Point.cast_some h.variableChange_weierstrassCurve.symm, hx, hy]
+
+/-- On affine points, the inverse of `PeriodPair.IsNormalizedPointed.pointAddEquiv` is
+`(X, Y) ↦ (X - ℘(t), Y - a₁ (X - ℘(t)) / 2)`. -/
+theorem pointAddEquiv_symm_some (h : L.IsNormalizedPointed t a₁) {x y x' y' : ℂ}
+    (hxy : L.weierstrassCurve.toAffine.Nonsingular x y)
+    (hxy' : (orderTwoForm a₁).toAffine.Nonsingular x' y') (hx : x' = x - ℘[L] t)
+    (hy : y' = y - a₁ / 2 * x') :
+    h.pointAddEquiv.symm (.some x y hxy) = .some x' y' hxy' := by
+  rw [AddEquiv.symm_apply_eq]
+  refine (h.pointAddEquiv_some _ _ ?_ ?_).symm
+  · rw [hx]
+    ring
+  · rw [hy]
+    ring
+
+/-- The isomorphism `W_C(ℂ) ≃+ E_Λ(ℂ)` sends the point `P_C = (0, 0)` of `y² + a₁xy = x³ + x` to
+the point `(℘(t), 0)` of `t`. -/
+@[simp]
+theorem pointAddEquiv_orderTwoFormPoint (h : L.IsNormalizedPointed t a₁) :
+    h.pointAddEquiv (orderTwoFormPoint a₁) = L.weierstrassPoint t := by
+  rw [L.weierstrassPoint_of_notMem h.notMem, orderTwoFormPoint_def]
+  refine h.pointAddEquiv_some _ _ (zero_add _).symm ?_
+  rw [(L.derivWeierstrassP_eq_zero_iff t).mpr h.two_mul_mem]
+  ring
+
+/-- The uniformization `φ_C : ℂ / Λ ≃+ W_C(ℂ)` of the Weierstrass model `y² + a₁xy = x³ + x` of a
+normalised pointed lattice: the complex uniformization `ℂ / Λ ≃+ E_Λ(ℂ)` of the lattice followed by
+the change of variables `(X, Y) ↦ (X - ℘(t), Y - a₁ (X - ℘(t)) / 2)`. It sends `t` to the point
+`(0, 0)` (`PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_self`). -/
+noncomputable def weierstrassPointEquiv (h : L.IsNormalizedPointed t a₁) :
+    (ℂ ⧸ L.lattice.toAddSubgroup) ≃+ (orderTwoForm a₁).toAffine.Point :=
+  L.weierstrassPointEquiv.trans h.pointAddEquiv.symm
+
+/-- The uniformization `φ_C` is the complex uniformization of the lattice followed by the inverse
+of `PeriodPair.IsNormalizedPointed.pointAddEquiv`. -/
+theorem weierstrassPointEquiv_apply (h : L.IsNormalizedPointed t a₁)
+    (z : ℂ ⧸ L.lattice.toAddSubgroup) :
+    h.weierstrassPointEquiv z = h.pointAddEquiv.symm (L.weierstrassPointEquiv z) :=
+  (rfl)
+
+/-- `φ_C(t) = P_C`: the uniformization of the Weierstrass model sends the class of `t` to the point
+`(0, 0)` of `y² + a₁xy = x³ + x`. -/
+@[simp]
+theorem weierstrassPointEquiv_mk_self (h : L.IsNormalizedPointed t a₁) :
+    h.weierstrassPointEquiv (QuotientAddGroup.mk t) = orderTwoFormPoint a₁ := by
+  rw [weierstrassPointEquiv_apply, weierstrassPointEquiv_mk, AddEquiv.symm_apply_eq,
+    pointAddEquiv_orderTwoFormPoint]
+
+/-- For `z ∉ Λ`, the uniformization of the Weierstrass model sends the class of `z` to the point
+`(℘(z) - ℘(t), ℘'(z) / 2 - a₁ (℘(z) - ℘(t)) / 2)` of `y² + a₁xy = x³ + x`. -/
+theorem weierstrassPointEquiv_mk_of_notMem (h : L.IsNormalizedPointed t a₁) {z x y : ℂ}
+    (hz : z ∉ L.lattice) (hxy : (orderTwoForm a₁).toAffine.Nonsingular x y)
+    (hx : x = ℘[L] z - ℘[L] t) (hy : y = ℘'[L] z / 2 - a₁ / 2 * (℘[L] z - ℘[L] t)) :
+    h.weierstrassPointEquiv (QuotientAddGroup.mk z) = .some x y hxy := by
+  rw [weierstrassPointEquiv_apply, weierstrassPointEquiv_mk, L.weierstrassPoint_of_notMem hz]
+  exact h.pointAddEquiv_symm_some _ _ hx (by rw [hy, hx])
+
+/-- The inverse of the uniformization of the Weierstrass model sends the point `(0, 0)` of
+`y² + a₁xy = x³ + x` to the class of `t`. -/
+@[simp]
+theorem weierstrassPointEquiv_symm_orderTwoFormPoint (h : L.IsNormalizedPointed t a₁) :
+    h.weierstrassPointEquiv.symm (orderTwoFormPoint a₁) = QuotientAddGroup.mk t := by
+  rw [AddEquiv.symm_apply_eq, weierstrassPointEquiv_mk_self]
+
+end IsNormalizedPointed
+
+end PeriodPair

@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Algebra.Group.Pi.Finset
 public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.Logic.Equiv.Pi
+import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Matrix.Permutation
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.Logic.Equiv.Set
 
 /-!
@@ -45,6 +49,10 @@ weights.
   are complementary.
 * `Submodule.isCompl_pi_univ_iff`: two products of submodules over all coordinates are
   complementary exactly when they are complementary at every coordinate.
+* `Submodule.piEquivOfScalarAction`: when coordinate projections are scalar actions, every
+  submodule of a finite product is the product of its coordinate submodules.
+* `Submodule.piEquiv`: `Submodule.pi Set.univ p ≃ₗ ∀ i, p i`, the `Pi` analogue of
+  `Submodule.prodEquiv`.
 * `Submodule.span_image_map_pi_bot`: over a finite index type, the families vanishing on `J` with
   coefficients in `S` are spanned by the coordinatewise images under a ring map `R →+* S` of
   those with coefficients in `R`.
@@ -71,16 +79,24 @@ weights.
   splitting `∀ i, M i` into the factors indexed by `p` and by `¬p`.
 * `LinearEquiv.piFinsetUnion`: `Equiv.piFinsetUnion` as a linear equivalence, gluing families on
   disjoint finite sets `s` and `t` into a family on `s ∪ t`.
+* `LinearEquiv.piRestrictOfSubsingleton`: restricting a dependent product along an index-set
+  inclusion `s ⊆ t` is a linear equivalence whenever all omitted factors are subsingletons.
 * `LinearEquiv.conj_lsmul_eq_piMap`: conjugating by an `A`-linear equivalence onto a product
   turns the action of `a : A` into the coordinatewise action of `a` on the factors.
 * `LinearMap.compLeft_single`: applying a linear map coordinatewise to the one-point family
   `Pi.single i x` gives the one-point family `Pi.single i (f x)`.
 * `LinearMap.map_single_one_one_eq_sub`: a linear map on `Fin 2 → K` takes `Pi.single 1 1` to
   the difference of its values at `1` and at `Pi.single 0 1`.
+* `LinearMap.eq_fintypeLinearCombination_single`,
+  `LinearMap.injective_iff_linearIndependent_single`: a linear map out of `ι → R`, for finite `ι`,
+  is the linear combination of its values at the standard basis vectors, and it is injective exactly
+  when those values are linearly independent.
 * `LinearMap.toMatrix_piMap`: in product bases, `LinearMap.piMap f` is block diagonal, including
   when its component maps have different source and target modules.
 * `LinearMap.det_piMap`: the determinant of a coordinatewise endomorphism `LinearMap.piMap f` of a
   finite dependent product is the product of the determinants of its components.
+* `LinearMap.det_funLeft_perm`: permuting the coordinates of `ι → M` by `σ`, for a finite free
+  module `M`, has determinant `sign σ ^ finrank M`.
 * `Module.Basis.det_pi`: the determinant of a change between product bases is the product of the
   factor change-of-basis determinants.
 * `TauCeti.finrank_linearMap_pi_eq_sum`: the finite rank of maps between finite dependent
@@ -98,6 +114,9 @@ weights.
   coordinate.
 * `TauCeti.exists_isRegular_neg_single_add_single_sub_single_add_single`: a negative coordinate
   sum and a coordinate sum differ regularly at some coordinate.
+* `TauCeti.coordEq`, `TauCeti.coordEq_eq_ker`, `TauCeti.mem_coordEq_iff`,
+  `TauCeti.eq_or_eq_of_coordEq_eq`, and `TauCeti.injective_of_forall_proj_sub_proj_ne_zero`: the
+  coordinate-equality hyperplane `{v | v a = v b}` and coordinate-difference injectivity.
 * `TauCeti.piMatrixLinearEquiv`: the `R`-linear equivalence flattening a family of matrices
   `(i : ι) → Matrix (κ i) (μ i) α` to `(Σ i, κ i × μ i) → α`.
 -/
@@ -113,6 +132,85 @@ public theorem Fin.snoc_zero_eq_single {n : ℕ} {M : Fin (n + 1) → Type*} [�
   | cast i => simp
 
 namespace Submodule
+
+/-- When every coordinate projection is a scalar action, every submodule splits into its
+coordinate submodules. -/
+public def piEquivOfScalarAction {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
+    [DecidableEq ι]
+    (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
+    (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0) :
+    Submodule R (∀ k, X k) ≃ (∀ k, Submodule R (X k)) := by
+  refine
+    { toFun := fun N k ↦ N.comap (LinearMap.single R X k)
+      invFun := fun N ↦ Submodule.pi Set.univ N
+      left_inv := ?_
+      right_inv := ?_ }
+  · intro N
+    ext x
+    simp only [Submodule.mem_pi, Set.mem_univ, true_implies, Submodule.mem_comap,
+      LinearMap.single_apply]
+    refine ⟨fun hx ↦ ?_, fun hx k ↦ ?_⟩
+    · rw [← Finset.univ_sum_single x]
+      exact N.sum_mem fun k _ ↦ hx k
+    · obtain ⟨r, hr⟩ := h k
+      have he : Pi.single k (x k) = r • x := by
+        funext l
+        rw [Pi.smul_apply, hr]
+        by_cases hl : l = k
+        · subst l
+          simp
+        · simp [hl]
+      exact he ▸ N.smul_mem r hx
+  · intro N
+    funext k
+    ext x
+    simp only [Submodule.mem_comap, LinearMap.single_apply, Submodule.mem_pi, Set.mem_univ,
+      true_implies]
+    refine ⟨fun hx ↦ by simpa using hx k, fun hx l ↦ ?_⟩
+    by_cases hl : l = k
+    · subst l
+      simpa using hx
+    · simp [Pi.single_eq_of_ne hl]
+
+/-- The forward scalar-action splitting takes the preimage under each coordinate inclusion. -/
+@[simp]
+public theorem piEquivOfScalarAction_apply {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
+    (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0)
+    (N : Submodule R (∀ k, X k)) (k : ι) :
+    piEquivOfScalarAction X h N k = N.comap (LinearMap.single R X k) :=
+  (rfl)
+
+/-- The inverse of the scalar-action splitting forms the product submodule. -/
+@[simp]
+public theorem piEquivOfScalarAction_symm_apply {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
+    (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0)
+    (N : ∀ k, Submodule R (X k)) :
+    (piEquivOfScalarAction X h).symm N = Submodule.pi Set.univ N :=
+  (rfl)
+
+/-- The product submodule `Submodule.pi Set.univ p` is linearly equivalent to the dependent product
+`∀ i, p i`, the `Pi` analogue of `Submodule.prodEquiv`. -/
+public def piEquiv {R ι : Type*} [Semiring R] {M : ι → Type*} [∀ i, AddCommMonoid (M i)]
+    [∀ i, Module R (M i)] (p : ∀ i, Submodule R (M i)) : pi Set.univ p ≃ₗ[R] ∀ i, p i :=
+  { Equiv.Set.univPi fun i ↦ (p i : Set (M i)) with
+    map_add' := fun _ _ ↦ rfl
+    map_smul' := fun _ _ ↦ rfl }
+
+/-- The `i`-th coordinate of `Submodule.piEquiv p x` coerces to `(x : ∀ i, M i) i`. -/
+@[simp]
+public theorem coe_piEquiv_apply {R ι : Type*} [Semiring R] {M : ι → Type*}
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (p : ∀ i, Submodule R (M i))
+    (x : pi Set.univ p) (i : ι) : (piEquiv p x i : M i) = (x : ∀ i, M i) i :=
+  (rfl)
+
+/-- `(Submodule.piEquiv p).symm x` coerces to the function `fun i ↦ (x i : M i)`. -/
+@[simp]
+public theorem coe_piEquiv_symm_apply {R ι : Type*} [Semiring R] {M : ι → Type*}
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (p : ∀ i, Submodule R (M i))
+    (x : ∀ i, p i) : ((piEquiv p).symm x : ∀ i, M i) = fun i ↦ (x i : M i) :=
+  (rfl)
 
 /-- Disjoint index sets give disjoint submodules of the families vanishing outside them: a family
 vanishing outside `s` and outside `t`, for `s` and `t` disjoint, is zero. -/
@@ -426,6 +524,45 @@ public theorem coe_piFinsetUnion_symm (h : Disjoint s t) :
 
 end FinsetUnion
 
+section RestrictOfSubsingleton
+
+/-- Restricting a dependent product along an inclusion `s ⊆ t` of index sets is a linear
+equivalence whenever every omitted factor `M i` (`i ∈ t`, `i ∉ s`) is subsingleton. -/
+public noncomputable def piRestrictOfSubsingleton {s t : Set ι} (hst : s ⊆ t)
+    (hsub : ∀ i ∈ t, i ∉ s → Subsingleton (M i)) :
+    (∀ i : t, M i) ≃ₗ[R] (∀ i : s, M i) :=
+  open scoped Classical in
+  { toFun x i := x ⟨i.val, hst i.property⟩
+    map_add' _ _ := rfl
+    map_smul' _ _ := rfl
+    invFun y i := if hi : i.val ∈ s then y ⟨i.val, hi⟩ else 0
+    left_inv x := funext fun i ↦ by
+      by_cases hi : i.val ∈ s
+      · simp [hi]
+      · have := hsub i.val i.property hi
+        exact Subsingleton.elim _ _
+    right_inv y := funext fun i ↦ by simp [i.property] }
+
+@[simp]
+public theorem piRestrictOfSubsingleton_apply {s t : Set ι} (hst : s ⊆ t)
+    (hsub : ∀ i ∈ t, i ∉ s → Subsingleton (M i)) (x : ∀ i : t, M i) (i : s) :
+    piRestrictOfSubsingleton R M hst hsub x i = x ⟨i.val, hst i.property⟩ :=
+  (rfl)
+
+@[simp]
+public theorem piRestrictOfSubsingleton_symm_apply_of_mem {s t : Set ι} (hst : s ⊆ t)
+    (hsub : ∀ i ∈ t, i ∉ s → Subsingleton (M i)) (y : ∀ i : s, M i) (i : t) (hi : i.val ∈ s) :
+    (piRestrictOfSubsingleton R M hst hsub).symm y i = y ⟨i.val, hi⟩ := by
+  simp [piRestrictOfSubsingleton, hi]
+
+@[simp]
+public theorem piRestrictOfSubsingleton_symm_apply_of_notMem {s t : Set ι} (hst : s ⊆ t)
+    (hsub : ∀ i ∈ t, i ∉ s → Subsingleton (M i)) (y : ∀ i : s, M i) (i : t) (hi : i.val ∉ s) :
+    (piRestrictOfSubsingleton R M hst hsub).symm y i = 0 := by
+  simp [piRestrictOfSubsingleton, hi]
+
+end RestrictOfSubsingleton
+
 /-- **An equivalence onto a product diagonalizes the action of scalars.** Conjugating by an
 `A`-linear equivalence `e : M ≃ₗ[A] ∀ i, N i`, viewed over `R`, turns the action of `a : A` on `M`
 into the coordinatewise action `LinearMap.piMap` of `a` on the factors. -/
@@ -483,6 +620,26 @@ public theorem det_piMap {R ι : Type*} [CommRing R] [Fintype ι] {M : ι → Ty
   rw [← det_toMatrix (Pi.basis b), toMatrix_piMap b b, Matrix.det_blockDiagonal']
   exact Finset.prod_congr rfl fun i _ ↦ det_toMatrix (b i) (f i)
 
+/-- **Permuting coordinates.** The map `u ↦ u ∘ σ` on `ι → M`, for a permutation `σ` of a finite
+type `ι` and a finite free module `M`, has determinant `sign σ ^ finrank M`. -/
+public theorem det_funLeft_perm {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [Module.Free R M] [Module.Finite R M] [Fintype ι] [DecidableEq ι] (σ : Equiv.Perm ι) :
+    (funLeft R M σ).det = (Equiv.Perm.sign σ : R) ^ Module.finrank R M := by
+  classical
+  nontriviality R
+  let b := Module.Free.chooseBasis R M
+  let κ := Module.Free.ChooseBasisIndex R M
+  -- Coordinates `(ι → M) ≃ (ι × κ → R)`, in which `funLeft σ` permutes the first coordinate.
+  let E : (ι → M) ≃ₗ[R] (ι × κ → R) :=
+    (LinearEquiv.piCongrRight fun _ : ι => b.equivFun).trans (LinearEquiv.curry R R ι κ).symm
+  let τ : Equiv.Perm (ι × κ) := Equiv.prodCongrLeft fun _ : κ => σ
+  have hconj : E.conj (funLeft R M σ) = Matrix.toLin' (τ.permMatrix R) := by
+    refine LinearMap.ext fun u => funext fun ⟨i, j⟩ => ?_
+    simp [E, τ, LinearEquiv.conj_apply, funLeft_apply, Matrix.permMatrix_mulVec,
+      Finsupp.single_apply]
+  rw [← det_conj' _ E, hconj, Matrix.toLin'_apply', Matrix.det_mulVecLin, Matrix.det_permutation]
+  simp [τ, κ, Equiv.Perm.sign_prodCongrLeft, Module.finrank_eq_card_chooseBasisIndex]
+
 /-- Every factor of a product that is the image of a finite module under a linear map is finite:
 it is the image of that module under the composite with the projection. -/
 public theorem finite_of_surjective_pi {R M ι : Type*} [Semiring R] [AddCommMonoid M]
@@ -512,6 +669,26 @@ public theorem map_single_one_one_eq_sub {K V : Type*} [Semiring K] [AddCommGrou
   rw [eq_sub_iff_add_eq, ← map_add, add_comm]
   congr 1
   simpa [Fin.sum_univ_two] using Finset.univ_sum_single (1 : Fin 2 → K)
+
+section Columns
+
+variable {R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [DecidableEq ι]
+
+/-- A linear map out of `ι → R`, for finite `ι`, is the linear combination of its values at the
+standard basis vectors `Pi.single i 1`. -/
+public theorem eq_fintypeLinearCombination_single [Fintype ι] (f : (ι → R) →ₗ[R] M) :
+    f = Fintype.linearCombination R fun i ↦ f (Pi.single i 1) :=
+  (Pi.basisFun R ι).ext fun i ↦ by simp
+
+/-- A linear map out of `ι → R`, for finite `ι`, is injective exactly when its values at the
+standard basis vectors `Pi.single i 1` are linearly independent. -/
+public theorem injective_iff_linearIndependent_single [Finite ι] (f : (ι → R) →ₗ[R] M) :
+    Function.Injective f ↔ LinearIndependent R fun i ↦ f (Pi.single i 1) := by
+  have := Fintype.ofFinite ι
+  rw [linearIndependent_iff_injective_fintypeLinearCombination,
+    ← eq_fintypeLinearCombination_single]
+
+end Columns
 
 end LinearMap
 
@@ -691,4 +868,98 @@ public theorem piMatrixLinearEquiv_symm_apply (a : (p : Σ i, κ i × μ i) → 
 
 end MatrixCoordinates
 
+section CoordEq
+
+/-- The coordinate-equality hyperplane `{v : ι → R | v a = v b}`. -/
+public def coordEq (R : Type*) [Ring R] {ι : Type*} (a b : ι) : Submodule R (ι → R) :=
+  LinearMap.ker ((LinearMap.proj a : (ι → R) →ₗ[R] R) - LinearMap.proj b)
+
+/-- `coordEq R a b` is the kernel of the coordinate-difference functional `proj a - proj b`. -/
+public theorem coordEq_eq_ker (R : Type*) [Ring R] {ι : Type*} (a b : ι) :
+    coordEq R a b = LinearMap.ker ((LinearMap.proj a : (ι → R) →ₗ[R] R) - LinearMap.proj b) :=
+  (rfl)
+
+@[simp]
+public theorem mem_coordEq_iff {R ι : Type*} [Ring R] (a b : ι) (v : ι → R) :
+    v ∈ coordEq R a b ↔ v a = v b := by
+  simp [coordEq, sub_eq_zero]
+
+/-- If `coordEq R a b = coordEq R c d` with `c ≠ d`, then `c` is `a` or `b`. -/
+public theorem eq_or_eq_of_coordEq_eq {R ι : Type*} [Ring R] [Nontrivial R] {a b c d : ι}
+    (hcd : c ≠ d) (heq : coordEq R a b = coordEq R c d) : c = a ∨ c = b := by
+  classical
+  by_contra! hneither
+  have hmem : Pi.single c (1 : R) ∈ coordEq R a b := by
+    rw [mem_coordEq_iff, Pi.single_eq_of_ne hneither.1.symm, Pi.single_eq_of_ne hneither.2.symm]
+  rw [heq, mem_coordEq_iff, Pi.single_eq_same, Pi.single_eq_of_ne hcd.symm] at hmem
+  exact one_ne_zero hmem
+
+/-- A vector on which every coordinate-difference map `proj a - proj b` (`a ≠ b`) is nonzero is
+injective. -/
+public theorem injective_of_forall_proj_sub_proj_ne_zero {R ι M : Type*} [Semiring R]
+    [AddCommGroup M] [Module R M] {p : ι → M}
+    (hp : ∀ a b : ι, a ≠ b →
+      ((LinearMap.proj a : (ι → M) →ₗ[R] M) - (LinearMap.proj b : (ι → M) →ₗ[R] M)) p ≠ 0) :
+    Function.Injective p := fun a b hab => by
+  by_contra hne
+  exact hp a b hne (by simp [hab])
+
+end CoordEq
+
 end TauCeti
+
+namespace LinearEquiv
+
+public section
+
+section IcoSplit
+
+variable (R V : Type*) [Semiring R] [AddCommMonoid V] [Module R V]
+variable {a b c : ℤ}
+
+/-- Partition a coefficient window at an intermediate exponent. -/
+def piIcoSplit (hab : a ≤ b) (hbc : b ≤ c) :
+    (Finset.Ico a c → V) ≃ₗ[R] (Finset.Ico a b → V) × (Finset.Ico b c → V) :=
+  (LinearEquiv.funCongrLeft R V
+    (Finset.equivOfEq (Finset.Ico_union_Ico_eq_Ico hab hbc))).trans
+      (LinearEquiv.piFinsetUnion R (fun _ ↦ V)
+        (Finset.Ico_disjoint_Ico_consecutive a b c)).symm
+
+/-- The first component restricts to the bottom interval. -/
+@[simp]
+theorem piIcoSplit_apply_fst (hab : a ≤ b) (hbc : b ≤ c)
+    (f : Finset.Ico a c → V) (k : Finset.Ico a b) :
+    (piIcoSplit R V hab hbc f).1 k =
+      f ⟨k, Finset.mem_Ico.mpr
+        ⟨(Finset.mem_Ico.mp k.property).1, (Finset.mem_Ico.mp k.property).2.trans_le hbc⟩⟩ :=
+  (rfl)
+
+/-- The second component restricts to the top interval. -/
+@[simp]
+theorem piIcoSplit_apply_snd (hab : a ≤ b) (hbc : b ≤ c)
+    (f : Finset.Ico a c → V) (k : Finset.Ico b c) :
+    (piIcoSplit R V hab hbc f).2 k =
+      f ⟨k, Finset.mem_Ico.mpr
+        ⟨hab.trans (Finset.mem_Ico.mp k.property).1, (Finset.mem_Ico.mp k.property).2⟩⟩ := (rfl)
+
+/-- The inverse coefficient splitting concatenates the two vectors. -/
+@[simp]
+theorem piIcoSplit_symm_apply (hab : a ≤ b) (hbc : b ≤ c)
+    (f : (Finset.Ico a b → V) × (Finset.Ico b c → V)) (k : Finset.Ico a c) :
+    (piIcoSplit R V hab hbc).symm f k =
+      if hk : (k : ℤ) < b then
+        f.1 ⟨k, Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp k.property).1, hk⟩⟩
+      else f.2 ⟨k, Finset.mem_Ico.mpr ⟨by omega, (Finset.mem_Ico.mp k.property).2⟩⟩ := by
+  split_ifs with hk
+  · have h := congrFun (congrArg Prod.fst ((piIcoSplit R V hab hbc).apply_symm_apply f))
+      ⟨(k : ℤ), Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp k.property).1, hk⟩⟩
+    simpa only [piIcoSplit_apply_fst] using h
+  · have h := congrFun (congrArg Prod.snd ((piIcoSplit R V hab hbc).apply_symm_apply f))
+      ⟨(k : ℤ), Finset.mem_Ico.mpr ⟨by omega, (Finset.mem_Ico.mp k.property).2⟩⟩
+    simpa only [piIcoSplit_apply_snd] using h
+
+end IcoSplit
+
+end
+
+end LinearEquiv

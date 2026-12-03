@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Cyclotomic.Gal
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PlaceOfInt
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!

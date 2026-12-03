@@ -8,8 +8,10 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.ProductMeasure
 
 import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
 import TauCeti.InformationTheory.KullbackLeibler.Pi
@@ -38,9 +40,23 @@ under that measurable equivalence and tensorizes over finite products (`TauCeti.
 divergence is the sum of the coordinate divergences,
 `d / 2 * (u / v - 1 - log (u / v)) + ‖a - b‖ ^ 2 / (2 v)` in dimension `d`.
 
+Two isotropic Gaussian laws `N(a, v • 1)` and `N(b, v • 1)` of a common variance have the same
+normalising constant, so their log-likelihood ratio is `x ↦ (‖x - a‖² - ‖x - b‖²) / (2 v)`, an
+affine function of `x`. Its integral against any law `ν` with a first moment and mean `b` is
+therefore `‖a - b‖² / (2 v)`, the same as against `N(b, v • 1)`, and Csiszár's identity
+(`TauCeti.klDiv_eq_klDiv_add_klDiv`) gives
+`klDiv ν N(a, v • 1) = klDiv ν N(b, v • 1) + ‖a - b‖² / (2 v)`: moving the centre of an isotropic
+Gaussian reference away from the mean of `ν` costs exactly the squared distance over `2 v`. When
+`ν` is not absolutely continuous with respect to these mutually absolutely continuous references,
+both sides are infinite.
+
 When one of the two laws is a point mass, the Gaussian law with zero covariance, and the other
 has positive definite covariance, the divergence is infinite in positive dimension: the
 nondegenerate law charges no point, while the point mass is carried by one.
+
+The Gaussian sequence laws `⊗ⱼ N(θⱼ, ε²)` and `⊗ⱼ N(θ'ⱼ, ε²)` with `ε ≠ 0` and `θ - θ'`
+finitely supported have the same factors off the support, so their divergence is the finite sum
+of the coordinate divergences over the support (`TauCeti.klDiv_infinitePi`).
 
 ## Main statements
 
@@ -49,9 +65,18 @@ nondegenerate law charges no point, while the point mass is carried by one.
 * `TauCeti.klDiv_multivariateGaussian_smul_one`: the relative entropy between isotropic Gaussian
   laws on Euclidean space.
 * `TauCeti.klDiv_multivariateGaussian`: its case of a common variance.
+* `TauCeti.llr_multivariateGaussian_ae_eq`: the log-likelihood ratio between isotropic Gaussian
+  laws of a common variance.
+* `TauCeti.klDiv_multivariateGaussian_eq_add`: the relative entropy of a law with a first moment
+  with respect to an isotropic Gaussian reference is that with respect to the reference centred at
+  its mean, plus the squared distance between the centres over twice the variance.
 * `TauCeti.klDiv_multivariateGaussian_dirac`, `TauCeti.klDiv_dirac_multivariateGaussian`: the
   relative entropy between a nondegenerate Gaussian law and a point mass, in either order, is
   infinite.
+* `TauCeti.klDiv_infinitePi_gaussianReal_of_variance_ne_zero`,
+  `TauCeti.klDiv_infinitePi_gaussianReal`: the relative entropy between Gaussian sequence laws
+  with nonzero variance `v`, or nonzero noise level `ε`, whose means differ in finitely many
+  coordinates.
 
 ## References
 
@@ -59,6 +84,8 @@ nondegenerate law charges no point, while the point mass is carried by one.
   between multivariate normal laws.
 * A. B. Tsybakov, *Introduction to Nonparametric Estimation*, Springer, 2009, Corollary 2.1(i),
   p. 87, for unit variance.
+* I. Csiszár, *I-divergence geometry of probability distributions and minimization problems*,
+  Ann. Probab. **3** (1975), 146–158, for the identity behind the change of centre.
 
 The common-variance statements `Real.klDiv_gaussianReal` and `TauCeti.klDiv_multivariateGaussian`,
 and the reduction of the isotropic case to its coordinates by tensorization, are adapted from the
@@ -71,7 +98,7 @@ different variances and its density-based proof on the real line are not drawn f
 public section
 
 open MeasureTheory ProbabilityTheory InformationTheory Real
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace TauCeti
 
@@ -172,6 +199,84 @@ theorem klDiv_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]
       ENNReal.ofReal (‖a - b‖ ^ 2 / (2 * v)) := by
   simpa [hv.ne'] using klDiv_multivariateGaussian_smul_one a b hv hv
 
+/-- **The log-likelihood ratio between isotropic Gaussian laws of a common variance.** For a
+variance `v > 0`, the log-likelihood ratio of `N(b, v • 1)` against `N(a, v • 1)` is
+`x ↦ (‖x - a‖ ^ 2 - ‖x - b‖ ^ 2) / (2 v)`, almost everywhere. -/
+theorem llr_multivariateGaussian_ae_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (a b : EuclideanSpace ℝ ι) {v : ℝ} (hv : 0 < v) :
+    llr (multivariateGaussian b (v • 1)) (multivariateGaussian a (v • 1))
+      =ᵐ[multivariateGaussian b (v • 1)] fun x ↦ (‖x - a‖ ^ 2 - ‖x - b‖ ^ 2) / (2 * v) := by
+  have hS : (v • (1 : Matrix ι ι ℝ)).PosDef := Matrix.PosDef.one.smul hv
+  have hb := Probability.multivariateGaussian_absolutelyContinuous hS b
+  have hdens (m : EuclideanSpace ℝ ι) : llr (multivariateGaussian m (v • 1)) volume =ᵐ[volume]
+      fun x ↦ log (Probability.multivariateGaussianPDFReal m (v • 1) x) := by
+    filter_upwards [Probability.rnDeriv_multivariateGaussian hS m] with x hx
+    simp [llr_def, hx]
+  -- The two densities share their normalising constant, so the difference of their logarithms
+  -- is the difference of the exponents.
+  have hlog (x : EuclideanSpace ℝ ι) :
+      log (Probability.multivariateGaussianPDFReal b (v • 1) x) -
+        log (Probability.multivariateGaussianPDFReal a (v • 1) x) =
+        (‖x - a‖ ^ 2 - ‖x - b‖ ^ 2) / (2 * v) := by
+    simp only [Probability.multivariateGaussianPDFReal_smul, inv_one, Matrix.det_one, mul_one]
+    rw [log_mul (by positivity) (exp_pos _).ne', log_mul (by positivity) (exp_pos _).ne', log_exp,
+      log_exp]
+    simp only [Matrix.toLpLin_one, LinearMap.id_coe, id_eq, real_inner_self_eq_norm_sq]
+    field_simp
+    ring
+  filter_upwards [llr_add_llr
+      (Probability.multivariateGaussian_absolutelyContinuous_multivariateGaussian hS hS b a) hb,
+    hb.ae_le (hdens a), hb.ae_le (hdens b)] with x hx hxa hxb
+  rw [Pi.add_apply, hxa, hxb] at hx
+  linarith [hlog x]
+
+/-- **Moving the centre of an isotropic Gaussian reference.** Let `ν` be a probability measure on
+Euclidean space with a first moment and mean `b = ∫ y ∂ν`. For every point `a` and every variance
+`v > 0`, `klDiv ν N(a, v • 1) = klDiv ν N(b, v • 1) + ‖a - b‖ ^ 2 / (2 v)`. In particular no
+isotropic Gaussian reference of variance `v` is closer to `ν` than `N(b, v • 1)`. -/
+theorem klDiv_multivariateGaussian_eq_add {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (ν : Measure (EuclideanSpace ℝ ι)) [IsProbabilityMeasure ν] (hν : Integrable id ν)
+    (a : EuclideanSpace ℝ ι) {v : ℝ} (hv : 0 < v) :
+    klDiv ν (multivariateGaussian a (v • 1)) =
+      klDiv ν (multivariateGaussian (∫ y, y ∂ν) (v • 1)) +
+        ENNReal.ofReal (‖a - ∫ y, y ∂ν‖ ^ 2 / (2 * v)) := by
+  set b := ∫ y, y ∂ν
+  have hS : (v • (1 : Matrix ι ι ℝ)).PosDef := Matrix.PosDef.one.smul hv
+  have hac := Probability.multivariateGaussian_absolutelyContinuous_multivariateGaussian hS hS
+  by_cases hνb : ν ≪ multivariateGaussian b (v • 1)
+  swap
+  · -- Otherwise `ν` is not absolutely continuous with respect to either (mutually absolutely
+    -- continuous) reference, so both sides are infinite.
+    rw [klDiv_of_not_ac hνb, klDiv_of_not_ac fun h ↦ hνb (h.trans (hac a b)), top_add]
+  -- The log-likelihood ratio `x ↦ (‖x - a‖² - ‖x - b‖²) / (2 v)` is affine,
+  -- `⟪x - b, b - a⟫ / v + ‖a - b‖² / (2 v)`, so against every law `ρ` with a first moment and
+  -- mean `b` it is integrable with integral `‖a - b‖² / (2 v)`.
+  have hmean (ρ : Measure (EuclideanSpace ℝ ι)) [IsProbabilityMeasure ρ] (hρ : Integrable id ρ)
+      (hρb : ∫ y, y ∂ρ = b) :
+      Integrable (fun x ↦ (‖x - a‖ ^ 2 - ‖x - b‖ ^ 2) / (2 * v)) ρ ∧
+        ∫ x, (‖x - a‖ ^ 2 - ‖x - b‖ ^ 2) / (2 * v) ∂ρ = ‖a - b‖ ^ 2 / (2 * v) := by
+    have heq : (fun x ↦ (‖x - a‖ ^ 2 - ‖x - b‖ ^ 2) / (2 * v)) =
+        fun x ↦ ⟪x - b, b - a⟫ / v + ‖a - b‖ ^ 2 / (2 * v) := by
+      ext x
+      rw [show x - a = (x - b) + (b - a) by abel, norm_add_sq_real, norm_sub_rev a b]
+      field_simp
+      ring
+    have hsub : Integrable (fun x ↦ x - b) ρ := hρ.sub (integrable_const b)
+    have hlin : Integrable (fun x ↦ ⟪x - b, b - a⟫) ρ := hsub.inner_const _
+    refine heq ▸ ⟨(hlin.div_const v).add (integrable_const _), ?_⟩
+    rw [integral_add (hlin.div_const v) (integrable_const _), integral_div]
+    simp_rw [real_inner_comm (b - a)]
+    rw [integral_inner hsub, integral_sub (f := fun x ↦ x) hρ (integrable_const b), hρb]
+    simp
+  have hllr := llr_multivariateGaussian_ae_eq a b hv
+  obtain ⟨hintν, hν'⟩ := hmean ν hν rfl
+  obtain ⟨hintb, hb'⟩ := hmean _ IsGaussian.integrable_id integral_id_multivariateGaussian
+  -- Csiszár's identity splits off `klDiv N(b, v • 1) N(a, v • 1) = ‖a - b‖² / (2 v)`.
+  rw [klDiv_eq_klDiv_add_klDiv hνb (hac b a) ((integrable_congr (hνb.ae_le hllr)).2 hintν)
+    ((integrable_congr hllr).2 hintb)
+    (by rw [integral_congr_ae (hνb.ae_le hllr), integral_congr_ae hllr, hν', hb']),
+    klDiv_multivariateGaussian b a hv, norm_sub_rev]
+
 /-- In positive dimension, the relative entropy of a Gaussian law with positive definite
 covariance with respect to a point mass is infinite. The point mass `dirac b` is the Gaussian law
 `multivariateGaussian b 0` with zero covariance. -/
@@ -195,5 +300,33 @@ theorem klDiv_dirac_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq 
   have ha := h <|
     Probability.multivariateGaussian_absolutelyContinuous hS b (measure_singleton a)
   simp at ha
+
+/-- For a nonzero variance `v`, the relative entropy between two Gaussian sequence laws
+`⊗ⱼ N(θⱼ, v)` and `⊗ⱼ N(θ'ⱼ, v)` whose means differ in finitely many coordinates is
+`∑ⱼ (θⱼ - θ'ⱼ) ^ 2 / (2 v)`. -/
+theorem klDiv_infinitePi_gaussianReal_of_variance_ne_zero {ι : Type*} (θ θ' : ι → ℝ) {v : ℝ≥0}
+    (hv : v ≠ 0) (hθ : (Function.support (θ - θ')).Finite) :
+    klDiv (Measure.infinitePi fun j ↦ gaussianReal (θ j) v)
+        (Measure.infinitePi fun j ↦ gaussianReal (θ' j) v) =
+      ENNReal.ofReal ((∑ j ∈ hθ.toFinset, (θ j - θ' j) ^ 2) / (2 * v)) := by
+  rw [klDiv_infinitePi _ _ hθ.toFinset fun j hj ↦ ?_]
+  · simp_rw [Real.klDiv_gaussianReal _ _ hv]
+    rw [← ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity, Finset.sum_div]
+  · simp only [Set.Finite.mem_toFinset, Function.mem_support, Pi.sub_apply, ne_eq,
+      not_not, sub_eq_zero] at hj
+    rw [hj]
+
+/-- For `ε ≠ 0`, the relative entropy between two Gaussian sequence laws `⊗ⱼ N(θⱼ, ε²)` and
+`⊗ⱼ N(θ'ⱼ, ε²)` whose means differ in finitely many coordinates is
+`∑ⱼ (θⱼ - θ'ⱼ) ^ 2 / (2 ε ^ 2)`. (For `ε = 0` and `θ ≠ θ'` the laws are distinct Dirac masses
+and the divergence is infinite.) This is
+`TauCeti.klDiv_infinitePi_gaussianReal_of_variance_ne_zero` at the variance `ε ^ 2`. -/
+theorem klDiv_infinitePi_gaussianReal {ι : Type*} (θ θ' : ι → ℝ) {ε : ℝ} (hε : ε ≠ 0)
+    (hθ : (Function.support (θ - θ')).Finite) :
+    klDiv (Measure.infinitePi fun j ↦ gaussianReal (θ j) (ε ^ 2).toNNReal)
+        (Measure.infinitePi fun j ↦ gaussianReal (θ' j) (ε ^ 2).toNNReal) =
+      ENNReal.ofReal ((∑ j ∈ hθ.toFinset, (θ j - θ' j) ^ 2) / (2 * ε ^ 2)) := by
+  rw [klDiv_infinitePi_gaussianReal_of_variance_ne_zero θ θ' (by simp [hε]) hθ,
+    Real.coe_toNNReal _ (sq_nonneg ε)]
 
 end TauCeti

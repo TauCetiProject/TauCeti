@@ -9,7 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Topology.Algebra.UniformFilterBasis
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
 
 /-!
 # The topology of the symbol classes `S^m_{1,0}`
@@ -56,7 +56,9 @@ The main results are:
 * `TauCeti.Symbol.continuous_comp`: composition of symbols is jointly continuous, so the
   composition of two continuous parameter families is continuous (`Continuous.symbol_comp`);
   with one factor fixed it is a continuous linear map (`TauCeti.Symbol.compLeftCLM`,
-  `TauCeti.Symbol.compRightCLM`).
+  `TauCeti.Symbol.compRightCLM`);
+* `TauCeti.Symbol.continuous_smulLeft`: multiplication by a smooth function of the position, the
+  composition with a fixed symbol of order `0`, is continuous.
 
 On a nonempty compact set, the constant symbol `T` has seminorm `‖T‖` without derivatives; with
 any derivative its seminorms vanish (`TauCeti.Symbol.seminorm_const_nil_nil`,
@@ -156,6 +158,20 @@ theorem seminorm_inclusion_le (h : m ≤ m') (K : Compacts (CoordinateSpace n))
   rw [coefficient_inclusion]
   refine (le_seminorm K α β a hx ξ).trans (mul_le_mul_of_nonneg_left ?_ (apply_nonneg _ _))
   exact rpow_weight_le_rpow_weight ξ (by linarith)
+
+/-- If two families of symbols have uniformly bounded seminorms, so does their difference, taken
+at the order of the first. -/
+theorem bddAbove_seminorm_sub_inclusion {ι : Type*} (h : m ≤ m') {f : ι → Symbol n V W m'}
+    {g : ι → Symbol n V W m} {K : Compacts (CoordinateSpace n)} {α β : List (Fin n)}
+    (hf : BddAbove (Set.range fun i ↦ Symbol.seminorm K α β (f i)))
+    (hg : BddAbove (Set.range fun i ↦ Symbol.seminorm K α β (g i))) :
+    BddAbove (Set.range fun i ↦ Symbol.seminorm K α β (f i - inclusion h (g i))) := by
+  obtain ⟨M, hM⟩ := hf
+  obtain ⟨M', hM'⟩ := hg
+  refine ⟨M + M', ?_⟩
+  rintro _ ⟨i, rfl⟩
+  exact (map_sub_le_add _ _ _).trans (add_le_add (hM ⟨i, rfl⟩)
+    ((seminorm_inclusion_le _ _ _ _ _).trans (hM' ⟨i, rfl⟩)))
 
 /-- The seminorms of the frequency derivative `∂_{ξ_j} a` are seminorms of `a` with one more
 frequency derivative. -/
@@ -570,6 +586,27 @@ theorem _root_.Continuous.symbol_comp {X : Type*} [TopologicalSpace X] {b : X �
   continuous_comp.comp (hb.prodMk ha)
 
 end Comp
+
+section SmulLeft
+
+open scoped ContDiff
+
+/-- Multiplication `a ↦ ψ(x) a(x, ξ)` by a smooth function `ψ` of the position
+(`TauCeti.Symbol.smulLeft`) is continuous: it is the composition with a fixed symbol of
+order `0`. -/
+@[continuity, fun_prop]
+theorem continuous_smulLeft {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ) :
+    Continuous (smulLeft hψ : Symbol n V W m → Symbol n V W m) := by
+  have h : smulLeft hψ = fun a : Symbol n V W m ↦ inclusionCLM (zero_add m).le
+      (compLeftCLM (ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ W)
+        (hψ.smul contDiff_const)) a) :=
+    funext fun a ↦ Symbol.ext (funext fun p ↦ by
+      simp [coefficient_inclusion, coefficient_comp, coefficient_ofSpatial,
+        ContinuousLinearMap.smul_comp])
+  rw [h]
+  fun_prop
+
+end SmulLeft
 
 end Symbol
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Analysis.Fourier.Uniqueness
 
 /-!
@@ -83,8 +83,8 @@ variable {a b : ℝ}
 /-- The difference of a Fourier monomial on `[2a - b, b]` at `y` and at its reflection `2a - y`
 about `a` is a multiple of `sin (n π (y - a) / (b - a))`. -/
 private theorem fourier_sub_fourier_reflect (hab : a < b) (n : ℤ) (y : ℝ) :
-    fourier (-n) (y : AddCircle (b - (2 * a - b))) -
-        fourier (-n) ((2 * a - y : ℝ) : AddCircle (b - (2 * a - b))) =
+    AddCircle.fourier (-n) (y : AddCircle (b - (2 * a - b))) -
+        AddCircle.fourier (-n) ((2 * a - y : ℝ) : AddCircle (b - (2 * a - b))) =
       -2 * I * exp (-(π * I * n * a / (b - a))) * (Real.sin (n * π * (y - a) / (b - a)) : ℂ) := by
   have hba : (b : ℂ) - a ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hab.ne')
   set C : ℂ := -(π * I * n * a / (b - a))
@@ -93,7 +93,7 @@ private theorem fourier_sub_fourier_reflect (hab : a < b) (n : ℤ) (y : ℝ) :
       exp (C + -Y * I) - exp (C + Y * I) := by
     rw [exp_add, exp_add]
     linear_combination (-(exp C * exp (-Y * I) - exp C * exp (Y * I))) * I_sq
-  rw [fourier_coe_apply, fourier_coe_apply, ofReal_sin, sin, hrhs]
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply, ofReal_sin, sin, hrhs]
   congr 2 <;>
   · simp only [C, Y]
     push_cast
@@ -190,21 +190,22 @@ vanish, and uniqueness of Fourier coefficients forces `g` to vanish almost every
 `(a, b]`. -/
 private theorem ae_eq_zero_of_forall_integral_mul_eq_zero_of_reflect (ε : ℂ) (hab : a < b)
     {g : ℝ → ℝ} (hg : IntegrableOn g (Ioc a b)) (t : ℤ → ℝ → ℝ) (c : ℤ → ℂ)
-    (ht : ∀ n (y : ℝ), fourier (-n) (y : AddCircle (b - (2 * a - b))) +
-        ε * fourier (-n) ((2 * a - y : ℝ) : AddCircle (b - (2 * a - b))) = c n * (t n y : ℂ))
+    (ht : ∀ n (y : ℝ), AddCircle.fourier (-n) (y : AddCircle (b - (2 * a - b))) +
+        ε * AddCircle.fourier (-n) ((2 * a - y : ℝ) : AddCircle (b - (2 * a - b))) = c n * (t n y :
+            ℂ))
     (hZ : ∀ n, ∫ x in a..b, g x * t n x = 0) :
     g =ᵐ[volume.restrict (Ioc a b)] 0 := by
   have hgi : IntervalIntegrable (fun x => (g x : ℂ)) volume a b :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le hab.le).2 hg.ofReal
   have hcoeff (n : ℤ) :
-      fourierCoeffOn (by linarith : 2 * a - b < b) (reflectExtension ε a g) n = 0 := by
-    rw [fourierCoeffOn_eq_integral]
+      AddCircle.fourierCoeffOn (by linarith : 2 * a - b < b) (reflectExtension ε a g) n = 0 := by
+    rw [AddCircle.fourierCoeffOn_eq_integral]
     simp only [smul_eq_mul]
     rw [integral_mul_reflectExtension ε hab.le hgi
-      (F := fun x : ℝ => fourier (-n) (x : AddCircle (b - (2 * a - b))))
-      ((fourier (-n)).continuous.comp (AddCircle.continuous_mk' _))]
-    have hpt : ∀ y : ℝ, (fourier (-n) (y : AddCircle (b - (2 * a - b))) +
-        ε * fourier (-n) ((2 * a - y : ℝ) : AddCircle (b - (2 * a - b)))) * (g y : ℂ) =
+      (F := fun x : ℝ => AddCircle.fourier (-n) (x : AddCircle (b - (2 * a - b))))
+      ((AddCircle.fourier (-n)).continuous.comp (AddCircle.continuous_mk' _))]
+    have hpt : ∀ y : ℝ, (AddCircle.fourier (-n) (y : AddCircle (b - (2 * a - b))) +
+        ε * AddCircle.fourier (-n) ((2 * a - y : ℝ) : AddCircle (b - (2 * a - b)))) * (g y : ℂ) =
           c n * ((g y * t n y : ℝ) : ℂ) := fun y => by
       rw [ht n y, ofReal_mul]
       ring
@@ -243,8 +244,8 @@ theorem ae_eq_zero_of_forall_integral_mul_sin_eq_zero {g : ℝ → ℝ}
 /-- The sum of a Fourier monomial on `[2a - b, b]` at `y` and at its reflection `2a - y` about `a`
 is a multiple of `cos (n π (y - a) / (b - a))`. -/
 private theorem fourier_add_fourier_reflect (hab : a < b) (n : ℤ) (y : ℝ) :
-    fourier (-n) (y : AddCircle (b - (2 * a - b))) +
-        fourier (-n) ((2 * a - y : ℝ) : AddCircle (b - (2 * a - b))) =
+    AddCircle.fourier (-n) (y : AddCircle (b - (2 * a - b))) +
+        AddCircle.fourier (-n) ((2 * a - y : ℝ) : AddCircle (b - (2 * a - b))) =
       2 * exp (-(π * I * n * a / (b - a))) * (Real.cos (n * π * (y - a) / (b - a)) : ℂ) := by
   have hba : (b : ℂ) - a ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hab.ne')
   set C : ℂ := -(π * I * n * a / (b - a))
@@ -253,7 +254,7 @@ private theorem fourier_add_fourier_reflect (hab : a < b) (n : ℤ) (y : ℝ) :
       exp (C + -Y * I) + exp (C + Y * I) := by
     rw [exp_add, exp_add]
     ring
-  rw [fourier_coe_apply, fourier_coe_apply, ofReal_cos, cos, hrhs]
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply, ofReal_cos, cos, hrhs]
   congr 2 <;>
   · simp only [C, Y]
     push_cast

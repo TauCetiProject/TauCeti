@@ -106,14 +106,15 @@ theorem GermFactorsThrough.trans (h₂₁ : GermFactorsThrough u₂ c u₁ b)
     exact hφz
 
 /-- A holomorphic factorization of germs propagates to nearby points: if the germ of `u₁` at `b`
-factors through the germ of `u₀` at `a`, then there is a map `φ`, continuous at `b` with `φ b = a`,
+factors through the germ of `u₀` at `a`, then there is a map `φ`, holomorphic at `b` with `φ b = a`,
 such that for every `y` near `b` the germ of `u₁` at `y` factors through the germ of `u₀` at
 `φ y`. -/
 theorem GermFactorsThrough.exists_eventually_germFactorsThrough
     (h : GermFactorsThrough u₁ b u₀ a) :
-    ∃ φ : Y → X, φ b = a ∧ ContinuousAt φ b ∧ ∀ᶠ y in 𝓝 b, GermFactorsThrough u₁ y u₀ (φ y) := by
+    ∃ φ : Y → X, φ b = a ∧ MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) φ b ∧
+      ∀ᶠ y in 𝓝 b, GermFactorsThrough u₁ y u₀ (φ y) := by
   obtain ⟨φ, hφb, hφd, hφu⟩ := h
-  refine ⟨φ, hφb, hφd.self_of_nhds.continuousAt, ?_⟩
+  refine ⟨φ, hφb, hφd.self_of_nhds, ?_⟩
   filter_upwards [hφd.eventually_nhds, hφu.eventually_nhds] with y hyd hyu
   exact ⟨φ, rfl, hyd, hyu⟩
 
@@ -124,7 +125,7 @@ theorem GermFactorsThrough.eventually_exists_germFactorsThrough
     (h : GermFactorsThrough u₁ b u₀ a) {s : Set X} (hs : s ∈ 𝓝 a) :
     ∀ᶠ y in 𝓝 b, ∃ x ∈ s, GermFactorsThrough u₁ y u₀ x := by
   obtain ⟨φ, hφb, hφc, hφ⟩ := h.exists_eventually_germFactorsThrough
-  filter_upwards [hφ, hφc.preimage_mem_nhds (hφb ▸ hs)] with y hy hφy
+  filter_upwards [hφ, hφc.continuousAt.preimage_mem_nhds (hφb ▸ hs)] with y hy hφy
   exact ⟨φ y, hφy, hy⟩
 
 /-- **Branch degree one on a dense set gives branch degree one everywhere.** Let `u : X → N` be a
@@ -139,7 +140,7 @@ theorem GermFactorsThrough.eq_of_dense [T2Space X] {u : X → N} {s : Set X} (hs
   obtain ⟨φ, hφz, hφc, hφr⟩ := h.exists_eventually_germFactorsThrough
   -- Since `φ z = ζ ≠ z`, also `φ w ≠ w` for `w` near `z`.
   obtain ⟨U, V, hU, hV, hζU, hzV, hUV⟩ := t2_separation hne
-  have hφU : ∀ᶠ w in 𝓝 z, φ w ∈ U := hφc.preimage_mem_nhds (hφz ▸ hU.mem_nhds hζU)
+  have hφU : ∀ᶠ w in 𝓝 z, φ w ∈ U := hφc.continuousAt.preimage_mem_nhds (hφz ▸ hU.mem_nhds hζU)
   -- Some such `w` lies in `s`, where it can only be related to itself.
   obtain ⟨w, hws, hwr, hwU, hwV⟩ := (mem_closure_iff_frequently.1 (hs.closure_eq ▸ mem_univ z)
     |>.and_eventually (hφr.and (hφU.and (hV.mem_nhds hzV)))).exists
