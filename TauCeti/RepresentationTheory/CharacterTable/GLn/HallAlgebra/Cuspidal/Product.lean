@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunc
 import TauCeti.RingTheory.Derivation.Basic
 
 /-!
-# Orthonormality of parabolic induction products of cuspidal functions
+# Orthogonality of parabolic induction products of cuspidal functions
 
 In `TauCeti.HallAlgebra k` over a finite field `k`, the multiplication adjoint `∂_{d, c}` of a
 cuspidal element `c` in positive rank `d` is a `ℂ`-derivation (`mulAdjointDerivation`), so
