@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Logic.Equiv.Fin.Rotate
-public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Transition
+public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
 
 /-!
 # The incidence scheme of a standard periodic lattice chain
@@ -52,6 +52,9 @@ of the chain, and that a chain of period one gives the Grassmannian of `O^h`
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.mem_standardChainStep_of_ne_last`,
+  `TauCeti.AlgebraicGeometry.mem_standardChainStep_last`: the basis vectors rescaled by a
+  transition.
 * `TauCeti.AlgebraicGeometry.existsUnique_mem_standardChainStep`: every basis vector is rescaled
   by exactly one transition of the period.
 * `TauCeti.AlgebraicGeometry.prod_ofFn_standardChainTransition`: the transitions around one
@@ -87,6 +90,20 @@ def standardChainStep (a : Fin r → Fin h) (i : Fin r) : Finset (Fin h) :=
   if a i < a (finRotate r i) then Finset.Ico (a i) (a (finRotate r i))
   else (Finset.Ico (a (finRotate r i)) (a i))ᶜ
 
+/-- Before the last index, the step of a strictly increasing chain is the interval from `a i` to
+the next lattice index. -/
+theorem mem_standardChainStep_of_ne_last {m : ℕ} {a : Fin (m + 1) → Fin h} (ha : StrictMono a)
+    {i : Fin (m + 1)} (hi : i ≠ Fin.last m) {k : Fin h} :
+    k ∈ standardChainStep a i ↔ a i ≤ k ∧ k < a (finRotate _ i) := by
+  rw [standardChainStep, ite_eq_left (ha ((lt_finRotate_iff_ne_last i).2 hi)), Finset.mem_Ico]
+
+/-- The last step of a monotone chain, the periodicity step, is the complement of the interval
+from `a 0` to the last lattice index. -/
+theorem mem_standardChainStep_last {m : ℕ} {a : Fin (m + 1) → Fin h} (ha : Monotone a)
+    {k : Fin h} : k ∈ standardChainStep a (Fin.last m) ↔ ¬(a 0 ≤ k ∧ k < a (Fin.last m)) := by
+  rw [standardChainStep, finRotate_last, ite_eq_right (not_lt.2 (ha (Fin.zero_le (Fin.last m)))),
+    Finset.mem_compl, Finset.mem_Ico]
+
 /-- **Every basis vector is rescaled by exactly one transition of the period.** The steps of a
 standard lattice chain partition the basis vectors. -/
 theorem existsUnique_mem_standardChainStep [NeZero r] {a : Fin r → Fin h} (ha : StrictMono a)
@@ -97,13 +114,9 @@ theorem existsUnique_mem_standardChainStep [NeZero r] {a : Fin r → Fin h} (ha 
     refine ha.monotone ?_
     rw [Fin.le_def, coe_finRotate_of_ne_last (Fin.ne_last_of_lt hij)]
     exact hij
-  have hstep {i : Fin (m + 1)} (hi : i ≠ Fin.last m) :
-      k ∈ standardChainStep a i ↔ a i ≤ k ∧ k < a (finRotate _ i) := by
-    rw [standardChainStep, ite_eq_left (ha ((lt_finRotate_iff_ne_last i).2 hi)), Finset.mem_Ico]
-  have hlast : k ∈ standardChainStep a (Fin.last m) ↔ ¬(a 0 ≤ k ∧ k < a (Fin.last m)) := by
-    rw [standardChainStep, finRotate_last,
-      ite_eq_right (not_lt.2 (ha.monotone (Fin.zero_le (Fin.last m)))), Finset.mem_compl,
-      Finset.mem_Ico]
+  have hstep {i : Fin (m + 1)} (hi : i ≠ Fin.last m) :=
+    mem_standardChainStep_of_ne_last (k := k) ha hi
+  have hlast := mem_standardChainStep_last (k := k) ha.monotone
   -- two steps containing `k` coincide
   have hdisj {i j : Fin (m + 1)} (hij : i < j) (hi : k ∈ standardChainStep a i)
       (hj : k ∈ standardChainStep a j) : False := by

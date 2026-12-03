@@ -27,13 +27,13 @@ case `P = N` (`Module.Grassmannian.stableLocus`). For `f` an inclusion between l
 periodic lattice chain, the condition `f(N) ⊆ P` is a transition condition of the lattice-chain
 models of Rapoport–Zink.
 
+The construction uses the projective-module content developed in
+`TauCeti.RingTheory.FittingIdeal.Content`.
+
 ## References
 
 * M. Rapoport, Th. Zink, *Period spaces for p-divisible groups*, Annals of Mathematics Studies
   141 (1996), Definition 3.27, for the transition conditions of lattice-chain models.
-
-The construction uses the projective-module content developed in
-`TauCeti.RingTheory.FittingIdeal.Content`.
 -/
 
 public section
@@ -56,26 +56,6 @@ noncomputable def incidenceLocus (N : G(k, M; R)) (P : G(l, M; R)) : Ideal R :=
 theorem incidenceLocus_def (N : G(k, M; R)) (P : G(l, M; R)) :
     N.incidenceLocus P = (N.toSubmodule.map P.toSubmodule.mkQ).minorsIdeal 1 :=
   (rfl)
-
-/-- An ideal contains the incidence ideal exactly when it contains every functional evaluated
-on the image of a vector of `N` in the quotient by `P`. -/
-theorem incidenceLocus_le_iff (N : G(k, M; R)) (P : G(l, M; R)) (J : Ideal R) :
-    N.incidenceLocus P ≤ J ↔
-      ∀ (φ : Module.Dual R (M ⧸ P.toSubmodule)) (x : M),
-        x ∈ N.toSubmodule → φ (P.toSubmodule.mkQ x) ∈ J := by
-  rw [incidenceLocus_def, Submodule.minorsIdeal_one_le_iff]
-  refine ⟨fun h φ x hx ↦ h φ _ ⟨x, hx, rfl⟩, ?_⟩
-  rintro h φ _ ⟨x, hx, rfl⟩
-  exact h φ x hx
-
-/-- The incidence ideal vanishes precisely when the submodule of `N` is contained in that of
-`P`. This holds over an arbitrary commutative ring. -/
-@[simp]
-theorem incidenceLocus_eq_bot_iff (N : G(k, M; R)) (P : G(l, M; R)) :
-    N.incidenceLocus P = ⊥ ↔ N.toSubmodule ≤ P.toSubmodule := by
-  rw [incidenceLocus_def, eq_bot_iff, Submodule.minorsIdeal_one_le_iff_le_smul_top]
-  rw [Submodule.bot_smul, Submodule.map_le_iff_le_comap, Submodule.comap_bot,
-    Submodule.ker_mkQ]
 
 /-- The ideal imposing that a linear map `f` sends the submodule of `N` into that of `P`: the
 content of the image of `N` under `f` followed by the projection to the finite projective
@@ -116,6 +96,21 @@ theorem mapIncidenceLocus_eq_bot_iff (N : G(k, M; R)) (f : M →ₗ[R] M') (P : 
 theorem mapIncidenceLocus_id (N : G(k, M; R)) (P : G(l, M; R)) :
     N.mapIncidenceLocus LinearMap.id P = N.incidenceLocus P := by
   rw [mapIncidenceLocus_def, LinearMap.comp_id, incidenceLocus_def]
+
+/-- An ideal contains the incidence ideal exactly when it contains every functional evaluated
+on the image of a vector of `N` in the quotient by `P`. -/
+theorem incidenceLocus_le_iff (N : G(k, M; R)) (P : G(l, M; R)) (J : Ideal R) :
+    N.incidenceLocus P ≤ J ↔
+      ∀ (φ : Module.Dual R (M ⧸ P.toSubmodule)) (x : M),
+        x ∈ N.toSubmodule → φ (P.toSubmodule.mkQ x) ∈ J := by
+  simpa using mapIncidenceLocus_le_iff N LinearMap.id P J
+
+/-- The incidence ideal vanishes precisely when the submodule of `N` is contained in that of
+`P`. This holds over an arbitrary commutative ring. -/
+@[simp]
+theorem incidenceLocus_eq_bot_iff (N : G(k, M; R)) (P : G(l, M; R)) :
+    N.incidenceLocus P = ⊥ ↔ N.toSubmodule ≤ P.toSubmodule := by
+  rw [← mapIncidenceLocus_id, mapIncidenceLocus_eq_bot_iff, Submodule.map_id]
 
 variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
 

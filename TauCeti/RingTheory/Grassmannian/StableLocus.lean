@@ -113,18 +113,15 @@ theorem stableLocus_le_iff (N : G(k, A ⊗[R] M; A)) (t : Module.End R M) (J : I
     N.stableLocus t ≤ J ↔
       ∀ (φ : Module.Dual A ((A ⊗[R] M) ⧸ N.toSubmodule)) (x : A ⊗[R] M),
         x ∈ N.toSubmodule → φ (N.toSubmodule.mkQ (t.baseChange A x)) ∈ J := by
-  rw [stableLocus_def, Submodule.minorsIdeal_one_le_iff]
-  refine ⟨fun h φ x hx ↦ h φ _ ⟨x, hx, rfl⟩, ?_⟩
-  rintro h φ _ ⟨x, hx, rfl⟩
-  exact h φ x hx
+  rw [stableLocus_eq_mapIncidenceLocus]
+  exact mapIncidenceLocus_le_iff N (t.baseChange A) N J
 
 /-- **`N.stableLocus t` vanishes exactly when `N` is stable** under the base change `t_A` of `t`. -/
 @[simp]
 theorem stableLocus_eq_bot_iff (N : G(k, A ⊗[R] M; A)) (t : Module.End R M) :
     N.stableLocus t = ⊥ ↔ N.toSubmodule ∈ Module.End.invtSubmodule (t.baseChange A) := by
-  rw [stableLocus_def, eq_bot_iff, Submodule.minorsIdeal_one_le_iff_le_smul_top,
-    Submodule.bot_smul, Submodule.map_le_iff_le_comap, Submodule.comap_bot, LinearMap.ker_comp,
-    Submodule.ker_mkQ, Module.End.mem_invtSubmodule]
+  rw [stableLocus_eq_mapIncidenceLocus, mapIncidenceLocus_eq_bot_iff,
+    Submodule.map_le_iff_le_comap, Module.End.mem_invtSubmodule]
 
 /-- Every point is stable under the zero endomorphism. -/
 @[simp]
