@@ -48,8 +48,8 @@ theorem eventually_coeff_laurentSeries_eq_circleLaurentCoeff {φ : meromorphicGe
   -- Write `f` as `(z - a)⁻ᴺ h z` with `h` analytic on a disc around `a`. On a circle inside that
   -- disc, the circle coefficient of order `n` of `f` is the circle coefficient of order `n + N` of
   -- `h`. For `n + N ≥ 0` it is a coefficient of the Cauchy power series of `h`, which is the power
-  -- series of `h` at `a`; for `n + N < 0` the integrand is holomorphic on the closed disc and the
-  -- integral vanishes by the Cauchy–Goursat theorem.
+  -- series of `h` at `a`; for `n + N < 0` it vanishes because `h` is holomorphic on the closed
+  -- disc.
   obtain ⟨N, hN⟩ := coe_mem_meromorphicGerms.1 (hφ ▸ φ.property)
   set h : ℂ → ℂ := fun z ↦ (z - a) ^ N • f z
   have hfh : ∀ z ≠ a, f z = ((z - a) ^ N)⁻¹ * h z := fun z hz ↦ by
@@ -71,15 +71,13 @@ theorem eventually_coeff_laurentSeries_eq_circleLaurentCoeff {φ : meromorphicGe
     have hp := (hρ' ▸ hdiff).hasFPowerSeriesOnBall (Real.toNNReal_pos.2 hρ)
     rw [ofPowerSeries_apply_coeff, hp.hasFPowerSeriesAt.coeff_taylorSeries,
       circleLaurentCoeff_natCast, hρ']
-  · rw [ofPowerSeries_apply, embDomain_of_notMem_range, circleLaurentCoeff_def]
-    · -- The exponent `-(n + N) - 1` is a natural number `k`, so the integrand is holomorphic.
-      obtain ⟨k, hk⟩ : ∃ k : ℕ, -(n + N) - 1 = k := ⟨(-(n + N) - 1).toNat, by omega⟩
-      simp_rw [hk, zpow_natCast, smul_eq_mul]
-      rw [DiffContOnCl.circleIntegral_eq_zero hρ.le, mul_zero]
-      exact ((differentiableOn_id.sub_const a).pow k |>.mul hdiff).diffContOnCl_ball subset_rfl
-    · rintro ⟨m, hm⟩
-      simp only [Nat.castOrderEmbedding_apply] at hm
-      omega
+  · rw [ofPowerSeries_apply, embDomain_of_notMem_range,
+      circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable_of_neg hρ.le
+        Set.countable_empty hdiff.continuousOn
+        (fun z hz ↦ (hεh ((mem_ball.1 hz.1).trans hρε)).differentiableAt) hnN]
+    rintro ⟨m, hm⟩
+    simp only [Nat.castOrderEmbedding_apply] at hm
+    omega
 
 end TauCeti.meromorphicGerms
 

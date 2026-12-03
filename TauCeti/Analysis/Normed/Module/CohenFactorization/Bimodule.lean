@@ -80,7 +80,8 @@ theorem exists_apply_eq_of_mem_essentialSubmodule_right (R : E →L[𝕜] A →L
     simpa [Lop] using hx
   obtain ⟨a, y, ha, hy, hdist, hfac⟩ :=
     exists_apply_eq_of_mem_essentialSubmodule Lop hLop' (l := l.map MulOpposite.op)
-      (Filter.eventually_map.2 hC) (TauCeti.tendsto_mul_right_map_op hl) hx' hε
+      (Filter.eventually_map.2 hC) (fun a ↦ TauCeti.tendsto_mul_right_map_op_iff.2 (hl a.unop))
+      hx' hε
   refine ⟨a.unop, y, by rw [MulOpposite.norm_unop]; exact ha, ?_, hdist,
     by simpa only [Lop, compUnop_apply, flip_apply] using hfac⟩
   have hset : Set.range (fun b : Aᵐᵒᵖ ↦ Lop b x) = Set.range fun b : A ↦ R x b := by
