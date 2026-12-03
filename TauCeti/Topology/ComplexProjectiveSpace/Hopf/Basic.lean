@@ -120,6 +120,14 @@ theorem hopfTrivialization_symm_apply_mk {v : sphere (0 : EuclideanSpace ℂ (Fi
       (u * (sphereDirection 1 (v.val k))⁻¹) • v :=
   orbitTrivialization_symm_apply_mk hv u
 
+/-- The chart over `{X_k ≠ 0}` intertwines the action of the unit complex numbers with left
+multiplication on the fibre: the direction of `(c • v)_k` is `c` times that of `v_k`. -/
+theorem hopfTrivialization_apply_smul (c : sphere (0 : ℂ) 1)
+    {v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1} (hv : mk n v ∈ affineOpen k) :
+    hopfTrivialization k (c • v) = (mk n v, c * (hopfTrivialization k v).2) := by
+  rw [hopfTrivialization_apply, hopfTrivialization_apply, mk_smul,
+    sphereDirection_smul_apply k c v hv]
+
 variable (n) in
 /-- **The Hopf fibration is locally trivial**: every point of `CPⁿ` lies in the base of a chart of
 `S²ⁿ⁺¹ → CPⁿ` with fibre the unit circle. -/
