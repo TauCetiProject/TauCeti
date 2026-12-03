@@ -55,6 +55,23 @@ theorem weightFiber_def (w : Fin m → ℤ) (j : weightSupport w) :
     i ∈ weightFiber w j ↔ w i = j.val := by
   simp [weightFiber_def]
 
+/-- Every label in the support has an index of that weight. -/
+@[simp] theorem weightFiber_nonempty (w : Fin m → ℤ) (j : weightSupport w) :
+    (weightFiber w j).Nonempty := by
+  obtain ⟨i, hi⟩ := mem_weightSupport.mp j.property
+  exact ⟨i, mem_weightFiber.mpr hi⟩
+
+/-- Every weight in the support occurs with positive multiplicity among the indices. -/
+@[simp] theorem card_weightFiber_pos (w : Fin m → ℤ) (j : weightSupport w) :
+    0 < (weightFiber w j).card :=
+  Finset.card_pos.mpr (weightFiber_nonempty w j)
+
+/-- Distinct weights partition the indices into disjoint fibers. -/
+theorem disjoint_weightFiber (w : Fin m → ℤ) {j l : weightSupport w} (h : j ≠ l) :
+    Disjoint (weightFiber w j) (weightFiber w l) :=
+  Finset.disjoint_left.mpr fun _ hj hl ↦
+    h (Subtype.ext ((mem_weightFiber.mp hj).symm.trans (mem_weightFiber.mp hl)))
+
 /-- A histogram chooses an occupancy between zero and the size of each weight fiber. -/
 abbrev WeightHistogram (w : Fin m → ℤ) :=
   (j : weightSupport w) → Fin ((weightFiber w j).card + 1)
@@ -68,9 +85,31 @@ def weightHistogram (w : Fin m → ℤ) (s : Finset (Fin m)) : WeightHistogram w
     (Finset.card_le_card (Finset.filter_subset_filter _ (Finset.subset_univ s)))⟩
 
 /-- The occupancy of a subset at a weight is its number of selected indices of that weight. -/
-@[simp] theorem weightHistogram_apply (w : Fin m → ℤ) (s : Finset (Fin m)) (j : weightSupport w) :
+theorem weightHistogram_apply (w : Fin m → ℤ) (s : Finset (Fin m)) (j : weightSupport w) :
     (weightHistogram w s j : ℕ) = (s.filter fun i => w i = j.val).card := by
   rfl
+
+/-- The empty subset has zero occupancy at every weight. -/
+@[simp] theorem weightHistogram_empty (w : Fin m → ℤ) (j : weightSupport w) :
+    (weightHistogram w ∅ j : ℕ) = 0 := by
+  simp [weightHistogram_apply]
+
+/-- Taking every index fills each weight fiber. -/
+@[simp] theorem weightHistogram_univ (w : Fin m → ℤ) (j : weightSupport w) :
+    (weightHistogram w Finset.univ j : ℕ) = (weightFiber w j).card := by
+  rw [weightHistogram_apply, weightFiber_def]
+
+/-- Complementing the selected indices subtracts each occupancy from its fiber size. -/
+@[simp] theorem weightHistogram_compl (w : Fin m → ℤ) (s : Finset (Fin m))
+    (j : weightSupport w) :
+    (weightHistogram w sᶜ j : ℕ) = (weightFiber w j).card - (weightHistogram w s j : ℕ) := by
+  rw [weightHistogram_apply, weightHistogram_apply, weightFiber_def,
+    ← Finset.card_sdiff_of_subset (Finset.filter_subset_filter (fun i => w i = j.val)
+      (Finset.subset_univ s))]
+  congr 1
+  ext i
+  simp only [Finset.mem_filter, Finset.mem_compl, Finset.mem_sdiff, Finset.mem_univ, true_and]
+  tauto
 
 private theorem weightHistogram_eq_card_weightPart (w : Fin m → ℤ) (s : Finset (Fin m))
     (j : weightSupport w) : (weightHistogram w s j : ℕ) = (weightPart w s j).card := by
@@ -85,7 +124,7 @@ private theorem indexWeight_eq_iff {w : Fin m → ℤ} {i : Fin m} {j : weightSu
 
 private theorem indexWeight_val (w : Fin m → ℤ) (i : Fin m) : (indexWeight w i).val = w i := rfl
 
--- Simplify both totals before individual occupancies expand to filtered cardinalities.
+-- Simplify totals before the subtype's univ becomes an attached finset.
 /-- The sum of the occupancies recovers the selected cardinality. -/
 @[simp↓] theorem sum_weightHistogram (w : Fin m → ℤ) (s : Finset (Fin m)) :
     ∑ j, (weightHistogram w s j : ℕ) = s.card := by
@@ -98,6 +137,17 @@ private theorem indexWeight_val (w : Fin m → ℤ) (i : Fin m) : (indexWeight w
   have h := Finset.sum_fiberwise_of_maps_to' (s := s) (t := Finset.univ) (g := indexWeight w)
     (fun i _ => Finset.mem_univ _) (fun j => j.val)
   simpa [weightHistogram_apply, indexWeight_eq_iff, indexWeight_val, nsmul_eq_mul] using h
+
+/-- The sizes of all weight fibers sum to the number of indices. -/
+@[simp↓] theorem sum_card_weightFiber (w : Fin m → ℤ) :
+    ∑ j : weightSupport w, (weightFiber w j).card = m := by
+  simpa only [weightHistogram_univ, Finset.card_univ, Fintype.card_fin]
+    using sum_weightHistogram w Finset.univ
+
+/-- Weighting each fiber size by its label recovers the sum over all indices. -/
+@[simp↓] theorem sum_weight_mul_card_weightFiber (w : Fin m → ℤ) :
+    ∑ j : weightSupport w, ((weightFiber w j).card : ℤ) * j.val = ∑ i, w i := by
+  simpa only [weightHistogram_univ] using sum_weight_mul_weightHistogram w Finset.univ
 
 private def joinWeightParts (w : Fin m → ℤ) (p : weightSupport w → Finset (Fin m)) :=
   Finset.univ.filter fun i => i ∈ p (indexWeight w i)

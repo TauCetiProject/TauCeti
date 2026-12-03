@@ -54,11 +54,39 @@ theorem wedgeWeightSupport_def (w : Fin m → ℤ) (k : ℕ) :
     t ∈ wedgeWeightSupport w k ↔ 0 < wedgeMultiplicity w k t := by
   simp [wedgeWeightSupport, wedgeMultiplicity_pos_iff, Finset.mem_powersetCard]
 
+/-- The finite support, viewed as a set, is the support of the multiplicity function. -/
+theorem coe_wedgeWeightSupport (w : Fin m → ℤ) (k : ℕ) :
+    (wedgeWeightSupport w k : Set ℤ) = Function.support (wedgeMultiplicity w k) := by
+  ext t
+  simp [Function.mem_support, Nat.pos_iff_ne_zero]
+
 /-- As a function of the total weight, the exterior-power multiplicity has finite support. -/
 theorem finite_support_wedgeMultiplicity (w : Fin m → ℤ) (k : ℕ) :
-    (Function.support (wedgeMultiplicity w k)).Finite :=
-  (wedgeWeightSupport w k).finite_toSet.subset fun t ht =>
-    (mem_wedgeWeightSupport w k t).mpr (Nat.pos_of_ne_zero ht)
+    (Function.support (wedgeMultiplicity w k)).Finite := by
+  rw [← coe_wedgeWeightSupport]
+  exact Finset.finite_toSet _
+
+/-- Some weight occurs in exterior degree `k` exactly when there are at least `k` indices. -/
+@[simp] theorem wedgeWeightSupport_nonempty_iff (w : Fin m → ℤ) (k : ℕ) :
+    (wedgeWeightSupport w k).Nonempty ↔ k ≤ m := by
+  simp [wedgeWeightSupport_def, Finset.powersetCard_nonempty]
+
+/-- The support is empty exactly above the top exterior degree. -/
+@[simp] theorem wedgeWeightSupport_eq_empty_iff (w : Fin m → ℤ) (k : ℕ) :
+    wedgeWeightSupport w k = ∅ ↔ m < k := by
+  rw [← Finset.not_nonempty_iff_eq_empty, wedgeWeightSupport_nonempty_iff, not_le]
+
+/-- The empty set of indices contributes the sole weight in degree zero. -/
+@[simp] theorem wedgeWeightSupport_zero (w : Fin m → ℤ) :
+    wedgeWeightSupport w 0 = {0} := by
+  simp [wedgeWeightSupport_def, Finset.powersetCard_zero]
+
+/-- The full set of indices contributes the sole weight in top degree. -/
+@[simp] theorem wedgeWeightSupport_top (w : Fin m → ℤ) :
+    wedgeWeightSupport w m = {∑ i, w i} := by
+  have h := Finset.powersetCard_self (Finset.univ : Finset (Fin m))
+  simp only [Finset.card_univ, Fintype.card_fin] at h
+  simp [wedgeWeightSupport_def, h]
 
 /-- The sum of the weight multiplicities in degree `k` is the dimension of the exterior power. -/
 theorem sum_wedgeMultiplicity (w : Fin m → ℤ) (k : ℕ) :
@@ -140,9 +168,13 @@ theorem wedgeWeightSupport_compl (w : Fin m → ℤ) {k : ℕ} (hk : k ≤ m) :
     Finset.powersetCard_eq_empty.mpr (by simpa using hk)
   simp [wedgeMultiplicity, h]
 
+/-- For a zero weight list, only the zero weight can occur in any exterior degree. -/
+@[simp] theorem wedgeMultiplicity_zero_weights_apply (m k : ℕ) (t : ℤ) :
+    wedgeMultiplicity (fun _ : Fin m => 0) k t = if t = 0 then m.choose k else 0 := by
+  by_cases ht : t = 0 <;> simp [wedgeMultiplicity_def, Finset.card_powersetCard, ht, eq_comm]
+
 /-- When all weights vanish, every degree-`k` subset contributes to weight zero. -/
-@[simp] theorem wedgeMultiplicity_zero_weights (m k : ℕ) :
-    wedgeMultiplicity (fun _ : Fin m => 0) k 0 = m.choose k := by
-  simp [wedgeMultiplicity, Finset.card_powersetCard]
+theorem wedgeMultiplicity_zero_weights (m k : ℕ) :
+    wedgeMultiplicity (fun _ : Fin m => 0) k 0 = m.choose k := by simp
 
 end TauCeti
