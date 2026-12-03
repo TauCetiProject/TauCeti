@@ -110,26 +110,30 @@ theorem exists_orthonormal_eq_spanLine {L : ι → grassmannian 𝕜 E 1}
 
 variable [Fintype ι] [FiniteDimensional 𝕜 E]
 
+omit [CompleteSpace E] in
+/-- An orthonormal family of `dim E` vectors is the family of vectors of an orthonormal basis. -/
+private theorem exists_orthonormalBasis_coe_eq {v : ι → E} (hv : Orthonormal 𝕜 v)
+    (hι : Fintype.card ι = finrank 𝕜 E) : ∃ b : OrthonormalBasis ι 𝕜 E, ⇑b = v :=
+  ⟨.mk hv (hv.linearIndependent.span_eq_top_of_card_eq_finrank' hι).ge,
+    OrthonormalBasis.coe_mk _ _⟩
+
 /-- **The unitary group acts transitively on the orthogonal decompositions of `E` into `dim E`
 lines**: a unitary carries an orthonormal basis spanning the lines of one decomposition onto one
 spanning the lines of the other. -/
 theorem exists_unitary_smul_eq_of_mem_orthogonalLines (hι : Fintype.card ι = finrank 𝕜 E)
     {L L' : ι → grassmannian 𝕜 E 1} (hL : L ∈ orthogonalLines 𝕜 E ι)
     (hL' : L' ∈ orthogonalLines 𝕜 E ι) : ∃ u : unitary (E →L[𝕜] E), u • L = L' := by
-  classical
   obtain ⟨v, hv, rfl⟩ := exists_orthonormal_eq_spanLine hL
   obtain ⟨v', hv', rfl⟩ := exists_orthonormal_eq_spanLine hL'
   -- The orthonormal families `v` and `v'` of `dim E` vectors are orthonormal bases, and the
   -- unitary sending `b i = v i` to `b' i = v' i` moves `L` to `L'`.
-  let b := OrthonormalBasis.mk hv (hv.linearIndependent.span_eq_top_of_card_eq_finrank' hι).ge
-  let b' := OrthonormalBasis.mk hv' (hv'.linearIndependent.span_eq_top_of_card_eq_finrank' hι).ge
-  refine ⟨Unitary.linearIsometryEquiv.symm (b.repr.trans b'.repr.symm), funext fun i ↦ ?_⟩
+  obtain ⟨b, rfl⟩ := exists_orthonormalBasis_coe_eq hv hι
+  obtain ⟨b', rfl⟩ := exists_orthonormalBasis_coe_eq hv' hι
+  refine ⟨Unitary.linearIsometryEquiv.symm (b.equiv b' (Equiv.refl ι)), funext fun i ↦ ?_⟩
   rw [Pi.smul_apply, smul_spanLine]
   congr 1
-  have hb : ⇑b = v := OrthonormalBasis.coe_mk _ _
-  have hb' : ⇑b' = v' := OrthonormalBasis.coe_mk _ _
-  rw [Unitary.coe_symm_linearIsometryEquiv_apply, ← hb, ← hb']
-  simp [b.repr_self, b'.repr_symm_single]
+  rw [Unitary.coe_symm_linearIsometryEquiv_apply]
+  simp
 
 /-- One inclusion behind `Euclidean.grassmannian.eq_of_sum_smul_eq_sum_smul`: if the
 combinations of the projectors of two orthonormal bases with the same distinct coefficients agree,
@@ -144,17 +148,11 @@ private theorem mem_span_singleton_of_sum_smul_eq {v w : ι → E} (hv : Orthono
   -- Pairing `(∑ cᵢ Πᵢ) vⱼ` with `w k` in both forms gives `cⱼ ⟪w k, vⱼ⟫ = c k ⟪w k, vⱼ⟫`.
   have hk (k : ι) (hk : k ≠ j) : ⟪w k, v j⟫_𝕜 = 0 := by
     have h' := congrArg (fun T : E →L[𝕜] E ↦ ⟪w k, T (v j)⟫_𝕜) h
-    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
-      coe_spanLine_of_norm_eq_one _ (hv.1 _), coe_spanLine_of_norm_eq_one _ (hw.1 _),
-      InnerProductSpace.rankOne_apply, inner_sum, inner_smul_right] at h'
-    simp only [orthonormal_iff_ite.1 hv, orthonormal_iff_ite.1 hw, ite_mul, one_mul, zero_mul,
-      mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.mem_univ,
-      ite_true] at h'
-    have : (c j - c k) * ⟪w k, v j⟫_𝕜 = 0 := by linear_combination h'
-    exact (mul_eq_zero.1 this).resolve_left (sub_ne_zero.2 (hc.ne hk.symm))
+    simp [starProjection_unit_singleton _ (hv.1 _), starProjection_unit_singleton _ (hw.1 _),
+      inner_sum, inner_smul_right, orthonormal_iff_ite.1 hv, orthonormal_iff_ite.1 hw] at h'
+    exact h'.resolve_left (hc.ne hk.symm)
   -- Expanding `vⱼ` in the basis `w`, only the `j`-th coefficient survives.
-  let b := OrthonormalBasis.mk hw (hw.linearIndependent.span_eq_top_of_card_eq_finrank' hι).ge
-  have hb : ⇑b = w := OrthonormalBasis.coe_mk _ _
+  obtain ⟨b, hb⟩ := exists_orthonormalBasis_coe_eq hw hι
   have hexp := b.sum_repr' (v j)
   rw [hb, Finset.sum_eq_single j (fun k _ hkj ↦ by rw [hk k hkj, zero_smul])
     (by simp)] at hexp
