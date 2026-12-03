@@ -154,6 +154,23 @@ theorem card_filter_weightHistogram_eq (w : Fin m → ℤ) (h : WeightHistogram 
         exact (Finset.mem_powersetCard.mp (hmem j)).2
     _ = _ := by simp [choices]
 
+/-- At the degree and weight reconstructed from a histogram, its multiplicity is the product
+of the binomial choices within each individual weight fiber. -/
+theorem card_powersetCard_filter_weightHistogram_eq (w : Fin m → ℤ) (h : WeightHistogram w)
+    {k : ℕ} {t : ℤ} (hk : (∑ j, (h j : ℕ)) = k) (ht : (∑ j, (h j : ℤ) * j.val) = t) :
+    ((Finset.univ.powersetCard k).filter (fun s ↦ (∑ i ∈ s, w i) = t ∧
+      weightHistogram w s = h)).card = ∏ j, (weightFiber w j).card.choose (h j) := by
+  rw [← card_filter_weightHistogram_eq w h]
+  congr 1
+  ext s
+  simp only [Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, Finset.mem_univ,
+    true_and]
+  constructor
+  · exact fun hs ↦ hs.2.2
+  · rintro rfl
+    exact ⟨(sum_weightHistogram w s).symm.trans hk,
+      (sum_weight_mul_weightHistogram w s).symm.trans ht, rfl⟩
+
 /-- Every bounded histogram is realized by a subset of indices. -/
 theorem exists_weightHistogram_eq (w : Fin m → ℤ) (u : WeightHistogram w) :
     ∃ s, weightHistogram w s = u := by

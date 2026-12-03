@@ -95,6 +95,31 @@ theorem wedgeMultiplicity_compl (w : Fin m → ℤ) {k : ℕ} (hk : k ≤ m) (t 
   · exact fun s _ => compl_compl s
   · exact fun s _ => compl_compl s
 
+/-- Translating the weights by `b` translates the entire degree-`k` support by `k * b`. -/
+theorem wedgeWeightSupport_add (w : Fin m → ℤ) (k : ℕ) (b : ℤ) :
+    wedgeWeightSupport (fun i ↦ w i + b) k =
+      (wedgeWeightSupport w k).image (fun t ↦ t + (k : ℤ) * b) := by
+  ext t
+  simp only [Finset.mem_image, mem_wedgeWeightSupport]
+  constructor
+  · intro ht
+    refine ⟨t - (k : ℤ) * b, ?_, sub_add_cancel _ _⟩
+    rwa [← wedgeMultiplicity_add w k _ b, sub_add_cancel]
+  · rintro ⟨s, hs, rfl⟩
+    rwa [wedgeMultiplicity_add]
+
+/-- Reflection about half the total weight sends the degree-`k` support to the complementary
+degree support. -/
+theorem wedgeWeightSupport_compl (w : Fin m → ℤ) {k : ℕ} (hk : k ≤ m) :
+    wedgeWeightSupport w (m - k) =
+      (wedgeWeightSupport w k).image (fun t ↦ (∑ i, w i) - t) := by
+  ext t
+  simp only [Finset.mem_image, mem_wedgeWeightSupport, wedgeMultiplicity_compl w hk]
+  constructor
+  · exact fun ht ↦ ⟨_, ht, sub_sub_cancel _ _⟩
+  · rintro ⟨s, hs, rfl⟩
+    simpa only [sub_sub_cancel] using hs
+
 /-- In degree zero only the empty subset contributes, with weight zero. -/
 @[simp] theorem wedgeMultiplicity_zero (w : Fin m → ℤ) (t : ℤ) :
     wedgeMultiplicity w 0 t = if t = 0 then 1 else 0 := by
