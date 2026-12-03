@@ -37,9 +37,10 @@ parameter bounds specify separately when a nonadjacent pair, an edge, or just a 
 * `SimpleGraph.IsSRGWith.le_of_ne_top`, `SimpleGraph.IsSRGWith.lt_of_ne_bot`: `μ ≤ k` when `G` is
   not complete, and `ℓ < k` when `G` has an edge.
 * `SimpleGraph.IsSRGWith.two_mul_sub_add_two_le_of_ne_top` and
-  `SimpleGraph.IsSRGWith.two_mul_sub_le`: the complement's adjacent and nonadjacent
-  common-neighbour parameters do not truncate when the graph is not complete and when it has a
-  vertex, respectively.
+  `SimpleGraph.IsSRGWith.two_mul_sub_le`: the complement’s adjacent parameter does not truncate
+  when the graph is not complete, and the outer subtraction in its nonadjacent parameter
+  `n - (2 * k - ℓ)` does not truncate when the graph has a vertex. The inner subtraction does
+  not truncate exactly when `ℓ ≤ 2 * k`, which is guaranteed if the graph has an edge.
 * `SimpleGraph.IsSRGWith.succ_le_card`: `k + 1 ≤ n` when the graph has a vertex.
 * `SimpleGraph.IsSRGWith.ne_bot`: a strongly regular graph with `0 < μ` that is not complete has
   an edge.
@@ -160,10 +161,10 @@ theorem IsSRGWith.two_mul_sub_add_two_le_of_ne_top (h : G.IsSRGWith n k ℓ μ) 
     h.card] at hcard
   omega
 
-/-- In a strongly regular graph with a vertex, `2 * k - ℓ ≤ n`. The degree is zero if the graph
-is edgeless; otherwise, the union of the neighborhoods of an adjacent pair has at most `n`
-vertices. This ensures that the nonadjacent common-neighbor parameter in
-`SimpleGraph.IsSRGWith.compl` does not truncate. -/
+/-- In a strongly regular graph with a vertex, `2 * k - ℓ ≤ n`, so the outer subtraction in
+`n - (2 * k - ℓ)`, the nonadjacent common-neighbor parameter in `SimpleGraph.IsSRGWith.compl`,
+does not truncate. The inner subtraction does not truncate exactly when `ℓ ≤ 2 * k`, which
+follows from `SimpleGraph.IsSRGWith.lt_of_ne_bot` if the graph has an edge. -/
 theorem IsSRGWith.two_mul_sub_le (h : G.IsSRGWith n k ℓ μ) (v : V) : 2 * k - ℓ ≤ n := by
   classical
   by_cases hbot : G = ⊥
