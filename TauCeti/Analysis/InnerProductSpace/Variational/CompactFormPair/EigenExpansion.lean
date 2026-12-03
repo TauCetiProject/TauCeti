@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.InnerProductSpace.Variational.Shift
 
 /-!
@@ -95,7 +96,7 @@ private theorem orthogonal_span_range_eq_bot {a : CoerciveHermitianForm 𝕜 V}
     rw [hinner] at h
     exact (mul_eq_zero.1 h).resolve_left (ofReal_ne_zero.2 (hs k))
   have hjw : P.inclusion w = 0 :=
-    (b.hasSum_repr _).unique (by simp [b.repr_apply_apply, hcoord])
+    b.eq_zero_of_forall_inner_eq_zero fun k ↦ inner_eq_zero_symm.1 (hcoord k)
   rw [P.injective (hjw.trans (map_zero _).symm), map_zero]
 
 /-- The energy space of a shift `a + ω ⟪j ·, j ·⟫` of `P` has a Hilbert basis `e` of rescaled
