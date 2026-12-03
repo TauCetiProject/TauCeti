@@ -15,7 +15,7 @@ public import TauCeti.Topology.UnitInterval.Contractible
 The outer action `Ψ_x : Mod^±(X) → Out(π₁(X, x))` of ambient mapping classes, through ordinary
 isotopy classes, need not be injective. For the unit interval `I = [0, 1]` the fundamental group
 is trivial, so `Out(π₁(I, x))` is trivial and `Ψ_x` is the trivial homomorphism
-(`TauCeti.mappingClassOuterAction_eq_one`), while the flip `t ↦ 1 - t` is not ambient isotopic to
+(`TauCeti.OuterAut.instSubsingleton`), while the flip `t ↦ 1 - t` is not ambient isotopic to
 the identity, so `Mod^±(I)` has two elements
 (`TauCeti.natCard_ambientMappingClassGroup_unitInterval`). Hence `Ψ_x` is not injective on
 `Mod^±(I)`.
