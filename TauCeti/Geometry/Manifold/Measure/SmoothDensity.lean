@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.ExtChartAt.SelfModel
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Geometry.Manifold.IsManifold.Opens
 
 /-!
 # Measures with a smooth positive density on a manifold
@@ -54,6 +55,12 @@ same measure on an open set agree everywhere there, so `ρ ∘ e⁻¹ = w' / w` 
 `ρ` is smooth. Weighting by such a `ρ` compares a smooth positive density with a reference one, for
 instance with the Riemannian volume of an auxiliary metric.
 
+The restriction `μ.comap Subtype.val` of such a measure to an open subset `U` again has a smooth
+positive density, for the maximal atlas of `U`
+(`TauCeti.HasSmoothPositiveDensity.comap_subtypeVal`), since a chart of the maximal atlas of `U`
+is a chart of the maximal atlas of `M`
+(`OpenPartialHomeomorph.lift_openEmbedding_mem_maximalAtlas`).
+
 ## Main definitions
 
 * `TauCeti.HasSmoothPositiveDensity E μ`: the measure `μ` on a manifold modelled on `E` is given in
@@ -80,6 +87,8 @@ instance with the Riemannian volume of an auxiliary metric.
   continuous density measure.
 * `TauCeti.HasSmoothPositiveDensity.exists_eq_withDensity`: two measures with smooth positive
   densities that are finite on compact sets differ by a smooth positive weight.
+* `TauCeti.HasSmoothPositiveDensity.comap_subtypeVal`: the restriction to an open subset has a
+  smooth positive density.
 
 ## References
 
@@ -364,5 +373,38 @@ theorem HasSmoothPositiveDensity.exists_eq_withDensity [IsManifold 𝓘(ℝ, E) 
   exact h
 
 end Chart
+
+/-! ### Restriction to open subsets -/
+
+/-- **Smooth positive densities restrict to open subsets.** If `μ` has a smooth positive density
+on `M`, then so does its restriction `μ.comap Subtype.val` to an open subset `U`, for the maximal
+atlas of `U`. A chart of the maximal atlas of `U` is a chart of the maximal atlas of `M`
+(`OpenPartialHomeomorph.lift_openEmbedding_mem_maximalAtlas`), with the same target, so the
+density of `μ` in that chart serves for `μ.comap Subtype.val`. -/
+theorem HasSmoothPositiveDensity.comap_subtypeVal [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+    [OpensMeasurableSpace M] {μ : Measure M} (hμ : HasSmoothPositiveDensity E μ)
+    (U : TopologicalSpace.Opens M) :
+    HasSmoothPositiveDensity E (μ.comap ((↑) : U → M)) := by
+  intro e he
+  set hU := U.isOpen.isOpenEmbedding_subtypeVal
+  obtain ⟨ρ, hρ, hρ0, hint⟩ := hμ _ (e.lift_openEmbedding_mem_maximalAtlas he)
+  refine ⟨ρ, hρ, hρ0, fun f hf hfc hfe ↦ ?_⟩
+  -- Extend `f` by zero to `M`; the extension has compact support in the transported chart.
+  set F : M → ℂ := Subtype.val.extend f 0
+  have hFU : ∀ x ∉ (U : Set M), F x = 0 := fun x hx ↦
+    Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
+  have hFs : tsupport F ⊆ (e.lift_openEmbedding hU).source := by
+    rw [hfc.tsupport_extend_zero continuous_subtypeVal Subtype.val_injective]
+    exact image_mono hfe
+  have h := hint F (hfc.continuous_extend_zero U.isOpen hf) (hfc.extend_zero continuous_subtypeVal)
+    hFs
+  have hcomp : (fun x : U ↦ F x) = f := Function.extend_comp Subtype.val_injective f 0
+  rw [← hcomp]
+  calc ∫ x : U, F x ∂μ.comap Subtype.val = ∫ x in (U : Set M), F x ∂μ :=
+        integral_subtype_comap U.isOpen.measurableSet F
+    _ = ∫ x, F x ∂μ := setIntegral_eq_integral_of_forall_compl_eq_zero hFU
+    _ = ∫ y in e.target, (ρ y : ℂ) * F ((e.lift_openEmbedding hU).symm y) := h
+    _ = ∫ y in e.target, (ρ y : ℂ) * F (e.symm y) := by
+        simp [OpenPartialHomeomorph.lift_openEmbedding_symm]
 
 end TauCeti
