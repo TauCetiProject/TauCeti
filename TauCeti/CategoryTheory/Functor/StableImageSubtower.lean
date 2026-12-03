@@ -13,18 +13,24 @@ public import TauCeti.CategoryTheory.Functor.MittagLefflerTower
 /-!
 # The stable-image subtower of a Mittag–Leffler tower
 
-Let `F : ℕᵒᵖ ⥤ C` be a Mittag–Leffler tower in an abelian category
+Let `F : ℕᵒᵖ ⥤ C` be a Mittag–Leffler tower in a category with images
 (`CategoryTheory.Functor.IsMittagLefflerTower`): for every `n` there is `m ≥ n` such that the image
 of `F k ⟶ F n` is the image `F′ n` of `F m ⟶ F n` for all `k ≥ m`. The *stable images* `F′ n` form
 a subtower of `F` whose transitions are epimorphisms: the image of `F′ (n + 1)` in `F n` is the
 image of `F k ⟶ F n` for `k` large, which is `F′ n`. The quotient of `F` by the stable-image
 subtower is pro-zero, since `F m ⟶ F n` lands in `F′ n`.
 
+The stable images only need images; the subtower and its epimorphic transitions are built in a
+balanced category with images and equalizers (for instance an abelian category), the convention
+of `TauCeti.CategoryTheory.Functor.MittagLefflerTower`; the pro-zero quotient is taken in an
+abelian category.
+
 ## Main declarations
 
 * `CategoryTheory.Functor.IsMittagLefflerTower.stableImage`: the stable image `F′ n`, a subobject
   of `F n`; `imageSubobject_eq_stableImage` identifies it with the image of `F k ⟶ F n` for every
-  `k` beyond the stabilisation index `stableIndex n`.
+  `k` beyond the stabilisation index `stableIndex n`, and `stableImage_le_imageSubobject` shows it
+  lies in the image of every `F k ⟶ F n`.
 * `CategoryTheory.Functor.IsMittagLefflerTower.exists_obj_stableImage_succ`: the image of
   `F′ (n + 1)` under the transition `F (n + 1) ⟶ F n` is `F′ n`.
 * `CategoryTheory.Functor.IsMittagLefflerTower.stableSubtower`: the tower `n ↦ F′ n`, with
@@ -39,7 +45,7 @@ subtower is pro-zero, since `F m ⟶ F n` lands in `F′ n`.
 * [Stacks, Tag 02N0](https://stacks.math.columbia.edu/tag/02N0)
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -51,11 +57,12 @@ universe v u
 
 namespace Functor
 
-variable {C : Type u} [Category.{v} C] [Abelian C] {F : ℕᵒᵖ ⥤ C}
-
 namespace IsMittagLefflerTower
 
-variable (hF : F.IsMittagLefflerTower)
+section HasImages
+
+variable {C : Type u} [Category.{v} C] [HasImages C] {F : ℕᵒᵖ ⥤ C}
+  (hF : F.IsMittagLefflerTower)
 
 /-- A stabilisation index of a Mittag–Leffler tower at `n`: an `m ≥ n` such that the images of
 `F k ⟶ F n` agree for all `k ≥ m`. -/
@@ -75,6 +82,25 @@ lemma imageSubobject_eq_stableImage {n k : ℕ} (hnk : n ≤ k) (hk : hF.stableI
     imageSubobject (F.map (homOfLE hnk).op) = hF.stableImage n :=
   ((isMittagLefflerTower_iff F).1 hF n).choose_spec.choose_spec k hk
 
+/-- Beyond the stabilisation index, `F k ⟶ F n` factors through the stable image. -/
+lemma stableImage_factors_map {n k : ℕ} (hnk : n ≤ k) (hk : hF.stableIndex n ≤ k) :
+    (hF.stableImage n).Factors (F.map (homOfLE hnk).op) :=
+  (imageSubobject_le_iff_factors _ _).1 (hF.imageSubobject_eq_stableImage hnk hk).le
+
+/-- The stable image lies in the image of `F k ⟶ F n` for every `k ≥ n`. -/
+lemma stableImage_le_imageSubobject {n k : ℕ} (hnk : n ≤ k) :
+    hF.stableImage n ≤ imageSubobject (F.map (homOfLE hnk).op) := by
+  rw [← hF.imageSubobject_eq_stableImage (hnk.trans (le_max_left k (hF.stableIndex n)))
+    (le_max_right _ _)]
+  exact imageSubobject_map_homOfLE_le hnk (le_max_left _ _)
+
+end HasImages
+
+section Balanced
+
+variable {C : Type u} [Category.{v} C] [Balanced C] [HasImages C] [HasEqualizers C]
+  {F : ℕᵒᵖ ⥤ C} (hF : F.IsMittagLefflerTower)
+
 /-- The image of the stable image `F′ (n + 1)` under the transition `F (n + 1) ⟶ F n` is the
 stable image `F′ n`. -/
 lemma exists_obj_stableImage_succ (n : ℕ) :
@@ -90,9 +116,8 @@ lemma exists_obj_stableImage_succ (n : ℕ) :
 lemma stableImage_factors (n : ℕ) :
     (hF.stableImage n).Factors
       ((hF.stableImage (n + 1)).arrow ≫ F.map (homOfLE (Nat.le_add_right n 1)).op) := by
-  rw [← hF.exists_obj_stableImage_succ n, Subobject.exists_eq_imageSubobject]
-  simpa using imageSubobject_factors_comp_self
-    ((hF.stableImage (n + 1)).arrow ≫ F.map (homOfLE (Nat.le_add_right n 1)).op) (𝟙 _)
+  rw [← hF.exists_obj_stableImage_succ n, Subobject.exists_eq_imageSubobject,
+    ← imageSubobject_le_iff_factors]
 
 /-- The transition `F′ (n + 1) ⟶ F′ n` of the stable-image subtower. -/
 def stableTransition (n : ℕ) : (hF.stableImage (n + 1) : C) ⟶ (hF.stableImage n : C) :=
@@ -112,9 +137,16 @@ instance epi_stableTransition (n : ℕ) : Epi (hF.stableTransition n) := by
     Subobject.exists_obj_imageSubobject, stableTransition_arrow,
     ← Subobject.exists_eq_imageSubobject, exists_obj_stableImage_succ]
 
-/-- The *stable-image subtower* `n ↦ F′ n` of a Mittag–Leffler tower. -/
+/-- The *stable-image subtower* `n ↦ F′ n` of a Mittag–Leffler tower. It is exposed so that its
+object at `op n` unfolds to `F′ n` outside this file, which the statements of
+`stableSubtower_map_succ` and `stableSubtowerι_app` rely on. -/
+@[expose]
 def stableSubtower : ℕᵒᵖ ⥤ C :=
   Functor.ofOpSequence (X := fun n ↦ (hF.stableImage n : C)) hF.stableTransition
+
+@[simp]
+lemma stableSubtower_obj (n : ℕ) : hF.stableSubtower.obj (op n) = (hF.stableImage n : C) :=
+  rfl
 
 @[simp]
 lemma stableSubtower_map_succ (n : ℕ) :
@@ -135,27 +167,33 @@ def stableSubtowerι : hF.stableSubtower ⟶ F :=
 
 @[simp]
 lemma stableSubtowerι_app (n : ℕ) : hF.stableSubtowerι.app (op n) = (hF.stableImage n).arrow :=
-  rfl
+  NatTrans.ofOpSequence_app _ _ _
 
 instance mono_stableSubtowerι : Mono hF.stableSubtowerι :=
-  have : ∀ n : ℕᵒᵖ, Mono (hF.stableSubtowerι.app n) := fun n ↦ by
-    change Mono (hF.stableImage n.unop).arrow
-    infer_instance
+  have : ∀ n : ℕᵒᵖ, Mono (hF.stableSubtowerι.app n) := fun ⟨n⟩ ↦ by
+    rw [stableSubtowerι_app]
+    exact (hF.stableImage n).arrow_mono
   NatTrans.mono_of_mono_app _
+
+end Balanced
+
+section Abelian
+
+variable {C : Type u} [Category.{v} C] [Abelian C] {F : ℕᵒᵖ ⥤ C} (hF : F.IsMittagLefflerTower)
 
 /-- The quotient of a Mittag–Leffler tower by its stable-image subtower is pro-zero: beyond the
 stabilisation index, `F k ⟶ F n` lands in the stable image `F′ n`. -/
 theorem isProZero_cokernel_stableSubtowerι : (cokernel hF.stableSubtowerι).IsProZero := by
   refine (isProZero_iff_forall_exists_le _).2 fun n ↦
     ⟨hF.stableIndex n, hF.le_stableIndex n, ?_⟩
-  have hfac : (hF.stableImage n).Factors (F.map (homOfLE (hF.le_stableIndex n)).op) := by
-    rw [← hF.imageSubobject_eq_stableImage (hF.le_stableIndex n) le_rfl]
-    simpa using imageSubobject_factors_comp_self (F.map (homOfLE (hF.le_stableIndex n)).op) (𝟙 _)
   have h₀ : (hF.stableImage n).arrow ≫ (cokernel.π hF.stableSubtowerι).app (op n) = 0 :=
     congr_app (cokernel.condition hF.stableSubtowerι) (op n)
   rw [← cancel_epi ((cokernel.π hF.stableSubtowerι).app (op (hF.stableIndex n))),
     ← (cokernel.π hF.stableSubtowerι).naturality, comp_zero,
-    ← Subobject.factorThru_arrow _ _ hfac, Category.assoc, h₀, comp_zero]
+    ← Subobject.factorThru_arrow _ _ (hF.stableImage_factors_map _ le_rfl), Category.assoc, h₀,
+    comp_zero]
+
+end Abelian
 
 end IsMittagLefflerTower
 
