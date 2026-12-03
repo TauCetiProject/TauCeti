@@ -33,9 +33,6 @@ eigenvalues of `Re (B A)`.
 
 ## Main results
 
-* `TauCeti.UnitarilyInvariantSeminorm.map_le_of_eigenvalues_mem_convexHull`: eigenvalue
-  majorization between self-adjoint operators gives the inequality in every unitarily invariant
-  seminorm.
 * `TauCeti.UnitarilyInvariantSeminorm.map_comp_le_map_two_inv_smul_add_adjoint`: **Kittaneh's
   lemma** for operators.
 * `TauCeti.UnitarilyInvariantSeminorm.mat_mul_le_re`: **Kittaneh's lemma** for matrices.
@@ -59,38 +56,6 @@ namespace TauCeti.UnitarilyInvariantSeminorm
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [FiniteDimensional 𝕜 E]
 
-/-- **Eigenvalue majorization gives the norm inequality.** If `P` and `H` are self-adjoint and
-the eigenvalues of `P` lie in the convex hull of the rearrangements of the eigenvalues of `H`,
-then `N P ≤ N H` for every unitarily invariant seminorm `N`. -/
-theorem map_le_of_eigenvalues_mem_convexHull (N : UnitarilyInvariantSeminorm 𝕜 E E)
-    {P H : E →ₗ[𝕜] E} (hP : P.IsSymmetric) (hH : H.IsSymmetric) {n : ℕ} (hn : finrank 𝕜 E = n)
-    (h : hP.eigenvalues hn ∈
-      convexHull ℝ (Set.range fun σ : Equiv.Perm (Fin n) ↦ hH.eigenvalues hn ∘ σ)) :
-    N P ≤ N H := by
-  obtain ⟨κ, _, w, z, hw₀, hw₁, hz, hsum⟩ := mem_convexHull_iff_exists_fintype.1 h
-  choose τ hτ using hz
-  -- `U k` maps the eigenvector of `H` for `λ (τ k j)` to the eigenvector of `P` for `μ j`.
-  let U : κ → E ≃ₗᵢ[𝕜] E := fun k ↦
-    (hH.eigenvectorBasis hn).equiv (hP.eigenvectorBasis hn) (τ k).symm
-  have hU (k : κ) (j : Fin n) :
-      ((U k : E →ₗ[𝕜] E) ∘ₗ H ∘ₗ ((U k).symm : E →ₗ[𝕜] E)) (hP.eigenvectorBasis hn j) =
-        (hH.eigenvalues hn (τ k j) : 𝕜) • hP.eigenvectorBasis hn j := by
-    simp [U, hH.apply_eigenvectorBasis]
-  have hμ (j : Fin n) : ∑ k, w k * hH.eigenvalues hn (τ k j) = hP.eigenvalues hn j := by
-    simpa [← hτ] using congrFun hsum j
-  let c : UnitaryOrbitCertificate κ H P :=
-    { coeff := fun k ↦ (w k : 𝕜)
-      left := U
-      right := fun k ↦ (U k).symm
-      sum_smul_comp_comp_eq := (hP.eigenvectorBasis hn).toBasis.ext fun j ↦ by
-        rw [OrthonormalBasis.coe_toBasis, LinearMap.sum_apply, hP.apply_eigenvectorBasis, ← hμ]
-        simp only [LinearMap.smul_apply, hU, smul_smul, ← Finset.sum_smul]
-        push_cast
-        rfl }
-  have hc : c.mass = 1 := by
-    simp [c, UnitaryOrbitCertificate.mass_def, abs_of_nonneg (hw₀ _), hw₁]
-  simpa [hc] using c.apply_le_mass_mul N
-
 /-- **Kittaneh's lemma.** If `A B` is self-adjoint, then `N (A B) ≤ N (Re (B A))` for every
 unitarily invariant seminorm `N`, where `Re T = 2⁻¹ • (T + T†)` is the Hermitian part. -/
 theorem map_comp_le_map_two_inv_smul_add_adjoint (N : UnitarilyInvariantSeminorm 𝕜 E E)
@@ -99,11 +64,10 @@ theorem map_comp_le_map_two_inv_smul_add_adjoint (N : UnitarilyInvariantSeminorm
   set H := (2⁻¹ : 𝕜) • (B ∘ₗ A + LinearMap.adjoint (B ∘ₗ A))
   have hHT : (2 : 𝕜) • H = B ∘ₗ A + LinearMap.adjoint (B ∘ₗ A) := by
     rw [smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
-  have hH : H.IsSymmetric := fun x y ↦ by
-    simp only [H, LinearMap.smul_apply, LinearMap.add_apply, inner_smul_left, inner_smul_right,
-      inner_add_left, inner_add_right, LinearMap.adjoint_inner_left,
-      LinearMap.adjoint_inner_right]
-    simp [add_comm, RCLike.conj_ofNat]
+  have := FiniteDimensional.completeSpace 𝕜 E
+  have hH : H.IsSymmetric := by
+    simpa [H, ← LinearMap.adjoint_toContinuousLinearMap] using
+      (B ∘ₗ A).toContinuousLinearMap.isSymmetric_two_inv_smul_add_adjoint
   -- The characteristic roots of `B A` are those of `A B`, which are its real eigenvalues.
   have hα : (B ∘ₗ A).charpoly = ∏ j, (X - C ((h.eigenvalues rfl j : ℝ) : 𝕜)) := by
     rw [LinearMap.charpoly_comp_comm A B rfl, h.charpoly_eq rfl]
