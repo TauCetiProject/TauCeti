@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Disc
 public import Mathlib.LinearAlgebra.Matrix.Hessenberg.Defs
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
-import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 
 /-!
 # Real Schur forms
@@ -20,10 +20,12 @@ A real square matrix need not be orthogonally similar to an upper triangular one
 eigenvalues come in conjugate pairs, which no real triangular matrix carries on its diagonal. The
 real substitute is a block upper triangular matrix with diagonal blocks of order one, carrying the
 real eigenvalues, and of order two, each carrying a pair of conjugate nonreal eigenvalues. This
-file sets up that normal form and the two facts about real spectra that it rests on.
+file sets up that normal form, which rests on two facts about real spectra.
 
 * A real `2 × 2` matrix has no real eigenvalue exactly when the discriminant of its characteristic
-  polynomial is negative; for `[[a, b], [c, d]]` this discriminant is `(a - d) ^ 2 + 4 b c`.
+  polynomial is negative; for `[[a, b], [c, d]]` this discriminant is `(a - d) ^ 2 + 4 b c`. This
+  criterion, `Matrix.forall_eval_charpoly_ne_zero_iff_discr_neg`, is proved with the other facts
+  about matrix discriminants in `TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant`.
 * When all eigenvalues of a real matrix are real, the matrix is orthogonally similar to an upper
   triangular matrix with these eigenvalues on the diagonal, in any prescribed order. The spectrum
   is read in `ℂ`: the hypothesis is that `d` enumerates the complex roots of the characteristic
@@ -41,10 +43,6 @@ characteristic polynomial is the product of those of its diagonal blocks.
 
 ## Main results
 
-* `Matrix.forall_eval_charpoly_ne_zero_iff_discr_neg`: a real `2 × 2` matrix (on any index type
-  with two elements) has no real eigenvalue exactly when its discriminant is negative.
-* `Matrix.forall_eval_charpoly_ne_zero_iff_fin_two`: the same criterion in terms of the entries,
-  `(a - d) ^ 2 + 4 b c < 0`.
 * `Matrix.exists_orthogonal_isUpperTriangular_diag_iff`: **real triangularization.** A real
   matrix `A` has an orthogonal `Q` with `Qᵀ A Q` upper triangular with diagonal `d` exactly when
   `d` enumerates the complex eigenvalues of `A` with multiplicity.
@@ -70,34 +68,6 @@ public section
 open Polynomial
 
 namespace Matrix
-
-section Discriminant
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- A real `2 × 2` matrix has no real eigenvalue exactly when its discriminant
-`trace M ^ 2 - 4 det M` is negative. The index type is any type with two elements, as for the
-diagonal blocks `toSquareBlock` of a block triangular matrix. -/
-theorem forall_eval_charpoly_ne_zero_iff_discr_neg (M : Matrix ι ι ℝ)
-    (hι : Fintype.card ι = 2) : (∀ x : ℝ, M.charpoly.eval x ≠ 0) ↔ M.discr < 0 := by
-  simp only [M.discr_of_card_eq_two hι, M.charpoly_of_card_eq_two hι, eval_add, eval_sub,
-    eval_pow, eval_mul, eval_X, eval_C]
-  refine ⟨fun h ↦ not_le.mp fun hd ↦ h ((M.trace + √(M.trace ^ 2 - 4 * M.det)) / 2) ?_,
-    fun hd x hx ↦ ?_⟩
-  · linear_combination Real.sq_sqrt hd / 4
-  · -- `(2 x - trace M) ^ 2 = 4 (x ^ 2 - trace M x + det M) + discr M`.
-    nlinarith [sq_nonneg (2 * x - M.trace)]
-
-/-- A real `2 × 2` matrix `[[a, b], [c, d]]` has no real eigenvalue exactly when
-`(a - d) ^ 2 + 4 b c < 0`. -/
-theorem forall_eval_charpoly_ne_zero_iff_fin_two (M : Matrix (Fin 2) (Fin 2) ℝ) :
-    (∀ x : ℝ, M.charpoly.eval x ≠ 0) ↔ (M 0 0 - M 1 1) ^ 2 + 4 * M 0 1 * M 1 0 < 0 := by
-  have h : (M 0 0 + M 1 1) ^ 2 - 4 * (M 0 0 * M 1 1 - M 0 1 * M 1 0) =
-      (M 0 0 - M 1 1) ^ 2 + 4 * M 0 1 * M 1 0 := by ring
-  rw [forall_eval_charpoly_ne_zero_iff_discr_neg M (Fintype.card_fin 2), discr_fin_two,
-    trace_fin_two, det_fin_two, h]
-
-end Discriminant
 
 /-- **Real triangularization.** A real matrix `A` is orthogonally similar to an upper triangular
 matrix with diagonal `d` exactly when `d` enumerates the eigenvalues of `A` in `ℂ` with their
@@ -165,12 +135,9 @@ theorem card_eq_two_of_apply_ne_zero (hT : IsRealSchurForm T b) {i j : ι} (hji 
   refine le_antisymm (hT.card_le_two _) (Fintype.one_lt_card_iff.mpr ⟨⟨i, rfl⟩, ⟨j, hb.symm⟩, ?_⟩)
   simpa [Subtype.ext_iff] using hji.ne'
 
-end IsRealSchurForm
-
 /-- A real Schur form is upper Hessenberg: since its blocks have at most two consecutive indices,
 the entries more than one place below the diagonal lie below the diagonal blocks. -/
-theorem IsRealSchurForm.isUpperHessenberg [LinearOrder ι] [SuccOrder ι] {T : Matrix ι ι ℝ}
-    {b : ι → α} (hT : IsRealSchurForm T b) : T.IsUpperHessenberg := by
+theorem isUpperHessenberg [SuccOrder ι] (hT : IsRealSchurForm T b) : T.IsUpperHessenberg := by
   refine isUpperHessenberg_iff.mpr fun i j hji ↦ ?_
   by_contra h
   have hj : j < Order.succ j :=
@@ -186,22 +153,26 @@ theorem IsRealSchurForm.isUpperHessenberg [LinearOrder ι] [SuccOrder ι] {T : M
   · exact (hj.trans hji).ne
   · exact hji.ne
 
+end IsRealSchurForm
+
 /-- The real Schur forms whose blocks are the single indices are the upper triangular matrices. -/
 @[simp]
 theorem isRealSchurForm_id_iff [LinearOrder ι] {T : Matrix ι ι ℝ} :
     IsRealSchurForm T id ↔ T.IsUpperTriangular :=
-  -- `convert` matches the `Fintype` instance on `{i // id i = a}`, built from the decidable
-  -- equality of `LinearOrder ι`, with the one `Fintype.card_subtype_eq` uses.
-  ⟨IsRealSchurForm.blockTriangular,
-    fun h ↦ ⟨monotone_id, h, fun a ↦ .inl (by convert Fintype.card_subtype_eq a; rfl)⟩⟩
+  ⟨IsRealSchurForm.blockTriangular, fun h ↦ ⟨monotone_id, h, fun _ ↦ .inl (by simp)⟩⟩
 
 /-- A real `2 × 2` matrix is a real Schur form with a single block exactly when its discriminant is
 negative, that is, when it has no real eigenvalue. -/
 theorem isRealSchurForm_const_iff_discr_neg [Preorder ι] (M : Matrix ι ι ℝ)
     (hι : Fintype.card ι = 2) : IsRealSchurForm M (fun _ ↦ ()) ↔ M.discr < 0 := by
   have hcard : Fintype.card {i // (fun _ : ι ↦ ()) i = ()} = 2 := by simp [hι]
-  have hblock : (M.toSquareBlock (fun _ ↦ ()) ()).charpoly = M.charpoly :=
-    charpoly_reindex (Equiv.subtypeUnivEquiv fun _ ↦ rfl).symm M
+  -- The only block is all of `ι`: reindex along `{i // () = ()} ≃ ι`.
+  have hblock : (M.toSquareBlock (fun _ ↦ ()) ()).charpoly = M.charpoly := by
+    let e : {i : ι // (fun _ ↦ ()) i = ()} ≃ ι := Equiv.subtypeUnivEquiv fun _ ↦ rfl
+    rw [toSquareBlock_def, ← charpoly_reindex e.symm M]
+    refine congrArg charpoly (ext fun i j ↦ ?_)
+    rw [toBlock_apply, reindex_apply, submatrix_apply, Equiv.symm_symm]
+    simp only [e, Equiv.subtypeUnivEquiv_apply]
   rw [← forall_eval_charpoly_ne_zero_iff_discr_neg M hι, ← hblock]
   refine ⟨fun h ↦ ?_, fun h ↦ ⟨monotone_const, fun _ _ h ↦ (lt_irrefl _ h).elim,
     fun _ ↦ .inr ⟨hcard, h⟩⟩⟩
