@@ -23,10 +23,10 @@ the equation is `PowerSeries.IsMahler (algebraicClosure ℚ ℂ) q f`. The algeb
 coefficients of `f` is part of the definition: a constant series with transcendental value
 satisfies `f(X ^ q) = f` but is not a Mahler function (`TauCeti.isMahlerFunction_C_iff`).
 
-Mahler functions are closed under sums, products and `f ↦ f(X ^ q)`; polynomials with algebraic
-coefficients and the Fredholm series `∑ X ^ (q ^ j)` are Mahler functions. The definition is
-meant for `q ≥ 2`, the setting of Mahler's method, which studies the values of Mahler functions at
-algebraic points.
+Mahler functions are closed under sums, products and `f ↦ f(X ^ q)`; `X`, polynomials with
+algebraic coefficients and the Fredholm series `∑ X ^ (q ^ j)` are Mahler functions. The
+definition is meant for `q ≥ 2`, the setting of Mahler's method, which studies the values of
+Mahler functions at algebraic points.
 
 ## Main definitions
 
@@ -42,6 +42,8 @@ algebraic points.
   function.
 * `TauCeti.isMahlerFunction_C_iff`: a constant series is a Mahler function exactly when its value
   is algebraic.
+* `TauCeti.isMahlerFunction_zero`, `TauCeti.isMahlerFunction_one`, `TauCeti.isMahlerFunction_X`:
+  the series `0`, `1` and `X` are Mahler functions.
 * `TauCeti.isMahlerFunction_mk_indicator_range_pow`: the Fredholm series `∑ X ^ (q ^ j)` is a
   `q`-Mahler function.
 
@@ -135,6 +137,26 @@ theorem isMahlerFunction_C_iff {c : ℂ} : IsMahlerFunction q (C c) ↔ IsAlgebr
       split_ifs
       · exact hc
       · exact isAlgebraic_zero, isMahler_C _ q c⟩⟩
+
+/-- The zero series is a `q`-Mahler function. -/
+@[simp]
+theorem isMahlerFunction_zero : IsMahlerFunction q 0 := by
+  simpa using isMahlerFunction_C_iff (q := q) |>.mpr isAlgebraic_zero
+
+/-- The constant series `1` is a `q`-Mahler function. -/
+@[simp]
+theorem isMahlerFunction_one : IsMahlerFunction q 1 := by
+  simpa using isMahlerFunction_C_iff (q := q) |>.mpr isAlgebraic_one
+
+variable (q) in
+/-- The series `X` is a `q`-Mahler function. -/
+@[simp]
+theorem isMahlerFunction_X : IsMahlerFunction q X := by
+  simpa using isMahlerFunction_polynomial q (p := Polynomial.X) fun n ↦ by
+    rw [Polynomial.coeff_X]
+    split_ifs
+    · exact isAlgebraic_one
+    · exact isAlgebraic_zero
 
 variable (q) in
 /-- The **Fredholm series** `∑ X ^ (q ^ j)`, whose coefficients are the indicator function of the

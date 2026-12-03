@@ -8,9 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Data.Fin.LastNeZero
 
 /-!
-# Families with multiples in a finitely generated submodule
+# Linear dependence of infinite families
 
 Over an integral domain `R`, an infinite family of vectors each of which has a nonzero multiple
 in the span of one finite set `s` is linearly dependent: a single nonzero scalar `r` carries
@@ -19,8 +20,15 @@ they were, which the rank bound for the span of `s` forbids. This is the linear 
 finite-rank characterizations of power series, such as D-finite and Mahler series, whose
 derivatives or iterated expansions span a finite-dimensional space over the rational functions.
 
+The definitions of D-finite and Mahler series ask instead for a single relation
+`∑ i ≤ n, pᵢ • vᵢ = 0` with nonzero last coefficient `pₙ`. A sequence `v` satisfies such a relation
+exactly when it is linearly dependent, since a nontrivial relation can be truncated after its last
+nonzero coefficient.
+
 ## Main results
 
+* `TauCeti.not_linearIndependent_iff_exists_last_ne_zero`: a sequence is linearly dependent iff it
+  satisfies a relation with nonzero last coefficient.
 * `TauCeti.not_linearIndependent_of_forall_exists_smul_mem_span`: an infinite family whose members
   have nonzero multiples in the span of a finite set is not linearly independent.
 -/
@@ -49,5 +57,29 @@ theorem not_linearIndependent_of_forall_exists_smul_mem_span {ι R M : Type*} [I
     exact hr _ (Finset.mem_map_of_mem e (Finset.mem_univ j)))
   -- This reads `s.card + 1 ≤ s.card`.
   simp at this
+
+/-- A sequence is linearly dependent exactly when it satisfies a relation `∑ i ≤ n, pᵢ • vᵢ = 0`
+with nonzero last coefficient `pₙ`. -/
+theorem not_linearIndependent_iff_exists_last_ne_zero {R M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] {v : ℕ → M} :
+    ¬LinearIndependent R v ↔
+      ∃ (n : ℕ) (p : Fin (n + 1) → R), p (Fin.last n) ≠ 0 ∧ ∑ i, p i • v i = 0 := by
+  classical
+  constructor
+  · intro hli
+    obtain ⟨s, g, hg, i, his, hi⟩ := not_linearIndependent_iff.mp hli
+    obtain ⟨N, hN⟩ : ∃ N, ∀ j ∈ s, j < N + 1 :=
+      ⟨s.sup id, fun j hj ↦ Nat.lt_succ_of_le (Finset.le_sup (f := id) hj)⟩
+    refine exists_last_ne_zero_of_ne_zero (P := fun N (c : Fin (N + 1) → R) ↦ ∑ i, c i • v i = 0)
+      (fun _ _ hlast h ↦ by simpa [Fin.sum_univ_castSucc, hlast] using h)
+      (N := N) (c := fun j ↦ if (j : ℕ) ∈ s then g j else 0) (fun h0 ↦ hi ?_) ?_
+    · simpa [his] using congrFun h0 ⟨i, hN i his⟩
+    · rw [← hg, Fin.sum_univ_eq_sum_range (fun j ↦ (if j ∈ s then g j else 0) • v j),
+        ← Finset.sum_subset (fun j hj ↦ Finset.mem_range.mpr (hN j hj))]
+      · exact Finset.sum_congr rfl fun j hj ↦ by simp [hj]
+      · intro j _ hj
+        simp [hj]
+  · rintro ⟨n, p, hp, h⟩ hli
+    exact hp (Fintype.linearIndependent_iff.mp (hli.comp _ Fin.val_injective) p h (Fin.last n))
 
 end TauCeti

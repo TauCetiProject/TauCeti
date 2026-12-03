@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.Expand
+import TauCeti.Data.Nat.Pow
 import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
@@ -79,6 +80,7 @@ classical example.
 public section
 
 open Polynomial
+open scoped Pointwise
 
 namespace PowerSeries
 
@@ -104,29 +106,9 @@ theorem isMahler_def {f : K⟦X⟧} :
 /-- A power series is `q`-Mahler over `k` exactly when its iterated expansions `f(X ^ (q ^ i))`
 are linearly dependent over `k[X]`. -/
 theorem isMahler_iff_not_linearIndependent {f : K⟦X⟧} :
-    IsMahler k q f ↔ ¬LinearIndependent k[X] (fun i : ℕ ↦ (expand q (NeZero.ne q))^[i] f) := by
-  classical
-  set v : ℕ → K⟦X⟧ := fun i ↦ (expand q (NeZero.ne q))^[i] f
-  constructor
-  · rintro ⟨n, p, hp, h⟩ hli
-    exact hp ((Fintype.linearIndependent_iff.mp (hli.comp _ Fin.val_injective)) p h (Fin.last n))
-  · intro hli
-    obtain ⟨s, g, hg, i, his, hi⟩ := not_linearIndependent_iff.mp hli
-    -- The largest index with a nonzero coefficient becomes the leading one.
-    set t := s.filter (g · ≠ 0)
-    have ht : t.Nonempty := ⟨i, Finset.mem_filter.mpr ⟨his, hi⟩⟩
-    have hN := Finset.mem_filter.mp (t.max'_mem ht)
-    have hts : ∑ j ∈ t, g j • v j = 0 := by
-      rw [← hg]
-      exact Finset.sum_filter_of_ne fun j _ hj h0 ↦ hj (by rw [h0, zero_smul])
-    refine ⟨t.max' ht, fun j ↦ if (j : ℕ) ∈ s then g j else 0, by simpa [hN.1] using hN.2, ?_⟩
-    rw [Fin.sum_univ_eq_sum_range (fun j ↦ (if j ∈ s then g j else 0) • v j), ← hts]
-    refine (Finset.sum_subset (fun j hj ↦ Finset.mem_range.mpr
-      (Nat.lt_succ_of_le (t.le_max' j hj))) fun j _ hj ↦ ?_).symm.trans ?_
-    · by_cases hjs : j ∈ s
-      · simp [hjs, (by simpa [t, hjs] using hj : g j = 0)]
-      · simp [hjs]
-    · exact Finset.sum_congr rfl fun j hj ↦ by simp [(Finset.mem_filter.mp hj).1]
+    IsMahler k q f ↔ ¬LinearIndependent k[X] (fun i : ℕ ↦ (expand q (NeZero.ne q))^[i] f) :=
+  (TauCeti.not_linearIndependent_iff_exists_last_ne_zero
+    (v := fun i ↦ (expand q (NeZero.ne q))^[i] f)).symm
 
 /-! ### Finite rank of the module of expansions -/
 
@@ -236,12 +218,11 @@ protected theorem mul (hf : IsMahler k q f) (hg : IsMahler k q g) : IsMahler k q
   obtain ⟨s, hfs, r, hr, hs⟩ := isMahler_iff_exists_mem_span_smul_expand_mem_span.mp hf
   obtain ⟨t, hgt, r', hr', ht⟩ := isMahler_iff_exists_mem_span_smul_expand_mem_span.mp hg
   have hspan : Submodule.span k[X] (s : Set K⟦X⟧) * Submodule.span k[X] (t : Set K⟦X⟧) ≤
-      Submodule.span k[X] (Finset.image₂ (· * ·) s t : Set K⟦X⟧) := by
-    rw [Submodule.span_mul_span, Finset.coe_image₂]
-    rfl
-  refine isMahler_iff_exists_mem_span_smul_expand_mem_span.mpr ⟨Finset.image₂ (· * ·) s t,
+      Submodule.span k[X] (s * t : Finset K⟦X⟧) := by
+    rw [Finset.coe_mul, Submodule.span_mul_span]
+  refine isMahler_iff_exists_mem_span_smul_expand_mem_span.mpr ⟨s * t,
     hspan (Submodule.mul_mem_mul hfs hgt), r * r', mul_ne_zero hr hr', fun y hy ↦ ?_⟩
-  obtain ⟨a, ha, b, hb, rfl⟩ := Finset.mem_image₂.mp hy
+  obtain ⟨a, ha, b, hb, rfl⟩ := Finset.mem_mul.mp hy
   rw [map_mul, ← smul_mul_smul_comm]
   exact hspan (Submodule.mul_mem_mul (hs a ha) (ht b hb))
 
@@ -342,24 +323,6 @@ theorem isMahler_zero : IsMahler k q (0 : K⟦X⟧) := by
 theorem isMahler_one : IsMahler k q (1 : K⟦X⟧) := by
   simpa using isMahler_algebraMap (k := k) (K := K) (q := q) 1
 
-/-- For `q ≥ 2`, a natural number is a power of `q` exactly when it is `1` or a multiple of `q`
-whose quotient by `q` is a power of `q`. -/
-private theorem mem_range_pow_iff {q : ℕ} (hq : 2 ≤ q) {n : ℕ} :
-    n ∈ Set.range (q ^ ·) ↔ n = 1 ∨ q ∣ n ∧ n / q ∈ Set.range (q ^ ·) := by
-  constructor
-  · rintro ⟨j, rfl⟩
-    rcases j with _ | j
-    · exact Or.inl (pow_zero q)
-    · refine Or.inr ⟨dvd_pow_self q j.succ_ne_zero, j, ?_⟩
-      dsimp only
-      rw [pow_succ, Nat.mul_div_cancel _ (by omega)]
-  · rintro (rfl | ⟨⟨m, rfl⟩, j, hj⟩)
-    · exact ⟨0, pow_zero q⟩
-    · refine ⟨j + 1, ?_⟩
-      rw [Nat.mul_div_cancel_left _ (by omega)] at hj
-      dsimp only at hj ⊢
-      rw [pow_succ', hj]
-
 variable (k q) in
 /-- The **Fredholm series** `∑ X ^ (q ^ j)`, whose coefficients are the indicator function of the
 powers of `q`, is `q`-Mahler: for `q ≥ 2` it satisfies `f(X ^ q) = f(X) - X`, and for `q = 1` it
@@ -370,17 +333,16 @@ theorem isMahler_mk_indicator_range_pow :
   · convert isMahler_X k 1 (K := K) using 1
     ext n
     by_cases hn : n = 1 <;> simp [coeff_X, hn]
-  have hq : 2 ≤ q := by have := NeZero.ne q; omega
   refine isMahler_of_smul_expand_eq (a := 1) (b := 1) (c := -Polynomial.X) one_ne_zero ?_
   rw [one_smul, one_smul, map_neg, algebraMap_apply', Polynomial.coe_X, map_X, ← sub_eq_add_neg]
   ext n
   rw [coeff_expand, map_sub, coeff_mk, coeff_X]
   by_cases hn : n = 1
   · subst hn
-    have h1 : ¬q ∣ 1 := by rw [Nat.dvd_one]; omega
+    have h1 : ¬q ∣ 1 := by rwa [Nat.dvd_one]
     simp [h1]
   · have key : n ∈ Set.range (q ^ ·) ↔ q ∣ n ∧ n / q ∈ Set.range (q ^ ·) := by
-      rw [mem_range_pow_iff hq, or_iff_right hn]
+      rw [Nat.mem_range_pow_iff, or_iff_right hn]
     by_cases hqn : q ∣ n
     · classical
       simp only [hn, hqn, ite_true, ite_false, sub_zero, coeff_mk]
