@@ -42,40 +42,18 @@ namespace Matrix
 
 variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
 
-private lemma conj_inv_conj (P : GL n K) (X : Matrix n n K) :
-    P.val * ((P⁻¹).val * X * P.val) * (P⁻¹).val = X := by
-  rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, mul_one,
-    ← Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
-
-private lemma conj_mul (P : GL n K) (X Y : Matrix n n K) :
-    P.val * X * (P⁻¹).val * (P.val * Y * (P⁻¹).val) = P.val * (X * Y) * (P⁻¹).val := by
-  simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc (P⁻¹).val P.val, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul]
-
-private lemma conj_injective (P : GL n K) {X Y : Matrix n n K}
-    (h : P.val * X * (P⁻¹).val = P.val * Y * (P⁻¹).val) : X = Y := by
-  have hP (Z : Matrix n n K) : (P⁻¹).val * (P.val * Z * (P⁻¹).val) * P.val = Z := by
-    simpa only [inv_inv] using conj_inv_conj P⁻¹ Z
-  simpa only [hP] using congrArg (fun M ↦ (P⁻¹).val * M * P.val) h
-
 /-- The **eigenline reflection** of `A` at `ρ i`: the Lagrange interpolation polynomial on `ρ`
 for the indicator `j ↦ if j = i then 1 else -1`, evaluated at `A`. When `ρ` is injective, this
 polynomial takes `1` at `ρ i` and `-1` at `ρ j` for `j ≠ i`. -/
 noncomputable def eigenlineReflection (A : Matrix n n K) (ρ : n → K) (i : n) : Matrix n n K :=
   aeval A (Lagrange.interpolate univ ρ fun j ↦ if j = i then (1 : K) else -1)
 
-/-- Definitional unfolding of `Matrix.eigenlineReflection`. -/
-theorem eigenlineReflection_def (A : Matrix n n K) (ρ : n → K) (i : n) :
-    eigenlineReflection A ρ i =
-      aeval A (Lagrange.interpolate univ ρ fun j ↦ if j = i then (1 : K) else -1) := by
-  rfl
-
 /-- For injective `ρ`, `eigenlineReflection (diagonal ρ) ρ i` is the standard diagonal negative
 reflection `diagonal (Pi.single i 2) - 1`. -/
 @[simp]
 theorem eigenlineReflection_diagonal {ρ : n → K} (hρ : Function.Injective ρ) (i : n) :
     eigenlineReflection (diagonal ρ) ρ i = diagonal (Pi.single i (2 : K)) - 1 := by
-  rw [eigenlineReflection_def, aeval_diagonal, ← diagonal_one, diagonal_sub]
+  rw [eigenlineReflection, aeval_diagonal, ← diagonal_one, diagonal_sub]
   congr 1; ext j
   rw [Lagrange.eval_interpolate_at_node _ hρ.injOn (mem_univ j)]
   by_cases hji : j = i
@@ -85,7 +63,7 @@ theorem eigenlineReflection_diagonal {ρ : n → K} (hρ : Function.Injective ρ
 /-- Every eigenline reflection `eigenlineReflection A ρ i` commutes with `A`. -/
 theorem commute_eigenlineReflection (A : Matrix n n K) (ρ : n → K) (i : n) :
     Commute A (eigenlineReflection A ρ i) := by
-  rw [eigenlineReflection_def]
+  rw [eigenlineReflection]
   simpa only [aeval_X] using (Commute.all (X : K[X]) _).map (aeval A)
 
 /-- A matrix `A` with distinct prescribed eigenvalues `ρ : n → K` is simultaneously conjugate to
@@ -97,10 +75,9 @@ theorem exists_conj_diagonal_and_eigenlineReflection {A : Matrix n n K} {ρ : n 
       ∀ i : n, eigenlineReflection A ρ i =
         P.val * (diagonal (Pi.single i (2 : K)) - 1) * (P⁻¹).val := by
   obtain ⟨P, hP⟩ := A.exists_mul_eq_mul_diagonal_of_isRoot_charpoly hρ hA
-  have hPPinv : P.val * (P⁻¹).val = 1 := by rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-  refine ⟨P, by rw [← hP, Matrix.mul_assoc, hPPinv, mul_one], fun i ↦ ?_⟩
-  rw [← eigenlineReflection_diagonal hρ i, eigenlineReflection_def, eigenlineReflection_def,
-    ← mul_one (aeval A _), ← hPPinv, ← Matrix.mul_assoc, aeval_mul_eq_mul_aeval hP]
+  refine ⟨P, by rw [← hP, Matrix.mul_assoc, Units.mul_inv, mul_one], fun i ↦ ?_⟩
+  rw [← eigenlineReflection_diagonal hρ i, eigenlineReflection, eigenlineReflection,
+    ← mul_one (aeval A _), ← Units.mul_inv P, ← Matrix.mul_assoc, aeval_mul_eq_mul_aeval hP]
 
 /-- When `ρ` enumerates distinct eigenvalues of `A`, every `eigenlineReflection A ρ i` is a
 negative reflection. -/
@@ -122,25 +99,30 @@ theorem exists_eq_eigenlineReflection_of_commute {A : Matrix n n K} {ρ : n → 
   set J' := (P⁻¹).val * J * P.val
   have hJ' : IsNegReflection J' := by simpa only [J', inv_inv] using hJ.conj P⁻¹
   have hcomm' : Commute (diagonal ρ) J' := by
-    refine conj_injective P ?_
-    rw [← conj_mul P (diagonal ρ) J', ← conj_mul P J' (diagonal ρ), ← hdiag, conj_inv_conj]
-    exact hcomm.eq
+    have h := congrArg (fun M ↦ (P⁻¹).val * M * P.val) hcomm.eq
+    rw [hdiag] at h
+    simpa only [Commute, SemiconjBy, J', Matrix.mul_assoc, Units.inv_mul_cancel_left,
+      Units.mul_inv_cancel_left, Units.inv_mul, Units.mul_inv, Matrix.mul_one] using h
   obtain ⟨i, hi⟩ := hJ'.exists_eq_diagonal_single_sub_one_of_commute_diagonal h2 hρ hcomm'
   have hJeq : J = P.val * (diagonal (Pi.single i (2 : K)) - 1) * (P⁻¹).val := by
-    rw [← hi, conj_inv_conj]
+    simpa only [J', Matrix.mul_assoc, Units.mul_inv_cancel_left, Units.mul_inv, Matrix.mul_one]
+      using congrArg (fun M ↦ P.val * M * (P⁻¹).val) hi
   refine ⟨i, ?_, fun j ↦ ?_⟩
   · have hJ1 : J + 1 = P.val * diagonal (Pi.single i (2 : K)) * (P⁻¹).val := by
-      rw [hJeq, mul_sub, sub_mul, mul_one, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-        sub_add_cancel]
+      rw [hJeq, mul_sub, sub_mul, mul_one, Units.mul_inv, sub_add_cancel]
     have hρdiag : diagonal ρ * diagonal (Pi.single i (2 : K)) =
         ρ i • diagonal (Pi.single i (2 : K)) := by
       rw [diagonal_mul_diagonal, ← diagonal_smul]; congr 1; ext a; by_cases ha : a = i <;> simp [ha]
-    rw [hdiag, hJ1, conj_mul, hρdiag, mul_smul_comm, smul_mul_assoc]
+    rw [hdiag, hJ1]
+    simp only [Matrix.mul_assoc, Units.inv_mul_cancel_left]
+    rw [← Matrix.mul_assoc (diagonal ρ), hρdiag, smul_mul_assoc, mul_smul_comm]
   · refine ⟨fun h ↦ by_contra fun hne ↦ ?_, fun h ↦ by rw [hJeq, heig j, h]⟩
     rw [hJeq, heig j] at h
-    have hdiag_eq : diagonal (Pi.single i (2 : K)) = diagonal (Pi.single j (2 : K)) :=
-      sub_left_inj.1 (conj_injective P h)
-    exact h2 (by simpa only [Pi.single_eq_same, Pi.single_eq_of_ne hne] using
-      (congrFun (diagonal_injective hdiag_eq) i))
+    have hcancel := congrArg (fun M ↦ (P⁻¹).val * M * P.val) h
+    simp only [Matrix.mul_assoc, Units.inv_mul_cancel_left,
+      Units.inv_mul, Matrix.mul_one] at hcancel
+    exact h2 (by
+      simpa only [Pi.single_eq_same, Pi.single_eq_of_ne hne] using
+        congrFun (diagonal_injective (sub_left_inj.1 hcancel)) i)
 
 end Matrix

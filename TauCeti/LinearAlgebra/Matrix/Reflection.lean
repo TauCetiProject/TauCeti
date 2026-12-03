@@ -12,8 +12,10 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 # Negative reflections of matrices
 
 A square matrix `J` over a ring `R` is a **negative reflection** (`Matrix.IsNegReflection J`) if
-`J = vecMulVec u w - 1` with `w ⬝ᵥ u = 2` (so `J + 1` has rank at most one, `J` fixes a line and
-negates a complementary hyperplane, and `J * J = 1`).
+`J = vecMulVec u w - 1` with `w ⬝ᵥ u = 2`. Unconditionally over any ring, `J` is an involution
+(`Matrix.IsNegReflection.mul_self`); over a field of characteristic different from `2` (more
+generally when `2` is invertible in `R`), `J + 1` has rank one and `J` fixes a line while negating
+a complementary hyperplane.
 
 We prove that negative reflections are involutions (`Matrix.IsNegReflection.mul_self`), are
 preserved by conjugation in `GL n R` (`Matrix.IsNegReflection.conj`), include the standard
@@ -37,15 +39,11 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- A matrix `J` is a **negative reflection** if `J = vecMulVec u w - 1` with `w ⬝ᵥ u = 2`,
-so `J + 1` is a rank-one operator and `J` negates a hyperplane while fixing a line. -/
+/-- A matrix `J` is a **negative reflection** if `J = vecMulVec u w - 1` with `w ⬝ᵥ u = 2`
+(so `J + 1` has rank at most one and `J * J = 1`; over a field of characteristic different from `2`,
+`J + 1` has rank one and `J` fixes a line while negating a complementary hyperplane). -/
 def IsNegReflection {R : Type*} [Ring R] (J : Matrix n n R) : Prop :=
   ∃ u w : n → R, w ⬝ᵥ u = 2 ∧ J = vecMulVec u w - 1
-
-/-- Characterization of `Matrix.IsNegReflection` in terms of rank-one witnesses. -/
-theorem isNegReflection_iff {R : Type*} [Ring R] {J : Matrix n n R} :
-    IsNegReflection J ↔ ∃ u w : n → R, w ⬝ᵥ u = 2 ∧ J = vecMulVec u w - 1 :=
-  Iff.rfl
 
 /-- Every negative reflection is an involution: `J * J = 1`. -/
 @[simp]
@@ -53,13 +51,7 @@ theorem IsNegReflection.mul_self {R : Type*} [Ring R] {J : Matrix n n R}
     (hJ : IsNegReflection J) : J * J = 1 := by
   rcases hJ with ⟨u, w, hdot, rfl⟩
   have hsq : vecMulVec u w * vecMulVec u w = vecMulVec u w + vecMulVec u w := by
-    ext a b
-    rw [Matrix.mul_apply, Matrix.add_apply, vecMulVec_apply]
-    calc ∑ k, vecMulVec u w a k * vecMulVec u w k b
-        = ∑ k, u a * (w k * u k * w b) := by simp only [vecMulVec_apply, mul_assoc]
-      _ = u a * ((∑ k, w k * u k) * w b) := by rw [← Finset.mul_sum, ← Finset.sum_mul]
-      _ = u a * (2 * w b) := by rw [← dotProduct, hdot]
-      _ = u a * w b + u a * w b := by rw [two_mul, mul_add]
+    rw [vecMulVec_mul_vecMulVec, hdot, two_smul, vecMulVec_add]
   rw [sub_mul, mul_sub, mul_sub, mul_one, one_mul, one_mul, hsq]
   abel
 
@@ -69,10 +61,8 @@ theorem IsNegReflection.conj {R : Type*} [Ring R] {J : Matrix n n R}
     IsNegReflection (P.val * J * (P⁻¹).val) := by
   rcases hJ with ⟨u, w, hdot, rfl⟩
   refine ⟨P.val *ᵥ u, w ᵥ* (P⁻¹).val, ?_, ?_⟩
-  · have hinv : (P⁻¹).val * P.val = 1 := by rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-    rw [dotProduct_mulVec, vecMul_vecMul, hinv, vecMul_one, hdot]
-  · rw [mul_sub, sub_mul, mul_one, mul_vecMulVec, vecMulVec_mul, ← Units.val_mul, mul_inv_cancel,
-      Units.val_one]
+  · rw [dotProduct_mulVec, vecMul_vecMul, Units.inv_mul, vecMul_one, hdot]
+  · rw [mul_sub, sub_mul, mul_one, mul_vecMulVec, vecMulVec_mul, Units.mul_inv]
 
 /-- The diagonal negative reflection `diagonal (Pi.single i 2) - 1` is a negative reflection. -/
 theorem isNegReflection_diagonal_single_sub_one {R : Type*} [Ring R] (i : n) :
