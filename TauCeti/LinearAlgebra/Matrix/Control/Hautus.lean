@@ -170,11 +170,8 @@ theorem isControllable_iff_forall_rank_fromCols [Fintype m] {B : Matrix n m K} :
       (fromCols (c • 1 - A.map (algebraMap K L)) (B.map (algebraMap K L))).rank =
         Fintype.card n := by
   rw [← isControllable_iff_forall_rank_fromCols_of_isAlgClosed]
-  have hmap : (ctrbMatrix A B).map (algebraMap K L) =
-      ctrbMatrix (A.map (algebraMap K L)) (B.map (algebraMap K L)) := by
-    ext i ⟨k, j⟩
-    simp only [ctrbMatrix_apply, Matrix.map_apply, ← Matrix.map_pow, ← Matrix.map_mul]
-  rw [isControllable_iff_rank_ctrbMatrix, isControllable_iff_rank_ctrbMatrix, ← hmap, rank_map]
+  rw [isControllable_iff_rank_ctrbMatrix, isControllable_iff_rank_ctrbMatrix,
+    ← ctrbMatrix_map, rank_map]
 
 /-- **Hautus rank test for observability.** A pair `(A, C)` over `K` is observable if and
 only if the vertical block with entries `c I − A` and `C` has full column rank for every `c` in an
