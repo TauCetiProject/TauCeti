@@ -71,6 +71,7 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.isSolvable_ker_rightHom` and
   `SemidirectProduct.isSolvable_quotient_ker_rightHom`: that kernel is solvable if the normal
   factor is, and the quotient by it is solvable if the acting group is.
+* `SemidirectProduct.isSolvable`: a semidirect product of solvable groups is solvable.
 * `SemidirectProduct.infinite_range_inl`: the image of the normal factor is infinite whenever the
   normal factor is infinite.
 * `SemidirectProduct.mem_ker_monoidHomSubgroup_iff`: its kernel consists of antidiagonal pairs.
@@ -356,6 +357,12 @@ instance isSolvable_quotient_ker_rightHom {N Q : Type*} [Group N] [Group Q] {φ 
   Group.isSolvable_of_surjective
     (f := (QuotientGroup.quotientKerEquivOfSurjective _ rightHom_surjective).symm.toMonoidHom)
     (MulEquiv.surjective _)
+
+/-- A semidirect product of solvable groups is solvable, being an extension of the acting group by
+the normal factor. -/
+instance isSolvable {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    [Group.IsSolvable N] [Group.IsSolvable Q] : Group.IsSolvable (N ⋊[φ] Q) :=
+  Group.isSolvable_of_subgroup_quotient (rightHom : N ⋊[φ] Q →* Q).ker
 
 section mulEquivSubgroup
 

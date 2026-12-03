@@ -8,7 +8,9 @@ module
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.NormalSubgroup.Socle
 import TauCeti.GroupTheory.GroupAction.Centralizer
+import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
+import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.Perm.Centralizer.Transitive
 
 /-!
@@ -38,7 +40,12 @@ of two minimal normal subgroups. The first case does not occur for a finite nont
   image of `L`, and a base point `a` gives an isomorphism from `K` onto `L` sending `k` to the
   element `l` with `l • a = k⁻¹ • a`.
 
-No finiteness is assumed.
+No finiteness is assumed in these results. The last result of the file is about finite
+groups: when `G` is finite and solvable, a minimal normal subgroup is elementary abelian of order
+`p ^ k`, by `Subgroup.IsMinimalNormal.exists_prime_mulEquiv_pi_zmod`, and, being commutative,
+it acts regularly. So the number of points is a prime power: this is a theorem of Galois. For
+instance a group acting faithfully and primitively on six points, such as `A₅` acting on the six
+points of the projective line over `𝔽₅`, is not solvable.
 
 ## Main definitions
 
@@ -66,6 +73,9 @@ No finiteness is assumed.
 * `Subgroup.IsMinimalNormal.mulEquivOfNe_apply_smul`, `Subgroup.IsMinimalNormal.mulEquivOfNe_symm`:
   the isomorphism sends `k` to the element moving `a` to `k⁻¹ • a`, and its inverse is the
   isomorphism in the other direction.
+* `MulAction.IsQuasiPreprimitive.isPrimePow_natCard`: **Galois's theorem**, a finite solvable
+  group acting faithfully and quasi-primitively on at least two points acts on a set whose size
+  is a prime power.
 
 ## References
 
@@ -225,3 +235,35 @@ theorem mulEquivOfNe_symm [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
 end IsMinimalNormal
 
 end Subgroup
+
+namespace MulAction.IsQuasiPreprimitive
+
+variable {G Ω : Type*} [Group G] [MulAction G Ω]
+
+/-- **Galois's theorem on solvable primitive groups.** A solvable group acting faithfully and
+quasi-primitively on a finite set with at least two points, for instance faithfully and
+primitively, acts on a set whose number of elements is a prime power. -/
+theorem isPrimePow_natCard [Finite Ω] [Nontrivial Ω] [Group.IsSolvable G] [FaithfulSMul G Ω]
+    [IsQuasiPreprimitive G Ω] : IsPrimePow (Nat.card Ω) := by
+  have : Finite G := Finite.of_injective _ (toPerm_injective (α := G) (β := Ω))
+  -- `G` is nontrivial, since it moves some point.
+  obtain ⟨a, b, hab⟩ := exists_pair_ne Ω
+  obtain ⟨g, hg⟩ := exists_smul_eq G a b
+  have : Nontrivial G := ⟨⟨g, 1, fun h ↦ hab (by rwa [h, one_smul] at hg)⟩⟩
+  -- A minimal normal subgroup `N` is elementary abelian, and it acts regularly.
+  obtain ⟨N, hN, -⟩ := Subgroup.exists_isMinimalNormal_le (M := (⊤ : Subgroup G)) top_ne_bot
+  have := hN.normal
+  have := hN.isMulCommutative
+  have := Subgroup.isCancelSMul_of_normal_of_isMulCommutative (X := Ω) N
+  have := isPretransitive_of_normal_of_ne_bot (X := Ω) N hN.ne_bot
+  obtain ⟨p, hp, k, ⟨e⟩⟩ := hN.exists_prime_mulEquiv_pi_zmod
+  have hcard : Nat.card Ω = p ^ k := by
+    rw [← Nat.dvd_antisymm (natCard_dvd_natCard_of_isCancelSMul (G := N))
+      (TauCeti.natCard_dvd_natCard_of_isPretransitive N), Nat.card_congr e.toEquiv, Nat.card_fun,
+      Nat.card_congr Multiplicative.toAdd, Nat.card_zmod, Nat.card_fin]
+  have hk : k ≠ 0 := by
+    rintro rfl
+    exact (Finite.one_lt_card (α := Ω)).ne' (by rw [hcard, pow_zero])
+  exact hcard ▸ hp.isPrimePow.pow hk
+
+end MulAction.IsQuasiPreprimitive
