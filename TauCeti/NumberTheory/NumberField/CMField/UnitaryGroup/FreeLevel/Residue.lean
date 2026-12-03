@@ -9,12 +9,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import TauCeti.GroupTheory.DoubleCoset.Reduction
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceKernel
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceKernel.AdicCompletion
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 import TauCeti.Topology.Algebra.Group.FiniteType
-import Mathlib.RingTheory.Ideal.Int
 import Mathlib.Topology.Algebra.Group.Matrix
 
 /-!
@@ -72,34 +69,6 @@ theorem injOn_proj_finiteRationalPoints (V : FramedHermitianSpace E s)
       (mul_left_cancel (mul_right_cancel hab))
   exact congrArg V.finiteRationalEmbedding (Subtype.ext hγδ)
 
-omit [IsCMField E] in
-/-- Reduction of integral invertible matrices at an odd unramified place has torsion-free
-kernel. -/
-private theorem isMulTorsionFree_ker_map_residue (w : HeightOneSpectrum (𝓞 E)) {p : ℕ}
-    [w.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] (hp : Odd p)
-    (hw : w.asIdeal.ramificationIdx ℤ = 1) :
-    IsMulTorsionFree
-      (GeneralLinearGroup.map (n := ι) (residue (w.adicCompletionIntegers E))).ker := by
-  let R := w.adicCompletionIntegers E
-  have : NeZero w.asIdeal := ⟨w.ne_bot⟩
-  have hprime : p.Prime := by
-    simpa [← w.asIdeal.over_def (Ideal.span {(p : ℤ)})] using Nat.absNorm_under_prime w.asIdeal
-  have hval : Valued.v (algebraMap R (w.adicCompletion E) (p : R)) =
-      WithZero.exp (-(1 : ℤ)) := calc
-    _ = w.valuation E (p : 𝓞 E) := by
-      simpa only [map_natCast] using w.valuedAdicCompletion_eq_valuation (K := E) (p : 𝓞 E)
-    _ = w.intValuation (p : 𝓞 E) := w.valuation_of_algebraMap (K := E) _
-    _ = _ := by
-      simpa only [hw, Nat.cast_one] using w.intValuation_natCast_eq_exp_neg_ramificationIdx (p := p)
-  have hr : maximalIdeal R = Ideal.span {(p : R)} :=
-    ((w.span_singleton_eq_maximalIdeal_pow (e := 1) hval).trans (pow_one _)).symm
-  let : IsHausdorff (Ideal.span {(p : R)}) R :=
-    hr ▸ inferInstanceAs (IsHausdorff (maximalIdeal R) R)
-  exact GeneralLinearGroup.isMulTorsionFree_ker_map (k := 1) hprime
-    (by simpa using hprime.odd_iff.mp hp)
-    (.of_ne_zero (Nat.cast_ne_zero.mpr hprime.ne_zero)) inferInstance (residue R)
-    (by rw [pow_one, ker_residue, hr])
-
 /-- At an odd unramified place, reduction is injective on the stabilizer in integral level
 coordinates when the framed space has discrete finite rational points, as in the definite case. -/
 theorem injective_residueProj_mackeySubgroup (V : FramedHermitianSpace E s)
@@ -110,7 +79,7 @@ theorem injective_residueProj_mackeySubgroup (V : FramedHermitianSpace E s)
       (mackeyToK g⁻¹ V.finiteRationalPoints (integralAdelicUnitaryGroup E ι))) := by
   let K := integralAdelicUnitaryGroup E ι
   let R := w.adicCompletionIntegers E
-  have := isMulTorsionFree_ker_map_residue (ι := ι) w hp hw
+  have := w.isMulTorsionFree_ker_map_residue (ι := ι) hp hw
   let := V.finiteRationalPoints.finite_mackeySubgroup_of_isCompact K
     (isCompact_integralAdelicUnitaryGroup E ι) g
   let S := mackeySubgroup g⁻¹ V.finiteRationalPoints K
