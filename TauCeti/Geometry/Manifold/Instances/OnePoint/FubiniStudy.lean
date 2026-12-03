@@ -59,6 +59,8 @@ normalized; other areas are obtained by scaling it.
 * `OnePoint.fubiniStudyDensity`: the density `1 / (π (1 + |z|²)²)` in the affine coordinate.
 * `OnePoint.fubiniStudyDensity_inv`: its transformation law under `z ↦ z⁻¹`.
 * `OnePoint.integral_fubiniStudyDensity`: it integrates to `1` over `ℂ`.
+* `OnePoint.integral_fubiniStudyDensity_equivRealProdCLM_symm`: read on `ℝ × ℝ`, it integrates
+  to `1` over the plane.
 * `OnePoint.fubiniStudyForm`: the Fubini–Study form, a smooth real two-form on `OnePoint ℂ`.
 * `OnePoint.eval₂_fubiniStudyForm` and `OnePoint.eval₂_fubiniStudyForm_tangentCoordChange`: its
   values in the preferred chart and in every chart of the atlas.
@@ -150,6 +152,25 @@ theorem integral_fubiniStudyDensity : ∫ z : ℂ, fubiniStudyDensity z = 1 := b
   rw [integral_fun_norm_complex fun r ↦ (Real.pi * (1 + r ^ 2) ^ 2)⁻¹]
   simp only [smul_eq_mul, integral_Ioi_mul_fubiniStudyDensity]
   field_simp
+
+/-- The integral of the Fubini–Study density over the plane `ℝ × ℝ`, read through the
+identification `(x, y) ↦ x + iy` with `ℂ`, is its integral `1` over `ℂ`. -/
+theorem integral_fubiniStudyDensity_equivRealProdCLM_symm :
+    ∫ z : ℝ × ℝ, fubiniStudyDensity (Complex.equivRealProdCLM.symm z) = 1 := by
+  have h : ⇑(Complex.equivRealProdCLM.symm : (ℝ × ℝ) ≃L[ℝ] ℂ) =
+      ⇑Complex.measurableEquivRealProd.symm :=
+    funext fun p ↦ by
+      rw [Complex.equivRealProdCLM_symm_apply, Complex.measurableEquivRealProd_symm_apply,
+        Complex.mk_eq_add_mul_I]
+  rw [h, Complex.volume_preserving_equiv_real_prod.symm.integral_comp' fubiniStudyDensity,
+    integral_fubiniStudyDensity]
+
+/-- The Fubini–Study density, read on the plane `ℝ × ℝ` through the identification
+`(x, y) ↦ x + iy` with `ℂ`, is integrable. -/
+theorem integrable_fubiniStudyDensity_equivRealProdCLM_symm :
+    Integrable fun z : ℝ × ℝ ↦ fubiniStudyDensity (Complex.equivRealProdCLM.symm z) :=
+  Integrable.of_integral_ne_zero
+    (integral_fubiniStudyDensity_equivRealProdCLM_symm.symm ▸ one_ne_zero)
 
 /-! ### The Fubini–Study form -/
 

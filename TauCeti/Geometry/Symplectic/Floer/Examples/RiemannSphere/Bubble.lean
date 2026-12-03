@@ -95,16 +95,6 @@ private theorem eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm (z : ℝ 
     eval₂_fubiniStudyForm_coe]
   simp
 
-/-- The integral over the plane of the Fubini–Study density, read in the coordinates `ℝ × ℝ`, is
-its integral over `ℂ`, the total area `1` of the Riemann sphere. -/
-private theorem integral_fubiniStudyDensity_equivRealProdCLM_symm :
-    ∫ z : ℝ × ℝ, fubiniStudyDensity (equivRealProdCLM.symm z) = 1 := by
-  have h : ⇑(equivRealProdCLM.symm : (ℝ × ℝ) ≃L[ℝ] ℂ) = ⇑measurableEquivRealProd.symm :=
-    funext fun p ↦ by
-      rw [equivRealProdCLM_symm_apply, measurableEquivRealProd_symm_apply, mk_eq_add_mul_I]
-  rw [h, volume_preserving_equiv_real_prod.symm.integral_comp' fubiniStudyDensity,
-    integral_fubiniStudyDensity]
-
 /-- **The plane `s + it` has finite Fubini–Study area.** The area density `ω_FS(∂ₛw, ∂ₜw)` of the
 plane `w(s, t) = s + it` in the Riemann sphere is integrable over the plane. -/
 theorem integrable_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm :
@@ -115,8 +105,7 @@ theorem integrable_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm :
       (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (fun y ↦ ((equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z
         stdComplexLineImag) := by
   simp_rw [eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm]
-  exact Integrable.of_integral_ne_zero
-    (integral_fubiniStudyDensity_equivRealProdCLM_symm.symm ▸ one_ne_zero)
+  exact integrable_fubiniStudyDensity_equivRealProdCLM_symm
 
 /-- **The plane `s + it` has Fubini–Study area `1`.** The area `∫ ω_FS(∂ₛw, ∂ₜw)` of the plane
 `w(s, t) = s + it` in the Riemann sphere is `1`, the total area of the sphere. -/
@@ -139,8 +128,9 @@ private theorem invChart_symm_circle (t : ℝ) :
       affineChart.symm (equivRealProdCLM.symm (cos (2 * π * t), -sin (2 * π * t))) := by
   have hexp (θ : ℝ) : equivRealProdCLM.symm (cos θ, sin θ) = exp (θ * I) := by
     simp [equivRealProdCLM_symm_apply, exp_mul_I, ← ofReal_cos, ← ofReal_sin]
-  rw [hexp, invChart_symm_of_ne_zero (Complex.exp_ne_zero _), affineChart_symm_apply, ← exp_neg,
-    ← neg_mul, ← ofReal_neg, ← hexp, Real.cos_neg, Real.sin_neg]
+  rw [hexp, invChart_symm_of_ne_zero (Complex.exp_ne_zero _), affineChart_symm_apply, ← exp_neg]
+  congr 1
+  apply Complex.ext <;> simp [exp_re, exp_im]
 
 /-- **The disc-pair theorem fails on the Riemann sphere.** For the Fubini–Study form and the
 complex structure of the Riemann sphere, which the form tames, the hemispheres of a holomorphic
