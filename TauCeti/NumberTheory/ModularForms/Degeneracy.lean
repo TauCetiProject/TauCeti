@@ -1136,7 +1136,7 @@ theorem _root_.ModularForm.qExpansion_one_levelRaise [𝒢'.HasDetOne] [NeZero d
       field_simp [(Nat.cast_ne_zero.mpr (NeZero.ne d) : (d : ℂ) ≠ 0)]
     rw [ModularForm.levelRaise_apply, ← hq]
     exact ModularForm.hasSum_qExpansion f hd h𝒢 (scaleGL d • τ)
-  exact PowerSeries.ext fun n ↦ (_root_.UpperHalfPlane.qExpansion_coeff_unique _ one_pos
+  exact PowerSeries.ext fun n ↦ (_root_.UpperHalfPlane.qExpansion_coeff_unique one_pos
     (ModularForm.analyticAt_cuspFunction_levelRaise h𝒢 hle f) key n).symm
 
 /-- **Width-`N` `q`-expansions for groups containing `Γ(N)`.** A modular form `f` for a group

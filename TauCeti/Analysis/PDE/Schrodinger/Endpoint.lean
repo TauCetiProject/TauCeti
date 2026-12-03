@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Schrodinger.Strichartz
-public import TauCeti.Analysis.PDE.Strichartz.Endpoint
+public import TauCeti.Analysis.PDE.Strichartz.Admissible
 import TauCeti.Analysis.PDE.Strichartz.Retarded
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Integral.Kernel.Pairing
@@ -37,12 +37,11 @@ measurable region `R` of pairs of times
 plane `R = {s < t}`; the dual estimate, and with it the weak homogeneous estimate, come from the
 same bound for `R = Set.univ` and `G = F`.
 
-The abstract endpoint theorem `TauCeti.exists_enorm_setIntegral_inner_adjoint_le_of_endpoint`
-applies with the decay rate `σ = n / 2 > 1`: the propagator is unitary, it satisfies the
-dispersive estimate `‖S(s) S(t)* g‖_∞ ≤ (4π|s - t|)^{-n/2} ‖g‖₁`
-(`TauCeti.eLpNorm_schrodingerPropagator_le_of_memLp`), and it satisfies the non-endpoint dual
-estimate at the admissible pair `(4, 2n / (n - 1))`
-(`TauCeti.exists_enorm_integral_schrodingerPropagator_neg_le`). In dimension `n = 2` the endpoint
+The endpoint bilinear estimate of a dispersive family,
+`TauCeti.exists_enorm_setIntegral_inner_adjoint_le_of_dispersive`, applies with the decay rate
+`σ = n / 2 > 1`: the propagator is unitary and it satisfies the dispersive estimate
+`‖S(s) S(t)* g‖_∞ ≤ (4π|s - t|)^{-n/2} ‖g‖₁`
+(`TauCeti.eLpNorm_schrodingerPropagator_le_of_memLp`). In dimension `n = 2` the endpoint
 `(2, ∞)` is excluded, and in dimension `1` the admissible pair with `q = 2` does not exist.
 
 ## Every admissible pair with a finite time exponent
@@ -85,9 +84,10 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {r : ℝ≥0∞}
 
-/-- The dispersive estimate in the form of the abstract endpoint theorem: the time pairings
-`S(s) S(t)* = S(s - t)` decay from `L¹` to `L^∞` like `(4π|s - t|)^{-n/2}`. -/
-private theorem eLpNorm_schrodingerPropagator_adjoint_le_top {s t : ℝ} (hst : s ≠ t)
+/-- **The dispersive estimate for the Schrödinger propagator**, in the form of the hypothesis of
+the abstract Strichartz theorems of `TauCeti.Analysis.PDE.Strichartz.Admissible`: the time
+pairings `S(s) S(t)* = S(s - t)` decay from `L¹` to `L^∞` like `(4π|s - t|)^{-n/2}`. -/
+theorem eLpNorm_schrodingerPropagator_adjoint_le_top {s t : ℝ} (hst : s ≠ t)
     (g : Lp ℂ 2 (volume : Measure E)) :
     eLpNorm (schrodingerPropagator ℂ s (((schrodingerPropagator ℂ t)†) g)) ∞ volume ≤
       ENNReal.ofReal ((4 * Real.pi) ^ (-((Module.finrank ℝ E : ℝ) / 2))) *
@@ -107,6 +107,25 @@ private theorem eLpNorm_schrodingerPropagator_adjoint_le_top {s t : ℝ} (hst : 
   · rw [top_unique (not_lt.1 (memLp_iff.not.1 hg)), ENNReal.mul_top (by positivity)]
     exact le_top
 
+/-- The Schrödinger propagator satisfies the hypotheses of the abstract Strichartz theorems of
+`TauCeti.Analysis.PDE.Strichartz.Admissible` with decay rate `n / 2`: it is a contraction, it
+satisfies the dispersive estimate, and it depends measurably on time. -/
+theorem schrodingerPropagator_dispersive :
+    (∀ t, ‖schrodingerPropagator (E := E) ℂ t‖ₑ ≤ (1 : ℝ≥0)) ∧
+    (∀ s t, s ≠ t → ∀ g : Lp ℂ 2 (volume : Measure E),
+      eLpNorm (schrodingerPropagator ℂ s (((schrodingerPropagator ℂ t)†) g)) ∞ volume ≤
+        ((4 * Real.pi) ^ (-((Module.finrank ℝ E : ℝ) / 2))).toNNReal *
+          ‖s - t‖ₑ ^ (-((Module.finrank ℝ E : ℝ) / 2)) * eLpNorm g 1 volume) ∧
+    (∀ G : ℝ → Lp ℂ 2 (volume : Measure E), AEStronglyMeasurable G →
+      AEStronglyMeasurable fun t ↦ ((schrodingerPropagator ℂ t)†) (G t)) := by
+  refine ⟨fun t ↦ ?_, fun s t hst g ↦ eLpNorm_schrodingerPropagator_adjoint_le_top hst g,
+    fun G hG ↦ ?_⟩
+  · rw [ENNReal.coe_one, ← ofReal_norm]
+    exact ENNReal.ofReal_le_one.2 (norm_phasePropagator_le _ _)
+  · simp_rw [adjoint_schrodingerPropagator]
+    exact aestronglyMeasurable_phasePropagator_apply laplacianSymbol
+      continuous_neg.aestronglyMeasurable hG
+
 /-- **The endpoint Strichartz estimate for the Schrödinger equation on a region of times.** In
 dimension `n ≥ 3`, let `r` be the endpoint exponent, `1 + n / r = n / 2`, with Hölder conjugate
 `r'`. There is `C` such that for every measurable set `R` of pairs of times and all integrable
@@ -123,49 +142,15 @@ theorem exists_enorm_setIntegral_inner_schrodingerPropagator_sub_le_of_endpoint 
             eLpNorm (fun t ↦ eLpNorm (G t) r' volume) 2 := by
   set n : ℝ := (Module.finrank ℝ E : ℝ)
   have hn' : 2 < n := by simp only [n]; exact_mod_cast hn
-  have hxp : 0 ≤ 2⁻¹ + (2 * n)⁻¹ := by positivity
-  have hxm : 0 ≤ 2⁻¹ - (2 * n)⁻¹ := by
-    rw [sub_nonneg]; exact inv_anti₀ two_pos (by linarith)
-  -- The non-endpoint admissible pair `(4, r₄)`, `1 / r₄ = 1/2 - 1/(2n)`, with dual exponent `b`.
-  set r₄ : ℝ≥0∞ := (ENNReal.ofReal (2⁻¹ - (2 * n)⁻¹))⁻¹
-  set b : ℝ≥0∞ := (ENNReal.ofReal (2⁻¹ + (2 * n)⁻¹))⁻¹
-  have : b.HolderConjugate r₄ := ENNReal.holderConjugate_iff.2 (by
-    rw [inv_inv, inv_inv, ← ENNReal.ofReal_add hxp hxm, add_add_sub_cancel]
-    norm_num)
-  have hqr : 2 / ((4 : ℝ≥0) : ℝ) + n * (r₄⁻¹).toReal = n / 2 := by
-    rw [inv_inv, ENNReal.toReal_ofReal hxm]; push_cast; field_simp; ring
-  obtain ⟨K, hK⟩ := exists_enorm_integral_schrodingerPropagator_neg_le (E := E) (p := 4 / 3)
-    (r := r₄) (r' := b) (by norm_num : (2 : ℝ≥0) < 4)
-    (by rw [← NNReal.holderConjugate_coe_iff, Real.holderConjugate_iff]; norm_num) hqr
-  -- The exponents of the abstract endpoint theorem, with `σ = n / 2`.
-  have hbinv : b.toReal⁻¹ = 2⁻¹ + (2 * n)⁻¹ := by
-    rw [ENNReal.toReal_inv, inv_inv, ENNReal.toReal_ofReal hxp]
-  have hr'inv : r'.toReal⁻¹ = (n / 2 + 1) / (2 * (n / 2)) := by
-    have h := congrArg ENNReal.toReal (ENNReal.HolderConjugate.inv_add_inv_eq_one r' r)
-    rw [ENNReal.toReal_add (ENNReal.inv_ne_top.2 (ENNReal.HolderConjugate.ne_zero r' r))
-      (ENNReal.inv_ne_top.2 (ENNReal.HolderConjugate.ne_zero r r')), ENNReal.toReal_one] at h
-    rw [← ENNReal.toReal_inv]
-    have hn0 : n ≠ 0 := by positivity
-    field_simp
-    nlinarith
-  obtain ⟨C, hC⟩ := exists_enorm_setIntegral_inner_adjoint_le_of_endpoint_of_four_thirds
-    (𝕜 := ℂ) (H := Lp ℂ 2 (volume : Measure E)) (μ := (volume : Measure E)) (E := ℂ)
-    (σ := n / 2) (b := b) (r' := r') (by linarith) (by rw [hbinv]; ring) hr'inv
-    ((4 * Real.pi) ^ (-((Module.finrank ℝ E : ℝ) / 2))).toNNReal 1 K
+  obtain ⟨C, hC⟩ := exists_enorm_setIntegral_inner_adjoint_le_of_dispersive
+    (H := Lp ℂ 2 (volume : Measure E)) (μ := (volume : Measure E)) (σ := n / 2) (r' := r')
+    (by linarith)
+    (toReal_inv_holderConjugate_eq_of_endpoint (r := r) (by linear_combination hr / 2))
+    ((4 * Real.pi) ^ (-((Module.finrank ℝ E : ℝ) / 2))).toNNReal 1
   refine ⟨C, fun R hR F G hF hG ↦ ?_⟩
   simp_rw [inner_schrodingerPropagator_sub_apply, ← adjoint_schrodingerPropagator]
-  refine hC (schrodingerPropagator ℂ)
-    (fun t ↦ by
-      rw [ENNReal.coe_one, ← ofReal_norm]
-      exact ENNReal.ofReal_le_one.2 (norm_phasePropagator_le _ _))
-    (fun s t hst g ↦ eLpNorm_schrodingerPropagator_adjoint_le_top hst g)
-    (fun G hG _ ↦ by
-      simp_rw [adjoint_schrodingerPropagator]
-      exact hK G hG)
-    (fun G hG ↦ by
-      simp_rw [adjoint_schrodingerPropagator]
-      exact aestronglyMeasurable_phasePropagator_apply laplacianSymbol
-        continuous_neg.aestronglyMeasurable hG) R hR F G hF hG
+  obtain ⟨hM, hD, hUm⟩ := schrodingerPropagator_dispersive (E := E)
+  exact hC _ hM hD hUm R hR F G hF hG
 
 /-- **The endpoint dual Strichartz estimate for the Schrödinger equation.** In dimension
 `n ≥ 3`, let `r` be the endpoint exponent, `1 + n / r = n / 2`, with Hölder conjugate `r'`. There is

@@ -106,6 +106,7 @@ theorem IsSymmetric.toContinuousLinearMap_cfc {T : E →ₗ[𝕜] E} (hT : T.IsS
 
 variable [StarOrderedRing (E →L[𝕜] E)]
 
+omit [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)] in
 /-- The finite positive square root of a positive operator is the continuous-functional-calculus
 square root `CFC.sqrt`. -/
 theorem IsPositive.toContinuousLinearMap_sqrt {T : E →ₗ[𝕜] E} (hT : T.IsPositive) :
@@ -115,6 +116,7 @@ theorem IsPositive.toContinuousLinearMap_sqrt {T : E →ₗ[𝕜] E} (hT : T.IsP
     simp
   · exact ContinuousLinearMap.nonneg_iff_isPositive.mpr hT.sqrt_isPositive
 
+omit [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)] in
 /-- The finite modulus `|A|` of a rectangular linear map `A` is the continuous-functional-calculus
 square root of the source Gram operator `A† A`. -/
 theorem toContinuousLinearMap_operatorAbs (A : E →ₗ[𝕜] F) :
@@ -124,6 +126,7 @@ theorem toContinuousLinearMap_operatorAbs (A : E →ₗ[𝕜] F) :
   exact (isPositive_adjoint_comp_self A).toContinuousLinearMap_sqrt.trans
     (congrArg CFC.sqrt (by ext; simp))
 
+omit [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)] in
 /-- **The finite modulus is the absolute value.** For an endomorphism `A` of a finite-dimensional
 space, the finite modulus `|A| = √(A† A)` is the absolute value `CFC.abs A` of `A` in the
 bounded operators. -/

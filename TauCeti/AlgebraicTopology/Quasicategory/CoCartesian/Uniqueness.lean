@@ -88,7 +88,7 @@ lemma IsCoCartesian.exists_compStruct_id {f : Edge x y} (hf : f.IsCoCartesian p)
     (hc' : p.app _ c'.simplex = S.σ 1 (p.app _ f.edge)) :
     ∃ d : CompStruct g g' (id y), p.app _ d.simplex = S.σ 0 (S.σ 0 (p.app _ y)) := by
   -- Fill horns `Λ[3, 0]` over `s₁ s₁ e`, whose faces `1`, `2` and `3` are `s₁ e`.
-  obtain ⟨d, hd⟩ := exists_compStruct_id_of_exists_lift_horn_zero p _ c c'
+  obtain ⟨d, hd⟩ := exists_compStruct_of_exists_lift_horn_three_zero p _ c c' (CompStruct.compId f)
     ((δ_comp_σ_self_apply (1 : Fin 3) _).trans hc'.symm)
     ((δ_comp_σ_succ_apply (1 : Fin 3) _).trans (σ_naturality_apply _ _ _).symm)
     ((δ_comp_σ_of_gt'_apply (i := (3 : Fin 4)) (j := (1 : Fin 3)) (by decide) _).trans
@@ -112,8 +112,6 @@ theorem IsCoCartesian.isEquivalence_of_compStruct {t : S _⦋0⦌} {y y' : (fibe
   have h : p.app _ f'.edge = p.app _ f.edge :=
     ((congrArg (p.app _) c.d₁).symm.trans (δ_naturality_apply _ _ _)).trans
       ((congrArg (S.δ 1) hc).trans (δ_comp_σ_self_apply (1 : Fin 2) _))
-  have he : S.δ 0 (p.app _ f.edge) = t := by
-    rw [← δ_naturality_apply, f.tgt_eq, fiber.app_coe_obj₀]
   -- An inverse `g'`, and the `2`-simplices `d` and `d'` exhibiting `g ≫ g' = id y` and
   -- `g' ≫ g = id y'`, which lie over the degenerate `2`-simplex on `t`.
   obtain ⟨g', c', hc'⟩ := hf'.exists_compStruct f h.symm
@@ -128,15 +126,9 @@ theorem IsCoCartesian.isEquivalence_of_compStruct {t : S _⦋0⦌} {y y' : (fibe
       rfl)
   have hd₀ : d.simplex ∈ (fiber p t).obj _ := hσσ _ (by rw [hd, fiber.app_coe_obj₀])
   have hd₀' : d'.simplex ∈ (fiber p t).obj _ := hσσ _ (by rw [hd', fiber.app_coe_obj₀])
-  have hg' : g'.edge ∈ (fiber p t).obj _ := by
-    rw [← c'.d₀]
-    exact δ_zero_mem_fiber he _ hc'
-  exact InvStruct.isEquivalence
-    { inv := g'.toSubcomplex (fiber p t) hg'
-      homInvId := CompStruct.mk ⟨d.simplex, hd₀⟩ (Subtype.ext d.d₂) (Subtype.ext d.d₀)
-        (Subtype.ext d.d₁)
-      invHomId := CompStruct.mk ⟨d'.simplex, hd₀'⟩ (Subtype.ext d'.d₂) (Subtype.ext d'.d₀)
-        (Subtype.ext d'.d₁) }
+  let I : (g.map (fiber p t).ι).InvStruct :=
+    { inv := g', homInvId := d, invHomId := d' }
+  exact g.isEquivalence_of_invStruct_map_ι I hd₀ hd₀'
 
 /-- **CoCartesian lifts are unique up to equivalence** (HTT §2.4.1). Two `p`-coCartesian edges
 `f : x ⟶ y` and `f' : x ⟶ y'` with the same source, lying over the same edge `e` of `S`, are

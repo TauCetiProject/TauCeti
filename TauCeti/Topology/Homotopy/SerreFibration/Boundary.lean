@@ -164,8 +164,7 @@ under `p`, and its face is constant. -/
 theorem isCubeLift_genLoopMap (δ : Ω^ (Option N) E e.val) :
     p.IsCubeLift e (GenLoop.map p.hom (p.apply_coe_fiber b e) δ)
       ((δ : C(I^(Option N), E)).comp
-        ((TauCeti.piOptionEquivProdHomeomorph fun _ : Option N ↦ I).symm :
-          C(I × (I^N), I^(Option N)))) where
+        (TauCeti.piOptionEquivProdHomeomorph fun _ : Option N ↦ I).symm.toContinuousMap) where
   map_apply _ := by
     rw [ContinuousMap.comp_apply, GenLoop.map_apply]
     rfl

@@ -98,10 +98,10 @@ private theorem toAway_universalLinearMap (m : M) (j : Fin 1) :
 private noncomputable def ofAway :
     Away (homogeneousSubmodule R M) (SymmetricAlgebra.ι R M x) →ₐ[R]
       ChartAlgebra R (fun _ : Fin 1 ↦ x) :=
-  AlgHom.mk (Away.lift (homogeneousSubmodule R M) (evalUniversal R x).toRingHom (by simp))
-    fun r ↦ by
+  { toRingHom := Away.lift (homogeneousSubmodule R M) (evalUniversal R x).toRingHom (by simp)
+    commutes' r := by
       rw [algebraMap_eq_comp, RingHom.comp_apply]
-      exact (Away.lift_algebraMap _ _ _).trans ((evalUniversal R x).commutes r)
+      exact (Away.lift_algebraMap _ _ _).trans ((evalUniversal R x).commutes r) }
 
 private theorem ofAway_mk (n : ℕ) (a : SymmetricAlgebra R M)
     (ha : a ∈ homogeneousSubmodule R M (n • 1)) :

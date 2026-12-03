@@ -22,10 +22,11 @@ has no roots for `n ≤ 1`, it is of type `A₁ × A₁` for `n = 2` and of type
 It is the root pairing of the norm-two shell (`Matrix.PosDef.normTwoShellRootPairing`) of the
 identity matrix over `ℤ`, reindexed by `TauCeti.DynkinType.TypeDRoot`.
 
-For `2 ≤ n` the Bourbaki simple roots `e_i - e_{i+1}` and `e_{n-2} + e_{n-1}`
-(`TauCeti.DynkinType.typeDSimpleRoot`) form a base, by the expansion of every root in them with
-coefficients of one sign (`TauCeti.DynkinType.typeDSimpleRootCoordinates_nonneg_or_nonpos`); for
-`n = 2` and `n = 3` it is a base of type `A₁ × A₁` and `A₃`.
+For `2 ≤ n` the Bourbaki simple roots `e_i - e_{i+1}` and `e_{n-2} + e_{n-1}`, numbered as in
+`CartanMatrix.D n` (`TauCeti.DynkinType.typeDSimpleRoot`), form a base, by the expansion of every
+root in them with coefficients of one sign
+(`TauCeti.DynkinType.typeDSimpleRootCoordinates_nonneg_or_nonpos`); for `n = 2` and `n = 3` it is
+a base of type `A₁ × A₁` and `A₃`.
 
 ## Main declarations
 
@@ -112,7 +113,7 @@ private theorem coe_typeDClassicalRootDatum_coroot :
     ⇑(typeDClassicalRootDatum n).coroot = Subtype.val :=
   funext typeDClassicalRootDatum_coroot
 
-/-- The `i`-th Bourbaki simple root of type `Dₙ`, as a root. -/
+/-- The `i`-th simple root of type `Dₙ`, numbered as in `CartanMatrix.D n`, as a root. -/
 def typeDClassicalSimpleIndex (i : Fin n) : TypeDRoot n :=
   ⟨typeDSimpleRoot n hn i, by simp⟩
 
@@ -166,16 +167,19 @@ end Base
 
 /-! ### Checks -/
 
-/-- In type `D₂ = A₁ × A₁` the two simple roots `e₀ - e₁` and `e₀ + e₁` are orthogonal. -/
+/-- In type `D₂ = A₁ × A₁` the two simple roots `e₀ + e₁` and `e₀ - e₁` are orthogonal. -/
 example : typeDSimpleRoot 2 le_rfl 0 ⬝ᵥ typeDSimpleRoot 2 le_rfl 1 = 0 := by
-  simp [dotProduct, Fin.sum_univ_two, Pi.single_apply]
+  rw [typeDSimpleRoot_dotProduct_typeDSimpleRoot]
+  decide
 
-/-- In type `D₃ = A₃` the simple roots `e₁ - e₂` and `e₁ + e₂` are orthogonal and both pair to
-`-1` with `e₀ - e₁`: the Dynkin diagram is the chain `A₃` with `e₀ - e₁` in the middle. -/
+/-- In type `D₃ = A₃` the fork simple roots `e₁ + e₂` and `e₁ - e₂` (indices `0` and `1`) are
+orthogonal and both pair to `-1` with `e₀ - e₁` (index `2`): the Dynkin diagram is the chain `A₃`
+with `e₀ - e₁` in the middle. -/
 example :
-    typeDSimpleRoot 3 (by norm_num) 1 ⬝ᵥ typeDSimpleRoot 3 (by norm_num) 2 = 0 ∧
-      typeDSimpleRoot 3 (by norm_num) 0 ⬝ᵥ typeDSimpleRoot 3 (by norm_num) 1 = -1 ∧
-      typeDSimpleRoot 3 (by norm_num) 0 ⬝ᵥ typeDSimpleRoot 3 (by norm_num) 2 = -1 := by
-  simp [dotProduct, Fin.sum_univ_three, Pi.single_apply]
+    typeDSimpleRoot 3 (by norm_num) 0 ⬝ᵥ typeDSimpleRoot 3 (by norm_num) 1 = 0 ∧
+      typeDSimpleRoot 3 (by norm_num) 2 ⬝ᵥ typeDSimpleRoot 3 (by norm_num) 1 = -1 ∧
+      typeDSimpleRoot 3 (by norm_num) 2 ⬝ᵥ typeDSimpleRoot 3 (by norm_num) 0 = -1 := by
+  simp only [typeDSimpleRoot_dotProduct_typeDSimpleRoot]
+  decide
 
 end TauCeti.DynkinType

@@ -54,8 +54,8 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableR
 vertices: the kernel of the Laplacian has one dimension for every connected component. -/
 theorem rank_lapMatrix_add_card_connectedComponent :
     (G.lapMatrix ℝ).rank + Fintype.card G.ConnectedComponent = Fintype.card V := by
-  rw [card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix, ← finrank_range_mulVecLin,
-    ← toLin'_apply', LinearMap.finrank_range_add_finrank_ker, Module.finrank_fintype_fun_eq_card]
+  rw [card_connectedComponent_eq_finrank_ker_mulVecLin_lapMatrix, ← finrank_range_mulVecLin,
+    LinearMap.finrank_range_add_finrank_ker, Module.finrank_fintype_fun_eq_card]
 
 /-- The rank of the Laplacian is at most the number of edges. -/
 theorem rank_lapMatrix_le_card_edgeFinset : (G.lapMatrix ℝ).rank ≤ #G.edgeFinset := by
