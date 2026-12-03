@@ -64,6 +64,9 @@ notation on the structure morphism.
 * `PrimeSpectrum.mem_asIdeal_iff_eq_closedPoint`: in a local ring of dimension at most one, a
   nonzero element of the maximal ideal lies in a prime exactly when that prime is the maximal
   ideal;
+* `PrimeSpectrum.isDomain_of_ne_closedPoint`: a local ring of dimension at most one whose spectrum
+  has a point other than the closed point is a domain, so a generator of its maximal ideal is a
+  nonzerodivisor;
 * `AlgebraicGeometry.Scheme.Hom.base_eq_closedPoint_iff_mem_zeroLocus` and
   `AlgebraicGeometry.Scheme.Hom.preimage_closedPoint_eq_zeroLocus`: the special fibre is the zero
   locus of the pullback of a nonzero element of the maximal ideal;
@@ -219,6 +222,16 @@ theorem _root_.PrimeSpectrum.mem_asIdeal_iff_eq_closedPoint (p : PrimeSpectrum R
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ hπ⟩
   have hne : p.asIdeal ≠ ⊥ := fun hbot ↦ hπ0 (Ideal.mem_bot.mp (hbot ▸ h))
   exact PrimeSpectrum.ext (IsLocalRing.eq_maximalIdeal (p.isPrime.isMaximal hne))
+
+/-- A local ring of Krull dimension at most one whose spectrum has a point other than the closed
+point is a domain: that point is a prime ideal that is not maximal, hence the zero ideal. -/
+theorem _root_.PrimeSpectrum.isDomain_of_ne_closedPoint {p : PrimeSpectrum R}
+    (hp : p ≠ closedPoint R) : IsDomain R := by
+  have hbot : p.asIdeal = ⊥ := by
+    by_contra hne
+    exact hp (PrimeSpectrum.ext (IsLocalRing.eq_maximalIdeal (p.isPrime.isMaximal hne)))
+  have : (⊥ : Ideal R).IsPrime := hbot ▸ p.isPrime
+  exact IsDomain.of_bot_isPrime R
 
 variable {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
 
