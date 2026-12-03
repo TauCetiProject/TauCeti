@@ -47,6 +47,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 
 * `Complex.arg_div_eq_sub_arg_iff`: `arg (x / y) = arg x - arg y` exactly when
   `arg x - arg y ∈ (-π, π]`.
+* `Complex.arg_le_arg_iff_of_sub_mem_Ioc`: in this range, the sign of the determinant
+  of the real and imaginary parts detects the order of the arguments.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
   of `2π`.
 * `Complex.arg_div_of_im_pos`: if `0 < x.im` and `0 < y.im`, then `arg (x / y) = arg x - arg y`.
@@ -132,6 +134,19 @@ theorem arg_div_eq_sub_arg_iff {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0) :
     arg (x / y) = arg x - arg y ↔ arg x - arg y ∈ Set.Ioc (-π) π := by
   rw [← arg_coe_angle_toReal_eq_arg, arg_div_coe_angle hx₀ hy₀, ← Real.Angle.coe_sub,
     Real.Angle.toReal_coe_eq_self_iff_mem_Ioc]
+
+/-- When the difference of the arguments is in `(-π, π]`, their order is detected
+by the sign of the determinant of their real and imaginary parts. -/
+theorem arg_le_arg_iff_of_sub_mem_Ioc {x y : ℂ} (hx : x ≠ 0) (hy : y ≠ 0)
+    (h : y.arg - x.arg ∈ Set.Ioc (-π) π) :
+    x.arg ≤ y.arg ↔ 0 ≤ x.re * y.im - x.im * y.re := by
+  have harg : arg (y / x) = y.arg - x.arg := (arg_div_eq_sub_arg_iff hy hx).2 h
+  have hnorm : 0 < normSq x := normSq_pos.mpr hx
+  calc
+    x.arg ≤ y.arg ↔ 0 ≤ (y / x).im := by rw [← sub_nonneg, ← harg, arg_nonneg_iff]
+    _ ↔ 0 ≤ (y.im * x.re - y.re * x.im) / normSq x := by rw [div_im, ← sub_div]
+    _ ↔ 0 ≤ x.re * y.im - x.im * y.re := by
+      rw [le_div_iff₀ hnorm, zero_mul, mul_comm y.im, mul_comm y.re]
 
 /-- The argument of a quotient plus that of the denominator is the argument of the numerator up
 to a multiple of `2π`. -/
