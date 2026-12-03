@@ -42,6 +42,7 @@ private theorem preserves_adjoint_genericMatrix :
     rw [Comodule.toMatrix_endOfPoint]
     ext i j
     rw [Matrix.map_apply, GeneralLinear.genericMatrix_apply, Derivation.adjointCoordinateBialgHom_X]
+    -- The coordinate formula uses the same local adjoint comodule instance.
     rfl
   rw [h, preserves_toMatrix_iff]
   exact Derivation.endOfPoint_adjointComodule_bracket (CommAlgCat.of R H) (toConv (AlgHom.id R H))
@@ -64,7 +65,7 @@ theorem coordinateMap_comp_adjointCoordinateMap :
 
 /-- On points over any coefficient algebra, the underlying linear map is the adjoint comodule
 action. -/
-theorem toLinearMap_pointsEquiv_mapPoints_adjointCoordinateMap (A : CommAlgCat.{v} R)
+theorem toLinearMap_pointsEquiv_mapPointsFunctor_adjointCoordinateMap (A : CommAlgCat.{v} R)
     (g : HopfAlgebra.points (H := H) A) :
     (pointsEquiv b A
         ((adjointCoordinateMap H b).mapPointsFunctor.app A g)).toLinearEquiv.toLinearMap =
@@ -74,11 +75,13 @@ theorem toLinearMap_pointsEquiv_mapPoints_adjointCoordinateMap (A : CommAlgCat.{
     ((adjointCoordinateMap H b).mapPointsFunctor.app A) g
   have ht := coordinateMap_comp_adjointCoordinateMap H b
   rw [ConstantMultiplication.coordinateMap_def] at ht
-  have hq := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp _ _ _ ht A g
+  have hq : CommHopfAlgCat.quotientPointsHom _ _ A q =
+      (_root_.CommHopfAlgCat.ofHom (Derivation.adjointCoordinateBialgHom b)).mapPointsFunctor.app
+        A g :=
+    (CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp _ _ _ ht A g).symm
   apply (LinearMap.toMatrix (b.baseChange A) (b.baseChange A)).injective
   refine (toMatrix_pointsEquiv b A q).trans ?_
-  rw [GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply,
-    show CommHopfAlgCat.quotientPointsHom _ _ A q = _ from hq.symm, Comodule.toMatrix_endOfPoint]
+  rw [GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply, hq, Comodule.toMatrix_endOfPoint]
   rw [_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, _root_.CommHopfAlgCat.hom_ofHom]
   ext i j
   simp only [GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointToGeneralLinear_apply,
@@ -88,13 +91,14 @@ theorem toLinearMap_pointsEquiv_mapPoints_adjointCoordinateMap (A : CommAlgCat.{
 /-- On coefficient algebras in the universe of the point representation, the adjoint morphism
 recovers the existing adjoint Lie automorphism. -/
 @[simp]
-theorem pointsEquiv_mapPoints_adjointCoordinateMap (A : CommAlgCat.{u} R)
+theorem pointsEquiv_mapPointsFunctor_adjointCoordinateMap (A : CommAlgCat.{u} R)
     (g : HopfAlgebra.points (H := H) A) :
     pointsEquiv b A ((adjointCoordinateMap H b).mapPointsFunctor.app A g) =
       Derivation.adjointLieEquiv A g := by
   apply LieEquiv.ext
   intro x
-  have h := LinearMap.congr_fun (toLinearMap_pointsEquiv_mapPoints_adjointCoordinateMap H b A g) x
+  have h := LinearMap.congr_fun
+    (toLinearMap_pointsEquiv_mapPointsFunctor_adjointCoordinateMap H b A g) x
   exact h.trans
     ((Derivation.adjointComodule_endOfPoint_eq_adjointAction A g x).trans
       (Derivation.adjointLieEquiv_apply A g x).symm)

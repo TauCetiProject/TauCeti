@@ -277,6 +277,16 @@ theorem baseChange_repr_tmul_eq_smul_mapRange (b : Basis ι R M) (s : S) (m : M)
   ext i
   simp [Algebra.smul_def, Algebra.commutes]
 
+/-- Changing the coefficient algebra applies the coefficient map to each basis coordinate. -/
+theorem baseChange_repr_map_coeff (b : Basis ι R M) (φ : S →ₐ[R] T) (x : S ⊗[R] M) (i : ι) :
+    (b.baseChange T).repr (TensorProduct.map φ.toLinearMap (LinearMap.id : M →ₗ[R] M) x) i =
+      φ ((b.baseChange S).repr x i) := by
+  refine x.inductionOn ?_ ?_
+  · intro a m
+    simp [Algebra.smul_def]
+  · intro x y hx hy
+    simp [hx, hy]
+
 /-- In a base-changed basis, the coordinate vector of `1 ⊗ₜ m` is the scalar extension of
 `b.repr m` along `algebraMap R S`. -/
 theorem baseChange_repr_one_tmul (b : Basis ι R M) (m : M) :

@@ -11,6 +11,8 @@ public import Mathlib.CategoryTheory.Endomorphism
 public import TauCeti.Algebra.AlgebraicGroup.ConstantMultiplication.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
 public import TauCeti.Algebra.Category.LieAlgCat.Basic
+public import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import Mathlib.Algebra.Lie.NonUnitalNonAssocAlgebra
 
 /-!
@@ -65,43 +67,36 @@ theorem toMatrix_ad_baseChange (i : Fin n) :
 theorem preserves_toMatrix_iff (f : (A ⊗[R] L) →ₗ[A] (A ⊗[R] L)) :
     ConstantMultiplication.Preserves R n (bracketMatrix b)
         (LinearMap.toMatrix (b.baseChange A) (b.baseChange A) f) ↔
-      ∀ x y, f ⁅x, y⁆ = ⁅f x, f y⁆ :=
-  @ConstantMultiplication.preserves_toMatrix_iff R _ n (bracketMatrix b) A _ _
-    (CommutatorRing (A ⊗[R] L)) _ _ (LieAlgebra.isScalarTower A (A ⊗[R] L))
-    (LieAlgebra.smulCommClass A (A ⊗[R] L)) (b.baseChange A) (toMatrix_ad_baseChange b A) f
-
-private def matrixLinearEquiv :
-    Matrix.GeneralLinearGroup (Fin n) A ≃* ((A ⊗[R] L) ≃ₗ[A] (A ⊗[R] L)) :=
-  (Matrix.GeneralLinearGroup.toLin' (b.baseChange A)).trans
-    (LinearMap.GeneralLinearGroup.generalLinearEquiv A _)
-
-private theorem toMatrix_matrixLinearEquiv (g : Matrix.GeneralLinearGroup (Fin n) A) :
-    LinearMap.toMatrix (b.baseChange A) (b.baseChange A)
-      (matrixLinearEquiv b A g).toLinearMap = g.val := by
-  rw [← LinearMap.toMatrix_toLin (b.baseChange A) (b.baseChange A) g.val]
-  congr 1
+      ∀ x y, f ⁅x, y⁆ = ⁅f x, f y⁆ := by
+  -- In the commutator ring the multiplication being preserved is the Lie bracket.
+  exact ConstantMultiplication.preserves_toMatrix_iff (B := CommutatorRing (A ⊗[R] L))
+    (tower := LieAlgebra.isScalarTower A (A ⊗[R] L)) (comm := LieAlgebra.smulCommClass A _)
+    R n (bracketMatrix b) (b.baseChange A) (toMatrix_ad_baseChange b A) f
 
 private theorem mem_iff (g : Matrix.GeneralLinearGroup (Fin n) A) :
     g ∈ GeneralLinear.hopfIdealPointsSubgroup n
         (ConstantMultiplication.definingHopfIdeal R n (bracketMatrix b)) A ↔
-    ∀ x y, matrixLinearEquiv b A g ⁅x, y⁆ =
-      ⁅matrixLinearEquiv b A g x, matrixLinearEquiv b A g y⁆ := by
+    ∀ x y, matrixLinearEquivOfBasis (b.baseChange A) g ⁅x, y⁆ =
+      ⁅matrixLinearEquivOfBasis (b.baseChange A) g x,
+        matrixLinearEquivOfBasis (b.baseChange A) g y⁆ := by
   rw [ConstantMultiplication.mem_hopfIdealPointsSubgroup_iff]
-  have h := preserves_toMatrix_iff b A (matrixLinearEquiv b A g).toLinearMap
-  rw [toMatrix_matrixLinearEquiv] at h
+  have h := preserves_toMatrix_iff b A (matrixLinearEquivOfBasis (b.baseChange A) g).toLinearMap
+  rw [toMatrix_matrixLinearEquivOfBasis] at h
   exact h
 
 private def subgroupEquiv :
     GeneralLinear.hopfIdealPointsSubgroup n
       (ConstantMultiplication.definingHopfIdeal R n (bracketMatrix b)) A ≃
       ((A ⊗[R] L) ≃ₗ⁅A⁆ (A ⊗[R] L)) where
-  toFun g := { matrixLinearEquiv b A g.val with map_lie' := (mem_iff b A g.val).mp g.property _ _ }
-  invFun e := ⟨(matrixLinearEquiv b A).symm e.toLinearEquiv, by
+  toFun g := { matrixLinearEquivOfBasis (b.baseChange A) g.val with
+    map_lie' := (mem_iff b A g.val).mp g.property _ _ }
+  invFun e := ⟨(matrixLinearEquivOfBasis (b.baseChange A)).symm e.toLinearEquiv, by
     rw [mem_iff, MulEquiv.apply_symm_apply]
     exact fun x y => e.map_lie x y⟩
-  left_inv g := Subtype.ext ((matrixLinearEquiv b A).symm_apply_apply g.val)
+  left_inv g := Subtype.ext ((matrixLinearEquivOfBasis (b.baseChange A)).symm_apply_apply g.val)
   right_inv e := LieEquiv.ext fun x =>
-    DFunLike.congr_fun ((matrixLinearEquiv b A).apply_symm_apply e.toLinearEquiv) x
+    DFunLike.congr_fun
+      ((matrixLinearEquivOfBasis (b.baseChange A)).apply_symm_apply e.toLinearEquiv) x
 
 /-- Coordinate Hopf algebra of the subgroup of the general linear group preserving the bracket. -/
 abbrev coordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
@@ -114,25 +109,40 @@ def pointsEquiv (S : CommAlgCat.{w} R) :
   (GeneralLinear.hopfIdealPointsSubgroupMulEquiv n _ S).toEquiv.trans (subgroupEquiv b S)
 
 /-- The matrix of the associated Lie automorphism is the ambient general-linear point. -/
-theorem toMatrix_pointsEquiv (S : CommAlgCat.{w} R)
+@[simp] theorem toMatrix_pointsEquiv (S : CommAlgCat.{w} R)
     (q : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) S) :
     LinearMap.toMatrix (b.baseChange S) (b.baseChange S)
         (pointsEquiv b S q).toLinearEquiv.toLinearMap =
       (GeneralLinear.hopfIdealPointsSubgroupMulEquiv n _ S q).val.val :=
-  toMatrix_matrixLinearEquiv b S _
+  toMatrix_matrixLinearEquivOfBasis (b.baseChange S) _
 
-private theorem pointsEquiv_apply (S : CommAlgCat.{w} R)
+/-- The ambient matrix of the point corresponding to a Lie automorphism is its basis matrix. -/
+@[simp] theorem coe_pointsEquiv_symm (S : CommAlgCat.{w} R)
+    (e : (S ⊗[R] L) ≃ₗ⁅S⁆ (S ⊗[R] L)) :
+    (GeneralLinear.hopfIdealPointsSubgroupMulEquiv n _ S ((pointsEquiv b S).symm e)).val.val =
+      LinearMap.toMatrix (b.baseChange S) (b.baseChange S) e.toLinearEquiv.toLinearMap := by
+  rw [← toMatrix_pointsEquiv, Equiv.apply_symm_apply]
+
+/-- Evaluation of the point automorphism uses its ambient matrix in the scalar-extended basis. -/
+theorem pointsEquiv_apply (S : CommAlgCat.{w} R)
     (q : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) S) (x : S ⊗[R] L) :
     pointsEquiv b S q x =
-      matrixLinearEquiv b S (GeneralLinear.hopfIdealPointsSubgroupMulEquiv n _ S q).val x :=
+      matrixLinearEquivOfBasis (b.baseChange S)
+        (GeneralLinear.hopfIdealPointsSubgroupMulEquiv n _ S q).val x := by
   rfl
 
 /-- Multiplication of points corresponds to composition of Lie automorphisms. -/
-theorem pointsEquiv_mul (S : CommAlgCat.{w} R)
+theorem pointsEquiv_mul_apply (S : CommAlgCat.{w} R)
     (q p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) S) (x : S ⊗[R] L) :
     pointsEquiv b S (q * p) x = pointsEquiv b S q (pointsEquiv b S p x) := by
   rw [pointsEquiv_apply b S (q * p) x, pointsEquiv_apply b S q _, pointsEquiv_apply b S p x]
   rw [map_mul, Subgroup.coe_mul, map_mul, mul_apply_eq_comp]
+
+/-- Multiplication of points composes their associated Lie automorphisms. -/
+theorem pointsEquiv_mul (S : CommAlgCat.{w} R)
+    (q p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) S) :
+    pointsEquiv b S (q * p) = (pointsEquiv b S p).trans (pointsEquiv b S q) :=
+  LieEquiv.ext (pointsEquiv_mul_apply b S q p)
 
 private theorem toMatrix_pointsEquiv_mapPoints {S T : CommAlgCat.{w} R} (φ : S ⟶ T)
     (q : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) S) :
@@ -146,19 +156,6 @@ private theorem toMatrix_pointsEquiv_mapPoints {S T : CommAlgCat.{w} R} (φ : S 
   ext i j
   exact Matrix.GeneralLinearGroup.map_apply _ i j _
 
-private abbrev changeScalars {S T : CommAlgCat.{w} R} (φ : S ⟶ T) :=
-  LieAlgebra.ExtendScalars.map φ.hom (LieHom.id : L →ₗ⁅R⁆ L)
-
-private theorem repr_changeScalars {S T : CommAlgCat.{w} R} (φ : S ⟶ T)
-    (x : S ⊗[R] L) (i : Fin n) :
-    (b.baseChange T).repr (changeScalars (L := L) φ x) i =
-      φ ((b.baseChange S).repr x i) := by
-  refine x.inductionOn ?_ ?_
-  · intro a z
-    simp [changeScalars, Algebra.smul_def]
-  · intro y z hy hz
-    simp [hy, hz]
-
 /-- Coefficient change intertwines the two Lie automorphisms on every tensor. -/
 theorem pointsEquiv_mapPoints {S T : CommAlgCat.{w} R} (φ : S ⟶ T)
     (q : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) S) (x : S ⊗[R] L) :
@@ -171,11 +168,15 @@ theorem pointsEquiv_mapPoints {S T : CommAlgCat.{w} R} (φ : S ⟶ T)
     (pointsEquiv b S q).toLinearEquiv.toLinearMap x) i
   have h₂ := congrFun (LinearMap.toMatrix_mulVec_repr (b.baseChange T) (b.baseChange T)
     (pointsEquiv b T (HopfAlgebra.mapPoints φ q)).toLinearEquiv.toLinearMap
-      (changeScalars (L := L) φ x)) i
+      (LieAlgebra.ExtendScalars.map φ.hom (LieHom.id : L →ₗ⁅R⁆ L) x)) i
   rw [toMatrix_pointsEquiv_mapPoints] at h₂
-  simp only [LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv] at h₁ h₂
-  rw [repr_changeScalars, ← h₁, ← h₂]
-  simp [Matrix.mulVec, dotProduct, repr_changeScalars]
+  simp only [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv] at h₁ h₂
+  have hr (z : S ⊗[R] L) (j : Fin n) :
+      (b.baseChange T).repr (LieAlgebra.ExtendScalars.map φ.hom (LieHom.id : L →ₗ⁅R⁆ L) z) j =
+        φ ((b.baseChange S).repr z j) :=
+    b.baseChange_repr_map_coeff φ.hom z j
+  rw [hr, ← h₁, ← h₂]
+  simp [Matrix.mulVec, dotProduct, hr]
 
 /-- A group isomorphism to automorphisms of the Lie algebra object. -/
 def pointsMulEquiv (S : CommAlgCat.{w} R) :
@@ -186,25 +187,26 @@ def pointsMulEquiv (S : CommAlgCat.{w} R) :
   left_inv q := by simp
   right_inv e := by
     apply CategoryTheory.Aut.ext
-    change ((pointsEquiv b S) ((pointsEquiv b S).symm e.asIso.toLieEquiv)).toLieAlgCatIso = _
+    dsimp only
     rw [Equiv.apply_symm_apply]
     exact CategoryTheory.Iso.toLieEquiv_toLieAlgCatIso e.asIso
   map_mul' q p := by
     apply CategoryTheory.Aut.ext
-    apply CategoryTheory.Iso.ext
-    apply LieAlgCat.hom_ext
-    apply LieHom.ext
-    intro x
-    simpa only [Aut.mul_asIso, Iso.trans_hom, LieAlgCat.hom_comp, LieEquiv.toLieAlgCatIso_hom_hom,
-      LieHom.comp_apply, LieEquiv.coe_toLieHom] using pointsEquiv_mul b S q p x
+    rw [pointsEquiv_mul, Aut.mul_asIso]
+    exact LieEquiv.toLieAlgCatIso_trans _ _
+
+/-- The categorical isomorphism of a point is the one induced by its Lie equivalence. -/
+@[simp] theorem pointsMulEquiv_apply_asIso (S : CommAlgCat.{w} R)
+    (q : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) S) :
+    (pointsMulEquiv b S q).asIso = (pointsEquiv b S q).toLieAlgCatIso := by
+  rfl
 
 /-- Forgetting the categorical packaging recovers the Lie equivalence on points. -/
 @[simp]
 theorem pointsMulEquiv_toLieEquiv (S : CommAlgCat.{w} R)
     (q : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) S) :
     (pointsMulEquiv b S q).asIso.toLieEquiv = pointsEquiv b S q := by
-  change (pointsEquiv b S q).toLieAlgCatIso.toLieEquiv = _
-  exact LieEquiv.toLieAlgCatIso_toLieEquiv _
+  rw [pointsMulEquiv_apply_asIso, LieEquiv.toLieAlgCatIso_toLieEquiv]
 
 end
 

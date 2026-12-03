@@ -117,6 +117,27 @@ noncomputable abbrev matrixLinearEquiv {R : Type*} [CommSemiring R] {n : Type*} 
     [DecidableEq n] : Matrix.GeneralLinearGroup n R ≃* ((n → R) ≃ₗ[R] (n → R)) :=
   matrixGeneralLinearEquiv.trans (LinearMap.GeneralLinearGroup.generalLinearEquiv R (n → R))
 
+/-- A finite basis identifies invertible matrices with linear automorphisms of its module. -/
+noncomputable def matrixLinearEquivOfBasis {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M) :
+    Matrix.GeneralLinearGroup ι R ≃* (M ≃ₗ[R] M) :=
+  (Units.mapEquiv (Matrix.toLinAlgEquiv b).toMulEquiv).trans
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
+
+/-- The linear automorphism defined by an invertible matrix acts by its basis linear map. -/
+@[simp] theorem matrixLinearEquivOfBasis_apply {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M)
+    (g : Matrix.GeneralLinearGroup ι R) (x : M) :
+    matrixLinearEquivOfBasis b g x = Matrix.toLin b b g.val x := by
+  rfl
+
+/-- Reading this linear automorphism in the same basis recovers the original matrix. -/
+@[simp] theorem toMatrix_matrixLinearEquivOfBasis {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M)
+    (g : Matrix.GeneralLinearGroup ι R) :
+    LinearMap.toMatrix b b (matrixLinearEquivOfBasis b g).toLinearMap = g.val := by
+  exact LinearMap.toMatrix_toLin b b g.val
+
 end TauCeti
 
 namespace Module.Basis

@@ -322,8 +322,8 @@ represents in `b`. -/
 section Basis
 
 variable {S : Type v} [CommRing S] [Algebra R S]
-variable {B : Type w} [NonUnitalNonAssocSemiring B] [Module S B] [IsScalarTower S B B]
-  [SMulCommClass S B B]
+variable {B : Type w} [NonUnitalNonAssocSemiring B] [Module S B] [tower : IsScalarTower S B B]
+  [comm : SMulCommClass S B B]
 
 /-- If the structure matrices of a basis `b` are the `C k`, then the image structure matrix at
 `k` of the matrix of a linear endomorphism `f` is the matrix of left multiplication by
