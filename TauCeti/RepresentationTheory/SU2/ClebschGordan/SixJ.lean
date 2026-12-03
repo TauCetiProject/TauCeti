@@ -144,7 +144,7 @@ theorem recouplingCoefficient_def (d₁ d₂ d₃ d₁₂ d₂₃ D I : ℕ) :
   (rfl)
 
 /-- **Selection rule**: the 6-j symbol vanishes unless its four triples are admissible. -/
-theorem sixJ_eq_zero_of_not {a b c d e f : ℕ}
+theorem sixJ_eq_zero_of_not_isTriad {a b c d e f : ℕ}
     (h : ¬(IsTriad a b c ∧ IsTriad a e f ∧ IsTriad d b f ∧ IsTriad d e c)) :
     sixJ a b c d e f = 0 :=
   ite_eq_right h
@@ -217,11 +217,8 @@ private theorem sum_sixJTerm_eq_sum_racahSummand (a b c d e f : ℕ) :
 /-- **Exchange of two columns** [Edmonds, (6.2.4)]; DLMF 34.5.8:
 `{j₁ j₂ j₃; l₁ l₂ l₃} = {j₂ j₁ j₃; l₂ l₁ l₃}`. -/
 theorem sixJ_swap_columns (a b c d e f : ℕ) : sixJ a b c d e f = sixJ b a c e d f := by
-  rw [sixJ_def, sixJ_def, sum_sixJTerm_eq_sum_racahSummand, sum_sixJTerm_eq_sum_racahSummand,
-    show b + a + c + e + d + f = a + b + c + d + e + f by ring, show b + a + c = a + b + c by ring,
-    show b + d + f = d + b + f by ring, show e + a + f = a + e + f by ring,
-    show e + d + c = d + e + c by ring, show b + a + e + d = a + b + d + e by ring,
-    show a + c + d + f = c + a + f + d by ring, show c + b + f + e = b + c + e + f by ring]
+  rw [sixJ_def, sixJ_def, sum_sixJTerm_eq_sum_racahSummand, sum_sixJTerm_eq_sum_racahSummand]
+  simp only [add_comm, add_left_comm, add_assoc]
   refine if_congr ?_ ?_ rfl
   · rw [isTriad_comm b a, isTriad_comm b d, isTriad_comm e a, isTriad_comm e d]
     tauto
@@ -233,31 +230,38 @@ theorem sixJ_swap_columns (a b c d e f : ℕ) : sixJ a b c d e f = sixJ b a c e 
 /-- **Cyclic permutation of the columns** [Edmonds, (6.2.4)]:
 `{j₁ j₂ j₃; l₁ l₂ l₃} = {j₂ j₃ j₁; l₂ l₃ l₁}`. -/
 theorem sixJ_cycle_columns (a b c d e f : ℕ) : sixJ a b c d e f = sixJ b c a e f d := by
-  rw [sixJ_def, sixJ_def, sum_sixJTerm_eq_sum_racahSummand, sum_sixJTerm_eq_sum_racahSummand,
-    show b + c + a + e + f + d = a + b + c + d + e + f by ring, show b + c + a = a + b + c by ring,
-    show b + f + d = d + b + f by ring, show e + c + d = d + e + c by ring,
-    show e + f + a = a + e + f by ring]
+  rw [sixJ_def, sixJ_def, sum_sixJTerm_eq_sum_racahSummand, sum_sixJTerm_eq_sum_racahSummand]
+  simp only [add_comm, add_left_comm, add_assoc]
   refine if_congr ?_ ?_ rfl
   · rw [← isTriad_rotate a b c, ← isTriad_rotate d b f, ← isTriad_rotate d e c,
       ← isTriad_rotate a e f]
     tauto
   · rw [← triangleCoefficient_rotate a b c, ← triangleCoefficient_rotate d b f,
       ← triangleCoefficient_rotate d e c, ← triangleCoefficient_rotate a e f]
-    simp only [racahSummand_cycle]
+    conv_rhs => arg 2; arg 2; ext z; rw [racahSummand_cycle]
     ring
 
 /-- **Interchange of upper and lower entries in two columns** [Edmonds, (6.2.5)]; DLMF 34.5.8:
 `{j₁ j₂ j₃; l₁ l₂ l₃} = {l₁ l₂ j₃; j₁ j₂ l₃}`. -/
 theorem sixJ_swap_rows (a b c d e f : ℕ) : sixJ a b c d e f = sixJ d e c a b f := by
-  rw [sixJ_def, sixJ_def, sum_sixJTerm_eq_sum_racahSummand, sum_sixJTerm_eq_sum_racahSummand,
-    show d + e + c + a + b + f = a + b + c + d + e + f by ring,
-    show d + e + a + b = a + b + d + e by ring, show e + c + b + f = b + c + e + f by ring,
-    show c + d + f + a = c + a + f + d by ring]
+  rw [sixJ_def, sixJ_def, sum_sixJTerm_eq_sum_racahSummand, sum_sixJTerm_eq_sum_racahSummand]
+  simp only [add_comm, add_left_comm, add_assoc]
   refine if_congr (by tauto) ?_ rfl
   simp only [racahSummand_reverse]
   ring
 
 /-! ### A vanishing entry -/
+
+/-- With a zero entry, the lower and upper bounds force Racah's sum to have a single term. -/
+private theorem sum_sixJTerm_zero (a b c : ℕ) :
+    ∑ z ∈ range ((a + b + 0 + c) / 2 + 1), sixJTerm a b c 0 c b z =
+      sixJTerm a b c 0 c b ((a + b + c) / 2) := by
+  apply sum_eq_single
+  · intro z _ hne
+    rw [sixJTerm_def]
+    exact ite_eq_right (by omega)
+  · intro hz
+    exact absurd (mem_range.2 (by omega)) hz
 
 /-- **A vanishing entry** [Edmonds, (6.3.2)]; DLMF 34.5.1:
 `{j₁ j₂ j₃; 0 j₃ j₂} = (-1)^{j₁ + j₂ + j₃} / √((2j₂ + 1)(2j₃ + 1))` for an admissible triple
@@ -269,24 +273,28 @@ theorem sixJ_zero {a b c : ℕ} (h : IsTriad a b c) :
     rw [Nat.even_iff] at h₄
     exact ⟨(b + c - a) / 2, (a + c - b) / 2, (a + b - c) / 2, by omega, by omega, by omega⟩
   have hs : (y + w + (x + w) + (x + y)) / 2 = x + y + w := by omega
+  -- Evaluate the sole summand in the triangle-difference coordinates.
+  have ht : sixJTerm (y + w) (x + w) (x + y) 0 (x + y) (x + w) (x + y + w) =
+      (-1) ^ (x + y + w) * ((x + y + w + 1).factorial : ℝ) /
+        ((y.factorial * w.factorial * x.factorial : ℕ) : ℝ) := by
+    rw [sixJTerm_def, ite_eq_left (by omega)]
+    calc
+      _ = (-1) ^ (x + y + w) * ((x + y + w + 1).factorial : ℝ) /
+          ((Nat.factorial 0 * Nat.factorial 0 * y.factorial * w.factorial *
+            Nat.factorial 0 * x.factorial * Nat.factorial 0 : ℕ) : ℝ) := by
+        congr 9 <;> omega
+      _ = _ := by simp only [Nat.factorial_zero, one_mul, mul_one]
+  -- The two equal triangle coefficients cancel the factorials of that summand.
   rw [sixJ_def, ite_eq_left ⟨h, by simp only [isTriad_iff, Nat.even_iff]; omega,
     isTriad_zero_left.2 rfl, isTriad_zero_left.2 rfl⟩, triangleCoefficient_zero_left,
-    triangleCoefficient_zero_left, show triangleCoefficient (y + w) (x + y) (x + w) =
-      triangleCoefficient (y + w) (x + w) (x + y) by
-      rw [triangleCoefficient_rotate, triangleCoefficient_comm, ← triangleCoefficient_rotate],
-    sum_eq_single (x + y + w) (fun z _ hz ↦ by rw [sixJTerm_def]; exact ite_eq_right (by omega))
-      (fun hz ↦ absurd (mem_range.2 (by omega)) hz), sixJTerm_def, ite_eq_left (by omega), hs,
-    ← sq, sq_triangleCoefficient, hs, show (y + w + (x + w) - (x + y)) / 2 = w by omega,
-    show (y + w + (x + y) - (x + w)) / 2 = y by omega,
-    show (x + w + (x + y) - (y + w)) / 2 = x by omega, Nat.sub_self,
-    show (y + w + (x + y) + (x + w)) / 2 = x + y + w by omega,
-    show (0 + (x + w) + (x + w)) / 2 = x + w by omega,
-    show (0 + (x + y) + (x + y)) / 2 = x + y by omega,
-    show (y + w + (x + w) + 0 + (x + y)) / 2 = x + y + w by omega,
-    show (x + w + (x + y) + (x + y) + (x + w)) / 2 = x + y + w + x by omega,
-    show (x + y + (y + w) + (x + w) + 0) / 2 = x + y + w by omega,
-    show x + y + w - (x + w) = y by omega, show x + y + w - (x + y) = w by omega,
-    Nat.sub_self, Nat.add_sub_cancel_left, Nat.factorial_zero, Real.sqrt_mul (by positivity)]
+    triangleCoefficient_zero_left, triangleCoefficient_swap_right (y + w) (x + y),
+    sum_sixJTerm_zero, hs, ht]
+  have hsq : triangleCoefficient (y + w) (x + w) (x + y) ^ 2 =
+      ((w.factorial * y.factorial * x.factorial : ℕ) : ℝ) /
+        ((x + y + w + 1).factorial : ℝ) := by
+    rw [sq_triangleCoefficient]
+    congr 5 <;> omega
+  rw [← sq, hsq, Real.sqrt_mul (by positivity)]
   push_cast
   field_simp
 

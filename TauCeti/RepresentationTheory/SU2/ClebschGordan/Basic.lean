@@ -210,6 +210,11 @@ theorem triangleCoefficient_rotate (d₁ d₂ d₃ : ℕ) :
     Nat.add_comm (d₂ + d₃) d₁, ← Nat.add_assoc]
   ac_rfl
 
+/-- The triangle coefficient is symmetric in its last two spins. -/
+theorem triangleCoefficient_swap_right (d₁ d₂ d₃ : ℕ) :
+    triangleCoefficient d₁ d₂ d₃ = triangleCoefficient d₁ d₃ d₂ := by
+  rw [triangleCoefficient_rotate, triangleCoefficient_comm, ← triangleCoefficient_rotate]
+
 /-- The triangle coefficient `Δ(0 j j) = 1 / √(2j + 1)`. -/
 theorem triangleCoefficient_zero_left (d : ℕ) :
     triangleCoefficient 0 d d = (Real.sqrt (d + 1))⁻¹ := by
