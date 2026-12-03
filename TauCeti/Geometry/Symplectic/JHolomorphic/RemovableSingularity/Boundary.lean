@@ -67,6 +67,8 @@ In the namespace `TauCeti.SymplecticForm`:
   the Cauchy–Riemann equation on the half-disc, with an exponent `p > 2`.
 * `exists_contDiffOn_update_inter_of_finite_energy`: the filling is a `C^ℓ` solution of the
   Cauchy–Riemann equation on the half-disc, up to the boundary and at the puncture.
+* `contDiffOn_setOf_im_nonneg_of_finite_energy`: a finite-energy solution on the whole closed
+  upper half-plane is `C^ℓ` up to the real axis.
 
 ## References
 
@@ -306,5 +308,44 @@ theorem exists_contDiffOn_update_inter_of_finite_energy {ℓ : ℕ∞} (hℓ : 2
     exact hCR z ⟨hz.1.1, hz.1.2, hz.2⟩
   · simpa only [inter_comm H] using
       subset_closure_inter_setOf_im_nonneg_diff_singleton isOpen_ball x₀
+
+/-- **Regularity up to the real axis.** A finite-energy solution of `∂ₜu = J(u) ∂ₛu` on the whole
+closed upper half-plane, with the boundary conditions of
+`TauCeti.SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy`, is of class `C^ℓ` up to
+the real axis: at a point `x`, the boundary removal theorem at the point of the axis below `x`,
+which is not a singularity, makes `u` itself `C^ℓ` on a half-disc containing `x`. -/
+theorem contDiffOn_setOf_im_nonneg_of_finite_energy {ℓ : ℕ∞} (hℓ : 2 ≤ ℓ)
+    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) (hc : 0 < c)
+    (hW : IsOpen W) (hJ : ContDiffOn ℝ ℓ J W) (hK : IsCompact K) (hKW : K ⊆ W)
+    (hJsq : ∀ x ∈ K, ∀ v, J x (J x v) = -v)
+    (hJL : ∀ p ∈ (L : Set V) ∩ W, ∀ v ∈ L, ∀ w ∈ L, ⟪v, J p w⟫ = 0)
+    (hJLperp : ∀ p ∈ (L : Set V) ∩ W, ∀ v ∈ Lᗮ, ∀ w ∈ Lᗮ, ⟪v, J p w⟫ = 0)
+    (hLω : ∀ v ∈ L, ∀ w ∈ L, ω v w = 0)
+    (hu : ContDiffOn ℝ 3 u {z | 0 ≤ z.im})
+    (hCR : ∀ z ∈ {z : ℂ | 0 ≤ z.im},
+      fderivWithin ℝ u {z | 0 ≤ z.im} z I = J (u z) (fderivWithin ℝ u {z | 0 ≤ z.im} z 1))
+    (huL : ∀ z : ℂ, z.im = 0 → u z ∈ L) (huK : MapsTo u {z | 0 ≤ z.im} K)
+    (htame : ∀ z ∈ {z : ℂ | 0 ≤ z.im}, ∀ v : V, c * ‖v‖ ^ 2 ≤ ω v (J (u z) v))
+    (henergy : IntegrableOn (fun z ↦ ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2)
+      {z | 0 ≤ z.im}) :
+    ContDiffOn ℝ ℓ u {z | 0 ≤ z.im} := by
+  set H : Set ℂ := {z | 0 ≤ z.im}
+  refine contDiffOn_of_locally_contDiffOn fun x (hx : 0 ≤ x.im) ↦
+    ⟨ball (x.re : ℂ) (x.im + 1), isOpen_ball, ?_, ?_⟩
+  · rw [mem_ball, dist_of_re_eq (by simp)]
+    simp [abs_of_nonneg hx]
+  have hx₀ : ((x.re : ℂ)) ∈ H := by simp [H]
+  obtain ⟨q, -, hlim, -, hf, -⟩ := ω.exists_contDiffOn_update_inter_of_finite_energy
+    (R := x.im + 1) hℓ hg hc (by linarith) hW hJ hK hKW hJsq hJL hJLperp hLω
+    (Complex.ofReal_im x.re) (hu.mono inter_subset_left) (fun z hz ↦ hCR z hz.1)
+    (fun z _ hz ↦ huL z hz) (huK.mono_left inter_subset_left) (fun z hz ↦ htame z hz.1)
+    (henergy.mono_set inter_subset_left)
+  -- The limit at the point of the axis is the value of `u` there, since `u` is continuous.
+  have : (𝓝[H \ {(x.re : ℂ)}] (x.re : ℂ)).NeBot := mem_closure_iff_nhdsWithin_neBot.1 <| by
+    simpa using subset_closure_inter_setOf_im_nonneg_diff_singleton isOpen_univ (x.re : ℂ)
+      ⟨mem_univ _, hx₀⟩
+  have hq : q = u x.re :=
+    tendsto_nhds_unique hlim ((hu.continuousOn.continuousWithinAt hx₀).mono sdiff_subset).tendsto
+  simpa [hq] using hf
 
 end TauCeti.SymplecticForm

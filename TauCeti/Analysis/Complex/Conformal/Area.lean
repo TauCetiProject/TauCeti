@@ -413,14 +413,24 @@ theorem integrableOn_norm_fderiv_comp_inv_apply_one_sq [CompleteSpace E] {u : �
 
 /-! ### The coordinate `-z⁻¹` on the closed upper half-plane -/
 
-/-- The map `w ↦ -w⁻¹` sends the punctured half-disc `{0 ≤ im w} ∩ B(0, R⁻¹) \ {0}` into the part
-`{0 ≤ im z} ∩ {‖z‖ > R}` of the closed upper half-plane outside the disc of radius `R`. -/
-theorem mapsTo_neg_inv_inter_ball_diff_singleton (R : ℝ) :
-    MapsTo (fun w : ℂ ↦ -w⁻¹) ({z | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0}))
-      ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ) := fun w hw ↦
-  ⟨im_neg_inv_nonneg.2 hw.1, by
-    simpa [mem_compl_iff, mem_closedBall_zero_iff, norm_neg] using
-      mapsTo_inv_ball_diff_singleton_compl_closedBall (𝕜 := ℂ) R hw.2⟩
+/-- If `u` is `C^n` on the part `{0 ≤ im z} ∩ {‖z‖ > R}` of the closed upper half-plane outside the
+disc of radius `R`, then `w ↦ u (-w⁻¹)` is `C^n` on the punctured half-disc
+`{0 ≤ im w} ∩ B(0, R⁻¹) \ {0}`. -/
+theorem _root_.ContDiffOn.comp_neg_inv_inter_ball_diff_singleton {u : ℂ → E} {R : ℝ}
+    {n : WithTop ℕ∞} (hu : ContDiffOn ℝ n u ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ)) :
+    ContDiffOn ℝ n (fun w ↦ u (-w⁻¹)) ({z | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0})) :=
+  hu.comp ((contDiffOn_inv ℝ).neg.mono fun w (hw : w ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0})) ↦
+    hw.2.2) (mapsTo_neg_inv_inter_ball_diff_singleton R)
+
+/-- If `u` is differentiable on the part `{0 ≤ im z} ∩ {‖z‖ > R}` of the closed upper half-plane
+outside the disc of radius `R`, then it is differentiable within the closed upper half-plane at
+`-w⁻¹` for every `w` in the punctured half-disc `{0 ≤ im w} ∩ B(0, R⁻¹) \ {0}`. -/
+theorem _root_.DifferentiableOn.differentiableWithinAt_neg_inv {u : ℂ → E} {R : ℝ}
+    (hu : DifferentiableOn ℝ u ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ)) {w : ℂ}
+    (hw : w ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0})) :
+    DifferentiableWithinAt ℝ u {z | 0 ≤ z.im} (-w⁻¹) :=
+  have hw' := mapsTo_neg_inv_inter_ball_diff_singleton R hw
+  (differentiableWithinAt_inter (isClosed_closedBall.isOpen_compl.mem_nhds hw'.2)).1 (hu _ hw')
 
 /-- **The energy near the end of a half-plane is the energy of the map read in the coordinate
 `w = -z⁻¹` near zero**, up to a constant. For a `C¹` solution of
@@ -463,17 +473,14 @@ theorem integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq {u : ℂ → E}
       (fun a _ b _ h ↦ inv_injective (neg_injective h)) _).1 (hfull.mono_set hDS.image_subset)
   -- The derivative of the inverted map is that of `u` precomposed with multiplication by
   -- `(w ^ 2)⁻¹`.
-  have hv : ContDiffOn ℝ 1 (fun w ↦ u (-w⁻¹)) D :=
-    hu.comp ((contDiffOn_inv ℝ).neg.mono fun w (hw : w ∈ D) ↦ hw.2.2) hDS
+  have hv : ContDiffOn ℝ 1 (fun w ↦ u (-w⁻¹)) D := hu.comp_neg_inv_inter_ball_diff_singleton
   have hD1 : IntegrableOn (fun w ↦ ‖fderivWithin ℝ (fun w ↦ u (-w⁻¹)) H w 1‖ ^ 2) D := by
     refine himage.mono' ((((continuousOn_fderivWithin_setOfPred_le_im_inter
       (isOpen_ball.sdiff isClosed_singleton) hv (by norm_num)).clm_apply
         continuousOn_const).norm.pow 2).aestronglyMeasurable hDm)
       (ae_restrict_of_forall_mem hDm fun w hw ↦ ?_)
-    have hdu : DifferentiableWithinAt ℝ u H (-w⁻¹) :=
-      (differentiableWithinAt_inter (isClosed_closedBall.isOpen_compl.mem_nhds (hDS hw).2)).1
-        ((hu.differentiableOn (by norm_num)) _ (hDS hw))
-    rw [norm_pow, norm_norm, fderivWithin_comp_neg_inv_apply hw.2.2 hdu
+    rw [norm_pow, norm_norm, fderivWithin_comp_neg_inv_apply hw.2.2
+      ((hu.differentiableOn (by norm_num)).differentiableWithinAt_neg_inv hw)
       (fun _ hz ↦ im_neg_inv_nonneg.2 hz) (uniqueDiffOn_setOfPred_le_im 0 w hw.1), mul_one,
       (hderiv w hw.2.2).deriv, smul_eq_mul, ← mul_pow]
     refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2

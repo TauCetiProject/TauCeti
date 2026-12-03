@@ -52,7 +52,8 @@ the Cayley transform and sent at `1` to its limit at infinity, is of class `C^�
 (`TauCeti.SymplecticForm.exists_contDiffOn_closedBall_update_of_finite_energy`). Near `1` the
 Cayley transform followed by `z ↦ -z⁻¹` is `ζ ↦ I (1 - ζ) / (1 + ζ)`, which sends `1` to `0`, so
 there the map is the filled end of the theorem above; away from `1` it is `u` itself, which is
-`C^ℓ` up to the real axis by the removal theorem at points of the axis that are not punctures.
+`C^ℓ` up to the real axis by the removal theorem at points of the axis that are not punctures
+(`TauCeti.SymplecticForm.contDiffOn_setOf_im_nonneg_of_finite_energy`).
 
 ## Main results
 
@@ -117,15 +118,13 @@ theorem contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy_inter
         ({z | 0 ≤ z.im} ∩ ball 0 R⁻¹) := by
   have hDS := mapsTo_neg_inv_inter_ball_diff_singleton R
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hJ
-  refine ⟨hu.comp ((contDiffOn_inv ℝ).neg.mono
-    fun w (hw : w ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0})) ↦ hw.2.2) hDS, fun w hw ↦ ?_,
+  refine ⟨hu.comp_neg_inv_inter_ball_diff_singleton, fun w hw ↦ ?_,
     fun w hw hw0 ↦ ?_, huK.comp hDS, fun w hw ↦ htame _ (hDS hw),
     integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq (hu.of_le (by norm_num)) hCR
       (fun z hz ↦ hM _ (huK hz)) henergy⟩
-  · have hdu : DifferentiableWithinAt ℝ u {z | 0 ≤ z.im} (-w⁻¹) :=
-      (differentiableWithinAt_inter (isClosed_closedBall.isOpen_compl.mem_nhds (hDS hw).2)).1
-        ((hu.differentiableOn (by norm_num)) _ (hDS hw))
-    exact fderivWithin_comp_neg_inv_apply_I_eq hw.2.2 hdu (fun _ hz ↦ im_neg_inv_nonneg.2 hz)
+  · exact fderivWithin_comp_neg_inv_apply_I_eq hw.2.2
+      ((hu.differentiableOn (by norm_num)).differentiableWithinAt_neg_inv hw)
+      (fun _ hz ↦ im_neg_inv_nonneg.2 hz)
       (uniqueDiffOn_setOfPred_le_im 0 w hw.1) (hCR _ (hDS hw)) (hJsq _ (huK (hDS hw)))
   · exact huL _ (hDS ⟨(hw0.symm.le : 0 ≤ w.im), hw⟩).2 (by simp [Complex.inv_im, hw0])
 
@@ -196,78 +195,6 @@ theorem exists_contDiffOn_update_comp_neg_inv_inter_of_finite_energy {ℓ : ℕ�
   refine (hlim.comp hφ).congr fun z ↦ ?_
   simp
 
-/-- A finite-energy solution of `∂ₜu = J(u) ∂ₛu` on the whole closed upper half-plane, with the
-boundary conditions of `TauCeti.SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy`, is
-of class `C^ℓ` up to the real axis: at a point `x`, the boundary removal theorem at the point of
-the axis below `x`, which is not a singularity, makes `u` itself `C^ℓ` on a half-disc containing
-`x`. -/
-private theorem contDiffOn_setOf_im_nonneg_of_finite_energy {ℓ : ℕ∞} (hℓ : 2 ≤ ℓ)
-    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) (hc : 0 < c)
-    (hW : IsOpen W) (hJ : ContDiffOn ℝ ℓ J W) (hK : IsCompact K) (hKW : K ⊆ W)
-    (hJsq : ∀ x ∈ K, ∀ v, J x (J x v) = -v)
-    (hJL : ∀ p ∈ (L : Set V) ∩ W, ∀ v ∈ L, ∀ w ∈ L, ⟪v, J p w⟫ = 0)
-    (hJLperp : ∀ p ∈ (L : Set V) ∩ W, ∀ v ∈ Lᗮ, ∀ w ∈ Lᗮ, ⟪v, J p w⟫ = 0)
-    (hLω : ∀ v ∈ L, ∀ w ∈ L, ω v w = 0)
-    (hu : ContDiffOn ℝ 3 u {z | 0 ≤ z.im})
-    (hCR : ∀ z ∈ {z : ℂ | 0 ≤ z.im},
-      fderivWithin ℝ u {z | 0 ≤ z.im} z I = J (u z) (fderivWithin ℝ u {z | 0 ≤ z.im} z 1))
-    (huL : ∀ z : ℂ, z.im = 0 → u z ∈ L) (huK : MapsTo u {z | 0 ≤ z.im} K)
-    (htame : ∀ z ∈ {z : ℂ | 0 ≤ z.im}, ∀ v : V, c * ‖v‖ ^ 2 ≤ ω v (J (u z) v))
-    (henergy : IntegrableOn (fun z ↦ ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2)
-      {z | 0 ≤ z.im}) :
-    ContDiffOn ℝ ℓ u {z | 0 ≤ z.im} := by
-  set H : Set ℂ := {z | 0 ≤ z.im}
-  refine contDiffOn_of_locally_contDiffOn fun x hx ↦
-    ⟨ball (x.re : ℂ) (x.im + 1), isOpen_ball, ?_, ?_⟩
-  · rw [mem_ball, dist_eq_norm, show x - (x.re : ℂ) = x.im * I by apply Complex.ext <;> simp,
-      norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
-      Real.norm_of_nonneg (show 0 ≤ x.im from hx)]
-    exact lt_add_one x.im
-  have hx₀ : ((x.re : ℂ)) ∈ H := by simp [H]
-  obtain ⟨q, -, hlim, -, hf, -⟩ := ω.exists_contDiffOn_update_inter_of_finite_energy
-    (R := x.im + 1) hℓ hg hc (by linarith [show 0 ≤ x.im from hx]) hW hJ hK hKW hJsq hJL hJLperp hLω
-    (Complex.ofReal_im x.re) (hu.mono inter_subset_left) (fun z hz ↦ hCR z hz.1)
-    (fun z _ hz ↦ huL z hz) (huK.mono_left inter_subset_left) (fun z hz ↦ htame z hz.1)
-    (henergy.mono_set inter_subset_left)
-  -- The limit at the point of the axis is the value of `u` there, since `u` is continuous.
-  have : (𝓝[H \ {(x.re : ℂ)}] (x.re : ℂ)).NeBot := mem_closure_iff_nhdsWithin_neBot.1 <| by
-    simpa using subset_closure_inter_setOf_im_nonneg_diff_singleton isOpen_univ (x.re : ℂ)
-      ⟨mem_univ _, hx₀⟩
-  have hq : q = u x.re :=
-    tendsto_nhds_unique hlim ((hu.continuousOn.continuousWithinAt hx₀).mono sdiff_subset).tendsto
-  simpa [hq] using hf
-
-/-- `ζ ↦ I (1 - ζ) / (1 + ζ)` sends the part of the closed unit disc in the right half-plane into
-the half-disc `{0 ≤ im w} ∩ B(0, 1)`. -/
-private theorem mem_inter_ball_I_mul_one_sub_div_one_add {ζ : ℂ} (hζ : ‖ζ‖ ≤ 1)
-    (hre : 0 < ζ.re) : I * (1 - ζ) / (1 + ζ) ∈ {z : ℂ | 0 ≤ z.im} ∩ ball 0 1 := by
-  have h : ζ.re * ζ.re + ζ.im * ζ.im ≤ 1 := by
-    rw [← Complex.normSq_apply, ← Complex.sq_norm]
-    nlinarith [norm_nonneg ζ]
-  have h1 : (1 + ζ) ≠ 0 := fun h ↦ by
-    have := congrArg Complex.re h
-    simp only [Complex.add_re, Complex.one_re, Complex.zero_re] at this
-    linarith
-  refine ⟨?_, ?_⟩
-  · rw [mem_ofPred_eq, Complex.div_im, ← sub_div]
-    refine div_nonneg ?_ (Complex.normSq_nonneg _)
-    simp only [Complex.mul_im, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.add_re,
-      Complex.add_im, Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im]
-    nlinarith
-  · rw [mem_ball_zero_iff, norm_div, norm_mul, Complex.norm_I, one_mul,
-      div_lt_one (norm_pos_iff.2 h1), ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _),
-      Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply]
-    simp only [Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im, Complex.one_re,
-      Complex.one_im]
-    nlinarith
-
-/-- Following `ζ ↦ I (1 - ζ) / (1 + ζ)` by `z ↦ -z⁻¹` gives the Cayley transform
-`ζ ↦ I (1 + ζ) / (1 - ζ)`. -/
-private theorem neg_inv_I_mul_one_sub_div_one_add {ζ : ℂ} (h1 : 1 + ζ ≠ 0) (h2 : 1 - ζ ≠ 0) :
-    -(I * (1 - ζ) / (1 + ζ))⁻¹ = I * (1 + ζ) / (1 - ζ) := by
-  field_simp
-  linear_combination -I_sq
-
 open Classical in
 /-- **A finite-energy half-plane extends to a disc.** Let `J` be `C^ℓ`, `2 ≤ ℓ ≤ ∞`, near a
 compact set `K` on which `J² = -1`, and let `u` be a `C³` solution of `∂ₜu = J(u) ∂ₛu` on the
@@ -307,21 +234,17 @@ theorem exists_contDiffOn_closedBall_update_of_finite_energy {ℓ : ℕ∞} (h�
   · -- Near `1` the map is the filled end of `u` read through `ζ ↦ I (1 - ζ) / (1 + ζ)`, the
     -- composite of the Cayley transform with `z ↦ -z⁻¹`.
     refine ⟨{ζ | 0 < ζ.re}, isOpen_lt continuous_const continuous_re, by simp, ?_⟩
+    have hne (ζ : ℂ) (hζ : ζ ∈ closedBall 0 1 ∩ {ζ | 0 < ζ.re}) : 1 + ζ ≠ 0 :=
+      ne_zero_of_re_pos (by simp; linarith [hζ.2.out])
     have hψ : ContDiffOn ℝ ℓ (fun ζ : ℂ ↦ I * (1 - ζ) / (1 + ζ))
         (closedBall 0 1 ∩ {ζ | 0 < ζ.re}) :=
       ((contDiffOn_const.mul (contDiffOn_const.sub contDiffOn_id)).div
-        (contDiffOn_const.add contDiffOn_id) fun ζ hζ h ↦ by
-          have := congrArg Complex.re h
-          simp only [id, Complex.add_re, Complex.one_re, Complex.zero_re] at this
-          linarith [hζ.2.out]).restrict_scalars ℝ
+        (contDiffOn_const.add contDiffOn_id) hne).restrict_scalars ℝ
     refine (hf.comp hψ fun ζ hζ ↦ mem_inter_ball_I_mul_one_sub_div_one_add
       (mem_closedBall_zero_iff.1 hζ.1) hζ.2).congr fun ζ hζ ↦ ?_
     rcases eq_or_ne ζ 1 with rfl | hζ1
     · simp
-    have h1 : (1 + ζ) ≠ 0 := fun h ↦ by
-      have := congrArg Complex.re h
-      simp only [Complex.add_re, Complex.one_re, Complex.zero_re] at this
-      linarith [hζ.2.out]
+    have h1 : 1 + ζ ≠ 0 := hne ζ hζ
     have h2 : (1 - ζ) ≠ 0 := sub_ne_zero.2 hζ1.symm
     have hψ0 : I * (1 - ζ) / (1 + ζ) ≠ 0 := div_ne_zero (mul_ne_zero I_ne_zero h2) h1
     rw [Function.comp_apply, Function.update_of_ne hζ1, Function.update_of_ne hψ0]

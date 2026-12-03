@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Topology.Bornology.BoundedOperation
+import TauCeti.Analysis.Normed.Field.Inversion
 import TauCeti.Logic.Function.Update
 
 /-!
@@ -68,7 +69,9 @@ many points, such as the vertices of a tessellation, therefore keeps `ℍ` conne
 * `TauCeti.tendsto_zero_cobounded_of_tendsto_mul_upperHalfPlaneSet`.
 * `TauCeti.mem_frontier_image_upperHalfPlaneSet_of_im_eq_zero`.
 * `TauCeti.notMem_image_upperHalfPlaneSet_of_im_eq_zero`.
-* `TauCeti.im_neg_inv_nonneg`.
+* `TauCeti.im_neg_inv_nonneg`, `TauCeti.mapsTo_neg_inv_inter_ball_diff_singleton`: the map
+  `w ↦ -w⁻¹` preserves the closed upper half-plane and sends punctured half-discs about `0` to the
+  half-plane outside discs.
 * `TauCeti.bijOn_const_sub_inv_upperHalfPlaneSet`.
 * `TauCeti.tendsto_comp_neg_inv_nhdsWithin_zero`, `TauCeti.continuousOn_comp_neg_inv`.
 * `TauCeti.continuousOn_update_comp_const_sub_inv`,
@@ -256,6 +259,15 @@ theorem im_neg_inv_pos {w : ℂ} : 0 < (-w⁻¹).im ↔ 0 < w.im := by
   · simp
   · have him : (-w⁻¹).im = w.im / normSq w := by simp [neg_div]
     rw [him, lt_div_iff₀ (normSq_pos.mpr hw), zero_mul]
+
+/-- The map `w ↦ -w⁻¹` sends the punctured half-disc `{0 ≤ im w} ∩ B(0, R⁻¹) \ {0}` into the part
+`{0 ≤ im z} ∩ {‖z‖ > R}` of the closed upper half-plane outside the disc of radius `R`. -/
+theorem mapsTo_neg_inv_inter_ball_diff_singleton (R : ℝ) :
+    MapsTo (fun w : ℂ ↦ -w⁻¹) ({z | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0}))
+      ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ) := fun w hw ↦
+  ⟨im_neg_inv_nonneg.2 hw.1, by
+    simpa [mem_compl_iff, mem_closedBall_zero_iff, norm_neg] using
+      mapsTo_inv_ball_diff_singleton_compl_closedBall (𝕜 := ℂ) R hw.2⟩
 
 /-- For real `c`, the Möbius map `z ↦ c - z⁻¹`, which sends `0` to infinity and infinity to `c`, is
 a bijection of the open upper half-plane. -/
