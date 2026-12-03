@@ -21,6 +21,9 @@ operator norm at most `∏ i, ‖m i‖`.
 Postcomposition with a continuous linear map `g` is Lipschitz on continuous multilinear maps,
 with constant `‖g‖`, and as a continuous linear map it has operator norm at most `‖g‖`.
 
+Flipping the arguments of a continuous linear map `f` with values in continuous multilinear maps,
+to a continuous multilinear map with values in continuous linear maps, preserves the operator norm.
+
 ## Main declarations
 
 * `ContinuousMultilinearMap.norm_apply_append_prod_le`: the operator-norm bound on
@@ -31,6 +34,7 @@ with constant `‖g‖`, and as a continuous linear map it has operator norm at 
   postcomposition with a continuous linear map.
 * `ContinuousLinearMap.norm_compContinuousMultilinearMapL_le`: the operator-norm bound for
   postcomposition with a continuous linear map.
+* `ContinuousLinearMap.norm_flipMultilinear`: `‖f.flipMultilinear‖ = ‖f‖`.
 -/
 
 public section
@@ -89,5 +93,18 @@ operator norm at most `‖g‖`. -/
 theorem norm_compContinuousMultilinearMapL_le (g : G →L[𝕜] G') :
     ‖compContinuousMultilinearMapL 𝕜 E G G' g‖ ≤ ‖g‖ :=
   opNorm_le_bound _ (norm_nonneg g) g.norm_compContinuousMultilinearMap_le
+
+/-- Flipping the arguments of `f : G →L[𝕜] ContinuousMultilinearMap 𝕜 E G'` preserves the operator
+norm. -/
+@[simp]
+theorem norm_flipMultilinear (f : G →L[𝕜] ContinuousMultilinearMap 𝕜 E G') :
+    ‖f.flipMultilinear‖ = ‖f‖ := by
+  refine le_antisymm (ContinuousMultilinearMap.opNorm_le_bound (norm_nonneg _) fun m ↦
+    opNorm_le_bound _ (by positivity) fun x ↦ ?_) (opNorm_le_bound _ (by positivity) fun x ↦
+    ContinuousMultilinearMap.opNorm_le_bound (by positivity) fun m ↦ ?_)
+  · rw [flipMultilinear_apply_apply, mul_right_comm]
+    exact (f x).le_of_opNorm_le (f.le_opNorm x) m
+  · rw [← flipMultilinear_apply_apply, mul_right_comm]
+    exact (f.flipMultilinear m).le_of_opNorm_le (f.flipMultilinear.le_opNorm m) x
 
 end ContinuousLinearMap
