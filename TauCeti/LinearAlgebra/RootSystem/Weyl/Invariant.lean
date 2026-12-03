@@ -95,7 +95,8 @@ Mathlib does not make `AddMonoidAlgebra.comapMulSemiringAction` an instance beca
 acting on the coefficients as well, the two actions would conflict. Neither the Weyl group nor
 `RootPairing.Aut P` acts on the coefficients `ℤ` or on `ℤ[M]` otherwise, so for `P.weylGroup` on
 `ℤ[M]` it is the only action. -/
-noncomputable instance : MulSemiringAction P.weylGroup (AddMonoidAlgebra ℤ M) :=
+noncomputable instance weylGroupMulSemiringAction :
+    MulSemiringAction P.weylGroup (AddMonoidAlgebra ℤ M) :=
   AddMonoidAlgebra.comapMulSemiringAction
 
 /-- The action of `w` is `AddMonoidAlgebra.mapDomain` along the action of `w` on `M`. -/
