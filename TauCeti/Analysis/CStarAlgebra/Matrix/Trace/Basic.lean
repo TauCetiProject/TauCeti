@@ -11,6 +11,7 @@ public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.Matrix.Frobenius
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
@@ -96,11 +97,8 @@ variable {n : Type*} [Fintype n]
 cardinality of `n`, as a positive continuous linear functional: the unique tracial state for
 `k ≥ 1`, and `0` for `k = 0`. In `M_2`, `tr_2(1) = 1` and `tr_2(e₁₁) = 1/2`. -/
 def normalizedTrace : CStarMatrix n n ℂ →P[ℂ] ℂ :=
-  .mk₀
-    { toFun x := (Fintype.card n : ℂ)⁻¹ * (ofMatrix.symm x).trace
-      map_add' x y := by simp [mul_add]
-      map_smul' c x := by simp [mul_left_comm]
-      cont := continuous_const.mul continuous_id.matrix_trace }
+  PositiveLinearMap.toPositiveContinuousLinearMap <| .mk₀
+    ((Fintype.card n : ℂ)⁻¹ • Matrix.traceLinearMap n ℂ ℂ ∘ₗ ofMatrixₗ.symm.toLinearMap)
     fun _ hx ↦ mul_nonneg (by simp) (nonneg_iff_posSemidef.mp hx).trace_nonneg
 
 /-- Unfolding lemma for `normalizedTrace`. -/
