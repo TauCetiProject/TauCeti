@@ -31,22 +31,36 @@ variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
   [Semiring A] [Algebra R A] {μ : LeftModuleAlgebra R H A}
 
 /-- The right `H`-coaction of the smash product, transported from the cofree comodule
-`A ⊗[R] H` via `linearEquivTensor`. On pure tensors, the transport and cofree
-simp rules compute the coaction by comultiplying the `H` factor. -/
+`A ⊗[R] H` via `linearEquivTensor`. On pure tensors it is given by `rightCoaction_coact_pure`. -/
 @[implicit_reducible]
 noncomputable def rightCoaction (μ : LeftModuleAlgebra R H A) : Comodule R H (SmashProduct μ) :=
   letI := Comodule.cofree R H A
   Comodule.Transport (linearEquivTensor μ).symm
+
+/-- On a pure tensor, the right coaction applies comultiplication to the `H` factor
+and pairs the first output with `a` in the smash product. -/
+@[simp↓]
+theorem rightCoaction_coact_pure (a : A) (h : H) :
+    (rightCoaction μ).coact (pure a h) =
+      TensorProduct.map ((linearEquivTensor μ).symm.toLinearMap ∘ₗ TensorProduct.mk R A H a)
+        LinearMap.id (Coalgebra.comul h) := by
+  simp only [Comodule.transport_coact_apply, LinearEquiv.symm_symm, linearEquivTensor_pure,
+    Comodule.cofree_coact_tmul]
+  generalize Coalgebra.comul (R := R) h = z
+  induction z using TensorProduct.inductionOn with
+  | tmul h₁ h₂ =>
+    simp only [TensorProduct.assoc_symm_tmul, TensorProduct.map_tmul, LinearMap.comp_apply,
+      TensorProduct.mk_apply]
+  | add z₁ z₂ ih₁ ih₂ => simp only [tmul_add, map_add, ih₁, ih₂]
 
 /-- The right coaction on `a # h` is the sum of `(a # h₁) ⊗ₜ h₂` over a representation
 of the comultiplication of `h`. -/
 theorem _root_.Coalgebra.Repr.rightCoaction_pure {h : H} {ι : Type*} (r : Repr R h ι) (a : A) :
     (rightCoaction μ).coact (pure a h) =
       ∑ i ∈ r.index, pure (μ := μ) a (r.left i) ⊗ₜ[R] r.right i := by
-  simp only [Comodule.transport_coact_apply, LinearEquiv.symm_symm, linearEquivTensor_pure,
-    Comodule.cofree_coact_tmul, ← r.eq, tmul_sum, map_sum, TensorProduct.assoc_symm_tmul,
-    TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, linearEquivTensor_symm_tmul,
-    LinearMap.id_apply]
+  simp only [rightCoaction_coact_pure, ← r.eq, map_sum, TensorProduct.map_tmul,
+    LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
+    linearEquivTensor_symm_tmul, LinearMap.id_apply]
 
 /-- The left inclusion of `A` and the comultiplication of `H`, followed by
 the inclusion into `SmashProduct μ ⊗[R] H`, satisfy the smash-product relation. -/
