@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.AddConstMap.Basic
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
 public import Mathlib.CategoryTheory.Quotient
 public import Mathlib.GroupTheory.OrderOfElement
-import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -70,43 +70,44 @@ structure ParacyclicCategory : Type where
 
 namespace ParacyclicCategory
 
+open scoped AddConstMap
+
 /-- A morphism `[m] ⟶ [n]` of the paracyclic category: a monotone map `ℤ → ℤ` commuting with
-the translations by `m + 1` on the source and by `n + 1` on the target. -/
+the translations by `m + 1` on the source and by `n + 1` on the target, that is, a monotone
+`AddConstMap`. -/
 @[ext]
 structure Hom (a b : ParacyclicCategory) where
-  /-- The underlying monotone map `ℤ → ℤ`. -/
-  toOrderHom : ℤ →o ℤ
-  map_add_len_succ' : ∀ x, toOrderHom (x + ((a.len : ℤ) + 1)) = toOrderHom x + ((b.len : ℤ) + 1)
+  /-- The underlying map `ℤ →+c[m + 1, n + 1] ℤ`. -/
+  toAddConstMap : ℤ →+c[(a.len : ℤ) + 1, (b.len : ℤ) + 1] ℤ
+  /-- The underlying map is monotone. -/
+  monotone : Monotone toAddConstMap
 
 instance : Category ParacyclicCategory where
   Hom := Hom
-  id a := ⟨OrderHom.id, fun _ ↦ rfl⟩
-  comp f g := ⟨g.toOrderHom.comp f.toOrderHom, fun x ↦ by
-    simp only [OrderHom.comp_coe, Function.comp_apply, f.map_add_len_succ', g.map_add_len_succ']⟩
+  id _ := ⟨.id, monotone_id⟩
+  comp f g := ⟨g.toAddConstMap.comp f.toAddConstMap, g.monotone.comp f.monotone⟩
 
 variable {a b c : ParacyclicCategory}
 
+/-- A morphism `[m] ⟶ [n]` coerces to its underlying map `ℤ → ℤ`. -/
+instance : FunLike (a ⟶ b) ℤ ℤ where
+  coe f := f.toAddConstMap
+  coe_injective _ _ h := Hom.ext (DFunLike.coe_injective h)
+
+/-- A morphism `[m] ⟶ [n]` sends `x + (m + 1)` to `f x + (n + 1)`. -/
+instance : AddConstMapClass (a ⟶ b) ℤ ℤ ((a.len : ℤ) + 1) ((b.len : ℤ) + 1) where
+  map_add_const f := f.toAddConstMap.map_add_const'
+
 @[ext]
-lemma hom_ext {f g : a ⟶ b} (h : ∀ x, f.toOrderHom x = g.toOrderHom x) : f = g :=
-  Hom.ext (OrderHom.ext _ _ (funext h))
+lemma hom_ext {f g : a ⟶ b} (h : ∀ x, f x = g x) : f = g :=
+  DFunLike.ext _ _ h
 
 @[simp]
-lemma id_apply (x : ℤ) : (𝟙 a : a ⟶ a).toOrderHom x = x := rfl
+lemma id_apply (x : ℤ) : (𝟙 a : a ⟶ a) x = x := rfl
 
 @[simp]
 lemma comp_apply (f : a ⟶ b) (g : b ⟶ c) (x : ℤ) :
-    (f ≫ g).toOrderHom x = g.toOrderHom (f.toOrderHom x) := rfl
-
-lemma map_add_len_succ (f : a ⟶ b) (x : ℤ) :
-    f.toOrderHom (x + ((a.len : ℤ) + 1)) = f.toOrderHom x + ((b.len : ℤ) + 1) :=
-  f.map_add_len_succ' x
-
-/-- A morphism `[m] ⟶ [n]` sends `x + k (m + 1)` to `f x + k (n + 1)`, for every integer `k`. -/
-lemma map_add_mul (f : a ⟶ b) (x k : ℤ) :
-    f.toOrderHom (x + k * ((a.len : ℤ) + 1)) = f.toOrderHom x + k * ((b.len : ℤ) + 1) := by
-  -- `f` is an `AddConstMap ℤ ℤ (m + 1) (n + 1)`, which commutes with all integer translations.
-  simpa only [smul_eq_mul, AddConstMap.coe_mk] using AddConstMapClass.map_add_zsmul
-    (AddConstMap.mk f.toOrderHom f.map_add_len_succ') x k
+    (f ≫ g) x = g (f x) := rfl
 
 private lemma exists_eq_add_mul (m : ℕ) (x : ℤ) :
     ∃ r q : ℤ, 0 ≤ r ∧ r < (m : ℤ) + 1 ∧ x = r + q * ((m : ℤ) + 1) :=
@@ -115,25 +116,25 @@ private lemma exists_eq_add_mul (m : ℕ) (x : ℤ) :
     (Int.emod_add_ediv_mul x ((m : ℤ) + 1)).symm⟩
 
 /-- A morphism `[m] ⟶ [n]` is determined by its values at `0, …, m`. -/
-lemma hom_ext_of_le {f g : a ⟶ b} (h : ∀ r : ℕ, r ≤ a.len → f.toOrderHom r = g.toOrderHom r) :
-    f = g := by
+lemma hom_ext_of_le {f g : a ⟶ b} (h : ∀ r : ℕ, r ≤ a.len → f r = g r) : f = g := by
   ext x
   obtain ⟨r, q, h0, h1, rfl⟩ := exists_eq_add_mul a.len x
-  rw [map_add_mul, map_add_mul, ← Int.toNat_of_nonneg h0, h _ (by omega)]
+  rw [← smul_eq_mul q, AddConstMapClass.map_add_zsmul, AddConstMapClass.map_add_zsmul,
+    ← Int.toNat_of_nonneg h0, h _ (by omega)]
 
-/-- The function `ℤ → ℤ` underlying `ofFin m n g`: it sends `r + q (m + 1)` to `g r + q (n + 1)`
-for `0 ≤ r ≤ m`. -/
-private def ofFinFun (m n : ℕ) (g : Fin (m + 1) → ℤ) (x : ℤ) : ℤ :=
-  g (Fin.ofNat (m + 1) (x % ((m : ℤ) + 1)).toNat) + x / ((m : ℤ) + 1) * ((n : ℤ) + 1)
+/-- The map `ℤ →+c[m + 1, n + 1] ℤ` underlying `ofFin m n g`: it sends `r + q (m + 1)` to
+`g r + q (n + 1)` for `0 ≤ r ≤ m`. -/
+private def ofFinFun (m n : ℕ) (g : Fin (m + 1) → ℤ) : ℤ →+c[(m : ℤ) + 1, (n : ℤ) + 1] ℤ where
+  toFun x := g (Fin.ofNat (m + 1) (x % ((m : ℤ) + 1)).toNat) + x / ((m : ℤ) + 1) * ((n : ℤ) + 1)
+  map_add_const' x := by
+    rw [Int.add_emod_right, Int.add_ediv_of_dvd_right (dvd_refl _), Int.ediv_self (by positivity)]
+    ring
 
-/-- `ofFinFun m n g` sends `r + q (m + 1)` to `g r + q (n + 1)` for `0 ≤ r ≤ m`. -/
-private lemma ofFinFun_add_mul (m n : ℕ) (g : Fin (m + 1) → ℤ) (r : ℤ) (h0 : 0 ≤ r)
-    (h1 : r < (m : ℤ) + 1) (q : ℤ) :
-    ofFinFun m n g (r + q * ((m : ℤ) + 1)) =
-      g (Fin.ofNat (m + 1) r.toNat) + q * ((n : ℤ) + 1) := by
-  have hc : (0 : ℤ) < (m : ℤ) + 1 := by positivity
-  rw [ofFinFun, Int.add_mul_emod_self_right, Int.add_mul_ediv_right _ _ hc.ne',
-    Int.emod_eq_of_lt h0 h1, Int.ediv_eq_zero_of_lt h0 h1, zero_add]
+/-- `ofFinFun m n g` sends `r` to `g r` for `0 ≤ r ≤ m`. -/
+private lemma ofFinFun_of_lt (m n : ℕ) (g : Fin (m + 1) → ℤ) {r : ℤ} (h0 : 0 ≤ r)
+    (h1 : r < (m : ℤ) + 1) : ofFinFun m n g r = g (Fin.ofNat (m + 1) r.toNat) := by
+  rw [ofFinFun, AddConstMap.coe_mk, Int.emod_eq_of_lt h0 h1, Int.ediv_eq_zero_of_lt h0 h1,
+    zero_mul, add_zero]
 
 /-- For `0 ≤ r ≤ m`, the element `r` of `Fin (m + 1)` has value `r`. -/
 private lemma val_ofNat_toNat {m : ℕ} {r : ℤ} (h0 : 0 ≤ r) (h1 : r < (m : ℤ) + 1) :
@@ -145,48 +146,43 @@ private lemma val_ofNat_toNat {m : ℕ} {r : ℤ} (h0 : 0 ≤ r) (h1 : r < (m : 
 `g m ≤ g 0 + (n + 1)`: it sends `r + q (m + 1)` to `g r + q (n + 1)` for `0 ≤ r ≤ m`. -/
 def ofFin (m n : ℕ) (g : Fin (m + 1) → ℤ) (hg : Monotone g)
     (hlast : g (Fin.last m) ≤ g 0 + ((n : ℤ) + 1)) : mk m ⟶ mk n where
-  toOrderHom :=
-    { toFun := ofFinFun m n g
-      monotone' := by
-        refine monotone_int_of_le_succ fun x ↦ ?_
-        obtain ⟨r, q, h0, h1, rfl⟩ := exists_eq_add_mul m x
-        rcases lt_or_eq_of_le (show r + 1 ≤ (m : ℤ) + 1 by omega) with hr | hr
-        · rw [show r + q * ((m : ℤ) + 1) + 1 = (r + 1) + q * ((m : ℤ) + 1) by ring,
-            ofFinFun_add_mul _ _ _ _ h0 h1, ofFinFun_add_mul _ _ _ _ (by omega) hr]
-          gcongr
-          apply hg
-          have := val_ofNat_toNat h0 h1
-          have := val_ofNat_toNat (m := m) (by omega) hr
-          rw [Fin.le_def]
-          omega
-        · rw [show r + q * ((m : ℤ) + 1) + 1 = 0 + (q + 1) * ((m : ℤ) + 1) by linear_combination hr,
-            ofFinFun_add_mul _ _ _ _ h0 h1, ofFinFun_add_mul _ _ _ _ le_rfl (by positivity)]
-          have hrm : Fin.ofNat (m + 1) r.toNat = Fin.last m := by
-            have := val_ofNat_toNat h0 h1
-            ext
-            rw [Fin.val_last]
-            omega
-          have h0' : Fin.ofNat (m + 1) (0 : ℤ).toNat = 0 := by ext; simp
-          rw [hrm, h0']
-          linear_combination hlast }
-  map_add_len_succ' x := by
-    rw [OrderHom.coe_mk]
-    obtain ⟨r, q, h0, h1, rfl⟩ := exists_eq_add_mul m x
-    rw [show r + q * ((m : ℤ) + 1) + ((m : ℤ) + 1) = r + (q + 1) * ((m : ℤ) + 1) by ring,
-      ofFinFun_add_mul _ _ _ _ h0 h1, ofFinFun_add_mul _ _ _ _ h0 h1]
-    ring
+  toAddConstMap := ofFinFun m n g
+  monotone := by
+    -- An `AddConstMap` is monotone once it is monotone on one period `[0, m + 1]`, where
+    -- `ofFinFun m n g` takes the values `g 0, …, g m` and then `g 0 + (n + 1)`.
+    refine (AddConstMapClass.monotone_iff_Icc (by positivity) 0).2
+      fun x ⟨hx0, hx1⟩ y ⟨hy0, hy1⟩ hxy ↦ ?_
+    simp only [zero_add] at hx1 hy1
+    have hval0 : ofFinFun m n g 0 = g 0 := by
+      rw [ofFinFun_of_lt _ _ _ le_rfl (by positivity)]
+      congr
+    rcases hy1.lt_or_eq with hy | rfl
+    · rw [ofFinFun_of_lt _ _ _ hx0 (by omega), ofFinFun_of_lt _ _ _ hy0 hy]
+      apply hg
+      have := val_ofNat_toNat hx0 (by omega : x < (m : ℤ) + 1)
+      have := val_ofNat_toNat hy0 hy
+      rw [Fin.le_def]
+      omega
+    · have hlast' := AddConstMapClass.map_add_const (ofFinFun m n g) 0
+      rw [zero_add, hval0] at hlast'
+      rw [hlast']
+      rcases hx1.lt_or_eq with hx | rfl
+      · rw [ofFinFun_of_lt _ _ _ hx0 hx]
+        exact (hg (Fin.le_last _)).trans hlast
+      · rw [hlast']
 
-private lemma ofFin_toOrderHom_apply (m n : ℕ) (g : Fin (m + 1) → ℤ) (hg : Monotone g)
+private lemma ofFin_apply_eq (m n : ℕ) (g : Fin (m + 1) → ℤ) (hg : Monotone g)
     (hlast : g (Fin.last m) ≤ g 0 + ((n : ℤ) + 1)) (x : ℤ) :
-    (ofFin m n g hg hlast).toOrderHom x = ofFinFun m n g x := rfl
+    ofFin m n g hg hlast x = ofFinFun m n g x := rfl
 
 /-- `ofFin m n g` sends `r + q (m + 1)` to `g r + q (n + 1)`. -/
 @[simp]
 lemma ofFin_apply_add_mul (m n : ℕ) (g : Fin (m + 1) → ℤ) (hg : Monotone g)
     (hlast : g (Fin.last m) ≤ g 0 + ((n : ℤ) + 1)) (r : Fin (m + 1)) (q : ℤ) :
-    (ofFin m n g hg hlast).toOrderHom ((r : ℤ) + q * ((m : ℤ) + 1)) = g r + q * ((n : ℤ) + 1) := by
+    ofFin m n g hg hlast ((r : ℤ) + q * ((m : ℤ) + 1)) = g r + q * ((n : ℤ) + 1) := by
   have hr : ((r : ℕ) : ℤ) < (m : ℤ) + 1 := by have := r.isLt; omega
-  rw [ofFin_toOrderHom_apply, ofFinFun_add_mul _ _ _ _ (by omega) hr]
+  rw [ofFin_apply_eq, ← smul_eq_mul q, AddConstMapClass.map_add_zsmul,
+    ofFinFun_of_lt _ _ _ (by omega) hr, smul_eq_mul]
   congr 2
   ext
   simp
@@ -195,13 +191,13 @@ lemma ofFin_apply_add_mul (m n : ℕ) (g : Fin (m + 1) → ℤ) (hg : Monotone g
 @[simp]
 lemma ofFin_apply (m n : ℕ) (g : Fin (m + 1) → ℤ) (hg : Monotone g)
     (hlast : g (Fin.last m) ≤ g 0 + ((n : ℤ) + 1)) (r : Fin (m + 1)) :
-    (ofFin m n g hg hlast).toOrderHom r = g r := by
+    ofFin m n g hg hlast r = g r := by
   simpa using ofFin_apply_add_mul m n g hg hlast r 0
 
 /-- `ofFin m n g` agrees with `g` at each `r ≤ m`. -/
 lemma ofFin_apply_of_le (m n : ℕ) (g : Fin (m + 1) → ℤ) (hg : Monotone g)
     (hlast : g (Fin.last m) ≤ g 0 + ((n : ℤ) + 1)) (r : ℕ) (hr : r ≤ m) :
-    (ofFin m n g hg hlast).toOrderHom r = g ⟨r, by omega⟩ :=
+    ofFin m n g hg hlast r = g ⟨r, by omega⟩ :=
   ofFin_apply m n g hg hlast ⟨r, by omega⟩
 
 private lemma monotone_coe_toOrderHom {m n : SimplexCategory} (α : m ⟶ n) :
@@ -237,7 +233,7 @@ lemma fromSimplex_obj_len (n : SimplexCategory) : (fromSimplex.obj n).len = n.le
 /-- On `0, …, m`, the morphism of `Λ_∞` attached to `α : [m] ⟶ [n]` is `α`. -/
 @[simp]
 lemma fromSimplex_map_apply {m n : SimplexCategory} (α : m ⟶ n) (r : Fin (m.len + 1)) :
-    (fromSimplex.map α).toOrderHom r = ((α.toOrderHom r : ℕ) : ℤ) :=
+    fromSimplex.map α r = ((α.toOrderHom r : ℕ) : ℤ) :=
   ofFin_apply m.len n.len _ (monotone_coe_toOrderHom α) (coe_toOrderHom_last_le α) r
 
 /-- The inclusion of the simplex category into the paracyclic category is faithful. -/
@@ -245,33 +241,29 @@ instance : fromSimplex.Faithful where
   map_injective {m n} α β h := by
     apply SimplexCategory.Hom.ext
     ext r
-    have := congrArg (fun f : fromSimplex.obj m ⟶ fromSimplex.obj n ↦ f.toOrderHom r) h
+    have := congrArg (fun f : fromSimplex.obj m ⟶ fromSimplex.obj n ↦ f r) h
     simp only [fromSimplex_map_apply] at this
     exact_mod_cast this
 
 /-- The cyclic operator `τ_n : [n] ⟶ [n]`, `x ↦ x - 1`. -/
 @[expose]
 def τ (n : ℕ) : mk n ⟶ mk n where
-  toOrderHom := ⟨fun x ↦ x - 1, fun _ _ h ↦ by simpa using h⟩
-  map_add_len_succ' x := by
-    -- The underlying function of `τ n` is `x ↦ x - 1` by definition.
-    change x + ((n : ℤ) + 1) - 1 = x - 1 + ((n : ℤ) + 1)
-    ring
+  toAddConstMap := ⟨fun x ↦ x - 1, fun x ↦ add_sub_right_comm x _ 1⟩
+  monotone _ _ h := by simpa using h
 
 @[simp]
-lemma τ_apply (n : ℕ) (x : ℤ) : (τ n).toOrderHom x = x - 1 := rfl
+lemma τ_apply (n : ℕ) (x : ℤ) : τ n x = x - 1 := rfl
 
 /-- The cyclic operator is an isomorphism of `Λ_∞`, with inverse `x ↦ x + 1`. -/
 instance (n : ℕ) : IsIso (τ n) :=
   -- The composites below are `x ↦ x - 1 + 1` and `x ↦ x + 1 - 1` by definition.
-  ⟨⟨⟨⟨fun x ↦ x + 1, fun _ _ h ↦ by simpa using h⟩, fun x ↦
-      show x + ((n : ℤ) + 1) + 1 = x + 1 + ((n : ℤ) + 1) by ring⟩,
+  ⟨⟨⟨⟨fun x ↦ x + 1, fun x ↦ add_right_comm x _ 1⟩, fun _ _ h ↦ by simpa using h⟩,
     by ext x; exact sub_add_cancel x 1, by ext x; exact add_sub_cancel_right x 1⟩⟩
 
 /-- The `k`-th power of `τ_n` in the monoid `End [n]` is `x ↦ x - k`. -/
 @[simp]
 lemma τ_pow_apply (n k : ℕ) (x : ℤ) :
-    ((End.of (τ n)) ^ k).asHom.toOrderHom x = x - k := by
+    ((End.of (τ n)) ^ k).asHom x = x - k := by
   induction k generalizing x with
   | zero => simp [End.one_asHom]
   | succ k ih =>
@@ -282,7 +274,7 @@ lemma τ_pow_apply (n k : ℕ) (x : ℤ) :
 /-- The cyclic operator has infinite order in the paracyclic category. -/
 lemma τ_pow_injective (n : ℕ) : Function.Injective fun k : ℕ ↦ (End.of (τ n)) ^ k := by
   intro k l h
-  have := congrArg (fun f : End (mk n) ↦ f.asHom.toOrderHom 0) h
+  have := congrArg (fun f : End (mk n) ↦ f.asHom 0) h
   simp only [τ_pow_apply] at this
   omega
 
@@ -298,7 +290,7 @@ lemma δ_zero_comp_τ (n : ℕ) :
   -- Unfold the composite with `τ (n + 1)` to `x ↦ (fromSimplex.map (δ 0)) x - 1`. A plain
   -- `rw [comp_apply, τ_apply]` cannot match it, because `fromSimplex.obj ⦋n + 1⦌` is
   -- `mk (n + 1)` only up to unfolding `fromSimplex`.
-  change (fromSimplex.map _).toOrderHom r - 1 = (fromSimplex.map _).toOrderHom r
+  change fromSimplex.map _ r - 1 = fromSimplex.map _ r
   rw [h1, h2]
   simp [SimplexCategory.δ, Fin.succAbove_last]
 
@@ -307,7 +299,7 @@ lemma δ_zero_comp_τ (n : ℕ) :
 `n + 1`. -/
 @[expose]
 def homRel : HomRel ParacyclicCategory := fun ⦃_ b⦄ f g ↦
-  ∃ k : ℤ, ∀ x, g.toOrderHom x = f.toOrderHom x + k * ((b.len : ℤ) + 1)
+  ∃ k : ℤ, ∀ x, g x = f x + k * ((b.len : ℤ) + 1)
 
 /-- Translation of the target by multiples of `n + 1` is a congruence on `Λ_∞`. -/
 instance : Congruence homRel where
@@ -316,7 +308,8 @@ instance : Congruence homRel where
       symm := fun ⟨k, h⟩ ↦ ⟨-k, fun x ↦ by rw [h]; ring⟩
       trans := fun ⟨k, h⟩ ⟨l, h'⟩ ↦ ⟨k + l, fun x ↦ by rw [h', h]; ring⟩ }
   comp_left _ := fun ⟨k, h⟩ ↦ ⟨k, fun x ↦ by rw [comp_apply, comp_apply, h]⟩
-  comp_right _ := fun ⟨k, h⟩ ↦ ⟨k, fun x ↦ by rw [comp_apply, comp_apply, h, map_add_mul]⟩
+  comp_right _ := fun ⟨k, h⟩ ↦ ⟨k, fun x ↦ by
+    rw [comp_apply, comp_apply, h, ← smul_eq_mul k, AddConstMapClass.map_add_zsmul, smul_eq_mul]⟩
 
 end ParacyclicCategory
 
@@ -353,7 +346,7 @@ lemma toCyclic_obj_len (a : ParacyclicCategory) : (toCyclic.obj a).len = a.len :
 translation of the target by a multiple of `n + 1`. -/
 lemma toCyclic_map_eq_iff {a b : ParacyclicCategory} (f g : a ⟶ b) :
     toCyclic.map f = toCyclic.map g ↔
-      ∃ k : ℤ, ∀ x, g.toOrderHom x = f.toOrderHom x + k * ((b.len : ℤ) + 1) :=
+      ∃ k : ℤ, ∀ x, g x = f x + k * ((b.len : ℤ) + 1) :=
   Quotient.functor_map_eq_iff homRel f g
 
 end ParacyclicCategory
@@ -497,8 +490,7 @@ lemma toSimplicial_obj_map (X : CyclicObject C) {m n : SimplexCategoryᵒᵖ} (f
 variable (C) in
 /-- Postcomposition with a functor `C ⥤ D` sends cyclic objects of `C` to cyclic objects of `D`,
 functorially in the functor (identities and compositions are preserved on the nose). -/
-@[expose]
-def whiskering (D : Type*) [Category D] : (C ⥤ D) ⥤ CyclicObject C ⥤ CyclicObject D :=
+abbrev whiskering (D : Type*) [Category D] : (C ⥤ D) ⥤ CyclicObject C ⥤ CyclicObject D :=
   Functor.whiskeringRight _ _ _
 
 /-- Restriction to simplicial objects commutes with postcomposition. -/
@@ -510,8 +502,20 @@ lemma toSimplicial_comp_whiskering {D : Type*} [Category D] (F : C ⥤ D) :
 /-- In a cyclic object `X`, the operator `t_n = X(τ_n)` on `X_n` satisfies `t_n ^ (n + 1) = id`:
 the `(n + 1)`-fold composite of `t_n` is the identity. -/
 lemma map_τ_pow_len_succ (X : CyclicObject C) (n : ℕ) :
-    X.map ((End.of (CyclicCategory.τ n)) ^ (n + 1)).asHom.op = 𝟙 _ := by
-  rw [CyclicCategory.τ_pow_len_succ, End.one_asHom, op_id, X.map_id]
+    (End.of (X.map (CyclicCategory.τ n).op)) ^ (n + 1) = 1 := by
+  -- `X` sends the `k`-th power of `τ_n` to the `k`-th power of `t_n`.
+  have key (k : ℕ) : (End.of (X.map (CyclicCategory.τ n).op)) ^ k =
+      End.of (X.map ((End.of (CyclicCategory.τ n)) ^ k).asHom.op) := by
+    induction k with
+    -- Each closing `rfl` holds because `End.of` and `End.asHom` are inverse by definition and
+    -- the product of `End` is reversed composition.
+    | zero => rw [pow_zero, pow_zero, End.one_asHom, op_id, X.map_id]; rfl
+    | succ k ih =>
+      rw [pow_succ, ih, pow_succ', End.mul_asHom, op_comp, X.map_comp]
+      rfl
+  -- `End.of (𝟙 _)` is `1` by definition.
+  rw [key, CyclicCategory.τ_pow_len_succ, End.one_asHom, op_id, X.map_id]
+  rfl
 
 end CyclicObject
 
