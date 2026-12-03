@@ -38,6 +38,14 @@ def antiperiodicLaplacianEigenspace (μ : ℝ) : Submodule ℂ H[2] :=
     ((laplacian (4 * π) (by norm_num : (0 : ℝ) + 2 ≤ 2)).toLinearMap -
       (μ : ℂ) • (inclusion (by norm_num : (0 : ℝ) ≤ 2)).toLinearMap)
 
+/-- Membership in the antiperiodic eigenspace is antiperiodicity together with the
+Laplacian eigen-equation. -/
+theorem mem_antiperiodicLaplacianEigenspace_iff_laplacian {μ : ℝ} {a : H[2]} :
+    a ∈ antiperiodicLaplacianEigenspace μ ↔ a ∈ antiperiodic 2 ℂ ∧
+      laplacian (4 * π) (by norm_num : (0 : ℝ) + 2 ≤ 2) a =
+        (μ : ℂ) • inclusion (by norm_num : (0 : ℝ) ≤ 2) a := by
+  simp [antiperiodicLaplacianEigenspace, sub_eq_zero]
+
 private theorem fourPi_symbol (n : ℤ) :
     (2 * π * (n : ℝ) / (4 * π)) ^ 2 = ((n : ℝ) / 2) ^ 2 := by
   congr 1
@@ -47,24 +55,10 @@ private theorem fourPi_symbol (n : ℤ) :
 private theorem eigenspace_eq_supported (μ : ℝ) :
     antiperiodicLaplacianEigenspace μ =
       supported 2 ℂ {n | Odd n ∧ μ = ((n : ℝ) / 2) ^ 2} := by
-  have hc : (fun _ : ℤ ↦ (μ : ℂ)) =O[Filter.cofinite] weight 2 :=
-    Asymptotics.IsBigO.of_bound ‖(μ : ℂ)‖ (Filter.Eventually.of_forall fun n ↦ by
-      rw [norm_weight]
-      exact le_mul_of_one_le_right (norm_nonneg _) (one_le_weight (by norm_num) n))
-  have hp := (isTheta_laplacianSymbol (by positivity : 4 * π ≠ 0)).1.sub hc
-  have he : (laplacian (4 * π) (by norm_num : (0 : ℝ) + 2 ≤ 2)).toLinearMap -
-      (μ : ℂ) • (inclusion (by norm_num : (0 : ℝ) ≤ 2)).toLinearMap =
-      (fourierMultiplier (fun n ↦ laplacianSymbol (4 * π) n - (μ : ℂ)) hp
-        (by norm_num : (0 : ℝ) + 2 ≤ 2) : H[2] →L[ℂ] H[0]).toLinearMap := by
-    apply LinearMap.ext
-    intro a
-    apply coeff_injective
-    funext n
-    simp [laplacianSymbol_def, sub_mul]
-  rw [antiperiodicLaplacianEigenspace, he, ker_fourierMultiplier, ← supported_inter]
+  rw [antiperiodicLaplacianEigenspace, ker_laplacian_sub_smul_inclusion, ← supported_inter]
   congr 1
   ext n
-  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, sub_eq_zero, laplacianSymbol_def,
+  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, laplacianSymbol_def,
     fourPi_symbol, Complex.ofReal_inj]
   exact and_congr_right fun _ ↦ eq_comm
 
