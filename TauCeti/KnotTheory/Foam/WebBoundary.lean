@@ -84,7 +84,7 @@ theorem getElem_cupWord_fst (a : Λ) (b : Bool) (i : Fin 2) :
     ([(a, b), (a, !b)] : WebBoundary Λ)[i].1 = a := by
   fin_cases i <;> rfl
 
-/-- The word `[(a, b), (a, !b)]` has one position of each direction. -/
+/-- The word `[(a, b), (a, !b)]` has at most one position of each direction. -/
 instance subsingleton_port_cupWord (a : Λ) (b c : Bool) :
     Subsingleton (Port ([(a, b), (a, !b)] : WebBoundary Λ) c) :=
   ⟨fun ⟨i, hi⟩ ⟨j, hj⟩ ↦ Subtype.ext <| by

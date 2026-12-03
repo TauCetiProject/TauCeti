@@ -70,8 +70,8 @@ theorem toWeb_cast_heq {s' t' : WebBoundary Λ} (hs : s = s') (ht : t = t') (f :
   subst hs ht
   rw [cast_rfl]
 
-/-- **The interpretation keeps the trivalent vertices.** The merges and splits of the web of
-an expression are its vertex occurrences. -/
+/-- The interpretation keeps the number of trivalent vertices: the web of an expression has
+`vertexCount` merges and splits in total. -/
 theorem card_merge_add_card_split_toWeb (f : WebExpr Λ s t) :
     Nat.card f.toWeb.Merge + Nat.card f.toWeb.Split = f.vertexCount := by
   induction f with
