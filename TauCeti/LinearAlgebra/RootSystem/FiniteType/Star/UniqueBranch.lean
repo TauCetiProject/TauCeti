@@ -206,10 +206,10 @@ theorem exists_doubleFork_submatrix [Fintype B] (h : IsFiniteType A) {u v : B}
     hright_ne_penultimate i
       (h.isAcyclic_diagramGraph.eq_penultimate_of_adj_end hq (hright_adj i) hi)
   have hleft_right_ne (i j : Fin 2) : leftVertex i ≠ rightVertex j :=
-    h.isAcyclic_diagramGraph.ne_of_adj_start_of_adj_end huv_ne hq
+    h.isAcyclic_diagramGraph.ne_of_adj_start_of_adj_end huv_ne
       (hleft_adj i) (hleft_not_mem i) (hright_adj j)
   have hleft_right_not_adj (i j : Fin 2) : ¬G.Adj (leftVertex i) (rightVertex j) :=
-    h.isAcyclic_diagramGraph.not_adj_of_adj_start_of_adj_end hq
+    h.isAcyclic_diagramGraph.not_adj_of_adj_start_of_adj_end
       (hleft_adj i) (hleft_not_mem i) (hright_adj j) (hright_not_mem j)
   have he' := doubleForkEmbedding_injective hq hn leftVertex rightVertex hleft_inj hright_inj
     hleft_not_mem hright_not_mem hleft_right_ne

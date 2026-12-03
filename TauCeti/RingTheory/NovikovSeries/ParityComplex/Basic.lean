@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Hom.Int
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
+public import TauCeti.Data.Matrix.OrientationChange
 public import TauCeti.RingTheory.NovikovSeries.Functoriality
 public import TauCeti.RingTheory.NovikovSeries.Grading
 public import TauCeti.RingTheory.NovikovSeries.Matrix
@@ -42,7 +43,8 @@ differential of a two-periodic complex of free `Nov(R, K, N|K)`-modules, with ev
 spanned by the generators of even and odd degree (`TauCeti.NovikovSeries.parityComplex`). This
 finite based parity complex is intended as the input to the Floer–Novikov torsion of a
 symplectomorphism, read in the field components of the total quotient ring of `Nov(R, K, N|K)`;
-this file does not construct the torsion.
+that torsion is `TauCeti.NovikovSeries.parityComplexTorsion`, in
+`TauCeti.RingTheory.NovikovSeries.ParityComplex.Torsion`.
 
 The choices behind the parity complex change it as follows.
 
@@ -63,6 +65,11 @@ The choices behind the parity complex change it as follows.
   the interval, with `deg i = ψ g - 1` and `deg k = 0`, where the factor is `e^(-k₀)`. So this
   is not a change of basis in general; it is intended to account for the deck ambiguity of the
   torsion.
+* **Orientations.** Reversing the orientations of the generators `i` with `ε i = -1` multiplies
+  the entry `(i, k)` of `D` by the sign `ε i * ε k` (`Matrix.orientationChange`), and the parity
+  matrix changes in the same way (`TauCeti.NovikovSeries.parityMatrix_orientationChange`).
+* **Index shifts.** Shifting every degree by the same integer does not change the parity matrix
+  (`TauCeti.NovikovSeries.parityMatrix_add_const`).
 * **The order of the generators.** Reindexing the generators reindexes the parity matrix
   (`TauCeti.NovikovSeries.parityMatrix_submatrix`).
 
@@ -89,10 +96,11 @@ complex reads modulo two.
   parity matrix changes the parity of degrees.
 * `TauCeti.NovikovSeries.parityMatrix_diagonal_mul_mul_diagonal`,
   `TauCeti.NovikovSeries.parityMatrix_neg_generator`,
-  `TauCeti.NovikovSeries.parityMatrix_add_ker`, `TauCeti.NovikovSeries.parityMatrix_submatrix`,
-  `TauCeti.NovikovSeries.parityMatrix_add_const`: the parity matrix under changes of the
-  reference lifts, of the generator `g`, and of the order of the generators, and under a common
-  shift of all degrees.
+  `TauCeti.NovikovSeries.parityMatrix_add_ker`,
+  `TauCeti.NovikovSeries.parityMatrix_orientationChange`,
+  `TauCeti.NovikovSeries.parityMatrix_add_const`, `TauCeti.NovikovSeries.parityMatrix_submatrix`:
+  the parity matrix under changes of the reference lifts, of the generator `g`, of the
+  orientations, of the index shift and of the order of the generators.
 * `TauCeti.NovikovSeries.parityComplexLiftChangeIso`: changing the reference lifts gives an
   isomorphic parity complex.
 
@@ -393,6 +401,30 @@ theorem parityMatrix_diagonal_mul_mul_diagonal [Fintype ι] [DecidableEq ι] :
 end LiftChange
 
 end Semiring
+
+section OrientationChange
+
+variable [CommRing R] {ι : Type*} {deg : ι → ℤ} {D : Matrix ι ι (NovikovSeries R H N)}
+
+/-- Reversing orientations keeps the entries homogeneous of the same degrees. -/
+theorem orientationChange_mem_gradeBy (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k))
+    (ε : ι → ℤˣ) (i k : ι) :
+    D.orientationChange ε i k ∈ gradeBy R N ψ (deg i + 1 - deg k) := by
+  rw [orientationChange_apply]
+  exact zsmul_mem (hD i k) _
+
+variable (g deg D) in
+/-- **Change of orientations.** Reversing the orientations of the generators `i` with `ε i = -1`
+multiplies the entry `(i, k)` of the parity matrix by the sign `ε i * ε k`. -/
+@[simp]
+theorem parityMatrix_orientationChange (ε : ι → ℤˣ) :
+    parityMatrix ψ g deg (D.orientationChange ε) =
+      (parityMatrix ψ g deg D).orientationChange ε := by
+  ext i k : 1
+  rw [parityMatrix_apply, orientationChange_apply, orientationChange_apply, map_zsmul,
+    parityMatrix_apply]
+
+end OrientationChange
 
 section ParityComplex
 
