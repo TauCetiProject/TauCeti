@@ -39,6 +39,9 @@ a Grassmannian of its total lattice.
 
 * `Module.Grassmannian.lift_toSchemeHom_comp_schemeProdHom`: on points it sends `(N₁, N₂)` to
   `N₁ × N₂`.
+* `Module.Grassmannian.eq_schemeProdHom`: it is the unique morphism doing so.
+* `Module.Grassmannian.pullbackAffinePoint_induction`: every affine point of
+  `G(k, M) ×_{Spec R} G(l, N)` is a pair of points of the factors.
 * `Module.Grassmannian.schemeProdHom_toSpec`: it is a morphism over `Spec R`.
 * `Module.Grassmannian.mono_schemeProdHom`: it is a monomorphism.
 * `Module.Grassmannian.isClosedImmersion_schemeProdHom`: for finite `M` and `N` it is a closed
@@ -64,58 +67,27 @@ namespace Module.Grassmannian
 variable {R : Type u} [CommRing R] {M N : Type u} [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] {k l : ℕ}
 
-/-- The pair of points classified by a morphism `Spec A ⟶ G(k, M) ×_{Spec R} G(l, N)` whose first
-component lies over `Spec R` through the given algebra structure: its two components, as points
-over `A`. The algebra structure is an explicit argument so that `prodPointAux_congr` can compare
-different choices. -/
-private noncomputable def prodPointAux (A : Type u) [CommRing A] (_ : Algebra R A)
+/-- **Points of a fibre product of Grassmannians.** Every morphism
+`Spec A ⟶ G(k, M) ×_{Spec R} G(l, N)` over `Spec R` is the pair of morphisms classifying a point of
+each factor over `A`. -/
+theorem exists_pullbackLift_eq {A : Type u} [CommRing A] [Algebra R A]
     (a : Spec (.of A) ⟶ pullback (toSpec R M k) (toSpec R N l))
     (ha : a ≫ pullback.fst _ _ ≫ toSpec R M k = Spec.map (CommRingCat.ofHom (algebraMap R A))) :
-    Spec (.of A) ⟶ scheme R (M × N) (k + l) :=
-  toSchemeHom (prodBaseChange
-    ((schemeHomEquiv R M k A).symm ⟨a ≫ pullback.fst _ _, by rw [Category.assoc, ha]⟩)
-    ((schemeHomEquiv R N l A).symm
-      ⟨a ≫ pullback.snd _ _, by rw [Category.assoc, ← pullback.condition, ha]⟩))
-
--- `prodPointAux` depends on the algebra structure on `A` only through its equality class.
-private lemma prodPointAux_congr (A : Type u) [CommRing A] (i j : Algebra R A) (h : i = j)
-    (a : Spec (.of A) ⟶ pullback (toSpec R M k) (toSpec R N l)) (ha ha') :
-    prodPointAux A i a ha = prodPointAux A j a ha' := by
-  subst h
-  rfl
-
-/-- The map of affine points underlying `schemeProdHom`: the algebra structure of `A` over `R` is
-read off from the composite `Spec A ⟶ G(k, M) ×_{Spec R} G(l, N) ⟶ Spec R`. -/
-private noncomputable def prodPoint {A : CommRingCat.{u}}
-    (a : Spec A ⟶ pullback (toSpec R M k) (toSpec R N l)) :
-    Spec A ⟶ scheme R (M × N) (k + l) :=
-  letI : Algebra R A := (Spec.preimage (a ≫ pullback.fst _ _ ≫ toSpec R M k)).hom.toAlgebra
-  prodPointAux A ‹_› a <| by
-    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
-
-private lemma prodPoint_lift {A : Type u} [CommRing A] [Algebra R A] (N₁ : G(k, A ⊗[R] M; A))
-    (N₂ : G(l, A ⊗[R] N; A)) :
-    prodPoint (pullback.lift (toSchemeHom N₁) (toSchemeHom N₂)
-      ((toSchemeHom_toSpec N₁).trans (toSchemeHom_toSpec N₂).symm)) =
-      toSchemeHom (prodBaseChange N₁ N₂) := by
-  have hφ : (Spec.preimage (pullback.lift (toSchemeHom N₁) (toSchemeHom N₂)
-      ((toSchemeHom_toSpec N₁).trans (toSchemeHom_toSpec N₂).symm) ≫
-      pullback.fst _ _ ≫ toSpec R M k)).hom = algebraMap R A := by
-    rw [pullback.lift_fst_assoc, toSchemeHom_toSpec, Spec.preimage_map, CommRingCat.hom_ofHom]
-  have hi : (Spec.preimage (pullback.lift (toSchemeHom N₁) (toSchemeHom N₂)
-      ((toSchemeHom_toSpec N₁).trans (toSchemeHom_toSpec N₂).symm) ≫
-      pullback.fst _ _ ≫ toSpec R M k)).hom.toAlgebra = ‹Algebra R A› := by
-    rw [hφ, toAlgebra_algebraMap]
-  unfold prodPoint
-  rw [prodPointAux_congr A _ _ hi _ _ (by simp), prodPointAux]
-  congr 2
-  · exact (Equiv.symm_apply_eq _).2 (Subtype.ext (by simp))
-  · exact (Equiv.symm_apply_eq _).2 (Subtype.ext (by simp))
+    ∃ (N₁ : G(k, A ⊗[R] M; A)) (N₂ : G(l, A ⊗[R] N; A)),
+      pullback.lift (toSchemeHom N₁) (toSchemeHom N₂)
+        ((toSchemeHom_toSpec N₁).trans (toSchemeHom_toSpec N₂).symm) = a := by
+  obtain ⟨N₁, hN₁⟩ := exists_toSchemeHom_eq (A := A) (a ≫ pullback.fst _ _)
+    (by rw [Category.assoc, ha])
+  obtain ⟨N₂, hN₂⟩ := exists_toSchemeHom_eq (A := A) (a ≫ pullback.snd _ _)
+    (by rw [Category.assoc, ← pullback.condition, ha])
+  exact ⟨N₁, N₂,
+    pullback.hom_ext (by rw [pullback.lift_fst, hN₁]) (by rw [pullback.lift_snd, hN₂])⟩
 
 /-- **Induction on affine points of a fibre product of Grassmannians.** Every morphism
 `Spec B ⟶ G(k, M) ×_{Spec R} G(l, N)` is the pair of morphisms classifying a point of each
 factor over `B`, for the algebra structure of `B` read off from the composite to `Spec R`. -/
-private theorem pullbackPoint_induction
+@[elab_as_elim]
+theorem pullbackAffinePoint_induction
     {motive : ∀ {B : CommRingCat.{u}}, (Spec B ⟶ pullback (toSpec R M k) (toSpec R N l)) → Prop}
     (lift : ∀ (A : Type u) [CommRing A] [Algebra R A] (N₁ : G(k, A ⊗[R] M; A))
       (N₂ : G(l, A ⊗[R] N; A)),
@@ -124,35 +96,9 @@ private theorem pullbackPoint_induction
     {B : CommRingCat.{u}} (a : Spec B ⟶ pullback (toSpec R M k) (toSpec R N l)) : motive a := by
   obtain ⟨φ, hφ⟩ := Spec.map_surjective (a ≫ pullback.fst _ _ ≫ toSpec R M k)
   let _ : Algebra R B := φ.hom.toAlgebra
-  have ha : a ≫ pullback.fst _ _ ≫ toSpec R M k =
-      Spec.map (CommRingCat.ofHom (algebraMap R B)) := by
-    rw [← hφ, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
-  obtain ⟨N₁, hN₁⟩ := exists_toSchemeHom_eq (A := B) (a ≫ pullback.fst _ _)
-    (by rw [Category.assoc, ha])
-  obtain ⟨N₂, hN₂⟩ := exists_toSchemeHom_eq (A := B) (a ≫ pullback.snd _ _)
-    (by rw [Category.assoc, ← pullback.condition, ha])
-  have : a = pullback.lift (toSchemeHom N₁) (toSchemeHom N₂)
-      ((toSchemeHom_toSpec N₁).trans (toSchemeHom_toSpec N₂).symm) :=
-    pullback.hom_ext (by rw [pullback.lift_fst, hN₁]) (by rw [pullback.lift_snd, hN₂])
-  exact this ▸ lift B N₁ N₂
-
-/-- `prodPoint` is natural in the affine scheme. -/
-private lemma prodPoint_comp {B C : CommRingCat.{u}} (ψ : Spec C ⟶ Spec B)
-    (a : Spec B ⟶ pullback (toSpec R M k) (toSpec R N l)) :
-    prodPoint (ψ ≫ a) = ψ ≫ prodPoint a := by
-  induction a using pullbackPoint_induction with
-  | lift A N₁ N₂ =>
-    -- give `C` the algebra structure over `R` through `ψ`; then `ψ` is `Spec` of an algebra map
-    obtain ⟨χ, rfl⟩ := Spec.map_surjective ψ
-    let _ : Algebra R C := (χ.hom.comp (algebraMap R A)).toAlgebra
-    let χ' : A →ₐ[R] C := { χ.hom with commutes' := fun _ ↦ rfl }
-    have hχ : CommRingCat.ofHom (χ' : A →+* C) = χ := CommRingCat.ofHom_hom χ
-    have hlift : Spec.map χ ≫ pullback.lift (toSchemeHom N₁) (toSchemeHom N₂)
-      ((toSchemeHom_toSpec N₁).trans (toSchemeHom_toSpec N₂).symm) =
-        pullback.lift (toSchemeHom (map χ' N₁)) (toSchemeHom (map χ' N₂))
-          ((toSchemeHom_toSpec _).trans (toSchemeHom_toSpec _).symm) := by
-      apply pullback.hom_ext <;> simp [toSchemeHom_map, hχ]
-    rw [hlift, prodPoint_lift, prodPoint_lift, ← map_prodBaseChange, toSchemeHom_map, hχ]
+  obtain ⟨N₁, N₂, rfl⟩ := exists_pullbackLift_eq (A := B) a
+    (hφ.symm.trans (by rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]))
+  exact lift B N₁ N₂
 
 variable (R M N k l) in
 /-- **The direct-sum morphism of Grassmannian schemes.** The morphism
@@ -161,7 +107,14 @@ variable (R M N k l) in
 (`Module.Grassmannian.lift_toSchemeHom_comp_schemeProdHom`). -/
 noncomputable def schemeProdHom :
     pullback (toSpec R M k) (toSpec R N l) ⟶ scheme R (M × N) (k + l) :=
-  Scheme.homOfAffinePoints prodPoint prodPoint_comp
+  Scheme.homOfAffinePointsOver (pullback.fst _ _ ≫ toSpec R M k)
+    (fun A _ _ a ha ↦ toSchemeHom (prodBaseChange
+      ((schemeHomEquiv R M k A).symm ⟨a ≫ pullback.fst _ _, by rw [Category.assoc, ha]⟩)
+      ((schemeHomEquiv R N l A).symm
+        ⟨a ≫ pullback.snd _ _, by rw [Category.assoc, ← pullback.condition, ha]⟩)))
+    fun A B _ _ _ _ f a ha hb ↦ by
+      rw [← toSchemeHom_map, map_prodBaseChange]
+      congr 2 <;> exact (Equiv.symm_apply_eq _).2 (Subtype.ext (by simp [toSchemeHom_map]))
 
 /-- **The direct-sum morphism on points.** The pair of morphisms classifying points `N₁` and `N₂`
 over an `R`-algebra `A`, followed by `schemeProdHom`, classifies their direct sum. -/
@@ -171,14 +124,30 @@ theorem lift_toSchemeHom_comp_schemeProdHom {A : Type u} [CommRing A] [Algebra R
     pullback.lift (toSchemeHom N₁) (toSchemeHom N₂)
       ((toSchemeHom_toSpec N₁).trans (toSchemeHom_toSpec N₂).symm) ≫ schemeProdHom R M N k l =
       toSchemeHom (prodBaseChange N₁ N₂) :=
-  (Scheme.comp_homOfAffinePoints _ _ _).trans (prodPoint_lift N₁ N₂)
+  (Scheme.comp_homOfAffinePointsOver _ _ _ _ (by simp)).trans <| by
+    congr 2 <;> exact (Equiv.symm_apply_eq _).2 (Subtype.ext (by simp))
+
+/-- **Uniqueness of the direct-sum morphism.** A morphism
+`G(k, M) ×_{Spec R} G(l, N) ⟶ G(k + l, M × N)` sending every pair of points `(N₁, N₂)` over every
+`R`-algebra to their direct sum is `schemeProdHom`. -/
+theorem eq_schemeProdHom
+    {g : pullback (toSpec R M k) (toSpec R N l) ⟶ scheme R (M × N) (k + l)}
+    (hg : ∀ (A : Type u) [CommRing A] [Algebra R A] (N₁ : G(k, A ⊗[R] M; A))
+      (N₂ : G(l, A ⊗[R] N; A)),
+      pullback.lift (toSchemeHom N₁) (toSchemeHom N₂)
+        ((toSchemeHom_toSpec N₁).trans (toSchemeHom_toSpec N₂).symm) ≫ g =
+        toSchemeHom (prodBaseChange N₁ N₂)) :
+    g = schemeProdHom R M N k l :=
+  Scheme.hom_ext_of_forall_spec fun _ a ↦ by
+    induction a using pullbackAffinePoint_induction with
+    | lift A N₁ N₂ => rw [hg, lift_toSchemeHom_comp_schemeProdHom]
 
 /-- The direct-sum morphism is a morphism over `Spec R`. -/
 @[reassoc (attr := simp)]
 theorem schemeProdHom_toSpec :
     schemeProdHom R M N k l ≫ toSpec R (M × N) (k + l) = pullback.fst _ _ ≫ toSpec R M k :=
   Scheme.hom_ext_of_forall_spec fun _ a ↦ by
-    induction a using pullbackPoint_induction with
+    induction a using pullbackAffinePoint_induction with
     | lift A N₁ N₂ => simp
 
 /-- **The direct-sum morphism is a monomorphism**: a pair of points is determined by its direct
@@ -189,19 +158,13 @@ instance mono_schemeProdHom : Mono (schemeProdHom R M N k l) := by
     simp [hgh]
   generalize b ≫ g = a at hb ⊢
   generalize b ≫ h = a' at hb ⊢
-  induction a using pullbackPoint_induction with
+  induction a using pullbackAffinePoint_induction with
   | lift A N₁ N₂ =>
     -- `a'` lies over `Spec R` through the same algebra structure, so it is a pair of points too
     have ha' : a' ≫ pullback.fst _ _ ≫ toSpec R M k =
         Spec.map (CommRingCat.ofHom (algebraMap R A)) := by
       simpa using congrArg (· ≫ toSpec R (M × N) (k + l)) hb
-    obtain ⟨N₁', hN₁'⟩ := exists_toSchemeHom_eq (A := A) (a' ≫ pullback.fst _ _)
-      (by rw [Category.assoc, ha'])
-    obtain ⟨N₂', hN₂'⟩ := exists_toSchemeHom_eq (A := A) (a' ≫ pullback.snd _ _)
-      (by rw [Category.assoc, ← pullback.condition, ha'])
-    obtain rfl : a' = pullback.lift (toSchemeHom N₁') (toSchemeHom N₂')
-      ((toSchemeHom_toSpec N₁').trans (toSchemeHom_toSpec N₂').symm) :=
-      pullback.hom_ext (by rw [pullback.lift_fst, hN₁']) (by rw [pullback.lift_snd, hN₂'])
+    obtain ⟨N₁', N₂', rfl⟩ := exists_pullbackLift_eq a' ha'
     rw [lift_toSchemeHom_comp_schemeProdHom, lift_toSchemeHom_comp_schemeProdHom] at hb
     obtain ⟨rfl, rfl⟩ := prodBaseChange_inj.1 (toSchemeHom_injective hb)
     rfl
