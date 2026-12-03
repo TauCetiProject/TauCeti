@@ -100,8 +100,8 @@ def rotationMatrix : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; -1, 0]
 
 /-- The rotation generator is not symmetric. -/
 theorem not_isSymm_rotationMatrix : ¬ rotationMatrix.IsSymm := fun h ↦ by
-  have := congrFun (congrFun h 0) 1
-  norm_num [rotationMatrix, transpose_apply] at this
+  have := h.apply 1 0
+  norm_num [rotationMatrix] at this
 
 /-- The quadratic form of the rotation generator vanishes: `⟪A¹ξ, ξ⟫ = 0`. -/
 theorem dotProduct_rotationMatrix_mulVec (ξ : Fin 2 → ℝ) : ξ ⬝ᵥ (rotationMatrix *ᵥ ξ) = 0 := by
@@ -115,10 +115,12 @@ theorem cfl_rotationMatrix (ξ : Fin 2 → ℝ) :
   exact dotProduct_self_nonneg ξ
 
 /-- For a state on the one-dimensional lattice supported in `-1 ≤ j ≤ 8`, the squared norm
-with mesh `1` is the finite sum `∑_{z = -1}^{8} ⟪v(z), v(z)⟫`. -/
+with mesh `1` is the finite sum `∑_{z = -1}^{8} ⟪v(z), v(z)⟫` over the explicit ten points. -/
 private theorem gridNormSq_one_eq_sum_Icc {N : ℕ} (v : State 1 N)
     (hv : ∀ j, v j ≠ 0 → -1 ≤ j 0 ∧ j 0 ≤ 8) :
-    gridNormSq 1 v = ∑ z ∈ Finset.Icc (-1 : ℤ) 8, v (fun _ ↦ z) ⬝ᵥ v (fun _ ↦ z) := by
+    gridNormSq 1 v = ∑ z ∈ ({-1, 0, 1, 2, 3, 4, 5, 6, 7, 8} : Finset ℤ),
+      v (fun _ ↦ z) ⬝ᵥ v (fun _ ↦ z) := by
+  rw [← show Finset.Icc (-1 : ℤ) 8 = {-1, 0, 1, 2, 3, 4, 5, 6, 7, 8} by decide]
   rw [gridNormSq_eq_sum_of_subset 1 v
       (s := (Finset.Icc (-1 : ℤ) 8).map (Equiv.funUnique (Fin 1) ℤ).symm.toEmbedding)
       fun j hj ↦ Finset.mem_map_equiv.2 (by simpa using hv j (Finsupp.mem_support_iff.1 hj)),
@@ -130,7 +132,6 @@ private theorem gridNormSq_one_eq_sum_Icc {N : ℕ} (v : State 1 N)
 theorem gridNormSq_counterexampleState : gridNormSq 1 counterexampleState = 8 := by
   rw [gridNormSq_one_eq_sum_Icc _ fun j hj ↦ ?_]
   · simp only [counterexampleState_apply]
-    rw [show Finset.Icc (-1 : ℤ) 8 = {-1, 0, 1, 2, 3, 4, 5, 6, 7, 8} by decide]
     simp [counterexampleValue, dotProduct, Fin.sum_univ_two]
     linarith [Real.mul_self_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]
   · rw [counterexampleState_apply] at hj
@@ -156,7 +157,6 @@ theorem gridNormSq_friedrichsStep_counterexampleState :
     gridNormSq 1 (friedrichsStep 1 1 (fun _ _ ↦ rotationMatrix) 0 0 counterexampleState) = 14 := by
   rw [gridNormSq_one_eq_sum_Icc _ fun j hj ↦ ?_]
   · simp only [friedrichsStep_counterexampleState_apply]
-    rw [show Finset.Icc (-1 : ℤ) 8 = {-1, 0, 1, 2, 3, 4, 5, 6, 7, 8} by decide]
     simp [counterexampleValue, rotationMatrix, dotProduct, Fin.sum_univ_two]
     linarith [Real.mul_self_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]
   · rw [friedrichsStep_counterexampleState_apply] at hj
