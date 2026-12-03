@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.Basic
 public import TauCeti.RepresentationTheory.Quiver.Multisegment.Basic
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.StdBasis
 
 /-!
@@ -319,6 +320,15 @@ standard vector of `(i, a + d.step)`, which is zero when this step leaves the in
 theorem standardPair_operator_standardBasis (d : StepDirection) (x : StandardIndex m) :
     (standardPair m d).operator (standardBasis m x) = standardVector m x.1 (x.2 + d.step) :=
   standardOperator_standardBasis m d x
+
+/-- A matrix entry of the standard operator is one exactly when the column label steps to the
+row label within the same interval occurrence, and zero otherwise. -/
+theorem toMatrix'_standardPair_operator (d : StepDirection) (x y : StandardIndex m) :
+    LinearMap.toMatrix' (standardPair m d).operator
+      (standardIndexEquiv m x) (standardIndexEquiv m y) =
+        if y.1 = x.1 ∧ (y.2 : ℤ) + d.step = x.2 then 1 else 0 := by
+  rw [LinearMap.toMatrix'_apply, ← standardBasis_apply, standardPair_operator_standardBasis,
+    standardVector_standardIndexEquiv]
 
 /-- On a valid label the standard operator in direction `d` moves the standard vector one step in
 direction `d`; the result is zero when this step leaves the interval. -/

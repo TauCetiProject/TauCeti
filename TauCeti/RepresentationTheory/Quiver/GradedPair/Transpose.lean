@@ -69,6 +69,14 @@ theorem toMatrix'_transposeEquiv (S T : GradedCoordSpace) (f : S.Carrier →ₗ[
   exact ContinuousLinearMap.toMatrix'_piTranspose (𝕜 := ℂ)
     (ι := Fin S.n) (κ := Fin T.n) (LinearMap.toContinuousLinearMap f)
 
+/-- Each coordinate of the transpose pairs the vector with the corresponding column of the
+original map. -/
+@[simp]
+theorem transposeEquiv_apply_apply (S T : GradedCoordSpace)
+    (f : S.Carrier →ₗ[ℂ] T.Carrier) (w : T.Carrier) (j : Fin S.n) :
+    transposeEquiv S T f w j = ∑ i, f (Pi.single j 1) i * w i := by
+  exact ContinuousLinearMap.piTranspose_apply (LinearMap.toContinuousLinearMap f) w j
+
 /-- Transposition reverses composition. -/
 @[simp]
 theorem transposeEquiv_comp (S T U : GradedCoordSpace) (g : T.Carrier →ₗ[ℂ] U.Carrier)
@@ -156,6 +164,11 @@ noncomputable def transpose (P : GradedPair S d) : GradedPair S d.reverse where
 theorem operator_transpose (P : GradedPair S d) :
     P.transpose.operator = GradedCoordSpace.transposeEquiv S S P.operator := (rfl)
 
+/-- Double transposition recovers the original operator. -/
+theorem operator_transpose_transpose (P : GradedPair S d) :
+    P.transpose.transpose.operator = P.operator := by
+  simp only [operator_transpose, GradedCoordSpace.transposeEquiv_transposeEquiv]
+
 @[simp]
 theorem transpose_zero : (0 : GradedPair S d).transpose = 0 := by
   apply GradedPair.ext
@@ -194,18 +207,12 @@ theorem transpose_apply (e : GradedPairEquiv P Q) (v : T.Carrier) :
 
 /-- Recover an equivalence from the double transposes. The carriers and grades do not depend
 on the direction, and double transposition recovers the original operators. -/
-noncomputable def ofTransposeTranspose
+private noncomputable def ofTransposeTranspose
     (e : GradedPairEquiv P.transpose.transpose Q.transpose.transpose) : GradedPairEquiv P Q where
   toLinearEquiv := e.toLinearEquiv
   mem_grade_iff' := e.mem_grade_iff'
   map_operator' v := by
-    simpa only [GradedPair.operator_transpose, transposeEquiv_transposeEquiv] using
-      e.map_operator' v
-
-@[simp]
-theorem ofTransposeTranspose_apply
-    (e : GradedPairEquiv P.transpose.transpose Q.transpose.transpose) (v : S.Carrier) :
-    e.ofTransposeTranspose v = e v := (rfl)
+    simpa only [GradedPair.operator_transpose_transpose] using e.map_operator' v
 
 end GradedPairEquiv
 
@@ -243,14 +250,9 @@ theorem transpose_standardPair (m : Multisegment) (d : StepDirection) :
   ext i j
   obtain ⟨x, rfl⟩ := (standardIndexEquiv m).surjective i
   obtain ⟨y, rfl⟩ := (standardIndexEquiv m).surjective j
-  rw [GradedPair.operator_transpose, GradedCoordSpace.toMatrix'_transposeEquiv,
-    Matrix.transpose_apply, LinearMap.toMatrix'_apply, LinearMap.toMatrix'_apply,
-    ← standardBasis_apply, ← standardBasis_apply, standardPair_operator_standardBasis,
-    standardPair_operator_standardBasis]
-  rw [standardVector_standardIndexEquiv, standardVector_standardIndexEquiv,
-    StepDirection.step_reverse]
-  congr 1
-  apply propext
+  simp only [GradedPair.operator_transpose, GradedCoordSpace.toMatrix'_transposeEquiv,
+    Matrix.transpose_apply, toMatrix'_standardPair_operator, StepDirection.step_reverse]
+  refine if_congr ?_ rfl rfl
   constructor <;> rintro ⟨h, ha⟩ <;> exact ⟨h.symm, by omega⟩
 
 end Multisegment
