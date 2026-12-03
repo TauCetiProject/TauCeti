@@ -155,18 +155,15 @@ theorem configurationCountSeries_union (hst : Disjoint s t)
     (fun c hc ↦ hpos c (Or.inl hc)) (fun c hc ↦ (hpos c (Or.inr hc)).le)
     ((hfin (N A)).subset fun c hc ↦ ⟨Or.inl hc.1, hc.2⟩)
   rw [coeff_configurationCountSeries, configurationCount_union_eq_finsum hst hcomp hpos (hfin _),
-    coeff_mul_eq_sum (s := hT.toFinset.image fun B ↦ (B, A - B)) ?_ ?_,
-    Finset.sum_image fun B _ B' _ h ↦ (Prod.ext_iff.1 h).1,
+    coeff_mul_eq_sum_of_injOn (F := hT.toFinset) (f := fun B ↦ (B, A - B))
+      (fun B _ ↦ add_sub_cancel B A) ?_ fun B _ B' _ h ↦ (Prod.ext_iff.1 h).1,
     finsum_eq_sum_of_support_subset _ fun B hB ↦ hT.mem_toFinset.2
       ⟨left_ne_zero_of_mul hB, right_ne_zero_of_mul hB⟩]
   · simp only [coeff_configurationCountSeries]
-  · simp only [Finset.mem_image, Set.Finite.mem_toFinset]
-    rintro _ ⟨B, -, rfl⟩
-    exact add_sub_cancel B A
   · intro u v huv hu hv
     obtain rfl : v = A - u := eq_sub_of_add_eq' huv
     rw [coeff_configurationCountSeries] at hu hv
-    exact Finset.mem_image_of_mem _ (hT.mem_toFinset.2 ⟨hu, hv⟩)
+    exact ⟨u, hT.mem_toFinset.2 ⟨hu, hv⟩, rfl⟩
 
 variable {β : Type*} {S : β → Set ι}
 
