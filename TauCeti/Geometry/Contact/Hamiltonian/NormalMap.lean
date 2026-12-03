@@ -20,8 +20,8 @@ conformal symplectic normal space `S` of `N` at `p` with a lift `t` into the Lev
 `T_p N` is such data. Let `P : T_p M → S` be the normal projection, the left adjoint of `t` for
 the flipped forms (`LinearMap.BilinForm.leftAdjoint` of `dα_p.flip`), determined by
 `σ y (P v) = dα_p (t y, v)`. It is a left inverse of `t`, and it kills every vector `v` with
-`dα_p (t y, v) = 0` for all `y`: for the data of `N` these are the tangent vectors of `N` and the
-Reeb vector.
+`dα_p (t y, v) = 0` for all `y`: for the data of `N` these include the tangent vectors of `N` and
+the Reeb vector.
 
 Let `u ↦ K u` be a continuous path of endomorphisms of `S`, and let `Φ(u)` solve the linear
 equation `Φ' = K Φ` with `Φ(s) = 1`. Let `G` be a jointly `C³` time-dependent Hamiltonian which
