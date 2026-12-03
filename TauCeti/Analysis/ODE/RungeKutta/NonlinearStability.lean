@@ -11,6 +11,7 @@ public import TauCeti.Analysis.ODE.RungeKutta.Basic
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Nonlinear stability of Runge–Kutta steps
@@ -19,6 +20,14 @@ import Mathlib.Tactic.Ring
 the weights and `ButcherTableau.algStabMatrix`. For two `ButcherTableau.IsStage` solutions
 of the same nonnegative step, `ButcherTableau.norm_sub_le_of_isAlgebraicallyStable` gives
 contractivity when the field is dissipative at the stage times.
+
+## References
+
+* K. Burrage and J. C. Butcher, *Stability criteria for implicit Runge–Kutta methods*,
+  SIAM J. Numer. Anal. **16** (1979), 46–57, Theorems 2.2 and 3.3.
+* K. Dekker, [*On the iteration error in algebraically stable Runge–Kutta methods*](
+  https://ir.cwi.nl/pub/6716), Report NW 138/82, Mathematisch Centrum, Amsterdam, 1982,
+  Section 2 and Lemma 4.1.
 -/
 
 public section
@@ -29,7 +38,8 @@ namespace TauCeti.ButcherTableau
 
 variable {s : ℕ} (T : ButcherTableau s)
 
-/-- The algebraic-stability matrix `BA + AᵀB − bbᵀ`, where `B` is diagonal with entries `b`. -/
+/-- The algebraic-stability matrix `BA + AᵀB − bbᵀ`, where `B` is diagonal with entries `b`
+(Burrage and Butcher, 1979; see Dekker, 1982, equation (2.3)). -/
 def algStabMatrix : Matrix (Fin s) (Fin s) ℝ :=
   fun i j ↦ T.b i * T.A i j + T.b j * T.A j i - T.b i * T.b j
 
@@ -38,7 +48,8 @@ def algStabMatrix : Matrix (Fin s) (Fin s) ℝ :=
     T.algStabMatrix i j = T.b i * T.A i j + T.b j * T.A j i - T.b i * T.b j := (rfl)
 
 /-- A tableau is algebraically stable when its weights are nonnegative and
-`algStabMatrix` is positive semidefinite. -/
+`algStabMatrix` is positive semidefinite (Burrage and Butcher, 1979; see Dekker, 1982,
+Section 2). -/
 structure IsAlgebraicallyStable : Prop where
   /-- All weights `b i` are nonnegative. -/
   weights_nonneg : ∀ i, 0 ≤ T.b i
@@ -47,14 +58,9 @@ structure IsAlgebraicallyStable : Prop where
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The sum of all entries of a real positive semidefinite matrix is nonnegative. -/
-theorem Matrix.PosSemidef.sumEntries_nonneg {n : Type*} [Fintype n] {M : Matrix n n ℝ}
-    (hM : M.PosSemidef) : 0 ≤ ∑ i, ∑ j, M i j := by
-  simpa only [dotProduct, Matrix.mulVec, Pi.star_apply, star_id_of_comm, mul_one, one_mul] using
-    hM.dotProduct_mulVec_nonneg (fun _ ↦ 1)
-
 /-- The squared-norm identity for a Runge–Kutta update with initial difference `d`
-and slope differences `v`. This is the energy calculation in Dekker (1982), Lemma 4.1. -/
+and slope differences `v`. Compare the energy calculation in the proof of Dekker (1982),
+Lemma 4.1. -/
 theorem norm_add_weighted_sum_sq (d : E) (h : ℝ) (v : Fin s → E) :
     ‖d + h • ∑ i, T.b i • v i‖ ^ 2 = ‖d‖ ^ 2 +
       2 * h * (∑ i, T.b i * ⟪v i, d + h • ∑ j, T.A i j • v j⟫_ℝ) -
@@ -85,7 +91,8 @@ theorem norm_add_weighted_sum_sq (d : E) (h : ℝ) (v : Fin s → E) :
   ring
 
 /-- Algebraic stability makes a Runge–Kutta step contractive for nonnegative step size `h`
-when `f` is dissipative at the stage times, for any pair of `IsStage` solutions. -/
+when `f` is dissipative on the stage pairs of two `IsStage` solutions. This is the contractivity
+direction of Burrage and Butcher (1979), Theorem 2.2; see Dekker (1982), Theorem 2.1. -/
 theorem norm_sub_le_of_isAlgebraicallyStable {T : ButcherTableau s} (hT : T.IsAlgebraicallyStable)
     {f : ℝ → E → E} {t h : ℝ} {y y' : E} {k k' : Fin s → E}
     (hf : ∀ i, ⟪f (t + T.c i * h) (y + h • ∑ j, T.A i j • k j) -
@@ -103,13 +110,13 @@ theorem norm_sub_le_of_isAlgebraicallyStable {T : ButcherTableau s} (hT : T.IsAl
     intro i _
     apply mul_nonpos_of_nonneg_of_nonpos (hT.weights_nonneg i)
     rw [← hsub (T.A i)]
-    simpa only [v, (isStage_iff.mp hk) i, (isStage_iff.mp hk') i] using
-      hf i
+    have hi := hf i
+    rw [← isStage_iff.mp hk i, ← isStage_iff.mp hk' i] at hi
+    simpa only [v] using hi
   have hpsd : (T.algStabMatrix.hadamard (Matrix.gram ℝ v)).PosSemidef :=
     hT.posSemidef.hadamard (Matrix.posSemidef_gram ℝ v)
   have hgram : 0 ≤ ∑ i, ∑ j, T.algStabMatrix i j * ⟪v i, v j⟫_ℝ := by
-    have h := Matrix.PosSemidef.sumEntries_nonneg hpsd
-    simpa only [Matrix.hadamard_apply, Matrix.gram_apply] using h
+    simpa only [Matrix.hadamard_apply, Matrix.gram_apply] using hpsd.sum_entries_nonneg
   rw [hsub T.b, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), T.norm_add_weighted_sum_sq]
   have hwork' := mul_nonpos_of_nonneg_of_nonpos (mul_nonneg zero_le_two hh) hwork
   have hgram' := mul_nonneg (sq_nonneg h) hgram
