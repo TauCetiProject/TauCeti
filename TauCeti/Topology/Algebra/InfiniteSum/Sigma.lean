@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Order.Antidiag.Prod
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Order.Filter.AtTopBot.Finset
+import TauCeti.Data.Nat.GapFiber
 import TauCeti.Order.Filter.AtTopBot.Finset
 
 /-!
@@ -24,6 +26,8 @@ In particular a series over `A × A` can be regrouped along the antidiagonals `i
   when grouped by `b`.
 * `HasSum.sum_antidiagonal`: a series over `A × A` sums to the same value when grouped along the
   antidiagonals.
+* `HasSum.sum_fiberwise_of_finite`: regroup along the finite fibres of a map.
+* `HasSum.sum_fiberwise_nat_pair_gap`: regroup a double series by the gap and smaller index.
 -/
 
 public section
@@ -50,3 +54,47 @@ theorem HasProd.prod_antidiagonal {α A : Type*} [CommMonoid α] [TopologicalSpa
     HasProd (fun n ↦ ∏ q ∈ antidiagonal n, f q) a := by
   simpa [prod_attach] using
     (HasAntidiagonal.sigmaAntidiagonalEquivProd.hasProd_iff.2 ha).sigma_of_finite
+
+/-- Regroup a convergent product along the finite fibres of a map, without separation or
+continuity assumptions on multiplication. -/
+@[to_additive /-- Regroup a convergent sum along the finite fibres of a map, without separation or
+continuity assumptions on addition. -/]
+theorem HasProd.prod_fiberwise_of_finite {A ι κ : Type*} [CommMonoid A] [TopologicalSpace A]
+    {f : ι → A} {a : A} (h : HasProd f a) (g : ι → κ)
+    (hg : ∀ k, {i | g i = k}.Finite) :
+    HasProd (fun k ↦ ∏ i ∈ (hg k).toFinset, f i) a := by
+  classical
+  let fibers (s : Finset κ) := s.biUnion fun k ↦ (hg k).toFinset
+  have hfibers : Tendsto fibers atTop atTop :=
+    tendsto_atTop_finset_of_monotone (fun _ _ hst ↦ biUnion_subset_biUnion_of_subset_left _ hst)
+      (fun i ↦ ⟨{g i}, mem_biUnion.mpr ⟨g i, mem_singleton_self _, (hg _).mem_toFinset.mpr rfl⟩⟩)
+  refine (h.comp hfibers).congr fun s ↦ ?_
+  simp only [Function.comp_apply, fibers]
+  rw [prod_biUnion (fun x _ y _ hxy ↦ disjoint_left.mpr fun i hx hy ↦
+    hxy (((hg x).mem_toFinset.mp hx).symm.trans ((hg y).mem_toFinset.mp hy)))]
+
+/-- Regroup an unconditionally convergent double series by the gap `e` and smaller index `j`.
+On the diagonal (`e = 0`) take `f (j,j)` once; elsewhere add the two orders of the pair. -/
+theorem HasSum.sum_fiberwise_nat_pair_gap {A : Type*} [AddCommMonoid A] [TopologicalSpace A]
+    {f : ℕ × ℕ → A} {a : A} (h : HasSum f a) :
+    HasSum (fun (ej : ℕ × ℕ) ↦ if ej.1 = 0 then f (ej.2, ej.2)
+      else f (ej.2, ej.2 + ej.1) + f (ej.2 + ej.1, ej.2)) a := by
+  let g (v : ℕ × ℕ) := (max v.1 v.2 - min v.1 v.2, min v.1 v.2)
+  have hset (ej : ℕ × ℕ) : {v | g v = ej} = ↑(Nat.gapFiber ej.1 ej.2) := by
+    ext v
+    exact Nat.mem_gapFiber.symm
+  have hg (ej : ℕ × ℕ) : {v | g v = ej}.Finite :=
+    hset ej ▸ (Nat.gapFiber ej.1 ej.2).finite_toSet
+  refine (h.sum_fiberwise_of_finite g hg).congr_fun fun ⟨e, j⟩ ↦ ?_
+  have hf : (hg (e, j)).toFinset = Nat.gapFiber e j := by
+    ext v
+    rw [Set.Finite.mem_toFinset, Nat.mem_gapFiber]
+    rfl
+  rw [hf, Nat.gapFiber_def]
+  by_cases he : e = 0
+  · simp [he]
+  · have hne : (j, j + e) ≠ (j + e, j) := by
+      intro hpair
+      have hfst : j = j + e := congrArg Prod.fst hpair
+      omega
+    simp [he, hne]
