@@ -25,7 +25,7 @@ semiring `R`,
 Over any commutative ring `R`, specializing `z = -x` expresses the alternating sum over subspaces
 as the finite `q`-Pochhammer product `TauCeti.qPochhammer x q (Module.finrank K V)`
 (`TauCeti.sum_submodule_neg_pow_mul_pow_choose`). Transporting along the order isomorphism
-`Submodule.MapSubtype.orderIso W` yields the corresponding identities summed over the subspaces
+`Submodule.mapIic W` yields the corresponding identities summed over the subspaces
 `U ≤ W` of any subspace `W` with finitely many submodules
 (`TauCeti.sum_submodule_le_pow_choose_mul_pow` and
 `TauCeti.sum_submodule_le_neg_pow_mul_pow_choose`).
@@ -58,17 +58,6 @@ open Finset Module
 namespace TauCeti
 
 variable {K V : Type*} [DivisionRing K] [Finite K] [AddCommGroup V] [Module K V]
-
-private theorem finite_of_finite_submodule [Finite (Submodule K V)] : Finite V := by
-  have hfin : (Set.univ : Set V).Finite := by
-    refine (Set.finite_iUnion (f := fun U : Set.range (fun v : V ↦ Submodule.span K {v}) ↦
-        (U.val : Set V)) fun U ↦ ?_).subset fun v _ ↦
-      Set.mem_iUnion.2 ⟨⟨Submodule.span K {v}, v, rfl⟩, Submodule.subset_span (Set.mem_singleton v)⟩
-    rcases U.property with ⟨v, hv⟩
-    rw [← hv]
-    exact (Set.finite_range fun c : K ↦ c • v).subset fun x hx ↦
-      Submodule.mem_span_singleton.1 hx
-  exact Set.finite_univ_iff.1 hfin
 
 /-- **The `q`-binomial theorem over subspaces.** For a vector space `V` with finitely many subspaces
 over a finite division ring `K` with `q = Nat.card K` elements and any element `z` of a commutative
@@ -126,12 +115,17 @@ theorem sum_submodule_le_pow_choose_mul_pow {R : Type*} [CommSemiring R] {W : Su
     ∑ U : {U : Submodule K V // U ≤ W},
         (Nat.card K : R) ^ (finrank K U.val).choose 2 * z ^ finrank K U.val =
       ∏ i ∈ range (finrank K W), (1 + (Nat.card K : R) ^ i * z) := by
-  have : Fintype (Submodule K W) := Fintype.ofEquiv _ (Submodule.MapSubtype.orderIso W).symm.toEquiv
+  let e : Submodule K W ≃ {U : Submodule K V // U ≤ W} :=
+    (Submodule.mapIic W).toEquiv.trans (Equiv.subtypeEquivRight fun _ ↦ Set.mem_Iic)
+  have : Fintype (Submodule K W) := Fintype.ofEquiv _ e.symm
   rw [← sum_submodule_pow_choose_mul_pow (K := K) (V := W) z]
-  refine (Fintype.sum_equiv (Submodule.MapSubtype.orderIso W).toEquiv _ _ fun U ↦ ?_).symm
+  refine (Fintype.sum_equiv e _ _ fun U ↦ ?_).symm
   have hrank : finrank K (U.map W.subtype) = finrank K U :=
     (Submodule.equivMapOfInjective W.subtype W.injective_subtype U).finrank_eq.symm
-  rw [show ((Submodule.MapSubtype.orderIso W).toEquiv U).val = U.map W.subtype from rfl, hrank]
+  have hval : (e U).val = U.map W.subtype := by
+    simp only [e, Equiv.trans_apply, OrderIso.coe_toEquiv, Equiv.subtypeEquivRight_apply_coe,
+      Submodule.coe_mapIic_apply]
+  rw [hval, hrank]
 
 /-- Submodule-bounded `q`-Pochhammer identity: for any submodule `W : Submodule K V` with finitely
 many submodules over a finite division ring `K` with `q = Nat.card K` elements and `x` in a
