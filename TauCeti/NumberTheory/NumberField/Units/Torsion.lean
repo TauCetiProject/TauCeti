@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
 # Torsion units of a number field
@@ -18,12 +17,8 @@ root of unity of order `torsionOrder K`. That root generates a cyclotomic subfie
 unit rank is zero, Dirichlet's unit theorem leaves only the torsion: every unit is a root of
 unity. These are the inputs to the count of roots of unity in a quadratic field.
 
-A field with a real infinite place has no roots of unity other than `±1`: the real embedding sends
-a root of unity to a real root of unity. So the torsion subgroup of the units of its ring of
-integers is `{1, -1}` and the torsion order is `2`. This generalises Mathlib's
-`NumberField.Units.torsionOrder_eq_two_of_odd_finrank`, which obtains the real place from odd
-degree, to every field with a real place, in particular to the real quadratic fields; these two
-results do not need `K` to be a number field.
+The torsion of semireal fields, which needs neither finite degree nor Dirichlet's unit theorem,
+is in `TauCeti.NumberTheory.NumberField.Units.Basic`.
 
 ## Main results
 
@@ -32,17 +27,11 @@ results do not need `K` to be a number field.
 * `TauCeti.NumberField.Units.totient_torsionOrder_le_finrank`: `φ(torsionOrder K) ≤ [K : ℚ]`.
 * `TauCeti.NumberField.Units.torsion_eq_top_of_rank_eq_zero`: with unit rank zero, every unit
   is torsion.
-* `TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_isReal`: with a real place, every
-  torsion unit is `1` or `-1`.
-* `TauCeti.NumberField.Units.torsionOrder_eq_two_of_isReal`: with a real place, the torsion
-  order is `2`.
-* `TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_torsionOrder_eq_two`: with torsion
-  order `2`, every torsion unit is `1` or `-1`.
 -/
 
 public section
 
-open NumberField NumberField.InfinitePlace NumberField.Units
+open NumberField NumberField.Units
 open scoped NumberField
 
 namespace TauCeti.NumberField.Units
@@ -73,43 +62,5 @@ theorem torsion_eq_top_of_rank_eq_zero (h : rank K = 0) : torsion K = ⊤ := by
     rw [h]
     infer_instance
   simpa [Set.range_eq_empty] using closure_fundSystem_sup_torsion_eq_top K
-
-omit [NumberField K] in
-/-- In a field with a real infinite place, every torsion unit of the ring of integers is `1` or
-`-1`: its image under the real embedding is a real root of unity. -/
-theorem torsion_eq_one_or_neg_one_of_isReal {w : InfinitePlace K} (hw : w.IsReal)
-    (x : torsion K) : (x : (𝓞 K)ˣ) = 1 ∨ (x : (𝓞 K)ˣ) = -1 := by
-  let φ : 𝓞 K →+* ℝ := (embedding_of_isReal hw).comp (algebraMap (𝓞 K) K)
-  have hφ : Function.Injective φ :=
-    (embedding_of_isReal hw).injective.comp RingOfIntegers.coe_injective
-  have hx : IsOfFinOrder (φ (x : (𝓞 K)ˣ)) :=
-    (φ.toMonoidHom.comp (Units.coeHom _)).isOfFinOrder ((CommGroup.mem_torsion _).1 x.property)
-  rcases le_total 0 (φ (x : (𝓞 K)ˣ)) with h | h
-  · exact .inl (Units.ext (hφ (by simpa using hx.eq_one h)))
-  · exact .inr (Units.ext (hφ (by simpa using hx.eq_neg_one h)))
-
-omit [NumberField K] in
-/-- In a field with a real infinite place, the torsion order is `2`. -/
-theorem torsionOrder_eq_two_of_isReal {w : InfinitePlace K} (hw : w.IsReal) :
-    torsionOrder K = 2 := by
-  refine Nat.card_eq_two_iff.2 ⟨1, ⟨-1, neg_one_mem_torsion⟩, fun h ↦ ?_,
-    Set.eq_univ_of_forall fun x ↦ ?_⟩
-  · -- `1 ≠ -1`, as the real embedding shows.
-    have := congr_arg (fun u : torsion K ↦
-      (embedding_of_isReal hw).comp (algebraMap (𝓞 K) K) ((u : (𝓞 K)ˣ) : 𝓞 K)) h
-    simp only [OneMemClass.coe_one, Units.val_one, Units.val_neg, map_one, map_neg] at this
-    norm_num at this
-  · rw [Set.mem_insert_iff, Set.mem_singleton_iff, ← Subtype.val_inj, ← Subtype.val_inj]
-    exact torsion_eq_one_or_neg_one_of_isReal hw x
-
-omit [NumberField K] in
-/-- In a field with torsion order `2`, every torsion unit is `1` or `-1`. -/
-theorem torsion_eq_one_or_neg_one_of_torsionOrder_eq_two (h : torsionOrder K = 2)
-    (x : torsion K) : (x : (𝓞 K)ˣ) = 1 ∨ (x : (𝓞 K)ˣ) = -1 := by
-  have hx : ((x : (𝓞 K)ˣ) : 𝓞 K) * ((x : (𝓞 K)ˣ) : 𝓞 K) = 1 := by
-    rw [← Units.val_mul, ← sq, ← h, pow_torsionOrder_eq_one K x.property, Units.val_one]
-  rcases mul_self_eq_one_iff.mp hx with hx | hx
-  · exact .inl (Units.ext hx)
-  · exact .inr (Units.ext hx)
 
 end TauCeti.NumberField.Units
