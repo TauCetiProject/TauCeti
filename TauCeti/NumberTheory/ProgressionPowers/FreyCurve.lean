@@ -287,6 +287,12 @@ theorem PrimitiveSolution.tripleGcd_pos (hS : PrimitiveSolution n d k y ℓ)
 
 /-! ### Valuations of the discriminant at large primes -/
 
+/-- An odd prime does not divide a power of `2`. -/
+private theorem not_dvd_two_pow {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (m : ℕ) :
+    ¬ (p : ℤ) ∣ 2 ^ m := by
+  exact_mod_cast fun h ↦ hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp
+    (hp.dvd_of_dvd_pow h))
+
 /-- At an odd prime, the valuation of the discriminant of the Frey curve of a progression triple
 is twice the sum of the valuations of the normalized coefficients. -/
 theorem padicValRat_progressionFreyCurve_Δ (hs : i + h = 2 * j) {p : ℕ} [Fact p.Prime]
@@ -295,18 +301,13 @@ theorem padicValRat_progressionFreyCurve_Δ (hs : i + h = 2 * j) {p : ℕ} [Fact
     padicValRat p (progressionFreyCurve n d i j h).Δ =
       2 * (padicValInt p (tripleCoeffA n d i j h) + padicValInt p (tripleCoeffB n d i j h) +
         padicValInt p (tripleCoeffC n d i j h)) := by
-  have hab := left_ne_zero_of_mul habc
+  obtain ⟨⟨ha, hb⟩, hc⟩ := (mul_ne_zero_iff.mp habc).imp_left mul_ne_zero_iff.mp
   have h16 : padicValRat p 16 = 0 := by
-    have h2 : ¬ p ∣ 16 := fun h2 ↦ hp2 ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).mp
-      (Nat.Prime.dvd_of_dvd_pow (n := 4) Fact.out h2))
-    rw [← Nat.cast_ofNat (R := ℚ) (n := 16), padicValRat.of_nat,
-      multiplicity_eq_zero_of_not_dvd h2, Nat.cast_zero]
-  rw [progressionFreyCurve_Δ hs,
-    padicValRat.mul (by norm_num) (pow_ne_zero 2 (Int.cast_ne_zero.mpr habc)), h16, zero_add,
-    padicValRat.pow, padicValRat.of_int, padicValInt.mul hab (right_ne_zero_of_mul habc),
-    padicValInt.mul (left_ne_zero_of_mul hab) (right_ne_zero_of_mul hab)]
-  push_cast
-  ring
+    have := padicValRat.of_int (p := p) (z := 2 ^ 4)
+    rw [padicValInt.eq_zero_of_not_dvd (not_dvd_two_pow Fact.out hp2 4)] at this
+    simpa using this
+  rw [progressionFreyCurve_Δ hs]
+  simp [padicValRat.mul, padicValRat.pow, h16, ha, hb, hc]
 
 /-- In a primitive progression, a prime at least the length does not divide the normalizing gcd
 of a progression triple. -/
@@ -337,9 +338,7 @@ theorem dvd_padicValRat_progressionFreyCurve_Δ (hgcd : n.gcd d = 1)
   have hc : (ℓ : ℤ) ∣ padicValInt p (tripleCoeffC n d i j h) := by
     rw [← padicValInt.mul_of_not_dvd_left hg, tripleGcd_mul_tripleCoeffC]
     exact hval h hm'.2.2.1
-  have h2 : ¬ (p : ℤ) ∣ -2 := by
-    rw [dvd_neg, Int.natCast_dvd_ofNat]
-    exact fun h2 ↦ hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h2)
+  have h2 : ¬ (p : ℤ) ∣ -2 := by simpa using not_dvd_two_pow hp hp2 1
   have hb : (ℓ : ℤ) ∣ padicValInt p (tripleCoeffB n d i j h) := by
     rw [← padicValInt.mul_of_not_dvd_left hg, tripleGcd_mul_tripleCoeffB, neg_mul_eq_neg_mul,
       padicValInt.mul_of_not_dvd_left h2]
