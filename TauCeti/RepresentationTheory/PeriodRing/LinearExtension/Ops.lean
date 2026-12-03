@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.PeriodRing.Bilinear
-public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension
+public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Twist
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Compatibility of linear extensions on Fontaine's period invariants
 
-Building on `TauCeti.RepresentationTheory.PeriodRing.LinearExtension`, we prove compatibility
+Building on `TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Basic`, we prove compatibility
 properties of `ρ.periodLinearExt B E hbij` applied to `ρ.periodInvariantsEnd B E φ f`:
 
 * `Representation.periodInvariantsEnd_comp` and
@@ -21,10 +21,10 @@ properties of `ρ.periodLinearExt B E hbij` applied to `ρ.periodInvariantsEnd B
   operators `φ ⊗ f` corresponds to multiplication of their `B`-linear extensions.
 * `Representation.periodLinearExt_twist`: under a character twist witnessed by a period unit
   `u : Bˣ` with `φ (u⁻¹ : Bˣ) = c * (u⁻¹ : Bˣ)`, the `B`-linear extension scales by `c`.
-* `Representation.liftBaseChange_comp_periodLinearExt`: the `B`-bilinear scalar extension of a
-  `G`-equivariant bilinear map intertwining `f₁, f₂, f₃` intertwines their `B`-linear extensions.
 * `Representation.commute_baseChange_periodLinearExt`: the base change of a `G`-equivariant
   endomorphism commuting with `f` commutes with the `B`-linear extension of `φ ⊗ f`.
+* `LinearMap.liftBaseChange_comp_periodLinearExt`: the `B`-bilinear scalar extension of a
+  `G`-equivariant bilinear map intertwining `f₁, f₂, f₃` intertwines their `B`-linear extensions.
 
 ## References
 
@@ -42,11 +42,11 @@ public section
 open Module TensorProduct
 open scoped TensorProduct
 
-namespace Representation
-
 variable {F G B E V : Type*} [Field F] [CommRing B] [Algebra F B]
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
   [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
+
+namespace Representation
 
 /-- Composing two semilinear operators `φ₁ ⊗ f₁` and `φ₂ ⊗ f₂` that preserve `D_B(V)` gives the
 composition of their restrictions `periodInvariantsEnd`. -/
@@ -116,6 +116,30 @@ theorem periodLinearExt_twist (ρ σ : Representation F G V) {χ : G → F} {u :
   simp only [smul_smul, Units.mul_inv, one_smul, mul_left_comm (u : B) c, mul_one] at hmul
   rw [hmul, LinearMap.smul_apply, ρ.periodLinearExt_apply_coe, periodInvariantsEnd_apply_coe]
 
+/-- The base change of a `G`-equivariant endomorphism `g : ρ.IntertwiningMap ρ` that commutes with
+`f` commutes with the `B`-linear extension of `φ ⊗ f`. -/
+theorem commute_baseChange_periodLinearExt (ρ : Representation F G V)
+    (hbij : Function.Bijective (ρ.periodComparison B E))
+    (φ : B →ₐ[F] B) (f : Module.End F V) (g : ρ.IntertwiningMap ρ)
+    (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B e)
+    (hmem : ∀ x ∈ ρ.periodInvariants B E,
+      TensorProduct.map φ.toLinearMap f x ∈ ρ.periodInvariants B E)
+    (hcomm : Commute g.toLinearMap f) :
+    Commute (g.toLinearMap.baseChange B)
+      (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) := by
+  rw [Commute, SemiconjBy, Module.End.mul_eq_comp, Module.End.mul_eq_comp]
+  refine ρ.comp_periodLinearExt_eq hbij hbij
+    (fun x ↦ periodInvariants.coe_map g x ▸ (periodInvariants.map B E g x).property) fun x ↦ ?_
+  simp only [periodInvariantsEnd_apply_coe]
+  rw [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_map, LinearMap.map_lTensor,
+    ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, hcomm.eq]
+
+end Representation
+
+namespace LinearMap
+
+open Representation
+
 /-- The `B`-bilinear scalar extension of a `G`-equivariant `F`-bilinear map `Φ` intertwining
 `f₁, f₂, f₃` intertwines the `B`-linear extensions of `φ ⊗ f₁`, `φ ⊗ f₂`, and `φ ⊗ f₃`. -/
 theorem liftBaseChange_comp_periodLinearExt {V₁ V₂ V₃ : Type*}
@@ -156,25 +180,4 @@ theorem liftBaseChange_comp_periodLinearExt {V₁ V₂ V₃ : Type*}
         LinearMap.comp_apply, LinearMap.baseChangeHom_apply, LinearMap.smul_apply,
         LinearMap.baseChange_tmul, smul_tmul', smul_eq_mul, map_mul, hf]
 
-/-- The base change of a `G`-equivariant endomorphism `g : ρ.IntertwiningMap ρ` that commutes with
-`f` commutes with the `B`-linear extension of `φ ⊗ f`. -/
-theorem commute_baseChange_periodLinearExt (ρ : Representation F G V)
-    (hbij : Function.Bijective (ρ.periodComparison B E))
-    (φ : B →ₐ[F] B) (f : Module.End F V) (g : ρ.IntertwiningMap ρ)
-    (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B e)
-    (hmem : ∀ x ∈ ρ.periodInvariants B E,
-      TensorProduct.map φ.toLinearMap f x ∈ ρ.periodInvariants B E)
-    (hcomm : Commute g.toLinearMap f) :
-    Commute (g.toLinearMap.baseChange B)
-      (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) := by
-  rw [Commute, SemiconjBy, Module.End.mul_eq_comp, Module.End.mul_eq_comp]
-  refine ρ.comp_periodLinearExt_eq hbij hbij
-    (fun x ↦ periodInvariants.coe_map g x ▸ (periodInvariants.map B E g x).property) fun x ↦ ?_
-  simp only [periodInvariantsEnd_apply_coe]
-  induction (x : B ⊗[F] V) using TensorProduct.inductionOn with
-  | tmul b v =>
-    simp only [TensorProduct.map_tmul, AlgHom.toLinearMap_apply, LinearMap.baseChange_tmul,
-      ← LinearMap.comp_apply, ← Module.End.mul_eq_comp, hcomm.eq]
-  | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
-
-end Representation
+end LinearMap
