@@ -14,9 +14,11 @@ import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Finite
 /-!
 # Hodge–Tate jumps of subobjects of products
 
-When a representation `ρ` maps into a family of representations `τ i` whose semilinear forms are
-spanned over `ℂ_[p]` by Hodge–Tate maps, every Hodge–Tate jump of `ρ` already occurs as a jump of
-some `τ i` (multiplicity-free additivity of Hodge–Tate weights for subobjects of finite products):
+If `Set.range j ∈ 𝓝 1` and eventually equivariant maps `f i` from `ρ` into a family `τ i` (whose
+semilinear forms are spanned over `ℂ_[p]` by Hodge–Tate maps) are jointly injective — or, more
+generally, pullbacks of Hodge–Tate families on `S i` span `T' →ₛₗ[γ'] ℂ_[p]` — then every weight
+`u` with nontrivial `hodgeTateMaps` on `ρ` (and, under weightwise finite-dimensionality, every
+Hodge–Tate jump of `ρ`) already occurs for some `τ i` (jump containment for subobjects):
 
 * `PadicComplex.hodgeTateMaps_eq_bot_of_span_pullback`,
   `exists_hodgeTateJump_ne_zero_of_span_pullback`: vanishing and jump containment when pullbacks of
@@ -149,13 +151,10 @@ theorem hodgeTateMaps_eq_bot_of_jointly_injective (hj : Set.range j ∈ 𝓝 1)
     hodgeTateMaps j ρ γ u = ⊥ := by
   let _ : Algebra R ℂ_[p] := γ.toAlgebra
   have : FaithfulSMul R ℂ_[p] := (faithfulSMul_iff_algebraMap_injective R ℂ_[p]).2 hγ
-  let coords : T →ₗ[R] (Σ i, n i) → R :=
-    { toFun x l := (c l.1).repr (f l.1 x) l.2
-      map_add' _ _ := by ext ⟨i, l⟩; simp
-      map_smul' _ _ := by ext ⟨i, l⟩; simp }
-  have hker : LinearMap.ker coords = ⊥ := LinearMap.ker_eq_bot'.2 fun x hx ↦ hinj x fun i ↦
-    (c i).repr.injective <| Finsupp.ext fun l ↦ by simpa only [coords, LinearMap.coe_mk,
-      AddHom.coe_mk, Pi.zero_apply, map_zero, Finsupp.coe_zero] using congrFun hx ⟨i, l⟩
+  let coords : T →ₗ[R] (Σ i, n i) → R := LinearMap.pi fun l ↦ (c l.1).coord l.2 ∘ₗ f l.1
+  have hker : LinearMap.ker coords = ⊥ :=
+    LinearMap.ker_eq_bot'.2 fun x hx ↦ hinj x fun i ↦ (c i).ext_elem fun l ↦ by
+      simpa [coords] using congrFun hx ⟨i, l⟩
   have hindep : LinearIndependent ℂ_[p] fun (a : κ) (l : Σ i, n i) ↦
       algebraMap R ℂ_[p] ((c l.1).repr (f l.1 (e a)) l.2) :=
     linearIndependent_algebraMap_comp_iff.2 (e.linearIndependent.map' coords hker)
