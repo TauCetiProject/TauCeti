@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.SingularValues
 public import Mathlib.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 /-!
@@ -50,13 +51,13 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 /-- The `k`-volume growth `‖⋀ᵏB‖` of a continuous linear map `B` between finite-dimensional real
 inner product spaces: the operator norm of its `k`-th exterior power `exteriorPower.map k B`, for
 Mathlib's inner products on `⋀[ℝ]^k E` and `⋀[ℝ]^k F`. -/
-@[expose] def wedgeNorm (k : ℕ) (B : E →L[ℝ] F) : ℝ :=
+def wedgeNorm (k : ℕ) (B : E →L[ℝ] F) : ℝ :=
   ‖LinearMap.toContinuousLinearMap (exteriorPower.map k (B : E →ₗ[ℝ] F))‖
 
 /-- Unfolding `wedgeNorm`: the operator norm of `exteriorPower.map k B`. -/
 theorem wedgeNorm_def (k : ℕ) (B : E →L[ℝ] F) :
     wedgeNorm k B = ‖LinearMap.toContinuousLinearMap (exteriorPower.map k (B : E →ₗ[ℝ] F))‖ :=
-  rfl
+  (rfl)
 
 /-- The `k`-volume growth of `B` is the product of the `k` largest singular values of `B`. -/
 theorem wedgeNorm_eq_prod_singularValues (k : ℕ) (B : E →L[ℝ] F) :
@@ -66,6 +67,13 @@ theorem wedgeNorm_eq_prod_singularValues (k : ℕ) (B : E →L[ℝ] F) :
 /-- The `k`-volume growth is nonnegative. -/
 theorem wedgeNorm_nonneg (k : ℕ) (B : E →L[ℝ] F) : 0 ≤ wedgeNorm k B :=
   opNorm_nonneg _
+
+/-- The volume growth of a composition is at most the product of the volume growths. -/
+theorem wedgeNorm_comp_le {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+    [FiniteDimensional ℝ G] (k : ℕ) (C : F →L[ℝ] G) (B : E →L[ℝ] F) :
+    wedgeNorm k (C.comp B) ≤ wedgeNorm k C * wedgeNorm k B := by
+  simpa only [wedgeNorm_def, toLinearMap_comp] using
+    LinearMap.norm_exteriorPower_map_comp_le (C : F →ₗ[ℝ] G) (B : E →ₗ[ℝ] F) k
 
 /-- The `0`-th exterior power multiplies `0`-dimensional volumes by `1`. -/
 @[simp]
@@ -79,10 +87,12 @@ theorem wedgeNorm_succ (k : ℕ) (B : E →L[ℝ] F) :
   simp only [wedgeNorm_eq_prod_singularValues, prod_range_succ]
 
 /-- **Degree one.** The first exterior power recovers the operator norm: `‖⋀¹B‖ = ‖B‖`. -/
+@[simp]
 theorem wedgeNorm_one (B : E →L[ℝ] F) : wedgeNorm 1 B = ‖B‖ := by
   rw [wedgeNorm_succ, wedgeNorm_zero_left, one_mul,
     ← LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero]
-  rfl
+  -- The inverse of `toContinuousLinearMap` forgets continuity, so the round trip is the identity.
+  rw [← LinearMap.coe_toContinuousLinearMap_symm, LinearEquiv.apply_symm_apply]
 
 /-- **Top degree.** The `dim E`-th exterior power of `B : E →L[ℝ] F` multiplies volumes by the
 Jacobian `LinearMap.normDet B`. -/
@@ -121,6 +131,7 @@ theorem wedgeNorm_pos_iff {k : ℕ} {B : E →L[ℝ] F} :
 
 /-- The `k`-volume growth of `B` vanishes exactly when `k` exceeds the rank of `B`; in particular
 it vanishes for `k > dim E`. -/
+@[simp]
 theorem wedgeNorm_eq_zero_iff {k : ℕ} {B : E →L[ℝ] F} :
     wedgeNorm k B = 0 ↔ finrank ℝ (LinearMap.range (B : E →ₗ[ℝ] F)) < k := by
   rw [← not_le, ← wedgeNorm_pos_iff, (wedgeNorm_nonneg k B).lt_iff_ne', not_not]
