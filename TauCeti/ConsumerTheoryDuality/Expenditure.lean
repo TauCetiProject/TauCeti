@@ -19,16 +19,18 @@ A consumer with utility `u : (ι → ℝ) → ℝ` on the nonnegative orthant of
 `p : ι → ℝ` and wants to reach a utility level `ū` as cheaply as possible. The bundles that can do
 so form the upper contour set `{x | 0 ≤ x ∧ ū ≤ u x}`.
 
-* `TauCeti.ConsumerTheoryDuality.expenditure u p ū` is the infimum of the cost `p ⬝ᵥ x` over the
-  upper contour set (with Mathlib's convention `sInf ∅ = 0` when no bundle reaches `ū`).
+* `TauCeti.ConsumerTheoryDuality.expenditure u p ū` is `sInf` of the cost `p ⬝ᵥ x` over the
+  upper contour set. At nonnegative prices this is the true infimum of the costs when some bundle
+  reaches `ū`. Mathlib's `Real.sInf` takes the junk value `0` both when no bundle reaches `ū` and
+  when the costs are unbounded below, which can happen at prices with a negative coordinate.
 * `TauCeti.ConsumerTheoryDuality.hicksianDemand u p ū` is the set of bundles in the upper contour
   set of least cost.
 
 ## Main results
 
-* `isCompact_setOf_dotProduct_le`: for `u` upper semicontinuous on the orthant and prices with
-  positive coordinates, the bundles of the upper contour set of cost at most `c` form a compact
-  set.
+* `isCompact_setOf_nonneg_and_le_and_dotProduct_le`: for `u` upper semicontinuous on the orthant
+  and prices with positive coordinates, the bundles of the upper contour set of cost at most `c`
+  form a compact set.
 * `nonempty_hicksianDemand`: for `u` upper semicontinuous on the orthant, prices with positive
   coordinates and a level reached by some nonnegative bundle, the Hicksian demand is nonempty.
 * `expenditure_eq_dotProduct_of_mem_hicksianDemand`: the expenditure is the cost of any bundle in
@@ -38,6 +40,8 @@ so form the upper contour set `{x | 0 ≤ x ∧ ū ≤ u x}`.
 * `concaveOn_expenditure`, `expenditure_smul`, `expenditure_mono`: for every `u` and `ū`, the
   expenditure function is concave on the closed orthant of prices, positively homogeneous of
   degree one, and monotone in the prices.
+* `hicksianDemand_smul`: scaling the prices by a positive factor does not change the Hicksian
+  demand.
 
 No continuity, monotonicity or convexity of `u` is used except where stated. These are the
 inputs of Shephard's lemma and of the duality between utility maximization and expenditure
@@ -63,8 +67,11 @@ least `ū` whose cost is least among all such bundles. -/
 def hicksianDemand (u : (ι → ℝ) → ℝ) (p : ι → ℝ) (ū : ℝ) : Set (ι → ℝ) :=
   {x | 0 ≤ x ∧ ū ≤ u x ∧ ∀ y, 0 ≤ y → ū ≤ u y → p ⬝ᵥ x ≤ p ⬝ᵥ y}
 
-/-- The expenditure function at prices `p` and utility level `ū`: the infimum of the cost of the
-nonnegative bundles of utility at least `ū`. It is `0` when no bundle reaches `ū`. -/
+/-- The expenditure function at prices `p` and utility level `ū`: `sInf` of the cost of the
+nonnegative bundles of utility at least `ū`. At nonnegative prices, when some bundle reaches `ū`,
+this is the infimum of these costs. Otherwise it may be the junk value `0` of `Real.sInf`: it is
+`0` when no bundle reaches `ū`, and when the costs are unbounded below, which can happen at prices
+with a negative coordinate. -/
 noncomputable def expenditure (u : (ι → ℝ) → ℝ) (p : ι → ℝ) (ū : ℝ) : ℝ :=
   sInf ((fun x => p ⬝ᵥ x) '' {x | 0 ≤ x ∧ ū ≤ u x})
 
@@ -130,8 +137,8 @@ theorem mem_hicksianDemand_iff_dotProduct_eq (hp : 0 ≤ p) :
 
 /-- For a utility upper semicontinuous on the orthant and prices with positive coordinates, the
 nonnegative bundles of utility at least `ū` and cost at most `c` form a compact set. -/
-theorem isCompact_setOf_dotProduct_le (hu : UpperSemicontinuousOn u (Ici 0)) (hp : ∀ i, 0 < p i)
-    (ū c : ℝ) : IsCompact {x | 0 ≤ x ∧ ū ≤ u x ∧ p ⬝ᵥ x ≤ c} := by
+theorem isCompact_setOf_nonneg_and_le_and_dotProduct_le (hu : UpperSemicontinuousOn u (Ici 0))
+    (hp : ∀ i, 0 < p i) (ū c : ℝ) : IsCompact {x | 0 ≤ x ∧ ū ≤ u x ∧ p ⬝ᵥ x ≤ c} := by
   -- A nonnegative bundle of cost at most `c` lies in the box `Icc 0 b`.
   let b : ι → ℝ := fun i => c / p i
   have hset : {x | 0 ≤ x ∧ ū ≤ u x ∧ p ⬝ᵥ x ≤ c} =
@@ -139,6 +146,7 @@ theorem isCompact_setOf_dotProduct_le (hu : UpperSemicontinuousOn u (Ici 0)) (hp
     ext x
     refine ⟨fun ⟨hx, hxu, hxc⟩ => ⟨⟨⟨hx, fun i => ?_⟩, hxu⟩, hxc⟩,
       fun ⟨⟨⟨hx, _⟩, hxu⟩, hxc⟩ => ⟨hx, hxu, hxc⟩⟩
+    rw [dotProduct] at hxc
     exact (le_div_iff₀' (hp i)).2 <| (Finset.single_le_sum (f := fun j => p j * x j)
       (fun j _ => mul_nonneg (hp j).le (hx j)) (Finset.mem_univ i)).trans hxc
   rw [hset]
@@ -152,8 +160,9 @@ theorem nonempty_hicksianDemand (hu : UpperSemicontinuousOn u (Ici 0)) (hp : ∀
   obtain ⟨y, hy, hyu⟩ := hū
   -- The cost attains its minimum on the compact set of bundles reaching `ū` and costing at most
   -- `p ⬝ᵥ y`; a bundle costing more than `p ⬝ᵥ y` costs more than that minimum.
-  obtain ⟨x, ⟨hx, hxu, -⟩, hmin⟩ := (isCompact_setOf_dotProduct_le hu hp ū (p ⬝ᵥ y)).exists_isMinOn
-    ⟨y, hy, hyu, le_rfl⟩ (continuous_const.dotProduct continuous_id).continuousOn
+  obtain ⟨x, ⟨hx, hxu, -⟩, hmin⟩ :=
+    (isCompact_setOf_nonneg_and_le_and_dotProduct_le hu hp ū (p ⬝ᵥ y)).exists_isMinOn
+      ⟨y, hy, hyu, le_rfl⟩ (continuous_const.dotProduct continuous_id).continuousOn
   refine ⟨x, hx, hxu, fun z hz hzu => ?_⟩
   by_cases hzy : p ⬝ᵥ z ≤ p ⬝ᵥ y
   · exact isMinOn_iff.1 hmin z ⟨hz, hzu, hzy⟩
@@ -163,9 +172,16 @@ theorem nonempty_hicksianDemand (hu : UpperSemicontinuousOn u (Ici 0)) (hp : ∀
 in the prices. -/
 theorem expenditure_smul (u : (ι → ℝ) → ℝ) (p : ι → ℝ) (ū : ℝ) {t : ℝ} (ht : 0 ≤ t) :
     expenditure u (t • p) ū = t * expenditure u p ū := by
-  rw [expenditure_def, expenditure_def, ← smul_eq_mul, ← Real.sInf_smul_of_nonneg ht,
+  rw [expenditure_def, expenditure_def, ← smul_eq_mul t, ← Real.sInf_smul_of_nonneg ht,
     ← image_smul, image_image]
-  simp only [smul_dotProduct]
+  simp only [smul_dotProduct, smul_eq_mul]
+
+/-- For every utility and level, scaling the prices by a positive factor does not change the
+Hicksian demand. -/
+theorem hicksianDemand_smul (u : (ι → ℝ) → ℝ) (p : ι → ℝ) (ū : ℝ) {t : ℝ} (ht : 0 < t) :
+    hicksianDemand u (t • p) ū = hicksianDemand u p ū := by
+  ext x
+  simp only [mem_hicksianDemand_iff, smul_dotProduct, smul_eq_mul, mul_le_mul_iff_right₀ ht]
 
 /-- For every utility and level, the expenditure function is monotone in the prices on the closed
 orthant of prices. -/
@@ -183,8 +199,7 @@ theorem concaveOn_expenditure (u : (ι → ℝ) → ℝ) (ū : ℝ) :
   refine ⟨convex_Ici 0, fun p hp q hq a b ha hb _ => ?_⟩
   by_cases hū : ∃ y, 0 ≤ y ∧ ū ≤ u y
   · refine le_expenditure hū fun y hy hyu => ?_
-    rw [add_dotProduct, smul_dotProduct, smul_dotProduct, smul_eq_mul, smul_eq_mul, smul_eq_mul,
-      smul_eq_mul]
+    simp only [add_dotProduct, smul_dotProduct, smul_eq_mul]
     exact add_le_add (mul_le_mul_of_nonneg_left (expenditure_le_dotProduct hp hy hyu) ha)
       (mul_le_mul_of_nonneg_left (expenditure_le_dotProduct hq hy hyu) hb)
   · push Not at hū

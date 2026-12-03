@@ -13,30 +13,35 @@ import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 
 /-!
 # Shephard's lemma
 
 Let `u` be a utility on the nonnegative orthant of `ι → ℝ` and `ū` a utility level. Shephard's
-lemma says that the expenditure function `q ↦ expenditure u q ū` is differentiable in the prices
-at `p` with gradient the Hicksian demand, as soon as the Hicksian demand at `(p, ū)` is a single
-bundle `h`: then `∂e/∂pᵢ = hᵢ`.
+lemma says that for `u` upper semicontinuous on the orthant and prices `p` with positive
+coordinates, if the Hicksian demand at `(p, ū)` is a single bundle `h`, then the expenditure
+function `q ↦ expenditure u q ū` is differentiable in the prices at `p` with gradient the Hicksian
+demand: `∂e/∂pᵢ = hᵢ`.
 
 ## Main results
 
 * `hasFDerivAt_expenditure`: for `u` upper semicontinuous on the orthant and prices `p` with
   positive coordinates, if the Hicksian demand at `(p, ū)` is `{h}`, then the expenditure function
   has at `p` the derivative `q ↦ q ⬝ᵥ h`.
-* `fderiv_expenditure_apply_single_of_mem_hicksianDemand`: conversely, for every `u`, where the
-  expenditure function is differentiable at prices with positive coordinates, every bundle in the
-  Hicksian demand is its gradient.
+* `fderiv_expenditure_of_mem_hicksianDemand`: conversely, for every `u`, where the expenditure
+  function is differentiable at prices with positive coordinates, its derivative is `q ↦ q ⬝ᵥ x`
+  for every bundle `x` in the Hicksian demand;
+  `fderiv_expenditure_apply_single_of_mem_hicksianDemand` states this as `∂e/∂pᵢ = xᵢ`.
 * `subsingleton_hicksianDemand_of_differentiableAt`: hence there the Hicksian demand has at most one
   element.
 
 No differentiability, monotonicity or convexity of `u` is assumed, and the upper contour sets need
 be neither convex nor compact. The proof is the direct envelope argument: the expenditure is at most
 `q ⬝ᵥ h`, with equality at `p`, and at least `e(p) + (q - p) ⬝ᵥ x_q` for a Hicksian bundle `x_q` at
-`q`; the bundles `x_q` tend to `h` as `q → p`, by compactness and uniqueness of `h`.
+`q`; the bundles `x_q` tend to `h` as `q → p`, by compactness and uniqueness of `h`. The
+derivatives are written in coordinates as `∑ i, h i • proj i`, which is `q ↦ h ⬝ᵥ q` by
+`TauCeti.sum_smul_proj_apply`.
 
 ## References
 
@@ -51,17 +56,7 @@ open Set Filter Topology Asymptotics
 
 namespace TauCeti.ConsumerTheoryDuality
 
-/-- Near prices with positive coordinates, prices have positive coordinates. -/
-private theorem eventually_forall_pos {ι : Type*} [Finite ι] {p : ι → ℝ} (hp : ∀ i, 0 < p i) :
-    ∀ᶠ q in 𝓝 p, ∀ i, 0 < q i :=
-  eventually_all.2 fun i => ((continuous_apply i).tendsto p).eventually (lt_mem_nhds (hp i))
-
 variable {ι : Type*} [Fintype ι] {u : (ι → ℝ) → ℝ} {p : ι → ℝ} {ū : ℝ}
-
-/-- The continuous linear map `∑ i, x i • proj i` is `v ↦ v ⬝ᵥ x`. -/
-private theorem sum_smul_proj_apply (x v : ι → ℝ) :
-    (∑ i, x i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i) v = v ⬝ᵥ x := by
-  simp [dotProduct, mul_comm]
 
 /-- If the Hicksian demand at `(p, ū)` is a single bundle `h`, then bundles in the Hicksian demand
 at prices `q` tend to `h` as `q` tends to `p`. -/
@@ -77,8 +72,8 @@ private theorem tendsto_of_hicksianDemand_eq_singleton (hu : UpperSemicontinuous
         (Ioo_mem_nhds (by linarith [hp i]) (by linarith [hp i]))
     filter_upwards [eventually_all.2 hi] with q hq
     exact ⟨fun i => (hq i).1.le, fun i => (hq i).2.le⟩
-  refine (isCompact_setOf_dotProduct_le hu hp ū (4 * (p ⬝ᵥ h))).tendsto_nhds_of_unique_mapClusterPt
-    ?_ fun y hy hcl => ?_
+  refine (isCompact_setOf_nonneg_and_le_and_dotProduct_le hu hp ū (4 * (p ⬝ᵥ h)))
+    |>.tendsto_nhds_of_unique_mapClusterPt ?_ fun y hy hcl => ?_
   · -- So the bundles `x q` cost at most `4 (p ⬝ᵥ h)` at the prices `p`.
     filter_upwards [hx, hnear] with q hxq hq
     obtain ⟨hx₀, hxu, hxmin⟩ := mem_hicksianDemand_iff.1 hxq
@@ -117,7 +112,8 @@ theorem hasFDerivAt_expenditure (hu : UpperSemicontinuousOn u (Ici 0)) (hp : ∀
     · exact ⟨h, fun hq' => absurd hq' hq⟩
   choose x hx using hex
   replace hx : ∀ᶠ q in 𝓝 p, x q ∈ hicksianDemand u q ū :=
-    (eventually_forall_pos hp).mono fun q hq => hx q hq
+    (eventually_all.2 fun i => (continuous_apply i).continuousAt.eventually
+      (eventually_gt_nhds (hp i))).mono fun q hq => hx q hq
   have hxh := tendsto_of_hicksianDemand_eq_singleton hu hp hh hx
   -- The error term `(q - p) ⬝ᵥ (x q - h)` is `o(q - p)`.
   have hR : (fun q => (q - p) ⬝ᵥ (x q - h)) =o[𝓝 p] fun q => q - p := by
@@ -131,7 +127,7 @@ theorem hasFDerivAt_expenditure (hu : UpperSemicontinuousOn u (Ici 0)) (hp : ∀
   -- The expenditure lies between `e(p) + (q - p) ⬝ᵥ x q` and `e(p) + (q - p) ⬝ᵥ h`.
   refine HasFDerivAt.of_isLittleO <| (IsBigO.of_bound' ?_).trans_isLittleO hR
   filter_upwards [hx] with q hxq
-  rw [sum_smul_proj_apply, expenditure_eq_dotProduct_of_mem_hicksianDemand hxq,
+  rw [sum_smul_proj_apply, dotProduct_comm, expenditure_eq_dotProduct_of_mem_hicksianDemand hxq,
     expenditure_eq_dotProduct_of_mem_hicksianDemand hhD, Real.norm_eq_abs, Real.norm_eq_abs]
   obtain ⟨hx₀, hxu, hxmin⟩ := mem_hicksianDemand_iff.1 hxq
   have h₁ := hhmin _ hx₀ hxu
@@ -141,33 +137,42 @@ theorem hasFDerivAt_expenditure (hu : UpperSemicontinuousOn u (Ici 0)) (hp : ∀
   linarith
 
 /-- For every utility and prices with positive coordinates, where the expenditure function is
-differentiable, every bundle in the Hicksian demand is its gradient: `∂e/∂pᵢ = xᵢ`. -/
-theorem fderiv_expenditure_apply_single_of_mem_hicksianDemand [DecidableEq ι] (hp : ∀ i, 0 < p i)
+differentiable, its derivative is `q ↦ q ⬝ᵥ x` for every bundle `x` in the Hicksian demand. -/
+theorem fderiv_expenditure_of_mem_hicksianDemand (hp : ∀ i, 0 < p i)
     (hd : DifferentiableAt ℝ (fun q => expenditure u q ū) p) {x : ι → ℝ}
-    (hx : x ∈ hicksianDemand u p ū) (i : ι) :
-    fderiv ℝ (fun q => expenditure u q ū) p (Pi.single i 1) = x i := by
+    (hx : x ∈ hicksianDemand u p ū) :
+    fderiv ℝ (fun q => expenditure u q ū) p =
+      ∑ i, x i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i := by
   -- `q ↦ q ⬝ᵥ x - e(q)` is nonnegative near `p` and vanishes at `p`.
   have hmin : IsLocalMin (fun q => q ⬝ᵥ x - expenditure u q ū) p := by
-    filter_upwards [eventually_forall_pos hp] with q hq
+    filter_upwards [eventually_all.2 fun i => (continuous_apply i).continuousAt.eventually
+      (eventually_gt_nhds (hp i))] with q hq
     rw [← expenditure_eq_dotProduct_of_mem_hicksianDemand hx, sub_self, sub_nonneg]
     exact expenditure_le_dotProduct (fun i => (hq i).le) (mem_hicksianDemand_iff.1 hx).1
       (mem_hicksianDemand_iff.1 hx).2.1
   have hL : HasFDerivAt (fun q => q ⬝ᵥ x)
       (∑ i, x i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i) p := by
-    rw [show (fun q => q ⬝ᵥ x) = _ from funext fun q => (sum_smul_proj_apply x q).symm]
+    rw [show (fun q => q ⬝ᵥ x) = _ from funext fun q =>
+      ((sum_smul_proj_apply x q).trans (dotProduct_comm x q)).symm]
     exact ContinuousLinearMap.hasFDerivAt _
-  have h0 := congr($(hmin.hasFDerivAt_eq_zero (hL.sub hd.hasFDerivAt)) (Pi.single i 1))
-  rw [sub_apply, sum_smul_proj_apply, single_one_dotProduct, zero_apply, sub_eq_zero] at h0
-  exact h0.symm
+  exact (sub_eq_zero.1 (hmin.hasFDerivAt_eq_zero (hL.sub hd.hasFDerivAt))).symm
+
+/-- For every utility and prices with positive coordinates, where the expenditure function is
+differentiable, every bundle in the Hicksian demand is its gradient: `∂e/∂pᵢ = xᵢ`. -/
+theorem fderiv_expenditure_apply_single_of_mem_hicksianDemand [DecidableEq ι] (hp : ∀ i, 0 < p i)
+    (hd : DifferentiableAt ℝ (fun q => expenditure u q ū) p) {x : ι → ℝ}
+    (hx : x ∈ hicksianDemand u p ū) (i : ι) :
+    fderiv ℝ (fun q => expenditure u q ū) p (Pi.single i 1) = x i := by
+  rw [fderiv_expenditure_of_mem_hicksianDemand hp hd hx, sum_smul_proj_apply, dotProduct_single_one]
 
 /-- The converse of Shephard's lemma, for every utility: at prices with positive coordinates where
 the expenditure function is differentiable, the Hicksian demand has at most one element. -/
 theorem subsingleton_hicksianDemand_of_differentiableAt (hp : ∀ i, 0 < p i)
     (hd : DifferentiableAt ℝ (fun q => expenditure u q ū) p) :
-    (hicksianDemand u p ū).Subsingleton := by
-  classical
-  exact fun x hx y hy => funext fun i =>
-    (fderiv_expenditure_apply_single_of_mem_hicksianDemand hp hd hx i).symm.trans
-      (fderiv_expenditure_apply_single_of_mem_hicksianDemand hp hd hy i)
+    (hicksianDemand u p ū).Subsingleton := fun x hx y hy =>
+  dotProduct_eq x y fun v => by
+    rw [← sum_smul_proj_apply, ← sum_smul_proj_apply,
+      ← fderiv_expenditure_of_mem_hicksianDemand hp hd hx,
+      ← fderiv_expenditure_of_mem_hicksianDemand hp hd hy]
 
 end TauCeti.ConsumerTheoryDuality
