@@ -203,6 +203,12 @@ theorem hom_id (D : FiniteIsocrystal.{u} σ) : (𝟙 D : D ⟶ D).hom = LinearMa
 @[simp]
 theorem hom_comp (f : D ⟶ D') (g : D' ⟶ D'') : (f ≫ g).hom = g.hom.comp f.hom := (rfl)
 
+/-- Morphisms of finite isocrystals also intertwine the inverse Frobenii. -/
+theorem hom_frobeniusEquiv_symm (f : D ⟶ D') (x : D) :
+    f.hom (D.frobeniusEquiv.symm x) = D'.frobeniusEquiv.symm (f.hom x) :=
+  D'.frobenius_injective (by rw [← f.hom_frobenius, frobenius_frobeniusEquiv_symm,
+    frobenius_frobeniusEquiv_symm])
+
 /-- The forgetful functor to `L`-vector spaces. -/
 instance : HasForget₂ (FiniteIsocrystal.{u} σ) (ModuleCat.{u} L) where
   forget₂ :=
