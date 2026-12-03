@@ -76,7 +76,8 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
   analytic special cases `AnalyticAt.deriv_mul_comp_eventuallyEq`,
   `AnalyticAt.hasDerivAt_deriv_mul_comp`.
 * `TauCeti.deriv_deriv_comp_of_comp_eventuallyEq_id`: the second-order chain rule through a
-  local right inverse: if `h ∘ g = id` near `ζ`, then `u = w ∘ g` satisfies
+  local right inverse: if `h` and `w` are `C²` at `g ζ`, `g` is `C²` at `ζ`, and
+  `h ∘ g = id` near `ζ`, then `u = w ∘ g` satisfies
   `h′(g ζ)² u′′(ζ) + h′′(g ζ) u′(ζ) = w′′(g ζ)`.
 
 The derivatives of `p · (F ∘ φ)` are adapted from the lean-DLMF project
@@ -253,8 +254,9 @@ section RightInverse
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
-/-- **The second-order chain rule through a right-inverse branch.** If `h ∘ g = id` near `ζ`,
-then `u = w ∘ g` satisfies `h′(g ζ)² u′′(ζ) + h′′(g ζ) u′(ζ) = w′′(g ζ)`. -/
+/-- **The second-order chain rule through a right-inverse branch.** If `h` and `w` are `C²`
+at `g ζ`, `g` is `C²` at `ζ`, and `h ∘ g = id` near `ζ`, then `u = w ∘ g` satisfies
+`h′(g ζ)² u′′(ζ) + h′′(g ζ) u′(ζ) = w′′(g ζ)`. -/
 theorem deriv_deriv_comp_of_comp_eventuallyEq_id {h g w : 𝕜 → 𝕜} {ζ : 𝕜}
     (hh : ContDiffAt 𝕜 2 h (g ζ)) (hg : ContDiffAt 𝕜 2 g ζ) (hw : ContDiffAt 𝕜 2 w (g ζ))
     (hhg : h ∘ g =ᶠ[𝓝 ζ] id) :

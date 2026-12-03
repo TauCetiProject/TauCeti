@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
 
@@ -34,7 +35,7 @@ public section
 
 namespace TauCeti
 
-open Complex InnerProductSpace Laplacian
+open _root_.Complex InnerProductSpace Laplacian
 
 section Coordinates
 
@@ -78,10 +79,8 @@ theorem _root_.Differentiable.laplacian_mul_comp_ofReal_re_im {X Θ : ℂ → �
   -- Restricted to the real axis, an entire function has the same first two derivatives.
   have hres {Y : ℂ → ℂ} (hY : Differentiable ℂ Y) (t : ℝ) :
       deriv (deriv fun s : ℝ ↦ Y s) t = deriv (deriv Y) t := by
-    have h₁ : deriv (fun s : ℝ ↦ Y s) = fun s : ℝ ↦ deriv Y (s : ℂ) :=
-      funext fun s ↦ (hY (s : ℂ)).hasDerivAt.comp_ofReal.deriv
-    rw [h₁]
-    exact ((hY.analyticAt t).deriv.differentiableAt.hasDerivAt.comp_ofReal).deriv
+    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using
+      hY.differentiableOn.iteratedDeriv_comp_ofReal isOpen_univ 2 (Set.mem_univ _)
   have hC {Y : ℂ → ℂ} (hY : Differentiable ℂ Y) (t : ℝ) : ContDiffAt ℝ 2 (fun s : ℝ ↦ Y s) t :=
     (((hY.contDiff (n := 2)).restrict_scalars ℝ).comp ofRealCLM.contDiff).contDiffAt
   rw [(hC hX w.re).laplacian_mul_comp_re_im (hC hΘ w.im), hres hX, hres hΘ]
