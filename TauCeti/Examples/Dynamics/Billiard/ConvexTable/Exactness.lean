@@ -44,9 +44,7 @@ example (s : ℝ) {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     HasDerivAt (fun δ' => (circle R).chordLength s ((circle R).exitParam s δ'))
       (Real.cos δ * (2 * R)) δ := by
   have h := (circle R).hasDerivAt_chordLength_exitParam (s := s) hδ
-  have hF : deriv ((circle R).exitParam s) δ = 2 * R := by
-    rw [((circle R).hasDerivAt_exitParam hδ).deriv, chord_div_sin_circle R s hδ]
-  rwa [billiardLift_circle R s hδ, hF] at h
+  rwa [chord_div_sin_circle R s hδ, billiardLift_circle R s hδ] at h
 
 /-- On the circle, `∂_s F₁ = 1`, so `∂_s (L(s, F₁)) = cos δ − cos δ = 0`. -/
 example (s : ℝ) {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :

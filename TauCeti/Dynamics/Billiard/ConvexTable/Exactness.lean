@@ -78,15 +78,15 @@ theorem hasFDerivAt_chordLength_billiardLift {s δ : ℝ} (hδ : δ ∈ Ioo 0 Re
   simp
 
 /-- **Exactness in the angle.** `∂_δ (L(s, F₁(s, δ))) = cos δ₁ ∂_δ F₁` on the strip `0 < δ < π`,
-for every table of class `C¹`. -/
+for every table of class `C¹`, where `∂_δ F₁ = |γ(s₁) − γ(s)| / sin δ₁`
+(`TauCeti.ConvexTable.hasDerivAt_exitParam`). -/
 theorem hasDerivAt_chordLength_exitParam {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     HasDerivAt (fun δ' => T.chordLength s (T.exitParam s δ'))
-      (Real.cos (T.billiardLift (s, δ)).2 * deriv (T.exitParam s) δ) δ := by
+      (Real.cos (T.billiardLift (s, δ)).2 *
+        (‖T (T.billiardLift (s, δ)).1 - T s‖ / Real.sin (T.billiardLift (s, δ)).2)) δ := by
   have hL := T.hasDerivAt_chordLength_right (s := s) hδ
   rw [T.billiardLift_fst hδ] at hL
-  have h := hL.comp δ (T.hasDerivAt_exitParam hδ)
-  rw [(T.hasDerivAt_exitParam hδ).deriv]
-  exact h
+  exact hL.comp δ (T.hasDerivAt_exitParam hδ)
 
 /-- **Exactness in the base point.** If the exit parameter `F₁(·, δ)` has derivative `d` at `s`,
 then `∂_s (L(s, F₁(s, δ))) = cos δ₁ d − cos δ`. -/
