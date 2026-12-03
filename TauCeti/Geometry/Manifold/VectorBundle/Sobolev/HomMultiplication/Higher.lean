@@ -186,17 +186,12 @@ theorem lowerOrderL_homMulSuccL (hkn : ((k + 1 + 1 : ℕ) : WithTop ℕ∞) ≤ 
       homMulSuccL A h
         ((Nat.cast_le.2 (Nat.le_succ (k + 1)) : ((k + 1 : ℕ) : WithTop ℕ∞) ≤ _).trans hkn) hp hq hqp
         ((A.hom (𝕜 := ℝ) h).sectionChartData.lowerOrderL volume p (k + 1) α)
-        (A.sectionChartData.lowerOrderL volume q (k + 1) ξ) := by
-  refine SectionChartData.eq_of_chartValueL_ae_eq fun j ↦ ?_
-  rw [SectionChartData.chartValueL_coe_lowerOrderL]
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h j)
-      (chartValueL_homMulSuccL_ae A h hkn hp hq hqp α ξ j),
-    ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h j)
-      (chartValueL_homMulSuccL_ae (n := n) A h _ hp hq hqp _ _ j)] with z h₁ h₂
-  -- The chart index lives in `Fin (A.ofBaseSet h).sectionChartData.n`, so the lowering lemmas are
-  -- instantiated explicitly at the hom and section chart data.
-  rw [h₁, h₂, (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL_coe_lowerOrderL volume p (k + 1) α j,
-    A.sectionChartData.chartValueL_coe_lowerOrderL volume q (k + 1) ξ j]
+        (A.sectionChartData.lowerOrderL volume q (k + 1) ξ) :=
+  letI := isManifold_one (M := M) hkn
+  lowerOrderL_bilinOfAeEq_hom (hasAeProducts_hom_succ A h hkn hp hq hqp)
+    (hasAeProducts_hom_succ A h
+      ((Nat.cast_le.2 (Nat.le_succ (k + 1)) : ((k + 1 : ℕ) : WithTop ℕ∞) ≤ _).trans hkn) hp hq hqp)
+    α ξ
 
 /-- **Bound.** There is a constant `C` with `‖homMulSuccL α ξ‖ ≤ C ‖α‖ ‖ξ‖`. -/
 theorem exists_norm_homMulSuccL_apply_le (hkn : ((k + 1 : ℕ) : WithTop ℕ∞) ≤ n) (hp : 2 < p)
