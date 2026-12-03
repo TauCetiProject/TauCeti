@@ -43,7 +43,7 @@ theorem IsOstrowskiRep.sum_range_div (hb : IsOstrowskiRep ξ b) (k : ℕ) :
     Nat.div_eq_of_lt (hb.sum_range_lt k), zero_add]
 
 /-- If all higher digits vanish, division of the value recovers the last digit. -/
-theorem IsOstrowskiRep.apply_eq_div_weight (hb : IsOstrowskiRep ξ b) {k : ℕ}
+theorem IsOstrowskiRep.apply_eq_weight_div (hb : IsOstrowskiRep ξ b) {k : ℕ}
     (hs : b.support ⊆ range (k + 1)) : b k = Finsupp.weight ξ.convDen b / ξ.convDen k := by
   rw [Finsupp.weight_apply, Finsupp.sum_of_support_subset b hs
     (fun j d ↦ d • ξ.convDen j) (by simp)]
