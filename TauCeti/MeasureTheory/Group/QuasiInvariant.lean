@@ -126,6 +126,13 @@ theorem IsQuasiInvariantWith.quasiMeasurePreserving_smul [MeasurableConstSMul G 
     (hρ : μ.IsQuasiInvariantWith ρ) (g : G) : QuasiMeasurePreserving (g • ·) μ μ :=
   ⟨(measurable_const_smul g).aemeasurable, hρ.map_smul_absolutelyContinuous g⟩
 
+/-- The measure of the preimage of a measurable set `s` under `g • ·` is the integral of the
+density `ρ g` over `s`. -/
+theorem IsQuasiInvariantWith.measure_preimage_smul [MeasurableConstSMul G X]
+    (hρ : μ.IsQuasiInvariantWith ρ) (g : G) {s : Set X} (hs : MeasurableSet s) :
+    μ ((g • ·) ⁻¹' s) = ∫⁻ x in s, ρ g x ∂μ := by
+  rw [← withDensity_apply _ hs, ← hρ.map_smul g, map_apply (measurable_const_smul g) hs]
+
 end SMul
 
 section Group
@@ -143,12 +150,6 @@ theorem IsQuasiInvariantWith.lintegral_comp_smul (hρ : μ.IsQuasiInvariantWith 
         simp only [MeasurableEquiv.smul_apply]
     _ = ∫⁻ x, f x ∂μ.withDensity (ρ g) := by rw [MeasurableEquiv.smul_apply, hρ.map_smul g]
     _ = ∫⁻ x, ρ g x * f x ∂μ := lintegral_withDensity_eq_lintegral_mul₀ hρm hf
-
-/-- The measure of the preimage of a measurable set `s` under `g • ·` is the integral of the
-density `ρ g` over `s`. -/
-theorem IsQuasiInvariantWith.measure_preimage_smul (hρ : μ.IsQuasiInvariantWith ρ) (g : G)
-    {s : Set X} (hs : MeasurableSet s) : μ ((g • ·) ⁻¹' s) = ∫⁻ x in s, ρ g x ∂μ := by
-  rw [← withDensity_apply _ hs, ← hρ.map_smul g, map_apply (measurable_const_smul g) hs]
 
 /-- **Radon–Nikodym cocycle.** The densities of a quasi-invariant σ-finite measure satisfy
 `ρ(gh, x) = ρ(g, x) ρ(h, g⁻¹ • x)` for `μ`-almost every `x`. -/

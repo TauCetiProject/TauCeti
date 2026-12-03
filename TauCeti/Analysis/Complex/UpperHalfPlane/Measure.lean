@@ -41,6 +41,7 @@ by `g` has density `(Im (g⁻¹ • τ) / Im τ)²`, which for `g ∈ SL(2, ℝ)
   quasi-invariant under `GL(2, ℝ)`, with density `ρ(g, τ) = (Im (g⁻¹ • τ) / Im τ)²`.
 * `UpperHalfPlane.isQuasiInvariantWith_comap_coe_volume_specialLinearGroup`: for
   `g = [[a, b], [c, d]] ∈ SL(2, ℝ)` this density is `|a - c τ|⁻⁴`, the Jacobian of `g⁻¹`.
+* `Complex.inv_enorm_pow_four`: `|w|⁻⁴` in `ℝ≥0∞` through the squared norm, for `w ≠ 0`.
 
 Split out of the Petersson inner-product development ported from the AINTLIB
 `LeanModularForms` project
@@ -165,6 +166,13 @@ theorem isQuasiInvariantWith_comap_coe_volume :
     rw [← ENNReal.ofReal_div_of_pos (by positivity), ← ENNReal.ofReal_pow (by positivity),
       div_pow]
 
+/-- The value `|w|⁻⁴` in `ℝ≥0∞` of a nonzero complex number, through its squared norm. -/
+theorem _root_.Complex.inv_enorm_pow_four {w : ℂ} (hw : w ≠ 0) :
+    (‖w‖ₑ ^ 4)⁻¹ = ENNReal.ofReal (Complex.normSq w ^ 2)⁻¹ := by
+  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+    ← ENNReal.ofReal_inv_of_pos (by positivity [norm_pos_iff.2 hw]), Complex.normSq_eq_norm_sq,
+    ← pow_mul]
+
 /-- **The Lebesgue measure on `ℍ` is quasi-invariant under `SL(2, ℝ)`**: for
 `g = [[a, b], [c, d]]` the translate by `g` has density `ρ(g, τ) = |a - c τ|⁻⁴`. -/
 theorem isQuasiInvariantWith_comap_coe_volume_specialLinearGroup :
@@ -183,16 +191,11 @@ theorem isQuasiInvariantWith_comap_coe_volume_specialLinearGroup :
     simp [denom, Matrix.inv_def, Matrix.adjugate_fin_two]
     ring
   have h0 : (g 0 0 : ℂ) - g 1 0 * τ ≠ 0 := hd ▸ denom_ne_zero _ τ
-  have him : (τ.im / Complex.normSq ((g 0 0 : ℂ) - g 1 0 * τ) / τ.im) ^ 2 =
-      (‖(g 0 0 : ℂ) - g 1 0 * τ‖ ^ 4)⁻¹ := by
-    rw [Complex.normSq_eq_norm_sq]
-    field_simp [τ.im_pos.ne']
-  rw [hd]
   simp only [Matrix.GeneralLinearGroup.val_det_apply, Matrix.SpecialLinearGroup.mapGL_coe_matrix,
     Matrix.SpecialLinearGroup.det_coe, abs_one, one_mul]
-  rw [← ENNReal.ofReal_pow
-      (div_nonneg (div_nonneg τ.im_pos.le (Complex.normSq_nonneg _)) τ.im_pos.le),
-    him, ENNReal.ofReal_inv_of_pos (by positivity [norm_pos_iff.2 h0]),
-    ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  rw [hd, Complex.inv_enorm_pow_four h0, Complex.normSq_eq_norm_sq,
+    ← ENNReal.ofReal_pow (by positivity)]
+  congr 1
+  field_simp [τ.im_pos.ne']
 
 end UpperHalfPlane

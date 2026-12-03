@@ -68,25 +68,18 @@ def g₀ : SL(2, ℝ) :=
 def z₀ : UpperHalfPlane :=
   ⟨⟨0.4, 1.3⟩, by norm_num⟩
 
-/-- The value `|w|⁻⁴` in `ℝ≥0∞` of a nonzero complex number, through its squared norm. -/
-private lemma inv_enorm_pow_four {w : ℂ} (hw : w ≠ 0) :
-    (‖w‖ₑ ^ 4)⁻¹ = ENNReal.ofReal (Complex.normSq w ^ 2)⁻¹ := by
-  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_inv_of_pos (by positivity [norm_pos_iff.2 hw]), Complex.normSq_eq_norm_sq,
-    ← pow_mul]
-
 /-- The density `|a - c z|⁻⁴` of the Lebesgue measure on `ℍ` at `g₀ = [[2, 3], [1, 2]]` and
 `z₀ = 0.4 + 1.3 i` is `|2 - z₀|⁻⁴ = 16/289`. -/
 theorem density_specialLinearGroup_example :
     (‖(g₀ 0 0 : ℂ) - g₀ 1 0 * z₀‖ₑ ^ 4)⁻¹ = ENNReal.ofReal (16 / 289) := by
-  rw [inv_enorm_pow_four (by norm_num [g₀, z₀, Complex.ext_iff])]
+  rw [Complex.inv_enorm_pow_four (by norm_num [g₀, z₀, Complex.ext_iff])]
   norm_num [g₀, z₀, Complex.normSq_apply]
 
 /-- Negative control: the Jacobian factor `|c z + d|⁻⁴` of `g₀` itself, instead of `g₀⁻¹`, is not
 the density at `z₀`. -/
 theorem density_specialLinearGroup_example_ne :
     (‖(g₀ 1 0 : ℂ) * z₀ + g₀ 1 1‖ₑ ^ 4)⁻¹ ≠ ENNReal.ofReal (16 / 289) := by
-  rw [inv_enorm_pow_four (by norm_num [g₀, z₀, Complex.ext_iff]), Ne,
+  rw [Complex.inv_enorm_pow_four (by norm_num [g₀, z₀, Complex.ext_iff]), Ne,
     ENNReal.ofReal_eq_ofReal_iff (by positivity) (by norm_num)]
   norm_num [g₀, z₀, Complex.normSq_apply]
 
