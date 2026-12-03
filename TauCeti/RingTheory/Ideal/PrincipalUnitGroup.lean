@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.RingTheory.Ideal.Defs
-public import Mathlib.RingTheory.Henselian
+public import Mathlib.RingTheory.Jacobson.Radical
+public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Algebra.Group.Defs
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import Mathlib.Tactic.NoncommRing
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RingTheory.Jacobson.Basic

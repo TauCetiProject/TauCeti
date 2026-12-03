@@ -178,9 +178,7 @@ theorem W1p.value_sub_compHyperplaneReflectionL_ae (hp : p ≠ ⊤) (hν : ν �
       W1p.value (u - W1p.compHyperplaneReflectionL hp ν c hU u) x = W1p.value u x := by
     filter_upwards [W1p.value_sub_ae u (W1p.compHyperplaneReflectionL hp ν c hU u),
       W1p.value_compHyperplaneReflectionL_ae hp hU u, hρ] with x h1 h2 h3 hxH
-    have hρH : hyperplaneReflection ν c x ∉ H := fun h =>
-      lt_asymm ((inner_hyperplaneReflection_lt_iff hν c).2 ((hH x).1 hxH)) ((hH _).1 h)
-    rw [h1, Pi.sub_apply, h2, h3 hρH, sub_zero]
+    rw [h1, Pi.sub_apply, h2, h3 (hyperplaneReflection_notMem hν hH hxH), sub_zero]
   filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left h,
     ae_restrict_mem (U ⊓ H).isOpen.measurableSet] with x hx hxUH
   exact hx (Opens.mem_inf.1 hxUH).2

@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Function.Lp.AeMem
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Integral.EndpointEstimates
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Integral.Rectangle
@@ -140,6 +141,31 @@ theorem stripMeasure_restrict_prod_Icc (s : Set ℝ) :
       (volume.restrict s).prod (volume.restrict (Icc (0 : ℝ) 1)) := by
   rw [stripMeasure_eq_prod, ← Measure.prod_restrict, Measure.restrict_restrict measurableSet_Icc,
     inter_self]
+
+/-- **A function supported in a window of width `2` has `Lᵖ` norm at most `2 c`.** If `f` vanishes
+almost everywhere on the strip outside the window `[a - 1, a + 1] × [0, 1]`, of area `2`, and is
+bounded by `c` almost everywhere, then its `Lᵖ` norm on the strip is at most `2 c` for every
+`p ≥ 1`, as `2 ^ (1 / p) ≤ 2`. -/
+theorem eLpNorm_le_of_ae_bound_of_ae_eq_zero_off_window {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ × ℝ → E} {a c : ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) (hf : AEStronglyMeasurable f stripMeasure)
+    (hf0 : ∀ᵐ z ∂stripMeasure, z ∉ Icc (a - 1) (a + 1) ×ˢ Icc (0 : ℝ) 1 → f z = 0)
+    (hfc : ∀ᵐ z ∂stripMeasure, ‖f z‖ ≤ c) :
+    eLpNorm f p stripMeasure ≤ 2 * ENNReal.ofReal c := by
+  have hN : MeasurableSet (Icc (a - 1) (a + 1) ×ˢ Icc (0 : ℝ) 1) :=
+    measurableSet_Icc.prod measurableSet_Icc
+  have hvol : stripMeasure (Icc (a - 1) (a + 1) ×ˢ Icc (0 : ℝ) 1) = 2 := by
+    rw [Measure.restrict_apply hN, inter_eq_left.2 (prod_mono (subset_univ _) le_rfl),
+      Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc]
+    norm_num
+  -- The exponent `1 / p` is at most `1`, so `2 ^ (1 / p) ≤ 2`.
+  have hexp : p.toReal⁻¹ ≤ 1 := by
+    rcases eq_or_ne p ⊤ with rfl | hpt
+    · simp
+    exact inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hpt hp)
+  refine (eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero hf hf0 hfc).trans ?_
+  rw [hvol]
+  gcongr
+  simpa using ENNReal.rpow_le_rpow_of_exponent_le (x := 2) (by norm_num) hexp
 
 /-- On a window `[a, a + 1] × [0, 1]`, of measure one, the integral of `‖f‖` is at most the `Lᵖ`
 norm of `f` on the strip, for every `p ≥ 1`. -/

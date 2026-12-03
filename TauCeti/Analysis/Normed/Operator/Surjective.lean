@@ -50,6 +50,9 @@ locus of such maps inside `E →L[𝕜] F`, not of any one of them.
 * `ContinuousLinearMap.exists_rightInverse_of_norm_comp_sub_id_lt` and its special case
   `ContinuousLinearMap.exists_rightInverse_of_norm_comp_sub_id_le_half`: an approximate bounded
   linear right inverse, with `‖T ∘ Q₀ - id‖ < 1`, corrects to an exact one.
+* `ContinuousLinearMap.exists_rightInverse_of_norm_sub_mul_le_half`: a perturbation `T` of an
+  operator `T₀` with a right inverse `Q₀`, with `‖T - T₀‖ ‖Q₀‖ ≤ 1 / 2`, has a right inverse of
+  norm at most `2 ‖Q₀‖`.
 * `ContinuousLinearMap.surjective_coprod_toSpanSingleton_iff`: a continuous linear map extended
   by the line through a vector is surjective exactly when its range and the vector span the
   target.
@@ -237,6 +240,17 @@ theorem exists_rightInverse_of_norm_comp_sub_id_le_half [CompleteSpace F] (T : E
     linarith
   rw [mul_comm]
   exact mul_le_mul_of_nonneg_right hinv (norm_nonneg Q₀)
+
+/-- **Right inverses under small perturbations.** If `Q₀` is a bounded linear right inverse of
+`T₀` and `‖T - T₀‖ ‖Q₀‖ ≤ 1 / 2`, then `T` has a bounded linear right inverse of norm at most
+`2 ‖Q₀‖`. -/
+theorem exists_rightInverse_of_norm_sub_mul_le_half [CompleteSpace F] {T₀ : E →L[𝕜] F}
+    {Q₀ : F →L[𝕜] E} (hQ₀ : T₀.comp Q₀ = ContinuousLinearMap.id 𝕜 F) (T : E →L[𝕜] F)
+    (h : ‖T - T₀‖ * ‖Q₀‖ ≤ 1 / 2) :
+    ∃ Q : F →L[𝕜] E, T.comp Q = ContinuousLinearMap.id 𝕜 F ∧ ‖Q‖ ≤ 2 * ‖Q₀‖ :=
+  T.exists_rightInverse_of_norm_comp_sub_id_le_half Q₀ <| by
+    rw [← hQ₀, ← sub_comp]
+    exact (opNorm_comp_le _ _).trans h
 
 /-- A continuous linear map and a vector together span the target exactly when the map extended
 by the line through the vector is surjective. -/

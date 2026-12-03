@@ -72,6 +72,8 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
 * `VectorFourier.fourierIntegral_smul_measure`,
   `VectorFourier.fourierIntegral_fourierIntegral_smul_measure`: rescaling the measures by `c`
   multiplies the transform by `c` and the double transform by `c ^ 2`.
+* `VectorFourier.fourierIntegral_comp_of_map_eq_smul`: change of variables under a measurable
+  embedding that scales the measure, at frequencies related by the pairing.
 * `VectorFourier.fourierIntegral_comp_linearEquiv`: the transform for the pairing
   `(x, y) ↦ L (A x) y` is `|det A|⁻¹` times the transform of `f ∘ A⁻¹` for `L`.
 * `VectorFourier.fourierIntegral_eq_fourierIntegral_flip`: if `L (τ x) y = L y x`, the transform
@@ -323,6 +325,17 @@ theorem integrable_fourierIntegral_smul_measure_iff [MeasurableSpace W] (e : Add
       Integrable (fourierIntegral e μ L f) ν := by
   rw [fourierIntegral_smul_measure, integrable_smul_measure (by simpa using hc) ENNReal.coe_ne_top,
     integrable_smul_iff (by exact_mod_cast hc)]
+
+/-- Precomposing by a measurable embedding `g` with `μ.map g = c • μ` multiplies the
+Fourier integral by `c.toReal` and changes frequency from `y` to `z` if `L (g x) z = L x y`
+for all `x`. No integrability assumption is needed. -/
+theorem fourierIntegral_comp_of_map_eq_smul (e : AddChar 𝕜 Circle) (μ : Measure V)
+    (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) (f : V → E) {g : V → V} (hg : MeasurableEmbedding g)
+    {c : ℝ≥0∞} (hμ : μ.map g = c • μ) {y z : W} (hL : ∀ x, L (g x) z = L x y) :
+    fourierIntegral e μ L (f ∘ g) y = c.toReal • fourierIntegral e μ L f z := by
+  unfold fourierIntegral
+  rw [← integral_smul_measure, ← hμ, hg.integral_map]
+  simp only [Function.comp_apply, hL]
 
 omit [MeasurableSpace V] in
 /-- The transposed pairing of `(x, y) ↦ L (A x) y` evaluates the transform for `L.flip` at

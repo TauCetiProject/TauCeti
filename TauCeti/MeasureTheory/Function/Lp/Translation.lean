@@ -64,7 +64,8 @@ for a `C¹` function, and needs no integrability of the function itself.
   infinity tend to zero in `Lᵖ` on every ball, for `p < ∞`.
 * `MeasureTheory.MemLp.ae_eq_zero_of_tendsto_eLpNorm_comp_add_sub`: translates of a nonzero `Lᵖ`
   function escaping to infinity have no `Lᵖ` limit, for `0 < p < ∞`.
-* `MeasureTheory.eLpNorm_comp_add_right`: translation invariance of the `Lᵖ` seminorm.
+* `MeasureTheory.eLpNorm_comp_add_right`, `MeasureTheory.eLpNorm_comp_sub_right`: translation
+  invariance of the `Lᵖ` seminorm.
 * `MeasureTheory.eLpNorm_comp_add_sub_le_two_mul`: a translation increment is at most twice the
   function.
 * `ContDiff.setLIntegral_enorm_comp_add_sub_rpow_le`,
@@ -413,6 +414,14 @@ theorem eLpNorm_comp_add_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [
   have hmap := (measurableEmbedding_addRight h).eLpNorm_map_measure (g := f) (p := p) (μ := mu)
   rw [(measurePreserving_add_right mu h).map_eq] at hmap
   exact hmap.symm
+
+/-- The `Lᵖ` seminorm is invariant under translation for a right-invariant measure:
+`‖f (· - h)‖_p = ‖f‖_p`, for every function `f` and every exponent `p`. -/
+theorem eLpNorm_comp_sub_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [MeasurableAdd E]
+    {mu : Measure E} [mu.IsAddRightInvariant] [TopologicalSpace ε] [ContinuousENorm ε]
+    {p : ℝ≥0∞} (f : E → ε) (h : E) :
+    eLpNorm (fun x ↦ f (x - h)) p mu = eLpNorm f p mu := by
+  simpa only [sub_eq_add_neg] using eLpNorm_comp_add_right f (-h)
 
 /-- A translation increment is at most twice the function: `‖u(· + h) - u‖_p ≤ 2 ‖u‖_p` for
 `1 ≤ p` and a right-invariant measure. -/

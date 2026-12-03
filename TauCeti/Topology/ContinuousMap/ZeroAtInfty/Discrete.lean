@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Curry
 public import TauCeti.Analysis.Normed.Group.NullFamily
 public import Mathlib.Topology.Algebra.InfiniteSum.Module
 public import Mathlib.Analysis.Normed.Group.Indicator
@@ -73,7 +74,8 @@ coordinate vectors to coordinate vectors and commute with the coordinatewise act
 
 * `ZeroAtInftyContinuousMap.sumEquiv`: `C₀(I ⊕ J, E) ≃ₗᵢ[R] C₀(I, E) × C₀(J, E)`;
 * `ZeroAtInftyContinuousMap.equivFunOnFintype`: `C₀(I, E) ≃ₗᵢ[R] (I → E)` for finite `I`;
-* `ZeroAtInftyContinuousMap.curryEquiv`: `C₀(I × J, E) ≃ₗᵢ[R] C₀(I, C₀(J, E))`.
+* `ZeroAtInftyContinuousMap.curryEquiv`: `C₀(I × J, E) ≃ₗᵢ[R] C₀(I, C₀(J, E))`, constructed for
+  arbitrary topological spaces in `TauCeti.Topology.ContinuousMap.ZeroAtInfty.Curry`.
 
 Reindexing along an equivalence `e : I ≃ J` is the case `e.toHomeomorphOfDiscrete` of
 `ZeroAtInftyContinuousMap.congrLeft`.
@@ -678,78 +680,12 @@ theorem equivFunOnFintype_compLeft [Fintype I] (u : E →L[R] F)
 
 section Curry
 
-/-- The rows `j ↦ f (i, j)` of a family `f` vanishing at infinity on `I × J` tend to zero
-uniformly: their sup norms tend to zero along the cofinite filter on `I`. -/
-private theorem tendsto_cofinite_curry (f : C₀(I × J, E)) :
-    Tendsto (fun i ↦ mkOfDiscrete (fun j ↦ f (i, j))
-      (f.tendsto_cofinite.comp (Prod.mk_right_injective i).tendsto_cofinite)) cofinite (𝓝 0) := by
-  refine NormedAddGroup.tendsto_nhds_zero.2 fun ε hε ↦ ?_
-  -- The coordinates of norm at least `ε / 2` lie in finitely many rows; every other row has norm
-  -- at most `ε / 2`.
-  have hS : {p : I × J | ¬‖f p‖ < ε / 2}.Finite :=
-    eventually_cofinite.1 (NormedAddGroup.tendsto_nhds_zero.1 f.tendsto_cofinite _ (half_pos hε))
-  refine eventually_cofinite.2 ((hS.image Prod.fst).subset fun i hi ↦ ?_)
-  by_contra hni
-  refine hi (((norm_le (half_pos hε).le).2 fun j ↦ ?_).trans_lt (half_lt_self hε))
-  rw [coe_mkOfDiscrete]
-  exact not_lt.1 fun h ↦ hni ⟨(i, j), not_lt.2 h.le, rfl⟩
-
-/-- A family of families vanishing at infinity whose sup norms vanish at infinity defines a family
-vanishing at infinity on `I × J`. -/
-private theorem tendsto_cofinite_uncurry (g : C₀(I, C₀(J, E))) :
-    Tendsto (fun p : I × J ↦ g p.1 p.2) cofinite (𝓝 0) := by
-  refine NormedAddGroup.tendsto_nhds_zero.2 fun ε hε ↦ eventually_cofinite.2 ?_
-  -- A coordinate of norm at least `ε` lies in a row of norm at least `ε`; there are finitely many
-  -- such rows, each with finitely many such coordinates.
-  have hA : {i | ¬‖g i‖ < ε}.Finite :=
-    eventually_cofinite.1 (NormedAddGroup.tendsto_nhds_zero.1 g.tendsto_cofinite ε hε)
-  have hB (i : I) : {j | ¬‖g i j‖ < ε}.Finite :=
-    eventually_cofinite.1 (NormedAddGroup.tendsto_nhds_zero.1 (g i).tendsto_cofinite ε hε)
-  refine (hA.prod (hA.biUnion fun i _ ↦ hB i)).subset fun p hp ↦ ?_
-  have h1 : p.1 ∈ {i | ¬‖g i‖ < ε} := fun h ↦ hp ((norm_coe_le_norm _ _).trans_lt h)
-  exact ⟨h1, Set.mem_biUnion h1 hp⟩
-
-variable (R E) in
-/-- **Currying.** A family on `I × J` vanishing at infinity is the same as a family on `I` of
-families on `J` vanishing at infinity: `C₀(I × J, E)` is isometric to `C₀(I, C₀(J, E))` by
-`f ↦ (i ↦ (j ↦ f (i, j)))`. -/
-noncomputable def curryEquiv : C₀(I × J, E) ≃ₗᵢ[R] C₀(I, C₀(J, E)) where
-  toFun f := mkOfDiscrete _ (tendsto_cofinite_curry f)
-  invFun g := mkOfDiscrete _ (tendsto_cofinite_uncurry g)
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  norm_map' f := by
-    refine le_antisymm ((norm_le (norm_nonneg f)).2 fun i ↦
-      (norm_le (norm_nonneg f)).2 fun j ↦ norm_coe_le_norm f (i, j))
-      ((norm_le (norm_nonneg _)).2 fun p ↦ ?_)
-    exact (norm_coe_le_norm (mkOfDiscrete _ (tendsto_cofinite_curry f) p.1) p.2).trans
-      (norm_coe_le_norm (mkOfDiscrete _ (tendsto_cofinite_curry f)) p.1)
-
-/-- `curryEquiv R E f i j = f (i, j)`. -/
-@[simp]
-theorem curryEquiv_apply_apply (f : C₀(I × J, E)) (i : I) (j : J) :
-    curryEquiv R E f i j = f (i, j) := (rfl)
-
-/-- The inverse of `curryEquiv` uncurries. -/
-@[simp]
-theorem curryEquiv_symm_apply (g : C₀(I, C₀(J, E))) (p : I × J) :
-    (curryEquiv R E).symm g p = g p.1 p.2 := (rfl)
-
 /-- Currying a coordinate vector gives a coordinate vector of coordinate vectors. -/
 @[simp]
 theorem curryEquiv_single [DecidableEq I] [DecidableEq J] (i : I) (j : J) (b : E) :
     curryEquiv R E (single (i, j) b) = single i (single j b) := by
   ext i' j'
   by_cases hi : i' = i <;> by_cases hj : j' = j <;> simp [hi, hj]
-
-/-- Currying commutes with the coordinatewise action of a bounded coefficient map. -/
-theorem curryEquiv_compLeft (u : E →L[R] F) (hu : ∃ C, ∀ x, ‖u x‖ ≤ C * ‖x‖)
-    (f : C₀(I × J, E)) :
-    curryEquiv R F (compLeft u hu f) =
-      compLeft (compLeft u hu) (exists_norm_compLeft_apply_le u hu) (curryEquiv R E f) := by
-  ext; simp
 
 end Curry
 

@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.Linear.DeligneProduct.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+
 /-!
 # Bimodules over preadditive categories
 
@@ -32,7 +34,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Opposite
+open CategoryTheory Limits Opposite
 
 namespace TauCeti.ModCat
 
@@ -159,6 +161,29 @@ instance (c : C) : (sliceLeftFunctor (R := R) (D := D) c :
 
 instance (d : D) : (sliceRightFunctor (R := R) (C := C) d :
     LinearBimod.{w} R D C ⥤ ModCat.{w} Cᵒᵖ).Additive := by
+  unfold sliceRightFunctor
+  infer_instance
+
+/-- Restriction of a bimodule along an additive functor preserves small colimits. -/
+instance {A : Type*} [Category* A] [Preadditive A]
+    (L : A ⥤ LinearTensor R D Cᵒᵖ) [L.Additive] :
+    PreservesColimitsOfSize.{w, w} (restrict L : LinearBimod.{w} R D C ⥤ ModCat.{w} A) := by
+  let P := additiveFunctor (LinearTensor R D Cᵒᵖ)ᵒᵖ AddCommGrpCat.{w}
+  let I := (additiveFunctor Aᵒᵖ AddCommGrpCat.{w}).ι
+  refine ⟨fun {J} _ ↦ ?_⟩
+  -- Composing with I forgets the ObjectProperty.lift, leaving precomposition by L.op.
+  have : PreservesColimitsOfShape J (restrict L ⋙ I) :=
+    inferInstanceAs (PreservesColimitsOfShape J
+      (P.ι ⋙ (Functor.whiskeringLeft _ _ _).obj L.op))
+  exact preservesColimitsOfShape_of_reflects_of_preserves _ I
+
+instance (c : C) : PreservesColimitsOfSize.{w, w} (sliceLeftFunctor c :
+    LinearBimod.{w} R D C ⥤ ModCat.{w} D) := by
+  unfold sliceLeftFunctor
+  infer_instance
+
+instance (d : D) : PreservesColimitsOfSize.{w, w} (sliceRightFunctor d :
+    LinearBimod.{w} R D C ⥤ ModCat.{w} Cᵒᵖ) := by
   unfold sliceRightFunctor
   infer_instance
 

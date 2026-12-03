@@ -19,8 +19,8 @@ public import TauCeti.CategoryTheory.Functor.RingEquivEnd
 An automorphism of a ring as a module over itself sends one to a unit. Consequently,
 the scalar comparing the images of one under two isomorphisms is a unit as well.
 
-A natural number `e` kills a module `M` exactly when the endomorphism `e • 𝟙 M` vanishes
-(`ModuleCat.nsmul_id_eq_zero_iff`).
+A natural number or integer `e` kills a module `M` exactly when the endomorphism `e • 𝟙 M`
+vanishes (`ModuleCat.nsmul_id_eq_zero_iff`, `ModuleCat.zsmul_id_eq_zero_iff`).
 
 Conjugating an endomorphism by an isomorphism of modules does not change its trace
 (`ModuleCat.trace_hom_conj`).
@@ -91,6 +91,11 @@ theorem trace_hom_conj {R : Type u} [CommRing R] {M N : ModuleCat.{v} R} (e : M 
     (f : N ⟶ N) : LinearMap.trace R M (e.hom ≫ f ≫ e.inv).hom = LinearMap.trace R N f.hom := by
   simp [← LinearMap.trace_conj' f.hom e.symm.toLinearEquiv, LinearEquiv.conj_apply,
     ModuleCat.hom_comp]
+
+/-- An integer `e` kills a module `M`, in the sense that `e • 𝟙 M = 0`, exactly when `e • x = 0`
+for every element `x` of `M`. -/
+theorem zsmul_id_eq_zero_iff {M : ModuleCat R} {e : ℤ} : e • 𝟙 M = 0 ↔ ∀ x : M, e • x = 0 :=
+  ⟨fun h x ↦ by simpa using congr($h x), fun h ↦ by ext x; simpa using h x⟩
 
 end ModuleCat
 
