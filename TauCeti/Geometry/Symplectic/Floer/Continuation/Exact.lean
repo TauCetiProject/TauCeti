@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.Exact
-import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
-import TauCeti.MeasureTheory.Integral.Rectangle
 
 /-!
 # Continuation cylinders in an exact symplectic manifold
@@ -23,9 +21,11 @@ with no cap and no reference loop, so it is defined on every component of the fr
 
 A homotopy from `H₀` to `H₁` is a `C¹` family `G_z`, `z = (s, t)`, constant in `s` outside a
 compact interval `[a, b]`: `G(s, ·) = H₀` for `s ≤ a` and `G(s, ·) = H₁` for `s ≥ b`. Its curvature
-`∂_s G` vanishes outside `[a, b] × ℝ`
-(`TauCeti.Floer.fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc`), so along any `C¹` map it
-is integrable over the strip `ℝ × [0, 1]`, with the same integral as over `[a, b] × [0, 1]`. A
+`∂_s G` vanishes outside `[a, b] × ℝ`, so along any `C¹` map it is integrable over the strip
+`ℝ × [0, 1]`, with the same integral as over `[a, b] × [0, 1]`
+(`TauCeti.Floer.integrableOn_univ_prod_fderiv` and
+`TauCeti.Floer.setIntegral_univ_prod_fderiv_eq_setIntegral_Icc_prod`, in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy`). A
 continuation cylinder for `G` is a map `u : ℝ × ℝ → M`, `1`-periodic in `t`, solving
 `∂_s u + J_z (∂_t u - X_{G_z}(u)) = 0` for almost complex structures tamed by `ω`. If its loops
 converge in `C¹` to a loop `x₀` as `s → -∞` and `x₁` as `s → ∞`, the energy identity of
@@ -54,9 +54,6 @@ and `TauCeti.Geometry.Symplectic.Floer.CylinderAction.Exact`.
 
 ## Main results
 
-* `TauCeti.Floer.setIntegral_univ_prod_fderiv_eq_setIntegral_Icc_prod`,
-  `TauCeti.Floer.integrableOn_univ_prod_fderiv`: the curvature of a homotopy constant outside
-  `[a, b]` is integrable over the strip, with its integral over `[a, b] × [0, 1]`.
 * `IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_sub_integral_of_mextDeriv_eq`:
   the energy identity of a continuation cylinder between asymptotic loops.
 * `IsNondegenerate.neg_pathIntegral_sub_integral_le_sub_integral_of_mextDeriv_eq`:
@@ -83,59 +80,6 @@ open Set MeasureTheory Function Filter
 open scoped Manifold Topology Interval
 
 namespace TauCeti
-
-namespace Floer
-
-variable {X : Type*} {G : ℝ × ℝ → X → ℝ} {H₀ H₁ : ℝ → X → ℝ} {a b : ℝ}
-
-/-- **The curvature of a homotopy constant outside `[a, b]`.** If `G(s, ·) = H₀` for `s ≤ a` and
-`G(s, ·) = H₁` for `s ≥ b`, then the `s`-derivative `∂_s G(z, x)` vanishes at every `z = (s, t)`
-with `s ∉ [a, b]`. -/
-theorem fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc
-    (hG₀ : ∀ s ≤ a, ∀ t, G (s, t) = H₀ t) (hG₁ : ∀ s ≥ b, ∀ t, G (s, t) = H₁ t) (x : X)
-    {z : ℝ × ℝ} (hz : z.1 ∉ Icc a b) :
-    fderiv ℝ (fun w ↦ G w x) z stdComplexLineReal = 0 := by
-  rcases not_and_or.mp hz with hz | hz
-  · -- Near `z` the homotopy is `H₀`, which does not depend on `s`.
-    have h : (fun w ↦ G w x) =ᶠ[𝓝 z] fun w ↦ H₀ w.2 x := by
-      filter_upwards [(isOpen_lt continuous_fst continuous_const).mem_nhds (not_le.mp hz)]
-        with w hw
-      simpa using congrFun (hG₀ w.1 (show w.1 < a from hw).le w.2) x
-    rw [h.fderiv_eq, fderiv_cylindrical_apply_stdComplexLineReal]
-  · -- Near `z` the homotopy is `H₁`, which does not depend on `s`.
-    have h : (fun w ↦ G w x) =ᶠ[𝓝 z] fun w ↦ H₁ w.2 x := by
-      filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds (not_le.mp hz)]
-        with w hw
-      simpa using congrFun (hG₁ w.1 (show b < w.1 from hw).le w.2) x
-    rw [h.fderiv_eq, fderiv_cylindrical_apply_stdComplexLineReal]
-
-/-- **The integrated curvature of a homotopy constant outside `[a, b]`.** If `G(s, ·) = H₀` for
-`s ≤ a` and `G(s, ·) = H₁` for `s ≥ b`, the integral of `∂_s G` along a map `u` over the strip
-`ℝ × [0, 1]` is its integral over the rectangle `[a, b] × [0, 1]`. -/
-theorem setIntegral_univ_prod_fderiv_eq_setIntegral_Icc_prod
-    (hG₀ : ∀ s ≤ a, ∀ t, G (s, t) = H₀ t) (hG₁ : ∀ s ≥ b, ∀ t, G (s, t) = H₁ t) (u : ℝ × ℝ → X) :
-    ∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal =
-      ∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal :=
-  setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (MeasurableSet.univ.prod measurableSet_Icc)
-    (prod_mono (subset_univ _) le_rfl) fun _ hz ↦
-      fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc hG₀ hG₁ _ fun h ↦ hz.2 ⟨h, hz.1.2⟩
-
-/-- **The curvature of a homotopy constant outside `[a, b]` is integrable.** If `G` is a `C¹`
-family of Hamiltonians with `G(s, ·) = H₀` for `s ≤ a` and `G(s, ·) = H₁` for `s ≥ b`, then `∂_s G`
-along a `C¹` map `u` is integrable over the strip `ℝ × [0, 1]`. -/
-theorem integrableOn_univ_prod_fderiv {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [TopologicalSpace M] [ChartedSpace HM M]
-    {G : ℝ × ℝ → M → ℝ} {H₀ H₁ : ℝ → M → ℝ}
-    (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry G)) {u : ℝ × ℝ → M}
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
-    (hG₀ : ∀ s ≤ a, ∀ t, G (s, t) = H₀ t) (hG₁ : ∀ s ≥ b, ∀ t, G (s, t) = H₁ t) :
-    IntegrableOn (fun z ↦ fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal)
-      ((univ : Set ℝ) ×ˢ Icc 0 1) :=
-  ((continuous_fderiv_of_contMDiff hu hG).clm_apply continuous_const).integrableOn_Icc_prod_Icc
-    |>.of_forall_sdiff_eq_zero (MeasurableSet.univ.prod measurableSet_Icc) fun _ hz ↦
-      fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc hG₀ hG₁ _ fun h ↦ hz.2 ⟨h, hz.1.2⟩
-
-end Floer
 
 namespace SmoothTwoForm
 
