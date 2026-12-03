@@ -387,9 +387,8 @@ theorem isSmoothExpDecay_ofReal {f : ℝ → ℝ} (hsmooth : ContDiffOn ℝ ∞ 
   contDiffOn := ofRealCLM.contDiff.comp_contDiffOn hsmooth
   isBigO_exp n := by
     obtain ⟨c, hc, hO⟩ := hdecay n
-    refine ⟨c, hc, (isBigO_ofReal_left.mpr hO).congr' ?_ EventuallyEq.rfl⟩
-    filter_upwards [eventually_ge_atTop 0] with t ht
-    exact (iteratedDerivWithin_ofReal_comp f (uniqueDiffOn_Ici 0) n ht).symm
+    exact ⟨c, hc, (isBigO_ofReal_left.mpr hO).congr_left fun t ↦
+      (iteratedDerivWithin_ofReal_comp f (Ici 0) n t).symm⟩
 
 /-- A real function smooth on `ℝ`, with every derivative decaying exponentially at `+∞`, is smooth
 with exponentially decaying derivatives as a complex function. -/

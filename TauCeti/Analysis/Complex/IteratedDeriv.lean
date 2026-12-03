@@ -250,30 +250,30 @@ namespace TauCeti
 /-! ### Real functions viewed as complex functions -/
 
 /-- For a real function `f`, the derivative within `s` of `t ↦ (f t : ℂ)` is the coercion of that
-of `f`, at a point where `s` has unique derivatives. No differentiability is assumed: `f` is
-differentiable within `s` exactly when its coercion is. -/
-theorem derivWithin_ofReal_comp (f : ℝ → ℝ) {s : Set ℝ} {x : ℝ}
-    (hs : UniqueDiffWithinAt ℝ s x) :
+of `f`. No hypothesis is needed: `f` is differentiable within `s` exactly when its coercion is,
+and where `s` lacks unique derivatives both derivatives are `0`. -/
+theorem derivWithin_ofReal_comp (f : ℝ → ℝ) (s : Set ℝ) (x : ℝ) :
     derivWithin (fun t ↦ (f t : ℂ)) s x = derivWithin f s x := by
-  by_cases hf : DifferentiableWithinAt ℝ f s x
-  · exact hf.hasDerivWithinAt.ofReal_comp.derivWithin hs
-  · have hf' : ¬DifferentiableWithinAt ℝ (fun t ↦ (f t : ℂ)) s x := fun h ↦
-      hf (by simpa [Function.comp_def] using
-        Complex.reCLM.differentiableAt.comp_differentiableWithinAt x h)
-    rw [derivWithin_zero_of_not_differentiableWithinAt hf,
-      derivWithin_zero_of_not_differentiableWithinAt hf', Complex.ofReal_zero]
+  by_cases hs : UniqueDiffWithinAt ℝ s x
+  · by_cases hf : DifferentiableWithinAt ℝ f s x
+    · exact hf.hasDerivWithinAt.ofReal_comp.derivWithin hs
+    · have hf' : ¬DifferentiableWithinAt ℝ (fun t ↦ (f t : ℂ)) s x := fun h ↦
+        hf (by simpa [Function.comp_def] using
+          Complex.reCLM.differentiableAt.comp_differentiableWithinAt x h)
+      rw [derivWithin_zero_of_not_differentiableWithinAt hf,
+        derivWithin_zero_of_not_differentiableWithinAt hf', Complex.ofReal_zero]
+  · rw [derivWithin_zero_of_not_uniqueDiffWithinAt hs,
+      derivWithin_zero_of_not_uniqueDiffWithinAt hs, Complex.ofReal_zero]
 
-/-- For a real function `f` and a set `s` with unique derivatives, the iterated derivatives within
-`s` of `t ↦ (f t : ℂ)` are the coercions of those of `f`. -/
-theorem iteratedDerivWithin_ofReal_comp (f : ℝ → ℝ) {s : Set ℝ} (hs : UniqueDiffOn ℝ s)
-    (n : ℕ) {x : ℝ} (hx : x ∈ s) :
+/-- For a real function `f`, the iterated derivatives within `s` of `t ↦ (f t : ℂ)` are the
+coercions of those of `f`. -/
+theorem iteratedDerivWithin_ofReal_comp (f : ℝ → ℝ) (s : Set ℝ) (n : ℕ) (x : ℝ) :
     iteratedDerivWithin n (fun t ↦ (f t : ℂ)) s x = iteratedDerivWithin n f s x := by
   induction n generalizing x with
   | zero => simp
   | succ n ih =>
-    rw [iteratedDerivWithin_succ, iteratedDerivWithin_succ,
-      derivWithin_congr (fun y hy ↦ ih hy) (ih hx)]
-    exact derivWithin_ofReal_comp _ (hs x hx)
+    rw [iteratedDerivWithin_succ, iteratedDerivWithin_succ, funext ih]
+    exact derivWithin_ofReal_comp _ s x
 
 /-! ### Holomorphic families depending on a real variable -/
 

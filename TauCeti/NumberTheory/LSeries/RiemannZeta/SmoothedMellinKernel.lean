@@ -320,7 +320,7 @@ theorem normalizedMellinContinuation_smoothedMellinKernel_neg_nat {a : ℝ} (ha 
     normalizedMellinContinuation (fun t ↦ (smoothedMellinKernel a t : ℂ)) (-n) =
       (-1) ^ n * ((1 - (a : ℂ) ^ (n + 1)) * bernoulli (n + 1) / (n + 1)) := by
   rw [(isSmoothExpDecay_smoothedMellinKernel ha).normalizedMellinContinuation_neg_nat,
-    iteratedDerivWithin_ofReal_comp _ (uniqueDiffOn_Ici 0) n self_mem_Ici,
+    iteratedDerivWithin_ofReal_comp,
     iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Ici 0)
       (contDiff_smoothedMellinKernel a).contDiffAt self_mem_Ici,
     iteratedDeriv_smoothedMellinKernel_zero]
