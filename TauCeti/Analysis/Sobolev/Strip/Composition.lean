@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Strip.Bilinear
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -123,13 +123,6 @@ theorem jetCompLp_jetLp (hf : Differentiable ℝ f) (hT : ∀ ξ ∈ S, f ∘ ξ
   exact Lp.ext ((coeFn_jetCompLp_of_memLp hm).trans
     (hj.trans (coeFn_jetLp p (⟨_, hT _ ξ.property⟩ : T)).symm))
 
-/-- A `C¹` map on a finite-dimensional space has bounded derivative on every closed ball. -/
-private theorem exists_norm_fderiv_le [FiniteDimensional ℝ V] (hf : ContDiff ℝ 1 f) (R : ℝ) :
-    ∃ L, 0 ≤ L ∧ ∀ a ∈ closedBall (0 : V) R, ‖fderiv ℝ f a‖ ≤ L := by
-  obtain ⟨L, hL⟩ := (isCompact_closedBall (0 : V) R).exists_bound_of_continuousOn
-    (hf.continuous_fderiv one_ne_zero).continuousOn
-  exact ⟨max L 0, le_max_right _ _, fun a ha ↦ (hL a ha).trans (le_max_left _ _)⟩
-
 /-- The pointwise difference estimate for the chain rule at two jets whose values lie in a closed
 ball on which `Df` is bounded by `L`, by the mean value inequality on the ball. -/
 private theorem norm_jetComp_sub_le_of_mem_closedBall (hf : ContDiff ℝ 1 f) {R L : ℝ}
@@ -162,7 +155,8 @@ theorem memLp_jetComp [FiniteDimensional ℝ V] (hf : ContDiff ℝ 1 f) (hf0 : f
     (x : jetClosure p S) :
     MemLp (fun z ↦ jetComp f ((x : Lp (V × V × V) p stripMeasure) z)) p stripMeasure := by
   obtain ⟨C, hC⟩ := hS
-  obtain ⟨L, -, hL⟩ := exists_norm_fderiv_le hf (C * ‖x‖)
+  obtain ⟨L, hL⟩ := (isCompact_closedBall (0 : V) (C * ‖x‖)).exists_norm_fderiv_le le_rfl
+    fun a _ ↦ hf.contDiffAt
   exact (Lp.memLp (x : Lp (V × V × V) p stripMeasure)).of_le_mul
     ((continuous_jetComp hf).comp_aestronglyMeasurable (Lp.aestronglyMeasurable _))
     (ae_norm_jetComp_le hf hf0 hC hL le_rfl)
@@ -187,7 +181,8 @@ theorem exists_norm_jetCompLp_le [FiniteDimensional ℝ V] (hf : ContDiff ℝ 1 
     ∃ L, ∀ x : jetClosure p S, ‖x‖ ≤ r →
       ‖jetCompLp f (x : Lp (V × V × V) p stripMeasure)‖ ≤ L * ‖x‖ := by
   obtain ⟨C, hC⟩ := hS
-  obtain ⟨L, -, hL⟩ := exists_norm_fderiv_le hf (C * r)
+  obtain ⟨L, hL⟩ := (isCompact_closedBall (0 : V) (C * r)).exists_norm_fderiv_le le_rfl
+    fun a _ ↦ hf.contDiffAt
   refine ⟨L, fun x hx ↦ ?_⟩
   rw [← Submodule.norm_coe x]
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
@@ -242,7 +237,8 @@ theorem continuous_jetCompLp [FiniteDimensional ℝ V] (hf : ContDiff ℝ 1 f) (
   refine continuous_iff_continuousAt.2 fun x₀ ↦ Metric.tendsto_nhds.2 fun ε hε ↦ ?_
   -- Every `x` within distance `1` of `x₀` has its values in the closed ball of radius
   -- `C (‖x₀‖ + 1)`, on which `Df` is bounded by `L` and uniformly continuous.
-  obtain ⟨L, hL0, hL⟩ := exists_norm_fderiv_le hf (C * (‖x₀‖ + 1))
+  obtain ⟨L, hL⟩ := (isCompact_closedBall (0 : V) (C * (‖x₀‖ + 1))).exists_norm_fderiv_le le_rfl
+    fun a _ ↦ hf.contDiffAt
   have hη : 0 < ε / (2 * (‖x₀‖ + 1)) := by positivity
   obtain ⟨δ, hδ, hDf⟩ := Metric.uniformContinuousOn_iff.1
     ((isCompact_closedBall (0 : V) (C * (‖x₀‖ + 1))).uniformContinuousOn_of_continuous
@@ -250,7 +246,8 @@ theorem continuous_jetCompLp [FiniteDimensional ℝ V] (hf : ContDiff ℝ 1 f) (
   have hd : Tendsto (fun x : jetClosure p S ↦ ‖x - x₀‖) (𝓝 x₀) (𝓝 0) := tendsto_norm_sub_self x₀
   filter_upwards [hd.eventually (gt_mem_nhds one_pos),
     (hd.const_mul (C : ℝ)).eventually (gt_mem_nhds (show (C : ℝ) * 0 < δ by simpa using hδ)),
-    (hd.const_mul L).eventually (gt_mem_nhds (show L * 0 < ε / 2 by simpa using half_pos hε))]
+    (hd.const_mul (L : ℝ)).eventually
+      (gt_mem_nhds (show (L : ℝ) * 0 < ε / 2 by simpa using half_pos hε))]
     with x h₁ h₂ h₃
   have hx : C * ‖x‖ ≤ C * (‖x₀‖ + 1) := by
     have := norm_sub_norm_le x x₀
@@ -258,7 +255,7 @@ theorem continuous_jetCompLp [FiniteDimensional ℝ V] (hf : ContDiff ℝ 1 f) (
     linarith
   have hx₀ : C * ‖x₀‖ ≤ C * (‖x₀‖ + 1) := by gcongr; linarith
   rw [dist_eq_norm]
-  refine (norm_jetCompLp_sub_le hf hf0 hC hL0 hL hη.le hDf hx hx₀ h₂).trans_lt ?_
+  refine (norm_jetCompLp_sub_le hf hf0 hC L.coe_nonneg hL hη.le hDf hx hx₀ h₂).trans_lt ?_
   have : ε / (2 * (‖x₀‖ + 1)) * ‖x₀‖ < ε / 2 := by
     rw [div_mul_eq_mul_div, div_lt_div_iff₀ (by positivity) two_pos]
     nlinarith [norm_nonneg x₀]
@@ -408,6 +405,7 @@ theorem compW1p_id (x : W1p F₀ F₁ p) :
 
 /-- **Composition is functorial**: composition with `g` after composition with `f` is composition
 with `g ∘ f`. -/
+@[simp]
 theorem compW1p_compW1p {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [FiniteDimensional ℝ W] {H₀ H₁ : Submodule ℝ X} {g : W → X} (hg : ContDiff ℝ 2 g)
     (hg0 : g 0 = 0) (hg₀ : MapsTo g G₀ H₀) (hg₁ : MapsTo g G₁ H₁) (x : W1p F₀ F₁ p) :
