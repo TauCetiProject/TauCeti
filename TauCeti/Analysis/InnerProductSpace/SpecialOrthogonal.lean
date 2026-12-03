@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 public import Mathlib.Topology.Algebra.Module.Determinant
+public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 import Mathlib.Analysis.InnerProductSpace.NormDet
 import TauCeti.Analysis.InnerProductSpace.Reflection
 
@@ -26,7 +27,11 @@ An orthogonal transformation of a real inner product space has determinant `1` o
 the determinant of its inverse (`Unitary.det_inv_eq_det`), so it is
 special orthogonal exactly when its determinant is positive
 (`TauCeti.mem_specialOrthogonalGroup_iff_det_pos`) and not special orthogonal exactly when its
-determinant is negative (`TauCeti.notMem_specialOrthogonalGroup_iff_det_neg`). Because the
+determinant is negative (`TauCeti.notMem_specialOrthogonalGroup_iff_det_neg`). As the kernel of
+the determinant, the special orthogonal group is normal
+(`TauCeti.normal_specialOrthogonalGroup`), and in positive dimension it has index two
+(`TauCeti.index_specialOrthogonalGroup`), so its normalizer quotient `N(SO(V)) / SO(V)` has order
+two (`TauCeti.natCard_normalizerQuotient_specialOrthogonalGroup`). Because the
 determinant is continuous in the operator-norm topology, the special orthogonal group is open,
 closed, and hence clopen in the orthogonal group (`TauCeti.isOpen_specialOrthogonalGroup`,
 `TauCeti.isClosed_specialOrthogonalGroup`, `TauCeti.isClopen_specialOrthogonalGroup`). In positive
@@ -142,6 +147,29 @@ theorem notMem_specialOrthogonalGroup_iff_det_neg {g : unitary (V →L[ℝ] V)} 
     g ∉ specialOrthogonalGroup V ↔ (g : V →L[ℝ] V).det < 0 := by
   rw [mem_specialOrthogonalGroup_iff_det_pos, not_lt]
   rcases Unitary.det_eq_one_or_eq_neg_one g with h | h <;> rw [h] <;> norm_num
+
+/-- The special orthogonal group is normal in the orthogonal group, as the kernel of the
+determinant. -/
+instance normal_specialOrthogonalGroup : (specialOrthogonalGroup V).Normal :=
+  MonoidHom.normal_ker (Unitary.detMonoidHom V)
+
+/-- In positive dimension the special orthogonal group has index two in the orthogonal group:
+multiplying by a reflection exchanges the transformations of determinant `1` and `-1`. -/
+theorem index_specialOrthogonalGroup (hV : 0 < Module.finrank ℝ V) :
+    (specialOrthogonalGroup V).index = 2 := by
+  obtain ⟨r, hr⟩ := Unitary.exists_det_eq_neg_one hV
+  refine Subgroup.index_eq_two_iff.2 ⟨r, fun b ↦ ?_⟩
+  rcases Unitary.det_eq_one_or_eq_neg_one b with h | h <;>
+    simp_all [ContinuousLinearMap.det] <;> norm_num
+
+/-- In positive dimension the normalizer quotient `N(SO(V)) / SO(V)` of the special orthogonal
+group in the orthogonal group has order two: `SO(V)` is normal, so this is `O(V) / SO(V)`. In a
+plane, where `SO(V)` is a maximal torus
+(`TauCeti.isMaximalTorus_specialOrthogonalGroup_of_finrank_eq_two`), it is the Weyl group. -/
+theorem natCard_normalizerQuotient_specialOrthogonalGroup (hV : 0 < Module.finrank ℝ V) :
+    Nat.card (specialOrthogonalGroup V).normalizerQuotient = 2 := by
+  rw [Nat.card_congr (specialOrthogonalGroup V).normalizerQuotientEquivQuotientOfNormal.toEquiv,
+    ← Subgroup.index, index_specialOrthogonalGroup hV]
 
 /-- The special orthogonal group is open in the orthogonal group `unitary (V →L[ℝ] V)`. In
 infinite dimension it is the whole group. -/

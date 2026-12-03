@@ -507,16 +507,16 @@ private theorem shiftedModuleComplexHomologyEquiv_homologyπ_apply (p n : ℤ)
 /-- The identification of `shiftedModuleComplexHomologyEquiv` sends the class of a cycle `α` of
 `shiftedModuleComplex hM p` to the class in `H(ℳ)` of its value in `ℳ`. -/
 @[simp]
-theorem shiftedModuleComplexHomologyEquiv_homologyπ (p n : ℤ)
-    (α : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n)
-    (hα : ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).d n (n + 1)).hom α = 0) :
+theorem shiftedModuleComplexHomologyEquiv_homologyπ (p n m : ℤ)
+    (hm : (ComplexShape.up ℤ).next n = m) (α : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n)
+    (hα : ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).d n m).hom α = 0) :
     (shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM p n
         (((shiftedModuleComplex.{uR, uA, uM, uP} hM p).homologyπ n).hom
-          ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCatCyclesMk α (n + 1)
-            (by simp) hα)) : hM.Cohomology) =
+          ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCatCyclesMk α m hm hα)) :
+        hM.Cohomology) =
       Submodule.Quotient.mk (⟨shiftedModuleComplexXEquiv hM p n α,
-        hM.mem_cycles.mpr ((shiftedModuleComplexXEquiv_d_eq_zero_iff hM p n α).1 hα)⟩ :
-          hM.cycles) := by
+        hM.mem_cycles.mpr ((shiftedModuleComplexXEquiv_d_eq_zero_iff hM p n α).1
+          (by rwa [← hm, CochainComplex.next] at hα))⟩ : hM.cycles) := by
   rw [shiftedModuleComplexHomologyEquiv_homologyπ_apply, cyclesToCohomologyGrading_apply]
   simp only [HomologicalComplex.iCycles_moduleCatCyclesMk]
 

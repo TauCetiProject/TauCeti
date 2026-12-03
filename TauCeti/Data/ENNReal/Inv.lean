@@ -31,6 +31,7 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.one_sub_one_div_toReal_nonneg`: for `1 ≤ p`, the Hölder exponent `1 - 1 / p.toReal`
   is nonnegative.
 * `ENNReal.one_le_toReal_sub_one`: a finite exponent `2 ≤ r` has `1 ≤ r.toReal - 1`.
+* `ENNReal.one_le_coe_of_two_le`: an exponent `2 ≤ q` in `ℝ≥0` satisfies `1 ≤ q` in `ℝ≥0∞`.
 * `ENNReal.one_div_toReal_sub_one_div_toReal_nonneg`: for `0 < p ≤ q`, the exponent
   `1 / p.toReal - 1 / q.toReal` is nonnegative.
 * `ENNReal.two_le_of_toReal_inv_le`: an exponent `r ≠ 0` with `1 / r ≤ 1 / 2` satisfies `2 ≤ r`;
@@ -128,6 +129,11 @@ theorem one_le_toReal_sub_one {r : ℝ≥0∞} (hr : r ≠ ∞) (hr2 : 2 ≤ r) 
   have := toReal_mono hr hr2
   simp only [toReal_ofNat] at this
   linarith
+
+/-- If `2 ≤ q` in `ℝ≥0`, then `1 ≤ q` in `ℝ≥0∞`. This gives the `Fact (1 ≤ q)` instance that `L^q`
+needs in order to be a normed space. -/
+theorem one_le_coe_of_two_le {q : ℝ≥0} (hq : 2 ≤ q) : (1 : ℝ≥0∞) ≤ q :=
+  one_le_coe_iff.2 (one_le_two.trans hq)
 
 /-- For `0 < p ≤ q`, the difference `1 / p - 1 / q` of reciprocal exponents is nonnegative (with
 `1 / ∞` read as `0`). It is the exponent of the measure factor in the inclusion `L^q ⊆ Lᵖ` on a

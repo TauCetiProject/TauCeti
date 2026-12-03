@@ -24,7 +24,8 @@ requires only a continuously differentiable metric on the source manifold.
 On a finite-dimensional real inner product space with its flat metric, the Hessian of the squared
 norm is twice the inner product at every point (`TauCeti.Manifold.hessian_norm_sq_model_space`,
 in `TauCeti.Geometry.Manifold.Riemannian.Laplacian`), and that of the negated squared norm is `-2`
-times it (`TauCeti.Manifold.hessian_neg_norm_sq_model_space`).
+times it (`TauCeti.Manifold.hessian_neg_norm_sq_model_space`); likewise for the negated squared
+distance to a point (`TauCeti.Manifold.hessian_neg_norm_sub_sq_model_space`).
 -/
 
 public section
@@ -76,5 +77,18 @@ theorem hessian_neg_norm_sq_model_space {F : Type*} [NormedAddCommGroup F]
   simp only [zero_sub] at h
   rw [h, hessian_norm_sq_model_space]
   rfl
+
+/-- In the standard flat metric, the Hessian of the negated squared distance to `c` is `-2` times
+the inner product. -/
+@[simp]
+theorem hessian_neg_norm_sub_sq_model_space {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (c x : F) (v w : TangentSpace 𝓘(ℝ, F) x) :
+    hessian 𝓘(ℝ, F) (fun y : F ↦ -‖y - c‖ ^ (2 : ℕ)) x v w =
+      -(2 * ⟪NormedSpace.fromTangentSpace x v, NormedSpace.fromTangentSpace x w⟫) := by
+  have h := hessian_const_sub 0 (f := fun y : F ↦ ‖y - c‖ ^ (2 : ℕ))
+    (((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)).contMDiff.contMDiffAt
+      (I := 𝓘(ℝ, F)) (n := 2) (x := x)) v w
+  simp only [zero_sub] at h
+  rw [h, hessian_norm_sub_sq_model_space]
 
 end TauCeti.Manifold

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Order.Ring.Units
 public import TauCeti.GroupTheory.Index.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
@@ -55,7 +56,9 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   nonnegative, and `NumberField.norm_pos_of_isTotallyPositive`: for a nonzero such element it is
   strictly positive. Over a totally complex field,
   `NumberField.RingOfIntegers.norm_nonneg_of_isTotallyComplex` is the unconditional form for the
-  norm from `𝓞 K` to `ℤ`.
+  norm from `𝓞 K` to `ℤ`, and
+  `NumberField.RingOfIntegers.natCast_absNorm_span_singleton_of_isTotallyComplex` identifies it with
+  the absolute norm of the principal ideal.
 * `Units.norm_eq_one_of_isTotallyPositive`: a totally positive unit of `𝓞 K` has norm `1`; over a
   totally complex field this holds for every unit.
 * `NumberField.finiteIndex_totallyPositiveUnits`: `totallyPositiveUnits` has finite index
@@ -342,6 +345,13 @@ theorem RingOfIntegers.norm_nonneg_of_isTotallyComplex [IsTotallyComplex K] (x :
     0 ≤ Algebra.norm ℤ x := by
   have h := norm_nonneg_of_isTotallyPositive (x := (x : K)) (by simp [isTotallyPositive_iff])
   exact_mod_cast Algebra.coe_norm_int x ▸ h
+
+/-- **Over a totally complex field, a principal ideal has the integral norm of its generator as its
+absolute norm.** The integral norm is nonnegative by `norm_nonneg_of_isTotallyComplex`, so the
+absolute value in `Ideal.absNorm_span_singleton` can be dropped. -/
+theorem RingOfIntegers.natCast_absNorm_span_singleton_of_isTotallyComplex [IsTotallyComplex K]
+    (x : 𝓞 K) : (Ideal.absNorm (Ideal.span {x}) : ℤ) = Algebra.norm ℤ x := by
+  rw [Ideal.absNorm_span_singleton, Int.natAbs_of_nonneg (norm_nonneg_of_isTotallyComplex x)]
 
 /-- **A totally positive unit of `𝓞 K` has norm `1`.** The norm of a unit is `±1`, and it is
 positive by `norm_pos_of_isTotallyPositive`.

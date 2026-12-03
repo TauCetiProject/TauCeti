@@ -695,7 +695,7 @@ theorem integral_comp_sin_sq_neg {E : Type*} [NormedAddCommGroup E] [NormedSpace
     (x : ℝ) :
     ∫ θ in (0 : ℝ)..-x, G (Real.sin θ ^ 2) = -∫ θ in (0 : ℝ)..x, G (Real.sin θ ^ 2) :=
   intervalIntegral.integral_zero_neg_of_even (g := fun θ ↦ G (Real.sin θ ^ 2))
-    (fun θ ↦ by simp only [Real.sin_neg, neg_sq]) x
+    (.of_forall fun θ ↦ by simp only [Real.sin_neg, neg_sq]) x
 
 open MeasureTheory in
 /-- **Quasi-periodicity** of the integral from `0` of an integrand depending only on

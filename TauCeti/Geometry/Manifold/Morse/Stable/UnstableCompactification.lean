@@ -68,6 +68,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `W^u(p)`.
 * `exists_mem_morseBrokenUnstableRecords`: every broken half-trajectory has a record on regular
   levels.
+* `apply_flow_le_of_chain`: the orbit of the end of a broken half-trajectory stays below its chain.
+* `value_fst_le_of_mem_morseBrokenUnstableRecords`: the end of a broken half-trajectory lies below
+  its start.
 * `tendsto_upperLevelPoint_of_tendsto_broken`: broken convergence gives convergence of the records.
 * `IsMorseSmale.closure_morseUnstableRecords`: the compactified unstable manifold is the space of
   broken half-trajectories.
@@ -244,6 +247,32 @@ theorem exists_mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ}
     ∃ w, (y, w) ∈ hX.morseBrokenUnstableRecords p c :=
   have ⟨w, hw⟩ := hX.exists_forall_apply_eq_max_of_chain hreg hc hx0 hxc hz hy
   ⟨w, k, x, z, hx0, hxc, hxne, hz, hy, hw⟩
+
+/-- **The orbit of the end of a broken half-trajectory stays below its chain.** If `y` lies in the
+unstable set of the last point of a chain `x` joined by the orbits of the points `z j`, then `f` is
+at most `f (x j)` along the orbit of `y`, for every `j`: the backward orbit of `y` comes from the
+last point of the chain, and `f` decreases along the chain. -/
+theorem apply_flow_le_of_chain {k : ℕ} {x : Fin (k + 1) → M} {z : Fin k → M} {y : M}
+    (hz : ∀ j : Fin k, z j ∈ hX.flow.unstableSet (x j.castSucc) ∩ hX.flow.stableSet (x j.succ))
+    (hy : y ∈ hX.flow.unstableSet (x (Fin.last k))) (j : Fin (k + 1)) (t : ℝ) :
+    f (hX.flow t y) ≤ f (x j) :=
+  (Flow.le_of_mem_unstableSet_of_antitone ((Flow.apply_mem_unstableSet_iff _ t).2 hy)
+    hX.mdifferentiable.continuous.continuousAt (hX.antitone_flow _)).trans
+      (hX.antitone_apply_of_chain hz (Fin.le_last j))
+
+/-- **The backward orbit of the end of a broken half-trajectory stays below the start.** If
+`(y, w)` records a broken half-trajectory leaving `p`, on any levels, then `f` is at most `f p`
+along the orbit of `y`. -/
+theorem apply_flow_le_of_mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ} {yw : M × (ι → M)}
+    (hyw : yw ∈ hX.morseBrokenUnstableRecords p c) (t : ℝ) : f (hX.flow t yw.1) ≤ f p := by
+  obtain ⟨k, x, z, rfl, -, -, hz, hy, -⟩ := hX.mem_morseBrokenUnstableRecords.1 hyw
+  exact hX.apply_flow_le_of_chain hz hy 0 t
+
+/-- **The end of a broken half-trajectory lies below its start.** If `(y, w)` records a broken
+half-trajectory leaving `p`, on any levels, then `f y ≤ f p`. -/
+theorem value_fst_le_of_mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ} {yw : M × (ι → M)}
+    (hyw : yw ∈ hX.morseBrokenUnstableRecords p c) : f yw.1 ≤ f p := by
+  simpa only [Flow.map_zero_apply] using hX.apply_flow_le_of_mem_morseBrokenUnstableRecords hyw 0
 
 /-- **Broken convergence gives convergence of the records.** Let `(y, w)` record a broken
 half-trajectory from `p`, with chain `x` and components `z j`, on levels `c i < f p` containing no

@@ -231,11 +231,11 @@ theorem exists_term_eq (a : ∀ j : ℕ, LocalHomogeneousSymbol U V W (m - j)) :
     ∃ b : LocalClassicalSymbol U V W m, b.term = a := by
   let χ : FrequencyCutoff (CoordinateSpace n) := default
   -- An asymptotic sum of the cut-off terms `χ(ξ) a_{m-j}(x, ξ)` is the required full symbol.
-  have hm : Antitone fun j : ℕ => m - j := fun _ _ hij => sub_le_sub_left (Nat.cast_le.2 hij) m
   have hm' : Tendsto (fun j : ℕ => m - j) atTop atBot :=
     tendsto_atBot_add_const_left atTop m <| tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop
-  obtain ⟨b, hb⟩ := LocalSymbol.exists_asymptoticSum hm hm' fun j =>
-    LocalHomogeneousSymbol.cutoffSymbol χ (a j)
+  obtain ⟨b, hb⟩ :=
+    LocalSymbol.exists_asymptoticSum (antitone_const_tsub.comp_monotone Nat.mono_cast) hm' fun j =>
+      LocalHomogeneousSymbol.cutoffSymbol χ (a j)
   refine ⟨⟨LocalSymbol.inclusion (by simp) b, a, χ, fun N => ?_⟩, rfl⟩
   obtain ⟨r, hr⟩ := hb N
   exact ⟨r, fun p => by simp [← hr, Finset.sum_apply]⟩

@@ -33,9 +33,8 @@ that inequality, as an identity, in the flat model:
 for every vector `v` (`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq`). Since
 `r |∇_v α|² ≥ 0`, the function `B(v, v)` is a supersolution of `Δ - (r / 2) |α|²`, and the minimum
 principle for the Hermitian part of a field of two-forms (in
-`TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.MinimumPrinciple`) gives, over a compact set
-`K` where `α` has no zeros, `B ≥ min m 0` on unit vectors if `B ≥ m` on unit vectors over the
-frontier of `K`
+`TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.MinimumPrinciple`) gives, over every compact
+set `K`, `B ≥ min m 0` on unit vectors if `B ≥ m` on unit vectors over the frontier of `K`
 (`TauCeti.SeibergWitten.min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq`).
 
 The identity combines three facts.
@@ -60,7 +59,11 @@ The model is the leading order of Taubes's equations near a point at large `r`: 
 component `β` off the canonical line, `J` is constant, and there is no background curvature or
 forcing. On a symplectic four-manifold these contribute further terms to the differential
 inequality, which this file does not treat. At the zeros of `α` the coefficient `(r / 2) |α|²`
-vanishes, which is why the lower bound is stated over zero-free compact sets.
+vanishes, so the identity gives no strict inequality there, and a minimum principle needing a
+positive potential gives nothing. The weak minimum principle for a nonnegative potential (the
+theorem `min_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_le_mul` in the
+namespace `TauCeti.AlmostComplexStructure`), proved with an exponential barrier, covers them, so the
+lower bound holds over every compact set, zeros of `α` included.
 
 ## Main results
 
@@ -69,7 +72,7 @@ vanishes, which is why the lower bound is stated over zero-free compact sets.
 * `TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq`: the barrier identity for the
   Hermitian part of the curvature of a flat limit.
 * `TauCeti.SeibergWitten.min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq`: the
-  resulting lower bound over zero-free compact sets.
+  resulting lower bound over every compact set, zeros of `α` included.
 
 ## References
 
@@ -232,49 +235,42 @@ theorem laplacian_hermitianForm_apply_self_eq (hr : 0 ≤ r) {x : V} (hb : ContD
   linear_combination (-(r / 4)) * h
 
 include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
-/-- **The lower bound on the Hermitian part of the curvature of a flat limit.** Let `0 < r` and let
+/-- **The lower bound on the Hermitian part of the curvature of a flat limit.** Let `0 ≤ r` and let
 `(b, α u₀)` solve the flat large-parameter Dirac and curvature equations on an open set `U`, for a
 unit spinor `u₀` of the canonical line, with `b` of class `C³` and `α` of class `C²` on `U`. Let
-`K ⊆ U` be compact, with `α` nowhere zero on `K`, and suppose that the Hermitian part `B` of the
-real curvature `F = -db` satisfies `B(v, v) ≥ m` for unit vectors `v` over the frontier of `K`.
-Then `B(v, v) ≥ min m 0 ‖v‖²` for every `v` over all of `K`. -/
-theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq (hr : 0 < r) {U : Set V}
+`K ⊆ U` be compact, and suppose that the Hermitian part `B` of the real curvature `F = -db`
+satisfies `B(v, v) ≥ m` for unit vectors `v` over the frontier of `K`. Then
+`B(v, v) ≥ min m 0 ‖v‖²` for every `v` over all of `K`, the zeros of `α` included. -/
+theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq (hr : 0 ≤ r) {U : Set V}
     (hU : IsOpen U) (hb : ContDiffOn ℝ 3 b U) (hα : ContDiffOn ℝ 2 α U)
     (hD : ∀ y ∈ U, ∑ k, covariantDeriv b α y (e k) • ρ (ι Q (e k)) u₀ = 0)
     (hF : ∀ y ∈ U, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
         o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
       (r / 4) • J.kahlerForm -
         (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀)) : ⋀[ℝ]^2 V))
-    {K : Set V} (hK : IsCompact K) (hKU : K ⊆ U) (hα₀ : ∀ y ∈ K, α y ≠ 0) {m : ℝ}
+    {K : Set V} (hK : IsCompact K) (hKU : K ⊆ U) {m : ℝ}
     (hbdry : ∀ ⦃y⦄, y ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
       m ≤ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) :
     ∀ ⦃y⦄, y ∈ K → ∀ v, min m 0 * ‖v‖ ^ 2 ≤
       J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v := by
+  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
   set L := ((alternatingFormEquiv V 2).symm : (V [⋀^Fin 2]→L[ℝ] ℝ) →ₗ[ℝ] ⋀[ℝ]^2 V)
     |>.toContinuousLinearMap
   have hF₂ : ContDiffOn ℝ 2 (fun y ↦ (alternatingFormEquiv V 2).symm (-extDeriv b y)) U :=
     L.contDiff.comp_contDiffOn (contDiffOn_extDeriv hb hU (by norm_num)).neg
-  -- The coefficient `(r / 2) |α|²` is bounded below by a positive constant on `K`.
-  obtain ⟨δ, hδ, hδK⟩ := hK.exists_forall_le' (a := 0)
-    ((hα.continuousOn.mono hKU).norm.pow 2) fun y hy ↦ pow_pos (norm_pos_iff.2 (hα₀ y hy)) 2
-  have hc₀ : 0 < r / 2 * δ := by positivity
-  have hmin := J.min_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_le_mul_add
-    (c := fun y ↦ r / 2 * ‖α y‖ ^ 2) (m := m) (k := 0) hK hc₀ le_rfl
-    (hF₂.continuousOn.mono hKU)
+  -- The barrier identity makes each `B(v, v)` a supersolution of `Δ - (r / 2) |α|²`, whose
+  -- potential is nonnegative and vanishes at the zeros of `α`.
+  refine J.min_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_le_mul
+    (c := fun y ↦ r / 2 * ‖α y‖ ^ 2) (β := 0) hK (hF₂.continuousOn.mono hKU)
     (fun y hy _ _ _ _ ↦ hF₂.contDiffAt (hU.mem_nhds (hKU (interior_subset hy))))
-    (fun y hy _ _ _ _ ↦
-      mul_le_mul_of_nonneg_left (hδK y (interior_subset hy)) (by positivity))
-    (fun y hy v hv _ _ ↦ by
-      have hyU : U ∈ 𝓝 y := hU.mem_nhds (hKU (interior_subset hy))
-      refine ⟨fun _ ↦ v, rfl, ?_, contDiffAt_const, 0, ?_⟩
-      · exact Eventually.of_forall fun _ ↦ hv
-      · rw [map_zero, add_zero, add_zero, laplacian_hermitianForm_apply_self_eq hQ hkl he h₀ h₂₃
-          h₂ hρ hu₀ hu₀₁ hr.le (hb.contDiffAt hyU) (hα.contDiffAt hyU)
-          (eventually_of_mem hyU hD) (eventually_of_mem hyU hF) v]
-        have : 0 ≤ r * ‖covariantDeriv b α y v‖ ^ 2 := by positivity
-        linarith)
-    hbdry
-  simpa using hmin
+    (fun _ _ _ _ _ _ ↦ by positivity) (fun y hy v hv _ _ ↦ ?_) hbdry
+  have hyU : U ∈ 𝓝 y := hU.mem_nhds (hKU (interior_subset hy))
+  refine ⟨fun _ ↦ v, rfl, Eventually.of_forall fun _ ↦ hv, contDiffAt_const, 0, norm_zero.le, ?_⟩
+  rw [map_zero, add_zero, laplacian_hermitianForm_apply_self_eq hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁
+    hr (hb.contDiffAt hyU) (hα.contDiffAt hyU) (eventually_of_mem hyU hD)
+    (eventually_of_mem hyU hF) v]
+  have : 0 ≤ r * ‖covariantDeriv b α y v‖ ^ 2 := by positivity
+  linarith
 
 end FourDimensional
 
