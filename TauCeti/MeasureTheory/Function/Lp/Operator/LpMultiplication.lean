@@ -50,9 +50,11 @@ cut-offs to a set and its complement add up to the identity (`indicatorMultiplic
 it restricts constant indicator classes (`indicatorMultiplication_indicatorConstLp`), it is a
 contraction (`norm_indicatorMultiplication_le`), the `Lʳ` seminorm of `1_s f` is that of `f` on `s`
 (`eLpNorm_indicatorMultiplication`), cutoffs along shrinking sets with empty intersection tend to
-zero (`tendsto_norm_indicatorMultiplication`), cutoffs along `spanningSets μ` on a `σ`-finite space
-converge strongly to the identity (`tendsto_indicatorMultiplication_spanningSets`),
-almost-everywhere equal sets induce equal operators (`indicatorMultiplication_congr`) and
+zero (`tendsto_norm_indicatorMultiplication`) and cutoffs to their complements converge to the
+identity (`tendsto_indicatorMultiplication_compl`), cutoffs along `spanningSets μ` on a
+`σ`-finite space converge strongly to the identity
+(`tendsto_indicatorMultiplication_spanningSets`), almost-everywhere equal sets induce equal
+operators (`indicatorMultiplication_congr`) and
 conversely on finite-measure sets (`ae_eq_of_indicatorMultiplication_eq`,
 `indicatorMultiplication_inj`), and it is self-adjoint on `L²`
 (`inner_indicatorMultiplication_left`, `adjoint_indicatorMultiplication`).
@@ -427,6 +429,21 @@ theorem tendsto_norm_indicatorMultiplication {ι : Type*} [Preorder ι]
   rw [ENNReal.zero_rpow_of_pos hpos] at h'
   simp only [hν]
   simpa [Function.comp_def] using (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h'
+
+open Filter Topology in
+/-- **Cut-offs to growing sets.** Cutting an `Lᵖ` class `f`, `p < ∞`, off to the complements of
+a decreasing family of measurable sets with empty intersection gives classes converging to `f`:
+the differences are the cut-offs of `f` to the sets themselves
+(`tendsto_norm_indicatorMultiplication`). -/
+theorem tendsto_indicatorMultiplication_compl {ι : Type*} [Preorder ι]
+    [IsCountablyGenerated (atTop : Filter ι)] (hp : p ≠ ∞) {s : ι → Set α}
+    (hs : ∀ i, MeasurableSet (s i)) (hanti : Antitone s) (hempty : ⋂ i, s i = ∅)
+    (f : Lp E p μ) :
+    Tendsto (fun i ↦ indicatorMultiplication 𝕜 p (hs i).compl f) atTop (𝓝 f) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine (tendsto_norm_indicatorMultiplication (𝕜 := 𝕜) hp hs hanti hempty f).congr fun i ↦ ?_
+  rw [eq_sub_of_add_eq' (indicatorMultiplication_add_compl (𝕜 := 𝕜) (hs i) f), sub_sub_cancel_left,
+    norm_neg]
 
 open Filter Topology in
 /-- On a sigma-finite measure space and for `p < ∞`, the indicator multiplications along

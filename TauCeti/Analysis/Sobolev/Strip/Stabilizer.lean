@@ -9,8 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.Topology.Algebra.Module.Complement
 public import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 public import TauCeti.Analysis.Sobolev.Strip.Jet
-import Mathlib.Analysis.Normed.Lp.SmoothApprox
-import TauCeti.Analysis.Fredholm.Stabilization
+import TauCeti.Analysis.Fredholm.VanishingStabilizer
 
 /-!
 # Stabilizers of bounded support over the strip
@@ -30,10 +29,9 @@ every finite `p`.
 * **Stabilizers.** For `p ≠ ∞`, a Fredholm operator `D` from a Banach space into `Lᵖ` has a
   finite-dimensional stabilizer `S`, a topological complement of its range, whose sections all
   vanish for `|s|` beyond some `T`, and the stabilized operator has a bounded linear right inverse
-  (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero`). The sections vanishing
-  for `|s|` large are dense, as they contain the smooth compactly supported ones
-  (`MeasureTheory.Lp.dense_hasCompactSupport_contDiff`), so this follows from the general
-  `ContinuousLinearMap.IsFredholm.exists_le_isTopCompl_rightInverse_coprod_of_dense`.
+  (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero`). The parts `|s| > n` of
+  the strip decrease to the empty set, so this is an instance of the general
+  `ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone`.
 * **Gluing Fredholm pieces.** For two first-order operators `D₁`, `D₂` over the strip with
   matching ends, Fredholm on `jetClosure p S`, such stabilizers `S₁` and `S₂` stabilize every glued
   operator `D_R` with a long neck, with right inverses of `D_R ⊕ j_R` bounded independently of `R`
@@ -122,20 +120,6 @@ theorem ae_subtypeL_eq_zero_of_lt_neg {S : Submodule ℝ (Lp W p stripMeasure)} 
   filter_upwards [hT σ σ.property] with z hz h using
     hz (hTT'.trans_lt (lt_neg_of_lt_neg h |>.trans_le (neg_le_abs _)))
 
-/-- For `p ≠ ∞`, the `Lᵖ` sections vanishing for `|s|` large are dense: they contain the classes
-of the smooth compactly supported maps. -/
-private theorem dense_iSup_vanishingLp (hp : p ≠ ∞) :
-    Dense ((⨆ T, vanishingLp W p T : Submodule ℝ _) : Set (Lp W p stripMeasure)) := by
-  refine (Lp.dense_hasCompactSupport_contDiff (F := W) (μ := stripMeasure) hp).mono ?_
-  rintro f ⟨g, hfg, hgc, -⟩
-  obtain ⟨T, hT⟩ := hgc.isCompact.isBounded.subset_closedBall 0
-  refine Submodule.mem_iSup_of_mem T (mem_vanishingLp_iff.2 ?_)
-  filter_upwards [hfg] with z hz hzT
-  rw [hz]
-  refine image_eq_zero_of_notMem_tsupport fun h ↦ ?_
-  have hzT' : ‖z‖ ≤ T := mem_closedBall_zero_iff.1 (hT h)
-  exact (le_max_left _ _).trans hzT' |>.not_gt hzT
-
 end TauCeti.StripSobolev
 
 namespace ContinuousLinearMap
@@ -156,10 +140,15 @@ theorem IsFredholm.exists_isTopCompl_forall_ae_eq_zero {D : E →L[ℝ] Lp W p s
       (∃ T : ℝ, ∀ η ∈ S, ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0) ∧
       ∃ Q : Lp W p stripMeasure →L[ℝ] E × S,
         (D.coprod S.subtypeL).comp Q = ContinuousLinearMap.id ℝ _ := by
-  obtain ⟨S, hSD, hS, _, Q, hQ⟩ :=
-    hD.exists_le_isTopCompl_rightInverse_coprod_of_dense (dense_iSup_vanishingLp hp)
-  obtain ⟨T, hT⟩ := exists_le_vanishingLp hSD
-  exact ⟨S, hS, inferInstance, ⟨T, fun η hη ↦ mem_vanishingLp_iff.1 (hT hη)⟩, Q, hQ⟩
+  -- The parts `|s| > n` of the strip decrease to the empty set.
+  obtain ⟨S, hS, hfin, ⟨n, hn⟩, Q, hQ⟩ := hD.exists_isTopCompl_forall_ae_eq_zero_of_antitone
+    (s := fun n : ℕ ↦ {z : ℝ × ℝ | (n : ℝ) < |z.1|})
+    (fun _ ↦ measurableSet_lt measurable_const (continuous_abs.comp continuous_fst).measurable)
+    (fun _ _ hmn ↦ ofPred_subset_ofPred.2 fun _ ↦ (Nat.cast_le.2 hmn).trans_lt)
+    (eq_empty_of_forall_notMem fun z hz ↦
+      have ⟨n, hn⟩ := exists_nat_gt |z.1|
+      (mem_iInter.1 hz n).not_gt hn) hp
+  exact ⟨S, hS, hfin, ⟨n, hn⟩, Q, hQ⟩
 
 end ContinuousLinearMap
 
