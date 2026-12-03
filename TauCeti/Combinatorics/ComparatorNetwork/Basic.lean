@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Bool.Basic
+public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Order.Fin.Basic
 import Mathlib.Basic.Nontrivial.Basic
 import Mathlib.Order.MinMax
@@ -145,6 +146,26 @@ on `x`. -/
 theorem apply_append (c c' : ComparatorNetwork n) (x : Fin n → β) :
     (c ++ c').apply x = c'.apply (c.apply x) :=
   List.foldl_append ..
+
+/-- A network rearranges its input values by a permutation of its wires. -/
+theorem exists_perm_apply (c : ComparatorNetwork n) (x : Fin n → β) :
+    ∃ π : Equiv.Perm (Fin n), c.apply x = x ∘ π := by
+  induction c generalizing x with
+  | nil => exact ⟨Equiv.refl _, by simp⟩
+  | cons p c ih =>
+    obtain ⟨π, hπ⟩ := ih (comparator p x)
+    rw [apply_cons, hπ, comparator_eq_ite]
+    split_ifs
+    · exact ⟨π, rfl⟩
+    · exact ⟨π.trans (Equiv.swap p.1 p.2), by
+        simp only [Equiv.coe_trans, Function.comp_assoc]⟩
+
+/-- A monotone network output is the unique sorted rearrangement of the input. -/
+theorem apply_eq_comp_sort_of_monotone (c : ComparatorNetwork n) (x : Fin n → β)
+    (h : Monotone (c.apply x)) : c.apply x = x ∘ Tuple.sort x := by
+  obtain ⟨π, hπ⟩ := c.exists_perm_apply x
+  rw [hπ] at h ⊢
+  exact Tuple.unique_monotone h (Tuple.monotone_sort x)
 
 /-- A monotone map commutes with every network. -/
 theorem apply_comp_of_monotone {f : β → γ} (hf : Monotone f) (c : ComparatorNetwork n)

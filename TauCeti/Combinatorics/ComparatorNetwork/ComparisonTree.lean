@@ -86,20 +86,6 @@ theorem apply_eq_comp_eval_toCompTree (c : ComparatorNetwork n) (π : Equiv.Perm
     · simpa only [Equiv.coe_trans, Function.comp_assoc] using
         ih ((Equiv.swap p.1 p.2).trans π)
 
-/-- A network rearranges its input values by a permutation of its wires. -/
-theorem exists_perm_apply (c : ComparatorNetwork n) (x : Fin n → β) :
-    ∃ π : Equiv.Perm (Fin n), c.apply x = x ∘ π := by
-  refine ⟨(c.toCompTree (Equiv.refl _)).eval x, ?_⟩
-  simpa only [Equiv.coe_refl, Function.comp_id] using
-    c.apply_eq_comp_eval_toCompTree (Equiv.refl _) x
-
-/-- A monotone network output is the unique sorted rearrangement of the input. -/
-theorem apply_eq_comp_sort_of_monotone (c : ComparatorNetwork n) (x : Fin n → β)
-    (h : Monotone (c.apply x)) : c.apply x = x ∘ Tuple.sort x := by
-  obtain ⟨π, hπ⟩ := c.exists_perm_apply x
-  rw [hπ] at h ⊢
-  exact Tuple.unique_monotone h (Tuple.monotone_sort x)
-
 /-- For a sorting network, the tree starting with the identity placement outputs the inverse
 of the input ranking. Thus the output placement determines the ranking uniquely. -/
 theorem Sorts.eval_toCompTree {c : ComparatorNetwork n} (hc : c.Sorts Bool)
