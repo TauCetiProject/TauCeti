@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Degree
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 import Mathlib.RingTheory.Polynomial.IsIntegral
-import TauCeti.RingTheory.Valuation.RootMonic
+import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
 # Integral functions over a finite map to the sphere

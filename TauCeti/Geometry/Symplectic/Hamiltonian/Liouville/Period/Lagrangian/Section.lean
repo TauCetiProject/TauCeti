@@ -261,6 +261,20 @@ theorem mpullback_sectionMapGraph_eq_zero_iff (hsm : ContMDiff J I ∞ s)
       mextDerivₗ J 1 α = SmoothForm.mpullback s hsm σ := by
   rw [h.mpullback_sectionMapGraph hσc hs hsm, sub_eq_zero, eq_comm]
 
+/-- **The moved section pulls `σ` back to zero at a point where `dα = s^* σ`.** This is the
+pointwise form of `mpullback_sectionMapGraph_eq_zero_iff`: moving `s` by a local primitive of
+`s^* σ` on an open set gives a section pulling `σ` back to zero there. -/
+theorem eval₂_mfderiv_sectionMapGraph_eq_zero (hsm : ContMDiff J I ∞ s) (α : SmoothForm J B ℝ 1)
+    {b : B} (hα : (mextDerivₗ J 1 α).val b = (SmoothForm.mpullback s hsm σ).val b)
+    (v w : TangentSpace J b) :
+    SmoothBundleForm.eval₂ σ (h.sectionMapGraph hσc hs α b)
+      (mfderiv J I (h.sectionMapGraph hσc hs α) b v)
+      (mfderiv J I (h.sectionMapGraph hσc hs α) b w) = 0 := by
+  rw [← SmoothForm.eval₂_mpullback _ (h.contMDiff_sectionMapGraph hσc hs hsm α),
+    h.mpullback_sectionMapGraph hσc hs hsm, SmoothBundleForm.eval₂_apply,
+    AddSubgroupClass.coe_sub, Pi.sub_apply, hα, sub_self, FunLike.coe_zero,
+    Pi.zero_apply]
+
 /-- **The moved section is Lagrangian exactly when `dα = s^* σ`.** -/
 theorem isLagrangianMap_sectionMapGraph_iff (hsm : ContMDiff J I ∞ s) (α : SmoothForm J B ℝ 1) :
     hσ.IsLagrangianMap J (h.sectionMapGraph hσc hs α) ↔

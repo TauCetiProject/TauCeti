@@ -5,8 +5,9 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm
+public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Rescale
+public import TauCeti.Geometry.RicciFlow.ParabolicRescale
 
 /-!
 # Parabolic noncollapse
@@ -206,6 +207,19 @@ theorem IsKappaNoncollapsedOn.rescale_const_sq {J : Set ℝ} {κ R : ℝ≥0∞}
       rw [mul_left_comm (ENNReal.ofReal (c ^ Module.finrank ℝ E)) κ, hpower]
     _ ≤ _ := mul_le_mul_right hvol _
 
+/-- Parabolic rescaling about the terminal time preserves the noncollapse constant on the
+rescaled past time interval and multiplies the scale bound by the spatial factor `√Q`. -/
+theorem IsKappaNoncollapsedOn.parabolicRescale {κ R : ℝ≥0∞} {b : ℝ}
+    (hg : IsKappaNoncollapsedOn g (Iic b) κ R) {Q : ℝ} (hQ : 0 < Q) :
+    IsKappaNoncollapsedOn (TauCeti.Manifold.parabolicRescale g b hQ) (Iic 0) κ
+      (ENNReal.ofReal (Real.sqrt Q) * R) := by
+  obtain ⟨c, hc, rfl⟩ : ∃ c > 0, Q = c ^ 2 :=
+    ⟨Real.sqrt Q, Real.sqrt_pos.mpr hQ, (Real.sq_sqrt hQ.le).symm⟩
+  have hJ : Iic (0 : ℝ) ⊆ (fun s : ℝ ↦ b + s / c ^ 2) ⁻¹' Iic b :=
+    fun s hs ↦ add_le_of_nonpos_right (div_nonpos_of_nonpos_of_nonneg hs (sq_nonneg c))
+  rw [funext (parabolicRescale_def (g := g) b hQ), Real.sqrt_sq hc.le]
+  exact (hg.rescale_const_sq hc b).mono_domain hJ
+
 /-- An all-scale noncollapsed family on `Iic b` can be rescaled around a nonflat point at
 time `b` to give full curvature norm one at time zero. The rescaled family has the same
 noncollapse constant on `Iic 0`. -/
@@ -223,10 +237,9 @@ theorem IsKappaNoncollapsedOn.exists_rescale_const_sq_riemannCurvatureNorm_eq_on
   have hc := Real.sqrt_pos.2 hpos
   have hc2 : c ^ 2 = (g b).riemannCurvatureNorm x := Real.sq_sqrt hpos.le
   refine ⟨c, hc, ?_, ?_⟩
-  · have hJ : Iic (0 : ℝ) ⊆ (fun s : ℝ ↦ b + s / c ^ 2) ⁻¹' Iic b :=
-      fun s hs ↦ add_le_of_nonpos_right (div_nonpos_of_nonpos_of_nonneg hs (sq_nonneg c))
-    have h := (hg.rescale_const_sq hc b).mono_domain hJ
-    simpa only [ENNReal.mul_top (ENNReal.ofReal_ne_zero_iff.mpr hc)] using h
+  · simpa only [funext (parabolicRescale_def (g := g) b (sq_pos_of_pos hc)),
+      Real.sqrt_sq hc.le, ENNReal.mul_top (ENNReal.ofReal_ne_zero_iff.mpr hc)] using
+      hg.parabolicRescale (sq_pos_of_pos hc)
   · rw [(g b).riemannCurvatureNorm_rescale_const (sq_pos_of_pos hc), hc2, inv_mul_cancel₀ hx]
 
 end TauCeti.Manifold

@@ -210,9 +210,9 @@ theorem sphericallyCompleteSpace_of_finiteDimensional {K E : Type*} [NormedField
     [IsUltrametricDist K] [SphericallyCompleteSpace K] [SeminormedAddCommGroup E]
     [NormedSpace K E] [IsUltrametricDist E] [FiniteDimensional K E] :
     SphericallyCompleteSpace E :=
-  have : SphericallyCompleteSpace (SeparationQuotient E) :=
+  have hmk : Isometry (SeparationQuotient.mk : E → SeparationQuotient E) :=
+    Isometry.of_dist_eq SeparationQuotient.dist_mk
+  (hmk.sphericallyCompleteSpace_iff SeparationQuotient.surjective_mk).2 <|
     sphericallyCompleteSpace_of_finiteDimensional_normed (K := K) (E := SeparationQuotient E)
-  (Isometry.of_dist_eq (f := SeparationQuotient.mk)
-    SeparationQuotient.dist_mk).sphericallyCompleteSpace SeparationQuotient.surjective_mk
 
 end TauCeti

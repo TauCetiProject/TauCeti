@@ -133,6 +133,8 @@ transporting classes along ring homomorphisms (`TauCeti.TorsionClass.map_compone
 * `TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_iso`: isomorphic two-periodic
   complexes whose bases correspond up to signed deck monomials and a bijection of the index sets
   have the same torsion class.
+* `TauCeti.TorsionClass.mk_componentwiseParityTorsion_reindex`: reordering the bases of a based
+  two-periodic complex does not change the class of its componentwise torsion.
 
 ## References
 
@@ -576,5 +578,18 @@ theorem mk_componentwiseParityTorsion_eq_of_iso
     (fun j ↦ inv_mem (hu i _)) fun j ↦ ?_
   rw [Basis.map_apply, Iso.toLinearEquiv_apply, Hom.isoApp_hom, he, smul_smul,
     Equiv.apply_symm_apply, Units.inv_mul, one_smul]
+
+/-- **Reordering bases.** Reordering the bases of a based two-periodic complex by permutations
+`π i` does not change the class of its componentwise torsion modulo signed deck monomials: the
+torsion only changes by the signs of the permutations. -/
+theorem mk_componentwiseParityTorsion_reindex
+    {C : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))} {n : ZMod 2 → ℕ}
+    (c : ∀ i, Basis (Fin (n i)) A (C.X i)) (π : ∀ i, Equiv.Perm (Fin (n i))) (f : A →+* Q) :
+    mk m' (C.componentwiseParityTorsion (fun i ↦ (c i).reindex (π i)) f) =
+      mk m' (C.componentwiseParityTorsion c f) := by
+  -- Reordering a basis by `π` multiplies its determinant by `sign π = ±1`.
+  rw [componentwiseParityTorsion_eq_mul_det (c := c), map_mul, map_mul]
+  simp [Basis.coe_reindex, Basis.det_reindex, AlternatingMap.map_perm, Units.smul_def,
+    Basis.det_self]
 
 end TauCeti.TorsionClass

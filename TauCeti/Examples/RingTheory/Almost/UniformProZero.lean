@@ -39,7 +39,7 @@ example (S : BasicSetup V) (h : S.ideal ≠ ⊤) (g : ℕ → V) :
 example (S : BasicSetup V) (g : ℕ → V) (F : ModuleTower.{0} V)
     (hF : ∀ n, F.map (homOfLE (Nat.le_succ n)).op = 0) :
     S.IsUniformlyAlmostProZero g (fun _ ↦ 1) F :=
-  (isUniformlyAlmostProZero_iff F).mpr fun _ n _ _ ↦ by
+  (isUniformlyAlmostProZero_iff_map S g _ F).mpr fun _ n _ _ ↦ by
     rw [Subsingleton.elim (homOfLE _).op (homOfLE (Nat.le_succ n)).op, hF, smul_zero]
 
 -- For the classical setup of a nontrivial ring and `g = 1`, the constant tower `V` is not
@@ -47,6 +47,6 @@ example (S : BasicSetup V) (g : ℕ → V) (F : ModuleTower.{0} V)
 example [Nontrivial V] (c : ℕ → ℕ) :
     ¬ (classical V).IsUniformlyAlmostProZero (fun _ ↦ 1) c
         ((Functor.const ℕᵒᵖ).obj (ModuleCat.of V V)) := fun hF ↦ by
-  have h := congr(ModuleCat.Hom.hom $((isUniformlyAlmostProZero_iff _).mp hF 0 0 1
-    ((classical_ideal (V := V)).symm ▸ Submodule.mem_top)) (1 : V))
-  simp at h
+  have h := (isUniformlyAlmostProZero_iff _ _ _ _).mp hF 0 0 1
+    ((classical_ideal (V := V)).symm ▸ Submodule.mem_top) (1 : V)
+  simp [ModuleTower.transitionOfLE_def] at h
