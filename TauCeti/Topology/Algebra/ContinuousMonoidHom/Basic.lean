@@ -367,6 +367,12 @@ theorem _root_.Subgroup.inverseConjugationHom_apply [SeparatelyContinuousMul G] 
   change ((MulAut.conjNormal g⁻¹ : MulAut N) n : G) = _
   simp
 
+/-- Inverse conjugation by `g` on a normal subgroup is `MulAut.conjNormal g⁻¹`. -/
+theorem _root_.Subgroup.inverseConjugationHom_apply_eq_conjNormal_inv [SeparatelyContinuousMul G]
+    (N : Subgroup G) [N.Normal] (g : G) (n : N) :
+    _root_.Subgroup.inverseConjugationHom N g n = MulAut.conjNormal g⁻¹ n :=
+  (rfl)
+
 /-- Inverse conjugation by the identity is the identity continuous homomorphism. -/
 @[simp]
 theorem _root_.Subgroup.inverseConjugationHom_one [SeparatelyContinuousMul G] (N : Subgroup G)

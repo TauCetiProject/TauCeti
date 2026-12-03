@@ -11,9 +11,10 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution
 # Homogeneous cochains in the total coinduced resolution
 
 The homogeneous cochains are invariant elements of individual resolution terms. Their linear
-inclusions into the total resolution retain their degree and invariance and commute with the
-differential. This lets constructions on the total resolution, such as diagonal tensor powers,
-accept canonical cochains and coboundaries directly.
+inclusions into the total resolution retain their degree and invariance, commute with the
+differential, and are carried along the maps induced by compatible pairs. This lets
+constructions on the total resolution, such as diagonal tensor powers, accept canonical cochains
+and coboundaries directly.
 -/
 
 public section
@@ -98,5 +99,23 @@ theorem exists_cochainToGradedResolution_eq {n : ℕ} {w : X.gradedResolutionMod
   exact ⟨⟨F, fun g ↦ DirectSum.of_injective (β := fun n ↦ (resolutionX X (n + 1)).V) n
       ((gradedResolutionTopRep_ρ_lof _ n g F).symm.trans (hinv g))⟩,
     cochainToGradedResolution_apply _ n _⟩
+
+section Map
+
+variable {X} {H : Type v} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] (φ : H →ₜ* G)
+  {Y : TopRep.{max v w} R H}
+
+omit [DiscreteTopology R] in
+/-- The map of total resolutions induced by a compatible pair carries an included homogeneous
+cochain to the inclusion of its image under the induced map of cochains. -/
+@[simp↓]
+theorem gradedResolutionMap_cochainToGradedResolution (f : TopRep.res (φ : H →* G) X ⟶ Y)
+    (n : ℕ) (z : (homogeneousCochains X).X n) :
+    gradedResolutionMap φ f (X.cochainToGradedResolution n z) =
+      Y.cochainToGradedResolution n (((ContinuousCohomology.cochainsMap φ f).f n).hom z) := by
+  rw [cochainToGradedResolution_apply, cochainToGradedResolution_apply]
+  exact gradedResolutionMap_lof φ f n _
+
+end Map
 
 end TopRep

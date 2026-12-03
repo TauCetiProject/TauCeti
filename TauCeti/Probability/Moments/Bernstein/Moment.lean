@@ -1,0 +1,160 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.Moments.SubGamma
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.Probability.Moments.Basic
+
+/-!
+# Bernstein's inequality under moment conditions
+
+Let `X₁, …, Xₙ` be independent, almost everywhere measurable real random variables satisfying
+`∑ᵢ ∫⁻ (Xᵢ)² ≤ v` and `∑ᵢ ∫⁻ (Xᵢ)₊^q ≤ q! * v * c ^ (q - 2) / 2` for every integer `q ≥ 3`
+with `v, c : ℝ≥0`. Then the centred sum `∑ᵢ (Xᵢ - E Xᵢ)` is sub-gamma on the right with
+variance factor `v` and scale parameter `c`.
+
+## Main results
+
+* `ProbabilityTheory.iIndepFun.hasSubgammaMGF_sum_sub_of_moment_le`: Bernstein's inequality under
+  moment conditions, complementing the bounded-above form in
+  `TauCeti.Probability.Moments.Bernstein.Basic`.
+
+## References
+
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory of
+  Independence*, Oxford University Press (2013), §2.8, Theorem 2.10.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory
+open scoped Nat ENNReal NNReal
+
+namespace ProbabilityTheory.iIndepFun
+
+section BernsteinMoment
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+private theorem tsum_factorial_bound_eq {v c : ℝ≥0} {t : ℝ} (ht : 0 ≤ t) (hct : (c : ℝ) * t < 1) :
+    ENNReal.ofReal (t ^ 2 / 2) * v +
+      ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
+        (((k + 3).factorial : ℝ≥0) * v * c ^ (k + 1) / 2 : ℝ≥0) =
+      ENNReal.ofReal (v * t ^ 2 / (2 * (1 - c * t))) := by
+  rcases ht.eq_or_lt with rfl | htpos
+  · simp
+  have hfirst : ENNReal.ofReal (t ^ 2 / 2) * (v : ℝ≥0∞) = ENNReal.ofReal ((v : ℝ) * t ^ 2 / 2) := by
+    rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    ring
+  have htail :
+      (∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
+        (((k + 3).factorial : ℝ≥0) * v * c ^ (k + 1) / 2 : ℝ≥0)) =
+      ∑' k : ℕ, ENNReal.ofReal (((v : ℝ) * t ^ 2 / 2) * ((c : ℝ) * t) ^ (k + 1)) := by
+    refine tsum_congr fun k ↦ ?_
+    rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    push_cast
+    have hfac : ((k + 3)! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+    field_simp
+    ring
+  have hg := (hasSum_geometric_of_lt_one (by positivity) hct).mul_left ((v : ℝ) * t ^ 2 / 2)
+  have hg1 := (hasSum_nat_add_iff' 1).2 hg
+  have hc_nonneg : 0 ≤ (c : ℝ) * t := by positivity
+  have hinv : 1 ≤ (1 - (c : ℝ) * t)⁻¹ := (one_le_inv₀ (sub_pos.2 hct)).2 (by linarith)
+  have hsub : 0 ≤ (v : ℝ) * t ^ 2 / 2 * (1 - (c : ℝ) * t)⁻¹ - (v : ℝ) * t ^ 2 / 2 :=
+    sub_nonneg.2
+      (by simpa using mul_le_mul_of_nonneg_left hinv (by positivity : 0 ≤ (v : ℝ) * t ^ 2 / 2))
+  rw [hfirst, htail, ← ENNReal.ofReal_tsum_of_nonneg (fun k ↦ by positivity) hg1.summable,
+    hg1.tsum_eq]
+  rw [Finset.sum_range_one, pow_zero, mul_one, ← ENNReal.ofReal_add (by positivity) hsub]
+  congr 1
+  field_simp
+  ring
+
+private theorem sum_lintegral_ofReal_exp_mul_sub_sub_one_le {ι : Type*} {X : ι → Ω → ℝ}
+    {s : Finset ι} {v c : ℝ≥0} (hX : ∀ i ∈ s, AEMeasurable (X i) μ)
+    (h2 : ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (X i ω ^ 2) ∂μ ≤ v)
+    (hq : ∀ q : ℕ, 3 ≤ q →
+      ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (max (X i ω) 0 ^ q) ∂μ ≤
+        ((q.factorial : ℝ≥0) * v * c ^ (q - 2) / 2 : ℝ≥0))
+    {t : ℝ} (ht : 0 ≤ t) (hct : (c : ℝ) * t < 1) :
+    ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ ≤
+      ENNReal.ofReal (v * t ^ 2 / (2 * (1 - c * t))) := by
+  calc ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ
+      ≤ ∑ i ∈ s, (ENNReal.ofReal (t ^ 2 / 2) * ∫⁻ ω, ENNReal.ofReal (X i ω ^ 2) ∂μ +
+          ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
+            ∫⁻ ω, ENNReal.ofReal (max (X i ω) 0 ^ (k + 3)) ∂μ) :=
+          Finset.sum_le_sum fun i hi ↦ (hX i hi).lintegral_ofReal_exp_mul_sub_sub_one_le_add_tsum ht
+    _ = ENNReal.ofReal (t ^ 2 / 2) * ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (X i ω ^ 2) ∂μ +
+          ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
+            ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (max (X i ω) 0 ^ (k + 3)) ∂μ := by
+          rw [Finset.sum_add_distrib]
+          congr 1
+          · rw [Finset.mul_sum]
+          · rw [← Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
+            exact tsum_congr fun k ↦ (Finset.mul_sum _ _ _).symm
+    _ ≤ ENNReal.ofReal (t ^ 2 / 2) * v +
+          ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
+            (((k + 3).factorial : ℝ≥0) * v * c ^ (k + 1) / 2 : ℝ≥0) := by
+          refine add_le_add (mul_le_mul_of_nonneg_left h2 zero_le)
+            (tsum_le_tsum fun k ↦ mul_le_mul_of_nonneg_left ?_ zero_le)
+          simpa using hq (k + 3) (by omega)
+    _ = ENNReal.ofReal (v * t ^ 2 / (2 * (1 - c * t))) := tsum_factorial_bound_eq ht hct
+
+/-- **Bernstein's inequality under moment conditions.** Let `Xᵢ`, `i ∈ s`, be independent and
+almost everywhere measurable, satisfying the `ℝ≥0∞` lower Lebesgue moment bounds
+`∑ᵢ ∫⁻ (Xᵢ)² ≤ v` and `∑ᵢ ∫⁻ (Xᵢ)₊^q ≤ q! * v * c^(q - 2) / 2` for every `q ≥ 3`. Then the
+centred sum `∑ (Xᵢ - E Xᵢ)` is sub-gamma on the right with variance factor `v` and scale
+parameter `c`. -/
+theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
+    (h_indep : iIndepFun X μ) {s : Finset ι} {v c : ℝ≥0} (hX : ∀ i ∈ s, AEMeasurable (X i) μ)
+    (h2 : ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (X i ω ^ 2) ∂μ ≤ v)
+    (hq : ∀ q : ℕ, 3 ≤ q →
+      ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (max (X i ω) 0 ^ q) ∂μ ≤
+        ((q.factorial : ℝ≥0) * v * c ^ (q - 2) / 2 : ℝ≥0)) :
+    TauCeti.HasSubgammaMGF (fun ω ↦ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)) v c μ := by
+  have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
+  have hXi_int (i : ι) (hi : i ∈ s) : Integrable (X i) μ :=
+    ((hX i hi).memLp_two_iff_lintegral_ofReal_sq_ne_top.2
+      (((Finset.single_le_sum (fun _ _ ↦ zero_le) hi).trans h2).trans_lt
+        ENNReal.coe_lt_top).ne).integrable one_le_two
+  rw [TauCeti.hasSubgammaMGF_iff]
+  intro t ht hct
+  rcases ht.eq_or_lt with rfl | htpos
+  · simp
+  have hlin_sum := sum_lintegral_ofReal_exp_mul_sub_sub_one_le hX h2 hq htpos.le hct
+  have hnn (i : ι) (ω : Ω) : 0 ≤ Real.exp (t * X i ω) - t * X i ω - 1 := by
+    linarith [Real.add_one_le_exp (t * X i ω)]
+  have hphi_int (i : ι) (hi : i ∈ s) :
+      Integrable (fun ω ↦ Real.exp (t * X i ω) - t * X i ω - 1) μ := by
+    have hle := (Finset.single_le_sum (fun _ _ ↦ zero_le) hi).trans hlin_sum
+    exact ⟨(((Real.measurable_exp.comp_aemeasurable ((hX i hi).const_mul t)).sub
+      ((hX i hi).const_mul t)).sub_const 1).aestronglyMeasurable,
+      (hasFiniteIntegral_iff_ofReal (.of_forall (hnn i))).2 (hle.trans_lt ENNReal.ofReal_lt_top)⟩
+  have hexp_int (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ Real.exp (t * X i ω)) μ := by
+    have heq : (fun ω ↦ Real.exp (t * X i ω)) =
+        fun ω ↦ (Real.exp (t * X i ω) - t * X i ω - 1) + (t * X i ω + 1) := by ext ω; ring
+    rw [heq]
+    exact (hphi_int i hi).add (((hXi_int i hi).const_mul t).add (integrable_const 1))
+  refine ⟨h_indep.integrable_exp_mul_sum_sub_const hexp_int, ?_⟩
+  have hcoord (i : ι) (hi : i ∈ s) : mgf (fun ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ t ≤
+      Real.exp (∫ ω, (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ) :=
+    TauCeti.mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one prob_le_one (hXi_int i hi)
+  refine (h_indep.mgf_sum_sub_const_le_exp_sum hX hcoord).trans (Real.exp_le_exp.2 ?_)
+  have hofReal : ENNReal.ofReal (∑ i ∈ s, ∫ ω, (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ) =
+      ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ := by
+    rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ integral_nonneg fun ω ↦ hnn i ω]
+    exact Finset.sum_congr rfl fun i hi ↦
+      ofReal_integral_eq_lintegral_ofReal (hphi_int i hi) (.of_forall (hnn i))
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 (by rw [hofReal]; exact hlin_sum)
+
+end BernsteinMoment
+
+end ProbabilityTheory.iIndepFun

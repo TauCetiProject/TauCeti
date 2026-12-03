@@ -50,7 +50,7 @@ freezes the coefficients at an arbitrary elliptic matrix.
 Let `ρ` be the reflection in the hyperplane and `R` its linear part. The field
 `g = ∇u - R (∇u ∘ ρ)`, the gradient of the odd reflection `u - u ∘ ρ`, agrees with `∇u` on `H`,
 satisfies `g ∘ ρ = -R g` and dominates `∇u` in `Lᵖ`. Krylov's sharp function method at a flat
-boundary (`TauCeti.PDE.exists_eLpNorm_le_of_forall_setAverage_ball_inter_norm_sub_sq_le`) bounds
+boundary (`TauCeti.PDE.exists_eLpNorm_le_of_forall_setAverage_ball_inter_norm_sub_rpow_le`) bounds
 `‖g‖_{Lᵖ}` by the `Lᵖ` norm of the reflected datum `G' = 1_H G - 1_H (R G) ∘ ρ` once the square
 mean oscillation of `g` is controlled on balls inside `H` and on half-balls centred on the
 hyperplane.
@@ -316,8 +316,9 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_inter_le {p : ℝ≥0∞} (hp :
   obtain ⟨hlam, hlLam⟩ := hlL
   obtain ⟨CI, hCI, hint⟩ := exists_interior_step (n := n) lam Lam
   obtain ⟨CB, hCB, hbdry⟩ := exists_boundary_step (n := n) hlam Lam
-  obtain ⟨C, δ, hδ, h⟩ := exists_eLpNorm_le_of_forall_setAverage_ball_inter_norm_sub_sq_le
-    (n := n) (V := E) (W := E) hp hp_top hCI hCB (by linarith : (0 : ℝ) ≤ 2 * Lam)
+  obtain ⟨C, δ, hδ, h⟩ := exists_eLpNorm_le_of_forall_setAverage_ball_inter_norm_sub_rpow_le
+    (n := n) (V := E) (W := E) one_le_two (by rwa [ENNReal.ofReal_ofNat]) hp_top hCI hCB
+    (by linarith : (0 : ℝ) ≤ 2 * Lam)
   refine ⟨2 * C, δ, hδ, ?_⟩
   intro H ν c₀ a hν hH ham hbd hosc u G hu0 hu hgp hGp
   obtain ⟨g, hgH, hgσ, hgp', hdom⟩ := exists_odd_reflection_gradient hν hH hu0 hgp
@@ -334,11 +335,12 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_inter_le {p : ℝ≥0∞} (hp :
       obtain ⟨A, hA, hδA⟩ :=
         hosc c t ((hH c).1 (hball (mem_ball_self (hρ.trans_le hρt)))).le (hρ.trans_le hρt)
       rw [inter_eq_left.2 hball] at hδA
-      exact hint ham hbd hu hgH (fun x hx => hG'H hx) hp.le hgp' hG'p hq hqp hρ hρt hball hA hδA)
+      simpa only [Real.rpow_two] using
+        hint ham hbd hu hgH (fun x hx => hG'H hx) hp.le hgp' hG'p hq hqp hρ hρt hball hA hδA)
     (fun q q' hq hqp z s r hz hs hsr => by
       obtain ⟨A, hA, hδA⟩ := hosc z r hz.ge (hs.trans_le hsr)
-      exact hbdry hν hH ham hbd hu0 hu hgH (fun x hx => hG'H hx) hp.le hgp' hG'p hq hqp hz hs hsr
-        hA hδA)
+      simpa only [Real.rpow_two] using hbdry hν hH ham hbd hu0 hu hgH (fun x hx => hG'H hx) hp.le
+        hgp' hG'p hq hqp hz hs hsr hA hδA)
   calc eLpNorm (W1p.gradient u : E → E) p volume ≤ eLpNorm g p volume := hdom
     _ ≤ C * (2 * eLpNorm G p (volume.restrict H)) := hg.trans (by gcongr)
     _ = ((2 * C : ℝ≥0) : ℝ≥0∞) * eLpNorm G p (volume.restrict H) := by

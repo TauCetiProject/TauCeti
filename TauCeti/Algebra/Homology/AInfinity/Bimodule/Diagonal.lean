@@ -97,7 +97,7 @@ private theorem gradedCoderiv_tmul_subword
   rw [AInfinityBimodule.gradedCoderiv_def]
   simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.lTensor_tmul,
     comul_eq_deconcatenation, deconcatenation_subword, TensorProduct.tmul_sum, map_sum,
-    LinearEquiv.coe_coe, TensorProduct.assoc_symm_tmul, LinearMap.rTensor_tmul,
+    LinearEquiv.coe_toLinearMap, TensorProduct.assoc_symm_tmul, LinearMap.rTensor_tmul,
     TensorProduct.map_tmul, map_koszulTwist_subword]
 
 /-- The collapse of the block of length `d` at relative position `p` in the block of length `b`

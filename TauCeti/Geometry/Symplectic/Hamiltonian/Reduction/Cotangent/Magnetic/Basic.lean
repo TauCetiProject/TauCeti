@@ -61,7 +61,8 @@ made for a map `ρ : Q → B` with the properties of the orbit projection that t
   `μ⁻¹(ν)` the magnetic reduction maps differ by the fibre translation by `γ`, `Φ' = τ_γ ∘ Φ`
   (`ProperSMul.magneticReductionMap_eq_vectorBundleTranslateDiffeomorph_quotientMk`,
   `ProperSMul.exists_mpullback_quotientMk_eq_sub_and_magneticReductionMap_eq`). Accordingly
-  `dα' = dα + ρ^* dγ`, so the magnetic term changes from `β` to `β + dγ`, while the translation
+  `dα' = dα + ρ^* dγ`, so the magnetic term changes from `β` to `β + dγ`
+  (`ProperSMul.exists_mpullback_quotientMk_eq_sub_and_eq_add_mextDerivₗ`), while the translation
   pulls `ω_B` back to `ω_B - π_B^* dγ`
   (`TauCeti.CotangentBundle.mpullback_vectorBundleTranslateDiffeomorph_symplecticForm`).
 
@@ -582,30 +583,6 @@ theorem magneticReductionMap_eq_magneticReductionMap_iff_quotientMk
     (fun q ↦ (contMDiff_quotientMk q).mdifferentiableAt (by simp))
     (isSubmersion_quotientMk.hasRightInverse_mfderiv (by simp)) hαinv hα hz hz'
 
-/-- **Change of connection on the base.** For a free proper action, if two `G`-invariant one-forms
-`α` and `α'` pair every fundamental vector field with the same `-ν`, their difference is the
-pullback along the orbit projection of a unique one-form `γ` on `Q ⧸ G`. -/
-theorem existsUnique_mpullback_quotientMk_eq_sub {α' : SmoothForm I Q ℝ 1}
-    (hαinv : ∀ g : G, SmoothForm.mpullback (fun x : Q ↦ g • x) (contMDiff_const_smul g) α = α)
-    (hα'inv : ∀ g : G, SmoothForm.mpullback (fun x : Q ↦ g • x) (contMDiff_const_smul g) α' = α')
-    (hα : ∀ x ξ, α.val x ![fundamentalVectorField I ξ x] = -ν ξ)
-    (hα' : ∀ x ξ, α'.val x ![fundamentalVectorField I ξ x] = -ν ξ) :
-    letI := orbitRelQuotientChartedSpace IG G I Q
-    ∃! γ : SmoothForm 𝓘(ℝ, QuotientModelSpace EG E) (MulAction.orbitRel.Quotient G Q) ℝ 1,
-      SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G Q))
-        (contMDiff_quotientMk (I := IG) (G := G) (I' := I) (M := Q)) γ = α' - α := by
-  -- The difference `α' - α` is invariant and annihilates the orbit directions.
-  refine existsUnique_mpullback_quotientMk_eq (I := IG) (G := G) (α := α' - α)
-    (fun g ↦ by rw [map_sub, hα'inv, hαinv]) fun x v j hj ↦ ?_
-  obtain ⟨ξ, hξ⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ _).1 hj
-  rw [InfinitesimalAction.fundamental_apply] at hξ
-  obtain rfl : j = 0 := Subsingleton.elim j 0
-  have hv : v = ![fundamentalVectorField I ξ x] := by
-    ext i
-    rw [Subsingleton.elim i 0, ← hξ]
-    rfl
-  simp [hv, hα, hα']
-
 /-- **Magnetic cotangent reduction: change of connection.** For a free proper action, let `α` and
 `α'` be `G`-invariant one-forms that both pair every fundamental vector field with `-ν`. Their
 difference is the pullback along the orbit projection of a one-form `γ` on `Q ⧸ G`, and on the
@@ -629,7 +606,7 @@ theorem exists_mpullback_quotientMk_eq_sub_and_magneticReductionMap_eq
               (magneticReductionMap I 𝓘(ℝ, QuotientModelSpace EG E)
                 (Quotient.mk (MulAction.orbitRel G Q)) α z) := by
   let _ := orbitRelQuotientChartedSpace IG G I Q
-  obtain ⟨γ, hγ, -⟩ := existsUnique_mpullback_quotientMk_eq_sub hαinv hα'inv hα hα'
+  obtain ⟨γ, hγ, -⟩ := existsUnique_mpullback_quotientMk_eq_sub (c := -ν) hαinv hα'inv hα hα'
   exact ⟨γ, hγ, fun z hz ↦
     magneticReductionMap_eq_vectorBundleTranslateDiffeomorph_quotientMk hα hz hγ⟩
 

@@ -137,6 +137,15 @@ theorem re_normalizedResolventTrace_fromBlocks_zero_conjTranspose
     ((fromBlocks 0 Aᴴ A 0).normalizedResolventTrace ((η : ℂ) * I)).re = 0 := by
   simp [normalizedResolventTrace_eq_normalizedTraceCLM, normalizedTraceCLM_apply, Complex.mul_re]
 
+/-- Exchanging the two diagonal blocks and the two off-diagonal blocks of a square block matrix
+does not change its normalized resolvent trace, including at singular shifts. -/
+theorem normalizedResolventTrace_fromBlocks_comm {F : Type*} [Field F] (A : Matrix n n F)
+    (B : Matrix n m F) (C : Matrix m n F) (D : Matrix m m F) (w : F) :
+    (fromBlocks D C B A).normalizedResolventTrace w =
+      (fromBlocks A B C D).normalizedResolventTrace w := by
+  simpa only [Equiv.sumComm_apply, fromBlocks_submatrix_sum_swap_sum_swap] using
+    normalizedResolventTrace_submatrix_equiv_self (fromBlocks A B C D) (Equiv.sumComm m n) w
+
 section Scalar
 
 variable {K : Type*} [RCLike K]

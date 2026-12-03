@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.WithTop.Untop0
 public import Mathlib.Analysis.Normed.Group.Ultra
+public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
+import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
 
 /-!
 # The normed-field structure of a nonarchimedean local field
@@ -30,11 +33,17 @@ as `letI := normalizedNormedField K`; the theorems below are stated in that form
 
 ## Main results
 
+* `TauCeti.normalizedNormedField_norm_def` and
+  `TauCeti.normalizedNormedField_norm_eq_rpow_neg_normalizedRealAddVal_valuation`: the norm is the
+  normalized absolute value and equals `(Nat.card 𝓀[K]) ^ (-((valuation K).normalizedRealAddVal
+  x).untop₀)` at nonzero elements.
 * `TauCeti.normalizedNormedField_topology_eq`: the norm topology is the given topology of `K`.
 * `TauCeti.normalizedNormedField_isUltrametricDist`: the norm is ultrametric.
 * `TauCeti.normalizedNormedField_completeSpace`: `K` is complete for the norm.
 * `TauCeti.continuous_normalizedAbsoluteValue`: the normalized absolute value is continuous for
   the given topology of `K`.
+* `TauCeti.continuous_normalizedAbsoluteValue_rpow`: continuity of its real powers valued in
+  `ℝ≥0∞`.
 
 ## References
 
@@ -46,6 +55,7 @@ public section
 noncomputable section
 
 open ValuativeRel Topology
+open scoped NNReal ENNReal
 
 namespace TauCeti
 
@@ -68,6 +78,17 @@ def normalizedNormedField : NormedField K :=
 theorem normalizedNormedField_norm_def (x : K) :
     letI := normalizedNormedField K
     ‖x‖ = normalizedAbsoluteValue K x := (rfl)
+
+/-- In `normalizedNormedField K`, every nonzero element has norm
+`(Nat.card 𝓀[K]) ^ (-((valuation K).normalizedRealAddVal x).untop₀)`. -/
+theorem normalizedNormedField_norm_eq_rpow_neg_normalizedRealAddVal_valuation {x : K} (hx : x ≠ 0) :
+    letI := normalizedNormedField K
+    ‖x‖ = (Nat.card 𝓀[K] : ℝ) ^ (-((valuation K).normalizedRealAddVal x).untop₀) := by
+  let _ := normalizedNormedField K
+  rw [normalizedNormedField_norm_def, normalizedAbsoluteValue_apply_ne_zero x hx,
+    (valuation K).normalizedRealAddVal_of_ne_zero hx, WithTop.untop₀_coe, NNRat.cast_zpow,
+    NNRat.cast_natCast, ← Real.rpow_intCast, Int.cast_neg, toAdd_normalizedValuation_eq_ord,
+    Units.val_mk0]
 
 variable (K) in
 /-- The topology on `K` induced by the norm of `normalizedNormedField K`. It is kept as a separate
@@ -133,6 +154,14 @@ theorem continuous_normalizedAbsoluteValue :
   let _ := normalizedNormedField K
   have h : @Continuous K ℝ (normalizedNormedFieldTopology K) _ fun x ↦ ‖x‖ := continuous_norm
   rwa [normalizedNormedField_topology_eq] at h
+
+/-- The `ℝ≥0∞`-valued real power of the `normalizedAbsoluteValue` is continuous
+for the given topology of a nonarchimedean local field. -/
+theorem continuous_normalizedAbsoluteValue_rpow (a : ℝ) :
+    Continuous (fun x : K ↦ ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ≥0∞) ^ a) := by
+  have hAbs : Continuous (fun x : K ↦ (normalizedAbsoluteValue K x : ℝ≥0)) :=
+    continuous_normalizedAbsoluteValue.subtype_mk _
+  exact ENNReal.continuous_rpow_const.comp (ENNReal.continuous_coe.comp hAbs)
 
 variable (K) in
 /-- The normalized absolute value of a nonarchimedean local field `K`, as a nontrivially normed

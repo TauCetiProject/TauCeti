@@ -42,7 +42,7 @@ of a closed embedding of the disc bundle `TauCeti.gaugeDiscBundle` of a fibre ga
 bundle attached along its sphere bundle. `D_ε` is cut out of the whole normal bundle by the normal
 Hessian, as the disc bundle of the gauge `v ↦ √(-Hess(v, v) / (2ε))` on the negative normal
 spaces (`IsCriticalSubmanifold.negativeNormalGauge`); with the negative normal bundle as a vector
-bundle, `exists_isIso_singularHomologyMap_negativeNormalGauge_of_normalForm`, in the namespace
+bundle, `exists_isIso_singularHomologyMap_negativeDiscCharacteristicMap`, in the namespace
 `IsNondegenerateCriticalSubmanifold`, applies that theorem to `D_ε` for any normal form.
 
 When `D_ε` is compact, as it is for a compact Morse–Bott submanifold and a smooth fibre metric

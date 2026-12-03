@@ -174,7 +174,72 @@ theorem star_dotProduct_indefiniteDiagonal_mulVec_self {p q 𝕜 : Type*} [Finty
   simp [dotProduct, Fintype.sum_sum_type, indefiniteDiagonal, mulVec_diagonal, RCLike.conj_mul,
     sub_eq_add_neg]
 
+/-- For the form of signature `(p, q)`, a nonpositive vector with zero negative coordinates
+vanishes. -/
+theorem eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero {p q 𝕜 : Type*}
+    [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [RCLike 𝕜] {x : p ⊕ q → 𝕜}
+    (hx : RCLike.re (star x ⬝ᵥ indefiniteDiagonal p q 𝕜 *ᵥ x) ≤ 0)
+    (hneg : ∀ j : q, x (.inr j) = 0) : x = 0 := by
+  rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re] at hx
+  simp only [hneg, norm_zero, zero_pow two_ne_zero, Finset.sum_const_zero, sub_zero] at hx
+  funext i
+  cases i with
+  | inr j => exact hneg j
+  | inl i =>
+    have hi : ‖x (.inl i)‖ ^ 2 ≤ 0 :=
+      (Finset.single_le_sum (f := fun j : p ↦ ‖x (.inl j)‖ ^ 2)
+        (fun j _ ↦ sq_nonneg _) (Finset.mem_univ i)).trans hx
+    exact norm_eq_zero.mp (by nlinarith [norm_nonneg (x (.inl i))])
+
 end LieAlgebra.Orthogonal
+
+namespace Matrix
+
+open LieAlgebra.Orthogonal
+
+/-- A nonpositive vector orthogonal to an independent nonpositive family of at least `#q`
+columns belongs to its column space. -/
+theorem mem_range_mulVecLin_of_nonpos_of_conjTranspose_mulVec_eq_zero
+    {p q 𝕜 : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [RCLike 𝕜]
+    {m : Type*} [Fintype m] (F : Matrix (p ⊕ q) m 𝕜) (hq : Fintype.card q ≤ Fintype.card m)
+    (hF : Function.Injective F.mulVec)
+    (hnonpos : ∀ c, RCLike.re (star c ⬝ᵥ (Fᴴ * indefiniteDiagonal p q 𝕜 * F) *ᵥ c) ≤ 0)
+    {x : p ⊕ q → 𝕜} (hx : RCLike.re (star x ⬝ᵥ indefiniteDiagonal p q 𝕜 *ᵥ x) ≤ 0)
+    (horth : Fᴴ *ᵥ (indefiniteDiagonal p q 𝕜 *ᵥ x) = 0) :
+    x ∈ LinearMap.range F.mulVecLin := by
+  let J := indefiniteDiagonal p q 𝕜
+  let f := (F.submatrix Sum.inr id).mulVecLin
+  have hf_apply (v : m → 𝕜) (j : q) : f v j = (F *ᵥ v) (.inr j) := rfl
+  have hQ (v : m → 𝕜) : RCLike.re (star (F *ᵥ v) ⬝ᵥ J *ᵥ (F *ᵥ v)) ≤ 0 := by
+    rw [← star_dotProduct_conjTranspose_mul_mul_mulVec]
+    exact hnonpos v
+  have hf : Function.Injective f := by
+    refine (LinearMap.ker_eq_bot.mp (LinearMap.ker_eq_bot'.mpr fun v hv ↦ ?_))
+    apply hF
+    simpa using eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero (hQ v)
+      (fun j ↦ (hf_apply v j).symm.trans (congrFun hv j))
+  have hdim := LinearMap.finrank_le_finrank_of_injective hf
+  simp only [Module.finrank_fintype_fun_eq_card] at hdim
+  have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (by simpa only [Module.finrank_fintype_fun_eq_card] using hdim.antisymm hq) (f := f)).mp hf
+  obtain ⟨v, hv⟩ := hsurj (fun j ↦ x (.inr j))
+  -- Subtract the unique vector of the column space with the same negative coordinates.
+  let y := F *ᵥ v
+  have hy : star y = star v ᵥ* Fᴴ := by simp [y, star_mulVec]
+  have hyx : star y ⬝ᵥ J *ᵥ x = 0 := by
+    rw [hy, ← dotProduct_mulVec, horth, dotProduct_zero]
+  have hxy : star x ⬝ᵥ J *ᵥ y = 0 := by
+    have hJ : J.IsHermitian := isHermitian_indefiniteDiagonal
+    rw [← hJ.star_dotProduct_mulVec_comm y x, hyx, star_zero]
+  have hsub : RCLike.re (star (x - y) ⬝ᵥ J *ᵥ (x - y)) ≤ 0 := by
+    simp only [mulVec_sub, star_sub, sub_dotProduct, dotProduct_sub, hxy, hyx,
+      sub_zero, zero_sub, sub_neg_eq_add, map_add]
+    exact add_nonpos hx (hQ v)
+  have hzero := eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero hsub
+    (fun j ↦ sub_eq_zero.mpr ((congrFun hv j).symm.trans (hf_apply v j)))
+  exact ⟨v, (sub_eq_zero.mp hzero).symm⟩
+
+end Matrix
 
 namespace TauCeti
 

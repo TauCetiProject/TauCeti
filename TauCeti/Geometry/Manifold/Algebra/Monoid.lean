@@ -146,6 +146,27 @@ theorem coe_comp
     (φ : ContMDiffMonoidMorphism I I' n G G') :
     ⇑(ψ.comp φ) = ⇑ψ ∘ ⇑φ := (rfl)
 
+/-- The identity smooth monoid morphism is the identity continuous monoid homomorphism. -/
+@[to_additive (attr := simp) /-- The identity smooth additive monoid morphism is the identity
+continuous additive monoid homomorphism. -/]
+theorem toContinuousMonoidHom_id :
+    ContinuousMonoidHom.ofClass (id (n := n) (I := I) (G := G)) = ContinuousMonoidHom.id G :=
+  ContinuousMonoidHom.ext fun _ ↦ rfl
+
+/-- The continuous monoid homomorphism of a composite of smooth monoid morphisms is the
+composite. -/
+@[to_additive (attr := simp) /-- The continuous additive monoid homomorphism of a composite of
+smooth additive monoid morphisms is the composite. -/]
+theorem toContinuousMonoidHom_comp
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+    {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''}
+    {G'' : Type*} [TopologicalSpace G''] [ChartedSpace H'' G''] [Monoid G'']
+    (ψ : ContMDiffMonoidMorphism I' I'' n G' G'')
+    (φ : ContMDiffMonoidMorphism I I' n G G') :
+    ContinuousMonoidHom.ofClass (ψ.comp φ) =
+      (ContinuousMonoidHom.ofClass ψ).comp (ContinuousMonoidHom.ofClass φ) :=
+  ContinuousMonoidHom.ext fun _ ↦ rfl
+
 /-- The identity smooth monoid morphism is a left unit for composition. -/
 @[to_additive (attr := simp)
   /-- The identity smooth additive monoid morphism is a left unit for composition. -/]

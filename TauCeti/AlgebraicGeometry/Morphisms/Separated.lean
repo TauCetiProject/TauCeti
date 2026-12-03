@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
@@ -36,9 +37,10 @@ Likewise the canonical map `X ×_S Y ⟶ X ×_T Y` over a separated `S ⟶ T` is
 `X ×_S Y` is a closed subscheme of `X × Y` (through `AlgebraicGeometry.pullbackToProd`) when `S` is
 a separated scheme.
 A section of a separated morphism is a closed immersion, so a section with dense range is
-surjective. Separatedness descends along universally closed surjections: if `f ≫ g` is separated
-and `f` is universally closed and surjective, then `g` is separated, as the diagonal of `g` then
-has closed range.
+surjective. Likewise two morphisms that agree after a separated morphism have a closed subscheme
+of their source as equalizer. Separatedness descends along universally closed surjections: if
+`f ≫ g` is separated and `f` is universally closed and surjective, then `g` is separated, as the
+diagonal of `g` then has closed range.
 
 Morphisms from a reduced scheme to a separated one are determined by their values on a dense
 set of points. Mathlib states this for a single dominant test morphism
@@ -63,6 +65,8 @@ pointwise with members of a finite group on a dense set of rational points.
   a separated `S ⟶ T` is a closed immersion.
 * `AlgebraicGeometry.Scheme.Opens.isClosedImmersion_pullbackLift_inf`: the restricted graph of a
   universally closed morphism on an open of a separated scheme over the base is a closed immersion.
+* `AlgebraicGeometry.isClosedImmersion_equalizer_ι`: the equalizer of two morphisms agreeing
+  after a separated morphism is a closed subscheme.
 * `AlgebraicGeometry.surjective_of_isDominant_of_comp_eq_id`: a section of a separated morphism
   with dense range is surjective.
 * `AlgebraicGeometry.IsSeparated.of_comp_surjective`: separatedness descends along universally
@@ -195,6 +199,15 @@ theorem Scheme.Hom.isClosedImmersion_of_comp_eq_id (s : S ⟶ X) {f : X ⟶ S} [
     (hs : s ≫ f = 𝟙 S) : IsClosedImmersion s :=
   have : IsClosedImmersion (s ≫ f) := hs ▸ inferInstance
   .of_comp s f
+
+/-- The equalizer of two morphisms `u v : Y ⟶ X` that agree after a separated morphism
+`f : X ⟶ S` is a closed subscheme of `Y`: it is the base change of the diagonal of `f`. Mathlib's
+`AlgebraicGeometry.isClosedImmersion_equalizer_ι_left` is the same statement for the equalizer in
+the category of `S`-schemes; here the equalizer is taken in schemes. -/
+@[stacks 01KM]
+theorem isClosedImmersion_equalizer_ι {Y : Scheme.{u}} {u v : Y ⟶ X} (f : X ⟶ S) [IsSeparated f]
+    (h : u ≫ f = v ≫ f) : IsClosedImmersion (equalizer.ι u v) :=
+  MorphismProperty.of_isPullback (isPullback_equalizer_diagonal f h).flip inferInstance
 
 /-- A section of a separated morphism with dense range is surjective: it is a closed immersion,
 so its range is closed as well as dense. -/

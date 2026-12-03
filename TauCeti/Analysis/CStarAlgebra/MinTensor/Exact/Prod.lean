@@ -18,7 +18,7 @@ so an element of its kernel has components in the kernels for `A` and `A'`; thei
 `A ⊗min J` and `A' ⊗min J` assemble to a preimage in `(A × A') ⊗min J`.
 
 This is permanence of exactness under finite direct sums, the step from full matrix algebras
-(`TauCeti.CStarAlgebra.isExact_cstarMatrix`) to finite direct sums of them.
+(`TauCeti.CStarAlgebra.isExact_cstarMatrix_complex`) to finite direct sums of them.
 -/
 
 public section
