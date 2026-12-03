@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
-import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Complex.LocalLogDeriv
 import TauCeti.Analysis.Meromorphic.Divisor
+import TauCeti.Analysis.SpecialFunctions.Log.GrowthScale
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
@@ -66,38 +66,12 @@ open Complex Metric DirichletCharacter
 
 namespace TauCeti.LFunctions
 
-/-- `ℒ = log (q (|t| + 3))` is at least `log 3`. -/
-private lemma log_three_le_log_mul_abs_add_three {q : ℕ} [NeZero q] (t : ℝ) :
-    Real.log 3 ≤ Real.log (q * (|t| + 3)) := by
-  have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
-  exact Real.log_le_log (by norm_num) (by nlinarith [abs_nonneg t])
-
-/-- `ℒ = log (q (|t| + 3))` is at least `1`. -/
-private lemma one_le_log_mul_abs_add_three {q : ℕ} [NeZero q] (t : ℝ) :
-    1 ≤ Real.log (q * (|t| + 3)) :=
-  ((Real.le_log_iff_exp_le (by norm_num)).2 (by linarith [Real.exp_one_lt_d9])).trans
-    (log_three_le_log_mul_abs_add_three t)
-
-/-- A point within `2` of the height `t` has `ℒ` at most `3 / 2` times that at `t`. -/
-private lemma log_mul_abs_add_three_le {q : ℕ} [NeZero q] {t u : ℝ} (hu : |u| ≤ |t| + 2) :
-    Real.log (q * (|u| + 3)) ≤ 3 / 2 * Real.log (q * (|t| + 3)) := by
-  have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
-  have hle : q * (|u| + 3) ≤ 5 / 3 * (q * (|t| + 3)) := by nlinarith [abs_nonneg t]
-  have hlog₃ : 2 * Real.log (5 / 3) ≤ Real.log (q * (|t| + 3)) := by
-    rw [← Real.log_rpow (by norm_num)]
-    exact (Real.log_le_log (by norm_num) (by norm_num)).trans
-      (log_three_le_log_mul_abs_add_three t)
-  calc Real.log (q * (|u| + 3)) ≤ Real.log (5 / 3 * (q * (|t| + 3))) :=
-        Real.log_le_log (by positivity) hle
-    _ = Real.log (5 / 3) + Real.log (q * (|t| + 3)) :=
-        Real.log_mul (by norm_num) (by positivity)
-    _ ≤ 3 / 2 * Real.log (q * (|t| + 3)) := by linarith
-
 /-- The region `Re s ≥ 1 - c / (3 ℒ(s))` lies in the region `Re s ≥ 1 - c / ℒ(s)`. -/
 private lemma le_of_one_sub_div_three_le {q : ℕ} [NeZero q] {c : ℝ} (hc : 0 ≤ c) {s : ℂ}
     (hs : 1 - c / 3 / Real.log (q * (|s.im| + 3)) ≤ s.re) :
     1 - c / Real.log (q * (|s.im| + 3)) ≤ s.re := by
-  have := one_le_log_mul_abs_add_three (q := q) s.im
+  have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
+  have := Real.one_le_log_mul_add_three hq (abs_nonneg s.im)
   have : c / 3 / Real.log (q * (|s.im| + 3)) ≤ c / Real.log (q * (|s.im| + 3)) :=
     div_le_div_of_nonneg_right (by linarith) (by linarith)
   linarith
@@ -174,10 +148,11 @@ private lemma div_le_norm_sub_of_forall_eq {q : ℕ} [NeZero q] (χ : DirichletC
     c₀ / 3 / Real.log (q * (|s.im| + 3)) ≤ ‖s - ρ‖ := by
   have hout : ρ.re < 1 - c₀ / Real.log (q * (|ρ.im| + 3)) :=
     lt_of_not_ge fun h ↦ hρβ (hzero ρ h hEρ)
-  have hLρ := log_mul_abs_add_three_le (q := q) him
+  have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
+  have hLρ := Real.log_mul_add_three_le_three_div_two_mul hq (abs_nonneg _) (abs_nonneg _) him
   have hLρpos : 0 < Real.log (q * (|ρ.im| + 3)) :=
-    zero_lt_one.trans_le (one_le_log_mul_abs_add_three ρ.im)
-  have hL := one_le_log_mul_abs_add_three (q := q) s.im
+    zero_lt_one.trans_le (Real.one_le_log_mul_add_three hq (abs_nonneg _))
+  have hL := Real.one_le_log_mul_add_three hq (abs_nonneg s.im)
   have hgap : 2 * (c₀ / 3 / Real.log (q * (|s.im| + 3))) ≤
       c₀ / Real.log (q * (|ρ.im| + 3)) := by
     rw [div_div, ← mul_div_assoc, div_le_div_iff₀ (by positivity) hLρpos]
@@ -201,8 +176,9 @@ private theorem exists_norm_logDeriv_entireLFunction_le_of_forall_eq {c₀ : ℝ
   obtain ⟨A, B, hA, hB, hloc⟩ := exists_norm_logDeriv_entireLFunction_le_of_le_norm_sub
   let K := |1 - (logDeriv riemannZeta 2).re|
   refine ⟨A + 3 * B / c₀ + K, by positivity, fun {q} _ χ {s β} hs hE hzero ↦ ?_⟩
+  have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
   set L := Real.log (q * (|s.im| + 3))
-  have hL : 1 ≤ L := one_le_log_mul_abs_add_three s.im
+  have hL : 1 ≤ L := Real.one_le_log_mul_add_three hq (abs_nonneg s.im)
   have hT : 0 ≤ (analyticOrderNatAt χ.entireLFunction β : ℝ) / ‖s - β‖ := by positivity
   have hAB : 0 ≤ (A + 3 * B / c₀) * L ^ 2 := by positivity
   have hKL : K ≤ K * L ^ 2 := le_mul_of_one_le_right (abs_nonneg _) (by nlinarith)
@@ -212,7 +188,7 @@ private theorem exists_norm_logDeriv_entireLFunction_le_of_forall_eq {c₀ : ℝ
   -- Here `Re s ≥ 5 / 6`, and the zeros other than `β` are at distance `c₀ / (3 L)` from `s`.
   have hcL : c₀ / 3 / L ≤ 1 / 6 := by
     rw [div_le_iff₀ (by linarith)]
-    linarith [log_three_le_log_mul_abs_add_three (q := q) s.im]
+    linarith [Real.log_three_le_log_mul_add_three hq (abs_nonneg s.im)]
   have h := hloc χ (by linarith) hs₂.le hE (by positivity : 0 < c₀ / 3 / L)
     fun ρ hEρ him hρβ ↦ div_le_norm_sub_of_forall_eq χ hc₀ hs hzero hEρ him hρβ
   have hdiv : (A + B / (c₀ / 3 / L)) * L = A * L + 3 * B / c₀ * L ^ 2 := by
@@ -296,22 +272,6 @@ theorem exists_norm_logDeriv_entireLFunction_le :
     have h := hbound χ hs hEs fun ρ hρ hEρ ↦ (hzero q χ β hβ hEβ).2.2.2.2 ρ hρ hEρ
     rwa [(hzero q χ β hβ hEβ).2.2.2.1, Nat.cast_one] at h
 
-/-- On the box `‖s‖ ≤ e^l` with `q ≤ e^l` the scale `ℒ(s)` is at most `2 l + 2`. -/
-private lemma log_mul_abs_add_three_le_two_mul_add_two {q : ℕ} {l : ℝ} (hl : 0 ≤ l)
-    (hq : (q : ℝ) ≤ Real.exp l) (hq₀ : 0 < q) {s : ℂ} (hs : ‖s‖ ≤ Real.exp l) :
-    Real.log (q * (|s.im| + 3)) ≤ 2 * l + 2 := by
-  have he : (1 : ℝ) ≤ Real.exp l := Real.one_le_exp hl
-  have he2 : 4 ≤ Real.exp 2 := by
-    have h : Real.exp 2 = Real.exp 1 ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
-    nlinarith [Real.exp_one_gt_two]
-  have hexp : Real.exp (2 * l + 2) = Real.exp l * (Real.exp l * Real.exp 2) := by
-    rw [← Real.exp_add, ← Real.exp_add]
-    congr 1
-    ring
-  rw [Real.log_le_iff_le_exp (by positivity), hexp]
-  refine mul_le_mul hq ?_ (by positivity) (Real.exp_pos l).le
-  nlinarith [(abs_im_le_norm s).trans hs]
-
 /-- The numerical inequalities behind the region of width `l⁻²⁵`: once `l` is at least `1`,
 `4 / c₁` and `16 C₁ + 2 / κ`, the width `l⁻²⁵` is at most `c₁ / (2 l + 2)` and `κ / (2 l)`, and
 `C₁ (2 l + 2)² + (2 / κ) l² ≤ 2 l²⁵`. -/
@@ -355,10 +315,12 @@ private theorem exists_entireLFunction_ne_zero_and_norm_logDeriv_le_of_div_le_on
   refine ⟨max 1 (max (4 / c₁) (16 * C₁ + 2 / κ)), le_max_left _ _,
     fun l hl q _ χ hq hreal s hs hsn ↦ ?_⟩
   obtain ⟨hl1, hw₁, hw₂, hnum⟩ := one_le_and_one_div_pow_le hc₁ hκ hC₁ hl
+  have hq₁ : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
   set L := Real.log (q * (|s.im| + 3))
   have hLl : L ≤ 2 * l + 2 :=
-    log_mul_abs_add_three_le_two_mul_add_two (by linarith) hq (NeZero.pos q) hsn
-  have hL1 : 1 ≤ L := one_le_log_mul_abs_add_three s.im
+    Real.log_mul_add_three_le_two_mul_add_two (by linarith) (by linarith) hq (abs_nonneg _)
+      ((abs_im_le_norm s).trans hsn)
+  have hL1 : 1 ≤ L := Real.one_le_log_mul_add_three hq₁ (abs_nonneg s.im)
   have hreg : 1 - c₁ / L ≤ s.re := by
     have : c₁ / (2 * l + 2) ≤ c₁ / L := div_le_div_of_nonneg_left hc₁.le (by linarith) hLl
     linarith
@@ -372,7 +334,7 @@ private theorem exists_entireLFunction_ne_zero_and_norm_logDeriv_le_of_div_le_on
     have hβre : (β.re : ℂ) = β := Complex.ext (by simp) (by simp [him])
     have hβ1 : β.re < 1 := lt_of_not_ge fun h ↦ χ.entireLFunction_ne_zero_of_one_le_re h hEβ
     have hβ0 : 0 < β.re := by
-      have h3 := log_three_le_log_mul_abs_add_three (q := q) β.im
+      have h3 := Real.log_three_le_log_mul_add_three hq₁ (abs_nonneg β.im)
       have : c₀ / Real.log (q * (|β.im| + 3)) ≤ 1 / 2 := by
         rw [div_le_iff₀ ((Real.log_pos (by norm_num : (1 : ℝ) < 3)).trans_le h3)]
         linarith
