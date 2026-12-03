@@ -19,8 +19,6 @@ after pulling back along the backward iterates of `e`, and has a tail
 * `TauCeti.IsKSystem e μ`: some sub-σ-algebra satisfies them.
 * `TauCeti.not_isKSystem_refl`: the identity is not a K-system as soon as some measurable set
   and its complement both have positive measure.
-* `TauCeti.antitone_comap_iterate`, `TauCeti.monotone_comap_symm_iterate`: when
-  `K.comap e ≤ K`, the pullbacks `K.comap (e^[n])` decrease and `K.comap (e.symm^[n])` increase.
 * `TauCeti.IsKSigmaAlgebra.measure_zero_or_one_of_measurableSet_iInf_comap`: the tail of a
   K σ-algebra has measure `0` or `1` for a probability measure.
 
@@ -80,63 +78,6 @@ theorem not_isKSystem_refl {μ : Measure X} {s : Set X} (hs : MeasurableSet s) (
   rcases hK.tail_trivial t (by rw [htail]; exact ht) with h | h
   · exact h₀ (by rw [measure_congr hst, h])
   · exact h₁ (by rw [measure_congr hst.compl, h])
-
-section Iterate
-
-variable {K : MeasurableSpace X}
-
-/-- Pulling `K.comap (e.symm^[m])` back along `e^[m + j]` gives `K.comap (e^[j])`. -/
-theorem comap_iterate_add_comap_symm_iterate (e : X ≃ X) (K : MeasurableSpace X) (m j : ℕ) :
-    (K.comap (e.symm^[m])).comap (e^[m + j]) = K.comap (e^[j]) := by
-  rw [MeasurableSpace.comap_comp]
-  congr 1
-  funext x
-  simp only [Function.comp_apply, Function.iterate_add_apply]
-  exact e.left_inv.iterate m _
-
-/-- If pulling back along `f` maps `K` into itself, the pullbacks `K.comap (f^[n])` decrease. -/
-theorem antitone_comap_iterate {f : X → X} (h : K.comap f ≤ K) :
-    Antitone fun n : ℕ ↦ K.comap (f^[n]) := by
-  refine antitone_nat_of_succ_le fun n ↦ ?_
-  rw [Function.iterate_succ', ← MeasurableSpace.comap_comp]
-  exact MeasurableSpace.comap_mono h
-
-/-- If pulling back along `e` maps `K` into itself, the pullbacks `K.comap (e.symm^[n])`
-increase. -/
-theorem monotone_comap_symm_iterate {e : X ≃ X} (h : K.comap e ≤ K) :
-    Monotone fun n : ℕ ↦ K.comap (e.symm^[n]) := by
-  refine monotone_nat_of_le_succ fun n ↦ ?_
-  rw [Function.iterate_succ', ← MeasurableSpace.comap_comp]
-  refine MeasurableSpace.comap_mono ?_
-  calc K = (K.comap e).comap e.symm := by
-        rw [MeasurableSpace.comap_comp, e.self_comp_symm, MeasurableSpace.comap_id]
-    _ ≤ K.comap e.symm := MeasurableSpace.comap_mono h
-
-/-- If pulling back along `e` maps `K` into itself, it maps each `K.comap (e.symm^[m])` into
-itself. -/
-theorem comap_comap_symm_iterate_le {e : X ≃ X} (h : K.comap e ≤ K) (m : ℕ) :
-    (K.comap (e.symm^[m])).comap e ≤ K.comap (e.symm^[m]) := by
-  have hcomm : Function.Commute (⇑e.symm) (⇑e) := fun x ↦ by simp
-  rw [MeasurableSpace.comap_comp, (hcomm.iterate_left m).comp_eq, ← MeasurableSpace.comap_comp]
-  exact MeasurableSpace.comap_mono h
-
-/-- If pulling back along `e` maps `K` into itself, so does pulling back along the forward
-iterates of `e` on each `K.comap (e.symm^[m])`. -/
-theorem comap_iterate_comap_symm_iterate_le {e : X ≃ X} (h : K.comap e ≤ K) (m p : ℕ) :
-    (K.comap (e.symm^[m])).comap (e^[p]) ≤ K.comap (e.symm^[m]) := by
-  induction p with
-  | zero => simp
-  | succ p ih =>
-    rw [Function.iterate_succ', ← MeasurableSpace.comap_comp]
-    exact (MeasurableSpace.comap_mono (comap_comap_symm_iterate_le h m)).trans ih
-
-end Iterate
-
-/-- The pullbacks of a sub-σ-algebra along the iterates of a measurable map are
-sub-σ-algebras. -/
-theorem comap_iterate_le {f : X → X} (hf : Measurable f) {K : MeasurableSpace X} (hle : K ≤ mX)
-    (m : ℕ) : K.comap (f^[m]) ≤ mX :=
-  (MeasurableSpace.comap_mono hle).trans (hf.iterate m).comap_le
 
 /-- **Zero–one law for the tail of a K σ-algebra.** Every set measurable for the tail
 `⨅ n, K.comap (e^[n])` has measure `0` or `1` for a probability measure (or `μ = 0`). -/
