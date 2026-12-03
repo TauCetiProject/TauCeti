@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.ParahoricConj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.RingTheory.Valuation.Basic
 
@@ -361,10 +362,7 @@ theorem _root_.ValuationSubring.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne
   have hentry (i j : Fin N) :
       ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
         ((s i)⁻¹ : Kˣ) * (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) * (s j : Kˣ) := by
-    have h1 : n⁻¹ * k * n = diagGL s⁻¹ * (permutationGL π * k * (permutationGL π)⁻¹) *
-        (diagGL s⁻¹)⁻¹ := by simp [n, map_inv, mul_assoc]
-    rw [h1, diagGL_mul_mul_inv_apply, permutationGL_mul_mul_inv, Equiv.coe_reindexGL,
-      Matrix.submatrix_apply]; simp [π, sub_eq_add_neg]
+    simpa [n, π, sub_eq_add_neg] using coe_monomial_inv_mul_mul_apply π⁻¹ s k i j
   have hsame {i j : Fin N} (h : a ≤ i ↔ a ≤ j) :
       ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
         (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) := by
@@ -410,40 +408,23 @@ theorem _root_.ValuationSubring.conj_diagGL_mulSingle_mem_map_parahoricSubgroup
         (GeneralLinearGroup.map (algebraMap A K)) := by
   obtain ⟨k, hk, rfl⟩ := Subgroup.mem_map.mp hg
   rw [mem_parahoricSubgroup] at hk
-  let d : m → Kˣ := Pi.mulSingle b ϖ
-  let c : GL m K := (diagGL d)⁻¹ * GeneralLinearGroup.map (algebraMap A K) k * diagGL d
-  have hc_entry (i j : m) : (c : Matrix m m K) i j =
-      ((d i)⁻¹ : Kˣ) * ((k : Matrix m m A) i j : K) * (d j : Kˣ) := by
-    simpa [c] using diagGL_inv_mul_mul_apply d (GeneralLinearGroup.map (algebraMap A K) k) i j
-  have hc_mem (i j : m) : (c : Matrix m m K) i j ∈ A := by
-    rw [hc_entry]
-    rcases eq_or_ne b i with rfl | hi <;> rcases eq_or_ne b j with rfl | hj
-    · simp [d, mul_comm]
-    · have h0 : ((k : Matrix m m A) b j : K) = 0 := by simpa using hrow j hj.symm
-      simp [h0]
-    · have hval : A.valuation (((k : Matrix m m A) i b : K) * (ϖ : K)) ≤ 1 := by
-        rw [map_mul]
-        exact mul_le_one' ((A.valuation_lt_one_iff _).mp (hk i b (by simp [hi.symm]))).le hϖ
-      simpa [d, hi.symm] using (A.valuation_le_one_iff _).mp hval
-    · simp [d, hi.symm, hj.symm]
-  let M : Matrix m m A := Matrix.of fun i j ↦ ⟨(c : Matrix m m K) i j, hc_mem i j⟩
-  have hM_map : (algebraMap A K).mapMatrix M = (c : Matrix m m K) := by
-    ext i j
-    simp [M]
-  have hdet_eq : M.det = (k : Matrix m m A).det := Subtype.ext <| by
-    rw [← ValuationSubring.algebraMap_apply, ← ValuationSubring.algebraMap_apply,
-      RingHom.map_det, hM_map, RingHom.map_det]
-    have hprod : (∏ i, (d i : K)) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun i _ ↦ (d i).ne_zero
-    simp [c, Matrix.det_mul, mul_right_comm _ _ (∏ i, (d i : K)), inv_mul_cancel₀ hprod]
-  have hdet_unit : IsUnit M.det := hdet_eq.symm ▸ (Matrix.GeneralLinearGroup.det k).isUnit
-  refine Subgroup.mem_map.mpr ⟨Matrix.GeneralLinearGroup.mk'' M hdet_unit, ?_, ?_⟩
-  · rw [mem_parahoricSubgroup]; intro i j hij
-    have hi : i ≠ b := by contrapose! hij; simp [hij]
-    have hj : j = b := by by_contra hne; simp [hi, hne] at hij
-    subst j; rw [A.valuation_lt_one_iff]
-    simpa [M, hc_entry, d, hi, map_mul] using
-      (mul_le_of_le_one_right' hϖ).trans_lt ((A.valuation_lt_one_iff _).mp (hk i b hij))
-  · ext i j
-    simpa [c, d] using congr_fun₂ hM_map i j
+  simpa only [map_one, one_mul] using
+    A.monomial_inv_mul_mul_mem_map_parahoricSubgroup (fun i : m ↦ decide (i = b)) 1
+      (Pi.mulSingle b ϖ) (A.valuation_det_map_eq_one k)
+      (fun i j ↦ by
+        rcases eq_or_ne b i with rfl | hi <;> rcases eq_or_ne b j with rfl | hj
+        · simpa using mul_le_of_le_one_left'
+            ((A.valuation_le_one_iff _).mpr ((k : Matrix m m A) b b).prop)
+        · have h0 : ((k : Matrix m m A) b j : K) = 0 := by simpa using hrow j hj.symm
+          simp [h0]
+        · simpa [hi.symm] using mul_le_one'
+            ((A.valuation_lt_one_iff _).mp (hk i b (by simp [hi.symm]))).le hϖ
+        · simp [hi.symm, hj.symm])
+      (fun i j hij ↦ by
+        have hi : i ≠ b := by contrapose! hij; simp [hij]
+        have hj : j = b := by by_contra hne; simp [hi, hne] at hij
+        subst hj
+        simpa [hi] using (mul_le_of_le_one_right' hϖ).trans_lt
+          ((A.valuation_lt_one_iff _).mp (hk i j hij)))
 
 end TauCeti
