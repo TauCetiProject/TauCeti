@@ -137,13 +137,8 @@ lemma qExpansionOrderAtCusp_const (h : ℝ) (c : ℂ) : qExpansionOrderAtCusp h 
 /-- At width `0` the cusp function is constant, so the cusp order is the junk value `0`. -/
 @[simp]
 lemma qExpansionOrderAtCusp_zero_width : qExpansionOrderAtCusp 0 g = 0 := by
-  -- off `q = 0` the inverse `q`-parameter at width `0` is `0`, so `g` and the constant function
-  -- `g (ofComplex 0)` have the same cusp function, and the order of the latter is `0`
-  have hq : qExpansion 0 g = qExpansion 0 (fun _ : ℍ ↦ g (ofComplex 0)) :=
-    UpperHalfPlane.qExpansion_congr <| eventually_nhdsWithin_of_forall fun q hq ↦ by
-      simp [UpperHalfPlane.cuspFunction, Function.Periodic.cuspFunction_eq_of_ne_zero _ _ hq,
-        Function.Periodic.invQParam]
-  rw [qExpansionOrderAtCusp_def, hq, ← qExpansionOrderAtCusp_def, qExpansionOrderAtCusp_const]
+  rw [qExpansionOrderAtCusp_def, TauCeti.UpperHalfPlane.qExpansion_zero_width,
+    ← qExpansionOrderAtCusp_def, qExpansionOrderAtCusp_const]
 
 /-- The cusp order rescales linearly in the width. For a modular form the periodicity,
 boundedness, and holomorphy are `SlashInvariantFormClass.periodic_comp_ofComplex`,
