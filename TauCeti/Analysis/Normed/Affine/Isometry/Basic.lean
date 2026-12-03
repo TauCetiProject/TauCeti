@@ -110,6 +110,7 @@ open Set Metric in
 open scoped Pointwise in
 /-- An affine isometry equivalence between normed spaces carries the outer parallel set
 `s + closedBall 0 r` onto the outer parallel set `e '' s + closedBall 0 r` of the image. -/
+@[simp]
 theorem image_add_closedBall_zero {𝕜 V V₂ : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
     [NormedSpace 𝕜 V] [SeminormedAddCommGroup V₂] [NormedSpace 𝕜 V₂] (e : V ≃ᵃⁱ[𝕜] V₂)
     (s : Set V) (r : ℝ) : e '' (s + closedBall 0 r) = e '' s + closedBall 0 r := by

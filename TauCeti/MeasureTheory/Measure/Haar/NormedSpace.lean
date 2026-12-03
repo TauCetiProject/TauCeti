@@ -1116,6 +1116,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- An affine isometry self-equivalence of a finite-dimensional real normed space preserves the
 additive Haar measure of the image of every set, measurable or not. -/
+@[simp]
 theorem addHaar_image (f : E ≃ᵃⁱ[ℝ] E) (μ : Measure E) [μ.IsAddHaarMeasure] (s : Set E) :
     μ (f '' s) = μ s := by
   rw [← (f.measurePreserving_addHaar μ).measure_preimage_emb f.toHomeomorph.measurableEmbedding,
@@ -1124,6 +1125,7 @@ theorem addHaar_image (f : E ≃ᵃⁱ[ℝ] E) (μ : Measure E) [μ.IsAddHaarMea
 open scoped Pointwise in
 /-- An affine isometry self-equivalence of a finite-dimensional real normed space preserves the
 additive Haar measure of every outer parallel set `s + closedBall 0 r`. -/
+@[simp]
 theorem addHaar_image_add_closedBall_zero (f : E ≃ᵃⁱ[ℝ] E) (μ : Measure E) [μ.IsAddHaarMeasure]
     (s : Set E) (r : ℝ) : μ (f '' s + closedBall 0 r) = μ (s + closedBall 0 r) := by
   rw [← f.image_add_closedBall_zero, f.addHaar_image]
@@ -1131,6 +1133,7 @@ theorem addHaar_image_add_closedBall_zero (f : E ≃ᵃⁱ[ℝ] E) (μ : Measure
 open scoped Pointwise in
 /-- An affine isometry self-equivalence of a finite-dimensional real normed space preserves the
 real additive Haar measure of every outer parallel set `s + closedBall 0 r`. -/
+@[simp]
 theorem addHaar_real_image_add_closedBall_zero (f : E ≃ᵃⁱ[ℝ] E) (μ : Measure E)
     [μ.IsAddHaarMeasure] (s : Set E) (r : ℝ) :
     μ.real (f '' s + closedBall 0 r) = μ.real (s + closedBall 0 r) := by
