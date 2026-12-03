@@ -135,6 +135,13 @@ theorem componentIndexEquiv_mem_support_iff (b : P.Base) (C : P.Component) (i : 
       (b.valid_componentDynkinType C)).support ↔ (i : ι) ∈ b.support :=
   (b.exists_dynkinType_equiv C).choose_spec.choose_spec.choose_spec.2 i
 
+/-- The simp-normal form of `RootPairing.Base.componentIndexEquiv_mem_support_iff`: the simple roots
+of the component are those whose index in the pinned root datum is less than the rank. -/
+@[simp]
+theorem componentIndexEquiv_lt_rank_iff (b : P.Base) (C : P.Component) (i : C.supp) :
+    (b.componentIndexEquiv C i : ℕ) < (b.componentDynkinType C).rank ↔ (i : ι) ∈ b.support := by
+  rw [← b.componentIndexEquiv_mem_support_iff C i, DynkinType.mem_support_simplyConnectedBase]
+
 /-- **Uniqueness of the Dynkin type of a component.** A valid type whose pinned simply connected
 root datum matches the roots of the component with their integer pairings is the Dynkin type of the
 component. -/
