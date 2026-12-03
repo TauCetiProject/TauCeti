@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Rep.Res
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.BlockSum
+import TauCeti.LinearAlgebra.ExtendByZero
 public import TauCeti.RepresentationTheory.ClassicalGroups.Standard
 public import TauCeti.RepresentationTheory.RestrictScalars
 
@@ -64,6 +64,8 @@ Kallen's numbering from `1`.
 
 ## Main results
 
+* `TauCeti.GLCoefficientSystem.mapHom_naturality`: the structure morphisms `mapHom` are natural
+  in morphisms of coefficient systems.
 * `TauCeti.GLCoefficientSystem.isCentral_iff_map_toShiftApp`: `ρ` is central if and only if the
   maps `τ_n` commute with the structure maps of `ρ` and `Σρ`.
 * `TauCeti.GLCoefficientSystem.isStronglyCentral_const`,
@@ -71,7 +73,6 @@ Kallen's numbering from `1`.
   strongly central.
 * `TauCeti.GLCoefficientSystem.standard_toShiftApp_hom_apply`: for the standard system,
   `τ_n v = (0; v)`.
-* `TauCeti.permutationGL_finRotate_mul_stabilizeGL`: `c_(n+1) diag(g, 1) = diag(1, g) c_(n+1)`.
 
 ## References
 
@@ -90,50 +91,6 @@ open CategoryTheory Matrix
 namespace TauCeti
 
 universe u w
-
-section Matrices
-
-variable (R : Type u) [Ring R]
-
-/-- The cyclic permutation matrix `c_(n+1)`, sending the basis vector `e_i` to `e_(i+1)` and the
-last one to the first, conjugates the stabilization `diag(g, 1)` to the lower inclusion
-`diag(1, g)`. -/
-theorem permutationGL_finRotate_mul_stabilizeGL (n : ℕ) (g : GL (Fin n) R) :
-    permutationGL (finRotate (n + 1)) * stabilizeGL R (Nat.le_succ n) g =
-      (Fin.succEmb n).extendGL R g * permutationGL (finRotate (n + 1)) := by
-  rw [← mul_inv_eq_iff_eq_mul, permutationGL_mul_mul_inv, ← Function.Embedding.extendGL_castLEEmb]
-  rw [← MulEquiv.coe_toMonoidHom, ← Function.Embedding.extendGL_toEmbedding,
-    Function.Embedding.extendGL_extendGL]
-  congr 2
-  ext i
-  simp only [Function.Embedding.trans_apply, Equiv.coe_toEmbedding]
-  rw [coe_finRotate_of_ne_last (by simp [Fin.ext_iff]; omega)]
-  simp
-
-/-- The stabilization `g ↦ diag(g, 1)` commutes with the lower inclusion `g ↦ diag(1, g)`: both
-composites send `g` to `diag(1, g, 1)`. -/
-theorem stabilizeGL_extendGL_succEmb (n : ℕ) (g : GL (Fin n) R) :
-    stabilizeGL R (Nat.le_succ (n + 1)) ((Fin.succEmb n).extendGL R g) =
-      (Fin.succEmb (n + 1)).extendGL R (stabilizeGL R (Nat.le_succ n) g) := by
-  rw [← Function.Embedding.extendGL_castLEEmb, ← Function.Embedding.extendGL_castLEEmb,
-    Function.Embedding.extendGL_extendGL, Function.Embedding.extendGL_extendGL]
-  congr 1
-
-/-- The stabilization of the cyclic permutation matrix `c_(n+1)` is `c_(n+2) s_(n+2)`, where
-`s_(n+2)` exchanges the last two coordinates. -/
-theorem stabilizeGL_permutationGL_finRotate (n : ℕ) :
-    stabilizeGL R (Nat.le_succ (n + 1)) (permutationGL (finRotate (n + 1))) =
-      permutationGL (finRotate (n + 2)) *
-        permutationGL (Equiv.swap (Fin.last n).castSucc (Fin.last (n + 1))) := by
-  rw [← map_mul]
-  ext i j
-  simp only [coe_stabilizeGL_apply, permutationGL_coe, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
-    Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq, Equiv.Perm.inv_eq_iff_eq,
-    Equiv.Perm.mul_apply, Matrix.one_apply, Fin.ext_iff, coe_finRotate, Equiv.swap_apply_def,
-    Fin.val_last, Fin.val_castSucc]
-  split_ifs <;> simp_all <;> omega
-
-end Matrices
 
 /-! ## Coefficient systems -/
 
@@ -200,6 +157,14 @@ theorem id_app (n : ℕ) : Hom.app (𝟙 ρ) n = 𝟙 (ρ.obj n) := (rfl)
 theorem comp_app {ρ σ τ : GLCoefficientSystem.{u, w} R} (f : ρ ⟶ σ) (g : σ ⟶ τ) (n : ℕ) :
     (f ≫ g).app n = f.app n ≫ g.app n := (rfl)
 
+/-- The structure morphisms `mapHom` are natural in morphisms of coefficient systems. -/
+@[reassoc]
+theorem mapHom_naturality {ρ σ : GLCoefficientSystem.{u, w} R} (f : ρ ⟶ σ) (n : ℕ) :
+    f.app n ≫ σ.mapHom n =
+      ρ.mapHom n ≫ (Rep.resFunctor (stabilizeGL R (Nat.le_succ n))).map (f.app (n + 1)) := by
+  ext x
+  exact f.comm n x
+
 /-- A coefficient system is **central** when the image of `ρ_n` in `ρ_(n+2)` is fixed by the
 permutation matrix `s_(n+2)` exchanging the last two coordinates. -/
 structure IsCentral : Prop where
@@ -249,6 +214,11 @@ def shift : GLCoefficientSystem.{u, w} R where
   map n := ρ.map (n + 1)
   map_ρ_apply n g x := by
     simp only [MonoidHom.comp_apply, map_ρ_apply, stabilizeGL_extendGL_succEmb]
+
+/-- The group `GL (Fin n) R` acts on `(Σρ)_n` through the lower inclusion `g ↦ diag(1, g)`. -/
+@[simp]
+theorem shift_obj_ρ_apply (n : ℕ) (g : GL (Fin n) R) (x : ρ.shift.obj n) :
+    (ρ.shift.obj n).ρ g x = (ρ.obj (n + 1)).ρ ((Fin.succEmb n).extendGL R g) x := (rfl)
 
 /-- The structure maps of the shift are those of `ρ`, one degree up. -/
 @[simp]
@@ -322,11 +292,12 @@ abbrev GLCoefficientSystem.standard : GLCoefficientSystem.{u, u} R where
   obj := standardRep R
   map n := Function.ExtendByZero.linearMap ℤ R (Fin.castSucc : Fin n → Fin (n + 1))
   map_ρ_apply n g v := by
-    simp only [Representation.restrictScalars_apply, stdRep_apply_apply]
+    simp only [Representation.restrictScalars_apply, stdRep_apply_apply,
+      Function.ExtendByZero.linearMap_castSucc_apply]
     funext i
     induction i using Fin.lastCases <;>
       simp [Matrix.mulVec, dotProduct, Fin.sum_univ_castSucc, coe_stabilizeGL_apply,
-        Matrix.one_apply, (Fin.castSucc_injective _).extend_apply, Function.extend_apply']
+        Matrix.one_apply]
 
 namespace GLCoefficientSystem
 
@@ -334,37 +305,30 @@ namespace GLCoefficientSystem
 last two coordinates vanish, which `s_(n+2)` and `e_(n+1,n+2)` fix. -/
 theorem isStronglyCentral_standard : (standard R).IsStronglyCentral where
   permutationGL_swap_apply_map_map n v := by
-    simp only [Representation.restrictScalars_apply, stdRep_apply_apply, permutationGL_coe,
-      Equiv.swap_inv, Matrix.permMatrix_mulVec]
+    rw [Function.ExtendByZero.linearMap_castSucc_apply,
+      Function.ExtendByZero.linearMap_castSucc_apply]
+    simp only [Representation.restrictScalars_apply, stdRep_apply_apply,
+      permutationGL_coe, Equiv.swap_inv, Matrix.permMatrix_mulVec]
     funext i
     induction i using Fin.lastCases with
-    | last => simp [(Fin.castSucc_injective _).extend_apply, Function.extend_apply']
+    | last => simp
     | cast i => induction i using Fin.lastCases with
-      | last => simp [(Fin.castSucc_injective _).extend_apply, Function.extend_apply']
-      | cast i => simp [Equiv.swap_apply_of_ne_of_ne, (Fin.castSucc_injective _).extend_apply]
+      | last => simp
+      | cast i => simp [Equiv.swap_apply_of_ne_of_ne]
   transvectionUnit_apply_map_map n v := by
+    rw [Function.ExtendByZero.linearMap_castSucc_apply,
+      Function.ExtendByZero.linearMap_castSucc_apply]
     simp only [Representation.restrictScalars_apply, stdRep_apply_apply, coe_transvectionUnit]
-    simp [Matrix.transvection, Matrix.add_mulVec, Matrix.single_mulVec, Function.extend_apply']
+    simp [Matrix.transvection, Matrix.add_mulVec, Matrix.single_mulVec]
 
 /-- For the standard system, `τ_n v = (0; v)`. -/
 theorem standard_toShiftApp_hom_apply {n : ℕ} (v : Fin n → R) :
     ((standard R).toShiftApp n).hom v = Fin.cons 0 v := by
-  rw [toShiftApp_hom_apply]
-  simp only [Representation.restrictScalars_apply, stdRep_apply_apply, permutationGL_coe,
-    Matrix.permMatrix_mulVec]
+  rw [toShiftApp_hom_apply, Function.ExtendByZero.linearMap_castSucc_apply]
+  simp only [Representation.restrictScalars_apply, stdRep_apply_apply,
+    permutationGL_coe, Matrix.permMatrix_mulVec, Fin.snoc_eq_cons_rotate]
   funext i
-  induction i using Fin.cases with
-  | zero =>
-    have : (finRotate (n + 1))⁻¹ 0 = Fin.last n := by
-      rw [Equiv.Perm.inv_eq_iff_eq, finRotate_last]
-    rw [Function.comp_apply, this]
-    simp [Function.extend_apply']
-  | succ i =>
-    have : (finRotate (n + 1))⁻¹ i.succ = i.castSucc := by
-      rw [Equiv.Perm.inv_eq_iff_eq, Fin.ext_iff, coe_finRotate_of_ne_last (Fin.castSucc_ne_last i)]
-      simp
-    rw [Function.comp_apply, this]
-    simp [(Fin.castSucc_injective _).extend_apply]
+  simp
 
 end GLCoefficientSystem
 
