@@ -55,13 +55,8 @@ theorem commute_splitHeckeOperator_of_disjoint (hv : v.conjPlace ≠ v)
   simp only [mul_apply_eq_comp]
   apply map_splitHeckeOperator_apply hv
   intro g y
-  have hg : ofSplitPlace E (Fin n) v hv g ∈ Set.range (ofSplitPlace E (Fin n) v hv) :=
-    ⟨g, rfl⟩
-  rw [range_ofSplitPlace] at hg
-  have hpair : ofSplitPlace E (Fin n) v hv g ∈ supportedOn E (Fin n) {v, v.conjPlace} := by
-    simpa only [Set.mem_ofPred_eq, mem_supportedOn_iff, Set.mem_insert_iff,
-      Set.mem_singleton_iff, not_or, and_imp] using hg
   exact (splitHeckeOperator_apply_comm hw
-    (supportedOn_mono (Set.subset_compl_iff_disjoint_left.mpr h) hpair) i y).symm
+    (supportedOn_mono (Set.subset_compl_iff_disjoint_left.mpr h)
+      (ofSplitPlace_mem_supportedOn hv g)) i y).symm
 
 end Representation
