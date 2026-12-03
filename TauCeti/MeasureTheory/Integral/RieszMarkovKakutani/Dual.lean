@@ -145,15 +145,10 @@ private theorem exists_signedMeasure_regular_integral_eq (Λ : StrongDual ℝ C(
     exact (le_abs_self _).trans ((Λ.le_opNorm _).trans (by gcongr))
   obtain ⟨μ, ν, hμ, hν, hΛμν⟩ :=
     (TauCeti.RealRMK.forall_bddAbove_image_Icc_iff_exists_regular Λc).1 hΛ
-  have : μ.toSignedMeasure.variation.Regular := by
-    rw [Measure.variation_toSignedMeasure]
-    exact hμ
-  have : ν.toSignedMeasure.variation.Regular := by
-    rw [Measure.variation_toSignedMeasure]
-    exact hν
   refine ⟨μ.toSignedMeasure - ν.toSignedMeasure, inferInstance, fun g ↦ ?_⟩
   rw [integral_mul_toSignedMeasure_sub (g.integrable μ) (g.integrable ν)]
-  exact (hΛμν (CompactlySupportedContinuousMap.continuousMapEquiv g)).symm
+  simpa [Λc, ← CompactlySupportedContinuousMap.continuousMapEquiv_symm_apply] using
+    (hΛμν (CompactlySupportedContinuousMap.continuousMapEquiv g)).symm
 
 /-- On a compact Hausdorff space, every continuous linear functional on `C(X, 𝕜)` is integration
 against a scalar measure of regular variation. -/
@@ -163,15 +158,11 @@ private theorem exists_regular_integral_eq (φ : StrongDual 𝕜 C(X, 𝕜)) :
   -- The real-linear functional `g ↦ φ g` on real-valued continuous functions.
   let φℝ : C(X, ℝ) →L[ℝ] 𝕜 :=
     (φ.restrictScalars ℝ).comp (ContinuousLinearMap.compLeftContinuous ℝ X RCLike.ofRealCLM)
-  have hφℝ (g : C(X, ℝ)) : φℝ g = φ (g.realToRCLike 𝕜) := rfl
+  have hφℝ (g : C(X, ℝ)) : φℝ g = φ (g.realToRCLike 𝕜) := by
+    simp only [φℝ, comp_apply, coe_restrictScalars']
+    exact congrArg φ (ContinuousMap.ext fun x ↦ by simp)
   obtain ⟨σre, hre, hσre⟩ := exists_signedMeasure_regular_integral_eq (RCLike.reCLM.comp φℝ)
   obtain ⟨σim, him, hσim⟩ := exists_signedMeasure_regular_integral_eq (RCLike.imCLM.comp φℝ)
-  have : (scalarMeasureOfReal σre : VectorMeasure X 𝕜).variation.Regular := by
-    rw [variation_scalarMeasureOfReal]
-    exact hre
-  have : (scalarMeasureOfReal σim : VectorMeasure X 𝕜).variation.Regular := by
-    rw [variation_scalarMeasureOfReal]
-    exact him
   set μ : VectorMeasure X 𝕜 :=
     scalarMeasureOfReal σre + (RCLike.I : 𝕜) • scalarMeasureOfReal σim
   -- On real-valued functions, `∫ g dμ = ∫ g dσre + I ∫ g dσim = re φ g + I im φ g`.
@@ -231,10 +222,7 @@ variable [R1Space X]
 regular variation has norm its total variation. -/
 @[simp]
 theorem norm_toDual (μ : regularSubmodule X 𝕜) : ‖toDual X 𝕜 μ‖ = ‖μ‖ := by
-  have : toDual X 𝕜 μ = (μ : VectorMeasure X 𝕜).integralContinuousMap := by
-    ext f
-    simp
-  rw [this, norm_def, norm_integralContinuousMap]
+  rw [toDual_eq_integralContinuousMap, norm_def, norm_integralContinuousMap]
 
 end Isometry
 
@@ -242,7 +230,7 @@ variable [T2Space X]
 
 /-- Every continuous linear functional on `C(X, 𝕜)` is the functional of a scalar measure of
 regular variation. -/
-theorem surjective_toDual : Function.Surjective (toDual X 𝕜) := fun φ ↦ by
+theorem toDual_surjective : Function.Surjective (toDual X 𝕜) := fun φ ↦ by
   obtain ⟨μ, ⟨hμ, hφ⟩, -⟩ := StrongDual.exists_unique_vectorMeasure_regular φ
   exact ⟨⟨μ, mem_regularSubmodule.2 hμ⟩, ContinuousLinearMap.ext fun f ↦ by simpa using hφ f⟩
 
@@ -254,7 +242,7 @@ def dualEquiv : regularSubmodule X 𝕜 ≃ₗᵢ[𝕜] StrongDual 𝕜 C(X, �
   LinearIsometryEquiv.ofSurjective
     { toLinearMap := (toDual X 𝕜).toLinearMap
       norm_map' := norm_toDual }
-    surjective_toDual
+    toDual_surjective
 
 /-- The Riesz equivalence sends a measure to its integration functional. -/
 @[simp]
@@ -267,6 +255,13 @@ functional. -/
 theorem toDual_dualEquiv_symm_apply (φ : StrongDual 𝕜 C(X, 𝕜)) :
     toDual X 𝕜 ((dualEquiv X 𝕜).symm φ) = φ :=
   (dualEquiv X 𝕜).apply_symm_apply φ
+
+/-- The measure representing a functional `φ` on `C(X, 𝕜)` integrates each continuous function
+`f` to `φ f`. -/
+@[simp]
+theorem integral_dualEquiv_symm (φ : StrongDual 𝕜 C(X, 𝕜)) (f : C(X, 𝕜)) :
+    ∫ᵛ x, f x ∂[mul ℝ 𝕜; ((dualEquiv X 𝕜).symm φ : VectorMeasure X 𝕜)] = φ f := by
+  rw [← toDual_apply, toDual_dualEquiv_symm_apply]
 
 /-- The measure representing evaluation at `x` is the Dirac measure `δₓ`. -/
 @[simp]
