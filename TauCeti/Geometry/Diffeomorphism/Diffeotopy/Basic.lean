@@ -259,11 +259,6 @@ def cylinderMap : M × I → M :=
 theorem cylinderMap_apply (p : M × I) : Φ.cylinderMap p = Φ (p.2, p.1) :=
   (rfl)
 
-/-- The motion on the cylinder is read off the time slices: `Φ.cylinderMap (x, t) = φ_t x`. -/
-theorem cylinderMap_apply_eq_timeSlice_apply (p : M × I) :
-    Φ.cylinderMap p = Φ.timeSlice p.2 p.1 :=
-  (Φ.timeSlice_apply p.2 p.1).symm
-
 theorem contMDiff_cylinderMap : ContMDiff (J.prod (𝓡∂ 1)) J n Φ.cylinderMap :=
   Φ.contMDiff.comp (contMDiff_snd.prodMk contMDiff_fst)
 
@@ -497,12 +492,14 @@ theorem apply_mem_connectedComponent (t : I) (x : M) : Φ (t, x) ∈ connectedCo
     ⟨0, Set.mem_univ _, Φ.apply_zero x⟩ ⟨t, Set.mem_univ _, rfl⟩
 
 /-- The connected component of `Φ (t, x)` is that of `x`. -/
+@[simp]
 theorem connectedComponent_apply (t : I) (x : M) :
     connectedComponent (Φ (t, x)) = connectedComponent x :=
   (connectedComponent_eq (Φ.apply_mem_connectedComponent t x)).symm
 
 /-- Every time slice of a diffeotopy maps each connected component onto itself: the preimage of a
 component under `φ_t` is that component. -/
+@[simp]
 theorem preimage_timeSlice_connectedComponent (t : I) (x : M) :
     Φ.timeSlice t ⁻¹' connectedComponent x = connectedComponent x := by
   ext y

@@ -196,6 +196,16 @@ theorem HasHamiltonian.mpullback_cylinderMap_apply (h : Φ.HasHamiltonian σ F)
       mvfderiv (J.prod (𝓡∂ 1)) F p (v, (0 : EuclideanSpace ℝ (Fin 1))) :=
   h.2 p v
 
+/-- The differential of the time-`t` slice `F_t = F (·, t)` of a Hamiltonian `F` of `φ_t`, read
+along the motion: `d(F_t)_x(v) = σ_{φ_t x}(∂ₜ φ_t x, dφ_t v)`. -/
+theorem HasHamiltonian.mvfderiv_slice_apply (h : Φ.HasHamiltonian σ F) (x : M)
+    (t : unitInterval) (v : E) :
+    mvfderiv J (fun y ↦ F (y, t)) x v =
+      mpullback (J.prod (𝓡∂ 1)) J Φ.cylinderMap σ.val (x, t)
+        ![((0 : E), (1 : TangentSpace (𝓡∂ 1) t)), (v, (0 : EuclideanSpace ℝ (Fin 1)))] :=
+  ((h.1.mdifferentiableAt (by simp)).mvfderiv_prod_eq_apply_of_snd_eq_zero
+    (p := (x, t)) (v := (v, 0)) rfl).symm.trans (h.2 (x, t) v).symm
+
 /-! ### The flux form of a Hamiltonian diffeotopy -/
 
 /-- On the unit time vector and a spatial vector at `(x, s)`, the pullback of `σ` along
@@ -508,12 +518,10 @@ theorem HasHamiltonian.isLocallyConstant_sub (hF : Φ.HasHamiltonian σ F)
     (hG.1.comp (contMDiff_id.prodMk contMDiff_const)).mdifferentiable (by simp)
   refine (hFt.sub hGt).isLocallyConstant_of_mfderiv_eq_zero fun x ↦ mvfderiv_eq_zero_iff.1 ?_
   ext v
-  -- Along `(v, 0)` both derivatives are the same value of the pullback of `σ` along the motion.
-  have hF' := ((hF.1.mdifferentiableAt (by simp)).mvfderiv_prod_eq_apply_of_snd_eq_zero
-    (p := (x, t)) (v := (v, (0 : EuclideanSpace ℝ (Fin 1)))) rfl).symm.trans (hF.2 (x, t) v).symm
-  have hG' := ((hG.1.mdifferentiableAt (by simp)).mvfderiv_prod_eq_apply_of_snd_eq_zero
-    (p := (x, t)) (v := (v, (0 : EuclideanSpace ℝ (Fin 1)))) rfl).symm.trans (hG.2 (x, t) v).symm
-  rw [mvfderiv_sub (hFt x) (hGt x), sub_apply, hF', hG', sub_self, zero_apply]
+  -- Both derivatives are the same value of the pullback of `σ` along the motion.
+  rw [mvfderiv_sub (hFt x) (hGt x), sub_apply, hF.mvfderiv_slice_apply x t v,
+    hG.mvfderiv_slice_apply x t v,
+    sub_self, zero_apply]
 
 /-- **Shifting a Hamiltonian by a function of time.** If `F` is a Hamiltonian of `φ_t`,
 then so is `(x, t) ↦ F (x, t) - c t` for every smooth function `c` of time alone. -/

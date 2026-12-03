@@ -134,7 +134,7 @@ theorem HasNormalizedHamiltonian.setIntegral_connectedComponent
     ∫ y in connectedComponent x, F (y, t) ∂μ = 0 :=
   h.2 x t
 
-/-- The constant diffeotopy has the normalized Hamiltonian zero. -/
+/-- The constant diffeotopy has zero as a normalized Hamiltonian. -/
 theorem hasNormalizedHamiltonian_refl : (refl J ∞ M).HasNormalizedHamiltonian μ σ 0 :=
   ⟨hasHamiltonian_refl, fun _ _ ↦ by simp⟩
 
@@ -143,6 +143,12 @@ theorem hasNormalizedHamiltonian_refl : (refl J ∞ M).HasNormalizedHamiltonian 
 section Compact
 
 variable [OpensMeasurableSpace M] [CompactSpace M] [IsFiniteMeasure μ]
+
+/-- The time-`t` slice `F (·, t)` of a Hamiltonian is integrable: it is continuous on the compact
+space `M`. -/
+theorem HasHamiltonian.integrable_slice (hF : Φ.HasHamiltonian σ F) (t : unitInterval) :
+    Integrable (fun y ↦ F (y, t)) μ :=
+  (hF.contMDiff.continuous.comp (continuous_id.prodMk continuous_const)).integrable_of_compactSpace
 
 /-- **Normalizing a Hamiltonian.** If `F` is a Hamiltonian of `φ_t`, then subtracting from it its
 average over the connected component of each point,
@@ -166,13 +172,10 @@ theorem HasHamiltonian.eq_of_setIntegral_connectedComponent_eq (hF : Φ.HasHamil
       ∫ y in connectedComponent x, G (y, t) ∂μ) : F = G := by
   have := J.locallyPathConnectedSpace_of_chartedSpace M
   funext ⟨x, t⟩
-  have hint (K : M × unitInterval → ℝ) (hK : Φ.HasHamiltonian σ K) :
-      IntegrableOn (fun y ↦ K (y, t)) (connectedComponent x) μ :=
-    (hK.contMDiff.continuous.comp (continuous_id.prodMk continuous_const))
-      |>.integrable_of_compactSpace.integrableOn
   refine sub_eq_zero.1 ((hF.isLocallyConstant_sub hG t)
     |>.apply_eq_zero_of_setIntegral_connectedComponent_eq_zero (measure_ne_top μ _) ?_)
-  rw [integral_sub (hint F hF) (hint G hG), h x t, sub_self]
+  rw [integral_sub (hF.integrable_slice t).integrableOn (hG.integrable_slice t).integrableOn, h x t,
+    sub_self]
 
 /-- **Normalized Hamiltonians are unique.** A diffeotopy has at most one normalized
 Hamiltonian. -/
@@ -247,14 +250,14 @@ theorem hasNormalizedHamiltonian_iff_setIntegral_connectedComponent_symm
   rw [h]
 
 /-- **Normalized Hamiltonians of the inverse.** If `F` is a normalized Hamiltonian of `φ_t` and
-every `φ_t` preserves both `σ` and `μ`, then `(x, t) ↦ -F (φ_t⁻¹ x, t)` is the normalized
+every `φ_t` preserves both `σ` and `μ`, then `(x, t) ↦ -F (φ_t⁻¹ x, t)` is a normalized
 Hamiltonian of the inverse diffeotopy `φ_t⁻¹`. -/
 theorem HasNormalizedHamiltonian.symm (hF : Φ.HasNormalizedHamiltonian μ σ F)
     (hΦ : ∀ t, Φ.timeSlice t ∈ SmoothForm.diffeomorphStabilizer σ)
     (hμ : ∀ t, MeasurePreserving (Φ.timeSlice t) μ μ) :
     Φ.symm.HasNormalizedHamiltonian μ σ (fun p ↦ -F (Φ.symm.cylinderMap p, p.2)) := by
   refine ⟨hF.1.symm hΦ, fun x t ↦ ?_⟩
-  simp only [cylinderMap_apply_eq_timeSlice_apply, timeSlice_symm]
+  simp only [cylinderMap_apply, ← timeSlice_apply, timeSlice_symm]
   rw [integral_neg, ((hasNormalizedHamiltonian_iff_setIntegral_connectedComponent_symm hμ).1 hF).2,
     neg_zero]
 
@@ -262,21 +265,18 @@ variable [OpensMeasurableSpace M] [CompactSpace M] [IsFiniteMeasure μ]
 
 /-- **Normalized Hamiltonians of a composite.** If `F` and `G` are normalized Hamiltonians of
 `φ_t` and `ψ_t`, every `ψ_t` preserves `σ` and every `φ_t` preserves `μ`, then
-`(x, t) ↦ G (φ_t x, t) + F (x, t)` is the normalized Hamiltonian of the composite `ψ_t ∘ φ_t`. -/
+`(x, t) ↦ G (φ_t x, t) + F (x, t)` is a normalized Hamiltonian of the composite `ψ_t ∘ φ_t`. -/
 theorem HasNormalizedHamiltonian.trans (hF : Φ.HasNormalizedHamiltonian μ σ F)
     (hG : Ψ.HasNormalizedHamiltonian μ σ G)
     (hΨ : ∀ t, Ψ.timeSlice t ∈ SmoothForm.diffeomorphStabilizer σ)
     (hμ : ∀ t, MeasurePreserving (Φ.timeSlice t) μ μ) :
     (Φ.trans Ψ).HasNormalizedHamiltonian μ σ (fun p ↦ G (Φ.cylinderMap p, p.2) + F p) := by
   refine ⟨hF.1.trans hG.1 hΨ, fun x t ↦ ?_⟩
-  simp only [cylinderMap_apply_eq_timeSlice_apply]
-  have hG' : IntegrableOn (fun y ↦ G (Φ.timeSlice t y, t)) (connectedComponent x) μ :=
-    (hG.1.contMDiff.continuous.comp ((Φ.timeSlice t).continuous.prodMk continuous_const))
-      |>.integrable_of_compactSpace.integrableOn
-  have hF' : IntegrableOn (fun y ↦ F (y, t)) (connectedComponent x) μ :=
-    (hF.1.contMDiff.continuous.comp (continuous_id.prodMk continuous_const))
-      |>.integrable_of_compactSpace.integrableOn
-  rw [integral_add hG' hF',
+  simp only [cylinderMap_apply, ← timeSlice_apply]
+  have hG' : Integrable (fun y ↦ G (Φ.timeSlice t y, t)) μ :=
+    ((hμ t).integrable_comp_emb (Φ.timeSlice t).toHomeomorph.measurableEmbedding).2
+      (hG.1.integrable_slice t)
+  rw [integral_add hG'.integrableOn (hF.1.integrable_slice t).integrableOn,
     setIntegral_connectedComponent_comp_timeSlice (hμ t) (fun y ↦ G (y, t)), hG.2 x t, hF.2 x t,
     add_zero]
 
@@ -291,7 +291,7 @@ variable [FiniteDimensional ℝ E] [J.Boundaryless] [T2Space M] {σ : SmoothTwoF
 
 /-- **Normalized Hamiltonians of autonomous flows.** For a complete Hamiltonian vector field `X` of
 a smooth function `f` with integral zero over every connected component, the diffeotopy which runs
-the flow of `X` for duration `a` has the normalized Hamiltonian `(x, t) ↦ a f(x)`. -/
+the flow of `X` for duration `a` has `(x, t) ↦ a f(x)` as a normalized Hamiltonian. -/
 theorem hasNormalizedHamiltonian_globalFlowDiffeotopy (hf : ContMDiff J 𝓘(ℝ) ∞ f)
     (hX : σ.IsHamiltonianVectorField f X) (hc : IsCompleteVectorField X) (a : ℝ)
     (hf₀ : ∀ x, ∫ y in connectedComponent x, f y ∂μ = 0) :
