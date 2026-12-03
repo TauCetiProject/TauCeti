@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Unitary.Special
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
+import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 
@@ -182,56 +183,55 @@ theorem commutatorProductLinearization_apply
 
 section Conj
 
-/-- Conjugation `Y ↦ u⁻¹ Y u` of a matrix by an element of `SU(r)`, the adjoint of `Ad_u` for the
-trace pairing. -/
-private def cj (u : specialUnitaryGroup (Fin r) ℂ) (Y : Matrix (Fin r) (Fin r) ℂ) :
-    Matrix (Fin r) (Fin r) ℂ :=
-  star (u : Matrix (Fin r) (Fin r) ℂ) * Y * u
+/-- Conjugation `Ad_u : M ↦ u M u⁻¹` of matrices by an element `u` of `SU(r)`, as a star-algebra
+automorphism: `Unitary.conjStarAlgAut` restricted to `SU(r)`. The inverse `M ↦ u⁻¹ M u` is the
+adjoint of `Ad_u` for the trace pairing. -/
+private noncomputable def conjAut : specialUnitaryGroup (Fin r) ℂ →*
+    (Matrix (Fin r) (Fin r) ℂ ≃⋆ₐ[ℂ] Matrix (Fin r) (Fin r) ℂ) :=
+  (Unitary.conjStarAlgAut ℂ _).comp (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup)
 
-variable (u w : specialUnitaryGroup (Fin r) ℂ) (Y M : Matrix (Fin r) (Fin r) ℂ)
+variable (u : specialUnitaryGroup (Fin r) ℂ) (Y M : Matrix (Fin r) (Fin r) ℂ)
 
 private theorem mul_star_self_coe :
     (u : Matrix (Fin r) (Fin r) ℂ) * star (u : Matrix (Fin r) (Fin r) ℂ) = 1 :=
   u.property.1.2
 
-private theorem cj_mul : cj (u * w) Y = cj w (cj u Y) := by
-  simp [cj, Submonoid.coe_mul, star_mul, Matrix.mul_assoc]
+private theorem conjAut_inv_apply :
+    (conjAut u)⁻¹ Y = star (u : Matrix (Fin r) (Fin r) ℂ) * Y * u :=
+  Unitary.conjStarAlgAut_symm_apply _ Y
 
-private theorem cj_one : cj 1 Y = Y := by
-  simp [cj]
-
-private theorem cj_inv_cj : cj u⁻¹ (cj u Y) = Y := by
-  rw [← cj_mul, mul_inv_cancel, cj_one]
-
-private theorem cj_cj_inv : cj u (cj u⁻¹ Y) = Y := by
-  rw [← cj_mul, inv_mul_cancel, cj_one]
-
-/-- `cj u` fixes `Y` exactly when `Y` commutes with `u`. -/
-private theorem cj_eq_self_iff : cj u Y = Y ↔ Commute Y (u : Matrix (Fin r) (Fin r) ℂ) := by
+/-- `(conjAut u)⁻¹` fixes `Y` exactly when `Y` commutes with `u`. -/
+private theorem conjAut_inv_apply_eq_self_iff :
+    (conjAut u)⁻¹ Y = Y ↔ Commute Y (u : Matrix (Fin r) (Fin r) ℂ) := by
+  rw [conjAut_inv_apply]
   constructor
   · intro h
     have := congrArg (fun Z ↦ (u : Matrix (Fin r) (Fin r) ℂ) * Z) h
-    simp only [cj, ← Matrix.mul_assoc, u.property.1.2, Matrix.one_mul] at this
+    simp only [← Matrix.mul_assoc, u.property.1.2, Matrix.one_mul] at this
     exact this
   · intro h
-    rw [cj, Matrix.mul_assoc, h.eq, ← Matrix.mul_assoc, u.property.1.1, Matrix.one_mul]
+    rw [Matrix.mul_assoc, h.eq, ← Matrix.mul_assoc, u.property.1.1, Matrix.one_mul]
 
-/-- `cj a Y = cj b Y` as soon as `Y` pairs to zero, under the trace pairing, with
-`Ad_a M - Ad_b M` for every `M`: `Ad_u` is adjoint to `cj u`. -/
-private theorem cj_eq_cj_of_forall_trace {a b : specialUnitaryGroup (Fin r) ℂ}
+/-- `Ad_u` and its inverse are adjoint for the trace pairing:
+`tr (Y (u M u⁻¹)) = tr (M (u⁻¹ Y u))`. -/
+private theorem trace_mul_conj_eq_trace_mul_conjAut_inv :
+    (Y * ((u : Matrix (Fin r) (Fin r) ℂ) * M * star (u : Matrix (Fin r) (Fin r) ℂ))).trace =
+      (M * (conjAut u)⁻¹ Y).trace := by
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc,
+    ← Matrix.mul_assoc, ← conjAut_inv_apply]
+  exact trace_mul_comm _ _
+
+/-- `(conjAut a)⁻¹ Y = (conjAut b)⁻¹ Y` as soon as `Y` pairs to zero, under the trace pairing,
+with `Ad_a M - Ad_b M` for every `M`. -/
+private theorem conjAut_inv_apply_eq_of_forall_trace {a b : specialUnitaryGroup (Fin r) ℂ}
     {Y : Matrix (Fin r) (Fin r) ℂ}
     (h : ∀ M, (Y * ((a : Matrix (Fin r) (Fin r) ℂ) * M * star (a : Matrix (Fin r) (Fin r) ℂ) -
       (b : Matrix (Fin r) (Fin r) ℂ) * M * star (b : Matrix (Fin r) (Fin r) ℂ))).trace = 0) :
-    cj a Y = cj b Y := by
+    (conjAut a)⁻¹ Y = (conjAut b)⁻¹ Y := by
   refine Matrix.ext_iff_trace_mul_left.mpr fun M ↦ ?_
-  have key (u : specialUnitaryGroup (Fin r) ℂ) :
-      (Y * ((u : Matrix (Fin r) (Fin r) ℂ) * M * star (u : Matrix (Fin r) (Fin r) ℂ))).trace =
-        (M * cj u Y).trace := by
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc,
-      ← Matrix.mul_assoc, cj]
-    exact trace_mul_comm _ _
   have hM := h M
-  rwa [Matrix.mul_sub, trace_sub, sub_eq_zero, key, key] at hM
+  rwa [Matrix.mul_sub, trace_sub, sub_eq_zero, trace_mul_conj_eq_trace_mul_conjAut_inv,
+    trace_mul_conj_eq_trace_mul_conjAut_inv] at hM
 
 end Conj
 
@@ -273,31 +273,29 @@ private theorem commutatorProductLinearization_single_snd
 
 /-- One step of the induction behind
 `TauCeti.forall_trace_mul_commutatorProductLinearization_eq_zero_iff`: if `Y` commutes with `p`,
-`cj (p A) Y = cj (p A B) Y` and `cj (p A B) Y = cj (p ⁅A, B⁆ B) Y`, then `Y` commutes with `A`
-and with `B`. -/
-private theorem commute_of_cj_eq (p A B : specialUnitaryGroup (Fin r) ℂ)
+`Ad_{p A}⁻¹ Y = Ad_{p A B}⁻¹ Y` and `Ad_{p A B}⁻¹ Y = Ad_{p ⁅A, B⁆ B}⁻¹ Y`, then `Y` commutes with
+`A` and with `B`. -/
+private theorem commute_of_conjAut_inv_apply_eq (p A B : specialUnitaryGroup (Fin r) ℂ)
     {Y : Matrix (Fin r) (Fin r) ℂ} (hp : Commute Y (p : Matrix (Fin r) (Fin r) ℂ))
-    (h₁ : cj (p * A) Y = cj (p * A * B) Y) (h₂ : cj (p * A * B) Y = cj (p * ⁅A, B⁆ * B) Y) :
+    (h₁ : (conjAut (p * A))⁻¹ Y = (conjAut (p * A * B))⁻¹ Y)
+    (h₂ : (conjAut (p * A * B))⁻¹ Y = (conjAut (p * ⁅A, B⁆ * B))⁻¹ Y) :
     Commute Y (A : Matrix (Fin r) (Fin r) ℂ) ∧ Commute Y (B : Matrix (Fin r) (Fin r) ℂ) := by
-  rw [← cj_eq_self_iff] at hp
-  simp only [cj_mul, hp] at h₁ h₂
-  -- With `u = cj A Y`, `h₁` says that `B` commutes with `u`.
-  set u := cj A Y with hu
-  have hBu : cj B u = u := h₁.symm
-  -- `h₂` says `u = cj ⁅A, B⁆ Y = cj B⁻¹ (cj A⁻¹ u)`, so `A` commutes with `u` as well.
-  have h₂' : u = cj B⁻¹ (cj A⁻¹ u) := by
-    have := congrArg (cj B⁻¹) h₂
-    rw [cj_inv_cj, cj_inv_cj, commutatorElement_def, cj_mul, cj_mul, cj_mul, ← hu, hBu] at this
-    exact this
-  have hAu' : cj A⁻¹ u = u := by
-    have := congrArg (cj B) h₂'
-    rwa [cj_cj_inv, hBu, eq_comm] at this
-  have hAu : cj A u = u := by
-    conv_lhs => rw [← hAu', cj_cj_inv]
-  -- So `Y = cj A⁻¹ u = u`.
-  have hYu : Y = u := by rw [← hAu', hu, cj_inv_cj]
-  rw [hYu]
-  exact ⟨(cj_eq_self_iff A u).mp hAu, (cj_eq_self_iff B u).mp hBu⟩
+  rw [← conjAut_inv_apply_eq_self_iff] at hp
+  -- Expand the three conjugations in the group of star-algebra automorphisms.
+  have hpA : (conjAut (p * A))⁻¹ = (conjAut A)⁻¹ * (conjAut p)⁻¹ := by
+    rw [map_mul, _root_.mul_inv_rev]
+  have hpAB : (conjAut (p * A * B))⁻¹ = (conjAut B)⁻¹ * (conjAut A)⁻¹ * (conjAut p)⁻¹ := by
+    simp only [map_mul]
+    group
+  have hpc : (conjAut (p * ⁅A, B⁆ * B))⁻¹ =
+      conjAut A * (conjAut B)⁻¹ * (conjAut A)⁻¹ * (conjAut p)⁻¹ := by
+    simp only [commutatorElement_def, map_mul, map_inv]
+    group
+  simp only [hpA, hpAB, hpc, StarAlgEquiv.mul_apply, hp] at h₁ h₂
+  -- `h₁` says that `Ad_B⁻¹` fixes `Ad_A⁻¹ Y`, and then `h₂` says that `Ad_A⁻¹` fixes `Y`.
+  rw [← h₁, ← StarAlgEquiv.mul_apply, mul_inv_cancel, StarAlgEquiv.one_apply] at h₂
+  rw [h₂] at h₁
+  exact ⟨(conjAut_inv_apply_eq_self_iff A Y).mp h₂, (conjAut_inv_apply_eq_self_iff B Y).mp h₁.symm⟩
 
 /-- A matrix pairing to zero with every value of `L_x` commutes with every entry of `x`: testing
 against single slots shows that `Y` commutes with `Aⱼ` and `Bⱼ` as soon as it commutes with the
@@ -309,14 +307,14 @@ private theorem commute_of_forall_trace_mul_commutatorProductLinearization_eq_ze
     Commute Y ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
       Commute Y ((x j).2 : Matrix (Fin r) (Fin r) ℂ) := by
   -- Testing against single slots gives two families of equations.
-  have hfst (j : Fin g) : cj (commutatorPrefix x j * (x j).1) Y =
-      cj (commutatorPrefix x j * (x j).1 * (x j).2) Y :=
-    cj_eq_cj_of_forall_trace fun M ↦ by
+  have hfst (j : Fin g) : (conjAut (commutatorPrefix x j * (x j).1))⁻¹ Y =
+      (conjAut (commutatorPrefix x j * (x j).1 * (x j).2))⁻¹ Y :=
+    conjAut_inv_apply_eq_of_forall_trace fun M ↦ by
       rw [← commutatorProductLinearization_single_fst]
       exact hY _
-  have hsnd (j : Fin g) : cj (commutatorPrefix x j * (x j).1 * (x j).2) Y =
-      cj (commutatorPrefix x j * ⁅(x j).1, (x j).2⁆ * (x j).2) Y :=
-    cj_eq_cj_of_forall_trace fun M ↦ by
+  have hsnd (j : Fin g) : (conjAut (commutatorPrefix x j * (x j).1 * (x j).2))⁻¹ Y =
+      (conjAut (commutatorPrefix x j * ⁅(x j).1, (x j).2⁆ * (x j).2))⁻¹ Y :=
+    conjAut_inv_apply_eq_of_forall_trace fun M ↦ by
       rw [← commutatorPrefix_succ, ← commutatorProductLinearization_single_snd]
       exact hY _
   -- By induction along the prefix products, `Y` commutes with each of them.
@@ -325,15 +323,15 @@ private theorem commute_of_forall_trace_mul_commutatorProductLinearization_eq_ze
     induction j with
     | zero => simp
     | succ j ih =>
-      have hc := commute_of_cj_eq _ _ _ (ih (by omega)) (hfst ⟨j, hj⟩) (hsnd ⟨j, hj⟩)
+      have hc := commute_of_conjAut_inv_apply_eq _ _ _ (ih (by omega)) (hfst ⟨j, hj⟩)
+        (hsnd ⟨j, hj⟩)
       let S := Y.specialUnitaryCentralizer
       have hA : (x ⟨j, hj⟩).1 ∈ S := mem_specialUnitaryCentralizer_iff.mpr hc.1
       have hB : (x ⟨j, hj⟩).2 ∈ S := mem_specialUnitaryCentralizer_iff.mpr hc.2
       rw [commutatorPrefix_succ x ⟨j, hj⟩, ← mem_specialUnitaryCentralizer_iff]
       exact S.mul_mem (mem_specialUnitaryCentralizer_iff.mpr (ih (by omega)))
-        (commutatorElement_def (x ⟨j, hj⟩).1 (x ⟨j, hj⟩).2 ▸
-          S.mul_mem (S.mul_mem (S.mul_mem hA hB) (S.inv_mem hA)) (S.inv_mem hB))
-  exact commute_of_cj_eq _ _ _ (hpre j j.isLt.le) (hfst j) (hsnd j)
+        (S.commutator_le_self (Subgroup.commutator_mem_commutator hA hB))
+  exact commute_of_conjAut_inv_apply_eq _ _ _ (hpre j j.isLt.le) (hfst j) (hsnd j)
 
 /-- A matrix commuting with every entry of `x` pairs to zero with every value of `L_x`: it is fixed
 by every conjugation in the formula for `L_x`, and the four terms then cancel. -/
@@ -350,8 +348,7 @@ private theorem trace_mul_commutatorProductLinearization_eq_zero_of_commute
   have hA (j : Fin g) : (x j).1 ∈ S := mem_specialUnitaryCentralizer_iff.mpr (hY j).1
   have hB (j : Fin g) : (x j).2 ∈ S := mem_specialUnitaryCentralizer_iff.mpr (hY j).2
   have hc (j : Fin g) : ⁅(x j).1, (x j).2⁆ ∈ S :=
-    commutatorElement_def (x j).1 (x j).2 ▸ S.mul_mem (S.mul_mem (S.mul_mem (hA j) (hB j))
-      (S.inv_mem (hA j))) (S.inv_mem (hB j))
+    S.commutator_le_self (Subgroup.commutator_mem_commutator (hA j) (hB j))
   have hpre (j : ℕ) : commutatorPrefix x j ∈ S :=
     S.list_prod_mem fun c hc' ↦ by
       obtain ⟨i, rfl⟩ := List.mem_ofFn.mp (List.mem_of_mem_take hc')
@@ -359,8 +356,9 @@ private theorem trace_mul_commutatorProductLinearization_eq_zero_of_commute
   have hfix {u : specialUnitaryGroup (Fin r) ℂ} (hu : u ∈ S) (M : Matrix (Fin r) (Fin r) ℂ) :
       (Y * ((u : Matrix (Fin r) (Fin r) ℂ) * M * star (u : Matrix (Fin r) (Fin r) ℂ))).trace =
         (Y * M).trace := by
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc,
-      ← Matrix.mul_assoc, ← cj, (cj_eq_self_iff u Y).mpr (mem_specialUnitaryCentralizer_iff.mp hu)]
+    rw [trace_mul_conj_eq_trace_mul_conjAut_inv,
+      (conjAut_inv_apply_eq_self_iff u Y).mpr (mem_specialUnitaryCentralizer_iff.mp hu),
+      trace_mul_comm]
   rw [commutatorProductLinearization_apply, Matrix.mul_sum, trace_sum]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
   have ha := S.mul_mem (hpre j) (hA j)
@@ -528,8 +526,7 @@ theorem commutatorProductLinearizationSpecialUnitary_surjective
   rw [coe_commutatorProductLinearizationSpecialUnitary_apply]
   dsimp only
   have hZ : (Z : Matrix (Fin r) (Fin r) ℂ) ∈ skewAdjoint.submodule ℝ (Matrix (Fin r) (Fin r) ℂ) :=
-    skewAdjoint.mem_iff.mpr (by
-      rw [star_eq_conjTranspose, conjTranspose_coe_specialUnitaryLieAlgebra])
+    skewAdjoint.mem_iff.mpr (star_coe_specialUnitaryLieAlgebra Z)
   rw [commutatorProductLinearization_suPart, hv]
   exact congrArg Subtype.val
     (LinearMap.congr_fun (skewAdjointPart_comp_subtype_skewAdjoint ℝ) ⟨_, hZ⟩)

@@ -130,6 +130,12 @@ theorem conjTranspose_coe_specialUnitaryLieAlgebra (X : specialUnitaryLieAlgebra
     (X : Matrix ι ι ℂ)ᴴ = -X :=
   X.property.1
 
+/-- An element of `𝔰𝔲(n)` is skew-adjoint, in the `star` form of
+`TauCeti.conjTranspose_coe_specialUnitaryLieAlgebra`. -/
+theorem star_coe_specialUnitaryLieAlgebra (X : specialUnitaryLieAlgebra ι) :
+    star (X : Matrix ι ι ℂ) = -X :=
+  X.property.1
+
 @[simp]
 theorem trace_coe_specialUnitaryLieAlgebra (X : specialUnitaryLieAlgebra ι) :
     (X : Matrix ι ι ℂ).trace = 0 :=
@@ -260,9 +266,8 @@ theorem coe_specialUnitaryPart_apply (M : Matrix ι ι ℂ) :
 theorem specialUnitaryPart_apply_coe (X : specialUnitaryLieAlgebra ι) :
     specialUnitaryPart ι X = X := by
   have hS : (skewAdjointPart ℝ (X : Matrix ι ι ℂ) : Matrix ι ι ℂ) = X := by
-    rw [skewAdjointPart_apply_coe, star_eq_conjTranspose,
-      conjTranspose_coe_specialUnitaryLieAlgebra, sub_neg_eq_add, ← two_smul ℝ, smul_smul,
-      invOf_mul_self, one_smul]
+    rw [skewAdjointPart_apply_coe, star_coe_specialUnitaryLieAlgebra, sub_neg_eq_add,
+      ← two_smul ℝ, smul_smul, invOf_mul_self, one_smul]
   refine Subtype.ext ?_
   rw [coe_specialUnitaryPart_apply, hS, trace_coe_specialUnitaryLieAlgebra, zero_div, zero_smul,
     sub_zero]

@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.UnitEigenvector
 import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
@@ -33,7 +34,6 @@ normal form and the change of eigenbasis conjugates one into the other.
 
 ## Main results
 
-* `Matrix.coe_commutatorElement`: the commutator `⁅A, B⁆` in `SU(n)` is the matrix `A B Aᴴ Bᴴ`.
 * `Matrix.coe_commutatorElement_eq_smul_one_iff`: `⁅A, B⁆ = ζ • 1` exactly when `A B = ζ • (B A)`.
 * `Matrix.coe_pow_card_eq_of_coe_commutatorElement_eq_smul_one`: for a solution `(A, B)` in
   `SU(n)`, `A ^ r = B ^ r = (-1) ^ (r + 1) • 1`.
@@ -55,15 +55,6 @@ namespace Matrix
 open scoped commutatorElement
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- A commutator in `SU(n)`, read as a matrix: `⁅A, B⁆ = A B Aᴴ Bᴴ`. -/
-@[simp]
-theorem coe_commutatorElement {α : Type*} [CommRing α] [StarRing α]
-    (A B : specialUnitaryGroup n α) :
-    ((⁅A, B⁆ : specialUnitaryGroup n α) : Matrix n n α) =
-      A * B * star (A : Matrix n n α) * star (B : Matrix n n α) := by
-  rw [commutatorElement_def, ← star_eq_inv, ← star_eq_inv]
-  simp only [Submonoid.coe_mul, specialUnitaryGroup.coe_star]
 
 /-- **The twisted commutator relation.** For special unitary matrices, the group commutator
 `⁅A, B⁆ = A B A⁻¹ B⁻¹` is the scalar matrix `ζ • 1` exactly when `A B = ζ • (B A)`. -/

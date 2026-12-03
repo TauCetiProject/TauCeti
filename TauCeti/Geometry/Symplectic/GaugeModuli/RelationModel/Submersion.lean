@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary.Linearization
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Star
-import TauCeti.Analysis.Matrix.UnitaryGroup.TwistedCommutator
+import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 
 /-!
 # The commutator product is a submersion along the coprime relation set
@@ -259,9 +259,8 @@ theorem range_fderiv_matrixCommutatorProduct_mul
             (x j).2 * ((w j).2 : Matrix (Fin r) (Fin r) ℂ))) =
         (commutatorProductLinearizationSpecialUnitary x w : Matrix (Fin r) (Fin r) ℂ) *
           commutatorProduct r g x := by
-    rw [fderiv_matrixCommutatorProduct_mul x
-        (fun j ↦ by rw [star_eq_conjTranspose, conjTranspose_coe_specialUnitaryLieAlgebra])
-        (fun j ↦ by rw [star_eq_conjTranspose, conjTranspose_coe_specialUnitaryLieAlgebra]),
+    rw [fderiv_matrixCommutatorProduct_mul x (fun j ↦ star_coe_specialUnitaryLieAlgebra _)
+        (fun j ↦ star_coe_specialUnitaryLieAlgebra _),
       coe_commutatorProductLinearizationSpecialUnitary_apply]
   simp only [hval]
   exact (commutatorProductLinearizationSpecialUnitary_surjective hcent).range_comp
