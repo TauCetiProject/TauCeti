@@ -37,7 +37,8 @@ theorem exists_cycleWeight_rootsOfUnity
     exact fun h ↦ ha ((minimalPeriod_eq_one_iff_isFixedPt.mp h.symm).eq)
   have : NeZero d := ⟨hd.ne'⟩
   have := HasEnoughRootsOfUnity.of_dvd k hdiv
-  obtain ⟨U, hU⟩ := exists_rootsOfUnity_isPrimitiveRoot_of_dvd (M := k) hdiv
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot k d
+  obtain ⟨U, hU⟩ := exists_rootsOfUnity_isPrimitiveRoot_of_dvd hdiv hζ
   have hUne : U ≠ 1 := fun h ↦ hU.ne_one hone (by simp [h])
   let e := p.cycleIterateEquiv a hd
   let j (x : {x : α // p.SameCycle a x}) := (e.symm x).val
