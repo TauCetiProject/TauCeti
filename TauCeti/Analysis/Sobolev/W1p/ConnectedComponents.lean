@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.Connected.Clopen
 public import TauCeti.Topology.LocallyConstant.ConnectedComponents
@@ -15,6 +16,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ConnectedComponents
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
+import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.MeasureTheory.Function.LocallyAEConst
 import TauCeti.Topology.Connected.Basic
@@ -42,6 +44,12 @@ On a preconnected `Ω` of finite measure the kernel consists of the constants, a
 as soon as `Ω` is not preconnected: a splitting into two disjoint nonempty open pieces gives a
 nonzero function, constant on each piece, of mean zero.
 
+With zero boundary values no condition on `Ω` is needed: for `p < ∞` in dimension at least one,
+the only `u ∈ W^{1,p}_0(Ω)` with vanishing weak gradient is `0`, on every open set `Ω`
+(`TauCeti.W1p0.eq_zero_of_gradient_eq_zero`). Its extension by zero to the whole space has
+vanishing gradient, so it is almost everywhere constant on the connected whole space, and the only
+constant in `Lᵖ` of a space of infinite measure is `0`.
+
 ## Main declarations
 
 * `TauCeti.W1p.ofIsLocallyConstant`: the Sobolev function of an `Lᵖ` function that is locally
@@ -61,6 +69,8 @@ nonzero function, constant on each piece, of mean zero.
 * `TauCeti.W1p.exists_ne_zero_and_gradient_eq_zero_and_setIntegral_eq_zero`: on an open set of
   finite measure that is not preconnected, some nonzero Sobolev function with vanishing weak
   gradient has mean zero.
+* `TauCeti.W1p0.eq_zero_of_gradient_eq_zero`: on any open set, an element of `W^{1,p}_0(Ω)` with
+  vanishing weak gradient is zero, for `p < ∞`.
 -/
 
 public section
@@ -337,5 +347,46 @@ theorem W1p.finrank_ker_gradientL_of_isLipschitzDomain [MeasurableSpace E] [Fini
   have := isFiniteMeasure_restrict.2 (hb.measure_lt_top (μ := mu)).ne
   have := hΩ.finite_connectedComponents_of_isBounded hb
   exact W1p.finrank_ker_gradientL
+
+
+section ZeroBoundaryValues
+
+variable [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E}
+  [mu.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **An element of `W^{1,p}_0(Ω)` with vanishing weak gradient is zero.** This holds for
+`p < ∞`, in dimension at least one, on any open set `Ω`, with no finiteness or regularity
+assumption on `Ω`; unlike `TauCeti.W1p0.eq_zero_of_eLpNorm_gradient_eq_zero`, it needs no
+Poincaré inequality. In dimension zero the conclusion fails: the space is a point, every function
+has vanishing gradient, and the constant `1` lies in `W^{1,p}_0`. -/
+theorem W1p0.eq_zero_of_gradient_eq_zero [Nontrivial E] (hp : p ≠ ∞) {u : W1p0 mu Omega p}
+    (hu : W1p.gradient (u : W1p mu Omega p) = 0) : u = 0 := by
+  set U : W1p mu ⊤ p := (W1p0.extendByZeroL le_top u : W1p mu ⊤ p) with hUdef
+  have hU : W1p.gradient U = 0 := by
+    rw [hUdef, W1p0.gradient_extendByZeroL, hu, map_zero]
+  -- The extension agrees almost everywhere with a function `g` that is locally constant on the
+  -- connected whole space, hence constant.
+  obtain ⟨g, hg, hUg⟩ := W1p.exists_isLocallyConstant_ae_eq_of_gradient_eq_zero hU
+  have hg' : IsLocallyConstant g := hg.comp_continuous (Homeomorph.Set.univ E).symm.continuous
+  have hmem : MemLp (fun _ : E => g 0) p mu := by
+    have h := (Lp.memLp (W1p.value U)).ae_eq hUg
+    rw [Opens.coe_top, Measure.restrict_univ] at h
+    exact h.congr_norm aestronglyMeasurable_const (by
+      filter_upwards with x
+      rw [hg'.apply_eq_of_preconnectedSpace x 0])
+  -- A nonzero constant is not in `Lᵖ` of the whole space, which has infinite measure.
+  have hg0 : g 0 = 0 := by
+    refine ((memLp_const_iff (zero_lt_one.trans_le Fact.out).ne' hp).1 hmem).resolve_right ?_
+    rw [measure_univ_of_isAddLeftInvariant]
+    exact lt_irrefl _
+  have hU0 : U = 0 := by
+    refine W1p.ext_value (Lp.ext ?_)
+    filter_upwards [hUg, Lp.coeFn_zero ℝ p (mu.restrict (⊤ : Opens E))] with x hx h0
+    rw [W1p.value_zero, h0, hx, hg'.apply_eq_of_preconnectedSpace x 0, hg0, Pi.zero_apply]
+  -- Restricting the extension back to `Ω` recovers `u`.
+  ext1
+  rw [← W1p0.restrictL_extendByZeroL le_top u, ← hUdef, hU0, map_zero, ZeroMemClass.coe_zero]
+
+end ZeroBoundaryValues
 
 end TauCeti
