@@ -47,15 +47,20 @@ angular velocity profile `ρ_W(s) = ½ ∫₀¹ W(s t) dt`, whose circulation fu
 * `Orientation.convolution_biotSavartKernel_apply_eq_setIntegral_closedBall_smul`: the formula
   above, for any radial `ω` whose Biot–Savart integral converges at `x`.
 * `Orientation.areaForm_convolution_biotSavartKernel`,
-  `Orientation.areaForm_convolution_biotSavartKernel_nonneg`: the angular velocity of the circle
-  through `x` is `(1 / (2π ‖x‖²)) ∫_{‖y‖ ≤ ‖x‖} ω`, so the flow of a nonnegative radial vorticity
-  is counterclockwise.
+  `Orientation.areaForm_convolution_biotSavartKernel_nonneg`: for a radial `ω` whose Biot–Savart
+  integral converges at `x`, the angular velocity of the circle through `x` is
+  `(1 / (2π ‖x‖²)) ∫_{‖y‖ ≤ ‖x‖} ω`, so the flow of a nonnegative radial vorticity is
+  counterclockwise at every such point.
 * `Complex.intervalIntegral_biotSavartKernel_sub_circleMap_of_abs_lt_norm`,
   `Complex.intervalIntegral_biotSavartKernel_sub_circleMap_of_norm_lt_abs`: the planar shell
   theorem. A uniform vortex ring induces the velocity of its circulation placed at its centre
   outside it, and no velocity inside it.
 * `Orientation.lambOseenVelocity_eq_convolution_biotSavartKernel`: for `ω = Γ K_τ` the velocity is
   the Lamb–Oseen velocity.
+
+The remaining results assume, like `Orientation.convolution_biotSavartKernel_eq_circularFlow`, a
+`C¹` profile `W` with `ω = W(‖·‖²)` bounded and integrable:
+
 * `Orientation.trace_fderiv_convolution_biotSavartKernel`,
   `Orientation.fderiv_convolution_biotSavartKernel_apply_self_add_gradient_circularPressure`:
   `ω ⋆ K` with the circular pressure is a stationary solution of the Euler equations.
@@ -451,9 +456,10 @@ theorem convolution_biotSavartKernel_apply_eq_setIntegral_closedBall_smul
   exact Complex.integral_smul_biotSavartKernel_sub_of_radial
     (fun z w h ↦ hω _ _ (by simpa using h)) hint hball
 
-/-- The Biot–Savart velocity of a radial vorticity is a circular flow, of angular velocity
-`(1 / (2π ‖x‖²)) ∫_{‖y‖ ≤ ‖x‖} ω` about the origin: its area form with the position `x` is the
-circulation inside the circle through `x`, divided by `2π`. -/
+/-- At every point `x` where the Biot–Savart integral of a radial vorticity `ω` converges, its
+velocity turns the circle through `x` at the angular velocity `(1 / (2π ‖x‖²)) ∫_{‖y‖ ≤ ‖x‖} ω`
+about the origin: its area form with the position `x` is the circulation inside the circle through
+`x`, divided by `2π`. -/
 theorem areaForm_convolution_biotSavartKernel (hω : ∀ y z : E, ‖y‖ = ‖z‖ → ω y = ω z)
     (hx : ConvolutionExistsAt ω o.biotSavartKernel x (lsmul ℝ ℝ)) :
     o.areaForm x ((ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) =
