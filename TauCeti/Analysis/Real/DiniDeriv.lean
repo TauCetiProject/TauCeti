@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Topology.Bases
 
 /-!
 # Dini derivatives of real functions
@@ -16,6 +17,10 @@ The four one-sided Dini derivatives are the `limsup` and `liminf` of the
 The one-sided characterizations `hasDerivWithinAt_Ioi_iff_dini` and
 `hasDerivWithinAt_Iio_iff_dini` combine to give `hasDerivAt_iff_dini`:
 the ordinary derivative exists with value `d` exactly when all four Dini derivatives agree at `d`.
+Young’s theorems `countable_setOf_upperRightDini_lt_lowerLeftDini` and
+`countable_setOf_upperLeftDini_lt_lowerRightDini` bound the exceptional sets where the upper
+derivative from one side is strictly below the lower derivative from the other, including when one
+or both derivatives are infinite.
 
 The four definitions adapt the Dini derivatives in `CKMA/Analysis/Real/Dini/Basic.lean` from
 [lean-CKMA](https://github.com/bjbraams/lean-CKMA) (commit `f4bd822`, Apache 2.0).
@@ -28,6 +33,8 @@ these definitions use `slope` with the second point approaching `x` from that si
   §17, (17.1)–(17.2).
 - A. M. Bruckner, *Differentiation of Real Functions*, 2nd ed., CRM Monograph Series 5,
   American Mathematical Society, 1994, Chapter IV, Theorem 1.1.
+- B. S. Thomson, *Real Functions*, Lecture Notes in Mathematics 1170, Springer, 1985,
+  §59, p. 143.
 -/
 
 public section
@@ -120,5 +127,44 @@ theorem hasDerivAt_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
         hasDerivWithinAt_iff_tendsto_slope' self_notMem_Iio, and_comm]
     _ ↔ _ := by
       simp only [hasDerivWithinAt_Ioi_iff_dini, hasDerivWithinAt_Iio_iff_dini, and_assoc]
+
+/-- Young’s countability theorem: the upper right Dini derivative is strictly below the
+lower left Dini derivative at only countably many points (Thomson, §59). -/
+theorem countable_setOf_upperRightDini_lt_lowerLeftDini (f : ℝ → ℝ) :
+    {x | upperRightDini f x < lowerLeftDini f x}.Countable := by
+  let tilt (q : ℚ) (x : ℝ) := f x - (q : ℝ) * x
+  have hcount (q : ℚ) : {x | ∀ᶠ y in 𝓝[≠] x, tilt q y < tilt q x}.Countable := by
+    have hAsymm : Std.Asymm (fun y x ↦ tilt q y < tilt q x) := ⟨fun _ _ h ↦ lt_asymm h⟩
+    exact hAsymm.countable_setOf_eventually_nhdsNE
+  refine (countable_iUnion hcount).mono ?_
+  intro x hx
+  obtain ⟨q, hqR, hqL⟩ := EReal.exists_rat_btwn_of_lt hx
+  have hR : ∀ᶠ y in 𝓝[>] x, (slope f x y : EReal) < (q : ℝ) :=
+    eventually_lt_of_limsup_lt (by rwa [← upperRightDini_def])
+  have hL : ∀ᶠ y in 𝓝[<] x, ((q : ℝ) : EReal) < slope f x y :=
+    eventually_lt_of_lt_liminf (by rwa [← lowerLeftDini_def])
+  have htilt (y : ℝ) (hmul : (y - x) * slope f x y < (y - x) * (q : ℝ)) : tilt q y < tilt q x := by
+    have hs : (y - x) * slope f x y = f y - f x := sub_smul_slope f x y
+    dsimp only [tilt]
+    linarith [mul_sub (q : ℝ) y x]
+  have hmaxR : ∀ᶠ y in 𝓝[>] x, tilt q y < tilt q x := by
+    filter_upwards [hR, self_mem_nhdsWithin (a := x) (s := Ioi x)] with y hxy hy
+    have hmul := mul_lt_mul_of_pos_left (EReal.coe_lt_coe_iff.mp hxy) (sub_pos.mpr hy)
+    exact htilt y hmul
+  have hmaxL : ∀ᶠ y in 𝓝[<] x, tilt q y < tilt q x := by
+    filter_upwards [hL, self_mem_nhdsWithin (a := x) (s := Iio x)] with y hxy hy
+    have hmul := mul_lt_mul_of_neg_left (EReal.coe_lt_coe_iff.mp hxy) (sub_neg.mpr hy)
+    exact htilt y hmul
+  have hmax : ∀ᶠ y in 𝓝[≠] x, tilt q y < tilt q x :=
+    nhdsLT_sup_nhdsGT x ▸ eventually_sup.mpr ⟨hmaxL, hmaxR⟩
+  exact mem_iUnion.mpr ⟨q, hmax⟩
+
+/-- The companion to Young’s countability theorem: the upper left Dini derivative is strictly
+below the lower right Dini derivative at only countably many points (Thomson, §59). -/
+theorem countable_setOf_upperLeftDini_lt_lowerRightDini (f : ℝ → ℝ) :
+    {x | upperLeftDini f x < lowerRightDini f x}.Countable := by
+  simpa only [upperRightDini_def, lowerLeftDini_def, upperLeftDini_def, lowerRightDini_def,
+    slope_neg_fun, Pi.neg_apply, EReal.coe_neg, ← Pi.neg_def, EReal.limsup_neg, EReal.liminf_neg,
+    EReal.neg_lt_neg_iff] using countable_setOf_upperRightDini_lt_lowerLeftDini (-f)
 
 end TauCeti.Real
