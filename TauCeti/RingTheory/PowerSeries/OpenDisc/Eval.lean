@@ -33,9 +33,6 @@ value at `b` is bounded by a constant multiple of the Gauss norm at `r`
 
 ## Main results
 
-* `PowerSeries.OnOpenDisc.radius_ofScalars`: the native scalar formal multilinear series has
-  radius at least the radius of the open disc, and `PowerSeries.evalAt_eq_ofScalarsSum` identifies
-  its sum with evaluation.
 * `PowerSeries.OnOpenDisc.hasSum_evalAt`: the series `∑ aₙ • bⁿ` converges to `f(b)`.
 * `PowerSeries.OnOpenDisc.evalAt_add`, `PowerSeries.OnOpenDisc.evalAt_smul`,
   `PowerSeries.OnOpenDisc.evalAt_sum` and `PowerSeries.OnOpenDisc.evalAt_mul`: evaluation
@@ -57,25 +54,6 @@ value at `b` is bounded by a constant multiple of the Gauss norm at `r`
 public section
 
 namespace PowerSeries
-
-open scoped ENNReal
-
-/-- If `f` lies on the open disc of radius `R₀`, the scalar formal multilinear series
-built from its coefficients in any normed algebra has radius at least `R₀`. -/
-theorem OnOpenDisc.radius_ofScalars {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [NormedRing E] [NormedAlgebra 𝕜 E] {R₀ : ℝ} {f : 𝕜⟦X⟧} (hf : f.OnOpenDisc R₀) :
-    ENNReal.ofReal R₀ ≤ (FormalMultilinearSeries.ofScalars E fun n ↦ coeff n f).radius := by
-  refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
-  have hrR : (r : ℝ) < R₀ := by
-    rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff'] at hr
-    exact hr.1
-  have h : Summable fun n ↦ ‖coeff n f‖ * (r : ℝ) ^ n :=
-    hf.summable_norm_coeff_mul_pow (by rwa [abs_of_nonneg r.coe_nonneg])
-  apply FormalMultilinearSeries.le_radius_of_summable
-  rw [← summable_nat_add_iff 1]
-  refine ((summable_nat_add_iff 1).2 h).of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ ?_
-  exact mul_le_mul_of_nonneg_right
-    (FormalMultilinearSeries.ofScalars_norm_le E _ _ (Nat.succ_pos n)) (by positivity)
 
 section SMulZeroClass
 

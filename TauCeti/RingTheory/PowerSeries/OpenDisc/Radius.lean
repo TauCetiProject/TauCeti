@@ -29,6 +29,8 @@ agree on that whole disc.
 
 * `PowerSeries.onOpenDisc_iff_ofReal_le_radius`: `f` lies on the open disc of radius `R₀` exactly
   when `R₀ ≤ radius f`.
+  Composing with `PowerSeries.radius_le_radius_ofScalars` also bounds the radius of the scalar
+  formal multilinear series from below by the open-disc radius.
 * `PowerSeries.exists_onOpenDisc_of_ofReal_lt_radius` and
   `PowerSeries.exists_onOpenDisc_of_le_radius`: below the radius, a point lies in some open disc of
   real radius on which the series (or two series) lie.
