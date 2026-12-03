@@ -149,15 +149,17 @@ private lemma isHeunSolutionOn_mul {a q α β γ δ q₁ α₁ β₁ γ₁ δ₁
 
 /-- **The F-homotopic transformation at `0`** (DLMF §31.2(v); Ronveaux, Part A, (2.2.5)): if `w`
 solves Heun's equation with `(a, q + (aδ + ε)(1 - γ); α + 1 - γ, β + 1 - γ, 2 - γ, δ)` on an open
-set `U` avoiding `0`, `1`, `a` and contained in the slit plane, then `z^{1-γ} w(z)` solves it with
+set `U` avoiding `1`, `a` and contained in the slit plane, then `z^{1-γ} w(z)` solves it with
 `(a, q; α, β, γ, δ)` on `U`. The fifth exponent parameter `ε` is the same for both. -/
 theorem heun_fHomotopic_zero {a q α β γ δ : ℂ} {U : Set ℂ} (hU : IsOpen U)
-    (hUs : ∀ z ∈ U, z ≠ 0 ∧ z ≠ 1 ∧ z ≠ a) (hU' : ∀ z ∈ U, z ∈ slitPlane) {w : ℂ → ℂ}
+    (hUs : ∀ z ∈ U, z ≠ 1 ∧ z ≠ a) (hU' : ∀ z ∈ U, z ∈ slitPlane) {w : ℂ → ℂ}
     (hw : IsHeunSolutionOn a (q + (a * δ + heunEps α β γ δ) * (1 - γ)) (α + 1 - γ) (β + 1 - γ)
       (2 - γ) δ w U) :
     IsHeunSolutionOn a q α β γ δ (fun z => z ^ (1 - γ) * w z) U := by
-  refine isHeunSolutionOn_mul (c := 0) (s := 1 - γ) hU hUs (fun z hz ↦ ?_)
-    (fun z h0 h1 ha ↦ ?_) (fun z h0 h1 ha ↦ ?_) (fun z hz ↦ by simpa using (hUs z hz).1) hw
+  refine isHeunSolutionOn_mul (c := 0) (s := 1 - γ) hU
+    (fun z hz ↦ ⟨slitPlane_ne_zero (hU' z hz), hUs z hz⟩) (fun z hz ↦ ?_)
+    (fun z h0 h1 ha ↦ ?_) (fun z h0 h1 ha ↦ ?_)
+    (fun z hz ↦ by simpa using slitPlane_ne_zero (hU' z hz)) hw
   · simpa using hasDerivAt_sub_cpow (c := 0) (s := 1 - γ) (by simpa using hU' z hz)
   all_goals
     have h1' : z - 1 ≠ 0 := sub_ne_zero.2 h1
@@ -168,15 +170,16 @@ theorem heun_fHomotopic_zero {a q α β γ δ : ℂ} {U : Set ℂ} (hU : IsOpen 
 
 /-- **The F-homotopic transformation at `1`** (DLMF §31.2(v); Ronveaux, Part A, (2.2.5)): if `w`
 solves Heun's equation with `(a, q + aγ(1 - δ); α + 1 - δ, β + 1 - δ, γ, 2 - δ)` on an open set `U`
-avoiding `0`, `1`, `a` on which `z - 1` lies in the slit plane, then `(z - 1)^{1-δ} w(z)` solves it
+avoiding `0`, `a` on which `z - 1` lies in the slit plane, then `(z - 1)^{1-δ} w(z)` solves it
 with `(a, q; α, β, γ, δ)` on `U`. -/
 theorem heun_fHomotopic_one {a q α β γ δ : ℂ} {U : Set ℂ} (hU : IsOpen U)
-    (hUs : ∀ z ∈ U, z ≠ 0 ∧ z ≠ 1 ∧ z ≠ a) (hU' : ∀ z ∈ U, z - 1 ∈ slitPlane) {w : ℂ → ℂ}
+    (hUs : ∀ z ∈ U, z ≠ 0 ∧ z ≠ a) (hU' : ∀ z ∈ U, z - 1 ∈ slitPlane) {w : ℂ → ℂ}
     (hw : IsHeunSolutionOn a (q + a * γ * (1 - δ)) (α + 1 - δ) (β + 1 - δ) γ (2 - δ) w U) :
     IsHeunSolutionOn a q α β γ δ (fun z => (z - 1) ^ (1 - δ) * w z) U := by
-  refine isHeunSolutionOn_mul (c := 1) (s := 1 - δ) hU hUs
+  refine isHeunSolutionOn_mul (c := 1) (s := 1 - δ) hU
+    (fun z hz ↦ ⟨(hUs z hz).1, sub_ne_zero.1 (slitPlane_ne_zero (hU' z hz)), (hUs z hz).2⟩)
     (fun z hz ↦ hasDerivAt_sub_cpow (hU' z hz)) (fun z h0 h1 ha ↦ ?_) (fun z h0 h1 ha ↦ ?_)
-    (fun z hz ↦ sub_ne_zero.2 (hUs z hz).2.1) hw
+    (fun z hz ↦ slitPlane_ne_zero (hU' z hz)) hw
   all_goals
     have h1' : z - 1 ≠ 0 := sub_ne_zero.2 h1
     have ha' : z - a ≠ 0 := sub_ne_zero.2 ha
@@ -186,16 +189,17 @@ theorem heun_fHomotopic_one {a q α β γ δ : ℂ} {U : Set ℂ} (hU : IsOpen U
 
 /-- **The F-homotopic transformation at `a`** (DLMF §31.2(v); Ronveaux, Part A, (2.2.5)): if `w`
 solves Heun's equation with `(a, q + γ(1 - ε); α + 1 - ε, β + 1 - ε, γ, δ)`, whose fifth exponent
-parameter is `2 - ε`, on an open set `U` avoiding `0`, `1`, `a` on which `z - a` lies in the slit
+parameter is `2 - ε`, on an open set `U` avoiding `0`, `1` on which `z - a` lies in the slit
 plane, then `(z - a)^{1-ε} w(z)` solves it with `(a, q; α, β, γ, δ)` on `U`. -/
 theorem heun_fHomotopic_a {a q α β γ δ : ℂ} {U : Set ℂ} (hU : IsOpen U)
-    (hUs : ∀ z ∈ U, z ≠ 0 ∧ z ≠ 1 ∧ z ≠ a) (hU' : ∀ z ∈ U, z - a ∈ slitPlane) {w : ℂ → ℂ}
+    (hUs : ∀ z ∈ U, z ≠ 0 ∧ z ≠ 1) (hU' : ∀ z ∈ U, z - a ∈ slitPlane) {w : ℂ → ℂ}
     (hw : IsHeunSolutionOn a (q + γ * (1 - heunEps α β γ δ)) (α + 1 - heunEps α β γ δ)
       (β + 1 - heunEps α β γ δ) γ δ w U) :
     IsHeunSolutionOn a q α β γ δ (fun z => (z - a) ^ (1 - heunEps α β γ δ) * w z) U := by
-  refine isHeunSolutionOn_mul (c := a) (s := 1 - heunEps α β γ δ) hU hUs
+  refine isHeunSolutionOn_mul (c := a) (s := 1 - heunEps α β γ δ) hU
+    (fun z hz ↦ ⟨(hUs z hz).1, (hUs z hz).2, sub_ne_zero.1 (slitPlane_ne_zero (hU' z hz))⟩)
     (fun z hz ↦ hasDerivAt_sub_cpow (hU' z hz)) (fun z h0 h1 ha ↦ ?_) (fun z h0 h1 ha ↦ ?_)
-    (fun z hz ↦ sub_ne_zero.2 (hUs z hz).2.2) hw
+    (fun z hz ↦ slitPlane_ne_zero (hU' z hz)) hw
   all_goals
     have h1' : z - 1 ≠ 0 := sub_ne_zero.2 h1
     have ha' : z - a ≠ 0 := sub_ne_zero.2 ha
