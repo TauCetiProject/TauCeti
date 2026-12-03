@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Manifold
 import Mathlib.Analysis.InnerProductSpace.TwoDim
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Complex.Chart
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
@@ -46,13 +45,15 @@ functions on `M`.
   each point times the area form `(v, w) ↦ Im (conj v * w)` of its tangent space, and in every
   holomorphic chart `e` it is `R_K^e ds ∧ dt`
   (`TauCeti.SmoothTwoForm.hamiltonianCurvatureForm_mfderiv_symm_apply`).
-* **The equation is independent of the chart.** A map `u : S → M` solves the Floer equation for
-  domain-dependent almost complex structures `J(z, x)` at `z` in the chart `e`
-  (`TauCeti.SmoothTwoForm.IsFloerAtInChart`) exactly when it solves it in any other holomorphic
-  chart at `z` (`TauCeti.SmoothTwoForm.isFloerAtInChart_iff`). This is the naturality of the
-  perturbed derivative under the holomorphic change of coordinates `τ`. So the Floer equation on
-  `S` (`TauCeti.SmoothTwoForm.IsFloerAt`), the equation in the preferred chart, may be read in
-  any holomorphic chart (`TauCeti.SmoothTwoForm.isFloerAt_iff_isFloerAtInChart`).
+* **The equation is independent of the chart.** A map `u : S → M` differentiable at `z`, for a
+  perturbation `K z` differentiable at `u z`, solves the Floer equation for domain-dependent almost
+  complex structures `J(z, x)` at `z` in the chart `e` (`TauCeti.SmoothTwoForm.IsFloerAtInChart`)
+  exactly when it solves it in any other holomorphic chart at `z`
+  (`TauCeti.SmoothTwoForm.isFloerAtInChart_iff_isFloerAtInChart`). This is the naturality of the
+  perturbed derivative under the holomorphic change of coordinates `τ`. So, under the same
+  differentiability conditions, the Floer equation on `S` (`TauCeti.SmoothTwoForm.IsFloerAt`), the
+  equation in the preferred chart, may be read in any holomorphic chart
+  (`TauCeti.SmoothTwoForm.isFloerAt_iff_isFloerAtInChart`).
 
 The coordinate-change laws on `ℂ` that these globalize are
 `TauCeti.SmoothTwoForm.hamiltonianCurvature_perturbationPullback` and
@@ -73,7 +74,7 @@ noncomputable section
 
 open Filter Function Set Topology
 open scoped Manifold
-open TauCeti.Complex (realChart realChart_apply)
+open TauCeti.Complex (realChart)
 
 namespace TauCeti
 
@@ -106,22 +107,10 @@ theorem perturbationInChart_apply_eq_apply_deriv_mul (he : e ∈ IsManifold.maxi
     perturbationInChart K e ζ x v =
       perturbationInChart K e' (e.symm.trans e' ζ) x (deriv (e.symm.trans e') ζ * v) := by
   have hζ' : ζ ∈ e.target ∧ e.symm ζ ∈ e'.source := by simpa using hζ
-  have hτζ : e.symm.trans e' ζ ∈ e'.target := by simpa using e'.map_source hζ'.2
-  have hτ : HasDerivAt (e.symm.trans e') (deriv (e.symm.trans e') ζ) ζ :=
-    hasDerivAt_symm_trans he he' hζ
-  -- The inverse of `e` is the inverse of `e'` after the transition, so by the chain rule its
-  -- differential is that of `e'⁻¹` after multiplication by `τ'(ζ)`.
-  have hd : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm ζ v =
-      mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e'.symm (e.symm.trans e' ζ) (fderiv ℝ (e.symm.trans e') ζ v) :=
-    DFunLike.congr_fun (e.mfderiv_symm_eq_mfderiv_symm_comp_fderiv_symm_trans hζ
-      (mdifferentiableAt_symm_of_mem_maximalAtlas
-        (IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero he') hτζ)
-      (hτ.differentiableAt.restrictScalars ℝ)) v
-  have hτv : fderiv ℝ (e.symm.trans e') ζ v = deriv (e.symm.trans e') ζ * v := by
-    rw [(hτ.hasFDerivAt.restrictScalars ℝ).fderiv]
-    simp [mul_comm]
   have hx : e.symm ζ = e'.symm (e.symm.trans e' ζ) := by simp [e'.left_inv hζ'.2]
-  rw [perturbationInChart_apply, perturbationInChart_apply, hd, hτv, ← hx]
+  rw [perturbationInChart_apply, perturbationInChart_apply,
+    mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul he he' hζ, ← hx]
+  rfl
 
 /-- The components of the perturbation read in `e`, in the real coordinates `ℝ × ℝ` of `ℂ`, are
 the pullbacks along the transition `τ = e' ∘ e⁻¹` of the components of the perturbation read in
@@ -299,7 +288,7 @@ theorem hamiltonianCurvatureForm_mfderiv_symm_apply [IsManifold 𝓘(ℂ) 1 S]
   have hR := ω.hamiltonianCurvatureInChart_eq_normSq_mul hc he hcz (K := K)
     (by rw [hσz]; exact hK)
   rw [hσz, OpenPartialHomeomorph.coe_trans] at hR
-  have hinv := deriv_comp_symm_mul_deriv_comp_symm he hc hz (mem_chart_source ℂ z)
+  have hinv := deriv_comp_symm_mul_deriv_comp_symm_eq_one he hc hz (mem_chart_source ℂ z)
   rw [mfderiv_symm_apply_eq_deriv_chartAt_comp_symm_mul he hz a,
     mfderiv_symm_apply_eq_deriv_chartAt_comp_symm_mul he hz b, hamiltonianCurvatureForm_apply, hR]
   set σ' := deriv (e ∘ c.symm) (c z)
@@ -344,44 +333,7 @@ theorem isFloerAtInChart_def (ω : SmoothTwoForm I M) (K : S → M → ℂ →L[
 
 variable {J : S → (x : M) → AlmostComplexStructure (TangentSpace I x)} {u : S → M}
 
-omit [IsManifold I (⊤ : ℕ∞) M] in
-/-- The coordinate expression in real coordinates of a map `u` differentiable at `z`, read in a
-holomorphic chart `e` at `z`, is differentiable at the coordinates of `z`. -/
-private theorem mdifferentiableAt_comp_symm_comp_symm (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 S)
-    (hz : z ∈ e.source) (hu : MDifferentiableAt 𝓘(ℝ, ℂ) I u z) :
-    MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u ∘ e.symm ∘ Complex.equivRealProdCLM.symm)
-      (Complex.equivRealProdCLM (e z)) := by
-  have hez : Complex.equivRealProdCLM.symm (Complex.equivRealProdCLM (e z)) = e z :=
-    Complex.equivRealProdCLM.symm_apply_apply (e z)
-  have hs : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm
-      (Complex.equivRealProdCLM.symm (Complex.equivRealProdCLM (e z))) := by
-    rw [hez]
-    exact mdifferentiableAt_symm_of_mem_maximalAtlas
-      (IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero he)
-      (e.map_source hz)
-  have hu' : MDifferentiableAt 𝓘(ℝ, ℂ) I u
-      (e.symm (Complex.equivRealProdCLM.symm (Complex.equivRealProdCLM (e z)))) := by
-    rwa [hez, e.left_inv hz]
-  exact hu'.comp (f := e.symm ∘ Complex.equivRealProdCLM.symm) _ (hs.comp _
-    Complex.equivRealProdCLM.symm.differentiableAt.mdifferentiableAt)
-
-omit [ChartedSpace ℂ S] in
-/-- Near every point of the source of the transition `τ = e' ∘ e⁻¹`, the coordinate expression in
-real coordinates of a map read in `e` is its coordinate expression read in `e'` after `τ`. -/
-private theorem comp_symm_comp_symm_eventuallyEq {X : Type*} (u : S → X) {w : ℝ × ℝ}
-    (hw : Complex.equivRealProdCLM.symm w ∈ (e.symm.trans e').source) :
-    (u ∘ e.symm ∘ Complex.equivRealProdCLM.symm) =ᶠ[𝓝 w]
-      (u ∘ e'.symm ∘ Complex.equivRealProdCLM.symm) ∘ realChart (e.symm.trans e') := by
-  have hopen : (Complex.equivRealProdCLM.symm ⁻¹' (e.symm.trans e').source) ∈ 𝓝 w :=
-    ((e.symm.trans e').open_source.preimage Complex.equivRealProdCLM.symm.continuous).mem_nhds hw
-  filter_upwards [hopen] with v hv
-  have hv' : Complex.equivRealProdCLM.symm v ∈ e.target ∧
-      e.symm (Complex.equivRealProdCLM.symm v) ∈ e'.source := by simpa using hv
-  simp only [Function.comp_apply, realChart_apply, ContinuousLinearEquiv.symm_apply_apply,
-    OpenPartialHomeomorph.coe_trans]
-  rw [e'.left_inv hv'.2]
-
-/-- One direction of `TauCeti.SmoothTwoForm.isFloerAtInChart_iff`. -/
+/-- One direction of `TauCeti.SmoothTwoForm.isFloerAtInChart_iff_isFloerAtInChart`. -/
 private theorem IsFloerAtInChart.of_isFloerAtInChart (ω : SmoothTwoForm I M)
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 S) (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 S)
     (hz : z ∈ e.source) (hz' : z ∈ e'.source) (hu : MDifferentiableAt 𝓘(ℝ, ℂ) I u z)
@@ -392,14 +344,11 @@ private theorem IsFloerAtInChart.of_isFloerAtInChart (ω : SmoothTwoForm I M)
   have hez : e.symm (e z) = z := e.left_inv hz
   have hwζ : Complex.equivRealProdCLM.symm w = e z :=
     Complex.equivRealProdCLM.symm_apply_apply (e z)
-  have hw : Complex.equivRealProdCLM.symm w ∈ τ.source := by
-    rw [hwζ, OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source]
-    refine ⟨e.map_source hz, ?_⟩
-    rw [Set.mem_preimage, hez]
-    exact hz'
+  have hζ : e z ∈ τ.source := e.toPartialEquiv.mem_symm_trans_source hz hz'
+  have hw : Complex.equivRealProdCLM.symm w ∈ τ.source := by rwa [hwζ]
   have hτ : HasDerivAt τ (deriv τ (e z)) (Complex.equivRealProdCLM.symm w) := by
     rw [hwζ]
-    exact hasDerivAt_symm_trans he he' (hwζ ▸ hw)
+    exact hasDerivAt_symm_trans he he' hζ
   have hφw : realChart τ w = Complex.equivRealProdCLM (e' z) := by
     rw [TauCeti.Complex.realChart_equivRealProdCLM]
     simp [τ, hez]
@@ -409,7 +358,7 @@ private theorem IsFloerAtInChart.of_isFloerAtInChart (ω : SmoothTwoForm I M)
   have hu' : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u ∘ e'.symm ∘ Complex.equivRealProdCLM.symm)
       (realChart τ w) := by
     rw [hφw]
-    exact mdifferentiableAt_comp_symm_comp_symm he' hz' hu
+    exact mdifferentiableAt_comp_symm_comp_equivRealProdCLM_symm he' hz' hu
   have hKv : ∀ v : ℂ, MDifferentiableAt I 𝓘(ℝ)
       (fun y ↦ perturbationInChart K e' (Complex.equivRealProdCLM.symm (realChart τ w)) y v)
       ((u ∘ e'.symm ∘ Complex.equivRealProdCLM.symm) (realChart τ w)) := fun v ↦ by
@@ -427,14 +376,15 @@ private theorem IsFloerAtInChart.of_isFloerAtInChart (ω : SmoothTwoForm I M)
     (isComplexLinearMap_fderiv_realChart hτ) h'
   obtain ⟨hs, ht⟩ := components_eventuallyEq_perturbationPullback (K := K) he he' hw
   rw [IsFloerAtInChart, ω.perturbedMFDeriv_congr_perturbation _ hs.eq_of_nhds ht.eq_of_nhds,
-    ω.perturbedMFDeriv_congr_of_eventuallyEq _ _ (comp_symm_comp_symm_eventuallyEq u hw)]
+    ω.perturbedMFDeriv_congr_of_eventuallyEq _ _
+      (comp_symm_comp_equivRealProdCLM_symm_eventuallyEq_comp_realChart u hw)]
   exact key
 
 /-- **The Floer equation does not depend on the holomorphic chart.** At a point `z` in the
 sources of two holomorphic charts `e` and `e'`, a map `u`, differentiable at `z`, solves the Floer
 equation read in `e` exactly when it solves the equation read in `e'`, provided the perturbation at
 `z` is differentiable in the target point at `u z`. -/
-theorem isFloerAtInChart_iff (ω : SmoothTwoForm I M)
+theorem isFloerAtInChart_iff_isFloerAtInChart (ω : SmoothTwoForm I M)
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 S) (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 S)
     (hz : z ∈ e.source) (hz' : z ∈ e'.source) (hu : MDifferentiableAt 𝓘(ℝ, ℂ) I u z)
     (hK : MDifferentiableAt I 𝓘(ℝ, ℂ →L[ℝ] ℝ) (K z) (u z)) :
@@ -444,8 +394,8 @@ theorem isFloerAtInChart_iff (ω : SmoothTwoForm I M)
 
 /-- The Floer equation `(du - X_K)^{0,1} = 0` for a map `u : S → M` at a point `z` of a Riemann
 surface: the equation read in the preferred chart at `z`. By
-`TauCeti.SmoothTwoForm.isFloerAt_iff_isFloerAtInChart` it may be read in any holomorphic chart at
-`z`. -/
+`TauCeti.SmoothTwoForm.isFloerAt_iff_isFloerAtInChart`, when `u` is differentiable at `z` and `K z`
+is differentiable at `u z`, it may be read in any holomorphic chart at `z`. -/
 def IsFloerAt (ω : SmoothTwoForm I M) (K : S → M → ℂ →L[ℝ] ℝ)
     (J : S → (x : M) → AlmostComplexStructure (TangentSpace I x)) (u : S → M) (z : S) : Prop :=
   ω.IsFloerAtInChart K J u (chartAt ℂ z) z
@@ -455,13 +405,15 @@ theorem isFloerAt_def (ω : SmoothTwoForm I M) (K : S → M → ℂ →L[ℝ] �
     ω.IsFloerAt K J u z ↔ ω.IsFloerAtInChart K J u (chartAt ℂ z) z :=
   Iff.rfl
 
-/-- The Floer equation on a Riemann surface may be read in any holomorphic chart at the point. -/
+/-- The Floer equation on a Riemann surface, for a map `u` differentiable at `z` and a perturbation
+`K z` differentiable at `u z`, may be read in any holomorphic chart at `z`. -/
 theorem isFloerAt_iff_isFloerAtInChart [IsManifold 𝓘(ℂ) 1 S] (ω : SmoothTwoForm I M)
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 S) (hz : z ∈ e.source)
     (hu : MDifferentiableAt 𝓘(ℝ, ℂ) I u z)
     (hK : MDifferentiableAt I 𝓘(ℝ, ℂ →L[ℝ] ℝ) (K z) (u z)) :
     ω.IsFloerAt K J u z ↔ ω.IsFloerAtInChart K J u e z :=
-  isFloerAtInChart_iff ω (IsManifold.chart_mem_maximalAtlas z) he (mem_chart_source ℂ z) hz hu hK
+  isFloerAtInChart_iff_isFloerAtInChart ω (IsManifold.chart_mem_maximalAtlas z) he
+    (mem_chart_source ℂ z) hz hu hK
 
 end SmoothTwoForm
 
