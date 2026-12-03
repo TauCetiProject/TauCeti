@@ -7,13 +7,11 @@ module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Energy
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Tactic.IntervalCases
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
-# Checks: the hypotheses of the one-step energy inequality are needed
+# Checks: symmetry is needed for the one-step energy inequality; Lax–Friedrichs beyond CFL
 
 * **Symmetry.** For `n = 1`, `N = 2`, `A¹ = [[0, 1], [−1, 0]]` (so `⟪A¹ξ, ξ⟫ = 0` and the CFL
   condition holds with `μ = 1`, `L = M = 0`), `B = F = 0`, `h = k = 1` and the state
@@ -21,11 +19,14 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
   `‖v‖²_h = 8` (`gridNormSq_counterexampleState`) and `‖Q v‖²_h = 14`
   (`gridNormSq_friedrichsStep_counterexampleState`): the one-step inequality
   `‖Q v‖_h ≤ ‖v‖_h` of `gridNorm_friedrichsStep_le` fails without symmetry of `A¹`.
-* **The CFL condition.** For the Lax–Friedrichs scheme
-  `u_j ↦ ½(1 − μa) u_{j+1} + ½(1 + μa) u_{j−1}` (`friedrichsStep_laxFriedrichs`), the mode
-  `u_j = e^{ijθ}` is multiplied by `cos θ − iμa sin θ` (`laxFriedrichs_amplification`), of
-  modulus `μ|a|` at `θ = π/2` (`norm_laxFriedrichs_amplification_pi_div_two`); for `μ|a| > 1`
-  one of the weights `½(1 ∓ μa)` is negative (`laxFriedrichs_weight_neg`).
+* **Lax–Friedrichs beyond the CFL condition.** The weights `½(1 − μa)` and `½(1 + μa)` of the
+  Lax–Friedrichs scheme (`friedrichsStep_laxFriedrichs`) satisfy
+  `½(1 − μa) e^{iθ} + ½(1 + μa) e^{−iθ} = cos θ − iμa sin θ`
+  (`laxFriedrichs_amplification`); this amplification factor has modulus `μ|a|` at `θ = π/2`
+  (`norm_laxFriedrichs_amplification_pi_div_two`), so it exceeds `1` in modulus when
+  `μ|a| > 1`, and then one of the weights is negative (`laxFriedrichs_weight_neg`). These are
+  scalar statements about the weights; no finitely supported state violating
+  `gridNorm_friedrichsStep_le` is constructed here.
 
 See Lax, *Hyperbolic Partial Differential Equations* (2006), Theorem 8.1 and (8.11), p. 85.
 -/
@@ -77,11 +78,12 @@ theorem counterexampleValue_eq_cos_sin {z : ℤ} (h0 : 0 ≤ z) (h7 : z ≤ 7) :
 /-- The lattice function `j ↦ counterexampleValue (j 0)` has finite support. -/
 theorem finite_support_counterexampleValue :
     (Function.support fun j : Fin 1 → ℤ ↦ counterexampleValue (j 0)).Finite := by
-  refine ((Set.finite_Icc (0 : ℤ) 7).image fun z _ ↦ z).subset fun j hj ↦ ?_
-  have h0 : 0 ≤ j 0 ∧ j 0 ≤ 7 := by
-    by_contra h
-    exact hj (counterexampleValue_eq_zero (by omega))
-  exact ⟨j 0, h0, funext fun i ↦ by rw [Subsingleton.elim i 0]⟩
+  refine ((Set.finite_Icc (0 : ℤ) 7).preimage
+    (Equiv.funUnique (Fin 1) ℤ).injective.injOn).subset fun j hj ↦ ?_
+  by_contra h
+  exact hj (counterexampleValue_eq_zero (by
+    simp only [Set.mem_preimage, Equiv.funUnique_apply, Fin.default_eq_zero, Set.mem_Icc] at h
+    omega))
 
 /-- The state `v(j) = (cos(jπ/4), −sin(jπ/4))` for `0 ≤ j ≤ 7`, and `0` elsewhere, on the
 one-dimensional lattice. -/
@@ -112,33 +114,26 @@ theorem cfl_rotationMatrix (ξ : Fin 2 → ℝ) :
   rw [dotProduct_rotationMatrix_mulVec, abs_zero, mul_zero]
   exact dotProduct_self_nonneg ξ
 
-/-- The lattice indices `-1 ≤ j ≤ 8`. -/
-def counterexampleBox : Finset (Fin 1 → ℤ) :=
-  (Finset.Icc (-1 : ℤ) 8).map ⟨fun z _ ↦ z, fun _ _ h ↦ congrFun h 0⟩
-
-private theorem sum_counterexampleBox {M : Type*} [AddCommMonoid M] (f : (Fin 1 → ℤ) → M) :
-    ∑ j ∈ counterexampleBox, f j = ∑ z ∈ Finset.Icc (-1 : ℤ) 8, f fun _ ↦ z := by
-  rw [counterexampleBox, Finset.sum_map]
-  rfl
-
-private theorem mem_counterexampleBox {j : Fin 1 → ℤ} (h : -1 ≤ j 0 ∧ j 0 ≤ 8) :
-    j ∈ counterexampleBox := by
-  simp only [counterexampleBox, Finset.mem_map, Finset.mem_Icc]
-  exact ⟨j 0, h, funext fun i ↦ by rw [Subsingleton.elim i 0]; rfl⟩
+/-- For a state on the one-dimensional lattice supported in `-1 ≤ j ≤ 8`, the squared norm
+with mesh `1` is the finite sum `∑_{z = -1}^{8} ⟪v(z), v(z)⟫`. -/
+private theorem gridNormSq_one_eq_sum_Icc {N : ℕ} (v : State 1 N)
+    (hv : ∀ j, v j ≠ 0 → -1 ≤ j 0 ∧ j 0 ≤ 8) :
+    gridNormSq 1 v = ∑ z ∈ Finset.Icc (-1 : ℤ) 8, v (fun _ ↦ z) ⬝ᵥ v (fun _ ↦ z) := by
+  rw [gridNormSq_eq_sum_of_subset 1 v
+      (s := (Finset.Icc (-1 : ℤ) 8).map (Equiv.funUnique (Fin 1) ℤ).symm.toEmbedding)
+      fun j hj ↦ Finset.mem_map_equiv.2 (by simpa using hv j (Finsupp.mem_support_iff.1 hj)),
+    Finset.sum_map, one_pow, one_mul]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  rw [Equiv.coe_toEmbedding, Equiv.funUnique_symm_apply, funext (uniqueElim_const z)]
 
 /-- **Check.** `‖v‖²_h = 8` for `h = 1`. -/
 theorem gridNormSq_counterexampleState : gridNormSq 1 counterexampleState = 8 := by
-  rw [gridNormSq_eq_sum_of_subset 1 _ (s := counterexampleBox) ?_, sum_counterexampleBox]
-  · have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-    simp only [counterexampleState_apply]
+  rw [gridNormSq_one_eq_sum_Icc _ fun j hj ↦ ?_]
+  · simp only [counterexampleState_apply]
     rw [show Finset.Icc (-1 : ℤ) 8 = {-1, 0, 1, 2, 3, 4, 5, 6, 7, 8} by decide]
     simp [counterexampleValue, dotProduct, Fin.sum_univ_two]
-    ring_nf
-    rw [h2]
-    norm_num
-  · intro j hj
-    rw [Finsupp.mem_support_iff, counterexampleState_apply] at hj
-    refine mem_counterexampleBox ?_
+    linarith [Real.mul_self_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]
+  · rw [counterexampleState_apply] at hj
     by_contra h
     exact hj (counterexampleValue_eq_zero (by omega))
 
@@ -159,17 +154,12 @@ theorem friedrichsStep_counterexampleState_apply (j : Fin 1 → ℤ) :
 `h = k = 1`, `‖Q v‖²_h = 14 > 8 = ‖v‖²_h`. -/
 theorem gridNormSq_friedrichsStep_counterexampleState :
     gridNormSq 1 (friedrichsStep 1 1 (fun _ _ ↦ rotationMatrix) 0 0 counterexampleState) = 14 := by
-  rw [gridNormSq_eq_sum_of_subset 1 _ (s := counterexampleBox) ?_, sum_counterexampleBox]
-  · have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-    simp only [friedrichsStep_counterexampleState_apply]
+  rw [gridNormSq_one_eq_sum_Icc _ fun j hj ↦ ?_]
+  · simp only [friedrichsStep_counterexampleState_apply]
     rw [show Finset.Icc (-1 : ℤ) 8 = {-1, 0, 1, 2, 3, 4, 5, 6, 7, 8} by decide]
     simp [counterexampleValue, rotationMatrix, dotProduct, Fin.sum_univ_two]
-    ring_nf
-    rw [h2]
-    norm_num
-  · intro j hj
-    rw [Finsupp.mem_support_iff, friedrichsStep_counterexampleState_apply] at hj
-    refine mem_counterexampleBox ?_
+    linarith [Real.mul_self_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]
+  · rw [friedrichsStep_counterexampleState_apply] at hj
     by_contra h
     refine hj ?_
     rw [counterexampleValue_eq_zero (by omega), counterexampleValue_eq_zero (by omega)]
@@ -184,10 +174,11 @@ theorem not_gridNorm_friedrichsStep_counterexampleState_le :
     gridNormSq_friedrichsStep_counterexampleState, not_le]
   exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
 
-/-! ### The CFL condition is needed -/
+/-! ### Lax–Friedrichs beyond the CFL condition -/
 
-/-- **Amplification factor of Lax–Friedrichs.** The weights `½(1 − μa)` and `½(1 + μa)` of
-`friedrichsStep_laxFriedrichs` multiply the mode `e^{ijθ}` by `cos θ − iμa sin θ`. -/
+/-- **Amplification factor of Lax–Friedrichs.**
+`½(1 − μa) e^{iθ} + ½(1 + μa) e^{−iθ} = cos θ − iμa sin θ`, the symbol of the Lax–Friedrichs
+weights `½(1 − μa)` and `½(1 + μa)` of `friedrichsStep_laxFriedrichs`. -/
 theorem laxFriedrichs_amplification (μa θ : ℝ) :
     ((1 - μa) / 2 : ℂ) * Complex.exp (θ * Complex.I) +
         ((1 + μa) / 2 : ℂ) * Complex.exp (-(θ * Complex.I)) =
