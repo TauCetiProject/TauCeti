@@ -39,6 +39,9 @@ decomposition of a finite product of chains.
 
 * `Finpartition.mem_part_hookDecomposition`: two points lie in a common hook exactly when their
   first coordinates lie in a common part and their hook indices agree.
+* `Finpartition.mem_part_hookDecomposition_of_image_grade`: membership in a hook in terms of
+  the grade interval of its original part.
+* `Finpartition.image_grade_part_hookDecomposition`: the grade interval of each hook.
 * `Finpartition.IsSymmetricChainDecomposition.hookDecomposition`: the hooks form a symmetric
   chain decomposition of `α × Fin (k + 1)` of total rank `R + k`.
 
@@ -102,7 +105,7 @@ private theorem sup_grade_part_eq (hr : (P.part x).image (grade ℕ) = Icc r (R 
 /-- If the grades of the part of `x` fill the interval `[r, R - r]`, then the hook through
 `(x, a)` consists of the points `(y, b)` with `y` in the part of `x` and
 `min b (R - r - grade ℕ y) = min a (R - r - grade ℕ x)`. -/
-private theorem mem_part_hookDecomposition_of_image_grade
+theorem mem_part_hookDecomposition_of_image_grade
     (hr : (P.part x).image (grade ℕ) = Icc r (R - r)) (a : Fin (k + 1))
     (q : α × Fin (k + 1)) : q ∈ (P.hookDecomposition k).part (x, a) ↔
       q.1 ∈ P.part x ∧ min (q.2 : ℕ) (R - r - grade ℕ q.1) = min (a : ℕ) (R - r - grade ℕ x) := by
@@ -137,7 +140,7 @@ private theorem isChain_part_hookDecomposition (hch : IsChain (· ≤ ·) (P.par
 
 /-- If the grades of the part of `x` fill the interval `[r, R - r]`, then the grades of the hook
 `H_j` through `(x, a)` fill the interval `[r + j, R + k - (r + j)]`. -/
-private theorem image_grade_part_hookDecomposition
+theorem image_grade_part_hookDecomposition
     (hr : (P.part x).image (grade ℕ) = Icc r (R - r)) (a : Fin (k + 1)) :
     ((P.hookDecomposition k).part (x, a)).image (grade ℕ) =
       Icc (r + P.hookIndex (x, a)) (R + k - (r + P.hookIndex (x, a))) := by
