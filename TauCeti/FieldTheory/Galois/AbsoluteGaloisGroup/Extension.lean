@@ -272,7 +272,9 @@ the automorphisms of `AlgebraicClosure K` that fix `M`. -/
 theorem map_fixingSubgroup_toSeparableClosure (M : IntermediateField K (AlgebraicClosure K))
     [Algebra.IsSeparable K M] :
     M.toSeparableClosure.fieldRange.fixingSubgroup.map
-      (absoluteGaloisGroupRestrictEquiv K).symm.toMulEquiv.toMonoidHom = M.fixingSubgroup := by
+      (((absoluteGaloisGroupRestrictEquiv K).symm :
+        AbsoluteGaloisGroup K ≃* Field.absoluteGaloisGroup K) :
+        AbsoluteGaloisGroup K →* Field.absoluteGaloisGroup K) = M.fixingSubgroup := by
   let e := absoluteGaloisGroupRestrictEquiv K
   have he : e.toMulEquiv.toMonoidHom = AlgEquiv.restrictNormalHom (SeparableClosure K) :=
     MonoidHom.ext (absoluteGaloisGroupRestrictEquiv_apply K)

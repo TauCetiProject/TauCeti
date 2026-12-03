@@ -158,13 +158,13 @@ theorem coe_subgroupMap_symm_apply (e : G ≃ₜ* H) (K : Subgroup G)
 /-- If a subgroup maps onto a specified subgroup under a topological group isomorphism,
 `subgroupMap` gives a topological isomorphism between them. -/
 def subgroupMapOfEq (e : G ≃ₜ* H) (S : Subgroup G) {T : Subgroup H}
-    (h : S.map e.toMulEquiv.toMonoidHom = T) : S ≃ₜ* T :=
+    (h : S.map ((e : G ≃* H) : G →* H) = T) : S ≃ₜ* T :=
   h ▸ e.subgroupMap S
 
 /-- The forward map of `subgroupMapOfEq` applies the ambient isomorphism. -/
 @[simp]
 theorem subgroupMapOfEq_apply (e : G ≃ₜ* H) (S : Subgroup G) {T : Subgroup H}
-    (h : S.map e.toMulEquiv.toMonoidHom = T) (x : S) :
+    (h : S.map ((e : G ≃* H) : G →* H) = T) (x : S) :
     (e.subgroupMapOfEq S h x : H) = e x := by
   subst T
   exact coe_subgroupMap_apply e S x
@@ -172,7 +172,7 @@ theorem subgroupMapOfEq_apply (e : G ≃ₜ* H) (S : Subgroup G) {T : Subgroup H
 /-- The inverse map of `subgroupMapOfEq` applies the inverse ambient isomorphism. -/
 @[simp]
 theorem subgroupMapOfEq_symm_apply (e : G ≃ₜ* H) (S : Subgroup G) {T : Subgroup H}
-    (h : S.map e.toMulEquiv.toMonoidHom = T) (x : T) :
+    (h : S.map ((e : G ≃* H) : G →* H) = T) (x : T) :
     ((e.subgroupMapOfEq S h).symm x : G) = e.symm x := by
   subst T
   exact coe_subgroupMap_symm_apply e S x
