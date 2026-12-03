@@ -200,7 +200,7 @@ def sigmaRestrictIso (i : ι) :
   NatIso.ofComponents (fun W ↦ (sigmaRestrictEquiv I F V i W.unop).toModuleIso) fun h ↦
     ModuleCat.hom_ext <| LinearMap.ext fun s ↦ ext fun x ↦ by
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe, Functor.comp_map, map_apply]
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, Functor.comp_map, map_apply]
       exact (sigmaRestrictEquiv_apply I F V i _ _ x).trans <| (map_apply _ s _).trans
         (sigmaRestrictEquiv_apply I F V i _ s (Opens.inclusion (leOfHom h.unop) x)).symm
 
@@ -213,7 +213,7 @@ theorem sigmaRestrictIso_hom_app_apply (i : ι) (W : (Opens (X i))ᵒᵖ)
     (x : W.unop) :
     (sigmaRestrictIso I F V i).hom.app W s x = s ⟨⟨i, x⟩, x, x.property, rfl⟩ := by
   simp only [sigmaRestrictIso, NatIso.ofComponents_hom_app, LinearEquiv.toModuleIso_hom,
-    ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
   exact sigmaRestrictEquiv_apply I F V i W.unop s x
 
 /-- The section of `V` over `ι_i(W)` corresponding to a section `t` of `ι_i* V` over `W` takes at
@@ -226,7 +226,7 @@ theorem sigmaRestrictIso_inv_app_apply (i : ι) (W : (Opens (X i))ᵒᵖ)
       IsOpenEmbedding.sigmaMk).obj W.unop))
       ((sigmaRestrictIso I F V i).inv.app W t) ⟨⟨i, x⟩, x, x.property, rfl⟩ = t x := by
   simp only [sigmaRestrictIso, NatIso.ofComponents_inv_app, LinearEquiv.toModuleIso_inv,
-    ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
   exact sigmaRestrictEquiv_symm_apply I F V i W.unop t x
 
 /-- **Extension by zero from a component.** Every global holomorphic section `t` of the pullback

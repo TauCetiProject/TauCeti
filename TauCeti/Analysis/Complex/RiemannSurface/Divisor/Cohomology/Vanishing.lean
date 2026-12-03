@@ -123,7 +123,7 @@ private theorem subsingleton_of_forall_injective {E : WeilDivisor X}
     (e.symm.toLinearMap ∘ₗ divisorCechCohomologyMeromorphicMul f hfo 1)
   obtain ⟨v, hv⟩ := hc.exists_hasEigenvector
   have hMv := hv.apply_eq_smul
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_eq, map_smul] at hMv
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq, map_smul] at hMv
   -- Multiplication by `f - c` kills the eigenvector.
   have hcb := sub_le_order_algebraMap hEE₁ c
   refine hv.2 (eq_zero_of_divisorCechCohomologyMeromorphicMul hE

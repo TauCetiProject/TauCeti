@@ -41,7 +41,7 @@ is a right fibration, which reflects equivalences
 Conversely, filling the horns `Λ[2, 0]` and `Λ[3, 0]` with initial edge `e` produces a right
 inverse of `e` and shows that it is also a left inverse. These two fillings are stated relative to
 a map `p : C ⟶ S` (`SSet.Edge.exists_compStruct_of_exists_lift_horn_zero` and
-`SSet.Edge.exists_compStruct_id_of_exists_lift_horn_zero`), so that they also apply to the
+`SSet.Edge.exists_compStruct_of_exists_lift_horn_three_zero`), so that they also apply to the
 coCartesian edges of
 `TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Uniqueness`. Reversing simplices via
 `SSet.horn.opIsoLast` transports both directions to `Λ[n + 2, Fin.last (n + 2)]`.
@@ -311,32 +311,31 @@ lemma exists_compStruct_of_exists_lift_horn_zero {S : SSet.{u}} (p : C ⟶ S) (�
   change p.app _ (yonedaEquiv σ) = _
   rw [← yonedaEquiv_comp, hσp, Equiv.apply_symm_apply]
 
-/-- **Composites with an edge along which horns `Λ[3, 0]` lift.** Let `p : C ⟶ S` be a map and
-`τ` a `3`-simplex of `S`. Let `f : x ⟶ y` be an edge of `C`, and let `c` and `c'` be
-`2`-simplices exhibiting `f' = f ≫ g` and `f = f' ≫ g'`, lying over the faces `3` and `1` of `τ`,
-whose face `2` is the image of the `2`-simplex `f ≫ id y = f`. If every horn `Λ[3, 0]` over `τ`
-whose initial edge is `f` lifts to a `3`-simplex over `τ`, then filling the horn with faces `c'`
-(on `0, 2, 3`), `f ≫ id y = f` (on `0, 1, 3`) and `c` (on `0, 1, 2`), the remaining face, over the
-face `0` of `τ`, exhibits `g ≫ g' = id y`. For `p` the map to `Δ[0]`, `f' = id x` and `g' = f`,
-this shows that a right inverse `g` of `f` is also a left inverse. -/
-lemma exists_compStruct_id_of_exists_lift_horn_zero {S : SSet.{u}} (p : C ⟶ S) (τ : S _⦋3⦌)
-    {y' : C _⦋0⦌} {f : Edge x y} {f' : Edge x y'} {g : Edge y y'} {g' : Edge y' y}
-    (c : CompStruct f g f') (c' : CompStruct f' g' f) (hτ₁ : S.δ 1 τ = p.app _ c'.simplex)
-    (hτ₂ : S.δ 2 τ = p.app _ (CompStruct.compId f).simplex) (hτ₃ : S.δ 3 τ = p.app _ c.simplex)
+/-- **Completing three compatible triangles by lifting `Λ[3, 0]`.** Let `p : C ⟶ S` and
+let `c`, `c'` and `c''` exhibit the composites `f ≫ g = f'`, `f' ≫ g' = f''` and
+`f ≫ g'' = f''`. If they lie over faces `3`, `1` and `2` of a `3`-simplex `τ` of `S`, and horns
+`Λ[3, 0]` over `τ` with initial edge `f` lift, the remaining face exhibits `g ≫ g' = g''`
+and lies over face `0` of `τ`. -/
+lemma exists_compStruct_of_exists_lift_horn_three_zero {S : SSet.{u}} (p : C ⟶ S) (τ : S _⦋3⦌)
+    {y' z : C _⦋0⦌} {f : Edge x y} {f' : Edge x y'} {f'' : Edge x z}
+    {g : Edge y y'} {g' : Edge y' z} {g'' : Edge y z}
+    (c : CompStruct f g f') (c' : CompStruct f' g' f'') (c'' : CompStruct f g'' f'')
+    (hτ₁ : S.δ 1 τ = p.app _ c'.simplex)
+    (hτ₂ : S.δ 2 τ = p.app _ c''.simplex) (hτ₃ : S.δ 3 τ = p.app _ c.simplex)
     (H : ∀ σ₀ : (Λ[3, 0] : SSet) ⟶ C,
       σ₀.app _ (horn.edge 3 0 0 1 (Fin.zero_le _) (by simp)) = f.edge →
         σ₀ ≫ p = Λ[3, 0].ι ≫ yonedaEquiv.symm τ →
           ∃ σ : Δ[3] ⟶ C, Λ[3, 0].ι ≫ σ = σ₀ ∧ σ ≫ p = yonedaEquiv.symm τ) :
-    ∃ d : CompStruct g g' (id y), p.app _ d.simplex = S.δ 0 τ := by
+    ∃ d : CompStruct g g' g'', p.app _ d.simplex = S.δ 0 τ := by
   let F : ∀ j : Fin 4, j ≠ 0 → (Δ[2] ⟶ C) := fun j _ ↦
     ![yonedaEquiv.symm c.simplex, yonedaEquiv.symm c'.simplex,
-      yonedaEquiv.symm (CompStruct.compId f).simplex, yonedaEquiv.symm c.simplex] j
+      yonedaEquiv.symm c''.simplex, yonedaEquiv.symm c.simplex] j
   have hF : horn.IsCompatible F := by
-    have h₂ : Fin.castPred (2 : Fin 4) (by decide) = 2 := rfl
+    have h₂ : Fin.castPred (2 : Fin 4) (by decide) = 2 := by decide
     rw [horn.isCompatible_iff]
     intro j k hj hk hjk
     fin_cases j <;> fin_cases k <;> simp at hj hk hjk ⊢ <;>
-      simp [F, h₂, stdSimplex.δ_comp_yonedaEquiv_symm, -CompStruct.compId_simplex]
+      simp [F, h₂, stdSimplex.δ_comp_yonedaEquiv_symm]
   obtain ⟨σ, hσ, hσp⟩ := H hF.desc (by
       rw [horn.edge_three_zero_eq_ι_app, hF.desc_app_ι_app, ← yonedaEquiv_comp]
       simp [F, stdSimplex.δ_comp_yonedaEquiv_symm, c.d₂])
@@ -345,12 +344,12 @@ lemma exists_compStruct_id_of_exists_lift_horn_zero {S : SSet.{u}} (p : C ⟶ S)
       fin_cases j
       · exact absurd rfl hj
       · simp [F, yonedaEquiv_symm_comp, hτ₁]
-      · simp [F, yonedaEquiv_symm_comp, hτ₂, -CompStruct.compId_simplex]
+      · simp [F, yonedaEquiv_symm_comp, hτ₂]
       · simp [F, yonedaEquiv_symm_comp, hτ₃])
   have hw₁ : C.δ 1 (yonedaEquiv σ) = c'.simplex := by
     simpa [F] using hF.δ_yonedaEquiv_of_desc_eq hσ.symm 1 (by decide)
-  have hw₂ : C.δ 2 (yonedaEquiv σ) = (CompStruct.compId f).simplex := by
-    simpa [F, -CompStruct.compId_simplex] using hF.δ_yonedaEquiv_of_desc_eq hσ.symm 2 (by decide)
+  have hw₂ : C.δ 2 (yonedaEquiv σ) = c''.simplex := by
+    simpa [F] using hF.δ_yonedaEquiv_of_desc_eq hσ.symm 2 (by decide)
   have hw₃ : C.δ 3 (yonedaEquiv σ) = c.simplex := by
     simpa [F] using hF.δ_yonedaEquiv_of_desc_eq hσ.symm 3 (by decide)
   have h₂ : C.δ 2 (C.δ 0 (yonedaEquiv σ)) = g.edge := by
@@ -359,8 +358,8 @@ lemma exists_compStruct_id_of_exists_lift_horn_zero {S : SSet.{u}} (p : C ⟶ S)
   have h₀ : C.δ 0 (C.δ 0 (yonedaEquiv σ)) = g'.edge := by
     rw [← c'.d₀, ← hw₁]
     exact δ_comp_δ_self_apply (i := 0) _
-  have h₁ : C.δ 1 (C.δ 0 (yonedaEquiv σ)) = (id y).edge := by
-    rw [← (CompStruct.compId f).d₀, ← hw₂]
+  have h₁ : C.δ 1 (C.δ 0 (yonedaEquiv σ)) = g''.edge := by
+    rw [← c''.d₀, ← hw₂]
     exact (δ_comp_δ_apply (i := 0) (j := 1) (by decide) _).symm
   refine ⟨.mk _ h₂ h₀ h₁, ?_⟩
   -- The `2`-simplex of the structure just built is `C.δ 0 (yonedaEquiv σ)`, by definition of
@@ -389,8 +388,8 @@ theorem isEquivalence_iff_hornFilling_zero [Quasicategory C] (e : Edge x y) :
   -- A right inverse `g` of `e`, from a horn `Λ[2, 0]`, is a left inverse, by a horn `Λ[3, 0]`.
   obtain ⟨g, c₁, -⟩ := exists_compStruct_of_exists_lift_horn_zero q (stdSimplex.const 0 0 _) e
     (id x) (hΔ _ _) (hΔ _ _) fun σ₀ h _ ↦ hH 0 _ σ₀ h
-  obtain ⟨c₂, -⟩ := exists_compStruct_id_of_exists_lift_horn_zero q (stdSimplex.const 0 0 _) c₁
-    (CompStruct.idComp e) (hΔ _ _) (hΔ _ _) (hΔ _ _) fun σ₀ h _ ↦ hH 1 _ σ₀ h
+  obtain ⟨c₂, -⟩ := exists_compStruct_of_exists_lift_horn_three_zero q (stdSimplex.const 0 0 _) c₁
+    (CompStruct.idComp e) (CompStruct.compId e) (hΔ _ _) (hΔ _ _) (hΔ _ _) fun σ₀ h _ ↦ hH 1 _ σ₀ h
   exact InvStruct.isEquivalence { inv := g, homInvId := c₁, invHomId := c₂ }
 
 /-- **Joyal's dual characterization of equivalences by special outer horns** (HTT Proposition

@@ -275,7 +275,9 @@ and its components are continuous on total spaces when `u` lies on the canonical
 (`TauCeti.OrthonormalFrameBundle.continuous_fst_canonicalHalfSpinorTwistEquivProd`,
 `TauCeti.OrthonormalFrameBundle.continuous_snd_canonicalHalfSpinorTwistEquivProd`). So a positive
 spinor of the twist is `u₀ ⊗ α + β` with `α` a vector of `E_x` and `β` in
-`K⁻¹_x ⊗ E_x`. -/
+`K⁻¹_x ⊗ E_x`. The bundle isomorphism `W⁺(s_ω ⊗ E) ≃ E ⊕ K⁻¹E` these splittings assemble into,
+with continuous inverse, is `TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorTwistProdHomeomorph`.
+-/
 def canonicalHalfSpinorTwistEquivProd (x : X) :
     ((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ 1 x ≃L[ℂ]
       AssociatedBundle Circle L ℂ x ×

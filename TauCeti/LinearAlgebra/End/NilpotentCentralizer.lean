@@ -168,7 +168,7 @@ theorem finrank_centralizer_eq_sum_sq_ker (f : Module.End K V) {n : ℕ}
         exact e.map_smul _ v
       have heq : LinearMap.ker (f ^ k) = (LinearMap.ker g).comap eK.toLinearMap := by
         ext v
-        simp only [LinearMap.mem_ker, Submodule.mem_comap, LinearEquiv.coe_coe,
+        simp only [LinearMap.mem_ker, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
           ← hinter, eK.map_eq_zero_iff]
       rw [(LinearEquiv.ofEq _ _ heq).finrank_eq,
         (eK.ofSubmodule' (LinearMap.ker g)).finrank_eq]
