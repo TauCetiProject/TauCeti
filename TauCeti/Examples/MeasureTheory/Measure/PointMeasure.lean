@@ -117,8 +117,8 @@ example : intLattice.count (Ico 0 2) = 2 := by
     simp
   rw [PointMeasure.count_eq_iff, toMeasure_intLattice,
     Measure.map_apply (measurable_of_countable _) measurableSet_Ico, hpre,
-    Measure.count_apply_finset]
-  rfl
+    Measure.count_apply_finset, Int.card_Ico]
+  norm_num
 
 /-! ### Marked lattices -/
 
@@ -144,8 +144,8 @@ example : ((MarkedPointMeasure.mk diagonalLattice Measure.isIntegerValued_count.
   rw [MarkedPointMeasure.coe_count_ground _ measurableSet_Icc, MarkedPointMeasure.toMeasure_mk,
     prod_univ, ← Measure.fst_apply measurableSet_Icc, fst_diagonalLattice,
     Measure.map_apply (measurable_of_countable _) measurableSet_Icc, hpre,
-    Measure.count_apply_finset]
-  rfl
+    Measure.count_apply_finset, Int.card_Icc]
+  norm_num
 
 /-- The vertical lattice `∑_{k ∈ ℤ} δ_{(0, k)}` on `ℝ × ℝ`. -/
 noncomputable abbrev verticalLattice : Measure (ℝ × ℝ) :=

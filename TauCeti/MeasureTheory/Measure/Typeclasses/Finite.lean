@@ -110,9 +110,10 @@ instance IsFiniteMeasureOnCompacts.add {α : Type*} [TopologicalSpace α] [Measu
 
 /-- A natural multiple of a measure that is finite on compact sets is finite on compact sets. -/
 instance IsFiniteMeasureOnCompacts.nsmul {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
-    (μ : Measure α) [IsFiniteMeasureOnCompacts μ] (n : ℕ) : IsFiniteMeasureOnCompacts (n • μ) :=
-  ⟨fun _ hK ↦ by
-    simpa [nsmul_eq_mul] using ENNReal.mul_lt_top (ENNReal.natCast_lt_top n) hK.measure_lt_top⟩
+    (μ : Measure α) [IsFiniteMeasureOnCompacts μ] (n : ℕ) :
+    IsFiniteMeasureOnCompacts (n • μ) := by
+  rw [← Nat.cast_smul_eq_nsmul ℝ≥0∞]
+  exact IsFiniteMeasureOnCompacts.smul μ (ENNReal.natCast_ne_top n)
 
 /-- A measure below a measure that is finite on compact sets is finite on compact sets. -/
 theorem isFiniteMeasureOnCompacts_of_le {α : Type*} [TopologicalSpace α] [MeasurableSpace α]

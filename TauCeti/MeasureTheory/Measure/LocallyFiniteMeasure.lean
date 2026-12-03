@@ -89,11 +89,6 @@ theorem toMeasure_inj {μ ν : LocallyFiniteMeasure S} : (μ : Measure S) = ν �
 theorem ext {μ ν : LocallyFiniteMeasure S} (h : (μ : Measure S) = ν) : μ = ν :=
   toMeasure_injective h
 
-/-- A compact set has finite mass. -/
-theorem measure_lt_top_of_isCompact (μ : LocallyFiniteMeasure S) {K : Set S} (hK : IsCompact K) :
-    (μ : Measure S) K < ∞ :=
-  hK.measure_lt_top
-
 instance : Zero (LocallyFiniteMeasure S) := ⟨mk 0⟩
 
 instance : Add (LocallyFiniteMeasure S) := ⟨fun μ ν ↦ mk ((μ : Measure S) + ν)⟩
@@ -138,6 +133,9 @@ def mk (μ : Measure (S × E)) [IsFiniteMeasureOnCompacts μ.fst] :
 theorem toMeasure_mk (μ : Measure (S × E)) [IsFiniteMeasureOnCompacts μ.fst] :
     (mk μ : Measure (S × E)) = μ := (rfl)
 
+@[simp]
+theorem mk_toMeasure (μ : MarkedLocallyFiniteMeasure S E) : mk (μ : Measure (S × E)) = μ := (rfl)
+
 theorem toMeasure_injective :
     Function.Injective (toMeasure : MarkedLocallyFiniteMeasure S E → Measure (S × E)) :=
   Subtype.val_injective
@@ -164,10 +162,8 @@ theorem toMeasure_mk' [R1Space S] [OpensMeasurableSpace S] (μ : Measure (S × E
 
 /-- A marked locally finite measure gives finite mass to the cylinder over a compact set. -/
 theorem measure_prod_univ_lt_top (μ : MarkedLocallyFiniteMeasure S E) {K : Set S}
-    (hK : IsCompact K) : (μ : Measure (S × E)) (K ×ˢ univ) < ∞ := by
-  rw [prod_univ]
-  exact (Measure.le_map_apply measurable_fst.aemeasurable K).trans_lt
-    (hK.measure_lt_top (μ := (μ : Measure (S × E)).fst))
+    (hK : IsCompact K) : (μ : Measure (S × E)) (K ×ˢ univ) < ∞ :=
+  Measure.measure_prod_univ_lt_top_of_isFiniteMeasureOnCompacts_fst hK
 
 /-- The ground measure of a marked locally finite measure: its projection to `S`, which forgets
 the marks. -/

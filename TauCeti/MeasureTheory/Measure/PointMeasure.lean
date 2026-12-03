@@ -108,12 +108,12 @@ theorem ext {ξ η : PointMeasure S} (h : (ξ : Measure S) = η) : ξ = η :=
   toMeasure_injective h
 
 /-- A point measure as a locally finite measure. -/
-def toLocallyFinite (ξ : PointMeasure S) : LocallyFiniteMeasure S :=
+@[coe] def toLocallyFinite (ξ : PointMeasure S) : LocallyFiniteMeasure S :=
   LocallyFiniteMeasure.mk (ξ : Measure S)
 
 instance : Coe (PointMeasure S) (LocallyFiniteMeasure S) := ⟨toLocallyFinite⟩
 
-@[simp]
+@[simp, norm_cast]
 theorem toMeasure_toLocallyFinite (ξ : PointMeasure S) :
     (ξ.toLocallyFinite : Measure S) = ξ :=
   LocallyFiniteMeasure.toMeasure_mk _
@@ -145,13 +145,18 @@ theorem toMeasure_nsmul (n : ℕ) (ξ : PointMeasure S) :
 instance : AddCommMonoid (PointMeasure S) :=
   toMeasure_injective.addCommMonoid _ toMeasure_zero toMeasure_add fun _ _ ↦ toMeasure_nsmul _ _
 
-@[simp]
+@[simp, norm_cast]
 theorem toLocallyFinite_zero : (0 : PointMeasure S).toLocallyFinite = 0 :=
   LocallyFiniteMeasure.ext (by simp)
 
-@[simp]
+@[simp, norm_cast]
 theorem toLocallyFinite_add (ξ η : PointMeasure S) :
     (ξ + η).toLocallyFinite = ξ.toLocallyFinite + η.toLocallyFinite :=
+  LocallyFiniteMeasure.ext (by simp)
+
+@[simp, norm_cast]
+theorem toLocallyFinite_nsmul (n : ℕ) (ξ : PointMeasure S) :
+    (n • ξ).toLocallyFinite = n • ξ.toLocallyFinite :=
   LocallyFiniteMeasure.ext (by simp)
 
 /-- The point measure with a single point at `x`. -/
@@ -216,6 +221,12 @@ theorem count_zero (A : Set S) : (0 : PointMeasure S).count A = 0 := by
 theorem count_add (ξ η : PointMeasure S) (A : Set S) :
     (ξ + η).count A = ξ.count A + η.count A := by
   rw [← ENat.toENNReal_inj, ENat.toENNReal_add]
+  simp
+
+@[simp]
+theorem count_nsmul (n : ℕ) (ξ : PointMeasure S) (A : Set S) :
+    (n • ξ).count A = n * ξ.count A := by
+  rw [← ENat.toENNReal_inj, ENat.toENNReal_mul]
   simp
 
 /-- Counts add over disjoint sets, the second of which is measurable. -/
@@ -300,6 +311,10 @@ def mk (μ : Measure (S × E)) [IsFiniteMeasureOnCompacts μ.fst] (hμ : μ.IsIn
 theorem toMeasure_mk (μ : Measure (S × E)) [IsFiniteMeasureOnCompacts μ.fst]
     (hμ : μ.IsIntegerValued) : (mk μ hμ : Measure (S × E)) = μ := (rfl)
 
+@[simp]
+theorem mk_toMeasure (ξ : MarkedPointMeasure S E) :
+    mk (ξ : Measure (S × E)) ξ.isIntegerValued = ξ := (rfl)
+
 theorem toMeasure_injective :
     Function.Injective (toMeasure : MarkedPointMeasure S E → Measure (S × E)) :=
   Subtype.val_injective
@@ -313,13 +328,21 @@ theorem ext {ξ η : MarkedPointMeasure S E} (h : (ξ : Measure (S × E)) = η) 
   toMeasure_injective h
 
 /-- A marked point measure as a marked locally finite measure. -/
-def toMarkedLocallyFinite (ξ : MarkedPointMeasure S E) : MarkedLocallyFiniteMeasure S E :=
+@[coe] def toMarkedLocallyFinite (ξ : MarkedPointMeasure S E) : MarkedLocallyFiniteMeasure S E :=
   MarkedLocallyFiniteMeasure.mk (ξ : Measure (S × E))
 
-@[simp]
+instance : Coe (MarkedPointMeasure S E) (MarkedLocallyFiniteMeasure S E) :=
+  ⟨toMarkedLocallyFinite⟩
+
+@[simp, norm_cast]
 theorem toMeasure_toMarkedLocallyFinite (ξ : MarkedPointMeasure S E) :
     (ξ.toMarkedLocallyFinite : Measure (S × E)) = ξ :=
   MarkedLocallyFiniteMeasure.toMeasure_mk _
+
+theorem toMarkedLocallyFinite_injective :
+    Function.Injective
+      (toMarkedLocallyFinite : MarkedPointMeasure S E → MarkedLocallyFiniteMeasure S E) :=
+  fun _ _ h ↦ ext (by simpa using congrArg MarkedLocallyFiniteMeasure.toMeasure h)
 
 /-- The ground point measure of a marked point measure: its projection to `S`, which forgets
 the marks. -/
