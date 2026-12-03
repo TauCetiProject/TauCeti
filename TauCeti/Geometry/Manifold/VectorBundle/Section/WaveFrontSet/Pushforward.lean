@@ -70,6 +70,11 @@ the charts to the manifold only uses that the pushforwards `Q χ T` with cutoffs
   `x ∈ supp χ ∩ supp T` with `f x = y` the covector `η ∘ D f(x)` is nonzero and `T` is microlocally
   smooth at it, then `f_* (χ T)` is microlocally smooth at `(y, η)`.
 * `TauCeti.BundleTest.waveFrontSet_cutoffPushforwardCLM_subset`: the wave front bound above.
+* `ContMDiffMap.covectorPushforward`: the cone
+  `f_* (Γ, K) = {(f x, η) | x ∈ K, (x, η ∘ D f(x)) ∈ Γ, or η ≠ 0 and η ∘ D f(x) = 0}`, and
+  `TauCeti.BundleTest.waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward`: the bound above
+  with the cone `f_* (Γ, supp χ)`, which does not depend on `T`, when the wave front set of `T` lies
+  in `Γ`.
 * `TauCeti.BundleTest.waveFrontSet_cutoffPushforwardCLM_subset_of_surjective`: when `D f(x)` is
   surjective on `supp χ ∩ supp T`, the bound
   `WF(f_* (χ T)) ⊆ {(f x, η) | x ∈ supp χ ∩ supp T, (x, η ∘ D f(x)) ∈ WF(T)}`.
@@ -97,6 +102,62 @@ noncomputable section
 
 open Set Filter Function TopologicalSpace Complex Distribution ContinuousLinearMap
 open scoped Manifold ContDiff Distributions Topology InnerProduct CompactConvergenceCLM
+
+/-! ### The pushforward of a set of covectors -/
+
+namespace ContMDiffMap
+
+open Bundle
+
+variable {E H X E' H' Y : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace X] [ChartedSpace H X]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+  [TopologicalSpace Y] [ChartedSpace H' Y]
+  {f : C^∞⟮I, X; J, Y⟯} {K : Set X} {Γ : Set (TauCeti.CotangentBundle I X)}
+
+variable (f K Γ) in
+/-- The **pushforward `f_* (Γ, K)` of a set `Γ` of covectors of `X` over a set `K`** along `f`: the
+covectors `η` at points `f x`, `x ∈ K`, whose pullback `η ∘ D f(x)` lies in `Γ`, together with the
+nonzero covectors `η` at such points with `η ∘ D f(x) = 0`. By Hörmander's bound it contains the
+wave front set of the pushforward `f_* (χ T)` whenever `supp χ ⊆ K` and the wave front set of `T`
+lies in `Γ` (`TauCeti.BundleTest.waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward`).
+This is the manifold version of `TauCeti.covectorPushforward`. -/
+def covectorPushforward : Set (TauCeti.CotangentBundle J Y) :=
+  {p | ∃ x ∈ K, f x = p.proj ∧ (TotalSpace.mk x (p.snd ∘L mfderiv I J f x) ∈ Γ ∨
+    (p.snd ≠ 0 ∧ p.snd ∘L mfderiv I J f x = 0))}
+
+@[simp]
+theorem mem_covectorPushforward {p : TauCeti.CotangentBundle J Y} :
+    p ∈ f.covectorPushforward K Γ ↔ ∃ x ∈ K, f x = p.proj ∧
+      (TotalSpace.mk x (p.snd ∘L mfderiv I J f x) ∈ Γ ∨
+        (p.snd ≠ 0 ∧ p.snd ∘L mfderiv I J f x = 0)) :=
+  Iff.rfl
+
+/-- `f_* (Γ, K)` is monotone in `K` and in `Γ`. -/
+theorem covectorPushforward_mono {K' : Set X} {Γ' : Set (TauCeti.CotangentBundle I X)}
+    (hK : K ⊆ K') (hΓ : Γ ⊆ Γ') : f.covectorPushforward K Γ ⊆ f.covectorPushforward K' Γ' :=
+  fun _ ⟨x, hx, hxp, h⟩ ↦ ⟨x, hK hx, hxp, h.imp_left fun h ↦ hΓ h⟩
+
+/-- The pushforward of a cone of covectors is a cone. -/
+theorem smul_mem_covectorPushforward
+    (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ)
+    {p : TauCeti.CotangentBundle J Y} (hp : p ∈ f.covectorPushforward K Γ) {t : ℝ} (ht : 0 < t) :
+    TotalSpace.mk p.proj (t • p.snd) ∈ f.covectorPushforward K Γ := by
+  obtain ⟨x, hx, hxp, h⟩ := hp
+  refine ⟨x, hx, hxp, h.imp (fun h ↦ ?_) fun h ↦ ⟨smul_ne_zero ht.ne' h.1, ?_⟩⟩
+  · exact hcone _ h t ht
+  · exact (congrArg (t • ·) h.2).trans (smul_zero t)
+
+/-- If `Γ` contains no zero covector, neither does `f_* (Γ, K)`. -/
+theorem ne_zero_of_mem_covectorPushforward (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0)
+    {p : TauCeti.CotangentBundle J Y} (hp : p ∈ f.covectorPushforward K Γ) : p.snd ≠ 0 := by
+  obtain ⟨x, -, -, h | h⟩ := hp
+  · intro hp0
+    exact hΓ0 _ h ((congrArg (· ∘L mfderiv I J f x) hp0).trans (ContinuousLinearMap.zero_comp _))
+  · exact h.1
+
+end ContMDiffMap
 
 namespace TauCeti.BundleTest
 
@@ -520,6 +581,16 @@ theorem waveFrontSet_cutoffPushforwardCLM_subset_of_surjective {χ : C^∞⟮I, 
         TotalSpace.mk x (p.snd ∘L mfderiv I J f x) ∈ waveFrontSet I T} :=
   waveFrontSet_subset_of_forall_isMicrolocallySmoothAt_of_surjective
     (fun _ _ ↦ IsMicrolocallySmoothAt.cutoffPushforwardCLM hχ) hf
+
+/-- **Hörmander's bound with a fixed cone.** If the wave front set of `T` lies in `Γ`, the wave
+front set of its pushforward `f_* (χ T)` lies in the cone `f_* (Γ, supp χ)`
+(`ContMDiffMap.covectorPushforward`), which does not depend on `T`. -/
+theorem waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward {χ : C^∞⟮I, X; ℝ⟯}
+    (hχ : HasCompactSupport χ) {Γ : Set (CotangentBundle I X)} (hT : waveFrontSet I T ⊆ Γ) :
+    waveFrontSet J (cutoffPushforwardCLM χ hχ f T) ⊆ f.covectorPushforward (tsupport χ) Γ := by
+  intro p hp
+  obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_cutoffPushforwardCLM_subset hχ f T hp
+  exact ⟨x, hx.1, hxp, h.symm.imp (fun h ↦ hT h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).1, h⟩⟩
 
 /-- **Hörmander's wave front bound for a pushforward along a map proper on the support.**
 If `f` is proper on the support of `T`, every covector `(y, η)` in the wave front set of the
