@@ -45,23 +45,19 @@ noncomputable def lowerLeftDini (f : ℝ → ℝ) (x : ℝ) : EReal :=
   liminf (fun y ↦ (slope f x y : EReal)) (𝓝[<] x)
 
 /-- Compute `upperRightDini f x` as the limit superior of the secant slopes from above. -/
-@[simp]
-theorem upperRightDini_apply (f : ℝ → ℝ) (x : ℝ) :
+theorem upperRightDini_def (f : ℝ → ℝ) (x : ℝ) :
     upperRightDini f x = limsup (fun y ↦ (slope f x y : EReal)) (𝓝[>] x) := (rfl)
 
 /-- Compute `lowerRightDini f x` as the limit inferior of the secant slopes from above. -/
-@[simp]
-theorem lowerRightDini_apply (f : ℝ → ℝ) (x : ℝ) :
+theorem lowerRightDini_def (f : ℝ → ℝ) (x : ℝ) :
     lowerRightDini f x = liminf (fun y ↦ (slope f x y : EReal)) (𝓝[>] x) := (rfl)
 
 /-- Compute `upperLeftDini f x` as the limit superior of the secant slopes from below. -/
-@[simp]
-theorem upperLeftDini_apply (f : ℝ → ℝ) (x : ℝ) :
+theorem upperLeftDini_def (f : ℝ → ℝ) (x : ℝ) :
     upperLeftDini f x = limsup (fun y ↦ (slope f x y : EReal)) (𝓝[<] x) := (rfl)
 
 /-- Compute `lowerLeftDini f x` as the limit inferior of the secant slopes from below. -/
-@[simp]
-theorem lowerLeftDini_apply (f : ℝ → ℝ) (x : ℝ) :
+theorem lowerLeftDini_def (f : ℝ → ℝ) (x : ℝ) :
     lowerLeftDini f x = liminf (fun y ↦ (slope f x y : EReal)) (𝓝[<] x) := (rfl)
 
 /-- A real function has derivative `d` at `x` exactly when all four Dini derivatives there
@@ -73,7 +69,7 @@ theorem hasDerivAt_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
       upperLeftDini f x = (d : EReal) ∧ lowerLeftDini f x = (d : EReal) := by
   rw [hasDerivAt_iff_tendsto_slope_left_right,
     ← EReal.tendsto_coe (f := 𝓝[<] x), ← EReal.tendsto_coe (f := 𝓝[>] x)]
-  simp only [upperRightDini_apply, lowerRightDini_apply, upperLeftDini_apply, lowerLeftDini_apply]
+  simp only [upperRightDini_def, lowerRightDini_def, upperLeftDini_def, lowerLeftDini_def]
   constructor
   · rintro ⟨hl, hr⟩
     exact ⟨hr.limsup_eq, hr.liminf_eq, hl.limsup_eq, hl.liminf_eq⟩
