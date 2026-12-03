@@ -24,13 +24,14 @@ The coefficient is computed here in `ℕ` as `kernelMultiplicityCoeff n`. The bo
 `Nat.mul_succ_div_two_add_one_le_two_pow` shows that the truncated subtraction does not truncate,
 so `kernelMultiplicityCoeff n` agrees with the integer `2 ^ n - n (n + 1) / 2 - 1`
 (`cast_kernelMultiplicityCoeff`) and adds up with `n (n + 1) / 2 + 1` to `2 ^ n`
-(`kernelMultiplicityCoeff_add`), the identity that turns rank–nullity for `t_D` into the dimension
-of its kernel.
+(`kernelMultiplicityCoeff_add_eq_two_pow`), the identity that turns rank–nullity for `t_D` into the
+dimension of its kernel.
 
 The coefficient satisfies `c_{n + 1} = 2 c_n + n (n - 1) / 2` (`kernelMultiplicityCoeff_succ`),
 takes the values `c_1 = c_2 = 0`, `c_3 = 1`, `c_4 = 5`, `c_5 = 16`, and vanishes exactly for
-`n ≤ 2` (`kernelMultiplicityCoeff_eq_zero_iff`): the comparison map is injective in rank at most
-two and has a nonzero kernel from rank three on.
+`n ≤ 2` (`kernelMultiplicityCoeff_eq_zero_iff`). By Ding, Remark 3.22(1), this means that for `D`
+as above the comparison map is injective for `1 ≤ n ≤ 2` and has a nonzero kernel for `n ≥ 3`;
+the map itself is not formalised here.
 
 ## Main definitions
 
@@ -38,7 +39,7 @@ two and has a nonzero kernel from rank three on.
 
 ## Main results
 
-* `TauCeti.kernelMultiplicityCoeff_add`: `c_n + (n (n + 1) / 2 + 1) = 2 ^ n`.
+* `TauCeti.kernelMultiplicityCoeff_add_eq_two_pow`: `c_n + (n (n + 1) / 2 + 1) = 2 ^ n`.
 * `TauCeti.cast_kernelMultiplicityCoeff`: `c_n = 2 ^ n - n (n + 1) / 2 - 1` in `ℤ`.
 * `TauCeti.kernelMultiplicityCoeff_succ`: `c_{n + 1} = 2 c_n + n (n - 1) / 2`.
 * `TauCeti.kernelMultiplicityCoeff_eq_zero_iff`: `c_n = 0 ↔ n ≤ 2`.
@@ -54,22 +55,23 @@ public section
 
 namespace TauCeti
 
-/-- The kernel multiplicity coefficient `c_n = 2 ^ n - (n (n + 1) / 2 + 1)`, computed in `ℕ`. For
-`n ≥ 1`, the kernel of Ding's comparison map in rank `n` over a finite extension `K` of `ℚ_p` has
+/-- The kernel multiplicity coefficient `c_n = 2 ^ n - (n (n + 1) / 2 + 1)`, computed in `ℕ`. By
+Ding, Remark 3.22(1), for `n ≥ 1` and a generic noncritical crystabelline `(φ, Γ)`-module `D` of
+rank `n` over a finite extension `K` of `ℚ_p`, the kernel of Ding's comparison map `t_D` has
 dimension `c_n [K : ℚ_p]`. -/
 def kernelMultiplicityCoeff (n : ℕ) : ℕ :=
   2 ^ n - (n * (n + 1) / 2 + 1)
 
 /-- The natural subtraction defining `kernelMultiplicityCoeff` does not truncate:
 `c_n + (n (n + 1) / 2 + 1) = 2 ^ n`. -/
-theorem kernelMultiplicityCoeff_add (n : ℕ) :
+theorem kernelMultiplicityCoeff_add_eq_two_pow (n : ℕ) :
     kernelMultiplicityCoeff n + (n * (n + 1) / 2 + 1) = 2 ^ n :=
   Nat.sub_add_cancel (Nat.mul_succ_div_two_add_one_le_two_pow n)
 
 /-- The kernel multiplicity coefficient as an integer: `c_n = 2 ^ n - n (n + 1) / 2 - 1`. -/
 theorem cast_kernelMultiplicityCoeff (n : ℕ) :
     (kernelMultiplicityCoeff n : ℤ) = 2 ^ n - n * (n + 1) / 2 - 1 := by
-  have h := congrArg (fun m : ℕ ↦ (m : ℤ)) (kernelMultiplicityCoeff_add n)
+  have h := congrArg (fun m : ℕ ↦ (m : ℤ)) (kernelMultiplicityCoeff_add_eq_two_pow n)
   push_cast at h
   omega
 
@@ -77,8 +79,8 @@ theorem cast_kernelMultiplicityCoeff (n : ℕ) :
 theorem kernelMultiplicityCoeff_succ (n : ℕ) :
     kernelMultiplicityCoeff (n + 1) =
       2 * kernelMultiplicityCoeff n + n * (n - 1) / 2 := by
-  have h := kernelMultiplicityCoeff_add n
-  have hsucc := kernelMultiplicityCoeff_add (n + 1)
+  have h := kernelMultiplicityCoeff_add_eq_two_pow n
+  have hsucc := kernelMultiplicityCoeff_add_eq_two_pow (n + 1)
   -- Both triangular numbers are read off `n (n - 1)`.
   have h₁ : n * (n + 1) = n * (n - 1) + 2 * n := by
     cases n with
@@ -94,17 +96,18 @@ theorem kernelMultiplicityCoeff_succ (n : ℕ) :
 theorem kernelMultiplicityCoeff_zero : kernelMultiplicityCoeff 0 = 0 := by
   decide
 
-/-- `c_1 = 0`: the comparison map is injective in rank one. -/
+/-- `c_1 = 0`; by Ding, Remark 3.22(1), the comparison map is therefore injective in rank one. -/
 @[simp]
 theorem kernelMultiplicityCoeff_one : kernelMultiplicityCoeff 1 = 0 := by
   decide
 
-/-- `c_2 = 0`: the comparison map is injective in rank two. -/
+/-- `c_2 = 0`; by Ding, Remark 3.22(1), the comparison map is therefore injective in rank two. -/
 @[simp]
 theorem kernelMultiplicityCoeff_two : kernelMultiplicityCoeff 2 = 0 := by
   decide
 
-/-- `c_3 = 1`: in rank three the kernel has dimension `[K : ℚ_p]`. -/
+/-- `c_3 = 1`; by Ding, Remark 3.22(1), the kernel of the comparison map in rank three therefore
+has dimension `[K : ℚ_p]`. -/
 @[simp]
 theorem kernelMultiplicityCoeff_three : kernelMultiplicityCoeff 3 = 1 := by
   decide
