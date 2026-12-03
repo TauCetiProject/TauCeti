@@ -293,20 +293,14 @@ with subtraction written as pointwise division. -/
 @[reassoc (attr := simp)]
 lemma lift_comp_shearMulRight_inv {A X : AbelianVariety K} (x z : X ⟶ A) :
     prod.lift x z ≫ (shearMulRight A).inv = prod.lift x (z / x) := by
-  apply prod.hom_ext
-  · rw [Category.assoc, shearMulRight_inv_fst, lift_fst, lift_fst]
-  · rw [Category.assoc, shearMulRight_inv_snd, Hom.comp_div]
-    rw [lift_snd, lift_fst, lift_snd]
+  apply prod.hom_ext <;> simp
 
 /-- The addition shear takes a pair of homomorphisms `(x, y)` to `(x, x + y)`, with addition
 written multiplicatively. -/
 @[reassoc (attr := simp)]
 lemma lift_comp_shearMulRight_hom {A X : AbelianVariety K} (x y : X ⟶ A) :
     prod.lift x y ≫ (shearMulRight A).hom = prod.lift x (x * y) := by
-  apply prod.hom_ext
-  · rw [Category.assoc, shearMulRight_hom_fst, lift_fst, lift_fst]
-  · rw [Category.assoc, shearMulRight_hom_snd, Hom.comp_mul]
-    rw [lift_fst, lift_snd, lift_snd]
+  apply prod.hom_ext <;> simp
 
 end
 
