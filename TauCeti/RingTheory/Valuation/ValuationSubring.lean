@@ -7,7 +7,6 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Valuation.Surjective
 
@@ -465,12 +464,15 @@ theorem relIndex_leAddSubgroup_eq_card_residueField {K : Type*} [Field K] (A : V
       Nat.card (IsLocalRing.ResidueField A) := by
   have hsub :
       (A.valuation.leAddSubgroup (A.valuation ϖ)).addSubgroupOf A.toSubring.toAddSubgroup =
-        (IsLocalRing.maximalIdeal A).toAddSubgroup := by
+        (IsLocalRing.residue A).toAddMonoidHom.ker := by
     ext a
     simp only [AddSubgroup.mem_addSubgroupOf, Valuation.mem_leAddSubgroup_iff,
-      Submodule.mem_toAddSubgroup, A.valuation_lt_one_iff]
+      AddMonoidHom.mem_ker, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
+      IsLocalRing.residue_eq_zero_iff (R := A), A.valuation_lt_one_iff]
     exact ⟨fun h ↦ h.trans_lt hϖ_lt, hϖ_max a⟩
-  rw [AddSubgroup.relIndex, hsub]
-  exact Submodule.cardQuot_apply (IsLocalRing.maximalIdeal A)
+  rw [AddSubgroup.relIndex, hsub, AddSubgroup.index]
+  exact Nat.card_congr
+    (QuotientAddGroup.quotientKerEquivOfSurjective (IsLocalRing.residue A).toAddMonoidHom
+      IsLocalRing.residue_surjective).toEquiv
 
 end ValuationSubring
