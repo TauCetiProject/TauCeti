@@ -50,8 +50,9 @@ so the coordinates of `γ ∈ K^n` lie in one fractional ideal `I` for all param
 set. At the infinite places the coefficients are bounded, so `1 + ‖σ γᵢ‖ ≤ A (1 + ‖z_∞‖)`, and the
 decay of `φ` bounds the term by `C ∏ᵢ (1 + ‖σ γᵢ‖)^(-k)` on `I^n`, which is summable for
 `k > [K : ℚ]` (`NumberField.mixedEmbedding.summable_indicator_one_add_norm_pow_inv`,
-`Summable.prod_pi_of_nonneg`). This is the vector-space form of
-`exists_summable_forall_norm_comp_mul_add_algebraMap_le` for `𝔸_K`.
+`Summable.prod_pi_of_nonneg`). The argument generalises the one-idele proof first given in Tau
+Ceti for `exists_summable_forall_norm_comp_mul_add_algebraMap_le` on `𝔸_K`, which is now the case
+`ι = Unit` with ideles acting by scalars.
 
 ## Main results
 
