@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 file `src/Lib/PadicHodge/Kisin/KummerChartDeRham.lean`
-(`New.Lift.KummerChart.valueField_eq_adjoin_union`,
-`New.Lift.KummerChart.sum_phiInvToBdR_map_mul_mem_of_mem_valueField`, and
+(`New.Lift.KummerChart.sum_phiInvToBdR_map_mul_mem_of_mem_valueField` and
 `New.Lift.KummerChart.smul_sub_mem_hodgeFil_of_valueField`), generalized to arbitrary
 intermediate fields, submodules, and equivariant monoid actions.
 -/
 module
 
-public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.RingTheory.Adjoin.Basic
 
@@ -32,15 +30,13 @@ corresponding `Algebra.adjoin K S`-weighted sums by an element of `D`.
 
 ## Main results
 
-* `TauCeti.IntermediateField.adjoin_mul_eq_adjoin_union`: if `1 ∈ s` and `t` contains a nonzero
-  element, then `IntermediateField.adjoin K (s * t) = IntermediateField.adjoin K (s ∪ t)`.
 * `TauCeti.IntermediateField.sum_map_mul_mem_of_mem_adjoin`: clearing denominators transfers
   `∑ l ∈ s, φ (r l) * v l ∈ W` to `∑ l ∈ s, φ (f (r l)) * v l ∈ W` for `v l ∈ adjoin K S`.
 * `TauCeti.IntermediateField.sum_map_mul_mem_of_mem_adjoin_submonoid`: generator form for a
   submonoid `P : Submonoid L`, checking the scaling hypothesis on `K`-linear combinations in `P`.
 * `TauCeti.IntermediateField.sub_map_mem_of_sub_mem`: two-term specialization for `y - φ r ∈ W`.
 * `TauCeti.IntermediateField.smul_sum_sub_mem_of_approx`: transfers `G`-equivariant congruences
-  from `f r` to `x ∈ adjoin K S` via an approximation `c * x - φ r ∈ W`.
+  from `f r` to `x` via an approximation `c * x - φ r ∈ W` with `c * x ∈ adjoin K S`.
 -/
 
 public section
@@ -48,29 +44,11 @@ public section
 namespace TauCeti.IntermediateField
 
 open _root_.IntermediateField
-open scoped Pointwise algebraAdjoinAdjoin
+open scoped algebraAdjoinAdjoin
 
 section Adjoin
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
-
-/-- If `1 ∈ s` and `t` contains a nonzero element, then adjoining the pointwise product `s * t`
-produces the same intermediate field as adjoining `s ∪ t`. -/
-theorem adjoin_mul_eq_adjoin_union {s t : Set L} (hs : (1 : L) ∈ s) (ht : ∃ y ∈ t, y ≠ 0) :
-    adjoin K (s * t) = adjoin K (s ∪ t) := by
-  refine le_antisymm ?_ ?_
-  · refine adjoin_le_iff.mpr ?_
-    rintro _ ⟨x, hx, y, hy, rfl⟩
-    exact mul_mem (subset_adjoin K (s ∪ t) (.inl hx)) (subset_adjoin K (s ∪ t) (.inr hy))
-  · obtain ⟨y₀, hy₀, hy₀_ne⟩ := ht
-    have hy₀_mem : y₀ ∈ adjoin K (s * t) :=
-      subset_adjoin K (s * t) ⟨1, hs, y₀, hy₀, one_mul y₀⟩
-    refine adjoin_le_iff.mpr (Set.union_subset ?_ ?_)
-    · intro x hx
-      have hxy : x * y₀ ∈ adjoin K (s * t) := subset_adjoin K (s * t) ⟨x, hx, y₀, hy₀, rfl⟩
-      simpa [mul_inv_cancel_right₀ hy₀_ne] using mul_mem hxy (inv_mem hy₀_mem)
-    · intro y hy
-      exact subset_adjoin K (s * t) ⟨1, hs, y, hy, one_mul y⟩
 
 /-- If `f : A → A` scales every `Algebra.adjoin K S`-weighted sum `∑ l ∈ s, w l * φ (r l)` by an
 element of `D`, then `∑ l ∈ s, φ (r l) * v l ∈ W` implies `∑ l ∈ s, φ (f (r l)) * v l ∈ W` for any
@@ -172,8 +150,8 @@ theorem sub_map_mem_of_sub_mem {D A : Type*} [CommSemiring D] [Algebra D L] [One
   simpa [Fin.sum_univ_two, hf1, hφ1, sub_eq_add_neg] using hres
 
 /-- For a `G`-equivariant additive map `φ : A →+ L` with `φ 1 = 1` and a `G`-stable `D`-submodule
-`W`, if `c * x` (with `c, x ∈ IntermediateField.adjoin K S`, `c` invariant under `G` and
-`W`-regular) is approximated modulo `W` by `φ r`, then
+`W`, if `c * x ∈ IntermediateField.adjoin K S` (where multiplication by `c` commutes with the
+`G`-action and `c` is `W`-regular) is approximated modulo `W` by `φ r`, then
 `φ (g • ∑ l ∈ s, t l • f r - ∑ l ∈ s, t l • f r) ∈ W` implies
 `g • ∑ l ∈ s, t l • x - ∑ l ∈ s, t l • x ∈ W`. -/
 theorem smul_sum_sub_mem_of_approx {D A G ι : Type*} [CommRing D] [Algebra D L]
@@ -182,7 +160,7 @@ theorem smul_sum_sub_mem_of_approx {D A G ι : Type*} [CommRing D] [Algebra D L]
     (hφ1 : φ 1 = 1) (hf1 : f 1 = 1) (hφ_smul : ∀ (g : G) (a : A), φ (g • a) = g • φ a)
     {W : Submodule D L} (hW : ∀ (g : G), ∀ y ∈ W, g • y ∈ W)
     {g : G} {s : Finset ι} {t : ι → G} {c x : L} {r : A}
-    (hc : c ∈ adjoin K S) (hx : x ∈ adjoin K S)
+    (hcx : c * x ∈ adjoin K S)
     (hc_smul : ∀ (h : G) (y : L), h • (c * y) = c * (h • y))
     (hc_mem : ∀ y : L, c * y ∈ W → y ∈ W)
     (hscale : ∀ w : Fin 2 → L, (∀ i, w i ∈ Algebra.adjoin K S) →
@@ -191,7 +169,7 @@ theorem smul_sum_sub_mem_of_approx {D A G ι : Type*} [CommRing D] [Algebra D L]
     (hg : φ (g • ∑ l ∈ s, t l • f r - ∑ l ∈ s, t l • f r) ∈ W) :
     g • ∑ l ∈ s, t l • x - ∑ l ∈ s, t l • x ∈ W := by
   have hfr : c * x - φ (f r) ∈ W :=
-    sub_map_mem_of_sub_mem hφ1 hf1 (mul_mem hc hx) hscale happrox
+    sub_map_mem_of_sub_mem hφ1 hf1 hcx hscale happrox
   have hsum_approx : ∑ l ∈ s, t l • (c * x - φ (f r)) ∈ W :=
     W.sum_mem fun l _ ↦ hW (t l) _ hfr
   have hg_approx : g • ∑ l ∈ s, t l • (c * x - φ (f r)) ∈ W := hW g _ hsum_approx
