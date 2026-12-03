@@ -42,7 +42,8 @@ Integrating the geometric series `(x - 1)⁻¹ = ∑ₙ x ^ (-(n + 1))` against 
 `ψ(s) + γ = ∫_{x > 1} (x⁻¹ - x ^ (-s)) / (x - 1) dx` for `0 < re s`
 (`Complex.digamma_add_eulerMascheroniConstant_eq_integral`), which is DLMF 5.9.16 after the
 substitution `x ↦ 1 / x`. The termwise integration is justified by dominated convergence, with
-the bound `Complex.norm_inv_sub_cpow_neg_div_sub_one_le` on the integrand.
+the bound `Complex.norm_inv_sub_cpow_neg_div_sub_one_le` on the integrand, which also gives its
+integrability `Complex.integrableOn_inv_sub_cpow_neg_div_sub_one`.
 
 ## References
 
@@ -382,7 +383,8 @@ theorem norm_inv_sub_cpow_neg_div_sub_one_le {s : ℂ} {m : ℝ} (hm : 0 < m) (h
     calc Real.log x = 2 / m * (m / 2 * Real.log x) := by field_simp
       _ ≤ 2 / m * (x ^ (m / 2 - 1) * (x - 1)) := mul_le_mul_of_nonneg_left key (by positivity)
   have hden : ‖(x : ℂ) - 1‖ = x - 1 := by
-    rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_of_nonneg hx1.le]
+    norm_cast
+    exact Real.norm_of_nonneg hx1.le
   rw [norm_div, hden, div_le_iff₀ hx1]
   calc ‖(x : ℂ)⁻¹ - (x : ℂ) ^ (-s)‖ ≤ Real.log x * x ^ (-m) * ‖s - 1‖ := hlip
     _ ≤ 2 / m * (x ^ (m / 2 - 1) * (x - 1)) * x ^ (-m) * ‖s - 1‖ := by gcongr
@@ -393,7 +395,9 @@ theorem norm_inv_sub_cpow_neg_div_sub_one_le {s : ℂ} {m : ℝ} (hm : 0 < m) (h
           ring]
         ring
 
-private theorem integrableOn_inv_sub_cpow_neg_div_sub_one {s : ℂ} (hs : 0 < s.re) :
+/-- For `0 < re s`, the integrand `(x⁻¹ - x ^ (-s)) / (x - 1)` of Gauss' integral for digamma is
+integrable on `(1, ∞)`. -/
+theorem integrableOn_inv_sub_cpow_neg_div_sub_one {s : ℂ} (hs : 0 < s.re) :
     IntegrableOn (fun x : ℝ ↦ ((x : ℂ)⁻¹ - (x : ℂ) ^ (-s)) / ((x : ℂ) - 1)) (Ioi 1) := by
   have hm : 0 < min 1 s.re := lt_min one_pos hs
   refine Integrable.mono' ((integrableOn_Ioi_rpow_of_lt (a := -1 - min 1 s.re / 2)
@@ -409,7 +413,7 @@ private theorem one_sub_inv_pow_mul_eq_sum {s : ℂ} {x : ℝ} (hx : 1 < x) (N :
       ∑ n ∈ Finset.range N, ((x : ℂ) ^ (-((n : ℂ) + 2)) - (x : ℂ) ^ (-(s + n + 1))) := by
   have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 (one_pos.trans hx).ne'
   have hx1 : (x : ℂ) - 1 ≠ 0 := by
-    rw [← ofReal_one, ← ofReal_sub, ofReal_ne_zero]
+    norm_cast
     linarith
   induction N with
   | zero => simp
@@ -447,9 +451,9 @@ theorem digamma_add_eulerMascheroniConstant_eq_integral {s : ℂ} (hs : 0 < s.re
         fun n _ ↦ (hi₁ n).sub (hi₂ n)]
     refine Finset.sum_congr rfl fun n _ ↦ ?_
     rw [integral_sub (hi₁ n) (hi₂ n), integral_Ioi_cpow_of_lt (hre₁ n) one_pos,
-      integral_Ioi_cpow_of_lt (hre₂ n) one_pos, ofReal_one, one_cpow, one_cpow,
-      show -((n : ℂ) + 2) + 1 = -((n : ℂ) + 1) by ring,
-      show -(s + n + 1) + 1 = -(s + n) by ring, neg_div_neg_eq, neg_div_neg_eq]
+      integral_Ioi_cpow_of_lt (hre₂ n) one_pos]
+    simp only [ofReal_one, one_cpow]
+    congr 1 <;> rw [← neg_div_neg_eq] <;> ring
   -- dominated convergence, with `‖1 - x⁻¹ ^ N‖ ≤ 1` and `x⁻¹ ^ N → 0`
   have hlim : Tendsto (fun N : ℕ ↦ ∫ x in Ioi (1 : ℝ), (1 - (x : ℂ)⁻¹ ^ N) * h x) atTop
       (𝓝 (∫ x in Ioi (1 : ℝ), h x)) := by

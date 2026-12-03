@@ -19,6 +19,7 @@ import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -52,7 +53,7 @@ used for automorphic Green kernels.
 * `Complex.isBigO_legendreQ_rpow_atTop`, `Complex.tendsto_cpow_mul_legendreQ_atTop` — the decay
   `Q_ν(t) = O(t ^ (-(re ν + 1)))` at infinity, and its sharp form
   `t ^ (ν + 1) Q_ν(t) → 2 ^ ν Γ(ν + 1)² / Γ(2ν + 2)`.
-* `Complex.tendsto_legendreQ_sub_half_log_nhdsGT_one`,
+* `Complex.tendsto_legendreQ_sub_half_log_div_nhdsGT_one`,
   `Complex.tendsto_legendreQ_sub_legendreQ_zero_nhdsGT_one` — the expansion at `t = 1` with its
   constant term, `Q_ν(t) = ½ log((t + 1) / (t - 1)) - (ψ(ν + 1) - ψ(1)) + o(1)` as `t → 1⁺`,
   where `ψ` is the digamma function; equivalently `Q_ν(t) - Q₀(t) → -(ψ(ν + 1) - ψ(1))`.
@@ -789,17 +790,22 @@ private lemma norm_nearOneKernel_le {ν : ℂ} (hν : -1 < ν.re) {r w : ℝ} (h
       ‖ν‖ * (2 / m) * w ^ (-1 - m / 2) * (2 * (w - r ^ 2)) := by
     have h := norm_inv_sub_cpow_neg_div_sub_one_le (s := ν + 1) hm (min_le_left _ _)
       (by rw [add_re, one_re]; exact min_le_right _ _) hc1.le
-    rw [add_sub_cancel_right, norm_div, div_le_iff₀ (by
-      rw [← ofReal_one, ← ofReal_sub, norm_real]; exact norm_pos_iff.2 (by linarith)),
-      ← ofReal_one, ← ofReal_sub, norm_real, Real.norm_of_nonneg (by linarith),
-      norm_sub_rev] at h
-    refine h.trans ?_
+    have hc0 : 0 < w / r - 1 := by linarith
+    have hd : ‖((w / r : ℝ) : ℂ) - 1‖ = w / r - 1 := by
+      norm_cast
+      exact Real.norm_of_nonneg hc0.le
     have hpow : (w / r) ^ (-1 - m / 2) ≤ w ^ (-1 - m / 2) :=
       Real.rpow_le_rpow_of_nonpos hw0 hc (by linarith)
     have hsub : w / r - 1 ≤ 2 * (w - r ^ 2) := by
       rw [div_sub_one hr0.ne', div_le_iff₀ hr0]
       nlinarith
-    gcongr
+    calc ‖((w / r : ℝ) : ℂ) ^ (-(ν + 1)) - ((w / r : ℝ) : ℂ)⁻¹‖
+        = ‖(((w / r : ℝ) : ℂ)⁻¹ - ((w / r : ℝ) : ℂ) ^ (-(ν + 1))) / (((w / r : ℝ) : ℂ) - 1)‖ *
+          (w / r - 1) := by rw [norm_div, hd, div_mul_cancel₀ _ hc0.ne', norm_sub_rev]
+      _ ≤ ‖ν‖ * (2 / m) * (w / r) ^ (-1 - m / 2) * (w / r - 1) := by
+          gcongr
+          simpa using h
+      _ ≤ ‖ν‖ * (2 / m) * w ^ (-1 - m / 2) * (2 * (w - r ^ 2)) := by gcongr
   have hden : 0 < √((w - 1) * (w - r ^ 2)) := Real.sqrt_pos.2 (mul_pos hw1 hwr)
   -- `w - r² ≤ √((w - 1)(w - r²)) √(w / (w - 1))`, as both sides squared compare `w - r² ≤ w`
   have hkey : w - r ^ 2 ≤ √((w - 1) * (w - r ^ 2)) * √(w / (w - 1)) := by
@@ -812,37 +818,6 @@ private lemma norm_nearOneKernel_le {ν : ℂ} (hν : -1 < ν.re) {r w : ℝ} (h
       ≤ ‖ν‖ * (2 / m) * w ^ (-1 - m / 2) *
         (2 * (√((w - 1) * (w - r ^ 2)) * √(w / (w - 1)))) := by gcongr
     _ = _ := by ring
-
-/-- The bound of `norm_nearOneKernel_le` is integrable on `(1, ∞)`: near `1` it is
-`O((w - 1) ^ (-1 / 2))`, and on `(2, ∞)` it is at most `√2 w ^ a`. -/
-private lemma integrableOn_rpow_mul_sqrt_div_sub_one {a : ℝ} (ha : a < -1) :
-    IntegrableOn (fun w : ℝ ↦ w ^ a * √(w / (w - 1))) (Ioi 1) := by
-  have hmeas : AEStronglyMeasurable (fun w : ℝ ↦ w ^ a * √(w / (w - 1))) :=
-    (by fun_prop : Measurable fun w : ℝ ↦ w ^ a * √(w / (w - 1))).aestronglyMeasurable
-  rw [← Ioc_union_Ioi_eq_Ioi one_le_two]
-  refine IntegrableOn.union ?_ ?_
-  · have hi : IntegrableOn (fun w : ℝ ↦ √2 * (w - 1) ^ (-1 / 2 : ℝ)) (Ioc 1 2) := by
-      refine (intervalIntegrable_iff_integrableOn_Ioc_of_le one_le_two).1 ?_
-      simpa [one_add_one_eq_two] using ((intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1)
-        (by norm_num : (-1 : ℝ) < -1 / 2)).comp_sub_right 1).const_mul √2
-    refine hi.mono' hmeas.restrict ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with w ⟨hw1, hw2⟩
-    have hw0 : 0 < w - 1 := by linarith
-    rw [Real.norm_of_nonneg (by positivity)]
-    have hpow : w ^ a ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hw1.le (by linarith)
-    have hsq : √(w / (w - 1)) ≤ √2 * (w - 1) ^ (-1 / 2 : ℝ) := by
-      rw [Real.sqrt_div' _ hw0.le, div_eq_mul_inv, Real.sqrt_eq_rpow (w - 1),
-        ← Real.rpow_neg hw0.le, show -(1 / 2 : ℝ) = -1 / 2 by ring]
-      gcongr
-    calc w ^ a * √(w / (w - 1)) ≤ 1 * (√2 * (w - 1) ^ (-1 / 2 : ℝ)) := by gcongr
-      _ = _ := one_mul _
-  · refine ((integrableOn_Ioi_rpow_of_lt ha two_pos).const_mul √2).mono' hmeas.restrict ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with w hw
-    have hw2 : (2 : ℝ) < w := hw
-    rw [Real.norm_of_nonneg (by positivity), mul_comm]
-    gcongr
-    rw [div_le_iff₀ (by linarith)]
-    linarith
 
 private lemma nearOneKernel_one {ν : ℂ} {w : ℝ} (hw : 1 < w) :
     nearOneKernel ν 1 w = -(((w : ℂ)⁻¹ - (w : ℂ) ^ (-(ν + 1))) / ((w : ℂ) - 1)) := by
@@ -870,7 +845,7 @@ private lemma tendsto_integral_nearOneKernel {ν : ℂ} (hν : -1 < ν.re) :
       (4 / min 1 (ν.re + 1)) * (w ^ (-1 - min 1 (ν.re + 1) / 2) * √(w / (w - 1))))
     (Eventually.of_forall fun r ↦ (by unfold nearOneKernel; fun_prop : Measurable
       (nearOneKernel ν r)).aestronglyMeasurable) ?_
-    ((integrableOn_rpow_mul_sqrt_div_sub_one (by linarith)).const_mul _) ?_
+    ((TauCeti.integrableOn_rpow_mul_sqrt_div_sub_one (by linarith)).const_mul _) ?_
   · filter_upwards [Ioo_mem_nhdsLT (by norm_num : (1 / 2 : ℝ) < 1)] with r hr
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with w hw
     exact norm_nearOneKernel_le hν hr.1.le hr.2.le hw
@@ -902,7 +877,7 @@ theorem tendsto_legendreQ_sub_legendreQ_zero_nhdsGT_one {ν : ℂ} (hν : -1 < �
 `Q_ν(t) = ½ log((t + 1) / (t - 1)) - (ψ(ν + 1) - ψ(1)) + o(1)` as `t → 1⁺`, where
 `ψ = Γ′ / Γ` is the digamma function. With `ν = s - 1` this is the expansion
 `Q_{s-1}(t) = ½ log((t + 1) / (t - 1)) - (Γ′/Γ(s) - Γ′/Γ(1)) + o(1)` of Gross–Zagier. -/
-theorem tendsto_legendreQ_sub_half_log_nhdsGT_one {ν : ℂ} (hν : -1 < ν.re) :
+theorem tendsto_legendreQ_sub_half_log_div_nhdsGT_one {ν : ℂ} (hν : -1 < ν.re) :
     Tendsto (fun t : ℝ ↦ legendreQ ν t - (Real.log ((t + 1) / (t - 1)) / 2 : ℝ)) (𝓝[>] 1)
       (𝓝 (-(digamma (ν + 1) - digamma 1))) := by
   refine (tendsto_legendreQ_sub_legendreQ_zero_nhdsGT_one hν).congr' ?_
@@ -916,7 +891,7 @@ theorem isBigO_legendreQ_add_half_log_nhdsGT_one {ν : ℂ} (hν : -1 < ν.re) :
   have hlog : ContinuousAt (fun t : ℝ => ((Real.log (t + 1) / 2 : ℝ) : ℂ)) 1 :=
     continuous_ofReal.continuousAt.comp
       (((continuousAt_id.add continuousAt_const).log (by norm_num)).div_const 2)
-  refine (((tendsto_legendreQ_sub_half_log_nhdsGT_one hν).add
+  refine (((tendsto_legendreQ_sub_half_log_div_nhdsGT_one hν).add
     (hlog.tendsto.mono_left nhdsWithin_le_nhds)).isBigO_one ℝ).congr' ?_ EventuallyEq.rfl
   filter_upwards [self_mem_nhdsWithin] with t ht
   have ht1 : 0 < t - 1 := sub_pos.2 ht
