@@ -11,7 +11,6 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 /-!
 # Imputations of a cooperative game
@@ -57,8 +56,7 @@ theorem convex_imputations (v : Finset ι → ℝ) : Convex ℝ (imputations v) 
   obtain ⟨hysum, hyle⟩ := mem_imputations.mp hy
   apply mem_imputations.mpr
   constructor
-  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, sum_add_distrib, ← mul_sum,
-      hxsum, hysum, ← add_mul, hab, one_mul]
+  · simp [sum_add_distrib, ← mul_sum, hxsum, hysum, ← add_mul, hab]
   · intro i
     simpa [← add_mul, hab] using
       add_le_add (mul_le_mul_of_nonneg_left (hxle i) ha)
@@ -75,6 +73,13 @@ def imputationVertex (v : Finset ι → ℝ) (i : ι) : ι → ℝ :=
 @[simp]
 theorem imputationVertex_apply (v : Finset ι → ℝ) (i j : ι) :
     imputationVertex v i j = v {j} + if i = j then v univ - ∑ k, v {k} else 0 := (rfl)
+
+/-- A weighted sum of surplus-allocation vertices gives each player the weighted singleton
+worth plus that player's weight times the surplus. No condition on the weights is needed. -/
+theorem sum_smul_imputationVertex_apply (v : Finset ι → ℝ) (w : ι → ℝ) (j : ι) :
+    (∑ i, w i • imputationVertex v i) j =
+      (∑ i, w i) * v {j} + w j * (v univ - ∑ k, v {k}) := by
+  simp [mul_add, sum_add_distrib, ← sum_mul, mul_ite]
 
 /-- Every surplus-allocation vertex distributes the grand worth, even for negative surplus. -/
 theorem sum_imputationVertex (v : Finset ι → ℝ) (i : ι) :
@@ -131,12 +136,8 @@ theorem imputations_eq_convexHull_range_imputationVertex [Nonempty ι]
         (fun i ↦ div_nonneg (sub_nonneg.mpr (hxle i)) hd.le) hw
         (fun i ↦ Set.mem_range_self i)
       ext j
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, imputationVertex_apply, mul_add,
-        sum_add_distrib, ← sum_mul, hw, one_mul, mul_ite, mul_zero, sum_ite_eq', mem_univ,
-        ite_true]
-      dsimp [w]
-      rw [div_mul_cancel₀ _ (ne_of_gt hd)]
-      ring
+      rw [sum_smul_imputationVertex_apply, hw]
+      simp [w, ne_of_gt hd]
   · apply convexHull_min _ (convex_imputations v)
     rintro _ ⟨i, rfl⟩
     exact (imputationVertex_mem_imputations_iff v i).mpr h
