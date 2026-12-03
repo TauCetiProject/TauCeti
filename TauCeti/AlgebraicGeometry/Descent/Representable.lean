@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 public import TauCeti.AlgebraicGeometry.Sites.Big.Representability
 public import TauCeti.CategoryTheory.Adjunction.Representable
 public import TauCeti.CategoryTheory.EffectiveEpi.Representable
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
 
 /-!
 # Representability of fppf sheaves and of torsors under affine groups

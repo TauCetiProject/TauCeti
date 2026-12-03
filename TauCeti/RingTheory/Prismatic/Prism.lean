@@ -22,7 +22,8 @@ ideal `J` such that
 * `p ∈ J + φ(J) B`, where `φ` is the Frobenius lift of the `δ`-structure.
 
 A prism is *bounded* if `B ⧸ J` has bounded `p`-power torsion, and *perfect* if `φ` is bijective.
-Perfectness is a property of the `δ`-ring alone (`TauCeti.DeltaRing.IsPerfect`).
+Perfectness is a property of the `δ`-ring alone (`TauCeti.DeltaRing.IsPerfect`). Transversality, the
+injectivity of `p` on `B ⧸ J`, is studied by Bhatt and Lurie in their treatment of prisms.
 
 Derived completeness puts `p` and `J` in the Jacobson radical of `B`
 (`TauCeti.Prism.natCast_mem_jacobson`, `TauCeti.Prism.ideal_le_jacobson`), through the general
@@ -34,6 +35,7 @@ elements unique up to units in the rigidity of maps of prisms (Bhatt and Scholze
 
 * `TauCeti.Prism p B`: a prism structure on the `δ`-ring `B`.
 * `TauCeti.Prism.IsBounded`: `B ⧸ J` has bounded `p`-power torsion.
+* `TauCeti.Prism.IsTransversal`: `p` acts injectively on `B ⧸ J`.
 * `TauCeti.Prism.IsOrientable`: `J` is principal.
 * `TauCeti.Prism.IsCrystalline`: `J = (p)`.
 
@@ -43,6 +45,9 @@ elements unique up to units in the rigidity of maps of prisms (Bhatt and Scholze
   lie in the Jacobson radical of `B`.
 * `TauCeti.Prism.isBounded_of_isLeftRegular` and `TauCeti.Prism.isBounded_of_pow_eq_zero`:
   a prism is bounded if `B ⧸ J` has no `p`-torsion, or if a power of `p` vanishes in `B ⧸ J`.
+* `TauCeti.Prism.IsTransversal.isBounded`: every transversal prism is bounded.
+* `TauCeti.Prism.IsTransversal.isLeftRegular_natCast`: if a prism is transversal, then `p`
+  acts injectively on `B`.
 * `TauCeti.Prism.isBounded_of_natCast_mem`: a prism whose ideal contains `p` is bounded.
 * `TauCeti.Prism.IsCrystalline.isOrientable`, `TauCeti.Prism.IsCrystalline.isBounded`:
   crystalline prisms are orientable and bounded.
@@ -51,6 +56,8 @@ elements unique up to units in the rigidity of maps of prisms (Bhatt and Scholze
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022), §3,
   Definition 3.2, Example 3.3 and Lemma 3.5.
+* B. Bhatt and J. Lurie, *Absolute prismatic cohomology*, arXiv:2201.06120, Definition 2.1.3
+  and Remark 2.1.7.
 -/
 
 public section
@@ -97,6 +104,29 @@ theorem isBounded_iff : P.IsBounded ↔ ∃ n : ℕ, ∀ x : B ⧸ P.ideal,
 theorem isBounded_of_isLeftRegular (h : IsLeftRegular (p : B ⧸ P.ideal)) : P.IsBounded :=
   ⟨0, fun x ⟨m, hm⟩ ↦ by
     simpa using (h.pow m) (hm.trans (mul_zero _).symm)⟩
+
+/-- A prism is transversal if multiplication by `p` on its quotient is injective
+(Bhatt and Lurie, Definition 2.1.3). -/
+def IsTransversal : Prop :=
+  IsLeftRegular (p : B ⧸ P.ideal)
+
+/-- Transversality is regularity of `p` on the quotient by the prism ideal.
+This is not a simp lemma so that simplification preserves `IsTransversal` as a named hypothesis. -/
+theorem isTransversal_iff : P.IsTransversal ↔ IsLeftRegular (p : B ⧸ P.ideal) :=
+  Iff.rfl
+
+/-- A transversal prism is bounded since its quotient has no `p`-torsion. -/
+theorem IsTransversal.isBounded {P : Prism p B} (h : P.IsTransversal) : P.IsBounded :=
+  P.isBounded_of_isLeftRegular (P.isTransversal_iff.mp h)
+
+/-- A transversal prism is `p`-torsion-free (Bhatt and Lurie, Remark 2.1.7). -/
+theorem IsTransversal.isLeftRegular_natCast {P : Prism p B} (h : P.IsTransversal) :
+    IsLeftRegular (p : B) := by
+  have hc : IsDerivedComplete P.ideal B := P.isDerivedComplete.of_le le_sup_right
+  have hfg : P.ideal.FG := Module.Finite.iff_fg.mp inferInstance
+  exact hc.isLeftRegular_of_quotient hfg (by
+    rw [map_natCast]
+    exact P.isTransversal_iff.mp h)
 
 /-- A prism `(B, J)` in which some power of `p` vanishes in `B ⧸ J` is bounded. -/
 theorem isBounded_of_pow_eq_zero {n : ℕ} (h : (p : B ⧸ P.ideal) ^ n = 0) : P.IsBounded :=
