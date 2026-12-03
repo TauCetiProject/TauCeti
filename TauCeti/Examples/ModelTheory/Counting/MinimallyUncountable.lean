@@ -15,9 +15,10 @@ public import TauCeti.SetTheory.Ordinal.Type
 
 A set `K` of codes is minimally uncountable (`TauCeti.MinimallyUncountableOn`) when it meets
 uncountably many isomorphism classes and every `L_{ω₁ω}` sentence cuts it into two sides, one of
-which meets only countably many classes. This file checks the definition, and concentration at
-back-and-forth levels, on two classes of codes on a countably infinite carrier that meet
-uncountably many isomorphism classes.
+which meets only countably many classes. This file checks minimal uncountability on two classes
+of codes on a countably infinite carrier that meet uncountably many isomorphism classes, and
+checks scatteredness and concentration at back-and-forth levels only on the second of them, the
+models of `TauCeti.equivalenceRelationSentence`.
 
 **Coded well-orders.** For a binary relation symbol `lt`, the first-order sentence
 `lastElementSentence lt` says that some element is not `lt`-below any element. A coded well-order
@@ -81,7 +82,8 @@ section WellOrder
 variable {L : Language.{u, v}} {V : Type w} {lt : L.Relations 2}
 
 /-- For a binary relation symbol `lt`, the first-order sentence saying that some element is not
-`lt`-below any element. For a strict order, this says that there is a last element. -/
+`lt`-below any element. For a strict linear order (e.g. a coded well-order), this says that there
+is a last element. -/
 def lastElementSentence (lt : L.Relations 2) : L.Sentenceω :=
   (∃' ∀' ∼(lt.boundedFormula₂ &0 &1)).toInf
 
