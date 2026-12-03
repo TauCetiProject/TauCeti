@@ -117,23 +117,12 @@ theorem untwistedLiftCharacter_apply_integral {μ υ : U →ₜ* Circle}
   rw [untwistedLiftCharacter_apply, hμ, hυ, χ.apply_integral x hx, mul_pow, ← mul_assoc,
     ← Finset.prod_pow]
   congr 1
-  let W : Multiplicative (InfinitePlace E → ℤ) →* Circle :=
-    { toFun := fun e ↦ normOneWeightCharacter e.toAdd x
-      map_one' := by
-        simp only [toAdd_one, normOneWeightCharacter_zero, ContinuousMonoidHom.coe_one,
-          Pi.one_apply]
-      map_mul' := fun e f ↦ by
-        simp only [toAdd_mul, normOneWeightCharacter_add, ContinuousMonoidHom.mul_apply] }
-  let a : InfinitePlace E → ℤ := fun v ↦ -((κ v : ℤ) + g)
-  let b : InfinitePlace E → ℤ := fun _ ↦ 1
-  -- Fold the evaluations into `W (Multiplicative.ofAdd _)` so `map_zpow` and `map_mul` can
-  -- combine them. By definition, `W (Multiplicative.ofAdd e)` is `normOneWeightCharacter e x`.
-  change W (Multiplicative.ofAdd a) * (W (Multiplicative.ofAdd b) ^ _) ^ j =
-    W (Multiplicative.ofAdd (fun v ↦ -((κ v : ℤ) + (2 * (j : ℤ) + 1) * g)))
-  rw [← zpow_natCast _ j, ← zpow_mul, ← map_zpow, ← ofAdd_zsmul, ← map_mul]
-  apply congrArg (fun e : InfinitePlace E → ℤ ↦ W (Multiplicative.ofAdd e))
+  rw [← zpow_natCast _ j, ← zpow_mul, ← ContinuousMonoidHom.zpow_apply,
+    ← normOneWeightCharacter_zsmul, ← ContinuousMonoidHom.mul_apply,
+    ← normOneWeightCharacter_add]
+  apply congrArg (fun e : InfinitePlace E → ℤ ↦ normOneWeightCharacter e x)
   funext v
-  simp [a, b]
+  simp
   ring
 
 open scoped Classical in
