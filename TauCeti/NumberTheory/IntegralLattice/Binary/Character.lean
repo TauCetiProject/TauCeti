@@ -130,7 +130,7 @@ theorem squarefreePart_binaryDiscriminant (hV : finrank ℚ V = 2) :
 
 /-- **The field discriminant is that of `ℚ(√(-det L))`**: the fundamental discriminant of the
 square class of `-det L`. -/
-theorem binaryFieldDiscriminant_eq_fundamentalDiscriminant_neg_determinant
+theorem binaryFieldDiscriminant_eq_fundamentalDiscriminant_squarefreePart_neg_determinant
     (hV : finrank ℚ V = 2) :
     L.binaryFieldDiscriminant hV =
       fundamentalDiscriminant (-L.determinant : ℚ).squarefreePart := by
@@ -214,6 +214,7 @@ theorem conductor_binaryChar (R : Type*) [CommRing R] [NeZero (2 : R)] (hV : fin
 
 /-- The character of a binary lattice is trivial exactly when the primitive discriminant is a
 square. -/
+@[simp]
 theorem binaryChar_eq_one_iff (R : Type*) [CommRing R] [NeZero (2 : R)] (hV : finrank ℚ V = 2)
     [L.IsNondegenerate] : L.binaryChar R hV = 1 ↔ IsSquare (L.binaryDiscriminant hV) := by
   rw [binaryChar_def, fundamentalDiscriminantCharCast_eq_one_iff,
@@ -234,7 +235,7 @@ theorem binaryChar_natCast_eq_legendreSym (R : Type*) [CommRing R] (hV : finrank
     L.binaryChar R hV p = legendreSym p (-L.determinant) := by
   rw [← Int.natCast_dvd, (Nat.prime_iff_prime_int.mp Fact.out).dvd_mul, not_or] at hp
   obtain ⟨hp2, hpd⟩ := hp
-  replace hp2 : p ≠ 2 := fun h2 ↦ hp2 (by rw [h2]; rfl)
+  replace hp2 : p ≠ 2 := by rintro rfl; exact hp2 (by norm_num)
   have hd : -L.determinant ≠ 0 :=
     neg_ne_zero.mpr (L.determinant_ne_zero_iff.mpr L.form_nondegenerate)
   obtain ⟨s, -, hs⟩ := Rat.exists_intCast_eq_squarefreePart_mul_sq hd
@@ -243,7 +244,7 @@ theorem binaryChar_natCast_eq_legendreSym (R : Type*) [CommRing R] (hV : finrank
     rw [ne_eq, ZMod.intCast_zmod_eq_zero_iff_dvd]
     exact fun h ↦ hpd (dvd_neg.mp (hs ▸ (h.pow two_ne_zero).mul_left _))
   rw [binaryChar_def, fundamentalDiscriminantCharCast_natCast_eq_legendreSym _ hp2,
-    binaryFieldDiscriminant_eq_fundamentalDiscriminant_neg_determinant,
+    binaryFieldDiscriminant_eq_fundamentalDiscriminant_squarefreePart_neg_determinant,
     legendreSym_fundamentalDiscriminant _ hp2]
   rw [Int.cast_neg] at hs
   conv_rhs => rw [hs, legendreSym.mul, legendreSym.sq_one' p hps, mul_one]
@@ -261,8 +262,7 @@ theorem inv_half_localDensity_gramMatrix_eq_inv_one_sub_binaryChar {K : Type*} [
   rw [L.binaryChar_natCast_eq_legendreSym K hV p hp, hdet]
   rw [hdet] at hp
   exact Matrix.inv_half_localDensity_eq_inv_one_sub_legendreSym_of_card_eq_two
-    (L.isSymm_gramMatrix b) (hdet ▸ L.determinant_ne_zero_iff.mpr L.form_nondegenerate)
-    (Fintype.card_fin 2) p hp
+    (L.isSymm_gramMatrix b) (Fintype.card_fin 2) p hp
 
 end TauCeti.IntegralLattice
 
@@ -322,7 +322,8 @@ example (hG : (!![1, 0; 0, 3] : Matrix (Fin 2) (Fin 2) ℤ).IsSymm)
       (Rat.squarefreePart_eq_iff Int.prime_three.squarefree.neg).mpr ⟨2, by norm_num, by norm_num⟩,
       fundamentalDiscriminant_of_mod_four_eq_one (by norm_num)]
   refine ⟨hΔ, hD, ?_⟩
-  rw [binaryChar_def, fundamentalDiscriminantCharCast_apply, fundamentalDiscriminantChar_two, hD]
-  rfl
+  rw [binaryChar_def, fundamentalDiscriminantCharCast_apply, fundamentalDiscriminantChar_two, hD,
+    ZMod.χ₈_int_eq_if_mod_eight]
+  norm_num
 
 end TauCeti.IntegralLattice

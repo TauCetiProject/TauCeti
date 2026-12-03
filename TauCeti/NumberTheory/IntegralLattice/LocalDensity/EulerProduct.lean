@@ -261,13 +261,14 @@ theorem inv_half_localDensity_eq_inv_one_sub_kroneckerChar_of_card_eq_two {K : T
   ring
 
 /-- **The local factor at a good prime, in rank `2`, as a Legendre symbol.** Let `A` be a symmetric
-`2 × 2` integer matrix with nonzero determinant, and let `α_p` be its local density at a prime
-`p ∤ 2 det A`. Then `(α_p / 2)⁻¹ = (1 - (-det A | p) p⁻¹)⁻¹`. -/
+`2 × 2` integer matrix, and let `α_p` be its local density at a prime `p ∤ 2 det A` (so that
+`det A ≠ 0`). Then `(α_p / 2)⁻¹ = (1 - (-det A | p) p⁻¹)⁻¹`. -/
 theorem inv_half_localDensity_eq_inv_one_sub_legendreSym_of_card_eq_two {K : Type*} [Field K]
-    [CharZero K] (hA : Aᵀ = A) (hdet : A.det ≠ 0) (hn : Fintype.card n = 2)
+    [CharZero K] (hA : Aᵀ = A) (hn : Fintype.card n = 2)
     (p : ℕ) [Fact p.Prime] (hp : ¬ p ∣ (2 * A.det).natAbs) :
     (((A.map (Int.castRingHom ℤ_[p])).localDensity : K) / 2)⁻¹ =
       (1 - (legendreSym p (-A.det) : K) * (p : K)⁻¹)⁻¹ := by
+  have hdet : A.det ≠ 0 := fun h ↦ hp (by simp [h])
   have hp2 := (ne_two_and_isUnit_det_map hp).1
   -- write `4 * -det A` as `-det A * 2 ^ 2` so that `kroneckerSym_mul_sq` removes the square
   rw [inv_half_localDensity_eq_inv_one_sub_kroneckerChar_of_card_eq_two hA hdet hn p hp,
@@ -276,14 +277,14 @@ theorem inv_half_localDensity_eq_inv_one_sub_legendreSym_of_card_eq_two {K : Typ
   rw [← Nat.cast_ofNat, Int.gcd_natCast_natCast]
   exact Nat.coprime_two_left.mpr ((Fact.out : p.Prime).odd_of_ne_two hp2)
 
-/-- **The split regime in rank `2`.** Let `A` be a symmetric `2 × 2` integer matrix with nonzero
-determinant, and let `α_p` be its local density at each prime `p`. Then every good local factor
+/-- **The split regime in rank `2`.** Let `A` be a symmetric `2 × 2` integer matrix, and let `α_p`
+be its local density at each prime `p`. Then every good local factor
 `(α_p / 2)⁻¹`, at a prime `p ∤ 2 det A`, is the Euler factor `(1 - p⁻¹)⁻¹` of `ζ` at `s = 1`
 exactly when `-det A` is a square. Otherwise some good prime has factor `(1 + p⁻¹)⁻¹`, and the
 character of the local factors is nontrivial (`TauCeti.kroneckerChar_eq_one_iff_isSquare`). The
 hyperbolic plane, with `-det = 1`, is split. -/
 theorem forall_inv_half_localDensity_eq_iff_isSquare_neg_det_of_card_eq_two {K : Type*}
-    [Field K] [CharZero K] (hA : Aᵀ = A) (hdet : A.det ≠ 0) (hn : Fintype.card n = 2) :
+    [Field K] [CharZero K] (hA : Aᵀ = A) (hn : Fintype.card n = 2) :
     (∀ (p : ℕ) [Fact p.Prime], ¬ p ∣ (2 * A.det).natAbs →
       (((A.map (Int.castRingHom ℤ_[p])).localDensity : K) / 2)⁻¹ = (1 - (p : K)⁻¹)⁻¹) ↔
       IsSquare (-A.det) := by
@@ -295,7 +296,7 @@ theorem forall_inv_half_localDensity_eq_iff_isSquare_neg_det_of_card_eq_two {K :
       Int.natCast_dvd_ofNat, Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two]
   -- at a good prime the factor is `(1 - (-det A | p) p⁻¹)⁻¹`
   have hfactor (p : ℕ) [Fact p.Prime] (hp : ¬ p ∣ (2 * A.det).natAbs) :=
-    inv_half_localDensity_eq_inv_one_sub_legendreSym_of_card_eq_two (K := K) hA hdet hn p hp
+    inv_half_localDensity_eq_inv_one_sub_legendreSym_of_card_eq_two (K := K) hA hn p hp
   constructor
   · -- a nonresidue `p` of the nonsquare `-det A` is good, with factor `(1 + p⁻¹)⁻¹`
     intro h
@@ -323,14 +324,14 @@ example {A : Matrix (Fin 2) (Fin 2) ℤ} (hU : A = !![0, 1; 1, 0]) :
       (((A.map (Int.castRingHom ℤ_[p])).localDensity : ℂ) / 2)⁻¹ = (1 - (p : ℂ)⁻¹)⁻¹ := by
   subst hU
   exact (forall_inv_half_localDensity_eq_iff_isSquare_neg_det_of_card_eq_two
-    (by ext i j; fin_cases i <;> fin_cases j <;> rfl) (by simp [det_fin_two])
-    (Fintype.card_fin 2)).mpr ⟨1, by simp [det_fin_two]⟩
+    (by ext i j; fin_cases i <;> fin_cases j <;> rfl) (Fintype.card_fin 2)).mpr
+    ⟨1, by simp [det_fin_two]⟩
 
 example {A : Matrix (Fin 2) (Fin 2) ℤ} (hI : A = 1) :
     ¬ ∀ (p : ℕ) [Fact p.Prime], ¬ p ∣ (2 * A.det).natAbs →
       (((A.map (Int.castRingHom ℤ_[p])).localDensity : ℂ) / 2)⁻¹ = (1 - (p : ℂ)⁻¹)⁻¹ := by
   subst hI
-  rw [forall_inv_half_localDensity_eq_iff_isSquare_neg_det_of_card_eq_two (by simp) (by simp)
+  rw [forall_inv_half_localDensity_eq_iff_isSquare_neg_det_of_card_eq_two (by simp)
     (Fintype.card_fin 2), det_one]
   rintro ⟨r, hr⟩
   nlinarith [mul_self_nonneg r]

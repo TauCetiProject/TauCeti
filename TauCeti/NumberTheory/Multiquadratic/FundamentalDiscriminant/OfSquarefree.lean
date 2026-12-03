@@ -244,23 +244,9 @@ theorem exists_eq_sq_mul_fundamentalDiscriminant_squarefreePart {n : ℤ}
     ∃ f : ℤ, f ≠ 0 ∧ n = f ^ 2 * fundamentalDiscriminant (n : ℚ).squarefreePart := by
   rcases eq_or_ne n 0 with rfl | hn0
   · exact ⟨1, one_ne_zero, by simp⟩
-  obtain ⟨s, hs0, hs⟩ := Rat.exists_intCast_eq_squarefreePart_mul_sq hn0
-  set d := (n : ℚ).squarefreePart
-  by_cases h1 : d % 4 = 1
-  · exact ⟨s, hs0, by rw [fundamentalDiscriminant_of_mod_four_eq_one h1, hs]; ring⟩
-  -- otherwise `d ≡ 2, 3 (mod 4)`, since a squarefree `d` is not divisible by `4`; an odd `s`
-  -- would give `n ≡ d (mod 4)`, so `s` is even
-  have hsf : Squarefree d := Rat.squarefree_squarefreePart (by exact_mod_cast hn0)
-  have h4 : d % 4 ≠ 0 := fun h ↦ by
-    obtain ⟨q, hq⟩ : (4 : ℤ) ∣ d := Int.dvd_of_emod_eq_zero h
-    exact absurd (hsf 2 ⟨q, by rw [hq]; ring⟩) (by norm_num [Int.isUnit_iff])
-  obtain ⟨t, rfl⟩ : (2 : ℤ) ∣ s := by
-    by_contra h2
-    obtain ⟨k, rfl⟩ : Odd s := Int.not_even_iff_odd.mp (even_iff_two_dvd.not.mpr h2)
-    have hk : n = 4 * (d * (k ^ 2 + k)) + d := by rw [hs]; ring
-    omega
-  exact ⟨t, by rintro rfl; simp at hs0,
-    by rw [fundamentalDiscriminant_of_mod_four_ne_one h1, hs]; ring⟩
+  obtain ⟨f, D, hD, rfl⟩ := Int.exists_isFundamentalDiscr_eq_sq_mul hn hn0
+  have hf : (f : ℤ) ≠ 0 := fun h ↦ hn0 (by rw [h]; ring)
+  exact ⟨f, hf, by rw [hD.fundamentalDiscriminant_squarefreePart_sq_mul hf]⟩
 
 /-- For `p` coprime to `2`, divisibility by `fundamentalDiscriminant d` is the same as divisibility
 by `d`: the only extra factor in the `d ≢ 1 (mod 4)` case is `4`, which is coprime to `p`. -/
