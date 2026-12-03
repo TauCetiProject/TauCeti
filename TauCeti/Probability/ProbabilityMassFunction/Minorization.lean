@@ -65,8 +65,10 @@ theorem tsum_bind_sub_add_sub_le (ν ν' : PMF α) {K : α → PMF β} {ρ : PMF
   have hk_add (a : α) (b : β) : k a b + ε * ρ b = K a b := tsub_add_cancel_of_le (hK a b)
   have hk_tsum (a : α) : ∑' b, k a b = 1 - ε := by
     refine ENNReal.eq_sub_of_add_eq hε ?_
-    rw [← mul_one ε, ← ρ.tsum_coe, ← ENNReal.tsum_mul_left, ← tsum_add]
-    simp only [hk_add, tsum_coe]
+    calc ∑' b, k a b + ε = ∑' b, k a b + ∑' b, ε * ρ b := by
+          rw [ENNReal.tsum_mul_left, ρ.tsum_coe, mul_one]
+      _ = ∑' b, K a b := by rw [← tsum_add]; simp only [hk_add]
+      _ = 1 := (K a).tsum_coe
   -- For any weights `f`, the part `ε ρ` of `K` contributes `ε ρ b` times the total weight.
   have hsplit (f : α → ℝ≥0∞) (b : β) :
       ∑' a, f a * K a b = ∑' a, f a * k a b + ε * ρ b * ∑' a, f a := by
@@ -84,8 +86,9 @@ theorem tsum_bind_sub_add_sub_le (ν ν' : PMF α) {K : α → PMF β} {ρ : PMF
     have h : ∑' a, ν a * k a b + ∑' a, e a * k a b =
         ∑' a, ν' a * k a b + ∑' a, d a * k a b := by
       simp only [← tsum_add, ← add_mul, hbal]
-    rw [PMF.bind_apply, PMF.bind_apply, hsplit, hsplit, ν.tsum_coe, ν'.tsum_coe,
-      add_right_comm, h, add_right_comm]
+    rw [PMF.bind_apply, PMF.bind_apply, hsplit, hsplit, ν.tsum_coe, ν'.tsum_coe]
+    calc _ = (∑' a, ν a * k a b + ∑' a, e a * k a b) + ε * ρ b * 1 := by ring
+      _ = _ := by rw [h]; ring
   calc ∑' b, (ν.bind K b - ν'.bind K b + (ν'.bind K b - ν.bind K b))
       ≤ ∑' b, ∑' a, (d a + e a) * k a b := by
         refine tsum_le_tsum fun b ↦ ?_
@@ -94,8 +97,9 @@ theorem tsum_bind_sub_add_sub_le (ν ν' : PMF α) {K : α → PMF β} {ρ : PMF
         · exact tsub_le_iff_left.2 ((le_self_add).trans (hpt b).le)
         · exact tsub_le_iff_left.2 ((le_self_add).trans (hpt b).ge)
     _ = (1 - ε) * ∑' a, (d a + e a) := by
-        rw [tsum_comm, ← ENNReal.tsum_mul_left]
-        simp only [ENNReal.tsum_mul_left, hk_tsum, mul_comm]
+        rw [tsum_comm]
+        simp_rw [ENNReal.tsum_mul_left, hk_tsum]
+        rw [ENNReal.tsum_mul_right, mul_comm]
 
 /-- **Contraction under a minorization** (van Handel, Lemma 5.2). If `ε * ρ b ≤ K a b` for all
 `a` and `b`, where `ρ` is a probability mass function, then
@@ -106,9 +110,11 @@ theorem tsum_abs_bind_sub_le (ν ν' : PMF α) {K : α → PMF β} {ρ : PMF β}
     ∑' b, |(ν.bind K b).toReal - (ν'.bind K b).toReal| ≤
       (1 - ε.toReal) * ∑' a, |(ν a).toReal - (ν' a).toReal| := by
   obtain ⟨a₀, -⟩ := ν.support_nonempty
+  have h1 : (1 - ε).toReal = 1 - ε.toReal := by
+    rw [ENNReal.toReal_sub_of_le (le_one_of_forall_mul_le (hK a₀)) ENNReal.one_ne_top,
+      ENNReal.toReal_one]
   rw [← ENNReal.toReal_tsum_sub_add_sub (ν.bind K).apply_ne_top (ν'.bind K).apply_ne_top,
-    ← ENNReal.toReal_tsum_sub_add_sub ν.apply_ne_top ν'.apply_ne_top, ← ENNReal.toReal_one,
-    ← ENNReal.toReal_sub_of_le (le_one_of_forall_mul_le (hK a₀)) ENNReal.one_ne_top,
+    ← ENNReal.toReal_tsum_sub_add_sub ν.apply_ne_top ν'.apply_ne_top, ← h1,
     ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono
     (ENNReal.mul_ne_top (ENNReal.sub_ne_top ENNReal.one_ne_top) (by simp))
