@@ -10,9 +10,11 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 /-!
 # Measurable embeddings and equivalences
 
-An injective measurable map out of a countable type into a type with measurable singletons is a
-measurable embedding: every subset of the domain is countable, hence so is its image, hence
-measurable.
+A map out of a countable type into a type with measurable singletons is a measurable embedding if
+and only if it is measurable and injective (`measurableEmbedding_iff_measurable_injective`): every
+subset of the domain is countable, hence so is its image, hence measurable. When the domain also
+has measurable singletons, measurability is automatic, so measurable embeddings are exactly the
+injective maps (`measurableEmbedding_iff_injective`).
 
 The two inclusions into a disjoint union are measurable embeddings, so pushing a measure forward
 along them preserves the measure of every set, measurable or not. A product of measurable
@@ -27,7 +29,7 @@ Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` an
 
 ## Main declarations
 
-* `MeasurableEmbedding.of_injective_of_countable`
+* `measurableEmbedding_iff_measurable_injective` and `measurableEmbedding_iff_injective`
 * `MeasurableEmbedding.inl` and `MeasurableEmbedding.inr`
 * `MeasurableSpace.comap_piMap` and `MeasurableEmbedding.piMap`
 * `MeasurableEquiv.coe_refl`, `MeasurableEquiv.coe_prodCongr`, and `MeasurableEquiv.coe_prodComm`
@@ -70,14 +72,22 @@ protected theorem MeasurableEmbedding.piMap {ι : Type*} {α β : ι → Type*}
     rw [Set.pi_congr rfl fun i hi => (not_not.1 hi).range_eq, Set.pi_univ]
     exact MeasurableSet.univ
 
-/-- An injective measurable map out of a countable type into a type with measurable singletons
-is a measurable embedding. -/
-theorem MeasurableEmbedding.of_injective_of_countable {β γ : Type*} [MeasurableSpace β]
-    [MeasurableSpace γ] [Countable β] [MeasurableSingletonClass γ] {f : β → γ}
-    (hf : Measurable f) (hinj : Function.Injective f) : MeasurableEmbedding f where
-  injective := hinj
-  measurable := hf
-  measurableSet_image' s _ := ((Set.to_countable s).image f).measurableSet
+/-- A map out of a countable type into a type with measurable singletons is a measurable embedding
+if and only if it is measurable and injective. -/
+theorem measurableEmbedding_iff_measurable_injective {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [Countable α] [MeasurableSingletonClass β] {f : α → β} :
+    MeasurableEmbedding f ↔ Measurable f ∧ Function.Injective f :=
+  ⟨fun hf => ⟨hf.measurable, hf.injective⟩, fun ⟨hf, hinj⟩ =>
+    { injective := hinj
+      measurable := hf
+      measurableSet_image' := fun s _ => ((Set.to_countable s).image f).measurableSet }⟩
+
+/-- A map out of a countable type with measurable singletons into a type with measurable
+singletons is a measurable embedding if and only if it is injective. -/
+theorem measurableEmbedding_iff_injective {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [Countable α] [MeasurableSingletonClass α] [MeasurableSingletonClass β] {f : α → β} :
+    MeasurableEmbedding f ↔ Function.Injective f :=
+  measurableEmbedding_iff_measurable_injective.trans (and_iff_right (measurable_of_countable f))
 
 /-- The left inclusion into a disjoint union is a measurable embedding. -/
 theorem MeasurableEmbedding.inl {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] :
