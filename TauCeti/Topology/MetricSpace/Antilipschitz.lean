@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Hom.ContinuousEval
 public import Mathlib.Topology.MetricSpace.Antilipschitz
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.Instances.Real.Lemmas
@@ -48,8 +49,12 @@ an injective immersion near every anchor `z ≠ 0` but identifies `z` with `-z`.
 * The bound with a fixed constant passes to limits of maps and anchor points
   (`TauCeti.AntilipschitzWithFrom.of_tendsto`), so it defines a closed set of pairs of a map and an
   anchor (`TauCeti.isClosed_setOfPred_antilipschitzWithFrom`), and a limit anchor is still the only
-  point of its fibre. With the Arzelà–Ascoli theorem this gives compact sets of Lipschitz maps with
-  such an anchor (`TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom`, in
+  point of its fibre. A lower bound on the extended distance from the image of the anchor to a fixed
+  set is also closed, so it can be added to the pieces
+  (`TauCeti.isClosed_setOfPred_antilipschitzWithFrom_and_le_infEDist`). With the Arzelà–Ascoli
+  theorem this gives compact sets of Lipschitz maps with such an anchor
+  (`TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom` and
+  `TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom_le_infEDist`, in
   `TauCeti.Topology.ContinuousMap.Ascoli`).
 
 ## References
@@ -253,6 +258,16 @@ theorem isClosed_setOfPred_antilipschitzWithFrom {F : Type*} [FunLike F α β] [
     (fun y ↦ ((continuous_eval_const y).comp continuous_fst).tendsto p |>.mono_left inf_le_left)
     (eventually_inf_principal (s := {p : F × α | AntilipschitzWithFrom K p.1 p.2}).2
       (.of_forall fun _ ↦ id))
+
+/-- For maps with continuous evaluation, the pairs of a map `f` and a point `x` at which `f` is
+antilipschitz with constant `K` and whose image `f x` lies at extended distance at least `δ` from a
+set `s` form a closed set. With `s` a region on which perturbations are not allowed, these are the
+pieces of the exhaustion of the curves with an injective point away from `s`. -/
+theorem isClosed_setOfPred_antilipschitzWithFrom_and_le_infEDist {F : Type*} [FunLike F α β]
+    [TopologicalSpace F] [ContinuousEval F α β] (K : ℝ≥0) (δ : ℝ≥0∞) (s : Set β) :
+    IsClosed {p : F × α | AntilipschitzWithFrom K p.1 p.2 ∧ δ ≤ infEDist (p.1 p.2) s} :=
+  (isClosed_setOfPred_antilipschitzWithFrom K).inter
+    (isClosed_le continuous_const (continuous_infEDist.comp continuous_eval))
 
 end PseudoEMetricSpace
 
