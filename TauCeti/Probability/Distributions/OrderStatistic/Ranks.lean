@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.MeasureTheory.MeasurableSpace.Sort
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
-import TauCeti.MeasureTheory.Measure.BooleanPartition
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -249,7 +249,7 @@ theorem _root_.MeasureTheory.Measure.ae_exists_perm_absRank_eq (P : Measure α)
     ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P), ∃ σ : Equiv.Perm (Fin n),
       ∀ i, absRank x i = (σ i : ℕ) + 1 := by
   have : NullSingletonClass P.toFinite :=
-    ⟨fun x ↦ toFinite_absolutelyContinuous P (measure_singleton x)⟩
+    .of_absolutelyContinuous (toFinite_absolutelyContinuous P)
   have := P.toFinite.nullSingletonClass_map_abs
   have h : ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P.toFinite), ∃ σ : Equiv.Perm (Fin n),
       ∀ i, absRank x i = (σ i : ℕ) + 1 := by

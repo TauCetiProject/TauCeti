@@ -9,6 +9,7 @@ public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
@@ -174,7 +175,7 @@ theorem ae_injective_pi {ι β : Type*} [Fintype ι] [MeasurableSpace β] [Measu
   simp only [not_exists] at h0
   have (i : ι) : NeZero (P i) := ⟨h0 i⟩
   have (i : ι) : NullSingletonClass (P i).toFinite :=
-    ⟨fun x ↦ toFinite_absolutelyContinuous (P i) (measure_singleton x)⟩
+    .of_absolutelyContinuous (toFinite_absolutelyContinuous (P i))
   have h : ∀ᵐ x ∂Measure.pi fun i ↦ (P i).toFinite, Function.Injective x := by
     simpa only [Measure.infinitePi_eq_pi] using ae_injective_infinitePi fun i ↦ (P i).toFinite
   exact h.filter_mono
