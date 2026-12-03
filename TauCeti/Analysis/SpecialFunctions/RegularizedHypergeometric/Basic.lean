@@ -116,6 +116,8 @@ with no condition on the lower parameters.
 * `Complex.regularizedGaussHGFun_eq_mul_one_sub_mul_add_mul` — the three-term relation
   `𝐅(a, b; c; z) = c (1 - z) 𝐅(a + 1, b + 1; c + 1; z) + (c - a)(c - b) z 𝐅(a + 1, b + 1; c + 2; z)`
   on `‖z‖ < 1`.
+* `Complex.regularizedGaussHGFun_ode` — Gauss's hypergeometric equation
+  `z (1 - z) w'' + (c - (a + b + 1) z) w' - a b w = 0` for `w = 𝐅(a, b; c; ·)` on `‖z‖ < 1`.
 * `Complex.choose_mul_coeff_regularizedGaussHGFunSeries` — the coefficient shift
   `C(m + i, m) 𝐅ₘ₊ᵢ = (a)ₘ (b)ₘ / m! · 𝐅(a + m, b + m; c + m)ᵢ`.
 * `Complex.norm_regularizedGaussHGFun_le_tsum` — the majorant bound
@@ -1131,6 +1133,34 @@ theorem regularizedGaussHGFun_eq_mul_one_sub_mul_add_mul (a b c : ℂ) {z : ℂ}
   have hext := hL.ext_on (dense_compl_singleton 0) hR fun a' ha' =>
     mul_left_cancel₀ (Set.mem_compl_singleton_iff.mp ha') (hmul a')
   exact congrFun hext a
+
+/-- **Gauss's hypergeometric equation** (DLMF 15.10.1): on the open unit disk, `w = 𝐅(a, b; c; ·)`
+satisfies `z (1 - z) w''(z) + (c - (a + b + 1) z) w'(z) - a b w(z) = 0`, for all complex `a`, `b`,
+`c`. -/
+theorem regularizedGaussHGFun_ode (a b c : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
+    z * (1 - z) * deriv^[2] (regularizedGaussHGFun a b c) z +
+      (c - (a + b + 1) * z) * deriv (regularizedGaussHGFun a b c) z -
+      a * b * regularizedGaussHGFun a b c z = 0 := by
+  have hev : deriv (regularizedGaussHGFun a b c) =ᶠ[𝓝 z]
+      fun w => a * b * regularizedGaussHGFun (a + 1) (b + 1) (c + 1) w := by
+    filter_upwards [Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hz)] with w hw
+    exact deriv_regularizedGaussHGFun a b c (mem_ball_zero_iff.1 hw)
+  have h2 : deriv^[2] (regularizedGaussHGFun a b c) z =
+      a * b * deriv (regularizedGaussHGFun (a + 1) (b + 1) (c + 1)) z := by
+    rw [Function.iterate_succ_apply', Function.iterate_one, hev.deriv_eq, deriv_const_mul]
+    exact (analyticAt_regularizedGaussHGFun _ _ _ hz).differentiableAt
+  -- With `z 𝐅'(a + 1, b + 1; c + 1) = 𝐅(a + 1, b + 1; c) - c 𝐅(a + 1, b + 1; c + 1)`, the equation
+  -- is a combination of the contiguous relations shifting `b` and `c`.
+  have h₁ := mul_deriv_regularizedGaussHGFun_add_mul_eq (a + 1) (b + 1) c hz
+  have h₂ := regularizedGaussHGFun_eq_regularizedGaussHGFun_sub_mul_mul a b c hz
+  have h₃ := regularizedGaussHGFun_eq_regularizedGaussHGFun_sub_mul_mul (b + 1) a c hz
+  have h₄ := regularizedGaussHGFun_eq_sub_mul_add_mul (b + 1) (a + 1) c hz
+  rw [regularizedGaussHGFun_symm (b + 1) a, regularizedGaussHGFun_symm (b + 1) (a + 1),
+    regularizedGaussHGFun_symm (b + 1 + 1) (a + 1)] at h₃
+  rw [regularizedGaussHGFun_symm (b + 1) (a + 1), regularizedGaussHGFun_symm (b + 1) (a + 1),
+    regularizedGaussHGFun_symm (b + 1 + 1) (a + 1)] at h₄
+  rw [h2, deriv_regularizedGaussHGFun a b c hz]
+  linear_combination a * b * (1 - z) * h₁ - a * b * h₂ - a * b * h₃ - a * b * z * h₄
 
 end Gaussian
 
