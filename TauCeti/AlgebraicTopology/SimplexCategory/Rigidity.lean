@@ -28,7 +28,7 @@ namespace CategoryTheory.Functor
 
 /-- An object-preserving simplex endofunctor fixing the two interval vertices
 fixes every vertex. Equality transports account for its object equations. -/
-theorem map_const_eq_of_obj_eq (F : SimplexCategory ⥤ SimplexCategory)
+private theorem map_const_eq_of_obj_eq (F : SimplexCategory ⥤ SimplexCategory)
     (hobj : ∀ X, F.obj X = X)
     (hzero : eqToHom (hobj _).symm ≫ F.map (δ (0 : Fin 2)) ≫ eqToHom (hobj _) = δ 0)
     (hone : eqToHom (hobj _).symm ≫ F.map (δ (1 : Fin 2)) ≫ eqToHom (hobj _) = δ 1)
