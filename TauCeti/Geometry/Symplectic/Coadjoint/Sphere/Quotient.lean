@@ -168,7 +168,7 @@ private theorem mpullback_smul_sphere_smul_sphereAreaForm (r : ℝ) (x₀ : S²)
       SmoothForm.eval₂_smul, smul_eq_mul, mul_eval₂_sphereAreaForm_sphereRotationAction,
       Dual.kksForm_mk, ofLp_coe_smul_sphere]
   rw [hσ, hK, specialOrthogonalThreeDualEquiv_apply_eq_comp, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv, LieEquiv.map_lie]
+    LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, LieEquiv.map_lie]
 
 /-! ### The orbit map of the coadjoint orbit -/
 

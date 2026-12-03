@@ -56,7 +56,10 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   `(z, y)` (`TauCeti.Floer.almostComplexInChartAt_uncurry`,
   `TauCeti.SmoothTwoForm.hamiltonianVectorFieldInChartAt_uncurry`). So a single member of a jointly
   continuous family is continuous
-  (`TauCeti.SmoothTwoForm.continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry`), and a single
+  (`TauCeti.SmoothTwoForm.continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry`) and a single
+  member of a jointly `Cⁿ` family is `Cⁿ`
+  (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_uncurry`,
+  `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry`), and a single
   datum, as a constant family, is as regular as the datum
   (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_uncurry_const`,
   `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const`). A smooth
@@ -67,7 +70,9 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   (`TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_zero`) and under every
   pushforward (`TauCeti.SmoothTwoForm.norm_mvfderiv_hamiltonianVectorField_zero_le_zero`). The
   Hamiltonian vector field in the chart of the rescaled family `ε K(c + ε w)` is `ε` times that of
-  `K` at `c + ε w` (`TauCeti.SmoothTwoForm.hamiltonianVectorFieldInChartAt_rescale`).
+  `K` at `c + ε w` (`TauCeti.SmoothTwoForm.hamiltonianVectorFieldInChartAt_rescale`), and that of
+  `-K(f(w))` is minus that of `K` at `f(w)`
+  (`TauCeti.SmoothTwoForm.hamiltonianVectorFieldInChartAt_neg_comp`).
 * `TauCeti.SmoothTwoForm.associatedBilinFormInChartAt ω α J` is the bilinear form
   `ω(·, J(z, x) ·)` read in the chart, at `x = (extChartAt I α).symm y` and on tangent coordinates
   (`TauCeti.SmoothTwoForm.associatedBilinFormInChartAt_extChartAt`), that is, the coordinate
@@ -213,6 +218,18 @@ theorem almostComplexInChartAt_const (J : (x : M) → AlmostComplexStructure (Ta
     almostComplexInChartAt I α (fun (_ : P) ↦ J) (z, y) =
       almostComplexInChartAt I α (fun (_ : P) ↦ J) (z', y) :=
   (rfl)
+
+/-- For a family `J_p(q)` of structures depending on a parameter `p`, a single member `J_p` read in
+the chart is as regular as the uncurried family read in the chart, at the parameter `p`. -/
+theorem contDiffOn_almostComplexInChartAt_of_uncurry {Q : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [NormedAddCommGroup Q] [NormedSpace ℝ Q] {n : WithTop ℕ∞}
+    {J : P → Q → (x : M) → AlmostComplexStructure (TangentSpace I x)} {p : P} {S : Set (Q × E)}
+    {T : Set ((P × Q) × E)}
+    (hJ : ContDiffOn ℝ n (almostComplexInChartAt I α (Function.uncurry J)) T)
+    (hS : MapsTo (fun q : Q × E ↦ ((p, q.1), q.2)) S T) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α (J p)) S :=
+  (hJ.comp ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd).contDiffOn hS).congr
+    fun _ _ ↦ (almostComplexInChartAt_uncurry _ _ _ _).symm
 
 /-- The family read in the chart of the constant family `(r, q) ↦ J q` over a further parameter
 `r` is continuous wherever the family `J` read in the chart is, after forgetting `r`. -/
@@ -401,6 +418,19 @@ theorem continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry {P Q : Type*}
     fun _ _ ↦ (ω.hamiltonianVectorFieldInChartAt_uncurry α _ _ _ _).symm
 
 omit [FiniteDimensional ℝ E] in
+/-- For a family `K_p(q)` of Hamiltonians depending on a parameter `p`, the Hamiltonian vector field
+of a single member `K_p` read in the chart is as regular as that of the uncurried family read in
+the chart, at the parameter `p`. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry {P Q : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup Q] [NormedSpace ℝ Q]
+    {n : WithTop ℕ∞} {K : P → Q → M → ℝ} {p : P} {S : Set (Q × E)} {T : Set ((P × Q) × E)}
+    (hX : ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry K)) T)
+    (hS : MapsTo (fun q : Q × E ↦ ((p, q.1), q.2)) S T) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (K p)) S :=
+  (hX.comp ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd).contDiffOn hS).congr
+    fun _ _ ↦ (ω.hamiltonianVectorFieldInChartAt_uncurry α _ _ _ _).symm
+
+omit [FiniteDimensional ℝ E] in
 /-- The Hamiltonian vector field read in the chart of the constant family `(r, q) ↦ K q` over a
 further parameter `r` is continuous wherever that of `K` is, after forgetting `r`. -/
 theorem continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const {Q R : Type*}
@@ -480,6 +510,17 @@ theorem hamiltonianVectorFieldInChartAt_rescale (ω : SmoothTwoForm I M) (α : M
       ε • ω.hamiltonianVectorFieldInChartAt α K (c + ε • w, y) := by
   rw [hamiltonianVectorFieldInChartAt_apply, hamiltonianVectorFieldInChartAt_apply, ← map_smul]
   exact congrArg _ (ω.hamiltonianVectorField_const_smul (f := K (c + ε • w)) ε _)
+
+omit [FiniteDimensional ℝ E] in
+/-- The Hamiltonian vector field of the family `-K(f(w))`, read in a chart, is minus that of `K` at
+`f(w)`. For the reflection `f(s, t) = (s, -t)` this reads the vector fields of the reflected
+Hamiltonian `-H_{-t}` off those of `H_t`. -/
+theorem hamiltonianVectorFieldInChartAt_neg_comp (ω : SmoothTwoForm I M) (α : M) {P Q : Type*}
+    (K : Q → M → ℝ) (f : P → Q) (w : P) (y : E) :
+    ω.hamiltonianVectorFieldInChartAt α (fun w x ↦ -K (f w) x) (w, y) =
+      -ω.hamiltonianVectorFieldInChartAt α K (f w, y) := by
+  rw [hamiltonianVectorFieldInChartAt_apply, hamiltonianVectorFieldInChartAt_apply, ← map_neg]
+  exact congrArg _ (ω.hamiltonianVectorField_neg (f := K (f w)) _)
 
 /-- The bilinear forms `ω(·, J(z, x) ·)` of the structures `J(z, x)`, read in the chart at `α`: at
 `(z, y)`, the form at the point `x = (extChartAt I α).symm y` with both arguments in the tangent

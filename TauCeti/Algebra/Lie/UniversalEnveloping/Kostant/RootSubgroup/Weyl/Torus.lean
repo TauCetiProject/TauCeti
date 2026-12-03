@@ -243,7 +243,7 @@ theorem kostantWeylPoints_conj_kostantTorusPoints
       ((1 : A) ⊗ₜ[ℤ] (b x : M)) =
       (1 : A) ⊗ₜ[ℤ] ((_root_.TauCeti.UniversalEnvelopingAlgebra.kostantWeylRestrict
         e h ρ M hM hi hj).symm (b x)) := by
-    rw [LinearEquiv.coe_coe, kostantWeylPoints_symm_apply_tmul]
+    rw [LinearEquiv.coe_toLinearMap, kostantWeylPoints_symm_apply_tmul]
   have h2 : (kostantTorusPoints M b wt A s).val
       ((1 : A) ⊗ₜ[ℤ] ((_root_.TauCeti.UniversalEnvelopingAlgebra.kostantWeylRestrict
         e h ρ M hM hi hj).symm (b x))) =
@@ -256,7 +256,7 @@ theorem kostantWeylPoints_conj_kostantTorusPoints
         ((_root_.TauCeti.UniversalEnvelopingAlgebra.kostantWeylRestrict
           e h ρ M hM hi hj).symm (b x))) =
       ((torusCharacter s (wt x - wt x c • α) : A) * 1) ⊗ₜ[ℤ] (b x : M) := by
-    rw [LinearEquiv.coe_coe, kostantWeylPoints_apply_tmul, LinearEquiv.apply_symm_apply]
+    rw [LinearEquiv.coe_toLinearMap, kostantWeylPoints_apply_tmul, LinearEquiv.apply_symm_apply]
   rw [Module.Basis.baseChange_apply, mul_apply_eq_comp, mul_apply_eq_comp, h1, h2, h3,
     kostantTorusPoints_tmul_basis, torusCharacter_weylReflectTorusPoint]
 

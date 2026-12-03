@@ -98,7 +98,6 @@ abbrev twistedCochainComplexCoefficientMap (η : L ⟶ K) :
 
 /-- The degree-`n` component of the cochain map induced by a morphism of local coefficient
 systems acts by precomposition. -/
-@[simp]
 lemma twistedCochainComplexCoefficientMap_f_apply (η : L ⟶ K) (n : ℕ)
     (g : (K.twistedCochainComplex k M).X n) :
     (twistedCochainComplexCoefficientMap k M η).f n g =
@@ -252,7 +251,6 @@ abbrev twistedCochainComplexMap :
 
 /-- The degree-`n` component of the cochain map induced by a continuous map acts by precomposition
 with the induced morphism of twisted chains. -/
-@[simp]
 lemma twistedCochainComplexMap_f_apply (n : ℕ) (g : (L.twistedCochainComplex k M).X n) :
     (twistedCochainComplexMap k M f L).f n g = (twistedChainComplexMap f L).f n ≫ g := (rfl)
 

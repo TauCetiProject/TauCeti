@@ -126,7 +126,7 @@ theorem exists_isCompl_span_singleton (hϖ : maximalIdeal R = Ideal.span {ϖ})
   refine ⟨LinearMap.ker (e.symm.toLinearMap ∘ₗ ψ.codRestrict _ hψm),
     LinearMap.isCompl_of_proj fun y ↦ e.injective (Subtype.ext ?_)⟩
   -- after applying `e`, the projection identity on `y ∈ R ∙ x` is `ψ y = φ y`
-  simp only [e, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+  simp only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
     LinearMap.codRestrict_apply, LinearEquiv.ofInjective_apply]
   exact congr($hψ y)
 

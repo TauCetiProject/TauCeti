@@ -49,7 +49,9 @@ follows from the tensor product of eigenbases.
   sum to `1` if `d = 1` and to `0` otherwise, for `d ∣ m`.
 * `TauCeti.sum_map_rootsOfUnityLift_roots_charpoly_eq_zero_of_conj_smul`: a finite-order operator
   conjugate to `ζ • f` for an `m`-th root of unity `ζ ≠ 1` has lifted characteristic-root sum `0`.
-* `Representation.brauerCharacter_one`: the value at `1` is the dimension.
+* `Representation.brauerCharacter_one`: the value at `1` is the dimension;
+  `Representation.brauerCharacter_trivial`: so is the value of the trivial representation at every
+  `p`-regular element.
 * `Representation.Equiv.brauerCharacter_eq`, `Representation.brauerCharacter_conj`: invariance
   under isomorphism and conjugation.
 * `Representation.brauerCharacter_eq_subrepresentation_add_quotient`: additivity on an invariant
@@ -245,6 +247,19 @@ theorem brauerCharacter_one : ρ.brauerCharacter p τ 1 = finrank k V := by
   rw [brauerCharacter_of_coprime p τ ρ (by simp), map_one, LinearMap.charpoly_one, ← C_1,
     roots_pow, roots_X_sub_C]
   simp [Multiset.map_nsmul, Multiset.sum_nsmul]
+
+/-- An element acting as the identity has Brauer character the dimension at a `p`-regular
+element. -/
+theorem brauerCharacter_of_apply_eq_one {g : G} (hg : p.Coprime (orderOf g)) (h : ρ g = 1) :
+    ρ.brauerCharacter p τ g = finrank k V := by
+  rw [brauerCharacter_of_coprime p τ ρ hg, h, ← map_one ρ,
+    ← brauerCharacter_of_coprime p τ ρ (by simp), brauerCharacter_one]
+
+/-- The trivial representation has Brauer character the dimension at every `p`-regular
+element. -/
+theorem brauerCharacter_trivial {g : G} (hg : p.Coprime (orderOf g)) :
+    (trivial k G V).brauerCharacter p τ g = finrank k V :=
+  brauerCharacter_of_apply_eq_one p τ _ hg (LinearMap.ext fun _ ↦ by simp)
 
 variable {ρ σ} in
 /-- Isomorphic representations have the same Brauer character. -/

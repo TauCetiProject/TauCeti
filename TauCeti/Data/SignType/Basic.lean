@@ -40,6 +40,7 @@ product, so when `a + b` is odd the two signs multiply to the sign of `lc`.
   and `u * lc ^ b` is the sign of `lc` when `u ≠ 0` and `a + b` is odd.
 * `TauCeti.coe_units_eq_sign_iff`: a unit of `ℤ` is the sign of a nonzero `x` exactly when it is
   `1` exactly when `x` is positive.
+* `SignType.coe_eq_neg_one_or_eq_zero_or_eq_one`: the image of a sign is `-1`, `0` or `1`.
 -/
 
 public section
@@ -126,3 +127,12 @@ theorem coe_units_eq_sign_iff {R : Type*} [Zero R] [LinearOrder R] {u : ℤˣ} {
     simp [sign_neg, sign_pos, hx, lt_asymm hx, this]
 
 end TauCeti
+
+namespace SignType
+
+/-- The image of a sign in a type with zero, one and negation is `-1`, `0` or `1`. -/
+theorem coe_eq_neg_one_or_eq_zero_or_eq_one {R : Type*} [Zero R] [One R] [Neg R] (s : SignType) :
+    (s : R) = -1 ∨ (s : R) = 0 ∨ (s : R) = 1 := by
+  cases s <;> simp
+
+end SignType

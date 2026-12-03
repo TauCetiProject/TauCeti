@@ -457,7 +457,7 @@ noncomputable def liftOfSurjective (Q : QuadraticMap R M P) (f : M →ₗ[R] N)
 theorem liftOfSurjective_apply (Q : QuadraticMap R M P) (f : M →ₗ[R] N)
     (hf : Function.Surjective f) (h : LinearMap.ker f ≤ Q.radical) (x : M) :
     liftOfSurjective Q f hf h (f x) = Q x := by
-  rw [liftOfSurjective, QuadraticMap.comp_apply, LinearEquiv.coe_coe,
+  rw [liftOfSurjective, QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.quotKerEquivOfSurjective_symm_apply, QuadraticMap.lift_mk]
 
 end LiftOfSurjective

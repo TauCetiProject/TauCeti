@@ -28,7 +28,8 @@ at `exp y`, so the chain rule `(f ∘ exp)'(y) = e^y f'(e^y)` holds with no hypo
 
 * `TauCeti.hasDerivAt_mul_exp_neg_mul`: `t ↦ c exp (-k t)` has derivative `-k c exp (-k t)`, so
   it solves `x' = -k x`.
-* `TauCeti.deriv_mul_exp_comp_sq`: for `b(r) = r e^{φ(r²)}`, `b′(r) = e^{φ(r²)} (1 + 2r² φ′(r²))`.
+* `TauCeti.deriv_mul_exp_comp_sq`: for `b(r) = r e^{φ(r²)}`, `b′(r) = e^{φ(r²)} (1 + 2r² φ′(r²))`;
+  `TauCeti.deriv_mul_exp_comp_sq_one` is its value `e^{φ(1)} (1 + 2φ′(1))` at `r = 1`.
 * `TauCeti.differentiableAt_comp_exp_iff`: `f ∘ exp` is differentiable at `y` exactly when `f` is
   differentiable at `exp y`.
 * `TauCeti.deriv_comp_exp`: `(f ∘ exp)'(y) = e^y • f'(e^y)`, unconditionally.
@@ -97,6 +98,11 @@ theorem deriv_mul_exp_comp_sq {φ : ℝ → ℝ} {r : ℝ} (hφ : Differentiable
   simp only [Function.comp_apply]
   push_cast
   ring
+
+/-- For `b(r) = r e^{φ(r²)}`, `b′(1) = e^{φ(1)} (1 + 2φ′(1))`. -/
+theorem deriv_mul_exp_comp_sq_one {φ : ℝ → ℝ} (hφ : DifferentiableAt ℝ φ 1) :
+    deriv (fun r : ℝ ↦ r * Real.exp (φ (r ^ 2))) 1 = Real.exp (φ 1) * (1 + 2 * deriv φ 1) := by
+  simpa using deriv_mul_exp_comp_sq (r := 1) (by simpa using hφ)
 
 /-- Every real iterated derivative of the complex exponential at `z` has norm `‖exp z‖`. -/
 theorem norm_iteratedFDeriv_real_cexp (n : ℕ) (z : ℂ) :
