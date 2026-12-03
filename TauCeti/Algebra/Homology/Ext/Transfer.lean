@@ -14,20 +14,17 @@ import TauCeti.Algebra.Homology.Ext.Basic
 # Endomorphism actions and transfer injectivity for `Ext` and `TotalExt`
 
 In an abelian category `C` with `HasExt.{w} C`, a ring homomorphism `ρ : R →+* End Y` equips
-`Extⁿ(X, Y)` and `TotalExt X Y` with `R`-module structures via right Yoneda composition, compatibly
-with the Yoneda product. When `R` is a characteristic-zero division ring, both groups have unique
-division. From additivity of `Ext.mk₀`, we prove transfer injectivity for `Ext` and `TotalExt`: if
-`ν ≫ α = n • l` with `n ≠ 0` and precomposition by `l` is injective, then precomposition by `α` is
-injective under unique division.
+`Extⁿ(X, Y)` and `TotalExt X Y` with `R`-module structures by pulling back Mathlib's `End Y`-action.
+When `R` is a characteristic-zero division ring, both groups have unique division. From additivity
+of `Ext.mk₀`, we prove transfer injectivity for `Ext` and `TotalExt`: if `ν ≫ α = n • l` with
+`n ≠ 0` and precomposition by `l` is injective, then precomposition by `α` is injective under
+unique division.
 
 ## Main definitions and results
 
-* `CategoryTheory.Abelian.Ext.moduleOfEndHom`, `CategoryTheory.Abelian.TotalExt.moduleOfEndHom`,
-  `CategoryTheory.Abelian.Ext.comp_smul_ofEndHom`,
-  `CategoryTheory.Abelian.TotalExt.comp_smul_ofEndHom`,
-  `CategoryTheory.Abelian.Ext.hasUniqueDiv_of_endHom`,
-  `CategoryTheory.Abelian.TotalExt.hasUniqueDiv_of_endHom`: `R`-module structures induced by
-  `ρ : R →+* End Y`, right `R`-linearity of Yoneda products, and unique division.
+* `CategoryTheory.Abelian.Ext.hasUniqueDiv_of_endHom`,
+  `CategoryTheory.Abelian.TotalExt.hasUniqueDiv_of_endHom`: unique division of `Ext` and `TotalExt`
+  when a characteristic-zero division ring acts on the target.
 * `CategoryTheory.Abelian.Ext.mk₀_nsmul`, `CategoryTheory.Abelian.Ext.precomp_mk₀_comp_eq_nsmul`,
   `CategoryTheory.Abelian.Ext.injective_precomp_of_comp_eq_nsmul`,
   `CategoryTheory.Abelian.Ext.injective_precomp_of_comp_eq_nsmul_of_endHom`,
@@ -58,40 +55,13 @@ variable {X Y Z Q N' N F : C}
 lemma mk₀_nsmul (n : ℕ) (f : X ⟶ Y) : Ext.mk₀.{w} (n • f) = n • Ext.mk₀.{w} f :=
   map_nsmul (Ext.addEquiv₀ (X := X) (Y := Y)).symm n f
 
-/-- The `R`-module structure on `Extⁿ(X, Y)` induced by `ρ : R →+* End Y` via right composition. -/
-@[expose, instance_reducible]
-noncomputable def moduleOfEndHom {R : Type*} [Ring R] (ρ : R →+* End Y) {n : ℕ} :
-    Module R (Ext.{w} X Y n) where
-  smul r x := x.comp (Ext.mk₀ (ρ r).asHom) (add_zero n)
-  one_smul x := by dsimp only [HSMul.hSMul, SMul.smul]; simp [map_one, End.one_asHom]
-  mul_smul r s x := by
-    dsimp only [HSMul.hSMul, SMul.smul]; simp only [map_mul, End.mul_asHom]
-    rw [← Ext.mk₀_comp_mk₀,
-      Ext.comp_assoc x (Ext.mk₀ (ρ s).asHom) (Ext.mk₀ (ρ r).asHom) (add_zero n) rfl (add_zero n)]
-  smul_zero r := by dsimp only [HSMul.hSMul, SMul.smul]; simp
-  smul_add r x y := Ext.add_comp x y _ (add_zero n)
-  add_smul r s x := by
-    dsimp only [HSMul.hSMul, SMul.smul]; simp only [map_add, End.add_asHom, Ext.mk₀_add]
-    exact Ext.comp_add x _ _ (add_zero n)
-  zero_smul x := by dsimp only [HSMul.hSMul, SMul.smul]; simp [map_zero, End.zero_asHom]
-
-/-- Yoneda composition is right `R`-linear for `Ext.moduleOfEndHom ρ`. -/
-lemma comp_smul_ofEndHom {R : Type*} [Ring R] (ρ : R →+* End Z) {a b c : ℕ} (r : R)
-    (x : Ext.{w} X Y a) (y : Ext.{w} Y Z b) (h : a + b = c) :
-    let _ := Ext.moduleOfEndHom (X := Y) (n := b) ρ
-    let _ := Ext.moduleOfEndHom (X := X) (n := c) ρ
-    x.comp (r • y) h = r • (x.comp y h) := by
-  subst h
-  exact (Ext.comp_assoc x y (Ext.mk₀ (ρ r).asHom) rfl (add_zero b) (add_zero (a + b))).symm
-
 /-- If a characteristic-zero division ring acts on `Y`, then `Extⁿ(X, Y)` has unique division. -/
 lemma hasUniqueDiv_of_endHom {k : Type*} [DivisionRing k] [CharZero k]
     (ρ : k →+* End Y) (n : ℕ) : HasUniqueDiv (Ext.{w} X Y n) := by
-  let _ : Module k (Ext.{w} X Y n) := Ext.moduleOfEndHom ρ
-  exact ⟨fun m hm x y hxy ↦ by
-    simpa only [← Nat.cast_smul_eq_nsmul k, smul_smul,
-      inv_mul_cancel₀ (Nat.cast_ne_zero (R := k).mpr hm), one_smul]
-      using congrArg ((m : k)⁻¹ • ·) hxy⟩
+  let := Module.compHom (Ext.{w} X Y n) ρ
+  have : Module.IsTorsionFree k (Ext.{w} X Y n) := .of_smul_eq_zero fun r m h ↦
+    or_iff_not_imp_left.mpr fun hr ↦ by rw [← inv_smul_smul₀ hr m, h, smul_zero]
+  exact .of_isTorsionFree k _
 
 /-- If `ν ≫ α = n • l`, precomposing with `α` then `ν` equals `n` times precomposing with `l`. -/
 lemma precomp_mk₀_comp_eq_nsmul {α : N' ⟶ N} {ν : Q ⟶ N'} {l : Q ⟶ N} {n : ℕ}
@@ -129,37 +99,13 @@ namespace TotalExt
 
 variable {X Y Z : C}
 
-/-- The `R`-module structure on `TotalExt X Y` induced by `ρ : R →+* End Y`. -/
-@[expose, instance_reducible]
-noncomputable def moduleOfEndHom {R : Type*} [Ring R] (ρ : R →+* End Y) :
-    Module R (TotalExt.{w} X Y) where
-  smul r x := TotalExt.comp x (TotalExt.mk₀ (ρ r).asHom)
-  one_smul x := by dsimp only [HSMul.hSMul, SMul.smul]; simp [map_one, End.one_asHom]
-  mul_smul r s x := by
-    dsimp only [HSMul.hSMul, SMul.smul]
-    simp only [map_mul, End.mul_asHom, ← TotalExt.mk₀_comp_mk₀, TotalExt.comp_assoc]
-  smul_zero r := by dsimp only [HSMul.hSMul, SMul.smul]; simp
-  smul_add r x y := by dsimp only [HSMul.hSMul, SMul.smul]; simp
-  add_smul r s x := by
-    dsimp only [HSMul.hSMul, SMul.smul]; simp [TotalExt.mk₀, End.add_asHom, Ext.mk₀_add]
-  zero_smul x := by dsimp only [HSMul.hSMul, SMul.smul]; simp [TotalExt.mk₀, End.zero_asHom]
-
-/-- Yoneda composition on `TotalExt` is right `R`-linear for `TotalExt.moduleOfEndHom ρ`. -/
-lemma comp_smul_ofEndHom {R : Type*} [Ring R] (ρ : R →+* End Z) (r : R)
-    (x : TotalExt.{w} X Y) (y : TotalExt.{w} Y Z) :
-    let _ := TotalExt.moduleOfEndHom (X := Y) ρ
-    let _ := TotalExt.moduleOfEndHom (X := X) ρ
-    TotalExt.comp x (r • y) = r • TotalExt.comp x y :=
-  (TotalExt.comp_assoc x y (TotalExt.mk₀ (ρ r).asHom)).symm
-
 /-- If a characteristic-zero division ring acts on `Y`, then `TotalExt X Y` has unique division. -/
 lemma hasUniqueDiv_of_endHom {k : Type*} [DivisionRing k] [CharZero k]
     (ρ : k →+* End Y) : HasUniqueDiv (TotalExt.{w} X Y) := by
-  let _ : Module k (TotalExt.{w} X Y) := TotalExt.moduleOfEndHom ρ
-  exact ⟨fun m hm x y hxy ↦ by
-    simpa only [← Nat.cast_smul_eq_nsmul k, smul_smul,
-      inv_mul_cancel₀ (Nat.cast_ne_zero (R := k).mpr hm), one_smul]
-      using congrArg ((m : k)⁻¹ • ·) hxy⟩
+  let := Module.compHom (TotalExt.{w} X Y) ρ
+  have : Module.IsTorsionFree k (TotalExt.{w} X Y) := .of_smul_eq_zero fun r m h ↦
+    or_iff_not_imp_left.mpr fun hr ↦ by rw [← inv_smul_smul₀ hr m, h, smul_zero]
+  exact .of_isTorsionFree k _
 
 /-- Transfer injectivity for contravariant `TotalExt`. -/
 lemma injective_comp_mk₀_of_comp_eq_nsmul {Q N' N F : C} {α : N' ⟶ N} {ν : Q ⟶ N'} {l : Q ⟶ N}
