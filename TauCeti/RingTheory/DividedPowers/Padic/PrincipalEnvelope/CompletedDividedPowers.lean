@@ -73,7 +73,7 @@ noncomputable def dividedPowers : DividedPowers (pdIdeal p A ξ) :=
     (Submodule.fg_span_singleton _)
 
 /-- The canonical map from the principal envelope to its completion preserves divided powers. -/
-theorem isDPMorphism_algebraMap : (γ).IsDPMorphism (dividedPowers p A ξ) ι :=
+theorem isDPMorphism_algebraMap_completion : (γ).IsDPMorphism (dividedPowers p A ξ) ι :=
   (γ).isDPMorphism_adicCompletion (periodPDEnvelope.isSubDPIdeal_span_singleton_natCast p A ξ)
     (Submodule.fg_span_singleton _)
 
@@ -81,11 +81,11 @@ theorem isDPMorphism_algebraMap : (γ).IsDPMorphism (dividedPowers p A ξ) ι :=
 @[simp]
 theorem dividedPowers_dpow_algebraMap_of_mem {x : D} (hx : x ∈ periodPDEnvelope.pdIdeal p A ξ)
     (n : ℕ) : (dividedPowers p A ξ).dpow n (ι x) = ι ((γ).dpow n x) :=
-  (isDPMorphism_algebraMap p A ξ).dpow_comp x hx
+  (isDPMorphism_algebraMap_completion p A ξ).dpow_comp x hx
 
 /-- The divided powers of `ξ` in the completion are the images of `ξ^n/n!`. -/
 @[simp]
-theorem dividedPowers_dpow_xi (n : ℕ) :
+theorem dividedPowers_dpow_algebraMap (n : ℕ) :
     (dividedPowers p A ξ).dpow n (algebraMap A Dhat ξ) =
       ι (periodPDEnvelope.dp p A ξ n) := by
   rw [IsScalarTower.algebraMap_apply A D Dhat, dividedPowers_dpow_algebraMap_of_mem p A ξ
@@ -100,9 +100,9 @@ theorem continuous_dividedPowers_dpow (n : ℕ) :
 
 /-- The algebra map from `ℤ_[p]` to the completed envelope preserves the canonical
 divided powers of `(p)`. -/
-theorem isDPMorphism_algebraMap_padicInt :
+theorem isDPMorphism_algebraMap :
     (PadicInt.dividedPowers p).IsDPMorphism (dividedPowers p A ξ) (algebraMap ℤ_[p] Dhat) := by
-  have h := (isDPMorphism_algebraMap p A ξ).comp _
+  have h := (isDPMorphism_algebraMap_completion p A ξ).comp _
     (periodPDEnvelope.isDPMorphism_algebraMap p A ξ)
   simpa only [← IsScalarTower.algebraMap_eq ℤ_[p] D Dhat] using h
 
@@ -116,7 +116,8 @@ theorem closedXiIdeal_def :
 /-- The closed distinguished ideal is stable under the completed divided powers. -/
 theorem isSubDPIdeal_closedXiIdeal :
     (dividedPowers p A ξ).IsSubDPIdeal (closedXiIdeal p A ξ) := by
-  have h := DividedPowers.isSubDPIdeal_map_of_isSubDPIdeal (isDPMorphism_algebraMap p A ξ)
+  have h := DividedPowers.isSubDPIdeal_map_of_isSubDPIdeal
+    (isDPMorphism_algebraMap_completion p A ξ)
     (periodPDEnvelope.isSubDPIdeal_xiIdeal p A ξ)
   exact h.closure (isClosed_pdIdeal p A ξ) fun n ↦
     continuousOn_iff_continuous_domRestrict.mpr (continuous_dividedPowers_dpow p A ξ n)
