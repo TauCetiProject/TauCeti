@@ -64,7 +64,8 @@ theorem det_fderiv_billiardLift (hk : 2 ≤ k) {s δ : ℝ} (hδ : δ ∈ Ioo 0 
   have hw : w = Real.cos δ₁ := (T.cos_billiardLift_snd hδ).symm
   have hw' : w ∈ Ioo (-1) 1 := χ.nextTangential_mem_Ioo hc
   -- The three factors and their derivatives.
-  have hLB := (χ.differentiableAt_nextCollision hχ (x := (s, Real.cos δ)) hc).hasFDerivAt
+  have hLB := (χ.differentiableAt_nextCollision (x := (s, Real.cos δ)) hχ.contDiffAt
+    hχ.contDiffAt hc).hasFDerivAt
   have hdetB := χ.det_fderiv_nextCollision_of_contDiff hχ (x := (s, Real.cos δ)) hc
   have hΨ : HasFDerivAt (fun p : ℝ × ℝ => (p.1, Real.cos p.2))
       ((ContinuousLinearMap.fst ℝ ℝ ℝ).prod

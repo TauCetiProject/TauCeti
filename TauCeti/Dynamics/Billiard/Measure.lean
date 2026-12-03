@@ -226,7 +226,7 @@ theorem det_fderiv_nextCollision_of_contDiff (hχ : ContDiff ℝ 2 χ) {x : ℝ 
   set p : ℝ × ℝ := (x.1, χ.nextParam x.1 x.2)
   have hp : p ∈ χ.window := χ.nextParam_mem_Ioo hx
   have hpx : χ.chordStart p = x := χ.chordStart_nextParam hx
-  have hB := χ.differentiableAt_nextCollision hχ hx
+  have hB := χ.differentiableAt_nextCollision hχ.contDiffAt hχ.contDiffAt hx
   obtain ⟨L₁, hL₁, hdet₁⟩ := χ.exists_hasFDerivAt_chordStart hd hp
   obtain ⟨L₂, hL₂, hdet₂⟩ := χ.exists_hasFDerivAt_chordEnd hd hp
   -- Near `p`, `B ∘ chordStart = chordEnd`, so `DB ∘ D chordStart = D chordEnd`; both state maps
@@ -242,7 +242,8 @@ theorem det_fderiv_nextCollision_of_contDiff (hχ : ContDiff ℝ 2 χ) {x : ℝ 
     rw [← hcomp.unique hL₂, ContinuousLinearMap.det_comp]
   have htwist : χ.twist p < 0 := by
     have h := χ.deriv_deriv_generatingFunction_left_neg (χ.apply_ne_of_mem_Ioo hp)
-    rwa [(χ.hasDerivAt_deriv_generatingFunction_left (χ.apply_ne_of_mem_Ioo hp)).deriv] at h
+    rw [(χ.hasDerivAt_deriv_generatingFunction_left (χ.apply_ne_of_mem_Ioo hp)).deriv] at h
+    rwa [twist]
   rw [hdet₁, hdet₂] at hdet
   exact (mul_eq_right₀ htwist.ne).1 hdet
 
