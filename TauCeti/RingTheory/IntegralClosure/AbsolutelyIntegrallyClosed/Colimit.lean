@@ -28,8 +28,8 @@ preorder `ι`, `quotientFunctor J γ` sends `iSupCocone B` to a colimit cocone i
 ## Main definitions
 
 * `TauCeti.absolutelyIntegrallyClosedSubrings.iSup`: union of a nonempty directed family in
-  `absolutelyIntegrallyClosedSubrings γ` (with `iSup_val`, `mem_iSup_val`, `le_iSup`,
-  `iSup_le_iff`).
+  `absolutelyIntegrallyClosedSubrings γ` (with `directed_val`, `iSup_val`, `mem_iSup_val`,
+  `le_iSup`, `iSup_le_iff`).
 * `TauCeti.absolutelyIntegrallyClosedSubrings.iSupCocone`: cocone of inclusions from a monotone
   family `B : ι →o absolutelyIntegrallyClosedSubrings γ` into `iSup B` (with `iSupCocone_pt`,
   `iSupCocone_ι_app`).
@@ -56,13 +56,18 @@ open CategoryTheory CommRingCat Ideal Limits _root_.Subring
 
 variable {D : Type*} [CommRing D] {K : Type u} [Field K] {γ : D →+* K}
 
+/-- If a family in `absolutelyIntegrallyClosedSubrings γ` is directed, then the underlying family
+of subrings of `K` is directed. -/
+theorem directed_val {ι : Type*} {B : ι → absolutelyIntegrallyClosedSubrings γ}
+    (hdir : Directed (· ≤ ·) B) : Directed (· ≤ ·) fun i ↦ (B i).val :=
+  hdir.mono_comp (· ≤ ·) fun _ _ ↦ Subtype.coe_le_coe.mpr
+
 /-- The union of a nonempty directed family in `absolutelyIntegrallyClosedSubrings γ`. -/
 protected def iSup {ι : Type*} [Nonempty ι] (B : ι → absolutelyIntegrallyClosedSubrings γ)
     (hdir : Directed (· ≤ ·) B) : absolutelyIntegrallyClosedSubrings γ :=
   ⟨⨆ i, (B i).val, mem_absolutelyIntegrallyClosedSubrings_iff.mpr
     ⟨le_iSup_of_le (Classical.arbitrary ι) (range_le (B (Classical.arbitrary ι))),
-      IsAbsolutelyIntegrallyClosed.iSup_of_directed (S := fun i ↦ (B i).val)
-        (hdir.mono_comp (· ≤ ·) fun _ _ ↦ Subtype.coe_le_coe.mpr)⟩⟩
+      IsAbsolutelyIntegrallyClosed.iSup_of_directed (directed_val hdir)⟩⟩
 
 /-- The underlying subring of `iSup B hdir` is the supremum of the underlying subrings. -/
 @[simp]
@@ -76,7 +81,7 @@ theorem mem_iSup_val {ι : Type*} [Nonempty ι] {B : ι → absolutelyIntegrally
     {hdir : Directed (· ≤ ·) B} {x : K} :
     x ∈ (absolutelyIntegrallyClosedSubrings.iSup B hdir).val ↔ ∃ i, x ∈ (B i).val := by
   rw [iSup_val]
-  exact Subring.mem_iSup_of_directed (hdir.mono_comp (· ≤ ·) fun _ _ ↦ Subtype.coe_le_coe.mpr)
+  exact Subring.mem_iSup_of_directed (directed_val hdir)
 
 /-- Each member of a directed family is contained in its directed union. -/
 protected theorem le_iSup {ι : Type*} [Nonempty ι] (B : ι → absolutelyIntegrallyClosedSubrings γ)
@@ -132,8 +137,9 @@ noncomputable def isColimitMapCoconeQuotientFunctor (J : Ideal D) {ι : Type u} 
       ((forget CommRingCat.{u}).mapCocone
           ((quotientFunctor J γ).mapCocone (iSupCocone B))).ι.app i
         (Ideal.Quotient.mk (extendedIdeal J (B i)) z) =
-        Ideal.Quotient.mk (extendedIdeal J S) (Subring.inclusion (hle i) z) :=
-    quotientFunctor_map_mk J (hle i) z
+        Ideal.Quotient.mk (extendedIdeal J S) (Subring.inclusion (hle i) z) := by
+    simp only [Functor.mapCocone_ι_app, iSupCocone_ι_app]
+    exact quotientFunctor_map_mk J (hle i) z
   refine isColimitOfReflects (forget CommRingCat.{u})
     (Types.FilteredColimit.isColimitOf' _
       ((forget CommRingCat.{u}).mapCocone ((quotientFunctor J γ).mapCocone (iSupCocone B)))
@@ -154,8 +160,8 @@ noncomputable def isColimitMapCoconeQuotientFunctor (J : Ideal D) {ι : Type u} 
       rw [map_sub]
       exact Ideal.Quotient.eq.mp hxy'
     obtain ⟨t, ht, c, hc⟩ := (Ideal.mem_map_iff_exists_sum_mul_map (toRingHom S) (I := J)).mp hsub
-    obtain ⟨k, hk⟩ := Subring.exists_forall_mem_of_directed (S := fun j ↦ (B j).val)
-      (B.monotone.directed_le.mono_comp (· ≤ ·) fun _ _ ↦ Subtype.coe_le_coe.mpr) c
+    obtain ⟨k, hk⟩ := Subring.exists_forall_mem_of_directed
+      (directed_val B.monotone.directed_le) c
     obtain ⟨m, him, hkm⟩ := directed_of (· ≤ ·) i k
     refine ⟨m, homOfLE him, ?_⟩
     have hcm (r : t) : (c r : K) ∈ (B m).val := B.monotone hkm (hk r)
