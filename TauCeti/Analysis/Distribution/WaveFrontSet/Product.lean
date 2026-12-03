@@ -930,7 +930,7 @@ theorem cutoffProduct_apply_eq_integral {φ : 𝓓(Ω, ℂ)} (h : NoOppositeCove
   rw [cutoffProduct_apply]
   refine (h.integral_localFourier_mul_localFourier_neg_eq ?_
     (toSchwartzMapCLM ℂ (postcompCLM (𝕜 := ℝ) ofRealCLM χ)) (fun x ↦ ?_) (fun x ↦ ?_)).symm
-  · refine (tsupport_comp_subset ofReal_zero _).trans
+  · refine (tsupport_postcompCLM_subset _ ψ).trans
       (hψχ.trans fun x hx ↦ subset_tsupport _ ?_)
     simp [hφχ x hx]
   · by_cases hx : x ∈ tsupport χ
