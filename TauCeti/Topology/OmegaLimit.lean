@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Flow
+public import Mathlib.Dynamics.OmegaLimit
 public import Mathlib.Topology.ClusterPt
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.IntermediateValue
 public import TauCeti.Topology.Continuum
-import Mathlib.Dynamics.OmegaLimit
 import TauCeti.Topology.Connected.TotallyDisconnected
 
 /-!
-# The ω-limit set of a curve
+# ω-limit sets of curves and flow orbits
 
 The **ω-limit set** of a curve `u : ℝ → X` is the set of points that `u t` approaches as
 `t → ∞`: the set of cluster points of `u` along `atTop`, written `{x | MapClusterPt x atTop u}`.
@@ -53,6 +53,10 @@ locus, to be a single point.
 * `TauCeti.exists_tendsto_atTop_of_setOf_mapClusterPt_subset` — the case of a finite set.
 * `Flow.mapClusterPt_atTop_flow` — the ω-limit set of an orbit of a flow of `ℝ` is invariant
   under the flow.
+* `Flow.isConnected_omegaLimit_of_hasBasis` — the `omegaLimit` of an eventually compactly
+  confined orbit in a Hausdorff phase space is connected for a nontrivial time filter with a
+  preconnected basis. It uses
+  `Filter.HasBasis.restrict_subset` and `TauCeti.isConnected_iInter_of_directed`.
 
 ## References
 
@@ -130,7 +134,7 @@ end TauCeti
 
 namespace Flow
 
-open Filter Topology
+open Filter Set Topology
 
 /-- **The ω-limit set of an orbit of a flow is invariant.** If `z` is a cluster point at `+∞` of
 the orbit `t ↦ φ t y` of a flow of `ℝ`, so is `φ s z` for every time `s`. This is Mathlib's
@@ -141,5 +145,38 @@ theorem mapClusterPt_atTop_flow {α : Type*} [TopologicalSpace α] {φ : Flow �
   have hω := (mem_omegaLimit_singleton_iff_mapClusterPt (f := atTop) (ϕ := φ) y z).2 hz
   exact (mem_omegaLimit_singleton_iff_mapClusterPt (f := atTop) (ϕ := φ) y _).1
     (isInvariant_omegaLimit atTop φ {y} (fun t ↦ tendsto_atTop_add_const_left _ t tendsto_id) s hω)
+
+/-- The `omegaLimit` of an orbit is connected if the time filter has a preconnected basis
+and the orbit is eventually contained in a compact set, for a nontrivial filter on time and
+a Hausdorff phase space. For the real-time case, see Teschl, Lemma 6.6. -/
+theorem isConnected_omegaLimit_of_hasBasis {τ X ι : Type*} [TopologicalSpace τ]
+    [AddZero τ] [TopologicalSpace X] [T2Space X] (φ : Flow τ X) {f : Filter τ} [NeBot f]
+    {p : ι → Prop} {s : ι → Set τ} {x : X} {K : Set X}
+    (hb : f.HasBasis p s) (hp : ∀ i, p i → IsPreconnected (s i))
+    (hK : IsCompact K) (h : ∀ᶠ t in f, φ t x ∈ K) :
+    IsConnected (omegaLimit f φ {x}) := by
+  have hb' := hb.restrict_subset h
+  let U : Set ι := {i | p i ∧ s i ⊆ {t | φ t x ∈ K}}
+  let D (u : Set τ) := closure ((fun t ↦ φ t x) '' u)
+  let C (i : U) := D (s i.val)
+  obtain ⟨i, hi, _⟩ := hb'.mem_iff.mp univ_mem
+  have : Nonempty U := ⟨⟨i, hi⟩⟩
+  have hmono : Monotone D := fun _ _ huv ↦ closure_mono (image_mono huv)
+  have hω : omegaLimit f φ {x} = ⋂ i, C i := by
+    simp only [omegaLimit_def, image2_singleton_right]
+    exact (hb'.biInter_mem hmono).trans (biInter_eq_iInter U (fun i _ ↦ D (s i)))
+  have hdir : Directed (· ⊇ ·) C := by
+    intro i j
+    obtain ⟨k, hk, hsub⟩ := hb'.mem_iff.mp
+      (inter_mem (hb'.mem_of_mem i.property) (hb'.mem_of_mem j.property))
+    exact ⟨⟨k, hk⟩, hmono (hsub.trans inter_subset_left), hmono (hsub.trans inter_subset_right)⟩
+  have hcompact (i : U) : IsCompact (C i) := hK.of_isClosed_subset isClosed_closure
+    (closure_minimal (image_subset_iff.mpr i.property.2) hK.isClosed)
+  have hnonempty (i : U) : (C i).Nonempty :=
+    ((Filter.nonempty_of_mem (hb'.mem_of_mem i.property)).image _).closure
+  have horbit : Continuous (fun t ↦ φ t x) := φ.continuous continuous_id continuous_const
+  have hpreconnected (i : U) : IsPreconnected (C i) :=
+    ((hp i.val i.property.1).image _ horbit.continuousOn).closure
+  exact hω.symm ▸ TauCeti.isConnected_iInter_of_directed hdir hnonempty hcompact hpreconnected
 
 end Flow
