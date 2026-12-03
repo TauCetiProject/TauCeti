@@ -5,19 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Height.LatticeOverPairs.CompletionBound
-import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Completion
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import TauCeti.NumberTheory.Height.LatticeOverPairs.SpanningCompletion
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 
 /-!
-# Lower bounds for nearly spanning families in twisted lattices
+# The covolume lower bound from auxiliary-form estimates
 
-A nearly spanning independent family can be completed to a basis using short auxiliary
-vectors. The bound on the missing dimension limits the cost of their lengths and denominators.
-A height bound on the ratio of lift determinants then gives a lower bound for the original
-family's logarithmic squared covolume plus twice its index.
+For an independent family missing at most a fraction `4 / b²` of the target dimension, the
+separation of the two large cutoffs absorbs the cost of completing the family with auxiliary
+vectors. The resulting lower bound uses the height of the determinant ratio for the chosen twists.
 
-The comparison follows `New.Data.integral_forms_long`, and the completion budget comes from
-`New.Data.mul_completion_cost_le`, both in `grh/src/New/Determinant/Twist/LongForms.lean` of
+The completion budget is that of `New.Data.mul_completion_cost_le` and
+`New.Data.integral_forms_long` in `New/Determinant/Twist/LongForms.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh).
 -/
 
@@ -26,20 +26,12 @@ public section
 namespace TauCeti.TwistedLattice
 
 open Module PrimePadicIso Set
-open scoped ComplexOrder
 
-/-- Let `d` be the complex dimension of `V`. Suppose an independent family misses at most
-`4 / b²` of this dimension and the auxiliary vectors span modulo the family. Their conjugated
-squared lengths are at most `exp (2 * x₁² * b²)`. For each embedding `ι`, scaling by `γ ι`
-makes them integral under the chosen lift at both `ι` and `ι.conj`. The family of inverse
-squared scaling norms has height at most `b`. The distinguished and chosen lifts are
-injective, and the family of ratios of the distinguished squared norm determinant to the
-chosen squared norm determinant has height at most `d * (b + E - H)`.
-
-If the per-dimension completion cost `(4 / b²) * (2 * x₁² * b² + b)` is at most `b` and
-`0 ≤ b ≤ E`, the original family's covolume budget plus twice its index budget is at least
-`d * (H - 3 * E)`. In the theta-lift application, `H` is the main amount and `E` is
-`f * a * (log b)^4`. -/
+/-- At the near-spanning scales, the logarithmic squared-length and denominator costs of
+auxiliary vectors are absorbed by `b` per target dimension via `hcost`. The determinant-ratio
+height allowance is `dim V * (b + E - H)`. If `b ≤ E`, the original family's covolume plus
+twice its index is at least `dim V * (H - 3 * E)`, independently of how the scales were chosen.
+The scaled auxiliary lifts must be integral at both conjugate embeddings of each chosen twist. -/
 theorem covolume_add_two_mul_index_ge_of_near_spanning {T C V I : Type*} [One T] [Fintype C]
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
     [Fintype I] [DecidableEq I] {S : T → Type*}
@@ -60,34 +52,92 @@ theorem covolume_add_two_mul_index_ge_of_near_spanning {T C V I : Type*} [One T]
     (hratio : HeightLe (fun ι ↦ (((L.lift 1).normDet ^ 2 / (L.lift (t ι)).normDet ^ 2 : ℝ) : ℂ))
       (finrank ℂ V * (b + E - H))) :
     finrank ℂ V * (H - 3 * E) ≤ c + 2 * δ := by
-  classical
-  let k := finrank ℂ V - Fintype.card I
-  obtain ⟨e, he, hA, -⟩ := hy.exists_basis_completion_of_covolumeLE
-    (h := 2 * x₁ ^ 2 * b ^ 2) hspan
-    (fun v i ↦ L.coord (L.lift 1 v) i) L.posDef_gram.posSemidef
-    (by
-      convert L.covolumeLE_iff.mp hc using 1
-      ext i j
-      simp only [Matrix.of_apply, liftCoordMatrix_apply])
-    (fun v hv σ ↦ by
-      rw [← Complex.re_eq_norm.mpr (L.posDef_gram.posSemidef.dotProduct_mulVec_nonneg _)]
-      simpa only [L.normSqAt_def, Function.comp_def] using hshort v hv σ)
-  have hleft : e ∘ Sum.inl = y := funext he
-  have hprod := CovolumeLE.add_two_mul_index_nonneg (hleft.symm ▸ hc) (hleft.symm ▸ hindex)
-    t ht γ href hinj (fun ι j ↦ hconj _ (hA j) ι) (fun ι j ↦ hint _ (hA j) ι)
-    (fun σ j ↦ hshort _ (hA j) σ) hdenom hratio
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hprod
-  have hd : (finrank ℂ V : ℝ) = Fintype.card I + k := by
-    rw [← Fintype.card_fin k, ← Nat.cast_add, ← Fintype.card_sum, ← finrank_eq_card_basis e]
-  have hmissing : (k : ℝ) ≤ 4 / b ^ 2 * finrank ℂ V := by
-    linarith only [hnear, hd]
-  have hbudget : (k : ℝ) * (2 * x₁ ^ 2 * b ^ 2 + b) ≤ finrank ℂ V * E := calc
+  have hprod := hc.add_two_mul_index_nonneg_of_span_union_eq_top hindex hy hspan t ht γ href hinj
+    (fun ι v hv ↦ ⟨hint v hv ι, hconj v hv ι⟩) (fun σ v hv ↦ hshort v hv σ) hdenom hratio
+  have hmissing : (finrank ℂ V : ℝ) - Fintype.card I ≤ 4 / b ^ 2 * finrank ℂ V := by
+    linarith only [hnear]
+  have hbudget : ((finrank ℂ V : ℝ) - Fintype.card I) * (2 * x₁ ^ 2 * b ^ 2 + b) ≤
+      finrank ℂ V * b := calc
     _ ≤ (4 / b ^ 2 * finrank ℂ V) * (2 * x₁ ^ 2 * b ^ 2 + b) :=
       mul_le_mul_of_nonneg_right hmissing (by positivity)
-    _ = (4 / b ^ 2 * (2 * x₁ ^ 2 * b ^ 2 + b)) * finrank ℂ V := by ring
-    _ ≤ E * finrank ℂ V := mul_le_mul_of_nonneg_right (hcost.trans hE) (Nat.cast_nonneg _)
-    _ = _ := mul_comm _ _
-  nlinarith only [hprod, hbudget,
-    mul_nonneg (Nat.cast_nonneg (finrank ℂ V)) (sub_nonneg.mpr hE)]
+    _ = finrank ℂ V * (4 / b ^ 2 * (2 * x₁ ^ 2 * b ^ 2 + b)) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left hcost (by positivity)
+  nlinarith only [hprod, hbudget, mul_le_mul_of_nonneg_left hE (Nat.cast_nonneg (finrank ℂ V))]
 
 end TauCeti.TwistedLattice
+
+namespace TauCeti.OneSidedBound
+
+open Module PrimePadicIso Real
+open scoped NNReal
+
+/-- The maximum auxiliary cost per target dimension fits within the large cutoff. -/
+private theorem auxiliaryCompletionCost_le {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) :
+    4 / (D.b : ℝ) ^ 2 * (2 * (D.x₁ : ℝ) ^ 2 * (D.b : ℝ) ^ 2 + D.b) ≤ D.b := by
+  have hb : (0 : ℝ) < D.b := Nat.cast_pos.mpr D.b_pos
+  have hb' : (256 : ℝ) ≤ D.b := by
+    have hlog : (8 : ℝ) ≤ log D.b := by linarith [D.sixty_four_le_log_b]
+    have he := exp_le_exp.mpr hlog
+    rw [exp_log hb] at he
+    have h := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) exp_one_gt_two.le 8
+    rw [← exp_natCast_mul] at h
+    norm_num at h
+    exact h.trans he
+  have hx₄ : (D.x₁ : ℝ) ^ 4 ≤ D.b := by
+    exact_mod_cast (pow_le_pow_right₀ D.x₁_pos (by decide : 4 ≤ 10 ^ 6)).trans D.pow_x₁_le_b
+  have hx₂ : 16 * (D.x₁ : ℝ) ^ 2 ≤ D.b := by
+    by_cases h : (D.x₁ : ℝ) ^ 2 ≤ 16
+    · linarith
+    · calc
+        _ ≤ (D.x₁ : ℝ) ^ 2 * (D.x₁ : ℝ) ^ 2 := by gcongr; exact le_of_not_ge h
+        _ ≤ _ := by rwa [← pow_add]
+  have hdiv : 4 / (D.b : ℝ) ≤ D.b / 2 := by
+    rw [div_le_iff₀ hb]
+    nlinarith
+  calc
+    _ = 8 * (D.x₁ : ℝ) ^ 2 + 4 / (D.b : ℝ) := by field_simp; ring
+    _ ≤ _ := by linarith
+
+/-- Given short vectors that complete the span, local integrality of their scaled lifts, and two
+height bounds, the covolume plus twice the index of a near-full-rank family is at least
+`dim V * (H - 3 * E)`. Here `H` is the main amount and `E` is the fourth-power logarithmic
+error scale of the data. -/
+theorem AdmissibleData.finrank_mul_sub_le_covolume_add_two_mul_index
+    {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
+    {T C V n : Type*} [One T] [Fintype C] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    [FiniteDimensional ℂ V] {S : T → Type*} [∀ t, NormedAddCommGroup (S t)]
+    [∀ t, InnerProductSpace ℂ (S t)] [Fintype n] [DecidableEq n]
+    {L : TwistedLattice S C V} {y : n → V} {c δ H : ℝ} (hc : L.CovolumeLE y c)
+    (hindex : IndexLe L.integralVectors y δ) (hy : LinearIndependent ℂ y)
+    (hrank : (1 - 4 / (D.b : ℝ) ^ 2) * finrank ℂ V ≤ (Fintype.card n : ℝ))
+    {A : Set V} (hA : Submodule.span ℂ (Set.range y ∪ A) = ⊤)
+    (t : PrimePadicIso → T) (ht : ∀ ι, L.allowed (t ι) ι.primeIndex)
+    (γ : PrimePadicIso → ℂˣ)
+    (href : Function.Injective (L.lift 1)) (hinj : ∀ ι, Function.Injective (L.lift (t ι)))
+    (hint : ∀ ι z, z ∈ A →
+      L.lift (t ι) ((γ ι : ℂ) • z) ∈ L.integral (t ι) ι (ht ι) ∧
+      L.lift (t ι) ((γ ι : ℂ) • z) ∈ L.integral (t ι) ι.conj (by simpa using ht ι))
+    (hshort : ∀ (σ : ℂ ≃+* ℂ) z, z ∈ A →
+      L.normSqAt σ z ≤ exp (2 * (D.x₁ : ℝ) ^ 2 * (D.b : ℝ) ^ 2))
+    (hdenom : HeightLe (fun ι ↦ ((‖(γ ι : ℂ)‖ ^ 2 : ℝ) : ℂ)⁻¹) D.b) :
+    let E := (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) * log D.b ^ 4
+    HeightLe (fun ι ↦ (((L.lift 1).normDet ^ 2 / (L.lift (t ι)).normDet ^ 2 : ℝ) : ℂ))
+      (finrank ℂ V * (D.b + E - H)) →
+    finrank ℂ V * (H - 3 * E) ≤ c + 2 * δ := by
+  intro E hvolume
+  have hlog : (1 : ℝ) ≤ log (D.b : ℝ) := by linarith [D.sixty_four_le_log_b]
+  have hx : (1 : ℝ) ≤ x := Nat.one_le_cast.mpr D.x_pos
+  have hf : (1 : ℝ) ≤ Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ :=
+    Nat.one_le_cast.mpr Fintype.card_pos
+  have hbE : (D.b : ℝ) ≤ E := by
+    calc
+      _ = 1 * (1 * (D.b : ℝ)) * 1 := by ring
+      _ ≤ E := by exact mul_le_mul (mul_le_mul hf (mul_le_mul_of_nonneg_right hx (by positivity))
+        (by positivity) (by positivity)) (one_le_pow₀ hlog) (by positivity) (by positivity)
+  exact L.covolume_add_two_mul_index_ge_of_near_spanning hy (by positivity)
+    (auxiliaryCompletionCost_le D) hbE hrank hc hindex t ht γ href hinj hA
+    (fun z hz ι ↦ (hint ι z hz).2) (fun z hz ι ↦ (hint ι z hz).1)
+    (fun z hz σ ↦ hshort σ z hz) hdenom hvolume
+
+end TauCeti.OneSidedBound

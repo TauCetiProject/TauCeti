@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol
 import TauCeti.Algebra.GroupWithZero.Indicator
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Chart
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Topology.Compactness.Compact
@@ -58,11 +59,16 @@ operators is `TauCeti.exists_sub_patchedQuantization_mem_smoothingPseudodifferen
 * `TauCeti.mem_smoothingPseudodifferentialOperators_iff_isSmoothing`: an operator has order `-∞`
   exactly when it is properly supported and its chart compressions are quantizations of smoothing
   symbols.
+* `TauCeti.isSmoothing_of_eq_complexChartCompression`: every chart symbol of an operator of order
+  `-∞` is smoothing.
 * `TauCeti.mem_smoothingPseudodifferentialOperators_iff_forall_mem`: an operator has order `-∞`
   exactly when it has every order `m - N`, `N ∈ ℕ`, for one real `m`.
 * `TauCeti.classicalPrincipalSymbol_eq_zero_of_mem_smoothingPseudodifferentialOperators`: the
   principal symbol of an operator of order `-∞` vanishes in every order.
 * `TauCeti.mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators`: pseudolocality.
+* `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_mulLeft_comp_comp_mulLeft_mem`: order
+  `-∞` is local: an operator has order `-∞` when its compressions by cutoffs in the charts of a
+  family covering `M` do.
 * `TauCeti.sub_sum_chartQuantization_mem_smoothingPseudodifferentialOperators`: a classical
   pseudodifferential operator is a sum of chart quantizations modulo an operator of order `-∞`,
   given cutoffs in charts adding up to `1`.
@@ -138,6 +144,26 @@ theorem mem_smoothingPseudodifferentialOperators_iff_isSmoothing (m : ℝ) :
       (Symbol.isSmoothing_iff.1 hr m'').imp fun _ h ↦ h.trans hb.symm),
       fun u x ↦ ?_⟩
     rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb, hop]
+
+/-- **The chart symbols of an operator of order `-∞` are smoothing.** If `P` has order `-∞`, then
+every symbol whose quantization is a chart compression of `P` is smoothing: it has the coefficient
+of the smoothing symbol given by `TauCeti.mem_smoothingPseudodifferentialOperators_iff_isSmoothing`.
+-/
+theorem isSmoothing_of_eq_complexChartCompression (hP : P ∈ smoothingPseudodifferentialOperators)
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {m : ℝ} {a : Symbol n ℂ ℂ m}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
+      quantizeSchwartzValue a.coefficient u x =
+        e.complexChartCompression he φ ψ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x) :
+    a.IsSmoothing := by
+  obtain ⟨r, hr, hrq⟩ :=
+    ((mem_smoothingPseudodifferentialOperators_iff_isSmoothing m).1 hP).2 e he φ ψ
+  have hcoeff : r.coefficient = a.coefficient :=
+    Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦
+      funext fun x ↦ (hrq u x).trans (ha u x).symm
+  exact Symbol.isSmoothing_iff.2 fun m' ↦
+    (Symbol.isSmoothing_iff.1 hr m').imp fun _ h ↦ h.trans hcoeff
 
 /-- **Operators of order `-∞` through the orders `m - N`.** For any real `m`, an operator has order
 `-∞` exactly when it is a classical pseudodifferential operator of order `m - N` for every natural
@@ -260,6 +286,71 @@ theorem mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators {m : 
     ← complexChartCompression_mulLeft_comp_comp_mulLeft_eq_smul he φ ψ
       (fun y hy ↦ interior_subset (hφ₁1 hy)) (fun y hy ↦ interior_subset (hψ₁1 hy)) hw x, ← ha]
   simp
+
+/-! ### Order `-∞` is a local property -/
+
+/-- **Order `-∞` is local.** Let `e` be a family of charts of the maximal atlas whose sources cover
+`M`. A classical pseudodifferential operator `P` has order `-∞` as soon as, for every chart of the
+family and all cutoffs `φ`, `ψ` in it, the compression `u ↦ φ · P (ψ u)` has order `-∞`. -/
+theorem mem_smoothingPseudodifferentialOperators_of_forall_mulLeft_comp_comp_mulLeft_mem
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {m : ℝ}
+    (hP : P ∈ classicalPseudodifferentialOperators m)
+    {ι : Type*} {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (hcover : ∀ x, ∃ i, x ∈ (e i).source)
+    (h : ∀ i (φ ψ : 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)),
+      LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) φ 1) ∘ₗ P ∘ₗ
+        LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) ψ 1) ∈
+          smoothingPseudodifferentialOperators) :
+    P ∈ smoothingPseudodifferentialOperators := by
+  choose j hj using hcover
+  refine mem_smoothingPseudodifferentialOperators_iff.2 fun m' ↦
+    mem_classicalPseudodifferentialOperators_of_forall_mulLeft_comp_mem
+      (mem_classicalPseudodifferentialOperators_iff.1 hP).1 fun K hK ↦ ?_
+  -- Chart cutoffs `ρₖ` adding up to `1` on `K`, each supported in the source of a chart of the
+  -- family.
+  obtain ⟨N, c, ρ, hρU, hρ1⟩ := hK.exists_sum_cutoffPullback_eq_one_of_mem_nhds
+    (E := CoordinateSpace n) (U := fun x ↦ (e (j x)).source)
+    fun x _ ↦ (e (j x)).open_source.mem_nhds (hj x)
+  set k : Fin N → ι := fun i ↦ j (c i)
+  -- Read each `ρᵢ` as a cutoff `σᵢ` in the chart `e_{kᵢ}` of the family.
+  have hσ (i : Fin N) : ∃ σ : 𝓓(⟨(e (k i)).target, (e (k i)).open_target⟩, ℝ),
+      (e (k i)).cutoffPullback (he (k i)) σ 1 =
+        (chartAt (CoordinateSpace n) (c i)).cutoffPullback
+          (IsManifold.chart_mem_maximalAtlas (c i)) (ρ i) 1 := by
+    have hsupp := (chartAt (CoordinateSpace n) (c i)).tsupport_cutoffPullback_one
+      (IsManifold.chart_mem_maximalAtlas (c i)) (ρ i)
+    refine (e (k i)).exists_cutoffPullback_one_eq (he (k i)) ?_ ?_
+    · rw [HasCompactSupport, hsupp]
+      exact (chartAt (CoordinateSpace n) (c i)).isCompact_symm_image_tsupport (ρ i)
+    · rw [hsupp]
+      exact (hρU i).2
+  choose σ hσ using hσ
+  -- Cutoffs `χᵢ` equal to `1` near the supports of the `σᵢ`.
+  choose χ hχ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
+    (Ω := ⟨(e (k i)).target, (e (k i)).open_target⟩) (σ i).hasCompactSupport.isCompact
+    (σ i).tsupport_subset
+  set G := fun i ↦ (e (k i)).complexCutoffPullback (he (k i)) (σ i) 1
+  set X := fun i ↦ (e (k i)).complexCutoffPullback (he (k i)) (χ i) 1
+  refine ⟨∑ i, G i, fun y hy ↦ ?_, ?_⟩
+  · simp only [G, ContMDiffMap.coe_sum, Finset.sum_apply,
+      OpenPartialHomeomorph.complexCutoffPullback_one_apply, hσ, ← Complex.ofReal_sum,
+      hρ1 y hy, Complex.ofReal_one, Pi.one_apply]
+  -- `(∑ᵢ Gᵢ) P = ∑ᵢ Gᵢ P Xᵢ + ∑ᵢ Gᵢ P (1 - Xᵢ)`: the first terms have order `-∞` by assumption
+  -- and the second by pseudolocality.
+  have key : LinearMap.mulLeft ℂ (∑ i, G i) ∘ₗ P =
+      ∑ i, (LinearMap.mulLeft ℂ (G i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (X i) +
+        LinearMap.mulLeft ℂ (G i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (1 - X i)) := by
+    ext1 u
+    rw [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply, ← mul_add,
+      ← map_add, ← add_mul, add_sub_cancel, one_mul]
+  rw [key]
+  exact smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m'
+    (Submodule.sum_mem _ fun i _ ↦ add_mem (h (k i) (σ i) (χ i))
+      (mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators hP
+        ((e (k i)).disjoint_tsupport_complexCutoffPullback_one_sub (he (k i)) (hχ i).1)))
 
 end TauCeti
 

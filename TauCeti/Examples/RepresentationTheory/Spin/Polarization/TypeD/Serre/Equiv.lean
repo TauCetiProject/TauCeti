@@ -14,9 +14,10 @@ public import TauCeti.RepresentationTheory.Spin.Polarization.TypeD.Serre.Equiv
 
 Two checks on the Serre presentation of the quadratic Clifford Lie algebra of type `D₄`.
 
-* At the fork node `3`, the presented raising generator goes to `C₃ C₄` and the lowering
-  generator to `A₄ A₃` (one-based Clifford indices, `C` creation and `A` contraction). Their
-  bracket is `N₃ + N₄ - 1`, which acts on the vacuum `1` of the spinor module by `-1`.
+* At the fork node `0` of `CartanMatrix.D 4`, the presented raising generator goes to `C₃ C₄`
+  and the lowering generator to `A₄ A₃` (one-based Clifford indices, `C` creation and `A`
+  contraction). Their bracket is `N₃ + N₄ - 1`, which acts on the vacuum `1` of the spinor
+  module by `-1`.
 * The presented algebra has dimension `28 = dim 𝔰𝔬₈`, computed by transporting along
   `TauCeti.TypeDStd.serreEquiv` to the split orthogonal algebra of the hyperbolic polarization of
   `K⁴`.
@@ -34,10 +35,10 @@ variable {K V : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
   {Q : QuadraticForm K V} (P : SpinPolarizationData Q) (b : Module.Basis (Fin 4) K P.W)
   (hline : P.line = ⊥)
 
-/-- The fork bracket `⁅E₃, F₃⁆` (zero-based) acts on the vacuum of the spinor module by `-1`. -/
-theorem spinAction_typeDSerreQuadraticEquiv_lie_serreE_serreF_three_one :
+/-- The fork bracket `⁅E₀, F₀⁆` acts on the vacuum of the spinor module by `-1`. -/
+theorem spinAction_typeDSerreQuadraticEquiv_lie_serreE_serreF_zero_one :
     spinAction Q P (P.typeDSerreQuadraticEquiv b le_rfl hline
-        ⁅serreE K (CartanMatrix.D 4) 3, serreF K (CartanMatrix.D 4) 3⁆ : CliffordAlgebra Q) 1 =
+        ⁅serreE K (CartanMatrix.D 4) 0, serreF K (CartanMatrix.D 4) 0⁆ : CliffordAlgebra Q) 1 =
       -1 := by
   have hvac : b.ExteriorAlgebra ∅ = 1 := by simp [b.exteriorAlgebra_eq_prod_map_sort]
   rw [lie_serreE_serreF_self, typeDSerreQuadraticEquiv_serreH, ← hvac,

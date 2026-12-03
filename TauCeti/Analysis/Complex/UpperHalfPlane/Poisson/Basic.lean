@@ -373,6 +373,14 @@ theorem upperHalfPlanePoissonMeasure_absolutelyContinuous :
   rw [upperHalfPlanePoissonMeasure_eq_withDensity]
   exact withDensity_absolutelyContinuous _ _
 
+/-- The Poisson measure `dx / (1 + x ^ 2)` is at most Lebesgue measure, since its density is at
+most one. -/
+theorem upperHalfPlanePoissonMeasure_le_volume : upperHalfPlanePoissonMeasure ≤ volume := by
+  rw [upperHalfPlanePoissonMeasure_eq_withDensity]
+  refine (withDensity_mono (μ := volume) (g := 1) ?_).trans (withDensity_one (μ := volume)).le
+  refine .of_forall fun x ↦ ENNReal.ofReal_le_one.mpr ?_
+  exact inv_le_one_of_one_le₀ (by linarith [sq_nonneg x])
+
 /-- A function is integrable for the Poisson measure `dx / (1 + x ^ 2)` exactly when
 `h(x) / (1 + x ^ 2)` is Lebesgue integrable. -/
 theorem integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul {E : Type*}
@@ -384,17 +392,9 @@ theorem integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul {E : Type*}
 
 /-- Lebesgue integrability implies integrability against the Poisson measure. -/
 theorem integrable_upperHalfPlanePoissonMeasure_of_integrable {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {h : ℝ → E} (hh : Integrable h) :
-    Integrable h upperHalfPlanePoissonMeasure := by
-  rw [integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul]
-  have hweight : Continuous (fun x : ℝ ↦ (1 + x ^ 2)⁻¹) := by
-    exact (continuous_const.add (continuous_id.pow 2)).inv₀
-      (fun x ↦ ne_of_gt (by positivity : 0 < 1 + x ^ 2))
-  refine hh.norm.mono' (hweight.aestronglyMeasurable.smul hh.aestronglyMeasurable) ?_
-  filter_upwards with x
-  have hp : 0 < 1 + x ^ 2 := by positivity
-  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hp)]
-  exact mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ (by linarith [sq_nonneg x]))
+    [NormedAddCommGroup E] {h : ℝ → E} (hh : Integrable h) :
+    Integrable h upperHalfPlanePoissonMeasure :=
+  hh.mono_measure upperHalfPlanePoissonMeasure_le_volume
 
 /-- A function integrable for the Poisson measure is Lebesgue a.e. strongly measurable, since the
 Poisson measure has an everywhere positive density. -/
@@ -545,6 +545,33 @@ theorem IsPoissonFinite.integrable_upperHalfPlanePoissonKernel {ν : Measure ℝ
       funext fun x ↦ by simp
     rw [h]
     exact (key (conj z) (by simpa using hz)).neg
+
+/-- The complex-valued Poisson kernel of a point in the upper half-plane lies in `L^q` for
+Lebesgue measure for every exponent `q ≥ 1`, since it is bounded and integrable. -/
+theorem memLp_upperHalfPlanePoissonKernel_ofReal {z : ℂ} (hz : 0 < z.im) {q : ℝ≥0∞}
+    (hq : 1 ≤ q) : MemLp (fun x : ℝ ↦ (upperHalfPlanePoissonKernel z x : ℂ)) q volume := by
+  let k := upperHalfPlanePoissonKernel z
+  have hk := isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel z
+  let C := 2 * (1 + z.re ^ 2) * max z.im z.im⁻¹ / Real.pi
+  have hC : 0 ≤ C := by dsimp only [C]; positivity
+  have hmax (x : ℝ) : k x ≤ C :=
+    (upperHalfPlanePoissonKernel_le hz.le x).trans (div_le_self hC (by nlinarith [sq_nonneg x]))
+  have hn (x : ℝ) : 0 ≤ k x := upperHalfPlanePoissonKernel_nonneg hz.le x
+  have hm : AEStronglyMeasurable (fun x : ℝ ↦ (k x : ℂ)) :=
+    Complex.continuous_ofReal.comp_aestronglyMeasurable hk.aestronglyMeasurable
+  have hnorm (x : ℝ) : ‖(k x : ℂ)‖ = k x := by rw [Complex.norm_real, Real.norm_of_nonneg (hn x)]
+  rcases eq_or_ne q ∞ with rfl | hq_top
+  · exact memLp_top_of_bound hm C (.of_forall fun x ↦ (hnorm x).trans_le (hmax x))
+  -- Off the endpoint `q = ∞`, `k ^ q ≤ C ^ (q - 1) * k` is integrable.
+  have hr : 1 ≤ q.toReal := by simpa using ENNReal.toReal_mono hq_top hq
+  refine (integrable_norm_rpow_iff hm (zero_lt_one.trans_le hq).ne' hq_top).1 <|
+    (hk.const_mul (C ^ (q.toReal - 1))).mono'
+      (hm.norm.aemeasurable.pow_const _).aestronglyMeasurable (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity), hnorm]
+  calc k x ^ q.toReal = k x ^ (q.toReal - 1) * k x := by
+        rw [← Real.rpow_add_one' (hn x) (by linarith), sub_add_cancel]
+    _ ≤ C ^ (q.toReal - 1) * k x :=
+        mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (hn x) (hmax x) (by linarith)) (hn x)
 
 /-- At every height, `x ↦ P(x + iy, t)` is Lebesgue integrable. -/
 theorem integrable_upperHalfPlanePoissonKernel_add_mul_I (y t : ℝ) :

@@ -380,6 +380,14 @@ theorem length_liftToGraph (p : G.toSimpleGraph.Walk x y) :
     p.liftToGraph.length = p.length := by
   induction p <;> simp_all
 
+/-- Walks with the same vertex sequence have the same length, even when one records edge labels
+and the other lies in the underlying simple graph. -/
+theorem length_eq_of_support_unattach_eq (q : G.toSimpleGraph.Walk x y) (p : G.Walk x y)
+    (hsupport : q.support.unattach = p.support) : q.length = p.length := by
+  have := congrArg List.length hsupport
+  simpa only [List.length_unattach, SimpleGraph.Walk.length_support,
+    Graph.Walk.length_support, Nat.add_right_cancel_iff] using this
+
 /-- A lifted walk is a path exactly when the simplified walk is a path. -/
 @[simp]
 theorem isPath_liftToGraph_iff (p : G.toSimpleGraph.Walk x y) :
@@ -441,6 +449,23 @@ theorem toSimpleGraph_reachable_iff {u v : V(G)} :
   refine ⟨?_, fun h ↦ h.toSimpleGraph_reachable⟩
   rintro ⟨p⟩
   exact p.liftToGraph.reachable u.property
+
+/-- An actual vertex isolated in the underlying simple graph reaches exactly itself, even if it
+has loops. -/
+-- The forward implication reuses Mathlib's
+-- `SimpleGraph.not_reachable_of_neighborSet_left_eq_empty`.
+@[simp]
+theorem reachable_iff_eq_of_isIsolated {x y : α} (hx : x ∈ V(G))
+    (hxi : G.toSimpleGraph.IsIsolated ⟨x, hx⟩) : G.Reachable x y ↔ x = y := by
+  constructor
+  · intro hxy
+    by_contra hne
+    exact SimpleGraph.not_reachable_of_neighborSet_left_eq_empty
+      (fun h ↦ hne (congrArg Subtype.val h)) hxi.neighborSet_eq_empty
+      ((toSimpleGraph_reachable_iff (G := G) (u := ⟨x, hx⟩)
+        (v := ⟨y, hxy.right_mem⟩)).mpr hxy)
+  · rintro rfl
+    exact Reachable.refl hx
 
 /-- Two actual vertices are reachable after deleting `S` exactly when some walk between them in
 the underlying simple graph avoids `S`. -/

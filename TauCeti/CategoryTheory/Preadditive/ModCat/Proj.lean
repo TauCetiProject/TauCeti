@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Idempotents.FunctorExtension
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
+public import TauCeti.CategoryTheory.ObjectProperty.Presented
 public import TauCeti.CategoryTheory.Preadditive.Mat
 public import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 public import TauCeti.CategoryTheory.Preadditive.Projective.FiniteProducts
@@ -169,11 +170,6 @@ theorem proj_iff_exists_retract_finiteFree {F : ModCat.{v} C} :
     exact proj_iff.2 ⟨r.projective,
       isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.2 ⟨P, hP, r.r, inferInstance⟩⟩
 
-private theorem proj_liftToBiproducts_yoneda_obj (X : Mat_ C) :
-    proj C ((yoneda C).liftToBiproducts.obj X) := by
-  rw [proj_iff_exists_retract_finiteFree, isFiniteFree_eq_essImage_liftToBiproducts]
-  exact ⟨_, (yoneda C).liftToBiproducts.obj_mem_essImage X, ⟨Retract.refl _⟩⟩
-
 /-- A projective module is finitely generated exactly when its underlying functor is
 finitely presented. -/
 theorem proj_iff_projective_and_isFinitelyPresentedFunctor {F : ModCat.{v} C} :
@@ -183,6 +179,48 @@ theorem proj_iff_projective_and_isFinitelyPresentedFunctor {F : ModCat.{v} C} :
   obtain ⟨P, hP, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.1 h
   exact ((isFinitelyPresentedFunctor C).inverseImage (inclusion C)).prop_of_retract r
     (isFinitelyPresentedFunctor_of_isFiniteFree hP)
+
+variable (C) in
+/-- The finitely generated projectives among the finitely presented functors. -/
+def projInMod : ObjectProperty (isFinitelyPresentedFunctor C).FullSubcategory :=
+  (proj C).inverseImage (ofFinitelyPresented C)
+
+variable (C) in
+/-- A finitely presented functor is in `projInMod C` exactly when its associated module is
+projective. -/
+@[simp]
+theorem projInMod_iff (X : (isFinitelyPresentedFunctor C).FullSubcategory) :
+    projInMod C X ↔ Projective ((ofFinitelyPresented C).obj X) := by
+  rw [projInMod, ObjectProperty.prop_inverseImage_iff,
+    proj_iff_projective_and_isFinitelyPresentedFunctor, ObjectProperty.ιOfLE_obj_obj]
+  exact and_iff_left X.property
+
+/-- A finite free module is finitely generated and projective. -/
+theorem proj_of_isFiniteFree {F : ModCat.{v} C} (hF : isFiniteFree C F) : proj C F :=
+  proj_iff_projective_and_isFinitelyPresentedFunctor.2
+    ⟨projective_of_isFiniteFree hF, isFinitelyPresentedFunctor_of_isFiniteFree hF⟩
+
+private theorem proj_liftToBiproducts_yoneda_obj (X : Mat_ C) :
+    proj C ((yoneda C).liftToBiproducts.obj X) := by
+  apply proj_of_isFiniteFree
+  rw [isFiniteFree_eq_essImage_liftToBiproducts]
+  exact (yoneda C).liftToBiproducts.obj_mem_essImage X
+
+/-- A module has a finite presentation exactly when it is a cokernel of a morphism between
+finitely generated projective modules. -/
+theorem isFinitelyPresentedFunctor_iff_presented_proj (F : ModCat.{v} C) :
+    IsFinitelyPresentedFunctor F.obj ↔ (proj C).presented F := by
+  constructor
+  · intro hF
+    obtain ⟨U, V, hU, hV, d, p, hp, ⟨hc⟩⟩ :=
+      isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation.mp hF
+    have hproj {W : ModCat.{v} C} (hW : isFiniteFree C W) : proj C W :=
+      proj_iff_exists_retract_finiteFree.2 ⟨W, hW, ⟨Retract.refl W⟩⟩
+    exact .of_isColimit d (CokernelCofork.ofπ p hp) hc ⟨hproj hU, hproj hV⟩
+  · rintro ⟨d, c, hc, h₁, h₀⟩
+    exact isFinitelyPresentedFunctor_of_isColimit_cokernelCofork hc
+      (proj_iff_projective_and_isFinitelyPresentedFunctor.1 h₁).2.isFinitelyGeneratedFunctor
+      (proj_iff_projective_and_isFinitelyPresentedFunctor.1 h₀).2
 
 /-- Finitely generated projectives are closed under retracts. -/
 instance : (proj C).IsStableUnderRetracts where
@@ -199,6 +237,27 @@ instance : (proj C).IsClosedUnderFiniteProducts where
     · exact (hX.ofLE fun _ h ↦ (proj_iff.1 h).1 : (isProjective _).LimitOfShape _ X).prop
     · exact (hX.ofLE fun _ h ↦
         (proj_iff_projective_and_isFinitelyPresentedFunctor.1 h).2 : P.LimitOfShape _ X).prop
+
+open scoped ZeroObject in
+/-- The zero finitely presented functor is a finitely generated projective. -/
+instance : (projInMod C).ContainsZero := by
+  let : HasZeroObject (isFinitelyPresentedFunctor C).FullSubcategory :=
+    hasZeroObject_of_hasTerminal_object
+  exact ⟨0, isZero_zero _, (projInMod_iff C 0).2
+    ((ofFinitelyPresented C).map_isZero (isZero_zero _)).projective⟩
+
+/-- Retracts of finitely generated projectives among finitely presented functors. -/
+instance : (projInMod C).IsStableUnderRetracts :=
+  inferInstanceAs (((proj C).inverseImage (ofFinitelyPresented C)).IsStableUnderRetracts)
+
+/-- Binary products of finitely generated projectives among finitely presented functors. -/
+instance : (projInMod C).IsClosedUnderBinaryProducts := by
+  have : PreservesLimitsOfShape (Discrete WalkingPair) (ofFinitelyPresented C ⋙ inclusion C) :=
+    inferInstanceAs (PreservesLimitsOfShape (Discrete WalkingPair) (isFinitelyPresentedFunctor C).ι)
+  have : PreservesLimitsOfShape (Discrete WalkingPair) (ofFinitelyPresented C) :=
+    preservesLimitsOfShape_of_reflects_of_preserves _ (inclusion C)
+  unfold projInMod
+  infer_instance
 
 variable (C) in
 /-- Yoneda with codomain the finitely generated projectives. -/
@@ -247,6 +306,29 @@ def karoubiMatEquivProjRestrictIso :
       (yoneda C).liftToBiproducts :=
   Functor.isoWhiskerRight ((matToProj C).toKaroubiCompFunctorExtensionIso) (proj C).ι ≪≫
     (proj C).liftCompιIso ((yoneda C).liftToBiproducts) proj_liftToBiproducts_yoneda_obj
+
+variable (C) in
+/-- The one-term families in the additive idempotent completion correspond to the representable
+modules under the equivalence with the finitely generated projectives. -/
+def embeddingCompKaroubiMatEquivProjIso :
+    Mat_.embedding C ⋙ toKaroubi (Mat_ C) ⋙ (karoubiMatEquivProj C).functor ≅ projYoneda C :=
+  ((proj C).fullyFaithfulι.whiskeringRight C).preimageIso
+    (Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft (Mat_.embedding C) (karoubiMatEquivProjRestrictIso C) ≪≫
+      (yoneda C).embeddingLiftToBiproductsIso)
+
+/-- In the ambient module category, the comparison for a one-term family first identifies the
+Karoubi extension with the biproduct lift and then projects to the representable. -/
+@[simp]
+theorem embeddingCompKaroubiMatEquivProjIso_hom_app_hom (X : C) :
+    ((embeddingCompKaroubiMatEquivProjIso C).hom.app X).hom =
+      (karoubiMatEquivProjRestrictIso C).hom.app ((Mat_.embedding C).obj X) ≫
+        (yoneda C).embeddingLiftToBiproductsIso.hom.app X := by
+  simp only [embeddingCompKaroubiMatEquivProjIso, Functor.FullyFaithful.preimageIso_hom,
+    Functor.FullyFaithful.whiskeringRight_preimage_app, ObjectProperty.homMk_hom,
+    Iso.trans_hom, NatTrans.comp_app, Functor.associator_hom_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app]
+  exact Category.id_comp _
 
 variable (C) in
 /-- The category of finitely generated projective modules is equivalent to

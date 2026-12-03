@@ -71,11 +71,14 @@ the finite-rank groups `Stₙ(R)` along the index inclusions `Fin m ↪ Fin n`.
   `TauCeti.IndexedSteinbergGroup.commutatorElement_x_reverse`: the Steinberg relations and their
   consequences.
 * `TauCeti.IndexedSteinbergGroup.induction_on`: generator induction on `St_ι(R)`.
+* `TauCeti.IndexedSteinbergGroup.mem_center_iff_forall_commute_x`: an element is central exactly
+  when it commutes with every generator `x_{ij}(a)`.
 * `TauCeti.IndexedSteinbergGroup.isPerfect_of_three_le_card`,
   `TauCeti.IndexedSteinbergGroup.instIsPerfectOfInfinite`: perfectness in rank at least two
   (`|ι| ≥ 3` or `Infinite ι`).
 * `TauCeti.IndexedSteinbergGroup.range_toGL`: the image of `St_ι(R)` in `GL ι R` is
-  `TauCeti.elementarySubgroup ι R`.
+  `TauCeti.elementarySubgroup ι R`; over a commutative ring its elements have determinant one
+  (`TauCeti.IndexedSteinbergGroup.det_toGL`).
 * `TauCeti.IndexedSteinbergGroup.toGL_comp_mapIndex`, `TauCeti.IndexedSteinbergGroup.toGL_mapIndex`:
   along an embedding of finite index types, `toGL` intertwines `mapIndex` with extension by the
   identity, `Function.Embedding.extendGL`.
@@ -287,6 +290,17 @@ theorem subgroup_eq_top_iff {H : Subgroup (IndexedSteinbergGroup ι R)} :
     H = ⊤ ↔ ∀ ⦃i j : ι⦄ (hij : i ≠ j) (a : R), x hij a ∈ H :=
   ⟨fun h _ _ _ _ ↦ h ▸ Subgroup.mem_top _,
     fun h ↦ top_unique fun z _ ↦ PresentedGroup.generated_by _ H (fun ⟨_, a⟩ ↦ h _ a) z⟩
+
+/-- An element of `IndexedSteinbergGroup ι R` is central if and only if it commutes with every
+Steinberg generator `x hij a`. -/
+theorem mem_center_iff_forall_commute_x {g : IndexedSteinbergGroup ι R} :
+    g ∈ Subgroup.center (IndexedSteinbergGroup ι R) ↔
+      ∀ ⦃i j : ι⦄ (hij : i ≠ j) (a : R), Commute g (x hij a) := by
+  refine ⟨fun hg _ _ _ _ ↦ (Subgroup.mem_center_iff.1 hg _).symm, fun h ↦ ?_⟩
+  have htop : Subgroup.centralizer {g} = ⊤ := subgroup_eq_top_iff.2 fun _ _ hij a ↦
+    Subgroup.mem_centralizer_singleton_iff.2 (h hij a).eq.symm
+  exact Subgroup.mem_center_iff.2 fun z ↦
+    Subgroup.mem_centralizer_singleton_iff.1 (htop ▸ Subgroup.mem_top z)
 
 /-- The range of a homomorphism out of `IndexedSteinbergGroup ι R` lies in a subgroup `H` if and
 only if the image of every Steinberg generator `x hij a` lies in `H`. -/
@@ -624,6 +638,13 @@ theorem range_toGL :
       rw [toGL_x]
       exact transvectionUnit_mem_elementarySubgroup hij a)
     (elementarySubgroup_le_iff.2 fun i j hij a ↦ ⟨x hij a, toGL_x hij a⟩)
+
+/-- Over a commutative ring, every element of the Steinberg group maps to a matrix of determinant
+one, since its image is elementary. -/
+@[simp]
+theorem det_toGL {R : Type*} [CommRing R] (z : IndexedSteinbergGroup ι R) :
+    Matrix.GeneralLinearGroup.det (toGL z) = 1 :=
+  elementarySubgroup_le_ker_det (range_toGL (ι := ι) (R := R) ▸ ⟨z, rfl⟩)
 
 /-- The canonical surjective homomorphism `St_ι(R) →* E_ι(R)` onto the elementary subgroup. -/
 def toElementarySubgroup :

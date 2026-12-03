@@ -79,8 +79,7 @@ protected theorem TendstoInDistribution.congr_map {l : Filter ι}
   forall_aemeasurable := hY
   aemeasurable_limit := hW
   tendsto := by
-    have hlim : (⟨μ'.map Z, inferInstance⟩ : ProbabilityMeasure E) =
-        ⟨μ''.map W, inferInstance⟩ :=
+    have hlim : (μ'.map Z).toProbabilityMeasure = (μ''.map W).toProbabilityMeasure :=
       Subtype.ext hZW
     rw [← hlim]
     refine h.tendsto.congr' ?_

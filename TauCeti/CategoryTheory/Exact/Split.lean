@@ -42,6 +42,8 @@ structure.
   explicitly in the biproduct decomposition.
 * `TauCeti.ExactStructure.conflation_of_splitting`: a split short complex is a conflation of
   every exact structure, so `ExactStructure.split C` is the smallest one.
+* `TauCeti.ExactStructure.eq_split_iff`: an exact structure is the split one exactly when all of
+  its conflations split.
 * `TauCeti.ExactStructure.conflation_zero_id` and
   `TauCeti.ExactStructure.conflation_id_zero`: the two trivial conflations, split by the identity,
   are conflations of every exact structure.
@@ -499,6 +501,13 @@ theorem isInflation_zero (E : ExactStructure C) (X : C) : E.IsInflation (0 : (0 
 theorem conflation_of_split_conflation (E : ExactStructure C) {S : ShortComplex C}
     (hS : (ExactStructure.split C).Conflation S) : E.Conflation S :=
   E.conflation_of_splitting ((split_conflation S).mp hS).some
+
+/-- **An exact structure is the split one exactly when all of its conflations split.** One
+inclusion holds for every exact structure, by `conflation_of_split_conflation`. -/
+theorem eq_split_iff (E : ExactStructure C) :
+    E = ExactStructure.split C ↔ ∀ {S : ShortComplex C}, E.Conflation S → Nonempty S.Splitting :=
+  ⟨fun h S hS ↦ (split_conflation S).mp (h ▸ hS), fun h ↦ ext _ _ fun S ↦
+    ⟨fun hS ↦ (split_conflation S).mpr (h hS), E.conflation_of_split_conflation⟩⟩
 
 /-- Every split inflation is an inflation of any exact structure. -/
 theorem isInflation_of_split_isInflation (E : ExactStructure C) {X Y : C} {i : X ⟶ Y}

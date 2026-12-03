@@ -7,9 +7,12 @@ module
 
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
+
+import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
-# Galois conjugation of cyclotomic frame forms
+# Galois actions on cyclotomic places and frame forms
 
 A complex automorphism fixing the imaginary quadratic base permutes the cyclotomic place labels
 by multiplication by its cyclotomic character. Applying it to the power-series coefficients of a
@@ -17,10 +20,14 @@ cyclotomic frame form therefore conjugates the scalar and renames the place inde
 permutation. This separates the change of variables in theta jets from the conjugation of the
 one-variable Taylor series being substituted.
 
+The automorphism at an invertible integer place label raises roots of unity to the original
+signed integer power. Nonunit labels give the identity action.
+
 The formulas correspond to `New.Parameters.placePerm`, `New.Parameters.apply_Phi_eq_Phi_placePerm`
 and `New.Parameters.map_zetaLinearSeries` in `New/Derivatives/Field/PrimeDecomposition.lean` and
 `New/Derivatives/Vacuum/IntegralVacuum.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
-at `72fead1`.
+at `72fead1`. The integer-label formula is `New.Parameters.galOfPlace_placeOfInt_zeta`
+in `grh/src/New/Reduction/Data/FieldsAndPlaces.lean` at the same revision.
 -/
 
 public noncomputable section
@@ -64,15 +71,30 @@ with the complex automorphism. -/
     exact AlgEquiv.restrictNormal_apply _ _ _
   exact DFunLike.congr_fun hemb x
 
+/-- The linear series associated to the frame vector `ζ ^ k` in coordinate `i`, using the
+conjugate of each chosen embedding and a common scale `a`. -/
+def zetaLinearSeries {ι : Type*} (a : ℂ) (k : ℕ) (i : ι) :
+    MvPowerSeries ((ZMod (P.q₁ s))ˣ × ι) ℂ :=
+  ∑ u : (ZMod (P.q₁ s))ˣ, C (a * conj (P.hostEmbedding s u (P.hostRoot s ^ k))) * X (u, i)
+
+/-- Expand the cyclotomic frame form as a linear combination of the place variables. -/
+theorem zetaLinearSeries_def {ι : Type*} (a : ℂ) (k : ℕ) (i : ι) :
+    P.zetaLinearSeries s a k i =
+      ∑ u : (ZMod (P.q₁ s))ˣ, C (a * conj (P.hostEmbedding s u (P.hostRoot s ^ k))) * X (u, i) :=
+  (rfl)
+
+/-- Cyclotomic frame forms have zero constant term, so they admit formal substitution. -/
+@[simp] theorem constantCoeff_zetaLinearSeries {ι : Type*} (a : ℂ) (k : ℕ) (i : ι) :
+    constantCoeff (P.zetaLinearSeries s a k i) = 0 := by
+  simp [zetaLinearSeries_def]
+
 /-- The cyclotomic frame form in coordinate `i`, with scale `a` and frame vector `ζ ^ k`,
 transforms by conjugating `a` and renaming only the place variables. The renaming is by the
 inverse permutation because the coefficient at label `u` moves to the value at label `σu`. -/
 theorem map_zetaLinearSeries {ι : Type*} (σ : ℂ ≃ₐ[P.baseField] ℂ) (a : ℂ) (k : ℕ) (i : ι) :
-    map σ.toRingHom (∑ u : (ZMod (P.q₁ s))ˣ,
-      C (a * conj (P.hostEmbedding s u (P.hostRoot s ^ k))) * X (u, i)) =
+    map σ.toRingHom (P.zetaLinearSeries s a k i) =
       rename ((P.hostPlaceLabelPerm s σ).symm.prodCongr (Equiv.refl ι))
-        (∑ u : (ZMod (P.q₁ s))ˣ,
-          C (σ a * conj (P.hostEmbedding s u (P.hostRoot s ^ k))) * X (u, i)) := by
+        (P.zetaLinearSeries s (σ a) k i) := by
   classical
   have hpow (u : (ZMod (P.q₁ s))ˣ) :
       (P.hostEmbedding s u (P.hostRoot s ^ k)) ^ P.q₁ s = 1 := by
@@ -87,9 +109,29 @@ theorem map_zetaLinearSeries {ι : Type*} (σ : ℂ ≃ₐ[P.baseField] ℂ) (a 
       σ (conj (P.hostEmbedding s u (P.hostRoot s ^ k))) =
         conj (P.hostEmbedding s (P.hostPlaceLabelPerm s σ u) (P.hostRoot s ^ k)) := by
     rw [hconj u, hconj (P.hostPlaceLabelPerm s σ u), map_inv₀, hostEmbedding_hostPlaceLabelPerm]
-  simp only [map_sum, map_mul, map_C, map_X, rename_C, rename_X]
+  simp only [zetaLinearSeries_def, map_sum, map_mul, map_C, map_X, rename_C, rename_X]
   refine Fintype.sum_equiv (P.hostPlaceLabelPerm s σ) _ _ fun u ↦ ?_
   simp only [Equiv.prodCongr_apply, Prod.map_apply, Equiv.symm_apply_apply, Equiv.refl_apply,
     RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, hσ]
+
+/-- The automorphism at an integer label acts on all roots of unity of the tower order.
+For a unit residue the exponent is the original signed integer; for a nonunit the
+place label is the identity. -/
+theorem autEquivPow_symm_placeOfInt_apply (P : Parameters) (s : ℕ)
+    {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [IsCyclotomicExtension {P.q₁ s} K L]
+    (hirr : Irreducible (Polynomial.cyclotomic (P.q₁ s) K)) {a : ℤ} {x : L}
+    (hx : x ^ P.q₁ s = 1) :
+    (autEquivPow L hirr).symm (P.placeOfInt s a) x =
+      if IsUnit (a : ZMod P.q₀) then x ^ a else x := by
+  classical
+  by_cases ha : IsUnit (a : ZMod P.q₀)
+  · simp only [ite_eq_left ha, autEquivPow_apply_of_pow_eq_one L hirr _ hx,
+      MulEquiv.apply_symm_apply]
+    rw [← zpow_natCast]
+    apply zpow_eq_zpow_of_modEq hx
+    apply (ZMod.intCast_eq_intCast_iff _ _ _).mp
+    rw [Int.cast_natCast, ZMod.natCast_zmod_val, P.val_placeOfInt_of_isUnit s ha]
+  · simp [ha]
 
 end TauCeti.OneSidedBound.Parameters
