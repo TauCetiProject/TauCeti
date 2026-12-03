@@ -51,7 +51,9 @@ to itself, with norm at most `c^{-1/p}` (`exists_compCLM_toTemperedDistribution_
 Translates of a Schwartz function escape to infinity: as `a` leaves every compact set, the
 distribution of `u (· - a)` tends to `0` in `𝓢'`
 (`SchwartzMap.tendsto_toTemperedDistributionCLM_compSubConstCLM`), although translation does not
-change its `Lᵖ` norms.
+change its `Lᵖ` norms. The pullback along the translation `x ↦ x + a` is the translate
+`T (· + a)`, which acts on test functions by `T (· + a) f = T (f (· - a))`
+(`compCLM_addRight_apply_apply`).
 
 This is the global change of variables on `𝓢'` against which the Bessel-potential spaces `H^s` and
 Besov spaces `B^s_{p, q}`, which are subspaces of `𝓢'`, are compared under diffeomorphisms of `E`.
@@ -94,6 +96,14 @@ theorem compCLM_apply_apply (hφ : (φ : E → E).HasTemperateGrowth)
     (hψ : (φ.symm : E → E).HasTemperateGrowth) (T : 𝓢'(E, F)) (f : 𝓢(E, ℂ)) :
     compCLM F φ hφ hψ T f = T (SchwartzMap.pushforwardCLM ℂ φ hφ hψ f) :=
   (rfl)
+
+/-- The pullback along a translation `x ↦ x + a` is the translate `T (· + a)`, which acts on test
+functions by `T (· + a) f = T (f (· - a))`. -/
+theorem compCLM_addRight_apply_apply (a : E)
+    (hφ : (Equiv.addRight a : E → E).HasTemperateGrowth)
+    (hψ : ((Equiv.addRight a).symm : E → E).HasTemperateGrowth) (T : 𝓢'(E, F)) (f : 𝓢(E, ℂ)) :
+    compCLM F (Equiv.addRight a) hφ hψ T f = T (f.compSubConstCLM ℂ a) := by
+  rw [compCLM_apply_apply, SchwartzMap.pushforwardCLM_addRight]
 
 /-- **Functoriality of the pullback**: `(χ ∘ φ)^* = φ^* ∘ χ^*`. -/
 theorem compCLM_trans {χ : E ≃ E} (hφ : (φ : E → E).HasTemperateGrowth)

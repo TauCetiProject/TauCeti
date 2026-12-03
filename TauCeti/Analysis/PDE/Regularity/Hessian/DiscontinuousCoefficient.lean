@@ -8,7 +8,10 @@ module
 public import TauCeti.Analysis.PDE.Ellipticity.RadialCoefficient
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 import TauCeti.Analysis.Sobolev.Wkp.NormRpow
+import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.Average
 
 /-!
@@ -50,6 +53,22 @@ which the interior estimate of
 oscillation. The ellipticity ratio `1 + b` of the counterexample tends to infinity as
 `n / (2 - γ)` approaches `n`.
 
+The counterexample refutes regularity, not the a priori estimate
+`‖D²u‖_{Lᵖ} ≤ C₀ (‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu‖_{Lᵖ} + ⋯)` for functions already in `W^{2,p}`. Its smooth
+approximants `u_ε(x) = (‖x‖ ^ 2 + ε ^ 2) ^ (γ / 2)`, `ε > 0`, satisfy
+
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu_ε = γ (n + b) ε ^ 2 (‖x‖ ^ 2 + ε ^ 2) ^ (γ / 2 - 2)`
+
+away from the origin
+(`TauCeti.PDE.sum_radialCoefficient_mul_iteratedFDeriv_two_norm_sq_add_sq_rpow`), which tends to
+`0` pointwise as `ε → 0`. Yet for `p > n / (2 - γ)` the `Lᵖ` norms on `B(0, r)` of this function
+and of `D²u_ε` are both comparable to `ε ^ (γ - 2 + n / p)` for `0 < ε ≤ r`, with constants
+independent of `ε` and `r`
+(`TauCeti.PDE.exists_eLpNorm_iteratedFDeriv_two_and_eLpNorm_sum_radialCoefficient_mem_Icc`): the
+two sides of the estimate blow up together. The reason is scaling: `u_ε(x) = ε ^ γ u_1(ε⁻¹ x)`, and
+the coefficient field is invariant under dilations, so both functions are `ε ^ (γ - 2)` times a
+dilate by `ε` of a fixed profile, which lies in `Lᵖ(ℝⁿ)` since `(2 - γ) p > n`.
+
 ## Main declarations
 
 * `TauCeti.PDE.not_memVMO_radialCoefficient_apply_self`: for `n ≥ 2` and `b ≠ 0`, the diagonal
@@ -62,6 +81,12 @@ oscillation. The ellipticity ratio `1 + b` of the counterexample tends to infini
 * `TauCeti.PDE.exists_wkp_two_value_ae_eq_norm_rpow_and_sum_radialCoefficient_eq_zero_iff`: for
   `γ ≠ 0` with `2 - n < γ < 1` and `b = (n + γ - 2) / (1 - γ)`, the function `‖x‖ ^ γ` is a
   `W^{2,p}` strong solution exactly for `p < n / (2 - γ)`.
+* `TauCeti.PDE.sum_radialCoefficient_mul_iteratedFDeriv_two_norm_sq_add_sq_rpow`: the
+  non-divergence operator of the radial coefficient on the smooth approximants
+  `(‖x‖ ^ 2 + ε ^ 2) ^ (γ / 2)`.
+* `TauCeti.PDE.exists_eLpNorm_iteratedFDeriv_two_and_eLpNorm_sum_radialCoefficient_mem_Icc`: on
+  the smooth approximants, the `Lᵖ` norms of the Hessian and of the operator are both comparable
+  to `ε ^ (γ - 2 + n / p)` for `p > n / (2 - γ)`.
 
 ## References
 
@@ -365,6 +390,177 @@ theorem exists_wkp_two_value_ae_eq_norm_rpow_and_sum_radialCoefficient_eq_zero_i
     show -(p.toReal * (2 - γ)) = (γ - 2) * p.toReal by ring, ← key]
   exact exists_congr fun W => and_iff_left_of_imp
     (ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_zero hγ1 hγn W)
+
+
+/-! ### Smooth approximants -/
+
+/-- An exponent with `n < (2 - γ) p` is nonzero. -/
+private theorem ne_zero_of_natCast_lt_mul_toReal {p : ℝ≥0∞} (hpγ : (n : ℝ) < (2 - γ) * p.toReal) :
+    p ≠ 0 := by
+  rintro rfl
+  simp only [ENNReal.toReal_zero, mul_zero] at hpγ
+  exact (Nat.cast_nonneg n).not_gt hpγ
+
+/-- The function `y ↦ γ (K ‖y‖ ^ 2 + n + b) (1 + ‖y‖ ^ 2) ^ (γ / 2 - 2)`, with
+`K = n + γ - 2 + b (γ - 1)`, of which `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu_ε` is a dilate away from the origin. -/
+private def radialOperatorProfile (n : ℕ) (b γ : ℝ) (y : EuclideanSpace ℝ (Fin n)) : ℝ :=
+  γ * ((n + γ - 2 + b * (γ - 1)) * ‖y‖ ^ 2 + (n + b)) * (1 + ‖y‖ ^ 2) ^ (γ / 2 - 2)
+
+/-- Away from the origin, `∑ᵢⱼ aᵢⱼ(x) ∂ᵢ∂ⱼu_ε(x) = ε ^ (γ - 2) F(ε⁻¹ x)` for the radial
+coefficient `a` and `F = radialOperatorProfile n b γ`. -/
+private theorem sum_radialCoefficient_mul_iteratedFDeriv_two_eq_smul {ε : ℝ} (hε : 0 < ε)
+    {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
+    ∑ i, ∑ j, radialCoefficient 1 b x i j *
+      iteratedFDeriv ℝ 2 (fun y : EuclideanSpace ℝ (Fin n) => (‖y‖ ^ 2 + ε ^ 2) ^ (γ / 2)) x
+        ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] =
+      ε ^ (γ - 2) * radialOperatorProfile n b γ (ε⁻¹ • x) := by
+  have hρ : 0 < 1 + ‖ε⁻¹ • x‖ ^ 2 := by positivity
+  have hsx : ‖ε⁻¹ • x‖ ^ 2 = ε⁻¹ ^ 2 * ‖x‖ ^ 2 := by
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hε.le), mul_pow]
+  -- The entries of the Hessian have the form `A δᵢⱼ + B xᵢ xⱼ`.
+  have hentry : ∀ i j : Fin n,
+      iteratedFDeriv ℝ 2 (fun y : EuclideanSpace ℝ (Fin n) => (‖y‖ ^ 2 + ε ^ 2) ^ (γ / 2)) x
+          ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] =
+        ε ^ (γ - 2) * γ * (1 + ‖ε⁻¹ • x‖ ^ 2) ^ (γ / 2 - 1) * (if i = j then 1 else 0) +
+          ε ^ (γ - 2) * γ * (γ - 2) * (1 + ‖ε⁻¹ • x‖ ^ 2) ^ (γ / 2 - 2) * ε⁻¹ ^ 2 *
+            (x i * x j) := by
+    intro i j
+    rw [iteratedFDeriv_norm_sq_add_sq_rpow_half hε, Nat.cast_ofNat, Pi.smul_apply, smul_apply,
+      iteratedFDeriv_two_one_add_norm_sq_rpow_apply]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, EuclideanSpace.inner_single_right,
+      inner_smul_left, PiLp.single_apply, one_mul, smul_eq_mul, RCLike.conj_to_real,
+      @eq_comm _ j i]
+    ring
+  have : ‖x‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 hx)
+  have hρ1 : (1 + ‖ε⁻¹ • x‖ ^ 2) ^ (γ / 2 - 1) =
+      (1 + ‖ε⁻¹ • x‖ ^ 2) ^ (γ / 2 - 2) * (1 + ‖ε⁻¹ • x‖ ^ 2) := by
+    rw [← Real.rpow_add_one hρ.ne']
+    congr 1
+    ring
+  simp_rw [hentry]
+  rw [sum_radialCoefficient_mul, radialOperatorProfile, hρ1, hsx]
+  field_simp
+  ring
+
+/-- **The radial operator on the smooth approximants.** Let `ε > 0` and
+`u_ε(x) = (‖x‖ ^ 2 + ε ^ 2) ^ (γ / 2)`. Away from the origin, for the radial coefficient
+`a = TauCeti.PDE.radialCoefficient 1 b`,
+
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu_ε = γ (K ‖x‖ ^ 2 + (n + b) ε ^ 2) (‖x‖ ^ 2 + ε ^ 2) ^ (γ / 2 - 2)`,
+
+where `K = n + γ - 2 + b (γ - 1)`.
+
+For `b = (n + γ - 2) / (1 - γ)` the coefficient of `‖x‖ ^ 2` vanishes, and the right side is
+`γ (n + b) ε ^ 2 (‖x‖ ^ 2 + ε ^ 2) ^ (γ / 2 - 2)`, which tends to `0` as `ε → 0` at every
+`x ≠ 0`. -/
+theorem sum_radialCoefficient_mul_iteratedFDeriv_two_norm_sq_add_sq_rpow {ε : ℝ} (hε : 0 < ε)
+    {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
+    ∑ i, ∑ j, radialCoefficient 1 b x i j *
+      iteratedFDeriv ℝ 2 (fun y : EuclideanSpace ℝ (Fin n) => (‖y‖ ^ 2 + ε ^ 2) ^ (γ / 2)) x
+        ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] =
+      γ * ((n + γ - 2 + b * (γ - 1)) * ‖x‖ ^ 2 + (n + b) * ε ^ 2) *
+        (‖x‖ ^ 2 + ε ^ 2) ^ (γ / 2 - 2) := by
+  have hεpow : ε ^ (γ - 2) = ε ^ (2 * (γ / 2 - 2)) * ε ^ 2 := by
+    rw [← Real.rpow_natCast, ← Real.rpow_add hε]
+    congr 1
+    push_cast
+    ring
+  rw [sum_radialCoefficient_mul_iteratedFDeriv_two_eq_smul hε hx, radialOperatorProfile,
+    norm_sq_add_sq_rpow_eq_rpow_mul_one_add_norm_smul_sq_rpow hε, norm_smul,
+    Real.norm_of_nonneg (inv_nonneg.2 hε.le), hεpow]
+  field_simp
+
+/-- `radialOperatorProfile n b γ` is continuous, does not vanish at the origin for `γ ≠ 0` and
+`n + b ≠ 0`, and lies in `Lᵖ(ℝⁿ)` when `n < (2 - γ) p`. -/
+private theorem continuous_radialOperatorProfile_and_memLp
+    [Nontrivial (EuclideanSpace ℝ (Fin n))] (hγ : γ ≠ 0) (hb : (n : ℝ) + b ≠ 0) {p : ℝ≥0∞}
+    (hpγ : (n : ℝ) < (2 - γ) * p.toReal) :
+    Continuous (radialOperatorProfile n b γ) ∧ radialOperatorProfile n b γ 0 ≠ 0 ∧
+      MemLp (radialOperatorProfile n b γ) p volume := by
+  set K := (n : ℝ) + γ - 2 + b * (γ - 1)
+  have hc : Continuous fun y : EuclideanSpace ℝ (Fin n) => 1 + ‖y‖ ^ 2 := by fun_prop
+  have hF : Continuous (radialOperatorProfile n b γ) :=
+    (by fun_prop : Continuous fun y : EuclideanSpace ℝ (Fin n) =>
+      γ * (K * ‖y‖ ^ 2 + (n + b))).mul (hc.rpow_const fun y => Or.inl (by positivity))
+  refine ⟨hF, by simp [radialOperatorProfile, hγ, hb],
+    memLp_of_norm_le_mul_rpow_neg_one_add_norm_sq (s := 2 - γ)
+      (by rw [finrank_euclideanSpace_fin, mul_comm]; exact hpγ) hF.aestronglyMeasurable
+      (C := |γ| * (|K| + |n + b|)) fun y => ?_⟩
+  have hy : (0 : ℝ) < 1 + ‖y‖ ^ 2 := by positivity
+  have hK : |K * ‖y‖ ^ 2 + (n + b)| ≤ (|K| + |n + b|) * (1 + ‖y‖ ^ 2) := by
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_of_nonneg (sq_nonneg ‖y‖)]
+    nlinarith [abs_nonneg K, abs_nonneg ((n : ℝ) + b), sq_nonneg ‖y‖]
+  rw [radialOperatorProfile, Real.norm_eq_abs, abs_mul, abs_mul,
+    abs_of_pos (Real.rpow_pos_of_pos hy _), show -(2 - γ) / 2 = γ / 2 - 2 + 1 by ring,
+    Real.rpow_add_one hy.ne']
+  calc _ ≤ |γ| * ((|K| + |n + b|) * (1 + ‖y‖ ^ 2)) * (1 + ‖y‖ ^ 2) ^ (γ / 2 - 2) := by gcongr
+    _ = _ := by ring
+
+/-- **The `W^{2,p}` estimate is not refuted by smooth approximants.** Let `n ≥ 1`, `γ ≠ 0`,
+`n + b ≠ 0` and `n < (2 - γ) p` (which forces `0 < p < ∞`), and let
+`u_ε(x) = (‖x‖ ^ 2 + ε ^ 2) ^ (γ / 2)` for `ε > 0`. For the radial coefficient
+`a = TauCeti.PDE.radialCoefficient 1 b`, both `‖D²u_ε‖_{Lᵖ(B(0, r))}` and
+`‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu_ε‖_{Lᵖ(B(0, r))}` lie between `c ε ^ (γ - 2 + n / p)` and
+`C ε ^ (γ - 2 + n / p)` for all `0 < ε ≤ r`, with constants `c ≠ 0` and `C ≠ ∞` independent of
+`ε` and `r`.
+
+For `n ≥ 2`, `0 < γ < 1` and `b = (n + γ - 2) / (1 - γ)`, so that
+`n + b = (n - 1) (2 - γ) / (1 - γ)` is positive, `‖x‖ ^ γ` solves `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = 0` and is a
+`W^{2,p}` strong solution only for `p < n / (2 - γ)`
+(`TauCeti.PDE.exists_wkp_two_value_ae_eq_norm_rpow_and_sum_radialCoefficient_eq_zero_iff`). Its
+smooth approximants `u_ε` do not refute an a priori estimate
+`‖D²u‖_{Lᵖ(B(0, r))} ≤ C₀ (‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu‖_{Lᵖ(B(0, r))} + ⋯)` for `p > n / (2 - γ)`: although
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu_ε = γ (n + b) ε ^ 2 (‖x‖ ^ 2 + ε ^ 2) ^ (γ / 2 - 2)` tends to `0` at every `x ≠ 0`
+(`TauCeti.PDE.sum_radialCoefficient_mul_iteratedFDeriv_two_norm_sq_add_sq_rpow`), its `Lᵖ` norm
+and that of `D²u_ε` both grow like `ε ^ (γ - 2 + n / p)` as `ε → 0`. -/
+theorem exists_eLpNorm_iteratedFDeriv_two_and_eLpNorm_sum_radialCoefficient_mem_Icc
+    (hn : 1 ≤ n) (hγ : γ ≠ 0) (hb : (n : ℝ) + b ≠ 0) {p : ℝ≥0∞}
+    (hpγ : (n : ℝ) < (2 - γ) * p.toReal) :
+    ∃ c C : ℝ≥0∞, c ≠ 0 ∧ C ≠ ∞ ∧ ∀ ⦃ε r : ℝ⦄, 0 < ε → ε ≤ r →
+      eLpNorm (iteratedFDeriv ℝ 2 fun y : EuclideanSpace ℝ (Fin n) =>
+          (‖y‖ ^ 2 + ε ^ 2) ^ (γ / 2)) p (volume.restrict (ball 0 r)) ∈
+        Icc (c * ENNReal.ofReal (ε ^ (γ - 2 + n / p.toReal)))
+          (C * ENNReal.ofReal (ε ^ (γ - 2 + n / p.toReal))) ∧
+      eLpNorm (fun x => ∑ i, ∑ j, radialCoefficient 1 b x i j *
+          iteratedFDeriv ℝ 2 (fun y : EuclideanSpace ℝ (Fin n) => (‖y‖ ^ 2 + ε ^ 2) ^ (γ / 2)) x
+            ![EuclideanSpace.single i 1, EuclideanSpace.single j 1])
+          p (volume.restrict (ball 0 r)) ∈
+        Icc (c * ENNReal.ofReal (ε ^ (γ - 2 + n / p.toReal)))
+          (C * ENNReal.ofReal (ε ^ (γ - 2 + n / p.toReal))) := by
+  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
+  have hp0 := ne_zero_of_natCast_lt_mul_toReal hpγ
+  -- Both functions are dilates `ε ^ (γ - 2) G(ε⁻¹ ·)` of fixed profiles `G`: the Hessian of
+  -- `u_1`, and `radialOperatorProfile n b γ`.
+  have hH0 : iteratedFDeriv ℝ 2
+      (fun y : EuclideanSpace ℝ (Fin n) => (1 + ‖y‖ ^ 2) ^ (γ / 2)) 0 ≠ 0 :=
+    iteratedFDeriv_two_one_add_norm_sq_rpow_zero_ne_zero (div_ne_zero hγ two_ne_zero)
+  have hpk : (finrank ℝ (EuclideanSpace ℝ (Fin n)) : ℝ) < p.toReal * ((2 : ℕ) - 2 * (γ / 2)) := by
+    rw [finrank_euclideanSpace_fin, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero, mul_comm]
+    exact hpγ
+  have hHp : MemLp (iteratedFDeriv ℝ 2
+      fun y : EuclideanSpace ℝ (Fin n) => (1 + ‖y‖ ^ 2) ^ (γ / 2)) p volume :=
+    memLp_iteratedFDeriv_one_add_norm_sq_rpow volume (γ / 2) 2 hpk
+  obtain ⟨c₁, C₁, hc₁, hC₁, h₁⟩ :=
+    Measure.exists_eLpNorm_rpow_smul_comp_inv_smul_restrict_ball_mem_Icc
+      ((contDiff_one_add_norm_sq_rpow (γ / 2) (n := 2)).continuous_iteratedFDeriv le_rfl) hH0
+      hp0 hHp (γ - 2)
+  obtain ⟨hF, hF0, hFp⟩ := continuous_radialOperatorProfile_and_memLp hγ hb hpγ
+  obtain ⟨c₂, C₂, hc₂, hC₂, h₂⟩ :=
+    Measure.exists_eLpNorm_rpow_smul_comp_inv_smul_restrict_ball_mem_Icc hF hF0 hp0 hFp (γ - 2)
+  simp only [finrank_euclideanSpace_fin] at h₁ h₂
+  refine ⟨min c₁ c₂, max C₁ C₂, (lt_min hc₁.bot_lt hc₂.bot_lt).ne',
+    (max_lt hC₁.lt_top hC₂.lt_top).ne, fun ε r hε hεr => ⟨?_, ?_⟩⟩
+  · rw [iteratedFDeriv_norm_sq_add_sq_rpow_half hε, Nat.cast_ofNat]
+    exact Icc_subset_Icc (by gcongr; exact min_le_left _ _) (by gcongr; exact le_max_left _ _)
+      (h₁ hε hεr)
+  · rw [eLpNorm_congr_ae (g := ε ^ (γ - 2) • fun x => radialOperatorProfile n b γ (ε⁻¹ • x))]
+    · exact Icc_subset_Icc (by gcongr; exact min_le_right _ _)
+        (by gcongr; exact le_max_right _ _) (h₂ hε hεr)
+    · filter_upwards [ae_restrict_of_ae (volume.ae_ne (0 : EuclideanSpace ℝ (Fin n)))]
+        with x hx
+      rw [sum_radialCoefficient_mul_iteratedFDeriv_two_eq_smul hε hx, Pi.smul_apply, smul_eq_mul]
 
 end PDE
 

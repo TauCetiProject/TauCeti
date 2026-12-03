@@ -18,6 +18,11 @@ characters, so `μ ↦ μ (t_k)` is a ring homomorphism `M → ℤ_p`. This file
 moments `μ (t_k)`, `k > 0`, determine a measure on the units: pushed forward to `ℤ_p`, a measure
 with vanishing positive moments has constant Amice transform, hence is a multiple of the Dirac
 measure at `0`, and a measure supported on the units can only be such a multiple if it vanishes.
+The argument works for measures with values in any complete ultrametric normed commutative
+`ℤ_p`-algebra `R` with contractive action and without additive torsion, such as `ℤ_p` itself; the
+moments are then the integrals of the `R`-valued functions `u ↦ u ^ k`. A complete ultrametric
+normed commutative `ℚ_p`-algebra, such as `ℂ_p`, takes its `ℤ_p`-structure through `ℚ_p`; this
+case is `TauCeti.measurePairing_injective`.
 
 Since `ℤ_p` is a domain, it follows that a measure all of whose positive moments are nonzero is a
 non-zero-divisor of `M`. In particular `δ_a - 1` is a non-zero-divisor exactly when the unit `a`
@@ -57,20 +62,23 @@ namespace AbstractMeasure
 
 open ContinuousMonoidHom PadicInt
 
-/-- A `ℤ_p`-valued measure on `ℤ_pˣ` whose positive moments `μ (u ↦ u ^ k)`, `k > 0`, all vanish
-is zero. -/
-theorem units_eq_zero_of_positive_moments (μ : D(ℤ_[p]ˣ, ℤ_[p]))
-    (hμ : ∀ k, 0 < k → μ (unitsPowCharacter p k) = 0) : μ = 0 := by
-  set ν : D(ℤ_[p], ℤ_[p]) := map ⟨Units.val, Units.continuous_val⟩ μ with hν_def
+/-- A measure on `ℤ_pˣ` with values in a complete ultrametric normed commutative `ℤ_p`-algebra
+with contractive `ℤ_p`-action and without additive torsion, whose positive moments
+`μ (u ↦ u ^ k)`, `k > 0`, all vanish, is zero. -/
+theorem units_eq_zero_of_positive_moments {R : Type*} [NormedCommRing R] [Algebra ℤ_[p] R]
+    [IsBoundedSMul ℤ_[p] R] [IsUltrametricDist R] [CompleteSpace R] [IsAddTorsionFree R]
+    (μ : D(ℤ_[p]ˣ, R))
+    (hμ : ∀ k, 0 < k → μ ((unitsPowCharacter p k).toContinuousMap • 1) = 0) : μ = 0 := by
+  set ν : D(ℤ_[p], R) := map ⟨Units.val, Units.continuous_val⟩ μ with hν_def
   -- The pushforward `ν` to `ℤ_p` has the same positive moments, so its Amice transform is the
   -- constant `ν 1`, which is the Amice transform of `ν 1 • δ₀`.
-  have hν : ∀ k, 0 < k → ν ((ContinuousMap.id ℤ_[p] • 1 : C(ℤ_[p], ℤ_[p])) ^ k) = 0 := by
+  have hν : ∀ k, 0 < k → ν ((ContinuousMap.id ℤ_[p] • 1 : C(ℤ_[p], R)) ^ k) = 0 := by
     intro k hk
     rw [← hμ k hk, map_apply]
     congr 1
     ext u
-    simp
-  have hδ : ν = ν 1 • dirac ℤ_[p] 0 := by
+    simp [smul_pow]
+  have hδ : ν = ν 1 • dirac R 0 := by
     refine injective_amiceTransform ?_
     rw [(amiceTransform_eq_C_iff ν).2 hν, map_smul]
     ext n
@@ -84,12 +92,12 @@ theorem units_eq_zero_of_positive_moments (μ : D(ℤ_[p]ˣ, ℤ_[p]))
 /-- A `ℤ_p`-valued measure on `ℤ_pˣ` none of whose positive moments `μ (u ↦ u ^ k)`, `k > 0`,
 vanishes is a non-zero-divisor of the convolution algebra. -/
 theorem units_mem_nonZeroDivisors_of_positive_moments (μ : D(ℤ_[p]ˣ, ℤ_[p]))
-    (hμ : ∀ k, 0 < k → μ (unitsPowCharacter p k) ≠ 0) : μ ∈ D(ℤ_[p]ˣ, ℤ_[p])⁰ := by
+    (hμ : ∀ k, 0 < k → μ (unitsPowCharacter p k).toContinuousMap ≠ 0) : μ ∈ D(ℤ_[p]ˣ, ℤ_[p])⁰ := by
   refine mem_nonZeroDivisors_iff_right.2 fun ν hν => units_eq_zero_of_positive_moments ν
     fun k hk => ?_
   have h := congrArg (characterIntegralAlgHom (unitsPowCharacter p k)) hν
   rw [map_mul, map_zero, characterIntegralAlgHom_apply, characterIntegralAlgHom_apply] at h
-  exact (mul_eq_zero.1 h).resolve_right (hμ k hk)
+  simpa using (mul_eq_zero.1 h).resolve_right (hμ k hk)
 
 /-- For a unit `a` of `ℤ_p`, the measure `δ_a - 1` is a non-zero-divisor of the convolution algebra
 of `ℤ_pˣ` if and only if `a` has infinite order. -/

@@ -50,6 +50,9 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 
 * `Matrix.inner_toEuclideanLin_toEuclideanLin` — the quadratic form of `B` at `A x` is the
   quadratic form of `Aᴴ * B * A` at `x`;
+* `Matrix.toEuclideanLinearIsometry` — a matrix with orthonormal columns as a linear isometry;
+* `Matrix.inner_toEuclideanLin_toEuclideanLinearIsometry` — the form `y ↦ ⟪A y, y⟫` along that
+  isometry is the same form of the compression `Sᴴ * A * S`;
 * `Matrix.inner_toEuclideanLin_eq_sum` — for a real matrix, `⟪r, X d⟫ = ∑ⱼ (Xᵀ r)ⱼ dⱼ`;
 * `Matrix.inner_toEuclideanLin_piLpExtendByZero` — the form `y ↦ ⟪A y, y⟫` (the conjugate of the
   quadratic form `⟪y, A y⟫`) at a vector extended by zero is the same form of the principal
@@ -102,6 +105,8 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
   continuous linear map of a matrix, whose columns have squared norms
   `Matrix.norm_toEuclideanCLM_single_sq`, and which depends continuously on the matrix
   (`Matrix.continuous_toEuclideanCLM`) and conversely (`Matrix.continuous_toEuclideanCLM_symm`);
+* `Matrix.applyEuclideanCLM` — evaluation `A ↦ A v` of matrices at a fixed vector, as a
+  continuous linear map to Euclidean space;
 * `TauCeti.euclideanEntryCLM` — the entry `(T e_j)_i` of an operator `T` on Euclidean space, as
   a continuous linear functional of `T`, which reads off the matrix entries of
   `Matrix.toEuclideanCLM` (`TauCeti.euclideanEntryCLM_toEuclideanCLM`,
@@ -181,6 +186,25 @@ theorem euclideanEntryCLM_comp_toEuclideanCLM (i j : ι)
 end TauCeti
 
 namespace Matrix
+
+section applyEuclideanCLM
+
+variable {κ ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
+
+/-- Evaluation `A ↦ A v` of matrices at a fixed vector `v`, as a continuous linear map to
+`EuclideanSpace 𝕜 κ`. -/
+def applyEuclideanCLM (v : ι → 𝕜) : Matrix κ ι 𝕜 →L[𝕜] EuclideanSpace 𝕜 κ where
+  toFun A := WithLp.toLp 2 (A *ᵥ v)
+  map_add' A B := by rw [add_mulVec, WithLp.toLp_add]
+  map_smul' c A := by rw [smul_mulVec, WithLp.toLp_smul, RingHom.id_apply]
+  cont := (PiLp.continuous_toLp 2 _).comp (continuous_id.matrix_mulVec continuous_const)
+
+@[simp]
+theorem applyEuclideanCLM_apply (v : ι → 𝕜) (A : Matrix κ ι 𝕜) :
+    applyEuclideanCLM v A = WithLp.toLp 2 (A *ᵥ v) :=
+  (rfl)
+
+end applyEuclideanCLM
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
   [DecidableEq κ]
@@ -331,6 +355,33 @@ theorem toEuclideanLin_mul_conjTranspose {m n p : Type*} [Fintype n] [Fintype p]
     (A * Bᴴ).toEuclideanLin = A.toEuclideanLin ∘ₗ LinearMap.adjoint B.toEuclideanLin := by
   classical
   rw [toLpLin_mul_same, toEuclideanLin_conjTranspose_eq_adjoint]
+
+omit [DecidableEq κ] in
+/-- A matrix `S` with orthonormal columns, `Sᴴ * S = 1`, acts on Euclidean space as a linear
+isometry. -/
+noncomputable def toEuclideanLinearIsometry {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1) :
+    EuclideanSpace 𝕜 ι →ₗᵢ[𝕜] EuclideanSpace 𝕜 κ :=
+  S.toEuclideanLin.isometryOfInner fun x y ↦ by
+    classical
+    rw [← LinearMap.adjoint_inner_right, ← LinearMap.comp_apply,
+      ← toEuclideanLin_conjTranspose_mul, hS]
+    simp [toEuclideanLin]
+
+omit [DecidableEq κ] in
+/-- The linear isometry of a matrix with orthonormal columns is its Euclidean linear map. -/
+@[simp]
+theorem coe_toEuclideanLinearIsometry {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1) :
+    ⇑(toEuclideanLinearIsometry hS) = S.toEuclideanLin :=
+  LinearMap.coe_isometryOfInner _ _
+
+/-- The form `y ↦ ⟪A y, y⟫` at the image of `x` under the linear isometry of a matrix `S` with
+orthonormal columns is the same form of the compression `Sᴴ * A * S` at `x`. -/
+theorem inner_toEuclideanLin_toEuclideanLinearIsometry {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1)
+    (A : Matrix κ κ 𝕜) (x : EuclideanSpace 𝕜 ι) :
+    ⟪A.toEuclideanLin (toEuclideanLinearIsometry hS x), toEuclideanLinearIsometry hS x⟫_𝕜 =
+      ⟪(Sᴴ * A * S).toEuclideanLin x, x⟫_𝕜 := by
+  rw [coe_toEuclideanLinearIsometry, ← inner_conj_symm, inner_toEuclideanLin_toEuclideanLin,
+    inner_conj_symm]
 
 omit [DecidableEq κ] in
 /-- The Hilbert–Schmidt operator trace pairing `tr (A† B)` of `A.toEuclideanLin` and

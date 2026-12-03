@@ -54,6 +54,9 @@ integration-by-parts arguments:
 * `TauCeti.eNorm_integral_smul_sub_integral_smul_le`: against an integrable weight, the integrals
   of two products `a • b` and `f • g` of `L^∞` functions differ by at most
   `‖b‖_∞ ∫ |ψ| ‖a - f‖ + ‖f‖_∞ ∫ |ψ| ‖b - g‖`.
+* `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_mul_eLpNorm_mul_eLpNorm_of_ae_eNorm_le`:
+  Hölder's inequality `‖h‖_r ≤ c ‖f‖_p ‖g‖_q` for a function `h` with `‖h‖ ≤ c ‖f‖ ‖g‖` almost
+  everywhere.
 * `TauCeti.lintegral_enorm_mul_enorm_le`: Hölder's inequality `∫ ‖f‖ ‖g‖ ≤ ‖f‖_p ‖g‖_q` for
   the lower integral of a product of norms, for `1/p + 1/q = 1`.
 * `TauCeti.lintegral_enorm_mul_enorm_mul_enorm_le`, its Bochner form
@@ -77,7 +80,8 @@ integration-by-parts arguments:
   target (`ContinuousLinearMap.bochnerDualMap_apply_compLp`). Its isometry and norming properties
   are in `TauCeti.MeasureTheory.Function.Lp.BochnerDual`.
 * `MeasureTheory.Lp.smul_eq_smul_of_ae_eq`: products of almost everywhere equal factors agree,
-  even across different Hölder triples with the same target exponent.
+  even across different Hölder triples with the same target exponent. For different target
+  exponents they agree almost everywhere (`MeasureTheory.Lp.smul_ae_eq_smul_of_ae_eq`).
 -/
 
 public section
@@ -374,15 +378,21 @@ theorem _root_.MeasureTheory.MemLp.toLp_smul_toLp {f : α → 𝕜} {g : α → 
     filter_upwards [hf.coeFn_toLp, hg.coeFn_toLp] with x h₁ h₂
     rw [Pi.smul_apply', h₁, h₂, Pi.smul_apply']
 
+/-- Heterogeneous `Lp` products of almost everywhere equal factors agree almost everywhere, for any
+two Hölder triples `(p, q, r)` and `(p', q', r')`. -/
+theorem smul_ae_eq_smul_of_ae_eq {p' q' r' : ℝ≥0∞} [p'.HolderTriple q' r'] {f : Lp 𝕜 p μ}
+    {g : Lp E q μ} {f' : Lp 𝕜 p' μ} {g' : Lp E q' μ} (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') :
+    (f • g : Lp E r μ) =ᵐ[μ] (f' • g' : Lp E r' μ) := by
+  filter_upwards [coeFn_lpSMul (r := r) f g, coeFn_lpSMul (r := r') f' g', hf, hg]
+    with x h₁ h₂ h₃ h₄
+  rw [h₁, h₂, Pi.smul_apply', Pi.smul_apply', h₃, h₄]
+
 /-- Heterogeneous `Lp` products of almost everywhere equal factors agree, even when the two
 products are taken in different Hölder triples `(p, q, r)` and `(p', q', r)`. -/
 theorem smul_eq_smul_of_ae_eq {p' q' : ℝ≥0∞} [p'.HolderTriple q' r] {f : Lp 𝕜 p μ}
     {g : Lp E q μ} {f' : Lp 𝕜 p' μ} {g' : Lp E q' μ} (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') :
     (f • g : Lp E r μ) = f' • g' :=
-  Lp.ext <| by
-    filter_upwards [coeFn_lpSMul (r := r) f g, coeFn_lpSMul (r := r) f' g', hf, hg]
-      with x h₁ h₂ h₃ h₄
-    rw [h₁, h₂, Pi.smul_apply', Pi.smul_apply', h₃, h₄]
+  Lp.ext (smul_ae_eq_smul_of_ae_eq hf hg)
 
 omit [p.HolderTriple q r] in
 /-- The constant one of `L^∞` acts trivially on every `L^q` function. -/
@@ -393,6 +403,28 @@ protected theorem one_smul (g : Lp E q μ) : ((1 : Lp 𝕜 ∞ μ) • g : Lp E 
   exact MemLp.toLp_congr _ _ (.of_forall fun x ↦ by simp)
 
 end MeasureTheory.Lp
+
+namespace MeasureTheory.AEStronglyMeasurable
+
+/-- **Hölder's inequality** for a function bounded by a product: if `‖h‖ ≤ c ‖f‖ ‖g‖` almost
+everywhere, then `‖h‖_r ≤ c ‖f‖_p ‖g‖_q` for `1/p + 1/q = 1/r`. In Mathlib's
+`MeasureTheory.eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm` the function `h` is a pointwise operation
+applied to `f` and `g`; here `h` is arbitrary. -/
+theorem eLpNorm_le_mul_eLpNorm_mul_eLpNorm_of_ae_eNorm_le {α ε ε' ε'' : Type*}
+    [MeasurableSpace α] {μ : Measure α} [TopologicalSpace ε] [ENormedAddMonoid ε]
+    [TopologicalSpace ε'] [ENormedAddMonoid ε'] [TopologicalSpace ε''] [ContinuousENorm ε'']
+    {p q r : ℝ≥0∞} [p.HolderTriple q r] {f : α → ε} {g : α → ε'} {h : α → ε''} {c : ℝ≥0∞}
+    (hh : AEStronglyMeasurable h μ) (hfg : ∀ᵐ x ∂μ, ‖h x‖ₑ ≤ c * ‖f x‖ₑ * ‖g x‖ₑ) :
+    eLpNorm h r μ ≤ c * eLpNorm f p μ * eLpNorm g q μ := by
+  rcases eq_zero_or_pos r with rfl | hr
+  · rw [eLpNorm_exponent_zero hh]
+    exact zero_le
+  refine (eLpNorm_mono_eNorm_ae (g := fun x ↦ c * ‖f x‖ₑ * ‖g x‖ₑ) hh hfg).trans ?_
+  exact eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm_of_pos (fun a b ↦ c * ‖a‖ₑ * ‖b‖ₑ) c
+    (fun hf hg ↦ ((hf.eNorm.const_mul c).mul hg.eNorm).aestronglyMeasurable)
+    (.of_forall fun _ ↦ le_rfl) hr
+
+end MeasureTheory.AEStronglyMeasurable
 
 namespace TauCeti
 
