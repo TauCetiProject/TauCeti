@@ -12,9 +12,9 @@ public import TauCeti.Algebra.Module.ProjectiveCover.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Induction.Permutation
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
-import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.LocalRing
 import TauCeti.Algebra.Module.Projective.Top
+import TauCeti.NumberTheory.Padics.GroupAlgebra.Reduction
 
 /-!
 # The regular `ℤ₂`-lattice of `C₂`
@@ -57,7 +57,7 @@ instance isLocalRing_zmod : IsLocalRing (MonoidAlgebra (ZMod 2) C₂) :=
 
 /-- **The regular lattice `ℤ₂[C₂]` is indecomposable**, and it is projective, being free of rank
 one over itself. -/
-theorem isIndecomposableModule_padicInt :
+theorem isIndecomposableModule_and_projective_padicInt :
     IsIndecomposableModule (MonoidAlgebra ℤ_[2] C₂) (MonoidAlgebra ℤ_[2] C₂) ∧
       Module.Projective (MonoidAlgebra ℤ_[2] C₂) (MonoidAlgebra ℤ_[2] C₂) :=
   ⟨isIndecomposableModule_self _, inferInstance⟩
@@ -70,16 +70,17 @@ theorem isIndecomposableModule_zmod :
 /-- Reduction of coefficients `ℤ₂[C₂] → 𝔽₂[C₂]` is surjective. -/
 theorem mapRingHom_toZMod_surjective :
     Function.Surjective (mapRingHom C₂ (PadicInt.toZMod (p := 2))) :=
-  MonoidAlgebra.map_surjective _ (ZMod.ringHom_surjective _)
+  haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  padicMonoidAlgebraReduction_surjective 2 C₂
 
 /-- **The kernel of reduction `ℤ₂[C₂] → 𝔽₂[C₂]` is `2 ℤ₂[C₂]`**, the extension of the maximal
 ideal `2 ℤ₂` of `ℤ₂`; with `mapRingHom_toZMod_surjective`, `𝔽₂[C₂]` is the reduction of
 `ℤ₂[C₂]`. -/
 theorem ker_mapRingHom_toZMod :
     RingHom.ker (mapRingHom C₂ (PadicInt.toZMod (p := 2))) =
-      Ideal.span {algebraMap ℤ_[2] (MonoidAlgebra ℤ_[2] C₂) 2} :=
-  TauCeti.MonoidAlgebra.ker_mapRingHom_eq_span_algebraMap
-    (PadicInt.ker_toZMod.trans PadicInt.maximalIdeal_eq_span_p)
+      Ideal.span {(2 : MonoidAlgebra ℤ_[2] C₂)} :=
+  haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  mod_cast ker_padicMonoidAlgebraReduction 2 C₂
 
 /-- The augmentation ideal of `𝔽₂[C₂]`, with quotient the trivial module. -/
 noncomputable abbrev augmentationIdeal : Ideal (MonoidAlgebra (ZMod 2) C₂) :=
@@ -87,9 +88,7 @@ noncomputable abbrev augmentationIdeal : Ideal (MonoidAlgebra (ZMod 2) C₂) :=
 
 instance nontrivial_quotient_augmentationIdeal :
     Nontrivial (MonoidAlgebra (ZMod 2) C₂ ⧸ augmentationIdeal) :=
-  Submodule.Quotient.nontrivial_iff.mpr fun h ↦ by
-    have : (1 : MonoidAlgebra (ZMod 2) C₂) ∈ augmentationIdeal := h ▸ Submodule.mem_top
-    simp [RingHom.mem_ker] at this
+  Ideal.Quotient.nontrivial_iff.mpr (RingHom.ker_ne_top _)
 
 /-- **`𝔽₂[C₂]` is the projective cover of the trivial module**: the quotient map by the
 augmentation ideal is a projective cover. -/
@@ -104,15 +103,9 @@ sign (`TauCeti.cyclicTwoSign`) characters of `C₂`. -/
 theorem character_baseChange_ofMulAction (g : C₂) :
     (Representation.baseChange ℚ_[2] (Representation.ofMulAction ℤ_[2] C₂ C₂)).character g =
       1 + cyclicTwoSign ℚ_[2] g := by
-  -- transport the trace along `ℚ₂ ⊗ ℤ₂[C₂] ≃ ℚ₂[C₂]`, then count the fixed points of `g`
-  let e := baseChangeOfMulActionEquiv ℤ_[2] ℚ_[2] C₂ C₂
-  have he : Representation.baseChange ℚ_[2] (Representation.ofMulAction ℤ_[2] C₂ C₂) g =
-      e.toLinearEquiv.symm.conj (Representation.ofMulAction ℚ_[2] C₂ C₂ g) := by
-    refine LinearMap.ext fun v ↦ ?_
-    rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, LinearEquiv.eq_symm_apply]
-    exact Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g v
-  rw [Representation.character, he, LinearMap.trace_conj', ← Representation.character,
-    char_ofMulAction, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  -- transport the character along `ℚ₂ ⊗ ℤ₂[C₂] ≃ ℚ₂[C₂]`, then count the fixed points of `g`
+  rw [Representation.char_iso (baseChangeOfMulActionEquiv ℤ_[2] ℚ_[2] C₂ C₂), char_ofMulAction,
+    Nat.card_eq_fintype_card, Fintype.card_subtype]
   by_cases hg : g = 1
   · subst hg
     norm_num
