@@ -10,10 +10,11 @@ public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import Mathlib.Analysis.SpecialFunctions.Sigmoid
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import Mathlib.MeasureTheory.Measure.Prokhorov
+import Mathlib.Probability.Kernel.CompProdEqIff
 import Mathlib.Probability.Kernel.Composition.Lemmas
+import Mathlib.Probability.Kernel.Composition.WithDensity
 import Mathlib.Probability.Kernel.WithDensity
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Separable
-import TauCeti.Probability.Kernel.Disintegration.SigmaFinite
 
 /-!
 # Coding measures that are finite on a countable partition
@@ -32,7 +33,7 @@ measure on a compact metrizable space. The decoding is an s-finite kernel.
 * `TauCeti.MeasureTheory.exists_standardBorelSpace_code`: there are a nonempty standard Borel
   space `Y`, a measurable code `enc : Measure X → Y` and an s-finite kernel `D` from `Y` to `X`
   with `D (enc μ) = μ` for every `μ` finite on each `C n`.
-* `MeasureTheory.Measure.ae_eq_of_compProd_eq_of_ae_ne_top`: two Markov kernels into `Measure X`
+* `MeasureTheory.Measure.ae_eq_of_compProd_eq_of_ae_ne_top`: two finite kernels into `Measure X`
   that give the same joint measure with a σ-finite measure, and that are carried by measures
   finite on each `C n`, agree almost everywhere.
 
@@ -129,34 +130,34 @@ namespace MeasureTheory.Measure
 
 variable {α X : Type*} [MeasurableSpace α] [MeasurableSpace X]
 
-/-- Two Markov kernels `κ`, `κ'` from `α` into the measures on a standard Borel space `X` with
+/-- Two finite kernels `κ`, `κ'` from `α` into the measures on a standard Borel space `X` with
 `μ ⊗ₘ κ = μ ⊗ₘ κ'` for a σ-finite `μ` agree `μ`-almost everywhere, provided that for `μ`-almost
 every `a`, both `κ a` and `κ' a` are carried by the measures finite on each piece of a countable
 measurable partition `(C n)` of `X`. -/
 theorem ae_eq_of_compProd_eq_of_ae_ne_top [StandardBorelSpace X] {C : ℕ → Set X}
     (hC : ∀ n, MeasurableSet (C n)) (hd : Pairwise (Disjoint on C)) (hcover : ⋃ n, C n = univ)
-    {μ : Measure α} [SigmaFinite μ] {κ κ' : Kernel α (Measure X)} [IsMarkovKernel κ]
-    [IsMarkovKernel κ'] (h : μ ⊗ₘ κ = μ ⊗ₘ κ')
+    {μ : Measure α} [SigmaFinite μ] {κ κ' : Kernel α (Measure X)} [IsFiniteKernel κ]
+    [IsFiniteKernel κ'] (h : μ ⊗ₘ κ = μ ⊗ₘ κ')
     (hκ : ∀ᵐ a ∂μ, ∀ᵐ ν ∂κ a, ∀ n, ν (C n) ≠ ∞) (hκ' : ∀ᵐ a ∂μ, ∀ᵐ ν ∂κ' a, ∀ n, ν (C n) ≠ ∞) :
     κ =ᵐ[μ] κ' := by
   obtain ⟨Y, _, _, _, enc, D, _, henc, hD⟩ :=
     TauCeti.MeasureTheory.exists_standardBorelSpace_code hC hd hcover
-  have hmap : μ ⊗ₘ κ.map enc = μ ⊗ₘ κ'.map enc := by
-    rw [compProd_map henc, compProd_map henc, h]
-  have := Kernel.IsMarkovKernel.map κ henc
-  have := Kernel.IsMarkovKernel.map κ' henc
-  let ρ := μ ⊗ₘ κ.map enc
-  have hρ : ρ.fst = μ := fst_compProd μ _
-  have : SigmaFinite ρ.fst := by rw [hρ]; infer_instance
-  have h₁ := eq_sigmaFiniteCondKernel_of_measure_eq_compProd ρ (κ.map enc) (by rw [hρ])
-  have h₂ := eq_sigmaFiniteCondKernel_of_measure_eq_compProd ρ (κ'.map enc)
-    (by rw [hρ]; exact hmap.symm)
-  rw [hρ] at h₁ h₂
+  -- Replace `μ` by an equivalent finite measure `μ' = g • μ` with `g > 0`.
+  obtain ⟨g, hpos, hg, hint⟩ := exists_pos_lintegral_lt_of_sigmaFinite μ one_ne_zero
+  have hg' : Measurable fun a ↦ (g a : ℝ≥0∞) := hg.coe_nnreal_ennreal
+  have : IsFiniteMeasure (μ.withDensity fun a ↦ (g a : ℝ≥0∞)) :=
+    isFiniteMeasure_withDensity (hint.trans ENNReal.one_lt_top).ne
+  have hmap : (μ.withDensity fun a ↦ (g a : ℝ≥0∞)) ⊗ₘ κ.map enc =
+      (μ.withDensity fun a ↦ (g a : ℝ≥0∞)) ⊗ₘ κ'.map enc := by
+    rw [withDensity_compProd hg', withDensity_compProd hg', compProd_map henc,
+      compProd_map henc, h]
+  have hae := (ae_withDensity_iff hg').1 (Kernel.ae_eq_of_compProd_eq hmap)
   have hdec {ν : Measure (Measure X)} (hν : ∀ᵐ η ∂ν, ∀ n, η (C n) ≠ ∞) :
       (ν.map enc).map (fun y ↦ D y) = ν := by
     rw [map_map D.measurable henc]
     exact (map_congr (hν.mono fun η hη ↦ hD η hη)).trans map_id
-  filter_upwards [h₁, h₂, hκ, hκ'] with a ha₁ ha₂ ha ha'
-  rw [← hdec ha, ← hdec ha', ← Kernel.map_apply κ henc, ← Kernel.map_apply κ' henc, ha₁, ha₂]
+  filter_upwards [hae, hκ, hκ'] with a ha₁ ha ha'
+  rw [← hdec ha, ← hdec ha', ← Kernel.map_apply κ henc, ← Kernel.map_apply κ' henc,
+    ha₁ (ENNReal.coe_ne_zero.2 (hpos a).ne')]
 
 end MeasureTheory.Measure
