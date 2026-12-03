@@ -65,7 +65,9 @@ If `b` satisfies `E (b u, w) + E (u, b w) = E (u, w)` and `E (b l, m)` is an int
 `N_l N_m = N_(l + m)` for `l, m ∈ L`
 (`TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate_of_mem`). For every `b`, the
 normalised translations are injective (`TauCeti.AppellHumbertData.normalizedTranslate_injective`)
-and preserve entire functions (`TauCeti.AppellHumbertData.differentiable_normalizedTranslate`).
+and, like the twisted translations
+(`TauCeti.AppellHumbertData.differentiable_twistedTranslate`), preserve entire functions
+(`TauCeti.AppellHumbertData.differentiable_normalizedTranslate`).
 If the semicharacter of `D` is the canonical multiplier `χ_b` on `L`, an entire function on which
 each `N_l`, `l ∈ L`, acts by `ψ (l)` for a unitary character `ψ` of `L` is a theta function of
 `D + ofAddChar ψ`
@@ -88,6 +90,7 @@ each `N_l`, `l ∈ L`, acts by `ψ (l)` for a unitary character `ψ` of `L` is a
 * `TauCeti.AppellHumbertData.normalizedTranslate_zero`,
   `TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate_of_mem`,
   `TauCeti.AppellHumbertData.normalizedTranslate_injective`,
+  `TauCeti.AppellHumbertData.differentiable_twistedTranslate`,
   `TauCeti.AppellHumbertData.differentiable_normalizedTranslate`.
 * `TauCeti.AppellHumbertData.mem_thetaSpace_add_ofAddChar_of_normalizedTranslate`: eigenfunctions
   of the normalised translations are theta functions of a twisted datum.
@@ -489,13 +492,19 @@ theorem normalizedTranslate_injective (b : V →L[ℂ] V) (x : V) :
     (smul_right_injective _ (inv_ne_zero (Circle.coe_ne_zero _)) hfg)
   simpa only [twistedTranslate_neg_twistedTranslate] using h
 
+/-- Twisted translates of entire functions are entire. -/
+theorem differentiable_twistedTranslate (a : V) {f : V → ℂ} (hf : Differentiable ℂ f) :
+    Differentiable ℂ (D.twistedTranslate a f) := by
+  have h : D.twistedTranslate a f = fun z ↦ exp (-(D.form a z + D.form a a / 2)) * f (z + a) :=
+    funext (D.twistedTranslate_apply a f)
+  rw [h]
+  fun_prop
+
 /-- Normalised translates of entire functions are entire. -/
 theorem differentiable_normalizedTranslate (b : V →L[ℂ] V) (x : V) {f : V → ℂ}
     (hf : Differentiable ℂ f) : Differentiable ℂ (D.normalizedTranslate b x f) := by
   rw [normalizedTranslate_apply]
-  refine Differentiable.const_smul ?_ _
-  change Differentiable ℂ fun z ↦ exp (-(D.form x z + D.form x x / 2)) * f (z + x)
-  fun_prop
+  exact (differentiable_twistedTranslate x hf).const_smul _
 
 /-- **Eigenfunctions of the normalised translations are theta functions.** If the semicharacter of
 `D` is the canonical multiplier `χ_b (l) = exp (πi E (l, b l))` on `L`, an entire function `f` with

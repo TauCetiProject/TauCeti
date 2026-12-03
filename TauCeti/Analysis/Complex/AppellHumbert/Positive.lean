@@ -21,8 +21,9 @@ of `E` is positive definite. A positive Riemann form is nondegenerate
 (`TauCeti.AppellHumbertData.IsPositive.nondegenerate`), and on a finite-dimensional space
 `E (i u, u)` is bounded below by a positive multiple of `‖u‖²`
 (`TauCeti.AppellHumbertData.IsPositive.exists_pos_mul_sq_le`, from the coercivity of positive
-continuous bilinear forms, `IsCompact.exists_pos_forall_mul_norm_sq_le`). Hence positivity survives
-subtracting the pull-back of any form along maps close to `0`
+continuous bilinear forms, `IsCompact.exists_pos_forall_mul_norm_sq_le`). Positivity is preserved
+by pull-back along injective maps (`ContinuousLinearMap.HasPositiveRiemannForm.pullbackForm`),
+and it survives subtracting the pull-back of any form along maps close to `0`
 (`ContinuousLinearMap.HasPositiveRiemannForm.eventually_sub_pullbackForm`).
 
 **The parts of `B`.** The form `B` is real linear in its first and complex linear in its second
@@ -91,6 +92,14 @@ theorem HasPositiveRiemannForm.nsmul {B : V →L[ℝ] V →L[ℂ] ℂ} (hB : B.H
     {n : ℕ} (hn : n ≠ 0) : (n • B).HasPositiveRiemannForm := fun u hu ↦ by
   rw [riemannForm_nsmul, LinearMap.smul_apply, LinearMap.smul_apply]
   exact nsmul_pos (hB u hu) hn
+
+/-- The pull-back of a form with positive Riemann form along an injective continuous complex linear
+map has positive Riemann form. -/
+theorem HasPositiveRiemannForm.pullbackForm {B : V →L[ℝ] V →L[ℂ] ℂ}
+    (hB : B.HasPositiveRiemannForm) {g : V →L[ℂ] V} (hg : Function.Injective g) :
+    (B.pullbackForm g).HasPositiveRiemannForm := fun u hu ↦ by
+  rw [riemannForm_pullbackForm, map_smul]
+  exact hB (g u) fun h0 ↦ hu (hg (h0.trans (map_zero g).symm))
 
 /-- The real bilinear form `(u, v) ↦ E (i u, v)` attached to the Riemann form `E` of `B`, as a
 continuous bilinear form on the finite-dimensional space `V`. -/

@@ -146,20 +146,9 @@ private theorem normalizedTranslate_map_comp_symm (hc : Injective (F c)) {e : V 
   ext z
   have hz : e.symm (z + F c a) = e.symm z + a := by rw [map_add, ← he, e.symm_apply_apply]
   have hz' : F c (e.symm z) = z := by rw [← he, e.apply_symm_apply]
-  -- `F β` and `F c` commute, as `R` is commutative
-  have hβc (u : V) : F β (F c u) = F c (F β u) := by
-    rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ((Commute.all β c).map F).eq]
   simp only [normalizedTranslate_apply, riemannForm_appellHumbertData_apply, Pi.smul_apply,
     twistedTranslate_apply, form_appellHumbertData, ContinuousLinearMap.pullbackForm_apply,
-    comp_apply, hz, hz', hβc]
-
-omit [StarRing R] h [FiniteDimensional ℂ V] [DiscreteTopology L] in
-/-- The size in degree `B` of `t ∘ e⁻¹` at `F c x` is the size of `t` in degree `c^* B` at `x`. -/
-private theorem thetaSize_comp_symm {e : V ≃L[ℂ] V} (he : ∀ u, e u = F c u) (t : V → ℂ)
-    {x y : L.torsionPoints} (hxy : (y : V) = F c x) :
-    thetaSize L v B (t ∘ e.symm) y = thetaSize L v (B.pullbackForm (F c)) t x := by
-  rw [thetaSize_apply, thetaSize_apply, hxy, comp_apply, ← he, e.symm_apply_apply,
-    ContinuousLinearMap.pullbackForm_apply, he]
+    comp_apply, hz, hz', apply_apply_comm β c]
 
 /-- **The eigensums are theta functions.** Let `g` be entire and fixed by the normalised
 translations `N_{F c l}` of `B`, `l ∈ L`, and let `ξ` be a character of `c⁻¹ L ⧸ L`. Then the
@@ -178,7 +167,7 @@ private theorem thetaSize_eigensum_mem_thetaSizes (hc : Injective (F c)) {g : V 
   have := h.finite_quotient hc
   have := Fintype.ofFinite (Λ⧸L)
   set D := h.appellHumbertData
-  set s := ∑ᶠ z, ξ (-z) • D.normalizedTranslate (F β) (F c (k z)) g
+  set s := ∑ᶠ z, ξ (-z) • D.normalizedTranslate (F β) (F c (k z)) g with hs
   obtain ⟨e, he⟩ := exists_continuousLinearEquiv hc
   -- `ι l = c⁻¹ l` and the twisting character `ψ l = ξ (c⁻¹ l)` of `L`
   let ι : L →+ Λ :=
@@ -196,7 +185,7 @@ private theorem thetaSize_eigensum_mem_thetaSizes (hc : Injective (F c)) {g : V 
     rw [Pi.pow_apply, AddChar.compAddMonoidHom_apply, ← AddChar.map_nsmul_eq_pow,
       card_nsmul_eq_zero', AddChar.map_zero_eq_one, Pi.one_apply]
   have hs_diff : Differentiable ℂ s := by
-    rw [show s = _ from finsum_eq_sum_of_fintype _]
+    rw [hs, finsum_eq_sum_of_fintype]
     exact Differentiable.sum fun z _ ↦
       (D.differentiable_normalizedTranslate (F β) _ hg).const_smul _
   -- `N_l s = ψ (l) s` for `l ∈ L`
@@ -261,7 +250,8 @@ private theorem exists_thetaSize_eigensum_le {e : V ≃L[ℂ] V} (he : ∀ u, e 
   refine ⟨⟨k i, h.mem_torsionPoints_of_map_mem hc (L.mem_torsionPoints_of_mem hki)⟩, hki,
     hi.trans_eq ?_⟩
   rw [thetaSize_smul, hξ, one_mul, hsize]
-  exact thetaSize_comp_symm he t (by simp [hzy])
+  exact (thetaSize_pullbackForm (fun u ↦ by rw [comp_apply, ← he, e.symm_apply_apply])
+    (by simp [hzy])).symm
 
 /-- **The kernel of `c` compares the sizes of the eigensums with those of `t`.** If every torsion
 point killed by `F c` modulo `L` has the constant `1` in degree `c^* B + c^* B`, then the product
@@ -347,7 +337,8 @@ theorem hasShiftBound_of_map (hc : Injective (F c))
   -- the eigensums add up to `n • (t ∘ e⁻¹)`
   have h_main : φ x * v n ≤ NNReal.sqrt (C * S) := by
     calc φ x * v n = thetaSize L v B ((n : ℂ) • (t ∘ e.symm)) ⟨F c x, hx⟩ := by
-          rw [thetaSize_smul, thetaSize_comp_symm he t rfl, mul_comm]
+          rw [thetaSize_smul, mul_comm, ← thetaSize_pullbackForm (x := x)
+            (fun u ↦ by rw [comp_apply, ← he, e.symm_apply_apply]) rfl]
       _ = thetaSize L v B (∑ ξ, s ξ) ⟨F c x, hx⟩ := by rw [h.sum_eigensum hgL k hk]
       _ ≤ NNReal.sqrt (C * S) := thetaSize_sum_le fun ξ _ ↦ h_each ξ
   have hn : v (n : ℂ) ≠ 0 := (Valuation.ne_zero_iff v).mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
@@ -484,15 +475,14 @@ private theorem hasPositiveRiemannForm_pullbackForm_nsmul_sub {e : V →L[ℂ] V
     ((a • B).pullbackForm (F c) - (a • B + a • B)).HasPositiveRiemannForm := by
   have hinj : Injective (F c) :=
     (F c : V →ₗ[ℂ] V).injective_iff_surjective.mpr fun y ↦ ⟨e y, hce y⟩
-  refine ContinuousLinearMap.hasPositiveRiemannForm_iff.mpr fun z hz ↦ ?_
-  have hu : F c z ≠ 0 := fun h0 ↦ hz (hinj (h0.trans (map_zero (F c)).symm))
-  have hez : e (F c z) = z := hinj (hce _)
-  have h := ContinuousLinearMap.hasPositiveRiemannForm_iff.mp h_pos (F c z) hu
-  simp only [ContinuousLinearMap.riemannForm_sub, ContinuousLinearMap.riemannForm_add,
-    ContinuousLinearMap.riemannForm_nsmul, LinearMap.sub_apply, LinearMap.add_apply,
-    LinearMap.smul_apply, ContinuousLinearMap.riemannForm_pullbackForm, map_smul, hez,
-    nsmul_eq_mul] at h ⊢
-  nlinarith [(Nat.cast_pos (α := ℝ)).mpr (Nat.pos_of_ne_zero ha)]
+  -- `e ∘ F c = id`, so pulling `B - e^* (B + B)` back along `F c` gives `c^* B - (B + B)`
+  have hec : e.comp (F c) = .id ℂ V := ContinuousLinearMap.ext fun z ↦ hinj (hce _)
+  have h := (h_pos.pullbackForm hinj).nsmul ha
+  rw [ContinuousLinearMap.pullbackForm_sub, ← ContinuousLinearMap.pullbackForm_comp, hec,
+    ContinuousLinearMap.pullbackForm_id] at h
+  convert h using 1
+  ext u w
+  simp [smul_sub, smul_add]
 
 /-- **The constant `v (#(c⁻¹ L ⧸ L))⁻²` holds everywhere.** Let `F c ∘ e = id`, let the torsion
 points killed by `F c` modulo `L` have the constant `1` in every degree, and let `B - e^* (B + B)`

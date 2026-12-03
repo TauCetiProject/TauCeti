@@ -38,6 +38,8 @@ theta functions (`TauCeti.AppellHumbertData.thetaSpace`) at the torsion points o
 ## Main results
 
 * `TauCeti.AppellHumbertData.factorsThrough_mkQ_of_mem_thetaSizes`: sizes are periodic modulo `L`.
+* `TauCeti.AppellHumbertData.thetaSize_pullbackForm`: sizes in a pulled-back degree are sizes
+  at the images.
 * `TauCeti.AppellHumbertData.hasShiftBound_iff_of_sub_mem`: shift bounds only depend on the shift
   modulo `L`.
 * `TauCeti.AppellHumbertData.mul_shift_mem_thetaSizes`: products of sizes with torsion translates
@@ -188,6 +190,13 @@ theorem thetaNorm_eq_zero_iff (f : V → ℂ) :
 theorem thetaSize_smul (c : ℂ) (f : V → ℂ) (x : L.torsionPoints) :
     thetaSize L v B (c • f) x = v c * thetaSize L v B f x := by
   simp only [thetaSize_apply, Pi.smul_apply, smul_eq_mul, ← mul_left_comm c, map_mul]
+
+/-- The size of `t` in the pulled-back degree `g^* B` (`ContinuousLinearMap.pullbackForm`) at `x`
+is the size in degree `B` at `g x` of any `s` with `s ∘ g = t`. -/
+theorem thetaSize_pullbackForm {g : V →L[ℂ] V} {s t : V → ℂ} (hst : ∀ u, s (g u) = t u)
+    {x y : L.torsionPoints} (hxy : (y : V) = g x) :
+    thetaSize L v (B.pullbackForm g) t x = thetaSize L v B s y := by
+  rw [thetaSize_apply, thetaSize_apply, hxy, hst, ContinuousLinearMap.pullbackForm_apply]
 
 /-- The size of a sum is at most the maximum of the sizes (the ultrametric inequality). -/
 theorem thetaSize_add_le_max (f g : V → ℂ) (x : L.torsionPoints) :

@@ -84,7 +84,8 @@ lattice `ℤ + τℤ` with `Im τ ≠ 0` and an integer `k`, the level-`k` facto
   `‖B‖ ‖u‖ ‖v‖ / π` (`ContinuousLinearMap.abs_riemannForm_le`).
 * `ContinuousLinearMap.pullbackForm`: the pull-back `(u, w) ↦ B (g u, g w)` of a form along a
   continuous complex linear endomorphism `g`, additive in the form
-  (`ContinuousLinearMap.pullbackForm_add`), whose Riemann form is the pull-back of `E`
+  (`ContinuousLinearMap.pullbackForm_add`) and contravariant in `g`
+  (`ContinuousLinearMap.pullbackForm_comp`), whose Riemann form is the pull-back of `E`
   (`ContinuousLinearMap.riemannForm_pullbackForm`).
 * `TauCeti.AppellHumbertData.riemannForm`: the Riemann form `E` of a datum.
 * `TauCeti.AppellHumbertData.factor`: the factor of automorphy `e_l (z)`.
@@ -273,6 +274,24 @@ theorem pullbackForm_sub (B B' : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V
 @[simp]
 theorem pullbackForm_nsmul (n : ℕ) (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) :
     (n • B).pullbackForm g = n • B.pullbackForm g := by
+  ext u w
+  simp
+
+/-- The pull-back along the identity is the form itself. -/
+@[simp]
+theorem pullbackForm_id (B : V →L[ℝ] V →L[ℂ] ℂ) : B.pullbackForm (.id ℂ V) = B := by
+  ext u w
+  simp
+
+/-- The pull-back along the zero map is zero. -/
+@[simp]
+theorem pullbackForm_zero_map (B : V →L[ℝ] V →L[ℂ] ℂ) : B.pullbackForm 0 = 0 := by
+  ext u w
+  simp
+
+/-- Pull-back along a composition is the iterated pull-back. -/
+theorem pullbackForm_comp (B : V →L[ℝ] V →L[ℂ] ℂ) (g g' : V →L[ℂ] V) :
+    B.pullbackForm (g.comp g') = (B.pullbackForm g).pullbackForm g' := by
   ext u w
   simp
 

@@ -302,7 +302,7 @@ variable {S : Type*} [CommRing S] [StarRing S] {F : S →+* (V →L[ℂ] V)} {B 
 
 omit [StarRing S] in
 /-- The multiplications of a commutative ring commute. -/
-private theorem apply_apply_comm (a b : S) (x : V) : F a (F b x) = F b (F a x) := by
+theorem apply_apply_comm (a b : S) (x : V) : F a (F b x) = F b (F a x) := by
   rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ((Commute.all a b).map F).eq]
 
 /-- **The pull-back of a Hermitian action form along an injective multiplication.** If `F c` is
