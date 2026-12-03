@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.RingTheory.Polynomial.Pochhammer
+import TauCeti.Analysis.MellinInversion
+import TauCeti.Analysis.MellinTransform.Beta
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 
 /-!
@@ -16,6 +19,9 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 `TauCeti.iteratedPerronSum_eq_weighted_sum` gives the finite-sum side of Landau's iterated
 Perron identity, using the kernel computation
 `TauCeti.intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le`.
+`TauCeti.integrable_cpow_div_ascPochhammer_and_integral_eq` gives the vertical-line kernel
+on the integral side by Mellin inversion of the Beta cutoff
+`TauCeti.hasMellin_max_one_sub_pow_div_factorial`.
 -/
 
 public section
@@ -24,6 +30,8 @@ open MeasureTheory Set
 open scoped Interval
 
 namespace TauCeti
+
+section PartialSums
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -89,5 +97,46 @@ theorem iteratedPerronSum_eq_weighted_sum [CompleteSpace E] (a : ℕ → E) (j :
         fun_prop
       exact intervalIntegrable_iff.mpr
         ((intervalIntegrable_iff.mp (hcont.intervalIntegrable 0 x)).indicator measurableSet_Ici)
+
+end PartialSums
+
+open Complex
+open scoped Real
+
+/-- On a vertical line of abscissa `c > 0`, the order-`j` Perron kernel
+`y^s / (s(s+1)⋯(s+j))` is absolutely integrable for `j ≥ 1` and `y > 0`. Its normalized
+integral is `(max (1 - y⁻¹) 0)^j / j!`: the weight `(1 - y⁻¹)^j / j!` for `y ≥ 1`
+and zero for `0 < y ≤ 1`.
+See Kedlaya, *Notes on analytic number theory*, Exercise 1.6.6. -/
+theorem integrable_cpow_div_ascPochhammer_and_integral_eq (j : ℕ) (hj : 1 ≤ j) {y c : ℝ}
+    (hy : 0 < y) (hc : 0 < c) :
+    Integrable (fun t : ℝ ↦ (y : ℂ) ^ ((c : ℂ) + t * I) /
+      (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) ∧
+    ((2 * π : ℝ) : ℂ)⁻¹ * (∫ t : ℝ, (y : ℂ) ^ ((c : ℂ) + t * I) /
+      (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) =
+      ((max (1 - y⁻¹) 0 : ℝ) : ℂ) ^ j / (j.factorial : ℂ) := by
+  have hmid (k : ℕ) (hk : 0 < k) (_ : k < j) : 1 ≤ |c + k| := by
+    have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
+    exact (by linarith : 1 ≤ c + k).trans (le_abs_self _)
+  have hint {z : ℝ} (hz : 0 ≤ z) :=
+    (integrable_and_integral_norm_cpow_div_ascPochhammer_le j hj hz hc
+      (by positivity : 0 < c + (j : ℝ)) (le_abs_self _) (le_abs_self _) hmid).1
+  refine ⟨hint hy.le, ?_⟩
+  -- Invert the Mellin transform of the cutoff at the reciprocal input.
+  let f : ℝ → ℂ := fun u ↦ ((max (1 - u) 0 : ℝ) : ℂ) ^ j / (j.factorial : ℂ)
+  have hm {s : ℂ} (hs : 0 < s.re) := hasMellin_max_one_sub_pow_div_factorial j hj hs
+  have htransform (t : ℝ) : mellin f ((c : ℂ) + t * I) =
+      ((ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I))⁻¹ :=
+    (hm (by simpa using hc)).2
+  have hv : VerticalIntegrable (mellin f) c := by
+    simpa only [VerticalIntegrable, htransform, ofReal_one, one_cpow, one_div]
+      using hint (z := 1) zero_le_one
+  have hf : Continuous f := by dsimp only [f]; fun_prop
+  have h := mellinInv_mellin_eq c f (inv_pos.mpr hy) (hm (by simpa using hc)).1 hv
+    hf.continuousAt
+  have hinv := integral_cpow_add_mul_eq_mellinInv (mellin f) c 0 hy
+  simp only [ofReal_zero, add_zero, cpow_zero, htransform, Complex.real_smul,
+    ofReal_inv, smul_eq_mul, one_mul, ← div_eq_mul_inv] at hinv
+  exact hinv.trans h
 
 end TauCeti
