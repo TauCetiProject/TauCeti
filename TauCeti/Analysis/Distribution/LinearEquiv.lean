@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.ComplexPairing
+public import TauCeti.Analysis.Distribution.Restriction
 public import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
@@ -51,7 +52,9 @@ transforms under them.
   its support `Distribution.dsupport_transportCLM_subset` and its complex-linear extension
   `Distribution.complexPairing_transportCLM`, and functoriality
   `Distribution.transportCLM_trans`, `Distribution.transportCLM_symm_transportCLM`,
-  `Distribution.transportCLM_transportCLM_symm`.
+  `Distribution.transportCLM_transportCLM_symm`, and its compatibility with restriction
+  `Distribution.restrictCLM_transportCLM` and with maps of values
+  `Distribution.mapCLM_transportCLM`.
 
 ## References
 
@@ -255,6 +258,27 @@ theorem complexPairing_transportCLM (e : E' ≃L[ℝ] E) (h : MapsTo e Ω' V) (T
     (transportCLM e h T).complexPairing φ = T.complexPairing (e.transportTestFunction ℝ h φ) := by
   simp only [complexPairing_apply, transportCLM_apply,
     ContinuousLinearEquiv.transportTestFunction_postcompCLM]
+
+/-- Transport commutes with restriction: restricting the transport of `T` to an open set `Ω''` of
+`Ω'` is transporting the restriction of `T` to any open set `V'` of `V` with `e '' Ω'' ⊆ V'`. -/
+theorem restrictCLM_transportCLM {Ω'' : Opens E'} {V' : Opens E} (e : E' ≃L[ℝ] E)
+    (h : MapsTo e Ω' V) (h' : MapsTo e Ω'' V') (hΩ'' : Ω'' ≤ Ω') (hV' : V' ≤ V)
+    (T : 𝓓'^{n}(V, F)) :
+    (restrictCLM (transportCLM e h T) : 𝓓'^{n}(Ω'', F)) =
+      transportCLM e h' (restrictCLM T : 𝓓'^{n}(V', F)) := by
+  ext φ
+  rw [restrictCLM_apply, transportCLM_apply, transportCLM_apply, restrictCLM_apply]
+  congr 1
+  ext y
+  simp [hΩ'', hV']
+
+/-- Transport commutes with applying a continuous linear map `A` to the values. -/
+theorem mapCLM_transportCLM {F' : Type*} [AddCommGroup F'] [Module ℝ F'] [TopologicalSpace F']
+    [IsTopologicalAddGroup F'] [ContinuousSMul ℝ F'] (A : F →L[ℝ] F') (e : E' ≃L[ℝ] E)
+    (h : MapsTo e Ω' V) (T : 𝓓'^{n}(V, F)) :
+    mapCLM A (transportCLM e h T) = transportCLM e h (mapCLM A T) := by
+  ext φ
+  simp [transportCLM_apply]
 
 end Transport
 

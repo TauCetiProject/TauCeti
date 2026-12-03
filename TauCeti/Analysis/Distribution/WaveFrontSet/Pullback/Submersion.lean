@@ -51,11 +51,15 @@ diagonals `Δ` and `Δ₀`,
 It remains to use that the tensor product commutes with pullback along products of submersions,
 `(k × k)^* (S ⊗ T) = k^* S ⊗ k^* T` (`Distribution.compCLMOfSubmersion_prodMap_tensorProduct`),
 after moving it from `E × E` to the Euclidean product `WithLp 2 (E × E)` on which the diagonal
-pullback lives. Lebesgue measure on `WithLp 2 (E × E)` corresponds to the product of the Lebesgue
-measures on `E × E`, which is why the product identity is stated for `volume`.
+pullback lives (`Distribution.compCLMOfSubmersion_transportCLM_tensorProduct`). Lebesgue measure
+on `WithLp 2 (E × E)` corresponds to the product of the Lebesgue measures on `E × E`, which is why
+the product identity is stated for `volume`.
 
 ## Main results
 
+* `Distribution.compCLMOfSubmersion_transportCLM_tensorProduct`: on the Euclidean products,
+  `(k₁ × k₂)^* (S ⊗ T) = k₁^* S ⊗ k₂^* T` for submersions `k₁` and `k₂`, the pullbacks being taken
+  with Lebesgue measure.
 * `Distribution.NoOppositeCovectorsOn.compCLMOfSubmersion`: the wave front condition for the
   product passes to pullbacks along submersions.
 * `Distribution.compCLMOfSubmersion_product`: `k^* (S T) = (k^* S) (k^* T)`, the pullbacks being
@@ -79,6 +83,78 @@ open Function MeasureTheory Set TopologicalSpace TestFunction WithLp TauCeti
 open scoped Distributions ContDiff
 
 namespace Distribution
+
+/-! ### The tensor product under products of submersions -/
+
+section TensorProduct
+
+variable {E₀ D₀ E D : Type*} [NormedAddCommGroup E₀] [InnerProductSpace ℝ E₀]
+  [FiniteDimensional ℝ E₀] [MeasurableSpace E₀] [BorelSpace E₀] [NormedAddCommGroup D₀]
+  [InnerProductSpace ℝ D₀] [FiniteDimensional ℝ D₀] [MeasurableSpace D₀] [BorelSpace D₀]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D]
+  [MeasurableSpace D] [BorelSpace D]
+  {Ω₀ : Opens E₀} {O₀ : Opens D₀} {Ω : Opens E} {O : Opens D} {k₁ : E₀ → E} {k₂ : D₀ → D}
+  (hk₁ : ContDiffOn ℝ ∞ k₁ Ω₀) (hk₁Ω : MapsTo k₁ Ω₀ Ω)
+  (hk₁s : ∀ x ∈ Ω₀, Surjective (fderiv ℝ k₁ x)) (hk₂ : ContDiffOn ℝ ∞ k₂ O₀)
+  (hk₂O : MapsTo k₂ O₀ O) (hk₂s : ∀ x ∈ O₀, Surjective (fderiv ℝ k₂ x))
+  {W₀ : Opens (WithLp 2 (E₀ × D₀))} {W : Opens (WithLp 2 (E × D))}
+
+/-- **The tensor product commutes with pullback along products of submersions**, read on the
+Euclidean products: for submersions `k₁ : Ω₀ → Ω` and `k₂ : O₀ → O`, the pullback of `S ⊗ T`, moved
+to an open set `W` of `WithLp 2 (E × D)` lying over `Ω ×ˢ O`, along `k₁ × k₂` is `k₁^* S ⊗ k₂^* T`,
+moved to any open set `W₀` of `WithLp 2 (E₀ × D₀)` lying over `Ω₀ ×ˢ O₀`. All pullbacks are taken
+with Lebesgue measure, which on `WithLp 2 (E × D)` corresponds to the product of the Lebesgue
+measures. -/
+theorem compCLMOfSubmersion_transportCLM_tensorProduct
+    (hW₀ : MapsTo (prodContinuousLinearEquiv 2 ℝ E₀ D₀) W₀ (Ω₀ ×ˢ O₀))
+    (hW : MapsTo (prodContinuousLinearEquiv 2 ℝ E D) W (Ω ×ˢ O))
+    {hk : ContDiffOn ℝ ∞ ((prodContinuousLinearEquiv 2 ℝ E D).symm ∘ Prod.map k₁ k₂ ∘
+      prodContinuousLinearEquiv 2 ℝ E₀ D₀) W₀}
+    {hkW : MapsTo ((prodContinuousLinearEquiv 2 ℝ E D).symm ∘ Prod.map k₁ k₂ ∘
+      prodContinuousLinearEquiv 2 ℝ E₀ D₀) W₀ W}
+    {hks : ∀ q ∈ W₀, Surjective (fderiv ℝ ((prodContinuousLinearEquiv 2 ℝ E D).symm ∘
+      Prod.map k₁ k₂ ∘ prodContinuousLinearEquiv 2 ℝ E₀ D₀) q)}
+    (S : 𝓓'(Ω, ℂ)) (T : 𝓓'(O, ℂ)) :
+    compCLMOfSubmersion volume volume ((prodContinuousLinearEquiv 2 ℝ E D).symm ∘
+        Prod.map k₁ k₂ ∘ prodContinuousLinearEquiv 2 ℝ E₀ D₀) hk hkW hks
+        (transportCLM (prodContinuousLinearEquiv 2 ℝ E D) hW
+          (S.tensorProduct T (V := Ω ×ˢ O) (Opens.coe_prod Ω O).subset)) =
+      transportCLM (prodContinuousLinearEquiv 2 ℝ E₀ D₀) hW₀
+        ((compCLMOfSubmersion volume volume k₁ hk₁ hk₁Ω hk₁s S).tensorProduct
+          (compCLMOfSubmersion volume volume k₂ hk₂ hk₂O hk₂s T) (V := Ω₀ ×ˢ O₀)
+          (Opens.coe_prod Ω₀ O₀).subset) := by
+  have hL : MeasurePreserving (prodContinuousLinearEquiv 2 ℝ E D) volume (volume.prod volume) :=
+    WithLp.volume_preserving_symm_measurableEquiv_toLp_prod E D
+  have hL₀ : MeasurePreserving (prodContinuousLinearEquiv 2 ℝ E₀ D₀) volume
+      (volume.prod volume) :=
+    WithLp.volume_preserving_symm_measurableEquiv_toLp_prod E₀ D₀
+  ext φ
+  rw [compCLMOfSubmersion_apply, transportCLM_apply, transportCLM_apply,
+    ← compCLMOfSubmersion_prodMap_tensorProduct volume volume volume volume hk₁ hk₁Ω hk₁s hk₂ hk₂O
+      hk₂s (V₀ := Ω₀ ×ˢ O₀) (Opens.coe_prod Ω₀ O₀) (V := Ω ×ˢ O) (Opens.coe_prod Ω O)
+      (hk := by rw [Opens.coe_prod]; exact hk₁.prodMap hk₂)
+      (hkV := by rw [Opens.coe_prod, Opens.coe_prod]; exact hk₁Ω.prodMap hk₂O)
+      (hks := fun p hp ↦ surjective_fderiv_prodMap
+        ((hk₁.contDiffAt (Ω₀.isOpen.mem_nhds (Opens.mem_prod.1 hp).1)).differentiableAt
+          (by simp))
+        ((hk₂.contDiffAt (O₀.isOpen.mem_nhds (Opens.mem_prod.1 hp).2)).differentiableAt
+          (by simp)) (hk₁s _ (Opens.mem_prod.1 hp).1) (hk₂s _ (Opens.mem_prod.1 hp).2)) S T,
+    compCLMOfSubmersion_apply]
+  congr 1
+  -- Both sides are the fibre integral of `φ` along `k₁ × k₂`, moved between the two products.
+  refine (eq_fiberIntegralCLM_iff _ _ _ _ _).2 fun g hg _ _ ↦ ?_
+  simp only [ContinuousLinearEquiv.transportTestFunction_apply]
+  rw [← hL.integral_comp (prodContinuousLinearEquiv 2 ℝ E D).toHomeomorph.measurableEmbedding,
+    ← hL₀.integral_comp
+      (prodContinuousLinearEquiv 2 ℝ E₀ D₀).toHomeomorph.measurableEmbedding]
+  simp only [ContinuousLinearEquiv.symm_apply_apply]
+  refine (integral_fiberIntegralCLM_smul volume volume _ _ _ φ
+    (g := fun y ↦ g (prodContinuousLinearEquiv 2 ℝ E D y))
+    (hg.continuous.comp (prodContinuousLinearEquiv 2 ℝ E D).continuous).continuousOn).trans ?_
+  simp
+
+end TensorProduct
 
 /-! ### The product under submersions -/
 
@@ -153,43 +229,6 @@ private theorem mapsTo_prodMapL2
     MapsTo (prodMapL2 k) W₀ W := fun q hq ↦
   hW _ (by simpa using (hkΩ.prodMap hkΩ) (hW₀ q hq))
 
-/-- The pullback of `S ⊗ T`, moved to `WithLp 2 (E × E)`, along `k × k` is `k^* S ⊗ k^* T`, moved
-to `WithLp 2 (E₀ × E₀)`. -/
-private theorem compCLMOfSubmersion_prodMapL2_transportCLM_tensorProduct (S T : 𝓓'(Ω, ℂ)) :
-    compCLMOfSubmersion volume volume (prodMapL2 k)
-        (contDiffOn_prodMapL2 hk (W₀ := prodL2Opens Ω₀) fun _ hq ↦ hq)
-        (mapsTo_prodMapL2 hkΩ (fun _ hq ↦ hq) fun _ hq ↦ hq)
-        (surjective_fderiv_prodMapL2 hk hks fun _ hq ↦ hq)
-        (transportCLM (prodContinuousLinearEquiv 2 ℝ E E) (mapsTo_prodL2Opens Ω)
-          (S.tensorProduct T (V := Ω ×ˢ Ω) (Opens.coe_prod Ω Ω).subset)) =
-      transportCLM (prodContinuousLinearEquiv 2 ℝ E₀ E₀) (mapsTo_prodL2Opens Ω₀)
-        ((compCLMOfSubmersion volume volume k hk hkΩ hks S).tensorProduct
-          (compCLMOfSubmersion volume volume k hk hkΩ hks T) (V := Ω₀ ×ˢ Ω₀)
-          (Opens.coe_prod Ω₀ Ω₀).subset) := by
-  have hL : MeasurePreserving (prodContinuousLinearEquiv 2 ℝ E E) volume (volume.prod volume) :=
-    WithLp.volume_preserving_symm_measurableEquiv_toLp_prod E E
-  have hL₀ : MeasurePreserving (prodContinuousLinearEquiv 2 ℝ E₀ E₀) volume (volume.prod volume) :=
-    WithLp.volume_preserving_symm_measurableEquiv_toLp_prod E₀ E₀
-  ext φ
-  rw [compCLMOfSubmersion_apply, transportCLM_apply, transportCLM_apply,
-    ← compCLMOfSubmersion_prodMap_tensorProduct volume volume volume volume hk hkΩ hks hk hkΩ hks
-      (V₀ := Ω₀ ×ˢ Ω₀) (Opens.coe_prod Ω₀ Ω₀) (V := Ω ×ˢ Ω) (Opens.coe_prod Ω Ω)
-      (hk := by rw [Opens.coe_prod]; exact hk.prodMap hk)
-      (hkV := by rw [Opens.coe_prod, Opens.coe_prod]; exact hkΩ.prodMap hkΩ)
-      (hks := fun _ hp ↦ surjective_fderiv_prodMap_self hk hks hp) S T,
-    compCLMOfSubmersion_apply]
-  congr 1
-  refine (eq_fiberIntegralCLM_iff _ _ _ _ _).2 fun g hg _ _ ↦ ?_
-  simp only [ContinuousLinearEquiv.transportTestFunction_apply]
-  rw [← hL.integral_comp (prodContinuousLinearEquiv 2 ℝ E E).toHomeomorph.measurableEmbedding,
-    ← hL₀.integral_comp
-      (prodContinuousLinearEquiv 2 ℝ E₀ E₀).toHomeomorph.measurableEmbedding]
-  simp only [ContinuousLinearEquiv.symm_apply_apply]
-  refine (integral_fiberIntegralCLM_smul volume volume _ _ _ φ
-    (g := fun y ↦ g (prodContinuousLinearEquiv 2 ℝ E E y))
-    (hg.continuous.comp (prodContinuousLinearEquiv 2 ℝ E E).continuous).continuousOn).trans ?_
-  simp [prodMapL2]
-
 /-- **The product of distributions commutes with pullback along submersions**: if at every point
 no covector of the wave front set of `S` is opposite to a covector of the wave front set of `T`,
 then the same holds for their pullbacks along a submersion `k`
@@ -219,7 +258,8 @@ theorem compCLMOfSubmersion_product (h : ∀ y, NoOppositeCovectorsOn S T {y}) :
   rw [← pullback_diagonal_transportCLM_tensorProduct_eq_product (V := Ω₀ ×ˢ Ω₀)
     (Opens.coe_prod Ω₀ Ω₀) (mapsTo_prodL2Opens Ω₀) _ hΔ₀]
   congr 1
-  exact (compCLMOfSubmersion_prodMapL2_transportCLM_tensorProduct hk hkΩ hks S T).symm
+  exact (compCLMOfSubmersion_transportCLM_tensorProduct hk hkΩ hks hk hkΩ hks
+    (mapsTo_prodL2Opens Ω₀) (mapsTo_prodL2Opens Ω) S T).symm
 
 /-! ### Changes of variables -/
 

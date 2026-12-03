@@ -47,6 +47,8 @@ on an open set is determined by its integrals against the tests supported there
 
 * `Distribution.eq_of_forall_comp_monoCLM_eq`: continuous linear maps on tests on `Ω` which agree
   after restriction to every member of an open cover are equal.
+* `Distribution.eq_of_forall_restrictCLM_eq`: the same for distributions, through their
+  restrictions.
 * `Distribution.existsUnique_gluing`: compatible continuous linear maps on the members of an open
   cover glue to a unique continuous linear map on the union.
 * `Distribution.existsUnique_gluing_of_isScalarTower`: the glued map of compatible `𝕜`-linear
@@ -133,6 +135,22 @@ theorem eq_of_forall_comp_monoCLM_eq (hU : ⨆ i, U i = Ω) {S S' : 𝓓^{n}(Ω,
     S = S' := by
   have hzero := AddMonoidHom.eq_zero_of_locally_vanishing
     ((S : 𝓓^{n}(Ω, F) →+ V) - (S' : 𝓓^{n}(Ω, F) →+ V)) fun x hx ↦ ?_
+  · ext φ
+    simpa [sub_eq_zero] using DFunLike.congr_fun hzero φ
+  · obtain ⟨i, hi⟩ : ∃ i, x ∈ U i := by
+      simpa [← SetLike.mem_coe, ← hU, Opens.coe_iSup] using hx
+    refine ⟨U i, (U i).isOpen, hi, fun φ hφ ↦ ?_⟩
+    -- A test on `Ω` supported in `U i` is the extension of a test on `U i`.
+    obtain ⟨ψ, rfl⟩ := exists_monoCLM_eq_of_tsupport_subset ℝ (hU ▸ le_iSup U i) hφ
+    simpa [sub_eq_zero] using DFunLike.congr_fun (h i) ψ
+
+/-- **Locality of distributions.** Two distributions on `Ω` are equal if their restrictions to
+every member of an open cover `U` of `Ω` are equal. -/
+theorem eq_of_forall_restrictCLM_eq [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
+    (hU : ⨆ i, U i = Ω) {T T' : 𝓓'^{n}(Ω, V)}
+    (h : ∀ i, (restrictCLM T : 𝓓'^{n}(U i, V)) = restrictCLM T') : T = T' := by
+  have hzero := AddMonoidHom.eq_zero_of_locally_vanishing
+    ((T : 𝓓^{n}(Ω, ℝ) →+ V) - (T' : 𝓓^{n}(Ω, ℝ) →+ V)) fun x hx ↦ ?_
   · ext φ
     simpa [sub_eq_zero] using DFunLike.congr_fun hzero φ
   · obtain ⟨i, hi⟩ : ∃ i, x ∈ U i := by
