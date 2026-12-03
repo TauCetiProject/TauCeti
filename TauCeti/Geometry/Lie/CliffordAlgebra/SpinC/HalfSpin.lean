@@ -29,7 +29,9 @@ The type synonym `Orientation.SpinCHalfSpinor` of a chirality eigenspace carries
 action as a smooth `Spinᶜ(4)`-action. In complex rank two every alternating two-form on it, with
 values in the determinant representation `CliffordAlgebra.spinCGroup.DetFiber`, is equivariant
 (`Orientation.SpinCHalfSpinor.alternatingMap_apply_smul`). When the Clifford generators act
-skew-adjointly the action is isometric (`Orientation.SpinCHalfSpinor.isIsometricSMul`).
+skew-adjointly the action is isometric (`Orientation.SpinCHalfSpinor.isIsometricSMul`). The
+derivative `ζ_t` of the central circle at the identity acts on it by `t i`
+(`Orientation.SpinCHalfSpinor.fundamentalLinearMap_realCentralLift`).
 
 ## References
 
@@ -276,6 +278,15 @@ instance : ContMDiffSMul I 𝓘(ℝ, SpinCHalfSpinor o hQ b ρ ε) ∞ SpinC
 
 instance : ContinuousSMul SpinC (SpinCHalfSpinor o hQ b ρ ε) :=
   ContMDiffSMul.continuousSMul («I» := I) (I' := 𝓘(ℝ, SpinCHalfSpinor o hQ b ρ ε)) ∞
+
+/-- **The central lift acts on half-spinors by `t i`**: the central circle acts with weight one,
+`[1, z] • ψ = z ψ`. -/
+theorem fundamentalLinearMap_realCentralLift (t : ℝ) (ψ : SpinCHalfSpinor o hQ b ρ ε) :
+    TauCeti.fundamentalLinearMap I SpinC (SpinCHalfSpinor o hQ b ρ ε)
+      (spinCGroup.realCentralLift 4 hpos t) ψ = ((t : ℂ) * Complex.I) • ψ := by
+  rw [spinCGroup.fundamentalLinearMap_realCentralLift 4 hpos 1 (fun z ψ ↦
+      (linearEquiv o hQ b ρ ε).injective (by simp [realSpinCHalfSpinSmoothHom_ofCircle])) t ψ,
+    Nat.cast_one, one_mul]
 
 /-- The action of `g` on the half-spinor model, as a linear map, has the determinant of the
 half-spin representation at `g`. -/

@@ -70,6 +70,16 @@ theorem contMDiff_realDet :
   apply (contMDiff_iff_contMDiff_comp_mk n hQ _).mpr
   simpa only [Function.comp_def, det_mk] using contMDiff_snd.pow 2
 
+/-- The central circle `z ↦ [1, z]` is a smooth homomorphism into the actual Spinᶜ quotient. -/
+theorem contMDiff_realOfCircle :
+    ContMDiff (𝓡 1) (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) ∞
+      (ofCircle (realCliffordForm n 0) hQ) := by
+  have h : ⇑(ofCircle (realCliffordForm n 0) hQ) =
+      mk (realCliffordForm n 0) hQ ∘ fun z : Circle ↦ ((1 : spinGroup (realCliffordForm n 0)), z) :=
+    funext fun z ↦ ofCircle_apply _ hQ z
+  rw [h]
+  exact (isLocalDiffeomorph_realMk n hQ).contMDiff.comp (contMDiff_const.prodMk contMDiff_id)
+
 /-- Charge conjugation `[s, z] ↦ [s, z⁻¹]` is a smooth automorphism of the actual Spinᶜ
 quotient. -/
 theorem contMDiff_realChargeConj :

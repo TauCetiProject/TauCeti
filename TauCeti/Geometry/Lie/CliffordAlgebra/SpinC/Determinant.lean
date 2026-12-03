@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Basic
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 public import Mathlib.Algebra.Exact.Basic
+public import TauCeti.Geometry.Lie.Adjoint.Conjugation
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
 
 /-!
 # The infinitesimal determinant of Spinᶜ
@@ -19,7 +21,17 @@ splitting into its kernel and the determinant parameter. The exponential of the 
 is the central path `[1, exp(ia/2)]`; it is not a group-theoretic square-root character.
 
 The operator-norm derivative of this path in the framed half-spin representation is proved
-in `TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.HalfSpin`. No global principal connection is
+in `TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.HalfSpin`.
+
+In the tangent space at the identity, the model space of the group, the derivative at `0` of the
+central circle `t ↦ [1, exp (t i)]` is the linear map `t ↦ ζ_t`
+(`CliffordAlgebra.spinCGroup.realCentralLift`). Its values are fixed by the adjoint action
+(`CliffordAlgebra.spinCGroup.adjointContinuousLinearMap_realCentralLift`), and on a representation
+on which the central circle acts with weight `k` the vector `ζ_t` acts infinitesimally by `k t i`
+(`CliffordAlgebra.spinCGroup.fundamentalLinearMap_realCentralLift`); on the determinant fiber this
+is `2 t i` (`CliffordAlgebra.spinCGroup.fundamentalLinearMap_realCentralLift_detFiber`). These are
+the vectors in which connection forms on principal `Spinᶜ` bundles are translated when the
+connection on the determinant line changes. No global principal connection is
 constructed here.
 
 ## References
@@ -182,5 +194,97 @@ theorem realDetLieLinearEquiv_symm_apply (X : 𝔤) :
   apply (realDetLieLinearEquiv n hQ).injective
   exact ((realDetLieLinearEquiv n hQ).apply_symm_apply X).trans
     (by simp only [realDetLieLinearEquiv_apply, sub_add_cancel])
+
+/-! ### The central lift in the tangent space at the identity -/
+
+section CentralLift
+
+attribute [local instance] finrank_real_complex_fact'
+
+/-- The **central lift** `t ↦ ζ_t` of `Spinᶜ(n)`, the derivative at `0` of the central circle
+`t ↦ [1, exp (t i)]`: the derivative at `0` of `Circle.exp` followed by that at `1` of the central
+inclusion `z ↦ [1, z]`. Its values lie in the Lie algebra read as the tangent space at the identity,
+the model space of `Spinᶜ(n)`, on which the infinitesimal actions of representations
+(`TauCeti.fundamentalLinearMap`) and the local potentials of connection forms are defined. -/
+def realCentralLift : ℝ →L[ℝ] realSpinLieModel n × EuclideanSpace ℝ (Fin 1) :=
+  (mfderiv (𝓡 1) IC (ofCircle _ hQ) 1).comp (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0)
+
+/-- **The central lift is fixed by the adjoint action**, since the central circle commutes with
+every element of `Spinᶜ(n)`. -/
+@[simp]
+theorem adjointContinuousLinearMap_realCentralLift (g : G) (t : ℝ) :
+    Lie.adjointContinuousLinearMap (I := IC) g (realCentralLift n hQ t) =
+      realCentralLift n hQ t := by
+  have hconj : (Lie.conjDiffeomorph (I := IC) (n := 1) g) ∘ ofCircle _ hQ = ofCircle _ hQ :=
+    funext fun z ↦ by
+      rw [Function.comp_apply, Lie.conjDiffeomorph_apply,
+        Subgroup.mem_center_iff.mp (ofCircle_mem_center _ hQ z) g, mul_inv_cancel_right]
+  -- The chain rule for `conj g ∘ ofCircle = ofCircle` at `1`.
+  have h := mfderiv_comp_apply_of_eq (1 : Circle)
+    ((Lie.conjDiffeomorph (I := IC) (n := 1) g).mdifferentiable one_ne_zero 1)
+    ((contMDiff_realOfCircle n hQ).mdifferentiableAt (by simp)) (map_one _)
+    (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t)
+  rw [hconj] at h
+  exact (Lie.adjointContinuousLinearMap_apply (I := IC) g (realCentralLift n hQ t)).trans h.symm
+
+/-- **The central lift acts with the weight of a representation.** If the central circle acts on
+a complex representation `V` of `Spinᶜ(n)` with weight `k`, `[1, z] • v = z ^ k • v`, then `ζ_t`
+acts infinitesimally by multiplication by `k t i`. Half-spinors have weight one and the
+determinant line has weight two. -/
+theorem fundamentalLinearMap_realCentralLift {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] [DistribMulAction G V] [SMulCommClass G ℝ V]
+    [ContMDiffSMul IC 𝓘(ℝ, V) 1 G V] (k : ℕ)
+    (hk : ∀ (z : Circle) (v : V), ofCircle _ hQ z • v = ((z : ℂ) ^ k) • v) (t : ℝ) (v : V) :
+    fundamentalLinearMap IC G V (realCentralLift n hQ t) v = ((k : ℂ) * t * Complex.I) • v := by
+  -- The orbit map of `v` along the central circle is `z ↦ z ^ k • v`.
+  let L : ℂ →L[ℝ] V := (ContinuousLinearMap.id ℝ ℂ).smulRight v
+  have horbit : (fun g : G ↦ g • v) ∘ ofCircle _ hQ =
+      (L ∘ fun c : ℂ ↦ c ^ k) ∘ fun z : Circle ↦ (z : ℂ) := by
+    funext z
+    simp [L, hk]
+  have hcoe : MDifferentiableAt (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle ↦ (z : ℂ)) 1 :=
+    (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
+  have hpow : HasFDerivAt (fun c : ℂ ↦ c ^ k)
+      (((k : ℂ) • ContinuousLinearMap.id ℂ ℂ).restrictScalars ℝ) ((1 : Circle) : ℂ) := by
+    have h := ((hasStrictDerivAt_pow k ((1 : Circle) : ℂ)).hasDerivAt.hasFDerivAt).restrictScalars ℝ
+    convert h using 1
+    ext
+    simp [mul_comm]
+  -- Read in `ℂ`, the derivative of `Circle.exp` at `0` sends `t` to `t i`.
+  have hexp : mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t) =
+      (t : ℂ) * Complex.I := by
+    have hcomp := mvfderiv_comp_apply_of_eq (g := fun z : Circle ↦ (z : ℂ)) (f := Circle.exp) 0
+      hcoe ((contMDiff_circleExp (m := 1)).mdifferentiableAt one_ne_zero) Circle.exp_zero t
+    -- As in `mvfderiv_coe_mfderiv_circleExp`, the composite is read off by transitivity.
+    refine hcomp.symm.trans ((mvfderiv_eq_fderiv_apply
+      (fun s : ℝ ↦ ((Circle.exp s : Circle) : ℂ)) 0 t).trans ?_)
+    rw [(hasDerivAt_coe_circleExp 0).hasFDerivAt.fderiv]
+    refine (ContinuousLinearMap.toSpanSingleton_apply ℝ _ t).trans ?_
+    simp [Complex.real_smul]
+  -- The chain rule along the central circle at `1`.
+  have h := mvfderiv_comp_apply_of_eq (1 : Circle)
+    ((ContMDiffSMul.contMDiff_smul_const (I := IC) (I' := 𝓘(ℝ, V)) (n := 1) v).mdifferentiableAt
+      one_ne_zero)
+    ((contMDiff_realOfCircle n hQ).mdifferentiableAt (by simp)) (map_one _)
+    (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t)
+  have hLpow := L.hasFDerivAt.comp ((1 : Circle) : ℂ) hpow
+  have h₂ := mvfderiv_comp_apply_of_differentiableAt hLpow.differentiableAt hcoe
+    (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t)
+  rw [hLpow.fderiv, hexp] at h₂
+  rw [horbit] at h
+  -- The Lie algebra vector `ζ_t` is the composite derivative; the steps are joined by
+  -- transitivity, since its type is the model space rather than the tangent space at `1`.
+  refine (fundamentalLinearMap_apply (I := IC) _ v).trans (h.symm.trans (h₂.trans ?_))
+  simp [L, mul_assoc]
+
+/-- **The central lift acts on the determinant line by `2 t i`**: the determinant character has
+weight two on the central circle, `det [1, z] = z²`. -/
+theorem fundamentalLinearMap_realCentralLift_detFiber (t : ℝ) (w : DetFiber n hQ) :
+    fundamentalLinearMap IC G (DetFiber n hQ) (realCentralLift n hQ t) w =
+      (2 * t * Complex.I) • w := by
+  rw [fundamentalLinearMap_realCentralLift n hQ 2 (fun z w ↦ by
+      rw [DetFiber.smul_def, ofCircle_apply, det_mk, Circle.coe_pow]) t w, Nat.cast_ofNat]
+
+end CentralLift
 
 end CliffordAlgebra.spinCGroup
