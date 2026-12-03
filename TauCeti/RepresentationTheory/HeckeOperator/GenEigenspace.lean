@@ -21,7 +21,7 @@ every subrepresentation `W ∋ f` with `Y ⊓ W` finitely generated and `T`-inva
 when `Y ⊓ V₀` is Noetherian, `T` has nonzero trace on
 `Y ⊓ V₀ ⊓ ⨅ i, (S i).genEigenspace (ev i) (k i)` for any family `S` of `ρ`-commuting operators
 with `f ∈ (S i).genEigenspace (ev i) (k i)`. For a group `G` and subgroup `K`, we define
-`Representation.heckeMaxGenEigenspace` and `Representation.IsHeckeEigenvector` and apply this
+`Representation.heckeMaxGenEigenspace` and `Representation.HasHeckeEigenvector` and apply this
 result to combined families of Hecke and `ρ`-commuting operators.
 
 ## Main definitions & results
@@ -33,8 +33,8 @@ result to combined families of Hecke and `ρ`-commuting operators.
   nonzero trace of `T` on `Y ⊓ V₀ ⊓ ⨅ i, (S i).genEigenspace (ev i) (k i)` when `Y ⊓ V₀` is
   Noetherian.
 * `Representation.heckeMaxGenEigenspace`, `Representation.mem_heckeMaxGenEigenspace`,
-  `Representation.IsHeckeEigenvector`,
-  `Representation.IsHeckeEigenvector.mem_heckeMaxGenEigenspace`: joint maximal generalized Hecke
+  `Representation.HasHeckeEigenvector`,
+  `Representation.HasHeckeEigenvector.mem_heckeMaxGenEigenspace`: joint maximal generalized Hecke
   eigenspaces and nonzero joint Hecke eigenvectors.
 * `Representation.HasNonzeroTraceAround.trace_restrict_inf_iInf_maxGenEigenspace_sum_ne_zero`:
   deduces nonzero trace of `T` on the combined joint maximal generalized eigenspace of Hecke and
@@ -133,7 +133,7 @@ noncomputable def heckeMaxGenEigenspace (ρ : Representation R G V) (K : Subgrou
   simp only [heckeMaxGenEigenspace, Submodule.mem_inf, Submodule.mem_iInf]
 
 /-- A nonzero `K`-invariant joint eigenvector of the Hecke operators of `F` with eigenvalues `θ`. -/
-structure IsHeckeEigenvector (ρ : Representation R G V) (K : Subgroup G)
+structure HasHeckeEigenvector (ρ : Representation R G V) (K : Subgroup G)
     {ι : Type*} (F : ι → G → R) (θ : ι → R) (v : V) : Prop where
   /-- `v` is nonzero. -/
   ne_zero : v ≠ 0
@@ -144,8 +144,8 @@ structure IsHeckeEigenvector (ρ : Representation R G V) (K : Subgroup G)
 
 /-- Every joint Hecke eigenvector lies in the corresponding joint maximal generalized Hecke
 eigenspace. -/
-theorem IsHeckeEigenvector.mem_heckeMaxGenEigenspace {ρ : Representation R G V} {K : Subgroup G}
-    {ι : Type*} {F : ι → G → R} {θ : ι → R} {v : V} (hv : ρ.IsHeckeEigenvector K F θ v) :
+theorem HasHeckeEigenvector.mem_heckeMaxGenEigenspace {ρ : Representation R G V} {K : Subgroup G}
+    {ι : Type*} {F : ι → G → R} {θ : ι → R} {v : V} (hv : ρ.HasHeckeEigenvector K F θ v) :
     v ∈ ρ.heckeMaxGenEigenspace K F θ :=
   Representation.mem_heckeMaxGenEigenspace.mpr
     ⟨hv.mem_weightSpace, fun i ↦ Module.End.eigenspace_le_maxGenEigenspace
