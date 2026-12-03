@@ -24,10 +24,10 @@ functions at every finite exponent, including one.
 
 * `TauCeti.W1p.setIntegral_halfDisc_fderiv_mul_value_add_mul_inner_gradient`: integration
   by parts with a boundary term on the flat segment.
-* `TauCeti.W1p.setIntegral_halfDisc_fderiv_mul_value_eq_neg_of_flatTraceZero`: integration by
-  parts for functions with zero flat trace.
-* `TauCeti.W1p.setIntegral_halfDisc_inner_gradient_mul_value_eq_neg_of_flatTraceZero`: the
-  same identity with a Sobolev test of the conjugate exponent on the full disc.
+* `W1p.setIntegral_halfDisc_fderiv_mul_value_eq_neg_of_mem_halfDiscFlatTraceZeroSubmodule`:
+  integration by parts for functions with zero flat trace.
+* `W1p.setIntegral_halfDisc_inner_gradient_mul_value_eq_neg_of_mem_halfDiscFlatTraceZeroSubmodule`:
+  the same identity with a Sobolev test of the conjugate exponent on the full disc.
 
 ## References
 
@@ -138,9 +138,12 @@ theorem W1p.setIntegral_halfDisc_fderiv_mul_value_add_mul_inner_gradient (hp : p
       rw [hx]
       exact _root_.mul_comm (χ x) (ψ x)
 
+namespace W1p
+
 /-- A vanishing flat trace removes the boundary term from integration by parts against a test
 supported inside the full disc, including when `p = 1`. -/
-theorem W1p.setIntegral_halfDisc_fderiv_mul_value_eq_neg_of_flatTraceZero (hp : p ≠ ∞) {r : ℝ}
+theorem setIntegral_halfDisc_fderiv_mul_value_eq_neg_of_mem_halfDiscFlatTraceZeroSubmodule
+    (hp : p ≠ ∞) {r : ℝ}
     {u : W1p volume (halfDisc r) p} (hu : u ∈ W1p.halfDiscFlatTraceZeroSubmodule hp r)
     {χ : Plane → ℝ} (hχ : ContDiff ℝ 1 χ) (hs : tsupport χ ⊆ ball 0 r) (v : Plane) :
     ∫ x in (halfDisc r : Set Plane), fderiv ℝ χ x v * W1p.value u x =
@@ -164,7 +167,7 @@ theorem W1p.setIntegral_halfDisc_fderiv_mul_value_eq_neg_of_flatTraceZero (hp : 
 /-- Integration by parts with a zero flat trace also holds for a full-disc Sobolev test of the
 conjugate exponent in the closure of compactly supported tests. No smoothness of the
 Sobolev test is needed, and the conjugate-pairing formulation includes the endpoint `p = 1`. -/
-theorem W1p.setIntegral_halfDisc_inner_gradient_mul_value_eq_neg_of_flatTraceZero
+theorem setIntegral_halfDisc_inner_gradient_mul_value_eq_neg_of_mem_halfDiscFlatTraceZeroSubmodule
     {q : ℝ≥0∞} [Fact (1 ≤ q)] [ENNReal.HolderConjugate q p] (hp : p ≠ ∞) {r : ℝ}
     {u : W1p volume (halfDisc r) p} (hu : u ∈ W1p.halfDiscFlatTraceZeroSubmodule hp r)
     {χ : W1p (volume : Measure Plane) ⟨ball 0 r, isOpen_ball⟩ q}
@@ -215,9 +218,12 @@ theorem W1p.setIntegral_halfDisc_inner_gradient_mul_value_eq_neg_of_flatTraceZer
       filter_upwards [W1p.value_restrictL_ofTestFunctionₗ_ae (p := q) hsub ψ] with x hx
       rw [hx]
     rw [integral_congr_ae hd, integral_congr_ae hg]
-    exact W1p.setIntegral_halfDisc_fderiv_mul_value_eq_neg_of_flatTraceZero hp hu
+    exact W1p.setIntegral_halfDisc_fderiv_mul_value_eq_neg_of_mem_halfDiscFlatTraceZeroSubmodule
+      hp hu
       (ψ.contDiff.of_le (by simp)) ψ.tsupport_subset v
   rw [← hD, ← hG]
   exact hDG
+
+end W1p
 
 end TauCeti
