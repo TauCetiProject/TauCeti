@@ -96,8 +96,6 @@ theorem exists_equiv_iso_of_iso_biproduct {X : ModuleCat.{v} A} [IsNoetherian A 
     (eP : X ≅ biproduct P) (eQ : X ≅ biproduct Q)
     (hP : ∀ i, Indecomposable (P i)) (hQ : ∀ j, Indecomposable (Q j)) :
     ∃ e : ι ≃ κ, ∀ i, Nonempty (P i ≅ Q (e i)) := by
-  let _ := Fintype.ofFinite ι
-  let _ := Fintype.ofFinite κ
   obtain ⟨e, he⟩ := exists_equiv_linearEquiv_of_directSum
     (eP.toLinearEquiv.trans (biproductDirectSumEquiv P))
     (eQ.toLinearEquiv.trans (biproductDirectSumEquiv Q))
