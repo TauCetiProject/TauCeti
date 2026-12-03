@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 import TauCeti.RepresentationTheory.OfMulAction
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Permutation representations in modular characteristic are not semisimple
@@ -24,6 +25,12 @@ In particular, if the order of a finite group `G` is zero in `k`, the left regul
 of `G` over `k` is not semisimple (`Representation.not_isSemisimpleRepresentation_leftRegular`).
 This is the converse direction of Maschke's theorem for the regular representation, and the reason
 `TauCeti.isCompl_invariantLine_augmentationSubrepresentation_iff` needs `|G|` to be a unit.
+
+By contrast a trivial representation is semisimple in every characteristic
+(`Representation.isSemisimpleRepresentation_trivial`): every subspace is invariant, so a
+complementary subspace is an invariant complement. Over `𝔽₂`, the regular representation of `C₂`
+and the trivial representation on `𝔽₂²` thus have the same composition factors, but only the
+second is semisimple.
 -/
 
 public section
@@ -70,5 +77,13 @@ semisimple. -/
 theorem not_isSemisimpleRepresentation_leftRegular [Finite G] (hG : (Nat.card G : k) = 0) :
     ¬ (leftRegular k G).IsSemisimpleRepresentation :=
   not_isSemisimpleRepresentation_ofMulAction hG
+
+/-- **Trivial representations are semisimple**, over every field: every subspace is invariant, so
+a complementary subspace is an invariant complement. -/
+instance isSemisimpleRepresentation_trivial {M V : Type*} [Monoid M] [AddCommGroup V]
+    [Module k V] : (trivial k M V).IsSemisimpleRepresentation where
+  exists_isCompl U := by
+    obtain ⟨C, hC⟩ := Submodule.exists_isCompl U.toSubmodule
+    exact ⟨⟨C, fun _ _ hv ↦ by simpa using hv⟩, Subrepresentation.isCompl_toSubmodule.1 hC⟩
 
 end Representation
