@@ -38,6 +38,8 @@ independent product of two systems over a common factor.
 * `TauCeti.ae_ae_factorDisintegration`: the disintegration is concentrated on the fibres.
 * `TauCeti.ae_eq_factorDisintegration`: uniqueness among finite kernels concentrated on the fibres
   and averaging to `μ`.
+* `TauCeti.factorDisintegration_map_ae_eq`: disintegrations are transported along maps over the
+  base.
 * `TauCeti.factorDisintegration_id_ae_eq`, `TauCeti.factorDisintegration_const_apply`: over the
   identity factor the fibre measures are Dirac masses, and over a one-point factor the fibre
   measure is `μ`.
@@ -113,6 +115,21 @@ theorem ae_eq_factorDisintegration (hπ : MeasurePreserving π μ ρ) {η : Kern
   obtain ⟨hm, rfl⟩ := hπ
   rw [factorDisintegration_def]
   exact (condDistrib_id_ae_eq_of_ae_ae hm hfib hcomp).symm
+
+/-- **Transport of disintegrations.** If `e` is a measurable map over the base, `π' ∘ e = π`, and
+`π` carries `μ` to `ρ`, then the disintegration of `μ.map e` over `π'` is, `ρ`-almost everywhere,
+the image under `e` of the disintegration of `μ` over `π`. -/
+theorem factorDisintegration_map_ae_eq {X' : Type*} [MeasurableSpace X'] [StandardBorelSpace X']
+    [Nonempty X'] {π' : X' → Z} (hπ : MeasurePreserving π μ ρ) {e : X → X'}
+    (he : Measurable e) (hπ' : Measurable π') (hcomp : π' ∘ e = π) :
+    factorDisintegration π' (μ.map e) =ᵐ[ρ] (factorDisintegration π μ).map e := by
+  refine (ae_eq_factorDisintegration ((hcomp ▸ hπ).map_of_comp hπ' he) ?_ ?_).symm
+  · filter_upwards [ae_ae_factorDisintegration hπ] with z hz
+    rw [Kernel.map_apply _ he,
+      ae_map_iff he.aemeasurable (measurableSet_eq_fun hπ' measurable_const)]
+    filter_upwards [hz] with x hx
+    rw [← hx, ← hcomp, Function.comp_apply]
+  · rw [← Measure.map_comp _ _ he, factorDisintegration_comp hπ]
 
 section Action
 
