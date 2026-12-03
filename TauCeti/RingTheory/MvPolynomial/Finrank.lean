@@ -21,7 +21,7 @@ Changing the coefficients along a ring homomorphism, `TauCeti.mapHomogeneousSubm
 semilinear and sends this basis to the monomial basis over the new ring.
 Summing over the degrees, there are `(m + d choose d)` exponent vectors of degree at most `m` in
 `d` variables, so the polynomials of total degree at most `m` have dimension `(m + d choose d)`,
-the number of rows of an interpolation matrix built from them.
+equivalently `(d + m choose m)`, the number of rows of an interpolation matrix built from them.
 -/
 
 public section
@@ -144,6 +144,13 @@ theorem finrank_restrictTotalDegree (σ R : Type*) [Fintype σ] [CommSemiring R]
   rw [restrictTotalDegree, Module.finrank_eq_nat_card_basis (basisRestrictSupport R _)]
   simp only [Finsupp.sum, ← Finsupp.degree_apply, Set.coe_ofPred]
   exact Finsupp.card_degree_le_eq_choose σ m
+
+/-- The polynomials of total degree at most `m` in `d = card σ` variables have dimension
+`(d + m choose m)`, the symmetric form of `TauCeti.finrank_restrictTotalDegree`. -/
+theorem finrank_restrictTotalDegree_eq_choose_card_add (σ R : Type*) [Fintype σ]
+    [CommSemiring R] [StrongRankCondition R] (m : ℕ) :
+    Module.finrank R (restrictTotalDegree σ R m) = (Fintype.card σ + m).choose m := by
+  rw [finrank_restrictTotalDegree, add_comm, Nat.choose_symm_add]
 
 /-- The degree-`w` homogeneous polynomials in two variables have dimension `w + 1`. -/
 theorem finrank_homogeneousSubmodule_fin_two (R : Type*) [CommSemiring R]

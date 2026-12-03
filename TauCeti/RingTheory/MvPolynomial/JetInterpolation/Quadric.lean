@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.JetInterpolation
-import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
@@ -78,22 +77,6 @@ section CommSemiring
 
 variable [CommSemiring R]
 
-/-- A polynomial of total degree at most two without constant and linear terms is a quadratic
-form: all its exponents have degree two. -/
-private theorem degree_eq_two_of_mem_support {f : MvPolynomial σ R}
-    (hf : f ∈ restrictTotalDegree σ R 2) (h0 : f.coeff 0 = 0)
-    (h1 : ∀ a, f.coeff (Finsupp.single a 1) = 0) : ∀ s ∈ f.support, s.degree = 2 := by
-  intro s hs
-  have hs' := mem_support_iff.1 hs
-  have hle : s.degree ≤ 2 := by
-    by_contra h
-    exact hs' (coeff_eq_zero_of_mem_restrictTotalDegree hf (not_le.1 h))
-  have h0' : s.degree ≠ 0 := fun h ↦ hs' (by rwa [(Finsupp.degree_eq_zero_iff s).1 h])
-  have h1' : s.degree ≠ 1 := fun h ↦ by
-    obtain ⟨a, rfl⟩ := Finsupp.degree_eq_one_iff.1 h
-    exact hs' (h1 a)
-  omega
-
 variable [DecidableEq σ]
 
 variable (R) in
@@ -124,16 +107,6 @@ theorem originAndBasisVectors_injective [Nontrivial R] (S : Set σ) :
   · simp only [originAndBasisVectors_some] at h
     exact congrArg some (Subtype.ext ((Pi.single_left_inj one_ne_zero).1 h))
 
-/-- The partial derivative `∂ₐ p` of a homogeneous polynomial `p` of degree `n + 1` at the basis
-vector `eⱼ` is read off the coefficient of `Xⱼ ^ n Xₐ`. -/
-private theorem eval_single_one_pderiv {p : MvPolynomial σ R} {n : ℕ}
-    (hp : p.IsHomogeneous (n + 1)) (j a : σ) :
-    eval (Pi.single j 1) (pderiv a p) =
-      p.coeff (Finsupp.single j n + Finsupp.single a 1) * (Finsupp.single j n a + 1) := by
-  have h := (hp.pderiv (i := a)).coeff_single_eq_eval j
-  rw [Nat.add_sub_cancel] at h
-  rw [← h, coeff_pderiv]
-
 /-- A polynomial of total degree at most two is singular, that is vanishes together with all its
 first partial derivatives, at the origin and at the basis vectors `eⱼ` for `j ∈ S` exactly when it
 is a quadratic form in the variables outside `S`: its exponents have degree two and avoid `S`. -/
@@ -150,10 +123,9 @@ theorem ker_firstJetMap_originAndBasisVectors (S : Set σ) :
   constructor
   · rintro ⟨⟨h0, h1⟩, hS⟩
     -- The conditions at the origin kill the constant and linear terms.
-    have hdeg := degree_eq_two_of_mem_support f.property h0 h1
-    have hhom : (f : MvPolynomial σ R).IsHomogeneous 2 := by
-      rw [← mem_homogeneousSubmodule, homogeneousSubmodule_eq_finsupp_supported]
-      exact (mem_restrictSupport_iff R).2 hdeg
+    have hhom := isHomogeneous_two_of_mem_restrictTotalDegree f.property h0 h1
+    have hdeg (s : σ →₀ ℕ) (hs : s ∈ (f : MvPolynomial σ R).support) : s.degree = 2 := by
+      rw [Finsupp.degree_apply, hhom.degree_eq_sum_deg_support hs]
     -- A remaining exponent `eₐ + eⱼ` with `j ∈ S` is killed by the conditions at `eⱼ`.
     intro s hs
     refine ⟨fun j hj hjS ↦ ?_, hdeg s hs⟩
@@ -170,19 +142,18 @@ theorem ker_firstJetMap_originAndBasisVectors (S : Set σ) :
     · rw [← Finsupp.single_add, hhom.coeff_single_eq_eval]
       exact (hS a hjS).1
     · have h := (hS j hjS).2 a
-      rwa [eval_single_one_pderiv hhom, Finsupp.single_eq_of_ne haj, Nat.cast_zero, zero_add,
+      rwa [hhom.eval_single_one_pderiv, Finsupp.single_eq_of_ne haj, Nat.cast_zero, zero_add,
         mul_one, add_comm] at h
   · intro hf
-    have hhom : (f : MvPolynomial σ R).IsHomogeneous 2 := by
-      rw [← mem_homogeneousSubmodule, homogeneousSubmodule_eq_finsupp_supported]
-      exact (mem_restrictSupport_iff R).2 fun s hs ↦ (hf hs).2
     have hz {s : σ →₀ ℕ} (hs : ¬(↑s.support ⊆ Sᶜ ∧ s.degree = 2)) :
         (f : MvPolynomial σ R).coeff s = 0 :=
       notMem_support_iff.1 fun h ↦ hs (hf h)
+    have hhom := isHomogeneous_two_of_mem_restrictTotalDegree f.property (hz (by simp))
+      fun a ↦ hz (by simp)
     refine ⟨⟨hz (by simp), fun a ↦ hz (by simp)⟩, fun j hjS ↦ ⟨?_, fun a ↦ ?_⟩⟩
     · rw [← hhom.coeff_single_eq_eval]
       exact hz fun h ↦ h.1 (by simp) hjS
-    · rw [eval_single_one_pderiv hhom, hz fun h ↦ h.1 (by simp) hjS, zero_mul]
+    · rw [hhom.eval_single_one_pderiv, hz fun h ↦ h.1 (by simp) hjS, zero_mul]
 
 end CommSemiring
 
@@ -223,13 +194,12 @@ theorem rank_firstJetMatrix_originAndBasisVectors [Fintype σ] [DecidableEq σ] 
   have h := (firstJetMap (originAndBasisVectors k S) 2).finrank_range_add_finrank_ker
   rw [ker_firstJetMap_originAndBasisVectors, (Submodule.comapSubtypeEquivOfLe hle).finrank_eq,
     finrank_restrictSupport, Nat.card_coe_set_eq, Finsupp.ncard_setOf_support_subset_degree_eq,
-    finrank_restrictTotalDegree, add_comm 2, Nat.choose_symm_add] at h
+    finrank_restrictTotalDegree_eq_choose_card_add] at h
   rw [rank_firstJetMatrix_eq_finrank_range]
   omega
 
 /-- Over an infinite field, at least `card σ + 1` distinct points in `card σ ≥ 1` variables can be
-chosen so that no nonzero polynomial of total degree at most two is singular at all of them: the
-origin, all basis vectors and further distinct points. -/
+chosen so that no nonzero polynomial of total degree at most two is singular at all of them. -/
 theorem exists_injective_firstJetMap_two_injective [Infinite k] [Fintype ι] [Fintype σ]
     [Nonempty σ] (hι : Fintype.card σ + 1 ≤ Fintype.card ι) :
     ∃ P : ι → σ → k, Function.Injective P ∧ Function.Injective (firstJetMap P 2) := by
@@ -246,11 +216,7 @@ theorem exists_injective_firstJetMap_two_injective [Infinite k] [Fintype ι] [Fi
     (originAndBasisVectors_injective k _).sumElim hg fun a b h ↦
       (Set.Infinite.natEmbedding _ hinf b).property ⟨a, h⟩
   let e : ι ≃ Option (Set.univ : Set σ) ⊕ Fin (Fintype.card ι - (Fintype.card σ + 1)) :=
-    Fintype.equivOfCardEq <| by
-      rw [Fintype.card_sum, Fintype.card_option, Fintype.card_fin,
-        Fintype.card_eq_nat_card (α := (Set.univ : Set σ)), Nat.card_coe_set_eq, Set.ncard_univ,
-        Nat.card_eq_fintype_card]
-      omega
+    Fintype.equivOfCardEq <| by simp; omega
   refine ⟨Sum.elim C g ∘ e, hP.comp e.injective, ?_⟩
   -- A polynomial singular at all the points is singular at the points of `C`.
   rw [← Sum.elim_comp_inl C g, firstJetMap_comp, LinearMap.coe_comp] at h₀
@@ -260,9 +226,7 @@ theorem exists_injective_firstJetMap_two_injective [Infinite k] [Fintype ι] [Fi
 /-- **Double points in degree two.** Over an infinite field, for `q = card ι` and `r = card σ ≥ 1`,
 there are `q` distinct points in `r` variables whose first-jet matrix in degree two has rank
 `(r + 2).choose 2 - (r + 2 - min q (r + 1)).choose 2`. This is the expected rank
-`min ((r + 2).choose 2) (q (r + 1))` unless `2 ≤ q ≤ r`, where it is smaller. The points are the
-origin and `q - 1` basis vectors when `q ≤ r + 1`, and the origin, all basis vectors and further
-distinct points otherwise. -/
+`min ((r + 2).choose 2) (q (r + 1))` unless `2 ≤ q ≤ r`, where it is smaller. -/
 theorem exists_injective_rank_firstJetMatrix_two_eq [Infinite k] [Fintype ι] [Fintype σ]
     [Nonempty σ] :
     ∃ P : ι → σ → k, Function.Injective P ∧
@@ -296,9 +260,9 @@ theorem exists_injective_rank_firstJetMatrix_two_eq [Infinite k] [Fintype ι] [F
   · obtain ⟨P, hP, hinj⟩ := exists_injective_firstJetMap_two_injective (k := k) hι.le
     refine ⟨P, hP, ?_⟩
     rw [rank_firstJetMatrix_eq_finrank_range, LinearMap.finrank_range_of_inj hinj,
-      finrank_restrictTotalDegree, min_eq_right hι.le,
+      finrank_restrictTotalDegree_eq_choose_card_add, min_eq_right hι.le,
       Nat.choose_eq_zero_of_lt (by omega : Fintype.card σ + 2 - (Fintype.card σ + 1) < 2),
-      Nat.sub_zero, add_comm 2, Nat.choose_symm_add]
+      Nat.sub_zero]
 
 end Field
 

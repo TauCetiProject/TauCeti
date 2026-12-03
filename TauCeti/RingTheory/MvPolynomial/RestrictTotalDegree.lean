@@ -40,6 +40,8 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
 * `MvPolynomial.restrictTotalDegree_mono`: the submodules increase with the degree bound.
 * `MvPolynomial.monomial_mem_restrictTotalDegree`: a monomial of degree at most `m` has total
   degree at most `m`.
+* `MvPolynomial.isHomogeneous_two_of_mem_restrictTotalDegree`: a polynomial of total degree at
+  most two without constant and linear terms is a quadratic form.
 * `MvPolynomial.restrictTotalDegree_eq_span`: the monomials of degree at most `m` span the
   polynomials of total degree at most `m`.
 * `MvPolynomial.basisRestrictTotalDegree`: the monomial basis of the polynomials of total degree
@@ -100,6 +102,22 @@ theorem coeff_eq_zero_of_mem_restrictTotalDegree {d : ℕ} {p : MvPolynomial σ 
   apply coeff_eq_zero_of_totalDegree_lt
   rw [← Finsupp.degree_apply]
   exact ((mem_restrictTotalDegree σ d p).mp hp).trans_lt ha
+
+/-- A polynomial of total degree at most two without constant and linear terms is a quadratic
+form. -/
+theorem isHomogeneous_two_of_mem_restrictTotalDegree {p : MvPolynomial σ R}
+    (hp : p ∈ restrictTotalDegree σ R 2) (h0 : p.coeff 0 = 0)
+    (h1 : ∀ a, p.coeff (Finsupp.single a 1) = 0) : p.IsHomogeneous 2 := by
+  intro s hs
+  rw [Pi.one_def, ← Finsupp.degree_eq_weight_one]
+  have hle : s.degree ≤ 2 := by
+    by_contra h
+    exact hs (coeff_eq_zero_of_mem_restrictTotalDegree hp (not_le.1 h))
+  have h0' : s.degree ≠ 0 := fun h ↦ hs (by rwa [(Finsupp.degree_eq_zero_iff s).1 h])
+  have h1' : s.degree ≠ 1 := fun h ↦ by
+    obtain ⟨a, rfl⟩ := Finsupp.degree_eq_one_iff.1 h
+    exact hs (h1 a)
+  omega
 
 /-- A monomial whose exponent has degree at most `m` has total degree at most `m`. -/
 theorem monomial_mem_restrictTotalDegree {s : σ →₀ ℕ} {m : ℕ} (h : s.degree ≤ m) (r : R) :

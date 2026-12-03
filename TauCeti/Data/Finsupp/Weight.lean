@@ -88,9 +88,8 @@ at `h` of the pushforward `Finsupp.mapDomain b`.
   vectors of degree `n` form a fintype, enumerated by `Finset.finsuppAntidiag`.
 * `Finsupp.ncard_setOf_degree_eq`: in `d` variables there are `d.multichoose n` exponent vectors
   of degree `n`.
-* `Finsupp.degree_subtypeDomain`, `Finsupp.ncard_setOf_support_subset_degree_eq`: restricting to
-  a set `T` containing the support preserves the degree, so there are `T.ncard.multichoose n`
-  exponent vectors of degree `n` supported in a finite `T`.
+* `Finsupp.ncard_setOf_support_subset_degree_eq`: there are `T.ncard.multichoose n` exponent
+  vectors of degree `n` supported in a finite set `T`.
 * `Finsupp.degree_eq_one_iff`: the exponent vectors of degree one are the single variables.
 * `Finsupp.card_degree_le_eq_choose`: there are `(m + d choose d)` exponent vectors of degree at
   most `m` in `d` variables.
@@ -407,28 +406,18 @@ theorem ncard_setOf_degree_eq {σ : Type*} [Fintype σ] (n : ℕ) :
     simp [Finset.mem_finsuppAntidiag, degree_eq_sum]
   rw [h, Set.ncard_coe_finset, Finset.card_finsuppAntidiag_nat_eq_multichoose, Finset.card_univ]
 
-/-- Restricting a finitely supported function to a predicate satisfied on its support preserves
-its degree. -/
-theorem degree_subtypeDomain {σ M : Type*} [AddCommMonoid M] {p : σ → Prop} {f : σ →₀ M}
-    (h : ∀ x ∈ f.support, p x) : (f.subtypeDomain p).degree = f.degree :=
-  sum_subtypeDomain_index (h := fun _ e ↦ e) h
-
-/-- The exponent vectors of degree `n` supported in a finite set `T` of variables are the
-exponent vectors of degree `n` in the variables of `T`, so there are `T.ncard.multichoose n` of
-them. -/
+/-- There are `T.ncard.multichoose n` exponent vectors of degree `n` supported in a finite set `T`
+of variables. -/
 theorem ncard_setOf_support_subset_degree_eq {σ : Type*} (T : Set σ) [Finite T] (n : ℕ) :
     {s : σ →₀ ℕ | ↑s.support ⊆ T ∧ s.degree = n}.ncard = T.ncard.multichoose n := by
-  have := Fintype.ofFinite T
-  let e : {s : σ →₀ ℕ // ↑s.support ⊆ T ∧ s.degree = n} ≃ {g : T →₀ ℕ // g.degree = n} :=
-    (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans <|
-      Equiv.subtypeEquiv (restrictSupportEquiv T ℕ) fun s ↦ by
-        rw [restrictSupportEquiv_apply, degree_subtypeDomain fun _ hx ↦ s.property hx]
-  calc {s : σ →₀ ℕ | ↑s.support ⊆ T ∧ s.degree = n}.ncard
-      = {g : T →₀ ℕ | g.degree = n}.ncard :=
-        (Nat.card_coe_set_eq _).symm.trans
-          ((Nat.card_congr e).trans (Nat.card_coe_set_eq {g : T →₀ ℕ | g.degree = n}))
-    _ = T.ncard.multichoose n := by
-      rw [ncard_setOf_degree_eq, Fintype.card_eq_nat_card, Nat.card_coe_set_eq]
+  classical
+  have h : {s : σ →₀ ℕ | ↑s.support ⊆ T ∧ s.degree = n} =
+      (T.toFinite.toFinset.finsuppAntidiag n : Set (σ →₀ ℕ)) := by
+    ext s
+    simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_finsuppAntidiag', degree_apply,
+      Finsupp.sum, ← Finset.coe_subset, Set.Finite.coe_toFinset, and_comm]
+  rw [h, Set.ncard_coe_finset, Finset.card_finsuppAntidiag_nat_eq_multichoose,
+    Set.ncard_eq_toFinset_card T T.toFinite]
 
 /-- An exponent vector has degree one exactly when it is a single variable. -/
 theorem degree_eq_one_iff {σ : Type*} {s : σ →₀ ℕ} : s.degree = 1 ↔ ∃ a, s = single a 1 := by
