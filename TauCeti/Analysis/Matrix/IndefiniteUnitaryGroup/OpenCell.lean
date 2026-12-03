@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.LinearAlgebra.Matrix.LDU
-import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -239,33 +238,11 @@ theorem isBoundedInCell_iff {P : ℝ} {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 
 matrix norm to the power `ϱ`, divided by the square root of the normalized discriminant. -/
 theorem norm_inv_le_of_gramDisc_pos (Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜)
     (hZ : 0 < gramDisc 1 Z) : ‖Z⁻¹‖ ≤ ‖Z‖ ^ ϱ / √(gramDisc 1 Z) := by
-  have hunit := (mem_besselOpenCell_iff.1 (mem_besselOpenCell_iff_gramDisc_pos.2 hZ)).1
-  have hdet := (isUnit_iff_isUnit_det Z).1 hunit
-  have hsqrt := Real.sqrt_pos.2 hZ
   have hdetBound : √(gramDisc 1 Z) ≤ ‖Z.det‖ := by
     rw [Real.sqrt_le_left (norm_nonneg _), gramDisc_def]
     exact sub_le_self _ (by positivity)
-  have hpow : 0 < ‖Z‖ ^ ϱ := by
-    have hnorm : 0 < ‖Z‖ := norm_pos_iff.mpr fun h ↦ hdet.ne_zero (by simp [h])
-    positivity
-  have hstretch : √(gramDisc 1 Z) / ‖Z‖ ^ ϱ ≤ Z.toEuclideanLin.minimalStretch := by
-    simpa only [LinearMap.minimalStretch_def, finrank_euclideanSpace, Fintype.card_fin,
-      Nat.add_sub_cancel] using Z.div_le_singularValues_card_sub_one_of_le_norm_det
-        (by simp) hdetBound (R := ‖Z‖ ^ ϱ) (by simp)
-  rw [← l2_opNorm_toEuclideanCLM]
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
-  let e := toEuclideanCLM (n := Fin (ϱ + 1)) (𝕜 := 𝕜)
-  have happly : e Z (e Z⁻¹ x) = x := by
-    change (e Z * e Z⁻¹) x = x
-    rw [← map_mul, Z.mul_nonsing_inv hdet, map_one]
-    rfl
-  have h := Z.toEuclideanLin.minimalStretch_mul_norm_le_norm_apply (e Z⁻¹ x)
-  change _ ≤ ‖e Z (e Z⁻¹ x)‖ at h
-  rw [happly] at h
-  change ‖e Z⁻¹ x‖ ≤ ‖Z‖ ^ ϱ / √(gramDisc 1 Z) * ‖x‖
-  rw [← inv_div (√(gramDisc 1 Z)) (‖Z‖ ^ ϱ), ← div_eq_inv_mul,
-    le_div_iff₀ (div_pos hsqrt hpow), mul_comm]
-  exact (mul_le_mul_of_nonneg_right hstretch (norm_nonneg _)).trans h
+  simpa only [Fintype.card_fin, Nat.add_sub_cancel] using
+    Z.l2_opNorm_inv_le_of_le_norm_det (Real.sqrt_pos.2 hZ) hdetBound
 
 /-- The discriminant is Lipschitz on the zero-centered closed Euclidean operator-norm ball of
 radius `R`. Its constant is the sum of the full determinant and weighted corner constants. -/
