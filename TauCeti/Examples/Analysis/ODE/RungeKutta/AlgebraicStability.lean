@@ -50,9 +50,8 @@ theorem implicitEuler_isAlgebraicallyStable : implicitEuler.IsAlgebraicallyStabl
   refine isAlgebraicallyStable_iff_dotProduct_mulVec_nonneg.mpr ⟨fun i ↦ ?_, fun ξ ↦ ?_⟩
   · fin_cases i
     norm_num [implicitEuler]
-  · simp only [implicitEuler_algStabMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_one,
-      Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_fin_one, Matrix.empty_val', one_mul]
-    exact mul_self_nonneg _
+  · rw [implicitEuler_algStabMatrix]
+    simpa [Matrix.mulVec, dotProduct] using mul_self_nonneg (ξ 0)
 
 /-- The implicit midpoint tableau `A = (1/2)`, `b = (1)`, `c = (1/2)`. -/
 noncomputable def implicitMidpoint : ButcherTableau 1 := ⟨!![1 / 2], ![1], ![1 / 2]⟩
@@ -89,9 +88,8 @@ theorem radauIIA_algStabMatrix :
 theorem radauIIA_isAlgebraicallyStable : radauIIA.IsAlgebraicallyStable := by
   refine isAlgebraicallyStable_iff_dotProduct_mulVec_nonneg.mpr ⟨fun i ↦ ?_, fun ξ ↦ ?_⟩
   · fin_cases i <;> norm_num [radauIIA]
-  · simp only [radauIIA_algStabMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
-      Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.empty_val', Matrix.cons_val_fin_one]
+  · rw [radauIIA_algStabMatrix]
+    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
     nlinarith [sq_nonneg (ξ 0 - ξ 1)]
 
 /-! ### The trapezoidal rule -/

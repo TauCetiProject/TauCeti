@@ -38,6 +38,14 @@ namespace Matrix
 
 variable {n F : Type*} [Fintype n] [SeminormedAddCommGroup F] [InnerProductSpace ℝ F]
 
+/-- Transposing a real matrix does not change its form on a family of vectors of a real inner
+product space: `∑ i, ∑ j, Nᵀ i j * ⟪u i, u j⟫_ℝ = ∑ i, ∑ j, N i j * ⟪u i, u j⟫_ℝ`, by symmetry of
+the inner product. -/
+theorem sum_sum_transpose_mul_real_inner (N : Matrix n n ℝ) (u : n → F) :
+    ∑ i, ∑ j, Nᵀ i j * ⟪u i, u j⟫_ℝ = ∑ i, ∑ j, N i j * ⟪u i, u j⟫_ℝ := by
+  rw [Finset.sum_comm]
+  simp_rw [transpose_apply, real_inner_comm (u _) (u _)]
+
 /-- A real matrix whose quadratic form is nonnegative on real vectors gives a nonnegative form on
 every family of vectors of a real inner product space: `0 ≤ ∑ i, ∑ j, N i j * ⟪u i, u j⟫_ℝ`.
 The matrix need not be symmetric. -/
@@ -53,10 +61,7 @@ theorem sum_mul_real_inner_nonneg {N : Matrix n n ℝ} (hN : ∀ ξ : n → ℝ,
       linarith [hN ξ]
   have h := (hS.hadamard (posSemidef_gram ℝ u)).dotProduct_mulVec_nonneg 1
   simp only [star_trivial, dotProduct, mulVec, hadamard_apply, gram_apply, Matrix.add_apply,
-    Matrix.transpose_apply, Pi.one_apply, one_mul, mul_one, add_mul, Finset.sum_add_distrib] at h
-  have hswap : ∑ i, ∑ j, N j i * ⟪u i, u j⟫_ℝ = ∑ i, ∑ j, N i j * ⟪u i, u j⟫_ℝ := by
-    rw [Finset.sum_comm]
-    simp_rw [real_inner_comm (u _) (u _)]
-  linarith
+    Pi.one_apply, one_mul, mul_one, add_mul, Finset.sum_add_distrib] at h
+  linarith [sum_sum_transpose_mul_real_inner N u]
 
 end Matrix

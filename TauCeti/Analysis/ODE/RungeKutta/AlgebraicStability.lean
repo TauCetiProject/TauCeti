@@ -80,6 +80,13 @@ variable {s : ℕ} (T : ButcherTableau s)
 noncomputable def algStabMatrix : Matrix (Fin s) (Fin s) ℝ :=
   Matrix.diagonal T.b * T.A + T.Aᵀ * Matrix.diagonal T.b - Matrix.vecMulVec T.b T.b
 
+/-- The algebraic stability matrix `B A + Aᵀ B - b bᵀ`, where `B = diag b`, as a matrix
+identity. -/
+theorem algStabMatrix_def :
+    T.algStabMatrix =
+      Matrix.diagonal T.b * T.A + T.Aᵀ * Matrix.diagonal T.b - Matrix.vecMulVec T.b T.b :=
+  (rfl)
+
 /-- The entries `b i * A i j + b j * A j i - b i * b j` of the algebraic stability matrix. -/
 @[simp]
 theorem algStabMatrix_apply (i j : Fin s) :
@@ -115,7 +122,7 @@ theorem isAlgebraicallyStable_iff_dotProduct_mulVec_nonneg :
     T.isHermitian_algStabMatrix, true_and, star_trivial]
 
 /-- The weights of an algebraically stable tableau are nonnegative. -/
-theorem IsAlgebraicallyStable.nonneg (hT : T.IsAlgebraicallyStable) (i : Fin s) : 0 ≤ T.b i :=
+theorem IsAlgebraicallyStable.b_nonneg (hT : T.IsAlgebraicallyStable) (i : Fin s) : 0 ≤ T.b i :=
   hT.1 i
 
 /-- The algebraic stability matrix of an algebraically stable tableau is positive semidefinite. -/
@@ -155,9 +162,8 @@ theorem norm_add_smul_sum_sq_eq (h : ℝ) (Δy : F) (Δk : Fin s → F) :
     -- The term `b j * A j i * ⟪Δk i, Δk j⟫` is the term `b i * A i j * ⟪Δk i, Δk j⟫` with `i`
     -- and `j` exchanged, by symmetry of the inner product.
     have hswap : ∑ i, ∑ j, T.b j * T.A j i * ⟪Δk i, Δk j⟫_ℝ =
-        ∑ i, ∑ j, T.b i * T.A i j * ⟪Δk i, Δk j⟫_ℝ := by
-      rw [sum_comm]
-      simp_rw [real_inner_comm (Δk _) (Δk _)]
+        ∑ i, ∑ j, T.b i * T.A i j * ⟪Δk i, Δk j⟫_ℝ :=
+      Matrix.sum_sum_transpose_mul_real_inner (.of fun i j ↦ T.b i * T.A i j) Δk
     simp only [algStabMatrix_apply, add_mul, sub_mul, sum_add_distrib, sum_sub_distrib] at hswap ⊢
     linear_combination hswap
   rw [norm_add_sq_real, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, real_inner_smul_right,
@@ -187,7 +193,7 @@ theorem norm_sub_le_of_isAlgebraicallyStable (hT : T.IsAlgebraicallyStable) {f :
     exact hf _ _ _
   have hdiss : h * ∑ i, T.b i * ⟪k i - k' i, (y - y') + h • ∑ j, T.A i j • (k j - k' j)⟫_ℝ ≤ 0 :=
     mul_nonpos_of_nonneg_of_nonpos hh
-      (sum_nonpos fun i _ ↦ mul_nonpos_of_nonneg_of_nonpos (hT.nonneg i) (hstage i))
+      (sum_nonpos fun i _ ↦ mul_nonpos_of_nonneg_of_nonpos (hT.b_nonneg i) (hstage i))
   have hgram : 0 ≤ ∑ i, ∑ j, T.algStabMatrix i j * ⟪k i - k' i, k j - k' j⟫_ℝ :=
     Matrix.sum_mul_real_inner_nonneg
       (fun ξ ↦ by simpa using hT.posSemidef.dotProduct_mulVec_nonneg ξ) _
