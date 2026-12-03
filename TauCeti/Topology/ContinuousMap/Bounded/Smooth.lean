@@ -20,7 +20,8 @@ diffusion generators in supremum norm, where compactly supported functions need 
 The smooth compactly supported functions form a smaller subspace,
 `BoundedContinuousFunction.smoothCompactlySupportedSubmodule`, contained in the former
 (`smoothCompactlySupportedSubmodule_le_smoothBoundedDerivativesSubmodule`, in the
-`BoundedContinuousFunction` namespace). On a noncompact space it is not dense
+`BoundedContinuousFunction` namespace). On a noncompact space, and for nontrivial `F`, it is not
+dense
 (`BoundedContinuousFunction.not_dense_smoothCompactlySupportedSubmodule`), since its elements
 vanish at infinity while the nonzero constants do not.
 -/
@@ -82,6 +83,7 @@ functions** on a noncompact space, when `F` has a nonzero vector: their uniform 
 infinity, while the nonzero constants do not. -/
 theorem not_dense_smoothCompactlySupportedSubmodule [NoncompactSpace E] [Nontrivial F] :
     ¬ Dense (smoothCompactlySupportedSubmodule 𝕜 E F : Set (uniformContinuousSubmodule 𝕜 E F)) :=
-  not_dense_of_forall_tendsto_cocompact fun _ hf => hf.2.is_zero_at_infty
+  not_dense_of_forall_tendsto_cocompact fun _ hf =>
+    ((mem_smoothCompactlySupportedSubmodule 𝕜 E F _).1 hf).2.is_zero_at_infty
 
 end BoundedContinuousFunction
