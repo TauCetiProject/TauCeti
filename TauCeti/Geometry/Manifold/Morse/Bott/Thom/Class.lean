@@ -643,9 +643,10 @@ theorem
 /-- **Oriented negative normal bundles have Thom classes over every commutative ring.** Let the
 family `i j : S j → M` exhibit `f` as a Morse–Bott function, the piece `S j` having index `r j`,
 let `g j` be smooth fibre metrics on the normal bundles of the pieces, and suppose that the negative
-normal bundle of every piece relative to `g j` is oriented. Then for every commutative ring `K` the
-negative normal bundle of each piece, relative to `g j`, has rank `r j` and a Thom class with
-coefficients in `K`: this is the hypothesis on the pieces in
+normal bundle of every piece relative to `g j` is oriented. Then for every commutative ring `K`
+each piece has a smooth fibre metric on its normal bundle relative to which its negative normal
+bundle has rank `r j` and a Thom class with coefficients in `K`: this is the hypothesis on the
+pieces in
 `TauCeti.IsMorseBottFamily.nonempty_singularHomology_sublevelPair_iso_sigma_of_isThomClass`. -/
 theorem IsMorseBottFamily.exists_isThomClass_of_orientation (h : IsMorseBottFamily i f)
     (K : Type u) [CommRing K] (hdim : ∀ j, finrank ℝ (P j) = finrank ℝ E - finrank ℝ (E' j))

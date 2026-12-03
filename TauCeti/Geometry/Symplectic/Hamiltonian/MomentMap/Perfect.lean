@@ -82,7 +82,7 @@ manifold modelled on a finite-dimensional space:
 * hence Bott's attachment across a critical level holds with coefficients in every commutative
   ring `K`, for instance `ℤ`: if `c` is the only critical value of `μ^ξ` in `[a, b]`, `a < c < b`
   and the band `(μ^ξ)⁻¹[a, b]` is compact, then `Hₙ({μ^ξ ≤ b}, {μ^ξ ≤ a}; K)` is the direct sum of
-  the groups `H_{n - λ_a}(S a; K)` over the pieces on the level `c` of index `λ_a ≤ n`
+  the groups `H_{n - λ_j}(S j; K)` over the pieces `S j` on the level `c` of index `λ_j ≤ n`
   (`TauCeti.SmoothTwoForm.IsMomentMap.nonempty_singularHomology_sublevelPair_iso_sigma`), with no
   orientability hypothesis on the critical submanifolds;
 * consequently, if every piece has vanishing odd Betti numbers over a field `K`, such as `ℚ` or
