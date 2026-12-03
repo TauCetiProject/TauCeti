@@ -56,6 +56,9 @@ unchanged, since the escaping branch is eventually dominated by the convergent o
   sublevel sets `{x | f j x < g j x}` of continuous functions lies in the union of the level sets
   `{x | f j x = g j x}`. This is the finite-intersection form of Mathlib's
   `frontier_lt_subset_eq`.
+* `TauCeti.isOpen_lt_add_const`, `TauCeti.isClosed_le_add_const`: in a linearly ordered additive
+  group with an order-closed topology, `{p | p.1 < p.2 + d}` is open and `{p | p.1 ≤ p.2 + d}` is
+  closed, without continuity of translation.
 -/
 
 public section
@@ -241,5 +244,35 @@ theorem frontier_iInter_lt_subset_iUnion_eq {X α ι : Type*} [TopologicalSpace 
   push Not at hn
   obtain ⟨j, hj⟩ := hn
   exact Set.mem_iUnion.2 ⟨j, (hle j).antisymm hj⟩
+
+section OrderedAddGroup
+
+variable {α : Type*} [AddGroup α] [LinearOrder α] [AddRightStrictMono α] [TopologicalSpace α]
+  [OrderClosedTopology α]
+
+/-- In a linearly ordered additive group with an order-closed topology, `a < b + d` is an open
+condition on `(a, b)`. Translation by `d` need not be continuous, so this is not a case of
+Mathlib's `isOpen_lt`. -/
+theorem isOpen_lt_add_const (d : α) : IsOpen {p : α × α | p.1 < p.2 + d} := by
+  refine isOpen_iff_mem_nhds.2 fun p hp ↦ ?_
+  by_cases hm : ∃ m, p.1 < m ∧ m < p.2 + d
+  · obtain ⟨m, hm₁, hm₂⟩ := hm
+    filter_upwards [prod_mem_nhds (Iio_mem_nhds hm₁) (Ioi_mem_nhds (sub_lt_iff_lt_add.2 hm₂))]
+      with q ⟨hq₁, hq₂⟩
+    exact lt_trans hq₁ (sub_lt_iff_lt_add.1 hq₂)
+  · filter_upwards [prod_mem_nhds (Iio_mem_nhds hp) (Ioi_mem_nhds (sub_lt_iff_lt_add.2 hp))]
+      with q ⟨hq₁, hq₂⟩
+    exact (not_lt.1 fun h ↦ hm ⟨q.1, h, hq₁⟩).trans_lt (sub_lt_iff_lt_add.1 hq₂)
+
+/-- In a linearly ordered additive group with an order-closed topology, `a ≤ b + d` is a closed
+condition on `(a, b)`, even when translation by `d` is not continuous. -/
+theorem isClosed_le_add_const (d : α) : IsClosed {p : α × α | p.1 ≤ p.2 + d} := by
+  have hcompl : {p : α × α | p.1 ≤ p.2 + d}ᶜ = Prod.swap ⁻¹' {p | p.1 < p.2 + -d} := by
+    ext p
+    exact not_le.trans lt_add_neg_iff_add_lt.symm
+  rw [← isOpen_compl_iff, hcompl]
+  exact (isOpen_lt_add_const (-d)).preimage continuous_swap
+
+end OrderedAddGroup
 
 end TauCeti
