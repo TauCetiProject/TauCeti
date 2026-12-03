@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.Assoc
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.CoCartesianFibration
-import TauCeti.CategoryTheory.CategoryOfOperators.Nerve.Projection
+import TauCeti.AlgebraicTopology.Quasicategory.SegalRestriction
 
 /-!
 # Monoidal quasicategories
@@ -54,42 +54,6 @@ universe u
 
 open CategoryTheory Limits Simplicial TauCeti
 
-namespace TauCeti.Assoc
-
-/-- The edge of `N(Assoc^⊗)` given by a morphism over an inert map is coCartesian. -/
-lemma isCoCartesian_edgeMk_of_isInert {a b : Assoc.{u}} (φ : a ⟶ b) (hφ : φ.base.IsInert) :
-    (nerve.edgeMk φ).IsCoCartesian (nerveMap toFinPointed.{u}) :=
-  have := isStronglyCocartesian_of_isInert φ hφ
-  nerve.isCoCartesian_edgeMk_of_isStronglyCocartesian toFinPointed φ.base φ
-
-/-- Every edge of `N(Assoc^⊗)` over an inert map of finite pointed sets is coCartesian. -/
-lemma isCoCartesian_of_inert {x y : (nerve Assoc.{u}) _⦋0⦌} (e : SSet.Edge x y)
-    (he : FinPointed.inert (e.map (nerveMap toFinPointed.{u})).edge.hom) :
-    e.IsCoCartesian (nerveMap toFinPointed.{u}) := by
-  obtain ⟨a, rfl⟩ := nerveEquiv.symm.surjective x
-  obtain ⟨b, rfl⟩ := nerveEquiv.symm.surjective y
-  obtain ⟨φ, rfl⟩ := nerve.edgeMk_surjective e
-  -- The map of `Fin_*` given by the image of the edge of `φ` is `φ.base` by definition.
-  exact isCoCartesian_edgeMk_of_isInert φ ((FinPointed.inert_iff _).1 he)
-
-/-- An edge of `N(Assoc^⊗)` starting at `⟨n⟩` and lying over the inert projection `ρ i` is the edge
-of `Assoc.ρ i`. -/
-private lemma edge_eq_of_map_edge {a : Assoc.{u}} {x : (nerve Assoc.{u}) _⦋0⦌} (i : Fin a.len)
-    (e : SSet.Edge (nerveEquiv.symm a) x)
-    (he : (e.map (nerveMap toFinPointed.{u})).edge =
-      (nerve.edgeMk (FinPointed.ρ (n := FinPointed.mk a.len) i)).edge) :
-    e.edge = (nerve.edgeMk (ρ i)).edge := by
-  obtain ⟨b, rfl⟩ := nerveEquiv.symm.surjective x
-  obtain ⟨φ, rfl⟩ := nerve.edgeMk_surjective e
-  have h := ComposableArrows.mk₁_eq_mk₁_iff.1 ((nerveMap_app_mk₁ toFinPointed φ).symm.trans he)
-  obtain rfl : b = mk 1 := Assoc.ext (congrArg (fun f ↦ f.right.len) h)
-  have hφ : φ.base = FinPointed.ρ i := (Arrow.mk_inj _ _).1 h
-  obtain rfl : φ = ρ i := Hom.ext_of_isInert (hφ.trans (ρ_base i).symm)
-    (by rw [hφ]; exact FinPointed.isInert_ρ (n := FinPointed.mk a.len) i)
-  rfl
-
-end TauCeti.Assoc
-
 namespace SSet
 
 variable {X X' Y : SSet.{u}}
@@ -118,15 +82,21 @@ theorem monoidalQuasicategory_iff (p : X ⟶ nerve Assoc.{u}) [CoCartesianFibrat
   · obtain ⟨a, rfl⟩ := nerveEquiv.symm.surjective y
     obtain rfl : FinPointed.mk a.len = n := nerveEquiv.symm.injective
       ((nerveMap_app_nerveEquiv_symm _ _).symm.trans L.app_eq)
-    exact (h a).of_edge_eq fun i ↦ (Assoc.edge_eq_of_map_edge i (L.edge i) (L.map_edge i)).symm
+    exact (h a).of_edge_eq fun i ↦
+      (Assoc.edge_eq_edgeMk_ρ_of_map_edge i (L.edge i) (L.map_edge i)).symm
 
 /-- **The underlying monoidal quasicategory of a symmetric monoidal quasicategory**: the base change
 of a symmetric monoidal quasicategory along the forgetful map `N(Assoc^⊗) ⟶ N(Fin_*)` is a monoidal
 quasicategory. -/
 theorem SymmetricMonoidal.monoidalQuasicategory_of_isPullback {p : X ⟶ nerve FinPointed.{u}}
     [SymmetricMonoidal p] {t : X' ⟶ X} {p' : X' ⟶ nerve Assoc.{u}}
-    (sq : IsPullback t p' p (nerveMap Assoc.toFinPointed.{u})) : MonoidalQuasicategory p' :=
-  SymmetricMonoidal.operadicCoCartesianFibration_of_isPullback sq
+    (sq : IsPullback t p' p (nerveMap Assoc.toFinPointed.{u})) : MonoidalQuasicategory p' := by
+  have := CoCartesianFibration.of_isPullback sq
+  refine (monoidalQuasicategory_iff p').2 fun a ↦ ?_
+  obtain ⟨T, hT⟩ := (isSegal_iff p).1 SymmetricMonoidal.isSegal (FinPointed.mk a.len)
+  refine (isSegalAlong_iff _ _).2 ⟨fun i ↦
+    ((T i).ofEdgeEq (Assoc.edgeMk_ρ_map_toFinPointed a i).symm).baseChange sq, ?_⟩
+  exact (Assoc.isCategoricalEquivalence_piFunctor_baseChange_iff a sq T).2 hT
 
 namespace MonoidalQuasicategory
 
