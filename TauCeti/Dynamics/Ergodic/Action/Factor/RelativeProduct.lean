@@ -31,6 +31,8 @@ action (`TauCeti.IsFactorMapSMul.map_smul_relativeIndependentJoining`), so it is
 Over a one-point factor the relative product of probability measures is the ordinary product
 (`TauCeti.relativeIndependentJoining_const`), and over the identity factor the relative
 self-product is the diagonal coupling `μ.diagonalCoupling` (`TauCeti.relativeSelfJoining_id`).
+If `π` and `q` carry `μ` and `ν` to `ρ`, the map `π × q` carries the relative product to the
+diagonal coupling `ρ.diagonalCoupling` (`TauCeti.map_prodMap_relativeIndependentJoining`).
 
 ## Main definitions
 
@@ -180,6 +182,22 @@ theorem relativeSelfJoining_id : relativeSelfJoining (id : X → X) μ = μ.diag
     Measure.deterministic_comp_eq_map, (Measure.measurePreserving_diagonal μ).map_eq]
   filter_upwards [factorDisintegration_id_ae_eq (μ := μ)] with x hx
   rw [Kernel.prod_apply, hx, Kernel.id_apply, Measure.dirac_prod_dirac, Kernel.deterministic_apply]
+
+/-- **The factors carry the relative product to the diagonal.** If `π` and `q` carry `μ` and `ν`
+to the same measure `ρ`, then `π × q` carries the relatively independent product of `μ` and `ν` to
+the diagonal coupling `ρ.diagonalCoupling`. -/
+theorem map_prodMap_relativeIndependentJoining [MeasurableEq Z] (hπ : MeasurePreserving π μ ρ)
+    (hq : MeasurePreserving q ν ρ) :
+    (relativeIndependentJoining π q μ ν).map (Prod.map π q) = ρ.diagonalCoupling := by
+  -- Almost everywhere, `π × q` factors through the first coordinate and the diagonal.
+  have hdiag : Prod.map π q =ᵐ[relativeIndependentJoining π q μ ν]
+      (fun z ↦ (z, z)) ∘ π ∘ Prod.fst := by
+    filter_upwards [ae_relativeIndependentJoining hπ hq] with p hp
+    exact Prod.ext rfl hp.symm
+  rw [Measure.map_congr hdiag, ← Measure.map_map (Measure.measurePreserving_diagonal ρ).measurable
+    (hπ.measurable.comp measurable_fst), ← Measure.map_map hπ.measurable measurable_fst,
+    ← Measure.fst, (isCoupling_relativeIndependentJoining hπ hq).fst_eq, hπ.map_eq,
+    (Measure.measurePreserving_diagonal ρ).map_eq]
 
 section Action
 
