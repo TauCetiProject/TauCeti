@@ -31,12 +31,6 @@ def IsTwoGraph (Δ : Set (Finset V)) : Prop :=
   (∀ t ∈ Δ, t.card = 3) ∧
     ∀ s : Finset V, s.card = 4 → Even {t | t ⊆ s ∧ t ∈ Δ}.ncard
 
-/-- A set of triples is a two-graph exactly when it has even intersection with every four-set. -/
-@[simp]
-theorem isTwoGraph_iff {Δ : Set (Finset V)} :
-    IsTwoGraph Δ ↔ (∀ t ∈ Δ, t.card = 3) ∧
-      ∀ s : Finset V, s.card = 4 → Even {t | t ⊆ s ∧ t ∈ Δ}.ncard := Iff.rfl
-
 end TauCeti
 
 namespace SimpleGraph
