@@ -72,7 +72,7 @@ noncomputable def monotoneBoolEquivUpperSet (α : Type*) [Preorder α] :
     x ∈ monotoneBoolEquivUpperSet α f ↔ f.val x = true := Iff.rfl
 
 /-- The characteristic function of an upper set is true exactly on that upper set. -/
-@[simp] theorem monotoneBoolEquivUpperSet_symm_apply {α : Type*} [Preorder α]
+@[simp] theorem monotoneBoolEquivUpperSet_symm_apply_eq_true {α : Type*} [Preorder α]
     (s : UpperSet α) (x : α) :
     ((monotoneBoolEquivUpperSet α).symm s).val x = true ↔ x ∈ s := by
   classical

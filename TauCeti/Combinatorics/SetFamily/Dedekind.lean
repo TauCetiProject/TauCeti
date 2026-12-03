@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.UpperLower
+public import TauCeti.Order.Antichain
 public import Mathlib.Data.Fintype.Sets
 public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.SetTheory.Cardinal.Finite
@@ -63,7 +64,7 @@ noncomputable def dedekindAntichainEquiv (n : ℕ) :
   simp [dedekindAntichainEquiv]
 
 /-- The function associated to an antichain is true exactly above that antichain. -/
-@[simp] theorem dedekindAntichainEquiv_symm_apply (n : ℕ)
+@[simp] theorem dedekindAntichainEquiv_symm_apply_eq_true (n : ℕ)
     (A : {A : Finset (Finset (Fin n)) // IsAntichain (· ⊆ ·) (A : Set (Finset (Fin n)))})
     (s : Finset (Fin n)) :
     ((dedekindAntichainEquiv n).symm A).val s = true ↔ ∃ a ∈ A.val, a ⊆ s := by
@@ -83,7 +84,7 @@ theorem dedekind_eq_card_upperSet (n : ℕ) :
 
 /-- Every subfamily of a cardinality level gives a distinct monotone Boolean function.
 This proves the power-of-two lower bound at any level of the Boolean lattice. -/
-theorem two_pow_choose_le_dedekind (n k : ℕ) : 2 ^ n.choose k ≤ dedekind n := by
+theorem two_pow_choose_le_dedekind_of_level (n k : ℕ) : 2 ^ n.choose k ≤ dedekind n := by
   classical
   let L := (univ : Finset (Fin n)).powersetCard k
   let e : {A : Finset (Finset (Fin n)) // A ⊆ L} →
@@ -102,16 +103,9 @@ theorem two_pow_choose_le_dedekind (n k : ℕ) : 2 ^ n.choose k ≤ dedekind n :
   exact hc ▸ h
 
 /-- The lower bound in Hansel's inequality for Dedekind numbers. -/
-theorem two_pow_middle_choose_le_dedekind (n : ℕ) :
+theorem two_pow_choose_le_dedekind (n : ℕ) :
     2 ^ n.choose (n / 2) ≤ dedekind n :=
-  two_pow_choose_le_dedekind n (n / 2)
-
--- Use bounded quantifiers over the finset to compute antichain membership in the value proofs.
-/-- Decidability of the antichain condition for a finite family of subsets of `Fin n`. -/
-local instance decidableAntichainFinsetFin (n : ℕ) (A : Finset (Finset (Fin n))) :
-    Decidable (IsAntichain (· ⊆ ·) (A : Set (Finset (Fin n)))) :=
-  decidable_of_iff (∀ a ∈ A, ∀ b ∈ A, a ≠ b → ¬ a ⊆ b)
-    (by simp [IsAntichain, Set.Pairwise])
+  two_pow_choose_le_dedekind_of_level n (n / 2)
 
 /-- The Dedekind number on zero variables is `2`. -/
 @[simp] theorem dedekind_zero : dedekind 0 = 2 := by
