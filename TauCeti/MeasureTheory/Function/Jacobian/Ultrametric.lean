@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
-public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Ultrametric
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+public import TauCeti.MeasureTheory.Measure.ChangeOfVariables
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Ultra
 
 /-!
@@ -57,6 +56,8 @@ with no measurability assumption on `J` or `g`. These statements and their proof
 `MeasureTheory.integrableOn_image_iff_integrableOn_abs_det_fderiv_smul` and
 `MeasureTheory.integral_image_eq_integral_abs_det_fderiv_smul`
 (`Mathlib.MeasureTheory.Function.Jacobian`).
+The pushforward and integral proofs use the abstract density transport lemmas in
+`TauCeti.MeasureTheory.Measure.ChangeOfVariables`.
 
 ## Main results
 
@@ -337,27 +338,10 @@ theorem map_withDensity_eq_addHaar_of_isUltrametricDist {s : Set E} (hs : Measur
     (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) :
     ((μ.restrict s).withDensity J).map f = ν.restrict (f '' s) := by
   have hcont := continuousOn_of_hasStrictFDerivAt hf'
-  ext t ht
-  have hm := hcont.measurableSet_preimage_inter hs ht
-  have hf : AEMeasurable f ((μ.restrict s).withDensity J) :=
-    (hcont.aemeasurable hs).mono_ac (withDensity_absolutelyContinuous _ _)
-  rw [map_apply_of_aemeasurable hf ht, withDensity_apply' _ _, Measure.restrict_restrict' hs,
-    Measure.restrict_apply ht,
-    lintegral_eq_addHaar_image_of_isUltrametricDist μ ν hm (fun x hx ↦ hf' x hx.2)
-      (hinj.mono inter_subset_right) (fun x hx ↦ hJ x hx.2), image_preimage_inter]
-
-/-- The pushforward of `μ` with density `J` on `s`, under the restriction of `f` to `s`. -/
-private theorem map_domRestrict_comap_withDensity {s : Set E} (hs : MeasurableSet s)
-    (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x) (hinj : InjOn f s)
-    (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) :
-    (comap ((↑) : s → E) (μ.withDensity J)).map (s.domRestrict f) = ν.restrict (f '' s) := by
-  have h := map_withDensity_eq_addHaar_of_isUltrametricDist μ ν hs hf' hinj hJ
-  have hf : AEMeasurable f ((μ.restrict s).withDensity J) :=
-    ((continuousOn_of_hasStrictFDerivAt hf').aemeasurable hs).mono_ac
-      (withDensity_absolutelyContinuous _ _)
-  rw [← restrict_withDensity hs, ← map_comap_subtypeVal hs] at h hf
-  rw [← h, AEMeasurable.map_map_of_aemeasurable hf measurable_subtypeVal.aemeasurable,
-    domRestrict_eq]
+  exact Measure.map_withDensity_eq_restrict_image μ ν hs
+    (hcont.measurableEmbedding hs hinj).measurable fun t ht hts ↦
+      (lintegral_eq_addHaar_image_of_isUltrametricDist μ ν ht (fun x hx ↦ hf' x (hts hx))
+        (hinj.mono hts) (fun x hx ↦ hJ x (hts hx))).symm
 
 /-- **Change of variables for lower Lebesgue integrals over an ultrametric space.** Let `f` be
 injective on a measurable subset `s` of a proper ultrametric normed space `E`, with an invertible
@@ -369,12 +353,8 @@ theorem lintegral_image_eq_lintegral_mul_of_isUltrametricDist {s : Set E} (hs : 
     ∫⁻ y in f '' s, g y ∂ν = ∫⁻ x in s, J x * g (f x) ∂μ := by
   have hcont := continuousOn_of_hasStrictFDerivAt hf'
   obtain ⟨hJm, hJt⟩ := aemeasurable_scale_and_ae_scale_lt_top μ ν hs hf' hJ
-  rw [← map_domRestrict_comap_withDensity μ ν hs hf' hinj hJ,
-    (hcont.measurableEmbedding hs hinj).lintegral_map]
-  simp only [domRestrict_apply, ← Function.comp_apply (f := g)]
-  rw [← (MeasurableEmbedding.subtypeVal hs).lintegral_map, map_comap_subtypeVal hs,
-    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _ hJm _ hs hJt]
-  simp only [Pi.mul_apply, Function.comp_apply]
+  exact setLIntegral_image_eq_of_map_withDensity hs (hcont.measurableEmbedding hs hinj) hJm hJt
+    (map_withDensity_eq_addHaar_of_isUltrametricDist μ ν hs hf' hinj hJ) g
 
 /-- **Integrability in the change of variables over an ultrametric space.** Under the
 hypotheses of `MeasureTheory.lintegral_image_eq_lintegral_mul_of_isUltrametricDist`, a function
@@ -386,12 +366,8 @@ theorem integrableOn_image_iff_integrableOn_toReal_smul_of_isUltrametricDist {G 
     IntegrableOn g (f '' s) ν ↔ IntegrableOn (fun x ↦ (J x).toReal • g (f x)) s μ := by
   have hcont := continuousOn_of_hasStrictFDerivAt hf'
   obtain ⟨hJm, hJt⟩ := aemeasurable_scale_and_ae_scale_lt_top μ ν hs hf' hJ
-  rw [IntegrableOn, ← map_domRestrict_comap_withDensity μ ν hs hf' hinj hJ,
-    (hcont.measurableEmbedding hs hinj).integrable_map_iff, domRestrict_eq,
-    ← Function.comp_assoc, ← (MeasurableEmbedding.subtypeVal hs).integrable_map_iff,
-    map_comap_subtypeVal hs, restrict_withDensity hs,
-    integrable_withDensity_iff_integrable_smul₀' hJm hJt]
-  simp only [IntegrableOn, Function.comp_apply]
+  exact integrableOn_image_iff_of_map_withDensity hs (hcont.measurableEmbedding hs hinj) hJm hJt
+    (map_withDensity_eq_addHaar_of_isUltrametricDist μ ν hs hf' hinj hJ) g
 
 /-- **Change of variables for Bochner integrals over an ultrametric space.** Under the
 hypotheses of `MeasureTheory.lintegral_image_eq_lintegral_mul_of_isUltrametricDist`, for every
@@ -403,11 +379,8 @@ theorem integral_image_eq_integral_toReal_smul_of_isUltrametricDist {G : Type*}
     ∫ y in f '' s, g y ∂ν = ∫ x in s, (J x).toReal • g (f x) ∂μ := by
   have hcont := continuousOn_of_hasStrictFDerivAt hf'
   obtain ⟨hJm, hJt⟩ := aemeasurable_scale_and_ae_scale_lt_top μ ν hs hf' hJ
-  rw [← map_domRestrict_comap_withDensity μ ν hs hf' hinj hJ,
-    (hcont.measurableEmbedding hs hinj).integral_map]
-  simp only [domRestrict_apply, ← Function.comp_apply (f := g)]
-  rw [← (MeasurableEmbedding.subtypeVal hs).integral_map, map_comap_subtypeVal hs,
-    setIntegral_withDensity_eq_setIntegral_toReal_smul₀ hJm hJt _ hs]
+  exact setIntegral_image_eq_of_map_withDensity hs (hcont.measurableEmbedding hs hinj) hJm hJt
+    (map_withDensity_eq_addHaar_of_isUltrametricDist μ ν hs hf' hinj hJ) g
 
 end ChangeOfVariables
 
