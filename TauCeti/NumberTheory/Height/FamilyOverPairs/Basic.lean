@@ -120,6 +120,11 @@ original embedding to `star z`. -/
 noncomputable def integers (ι : PrimePadicIso) : Subring ℂ :=
   (Valued.v.comap ι.iso.toRingHom).integer
 
+/-- The local integers are a ring of integers for the valuation pulled back to `ℂ`. -/
+theorem integers_isIntegers (ι : PrimePadicIso) :
+    (Valued.v.comap ι.iso.toRingHom).Integers ι.integers :=
+  Valuation.integer.integers _
+
 /-- Integrality at a prime-adic embedding means that the image has norm at most one. -/
 @[simp]
 theorem mem_integers {ι : PrimePadicIso} {z : ℂ} : z ∈ ι.integers ↔ ‖ι.iso z‖ ≤ 1 := by
@@ -137,11 +142,8 @@ theorem mem_integers_conj {ι : PrimePadicIso} {z : ℂ} :
 @[simp]
 theorem isUnit_iff_norm_iso_eq_one {ι : PrimePadicIso} {z : ι.integers} :
     IsUnit z ↔ ‖ι.iso (z : ℂ)‖ = 1 := by
-  have h : (Valued.v.comap ι.iso.toRingHom).Integers ι.integers := by
-    unfold integers
-    exact Valuation.integer.integers _
-  rw [h.isUnit_iff_valuation_eq_one, Valuation.comap_apply, ← PadicAlgCl.valuation_coe,
-    NNReal.coe_eq_one]
+  rw [ι.integers_isIntegers.isUnit_iff_valuation_eq_one, Valuation.comap_apply,
+    ← PadicAlgCl.valuation_coe, NNReal.coe_eq_one]
   simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
     Algebra.algebraMap_ofSubsemiring_apply]
 
