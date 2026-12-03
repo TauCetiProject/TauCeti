@@ -107,22 +107,9 @@ theorem rTensor_add_lTensor_rTensor_congr
 
 end Congruence
 
-section Map
-
-variable {R A M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-
 -- Extension of scalars commuting with `Submodule.map` is now Mathlib's `Submodule.baseChange_map`;
 -- TauCeti keeps it a simp lemma, as its own copy was.
 attribute [simp] baseChange_map
-
-/-- Extension of scalars commutes with taking the range of a linear map. -/
-@[simp]
-theorem _root_.LinearMap.baseChange_range (f : M →ₗ[R] N) :
-    (LinearMap.range f).baseChange A = LinearMap.range (f.baseChange A) := by
-  rw [← map_top, baseChange_map, baseChange_top, map_top]
-
-end Map
 
 section ScalarMap
 
