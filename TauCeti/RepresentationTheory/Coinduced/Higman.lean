@@ -14,19 +14,19 @@ import Mathlib.GroupTheory.GroupAction.Quotient
 
 Given subgroups `Γ, K ≤ G`, a homomorphism `π : K →* Q`, an injective homomorphism `ψ : Δ →* Q`
 from a finite group `Δ`, and a natural number `c` divisible by the order of every Mackey
-stabilizer `Γ ∩ g K g⁻¹`, we construct an equivariant `ℕ`-valued orbit weight on `G ⧸ Γ` summing
-to `c` over `Δ` (`TauCeti.exists_orbitWeight_quotientGroup`). Pointwise scaling by this weight on
-a coinduced representation `Representation.coind φ ρ` produces an endomorphism `Ψ` that commutes
-with `ker π`, preserves every pointwise `ℕ`-stable lattice, and satisfies the Higman norm identity
-`∑ d : Δ, coind φ ρ (lift d)⁻¹ * Ψ * coind φ ρ (lift d) = c` for every section `lift : Δ → K` of
-`ψ` along `π` (`Representation.exists_higman_operator_coind`).
+stabilizer `Γ ∩ g K g⁻¹`, we construct an equivariant `ℕ`-valued weight on `G ⧸ Γ` summing
+to `c` over `Δ` (`TauCeti.exists_sum_eq_of_natCard_mackeySubgroup_dvd`). Pointwise scaling by this
+weight on a coinduced representation `Representation.coind φ ρ` produces an endomorphism `Ψ` that
+commutes with `ker π`, preserves every pointwise `ℕ`-stable lattice, and satisfies the Higman norm
+identity `∑ d : Δ, coind φ ρ (lift d)⁻¹ * Ψ * coind φ ρ (lift d) = c` for every section
+`lift : Δ → K` of `ψ` along `π` (`Representation.exists_higman_operator_coind`).
 
 ## Main results
 
 * `TauCeti.natCard_comap_map_stabilizer_dvd`: the preimage under an injective `ψ : Δ →* Q` of the
   `π`-image of the `K`-stabilizer of a coset `g Γ` has order dividing `|Γ ∩ g⁻¹ K g|`.
-* `TauCeti.exists_orbitWeight_quotientGroup`: existence of an equivariant `ℕ`-valued orbit weight
-  `u : G ⧸ Γ → Δ → ℕ` summing to `c` over `Δ`.
+* `TauCeti.exists_sum_eq_of_natCard_mackeySubgroup_dvd`: existence of an equivariant `ℕ`-valued
+  weight `u : G ⧸ Γ → Δ → ℕ` summing to `c` over `Δ`.
 * `Representation.exists_higman_operator_coind`: existence of a pointwise `ℕ`-scaling Higman
   endomorphism `Ψ` on `coindV φ ρ` commuting with `ker π` whose `Δ`-conjugates sum to `c`.
 
@@ -76,15 +76,17 @@ theorem natCard_comap_map_stabilizer_dvd {G Q Δ : Type*} [Group G] [Group Q] [G
 is a common multiple of the orders of all Mackey stabilizers `Γ ∩ g K g⁻¹`, then there is an
 `ℕ`-valued weight `u : G ⧸ Γ → Δ → ℕ` satisfying `u (y⁻¹ • q) 1 = u q d` whenever
 `π y = ψ d⁻¹` and `∑ d : Δ, u q d = c` for every `q : G ⧸ Γ`. -/
-theorem exists_orbitWeight_quotientGroup {G Q Δ : Type*} [Group G] [Group Q] [Group Δ]
+theorem exists_sum_eq_of_natCard_mackeySubgroup_dvd {G Q Δ : Type*} [Group G] [Group Q] [Group Δ]
     [Fintype Δ] {Γ K : Subgroup G} (π : K →* Q) {ψ : Δ →* Q} (hψ : Function.Injective ψ)
     {c : ℕ} (h_aut : ∀ g : G, Nat.card (mackeySubgroup g K Γ) ∣ c) :
     ∃ u : G ⧸ Γ → Δ → ℕ,
       (∀ (q : G ⧸ Γ) (y : K) (d : Δ), π y = ψ d⁻¹ → u (y⁻¹ • q) 1 = u q d) ∧
       ∀ q : G ⧸ Γ, ∑ d : Δ, u q d = c := by
   classical
-  have h_out : ∀ a : G ⧸ Γ, orbitRel (ψ.range.comap π) (G ⧸ Γ) ⟦a⟧.out a :=
-    Quotient.mk_out (s := orbitRel (ψ.range.comap π) (G ⧸ Γ))
+  have h_out : ∀ a : G ⧸ Γ, ∃ x : ψ.range.comap π,
+      x • a = Quotient.out (Quotient.mk (orbitRel (ψ.range.comap π) (G ⧸ Γ)) a) := fun a ↦
+    MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp
+      (Quotient.mk_out (s := orbitRel (ψ.range.comap π) (G ⧸ Γ)) a))
   choose x hx using h_out
   let A (q : G ⧸ Γ) : Subgroup Q := (stabilizer K ((x q).val • q)).map π
   refine ⟨fun q d ↦ if π (x q).val / ψ d ∈ A q then c / Nat.card ((A q).comap ψ) else 0,
@@ -92,12 +94,21 @@ theorem exists_orbitWeight_quotientGroup {G Q Δ : Type*} [Group G] [Group Q] [G
   · have h_point : (x (y⁻¹ • q)).val • y⁻¹ • q = (x q).val • q := by
       simp only [← Subgroup.smul_def, hx]
       have hy_mem : y ∈ ψ.range.comap π := ⟨d⁻¹, hy.symm⟩
-      exact congrArg Quotient.out
-        (Quotient.sound ⟨(⟨y, hy_mem⟩ : ψ.range.comap π)⁻¹, rfl⟩)
+      refine congrArg Quotient.out (Quotient.sound (MulAction.orbitRel_apply.mpr ?_))
+      exact MulAction.mem_orbit_iff.mpr
+        ⟨(⟨y, hy_mem⟩ : ψ.range.comap π)⁻¹, by simp [Subgroup.smul_def]⟩
+    have hA : A (y⁻¹ • q) = A q := by
+      simp only [A, h_point]
     have h_stab : (x (y⁻¹ • q)).val * y⁻¹ / (x q).val ∈ stabilizer K ((x q).val • q) := by
       simp [mul_smul, h_point, division_def]
     have h_mem : π ((x (y⁻¹ • q)).val * y⁻¹ / (x q).val) ∈ A q := mem_map_of_mem π h_stab
-    simp [hy, h_point, A, ← mul_mem_cancel_left (y := π (x q).val / ψ d) h_mem]
+    have h_eq : π ((x (y⁻¹ • q)).val * y⁻¹ / (x q).val) * (π (x q).val / ψ d) =
+        π (x (y⁻¹ • q)).val / ψ 1 := by
+      rw [map_div, map_mul, map_inv, hy, map_inv, map_one, div_one, inv_inv,
+        div_mul_div_cancel, mul_div_cancel_right]
+    have h_iff : π (x (y⁻¹ • q)).val / ψ 1 ∈ A (y⁻¹ • q) ↔ π (x q).val / ψ d ∈ A q := by
+      rw [hA, ← h_eq, mul_mem_cancel_left h_mem]
+    simp_rw [h_iff, hA]
   · obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective ((x q).val • q)
     have h_dvd : Nat.card ((A q).comap ψ) ∣ c := by
       simpa only [A, ← hg] using natCard_comap_map_stabilizer_dvd π hψ (h_aut g⁻¹)
@@ -107,8 +118,12 @@ theorem exists_orbitWeight_quotientGroup {G Q Δ : Type*} [Group G] [Group Q] [G
       simp [← hk]
     rw [← (Equiv.divLeft k).symm.sum_comp]
     simp_rw [h_cond]
-    simpa [Finset.sum_ite, Nat.card_eq_fintype_card, Fintype.card_subtype] using
-      Nat.mul_div_cancel' h_dvd
+    rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, smul_eq_mul]
+    have h_card : (Finset.univ.filter fun d : Δ ↦ d ∈ (A q).comap ψ).card =
+        Nat.card ((A q).comap ψ) := by
+      rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+    rw [h_card]
+    exact Nat.mul_div_cancel' h_dvd
 
 end TauCeti
 
@@ -133,13 +148,19 @@ theorem exists_higman_operator_coind {R H G Q Δ V : Type*} [Semiring R] [Group 
       (∀ k : K, k ∈ π.ker → Commute (coind φ ρ k.val) Ψ) ∧
       ∀ (lift : Δ → K), (∀ d : Δ, π (lift d) = ψ d) →
         ∑ d : Δ, coind φ ρ (lift d).val⁻¹ * Ψ * coind φ ρ (lift d).val = c := by
-  obtain ⟨u, h_shift, h_sum⟩ := exists_orbitWeight_quotientGroup π hψ h_aut
+  obtain ⟨u, h_shift, h_sum⟩ := exists_sum_eq_of_natCard_mackeySubgroup_dvd π hψ h_aut
   let w : G → ℕ := fun g ↦ u (QuotientGroup.mk g⁻¹) 1
   have hw_left (h : H) (g : G) : w (φ h * g) = w g := by
     have hq : (QuotientGroup.mk (φ h * g)⁻¹ : G ⧸ φ.range) = QuotientGroup.mk g⁻¹ := by
       rw [mul_inv_rev, QuotientGroup.eq]
       simp
     exact congrArg (fun q ↦ u q 1) hq
+  have hw_mul (g : G) (y : K) (d : Δ) (hy : π y = ψ d⁻¹) :
+      w (g * y.val) = u (QuotientGroup.mk g⁻¹) d := by
+    have hq : (QuotientGroup.mk (g * y.val)⁻¹ : G ⧸ φ.range) = y⁻¹ • QuotientGroup.mk g⁻¹ := by
+      rw [mul_inv_rev, Subgroup.smul_def, InvMemClass.coe_inv]
+      rfl
+    simpa only [w, hq] using h_shift (QuotientGroup.mk g⁻¹) y d hy
   let Ψ : Module.End R (coindV φ ρ) :=
     { toFun := fun f ↦
         ⟨fun g ↦ w g • f.val g, mem_coindV.mpr fun h g ↦ by
@@ -148,18 +169,15 @@ theorem exists_higman_operator_coind {R H G Q Δ V : Type*} [Semiring R] [Group 
       map_smul' := fun r f ↦ Subtype.ext (funext fun g ↦ smul_comm _ _ _) }
   refine ⟨w, Ψ, fun _ _ ↦ rfl, fun k hk ↦ ?_, fun lift hlift ↦ ?_⟩
   · ext f g
-    have hk_w : w (g * k.val) = w g := by
-      have h1 := h_shift (QuotientGroup.mk g⁻¹) k 1 (by simpa [MonoidHom.mem_ker] using hk)
-      simpa [w, mul_inv_rev, Subgroup.smul_def, QuotientGroup.mk_mul] using h1
+    have hk_w : w (g * k.val) = w g :=
+      hw_mul g k 1 (by rw [MonoidHom.mem_ker.mp hk, inv_one, map_one])
     simp [Ψ, hk_w]
   · ext f g
     have h_term (d : Δ) :
         ((coind φ ρ (lift d).val⁻¹ * Ψ * coind φ ρ (lift d).val) f).val g =
           u (QuotientGroup.mk g⁻¹) d • f.val g := by
-      have h_pi : π (lift d)⁻¹ = ψ d⁻¹ := by rw [map_inv, map_inv, hlift]
-      have h_w : w (g * (lift d).val⁻¹) = u (QuotientGroup.mk g⁻¹) d := by
-        have h1 := h_shift (QuotientGroup.mk g⁻¹) (lift d)⁻¹ d h_pi
-        simpa [w, mul_inv_rev, Subgroup.smul_def, QuotientGroup.mk_mul] using h1
+      have h_w : w (g * (lift d).val⁻¹) = u (QuotientGroup.mk g⁻¹) d :=
+        hw_mul g (lift d)⁻¹ d (by rw [map_inv, map_inv, hlift])
       simp [Ψ, h_w]
     calc
       ((∑ d : Δ, coind φ ρ (lift d).val⁻¹ * Ψ * coind φ ρ (lift d).val) f).val g
