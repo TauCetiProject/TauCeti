@@ -50,7 +50,7 @@ induce an equivalence of fibre products `(p, q) ↦ (φ p, ψ q)`
 * `TauCeti.PrincipalBundle.FiberProd.continuous_iff`: a map into the total space is continuous
   exactly when its two components are.
 * `TauCeti.PrincipalBundle.FiberProd.division_mk`: the division map is componentwise.
-* `TauCeti.PrincipalBundle.FiberProd.division_mk_mk`,
+* `TauCeti.PrincipalBundle.FiberProd.division_mk_eq_prod_division`,
   `TauCeti.PrincipalBundle.FiberProd.mk_eq_mk_iff_division_mem_ker` and
   `TauCeti.PrincipalBundle.FiberProd.mk_surjective_of_surjective`: for maps `φ : R → P` and
   `ψ : R → Q` from a principal `K`-bundle, equivariant along `ρ : K →* G` and `χ : K →* H`, the
@@ -277,13 +277,12 @@ variable [TopologicalSpace K] [TopologicalSpace (TotalSpace K R)] [∀ b, Topolo
 `ρ : K →* G` and `ψ : R → Q` along `χ : K →* H`, the element of `G × H` carrying
 `(φ r, ψ r)` to `(φ r', ψ r')` is the image under `(ρ, χ)` of the element of `K` carrying `r`
 to `r'`. -/
-theorem division_mk_mk (hφ : ∀ b (r : R b) (k : K), φ b (op k • r) = op (ρ k) • φ b r)
+theorem division_mk_eq_prod_division (hφ : ∀ b (r : R b) (k : K), φ b (op k • r) = op (ρ k) • φ b r)
     (hψ : ∀ b (r : R b) (k : K), ψ b (op k • r) = op (χ k) • ψ b r) (r r' : R b) :
     division (G × H) (mk (φ b r) (ψ b r)) (mk (φ b r') (ψ b r')) =
       ρ.prod χ (division K r r') := by
   obtain ⟨k, rfl⟩ : ∃ k : K, op k • r = r' := ⟨division K r r', smul_division r r'⟩
-  rw [hφ, hψ, division_mk, division_smul_right, division_smul_right, division_smul_right,
-    division_self, division_self, division_self, one_mul, one_mul, one_mul, MonoidHom.prod_apply]
+  simp [hφ, hψ, division_mk]
 
 /-- **Fibres of a pair of equivariant maps.** If `φ : R → P` is equivariant along `ρ : K →* G`
 and `ψ : R → Q` along `χ : K →* H`, two points `r` and `r'` of a fibre of `R` have the same image
@@ -293,7 +292,7 @@ theorem mk_eq_mk_iff_division_mem_ker
     (hφ : ∀ b (r : R b) (k : K), φ b (op k • r) = op (ρ k) • φ b r)
     (hψ : ∀ b (r : R b) (k : K), ψ b (op k • r) = op (χ k) • ψ b r) (r r' : R b) :
     mk (φ b r) (ψ b r) = mk (φ b r') (ψ b r') ↔ division K r r' ∈ (ρ.prod χ).ker := by
-  rw [MonoidHom.mem_ker, ← division_mk_mk hφ hψ, division_eq_iff, op_one, one_smul]
+  rw [MonoidHom.mem_ker, ← division_mk_eq_prod_division hφ hψ, division_eq_iff, op_one, one_smul]
 
 end Pair
 

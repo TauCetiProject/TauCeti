@@ -187,6 +187,15 @@ theorem realToSpecialOrthogonalProdDetSmoothRange_apply (x : G) :
   rw [realToSpecialOrthogonalProdDetSmoothRange, ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
   exact Prod.ext (rfl) (detContinuousMonoidHom_apply _ hQ x)
 
+/-- The map `[s, z] ↦ (π(s), z²)` is the pair of the rotation part and the determinant character,
+as monoid homomorphisms. -/
+theorem realToSpecialOrthogonalProdDetSmoothRange_eq_prod (x : G) :
+    realToSpecialOrthogonalProdDetSmoothRange n hQ x =
+      (realToSpecialOrthogonalRange n hQ).toMonoidHom.prod
+        (detContinuousMonoidHom (realCliffordForm n 0) hQ).toMonoidHom x := by
+  rw [realToSpecialOrthogonalProdDetSmoothRange_apply, MonoidHom.prod_apply]
+  exact Prod.ext (rfl) (detContinuousMonoidHom_apply _ hQ x).symm
+
 /-- **`Spinᶜ(n) → SO(n) × U(1)` is onto.** Every rotation lifts to `Spin(n)`, and every point of
 the circle has a square root. -/
 theorem realToSpecialOrthogonalProdDetSmoothRange_surjective :
