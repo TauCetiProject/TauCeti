@@ -74,8 +74,8 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   normed space and acts continuously, obeys the product rule.
 * `TestFunction.laplacianCLM_apply`: the test-function Laplacian agrees pointwise with the
   classical Laplacian.
-* `TestFunction.integrable_laplacian_smul`: `x ↦ Δφ(x) • u x` is integrable when `u` is locally
-  integrable on `Ω`.
+* `TestFunction.integrable_laplacian_smul`: `x ↦ Δφ(x) • u x` is integrable for a `C^n` test
+  function `φ` on `Ω` with `2 ≤ n` when `u` is locally integrable on `Ω`.
 * `TestFunction.lineDerivCLM_apply_eq_inner`: `∂_{v} φ x = ⟪v, ∇φ x⟫` for a scalar `C^n` test
   function `φ`, with the derivative taken as a `C^k` test function, `k + 1 ≤ n`.
 * `TauCeti.exists_testFunction_mul`: for a `C^n` test function `φ` on `U`, `1 ≤ n`, and `ζ` that
@@ -340,12 +340,20 @@ theorem laplacianCLM_apply (φ : 𝓓(Ω, F)) (x : E) :
   simp
 
 open MeasureTheory InnerProductSpace Laplacian in
-/-- The Laplacian of a test function on `Ω` scales a function locally integrable on `Ω` to a
-globally integrable one. -/
+/-- The Laplacian of a `C^n` test function on `Ω`, `2 ≤ n`, scales a function locally integrable on
+`Ω` to a globally integrable one. -/
 theorem integrable_laplacian_smul [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
-    (φ : 𝓓(Ω, ℝ)) {u : E → F} (hu : LocallyIntegrableOn u Ω μ) :
+    {n : ℕ∞} (φ : 𝓓^{n}(Ω, ℝ)) (hn : 2 ≤ n) {u : E → F} (hu : LocallyIntegrableOn u Ω μ) :
     Integrable (fun x ↦ Δ (φ : E → ℝ) x • u x) μ := by
-  simpa only [laplacianCLM_apply] using (laplacianCLM ℝ E 𝓓(Ω, ℝ) φ).integrable_smul hu
+  let b := stdOrthonormalBasis ℝ E
+  let ψ : 𝓓^{0}(Ω, ℝ) := ∑ i, lineDerivCLM ℝ (b i) (lineDerivCLM ℝ (b i) φ : 𝓓^{1}(Ω, ℝ))
+  have hψ (x : E) : ψ x = Δ (φ : E → ℝ) x := by
+    simp only [ψ, sum_apply, laplacian_eq_iteratedFDeriv_stdOrthonormalBasis,
+      iteratedFDeriv_two_apply]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [lineDerivCLM_lineDerivCLM_apply φ (one_add_one_eq_two.trans_le hn) (zero_add 1).le]
+    simp [b]
+  simpa only [hψ] using ψ.integrable_smul hu
 
 end TestFunction
 
