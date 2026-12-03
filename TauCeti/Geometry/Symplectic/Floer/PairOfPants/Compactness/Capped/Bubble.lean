@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
-public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Infinity
+import TauCeti.Geometry.Symplectic.Floer.Rescaling.Infinity
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Topology.MetricSpace.SeparatedBalls
