@@ -177,7 +177,7 @@ noncomputable def ofSliceLeft (G : Y → compactlySupported R X M) (hG : IsLocal
   have hGp : G p.2 ≠ 0 := fun h ↦ hp (by simp [hF, h])
   obtain ⟨y, hy, hpy⟩ := Set.mem_iUnion₂.1 (ht (subset_tsupport G hGp))
   refine ⟨Set.mem_iUnion₂.2 ⟨y, hy, subset_tsupport _ ?_⟩, subset_tsupport G hGp⟩
-  simpa [hF, show G p.2 = G y from hpy] using hp
+  simpa [hF, Set.mem_singleton_iff.1 (Set.mem_preimage.1 hpy)] using hp
 
 @[simp]
 theorem ofSliceLeft_apply (G : Y → compactlySupported R X M) (hG : IsLocallyConstant G)

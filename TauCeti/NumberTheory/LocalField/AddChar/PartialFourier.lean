@@ -110,10 +110,15 @@ theorem compactlySupportedPartialFourier_compactlySupportedPartialFourier
     (compactlySupportedPartialFourier hψ h1 hB.flip ν
         (compactlySupportedPartialFourier hψ h1 hB μ f) : LocallyConstant (V × X) E) (w, x) =
       (f : LocallyConstant (V × X) E) (-w, x) := by
-  simp only [compactlySupportedPartialFourier_apply]
+  -- Both sides are values of slices at `x`, and slicing commutes with the partial transform.
+  rw [← compactlySupported.sliceLeft_apply x (compactlySupportedPartialFourier hψ h1 hB.flip ν
+      (compactlySupportedPartialFourier hψ h1 hB μ f)),
+    ← compactlySupported.sliceLeft_apply x f, sliceLeft_compactlySupportedPartialFourier,
+    sliceLeft_compactlySupportedPartialFourier, coe_compactlySupportedFourier_apply,
+    coe_compactlySupportedFourier_apply]
   exact congrFun (fourierIntegral_fourierIntegral_of_isLocallyConstant hψ h1 hB μ ν hvol
-    ((f : LocallyConstant (V × X) E).isLocallyConstant.comp_continuous (.prodMk_left x))
-    ((mem_compactlySupported.1 f.property).comp_prodMk_left x)) w
+    (compactlySupported.sliceLeft ℂ E x f : LocallyConstant V E).isLocallyConstant
+    (mem_compactlySupported.1 (compactlySupported.sliceLeft ℂ E x f).property)) w
 
 /-- **Partial Fourier inversion in the other order.** If `μ(L) ν(L^∨) = 1` for every lattice `L`
 of `V`, then transforming a locally constant compactly supported `f` on `V × X` in the first
@@ -128,10 +133,15 @@ theorem compactlySupportedPartialFourier_flip_compactlySupportedPartialFourier
     (compactlySupportedPartialFourier hψ h1 hB μ
         (compactlySupportedPartialFourier hψ h1 hB.flip ν f) : LocallyConstant (V × X) E) (w, x) =
       (f : LocallyConstant (V × X) E) (-w, x) := by
-  simp only [compactlySupportedPartialFourier_apply]
+  -- Both sides are values of slices at `x`, and slicing commutes with the partial transform.
+  rw [← compactlySupported.sliceLeft_apply x (compactlySupportedPartialFourier hψ h1 hB μ
+      (compactlySupportedPartialFourier hψ h1 hB.flip ν f)),
+    ← compactlySupported.sliceLeft_apply x f, sliceLeft_compactlySupportedPartialFourier,
+    sliceLeft_compactlySupportedPartialFourier, coe_compactlySupportedFourier_apply,
+    coe_compactlySupportedFourier_apply]
   exact congrFun (fourierIntegral_flip_fourierIntegral_of_isLocallyConstant hψ h1 hB μ ν hvol
-    ((f : LocallyConstant (V × X) E).isLocallyConstant.comp_continuous (.prodMk_left x))
-    ((mem_compactlySupported.1 f.property).comp_prodMk_left x)) w
+    (compactlySupported.sliceLeft ℂ E x f : LocallyConstant V E).isLocallyConstant
+    (mem_compactlySupported.1 (compactlySupported.sliceLeft ℂ E x f).property)) w
 
 /-- **The partial Fourier transform is a bijection of `S(V × X)`** for a measure `μ` with
 `μ(L) μ(L^∨) = 1` for every lattice `L`, that is, for the self-dual measure of `ψ` and `B`. -/

@@ -138,7 +138,7 @@ theorem _root_.IsLocallyConstant.hasCompactSupport_of_support_subset {g : X → 
     (hg : IsLocallyConstant g) {S : Set X} (hS : IsCompact S) (hgS : support g ⊆ S) :
     HasCompactSupport g :=
   hS.of_isClosed_subset (isClosed_tsupport g) <| by
-    rwa [show tsupport g = support g from tsupport_eq_support ⟨g, hg⟩]
+    rwa [← coe_mk g hg, tsupport_eq_support, coe_mk]
 
 section Indicator
 

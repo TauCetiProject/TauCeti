@@ -150,7 +150,7 @@ theorem middleWeyl_middleWeyl [μ.IsAddHaarMeasure]
       (Ψ : LocallyConstant _ ℂ) (-m, y) := by
   set B := Matrix.detFinTwoBilin K
   set g : Matrix (Fin 2) (Fin 2) K → ℂ := fun n ↦ (Ψ : LocallyConstant _ ℂ) (n, y)
-  set c : ℂ := ((normalizedAbsoluteValue K (y : K) : ℝ) : ℂ)
+  set c : ℂ := ((normalizedAbsoluteValue K (y : K) : ℝ) : ℂ) with hcdef
   have hc : c ≠ 0 := Complex.ofReal_ne_zero.2 (coe_normalizedAbsoluteValue_pos y).ne'
   have hflip : B.flip = B := LinearMap.BilinForm.isSymm_iff_flip.mp Matrix.isSymm_detFinTwoBilin
   have hdim : Module.finrank K (Matrix (Fin 2) (Fin 2) K) = 4 := by
@@ -162,18 +162,21 @@ theorem middleWeyl_middleWeyl [μ.IsAddHaarMeasure]
   -- Dilating by `y` scales the transform by `|y|⁻⁴` and dilates the frequency by `y⁻¹`.
   have hdil := AddChar.fourierIntegral_comp_smul_of_isNonarchimedeanLocalField ψ μ B
     (fourierIntegral ψ μ B g) y (y • m)
-  -- Fourier inversion for the symmetric pairing `B`.
+  -- Fourier inversion for the symmetric pairing `B`, applied to the slice `g` of `Ψ` at `y`.
+  have hg : ⇑(compactlySupported.sliceLeft ℂ ℂ y Ψ : LocallyConstant _ ℂ) = g :=
+    funext (compactlySupported.sliceLeft_apply y Ψ)
   have hinv := congrFun (fourierIntegral_fourierIntegral_of_isLocallyConstant hψ h1
-    Matrix.instIsPerfPairDetFinTwoBilin.nondegenerate μ μ hvol (f := g)
-    ((Ψ : LocallyConstant (Matrix (Fin 2) (Fin 2) K × Kˣ) ℂ).isLocallyConstant.comp_continuous
-      (.prodMk_left y))
-    ((mem_compactlySupported.1 Ψ.property).comp_prodMk_left y)) m
-  rw [hflip] at hinv
+    Matrix.instIsPerfPairDetFinTwoBilin.nondegenerate μ μ hvol
+    (f := ⇑(compactlySupported.sliceLeft ℂ ℂ y Ψ : LocallyConstant _ ℂ))
+    (LocallyConstant.isLocallyConstant _)
+    (mem_compactlySupported.1 (compactlySupported.sliceLeft ℂ ℂ y Ψ).property)) m
+  rw [hflip, hg] at hinv
   rw [middleWeyl_apply_eq, hinner, fourierIntegral_const_smul, Pi.smul_apply, hdil, inv_smul_smul,
     hinv, hdim]
   simp only [smul_eq_mul, Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_pow]
-  field_simp
-  exact mul_div_cancel_left₀ _ (pow_ne_zero 2 hc)
+  -- The two `|y|²` factors cancel the factor `|y|⁻⁴` of the dilation.
+  have hcancel : c ^ 2 * (c ^ 2 * (c ^ 4)⁻¹) = 1 := by field_simp
+  rw [← hcdef, ← mul_assoc, ← mul_assoc, mul_assoc (c ^ 2), hcancel, one_mul]
 
 /-- The fourth power of the middle Weyl operator is the identity, for the self-dual measure. -/
 private theorem middleWeyl_four [μ.IsAddHaarMeasure]
