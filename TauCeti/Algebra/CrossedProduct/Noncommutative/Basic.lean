@@ -308,84 +308,80 @@ theorem algHom_ext {F H : Algebra c →ₐ[k] R}
     | add a b ha hb => simp only [map_add, ha, hb]
     | smul_basis g d => rw [smul_def, map_mul, map_mul, hinc, hbasis]
 
+variable (fu : {fu : (D →ₐ[k] R) × (G → R) //
+      (∀ g d, fu.2 g * fu.1 d = fu.1 (c.action g d) * fu.2 g) ∧
+      (∀ g h, fu.2 g * fu.2 h = fu.1 (c.factor g h) * fu.2 (g * h)) ∧
+      fu.2 1 = 1})
+
+/-- The forward map of `CrossedSystem.Algebra.lift`, `d[g] ↦ f(d) u(g)`. -/
+private noncomputable def liftAux : Algebra c →ₐ[k] R :=
+  have hsb (g : G) (d : D) : (Finsupp.lsum k fun g ↦
+      LinearMap.mulRight k (fu.val.2 g) ∘ₗ fu.val.1.toLinearMap)
+      ((basis c).repr (d • basis c g)) = fu.val.1 d * fu.val.2 g := by simp
+  AlgHom.ofLinearMap ((Finsupp.lsum k fun g ↦
+      LinearMap.mulRight k (fu.val.2 g) ∘ₗ fu.val.1.toLinearMap) ∘ₗ
+      (basis c).repr.toLinearMap.restrictScalars k)
+    (by
+      rw [LinearMap.comp_apply, one_def, ← one_smul D (basis c 1),
+        LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, hsb, map_one,
+        fu.property.2.2, mul_one])
+    fun a b ↦ by
+      simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+        LinearEquiv.coe_toLinearMap]
+      induction a using induction_on with
+      | zero => simp
+      | add a a' ha ha' => simp only [add_mul, map_add, ha, ha']
+      | smul_basis g d =>
+        induction b using induction_on with
+        | zero => simp
+        | add b b' hb hb' => simp only [mul_add, map_add, hb, hb']
+        | smul_basis h e =>
+          simp only [smul_basis_mul_smul_basis, hsb, map_mul, mul_assoc]
+          rw [← fu.property.2.1, ← mul_assoc (fu.val.1 (c.action g e)), ← fu.property.1]
+          simp only [mul_assoc]
+
+private theorem liftAux_smul_basis (g : G) (d : D) :
+    liftAux fu (d • basis c g) = fu.val.1 d * fu.val.2 g := by simp [liftAux]
+
+private theorem liftAux_basis (g : G) : liftAux fu (basis c g) = fu.val.2 g := by
+  rw [← one_smul D (basis c g), liftAux_smul_basis, map_one, one_mul]
+
+private theorem liftAux_inc (d : D) : liftAux fu (inc c d) = fu.val.1 d := by
+  rw [inc_apply, liftAux_smul_basis, fu.property.2.2, mul_one]
+
 /-- The **universal property of the crossed-product algebra**: algebra maps out of `Algebra c`
 correspond to a coefficient algebra map `f` and images `u g` of the basis elements respecting
 the twisting, multiplication, and identity relations. The forward map sends `d[g]` to
-`f(d) u(g)`; the inverse restricts to `inc c` and the basis. -/
+`f(d) u(g)`; the inverse restricts to `inc c` and the basis. The shape, a subtype of compatible
+pairs, follows Mathlib's `Algebra.TensorProduct.liftEquiv`. -/
 noncomputable def lift :
     {fu : (D →ₐ[k] R) × (G → R) //
       (∀ g d, fu.2 g * fu.1 d = fu.1 (c.action g d) * fu.2 g) ∧
       (∀ g h, fu.2 g * fu.2 h = fu.1 (c.factor g h) * fu.2 (g * h)) ∧
       fu.2 1 = 1} ≃ (Algebra c →ₐ[k] R) where
-  toFun fu :=
-    have hsb (g : G) (d : D) : (Finsupp.lsum k fun g ↦
-        LinearMap.mulRight k (fu.val.2 g) ∘ₗ fu.val.1.toLinearMap)
-        ((basis c).repr (d • basis c g)) = fu.val.1 d * fu.val.2 g := by simp
-    AlgHom.ofLinearMap ((Finsupp.lsum k fun g ↦
-        LinearMap.mulRight k (fu.val.2 g) ∘ₗ fu.val.1.toLinearMap) ∘ₗ
-        (basis c).repr.toLinearMap.restrictScalars k)
-      (by
-        rw [LinearMap.comp_apply, one_def, ← one_smul D (basis c 1),
-          LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, hsb, map_one,
-          fu.property.2.2, mul_one])
-      fun a b ↦ by
-        simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-          LinearEquiv.coe_toLinearMap]
-        induction a using induction_on with
-        | zero => simp
-        | add a a' ha ha' => simp only [add_mul, map_add, ha, ha']
-        | smul_basis g d =>
-          induction b using induction_on with
-          | zero => simp
-          | add b b' hb hb' => simp only [mul_add, map_add, hb, hb']
-          | smul_basis h e =>
-            simp only [smul_basis_mul_smul_basis, hsb, map_mul, mul_assoc]
-            rw [← fu.property.2.1, ← mul_assoc (fu.val.1 (c.action g e)), ← fu.property.1]
-            simp only [mul_assoc]
+  toFun := liftAux
   invFun F := ⟨(F.comp (inc c), F ∘ basis c),
     fun g d ↦ by simp only [AlgHom.comp_apply, Function.comp_apply, ← map_mul, basis_mul_inc],
     fun g h ↦ by simp only [AlgHom.comp_apply, Function.comp_apply, ← map_mul, basis_mul_basis],
     by simp only [Function.comp_apply, ← one_def, map_one]⟩
-  left_inv fu := Subtype.ext <| Prod.ext (AlgHom.ext fun d ↦ by
-      dsimp only
-      rw [AlgHom.comp_apply, inc_apply]
-      simp only [AlgHom.ofLinearMap_apply, LinearMap.coe_comp, Finsupp.coe_lsum,
-        AlgHom.coe_toLinearMap, LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap,
-        Function.comp_apply, map_smul, Module.Basis.repr_self, Finsupp.smul_single,
-        smul_eq_mul, mul_one, map_zero, LinearMap.mulRight_apply, Finsupp.sum_single_index]
-      rw [fu.property.2.2, mul_one])
-    (funext fun g ↦ by
-      dsimp only
-      rw [Function.comp_apply, ← one_smul D (basis c g)]
-      simp)
-  right_inv F := AlgHom.ext fun a ↦ by
-    induction a using induction_on with
-    | zero => simp
-    | add a b ha hb => simp only [map_add, ha, hb]
-    | smul_basis g d =>
-      dsimp only
-      conv_rhs => rw [smul_def, map_mul]
-      simp
-
-variable (fu : {fu : (D →ₐ[k] R) × (G → R) //
-  (∀ g d, fu.2 g * fu.1 d = fu.1 (c.action g d) * fu.2 g) ∧
-  (∀ g h, fu.2 g * fu.2 h = fu.1 (c.factor g h) * fu.2 (g * h)) ∧
-  fu.2 1 = 1})
+  left_inv fu := Subtype.ext <| Prod.ext (AlgHom.ext (liftAux_inc fu)) (funext (liftAux_basis fu))
+  right_inv F := algHom_ext (liftAux_inc _) (liftAux_basis _)
 
 /-- The universal map sends a coefficient multiple of `[g]` to `f(d) u(g)`. -/
 @[simp]
 theorem lift_smul_basis (g : G) (d : D) :
-    lift fu (d • basis c g) = fu.val.1 d * fu.val.2 g := by simp [lift]
+    lift fu (d • basis c g) = fu.val.1 d * fu.val.2 g :=
+  liftAux_smul_basis fu g d
 
 /-- The universal map has the specified values on basis elements. -/
 @[simp]
-theorem lift_basis (g : G) : lift fu (basis c g) = fu.val.2 g := by
-  rw [← one_smul D (basis c g), lift_smul_basis, map_one, one_mul]
+theorem lift_basis (g : G) : lift fu (basis c g) = fu.val.2 g :=
+  liftAux_basis fu g
 
 /-- The universal map restricts to the given coefficient map. -/
 @[simp]
-theorem lift_inc (d : D) : lift fu (inc c d) = fu.val.1 d := by
-  rw [inc_apply, lift_smul_basis, fu.property.2.2, mul_one]
+theorem lift_inc (d : D) : lift fu (inc c d) = fu.val.1 d :=
+  liftAux_inc fu d
 
 /-- The inverse of the universal map restricts to `inc c` and the basis. -/
 @[simp]

@@ -507,88 +507,85 @@ theorem algHom_ext {F G : CrossedProduct c →ₐ[K] R} (hinc : ∀ x, F (inc c 
     | add a b ha hb => simp only [map_add, ha, hb]
     | smul_basis σ x => rw [smul_def, map_mul, map_mul, hinc, hbasis]
 
-/-- The **universal property of the crossed product**: `K`-algebra homomorphisms out of
-`CrossedProduct c` correspond to pairs of a `K`-algebra homomorphism `f : L → R` and elements
-`u σ ∈ R` satisfying `u σ · f(x) = f(σ x) · u σ`, `u σ · u τ = f(c(σ, τ)) · u (στ)` and
-`u 1 = f(c(1, 1))`. The forward map is `x · u_σ ↦ f(x) · u σ`; the inverse restricts to `inc c`
-and the basis. The last condition is `basis_one`; without it `u = 0` would satisfy the first
-two. -/
-noncomputable def lift :
-    {fu : (L →ₐ[K] R) × ((L ≃ₐ[K] L) → R) //
-      (∀ σ x, fu.2 σ * fu.1 x = fu.1 (σ x) * fu.2 σ) ∧
-      (∀ σ τ, fu.2 σ * fu.2 τ = fu.1 (c.toFun σ τ) * fu.2 (σ * τ)) ∧
-      fu.2 1 = fu.1 (c.toFun 1 1)} ≃ (CrossedProduct c →ₐ[K] R) where
-  toFun fu :=
-    have hsb (σ : L ≃ₐ[K] L) (x : L) : (Finsupp.lsum K fun σ ↦
-        LinearMap.mulRight K (fu.val.2 σ) ∘ₗ fu.val.1.toLinearMap)
-        ((basis c).repr (x • basis c σ)) = fu.val.1 x * fu.val.2 σ := by
-      simp
-    AlgHom.ofLinearMap ((Finsupp.lsum K fun σ ↦
-        LinearMap.mulRight K (fu.val.2 σ) ∘ₗ fu.val.1.toLinearMap) ∘ₗ
-        (basis c).repr.toLinearMap.restrictScalars K)
-      (by
-        rw [LinearMap.comp_apply, one_def, LinearMap.restrictScalars_apply,
-            LinearEquiv.coe_toLinearMap, hsb,
-          fu.property.2.2, ← map_mul, Units.inv_mul, map_one])
-      fun a b ↦ by
-        simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-          LinearEquiv.coe_toLinearMap]
-        induction a using induction_on with
-        | zero => simp
-        | add a a' ha ha' => simp only [add_mul, map_add, ha, ha']
-        | smul_basis σ x =>
-          induction b using induction_on with
-          | zero => simp
-          | add b b' hb hb' => simp only [mul_add, map_add, hb, hb']
-          | smul_basis τ y =>
-            rw [smul_basis_mul_smul_basis, hsb, hsb, hsb, map_mul, map_mul, mul_assoc, mul_assoc,
-              ← fu.property.2.1, ← mul_assoc (fu.val.1 (σ y)), ← fu.property.1]
-            simp only [mul_assoc]
-  invFun F := ⟨(F.comp (inc c), F ∘ basis c),
-    fun σ x ↦ by simp only [AlgHom.comp_apply, Function.comp_apply, ← map_mul, basis_mul_inc],
-    fun σ τ ↦ by simp only [AlgHom.comp_apply, Function.comp_apply, ← map_mul, basis_mul_basis],
-    by simp only [Function.comp_apply, AlgHom.comp_apply, basis_one]⟩
-  left_inv fu := Subtype.ext <| Prod.ext (AlgHom.ext fun x ↦ by
-      dsimp only
-      rw [AlgHom.comp_apply, inc_apply]
-      simp only [AlgHom.ofLinearMap_apply, LinearMap.coe_comp, Finsupp.coe_lsum,
-        AlgHom.coe_toLinearMap, LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap,
-        Function.comp_apply, map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul,
-        mul_one, map_zero, LinearMap.mulRight_apply, Finsupp.sum_single_index, map_mul]
-      rw [mul_assoc, fu.property.2.2, ← map_mul, Units.inv_mul, map_one, mul_one])
-    (funext fun σ ↦ by
-      dsimp only
-      rw [Function.comp_apply, ← one_smul L (basis c σ)]
-      simp)
-  right_inv F := AlgHom.ext fun a ↦ by
-    induction a using induction_on with
-    | zero => simp
-    | add a b ha hb => simp only [map_add, ha, hb]
-    | smul_basis σ x =>
-      dsimp only
-      conv_rhs => rw [smul_def, map_mul]
-      simp
-
 variable (fu : {fu : (L →ₐ[K] R) × ((L ≃ₐ[K] L) → R) //
       (∀ σ x, fu.2 σ * fu.1 x = fu.1 (σ x) * fu.2 σ) ∧
       (∀ σ τ, fu.2 σ * fu.2 τ = fu.1 (c.toFun σ τ) * fu.2 (σ * τ)) ∧
       fu.2 1 = fu.1 (c.toFun 1 1)})
 
+/-- The forward map of `CrossedProduct.lift`, `x · u_σ ↦ f(x) · u σ`. -/
+private noncomputable def liftAux : CrossedProduct c →ₐ[K] R :=
+  have hsb (σ : L ≃ₐ[K] L) (x : L) : (Finsupp.lsum K fun σ ↦
+      LinearMap.mulRight K (fu.val.2 σ) ∘ₗ fu.val.1.toLinearMap)
+      ((basis c).repr (x • basis c σ)) = fu.val.1 x * fu.val.2 σ := by
+    simp
+  AlgHom.ofLinearMap ((Finsupp.lsum K fun σ ↦
+      LinearMap.mulRight K (fu.val.2 σ) ∘ₗ fu.val.1.toLinearMap) ∘ₗ
+      (basis c).repr.toLinearMap.restrictScalars K)
+    (by
+      rw [LinearMap.comp_apply, one_def, LinearMap.restrictScalars_apply,
+          LinearEquiv.coe_toLinearMap, hsb,
+        fu.property.2.2, ← map_mul, Units.inv_mul, map_one])
+    fun a b ↦ by
+      simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+        LinearEquiv.coe_toLinearMap]
+      induction a using induction_on with
+      | zero => simp
+      | add a a' ha ha' => simp only [add_mul, map_add, ha, ha']
+      | smul_basis σ x =>
+        induction b using induction_on with
+        | zero => simp
+        | add b b' hb hb' => simp only [mul_add, map_add, hb, hb']
+        | smul_basis τ y =>
+          rw [smul_basis_mul_smul_basis, hsb, hsb, hsb, map_mul, map_mul, mul_assoc, mul_assoc,
+            ← fu.property.2.1, ← mul_assoc (fu.val.1 (σ y)), ← fu.property.1]
+          simp only [mul_assoc]
+
+private theorem liftAux_smul_basis (σ : L ≃ₐ[K] L) (x : L) :
+    liftAux fu (x • basis c σ) = fu.val.1 x * fu.val.2 σ := by
+  simp [liftAux]
+
+private theorem liftAux_basis (σ : L ≃ₐ[K] L) : liftAux fu (basis c σ) = fu.val.2 σ := by
+  rw [← one_smul L (basis c σ), liftAux_smul_basis, map_one, one_mul]
+
+private theorem liftAux_inc (x : L) : liftAux fu (inc c x) = fu.val.1 x := by
+  rw [inc_apply, liftAux_smul_basis, fu.property.2.2, ← map_mul, mul_assoc, Units.inv_mul,
+    mul_one]
+
+/-- The **universal property of the crossed product**: `K`-algebra homomorphisms out of
+`CrossedProduct c` correspond to pairs of a `K`-algebra homomorphism `f : L → R` and elements
+`u σ ∈ R` satisfying `u σ · f(x) = f(σ x) · u σ`, `u σ · u τ = f(c(σ, τ)) · u (στ)` and
+`u 1 = f(c(1, 1))`. The forward map is `x · u_σ ↦ f(x) · u σ`; the inverse restricts to `inc c`
+and the basis. The last condition is `basis_one`; without it `u = 0` would satisfy the first
+two. The shape, a subtype of compatible pairs, follows Mathlib's
+`Algebra.TensorProduct.liftEquiv`. -/
+noncomputable def lift :
+    {fu : (L →ₐ[K] R) × ((L ≃ₐ[K] L) → R) //
+      (∀ σ x, fu.2 σ * fu.1 x = fu.1 (σ x) * fu.2 σ) ∧
+      (∀ σ τ, fu.2 σ * fu.2 τ = fu.1 (c.toFun σ τ) * fu.2 (σ * τ)) ∧
+      fu.2 1 = fu.1 (c.toFun 1 1)} ≃ (CrossedProduct c →ₐ[K] R) where
+  toFun := liftAux
+  invFun F := ⟨(F.comp (inc c), F ∘ basis c),
+    fun σ x ↦ by simp only [AlgHom.comp_apply, Function.comp_apply, ← map_mul, basis_mul_inc],
+    fun σ τ ↦ by simp only [AlgHom.comp_apply, Function.comp_apply, ← map_mul, basis_mul_basis],
+    by simp only [Function.comp_apply, AlgHom.comp_apply, basis_one]⟩
+  left_inv fu := Subtype.ext <| Prod.ext (AlgHom.ext (liftAux_inc fu)) (funext (liftAux_basis fu))
+  right_inv F := algHom_ext (liftAux_inc _) (liftAux_basis _)
+
 /-- `CrossedProduct.lift` sends `x · u_σ` to `f(x) · u σ`. -/
 @[simp]
 theorem lift_smul_basis (σ : L ≃ₐ[K] L) (x : L) :
-    lift fu (x • basis c σ) = fu.val.1 x * fu.val.2 σ := by
-  simp [lift]
+    lift fu (x • basis c σ) = fu.val.1 x * fu.val.2 σ :=
+  liftAux_smul_basis fu σ x
 
 /-- `CrossedProduct.lift` sends the basis element `u_σ` to `u σ`. -/
 @[simp]
-theorem lift_basis (σ : L ≃ₐ[K] L) : lift fu (basis c σ) = fu.val.2 σ := by
-  rw [← one_smul L (basis c σ), lift_smul_basis, map_one, one_mul]
+theorem lift_basis (σ : L ≃ₐ[K] L) : lift fu (basis c σ) = fu.val.2 σ :=
+  liftAux_basis fu σ
 
 /-- `CrossedProduct.lift` restricts to `f` on the copy `inc c` of `L`. -/
 @[simp]
-theorem lift_inc (x : L) : lift fu (inc c x) = fu.val.1 x := by
-  rw [inc_apply, lift_smul_basis, fu.property.2.2, ← map_mul, mul_assoc, Units.inv_mul, mul_one]
+theorem lift_inc (x : L) : lift fu (inc c x) = fu.val.1 x :=
+  liftAux_inc fu x
 
 /-- The inverse of `CrossedProduct.lift` restricts to `inc c` and the basis. -/
 @[simp]
