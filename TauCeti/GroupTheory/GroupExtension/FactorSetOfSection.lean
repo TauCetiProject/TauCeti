@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupExtension.Basic
 public import TauCeti.GroupTheory.GroupExtension.Basic
 public import TauCeti.GroupTheory.GroupExtension.Of.FactorSet
+import TauCeti.Algebra.GroupAction.Trivial
 
 /-!
 # The factor set of a group extension with abelian kernel
@@ -200,6 +201,14 @@ theorem _root_.GroupExtension.Section.factorSetFun_mul (σ : S.Section) (g h j :
   apply S.inl_injective
   simp only [map_mul, GroupExtension.inl_conjAct_comm, inl_factorSetFun]
   simp [mul_assoc]
+
+/-- For a central extension the section factors satisfy the cocycle law of the trivial action:
+`α(g, h) α(gh, j) = α(h, j) α(g, hj)`. -/
+theorem _root_.GroupExtension.Section.factorSetFun_mul_of_le_center (σ : S.Section)
+    (hS : S.inl.range ≤ Subgroup.center E) (g h j : G) :
+    factorSetFun σ (g, h) * factorSetFun σ (g * h, j) =
+      factorSetFun σ (h, j) * factorSetFun σ (g, h * j) := by
+  rw [σ.factorSetFun_mul, GroupExtension.conjAct_eq_one_of_le_center hS, MulAut.one_apply]
 
 end FactorSetFun
 
@@ -396,5 +405,21 @@ theorem isMulCoboundary₂_div :
     simpa only [coe_factorSet] using (σ.factorSetFun_div_factorSetFun σ' hact g h).symm⟩
 
 end Coboundary
+
+section CentralCoboundary
+
+variable [CommGroup M] {S : GroupExtension M E G} (σ σ' : S.Section)
+
+/-- **For a central extension, the factor-set functions of two sections differ by the coboundary
+of their difference for the trivial action.** -/
+theorem _root_.GroupExtension.Section.factorSetFun_div_factorSetFun_of_le_center
+    (hS : S.inl.range ≤ Subgroup.center E) (g h : G) :
+    factorSetFun σ (g, h) / factorSetFun σ' (g, h) =
+      sectionDiff σ σ' h / sectionDiff σ σ' (g * h) * sectionDiff σ σ' g := by
+  let := TauCeti.trivialMulDistribMulAction G M
+  exact σ.factorSetFun_div_factorSetFun σ'
+    ((GroupExtension.inducesAction_iff_smul_eq_self hS).2 fun _ _ ↦ rfl) g h
+
+end CentralCoboundary
 
 end TauCeti.GroupExtension
