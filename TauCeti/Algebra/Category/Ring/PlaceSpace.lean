@@ -22,6 +22,12 @@ places* `TauCeti.ResiduePlace.placeSpace Z α z : CommRingCat.{u} ⥤ Type u` se
 of homomorphisms `f : ∏ O ⟶ C` modulo agreement on `z` and on all canonical ratios
 `f (numerator α t) : f (denominator α t)` for `t : P`.
 
+The space of places of a point is the functor whose properness over the base ring is studied via
+a valuative criterion for functors on commutative rings. For a prime ideal `q` of `P`, the
+subfunctor `killingPlaces` singles out the points lying over `q`, and `finiteValueSubring`
+records the subring of elements of `κ(q)` taking finite values at such a point, which is used to
+factor local-ring points through a single residue place.
+
 ## Main definitions and results
 
 * `TauCeti.ResiduePlace`: prime of `P` with a valuation subring of `κ(q)` containing `α(D)`, with
@@ -32,11 +38,15 @@ of homomorphisms `f : ∏ O ⟶ C` modulo agreement on `z` and on all canonical 
 * `TauCeti.ResiduePlace.placeGraph`, `mem_placeGraph_mk_iff`, `placeGraph_unique`,
   `placeGraph_map`: the subring of finite values `(t, c) ∈ P × C`, its characterization,
   uniqueness, and functoriality.
-* `TauCeti.ResiduePlace.killingPlaces`, `projHom_mem_killingPlaces`, `finiteValueSubring`,
+* `TauCeti.ResiduePlace.killingPlaces`, `mem_killingPlaces_obj_iff`,
+  `projHom_mem_killingPlaces`, `finiteValueSubring`, `mem_finiteValueSubring`,
   `mem_finiteValueSubring_iff`: places killing an ideal `I`, single-place membership, and the
   finite-value subring in `κ(q)` for any prime ideal `q`.
 
 ## Provenance
+
+Mathematically follows the Riemann–Zariski space of places and its use in proper base change:
+P. Scholze, *Étale cohomology of diamonds*, Theorem 19.2 and Lemma 19.4, after R. Huber (1993).
 
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
@@ -159,6 +169,7 @@ def placeGraph {C : CommRingCat.{u}} (x : (placeSpace Z α z).obj C) : Subring (
 
 /-- A pair `(t, c)` lies in `placeGraph Z α z ⟦f⟧` iff
 `f (numerator α t) = f (denominator α t) * c`. -/
+@[simp]
 theorem mem_placeGraph_mk_iff {C : CommRingCat.{u}} (f : prodValuationRing α ⟶ C) {t : P} {c : C} :
     (t, c) ∈ placeGraph Z α z (Quotient.mk (placeSpaceSetoid Z α z C) f) ↔
       f.hom (numerator α t) = f.hom (denominator α t) * c :=
@@ -187,12 +198,20 @@ def killingPlaces (I : Ideal P) : Subfunctor (placeSpace Z α z) where
   obj _ := {x | ∀ t ∈ I, (t, 0) ∈ placeGraph Z α z x}
   map k _ hx t ht := by simpa using placeGraph_map Z α z k (hx t ht)
 
+/-- A point `x` lies in `(killingPlaces Z α z I).obj C` iff `x` assigns `0` to every element
+of `I`. -/
+@[simp]
+theorem mem_killingPlaces_obj_iff {I : Ideal P} {C : CommRingCat.{u}}
+    {x : (placeSpace Z α z).obj C} :
+    x ∈ (killingPlaces Z α z I).obj C ↔ ∀ t ∈ I, (t, 0) ∈ placeGraph Z α z x :=
+  Iff.rfl
+
 /-- A point factoring through a single residue place `j` kills `j.prime.asIdeal`. -/
 theorem projHom_mem_killingPlaces (j : ResiduePlace α) {C : CommRingCat.{u}}
     (φ : CommRingCat.of j.valuationSubring ⟶ C) :
     Quotient.mk (placeSpaceSetoid Z α z C) (projHom j ≫ φ) ∈
       (killingPlaces Z α z j.prime.asIdeal).obj C := by
-  intro t ht
+  refine (mem_killingPlaces_obj_iff Z α z).mpr fun t ht ↦ ?_
   rw [mem_placeGraph_mk_iff]
   have ht0 : algebraMap P j.prime.asIdeal.ResidueField t = 0 :=
     Ideal.algebraMap_residueField_eq_zero.mpr ht
@@ -206,6 +225,16 @@ def finiteValueSubring (q : Ideal P) [q.IsPrime] {C : CommRingCat.{u}}
   (((algebraMap P q.ResidueField).comp (RingHom.fst P C)).domRestrict
     (placeGraph Z α z y.val)).range
 
+/-- An element `x : κ(q)` lies in `finiteValueSubring Z α z q y` iff it is the residue of some
+`t : P` that has a finite value at `y`. -/
+theorem mem_finiteValueSubring {q : Ideal P} [q.IsPrime] {C : CommRingCat.{u}}
+    {y : (killingPlaces Z α z q).toFunctor.obj C} {x : q.ResidueField} :
+    x ∈ finiteValueSubring Z α z q y ↔
+      ∃ t c, (t, c) ∈ placeGraph Z α z y.val ∧ algebraMap P q.ResidueField t = x := by
+  simp only [finiteValueSubring, RingHom.mem_range, Subtype.exists, Prod.exists,
+    RingHom.domRestrict_apply, RingHom.coe_comp, Function.comp_apply, RingHom.coe_fst,
+    exists_prop]
+
 /-- For a prime ideal `q` of `P` and `⟦f⟧` killing `q`, the residue of `t : P` in `κ(q)` lies in
 `finiteValueSubring` iff `f (denominator α t)` is a unit. -/
 theorem mem_finiteValueSubring_iff (q : Ideal P) [q.IsPrime] {C : CommRingCat.{u}}
@@ -214,20 +243,20 @@ theorem mem_finiteValueSubring_iff (q : Ideal P) [q.IsPrime] {C : CommRingCat.{u
     algebraMap P q.ResidueField t ∈
       finiteValueSubring Z α z q ⟨Quotient.mk (placeSpaceSetoid Z α z C) f, hf⟩ ↔
       IsUnit (f.hom (denominator α t)) := by
+  rw [mem_finiteValueSubring]
   constructor
-  · rintro ⟨⟨⟨u, c⟩, huc⟩, hu⟩
-    have hu' : algebraMap P q.ResidueField u = algebraMap P q.ResidueField t := hu
+  · rintro ⟨u, c, huc, hu⟩
     have hdiff : t - u ∈ q :=
-      Ideal.algebraMap_residueField_eq_zero.mp (by rw [map_sub, hu', sub_self])
+      Ideal.algebraMap_residueField_eq_zero.mp (by rw [map_sub, hu, sub_self])
     have htc : (t, c) ∈ placeGraph Z α z (Quotient.mk (placeSpaceSetoid Z α z C) f) := by
-      simpa using add_mem huc (hf (t - u) hdiff)
+      simpa using add_mem huc ((mem_killingPlaces_obj_iff Z α z).mp hf (t - u) hdiff)
     exact TauCeti.ValuationSubring.isUnit_map_denominator_of_mem_fractionGraph
       (fun j : ResiduePlace α ↦ j.valuationSubring) htc
   · intro hunit
     obtain ⟨c, hc⟩ := (TauCeti.ValuationSubring.isUnit_map_denominator_iff_dvd_numerator
       (fun j : ResiduePlace α ↦ j.valuationSubring) f.hom
       (fun j ↦ algebraMap P j.prime.asIdeal.ResidueField t)).mp hunit
-    exact ⟨⟨(t, c), (mem_placeGraph_mk_iff Z α z f).mpr hc⟩, rfl⟩
+    exact ⟨t, c, (mem_placeGraph_mk_iff Z α z f).mpr hc, rfl⟩
 
 end PlaceSpace
 
