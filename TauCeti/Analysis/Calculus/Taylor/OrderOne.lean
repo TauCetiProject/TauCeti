@@ -108,15 +108,11 @@ theorem eq_add_sub_smul_add_integral_sub_smul_of_hasDerivWithinAt {a b c : ℝ �
     have h := hconst (f := fun σ ↦ b σ - ∫ r in t₀..σ, c r) (fun τ hτ ↦ by
       have hd := (hb τ hτ).sub (hasDerivWithinAt_integral hc ht₀ hτ)
       rwa [sub_self] at hd) hσ
-    rw [_root_.intervalIntegral.integral_same, sub_zero, sub_eq_iff_eq_add'] at h
-    rw [h, add_comm]
+    simpa [sub_eq_iff_eq_add] using h
   -- And the difference of the two sides of the formula has zero derivative on `[t₀, t]`.
   have h := hconst (f := fun σ ↦ a σ - ((σ - t₀) • b t₀ + ∫ r in t₀..σ, (σ - r) • c r))
     (fun σ hσ ↦ ?_) right_mem_uIcc
-  · rw [sub_self, zero_smul, _root_.intervalIntegral.integral_same, add_zero, sub_zero,
-      sub_eq_iff_eq_add'] at h
-    rw [h]
-    abel
+  · simpa [sub_eq_iff_eq_add, add_assoc] using h
   have hd := (ha σ hσ).sub ((((hasDerivWithinAt_id σ _).sub_const t₀).smul_const (b t₀)).add
     (hasDerivWithinAt_integral_sub_smul hc ht₀ hσ))
   rwa [one_smul, ← hbc σ hσ, sub_self] at hd

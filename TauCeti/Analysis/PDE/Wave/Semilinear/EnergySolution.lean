@@ -26,13 +26,13 @@ energy space `H¹ × L²` are pairs `(u, v)` of curves in `L²(E, ℂ)` on a tim
   `‖∇u(t)‖₂ = |u(t)|_{\dot H^1}` (`MeasureTheory.Lp.eHomogeneousSobolevNorm`) is finite and
   continuous in `t`, which together with the continuity of `u` in `L²` is continuity in `H¹`;
 * in dimension `d ≥ 3`, `u` lies in the space-time Lebesgue space `L^q([0, T') × E)` for every
-  `T' < T`, where `q = 2(d + 1)/(d - 2)` (`TauCeti.strichartzExponent`), the diagonal Strichartz
-  exponent at the regularity of the energy, which makes up Kapitanski's uniqueness class;
+  `T' < T`, where `q = 2(d + 1)/(d - 2)` (`TauCeti.NLW.strichartzExponent`), the diagonal
+  Strichartz exponent at the regularity of the energy, which makes up Kapitanski's uniqueness class;
 * the velocity satisfies the equation against Schwartz functions: for every `φ ∈ 𝓢(E, ℂ)`,
 
   `⟪φ, v(t)⟫ = ⟪φ, v(0)⟫ + ∫₀ᵗ (⟪Δφ, u(s)⟫ - m²⟪φ, u(s)⟫ - ∫ ⟪φ(x), N(u(s, x))⟫ dx) ds`,
 
-  where `N(z) = μ|z|^{p-1}z` is the power nonlinearity (`TauCeti.powerNonlinearity`).
+  where `N(z) = μ|z|^{p-1}z` is the power nonlinearity (`TauCeti.NLW.powerNonlinearity`).
 
 When the forcing `G(t) = -m²u(t) - μ|u(t)|^{p-1}u(t)` is a continuous curve in `L²`, the last
 condition says exactly that `u` is given by Duhamel's formula
@@ -48,12 +48,17 @@ of the linear wave equation. In particular energy solutions of the free wave equ
 waves
 (`TauCeti.IsNLWSolution.eqOn_waveCosPropagator_add_waveSinPropagator`).
 
+Throughout, `D = √(-Δ)` is the Fourier multiplier `2π|ξ|` of the wave equation, so `cos(tD)` and
+`D⁻¹ sin(tD)` are `TauCeti.waveCosPropagator` and `TauCeti.waveSinPropagator`, even for the
+Klein–Gordon equation: the mass term `-m²u` is part of the forcing `G`, not absorbed into the
+propagator of `√(m² - Δ)`.
+
 ## Main declarations
 
-* `TauCeti.powerNonlinearity μ p`: the nonlinearity `z ↦ μ|z|^{p-1}z`, with
-  `|μ|z|^{p-1}z| = |μ||z|^p` (`TauCeti.norm_powerNonlinearity`).
-* `TauCeti.strichartzExponent E`: the exponent `2(d + 1)/(d - 2)`, which is `8` in dimension
-  three (`TauCeti.strichartzExponent_eq_eight`).
+* `TauCeti.NLW.powerNonlinearity μ p`: the nonlinearity `z ↦ μ|z|^{p-1}z`, with
+  `|μ|z|^{p-1}z| = |μ||z|^p` (`TauCeti.NLW.norm_powerNonlinearity`).
+* `TauCeti.NLW.strichartzExponent E`: the exponent `2(d + 1)/(d - 2)`, which is `8` in dimension
+  three (`TauCeti.NLW.strichartzExponent_eq_eight`).
 * `TauCeti.IsNLWSolution μ m p T u v`: `(u, v)` is an energy-class solution on `[0, T)`; it
   restricts to every shorter interval (`TauCeti.IsNLWSolution.mono`).
 * `TauCeti.isNLWSolution_iff_eqOn_waveDuhamelSolution`: for continuous `L²` forcing, the energy
@@ -79,6 +84,8 @@ open MeasureTheory Set Module
 
 namespace TauCeti
 
+namespace NLW
+
 /-! ### The power nonlinearity -/
 
 /-- The **power nonlinearity** `μ|z|^{p-1}z` of the semilinear wave equation. For `μ > 0` it is
@@ -94,15 +101,20 @@ theorem powerNonlinearity_def (μ p : ℝ) (z : ℂ) :
 theorem powerNonlinearity_zero (μ p : ℝ) : powerNonlinearity μ p 0 = 0 := by
   simp [powerNonlinearity_def]
 
+/-- With vanishing coupling `μ = 0` the power nonlinearity vanishes. -/
+@[simp]
+theorem powerNonlinearity_zero_left (p : ℝ) (z : ℂ) : powerNonlinearity 0 p z = 0 := by
+  simp [powerNonlinearity_def]
+
 /-- `|μ|z|^{p-1}z| = |μ||z|^p`, for every power `p ≠ 0`. -/
 theorem norm_powerNonlinearity (μ : ℝ) {p : ℝ} (hp : p ≠ 0) (z : ℂ) :
     ‖powerNonlinearity μ p z‖ = |μ| * ‖z‖ ^ p := by
   rcases eq_or_ne z 0 with rfl | hz
   · simp [Real.zero_rpow hp]
   have hz' : ‖z‖ ≠ 0 := norm_ne_zero_iff.2 hz
-  rw [powerNonlinearity_def, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_mul,
-    abs_of_nonneg (Real.rpow_nonneg (norm_nonneg z) _), Real.rpow_sub_one hz', mul_assoc,
-    div_mul_cancel₀ _ hz']
+  simp [powerNonlinearity_def, Real.rpow_sub_one hz',
+    abs_of_nonneg (Real.rpow_nonneg (norm_nonneg z) _)]
+  field_simp
 
 /-! ### The space-time exponent of the energy class -/
 
@@ -130,6 +142,10 @@ theorem strichartzExponent_eq_eight (hd : finrank ℝ E = 3) : strichartzExponen
 
 end Exponent
 
+end NLW
+
+open NLW
+
 /-! ### Energy-class solutions -/
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -143,10 +159,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 * `u` is continuous with values in `H¹`: the homogeneous Sobolev seminorm `|u(t)|_{\dot H^1}`,
   the `L²` norm of the gradient, is finite and continuous in `t ∈ [0, T)`;
 * in dimension `d ≥ 3`, `∫_0^{T'} ∫_E |u(t, x)|^q dx dt < ∞` for every `T' < T`, with
-  `q = 2(d + 1)/(d - 2)` (`TauCeti.strichartzExponent`);
+  `q = 2(d + 1)/(d - 2)` (`TauCeti.NLW.strichartzExponent`);
 * for every Schwartz function `φ` and `t ∈ [0, T)`,
   `⟪φ, v(t)⟫ = ⟪φ, v(0)⟫ + ∫₀ᵗ (⟪Δφ, u(s)⟫ - m²⟪φ, u(s)⟫ - ∫ ⟪φ(x), N(u(s, x))⟫ dx) ds`,
-  where `N(z) = μ|z|^{p-1}z` (`TauCeti.powerNonlinearity`).
+  where `N(z) = μ|z|^{p-1}z` (`TauCeti.NLW.powerNonlinearity`).
 
 The inner integral over `E` is a Bochner integral, which is `0` where `⟪φ, μ|u(s)|^{p-1}u(s)⟫` is
 not integrable. For `u(s) ∈ H¹` and powers `p` up to the energy-critical power `(d + 2)/(d - 2)`
@@ -202,26 +218,42 @@ private theorem neg_mul_inner_toLp_sub_integral_inner_powerNonlinearity
     integral_sub ((hint w).const_mul _) (hint g), integral_const_mul]
   ring
 
+/-- For continuous forcing `G = -m²u - μ|u|^{p-1}u` in `L²`, the last clause of
+`TauCeti.IsNLWSolution` says exactly that `u` is given by Duhamel's formula on `[0, T)`. -/
+private theorem forall_inner_toLp_eq_iff_eqOn_waveDuhamelSolution
+    {G : ℝ → Lp ℂ 2 (volume : Measure E)} (hG : Continuous G)
+    (hGu : ∀ t ∈ Ico 0 T, (G t : E → ℂ) =ᵐ[volume]
+      fun x ↦ -((m ^ 2 : ℝ) : ℂ) * (u t : E → ℂ) x - powerNonlinearity μ p ((u t : E → ℂ) x))
+    (hu : ∀ t ∈ Ico 0 T, HasDerivWithinAt u (v t) (Ico 0 T) t) :
+    (∀ φ : 𝓢(E, ℂ), ∀ t ∈ Ico 0 T, ⟪φ.toLp 2, v t⟫ = ⟪φ.toLp 2, v 0⟫ +
+      ∫ s in (0 : ℝ)..t, (⟪(Δ φ).toLp 2, u s⟫ - ((m ^ 2 : ℝ) : ℂ) * ⟪φ.toLp 2, u s⟫ -
+        ∫ x, ⟪φ x, powerNonlinearity μ p ((u s : E → ℂ) x)⟫)) ↔
+      EqOn u (waveDuhamelSolution ℂ (u 0) (v 0) G) (Ico 0 T) := by
+  rcases le_or_gt T 0 with hT | hT
+  · simp [Ico_eq_empty_of_le hT]
+  have h0 : (0 : ℝ) ∈ Ico 0 T := ⟨le_rfl, hT⟩
+  rw [eqOn_waveDuhamelSolution_iff_inner_toLp_eq hG h0 hu]
+  refine forall_congr' fun φ ↦ forall₂_congr fun t ht ↦ iff_of_eq ?_
+  congr 2
+  refine intervalIntegral.integral_congr fun s hs ↦ ?_
+  rw [← neg_mul_inner_toLp_sub_integral_inner_powerNonlinearity
+    (hGu s (Set.OrdConnected.uIcc_subset inferInstance h0 ht hs)) φ]
+  ring
+
 /-- **Energy solutions satisfy Duhamel's formula**, for continuous forcing in `L²`. If `(u, v)` is
 an energy-class solution on `[0, T)` and the forcing `-m²u(t) - μ|u(t)|^{p-1}u(t)` is, at every
 `t ∈ [0, T)`, the value `G(t)` of a continuous curve `G` in `L²`, then on `[0, T)`
 
-`u(t) = cos(tD) u(0) + D⁻¹ sin(tD) v(0) + ∫₀ᵗ D⁻¹ sin((t - s)D) G(s) ds`. -/
+`u(t) = cos(tD) u(0) + D⁻¹ sin(tD) v(0) + ∫₀ᵗ D⁻¹ sin((t - s)D) G(s) ds`,
+
+where `D = √(-Δ)` (`TauCeti.waveCosPropagator`, `TauCeti.waveSinPropagator`). -/
 theorem IsNLWSolution.eqOn_waveDuhamelSolution (hu : IsNLWSolution μ m p T u v)
     {G : ℝ → Lp ℂ 2 (volume : Measure E)} (hG : Continuous G)
     (hGu : ∀ t ∈ Ico 0 T, (G t : E → ℂ) =ᵐ[volume]
       fun x ↦ -((m ^ 2 : ℝ) : ℂ) * (u t : E → ℂ) x - powerNonlinearity μ p ((u t : E → ℂ) x)) :
-    EqOn u (waveDuhamelSolution ℂ (u 0) (v 0) G) (Ico 0 T) := by
-  intro t ht
-  have h0 : (0 : ℝ) ∈ Ico 0 T := ⟨le_rfl, ht.1.trans_lt ht.2⟩
-  refine (eqOn_waveDuhamelSolution_iff_inner_toLp_eq hG h0 hu.hasDerivWithinAt).2
-    (fun φ τ hτ ↦ ?_) ht
-  rw [hu.inner_toLp_eq φ τ hτ]
-  congr 1
-  refine intervalIntegral.integral_congr fun s hs ↦ ?_
-  rw [← neg_mul_inner_toLp_sub_integral_inner_powerNonlinearity
-    (hGu s (Set.OrdConnected.uIcc_subset inferInstance h0 hτ hs)) φ]
-  ring
+    EqOn u (waveDuhamelSolution ℂ (u 0) (v 0) G) (Ico 0 T) :=
+  (forall_inner_toLp_eq_iff_eqOn_waveDuhamelSolution hG hGu hu.hasDerivWithinAt).1
+    hu.inner_toLp_eq
 
 /-- **Energy solutions are the solutions of Duhamel's formula**, for continuous forcing in `L²`.
 Let `(u, v)` be an energy-class curve on `[0, T)`: `u` has derivative `v` in `L²`, `v` is
@@ -231,7 +263,9 @@ continuous, `u` is continuous with values in `H¹`, and in dimension `d ≥ 3` i
 in `L²`, then `(u, v)` is an energy-class solution of
 `∂ₜ²u - Δu + m²u + μ|u|^{p-1}u = 0` on `[0, T)` if and only if, on `[0, T)`,
 
-`u(t) = cos(tD) u(0) + D⁻¹ sin(tD) v(0) + ∫₀ᵗ D⁻¹ sin((t - s)D) G(s) ds`. -/
+`u(t) = cos(tD) u(0) + D⁻¹ sin(tD) v(0) + ∫₀ᵗ D⁻¹ sin((t - s)D) G(s) ds`,
+
+where `D = √(-Δ)` (`TauCeti.waveCosPropagator`, `TauCeti.waveSinPropagator`). -/
 theorem isNLWSolution_iff_eqOn_waveDuhamelSolution {G : ℝ → Lp ℂ 2 (volume : Measure E)}
     (hG : Continuous G)
     (hGu : ∀ t ∈ Ico 0 T, (G t : E → ℂ) =ᵐ[volume]
@@ -241,19 +275,13 @@ theorem isNLWSolution_iff_eqOn_waveDuhamelSolution {G : ℝ → Lp ℂ 2 (volume
     (hHc : ContinuousOn (fun t ↦ (Lp.eHomogeneousSobolevNorm (u t) 1).toReal) (Ico 0 T))
     (hL : 3 ≤ finrank ℝ E → ∀ T' < T,
       ∫⁻ t in Ico 0 T', ∫⁻ x, ‖(u t : E → ℂ) x‖ₑ ^ strichartzExponent E < ∞) :
-    IsNLWSolution μ m p T u v ↔ EqOn u (waveDuhamelSolution ℂ (u 0) (v 0) G) (Ico 0 T) := by
-  refine ⟨fun hsol ↦ hsol.eqOn_waveDuhamelSolution hG hGu, fun heq ↦ ⟨hu, hv, hH, hHc, hL, ?_⟩⟩
-  intro φ t ht
-  have h0 : (0 : ℝ) ∈ Ico 0 T := ⟨le_rfl, ht.1.trans_lt ht.2⟩
-  rw [(eqOn_waveDuhamelSolution_iff_inner_toLp_eq hG h0 hu).1 heq φ t ht]
-  congr 1
-  refine intervalIntegral.integral_congr fun s hs ↦ ?_
-  rw [← neg_mul_inner_toLp_sub_integral_inner_powerNonlinearity
-    (hGu s (Set.OrdConnected.uIcc_subset inferInstance h0 ht hs)) φ]
-  ring
+    IsNLWSolution μ m p T u v ↔ EqOn u (waveDuhamelSolution ℂ (u 0) (v 0) G) (Ico 0 T) :=
+  ⟨fun hsol ↦ hsol.eqOn_waveDuhamelSolution hG hGu, fun heq ↦
+    ⟨hu, hv, hH, hHc, hL, (forall_inner_toLp_eq_iff_eqOn_waveDuhamelSolution hG hGu hu).2 heq⟩⟩
 
 /-- **Energy solutions of the free wave equation are free waves.** For `m = 0` and `μ = 0`, an
-energy-class solution on `[0, T)` is `u(t) = cos(tD) u(0) + D⁻¹ sin(tD) v(0)` there. -/
+energy-class solution on `[0, T)` is `u(t) = cos(tD) u(0) + D⁻¹ sin(tD) v(0)` there, where
+`D = √(-Δ)`. -/
 theorem IsNLWSolution.eqOn_waveCosPropagator_add_waveSinPropagator
     (hu : IsNLWSolution 0 0 p T u v) :
     EqOn u (fun t ↦ waveCosPropagator ℂ t (u 0) + waveSinPropagator ℂ t (v 0)) (Ico 0 T) := by
@@ -262,6 +290,6 @@ theorem IsNLWSolution.eqOn_waveCosPropagator_add_waveSinPropagator
     waveDuhamelSolution_zero_forcing]
   filter_upwards [Lp.coeFn_zero ℂ 2 (volume : Measure E)] with x hx
   rw [Pi.zero_apply, hx]
-  simp [powerNonlinearity_def]
+  simp
 
 end TauCeti
