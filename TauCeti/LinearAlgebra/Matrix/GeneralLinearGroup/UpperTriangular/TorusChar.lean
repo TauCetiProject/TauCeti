@@ -13,27 +13,38 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.Group.Pi.Lemmas
+import Mathlib.Data.Finset.NoncommProd
 import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Shifted torus characters for `GL_m`
 
-For a finite index type `m` with a strict order `<`, a monoid `G`, a commutative group `H`, and a
-base character `ν : G →* H`, `TauCeti.shiftedTorusChar ν` is the bijection
-`(m → G →* H) ≃ ((m → G) →* H)` sending `θ` to `t ↦ ∏ i : m, θ i (t i) * ν (t i) ^ #{k | i < k}`.
-For `m = Fin N`, `#{k : Fin N | i < k} = N - 1 - i`, recovering the unnormalized principal-series
-torus character `ξ_θ(t) = ∏ i, θ_i(t_i) · |t_i|^{N - 1 - i}` for `GL_N`. Transporting along
-`TauCeti.diagGL` yields `Valuation.shiftedDominantChar` on `v.dominantDiagSubmonoid m`.
+For a finite index type `m` with a strict order `<`, a monoid `G`, a commutative monoid `H`, and a
+base character `ν : G →* H`, `TauCeti.shiftedTorusChar ν θ` is the character `(m → G) →* H`
+sending `t` to `∏ i : m, θ i (t i) * ν (t i) ^ #{k | i < k}`. When `H` is a commutative group,
+`TauCeti.shiftedTorusCharEquiv ν` packages `shiftedTorusChar ν` as a bijection
+`(m → G →* H) ≃ ((m → G) →* H)`. For `m = Fin N`, `#{k : Fin N | i < k} = N - 1 - i`, recovering
+the unnormalized principal-series torus character `ξ_θ(t) = ∏ i, θ_i(t_i) · |t_i|^{N - 1 - i}`
+for `GL_N`.
+
+Transporting `shiftedTorusChar ν θ` along `TauCeti.diagGL` yields `TauCeti.shiftedDiagChar` on the
+diagonal torus `(TauCeti.diagGL (k := R) (ι := m)).range` over any semiring `R`, and restricting
+along `v.dominantDiagSubmonoid m ≤ (TauCeti.diagGL (k := R) (ι := m)).range.toSubmonoid` yields
+`Valuation.shiftedDominantChar`.
 
 ## Main definitions and results
 
 * `TauCeti.shiftedTorusChar`, `TauCeti.shiftedTorusChar_apply`,
-  `TauCeti.shiftedTorusChar_mulSingle`, `TauCeti.shiftedTorusChar_symm_apply`: the shifted torus
-  character bijection and its evaluation / inverse formulas.
-* `TauCeti.shiftedTorusChar_eq_prod_of_map_eq_one`: reduction when `∀ i, ν (t i) = 1`.
+  `TauCeti.shiftedTorusChar_mulSingle`, `TauCeti.shiftedTorusChar_eq_prod_of_map_eq_one`: the
+  shifted torus character and its basic evaluation lemmas.
+* `TauCeti.shiftedTorusCharEquiv`, `TauCeti.shiftedTorusCharEquiv_apply`,
+  `TauCeti.shiftedTorusCharEquiv_symm_apply`: the bijection `(m → G →* H) ≃ ((m → G) →* H)` when
+  `H` is a commutative group.
 * `TauCeti.shiftedTorusChar_comp_equiv`, `TauCeti.shiftedTorusChar_comp_swap`: permutation and
   adjacent-swap (`i ⋖ j`) transformation laws.
-* `Valuation.shiftedDominantChar`, `Valuation.shiftedDominantChar_diagGL`: induced character on
+* `TauCeti.shiftedDiagChar`, `TauCeti.shiftedDiagChar_diagGL`: induced character on the diagonal
+  torus `(TauCeti.diagGL (k := R) (ι := m)).range`.
+* `Valuation.shiftedDominantChar`, `Valuation.shiftedDominantChar_diagGL`: restriction to
   `v.dominantDiagSubmonoid m`.
 
 ## References
@@ -49,7 +60,8 @@ torus character `ξ_θ(t) = ∏ i, θ_i(t_i) · |t_i|^{N - 1 - i}` for `GL_N`. T
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
   `src/Lib/LocalGL/Iwahori/ParahoricStructure.lean` (`New.torusChar`, `New.torusChar_mulSingle`)
   and `src/Lib/LocalGL/Iwahori/SortedExponents.lean` (`New.torusChar_comp_swap`), generalized to
-  arbitrary monoids `G`, commutative groups `H`, characters `ν : G →* H`, and finite ordered `m`.
+  arbitrary monoids `G`, commutative monoids/groups `H`, characters `ν : G →* H`, and finite
+  ordered `m`.
 -/
 
 public section
@@ -58,39 +70,17 @@ namespace TauCeti
 
 open Finset
 
-section Basic
+section Monoid
 
-variable {m G H : Type*} [Fintype m] [DecidableEq m] [LT m] [DecidableLT m]
-  [Monoid G] [CommGroup H]
+variable {m G H : Type*} [Fintype m] [LT m] [DecidableLT m] [Monoid G] [CommMonoid H]
 
-/-- The bijection `(m → G →* H) ≃ ((m → G) →* H)` twisting each coordinate character `θ i` by
+/-- The shifted torus character `(m → G) →* H` twisting each coordinate character `θ i` by
 `ν ^ #{k : m | i < k}` before taking the product over `i : m`. -/
-def shiftedTorusChar (ν : G →* H) : (m → G →* H) ≃ ((m → G) →* H) where
-  toFun θ :=
-    { toFun t := ∏ i : m, θ i (t i) * ν (t i) ^ #{k : m | i < k}
-      map_one' := by simp
-      map_mul' t₁ t₂ := by
-        simp only [Pi.mul_apply, map_mul, mul_pow, prod_mul_distrib]; ac_rfl }
-  invFun ξ i :=
-    { toFun x := ξ (Pi.mulSingle i x) / ν x ^ #{k : m | i < k}
-      map_one' := by simp
-      map_mul' x y := by rw [Pi.mulSingle_mul, map_mul, map_mul, mul_pow, mul_div_mul_comm] }
-  left_inv θ := by
-    ext i x
-    have hprod : ∏ j : m, θ j (Pi.mulSingle (M := fun _ ↦ G) i x j) *
-        ν (Pi.mulSingle (M := fun _ ↦ G) i x j) ^ #{k : m | j < k} =
-        θ i x * ν x ^ #{k : m | i < k} := by
-      rw [prod_eq_single i (fun j _ hji ↦ by simp [Pi.mulSingle_eq_of_ne hji]) (by simp)]; simp
-    simp only [MonoidHom.coe_mk, OneHom.coe_mk]; rw [hprod, mul_div_cancel_right]
-  right_inv ξ := by
-    ext t
-    have haux (s : Finset m) :
-        ∏ i ∈ s, ξ (Pi.mulSingle i (t i)) = ξ (fun j ↦ if j ∈ s then t j else 1) := by
-      induction s using Finset.induction_on with
-      | empty => simp only [prod_empty, notMem_empty, ↓reduceIte]; exact (map_one ξ).symm
-      | insert a s ha ih =>
-        rw [prod_insert ha, ih, ← map_mul]; congr 1; ext j; by_cases hja : j = a <;> simp_all
-    simp only [MonoidHom.coe_mk, OneHom.coe_mk, div_mul_cancel]; simpa using haux univ
+def shiftedTorusChar (ν : G →* H) (θ : m → G →* H) : (m → G) →* H where
+  toFun t := ∏ i : m, θ i (t i) * ν (t i) ^ #{k : m | i < k}
+  map_one' := by simp
+  map_mul' t₁ t₂ := by
+    simp only [Pi.mul_apply, map_mul, mul_pow, prod_mul_distrib]; ac_rfl
 
 /-- Explicit product formula for `shiftedTorusChar ν θ t`. -/
 theorem shiftedTorusChar_apply (ν : G →* H) (θ : m → G →* H) (t : m → G) :
@@ -98,15 +88,10 @@ theorem shiftedTorusChar_apply (ν : G →* H) (θ : m → G →* H) (t : m → 
 
 /-- Evaluation of `shiftedTorusChar ν θ` on a single-coordinate tuple `Pi.mulSingle i x`. -/
 @[simp]
-theorem shiftedTorusChar_mulSingle (ν : G →* H) (θ : m → G →* H) (i : m) (x : G) :
+theorem shiftedTorusChar_mulSingle [DecidableEq m] (ν : G →* H) (θ : m → G →* H) (i : m) (x : G) :
     shiftedTorusChar ν θ (Pi.mulSingle i x) = θ i x * ν x ^ #{k : m | i < k} := by
   rw [shiftedTorusChar_apply,
     prod_eq_single i (fun j _ hji ↦ by simp [Pi.mulSingle_eq_of_ne hji]) (by simp)]; simp
-
-/-- Explicit formula for the inverse `(shiftedTorusChar ν).symm`. -/
-@[simp]
-theorem shiftedTorusChar_symm_apply (ν : G →* H) (ξ : (m → G) →* H) (i : m) (x : G) :
-    (shiftedTorusChar ν).symm ξ i x = ξ (Pi.mulSingle i x) / ν x ^ #{k : m | i < k} := by rfl
 
 /-- If every entry of `t` lies in the kernel of `ν`, then `shiftedTorusChar ν θ t` reduces to
 `∏ i, θ i (t i)`. -/
@@ -114,6 +99,38 @@ theorem shiftedTorusChar_eq_prod_of_map_eq_one (ν : G →* H) (θ : m → G →
     (ht : ∀ i : m, ν (t i) = 1) :
     shiftedTorusChar ν θ t = ∏ i : m, θ i (t i) := by
   simp [shiftedTorusChar_apply, ht]
+
+end Monoid
+
+section CommGroup
+
+variable {m G H : Type*} [Fintype m] [LT m] [DecidableLT m] [Monoid G] [CommGroup H]
+
+/-- The bijection `(m → G →* H) ≃ ((m → G) →* H)` induced by `shiftedTorusChar ν`. -/
+def shiftedTorusCharEquiv [DecidableEq m] (ν : G →* H) : (m → G →* H) ≃ ((m → G) →* H) where
+  toFun := shiftedTorusChar ν
+  invFun ξ i :=
+    { toFun x := ξ (Pi.mulSingle i x) / ν x ^ #{k : m | i < k}
+      map_one' := by simp
+      map_mul' x y := by rw [Pi.mulSingle_mul, map_mul, map_mul, mul_pow, mul_div_mul_comm] }
+  left_inv θ := by
+    ext i x
+    simp [shiftedTorusChar_mulSingle]
+  right_inv ξ := by
+    apply MonoidHom.pi_ext
+    intro i x
+    simp [shiftedTorusChar_mulSingle]
+
+/-- `shiftedTorusCharEquiv ν` acts by `shiftedTorusChar ν`. -/
+@[simp]
+theorem shiftedTorusCharEquiv_apply [DecidableEq m] (ν : G →* H) (θ : m → G →* H) :
+    shiftedTorusCharEquiv ν θ = shiftedTorusChar ν θ := by rfl
+
+/-- Explicit formula for the inverse `(shiftedTorusCharEquiv ν).symm`. -/
+@[simp]
+theorem shiftedTorusCharEquiv_symm_apply [DecidableEq m] (ν : G →* H) (ξ : (m → G) →* H)
+    (i : m) (x : G) :
+    (shiftedTorusCharEquiv ν).symm ξ i x = ξ (Pi.mulSingle i x) / ν x ^ #{k : m | i < k} := by rfl
 
 /-- Permuting `θ` by `σ : Equiv.Perm m` corresponds to permuting `t` by `σ.symm` up to the modulus
 discrepancy `∏ i, ν (t i) ^ ((#{k : m | i < k} : ℤ) - #{k : m | σ i < k})`. -/
@@ -130,7 +147,7 @@ theorem shiftedTorusChar_comp_equiv (ν : G →* H) (θ : m → G →* H) (σ : 
   rw [Function.comp_apply, mul_assoc, ← zpow_natCast (ν (t i)) #{k : m | σ i < k},
     ← zpow_add, add_sub_cancel, zpow_natCast]
 
-end Basic
+end CommGroup
 
 section LinearOrder
 
@@ -162,28 +179,45 @@ theorem shiftedTorusChar_comp_swap (ν : G →* H) (θ : m → G →* H) {i j : 
 
 end LinearOrder
 
+section DiagGL
+
+variable {R m H : Type*} [Semiring R] [Fintype m] [DecidableEq m] [LT m] [DecidableLT m]
+  [CommMonoid H]
+
+/-- The shifted torus character `shiftedTorusChar ν θ` transported along `diagGL` to the diagonal
+torus `(diagGL (k := R) (ι := m)).range` of `GL_m(R)`. -/
+noncomputable def shiftedDiagChar (ν : Rˣ →* H) (θ : m → Rˣ →* H) :
+    (diagGL (k := R) (ι := m)).range →* H :=
+  (shiftedTorusChar ν θ).comp (MonoidHom.ofInjective diagGL_injective).symm.toMonoidHom
+
+/-- Evaluating `shiftedDiagChar ν θ` at a diagonal matrix `diagGL t` recovers
+`shiftedTorusChar ν θ t`. -/
+@[simp]
+theorem shiftedDiagChar_diagGL (ν : Rˣ →* H) (θ : m → Rˣ →* H) (t : m → Rˣ) :
+    shiftedDiagChar ν θ ⟨diagGL t, MonoidHom.mem_range.mpr ⟨t, rfl⟩⟩ =
+      shiftedTorusChar ν θ t := by
+  rw [shiftedDiagChar, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  congr 1
+  exact (MonoidHom.ofInjective diagGL_injective).symm_apply_eq.mpr
+    (Subtype.ext (MonoidHom.ofInjective_apply diagGL_injective).symm)
+
+end DiagGL
+
 end TauCeti
 
 namespace Valuation
 
 variable {R Γ₀ m H : Type*} [Ring R] [LinearOrderedCommMonoidWithZero Γ₀]
-  [Fintype m] [DecidableEq m] [Preorder m] [DecidableLT m] [CommGroup H]
+  [Fintype m] [DecidableEq m] [Preorder m] [DecidableLT m] [CommMonoid H]
 
-/-- The shifted torus character `TauCeti.shiftedTorusChar ν θ` transported along `TauCeti.diagGL`
-to the dominant diagonal submonoid `v.dominantDiagSubmonoid m` of `GL_m(R)`. -/
+/-- The shifted torus character `TauCeti.shiftedTorusChar ν θ` restricted to the dominant diagonal
+submonoid `v.dominantDiagSubmonoid m` of `GL_m(R)`. -/
 noncomputable def shiftedDominantChar (v : Valuation R Γ₀) (ν : Rˣ →* H) (θ : m → Rˣ →* H) :
-    v.dominantDiagSubmonoid m →* H where
-  toFun g := TauCeti.shiftedTorusChar ν θ (v.mem_dominantDiagSubmonoid_iff.mp g.property).choose
-  map_one' := by
-    have h := (v.mem_dominantDiagSubmonoid_iff.mp
-      (1 : v.dominantDiagSubmonoid m).property).choose_spec.right
-    simp [TauCeti.diagGL_injective (by simpa using h : TauCeti.diagGL _ = TauCeti.diagGL 1)]
-  map_mul' g₁ g₂ := by
-    have h₁ := (v.mem_dominantDiagSubmonoid_iff.mp g₁.property).choose_spec.right
-    have h₂ := (v.mem_dominantDiagSubmonoid_iff.mp g₂.property).choose_spec.right
-    have h₁₂ := (v.mem_dominantDiagSubmonoid_iff.mp (g₁ * g₂).property).choose_spec.right
-    exact (congrArg (TauCeti.shiftedTorusChar ν θ)
-      (TauCeti.diagGL_injective (by rw [h₁₂, map_mul, h₁, h₂]; rfl))).trans (map_mul _ _ _)
+    v.dominantDiagSubmonoid m →* H :=
+  (TauCeti.shiftedDiagChar ν θ).comp
+    (Submonoid.inclusion (fun _ hg ↦
+      let ⟨t, _, ht⟩ := v.mem_dominantDiagSubmonoid_iff.mp hg
+      ⟨t, ht⟩))
 
 /-- Evaluating `v.shiftedDominantChar ν θ` at a dominant diagonal matrix `diagGL t` recovers
 `TauCeti.shiftedTorusChar ν θ t`. -/
@@ -191,7 +225,6 @@ noncomputable def shiftedDominantChar (v : Valuation R Γ₀) (ν : Rˣ →* H) 
 theorem shiftedDominantChar_diagGL (v : Valuation R Γ₀) (ν : Rˣ →* H) (θ : m → Rˣ →* H)
     {t : m → Rˣ} (ht : TauCeti.diagGL t ∈ v.dominantDiagSubmonoid m) :
     v.shiftedDominantChar ν θ ⟨TauCeti.diagGL t, ht⟩ = TauCeti.shiftedTorusChar ν θ t :=
-  congrArg (TauCeti.shiftedTorusChar ν θ)
-    (TauCeti.diagGL_injective (v.mem_dominantDiagSubmonoid_iff.mp ht).choose_spec.right)
+  TauCeti.shiftedDiagChar_diagGL ν θ t
 
 end Valuation
