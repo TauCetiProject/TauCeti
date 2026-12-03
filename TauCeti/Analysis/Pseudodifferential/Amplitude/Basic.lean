@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.OscillatoryIntegral
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
 import TauCeti.Analysis.Fourier.Decay
-import TauCeti.Analysis.Fourier.Parametric
+import TauCeti.Analysis.Fourier.Parametric.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!

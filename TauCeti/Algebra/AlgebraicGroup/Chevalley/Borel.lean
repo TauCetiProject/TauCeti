@@ -71,7 +71,7 @@ theorem borelSubgroup_le_iff {P : Subgroup (D.points A)} :
       (∀ γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht), ∀ u,
         D.rootSubgroupPoints γ A u ∈ P) ∧ (∀ s, D.torusPoints A s ∈ P) := by
   rw [D.borelSubgroup_def, sup_le_iff, D.positivePoints_le_iff]
-  simp only [IsConcreteLE.le_iff, MonoidHom.mem_range, forall_exists_index,
+  simp only [IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_range, forall_exists_index,
     forall_apply_eq_imp_iff]
 
 section WeightBlocks

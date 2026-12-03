@@ -16,7 +16,9 @@ part of effective reduction of a connected finite smooth action chart: in that s
 kernel of the action is also its ineffective germ kernel. For arbitrary actions, faithfulness
 need not imply effectiveness of every local germ.
 
-The quotient action uses Mathlib's `QuotientGroup.kerLift` and `MulAction.compHom`.
+The quotient action uses Mathlib's `QuotientGroup.kerLift` and `MulAction.compHom`. We also record
+`FaithfulSMul.eq_of_smul_eq_smul_of_injective`, showing that two maps into a faithfully acting type
+that are compatible with the same injective map are equal.
 
 ## References
 
@@ -51,6 +53,14 @@ instance instFaithfulSMulQuotientKerToPermHom :
 @[simp]
 theorem _root_.MulAction.ker_toPermHom_eq_bot [FaithfulSMul G X] : (toPermHom G X).ker = ⊥ :=
   (MonoidHom.ker_eq_bot_iff _).mpr toPerm_injective
+
+/-- Two maps `φ ψ : Γ' → Γ` into a type acting faithfully on `Ω` that are both compatible with
+the same injective map `j : Ω → Ω'` are equal. -/
+theorem _root_.FaithfulSMul.eq_of_smul_eq_smul_of_injective {Γ Γ' Ω Ω' : Type*} [SMul Γ Ω]
+    [FaithfulSMul Γ Ω] [SMul Γ' Ω'] {j : Ω → Ω'} (hj : Function.Injective j) {φ ψ : Γ' → Γ}
+    (hφ : ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x)
+    (hψ : ∀ (g : Γ') (x : Ω), j (ψ g • x) = g • j x) : φ = ψ :=
+  funext fun g ↦ FaithfulSMul.eq_of_smul_eq_smul fun x ↦ hj ((hφ g x).trans (hψ g x).symm)
 
 /-- The action kernel is the intersection of all point stabilizers. -/
 theorem ker_toPermHom_eq_iInf_stabilizer : (toPermHom G X).ker = ⨅ x : X, stabilizer G x := by

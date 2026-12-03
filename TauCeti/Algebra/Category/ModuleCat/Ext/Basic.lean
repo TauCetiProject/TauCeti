@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Ext.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+public import TauCeti.Algebra.Module.Generator
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -26,7 +27,7 @@ finite module `M`. A map out of a finite free module with image in `I F`, for an
 compute depths.
 
 Over any ring `R`, a finitely generated projective module `P` is a retract of a finite power of
-`R`, so `Ext M P j` vanishes as soon as `Ext M R j` does.
+any generator `G`, so `Ext M P j` vanishes as soon as `Ext M G j` does.
 
 A module with zero dual has vanishing `Ext` into a projective-injective module in every
 degree. This gives dimension shifting along a projective-injective embedding even in degree zero.
@@ -44,7 +45,8 @@ degree. This gives dimension shifting along a projective-injective embedding eve
   the annihilators of `N` and `M` are comaximal.
 * `CategoryTheory.Abelian.Ext.comp_mk₀_eq_zero_of_range_le_smul_top`: if `I` annihilates `N`, a map
   `K ⟶ F` from a finite free module with image in `I • ⊤` induces zero on `Ext N - n`.
-* `TauCeti.subsingleton_ext_of_subsingleton_ext_regular`: if `Ext M R j` vanishes, then so does
+* `TauCeti.subsingleton_ext_of_subsingleton_ext_generator`: if `Ext M G j` vanishes for a
+  generator `G`, then so does
   `Ext M P j` for every finitely generated projective module `P`.
 -/
 
@@ -156,17 +158,17 @@ namespace TauCeti
 
 open CategoryTheory.Abelian CategoryTheory.Limits
 
-variable {R : Type u} [Ring R]
+variable {R : Type u} [Ring R] [Small.{v} R]
 
-/-- If `Ext^j(M, R)` vanishes, so does `Ext^j(M, P)` for a finitely generated
-projective module `P`. -/
-theorem subsingleton_ext_of_subsingleton_ext_regular {M P : ModuleCat.{u} R} {j : ℕ}
-    [Module.Finite R P] [Projective P] (h : Subsingleton (Ext M (ModuleCat.of R R) j)) :
+/-- If `Ext^j(M, G)` vanishes for a generator `G`, so does `Ext^j(M, P)` for a finitely
+generated projective module `P`. -/
+theorem subsingleton_ext_of_subsingleton_ext_generator {M G P : ModuleCat.{v} R} {j : ℕ}
+    [Module.IsGenerator R G] [Module.Finite R P] [Projective P] (h : Subsingleton (Ext M G j)) :
     Subsingleton (Ext M P j) := by
-  obtain ⟨k, ⟨r⟩⟩ := ModuleCat.exists_retract_pi_of_projective P
+  obtain ⟨k, ⟨r⟩⟩ := ModuleCat.exists_retract_pi_of_isGenerator_of_projective G P
   let F := extFunctorObj M j
-  let e := ModuleCat.biproductIsoPi (fun _ : Fin k ↦ ModuleCat.of R R)
-  have hsum : Subsingleton (Ext M (⨁ fun _ : Fin k ↦ ModuleCat.of R R) j) :=
+  let e := ModuleCat.biproductIsoPi (fun _ : Fin k ↦ G)
+  have hsum : Subsingleton (Ext M (⨁ fun _ : Fin k ↦ G) j) :=
     (Ext.addEquivBiproduct M (biproduct.isBilimit _) j).toEquiv.subsingleton
   have hfree := (AddCommGrpCat.isZero_iff_subsingleton.mpr hsum).of_iso (F.mapIso e.symm)
   exact AddCommGrpCat.isZero_iff_subsingleton.mp (IsZero.of_mono (r.map F).i hfree)
