@@ -11,7 +11,6 @@ import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Algebra.Order.Star.Real
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # Checks for symmetric hyperbolicity
@@ -38,7 +37,8 @@ Further checks:
 * The product rule for `matDt` for `P(t) = diag(t, 1)` at `t = 1`, and `matDt P · matDt P ≠
   matDt (P · P)`.
 * `u(t, x) = |x − t|` is not a classical solution: `uncurry u` is not `C¹`.
-* The wave equation in `n` space dimensions: `Σⱼ dⱼ Aʲ` has eigenvalues `±‖d‖` and `0`.
+* The wave equation in `n` space dimensions: `Σⱼ dⱼ Aʲ` maps `(‖d‖, ∓d)` to `±‖d‖ (‖d‖, ∓d)`
+  and sends `(0, w)` to `0` for `w ⊥ d`.
 -/
 
 open Matrix Set TauCeti.SymmetricHyperbolic
@@ -252,8 +252,7 @@ example (S : LinearSystem 1 1) (F : ℝ → EuclideanSpace ℝ (Fin 1) → (Fin 
   set x₀ : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 (T / 2)
   have hmem : (T / 2, x₀) ∈ Ioo 0 T ×ˢ (univ : Set (EuclideanSpace ℝ (Fin 1))) :=
     ⟨⟨by positivity, by linarith⟩, mem_univ _⟩
-  have hd := hu.differentiableAt_uncurry hmem.1 x₀
-  have hs := (TauCeti.hasDerivAt_slice_left hd).differentiableAt
+  have hs := hu.differentiableAt_time hmem.1 x₀
   have h0 : DifferentiableAt ℝ (fun s ↦ |x₀ 0 - s|) (T / 2) := by
     simpa using differentiableAt_pi.1 hs 0
   -- Change of variable `s = T / 2 - r`, moving the kink at `s = T / 2` to `r = 0`.
@@ -265,9 +264,9 @@ example (S : LinearSystem 1 1) (F : ℝ → EuclideanSpace ℝ (Fin 1) → (Fin 
 /-! ### The wave equation in `n` space dimensions -/
 
 /-- For the wave equation in `n` space dimensions, written for `u = (w_t, ∇w) ∈ ℝ^{n+1}` with `Aʲ`
-having entries `-1` at `(0, j + 1)` and `(j + 1, 0)`, the matrix `Σⱼ dⱼ Aʲ` has the eigenvectors
-`(‖d‖, -d)` and `(‖d‖, d)` with eigenvalues `‖d‖` and `-‖d‖`, and every `(0, w)` with `w ⊥ d` is in
-its kernel. -/
+having entries `-1` at `(0, j + 1)` and `(j + 1, 0)`, the matrix `Σⱼ dⱼ Aʲ` maps `(‖d‖, -d)` to
+`‖d‖ (‖d‖, -d)` and `(‖d‖, d)` to `-‖d‖ (‖d‖, d)`, and sends every `(0, w)` with `w ⊥ d` to `0`.
+(For `d ≠ 0` these are eigenvectors with eigenvalues `±‖d‖`.) -/
 example (n : ℕ) (d : EuclideanSpace ℝ (Fin n)) (w : Fin n → ℝ) (hw : ∑ j, d j * w j = 0) :
     let M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
       ∑ j : Fin n, d j • -(single 0 j.succ 1 + single j.succ 0 1)
