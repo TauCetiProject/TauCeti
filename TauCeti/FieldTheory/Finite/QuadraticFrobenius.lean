@@ -19,23 +19,22 @@ import TauCeti.FieldTheory.Finite.FrobeniusFixed
 For a finite field `K` of order `q = Nat.card K` and a commutative domain `L` over `K`, any
 `e ∈ L` with `e ^ q ^ 2 = e` and `e ^ q ≠ e` forms a `K`-basis `{1, e}` for `q ^ 2`-fixed points
 (`TauCeti.FiniteField.existsUnique_add_mul_of_pow_sq_eq`), with `q`-power action
-`m + n * e ↦ m + n * e ^ q` (`TauCeti.FiniteField.add_mul_pow_natCard`). Specializing to `ZMod p`
-gives `m, n < p` (`TauCeti.FiniteField.exists_natCast_add_natCast_mul_eq_of_pow_sq_eq`) and
-star-compatible lifts along `φ : R →+* L` from any `StarRing` `R`
-(`RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_sq_eq`,
-`RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_eq`).
+`m + n * e ↦ m + n * e ^ q` (`TauCeti.FiniteField.add_mul_pow_natCard`, in
+`TauCeti.FieldTheory.Finite.Frobenius`). Specializing to `ZMod p` gives `m, n < p`
+(`TauCeti.FiniteField.exists_natCast_add_natCast_mul_eq_of_pow_sq_eq`) and star-compatible lifts
+along `φ : R →+* L` from any `StarRing` `R`
+(`RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_sq_eq`), the quadratic companion of the
+lifting of `p`-power fixed points `RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_eq` in
+`TauCeti.FieldTheory.Finite.FrobeniusFixed`.
 
 ## Main results
 
-* `TauCeti.FiniteField.add_mul_pow_natCard`:
-  `(algebraMap K L m + algebraMap K L n * e) ^ q = algebraMap K L m + algebraMap K L n * e ^ q`.
 * `TauCeti.FiniteField.existsUnique_add_mul_of_pow_sq_eq`:
   unique `{1, e}` representation for `z ^ q ^ 2 = z` when `e ^ q ^ 2 = e` and `e ^ q ≠ e`.
 * `TauCeti.FiniteField.exists_natCast_add_natCast_mul_eq_of_pow_sq_eq`:
   characteristic-`p` form with `m, n < p` and `m + n * e ^ p = z ^ p`.
-* `RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_sq_eq`,
-  `RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_eq`:
-  star-compatible lifting of `p ^ 2`- and `p`-Frobenius fixed points along `φ : R →+* L`.
+* `RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_sq_eq`:
+  star-compatible lifting of `p ^ 2`-Frobenius fixed points along `φ : R →+* L`.
 
 ## Provenance
 
@@ -53,16 +52,6 @@ namespace TauCeti.FiniteField
 section General
 
 variable {K L : Type*} [Field K] [Finite K] [CommRing L] [Algebra K L]
-
-/-- In a commutative algebra `L` over a finite field `K` of cardinality `q`, raising
-`algebraMap K L m + algebraMap K L n * e` to the `q`-th power fixes `m` and `n`. -/
-theorem add_mul_pow_natCard (m n : K) (e : L) :
-    (algebraMap K L m + algebraMap K L n * e) ^ Nat.card K =
-      algebraMap K L m + algebraMap K L n * e ^ Nat.card K := by
-  let _ := Fintype.ofFinite K
-  simpa only [map_mul, _root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card,
-    AlgHom.commutes] using
-    map_add (_root_.FiniteField.frobeniusAlgHom K L) (algebraMap K L m) (algebraMap K L n * e)
 
 /-- In a commutative domain `L` over a finite field `K` of cardinality `q`, any `e ∈ L` with
 `e ^ q ^ 2 = e` and `e ^ q ≠ e` forms a `K`-basis `{1, e}` for the `q ^ 2`-power fixed points:
@@ -158,22 +147,5 @@ theorem exists_map_eq_and_map_star_eq_pow_of_pow_sq_eq (φ : R →+* L) {β : R}
   refine ⟨(m : R) + (n : R) * β, by simp [h1], ?_⟩
   rw [star_add, star_mul, star_natCast, star_natCast, (Nat.commute_cast (star β) n).eq,
     map_add, map_mul, map_natCast, map_natCast, hβ_star, h2]
-
-/-- Lifting a `p`-Frobenius fixed point `z` along a ring homomorphism `φ : R →+* L` from a
-`StarRing` `R`: every `z ∈ L` with `z ^ p = z` lifts to `a ∈ R` with `φ a = z` and
-`φ (star a) = z ^ p`. -/
-theorem exists_map_eq_and_map_star_eq_pow_of_pow_eq (φ : R →+* L) {z : L} (hz : z ^ p = z) :
-    ∃ a : R, φ a = z ∧ φ (star a) = z ^ p := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · exact ⟨1, by simpa only [pow_zero, map_one] using hz, by simp⟩
-  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero L p).resolve_right hp⟩
-  let _ : Algebra (ZMod p) L := ZMod.algebra L p
-  have hcard : Nat.card (ZMod p) = p := by rw [Nat.card_eq_fintype_card, ZMod.card]
-  obtain ⟨m, hm⟩ :=
-    (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := ZMod p) z).mp
-      (by rwa [hcard])
-  have hm' : (m.val : L) = z := by
-    rw [← map_natCast (algebraMap (ZMod p) L), ZMod.natCast_zmod_val, hm]
-  exact ⟨(m.val : R), by simp [hm'], by simp [star_natCast, hm', hz]⟩
 
 end RingHom
