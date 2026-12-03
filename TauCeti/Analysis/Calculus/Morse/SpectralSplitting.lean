@@ -59,7 +59,7 @@ remainder of the negative-gradient field, supplied by
   `TauCeti.IsNondegenerateCriticalPoint.finrank_stableLinearSubspace_add_morseIndex`: the same two
   results stated for a nondegenerate critical point, which supplies the Hessian injectivity.
 * `IsNondegenerateCriticalPoint.finrank_unstableLinearSubspace_sub_sub_finrank_stableLinearSubspace`
-  (the excess dimension of a transverse intersection): the dimension of the unstable linear
+  (the expected dimension of a transverse intersection): the dimension of the unstable linear
   subspace at `x` minus the codimension of the stable linear subspace at `y` is `ind x - ind y`,
   with truncated subtraction of natural numbers (so `0` when `ind x ≤ ind y`).
 * `ContDiffAt.stableProjection`: when the Hessian is injective, the continuous projection onto
@@ -463,7 +463,7 @@ theorem IsNondegenerateCriticalPoint.finrank_stableLinearSubspace_add_morseIndex
 
 namespace IsNondegenerateCriticalPoint
 
-/-- **The excess dimension of a transverse intersection.** For nondegenerate critical points `x`
+/-- **The expected dimension of a transverse intersection.** For nondegenerate critical points `x`
 and `y`, the dimension of the unstable linear subspace at `x` minus the codimension of the stable
 linear subspace at `y` is `ind x - ind y`. Both subtractions are truncated subtractions of natural
 numbers, so the difference is `0` when `ind x ≤ ind y`. -/
