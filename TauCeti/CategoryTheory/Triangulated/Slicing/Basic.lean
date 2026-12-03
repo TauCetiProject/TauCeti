@@ -20,7 +20,7 @@ is a chain `0 = E₀ → E₁ → ⋯ → Eₙ ≅ E` whose steps extend to dist
 `Eᵢ₋₁ → Eᵢ → Aᵢ → Eᵢ₋₁⟦1⟧` with nonzero factors `Aᵢ ∈ P(φᵢ)` and strictly decreasing phases
 `φ₁ > ⋯ > φₙ`. A *slicing* of `C` (Bridgeland, *Stability conditions on triangulated
 categories*, Definition 3.3) is such a family, with each `P φ` closed under isomorphisms and
-containing the zero objects, satisfying `P (φ + 1) = (P φ)⟦1⟧`, with no nonzero morphisms from
+containing the zero objects, satisfying `X⟦1⟧ ∈ P (φ + 1) ↔ X ∈ P φ`, with no nonzero morphisms from
 an object of `P φ₁` to an object of `P φ₂` when `φ₁ > φ₂`, and such that every object has a
 Harder–Narasimhan filtration.
 
@@ -139,6 +139,9 @@ noncomputable def single {φ : ℝ} {A : C} (hA : P φ A) (hA' : ¬ IsZero A) : 
   phase_strictAnti := Subsingleton.strictAnti _
   exists_distTriang i := by
     obtain rfl := Subsingleton.elim i 0
+    -- The vertices `![0, A] (Fin.castSucc 0)` and `![0, A] (Fin.succ 0)` are `0` and `A`.
+    simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one, Matrix.cons_val_zero,
+      Matrix.cons_val_one]
     exact ⟨𝟙 A, 0, contractible_distinguished₁ A⟩
   not_isZero_factor _ := hA'
   mem_factor _ := hA
@@ -160,18 +163,20 @@ def shift (F : HNFiltration P E) (a : ℤ) (hP : ∀ (φ : ℝ) (X : C), P φ X 
   phase_strictAnti _ _ hij := add_lt_add_left (F.phase_strictAnti hij) _
   exists_distTriang i := by
     obtain ⟨g, h, hT⟩ := F.exists_distTriang i
-    exact ⟨_, _, Triangle.shift_distinguished _ hT a⟩
-  not_isZero_factor i h := F.not_isZero_factor i (((shiftFunctor C (-a)).map_isZero h).of_iso
-    ((shiftFunctorCompIsoId C a (-a) (add_neg_cancel a)).app _).symm)
+    have hT' := Triangle.shift_distinguished _ hT a
+    rw [Triangle.shiftFunctor_eq, Triangle.shiftFunctor_obj] at hT'
+    exact ⟨a.negOnePow • g⟦a⟧', a.negOnePow • h⟦a⟧' ≫ (shiftFunctorComm C 1 a).hom.app _, hT'⟩
+  not_isZero_factor i h :=
+    F.not_isZero_factor i (IsZero.of_full_of_faithful_of_isZero (shiftFunctor C a) _ h)
   mem_factor i := hP _ _ (F.mem_factor i)
 
 end HNFiltration
 
 variable (C) in
 /-- A slicing of `C` (Bridgeland, Definition 3.3): a family `P` of isomorphism-closed phase
-slices containing the zero objects, with `P (φ + 1) = (P φ)⟦1⟧`, no nonzero maps from an object
-of a higher phase to an object of a lower phase, and a Harder–Narasimhan filtration of every
-object. -/
+slices containing the zero objects, with `X⟦1⟧ ∈ P (φ + 1) ↔ X ∈ P φ`, no nonzero maps from an
+object of a higher phase to an object of a lower phase, and a Harder–Narasimhan filtration of
+every object. -/
 @[ext]
 structure Slicing where
   /-- The semistable objects of phase `φ`, together with the zero objects. -/
@@ -181,6 +186,8 @@ structure Slicing where
   shift_iff (φ : ℝ) (X : C) : P (φ + 1) (X⟦(1 : ℤ)⟧) ↔ P φ X
   hom_eq_zero ⦃φ₁ φ₂ : ℝ⦄ (h : φ₂ < φ₁) ⦃A B : C⦄ (hA : P φ₁ A) (hB : P φ₂ B) (f : A ⟶ B) : f = 0
   nonempty_hnFiltration (E : C) : Nonempty (HNFiltration P E)
+
+attribute [simp] Slicing.shift_iff
 
 namespace Slicing
 
@@ -195,25 +202,27 @@ lemma isZero_of_lt {φ₁ φ₂ : ℝ} (h : φ₂ < φ₁) {X : C} (h₁ : s.P �
     IsZero X :=
   (IsZero.iff_id_eq_zero X).2 (s.hom_eq_zero h h₁ h₂ _)
 
-private lemma shift_add_one_iff (φ : ℝ) (n : ℤ) (X : C) :
-    s.P (φ + ↑(n + 1)) (X⟦n + 1⟧) ↔ s.P (φ + n) (X⟦n⟧) := by
-  rw [← s.shift_iff (φ + n), Int.cast_add, Int.cast_one, ← add_assoc]
-  exact (s.P _).prop_iff_of_iso ((shiftFunctorAdd' C n 1 (n + 1) rfl).app X)
-
-/-- The shift axiom for every integer: `P (φ + n) = (P φ)⟦n⟧`. -/
-@[simp]
-lemma shift_int_iff (φ : ℝ) (n : ℤ) (X : C) : s.P (φ + n) (X⟦n⟧) ↔ s.P φ X := by
-  induction n using Int.induction_on with
-  | zero => simpa using (s.P φ).prop_iff_of_iso ((shiftFunctorZero C ℤ).app X)
-  | succ n ih => rw [s.shift_add_one_iff, ih]
-  | pred n ih => rw [← s.shift_add_one_iff, sub_add_cancel, ih]
-
 /-- The shift axiom for every integer, as an equality of properties of objects: an object `X`
 satisfies `X⟦n⟧ ∈ P φ` exactly when `X ∈ P (φ - n)`. -/
 @[simp]
 lemma shift_P (φ : ℝ) (n : ℤ) : (s.P φ).shift n = s.P (φ - n) := by
-  ext X
-  rw [ObjectProperty.prop_shift_iff, ← s.shift_int_iff (φ - n) n, sub_add_cancel]
+  have h₁ (ψ : ℝ) : (s.P ψ).shift (1 : ℤ) = s.P (ψ - 1) := by
+    ext X
+    rw [ObjectProperty.prop_shift_iff, ← s.shift_iff (ψ - 1), sub_add_cancel]
+  induction n using Int.induction_on generalizing φ with
+  | zero => simp
+  | succ n ih =>
+    rw [← ObjectProperty.shift_shift _ (n : ℤ) 1 _ rfl, h₁, ih, Int.cast_add, Int.cast_one,
+      sub_sub, add_comm (1 : ℝ)]
+  | pred n ih =>
+    rw [← add_sub_cancel_right φ 1, ← h₁,
+      ObjectProperty.shift_shift _ (-(n : ℤ) - 1) 1 (-n) (by omega), ih, add_sub_cancel_right,
+      Int.cast_sub, Int.cast_one, sub_sub_eq_add_sub]
+
+/-- The shift axiom for every integer: `X⟦n⟧ ∈ P (φ + n) ↔ X ∈ P φ`. -/
+@[simp]
+lemma shift_int_iff (φ : ℝ) (n : ℤ) (X : C) : s.P (φ + n) (X⟦n⟧) ↔ s.P φ X := by
+  rw [← (s.P (φ + n)).prop_shift_iff, shift_P, add_sub_cancel_right]
 
 end Slicing
 
