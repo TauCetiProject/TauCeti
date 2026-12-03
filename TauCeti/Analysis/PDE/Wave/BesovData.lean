@@ -418,9 +418,10 @@ private theorem exists_summable_norm_inner_waveCosPropagator_block_le
     (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2) (ψ : 𝓢(E, ℂ)) (g : HomogeneousBesovSpace ℂ φ σ 2 1) :
     ∃ u : ℤ → ℝ, Summable u ∧ ∀ (j : ℤ) (t : ℝ),
       ‖⟪ψ.toLp 2, waveCosPropagator ℂ t (g.block j)⟫_ℂ‖ ≤ u j := by
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   obtain ⟨L, hL⟩ := HomogeneousBesovSpace.exists_sum_fourierMultiplierCLM_block_eq
     (G := ℂ) (s := σ) (q := 1) φ
   obtain ⟨K, hK⟩ := ψ.exists_norm_inner_le_of_sum_fourierMultiplierCLM_eq φ hσ L

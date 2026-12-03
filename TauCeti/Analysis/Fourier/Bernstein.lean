@@ -147,7 +147,7 @@ theorem exists_eLpNorm_fourierMultiplierCLM_littlewoodPaley_le {p q : ℝ≥0∞
   have h := φ.eLpNorm_dyadicMultiplier_le_of_le σ j (Lp.fourierMultiplierCLM F m f) hp hpq
   rw [hQP] at h
   refine h.trans_eq ?_
-  rw [ENNReal.coe_toNNReal (φ.memLp_fourierInv_dyadicDilate σ 0 _).eLpNorm_ne_top]
+  rw [ENNReal.coe_toNNReal (φ.eLpNorm_fourierInv_dyadicDilate_ne_top σ 0 _)]
   ring
 
 /-- **Bernstein's inequality from `Lᵖ` to `L^q` for the Littlewood–Paley blocks.** For
@@ -169,7 +169,8 @@ theorem exists_eLpNorm_fourierMultiplierCLM_littlewoodPaley_le_eLpNorm {p q : �
   obtain ⟨C, hC⟩ := φ.exists_eLpNorm_fourierMultiplierCLM_littlewoodPaley_le (F := F) hp hpq
   set K := eLpNorm (𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))) 1 volume
   refine ⟨C * K.toNNReal, fun j m hm f ↦ (hC j m hm f).trans ?_⟩
-  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal (φ.memLp_fourierInv_littlewoodPaley 0 1).eLpNorm_ne_top,
+  rw [ENNReal.coe_mul,
+    ENNReal.coe_toNNReal (φ.memLp_fourierInv_littlewoodPaley 0 1 one_ne_zero).eLpNorm_ne_top,
     mul_right_comm _ K, mul_assoc _ K]
   gcongr
   exact φ.eLpNorm_fourierMultiplierCLM_littlewoodPaley_le hm f hp

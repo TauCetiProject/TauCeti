@@ -134,9 +134,10 @@ theorem memHomogeneousBesov_two_top (f : 𝓢(E, F)) (φ : ContDiffBump (0 : E))
     (hs : -((Module.finrank ℝ E : ℝ) / 2) ≤ s) :
     (f : 𝓢'(E, F)).MemHomogeneousBesov φ s 2 ∞ := by
   obtain ⟨C, hC⟩ := f.exists_two_rpow_mul_norm_fourierMultiplierCLM_littlewoodPaley_le φ hs
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   refine (memHomogeneousBesov_iff_memℓp (f := fun j ↦ Lp.fourierMultiplierCLM F (m j) (f.toLp 2))
     fun j ↦ ?_).2 (memℓp_infty_iff.2 ⟨C, ?_⟩)
   · rw [← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hm j),
@@ -215,9 +216,10 @@ theorem exists_norm_inner_toLp_block_le {q : ℝ≥0∞} (hσ : σ ≤ (Module.f
       ‖⟪f.toLp 2, u.block j⟫_ℂ‖ ≤ K * ‖u.weightedBlocks j‖ := by
   obtain ⟨L, hL⟩ := exists_sum_fourierMultiplierCLM_block_eq (G := F) (s := σ) (q := q) φ
   obtain ⟨K, hK⟩ := f.exists_norm_inner_le_of_sum_fourierMultiplierCLM_eq φ hσ L
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   refine ⟨K, fun u j ↦ ?_⟩
   rw [norm_weightedBlocks_apply, ← mul_assoc]
   exact hK hm j (u.block j) (hL hm u j)

@@ -945,19 +945,19 @@ theorem ae_eq_littlewoodPaley_zero_comp_smul {j : ℤ} {m : Lp ℂ ∞ (volume :
   rw [hξ, φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply j]
 
 /-- The kernel `𝓕⁻ ψⱼ` of a homogeneous Littlewood–Paley block is a Schwartz function, so it lies
-in every `Lᵖ`. -/
-theorem memLp_fourierInv_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) :
+in every `Lᵖ` with `p ≠ 0`. -/
+theorem memLp_fourierInv_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))) p volume := by
   rw [← coe_littlewoodPaleySchwartz, ← SchwartzMap.fourierInv_coe]
-  exact (𝓕⁻ (littlewoodPaleySchwartz φ j)).memLp p volume
+  exact (𝓕⁻ (littlewoodPaleySchwartz φ j)).memLp p hp volume
 
 /-- The cutoff `ψⱼ` of a homogeneous Littlewood–Paley block, as a complex-valued function, is a
-Schwartz function, so it lies in every `Lᵖ`; for `p = ∞` it is an admissible `L²` multiplier
-symbol. -/
-theorem memLp_ofReal_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) :
+Schwartz function, so it lies in every `Lᵖ` with `p ≠ 0`; for `p = ∞` it is an admissible `L²`
+multiplier symbol. -/
+theorem memLp_ofReal_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) p volume := by
   rw [← coe_littlewoodPaleySchwartz]
-  exact (littlewoodPaleySchwartz φ j).memLp p volume
+  exact (littlewoodPaleySchwartz φ j).memLp p hp volume
 
 /-- The pieces `ψⱼ` of the inhomogeneous partition, as complex symbols, are essentially bounded:
 they are continuous with compact support. This is what makes them `L²` Fourier multipliers. -/
@@ -1285,11 +1285,18 @@ theorem sum_littlewoodPaley_mul_littlewoodPaley_mul_dyadicDilate_invSumSq {L : �
 variable [MeasurableSpace V] [BorelSpace V]
 
 /-- The kernel `𝓕⁻ σⱼ` of a dyadic dilate of a Schwartz function is a Schwartz function, so it lies
-in every `Lᵖ`. -/
-theorem memLp_fourierInv_dyadicDilate (σ : 𝓢(V, ℂ)) (j : ℤ) (p : ℝ≥0∞) :
+in every `Lᵖ` with `p ≠ 0`. -/
+theorem memLp_fourierInv_dyadicDilate (σ : 𝓢(V, ℂ)) (j : ℤ) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (𝓕⁻ ⇑(φ.dyadicDilate σ j)) p volume := by
   rw [← SchwartzMap.fourierInv_coe]
-  exact (𝓕⁻ (φ.dyadicDilate σ j)).memLp p volume
+  exact (𝓕⁻ (φ.dyadicDilate σ j)).memLp p hp volume
+
+/-- The kernel `𝓕⁻ σⱼ` of a dyadic dilate of a Schwartz function has finite `Lᵖ` seminorm for
+every exponent `p`. -/
+theorem eLpNorm_fourierInv_dyadicDilate_ne_top (σ : 𝓢(V, ℂ)) (j : ℤ) (p : ℝ≥0∞) :
+    eLpNorm (𝓕⁻ ⇑(φ.dyadicDilate σ j)) p volume ≠ ⊤ := by
+  rw [← SchwartzMap.fourierInv_coe]
+  exact ((𝓕⁻ (φ.dyadicDilate σ j)).eLpNorm_lt_top p volume).ne
 
 /-- The kernels of the dyadic dilates of `σ` all have the same `L¹` norm. -/
 theorem eLpNorm_fourierInv_dyadicDilate (σ : 𝓢(V, ℂ)) (j : ℤ) :

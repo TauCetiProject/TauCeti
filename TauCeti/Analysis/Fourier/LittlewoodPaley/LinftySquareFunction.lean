@@ -165,7 +165,7 @@ omit [InnerProductSpace ℂ F] [CompleteSpace F] in
 private theorem eLpNorm_fourierInv_littlewoodPaley_zero_mul_ne_top (v : F) :
     eLpNorm (𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))) 1 volume * ENNReal.ofReal
         ((∫ ξ, φ.littlewoodPaley 0 ξ)⁻¹ * (∫ ξ, |φ.littlewoodPaley 0 ξ|) * ‖v‖) ≠ ∞ :=
-  ENNReal.mul_ne_top (φ.memLp_fourierInv_littlewoodPaley 0 1).eLpNorm_ne_top
+  ENNReal.mul_ne_top (φ.memLp_fourierInv_littlewoodPaley 0 1 one_ne_zero).eLpNorm_ne_top
     ENNReal.ofReal_ne_top
 
 /-! ### The windows around the lacunary frequencies -/
