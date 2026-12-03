@@ -307,3 +307,9 @@ theorem ENNReal.tsum_pow_mul_le_of_le_mul_add {a b : ℕ → ℝ≥0∞} {q M : 
         gcongr
     _ = a 0 + q * M * ∑' k, M ^ k * b k + q * M * ∑ k ∈ Finset.range (K + 1), M ^ k * a k := by
         ring
+
+/-- Split a sum over finite tuples by their last coordinate. -/
+theorem ENNReal.tsum_fin_succ_snoc {S : Type*} {n : ℕ} (H : (Fin (n + 1) → S) → ℝ≥0∞) :
+    (∑' x, H x) = ∑' s : S, ∑' x : Fin n → S, H (Fin.snoc x s) :=
+  ((Fin.snocEquiv (fun _ : Fin (n + 1) ↦ S)).tsum_eq H).symm.trans
+    (tsum_prod (f := fun s x ↦ H (Fin.snoc x s)))
