@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.FixedSubmodule.WeaklySemisimple
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.LinearAlgebra.FixedSubmodule.BaseChange
+import TauCeti.LinearAlgebra.LinearMap.Range
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
@@ -65,15 +66,9 @@ theorem isWeaklySemisimple_of_residueField_injective
     rw [hn, coe_comp]
     exact hsurj.comp (TensorProduct.mk_surjective R _ k Ideal.Quotient.mk_surjective)
   apply (Module.End.isWeaklySemisimple_iff_surjective σ).mpr
-  rw [surjective_invariantCoinvariantMap_iff, fixedSubmodule_eq_ker, ← one_eq_id,
-    Submodule.codisjoint_iff_exists_add_eq]
-  intro x
-  obtain ⟨y, hy⟩ := hg (f.rangeRestrict x)
-  have hyx : f (i y) = f x := by
-    rw [← comp_apply, ← hcomp, comp_apply, hy]
-    exact LinearMap.congr_fun f.subtype_comp_rangeRestrict x
-  exact ⟨x - i y, i y, mem_ker.mpr (by rw [map_sub, hyx, sub_self]), y.property,
-    sub_add_cancel _ _⟩
+  rw [surjective_invariantCoinvariantMap_iff, fixedSubmodule_eq_ker, ← one_eq_id]
+  simpa only [f.subtype_comp_rangeRestrict] using
+    (range f).subtype.codisjoint_ker_range_comp_of_surjective f.rangeRestrict hg
 
 variable {O K M : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   [Field K] [Algebra O K] [IsFractionRing O K] [AddCommGroup M] [Module O M]

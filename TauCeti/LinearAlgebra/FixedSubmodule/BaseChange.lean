@@ -81,21 +81,4 @@ theorem Module.End.IsWeaklySemisimple.baseChange
   have hg : (i.baseChange A).comp (q.baseChange A) = f.baseChange A - 1 := by
     rw [← baseChange_comp, g.subtype_comp_rangeRestrict, baseChange_sub, baseChange_one]
   rw [isWeaklySemisimple_iff_isCompl, fixedSubmodule_eq_ker, ← one_eq_id, ← hg]
-  constructor
-  · rw [Submodule.disjoint_def]
-    rintro x hx ⟨y, rfl⟩
-    have hi : Function.Injective (i.baseChange A) := by
-      have hqi : Function.Injective ((q.baseChange A).comp (i.baseChange A)) := he ▸ e.injective
-      rw [coe_comp] at hqi
-      exact hqi.of_comp
-    have hzero : q.baseChange A y = 0 := e.injective (hi (by
-      simpa only [comp_apply, ← he, map_zero] using mem_ker.mp hx))
-    rw [comp_apply, hzero, map_zero]
-  · rw [Submodule.codisjoint_iff_exists_add_eq]
-    intro x
-    obtain ⟨y, hy⟩ := e.surjective (q.baseChange A x)
-    rw [← he, comp_apply] at hy
-    refine ⟨x - i.baseChange A y, i.baseChange A y, ?_, ⟨i.baseChange A
-      (e.symm y), ?_⟩, sub_add_cancel _ _⟩
-    · simp only [mem_ker, comp_apply, map_sub, hy, sub_self]
-    · rw [comp_apply, ← comp_apply (q.baseChange A), he, LinearEquiv.apply_symm_apply]
+  exact (i.baseChange A).isCompl_ker_range_comp_of_bijective (q.baseChange A) (he ▸ e.bijective)

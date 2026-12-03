@@ -47,8 +47,7 @@ theorem rangeRestrict_comp_subtype_bijective_of_isCompl {R M : Type*} [Semiring 
       simpa only [comp_apply, Submodule.coe_subtype, hval] using congrArg Subtype.val hxy
     have hk : (x : M) - y ∈ ker f := mem_ker.mpr (by rw [map_sub, he, sub_self])
     have hr : (x : M) - y ∈ range f := by
-      obtain ⟨a, ha⟩ := mem_range.mp x.property
-      obtain ⟨b, hb⟩ := mem_range.mp y.property
+      obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := And.intro (mem_range.mp x.property) (mem_range.mp y.property)
       exact mem_range.mpr ⟨a - b, by rw [map_sub, ha, hb]⟩
     exact Subtype.val_injective (sub_eq_zero.mp (hf.disjoint.le_bot ⟨hk, hr⟩))
   · intro y
@@ -57,6 +56,32 @@ theorem rangeRestrict_comp_subtype_bijective_of_isCompl {R M : Type*} [Semiring 
     have he : f (u + v) = f v := by rw [map_add, mem_ker.mp hu, zero_add]
     refine ⟨⟨v, hv⟩, Subtype.val_injective ?_⟩
     simpa only [comp_apply, Submodule.coe_subtype, hval] using he.symm
+
+/-- Surjectivity of `q.comp i` makes the kernel and range of `i.comp q` codisjoint. -/
+theorem codisjoint_ker_range_comp_of_surjective {R M N : Type*} [Semiring R]
+    [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N]
+    (i : N →ₗ[R] M) (q : M →ₗ[R] N) (h : Function.Surjective (q.comp i)) :
+    Codisjoint (ker (i.comp q)) (range (i.comp q)) := by
+  rw [Submodule.codisjoint_iff_exists_add_eq]
+  intro x
+  obtain ⟨y, hy⟩ := h (q x)
+  obtain ⟨z, hz⟩ := h y
+  refine ⟨x - i y, i y, mem_ker.mpr ?_, ⟨i z, ?_⟩, sub_add_cancel _ _⟩
+  · have hxy : (i.comp q) (i y) = (i.comp q) x := congrArg i hy
+    rw [map_sub, hxy, sub_self]
+  · rw [comp_apply, ← comp_apply q, hz]
+
+/-- Bijectivity of `q.comp i` makes the kernel and range of `i.comp q` complementary. -/
+theorem isCompl_ker_range_comp_of_bijective {R M N : Type*} [Semiring R]
+    [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N]
+    (i : N →ₗ[R] M) (q : M →ₗ[R] N) (h : Function.Bijective (q.comp i)) :
+    IsCompl (ker (i.comp q)) (range (i.comp q)) := by
+  refine ⟨Submodule.disjoint_def.mpr ?_, i.codisjoint_ker_range_comp_of_surjective q h.surjective⟩
+  rintro x hx ⟨y, rfl⟩
+  have hinj : Function.Injective (q ∘ i) := by simpa only [coe_comp] using h.injective
+  have hz : (q.comp i) (q y) = (q.comp i) 0 :=
+    hinj.of_comp (by simpa only [comp_apply, map_zero] using mem_ker.mp hx)
+  rw [comp_apply, h.injective hz, map_zero]
 
 /-- In a commuting square `g ∘ e₁ = e₂ ∘ f` with semilinear horizontal sides and linear vertical
 sides, if `e₁` is surjective then `e₂` carries the range of `f` onto that of `g`. -/
