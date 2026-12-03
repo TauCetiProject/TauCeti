@@ -44,8 +44,8 @@ factors (Mathlib's `DirichletCharacter.LFunction_changeLevel`), which are nonzer
 ## Main definitions
 
 * `TauCeti.IntegralLattice.binaryFieldDiscriminant`: the field discriminant `D` of a binary lattice.
-* `TauCeti.IntegralLattice.binaryChar`: the quadratic character `χ_L = (D / ·)` of level `|D|`,
-  with values in any commutative ring.
+* `TauCeti.IntegralLattice.binaryChar`: the quadratic character `χ_L` of level `|D|`, the character
+  `Rat.squareClassCharacter` of the square class of `Δ` with values cast to any commutative ring.
 
 ## Main results
 
@@ -60,6 +60,8 @@ factors (Mathlib's `DirichletCharacter.LFunction_changeLevel`), which are nonzer
   lattice order times `D`.
 * `TauCeti.IntegralLattice.SameGenus.binaryFieldDiscriminant_eq`,
   `TauCeti.IntegralLattice.SameGenus.binaryChar_intCast_eq`: `D` and `χ_L` are genus invariants.
+* `TauCeti.IntegralLattice.binaryChar_eq_fundamentalDiscriminantCharCast`: for nondegenerate `L`,
+  `χ_L` is the character `(D / ·)` of the fundamental discriminant `D`.
 * `TauCeti.IntegralLattice.isPrimitive_binaryChar`, `TauCeti.IntegralLattice.binaryChar_eq_one_iff`:
   `χ_L` is primitive, and trivial exactly in the split case.
 * `TauCeti.IntegralLattice.binaryChar_natCast_eq_legendreSym`: `χ_L(p) = (-det B | p)` for
@@ -107,9 +109,8 @@ theorem isFundamentalDiscr_binaryFieldDiscriminant (hV : finrank ℚ V = 2) [L.I
 nonzero integer `f`. -/
 theorem exists_binaryDiscriminant_eq_sq_mul_binaryFieldDiscriminant (hV : finrank ℚ V = 2) :
     ∃ f : ℤ, f ≠ 0 ∧ L.binaryDiscriminant hV = f ^ 2 * L.binaryFieldDiscriminant hV := by
-  rw [binaryFieldDiscriminant_def, Rat.squareClassDiscr_def]
-  exact exists_eq_sq_mul_fundamentalDiscriminant_squarefreePart
-    (L.binaryDiscriminant_emod_four_eq_zero_or_one hV)
+  rw [binaryFieldDiscriminant_def]
+  exact Int.exists_eq_sq_mul_squareClassDiscr (L.binaryDiscriminant_emod_four_eq_zero_or_one hV)
 
 /-- The primitive discriminant `Δ` and `-det L` have the same square class: `-det L = (g/2)² Δ`
 for the content `g`. -/
@@ -165,11 +166,13 @@ theorem discr_binaryQuadraticAlgebra (hV : finrank ℚ V = 2)
   rw [binaryNumberFieldOrder_discr] at h
   have hi : ((L.binaryNumberFieldOrder hV).index : ℤ) ≠ 0 := fun h0 ↦
     (Fact.out : ¬ IsSquare (L.binaryDiscriminant hV)) ⟨0, by rw [h, h0]; ring⟩
-  rw [binaryFieldDiscriminant_def, Rat.squareClassDiscr_def]
+  rw [binaryFieldDiscriminant_def]
   conv_rhs => rw [h]
-  exact (Int.IsFundamentalDiscr.fundamentalDiscriminant_squarefreePart_sq_mul
-    (isFundamentalDiscr_discr (K := QuadraticAlgebra ℚ (L.binaryDiscriminant hV : ℚ) 0)
-      (QuadraticAlgebra.finrank_eq_two _ _)) hi).symm
+  push_cast
+  rw [mul_comm, Rat.squareClassDiscr_mul_sq _ (by exact_mod_cast hi),
+    Rat.squareClassDiscr_intCast_of_isFundamentalDiscr (isFundamentalDiscr_discr
+      (K := QuadraticAlgebra ℚ (L.binaryDiscriminant hV : ℚ) 0)
+      (QuadraticAlgebra.finrank_eq_two _ _))]
 
 /-- **The conductor factorization `Δ = f² D`.** For a nonsquare primitive discriminant `Δ`, the
 index `f` of the lattice order `ℤ[(Δ + √Δ)/2]` in the maximal order of `ℚ(√Δ)` satisfies
@@ -183,49 +186,80 @@ theorem binaryNumberFieldOrder_index_sq_mul_binaryFieldDiscriminant (hV : finran
 
 /-! ### The quadratic character -/
 
-/-- The **quadratic character** `χ_L` of a nondegenerate binary lattice, with values in `R`: the
-character `(D / ·)` of level `|D|` of its field discriminant `D`. -/
-noncomputable def binaryChar (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) [L.IsNondegenerate] :
-    DirichletCharacter R (L.binaryFieldDiscriminant hV).natAbs :=
-  fundamentalDiscriminantCharCast R _ (L.isFundamentalDiscr_binaryFieldDiscriminant hV)
+/-- The **quadratic character** `χ_L` of a binary lattice, with values in `R`: the character
+`Rat.squareClassCharacter` of the square class of its primitive discriminant `Δ`, with its integer
+values cast to `R`. Its level is `|D|` for the field discriminant
+`D = Rat.squareClassDiscr Δ` (`TauCeti.IntegralLattice.binaryFieldDiscriminant_def`), and for a
+nondegenerate lattice it is the character `(D / ·)`
+(`TauCeti.IntegralLattice.binaryChar_eq_fundamentalDiscriminantCharCast`). -/
+noncomputable def binaryChar (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) :
+    DirichletCharacter R (L.binaryDiscriminant hV : ℚ).squareClassDiscr.natAbs :=
+  (L.binaryDiscriminant hV : ℚ).squareClassCharacter.ringHomComp (Int.castRingHom R)
 
 /-- Unfolding the character of a binary lattice. -/
-theorem binaryChar_def (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) [L.IsNondegenerate] :
-    L.binaryChar R hV = fundamentalDiscriminantCharCast R _
-      (L.isFundamentalDiscr_binaryFieldDiscriminant hV) :=
+theorem binaryChar_def (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) :
+    L.binaryChar R hV =
+      (L.binaryDiscriminant hV : ℚ).squareClassCharacter.ringHomComp (Int.castRingHom R) :=
   (rfl)
 
+/-- The character of a binary lattice at an integer `n` is the cast of the value at `n` of the
+character of the square class of `Δ`. -/
+theorem binaryChar_intCast (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) (n : ℤ) :
+    L.binaryChar R hV n = ((L.binaryDiscriminant hV : ℚ).squareClassCharacter n : R) :=
+  MulChar.ringHomComp_apply _ _ _
+
+/-- For a nondegenerate lattice, the character is the realization in `R` of the character of the
+fundamental discriminant `D`. -/
+theorem binaryChar_eq_fundamentalDiscriminantCharCast (R : Type*) [CommRing R]
+    (hV : finrank ℚ V = 2) [L.IsNondegenerate] :
+    L.binaryChar R hV =
+      fundamentalDiscriminantCharCast R (L.binaryDiscriminant hV : ℚ).squareClassDiscr
+        (Rat.isFundamentalDiscr_squareClassDiscr
+          (by exact_mod_cast L.binaryDiscriminant_ne_zero hV)) := by
+  rw [binaryChar_def, Rat.squareClassCharacter_of_ne_zero
+    (by exact_mod_cast L.binaryDiscriminant_ne_zero hV), ← fundamentalDiscriminantCharCast_int,
+    fundamentalDiscriminantCharCast_ringHomComp]
+
 /-- The character of a binary lattice is quadratic. -/
-theorem binaryChar_isQuadratic (R : Type*) [CommRing R] (hV : finrank ℚ V = 2)
-    [L.IsNondegenerate] : (L.binaryChar R hV).IsQuadratic :=
-  fundamentalDiscriminantCharCast_isQuadratic _
+theorem binaryChar_isQuadratic (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) :
+    (L.binaryChar R hV).IsQuadratic := by
+  rw [binaryChar_def]
+  exact (Rat.isQuadratic_squareClassCharacter _).comp _
 
 /-- The character of a binary lattice is primitive. -/
 theorem isPrimitive_binaryChar (R : Type*) [CommRing R] [NeZero (2 : R)] (hV : finrank ℚ V = 2)
-    [L.IsNondegenerate] : (L.binaryChar R hV).IsPrimitive :=
-  isPrimitive_fundamentalDiscriminantCharCast _
+    [L.IsNondegenerate] : (L.binaryChar R hV).IsPrimitive := by
+  rw [binaryChar_eq_fundamentalDiscriminantCharCast]
+  exact isPrimitive_fundamentalDiscriminantCharCast _
 
 /-- The character of a binary lattice has conductor `|D|`. -/
 @[simp]
 theorem conductor_binaryChar (R : Type*) [CommRing R] [NeZero (2 : R)] (hV : finrank ℚ V = 2)
-    [L.IsNondegenerate] : (L.binaryChar R hV).conductor = (L.binaryFieldDiscriminant hV).natAbs :=
-  conductor_fundamentalDiscriminantCharCast _
+    [L.IsNondegenerate] :
+    (L.binaryChar R hV).conductor = (L.binaryFieldDiscriminant hV).natAbs := by
+  rw [binaryFieldDiscriminant_def]
+  exact (DirichletCharacter.isPrimitive_def _).mp (L.isPrimitive_binaryChar R hV)
 
 /-- The character of a binary lattice is trivial exactly when the primitive discriminant is a
 square. -/
 @[simp]
 theorem binaryChar_eq_one_iff (R : Type*) [CommRing R] [NeZero (2 : R)] (hV : finrank ℚ V = 2)
     [L.IsNondegenerate] : L.binaryChar R hV = 1 ↔ IsSquare (L.binaryDiscriminant hV) := by
-  rw [binaryChar_def, fundamentalDiscriminantCharCast_eq_one_iff,
-    binaryFieldDiscriminant_eq_one_iff]
+  rw [binaryChar_eq_fundamentalDiscriminantCharCast, fundamentalDiscriminantCharCast_eq_one_iff,
+    ← binaryFieldDiscriminant_def, binaryFieldDiscriminant_eq_one_iff]
 
 /-- The character of a binary lattice is odd for negative and even for positive primitive
 discriminant: its value at `-1` is the sign of `Δ`. -/
 theorem binaryChar_neg_one (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) [L.IsNondegenerate] :
     L.binaryChar R hV (-1) = (L.binaryDiscriminant hV).sign := by
-  rw [← sign_binaryFieldDiscriminant, binaryChar_def,
-    ← fundamentalDiscriminantChar_neg_one (L.isFundamentalDiscr_binaryFieldDiscriminant hV)]
-  simp [fundamentalDiscriminantCharCast_apply]
+  have hΔ := L.binaryDiscriminant_ne_zero hV
+  have h := L.binaryChar_intCast R hV (-1)
+  push_cast at h
+  rw [h, Rat.squareClassCharacter_neg_one (by exact_mod_cast hΔ)]
+  split_ifs with hpos
+  · rw [Int.sign_eq_one_of_pos (Int.cast_pos.mp hpos), Int.cast_one]
+  · rw [Int.sign_eq_neg_one_of_neg (lt_of_le_of_ne (not_lt.mp (Int.cast_pos.not.mp hpos)) hΔ),
+      Int.cast_neg, Int.cast_one]
 
 /-- **The value at a good prime.** At a prime `p ∤ 2 det L` the character of a binary lattice is
 the Legendre symbol `(-det L | p)`. -/
@@ -240,9 +274,10 @@ theorem binaryChar_natCast_eq_legendreSym (R : Type*) [CommRing R] (hV : finrank
   have hps : (s : ZMod p) ≠ 0 := by
     rw [ne_eq, ZMod.intCast_zmod_eq_zero_iff_dvd]
     exact fun h ↦ hpd (dvd_neg.mp (hs ▸ (h.pow two_ne_zero).mul_left _))
-  rw [binaryChar_def, fundamentalDiscriminantCharCast_natCast_eq_legendreSym _ hp2,
-    binaryFieldDiscriminant_eq_squareClassDiscr_neg_determinant, Rat.squareClassDiscr_def,
-    legendreSym_fundamentalDiscriminant _ hp2]
+  have h := L.binaryChar_intCast R hV p
+  rw [Int.cast_natCast] at h
+  rw [h, Rat.squareClassCharacter_natCast_eq_legendreSym
+    (by exact_mod_cast L.binaryDiscriminant_ne_zero hV) hp2, squarefreePart_binaryDiscriminant]
   rw [Int.cast_neg] at hs
   conv_rhs => rw [hs, legendreSym.mul, legendreSym.sq_one' p hps, mul_one]
 
@@ -280,11 +315,9 @@ theorem binaryFieldDiscriminant_eq (h : L.SameGenus M) (hV : finrank ℚ V = 2)
 /-- **The character of a binary lattice is a genus invariant**: lattices in one genus have
 characters with the same values at every integer. -/
 theorem binaryChar_intCast_eq (h : L.SameGenus M) (R : Type*) [CommRing R]
-    (hV : finrank ℚ V = 2) (hW : finrank ℚ W = 2) [L.IsNondegenerate] [M.IsNondegenerate]
-    (n : ℤ) : L.binaryChar R hV n = M.binaryChar R hW n := by
-  rw [binaryChar_def, binaryChar_def, fundamentalDiscriminantCharCast_apply,
-    fundamentalDiscriminantCharCast_apply, fundamentalDiscriminantChar_intCast,
-    fundamentalDiscriminantChar_intCast, h.binaryFieldDiscriminant_eq hV hW]
+    (hV : finrank ℚ V = 2) (hW : finrank ℚ W = 2) (n : ℤ) :
+    L.binaryChar R hV n = M.binaryChar R hW n := by
+  rw [binaryChar_intCast, binaryChar_intCast, h.binaryDiscriminant_eq hV hW]
 
 end TauCeti.IntegralLattice.SameGenus
 
@@ -315,11 +348,13 @@ example (hG : (!![1, 0; 0, 3] : Matrix (Fin 2) (Fin 2) ℤ).IsSymm)
         simp [BinaryQuadraticForm.isPrimitive_iff, BinaryQuadraticForm.content_def])]
     norm_num [BinaryQuadraticForm.discrim_def, discrim]
   have hD : L.binaryFieldDiscriminant (finrank_fin_fun ℚ) = -3 := by
-    rw [binaryFieldDiscriminant_def, hΔ, Rat.squareClassDiscr_def,
-      (Rat.squarefreePart_eq_iff Int.prime_three.squarefree.neg).mpr ⟨2, by norm_num, by norm_num⟩,
+    rw [binaryFieldDiscriminant_def, hΔ, show ((-12 : ℤ) : ℚ) = ((-3 : ℤ) : ℚ) * 2 ^ 2 by norm_num,
+      Rat.squareClassDiscr_mul_sq _ two_ne_zero,
+      Rat.squareClassDiscr_intCast_of_squarefree Int.prime_three.squarefree.neg,
       fundamentalDiscriminant_of_mod_four_eq_one (by norm_num)]
   refine ⟨hΔ, hD, ?_⟩
-  rw [binaryChar_def, fundamentalDiscriminantCharCast_apply, fundamentalDiscriminantChar_two, hD,
+  rw [binaryChar_eq_fundamentalDiscriminantCharCast, fundamentalDiscriminantCharCast_apply,
+    fundamentalDiscriminantChar_two, ← binaryFieldDiscriminant_def, hD,
     ZMod.χ₈_int_eq_if_mod_eight]
   norm_num
 

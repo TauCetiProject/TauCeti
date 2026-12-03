@@ -51,10 +51,6 @@ law in `Quadratic/Ramification.lean`: a prime coprime to `2` divides it exactly 
   `fundamentalDiscriminant` on squarefree radicands and on fundamental discriminants.
 * `TauCeti.Multiquadratic.exists_sq_mul_eq_fundamentalDiscriminant`: it equals `c² * d` for some
   `c ∈ {1, 2}`, so it lies in the square class of `d`.
-* `TauCeti.Multiquadratic.exists_eq_sq_mul_fundamentalDiscriminant_squarefreePart`,
-  `Int.IsFundamentalDiscr.fundamentalDiscriminant_squarefreePart_sq_mul`: every
-  `n ≡ 0, 1 (mod 4)` is `f² D` for a nonzero integer `f` and the fundamental discriminant `D` of its
-  square class, and `D` is the only fundamental discriminant with this property.
 * `TauCeti.Multiquadratic.dvd_fundamentalDiscriminant_iff`: for `p` coprime to `2`,
   `p ∣ fundamentalDiscriminant d ↔ p ∣ d` (the ramified odd primes are the divisors of `d`).
 * `TauCeti.Multiquadratic.two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one`:
@@ -222,28 +218,6 @@ theorem _root_.Int.IsFundamentalDiscr.squarefreePart_eq_one_iff {D : ℤ}
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
   rw [← hD.fundamentalDiscriminant_squarefreePart, h]
   exact fundamentalDiscriminant_of_mod_four_eq_one rfl
-
-/-- **A fundamental discriminant is determined by its square class.** If `n = f² D` with `f ≠ 0`
-and `D` a fundamental discriminant, then `D` is the fundamental discriminant of the squarefree
-part of `n`. -/
-theorem _root_.Int.IsFundamentalDiscr.fundamentalDiscriminant_squarefreePart_sq_mul {D : ℤ}
-    (hD : Int.IsFundamentalDiscr D) {f : ℤ} (hf : f ≠ 0) :
-    fundamentalDiscriminant ((f ^ 2 * D : ℤ) : ℚ).squarefreePart = D := by
-  rw [show ((f ^ 2 * D : ℤ) : ℚ) = D * (f : ℚ) ^ 2 by push_cast; ring,
-    Rat.squarefreePart_mul_sq _ (by exact_mod_cast hf), hD.fundamentalDiscriminant_squarefreePart]
-
-/-- **Every discriminant is a square times a fundamental discriminant.** An integer `n ≡ 0, 1`
-(mod `4`) is `f²` times the fundamental discriminant of its squarefree part, for a nonzero integer
-`f`. When `n` is not a square this is the factorization `n = f² D` of the discriminant of a
-quadratic order into its squared conductor and the discriminant `D` of its field. -/
-theorem exists_eq_sq_mul_fundamentalDiscriminant_squarefreePart {n : ℤ}
-    (hn : n % 4 = 0 ∨ n % 4 = 1) :
-    ∃ f : ℤ, f ≠ 0 ∧ n = f ^ 2 * fundamentalDiscriminant (n : ℚ).squarefreePart := by
-  rcases eq_or_ne n 0 with rfl | hn0
-  · exact ⟨1, one_ne_zero, by simp⟩
-  obtain ⟨f, D, hD, rfl⟩ := Int.exists_isFundamentalDiscr_eq_sq_mul hn hn0
-  have hf : (f : ℤ) ≠ 0 := fun h ↦ hn0 (by rw [h]; ring)
-  exact ⟨f, hf, by rw [hD.fundamentalDiscriminant_squarefreePart_sq_mul hf]⟩
 
 /-- For `p` coprime to `2`, divisibility by `fundamentalDiscriminant d` is the same as divisibility
 by `d`: the only extra factor in the `d ≢ 1 (mod 4)` case is `4`, which is coprime to `p`. -/
