@@ -189,21 +189,12 @@ theorem ContinuousAffineMap.iteratedFDeriv_comp_right (g : E →ᴬ[𝕜] F) {f 
     {x : E} {n : WithTop ℕ∞} (hf : ContDiffAt 𝕜 n f (g x)) {k : ℕ} (hk : k ≤ n) :
     iteratedFDeriv 𝕜 k (f ∘ g) x =
       (iteratedFDeriv 𝕜 k f (g x)).compContinuousLinearMap (fun _ ↦ g.contLinear) := by
-  let t : F → F := fun z ↦ z + g 0
-  have ht : ContDiff 𝕜 n t := contDiff_id.add contDiff_const
-  have hg (y : E) : g y = t (g.contLinear y) := congrFun g.decomp y
-  have hft : ContDiffAt 𝕜 n (f ∘ t) (g.contLinear x) :=
-    (hg x ▸ hf).comp _ ht.contDiffAt
-  obtain ⟨u, hu, hfu⟩ := hft.contDiffOn hk (by simp)
+  obtain ⟨u, hu, hfu⟩ := hf.contDiffOn hk (by simp)
   obtain ⟨s, hsu, hs, hx⟩ := mem_nhds_iff.mp hu
-  have hopen : IsOpen (g.contLinear ⁻¹' s) := hs.preimage g.contLinear.continuous
-  have hcomp : f ∘ g = (f ∘ t) ∘ g.contLinear := funext fun y ↦ congrArg f (hg y)
-  have hshift : iteratedFDeriv 𝕜 k (f ∘ t) (g.contLinear x) = iteratedFDeriv 𝕜 k f (g x) :=
-    (iteratedFDeriv_comp_add_right k (g 0) _).trans (congrArg (iteratedFDeriv 𝕜 k f) (hg x).symm)
-  rw [hcomp, ← hshift, ← iteratedFDerivWithin_of_isOpen k hopen hx,
-    ← iteratedFDerivWithin_of_isOpen k hs hx]
-  exact g.contLinear.iteratedFDerivWithin_comp_right (hfu.mono hsu) hs.uniqueDiffOn
-    hopen.uniqueDiffOn hx le_rfl
+  have hopen : IsOpen (g ⁻¹' s) := hs.preimage g.continuous
+  have h := ((hfu.mono hsu).ftaylorSeriesWithin hs.uniqueDiffOn).comp_continuousAffineMap g
+  rw [← iteratedFDerivWithin_of_isOpen k hopen hx, ← iteratedFDerivWithin_of_isOpen k hs hx]
+  exact (h.eq_iteratedFDerivWithin_of_uniqueDiffOn le_rfl hopen.uniqueDiffOn hx).symm
 
 end
 
