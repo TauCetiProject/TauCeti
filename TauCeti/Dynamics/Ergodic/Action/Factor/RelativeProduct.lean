@@ -110,16 +110,27 @@ theorem relativeIndependentJoining_eq_comp (hπ : MeasurePreserving π μ ρ) :
       (factorDisintegration π μ ×ₖ factorDisintegration q ν) ∘ₘ ρ := by
   rw [relativeIndependentJoining_def, hπ.map_eq]
 
+/-- **First marginal.** If `π` carries `μ` to `ρ`, the first marginal of the relatively independent
+product of `μ` and `ν` is `μ`. -/
+theorem fst_relativeIndependentJoining (hπ : MeasurePreserving π μ ρ) :
+    (relativeIndependentJoining π q μ ν).fst = μ := by
+  rw [relativeIndependentJoining_eq_comp hπ, Measure.fst, Measure.map_comp _ _ measurable_fst,
+    ← Kernel.fst_eq, Kernel.fst_prod, factorDisintegration_comp hπ]
+
 /-- **Marginals.** If `π` and `q` carry `μ` and `ν` to the same measure `ρ`, the relatively
 independent product of `μ` and `ν` is a coupling of `μ` and `ν`. -/
 theorem isCoupling_relativeIndependentJoining (hπ : MeasurePreserving π μ ρ)
     (hq : MeasurePreserving q ν ρ) : IsCoupling (relativeIndependentJoining π q μ ν) μ ν where
-  fst_eq := by
-    rw [relativeIndependentJoining_eq_comp hπ, Measure.fst, Measure.map_comp _ _ measurable_fst,
-      ← Kernel.fst_eq, Kernel.fst_prod, factorDisintegration_comp hπ]
+  fst_eq := fst_relativeIndependentJoining hπ
   snd_eq := by
     rw [relativeIndependentJoining_eq_comp hπ, Measure.snd, Measure.map_comp _ _ measurable_snd,
       ← Kernel.snd_eq, Kernel.snd_prod, factorDisintegration_comp hq]
+
+/-- If `π` carries `μ` to `ρ`, then `π` applied to the first coordinate carries the relatively
+independent product of `μ` and `ν` to `ρ`. -/
+theorem measurePreserving_comp_fst_relativeIndependentJoining (hπ : MeasurePreserving π μ ρ) :
+    MeasurePreserving (fun p : X × Y ↦ π p.1) (relativeIndependentJoining π q μ ν) ρ :=
+  hπ.comp ⟨measurable_fst, fst_relativeIndependentJoining hπ⟩
 
 /-- **Concentration on the fibre product.** If `π` and `q` carry `μ` and `ν` to the same measure
 `ρ`, then almost every point `(x, y)` for the relatively independent product has `π x = q y`. -/
@@ -135,6 +146,19 @@ theorem ae_relativeIndependentJoining [MeasurableEq Z] (hπ : MeasurePreserving 
   filter_upwards [hx] with x hx
   filter_upwards [hy] with y hy
   rw [hx, hy]
+
+/-- **Disintegration over the first factor.** If `π` carries `μ` to `ρ`, the disintegration of
+the relatively independent product over `p ↦ π p.1` is, `ρ`-almost everywhere, the fibrewise
+product of the disintegrations of `μ` over `π` and of `ν` over `q`. -/
+theorem factorDisintegration_comp_fst_relativeIndependentJoining_ae_eq [MeasurableEq Z]
+    (hπ : MeasurePreserving π μ ρ) :
+    factorDisintegration (fun p : X × Y ↦ π p.1) (relativeIndependentJoining π q μ ν) =ᵐ[ρ]
+      factorDisintegration π μ ×ₖ factorDisintegration q ν := by
+  refine (ae_eq_factorDisintegration (measurePreserving_comp_fst_relativeIndependentJoining hπ)
+    ?_ (relativeIndependentJoining_eq_comp hπ).symm).symm
+  filter_upwards [ae_ae_factorDisintegration hπ] with z hz
+  rw [Kernel.prod_apply]
+  exact Measure.quasiMeasurePreserving_fst.ae hz
 
 /-- **Over a one-point factor the relative product of probability measures is their product**
 `μ.prod ν`. -/

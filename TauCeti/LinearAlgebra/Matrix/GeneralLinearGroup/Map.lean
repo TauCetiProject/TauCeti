@@ -28,9 +28,11 @@ all of which a construction transporting a group of matrices along a change of s
   injective on general linear groups.
 * `Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective`: along an injective ring hom `f`, an
   invertible matrix comes from the source exactly when its entries and those of its inverse lie in
-  the range of `f`; `Matrix.GeneralLinearGroup.mem_range_map_subtype_iff` is the case of the
-  inclusion of a subring, and `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares
-  the subrings on the two sides of a ring hom.
+  the range of `f`; `Matrix.GeneralLinearGroup.mem_range_map_iff` drops the inverse and injectivity
+  hypotheses when the source is a field, `Matrix.GeneralLinearGroup.mem_range_map_subtype_iff` is
+  the case of the inclusion of a subring, and
+  `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares the subrings on the two sides
+  of a ring hom.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
@@ -95,6 +97,24 @@ theorem mem_range_map_iff_of_injective {f : R →+* S} (hf : Function.Injective 
         Units.mul_inv]
     · simp only [Matrix.map_mul, hM', hN', Matrix.map_one _ (map_zero f) (map_one f),
         Units.inv_mul]
+
+/-- **Which invertible matrices come from a field `K`** along a ring hom `f : K →+* S`: those whose
+entries all lie in the range of `f`. Unlike `mem_range_map_iff_of_injective`, no condition on the
+inverse or injectivity of `f` is needed because a nonzero determinant in a field is a unit. -/
+theorem mem_range_map_iff {K : Type*} [Field K] {f : K →+* S} {g : GL n S} :
+    g ∈ (Matrix.GeneralLinearGroup.map (n := n) f).range ↔
+      ∀ i j, (g : Matrix n n S) i j ∈ f.range := by
+  refine ⟨?_, fun hg ↦ ?_⟩
+  · rintro ⟨h, rfl⟩ i j
+    exact ⟨(h : Matrix n n K) i j, by rw [Matrix.GeneralLinearGroup.map_apply]⟩
+  · rcases subsingleton_or_nontrivial S with _ | _
+    · exact ⟨1, Subsingleton.elim _ _⟩
+    choose M hM using hg
+    have hM_map : (Matrix.of M).map f = (g : Matrix n n S) := Matrix.ext hM
+    exact ⟨GeneralLinearGroup.mk'' (Matrix.of M) (isUnit_iff_ne_zero.mpr fun h0 ↦
+      ((Matrix.isUnit_iff_isUnit_det _).mp g.isUnit).ne_zero
+        (by rw [← hM_map, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h0, map_zero])),
+      Units.ext hM_map⟩
 
 /-- **Which invertible matrices come from a subring** `s`: those whose entries, and whose
 inverse's entries, all lie in `s`. -/
