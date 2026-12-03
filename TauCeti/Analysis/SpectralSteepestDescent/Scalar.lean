@@ -74,8 +74,7 @@ theorem cubicMap_mapsTo_Icc {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing
     Set.MapsTo cubicMap (Set.Icc (0 : K) 1) (Set.Icc 0 1) := by
   intro t ht
   have ht₀ : 0 ≤ t := ht.1
-  have ht₂ : t ^ 2 ≤ 1 := by
-    simpa only [one_pow] using pow_le_pow_left₀ ht₀ ht.2 2
+  have ht₂ : t ^ 2 ≤ 1 := pow_le_one₀ ht₀ ht.2
   have hc : 0 ≤ 3 - t ^ 2 := sub_nonneg.mpr (ht₂.trans (by norm_num))
   refine ⟨?_, ?_⟩
   · rw [cubicMap_def]
