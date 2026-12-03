@@ -132,7 +132,8 @@ theorem MemHomogeneousBesov.memLp_top [Nontrivial V]
   replace hsum : Summable fun j : ℤ ↦
       (2 : ℝ) ^ ((Module.finrank ℝ V : ℝ) / 2 * j) * ‖Lp.fourierMultiplierCLM F (m j) f‖ := by
     simpa using hsum.summable_of_one
-  refine (hC m hm f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_)
+  refine (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 <|
+    (hC m hm f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_)
   have hfin := ENNReal.ofReal_tsum_of_nonneg (fun j ↦ by positivity) hsum
   refine (le_of_eq ?_).trans_lt (hfin ▸ ENNReal.ofReal_lt_top)
   refine tsum_congr fun j ↦ ?_
