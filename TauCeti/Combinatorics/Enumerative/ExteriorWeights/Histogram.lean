@@ -62,7 +62,7 @@ theorem weightFiber_def (w : Fin m → ℤ) (j : weightSupport w) :
   exact ⟨i, mem_weightFiber.mpr hi⟩
 
 /-- Every weight in the support occurs with positive multiplicity among the indices. -/
-@[simp] theorem card_weightFiber_pos (w : Fin m → ℤ) (j : weightSupport w) :
+theorem card_weightFiber_pos (w : Fin m → ℤ) (j : weightSupport w) :
     0 < (weightFiber w j).card :=
   Finset.card_pos.mpr (weightFiber_nonempty w j)
 
