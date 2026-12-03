@@ -23,9 +23,9 @@ automatically `ZMod n`-linear. This file packages the action as a linear represe
 
 basis-free, on `E[n]` itself. For `K` an algebraic closure of `ℚ` and `n = ℓ` prime it is the
 residual representation `E[ℓ]` whose irreducibility is the hypothesis of level lowering and of the
-comparison theorems of Kraus and Bennett–Siksek. Over a separably closed `K` in which `n` is
-invertible, `E[n]` is free of rank two over `ZMod n` (`WeierstrassCurve.finrank_torsionBy`), so for
-`n > 1` this is a two-dimensional representation.
+comparison theorems of Kraus and Bennett–Siksek. When `W` is elliptic, over a separably closed `K`
+in which `n` is invertible, `E[n]` is free of rank two over `ZMod n`
+(`WeierstrassCurve.finrank_torsionBy`), so for `n > 1` this is a two-dimensional representation.
 
 The representation is the mod `n` counterpart of the `ℓ`-adic representation
 `WeierstrassCurve.tateModuleGaloisRepresentation` on the Tate module. The coefficient module
@@ -66,12 +66,8 @@ coordinates. -/
 noncomputable def torsionGaloisRepresentation :
     Representation (ZMod n) (K ≃ₐ[F] K) (AddSubgroup.torsionBy (W⁄K).toAffine.Point (n : ℤ)) where
   toFun σ := (Multiplicative.toAdd (W.torsionGaloisAction n σ)).toAddMonoidHom.toZModLinearMap n
-  map_one' := LinearMap.ext fun P ↦ by
-    rw [map_one]
-    rfl
-  map_mul' σ τ := LinearMap.ext fun P ↦ by
-    rw [map_mul]
-    rfl
+  map_one' := LinearMap.ext fun P ↦ Subtype.ext <| by simp
+  map_mul' σ τ := LinearMap.ext fun P ↦ Subtype.ext <| by simp
 
 variable {K W n}
 

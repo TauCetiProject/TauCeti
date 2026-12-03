@@ -66,6 +66,16 @@ instance : E.IsElliptic := by
 theorem map_pow_three_eq_two (σ : Gal(Qbar/ℚ)) {β : Qbar} (hβ : β ^ 3 = 2) : σ β ^ 3 = 2 := by
   rw [← map_pow, hβ, map_ofNat]
 
+/-- A cube root of `2` is nonzero. -/
+theorem ne_zero_of_pow_three_eq_two {β : Qbar} (hβ : β ^ 3 = 2) : β ≠ 0 := by
+  rintro rfl
+  norm_num at hβ
+
+/-- Multiplying a cube root of `2` by a power of a cube root of unity gives a cube root of `2`. -/
+theorem pow_mul_pow_three_eq_two {ζ β : Qbar} (hζ : ζ ^ 3 = 1) (hβ : β ^ 3 = 2) (i : ℕ) :
+    (ζ ^ i * β) ^ 3 = 2 := by
+  rw [mul_pow, pow_right_comm, hζ, one_pow, one_mul, hβ]
+
 /-- `2` has no cube root in `ℚ`. -/
 theorem pow_three_ne_two (b : ℚ) : b ^ 3 ≠ 2 := by
   intro hb
@@ -91,10 +101,9 @@ theorem minpoly_eq {β : Qbar} (hβ : β ^ 3 = 2) : minpoly ℚ β = X ^ 3 - C 2
 /-- Every cube root of `2` is `ζ ^ i * β₀` for a fixed cube root `β₀` and some `i < 3`. -/
 theorem exists_eq_pow_mul {ζ : Qbar} (hζ : IsPrimitiveRoot ζ 3) {β β₀ : Qbar} (hβ : β ^ 3 = 2)
     (hβ₀ : β₀ ^ 3 = 2) : ∃ i < 3, β = ζ ^ i * β₀ := by
-  have hβ₀0 : β₀ ≠ 0 := by rintro rfl; norm_num at hβ₀
   obtain ⟨i, hi, h⟩ := hζ.eq_pow_of_pow_eq_one (ξ := β / β₀)
     (by rw [div_pow, hβ, hβ₀, div_self two_ne_zero])
-  exact ⟨i, hi, by rw [h, div_mul_cancel₀ _ hβ₀0]⟩
+  exact ⟨i, hi, by rw [h, div_mul_cancel₀ _ (ne_zero_of_pow_three_eq_two hβ₀)]⟩
 
 /-- **The automorphisms of the check.** There are a cube root `α` of `2`, a primitive cube root of
 unity `ζ`, and automorphisms `σ, τ` of `Qbar` with `σ α = ζ α`, `σ ζ = ζ`, `τ α = α`, `τ ζ = ζ²`. -/
@@ -112,14 +121,12 @@ theorem exists_galois_data : ∃ (α ζ : Qbar) (σ τ : Gal(Qbar/ℚ)), α ^ 3 
   obtain ⟨α₀, hα₀⟩ := IsAlgClosed.exists_pow_nat_eq (2 : Qbar) (by norm_num : 0 < 3)
   obtain ⟨k, -, hk⟩ := exists_eq_pow_mul hζ (map_pow_three_eq_two τ hα₀) hα₀
   set α := ζ ^ (2 * k) * α₀ with hα_def
-  have hα : α ^ 3 = 2 := by
-    rw [mul_pow, ← pow_mul, show 2 * k * 3 = 3 * (2 * k) by ring, pow_mul, hζ3, one_pow, one_mul,
-      hα₀]
+  have hα : α ^ 3 = 2 := pow_mul_pow_three_eq_two hζ3 hα₀ (2 * k)
   have hτα : τ α = α := by
     rw [hα_def, map_mul, map_pow, hτζ, hk, ← pow_mul, ← mul_assoc, ← pow_add,
-      show 2 * (2 * k) + k = 3 * k + 2 * k by ring, pow_add, pow_mul, hζ3, one_pow, one_mul]
+      pow_eq_pow_of_modEq (b := 2 * k) (by unfold Nat.ModEq; omega) hζ3]
   -- `σ₀` sends `α` to `ζ α`: both are roots of the irreducible `X³ - 2`.
-  have hζα : (ζ * α) ^ 3 = 2 := by rw [mul_pow, hζ3, one_mul, hα]
+  have hζα : (ζ * α) ^ 3 = 2 := by simpa using pow_mul_pow_three_eq_two hζ3 hα 1
   obtain ⟨σ₀, hσ₀⟩ : ∃ σ₀ : Gal(Qbar/ℚ), σ₀ α = ζ * α :=
     (Normal.minpoly_eq_iff_mem_orbit Qbar).mp ((minpoly_eq hζα).trans (minpoly_eq hα).symm)
   -- `σ₀ ζ` is a primitive cube root of unity, hence `ζ` or `ζ²`.
@@ -131,18 +138,17 @@ theorem exists_galois_data : ∃ (α ζ : Qbar) (σ τ : Gal(Qbar/ℚ)), α ^ 3 
   · refine ⟨α, ζ, σ₀ * τ, τ, hα, hζ, ?_, ?_, hτα, hτζ⟩
     · rw [AlgEquiv.mul_apply, hτα, hσ₀]
     · rw [AlgEquiv.mul_apply, hτζ, map_pow, ← hσj, ← pow_mul,
-        show 2 * 2 = 3 + 1 by rfl, pow_add, hζ3, one_mul, pow_one]
+        pow_eq_pow_of_modEq (b := 1) (by decide) hζ3, pow_one]
 
 /-! ### The points of `E` -/
 
 /-- A cube root `β` of `2` gives a nonsingular point `(β, 0)` of `E`. -/
 theorem nonsingular {β : Qbar} (hβ : β ^ 3 = 2) : (E⁄Qbar).toAffine.Nonsingular β 0 := by
-  have hβ0 : β ≠ 0 := by rintro rfl; norm_num at hβ
   rw [Affine.nonsingular_iff']
   refine ⟨?_, Or.inl ?_⟩
   · rw [Affine.equation_iff]
     simp [hβ]
-  · simpa using hβ0
+  · simpa using ne_zero_of_pow_three_eq_two hβ
 
 section Points
 
@@ -172,7 +178,7 @@ example : Module.finrank (ZMod 2) (Tors 2) = 2 :=
 
 /-- On `E[2]`, the integer `3` acts through its residue modulo `2`, as the identity. -/
 example (P : Tors 2) : (3 : ZMod 2) • P = P ∧ (0 : ZMod 2) • P = 0 :=
-  ⟨by rw [show (3 : ZMod 2) = 1 from rfl, one_smul], zero_smul _ P⟩
+  ⟨by rw [show (3 : ZMod 2) = 1 by decide, one_smul], zero_smul _ P⟩
 
 /-- On `E[n]`, an integer acts through its residue modulo `n`. -/
 example (n : ℕ) (a : ℤ) (P : Tors n) : (a : ZMod n) • P = a • P :=
@@ -208,10 +214,9 @@ theorem action_on_two_torsion : ∃ (α ζ : Qbar) (hα : α ^ 3 = 2) (hα₁ : 
     ρ 2 (σ * τ) (pt hα) = pt hα₁ ∧ ρ 2 (τ * σ) (pt hα) = pt hα₂ := by
   obtain ⟨α, ζ, σ, τ, hα, hζ, hσα, -, hτα, hτζ⟩ := exists_galois_data
   have hζ3 : ζ ^ 3 = 1 := hζ.pow_eq_one
-  have hα0 : α ≠ 0 := by rintro rfl; norm_num at hα
-  have hα₁ : (ζ * α) ^ 3 = 2 := by rw [mul_pow, hζ3, one_mul, hα]
-  have hα₂ : (ζ ^ 2 * α) ^ 3 = 2 := by rw [mul_pow, ← pow_mul, show 2 * 3 = 3 * 2 by rfl,
-    pow_mul, hζ3, one_pow, one_mul, hα]
+  have hα0 : α ≠ 0 := ne_zero_of_pow_three_eq_two hα
+  have hα₁ : (ζ * α) ^ 3 = 2 := by simpa using pow_mul_pow_three_eq_two hζ3 hα 1
+  have hα₂ : (ζ ^ 2 * α) ^ 3 = 2 := pow_mul_pow_three_eq_two hζ3 hα 2
   have hζ1 : ζ ≠ 1 := hζ.ne_one (by norm_num)
   have hζ2 : ζ ^ 2 ≠ ζ := fun h ↦ absurd
     (hζ.pow_inj (by norm_num) (by norm_num) (h.trans (pow_one ζ).symm)) (by norm_num)
@@ -235,6 +240,6 @@ open Classical in
 /-- In characteristic zero the `2`-torsion has four points. -/
 example : Nat.card (AddSubgroup.torsionBy (E⁄Qbar).toAffine.Point ((2 : ℕ) : ℤ)) = 4 := by
   rw [(E⁄Qbar).natCard_torsionBy (by norm_num)]
-  rfl
+  norm_num
 
 end TauCeti.Examples.TorsionGaloisRepresentation
