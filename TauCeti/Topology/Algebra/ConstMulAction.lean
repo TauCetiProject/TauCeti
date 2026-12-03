@@ -19,6 +19,7 @@ public import Mathlib.Topology.Sets.Opens
 public import Mathlib.Topology.LocallyFinite
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 
+import Mathlib.Topology.Connected.Clopen
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -48,6 +49,8 @@ injective, the orbit projection is an open partial homeomorphism onto its image.
 ## Main results
 
 * `TauCeti.continuousSMul_of_forall_smul_eq_self`: a trivial action is jointly continuous.
+* `TauCeti.continuousConstSMul_of_smul_apply`: an action on functions `I → S` given by
+  `(g • ω) i = ω (g⁻¹ • i)` is by continuous maps for the product topology.
 * `Submonoid.continuousConstSMul` and `TauCeti.Subgroup.continuousConstSMul`: continuity
   in the point is inherited by a submonoid, hence by a subgroup.
 * `IterateMulAct.continuousConstSMul`: the iterates of a continuous map act by continuous maps.
@@ -112,6 +115,16 @@ theorem continuousSMul_of_forall_smul_eq_self {G M : Type*} [TopologicalSpace G]
     [TopologicalSpace M] [SMul G M] (h : ∀ (g : G) (m : M), g • m = m) : ContinuousSMul G M :=
   ⟨continuous_snd.congr fun p ↦ (h p.1 p.2).symm⟩
 
+/-- An action on functions `I → S` given by `(g • ω) i = ω (g⁻¹ • i)`, such as Mathlib's
+`arrowAction`, is by continuous maps for the product topology. -/
+theorem continuousConstSMul_of_smul_apply {Γ I S : Type*} [Group Γ] [MulAction Γ I]
+    [TopologicalSpace S] [SMul Γ (I → S)]
+    (hσ : ∀ (g : Γ) (ω : I → S) i, (g • ω) i = ω (g⁻¹ • i)) : ContinuousConstSMul Γ (I → S) where
+  continuous_const_smul g := by
+    rw [show (fun ω : I → S => g • ω) = fun ω i => ω (g⁻¹ • i) from
+      funext fun ω => funext (hσ g ω)]
+    exact continuous_pi fun i => continuous_apply _
+
 /-- The fixed set of an element acting continuously on a Hausdorff space is closed. -/
 theorem isClosed_fixedBy {M X : Type*} [Monoid M] [MulAction M X] [TopologicalSpace X]
     [T2Space X] [ContinuousConstSMul M X] (g : M) : IsClosed (MulAction.fixedBy X g) :=
@@ -149,6 +162,7 @@ theorem isCompact_orbit {G X : Type*} [Monoid G] [MulAction G X] [TopologicalSpa
 
 /-- If every orbit of a group action is open, then every orbit is also closed: its complement is
 the union of the other orbits. -/
+@[to_additive isClosed_addOrbit_of_forall_isOpen_addOrbit]
 theorem isClosed_orbit_of_forall_isOpen_orbit {G X : Type*} [Group G] [MulAction G X]
     [TopologicalSpace X] (h : ∀ x : X, IsOpen (MulAction.orbit G x)) (x : X) :
     IsClosed (MulAction.orbit G x) := by
@@ -156,6 +170,14 @@ theorem isClosed_orbit_of_forall_isOpen_orbit {G X : Type*} [Group G] [MulAction
   refine Filter.mem_of_superset ((h z).mem_nhds (MulAction.mem_orbit_self z)) fun w hw hwx ↦ hz ?_
   rw [← (MulAction.orbit_eq_iff.2 hw).symm.trans (MulAction.orbit_eq_iff.2 hwx)]
   exact MulAction.mem_orbit_self z
+
+/-- If every orbit of a group action on a preconnected space is open, there is only one orbit. -/
+@[to_additive addOrbit_eq_univ_of_forall_isOpen_addOrbit]
+theorem orbit_eq_univ_of_forall_isOpen_orbit {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace X] [PreconnectedSpace X] (h : ∀ x : X, IsOpen (MulAction.orbit G x))
+    (x : X) : MulAction.orbit G x = Set.univ :=
+  IsClopen.eq_univ ⟨isClosed_orbit_of_forall_isOpen_orbit h x, h x⟩
+    (MulAction.nonempty_orbit x)
 
 /-- If a set `s` meets only finitely many orbits of a group action, and the orbits of its points
 are closed, then every orbit is open and closed in `s`: inside `s`, its complement is the union

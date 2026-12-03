@@ -8,10 +8,12 @@ module
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequence
 public import Mathlib.CategoryTheory.Abelian.Ext
+public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.CategoryTheory.Limits.Preserves.Opposites
 import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
+import TauCeti.Algebra.Homology.Linear
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.CategoryTheory.Linear.Yoneda
 
@@ -73,6 +75,10 @@ singular cohomology is obtained from the one of chain complexes.
 * `ChainComplex.exactAt_linearYonedaObj_zero_iff` and
   `ChainComplex.exactAt_linearYonedaObj_succ_iff`: exactness of `Hom(K, Y)` for a chain complex
   `K` indexed by `ℕ`, in terms of morphisms out of the terms of `K`.
+* `ChainComplex.bijective_smul_homology_linearYonedaObj`: multiplication by a scalar `r` on the
+  cohomology of `Hom(X, Y)` is bijective when `r • 𝟙 Y` is an isomorphism, and
+  `ChainComplex.eq_zero_of_isOfFinAddOrder_homology_linearYonedaObj`: so this cohomology has no
+  torsion when every positive integer acts invertibly on `Y`.
 -/
 
 public section
@@ -232,6 +238,8 @@ lemma linearYonedaFunctor_obj (X : (ChainComplex C α)ᵒᵖ) :
 @[simp]
 lemma linearYonedaFunctor_map_f_hom_apply {X X' : (ChainComplex C α)ᵒᵖ} (φ : X ⟶ X') (i : α)
     (g : (X.unop.linearYonedaObj k Y).X i) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, linearYoneda_obj_obj_carrier,
+      linearYonedaFunctor_obj]
     ConcreteCategory.hom (X := (X.unop.linearYonedaObj k Y).X i)
       (Y := (X'.unop.linearYonedaObj k Y).X i) (((linearYonedaFunctor k Y).map φ).f i) g =
         φ.unop.f i ≫ g := rfl
@@ -250,6 +258,8 @@ lemma _root_.ChainComplex.linearYonedaFunctor_map_smul_id {S : Type*} [CommRing 
 @[simp]
 lemma _root_.Homotopy.linearYonedaFunctorMap_hom_apply {X X' : ChainComplex C α} {φ ψ : X ⟶ X'}
     (h : Homotopy φ ψ) (i j : α) (g : (X'.linearYonedaObj k Y).X i) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, linearYoneda_obj_obj_carrier,
+      linearYonedaFunctor_obj]
     ConcreteCategory.hom (X := (X'.linearYonedaObj k Y).X i) (Y := (X.linearYonedaObj k Y).X j)
       ((h.linearYonedaFunctorMap k Y).hom i j) g = h.hom j i ≫ g := (rfl)
 
@@ -292,6 +302,15 @@ lemma _root_.ChainComplex.linearYonedaObjMap_smul {S : Type*} [CommRing S] [Line
   -- The coefficient maps are postcomposition by definition (`linearYonedaObjMap_f_hom_apply`).
   ext i (a : X.X i ⟶ Y)
   exact Linear.comp_smul _ _ _ a r g
+
+/-- Coefficient maps on cochain complexes are additive in the coefficient morphism: the coefficient
+map of `g + h` is the sum of the coefficient maps of `g` and `h`. -/
+@[simp]
+lemma _root_.ChainComplex.linearYonedaObjMap_add (X : ChainComplex C α) {Y Z : C} (g h : Y ⟶ Z) :
+    X.linearYonedaObjMap k (g + h) = X.linearYonedaObjMap k g + X.linearYonedaObjMap k h := by
+  -- The coefficient maps are postcomposition by definition (`linearYonedaObjMap_f_hom_apply`).
+  ext i (a : X.X i ⟶ Y)
+  exact Preadditive.comp_add _ _ _ a g h
 
 /-- Coefficient maps commute with the maps induced by chain maps: postcomposing with `g : Y ⟶ Z`
 and precomposing with `β : X ⟶ X'` can be done in either order. -/
@@ -421,13 +440,7 @@ noncomputable def _root_.ChainComplex.linearYonedaObjFunctor (X : ChainComplex C
 
 instance _root_.ChainComplex.linearYonedaObjFunctor_additive (X : ChainComplex C α) :
     (X.linearYonedaObjFunctor k).Additive where
-  map_add {Y Z g h} := by
-    ext i (a : X.X i ⟶ Y)
-    -- The components of both sides send `a` to `a ≫ (g + h)` and `a ≫ g + a ≫ h`: the maps are
-    -- postcomposition by definition (`linearYonedaObjMap_f_hom_apply`), and sums of cochain maps
-    -- are computed degreewise and pointwise. `simp` cannot use the former, whose statement is
-    -- typed in `X.linearYonedaObj k Y` rather than in the image of the functor.
-    exact Preadditive.comp_add _ _ _ a g h
+  map_add {_ _ g h} := X.linearYonedaObjMap_add k g h
 
 /-- A chain map `β : X ⟶ X'` induces, by precomposition, a natural transformation from
 `Hom(X', -)` to `Hom(X, -)`. -/
@@ -561,5 +574,38 @@ theorem _root_.ChainComplex.exactAt_linearYonedaObj_succ_iff (n : ℕ) :
   rfl
 
 end Exactness
+
+section Scalar
+
+variable {k} [Abelian C] {S : Type*} [CommRing S] [Linear S C] {Y : C}
+
+/-- **A scalar acting invertibly on the coefficients acts invertibly on cohomology.** If `r • 𝟙 Y`
+is an isomorphism, then multiplication by `r` on the cohomology of `Hom(X, Y)` is bijective: it is
+the map induced by the coefficient map `r • 𝟙 Y`. -/
+theorem _root_.ChainComplex.bijective_smul_homology_linearYonedaObj (X : _root_.ChainComplex C α)
+    (i : α) {r : S} (hr : IsIso (r • 𝟙 Y)) :
+    Function.Bijective (fun x : (X.linearYonedaObj S Y).homology i ↦ r • x) := by
+  have h : HomologicalComplex.homologyMap (X.linearYonedaObjMap S (r • 𝟙 Y)) i = r • 𝟙 _ := by
+    rw [_root_.ChainComplex.linearYonedaObjMap_smul, _root_.ChainComplex.linearYonedaObjMap_id,
+      HomologicalComplex.homologyMap_smul, HomologicalComplex.homologyMap_id]
+  have hiso : IsIso (HomologicalComplex.homologyMap (X.linearYonedaObjMap S (r • 𝟙 Y)) i) :=
+    Functor.map_isIso (X.linearYonedaObjFunctor S ⋙ HomologicalComplex.homologyFunctor _ _ i)
+      (r • 𝟙 Y)
+  rw [h] at hiso
+  simpa only [ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.coe_smul, LinearMap.id_coe,
+    Pi.smul_def, id_eq] using
+    ConcreteCategory.bijective_of_isIso (r • 𝟙 ((X.linearYonedaObj S Y).homology i))
+
+/-- **Cohomology with uniquely divisible coefficients has no torsion.** If multiplication by every
+positive integer is an automorphism of `Y`, then every class of finite additive order in the
+cohomology of `Hom(X, Y)` vanishes. -/
+theorem _root_.ChainComplex.eq_zero_of_isOfFinAddOrder_homology_linearYonedaObj
+    (hY : ∀ m : ℕ, m ≠ 0 → IsIso ((m : S) • 𝟙 Y)) (X : _root_.ChainComplex C α) {i : α}
+    {x : (X.linearYonedaObj S Y).homology i} (hx : IsOfFinAddOrder x) : x = 0 := by
+  obtain ⟨m, hm, hmx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1 hx
+  refine (X.bijective_smul_homology_linearYonedaObj i (hY m hm.ne')).1 ?_
+  simp only [smul_zero, Nat.cast_smul_eq_nsmul, hmx]
+
+end Scalar
 
 end TauCeti.ChainComplex

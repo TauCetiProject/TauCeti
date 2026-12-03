@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Variational.FormOperator
+public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Operator
 public import TauCeti.Analysis.PDE.MixedProblem
 public import TauCeti.Analysis.PDE.Spectrum.Operator.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
@@ -69,11 +69,14 @@ nonnegative, every negative number is a resolvent point, and on a domain with th
 it has compact resolvent and spectrum its mixed eigenvalues, all nonnegative. Its kernel consists
 of the values of the `u ∈ H¹_Γ(Ω)` with vanishing gradient
 (`TauCeti.PDE.mixedOperator_laplacian_apply_eq_zero_iff`, and as a subspace of `L²(Ω)`
-`TauCeti.PDE.mem_ker_mixedOperator_laplacian_iff`), so `0` is a spectral value as soon as
+`TauCeti.PDE.mem_ker_mixedOperator_laplacian_iff` and
+`TauCeti.PDE.ker_mixedOperator_laplacian_eq_map`), so `0` is a spectral value as soon as
 `H¹_Γ(Ω)` contains such a `u` with nonzero value. This happens for the mixed Laplacian `-Δ_∅` (the
 Neumann Laplacian where `H¹_∅(Ω) = H¹(Ω)`) on every nonempty bounded open set, where the constant
 `1` lies in `H¹_∅(Ω)`: `0` is the least point of its spectrum and `-Δ_∅` has no inverse
-(`TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_empty`). A
+(`TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_empty`). The kernel of `-Δ_Γ` is also the
+eigenspace of the resolvent `(-Δ_Γ + 1)⁻¹` for the eigenvalue `1`
+(`TauCeti.PDE.eigenspace_mixedSolutionOperator_laplacian_one`). A
 Poincaré–Friedrichs inequality `‖u‖_{L²} ≤ P ‖∇u‖_{L²}` on `H¹_Γ(Ω)` pushes the spectrum up to
 `[P⁻², ∞)` (`TauCeti.PDE.inv_sq_le_of_mem_spectrum_mixedOperator_laplacian`). On a bounded
 connected Lipschitz domain this inequality holds as soon as `Γ` meets the frontier in a set of
@@ -110,7 +113,8 @@ needed for `λ₁ > 0`.
   `TauCeti.PDE.resolvent_mixedOperator_neg`: the solution operator of the shifted mixed problem,
   which returns the weak solution, and is the resolvent at `-ω` up to sign; its spectral
   interface `TauCeti.PDE.hasEigenvalue_mixedSolutionOperator_iff` (eigenvalue `(κ + ω)⁻¹` for each
-  mixed eigenvalue `κ`), `TauCeti.PDE.isCompactOperator_mixedSolutionOperator`,
+  mixed eigenvalue `κ`; `TauCeti.PDE.hasEigenvalue_mixedSolutionOperator_iff_ne_zero_and` for every
+  eigenvalue), `TauCeti.PDE.isCompactOperator_mixedSolutionOperator`,
   `TauCeti.PDE.isSymmetric_mixedSolutionOperator`,
   `TauCeti.PDE.inner_mixedSolutionOperator_self_nonneg` and
   `TauCeti.PDE.mixedSolutionOperator_injective`.
@@ -135,9 +139,13 @@ needed for `λ₁ > 0`.
   `TauCeti.PDE.isSelfAdjoint_resolvent_mixedOperator_laplacian`: the mixed Laplacian `-Δ_Γ`.
 * `TauCeti.PDE.mixedOperator_laplacian_apply_eq_zero_iff`,
   `TauCeti.PDE.mem_ker_mixedOperator_laplacian_iff`,
+  `TauCeti.PDE.ker_mixedOperator_laplacian_eq_map`,
+  `TauCeti.PDE.mixedSolutionOperator_laplacian_apply_eq_self_iff`,
+  `TauCeti.PDE.eigenspace_mixedSolutionOperator_laplacian_one`,
   `TauCeti.PDE.zero_mem_spectrum_mixedOperator_laplacian_of_gradient_eq_zero` and
-  `TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_empty`: the kernel of `-Δ_Γ`, and the
-  eigenvalue `0` at the bottom of the spectrum of `-Δ_∅` on a bounded set.
+  `TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_empty`: the kernel of `-Δ_Γ`, which is the
+  eigenspace of `(-Δ_Γ + 1)⁻¹` for the eigenvalue `1`, and the eigenvalue `0` at the bottom of the
+  spectrum of `-Δ_∅` on a bounded set.
 * `TauCeti.PDE.exists_isLeast_spectrum_mixedOperator_laplacian` and
   `TauCeti.PDE.isGreatest_of_isLeast_spectrum_mixedOperator_laplacian`: the first mixed
   eigenvalue and its Rayleigh principle.
@@ -572,6 +580,33 @@ theorem mixedSolutionOperator_injective
     (hΓ : Disjoint Γ Omega) (hB : IsCoercive (mixedForm hcoeff Γ omega)) :
     Function.Injective (mixedSolutionOperator hcoeff Γ hB) :=
   hB.formSolutionOperator_injective (W1pVanishingOn.denseRange_valueL_two hΓ)
+
+/-- **Every eigenvalue of the mixed solution operator is the reciprocal of a shifted mixed
+eigenvalue**: when `Γ` misses `Ω`, the mixed solution operator has eigenvalue `μ` exactly when
+`μ ≠ 0` and `a(u, v) = (μ⁻¹ - ω) ⟪u, v⟫_{L²(Ω)}` for some nonzero `u ∈ H¹_Γ(Ω)` and every
+`v ∈ H¹_Γ(Ω)`. The eigenvalue `0` is excluded by injectivity
+(`TauCeti.PDE.mixedSolutionOperator_injective`). -/
+theorem hasEigenvalue_mixedSolutionOperator_iff_ne_zero_and
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
+    (hΓ : Disjoint Γ Omega) (hB : IsCoercive (mixedForm hcoeff Γ omega)) {μ : ℝ} :
+    Module.End.HasEigenvalue (mixedSolutionOperator hcoeff Γ hB :
+        Lp ℝ 2 (mu.restrict Omega) →ₗ[ℝ] Lp ℝ 2 (mu.restrict Omega)) μ ↔
+      μ ≠ 0 ∧ ∃ u : W1pVanishingOn mu Omega 2 Γ, u ≠ 0 ∧
+        ∀ v : W1pVanishingOn mu Omega 2 Γ,
+          energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
+            (μ⁻¹ - omega) * ⟪W1p.value (u : W1p mu Omega 2), W1p.value (v : W1p mu Omega 2)⟫_ℝ := by
+  by_cases hμ0 : μ = 0
+  · -- `S f = 0` forces `f = 0`, since `S` is injective.
+    subst hμ0
+    simp only [ne_eq, not_true_eq_false, false_and, iff_false]
+    intro hμ
+    obtain ⟨f, hf⟩ := hμ.exists_hasEigenvector
+    refine hf.2 (mixedSolutionOperator_injective hcoeff hΓ hB ?_)
+    simpa using hf.apply_eq_smul
+  · have h := hasEigenvalue_mixedSolutionOperator_iff hcoeff hB (kappa := μ⁻¹ - omega)
+      (by simpa using hμ0)
+    rw [sub_add_cancel, inv_inv] at h
+    exact h.trans (and_iff_right hμ0).symm
 
 /-- **`(A + ω)⁻¹ = S`.** The resolvent of the mixed realization at `-ω` is minus the mixed
 solution operator. -/
@@ -1074,6 +1109,54 @@ theorem mem_ker_mixedOperator_laplacian_iff (hΓ : Disjoint Γ Omega)
       rw [hgrad, inner_zero_left, inner_zero_left]
     exact ⟨⟨_, hdom⟩, rfl,
       (mixedOperator_laplacian_apply_eq_zero_iff hΓ ⟨_, hdom⟩).2 ⟨u, rfl, hgrad⟩⟩
+
+/-- **The kernel of the mixed Laplacian `-Δ_Γ`** is the image under the value map
+`H¹_Γ(Ω) → L²(Ω)` of the subspace of the `u ∈ H¹_Γ(Ω)` with vanishing weak gradient. -/
+theorem ker_mixedOperator_laplacian_eq_map (hΓ : Disjoint Γ Omega) :
+    (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
+        (1 : Matrix ι ι ℝ)) Γ).ker =
+      ((LinearMap.ker (W1p.gradientL : W1p mu Omega 2 →L[ℝ] _).toLinearMap).comap
+        (W1pVanishingOn mu Omega 2 Γ).subtype).map
+        (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2) (Γ := Γ)).toLinearMap := by
+  ext f
+  simp only [mem_ker_mixedOperator_laplacian_iff hΓ, Submodule.mem_map, Submodule.mem_comap,
+    LinearMap.mem_ker, ContinuousLinearMap.coe_coe, W1pVanishingOn.valueL_apply,
+    W1p.gradientL_apply, Submodule.subtype_apply]
+  exact ⟨fun ⟨u, hf, hu⟩ ↦ ⟨u, hu, hf⟩, fun ⟨u, hu, hf⟩ ↦ ⟨u, hf, hu⟩⟩
+
+/-- **The fixed points of `(-Δ_Γ + 1)⁻¹`**: the mixed solution operator `S` of `-Δu + u = f`, the
+mixed Laplacian shifted by `1`, has `S f = f` exactly when `f` is the value of some
+`u ∈ H¹_Γ(Ω)` with vanishing weak gradient. So the eigenspace of `S` for the eigenvalue `1` is the
+kernel of `-Δ_Γ` (`TauCeti.PDE.mem_ker_mixedOperator_laplacian_iff`). -/
+theorem mixedSolutionOperator_laplacian_apply_eq_self_iff
+    (hB : IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := mu)
+      (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ 1)) {f : Lp ℝ 2 (mu.restrict Omega)} :
+    mixedSolutionOperator _ Γ hB f = f ↔
+      ∃ u : W1pVanishingOn mu Omega 2 Γ, W1p.value (u : W1p mu Omega 2) = f ∧
+        W1p.gradient (u : W1p mu Omega 2) = 0 := by
+  constructor
+  · -- Testing the shifted equation with `v = u` leaves `‖∇u‖² = 0`, since `u` has value `f`.
+    intro hf
+    obtain ⟨u, hu, hSu⟩ := exists_mixedSolutionOperator_apply_eq _ hB f
+    have hval : W1p.value (u : W1p mu Omega 2) = f := hSu.symm.trans hf
+    have huu := hu u
+    rw [energyFormH1_one_zero_zero_eq_inner, hval, one_mul, add_eq_right] at huu
+    exact ⟨u, hval, inner_self_eq_zero.1 huu⟩
+  · rintro ⟨u, rfl, hgrad⟩
+    exact mixedSolutionOperator_apply_eq _ hB fun v ↦ by
+      rw [energyFormH1_one_zero_zero_eq_inner, hgrad, inner_zero_left, zero_add, one_mul]
+
+/-- **The eigenspace of `(-Δ_Γ + 1)⁻¹` for the eigenvalue `1` is the kernel of `-Δ_Γ`.** -/
+theorem eigenspace_mixedSolutionOperator_laplacian_one (hΓ : Disjoint Γ Omega)
+    (hB : IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := mu)
+      (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ 1)) :
+    Module.End.eigenspace (mixedSolutionOperator _ Γ hB :
+        Lp ℝ 2 (mu.restrict Omega) →ₗ[ℝ] Lp ℝ 2 (mu.restrict Omega)) 1 =
+      (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
+        (1 : Matrix ι ι ℝ)) Γ).ker := by
+  ext f
+  rw [Module.End.mem_eigenspace_iff, one_smul, ContinuousLinearMap.coe_coe,
+    mixedSolutionOperator_laplacian_apply_eq_self_iff, mem_ker_mixedOperator_laplacian_iff hΓ]
 
 /-- **A function of `H¹_Γ(Ω)` with vanishing gradient makes `0` a spectral value of `-Δ_Γ`**: if
 some `u ∈ H¹_Γ(Ω)` with nonzero value has `∇u = 0`, then its value is an eigenvector of `-Δ_Γ` for

@@ -8,9 +8,12 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
+import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.Geometry.Manifold.BumpFunction
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
 import TauCeti.Topology.FiberBundle.Trivialization
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -63,7 +66,9 @@ commutator is linear over the functions, so its value at `x` only depends on `s(
 `TauCeti.classicalPrincipalSymbol_mvfderiv_of_mem_differentialOperators` for the matrix entries.
 In particular a smooth bundle map from `E` to `F`, acting on sections, has as principal symbol of
 order `0` its fibre map at every nonzero covector
-(`TauCeti.sectionClassicalPrincipalSymbol_apply_of_map_smul`).
+(`TauCeti.sectionClassicalPrincipalSymbol_apply_of_map_smul`), so over a manifold of positive
+dimension it has order `-1` only when it is zero
+(`TauCeti.mem_sectionClassicalPseudodifferentialOperators_neg_one_iff_of_map_smul`).
 
 An operator is **elliptic at** `x` (`TauCeti.IsSectionClassicalEllipticAt`) when `σ_m(P)(x, ξ)` is
 bijective for every nonzero covector `ξ`. Ellipticity is unchanged by perturbations of order
@@ -105,21 +110,39 @@ pseudodifferential operators between bundles applies to elliptic differential op
 * `TauCeti.classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingleton`: more generally,
   reading `P` along any smooth section `s` gives an operator with principal symbol
   `χ(x) ℓ(t'ₓ (σ_m(P)(x, ξ) s(x)))`.
+* `TauCeti.comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators_of_apply_eq`,
+  `TauCeti.classicalPrincipalSymbol_comp_comp_toSpanSingleton_of_apply_eq`: pairing the output of
+  `P` along `s` with a compactly supported field `φ` of functionals on `F` gives a classical
+  operator with principal symbol `φ x (σ_m(P)(x, ξ) s(x))`.
+* `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum`: a
+  properly supported operator is classical when, over each compact set, its frame coefficients are
+  combinations of classical scalar readings of the operator.
+* `TauCeti.sectionClassicalPrincipalSymbol_eq_of_eventually_apply_eq`: the principal symbol at `x`
+  only depends on the outputs of `P` near `x`.
+* `TauCeti.exists_sectionEntry_classicalPrincipalSymbol_eq`: a reading `ℓ (σ_r(R)(x, ξ) w)` is
+  the principal symbol of one matrix entry of `R`, chosen uniformly in `r`, `R` and `ξ`.
 * `TauCeti.sectionClassicalPrincipalSymbol_add`, `TauCeti.sectionClassicalPrincipalSymbol_smul`,
   `TauCeti.sectionClassicalPrincipalSymbol_zero`, `TauCeti.sectionClassicalPrincipalSymbol_neg`,
   `TauCeti.sectionClassicalPrincipalSymbol_sub`, `TauCeti.sectionClassicalPrincipalSymbol_sum`:
   linearity in the operator.
+* `TauCeti.sectionClassicalPrincipalSymbol_smul_of_ne_zero`: a nonzero scalar factor multiplies
+  the principal symbol, whatever the order of the operator.
 * `TauCeti.sectionClassicalPrincipalSymbol_eq_zero_iff`: the principal symbol of an operator of
   order `m` vanishes exactly when the operator has order `m - 1`.
 * `TauCeti.sectionClassicalPrincipalSymbol_zero_covector`,
   `TauCeti.sectionClassicalPrincipalSymbol_smul_covector`: homogeneity in the covector.
 * `TauCeti.sectionClassicalPrincipalSymbol_id`, `TauCeti.isSectionClassicalElliptic_id`: the
   identity of `Γ(E)` has principal symbol the identity of `E_x` and is elliptic of order `0`.
+* `TauCeti.isSectionClassicalElliptic_of_sectionClassicalPrincipalSymbol_eq_smul_id`: an operator
+  whose principal symbol is a nowhere vanishing scalar times the identity is elliptic.
 * `TauCeti.sectionClassicalPrincipalSymbol_mvfderiv_of_mem_differentialOperators`: the principal
   symbol of a differential operator at `df_x` is `i ^ k / k!` times its `k`-fold commutator with
   `f`, evaluated at `x`.
-* `TauCeti.sectionClassicalPrincipalSymbol_apply_of_map_smul`: a smooth bundle map acting on
+* `TauCeti.sectionClassicalPrincipalSymbol_apply_of_map_smul`,
+  `TauCeti.sectionClassicalPrincipalSymbol_eq_of_map_smul`: a smooth bundle map acting on
   sections has as principal symbol of order `0` its fibre map at every nonzero covector.
+* `TauCeti.mem_sectionClassicalPseudodifferentialOperators_neg_one_iff_of_map_smul`: in positive
+  dimension, a smooth bundle map of order `-1` is zero.
 * `TauCeti.isSectionClassicalEllipticAt_add_iff`: ellipticity only depends on the principal symbol.
 * `TauCeti.isSectionClassicalEllipticAt_smul_iff`: ellipticity is unchanged by nonzero scalars.
 * `TauCeti.IsSectionClassicalEllipticAt.finrank_eq`: in positive dimension, ellipticity at a
@@ -470,6 +493,145 @@ theorem classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingleton
   simp only [mul_one, Basis.coord_apply]
   ring
 
+/-- **Pairing the output of an operator with a field of functionals.** Let `L` send a smooth section
+`σ` of `F` to the function `x ↦ φ x (σ x)`, for a field `φ` of complex-linear functionals on the
+fibres of `F` vanishing outside a compact set. For a smooth section `s` of `E`, the operator
+`f ↦ L (P (f · s))` is a classical pseudodifferential operator of order `m`. -/
+theorem comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators_of_apply_eq
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    {L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    {φ : ∀ x, F x →ₗ[ℂ] ℂ} (hL : ∀ σ x, L σ x = φ x (σ x)) {K : Set M} (hK : IsCompact K)
+    (hφK : ∀ x ∉ K, φ x = 0) :
+    L ∘ₗ P ∘ₗ (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ ∈
+      classicalPseudodifferentialOperators m := by
+  set b := finBasis ℂ W
+  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hsum⟩ :=
+    hK.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
+      (I := 𝓘(ℝ, CoordinateSpace n)) (F := F) b
+  have heq : L ∘ₗ P ∘ₗ
+      (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _ s).restrictScalars
+        ℂ =
+      ∑ i, ∑ j, LinearMap.mulLeft ℂ
+        (L ((trivializationAt W F (c i)).cutoffFrameSection (ψ i) (hψ i) (b j))) ∘ₗ
+          ((trivializationAt W F (c i)).cutoffFrameCoeff (ρ i) (hρ i)
+            (b.coord j).toContinuousLinearMap ∘ₗ P ∘ₗ
+              (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ) := by
+    refine LinearMap.ext fun f ↦ ContMDiffMap.ext fun x ↦ ?_
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      LinearMap.toSpanSingleton_apply, LinearMap.sum_apply, ContMDiffMap.coe_sum,
+      Finset.sum_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply, hL]
+    by_cases hx : x ∈ K
+    · -- Over `K`, `P (f s)` is the sum of its cut-off frame expansion.
+      rw [← hsum (P (f • s)) x hx, ContMDiffSection.coe_sum, Finset.sum_apply, map_sum]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [ContMDiffSection.coe_sum, Finset.sum_apply, map_sum]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [ContMDiffSection.smul_apply_of_normedAlgebra, map_smul, smul_eq_mul, mul_comm]
+    · simp [hφK x hx]
+  rw [heq]
+  exact sum_mem fun i _ ↦ sum_mem fun j _ ↦ mulLeft_comp_mem_classicalPseudodifferentialOperators
+    (cutoffFrameCoeff_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators _ _ _ _
+      hP s) _
+
+/-- The principal symbol at `ξ ∈ T*ₓM` of the operator `f ↦ L (P (f · s))` of
+`TauCeti.comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators_of_apply_eq`, where
+`L σ = (x ↦ φ x (σ x))`, is `φ x (σ_m(P)(x, ξ) (s x))`. -/
+theorem classicalPrincipalSymbol_comp_comp_toSpanSingleton_of_apply_eq
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    {L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    {φ : ∀ x, F x →ₗ[ℂ] ℂ} (hL : ∀ σ x, L σ x = φ x (σ x)) {K : Set M} (hK : IsCompact K)
+    (hφK : ∀ x ∉ K, φ x = 0) (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    classicalPrincipalSymbol m (L ∘ₗ P ∘ₗ
+        (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ) x ξ =
+      φ x (sectionClassicalPrincipalSymbol m P x ξ (s x)) := by
+  set t' := trivializationAt W F x
+  set b := finBasis ℂ W
+  have hx : x ∈ t'.baseSet := FiberBundle.mem_baseSet_trivializationAt W F x
+  obtain ⟨ρ, hρ, hρx⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (t'.open_baseSet.mem_nhds hx)
+  -- Near `x`, where `ρ = 1`, `L` is the combination of the frame coefficients `ρ bⱼ*(t' ·)` with
+  -- the smooth coefficients `gⱼ = L (ρ t'⁻¹ bⱼ)`.
+  set g : Fin (finrank ℂ W) → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
+    fun j ↦ L (t'.cutoffFrameSection ρ hρ (b j))
+  have hA (j : Fin (finrank ℂ W)) :=
+    cutoffFrameCoeff_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators t' ρ hρ
+      (b.coord j).toContinuousLinearMap hP s
+  have hloc : ∀ᶠ y in 𝓝 x, ∀ f, (L ∘ₗ P ∘ₗ
+      (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _ s).restrictScalars
+        ℂ) f y =
+      (∑ j, LinearMap.mulLeft ℂ (g j) ∘ₗ t'.cutoffFrameCoeff ρ hρ (b.coord j).toContinuousLinearMap
+        ∘ₗ P ∘ₗ (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ) f y := by
+    filter_upwards [hρx, t'.open_baseSet.mem_nhds hx] with y hρy hy f
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      LinearMap.toSpanSingleton_apply, LinearMap.sum_apply, LinearMap.mulLeft_apply,
+      ContMDiffMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_mul, Pi.mul_apply, hL, g,
+      Trivialization.cutoffFrameCoeff_apply, Trivialization.cutoffFrameSection_apply, hρy,
+      one_smul]
+    conv_lhs => rw [← t'.sum_repr_smul_symmL b hy (P (f • s) y)]
+    simp [t'.symmL_apply (R := ℂ) hy, mul_comm]
+  rw [classicalPrincipalSymbol_eq_of_eventually_apply_eq
+      (comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators_of_apply_eq hP s hL hK
+        hφK)
+      (Submodule.sum_mem _ fun j _ ↦ mulLeft_comp_mem_classicalPseudodifferentialOperators (hA j) _)
+      hloc ξ,
+    classicalPrincipalSymbol_sum _
+      fun j _ ↦ mulLeft_comp_mem_classicalPseudodifferentialOperators (hA j) _]
+  conv_rhs => rw [← t'.sum_repr_smul_symmL b hx (sectionClassicalPrincipalSymbol m P x ξ (s x))]
+  simp only [map_sum, map_smul, smul_eq_mul]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [classicalPrincipalSymbol_mulLeft_comp (hA j),
+    classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingleton hP]
+  simp [g, hL, hρx.self_of_nhds, t'.symmL_apply (R := ℂ) hx, mul_comm]
+
+omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
+/-- **Classicality from scalar readings.** A properly supported operator `P` from `E` to `F` is a
+classical pseudodifferential operator of order `m` when, for every compactly supported smooth
+section `σ` of `E`, every compact set `K` and every cut-off frame coefficient
+`h ↦ χ ℓ(t' h)` of the sections of `F`, there are finitely many maps `L i` from the sections of
+`F` to the functions, with `L i h` vanishing wherever `h` does, such that each scalar operator
+`g ↦ L i (P (g · σ))` is classical of order `m` and, over `K`, the frame coefficient is a
+combination `∑ a i · L i` with smooth coefficients `a i`. -/
+theorem mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum
+    (hP : IsSectionProperlySupported P)
+    (h : ∀ σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, IsCompact σ.tsupport → ∀ K : Set M,
+      IsCompact K → ∀ (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+        (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ),
+        ∃ (N : ℕ) (a : Fin N → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
+          (L : Fin N → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ]
+            C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
+          (∀ i, L i ∘ₗ P ∘ₗ (LinearMap.toSpanSingleton _ _ σ).restrictScalars ℂ ∈
+            classicalPseudodifferentialOperators m) ∧
+          (∀ i r x, r x = 0 → L i r x = 0) ∧
+          ∀ r, ∀ x ∈ K, t'.cutoffFrameCoeff χ hχ ℓ r x = ∑ i, a i x * L i r x) :
+    P ∈ sectionClassicalPseudodifferentialOperators m := by
+  refine mem_sectionClassicalPseudodifferentialOperators_iff.2
+    ⟨hP, fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_⟩
+  refine mem_classicalPseudodifferentialOperators_iff_forall_isCompact.2
+    ⟨hP.sectionEntry t ψ hψ v t' χ hχ ℓ, fun K hK ↦ ?_⟩
+  -- On functions supported in `K`, the cut-off frame section `ψ t⁻¹ v` may be replaced by a
+  -- section `σ` with compact support. The outputs `P (f σ)` are then supported in a compact set
+  -- `K'`, over which the frame coefficient is a combination of the readings `L i`.
+  obtain ⟨σ, hσ, hfσ⟩ :=
+    hK.exists_isCompact_tsupport_forall_smul_eq ℂ (t.cutoffFrameSection ψ hψ v)
+  obtain ⟨K', hK', hPK', -⟩ := isSectionProperlySupported_iff.1 hP K hK
+  obtain ⟨N, a, L, hL, hL0, hsum⟩ := h σ hσ K' hK' t' χ hχ ℓ
+  refine ⟨∑ i, LinearMap.mulLeft ℂ (a i) ∘ₗ
+      (L i ∘ₗ P ∘ₗ (LinearMap.toSpanSingleton _ _ σ).restrictScalars ℂ),
+    sum_mem fun i _ ↦ mulLeft_comp_mem_classicalPseudodifferentialOperators (hL i) _,
+    fun f hf ↦ ContMDiffMap.ext fun x ↦ ?_⟩
+  rw [sectionEntry_apply_eq_cutoffFrameCoeff, hfσ f hf]
+  simp only [LinearMap.sum_apply, ContMDiffMap.coe_sum, Finset.sum_apply, LinearMap.comp_apply,
+    LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply, LinearMap.restrictScalars_apply,
+    LinearMap.toSpanSingleton_apply]
+  by_cases hy : P (f • σ) x = 0
+  · simp [Trivialization.cutoffFrameCoeff_apply, hy, hL0 _ _ _ hy]
+  exact hsum _ x (hPK' (f • σ)
+    ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra f σ).trans
+      (inter_subset_left.trans hf))
+    (by rw [ContMDiffSection.tsupport_def]; exact subset_closure hy))
+
 omit [T2Space M] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [∀ x, Module ℝ (E x)]
   [VectorBundle ℝ V E] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F] in
 variable (V W) in
@@ -501,6 +663,54 @@ private theorem coord_sectionClassicalPrincipalSymbol
   rw [classicalPrincipalSymbol_sectionEntry hP, frameCutoff_self (V := V) (W := W) n E F x]
   simp
 
+/-- **The principal symbol is local.** If two classical pseudodifferential operators
+`P, Q : Γ(E) → Γ(F)` of order `m` have the same outputs near `x`, that is `P s = Q s` near `x` for
+every smooth section `s` of `E`, then they have the same principal symbol at `x`. This is the
+bundle version of `TauCeti.classicalPrincipalSymbol_eq_of_eventually_apply_eq`. -/
+theorem sectionClassicalPrincipalSymbol_eq_of_eventually_apply_eq
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) {x : M}
+    (h : ∀ᶠ y in 𝓝 x, ∀ s, P s y = Q s y)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m P x ξ = sectionClassicalPrincipalSymbol m Q x ξ := by
+  -- The entries of `P` and `Q` in the preferred frames at `x` agree near `x`.
+  refine linearMap_ext_trivializationAt V W fun v ℓ ↦ ?_
+  rw [coord_sectionClassicalPrincipalSymbol hP, coord_sectionClassicalPrincipalSymbol hQ]
+  exact classicalPrincipalSymbol_eq_of_eventually_apply_eq
+    ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 _ _ _ _ _ _ _ _)
+    ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hQ).2 _ _ _ _ _ _ _ _)
+    (h.mono fun y hy f ↦ by simp only [sectionEntry_apply, hy]) ξ
+
+/-- **Reading the principal symbol through one matrix entry.** For a linear functional `ℓ` on
+`F_x` and a vector `w ∈ E_x`, there are cutoffs `ψ`, `χ`, a vector `v` and a functional `ℓ'`
+such that the matrix entry of each operator `R` in the preferred trivializations at `x` with these
+data has principal symbol `ℓ (σ_r(R)(x, ξ) w)` at `ξ`, for every order `r`, every classical
+pseudodifferential operator `R` of order `r` and every covector `ξ ∈ T*ₓM`. The point is that the
+entry data do not depend on `r`, `R` or `ξ`. -/
+theorem exists_sectionEntry_classicalPrincipalSymbol_eq (x : M) (ℓ : F x →ₗ[ℂ] ℂ) (w : E x) :
+    ∃ (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ (trivializationAt V E x).baseSet)
+      (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ (trivializationAt W F x).baseSet)
+      (v : V) (ℓ' : W →L[ℂ] ℂ),
+      ∀ {r : ℝ} {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯},
+        R ∈ sectionClassicalPseudodifferentialOperators r →
+        ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ,
+          ℓ (sectionClassicalPrincipalSymbol r R x ξ w) = classicalPrincipalSymbol r
+            (sectionEntry (trivializationAt V E x) ψ hψ v (trivializationAt W F x) χ hχ ℓ' R)
+            x ξ := by
+  have hxE := FiberBundle.mem_baseSet_trivializationAt V E x
+  have hxF := FiberBundle.mem_baseSet_trivializationAt W F x
+  refine ⟨_, tsupport_frameCutoff_subset_left (V := V) (W := W) n E F x, _,
+    tsupport_frameCutoff_subset_right (V := V) (W := W) n E F x,
+    (trivializationAt V E x).continuousLinearMapAt ℂ x w,
+    (ℓ ∘ₗ ((trivializationAt W F x).symmL ℂ x : W →ₗ[ℂ] F x)).toContinuousLinearMap,
+    fun hR ξ ↦ ?_⟩
+  rw [← coord_sectionClassicalPrincipalSymbol hR,
+    ← (trivializationAt V E x).symmL_apply (R := ℂ) hxE,
+    (trivializationAt V E x).symmL_continuousLinearMapAt (R := ℂ) hxE]
+  simp only [LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
+    ContinuousLinearMap.coe_coe,
+    (trivializationAt W F x).symmL_continuousLinearMapAt (R := ℂ) hxF]
+
 /-! ### Linearity and order -/
 
 /-- The principal symbol is additive in the operator. -/
@@ -530,6 +740,20 @@ theorem sectionClassicalPrincipalSymbol_smul
     classicalPrincipalSymbol_smul (hmem _ _ _ _ _ _ _ _),
     ← coord_sectionClassicalPrincipalSymbol hP,
     LinearMap.smul_apply, map_smul, map_smul, smul_eq_mul]
+
+/-- Multiplying by a nonzero complex number multiplies the principal symbol, whether or not `P`
+is of order `m`. -/
+theorem sectionClassicalPrincipalSymbol_smul_of_ne_zero {c : ℂ} (hc : c ≠ 0) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m (c • P) x ξ =
+      c • sectionClassicalPrincipalSymbol m P x ξ := by
+  by_cases hP : P ∈ sectionClassicalPseudodifferentialOperators m
+  · exact sectionClassicalPrincipalSymbol_smul hP c x ξ
+  · -- Neither `P` nor `c • P` is of order `m`, so both principal symbols vanish.
+    have hcP : c • P ∉ sectionClassicalPseudodifferentialOperators m :=
+      (Submodule.smul_mem_iff _ hc).not.2 hP
+    rw [sectionClassicalPrincipalSymbol_of_notMem hP, sectionClassicalPrincipalSymbol_of_notMem hcP,
+      smul_zero]
 
 /-- The principal symbol of the zero operator is `0`. -/
 @[simp]
@@ -725,6 +949,39 @@ theorem sectionClassicalPrincipalSymbol_apply_of_map_smul
   rw [hf] at h
   simpa using h
 
+/-- **The principal symbol of a bundle map is its fibre map.** If `P : Γ(E) → Γ(F)` is linear over
+the complex-valued smooth functions and acts at `x` through a linear map `L : E_x → F_x`, that is
+`(P s)(x) = L (s x)` for every smooth section `s`, then `σ₀(P)(x, ξ) = L` at every nonzero
+covector `ξ ∈ T*ₓM`. -/
+theorem sectionClassicalPrincipalSymbol_eq_of_map_smul
+    (hP : ∀ (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) s, P (f • s) = f • P s) {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {L : E x →ₗ[ℂ] F x}
+    (hL : ∀ s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, P s x = L (s x)) :
+    sectionClassicalPrincipalSymbol 0 P x ξ = L := by
+  ext v
+  -- `v` is the value at `x` of the cut-off frame section `ρ t⁻¹ (t v)`, with `ρ x = 1`.
+  have hv : (trivializationAt V E x).cutoffFrameSection (frameCutoff (V := V) (W := W) n E F x)
+      (tsupport_frameCutoff_subset_left (V := V) (W := W) n E F x)
+      (trivializationAt V E x ⟨x, v⟩).2 x = v := by
+    rw [Trivialization.cutoffFrameSection_apply, frameCutoff_self, one_smul,
+      (trivializationAt V E x).symm_apply_apply_mk (FiberBundle.mem_baseSet_trivializationAt V E x)]
+  rw [← hv, sectionClassicalPrincipalSymbol_apply_of_map_smul hP hξ, hL]
+
+/-- **Bundle maps of order `-1` vanish.** Over a manifold of positive dimension, an operator
+`P : Γ(E) → Γ(F)` which is linear over the smooth functions, that is a smooth bundle map, is a
+classical pseudodifferential operator of order `-1` only when it is zero: its principal symbol of
+order `0` at a nonzero covector is its fibre map. -/
+theorem mem_sectionClassicalPseudodifferentialOperators_neg_one_iff_of_map_smul
+    [Nontrivial (CoordinateSpace n)]
+    (hP : ∀ (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) s, P (f • s) = f • P s) :
+    P ∈ sectionClassicalPseudodifferentialOperators (-1) ↔ P = 0 := by
+  refine ⟨fun hP₁ ↦ ?_, fun h ↦ h ▸ zero_mem _⟩
+  ext s x
+  obtain ⟨ξ, hξ⟩ := exists_ne (0 : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
+  rw [← sectionClassicalPrincipalSymbol_apply_of_map_smul hP hξ s,
+    sectionClassicalPrincipalSymbol_eq_zero_of_mem_sub_one (m := 0) (by rwa [zero_sub]) x ξ]
+  simp
+
 /-! ### Ellipticity -/
 
 variable (m P) in
@@ -769,15 +1026,8 @@ theorem isSectionClassicalElliptic_add_iff
 @[simp]
 theorem isSectionClassicalEllipticAt_smul_iff {c : ℂ} (hc : c ≠ 0) {x : M} :
     IsSectionClassicalEllipticAt m (c • P) x ↔ IsSectionClassicalEllipticAt m P x := by
-  by_cases hP : P ∈ sectionClassicalPseudodifferentialOperators m
-  · refine forall₂_congr fun ξ _ ↦ ?_
-    rw [sectionClassicalPrincipalSymbol_smul hP, LinearMap.coe_smul]
-    exact (MulAction.bijective (Units.mk0 c hc)).of_comp_iff' _
-  · -- Neither `P` nor `c • P` is of order `m`, so both principal symbols vanish.
-    have hcP : c • P ∉ sectionClassicalPseudodifferentialOperators m := fun h ↦ hP <| by
-      simpa [smul_smul, inv_mul_cancel₀ hc] using Submodule.smul_mem _ c⁻¹ h
-    simp [isSectionClassicalEllipticAt_iff, sectionClassicalPrincipalSymbol_of_notMem hP,
-      sectionClassicalPrincipalSymbol_of_notMem hcP]
+  refine forall₂_congr fun ξ _ ↦ ?_
+  rw [sectionClassicalPrincipalSymbol_smul_of_ne_zero hc, LinearMap.bijective_smul_iff hc.isUnit]
 
 /-- Multiplying by a nonzero complex number does not change ellipticity. -/
 @[simp]
@@ -785,17 +1035,28 @@ theorem isSectionClassicalElliptic_smul_iff {c : ℂ} (hc : c ≠ 0) :
     IsSectionClassicalElliptic m (c • P) ↔ IsSectionClassicalElliptic m P :=
   forall_congr' fun _ ↦ isSectionClassicalEllipticAt_smul_iff hc
 
+/-- A linear combination `a P + b Q` of operators of order `m` is elliptic exactly when the same
+combination `a σ_m(P)(x, ξ) + b σ_m(Q)(x, ξ)` of their principal symbols is bijective at every
+nonzero covector. With `a = 1 - τ` and `b = τ`, this is the ellipticity of the straight-line
+homotopy from `P` to `Q`. -/
+theorem isSectionClassicalElliptic_smul_add_smul_iff
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (a b : ℂ) :
+    IsSectionClassicalElliptic m (a • P + b • Q) ↔
+      ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+        Function.Bijective (a • sectionClassicalPrincipalSymbol m P x ξ +
+          b • sectionClassicalPrincipalSymbol m Q x ξ) := by
+  simp only [isSectionClassicalElliptic_iff, isSectionClassicalEllipticAt_iff,
+    sectionClassicalPrincipalSymbol_add (Submodule.smul_mem _ a hP) (Submodule.smul_mem _ b hQ),
+    sectionClassicalPrincipalSymbol_smul hP, sectionClassicalPrincipalSymbol_smul hQ]
+
 /-- **Ellipticity forces equal ranks.** Over a manifold of positive dimension, if `P : Γ(E) → Γ(F)`
 is elliptic at some point, then `E` and `F` have the same rank: the principal symbol at a nonzero
 covector is a linear isomorphism between the fibres. -/
 theorem IsSectionClassicalEllipticAt.finrank_eq [Nontrivial (CoordinateSpace n)] {x : M}
     (hPx : IsSectionClassicalEllipticAt m P x) : finrank ℂ V = finrank ℂ W := by
   obtain ⟨ξ, hξ⟩ := exists_ne (0 : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
-  rw [← ((trivializationAt V E x).continuousLinearEquivAt ℂ x
-      (FiberBundle.mem_baseSet_trivializationAt V E x)).toLinearEquiv.finrank_eq,
-    ← ((trivializationAt W F x).continuousLinearEquivAt ℂ x
-      (FiberBundle.mem_baseSet_trivializationAt W F x)).toLinearEquiv.finrank_eq]
-  exact (LinearEquiv.ofBijective _ (hPx _ hξ)).finrank_eq
+  exact finrank_eq_of_bijective_fiber (hPx _ hξ)
 
 /-- **Ellipticity forces the order.** Over a manifold of positive dimension, an operator between
 bundles elliptic at some point is a classical pseudodifferential operator of order `m` unless both
@@ -808,16 +1069,7 @@ theorem IsSectionClassicalEllipticAt.mem_or_subsingleton [Nontrivial (Coordinate
   obtain ⟨ξ, hξ⟩ := exists_ne (0 : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
   have h0 := isSectionClassicalEllipticAt_iff.1 hPx _ hξ
   rw [sectionClassicalPrincipalSymbol_of_notMem hP] at h0
-  -- The zero map `E_x → F_x` is bijective, so both fibres are trivial.
-  have hE : Subsingleton (E x) := ⟨fun u v ↦ h0.1 (by simp)⟩
-  have hF : Subsingleton (F x) := ⟨fun u v ↦ by
-    obtain ⟨u', rfl⟩ := h0.2 u
-    obtain ⟨v', rfl⟩ := h0.2 v
-    simp⟩
-  exact ⟨((trivializationAt V E x).continuousLinearEquivAt ℂ x
-      (FiberBundle.mem_baseSet_trivializationAt V E x)).symm.toEquiv.subsingleton,
-    ((trivializationAt W F x).continuousLinearEquivAt ℂ x
-      (FiberBundle.mem_baseSet_trivializationAt W F x)).symm.toEquiv.subsingleton⟩
+  exact subsingleton_of_bijective_zero_fiber x h0
 
 /-- In dimension zero every covector vanishes, so every operator between bundles is elliptic at
 every point, whatever the ranks of the bundles. -/
@@ -841,21 +1093,13 @@ theorem isSectionClassicalEllipticAt_of_subsingleton_fiber [Subsingleton V] [Sub
 omit [FiniteDimensional ℂ W] in
 /-- **The principal symbol of the identity.** The identity of `Γ(E)` has principal symbol of order
 `0` the identity of `E_x` at every nonzero covector `ξ ∈ T*ₓM`: the case `P = id` of
-`TauCeti.sectionClassicalPrincipalSymbol_apply_of_map_smul`. -/
+`TauCeti.sectionClassicalPrincipalSymbol_eq_of_map_smul`. -/
 @[simp]
 theorem sectionClassicalPrincipalSymbol_id (x : M)
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     sectionClassicalPrincipalSymbol 0 (LinearMap.id : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) x ξ = LinearMap.id := by
-  ext v
-  -- `v` is the value at `x` of the cut-off frame section `ρ t⁻¹ (t v)`, with `ρ x = 1`.
-  have hv : (trivializationAt V E x).cutoffFrameSection (frameCutoff (V := V) (W := V) n E E x)
-      (tsupport_frameCutoff_subset_left (V := V) (W := V) n E E x)
-      (trivializationAt V E x ⟨x, v⟩).2 x = v := by
-    rw [Trivialization.cutoffFrameSection_apply, frameCutoff_self, one_smul,
-      (trivializationAt V E x).symm_apply_apply_mk (FiberBundle.mem_baseSet_trivializationAt V E x)]
-  rw [← hv]
-  exact sectionClassicalPrincipalSymbol_apply_of_map_smul (fun _ _ ↦ rfl) hξ _
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) x ξ = LinearMap.id :=
+  sectionClassicalPrincipalSymbol_eq_of_map_smul (fun _ _ ↦ rfl) hξ fun _ ↦ rfl
 
 omit [FiniteDimensional ℂ W] in
 /-- **The identity is elliptic** of order `0`: its principal symbol at a nonzero covector is the
@@ -864,6 +1108,18 @@ theorem isSectionClassicalElliptic_id :
     IsSectionClassicalElliptic 0 (LinearMap.id : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) := fun x ξ hξ ↦ by
   rw [sectionClassicalPrincipalSymbol_id x hξ]
+  exact Function.bijective_id
+
+omit [FiniteDimensional ℂ W] in
+/-- **Scalar principal symbols.** An operator `Λ : Γ(E) → Γ(E)` whose principal symbol is
+`σ_m(Λ)(x, ξ) = a(x, ξ) • 1` for a scalar function `a` vanishing at no nonzero covector is
+elliptic. -/
+theorem isSectionClassicalElliptic_of_sectionClassicalPrincipalSymbol_eq_smul_id
+    {Λ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {a : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (hΛ : ∀ x ξ, sectionClassicalPrincipalSymbol m Λ x ξ = a x ξ • LinearMap.id)
+    (ha : ∀ x ξ, ξ ≠ 0 → a x ξ ≠ 0) : IsSectionClassicalElliptic m Λ := fun x ξ hξ ↦ by
+  rw [hΛ, LinearMap.bijective_smul_iff (isUnit_iff_ne_zero.2 (ha x ξ hξ))]
   exact Function.bijective_id
 
 /-! ### Differential operators and their geometric principal symbols -/

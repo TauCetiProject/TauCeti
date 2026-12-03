@@ -13,7 +13,7 @@ public import Mathlib.GroupTheory.Perm.List
 public import Mathlib.GroupTheory.SpecificGroups.Alternating.KleinFour
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.GroupAction.Orbit.Finset
-import TauCeti.GroupTheory.GroupAction.Primitive
+import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive
 
 /-!

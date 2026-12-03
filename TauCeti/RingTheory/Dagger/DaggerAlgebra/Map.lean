@@ -69,6 +69,10 @@ identifies the completion of `W_σ` with `T_σ`
   units are the elements without zeros, and for a unit `c`, `|b c⁻¹|sup ≤ 1` iff
   `|b(x)| ≤ |c(x)|` at every classical point `x`.
 
+* `TauCeti.Dagger.IsDaggerAlgebra.supSeminorm_mul_le`,
+  `TauCeti.Dagger.IsDaggerAlgebra.supSeminorm_add_le`: on a dagger algebra `supSeminorm` is a
+  submultiplicative nonarchimedean seminorm, as it is on the affinoid completion.
+
 ## References
 
 * E. Grosse-Klönne, *Rigid analytic spaces with overconvergent structure sheaf*,
@@ -571,6 +575,22 @@ theorem supSeminorm_mul_inverse_le_one_iff {b c : A} (hc : IsUnit c) :
   have hpos : 0 < pointNorm K x c :=
     (pointNorm_nonneg c).lt_of_ne' (isUnit_iff_forall_pointNorm_ne_zero.mp hc x)
   rw [pointNorm_mul, pointNorm_inverse x hc, ← div_eq_mul_inv, div_le_one hpos]
+
+/-- **The supremum seminorm of a dagger algebra is submultiplicative**:
+`|a * b|sup ≤ |a|sup * |b|sup`. -/
+theorem supSeminorm_mul_le (a b : A) :
+    supSeminorm K (a * b) ≤ supSeminorm K a * supSeminorm K b := by
+  simpa only [← map_mul, supSeminorm_toCompletion] using
+    (isAffinoidAlgebra_completion (K := K) (A := A)).supSeminorm_mul_le
+      (toCompletion K A a) (toCompletion K A b)
+
+/-- **The supremum seminorm of a dagger algebra is nonarchimedean**:
+`|a + b|sup ≤ max |a|sup |b|sup`. -/
+theorem supSeminorm_add_le (a b : A) :
+    supSeminorm K (a + b) ≤ max (supSeminorm K a) (supSeminorm K b) := by
+  simpa only [← map_add, supSeminorm_toCompletion] using
+    (isAffinoidAlgebra_completion (K := K) (A := A)).supSeminorm_add_le
+      (toCompletion K A a) (toCompletion K A b)
 
 end IsDaggerAlgebra
 

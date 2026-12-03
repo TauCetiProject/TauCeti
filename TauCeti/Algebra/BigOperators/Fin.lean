@@ -12,6 +12,7 @@ public import TauCeti.Logic.Equiv.Fin.Basic
 public import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.NatInt
+import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.List.OfFn
@@ -23,6 +24,9 @@ import TauCeti.Data.Fin.Basic
 
 Successive differences along a finite sequence sum to the difference of its endpoints,
 including the empty edge sequence. Reversing every difference reverses the endpoint difference.
+Around a cycle, where the successor of the last index is the first one, the increments
+`f (finRotate n i) - f i` sum to zero (`Fin.sum_univ_finRotate_sub`, multiplicatively
+`Fin.prod_univ_finRotate_div`).
 The alternating sum over the faces of a simplex of the products of values on its front and back
 faces splits as in the Leibniz rule for cup products (`Fin.sum_neg_one_pow_zsmul_mul_succAbove`).
 Summing a tuple on `Fin (k + 1)` with one index left out, over all choices of the omitted
@@ -42,10 +46,13 @@ monoid each of them is at most the total. These are the facts about the dominanc
 exponent vectors (compare leading partial sums) that triangular expansions in Hecke rings use.
 
 A product over the pairs `Fin 2 → α` is the double product over their two entries, and a
-product over the triples `Fin 3 → α` is the triple product over their three entries. A double sum
-over pairs of paths `Fin (i + 1) → X` and `Fin (j + 1) → X` meeting at an endpoint is a sum over
-the paths of length `i + j` (`Fin.sum_sum_ite_apply_last_eq_apply_zero`). A sum over the pairs
-`(a, b)` with `P a` and a fixed second entry `b` is the sum over the `a` with `P a`.
+product over the triples `Fin 3 → α` is the triple product over their three entries. A product
+(or sum) over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` reindexes as a double
+product (or sum) over `Finset.range R` and `Finset.range S` (`Fintype.prod_fin_prod_rev`,
+`Fintype.sum_fin_prod_rev`). A double sum over pairs of paths `Fin (i + 1) → X` and
+`Fin (j + 1) → X` meeting at an endpoint is a sum over the paths of length `i + j`
+(`Fin.sum_sum_ite_apply_last_eq_apply_zero`). A sum over the pairs `(a, b)` with `P a` and a fixed
+second entry `b` is the sum over the `a` with `P a`.
 
 Deleting the entry at position `p` of a tuple leaves its partial products up to `p` unchanged
 (`Fin.partialProd_removeNth_of_le`); in a group, the later partial products of the shortened tuple
@@ -78,6 +85,12 @@ public section
 
 namespace Fin
 
+/-- In the product over unordered pairs of indices, every entry occurs `n - 1` times. -/
+theorem prod_prod_Ioi_mul {M : Type*} [CommMonoid M] {n : ℕ} (a : Fin n → M) :
+    (∏ i, ∏ j ∈ Finset.Ioi i, a i * a j) = (∏ i, a i) ^ (n - 1) := by
+  rw [Finset.prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ a j)]
+  simp [Finset.card_compl, ← Finset.prod_pow]
+
 /-- Reindex the product omitting an index by the order-preserving map `Fin.succAbove`. -/
 @[to_additive /-- Reindex the sum omitting an index by the order-preserving map
 `Fin.succAbove`. -/]
@@ -102,6 +115,12 @@ theorem sum_univ_castSucc_sub_succ {G : Type*} [AddCommGroup G] {n : ℕ}
     (f : Fin (n + 1) → G) :
     ∑ i : Fin n, (f i.castSucc - f i.succ) = f 0 - f (last n) := by
   simpa only [neg_sub_neg] using sum_univ_succ_sub_castSucc (fun i ↦ -f i)
+
+/-- The ratios `f (finRotate n i) / f i` around a cycle multiply to one. -/
+@[to_additive /-- The increments `f (finRotate n i) - f i` around a cycle sum to zero. -/]
+theorem prod_univ_finRotate_div {G : Type*} [CommGroup G] {n : ℕ} (f : Fin n → G) :
+    ∏ i, f (finRotate n i) / f i = 1 := by
+  rw [Finset.prod_div_distrib, Equiv.prod_comp, div_self']
 
 /-- A sum of piece-indexed endpoint differences splits into the outer endpoint difference plus the
 sum of interior jumps between consecutive pieces. -/
@@ -234,7 +253,16 @@ theorem prod_filter_univ_succ {M : Type*} [CommMonoid M] {n : ℕ} (P : Fin (n +
     ∏ i with P i, f i = (if P 0 then f 0 else 1) * ∏ i : Fin n with P i.succ, f i.succ := by
   rw [Finset.prod_filter, prod_univ_succ, Finset.prod_filter]
 
-/-- A product over the indices of `Fin (n + 1)` below `k.succ` splits off the first index. -/
+/-- The number of entries of `Fin.append x y` satisfying `p` is the sum of the
+corresponding counts for `x` and `y`. -/
+theorem card_filter_append {α : Type*} {m n : ℕ} (x : Fin m → α) (y : Fin n → α)
+    (p : α → Prop) [DecidablePred p] :
+    (Finset.univ.filter fun i : Fin (m + n) ↦ p (Fin.append x y i)).card =
+      (Finset.univ.filter fun i : Fin m ↦ p (x i)).card +
+        (Finset.univ.filter fun i : Fin n ↦ p (y i)).card := by
+  simp only [Finset.card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+
+/-- A product over the indices of `Fin (n + 1)` below `k.succ` splits off its first index. -/
 @[to_additive /-- A sum over the indices of `Fin (n + 1)` below `k.succ` splits off the first
 index. -/]
 theorem prod_Iio_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) (k : Fin n) :
@@ -351,6 +379,17 @@ theorem prod_finThreeArrow {α M : Type*} [Fintype α] [CommMonoid M] (f : (Fin 
     ∏ w, f w = ∏ p, ∏ q, ∏ r, f ![p, q, r] := by
   rw [← (Fin.consEquiv fun _ ↦ α).prod_comp, prod_prod_type]
   exact Finset.prod_congr rfl fun p _ ↦ prod_finTwoArrow fun v ↦ f (Fin.cons p v)
+
+/-- Reindexing a product over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` as a
+double product over `Finset.range R` and `Finset.range S`. -/
+@[to_additive sum_fin_prod_rev /-- Reindexing a sum over `Fin R × Fin S` with reversed second
+coordinate `S - 1 - j` as a double sum over `Finset.range R` and `Finset.range S`. -/]
+theorem prod_fin_prod_rev {M : Type*} [CommMonoid M] (R S : ℕ) (f : ℕ → ℕ → M) :
+    ∏ i : Fin R × Fin S, f i.1.val (S - 1 - i.2.val) =
+      ∏ r ∈ Finset.range R, ∏ s ∈ Finset.range S, f r s := by
+  rw [Fintype.prod_prod_type, Fin.prod_univ_eq_prod_range (fun r ↦ ∏ s : Fin S, f r (S - 1 - s))]
+  refine Finset.prod_congr rfl fun r _ ↦ ?_
+  rw [Fin.prod_univ_eq_prod_range (fun s ↦ f r (S - 1 - s)), Finset.prod_range_reflect]
 
 end Fintype
 

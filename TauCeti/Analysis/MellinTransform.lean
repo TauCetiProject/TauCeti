@@ -12,7 +12,7 @@ import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# Mellin transforms of dilations, exponentials, and a continuous cutoff
+# Mellin transforms of dilations and exponentials
 
 `HasMellin.comp_mul_right` transports a convergent Mellin transform under a positive dilation,
 combining Mathlib's `MellinConvergent.comp_mul_left` and `mellin_comp_mul_right`.
@@ -28,11 +28,9 @@ for `Γ(z)` (`Complex.GammaIntegral_convergent`), and the scaling `t ↦ c t` is
 `TauCeti.integral_multHaar_cpow_mul_exp_neg_mul`) and their `Γ_ℝ` specialization for
 `t ^ (z / 2) e^(-π a² t)` (`TauCeti.integrable_multHaar_cpow_div_two_mul_exp_neg_pi_mul_sq`,
 `TauCeti.integral_multHaar_cpow_div_two_mul_exp_neg_pi_mul_sq`), which are the one-place gamma
-integrals produced by Gaussians in Hecke's integral representations of zeta and L-functions.
-
-`TauCeti.hasMellin_max_one_sub_zero` computes the Mellin transform of the continuous cutoff
-`max (1 - t) 0`, using the difference of Mathlib's interval-power transforms. Its inverse
-transform gives the first-order Perron weight.
+integrals produced by Gaussians in Hecke's integral representations of zeta and L-functions. The
+substitution `u = t²` gives the Gaussian form `∫ t ^ w e^(-b t²) dt / t = Γ(w / 2) b ^ (-w / 2) / 2`
+(`TauCeti.integral_multHaar_cpow_mul_exp_neg_mul_sq`).
 -/
 
 public section
@@ -41,33 +39,6 @@ open Complex MeasureTheory Set
 open scoped Real
 
 namespace TauCeti
-
-/-- The Mellin transform of the continuous cutoff `max (1 - t) 0` is `1 / (s(s+1))`
-for `0 < Re s`. Only its values on `(0, ∞)` contribute to the transform. -/
-theorem hasMellin_max_one_sub_zero {s : ℂ} (hs : 0 < s.re) :
-    HasMellin (fun t : ℝ ↦ ((max (1 - t) 0 : ℝ) : ℂ)) s ((s * (s + 1))⁻¹) := by
-  have h0 := hasMellin_one_Ioc hs
-  have h1 := hasMellin_cpow_Ioc (1 : ℂ) (by simpa using (by linarith : 0 < s.re + 1))
-  have hh := hasMellin_sub h0.1 h1.1
-  rw [h0.2, h1.2] at hh
-  refine (hasMellin_congr (f := fun t ↦
-    (Ioc (0 : ℝ) 1).indicator (fun _ ↦ (1 : ℂ)) t -
-      (Ioc (0 : ℝ) 1).indicator (fun u ↦ (u : ℂ) ^ (1 : ℂ)) t) ?_).mp ?_
-  · intro t ht
-    have ht0 : 0 < t := Set.mem_Ioi.mp ht
-    by_cases h : t ≤ 1
-    · simp [ht0, h]
-    · have ht1 : 1 - t ≤ 0 := by linarith
-      simp [h, max_eq_right ht1]
-  · have hs0 : s ≠ 0 := by intro h; simp [h] at hs
-    have hs1 : s + 1 ≠ 0 := by
-      intro h
-      have := congrArg Complex.re h
-      simp at this
-      linarith
-    refine ⟨hh.1, hh.2.trans ?_⟩
-    field_simp [hs0, hs1]
-    ring
 
 /-- For `c > 0` the Mellin transform of `t ↦ e^(-c t)` converges on `0 < Re z`. -/
 theorem mellinConvergent_exp_neg_mul {c : ℝ} (hc : 0 < c) {z : ℂ} (hz : 0 < z.re) :
@@ -114,9 +85,29 @@ theorem integral_multHaar_cpow_div_two_mul_exp_neg_pi_mul_sq (a : ℝ) {z : ℂ}
       Gammaℝ z * ((|a| : ℝ) : ℂ) ^ (-z) := by
   have hz2 : 0 < (z / 2).re := by rw [div_ofNat_re]; exact half_pos hz
   rw [integral_multHaar_cpow_mul_exp_neg_mul (by positivity) hz2, ← sq_abs a, ofReal_mul,
-    ofReal_mul_cpow Real.pi_pos.le, ofReal_pow, ofReal_pow_cpow (abs_nonneg a), Gammaℝ_def,
+    Complex.ofReal_mul_cpow Real.pi_pos.le, ofReal_pow, ofReal_pow_cpow (abs_nonneg a), Gammaℝ_def,
     neg_div, Nat.cast_ofNat, mul_neg, mul_div_cancel₀ _ two_ne_zero]
   ring
+
+/-- `∫ t ^ w e^(-b t²) dt / t = Γ(w / 2) b ^ (-w / 2) / 2` for `b > 0` and `re w > 0`: the
+substitution `u = t²` halves `dt / t`. -/
+theorem integral_multHaar_cpow_mul_exp_neg_mul_sq {b : ℝ} (hb : 0 < b) {w : ℂ} (hw : 0 < w.re) :
+    ∫ t, (t : ℂ) ^ w * (Real.exp (-(b * t ^ 2)) : ℂ) ∂multHaar =
+      (1 / 2 : ℂ) * ((b : ℂ) ^ (-(w / 2)) * Gamma (w / 2)) := by
+  have hw2 : 0 < (w / 2).re := by rw [div_ofNat_re]; exact half_pos hw
+  set h : ℝ → ℂ := fun u ↦ (u : ℂ) ^ (w / 2) * (Real.exp (-(b * u)) : ℂ)
+  have hmap := map_multHaar_rpow (γ := 2) two_ne_zero
+  have hh : AEStronglyMeasurable h (multHaar.map (· ^ (2 : ℝ))) :=
+    ((Complex.measurable_ofReal.pow_const _).mul
+      (Complex.measurable_ofReal.comp (Real.measurable_exp.comp
+        (measurable_const_mul b).neg))).aestronglyMeasurable
+  have key := integral_map (μ := multHaar) (measurable_id'.pow_const (2 : ℝ)).aemeasurable hh
+  rw [hmap, integral_smul_measure, integral_multHaar_cpow_mul_exp_neg_mul hb.le hw2] at key
+  rw [← integral_congr_ae (ae_pos_multHaar.mono fun t (ht : 0 < t) ↦ ?_)]
+  · rw [← key]
+    norm_num
+  · simp only [h, Real.rpow_two]
+    rw [ofReal_pow, ofReal_pow_cpow ht.le, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero]
 
 end TauCeti
 

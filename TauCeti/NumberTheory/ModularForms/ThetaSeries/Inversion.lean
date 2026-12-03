@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.FiniteFourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
-import TauCeti.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Fourier.Poisson.Lattice
 import TauCeti.Analysis.SpecialFunctions.Gaussian.FourierTransform
 
 /-!
@@ -119,7 +119,6 @@ theorem thetaSeries_slash_S (hk : finrank ℝ E = 2 * k) :
     thetaSeries L ∣[(k : ℤ)] ModularGroup.S =
       ((-I) ^ k * (covolume L : ℂ)⁻¹) • thetaSeries (dual L) := by
   ext τ
-  have hτ : (τ : ℂ) ≠ 0 := τ.ne_zero
   rw [ModularForm.SL_slash_apply, thetaSeries_S_smul L hk, ModularGroup.denom_S, Pi.smul_apply,
     smul_eq_mul, zpow_neg, zpow_natCast]
   field_simp
@@ -184,7 +183,6 @@ theorem thetaCoset_slash_S (hL : IsIntegral L) [Fintype (DiscriminantGroup L)]
         ∑ δ : DiscriminantGroup L,
           hL.discriminantPairingChar (Submodule.Quotient.mk γ) δ • thetaCosetClass L δ := by
   ext τ
-  have hτ : (τ : ℂ) ≠ 0 := τ.ne_zero
   rw [ModularForm.SL_slash_apply, hL.thetaCoset_S_smul hk, ModularGroup.denom_S,
     zpow_neg, zpow_natCast]
   simp only [Pi.smul_apply, Finset.sum_apply, smul_eq_mul]

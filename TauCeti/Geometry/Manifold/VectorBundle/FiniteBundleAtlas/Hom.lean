@@ -115,6 +115,20 @@ theorem overlap_prod (i i' : Fin A.n) : (A.prod h).overlap i i' = A.overlap i i'
 
 end Prod
 
+omit [∀ x, Zero (V x)] in
+/-- The product atlas on the charts of `A.ofBaseSet h₁` is the atlas of the product bundle on the
+charts of `A`. -/
+@[simp]
+theorem prod_ofBaseSet {F₁ : Type*} [TopologicalSpace F₁] {V₁ : M → Type*}
+    [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, TopologicalSpace (V₁ x)] [FiberBundle F₁ V₁]
+    [∀ x, Zero (V₁ x)]
+    (h₁ : ∀ i, closure (A.dom i) ⊆ (trivializationAt F₁ V₁ (A.center i)).baseSet)
+    (h : ∀ i, closure ((A.ofBaseSet h₁).dom i) ⊆
+      (trivializationAt F' V' ((A.ofBaseSet h₁).center i)).baseSet) :
+    (A.ofBaseSet h₁).prod h =
+      A.ofBaseSet (V' := V₁ ×ᵇ V') fun i ↦ subset_inter (h₁ i) (h i) :=
+  (rfl)
+
 /-- A section of `V ×ᵇ V'` read in a chart of `A.prod h` is the pair of its components read in the
 corresponding charts of `A` and `A.ofBaseSet h`. -/
 theorem coord_prod (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F' V' (A.center i)).baseSet)
@@ -171,6 +185,11 @@ theorem overlap_hom (i i' : Fin A.n) : (A.hom (𝕜 := 𝕜) h).overlap i i' = A
 end HomImage
 
 variable (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F₂ V₂ (A.center i)).baseSet)
+
+/-- The chart images of `A`, as an atlas of `V₂`, lie in those of the hom atlas. -/
+theorem image_ofBaseSet_subset_image_hom (i : Fin A.n) :
+    ((A.ofBaseSet h).image i : Set E) ⊆ (A.hom (𝕜 := 𝕜) h).image i :=
+  SetLike.coe_subset_coe.2 ((image_ofBaseSet i).trans (image_hom i).symm).le
 
 /-- A section of the hom bundle read in a chart of `A.hom h` is its value at the corresponding
 point of `M` expressed in the preferred trivializations of `V₁` and `V₂` at the centre of the
@@ -309,6 +328,14 @@ theorem transition_tangentHom (i i' : Fin A.n) :
     A.tangentHom.transition i i' = A.transition i i' :=
   (transition_ofBaseSet (A := A.tangent) i i').trans (transition_ofBaseSet i i')
 
+/-- The base set of the trivialization of one-forms of chart `i` consists of the points of the chart
+source in the base set of the trivialization of `V`. -/
+theorem mem_tangentHom_triv_baseSet_iff {i : Fin A.n} {x : M} :
+    x ∈ (A.tangentHom.triv i).baseSet ↔ x ∈ (A.chart i).source ∧ x ∈ (A.triv i).baseSet := by
+  simp only [hom_trivializationAt_baseSet, TangentBundle.trivializationAt_baseSet, mem_inter_iff]
+  -- The centres of the one-form atlas are those of `A`, by definition.
+  exact Iff.rfl
+
 /-- A `V`-valued one-form read in a chart of `A.tangentHom` is its value at the corresponding point
 of `M` expressed in the preferred trivializations of the tangent bundle and of `V` at the centre
 of the chart. -/
@@ -325,6 +352,16 @@ theorem coord_tangentHom_apply (i : Fin A.n) (ω : ∀ x, TangentSpace 𝓘(ℝ,
     A.tangentHom.coord i ω y (A.tangent.coord i v y) = A.coord i (fun x ↦ ω x (v x)) y :=
   A.tangent.coord_hom_apply A.closure_dom_subset_baseSet i ω v
     (A.tangent.mem_image.2 (A.mem_image.1 hy))
+
+/-- For a `𝕜`-vector bundle `V`, the reading of the one-form `c • θ` in chart `i` is `c` times the
+reading of `θ`, for every scalar `c : 𝕜`. -/
+theorem coord_tangentHom_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F]
+    [SMulCommClass ℝ 𝕜 F] [∀ x, Module 𝕜 (V x)] [∀ x, SMulCommClass ℝ 𝕜 (V x)]
+    [∀ x, ContinuousConstSMul 𝕜 (V x)] [VectorBundle 𝕜 F V] (i : Fin A.n) (c : 𝕜)
+    (θ : ∀ x, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x) (y : E) :
+    A.tangentHom.coord i (c • θ) y = c • A.tangentHom.coord i θ y := by
+  rw [coord_tangentHom, coord_tangentHom]
+  exact ContinuousLinearMap.inCoordinates_smul _ _
 
 /-- **Change of chart for one-forms.** On the overlap of charts `i` and `i'`, the reading in chart
 `i'` of a `V`-valued one-form is its reading in chart `i` at the transition point, precomposed with

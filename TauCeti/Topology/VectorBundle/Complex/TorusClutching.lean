@@ -43,6 +43,13 @@ boundary circle.
   (`ContinuousLinearEquiv.exists_continuous_path_refl_family`), and on the right and top edges with
   the same paths followed by `A t` and `B s`, gives a torus frame. At the corner `(1, 1)` the two
   prescriptions agree because `A` and `B` both compare frames at the four corners.
+* **Frames with monodromy.** If a frame `Ψ` over the whole square takes the same values on the
+  top and bottom edges and `Ψ (1, t) = Ψ (0, t) ∘ k t` across the vertical edges, then the torus
+  clutching number is minus the winding of `det k`
+  (`TauCeti.torusClutchingNumber_mul_two_pi_eq_of_frame`): twisting `Ψ` along the boundary by
+  automorphisms equal to `(k t)⁻¹` on the right edge (`TauCeti.exists_twisted_boundary`) gives a
+  torus frame. This computes the first Chern number of the torus glued from two cylinders with
+  frames that agree on their common boundary loops.
 * **Homotopy invariance.** Homotopic maps of the torus, through maps of the torus, have the same
   clutching number (`TauCeti.torusClutchingNumber_eq_of_homotopy`).
 * **Spheres.** A sphere `p`, a map of the square sending its boundary to a point, is a map of the
@@ -77,6 +84,9 @@ homotopy classes of loops.
 * `TauCeti.IsTorusFrame.torusClutchingNumber_eq`: the torus clutching number is the relative
   clutching number relative to any torus frame.
 * `TauCeti.torusClutchingNumber_eq_zero_of_not_periodic`: the value `0` off maps of the torus.
+* `TauCeti.torusClutchingNumber_mul_two_pi_eq_of_frame`: the torus clutching number from a frame
+  over the square that differs across the vertical edges by a loop `k` of automorphisms, minus the
+  winding of `det k`.
 * `TauCeti.torusClutchingNumber_eq_of_homotopy`: homotopy invariance.
 * `TauCeti.torusClutchingNumber_eq_clutchingNumber`: comparison with spheres.
 * `TauCeti.IsTorusFrame.map`: bundle maps carry torus frames to torus frames.
@@ -108,9 +118,6 @@ variable {X : Type*} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 variable [TopologicalSpace X] [FiniteDimensional ℂ F]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
   [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)]
-
-/-- The finite-dimensional model fibre is complete, as `TauCeti.exists_continuous_frame` needs. -/
-private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
 
 /-! ### Torus frames -/
 
@@ -150,25 +157,15 @@ clutching number. -/
 theorem IsTorusFrame.relativeClutchingNumber_eq {u : C(Fin 2 → I, X)}
     {τ τ' : ∀ y, F ≃L[ℂ] E (u y)} (hτ : IsTorusFrame u τ) (hτ' : IsTorusFrame u τ') :
     relativeClutchingNumber u τ = relativeClutchingNumber u τ' := by
-  obtain ⟨φ, hφ⟩ := exists_continuous_frame (𝕜 := ℂ) (F := F) (E := E) (map_continuous u)
   -- The transition from `τ` to `τ'` agrees on opposite edges, so its degree vanishes.
-  have hper : squareBoundaryDegree (fun y ↦ ((τ' y).trans (τ y).symm).normalizedDet) = 0 :=
+  rw [relativeClutchingNumber_eq_add_squareBoundaryDegree u hτ.continuousOn hτ'.continuousOn,
     squareBoundaryDegree_eq_zero_of_periodic
       (continuousOn_normalizedDet_trans_symm hτ.continuousOn hτ'.continuousOn)
       (fun t ↦ by
         rw [frame_trans_symm_eq_of_totalSpaceMk'_eq (hτ'.right_eq_left t) (hτ.right_eq_left t)])
       fun s ↦ by
-        rw [frame_trans_symm_eq_of_totalSpaceMk'_eq (hτ'.top_eq_bottom s) (hτ.top_eq_bottom s)]
-  have h : (fun y ↦ ((τ' y).trans (φ y).symm).normalizedDet) =
-      (fun y ↦ ((τ' y).trans (τ y).symm).normalizedDet) *
-        fun y ↦ ((τ y).trans (φ y).symm).normalizedDet :=
-    funext fun y ↦
-      (ContinuousLinearEquiv.normalizedDet_trans_symm_mul_trans (τ' y) (τ y) (φ y).symm).symm
-  rw [relativeClutchingNumber_eq_squareBoundaryDegree u τ hφ,
-    relativeClutchingNumber_eq_squareBoundaryDegree u τ' hφ, h,
-    squareBoundaryDegree_mul
-      (continuousOn_normalizedDet_trans_symm hτ.continuousOn hτ'.continuousOn)
-      (continuousOn_normalizedDet_trans_symm hφ.continuousOn hτ.continuousOn), hper, zero_add]
+        rw [frame_trans_symm_eq_of_totalSpaceMk'_eq (hτ'.top_eq_bottom s) (hτ.top_eq_bottom s)],
+    add_zero]
 
 /-! ### Existence of torus frames -/
 
@@ -178,7 +175,7 @@ around the corner `(1, 1)` agree, there are automorphisms `ψ (r, y)` along the 
 square, continuous on `I × ∂I²`, with `ψ (r, (1, t)) = A (r, t) ∘ ψ (r, (0, t))` and
 `ψ (r, (s, 1)) = B (r, s) ∘ ψ (r, (s, 0))`. They are paths from the identity to `A (r, 0)` along the
 bottom edge and to `B (r, 0)` along the left edge, followed by `A` and `B` on the opposite edges. -/
-private theorem exists_twisted_boundary {A B : I × I → F ≃L[ℂ] F}
+theorem exists_twisted_boundary {A B : I × I → F ≃L[ℂ] F}
     (hA : Continuous fun q ↦ (A q : F →L[ℂ] F)) (hB : Continuous fun q ↦ (B q : F →L[ℂ] F))
     (hAB : ∀ r, (B (r, 0)).trans (A (r, 1)) = (A (r, 0)).trans (B (r, 1))) :
     ∃ ψ : I × (Fin 2 → I) → F ≃L[ℂ] F,
@@ -226,6 +223,62 @@ private theorem exists_twisted_boundary {A B : I × I → F ≃L[ℂ] F}
       fun q hq ↦ by simp [hψT hq]
   · simp [hψR (by simp : (r, ![1, t]).2 0 = 1), hψL (by simp : (r, ![0, t]).2 0 = 0)]
   · simp [hψT (by simp : (r, ![s, 1]).2 1 = 1), hψB (by simp : (r, ![s, 0]).2 1 = 0)]
+
+/-- **Automorphisms along the boundary of the square with prescribed vertical edges.** Given
+continuous families `A₀`, `A₁` and `C` of automorphisms of `F` with `A₀ 1 = C 0 ∘ A₀ 0` and
+`A₁ 1 = C 1 ∘ A₁ 0`, there are automorphisms `ψ y` along the boundary of the square, continuous on
+`∂I²`, equal to `A₀` on the left edge and to `A₁` on the right edge, with
+`ψ (s, 1) = C s ∘ ψ (s, 0)`. On the bottom edge they are a path from `A₀ 0` to `A₁ 0`. -/
+theorem exists_boundary_automorphisms_eq_left_right {A₀ A₁ C : I → F ≃L[ℂ] F}
+    (hA₀c : Continuous fun t ↦ (A₀ t : F →L[ℂ] F)) (hA₁c : Continuous fun t ↦ (A₁ t : F →L[ℂ] F))
+    (hCc : Continuous fun s ↦ (C s : F →L[ℂ] F)) (hA₀C : A₀ 1 = (A₀ 0).trans (C 0))
+    (hA₁C : A₁ 1 = (A₁ 0).trans (C 1)) :
+    ∃ ψ : (Fin 2 → I) → F ≃L[ℂ] F,
+      ContinuousOn (fun y ↦ (ψ y : F →L[ℂ] F)) (Cube.boundary (Fin 2)) ∧
+        (∀ t, ψ ![0, t] = A₀ t) ∧ (∀ t, ψ ![1, t] = A₁ t) ∧
+          ∀ s, ψ ![s, 1] = (ψ ![s, 0]).trans (C s) := by
+  -- A path of automorphisms from `A₀ 0` to `A₁ 0`.
+  obtain ⟨Q, hQc, hQ0, hQ1⟩ :=
+    ContinuousLinearEquiv.exists_continuous_path_refl ((A₁ 0).trans (A₀ 0).symm)
+  set P : I → F ≃L[ℂ] F := fun s ↦ (Q s).trans (A₀ 0)
+  have hPc : Continuous fun s ↦ (P s : F →L[ℂ] F) :=
+    (continuous_const (y := (A₀ 0 : F →L[ℂ] F))).clm_comp hQc
+  have hP0 : P 0 = A₀ 0 := by
+    ext v
+    simp [P, hQ0]
+  have hP1 : P 1 = A₁ 0 := by
+    ext v
+    simp [P, hQ1]
+  classical
+  -- `P` on the bottom edge, `A₀` on the left edge, `A₁` on the right edge and `P` followed by `C`
+  -- on the top edge.
+  let ψ (y : Fin 2 → I) : F ≃L[ℂ] F :=
+    if y 1 = 0 then P (y 0)
+    else if y 0 = 0 then A₀ (y 1)
+    else if y 0 = 1 then A₁ (y 1)
+    else (P (y 0)).trans (C (y 0))
+  have hψB : EqOn ψ (fun y ↦ P (y 0)) {y | y 1 = 0} := fun y (hy : y 1 = 0) ↦ by simp [ψ, hy]
+  have hψL : EqOn ψ (fun y ↦ A₀ (y 1)) {y | y 0 = 0} := fun y (hy : y 0 = 0) ↦ by
+    by_cases h1 : y 1 = 0 <;> simp [ψ, h1, hy, hP0]
+  have hψR : EqOn ψ (fun y ↦ A₁ (y 1)) {y | y 0 = 1} := fun y (hy : y 0 = 1) ↦ by
+    by_cases h1 : y 1 = 0 <;> simp [ψ, h1, hy, hP1]
+  have hψT : EqOn ψ (fun y ↦ (P (y 0)).trans (C (y 0))) {y | y 1 = 1} := fun y (hy : y 1 = 1) ↦ by
+    by_cases h0 : y 0 = 0
+    · simp [ψ, hy, h0, hP0, hA₀C]
+    · by_cases h1 : y 0 = 1
+      · simp [ψ, hy, h1, hP1, hA₁C]
+      · simp [ψ, hy, h0, h1]
+  have h0 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 0 := by fun_prop
+  have h1 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 1 := by fun_prop
+  have hψc := continuousOn_boundary_of_edges (P := Unit) (g := fun q ↦ (ψ q.2 : F →L[ℂ] F))
+    ((hPc.comp h0).continuousOn.congr fun q hq ↦ by simp [hψB hq])
+    ((hA₀c.comp h1).continuousOn.congr fun q hq ↦ by simp [hψL hq])
+    ((hA₁c.comp h1).continuousOn.congr fun q hq ↦ by simp [hψR hq])
+    ((((hCc.comp h0).clm_comp (hPc.comp h0)).continuousOn).congr fun q hq ↦ by simp [hψT hq])
+  refine ⟨ψ, hψc.comp (continuous_const (y := ()).prodMk continuous_id).continuousOn
+    fun y hy ↦ ⟨mem_univ _, hy⟩, fun t ↦ hψL (by simp), fun t ↦ hψR (by simp), fun s ↦ ?_⟩
+  rw [hψT (by simp : ![s, (1 : I)] 1 = 1), hψB (by simp : ![s, (0 : I)] 1 = 0)]
+  simp
 
 /-- **Torus frames along homotopies.** Let `H : I × I² → X` be a homotopy through maps of the
 torus: each `H (r, ·)` agrees on opposite edges of the square. Then there is a family `T` of frames
@@ -312,6 +365,104 @@ theorem torusClutchingNumber_eq_zero_of_not_periodic {u : C(Fin 2 → I, X)}
     (h : ¬((∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0])) :
     torusClutchingNumber F E u = 0 :=
   dite_eq_right fun ⟨_, hτ⟩ ↦ h ⟨hτ.apply_right_eq_left, hτ.apply_top_eq_bottom⟩
+
+/-! ### The clutching number from a frame over the square -/
+
+omit [TopologicalSpace X] [FiniteDimensional ℂ F] [TopologicalSpace (TotalSpace F E)]
+  [FiberBundle F E] [VectorBundle ℂ F E] [∀ x, IsTopologicalAddGroup (E x)]
+  [∀ x, ContinuousSMul ℂ (E x)] in
+/-- The degree around the boundary of the square of the determinant of automorphisms `ψ` that agree
+on the top and bottom edges and differ by `(k t)⁻¹` across the vertical edges is minus the winding
+of `det k`. -/
+private theorem squareBoundaryDegree_normalizedDet_mul_two_pi_eq {ψ : (Fin 2 → I) → F ≃L[ℂ] F}
+    (hψ : ContinuousOn (fun y ↦ (ψ y : F →L[ℂ] F)) (Cube.boundary (Fin 2)))
+    {k : I → F ≃L[ℂ] F} (hR : ∀ t v, ψ ![1, t] v = (k t).symm (ψ ![0, t] v))
+    (hT : ∀ s v, ψ ![s, 1] v = ψ ![s, 0] v) {θ : I → ℝ} (hθ : Continuous θ)
+    (hθk : ∀ t, Circle.exp (θ t) = (k t).normalizedDet) :
+    (squareBoundaryDegree (fun y ↦ (ψ y).normalizedDet) : ℝ) * (2 * Real.pi) = θ 0 - θ 1 := by
+  have hΓc : ContinuousOn (fun y ↦ (ψ y).normalizedDet) (Cube.boundary (Fin 2)) :=
+    hψ.normalizedDet
+  -- Lifts along the bottom and left edges; the top edge repeats the bottom one, and on the right
+  -- edge the determinant is divided by `det k`.
+  have hB : Continuous fun s : I ↦ (ψ ![s, 0]).normalizedDet :=
+    hΓc.comp_continuous (by fun_prop) fun _ ↦ ⟨1, Or.inl rfl⟩
+  have hL : Continuous fun t : I ↦ (ψ ![0, t]).normalizedDet :=
+    hΓc.comp_continuous (by fun_prop) fun _ ↦ ⟨0, Or.inl rfl⟩
+  obtain ⟨θB, hθB⟩ := Circle.exists_lift (⟨⟨_, hB⟩, rfl, rfl⟩ : Path _ _)
+  obtain ⟨θL, hθL⟩ := Circle.exists_lift (⟨⟨_, hL⟩, rfl, rfl⟩ : Path _ _)
+  have hθL' (t : I) : Circle.exp (θL t) = (ψ ![0, t]).normalizedDet := hθL t
+  have hθB' (s : I) : Circle.exp (θB s) = (ψ ![s, 0]).normalizedDet := hθB s
+  rw [squareBoundaryDegree_mul_two_pi_eq hΓc θB.continuous (θL.continuous.sub hθ) θB.continuous
+    θL.continuous hθB' (fun t ↦ ?_) (fun s ↦ ?_) hθL', Pi.sub_apply, Pi.sub_apply]
+  · ring
+  · rw [Pi.sub_apply, Circle.exp_sub, hθk, hθL', div_eq_mul_inv,
+      ← ContinuousLinearEquiv.normalizedDet_symm, ← ContinuousLinearEquiv.normalizedDet_trans]
+    congr 1
+    ext v
+    rw [ContinuousLinearEquiv.trans_apply, hR]
+  · rw [hθB']
+    congr 1
+    ext v
+    rw [hT]
+
+/-- **The clutching number of a torus from a frame over its square.** Let `w` be a map of the
+square and `Ψ` a continuous frame of `E` along `w` that takes the same values on the top and bottom
+edges and differs across the vertical edges by a family `k` of automorphisms of `F`,
+`Ψ (1, t) = Ψ (0, t) ∘ k t`; then `w` is a map of the torus and `k` a continuous loop. For every
+continuous lift `θ` of the normalized determinant of `k` through `Circle.exp`, `2π` times the
+torus clutching number of `w` is `θ 0 - θ 1`, minus the winding of `det k`. The torus frame is `Ψ`
+twisted along the boundary of the square by automorphisms equal to `(k t)⁻¹` on the right edge. -/
+theorem torusClutchingNumber_mul_two_pi_eq_of_frame {w : C(Fin 2 → I, X)}
+    {Ψ : ∀ y, F ≃L[ℂ] E (w y)}
+    (hΨ : Continuous fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (w q.1) (Ψ q.1 q.2))
+    {k : I → F ≃L[ℂ] F} (hR : ∀ t v, TotalSpace.mk' F (w ![1, t]) (Ψ ![1, t] v) =
+      TotalSpace.mk' F (w ![0, t]) (Ψ ![0, t] (k t v)))
+    (hT : ∀ s v, TotalSpace.mk' F (w ![s, 1]) (Ψ ![s, 1] v) =
+      TotalSpace.mk' F (w ![s, 0]) (Ψ ![s, 0] v))
+    {θ : I → ℝ} (hθ : Continuous θ) (hθk : ∀ t, Circle.exp (θ t) = (k t).normalizedDet) :
+    (torusClutchingNumber F E w : ℝ) * (2 * Real.pi) = θ 0 - θ 1 := by
+  -- The loop `k` closes up: going around the corners of the square compares `k 0` with `k 1`.
+  have hk₀₁ : k 1 = k 0 := by
+    ext v
+    have h := (((hT 0 (k 1 v)).symm.trans (hR 1 v).symm).trans (hT 1 v)).trans (hR 0 v)
+    exact (Ψ ![0, 0]).injective (TotalSpace.mk_inj.1 h)
+  -- Automorphisms `ψ` along the boundary, twisted by `k⁻¹` across the vertical edges.
+  obtain ⟨ψb, hψbc, hψbR, hψbT⟩ := exists_twisted_boundary
+    (A := fun q : I × I ↦ (k q.2).symm) (B := fun _ ↦ ContinuousLinearEquiv.refl ℂ F)
+    ((continuous_transition_of_totalSpaceMk'_eq (f := fun t ↦ w ![0, t])
+      (g := fun t ↦ w ![1, t]) (k := fun t ↦ (k t).symm)
+      (hΨ.comp (by fun_prop : Continuous fun q : I × F ↦ (![0, q.1], q.2)))
+      (hΨ.comp (by fun_prop : Continuous fun q : I × F ↦ (![1, q.1], q.2))) fun t v ↦ by
+        rw [hR, ContinuousLinearEquiv.apply_symm_apply]).comp continuous_snd) continuous_const
+    fun r ↦ by
+      ext v
+      simp [hk₀₁]
+  set ψ : (Fin 2 → I) → F ≃L[ℂ] F := fun y ↦ ψb (0, y)
+  have hψc : ContinuousOn (fun y ↦ (ψ y : F →L[ℂ] F)) (Cube.boundary (Fin 2)) :=
+    hψbc.comp (by fun_prop) fun y hy ↦ ⟨mem_univ _, hy⟩
+  have hψR (t : I) (v : F) : ψ ![1, t] v = (k t).symm (ψ ![0, t] v) := by
+    simp only [ψ, hψbR, ContinuousLinearEquiv.trans_apply]
+  have hψT (s : I) (v : F) : ψ ![s, 1] v = ψ ![s, 0] v := by
+    simp only [ψ, hψbT, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.refl_apply]
+  -- `Ψ` twisted by `ψ` is a torus frame along `w`.
+  have hτ : IsTorusFrame w fun y ↦ (ψ y).trans (Ψ y) := by
+    refine ⟨?_, fun t v ↦ ?_, fun s v ↦ ?_⟩
+    · exact hΨ.comp_continuousOn (continuousOn_fst.prodMk
+        ((hψc.comp continuousOn_fst
+          fun q (hq : q ∈ Cube.boundary (Fin 2) ×ˢ univ) ↦ hq.1).clm_apply continuousOn_snd))
+    · simp only [ContinuousLinearEquiv.trans_apply]
+      rw [hR, hψR, ContinuousLinearEquiv.apply_symm_apply]
+    · simp only [ContinuousLinearEquiv.trans_apply]
+      rw [hψT, hT]
+  -- Relative to the frame `Ψ` over the square, the torus frame differs by `ψ` on the boundary.
+  have hΓ : (fun y ↦ (((ψ y).trans (Ψ y)).trans (Ψ y).symm).normalizedDet) =
+      fun y ↦ (ψ y).normalizedDet := by
+    funext y
+    congr 1
+    ext v
+    simp
+  rw [hτ.torusClutchingNumber_eq, relativeClutchingNumber_eq_squareBoundaryDegree w _ hΨ, hΓ]
+  exact squareBoundaryDegree_normalizedDet_mul_two_pi_eq hψc hψR hψT hθ hθk
 
 /-- **Homotopy invariance.** If `H : I × I² → X` is a homotopy through maps of the torus, the two
 ends `H (0, ·)` and `H (1, ·)` have the same torus clutching number. -/

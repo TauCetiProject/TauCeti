@@ -455,9 +455,9 @@ noncomputable def reflectionFunctor (i : Q) (hi : IsSink i) :
     by_cases hj : j = i
     · subst j
       rw [reflectRepMapApp_self]
-      exact eqToHom_conjugate_eq_id _ _ (by simp)
+      exact (eqToHom_conjugate_eq_id_iff _ _).mpr (by simp)
     · rw [reflectRepMapApp_of_ne _ _ hj]
-      exact eqToHom_conjugate_eq_id _ _ rfl
+      exact (eqToHom_conjugate_eq_id_iff _ _).mpr rfl
   map_comp η θ := by
     apply NatTrans.ext
     funext j
@@ -467,10 +467,10 @@ noncomputable def reflectionFunctor (i : Q) (hi : IsSink i) :
     by_cases hj : j = i
     · subst j
       rw [reflectRepMapApp_self, reflectRepMapApp_self, reflectRepMapApp_self]
-      exact eqToHom_conjugate_eq_comp _ _ (reflectRep_obj_self _ hi) _ _ _ (by simp)
+      exact (eqToHom_conjugate_eq_comp_iff _ _ (reflectRep_obj_self _ hi) _ _ _).mpr (by simp)
     · rw [reflectRepMapApp_of_ne _ _ hj, reflectRepMapApp_of_ne _ _ hj,
         reflectRepMapApp_of_ne _ _ hj]
-      exact eqToHom_conjugate_eq_comp _ _ (reflectRep_obj_of_ne _ hi hj) _ _ _ rfl
+      exact (eqToHom_conjugate_eq_comp_iff _ _ (reflectRep_obj_of_ne _ hi hj) _ _ _).mpr rfl
 
 /-- The vertex components of the map supplied by `TauCeti.reflectionFunctor`. The functor sends a
 morphism to `reflectRepMap`, a `CategoryTheory.Paths.liftNatTrans` of `reflectRepMapApp`, so this
@@ -501,10 +501,10 @@ instance reflectionFunctor_additive (i : Q) (hi : IsSink i) :
     by_cases hj : j = i
     · subst j
       rw [reflectRepMapApp_self, reflectRepMapApp_self, reflectRepMapApp_self]
-      exact eqToHom_conjugate_add _ _ (by rw [incomingKerMap_add, ModuleCat.ofHom_add])
+      exact (eqToHom_conjugate_add_iff _ _).mpr (by rw [incomingKerMap_add, ModuleCat.ofHom_add])
     · rw [reflectRepMapApp_of_ne _ _ hj, reflectRepMapApp_of_ne _ _ hj,
         reflectRepMapApp_of_ne _ _ hj]
-      exact eqToHom_conjugate_add _ _ rfl
+      exact (eqToHom_conjugate_add_iff _ _).mpr rfl
 
 /-- The BGP reflection functor preserves scalar multiplication on morphisms. -/
 instance reflectionFunctor_linear (i : Q) (hi : IsSink i) :

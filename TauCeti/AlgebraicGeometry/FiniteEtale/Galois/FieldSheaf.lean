@@ -7,9 +7,11 @@ module
 
 public import Mathlib.CategoryTheory.Sites.DenseSubsite.OneHypercoverDense
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Basic
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
+
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # Étale sheaves on a field as sheaves on finite étale schemes
@@ -91,7 +93,7 @@ instance isCoverDense_toEtale :
   is_cover U := by
     obtain ⟨ι, V, f, hf⟩ := exists_ofArrows_toEtale_mem K U
     refine GrothendieckTopology.superset_covering _ ?_ hf
-    rw [Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+    rw [Sieve.ofArrows_le_iff]
     exact fun i ↦ ⟨{ obj := V i, lift := 𝟙 _, map := f i }⟩
 
 /-- The topology on finite étale `K`-schemes induced by the small étale topology of `Spec K`. -/

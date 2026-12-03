@@ -5,19 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Ideal
+public import TauCeti.RingTheory.WittVector.Ideal.Basic
 
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
-import TauCeti.RingTheory.WittVector.Frobenius
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # The Artin–Schreier sequence modulo a Witt ideal
 
 Let `K` be a perfect ring of characteristic `p`, `O ⊆ K` a subring and `𝔪` an ideal of `O`.
 Inside `W(K)` we consider the additive subgroup `W(𝔪) + p^n W(K)`
-(`TauCeti.WittVector.idealModPow p 𝔪 n`, defined in `TauCeti.RingTheory.WittVector.Ideal`): the
-Witt vectors that are congruent modulo `p^n` to a Witt vector all of whose coordinates lie in `𝔪`.
+(`TauCeti.WittVector.idealModPow p 𝔪 n`, defined in
+`TauCeti.RingTheory.WittVector.Ideal.Basic`): the Witt vectors that are congruent modulo `p^n` to a
+Witt vector all of whose coordinates lie in `𝔪`.
 Since `K` is perfect, these are exactly the Witt vectors whose first `n` coordinates lie in `𝔪`
 (`TauCeti.WittVector.mem_idealModPow_iff`).
 

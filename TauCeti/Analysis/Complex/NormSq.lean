@@ -21,7 +21,10 @@ radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`).
 
 ## Main results
 
+* `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
+* `Complex.one_lt_norm_div_sub_one_iff`: the modulus of `z / (z - 1)` exceeds one precisely
+  to the right of the line `re z = 1 / 2`, except at the pole.
 * `Complex.normSq_sub_ofReal_sub_normSq_sub_ofReal`: the radical-line identity.
 * `Complex.norm_sq_add_I_mul_div_sqrt_two`: the squared norm of a normalized complex pair.
 * `Complex.lt_normSq_sub_of_le_normSq_sub`: if the second of two circles has its centre to the
@@ -50,9 +53,31 @@ theorem norm_sq_add_I_mul_div_sqrt_two (x y : ℝ) :
   rw [Complex.sq_norm, map_div₀, normSq_ofReal, mul_comm I,
     normSq_add_mul_I, Real.mul_self_sqrt (by norm_num)]
 
+/-- The squared norm of `z + t` for a complex number `z` and real `t`. -/
+theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
+    ‖z + (t : ℂ)‖ ^ 2 = ‖z‖ ^ 2 + t ^ 2 + 2 * t * z.re := by
+  calc
+    ‖z + (t : ℂ)‖ ^ 2 = normSq ((t : ℂ) + z) := by rw [add_comm z, Complex.sq_norm]
+    _ = _ := by
+      rw [normSq_add, normSq_ofReal, re_ofReal_mul, conj_re, normSq_eq_norm_sq]
+      ring
+
 /-- The squared distance from `z` to a real point `c`, in coordinates. -/
 theorem normSq_sub_ofReal (z : ℂ) (c : ℝ) : normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
   simp [normSq_apply, sq]
+
+/-- The transformation `z ↦ z / (z - 1)` has modulus greater than one precisely to the right of
+the line `re z = 1 / 2`, except at `1`, where Lean's division by zero gives zero. -/
+theorem one_lt_norm_div_sub_one_iff (z : ℂ) : 1 < ‖z / (z - 1)‖ ↔ z ≠ 1 ∧ 1 / 2 < z.re := by
+  by_cases hz : z = 1
+  · subst z
+    simp
+  have hnorm : 1 < ‖z / (z - 1)‖ ↔ ‖z - 1‖ < ‖z‖ := by
+    rw [norm_div, lt_div_iff₀ (norm_pos_iff.mpr (sub_ne_zero.mpr hz)), one_mul]
+  rw [and_iff_right hz, hnorm, ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _),
+    Complex.sq_norm, Complex.sq_norm]
+  rw [← ofReal_one, normSq_sub_ofReal, normSq_apply z]
+  constructor <;> intro h <;> nlinarith only [h]
 
 /-- The "radical line" identity: for real centres `c₁` and `c₂`, the difference of the two power
 functions `|z - c|² - |C - c|²` of `z` is affine in `z.re` and vanishes at `C.re`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Alternating.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
@@ -28,14 +29,34 @@ fourfold pairing `B (m a b) (m c d)` vanishes. For a closed oriented four-manifo
 in particular `b₂⁺ = 1`, the fourfold cup products of degree-one classes therefore pair to zero
 with the fundamental class.
 
+The orthogonality computation only uses that `B` is bilinear and `F` alternating over a
+commutative ring `R`. So the conclusions hold for any form `B'` on a finite-dimensional space over
+an ordered field `K` containing `R` into which a map `φ : N → N'` carries `B`, in the sense that
+`B' (φ x) (φ y) = algebraMap R K (B x y)`: the images under `φ` of the three vectors above are
+orthogonal for `B'` with squares `2 t²`, which are positive since `R → K` is injective. The field
+case is `φ = id`, and the extension of scalars `B_K` of `B` is the case `φ x = 1 ⊗ₜ x`. The latter
+is the form in which the vanishing applies to integral cohomology, with `R = ℤ` and `K = ℝ`, in
+`TauCeti.AlgebraicTopology.Cohomology.InsertionForm`.
+
 ## Main results
 
+* `LinearMap.BilinForm.three_le_sigPos_toQuadraticMap_of_alternatingMap_of_algebraMap`,
+  `LinearMap.BilinForm.three_le_sigNeg_toQuadraticMap_of_alternatingMap_of_algebraMap`,
+  `LinearMap.BilinForm.apply_eq_zero_of_alternatingMap_of_algebraMap_of_sigPos_lt_three`,
+  `LinearMap.BilinForm.apply_eq_zero_of_alternatingMap_of_algebraMap_of_sigNeg_lt_three`: the
+  general statements, for a form `B'` over an ordered field into which a map carries `B`; the
+  results below are their specialisations.
 * `LinearMap.BilinForm.three_le_sigPos_toQuadraticMap_of_alternatingMap`,
   `LinearMap.BilinForm.three_le_sigNeg_toQuadraticMap_of_alternatingMap`: a nonzero alternating
   four-form of pairings forces both indices of inertia of `B` to be at least three.
 * `LinearMap.BilinForm.apply_eq_zero_of_alternatingMap_of_sigPos_lt_three`,
   `LinearMap.BilinForm.apply_eq_zero_of_alternatingMap_of_sigNeg_lt_three`: if either index of
   inertia of `B` is at most two, all such pairings vanish.
+* `LinearMap.BilinForm.three_le_sigPos_toQuadraticMap_baseChange_of_alternatingMap`,
+  `LinearMap.BilinForm.three_le_sigNeg_toQuadraticMap_baseChange_of_alternatingMap`,
+  `LinearMap.BilinForm.apply_eq_zero_of_alternatingMap_of_sigPos_baseChange_lt_three`,
+  `LinearMap.BilinForm.apply_eq_zero_of_alternatingMap_of_sigNeg_baseChange_lt_three`: the same
+  statements for a form over a commutative ring and its extension of scalars to an ordered field.
 
 ## References
 
@@ -50,13 +71,19 @@ public section
 
 open QuadraticMap
 
+open scoped TensorProduct
+
 namespace LinearMap.BilinForm
 
-variable {K V N : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup N] [Module K N]
+variable {R K V N : Type*} [AddCommGroup V] [AddCommGroup N]
+
+section CommRing
+
+variable [CommRing R] [Module R V] [Module R N]
 
 section FourForm
 
-variable (F : V [⋀^Fin 4]→ₗ[K] K)
+variable (F : V [⋀^Fin 4]→ₗ[R] R)
 
 /-- An alternating four-form changes sign when two of its arguments are exchanged. -/
 private theorem apply_eq_neg_of_comp_swap {v w : Fin 4 → V} {i j : Fin 4} (hij : i ≠ j)
@@ -83,21 +110,24 @@ private theorem apply_swap_pairs (x y z w : V) : F ![x, y, z, w] = F ![z, w, x, 
   rw [apply_swap_one_two, apply_swap_zero_one, apply_swap_two_three, apply_swap_one_two]
   ring
 
+/-- A nonzero alternating four-form takes a nonzero value at some `![a, b, c, d]`. -/
+private theorem exists_apply_ne_zero (hF₀ : F ≠ 0) : ∃ a b c d : V, F ![a, b, c, d] ≠ 0 := by
+  obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 hF₀
+  refine ⟨v 0, v 1, v 2, v 3, ?_⟩
+  rwa [show ![v 0, v 1, v 2, v 3] = v from FinVec.etaExpand_eq v]
+
 end FourForm
 
-variable {B : LinearMap.BilinForm K N} {m : V → V → N} {F : V [⋀^Fin 4]→ₗ[K] K}
+variable {B : LinearMap.BilinForm R N} {m : V → V → N} {F : V [⋀^Fin 4]→ₗ[R] R}
 
 /-- If the pairings `B (m a b) (m c d)` form an alternating four-form `F` and
-`t = F ![a, b, c, d]`, then the vectors `m a b + t • m c d`, `m a d + t • m b c` and
-`m a c - t • m b d` are pairwise orthogonal for `B`, and the quadratic form of `B` takes the value
-`2 t²` on each of them. -/
-private theorem isOrthoᵢ_and_toQuadraticMap_apply
+`t = F ![a, b, c, d]`, then there are three pairwise orthogonal vectors for `B` on which the
+quadratic form of `B` takes the value `2 t²`, namely `m a b + t • m c d`, `m a d + t • m b c` and
+`m a c - t • m b d`. -/
+private theorem exists_isOrthoᵢ_and_toQuadraticMap_apply
     (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d]) (a b c d : V) :
-    letI t := F ![a, b, c, d]
-    (polarBilin B.toQuadraticMap).IsOrthoᵢ
-        ![m a b + t • m c d, m a d + t • m b c, m a c - t • m b d] ∧
-      ∀ i, B.toQuadraticMap (![m a b + t • m c d, m a d + t • m b c, m a c - t • m b d] i) =
-        2 * (t * t) := by
+    ∃ v : Fin 3 → N, (polarBilin B.toQuadraticMap).IsOrthoᵢ v ∧
+      ∀ i, B.toQuadraticMap (v i) = 2 * (F ![a, b, c, d] * F ![a, b, c, d]) := by
   -- A pairing in which a vector occurs in both factors vanishes.
   have h₀₂ (x y z : V) : B (m x y) (m x z) = 0 := by
     rw [hF]; exact F.map_eq_zero_of_eq _ (i := 0) (j := 2) rfl (by decide)
@@ -116,7 +146,8 @@ private theorem isOrthoᵢ_and_toQuadraticMap_apply
   have hacbd : B (m a c) (m b d) = -F ![a, b, c, d] := by rw [hF, apply_swap_one_two]
   have hbdac : B (m b d) (m a c) = -F ![a, b, c, d] := by
     rw [hF, apply_swap_pairs, ← hF, hacbd]
-  refine ⟨LinearMap.isOrthoᵢ_def.2 fun i j hij ↦ ?_, fun i ↦ ?_⟩
+  refine ⟨![m a b + F ![a, b, c, d] • m c d, m a d + F ![a, b, c, d] • m b c,
+    m a c - F ![a, b, c, d] • m b d], LinearMap.isOrthoᵢ_def.2 fun i j hij ↦ ?_, fun i ↦ ?_⟩
   · rw [polarBilin_apply_apply, BilinMap.polar_toQuadraticMap]
     fin_cases i <;> fin_cases j <;> first
       | exact absurd rfl hij
@@ -130,7 +161,91 @@ private theorem neg_apply_apply_eq (hF : ∀ a b c d, B (m a b) (m c d) = F ![a,
     (a b c d : V) : (-B) (m a b) (m c d) = (-F) ![a, b, c, d] := by
   simp [hF]
 
-variable (B) [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensional K N]
+end CommRing
+
+section Transfer
+
+variable [CommRing R] [Module R V] [Module R N] {B : LinearMap.BilinForm R N} {m : V → V → N}
+  {F : V [⋀^Fin 4]→ₗ[R] R} {N' : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+  [Algebra R K] [FaithfulSMul R K] [AddCommGroup N'] [Module K N'] [FiniteDimensional K N']
+  {B' : LinearMap.BilinForm K N'} {φ : N → N'}
+
+/-- **A nonzero alternating four-form of pairings forces a positive index of inertia of at least
+three.** Let the pairings `B (m a b) (m c d)` of a product `m : V → V → N` over a commutative ring
+`R` form a nonzero alternating four-form on `V`, and let `φ : N → N'` carry `B` into a bilinear
+form `B'` on a finite-dimensional space over an ordered field `K` containing `R`, in the sense
+that `B' (φ x) (φ y) = algebraMap R K (B x y)`. Then the quadratic form of `B'` is positive
+definite on a three-dimensional subspace of `N'`. The cases of interest are `φ = id`, and the
+extension of scalars `x ↦ 1 ⊗ₜ x` with `B'` the extended form. -/
+theorem three_le_sigPos_toQuadraticMap_of_alternatingMap_of_algebraMap
+    (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
+    (hφ : ∀ x y, B' (φ x) (φ y) = algebraMap R K (B x y)) (hF₀ : F ≠ 0) :
+    3 ≤ sigPos B'.toQuadraticMap := by
+  obtain ⟨a, b, c, d, ht₀⟩ := exists_apply_ne_zero F hF₀
+  obtain ⟨v, horth, hval⟩ := exists_isOrthoᵢ_and_toQuadraticMap_apply hF a b c d
+  have hQ (x : N) : B'.toQuadraticMap (φ x) = algebraMap R K (B.toQuadraticMap x) := by
+    rw [BilinMap.toQuadraticMap_apply, BilinMap.toQuadraticMap_apply, hφ]
+  have ht : algebraMap R K (F ![a, b, c, d]) ≠ 0 :=
+    (FaithfulSMul.algebraMap_eq_zero_iff R K).not.2 ht₀
+  -- The orthogonal family of `N` carried to `N'` stays orthogonal, with squares `2 t²`.
+  simpa using QuadraticForm.card_le_sigPos_of_isOrthoᵢ (v := φ ∘ v)
+    (fun i j hij ↦ by
+      have h := horth hij
+      simp only [Function.onFun, Function.comp_apply, polarBilin_apply_apply,
+        BilinMap.polar_toQuadraticMap] at h ⊢
+      rw [hφ, hφ, ← map_add, h, map_zero])
+    fun i ↦ by
+      simp only [Function.comp_apply, hQ, hval, map_mul, map_ofNat]
+      exact mul_pos two_pos (mul_self_pos.2 ht)
+
+/-- **A nonzero alternating four-form of pairings forces a negative index of inertia of at least
+three.** Let the pairings `B (m a b) (m c d)` of a product `m : V → V → N` over a commutative ring
+`R` form a nonzero alternating four-form on `V`, and let `φ : N → N'` carry `B` into a bilinear
+form `B'` on a finite-dimensional space over an ordered field `K` containing `R`, in the sense
+that `B' (φ x) (φ y) = algebraMap R K (B x y)`. Then the quadratic form of `B'` is negative
+definite on a three-dimensional subspace of `N'`. -/
+theorem three_le_sigNeg_toQuadraticMap_of_alternatingMap_of_algebraMap
+    (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
+    (hφ : ∀ x y, B' (φ x) (φ y) = algebraMap R K (B x y)) (hF₀ : F ≠ 0) :
+    3 ≤ sigNeg B'.toQuadraticMap := by
+  simpa [BilinMap.toQuadraticMap_neg] using
+    three_le_sigPos_toQuadraticMap_of_alternatingMap_of_algebraMap (B' := -B') (φ := φ)
+      (neg_apply_apply_eq hF) (fun x y ↦ by simp [hφ]) (neg_ne_zero.2 hF₀)
+
+/-- **Vanishing of fourfold pairings when the positive index of inertia is small.** If the
+pairings `B (m a b) (m c d)` of a product `m : V → V → N` over a commutative ring `R` form an
+alternating four-form, and `φ : N → N'` carries `B` into a form `B'` over an ordered field `K`
+containing `R` (`B' (φ x) (φ y) = algebraMap R K (B x y)`) whose positive index of inertia is at
+most two, then all of these pairings vanish. -/
+theorem apply_eq_zero_of_alternatingMap_of_algebraMap_of_sigPos_lt_three
+    (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
+    (hφ : ∀ x y, B' (φ x) (φ y) = algebraMap R K (B x y))
+    (hsig : sigPos B'.toQuadraticMap < 3) (a b c d : V) : B (m a b) (m c d) = 0 := by
+  have hF₀ : F = 0 := by
+    by_contra hF₀
+    exact (three_le_sigPos_toQuadraticMap_of_alternatingMap_of_algebraMap hF hφ hF₀).not_gt hsig
+  rw [hF, hF₀, _root_.zero_apply]
+
+/-- **Vanishing of fourfold pairings when the negative index of inertia is small.** If the
+pairings `B (m a b) (m c d)` of a product `m : V → V → N` over a commutative ring `R` form an
+alternating four-form, and `φ : N → N'` carries `B` into a form `B'` over an ordered field `K`
+containing `R` (`B' (φ x) (φ y) = algebraMap R K (B x y)`) whose negative index of inertia is at
+most two, then all of these pairings vanish. -/
+theorem apply_eq_zero_of_alternatingMap_of_algebraMap_of_sigNeg_lt_three
+    (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
+    (hφ : ∀ x y, B' (φ x) (φ y) = algebraMap R K (B x y))
+    (hsig : sigNeg B'.toQuadraticMap < 3) (a b c d : V) : B (m a b) (m c d) = 0 := by
+  have hF₀ : F = 0 := by
+    by_contra hF₀
+    exact (three_le_sigNeg_toQuadraticMap_of_alternatingMap_of_algebraMap hF hφ hF₀).not_gt hsig
+  rw [hF, hF₀, _root_.zero_apply]
+
+end Transfer
+
+section Field
+
+variable [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Module K V] [Module K N]
+  [FiniteDimensional K N] (B : LinearMap.BilinForm K N) {m : V → V → N} {F : V [⋀^Fin 4]→ₗ[K] K}
 
 /-- **A nonzero alternating four-form of pairings forces a positive index of inertia of at least
 three.** If the pairings `B (m a b) (m c d)` of a product `m : V → V → N` form a nonzero alternating
@@ -138,16 +253,9 @@ four-form on `V`, then the quadratic form of `B` is positive definite on a three
 subspace of `N`. -/
 theorem three_le_sigPos_toQuadraticMap_of_alternatingMap
     (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
-    (hF₀ : F ≠ 0) : 3 ≤ sigPos B.toQuadraticMap := by
-  obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 hF₀
-  have hv' : ![v 0, v 1, v 2, v 3] = v := by
-    ext i
-    fin_cases i <;> rfl
-  have ht₀ : F ![v 0, v 1, v 2, v 3] ≠ 0 := by simpa [hv'] using hv
-  obtain ⟨horth, hval⟩ := isOrthoᵢ_and_toQuadraticMap_apply hF (v 0) (v 1) (v 2) (v 3)
-  simpa using QuadraticForm.card_le_sigPos_of_isOrthoᵢ horth fun i ↦ by
-    rw [hval]
-    exact mul_pos two_pos (mul_self_pos.2 ht₀)
+    (hF₀ : F ≠ 0) : 3 ≤ sigPos B.toQuadraticMap :=
+  three_le_sigPos_toQuadraticMap_of_alternatingMap_of_algebraMap hF (φ := fun x ↦ x)
+    (fun _ _ ↦ (Algebra.algebraMap_self_apply _).symm) hF₀
 
 /-- **A nonzero alternating four-form of pairings forces a negative index of inertia of at least
 three.** If the pairings `B (m a b) (m c d)` of a product `m : V → V → N` form a nonzero alternating
@@ -155,29 +263,81 @@ four-form on `V`, then the quadratic form of `B` is negative definite on a three
 subspace of `N`. -/
 theorem three_le_sigNeg_toQuadraticMap_of_alternatingMap
     (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
-    (hF₀ : F ≠ 0) : 3 ≤ sigNeg B.toQuadraticMap := by
-  simpa [BilinMap.toQuadraticMap_neg] using
-    three_le_sigPos_toQuadraticMap_of_alternatingMap (-B) (neg_apply_apply_eq hF)
-      (neg_ne_zero.2 hF₀)
+    (hF₀ : F ≠ 0) : 3 ≤ sigNeg B.toQuadraticMap :=
+  three_le_sigNeg_toQuadraticMap_of_alternatingMap_of_algebraMap hF (φ := fun x ↦ x)
+    (fun _ _ ↦ (Algebra.algebraMap_self_apply _).symm) hF₀
 
 /-- **Vanishing of fourfold pairings when the positive index of inertia is small.** If the
 pairings `B (m a b) (m c d)` of a product `m : V → V → N` form an alternating four-form and the
 positive index of inertia of `B` is at most two, then all of these pairings vanish. -/
 theorem apply_eq_zero_of_alternatingMap_of_sigPos_lt_three
     (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
-    (hsig : sigPos B.toQuadraticMap < 3) (a b c d : V) : B (m a b) (m c d) = 0 := by
-  have hF₀ : F = 0 := by
-    by_contra hF₀
-    exact (B.three_le_sigPos_toQuadraticMap_of_alternatingMap hF hF₀).not_gt hsig
-  rw [hF, hF₀, _root_.zero_apply]
+    (hsig : sigPos B.toQuadraticMap < 3) (a b c d : V) : B (m a b) (m c d) = 0 :=
+  apply_eq_zero_of_alternatingMap_of_algebraMap_of_sigPos_lt_three hF (φ := fun x ↦ x)
+    (fun _ _ ↦ (Algebra.algebraMap_self_apply _).symm) hsig a b c d
 
 /-- **Vanishing of fourfold pairings when the negative index of inertia is small.** If the
 pairings `B (m a b) (m c d)` of a product `m : V → V → N` form an alternating four-form and the
 negative index of inertia of `B` is at most two, then all of these pairings vanish. -/
 theorem apply_eq_zero_of_alternatingMap_of_sigNeg_lt_three
     (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
-    (hsig : sigNeg B.toQuadraticMap < 3) (a b c d : V) : B (m a b) (m c d) = 0 := by
-  simpa using apply_eq_zero_of_alternatingMap_of_sigPos_lt_three (-B) (neg_apply_apply_eq hF)
-    (by simpa [BilinMap.toQuadraticMap_neg] using hsig) a b c d
+    (hsig : sigNeg B.toQuadraticMap < 3) (a b c d : V) : B (m a b) (m c d) = 0 :=
+  apply_eq_zero_of_alternatingMap_of_algebraMap_of_sigNeg_lt_three hF (φ := fun x ↦ x)
+    (fun _ _ ↦ (Algebra.algebraMap_self_apply _).symm) hsig a b c d
+
+end Field
+
+section BaseChange
+
+variable [CommRing R] [Module R V] [Module R N] {B : LinearMap.BilinForm R N} {m : V → V → N}
+  {F : V [⋀^Fin 4]→ₗ[R] R} (K) [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Algebra R K]
+  [FaithfulSMul R K] [FiniteDimensional K (K ⊗[R] N)]
+
+/-- **A nonzero alternating four-form of pairings forces a positive index of inertia of at least
+three, after extension of scalars.** If the pairings `B (m a b) (m c d)` of a product
+`m : V → V → N` over a commutative ring `R` form a nonzero alternating four-form on `V`, then the
+quadratic form of the extension of scalars `B_K` of `B` to an ordered field `K` containing `R` is
+positive definite on a three-dimensional subspace of `K ⊗[R] N`. The model is `R = ℤ`, `K = ℝ` and
+the integral cohomology of a closed oriented four-manifold. -/
+theorem three_le_sigPos_toQuadraticMap_baseChange_of_alternatingMap
+    (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d]) (hF₀ : F ≠ 0) :
+    3 ≤ sigPos (B.baseChange K).toQuadraticMap :=
+  three_le_sigPos_toQuadraticMap_of_alternatingMap_of_algebraMap hF
+    B.baseChange_one_tmul_one_tmul hF₀
+
+/-- **A nonzero alternating four-form of pairings forces a negative index of inertia of at least
+three, after extension of scalars.** If the pairings `B (m a b) (m c d)` of a product
+`m : V → V → N` over a commutative ring `R` form a nonzero alternating four-form on `V`, then the
+quadratic form of the extension of scalars `B_K` of `B` to an ordered field `K` containing `R` is
+negative definite on a three-dimensional subspace of `K ⊗[R] N`. -/
+theorem three_le_sigNeg_toQuadraticMap_baseChange_of_alternatingMap
+    (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d]) (hF₀ : F ≠ 0) :
+    3 ≤ sigNeg (B.baseChange K).toQuadraticMap :=
+  three_le_sigNeg_toQuadraticMap_of_alternatingMap_of_algebraMap hF
+    B.baseChange_one_tmul_one_tmul hF₀
+
+/-- **Vanishing of fourfold pairings when the positive index of inertia of the extension of scalars
+is small.** If the pairings `B (m a b) (m c d)` of a product `m : V → V → N` over a commutative ring
+`R` form an alternating four-form and the extension of scalars of `B` to an ordered field `K`
+containing `R` has positive index of inertia at most two, then all of these pairings vanish. For
+the integral cohomology of a closed oriented four-manifold with `b₂⁺ ≤ 2`, this is the vanishing of
+the fourfold cup products of degree-one classes against the fundamental class. -/
+theorem apply_eq_zero_of_alternatingMap_of_sigPos_baseChange_lt_three
+    (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
+    (hsig : sigPos (B.baseChange K).toQuadraticMap < 3) (a b c d : V) : B (m a b) (m c d) = 0 :=
+  apply_eq_zero_of_alternatingMap_of_algebraMap_of_sigPos_lt_three hF
+    B.baseChange_one_tmul_one_tmul hsig a b c d
+
+/-- **Vanishing of fourfold pairings when the negative index of inertia of the extension of scalars
+is small.** If the pairings `B (m a b) (m c d)` of a product `m : V → V → N` over a commutative ring
+`R` form an alternating four-form and the extension of scalars of `B` to an ordered field `K`
+containing `R` has negative index of inertia at most two, then all of these pairings vanish. -/
+theorem apply_eq_zero_of_alternatingMap_of_sigNeg_baseChange_lt_three
+    (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
+    (hsig : sigNeg (B.baseChange K).toQuadraticMap < 3) (a b c d : V) : B (m a b) (m c d) = 0 :=
+  apply_eq_zero_of_alternatingMap_of_algebraMap_of_sigNeg_lt_three hF
+    B.baseChange_one_tmul_one_tmul hsig a b c d
+
+end BaseChange
 
 end LinearMap.BilinForm

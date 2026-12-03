@@ -23,15 +23,16 @@ evaluation lemma, in the `simp`-normal form that rewrites an application of
 automorphism, viewed as a permutation of the module through `MulAction.toPermHom`, moves the set
 underlying a submodule.
 Postcomposition with an isomorphism of targets also transports hom spaces over auxiliary
-scalars, even when the ring defining the linear maps is noncommutative.
+scalars, even when the ring defining the linear maps is noncommutative. Mathlib's precomposition
+equivalence `LinearEquiv.congrLeft` gets evaluation lemmas in both directions.
 For coordinate transport, forgetting linearity gives the corresponding additive word
 equivalence, with the same direction on coordinates. A commutative square of linear maps with
 isomorphisms on its vertical sides transports the ranges of precomposition on hom spaces.
 Conjugating an endomorphism by a semilinear equivalence commutes with powers, moves its kernel
-and its range by the equivalence, and preserves the square-zero property, the conjugate being
-characterized by the equivalence intertwining the two endomorphisms. In the group of linear
-automorphisms, the conjugate `e g e⁻¹` of `g` acts on `e x` and on images of submodules under `e`
-through `g`.
+and its range by the equivalence, and preserves and reflects the square-zero property, the
+conjugate being characterized by the equivalence intertwining the two endomorphisms. In the group
+of linear automorphisms, the conjugate `e g e⁻¹` of `g` acts on `e x` and on images of submodules
+under `e` through `g`.
 
 ## Main results
 
@@ -39,6 +40,8 @@ through `g`.
   of arrows, over a semiring and with any compatible hom-space scalars and target.
 * `LinearEquiv.homCongrRight`: an isomorphism of targets induces an equivalence of hom spaces
   over the auxiliary scalar semiring.
+* `LinearEquiv.congrLeft_apply_apply` and `LinearEquiv.congrLeft_symm_apply_apply`:
+  `LinearEquiv.congrLeft M S e` and its inverse precompose with `e.symm` and with `e`.
 
 * `LinearEquiv.map_ker_of_intertwine` and `LinearEquiv.map_range_of_intertwine`: transport of
   kernels and ranges across an intertwining semilinear equivalence.
@@ -46,7 +49,9 @@ through `g`.
   commutes with powers and transports kernels.
 * `LinearEquiv.eq_conjRingEquiv_apply_iff`: the conjugate `f ∘ d ∘ f⁻¹` of an endomorphism
   by a semilinear equivalence is the unique endomorphism `e` with `e ∘ f = f ∘ d`; it squares
-  to zero when `d` does (`LinearEquiv.conjRingEquiv_apply_comp_self`).
+  to zero when `d` does (`LinearEquiv.conjRingEquiv_apply_comp_self`), and more generally an
+  intertwining equivalence makes either endomorphism square to zero exactly when the other does
+  (`LinearEquiv.comp_self_eq_zero_iff_of_comp_eq`).
 * `LinearEquiv.mulAut_conj_apply_apply` and `LinearEquiv.map_map_mulAut_conj`: the conjugate
   `e g e⁻¹` of a linear automorphism sends `e x` to `e (g x)`, and the image under `e` of a
   submodule `p` to the image under `e` of `g p`.
@@ -142,6 +147,23 @@ theorem homCongrRight_symm_apply (e : N ≃ₗ[A] P) (f : S →ₗ[A] P) (s : S)
 
 end HomCongrRight
 
+section CongrLeft
+
+variable {R S M M₂ M₃ : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [AddCommMonoid M₂]
+  [AddCommMonoid M₃] [Module R M] [Module S M] [SMulCommClass R S M] [Module R M₂] [Module R M₃]
+
+/-- Mathlib's `LinearEquiv.congrLeft M S e` precomposes a linear map with `e.symm`. -/
+theorem congrLeft_apply_apply (e : M₂ ≃ₗ[R] M₃) (f : M₂ →ₗ[R] M) (y : M₃) :
+    congrLeft M S e f y = f (e.symm y) :=
+  (rfl)
+
+/-- The inverse of Mathlib's `LinearEquiv.congrLeft M S e` precomposes a linear map with `e`. -/
+theorem congrLeft_symm_apply_apply (e : M₂ ≃ₗ[R] M₃) (f : M₃ →ₗ[R] M) (y : M₂) :
+    (congrLeft M S e).symm f y = f (e y) :=
+  (rfl)
+
+end CongrLeft
+
 section Precomposition
 
 variable {R P₀ P₁ Q₀ Q₁ : Type*} [Semiring R]
@@ -182,7 +204,7 @@ theorem map_ker_of_intertwine
     (h : ∀ d, g (e d) = e (f d)) :
     Submodule.map (e : M →ₛₗ[σ] N) (LinearMap.ker f) = LinearMap.ker g := by
   ext c
-  simp only [Submodule.mem_map, LinearMap.mem_ker, LinearEquiv.coe_coe]
+  simp only [Submodule.mem_map, LinearMap.mem_ker, LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨d, hd, rfl⟩
     rw [h d, hd, map_zero]
@@ -198,7 +220,7 @@ theorem map_range_of_intertwine
     (h : ∀ d, g (e d) = e (f d)) :
     Submodule.map (e : M →ₛₗ[σ] N) (LinearMap.range f) = LinearMap.range g := by
   ext c
-  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe]
+  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨d, ⟨b, rfl⟩, rfl⟩
     exact ⟨e b, h b⟩
@@ -230,6 +252,13 @@ theorem eq_conjRingEquiv_apply_iff (f : M ≃ₛₗ[σ] N) (d : M →ₗ[R] M) {
 theorem conjRingEquiv_apply_comp_self (f : M ≃ₛₗ[σ] N) {d : M →ₗ[R] M} (hd : d ∘ₗ d = 0) :
     f.conjRingEquiv d ∘ₗ f.conjRingEquiv d = 0 := by
   rw [← Module.End.mul_eq_comp, ← map_mul, Module.End.mul_eq_comp, hd, map_zero]
+
+/-- If a semilinear equivalence `f` intertwines endomorphisms `d` and `e` (`f ∘ d = e ∘ f`), then
+`e` squares to zero exactly when `d` does. -/
+theorem comp_self_eq_zero_iff_of_comp_eq (f : M ≃ₛₗ[σ] N) {d : M →ₗ[R] M} {e : N →ₗ[S] N}
+    (hf : f.toLinearMap ∘ₛₗ d = e ∘ₛₗ f.toLinearMap) : e ∘ₗ e = 0 ↔ d ∘ₗ d = 0 := by
+  rw [(f.eq_conjRingEquiv_apply_iff d).mpr hf.symm, ← Module.End.mul_eq_comp, ← map_mul,
+    EmbeddingLike.map_eq_zero_iff, Module.End.mul_eq_comp]
 
 end ConjRingEquiv
 
@@ -271,7 +300,7 @@ theorem toPermHom_smul_coe (g : M ≃ₗ[R] M) (p : Submodule R M) :
     MulAction.toPermHom (M ≃ₗ[R] M) M g • (p : Set M) = (p.map (g : M →ₗ[R] M) : Set M) := by
   ext x
   simp only [Set.mem_smul_set, SetLike.mem_coe, Submodule.mem_map, MulAction.toPermHom_apply,
-    Equiv.Perm.smul_def, MulAction.toPerm_apply, LinearEquiv.smul_def, LinearEquiv.coe_coe]
+    Equiv.Perm.smul_def, MulAction.toPerm_apply, LinearEquiv.smul_def, LinearEquiv.coe_toLinearMap]
 
 end PermHom
 

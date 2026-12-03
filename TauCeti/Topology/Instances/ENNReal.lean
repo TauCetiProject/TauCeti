@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Continuity
 public import Mathlib.Analysis.Normed.Group.Uniform
 public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.Order.Filter.ENNReal
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
@@ -15,7 +16,7 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 This file collects squeeze arguments for functions valued in `ℝ≥0∞`, where the usual
 subtraction-based estimates are unavailable, and the superadditivity of the lower limit of
-`ℝ≥0∞`-valued families, the counterpart of Mathlib's `le_liminf_add` for ordered groups.
+finitely many `ℝ≥0∞`-valued families.
 
 ## Main declarations
 
@@ -30,10 +31,11 @@ subtraction-based estimates are unavailable, and the superadditivity of the lowe
 * `TauCeti.tendsto_ofReal_div_mul_add_mul_enorm_sub`: the bounds
   `ENNReal.ofReal (K / m i) * T + M * ‖s i - a‖ₑ` converge to `ENNReal.ofReal (K / m₀) * T` along
   a filter on which `m i → m₀ > 0` and `s i → a`, for finite `M`.
-* `ENNReal.le_liminf_add` and `ENNReal.sum_liminf_le_liminf_sum`: the sum of the lower limits of
-  finitely many `ℝ≥0∞`-valued families is at most the lower limit of their sum.
+* `ENNReal.sum_liminf_le_liminf_sum`: the sum of the lower limits of finitely many `ℝ≥0∞`-valued
+  families is at most the lower limit of their sum, extending Mathlib's `ENNReal.le_liminf_add`.
 * `ENNReal.le_add_of_forall_one_lt_le_add_mul`: if `a ≤ b + t c` for every `t > 1`, then
   `a ≤ b + c`.
+* `ENNReal.tendsto_inv_natCast_add_nhds_zero`: `((k : ℝ≥0∞) + c)⁻¹` converges to `0` as `k → ∞`.
 * `ENNReal.le_of_forall_pos_le_add_ofReal_mul`: if `a ≤ b + ε C` for every `ε > 0`, with `C`
   finite, then `a ≤ b`.
 * `ENNReal.le_of_forall_one_lt_le_ofReal_pow_mul`: if `a ≤ c ^ k b` for every real `c > 1`, then
@@ -99,23 +101,6 @@ theorem _root_.ENNReal.tendsto_of_le_liminf_of_le_div {ι : Type*} {l : Filter �
   exact tendsto_of_le_liminf_of_limsup_le hinf
     ((Filter.limsup_le_limsup hle).trans_eq hq.limsup_eq)
 
-/-- The sum of the lower limits of two `ℝ≥0∞`-valued families is at most the lower limit of their
-sum. -/
-theorem _root_.ENNReal.le_liminf_add {ι : Type*} {l : Filter ι} (u v : ι → ℝ≥0∞) :
-    Filter.liminf u l + Filter.liminf v l ≤ Filter.liminf (fun i ↦ u i + v i) l := by
-  rcases eq_or_ne (Filter.liminf u l) 0 with hu | hu
-  · rw [hu, zero_add]
-    exact Filter.liminf_le_liminf (Filter.Eventually.of_forall fun i ↦ le_add_self)
-  rcases eq_or_ne (Filter.liminf v l) 0 with hv | hv
-  · rw [hv, add_zero]
-    exact Filter.liminf_le_liminf (Filter.Eventually.of_forall fun i ↦ le_self_add)
-  refine le_of_forall_lt_imp_le_of_dense fun c hc ↦ ?_
-  obtain ⟨a, ha, b, hb, hab⟩ := ENNReal.exists_lt_add_of_lt_add hc hu hv
-  refine Filter.le_liminf_of_le (by isBoundedDefault) ?_
-  filter_upwards [Filter.eventually_lt_of_lt_liminf ha, Filter.eventually_lt_of_lt_liminf hb]
-    with i hai hbi
-  exact hab.le.trans (add_le_add hai.le hbi.le)
-
 /-- The sum of the lower limits of finitely many `ℝ≥0∞`-valued families is at most the lower
 limit of their sum. -/
 theorem _root_.ENNReal.sum_liminf_le_liminf_sum {ι κ : Type*} {l : Filter ι} (s : Finset κ)
@@ -138,6 +123,12 @@ theorem _root_.ENNReal.le_add_of_forall_one_lt_le_add_mul {a b c : ℝ≥0∞}
   have hlim : Filter.Tendsto (fun t : ℝ≥0 => b + t * c) (𝓝[>] 1) (𝓝 (b + c)) := by
     simpa using tendsto_const_nhds.add (ENNReal.Tendsto.mul_const h1 (Or.inr hc))
   exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall h)
+
+/-- For any `c : ℝ≥0∞`, `((k : ℝ≥0∞) + c)⁻¹` converges to `0` as `k → ∞`. -/
+protected theorem _root_.ENNReal.tendsto_inv_natCast_add_nhds_zero (c : ℝ≥0∞) :
+    Filter.Tendsto (fun k : ℕ ↦ ((k : ℝ≥0∞) + c)⁻¹) Filter.atTop (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ENNReal.tendsto_inv_nat_nhds_zero
+    (fun _ ↦ zero_le) fun _ ↦ ENNReal.inv_le_inv.mpr le_self_add
 
 /-- If `a ≤ b + ε C` for every `ε > 0`, with `C` finite, then `a ≤ b`. This is the form in which
 an approximation with error `ε` against a finite mass `C` passes to the limit. -/

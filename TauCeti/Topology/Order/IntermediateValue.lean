@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Topology.Order.Compact
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Order consequences of the intermediate value theorem
@@ -24,6 +26,9 @@ uniform order statements:
 * `IsPreconnected.forall_le_or_forall_ge`: a continuous function on `s` which never takes a value
   in the open interval `Ioo a b`, with `a < b`, lies below `a` on all of `s` or above `b` on all
   of `s`.
+* `ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs` and its antitone counterpart: a continuous
+  function whose absolute value is monotone on a preconnected subset of a linearly ordered space
+  has constant weak sign.
 * `IsPreconnected.subsingleton_of_interior_eq_empty`: a preconnected subset of a linearly ordered
   space with empty interior has at most one point.
 * `IsPreconnected.subsingleton_image_of_interior_eq_empty`: a continuous function on `s` with values
@@ -33,6 +38,9 @@ A continuous function on `Ioo a b` which lies above `c` just to the right of `a`
 `c` somewhere in `Ioo a b` has a least such point, `ContinuousOn.exists_mem_Ioo_le_and_forall_gt`;
 over a densely ordered domain it takes the value `c` there,
 `ContinuousOn.exists_mem_Ioo_eq_and_forall_gt`.
+
+A continuous function on `[a, b]` which starts at or below a level and finishes above it has
+a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`.
 
 If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point of
 `[a, b)` adherent to both `P` and `N` is followed by a segment contained in `N`,
@@ -55,6 +63,27 @@ public section
 
 open Filter Set
 open scoped Topology
+
+/-- If a continuous function starts at or below `c` and ends above it, there is a point
+where it equals `c` and stays at or above `c` for the rest of the interval. -/
+theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
+    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : f a ≤ c) (hb : c < f b) :
+    ∃ t ∈ Icc a b, f t = c ∧ ∀ s ∈ Icc t b, c ≤ f s := by
+  let S := Icc a b ∩ f ⁻¹' Iic c
+  have hS : IsCompact S := isCompact_Icc.of_isClosed_subset
+    (hf.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic) inter_subset_left
+  obtain ⟨t, ht, hmax⟩ := hS.exists_isGreatest ⟨a, left_mem_Icc.2 hab, ha⟩
+  have hsub : Icc t b ⊆ Icc a b := Icc_subset_Icc_left ht.1.1
+  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc ht.1.2 (hf.mono hsub) ⟨ht.2, hb.le⟩
+  have hut : u ≤ t := hmax ⟨hsub hu, huc.le⟩
+  have htc : f t = c := le_antisymm hut hu.1 ▸ huc
+  refine ⟨t, ht.1, htc, fun s hs ↦ ?_⟩
+  by_contra! hsc
+  have hst : s = t := le_antisymm (hmax ⟨hsub hs, hsc.le⟩) hs.1
+  rw [hst, htc] at hsc
+  exact lt_irrefl _ hsc
 
 variable {X α : Type*} [TopologicalSpace X] [LinearOrder α] [TopologicalSpace α]
   [OrderClosedTopology α] {s : Set X}
@@ -112,6 +141,55 @@ theorem IsPreconnected.forall_le_or_forall_ge (hs : IsPreconnected s)
   exact (isPreconnected_iff_subset_of_disjoint_closed.1 (hs.image f hf) _ _ isClosed_Iic
     isClosed_Ici hcover hdisj).imp (fun h x hx ↦ h (mem_image_of_mem f hx))
     fun h x hx ↦ h (mem_image_of_mem f hx)
+
+/-- A continuous function whose absolute value is monotone on a preconnected subset of a
+linearly ordered space has constant weak sign. -/
+theorem ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs
+    {X β : Type*} [TopologicalSpace X] [LinearOrder X] [OrderClosedTopology X]
+    [AddGroup β] [LinearOrder β] [AddLeftMono β] [TopologicalSpace β]
+    [OrderClosedTopology β] {s : Set X} {g : X → β}
+    (hg : ContinuousOn g s) (hs : IsPreconnected s)
+    (hm : MonotoneOn (fun x ↦ |g x|) s) :
+    (∀ x ∈ s, 0 ≤ g x) ∨ (∀ x ∈ s, g x ≤ 0) := by
+  by_cases hn : ∃ x ∈ s, g x < 0
+  · right
+    obtain ⟨x, hx, hnx⟩ := hn
+    intro y hy
+    by_contra! hpy
+    obtain ⟨p, hpc, hp, hfix⟩ := TauCeti.exists_continuous_retraction_uIcc x y
+    have hsub : uIcc x y ⊆ s := hs.ordConnected.uIcc_subset hx hy
+    have himage : p '' s = uIcc x y := by
+      apply Subset.antisymm
+      · rintro _ ⟨z, _, rfl⟩
+        exact hp z
+      · intro z hz
+        exact ⟨z, hsub hz, hfix hz⟩
+    -- Clamping retracts the preconnected set onto the interval between the two points.
+    have hconn : IsPreconnected (uIcc x y) := himage ▸
+      hs.image p hpc.continuousOn
+    have hzero : 0 ∈ Icc (g x) (g y) := ⟨hnx.le, hpy.le⟩
+    obtain ⟨z, hz, hgz⟩ := hconn.intermediate_value left_mem_uIcc right_mem_uIcc
+      (hg.mono hsub) hzero
+    have ha : |g z| ∈ uIcc |g x| |g y| := (hm.mono hsub).mapsTo_uIcc hz
+    have hp' : 0 < min |g x| |g y| :=
+      lt_min (abs_pos.mpr hnx.ne) (abs_pos.mpr hpy.ne')
+    have hal : min |g x| |g y| ≤ |g z| := ha.1
+    rw [hgz, abs_zero] at hal
+    exact (not_lt_of_ge hal) hp'
+  · left
+    push Not at hn
+    exact hn
+
+/-- A continuous function whose absolute value is antitone on a preconnected subset of a
+linearly ordered space has constant weak sign. -/
+theorem ContinuousOn.nonneg_or_nonpos_of_antitoneOn_abs
+    {X β : Type*} [TopologicalSpace X] [LinearOrder X] [OrderClosedTopology X]
+    [AddGroup β] [LinearOrder β] [AddLeftMono β] [TopologicalSpace β]
+    [OrderClosedTopology β] {s : Set X} {g : X → β}
+    (hg : ContinuousOn g s) (hs : IsPreconnected s)
+    (hm : AntitoneOn (fun x ↦ |g x|) s) :
+    (∀ x ∈ s, 0 ≤ g x) ∨ (∀ x ∈ s, g x ≤ 0) :=
+  ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs (X := Xᵒᵈ) hg hs hm.dual_left
 
 /-- A preconnected subset with empty interior of a linearly ordered space has at most one
 point. -/

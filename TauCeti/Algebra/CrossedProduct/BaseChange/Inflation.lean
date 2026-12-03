@@ -84,7 +84,7 @@ theorem inflateClass_galoisResUnits :
   let := hloc L
   let φ : AbsoluteGaloisGroup L →ₜ* AbsoluteGaloisGroup K :=
     (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
-      (absoluteGaloisGroupEquivFixingSubgroup K L σ)
+      (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom
   have hf : ∀ g m, unitsCoeffMap K L σ (φ g • m) = g • unitsCoeffMap K L σ m :=
     unitsCoeffMap_smul K L σ
   rw [galoisResUnits_def, inflateClass_def, inflateClass_def, inflateH2_def, inflateH2_def]

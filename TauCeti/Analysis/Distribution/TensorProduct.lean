@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.ComplexPairing
+public import TauCeti.Analysis.Distribution.LinearEquiv
 public import TauCeti.Analysis.Distribution.TestFunction.Prod
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
@@ -63,6 +64,7 @@ supports. The tensor product of the point masses at `a` and `b` is the point mas
 * `Distribution.lineDerivOp_tensorProduct`: `∂_{(v, w)} (S ⊗ T) = ∂_{v} S ⊗ T + S ⊗ ∂_{w} T`.
 * `Distribution.tensorProduct_delta`: `δ_a ⊗ δ_b = δ_(a, b)`.
 * `Distribution.dsupport_tensorProduct_subset`: `supp (S ⊗ T) ⊆ supp S ×ˢ supp T`.
+* `Distribution.transportCLM_prodComm_tensorProduct`: commutativity, `(T ⊗ S) ∘ swap = S ⊗ T`.
 
 ## Implementation notes
 
@@ -172,7 +174,7 @@ private theorem exists_hasFDerivAt_pairingFun (T : 𝓓'(O, F))
   -- The second projection `K` of the support of `φ`, on which `T` has finite order `N`.
   let K : Compacts D := ⟨Prod.snd '' tsupport φ, φ.hasCompactSupport.image continuous_snd⟩
   have hKO : (K : Set D) ⊆ O := image_subset_iff.2 fun p hp ↦ hO (φ.tsupport_subset hp)
-  obtain ⟨N, C, hC, hT⟩ := T.exists_norm_apply_le hKO
+  obtain ⟨N, C, -, -, hT⟩ := T.exists_norm_apply_le hKO
   -- The Taylor remainder of the slices, as test functions on `O` supported in `K`.
   let R (h : E) : 𝓓(O, ℝ) :=
     sliceRight hO φ (x + h) - sliceRight hO φ x - sliceRight hO (∂_{((h, 0) : E × D)} φ) x
@@ -181,7 +183,7 @@ private theorem exists_hasFDerivAt_pairingFun (T : 𝓓'(O, F))
     ext y
     simp only [R, sub_apply, sliceRight_apply, TestFunction.lineDerivOp_apply_eq_fderiv]
   rw [hasFDerivAt_iff_isLittleO_nhds_zero]
-  refine (isLittleO_apply_of_norm_iteratedFDeriv_le hC hT
+  refine (isLittleO_apply_of_norm_iteratedFDeriv_le hT
     (.of_forall fun h ↦ tsupport_sliceRight_taylor_subset hO φ x h) fun i _ ε hε ↦ ?_).congr_left
     fun h ↦ by simp [pairingFun, L]
   obtain ⟨r, hr, hrem⟩ := φ.hasCompactSupport.exists_norm_iteratedFDeriv_prod_right_sub_sub_le
@@ -231,7 +233,7 @@ private theorem exists_norm_iteratedFDeriv_pairingFun_le (T : 𝓓'(O, F))
   have hK₂ : (K₂ : Set D) ⊆ O := by
     rintro _ ⟨p, hp, rfl⟩
     exact hO (hK hp)
-  obtain ⟨N, C, hC, hT⟩ := T.exists_norm_apply_le hK₂
+  obtain ⟨N, C, -, hC, hT⟩ := T.exists_norm_apply_le hK₂
   refine ⟨N, C, hC, fun i ↦ ?_⟩
   induction i with
   | zero =>
@@ -516,6 +518,23 @@ theorem dsupport_tensorProduct_subset :
   rw [tensorProduct_apply, complexPairing_eq_of_eventuallyEq S (ψ := 0)
     (eventually_of_mem (hB.isOpen_compl.mem_nhdsSet.2 hSB) fun x hx ↦ by simp [hzero x hx]),
     map_zero]
+
+/-- **Commutativity of the tensor product.** Transporting `T ⊗ S`, on `O ×ˢ Ω ⊆ D × E`, along
+the swap `E × D ≃ D × E` gives `S ⊗ T` on `Ω ×ˢ O`: `(T ⊗ S) (φ ∘ swap) = (S ⊗ T) φ`. This is
+Fubini's theorem for distributions. -/
+theorem transportCLM_prodComm_tensorProduct {V' : Opens (D × E)}
+    (hV : (V : Set (E × D)) = (Ω : Set E) ×ˢ (O : Set D))
+    (hV' : (V' : Set (D × E)) = (O : Set D) ×ˢ (Ω : Set E))
+    (h : MapsTo (ContinuousLinearEquiv.prodComm ℝ E D) V V') :
+    transportCLM (ContinuousLinearEquiv.prodComm ℝ E D) h (T.tensorProduct S hV'.subset) =
+      S.tensorProduct T hV.subset := by
+  refine (tensorProduct_eq S T hV fun φ ψ ↦ ?_).symm
+  -- The swap of the tensor product of `φ` and `ψ` is the tensor product of `ψ` and `φ`.
+  have hswap : (ContinuousLinearEquiv.prodComm ℝ E D).transportTestFunction ℝ h
+      (prodSMulCLM ψ hV.symm.subset φ) = prodSMulCLM φ hV'.symm.subset ψ := by
+    ext p
+    simp [smul_eq_mul, mul_comm]
+  rw [transportCLM_apply, hswap, tensorProduct_prodSMulCLM, mul_comm]
 
 end TensorProduct
 
