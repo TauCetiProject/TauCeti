@@ -28,7 +28,7 @@ maxima as an upper bound for this rank.
 
 ## Main results
 
-* `TauCeti.exists_embedding_grade_add_one_of_injective_of_covBy`: an injective map sending each
+* `Function.Injective.exists_embedding_grade_add_one_of_covBy`: an injective map sending each
   element to a cover restricts to an embedding into the next grade.
 
 * `Finset.exists_mem_grade_eq_of_covBy`: along a saturated finite set in an `ℕ`-graded order, the
@@ -47,7 +47,7 @@ theorem CovBy.grade_eq_add_one {α : Type*} [Preorder α] [GradeOrder ℕ α]
 
 /-- An injective map sending each element of grade `i` to an element covering it restricts
 to an embedding into grade `i + 1` with the same underlying values. -/
-theorem TauCeti.exists_embedding_grade_add_one_of_injective_of_covBy {α : Type*}
+theorem Function.Injective.exists_embedding_grade_add_one_of_covBy {α : Type*}
     [Preorder α] [GradeOrder ℕ α] {i : ℕ} {f : {x : α // grade ℕ x = i} → α}
     (hf : Function.Injective f) (hcover : ∀ x, x.val ⋖ f x) :
     ∃ e : {x : α // grade ℕ x = i} ↪ {y : α // grade ℕ y = i + 1},
