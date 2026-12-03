@@ -15,7 +15,8 @@ For normalized positive functionals on a family of unital C⋆-algebras, the pos
 algebraic free-product functional has a bounded GNS representation. The reduced product
 is the norm closure of its image on the completed GNS space. Its canonical factor maps
 preserve the prescribed states and are freely independent for the vacuum state, whose
-cyclic orbit is dense.
+cyclic orbit is dense. The factor ranges generate a dense subalgebra, and the vacuum state is
+norm continuous.
 
 The construction allows nonfaithful factor states. In particular, no faithfulness of the
 vacuum state or injectivity of the factor maps is asserted here.
@@ -163,6 +164,19 @@ theorem closure_iSup_range_representation :
   rw [hranges]
   rfl
 
+/-- The factor ranges generate a dense subalgebra of the reduced product. -/
+theorem dense_iSup_range_factor :
+    Dense ((⨆ i, (factor φ hφ i).toAlgHom.range : Subalgebra ℂ (algebra φ hφ)) :
+      Set (algebra φ hφ)) := by
+  have hle : (⊤ : Subalgebra ℂ (LinearAlgebra.FreeProduct ℂ A)) ≤
+      (⨆ i, (factor φ hφ i).toAlgHom.range).comap (ofAlgebraic φ hφ).toAlgHom := by
+    rw [← iSup_range_ι ℂ A, iSup_le_iff]
+    rintro i _ ⟨a, rfl⟩
+    exact le_iSup (fun j => (factor φ hφ j).toAlgHom.range) i ⟨a, by simp⟩
+  refine (denseRange_ofAlgebraic φ hφ).mono ?_
+  rintro _ ⟨a, rfl⟩
+  exact hle (Algebra.mem_top (x := a))
+
 /-- Continuous star algebra homomorphisms from the reduced product are determined by their
 restrictions to the factors. -/
 theorem starAlgHom_ext {B : Type*} [Semiring B] [Algebra ℂ B] [Star B]
@@ -198,6 +212,20 @@ theorem state_ofAlgebraic (a : LinearAlgebra.FreeProduct ℂ A) :
 @[simp]
 theorem state_one : state φ hφ 1 = 1 := by
   simpa using state_ofAlgebraic φ hφ 1
+
+/-- The vacuum state is norm continuous. -/
+theorem continuous_state : Continuous (state φ hφ) :=
+  (continuous_const.inner ((ContinuousLinearMap.apply ℂ _ (vacuum φ hφ)).continuous.comp
+    continuous_subtypeVal)).congr fun T => (state_apply φ hφ T).symm
+
+/-- The vacuum state of `star T * T` is the squared norm of `T` applied to the vacuum. -/
+theorem state_star_mul_self (T : algebra φ hφ) :
+    state φ hφ (star T * T) =
+      (‖(T : HilbertSpace φ hφ →L[ℂ] HilbertSpace φ hφ) (vacuum φ hφ)‖ : ℂ) ^ 2 := by
+  rw [state_apply, MulMemClass.coe_mul, StarMemClass.coe_star,
+    ContinuousLinearMap.star_eq_adjoint, mul_apply_eq_comp,
+    ContinuousLinearMap.adjoint_inner_right, inner_self_eq_norm_sq_to_K,
+    RCLike.ofReal_eq_complex_ofReal]
 
 /-- The reduced-product vacuum state restricts to each prescribed factor state. -/
 theorem state_factor (i : I) (a : A i) : state φ hφ (factor φ hφ i a) = φ i a := by
