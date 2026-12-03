@@ -882,7 +882,7 @@ theorem exists_openPartialHomeomorph_apply_eq_of_linearIndependent {F : E → S 
       ∃ σ : S → Fin n, Function.Injective σ ∧ (∀ v ∈ Θ'.source, ∀ i, Θ' v (σ i) = F v i) ∧
         ∀ j, j ∉ range σ → Θ' a j = b j := by
   classical
-  obtain ⟨σ, A, hσ, hA⟩ := hli.exists_linearEquiv_apply_eq hn
+  obtain ⟨σ, A, hσ, hA⟩ := hli.exists_linearEquiv_pi_apply_eq hn
   -- The derivative of `F` is surjective, since the `D i` are coordinates of `A`.
   have hsurj : (fderiv ℝ F a).range = ⊤ := by
     rw [hD.fderiv, LinearMap.range_eq_top]

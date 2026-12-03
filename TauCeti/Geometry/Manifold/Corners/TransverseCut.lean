@@ -40,7 +40,7 @@ three steps (`TauCeti.exists_transverseCutChart`).
 
 * The linearly independent differentials `D i` of the active constraints are among the coordinates
   of a linear isomorphism `A : E ≃ ℝⁿ`, placed injectively by some `σ`
-  (`LinearIndependent.exists_linearEquiv_apply_eq`).
+  (`LinearIndependent.exists_linearEquiv_pi_apply_eq`).
 * In the preferred chart of `M` at `x`, the active constraints form a submersion to `ℝ^S`, which
   agrees near `x` with its derivative after a local diffeomorphism `Θ`
   (`ContDiffOn.exists_openPartialHomeomorph_eqOn_fderiv_comp`). So in the coordinates `A ∘ Θ`, the
@@ -156,10 +156,10 @@ theorem exists_transverseCutChart [IsManifold I m M] (hm : 1 ≤ m) (hn : finran
   have hxφ : x ∈ φ.source := by simp [φ]
   have hφc : ContMDiffOn I 𝓘(ℝ, E) m φ φ.source :=
     OpenPartialHomeomorph.contMDiffOn_extendTrans _ (IsManifold.chart_mem_maximalAtlas x)
-      contDiff_id
+      contDiff_id.contDiffOn
   have hφs : ContMDiffOn 𝓘(ℝ, E) I m φ.symm φ.target :=
     OpenPartialHomeomorph.contMDiffOn_extendTrans_symm _ (IsManifold.chart_mem_maximalAtlas x)
-      contDiff_id
+      contDiff_id.contDiffOn
   -- The active constraints, read in the chart.
   have := Fintype.ofFinite ι
   let F : E → {i // f i x = 0} → ℝ := fun v i ↦ f i (φ.symm v)

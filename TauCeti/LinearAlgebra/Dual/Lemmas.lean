@@ -98,7 +98,7 @@ space contains such a family, which gives coordinates on the space.
 * `Module.Dual.span_range_proj` and `LinearIndependent.exists_linearIndependent_sumElim_proj`: the
   coordinate forms span the dual of `Rⁱ`, so over a field a linearly independent family of forms
   extends by coordinate forms to a basis of the dual.
-* `LinearIndependent.exists_linearEquiv_apply_eq`: finitely many linearly independent forms on a
+* `LinearIndependent.exists_linearEquiv_pi_apply_eq`: finitely many linearly independent forms on a
   finite-dimensional space are among the coordinates of a linear isomorphism with `Kⁿ`.
 * `Module.Dual.exists_ne_zero_apply_nonpos`: in a module of rank greater than one over a linearly
   ordered division ring, any two linear functionals are both nonpositive at some nonzero vector.
@@ -646,7 +646,7 @@ theorem exists_linearIndependent_sumElim_proj {K ι τ : Type*} [Field K] [Finty
 forms `l` on a space `V` of finite dimension `n` are among the coordinates of a linear isomorphism
 `A : V ≃ₗ[K] Fin n → K`: their indices are placed injectively by some `σ`, with `A v (σ i) = l i v`.
 -/
-theorem exists_linearEquiv_apply_eq {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
+theorem exists_linearEquiv_pi_apply_eq {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
     [FiniteDimensional K V] [Finite ι] {l : ι → Module.Dual K V} (hl : LinearIndependent K l)
     {n : ℕ} (hn : Module.finrank K V = n) :
     ∃ (σ : ι → Fin n) (A : V ≃ₗ[K] (Fin n → K)), Function.Injective σ ∧

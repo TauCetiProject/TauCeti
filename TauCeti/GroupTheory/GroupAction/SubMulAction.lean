@@ -40,6 +40,9 @@ The complement of a point fixed by a group action is invariant:
 group acts by automorphisms, and the nonzero elements of an additive monoid on which a group
 acts by additive automorphisms; for the units of a monoid the latter is `Units.nonZeroSubMul`
 (`SubMulAction.complFixedPoint_units_zero`).
+
+An action on an invariant subset is pretransitive exactly when any element of the subset is
+carried to any other (`SubMulAction.isPretransitive_iff`).
 -/
 
 public section
@@ -75,6 +78,15 @@ theorem coe_inf_compl [Group R] [MulAction R M] (p q : SubMulAction R M) :
   rfl
 
 end Lattice
+
+/-- A scalar action on an invariant subset `p` is pretransitive if and only if any element of `p`
+is carried to any other by some scalar. -/
+@[to_additive /-- An additive action on an invariant subset `p` is pretransitive if and only if
+any element of `p` is carried to any other by some scalar. -/]
+theorem isPretransitive_iff {R M : Type*} [SMul R M] {p : SubMulAction R M} :
+    MulAction.IsPretransitive R p ↔ ∀ x y : M, x ∈ p → y ∈ p → ∃ r : R, r • x = y :=
+  ⟨fun h x y hx hy ↦ (h.exists_smul_eq ⟨x, hx⟩ ⟨y, hy⟩).imp fun _ hr ↦ congrArg Subtype.val hr,
+    fun h ↦ ⟨fun x y ↦ (h x y x.property y.property).imp fun _ hr ↦ Subtype.ext hr⟩⟩
 
 /-- The stabilizer of a point in a faithful group action acts faithfully on the complement of
 that point. -/

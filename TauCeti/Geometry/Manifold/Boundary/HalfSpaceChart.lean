@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Instances.Real
 public import TauCeti.Geometry.Manifold.Boundary.Model
 public import TauCeti.Geometry.Manifold.Corners.RangeChart
 public import TauCeti.Geometry.Manifold.ExtChartAt
+public import TauCeti.Geometry.Manifold.ExtChartAt.ExtendTrans
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
@@ -245,8 +246,8 @@ private theorem forall_mem_atlas_rangeChart_of_halfSpaceChart {m : ℕ∞ω} {n 
   intro e he
   obtain ⟨e', he', x, hce, rfl⟩ := h e he
   obtain ⟨c, Ψ, hc, hΨ, hΨ', rfl⟩ := isExtendTransChart_iff.1 hce
-  exact ⟨_, mem_iff_mem_range_of_halfSpace he', x, contMDiffOn_extendTrans c hc hΨ,
-    contMDiffOn_extendTrans_symm c hc hΨ', halfSpaceChart_eq_rangeChart he' x _⟩
+  exact ⟨_, mem_iff_mem_range_of_halfSpace he', x, contMDiffOn_extendTrans c hc hΨ.contDiffOn,
+    contMDiffOn_extendTrans_symm c hc hΨ'.contDiffOn, halfSpaceChart_eq_rangeChart he' x _⟩
 
 /-- **Regular domains from half-space charts.** A charted space on a subset `s` of `M`, modelled on
 the half-space `EuclideanHalfSpace (n + 1)`, all of whose charts are half-space restrictions
@@ -316,7 +317,7 @@ theorem isInvertible_mfderiv_subtypeVal_of_forall_mem_atlas_halfSpaceChart
   -- whose derivative at `x` is the identity.
   have he : MDifferentiableAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) (c.extendTrans I Ψ)
       (x : M) :=
-    ((contMDiffOn_extendTrans c hc hΨ).contMDiffAt
+    ((contMDiffOn_extendTrans c hc hΨ.contDiffOn).contMDiffAt
       ((c.extendTrans I Ψ).open_source.mem_nhds hx)).mdifferentiableAt hm
   have hcomp : (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1)))
       ((c.extendTrans I Ψ) ∘ Subtype.val) x).IsInvertible := by
