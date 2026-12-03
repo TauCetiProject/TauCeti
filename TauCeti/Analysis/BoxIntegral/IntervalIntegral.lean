@@ -110,6 +110,7 @@ theorem _root_.BoxIntegral.Prepartition.IsPartition.sum_sub_eq_intervalBox
   let I := intervalBox a b hab
   let A₀ := BoxAdditiveMap.upperSubLower (n := 0) I 0 (fun x _ ↦ -G x)
     (fun x ↦ BoxAdditiveMap.ofMapSplitAdd (fun _ ↦ -G x) _ (fun _ _ i ↦ Fin.elim0 i))
+    -- This unfolds `BoxAdditiveMap.ofMapSplitAdd`, which has no coercion lemma in Mathlib.
     (fun _ _ _ ↦ rfl)
   have hA₀ (J : Box (Fin 1)) : A₀ J = G (J.lower 0) - G (J.upper 0) := calc
     A₀ J = -G (J.upper 0) - -G (J.lower 0) := BoxAdditiveMap.upperSubLower_apply ..

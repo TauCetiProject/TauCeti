@@ -22,6 +22,38 @@ namespace TauCeti.BoxIntegral
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f G : ℝ → E} {a b : ℝ} {y : E}
 
+/-- Right continuity of `G` at `a` bounds the Riemann-sum error on sufficiently fine Henstock
+prepartitions whose tags are all at `a`. -/
+private theorem exists_gauge_left_tag (hab : a < b)
+    (hlim : Tendsto G (𝓝[>] a) (𝓝 (G a))) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r : (Fin 1 → ℝ) → Ioi (0 : ℝ), ∀ π : TaggedPrepartition (intervalBox a b hab),
+      π.IsHenstock → π.IsSubordinate r → (∀ J ∈ π, π.tag J 0 = a) →
+      ‖∑ J ∈ π.boxes,
+        ((J.upper 0 - J.lower 0) • f (π.tag J 0) - (G (J.lower 0) - G (J.upper 0)))‖ ≤ ε := by
+  have hz : Tendsto (fun x ↦ (x - a) • f a - (G a - G x)) (𝓝[>] a) (𝓝 0) := by
+    have hl : Continuous (fun x : ℝ ↦ (x - a) • f a) := by fun_prop
+    simpa only [sub_self, zero_smul] using
+      (hl.continuousWithinAt (s := Ioi a) (x := a)).tendsto.sub
+        ((tendsto_const_nhds (x := G a)).sub hlim)
+  obtain ⟨d, hd, hclose⟩ := tendsto_nhdsWithin_nhds.1 hz (ε / 2) (by positivity)
+  refine ⟨fun _ ↦ ⟨d / 2, half_pos hd⟩, fun π hH hs ht ↦ ?_⟩
+  have hc : π.boxes.card ≤ 2 := by
+    have htags J (hJ : J ∈ π.boxes) : π.tag J = fun _ ↦ a :=
+      funext fun i ↦ Subsingleton.elim (0 : Fin 1) i ▸ ht J hJ
+    simpa only [Finset.filter_true_of_mem htags, Fintype.card_fin, pow_one] using
+      hH.card_filter_tag_eq_le (fun _ ↦ a)
+  refine (norm_sum_le_of_le π.boxes (n := fun _ ↦ ε / 2) fun J hJ ↦ ?_).trans ?_
+  · have hj := Set.mem_Icc.mp (Box.Icc_def (I := J) ▸ hH J hJ)
+    have hlo : J.lower 0 = a := le_antisymm ((hj.1 0).trans_eq (ht J hJ))
+      ((intervalBox_lower a b hab 0).symm.trans_le ((Box.le_iff_bounds.1 (π.le_of_mem hJ)).1 0))
+    have hlen : dist (J.upper 0) a ≤ d / 2 := ht J hJ ▸
+      (dist_le_pi_dist J.upper (π.tag J) 0).trans (mem_closedBall.mp (hs J hJ J.upper_mem_Icc))
+    simpa only [hlo, ht J hJ, dist_zero_right] using
+      (hclose (hlo ▸ J.lower_lt_upper 0) (hlen.trans_lt (by linarith))).le
+  · rw [Finset.sum_const, nsmul_eq_mul]
+    have hc' : (π.boxes.card : ℝ) ≤ 2 := by exact_mod_cast hc
+    nlinarith
+
 /-- If the tail values `G` extend continuously from the right to `a`, their value there is the
 integral on the whole interval. -/
 private theorem hasHenstockIntervalIntegral_of_tendsto_left (hab : a < b)
@@ -51,24 +83,7 @@ private theorem hasHenstockIntervalIntegral_of_tendsto_left (hab : a < b)
     intro n
     have hen : 0 < ε / 2 / 2 ^ n := by positivity
     cases n with
-    | zero =>
-      -- At the left tag `a`, the tail-value difference is `G a - G (J.upper 0)`.
-      have hz : Tendsto (fun x ↦ (x - a) • f a - (G a - G x)) (𝓝[>] a) (𝓝 0) := by
-        have hl : Continuous (fun x : ℝ ↦ (x - a) • f a) := by fun_prop
-        simpa only [sub_self, zero_smul] using
-          (hl.continuousWithinAt (s := Ioi a) (x := a)).tendsto.sub
-            ((tendsto_const_nhds (x := G a)).sub hlim)
-      obtain ⟨r, hr⟩ := exists_gauge_norm_sum_le_of_tendsto_left (I := I)
-        (g := fun l u ↦ (u - l) • f a - (G l - G u))
-        (by simpa only [I, intervalBox_lower] using hz) hen
-      refine ⟨r, fun π hH hs ht ↦ le_of_eq_of_le (congrArg norm ?_) (hr π hH hs ?_)⟩
-      · apply Finset.sum_congr rfl
-        intro J hJ
-        have htag : π.tag J 0 = a := by simpa [S] using ht J hJ
-        simp only [g, htag]
-      · intro J hJ
-        have htag : π.tag J 0 = a := by simpa [S] using ht J hJ
-        simpa only [I, intervalBox_lower] using htag
+    | zero => exact exists_gauge_left_tag (f := f) hab hlim hen
     | succ n =>
       have hp c (hc' : c ∈ Icc (u n) b) :
           HasHenstockIntervalIntegral f (u n) c (G (u n) - G c) := by
