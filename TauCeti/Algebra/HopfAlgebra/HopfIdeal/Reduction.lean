@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Bialgebra.Quotient
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Basic
 public import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 
@@ -30,6 +31,12 @@ commutative-algebra input.
 * `TauCeti.HopfIdeal.isReduced_quotient_reduction`: the quotient is reduced.
 * `TauCeti.HopfIdeal.reduction_le_of_isReduced_quotient`: its minimality among Hopf ideals with
   reduced quotient.
+* `TauCeti.HopfIdeal.map_eq_zero_of_mem_reduction`: any ring homomorphism into a reduced semiring
+  kills the reduction ideal.
+* `TauCeti.HopfIdeal.reductionBialgHom`, `TauCeti.HopfIdeal.reductionBialgHom_mk`,
+  `TauCeti.HopfIdeal.reductionBialgHom_comp_mkBialgHom`, `TauCeti.HopfIdeal.reductionBialgHom_id`,
+  and `TauCeti.HopfIdeal.reductionBialgHom_comp`: functoriality of the reduced quotient for
+  bialgebra morphisms.
 
 ## References
 
@@ -43,7 +50,7 @@ open scoped TensorProduct
 
 namespace TauCeti.HopfIdeal
 
-universe u v
+universe u v w x
 
 variable (R : Type u) [CommRing R] [IsReduced R]
 variable (H : Type v) [CommRing H] [HopfAlgebra R H]
@@ -97,5 +104,76 @@ theorem reduction_le_of_isReduced_quotient
   rw [← toIdeal_le_toIdeal, reduction_toIdeal, nilradical]
   exact ((Ideal.isRadical_iff_quotient_reduced I.toIdeal).mpr inferInstance).radical_le_iff.mpr
     bot_le
+
+/-- Any ring homomorphism from `H` into a reduced semiring kills `(reduction R H).toIdeal`. -/
+theorem map_eq_zero_of_mem_reduction {R : Type u} [CommRing R] [IsReduced R]
+    {H : Type v} [CommRing H] [HopfAlgebra R H]
+    [IsReduced ((H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H))]
+    {A : Type*} [Semiring A] [IsReduced A]
+    (f : H →+* A) {x : H} (hx : x ∈ (reduction R H).toIdeal) :
+    f x = 0 :=
+  (((mem_reduction R H).mp (mem_toIdeal.mp hx)).map f).eq_zero
+
+/-- Under the module's reduction hypotheses (`R` reduced, `H` and `H'` commutative Hopf algebras
+whose reduced quotients have reduced tensor squares), both quotients carry their quotient Hopf
+structures, and a bialgebra morphism `φ : H →ₐc[R] H'` descends to a bialgebra morphism
+`H ⧸ (reduction R H).toIdeal →ₐc[R] H' ⧸ (reduction R H').toIdeal` because it preserves nilpotent
+elements. -/
+noncomputable def reductionBialgHom {R : Type u} [CommRing R] [IsReduced R]
+    {H : Type v} [CommRing H] [HopfAlgebra R H]
+    [IsReduced ((H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H))]
+    {H' : Type w} [CommRing H'] [HopfAlgebra R H']
+    [IsReduced ((H' ⧸ nilradical H') ⊗[R] (H' ⧸ nilradical H'))]
+    (φ : H →ₐc[R] H') :
+    H ⧸ (reduction R H).toIdeal →ₐc[R] H' ⧸ (reduction R H').toIdeal :=
+  Bialgebra.Quotient.quotientMap (reduction R H).toIdeal (reduction R H').toIdeal φ fun _ hx => by
+    rw [reduction_toIdeal, mem_nilradical] at hx
+    rw [Ideal.mem_comap, reduction_toIdeal, mem_nilradical]
+    exact hx.map (φ : H →+* H')
+
+/-- The reduced morphism commutes with the quotient bialgebra homomorphisms. -/
+@[simp]
+theorem reductionBialgHom_comp_mkBialgHom {R : Type u} [CommRing R] [IsReduced R]
+    {H : Type v} [CommRing H] [HopfAlgebra R H]
+    [IsReduced ((H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H))]
+    {H' : Type w} [CommRing H'] [HopfAlgebra R H']
+    [IsReduced ((H' ⧸ nilradical H') ⊗[R] (H' ⧸ nilradical H'))]
+    (φ : H →ₐc[R] H') :
+    (reductionBialgHom φ).comp (Bialgebra.Quotient.mkBialgHom (reduction R H).toIdeal) =
+      (Bialgebra.Quotient.mkBialgHom (reduction R H').toIdeal).comp φ :=
+  Bialgebra.Quotient.quotientMap_comp_mkBialgHom _ _ φ _
+
+/-- The reduced morphism sends the class of `x` to the class of `φ x`. -/
+@[simp]
+theorem reductionBialgHom_mk {R : Type u} [CommRing R] [IsReduced R]
+    {H : Type v} [CommRing H] [HopfAlgebra R H]
+    [IsReduced ((H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H))]
+    {H' : Type w} [CommRing H'] [HopfAlgebra R H']
+    [IsReduced ((H' ⧸ nilradical H') ⊗[R] (H' ⧸ nilradical H'))]
+    (φ : H →ₐc[R] H') (x : H) :
+    reductionBialgHom φ (Ideal.Quotient.mk (reduction R H).toIdeal x) =
+      Ideal.Quotient.mk (reduction R H').toIdeal (φ x) :=
+  Bialgebra.Quotient.quotientMap_mk _ _ φ _ x
+
+/-- The reduced morphism of the identity bialgebra homomorphism is the identity. -/
+@[simp]
+theorem reductionBialgHom_id {R : Type u} [CommRing R] [IsReduced R]
+    {H : Type v} [CommRing H] [HopfAlgebra R H]
+    [IsReduced ((H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H))] :
+    reductionBialgHom (BialgHom.id R H) = BialgHom.id R (H ⧸ (reduction R H).toIdeal) :=
+  Bialgebra.Quotient.quotientMap_id (reduction R H).toIdeal _
+
+/-- Composition of reduced morphisms agrees with the reduced morphism of the composite. -/
+@[simp]
+theorem reductionBialgHom_comp {R : Type u} [CommRing R] [IsReduced R]
+    {H : Type v} [CommRing H] [HopfAlgebra R H]
+    [IsReduced ((H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H))]
+    {H' : Type w} [CommRing H'] [HopfAlgebra R H']
+    [IsReduced ((H' ⧸ nilradical H') ⊗[R] (H' ⧸ nilradical H'))]
+    {H'' : Type x} [CommRing H''] [HopfAlgebra R H'']
+    [IsReduced ((H'' ⧸ nilradical H'') ⊗[R] (H'' ⧸ nilradical H''))]
+    (ψ : H' →ₐc[R] H'') (φ : H →ₐc[R] H') :
+    (reductionBialgHom ψ).comp (reductionBialgHom φ) = reductionBialgHom (ψ.comp φ) :=
+  Bialgebra.Quotient.quotientMap_comp _ _ _ ψ φ _ _
 
 end TauCeti.HopfIdeal

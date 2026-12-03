@@ -27,7 +27,8 @@ For a commutative Hopf algebra `H`, this is the contravariant functoriality of
   convolution monoids.
 * `BialgHom.mapDomain_injective_of_surjective`: a surjective bialgebra morphism induces an
   injective map on points.
-* `BialgHom.mapDomain_id` and `BialgHom.mapDomain_comp`: identity and composition laws.
+* `BialgHom.mapDomain_id`, `BialgHom.mapDomain_comp`, and `BialgHom.mapDomain_pow`: identity,
+  composition, and power laws.
 * `BialgEquiv.mapDomainMulEquiv`: the equiv-version of `BialgHom.mapDomain`, turning a bialgebra
   isomorphism into a multiplicative equivalence of convolution monoids.
 * `BialgHom.mapValue_mapDomain`: pre-composition in the coordinate algebra commutes with
@@ -137,6 +138,25 @@ lemma _root_.BialgHom.mapDomain_comp (ψ : H₂ →ₐc[R] H₃) (φ : H₁ →�
     toConv_ofConv, BialgHom.comp_toAlgHom, AlgHom.comp_assoc]
 
 end BialgebraComp
+
+section BialgebraEnd
+
+variable [Semiring H₁] [_root_.Bialgebra R H₁]
+variable [CommSemiring A] [Algebra R A]
+
+/-- Pre-composition by a power of a bialgebra endomorphism iterates pre-composition. -/
+lemma _root_.BialgHom.mapDomain_pow (φ : H₁ →ₐc[R] H₁) (n : ℕ) :
+    ⇑(mapDomain (A := A) (φ ^ n)) = (⇑(mapDomain (A := A) φ))^[n] := by
+  induction n with
+  | zero =>
+    funext f
+    simp [BialgHom.End_toOne_one]
+  | succ n ih =>
+    funext f
+    rw [pow_succ', BialgHom.End_toMul_mul, mapDomain_comp, MonoidHom.comp_apply, ih,
+      Function.iterate_succ_apply]
+
+end BialgebraEnd
 
 section BialgebraEquiv
 

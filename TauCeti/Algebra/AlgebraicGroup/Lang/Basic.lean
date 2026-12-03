@@ -1,0 +1,519 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.GroupTheory.FixedPointFree
+public import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
+public import TauCeti.Algebra.AlgebraicGroup.Frobenius.FiniteField
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
+public import TauCeti.GroupTheory.CrossedCocycle.Basic
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.RingTheory.FiniteStability
+import Mathlib.RingTheory.Spectrum.Prime.Chevalley
+import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
+import TauCeti.Algebra.AlgebraicGroup.Frobenius.Differential
+import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
+import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Reduction
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Convolution
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Reduction
+import TauCeti.AlgebraicGeometry.AugmentationPoint.Dense
+import TauCeti.GroupTheory.FixedSubgroup.Lang
+import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
+import TauCeti.RingTheory.Ideal.Cotangent.Injectivity
+import TauCeti.RingTheory.Spectrum.Prime.Topology
+import TauCeti.RingTheory.TensorProduct.Reduced
+import TauCeti.Topology.Constructible.Basic
+
+/-!
+# Lang's theorem for connected algebraic groups
+
+For a connected finite-type affine algebraic group `G = Spec H` over an algebraically closed field
+`K`, every endomorphism `F = Spec φ` of `G` whose differential at the identity vanishes has a
+surjective Lang map `g ↦ g⁻¹ * F(g)` on `G(K)` (`TauCeti.Lang.surjective_inv_mul_mapDomain`).
+Smoothness is not required: over an algebraically closed field `K`, passing to the reduced quotient
+`H ⧸ (HopfIdeal.reduction K H).toIdeal` preserves `K`-points, connectedness, finite type, and
+vanishing of the differential, reducing to the case of a Noetherian integral domain.
+
+In the integral-domain case, the proof avoids explicit comultiplication coordinates by working in
+the convolution group of algebra-valued points:
+
+1. For each `a ∈ G(K)`, the twisted Lang morphism `x ↦ x * a * F(x)⁻¹` is represented by the
+   coordinate endomorphism `TauCeti.Lang.twistedLangAlgHom φ a`. Precomposing on coordinate
+   algebras with left translation by `a⁻¹` (that is, postcomposing on points with left
+   translation by `a⁻¹`) produces an identity-preserving endomorphism whose differential at the
+   identity agrees with that of conjugation by `a⁻¹`, hence is an isomorphism on the cotangent
+   space at the identity.
+2. Since `H` is a Noetherian integral domain, surjectivity on the residue field and cotangent space
+   implies injectivity of the twisted Lang comorphism (`TauCeti.Lang.twistedLangAlgHom_injective`)
+   via Krull's intersection theorem and the Hopfian property of Noetherian quotients
+   (`AlgHom.injective_of_surjective_mapCotangent`).
+3. By Chevalley's constructibility theorem, the images of the twisted Lang morphisms for `1` and `a`
+   contain dense open subsets of `Spec H`. Their intersection contains a `K`-rational point, giving
+   `x₁, x₂ ∈ G(K)` with `x₁ * F(x₁)⁻¹ = x₂ * a * F(x₂)⁻¹`; then `g = x₁⁻¹ * x₂` satisfies
+   `g⁻¹ * F(g) = a`.
+
+Over a finite field `F` of cardinality `q`, every positive iterate of the geometric Frobenius
+`id ⊗ Frob` on `K ⊗[F] H` has zero differential
+(`TauCeti.FiniteField.derivationComp_geometricFrobeniusBialgHom_pow_eq_zero`). Applying the general
+theorem to the base change of a geometrically connected finite-type affine group scheme over `F`
+yields Lang's theorem for every positive iterate `n ≠ 0`
+(`TauCeti.Lang.surjective_inv_mul_frobeniusPoints`), the bundled first-iterate form on
+`(Spec H)(K)` (`TauCeti.Lang.lang_surjective`), triviality of non-abelian Galois
+`H¹(Gal(L / F), G(L))` for extensions `L / F` of finite fields — every crossed cocycle is a gauge
+translate of `1` (`TauCeti.Lang.exists_smul_one_eq`) — and surjectivity on `F`-rational points for
+sequences `Spec H₃ → Spec H₂ → Spec H₁` that are exact at `Spec H₂` and surjective at `Spec H₁` on
+geometric points with geometrically connected finite-type kernel `Spec H₃`
+(`TauCeti.Lang.mapDomain_surjective_of_surjective_of_range_eq_ker`).
+
+## Main definitions
+
+* `TauCeti.Lang.twistedLangAlgHom`: the coordinate-algebra endomorphism representing
+  `x ↦ x * a * F(x)⁻¹`.
+
+## Main results
+
+* `TauCeti.Lang.twistedLangAlgHom_injective`: for a zero-differential bialgebra endomorphism of a
+  Noetherian integral-domain Hopf algebra over a field, every twisted Lang comorphism is injective.
+* `TauCeti.Lang.surjective_inv_mul_mapDomain`: over an algebraically closed field, any
+  zero-differential endomorphism of a connected finite-type group has surjective Lang map.
+* `TauCeti.Lang.surjective_inv_mul_frobeniusPoints`: Lang's theorem for geometrically connected
+  finite-type affine group schemes over finite fields and all positive iterates `n ≠ 0` of the
+  Frobenius.
+* `TauCeti.Lang.lang_surjective`: bundled first-iterate form of Lang's theorem on `(Spec H)(K)`
+  for a `|F|`-power Frobenius `σ : K →ₐ[F] K`.
+* `TauCeti.Lang.exists_smul_one_eq`: triviality of non-abelian Galois `H¹(Gal(L / F), G(L))` for
+  extensions `L / F` of finite fields (every crossed cocycle is a gauge translate of `1`).
+* `TauCeti.Lang.mapDomain_surjective_of_surjective_of_range_eq_ker`: a sequence
+  `Spec H₃ → Spec H₂ → Spec H₁` that is exact at `Spec H₂` and surjective at `Spec H₁` on
+  geometric points, with `Spec H₃` geometrically connected of finite type over a finite field `F`,
+  is surjective on `F`-points.
+
+## References
+
+* S. Lang, *Algebraic groups over finite fields*, Amer. J. Math. 78 (1956), 555–563.
+* J. S. Milne, *Algebraic Groups*, version 2.00 (2015), Proposition 27.54, Corollary 27.55, and
+  Corollary 27.56, pp. 487–488.
+-/
+
+public section
+
+open WithConv Topology
+open scoped TensorProduct
+
+universe u v w
+
+namespace TauCeti.Lang
+
+/-! ### Twisted Lang comorphisms and their differential -/
+
+section TwistedLang
+
+variable {K : Type u} [CommSemiring K]
+variable {H : Type v} [CommSemiring H] [_root_.HopfAlgebra K H]
+
+/-- For a bialgebra endomorphism `φ : H →ₐc[K] H` (corresponding to an algebraic-group
+endomorphism `F = Spec φ`) and a rational point `a : WithConv (H →ₐ[K] K)`, the twisted Lang
+comorphism representing `x ↦ x * a * F(x)⁻¹`. -/
+noncomputable def twistedLangAlgHom (φ : H →ₐc[K] H) (a : WithConv (H →ₐ[K] K)) :
+    H →ₐ[K] H :=
+  (toConv (AlgHom.id K H) * AlgHom.mapValue (Algebra.ofId K H) a *
+    (toConv (φ : H →ₐ[K] H))⁻¹).ofConv
+
+/-- In the convolution group, `twistedLangAlgHom φ a` is `id * a * φ⁻¹`. -/
+theorem toConv_twistedLangAlgHom (φ : H →ₐc[K] H) (a : WithConv (H →ₐ[K] K)) :
+    toConv (twistedLangAlgHom φ a) =
+      toConv (AlgHom.id K H) * AlgHom.mapValue (Algebra.ofId K H) a *
+        (toConv (φ : H →ₐ[K] H))⁻¹ :=
+  toConv_ofConv _
+
+/-- Precomposition with `twistedLangAlgHom φ a` acts on `A`-valued points by
+`x ↦ x * a * F(x)⁻¹`. -/
+theorem toConv_comp_twistedLangAlgHom {A : Type w} [CommSemiring A] [Algebra K A]
+    (φ : H →ₐc[K] H) (a : WithConv (H →ₐ[K] K)) (x : WithConv (H →ₐ[K] A)) :
+    toConv (x.ofConv.comp (twistedLangAlgHom φ a)) =
+      x * AlgHom.mapValue (Algebra.ofId K A) a * (BialgHom.mapDomain φ x)⁻¹ := by
+  have hmap := congrArg (AlgHom.mapValue (H := H) x.ofConv) (toConv_twistedLangAlgHom φ a)
+  rw [map_mul, map_mul, map_inv, AlgHom.mapValue_mapValue_ofId] at hmap
+  simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv,
+    BialgHom.mapDomain_apply] using hmap
+
+end TwistedLang
+
+section TwistedLangAtId
+
+variable {K : Type u} [CommRing K]
+variable {H : Type v} [CommRing H] [_root_.HopfAlgebra K H]
+
+/-- The identity-preserving translate of `twistedLangAlgHom φ a`, representing
+`x ↦ (a⁻¹ * x * a) * F(x)⁻¹`. -/
+private noncomputable def twistedLangAtId (φ : H →ₐc[K] H) (a : WithConv (H →ₐ[K] K)) :
+    H →ₐ[K] H :=
+  (twistedLangAlgHom φ a).comp (HopfAlgebra.leftTranslationAlgEquiv a⁻¹).toAlgHom
+
+private theorem toConv_twistedLangAtId (φ : H →ₐc[K] H) (a : WithConv (H →ₐ[K] K)) :
+    toConv (twistedLangAtId φ a) =
+      toConv (HopfAlgebra.pointConjugationAlgHom a⁻¹) * (toConv (φ : H →ₐ[K] H))⁻¹ := by
+  have h := HopfAlgebra.toConv_comp_leftTranslationAlgEquiv a⁻¹ (toConv (twistedLangAlgHom φ a))
+  rw [ofConv_toConv] at h
+  rw [twistedLangAtId, h, toConv_twistedLangAlgHom, HopfAlgebra.toConv_pointConjugationAlgHom]
+  have hinv : (AlgHom.mapValue (H := H) (Algebra.ofId K H) a⁻¹)⁻¹ =
+      AlgHom.mapValue (H := H) (Algebra.ofId K H) a := by
+    rw [← map_inv, inv_inv]
+  rw [hinv]
+  simp only [mul_assoc]
+
+private theorem toConv_comp_twistedLangAtId {A : Type w} [CommSemiring A] [Algebra K A]
+    (φ : H →ₐc[K] H) (a : WithConv (H →ₐ[K] K)) (x : WithConv (H →ₐ[K] A)) :
+    toConv (x.ofConv.comp (twistedLangAtId φ a)) =
+      toConv (x.ofConv.comp (HopfAlgebra.pointConjugationAlgHom a⁻¹)) *
+        (BialgHom.mapDomain φ x)⁻¹ := by
+  have hmap := congrArg (AlgHom.mapValue (H := H) x.ofConv) (toConv_twistedLangAtId φ a)
+  rw [map_mul, map_inv] at hmap
+  simpa only [AlgHom.mapValue_apply, ofConv_toConv, BialgHom.mapDomain_apply] using hmap
+
+private theorem counit_comp_twistedLangAtId (φ : H →ₐc[K] H) (a : WithConv (H →ₐ[K] K)) :
+    (_root_.Bialgebra.counitAlgHom K H).comp (twistedLangAtId φ a) =
+      _root_.Bialgebra.counitAlgHom K H := by
+  have hone : toConv (_root_.Bialgebra.counitAlgHom K H) = (1 : WithConv (H →ₐ[K] K)) := by
+    rw [← TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom, toConv_ofConv]
+  apply toConv_injective
+  have hcomp := toConv_comp_twistedLangAtId φ a (toConv (_root_.Bialgebra.counitAlgHom K H))
+  rw [ofConv_toConv] at hcomp
+  rw [hcomp, ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, BialgHom.counitAlgHom_comp,
+    hone, map_one, inv_one, mul_one]
+
+end TwistedLangAtId
+
+section Injectivity
+
+variable {K : Type u} [Field K]
+variable {H : Type v} [CommRing H] [_root_.HopfAlgebra K H]
+
+/-- The induced map of `twistedLangAtId φ a` on the cotangent space at the identity coincides with
+that of conjugation by `a⁻¹`. -/
+private theorem mapCotangent_twistedLangAtId (φ : H →ₐc[K] H)
+    (hφ : TauCeti.derivationComp (B := K) φ = 0) (a : WithConv (H →ₐ[K] K))
+    (hfI : Bialgebra.AugmentationIdeal K H ≤
+      (Bialgebra.AugmentationIdeal K H).comap (twistedLangAtId φ a)) :
+    Ideal.mapCotangent (Bialgebra.AugmentationIdeal K H) (Bialgebra.AugmentationIdeal K H)
+        (twistedLangAtId φ a) hfI =
+      Bialgebra.cotangentSpaceMap (HopfAlgebra.pointConjugationBialgEquiv a⁻¹).toBialgHom := by
+  have hconv : toConv (twistedLangAtId φ a) * toConv (φ : H →ₐ[K] H) =
+      toConv (HopfAlgebra.pointConjugationAlgHom a⁻¹) := by
+    rw [toConv_twistedLangAtId, mul_assoc, inv_mul_cancel, mul_one]
+  have hcounit₁ : ∀ x, Coalgebra.counit (R := K) (twistedLangAtId φ a x) =
+      Coalgebra.counit (R := K) x := fun x =>
+    AlgHom.congr_fun (counit_comp_twistedLangAtId φ a) x
+  have hφcot (x : H) : Bialgebra.cotangentMap K H ((φ : H →ₐ[K] H) x) = 0 := by
+    rw [BialgHom.coe_toAlgHom, ← Bialgebra.cotangentSpaceMap_cotangentMap,
+      Bialgebra.cotangentSpaceMap_eq_zero_of_derivationComp_eq_zero φ hφ, LinearMap.zero_apply]
+  ext x
+  obtain ⟨y, rfl⟩ := Bialgebra.cotangentMap_surjective K H x
+  have hsum := Bialgebra.cotangentMap_convMul (toConv (twistedLangAtId φ a))
+    (toConv (φ : H →ₐ[K] H)) hcounit₁ (CoalgHomClass.counit_comp_apply φ) y
+  rw [hconv, ofConv_toConv, ofConv_toConv, ofConv_toConv, hφcot, add_zero] at hsum
+  rw [Bialgebra.mapCotangent_cotangentMap _ _ hcounit₁, Bialgebra.cotangentSpaceMap_cotangentMap,
+    BialgEquiv.toBialgHom_eq_coe, ← BialgHom.coe_toAlgHom,
+    HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
+  exact hsum.symm
+
+/-- If `φ : H →ₐc[K] H` is a bialgebra endomorphism with zero differential on a Noetherian
+integral-domain Hopf algebra over a field, then every twisted Lang comorphism
+`twistedLangAlgHom φ a` is injective. -/
+theorem twistedLangAlgHom_injective [IsNoetherianRing H] [IsDomain H]
+    (φ : H →ₐc[K] H) (hφ : TauCeti.derivationComp (B := K) φ = 0)
+    (a : WithConv (H →ₐ[K] K)) :
+    Function.Injective (twistedLangAlgHom φ a) := by
+  let I : Ideal H := Bialgebra.AugmentationIdeal K H
+  have hI_ne_top : I ≠ ⊤ := RingHom.ker_ne_top (_root_.Bialgebra.counitAlgHom K H : H →+* K)
+  have hcounit := counit_comp_twistedLangAtId φ a
+  have hfI : I ≤ I.comap (twistedLangAtId φ a) :=
+    AlgHom.augmentationIdeal_le_comap_of_counitAlgHom_comp (twistedLangAtId φ a) hcounit
+  have hquot : Function.Surjective (Ideal.Quotient.mk I ∘ twistedLangAtId φ a) := by
+    rw [AlgHom.quotient_mk_augmentationIdeal_comp_of_counitAlgHom_comp (twistedLangAtId φ a)
+      hcounit]
+    exact Ideal.Quotient.mk_surjective
+  let e : H ≃ₐc[K] H := HopfAlgebra.pointConjugationBialgEquiv a⁻¹
+  have hcot : Function.Surjective (Ideal.mapCotangent I I (twistedLangAtId φ a) hfI) := by
+    rw [mapCotangent_twistedLangAtId φ hφ a hfI]
+    intro c
+    obtain ⟨y, rfl⟩ := Bialgebra.cotangentMap_surjective K H c
+    refine ⟨Bialgebra.cotangentMap K H (e.symm y), ?_⟩
+    rw [Bialgebra.cotangentSpaceMap_cotangentMap]
+    simp [e]
+  have hinj_atId : Function.Injective (twistedLangAtId φ a) :=
+    (twistedLangAtId φ a).injective_of_surjective_mapCotangent I hI_ne_top hfI hquot hcot
+  rw [twistedLangAtId, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom] at hinj_atId
+  exact hinj_atId.of_comp_right (HopfAlgebra.leftTranslationAlgEquiv a⁻¹).surjective
+
+/-- For a zero-differential bialgebra endomorphism of a finite-type integral-domain Hopf algebra,
+the spectral image of each twisted Lang comorphism has dense interior. -/
+private theorem dense_interior_range_comap_twistedLangAlgHom
+    [Algebra.FiniteType K H] [IsDomain H]
+    (φ : H →ₐc[K] H) (hφ : TauCeti.derivationComp (B := K) φ = 0)
+    (a : WithConv (H →ₐ[K] K)) :
+    Dense (interior (Set.range (PrimeSpectrum.comap (twistedLangAlgHom φ a).toRingHom))) := by
+  have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing K H
+  have hfp : (twistedLangAlgHom φ a).toRingHom.FinitePresentation :=
+    AlgHom.FinitePresentation.of_finiteType.mp (twistedLangAlgHom φ a).finiteType
+  have hd : DenseRange (PrimeSpectrum.comap (twistedLangAlgHom φ a).toRingHom) :=
+    RingHom.denseRange_comap_of_injective _ (twistedLangAlgHom_injective φ hφ a)
+  exact (PrimeSpectrum.isConstructible_range_comap hfp).dense_interior hd
+
+end Injectivity
+
+/-! ### Lang's theorem for zero-differential endomorphisms over algebraically closed fields -/
+
+section AlgClosed
+
+variable {K : Type u} [Field K] [IsAlgClosed K]
+
+/-- A `K`-rational point `y` lying in the spectral image of `twistedLangAlgHom φ b` lifts to a
+`K`-point `x` satisfying `y = x * b * F(x)⁻¹` in the convolution group. -/
+private theorem exists_toConv_eq_mul_mul_inv_mapDomain_of_mem_range_comap
+    {H : Type v} [CommRing H] [_root_.HopfAlgebra K H] [Algebra.FiniteType K H]
+    (φ : H →ₐc[K] H) (b : WithConv (H →ₐ[K] K)) (y : H →ₐ[K] K)
+    (hy : AlgHom.kernelPoint y ∈
+      Set.range (PrimeSpectrum.comap (twistedLangAlgHom φ b).toRingHom)) :
+    ∃ x : WithConv (H →ₐ[K] K), toConv y = x * b * (BialgHom.mapDomain φ x)⁻¹ := by
+  obtain ⟨P, hP⟩ := hy
+  have hP' : PrimeSpectrum.comap (twistedLangAlgHom φ b).toRingHom P =
+      ⟨RingHom.ker y.toRingHom, RingHom.ker_isPrime y.toRingHom⟩ := by
+    apply PrimeSpectrum.ext
+    exact (congrArg PrimeSpectrum.asIdeal hP).trans (AlgHom.kernelPoint_asIdeal y)
+  obtain ⟨x, hx⟩ := _root_.AlgHom.exists_comp_eq_of_comap_eq_ker (twistedLangAlgHom φ b)
+    (twistedLangAlgHom φ b).finiteType y P hP'
+  refine ⟨toConv x, ?_⟩
+  have h := toConv_comp_twistedLangAlgHom φ b (toConv x)
+  rw [ofConv_toConv, hx, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] at h
+  exact h
+
+/-- Integral-domain case of `surjective_inv_mul_mapDomain`. -/
+private theorem surjective_inv_mul_mapDomain_of_isDomain
+    {H : Type v} [CommRing H] [_root_.HopfAlgebra K H] [Algebra.FiniteType K H] [IsDomain H]
+    (φ : H →ₐc[K] H) (hφ : TauCeti.derivationComp (B := K) φ = 0) :
+    Function.Surjective fun g : WithConv (H →ₐ[K] K) =>
+      g⁻¹ * BialgHom.mapDomain φ g := by
+  intro a
+  have hU₁ := dense_interior_range_comap_twistedLangAlgHom φ hφ 1
+  have hU₂ := dense_interior_range_comap_twistedLangAlgHom φ hφ a
+  let U₁ := interior (Set.range (PrimeSpectrum.comap (twistedLangAlgHom φ 1).toRingHom))
+  let U₂ := interior (Set.range (PrimeSpectrum.comap (twistedLangAlgHom φ a).toRingHom))
+  have hopen : IsOpen (U₁ ∩ U₂) := isOpen_interior.inter isOpen_interior
+  have : Nonempty (PrimeSpectrum H) := ⟨AlgHom.kernelPoint (_root_.Bialgebra.counitAlgHom K H)⟩
+  have hne : (U₁ ∩ U₂).Nonempty := (hU₁.inter_of_isOpen_left hU₂ isOpen_interior).nonempty
+  obtain ⟨y, hy₁, hy₂⟩ :=
+    (denseRange_kernelPoint (k := K) (A := H)).exists_mem_open hopen hne
+  obtain ⟨x₁, hx₁⟩ :=
+    exists_toConv_eq_mul_mul_inv_mapDomain_of_mem_range_comap φ 1 y (interior_subset hy₁)
+  obtain ⟨x₂, hx₂⟩ :=
+    exists_toConv_eq_mul_mul_inv_mapDomain_of_mem_range_comap φ a y (interior_subset hy₂)
+  rw [mul_one] at hx₁
+  have hrel := hx₁.symm.trans hx₂
+  refine ⟨x₁⁻¹ * x₂, ?_⟩
+  dsimp only
+  rw [mul_inv_rev, inv_inv, map_mul, map_inv]
+  calc
+    x₂⁻¹ * x₁ * ((BialgHom.mapDomain φ x₁)⁻¹ * BialgHom.mapDomain φ x₂)
+      = x₂⁻¹ * (x₁ * (BialgHom.mapDomain φ x₁)⁻¹) * BialgHom.mapDomain φ x₂ := by
+          simp only [mul_assoc]
+    _ = x₂⁻¹ * (x₂ * a * (BialgHom.mapDomain φ x₂)⁻¹) * BialgHom.mapDomain φ x₂ := by rw [hrel]
+    _ = a := by simp only [mul_assoc, inv_mul_cancel_left, inv_mul_cancel, mul_one]
+
+variable {H : Type v} [CommRing H] [_root_.HopfAlgebra K H]
+  [Algebra.FiniteType K H] [ConnectedSpace (PrimeSpectrum H)]
+
+/-- **General Lang's theorem**: for a connected finite-type affine algebraic group `Spec H` over an
+algebraically closed field `K`, every endomorphism `F = Spec φ` with zero differential at the
+identity has surjective Lang map `g ↦ g⁻¹ * F(g)` on `K`-points. -/
+theorem surjective_inv_mul_mapDomain (φ : H →ₐc[K] H)
+    (hφ : TauCeti.derivationComp (B := K) φ = 0) :
+    Function.Surjective fun g : WithConv (H →ₐ[K] K) =>
+      g⁻¹ * BialgHom.mapDomain φ g := by
+  let I := HopfIdeal.reduction K H
+  have : Algebra.FiniteType K (H ⧸ I.toIdeal) :=
+    Algebra.FiniteType.of_surjective (Ideal.Quotient.mkₐ K I.toIdeal)
+      (Ideal.Quotient.mkₐ_surjective K I.toIdeal)
+  have hIrrH : IrreducibleSpace (PrimeSpectrum H) :=
+    _root_.CommHopfAlgCat.irreducibleSpace_primeSpectrum_of_connectedSpace K
+      (_root_.CommHopfAlgCat.of K H)
+  have : I.toIdeal.IsPrime :=
+    HopfIdeal.reduction_toIdeal K H ▸ PrimeSpectrum.irreducibleSpace_iff_isPrime_nilradical.mp hIrrH
+  have hsurj_red := surjective_inv_mul_mapDomain_of_isDomain (HopfIdeal.reductionBialgHom φ)
+    (derivationComp_reductionBialgHom_eq_zero φ hφ)
+  let e := HopfIdeal.reductionPointsMulEquiv K H K
+  exact e.toMonoidHom.surjective_inv_mul_of_semiconj e.surjective
+    (HopfIdeal.reductionPointsMulEquiv_mapDomain_reductionBialgHom φ) hsurj_red
+
+end AlgClosed
+
+/-! ### Lang's theorem over finite fields -/
+
+section FiniteField
+
+variable {F : Type u} [Field F] [Fintype F]
+variable {K : Type w} [Field K] [Algebra F K] [IsAlgClosed K]
+
+/-- **Lang's theorem** (unbundled form): for a geometrically connected finite-type affine group
+scheme `Spec H` over a finite field `F`, an algebraically closed extension `K / F`, and any
+positive integer `n ≠ 0`, the Lang map `g ↦ g⁻¹ * F^n(g)` of the `|F|^n`-Frobenius is surjective
+on `K`-points. -/
+theorem surjective_inv_mul_frobeniusPoints {H : Type v} [CommRing H] [_root_.HopfAlgebra F H]
+    [Algebra.FiniteType F H] {n : ℕ} (hn : n ≠ 0)
+    (hconn : geometricallyConnectedCommHopfAlgProperty F (_root_.CommHopfAlgCat.of F H)) :
+    Function.Surjective fun g : WithConv (H →ₐ[F] K) =>
+      g⁻¹ * FiniteField.frobeniusPoints F n g := by
+  have : ConnectedSpace (PrimeSpectrum (K ⊗[F] H)) :=
+    (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace_baseChange F K
+      (_root_.CommHopfAlgCat.of F H)).mp hconn
+  have hsurj := surjective_inv_mul_mapDomain
+    ((FiniteField.geometricFrobeniusBialgHom F K H) ^ n)
+    (FiniteField.derivationComp_geometricFrobeniusBialgHom_pow_eq_zero F K H hn)
+  let e := (AlgHom.baseChangePointsMulEquiv (k := F) (K := K) (A := H) (R := K)).symm
+  exact e.toMonoidHom.surjective_inv_mul_of_semiconj e.surjective
+    (fun g' => DFunLike.congr_fun
+      (FiniteField.baseChangePointsMulEquiv_symm_comp_mapDomain_geometricFrobeniusBialgHom_pow
+        (K := F) (k := K) (H := H) (R := K) n) g') hsurj
+
+/-- **Lang's theorem** (bundled first-iterate form): for a geometrically connected finite-type
+group over a finite field `F`, an algebraically closed extension `K / F`, and the `|F|`-power
+Frobenius `σ : K →ₐ[F] K`, the Lang map `g ↦ g⁻¹ * σ(g)` is surjective on `(Spec H)(K)`. -/
+theorem lang_surjective (H : FiniteTypeCommHopfAlgCat.{u, v} F)
+    (hconn : geometricallyConnectedCommHopfAlgProperty F H.obj)
+    (σ : K →ₐ[F] K) (hσ : ∀ z, σ z = z ^ Fintype.card F) :
+    Function.Surjective fun g : WithConv (H →ₐ[F] K) =>
+      g⁻¹ * toConv (σ.comp g.ofConv) := by
+  have hF : ∀ g : WithConv (H →ₐ[F] K),
+      toConv (σ.comp g.ofConv) = FiniteField.frobeniusPoints F 1 g :=
+    FiniteField.toConv_comp_eq_frobeniusPoints σ (fun z => by rw [pow_one, hσ z])
+  simpa only [hF] using
+    surjective_inv_mul_frobeniusPoints (F := F) (K := K) (H := H) one_ne_zero hconn
+
+end FiniteField
+
+/-! ### Galois cohomology vanishing and rational-point lifting -/
+
+section GaloisCohomology
+
+/-- Descent step for Galois `H¹` over a finite field: if a crossed cocycle on `Gal(L / F)`
+becomes a coboundary `bK⁻¹ * F(bK)` for the `|F|`-Frobenius after extending scalars along
+`ι : L →ₐ[F] K` into a domain `K`, then `bK` descends to `L` and trivializes the cocycle on all
+of `Gal(L / F)`. -/
+private theorem exists_eq_inv_mul_mapValue_of_frobenius_coboundary
+    {F : Type u} [Field F] [Fintype F]
+    {L : Type w} [Field L] [Finite L] [Algebra F L]
+    {H : Type v} [CommRing H] [_root_.HopfAlgebra F H]
+    {K : Type*} [CommRing K] [IsDomain K] [Algebra F K]
+    (c : TauCeti.CrossedCocycle (AlgEquiv.mapValueMulAut (R := F) (H := H) (A := L)))
+    (ι : L →ₐ[F] K) {bK : WithConv (H →ₐ[F] K)}
+    (hbK : bK⁻¹ * FiniteField.frobeniusPoints F 1 bK =
+      AlgHom.mapValue ι (c (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic F L))) :
+    ∃ b : WithConv (H →ₐ[F] L), ∀ γ, c γ = b⁻¹ * AlgHom.mapValue γ.toAlgHom b := by
+  let φ : L ≃ₐ[F] L := _root_.FiniteField.frobeniusAlgEquivOfAlgebraic F L
+  have hιφ (k : ℕ) (x : WithConv (H →ₐ[F] L)) :
+      AlgHom.mapValue ι (AlgHom.mapValue (φ ^ k).toAlgHom x) =
+        FiniteField.frobeniusPoints F k (AlgHom.mapValue ι x) := by
+    rw [FiniteField.mapValue_frobeniusAlgEquivOfAlgebraic_pow, ← MonoidHom.comp_apply,
+      FiniteField.mapValue_comp_frobeniusPoints, MonoidHom.comp_apply]
+  -- Propagate the coboundary relation from `φ` to all powers `φ ^ k`.
+  have hiter (k : ℕ) :
+      bK⁻¹ * FiniteField.frobeniusPoints F k bK = AlgHom.mapValue ι (c (φ ^ k)) := by
+    rw [← FiniteField.iterate_frobeniusPoints_one F k]
+    exact c.inv_mul_iterate_eq_map_apply_pow φ
+      (AlgHom.mapValue (H := H) ι) (FiniteField.frobeniusPoints F 1)
+      (fun m => by simpa only [pow_one, AlgEquiv.mapValueMulAut_apply] using hιφ 1 m)
+      hbK k
+  -- Since `φ ^ [L : F] = 1` and `c 1 = 1`, `bK` is fixed by `F^[L : F]`, hence descends to `L`.
+  have hfix : FiniteField.frobeniusPoints F (Module.finrank F L) bK = bK := by
+    have hpow1 : φ ^ Module.finrank F L = 1 := by
+      rw [← _root_.FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic F L, pow_orderOf_eq_one]
+    have h := hiter (Module.finrank F L)
+    rw [hpow1, c.apply_one, map_one] at h
+    exact (inv_mul_eq_one.mp h).symm
+  obtain ⟨b, hb⟩ : bK ∈ (AlgHom.mapValue (H := H) ι).range := by
+    rw [FiniteField.range_mapValue_eq_fixedSubgroup_frobeniusPoints]
+    exact mem_fixedSubgroup.mpr hfix
+  -- Because `φ` generates `Gal(L / F)` and `mapValue ι` is injective, `b` trivializes `c`.
+  refine ⟨b, fun γ => ?_⟩
+  obtain ⟨n, rfl⟩ := (_root_.FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow F L).2 γ
+  apply AlgHom.mapValue_injective ι.toRingHom.injective
+  rw [map_mul, map_inv, hιφ n.val, hb]
+  exact (hiter n.val).symm
+
+/-- **Triviality of non-abelian Galois `H¹` for finite fields** (`H¹(Gal(L / F), G(L)) = 1`,
+Lang's theorem): for a geometrically connected finite-type affine group scheme `Spec H` over a
+finite field `F` and a finite extension `L / F` (expressed by `[Finite L]`), every crossed
+cocycle `c : TauCeti.CrossedCocycle (AlgEquiv.mapValueMulAut (R := F) (H := H) (A := L))` is a
+gauge translate of `1`. -/
+theorem exists_smul_one_eq
+    {F : Type u} [Field F]
+    {L : Type w} [Field L] [Finite L] [Algebra F L]
+    {H : Type v} [CommRing H] [_root_.HopfAlgebra F H] [Algebra.FiniteType F H]
+    (hconn : geometricallyConnectedCommHopfAlgProperty F (_root_.CommHopfAlgCat.of F H))
+    (c : TauCeti.CrossedCocycle (AlgEquiv.mapValueMulAut (R := F) (H := H) (A := L))) :
+    ∃ b : WithConv (H →ₐ[F] L),
+      b • (1 : TauCeti.CrossedCocycle _) = c := by
+  have : Finite F := Finite.of_injective _ (algebraMap F L).injective
+  have : Fintype F := Fintype.ofFinite F
+  let K := AlgebraicClosure L
+  let ι : L →ₐ[F] K := IsScalarTower.toAlgHom F L K
+  obtain ⟨bK, hbK⟩ :=
+    surjective_inv_mul_frobeniusPoints (F := F) (K := K) (H := H) one_ne_zero hconn
+      (AlgHom.mapValue ι (c (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic F L)))
+  dsimp only at hbK
+  obtain ⟨b, hb⟩ := exists_eq_inv_mul_mapValue_of_frobenius_coboundary c ι hbK
+  refine ⟨b⁻¹, TauCeti.CrossedCocycle.ext fun γ => ?_⟩
+  rw [TauCeti.CrossedCocycle.smul_apply, TauCeti.CrossedCocycle.one_apply, mul_one,
+    AlgEquiv.mapValueMulAut_apply, map_inv, inv_inv, hb]
+
+end GaloisCohomology
+
+section RationalPoints
+
+variable {F : Type u} [Field F] [Finite F]
+variable {K : Type w} [Field K] [Algebra F K] [IsAlgClosed K]
+
+/-- **Surjectivity on rational points for exact sequences with connected kernel** (a consequence
+of Lang's theorem / `H¹(F, H₃) = 1`): if `Spec H₃ → Spec H₂ → Spec H₁` is exact at `Spec H₂` and
+surjective at `Spec H₁` on `K`-points over an algebraically closed extension `K / F`, and
+`Spec H₃` is geometrically connected of finite type over `F`, then `Spec H₂(F) → Spec H₁(F)` is
+surjective. -/
+theorem mapDomain_surjective_of_surjective_of_range_eq_ker
+    {H₁ H₂ H₃ : Type*} [Semiring H₁] [Semiring H₂] [CommRing H₃]
+    [_root_.HopfAlgebra F H₁] [_root_.HopfAlgebra F H₂] [_root_.HopfAlgebra F H₃]
+    [Algebra.FiniteType F H₃]
+    (hconn : geometricallyConnectedCommHopfAlgProperty F (_root_.CommHopfAlgCat.of F H₃))
+    (φ : H₁ →ₐc[F] H₂) (ψ : H₂ →ₐc[F] H₃)
+    (hsurj : Function.Surjective (BialgHom.mapDomain (A := K) φ))
+    (hker : (BialgHom.mapDomain (A := K) ψ).range = (BialgHom.mapDomain (A := K) φ).ker) :
+    Function.Surjective (BialgHom.mapDomain (A := F) φ) := by
+  have : Fintype F := Fintype.ofFinite F
+  intro y
+  let e₁ := FiniteField.rationalPointsMulEquiv F H₁ K
+  let e₂ := FiniteField.rationalPointsMulEquiv F H₂ K
+  have hyK : FiniteField.frobeniusPoints F 1 (e₁ y : WithConv (H₁ →ₐ[F] K)) =
+      (e₁ y : WithConv (H₁ →ₐ[F] K)) := mem_fixedSubgroup.mp (e₁ y).property
+  obtain ⟨xK, hxK_fix, hxK_map⟩ :=
+    MonoidHom.exists_fixed_lift_of_surjective_commutatorMap
+      (BialgHom.mapDomain (A := K) φ) (BialgHom.mapDomain (A := K) ψ)
+      (MonoidHom.mulExact_iff.mpr hker.symm)
+      (FiniteField.frobeniusPoints F 1) (FiniteField.frobeniusPoints F 1)
+      (FiniteField.frobeniusPoints F 1)
+      (fun g => DFunLike.congr_fun (FiniteField.mapDomain_comp_frobeniusPoints φ 1) g)
+      (fun t => (DFunLike.congr_fun (FiniteField.mapDomain_comp_frobeniusPoints ψ 1) t).symm)
+      ((MonoidHom.surjective_inv_mul_iff_surjective_commutatorMap _).mp
+        (surjective_inv_mul_frobeniusPoints (K := K) one_ne_zero hconn))
+      (hsurj (e₁ y)) hyK
+  refine ⟨e₂.symm ⟨xK, mem_fixedSubgroup.mpr hxK_fix⟩, e₁.injective (Subtype.ext ?_)⟩
+  rw [FiniteField.coe_rationalPointsMulEquiv_mapDomain, e₂.apply_symm_apply]
+  exact hxK_map
+
+end RationalPoints
+
+end TauCeti.Lang

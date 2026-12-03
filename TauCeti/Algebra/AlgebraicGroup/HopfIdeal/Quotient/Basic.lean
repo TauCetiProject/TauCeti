@@ -774,8 +774,9 @@ It is the unique morphism out of `H ⧸ I` whose composite with `H ⟶ H ⧸ I` 
 `f ≫ (K ⟶ K ⧸ J)`. -/
 noncomputable def quotientMap (I : HopfIdeal R H) (J : HopfIdeal R K) (f : H ⟶ K)
     (h : I.map f.hom ≤ J) : quotient H I ⟶ quotient K J :=
-  liftQuotient I (f ≫ mkQuotient K J) fun _ ha ↦
-    (mkQuotient_eq_zero_iff K J _).mpr (HopfIdeal.map_le_iff.mp h ha)
+  _root_.CommHopfAlgCat.ofHom
+    (Bialgebra.Quotient.quotientMap I.toIdeal J.toIdeal f.hom fun _ hx ↦
+      HopfIdeal.mem_toIdeal.mpr (HopfIdeal.map_le_iff.mp h (HopfIdeal.mem_toIdeal.mp hx)))
 
 /-- The induced quotient morphism sends the class of `a` modulo `I` to the class of `f a`
 modulo `J`. -/
@@ -784,14 +785,15 @@ lemma quotientMap_mk (I : HopfIdeal R H) (J : HopfIdeal R K) (f : H ⟶ K)
     (h : I.map f.hom ≤ J) (a : H) :
     (quotientMap I J f h).hom (Ideal.Quotient.mk I.toIdeal a) =
       Ideal.Quotient.mk J.toIdeal (f.hom a) :=
-  Bialgebra.Quotient.liftBialgHom_mk _ _ _ a
+  Bialgebra.Quotient.quotientMap_mk I.toIdeal J.toIdeal f.hom _ a
 
 /-- The induced quotient morphism commutes with the quotient morphisms. -/
 @[reassoc (attr := simp)]
 lemma mkQuotient_comp_quotientMap (I : HopfIdeal R H) (J : HopfIdeal R K) (f : H ⟶ K)
     (h : I.map f.hom ≤ J) :
-    mkQuotient H I ≫ quotientMap I J f h = f ≫ mkQuotient K J :=
-  mkQuotient_comp_liftQuotient _ _ _
+    mkQuotient H I ≫ quotientMap I J f h = f ≫ mkQuotient K J := by
+  ext : 1
+  exact Bialgebra.Quotient.quotientMap_comp_mkBialgHom I.toIdeal J.toIdeal f.hom _
 
 /-- Along the identity morphism, the induced quotient morphism is the quotient-to-quotient
 morphism of the inclusion `I ≤ J`. -/

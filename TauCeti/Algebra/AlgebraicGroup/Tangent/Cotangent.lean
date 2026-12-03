@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.Ideal.Cotangent
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
@@ -35,11 +36,17 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
   space and counit-valued derivations.
 * `Derivation.tangentScalarExtensionEquiv`: scalar extension of the
   cotangent dual when the cotangent space is finite projective.
+* `TauCeti.Bialgebra.mapCotangent_cotangentMap`: evaluation of `Ideal.mapCotangent` for any
+  counit-preserving algebra homomorphism on the first-order displacement.
 * `TauCeti.Bialgebra.cotangentSpaceMap` and `Derivation.dualCotangentMap`: a bialgebra morphism
   `φ : A →ₐc[R] A'` maps cotangent spaces covariantly, hence their duals contravariantly; the
   dual map is the differential of `Spec A' → Spec A` and agrees with precomposition of
   derivations (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
-  `Derivation.cotangentLinearEquiv_dualCotangentMap`).
+  `Derivation.cotangentLinearEquiv_dualCotangentMap`), and vanishes when `TauCeti.derivationComp`
+  does (`TauCeti.Bialgebra.cotangentSpaceMap_eq_zero_of_derivationComp_eq_zero`).
+* `AlgHom.augmentationIdeal_le_comap_of_counitAlgHom_comp` and
+  `AlgHom.quotient_mk_augmentationIdeal_comp_of_counitAlgHom_comp`: counit-preserving algebra
+  morphisms preserve the augmentation ideal and induce the identity modulo it.
 * `Derivation.dualCotangentEquiv`: the differential of a bialgebra equivalence.
 
 ## References
@@ -147,9 +154,48 @@ theorem _root_.BialgHom.comap_augmentationIdeal {k H K : Type*} [CommRing k] [Co
   exact ⟨fun hx ↦ (CoalgHomClass.counit_comp_apply f x).symm.trans hx,
     fun hx ↦ (CoalgHomClass.counit_comp_apply f x).trans hx⟩
 
+/-- An algebra homomorphism intertwining the counits maps the source augmentation ideal into the
+target augmentation ideal. -/
+theorem _root_.AlgHom.augmentationIdeal_le_comap_of_counitAlgHom_comp
+    {k H K : Type*} [CommRing k] [CommRing H] [CommRing K] [Bialgebra k H] [Bialgebra k K]
+    (f : H →ₐ[k] K)
+    (hf : (_root_.Bialgebra.counitAlgHom k K).comp f = _root_.Bialgebra.counitAlgHom k H) :
+    TauCeti.Bialgebra.AugmentationIdeal k H ≤
+      (TauCeti.Bialgebra.AugmentationIdeal k K).comap f := by
+  intro x hx
+  simp only [Ideal.mem_comap, TauCeti.Bialgebra.AugmentationIdeal, RingHom.mem_ker,
+    AlgHom.coe_toRingHom] at hx ⊢
+  rw [← AlgHom.comp_apply, hf]
+  exact hx
+
+/-- An algebra endomorphism preserving the counit induces the identity on the quotient by the
+augmentation ideal. -/
+theorem _root_.AlgHom.quotient_mk_augmentationIdeal_comp_of_counitAlgHom_comp
+    {k H : Type*} [CommRing k] [CommRing H] [Bialgebra k H] (f : H →ₐ[k] H)
+    (hf : (_root_.Bialgebra.counitAlgHom k H).comp f = _root_.Bialgebra.counitAlgHom k H) :
+    Ideal.Quotient.mk (TauCeti.Bialgebra.AugmentationIdeal k H) ∘ f =
+      Ideal.Quotient.mk (TauCeti.Bialgebra.AugmentationIdeal k H) := by
+  ext x
+  simp only [Function.comp_apply, Ideal.Quotient.eq, TauCeti.Bialgebra.AugmentationIdeal,
+    RingHom.mem_ker, AlgHom.coe_toRingHom, map_sub]
+  rw [← AlgHom.comp_apply, hf, sub_self]
+
 section Map
 
 variable {R A} {A' : Type*} [CommRing A'] [Bialgebra R A']
+
+/-- An algebra homomorphism preserving the counit induces a map on augmentation cotangent
+spaces sending the first-order displacement of `a` to that of `g a`. -/
+lemma mapCotangent_cotangentMap (g : A →ₐ[R] A')
+    (hgI : AugmentationIdeal R A ≤ (AugmentationIdeal R A').comap g)
+    (hg : ∀ a, counit (R := R) (g a) = counit (R := R) a) (a : A) :
+    Ideal.mapCotangent (AugmentationIdeal R A) (AugmentationIdeal R A') g hgI
+        (cotangentMap R A a) =
+      cotangentMap R A' (g a) := by
+  rw [cotangentMap_apply, cotangentMap_apply, Ideal.mapCotangent_toCotangent]
+  congr 1
+  ext
+  simp [hg, AlgHomClass.commutes]
 
 /-- The cotangent map of a bialgebra morphism: `φ : A →ₐc[R] A'` sends the augmentation ideal of
 `A` into that of `A'`, hence the cotangent space of `A` to that of `A'`. -/
@@ -164,11 +210,8 @@ noncomputable def cotangentSpaceMap (φ : A →ₐc[R] A') :
 /-- The cotangent map sends the displacement of `a` from the identity to that of `φ a`. -/
 @[simp]
 lemma cotangentSpaceMap_cotangentMap (φ : A →ₐc[R] A') (a : A) :
-    cotangentSpaceMap φ (cotangentMap R A a) = cotangentMap R A' (φ a) := by
-  rw [cotangentMap_apply, cotangentMap_apply, cotangentSpaceMap, Ideal.mapCotangent_toCotangent]
-  congr 1
-  ext
-  simp [CoalgHomClass.counit_comp_apply, AlgHomClass.commutes]
+    cotangentSpaceMap φ (cotangentMap R A a) = cotangentMap R A' (φ a) :=
+  mapCotangent_cotangentMap (φ : A →ₐ[R] A') _ (CoalgHomClass.counit_comp_apply φ) a
 
 end Map
 
@@ -342,6 +385,7 @@ lemma cotangentLinearEquiv_comp_cotangentSpaceMap [Ring B] [Algebra R B] (φ : A
     LinearMap.comp_apply, Bialgebra.cotangentSpaceMap_cotangentMap]
   -- Both sides are the same value of `B`, read in the two counit coefficient synonyms.
   rfl
+
 
 /-- The differential on cotangent duals is precomposition of derivations along `φ`. -/
 @[simp]
@@ -594,3 +638,28 @@ theorem algEquivSelf_cotangentLinearEquiv_rTensor_sndHom
 end ScalarExtension
 
 end Derivation
+
+namespace TauCeti.Bialgebra
+
+open Derivation
+
+section Field
+
+/-- A bialgebra morphism whose differential on `R`-valued derivations vanishes induces the zero
+map on the cotangent space at the identity. -/
+lemma cotangentSpaceMap_eq_zero_of_derivationComp_eq_zero {R : Type*} [Field R]
+    {A A' : Type*} [CommRing A] [CommRing A'] [Bialgebra R A] [Bialgebra R A']
+    (φ : A →ₐc[R] A') (hφ : TauCeti.derivationComp (B := R) φ = 0) :
+    cotangentSpaceMap φ = 0 := by
+  ext c
+  obtain ⟨a, rfl⟩ := cotangentMap_surjective R A c
+  rw [cotangentSpaceMap_cotangentMap, LinearMap.zero_apply,
+    ← Module.forall_dual_apply_eq_zero_iff R]
+  intro f
+  rw [← algEquivSelf_cotangentLinearEquiv_apply, ← BialgHom.coe_toAlgHom,
+    ← algEquivSelf_derivationComp_apply, hφ, LinearMap.zero_apply, zero_apply, map_zero]
+
+end Field
+
+end TauCeti.Bialgebra
+

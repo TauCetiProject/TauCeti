@@ -23,6 +23,10 @@ the point factors uniquely through the quotient algebra.
 
 ## Main declarations
 
+* `TauCeti.HopfIdeal.liftQuotientPoint`, `TauCeti.HopfIdeal.liftQuotientPoint_mk`, and
+  `TauCeti.HopfIdeal.mapDomain_mkBialgHom_liftQuotientPoint`: factor a semiring-valued point
+  through a Hopf-ideal quotient and recover the original point by precomposing with the quotient
+  map.
 * `CommHopfAlgCat.quotientPointsHom`: the group homomorphism from quotient points to
   ambient points.
 * `CommHopfAlgCat.liftQuotientPoint`: factor an ambient point through `H ⧸ I` when it
@@ -60,6 +64,44 @@ open scoped commutatorElement
 namespace TauCeti
 
 universe u v v' w
+
+namespace HopfIdeal
+
+variable {R : Type u} [CommRing R]
+
+/-- An ambient `A`-point of `H` factors through `H ⧸ I.toIdeal` when it vanishes on the Hopf
+ideal `I`. -/
+noncomputable def liftQuotientPoint {H : Type v} [CommRing H] [_root_.HopfAlgebra R H]
+    (I : HopfIdeal R H) {A : Type w} [CommSemiring A] [Algebra R A]
+    (g : WithConv (H →ₐ[R] A)) (hg : ∀ h : H, h ∈ I → g.ofConv h = 0) :
+    WithConv ((H ⧸ I.toIdeal) →ₐ[R] A) :=
+  toConv (Ideal.Quotient.liftₐ I.toIdeal g.ofConv fun h hh ↦
+    hg h ((mem_toIdeal (I := I)).mp hh))
+
+/-- The quotient point built from a point killing `I` evaluates on a quotient class by choosing any
+representative. -/
+@[simp]
+lemma liftQuotientPoint_mk {H : Type v} [CommRing H] [_root_.HopfAlgebra R H]
+    (I : HopfIdeal R H) {A : Type w} [CommSemiring A] [Algebra R A]
+    (g : WithConv (H →ₐ[R] A)) (hg : ∀ h : H, h ∈ I → g.ofConv h = 0) (h : H) :
+    ((liftQuotientPoint I g hg).ofConv) (Ideal.Quotient.mk I.toIdeal h) = g.ofConv h :=
+  AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp I.toIdeal g.ofConv
+    fun h hh ↦ hg h ((mem_toIdeal (I := I)).mp hh)) h
+
+/-- Factoring a point that kills `I` through the quotient and precomposing with the quotient
+bialgebra morphism recovers the original point. -/
+-- Not `@[simp]`: the LHS simplifies via `BialgHom.mapDomain_apply` and `mkBialgHom_toAlgHom`.
+lemma mapDomain_mkBialgHom_liftQuotientPoint {H : Type v} [CommRing H] [_root_.HopfAlgebra R H]
+    (I : HopfIdeal R H) {A : Type w} [CommSemiring A] [Algebra R A]
+    (g : WithConv (H →ₐ[R] A)) (hg : ∀ h : H, h ∈ I → g.ofConv h = 0) :
+    BialgHom.mapDomain (A := A) (Bialgebra.Quotient.mkBialgHom I.toIdeal)
+        (liftQuotientPoint I g hg) = g := by
+  apply WithConv.ofConv_injective
+  rw [BialgHom.mapDomain_apply, ofConv_toConv, Bialgebra.Quotient.mkBialgHom_toAlgHom]
+  exact Ideal.Quotient.liftₐ_comp I.toIdeal g.ofConv
+    fun h hh ↦ hg h ((mem_toIdeal (I := I)).mp hh)
+
+end HopfIdeal
 
 namespace CommHopfAlgCat
 
@@ -125,9 +167,7 @@ noncomputable def liftQuotientPoint (H : _root_.CommHopfAlgCat.{v} R)
     (g : HopfAlgebra.points (R := R) (H := H) A)
     (hg : ∀ h : H, h ∈ I → g.ofConv h = 0) :
     HopfAlgebra.points (R := R) (H := quotient H I) A :=
-  toConv (Ideal.Quotient.liftₐ I.toIdeal g.ofConv (by
-    intro h hh
-    exact hg h ((HopfIdeal.mem_toIdeal (I := I)).mp hh)))
+  HopfIdeal.liftQuotientPoint I g hg
 
 /-- The quotient point built from a point killing `I` evaluates on a quotient class by
 choosing any representative. -/
@@ -138,8 +178,7 @@ lemma liftQuotientPoint_mk (H : _root_.CommHopfAlgCat.{v} R)
     (hg : ∀ h : H, h ∈ I → g.ofConv h = 0) (h : H) :
     ((liftQuotientPoint H I A g hg).ofConv) (Ideal.Quotient.mk I.toIdeal h) =
       g.ofConv h :=
-  AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp I.toIdeal g.ofConv
-    fun h hh ↦ hg h ((HopfIdeal.mem_toIdeal (I := I)).mp hh)) h
+  HopfIdeal.liftQuotientPoint_mk I g hg h
 
 /-- Factoring a point that kills `I` through the quotient and then including it back in the
 ambient point group recovers the original point. -/
@@ -148,11 +187,8 @@ lemma quotientPointsHom_liftQuotientPoint (H : _root_.CommHopfAlgCat.{v} R)
     (I : HopfIdeal R H) (A : CommAlgCat.{w} R)
     (g : HopfAlgebra.points (R := R) (H := H) A)
     (hg : ∀ h : H, h ∈ I → g.ofConv h = 0) :
-    quotientPointsHom H I A (liftQuotientPoint H I A g hg) = g := by
-  apply WithConv.ofConv_injective
-  apply AlgHom.ext
-  intro h
-  rw [quotientPointsHom_apply_apply, Ideal.Quotient.mkₐ_eq_mk, liftQuotientPoint_mk]
+    quotientPointsHom H I A (liftQuotientPoint H I A g hg) = g :=
+  HopfIdeal.mapDomain_mkBialgHom_liftQuotientPoint I g hg
 
 /-- Evaluating the commutator of two lifted quotient points on a quotient class gives
 the commutator of the original ambient points on its representative. -/

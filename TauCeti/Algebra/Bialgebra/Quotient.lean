@@ -25,8 +25,11 @@ of a `TauCeti.HopfIdeal`, use `Bialgebra.Quotient.liftBialgHom I.toIdeal` direct
 
 * `Bialgebra.Quotient.liftBialgHom`: the bialgebra morphism `H ⧸ J →ₐc[R] K` induced from a
   bialgebra morphism `f : H →ₐc[R] K` which kills the two-sided coideal `J`, together with its
-  computation lemmas (`liftBialgHom_mk`, `liftBialgHom_comp_mkBialgHom`) and its uniqueness
-  characterization (`liftBialgHom_unique`).
+  computation lemmas (`liftBialgHom_mk`, `liftBialgHom_comp_mkBialgHom`), its extensionality
+  principle (`bialgHom_ext`), and its uniqueness characterization (`liftBialgHom_unique`).
+* `Bialgebra.Quotient.quotientMap`: the bialgebra morphism `H ⧸ I →ₐc[R] K ⧸ J` induced by a
+  bialgebra morphism `f : H →ₐc[R] K` with `I ≤ J.comap (f : H →+* K)`, together with
+  `quotientMap_mk`, `quotientMap_comp_mkBialgHom`, `quotientMap_id`, and `quotientMap_comp`.
 
 ## References
 
@@ -60,6 +63,16 @@ theorem mkBialgHom_surjective : Function.Surjective (mkBialgHom (R := R) J) := b
 instance instRingHomSurjectiveMkBialgHom :
     RingHomSurjective (mkBialgHom (R := R) J : H →+* H ⧸ J) :=
   ⟨mkBialgHom_surjective (R := R) J⟩
+
+/-- Two bialgebra morphisms out of a bialgebra quotient are equal if they agree after
+precomposition with `mkBialgHom`. -/
+theorem bialgHom_ext {J : Ideal H} [J.IsTwoSided] [(J.restrictScalars R).IsCoideal]
+    ⦃f g : H ⧸ J →ₐc[R] K⦄
+    (h : f.comp (mkBialgHom (R := R) J) = g.comp (mkBialgHom (R := R) J)) : f = g := by
+  apply BialgHom.coe_toAlgHom_injective
+  apply Ideal.Quotient.algHom_ext R
+  simpa only [← mkBialgHom_toAlgHom (R := R) J, ← BialgHom.comp_toAlgHom] using
+    congrArg BialgHom.toAlgHom h
 
 /-- A bialgebra morphism out of `H` which kills a two-sided coideal `J` factors through the
 quotient bialgebra `H ⧸ J`. -/
@@ -102,9 +115,65 @@ theorem liftBialgHom_unique (f : H →ₐc[R] K)
     (hf : J ≤ RingHom.ker f.toAlgHom.toRingHom) (g : H ⧸ J →ₐc[R] K)
     (hg : g.comp (Bialgebra.Quotient.mkBialgHom J) = f) :
     g = liftBialgHom J f hf := by
-  ext q
-  obtain ⟨h, rfl⟩ := Ideal.Quotient.mkₐ_surjective R J q
-  simpa only [BialgHom.comp_apply, Bialgebra.Quotient.mkBialgHom_apply,
-    Ideal.Quotient.mkₐ_eq_mk, liftBialgHom_mk] using BialgHom.congr_fun hg h
+  apply bialgHom_ext
+  rw [hg, liftBialgHom_comp_mkBialgHom]
+
+section QuotientMap
+
+variable {R : Type*} [CommRing R]
+variable {H : Type*} [Ring H] [Bialgebra R H]
+variable {K : Type*} [Ring K] [Bialgebra R K]
+variable {L : Type*} [Ring L] [Bialgebra R L]
+
+/-- The bialgebra morphism `H ⧸ I →ₐc[R] K ⧸ J` induced by `f : H →ₐc[R] K` with
+`I ≤ J.comap (f : H →+* K)`. -/
+noncomputable def quotientMap (I : Ideal H) [I.IsTwoSided] [(I.restrictScalars R).IsCoideal]
+    (J : Ideal K) [J.IsTwoSided] [(J.restrictScalars R).IsCoideal]
+    (f : H →ₐc[R] K) (hf : I ≤ J.comap (f : H →+* K)) :
+    H ⧸ I →ₐc[R] K ⧸ J :=
+  liftBialgHom I ((mkBialgHom (R := R) J).comp f) fun _ hx =>
+    Ideal.Quotient.eq_zero_iff_mem.mpr (hf hx)
+
+/-- The induced quotient morphism sends the class of `x` modulo `I` to the class of `f x`
+modulo `J`. -/
+@[simp]
+theorem quotientMap_mk (I : Ideal H) [I.IsTwoSided] [(I.restrictScalars R).IsCoideal]
+    (J : Ideal K) [J.IsTwoSided] [(J.restrictScalars R).IsCoideal]
+    (f : H →ₐc[R] K) (hf : I ≤ J.comap (f : H →+* K)) (x : H) :
+    quotientMap I J f hf (Ideal.Quotient.mk I x) = Ideal.Quotient.mk J (f x) :=
+  liftBialgHom_mk I _ _ x
+
+/-- The induced quotient morphism commutes with the quotient bialgebra morphisms. -/
+@[simp]
+theorem quotientMap_comp_mkBialgHom (I : Ideal H) [I.IsTwoSided] [(I.restrictScalars R).IsCoideal]
+    (J : Ideal K) [J.IsTwoSided] [(J.restrictScalars R).IsCoideal]
+    (f : H →ₐc[R] K) (hf : I ≤ J.comap (f : H →+* K)) :
+    (quotientMap I J f hf).comp (mkBialgHom (R := R) I) =
+      (mkBialgHom (R := R) J).comp f :=
+  liftBialgHom_comp_mkBialgHom I _ _
+
+/-- The induced quotient morphism of the identity bialgebra homomorphism is the identity. -/
+@[simp]
+theorem quotientMap_id (I : Ideal H) [I.IsTwoSided] [(I.restrictScalars R).IsCoideal]
+    (h : I ≤ I.comap ((BialgHom.id R H : H →ₐc[R] H) : H →+* H)) :
+    quotientMap I I (BialgHom.id R H) h = BialgHom.id R (H ⧸ I) := by
+  apply bialgHom_ext
+  rw [quotientMap_comp_mkBialgHom, BialgHom.comp_id, BialgHom.id_comp]
+
+/-- Induced quotient morphisms compose along composable bialgebra morphisms. -/
+@[simp]
+theorem quotientMap_comp (I : Ideal H) [I.IsTwoSided] [(I.restrictScalars R).IsCoideal]
+    (J : Ideal K) [J.IsTwoSided] [(J.restrictScalars R).IsCoideal]
+    (M : Ideal L) [M.IsTwoSided] [(M.restrictScalars R).IsCoideal]
+    (g : K →ₐc[R] L) (f : H →ₐc[R] K)
+    (hg : J ≤ M.comap (g : K →+* L)) (hf : I ≤ J.comap (f : H →+* K)) :
+    (quotientMap J M g hg).comp (quotientMap I J f hf) =
+      quotientMap I M (g.comp f) (fun _ hx => hg (hf hx)) := by
+  apply bialgHom_ext
+  rw [BialgHom.comp_assoc, quotientMap_comp_mkBialgHom, ← BialgHom.comp_assoc,
+    quotientMap_comp_mkBialgHom, BialgHom.comp_assoc]
+  exact (quotientMap_comp_mkBialgHom I M (g.comp f) _).symm
+
+end QuotientMap
 
 end Bialgebra.Quotient

@@ -57,7 +57,8 @@ the inverse.
   ring of an endomorphism `τ`, the points coming from the source of `φ` are those fixed by
   `mapValue τ`.
 * `AlgEquiv.mapValueMulEquiv`: an isomorphism of value algebras induces an isomorphism of
-  convolution monoids.
+  convolution monoids; `AlgEquiv.mapValueMulAut` packages automorphisms as a homomorphism into
+  `MulAut`.
 * `AlgHom.piValueMulEquiv`: points valued in a product of commutative algebras are families of
   points valued in the factors.
 * `AlgHom.mapValue_mapValue_ofId`: extending a base-valued point to `A` and then mapping it along
@@ -284,6 +285,27 @@ lemma _root_.AlgEquiv.mapValueMulEquiv_apply (e : A ≃ₐ[R] B) (f : WithConv (
 @[simp]
 lemma _root_.AlgEquiv.mapValueMulEquiv_symm_apply (e : A ≃ₐ[R] B) (f : WithConv (H →ₐ[R] B)) :
     e.mapValueMulEquiv.symm f = mapValue (e.symm : B →ₐ[R] A) f := (rfl)
+
+/-- An automorphism `e : A ≃ₐ[R] A` of the value algebra induces an automorphism of the
+convolution monoid `WithConv (H →ₐ[R] A)`, giving a monoid homomorphism
+`(A ≃ₐ[R] A) →* MulAut (WithConv (H →ₐ[R] A))`. -/
+noncomputable def _root_.AlgEquiv.mapValueMulAut :
+    (A ≃ₐ[R] A) →* MulAut (WithConv (H →ₐ[R] A)) where
+  toFun e := e.mapValueMulEquiv
+  map_one' := MulEquiv.ext fun x => by
+    have hone : ((1 : A ≃ₐ[R] A) : A →ₐ[R] A) = AlgHom.id R A := by ext; simp
+    rw [MulAut.one_apply, AlgEquiv.mapValueMulEquiv_apply, hone, mapValue_id, MonoidHom.id_apply]
+  map_mul' e₁ e₂ := MulEquiv.ext fun x => by
+    have hmul : ((e₁ * e₂ : A ≃ₐ[R] A) : A →ₐ[R] A) =
+        (e₁ : A →ₐ[R] A).comp (e₂ : A →ₐ[R] A) := by
+      ext; simp
+    rw [MulAut.mul_apply, AlgEquiv.mapValueMulEquiv_apply, AlgEquiv.mapValueMulEquiv_apply,
+      AlgEquiv.mapValueMulEquiv_apply, hmul, mapValue_comp, MonoidHom.comp_apply]
+
+/-- The automorphism `AlgEquiv.mapValueMulAut e` acts on points by post-composition with `e`. -/
+@[simp]
+lemma _root_.AlgEquiv.mapValueMulAut_apply (e : A ≃ₐ[R] A) (f : WithConv (H →ₐ[R] A)) :
+    AlgEquiv.mapValueMulAut e f = mapValue (e : A →ₐ[R] A) f := (rfl)
 
 end Bialgebra
 
