@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction
+public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 
 /-!
@@ -72,8 +73,7 @@ variable {S X : Scheme.{u}} (f : X ⟶ S)
 
 section Incidence
 
-variable (I J : X.IdealSheafData) [IsFinite (J.subschemeι ≫ f)] [Flat (J.subschemeι ≫ f)]
-  [LocallyOfFinitePresentation (J.subschemeι ≫ f)]
+variable (I J : X.IdealSheafData)
 
 /-- The ideal sheaf on `S` of the **incidence locus** of the closed subschemes `V(J) ⊆ X` and
 `V(I) ⊆ X`, where `V(J)` is finite locally free over `S` along `f : X ⟶ S`. A morphism `S' ⟶ S`
@@ -87,8 +87,12 @@ noncomputable def incidenceLocus : S.IdealSheafData :=
 /-- The incidence locus is the Weil restriction along `V(J) ⟶ S` of the inverse image of `V(I)` in
 `V(J)`. -/
 theorem incidenceLocus_eq_weilRestriction :
-    incidenceLocus f I J = (I.comap J.subschemeι).weilRestriction (J.subschemeι ≫ f) :=
+    incidenceLocus f I J =
+      (I.comap J.subschemeι).weilRestriction (J.subschemeι ≫ f) :=
   (rfl)
+
+variable [IsFinite (J.subschemeι ≫ f)] [Flat (J.subschemeι ≫ f)]
+  [LocallyOfFinitePresentation (J.subschemeι ≫ f)]
 
 variable {f} in
 /-- **The universal property of the incidence locus.** For a pullback square with `g : X' ⟶ X`
@@ -98,7 +102,8 @@ over `t : S' ⟶ S`, the morphism `t` factors through the closed subscheme of
 theorem incidenceLocus_le_ker_iff_of_isPullback {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'}
     {t : S' ⟶ S} (H : IsPullback g f' f t) :
     incidenceLocus f I J ≤ t.ker ↔ I.comap g ≤ J.comap g := by
-  rw [incidenceLocus_eq_weilRestriction, weilRestriction_comap_le_ker_iff I J.subschemeι
+  rw [incidenceLocus_eq_weilRestriction,
+    weilRestriction_comap_le_ker_iff (J.subschemeι ≫ f).projective_app I J.subschemeι
     (J.isPullback_subschemeMap_comap f H).flip (subschemeMap_subschemeι _ _ _ _).symm,
     ker_subschemeι]
 
@@ -166,9 +171,7 @@ end Incidence
 
 section Equality
 
-variable (I J : X.IdealSheafData) [IsFinite (I.subschemeι ≫ f)] [Flat (I.subschemeι ≫ f)]
-  [LocallyOfFinitePresentation (I.subschemeι ≫ f)] [IsFinite (J.subschemeι ≫ f)]
-  [Flat (J.subschemeι ≫ f)] [LocallyOfFinitePresentation (J.subschemeι ≫ f)]
+variable (I J : X.IdealSheafData)
 
 /-- The ideal sheaf on `S` of the **equality locus** of the closed subschemes `V(I)` and `V(J)` of
 `X`, both finite locally free over `S` along `f : X ⟶ S`. A morphism `S' ⟶ S` factors through
@@ -186,6 +189,10 @@ theorem equalityLocus_eq_sup : equalityLocus f I J = incidenceLocus f I J ⊔ in
 /-- The equality locus is symmetric. -/
 theorem equalityLocus_comm : equalityLocus f I J = equalityLocus f J I := by
   rw [equalityLocus_eq_sup, equalityLocus_eq_sup, sup_comm]
+
+variable [IsFinite (I.subschemeι ≫ f)] [Flat (I.subschemeι ≫ f)]
+  [LocallyOfFinitePresentation (I.subschemeι ≫ f)] [IsFinite (J.subschemeι ≫ f)]
+  [Flat (J.subschemeι ≫ f)] [LocallyOfFinitePresentation (J.subschemeι ≫ f)]
 
 variable {f} in
 /-- **The universal property of the equality locus.** For a pullback square with `g : X' ⟶ X`
