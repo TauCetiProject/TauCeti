@@ -198,7 +198,7 @@ theorem mem_complexNeighborhood_iff {U : Opens ℝ} {z : ℂ} :
 /-- The complex neighborhood of an intersection is the intersection of the complex
 neighborhoods. -/
 @[simp]
-theorem _root_.TopologicalSpace.Opens.complexNeighborhood_inf (U V : Opens ℝ) :
+theorem complexNeighborhood_inf {U V : Opens ℝ} :
     complexNeighborhood (U ⊓ V) = complexNeighborhood U ⊓ complexNeighborhood V := by
   refine SetLike.ext fun z => ?_
   simp only [Opens.mem_inf, mem_complexNeighborhood_iff, or_and_left]
@@ -402,8 +402,7 @@ theorem oneDimBoundaryPresheaf_isSeparated :
   obtain ⟨W, f, hf, hxW⟩ := hS x hx
   exact Opens.mem_iSup.mpr ⟨⟨⟨W, f⟩, hf⟩, hxW⟩
 
-/-- Compatible classes in the boundary quotients over the opens `U i` have a common
-representative class over their union. -/
+/-- Compatible boundary quotient classes glue to a class on the union of the opens `U i`. -/
 theorem exists_oneDimBoundaryRestrict_eq {ι : Type*} {U : ι → Opens ℝ}
     (q : ∀ i, OneDimBoundaryQuotient (U i))
     (h : ∀ i j, oneDimBoundaryRestrict (inf_le_left : U i ⊓ U j ≤ U i) (q i) =
@@ -411,34 +410,32 @@ theorem exists_oneDimBoundaryRestrict_eq {ι : Type*} {U : ι → Opens ℝ}
     ∃ s : OneDimBoundaryQuotient (⨆ i, U i),
       ∀ i, oneDimBoundaryRestrict (le_iSup U i) s = q i := by
   classical
-  by_cases hι : Nonempty ι
-  · obtain ⟨i₀⟩ := hι
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
+  · exact ⟨0, isEmptyElim⟩
+  · -- Choose representatives and extend their differences across the overlaps.
     choose f hf using fun i => Submodule.Quotient.mk_surjective (throughReal (U i)) (q i)
     let W := fun i => complexNeighborhood (U i)
-    have hW (i j) : complexNeighborhood (U i ⊓ U j) = W i ⊓ W j := by
-      simp only [W, Opens.complexNeighborhood_inf]
     have hext (i j) : f i - f j ∈ throughReal (U i ⊓ U j) := by
-      apply (Submodule.Quotient.eq _).mp
-      simpa only [← hf i, ← hf j, oneDimBoundaryRestrict_mk] using h i j
+      simpa only [← hf i, ← hf j, oneDimBoundaryRestrict_mk, Submodule.Quotient.eq] using h i j
     choose c hc hc_eq using fun i j => mem_throughReal_iff.mp (hext i j)
-    have hc_diff (i j) : DifferentiableOn ℂ (c i j) (W i ⊓ W j : Opens ℂ) :=
-      hW i j ▸ (hc i j).1
+    have hc_diff (i j) : DifferentiableOn ℂ (c i j) (W i ⊓ W j : Opens ℂ) := by
+      simpa only [W, complexNeighborhood_inf] using (hc i j).1
     have hnon (i) : nonRealOpen ≤ W i := nonRealOpen_le_complexNeighborhood _
+    -- The cocycle sum telescopes off the real axis, hence vanishes on the triple overlap.
     have hcocycle (i j k) : ∀ z ∈ (W i : Set ℂ) ∩ W j ∩ W k,
         c i j z + c j k z + c k i z = 0 := by
-      let S : Set ℂ := W i ∩ W j ∩ W k
-      have hsum : ContinuousOn (fun z => c i j z + c j k z + c k i z) S :=
-        (((hc_diff i j).continuousOn.mono inter_subset_left).add
-          ((hc_diff j k).continuousOn.mono (inter_subset_inter inter_subset_right subset_rfl))).add
-          ((hc_diff k i).continuousOn.mono
-            (subset_inter inter_subset_right (inter_subset_left.trans inter_subset_left)))
+      let S : Opens ℂ := W i ⊓ W j ⊓ W k
+      have hsum : ContinuousOn (fun z => c i j z + c j k z + c k i z) S := by
+        refine (((hc_diff i j).continuousOn.mono ?_).add
+          ((hc_diff j k).continuousOn.mono ?_)).add ((hc_diff k i).continuousOn.mono ?_)
+        all_goals intro z hz; simp only [SetLike.mem_coe, S, Opens.mem_inf] at hz ⊢; tauto
       have hzero : EqOn (fun z => c i j z + c j k z + c k i z) (fun _ => 0) nonRealOpen := by
         intro z hz
         simp only [hc_eq i j hz, hc_eq j k hz, hc_eq k i hz, Submodule.coe_sub, Pi.sub_apply]
         ring
-      exact hzero.of_subset_closure hsum continuousOn_const
-        (fun z hz => ⟨⟨hnon i hz, hnon j hz⟩, hnon k hz⟩)
-        (by rw [dense_nonRealOpen.closure_eq]; exact subset_univ _)
+      have hS : nonRealOpen ≤ S := le_inf (le_inf (hnon i) (hnon j)) (hnon k)
+      exact fun z hz => eqOn_inf_of_eqOn_nonRealOpen hsum continuousOn_const hS hS hzero ⟨hz, hz⟩
+    -- Solve the Cousin problem and subtract the corrections to obtain the glued class.
     obtain ⟨b, hb, hb_eq⟩ :=
       TauCeti.exists_differentiableOn_sub_eq_of_cocycle (fun i => (W i).isOpen) hc_diff hcocycle
     let s : holomorphicSections nonRealOpen :=
@@ -447,21 +444,15 @@ theorem exists_oneDimBoundaryRestrict_eq {ι : Type*} {U : ι → Opens ℝ}
           ((f i₀).property.1.sub ((hb i₀).mono (hnon i₀)))⟩
     refine ⟨Submodule.Quotient.mk s, fun i => ?_⟩
     rw [oneDimBoundaryRestrict_mk, ← hf i, Submodule.Quotient.eq]
-    apply mem_throughReal_iff.mpr
-    refine ⟨(W i : Set ℂ).indicator (fun z => -b i z),
-      indicator_mem_holomorphicSections_of_differentiableOn (hb i).neg, ?_⟩
-    intro z hz
-    have hdiff : b i₀ z - b i z = (f i₀ : ℂ → ℂ) z - (f i : ℂ → ℂ) z := by
-      simpa only [Submodule.coe_sub, Pi.sub_apply] using
-        (hb_eq i₀ i z ⟨hnon i₀ hz, hnon i hz⟩).trans (hc_eq i₀ i hz)
+    refine mem_throughReal_iff.mpr ⟨(W i : Set ℂ).indicator (fun z => -b i z),
+      indicator_mem_holomorphicSections_of_differentiableOn (hb i).neg, fun z hz => ?_⟩
+    have hdiff := (hb_eq i₀ i z ⟨hnon i₀ hz, hnon i hz⟩).trans (hc_eq i₀ i hz)
     simp only [s, Submodule.coe_sub, Pi.sub_apply, indicator_of_mem hz,
-      indicator_of_mem (hnon i hz)]
+      indicator_of_mem (hnon i hz)] at hdiff ⊢
     linear_combination hdiff
-  · exact ⟨0, fun i => (hι ⟨i⟩).elim⟩
 
 /-- Every family of boundary quotient classes agreeing on pairwise overlaps glues uniquely over
-the union. Existence follows from the additive Cousin theorem
-`TauCeti.exists_differentiableOn_sub_eq_of_cocycle`, and separatedness gives uniqueness. -/
+the union. -/
 theorem oneDimBoundaryPresheaf_isSheaf :
     Presheaf.IsSheaf (Opens.grothendieckTopology (TopCat.of ℝ)) oneDimBoundaryPresheaf := by
   apply oneDimBoundaryPresheaf.isSheaf_iff_isSheafUniqueGluing.mpr
