@@ -27,9 +27,9 @@ continuous equivariant bundle maps can be chosen continuous and equivariant:
 Consequently a short exact sequence `0 → E₁ → E₂ → E₃ → 0` of continuous bundle maps, with `p`
 equivariant, splits equivariantly: `p` has a continuous equivariant right inverse `s`, and
 `(v, w) ↦ i v + s w` is a homeomorphism from the Whitney sum `E₁ ×ᵇ E₃` onto `E₂`, linear on
-fibres (`TauCeti.LinearBundleAction.exists_equivariant_bundleHomeomorph_prod_of_exact`). When `i`
-is equivariant as well, this homeomorphism carries the actions on the two summands to the action
-on `E₂`, because `i` and `s` both commute with the actions.
+fibres (`TauCeti.LinearBundleAction.exists_bundleHomeomorph_prod_of_exact_of_equivariant`).
+When `i` is equivariant as well, this homeomorphism carries the actions on the two summands to the
+action on `E₂`, because `i` and `s` both commute with the actions.
 
 The proof averages a continuous one-sided inverse, which exists over a normal paracompact base
 (`Continuous.exists_continuous_clm_bundle_rightInverse`), over the normalized Haar measure of `G`
@@ -44,7 +44,7 @@ also real normed spaces.
   equivariant right inverses of fibrewise surjective equivariant bundle maps.
 * `TauCeti.LinearBundleAction.exists_equivariant_continuous_clm_bundle_leftInverse`: continuous
   equivariant left inverses of fibrewise injective equivariant bundle maps.
-* `TauCeti.LinearBundleAction.exists_equivariant_bundleHomeomorph_prod_of_exact`: every short
+* `TauCeti.LinearBundleAction.exists_bundleHomeomorph_prod_of_exact_of_equivariant`: every short
   exact sequence of `G`-vector bundles of finite rank over a normal paracompact base splits
   equivariantly.
 
@@ -103,7 +103,7 @@ theorem exists_equivariant_continuous_clm_bundle_rightInverse [NormedSpace ℝ F
     .of_surjective_of_finiteDimensional (hsurj x)
   borelize G
   refine ⟨Φ₃.averageHom Φ₂ (haarProb G) s₀, Φ₃.continuous_averageHom Φ₂ _ hs₀, fun x ↦ ?_,
-    Φ₃.averageHom_apply_apply Φ₂ _ hs₀⟩
+    Φ₃.averageHom_equivariant Φ₂ _ hs₀⟩
   -- Averaging commutes with `p`, and the average of the identity is the identity.
   rw [Φ₃.comp_averageHom Φ₂ Φ₃ _ hs₀ hp hpΦ, funext hps₀,
     Φ₃.averageHom_of_forall Φ₃ _ fun _ _ _ ↦ rfl]
@@ -131,7 +131,7 @@ theorem exists_equivariant_continuous_clm_bundle_leftInverse [NormedSpace ℝ F�
     .of_injective_of_finiteDimensional (hinj x)
   borelize G
   refine ⟨Φ₂.averageHom Φ₁ (haarProb G) t₀, Φ₂.continuous_averageHom Φ₁ _ ht₀, fun x ↦ ?_,
-    Φ₂.averageHom_apply_apply Φ₁ _ ht₀⟩
+    Φ₂.averageHom_equivariant Φ₁ _ ht₀⟩
   -- Averaging commutes with `i`, and the average of the identity is the identity.
   rw [averageHom_comp Φ₁ Φ₂ Φ₁ _ ht₀ hi hiΦ, funext ht₀i,
     Φ₁.averageHom_of_forall Φ₁ _ fun _ _ _ ↦ rfl]
@@ -142,7 +142,7 @@ vector bundles `E₁`, `E₂`, `E₃` of finite rank over a normal paracompact s
 `p` equivariant. Then `p` has a continuous equivariant right inverse `s`, and
 `(v, w) ↦ i v + s w` is a homeomorphism from the Whitney sum `E₁ ×ᵇ E₃` onto `E₂`, linear on
 fibres. -/
-theorem exists_equivariant_bundleHomeomorph_prod_of_exact [NormedSpace ℝ F₂]
+theorem exists_bundleHomeomorph_prod_of_exact_of_equivariant [NormedSpace ℝ F₂]
     [∀ x, NormedSpace ℝ (E₂ x)] [∀ x, NormedSpace ℝ (E₃ x)]
     (Φ₂ : LinearBundleAction 𝕜 F₂ E₂ G) (Φ₃ : LinearBundleAction 𝕜 F₃ E₃ G)
     {i : ∀ x, E₁ x →L[𝕜] E₂ x} {p : ∀ x, E₂ x →L[𝕜] E₃ x}
