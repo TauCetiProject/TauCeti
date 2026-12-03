@@ -63,11 +63,9 @@ to `p'` gives a homotopy from conjugation of loops by `p` to conjugation by `p'`
 `s` conjugates by the path `H.eval s`. -/
 def conjLoop (H : Path.Homotopy p p') : p.conjLoop.Homotopy p'.conjLoop where
   toFun z := (H.eval z.1).conjLoop z.2
-  continuous_toFun := by
-    have hH : Continuous fun s : I => H.eval s := continuous_uncurry_iff.1 H.continuous
-    simp only [Path.conjLoop_apply]
-    exact Path.continuous_trans.comp ((continuous_symm.comp (hH.comp continuous_fst)).prodMk
-      (Path.continuous_trans.comp (continuous_snd.prodMk (hH.comp continuous_fst))))
+  continuous_toFun := continuous_uncurry_iff.1 <| conjLoop_continuous_family
+    (fun z : I × Ω X x => H.eval z.1) (H.continuous.comp (continuous_fst.fst.prodMk continuous_snd))
+    (fun z => z.2) (continuous_eval.comp (continuous_fst.snd.prodMk continuous_snd))
   map_zero_left ℓ := by simp
   map_one_left ℓ := by simp
 
@@ -87,19 +85,6 @@ theorem conjLoop_refl (p : Path x y) :
   ext ⟨s, ℓ⟩ t
   simp [h]
 
-/-- The contractions of the conjugated constant loops along a homotopy of paths form a continuous
-family of paths of loops. -/
-private theorem continuous_conjLoopContraction_eval (H : Path.Homotopy p p') :
-    Continuous fun z : I × I => (H.eval z.1).conjLoopContraction z.2 := by
-  have ht : Continuous ↿fun z : I × I =>
-      ((H.eval z.1).subpath z.2 1).cast rfl (H.eval z.1).target.symm :=
-    H.continuous.comp (continuous_fst.fst.prodMk (Set.Icc.continuous_convexComb_prod.comp
-      (continuous_fst.snd.prodMk (continuous_const.prodMk continuous_snd))))
-  have hc : Continuous ↿fun z : I × I => Path.refl ((H.eval z.1) z.2) :=
-    H.continuous.comp continuous_fst
-  simpa only [conjLoopContraction_apply] using continuous_uncurry_iff.1 <|
-    trans_continuous_family _ (symm_continuous_family _ ht) _ (trans_continuous_family _ hc _ ht)
-
 /-- **The contractions of homotopic conjugations.** For a homotopy `H` relative to the end points
 from `p` to `p'`, the trace at the constant loop of conjugation along `H` followed by the
 contraction `Path.conjLoopContraction p'` is the contraction `Path.conjLoopContraction p`, in the
@@ -114,7 +99,8 @@ theorem mk_evalAt_conjLoop_comp_mk_conjLoopContraction (H : Path.Homotopy p p') 
   let G : ContinuousMap.Homotopy p.conjLoopContraction.toContinuousMap
       p'.conjLoopContraction.toContinuousMap :=
     { toFun := fun z => (H.eval z.1).conjLoopContraction z.2
-      continuous_toFun := continuous_conjLoopContraction_eval H
+      continuous_toFun := continuous_uncurry_iff.1
+        (conjLoopContraction_continuous_family (fun s => H.eval s) H.continuous)
       map_zero_left := fun a => by rw [eval_zero, Path.coe_toContinuousMap]
       map_one_left := fun a => by rw [eval_one, Path.coe_toContinuousMap] }
   have hG := Homotopic.map_trans_evalAt G Path.id

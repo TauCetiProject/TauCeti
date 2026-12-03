@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
+public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 
 /-!
 # The join of simplicial sets
@@ -30,7 +31,8 @@ on standard simplices, and `SSet.join.homEquiv` identifies its maps from `X` wit
 
 ## Main definitions
 
-* `SSet.joinFiber p e`: the part of `X` over the vertex `e` of `Δ[1]` along `p : X ⟶ Δ[1]`.
+* `SSet.joinFiber p e`: the part of `X` over the vertex `e` of `Δ[n]` along `p : X ⟶ Δ[n]`. Join
+  data use the case `n = 1`.
 * `SSet.JoinData X K L`: the data of a map `X ⟶ K ⋆ L`, with its restriction
   `SSet.JoinData.precomp` along maps `Y ⟶ X`.
 * `SSet.join K L`: the join `K ⋆ L`, whose simplices are the join data on standard simplices
@@ -49,6 +51,9 @@ on standard simplices, and `SSet.join.homEquiv` identifies its maps from `X` wit
 ## Main results
 
 * `SSet.join.hom_ext_stdSimplex`: maps from a join to a standard simplex are determined by
+  their restrictions to the two factors.
+* `SSet.join.hom_ext_joinFiber`: maps to a join are equal when they agree on the parts over the two
+  vertices of `Δ[1]`; `SSet.join.hom_ext_of_comp_π`: maps of joins over `Δ[1]` are determined by
   their restrictions to the two factors.
 * `SSet.join.homEquiv`: maps `X ⟶ K ⋆ L` correspond to join data on `X`, naturally in `X`
   (`SSet.join.homEquiv_comp`); this is the representability `SSet.join.representableBy`.
@@ -94,21 +99,21 @@ namespace SSet
 
 variable {X Y Z K L K' L' K'' L'' : SSet.{u}}
 
-/-- The part of a simplicial set `X` lying over the vertex `e` of `Δ[1]` along `p : X ⟶ Δ[1]`:
+/-- The part of a simplicial set `X` lying over the vertex `e` of `Δ[n]` along `p : X ⟶ Δ[n]`:
 the subcomplex of the simplices all of whose vertices are sent to `e`. -/
 @[expose]
-def joinFiber (p : X ⟶ Δ[1]) (e : Fin 2) : X.Subcomplex :=
+def joinFiber {n : ℕ} (p : X ⟶ Δ[n]) (e : Fin (n + 1)) : X.Subcomplex :=
   (stdSimplex.face {e}).preimage p
 
 @[simp]
-lemma mem_joinFiber_iff (p : X ⟶ Δ[1]) (e : Fin 2) {d : ℕ} (x : X _⦋d⦌) :
+lemma mem_joinFiber_iff {n : ℕ} (p : X ⟶ Δ[n]) (e : Fin (n + 1)) {d : ℕ} (x : X _⦋d⦌) :
     x ∈ (joinFiber p e).obj _ ↔ ∀ j, p.app _ x j = e := by
   simp [joinFiber]
 
 /-- The whole of `X` lies over the vertex `e` along the constant map at `e`. -/
 @[simp]
-lemma joinFiber_const_self (e : Fin 2) :
-    joinFiber (const (stdSimplex.const 1 e _) : X ⟶ Δ[1]) e = ⊤ := by
+lemma joinFiber_const_self {m : ℕ} (e : Fin (m + 1)) :
+    joinFiber (const (stdSimplex.const m e _) : X ⟶ Δ[m]) e = ⊤ := by
   ext n x
   induction n using Opposite.rec with | op n
   induction n using SimplexCategory.rec with | _ n
@@ -117,8 +122,8 @@ lemma joinFiber_const_self (e : Fin 2) :
 
 /-- Nothing lies over the vertex `e'` along the constant map at a different vertex `e`. -/
 @[simp]
-lemma joinFiber_const_of_ne {e e' : Fin 2} (h : e ≠ e') :
-    joinFiber (const (stdSimplex.const 1 e _) : X ⟶ Δ[1]) e' = ⊥ := by
+lemma joinFiber_const_of_ne {m : ℕ} {e e' : Fin (m + 1)} (h : e ≠ e') :
+    joinFiber (const (stdSimplex.const m e _) : X ⟶ Δ[m]) e' = ⊥ := by
   ext n x
   induction n using Opposite.rec with | op n
   induction n using SimplexCategory.rec with | _ n
@@ -128,12 +133,40 @@ lemma joinFiber_const_of_ne {e e' : Fin 2} (h : e ≠ e') :
 
 /-- The part of `X` over the vertex `e` lies over `e`. -/
 @[reassoc (attr := simp)]
-lemma joinFiber_ι_comp (p : X ⟶ Δ[1]) (e : Fin 2) :
-    (joinFiber p e).ι ≫ p = const (stdSimplex.const 1 e _) := by
+lemma joinFiber_ι_comp {m : ℕ} (p : X ⟶ Δ[m]) (e : Fin (m + 1)) :
+    (joinFiber p e).ι ≫ p = const (stdSimplex.const m e _) := by
   ext n ⟨x, hx⟩
   induction n using Opposite.rec with | op n
   induction n using SimplexCategory.rec with | _ n
   exact stdSimplex.ext _ _ ((mem_joinFiber_iff p e x).1 hx)
+
+/-- A map `a : Y ⟶ X` lands in the part of `X` over the vertex `e` exactly when it lies over `e`. -/
+lemma range_le_joinFiber_iff {m : ℕ} (a : Y ⟶ X) (p : X ⟶ Δ[m]) (e : Fin (m + 1)) :
+    Subcomplex.range a ≤ joinFiber p e ↔ a ≫ p = const (stdSimplex.const m e _) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← Subcomplex.lift_ι a h, Category.assoc, joinFiber_ι_comp, comp_const]
+  · rw [← Subcomplex.preimage_eq_top_iff, joinFiber, ← Subcomplex.preimage_comp, h,
+      ← joinFiber, joinFiber_const_self]
+
+/-- Maps out of `X` that agree on the part over the vertex `e` agree after composition with any map
+to `X` lying over `e`. -/
+lemma comp_eq_comp_of_joinFiber {m : ℕ} {p : X ⟶ Δ[m]} {e : Fin (m + 1)} {f g : X ⟶ Z}
+    (h : (joinFiber p e).ι ≫ f = (joinFiber p e).ι ≫ g) (a : Y ⟶ X)
+    (ha : a ≫ p = const (stdSimplex.const m e _)) : a ≫ f = a ≫ g := by
+  rw [← Subcomplex.lift_ι a ((range_le_joinFiber_iff a p e).2 ha), Category.assoc, h,
+    Category.assoc]
+
+/-- Maps to a standard simplex are equal when they agree on the parts over all vertices of another
+standard simplex. -/
+lemma hom_ext_joinFiber_stdSimplex {m k : ℕ} (p : X ⟶ Δ[m]) {f g : X ⟶ Δ[k]}
+    (h : ∀ e, (joinFiber p e).ι ≫ f = (joinFiber p e).ι ≫ g) : f = g := by
+  refine stdSimplex.hom_ext fun y ↦ ?_
+  have hy : y ∈ (joinFiber p (p.app _ y 0)).obj _ := by
+    rw [mem_joinFiber_iff]
+    intro j
+    fin_cases j
+    rfl
+  exact ConcreteCategory.congr_hom (NatTrans.congr_app (h (p.app _ y 0)) _) ⟨y, hy⟩
 
 /-- A vertex of `X` does not lie over the vertex `0` of `Δ[1]` exactly when it lies over the
 vertex `1`. -/
@@ -852,6 +885,75 @@ instance mono_inr : Mono (inr K L) := by
   rw [← joinFiberOneIso_inv_ι]
   infer_instance
 
+/-- Over the vertex `0`, the map to `K ⋆ L` given by join data is its map to `K`. -/
+@[reassoc (attr := simp)]
+lemma joinFiber_zero_ι_comp_homEquiv_symm (d : JoinData X K L) :
+    (joinFiber d.p 0).ι ≫ homEquiv.symm d = d.left ≫ inl K L := by
+  obtain ⟨F, rfl⟩ := homEquiv.surjective d
+  rw [Equiv.symm_apply_apply, homEquiv_apply]
+  -- The component `left` of the restriction of `univ K L` along `F` is `fromPreimage F ≫ left`.
+  exact ((Category.assoc _ _ _).trans (congrArg ((joinFiber (univ K L).p 0).fromPreimage F ≫ ·)
+    (univ_left_comp_inl K L))).symm
+
+/-- A map `a` landing in the part over the vertex `0`, followed by the map to `K ⋆ L` given by join
+data, is `a` followed by the map to `K` of the join data. -/
+lemma comp_homEquiv_symm_left (d : JoinData X K L) {a : Y ⟶ X}
+    (ha : Subcomplex.range a ≤ joinFiber d.p 0) :
+    a ≫ homEquiv.symm d = Subcomplex.lift a ha ≫ d.left ≫ inl K L := by
+  rw [← joinFiber_zero_ι_comp_homEquiv_symm, Subcomplex.lift_ι_assoc]
+
+/-- Over the vertex `1`, the map to `K ⋆ L` given by join data is its map to `L`. -/
+@[reassoc (attr := simp)]
+lemma joinFiber_one_ι_comp_homEquiv_symm (d : JoinData X K L) :
+    (joinFiber d.p 1).ι ≫ homEquiv.symm d = d.right ≫ inr K L := by
+  obtain ⟨F, rfl⟩ := homEquiv.surjective d
+  rw [Equiv.symm_apply_apply, homEquiv_apply]
+  -- The component `right` of the restriction of `univ K L` along `F` is `fromPreimage F ≫ right`.
+  exact ((Category.assoc _ _ _).trans (congrArg ((joinFiber (univ K L).p 1).fromPreimage F ≫ ·)
+    (univ_right_comp_inr K L))).symm
+
+/-- A map `a` landing in the part over the vertex `1`, followed by the map to `K ⋆ L` given by join
+data, is `a` followed by the map to `L` of the join data. -/
+lemma comp_homEquiv_symm_right (d : JoinData X K L) {a : Y ⟶ X}
+    (ha : Subcomplex.range a ≤ joinFiber d.p 1) :
+    a ≫ homEquiv.symm d = Subcomplex.lift a ha ≫ d.right ≫ inr K L := by
+  rw [← joinFiber_one_ι_comp_homEquiv_symm, Subcomplex.lift_ι_assoc]
+
+/-- The map to `K ⋆ L` given by join data lies over the map to `Δ[1]` of the join data. -/
+@[reassoc (attr := simp)]
+lemma homEquiv_symm_comp_π (d : JoinData X K L) : homEquiv.symm d ≫ π K L = d.p := by
+  rw [← homEquiv_p, Equiv.apply_symm_apply]
+
+/-- Maps `F` and `G` to a join are equal when they agree on the parts over the two vertices of
+`Δ[1]` along the projection of `F`. -/
+lemma hom_ext_joinFiber {F G : X ⟶ join K L}
+    (h : ∀ e, (joinFiber (F ≫ π K L) e).ι ≫ F = (joinFiber (F ≫ π K L) e).ι ≫ G) : F = G := by
+  have hp : F ≫ π K L = G ≫ π K L :=
+    hom_ext_joinFiber_stdSimplex (F ≫ π K L) fun e ↦ by rw [reassoc_of% h e]
+  obtain ⟨⟨p, l, r⟩, rfl⟩ := homEquiv.symm.surjective F
+  obtain ⟨⟨p', l', r'⟩, rfl⟩ := homEquiv.symm.surjective G
+  obtain rfl : p = p' := by simpa only [homEquiv_symm_comp_π] using hp
+  rw [homEquiv_symm_comp_π] at h
+  congr 2
+  · rw [← cancel_mono (inl K L)]
+    exact (joinFiber_zero_ι_comp_homEquiv_symm ⟨p, l, r⟩).symm.trans
+      ((h 0).trans (joinFiber_zero_ι_comp_homEquiv_symm ⟨p, l', r'⟩))
+  · rw [← cancel_mono (inr K L)]
+    exact (joinFiber_one_ι_comp_homEquiv_symm ⟨p, l, r⟩).symm.trans
+      ((h 1).trans (joinFiber_one_ι_comp_homEquiv_symm ⟨p, l', r'⟩))
+
+/-- A map to `K ⋆ L` factors through the inclusion of `K` exactly when it lies over the vertex
+`0`. -/
+lemma exists_comp_inl_eq_iff {F : X ⟶ join K L} :
+    (∃ a : X ⟶ K, a ≫ inl K L = F) ↔ F ≫ π K L = const (stdSimplex.const 1 0 _) := by
+  rw [← range_le_joinFiber_iff, ← range_inl, Subcomplex.exists_comp_eq_iff_range_le]
+
+/-- A map to `K ⋆ L` factors through the inclusion of `L` exactly when it lies over the vertex
+`1`. -/
+lemma exists_comp_inr_eq_iff {F : X ⟶ join K L} :
+    (∃ a : X ⟶ L, a ≫ inr K L = F) ↔ F ≫ π K L = const (stdSimplex.const 1 1 _) := by
+  rw [← range_le_joinFiber_iff, ← range_inr, Subcomplex.exists_comp_eq_iff_range_le]
+
 @[reassoc (attr := simp)]
 lemma inl_map (f : K ⟶ K') (g : L ⟶ L') : inl K L ≫ map f g = f ≫ inl K' L' := by
   apply homEquiv.injective
@@ -865,6 +967,18 @@ lemma inr_map (f : K ⟶ K') (g : L ⟶ L') : inr K L ≫ map f g = g ≫ inr K'
   rw [homEquiv_comp_map, homEquiv_comp, inr, inr, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
   refine JoinData.ext (by simp) (fun n x hx _ ↦ ?_) (fun _ _ _ _ ↦ rfl)
   simp at hx
+
+/-- A map of joins over `Δ[1]` is equal to every map with the same restrictions to the two
+factors. -/
+lemma hom_ext_of_comp_π {F G : join K L ⟶ join K' L'} (hF : F ≫ π K' L' = π K L)
+    (hl : inl K L ≫ F = inl K L ≫ G) (hr : inr K L ≫ F = inr K L ≫ G) : F = G := by
+  refine hom_ext_joinFiber ?_
+  rw [hF]
+  refine Fin.forall_fin_two.2 ⟨?_, ?_⟩
+  · obtain ⟨a, ha⟩ := exists_comp_inl_eq_iff.2 (joinFiber_ι_comp (π K L) 0)
+    rw [← ha, Category.assoc, hl, Category.assoc]
+  · obtain ⟨a, ha⟩ := exists_comp_inr_eq_iff.2 (joinFiber_ι_comp (π K L) 1)
+    rw [← ha, Category.assoc, hr, Category.assoc]
 
 /-- The join of two terminal simplicial sets, such as `Δ[0] ⋆ Δ[0]`, is `Δ[1]`, through the
 projection `π K L`. -/
