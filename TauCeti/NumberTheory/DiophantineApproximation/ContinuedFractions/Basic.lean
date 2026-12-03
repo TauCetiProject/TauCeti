@@ -42,6 +42,7 @@ large denominator are convergents `pₖ / qₖ`, and the lower bound then forces
 * `Real.abs_sub_convergent_le`, `Real.one_div_lt_abs_sub_convergent`: the two error bounds.
 * `Real.neg_one_pow_mul_sub_convergent_pos`: before termination, the error `ξ - pₙ / qₙ` has
   sign `(-1) ^ n`.
+* `Real.convergent_eq_of_terminatedAt`: after termination, the convergents are constant.
 * `TauCeti.irrationalityExponent_eq_one_add_limsup`: the formula for `μ(ξ)`.
 
 ## References
@@ -171,6 +172,12 @@ theorem neg_one_pow_mul_sub_convergent_pos (ξ : ℝ) {n : ℕ} (hn : ¬(of ξ).
   have hsq : (-1 : ℝ) ^ n * (-1) ^ n = 1 := by rw [← mul_pow]; norm_num
   rw [← Real.convs_eq_convergent, herr, ← mul_div_assoc, hsq]
   positivity
+
+/-- Once the continued fraction of `ξ` has terminated, its convergents are constant. -/
+theorem convergent_eq_of_terminatedAt {m n : ℕ} (h : (of ξ).TerminatedAt n) (hnm : n ≤ m) :
+    ξ.convergent m = ξ.convergent n :=
+  Rat.cast_injective (α := ℝ) <| by
+    rw [← convs_eq_convergent, ← convs_eq_convergent, convs_stable_of_terminated hnm h]
 
 end Real
 

@@ -45,6 +45,9 @@ non-strictly; the strict bound needs the next error to be nonzero.
 
 * `Real.convDen_add_two`, `Real.convNum_add_two`: the recurrences.
 * `Real.convNum_mul_convDen_succ_sub_convNum_succ_mul_convDen`: the determinant identity.
+* `Real.exists_eq_mul_convDen_add_mul_convDen`: two consecutive pairs `(qₙ, pₙ)`, `(qₙ₊₁, pₙ₊₁)`
+  form a basis of `ℤ²`.
+* `Real.not_terminatedAt_of_convDen_lt`: the expansion continues while the denominators grow.
 * `Real.neg_one_pow_mul_convErr_pos`, `Real.convErr_eq_zero_iff`: before termination the error
   `qₙ ξ - pₙ` has sign `(-1) ^ n`; it vanishes exactly after termination.
 * `Real.convErr_pos_iff`: the errors alternate in sign.
@@ -147,6 +150,12 @@ theorem convDen_succ_lt_convDen_add_two (h : ¬(of ξ).TerminatedAt (n + 1)) :
   rw [convDen_add_two ha]
   nlinarith [convDen_pos ξ n]
 
+/-- The denominators are constant after termination, so an increase `qₙ < qₙ₊₁` shows that the
+expansion has not terminated at `n`. -/
+theorem not_terminatedAt_of_convDen_lt (h : ξ.convDen n < ξ.convDen (n + 1)) :
+    ¬(of ξ).TerminatedAt n := fun ht ↦
+  h.ne' (by rw [convDen_def, convDen_def, convergent_eq_of_terminatedAt ht n.le_succ])
+
 /-- The denominators of the convergents of an irrational number strictly increase from index `1`
 on. -/
 theorem strictMono_convDen_succ (hξ : Irrational ξ) : StrictMono fun n ↦ ξ.convDen (n + 1) :=
@@ -163,6 +172,19 @@ theorem convNum_mul_convDen_succ_sub_convNum_succ_mul_convDen (h : ¬(of ξ).Ter
     simp only [convNum_def, convDen_def]
     linear_combination hdet
   exact_mod_cast hR
+
+/-- As long as the expansion has not terminated at `n`, the pairs `(qₙ, pₙ)` and `(qₙ₊₁, pₙ₊₁)`
+form a basis of `ℤ²`, by the determinant identity: every pair of integers `(q, p)` is an integer
+combination `a (qₙ, pₙ) + b (qₙ₊₁, pₙ₊₁)`. -/
+theorem exists_eq_mul_convDen_add_mul_convDen (h : ¬(of ξ).TerminatedAt n) (q p : ℤ) :
+    ∃ a b : ℤ, q = a * ξ.convDen n + b * ξ.convDen (n + 1) ∧
+      p = a * ξ.convNum n + b * ξ.convNum (n + 1) := by
+  have hdet := convNum_mul_convDen_succ_sub_convNum_succ_mul_convDen h
+  have hD : ((-1 : ℤ) ^ (n + 1)) * (-1) ^ (n + 1) = 1 := by rw [← mul_pow]; simp
+  exact ⟨(-1) ^ (n + 1) * (p * ξ.convDen (n + 1) - q * ξ.convNum (n + 1)),
+    (-1) ^ (n + 1) * (q * ξ.convNum n - p * ξ.convDen n),
+    by linear_combination (-q) * hD - q * (-1) ^ (n + 1) * hdet,
+    by linear_combination (-p) * hD - p * (-1) ^ (n + 1) * hdet⟩
 
 /-! ### The signed error -/
 

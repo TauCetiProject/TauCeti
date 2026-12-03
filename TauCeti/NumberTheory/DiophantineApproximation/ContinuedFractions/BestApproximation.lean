@@ -17,7 +17,8 @@ closer to an integer than `qₙ ξ` comes to `pₙ`,
 `|qₙ ξ - pₙ| ≤ |q ξ - p|` for all integers `p` and `q` with `0 < |q| < qₙ₊₁`.
 
 The proof writes `(p, q)` as an integer combination `a (pₙ, qₙ) + b (pₙ₊₁, qₙ₊₁)`, which the
-determinant identity `pₙ qₙ₊₁ - pₙ₊₁ qₙ = ±1` allows. Take `q > 0`, replacing `(p, q)` by
+determinant identity `pₙ qₙ₊₁ - pₙ₊₁ qₙ = ±1` allows
+(`Real.exists_eq_mul_convDen_add_mul_convDen`). Take `q > 0`, replacing `(p, q)` by
 `(-p, -q)` if necessary. Then `0 < q < qₙ₊₁` forces `a ≠ 0` and `a b ≤ 0`, and the errors
 `qₙ ξ - pₙ` and `qₙ₊₁ ξ - pₙ₊₁` have opposite signs, so the two terms of
 `q ξ - p = a (qₙ ξ - pₙ) + b (qₙ₊₁ ξ - pₙ₊₁)` do not cancel. Once the continued fraction has
@@ -55,17 +56,10 @@ private theorem abs_den_convergent_mul_sub_num_convergent_le_of_pos (ξ : ℝ) (
   by_cases hn : (of ξ).TerminatedAt n
   · rw [← convNum_def, ← convDen_def, ← convErr_def, convErr_eq_zero_of_terminatedAt hn, abs_zero]
     exact abs_nonneg _
-  have hdet := convNum_mul_convDen_succ_sub_convNum_succ_mul_convDen hn
-  rw [convNum_def, convNum_def, convDen_def, convDen_def] at hdet
-  have hD : ((-1 : ℤ) ^ (n + 1)) * (-1) ^ (n + 1) = 1 := by rw [← mul_pow]; simp
   -- The coordinates of `(p, q)` in the basis `(pₙ, qₙ)`, `(pₙ₊₁, qₙ₊₁)`.
-  obtain ⟨a, b, hqab, hpab⟩ : ∃ a b : ℤ,
-      q = a * (ξ.convergent n).den + b * (ξ.convergent (n + 1)).den ∧
-        p = a * (ξ.convergent n).num + b * (ξ.convergent (n + 1)).num :=
-    ⟨(-1) ^ (n + 1) * (p * (ξ.convergent (n + 1)).den - q * (ξ.convergent (n + 1)).num),
-      (-1) ^ (n + 1) * (q * (ξ.convergent n).num - p * (ξ.convergent n).den),
-      by linear_combination (-q) * hD - q * (-1) ^ (n + 1) * hdet,
-      by linear_combination (-p) * hD - p * (-1) ^ (n + 1) * hdet⟩
+  obtain ⟨a, b, hqab, hpab⟩ := exists_eq_mul_convDen_add_mul_convDen hn q p
+  rw [convDen_def, convDen_def] at hqab
+  rw [convNum_def, convNum_def] at hpab
   -- The signs of the errors `εₖ = qₖ ξ - pₖ` alternate; `εₙ₊₁` vanishes after termination.
   set s : ℝ := (-1) ^ n
   have hx := neg_one_pow_mul_convErr_pos hn

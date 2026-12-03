@@ -92,6 +92,8 @@ All declarations are in the namespace `TauCeti.Rotation`.
   `2 ≤ #(orbitFract α N)`, and `etaNeg α N` is always positive.
 * `etaPos_le_of_mem`, `le_one_sub_etaNeg_of_mem`: a nonzero point is at least `etaPos α N`, and
   every point is at most `1 - etaNeg α N`.
+* `etaPos_eq_of_forall_le`, `etaNeg_eq_of_forall_le`: the two lengths are characterized by a
+  point of index below `N` that bounds the points of index below `N`.
 * `etaPos_le_fract_sub_fract`, `etaNeg_le_fract_sub_fract`: for indices `i ≤ j < N`, the points
   of index `i` and `j` are at least `etaPos α N` apart when the point of index `j` is the
   larger, and at least `etaNeg α N` apart when it is the smaller.
@@ -469,6 +471,31 @@ theorem etaPos_le_of_mem {x : ℝ} (hx : x ∈ orbitFract α N) (h0 : x ≠ 0) :
 theorem le_one_sub_etaNeg_of_mem {x : ℝ} (hx : x ∈ orbitFract α N) : x ≤ 1 - etaNeg α N := by
   obtain ⟨n, hn, -⟩ := mem_orbitFract.1 hx
   exact (isGreatest_one_sub_etaNeg α (by omega)).2 (mem_coe.2 hx)
+
+/-- A characterization of `etaPos α N`: a nonzero point `x` of index below `N` that is at most
+every point of positive index below `N` is `etaPos α N`. -/
+theorem etaPos_eq_of_forall_le {x : ℝ} {n₀ : ℕ} (hn₀ : n₀ < N) (hx : Int.fract (n₀ * α) = x)
+    (hx0 : x ≠ 0) (hle : ∀ n, 0 < n → n < N → x ≤ Int.fract (n * α)) : etaPos α N = x := by
+  have hmem : x ∈ orbitFract α N := hx ▸ fract_natCast_mul_mem_orbitFract α hn₀
+  have h2 : 2 ≤ #(orbitFract α N) :=
+    one_lt_card.2 ⟨0, zero_mem_orbitFract α (by omega), x, hmem, hx0.symm⟩
+  refine (isLeast_etaPos h2).unique ⟨⟨mem_coe.2 hmem, hx0⟩, ?_⟩
+  rintro y ⟨hy, hy0⟩
+  obtain ⟨n, hn, rfl⟩ := mem_orbitFract.1 (mem_coe.1 hy)
+  rcases Nat.eq_zero_or_pos n with rfl | hn0
+  · simp at hy0
+  · exact hle n hn0 hn
+
+/-- A characterization of `etaNeg α N`: if `1 - x` is a point of index below `N` and every point
+of index below `N` is at most `1 - x`, then `etaNeg α N = x`. -/
+theorem etaNeg_eq_of_forall_le {x : ℝ} {n₀ : ℕ} (hn₀ : n₀ < N)
+    (hx : Int.fract (n₀ * α) = 1 - x) (hle : ∀ n < N, Int.fract (n * α) ≤ 1 - x) :
+    etaNeg α N = x := by
+  have h := (isGreatest_one_sub_etaNeg α (N := N) (by omega)).unique
+    ⟨mem_coe.2 (hx ▸ fract_natCast_mul_mem_orbitFract α hn₀), fun y hy => by
+      obtain ⟨n, hn, rfl⟩ := mem_orbitFract.1 (mem_coe.1 hy)
+      exact hle n hn⟩
+  linarith
 
 /-- If the later of two points of the orbit is the larger one, they are at least `etaPos α N`
 apart. -/
