@@ -108,8 +108,10 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 * `TauCeti.exists_quantizeSchwartzValue_eq_apply_chartCutoffSection`: in a chart over which both
   bundles are trivial, the compression of an operator of order `m` is the quantization of a
   classical symbol of order `m` with values in `V →L[ℂ] W`.
-* `TauCeti.exists_hasNearDiagonalKernel_of_quantizeSchwartzValue_eq_apply_chartCutoffSection`:
-  the symbol of such a chart compression has kernel supported near the diagonal.
+* `TauCeti.exists_hasNearDiagonalKernel_of_quantizeSchwartzValue_eq_apply_chartCutoffSection`,
+  `TauCeti.hasCompactSpatialSupport_of_quantizeSchwartzValue_eq_apply_chartCutoffSection`: the
+  symbol of such a chart compression has kernel supported near the diagonal and compact spatial
+  support.
 * `TauCeti.comp_mem_sectionClassicalPseudodifferentialOperators`: the composition of operators of
   orders `m'` and `m` between bundles, through a middle bundle with finite-dimensional fibre, has
   order `m' + m`.
@@ -688,6 +690,25 @@ theorem exists_hasNearDiagonalKernel_of_quantizeSchwartzValue_eq_apply_chartCuto
     rw [h0, map_zero]
     simp
   · rw [image_eq_zero_of_notMem_tsupport hy, zero_smul]
+
+omit [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- **The symbol of a chart compression between bundles has compact spatial support.** The chart
+compression `u ↦ φ · t' (P (t⁻¹ ((ψ u) ∘ e))) ∘ e⁻¹` of an operator `P : Γ(E) → Γ(F)` is supported
+in the compact support of `φ`, so its symbol vanishes at the positions outside it. -/
+theorem hasCompactSpatialSupport_of_quantizeSchwartzValue_eq_apply_chartCutoffSection
+    [CompleteSpace V] [CompleteSpace W] {m : ℝ}
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {a : ClassicalSymbol n V W m}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
+      quantizeSchwartzValue a.toSymbol.coefficient u y =
+        φ y • t'.continuousLinearMapAt ℂ (e.symm y)
+          (P (t.chartCutoffSection he hE ψ u) (e.symm y))) :
+    a.toSymbol.HasCompactSpatialSupport := by
+  refine Symbol.hasCompactSpatialSupport_iff_exists_tsupport_quantizeSchwartzValue_subset.2
+    ⟨tsupport φ, φ.hasCompactSupport.isCompact, fun u _ ↦ ?_⟩
+  rw [funext (ha u)]
+  exact tsupport_smul_subset_left _ _
 
 end Chart
 
