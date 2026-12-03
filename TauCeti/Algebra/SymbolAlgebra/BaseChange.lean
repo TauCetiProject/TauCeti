@@ -33,6 +33,7 @@ local notation "Sym[" K "]" =>
 
 /-- Two algebra maps from a scalar-extended symbol algebra agree if they agree on the images of
 `x` and `y`. -/
+@[ext]
 theorem tensor_algHom_ext {B : Type*} [Semiring B] [Algebra S B]
     {f g : S ⊗[R] Sym →ₐ[S] B}
     (hx : f (1 ⊗ₜ[R] x) = g (1 ⊗ₜ[R] x)) (hy : f (1 ⊗ₜ[R] y) = g (1 ⊗ₜ[R] y)) :
@@ -48,22 +49,19 @@ noncomputable def baseChangeAlgEquiv (S : Type*) [CommSemiring S] [Algebra R S] 
   letI : Algebra R Sym[S] := Algebra.compHom _ (algebraMap R S)
   letI : IsScalarTower R S Sym[S] := IsScalarTower.of_algebraMap_eq' rfl
   let r : Sym →ₐ[R] Sym[S] := SymbolAlgebra.lift x y
-    (by rw [x_pow]; rfl) (by rw [y_pow]; rfl)
-    (by rw [y_mul_x, Algebra.smul_def, Algebra.smul_def]; rfl)
-  have hc (s : S) (z : Sym) : Commute (Algebra.ofId S Sym[S] s) (r z) :=
-    Algebra.commute_algebraMap_left s (r z)
-  let f : S ⊗[R] Sym →ₐ[S] Sym[S] := Algebra.TensorProduct.lift (Algebra.ofId S _) r hc
+    (by rw [x_pow]; exact (IsScalarTower.algebraMap_apply R S Sym[S] a).symm)
+    (by rw [y_pow]; exact (IsScalarTower.algebraMap_apply R S Sym[S] b).symm)
+    (by rw [y_mul_x, Algebra.smul_def, Algebra.smul_def,
+          ← IsScalarTower.algebraMap_apply R S Sym[S] ζ])
+  let f : S ⊗[R] Sym →ₐ[S] Sym[S] := AlgHom.liftEquiv R S Sym Sym[S] r
   let t : Sym →ₐ[R] S ⊗[R] Sym := includeRight
   let g : Sym[S] →ₐ[S] S ⊗[R] Sym := SymbolAlgebra.lift (t x) (t y)
     (by rw [← map_pow, x_pow, AlgHom.commutes, ← IsScalarTower.algebraMap_apply R S])
     (by rw [← map_pow, y_pow, AlgHom.commutes, ← IsScalarTower.algebraMap_apply R S])
     (by rw [← map_mul, y_mul_x, map_smul, map_mul, algebraMap_smul])
-  have hf (z : Sym) : f (1 ⊗ₜ[R] z) = r z :=
-    (Algebra.TensorProduct.lift_tmul (Algebra.ofId S _) r hc 1 z).trans
-      (by rw [map_one, one_mul])
   AlgEquiv.ofAlgHom f g
-    (by apply algHom_ext <;> simp [hf, g, r, t])
-    (by apply tensor_algHom_ext <;> simp [hf, g, r, t])
+    (by apply algHom_ext <;> simp [f, g, r, t])
+    (by apply tensor_algHom_ext <;> simp [f, g, r, t])
 
 /-- The inverse sends the extended generator `x` to `1 ⊗ x`. -/
 @[simp]
@@ -100,17 +98,26 @@ theorem baseChangeAlgEquiv_one_tmul_basis {F L : Type*} [CommRing F] [CommRing L
   rw [h, map_mul, map_pow, map_pow]
   simp
 
+/-- The inverse of scalar extension sends each extended monomial basis vector to the tensor
+of one with the original vector of the same index. -/
+theorem baseChangeAlgEquiv_symm_basis {F L : Type*} [CommRing F] [CommRing L]
+    [Algebra F L] {ζ a b : F} [NeZero n] (hζ : ζ ^ n = 1)
+    (p : Fin n × Fin n) :
+    (baseChangeAlgEquiv L).symm
+        (basis (a := algebraMap F L a) (b := algebraMap F L b)
+          (by rw [← map_pow, hζ, map_one]) p) =
+      1 ⊗ₜ[F] basis (a := a) (b := b) hζ p :=
+  (baseChangeAlgEquiv L).symm_apply_eq.mpr (baseChangeAlgEquiv_one_tmul_basis hζ p).symm
+
 /-- Scalar extension along the identity is the left unit equivalence of the tensor product. -/
 @[simp]
 theorem baseChangeAlgEquiv_refl :
     baseChangeAlgEquiv (n := n) (ζ := ζ) (a := a) (b := b) R =
       Algebra.TensorProduct.lid R Sym := by
   apply AlgEquiv.coe_toAlgHom_injective
-  apply tensor_algHom_ext
-  · simpa only [AlgEquiv.toAlgHom_apply, lid_tmul, one_smul] using
-      (baseChangeAlgEquiv_one_tmul_x (R := R) (S := R) (n := n) (ζ := ζ) (a := a) (b := b))
-  · simpa only [AlgEquiv.toAlgHom_apply, lid_tmul, one_smul] using
-      (baseChangeAlgEquiv_one_tmul_y (R := R) (S := R) (n := n) (ζ := ζ) (a := a) (b := b))
+  apply tensor_algHom_ext <;>
+    simp only [AlgEquiv.toAlgHom_apply, lid_tmul, one_smul,
+      baseChangeAlgEquiv_one_tmul_x, baseChangeAlgEquiv_one_tmul_y]
 
 /-- In a tower, successive extensions agree with direct extension after the canonical tensor
 identifications and transport of the three parameters by `IsScalarTower.algebraMap_apply`. -/
@@ -129,15 +136,12 @@ theorem baseChangeAlgEquiv_trans (T : Type*) [CommSemiring T] [Algebra R T] [Alg
         (Prod.ext (IsScalarTower.algebraMap_apply R S T ζ)
           (Prod.ext (IsScalarTower.algebraMap_apply R S T a)
             (IsScalarTower.algebraMap_apply R S T b)))) := by
-  have hx {i j : T × T × T} (h : i = j) :
-      AlgEquiv.cast (R := T) (A := fun p => SymbolAlgebra n p.1 p.2.1 p.2.2) h x = x := by
-    cases h
-    rfl
-  have hy {i j : T × T × T} (h : i = j) :
-      AlgEquiv.cast (R := T) (A := fun p => SymbolAlgebra n p.1 p.2.1 p.2.2) h y = y := by
-    cases h
-    rfl
   apply AlgEquiv.coe_toAlgHom_injective
-  apply tensor_algHom_ext <;> simp [hx, hy]
+  have e : (algebraMap R T ζ, algebraMap R T a, algebraMap R T b) =
+      (algebraMap S T (algebraMap R S ζ), algebraMap S T (algebraMap R S a),
+        algebraMap S T (algebraMap R S b)) :=
+    Prod.ext (IsScalarTower.algebraMap_apply R S T ζ)
+      (Prod.ext (IsScalarTower.algebraMap_apply R S T a) (IsScalarTower.algebraMap_apply R S T b))
+  apply tensor_algHom_ext <;> simp [cast_x (n := n) e, cast_y (n := n) e]
 
 end TauCeti.SymbolAlgebra
