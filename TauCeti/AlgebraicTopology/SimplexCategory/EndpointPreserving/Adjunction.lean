@@ -75,6 +75,38 @@ theorem adjoinBot_map_succ {X Y : AugmentedSimplexCategory} (f : X ⟶ Y)
     (i : Fin X.card) :
     (adjoinBot.map f).hom.toOrderHom i.succ = (toOrderHom f i).succ := (rfl)
 
+/-- Adjoining a bottom vertex shifts the index of a nonempty coface by one. -/
+@[simp]
+theorem adjoinBot_map_δ {n : ℕ} (i : Fin (n + 2)) :
+    adjoinBot.map (X := .of ⦋n⦌) (Y := .of ⦋n + 1⦌) (SimplexCategory.δ i) =
+      BotPreserving.δ i := by
+  apply BotPreserving.hom_ext'
+  ext j : 2
+  induction j using Fin.cases with
+  | zero =>
+    exact (BotPreserving.hom_toOrderHom_zero _).trans
+      (BotPreserving.hom_toOrderHom_zero _).symm
+  | succ j =>
+    erw [adjoinBot_map_succ, toOrderHom_of, SimplexCategory.toOrderHom_δ_apply,
+      BotPreserving.δ_hom, SimplexCategory.toOrderHom_δ_apply]
+    exact (Fin.succ_succAbove_succ i j).symm
+
+/-- Adjoining a bottom vertex shifts the index of a nonempty codegeneracy by one. -/
+@[simp]
+theorem adjoinBot_map_σ {n : ℕ} (i : Fin (n + 1)) :
+    adjoinBot.map (X := .of ⦋n + 1⦌) (Y := .of ⦋n⦌) (SimplexCategory.σ i) =
+      BotPreserving.σ i.succ := by
+  apply BotPreserving.hom_ext'
+  ext j : 2
+  induction j using Fin.cases with
+  | zero =>
+    exact (BotPreserving.hom_toOrderHom_zero _).trans
+      (BotPreserving.hom_toOrderHom_zero _).symm
+  | succ j =>
+    erw [adjoinBot_map_succ, toOrderHom_of, SimplexCategory.toOrderHom_σ_apply,
+      BotPreserving.σ_hom, SimplexCategory.toOrderHom_σ_apply]
+    exact (Fin.succ_predAbove_succ i j).symm
+
 /-- Forget the condition that a simplex map preserves its least vertex. Its body is
 exposed so underlying ordinals compute in dependent morphism types. -/
 @[expose]
