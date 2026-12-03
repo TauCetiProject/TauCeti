@@ -17,7 +17,8 @@ For a finite commutative ring `R`, an additive character `ψ : AddChar R K`, `n 
 
   `U_n(ψ, a) = ∑_{x₁, …, x_{2n} ∈ Rˣ} ψ (x₁ + ⋯ + x_{2n} + a (x₁ + x₂) / (x₁ ⋯ x_{2n}))`.
 
-Over a finite field these sums are, up to normalization, the Frobenius traces of the standard
+Over a finite field `F` the shifted sums `U_n(ψ, a) - #F`, multiplied in odd characteristic by a
+quadratic Gauss sum, are, up to normalization, the Frobenius traces of the standard
 representation of the odd orthogonal Bessel F-isocrystal of Xu and Zhu. Their comparison with
 the hyper-Kloosterman sums `Kl_k(ψ, r) = ∑_{x₁ ⋯ xₖ = r} ψ (x₁ + ⋯ + xₖ)` starts from an
 elementary convolution identity. The two distinguished variables give the square of a classical

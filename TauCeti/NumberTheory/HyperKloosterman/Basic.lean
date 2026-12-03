@@ -174,11 +174,12 @@ theorem sum_hyperKloosterman_eq_neg_one_pow {F : Type*} [Field F] [Fintype F] [D
 
 /-- **Multiplicative convolution.** The hyper-Kloosterman sum of rank `j + k` is the
 convolution over `Rˣ` of those of ranks `j` and `k`:
-`Kl_{j+k}(ψ, r) = ∑_{u ∈ Rˣ} Kl_j(ψ, u) Kl_k(ψ, u⁻¹ r)`. Splitting a `(j + k)`-tuple into its
-first `j` and last `k` entries, `u` is the product of the first part. -/
+`Kl_{j+k}(ψ, r) = ∑_{u ∈ Rˣ} Kl_j(ψ, u) Kl_k(ψ, u⁻¹ r)`. -/
 theorem hyperKloosterman_add [Fintype R] [DecidableEq R] (j k : ℕ) (ψ : AddChar R K) (r : Rˣ) :
     hyperKloosterman R (j + k) ψ r =
       ∑ u : Rˣ, hyperKloosterman R j ψ u * hyperKloosterman R k ψ (u⁻¹ * r) := by
+  -- Split a `(j + k)`-tuple into its first `j` and last `k` entries; `u` is the product of the
+  -- first part.
   simp_rw [mul_comm (hyperKloosterman R j ψ _), sum_mul_hyperKloosterman, hyperKloosterman_def,
     sum_filter, sum_mul]
   rw [← (Fin.appendEquiv j k).sum_comp, Fintype.sum_prod_type]
