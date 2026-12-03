@@ -34,8 +34,8 @@ of the `q`-de Rham prism. For it `δ(q) = 0`, the constant coefficient `ℤ_[p]�
 
 ## Main results
 
-* `TauCeti.DeltaRing.frobenius_qDeRham`, `TauCeti.DeltaRing.delta_one_add_X_qDeRham`: `φ` and
-  `δ(q) = 0`.
+* `TauCeti.DeltaRing.frobenius_qDeRham`, `TauCeti.DeltaRing.natCast_mul_delta_qDeRham`,
+  `TauCeti.DeltaRing.delta_one_add_X_qDeRham`: `φ`, `p * δ f = φ f - f ^ p` and `δ(q) = 0`.
 * `TauCeti.DeltaRing.isDeltaMap_constantCoeff_qDeRham`: `q ↦ 1` is a `δ`-map.
 * `TauCeti.DeltaRing.isDistinguished_qInteger_qDeRham`: `[p]_q` is distinguished.
 
@@ -76,15 +76,21 @@ theorem frobenius_one_add_X_qDeRham :
     frobenius p ℤ_[p]⟦X⟧ (1 + PowerSeries.X) = (1 + PowerSeries.X) ^ p := by
   rw [frobenius_qDeRham, map_add, map_one, cyclotomicFrobenius_X, add_sub_cancel]
 
+/-- For `TauCeti.DeltaRing.qDeRham`, `δ f` is characterised by `p * δ f = φ f - f ^ p`, where `φ`
+is the cyclotomic Frobenius. -/
+theorem natCast_mul_delta_qDeRham (f : ℤ_[p]⟦X⟧) :
+    letI := qDeRham p
+    (p : ℤ_[p]⟦X⟧) * delta p f = cyclotomicFrobenius p (AlgHom.id ℤ_[p] ℤ_[p]) f - f ^ p :=
+  natCast_mul_delta_ofFrobeniusLift _ _ _ f
+
 /-- For `TauCeti.DeltaRing.qDeRham`, `δ(q) = 0`. -/
 theorem delta_one_add_X_qDeRham :
     letI := qDeRham p
     delta p (1 + PowerSeries.X : ℤ_[p]⟦X⟧) = 0 := by
   let := qDeRham p
-  apply (PowerSeries.isRegular_natCast_iff.mpr PadicInt.isRegular_natCast_p).left
-  dsimp only
-  rw [mul_zero, natCast_mul_delta_ofFrobeniusLift, ← frobenius_qDeRham,
-    frobenius_one_add_X_qDeRham, sub_self]
+  rw [← (PowerSeries.isRegular_natCast_iff.mpr
+      PadicInt.isRegular_natCast_p).left.mul_left_eq_zero_iff, natCast_mul_delta_qDeRham,
+    ← frobenius_qDeRham, frobenius_one_add_X_qDeRham, sub_self]
 
 /-- For `TauCeti.DeltaRing.qDeRham`, the constant coefficient `ℤ_[p]⟦q - 1⟧ → ℤ_[p]`, that is
 `q ↦ 1`, is a `δ`-map. -/
