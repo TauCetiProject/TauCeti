@@ -8,6 +8,9 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import Mathlib.RingTheory.Length
 
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
+import TauCeti.RingTheory.Length
+
 /-!
 # Affine actions and evaluation length bounds for `1`-cocycles
 
@@ -23,7 +26,8 @@ properties of `c` translate into properties of this permutation action:
   `hc.affineAction γ ∈ Subgroup.zpowers (hc.affineAction t)`, then `c γ = 0`.
 
 For a `1`-cocycle vanishing at `γ` and `φ⁻¹ * γ * φ`, `γ` fixes `c φ`
-(`groupCohomology.IsCocycle₁.smul_apply_eq_self_of_apply_eq_zero`). Consequently, for an
+(`groupCohomology.IsCocycle₁.smul_apply_eq_self_of_apply_eq_zero`, in
+`GroupCohomology/Cocycle.lean`). Consequently, for an
 `R`-submodule `Z ≤ (G → M)` of `1`-cocycles where vanishing at `t` forces vanishing at `γ` and
 `φ⁻¹ * γ * φ` and vanishing at `(t, φ)` forces `c = 0`, evaluating at `t` and `φ` yields
 `Module.length R Z ≤ Module.length R M + Module.length R (LinearMap.ker (γ - 1))`
@@ -58,7 +62,8 @@ theorem affineAction_apply (hc : IsCocycle₁ c) (g : G) (m : M) :
     hc.affineAction g m = g • m + c g := by
   simp [affineAction]
 
-@[simp]
+/-- The affine action of `g` sends `0` to `c g`. Not a `simp` lemma: `affineAction_apply` already
+simplifies the left-hand side to `c g`. -/
 theorem affineAction_apply_zero (hc : IsCocycle₁ c) (g : G) :
     hc.affineAction g 0 = c g := by
   simp
@@ -100,32 +105,11 @@ theorem apply_eq_zero_of_affineAction_mem_zpowers (hc : IsCocycle₁ c) {t γ : 
     c γ = 0 := by
   obtain ⟨k, hk⟩ := hγ
   have hfix : hc.affineAction t 0 = 0 := by simp [ht]
-  have hzpow : ∀ n : ℤ, (hc.affineAction t ^ n) 0 = 0 := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih => rw [zpow_add_one, Equiv.Perm.mul_apply, hfix, ih]
-    | pred n ih =>
-      have hinv : (hc.affineAction t)⁻¹ 0 = 0 :=
-        (hc.affineAction t).injective (by simpa using hfix.symm)
-      rw [zpow_sub_one, Equiv.Perm.mul_apply, hinv, ih]
-  rw [← hc.affineAction_apply_zero γ, ← hk, hzpow k]
+  rw [← hc.affineAction_apply_zero γ, ← hk, Equiv.Perm.zpow_apply_eq_self_of_apply_eq_self hfix k]
 
 end AffineAction
 
 section LengthBound
-
-/-- If a `1`-cocycle vanishes at `γ` and at `φ⁻¹ * γ * φ`, then `γ` fixes `c φ`. -/
-theorem smul_apply_eq_self_of_apply_eq_zero {G M : Type*} [Group G] [AddCommGroup M]
-    [SMulZeroClass G M] {c : G → M} (hc : IsCocycle₁ c) {γ φ : G}
-    (hγ : c γ = 0) (hconj : c (φ⁻¹ * γ * φ) = 0) :
-    γ • c φ = c φ := by
-  calc
-    γ • c φ = γ • c φ + c γ := by rw [hγ, add_zero]
-    _ = c (γ * φ) := (hc γ φ).symm
-    _ = c (φ * (φ⁻¹ * γ * φ)) := by rw [← mul_assoc, mul_inv_cancel_left]
-    _ = φ • c (φ⁻¹ * γ * φ) + c φ := hc φ (φ⁻¹ * γ * φ)
-    _ = c φ := by rw [hconj, smul_zero, zero_add]
 
 /-- **Two-element evaluation length bound for `1`-cocycles.** Let `Z ≤ (G → M)` be an `R`-submodule
 of `1`-cocycles for an `R`-linear action of `G` on `M`. Suppose that for every `c ∈ Z` with
@@ -141,11 +125,8 @@ theorem length_le_add_length_ker_sub_id {G R M : Type*} [Group G] [Ring R] [AddC
       Module.length R M +
         Module.length R (LinearMap.ker (DistribSMul.toLinearMap R M γ - LinearMap.id)) := by
   let evalT : Z →ₗ[R] M := (LinearMap.proj t).comp Z.subtype
-  have hexact : Module.length R Z =
-      Module.length R (LinearMap.ker evalT) + Module.length R (LinearMap.range evalT) :=
-    Module.length_eq_add_of_exact (LinearMap.ker evalT).subtype evalT.rangeRestrict
-      Subtype.val_injective evalT.surjective_rangeRestrict
-      (fun x ↦ by simp [Subtype.ext_iff])
+  have hmem_ker (x : Z) : x ∈ LinearMap.ker evalT ↔ x.val t = 0 := by
+    simp [evalT]
   have hrange : Module.length R (LinearMap.range evalT) ≤ Module.length R M :=
     Module.length_le_of_injective (LinearMap.range evalT).subtype Subtype.val_injective
   let evalF : LinearMap.ker evalT →ₗ[R]
@@ -154,7 +135,8 @@ theorem length_le_add_length_ker_sub_id {G R M : Type*} [Group G] [Ring R] [AddC
         rw [LinearMap.mem_ker, LinearMap.sub_apply, DistribSMul.toLinearMap_apply,
           LinearMap.id_apply, sub_eq_zero]
         exact (hZ x.val.val x.val.property).smul_apply_eq_self_of_apply_eq_zero
-          (hγ x.val.val x.val.property x.property) (hconj x.val.val x.val.property x.property)⟩
+          (hγ x.val.val x.val.property ((hmem_ker x.val).mp x.property))
+          (hconj x.val.val x.val.property ((hmem_ker x.val).mp x.property))⟩
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
   have hker : Module.length R (LinearMap.ker evalT) ≤
@@ -162,11 +144,10 @@ theorem length_le_add_length_ker_sub_id {G R M : Type*} [Group G] [Ring R] [AddC
     Module.length_le_of_injective evalF fun x y hxy ↦ Subtype.ext <| Subtype.ext <| by
       have hsub : (x.val.val - y.val.val) ∈ Z := Z.sub_mem x.val.property y.val.property
       have hsub_t : (x.val.val - y.val.val) t = 0 := by
-        simp [Pi.sub_apply, show x.val.val t = 0 from x.property,
-          show y.val.val t = 0 from y.property]
+        simp [(hmem_ker x.val).mp x.property, (hmem_ker y.val).mp y.property]
       have hsub_φ : (x.val.val - y.val.val) φ = 0 := sub_eq_zero.mpr (congrArg Subtype.val hxy)
       exact sub_eq_zero.mp (hdet _ hsub hsub_t hsub_φ)
-  rw [hexact, add_comm]
+  rw [evalT.length_eq_length_ker_add_length_range, add_comm]
   exact add_le_add hrange hker
 
 end LengthBound
