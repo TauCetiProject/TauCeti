@@ -26,6 +26,9 @@ as uniqueness of interpolation.
 
 ## References
 
+* A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
+  2021: Proposition 7.12 (source of the unisolvence statement; the proof here does not follow
+  their factorization argument but applies the combinatorial Nullstellensatz on a subgrid).
 * N. Alon, *Combinatorial Nullstellensatz*, Combinatorics, Probability and Computing
   **8** (1999), 7–29, Theorem 2 (via Mathlib's combinatorial Nullstellensatz).
 -/
@@ -33,6 +36,38 @@ as uniqueness of interpolation.
 public section
 
 open Finset Function
+
+namespace Finset.Nat
+
+/-- The entries of a tuple in `antidiagonalTuple (d + 1) k`, split into the first entry
+and the remaining ones, sum to `k`. -/
+theorem head_add_sum_tail_eq_of_mem_antidiagonalTuple {d k : ℕ} {x : Fin (d + 1) → ℕ}
+    (hx : x ∈ antidiagonalTuple (d + 1) k) : x 0 + ∑ i : Fin d, x i.succ = k := by
+  rwa [mem_antidiagonalTuple, Fin.sum_univ_succ] at hx
+
+/-- Tuples of length `d + 1` summing to `k` correspond to exponent vectors in `d` variables
+of degree at most `k`, by forgetting the first entry, which the sum determines. -/
+noncomputable def antidiagonalTupleEquivDegreeLE (d k : ℕ) :
+    antidiagonalTuple (d + 1) k ≃ {s : Fin d →₀ ℕ // s.degree ≤ k} where
+  toFun α := ⟨Finsupp.equivFunOnFinite.symm (Fin.tail α.val), by
+    have h := head_add_sum_tail_eq_of_mem_antidiagonalTuple α.property
+    simpa [Finsupp.degree_eq_sum, Fin.tail_def] using (by omega : ∑ i : Fin d, α.val i.succ ≤ k)⟩
+  invFun s := ⟨Fin.cons (k - s.val.degree) s.val, by
+    rw [mem_antidiagonalTuple, Fin.sum_univ_succ, Fin.cons_zero]
+    simp only [Fin.cons_succ, ← Finsupp.degree_eq_sum]
+    exact Nat.sub_add_cancel s.property⟩
+  left_inv α := by
+    apply Subtype.ext
+    have h := head_add_sum_tail_eq_of_mem_antidiagonalTuple α.property
+    simp only [Finsupp.degree_eq_sum, Finsupp.coe_equivFunOnFinite_symm, Fin.tail_def,
+      show k - ∑ i : Fin d, α.val i.succ = α.val 0 by omega]
+    exact Fin.cons_self_tail α.val
+  right_inv s := by
+    apply Subtype.ext
+    ext i
+    simp [Fin.tail_def]
+
+end Finset.Nat
 
 namespace MvPolynomial
 
@@ -102,32 +137,6 @@ theorem bijective_eval_antidiagonalTuple [Field K] [CharZero K] (d k : ℕ) :
     Bijective (fun p : restrictTotalDegree (Fin d) K k ↦
       fun α : Finset.Nat.antidiagonalTuple (d + 1) k ↦
         eval (fun i ↦ (α.val i.succ : K) / k) p.val) := by
-  classical
-  -- The omitted coordinate is uniquely determined by the sum constraint.
-  let e : ↥(Finset.Nat.antidiagonalTuple (d + 1) k) ≃
-      {s : Fin d →₀ ℕ // s.degree ≤ k} :=
-    { toFun := fun α ↦ ⟨Finsupp.equivFunOnFinite.symm (Fin.tail α.val), by
-        have h := Finset.Nat.mem_antidiagonalTuple.mp α.property
-        rw [Fin.sum_univ_succ] at h
-        rw [Finsupp.degree_eq_sum]
-        have htail : ∑ i : Fin d, α.val i.succ ≤ k := by omega
-        simpa [Fin.tail_def] using htail⟩
-      invFun := fun s ↦ ⟨Fin.cons (k - s.val.degree) s.val, by
-        apply Finset.Nat.mem_antidiagonalTuple.mpr
-        rw [Fin.sum_univ_succ, Fin.cons_zero]
-        simp only [Fin.cons_succ, ← Finsupp.degree_eq_sum]
-        exact Nat.sub_add_cancel s.property⟩
-      left_inv := fun α ↦ by
-        apply Subtype.ext
-        have h := Finset.Nat.mem_antidiagonalTuple.mp α.property
-        rw [Fin.sum_univ_succ] at h
-        have hh : k - ∑ i : Fin d, α.val i.succ = α.val 0 := by omega
-        simp only [Finsupp.degree_eq_sum, Finsupp.coe_equivFunOnFinite_symm, Fin.tail_def, hh]
-        exact Fin.cons_self_tail α.val
-      right_inv := fun s ↦ by
-        apply Subtype.ext
-        ext i
-        simp [Fin.tail_def] }
   have ha (_ : Fin d) : Set.InjOn (fun n : ℕ ↦ (n : K) / k) (Set.Iic k) := by
     intro x hx y hy hxy
     by_cases hk : k = 0
@@ -135,6 +144,7 @@ theorem bijective_eval_antidiagonalTuple [Field K] [CharZero K] (d k : ℕ) :
       omega
     · exact Nat.cast_injective ((div_left_inj₀ (Nat.cast_ne_zero.mpr hk)).mp hxy)
   have h := bijective_eval_simplex_lattice k (fun _ : Fin d ↦ fun n : ℕ ↦ (n : K) / k) ha
-  exact ((Equiv.arrowCongr e.symm (Equiv.refl K)).bijective.comp h)
+  exact (Equiv.arrowCongr (Finset.Nat.antidiagonalTupleEquivDegreeLE d k).symm
+    (Equiv.refl K)).bijective.comp h
 
 end MvPolynomial
