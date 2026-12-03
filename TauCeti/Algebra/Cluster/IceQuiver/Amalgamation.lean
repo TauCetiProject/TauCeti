@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.IceQuiver.Weighted
+public import TauCeti.Data.Matrix.ExtendByZero
 
 /-!
 # Amalgamation of weighted ice quivers
@@ -30,41 +31,6 @@ public section
 namespace TauCeti.WeightedIceQuiver
 
 variable {A J : Type*} {I K : A → Type*}
-
-section Extension
-
-variable {V L : Type*} {row : L ↪ V} (q : WeightedIceQuiver row) (e : V ↪ J)
-
-/-- Extend the whole rational full matrix by zero along a vertex embedding. -/
-noncomputable def extendFullMatrix : Matrix J J ℚ :=
-  fun i j ↦ Function.extend e (fun x ↦ Function.extend e (q.fullMatrix x) 0 j) 0 i
-
-/-- A row at an embedded vertex is the original row extended by zero. -/
-theorem extendFullMatrix_apply_row (i : V) (j : J) :
-    q.extendFullMatrix e (e i) j = Function.extend e (q.fullMatrix i) 0 j := by
-  exact e.injective.extend_apply _ _ i
-
-/-- Zero extension retains the entries between embedded vertices. -/
-@[simp]
-theorem extendFullMatrix_apply (i j : V) :
-    q.extendFullMatrix e (e i) (e j) = q.fullMatrix i j := by
-  rw [extendFullMatrix_apply_row, e.injective.extend_apply]
-
-/-- A row outside the embedded vertex set vanishes. -/
-theorem extendFullMatrix_apply_of_not_mem_left {i : J} (hi : i ∉ Set.range e) (j : J) :
-    q.extendFullMatrix e i j = 0 := by
-  exact Function.extend_apply' _ _ _ hi
-
-/-- A column outside the embedded vertex set vanishes. -/
-theorem extendFullMatrix_apply_of_not_mem_right (i : J) {j : J} (hj : j ∉ Set.range e) :
-    q.extendFullMatrix e i j = 0 := by
-  by_cases hi : i ∈ Set.range e
-  · obtain ⟨i, rfl⟩ := hi
-    rw [extendFullMatrix_apply_row, Function.extend_apply' _ _ _ hj]
-    rfl
-  · exact q.extendFullMatrix_apply_of_not_mem_left e hi j
-
-end Extension
 
 variable (row : ∀ a, K a ↪ I a) (e : ∀ a, I a ↪ J)
   (hd : ∀ a b, a ≠ b → ∀ k i, e a (row a k) ≠ e b i)
@@ -102,26 +68,26 @@ variable [Fintype A]
 
 include hd
 
-private theorem sum_extendFullMatrix_apply_row (a : A) (k : K a) (j : J) :
-    (∑ b, (q b).extendFullMatrix (e b)) (e a (row a k)) j =
-      (q a).extendFullMatrix (e a) (e a (row a k)) j := by
+private theorem sum_extendByZero_apply_row (a : A) (k : K a) (j : J) :
+    (∑ b, (q b).fullMatrix.extendByZero (e b) (e b)) (e a (row a k)) j =
+      (q a).fullMatrix.extendByZero (e a) (e a) (e a (row a k)) j := by
   classical
   simp only [Matrix.sum_apply]
   apply Finset.sum_eq_single a
   · intro b _ hba
-    apply (q b).extendFullMatrix_apply_of_not_mem_left
+    apply (q b).fullMatrix.extendByZero_apply_of_notMem_range_left
     rintro ⟨i, hi⟩
     exact hd a b hba.symm k i hi.symm
   · simp
 
-private theorem sum_extendFullMatrix_apply_col (i : J) (a : A) (k : K a) :
-    (∑ b, (q b).extendFullMatrix (e b)) i (e a (row a k)) =
-      (q a).extendFullMatrix (e a) i (e a (row a k)) := by
+private theorem sum_extendByZero_apply_col (i : J) (a : A) (k : K a) :
+    (∑ b, (q b).fullMatrix.extendByZero (e b) (e b)) i (e a (row a k)) =
+      (q a).fullMatrix.extendByZero (e a) (e a) i (e a (row a k)) := by
   classical
   simp only [Matrix.sum_apply]
   apply Finset.sum_eq_single a
   · intro b _ hba
-    apply (q b).extendFullMatrix_apply_of_not_mem_right
+    apply (q b).fullMatrix.extendByZero_apply_of_notMem_range_right
     rintro ⟨i, hi⟩
     exact hd a b hba.symm k i hi.symm
   · simp
@@ -131,8 +97,8 @@ variable (s : J → ℤ) (hs : ∀ j, 0 < s j)
 
 include hs hw
 
-private theorem isFullMatrix_sum_extendFullMatrix :
-    IsFullMatrix (amalgamateRow row e hd) s (∑ a, (q a).extendFullMatrix (e a)) := by
+private theorem isFullMatrix_sum_extendByZero :
+    IsFullMatrix (amalgamateRow row e hd) s (∑ a, (q a).fullMatrix.extendByZero (e a) (e a)) := by
   classical
   refine ⟨⟨fun j ↦ by exact_mod_cast hs j, ?_⟩, ?_, ?_⟩
   · intro i j
@@ -143,36 +109,36 @@ private theorem isFullMatrix_sum_extendFullMatrix :
     · obtain ⟨i, rfl⟩ := hi
       by_cases hj : j ∈ Set.range (e a)
       · obtain ⟨j, rfl⟩ := hj
-        rw [extendFullMatrix_apply, extendFullMatrix_apply, hw, hw]
+        rw [Matrix.extendByZero_apply, Matrix.extendByZero_apply, hw, hw]
         exact (q a).weight_mul_fullMatrix i j
-      · rw [(q a).extendFullMatrix_apply_of_not_mem_right _ _ hj,
-          (q a).extendFullMatrix_apply_of_not_mem_left _ hj]
+      · rw [(q a).fullMatrix.extendByZero_apply_of_notMem_range_right _ _ _ hj,
+          (q a).fullMatrix.extendByZero_apply_of_notMem_range_left _ _ hj]
         simp
-    · rw [(q a).extendFullMatrix_apply_of_not_mem_left _ hi,
-        (q a).extendFullMatrix_apply_of_not_mem_right _ _ hi]
+    · rw [(q a).fullMatrix.extendByZero_apply_of_notMem_range_left _ _ hi,
+        (q a).fullMatrix.extendByZero_apply_of_notMem_range_right _ _ _ hi]
       simp
   · rintro ⟨a, k⟩ j
-    rw [amalgamateRow_apply, sum_extendFullMatrix_apply_row row e hd q]
+    rw [amalgamateRow_apply, sum_extendByZero_apply_row row e hd q]
     by_cases hj : j ∈ Set.range (e a)
     · obtain ⟨j, rfl⟩ := hj
-      rw [extendFullMatrix_apply]
+      rw [Matrix.extendByZero_apply]
       exact (q a).exists_intCast_eq_fullMatrix_row k j
-    · rw [(q a).extendFullMatrix_apply_of_not_mem_right _ _ hj]
+    · rw [(q a).fullMatrix.extendByZero_apply_of_notMem_range_right _ _ _ hj]
       exact ⟨0, by simp⟩
   · rintro i ⟨a, k⟩
-    rw [amalgamateRow_apply, sum_extendFullMatrix_apply_col row e hd q]
+    rw [amalgamateRow_apply, sum_extendByZero_apply_col row e hd q]
     by_cases hi : i ∈ Set.range (e a)
     · obtain ⟨i, rfl⟩ := hi
-      rw [extendFullMatrix_apply]
+      rw [Matrix.extendByZero_apply]
       exact (q a).exists_intCast_eq_fullMatrix_col i k
-    · rw [(q a).extendFullMatrix_apply_of_not_mem_left _ hi]
+    · rw [(q a).fullMatrix.extendByZero_apply_of_notMem_range_left _ _ hi]
       exact ⟨0, by simp⟩
 
 /-- Amalgamate weighted ice quivers along their embedded frozen vertices, retaining the chosen
 common weights and adding the whole rational matrices. -/
 noncomputable def amalgamate : WeightedIceQuiver (amalgamateRow row e hd) :=
-  ofFullMatrix s (∑ a, (q a).extendFullMatrix (e a))
-    (isFullMatrix_sum_extendFullMatrix row e hd q s hs hw)
+  ofFullMatrix s (∑ a, (q a).fullMatrix.extendByZero (e a) (e a))
+    (isFullMatrix_sum_extendByZero row e hd q s hs hw)
 
 /-- The common vertex weights are retained, including weights at vertices outside all factors. -/
 @[simp]
@@ -182,7 +148,7 @@ theorem weight_amalgamate : (amalgamate row e hd q s hs hw).weight = s :=
 /-- Whole full matrices add, including the rational entries between shared frozen vertices. -/
 @[simp]
 theorem fullMatrix_amalgamate :
-    (amalgamate row e hd q s hs hw).fullMatrix = ∑ a, (q a).extendFullMatrix (e a) :=
+    (amalgamate row e hd q s hs hw).fullMatrix = ∑ a, (q a).fullMatrix.extendByZero (e a) (e a) :=
   fullMatrix_ofFullMatrix _ _ _
 
 /-- Each extended exchange-matrix column is the corresponding factor column extended by zero. -/
@@ -191,20 +157,27 @@ theorem amalgamate_matrix (j : J) (a : A) (k : K a) :
       Function.extend (e a) (fun i ↦ (q a).matrix i k) 0 j := by
   classical
   rw [amalgamate, ofFullMatrix_matrix, amalgamateRow_apply]
-  rw [sum_extendFullMatrix_apply_col row e hd q]
+  rw [sum_extendByZero_apply_col row e hd q]
   by_cases hj : j ∈ Set.range (e a)
   · obtain ⟨j, rfl⟩ := hj
-    rw [extendFullMatrix_apply, fullMatrix_apply_col, Rat.num_intCast,
+    rw [Matrix.extendByZero_apply, fullMatrix_apply_col, Rat.num_intCast,
       (e a).injective.extend_apply]
-  · rw [(q a).extendFullMatrix_apply_of_not_mem_left _ hj,
+  · rw [(q a).fullMatrix.extendByZero_apply_of_notMem_range_left _ _ hj,
       Function.extend_apply' _ _ _ hj]
-    rfl
+    simp only [Rat.num_zero, Pi.zero_apply]
 
 /-- Embedded factor entries in a mutable column are retained. -/
 @[simp]
 theorem amalgamate_matrix_apply (a : A) (i : I a) (k : K a) :
     (amalgamate row e hd q s hs hw).matrix (e a i) ⟨a, k⟩ = (q a).matrix i k := by
   rw [amalgamate_matrix, (e a).injective.extend_apply]
+
+/-- A mutable column vanishes outside the vertex image of its factor. -/
+@[simp]
+theorem amalgamate_matrix_of_notMem_range {j : J} (a : A)
+    (hj : j ∉ Set.range (e a)) (k : K a) :
+    (amalgamate row e hd q s hs hw).matrix j ⟨a, k⟩ = 0 := by
+  rw [amalgamate_matrix, Function.extend_apply' _ _ _ hj, Pi.zero_apply]
 
 /-- The chosen symmetrizer on each mutable factor is retained. -/
 @[simp]
