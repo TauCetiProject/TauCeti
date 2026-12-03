@@ -20,9 +20,9 @@ span criterion, avoiding extension of scalars. In finite dimension, the criterio
 to irreducibility after extending scalars to an algebraic closure, an equivalence not proved here.
 `Representation.isAbsolutelyIrreducible_of_finrank_eq_one` shows that every representation
 on a one-dimensional space is absolutely irreducible.
-`Representation.exists_smul_eq_of_commute_of_span_range_eq_top` uses the center of
-`Module.End` to show that every endomorphism commuting with an action spanning `Module.End`
-is scalar.
+`Representation.exists_smul_eq_of_commute_of_span_range_eq_top` shows that when
+`Module.End k V` is a central `k`-algebra (for example, when `V` is free), every endomorphism
+commuting with a representation whose image spans `Module.End k V` is scalar.
 
 ## References
 
@@ -68,10 +68,8 @@ theorem isAbsolutelyIrreducible_of_finrank_eq_one (ρ : Representation k G V)
 theorem IsAbsolutelyIrreducible.isIrreducible {ρ : Representation k G V}
     (hρ : ρ.IsAbsolutelyIrreducible) : ρ.IsIrreducible := by
   have : Nontrivial V := Module.nontrivial_of_finrank_pos hρ.finrank_pos
-  have hsurj : Function.Surjective ρ.asAlgebraHom := by
-    rw [← AlgHom.range_eq_top, ← Algebra.toSubmodule_eq_top, toSubmodule_range_asAlgebraHom]
-    exact hρ.span_range_eq_top
-  exact isIrreducible_of_asAlgebraHom_surjective ρ hsurj
+  exact isIrreducible_of_asAlgebraHom_surjective ρ
+    ((asAlgebraHom_surjective_iff_span_range_eq_top ρ).mpr hρ.span_range_eq_top)
 
 end Field
 
