@@ -20,6 +20,7 @@ player at least its singleton worth. For a nonempty finite player set, imputatio
 when the sum of singleton worths does not exceed the grand worth. In that case their set is the
 convex hull of the vectors that allocate the entire surplus to one player. This also covers zero
 surplus, when all these vectors coincide. No normalization at the empty coalition is assumed.
+With no players, imputations exist exactly when the empty coalition has worth zero.
 
 ## References
 
@@ -113,6 +114,15 @@ theorem eq_singleton_worths_of_mem_imputations {v : Finset ι → ℝ} {x : ι �
   exact funext fun i ↦ ((sum_eq_sum_iff_of_le (fun j _ ↦ hxle j)).mp
     (h.trans hxsum.symm) i (mem_univ i)).symm
 
+omit [DecidableEq ι] in
+/-- When the grand worth is exactly the sum of singleton worths, individual rationality
+forces every player to receive its singleton worth. This includes the empty player set. -/
+theorem imputations_eq_singleton {v : Finset ι → ℝ} (hv : v univ = ∑ i, v {i}) :
+    imputations v = {fun i ↦ v {i}} :=
+  Set.eq_singleton_iff_unique_mem.mpr
+    ⟨mem_imputations.mpr ⟨hv.symm, fun _ ↦ le_rfl⟩,
+      fun _ hx ↦ eq_singleton_worths_of_mem_imputations hx hv.symm⟩
+
 /-- When singleton claims are affordable, the imputations form the convex hull of the
 surplus-allocation vertices. This includes zero surplus and requires at least one player. -/
 theorem imputations_eq_convexHull_range_imputationVertex [Nonempty ι]
@@ -141,5 +151,12 @@ theorem imputations_eq_convexHull_range_imputationVertex [Nonempty ι]
   · apply convexHull_min _ (convex_imputations v)
     rintro _ ⟨i, rfl⟩
     exact (imputationVertex_mem_imputations_iff v i).mpr h
+
+omit [DecidableEq ι] in
+/-- With no players, efficiency is the sole condition: the empty coalition must have worth zero. -/
+@[simp]
+theorem imputations_nonempty_iff_of_isEmpty [IsEmpty ι] {v : Finset ι → ℝ} :
+    (imputations v).Nonempty ↔ v ∅ = 0 := by
+  simp [imputations, Set.nonempty_def, eq_comm]
 
 end TauCeti
