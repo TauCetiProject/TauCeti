@@ -228,16 +228,10 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isEffectiveCartier_ker_of_topologica
   have hheight : (height η : WithBot ℕ∞) = n := by
     rw [i.height_apply_eq_height, TauCeti.height_eq_topologicalKrullDim_closure_singleton,
       (genericPoint_spec C).def, (Homeomorph.Set.univ C).isHomeomorph.topologicalKrullDim_eq, hC]
-  have hdim := TauCeti.AlgebraicGeometry.coheight_add_height_eq_topologicalKrullDim k η
-  rw [hheight, hX] at hdim
-  have hdim' : coheight η + n = ((n + 1 : ℕ) : ℕ∞) := by exact_mod_cast hdim
-  have hη : coheight η = 1 := by
-    have hc : coheight η ≠ ⊤ := fun h ↦ by
-      rw [h, top_add] at hdim'
-      exact ENat.natCast_ne_top _ hdim'.symm
-    lift coheight η to ℕ using hc with c
-    have : c + n = n + 1 := by exact_mod_cast hdim'
-    exact_mod_cast (by omega : c = 1)
+  obtain ⟨c, d, hc, hd, hcd⟩ := TauCeti.AlgebraicGeometry.exists_coheight_height k hX η
+  rw [hd] at hheight
+  have hdn : d = n := by exact_mod_cast hheight
+  have hη : coheight η = 1 := hc.trans (by exact_mod_cast (by omega : c = 1))
   -- `C` is the reduced closure of `η`, which is an effective Cartier divisor.
   have hcl : Closeds.closure (Set.range i) = ⟨closure {η}, isClosed_closure⟩ :=
     Closeds.ext (by rw [Closeds.coe_closure, hrange, closure_closure, Closeds.coe_mk])

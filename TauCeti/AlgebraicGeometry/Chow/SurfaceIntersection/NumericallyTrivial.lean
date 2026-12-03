@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Basic
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericalClassGroup
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
@@ -18,7 +17,6 @@ import TauCeti.AlgebraicGeometry.Chow.TopDimension
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Factorial
 import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
-import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 
 /-!
@@ -42,9 +40,6 @@ torsion-freeness.
 
 ## Main results
 
-* `Chow.classIntersectionNumber_inv_mk_ker`: for an integral closed curve `i : C ⟶ X` whose ideal
-  sheaf is an effective Cartier divisor, the surface intersection of `𝒪_X(C)` with a class `a` is
-  the degree of `a` on `C`.
 * `Chow.numericallyEquivalent_iff_numericallyTrivial`: on an integral projective surface with
   factorial local rings, `a ≡ b` for the surface pairing exactly when `a⁻¹ * b` has degree zero on
   every integral closed curve; `Chow.numericallyEquivalent_iff_numericallyTrivial_of_smooth`
@@ -59,10 +54,6 @@ torsion-freeness.
 * R. Hartshorne, *Algebraic Geometry*, Chapter V, Section 1 (Lemma 1.3, Proposition 1.4 and the
   definition of numerical equivalence).
 * W. Fulton, *Intersection Theory*, Section 19.1.
-* The comparison of the surface pairing with the degree on a curve given by an arbitrary closed
-  immersion follows `classIntersectionNumber_eq_intersectionNumber_of_isEffectiveCartier_ker` in
-  [QPainleve's surface intersection theory](https://github.com/q-painleve-lean/QPainleve/blob/4d6e61c9da24bd910dbec159db219d71bb0b5138/QPainleve/AlgebraicGeometry/Chow/SurfaceIntersection.lean)
-  (Apache-2.0).
 -/
 
 public section
@@ -77,31 +68,6 @@ universe u
 namespace TauCeti.AlgebraicGeometry.Chow
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
-
-/-- **Intersection with an integral curve is the degree on it.** Let `i : C ⟶ X` be a closed
-immersion over `k` from an integral scheme of dimension at most one into a projective `k`-scheme,
-whose ideal sheaf is an effective Cartier divisor. Then the surface intersection of the class
-`𝒪_X(C)`, the inverse of the class of the ideal sheaf, with a line-bundle class `a` is the degree
-of `a` restricted to `C` along `i`. -/
-theorem classIntersectionNumber_inv_mk_ker {C : Scheme.{u}} [C.Over (Spec (.of k))]
-    [IsIntegral C] (i : C ⟶ X) [IsClosedImmersion i]
-    (hi : C ↘ Spec (.of k) = i ≫ X ↘ Spec (.of k)) (hI : i.ker.IsEffectiveCartier)
-    (hC : topologicalKrullDim C ≤ 1) (a : LineBundleClass X) :
-    classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ a =
-      LineBundleClass.intersectionNumber k i a := by
-  have : IsIntegral i.ker.subscheme := IsIntegral.of_isIso i.toImage
-  have hdim : topologicalKrullDim i.ker.subscheme ≤ 1 := by
-    rwa [← i.toImage.homeomorph.isHomeomorph.topologicalKrullDim_eq]
-  have he : i.toImage ≫ i.ker.subscheme ↘ Spec (.of k) = C ↘ Spec (.of k) := by
-    rw [over_eq_subschemeι_comp, ← Category.assoc, ← Scheme.Hom.imageι, i.toImage_imageι, hi]
-  calc classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ a
-      _ = LineBundleClass.intersectionNumber k i.imageι a :=
-        classIntersectionNumber_inv_mk_toInvertibleSheaf k i.ker hI hdim a
-      _ = LineBundleClass.intersectionNumber k (i.toImage ≫ i.imageι) a := by
-        rw [LineBundleClass.intersectionNumber_def, LineBundleClass.intersectionNumber_def,
-          ← LineBundleClass.pullback_comp]
-        exact (LineBundleClass.eulerDegree_pullback_of_isIso i.toImage he _).symm
-      _ = LineBundleClass.intersectionNumber k i a := by rw [i.toImage_imageι]
 
 variable [IsIntegral X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 
