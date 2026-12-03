@@ -20,7 +20,7 @@ Let `γ` be a convex table of class `C^k`, `k ≥ 2`, of perimeter `ℓ`, with b
 language of exact maps of an open strip (`TauCeti.IsExactForPrimitive`) this says:
 
 * `TauCeti.ConvexTable.isExactForPrimitive_billiardLift`: in the coordinates `(s, δ)` the lift is
-  exact for the primitive `λ = −cos δ ds` of the area form `sin δ ds ∧ dδ`, that is
+  exact for the primitive `λ = −cos δ ds` of the area form `ω = −dλ = sin δ ds ∧ dδ`, that is
   `F*λ − λ = dS` for some `ℓ`-periodic `C¹` function `S`;
 * `TauCeti.ConvexTable.isExactForPrimitive_billiardLift_negCos`: in the coordinates `(s, y)`,
   `y = −cos δ`, the lift is exact for `λ = y ds`, the convention of exact symplectic twist maps.
