@@ -29,6 +29,8 @@ densities is `1 - tvDist P Q / 2`. The overlap is the least total error of a tes
 
 ## Main results
 
+* `MeasureTheory.isHahnDecomposition_setOf_toReal_rnDeriv_le`: the set `{dP/dμ ≤ dQ/dμ}` is a Hahn
+  decomposition for `P` and `Q`;
 * `MeasureTheory.tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv`: `tvDist P Q = ∫ |p - q| dμ` for any
   σ-finite `μ` dominating the finite measures `P` and `Q`;
 * `MeasureTheory.integral_min_rnDeriv_eq_one_sub_tvDist_div_two`: Scheffé's identity
@@ -47,9 +49,9 @@ namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {P Q μ : Measure α}
 
-/-- The set where the density of `P` lies below that of `Q` is a Hahn decomposition for `P`
-and `Q`. -/
-private theorem isHahnDecomposition_setOf_toReal_rnDeriv_le [SigmaFinite P] [SigmaFinite Q]
+/-- The set where the density of `P` with respect to a common dominating σ-finite measure `μ` lies
+below that of `Q` is a Hahn decomposition for `P` and `Q`. -/
+theorem isHahnDecomposition_setOf_toReal_rnDeriv_le [SigmaFinite P] [SigmaFinite Q]
     [SigmaFinite μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
     IsHahnDecomposition P Q {x | (P.rnDeriv μ x).toReal ≤ (Q.rnDeriv μ x).toReal} := by
   set s := {x | (P.rnDeriv μ x).toReal ≤ (Q.rnDeriv μ x).toReal}
@@ -83,16 +85,19 @@ theorem tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv [IsFiniteMeasure P] [IsFinite
   have hqi : Integrable q μ := Measure.integrable_toReal_rnDeriv
   have habs : Integrable (fun x ↦ |p x - q x|) μ := (hpi.sub hqi).abs
   have h := isHahnDecomposition_setOf_toReal_rnDeriv_le hP hQ
-  -- On the Hahn set `p ≤ q` the masses differ by `∫ (q - p)`, on its complement by `∫ (p - q)`.
-  rw [h.tvDist_eq, ← Measure.setIntegral_toReal_rnDeriv hP, ← Measure.setIntegral_toReal_rnDeriv hP,
-    ← Measure.setIntegral_toReal_rnDeriv hQ, ← Measure.setIntegral_toReal_rnDeriv hQ,
-    ← integral_sub hqi.integrableOn hpi.integrableOn,
-    ← integral_sub hpi.integrableOn hqi.integrableOn, ← integral_add_compl h.measurableSet habs]
-  congr 1
-  · refine setIntegral_congr_fun h.measurableSet fun x (hx : p x ≤ q x) ↦ ?_
+  set s := {x | p x ≤ q x}
+  -- On the Hahn set `s = {p ≤ q}` the masses differ by `∫ (q - p)`, on `sᶜ` by `∫ (p - q)`.
+  have hs : Q.real s - P.real s = ∫ x in s, |p x - q x| ∂μ := by
+    rw [← Measure.setIntegral_toReal_rnDeriv hQ, ← Measure.setIntegral_toReal_rnDeriv hP,
+      ← integral_sub hqi.integrableOn hpi.integrableOn]
+    refine setIntegral_congr_fun h.measurableSet fun x (hx : p x ≤ q x) ↦ ?_
     rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hx)]
-  · refine setIntegral_congr_fun h.measurableSet.compl fun x (hx : ¬p x ≤ q x) ↦ ?_
+  have hsc : P.real sᶜ - Q.real sᶜ = ∫ x in sᶜ, |p x - q x| ∂μ := by
+    rw [← Measure.setIntegral_toReal_rnDeriv hP, ← Measure.setIntegral_toReal_rnDeriv hQ,
+      ← integral_sub hpi.integrableOn hqi.integrableOn]
+    refine setIntegral_congr_fun h.measurableSet.compl fun x (hx : ¬p x ≤ q x) ↦ ?_
     rw [abs_of_nonneg (sub_nonneg.2 (not_le.1 hx).le)]
+  linarith [h.tvDist_eq, integral_add_compl h.measurableSet habs]
 
 /-- **Scheffé's identity.** For probability measures `P` and `Q` and a σ-finite measure `μ`
 dominating both, the overlap `∫ min (dP/dμ) (dQ/dμ) dμ` of the densities is
