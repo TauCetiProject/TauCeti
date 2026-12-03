@@ -298,7 +298,7 @@ private theorem polyTrace_apply (p : Polynomial ℝ) {g : SU2} {t : ℝ}
     polyTrace p g = ((p.eval t : ℝ) : ℂ) := by
   rw [polyTrace, aeval_eq_sum_range, p.eval_eq_sum_range]
   push_cast
-  simp [sum_apply, ht, Complex.real_smul]
+  simp [ht, Complex.real_smul]
 
 /-! ### Uniform density in the class functions -/
 

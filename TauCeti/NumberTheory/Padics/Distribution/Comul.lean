@@ -339,7 +339,7 @@ private theorem eval_eval_comulCurried_single (d : ZMod (p ^ h)) (k : ℕ) (e : 
   obtain ⟨⟨b, v⟩, rfl⟩ := (PadicInt.discHomeomorph p h).surjective y
   -- Truncate both the outer and inner series to `range (k + 1)` and match the trinomial sum.
   rw [eval_comulCurried_single_eq_sum, map_sum, FunLike.coe_sum, Finset.sum_apply]
-  simp_rw [map_smul, smul_apply, eval_comulCurried_single_apply_eq_sum,
+  simp_rw [map_smul, _root_.smul_apply, eval_comulCurried_single_apply_eq_sum,
     Finset.smul_sum, comul, Matrix.toZeroAtInftySMulCLM_single_apply]
   rw [PadicInt.discHomeomorph_add, PadicInt.discHomeomorph_apply, eval_natCast_val_add_mul,
     tsum_eq_single k (fun n hn ↦ by simp [single_apply, hn])]

@@ -79,7 +79,8 @@ theorem MemLp.of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (hf₀ : Me
   · rwa [top_le_iff.1 h₁] at hf₁
   have hp0 : p ≠ 0 := (hp₀.bot_lt.trans_le h₀).ne'
   have hmeas := hf₀.aestronglyMeasurable
-  refine (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp hmeas).2 ?_
+  refine (memLp_iff_eLpNorm_of_ne_zero hp0).2
+    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp hmeas).2 ?_)
   have hI₀ := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp₀ (ne_top_of_le_ne_top hp h₀)
     hf₀.eLpNorm_lt_top
   have hle : p₀.toReal ≤ p.toReal := ENNReal.toReal_mono hp h₀
@@ -221,7 +222,7 @@ finite. -/
 theorem memLp_indicator_of_setLIntegral_rpow_ne_top {f : α → E} (hf : AEStronglyMeasurable f μ)
     {s : ℝ≥0∞} (hs0 : s ≠ 0) (hs : s ≠ ∞) {S : Set α} (hS : NullMeasurableSet S μ)
     (hfin : ∫⁻ x in S, ‖f x‖ₑ ^ s.toReal ∂μ ≠ ∞) : MemLp (S.indicator f) s μ := by
-  rw [MemLp, eLpNorm_indicator_eq_setLIntegral_rpow hf hs0 hs hS]
+  rw [memLp_iff_eLpNorm_of_ne_zero hs0, eLpNorm_indicator_eq_setLIntegral_rpow hf hs0 hs hS]
   exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hfin
 
 /-- A function in `Lᵖ` is the sum of a function in `L^{p₀}` and a function in `L^{p₁}` for every
