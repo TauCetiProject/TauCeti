@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # The Young integral
@@ -44,9 +45,6 @@ differentiable and `Y` is continuous, the Young integral is the Riemann integral
 * `TauCeti.youngIntegral_eq_intervalIntegral_of_hasDerivAt` and
   `TauCeti.youngIntegral_eq_intervalIntegral`: the Young integral of a `C¹` integrator is the
   Riemann integral.
-* `HolderOnWith.norm_mul_increment_sub_le`: for paths on a common set with Hölder constants
-  `Cx`, `Cy` and exponents `α`, `β`, the product increment differs from the sum of the two
-  left-point increments by at most `Cx * Cy * dist v u ^ (α + β)` for `u, v` in the set.
 * `TauCeti.youngIntegral_add_youngIntegral_eq_mul_sub`: integration by parts for real paths with
   Hölder exponents summing to more than one, `∫_s^t Y dX + ∫_s^t X dY = X t * Y t - X s * Y s`.
 
@@ -262,23 +260,6 @@ theorem youngIntegral_eq_intervalIntegral {a b : ℝ} {X : ℝ → E} {Y : ℝ �
 
 end Consistency
 
-/-- For real paths `X` and `Y` that are Hölder on `S` with constants `Cx`, `Cy` and exponents
-`α`, `β`, the sum of the two left-point increments approximates the product increment between
-`u, v ∈ S` with error at most `Cx * Cy * dist v u ^ (α + β)`. -/
-theorem _root_.HolderOnWith.norm_mul_increment_sub_le {X Y : ℝ → ℝ} {S : Set ℝ}
-    {Cx Cy α β : ℝ≥0} (hX : HolderOnWith Cx α X S) (hY : HolderOnWith Cy β Y S)
-    {u v : ℝ} (hu : u ∈ S) (hv : v ∈ S) :
-    ‖X v * Y v - X u * Y u - (Y u * (X v - X u) + X u * (Y v - Y u))‖ ≤
-      Cx * Cy * dist v u ^ ((α : ℝ) + β) := by
-  have hXuv := hX.dist_le hv hu
-  have hYuv := hY.dist_le hv hu
-  rw [dist_eq_norm] at hXuv hYuv
-  have hcross : X v * Y v - X u * Y u - (Y u * (X v - X u) + X u * (Y v - Y u)) =
-      (X v - X u) * (Y v - Y u) := by ring
-  rw [hcross, norm_mul, Real.rpow_add_of_nonneg dist_nonneg α.coe_nonneg β.coe_nonneg,
-    mul_mul_mul_comm]
-  exact mul_le_mul hXuv hYuv (norm_nonneg _) ((norm_nonneg _).trans hXuv)
-
 /-- Integration by parts for real Young integrals on an ordered interval `[s, t]`: if `X` and
 `Y` are Hölder with exponents summing to more than one, the sum of the two Young integrals
 is the increment of their product. Scalar integrands act by `ContinuousLinearMap.mul ℝ ℝ`. -/
@@ -289,9 +270,8 @@ theorem youngIntegral_add_youngIntegral_eq_mul_sub {X Y : ℝ → ℝ} {s t : �
       youngIntegral Y (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (X r)) s t = X t * Y t - X s * Y s := by
   have hmul {Z : ℝ → ℝ} {C γ : ℝ≥0} (hZ : HolderOnWith C γ Z (Icc s t)) :
       HolderOnWith C γ (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (Z r)) (Icc s t) := by
-    intro u hu v hv
-    simpa only [← ContinuousLinearMap.coe_mulₗᵢ, (ContinuousLinearMap.mulₗᵢ ℝ ℝ).isometry.edist_eq]
-      using hZ u hu v hv
+    simpa only [Function.comp_def, ContinuousLinearMap.coe_mulₗᵢ] using
+      (ContinuousLinearMap.mulₗᵢ ℝ ℝ).isometry.comp_holderOnWith hZ
   obtain ⟨hXYadd, hXYerr⟩ := youngIntegral_holder hαβ hX (hmul hY)
   obtain ⟨hYXadd, hYXerr⟩ := youngIntegral_holder (by rwa [add_comm]) hY (hmul hX)
   let Ξ (u v : ℝ) := Y u * (X v - X u) + X u * (Y v - Y u)
