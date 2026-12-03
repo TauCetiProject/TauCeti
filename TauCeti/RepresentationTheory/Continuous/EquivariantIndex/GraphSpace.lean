@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex
 public import TauCeti.RepresentationTheory.Continuous.GraphSpace
+import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
 # The equivariant index of closed operators on a common domain
@@ -38,6 +39,12 @@ equivariant index on fixed Hilbert spaces into statements about the operators `A
   `H^m → L²`, so the equivariant index is constant along homotopies of elliptic operators
   continuous from `H^m` to `L²`.
 
+Precomposing instead with an equivariant isomorphism onto the domain changes the source space but
+not the equivariant index: if `B : σ →ⁱL π` is injective with range the domain of a closed
+equivariant `f`, then `x ↦ f (B x)` is a bounded intertwining map with the equivariant index of `f`
+(`LinearPMap.exists_equivariantIndex_eq_of_range_eq_domain`). For elliptic operators this is the
+invariance of the equivariant index under changing the order by an invariant spectral power.
+
 ## References
 
 * M. F. Atiyah and I. M. Singer, *The index of elliptic operators: I*, Ann. of Math. 87 (1968),
@@ -49,6 +56,48 @@ public section
 
 open Filter LinearPMap Topology
 open scoped ContRepresentation
+
+namespace LinearPMap
+
+variable {𝕜 G X H K : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [Monoid G]
+  [TopologicalSpace G] [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
+  [NormedAddCommGroup H] [NormedSpace 𝕜 H] [CompleteSpace H] [NormedAddCommGroup K]
+  [NormedSpace 𝕜 K] [CompleteSpace K] {σ : ContRepresentation 𝕜 G X}
+  {π : ContRepresentation 𝕜 G H} {ρ : ContRepresentation 𝕜 G K} {f : H →ₗ.[𝕜] K}
+
+/-- **Precomposing with an isomorphism onto the domain keeps the equivariant index.** Let
+`f : H →ₗ.[𝕜] K` be a closed operator commuting with `π` and `ρ`, Fredholm on its graph space, and
+let `B : σ →ⁱL π` be an injective intertwining map whose range is the domain of `f`. Then
+`x ↦ f (B x)` is an intertwining map `T : σ →ⁱL ρ` of Banach spaces, bounded by the closed graph
+theorem, and it is Fredholm with the equivariant index of `f`: `B` is an equivalence of `σ` with
+the representation on the graph space of `f`, through which `T` is `f`. -/
+theorem exists_equivariantIndex_eq_of_range_eq_domain (hcl : f.IsClosed)
+    (hf : f.IsEquivariant π ρ) (B : σ →ⁱL π) (hB : Function.Injective B)
+    (hBf : B.toContinuousLinearMap.range = f.domain)
+    (hF : (graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm)
+    (hσ : ∀ x, Continuous fun g ↦ σ g x) (hπ : ∀ v, Continuous fun g ↦ π g v)
+    (hρ : ∀ w, Continuous fun g ↦ ρ g w) :
+    ∃ T : σ →ⁱL ρ, (∀ x, (B x, T x) ∈ f.graph) ∧
+      ∃ hT : T.toContinuousLinearMap.IsFredholm,
+        T.equivariantIndex hT hσ hρ = (graphSndIntertwiningMap hf).equivariantIndex hF
+          (continuous_graphSpaceRepresentation_apply hf hπ hρ) hρ := by
+  have := hcl.completeSpace_graphSpace
+  -- `B` is an isomorphism of `X` onto the graph space, since both have the domain of `f` as image
+  -- in `H`.
+  obtain ⟨e, he⟩ := B.toContinuousLinearMap.exists_continuousLinearEquiv_comp_eq_of_range_eq
+    f.graphFst hB f.graphFst_injective (by rw [hBf, range_graphFst])
+  have hfst (x : X) : ((e x : f.graphSpace) : WithLp 2 (H × K)).fst = B x := by
+    simpa using DFunLike.congr_fun he x
+  let E : σ.Equiv (f.graphSpaceRepresentation π ρ hf) := .mk e fun g ↦ by
+    ext1 x
+    refine f.graphFst_injective ?_
+    simp [hfst, B.isIntertwining]
+  refine ⟨(graphSndIntertwiningMap hf).comp E.toContIntertwiningMap, fun x ↦ ?_,
+    hF.comp_equiv E.toContinuousLinearEquiv,
+    ContIntertwiningMap.equivariantIndex_comp_equiv _ E hF hσ _ hρ⟩
+  simpa [E, hfst] using (f.mem_graphSpace_iff).1 (e x).property
+
+end LinearPMap
 
 namespace ContinuousLinearMap
 
