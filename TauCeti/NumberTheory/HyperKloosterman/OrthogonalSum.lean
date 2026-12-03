@@ -152,7 +152,8 @@ theorem orthogonalSum_sub_card_eq_sum [Fintype F] [DecidableEq F] (hψ : ψ ≠ 
         hyperKloosterman F (2 * n - 2) ψ (u⁻¹ * a) := by
   have hsum : ∑ u : Fˣ, hyperKloosterman F (2 * n - 2) ψ (u⁻¹ * a) = 1 := by
     rw [Fintype.sum_equiv ((Equiv.inv Fˣ).trans (Equiv.mulRight a))
-      (fun u ↦ hyperKloosterman F (2 * n - 2) ψ (u⁻¹ * a)) _ fun _ ↦ rfl,
+      (fun u ↦ hyperKloosterman F (2 * n - 2) ψ (u⁻¹ * a))
+      (fun r ↦ hyperKloosterman F (2 * n - 2) ψ r) fun _ ↦ by simp,
       sum_hyperKloosterman_eq_neg_one_pow hψ, Even.neg_one_pow ⟨n - 1, by omega⟩]
   simp_rw [orthogonalSum_eq_sum_sq_mul_hyperKloosterman, sub_mul, sum_sub_distrib, ← mul_sum,
     hsum, mul_one]
