@@ -822,6 +822,11 @@ theorem toMoorePath_apply_zero (γ : MooreLoopSpace X x) : γ.toMoorePath 0 = x 
 theorem toMoorePath_apply_length (γ : MooreLoopSpace X x) : γ.toMoorePath γ.length = x :=
   γ.target_eq
 
+/-- Up to the length of `γ`, the loop `γ * δ` runs through `γ`. -/
+theorem toMoorePath_mul_apply_of_le (γ δ : MooreLoopSpace X x) {t : ℝ≥0} (ht : t ≤ γ.length) :
+    (γ * δ).toMoorePath t = γ.toMoorePath t :=
+  MoorePath.trans_apply_of_le _ _ (by simp) ht
+
 @[simp]
 theorem length_one : (1 : MooreLoopSpace X x).length = 0 :=
   (rfl)

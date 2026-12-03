@@ -157,6 +157,11 @@ theorem freeMonoidEquiv_letter_coe (x : {x : X // x ≠ x₀}) :
     freeMonoidEquiv X x₀ (letter x) = FreeMonoid.of x := by
   rw [letter_of_ne x.property, MulEquiv.apply_symm_apply]
 
+/-- For `x ≠ x₀`, the reduced word of `letter x * w` is `x` followed by the reduced word of `w`. -/
+theorem toList_freeMonoidEquiv_letter_mul {x : X} (hx : x ≠ x₀) (w : JamesReducedProduct X x₀) :
+    (freeMonoidEquiv X x₀ (letter x * w)).toList = ⟨x, hx⟩ :: (freeMonoidEquiv X x₀ w).toList := by
+  simp [freeMonoidEquiv_letter_coe ⟨x, hx⟩]
+
 @[simp]
 theorem letter_eq_one_iff {x : X} : (letter x : JamesReducedProduct X x₀) = 1 ↔ x = x₀ := by
   refine ⟨fun h => by_contra fun hx => ?_, fun h => h ▸ letter_basepoint⟩
@@ -758,8 +763,7 @@ theorem injOn_map (f : C(X, Y)) (hf : f x₀ = y₀) {s : Set X} (hs : x₀ ∈ 
     induction w using induction_on with
     | one => rw [map_one, map_one]
     | letter_mul x hx w ih =>
-      rw [map_mul, letter_of_ne hx, MulEquiv.apply_symm_apply, FreeMonoid.toList_mul,
-        FreeMonoid.toList_of, List.singleton_append, List.forall_mem_cons] at hw
+      rw [toList_freeMonoidEquiv_letter_mul hx, List.forall_mem_cons] at hw
       rw [map_mul, map_mul, map_letter, liftMonoidHom_letter, h.leftInvOn_invFunOn hw.1,
         ih hw.2]
   exact fun w hw w' hw' e => (hψ w hw).symm.trans ((congrArg ψ e).trans (hψ w' hw'))

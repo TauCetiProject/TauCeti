@@ -108,6 +108,13 @@ theorem map_fst_mem_reducedSuspensionLocus {Y : Type v} {y₀ : Y} {f : X → Y}
   · exact Or.inr (Or.inl h)
   · exact Or.inr (Or.inr h)
 
+/-- The collapsed locus `X × ∂I ∪ {x₀} × I` of the cylinder is closed. -/
+theorem isClosed_reducedSuspensionLocus [T1Space X] : IsClosed (reducedSuspensionLocus X x₀) := by
+  simp only [reducedSuspensionLocus, Set.ofPred_or]
+  exact (isClosed_singleton.preimage continuous_fst).union
+    ((isClosed_eq continuous_snd continuous_const).union
+      (isClosed_eq continuous_snd continuous_const))
+
 namespace ReducedSuspension
 
 /-- The projection `X × I → ΣX`, `(x, s) ↦ [x, s]`. -/
@@ -247,9 +254,7 @@ private theorem exists_continuousMap_ne {p q : X × I} (hp : p ∉ reducedSuspen
     (hpq : (mk p : ReducedSuspension X x₀) ≠ mk q) :
     ∃ f : C(ReducedSuspension X x₀, ℝ), f (mk p) ≠ f (mk q) := by
   have hK : IsClosed (reducedSuspensionLocus X x₀ ∪ {q}) :=
-    ((isClosed_eq continuous_fst continuous_const).union
-      ((isClosed_eq continuous_snd continuous_const).union
-        (isClosed_eq continuous_snd continuous_const))).union isClosed_singleton
+    isClosed_reducedSuspensionLocus.union isClosed_singleton
   have hpK : p ∉ reducedSuspensionLocus X x₀ ∪ {q} := by
     rintro (h | rfl)
     exacts [hp h, hpq rfl]

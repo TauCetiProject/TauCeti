@@ -252,9 +252,8 @@ private theorem le_of_mooreMeridian_mul_eq {x x' : X} (hx : x ≠ x₀) (hx' : x
   by_contra hlt
   rw [not_le] at hlt
   have h' := congrArg (fun γ : MooreLoopSpace _ _ ↦ γ.toMoorePath (u x')) h
-  simp only [MooreLoopSpace.toMoorePath_mul] at h'
-  rw [MoorePath.trans_apply_of_le (mooreMeridian u _ x).toMoorePath _ _ (by simpa using hlt.le),
-    MoorePath.trans_apply_of_le (mooreMeridian u _ x').toMoorePath _ _ (by simp)] at h'
+  rw [MooreLoopSpace.toMoorePath_mul_apply_of_le _ _ (by simpa using hlt.le),
+    MooreLoopSpace.toMoorePath_mul_apply_of_le _ _ (by simp)] at h'
   refine mooreMeridian_apply_ne_basepoint u _ hx
     (pos_of_ne_zero fun h₀ ↦ hx' ((hu x').1 h₀)) hlt (h'.trans ?_)
   rw [← length_mooreMeridian u (fun x ↦ (hu x).1) x']
@@ -272,9 +271,8 @@ private theorem eq_and_eq_of_mooreMeridian_mul_eq {x x' : X} (hx : x ≠ x₀) (
   have hpos : 0 < u x := pos_of_ne_zero fun h₀ ↦ hx ((hu x).1 h₀)
   -- Halfway through the meridians, the two loops are at `[x, 1 / 2]` and at `[x', 1 / 2]`.
   have h' := congrArg (fun γ : MooreLoopSpace _ _ ↦ γ.toMoorePath (u x / 2)) h
-  simp only [MooreLoopSpace.toMoorePath_mul] at h'
-  rw [MoorePath.trans_apply_of_le (mooreMeridian u _ x).toMoorePath _ _ (by simp),
-    MoorePath.trans_apply_of_le (mooreMeridian u _ x').toMoorePath _ _ (by simp [hL])] at h'
+  rw [MooreLoopSpace.toMoorePath_mul_apply_of_le _ _ (by simp),
+    MooreLoopSpace.toMoorePath_mul_apply_of_le _ _ (by simp [hL])] at h'
   have hne := mooreMeridian_apply_ne_basepoint u (fun x ↦ (hu x).1) hx (half_pos hpos)
     (half_lt_self hpos)
   rw [mooreMeridian_apply] at h' hne
