@@ -273,29 +273,14 @@ theorem setIntegral_measure_of_subset {F : Type*} [NormedAddCommGroup F] [Normed
       ∫ y in (extChartAt I α) '' s,
         |φ.inChartAt α y (finBasisOfFinrankEq ℝ E hk.out)| • g ((extChartAt I α).symm y)
           ∂(finBasisOfFinrankEq ℝ E hk.out).addHaar := by
-  set e := extChartAt I α
-  set b := finBasisOfFinrankEq ℝ E hk.out
-  have hR : MeasurableEmbedding (e.source.domRestrict e) :=
-    measurableEmbedding_extChartAt_restrict α
-  have hval : MeasurableEmbedding (Subtype.val : e.source → M) :=
-    MeasurableEmbedding.subtypeVal (isOpen_extChartAt_source α).measurableSet
-  have himage : e.source.domRestrict e '' (Subtype.val ⁻¹' s) = e '' s := by
-    rw [image_domRestrict, inter_eq_left.2 hsub]
-  have hA : MeasurableSet (e '' s) := hs.image_extChartAt α hsub
-  -- Read `g` on the chart source through the coordinate map `e`.
-  have hg (μ : Measure e.source) : ∫ z, g z ∂μ =
-      ∫ z, (fun y ↦ g (e.symm y)) (e.source.domRestrict e z) ∂μ :=
-    integral_congr_ae (Filter.Eventually.of_forall fun z ↦ by
-      simp only [Set.domRestrict_apply, e.left_inv z.property])
+  have hρ := aemeasurable_ofReal_abs_inChartAt hφ (finBasisOfFinrankEq ℝ E hk.out) hs hsub
+    (μ := (finBasisOfFinrankEq ℝ E hk.out).addHaar)
+  rw [← inter_eq_left.2 hsub] at hρ
   rw [← Measure.restrict_restrict_of_subset hsub, measure_restrict_source, chartMeasure,
-    hval.restrict_map, hval.integral_map, hR.restrict_comap, himage, hg]
-  refine (hR.integral_map (fun y ↦ g (e.symm y))).symm.trans ?_
-  rw [hR.map_comap, Measure.restrict_restrict hR.measurableSet_range,
-    inter_eq_right.2 (himage ▸ image_subset_range _ _),
-    setIntegral_withDensity_eq_setIntegral_toReal_smul₀
-      (aemeasurable_ofReal_abs_inChartAt hφ b hs hsub)
-      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top) _ hA]
-  exact setIntegral_congr_fun hA fun y _ ↦ by rw [ENNReal.toReal_ofReal (abs_nonneg _)]
+    setIntegral_map_comap_withDensity_extChartAt α _ hs hρ
+      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top), inter_eq_left.2 hsub]
+  exact setIntegral_congr_fun (hs.image_extChartAt α hsub) fun y _ ↦ by
+    rw [ENNReal.toReal_ofReal (abs_nonneg _)]
 
 /-- **The measure of a continuous nowhere-vanishing top form is positive on nonempty open sets.**
 In a chart the coefficient of such a form vanishes nowhere, and a nonempty open subset of a chart
