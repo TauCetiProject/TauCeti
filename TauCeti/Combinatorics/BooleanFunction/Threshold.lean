@@ -5,19 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.VecNotation
-public import Mathlib.Basic.Real.Basic
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
-public import TauCeti.Geometry.Neuromanifold.MLP.Basic
+public import TauCeti.Geometry.Neuromanifold.MLP.Neuron
 
 /-!
 # Linear threshold functions
 
-`bit` embeds Boolean inputs in the real cube. The depth-one `MLPSpec` specialization
-`Neuromanifold.neuron` has scalar affine output `Neuromanifold.neuronOutput`.
-`IsLinearThreshold` describes the Boolean functions obtained by testing that output for
-strict positivity, and `IsLinearThreshold.iff_exists_weights` expresses this in terms of
-a weight vector and bias.
+`IsLinearThreshold` uses the real 0/1 encoding `bit` from
+`TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic` and tests the scalar output of
+`MLPSpec.neuron` for strict positivity. The theorem `isLinearThreshold_iff_exists_weights`
+expresses the test in terms of a weight vector and a bias.
+
+## References
+
+* R. O’Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014, §5.1,
+  equation (5.1), for the affine threshold formulation.
 -/
 
 public section
@@ -28,47 +30,31 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-namespace Neuromanifold
-
-/-- The depth-one `MLPSpec` with `n` inputs, one output, and no hidden layers. -/
-abbrev neuron (n : ℕ) : MLPSpec ℝ 1 where
-  width := ![n, 1]
-  activation := Fin.elim0
-
-/-- The sole coordinate of the realization of `neuron n` with parameters `θ` at input `x`. -/
-def neuronOutput (θ : (neuron n).Parameters) (x : Fin n → ℝ) : ℝ :=
-  (neuron n).realize θ x (0 : Fin 1)
-
-/-- The single neuron computes a weighted sum of its inputs plus a bias. -/
-@[simp]
-theorem neuronOutput_eq_sum (θ : (neuron n).Parameters) (x : Fin n → ℝ) :
-    neuronOutput θ x = (∑ j : Fin n, (θ 0).1 (0 : Fin 1) j * x j) + (θ 0).2 (0 : Fin 1) := by
-  exact congrFun ((neuron n).realize_depth_one θ x) (0 : Fin 1)
-
-end Neuromanifold
-
-open Neuromanifold
+open Neuromanifold.MLPSpec
 
 /-- A Boolean function is linear threshold if a single neuron returns positive output exactly
 where the function is `true`; output zero is classified as `false`. -/
 def IsLinearThreshold (f : (Fin n → Bool) → Bool) : Prop :=
   ∃ θ : (neuron n).Parameters, ∀ x, f x = decide (0 < neuronOutput θ (bit x))
 
+/-- A function is linear threshold exactly when some neuron realizes its strict sign test. -/
+@[simp]
+theorem isLinearThreshold_iff_exists_neuron (f : (Fin n → Bool) → Bool) :
+    IsLinearThreshold f ↔
+      ∃ θ : (neuron n).Parameters, ∀ x, f x = decide (0 < neuronOutput θ (bit x)) := (Iff.rfl)
+
 /-- A Boolean function is linear threshold exactly when it tests a weighted sum of its
 `bit` coordinates plus a bias for strict positivity. -/
-theorem IsLinearThreshold.iff_exists_weights (f : (Fin n → Bool) → Bool) :
+theorem isLinearThreshold_iff_exists_weights (f : (Fin n → Bool) → Bool) :
     IsLinearThreshold f ↔ ∃ (w : Fin n → ℝ) (b : ℝ),
       ∀ x, f x = decide (0 < (∑ j, w j * bit x j) + b) := by
+  rw [isLinearThreshold_iff_exists_neuron]
   constructor
   · rintro ⟨θ, hθ⟩
     refine ⟨(θ 0).1 (0 : Fin 1), (θ 0).2 (0 : Fin 1), fun x ↦ ?_⟩
     simpa only [neuronOutput_eq_sum] using hθ x
   · rintro ⟨w, b, h⟩
-    let θ : (neuron n).Parameters :=
-      Fin.cases (Matrix.of (fun _ ↦ w), fun _ ↦ b) (fun i ↦ i.elim0)
-    refine ⟨θ, fun x ↦ ?_⟩
-    have houtput : neuronOutput θ (bit x) = (∑ j, w j * bit x j) + b :=
-      neuronOutput_eq_sum θ (bit x)
-    simpa only [houtput] using h x
+    exact ⟨neuronParams w b, fun x ↦ by
+      simpa only [neuronOutput_neuronParams] using h x⟩
 
 end TauCeti
