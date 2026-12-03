@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
 
 import Mathlib.Data.List.OfFn
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
 # Staged Satake recursion and unnormalized factorization of the `GL_N` Hecke polynomial
@@ -69,18 +70,30 @@ theorem pow_choose_two_smul_eq_esymm_smul {q : R} {y : Fin N → R} {w₀ : W} {
     q ^ j.choose 2 • a r j = Multiset.esymm ((List.ofFn y).drop r : Multiset R) j • w₀ := by
   induction hr using Nat.decreasingInduction generalizing j with
   | self =>
-    cases j <;> simp [h0 N le_rfl, hN, Multiset.esymm]
+    cases j with
+    | zero => simp [h0 N le_rfl, Multiset.esymm_zero]
+    | succ j => rw [hN, smul_zero, Multiset.esymm_of_card_lt (by simp), zero_smul]
   | of_succ r hr ih =>
     cases j with
-    | zero => simp [h0 r hr.le, Multiset.esymm]
+    | zero => simp [h0 r hr.le, Multiset.esymm_zero]
     | succ j =>
-      have hch : j.choose 2 + j = (j + 1).choose 2 := by
+      have hch : (j + 1).choose 2 = j.choose 2 + j := by
         rw [Nat.choose_succ_succ, Nat.choose_one_right, add_comm]
-      have hstep := congrArg (q ^ j.choose 2 • ·) (hrec ⟨r, hr⟩ j)
-      rw [smul_smul, ← pow_add, smul_sub, smul_comm (q ^ j.choose 2) (y ⟨r, hr⟩), ih j, hch,
-        sub_eq_iff_eq_add, ih (j + 1), smul_smul, ← add_smul] at hstep
-      rw [hstep, List.drop_eq_getElem_cons (i := r) (by simpa using hr), add_comm]
-      simp [Multiset.esymm, Multiset.sum_map_mul_left, ← Multiset.cons_coe]
+      have hstep : q ^ (j + 1).choose 2 • a r (j + 1) =
+          (Multiset.esymm ((List.ofFn y).drop (r + 1) : Multiset R) (j + 1) +
+            y ⟨r, hr⟩ * Multiset.esymm ((List.ofFn y).drop (r + 1) : Multiset R) j) • w₀ := by
+        calc q ^ (j + 1).choose 2 • a r (j + 1)
+            = q ^ (j + 1).choose 2 • a (r + 1) (j + 1) +
+                q ^ j.choose 2 • (q ^ j • (a r (j + 1) - a (r + 1) (j + 1))) := by
+              rw [hch, pow_add, smul_smul, smul_sub, add_sub_cancel]
+          _ = q ^ (j + 1).choose 2 • a (r + 1) (j + 1) +
+                y ⟨r, hr⟩ • (q ^ j.choose 2 • a (r + 1) j) := by
+              rw [hrec ⟨r, hr⟩ j, smul_comm]
+          _ = (Multiset.esymm ((List.ofFn y).drop (r + 1) : Multiset R) (j + 1) +
+                y ⟨r, hr⟩ * Multiset.esymm ((List.ofFn y).drop (r + 1) : Multiset R) j) • w₀ := by
+              rw [ih (j + 1), ih j, smul_smul, add_smul]
+      rw [hstep, List.drop_eq_getElem_cons (i := r) (by simpa using hr), List.getElem_ofFn,
+        ← Multiset.cons_coe, Multiset.esymm_cons]
 
 /-- Specialization of `TauCeti.pow_choose_two_smul_eq_esymm_smul` at `r = 0`, expressed using
 `(Finset.univ.val.map y).esymm j`. -/
