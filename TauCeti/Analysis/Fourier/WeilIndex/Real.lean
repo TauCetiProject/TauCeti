@@ -11,6 +11,7 @@ public import Mathlib.Basic.Real.Sign
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalSum
 
 /-!
@@ -28,7 +29,8 @@ and the **Weil index** is `γ(Q) = |det A|^{1/2} lim_{ε → 0⁺} G_ε` (`Real.
 from any proved limit by `Real.weilIndex_eq_of_tendsto`. The definition uses `limUnder`, so it is
 meaningful only once the limit is shown to exist: this file proves that only for `a x²` on `ℝ`.
 For any other `Q` whose limit is not yet known to exist, the value is an unspecified placeholder,
-and for degenerate `Q` the factor `|det A|^{1/2}` makes it `0`.
+and for degenerate `Q` the factor `|det A|^{1/2}` makes it `0`
+(`Real.weilIndex_eq_zero_of_not_nondegenerate`).
 
 As motivation (not proved here): the Gaussian `exp (-π ε |x|²)` is its own Fourier transform up to
 scaling, and widens to the constant `1` as `ε → 0⁺`, so the limit should be the value at `y = 0`
@@ -50,6 +52,8 @@ and `det A = 2a` (`QuadraticMap.det_toMatrix'_polarBilin_smul_proj_zero_zero`). 
 
 * `Real.weilIndex_eq_of_tendsto`: the Weil index is `|det A|^{1/2}` times any limit of the
   damped integrals.
+* `Real.weilIndex_eq_zero_of_not_nondegenerate`: for degenerate `B_Q` the Weil index is the junk
+  value `0`.
 * `Real.weilIndex_of_isEmpty`: in dimension zero the Weil index is `1`.
 * `Real.weilIndex_smul_proj_zero_zero_of_pos`, `Real.weilIndex_smul_proj_zero_zero_of_neg`,
   `Real.weilIndex_smul_proj_zero_zero`:
@@ -100,6 +104,13 @@ theorem weilIndex_eq_of_tendsto {Q : QuadraticForm ℝ (ι → ℝ)} {L : ℂ}
     weilIndex Q = (√|(LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)).det| : ℂ) * L := by
   rw [weilIndex_def, h.limUnder_eq]
 
+/-- If the polar form of `Q` is degenerate, the Weil index is the junk value `0`, because the
+factor `|det A|^{1/2}` vanishes. -/
+theorem weilIndex_eq_zero_of_not_nondegenerate {Q : QuadraticForm ℝ (ι → ℝ)}
+    (hQ : ¬(QuadraticMap.polarBilin Q).Nondegenerate) : weilIndex Q = 0 := by
+  have hdet := not_not.mp (mt LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mpr hQ)
+  simp [weilIndex_def, hdet]
+
 /-- In dimension zero the Weil index is `1`. -/
 @[simp]
 theorem weilIndex_of_isEmpty [IsEmpty ι] (Q : QuadraticForm ℝ (ι → ℝ)) : weilIndex Q = 1 := by
@@ -111,8 +122,8 @@ theorem weilIndex_of_isEmpty [IsEmpty ι] (Q : QuadraticForm ℝ (ι → ℝ)) :
         funext fun x ↦ by rw [hx x, QuadraticMap.map_zero, AddChar.map_zero_eq_one,
           Circle.coe_one]]
       simp [measureReal_def, volume_pi, Measure.pi_of_empty (x := 0)]
-  rw [weilIndex_eq_of_tendsto (L := 1) (by simp only [hG, tendsto_const_nhds]),
-    Matrix.det_isEmpty, abs_one, Real.sqrt_one, Complex.ofReal_one, one_mul]
+  rw [weilIndex_eq_of_tendsto (L := 1) (by simp only [hG, tendsto_const_nhds])]
+  simp [Matrix.det_isEmpty]
 
 /-- The damped Gauss integral of `x ↦ a x₀²` is the complex Gaussian integral
 `(π / (π ε - 2πi a))^{1/2}`. -/
@@ -173,12 +184,15 @@ theorem weilIndex_smul_proj_zero_zero {a : ℝ} (ha : a ≠ 0) :
     rcases ha.lt_or_gt with ha | ha
     · rw [Real.sign_of_neg ha, Real.sign_of_neg (by linarith)]
     · rw [Real.sign_of_pos ha, Real.sign_of_pos (by linarith)]
+  -- The factors `√|2a|` and `√|(2a)⁻¹|` cancel.
+  have hcancel : (√|2 * a| : ℂ) * (√|(2 * a)⁻¹| : ℂ) = 1 := by
+    rw [← Complex.ofReal_mul, ← Real.sqrt_mul (abs_nonneg _), ← abs_mul, mul_inv_cancel₀ h2a]
+    simp
   rw [weilIndex_eq_of_tendsto (tendsto_integral_fourierChar_smul_proj_zero_zero_mul ha),
     QuadraticMap.det_toMatrix'_polarBilin_smul_proj_zero_zero,
     show I / (2 * a) = (((2 * a)⁻¹ : ℝ) : ℂ) * I by push_cast; ring,
-    Complex.ofReal_mul_I_cpow_one_half (inv_ne_zero h2a), Real.sign_inv, hsign, abs_inv,
-    Real.sqrt_inv, ← mul_assoc, ← Complex.ofReal_mul,
-    mul_inv_cancel₀ (Real.sqrt_pos.mpr (abs_pos.mpr h2a)).ne', Complex.ofReal_one, one_mul]
+    Complex.ofReal_mul_I_cpow_one_half (inv_ne_zero h2a), ← mul_assoc, hcancel, one_mul,
+    Real.sign_inv, hsign]
 
 /-- **The real Weil index of `a x²` for `a > 0`** is `exp (πi / 4)`. -/
 theorem weilIndex_smul_proj_zero_zero_of_pos {a : ℝ} (ha : 0 < a) :
