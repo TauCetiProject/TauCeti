@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.NumericalAnalysis.Galerkin.WellPosedness
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 
 /-!
 # The discrete inf-sup condition
@@ -16,7 +16,8 @@ Let `A : V →L[𝕜] StrongDual 𝕜 W` be a bounded bilinear form, `A v w = a(
 Petrov–Galerkin, approximation of `A u = ℓ` asks for `u_h ∈ X` with `a(u_h, w) = ℓ(w)` for
 every `w ∈ Y`, that is `(A u_h).comp Y.subtypeL = ℓ.comp Y.subtypeL`. The relevant operator is
 `v ↦ (A v).comp Y.subtypeL` from `X` to `Y⋆`, and the norm of `(A v).comp Y.subtypeL` is the
-supremum of `|a(v, w)| / ‖w‖` over `w ∈ Y`. The *discrete inf-sup condition* with constant `α`
+supremum of `|a(v, w)| / ‖w‖` over nonzero `w ∈ Y` when `Y` is nontrivial.
+For the zero test space this norm is zero. The *discrete inf-sup condition* with constant `α`
 is `α ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖` for every `v ∈ X`.
 
 ## Main results
@@ -28,8 +29,8 @@ is `α ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖` for every `v ∈ X`.
   inf-sup condition on every subspace `X`, with `Y = X` and the coercivity constant.
 * `ContinuousLinearMap.infSup_restrict_of_fortin`: **Fortin's criterion**. If `A` satisfies the
   inf-sup condition with constant `α` on `X` and `P : W → Y` preserves `a(v, ·)` for `v ∈ X`
-  with `γ ‖P w‖ ≤ ‖w‖`, the discrete inf-sup condition holds with constant `γ α`. No linearity
-  of `P` is needed.
+  with `γ ‖P w‖ ≤ ‖w‖`, the discrete bound holds for arbitrary `γ` and gives a positive
+  inf-sup constant `γ α` when `γ > 0`. No linearity of `P` is needed.
 
 ## References
 
@@ -46,9 +47,9 @@ open Function Module
 
 namespace ContinuousLinearMap
 
-section RCLike
+section CompleteField
 
-variable {𝕜 V W : Type*} [RCLike 𝕜]
+variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
 
 /-- **Discrete well-posedness.** For finite-dimensional subspaces `X ≤ V` and `Y ≤ W`, the
@@ -68,15 +69,17 @@ theorem bijective_restrict_iff (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodu
   -- In finite dimension, injectivity of `T` is the discrete inf-sup condition.
   have hinj : Injective T ↔ ∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖ := by
     simp_rw [← hTv, ← antilipschitzWith_iff_exists_mul_le_norm]
-    refine ⟨fun h ↦ ?_, fun ⟨K, hK⟩ ↦ hK.injective⟩
-    obtain ⟨K, -, hK⟩ := T.exists_antilipschitzWith (LinearMap.ker_eq_bot.2 h)
-    exact ⟨K, hK⟩
-  rw [show (fun v : X ↦ (A v).comp Y.subtypeL) = T from funext fun v ↦ (hTv v).symm, ← hinj]
+    rw [T.injective_iff_antilipschitz]
+    exact ⟨fun ⟨K, _, hK⟩ ↦ ⟨K, hK⟩,
+      fun ⟨K, hK⟩ ↦ ⟨K + 1, by positivity, fun x y ↦ (hK x y).trans (by gcongr; simp)⟩⟩
+  have hT : (fun v : X ↦ (A v).comp Y.subtypeL) = T :=
+    funext fun v ↦ (hTv v).symm
+  rw [hT, ← hinj]
   refine ⟨fun h ↦ ⟨(LinearEquiv.ofBijective T h).finrank_eq.trans hdim, h.1⟩,
     fun ⟨hd, h⟩ ↦ ⟨h, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (hd.trans hdim.symm)).1 h⟩⟩
 
-end RCLike
+end CompleteField
 
 section Field
 
@@ -85,8 +88,8 @@ variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
 
 /-- **Fortin's criterion.** Let `A` satisfy the inf-sup condition `α ‖v‖ ≤ ‖A v‖` on the trial
 space `X`, with `α > 0`, and let `P : W → Y` be a Fortin operator: `A v (P w) = A v w` for
-`v ∈ X` and `γ ‖P w‖ ≤ ‖w‖`. Then the discrete inf-sup condition holds with constant `γ α`.
-The map `P` need not be linear. -/
+`v ∈ X` and `γ ‖P w‖ ≤ ‖w‖`. The discrete bound holds for arbitrary `γ` and yields a positive
+inf-sup constant `γ α` when `γ > 0`. The map `P` need not be linear. -/
 theorem infSup_restrict_of_fortin (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodule 𝕜 V)
     (Y : Submodule 𝕜 W) (P : W → Y) {α γ : ℝ} (hα : 0 < α)
     (hA : ∀ v : X, α * ‖v‖ ≤ ‖A v‖) (hP : ∀ w, γ * ‖P w‖ ≤ ‖w‖)
@@ -100,7 +103,8 @@ theorem infSup_restrict_of_fortin (A : V →L[𝕜] StrongDual 𝕜 W) (X : Subm
   have hbound : ‖A v‖ ≤ ‖(A v).comp Y.subtypeL‖ / γ := by
     refine opNorm_le_bound _ (by positivity) fun w ↦ ?_
     have hPw : ‖P w‖ ≤ ‖w‖ / γ := by rw [le_div_iff₀' hγ]; exact hP w
-    calc ‖A v w‖ = ‖(A v).comp Y.subtypeL (P w)‖ := by rw [← hfortin]; rfl
+    calc ‖A v w‖ = ‖(A v).comp Y.subtypeL (P w)‖ := by
+          rw [comp_apply, Submodule.subtypeL_apply, hfortin]
       _ ≤ ‖(A v).comp Y.subtypeL‖ * ‖P w‖ := le_opNorm _ _
       _ ≤ ‖(A v).comp Y.subtypeL‖ * (‖w‖ / γ) := by gcongr
       _ = ‖(A v).comp Y.subtypeL‖ / γ * ‖w‖ := by ring

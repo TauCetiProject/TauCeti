@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Basic
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
-import TauCeti.Analysis.InnerProductSpace.LaxMilgram
+import Mathlib.Analysis.Real.Sqrt
+import TauCeti.Analysis.Normed.Operator.Coercive
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -59,11 +59,11 @@ section Field
 variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
 
-/-- **Galerkin orthogonality.** If `A u = ℓ` and `u_h ∈ X` solves the discrete problem
+/-- **Galerkin orthogonality.** If `A u = ℓ` and `u_h` solves the discrete problem
 `A u_h w = ℓ w` for `w ∈ Y`, then the error is orthogonal to the test space:
 `A (u - u_h) w = 0` for `w ∈ Y`. -/
-theorem galerkin_orthogonality (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodule 𝕜 V)
-    (Y : Submodule 𝕜 W) {u : V} {uh : X} {ℓ : StrongDual 𝕜 W} (hu : A u = ℓ)
+theorem galerkin_orthogonality (A : V →L[𝕜] StrongDual 𝕜 W)
+    (Y : Submodule 𝕜 W) {u uh : V} {ℓ : StrongDual 𝕜 W} (hu : A u = ℓ)
     (huh : ∀ w : Y, A uh w = ℓ w) : ∀ w : Y, A (u - uh) w = 0 := by
   intro w
   rw [map_sub, sub_apply, hu, huh, sub_self]
@@ -76,7 +76,7 @@ theorem norm_sub_le_of_infSup (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodul
     (hstab : ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖) {u : V} {uh : X}
     (horth : ∀ w : Y, A (u - uh) w = 0) :
     ‖u - uh‖ ≤ (1 + ‖A‖ / α) * infDist u (X : Set V) := by
-  refine le_mul_infDist (by positivity) ⟨0, X.zero_mem⟩ fun x hx ↦ ?_
+  refine le_mul_infDist ⟨0, X.zero_mem⟩ fun x hx ↦ ?_
   -- Stability applied to `u_h - x ∈ X`, whose form agrees with that of `u - x` on `Y`.
   have hw (w : Y) : A ((uh - ⟨x, hx⟩ : X) : V) w = A (u - x) w := by
     have hsub : ((uh - ⟨x, hx⟩ : X) : V) = (u - x) - (u - uh) := by simp
@@ -89,8 +89,7 @@ theorem norm_sub_le_of_infSup (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodul
       _ ≤ ‖A (u - x)‖ * ‖(w : W)‖ := le_opNorm _ _
       _ ≤ ‖A‖ * ‖u - x‖ * ‖w‖ := by grw [le_opNorm A, Submodule.norm_coe]
   have hd' : ‖(uh : V) - x‖ ≤ ‖A‖ / α * ‖u - x‖ := by
-    rw [div_mul_eq_mul_div, le_div_iff₀' hα]
-    exact hd
+    exact (le_div_iff₀' hα).2 hd |>.trans_eq (by ring)
   calc ‖u - uh‖ ≤ ‖u - x‖ + ‖x - uh‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
     _ = ‖u - x‖ + ‖(uh : V) - x‖ := by rw [norm_sub_rev x]
     _ ≤ ‖u - x‖ + ‖A‖ / α * ‖u - x‖ := by grw [hd']
@@ -126,7 +125,7 @@ theorem norm_sub_le_of_coercive (B : V →L[ℝ] StrongDual ℝ V) (X : Submodul
     (hα : 0 < α) (hB : ∀ v, α * ‖v‖ ^ 2 ≤ B v v) {u : V} {uh : X}
     (horth : ∀ w : X, B (u - uh) w = 0) :
     ‖u - uh‖ ≤ ‖B‖ / α * infDist u (X : Set V) := by
-  refine le_mul_infDist (by positivity) ⟨0, X.zero_mem⟩ fun x hx ↦ ?_
+  refine le_mul_infDist ⟨0, X.zero_mem⟩ fun x hx ↦ ?_
   rw [dist_eq_norm]
   refine B.toLinearMap₁₂.norm_sub_le_div_mul_norm_sub hα (fun v ↦ ?_) (fun v w ↦ ?_) uh.property
     hx fun w hw ↦ by simpa using horth ⟨w, hw⟩
@@ -142,7 +141,7 @@ theorem norm_sub_le_of_coercive_of_symm (B : V →L[ℝ] StrongDual ℝ V) (X : 
     {α : ℝ} (hα : 0 < α) (hB : ∀ v, α * ‖v‖ ^ 2 ≤ B v v) (hsymm : ∀ v w, B v w = B w v)
     {u : V} {uh : X} (horth : ∀ w : X, B (u - uh) w = 0) :
     ‖u - uh‖ ≤ √(‖B‖ / α) * infDist u (X : Set V) := by
-  refine le_mul_infDist (Real.sqrt_nonneg _) ⟨0, X.zero_mem⟩ fun x hx ↦ ?_
+  refine le_mul_infDist ⟨0, X.zero_mem⟩ fun x hx ↦ ?_
   -- With `e = u - u_h` and `d = u_h - x ∈ X`, `B (e + d) (e + d) = B e e + B d d ≥ B e e`.
   set e := u - uh
   set d := (uh : V) - x
@@ -159,9 +158,13 @@ theorem norm_sub_le_of_coercive_of_symm (B : V →L[ℝ] StrongDual ℝ V) (X : 
       _ ≤ ‖B (u - x) (u - x)‖ := Real.le_norm_self _
       _ ≤ ‖B‖ * ‖u - x‖ * ‖u - x‖ := B.le_opNorm₂ _ _
       _ = ‖B‖ * ‖u - x‖ ^ 2 := by ring
-  rw [dist_eq_norm, ← pow_le_pow_iff_left₀ (norm_nonneg e) (by positivity) two_ne_zero,
-    mul_pow, Real.sq_sqrt (by positivity), div_mul_eq_mul_div, le_div_iff₀' hα]
-  exact henergy
+  rw [dist_eq_norm]
+  have hsqrt : α * √(‖B‖ / α) ^ 2 = ‖B‖ := by
+    rw [Real.sq_sqrt (by positivity)]
+    field_simp
+  have hsq : ‖e‖ ^ 2 ≤ (√(‖B‖ / α) * ‖u - x‖) ^ 2 := by
+    nlinarith [sq_nonneg (‖u - x‖)]
+  exact (sq_le_sq₀ (norm_nonneg e) (by positivity)).1 hsq
 
 end Real
 

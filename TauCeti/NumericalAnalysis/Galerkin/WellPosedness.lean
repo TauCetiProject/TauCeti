@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Module.Dual.Adjoint
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 
 /-!
@@ -19,8 +20,10 @@ A bounded bilinear form `a` on a pair of normed spaces `V × W` is bundled as
 well-posed for every `ℓ` exactly when `A` is bijective.
 
 The *inf-sup condition* with constant `α > 0` is `α ‖v‖ ≤ ‖A v‖` for every `v`: since `‖A v‖` is
-the supremum of `|a(v, w)| / ‖w‖`, this is `α ≤ inf_v sup_w |a(v, w)| / (‖v‖ ‖w‖)`. Constants are
-kept explicit, so no infimum or supremum of a ratio appears in the statements.
+the supremum of `|a(v, w)| / ‖w‖` over nonzero `w` when `W` is nontrivial, for
+nontrivial `V` and `W` this is `α ≤ inf_{v ≠ 0} sup_{w ≠ 0} |a(v, w)| / (‖v‖ ‖w‖)`.
+On a zero test space the functional norm is zero. Constants are kept explicit, so no
+infimum or supremum of a ratio appears in the statements.
 
 ## Main results
 
@@ -31,7 +34,8 @@ kept explicit, so no infimum or supremum of a ratio appears in the statements.
   `A u = ℓ`.
 * `ContinuousLinearMap.infSup_of_coercive`: a coercive real form, `α ‖v‖ ^ 2 ≤ a(v, v)`, satisfies
   both conditions of the theorem with the same constant `α`. The underlying estimate is
-  `ContinuousLinearMap.mul_norm_le_norm_of_mul_sq_le`: `α ‖v‖ ^ 2 ≤ f v` gives `α ‖v‖ ≤ ‖f‖`.
+  `ContinuousLinearMap.mul_norm_le_norm_of_mul_sq_le` from the dual-space library:
+  `α ‖v‖ ^ 2 ≤ f v` gives `α ‖v‖ ≤ ‖f‖`.
 * `ContinuousLinearMap.bijective_of_coercive`: the **Lax–Milgram lemma** on a reflexive space, the
   combination of the two previous results. Unlike Mathlib's
   `IsCoercive.continuousLinearEquivOfBilin` it needs no inner product, only reflexivity.
@@ -67,28 +71,32 @@ the inf-sup condition `α ‖v‖ ≤ ‖A v‖` with some `α > 0` and `A v w =
 theorem bijective_iff_infSup [CompleteSpace V] (A : V →L[𝕜] StrongDual 𝕜 W)
     (hW : Surjective (inclusionInDoubleDual 𝕜 W)) :
     Bijective A ↔ (∃ α > 0, ∀ v, α * ‖v‖ ≤ ‖A v‖) ∧ ∀ w, (∀ v, A v w = 0) → w = 0 := by
+  rw [A.bijective_iff_dense_range_and_antilipschitz,
+    antilipschitzWith_iff_exists_mul_le_norm, and_comm]
+  apply and_congr_right
+  intro _
+  rw [← Submodule.dense_iff_topologicalClosure_eq_top]
   constructor
-  · -- The open mapping theorem bounds the inverse; Hahn–Banach separates the points of `W`.
-    intro hA
-    refine ⟨antilipschitzWith_iff_exists_mul_le_norm.1 <|
-      A.antilipschitz_of_injective_of_isClosed_range hA.1
-        (by rw [hA.2.range_eq]; exact isClosed_univ), fun w hw ↦ ?_⟩
-    refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun f ↦ ?_
-    obtain ⟨v, rfl⟩ := hA.2 f
-    exact hw v
-  · rintro ⟨hinf, hker⟩
-    obtain ⟨K, hK⟩ := antilipschitzWith_iff_exists_mul_le_norm.2 hinf
-    refine ⟨hK.injective, ?_⟩
-    -- The range is closed by the inf-sup condition, and dense because the transpose of `A`
-    -- is injective: a functional on `W⋆` killing the range is evaluation at some `w`, and
-    -- `A v w = 0` for every `v` forces `w = 0`.
-    have hdense : DenseRange A := by
-      refine (injective_precomp_iff_denseRange A).1 <|
-        (injective_iff_map_eq_zero _).2 fun Φ hΦ ↦ ?_
-      obtain ⟨w, rfl⟩ := hW Φ
-      rw [hker w fun v ↦ by simpa using congr($hΦ v), map_zero]
-    rw [← Set.range_eq_univ, ← (hK.isClosed_range A.uniformContinuous).closure_eq,
-      hdense.closure_range]
+  · intro hdense w hw
+    have hinj := (injective_precomp_iff_denseRange A).2 hdense
+    have heval : precomp 𝕜 A (inclusionInDoubleDual 𝕜 W w) = 0 := by
+      ext v
+      simpa using hw v
+    have hz := hinj (heval.trans (map_zero _).symm)
+    exact SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun f ↦ by
+      simpa using congr($hz f)
+  · intro hker
+    refine (injective_precomp_iff_denseRange A).1 <|
+      (injective_iff_map_eq_zero _).2 fun Φ hΦ ↦ ?_
+    obtain ⟨w, rfl⟩ := hW Φ
+    rw [hker w fun v ↦ by simpa using congr($hΦ v), map_zero]
+
+end RCLike
+
+section Field
+
+variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
 
 /-- **A priori bound.** Under the inf-sup condition with constant `α > 0`, a solution of
 `A u = ℓ` satisfies `‖u‖ ≤ ‖ℓ‖ / α`. -/
@@ -98,22 +106,11 @@ theorem norm_le_of_infSup (A : V →L[𝕜] StrongDual 𝕜 W) {α : ℝ} (hα :
   rw [le_div_iff₀' hα, ← hu]
   exact hA u
 
-end RCLike
+end Field
 
 section Real
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- A functional `f` with `α ‖v‖ ^ 2 ≤ f v` has `α ‖v‖ ≤ ‖f‖`. -/
-theorem mul_norm_le_norm_of_mul_sq_le {α : ℝ} {f : StrongDual ℝ V} {v : V}
-    (h : α * ‖v‖ ^ 2 ≤ f v) : α * ‖v‖ ≤ ‖f‖ := by
-  rcases (norm_nonneg v).eq_or_lt' with hv | hv
-  · rw [hv, mul_zero]
-    exact norm_nonneg f
-  · refine le_of_mul_le_mul_right ?_ hv
-    calc α * ‖v‖ * ‖v‖ = α * ‖v‖ ^ 2 := by ring
-      _ ≤ ‖f v‖ := h.trans (Real.le_norm_self _)
-      _ ≤ ‖f‖ * ‖v‖ := f.le_opNorm v
 
 /-- **Coercive forms satisfy the inf-sup conditions.** A real form with
 `α ‖v‖ ^ 2 ≤ B v v` and `α > 0` satisfies the inf-sup condition with constant `α`, and
