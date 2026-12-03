@@ -10,8 +10,9 @@ public import Mathlib.Probability.Moments.Variance
 /-!
 # Second-order random fields
 
-`IsSecondOrderField` requires square integrability at each index. The covariance kernel
-of such a field is positive semidefinite by `IsSecondOrderField.posSemidef_covariance`,
+`IsSecondOrderField` requires square integrability at each index. Under a finite measure,
+the covariance kernel of such a field is positive semidefinite by
+`IsSecondOrderField.posSemidef_covariance`,
 using `ProbabilityTheory.posSemidef_covariance` on finite restrictions.
 -/
 
