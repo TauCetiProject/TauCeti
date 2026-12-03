@@ -13,24 +13,22 @@ import TauCeti.RingTheory.Valuation.Ramification.Group
 # Transport of decomposition and inertia groups along ring isomorphisms
 
 Let `c : L' ≃+* L` be a ring isomorphism of fields, `A` a valuation subring of `L`, and
-`A' = A.comap (c : L' →+* L)` its pullback to `L'`. Restricting `c` gives a ring isomorphism
-`A' ≃+* A` (`ValuationSubring.comapRingEquiv`). For a homomorphism
+`A' = A.comap (c : L' →+* L)` its pullback to `L'`. Restricting `c` via `RingEquiv.restrict` gives
+a ring isomorphism `A' ≃+* A`. For a homomorphism
 `φ : (L' ≃ₐ[K'] L') →* (L ≃ₐ[K] L)` intertwining `c` (`φ g (c x) = c (g x)`), `φ` pulls back the
 decomposition and inertia groups of `A` to those of `A'`, induces an injective equivariant map on
 decomposition groups, and preserves the `q`-power Frobenius condition on residue fields.
 
 ## Main definitions and results
 
-* `ValuationSubring.comapRingEquiv` (`ValuationSubring.coe_comapRingEquiv`,
-  `ValuationSubring.coe_comapRingEquiv_symm`): the ring isomorphism `A.comap (c : L' →+* L) ≃+* A`.
 * `ValuationSubring.mem_decompositionSubgroup_comap_iff`,
   `ValuationSubring.comap_decompositionSubgroup`: pullback of decomposition groups along `φ`.
 * `ValuationSubring.decompositionSubgroupComap` (`ValuationSubring.coe_decompositionSubgroupComap`,
   `ValuationSubring.decompositionSubgroupComap_injective`): the induced injective homomorphism
   `(A.comap (c : L' →+* L)).decompositionSubgroup K' →* A.decompositionSubgroup K`.
-* `ValuationSubring.comapRingEquiv_smul`,
-  `ValuationSubring.residueField_mapEquiv_comapRingEquiv_smul`: equivariance of `comapRingEquiv`
-  and its residue-field isomorphism.
+* `ValuationSubring.restrict_smul`, `ValuationSubring.residueField_mapEquiv_restrict_smul`:
+  equivariance of `c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl)` and its residue-field
+  isomorphism.
 * `ValuationSubring.residue_smul_decompositionSubgroupComap_eq_pow_iff`: compatibility with the
   `q`-power Frobenius action on residue fields.
 * `ValuationSubring.decompositionSubgroupComap_mem_inertiaSubgroup_iff`,
@@ -49,27 +47,6 @@ in `src/Lib/GaloisRep/Main/LocalConditions.lean` of
 public section
 
 namespace ValuationSubring
-
-section RingEquiv
-
-variable {L L' : Type*} [Field L] [Field L'] (A : ValuationSubring L) (c : L' ≃+* L)
-
-/-- Restricting `c : L' ≃+* L` to `A.comap (c : L' →+* L)` gives a ring isomorphism onto `A`. -/
-def comapRingEquiv : A.comap (c : L' →+* L) ≃+* A where
-  toFun x := ⟨c x.val, x.property⟩
-  invFun y := ⟨c.symm y.val, by simp [mem_comap, y.property]⟩
-  left_inv x := Subtype.ext (c.symm_apply_apply x.val)
-  right_inv y := Subtype.ext (c.apply_symm_apply y.val)
-  map_mul' _ _ := Subtype.ext (map_mul c _ _)
-  map_add' _ _ := Subtype.ext (map_add c _ _)
-
-@[simp] theorem coe_comapRingEquiv (x : A.comap (c : L' →+* L)) :
-    (A.comapRingEquiv c x : L) = c x.val := by rfl
-
-@[simp] theorem coe_comapRingEquiv_symm (y : A) :
-    ((A.comapRingEquiv c).symm y : L') = c.symm y.val := by rfl
-
-end RingEquiv
 
 section Decomposition
 
@@ -115,34 +92,39 @@ theorem decompositionSubgroupComap_injective :
   rw [← hφ g₁.val x, ← hφ g₂.val x]
   exact congrArg (fun τ : A.decompositionSubgroup K ↦ (τ : L ≃ₐ[K] L) (c x)) h
 
-/-- `comapRingEquiv` intertwines the decomposition-group actions. -/
-theorem comapRingEquiv_smul (g : (A.comap (c : L' →+* L)).decompositionSubgroup K')
+/-- The restricted isomorphism `c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl)`
+intertwines the decomposition-group actions. -/
+theorem restrict_smul (g : (A.comap (c : L' →+* L)).decompositionSubgroup K')
     (x : A.comap (c : L' →+* L)) :
-    A.comapRingEquiv c (g • x) = A.decompositionSubgroupComap c φ hφ g • A.comapRingEquiv c x :=
+    c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl) (g • x) =
+      A.decompositionSubgroupComap c φ hφ g •
+        c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl) x :=
   Subtype.ext <| by
-    rw [coe_comapRingEquiv, coe_decompositionSubgroup_smul, coe_decompositionSubgroup_smul,
-      coe_decompositionSubgroupComap, coe_comapRingEquiv, hφ g.val x.val]
+    rw [coe_decompositionSubgroup_smul, coe_decompositionSubgroupComap]
+    exact (hφ g.val x.val).symm
 
-/-- The residue-field isomorphism induced by `comapRingEquiv` intertwines the actions. -/
-theorem residueField_mapEquiv_comapRingEquiv_smul
+/-- The residue-field isomorphism induced by
+`c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl)` intertwines the actions. -/
+theorem residueField_mapEquiv_restrict_smul
     (g : (A.comap (c : L' →+* L)).decompositionSubgroup K')
     (r : ResidueField (A.comap (c : L' →+* L))) :
-    ResidueField.mapEquiv (A.comapRingEquiv c) (g • r) =
-      A.decompositionSubgroupComap c φ hφ g • ResidueField.mapEquiv (A.comapRingEquiv c) r := by
+    ResidueField.mapEquiv (c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl)) (g • r) =
+      A.decompositionSubgroupComap c φ hφ g •
+        ResidueField.mapEquiv (c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl)) r := by
   obtain ⟨x, rfl⟩ := residue_surjective r
   rw [← ResidueField.residue_smul, ResidueField.mapEquiv_apply, ResidueField.map_residue,
     ResidueField.mapEquiv_apply, ResidueField.map_residue, RingEquiv.coe_toRingHom,
-    A.comapRingEquiv_smul c φ hφ g x, ResidueField.residue_smul]
+    A.restrict_smul c φ hφ g x, ResidueField.residue_smul]
 
 /-- `decompositionSubgroupComap` acts as `r ↦ r ^ q` on `ResidueField A` iff `g` does on `A'`. -/
 theorem residue_smul_decompositionSubgroupComap_eq_pow_iff
     (g : (A.comap (c : L' →+* L)).decompositionSubgroup K') (q : ℕ) :
     (∀ r : ResidueField A, A.decompositionSubgroupComap c φ hφ g • r = r ^ q) ↔
       ∀ r : ResidueField (A.comap (c : L' →+* L)), g • r = r ^ q := by
-  let e := ResidueField.mapEquiv (A.comapRingEquiv c)
+  let e := ResidueField.mapEquiv (c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl))
   rw [e.surjective.forall]
   refine forall_congr' fun r ↦ ?_
-  rw [← A.residueField_mapEquiv_comapRingEquiv_smul c φ hφ g r, ← map_pow]
+  rw [← A.residueField_mapEquiv_restrict_smul c φ hφ g r, ← map_pow]
   exact e.injective.eq_iff
 
 /-- `decompositionSubgroupComap` maps `g` into `A.inertiaSubgroup K` iff `g` is inertial. -/
