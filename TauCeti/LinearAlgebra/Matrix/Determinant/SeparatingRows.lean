@@ -95,7 +95,7 @@ theorem exists_map_det_ne_zero_of_forall_dotProduct_eq_zero {D : Type*} [NonAsso
 `R : S →+* D` after multiplication by `Q : Matrix d d A`, then some square matrix `N` over `S`
 with `R N.det ≠ 0` has `(N *ᵥ t) k = f (σ k) ((Q *ᵥ (algebraMap S A ∘ t)) (τ k))`. -/
 theorem exists_map_det_ne_zero_and_mulVec_eq_linearMap {A D ι : Type*}
-    [CommRing A] [Algebra S A] [NonAssocSemiring D] [Nontrivial D]
+    [Semiring A] [Algebra S A] [NonAssocSemiring D] [Nontrivial D]
     (R : S →+* D) (f : ι → (A →ₗ[S] S)) (Q : Matrix d d A)
     (hsep : ∀ t : d → S,
       (∀ (i : ι) (j : d), R (f i ((Q *ᵥ (algebraMap S A ∘ t)) j)) = 0) →
@@ -108,7 +108,7 @@ theorem exists_map_det_ne_zero_and_mulVec_eq_linearMap {A D ι : Type*}
       t ⬝ᵥ (f i ∘ Q j) = f i ((Q *ᵥ (algebraMap S A ∘ t)) j) := by
     simp only [dotProduct, mulVec, Function.comp_apply, map_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [mul_comm (Q j l), ← Algebra.smul_def, map_smul, smul_eq_mul]
+    rw [← Algebra.commutes, ← Algebra.smul_def, map_smul, smul_eq_mul]
   let X : Set (d → S) := {x | ∃ (i : ι) (j : d), f i ∘ Q j = x}
   obtain ⟨N, hN, hrows⟩ := exists_map_det_ne_zero_of_forall_dotProduct_eq_zero R X fun t ht ↦
     hsep t fun i j ↦ by simpa only [hdot] using ht (f i ∘ Q j) ⟨i, j, rfl⟩
