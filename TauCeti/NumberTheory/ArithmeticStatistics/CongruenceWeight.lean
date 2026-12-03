@@ -31,7 +31,7 @@ open scoped Topology unitInterval
 namespace TauCeti
 
 /-- A presentation by unit-interval-valued local factors for the localization maps `loc`. -/
-structure CongruenceWeight {ι P : Type*} {X : P → Type*} (loc : (p : P) → ι → X p) where
+@[ext] structure CongruenceWeight {ι P : Type*} {X : P → Type*} (loc : (p : P) → ι → X p) where
   /-- The factor on the local space at each place. -/
   factor : (p : P) → X p → I
 
@@ -62,34 +62,39 @@ def IsAcceptable (B : (p : P) → Set (X p)) : Prop :=
 @[simp] theorem weight_apply (i : ι) :
     w.weight i = ∏' p, (w.factor p (loc p i) : ℝ) := (rfl)
 
-/-- Pointwise convergence is equivalent to a `HasProd` at each global point. -/
-@[simp] theorem ConvergesTo_iff (φ : ι → ℝ) :
+/-- Pointwise convergence is equivalent to a `HasProd` at each global point.
+This is not a simp lemma so that convergence remains packaged as `ConvergesTo`. -/
+theorem convergesTo_iff (φ : ι → ℝ) :
     w.ConvergesTo φ ↔ ∀ i, HasProd (fun p ↦ (w.factor p (loc p i) : ℝ)) (φ i) :=
   (Iff.rfl)
 
 /-- A convergent Euler product equals its stated limit. -/
-theorem weight_eq_of_convergesTo {φ : ι → ℝ} (h : w.ConvergesTo φ) (i : ι) :
-    w.weight i = φ i := by
+theorem weight_eq_of_convergesTo {φ : ι → ℝ} (h : w.ConvergesTo φ) (i : ι) : w.weight i = φ i := by
   rw [weight_apply]
   exact (h i).tprod_eq
 
-/-- Local constancy is tested on neighborhoods away from closed null sets. -/
-@[simp] theorem IsLocallyConstantAE_iff [∀ p, TopologicalSpace (X p)]
+/-- Local constancy is tested on neighborhoods away from closed null sets.
+This is not a simp lemma so that local constancy remains packaged as `IsLocallyConstantAE`. -/
+theorem isLocallyConstantAE_iff [∀ p, TopologicalSpace (X p)]
     [∀ p, MeasurableSpace (X p)] (μ : (p : P) → Measure (X p)) :
     w.IsLocallyConstantAE μ ↔ ∀ p, ∃ S : Set (X p), IsClosed S ∧ μ p S = 0 ∧
       ∀ x ∉ S, ∀ᶠ y in 𝓝 x, w.factor p y = w.factor p x :=
   (Iff.rfl)
 
-/-- Acceptability is tested outside each bad locus for cofinitely many places. -/
-@[simp] theorem IsAcceptable_iff (B : (p : P) → Set (X p)) :
+/-- Acceptability is tested outside each bad locus for cofinitely many places.
+This is not a simp lemma so that `LocalConditions.indicatorWeight_isAcceptable_iff` can apply. -/
+theorem isAcceptable_iff (B : (p : P) → Set (X p)) :
     w.IsAcceptable B ↔ ∀ᶠ p in cofinite, ∀ x ∉ B p, w.factor p x = 1 :=
   (Iff.rfl)
 
 /-- The Euler-product weight is in `[0, 1]`, including under the fallback value of `tprod`. -/
 theorem weight_mem_Icc (i : ι) : w.weight i ∈ I := by
-  have hClosed : IsClosed (unitInterval.submonoid : Set ℝ) := isClosed_Icc
-  rw [weight_apply]
-  exact tprod_mem hClosed fun p ↦ (w.factor p (loc p i)).property
+  have hClosed : IsClosed (unitInterval.submonoid : Set ℝ) := by
+    rw [unitInterval.coe_unitIntervalSubmonoid]
+    exact isClosed_Icc
+  rw [weight_apply, ← unitInterval.mem_unitIntervalSubmonoid]
+  exact tprod_mem hClosed fun p ↦
+    unitInterval.mem_unitIntervalSubmonoid.mpr (w.factor p (loc p i)).property
 
 /-- A convergent weight has its limit in the unit interval. -/
 theorem convergesTo_mem_Icc {φ : ι → ℝ} (h : w.ConvergesTo φ) (i : ι) : φ i ∈ I := by
@@ -113,7 +118,7 @@ noncomputable def indicatorWeight : CongruenceWeight loc where
 /-- The local indicators multiply to the indicator of the global family. -/
 theorem convergesTo_indicatorWeight : C.indicatorWeight.ConvergesTo (C.family.indicator 1) := by
   classical
-  rw [CongruenceWeight.ConvergesTo_iff]
+  rw [CongruenceWeight.convergesTo_iff]
   intro i
   by_cases hi : i ∈ C.family
   · rw [indicator_of_mem hi]
@@ -128,35 +133,48 @@ theorem convergesTo_indicatorWeight : C.indicatorWeight.ConvergesTo (C.family.in
     rw [indicatorWeight_factor]
     exact congrArg Subtype.val (indicator_of_notMem hp (1 : X p → I))
 
-/-- A set containing a point outside its frontier is a neighborhood of that point. -/
-private theorem mem_nhds_of_not_mem_frontier {α : Type*} [TopologicalSpace α]
-    {s : Set α} {x : α} (hx : x ∈ s) (hfront : x ∉ frontier s) : s ∈ 𝓝 x := by
-  exact mem_interior_iff_mem_nhds.mp
-    (not_not.mp (hfront ∘ (mem_frontier_iff_notMem_interior hx).2))
+/-- The Euler-product weight of the local indicators is the indicator of the global family. -/
+@[simp] theorem weight_indicatorWeight : C.indicatorWeight.weight = C.family.indicator 1 :=
+  funext (C.indicatorWeight.weight_eq_of_convergesTo C.convergesTo_indicatorWeight)
+
+/-- Evaluating the indicator weight detects membership in the global family.
+Use this before the general product formula `CongruenceWeight.weight_apply` in simp. -/
+@[simp high] theorem weight_indicatorWeight_apply (i : ι) :
+    C.indicatorWeight.weight i = C.family.indicator (1 : ι → ℝ) i :=
+  congrFun C.weight_indicatorWeight i
 
 /-- Null frontiers suffice for the local constancy of the indicator factors. -/
 theorem indicatorWeight_isLocallyConstantAE_of_null_frontier [∀ p, TopologicalSpace (X p)]
     [∀ p, MeasurableSpace (X p)] {μ : (p : P) → Measure (X p)}
     (h : ∀ p, μ p (frontier (C.cond p)) = 0) : C.indicatorWeight.IsLocallyConstantAE μ := by
-  rw [CongruenceWeight.IsLocallyConstantAE_iff]
+  rw [CongruenceWeight.isLocallyConstantAE_iff]
   intro p
   refine ⟨frontier (C.cond p), isClosed_frontier, h p, ?_⟩
   intro x hx
   by_cases hm : x ∈ C.cond p
-  · filter_upwards [mem_nhds_of_not_mem_frontier hm hx] with y hy
+  · have hnhds : C.cond p ∈ 𝓝 x :=
+      mem_interior_iff_mem_nhds.mp ((mem_interior_iff_notMem_frontier hm).2 hx)
+    filter_upwards [hnhds] with y hy
     simp only [indicatorWeight_factor, indicator_of_mem hm, indicator_of_mem hy, Pi.one_apply]
   · have hc : x ∈ (C.cond p)ᶜ := hm
     have hf : x ∉ frontier (C.cond p)ᶜ := by rwa [frontier_compl]
-    filter_upwards [mem_nhds_of_not_mem_frontier hc hf] with y hy
+    have hnhds : (C.cond p)ᶜ ∈ 𝓝 x :=
+      mem_interior_iff_mem_nhds.mp ((mem_interior_iff_notMem_frontier hc).2 hf)
+    filter_upwards [hnhds] with y hy
     have hny : y ∉ C.cond p := hy
     simp only [indicatorWeight_factor, indicator_of_notMem hm, indicator_of_notMem hny]
 
+/-- Regular local conditions have locally constant indicator factors off closed null sets. -/
+theorem IsRegular.indicatorWeight_isLocallyConstantAE [∀ p, TopologicalSpace (X p)]
+    [∀ p, MeasurableSpace (X p)] {C : LocalConditions loc} {μ : (p : P) → Measure (X p)}
+    (h : C.IsRegular μ) : C.indicatorWeight.IsLocallyConstantAE μ :=
+  C.indicatorWeight_isLocallyConstantAE_of_null_frontier fun p ↦ ((C.isRegular_iff μ).mp h p).2
+
 /-- The indicator presentation is acceptable exactly when the allowed subsets eventually contain
-the complements of the bad loci. This specialized characterization is not a simp rule:
-`CongruenceWeight.IsAcceptable_iff` already provides the general simp normal form. -/
-theorem indicatorWeight_isAcceptable_iff (B : (p : P) → Set (X p)) :
+the complements of the bad loci. -/
+@[simp] theorem indicatorWeight_isAcceptable_iff (B : (p : P) → Set (X p)) :
     C.indicatorWeight.IsAcceptable B ↔ ∀ᶠ p in cofinite, (B p)ᶜ ⊆ C.cond p := by
-  simp only [CongruenceWeight.IsAcceptable_iff, indicatorWeight_factor, indicator_eq_one_iff_mem,
+  simp only [CongruenceWeight.isAcceptable_iff, indicatorWeight_factor, indicator_eq_one_iff_mem,
     subset_def, mem_compl_iff]
 
 end LocalConditions
