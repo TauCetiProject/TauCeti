@@ -82,6 +82,13 @@ theorem mem_ker_sections_iff (f : X ⟶ Y) {U : Opens Y} {s : Y.presheaf.obj (op
   rw [mem_sections (N := ker f), ker, Sheaf.idealKernel_obj (J := Opens.grothendieckTopology Y)]
   exact RingHom.mem_ker
 
+/-- The sections of the kernel of `f` over `U` form the kernel of the ring map `f.hom.c.app U`.
+This is the simp normal form of `mem_ker_sections_iff`, matching `Sheaf.idealKernel_obj`. -/
+@[simp]
+theorem ker_toSubmodule_obj (f : X ⟶ Y) (U : (Opens Y)ᵒᵖ) :
+    (ker f).toSubmodule.obj U = RingHom.ker (f.hom.c.app U).hom :=
+  Sheaf.idealKernel_obj (J := Opens.grothendieckTopology Y) _ U
+
 /-- The kernel of an isomorphism, in particular of an identity, is zero. -/
 @[simp]
 theorem ker_eq_bot_of_isIso (f : X ⟶ Y) [IsIso f] : ker f = ⊥ := by
@@ -228,6 +235,15 @@ theorem mem_contraction_sections_iff {𝒦 : X.IdealSheafData} {f : X ⟶ Y} {U 
   rw [mem_sections (N := 𝒦.contraction f), mem_sections (N := 𝒦)]
   exact Iff.rfl
 
+/-- The sections of the contraction of `𝒦` along `f` over `U` are the preimage under
+`f.hom.c.app U` of the sections of `𝒦` over `f⁻¹ U`. This is the simp normal form of
+`mem_contraction_sections_iff`. -/
+@[simp]
+theorem contraction_toSubmodule_obj (𝒦 : X.IdealSheafData) (f : X ⟶ Y) (U : (Opens Y)ᵒᵖ) :
+    (𝒦.contraction f).toSubmodule.obj U = Ideal.comap (f.hom.c.app U).hom
+      (𝒦.toSubmodule.obj (op ((Opens.map f.hom.base).obj U.unop))) :=
+  (rfl)
+
 /-- Extension along `f` is left adjoint to contraction along `f`. -/
 theorem extension_le_iff_le_contraction {𝒥 : Y.IdealSheafData} {f : X ⟶ Y}
     {𝒦 : X.IdealSheafData} : 𝒥.extension f ≤ 𝒦 ↔ 𝒥 ≤ 𝒦.contraction f := by
@@ -319,6 +335,18 @@ def IsIdealOfDefinition (𝒥 : X.IdealSheafData) : Prop :=
     (_ : IsAdicRing A) (f : ofSpf A ⟶ X), LocallyRingedSpace.IsOpenImmersion f.hom ∧
       x ∈ Set.range f.hom.base ∧ ∃ (J : Ideal A) (hJ : IsAdic J),
         𝒥.extension f = Spf.idealSheaf (IsAdicRing.ideal_spec A).2.1 hJ
+
+/-- The characterization of an ideal of definition: every point of `X` lies in the image of an
+open immersion `Spf A ⟶ X` along which `𝒥` extends to the ideal sheaf `J^Δ` of an ideal of
+definition `J` of `A`. -/
+theorem isIdealOfDefinition_iff {𝒥 : X.IdealSheafData} :
+    IsIdealOfDefinition 𝒥 ↔
+      ∀ x : X, ∃ (A : Type u) (_ : CommRing A) (_ : TopologicalSpace A)
+        (_ : IsTopologicalRing A) (_ : IsAdicRing A) (f : ofSpf A ⟶ X),
+        LocallyRingedSpace.IsOpenImmersion f.hom ∧ x ∈ Set.range f.hom.base ∧
+          ∃ (J : Ideal A) (hJ : IsAdic J),
+            𝒥.extension f = Spf.idealSheaf (IsAdicRing.ideal_spec A).2.1 hJ :=
+  Iff.rfl
 
 /-- On a formal spectrum `Spf A`, the ideal sheaf `J^Δ` of an ideal of definition `J` of `A` is an
 ideal of definition. -/
