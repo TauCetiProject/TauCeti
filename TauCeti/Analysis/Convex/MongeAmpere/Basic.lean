@@ -547,7 +547,7 @@ theorem injOn_gradient_inter_setOf_det_ne_zero (hf : Convex ℝ {p : E × ℝ | 
     {H : E → E →L[ℝ] E} {t : Set E}
     (hP : ∀ x ∈ t, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
       (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
-        =o[subdifferentialNhds f x] fun p => p.1 - x) :
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x) :
     InjOn (∇ fun x' => (f x').toReal) (t ∩ {x | (H x).det ≠ 0}) := by
   intro x₁ hx₁ x₂ hx₂ hg
   by_contra hne
@@ -572,7 +572,7 @@ theorem withDensity_image_gradient_eq_setLIntegral
     (htZ : MeasurableSet (t ∩ {x | (H x).det ≠ 0}))
     (hP : ∀ x ∈ t, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
       (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
-        =o[subdifferentialNhds f x] fun p => p.1 - x)
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     (g : E → ℝ≥0∞) :
     μ.withDensity g ((∇ fun x' => (f x').toReal) '' t) =
       ∫⁻ x in t, ENNReal.ofReal (H x).det * g ((∇ fun x' => (f x').toReal) x) ∂μ := by
@@ -628,10 +628,10 @@ theorem mongeAmpereMeasure_eq_withDensity_det (hf : Convex ℝ {p : E × ℝ | f
   -- the expansion `y' = G x + DG x (x' - x) + o(‖x' - x‖)`, and `DG x` is positive.
   have hP : ∀ x ∈ D, subdifferential (innerₗ E) f x = {G x} ∧ (fderiv ℝ G x).IsPositive ∧
       (fun p : E × E => p.2 - G x - fderiv ℝ G x (p.1 - x))
-        =o[subdifferentialNhds f x] fun p => p.1 - x := by
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x := by
     intro x hx
     have hexp : (fun p : E × E => p.2 - G x - fderiv ℝ G x (p.1 - x))
-        =o[subdifferentialNhds f x] fun p => p.1 - x := by
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x := by
       refine ((hH x hx).isLittleO.comp_tendsto tendsto_fst_subdifferentialNhds).congr'
         (eventually_subdifferentialNhds.2 ?_) EventuallyEq.rfl
       filter_upwards [isOpen_interior.mem_nhds hx] with x' hx'D y' hy'

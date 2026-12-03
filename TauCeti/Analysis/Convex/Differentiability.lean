@@ -41,7 +41,7 @@ is a subgradient (`TauCeti.mem_subdifferential_of_hasFDerivAt`), since a convex 
 variable lies above its tangent lines; this is how the gradient of a convex potential is shown to
 be an optimal transport map. Near such a point every subgradient is close to the gradient
 (`TauCeti.tendsto_snd_subdifferentialNhds`, along the filter `TauCeti.subdifferentialNhds` of
-pairs `(x', y')` with `y' ∈ ∂f(x')` and `x'` near `x`): the subdifferential is outer
+`TauCeti.Analysis.Convex.Subdifferential`): the subdifferential is outer
 semicontinuous at points of differentiability, again with no convexity assumption.
 
 ## Main statements
@@ -168,52 +168,6 @@ theorem mem_subdifferential_of_hasFDerivAt (hf : Convex ℝ {p : E × ℝ | f p.
 
 end Normed
 
-section SubdifferentialNhds
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {f : E → EReal} {x : E}
-
-/-- The filter of pairs `(x', y')`, with `y'` a subgradient of `f : E → EReal` at `x'` for the
-inner product, as `x'` tends to `x`: the restriction of `comap Prod.fst (𝓝 x) = 𝓝 x ×ˢ ⊤` to the
-graph of the subdifferential. Asymptotic statements about the subdifferential near `x`, such as its
-first-order expansion `(fun p ↦ p.2 - y - A (p.1 - x)) =o[subdifferentialNhds f x] fun p ↦ p.1 - x`,
-are `Asymptotics` statements along this filter. -/
-def subdifferentialNhds (f : E → EReal) (x : E) : Filter (E × E) :=
-  comap Prod.fst (𝓝 x) ⊓ 𝓟 {p | p.2 ∈ subdifferential (innerₗ E) f p.1}
-
-theorem eventually_subdifferentialNhds {P : E × E → Prop} :
-    (∀ᶠ p in subdifferentialNhds f x, P p) ↔
-      ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x', P (x', y') := by
-  simp only [subdifferentialNhds, eventually_inf_principal, eventually_comap, mem_ofPred_eq]
-  refine eventually_congr (Eventually.of_forall fun x' => ⟨fun h y' hy' => h _ rfl hy',
-    fun h p hp hp' => ?_⟩)
-  subst hp
-  exact h _ hp'
-
-theorem tendsto_fst_subdifferentialNhds : Tendsto Prod.fst (subdifferentialNhds f x) (𝓝 x) :=
-  tendsto_comap.mono_left inf_le_left
-
-theorem eventually_mem_subdifferentialNhds :
-    ∀ᶠ p in subdifferentialNhds f x, p.2 ∈ subdifferential (innerₗ E) f p.1 :=
-  mem_inf_of_right (mem_principal_self _)
-
-/-- A selection `g` of subgradients near `x` along a filter `l ≤ 𝓝 x` gives a map
-`x' ↦ (x', g x')` tending to `subdifferentialNhds f x`. -/
-theorem tendsto_subdifferentialNhds {α : Type*} {l : Filter α} {u : α → E} {g : α → E}
-    (hu : Tendsto u l (𝓝 x)) (hg : ∀ᶠ a in l, g a ∈ subdifferential (innerₗ E) f (u a)) :
-    Tendsto (fun a => (u a, g a)) l (subdifferentialNhds f x) :=
-  tendsto_inf.2 ⟨tendsto_comap_iff.2 hu, tendsto_principal.2 hg⟩
-
-/-- The first-order expansion of the subdifferential along `subdifferentialNhds f x`, in terms of
-`ε`: every subgradient `y'` at a point `x'` close enough to `x` satisfies
-`‖g (x', y')‖ ≤ ε * ‖x' - x‖`. -/
-theorem isLittleO_subdifferentialNhds_iff {F : Type*} [NormedAddCommGroup F] {g : E × E → F} :
-    g =o[subdifferentialNhds f x] (fun p => p.1 - x) ↔
-      ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-        ‖g (x', y')‖ ≤ ε * ‖x' - x‖ := by
-  simp only [Asymptotics.isLittleO_iff, eventually_subdifferentialNhds]
-
-end SubdifferentialNhds
-
 section InnerProduct
 
 open InnerProductSpace
@@ -258,7 +212,7 @@ is finite near `x` and its real representative has gradient `y` at `x`, then the
 `f` at points near `x` tend to `y`. No convexity is needed. -/
 theorem tendsto_snd_subdifferentialNhds
     (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤) (hd : HasGradientAt (fun x' => (f x').toReal) y x) :
-    Tendsto Prod.snd (subdifferentialNhds f x) (𝓝 y) := by
+    Tendsto Prod.snd (subdifferentialNhds (innerₗ E) f x) (𝓝 y) := by
   refine Metric.nhds_basis_closedBall.tendsto_right_iff.2 fun ε hε =>
     eventually_subdifferentialNhds.2 ?_
   -- On a ball of radius `r` about `x`, `f` is finite and its real representative is within

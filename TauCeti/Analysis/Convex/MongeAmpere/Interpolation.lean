@@ -97,7 +97,7 @@ the expansion `y' = ∇F x + H x (x' - x) + o(‖x' - x‖)`. -/
 private theorem hasFDerivWithinAt_smul_add_smul_gradient {H : E → E →L[ℝ] E} {s : Set E}
     (hP : ∀ x ∈ s, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
       (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
-        =o[subdifferentialNhds f x] fun p => p.1 - x)
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     (t : ℝ) {x : E} (hx : x ∈ s) :
     HasFDerivWithinAt (fun x => (1 - t) • x + t • (∇ fun x' => (f x').toReal) x)
       ((1 - t) • ContinuousLinearMap.id ℝ E + t • H x) s x :=
@@ -110,7 +110,7 @@ at each point of which the subdifferential of `f` is the single gradient. -/
 private theorem injOn_smul_add_smul_gradient {H : E → E →L[ℝ] E} {s : Set E}
     (hP : ∀ x ∈ s, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
       (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
-        =o[subdifferentialNhds f x] fun p => p.1 - x)
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1) :
     InjOn (fun x => (1 - t) • x + t • (∇ fun x' => (f x').toReal) x) s := by
   have hs : ∀ x ∈ s, (∇ fun x' => (f x').toReal) x ∈ subdifferential (innerₗ E) f x :=
@@ -139,7 +139,7 @@ private theorem measurableSet_image_smul_add_smul_gradient [MeasurableSpace E] [
     {H : E → E →L[ℝ] E} {s : Set E} (hs : MeasurableSet s)
     (hP : ∀ x ∈ s, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
       (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
-        =o[subdifferentialNhds f x] fun p => p.1 - x)
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1) :
     MeasurableSet ((fun x => (1 - t) • x + t • (∇ fun x' => (f x').toReal) x) '' s) :=
   measurable_image_of_fderivWithin hs (fun _ hx => hasFDerivWithinAt_smul_add_smul_gradient hP t hx)
@@ -155,13 +155,13 @@ measurable `H'`; the expansion is stated for `H'`. -/
 private theorem exists_measurableSet_restrict_eq_self
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
     (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x)
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {μ : Measure E} (hμ : μ ≪ ρ) (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤}) :
     ∃ S, MeasurableSet S ∧ S ⊆ interior {x | f x ≠ ⊤} ∧ interior {x | f x ≠ ⊤} =ᵐ[ρ] S ∧
       μ.restrict S = μ ∧ ∃ H' : E → E →L[ℝ] E, Measurable H' ∧ (∀ x ∈ S, H x = H' x) ∧
       ∀ x ∈ S, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
         (H' x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H' x (p.1 - x))
-          =o[subdifferentialNhds f x] fun p => p.1 - x := by
+          =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x := by
   obtain ⟨S, hSm, hSD, hDS, hS, H', hH'm, hHS⟩ :=
     exists_measurableSet_ae_eq_interior_subdifferential_eq_gradient ρ hf hbot hH
   exact ⟨S, hSm, hSD, hDS, restrict_eq_self_of_ae_mem (mem_ae_iff.2
@@ -179,7 +179,7 @@ theorem withDensity_image_smul_add_smul_gradient_eq_setLIntegral {H : E → E �
     {s : Set E} (hs : MeasurableSet s)
     (hP : ∀ x ∈ s, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
       (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
-        =o[subdifferentialNhds f x] fun p => p.1 - x)
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1) (g : E → ℝ≥0∞) :
     ρ.withDensity g ((fun x => (1 - t) • x + t • (∇ fun x' => (f x').toReal) x) '' s) =
       ∫⁻ x in s, ENNReal.ofReal ((1 - t) • ContinuousLinearMap.id ℝ E + t • H x).det *
@@ -198,7 +198,7 @@ private theorem withDensity_image_smul_add_smul_gradient_eq_setLIntegral_of_subs
     {H : E → E →L[ℝ] E} {S : Set E}
     (hS : ∀ x ∈ S, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
       (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
-        =o[subdifferentialNhds f x] fun p => p.1 - x)
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1) :
     ∀ s, MeasurableSet s → s ⊆ S → ∀ g : E → ℝ≥0∞,
       ρ.withDensity g ((fun x => (1 - t) • x + t • (∇ fun x' => (f x').toReal) x) '' s) =
@@ -243,7 +243,7 @@ Then the density of `μ` and the density of its interpolant `μₜ = (Tₜ)₊ �
 theorem rnDeriv_ae_eq_indicator_ofReal_det_mul_rnDeriv_map_smul_add_smul_gradient
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
     (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x)
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {μ : Measure E} (hμ : μ ≪ ρ) (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤})
     {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1) :
     μ.rnDeriv ρ =ᵐ[ρ] (interior {x | f x ≠ ⊤}).indicator fun x =>
@@ -287,7 +287,7 @@ Jacobian `det (Jₜ x)`. -/
 theorem lintegral_comp_rnDeriv_map_smul_add_smul_gradient
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
     (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x)
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {μ : Measure E} (hμ : μ ≪ ρ) (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤})
     {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1) {Φ : ℝ≥0∞ → ℝ≥0∞} (hΦ : Φ 0 = 0) :
     ∫⁻ y, Φ ((μ.map fun x => (1 - t) • x + t • (∇ fun x' => (f x').toReal) x).rnDeriv ρ y) ∂ρ =
@@ -322,7 +322,7 @@ private theorem map_restrict_gradient_mutuallySingular
     (hZm : MeasurableSet Z)
     (hZ : ∀ x ∈ Z, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
       (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
-        =o[subdifferentialNhds f x] fun p => p.1 - x)
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     (hdet : ∀ x ∈ Z, (H x).det = 0) (μ : Measure E) :
     (μ.restrict Z).map (∇ fun x' => (f x').toReal) ⟂ₘ ρ := by
   set G := ∇ fun x' => (f x').toReal
@@ -350,7 +350,7 @@ restricted to `{x | det (H x) = 0}`, to a measure singular with respect to `ρ`.
 private theorem exists_map_gradient_restrict_decomposition
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
     (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x)
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {μ : Measure E} (hμ : μ ≪ ρ) (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤}) :
     ∃ Z, MeasurableSet Z ∧ Z ⊆ interior {x | f x ≠ ⊤} ∧
       (∀ s, MeasurableSet s → s ⊆ Z → MeasurableSet ((∇ fun x' => (f x').toReal) '' s)) ∧
@@ -413,7 +413,7 @@ and only it, to a null set. -/
 theorem singularPart_map_gradient_apply_univ (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
     (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x)
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {μ : Measure E} (hμ : μ ≪ ρ) (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤}) :
     (μ.map (∇ fun x' => (f x').toReal)).singularPart ρ univ = μ {x | (H x).det = 0} := by
   have : SFinite μ := sfinite_of_absolutelyContinuous hμ
@@ -439,7 +439,7 @@ part of `μ₁`. -/
 theorem lintegral_comp_rnDeriv_map_gradient (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
     (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x)
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {μ : Measure E} (hμ : μ ≪ ρ) (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤})
     {Φ : ℝ≥0∞ → ℝ≥0∞} (hΦ : Φ 0 = 0) :
     ∫⁻ y, Φ ((μ.map (∇ fun x' => (f x').toReal)).rnDeriv ρ y) ∂ρ =

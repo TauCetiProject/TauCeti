@@ -213,7 +213,7 @@ the ratio `MA_f(closedBall x r) / μ(closedBall x r)` is eventually below `b` as
 The subgradient image of the ball lies in `y + r • (A (closedBall 0 1))_ε`. -/
 private theorem eventually_mongeAmpereMeasure_closedBall_div_lt {x y : E} {A : E →L[ℝ] E}
     (hA : (fun p : E × E => p.2 - y - A (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x)
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     (hdet0 : 0 ≤ A.det) (hB0 : μ (closedBall (0 : E) 1) ≠ 0) (hBtop : μ (closedBall (0 : E) 1) ≠ ∞)
     (hMA : ∀ r, mongeAmpereMeasure μ f (closedBall x r) =
       μ (subgradientImage (innerₗ E) f (closedBall x r ∩ interior {x | f x ≠ ⊤})))
@@ -254,7 +254,7 @@ density `det A` at `x`: `MA_f(closedBall x r) / μ(closedBall x r) → det A` as
 theorem tendsto_mongeAmpereMeasure_closedBall_div (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hbot : ∀ x, f x ≠ ⊥) {x y : E} (hx : x ∈ interior {x | f x ≠ ⊤}) {A : E →L[ℝ] E}
     (hA : (fun p : E × E => p.2 - y - A (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x) :
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x) :
     Tendsto (fun r => mongeAmpereMeasure μ f (closedBall x r) / μ (closedBall x r)) (𝓝[>] 0)
       (𝓝 (ENNReal.ofReal A.det)) := by
   have hne := eventually_nonempty_subdifferential hf hbot (mem_interior_iff_mem_nhds.1 hx)
@@ -299,16 +299,16 @@ the gradient and `H x` positive, and on which `H` agrees with a measurable map. 
 theorem exists_measurableSet_ae_eq_interior_subdifferential_eq_gradient
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
     (hH : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x) :
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x) :
     ∃ S, MeasurableSet S ∧ S ⊆ interior {x | f x ≠ ⊤} ∧ interior {x | f x ≠ ⊤} =ᵐ[μ] S ∧
       (∀ x ∈ S, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
         (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
-          =o[subdifferentialNhds f x] fun p => p.1 - x) ∧
+          =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x) ∧
       ∃ H' : E → E →L[ℝ] E, Measurable H' ∧ ∀ x ∈ S, H x = H' x := by
   set D := interior {x | f x ≠ ⊤}
   -- Remove from `D` a measurable null set `N` containing the points without an expansion.
   set P : Set E := {x | x ∈ D ∧ ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-    =o[subdifferentialNhds f x] fun p => p.1 - x}
+    =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x}
   set N := toMeasurable μ (D \ P)
   have hN : μ N = 0 := by
     rw [measure_toMeasurable]
@@ -316,7 +316,7 @@ theorem exists_measurableSet_ae_eq_interior_subdifferential_eq_gradient
   have hS₀m : MeasurableSet (D \ N) := measurableSet_interior.diff (measurableSet_toMeasurable _ _)
   have hS₀ : ∀ x ∈ D \ N, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
       (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
-        =o[subdifferentialNhds f x] fun p => p.1 - x := fun x hx => by
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x := fun x hx => by
     obtain ⟨-, y, hy⟩ : x ∈ P :=
       by_contra fun h => hx.2 (subset_toMeasurable _ _ ⟨hx.1, h⟩)
     have hne := eventually_nonempty_subdifferential hf hbot (mem_interior_iff_mem_nhds.1 hx.1)
@@ -351,7 +351,7 @@ the null set `D \ S`; on `S` it is computed by `withDensity_image_gradient_eq_se
 private theorem exists_mongeAmpereMeasure_withDensity_eq_add_withDensity
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
     (hH : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x)
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {g : E → ℝ≥0∞} (hg : Measurable g) :
     ∃ s : Measure E, s ⟂ₘ μ ∧
       AEMeasurable ((interior {x | f x ≠ ⊤}).indicator fun x =>
@@ -416,7 +416,7 @@ respect to `μ` is `det (H x) * g (∇F x)` on `D` and `0` off `D`, almost every
 theorem rnDeriv_mongeAmpereMeasure_withDensity_ae_eq (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
     (hH : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x)
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {g : E → ℝ≥0∞} (hg : Measurable g) :
     (mongeAmpereMeasure (μ.withDensity g) f).rnDeriv μ =ᵐ[μ]
       (interior {x | f x ≠ ⊤}).indicator fun x =>
@@ -437,7 +437,7 @@ derivative of the Aleksandrov Monge–Ampère measure `MA_f` with respect to `μ
 theorem rnDeriv_mongeAmpereMeasure_ae_eq (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
     (hH : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x) :
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x) :
     (mongeAmpereMeasure μ f).rnDeriv μ =ᵐ[μ]
       (interior {x | f x ≠ ⊤}).indicator fun x => ENNReal.ofReal (H x).det := by
   simpa [withDensity_one] using
@@ -454,7 +454,7 @@ singular with respect to `μ`. -/
 theorem mongeAmpereMeasure_withDensity_eq_singularPart_add_withDensity
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
     (hH : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x)
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {g : E → ℝ≥0∞} (hg : Measurable g) :
     mongeAmpereMeasure (μ.withDensity g) f =
       (mongeAmpereMeasure (μ.withDensity g) f).singularPart μ +
@@ -478,7 +478,7 @@ the absolutely continuous part of `MA_f`. This is the case `g = 1` of
 theorem mongeAmpereMeasure_eq_singularPart_add_withDensity
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
     (hH : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x) :
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x) :
     mongeAmpereMeasure μ f = (mongeAmpereMeasure μ f).singularPart μ +
       (μ.restrict (interior {x | f x ≠ ⊤})).withDensity fun x => ENNReal.ofReal (H x).det := by
   simpa [withDensity_one] using
@@ -495,13 +495,13 @@ theorem exists_mongeAmpereMeasure_eq_singularPart_add_withDensity
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) :
     ∃ H : E → E →L[ℝ] E, (∀ᵐ x ∂μ, f x ≠ ⊤ → (H x).IsPositive ∧
       (fun p : E × E => p.2 - gradient (fun x' => (f x').toReal) x - H x (p.1 - x))
-        =o[subdifferentialNhds f x] fun p => p.1 - x) ∧
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x) ∧
       mongeAmpereMeasure μ f = (mongeAmpereMeasure μ f).singularPart μ +
         (μ.restrict (interior {x | f x ≠ ⊤})).withDensity fun x => ENNReal.ofReal (H x).det := by
   classical
   set P : E → (E →L[ℝ] E) → Prop := fun x A => A.IsPositive ∧
     (fun p : E × E => p.2 - gradient (fun x' => (f x').toReal) x - A (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x
   set H : E → E →L[ℝ] E := fun x => if h : ∃ A, P x A then h.choose else 0
   have hH : ∀ᵐ x ∂μ, f x ≠ ⊤ → P x (H x) := by
     filter_upwards [ae_existsUnique_isPositive_isLittleO_subdifferentialNhds
@@ -522,7 +522,7 @@ everywhere but singular Monge–Ampère measure (`mongeAmpereMeasure_mul_norm_su
 theorem ae_eq_indicator_ofReal_det_of_mongeAmpereMeasure_eq_withDensity
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
     (hH : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x)
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {g : E → ℝ≥0∞} (hg : AEMeasurable g μ) (hMA : mongeAmpereMeasure μ f = μ.withDensity g) :
     g =ᵐ[μ] (interior {x | f x ≠ ⊤}).indicator fun x => ENNReal.ofReal (H x).det := by
   have h := rnDeriv_withDensity₀ μ hg
@@ -542,7 +542,7 @@ satisfy the Jacobian equation `g₀ x = g₁ (∇F x) * det (H x)` for almost ev
 theorem rnDeriv_ae_eq_indicator_ofReal_det_mul_rnDeriv_of_mongeAmpereMeasure_eq
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
     (hH : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
-      =o[subdifferentialNhds f x] fun p => p.1 - x)
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {ν₀ ν₁ : Measure E} [ν₁.HaveLebesgueDecomposition μ] (hν₁ : ν₁ ≪ μ)
     (hMA : mongeAmpereMeasure ν₁ f = ν₀) :
     ν₀.rnDeriv μ =ᵐ[μ] (interior {x | f x ≠ ⊤}).indicator fun x =>
