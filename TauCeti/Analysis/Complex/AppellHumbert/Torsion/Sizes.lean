@@ -46,10 +46,12 @@ theta functions (`TauCeti.AppellHumbertData.thetaSpace`) at the torsion points o
   datum on a full lattice, the theta norm is the finite `ℝ≥0` supremum of its sizes.
 * `TauCeti.AppellHumbertData.HasMultiplicativeThetaNorm.thetaNorm_mul`: under a multiplicative
   theta norm, the theta norm of a product of theta functions is the product of their theta norms.
+* `TauCeti.AppellHumbertData.thetaNorm_eq_of_le_of_nsmul_mem`: commensurable lattices
+  (`L ≤ L₀`, `N • L₀ ≤ L`) induce the same theta norm.
 * `TauCeti.AppellHumbertData.thetaNorm_pos`: on a full lattice, a nonzero continuous function has
   positive theta norm.
 * `TauCeti.AppellHumbertData.HasGoodReduction.nsmul_pow`: good reduction passes from `D` to
-  `r ^ j • D`.
+  `r ^ j • D`; the case `j = 1` is `TauCeti.AppellHumbertData.HasGoodReduction.nsmul_level`.
 * `TauCeti.AppellHumbertData.HasShiftBound.of_hasPositiveRiemannForm_sub`: a shift bound on
   `D.thetaSpace` passes to any degree `B'` such that `D.form - B'` has positive Riemann form.
 * `TauCeti.AppellHumbertData.mul_le_iSup_of_hasShiftBound`: with constant `1` at `y - x - w`,
@@ -224,6 +226,15 @@ theorem thetaNorm_add_le_max (f g : V → ℂ) :
     rw [ENNReal.coe_max]
     exact max_le_max (thetaSize_le_thetaNorm f x) (thetaSize_le_thetaNorm g x)
 
+/-- Commensurable lattices (`L ≤ L₀` with `N • L₀ ≤ L` for some `N ≠ 0`) have the same torsion
+points and hence induce the same theta norm. -/
+theorem thetaNorm_eq_of_le_of_nsmul_mem {L₀ : Submodule ℤ V} (h_le : L ≤ L₀) {N : ℕ} (hN : N ≠ 0)
+    (hN_le : ∀ x ∈ L₀, N • x ∈ L) (f : V → ℂ) : thetaNorm L v B f = thetaNorm L₀ v B f := by
+  have hE := Submodule.torsionPoints_eq_of_le_of_nsmul_mem h_le hN hN_le
+  refine le_antisymm (thetaNorm_le_iff.mpr fun ⟨x, hx⟩ ↦ ?_) (thetaNorm_le_iff.mpr fun ⟨x, hx⟩ ↦ ?_)
+  · simpa only [thetaSize_apply] using thetaSize_le_thetaNorm (L := L₀) (B := B) f ⟨x, hE ▸ hx⟩
+  · simpa only [thetaSize_apply] using thetaSize_le_thetaNorm (L := L) (B := B) f ⟨x, hE.symm ▸ hx⟩
+
 /-- The size of a product in the sum of degrees is the product of the sizes. -/
 @[simp]
 theorem thetaSize_add_mul (f g : V → ℂ) :
@@ -231,6 +242,13 @@ theorem thetaSize_add_mul (f g : V → ℂ) :
   ext x
   simp only [thetaSize_apply, _root_.add_apply, Pi.mul_apply, add_div, neg_add, exp_add, map_mul]
   exact mul_mul_mul_comm _ _ _ _
+
+/-- The theta norm of a product in the sum of degrees is at most the product of the theta norms. -/
+theorem thetaNorm_add_mul_le (f g : V → ℂ) :
+    thetaNorm L v (B + B') (f * g) ≤ thetaNorm L v B f * thetaNorm L v B' g :=
+  thetaNorm_le_iff.mpr fun x ↦ by
+    rw [thetaSize_add_mul, Pi.mul_apply, ENNReal.coe_mul]
+    exact mul_le_mul' (thetaSize_le_thetaNorm f x) (thetaSize_le_thetaNorm g x)
 
 /-- The size of `f ^ n` in degree `n • B` is the `n`-th power of the size of `f` in degree `B`. -/
 @[simp]
@@ -358,6 +376,11 @@ theorem HasGoodReduction.nsmul_pow {D : AppellHumbertData L} {r : ℕ}
     { h_amp, hG with
       exists_val_eq_one_nsmul_mem := ⟨N * r ^ j, by simp [hN_val, hG.val_level_eq_one], h_dual⟩ }
 
+/-- Good reduction passes from `D` to `r • D`, with the same valuation `v` and level `r`. -/
+theorem HasGoodReduction.nsmul_level {D : AppellHumbertData L} {r : ℕ}
+    (hG : D.HasGoodReduction v r) : (r • D).HasGoodReduction v r := by
+  simpa using hG.nsmul_pow 1
+
 /-- A fixed-point doubling argument for `HasShiftBound`: if some constant `D₀` serves every
 `(B i, w i)`, and whenever `D` serves every `(B i, w i)` the constant `D * C` serves every
 `(B i + B i, w i)`, then `C` serves every `(B i, w i)`. -/
@@ -447,7 +470,7 @@ theorem bddAbove_of_mem_thetaSizes {φ : L.torsionPoints → ℝ≥0} (hφ : φ 
     rw [← hc]
     refine thetaSize_sum_le fun i _ ↦ ?_
     let a : L.torsionPoints :=
-      ⟨i, Submodule.mem_torsionPoints_iff.mpr ⟨N, hN, hNL _ (ht i.property)⟩⟩
+      ⟨i, Submodule.le_torsionPoints_of_nsmul_mem hN hNL (ht i.property)⟩
     have ha : a ∈ H := (hmem_H a).mpr (by
       rw [mul_comm, mul_smul]; exact nsmul_mem (hNL _ (ht i.property)) m)
     rw [← map_smul]
