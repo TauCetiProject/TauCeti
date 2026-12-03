@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Maslov
-public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chern
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.LoopFrame
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder
-public import TauCeti.Topology.VectorBundle.Complex.CylinderClutching
 
 /-!
 # The Conley–Zehnder indices at the ends of a cylinder and its relative first Chern number
@@ -99,18 +98,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ E = 2 * finrank ℂ G)] {u : C(Fin 2 → unitInterval, M)}
 
-/-- A periodic real frame along a loop of a map of the cylinder, continuous into the tangent bundle
-and complex linear for `J`, is a frame of `(TM, J)` along the loop. -/
-private theorem isLoopFrame_complexFrame {γ : unitInterval → M} (hγ : γ 1 = γ 0)
-    {χ : ∀ t, G ≃L[ℝ] TangentSpace I (γ t)}
-    (hχ : Continuous fun q : unitInterval × G ↦ (⟨γ q.1, χ q.1 q.2⟩ : TangentBundle I M))
-    (hχJ : ∀ t v, χ t (Complex.I • v) = J.toContMDiff 0 (γ t) (χ t v))
-    (hχp : ∀ v, χ 0 v = χ 1 v) :
-    IsLoopFrame γ fun t ↦ (J.toContMDiff 0).complexFrame (χ t) (hχJ t) :=
-  ⟨(J.toContMDiff 0).continuous_complexFrame hχ hχJ, fun v ↦
-    (J.toContMDiff 0).mk_complexFrame_eq_mk_complexFrame _ _
-      (TotalSpace.ext hγ (heq_of_eq (hχp v).symm))⟩
-
 /-- **The relative first Chern number under a change of unitary end frames.** For a map `u` of the
 cylinder and periodic real frames `χᵢ`, `χ'ᵢ` of the tangent bundle along its ends `s = i`, complex
 linear for `J`, which differ by complex automorphisms `kᵢ` of the model, `χᵢ t = χ'ᵢ t ∘ kᵢ t`, and
@@ -165,10 +152,11 @@ private theorem cylinderClutchingNumber_complexFrame_mul_two_pi_eq
       rw [htr, ContinuousLinearEquiv.normalizedDet_symm, Circle.exp_neg, hθk]
     exact Circle.sweptAngle_eq_sub
       ((Circle.exp.continuous.comp hθ.neg).congr hlift) hθ.neg hlift
-  rw [cylinderClutchingNumber_mul_two_pi_eq hu (isLoopFrame_complexFrame (hγ 0) hχ₀ hχ₀J hχ₀p)
-    (isLoopFrame_complexFrame (hγ 0) hχ₀' hχ₀J' hχ₀p')
-    (isLoopFrame_complexFrame (hγ 1) hχ₁ hχ₁J hχ₁p)
-    (isLoopFrame_complexFrame (hγ 1) hχ₁' hχ₁J' hχ₁p'),
+  rw [cylinderClutchingNumber_mul_two_pi_eq hu
+    ((J.toContMDiff 0).isLoopFrame_complexFrame (hγ 0) hχ₀ hχ₀J hχ₀p)
+    ((J.toContMDiff 0).isLoopFrame_complexFrame (hγ 0) hχ₀' hχ₀J' hχ₀p')
+    ((J.toContMDiff 0).isLoopFrame_complexFrame (hγ 1) hχ₁ hχ₁J hχ₁p)
+    ((J.toContMDiff 0).isLoopFrame_complexFrame (hγ 1) hχ₁' hχ₁J' hχ₁p'),
     hswept hχ₀J hχ₀J' hk₀ hθ₀ hθ₀k, hswept hχ₁J hχ₁J' hk₁ hθ₁ hθ₁k]
   ring
 
@@ -220,12 +208,8 @@ theorem two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_sub_eq
     hχ₀'.continuous hχ₀J hχ₀J'
   obtain ⟨k₁, hk₁c, hk₁⟩ := J.exists_continuous_complex_frame_change hχ₁.continuous
     hχ₁'.continuous hχ₁J hχ₁J'
-  obtain ⟨θ₀, hθ₀⟩ := Circle.exists_lift
-    (⟨⟨fun t ↦ (k₀ t).normalizedDet, hk₀c.normalizedDet⟩, rfl, rfl⟩ : Path _ _)
-  obtain ⟨θ₁, hθ₁⟩ := Circle.exists_lift
-    (⟨⟨fun t ↦ (k₁ t).normalizedDet, hk₁c.normalizedDet⟩, rfl, rfl⟩ : Path _ _)
-  have hθ₀k (t : unitInterval) : Circle.exp (θ₀ t) = (k₀ t).normalizedDet := hθ₀ t
-  have hθ₁k (t : unitInterval) : Circle.exp (θ₁ t) = (k₁ t).normalizedDet := hθ₁ t
+  obtain ⟨θ₀, hθ₀, hθ₀k, -⟩ := Circle.exists_sweptAngle_eq_sub hk₀c.normalizedDet
+  obtain ⟨θ₁, hθ₁, hθ₁k, -⟩ := Circle.exists_sweptAngle_eq_sub hk₁c.normalizedDet
   -- The relative first Chern number changes by the windings at the two ends.
   have hc := cylinderClutchingNumber_complexFrame_mul_two_pi_eq hu hχ₀.continuous
     hχ₀'.continuous hχ₁.continuous hχ₁'.continuous
@@ -233,12 +217,12 @@ theorem two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_sub_eq
     (fun t v ↦ (hχ₀J' t v).trans (J.toContMDiff_apply 0 _ _).symm)
     (fun t v ↦ (hχ₁J t v).trans (J.toContMDiff_apply 0 _ _).symm)
     (fun t v ↦ (hχ₁J' t v).trans (J.toContMDiff_apply 0 _ _).symm) hχ₀p hχ₀p' hχ₁p hχ₁p'
-    hk₀ hk₁ θ₀.continuous θ₁.continuous hθ₀k hθ₁k
+    hk₀ hk₁ hθ₀ hθ₁ hθ₀k hθ₁k
   -- Each index changes by twice the winding at its end.
   have hm₀ := frameConleyZehnderIndex_mul_two_pi_eq_of_complex hχ₀ hχ₀'
-    (trans_symm_zero_eq_trans_symm_one hχ₀p hχ₀p') hk₀ θ₀.continuous hθ₀k hΦ₀ hΦ₀σ
+    (trans_symm_zero_eq_trans_symm_one hχ₀p hχ₀p') hk₀ hθ₀ hθ₀k hΦ₀ hΦ₀σ
   have hm₁ := frameConleyZehnderIndex_mul_two_pi_eq_of_complex hχ₁ hχ₁'
-    (trans_symm_zero_eq_trans_symm_one hχ₁p hχ₁p') hk₁ θ₁.continuous hθ₁k hΦ₁ hΦ₁σ
+    (trans_symm_zero_eq_trans_symm_one hχ₁p hχ₁p') hk₁ hθ₁ hθ₁k hΦ₁ hΦ₁σ
   refine mul_right_cancel₀ (by positivity : (2 * Real.pi : ℝ) ≠ 0) ?_
   linear_combination 2 * hc + hm₁ - hm₀
 
