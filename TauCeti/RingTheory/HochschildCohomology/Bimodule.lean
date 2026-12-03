@@ -264,8 +264,8 @@ theorem hochschildBimoduleCoboundary_zero_comp_constLinearEquivOfIsEmpty :
       (MultilinearMap.ofSubsingletonₗ R (RingHom.id R) A A (0 : Fin 1)).toLinearMap ∘ₗ
         (-(LieAlgebra.ad R A).toLinearMap) := by
   refine LinearMap.ext fun m ↦ MultilinearMap.ext fun a ↦ ?_
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, MultilinearMap.constLinearEquivOfIsEmpty_apply,
-    hochschildBimoduleCoboundary_constOfIsEmpty]
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    MultilinearMap.constLinearEquivOfIsEmpty_apply, hochschildBimoduleCoboundary_constOfIsEmpty]
   simp [Ring.lie_def]
 
 /-- With coefficients in `A` itself, the degree-one Hochschild coboundaries are the inner

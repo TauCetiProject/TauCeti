@@ -30,7 +30,8 @@ a symplectic map over the inclusion of `V`, whose differential is the identity; 
 fibrations have the same period lattices
 (`IsLagrangianTorusFibration.periodLattice_restrictPreimage`).
 
-Sections of `π` over `V` are sections of the restricted fibration, which carries the whole theory
+Sections of `π` over `V` are sections of the restricted fibration
+(`IsLagrangianTorusFibration.restrictSection`), which carries the whole theory
 of sections of regular Lagrangian torus fibrations: section maps, moving a section by a one-form,
 local primitives. Applied over a neighbourhood on which `π` has a smooth section, this gives
 **local Lagrangian sections without a global section**: every point `b₀` of `B` has an open
@@ -40,14 +41,8 @@ local section `s₀` exists near `b₀` because `π` is a surjective submersion;
 moved by a local primitive of the closed form `s₀^* σ` is Lagrangian near `b₀`
 (`IsLagrangianTorusFibration.exists_eventually_eval₂_mfderiv_sectionMapGraph_eq_zero`, for the
 restricted fibration). These local Lagrangian sections `s_i` over the members of an open cover are
-the data of Duistermaat's torsor cocycle `s_j = s_i + t_ij` of a fibration that need not have any
-global section, built in
-`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Torsor`.
-
-A section `s` of `π` over `V` is read as a global section of the restriction
-(`IsLagrangianTorusFibration.restrictSection`), and a smooth section of the restriction extends to
-a map `B → M` which is smooth on `V` with the same values and differentials there
-(`TauCeti.Manifold.exists_contMDiffOn_eq_extend_subtype_val`).
+the data of Duistermaat's torsor cocycle `s_j = s_i + t_ij`, whose class is the Lagrangian class of
+a fibration that need not have any global section.
 
 ## Main results
 
@@ -56,8 +51,6 @@ a map `B → M` which is smooth on `V` with the same values and differentials th
 * `IsLagrangianTorusFibration.coe_fiberAction_restrictPreimage`,
   `IsLagrangianTorusFibration.periodLattice_restrictPreimage`: it has the fibre action and the
   period lattices of `π`.
-* `IsLagrangianTorusFibration.contMDiff_restrictSection`: smooth sections over `V` are smooth
-  sections of the restriction.
 * `IsLagrangianTorusFibration.exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero`: `π` has
   smooth Lagrangian sections over a neighbourhood of every point of the base.
 
@@ -131,33 +124,33 @@ theorem restrictPreimage (V : Opens B) :
 
 section RestrictSection
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [IsManifold J ∞ B]
+variable {V : Opens B} {s : B → M}
 
-variable (V : Opens B) {s : B → M} (hs : ∀ b ∈ V, π (s b) = b)
+/-- **A section of `π` over `V` as a section of the restriction.** A map `s` with `π (s b) = b` for
+`b ∈ V`, read as a map `V → π⁻¹(V)`, a section of the restriction `π⁻¹(V) → V` of `π`
+(`IsLagrangianTorusFibration.restrictPreimage`). -/
+def restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
+    V.comap ⟨π, h.contMDiff.continuous⟩ :=
+  ⟨s b, Opens.mem_comap.2 (by rw [ContinuousMap.coe_mk, hs b b.property]; exact b.property)⟩
 
-/-- **A section over an open set is a global section of the restriction.** A section `s` of `π`
-over the open set `V`, as a global section of the restriction `π⁻¹(V) → V` (`restrictPreimage`). -/
-def restrictSection (b : V) : V.comap ⟨π, h.contMDiff.continuous⟩ :=
-  ⟨s b, show π (s b) ∈ V from (hs b b.property).symm ▸ b.property⟩
-
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [IsManifold J ∞ B] in
+/-- The point `restrictSection hs b` of `π⁻¹(V)` is `s b`. -/
 @[simp]
-theorem coe_restrictSection (b : V) : (h.restrictSection V hs b : M) = s b :=
+theorem coe_restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
+    (h.restrictSection hs b : M) = s b :=
   (rfl)
 
-/-- Read in `M`, the restricted section is the section `s` on the points of `V`. -/
-theorem subtype_val_comp_restrictSection :
-    Subtype.val ∘ h.restrictSection V hs = s ∘ Subtype.val :=
-  (rfl)
-
-/-- The restricted section is a section of the restriction `π⁻¹(V) → V`. -/
-theorem proj_restrictSection (b : V) :
-    (⟨π (h.restrictSection V hs b), (h.restrictSection V hs b).property⟩ : V) = b :=
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [IsManifold J ∞ B] in
+/-- `restrictSection hs` is a section of the restriction `π⁻¹(V) → V` of `π`. -/
+theorem proj_restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
+    (⟨π (h.restrictSection hs b), (h.restrictSection hs b).property⟩ : V) = b :=
   Subtype.ext (hs b b.property)
 
-/-- A section smooth on `V` restricts to a smooth global section of `π⁻¹(V) → V`. -/
-theorem contMDiff_restrictSection (hsm : ContMDiffOn J I ∞ s V) :
-    ContMDiff J I ∞ (h.restrictSection V hs) :=
-  fun b ↦ (ContMDiffAt.subtypeVal_comp_iff _ _ b).1 <| contMDiffAt_subtype_iff.2 <|
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [IsManifold J ∞ B] in
+/-- A section of `π` smooth on `V` gives a smooth section of the restriction over `V`. -/
+theorem contMDiff_restrictSection (hsm : ContMDiffOn J I ∞ s V) (hs : ∀ b ∈ V, π (s b) = b) :
+    ContMDiff J I ∞ (h.restrictSection hs) := fun b ↦
+  (ContMDiffAt.subtypeVal_comp_iff _ _ b).1 <| contMDiffAt_subtype_iff.2 <|
     hsm.contMDiffAt (V.isOpen.mem_nhds b.property)
 
 end RestrictSection
@@ -206,26 +199,37 @@ theorem exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero [BoundarylessM
   obtain ⟨U, hU, hb₀U, s₀, hs₀m, hs₀⟩ :=
     h.isSubmersion.exists_contMDiffOn_section_of_surjective h.surjective b₀
   set V : Opens B := ⟨U, hU⟩
+  set W := V.comap ⟨π, h.contMDiff.continuous⟩
   have h' := h.restrictPreimage V
   -- `s₀` is a global smooth section of the restriction of `π` over `U`.
-  have hsVm := h.contMDiff_restrictSection V hs₀ hs₀m
+  have hsV := h.proj_restrictSection (V := V) hs₀
+  have hsVm := h.contMDiff_restrictSection (V := V) hs₀m hs₀
   -- Moving `s₀` by a primitive of `s₀^* σ` gives a section `s'` over `U`, Lagrangian near `b₀`.
   obtain ⟨α, hα⟩ := h'.exists_eventually_eval₂_mfderiv_sectionMapGraph_eq_zero
-    (hσc.mpullback _ _) (h.proj_restrictSection V hs₀) hsVm (⟨b₀, hb₀U⟩ : V)
-  set s' := h'.sectionMapGraph (hσc.mpullback _ _) (h.proj_restrictSection V hs₀) α
+    (hσc.mpullback _ _) hsV hsVm (⟨b₀, hb₀U⟩ : V)
+  set s' := h'.sectionMapGraph (hσc.mpullback _ _) hsV α
   -- Its extension to `B` by `s₀`.
-  obtain ⟨s, hsb, -, hsm, hds⟩ := Manifold.exists_contMDiffOn_eq_extend_subtype_val
-    (h'.contMDiff_sectionMapGraph (hσc.mpullback _ _) (h.proj_restrictSection V hs₀) hsVm α) s₀
+  set s : B → M := Subtype.val.extend (fun b : V ↦ (s' b : M)) s₀
+  have hss' : Subtype.val ∘ s' = s ∘ Subtype.val :=
+    funext fun b ↦ (Subtype.val_injective.extend_apply _ _ b).symm
   rw [nhds_subtype_eq_comap, Filter.eventually_comap] at hα
   obtain ⟨O, hO, hOo, hb₀O⟩ := eventually_nhds_iff.1
     (Filter.Eventually.and (hU.mem_nhds hb₀U : ∀ᶠ b in 𝓝 b₀, b ∈ U) hα)
-  refine ⟨O, hOo, hb₀O, s, hsm.mono fun b hb ↦ (hO b hb).1, fun b hb ↦ ?_, fun b hb v w ↦ ?_⟩
+  have hsb (b : B) (hb : b ∈ U) : s b = (s' ⟨b, hb⟩ : M) :=
+    Subtype.val_injective.extend_apply _ _ (⟨b, hb⟩ : V)
+  refine ⟨O, hOo, hb₀O, s, fun b hb ↦ ?_, fun b hb ↦ ?_, fun b hb v w ↦ ?_⟩
+  · have h1 : ContMDiffAt J I ∞ (Subtype.val ∘ s') (⟨b, (hO b hb).1⟩ : V) :=
+      (ContMDiffAt.subtypeVal_comp_iff W s' _).2
+        (h'.contMDiff_sectionMapGraph (hσc.mpullback _ _) hsV hsVm α _)
+    rw [hss'] at h1
+    exact (contMDiffAt_subtype_iff.1 h1).contMDiffWithinAt
   · rw [hsb b (hO b hb).1]
     exact congrArg Subtype.val
-      (h'.proj_sectionMapGraph (hσc.mpullback _ _) (h.proj_restrictSection V hs₀) α
-        ⟨b, (hO b hb).1⟩)
-  · rw [hds b (hO b hb).1, hds b (hO b hb).1, hsb b (hO b hb).1,
-      ← SmoothTwoForm.eval₂_mpullback_subtype_val]
+      (h'.proj_sectionMapGraph (hσc.mpullback _ _) hsV α ⟨b, (hO b hb).1⟩)
+  · have key (u : TangentSpace J b) :
+        mfderiv J I s b u = mfderiv J I s' (⟨b, (hO b hb).1⟩ : V) u :=
+      (Manifold.mfderiv_apply_of_subtype_val_comp_eq (x := (⟨b, (hO b hb).1⟩ : V)) hss' u).symm
+    rw [key, key, hsb b (hO b hb).1, ← SmoothTwoForm.eval₂_mpullback_subtype_val]
     exact (hO b hb).2 ⟨b, (hO b hb).1⟩ rfl v w
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

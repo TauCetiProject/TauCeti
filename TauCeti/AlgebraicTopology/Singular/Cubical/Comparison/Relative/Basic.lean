@@ -331,7 +331,7 @@ theorem cubicalChainComplexXDesc_π {P : TopPair.{u}} {n : ℕ} {M : Type*} [Add
     (x : ((normalizedCubicalChainComplex k).obj P.fst).X n) :
     cubicalChainComplexXDesc k g hg
         ((cokernel.π ((normalizedCubicalChainComplex k).map P.map)).f n x) = g x := by
-  rw [cubicalChainComplexXDesc, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [cubicalChainComplexXDesc, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.quotKerEquivOfSurjective_symm_apply]
   exact Submodule.liftQ_apply _ g x
 

@@ -280,11 +280,11 @@ theorem _root_.IsCoveringMap.isoClass_monodromyTriple_eq_of_homeomorph (hq : IsC
   -- Transport the numbering of the fibre of `p` along `f`, and compare with it.
   let φ : p ⁻¹' {basePt} ≃ q ⁻¹' {basePt} :=
     (Deck.fiberMap f (fun e => congrFun hf e) basePt).toEquiv
-  have hφ : ∀ e, φ e = fiberMap (f : C(E, F)) hf basePt e := fun e =>
+  have hφ : ∀ e, φ e = fiberMap f.toContinuousMap hf basePt e := fun e =>
     Subtype.ext ((Deck.fiberMap_apply_coe f (fun e => congrFun hf e) e).trans
       (fiberMap_apply_coe _ hf basePt e).symm)
   rw [hq.isoClass_monodromyTriple_eq (φ.symm.trans ν) ν',
-    hp.monodromyTriple_eq_of_comp_eq ν hq (φ.symm.trans ν) f hf fun e => by
+    hp.monodromyTriple_eq_of_comp_eq ν hq (φ.symm.trans ν) f.toContinuousMap hf fun e => by
       rw [trans_apply, ← hφ, symm_apply_apply]]
 
 end TauCeti

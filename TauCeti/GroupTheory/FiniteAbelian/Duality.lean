@@ -86,7 +86,7 @@ theorem card_monoidHom_not_le_ker (H : Subgroup G) :
   have := Fintype.ofFinite (G →* Mˣ)
   have hle : Nat.card {φ : G →* Mˣ // H ≤ φ.ker} = Nat.card (G ⧸ H) := by
     rw [← card_domRestrictHom_ker M H]
-    exact Nat.card_congr (Equiv.subtypeEquivRight fun φ ↦ by simp [IsConcreteLE.le_iff])
+    exact Nat.card_congr (Equiv.subtypeEquivRight fun φ ↦ by simp [IsMemLE.le_iff_mem_imp_mem])
   rw [← card_monoidHom_of_hasEnoughRootsOfUnity G M, ← hle, Nat.card_eq_fintype_card,
     Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_subtype_compl]
 

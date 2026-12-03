@@ -55,7 +55,7 @@ private theorem baseChange_exteriorPower_form_tmul (n : ℕ) (τ : L →+* ℂ)
     (span_one_tmul_eq_top (A := 𝓞 L) (exteriorPower.ιMulti_span (𝓞 K) n E)) ?_ x y).trans
       (one_mul _)
   intro a b
-  simp only [f, LinearEquiv.coe_coe, equivBaseChange_symm_tmul_ιMulti, one_smul,
+  simp only [f, LinearEquiv.coe_toLinearMap, equivBaseChange_symm_tmul_ιMulti, one_smul,
     exteriorPower_form_tmul_ιMulti, baseChange_form_tmul_tmul, map_one, one_mul]
 
 /-- The canonical scalar-extension comparison is an isometry from the base change of the
@@ -115,8 +115,8 @@ theorem baseChange_exteriorPower_trans_isometryEquivBaseChangeExteriorPower
   apply (TauCeti.exteriorPower.equivBaseChange (𝓞 L) n).injective
   simp only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
   -- The algebraic naturality lemma uses linear maps rather than equivalences.
-  rw [← LinearEquiv.coe_coe ((e.toLinearEquiv.exteriorPower n).baseChange _ _ _ _),
-    ← LinearEquiv.coe_coe ((e.toLinearEquiv.baseChange (𝓞 K) (𝓞 L) E F).exteriorPower n)]
+  rw [← LinearEquiv.coe_toLinearMap ((e.toLinearEquiv.exteriorPower n).baseChange _ _ _ _),
+    ← LinearEquiv.coe_toLinearMap ((e.toLinearEquiv.baseChange (𝓞 K) (𝓞 L) E F).exteriorPower n)]
   simp only [LinearEquiv.coe_baseChange, LinearEquiv.exteriorPower_toLinearMap,
     TauCeti.exteriorPower.equivBaseChange_map, LinearEquiv.apply_symm_apply]
 
