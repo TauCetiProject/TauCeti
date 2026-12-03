@@ -14,8 +14,8 @@ public import Mathlib.SetTheory.Cardinal.Finite
 
 Using Mathlib’s `Composition`, `TauCeti.restrictedCompositionCount` counts the compositions
 of an integer weight whose parts are strictly below a given bound.
-`TauCeti.restrictedCompositionSigmaEquiv` splits off the first part, giving the recurrence
-`TauCeti.restrictedCompositionCount_of_ne_zero`.
+Splitting off the first part gives the recurrence
+`TauCeti.restrictedCompositionCount_eq_sum_of_ne_zero`.
 -/
 
 public section
@@ -27,15 +27,25 @@ negative weights. This is the sequence `c(w)` (Ngo Dac, remark after Conjecture 
 noncomputable def restrictedCompositionCount (q : ℕ) (w : ℤ) : ℕ :=
   Nat.card {c : Composition w.toNat // 0 ≤ w ∧ ∀ i ∈ c.blocks, i < q}
 
-/-- Identify the restricted count with the cardinality of the allowed composition subtype. -/
-theorem restrictedCompositionCount_eq_card (q : ℕ) (w : ℤ) :
-    restrictedCompositionCount q w =
-      Nat.card {c : Composition w.toNat // 0 ≤ w ∧ ∀ i ∈ c.blocks, i < q} := by
+/-- At a natural weight `n`, the count is the cardinality of the compositions of `n`
+whose parts are strictly below `q`. -/
+@[simp] theorem restrictedCompositionCount_natCast (q n : ℕ) :
+    restrictedCompositionCount q (n : ℤ) =
+      Nat.card {c : Composition n // ∀ i ∈ c.blocks, i < q} := by
   rw [restrictedCompositionCount]
+  simp only [Int.toNat_natCast, Int.natCast_nonneg, true_and]
+
+/-- At a natural weight `n`, the count is the size of the finite enumeration filtered
+to compositions whose parts are strictly below `q`. -/
+theorem restrictedCompositionCount_natCast_eq_card_filter (q n : ℕ) :
+    restrictedCompositionCount q (n : ℤ) =
+      (Finset.univ.filter fun c : Composition n => ∀ i ∈ c.blocks, i < q).card := by
+  rw [restrictedCompositionCount_natCast, Nat.card_eq_fintype_card]
+  exact Fintype.card_of_subtype _ (fun c => by simp)
 
 /-- The empty composition is the unique composition of weight zero for every bound `q`. -/
 @[simp] theorem restrictedCompositionCount_zero (q : ℕ) : restrictedCompositionCount q 0 = 1 := by
-  rw [restrictedCompositionCount_eq_card, Nat.card_eq_one_iff_exists]
+  rw [restrictedCompositionCount, Nat.card_eq_one_iff_exists]
   refine ⟨⟨Composition.ones 0, le_rfl, ?_⟩, ?_⟩
   · simp
   · intro c
@@ -47,12 +57,12 @@ theorem restrictedCompositionCount_eq_card (q : ℕ) (w : ℤ) :
 /-- There are no compositions of a negative weight `w`. -/
 @[simp] theorem restrictedCompositionCount_of_neg (q : ℕ) {w : ℤ} (hw : w < 0) :
     restrictedCompositionCount q w = 0 := by
-  rw [restrictedCompositionCount_eq_card]
+  rw [restrictedCompositionCount]
   exact Nat.card_eq_zero.mpr (Or.inl ⟨fun c => (not_le_of_gt hw) c.property.1⟩)
 
 /-- For `w ≠ 0`, prepend a part `i` with `0 < i < q` to an allowed tail of weight `w - i`
 to obtain a restricted composition of weight `w`. -/
-noncomputable def restrictedCompositionSigmaEquiv (q : ℕ) {w : ℤ} (hw : w ≠ 0) :
+private noncomputable def restrictedCompositionSigmaEquiv (q : ℕ) {w : ℤ} (hw : w ≠ 0) :
     (Σ i : ↥(Finset.Ioo 0 q),
       {c : Composition (w - (i : ℤ)).toNat // 0 ≤ w - (i : ℤ) ∧ ∀ j ∈ c.blocks, j < q}) ≃
       {c : Composition w.toNat // 0 ≤ w ∧ ∀ j ∈ c.blocks, j < q} :=
@@ -65,9 +75,7 @@ noncomputable def restrictedCompositionSigmaEquiv (q : ℕ) {w : ℤ} (hw : w �
         List.forall_mem_cons.mpr ⟨hi.1, fun _ => x.2.val.blocks_pos⟩ _,
         by
           rw [List.sum_cons, x.2.val.blocks_sum]
-          apply Int.ofNat_inj.mp
-          rw [Int.natCast_add, Int.toNat_of_nonneg hw₀, Int.toNat_of_nonneg htail]
-          exact (add_comm _ _).trans (sub_add_cancel _ _)⟩,
+          omega⟩,
         hw₀, List.forall_mem_cons.mpr ⟨hi.2, x.2.property.2⟩⟩)
     ⟨by
       rintro ⟨⟨i, hi⟩, c⟩ ⟨⟨j, hj⟩, d⟩ h
@@ -78,11 +86,11 @@ noncomputable def restrictedCompositionSigmaEquiv (q : ℕ) {w : ℤ} (hw : w �
       rfl,
     by
       intro c
-      have hwNat : (w.toNat : ℤ) = w := Int.toNat_of_nonneg c.property.1
+      have : 0 ≤ w := c.property.1
       cases hblocks : c.val.blocks with
       | nil =>
         have hz : w.toNat = 0 := c.val.blocks_eq_nil.mp hblocks
-        exact (hw (by rw [← hwNat, hz, Int.natCast_zero])).elim
+        exact (hw (by omega)).elim
       | cons i bs =>
         have hsum : i + bs.sum = w.toNat := by
           simpa only [hblocks, List.sum_cons] using c.val.blocks_sum
@@ -95,16 +103,9 @@ noncomputable def restrictedCompositionSigmaEquiv (q : ℕ) {w : ℤ} (hw : w �
         refine ⟨⟨⟨i, Finset.mem_Ioo.mpr ⟨hi, hiq⟩⟩, ⟨⟨bs, hbs _, hsumTail⟩, htail, hbsq⟩⟩, ?_⟩
         exact Subtype.ext (Composition.ext hblocks.symm)⟩
 
-/-- Prepending the first part gives the cons of that part and the tail’s block list. -/
-@[simp] theorem restrictedCompositionSigmaEquiv_apply_blocks {q : ℕ} {w : ℤ} (hw : w ≠ 0)
-    (x : Σ i : ↥(Finset.Ioo 0 q),
-      {c : Composition (w - (i : ℤ)).toNat // 0 ≤ w - (i : ℤ) ∧ ∀ j ∈ c.blocks, j < q}) :
-    (restrictedCompositionSigmaEquiv q hw x).val.blocks = x.1.val :: x.2.val.blocks := by
-  rfl
-
 /-- For a nonzero weight `w`, sum the counts of tails over all first parts `i` with `0 < i < q`.
 First parts larger than `w` contribute zero. -/
-theorem restrictedCompositionCount_of_ne_zero (q : ℕ) {w : ℤ} (hw : w ≠ 0) :
+theorem restrictedCompositionCount_eq_sum_of_ne_zero (q : ℕ) {w : ℤ} (hw : w ≠ 0) :
     restrictedCompositionCount q w =
       ∑ i ∈ Finset.Ioo 0 q, restrictedCompositionCount q (w - (i : ℤ)) := by
   calc
