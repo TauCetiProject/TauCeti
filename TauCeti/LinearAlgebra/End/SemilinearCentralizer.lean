@@ -19,6 +19,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RepresentationTheory.GaloisDescent.Cyclic
 
@@ -337,13 +338,8 @@ noncomputable def semilinearCentralizerBaseChangeEquiv (hσ : IsOfFinOrder σ)
     (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E)) : (E ⊗[F] Zφ) ≃ₐ[E] Cφ := by
   let i : Zφ →ₐ[F] Cφ := ιφ
   apply AlgEquiv.ofBijective (AlgHom.liftEquiv F E Zφ Cφ i)
-  have hlift : (AlgHom.liftEquiv F E Zφ Cφ i).toLinearMap = i.toLinearMap.liftBaseChange E := by
-    apply TensorProduct.AlgebraTensorModule.ext
-    intro a f
-    exact (AlgHom.liftEquiv_tmul i a f).trans
-      (LinearMap.liftBaseChange_tmul E i.toLinearMap a f).symm
-  suffices Function.Bijective (i.toLinearMap.liftBaseChange E) by
-    simpa only [← hlift, AlgHom.coe_toLinearMap] using this
+  change Function.Bijective (AlgHom.liftEquiv F E Zφ Cφ i).toLinearMap
+  rw [AlgHom.liftEquiv_toLinearMap]
   constructor
   · have he : (Cφ).toSubmodule.subtype.comp (i.toLinearMap.liftBaseChange E) =
         (Zφ).toSubmodule.subtype.liftBaseChange E := by
