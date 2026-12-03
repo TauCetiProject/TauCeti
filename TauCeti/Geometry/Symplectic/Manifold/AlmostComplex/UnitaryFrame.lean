@@ -232,7 +232,7 @@ theorem IsNondegenerate.exists_continuous_unitary_frame_seam (h : σ.IsNondegene
   -- identity by a path `P`.
   let Δ : G ≃L[ℂ] G := (((φ₀ 0).trans D).trans (φ₀ 1).symm).complexOfMapISmul
     (trans_symm_apply_map_of_intertwine rfl (K := fun _ ↦ K 1)
-      (fun w ↦ by rw [ContinuousLinearEquiv.trans_apply, hφ₀K, hDK]; rfl) (hφ₀K 1))
+      (fun w ↦ by simp only [ContinuousLinearEquiv.trans_apply, hφ₀K, hDK]) (hφ₀K 1))
   obtain ⟨P, hPc, hP₀, hP₁⟩ := ContinuousLinearEquiv.exists_continuous_path_refl Δ
   -- The frame `φ₀ ∘ P` is carried along the seam by `D`.
   let φp : ∀ t, G ≃L[ℝ] TangentSpace I (f t) := fun t ↦ ((P t).restrictScalars ℝ).trans (φ₀ t)
@@ -280,6 +280,8 @@ theorem Compatible.exists_continuous_unitary_frame_loop [Fact (finrank ℝ E = 2
     (K := fun t ↦ J.almostComplexStructureAt (f t)) (fun t ↦ hJ.compatibleAt (f t))
     (D := ContinuousLinearEquiv.refl ℝ (TangentSpace I (f 0)))
     (fun v w ↦ by
+      -- `refl` is typed `T_(f 0) M ≃ T_(f 0) M` but used as `T_(f 0) M ≃ T_(f 1) M`, so
+      -- `ContinuousLinearEquiv.refl_apply` does not rewrite it; unfold it by `change` instead.
       change σ.eval₂ (f 1) v w = σ.eval₂ (f 0) v w
       rw [hf₀₁])
     (fun v ↦ by

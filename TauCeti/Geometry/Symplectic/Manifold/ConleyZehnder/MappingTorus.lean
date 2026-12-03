@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.Cylinder
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Pullback
+import TauCeti.Geometry.Manifold.Instances.MappingTorus.RectangleTrans
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chern
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
@@ -145,30 +146,25 @@ private theorem exists_unitary_frame [T2Space M] [SigmaCompactSpace M]
       (L z).toLinearMap).apply v
     simpa only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
       Complex.smulIEquiv_apply] using this
-  -- `A z` is injective: `L v = K (J (L v))` forces `K w = -J w` for `w = L v`, while `J` and `K`
-  -- are both tamed by `σ`.
+  -- `A z` is injective: `L v = K (J (L v))` forces `K w = -J w` for `w = L v`, while `J + K` is
+  -- injective since `J` and `K` are both tamed by `σ`.
   have hAinj (z : ℝ × ℝ) : Function.Injective (A z) := by
     refine (injective_iff_map_eq_zero _).2 fun v hv ↦ (L z).map_eq_zero_iff.1 ?_
     rw [hA, smul_eq_zero_iff_right (by norm_num), sub_eq_zero, hLJ] at hv
-    by_contra hw
     have hKw : K (z.2, u z) (L z v) = -J (u z) (L z v) := by
       conv_lhs => rw [hv]
       rw [AlmostComplexStructure.apply_apply]
-    have h₁ := (hK (z.2, u z)).associated_pos hw
-    have h₂ := (hJ.compatibleAt (u z)).associated_pos hw
-    simp only [hKw, map_neg, IsNondegenerate.symplecticFormAt_apply,
-      SmoothAlmostComplexStructure.almostComplexStructureAt_apply] at h₁ h₂
-    linarith
-  have hdim (z : ℝ × ℝ) : finrank ℝ G = finrank ℝ (TangentSpace I (u z)) :=
-    (L z).toLinearEquiv.finrank_eq
+    exact SymplecticForm.Tames.injective_add (hJ.compatibleAt (u z)).tames
+      (hK (z.2, u z)).tames (by simp [hKw])
+  have hAbij (z : ℝ × ℝ) : Function.Bijective (A z) :=
+    ⟨hAinj z, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      (L z).toLinearEquiv.finrank_eq).1 (hAinj z)⟩
   let θ (z : ℝ × ℝ) : G ≃L[ℝ] TangentSpace I (u z) :=
-    (LinearEquiv.ofBijective (A z) ⟨hAinj z,
-      (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (hdim z)).1 (hAinj z)⟩)
-      |>.toContinuousLinearEquiv
+    (LinearEquiv.ofBijective (A z) (hAbij z)).toContinuousLinearEquiv
   have hθ (z : ℝ × ℝ) (v : G) : θ z v =
       L z ((2⁻¹ : ℝ) • v) - K (z.2, u z) (L z (Complex.I • (2⁻¹ : ℝ) • v)) := by
-    rw [show θ z v = A z v from rfl, hA, smul_sub, ← map_smul, ← map_smul, ← map_smul,
-      smul_comm]
+    rw [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.ofBijective_apply, hA, smul_sub,
+      ← map_smul, ← map_smul, ← map_smul, smul_comm]
   have hθc : Continuous fun q : (ℝ × ℝ) × G ↦ (⟨u q.1, θ q.1 q.2⟩ : TangentBundle I M) := by
     simp only [hθ]
     exact (hLc.comp (f := fun q : (ℝ × ℝ) × G ↦ (q.1, (2⁻¹ : ℝ) • q.2))
@@ -372,21 +368,6 @@ private theorem mk_mfderivMkEquiv_congr {t : ℝ} {x x' : M} (hx : x = x') (v : 
   subst hx
   rfl
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] in
-/-- The fibre inclusions `x ↦ [t, x]` of the mapping torus commute with the concatenation of maps
-of the plane: `[t, rectangleTrans a b (s, t)] = rectangleTrans [·, a] [·, b] (s, t)`. -/
-theorem mk_rectangleTrans (a b : ℝ × ℝ → M) (z : ℝ × ℝ) :
-    mk φ z.2 (rectangleTrans a b z) =
-      rectangleTrans (fun z ↦ mk φ z.2 (a z)) (fun z ↦ mk φ z.2 (b z)) z := by
-  have hpair : rectangleTrans (fun z ↦ (z.2, a z)) (fun z ↦ (z.2, b z)) z =
-      (z.2, rectangleTrans a b z) :=
-    Prod.ext ((apply_rectangleTrans Prod.fst _ _ z).trans (rectangleTrans_comp_snd id z))
-      (apply_rectangleTrans Prod.snd _ _ z)
-  have h := apply_rectangleTrans (Function.uncurry (mk φ)) (fun z ↦ (z.2, a z))
-    (fun z ↦ (z.2, b z)) z
-  rw [hpair] at h
-  exact h
-
 /-- **The clutching number of the swept torus from complex frames of two seamed cylinders.** Let
 `u` and `u'` be smooth `φ⁻¹`-seamed cylinders from `γ` to `γ₀`, and `χ`, `χ'` frames of them
 extending the same reference frame, complex linear for the pullback of a complex structure `J` on
@@ -428,7 +409,7 @@ private theorem torusClutchingNumber_mul_two_pi_eq
   refine torusClutchingNumber_mul_two_pi_eq_of_rectangleTrans
     (u := fun z ↦ mk φ z.2 (u z)) (u' := fun z ↦ mk φ z.2 (u' z))
     (fun t ↦ by simp only [hu.apply_zero, hu'.apply_zero])
-    (fun y ↦ (hw y).trans (mk_rectangleTrans _ _ ((y 0 : ℝ), (y 1 : ℝ)))) hΘc hΘc'
+    (fun y ↦ (hw y).trans (mk_rectangleTrans φ _ _ ((y 0 : ℝ), (y 1 : ℝ)))) hΘc hΘc'
     (fun s hs v ↦ hinj ?_)
     (fun s hs v ↦ hinj ?_) (fun t ht v ↦ hinj ?_) (fun t v ↦ hinj ?_) hθ hθk
   · rw [hΘ, hΘ]
