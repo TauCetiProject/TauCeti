@@ -9,11 +9,11 @@ public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
-import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RingTheory.Idempotents.RootOfOne
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Eigenspace projectors for finite-order endomorphisms over roots of unity
@@ -84,16 +84,6 @@ theorem cyclicEigenProj_def (T : Module.End R M) (n : ℕ) [Invertible (n : R)] 
     T.cyclicEigenProj n ζ = (⅟(n : R)) • ∑ k ∈ Finset.range n, ((↑ζ⁻¹ : R) • T) ^ k :=
   (rfl)
 
-private theorem inv_smul_pow_eq_one {T : Module.End R M} {n : ℕ} {ζ : Rˣ}
-    (hT : T ^ n = 1) (hζ : ζ ^ n = 1) : ((↑ζ⁻¹ : R) • T) ^ n = 1 := by
-  rw [smul_pow, hT, ← Units.val_pow_eq_pow_val, inv_pow, hζ, inv_one, Units.val_one, one_smul]
-
-private theorem pow_apply_of_apply_eq_smul {S : Module.End R M} {c : R} {x : M}
-    (h : S x = c • x) (k : ℕ) : (S ^ k) x = c ^ k • x := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ, mul_apply_eq_comp, h, map_smul, ih, smul_smul, pow_succ']
-
 /-- When `T ^ n = 1` and `ζ ^ n = 1`, `T.cyclicEigenProj n ζ` maps every vector into
 `T.eigenspace (ζ : R)`. -/
 theorem cyclicEigenProj_apply_mem_eigenspace {T : Module.End R M} {n : ℕ} [Invertible (n : R)]
@@ -118,7 +108,7 @@ theorem cyclicEigenProj_apply_of_mem_eigenspace {T : Module.End R M} {n : ℕ} [
   have hstep : ((↑ζ⁻¹ : R) • T) x = (1 : R) • x := by
     rw [LinearMap.smul_apply, mem_eigenspace_iff.mp hx, smul_smul, Units.inv_mul]
   have hpow (k : ℕ) : (((↑ζ⁻¹ : R) • T) ^ k) x = x := by
-    simpa using pow_apply_of_apply_eq_smul hstep k
+    simpa using pow_apply_of_eq_smul hstep k
   simp only [cyclicEigenProj_def, LinearMap.smul_apply, LinearMap.sum_apply, hpow,
     Finset.sum_const, Finset.card_range, ← Nat.cast_smul_eq_nsmul R, invOf_smul_smul]
 
@@ -161,7 +151,7 @@ theorem cyclicEigenProj_apply_of_mem_eigenspace_ne [NoZeroDivisors R] {T : Modul
   have hstep : ((↑ζ⁻¹ : R) • T) x = ((ζ⁻¹ * μ : Rˣ) : R) • (x : M) := by
     rw [LinearMap.smul_apply, mem_eigenspace_iff.mp x.property, smul_smul, Units.val_mul]
   have hpow (k : ℕ) : (((↑ζ⁻¹ : R) • T) ^ k) x = ((ζ⁻¹ * μ : Rˣ) : R) ^ k • (x : M) :=
-    pow_apply_of_apply_eq_smul hstep k
+    pow_apply_of_eq_smul hstep k
   have hne1 : ((ζ⁻¹ * μ : Rˣ) : R) ≠ 1 := fun h1 ↦
     hne (inv_mul_eq_one.mp (Units.ext (by simpa using h1)))
   have hpow1 : ((ζ⁻¹ * μ : Rˣ) : R) ^ n = 1 := by
@@ -188,25 +178,16 @@ theorem sum_cyclicEigenProj [IsDomain R] (T : Module.End R M) {n : ℕ} [Inverti
     ∑ j ∈ Finset.range n, T.cyclicEigenProj n (ζ ^ j) = 1 := by
   have hn : 0 < n := Nat.pos_of_ne_zero fun hn0 ↦
     Invertible.ne_zero (n : R) (by simp [hn0])
-  have hinv_pow : (↑ζ⁻¹ : R) ^ n = 1 := by
-    have hmul : (ζ : R) ^ n * (↑ζ⁻¹ : R) ^ n = 1 := by
-      rw [← mul_pow, Units.mul_inv, one_pow]
-    rwa [hζ.pow_eq_one, one_mul] at hmul
+  have hζ_inv : IsPrimitiveRoot (↑ζ⁻¹ : R) n :=
+    ((hζ.of_map_of_injective (f := Units.coeHom R) Units.val_injective).inv).map_of_injective
+      (f := Units.coeHom R) Units.val_injective
   have h_orth (k : ℕ) (hk0 : k ≠ 0) (hk : k < n) :
       ∑ j ∈ Finset.range n, (↑(ζ ^ j)⁻¹ : R) ^ k = 0 := by
     have hterm (j : ℕ) : (↑(ζ ^ j)⁻¹ : R) ^ k = ((↑ζ⁻¹ : R) ^ k) ^ j := by
       rw [← inv_pow, Units.val_pow_eq_pow_val, ← pow_mul, mul_comm, pow_mul]
-    simp_rw [hterm]
-    have hne1 : (↑ζ⁻¹ : R) ^ k ≠ 1 := by
-      intro h1
-      have hζk : (ζ : R) ^ k = 1 := by
-        have := congrArg ((ζ : R) ^ k * ·) h1
-        rw [← mul_pow, Units.mul_inv, one_pow, mul_one] at this
-        exact this.symm
-      exact hζ.pow_ne_one_of_pos_of_lt hk0 hk hζk
-    have hpow1 : ((↑ζ⁻¹ : R) ^ k) ^ n = 1 := by
-      rw [← pow_mul, mul_comm, pow_mul, hinv_pow, one_pow]
-    exact (TauCeti.geom_sum_eq_zero_iff_pow_eq_one hne1 n).mpr hpow1
+    simp_rw [hterm, ← Fin.sum_univ_eq_sum_range]
+    rw [hζ_inv.sum_pow_pow_eq k,
+      ite_eq_right (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hk0) hk)]
   simp_rw [cyclicEigenProj_def, smul_pow]
   rw [← Finset.smul_sum, Finset.sum_comm, Finset.sum_eq_single 0]
   · simp [← Nat.cast_smul_eq_nsmul R]
@@ -240,17 +221,17 @@ theorem map_cyclicEigenProj {R' M' : Type*} [CommRing R'] [AddCommGroup M'] [Mod
     {ζ : Rˣ} {ζ' : R'ˣ} (hσ : σ (ζ : R) = (ζ' : R')) (x : M) :
     f (T.cyclicEigenProj n ζ x) = T'.cyclicEigenProj n ζ' (f x) := by
   have hσinv : σ (↑ζ⁻¹ : R) = (↑ζ'⁻¹ : R') := by
-    have h1 : (ζ' : R') * σ (↑ζ⁻¹ : R) = 1 := by
-      rw [← hσ, ← map_mul, Units.mul_inv, map_one]
-    calc
-      σ (↑ζ⁻¹ : R) = (↑ζ'⁻¹ : R') * ((ζ' : R') * σ (↑ζ⁻¹ : R)) := by
-        rw [← mul_assoc, Units.inv_mul, one_mul]
-      _ = (↑ζ'⁻¹ : R') := by rw [h1, mul_one]
+    have hζmap : Units.map σ.toMonoidHom ζ = ζ' := Units.ext hσ
+    rw [← hζmap, Units.coe_map_inv]
+    rfl
   have hcomp : f.comp ((↑ζ⁻¹ : R) • T) = ((↑ζ'⁻¹ : R') • T').comp f :=
     LinearMap.ext fun y ↦ by
       simp [LinearMap.comp_apply, map_smulₛₗ, hσinv, hcomm]
-  have hinv : σ (⅟(n : R)) = ⅟(n : R') :=
-    (invOf_eq_left_inv (by rw [← map_natCast σ, ← map_mul, invOf_mul_self, map_one])).symm
+  have hinv : σ (⅟(n : R)) = ⅟(n : R') := by
+    have : Invertible (σ (n : R)) := by rw [map_natCast]; infer_instance
+    rw [map_invOf σ (n : R)]
+    convert rfl
+    exact (map_natCast σ n).symm
   simp only [cyclicEigenProj_def, LinearMap.smul_apply, LinearMap.sum_apply, map_smulₛₗ,
     map_sum, ← pow_apply_of_comp_eq hcomp, hinv]
 
