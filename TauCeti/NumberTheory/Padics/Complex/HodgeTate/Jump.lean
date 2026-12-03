@@ -83,7 +83,8 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
   `PadicComplex.hodgeTateJump_le_of_trivial_quotient`: when `Set.range j ∈ 𝓝 1`, if
   `i : T₁ →ₗ[R] T₂` is eventually equivariant near `1` and `ρ₂ g y - y` eventually lies in
   `LinearMap.range i`, then pullback along `i` is injective in every nonzero weight `u ≠ 0`,
-  bounding `hodgeTateJump j ρ₂ γ u ≤ hodgeTateJump j ρ₁ γ u`.
+  bounding `hodgeTateJump j ρ₂ γ u ≤ hodgeTateJump j ρ₁ γ u` whenever `hodgeTateMaps j ρ₁ γ u` is
+  finite-dimensional over `PadicAlgCl p`.
 
 ## References
 
@@ -446,6 +447,7 @@ theorem apply_eq_zero_of_mem_hodgeTateMaps_of_eventually_eq (hj : Set.range j �
 
 /-- When `Set.range j ∈ 𝓝 1`, a trivial representation has no nonzero Hodge–Tate maps of nonzero
 weight `u`. -/
+@[simp]
 theorem hodgeTateMaps_trivial_eq_bot (hj : Set.range j ∈ 𝓝 1) {u : ℤ} (hu : u ≠ 0) :
     hodgeTateMaps j (Representation.trivial R Γ T) γ u = ⊥ :=
   eq_bot_iff.mpr fun _ hf ↦ LinearMap.ext fun _ ↦
@@ -454,13 +456,14 @@ theorem hodgeTateMaps_trivial_eq_bot (hj : Set.range j ∈ 𝓝 1) {u : ℤ} (hu
 
 /-- When `Set.range j ∈ 𝓝 1`, every nonzero-weight Hodge–Tate jump of a trivial representation is
 zero. -/
+@[simp]
 theorem hodgeTateJump_trivial_eq_zero (hj : Set.range j ∈ 𝓝 1) {u : ℤ} (hu : u ≠ 0) :
     hodgeTateJump j (Representation.trivial R Γ T) γ u = 0 := by
   rw [hodgeTateJump_def, hodgeTateMaps_trivial_eq_bot hj hu, finrank_bot]
 
-/-- If `i : T₁ →ₗ[R] T₂` is eventually equivariant near `1` and `ρ₂` acts trivially modulo
-`LinearMap.range i` near `1`, then pulling back Hodge–Tate maps along `i` is injective in every
-nonzero weight `u`. -/
+/-- When `Set.range j ∈ 𝓝 1`, if `i : T₁ →ₗ[R] T₂` is eventually equivariant near `1` and `ρ₂`
+acts trivially modulo `LinearMap.range i` near `1`, then pulling back Hodge–Tate maps along `i` is
+injective in every nonzero weight `u`. -/
 theorem hodgeTateMaps.pull_injective_of_trivial_quotient {T₁ T₂ : Type*}
     [AddCommMonoid T₁] [Module R T₁] [AddCommGroup T₂] [Module R T₂]
     {ρ₁ : Representation R Γ T₁} {ρ₂ : Representation R Γ T₂}
@@ -475,9 +478,10 @@ theorem hodgeTateMaps.pull_injective_of_trivial_quotient {T₁ T₂ : Type*}
   filter_upwards [hquot y] with g ⟨t, ht⟩
   exact sub_eq_zero.mp (by rw [← map_sub, ← ht, hvan t])
 
-/-- If `i : T₁ →ₗ[R] T₂` is eventually equivariant near `1` and `ρ₂` acts trivially modulo
-`LinearMap.range i` near `1`, then every nonzero-weight Hodge–Tate jump of `ρ₂` is at most that
-of `ρ₁`.
+/-- When `Set.range j ∈ 𝓝 1` and `hodgeTateMaps j ρ₁ γ u` is finite-dimensional over
+`PadicAlgCl p`, if `i : T₁ →ₗ[R] T₂` is eventually equivariant near `1` and `ρ₂` acts trivially
+modulo `LinearMap.range i` near `1`, then every nonzero-weight Hodge–Tate jump of `ρ₂` is at most
+that of `ρ₁`.
 
 Adapted and generalized from `New.Period.jump_extensionRep_le` in
 `src/Lib/PadicHodge/BlochKato.lean` of `grh-lean`
