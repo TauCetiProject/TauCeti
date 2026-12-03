@@ -30,7 +30,9 @@ namespace TauCeti
 variable {K V W U : Type*} [CommRing K] [StarRing K]
   [AddCommGroup V] [Module K V]
 
-/-- A full lattice over a star-stable subring `R` on which the Hermitian form `H` is integral. -/
+/-- A full lattice over a star-stable subring `R` on which the Hermitian form `H` is integral.
+For fixed `R` and `H`, `IntegralHermitianLattice.ext` identifies lattices with equal carriers. -/
+@[ext]
 structure IntegralHermitianLattice (R : Subring K) (H : V →ₛₗ[starRingEnd K] V →ₗ[K] K) where
   ofCarrier ::
   /-- The underlying `R`-submodule of the ambient module. -/
@@ -56,14 +58,6 @@ theorem carrier_ofCarrier {M : Submodule R V} [M.IsFullLattice K]
     (hR : ∀ ⦃a : K⦄, a ∈ R → star a ∈ R) (hH : H.IsSymm)
     (hM : ∀ x ∈ M, ∀ y ∈ M, H x y ∈ R) :
     (ofCarrier M hR hH hM).carrier = M := rfl
-
-/-- For fixed `R` and `H`, an integral Hermitian lattice is determined by its carrier. -/
-@[ext]
-theorem ext {L M : IntegralHermitianLattice R H} (h : L.carrier = M.carrier) : L = M := by
-  cases L
-  cases M
-  cases h
-  rfl
 
 variable [AddCommGroup W] [Module K W] {G : W →ₛₗ[starRingEnd K] W →ₗ[K] K}
 
@@ -102,7 +96,7 @@ theorem mem_carrier_map_iff (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] 
 theorem map_id (L : IntegralHermitianLattice R H) :
     L.map (LinearEquiv.refl K V) (G := H)
       (fun x y ↦ by simp only [LinearEquiv.refl_apply]) = L := by
-  apply ext
+  apply IntegralHermitianLattice.ext
   rw [carrier_map, LinearEquiv.refl_toLinearMap, LinearMap.restrictScalars_id,
     Submodule.map_id]
 
@@ -113,7 +107,7 @@ theorem map_comp (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] W) (f : W �
     (he : ∀ x y, G (e x) (e y) = H x y) (hf : ∀ x y, J (f x) (f y) = G x y) :
     (L.map e he).map f hf = L.map (e.trans f) (fun x y ↦ by
       simpa only [LinearEquiv.trans_apply] using (hf (e x) (e y)).trans (he x y)) := by
-  apply ext
+  apply IntegralHermitianLattice.ext
   simp only [carrier_map, ← Submodule.map_comp, LinearEquiv.coe_trans,
     LinearMap.restrictScalars_comp]
 
