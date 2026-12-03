@@ -7,19 +7,22 @@ module
 
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
-public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Maschke
 public import Mathlib.Topology.Instances.ZMod
-public import TauCeti.RepresentationTheory.Charpoly
+public import TauCeti.FieldTheory.Finite.Four
+public import TauCeti.RepresentationTheory.LinearCharacter.Scalar
+public import TauCeti.Topology.Pi.FiniteSupport
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.RepresentationTheory.FDRep.Basic
 
 /-!
 # Checks for recognition on a dense subset
 
-Recognition on a dense subset
-(`TauCeti.ContinuousRep.nonempty_equiv_semisimplification_baseChange_of_character_map_eq_of_dense`
-and its characteristic-polynomial form) has two hypotheses beyond agreement on the dense subset.
-These examples show that neither can be dropped.
+Recognition on a dense subset has two hypotheses beyond agreement on the dense subset: its trace
+form
+(`TauCeti.ContinuousRep.nonempty_equiv_semisimplification_baseChange_of_character_map_eq_of_dense`)
+needs `n!` invertible, and both the trace form and the characteristic-polynomial form need
+continuity. These examples show that neither can be dropped.
 
 * **The trace form needs `n!` invertible.** Over `𝔽₄`, let `ω` be a primitive cube root of unity
   and `χ : ℤ/3 → 𝔽₄^×` the faithful character `a ↦ ω ^ a`. The representations `1 ⊕ 1` and
@@ -35,8 +38,8 @@ These examples show that neither can be dropped.
   with `ψ(1) = -1`. The one-dimensional representation through `ψ` agrees with the trivial one
   on `D`, but they are not equivalent, and `ψ` is not continuous.
 
-Both examples go through the scalar representation `scalarRep ψ` of an additive character
-`ψ : A → k` on a `k`-module `V`, in which `a` acts by `ψ a`.
+The first example uses the scalar representation `Representation.scalar` of a linear character on
+`k²`, the second the line `Representation.ofLinearCharacter`.
 -/
 
 public section
@@ -47,65 +50,31 @@ open Representation
 
 namespace TauCeti.Examples.RepresentationTheory.DenseRecognition
 
-/-! ### Scalar representations of additive characters -/
-
-section Scalar
-
-variable {A k V : Type*} [AddCommMonoid A] [Field k] [AddCommGroup V] [Module k V]
-
-/-- The representation of `Multiplicative A` on `V` in which `a` acts by the scalar `ψ a`. -/
-def scalarRep (ψ : AddChar A k) : Representation k (Multiplicative A) V :=
-  (algebraMap k (Module.End k V)).toMonoidHom.comp ψ.toMonoidHom
-
-/-- In the scalar representation, `a` acts by `ψ a • 1`. -/
-theorem scalarRep_apply (ψ : AddChar A k) (a : Multiplicative A) :
-    scalarRep (V := V) ψ a = ψ a.toAdd • 1 := by
-  simp [scalarRep, Algebra.algebraMap_eq_smul_one]
-
-/-- The character of the scalar representation at `a` is `ψ a` times the dimension. -/
-theorem character_scalarRep [FiniteDimensional k V] (ψ : AddChar A k) (a : Multiplicative A) :
-    (scalarRep (V := V) ψ).character a = ψ a.toAdd * Module.finrank k V := by
-  simp [character, scalarRep_apply, LinearMap.trace_one]
-
-/-- On a nonzero module, a scalar representation in which some `a` acts by a scalar other than
-`1` is not equivalent to the trivial representation. -/
-theorem isEmpty_equiv_scalarRep_trivial [Nontrivial V] (ψ : AddChar A k) {a : A}
-    (ha : ψ a ≠ 1) : IsEmpty ((scalarRep (V := V) ψ).Equiv (trivial k (Multiplicative A) V)) := by
-  refine ⟨fun φ ↦ ha ?_⟩
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have h := IntertwiningMap.isIntertwining _ _ φ.toIntertwiningMap (Multiplicative.ofAdd a) v
-  rw [trivial_apply, Equiv.coe_toIntertwiningMap, scalarRep_apply, toAdd_ofAdd] at h
-  have h' : (ψ a - 1) • v = 0 := by
-    rw [sub_smul, one_smul, sub_eq_zero]
-    exact φ.toLinearEquiv.injective (by simpa using h)
-  exact sub_eq_zero.1 ((smul_eq_zero.1 h').resolve_right hv)
-
-end Scalar
-
 /-! ### The trace form needs `n!` invertible -/
 
 section TraceForm
 
 variable {k : Type*} [Field k] [CharP k 2] {ω : k}
 
-/-- The faithful character `a ↦ ω ^ a` of `ℤ/3`, for `ω ^ 3 = 1`. -/
-abbrev cubeChar (hω : ω ^ 3 = 1) : AddChar (ZMod 3) k :=
-  AddChar.zmodChar 3 hω
+/-- The character `a ↦ ω ^ a` of `ℤ/3`, for `ω ^ 3 = 1` (faithful when `ω ≠ 1`). -/
+abbrev cubeChar (hω : ω ^ 3 = 1) : Multiplicative (ZMod 3) →* kˣ :=
+  (AddChar.zmodChar 3 hω).toMonoidHom.toHomUnits
 
 /-- `χ ⊕ χ`: the representation of `ℤ/3` on `k²` in which `a` acts by `ω ^ a`. -/
 abbrev cubeRep (hω : ω ^ 3 = 1) : Representation k (Multiplicative (ZMod 3)) (Fin 2 → k) :=
-  scalarRep (cubeChar hω)
+  scalar _ (cubeChar hω)
 
 /-- `1 ⊕ 1`: the trivial representation of `ℤ/3` on `k²`. -/
 abbrev trivRep : Representation k (Multiplicative (ZMod 3)) (Fin 2 → k) :=
   trivial k _ _
 
-/-- In characteristic `2`, `χ ⊕ χ` and `1 ⊕ 1` are semisimple, by Maschke's theorem. -/
+/-- In characteristic `2`, `χ ⊕ χ` and `1 ⊕ 1` are semisimple. -/
 theorem isSemisimpleRepresentation_cubeRep_and_trivRep (hω : ω ^ 3 = 1) :
     (cubeRep hω).IsSemisimpleRepresentation ∧ (trivRep (k := k)).IsSemisimpleRepresentation := by
+  -- Maschke's theorem, since `|ℤ/3| = 3` is invertible in characteristic `2`.
   have h3 : ((3 : ℕ) : k) ≠ 0 := by
-    rw [show (3 : ℕ) = 2 + 1 from rfl, Nat.cast_add, Nat.cast_ofNat, CharTwo.two_eq_zero]
-    simp
+    rw [Ne, CharP.cast_eq_zero_iff k 2]
+    decide
   have : NeZero (Nat.card (Multiplicative (ZMod 3)) : k) := ⟨by
     rwa [Nat.card_eq_fintype_card, Fintype.card_multiplicative, ZMod.card]⟩
   exact ⟨inferInstance, inferInstance⟩
@@ -113,7 +82,7 @@ theorem isSemisimpleRepresentation_cubeRep_and_trivRep (hω : ω ^ 3 = 1) :
 /-- In characteristic `2`, `χ ⊕ χ` and `1 ⊕ 1` have equal characters: both vanish identically. -/
 theorem character_cubeRep_eq_trivRep (hω : ω ^ 3 = 1) (a : Multiplicative (ZMod 3)) :
     (cubeRep hω).character a = (trivRep (k := k)).character a := by
-  rw [character_scalarRep, char_trivial, Module.finrank_fin_fun]
+  rw [char_scalar, char_trivial, Module.finrank_fin_fun]
   simp [CharTwo.two_eq_zero]
 
 /-- In characteristic `2`, the factorial of the common dimension `2` vanishes. -/
@@ -125,23 +94,10 @@ omit [CharP k 2] in
 on the other. -/
 theorem isEmpty_equiv_cubeRep_trivRep (hω : ω ^ 3 = 1) (hω₁ : ω ≠ 1) :
     IsEmpty ((cubeRep hω).Equiv (trivRep (k := k))) :=
-  isEmpty_equiv_scalarRep_trivial (cubeChar hω) (a := 1) (by
-    rw [AddChar.zmodChar_apply, show (1 : ZMod 3).val = 1 from rfl, pow_one]
-    exact hω₁)
+  isEmpty_equiv_scalar_trivial (cubeChar hω) (g := .ofAdd 1) fun h ↦ hω₁ <| by
+    simpa [AddChar.zmodChar_apply, ZMod.val_one] using congrArg Units.val h
 
 end TraceForm
-
-/-- A field with four elements contains a primitive cube root of unity. -/
-theorem exists_pow_three_eq_one_ne_one {K : Type*} [Field K] [Fintype K]
-    (hK : Fintype.card K = 4) : ∃ ω : K, ω ^ 3 = 1 ∧ ω ≠ 1 := by
-  classical
-  have hu : Fintype.card Kˣ = 3 := by rw [Fintype.card_units, hK]
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  obtain ⟨u, hu⟩ := exists_prime_orderOf_dvd_card (G := Kˣ) 3 (by rw [hu])
-  refine ⟨u, ?_, fun h ↦ ?_⟩
-  · rw [← Units.val_pow_eq_pow_val, ← hu, pow_orderOf_eq_one, Units.val_one]
-  · have : u = 1 := Units.val_eq_one.1 h
-    simp [this] at hu
 
 /-- **The trace form of recognition needs `n!` invertible.** Over `𝔽₄` with a primitive cube root of
 unity `ω`, the representations `χ ⊕ χ` and `1 ⊕ 1` of `ℤ/3` on `𝔽₄²` are semisimple of dimension
@@ -152,31 +108,16 @@ example : ∃ (ω : GaloisField 2 2) (hω : ω ^ 3 = 1),
     ((Nat.factorial 2 : ℕ) : GaloisField 2 2) = 0 ∧
     (∀ a, (cubeRep hω).character a = (trivRep (k := GaloisField 2 2)).character a) ∧
     IsEmpty ((cubeRep hω).Equiv (trivRep (k := GaloisField 2 2))) := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  let _ : Fintype (GaloisField 2 2) := Fintype.ofFinite _
-  have hK : Fintype.card (GaloisField 2 2) = 4 := by
-    rw [Fintype.card_eq_nat_card, GaloisField.card 2 2 two_ne_zero]
-    rfl
-  obtain ⟨ω, hω, hω₁⟩ := exists_pow_three_eq_one_ne_one hK
+  have hF : Nat.card (GaloisField 2 2) = 4 := GaloisField.card 2 2 two_ne_zero
+  obtain ⟨ω, h⟩ := exists_sq_add_self_add_one_eq_zero_of_natCard_eq_four hF
+  have hω := pow_three_eq_one_of_sq_add_self_add_one_eq_zero h
   exact ⟨ω, hω, isSemisimpleRepresentation_cubeRep_and_trivRep hω, factorial_two_eq_zero,
-    character_cubeRep_eq_trivRep hω, isEmpty_equiv_cubeRep_trivRep hω hω₁⟩
+    character_cubeRep_eq_trivRep hω, isEmpty_equiv_cubeRep_trivRep hω
+      ((sq_add_self_add_one_eq_zero_iff_of_natCard_eq_four hF).1 h).2⟩
 
 /-! ### Recognition needs continuity -/
 
 section Continuity
-
-/-- The finitely supported sequences are dense in `∏_{i ∈ ℕ} M` with the product topology: a
-sequence is the limit of its truncations. -/
-theorem dense_setOf_support_finite {M : Type*} [Zero M] [TopologicalSpace M] :
-    Dense {x : ℕ → M | x.support.Finite} := by
-  intro x
-  refine mem_closure_of_tendsto (f := fun n i ↦ if i < n then x i else 0) (b := Filter.atTop)
-    (tendsto_pi_nhds.2 fun i ↦ tendsto_nhds_of_eventually_eq ?_) (Filter.Eventually.of_forall
-      fun n ↦ (Set.finite_lt_nat n).subset fun i hi ↦ ?_)
-  · filter_upwards [Filter.eventually_gt_atTop i] with n hn
-    simp [hn]
-  · by_contra h
-    simp_all
 
 /-- The finitely supported sequences in `ℕ → ZMod 2`, as an `𝔽₂`-subspace: the range of the
 coercion from `ℕ →₀ ZMod 2`. -/
@@ -211,12 +152,12 @@ theorem exists_addChar_eq_one_of_support_finite :
       decide
     simp [AddChar.zmodChar_apply, this, ZMod.val_one]
 
-/-- A character as in `exists_addChar_eq_one_of_support_finite` is not continuous: a continuous
-one would agree with the trivial character on the closure of the finitely supported sequences,
-which is everything. -/
+/-- A character trivial on the finitely supported sequences with `ψ 1 = -1` is not continuous. -/
 theorem not_continuous_of_eq_one_of_support_finite (ψ : AddChar (ℕ → ZMod 2) (ZMod 3))
     (hψ : ∀ x : ℕ → ZMod 2, x.support.Finite → ψ x = 1) (hψ1 : ψ 1 = -1) :
     ¬ Continuous ψ := by
+  -- A continuous `ψ` would agree with the trivial character on the closure of the finitely
+  -- supported sequences, which is everything.
   intro hc
   have h := hc.ext_on dense_setOf_support_finite continuous_const fun x hx ↦ hψ x hx
   have : (-1 : ZMod 3) = 1 := hψ1.symm.trans (congrFun h 1)
@@ -227,16 +168,18 @@ theorem not_continuous_of_eq_one_of_support_finite (ψ : AddChar (ℕ → ZMod 2
 the two are not equivalent, and `ψ` is not continuous. -/
 example : ∃ ψ : AddChar (ℕ → ZMod 2) (ZMod 3),
     (∀ x : ℕ → ZMod 2, x.support.Finite →
-      scalarRep (V := ZMod 3) ψ (Multiplicative.ofAdd x) =
+      ofLinearCharacter ψ.toMonoidHom.toHomUnits (Multiplicative.ofAdd x) =
         trivial (ZMod 3) (Multiplicative (ℕ → ZMod 2)) (ZMod 3) (Multiplicative.ofAdd x)) ∧
-    IsEmpty ((scalarRep (V := ZMod 3) ψ).Equiv
+    IsEmpty ((ofLinearCharacter ψ.toMonoidHom.toHomUnits).Equiv
       (trivial (ZMod 3) (Multiplicative (ℕ → ZMod 2)) (ZMod 3))) ∧
     ¬ Continuous ψ := by
   obtain ⟨ψ, hψ, hψ1⟩ := exists_addChar_eq_one_of_support_finite
-  refine ⟨ψ, fun x hx ↦ ?_, isEmpty_equiv_scalarRep_trivial ψ (a := 1) (by rw [hψ1]; decide),
-    not_continuous_of_eq_one_of_support_finite ψ hψ hψ1⟩
-  ext
-  simp [scalarRep_apply, hψ x hx, trivial_apply]
+  refine ⟨ψ, fun x hx ↦ ?_, ?_, not_continuous_of_eq_one_of_support_finite ψ hψ hψ1⟩
+  · ext
+    simp [hψ x hx]
+  · rw [← scalar_eq_ofLinearCharacter]
+    exact isEmpty_equiv_scalar_trivial _ (g := .ofAdd 1) fun h ↦
+      absurd (by simpa [hψ1] using congrArg Units.val h) (by decide : (-1 : ZMod 3) ≠ 1)
 
 end Continuity
 
