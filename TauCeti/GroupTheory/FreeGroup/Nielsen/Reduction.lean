@@ -12,6 +12,7 @@ public import Mathlib.Order.GameAdd
 public import Mathlib.SetTheory.Cardinal.Order
 public import TauCeti.GroupTheory.FreeGroup.CyclicallyReduced
 public import TauCeti.GroupTheory.FreeGroup.Nielsen.Generators
+import Mathlib.Algebra.Group.Pointwise.Set.SelfInv
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Data.List.Lex
 
@@ -61,10 +62,13 @@ Nielsen's theorem, deduced from Nielsen reduction, is in
 
 * `TauCeti.FreeGroup.exists_mem_elementaryNielsenSubgroup_of_reflTransGen`: Nielsen
   transformations compose `FreeGroup.lift t` with elementary Nielsen automorphisms.
-* `TauCeti.FreeGroup.NielsenStep.reflTransGen_conj_inv`,
+* `TauCeti.FreeGroup.NielsenStep.reflTransGen_update_inv_of_reflTransGen_update_inv`,
   `TauCeti.FreeGroup.NielsenStep.reflTransGen_update_mul_inv`: derived moves.
 * `TauCeti.FreeGroup.IsNielsenReduced.mk'`, `TauCeti.FreeGroup.IsNielsenReduced.of_subtype`:
   ways to prove that a tuple is Nielsen reduced.
+* `TauCeti.FreeGroup.IsNielsenReduced.two_mul_cancelLength_le`,
+  `TauCeti.FreeGroup.IsNielsenReduced.cancelLength_add_cancelLength_lt`,
+  `TauCeti.FreeGroup.IsNielsenReduced.norm_pos`: cancellation bounds in Nielsen-reduced tuples.
 * `TauCeti.FreeGroup.exists_reflTransGen_nielsenStep_isNielsenReduced`: **Nielsen reduction**;
   finitely many elementary Nielsen transformations make the nontrivial entries of a finite tuple
   Nielsen reduced.
@@ -218,7 +222,8 @@ section Moves
 
 /-- Conjugating by an inversion: transformations of the tuple with the entry `t j` inverted,
 followed by inverting the entry `j` back, are transformations of `t`. -/
-theorem NielsenStep.reflTransGen_conj_inv (t : ι → FreeGroup α) (j : ι) {s : ι → FreeGroup α}
+theorem NielsenStep.reflTransGen_update_inv_of_reflTransGen_update_inv (t : ι → FreeGroup α)
+    (j : ι) {s : ι → FreeGroup α}
     (h : Relation.ReflTransGen NielsenStep (Function.update t j (t j)⁻¹) s) :
     Relation.ReflTransGen NielsenStep t (Function.update s j (s j)⁻¹) :=
   (Relation.ReflTransGen.single (.inv t j)).trans (h.tail (.inv s j))
@@ -227,7 +232,8 @@ theorem NielsenStep.reflTransGen_conj_inv (t : ι → FreeGroup α) (j : ι) {s 
 transformations. -/
 theorem NielsenStep.reflTransGen_update_mul_inv (t : ι → FreeGroup α) {i j : ι} (hij : i ≠ j) :
     Relation.ReflTransGen NielsenStep t (Function.update t i (t i * (t j)⁻¹)) := by
-  convert NielsenStep.reflTransGen_conj_inv t j (.single (.mul _ hij)) using 1
+  convert NielsenStep.reflTransGen_update_inv_of_reflTransGen_update_inv t j
+    (.single (.mul _ hij)) using 1
   funext k
   simp only [Function.update_apply]
   split_ifs <;> simp_all
@@ -250,7 +256,8 @@ private theorem reflTransGen_update_cond_mul (t : ι → FreeGroup α) {i j : ι
         (cond b (t i) (t i)⁻¹ * cond c (t j) (t j)⁻¹)⁻¹)) := by
   cases b
   · simpa [Function.update_of_ne hij.symm] using
-      NielsenStep.reflTransGen_conj_inv t i (reflTransGen_update_mul_cond _ hij c)
+      NielsenStep.reflTransGen_update_inv_of_reflTransGen_update_inv t i
+        (reflTransGen_update_mul_cond _ hij c)
   · simpa using reflTransGen_update_mul_cond t hij c
 
 end Moves
@@ -297,17 +304,14 @@ private abbrev nontrivialPart (t : ι → FreeGroup α) : {i // t i ≠ 1} → F
 private abbrev NormLeNormMulLeft (S : Set (FreeGroup α)) : Prop :=
   ∀ ⦃u v : FreeGroup α⦄, u ∈ S → v ∈ S → u * v ≠ 1 → norm u ≤ norm (u * v)
 
-private theorem inv_mem_union_inv {G : Type*} [Group G] {R : Set G} {u : G}
-    (hu : u ∈ R ∪ R⁻¹) : u⁻¹ ∈ R ∪ R⁻¹ := by
-  simpa [or_comm] using hu
-
 
 /-- The first half of N1 for a symmetric set implies the second half. -/
 private theorem norm_le_norm_mul_right_of {R : Set (FreeGroup α)}
     (hN1 : NormLeNormMulLeft (R ∪ R⁻¹))
     {x y : FreeGroup α} (hx : x ∈ R ∪ R⁻¹) (hy : y ∈ R ∪ R⁻¹) (hxy : x * y ≠ 1) :
     norm y ≤ norm (x * y) := by
-  have := hN1 (inv_mem_union_inv hy) (inv_mem_union_inv hx)
+  have := hN1 (Set.IsSelfInv.inv_mem Set.isSelfInv_union_inv hy)
+    (Set.IsSelfInv.inv_mem Set.isSelfInv_union_inv hx)
     (by rwa [← mul_inv_rev, inv_ne_one])
   rwa [← mul_inv_rev, norm_inv_eq, norm_inv_eq] at this
 
@@ -348,25 +352,30 @@ theorem ne_one_of_mem (ht : IsNielsenReduced t) {u : FreeGroup α}
   · rw [Ne, ← inv_eq_one, ← hi]
     exact ht.ne_one i
 
-private theorem two_mul_cancelLength_le (ht : IsNielsenReduced t) {u v : FreeGroup α}
-    (hu : u ∈ signedEntries t) (hv : v ∈ signedEntries t)
+/-- By N1, at most half of each factor cancels in a product `u * v` of signed entries of a
+Nielsen-reduced tuple. -/
+theorem two_mul_cancelLength_le (ht : IsNielsenReduced t) {u v : FreeGroup α}
+    (hu : u ∈ Set.range t ∪ (Set.range t)⁻¹) (hv : v ∈ Set.range t ∪ (Set.range t)⁻¹)
     (huv : u * v ≠ 1) : 2 * cancelLength u v ≤ norm u ∧ 2 * cancelLength u v ≤ norm v := by
   have := norm_mul_add_two_mul_cancelLength u v
   have := ht.norm_le_norm_mul_left hu hv huv
   have := ht.norm_le_norm_mul_right hu hv huv
   omega
 
-private theorem cancelLength_add_cancelLength_lt (ht : IsNielsenReduced t) {u v w : FreeGroup α}
-    (hu : u ∈ signedEntries t) (hv : v ∈ signedEntries t)
-    (hw : w ∈ signedEntries t) (huv : u * v ≠ 1) (hvw : v * w ≠ 1) :
+/-- By N2, the cancellations of a signed entry `v` of a Nielsen-reduced tuple with its
+neighbours in a product `u * v * w` do not use up `v`. -/
+theorem cancelLength_add_cancelLength_lt (ht : IsNielsenReduced t) {u v w : FreeGroup α}
+    (hu : u ∈ Set.range t ∪ (Set.range t)⁻¹) (hv : v ∈ Set.range t ∪ (Set.range t)⁻¹)
+    (hw : w ∈ Set.range t ∪ (Set.range t)⁻¹) (huv : u * v ≠ 1) (hvw : v * w ≠ 1) :
     cancelLength u v + cancelLength v w < norm v := by
   by_contra h
   have := norm_mul_mul_add_norm_le (x := u) (z := w) (not_lt.1 h)
   have := ht.norm_add_norm_lt hu hv hw huv hvw
   omega
 
-private theorem norm_pos (ht : IsNielsenReduced t) {u : FreeGroup α}
-    (hu : u ∈ signedEntries t) : 0 < norm u :=
+/-- The entries of a Nielsen-reduced tuple and their inverses have positive length. -/
+theorem norm_pos (ht : IsNielsenReduced t) {u : FreeGroup α}
+    (hu : u ∈ Set.range t ∪ (Set.range t)⁻¹) : 0 < norm u :=
   Nat.pos_of_ne_zero (mt norm_eq_zero.1 (ht.ne_one_of_mem hu))
 
 /-- The inductive step of the length property: `g` is a product of `n` factors ending with `x`,
