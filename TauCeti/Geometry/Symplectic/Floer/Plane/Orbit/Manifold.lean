@@ -530,6 +530,25 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation
       isCompact_univ he_inj.injOn (fun q _ ↦ hde q) hu (fun _ _ ↦ mem_univ _) J hc hJc hfloer hE
   exact ⟨x, hx, h⟩
 
+/-- **Regularity of the structures at infinity.** Structures `J(z, x)` that are cylindrical on the
+end of the plane beyond the height `T₀`, `J(φ(s, t), x) = J_∞(t, x)` for `s ≥ T₀` where `φ` is the
+end lift of the positive plane, have structures at infinity `J_∞` that are as regular in the charts
+of `M` as `J`: they are the structures of the circle of height `T₀`. -/
+theorem _root_.TauCeti.Floer.contDiffOn_almostComplexInChartAt_end {n : WithTop ℕ∞}
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
+    {T₀ : ℝ} {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (realChart positive.cylindricalEndLift (s, t)) x = Jend t x)
+    (α : M) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α Jend) (univ ×ˢ (extChartAt I α).target) := by
+  have hJend : Jend = fun t ↦ J (realChart positive.cylindricalEndLift (T₀, t)) :=
+    funext fun t ↦ funext fun x ↦ (hJe T₀ t x le_rfl).symm
+  rw [hJend, funext (almostComplexInChartAt_comp (I := I) (α := α) (J := J)
+    fun t ↦ realChart positive.cylindricalEndLift (T₀, t))]
+  exact (hJ α).comp (((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
+    (contDiff_const.prodMk contDiff_fst)).prodMk contDiff_snd).contDiffOn
+    fun q hq ↦ ⟨mem_univ _, hq.2⟩
+
 omit [FiniteDimensional ℝ F] in
 /-- **Uniform tameness on the end of the plane.** Structures that are tamed by `ω`, continuous read
 in the charts of the compact manifold `M`, and cylindrical on the end beyond the height `T₀`, that
@@ -726,19 +745,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation
     rw [← hper, fderiv_comp_add_right, h, fderiv_comp_smul, neg_one_smul, norm_neg]
     exact hC _ (by simpa [endSign_negative] using hz) (by simpa using ⟨ht.2, ht.1⟩)
   -- The orbits of `-H(-t)` are those of `H` run backwards, so they are isolated as well.
-  have hiso' (y) (hy : y ∈ periodicSolutions
-      (fun t ↦ ω.hamiltonianVectorField (fun x ↦ -H (-t) x)) 1) (hyK : ∀ t, y t ∈ K) :
-      ∀ᶠ q in 𝓝 (y 0), ∀ y' ∈ periodicSolutions
-        (fun t ↦ ω.hamiltonianVectorField (fun x ↦ -H (-t) x)) 1,
-        (∀ t, y' t ∈ K) → y' 0 = q → y' = y := by
-    have h := hiso _ ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H).2 hy)
-      fun t ↦ hyK _
-    simp only [neg_zero] at h
-    filter_upwards [h] with q hq y' hy' hy'K hy'q
-    have h' := hq _ ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H).2 hy')
-      (fun t ↦ hy'K _) (by simpa only [neg_zero] using hy'q)
-    funext t
-    simpa only [neg_neg] using congrFun h' (-t)
+  have hiso' := ω.forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq H hiso
   obtain ⟨y, hy, hyK, hconv, hpt⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_positive (hH.comp_neg.comp Neg.neg)
       hHs' he hK he_inj hde hu huK J hc hJc hfloer hE hC' hiso'
