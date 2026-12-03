@@ -19,7 +19,6 @@ import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.Ideal.Operations
-import Mathlib.RingTheory.Ideal.Quotient.ChineseRemainder
 import Mathlib.RingTheory.PrincipalIdealDomain
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
@@ -488,11 +487,18 @@ theorem map_mem_primeFactors_map_iff (σ : K ≃+* K') {P q : K[X]} :
     q.map (σ : K →+* K') ∈ primeFactors (P.map (σ : K →+* K')) ↔ q ∈ primeFactors P := by
   have he : ∀ x : K[X], normalize (mapEquiv σ x) = mapEquiv σ (normalize x) :=
     fun x ↦ (Polynomial.map_normalize (f := (σ : K →+* K')) x).symm
-  simp only [mem_primeFactors, ← mapEquiv_apply]
-  exact ⟨fun h ↦ by
-    simpa [Polynomial.map_map] using
-      ((normalizedFactorsEquiv he P).symm ⟨mapEquiv σ q, h⟩).property,
-    fun h ↦ (normalizedFactorsEquiv he P ⟨q, h⟩).property⟩
+  have he' : ∀ x : K'[X], normalize (mapEquiv σ.symm x) = mapEquiv σ.symm (normalize x) :=
+    fun x ↦ (Polynomial.map_normalize (f := (σ.symm : K' →+* K)) x).symm
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have h' : (q.map (σ : K →+* K')).map (σ.symm : K' →+* K) ∈
+        primeFactors ((P.map (σ : K →+* K')).map (σ.symm : K' →+* K)) := by
+      rw [mem_primeFactors, ← mapEquiv_apply, ← mapEquiv_apply]
+      exact (normalizedFactorsEquiv he' (P.map (σ : K →+* K'))
+        ⟨q.map (σ : K →+* K'), mem_primeFactors.mp h⟩).property
+    rwa [Polynomial.map_map, Polynomial.map_map, RingEquiv.symm_comp, Polynomial.map_id,
+      Polynomial.map_id] at h'
+  · rw [mem_primeFactors, ← mapEquiv_apply, ← mapEquiv_apply]
+    exact (normalizedFactorsEquiv he P ⟨q, mem_primeFactors.mp h⟩).property
 
 end PrimeFactorsEquiv
 
@@ -535,7 +541,7 @@ theorem primeFactorsPermOfMapEq_symm (σ : K ≃+* K) {P : K[X]}
     (hP : P.map (σ : K →+* K) = P) (hP' : P.map (σ.symm : K →+* K) = P) :
     primeFactorsPermOfMapEq σ.symm hP' = (primeFactorsPermOfMapEq σ hP)⁻¹ := by
   ext q
-  rfl
+  rw [Equiv.Perm.inv_def, coe_primeFactorsPermOfMapEq, coe_primeFactorsPermOfMapEq_symm]
 
 theorem primeFactorsPermOfMapEq_trans (σ τ : K ≃+* K) {P : K[X]}
     (hσ : P.map (σ : K →+* K) = P) (hτ : P.map (τ : K →+* K) = P)
