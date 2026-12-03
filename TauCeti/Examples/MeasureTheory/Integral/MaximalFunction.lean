@@ -29,14 +29,16 @@ type `(p, p)` inequality holds with constant `1`, and `1` is its norm. The const
 
 ## The vector-valued inequality on special families
 
-The vector-valued maximal inequality of Fefferman and Stein bounds, for `0 < r` and `0 < p`,
+The vector-valued maximal inequality of Fefferman and Stein bounds, for `1 < p, r < ∞`,
 
 `∫⁻ (∑' i, (M fᵢ) ^ r) ^ (p / r) ≤ C ∫⁻ (∑' i, ‖fᵢ‖ₑ ^ r) ^ (p / r)`
 
 (`TauCeti.lintegral_tsum_maximalFunction_rpow_le`,
 `TauCeti.lintegral_rpow_tsum_maximalFunction_rpow_le_of_exponent_lt` and
-`TauCeti.lintegral_rpow_tsum_maximalFunction_rpow_le_of_lt_exponent` give such `C` for
-`1 < p, r < ∞`). Two families test its constant against the scalar inequality.
+`TauCeti.lintegral_rpow_tsum_maximalFunction_rpow_le_of_lt_exponent` give such `C`); it fails
+when `p ≤ 1` or `r ≤ 1`. Two families test its constant against the scalar inequality. The lemmas
+below take the vector-valued inequality with constant `C` as a hypothesis, so they only need
+`0 < r` (and `0 < p` for the disjoint pieces).
 
 * **A single function.** For the family `Pi.single i g`, with one nonzero member `g`, both sides
   are the two sides of the scalar inequality for `g`
