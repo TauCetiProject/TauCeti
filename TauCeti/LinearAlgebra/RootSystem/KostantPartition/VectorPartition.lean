@@ -159,7 +159,7 @@ theorem coe_kostantPartitionEquivVectorPartitions_symm_apply
 
 /-- The Kostant partition attached to a vector partition vanishes off the positive roots. -/
 @[simp]
-theorem coe_kostantPartitionEquivVectorPartitions_symm_apply_of_not_mem
+theorem coe_kostantPartitionEquivVectorPartitions_symm_apply_of_notMem
     (hA : ∀ k p, A k p = b.rootCoefficients (s p) (r k)) (c : κ → ℤ)
     (d : A.vectorPartitions c) {i : ι} (hi : i ∉ posRootsFinset P b) :
     ((kostantPartitionEquivVectorPartitions hA c).symm d : ι → ℕ) i = 0 := by
