@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Transversals of a foliation
@@ -26,7 +27,8 @@ every leaf. It forces the dimension of a transversal to be the codimension of th
 (`TauCeti.Foliation.IsTransversal.finrank_add`). In a normed space foliated by the translates of a
 subspace `S`, every affine map `z ↦ c + L z` with `L` injective and with range complementary to
 `S` is a transversal (`TauCeti.Foliation.isTransversal_ofSubmodule_const_add`); for the lines of
-slope `θ` in `ℝ²` this makes every vertical line `{c} × ℝ` a transversal.
+slope `θ` in `ℝ²` this makes every vertical line `{c} × ℝ` a transversal
+(`TauCeti.Foliation.isTransversal_slope`).
 
 The closed transversals of `TauCeti.Foliation.IsClosedTransversal` are a different notion: they
 are periodic curves, not required to be embedded, and their velocity is complementary to the
@@ -43,6 +45,8 @@ leaves only in codimension one.
   dimension, `dim N + k = dim M`.
 * `TauCeti.Foliation.isTransversal_ofSubmodule_const_add`: affine transversals of the foliation of
   a finite-dimensional normed space by the translates of a subspace.
+* `TauCeti.Foliation.isTransversal_slope`: for the lines of slope `θ` in `ℝ²`, every vertical line
+  is a transversal.
 
 ## References
 
@@ -135,6 +139,29 @@ theorem isTransversal_ofSubmodule_const_add (c : E) {L : G →L[ℝ] E}
     exact hLS
 
 end ofSubmodule
+
+section slope
+
+variable (hn : 1 ≤ n)
+
+/-- For the lines of slope `θ` in `ℝ²`, every vertical line `{c} × ℝ` is a transversal. -/
+theorem isTransversal_slope (θ c : ℝ) :
+    (ofSubmodule (Submodule.span ℝ {((1 : ℝ), θ)}) hn).IsTransversal 𝓘(ℝ, ℝ)
+      (fun v : ℝ ↦ (c, v)) := by
+  have hL : Function.Injective (ContinuousLinearMap.inr ℝ ℝ ℝ) := fun a b hab ↦ by
+    simpa using congrArg Prod.snd hab
+  -- The line spanned by `(1, θ)` is the graph of `a ↦ a • θ`, a complement of `0 × ℝ`.
+  have hgraph : Submodule.span ℝ {((1 : ℝ), θ)} = (LinearMap.toSpanSingleton ℝ ℝ θ).graph := by
+    ext ⟨a, b⟩
+    simp [Submodule.mem_span_singleton, LinearMap.mem_graph_iff, eq_comm]
+  have hcompl : IsCompl (LinearMap.range (ContinuousLinearMap.inr ℝ ℝ ℝ).toLinearMap)
+      (Submodule.span ℝ {((1 : ℝ), θ)}) := by
+    rw [ContinuousLinearMap.coe_inr, LinearMap.range_inr, hgraph]
+    exact (LinearMap.isCompl_graph_ker_fst _).symm
+  convert isTransversal_ofSubmodule_const_add _ hn (c, 0) hL hcompl using 2
+  ext <;> simp
+
+end slope
 
 end Foliation
 

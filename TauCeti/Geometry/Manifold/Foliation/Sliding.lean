@@ -22,9 +22,10 @@ and are not part of this file.
 
 This file records slidings and what follows directly from the definition. Each sliding joins
 `ι₀ z` and `ι₁ (h z)` by a leafwise path, so these points lie on one leaf. When `ι₁` is an
-embedding, as a transversal is, the endpoint map is continuous and takes `z₀` to the point of `ι₁`
-at which `γ` ends. A sliding restricts to smaller open neighbourhoods of `z₀`, and the constant
-path at a point of a continuous `ι` slides from `ι` to itself with the identity as endpoint map.
+inducing map, the endpoint map is continuous; when `ι₁` is injective, it takes `z₀` to the point of
+`ι₁` at which `γ` ends. Transversals are both. A sliding restricts to smaller open
+neighbourhoods of `z₀`, and the constant path at a point of a continuous `ι` slides from `ι` to
+itself with the identity as endpoint map.
 
 For the foliation of a normed space by the translates of a subspace `S`, a straight leafwise
 path slides between two parallel affine transversals by translating it, and the endpoint map is a
@@ -40,7 +41,7 @@ from the vertical axis to the line `{1} × ℝ` as `v ↦ v + θ`
 ## Main results
 
 * `TauCeti.Foliation.IsSliding.sameLeaf`: a sliding moves points along leaves.
-* `TauCeti.Foliation.IsSliding.continuousOn`: the endpoint map of a sliding into an embedding is
+* `TauCeti.Foliation.IsSliding.continuousOn`: the endpoint map of a sliding into an inducing map is
   continuous.
 * `TauCeti.Foliation.IsSliding.apply_eq_of_injective`: the endpoint map of a sliding into an
   injective map sends `z₀` to the point at which `γ` ends.
@@ -131,10 +132,10 @@ theorem continuousOn_apply_one (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) :
   hs.continuousOn_uncurry.comp (continuousOn_id.prodMk continuousOn_const) fun _ hz ↦
     ⟨hz, right_mem_Icc.2 zero_le_one⟩
 
-/-- When `ι₁` is an embedding, for instance a transversal, the endpoint map of a sliding is
-continuous on its parameter set. -/
+/-- When `ι₁` is an inducing map, for instance an embedding or a transversal, the endpoint map of a
+sliding is continuous on its parameter set. -/
 theorem continuousOn [TopologicalSpace N₁] (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h)
-    (hι₁ : IsEmbedding ι₁) : ContinuousOn h U :=
+    (hι₁ : IsInducing ι₁) : ContinuousOn h U :=
   hι₁.continuousOn_iff.2 <| hs.continuousOn_apply_one.congr fun z hz ↦ (hs.apply_one z hz).symm
 
 /-- A sliding restricts to every smaller open neighbourhood of its base point. -/
@@ -195,30 +196,6 @@ end ofSubmodule
 section slope
 
 variable (hn : 1 ≤ n)
-
-/-- In `ℝ²`, the vertical axis `0 × ℝ` is complementary to the line spanned by `(1, θ)`. -/
-private theorem isCompl_range_inr_span_slope (θ : ℝ) :
-    IsCompl (LinearMap.range (ContinuousLinearMap.inr ℝ ℝ ℝ).toLinearMap)
-      (Submodule.span ℝ {((1 : ℝ), θ)}) := by
-  refine ⟨Submodule.disjoint_def.2 fun x hx hx' ↦ ?_, codisjoint_iff.2 ?_⟩
-  · obtain ⟨b, rfl⟩ := hx
-    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 hx'
-    have ha0 : a = 0 := by simpa using congrArg Prod.fst ha
-    simpa [ha0] using ha.symm
-  · refine eq_top_iff.2 fun x _ ↦ Submodule.mem_sup.2
-      ⟨(0, x.2 - θ * x.1), ⟨x.2 - θ * x.1, rfl⟩, x.1 • ((1 : ℝ), θ),
-        Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _), ?_⟩
-    ext <;> simp [mul_comm]
-
-/-- For the lines of slope `θ` in `ℝ²`, every vertical line `{c} × ℝ` is a transversal. -/
-theorem isTransversal_slope (θ c : ℝ) :
-    (ofSubmodule (Submodule.span ℝ {((1 : ℝ), θ)}) hn).IsTransversal 𝓘(ℝ, ℝ)
-      (fun v : ℝ ↦ (c, v)) := by
-  have hL : Function.Injective (ContinuousLinearMap.inr ℝ ℝ ℝ) := fun a b hab ↦ by
-    simpa using congrArg Prod.snd hab
-  convert isTransversal_ofSubmodule_const_add _ hn (c, 0) hL (isCompl_range_inr_span_slope θ)
-    using 2 with v
-  ext <;> simp
 
 /-- **Holonomy of the lines of slope `θ`.** On `ℝ²` foliated by the lines of slope `θ`, the leaf
 segment `t ↦ (t, v₀ + θ t)` from `(0, v₀)` to `(1, v₀ + θ)` slides from the vertical axis
