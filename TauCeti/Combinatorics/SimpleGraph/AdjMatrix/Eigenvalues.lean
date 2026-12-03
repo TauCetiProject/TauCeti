@@ -23,7 +23,8 @@ spectrum vanishes exactly for the edgeless graph, and any edge forces both a pos
 eigenvalue. The extreme eigenvalues bound the adjacency quadratic form, with equality
 characterizing membership in the corresponding eigenspace. For a real `c`, the matrix `c I - A`
 is positive definite exactly when the largest eigenvalue is below `c`, and positive semidefinite
-exactly when it is at most `c`. The spectrum of an induced subgraph interlaces the full spectrum
+exactly when it is at most `c`; dually, `A - c I` is positive semidefinite exactly when every
+eigenvalue is at least `c`. The spectrum of an induced subgraph interlaces the full spectrum
 by Cauchy interlacing for principal submatrices.
 
 ## References
@@ -215,6 +216,16 @@ theorem largestEigenvalue_le_iff_posSemidef [Nonempty V] (c : ℝ) :
     G.largestEigenvalue ≤ c ↔ (c • 1 - G.adjMatrix ℝ).PosSemidef := by
   rw [(G.isHermitian_adjMatrix ℝ).posSemidef_smul_one_sub_iff, ← adjEigenvalues_def]
   exact ⟨fun h i ↦ (G.adjEigenvalues_le_largestEigenvalue i).trans h, fun h ↦ h _⟩
+
+/-- Every adjacency eigenvalue is at least `c` exactly when `A - c I` is positive
+semidefinite. -/
+theorem forall_le_adjEigenvalues_iff_posSemidef (c : ℝ) :
+    (∀ i, c ≤ G.adjEigenvalues i) ↔ (G.adjMatrix ℝ - c • 1).PosSemidef := by
+  have hB : (G.adjMatrix ℝ + (-c) • (1 : Matrix V V ℝ)).IsHermitian :=
+    (G.isHermitian_adjMatrix ℝ).add (isHermitian_one.smul (IsSelfAdjoint.all _))
+  rw [sub_eq_add_neg, ← neg_smul, hB.posSemidef_iff_eigenvalues₀_nonneg,
+    (G.isHermitian_adjMatrix ℝ).eigenvalues₀_add_smul_one (-c) hB, ← adjEigenvalues_def]
+  simp only [Pi.add_apply, ← sub_eq_add_neg, sub_nonneg]
 
 /-! ### Interlacing for induced subgraphs -/
 
