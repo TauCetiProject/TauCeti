@@ -20,10 +20,11 @@ file shows that the second moment is bounded below independently of `q`, and tha
 attained by the proposal proportional to `|f| p`.
 
 * `TauCeti.sq_lintegral_le_lintegral_mul_isWeight_sq` (Kahn–Marshall): for a σ-finite target `p`
-  and every proposal `q` of mass at most one satisfying the support condition,
+  and every proposal `q` that is a probability measure (or the zero measure) satisfying the support
+  condition,
   `(∫⁻ ‖f‖ₑ dp)² ≤ ∫⁻ ‖f w‖ₑ² dq`. So for integrable `f`, no such probability measure `q`
   gives the importance sampling estimate a variance per sample below `(∫ |f| dp)² - μ²`. The
-  bound for a proposal of arbitrary mass is
+  bound for a proposal of arbitrary mass, such as a sub-probability measure, is
   `TauCeti.sq_lintegral_le_measure_univ_mul_lintegral_mul_isWeight_sq`.
 * `TauCeti.optimalProposal p f`, the measure `(∫⁻ ‖f‖ₑ dp)⁻¹ • p.withDensity (‖f ·‖ₑ)`
   proportional to `|f| p`: the weighted measure `p.weighted (‖f ·‖₊)`. It is a probability
@@ -79,10 +80,11 @@ theorem sq_lintegral_le_measure_univ_mul_lintegral_mul_isWeight_sq [SigmaFinite 
         gcongr
         exact hφf x
 
-/-- **Kahn–Marshall lower bound.** For a σ-finite target `p` and a proposal `q` of mass at most one
-(a probability measure, or `0`) satisfying the support condition `p.withDensity (‖f ·‖ₑ) ≪ q`, the
-second moment of `f w` under `q` is at least `(∫⁻ ‖f‖ₑ dp)²`, where `w` is the importance weight
-`dp/dq`. -/
+/-- **Kahn–Marshall lower bound.** For a σ-finite target `p` and a proposal `q` that is a
+probability measure (or the zero measure) satisfying the support condition
+`p.withDensity (‖f ·‖ₑ) ≪ q`, the second moment of `f w` under `q` is at least `(∫⁻ ‖f‖ₑ dp)²`,
+where `w` is the importance weight `dp/dq`. For a sub-probability proposal, use
+`TauCeti.sq_lintegral_le_measure_univ_mul_lintegral_mul_isWeight_sq`. -/
 theorem sq_lintegral_le_lintegral_mul_isWeight_sq [SigmaFinite p] [IsZeroOrProbabilityMeasure q]
     (hfq : p.withDensity (‖f ·‖ₑ) ≪ q) :
     (∫⁻ x, ‖f x‖ₑ ∂p) ^ 2 ≤ ∫⁻ x, ‖f x * isWeight p q x‖ₑ ^ 2 ∂q :=
@@ -120,9 +122,7 @@ theorem isProbabilityMeasure_optimalProposal (h0 : ∫⁻ x, ‖f x‖ₑ ∂p �
 /-- The optimal proposal is the zero measure exactly when `∫⁻ ‖f‖ₑ dp` is `0` or `∞`. -/
 theorem optimalProposal_eq_zero_iff :
     optimalProposal p f = 0 ↔ ∫⁻ x, ‖f x‖ₑ ∂p = 0 ∨ ∫⁻ x, ‖f x‖ₑ ∂p = ∞ := by
-  rw [← measure_univ_eq_zero, optimalProposal_eq_smul_withDensity, smul_apply,
-    withDensity_apply _ MeasurableSet.univ, restrict_univ, smul_eq_mul, mul_eq_zero,
-    ENNReal.inv_eq_zero, or_comm]
+  simp_rw [optimalProposal_def, weighted_eq_zero_iff, eNorm_eq_nnNorm]
 
 /-- When `∫⁻ ‖f‖ₑ dp < ∞`, the optimal proposal satisfies the support condition of importance
 sampling: every set it does not charge is `|f| p`-null. -/
