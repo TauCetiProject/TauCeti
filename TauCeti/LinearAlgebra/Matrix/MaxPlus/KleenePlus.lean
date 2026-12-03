@@ -48,17 +48,26 @@ theorem kleenePlus_apply (A : Matrix n n (WithBot R)) (i j : n) :
     kleenePlus A i j = (Icc 1 (Fintype.card n)).sup fun k ↦ mpPow A k i j :=
   (rfl)
 
-end Defs
-
-variable [AddCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid R]
-
-omit [IsOrderedAddMonoid R] in
 /-- Each of the first `card n` positive powers is bounded by the Kleene plus. -/
 theorem mpPow_le_kleenePlus_of_le_card (A : Matrix n n (WithBot R))
     {k : ℕ} (hk : 0 < k) (hkn : k ≤ Fintype.card n) (i j : n) :
     mpPow A k i j ≤ kleenePlus A i j := by
   rw [kleenePlus_apply]
   exact le_sup (f := fun k ↦ mpPow A k i j) (mem_Icc.mpr ⟨hk, hkn⟩)
+
+/-- Diagonal entries of the Kleene plus are nonpositive if every closed walk has nonpositive
+weight. Together with attainment, these are the greatest weights of nonempty closed walks. -/
+theorem kleenePlus_apply_self_nonpos (A : Matrix n n (WithBot R))
+    (hA : ∀ k i, mpPow A (k + 1) i i ≤ 0) (i : n) : kleenePlus A i i ≤ 0 := by
+  rw [kleenePlus_apply]
+  apply Finset.sup_le
+  intro k hk
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt (mem_Icc.mp hk).1)
+  exact hA l i
+
+end Defs
+
+variable [AddCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid R]
 
 omit [IsOrderedAddMonoid R] in
 /-- Every matrix entry is bounded by its Kleene-plus entry. -/
@@ -181,17 +190,6 @@ theorem isGreatest_walkWeight_kleenePlus (A : Matrix n n (WithBot R))
   refine ⟨⟨k, hk, w, hw0, hwk, hw⟩, ?_⟩
   rintro x ⟨l, hl, v, hv0, hvl, rfl⟩
   simpa [hv0, hvl] using A.walkWeight_le_kleenePlus hA hl v
-
-omit [IsOrderedAddMonoid R] in
-/-- Diagonal entries of the Kleene plus are nonpositive if every closed walk has nonpositive
-weight. Together with attainment, these are the greatest weights of nonempty closed walks. -/
-theorem kleenePlus_apply_self_le_zero (A : Matrix n n (WithBot R))
-    (hA : ∀ k i, mpPow A (k + 1) i i ≤ 0) (i : n) : kleenePlus A i i ≤ 0 := by
-  rw [kleenePlus_apply]
-  apply Finset.sup_le
-  intro k hk
-  obtain ⟨l, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt (mem_Icc.mp hk).1)
-  exact hA l i
 
 /-- Concatenating walks cannot exceed the greatest positive-length walk weight. -/
 theorem mpMul_kleenePlus_self_le (A : Matrix n n (WithBot R))
