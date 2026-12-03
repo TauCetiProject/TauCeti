@@ -9,14 +9,21 @@ public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
 public import Mathlib.Analysis.Normed.Operator.Prod
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+public import TauCeti.Topology.Algebra.Module.Equiv.Pi
+
+import Mathlib.Data.Fintype.Option
 
 /-!
 # Tensor products of Schwartz functions
 
-For a real Schwartz function `ψ` on `D` and a Schwartz function `u` on `E`, the function
-`(t, x) ↦ ψ t • u x` on `D × E` is again a Schwartz function, `SchwartzMap.prodSMul ψ u`. Its
-directional derivative in the direction `(s, a)` is the sum of the tensor products of the
-derivative of one factor with the other factor (`SchwartzMap.lineDerivOp_prodSMul`).
+For a Schwartz function `ψ` on `D` with values in a field `𝕜` (for instance `ℝ` or `ℂ`) and a
+Schwartz function `u` on `E` with values in a `𝕜`-vector space, the function `(t, x) ↦ ψ t • u x`
+on `D × E` is again a Schwartz function, `SchwartzMap.prodSMul ψ u`. Its directional derivative
+in the direction `(s, a)` is the sum of the tensor products of the derivative of one factor with
+the other factor (`SchwartzMap.lineDerivOp_prodSMul`).
+
+Iterating, for a finite type `ι` and `𝕜`-valued Schwartz functions `φ i` on `E`, the function
+`u ↦ ∏ᵢ φ i (u i)` on `ι → E` is a Schwartz function, `SchwartzMap.piProd φ`.
 
 Such tensor products separate the variables of a product space. A typical use is to transfer an
 estimate from `D × E` to `E` by testing it against `ψ ⊗ u` with `ψ` a fixed profile.
@@ -25,6 +32,7 @@ estimate from `D × E` to `E` by testing it against `ψ ⊗ u` with `ψ` a fixed
 
 * `SchwartzMap.prodSMul`: the Schwartz function `(t, x) ↦ ψ t • u x`.
 * `SchwartzMap.lineDerivOp_prodSMul`: `∂_{(s, a)} (ψ ⊗ u) = (∂_s ψ) ⊗ u + ψ ⊗ ∂_a u`.
+* `SchwartzMap.piProd`: the Schwartz function `u ↦ ∏ᵢ φ i (u i)` on `ι → E`.
 -/
 
 public section
@@ -38,10 +46,12 @@ namespace SchwartzMap
 
 variable {D E F : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [NormedAddCommGroup E]
   [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F]
+  [IsScalarTower ℝ 𝕜 F]
 
-/-- The tensor product `(t, x) ↦ ψ t • u x` of a real Schwartz function `ψ` on `D` and a Schwartz
-function `u` on `E`, a Schwartz function on `D × E`. -/
-def prodSMul (ψ : 𝓢(D, ℝ)) (u : 𝓢(E, F)) : 𝓢(D × E, F) where
+/-- The tensor product `(t, x) ↦ ψ t • u x` of a `𝕜`-valued Schwartz function `ψ` on `D` and a
+Schwartz function `u` on `E`, a Schwartz function on `D × E`. -/
+def prodSMul (ψ : 𝓢(D, 𝕜)) (u : 𝓢(E, F)) : 𝓢(D × E, F) where
   toFun z := ψ z.1 • u z.2
   smooth' := ((ψ.smooth ⊤).comp contDiff_fst).smul ((u.smooth ⊤).comp contDiff_snd)
   decay' k m := by
@@ -95,45 +105,45 @@ def prodSMul (ψ : 𝓢(D, ℝ)) (u : 𝓢(E, F)) : 𝓢(D × E, F) where
           _ ≤ _ := by gcongr
 
 @[simp]
-theorem prodSMul_apply (ψ : 𝓢(D, ℝ)) (u : 𝓢(E, F)) (z : D × E) :
+theorem prodSMul_apply (ψ : 𝓢(D, 𝕜)) (u : 𝓢(E, F)) (z : D × E) :
     prodSMul ψ u z = ψ z.1 • u z.2 :=
   (rfl)
 
-theorem coe_prodSMul (ψ : 𝓢(D, ℝ)) (u : 𝓢(E, F)) :
+theorem coe_prodSMul (ψ : 𝓢(D, 𝕜)) (u : 𝓢(E, F)) :
     ⇑(prodSMul ψ u) = fun z : D × E => ψ z.1 • u z.2 :=
   funext (prodSMul_apply ψ u)
 
 @[simp]
-theorem zero_prodSMul (u : 𝓢(E, F)) : prodSMul (0 : 𝓢(D, ℝ)) u = 0 := by
+theorem zero_prodSMul (u : 𝓢(E, F)) : prodSMul (0 : 𝓢(D, 𝕜)) u = 0 := by
   ext z
   simp
 
 @[simp]
-theorem prodSMul_zero (ψ : 𝓢(D, ℝ)) : prodSMul ψ (0 : 𝓢(E, F)) = 0 := by
+theorem prodSMul_zero (ψ : 𝓢(D, 𝕜)) : prodSMul ψ (0 : 𝓢(E, F)) = 0 := by
   ext z
   simp
 
 @[simp]
-theorem add_prodSMul (ψ φ : 𝓢(D, ℝ)) (u : 𝓢(E, F)) :
+theorem add_prodSMul (ψ φ : 𝓢(D, 𝕜)) (u : 𝓢(E, F)) :
     prodSMul (ψ + φ) u = prodSMul ψ u + prodSMul φ u := by
   ext z
   simp [add_smul]
 
 @[simp]
-theorem prodSMul_add (ψ : 𝓢(D, ℝ)) (u v : 𝓢(E, F)) :
+theorem prodSMul_add (ψ : 𝓢(D, 𝕜)) (u v : 𝓢(E, F)) :
     prodSMul ψ (u + v) = prodSMul ψ u + prodSMul ψ v := by
   ext z
   simp [smul_add]
 
 @[simp]
-theorem smul_prodSMul (c : ℝ) (ψ : 𝓢(D, ℝ)) (u : 𝓢(E, F)) :
+theorem smul_prodSMul (c : 𝕜) (ψ : 𝓢(D, 𝕜)) (u : 𝓢(E, F)) :
     prodSMul (c • ψ) u = c • prodSMul ψ u := by
   ext z
   simp [mul_smul]
 
 @[simp]
-theorem prodSMul_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
-    (ψ : 𝓢(D, ℝ)) (c : 𝕜) (u : 𝓢(E, F)) :
+theorem prodSMul_smul {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜' F] [SMulCommClass ℝ 𝕜' F]
+    [SMulCommClass 𝕜 𝕜' F] (ψ : 𝓢(D, 𝕜)) (c : 𝕜') (u : 𝓢(E, F)) :
     prodSMul ψ (c • u) = c • prodSMul ψ u := by
   ext z
   simp [smul_comm (ψ z.1) c]
@@ -141,7 +151,7 @@ theorem prodSMul_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] [SM
 /-- **Derivatives of a tensor product.** The directional derivative of `ψ ⊗ u` in the direction
 `(s, a)` is `(∂_s ψ) ⊗ u + ψ ⊗ ∂_a u`. -/
 @[simp]
-theorem lineDerivOp_prodSMul (ψ : 𝓢(D, ℝ)) (u : 𝓢(E, F)) (s : D) (a : E) :
+theorem lineDerivOp_prodSMul (ψ : 𝓢(D, 𝕜)) (u : 𝓢(E, F)) (s : D) (a : E) :
     ∂_{(s, a)} (prodSMul ψ u) = prodSMul (∂_{s} ψ) u + prodSMul ψ (∂_{a} u) := by
   ext z
   have h : HasFDerivAt (fun z : D × E => ψ z.1 • u z.2)
@@ -151,5 +161,54 @@ theorem lineDerivOp_prodSMul (ψ : 𝓢(D, ℝ)) (u : 𝓢(E, F)) (s : D) (a : E
       (u.differentiableAt.hasFDerivAt.comp z hasFDerivAt_snd)
   rw [lineDerivOp_apply_eq_fderiv, coe_prodSMul]
   simp [h.fderiv, lineDerivOp_apply_eq_fderiv, add_comm]
+
+/-! ### Products over a finite type -/
+
+/-- For a finite type `ι`, `u ↦ ∏ᵢ φ i (u i)` is a Schwartz function on `ι → E`: induction on `ι`,
+splitting off one coordinate with `prodSMul`. -/
+private theorem exists_apply_eq_prod (ι : Type*) [Finite ι] :
+    ∀ [Fintype ι] (φ : ι → 𝓢(E, 𝕜)), ∃ ψ : 𝓢(ι → E, 𝕜), ∀ u, ψ u = ∏ i, φ i (u i) := by
+  refine Finite.induction_empty_option (P := fun ι ↦ ∀ [Fintype ι] (φ : ι → 𝓢(E, 𝕜)),
+    ∃ ψ : 𝓢(ι → E, 𝕜), ∀ u, ψ u = ∏ i, φ i (u i)) ?_ ?_ ?_ ι
+  · intro α β e h _ φ
+    have : Fintype α := Fintype.ofEquiv β e.symm
+    obtain ⟨ψ, hψ⟩ := h (φ ∘ e)
+    refine ⟨compCLMOfContinuousLinearEquiv ℝ
+      (ContinuousLinearEquiv.piCongrLeft ℝ (fun _ ↦ E) e).symm ψ, fun u ↦ ?_⟩
+    simp only [compCLMOfContinuousLinearEquiv_apply, Function.comp_apply, hψ,
+      ContinuousLinearEquiv.piCongrLeft_symm_apply]
+    exact e.prod_comp fun i ↦ φ i (u i)
+  · intro _ φ
+    refine ⟨HasCompactSupport.toSchwartzMap (f := fun _ ↦ (1 : 𝕜))
+      Set.subsingleton_of_subsingleton.isCompact contDiff_const, fun u ↦ ?_⟩
+    rw [Fintype.prod_empty]
+    rfl
+  · intro α _ h inst φ
+    obtain rfl := Subsingleton.elim inst instFintypeOption
+    obtain ⟨ψ, hψ⟩ := h fun i ↦ φ (some i)
+    refine ⟨compCLMOfContinuousLinearEquiv ℝ
+      (ContinuousLinearEquiv.piOptionEquivProd ℝ (M := fun _ : Option α ↦ E))
+      (prodSMul (φ none) ψ), fun u ↦ ?_⟩
+    rw [compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
+      ContinuousLinearEquiv.piOptionEquivProd_apply, prodSMul_apply, Fintype.prod_option,
+      smul_eq_mul]
+    exact congrArg (φ none (u none) * ·) (hψ _)
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The tensor product `u ↦ ∏ᵢ φ i (u i)` of `𝕜`-valued Schwartz functions `φ i` on `E`, indexed
+by a finite type `ι`, a Schwartz function on `ι → E`. For `ι` empty it is the constant `1`. -/
+def piProd (φ : ι → 𝓢(E, 𝕜)) : 𝓢(ι → E, 𝕜) where
+  toFun u := ∏ i, φ i (u i)
+  smooth' := by
+    obtain ⟨ψ, hψ⟩ := exists_apply_eq_prod ι φ
+    exact funext hψ ▸ ψ.smooth ⊤
+  decay' := by
+    obtain ⟨ψ, hψ⟩ := exists_apply_eq_prod ι φ
+    exact funext hψ ▸ ψ.decay'
+
+@[simp]
+theorem piProd_apply (φ : ι → 𝓢(E, 𝕜)) (u : ι → E) : piProd φ u = ∏ i, φ i (u i) :=
+  (rfl)
 
 end SchwartzMap
