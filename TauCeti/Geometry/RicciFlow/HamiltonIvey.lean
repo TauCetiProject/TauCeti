@@ -49,8 +49,9 @@ rescaling by the curvature scale the smallest eigenvalue becomes nonnegative in 
 
 * `TauCeti.isReactionEigenvalueSolution_round`: the round solutions,
   with three equal eigenvalues.
-* `TauCeti.IsReactionEigenvalueSolution.three_le_one`: the ordering of the eigenvalues is
-  preserved.
+* `TauCeti.IsReactionEigenvalueSolution.three_le_one` and
+  `TauCeti.IsReactionEigenvalueSolution.three_le_two`: if `κ₃` is at most `κ₁` (or `κ₂`) at
+  one time, it stays so at all times.
 * `TauCeti.IsReactionEigenvalueSolution.three_nonneg`: a nonnegative smallest eigenvalue stays
   nonnegative.
 * `TauCeti.IsReactionEigenvalueSolution.neg_mul_log_add_log_sub_three_le`: the Hamilton–Ivey
@@ -142,9 +143,10 @@ theorem continuousOn_two (h : IsReactionEigenvalueSolution κ₁ κ₂ κ₃ J) 
 theorem continuousOn_three (h : IsReactionEigenvalueSolution κ₁ κ₂ κ₃ J) : ContinuousOn κ₃ J :=
   fun t ht ↦ (h.hasDerivWithinAt_three t ht).continuousWithinAt
 
-/-- **The ordering of the eigenvalues is preserved.** The gap `κ₁ - κ₃` solves the linear equation
-`(κ₁ - κ₃)' = 2 (κ₁ + κ₃ - κ₂) (κ₁ - κ₃)`, so it keeps its sign on an order-connected set of
-times: if `κ₃ ≤ κ₁` at one time of `J`, then `κ₃ ≤ κ₁` at every time of `J`, earlier or later. -/
+/-- **The third eigenvalue stays at most the first.** The gap `κ₁ - κ₃` solves the linear
+equation `(κ₁ - κ₃)' = 2 (κ₁ + κ₃ - κ₂) (κ₁ - κ₃)`, so it keeps its sign on an order-connected
+set of times: if `κ₃ ≤ κ₁` at one time of `J`, then `κ₃ ≤ κ₁` at every time of `J`, earlier or
+later. -/
 theorem three_le_one (h : IsReactionEigenvalueSolution κ₁ κ₂ κ₃ J) (hJ : J.OrdConnected)
     {s t : ℝ} (hs : s ∈ J) (ht : t ∈ J) (hst : κ₃ s ≤ κ₁ s) : κ₃ t ≤ κ₁ t := by
   have hcont : ContinuousOn (fun u ↦ 2 * (κ₁ u + κ₃ u - κ₂ u)) J :=
@@ -208,9 +210,30 @@ private lemma pinching_deriv_nonneg {p q r ρ : ℝ} (hr : r < 0) (hp : r ≤ p)
   have : 0 ≤ E / (-r) ^ 2 := by positivity
   linarith
 
+/-- The time scale `K⁻¹ + 2 (s - a)` of the Hamilton–Ivey estimate is positive from time `a`
+on. -/
+private lemma inv_add_two_mul_sub_pos {K a s : ℝ} (hK : 0 < K) (hs : a ≤ s) :
+    0 < K⁻¹ + 2 * (s - a) := by
+  linarith [inv_pos.2 hK]
+
 namespace IsReactionEigenvalueSolution
 
 variable {κ₁ κ₂ κ₃ : ℝ → ℝ} {a b : ℝ}
+
+/-- If `κ₃(a)` is at most `κ₁(a)` and `κ₂(a)`, then `κ₃` stays at most `κ₁` and `κ₂` on
+`[a, b]`. -/
+private lemma three_le_of_mem_Icc (h : IsReactionEigenvalueSolution κ₁ κ₂ κ₃ (Icc a b))
+    (h₁ : κ₃ a ≤ κ₁ a) (h₂ : κ₃ a ≤ κ₂ a) {t : ℝ} (ht : t ∈ Icc a b) :
+    κ₃ t ≤ κ₁ t ∧ κ₃ t ≤ κ₂ t :=
+  have ha : a ∈ Icc a b := left_mem_Icc.2 (ht.1.trans ht.2)
+  ⟨h.three_le_one ordConnected_Icc ha ht h₁, h.three_le_two ordConnected_Icc ha ht h₂⟩
+
+/-- The product `-κ₃(s) (K⁻¹ + 2 (s - a))` of the Hamilton–Ivey estimate is continuous on the set
+of times of a solution. -/
+private lemma continuousOn_neg_three_mul {J : Set ℝ} (h : IsReactionEigenvalueSolution κ₁ κ₂ κ₃ J)
+    (K : ℝ) : ContinuousOn (fun s ↦ -κ₃ s * (K⁻¹ + 2 * (s - a))) J := by
+  have := h.continuousOn_three
+  fun_prop
 
 /-- Where `-κ₃ ρ ≥ 1` for the time scale `ρ(s) = K⁻¹ + 2 (s - a)`, the pinching quantity
 `(κ₁ + κ₂ + κ₃) / (-κ₃) - log (-κ₃ ρ)` is nondecreasing along a solution. -/
@@ -220,8 +243,8 @@ private lemma monotoneOn_pinching (h : IsReactionEigenvalueSolution κ₁ κ₂ 
     MonotoneOn (fun s ↦ (κ₁ s + κ₂ s + κ₃ s) / -κ₃ s -
       Real.log (-κ₃ s * (K⁻¹ + 2 * (s - a)))) (Icc t₀ t) := by
   have hsub : Icc t₀ t ⊆ Icc a b := Icc_subset_Icc ha hb
-  have hρpos (s : ℝ) (hs : s ∈ Icc t₀ t) : 0 < K⁻¹ + 2 * (s - a) := by
-    linarith [inv_pos.2 hK, ha.trans hs.1]
+  have hρpos (s : ℝ) (hs : s ∈ Icc t₀ t) : 0 < K⁻¹ + 2 * (s - a) :=
+    inv_add_two_mul_sub_pos hK (ha.trans hs.1)
   have hfpos (s : ℝ) (hs : s ∈ Icc t₀ t) : 0 < -κ₃ s * (K⁻¹ + 2 * (s - a)) :=
     zero_lt_one.trans_le (hf s hs)
   have hxpos (s : ℝ) (hs : s ∈ Icc t₀ t) : 0 < -κ₃ s :=
@@ -230,24 +253,22 @@ private lemma monotoneOn_pinching (h : IsReactionEigenvalueSolution κ₁ κ₂ 
       Real.log (-κ₃ s * (K⁻¹ + 2 * (s - a)))) (Icc t₀ t) :=
     (((h.continuousOn_one.add h.continuousOn_two).add h.continuousOn_three).mono hsub).div
       (h.continuousOn_three.neg.mono hsub) (fun s hs ↦ (hxpos s hs).ne') |>.sub
-      ((h.continuousOn_three.neg.mul (continuousOn_const.add (continuousOn_const.mul
-        (continuousOn_id.sub continuousOn_const)))).mono hsub |>.log fun s hs ↦ (hfpos s hs).ne')
+      ((h.continuousOn_neg_three_mul K).mono hsub |>.log fun s hs ↦ (hfpos s hs).ne')
   -- The derivative on `(t₀, t)` is nonnegative by `pinching_deriv_nonneg`.
   have hderiv (s : ℝ) (hs : s ∈ Ioo t₀ t) : ∃ g', HasDerivAt (fun s ↦ (κ₁ s + κ₂ s + κ₃ s) /
       -κ₃ s - Real.log (-κ₃ s * (K⁻¹ + 2 * (s - a)))) g' s ∧ 0 ≤ g' := by
     have hsI : s ∈ Icc a b := hsub (Ioo_subset_Icc_self hs)
     have hsJ : s ∈ Icc t₀ t := Ioo_subset_Icc_self hs
-    have ha₀ : a ∈ Icc a b := ⟨le_rfl, hsI.1.trans hsI.2⟩
     have hnhds : Icc a b ∈ nhds s := Icc_mem_nhds (ha.trans_lt hs.1) (hs.2.trans_le hb)
     have h1 := (h.hasDerivWithinAt_one s hsI).hasDerivAt hnhds
     have h2 := (h.hasDerivWithinAt_two s hsI).hasDerivAt hnhds
     have h3 := (h.hasDerivWithinAt_three s hsI).hasDerivAt hnhds
     have hρ : HasDerivAt (fun s ↦ K⁻¹ + 2 * (s - a)) 2 s :=
       ((((hasDerivAt_id' s).sub_const a).const_mul 2).const_add K⁻¹).congr_deriv (mul_one 2)
+    have hle := h.three_le_of_mem_Icc h₁ h₂ hsI
     exact ⟨_, (((h1.add h2).add h3).div h3.neg (hxpos s hsJ).ne').sub
       ((h3.neg.mul hρ).log (hfpos s hsJ).ne'), pinching_deriv_nonneg (neg_pos.1 (hxpos s hsJ))
-        (h.three_le_one ordConnected_Icc ha₀ hsI h₁) (h.three_le_two ordConnected_Icc ha₀ hsI h₂)
-        (hρpos s hsJ) (hf s hsJ)⟩
+        hle.1 hle.2 (hρpos s hsJ) (hf s hsJ)⟩
   choose! g' hg' hg'0 using hderiv
   refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := g') (convex_Icc t₀ t) hcont
     (fun s hs ↦ ?_) (fun s hs ↦ ?_) <;> rw [interior_Icc] at hs
@@ -282,19 +303,17 @@ private lemma neg_mul_log_add_log_sub_three_le_of_pos
   -- `f = -κ₃ ρ` measures where the estimate is nontrivial, and `g ≥ -3` is the estimate.
   set f : ℝ → ℝ := fun s ↦ -κ₃ s * (K⁻¹ + 2 * (s - a)) with hf_def
   set g : ℝ → ℝ := fun s ↦ (κ₁ s + κ₂ s + κ₃ s) / -κ₃ s - Real.log (f s)
-  have hρpos (s : ℝ) (hs : a ≤ s) : 0 < K⁻¹ + 2 * (s - a) := by linarith [inv_pos.2 hK]
-  have ha₀ : a ∈ Icc a b := ⟨le_rfl, ht.1.trans ht.2⟩
+  have hρpos (s : ℝ) (hs : a ≤ s) : 0 < K⁻¹ + 2 * (s - a) := inv_add_two_mul_sub_pos hK hs
   -- Where `f ≤ 1` the estimate holds since `κ₃` is the smallest eigenvalue.
   have hg_ge (s : ℝ) (hs : s ∈ Icc a b) (hxs : κ₃ s < 0) (hfs : f s ≤ 1) : -3 ≤ g s :=
-    neg_three_le_div_sub_log hxs (h.three_le_one ordConnected_Icc ha₀ hs h₁)
-      (h.three_le_two ordConnected_Icc ha₀ hs h₂) (hρpos s hs.1) hfs
+    neg_three_le_div_sub_log hxs (h.three_le_of_mem_Icc h₁ h₂ hs).1
+      (h.three_le_of_mem_Icc h₁ h₂ hs).2 (hρpos s hs.1) hfs
   refine neg_mul_log_add_log_sub_three_le_of_neg_three_le hneg (hρpos t ht.1) ?_
   rcases le_or_gt (f t) 1 with hft1 | hft1
   · exact hg_ge t ht hneg hft1
   -- Otherwise go back to the last time `t₀` at which `f = 1`; after it `g` is nondecreasing.
   have hfcont : ContinuousOn f (Icc a t) :=
-    (h.continuousOn_three.neg.mul (continuousOn_const.add (continuousOn_const.mul
-      (continuousOn_id.sub continuousOn_const)))).mono (Icc_subset_Icc_right ht.2)
+    (h.continuousOn_neg_three_mul K).mono (Icc_subset_Icc_right ht.2)
   have hfa : f a ≤ 1 := by
     simp only [hf_def, sub_self, mul_zero, add_zero]
     rw [← div_eq_mul_inv, div_le_one hK]
@@ -418,9 +437,7 @@ theorem neg_le_mul_add_add (h : IsReactionEigenvalueSolution κ₁ κ₂ κ₃ (
     -κ₃ t ≤ ε * (κ₁ t + κ₂ t + κ₃ t) := by
   rcases le_or_gt 0 (κ₃ t) with h0 | hneg
   · -- Then `κ₁ + κ₂ + κ₃ ≥ 3 κ₃ ≥ 0`.
-    have ha₀ : a ∈ Icc a b := ⟨le_rfl, ht.1.trans ht.2⟩
-    nlinarith [h.three_le_one ordConnected_Icc ha₀ ht h₁,
-      h.three_le_two ordConnected_Icc ha₀ ht h₂]
+    nlinarith [h.three_le_of_mem_Icc h₁ h₂ ht]
   have hK : 0 < K := by
     by_contra! hK
     exact (h.three_nonneg h₁ h₂ (by linarith) ht).not_gt hneg
