@@ -48,14 +48,18 @@ the Hermitian metric making a chosen basis orthonormal, for instance the increas
 an exterior algebra.
 
 More generally, for a ring endomorphism `σ` and a Gram matrix `Q`, write
-`B(x, y) = σ(x)ᵀ Q y` for the coordinate form `(σ ∘ x) ⬝ᵥ (Q *ᵥ y)`. A nonzero value `B(x, y) ≠ 0`
-(in particular `B(x, y) = 1` over a nontrivial semiring) forces `x ≠ 0` and `y ≠ 0`
+`B(x, y) = σ(x)ᵀ Q y` for the coordinate form `(σ ∘ x) ⬝ᵥ (Q *ᵥ y)`, the value of
+`Matrix.toLinearMapₛₗ₂' R σ (RingHom.id R) Q` (`Matrix.toLinearMapₛₗ₂'_apply'`). A nonzero value
+`B(x, y) ≠ 0` (in particular `B(x, y) = 1` over a nontrivial semiring) forces `x ≠ 0` and `y ≠ 0`
 (`Matrix.left_ne_zero_of_comp_dotProduct_mulVec_ne_zero`,
 `Matrix.right_ne_zero_of_comp_dotProduct_mulVec_ne_zero`,
 `Matrix.left_ne_zero_of_comp_dotProduct_mulVec_eq_one`,
 `Matrix.right_ne_zero_of_comp_dotProduct_mulVec_eq_one`). A matrix `g` with `σ(g)ᵀ Q g = Q`
 intertwines the row covectors `σ(x)ᵀ Q` (`Matrix.comp_mulVec_vecMul_vecMul`) and
-hence preserves `B` (`Matrix.comp_mulVec_dotProduct_mulVec_mulVec`), while orthogonality to `u`
+hence preserves `B` (`Matrix.comp_mulVec_dotProduct_mulVec_mulVec`); more generally
+`B(g x, g y) = σ(x)ᵀ (σ(g)ᵀ Q g) y` (`Matrix.comp_mulVec_dotProduct_mulVec_mulVec_eq`), so `g`
+multiplies `B` by `a` exactly when `σ(g)ᵀ Q g = a Q` (`Matrix.transpose_map_mul_mul_eq_smul_iff`),
+while orthogonality to `u`
 extends from `S` and `x` to `S ⊔ (R ∙ x)`
 (`Matrix.forall_mem_sup_span_singleton_comp_dotProduct_mulVec_eq_zero`). If `σ` is an involution and
 `σ(Q)ᵀ = ε Q`, then `(σ(ε) ε) • Q = Q` (`Matrix.map_mul_self_smul_eq_self`) and `B` is
@@ -216,6 +220,25 @@ theorem transpose_map_mul_mul_eq_self_iff {g : Matrix n n R} :
     (g.map σ)ᵀ * Q * g = Q ↔
       ∀ x y : n → R, (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y) :=
   ⟨comp_mulVec_dotProduct_mulVec_mulVec, transpose_map_mul_mul_eq_self⟩
+
+/-- **The form pulled back along `g` has Gram matrix `σ(g)ᵀ Q g`.** For the `σ`-sesquilinear form
+`B(x, y) = σ(x)ᵀ Q y`, `B(g x, g y) = σ(x)ᵀ (σ(g)ᵀ Q g) y`. -/
+theorem comp_mulVec_dotProduct_mulVec_mulVec_eq (g : Matrix n n R) (x y : n → R) :
+    (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = (σ ∘ x) ⬝ᵥ (((g.map σ)ᵀ * Q * g) *ᵥ y) := by
+  rw [dotProduct_mulVec, dotProduct_mulVec, comp_mulVec_vecMul_vecMul_eq, ← dotProduct_mulVec]
+
+/-- **Similitudes of a form.** A matrix `g` satisfies `σ(g)ᵀ Q g = a • Q` if and only if it
+multiplies every value of the `σ`-sesquilinear form `B(x, y) = σ(x)ᵀ Q y` by `a`. -/
+theorem transpose_map_mul_mul_eq_smul_iff {g : Matrix n n R} {a : R} :
+    (g.map σ)ᵀ * Q * g = a • Q ↔
+      ∀ x y : n → R, (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = a * ((σ ∘ x) ⬝ᵥ (Q *ᵥ y)) := by
+  classical
+  simp_rw [comp_mulVec_dotProduct_mulVec_mulVec_eq]
+  refine ⟨fun h x y ↦ by rw [h, smul_mulVec, dotProduct_smul, smul_eq_mul], fun h ↦ ?_⟩
+  refine mulVec_injective (funext fun y ↦ funext fun i ↦ ?_)
+  have hi := h (Pi.single i 1) y
+  rw [TauCeti.map_comp_single, map_one] at hi
+  simpa [smul_mulVec] using hi
 
 /-- Applying `σ(Q)ᵀ = ε Q` twice for an involutive `σ` gives `(σ(ε) * ε) • Q = Q`. -/
 theorem map_mul_self_smul_eq_self {R n : Type*} [Semiring R] {Q : Matrix n n R} {σ : R →+* R}
@@ -891,6 +914,15 @@ theorem toLinearMapₛₗ₂'_diagonal_apply (σ : R →+* R) (a x y : n → R) 
   simp only [toLinearMapₛₗ₂'_apply, diagonal_apply, RingHom.id_apply, smul_eq_mul, mul_ite,
     mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- **The sesquilinear form of a matrix in coordinates**:
+`toLinearMapₛₗ₂' R σ (RingHom.id R) Q x y = σ(x)ᵀ Q y`. This is the `σ`-semilinear form of
+`Matrix.toLinearMap₂'_apply'`. -/
+theorem toLinearMapₛₗ₂'_apply' (σ : R →+* R) (Q : Matrix n n R) (x y : n → R) :
+    toLinearMapₛₗ₂' R σ (RingHom.id R) Q x y = (σ ∘ x) ⬝ᵥ (Q *ᵥ y) := by
+  simp only [toLinearMapₛₗ₂'_apply, dotProduct, mulVec, Finset.mul_sum, RingHom.id_apply,
+    smul_eq_mul, Function.comp_apply]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 variable [StarRing R]
 
