@@ -51,10 +51,13 @@ domains keep their Maslov indices
 admissibility, and weak and strong admissibility at an old generator, pass to the new diagram.
 
 **Corners.** Every crossing is positive in the diagram or in the reversed diagram
-(`TauCeti.HeegaardRegionSystem.isPositiveCrossing_or_reverseBeta`), so at every corner of a region
-between the two outgoing arcs of a crossing there is a finger move through the corner: `fingerMove`
-along `TauCeti.HeegaardRegionSystem.FingerPath.corner` at a positive crossing, and `leftFingerMove`
-along it at a crossing positive in the reversed diagram.
+(`TauCeti.HeegaardRegionSystem.isPositiveCrossing_or_reverseBeta`), so at every crossing `p` the
+corner on the left of the outgoing `α`-arc has a finger move through it along
+`TauCeti.HeegaardRegionSystem.FingerPath.corner p`. At a positive crossing this corner lies between
+the outgoing `α`-arc and the outgoing `β`-arc, and the move is `fingerMove`. At a crossing positive
+in the reversed diagram it lies between the outgoing `α`-arc and the `β`-arc ending at `p`, and the
+move is `leftFingerMove`, with the finger path given by
+`TauCeti.HeegaardRegionSystem.isFingerPath_corner` of the reversed diagram.
 
 ## Main definitions
 
