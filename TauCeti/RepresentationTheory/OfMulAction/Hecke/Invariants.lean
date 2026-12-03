@@ -46,7 +46,9 @@ tensor-hom adjunction for the `(G, H(G, U; A))`-bimodule `A[G ⧸ U]`: through
   `M ⊗_{H(G, U; A)} A[G ⧸ U] → V` are `H(G, U; A)`-linear maps `M → V^U`.
 * `TauCeti.HeckeAlgebraLevel.tensorFunctor A U`: the functor `M ↦ M ⊗_{H(G, U; A)} A[G ⧸ U]`, the
   `A`-module structure of `M` being restriction of scalars (`ModuleCat.moduleOfAlgebra`).
-* `TauCeti.HeckeAlgebraLevel.tensorAdjunction A U`: `tensorFunctor A U ⊣ invariantsFunctor A U`.
+* `TauCeti.HeckeAlgebraLevel.tensorAdjunction A U`: `tensorFunctor A U ⊣ invariantsFunctor A U`,
+  with unit `m ↦ m ⊗ [U]` (`TauCeti.HeckeAlgebraLevel.tensorAdjunction_unit_app_hom_apply`) and
+  counit `v ⊗ x ↦ φ_v(x)` (`TauCeti.HeckeAlgebraLevel.tensorAdjunction_counit_app_hom_tmul`).
 
 ## References
 
@@ -131,7 +133,7 @@ variable (A : Type u) [CommRing A] {G : Type v} [Group G] (U : Subgroup G)
 
 /-- The representation of `G` on the balanced tensor product `M ⊗_{H(G, U; A)} A[G ⧸ U]` of a right
 `H(G, U; A)`-module `M` with the permutation module `A[G ⧸ U]`, acting on the second factor. -/
-@[expose] def tensorRep : Representation A G
+def tensorRep : Representation A G
     (BalancedTensorProduct A (HeckeAlgebraLevel G U A) M (MonoidAlgebra A (G ⧸ U))) where
   toFun g := BalancedTensorProduct.map LinearMap.id (ofMulAction A G (G ⧸ U) g)
     (fun _ _ ↦ rfl) fun h x ↦ PermutationHecke.ofMulAction_smul_comm g h x
@@ -342,6 +344,32 @@ theorem tensorAdjunction_homEquiv_symm_apply_hom
   rw [tensorAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
   -- The inverse of `Rep.homEquiv` is `Rep.ofHom` and `ModuleCat.homEquiv` is `ModuleCat.Hom.hom`.
   rfl
+
+/-- The unit of `tensorAdjunction A U` sends `m` to the `U`-invariant vector `m ⊗ [U]`, where
+`[U]` is the basis vector of the coset `U`. -/
+@[simp]
+theorem tensorAdjunction_unit_app_hom_apply (M : ModuleCat.{max u v w} (HeckeAlgebraLevel G U A)ᵐᵒᵖ)
+    (m : M) :
+    Subtype.val (p := (· ∈ invariants (((tensorFunctor A U).obj M).ρ.comp U.subtype)))
+        (DFunLike.coe (F := M →ₗ[(HeckeAlgebraLevel G U A)ᵐᵒᵖ]
+          (invariantsFunctor A U).obj ((tensorFunctor A U).obj M))
+          ((tensorAdjunction A U).unit.app M).hom m) =
+      BalancedTensorProduct.tmul A (HeckeAlgebraLevel G U A) m
+        (MonoidAlgebra.single ((1 : G) : G ⧸ U) (1 : A)) := by
+  rw [← Adjunction.homEquiv_id]
+  exact (congrArg Subtype.val (LinearMap.congr_fun
+    (tensorAdjunction_homEquiv_apply_hom A U (𝟙 _)) m)).trans (coe_tensorRepHomEquiv_apply _ _ _)
+
+/-- The counit of `tensorAdjunction A U` sends `v ⊗ x` to `φ_v(x)`, where `φ_v : A[G ⧸ U] → V` is
+the intertwining map sending the coset `g U` to `ρ g v`. Not a simp lemma: `simp` rewrites the
+composite functors in the type of the left-hand side, after which it no longer applies. -/
+theorem tensorAdjunction_counit_app_hom_tmul (V : Rep.{max u v w} A G)
+    (v : (invariantsFunctor A U).obj V) (x : MonoidAlgebra A (G ⧸ U)) :
+    ((tensorAdjunction A U).counit.app V).hom (BalancedTensorProduct.tmul A _ v x) =
+      (V.ρ.ofMulActionQuotientMapEquiv U).symm v x := by
+  rw [← Adjunction.homEquiv_symm_id]
+  exact (DFunLike.congr_fun (tensorAdjunction_homEquiv_symm_apply_hom A U (𝟙 _)) _).trans
+    (tensorRepHomEquiv_symm_apply_tmul _ _ _ _)
 
 end Adjunction
 

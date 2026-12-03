@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import Mathlib.CategoryTheory.Adjunction.Restrict
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Invariants
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
@@ -33,10 +34,14 @@ In the language of the convolution Hecke algebra this is `V ↦ e_U V`, a module
 
 * `TauCeti.SmoothRep.heckeInvariantsFunctor A U`: the functor `V ↦ V^U` from smooth
   representations to right `H(G, U; A)`-modules.
+* `TauCeti.SmoothRep.heckeInvariantsFunctorCompRestrictScalarsIso A U`: after restricting scalars
+  to `A`, it is the functor of `U`-invariants.
 * `TauCeti.SmoothRep.heckeTensorFunctor A hU`: for `U` open, the functor
   `M ↦ M ⊗_{H(G, U; A)} A[G ⧸ U]` into smooth representations.
 * `TauCeti.SmoothRep.heckeTensorAdjunction A hU`: the adjunction
-  `heckeTensorFunctor A hU ⊣ heckeInvariantsFunctor A U`.
+  `heckeTensorFunctor A hU ⊣ heckeInvariantsFunctor A U`, with unit `m ↦ m ⊗ [U]`
+  (`TauCeti.SmoothRep.heckeTensorAdjunction_unit_app_hom_apply`) and counit `v ⊗ x ↦ φ_v(x)`
+  (`TauCeti.SmoothRep.heckeTensorAdjunction_counit_app_hom_tmul`).
 
 ## Main results
 
@@ -86,12 +91,28 @@ variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G] (
 
 /-- The functor `V ↦ V^U` from smooth representations to right `H(G, U; A)`-modules: the
 inclusion into `Rep A G`, then `TauCeti.HeckeAlgebraLevel.invariantsFunctor`. -/
-abbrev heckeInvariantsFunctor : SmoothRep.{w} A G ⥤ ModuleCat.{w} (HeckeAlgebraLevel G U A)ᵐᵒᵖ :=
+@[expose] def heckeInvariantsFunctor :
+    SmoothRep.{w} A G ⥤ ModuleCat.{w} (HeckeAlgebraLevel G U A)ᵐᵒᵖ :=
   ι A G ⋙ HeckeAlgebraLevel.invariantsFunctor A U
+
+variable {A U} in
+/-- The object `(heckeInvariantsFunctor A U).obj V` is `V^U` with the right action of
+`H(G, U; A)`. -/
+theorem heckeInvariantsFunctor_obj (V : SmoothRep.{w} A G) :
+    (heckeInvariantsFunctor A U).obj V = ModuleCat.of _ (invariants (V.obj.ρ.comp U.subtype)) :=
+  (rfl)
+
+variable {A U} in
+/-- The map induced by `heckeInvariantsFunctor A U` is
+`TauCeti.HeckeAlgebraLevel.invariantsMap U`, the restriction to `U`-invariants. -/
+@[simp]
+theorem heckeInvariantsFunctor_map_hom {V W : SmoothRep.{w} A G} (f : V ⟶ W) :
+    ((heckeInvariantsFunctor A U).map f).hom = HeckeAlgebraLevel.invariantsMap U f.hom.hom :=
+  (rfl)
 
 /-- After restricting scalars to `A`, `heckeInvariantsFunctor A U` is the functor of
 `U`-invariants. -/
-private def heckeInvariantsFunctorCompRestrictScalarsIso :
+def heckeInvariantsFunctorCompRestrictScalarsIso :
     heckeInvariantsFunctor.{w} A U ⋙
         ModuleCat.restrictScalars (algebraMap A (HeckeAlgebraLevel G U A)ᵐᵒᵖ) ≅
       invariantsFunctor A U :=
@@ -102,9 +123,6 @@ private def heckeInvariantsFunctorCompRestrictScalarsIso :
 instance preservesFiniteLimits_heckeInvariantsFunctor [SeparatelyContinuousMul G] :
     PreservesFiniteLimits (heckeInvariantsFunctor.{w} A U) :=
   have := preservesFiniteLimits_of_natIso (heckeInvariantsFunctorCompRestrictScalarsIso A U).symm
-  have : PreservesFiniteLimits
-      (ModuleCat.restrictScalars.{w} (algebraMap A (HeckeAlgebraLevel G U A)ᵐᵒᵖ)) :=
-    ⟨fun _ _ _ ↦ ⟨fun {K} ↦ ModuleCat.preservesLimit_restrictScalars _ K⟩⟩
   preservesFiniteLimits_of_reflects_of_preserves _
     (ModuleCat.restrictScalars.{w} (algebraMap A (HeckeAlgebraLevel G U A)ᵐᵒᵖ))
 
@@ -131,16 +149,59 @@ def heckeTensorAdjunction (hU : IsOpen (U : Set G)) :
     (ObjectProperty.fullyFaithfulι _) (Iso.refl _) (Iso.refl _)
 
 /-- The hom-set bijection of `heckeTensorAdjunction A hU` sends a `G`-map `f` to
-`m ↦ f(m ⊗ [U])` (`TauCeti.HeckeAlgebraLevel.tensorRepHomEquiv`). Not a simp lemma: `simp`
-unfolds the abbreviation `heckeInvariantsFunctor` in the type of the left-hand side. -/
+`m ↦ f(m ⊗ [U])` (`TauCeti.HeckeAlgebraLevel.tensorRepHomEquiv`). -/
+@[simp]
 theorem heckeTensorAdjunction_homEquiv_apply_hom (hU : IsOpen (U : Set G))
     {M : ModuleCat.{max u v w} (HeckeAlgebraLevel G U A)ᵐᵒᵖ} {V : SmoothRep.{max u v w} A G}
     (f : (heckeTensorFunctor A hU).obj M ⟶ V) :
     ((heckeTensorAdjunction A hU).homEquiv M V f).hom =
       HeckeAlgebraLevel.tensorRepHomEquiv V.obj.ρ f.hom.hom := by
-  simp only [heckeTensorAdjunction, Adjunction.restrictFullyFaithful,
-    Adjunction.mkOfHomEquiv_homEquiv]
-  exact HeckeAlgebraLevel.tensorAdjunction_homEquiv_apply_hom A U f.hom
+  rw [heckeTensorAdjunction]
+  unfold heckeInvariantsFunctor
+  rw [Adjunction.restrictFullyFaithful_homEquiv_apply,
+    ← HeckeAlgebraLevel.tensorAdjunction_homEquiv_apply_hom A U f.hom, Adjunction.homEquiv_unit]
+  simp
+
+/-- The inverse hom-set bijection of `heckeTensorAdjunction A hU` is the inverse of
+`TauCeti.HeckeAlgebraLevel.tensorRepHomEquiv`. -/
+@[simp]
+theorem heckeTensorAdjunction_homEquiv_symm_apply_hom (hU : IsOpen (U : Set G))
+    {M : ModuleCat.{max u v w} (HeckeAlgebraLevel G U A)ᵐᵒᵖ} {V : SmoothRep.{max u v w} A G}
+    (ψ : M ⟶ (heckeInvariantsFunctor A U).obj V) :
+    (((heckeTensorAdjunction A hU).homEquiv M V).symm ψ).hom.hom =
+      (HeckeAlgebraLevel.tensorRepHomEquiv V.obj.ρ).symm ψ.hom :=
+  (HeckeAlgebraLevel.tensorRepHomEquiv V.obj.ρ).eq_symm_apply.2 <|
+    (heckeTensorAdjunction_homEquiv_apply_hom A hU _).symm.trans
+      (congrArg ModuleCat.Hom.hom (Equiv.apply_symm_apply _ ψ))
+
+/-- The unit of `heckeTensorAdjunction A hU` sends `m` to the `U`-invariant vector `m ⊗ [U]`,
+where `[U]` is the basis vector of the coset `U`. -/
+@[simp]
+theorem heckeTensorAdjunction_unit_app_hom_apply (hU : IsOpen (U : Set G))
+    (M : ModuleCat.{max u v w} (HeckeAlgebraLevel G U A)ᵐᵒᵖ) (m : M) :
+    Subtype.val (p := (· ∈ invariants (((heckeTensorFunctor A hU).obj M).obj.ρ.comp U.subtype)))
+        (DFunLike.coe (F := M →ₗ[(HeckeAlgebraLevel G U A)ᵐᵒᵖ]
+          (heckeInvariantsFunctor A U).obj ((heckeTensorFunctor A hU).obj M))
+          ((heckeTensorAdjunction A hU).unit.app M).hom m) =
+      BalancedTensorProduct.tmul A (HeckeAlgebraLevel G U A) m
+        (MonoidAlgebra.single ((1 : G) : G ⧸ U) (1 : A)) := by
+  rw [← Adjunction.homEquiv_id]
+  exact (congrArg Subtype.val (LinearMap.congr_fun
+    (heckeTensorAdjunction_homEquiv_apply_hom A hU (𝟙 _)) m)).trans
+      (HeckeAlgebraLevel.coe_tensorRepHomEquiv_apply _ _ _)
+
+/-- The counit of `heckeTensorAdjunction A hU` sends `v ⊗ x` to `φ_v(x)`, where
+`φ_v : A[G ⧸ U] → V` is the intertwining map sending the coset `g U` to `ρ g v`. Not a simp
+lemma: `simp` rewrites the composite functors in the type of the left-hand side, after which it no
+longer applies. -/
+theorem heckeTensorAdjunction_counit_app_hom_tmul (hU : IsOpen (U : Set G))
+    (V : SmoothRep.{max u v w} A G) (v : (heckeInvariantsFunctor A U).obj V)
+    (x : MonoidAlgebra A (G ⧸ U)) :
+    ((heckeTensorAdjunction A hU).counit.app V).hom.hom (BalancedTensorProduct.tmul A _ v x) =
+      (V.obj.ρ.ofMulActionQuotientMapEquiv U).symm v x := by
+  rw [← Adjunction.homEquiv_symm_id]
+  exact (DFunLike.congr_fun (heckeTensorAdjunction_homEquiv_symm_apply_hom A hU (𝟙 _)) _).trans
+    (HeckeAlgebraLevel.tensorRepHomEquiv_symm_apply_tmul _ _ _ _)
 
 end Adjunction
 
@@ -152,9 +213,6 @@ theorem preservesFiniteColimits_heckeInvariantsFunctor (hU : HasUnitProOrder A U
     PreservesFiniteColimits (heckeInvariantsFunctor.{w} A U) :=
   have := preservesFiniteColimits_invariantsFunctor.{w} U hU
   have := preservesFiniteColimits_of_natIso (heckeInvariantsFunctorCompRestrictScalarsIso A U).symm
-  have : PreservesFiniteColimits
-      (ModuleCat.restrictScalars.{w} (algebraMap A (HeckeAlgebraLevel G U A)ᵐᵒᵖ)) :=
-    ⟨fun _ _ _ ↦ ⟨fun {K} ↦ ModuleCat.preservesColimit_restrictScalars _ K⟩⟩
   preservesFiniteColimits_of_reflects_of_preserves _
     (ModuleCat.restrictScalars.{w} (algebraMap A (HeckeAlgebraLevel G U A)ᵐᵒᵖ))
 

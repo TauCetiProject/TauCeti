@@ -456,14 +456,16 @@ theorem toIntertwiningMapAlgEquiv_symm_apply
 
 /-- `A[S]` is a left module over `Fun_G(S × S, A)`, acting by the intertwining maps
 `toIntertwiningMap`: `h` sends the basis vector `s` to `Σ_t h(t, s) t`. -/
-instance instModuleMonoidAlgebra : Module (permutationHeckeModule G S A) (MonoidAlgebra A S) where
-  smul h f := toIntertwiningMap G S A h f
-  one_smul f := by simp [HSMul.hSMul]
-  mul_smul h₁ h₂ f := by simp [HSMul.hSMul, toIntertwiningMap_mul]
-  smul_zero h := map_zero (toIntertwiningMap G S A h)
-  smul_add h := map_add (toIntertwiningMap G S A h)
-  add_smul h₁ h₂ f := by simp [HSMul.hSMul]
-  zero_smul f := by simp [HSMul.hSMul]
+instance instModuleMonoidAlgebra : Module (permutationHeckeModule G S A) (MonoidAlgebra A S) :=
+  Module.compHom _
+    ({ toFun h := (toIntertwiningMap G S A h).toLinearMap
+       map_one' := congrArg Representation.IntertwiningMap.toLinearMap toIntertwiningMap_one
+       map_mul' h₁ h₂ :=
+         congrArg Representation.IntertwiningMap.toLinearMap (toIntertwiningMap_mul h₁ h₂)
+       map_zero' := congrArg Representation.IntertwiningMap.toLinearMap (map_zero _)
+       map_add' h₁ h₂ :=
+         congrArg Representation.IntertwiningMap.toLinearMap (map_add _ h₁ h₂) } :
+      permutationHeckeModule G S A →+* Module.End A (MonoidAlgebra A S))
 
 /-- An element of `Fun_G(S × S, A)` acts on `A[S]` by `toIntertwiningMap`. -/
 theorem smul_def (h : permutationHeckeModule G S A) (f : MonoidAlgebra A S) :
