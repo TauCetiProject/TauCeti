@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
-public import TauCeti.Algebra.Order.AsymptoticSpectrum.StrassenPreorder
 
 /-!
 # The asymptotic spectrum
 
 The `asymptoticSpectrum` of a relation consists of the real-valued maps that are monotone,
 additive, multiplicative and preserve one. The basic value formulas use the unary numerals
-`Nat.unaryCast` and recursive powers `npowRec` from the Strassen preorder theory, without
-requiring a semiring structure on the domain.
+`Nat.unaryCast` and recursive powers `npowRec` from Mathlib, without requiring a semiring
+structure on the domain.
 
 ## References
 
@@ -47,50 +46,54 @@ theorem mem_asymptoticSpectrum_iff : φ ∈ asymptoticSpectrum le ↔
 namespace AsymptoticSpectrum
 
 /-- A spectral point preserves addition. -/
-theorem map_add (hφ : φ ∈ asymptoticSpectrum le) (a b : R) :
+protected theorem map_add (hφ : φ ∈ asymptoticSpectrum le) (a b : R) :
     φ (a + b) = φ a + φ b := (mem_asymptoticSpectrum_iff.mp hφ).1 a b
 
 /-- A spectral point preserves multiplication. -/
-theorem map_mul (hφ : φ ∈ asymptoticSpectrum le) (a b : R) :
+protected theorem map_mul (hφ : φ ∈ asymptoticSpectrum le) (a b : R) :
     φ (a * b) = φ a * φ b := (mem_asymptoticSpectrum_iff.mp hφ).2.1 a b
 
 /-- A spectral point preserves one. -/
-theorem map_one (hφ : φ ∈ asymptoticSpectrum le) : φ 1 = 1 :=
+protected theorem map_one (hφ : φ ∈ asymptoticSpectrum le) : φ 1 = 1 :=
   (mem_asymptoticSpectrum_iff.mp hφ).2.2.1
 
 /-- A spectral point is monotone for `le`. -/
-theorem monotone (hφ : φ ∈ asymptoticSpectrum le) {a b : R} (hab : le a b) : φ a ≤ φ b :=
+protected theorem mono (hφ : φ ∈ asymptoticSpectrum le) {a b : R} (hab : le a b) : φ a ≤ φ b :=
   (mem_asymptoticSpectrum_iff.mp hφ).2.2.2 a b hab
 
+/-- A spectral point takes equal values at elements equivalent for `le`. -/
+theorem map_eq_of_antisymmRel (hφ : φ ∈ asymptoticSpectrum le) {a b : R}
+    (h : AntisymmRel le a b) : φ a = φ b :=
+  le_antisymm (AsymptoticSpectrum.mono hφ h.1) (AsymptoticSpectrum.mono hφ h.2)
+
 /-- A spectral point `φ` sends zero to zero if `0 + 0` and `0` are equivalent for `le`. -/
-theorem map_zero [Zero R] (hφ : φ ∈ asymptoticSpectrum le)
+protected theorem map_zero [Zero R] (hφ : φ ∈ asymptoticSpectrum le)
     (hzero : AntisymmRel le (0 + 0) 0) : φ 0 = 0 := by
-  let hadd := map_add hφ
-  have heq : φ (0 + 0) = φ 0 :=
-    le_antisymm (monotone hφ hzero.1) (monotone hφ hzero.2)
   have hcancel : φ 0 + φ 0 = 0 + φ 0 := by
-    rw [← hadd, heq, zero_add]
+    rw [← AsymptoticSpectrum.map_add hφ, map_eq_of_antisymmRel hφ hzero, zero_add]
   exact add_right_cancel hcancel
+
+/-- A spectral point is nonnegative above `0` if `0 + 0` and `0` are equivalent for `le`. -/
+theorem nonneg [Zero R] (hφ : φ ∈ asymptoticSpectrum le)
+    (hzero : AntisymmRel le (0 + 0) 0) {a : R} (ha : le 0 a) : 0 ≤ φ a := by
+  rw [← AsymptoticSpectrum.map_zero hφ hzero]
+  exact AsymptoticSpectrum.mono hφ ha
 
 /-- A spectral point `φ` sends the unary numeral `Nat.unaryCast n` to `n` if
 `0 + 0` and `0` are equivalent for `le`. -/
 theorem map_unaryCast [Zero R] (hφ : φ ∈ asymptoticSpectrum le)
     (hzero : AntisymmRel le (0 + 0) 0) (n : ℕ) : φ (Nat.unaryCast n) = n := by
-  let hadd := map_add hφ
-  let hone := map_one hφ
   induction n with
-  | zero => simpa only [Nat.unaryCast, Nat.cast_zero] using map_zero hφ hzero
+  | zero => simpa only [Nat.unaryCast, Nat.cast_zero] using AsymptoticSpectrum.map_zero hφ hzero
   | succ n ih =>
-    calc
-      φ (Nat.unaryCast (n + 1)) = φ (Nat.unaryCast n) + φ 1 := hadd _ _
-      _ = (n : ℝ) + 1 := by rw [ih, hone]
-      _ = ((n + 1 : ℕ) : ℝ) := (Nat.cast_succ n).symm
+    simp only [Nat.unaryCast, AsymptoticSpectrum.map_add hφ, ih, AsymptoticSpectrum.map_one hφ,
+      Nat.cast_succ]
 
 /-- A spectral point `φ` sends the recursive power `npowRec n a` to `φ a ^ n`. -/
 theorem map_npowRec (hφ : φ ∈ asymptoticSpectrum le) (a : R) (n : ℕ) :
     φ (npowRec n a) = φ a ^ n := by
-  let hmul := map_mul hφ
-  let hone := map_one hφ
+  let hmul := AsymptoticSpectrum.map_mul hφ
+  let hone := AsymptoticSpectrum.map_one hφ
   induction n with
   | zero => simpa only [npowRec, pow_zero] using hone
   | succ n ih => simp only [npowRec, hmul, ih, pow_succ]
