@@ -490,8 +490,8 @@ lemma exists_mem_fundamentalAlcove_root'_eq_height_div [Finite ι] [Nonempty ι]
     linarith
   obtain ⟨x₀, hx₀⟩ := b.exists_forall_root'_eq fun _ ↦ ((b.height b.highestRoot : R) + 1)⁻¹
   have hx₀' (j : ι) : P.root' j x₀ = b.height j / ((b.height b.highestRoot : R) + 1) := by
-    simpa [zsmul_eq_mul, div_eq_mul_inv] using TauCeti.apply_root_eq_height_zsmul P b
-      (P.toLinearMap.flip x₀).toAddMonoidHom (fun j hj ↦ hx₀ j hj) j
+    simpa [LinearMap.flip_apply, zsmul_eq_mul, div_eq_mul_inv] using b.apply_root_eq_height_zsmul
+      (P.toLinearMap.flip x₀) (fun j hj ↦ by simpa only [LinearMap.flip_apply] using hx₀ j hj) j
   refine ⟨x₀, (mem_fundamentalAlcove_iff_forall_affineSimpleRoot_pos b).mpr ?_, hx₀'⟩
   rintro (_ | i)
   · rw [Base.affineSimpleRoot_none, hx₀', sub_pos, div_lt_one hD]

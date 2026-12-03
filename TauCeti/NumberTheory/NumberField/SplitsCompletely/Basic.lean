@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.CharZero.Infinite
 public import Mathlib.NumberTheory.NumberField.Basic
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.Ideal.Int
 public import TauCeti.NumberTheory.RamificationInertia.Galois
 public import TauCeti.NumberTheory.RamificationInertia.Splitting
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # Complete splitting in number fields
@@ -41,6 +43,8 @@ criteria connect complete splitting with the residue conditions used in prime-sp
   complete splitting makes each residue field the prime field.
 * `Ideal.absNorm_eq_of_ncard_primesOver_eq_finrank`: a prime above a completely split
   rational prime has that prime as its absolute norm.
+* `IsDedekindDomain.HeightOneSpectrum.valued_natCast_eq_exp_neg_one_of_ncard_primesOver_eq_finrank`:
+  a completely split rational prime is a uniformizer in each completion above it.
 * `TauCeti.exists_isPrime_and_absNorm_eq_of_ncard_primesOver_eq_finrank`: existence of such
   a prime ideal.
 * `NumberField.ncard_primesOver_eq_finrank_iff_stabilizer_eq_bot`: the relative
@@ -160,6 +164,26 @@ theorem absNorm_eq_of_ncard_primesOver_eq_finrank {K : Type*} [Field K] [NumberF
   rw [← Ideal.pow_inertiaDeg p 𝔭, hinertia, pow_one]
 
 end Ideal
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+/-- A completely split rational prime is a uniformizer in each completion above it. -/
+theorem valued_natCast_eq_exp_neg_one_of_ncard_primesOver_eq_finrank {K : Type*} [Field K]
+    [NumberField K] {p : ℕ} (w : HeightOneSpectrum (𝓞 K))
+    [w.asIdeal.LiesOver (span {(p : ℤ)})]
+    (hsplit : (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = finrank ℚ K) :
+    Valued.v (p : w.adicCompletion K) = WithZero.exp (-1) := by
+  have he := (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
+    (span {(p : ℤ)}) w.asIdeal (by rwa [NumberField.RingOfIntegers.rank])).1
+  calc
+    Valued.v (p : w.adicCompletion K) =
+        Valued.v (algebraMap (𝓞 K) (w.adicCompletion K) (p : 𝓞 K)) := by simp only [map_natCast]
+    _ = w.valuation K (p : 𝓞 K) := w.valuedAdicCompletion_eq_valuation (K := K) (p : 𝓞 K)
+    _ = w.intValuation (p : 𝓞 K) := w.valuation_of_algebraMap (K := K) (p : 𝓞 K)
+    _ = WithZero.exp (-1) := by
+      simpa only [he, Nat.cast_one] using w.intValuation_natCast_eq_exp_neg_ramificationIdx (p := p)
+
+end IsDedekindDomain.HeightOneSpectrum
 
 namespace TauCeti
 

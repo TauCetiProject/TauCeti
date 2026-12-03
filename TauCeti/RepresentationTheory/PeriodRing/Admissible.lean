@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
+import Mathlib.RingTheory.Flat.Basic
 import TauCeti.RingTheory.TensorProduct.Free
 
 /-!
@@ -44,15 +46,22 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
 * `Representation.periodAction B ρ g`: the diagonal action of `g` on `B ⊗[F] V`, a `B`-semilinear
   map.
 * `Representation.periodInvariants B E ρ`: Fontaine's `D_B(V) = (B ⊗[F] V)^G`, as an `E`-module.
+* `Representation.periodInvariants.map B E f`: functoriality of `D_B` along an intertwining map.
 * `Representation.periodComparison B E ρ`: the comparison map `B ⊗[E] D_B(V) → B ⊗[F] V`.
 
 ## Main results
 
+* `Representation.periodComparison_surjective_trivial`: the comparison map is surjective for the
+  trivial representation.
+* `Representation.periodAction_baseChange`: base change of an intertwining map commutes with
+  `Representation.periodAction`.
+* `Representation.periodInvariants.map_injective`: `D_B` preserves injectivity of intertwining maps.
 * `Representation.linearIndependent_coe_periodInvariants`: elements of `D_B(V)` that are
   independent over `E` are independent over `B` in `B ⊗[F] V`.
 * `Representation.periodComparison_injective`: the comparison map is injective.
-* `Representation.rank_periodInvariants_le`, `Representation.finrank_periodInvariants_le`:
-  `dim_E D_B(V) ≤ dim_F V`.
+* `Representation.rank_periodInvariants_le`, `Representation.finrank_periodInvariants_le`,
+  `Representation.finrank_periodInvariants_eq_of_periodComparison_bijective`:
+  `dim_E D_B(V) ≤ dim_F V`, with equality whenever the comparison map is bijective.
 * `Representation.periodComparison_bijective_iff`: for finite-dimensional `V`, the comparison
   map is bijective if and only if `dim_E D_B(V) = dim_F V`.
 
@@ -112,6 +121,16 @@ theorem periodAction_mul_apply (g h : G) (x : B ⊗[F] V) :
   | tmul b v => simp [mul_smul]
   | add x y hx hy => simp_all
 
+/-- Base change of an intertwining map commutes with the diagonal period action. -/
+theorem periodAction_baseChange {V₁ V₂ : Type*} [AddCommGroup V₁] [Module F V₁]
+    [AddCommGroup V₂] [Module F V₂] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
+    (f : ρ₁.IntertwiningMap ρ₂) (g : G) (x : B ⊗[F] V₁) :
+    ρ₂.periodAction B g (f.toLinearMap.baseChange B x) =
+      f.toLinearMap.baseChange B (ρ₁.periodAction B g x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul b v => simp [f.isIntertwining]
+  | add x y hx hy => simp [hx, hy]
+
 section Invariants
 
 variable (B) (E : Type*) [CommSemiring E] [Algebra E B] [SMulCommClass F E B]
@@ -135,6 +154,51 @@ theorem mem_periodInvariants_iff {x : B ⊗[F] V} :
     x ∈ ρ.periodInvariants B E ↔ ∀ g, ρ.periodAction B g x = x :=
   Iff.rfl
 
+section Functoriality
+
+variable {V₁ V₂ V₃ : Type*} [AddCommGroup V₁] [Module F V₁] [AddCommGroup V₂] [Module F V₂]
+  [AddCommGroup V₃] [Module F V₃] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
+  {ρ₃ : Representation F G V₃}
+
+/-- An intertwining map `f : ρ₁ → ρ₂` induces an `E`-linear map on period invariants
+`D_B(V₁) →ₗ[E] D_B(V₂)` by restricting `f.toLinearMap.baseChange B`. -/
+def periodInvariants.map (f : ρ₁.IntertwiningMap ρ₂) :
+    ρ₁.periodInvariants B E →ₗ[E] ρ₂.periodInvariants B E where
+  toFun x := ⟨f.toLinearMap.baseChange B x, (mem_periodInvariants_iff ρ₂).mpr fun g ↦ by
+    rw [periodAction_baseChange f, (mem_periodInvariants_iff ρ₁).mp x.prop g]⟩
+  map_add' _ _ := Subtype.ext (map_add _ _ _)
+  map_smul' e _ := Subtype.ext (by
+    simp only [Submodule.coe_smul_of_tower, RingHom.id_apply, ← algebraMap_smul B e, map_smul])
+
+variable {B E} in
+/-- The coercion of `periodInvariants.map` to `B ⊗[F] V₂` is base change along `f`. -/
+@[simp]
+theorem periodInvariants.coe_map (f : ρ₁.IntertwiningMap ρ₂) (x : ρ₁.periodInvariants B E) :
+    (periodInvariants.map B E f x : B ⊗[F] V₂) = f.toLinearMap.baseChange B x := by rfl
+
+/-- `D_B` sends the identity intertwining map to the identity linear map. -/
+@[simp]
+theorem periodInvariants.map_id :
+    periodInvariants.map B E (IntertwiningMap.id ρ) = LinearMap.id := by
+  ext x
+  simp
+
+/-- `D_B` preserves composition of intertwining maps. -/
+theorem periodInvariants.map_comp (g : ρ₂.IntertwiningMap ρ₃) (f : ρ₁.IntertwiningMap ρ₂) :
+    periodInvariants.map B E (g.comp f) =
+      (periodInvariants.map B E g).comp (periodInvariants.map B E f) := by
+  ext x
+  simp [LinearMap.baseChange_comp]
+
+/-- `D_B` preserves injectivity of intertwining maps. -/
+theorem periodInvariants.map_injective (f : ρ₁.IntertwiningMap ρ₂)
+    (hinj : Function.Injective f) :
+    Function.Injective (periodInvariants.map B E f) := fun _ _ hxy ↦
+  Subtype.ext <| Module.Flat.lTensor_preserves_injective_linearMap f.toLinearMap hinj
+    (congrArg Subtype.val hxy)
+
+end Functoriality
+
 /-- **Fontaine's comparison map** `B ⊗[E] D_B(V) → B ⊗[F] V`, `b ⊗ x ↦ b • x`. -/
 def periodComparison : B ⊗[E] ρ.periodInvariants B E →ₗ[B] B ⊗[F] V :=
   (ρ.periodInvariants B E).subtype.liftBaseChange B
@@ -145,6 +209,28 @@ variable {B E} in
 theorem periodComparison_tmul (b : B) (x : ρ.periodInvariants B E) :
     ρ.periodComparison B E (b ⊗ₜ x) = b • (x : B ⊗[F] V) :=
   LinearMap.liftBaseChange_tmul _ _ _ _
+
+/-- The trivial representation has surjective period comparison map `periodComparison B E`. -/
+theorem periodComparison_surjective_trivial :
+    Function.Surjective ((Representation.trivial F G V).periodComparison B E) := by
+  refine fun z ↦ TensorProduct.inductionOn (motive := fun z ↦
+    z ∈ LinearMap.range ((Representation.trivial F G V).periodComparison B E)) z
+    (fun b v ↦ ?_) (fun _ _ ha hb ↦ add_mem ha hb)
+  have hv : (1 : B) ⊗ₜ[F] v ∈ (Representation.trivial F G V).periodInvariants B E :=
+    (Representation.trivial F G V).mem_periodInvariants_iff.mpr fun g ↦ by simp
+  exact ⟨b ⊗ₜ ⟨(1 : B) ⊗ₜ v, hv⟩, by simp [smul_tmul']⟩
+
+variable {B E} in
+/-- If Fontaine's comparison map `ρ.periodComparison B E` is surjective, then any two `B`-linear
+maps out of `B ⊗[F] V` that agree on `ρ.periodInvariants B E` are equal. -/
+theorem ext_of_periodComparison_surjective {W : Type*} [AddCommMonoid W] [Module B W]
+    (hsurj : Function.Surjective (ρ.periodComparison B E)) {ψ₁ ψ₂ : B ⊗[F] V →ₗ[B] W}
+    (heq : ∀ x : ρ.periodInvariants B E, ψ₁ x = ψ₂ x) : ψ₁ = ψ₂ := by
+  refine LinearMap.ext fun y ↦ ?_
+  obtain ⟨z, rfl⟩ := hsurj y
+  induction z using TensorProduct.inductionOn with
+  | tmul b x => simp [heq x]
+  | add _ _ hz₁ hz₂ => simp [hz₁, hz₂]
 
 end Invariants
 
@@ -200,6 +286,14 @@ theorem finrank_periodInvariants_le [FiniteDimensional F V]
   have := Module.Finite.of_basis (Algebra.TensorProduct.basis B (Module.finBasis F V))
   simpa using (ρ.linearIndependent_coe_periodInvariants h
     (Module.finBasis E (ρ.periodInvariants B E)).linearIndependent).fintype_card_le_finrank
+
+/-- If Fontaine's comparison map is bijective over a ring `B` with the strong rank condition,
+then `dim_E D_B(V) = dim_F V`. -/
+theorem finrank_periodInvariants_eq_of_periodComparison_bijective [StrongRankCondition B]
+    (hbij : Function.Bijective (ρ.periodComparison B E)) :
+    finrank E (ρ.periodInvariants B E) = finrank F V := by
+  have : Module.Free E (ρ.periodInvariants B E) := .of_divisionRing E (ρ.periodInvariants B E)
+  simpa using (LinearEquiv.ofBijective _ hbij).finrank_eq
 
 end Monoid
 
