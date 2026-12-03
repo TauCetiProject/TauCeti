@@ -37,6 +37,8 @@ centre `P`. For a group acting compatibly on `B` and `L`, the centre of `g • A
   `Valuation.centerIdeal` of the valuation of `A` (`ValuationSubring.IsCenteredAt.eq_centerIdeal`).
 * `ValuationSubring.IsCenteredAt.ne_top_of_ne_bot`: a valuation subring with nonzero centre on a
   subring is proper.
+* `ValuationSubring.IsCenteredAt.comap`: pulling back a valuation subring along a field map in a
+  scalar tower preserves its centre.
 * `ValuationSubring.IsCenteredAt.smul`: the centre of `g • A` is `g • P`.
 
 The comparison of a valuation subring with the localization at its centre is in
@@ -208,6 +210,16 @@ theorem ne_top_of_ne_bot (h : A.IsCenteredAt P) (hB : Function.Injective (algebr
   have hb := (h.algebraMap_mem_nonunits_iff b).mpr hbP
   rw [mem_nonunits_iff_or, or_iff_left (not_not.mpr (mem_top _)), map_eq_zero_iff _ hB] at hb
   exact hb0 hb
+
+/-- Pulling back a valuation subring along a field map in a scalar tower preserves its centre. -/
+theorem comap {K : Type*} [Field K] [Algebra B K] [Algebra K L] [IsScalarTower B K L]
+    (h : A.IsCenteredAt P) : (A.comap (algebraMap K L)).IsCenteredAt P where
+  algebraMap_mem b := by
+    rw [mem_comap, ← IsScalarTower.algebraMap_apply B K L]
+    exact h.algebraMap_mem b
+  algebraMap_mem_nonunits_iff b := by
+    rw [mem_nonunits_comap, ← IsScalarTower.algebraMap_apply B K L]
+    exact h.algebraMap_mem_nonunits_iff b
 
 section Action
 
