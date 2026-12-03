@@ -15,6 +15,11 @@ import TauCeti.RepresentationTheory.Irreducible
 `ContinuousRep.IsAbsolutelyIrreducible` uses the span of the action operators
 on a nonzero carrier. The one-dimensional case follows from
 `Representation.span_range_eq_top_of_finrank_eq_one` for the underlying representation.
+
+## References
+
+* J.-P. Serre, *Sur les représentations modulaires de degré 2 de Gal(ℚ-bar/ℚ)*,
+  Duke Math. J. 54 (1987), 179–230, §1.1.
 -/
 
 public section
@@ -24,25 +29,15 @@ namespace TauCeti.ContinuousRep
 variable {Γ k V : Type*} [Monoid Γ] [TopologicalSpace Γ] [Field k]
   [AddCommMonoid V] [Module k V] [TopologicalSpace V]
 
-/-- A continuous representation `ρ` over a field is absolutely irreducible in the span
-formulation if its carrier is nonzero and the operators `ρ g` span `Module.End k V`
-(Serre 1987, §1.1, p. 180). -/
+/-- The span formulation of absolute irreducibility: the carrier of `ρ` is nonzero and
+the operators `ρ g` span `Module.End k V`. In finite dimension, Burnside’s theorem
+identifies this condition with irreducibility after extending scalars to an algebraic closure. -/
+@[mk_iff isAbsolutelyIrreducible_iff]
 structure IsAbsolutelyIrreducible (ρ : ContinuousRep Γ k V) : Prop where
   /-- The carrier is nonzero; the span condition alone would accept the zero representation. -/
   nontrivial : Nontrivial V
   /-- The action operators span all linear endomorphisms of the carrier. -/
   span_range_eq_top : Submodule.span k (Set.range ρ) = ⊤
-
-/-- The absolute irreducibility predicate is equivalent to a nonzero carrier and a spanning
-family of action operators. -/
-@[simp]
-theorem isAbsolutelyIrreducible_iff (ρ : ContinuousRep Γ k V) :
-    ρ.IsAbsolutelyIrreducible ↔ Nontrivial V ∧ Submodule.span k (Set.range ρ) = ⊤ := by
-  constructor
-  · intro h
-    exact ⟨h.nontrivial, h.span_range_eq_top⟩
-  · rintro ⟨hV, hspan⟩
-    exact ⟨hV, hspan⟩
 
 /-- A continuous representation on a one-dimensional vector space is absolutely irreducible. -/
 theorem isAbsolutelyIrreducible_of_finrank_eq_one (ρ : ContinuousRep Γ k V)
