@@ -389,7 +389,8 @@ theorem map_fixedTangentSubspace (ψ : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) {p
     TauCeti.MulAction.stabilizer_eq_of_injective ψ ψ.injective fun k ↦ (h k).self_of_nhds
   have hinj : Function.Injective (mfderiv I J ψ p) := (ψ.isInvertible_mfderiv hn).injective
   ext w
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv,
     Diffeomorph.mfderivToContinuousLinearEquiv_apply, mem_fixedTangentSubspace, hstab]
   constructor
   · rintro ⟨v, hv, rfl⟩ k hk

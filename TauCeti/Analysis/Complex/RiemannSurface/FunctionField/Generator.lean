@@ -73,8 +73,18 @@ theorem finrank_ratFunc_eq_degree_of_pairwise_separated_fiber
   have hgen := adjoin_simple_eq_top_of_injOn_fiber β h f hy₀ hf hinj
   have hfin := IntermediateField.adjoin.finiteDimensional (isIntegral_ratFunc β f h)
   rw [hgen] at hfin
+  #adaptation_note /-- Before leanprover-community/mathlib4#45954 (which generalized `AlgEquiv`
+  to carry its scalar actions as `SMul` instance arguments), transferring finite dimensionality
+  along `IntermediateField.topEquiv.toLinearEquiv` was cheap; afterwards unifying the `SMul`
+  instances of `⊤` and `MeromorphicFunction X` exhausts the heartbeat budget, so the
+  finrank of `⊤` is used instead. The original proof:
+  ```
   let : FiniteDimensional (RatFunc ℂ) (MeromorphicFunction X) :=
     IntermediateField.topEquiv.toLinearEquiv.finiteDimensional
+  ```
+  -/
+  let : FiniteDimensional (RatFunc ℂ) (MeromorphicFunction X) :=
+    .of_finrank_pos (by rw [← IntermediateField.finrank_top']; exact Module.finrank_pos)
   rw [← (Field.primitive_element_iff_minpoly_natDegree_eq (RatFunc ℂ) f).mp hgen]
   exact natDegree_minpoly_ratFunc_eq_degree β f h hy₀ hf hinj
 

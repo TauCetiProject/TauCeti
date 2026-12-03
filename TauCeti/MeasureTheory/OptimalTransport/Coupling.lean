@@ -705,6 +705,15 @@ theorem IsCoupling.eq_map_prodMk (hπ : IsCoupling π (Measure.dirac x) ν) :
   · rw [Measure.map_apply measurable_prodMk_left MeasurableSet.univ, preimage_univ,
       ← hπ.measure_univ_right]
 
+/-- For a cost function almost everywhere strongly measurable under a coupling with a Dirac
+first marginal, the extended Lᵖ cost is the cost of the slice under the second marginal. -/
+theorem IsCoupling.eLpNorm_dirac_left {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    (hπ : IsCoupling π (Measure.dirac x) ν) {f : X × Y → ε}
+    (hf : AEStronglyMeasurable f π) (p : ℝ≥0∞) :
+    eLpNorm f p π = eLpNorm (fun y ↦ f (x, y)) p ν := by
+  rw [hπ.eq_map_prodMk] at hf ⊢
+  exact eLpNorm_map_measure hf measurable_prodMk_left.aemeasurable
+
 /-- Two Dirac measures have exactly one coupling, the Dirac measure at the pair. -/
 theorem IsCoupling.eq_dirac (hπ : IsCoupling π (Measure.dirac x) (Measure.dirac y)) :
     π = Measure.dirac (x, y) := by

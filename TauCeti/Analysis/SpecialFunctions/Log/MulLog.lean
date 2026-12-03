@@ -56,6 +56,7 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
   `m ≤ (a - b) / (log a - log b)`, the difference quotient form of the preceding estimate.
 * `Real.mul_abs_log_sub_log_le`, `Real.abs_log_sub_log_le`: Lipschitz bounds
   `m * |log a - log b| ≤ |a - b|` for `m ≤ a, b` and `|log a - log b| ≤ |a - b|` on `[1, ∞)`.
+* `Real.monotoneOn_mul_one_sub_log`: `r ↦ r * (1 - log r)` is nondecreasing on `[0, 1]`.
 * `Real.tendsto_negMulLog_div_atTop_atBot`: `negMulLog x / x` tends to `-∞` as `x → ∞`.
 
 `Real.mul_log_sub_mul_log_ge` is the tangent line at `a`, whose slope `log a + 1` is the
@@ -420,6 +421,17 @@ theorem negMulLog_add_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     rw [negMulLog]
     ring
   rw [e, negMulLog, negMulLog]
+  linarith
+
+/-- The log-Lipschitz modulus `r ↦ r * (1 - log r)` is nondecreasing on `[0, 1]`. -/
+theorem monotoneOn_mul_one_sub_log :
+    MonotoneOn (fun r : ℝ ↦ r * (1 - log r)) (Set.Icc 0 1) := by
+  intro x hx y hy hxy
+  rcases hy.1.eq_or_lt with rfl | hy0
+  · rw [le_antisymm hxy hx.1]
+  -- The supporting line of `u ↦ u * log u` at `y` has slope `log y + 1 ≤ 1`.
+  have h := mul_log_sub_mul_log_ge hy0 hx.1
+  have hlog := mul_nonneg (sub_nonneg.2 hxy) (neg_nonneg.2 (log_nonpos hy.1 hy.2))
   linarith
 
 /-- `negMulLog x / x` tends to `-∞` as `x → ∞`. -/

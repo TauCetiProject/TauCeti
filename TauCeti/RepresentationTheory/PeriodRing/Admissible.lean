@@ -48,6 +48,8 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
 
 ## Main results
 
+* `Representation.periodComparison_surjective_trivial`: the comparison map is surjective for the
+  trivial representation.
 * `Representation.linearIndependent_coe_periodInvariants`: elements of `D_B(V)` that are
   independent over `E` are independent over `B` in `B ⊗[F] V`.
 * `Representation.periodComparison_injective`: the comparison map is injective.
@@ -145,6 +147,16 @@ variable {B E} in
 theorem periodComparison_tmul (b : B) (x : ρ.periodInvariants B E) :
     ρ.periodComparison B E (b ⊗ₜ x) = b • (x : B ⊗[F] V) :=
   LinearMap.liftBaseChange_tmul _ _ _ _
+
+/-- The trivial representation has surjective period comparison map `periodComparison B E`. -/
+theorem periodComparison_surjective_trivial :
+    Function.Surjective ((Representation.trivial F G V).periodComparison B E) := by
+  refine fun z ↦ TensorProduct.inductionOn (motive := fun z ↦
+    z ∈ LinearMap.range ((Representation.trivial F G V).periodComparison B E)) z
+    (fun b v ↦ ?_) (fun _ _ ha hb ↦ add_mem ha hb)
+  have hv : (1 : B) ⊗ₜ[F] v ∈ (Representation.trivial F G V).periodInvariants B E :=
+    (Representation.trivial F G V).mem_periodInvariants_iff.mpr fun g ↦ by simp
+  exact ⟨b ⊗ₜ ⟨(1 : B) ⊗ₜ v, hv⟩, by simp [smul_tmul']⟩
 
 end Invariants
 
