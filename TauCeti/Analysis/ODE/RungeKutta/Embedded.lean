@@ -44,14 +44,22 @@ namespace EmbeddedPair
 def lower (P : EmbeddedPair s) : ButcherTableau s :=
   { P.supplier with b := P.lowerWeights }
 
+/-- The stage matrix `A` of the reweighted tableau agrees with that of the supplier. -/
+@[simp]
+theorem lower_A (P : EmbeddedPair s) : P.lower.A = P.supplier.A := (rfl)
+
 /-- The weights of the reweighted tableau are the pair's `lowerWeights`. -/
 @[simp]
 theorem lower_b (P : EmbeddedPair s) : P.lower.b = P.lowerWeights := (rfl)
 
+/-- The stage nodes `c` of the reweighted tableau agree with those of the supplier. -/
+@[simp]
+theorem lower_c (P : EmbeddedPair s) : P.lower.c = P.supplier.c := (rfl)
+
 /-- Reweighting the supplier of an embedded pair preserves explicitness. -/
-theorem lower_isExplicit (P : EmbeddedPair s) : P.lower.IsExplicit :=
-  ButcherTableau.isExplicit_iff.mpr fun i j hij ↦
-    ButcherTableau.isExplicit_iff.mp P.isExplicit i j hij
+theorem lower_isExplicit (P : EmbeddedPair s) : P.lower.IsExplicit := by
+  rw [ButcherTableau.isExplicit_iff, lower_A]
+  exact ButcherTableau.isExplicit_iff.mp P.isExplicit
 
 /-- The two explicit tableaux share their stages because they have the same stage map. -/
 @[simp]
@@ -59,8 +67,7 @@ theorem lower_stages (P : EmbeddedPair s) (f : ℝ → E → E) (t : ℝ) (u : E
     P.lower.stages f t u h = P.supplier.stages f t u h := by
   have hmap : P.lower.stageMap f t u h = P.supplier.stageMap f t u h := by
     funext k i
-    exact (P.lower.stageMap_apply f t u h k i).trans
-      (P.supplier.stageMap_apply f t u h k i).symm
+    simp only [ButcherTableau.stageMap_apply, lower_A, lower_c]
   rw [P.lower_isExplicit.stages_eq_stageMap_iterate 0, P.isExplicit.stages_eq_stageMap_iterate 0,
     hmap]
 
