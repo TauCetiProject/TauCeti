@@ -61,7 +61,7 @@ theorem bijective_restrict_iff (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodu
       finrank 𝕜 X = finrank 𝕜 Y ∧ ∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖ := by
   -- The discrete operator, bundled as a linear map.
   let T : X →ₗ[𝕜] StrongDual 𝕜 Y :=
-    ((compL 𝕜 Y W 𝕜).flip Y.subtypeL ∘L A ∘L X.subtypeL : X →L[𝕜] StrongDual 𝕜 Y)
+    (precomp 𝕜 Y.subtypeL ∘L A ∘L X.subtypeL : X →L[𝕜] StrongDual 𝕜 Y)
   have hTv (v : X) : T v = (A v).comp Y.subtypeL := by simp [T]
   have hdim : finrank 𝕜 (StrongDual 𝕜 Y) = finrank 𝕜 Y :=
     (LinearMap.toContinuousLinearMap (𝕜 := 𝕜) (E := Y) (F' := 𝕜)).symm.finrank_eq.trans
@@ -84,7 +84,7 @@ end CompleteField
 section Field
 
 variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
-  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+  [SeminormedAddCommGroup V] [NormedSpace 𝕜 V] [SeminormedAddCommGroup W] [NormedSpace 𝕜 W]
 
 /-- **Fortin's criterion.** Let `A` satisfy the inf-sup condition `α ‖v‖ ≤ ‖A v‖` on the trial
 space `X`, with `α > 0`, and let `P : W → Y` be a Fortin operator: `A v (P w) = A v w` for
@@ -116,7 +116,7 @@ end Field
 
 section Real
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- **Coercivity passes to subspaces.** If `α ‖v‖ ^ 2 ≤ B v v` for every `v`, then on every
 subspace `X` the discrete inf-sup condition holds with the same constant and test space `Y = X`:

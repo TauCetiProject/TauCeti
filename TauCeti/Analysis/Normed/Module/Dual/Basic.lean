@@ -316,7 +316,7 @@ end StrongDual
 
 namespace ContinuousLinearMap
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- A functional `f` with `α ‖v‖ ^ 2 ≤ f v` has `α ‖v‖ ≤ ‖f‖`. -/
 theorem mul_norm_le_norm_of_mul_sq_le {α : ℝ} {f : StrongDual ℝ V} {v : V}

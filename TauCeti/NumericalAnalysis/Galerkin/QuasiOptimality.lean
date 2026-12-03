@@ -57,7 +57,7 @@ namespace ContinuousLinearMap
 section Field
 
 variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
-  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+  [SeminormedAddCommGroup V] [NormedSpace 𝕜 V] [SeminormedAddCommGroup W] [NormedSpace 𝕜 W]
 
 /-- **Galerkin orthogonality.** If `A u = ℓ` and `u_h` solves the discrete problem
 `A u_h w = ℓ w` for `w ∈ Y`, then the error is orthogonal to the test space:
@@ -81,13 +81,18 @@ theorem norm_sub_le_of_infSup (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodul
   have hw (w : Y) : A ((uh - ⟨x, hx⟩ : X) : V) w = A (u - x) w := by
     have hsub : ((uh - ⟨x, hx⟩ : X) : V) = (u - x) - (u - uh) := by simp
     rw [hsub, map_sub, sub_apply, horth, sub_zero]
-  have hd : α * ‖(uh : V) - x‖ ≤ ‖A‖ * ‖u - x‖ := by
-    refine ((hstab (uh - ⟨x, hx⟩)).trans' (le_of_eq (by simp))).trans
-      (opNorm_le_bound _ (by positivity) fun w ↦ ?_)
-    calc ‖(A ((uh - ⟨x, hx⟩ : X) : V)).comp Y.subtypeL w‖ = ‖A (u - x) w‖ := by
-          rw [comp_apply, Submodule.subtypeL_apply, hw]
-      _ ≤ ‖A (u - x)‖ * ‖(w : W)‖ := le_opNorm _ _
-      _ ≤ ‖A‖ * ‖u - x‖ * ‖w‖ := by grw [le_opNorm A, Submodule.norm_coe]
+  have heq : (A ((uh - ⟨x, hx⟩ : X) : V)).comp Y.subtypeL = (A (u - x)).comp Y.subtypeL := by
+    ext w
+    simpa only [comp_apply, Submodule.subtypeL_apply] using hw w
+  have hd : α * ‖(uh : V) - x‖ ≤ ‖A‖ * ‖u - x‖ := calc
+    _ ≤ ‖(A ((uh - ⟨x, hx⟩ : X) : V)).comp Y.subtypeL‖ := by
+      simpa using hstab (uh - ⟨x, hx⟩)
+    _ = ‖(A (u - x)).comp Y.subtypeL‖ := congrArg norm heq
+    _ ≤ ‖A (u - x)‖ * ‖Y.subtypeL‖ := opNorm_comp_le _ _
+    _ ≤ ‖A (u - x)‖ := by
+      simpa only [mul_one] using
+        mul_le_mul_of_nonneg_left Y.norm_subtypeL_le (norm_nonneg (A (u - x)))
+    _ ≤ ‖A‖ * ‖u - x‖ := A.le_opNorm _
   have hd' : ‖(uh : V) - x‖ ≤ ‖A‖ / α * ‖u - x‖ := by
     exact (le_div_iff₀' hα).2 hd |>.trans_eq (by ring)
   calc ‖u - uh‖ ≤ ‖u - x‖ + ‖x - uh‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
@@ -115,7 +120,7 @@ end Field
 
 section Real
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- **Céa's lemma.** For a bounded real form with `α ‖v‖ ^ 2 ≤ B v v` and `α > 0`, an
 approximation `u_h ∈ X` whose error is orthogonal to `X` is quasi-optimal:
@@ -135,7 +140,7 @@ theorem norm_sub_le_of_coercive (B : V →L[ℝ] StrongDual ℝ V) (X : Submodul
     exact (Real.le_norm_self _).trans (B.le_opNorm₂ v w)
 
 /-- **Céa's lemma for a symmetric form.** If moreover `B` is symmetric, the constant improves to
-`√(‖B‖ / α)`: `‖u - u_h‖ ≤ √(‖B‖ / α) * infDist u X`. In the energy norm `√(B v v)` the
+`√(‖B‖ / α)`: `‖u - u_h‖ ≤ √(‖B‖ / α) * infDist u X`. In the energy seminorm `√(B v v)` the
 Galerkin approximation is the best approximation. -/
 theorem norm_sub_le_of_coercive_of_symm (B : V →L[ℝ] StrongDual ℝ V) (X : Submodule ℝ V)
     {α : ℝ} (hα : 0 < α) (hB : ∀ v, α * ‖v‖ ^ 2 ≤ B v v) (hsymm : ∀ v w, B v w = B w v)

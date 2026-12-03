@@ -96,7 +96,7 @@ end RCLike
 section Field
 
 variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
-  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+  [SeminormedAddCommGroup V] [NormedSpace 𝕜 V] [SeminormedAddCommGroup W] [NormedSpace 𝕜 W]
 
 /-- **A priori bound.** Under the inf-sup condition with constant `α > 0`, a solution of
 `A u = ℓ` satisfies `‖u‖ ≤ ‖ℓ‖ / α`. -/
