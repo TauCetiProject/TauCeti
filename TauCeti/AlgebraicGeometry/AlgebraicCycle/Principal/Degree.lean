@@ -140,8 +140,7 @@ lemma map_height_div_functionFieldMap (k : Type u) [Field k] [Y.Over (Spec (.of 
       g.finsum_residueDegree_mul_ord_functionFieldMap hx r
   · have : IsSchemeTheoreticallyDominant g := .of_isDominant g
     have hy (y : {y : X // g y = x}) : coheight (y : X) ≠ 1 := by
-      rw [← g.coheight_apply_eq k (Y ↘ Spec (.of k)) y, y.property]
-      exact hx
+      rwa [← g.coheight_apply_eq k (Y ↘ Spec (.of k)) y, y.property]
     simp only [Scheme.ord_eq_zero_of_coheight_neq_one hx, mul_zero,
       fun y ↦ Scheme.ord_eq_zero_of_coheight_neq_one (hy y), zero_mul, finsum_zero]
 
@@ -153,6 +152,7 @@ open _root_.AlgebraicGeometry.AlgebraicCycle in
 /-- A principal cycle on a proper integral curve over a field has degree zero. The reduction to
 the normalization uses Fulton's Proposition 1.4(b).
 See also Stacks Project, Section 42.41 (Tag 0AZ0). -/
+@[simp]
 lemma AlgebraicCycle.degree_div (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
     [X.IsCurveOver k] [CompactSpace X] (r : X.functionFieldˣ) :
     degree (X ↘ Spec (.of k))

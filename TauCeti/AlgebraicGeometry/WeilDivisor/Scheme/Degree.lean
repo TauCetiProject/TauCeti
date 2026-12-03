@@ -47,6 +47,7 @@ lemma relativeDegree_apply (f : X ⟶ Y) (D : SchemeWeilDivisor X) :
 
 open _root_.AlgebraicGeometry.AlgebraicCycle in
 /-- The residue-weighted degree of a Weil divisor agrees with the degree of its associated cycle. -/
+@[simp]
 lemma degree_toAlgebraicCycle [CompactSpace X]
     (D : SchemeWeilDivisor X) (f : X ⟶ Y) :
     degree f D.toAlgebraicCycle = relativeDegree f D := by
