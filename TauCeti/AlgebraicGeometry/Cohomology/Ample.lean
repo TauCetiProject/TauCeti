@@ -70,7 +70,7 @@ theorem eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple [IsNoethe
     have h1 : LineBundleClass.mk ((InvertibleSheaf.pullback g).obj (T 1)) =
         LineBundleClass.mk L ^ d := by
       rw [← LineBundleClass.mk_objTensorPow, LineBundleClass.mk_eq_mk_iff]
-      exact ⟨e⟩
+      exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj g (T 1)) ≪≫ e⟩
     have htwist : LineBundleClass.mk (T m) = LineBundleClass.mk (T 1) ^ m := by
       simpa only [zpow_natCast] using
         Proj.lineBundleClass_twistingSheaf_eq_zpow (_root_.SymmetricAlgebra.ι R (ι →₀ R))
@@ -90,8 +90,11 @@ theorem eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple [IsNoethe
         LineBundleClass.mk (L.objTensorPow (d * m + r)) := by
     simp [LineBundleClass.mk_tensorProduct, hT, pow_add, mul_comm]
   obtain ⟨e'⟩ := LineBundleClass.mk_eq_mk_iff.mp hclass
-  exact (Scheme.Modules.subsingleton_cohomology_congr (α_ F _ _ ≪≫ whiskerLeftIso F
-    (((L.objTensorPow r).tensorProductObjIso _).symm ≪≫ e')) q).mp (hm₀ m (by omega) q hq)
+  let eTensor := whiskerLeftIso (TauCeti.tensorPow L.obj r)
+      (eqToIso (InvertibleSheaf.pullback_obj_obj g (T m)).symm) ≪≫
+    ((L.objTensorPow r).tensorProductObjIso _).symm ≪≫ e'
+  exact (Scheme.Modules.subsingleton_cohomology_congr (α_ F _ _ ≪≫ whiskerLeftIso F eTensor) q).mp
+    (hm₀ m (by omega) q hq)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
 

@@ -173,7 +173,7 @@ of `L`. -/
 @[simp]
 lemma mk_objTensorPow (L : InvertibleSheaf X) (n : ℕ) : mk (L.objTensorPow n) = mk L ^ n := by
   rw [← mk_tensorPow, mk_eq_mk_iff]
-  exact ⟨eqToIso (InvertibleSheaf.tensorPow_obj L n).symm⟩
+  exact ⟨(SheafOfModules.isInvertible X).ι.mapIso (L.objTensorPowIso n)⟩
 
 end LineBundleClass
 
