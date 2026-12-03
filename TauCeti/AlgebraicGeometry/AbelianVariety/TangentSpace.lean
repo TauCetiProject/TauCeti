@@ -204,110 +204,6 @@ theorem finrank_tangentSpace_eq_dim (A : AbelianVariety K) :
 
 end
 
-/-- A homomorphism of abelian varieties sends the identity point to the identity point. -/
-@[simp]
-lemma Hom.toSchemeHom_zeroPoint {A B : AbelianVariety K} (f : A ⟶ B) :
-    (Hom.toSchemeHom f) A.zeroPoint = B.zeroPoint := by
-  have h : A.zeroSection ≫ (Hom.toSchemeHom f) = B.zeroSection :=
-    congrArg Over.Hom.left (Hom.one_hom f)
-  rw [A.zeroPoint_def, B.zeroPoint_def]
-  exact (Scheme.Hom.comp_apply A.zeroSection (Hom.toSchemeHom f)
-    (IsLocalRing.closedPoint K)).symm.trans (congrArg
-      (fun s : Spec (.of K) ⟶ B.toScheme ↦ s (IsLocalRing.closedPoint K)) h)
-
-/-- Pull back germs at the identity along an abelian variety homomorphism `f`. -/
-noncomputable def Hom.stalkMapZeroPoint {A B : AbelianVariety K} (f : A ⟶ B) :
-    B.toScheme.presheaf.stalk B.zeroPoint ⟶ A.toScheme.presheaf.stalk A.zeroPoint :=
-  (B.toScheme.presheaf.stalkCongr (.of_eq (Hom.toSchemeHom_zeroPoint f).symm)).hom ≫
-    (Hom.toSchemeHom f).stalkMap A.zeroPoint
-
-/-- `stalkMapZeroPoint` is the pullback on stalks after identifying the image of the identity.
-This is not a simp rule, so that the identity and composition rules can simplify pullbacks
-without exposing the point transport. -/
-lemma Hom.stalkMapZeroPoint_eq_stalkCongr_comp {A B : AbelianVariety K} (f : A ⟶ B) :
-    Hom.stalkMapZeroPoint f =
-      (B.toScheme.presheaf.stalkCongr (.of_eq (Hom.toSchemeHom_zeroPoint f).symm)).hom ≫
-        (Hom.toSchemeHom f).stalkMap A.zeroPoint := by
-  rw [Hom.stalkMapZeroPoint]
-
-/-- Pullback at the identity is a local ring homomorphism. -/
-instance Hom.isLocalHom_stalkMapZeroPoint {A B : AbelianVariety K} (f : A ⟶ B) :
-    IsLocalHom (Hom.stalkMapZeroPoint f).hom := by
-  rw [Hom.stalkMapZeroPoint_eq_stalkCongr_comp]
-  infer_instance
-
-/-- Pullback along the identity leaves germs at the identity unchanged. -/
-@[simp]
-lemma Hom.stalkMapZeroPoint_id (A : AbelianVariety K) : Hom.stalkMapZeroPoint (𝟙 A) = 𝟙 _ := by
-  rw [Hom.stalkMapZeroPoint_eq_stalkCongr_comp,
-    Scheme.Hom.stalkMap_congr_hom _ _ (Hom.toSchemeHom_id A),
-    Scheme.Hom.stalkMap_id]
-  simp only [TopCat.Presheaf.stalkCongr_hom]
-  exact (TopCat.Presheaf.stalkSpecializes_comp_assoc _ _ _ _).trans
-    ((congrArg (fun k ↦ k ≫ 𝟙 _) (TopCat.Presheaf.stalkSpecializes_refl _ _)).trans
-      (Category.id_comp _))
-
-/-- Pullback on the stalks at the identity reverses composition. -/
-@[simp]
-lemma Hom.stalkMapZeroPoint_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C) :
-    Hom.stalkMapZeroPoint (f ≫ g) = Hom.stalkMapZeroPoint g ≫ (Hom.stalkMapZeroPoint f) := by
-  simp only [Hom.stalkMapZeroPoint_eq_stalkCongr_comp]
-  rw [Scheme.Hom.stalkMap_congr_hom _ _ (Hom.toSchemeHom_comp f g), Scheme.Hom.stalkMap_comp]
-  simp only [TopCat.Presheaf.stalkCongr_hom, Category.assoc]
-  rw [← Scheme.Hom.stalkSpecializes_stalkMap_assoc (Hom.toSchemeHom g) _ _
-    (Hom.toSchemeHom_zeroPoint f).ge]
-  exact (TopCat.Presheaf.stalkSpecializes_comp_assoc _ _ _ _).trans
-    (TopCat.Presheaf.stalkSpecializes_comp_assoc _ _ _ _).symm
-
-/-- `stalkMapZeroPoint f` followed by evaluation along the source zero section is evaluation
-along the target zero section, with the stalks identified by `zeroPoint_def`. -/
-lemma Hom.stalkMapZeroPoint_stalkClosedPointTo {A B : AbelianVariety K} (f : A ⟶ B) :
-    Hom.stalkMapZeroPoint f ≫
-        (A.toScheme.presheaf.stalkCongr (.of_eq A.zeroPoint_def)).hom ≫
-        Scheme.stalkClosedPointTo A.zeroSection =
-      (B.toScheme.presheaf.stalkCongr (.of_eq B.zeroPoint_def)).hom ≫
-        Scheme.stalkClosedPointTo B.zeroSection := by
-  have h : B.zeroSection = A.zeroSection ≫ (Hom.toSchemeHom f) :=
-    (congrArg Over.Hom.left (Hom.one_hom f)).symm
-  simp only [Hom.stalkMapZeroPoint_eq_stalkCongr_comp, Scheme.stalkClosedPointTo]
-  let p : Spec (CommRingCat.of K) := IsLocalRing.closedPoint (CommRingCat.of K)
-  rw [Scheme.Hom.stalkMap_congr_hom _ _ h p, Scheme.Hom.stalkMap_comp]
-  simp only [Category.assoc]
-  rw [Scheme.Hom.stalkMap_congr_assoc _ _ rfl A.zeroPoint (A.zeroSection p) A.zeroPoint_def]
-  simp only [TopCat.Presheaf.stalkCongr_hom]
-  exact (TopCat.Presheaf.stalkSpecializes_comp_assoc _ _ _ _).trans
-    (TopCat.Presheaf.stalkSpecializes_comp_assoc _ _ _ _).symm
-
-/-- The residue of a stalk element at the zero point evaluates along the zero section. -/
-lemma zeroResidueFieldRingEquiv_residue (D : AbelianVariety K)
-    (a : D.toScheme.presheaf.stalk D.zeroPoint) :
-    D.zeroResidueFieldRingEquiv (IsLocalRing.residue _ a) =
-      ((D.toScheme.presheaf.stalkCongr (.of_eq D.zeroPoint_def)).hom ≫
-        Scheme.stalkClosedPointTo D.zeroSection) a := by
-  have transport {x y : D.toScheme} (h : x = y) (b : D.toScheme.presheaf.stalk x) :
-      (h ▸ IsLocalRing.residue (D.toScheme.presheaf.stalk x) b) =
-        IsLocalRing.residue (D.toScheme.presheaf.stalk y)
-          ((D.toScheme.presheaf.stalkCongr (.of_eq h)).hom b) := by
-    subst y
-    simp
-  rw [zeroResidueFieldRingEquiv_apply]
-  refine (congrArg (fun z ↦ D.toScheme.descResidueField
-    (Scheme.stalkClosedPointTo D.zeroSection) z) (transport D.zeroPoint_def a)).trans ?_
-  exact congrArg (fun F ↦ F ((D.toScheme.presheaf.stalkCongr (.of_eq D.zeroPoint_def)).hom a))
-    (Scheme.residue_descResidueField (Scheme.stalkClosedPointTo D.zeroSection))
-
-/-- Under `zeroResidueFieldRingEquiv`, the residue field map induced by `stalkMapZeroPoint f`
-is the identity on the ground field `K`. -/
-lemma Hom.zeroResidueFieldRingEquiv_map {A B : AbelianVariety K} (f : A ⟶ B)
-    (r : IsLocalRing.ResidueField (B.toScheme.presheaf.stalk B.zeroPoint)) :
-    A.zeroResidueFieldRingEquiv (IsLocalRing.ResidueField.map (Hom.stalkMapZeroPoint f).hom r) =
-      B.zeroResidueFieldRingEquiv r := by
-  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective r
-  rw [IsLocalRing.ResidueField.map_residue]
-  rw [zeroResidueFieldRingEquiv_residue, zeroResidueFieldRingEquiv_residue]
-  simpa only [ConcreteCategory.comp_apply] using
-    congrArg (fun (F : _ ⟶ CommRingCat.of K) ↦ F x) (Hom.stalkMapZeroPoint_stalkClosedPointTo f)
-
 /-- The differential on `TangentSpace` of an abelian variety homomorphism at the identity.
 It is dual to `IsLocalRing.cotangentSpaceMap` for `Hom.stalkMapZeroPoint f`, with the residue
 fields identified with `K` by `zeroResidueFieldRingEquiv`. -/
@@ -343,8 +239,8 @@ lemma tangentSpaceMap_apply {A B : AbelianVariety K} (f : A ⟶ B)
       B.zeroResidueFieldRingEquiv.symm (A.zeroResidueFieldRingEquiv
         (A.tangentSpaceLinearEquiv v
           (IsLocalRing.cotangentSpaceMap (Hom.stalkMapZeroPoint f).hom m))) := by
-  exact congrArg (fun w : ZariskiTangentSpace B.toScheme B.zeroPoint ↦ w m)
-    (B.tangentSpaceLinearEquiv.apply_symm_apply _)
+  rw [tangentSpaceMap]
+  simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearEquiv.apply_symm_apply, tangentSpaceEval_apply]
 
 /-- The differential of the identity is the identity on the tangent space. -/
 @[simp]
