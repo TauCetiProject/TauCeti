@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Full
-public import TauCeti.AlgebraicTopology.SimplexCategory.Faithful
+public import TauCeti.AlgebraicTopology.SimplexCategory.Rigidity
 public import Mathlib.CategoryTheory.IsoCat
 
 /-!
@@ -20,7 +20,10 @@ generating unit. Fullness and bijectivity on objects then give a strict inverse.
 
 The ordinal with `n` elements corresponds to `(fg)ⁿ`, including the empty ordinal
 and the empty path. The inverse uses the unique preimage of each presented cell,
-so both round trips are equalities of functors.
+so both round trips are equalities of functors. It agrees with the concrete ordinal
+interpretation `plusOrdinal` on both objects and cells: realizing and interpreting
+back fixes the two interval vertices, which determine an object-preserving simplex
+endofunctor.
 
 Use Mathlib's `Functor.asIsomorphism` and `Functor.strictInv`, by Fernando Chu,
 to package the strict inverse from fullness, faithfulness and the object bijection.
@@ -86,14 +89,41 @@ def plusSimplexIso : IsoCat AugmentedSimplexCategory (plus ⟶ plus) :=
 @[simp]
 theorem plusSimplexIso_functor : plusSimplexIso.functor = plusSimplex := (rfl)
 
-/-- The inverse sends a path to its finite ordinal, with the same object convention
-as the concrete ordinal interpretation. -/
+/-- Interpreting a realized augmented simplex map recovers that map, as an equality
+of functors including the empty ordinal. -/
 @[simp]
-theorem plusSimplexIso_inverse_obj (p : plus ⟶ plus) :
-    plusSimplexIso.inverse.obj p = plusOrdinal.obj p := by
-  apply plusSimplex_obj_bijective.injective
-  rw [plusSimplex_obj_plusOrdinal_obj]
-  simpa only [Functor.comp_obj, Functor.id_obj, plusSimplexIso_functor] using
-    Functor.congr_obj plusSimplexIso.counit_eq p
+theorem plusSimplex_comp_plusOrdinal :
+    plusSimplex ⋙ plusOrdinal = 𝟭 AugmentedSimplexCategory := by
+  apply Functor.eq_id_of_obj_eq_of_map_augmented_δ _ plusOrdinal_obj_plusSimplex_obj
+  all_goals
+    apply eq_of_heq
+    simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  · exact HEq.trans (heq_of_eq (congrArg plusOrdinal.map
+      (eq_of_heq plusSimplex_map_δ_zero_heq))) (heq_of_eq plusOrdinal_map_whiskerLeft_unit)
+  · exact HEq.trans (heq_of_eq (congrArg plusOrdinal.map
+      (eq_of_heq plusSimplex_map_δ_one_heq))) (heq_of_eq plusOrdinal_map_unit_whiskerRight)
+
+/-- The strict inverse of positive realization is the concrete ordinal interpretation,
+including its action on arbitrary presented cells. -/
+@[simp]
+theorem plusSimplexIso_inverse_eq_plusOrdinal :
+    plusSimplexIso.inverse = plusOrdinal := by
+  apply plusSimplexIso.functor_comp_injective
+  rw [← plusSimplexIso.unit_eq]
+  exact plusSimplex_comp_plusOrdinal.symm
+
+/-- Realization after concrete ordinal interpretation fixes every positive path
+and every cell, as an equality of functors. -/
+@[simp]
+theorem plusOrdinal_comp_plusSimplex :
+    plusOrdinal ⋙ plusSimplex = 𝟭 (plus ⟶ plus) := by
+  rw [← plusSimplexIso_inverse_eq_plusOrdinal, ← plusSimplexIso_functor]
+  exact plusSimplexIso.counit_eq
+
+/-- Concrete ordinal interpretation is an isomorphism of categories, so it is full
+and faithful as well as bijective on positive endopaths. -/
+instance : plusOrdinal.IsIso := by
+  rw [← plusSimplexIso_inverse_eq_plusOrdinal]
+  exact plusSimplexIso.symm.isIso_functor
 
 end TauCeti.WalkingAdjunction

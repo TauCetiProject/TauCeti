@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WeightBounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Bounds
 
 /-!
 # Row budgets for admissible theta-lift chains
@@ -61,10 +61,7 @@ theorem definiteRank_mul_halfGap_sq_le (D : AdmissibleData P vacuumBound x) {j :
   calc
     _ ≤ x ^ 7 * (x ^ 41) ^ 2 := Nat.mul_le_mul hn (Nat.pow_le_pow_left hg 2)
     _ = x ^ 89 := by rw [← pow_mul, ← pow_add]
-    _ ≤ x ^ (10 ^ 6) := pow_le_pow_right₀ (by omega) (by decide)
-    _ ≤ D.x₁ := D.pow_x_le_x₁
-    _ ≤ D.x₁ ^ (10 ^ 6) := Nat.le_self_pow (by decide) _
-    _ ≤ D.b := D.pow_x₁_le_b
+    _ ≤ D.b := D.pow_x_le_b (by decide)
 
 /-- On admissible data the base row length plus its allowance bounds the actual length
 and is at most twice the long order `x * b`. The first row has base length `x * b` at
@@ -99,7 +96,7 @@ theorem rowLen_liftDiagram_le_row_budget (D : AdmissibleData P vacuumBound x)
   have hn : 0 < n := hk.trans_le (Nat.le_add_right _ _)
   have hgb : g ^ 2 ≤ D.b := (Nat.le_mul_of_pos_left _ hn).trans
     (D.definiteRank_mul_halfGap_sq_le hj)
-  have hxx₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
+  have hxx₁ := D.x_le_x₁_and_x₁_le_b.1
   have hκ : κ ≤ D.b := (dvd_and_cutoffWeight_mem_Icc _ hxx₁ D.order_mul_dvd_b).2.2
   have haτ : aτ ≤ x * D.b := by dsimp only [aτ]; split_ifs <;> omega
   by_cases hi : i < n
