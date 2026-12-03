@@ -110,18 +110,20 @@ theorem mem_numbers_iff {x : ℝ} :
     x ∈ F.normalRange ↔ F.minNormal ≤ |x| ∧ |x| ≤ F.maxFinite :=
   Iff.rfl
 
+/-- The radix is strictly greater than one as a real number. -/
+theorem one_lt_radix : 1 < (F.radix : ℝ) := by
+  exact_mod_cast (by have := F.two_le_radix; omega : 1 < F.radix)
+
 /-- The radix is positive as a real number. -/
-theorem radix_pos : 0 < (F.radix : ℝ) := by
-  exact_mod_cast (by have := F.two_le_radix; omega : 0 < F.radix)
+theorem radix_pos : 0 < (F.radix : ℝ) := zero_lt_one.trans F.one_lt_radix
 
 /-- The radix is at least one as a real number. -/
-theorem one_le_radix : 1 ≤ (F.radix : ℝ) := by
-  exact_mod_cast (by have := F.two_le_radix; omega : 1 ≤ F.radix)
+theorem one_le_radix : 1 ≤ (F.radix : ℝ) := F.one_lt_radix.le
 
 /-- The significand bound is strictly greater than one. -/
 theorem one_lt_significand_bound : (1 : ℤ) < (F.radix : ℤ) ^ F.precision := by
   apply one_lt_pow₀
-  · exact_mod_cast (by have := F.two_le_radix; omega : 1 < F.radix)
+  · exact_mod_cast F.one_lt_radix
   · have := F.two_le_precision
     omega
 
@@ -242,9 +244,10 @@ theorem abs_value_le_maxFinite {M e : ℤ} (h : F.Valid M e) :
   have he : (F.radix : ℝ) ^ (e - (F.precision : ℤ) + 1) ≤
       (F.radix : ℝ) ^ (F.emax - (F.precision : ℤ) + 1) :=
     zpow_le_zpow_right₀ F.one_le_radix (by have := h.2.2; omega)
-  simpa [abs_value, value, maxFinite] using
-    mul_le_mul hM he (le_of_lt (zpow_pos F.radix_pos _))
-      (by exact_mod_cast (sub_nonneg.mpr F.one_lt_significand_bound.le))
+  rw [abs_value, maxFinite_def, value_def, value_def]
+  push_cast
+  exact mul_le_mul hM he (le_of_lt (zpow_pos F.radix_pos _))
+    (by exact_mod_cast (sub_nonneg.mpr F.one_lt_significand_bound.le))
 
 /-- Every number has magnitude at most the largest finite number. -/
 theorem abs_le_maxFinite {x : ℝ} (hx : x ∈ F.numbers) : |x| ≤ F.maxFinite := by
@@ -262,7 +265,7 @@ theorem isGreatest_numbers : IsGreatest F.numbers F.maxFinite :=
     F.emin_lt_emax.le⟩, ?_⟩
   · rw [abs_of_nonneg (pow_nonneg (by positivity) _)]
     apply pow_lt_pow_right₀ _ hp
-    exact_mod_cast (by have := F.two_le_radix; omega : 1 < F.radix)
+    exact_mod_cast F.one_lt_radix
   · simp only [value, Int.cast_pow, Int.cast_natCast, minNormal]
     rw [← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
     congr 1
