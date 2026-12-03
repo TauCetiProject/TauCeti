@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
-import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LegendreFraction
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
 
@@ -111,8 +111,9 @@ theorem expIntegralE_eq_exp_neg_mul_kummerLaplace (p : ℂ) {z : ℂ} (hz : z �
     expIntegralE p z = cexp (-z) * kummerLaplace 0 (-p) z := by
   have h := kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma (1 - p) hz
   rw [sub_sub_cancel_left, neg_sub] at h
-  rw [h, expIntegralE_def, ← mul_assoc, ← mul_assoc, mul_comm (cexp (-z)), mul_assoc _ (cexp (-z)),
-    ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, mul_one]
+  have he : cexp (-z) * cexp z = 1 := by rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
+  rw [h, expIntegralE_def]
+  linear_combination (-(z ^ (p - 1) * upperIncompleteGamma (1 - p) z)) * he
 
 /-- **DLMF 8.19.3**: for `Re z > 0`, `E_p(z) = ∫₁^∞ e^{−zt} t^{−p} dt`. -/
 theorem expIntegralE_eq_integral (p : ℂ) {z : ℂ} (hz : 0 < z.re) :
@@ -126,90 +127,22 @@ theorem expIntegralE_eq_integral (p : ℂ) {z : ℂ} (hz : 0 < z.re) :
   rw [preimage_const_add_Ioi, sub_self] at hshift
   rw [← hshift]
   refine setIntegral_congr_fun measurableSet_Ioi fun s _ => ?_
-  simp only [ofReal_add, ofReal_one, pow_zero, mul_one]
-  rw [mul_add, mul_one, neg_add, Complex.exp_add, neg_mul, mul_assoc]
-
-/-- For `Re p > 0` and `Re z > 0`, `(t, v) ↦ t^{p−1} e^{−zt} e^{−(1 + t)v}` is integrable on
-`(0, ∞) × (0, ∞)`. -/
-private theorem integrable_cpow_mul_exp_neg_mul_mul_exp_neg_one_add_mul {p z : ℂ} (hp : 0 < p.re)
-    (hz : 0 < z.re) :
-    Integrable (Function.uncurry fun t v : ℝ =>
-        (t : ℂ) ^ (p - 1) * cexp (-(z * t)) * cexp (-((1 + t) * v)))
-      ((volume.restrict (Ioi (0 : ℝ))).prod (volume.restrict (Ioi (0 : ℝ)))) := by
-  -- dominate by the product `‖t^{p−1} e^{−zt}‖ e^{−v}`
-  have hg := ((integrableOn_cpow_mul_exp_neg_mul_Ioi hp hz).norm).mul_prod
-    (integrableOn_exp_neg_Ioi 0)
-  rw [Measure.prod_restrict] at hg ⊢
-  refine hg.mono' ?_ (ae_restrict_of_forall_mem (measurableSet_Ioi.prod measurableSet_Ioi)
-    fun x hx => ?_)
-  · refine ContinuousOn.aestronglyMeasurable (fun x hx => ?_)
-      (measurableSet_Ioi.prod measurableSet_Ioi)
-    have hx1 : ((x.1 : ℝ) : ℂ) ∈ slitPlane := ofReal_mem_slitPlane.2 hx.1
-    refine ContinuousAt.continuousWithinAt ?_
-    refine ContinuousAt.mul (ContinuousAt.mul ?_ (by fun_prop)) (by fun_prop)
-    exact (continuous_ofReal.continuousAt.comp continuous_fst.continuousAt).cpow
-      continuousAt_const hx1
-  · obtain ⟨ht, hv⟩ := hx
-    simp only [mem_Ioi] at ht hv
-    simp only [Function.uncurry, norm_mul]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    rw [norm_exp]
-    refine Real.exp_le_exp.2 ?_
-    simp only [neg_re, mul_re, add_re, one_re, ofReal_re, add_im, one_im, ofReal_im,
-      add_zero, mul_zero, sub_zero]
-    nlinarith
-
-/-- For `Re p > 0` and `Re z > 0`,
-`∫₀^∞ t^{p−1} e^{−zt}/(1 + t) dt = Γ(p) e^z Γ(1 − p, z)`. -/
-private theorem integral_cpow_mul_exp_neg_mul_div_one_add {p z : ℂ} (hp : 0 < p.re)
-    (hz : 0 < z.re) :
-    ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (p - 1) * cexp (-(z * t)) / (1 + t) =
-      Gamma p * cexp z * upperIncompleteGamma (1 - p) z := by
-  -- Write `1/(1 + t) = ∫₀^∞ e^{−(1 + t)v} dv`, exchange the order of integration, and recognize
-  -- `Γ(p) ∫₀^∞ e^{−v} (z + v)^{−p} dv` as the ray integral of `Γ(1 − p, z)`.
-  set F : ℝ → ℝ → ℂ := fun t v => (t : ℂ) ^ (p - 1) * cexp (-(z * t)) * cexp (-((1 + t) * v))
-    with hF
-  have hinv (t : ℝ) (ht : 0 ≤ t) :
-      ∫ v in Ioi (0 : ℝ), cexp (-((1 + t) * v)) = (1 + (t : ℂ))⁻¹ := by
-    have h := integral_exp_mul_complex_Ioi (a := -(1 + (t : ℂ))) (by simp; linarith) 0
-    simp only [ofReal_zero, mul_zero, Complex.exp_zero, neg_mul] at h
-    rw [h, neg_div, div_neg, neg_neg, one_div]
-  -- the inner integral in `t` is the Gamma integral with rate `z + v`
-  have hinner (v : ℝ) (hv : 0 < v) :
-      ∫ t in Ioi (0 : ℝ), F t v = cexp (-(v : ℂ)) * (Gamma p * (z + v) ^ (-p)) := by
-    have hzv : 0 < (z + v).re := by simp only [add_re, ofReal_re]; linarith
-    rw [← integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hp hzv, ← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
-    simp only [hF]
-    rw [mul_assoc, ← Complex.exp_add, mul_left_comm, ← Complex.exp_add]
-    congr 2
-    ring
-  calc ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (p - 1) * cexp (-(z * t)) / (1 + t)
-      = ∫ t in Ioi (0 : ℝ), ∫ v in Ioi (0 : ℝ), F t v := by
-        refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
-        simp only [hF]
-        rw [integral_const_mul, hinv t (le_of_lt ht), div_eq_mul_inv]
-    _ = ∫ v in Ioi (0 : ℝ), ∫ t in Ioi (0 : ℝ), F t v := integral_integral_swap
-          (integrable_cpow_mul_exp_neg_mul_mul_exp_neg_one_add_mul hp hz)
-    _ = ∫ v in Ioi (0 : ℝ), Gamma p * ((z + v) ^ (-p) * cexp (-(v : ℂ))) := by
-        refine setIntegral_congr_fun measurableSet_Ioi fun v hv => ?_
-        rw [hinner v hv]
-        ring
-    _ = Gamma p * cexp z * upperIncompleteGamma (1 - p) z := by
-        rw [integral_const_mul, upperIncompleteGamma_def, sub_sub_cancel_left, ← mul_assoc,
-          mul_assoc (Gamma p), ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, mul_one]
+  rw [pow_zero, mul_one, ofReal_add, ofReal_one, show -(z * (1 + s)) = -z + -z * s by ring,
+    Complex.exp_add]
+  ring
 
 /-- **DLMF 8.19.4** (equivalently DLMF 2.11.5): for `Re z > 0` and `Re p > 0`,
-`E_p(z) = z^{p−1} e^{−z} Γ(p)⁻¹ ∫₀^∞ t^{p−1} e^{−zt}/(1 + t) dt`. -/
+`E_p(z) = z^{p−1} e^{−z} Γ(p)⁻¹ ∫₀^∞ t^{p−1} e^{−zt}/(1 + t) dt`. This is DLMF 8.6.4
+(`Complex.upperIncompleteGamma_eq_exp_neg_div_Gamma_mul_integral`) at `a = 1 − p`. -/
 theorem expIntegralE_eq_mul_integral_div_one_add {p z : ℂ} (hp : 0 < p.re) (hz : 0 < z.re) :
     expIntegralE p z =
       z ^ (p - 1) * cexp (-z) / Gamma p *
         ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (p - 1) * cexp (-(z * t)) / (1 + t) := by
-  rw [integral_cpow_mul_exp_neg_mul_div_one_add hp hz, expIntegralE_def]
-  have hG : Gamma p ≠ 0 := Gamma_ne_zero_of_re_pos hp
-  have he : cexp (-z) * cexp z = 1 := by rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
-  field_simp
-  linear_combination (-(z ^ (p - 1) * upperIncompleteGamma (1 - p) z)) * he
+  have ha : (1 - p).re < 1 := by
+    rw [sub_re, one_re]
+    linarith
+  rw [expIntegralE_def, upperIncompleteGamma_eq_exp_neg_div_Gamma_mul_integral ha hz,
+    sub_sub_cancel, neg_sub, ← mul_assoc, mul_div_assoc]
 
 /-- `z^{1−p} E_p(z) = Γ(1 − p, z)` for `z ≠ 0`; multiplied by `Γ(p)`, this is the terminant
 identity DLMF 8.22.1, `Γ(p) z^{1−p} E_p(z) = Γ(p) Γ(1 − p, z)`. -/
@@ -238,7 +171,7 @@ theorem expIntegralE_add_one (p : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
 theorem expIntegralE_two_left {z : ℂ} (hz : z ∈ slitPlane) :
     expIntegralE 2 z = cexp (-z) - z * expIntegralE 1 z := by
   have h := expIntegralE_add_one 1 hz
-  norm_num at h
+  rw [show (1 : ℂ) + 1 = 2 by norm_num, one_mul] at h
   linear_combination h
 
 /-- **DLMF 8.19.13**: on `slitPlane`, `E_p′(z) = −E_{p−1}(z)`. -/
@@ -251,7 +184,8 @@ theorem hasDerivAt_expIntegralE (p : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
   have hrec := upperIncompleteGamma_add_one hz (1 - p)
   have h₁ : z ^ (p - 1) * z ^ (1 - p - 1) = z ^ (p - 1 - 1) * z ^ (1 - p) := by
     rw [← cpow_add _ _ hz0, ← cpow_add _ _ hz0]
-    ring_nf
+    congr 1
+    ring
   refine h.congr_deriv ?_
   rw [expIntegralE_def, show (1 : ℂ) - (p - 1) = 1 - p + 1 by ring, hrec]
   simp only [id_eq, mul_one]
