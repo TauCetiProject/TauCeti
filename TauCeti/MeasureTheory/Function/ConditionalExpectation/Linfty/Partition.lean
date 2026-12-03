@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty.Basic
 public import Mathlib.MeasureTheory.Measure.Count
+public import TauCeti.MeasureTheory.MeasurableSpace.Discrete
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
@@ -20,8 +21,6 @@ expectation on `L∞` with respect to it averages over each fibre.
 
 ## Main declarations
 
-* `MeasurableSpace.le_of_discrete`: every σ-algebra on a discrete measurable space is a
-  sub-σ-algebra.
 * `TauCeti.fiberAverage q g`: the average of `g` over the fibre of `q` through a point.
 * `TauCeti.condExpLinftyCLM_comap_count_ae_eq_fiberAverage`: on a finite discrete space with
   counting measure, `E[g | q] = fiberAverage q g`.
@@ -35,15 +34,6 @@ noncomputable section
 
 open MeasureTheory
 open scoped ENNReal
-
-namespace MeasurableSpace
-
-/-- On a discrete measurable space, every σ-algebra is contained in the ambient one. -/
-theorem le_of_discrete {α : Type*} [mα : MeasurableSpace α] [hα : DiscreteMeasurableSpace α]
-    (m : MeasurableSpace α) : m ≤ mα :=
-  fun s _ ↦ hα.forall_measurableSet s
-
-end MeasurableSpace
 
 namespace TauCeti
 
