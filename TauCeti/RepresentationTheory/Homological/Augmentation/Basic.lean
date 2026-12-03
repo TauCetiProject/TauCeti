@@ -40,6 +40,8 @@ Nothing here mentions cohomology: the cohomological consequences live in
 
 * `Rep.augmentationSES_shortExact`, `Rep.augmentationSES_res_shortExact`: the augmentation
   sequence is short exact, also after restriction along a monoid homomorphism.
+* `Representation.trivial_asModule_smul`: the monoid algebra acts on a trivial representation
+  through the augmentation.
 * `TauCeti.AugmentationIdeal.exact_augmentationι_augmentation`: the augmentation sequence is
   exact on underlying elements.
 * `TauCeti.AugmentationIdeal.singleSub`, `TauCeti.AugmentationIdeal.ι_singleSub`:
@@ -250,6 +252,24 @@ end CommRing
 end Monoid
 
 end Rep
+
+namespace Representation
+
+variable {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
+
+/-- The monoid algebra acts on the module of a trivial representation through the augmentation:
+`x • v = ε(x) • v`. -/
+theorem trivial_asModule_smul (x : MonoidAlgebra k G) (v : (trivial k G V).asModule) :
+    x • v = MonoidAlgebra.augmentation k G x • v := by
+  apply (trivial k G V).asModuleEquiv.injective
+  rw [asModuleEquiv_map_smul, LinearEquiv.map_smul]
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => rw [map_add, LinearMap.add_apply, hx, hy, map_add, add_smul]
+  | single g r => rw [asAlgebraHom_single, LinearMap.smul_apply, trivial_apply,
+      MonoidAlgebra.augmentation_single]
+
+end Representation
 
 namespace TauCeti.AugmentationIdeal
 
