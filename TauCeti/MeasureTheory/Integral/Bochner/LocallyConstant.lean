@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.LocallyConstant.Basic
 
@@ -24,8 +25,12 @@ finite sum of constant functions on its open fibres. Consequently:
   `integral_mem_submodule`), for any `[SMul ℝ R]` with `[IsScalarTower ℝ R E]` (no completeness
   needed).
 * For an arbitrary measure `μ`, the sum formula holds whenever `Integrable f μ` and `E` is complete
-  (`integral_eq_sum_measureReal_smul_of_integrable`), and `∫ x, f x ∂μ` lies in every `R`-submodule
-  containing all `f x` (`integral_mem_of_finite_range`, `integral_mem`, no completeness needed).
+  (`integral_eq_sum_measureReal_smul_of_integrable`).
+* For an arbitrary measure `μ` on any measurable space, the integral of a function `f : X → E` with
+  finite range lies in every `R`-submodule containing all `f x`
+  (`TauCeti.integral_mem_of_finite_range`, no topology, local constancy or completeness needed);
+  in particular so does the integral of a locally constant function on a compact space
+  (`integral_mem`).
 
 This supplies the averaging step for locally constant families of Schwartz–Bruhat functions over
 compact groups.
@@ -37,25 +42,48 @@ Adapted from `New.integral_mem_of_isLocallyConstant` in
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 generalized from `ℂ`-valued functions on a compact Borel space with a finite measure to normed
 `ℝ`-vector spaces, `[OpensMeasurableSpace X]`, finite-range locally constant functions, arbitrary
-measures for `integral_mem*`, and `R`-submodules for any `[SMul ℝ R]` with `[IsScalarTower ℝ R E]`.
+measures and arbitrary finite-range functions for `integral_mem*`, and `R`-submodules for any
+`[SMul ℝ R]` with `[IsScalarTower ℝ R E]`.
 -/
 
 public section
 
 open MeasureTheory Set
 
+namespace TauCeti
+
+/-- The Bochner integral of a function with finite range lies in every `R`-submodule containing
+its values, for any measure `μ` and any `[SMul ℝ R]` with `[IsScalarTower ℝ R E]`. The integral
+lies in the finite-dimensional, hence closed, real span of the range, which `P` contains. -/
+theorem integral_mem_of_finite_range {X E R : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure X} [Semiring R] [Module R E] [SMul ℝ R] [IsScalarTower ℝ R E]
+    {f : X → E} (hfin : (range f).Finite) {P : Submodule R E} (hP : ∀ x, f x ∈ P) :
+    ∫ x, f x ∂μ ∈ P := by
+  by_cases hE : CompleteSpace E
+  · by_cases hint : Integrable f μ
+    · set S := Submodule.span ℝ (range f)
+      have : FiniteDimensional ℝ S := FiniteDimensional.span_of_finite ℝ hfin
+      have : IsClosed (S : Set E) := S.isClosed_of_finiteDimensional
+      have hS : ∫ x, f x ∂μ ∈ S := by
+        rw [← Submodule.Quotient.mk_eq_zero, ← S.mkQ_apply, ← S.mkQL_apply,
+          ← ContinuousLinearMap.integral_comp_comm _ hint]
+        simp [(Submodule.Quotient.mk_eq_zero S).mpr (Submodule.subset_span (mem_range_self _))]
+      exact Submodule.span_induction (fun _ ⟨x, hx⟩ ↦ hx ▸ hP x) P.zero_mem
+        (fun _ _ _ _ ↦ P.add_mem) (fun c _ _ ↦ P.smul_of_tower_mem c) hS
+    · rw [integral_undef hint]; exact P.zero_mem
+  · rw [integral_of_not_completeSpace hE]; exact P.zero_mem
+
+end TauCeti
+
 namespace IsLocallyConstant
 
-private theorem eq_sum_indicator_fiber {X α β : Type*} [AddCommMonoid β] {f : X → α}
-    (hfin : (range f).Finite) (g : α → β) (x : X) :
-    g (f x) = ∑ v ∈ hfin.toFinset, (f ⁻¹' {v}).indicator (fun _ ↦ g v) x := by
-  classical
-  rw [Finset.sum_eq_single (f x)]
-  · simp [Set.indicator_of_mem]
-  · intro v _ hv
-    exact Set.indicator_of_notMem hv.symm _
-  · intro hnot
-    exact absurd (hfin.mem_toFinset.mpr ⟨x, rfl⟩) hnot
+/-- The Bochner integral of a locally constant function on a compact space lies in every
+`R`-submodule containing its values, for any measure `μ`. -/
+theorem integral_mem {X E R : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} [Semiring R] [Module R E] [SMul ℝ R]
+    [IsScalarTower ℝ R E] {f : X → E} (hf : IsLocallyConstant f) {P : Submodule R E}
+    (hP : ∀ x, f x ∈ P) : ∫ x, f x ∂μ ∈ P :=
+  TauCeti.integral_mem_of_finite_range hf.range_finite hP
 
 variable {X E : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [NormedAddCommGroup E] {μ : Measure X}
@@ -63,12 +91,8 @@ variable {X E : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurable
 /-- A locally constant function with finite range is Bochner integrable for any finite measure
 when open sets are measurable. -/
 theorem integrable_of_finite_range [IsFiniteMeasure μ] {f : X → E} (hf : IsLocallyConstant f)
-    (hfin : (range f).Finite) : Integrable f μ := by
-  have hsum : f = fun x ↦ ∑ v ∈ hfin.toFinset, (f ⁻¹' {v}).indicator (fun _ ↦ v) x :=
-    funext (eq_sum_indicator_fiber hfin id)
-  rw [hsum]
-  exact integrable_finsetSum _ fun v _ ↦
-    (integrable_const v).indicator (hf.isOpen_fiber v).measurableSet
+    (hfin : (range f).Finite) : Integrable f μ :=
+  (SimpleFunc.mk f (fun v ↦ (hf.isOpen_fiber v).measurableSet) hfin).integrable_of_isFiniteMeasure
 
 /-- A locally constant function on a compact space is Bochner integrable for any finite measure
 when open sets are measurable. -/
@@ -83,19 +107,8 @@ complete normed `ℝ`-vector space is the sum of its values weighted by the real
 fibres, for any measure `μ`. -/
 theorem integral_eq_sum_measureReal_smul_of_integrable [CompleteSpace E] {f : X → E}
     (hf : IsLocallyConstant f) (hfin : (range f).Finite) (hint : Integrable f μ) :
-    ∫ x, f x ∂μ = ∑ v ∈ hfin.toFinset, μ.real (f ⁻¹' {v}) • v := by
-  have hint_ind (v : E) : Integrable ((f ⁻¹' {v}).indicator fun _ ↦ v) μ := by
-    have heq : (f ⁻¹' {v}).indicator (fun _ ↦ v) = (f ⁻¹' {v}).indicator f :=
-      Set.indicator_congr fun _ hx ↦ (Set.mem_singleton_iff.mp hx).symm
-    exact heq ▸ hint.indicator (hf.isOpen_fiber v).measurableSet
-  calc ∫ x, f x ∂μ
-      = ∫ x, ∑ v ∈ hfin.toFinset, (f ⁻¹' {v}).indicator (fun _ ↦ v) x ∂μ := by
-          congr 1; exact funext (eq_sum_indicator_fiber hfin id)
-    _ = ∑ v ∈ hfin.toFinset, ∫ x, (f ⁻¹' {v}).indicator (fun _ ↦ v) x ∂μ :=
-          integral_finsetSum _ fun v _ ↦ hint_ind v
-    _ = ∑ v ∈ hfin.toFinset, μ.real (f ⁻¹' {v}) • v :=
-          Finset.sum_congr rfl fun v _ ↦
-            integral_indicator_const v (hf.isOpen_fiber v).measurableSet
+    ∫ x, f x ∂μ = ∑ v ∈ hfin.toFinset, μ.real (f ⁻¹' {v}) • v :=
+  (SimpleFunc.mk f (fun v ↦ (hf.isOpen_fiber v).measurableSet) hfin).integral_eq_sum hint
 
 /-- The Bochner integral of a locally constant function with finite range into a complete normed
 `ℝ`-vector space is the sum of its values weighted by the real measures of their fibres, for any
@@ -113,27 +126,6 @@ theorem integral_eq_sum_measureReal_smul [CompleteSpace E] [CompactSpace X] [IsF
     ∫ x, f x ∂μ = ∑ v ∈ hf.range_finite.toFinset, μ.real (f ⁻¹' {v}) • v :=
   hf.integral_eq_sum_measureReal_smul_of_finite_range hf.range_finite
 
-/-- The Bochner integral of a locally constant function with finite range lies in every
-`R`-submodule containing its values, for any measure `μ` and any `[SMul ℝ R]` with
-`[IsScalarTower ℝ R E]`. -/
-theorem integral_mem_of_finite_range {R : Type*} [Semiring R] [Module R E] [SMul ℝ R]
-    [IsScalarTower ℝ R E] {f : X → E} (hf : IsLocallyConstant f) (hfin : (range f).Finite)
-    {P : Submodule R E} (hP : ∀ x, f x ∈ P) : ∫ x, f x ∂μ ∈ P := by
-  by_cases hE : CompleteSpace E
-  · by_cases hint : Integrable f μ
-    · rw [hf.integral_eq_sum_measureReal_smul_of_integrable hfin hint]
-      exact P.sum_mem fun v hv ↦
-        let ⟨x, hx⟩ := hfin.mem_toFinset.mp hv; P.smul_of_tower_mem _ (hx ▸ hP x)
-    · rw [integral_undef hint]; exact P.zero_mem
-  · rw [integral_of_not_completeSpace hE]; exact P.zero_mem
-
-/-- The Bochner integral of a locally constant function on a compact space lies in every
-`R`-submodule containing its values, for any measure `μ`. -/
-theorem integral_mem [CompactSpace X] {R : Type*} [Semiring R] [Module R E] [SMul ℝ R]
-    [IsScalarTower ℝ R E] {f : X → E} (hf : IsLocallyConstant f) {P : Submodule R E}
-    (hP : ∀ x, f x ∈ P) : ∫ x, f x ∂μ ∈ P :=
-  hf.integral_mem_of_finite_range hf.range_finite hP
-
 /-- The pointwise Bochner integral of a locally constant family `f : X → Z → E` with finite range
 into a complete normed `ℝ`-vector space equals the finite sum of the family members weighted by
 the real measures of their fibres, for any finite measure `μ`. -/
@@ -143,7 +135,7 @@ theorem integral_apply_eq_sum_measureReal_smul_of_finite_range {Z : Type*} [Comp
   ext z
   calc ∫ x, f x z ∂μ
       = ∫ x, ∑ v ∈ hfin.toFinset, (f ⁻¹' {v}).indicator (fun _ ↦ v z) x ∂μ := by
-          congr 1; exact funext (eq_sum_indicator_fiber hfin (· z))
+          congr 1; ext x; classical simp [Set.indicator_apply]
     _ = ∑ v ∈ hfin.toFinset, ∫ x, (f ⁻¹' {v}).indicator (fun _ ↦ v z) x ∂μ :=
           integral_finsetSum _ fun v _ ↦
             (integrable_const (v z)).indicator (hf.isOpen_fiber v).measurableSet
