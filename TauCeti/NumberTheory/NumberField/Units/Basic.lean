@@ -28,9 +28,10 @@ that value to be `1`. Read the other way, a non-torsion unit lies outside the ba
 which is what field-generation and primitive-element arguments about units need, for instance
 to see that a non-torsion unit of a field of prime degree generates the field.
 
-The torsion results below need no finiteness: they hold for any field `K`. A semireal field (one
-in which `-1` is not a sum of squares, such as a field with a real infinite place, or `ℝ(X)`,
-which has none) has no roots of unity other than `±1`: it carries a compatible linear order
+The torsion results below need no finiteness: they assume only that `K` is a field, together
+with semireality, a real place, or torsion order `2`. A semireal field (one in which `-1` is not
+a sum of squares, such as a field with a real infinite place, or `ℝ(X)`, which has none) has no
+roots of unity other than `±1`: it carries a compatible linear order
 (`IsSemireal.exists_linearOrder`), and in a linearly ordered ring a root of unity is `1` or `-1`
 according to its sign (Mathlib's `IsOfFinOrder.eq_one` and `IsOfFinOrder.eq_neg_one`). So the
 torsion subgroup of `(𝓞 K)ˣ` is `μ₂ = {1, -1}` and the torsion order is `2`. This generalises
