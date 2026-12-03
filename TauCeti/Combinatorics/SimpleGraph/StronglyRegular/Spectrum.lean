@@ -173,7 +173,7 @@ theorem IsSRGWith.srgEigenvalues_compl (h : G.IsSRGWith n k ℓ μ) (htop : G �
         -1 - srgEigenvalueR k ℓ μ := by
   classical
   obtain ⟨v, _, _⟩ := ne_bot_iff_exists_adj.1 hbot
-  have hk : k + 1 ≤ n := h.card ▸ h.regular v ▸ G.degree_lt_card_verts v
+  have hk : k + 1 ≤ n := h.succ_le_card v
   have hℓ : 2 * k - ℓ ≤ n := h.two_mul_sub_le_of_ne_bot hbot
   have hμ : 2 * k - μ + 2 ≤ n := h.two_mul_sub_add_two_le_of_ne_top htop
   have hk2 : k ≤ 2 * k := by omega

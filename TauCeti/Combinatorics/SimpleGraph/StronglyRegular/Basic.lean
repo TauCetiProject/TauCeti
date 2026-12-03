@@ -37,8 +37,11 @@ the parameter bounds exclude them by hypothesis.
   characteristic zero.
 * `SimpleGraph.IsSRGWith.le_of_ne_top`, `SimpleGraph.IsSRGWith.lt_of_ne_bot`: `μ ≤ k` when `G` is
   not complete, and `ℓ < k` when `G` has an edge.
-* `SimpleGraph.IsSRGWith.two_mul_sub_add_two_le_of_ne_top`: the complement's adjacent
-  common-neighbour parameter does not truncate when the graph is not complete.
+* `SimpleGraph.IsSRGWith.two_mul_sub_add_two_le_of_ne_top` and
+  `SimpleGraph.IsSRGWith.two_mul_sub_le_of_ne_bot`: the complement's adjacent and nonadjacent
+  common-neighbour parameters do not truncate when the graph is not complete and when it has an
+  edge, respectively.
+* `SimpleGraph.IsSRGWith.succ_le_card`: `k + 1 ≤ n` when the graph has a vertex.
 * `SimpleGraph.IsSRGWith.ne_bot`: a strongly regular graph with `0 < μ` that is not complete has
   an edge.
 * `SimpleGraph.IsSRGWith.param_eq_cast`: the parameter relation `k (k - ℓ - 1) = (n - k - 1) μ`
@@ -176,6 +179,11 @@ theorem IsSRGWith.ne_bot (h : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (htop : G �
     exact hμ
   exact ne_bot_iff_exists_adj.2 ⟨v, u, ((G.mem_commonNeighbors).1 hu).1⟩
 
+/-- A strongly regular graph with a vertex has at least `k + 1` vertices. -/
+theorem IsSRGWith.succ_le_card (h : G.IsSRGWith n k ℓ μ) (v : V) : k + 1 ≤ n := by
+  rw [← h.card, ← h.regular v]
+  exact G.degree_lt_card_verts v
+
 /-- **The parameter relation in a commutative ring.** For a strongly regular graph with at least
 one vertex, `k (k - ℓ - 1) = (n - k - 1) μ` with subtraction in any commutative ring, in
 particular in `ℤ` and `ℝ`. Mathlib's `SimpleGraph.IsSRGWith.param_eq` is the same relation with
@@ -183,7 +191,7 @@ truncated subtraction in `ℕ`. -/
 theorem IsSRGWith.param_eq_cast {R : Type*} [CommRing R] (h : G.IsSRGWith n k ℓ μ)
     (hn : 0 < n) : (k : R) * ((k : R) - ℓ - 1) = ((n : R) - k - 1) * μ := by
   obtain ⟨v⟩ : Nonempty V := by rw [← Fintype.card_pos_iff, h.card]; exact hn
-  have hkn : k + 1 ≤ n := h.card ▸ h.regular v ▸ G.degree_lt_card_verts v
+  have hkn : k + 1 ≤ n := h.succ_le_card v
   have hR : ((n : R) - k - 1) * μ = (((n - k - 1) * μ : ℕ) : R) := by
     push_cast [Nat.sub_sub, Nat.cast_sub hkn]
     ring
