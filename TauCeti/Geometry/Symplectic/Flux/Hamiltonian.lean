@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Flux.Endpoint
+public import TauCeti.Geometry.Manifold.DifferentialForm.CylinderTimeForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Flow.TimeDependent
-import TauCeti.Geometry.Manifold.DifferentialForm.Squared
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -72,10 +71,14 @@ component of `M`, which changes neither the diffeotopy nor its flux.
 ## Implementation notes
 
 The flux integrand of a diffeotopy with Hamiltonian `F` is the contraction of `-d(F dt)` with
-`∂ₜ` on spatial vectors, where `t` is the time coordinate of the cylinder. The one-form `F dt`
-vanishes on both ends of the cylinder, so the cochain-homotopy identity of the homotopy operator
-(`TauCeti.homotopyOperator_mextDeriv_of_mpullback_eq_zero`) identifies the flux form with
-`d (∫₀¹ F dt)`.
+`∂ₜ` on spatial vectors, where `t` is the time coordinate of the cylinder. The one-form
+`F dt` (`TauCeti.smulTimeForm`) vanishes on both ends of the cylinder, so the cochain-homotopy
+identity of the homotopy operator (`TauCeti.homotopyOperator_mextDeriv_of_mpullback_eq_zero`)
+identifies the flux form with `d (∫₀¹ F dt)`. The same argument applies to the diffeotopy
+`s ↦ φ_{s t}` rescaled to time `t`, with `F dt` pulled back along `(x, s) ↦ (x, s t)`
+(`TauCeti.Diffeotopy.HasHamiltonian.homotopyOperator_mpullback_cylinderMap_comp_eq`); the flux
+form is its case `t = 1`, and the other times give the exact primitives of
+`TauCeti.Geometry.Symplectic.Flux.Hamiltonian.Exact`.
 
 ## Main definitions
 
@@ -86,6 +89,9 @@ vanishes on both ends of the cylinder, so the cochain-homotopy identity of the h
 
 ## Main results
 
+* `TauCeti.Diffeotopy.HasHamiltonian.homotopyOperator_mpullback_cylinderMap_comp_eq`: the homotopy
+  operator of the pullback of `σ` along `(x, s) ↦ φ_{s t} x` is `d` of the homotopy operator of
+  the pullback of `F dt` along `(x, s) ↦ (x, s t)`.
 * `TauCeti.Diffeotopy.HasHamiltonian.exists_fluxForm_eq_mextDerivₗ`: the flux form of a
   diffeotopy with Hamiltonian `F` is `d g` for a smooth function `g` vanishing wherever
   `F (x, ·) = 0`.
@@ -187,63 +193,110 @@ theorem HasHamiltonian.mpullback_cylinderMap_apply (h : Φ.HasHamiltonian σ F)
 
 /-! ### The flux form of a Hamiltonian diffeotopy -/
 
-/-- The time coordinate `(x, t) ↦ t` of the cylinder, as a real function. -/
-private def timeCoord : M × unitInterval → ℝ := fun p ↦ (p.2 : ℝ)
+/-- On the unit time vector and a spatial vector at `(x, s)`, the pullback of `σ` along
+`(x, s) ↦ φ_{s t} x` is minus the pullback of `d (F dt)` along `(x, s) ↦ (x, s t)`: both are
+`t` times `d(F_{s t})_x`, up to sign, by the defining identity of the Hamiltonian `F`. -/
+private theorem mpullback_cylinderMap_comp_apply_eq_neg (h : Φ.HasHamiltonian σ F)
+    (t : unitInterval) (p : M × unitInterval) (v : E) :
+    mpullback (J.prod (𝓡∂ 1)) J (Φ.cylinderMap ∘ Prod.map id fun s : unitInterval ↦ s * t) σ.val p
+        ![(((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2)) : TangentSpace (J.prod (𝓡∂ 1)) p),
+          ((v, (0 : EuclideanSpace ℝ (Fin 1))) : TangentSpace (J.prod (𝓡∂ 1)) p)] =
+      -mpullback (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) (Prod.map id fun s : unitInterval ↦ s * t)
+        (mextDeriv (smulTimeForm J F)) p
+          ![(((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2)) : TangentSpace (J.prod (𝓡∂ 1)) p),
+            ((v, (0 : EuclideanSpace ℝ (Fin 1))) : TangentSpace (J.prod (𝓡∂ 1)) p)] := by
+  have hmul : MDifferentiable (𝓡∂ 1) (𝓡∂ 1) fun s : unitInterval ↦ s * t :=
+    (contMDiff_mul_right (n := 1)).mdifferentiable one_ne_zero
+  have hc : MDifferentiable (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1))
+      (Prod.map (id : M → M) fun s : unitInterval ↦ s * t) :=
+    fun p ↦ mdifferentiableAt_id.prodMap (hmul p.2)
+  -- The rescaling sends `∂ₜ` to `t ∂ₜ` and fixes spatial vectors.
+  have hD : mfderiv (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) (Prod.map id fun s : unitInterval ↦ s * t) p =
+      (ContinuousLinearMap.id ℝ E).prodMap
+        (mfderiv (𝓡∂ 1) (𝓡∂ 1) (fun s : unitInterval ↦ s * t) p.2) := by
+    rw [mfderiv_prodMap mdifferentiableAt_id (hmul p.2), mfderiv_id]
+    -- `TangentSpace J p.1` is `E` by definition, so the identity of the tangent space is
+    -- `ContinuousLinearMap.id ℝ E`.
+    rfl
+  have hd₀ : mfderiv (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) (Prod.map id fun s : unitInterval ↦ s * t) p
+      (((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2)) : TangentSpace (J.prod (𝓡∂ 1)) p) =
+        (t : ℝ) • (((0 : E), (1 : TangentSpace (𝓡∂ 1) (p.2 * t))) :
+          TangentSpace (J.prod (𝓡∂ 1)) (p.1, p.2 * t)) := by
+    rw [hD]
+    exact Prod.ext (smul_zero _).symm (unitInterval.mfderiv_mul_const_one p.2 t)
+  have hd₁ : mfderiv (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) (Prod.map id fun s : unitInterval ↦ s * t) p
+      ((v, (0 : EuclideanSpace ℝ (Fin 1))) : TangentSpace (J.prod (𝓡∂ 1)) p) =
+        ((v, (0 : EuclideanSpace ℝ (Fin 1))) : TangentSpace (J.prod (𝓡∂ 1)) (p.1, p.2 * t)) := by
+    rw [hD]
+    exact Prod.ext rfl (map_zero (mfderiv (𝓡∂ 1) (𝓡∂ 1) (fun s : unitInterval ↦ s * t) p.2))
+  rw [mpullback_comp hc (Φ.contMDiff_cylinderMap.mdifferentiable (by simp))]
+  refine (mpullback_apply_pair _ _ _ _ _).trans ?_
+  refine Eq.trans ?_ (congrArg Neg.neg (mpullback_apply_pair _ _ _ _ _).symm)
+  rw [hd₀, hd₁]
+  -- `![a • x, y]` is `Fin.cons (a • x) ![y]` by definition of `Matrix.vecCons`.
+  refine (ContinuousAlternatingMap.cons_smul _ _ _ _).trans
+    (Eq.trans ?_ (congrArg Neg.neg (ContinuousAlternatingMap.cons_smul _ _ _ _).symm))
+  have hA := h.mpullback_cylinderMap_apply (p.1, p.2 * t) v
+  have hB := mextDeriv_smulTimeForm_apply h.contMDiff (p.1, p.2 * t)
+    (((0 : E), (1 : TangentSpace (𝓡∂ 1) (p.2 * t))) : TangentSpace (J.prod (𝓡∂ 1)) (p.1, p.2 * t))
+    ((v, (0 : EuclideanSpace ℝ (Fin 1))) : TangentSpace (J.prod (𝓡∂ 1)) (p.1, p.2 * t))
+  have hu : mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) (p.2 * t)
+      (1 : TangentSpace (𝓡∂ 1) (p.2 * t)) = 1 := mfderiv_subtypeVal_Icc_one _
+  have hw : mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) (p.2 * t)
+      (0 : EuclideanSpace ℝ (Fin 1)) = 0 := map_zero _
+  -- `hA` and `hB` are stated at `(p.1, p.2 * t)`, which is `Prod.map id (· * t) p` by definition
+  -- of `Prod.map`; the tangent vectors depend on the point, so the two are matched by `refine`.
+  refine (congrArg (fun a ↦ (t : ℝ) * a) hA).trans
+    (Eq.trans ?_ (congrArg (fun b ↦ -((t : ℝ) * b)) hB.symm))
+  rw [hu, hw]
+  ring
 
-omit [IsManifold J ∞ M] in
-private theorem contMDiff_timeCoord :
-    ContMDiff (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ (timeCoord : M × unitInterval → ℝ) :=
-  contMDiff_subtypeVal_Icc.comp contMDiff_snd
-
-omit [IsManifold J ∞ M] in
-/-- The derivative of the time coordinate only sees the time component of a tangent vector. -/
-private theorem mvfderiv_timeCoord (p : M × unitInterval)
-    (v : TangentSpace (J.prod (𝓡∂ 1)) p) :
-    mvfderiv (J.prod (𝓡∂ 1)) (timeCoord : M × unitInterval → ℝ) p v =
-      mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) p.2 v.2 :=
-  mvfderiv_comp_snd_apply Subtype.val p v
-
-variable (J) in
-/-- The one-form `F dt` on the cylinder, where `t` is the time coordinate. -/
-private def smulTimeForm (F : M × unitInterval → ℝ) :
-    RoughForm (J.prod (𝓡∂ 1)) (M × unitInterval) ℝ 1 :=
-  fun p ↦ F p • mextDeriv (RoughForm.ofFunction (J.prod (𝓡∂ 1)) timeCoord) p
-
-private theorem isSmoothForm_mextDeriv_timeCoord :
-    IsSmoothForm (J.prod (𝓡∂ 1)) ∞
-      (mextDeriv (RoughForm.ofFunction (J.prod (𝓡∂ 1)) (timeCoord : M × unitInterval → ℝ))) :=
-  isSmoothForm_mextDeriv (isSmoothForm_ofFunction_iff.2 contMDiff_timeCoord) (by simp)
-
-private theorem isSmoothForm_smulTimeForm (hF : ContMDiff (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ F) :
-    IsSmoothForm (J.prod (𝓡∂ 1)) ∞ (smulTimeForm J F) :=
-  (isSmoothForm_mextDeriv_timeCoord (J := J) (M := M)).fun_smul hF
-
-omit [IsManifold J ∞ M] in
-/-- The one-form `F dt` restricts to zero on every time slice `M × {c}` of the cylinder. -/
-private theorem mpullback_smulTimeForm_eq_zero (F : M × unitInterval → ℝ) (c : unitInterval) :
-    mpullback J (J.prod (𝓡∂ 1)) (fun x ↦ (x, c)) (smulTimeForm J F) = 0 := by
+/-- **The homotopy operator of a rescaled Hamiltonian diffeotopy.** For a Hamiltonian `F` of
+`φ_t` and a time `t`, the homotopy operator of the pullback of `σ` along `(x, s) ↦ φ_{s t} x` is
+the differential of the homotopy operator of the pullback of `F dt` along `(x, s) ↦ (x, s t)`.
+At `t = 1` this identifies the flux form of `φ_t` with `d (∫₀¹ F dt)`. -/
+theorem HasHamiltonian.homotopyOperator_mpullback_cylinderMap_comp_eq
+    (h : Φ.HasHamiltonian σ F) (t : unitInterval) :
+    homotopyOperator (mpullback (J.prod (𝓡∂ 1)) J
+        (Φ.cylinderMap ∘ Prod.map id fun s : unitInterval ↦ s * t) σ.val) =
+      mextDeriv (homotopyOperator (mpullback (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1))
+        (Prod.map id fun s : unitInterval ↦ s * t) (smulTimeForm J F))) := by
+  have : IsManifold J ((⊤ : ℕ∞) + 1 : WithTop ℕ∞) M := IsManifold.of_le (n := ∞) (by simp)
+  -- The time rescaling `(x, s) ↦ (x, s t)` is smooth.
+  have hc : ContMDiff (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) ∞
+      (Prod.map (id : M → M) fun s : unitInterval ↦ s * t) :=
+    contMDiff_id.prodMap contMDiff_mul_right
+  have hα := isSmoothForm_smulTimeForm (J := J) h.contMDiff
+  set β := mpullback (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) (Prod.map id fun s : unitInterval ↦ s * t)
+    (smulTimeForm J F) with hβ_def
+  have hβ : IsSmoothForm (J.prod (𝓡∂ 1)) ∞ β := hα.mpullback (hc.of_le (by simp))
+  -- The pullback `β` of `F dt` vanishes on both ends of the cylinder, which go to time slices.
+  have hend (c : unitInterval) : mpullback J (J.prod (𝓡∂ 1)) (fun x ↦ (x, c)) β = 0 := by
+    rw [hβ_def, ← mpullback_comp (f := fun x : M ↦ (x, c))
+      (mdifferentiable_id.prodMk mdifferentiable_const) (hc.mdifferentiable (by simp))]
+    exact mpullback_smulTimeForm_eq_zero F (c * t)
+  have key := homotopyOperator_mextDeriv_of_mpullback_eq_zero (hβ.of_le (by simp)) (hend 0)
+    (hend 1)
+  rw [hβ_def, ← mpullback_mextDeriv (hc.of_le (by simp))
+    ((isSmoothBundleForm_def 1 _).mpr (hα.of_le (by simp)).contMDiff), ← hβ_def] at key
+  rw [← neg_neg (mextDeriv (homotopyOperator β)), ← key, ← neg_one_smul ℝ (homotopyOperator _),
+    ← homotopyOperator_smul]
+  -- The integrands agree, by `TauCeti.Diffeotopy.mpullback_cylinderMap_comp_apply_eq_neg`.
   funext x
-  ext v
-  rw [mpullback_apply, smulTimeForm, _root_.smul_apply, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_timeCoord, mfderiv_prod_left]
-  exact (congrArg (F (x, c) • ·) (map_zero (mvfderiv (𝓡∂ 1)
-    (Subtype.val : unitInterval → ℝ) c))).trans (mul_zero (F (x, c)))
-
-/-- The exterior derivative of `F dt` is `dF ∧ dt`. -/
-private theorem mextDeriv_smulTimeForm_apply (hF : ContMDiff (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ F)
-    (p : M × unitInterval) (u w : TangentSpace (J.prod (𝓡∂ 1)) p) :
-    mextDeriv (smulTimeForm J F) p ![u, w] =
-      mvfderiv (J.prod (𝓡∂ 1)) F p u *
-          mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) p.2 w.2 -
-        mvfderiv (J.prod (𝓡∂ 1)) F p w *
-          mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) p.2 u.2 := by
-  unfold smulTimeForm
-  rw [mextDeriv_fun_smul_apply (hF.mdifferentiableAt (by simp))
-    (isSmoothForm_mextDeriv_timeCoord.contMDiff.mdifferentiableAt (by simp)),
-    mextDeriv_mextDeriv_ofFunction (contMDiff_timeCoord.of_le (by simp))]
-  simp only [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-    Matrix.cons_val_zero, mvfderiv_timeCoord, Pi.zero_apply, FunLike.coe_zero,
-    mul_zero, add_zero]
+  rw [homotopyOperator_apply, homotopyOperator_apply]
+  refine intervalIntegral.integral_congr (E := E [⋀^Fin 1]→L[ℝ] ℝ) fun t' _ ↦
+    ContinuousAlternatingMap.ext fun v ↦ ?_
+  set p : M × unitInterval := (x, projIcc 0 1 zero_le_one t')
+  set u : TangentSpace (J.prod (𝓡∂ 1)) p := ((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2))
+  set w : TangentSpace (J.prod (𝓡∂ 1)) p := (v 0, (0 : EuclideanSpace ℝ (Fin 1)))
+  have hv : (Matrix.vecCons u (ContinuousLinearMap.inl ℝ E (EuclideanSpace ℝ (Fin 1)) ∘ v) :
+      Fin 2 → TangentSpace (J.prod (𝓡∂ 1)) p) = ![u, w] :=
+    -- Each entry unfolds `Matrix.vecCons` and `ContinuousLinearMap.inl`.
+    funext fun i ↦ by fin_cases i <;> rfl
+  simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, Pi.smul_apply, neg_one_smul]
+  -- Both sides evaluate the forms on `vecCons ∂ₜ (inl ∘ v)`; currying unfolds definitionally.
+  exact (congrArg _ hv).trans ((mpullback_cylinderMap_comp_apply_eq_neg h t p (v 0)).trans
+    (congrArg Neg.neg (congrArg _ hv.symm)))
 
 /-- **The flux form of a Hamiltonian diffeotopy.** If `φ_t` has a Hamiltonian `F` for `σ`, read
 along the motion, then the flux form of `φ_t` is `d g` for some smooth function `g` vanishing
@@ -253,44 +306,21 @@ theorem HasHamiltonian.exists_fluxForm_eq_mextDerivₗ (h : Φ.HasHamiltonian σ
     ∃ g : SmoothForm J M ℝ 0, (∀ x, (∀ t, F (x, t) = 0) → g.val x = 0) ∧
       Φ.fluxForm σ = mextDerivₗ J 0 g := by
   have : IsManifold J ((⊤ : ℕ∞) + 1 : WithTop ℕ∞) M := IsManifold.of_le (n := ∞) (by simp)
-  have hβ := isSmoothForm_smulTimeForm h.1
-  -- `h (d (F dt)) = -d (h (F dt))`, because `F dt` vanishes on both ends of the cylinder.
-  have key := homotopyOperator_mextDeriv_of_mpullback_eq_zero (hβ.of_le (by simp))
-    (mpullback_smulTimeForm_eq_zero F 0) (mpullback_smulTimeForm_eq_zero F 1)
+  have hβ := isSmoothForm_smulTimeForm (J := J) h.1
   refine ⟨⟨homotopyOperator (smulTimeForm J F),
-    (IsSmoothForm.homotopyOperator hβ).mem_smoothBundleForms⟩, fun x hx ↦ ?_,
-    (Subtype.ext ?_).symm⟩
+    (IsSmoothForm.homotopyOperator hβ).mem_smoothBundleForms⟩, fun x hx ↦ ?_, Subtype.ext ?_⟩
   · -- Over such a point the one-form `F dt` vanishes at every time.
     refine homotopyOperator_apply_eq_zero fun t v ↦ ?_
-    rw [smulTimeForm, hx t, zero_smul, FunLike.coe_zero, Pi.zero_apply]
-  rw [mextDerivₗ_apply, coe_fluxForm, ← neg_eq_iff_eq_neg.mpr key,
-    ← neg_one_smul ℝ (homotopyOperator (mextDeriv (smulTimeForm J F))), ← homotopyOperator_smul]
-  -- The integrands of the two homotopy operators agree: both are `dF` on spatial vectors.
-  funext x
-  rw [homotopyOperator_apply, homotopyOperator_apply]
-  refine intervalIntegral.integral_congr (E := E [⋀^Fin 1]→L[ℝ] ℝ) fun t _ ↦
-    ContinuousAlternatingMap.ext fun v ↦ ?_
-  set p : M × unitInterval := (x, projIcc 0 1 zero_le_one t)
-  set u : TangentSpace (J.prod (𝓡∂ 1)) p := ((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2))
-  set w : TangentSpace (J.prod (𝓡∂ 1)) p := (v 0, (0 : EuclideanSpace ℝ (Fin 1)))
-  have hv : (Matrix.vecCons u (ContinuousLinearMap.inl ℝ E (EuclideanSpace ℝ (Fin 1)) ∘ v) :
-      Fin 2 → TangentSpace (J.prod (𝓡∂ 1)) p) = ![u, w] :=
-    -- Each entry unfolds `Matrix.vecCons` and `ContinuousLinearMap.inl`; the simp lemmas for these
-    -- leave goals whose sides differ only by unfolding `TangentSpace` of the product.
-    funext fun i ↦ by fin_cases i <;> rfl
-  have hu : mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) p.2 u.2 = 1 :=
-    mfderiv_subtypeVal_Icc_one p.2
-  have h1 : mextDeriv (smulTimeForm J F) p ![u, w] = -mvfderiv (J.prod (𝓡∂ 1)) F p w := by
-    have hw : mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) p.2 w.2 = 0 := map_zero _
-    rw [mextDeriv_smulTimeForm_apply h.1, hu, hw, mul_zero, zero_sub, mul_one]
-  have h2 : (SmoothForm.mpullback Φ.cylinderMap Φ.contMDiff_cylinderMap σ).val p ![u, w] =
-      mvfderiv (J.prod (𝓡∂ 1)) F p w := by
-    rw [SmoothForm.coe_mpullback]
-    exact h.2 p (v 0)
-  simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, Pi.smul_apply, neg_one_smul]
-  -- Both sides evaluate the forms on `vecCons ∂ₜ (inl ∘ v)`; currying unfolds definitionally.
-  exact (congrArg Neg.neg ((congrArg (mextDeriv (smulTimeForm J F) p) hv).trans h1)).trans
-    ((neg_neg _).trans (h2.symm.trans (congrArg _ hv.symm)))
+    rw [smulTimeForm_apply, hx t, zero_mul]
+  -- This is the time `1` case of `homotopyOperator_mpullback_cylinderMap_comp_eq`, where the
+  -- rescaling `(x, s) ↦ (x, s * 1)` is the identity.
+  have key := h.homotopyOperator_mpullback_cylinderMap_comp_eq 1
+  have hid : (Prod.map id fun s : unitInterval ↦ s * 1) = (id : M × unitInterval → _) := by
+    simp only [mul_one]
+    exact Prod.map_id
+  rw [hid, Function.comp_id, mpullback_id] at key
+  rw [mextDerivₗ_apply, coe_fluxForm, SmoothForm.coe_mpullback]
+  exact key
 
 /-- **The flux form of a Hamiltonian diffeotopy is exact.** If `φ_t` has a Hamiltonian `F` for
 `σ`, read along the motion, then the flux form of `φ_t` is exact. Neither closedness nor

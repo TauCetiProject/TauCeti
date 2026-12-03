@@ -57,10 +57,9 @@ namespace TauCeti
 
 open Wkp
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-  [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] [Nontrivial F] {p : ℝ≥0∞}
-  [Fact (1 ≤ p)]
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup F]
+  [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] [Nontrivial F]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **Uniqueness for the Dirichlet problem with coefficients of vanishing mean oscillation.** Let
 `Ω` be a bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space `F` of

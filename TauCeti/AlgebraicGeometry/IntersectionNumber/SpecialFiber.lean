@@ -45,8 +45,8 @@ that is a proper curve with finite-dimensional `H⁰` and `H¹` has nonpositive 
 `(Cⱼ · Cⱼ) ≤ 0`. These are the
 relations `Σᵢ aⱼᵢ mᵢ = 0` and the sign conditions satisfied by the intersection matrix
 `aⱼᵢ = (Cᵢ · Cⱼ)` of the special fibre: the hypotheses from which
-`Matrix.dotProduct_mulVec_nonpos_of_mulVec_eq_zero` deduces that the intersection form is negative
-semidefinite, once the matrix is known to be symmetric.
+`Matrix.dotProduct_map_intCast_mulVec_nonpos_of_mulVec_eq_zero` deduces that the intersection form
+is negative semidefinite, once the matrix is known to be symmetric.
 
 ## Main results
 

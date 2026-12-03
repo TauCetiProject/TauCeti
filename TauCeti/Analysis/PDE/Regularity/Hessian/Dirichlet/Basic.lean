@@ -273,6 +273,7 @@ private theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_con
       hA hc le_rfl (fun z hz => by simp [hfr hz]) hx
   exact eq_zero_of_value_ae_eq_of_le_zero_of_neg_le_zero huū hle hge
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **Uniqueness for the Dirichlet problem with strong solutions in `W^{2,n}_loc`.** Let `Ω` be a
 bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space `F` of
 dimension `n`, modelled on `E` (`Set.IsLipschitzDomain`), let `n < 2p` and `p < ∞`, and let
@@ -325,6 +326,7 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero (hp_top : p �
     (e.toLinearEquiv.finrank_eq ▸ Module.finrank_pos) hpn hb hA hc hcont huū hfr heq
     fun _ hK _ => ⟨Omega, hK, le_rfl, u, .rfl⟩
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **Uniqueness for the Dirichlet problem with strong solutions on a Euclidean Lipschitz domain.**
 Let `Ω` be a bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space
 `F` of dimension `n`, modelled on `E` (`Set.IsLipschitzDomain`), and let `n ≤ p < ∞`. Let `A(x)` be
@@ -599,13 +601,14 @@ theorem exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul_of_continuous
 `T u = f` in `Lᵖ(Ω)`. -/
 theorem eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+    {μ : Measure F} [μ.IsAddHaarMeasure]
     {Omega : Opens F} {A : F → F →L[ℝ] F} {b : F → F} {c : F → ℝ}
-    {T : Wkp (volume : Measure F) Omega p 2 →L[ℝ] Lp ℝ p ((volume : Measure F).restrict Omega)}
-    (hT : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set F),
+    {T : Wkp μ Omega p 2 →L[ℝ] Lp ℝ p (μ.restrict Omega)}
+    (hT : ∀ u, ∀ᵐ x ∂μ.restrict (Omega : Set F),
       T u x = traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
         ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x)
-    (u : Wkp (volume : Measure F) Omega p 2) (f : Lp ℝ p ((volume : Measure F).restrict Omega)) :
-    T u = f ↔ ∀ᵐ x ∂volume.restrict (Omega : Set F),
+    (u : Wkp μ Omega p 2) (f : Lp ℝ p (μ.restrict Omega)) :
+    T u = f ↔ ∀ᵐ x ∂μ.restrict (Omega : Set F),
       traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
         ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x = f x := by
   refine ⟨fun h => ?_, fun h => Lp.ext ?_⟩
