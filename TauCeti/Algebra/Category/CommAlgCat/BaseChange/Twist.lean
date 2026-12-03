@@ -29,6 +29,8 @@ transformation `CommAlgCat.extendScalarsTwist` between the underlying ring funct
 * `CommAlgCat.extendScalarsTwist_app_tmul`: action of `extendScalarsTwist` on pure tensors.
 * `CommAlgCat.extendScalarsTwist_id`, `CommAlgCat.extendScalarsTwist_comp`: identity and
   composition laws.
+* `CommAlgCat.extendScalarsTwistIso_hom_app_tmul`, `CommAlgCat.extendScalarsTwistIso_inv_app_tmul`:
+  action of the forward and inverse directions of `extendScalarsTwistIso` on pure tensors.
 
 ## Provenance
 
@@ -165,5 +167,34 @@ noncomputable def extendScalarsTwistIso {τ : R ≃+* R'} (σ : S ≃+* S')
     convert extendScalarsTwist_id (S := S') Θ' using 1
     ext r
     simp
+
+/-- The forward direction of `extendScalarsTwistIso` sends `a ⊗ₜ x` to `σ a ⊗ₜ e.hom.app c x`. -/
+@[simp]
+theorem extendScalarsTwistIso_hom_app_tmul {τ : R ≃+* R'} (σ : S ≃+* S')
+    (hσ : σ.toRingHom.comp (algebraMap R S) = (algebraMap R' S').comp τ.toRingHom)
+    (e : Θ ⋙ forget₂ (CommAlgCat.{w} R) CommRingCat.{w} ≅
+      Θ' ⋙ forget₂ (CommAlgCat.{w} R') CommRingCat.{w})
+    (he : ∀ c, ((e.hom.app c).hom : Θ.obj c →+* Θ'.obj c).comp (algebraMap R (Θ.obj c)) =
+      (algebraMap R' (Θ'.obj c)).comp τ.toRingHom)
+    (c : C) (a : S) (x : Θ.obj c) :
+    dsimp% only [Functor.comp_obj, forget₂_commRingCat_obj]
+      ((extendScalarsTwistIso σ hσ e he).hom.app c).hom (a ⊗ₜ[R] x) =
+      TensorProduct.tmul (N := Θ'.obj c) R' (σ a) ((e.hom.app c).hom x) :=
+  extendScalarsTwist_app_tmul σ.toRingHom hσ e.hom he c a x
+
+/-- The inverse direction of `extendScalarsTwistIso` sends `a ⊗ₜ x` to
+`σ.symm a ⊗ₜ e.inv.app c x`. -/
+@[simp]
+theorem extendScalarsTwistIso_inv_app_tmul {τ : R ≃+* R'} (σ : S ≃+* S')
+    (hσ : σ.toRingHom.comp (algebraMap R S) = (algebraMap R' S').comp τ.toRingHom)
+    (e : Θ ⋙ forget₂ (CommAlgCat.{w} R) CommRingCat.{w} ≅
+      Θ' ⋙ forget₂ (CommAlgCat.{w} R') CommRingCat.{w})
+    (he : ∀ c, ((e.hom.app c).hom : Θ.obj c →+* Θ'.obj c).comp (algebraMap R (Θ.obj c)) =
+      (algebraMap R' (Θ'.obj c)).comp τ.toRingHom)
+    (c : C) (a : S') (x : Θ'.obj c) :
+    dsimp% only [Functor.comp_obj, forget₂_commRingCat_obj]
+      ((extendScalarsTwistIso σ hσ e he).inv.app c).hom (a ⊗ₜ[R'] x) =
+      TensorProduct.tmul (N := Θ.obj c) R (σ.symm a) ((e.inv.app c).hom x) :=
+  extendScalarsTwist_app_tmul σ.symm.toRingHom _ e.inv _ c a x
 
 end CommAlgCat
