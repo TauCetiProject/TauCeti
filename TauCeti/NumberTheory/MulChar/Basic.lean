@@ -48,7 +48,10 @@ primitive `n`-th root of unity `μ` to `μ ^ t`, then `σ ∘ χ = χ ^ t` (`Mul
 The order of a character divides the exponent of `Mˣ` (`MulChar.orderOf_dvd_exponent`), with
 equality for a character that is injective on units
 (`MulChar.orderOf_eq_exponent_of_injective_toUnitHom`). In general, the order of a character is
-the exponent of its image on units (`MulChar.orderOf_eq_exponent_range_toUnitHom`).
+the exponent of its image on units (`MulChar.orderOf_eq_exponent_range_toUnitHom`). On a
+commutative group with zero, a character into a nontrivial commutative monoid with zero is
+injective if and only if its restriction `toUnitHom` to units is injective
+(`MulChar.injective_iff_injective_toUnitHom`).
 
 A quadratic character takes the value `1` or `-1` at every unit
 (`MulChar.IsQuadratic.apply_eq_one_or_eq_neg_one`), so it is trivial when `2 = 0` in the
@@ -207,6 +210,30 @@ theorem orderOf_eq_exponent_range_toUnitHom {M R : Type*} [CommMonoid M] [CommMo
     refine Subtype.ext (Units.ext ?_)
     rw [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val, coe_toUnitHom, ← pow_apply_coe,
       pow_orderOf_eq_one, one_apply_coe, OneMemClass.coe_one, Units.val_one]
+
+/-- On a commutative group with zero, a multiplicative character into a nontrivial commutative
+monoid with zero is injective if and only if its restriction `toUnitHom` to units is injective. -/
+theorem injective_iff_injective_toUnitHom {K R : Type*} [CommGroupWithZero K]
+    [CommMonoidWithZero R] [Nontrivial R] {χ : MulChar K R} :
+    Function.Injective χ ↔ Function.Injective χ.toUnitHom := by
+  refine ⟨fun h u v huv ↦ Units.ext <| h <| by simpa using congrArg Units.val huv,
+    fun h x y hxy ↦ ?_⟩
+  by_cases hx : x = 0
+  · subst hx
+    by_contra hy
+    have h0 : χ 0 = 0 := χ.map_nonunit not_isUnit_zero
+    have hu : IsUnit (χ y) := (χ.toUnitHom (Units.mk0 y (Ne.symm hy))).isUnit
+    rw [← hxy, h0] at hu
+    exact not_isUnit_zero hu
+  · by_cases hy : y = 0
+    · subst hy
+      have h0 : χ 0 = 0 := χ.map_nonunit not_isUnit_zero
+      have hu : IsUnit (χ x) := (χ.toUnitHom (Units.mk0 x hx)).isUnit
+      rw [hxy, h0] at hu
+      exact (not_isUnit_zero hu).elim
+    · have huv : χ.toUnitHom (Units.mk0 x hx) = χ.toUnitHom (Units.mk0 y hy) :=
+        Units.ext (by simpa using hxy)
+      exact congrArg Units.val (h huv)
 
 /-- A quadratic character takes the value `1` or `-1` at a unit. -/
 theorem IsQuadratic.apply_eq_one_or_eq_neg_one {M R : Type*} [CommMonoid M] [CommRing R]
