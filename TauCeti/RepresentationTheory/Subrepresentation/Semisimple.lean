@@ -181,17 +181,7 @@ theorem MonoidHom.isSemisimpleRepresentation_comp_iff_of_range_subset {H K : Typ
     (hf : Set.range ρ ⊆ Set.range (ρ.comp f)) :
     Representation.IsSemisimpleRepresentation (ρ.comp f) ↔
       Representation.IsSemisimpleRepresentation ρ :=
-  OrderIso.complementedLattice_iff
-    { toFun S :=
-        { toSubmodule := S.toSubmodule
-          apply_mem_toSubmodule := fun y v hv ↦ by
-            obtain ⟨x, hx⟩ := hf ⟨y, rfl⟩
-            rw [← hx]
-            exact S.apply_mem_toSubmodule x hv }
-      invFun S := S.res f
-      left_inv S := by ext; rfl
-      right_inv S := by ext; rfl
-      map_rel_iff' := by rfl }
+  OrderIso.complementedLattice_iff (f.resSubrepresentationOrderIso ρ hf)
 
 /-- **Restriction along a surjective homomorphism preserves and reflects semisimplicity.** For
 surjective `f`, the representation `ρ.comp f` is semisimple if and only if `ρ` is. -/
@@ -200,8 +190,7 @@ theorem MonoidHom.isSemisimpleRepresentation_comp_surjective_iff {H K : Type*} [
     [Monoid K] (f : H →* K) (hf : Function.Surjective f) (ρ : Representation k K W) :
     Representation.IsSemisimpleRepresentation (ρ.comp f) ↔
       Representation.IsSemisimpleRepresentation ρ :=
-  f.isSemisimpleRepresentation_comp_iff_of_range_subset ρ fun _ ⟨y, hy⟩ ↦
-    (hf y).imp fun x hx ↦ by rw [MonoidHom.comp_apply, hx, hy]
+  f.isSemisimpleRepresentation_comp_iff_of_range_subset ρ (hf.range_comp ρ).ge
 
 /-- **Semisimplicity from a spanning family.** A representation spanned by a family of
 subrepresentations, each of which carries a semisimple representation, is semisimple. -/

@@ -22,11 +22,13 @@ import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.Index.CommutePow
 import TauCeti.GroupTheory.PGroup.Coset
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 import TauCeti.RepresentationTheory.BrauerNesbitt
 import TauCeti.RepresentationTheory.Induction.Mackey.Supplement
 import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.Semisimple.Induction
 import TauCeti.RepresentationTheory.Unipotent.Semisimple
 
@@ -440,79 +442,19 @@ private theorem semisimplification_apply_eq_one_of_mem_ker {H : Subgroup G} [H.F
     {σ : Representation k H W} (e : ρ.Equiv (ind H.subtype σ).semisimplification) (h : H)
     (hh : (h : G) ∈ ρ.ker) : σ.semisimplification h = 1 := by
   let N := ρ.ker.subgroupOf H
-  have hunip (n : N) : IsNilpotent (σ (N.subtype n) - 1) := by
-    obtain ⟨m, hm⟩ := isNilpotent_ind_apply_sub_one_of_mem_ker e (g := H.subtype (N.subtype n))
-      n.property
-    refine ⟨m, LinearMap.ext fun w ↦ IndV.mk_one_injective H.subtype_injective σ ?_⟩
-    have hcomm : IndV.mk H.subtype σ 1 ∘ₗ (σ (N.subtype n) - 1) =
-        (ind H.subtype σ (H.subtype (N.subtype n)) - 1) ∘ₗ IndV.mk H.subtype σ 1 :=
-      LinearMap.ext fun w ↦ by
-        rw [LinearMap.comp_apply (IndV.mk H.subtype σ 1),
-          LinearMap.comp_apply (ind H.subtype σ (H.subtype (N.subtype n)) - 1),
-          LinearMap.sub_apply, LinearMap.sub_apply, one_apply_eq_self, one_apply_eq_self, map_sub,
-          ind_apply_map_mk_one]
-    have := LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hcomm.symm m) w
-    rw [LinearMap.comp_apply, hm, LinearMap.zero_apply] at this
-    rw [LinearMap.zero_apply, map_zero, ← LinearMap.comp_apply]
-    exact this.symm
+  -- `σ` embeds `H`-equivariantly in `Ind_H^G σ` through `w ↦ ⟦1 ⊗ w⟧`.
+  have hunip (n : N) : IsNilpotent (σ (N.subtype n) - 1) :=
+    Module.End.isNilpotent_of_comp_eq_comp (IndV.mk_one_injective H.subtype_injective σ)
+      (by
+        simp only [LinearMap.comp_sub, LinearMap.sub_comp, Module.End.one_eq_id, LinearMap.comp_id,
+          LinearMap.id_comp]
+        exact congrArg (· - _) (LinearMap.ext fun w ↦ (ind_apply_map_mk_one H.subtype σ _ w).symm))
+      (isNilpotent_ind_apply_sub_one_of_mem_ker e (g := H.subtype (N.subtype n)) n.property)
   have := isSemisimpleRepresentation_comp_subtype σ.semisimplification N
   have htriv := IsSemisimpleRepresentation.eq_trivial_of_forall_pow_expChar_pow_eq_one this
     fun n ↦ Module.End.exists_pow_char_pow_eq_one_of_isNilpotent_sub_one (p := p)
       ((isNilpotent_semisimplification_apply_sub_one_iff σ _).mpr (hunip n))
   exact congrArg (· ⟨h, hh⟩) htriv
-
-open scoped Pointwise in
-/-- If every `ρ g` is some `ρ g₁` with `g₁ ∈ G₁` and `H` contains the kernel of `ρ`, then
-`G = G₁ H`. -/
-private theorem mul_eq_univ_of_ker_le {G₁ H : Subgroup G}
-    (himage : ∀ g, ∃ g₁ ∈ G₁, ρ g₁ = ρ g) (hNH : ρ.ker ≤ H) :
-    (G₁ : Set G) * (H : Set G) = Set.univ := by
-  refine Set.eq_univ_of_forall fun g ↦ ?_
-  obtain ⟨g₁, hg₁, hg⟩ := himage g
-  refine ⟨g₁, hg₁, g₁⁻¹ * g, hNH ?_, mul_inv_cancel_left g₁ g⟩
-  rw [MonoidHom.mem_ker, map_mul, ← hg, ← map_mul, inv_mul_cancel, map_one]
-
-/-- A representation `σ` of `H₁ ≤ G₁` trivial on the elements of `H₁` in a normal subgroup `N`
-of `G` with `N ∩ G₁ ≤ H₁` extends to `H = N H₁`: there is a subgroup `H ≥ N` with `H ∩ G₁ = H₁`
-and a representation of `H` trivial on `N` and restricting to `σ`. Here `H` is the preimage of the
-image of `H₁` in `G ⧸ N`, which acts through that image. -/
-private theorem exists_extension {G₁ : Subgroup G} {H₁ : Subgroup G₁} {N : Subgroup G} [N.Normal]
-    (hN : ∀ g₁ : G₁, (g₁ : G) ∈ N → g₁ ∈ H₁) {W : Type*} [AddCommGroup W] [Module k W]
-    (σ : Representation k H₁ W) (hσ : ∀ h : H₁, ((h : G₁) : G) ∈ N → σ h = 1) :
-    ∃ (H : Subgroup G) (hH₁ : ∀ g₁ : G₁, g₁ ∈ H₁ ↔ (g₁ : G) ∈ H) (hNH : N ≤ H)
-      (τ : Representation k H W), (∀ h : H₁, σ h = τ ⟨h, (hH₁ h).mp h.property⟩) ∧
-        ∀ n (hn : n ∈ N), τ ⟨n, hNH hn⟩ = 1 := by
-  let π := QuotientGroup.mk' N
-  let f : H₁ →* G ⧸ N := π.comp (G₁.subtype.comp H₁.subtype)
-  have hf : ∀ h, f h = π ((h : G₁) : G) := fun _ ↦ rfl
-  -- `σ`, read in the units of `Module.End k W`, factors through the image `f.range` of `H₁` in
-  -- `G ⧸ N`.
-  let σ' : f.range →* (Module.End k W)ˣ := f.rangeRestrict.liftOfSurjective
-    f.rangeRestrict_surjective ⟨σ.toHomUnits, fun h hh ↦ MonoidHom.mem_ker.mpr (Units.ext (by
-      rw [MonoidHom.coe_toHomUnits, Units.val_one]
-      refine hσ h ?_
-      rwa [MonoidHom.mem_ker, ← Subtype.coe_inj, MonoidHom.coe_rangeRestrict, hf,
-        OneMemClass.coe_one, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at hh))⟩
-  have hσ' (h : H₁) : (σ' (f.rangeRestrict h) : Module.End k W) = σ h := by
-    rw [MonoidHom.liftOfRightInverse_comp_apply, MonoidHom.coe_toHomUnits]
-  let H := f.range.comap π
-  have hmem (g : G) : g ∈ H ↔ ∃ h : H₁, π ((h : G₁) : G) = π g := Iff.rfl
-  have hH₁ (g₁ : G₁) : g₁ ∈ H₁ ↔ (g₁ : G) ∈ H := by
-    refine ⟨fun hg ↦ (hmem _).mpr ⟨⟨g₁, hg⟩, rfl⟩, fun hg ↦ ?_⟩
-    obtain ⟨h, hh⟩ := (hmem _).mp hg
-    have hn : ((h⁻¹ * g₁ : G₁) : G) ∈ N := by
-      simpa [π, QuotientGroup.eq] using hh
-    simpa using H₁.mul_mem h.property (hN _ hn)
-  have hNH : N ≤ H := fun n hn ↦ (hmem n).mpr
-    ⟨1, by simp [π, (QuotientGroup.eq_one_iff n).mpr hn]⟩
-  let τ : Representation k H W := (Units.coeHom _).comp
-    (σ'.comp ((π.comp H.subtype).codRestrict f.range fun h ↦ h.property))
-  refine ⟨H, hH₁, hNH, τ, fun h ↦ ?_, fun n hn ↦ ?_⟩
-  · rw [← hσ' h]
-    exact congrArg (fun x ↦ (σ' x : Module.End k W)) (Subtype.ext rfl)
-  · have : (π.comp H.subtype).codRestrict f.range (fun h ↦ h.property) ⟨n, hNH hn⟩ = 1 :=
-      Subtype.ext ((QuotientGroup.eq_one_iff n).mpr hn)
-    simp only [τ, MonoidHom.comp_apply, this, map_one]
 
 omit [Fact p.Prime] [CharP k p] in
 /-- If every `ρ g` is some `ρ g₁` with `g₁ ∈ G₁`, the restriction of `ρ` to `G₁` has the image
@@ -534,7 +476,8 @@ private theorem isStronglyPrimitive_of_comp_subtype [TopologicalSpace G] [Finite
   refine ⟨(G₁.subtype.isSemisimpleRepresentation_comp_iff_of_range_subset ρ
     (range_subset_range_comp_subtype himage)).mp hss, fun H hH hne _ W _ _ _ σ ↦ ⟨fun e ↦ ?_⟩⟩
   obtain ⟨hp, hW⟩ := not_dvd_index_and_nontrivial_of_equiv p hn e
-  have hG := mul_eq_univ_of_ker_le himage (ker_le_of_equiv_semisimplification_ind p hp e)
+  have hG :=
+    Subgroup.mul_eq_univ_of_ker_le himage (ker_le_of_equiv_semisimplification_ind p hp e)
   -- `H₁ = H ∩ G₁` is a proper open subgroup of `G₁` of finite index.
   let H₁ := H.subgroupOf G₁
   have hidx : H₁.index = H.index := Subgroup.relIndex_eq_index_of_mul_eq_univ hG
@@ -568,16 +511,13 @@ private theorem IsStronglyPrimitive.comp_subtype_of_forall_exists [TopologicalSp
   obtain ⟨hp, hW⟩ := not_dvd_index_and_nontrivial_of_equiv p hn e₁
   have hN₁ := ker_le_of_equiv_semisimplification_ind p hp e₁
   -- Extend `τ^ss` across `ker ρ`.
-  obtain ⟨H, hH₁H, hNH, τ', hτ', hτ'N⟩ := exists_extension (N := ρ.ker)
-    (fun g₁ hg₁ ↦ hN₁ (MonoidHom.mem_ker.mpr (MonoidHom.mem_ker.mp hg₁))) τ.semisimplification
-    fun h hh ↦ semisimplification_apply_eq_one_of_mem_ker p e₁ h
+  obtain ⟨H, hH₁H, hNH, τ', hτ', hτ'N⟩ := exists_extension_of_forall_mem_trivial
+    (N := ρ.ker) (fun g₁ hg₁ ↦ hN₁ (MonoidHom.mem_ker.mpr (MonoidHom.mem_ker.mp hg₁)))
+    τ.semisimplification fun h hh ↦ semisimplification_apply_eq_one_of_mem_ker p e₁ h
       (MonoidHom.mem_ker.mpr (MonoidHom.mem_ker.mp hh))
-  have hG := mul_eq_univ_of_ker_le himage hNH
+  have hG := Subgroup.mul_eq_univ_of_ker_le himage hNH
   -- `H` is a proper open subgroup of `G` of finite index.
-  have hidx : H₁.index = H.index := by
-    rw [show H₁ = H.subgroupOf G₁ from
-      Subgroup.ext fun g ↦ (hH₁H g).trans Subgroup.mem_subgroupOf.symm]
-    exact Subgroup.relIndex_eq_index_of_mul_eq_univ hG
+  have hidx : H₁.index = H.index := Subgroup.index_eq_index_of_mul_eq_univ hG hH₁H
   have : H.FiniteIndex := ⟨hidx ▸ Subgroup.FiniteIndex.index_ne_zero⟩
   have hHopen : IsOpen (H : Set G) := Subgroup.isOpen_mono (H₁ := H₁.map G₁.subtype)
     (fun _ ⟨h, hh, hgh⟩ ↦ hgh ▸ (hH₁H h).mp hh)
@@ -592,10 +532,8 @@ private theorem IsStronglyPrimitive.comp_subtype_of_forall_exists [TopologicalSp
   obtain ⟨e₂⟩ := (nonempty_equiv_semisimplification_iff_charpoly_eq ρ (ind H.subtype τ')).mpr
     fun g ↦ by
       obtain ⟨g₁, hg₁, hg⟩ := himage g
-      have hn : g₁⁻¹ * g ∈ ρ.ker := by
-        rw [MonoidHom.mem_ker, map_mul, ← hg, ← map_mul, inv_mul_cancel, map_one]
       rw [← hg, ← mul_inv_cancel_left g₁ g, map_mul (ind H.subtype τ'),
-        MonoidHom.mem_ker.mp (hker hn), mul_one]
+        MonoidHom.mem_ker.mp (hker ((ρ.eq_iff).mp hg.symm)), mul_one]
       calc (ρ g₁).charpoly = ((ind H₁.subtype τ).semisimplification ⟨g₁, hg₁⟩).charpoly :=
             e₁.charpoly_apply_eq ⟨g₁, hg₁⟩
         _ = ((ind H₁.subtype τ.semisimplification) ⟨g₁, hg₁⟩).charpoly := by

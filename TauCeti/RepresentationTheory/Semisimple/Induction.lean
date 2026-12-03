@@ -52,8 +52,9 @@ finite-index subgroup is exact, so `Ind_H^G` of a composition series of `ρ` is 
   subgroup of invertible index preserves semisimplicity.
 * `Representation.nonempty_equiv_semisimplification_ind_semisimplification`: for any finite-index
   `H`, `(Ind_H^G ρ)^ss ≅ (Ind_H^G (ρ^ss))^ss`.
-* `Representation.nonempty_equiv_semisimplification_ind`: under the same hypotheses, the
-  semisimplification of `Ind_H^G ρ` is `Ind_H^G` of the semisimplification of `ρ`.
+* `Representation.nonempty_equiv_semisimplification_ind`: when `H` contains a normal subgroup `N`
+  of `G` with `[G : N]` invertible in `k`, the semisimplification of `Ind_H^G ρ` is `Ind_H^G` of
+  the semisimplification of `ρ`.
 -/
 
 public section
@@ -144,12 +145,10 @@ theorem nonempty_equiv_semisimplification_ind_semisimplification (ρ : Represent
   obtain ⟨e₄⟩ := nonempty_equiv_semisimplification_prod_of_exact
     (IntertwiningMap.inl k (ind H.subtype X.toRepresentation.semisimplification)
       (ind H.subtype X.quotient.semisimplification))
-    (IntertwiningMap.snd k _ _)
-    (fun x y h ↦ by simpa [IntertwiningMap.inl, IntertwiningMap.prod] using congrArg Prod.fst h)
-    (IntertwiningMap.snd_surjective _ _)
-    (fun y ↦ ⟨fun h ↦ ⟨y.1, Prod.ext (by simp [IntertwiningMap.inl, IntertwiningMap.prod])
-      (by simpa [IntertwiningMap.inl, IntertwiningMap.prod] using h.symm)⟩,
-      by rintro ⟨x, rfl⟩; simp [IntertwiningMap.inl, IntertwiningMap.prod]⟩)
+    (IntertwiningMap.snd k _ _) LinearMap.inl_injective (IntertwiningMap.snd_surjective _ _)
+    -- The underlying maps of `IntertwiningMap.inl` and `IntertwiningMap.snd` are `LinearMap.inl`
+    -- and `LinearMap.snd`.
+    Function.Exact.inl_snd
   exact ⟨e₁.trans ((eX.prodCongr eQ).trans (e₄.symm.trans e₃.symm))⟩
 
 /-- **Induction commutes with semisimplification** when a normal subgroup of invertible index is

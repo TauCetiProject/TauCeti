@@ -23,7 +23,7 @@ The statement takes `H₁` to be any subgroup of `G₁` together with its identi
 compare a representation of `H₁` with an extension of it to `H`.
 
 The two sides have the same dimension, since `[G₁ : H₁] = [G : H]`
-(`Subgroup.relIndex_eq_index_of_mul_eq_univ`), so the statement is made for a
+(`Subgroup.index_eq_index_of_mul_eq_univ`), so the statement is made for a
 finite-dimensional `σ` and a finite-index `H`.
 
 ## References
@@ -48,10 +48,7 @@ theorem nonempty_equiv_ind_comp_subtype_of_mul_eq_univ {G₁ H : Subgroup G} {H�
     [H.FiniteIndex] [FiniteDimensional k W] (σ : Representation k H W)
     (σ₁ : Representation k H₁ W) (hσ : ∀ h : H₁, σ₁ h = σ ⟨h, (hH₁ h).mp h.property⟩) :
     Nonempty ((ind H₁.subtype σ₁).Equiv ((ind H.subtype σ).comp G₁.subtype)) := by
-  have hidx : H₁.index = H.index := by
-    rw [show H₁ = H.subgroupOf G₁ from
-      Subgroup.ext fun g ↦ (hH₁ g).trans Subgroup.mem_subgroupOf.symm]
-    exact Subgroup.relIndex_eq_index_of_mul_eq_univ hG
+  have hidx : H₁.index = H.index := Subgroup.index_eq_index_of_mul_eq_univ hG hH₁
   have : H₁.FiniteIndex := ⟨hidx ▸ Subgroup.FiniteIndex.index_ne_zero⟩
   -- The generator map `w ↦ ⟦1 ⊗ w⟧` is `H₁`-equivariant, so it lifts to `⟦g₁ ⊗ w⟧ ↦ ⟦g₁ ⊗ w⟧`.
   have hf (h : H₁) : IndV.mk H.subtype σ 1 ∘ₗ σ₁ h =
