@@ -39,6 +39,9 @@ Following Lyndon and Schützenberger, call a word *primitive* if it is not a pow
   (`List.exists_eq_flatten_replicate_forall_ne_flatten_replicate`).
 * If `a` and `b` are primitive and powers of `a` and of `b` have a common prefix of length
   `|a| + |b|`, then `a = b` (`List.eq_of_prefix_flatten_replicate`).
+* Primitive words with a common nonzero power are equal (`List.eq_of_flatten_replicate_eq`).
+  Thus both the primitive root and its exponent are unique
+  (`List.existsUnique_eq_flatten_replicate_forall_ne_flatten_replicate`).
 
 ## References
 
@@ -171,6 +174,42 @@ theorem ne_nil_of_not_exists_eq_flatten_replicate {l : List α}
     (hl : ¬∃ u n, 2 ≤ n ∧ l = (replicate n u).flatten) : l ≠ [] := by
   rintro rfl
   exact hl ⟨[], 2, le_rfl, by simp⟩
+
+/-- Two primitive words with a common nonzero power are equal. Here a word is primitive
+when it is not a concatenation of at least two copies of another word. -/
+theorem eq_of_flatten_replicate_eq {a b : List α} {m n : ℕ}
+    (ha : ∀ u : List α, ∀ l : ℕ, 2 ≤ l → a ≠ (replicate l u).flatten)
+    (hb : ∀ u : List α, ∀ l : ℕ, 2 ≤ l → b ≠ (replicate l u).flatten)
+    (hm : m ≠ 0) (h : (replicate m a).flatten = (replicate n b).flatten) : a = b := by
+  have ha₀ : 0 < a.length := length_pos_iff.mpr <|
+    ne_nil_of_not_exists_eq_flatten_replicate fun ⟨u, l, hl, hu⟩ ↦ ha u l hl hu
+  have hlen : m * a.length = n * b.length := by simpa using congrArg length h
+  have hn : 0 < n := Nat.pos_of_mul_pos_right
+    (hlen ▸ Nat.mul_pos (Nat.pos_of_ne_zero hm) ha₀)
+  refine eq_of_prefix_flatten_replicate ha hb
+    (x := (replicate (m + m) a).flatten) (m := m + m) (n := n + n) prefix_rfl ?_ ?_
+  · simp only [replicate_add, flatten_append, h]
+    exact prefix_rfl
+  · have := Nat.le_mul_of_pos_left a.length (Nat.pos_of_ne_zero hm)
+    have := Nat.le_mul_of_pos_left b.length hn
+    simpa [Nat.add_mul] using (by omega :
+      a.length + b.length ≤ m * a.length + m * a.length)
+
+/-- Every nonempty word has a unique decomposition into a primitive word and a nonzero
+number of copies of it. Both the primitive root and the exponent are unique. -/
+theorem existsUnique_eq_flatten_replicate_forall_ne_flatten_replicate {w : List α}
+    (hw : w ≠ []) : ∃! p : List α × ℕ, p.2 ≠ 0 ∧ w = (replicate p.2 p.1).flatten ∧
+      ∀ u : List α, ∀ l : ℕ, 2 ≤ l → p.1 ≠ (replicate l u).flatten := by
+  obtain ⟨r, k, hk, hwk, hr⟩ := exists_eq_flatten_replicate_forall_ne_flatten_replicate hw
+  refine ⟨(r, k), ⟨hk, hwk, hr⟩, ?_⟩
+  rintro ⟨s, l⟩ ⟨hl, hwl, hs⟩
+  have hsr : s = r := eq_of_flatten_replicate_eq hs hr hl (hwl.symm.trans hwk)
+  apply Prod.ext hsr
+  have hr₀ : 0 < r.length := length_pos_iff.mpr <|
+    ne_nil_of_not_exists_eq_flatten_replicate fun ⟨u, l, hl, hu⟩ ↦ hr u l hl hu
+  have hlen : l * r.length = k * r.length := by
+    simpa [hsr] using congrArg length (hwl.symm.trans hwk)
+  exact Nat.eq_of_mul_eq_mul_right hr₀ hlen
 
 /-- **A word that is not a power is fixed by no nontrivial rotation** ([IFT], §7.1, proof of
 Lemma 57). If `l` is not a power `uⁿ` of a word `u` with `n ≥ 2`, then rotating `l` by `k` gives
