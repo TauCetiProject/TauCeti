@@ -9,8 +9,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Different
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
-import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.FractionalIdeal.InverseFactor
+import TauCeti.RingTheory.Ideal.ConjugateFactor
 import TauCeti.RingTheory.PowerBasis
 
 /-!
@@ -36,29 +36,26 @@ namespace PowerBasis
 
 variable {K E : Type*} [Field K] [NumberField K] [Field E] [NumberField E] [Algebra K E]
 
-/-- The selected inverse different factor contains every scaled trace-dual vector of a
-cyclotomic power basis when the level is coprime to the base discriminant. The scaling
-exponent can be any `j` for which the `j`-th power of the selector's norm is divisible by
-the level. The factor and its conjugate multiply to the relative different. -/
-theorem exists_conjugate_factor_mul_traceDual_mem (pb : PowerBasis K E) {n j : ℕ}
-    [IsCMField K] [IsCMField E] (hζ : IsPrimitiveRoot pb.gen n)
-    (hdiscr : (discr K).natAbs.Coprime n) {β : 𝓞 E}
+/-- The inverse of the given factor `I` of the relative different contains every scaled
+trace-dual vector of a cyclotomic power basis when the level is coprime to the base discriminant.
+The factor `I` is supported at the primes of the different containing the selector `β`.
+The scaling exponent can be any `j` for which the `j`-th power of the product of `β`
+and its conjugate is divisible by the level. -/
+theorem mul_traceDual_mem_inv_conjugate_factor (pb : PowerBasis K E) {n j : ℕ}
+    [IsCMField E] (hζ : IsPrimitiveRoot pb.gen n)
+    (hdiscr : (discr K).natAbs.Coprime n) {β : 𝓞 E} {I : Ideal (𝓞 E)}
+    (hprod : I * I.map (ringOfIntegersComplexConj E).toRingHom = differentIdeal (𝓞 K) (𝓞 E))
+    (hsupport : ∀ P : Ideal (𝓞 E), P.IsPrime →
+      (I ≤ P ↔ differentIdeal (𝓞 K) (𝓞 E) ≤ P ∧ β ∈ P))
     (hβ : IsCoprime β (ringOfIntegersComplexConj E β))
-    (hdiv : (n : 𝓞 E) ∣ (β * ringOfIntegersComplexConj E β) ^ j) :
-    ∃ I : Ideal (𝓞 E),
-      I * I.map (ringOfIntegersComplexConj E).toRingHom = differentIdeal (𝓞 K) (𝓞 E) ∧
-      (∀ P : Ideal (𝓞 E), P.IsPrime →
-        (I ≤ P ↔ differentIdeal (𝓞 K) (𝓞 E) ≤ P ∧ β ∈ P)) ∧
-      ∀ i, (ringOfIntegersComplexConj E β : E) ^ j * pb.basis.traceDual i ∈
-        (I : FractionalIdeal (𝓞 E)⁰ E)⁻¹ := by
-  let e := (ringOfIntegersComplexConj E).toRingEquiv
-  have hβ₀ : β ≠ 0 := by
-    rintro rfl
-    exact not_isCoprime_zero_zero (by simpa only [map_zero] using hβ)
+    (hdiv : (n : 𝓞 E) ∣ (β * ringOfIntegersComplexConj E β) ^ j) (i : Fin pb.dim) :
+    (ringOfIntegersComplexConj E β : E) ^ j * pb.basis.traceDual i ∈
+      (I : FractionalIdeal (𝓞 E)⁰ E)⁻¹ := by
   have hn : n ≠ 0 := by
     rintro rfl
     simp only [Nat.cast_zero, zero_dvd_iff] at hdiv
-    have heβ : e β ≠ 0 := by simpa only [map_zero] using e.injective.ne hβ₀
+    obtain ⟨hβ₀, heβ⟩ :=
+      IsCoprime.ne_zero_and_map_ne_zero (e := (ringOfIntegersComplexConj E).toRingHom) hβ
     exact pow_ne_zero _ (mul_ne_zero hβ₀ heβ) hdiv
   have : NeZero n := ⟨hn⟩
   have : IsCyclotomicExtension {n} K E := by
@@ -66,16 +63,8 @@ theorem exists_conjugate_factor_mul_traceDual_mem (pb : PowerBasis K E) {n j : �
     simpa only [← hζ.eq_orderOf] using pb.isCyclotomicExtension_of_isOfFinOrder_gen hfin
   let J := differentIdeal (𝓞 K) (𝓞 E)
   have hnJ : (n : 𝓞 E) ∈ J := IsCyclotomicExtension.natCast_mem_differentIdeal K E n
-  have he : J.map e.toRingHom = J := by
-    have : FiniteDimensional K E := pb.finite
-    exact (ringOfIntegersComplexConj K).toRingEquiv.map_differentIdeal_of_equiv
-      (complexConj K).toRingEquiv e (complexConj E).toRingEquiv
-      (fun a ↦ (coe_ringOfIntegersComplexConj K a).symm)
-      (fun b ↦ (coe_ringOfIntegersComplexConj E b).symm)
-      (RingHom.ext fun x ↦ (complexConj_algebraMap K E x).symm)
-  obtain ⟨I, hprod, hsupport, hI⟩ :=
-    J.exists_conjugate_factor_inv_eq E e he hβ (J.mem_of_dvd hdiv hnJ)
-  refine ⟨I, hprod, hsupport, fun i ↦ ?_⟩
+  have hI := I.conjugate_factor_inv_eq E (ringOfIntegersComplexConj E).toRingHom
+    hprod hsupport hβ (J.mem_of_dvd hdiv hnJ)
   rw [hI, map_pow]
   apply (FractionalIdeal.mem_add _ _ _).mpr
   refine ⟨0, FractionalIdeal.zero_mem _, _, ?_, zero_add _⟩
