@@ -38,10 +38,11 @@ vorticity, bounded in `L¹ ∩ L^∞` uniformly in time and with velocity contin
 Yudovich solution (`Orientation.isYudovichSolution_of_isFlowOn`): the vorticity `ω t` with
 `ω t (φ t x) = ω₀ x` almost everywhere solves the weak vorticity equation. It is the
 transport identity `TauCeti.IsFlowOn.intervalIntegral_integral_mul_fderiv_eq_sub` for the flow of
-the Biot–Savart velocity. Since `φ t` preserves area, the
-distribution of `ω t` is that of `ω₀` (`Orientation.map_eq_map_of_isFlowOn`), so every `Lᵖ`
-norm of the vorticity is conserved (`Orientation.eLpNorm_eq_eLpNorm_of_isFlowOn`). A Yudovich
-solution on `[a, b)` restricts to a Yudovich solution on every `[a, b')` with `b' ≤ b`
+the Biot–Savart velocity. Since `φ t` preserves area, the distribution of `ω t` is that of `ω₀`
+(`Orientation.measure_map_eq_measure_map_of_isFlowOn_convolution_biotSavartKernel`), so every
+`Lᵖ` norm of the vorticity is conserved
+(`Orientation.eLpNorm_eq_eLpNorm_of_isFlowOn_convolution_biotSavartKernel`). A Yudovich solution
+on `[a, b)` restricts to a Yudovich solution on every `[a, b')` with `b' ≤ b`
 (`Orientation.IsYudovichSolution.mono`).
 
 ## References
@@ -121,22 +122,6 @@ theorem IsYudovichSolution.mono {b' : ℝ} (h : o.IsYudovichSolution ω₀ ω a 
         (Ioo_subset_Ioo_right hb) fun t ht ↦ ?_]
     simp [fderiv_eq_zero_of_le hψs (not_lt.1 fun h' ↦ ht.2 ⟨ht.1.1, h'⟩)]
 
-/-- The time maps on `[a, b]` of a flow of the velocity of vorticities bounded uniformly in
-`L¹ ∩ L^∞` preserve area, and the flow is jointly continuous: the flow agrees on `[a, b]` with the
-one of `Orientation.exists_isFlowOn_convolution_biotSavartKernel`. -/
-private lemma measurePreserving_and_continuousOn_of_isFlowOn
-    (hω : ∀ s ∈ Icc a b, Integrable (ω s)) (hA : ∀ s ∈ Icc a b, ∫ y, ‖ω s y‖ ≤ A)
-    (hM : ∀ s ∈ Icc a b, ∀ᵐ y, ‖ω s y‖ ≤ M)
-    (hcont : ∀ x, ContinuousOn (fun s ↦ (ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) (Icc a b))
-    (hφ : IsFlowOn (fun s ↦ ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) φ a b) :
-    (∀ t ∈ Icc a b, MeasurePreserving (φ t)) ∧ ContinuousOn (uncurry φ) (Icc a b ×ˢ univ) := by
-  obtain ⟨φ', -, huniq, hφ'c, hmp⟩ := o.exists_isFlowOn_convolution_biotSavartKernel hω hA hM hcont
-  have heq := huniq φ hφ
-  refine ⟨fun t ht ↦ ?_, hφ'c.congr fun q hq ↦ (congrFun (heq hq.1) q.2).symm⟩
-  obtain ⟨e, he, hmpe, -⟩ := hmp t ht
-  rw [← heq ht, ← he]
-  exact hmpe
-
 variable (o)
 
 /-- **Lagrangian vorticities are Yudovich solutions.** For `s ∈ [a, b]` let `∫ |ω s| ≤ A` and
@@ -166,13 +151,15 @@ theorem isYudovichSolution_of_isFlowOn
   integral_integral_mul_fderiv_add_integral_mul_eq_zero ψ hψ hψc hψs := by
     rcases le_or_gt b a with hba | hab
     · simp [Ioo_eq_empty hba.not_gt, eq_zero_of_le hψs hba]
-    obtain ⟨hmp, hφc⟩ := measurePreserving_and_continuousOn_of_isFlowOn hω hA hM hcont hφ
+    have hmp (t : ℝ) (ht : t ∈ Icc a b) :=
+      o.measurePreserving_of_isFlowOn_convolution_biotSavartKernel hω hA hM hcont hφ ht
     have hω₀i : Integrable ω₀ := by
       refine (hω a (left_mem_Icc.2 hab.le)).congr ((hω₀ a (left_mem_Icc.2 hab.le)).mono ?_)
       intro x hx
       rwa [Function.comp_apply, hφ.initial] at hx
     have h := hφ.intervalIntegral_integral_mul_fderiv_eq_sub hab.le
-      (o.continuousOn_uncurry_convolution_biotSavartKernel hω hA hM hcont) hφc hmp hω₀i
+      (o.continuousOn_uncurry_convolution_biotSavartKernel hω hA hM hcont)
+      (o.continuousOn_uncurry_of_isFlowOn_convolution_biotSavartKernel hω hA hM hcont hφ) hmp hω₀i
       (fun t ht ↦ (hω t ht).aestronglyMeasurable) hω₀ (hψ.of_le (by simp)) hψc
     rw [intervalIntegral.integral_of_le hab.le, integral_Ioc_eq_integral_Ioo] at h
     simp only [eq_zero_of_le hψs le_rfl, mul_zero, integral_zero, zero_sub] at h
@@ -181,13 +168,14 @@ theorem isYudovichSolution_of_isFlowOn
 /-- **The distribution of a Lagrangian vorticity is conserved.** Under the hypotheses of
 `Orientation.isYudovichSolution_of_isFlowOn`, the vorticity `ω t` has the same distribution as
 `ω₀` for every `t ∈ [a, b]`: `volume.map (ω t) = volume.map ω₀`. -/
-theorem map_eq_map_of_isFlowOn (hω : ∀ s ∈ Icc a b, Integrable (ω s))
+theorem measure_map_eq_measure_map_of_isFlowOn_convolution_biotSavartKernel
+    (hω : ∀ s ∈ Icc a b, Integrable (ω s))
     (hA : ∀ s ∈ Icc a b, ∫ y, ‖ω s y‖ ≤ A) (hM : ∀ s ∈ Icc a b, ∀ᵐ y, ‖ω s y‖ ≤ M)
     (hcont : ∀ x, ContinuousOn (fun s ↦ (ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) (Icc a b))
     (hφ : IsFlowOn (fun s ↦ ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) φ a b)
     (hω₀ : ∀ t ∈ Icc a b, ω t ∘ φ t =ᵐ[volume] ω₀) (ht : t ∈ Icc a b) :
     volume.map (ω t) = volume.map ω₀ := by
-  have hmp := (measurePreserving_and_continuousOn_of_isFlowOn hω hA hM hcont hφ).1 t ht
+  have hmp := o.measurePreserving_of_isFlowOn_convolution_biotSavartKernel hω hA hM hcont hφ ht
   have hωt : AEMeasurable (ω t) (volume.map (φ t)) := by
     rw [hmp.map_eq]
     exact (hω t ht).aemeasurable
@@ -198,13 +186,14 @@ theorem map_eq_map_of_isFlowOn (hω : ∀ s ∈ Icc a b, Integrable (ω s))
 /-- **The `Lᵖ` norms of a Lagrangian vorticity are conserved.** Under the hypotheses of
 `Orientation.isYudovichSolution_of_isFlowOn`, `‖ω t‖_p = ‖ω₀‖_p` for every `t ∈ [a, b]` and
 every `p`, `p = ∞` included. -/
-theorem eLpNorm_eq_eLpNorm_of_isFlowOn (hω : ∀ s ∈ Icc a b, Integrable (ω s))
+theorem eLpNorm_eq_eLpNorm_of_isFlowOn_convolution_biotSavartKernel
+    (hω : ∀ s ∈ Icc a b, Integrable (ω s))
     (hA : ∀ s ∈ Icc a b, ∫ y, ‖ω s y‖ ≤ A) (hM : ∀ s ∈ Icc a b, ∀ᵐ y, ‖ω s y‖ ≤ M)
     (hcont : ∀ x, ContinuousOn (fun s ↦ (ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) (Icc a b))
     (hφ : IsFlowOn (fun s ↦ ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) φ a b)
     (hω₀ : ∀ t ∈ Icc a b, ω t ∘ φ t =ᵐ[volume] ω₀) (ht : t ∈ Icc a b) (p : ℝ≥0∞) :
     eLpNorm (ω t) p volume = eLpNorm ω₀ p volume := by
-  have hmp := (measurePreserving_and_continuousOn_of_isFlowOn hω hA hM hcont hφ).1 t ht
+  have hmp := o.measurePreserving_of_isFlowOn_convolution_biotSavartKernel hω hA hM hcont hφ ht
   rw [← eLpNorm_congr_ae (hω₀ t ht),
     eLpNorm_comp_measurePreserving (hω t ht).aestronglyMeasurable hmp]
 

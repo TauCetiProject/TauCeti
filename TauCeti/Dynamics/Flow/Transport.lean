@@ -31,9 +31,10 @@ against `ω₀ μ` gives the *Lagrangian form*
 
 `∫_a^b ∫ ω₀ x (∂ₜψ + v · ∇ₓψ)(t, φ t x) dμ(x) dt = ∫ ω₀ x ψ (b, φ b x) dμ(x) - ∫ ω₀ ψ (a, ·) dμ`,
 
-which uses no property of the measure. If each `φ t` preserves `μ` and `ω t` satisfies
-`ω t (φ t x) = ω₀ x` for `μ`-almost every `x`, the change of variables `y = φ t x` turns it into the
-*Eulerian form* (`TauCeti.IsFlowOn.intervalIntegral_integral_mul_fderiv_eq_sub`)
+which needs no invariance of the measure, only that `μ` is s-finite. If each `φ t` preserves `μ`
+and `ω t` satisfies `ω t (φ t x) = ω₀ x` for `μ`-almost every `x`, the change of variables
+`y = φ t x` turns it into the *Eulerian form*
+(`TauCeti.IsFlowOn.intervalIntegral_integral_mul_fderiv_eq_sub`)
 
 `∫_a^b ∫ ω t y (∂ₜψ + v · ∇ₓψ)(t, y) dμ(y) dt = ∫ ω b ψ (b, ·) dμ - ∫ ω₀ ψ (a, ·) dμ`,
 
