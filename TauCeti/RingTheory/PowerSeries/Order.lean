@@ -39,8 +39,8 @@ least `n`, the coefficient of `X ^ (n * k)` in `f ^ k` is the `k`-th power of th
 
 ## Main results
 
-* `PowerSeries.self_eq_mul_self_iff`: if `constantCoeff g = 0`, then `f = g * f ↔ f = 0`.
-* `PowerSeries.self_eq_self_mul_iff`: the same for `f = f * g`.
+* `PowerSeries.right_eq_mul_iff_eq_zero`: if `constantCoeff g = 0`, then `f = g * f ↔ f = 0`.
+* `PowerSeries.left_eq_mul_iff_eq_zero`: the same for `f = f * g`.
 * `PowerSeries.order_map_of_injective`: injective coefficient maps preserve orders.
 * `PowerSeries.span_coeff_le_ker_iff`: a ring homomorphism vanishes on the coefficients below
   degree `N` iff the mapped series has order at least `N`.
@@ -65,8 +65,8 @@ least `n`, the coefficient of `X ^ (n * k)` in `f ^ k` is the `k`-th power of th
 
 Ported from the AINTLIB `HasseWeil` project (Apache-2.0), revision `513e83879e2f`, file
 `HasseWeil/PowerSeriesHelpers.lean`, declarations `eq_zero_of_self_eq_mul_self` and
-`eq_zero_of_self_eq_self_mul`, here strengthened to the equivalences `self_eq_mul_self_iff` and
-`self_eq_self_mul_iff`. The source states the second over a `CommSemiring`, deriving it from the
+`eq_zero_of_self_eq_self_mul`, here strengthened to the equivalences `right_eq_mul_iff_eq_zero` and
+`left_eq_mul_iff_eq_zero`. The source states the second over a `CommSemiring`, deriving it from the
 first by `mul_comm`; that hypothesis is unnecessary, and both are stated here over a `Semiring`.
 -/
 
@@ -84,7 +84,7 @@ private theorem eq_zero_of_order_add_one_le {f : R⟦X⟧} (h : f.order + 1 ≤ 
 
 /-- **Self-multiplication cancellation.** If `g` has zero constant coefficient, then `f = g * f`
 holds in `R⟦X⟧` only for `f = 0`. -/
-theorem self_eq_mul_self_iff {f g : R⟦X⟧} (hg : constantCoeff g = 0) : f = g * f ↔ f = 0 := by
+theorem right_eq_mul_iff_eq_zero {f g : R⟦X⟧} (hg : constantCoeff g = 0) : f = g * f ↔ f = 0 := by
   refine ⟨fun h ↦ eq_zero_of_order_add_one_le ?_, fun h ↦ by simp [h]⟩
   -- `order g ≥ 1`, so the order of `g * f` strictly exceeds that of `f` unless `f = 0`.
   have hgorder : (1 : ℕ∞) ≤ g.order := one_le_order_iff_constCoeff_eq_zero.mpr hg
@@ -97,8 +97,8 @@ theorem self_eq_mul_self_iff {f g : R⟦X⟧} (hg : constantCoeff g = 0) : f = g
 `f = f * g` holds in `R⟦X⟧` only for `f = 0`.
 
 No commutativity is needed: `order f + order g ≤ order (f * g)` holds with the factors in either
-order, so this runs the same argument as `self_eq_mul_self_iff`. -/
-theorem self_eq_self_mul_iff {f g : R⟦X⟧} (hg : constantCoeff g = 0) : f = f * g ↔ f = 0 := by
+order, so this runs the same argument as `right_eq_mul_iff_eq_zero`. -/
+theorem left_eq_mul_iff_eq_zero {f g : R⟦X⟧} (hg : constantCoeff g = 0) : f = f * g ↔ f = 0 := by
   refine ⟨fun h ↦ eq_zero_of_order_add_one_le ?_, fun h ↦ by simp [h]⟩
   have hgorder : (1 : ℕ∞) ≤ g.order := one_le_order_iff_constCoeff_eq_zero.mpr hg
   calc f.order + 1 ≤ f.order + g.order := by gcongr
@@ -171,6 +171,7 @@ theorem coeff_pow_mul_of_le_order {f : R⟦X⟧} {n : ℕ} (hn : n ≤ f.order) 
   simp [coeff_X_pow_mul', coeff_zero_eq_constantCoeff_apply]
 
 /-- Multiplying a power series by `X ^ k` raises its order by exactly `k`. -/
+@[simp]
 theorem order_X_pow_mul (k : ℕ) (f : R⟦X⟧) : (X ^ k * f).order = k + f.order := by
   have hX : (k : ℕ∞) ≤ (X ^ k : R⟦X⟧).order :=
     nat_le_order _ _ fun i hi ↦ by simp [coeff_X_pow, hi.ne]
