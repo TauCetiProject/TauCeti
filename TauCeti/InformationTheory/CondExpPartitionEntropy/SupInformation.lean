@@ -89,6 +89,7 @@ theorem condInformation_of_nonpos {m : MeasurableSpace X} {a : X → ι} {x : X}
 
 /-- The conditional information is `∞` exactly where the conditional probability of the atom is
 not positive. -/
+@[simp]
 theorem condInformation_eq_top_iff {m : MeasurableSpace X} {a : X → ι} {x : X} :
     condInformation μ m a x = ∞ ↔ condAtomProb μ m a (a x) x ≤ 0 := by
   rw [condInformation_def, atomInformation_eq_top_iff, ENNReal.ofReal_eq_zero]
