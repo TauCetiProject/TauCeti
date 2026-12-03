@@ -305,6 +305,24 @@ end LieSubmodule
 
 namespace LieHom
 
+/-- The second coordinates over `f x` in the range of a pair of Lie homomorphisms are the
+translate by `g x` of the image of the kernel of `f` under `g`. -/
+theorem mem_range_prod_iff_exists_mem_ker {R D L₁ L₂ : Type*} [CommRing R] [LieRing D]
+    [LieAlgebra R D] [LieRing L₁] [LieAlgebra R L₁] [LieRing L₂] [LieAlgebra R L₂]
+    (f : D →ₗ⁅R⁆ L₁) (g : D →ₗ⁅R⁆ L₂) (x : D) (b : L₂) :
+    (f x, b) ∈ (f.prod g).range ↔ ∃ k : f.ker, g k = b - g x := by
+  rw [LieHom.mem_range]
+  constructor
+  · rintro ⟨y, hy⟩
+    have ha : f y = f x := congrArg Prod.fst hy
+    have hb : g y = b := congrArg Prod.snd hy
+    refine ⟨⟨y - x, f.mem_ker.mpr (by rw [map_sub, ha, sub_self])⟩, ?_⟩
+    exact (map_sub g y x).trans (congrArg (· - g x) hb)
+  · rintro ⟨k, hk⟩
+    refine ⟨k + x, Prod.ext ?_ ?_⟩
+    · exact (map_add f (k : D) x).trans (by rw [f.mem_ker.mp k.property, zero_add])
+    · exact (map_add g (k : D) x).trans (by rw [hk, sub_add_cancel])
+
 /-- Two Lie homomorphisms jointly surject onto the product precisely when both are surjective
 and the second sends the kernel of the first onto the second factor as a Lie ideal. -/
 theorem prod_surjective_iff {R D L₁ L₂ : Type*} [CommRing R] [LieRing D] [LieAlgebra R D]
@@ -323,18 +341,11 @@ theorem prod_surjective_iff {R D L₁ L₂ : Type*} [CommRing R] [LieRing D] [Li
       have hker := f.mem_ker.mpr (congrArg Prod.fst hx)
       have hxb : g x = b := congrArg Prod.snd hx
       exact hxb ▸ LieIdeal.mem_map (f := g) hker
-  · rintro ⟨hf, hg, h⟩
-    have hmap := congrArg LieSubmodule.toSubmodule h
-    rw [LieIdeal.coe_map_of_surjective hg, LieHom.ker_toSubmodule, LieSubmodule.top_toSubmodule]
-      at hmap
-    have hker := congrArg (Submodule.comap g.toLinearMap) hmap
-    rw [Submodule.comap_map_eq, Submodule.comap_top] at hker
-    have hprod := LinearMap.coe_prod f.toLinearMap g.toLinearMap
-    simp only [LieHom.coe_toLinearMap] at hprod
-    rw [LieHom.coe_prod, ← hprod]
-    apply (LinearMap.range_eq_top (f := f.toLinearMap.prod g.toLinearMap)).mp
-    rw [LinearMap.range_prod_eq hker, LinearMap.range_eq_top.mpr hf, LinearMap.range_eq_top.mpr hg,
-      Submodule.prod_top]
+  · rintro ⟨hf, hg, h⟩ ⟨a, b⟩
+    obtain ⟨x, rfl⟩ := hf a
+    apply ((f.prod g).mem_range _).mp
+    apply (mem_range_prod_iff_exists_mem_ker f g x b).mpr
+    exact LieIdeal.mem_map_of_surjective hg (by rw [h]; exact LieSubmodule.mem_top _)
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
