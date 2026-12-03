@@ -362,7 +362,7 @@ theorem HasGoodReduction.nsmul_pow {D : AppellHumbertData L} {r : ℕ}
     intro a ha
     have ha' : r ^ j • a ∈ D.riemannForm.dualSubmodule L :=
       (LinearMap.BilinForm.mem_dualSubmodule _).mpr fun l hl ↦ by
-        simpa [riemannForm_nsmul, map_nsmul] using
+        simpa [map_nsmul] using
           (LinearMap.BilinForm.mem_dualSubmodule _).mp ha l hl
     simpa [mul_smul] using hN_kills _ ha'
   exact
