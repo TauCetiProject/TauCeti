@@ -73,6 +73,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   by a finite set of pairs `(i, k)`, `k` being the multiplicity of the value `u i`.
 * `TauCeti.finiteBoltzmannMeasure_const`, `TauCeti.finiteBoltzmannMeasure_const_eq_uniformOn` —
   for a nonzero constant weight the finite Boltzmann measure is the uniform measure on `S`.
+* `TauCeti.finiteBoltzmannMeasure_const_mul` — scaling the weight by a nonzero constant does not
+  change the finite Boltzmann measure.
 * `TauCeti.isProbabilityMeasure_finiteBoltzmannMeasure`,
   `TauCeti.finiteBoltzmannMeasure_singleton`, `TauCeti.finiteBoltzmannMeasure_compl_eq_zero` —
   for a weight nonnegative on `S` with positive sum the finite Boltzmann measure is a probability

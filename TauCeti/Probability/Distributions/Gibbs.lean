@@ -12,6 +12,7 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.MeasureTheory.Measure.Dirac
 
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
@@ -22,7 +23,8 @@ import TauCeti.MeasureTheory.Measure.Tilted
 
 For an energy `U : S → ℝ` on a finite set `S` and an inverse temperature `β : ℝ`, the Gibbs law
 `TauCeti.gibbs U β`, written `π_β`, gives each point `x` the mass
-`exp (-β U x) / ∑ y, exp (-β U y)`. It is the finite Boltzmann measure
+`exp (-β U x) / ∑ y, exp (-β U y)`, and each set the sum of the masses of its points
+(`TauCeti.gibbs_apply`). It is the finite Boltzmann measure
 (`TauCeti.finiteBoltzmannMeasure`) of the weight `exp (-β U)` on the whole of `S`, and it is
 Mathlib's exponential tilt of the counting measure by `-β U` (`TauCeti.gibbs_eq_tilted`). It is a
 probability measure as soon as `S` is nonempty, and every point has positive mass
@@ -115,6 +117,12 @@ theorem gibbs_singleton (U : S → ℝ) (β : ℝ) (x : S) :
     gibbs U β {x} = ENNReal.ofReal (exp (-(β * U x)) / ∑ y, exp (-(β * U y))) := by
   rw [gibbs_def, finiteBoltzmannMeasure_singleton _ _ (Set.mem_univ x), Set.Finite.toFinset_univ]
 
+/-- The mass of a set under the Gibbs law is the sum of the masses of its points. -/
+theorem gibbs_apply (U : S → ℝ) (β : ℝ) (A : Set S) :
+    gibbs U β A =
+      ∑ x, A.indicator (fun x ↦ ENNReal.ofReal (exp (-(β * U x)) / ∑ y, exp (-(β * U y)))) x := by
+  rw [gibbs_def, finiteBoltzmannMeasure_apply, Set.Finite.toFinset_univ]
+
 /-- The mass of a point under the Gibbs law, as a real number. -/
 theorem gibbs_real_singleton (U : S → ℝ) (β : ℝ) (x : S) :
     (gibbs U β).real {x} = exp (-(β * U x)) / ∑ y, exp (-(β * U y)) := by
@@ -169,13 +177,8 @@ theorem gibbs_eq_tilted (U : S → ℝ) (β : ℝ) :
 /-- **At infinite temperature the Gibbs law is uniform.** -/
 @[simp]
 theorem gibbs_zero_right (U : S → ℝ) : gibbs U 0 = uniformOn Set.univ := by
-  cases nonempty_fintype S
-  refine Measure.ext_iff_singleton.2 fun x ↦ ?_
-  have : Nonempty S := ⟨x⟩
-  rw [gibbs_singleton, uniformOn_univ, Measure.count_singleton]
-  simp only [zero_mul, neg_zero, exp_zero, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-    mul_one, one_div]
-  rw [ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 Fintype.card_pos), ENNReal.ofReal_natCast]
+  simp only [gibbs_def, zero_mul, neg_zero, exp_zero]
+  exact finiteBoltzmannMeasure_const_eq_uniformOn _ one_ne_zero
 
 /-! ### Lipschitz dependence on the inverse temperature -/
 
@@ -188,23 +191,16 @@ theorem abs_deriv_gibbs_real_singleton_le {U : S → ℝ} {a b : ℝ} (ha : ∀ 
   cases nonempty_fintype S
   rw [(hasDerivAt_gibbs_real_singleton U β x).deriv]
   have : Nonempty S := ⟨x⟩
-  have hsum : ∑ y, (gibbs U β).real {y} = 1 := by simp
   set μ := gibbs U β
   have hμ (y : S) : 0 ≤ μ.real {y} := (gibbs_real_singleton_pos U β y).le
-  have hx : μ.real {x} ≤ 1 :=
-    hsum ▸ Finset.single_le_sum (fun y _ ↦ hμ y) (Finset.mem_univ x)
-  have hlo : a ≤ ∑ y, μ.real {y} * U y := by
-    calc a = ∑ y, μ.real {y} * a := by rw [← Finset.sum_mul, hsum, one_mul]
-      _ ≤ _ := Finset.sum_le_sum fun y _ ↦ mul_le_mul_of_nonneg_left (ha y) (hμ y)
-  have hhi : ∑ y, μ.real {y} * U y ≤ b := by
-    calc ∑ y, μ.real {y} * U y ≤ ∑ y, μ.real {y} * b :=
-          Finset.sum_le_sum fun y _ ↦ mul_le_mul_of_nonneg_left (hb y) (hμ y)
-      _ = b := by rw [← Finset.sum_mul, hsum, one_mul]
+  -- The mean energy is a convex combination of values in `[a, b]`.
+  obtain ⟨hlo, hhi⟩ : ∑ y, μ.real {y} * U y ∈ Set.Icc a b :=
+    (convex_Icc a b).sum_mem (fun y _ ↦ hμ y) (by simp [μ]) fun y _ ↦ ⟨ha y, hb y⟩
   have hdiff : |∑ y, μ.real {y} * U y - U x| ≤ b - a :=
     abs_sub_le_iff.2 ⟨by linarith [ha x], by linarith [hb x]⟩
   rw [abs_mul, abs_of_nonneg (hμ x)]
   calc μ.real {x} * |∑ y, μ.real {y} * U y - U x| ≤ 1 * (b - a) :=
-        mul_le_mul hx hdiff (abs_nonneg _) zero_le_one
+        mul_le_mul measureReal_le_one hdiff (abs_nonneg _) zero_le_one
     _ = b - a := one_mul _
 
 /-- **The point masses of the Gibbs law are Lipschitz in the inverse temperature.** If the energy
