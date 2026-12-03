@@ -150,7 +150,8 @@ noncomputable def fullyBlockedHomologyEquivLinearMapHomology :
   rw [Submodule.mem_map]
   constructor
   · rintro ⟨w, hw, rfl⟩
-    simpa only [LinearMap.mem_boundariesInKer, E, LinearEquiv.coe_coe, LinearEquiv.coe_ofEq_apply,
+    simpa only [LinearMap.mem_boundariesInKer, E, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_ofEq_apply,
       ← G.fullyBlockedBoundaries_eq_range] using
       (G.mem_fullyBlockedBoundariesInCycles w).mp hw
   · intro hz
