@@ -130,12 +130,8 @@ theorem nonempty_equiv_baseChange_of_character_map_eq_of_dense
     (h : ∀ g ∈ s, algebraMap E₁ E (ρ.toRepresentation.character g) =
       algebraMap E₂ E (σ.toRepresentation.character g)) :
     Nonempty ((ρ.toRepresentation.baseChange E).Equiv (σ.toRepresentation.baseChange E)) := by
-  have hall := (continuous_character_baseChange h₁).ext_on hs
-    (continuous_character_baseChange h₂) fun g hg ↦ by
-      simpa only [Representation.character_baseChange] using h g hg
-  refine Representation.nonempty_equiv_of_character_eq_of_factorial_ne_zero _ _ ?_ ?_ ?_
-  · simp [hV]
-  · simpa using hd
-  · exact congrFun hall
+  rw [Representation.nonempty_equiv_iff_charpoly_eq_of_isSemisimpleRepresentation,
+    ← Representation.nonempty_equiv_semisimplification_iff_charpoly_eq]
+  exact nonempty_equiv_semisimplification_baseChange_of_character_map_eq_of_dense h₁ h₂ hV hd hs h
 
 end TauCeti.ContinuousRep
