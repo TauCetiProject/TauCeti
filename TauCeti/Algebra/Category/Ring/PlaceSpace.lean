@@ -24,9 +24,9 @@ of homomorphisms `f : ∏ O ⟶ C` modulo agreement on `z` and on all canonical 
 
 The space of places of a point is the functor whose properness over the base ring is studied via
 a valuative criterion for functors on commutative rings. For a prime ideal `q` of `P`, the
-subfunctor `killingPlaces` singles out the points lying over `q`, and `finiteValueSubring`
-records the subring of elements of `κ(q)` taking finite values at such a point, which is used to
-factor local-ring points through a single residue place.
+subfunctor `killingPlaces` singles out the points assigning zero to every element of `q`, and
+`finiteValueSubring` records the subring of elements of `κ(q)` taking finite values at such a
+point, which is used to factor local-ring points through a single residue place.
 
 ## Main definitions and results
 
@@ -227,6 +227,7 @@ def finiteValueSubring (q : Ideal P) [q.IsPrime] {C : CommRingCat.{u}}
 
 /-- An element `x : κ(q)` lies in `finiteValueSubring Z α z q y` iff it is the residue of some
 `t : P` that has a finite value at `y`. -/
+@[simp]
 theorem mem_finiteValueSubring {q : Ideal P} [q.IsPrime] {C : CommRingCat.{u}}
     {y : (killingPlaces Z α z q).toFunctor.obj C} {x : q.ResidueField} :
     x ∈ finiteValueSubring Z α z q y ↔
@@ -237,6 +238,7 @@ theorem mem_finiteValueSubring {q : Ideal P} [q.IsPrime] {C : CommRingCat.{u}}
 
 /-- For a prime ideal `q` of `P` and `⟦f⟧` killing `q`, the residue of `t : P` in `κ(q)` lies in
 `finiteValueSubring` iff `f (denominator α t)` is a unit. -/
+@[simp high]
 theorem mem_finiteValueSubring_iff (q : Ideal P) [q.IsPrime] {C : CommRingCat.{u}}
     (f : prodValuationRing α ⟶ C)
     (hf : Quotient.mk (placeSpaceSetoid Z α z C) f ∈ (killingPlaces Z α z q).obj C) (t : P) :
