@@ -499,7 +499,7 @@ theorem exists_fourierMultiplierCLM_eq_and_norm_le_of_norm_iteratedFDeriv_le [No
   have hS : ∀ φ : 𝓢(V, F), ‖(T φ).toLp p‖ ≤ C * A * ‖φ.toLp p‖ := by
     intro φ
     rw [SchwartzMap.norm_toLp, SchwartzMap.norm_toLp]
-    have hfin : eLpNorm (φ : V → F) p volume ≠ (∞ : ℝ≥0∞) := (φ.memLp p).eLpNorm_ne_top
+    have hfin : eLpNorm (φ : V → F) p volume ≠ (∞ : ℝ≥0∞) := (φ.eLpNorm_lt_top p volume).ne
     calc _ ≤ ((C : ℝ≥0∞) * A * eLpNorm (φ : V → F) p volume).toReal :=
           ENNReal.toReal_mono (by finiteness) (hC hm hmA φ)
       _ = _ := by simp [ENNReal.toReal_mul]
