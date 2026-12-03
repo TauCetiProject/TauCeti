@@ -11,30 +11,31 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
 # Ultrametric contraction and convergence of iterated powers
 
 In an ultrametric seminormed ring `R`, commuting elements `x` and `y` in the closed unit ball
 satisfy `‖x ^ q - y ^ q‖ ≤ max ‖x - y‖ ‖(q : R)‖ * ‖x - y‖`
-(`TauCeti.norm_pow_sub_pow_le_mul_max`). Iterating `n` times gives the exponential contraction
+(`TauCeti.norm_pow_sub_pow_le_max_mul`). Iterating `n` times gives the exponential contraction
 `‖x ^ q ^ n - y ^ q ^ n‖ ≤ max ‖x - y‖ ‖(q : R)‖ ^ n * ‖x - y‖`
 (`TauCeti.norm_pow_pow_sub_pow_pow_le`).
 
 Consequently, whenever `‖(q : R)‖ < 1`, `‖y‖ ≤ 1`, `y ^ q = y`, and `‖x - y‖ < 1`, the iterated
 powers `x ^ q ^ n` converge to `y` as `n → ∞` (`TauCeti.tendsto_pow_pow_of_norm_sub_lt_one`), and
 in particular when `‖1‖ = 1`, `u ^ q ^ n → 1` whenever `‖u - 1‖ < 1`
-(`TauCeti.tendsto_pow_pow_one_of_norm_sub_one_lt_one`).
+(`TauCeti.tendsto_pow_pow_nhds_one_of_norm_sub_one_lt_one`).
 
 ## Main results
 
-* `TauCeti.norm_pow_sub_pow_le_mul_max`:
+* `TauCeti.norm_pow_sub_pow_le_max_mul`:
   `‖x ^ q - y ^ q‖ ≤ max ‖x - y‖ ‖(q : R)‖ * ‖x - y‖` for commuting `x, y` with `‖x‖, ‖y‖ ≤ 1`.
 * `TauCeti.norm_pow_pow_sub_pow_pow_le`:
   `‖x ^ q ^ n - y ^ q ^ n‖ ≤ max ‖x - y‖ ‖(q : R)‖ ^ n * ‖x - y‖`.
 * `TauCeti.tendsto_pow_pow_of_norm_sub_lt_one`:
   `x ^ q ^ n → y` when `Commute x y`, `‖y‖ ≤ 1`, `‖x - y‖ < 1`, `‖(q : R)‖ < 1`, and `y ^ q = y`.
-* `TauCeti.tendsto_pow_pow_one_of_norm_sub_one_lt_one`:
+* `TauCeti.tendsto_pow_pow_nhds_one_of_norm_sub_one_lt_one`:
   `u ^ q ^ n → 1` when `‖1‖ = 1`, `‖u - 1‖ < 1`, and `‖(q : R)‖ < 1`.
 
 ## Provenance
@@ -52,24 +53,9 @@ namespace TauCeti
 
 variable {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
 
-private theorem norm_pow_sub_pow_le_norm_sub {x y : R} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) (n : ℕ) :
-    ‖x ^ n - y ^ n‖ ≤ ‖x - y‖ := by
-  induction n with
-  | zero => simp only [pow_zero, sub_self, norm_zero, norm_nonneg]
-  | succ n ih =>
-    have hsplit : x ^ (n + 1) - y ^ (n + 1) = x * (x ^ n - y ^ n) + (x - y) * y ^ n := by
-      rw [pow_succ', pow_succ', mul_sub, sub_mul, sub_add_sub_cancel]
-    rw [hsplit]
-    have h1 : ‖x * (x ^ n - y ^ n)‖ ≤ ‖x - y‖ :=
-      (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) hx).trans ih)
-    have h2 : ‖(x - y) * y ^ n‖ ≤ ‖x - y‖ :=
-      (norm_mul_pow_le (x - y) y n).trans
-        (mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg y) hy))
-    exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le h1 h2)
-
 /-- In an ultrametric seminormed ring, commuting elements `x, y` in the closed unit ball satisfy
 `‖x ^ q - y ^ q‖ ≤ max ‖x - y‖ ‖(q : R)‖ * ‖x - y‖`. -/
-theorem norm_pow_sub_pow_le_mul_max {x y : R} (hxy : Commute x y) (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1)
+theorem norm_pow_sub_pow_le_max_mul {x y : R} (hxy : Commute x y) (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1)
     (q : ℕ) : ‖x ^ q - y ^ q‖ ≤ max ‖x - y‖ ‖(q : R)‖ * ‖x - y‖ := by
   rcases q with _ | q
   · simp only [pow_zero, sub_self, norm_zero, Nat.cast_zero, norm_nonneg, sup_of_le_left]
@@ -84,12 +70,9 @@ theorem norm_pow_sub_pow_le_mul_max {x y : R} (hxy : Commute x y) (hx : ‖x‖ 
     simp only [sub_mul, Finset.sum_sub_distrib, hy_sum, sub_add_cancel]
   have hsum1 : ‖∑ i ∈ Finset.range (q + 1), (x ^ i - y ^ i) * y ^ (q - i)‖ ≤ ‖x - y‖ :=
     IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun i _ ↦
-      (norm_mul_pow_le _ y _).trans
-        (mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg y) hy)) |>.trans
-        (norm_pow_sub_pow_le_norm_sub hx hy i)
+      (norm_mul_pow_le_of_norm_le_one _ hy _).trans (norm_pow_sub_pow_le_norm_sub hx hy i)
   have hsum2 : ‖((q + 1 : ℕ) : R) * y ^ q‖ ≤ ‖((q + 1 : ℕ) : R)‖ :=
-    (norm_mul_pow_le _ y q).trans
-      (mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg y) hy))
+    norm_mul_pow_le_of_norm_le_one _ hy q
   have htot : ‖∑ i ∈ Finset.range (q + 1), x ^ i * y ^ (q - i)‖ ≤
       max ‖x - y‖ ‖((q + 1 : ℕ) : R)‖ := by
     rw [hsplit]
@@ -97,7 +80,7 @@ theorem norm_pow_sub_pow_le_mul_max {x y : R} (hxy : Commute x y) (hx : ‖x‖ 
   rw [← hxy.geom_sum₂_mul (q + 1)]
   exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right htot (norm_nonneg _))
 
-/-- Iterating `TauCeti.norm_pow_sub_pow_le_mul_max`: in an ultrametric seminormed ring, commuting
+/-- Iterating `TauCeti.norm_pow_sub_pow_le_max_mul`: in an ultrametric seminormed ring, commuting
 elements `x, y` in the closed unit ball satisfy
 `‖x ^ q ^ n - y ^ q ^ n‖ ≤ max ‖x - y‖ ‖(q : R)‖ ^ n * ‖x - y‖`. -/
 theorem norm_pow_pow_sub_pow_pow_le {x y : R} (hxy : Commute x y) (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1)
@@ -110,12 +93,9 @@ theorem norm_pow_pow_sub_pow_pow_le {x y : R} (hxy : Commute x y) (hx : ‖x‖ 
   induction n with
   | zero => simp only [pow_zero, pow_one, one_mul, le_rfl]
   | succ n ih =>
-    have hpos : 0 < (q + 1) ^ n := pow_pos (Nat.succ_pos q) n
-    have hxpow : ‖x ^ (q + 1) ^ n‖ ≤ 1 :=
-      (norm_pow_le' x hpos).trans (pow_le_one₀ (norm_nonneg x) hx)
-    have hypow : ‖y ^ (q + 1) ^ n‖ ≤ 1 :=
-      (norm_pow_le' y hpos).trans (pow_le_one₀ (norm_nonneg y) hy)
-    have hstep := norm_pow_sub_pow_le_mul_max (hxy.pow_pow _ _) hxpow hypow (q + 1)
+    have hpow_le {z : R} (hz : ‖z‖ ≤ 1) : ‖z ^ (q + 1) ^ n‖ ≤ 1 :=
+      (norm_pow_le' z (pow_pos (Nat.succ_pos q) n)).trans (pow_le_one₀ (norm_nonneg z) hz)
+    have hstep := norm_pow_sub_pow_le_max_mul (hxy.pow_pow _ _) (hpow_le hx) (hpow_le hy) (q + 1)
     have hih1 : ‖x ^ (q + 1) ^ n - y ^ (q + 1) ^ n‖ ≤ ‖x - y‖ :=
       norm_pow_sub_pow_le_norm_sub hx hy ((q + 1) ^ n)
     rw [pow_succ (q + 1) n, pow_mul, pow_mul, pow_succ' _ n, mul_assoc]
@@ -143,8 +123,8 @@ theorem tendsto_pow_pow_of_norm_sub_lt_one {x y : R} (hxy : Commute x y) (hy : �
 
 /-- In an ultrametric seminormed ring with `‖1‖ = 1`, if `‖u - 1‖ < 1` and `‖(q : R)‖ < 1`, then
 `u ^ q ^ n → 1` as `n → ∞`. -/
-theorem tendsto_pow_pow_one_of_norm_sub_one_lt_one [NormOneClass R] {u : R} (hu : ‖u - 1‖ < 1)
-    {q : ℕ} (hq : ‖(q : R)‖ < 1) :
+theorem tendsto_pow_pow_nhds_one_of_norm_sub_one_lt_one [NormOneClass R] {u : R}
+    (hu : ‖u - 1‖ < 1) {q : ℕ} (hq : ‖(q : R)‖ < 1) :
     Filter.Tendsto (fun n : ℕ ↦ u ^ q ^ n) Filter.atTop (nhds 1) :=
   tendsto_pow_pow_of_norm_sub_lt_one (Commute.one_right u) norm_one.le hu hq (one_pow q)
 

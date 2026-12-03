@@ -198,6 +198,13 @@ theorem norm_mul_pow_le {R : Type*} [SeminormedRing R] (x y : R) (n : ℕ) :
   · exact (norm_mul_le _ _).trans
       (mul_le_mul_of_nonneg_left (norm_pow_le' y n.succ_pos) (norm_nonneg x))
 
+/-- Without the normalisation `‖1‖ = 1`, multiplying on the right by a power of an element of norm
+at most `1` does not increase the norm. -/
+theorem norm_mul_pow_le_of_norm_le_one {R : Type*} [SeminormedRing R] {y : R} (x : R)
+    (hy : ‖y‖ ≤ 1) (n : ℕ) : ‖x * y ^ n‖ ≤ ‖x‖ :=
+  (norm_mul_pow_le x y n).trans
+    (mul_le_of_le_one_right (norm_nonneg x) (pow_le_one₀ (norm_nonneg y) hy))
+
 /-- **Difference of powers.** If `‖x‖ ≤ M` and `‖y‖ ≤ M`, then
 `‖xⁿ - yⁿ‖ ≤ n * M ^ (n - 1) * ‖x - y‖`. Neither commutativity nor `‖1‖ = 1` is needed. -/
 theorem norm_pow_sub_pow_le {R : Type*} [SeminormedRing R] {x y : R} {M : ℝ} (hx : ‖x‖ ≤ M)
