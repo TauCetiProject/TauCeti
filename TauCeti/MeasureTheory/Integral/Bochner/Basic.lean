@@ -14,7 +14,6 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Order.Interval.Set.Pi
 import TauCeti.Analysis.Normed.Module.Basic
 
@@ -117,7 +116,8 @@ for set and probability integrals.
 * `TauCeti.integral_norm_sq_le_of_ae_bound`: on a finite measure space, an a.e. norm bound
   `C` bounds the second moment by `C²` times the total mass, without a measurability assumption.
 * `TauCeti.setIntegral_Icc_update_add_setIntegral_Icc_update` splits a Bochner set integral over
-  `Set.Icc a b` in `ι → ℝ` along a coordinate cut `t ∈ Set.Icc (a k) (b k)`.
+  `Set.Icc a b` in `∀ i, α i` along a coordinate cut `t ∈ Set.Icc (a k) (b k)` when the two
+  sub-boxes are almost-everywhere disjoint.
 * `nonpos_nonneg_of_mem_Icc_of_integral_eq_zero`: a mean zero random variable with values in
   `[a, b]` has `a ≤ 0 ≤ b`.
 * `setIntegral_norm_add_sq_le` integrates the pointwise bound
@@ -404,21 +404,44 @@ theorem exists_forall_norm_le_of_integral_norm_sub_le {ι Ω E : Type*}
   have : ‖m n‖ - N ≤ D / p.toReal := (le_div_iff₀ hp).2 hreal
   linarith
 
-/-- Splitting a closed box `Set.Icc a b` in `ι → ℝ` along coordinate `k` at
-`t ∈ Set.Icc (a k) (b k)` splits the Bochner set integral of any integrable function. -/
-theorem setIntegral_Icc_update_add_setIntegral_Icc_update {ι E : Type*} [Fintype ι] [DecidableEq ι]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : ι → ℝ} (k : ι) {t : ℝ}
-    (ht : t ∈ Set.Icc (a k) (b k)) {f : (ι → ℝ) → E} (hf : IntegrableOn f (Set.Icc a b)) :
-    (∫ x in Set.Icc a (Function.update b k t), f x) +
-        ∫ x in Set.Icc (Function.update a k t) b, f x =
-      ∫ x in Set.Icc a b, f x := by
-  have hunion := Set.Icc_update_union_Icc_update a b k ht
-  have hf₁ : IntegrableOn f (Set.Icc a (Function.update b k t)) :=
-    hf.mono_set (hunion ▸ Set.subset_union_left)
-  have hf₂ : IntegrableOn f (Set.Icc (Function.update a k t) b) :=
-    hf.mono_set (hunion ▸ Set.subset_union_right)
-  rw [← setIntegral_union₀ (μ := volume) (aeDisjoint_Icc_update a b k t)
-    measurableSet_Icc.nullMeasurableSet hf₁ hf₂, hunion]
+/-- Splitting a closed box `Set.Icc a b` in a product `∀ i, α i` along a total coordinate `k` at
+`t ∈ Set.Icc (a k) (b k)` splits the Bochner set integral of any integrable function whenever the
+two sub-boxes are almost-everywhere disjoint. -/
+theorem setIntegral_Icc_update_add_setIntegral_Icc_update {ι : Type*} {α : ι → Type*} {E : Type*}
+    [DecidableEq ι] [∀ i, MeasurableSpace (α i)] [∀ i, Preorder (α i)]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure (∀ i, α i)}
+    {a b : ∀ i, α i} (k : ι) [@Std.Total (α k) (· ≤ ·)]
+    [TopologicalSpace (α k)] [ClosedIciTopology (α k)] [OpensMeasurableSpace (α k)]
+    {t : α k} (ht : t ∈ Set.Icc (a k) (b k))
+    (hd : AEDisjoint μ (Set.Icc a (Function.update b k t)) (Set.Icc (Function.update a k t) b))
+    {f : (∀ i, α i) → E} (hf : IntegrableOn f (Set.Icc a b) μ) :
+    (∫ x in Set.Icc a (Function.update b k t), f x ∂μ) +
+        ∫ x in Set.Icc (Function.update a k t) b, f x ∂μ =
+      ∫ x in Set.Icc a b, f x ∂μ := by
+  let s₂ : Set (∀ i, α i) := Function.eval k ⁻¹' Set.Ici t
+  have hs₂ : MeasurableSet s₂ := measurableSet_Ici.preimage (measurable_pi_apply k)
+  have h1sub : Set.Icc a (Function.update b k t) ⊆ Set.Icc a b :=
+    Set.Icc_subset_Icc le_rfl (update_le_iff.2 ⟨ht.2, fun _ _ ↦ le_rfl⟩)
+  have h2 : s₂ ∩ Set.Icc a b = Set.Icc (Function.update a k t) b := by
+    refine Set.Subset.antisymm (fun x ⟨hxk, hx⟩ ↦ Set.mem_Icc_update_left hx hxk) fun x hx ↦ ?_
+    refine ⟨by simpa [s₂] using hx.1 k,
+      (le_update_iff.2 ⟨ht.1, fun _ _ ↦ le_rfl⟩).trans hx.1, hx.2⟩
+  have h1ae : s₂ᶜ ∩ Set.Icc a b =ᵐ[μ] Set.Icc a (Function.update b k t) := by
+    have hsub : s₂ᶜ ∩ Set.Icc a b ⊆ Set.Icc a (Function.update b k t) := fun x ⟨hxt, hx⟩ ↦
+      Set.mem_Icc_update_right hx ((Std.Total.total (r := (· ≤ ·)) (x k) t).resolve_right hxt)
+    refine ae_eq_set.2 ⟨by rw [Set.sdiff_eq_empty.2 hsub, measure_empty],
+      measure_mono_null (fun x ⟨hx, hnot⟩ ↦ ?_) hd⟩
+    exact ⟨hx, h2 ▸ ⟨by_contra fun hxt ↦ hnot ⟨hxt, h1sub hx⟩, h1sub hx⟩⟩
+  have hν : μ.restrict (Set.Icc a b) =
+      μ.restrict (Set.Icc a (Function.update b k t)) +
+        μ.restrict (Set.Icc (Function.update a k t) b) := by
+    rw [← Measure.restrict_congr_set h1ae, ← h2, ← Measure.restrict_restrict hs₂.compl,
+      ← Measure.restrict_restrict hs₂, ← Measure.restrict_union disjoint_compl_left hs₂,
+      Set.compl_union_self, Measure.restrict_univ]
+  have hf₁ : IntegrableOn f (Set.Icc a (Function.update b k t)) μ := hf.mono_set h1sub
+  have hf₂ : IntegrableOn f (Set.Icc (Function.update a k t) b) μ :=
+    hf.mono_set (h2 ▸ Set.inter_subset_right)
+  exact (show ∫ x, f x ∂μ.restrict (Set.Icc a b) = _ by rw [hν, integral_add_measure hf₁ hf₂]).symm
 
 /-- On a probability space, a variable bounded by `K` almost everywhere, with second absolute
 moment at most `v`, has absolute moment of order `m + 2` at most `K ^ m * min v (K ^ 2)`. -/
