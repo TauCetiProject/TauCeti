@@ -162,9 +162,10 @@ end SchattenClass
 
 end SigmaFinite
 
-/-- **The diagonal is not a kernel of the identity.** When `ν` vanishes on singletons, the
-indicator of the diagonal vanishes almost everywhere, so the zero operator is its integral
-operator; a definition accepting it as the kernel of the identity would make the identity zero. -/
+/-- **The indicator of the diagonal has zero integral operator.** When `ν` vanishes on
+singletons, the indicator of the diagonal vanishes almost everywhere, so the zero operator is its
+integral operator. Consequently, by `IsKernelOperator.unique`, the diagonal indicator is not a
+kernel of the identity of `L²(ν)` unless `L²(ν) = 0`. -/
 theorem isKernelOperator_zero_indicator_diagonal [MeasurableEq α] {ν : Measure α} [SFinite ν]
     [NullSingletonClass ν] :
     IsKernelOperator (0 : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) ((Set.diagonal α).indicator 1) := by
