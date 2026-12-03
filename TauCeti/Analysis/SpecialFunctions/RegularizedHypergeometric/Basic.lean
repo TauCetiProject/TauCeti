@@ -84,6 +84,9 @@ with no condition on the lower parameters.
   `Complex.hasSum_regularizedHGFun_zero_singleton_mul` — the Cauchy product series of
   `₀F₁(; a; z) ₀F₁(; b; z)`, absolutely convergent by
   `Complex.summable_norm_regularizedHGFun_zero_singleton_mul`.
+* `Complex.hasSum_cpow_mul_regularizedHGFun_zero_singleton` — the series
+  `∑ⱼ cʲ w ^ (2 j + ν) / (j! Γ(j + ν + 1))` of `w ^ ν ₀F₁(; ν + 1; c w²)`, the common power series
+  of the Bessel functions `J_ν` and `I_ν`.
 * `Complex.hasSum_regularizedHGFun_zero_singleton_ofReal_re` — the real series of `₀F₁` at real
   arguments, with Cauchy product `Complex.hasSum_regularizedHGFun_zero_singleton_ofReal_re_mul`.
 * `Complex.regularizedHGFun_zero_singleton_conj` — `₀F₁(; conj b; conj z) = conj ₀F₁(; b; z)`,
@@ -286,6 +289,48 @@ theorem hasSum_deriv_regularizedHGFun {a b : Multiset ℂ} (h : a.card ≤ b.car
 theorem hasDerivAt_regularizedHGFun_zero_singleton (b z : ℂ) :
     HasDerivAt (regularizedHGFun 0 {b}) (regularizedHGFun 0 {b + 1} z) z := by
   simpa using hasDerivAt_regularizedHGFun (a := 0) (b := {b}) (z := z) (by simp)
+
+/-- For all complex `c`, `ν` and `w`, the product `w ^ ν ₀F₁(; ν + 1; c w²)` is the sum of the
+series `∑ⱼ cʲ w ^ (2 j + ν) / (j! Γ(j + ν + 1))`, with the principal complex power, including at
+`w = 0` and at the nonpositive integer poles of `Γ(j + ν + 1)`. At `w = z / 2` this is the power
+series of the Bessel function `J_ν(z)` for `c = -1` and of the modified Bessel function `I_ν(z)`
+for `c = 1`. -/
+theorem hasSum_cpow_mul_regularizedHGFun_zero_singleton (c ν w : ℂ) :
+    HasSum (fun j : ℕ => c ^ j * w ^ (2 * j + ν) / (j ! * Gamma (j + ν + 1)))
+      (w ^ ν * regularizedHGFun 0 {ν + 1} (c * w ^ 2)) := by
+  rcases eq_or_ne w 0 with rfl | hw
+  · have h0 : (0 : ℂ) ^ ν * regularizedHGFun 0 {ν + 1} (c * 0 ^ 2) = if ν = 0 then 1 else 0 := by
+      split_ifs with h <;> simp [h, regularizedHGFunCoeff]
+    rw [h0]
+    split_ifs with hν
+    · subst hν
+      convert hasSum_ite_eq 0 (1 : ℂ) using 1
+      ext j
+      rcases Nat.eq_zero_or_pos j with rfl | hj
+      · simp
+      · have hj0 : 2 * (j : ℂ) ≠ 0 := mul_ne_zero two_ne_zero (Nat.cast_ne_zero.mpr hj.ne')
+        simp [hj.ne', zero_cpow hj0]
+    · convert hasSum_zero with j
+      by_cases h : 2 * (j : ℂ) + ν = 0
+      · have hj0 : j ≠ 0 := by
+          rintro rfl
+          exact hν (by simpa using h)
+        have hj : (j : ℂ) + ν + 1 = -((j - 1 : ℕ) : ℂ) := by
+          have h1 : 1 ≤ j := Nat.one_le_iff_ne_zero.mpr hj0
+          have h2 : ((j - 1 : ℕ) : ℂ) = (j : ℂ) - 1 := by simp [Nat.cast_sub h1]
+          rw [h2]
+          linear_combination h
+        simp [hj, Gamma_neg_nat_eq_zero]
+      · simp [zero_cpow h]
+  · have hcast (j : ℕ) : 2 * (j : ℂ) + ν = ν + ((2 * j : ℕ) : ℂ) := by
+      push_cast
+      ring
+    have hadd (j : ℕ) : (j : ℂ) + ν + 1 = ν + 1 + j := by ring
+    convert (hasSum_regularizedHGFun (a := 0) (b := {ν + 1}) (by simp) (c * w ^ 2)).mul_left
+      (w ^ ν) using 2 with j
+    rw [regularizedHGFunCoeff_zero_singleton, hcast, cpow_add _ _ hw, cpow_natCast, mul_pow,
+      ← pow_mul, hadd]
+    ring
 
 /-- The coefficients of `₁F_q(1; b; z) / ∏ᵢ Γ(bᵢ)` are `1 / ∏ᵢ Γ(bᵢ + n)`: the rising factorial
 `(1)ₙ = n!` of the upper parameter `1` cancels the `n!` of the series. -/

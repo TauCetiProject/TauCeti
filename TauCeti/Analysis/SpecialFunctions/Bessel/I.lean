@@ -378,40 +378,7 @@ complex order `ν` and argument `z`, including `z = 0` and the nonpositive integ
 `Γ(j + ν + 1)` (DLMF 10.25.2). -/
 theorem hasSum_besselI (ν z : ℂ) :
     HasSum (fun j : ℕ => (z / 2) ^ (2 * j + ν) / (j ! * Gamma (j + ν + 1))) (besselI ν z) := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · rw [besselI_zero]
-    split_ifs with hν
-    · subst hν
-      convert hasSum_ite_eq 0 (1 : ℂ) using 1
-      ext j
-      rcases Nat.eq_zero_or_pos j with rfl | hj
-      · simp
-      · have hj0 : 2 * (j : ℂ) ≠ 0 := mul_ne_zero two_ne_zero (Nat.cast_ne_zero.mpr hj.ne')
-        simp [hj.ne', zero_cpow hj0]
-    · convert hasSum_zero with j
-      rw [zero_div]
-      by_cases h : 2 * (j : ℂ) + ν = 0
-      · have hj0 : j ≠ 0 := by
-          rintro rfl
-          exact hν (by simpa using h)
-        have hj : (j : ℂ) + ν + 1 = -((j - 1 : ℕ) : ℂ) := by
-          have h1 : 1 ≤ j := Nat.one_le_iff_ne_zero.mpr hj0
-          have h2 : ((j - 1 : ℕ) : ℂ) = (j : ℂ) - 1 := by simp [Nat.cast_sub h1]
-          rw [h2]
-          linear_combination h
-        simp [hj, Gamma_neg_nat_eq_zero]
-      · simp [zero_cpow h]
-  · have hz2 : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
-    have hcast (j : ℕ) : 2 * (j : ℂ) + ν = ν + ((2 * j : ℕ) : ℂ) := by
-      push_cast
-      ring
-    have hadd (j : ℕ) : (j : ℂ) + ν + 1 = ν + 1 + j := by ring
-    rw [besselI_def]
-    convert (hasSum_regularizedHGFun (a := 0) (b := {ν + 1}) (by simp) ((z / 2) ^ 2)).mul_left
-      ((z / 2) ^ ν) using 2 with j
-    rw [regularizedHGFunCoeff_zero_singleton, hcast, cpow_add _ _ hz2, cpow_natCast, ← pow_mul,
-      hadd]
-    ring
+  simpa [besselI_def] using hasSum_cpow_mul_regularizedHGFun_zero_singleton 1 ν (z / 2)
 
 /-- `I_ν` is analytic outside the branch cut on the negative real axis. -/
 @[fun_prop]
@@ -568,8 +535,8 @@ theorem besselI_eq_exp_mul_besselJ_I_mul (ν : ℂ) {z : ℂ} (hz : arg z ≤ π
     ring_nf
   have hJ : besselJ ν (I * z) = (I * (z / 2)) ^ ν * regularizedHGFun 0 {ν + 1} ((z / 2) ^ 2) := by
     simp only [besselJ_def, mul_div_assoc, mul_pow, I_sq, neg_one_mul, neg_neg]
-  rw [hJ, mul_cpow harg, hI, besselI_def, ← mul_assoc, ← mul_assoc, ← exp_add, neg_add_cancel,
-    exp_zero, one_mul]
+  rw [hJ, mul_cpow harg, hI, besselI_def]
+  simp [← mul_assoc, ← exp_add]
 
 /-- DLMF 10.27.6 with the lower signs: `I_ν(z) = e^{νπi/2} J_ν(−i z)` whenever `−π / 2 < arg z`, so
 that `−i z` has the principal argument `arg z − π / 2`. -/
@@ -584,15 +551,15 @@ theorem besselI_eq_exp_mul_besselJ_neg_I_mul (ν : ℂ) {z : ℂ} (hz : -(π / 2
   have hJ : besselJ ν (-I * z) =
       (-I * (z / 2)) ^ ν * regularizedHGFun 0 {ν + 1} ((z / 2) ^ 2) := by
     simp only [besselJ_def, mul_div_assoc, mul_pow, neg_sq, I_sq, neg_one_mul, neg_neg]
-  rw [hJ, mul_cpow harg, hI, besselI_def, ← mul_assoc, ← mul_assoc, ← exp_add, add_neg_cancel,
-    exp_zero, one_mul]
+  rw [hJ, mul_cpow harg, hI, besselI_def]
+  simp [← mul_assoc, ← exp_add]
 
 /-- For a real order `ν` and `x ≥ 0`, `I_ν(x)` is real and equal to `Real.besselI ν x`. -/
 theorem besselI_ofReal (ν : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     besselI ν x = (Real.besselI ν x : ℂ) := by
   set F := regularizedHGFun 0 {((ν + 1 : ℝ) : ℂ)} (((x / 2) ^ 2 : ℝ) : ℂ)
   have hF : F = (F.re : ℂ) :=
-    ext rfl (by rw [ofReal_im]; exact regularizedHGFun_zero_singleton_ofReal_im _ _)
+    ext (ofReal_re _).symm (by rw [ofReal_im]; exact regularizedHGFun_zero_singleton_ofReal_im _ _)
   have hx2 : (x : ℂ) / 2 = ((x / 2 : ℝ) : ℂ) := by norm_cast
   have h1 : regularizedHGFun 0 {(ν : ℂ) + 1} (((x : ℂ) / 2) ^ 2) = F := by
     simp only [F]
@@ -604,5 +571,5 @@ end Complex
 
 /-- At every real order `ν` and real argument `x`, `Real.besselI ν x` is the real part of
 `Complex.besselI ν x`. -/
-theorem Real.besselI_eq_re_besselI (ν x : ℝ) : Real.besselI ν x = (Complex.besselI ν x).re :=
-  (rfl)
+theorem Real.besselI_eq_re_besselI (ν x : ℝ) : Real.besselI ν x = (Complex.besselI ν x).re := by
+  rw [Real.besselI_def, Complex.besselI_def]

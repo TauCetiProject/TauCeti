@@ -76,41 +76,8 @@ including `z = 0` and the nonpositive integer poles of `Γ(j + ν + 1)` (DLMF 10
 theorem hasSum_besselJ (ν z : ℂ) :
     HasSum (fun j : ℕ => (-1) ^ j * (z / 2) ^ (2 * j + ν) / (j ! * Gamma (j + ν + 1)))
       (besselJ ν z) := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · rw [besselJ_zero]
-    split_ifs with hν
-    · subst hν
-      convert hasSum_ite_eq 0 (1 : ℂ) using 1
-      ext j
-      rcases Nat.eq_zero_or_pos j with rfl | hj
-      · simp
-      · have hj0 : 2 * (j : ℂ) ≠ 0 := mul_ne_zero two_ne_zero (Nat.cast_ne_zero.mpr hj.ne')
-        simp [hj.ne', zero_cpow hj0]
-    · convert hasSum_zero with j
-      rw [zero_div]
-      by_cases h : 2 * (j : ℂ) + ν = 0
-      · have hj0 : j ≠ 0 := by
-          rintro rfl
-          exact hν (by simpa using h)
-        have hj : (j : ℂ) + ν + 1 = -((j - 1 : ℕ) : ℂ) := by
-          have h1 : 1 ≤ j := Nat.one_le_iff_ne_zero.mpr hj0
-          have h2 : ((j - 1 : ℕ) : ℂ) = (j : ℂ) - 1 := by simp [Nat.cast_sub h1]
-          rw [h2]
-          linear_combination h
-        simp [hj, Gamma_neg_nat_eq_zero]
-      · simp [zero_cpow h]
-  · have hz2 : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
-    have hcast (j : ℕ) : 2 * (j : ℂ) + ν = ν + ((2 * j : ℕ) : ℂ) := by
-      push_cast
-      ring
-    have hadd (j : ℕ) : (j : ℂ) + ν + 1 = ν + 1 + j := by ring
-    rw [besselJ_def]
-    convert (hasSum_regularizedHGFun (a := 0) (b := {ν + 1}) (by simp) (-(z / 2) ^ 2)).mul_left
-      ((z / 2) ^ ν) using 2 with j
-    have hneg : (-(z / 2) ^ 2) ^ j = (-1) ^ j * (z / 2) ^ (2 * j) := by
-      rw [neg_eq_neg_one_mul, mul_pow, ← pow_mul]
-    rw [regularizedHGFunCoeff_zero_singleton, hcast, cpow_add _ _ hz2, cpow_natCast, hneg, hadd]
-    ring
+  simpa [besselJ_def, neg_one_mul] using
+    hasSum_cpow_mul_regularizedHGFun_zero_singleton (-1) ν (z / 2)
 
 /-- For a natural order `n`, `J_n(z)` is the sum of its power series
 `∑ⱼ (-1)^j (z / 2)^(2 j + n) / (j! (j + n)!)` at every `z ∈ ℂ`. -/
