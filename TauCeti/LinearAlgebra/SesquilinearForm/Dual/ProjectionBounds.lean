@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
-import Mathlib.Algebra.Module.Submodule.Pointwise
 
 /-!
 # Bounds for projections of integral submodules
@@ -14,9 +13,10 @@ import Mathlib.Algebra.Module.Submodule.Pointwise
 In an orthogonal decomposition the projection of an integral lattice pairs integrally with
 its intersection with the summand. A lower bound on that intersection therefore gives a
 conjugately scaled upper bound on the projection. No reflexivity or finiteness of the moved
-lattice is needed. At a component where the rescalings are integral units and the reference
-projection enlarges the reference intersection by at most one residue-field line, a failure of
-the upper bound on the intersection forces the moved lattice to split there.
+lattice is needed. At a component where the rescalings preserve the relevant images and the
+image of the dual of the reference lower bound enlarges its image by at most a cover, a failure
+of the upper bound on the intersection forces the intersection and projection to have equal
+images there. The motivating case uses integral units and a one-line residue enlargement.
 
 This component argument is the duality step of
 `New.Grading.SpansLattice.hasLatticeBounds_or_latticeSplitsAt` in
@@ -33,36 +33,10 @@ variable {R K V : Type*} [CommSemiring R] [CommRing K] [Algebra R K]
   [AddCommGroup V] [Module K V] [Module R V] [IsScalarTower R K V] {σ : K →+* K}
   (B : V →ₛₗ[σ] V →ₗ[K] K) (hσ : ∀ r : R, σ (algebraMap R K r) ∈ (1 : Submodule R K))
 
-/-- Conjugate scales reverse direction under duality: a lower bound `σ(c) • L ≤ M`
-induces the upper bound `c • Mᵛ ≤ Lᵛ`. The scalar need not be invertible. -/
-theorem smul_dualSubmodule_le_of_smul_le (c : K) {L M : Submodule R V} (h : σ c • L ≤ M) :
-    c • B.dualSubmodule hσ M ≤ B.dualSubmodule hσ L := by
-  intro z hz
-  obtain ⟨x, hx, rfl⟩ := Submodule.mem_smul_pointwise_iff_exists _ _ _ |>.mp hz
-  refine mem_dualSubmodule.mpr fun y hy ↦ ?_
-  have hxy := mem_dualSubmodule.mp hx _ (h (Submodule.smul_mem_pointwise_smul y (σ c) L hy))
-  simpa only [map_smulₛₗ, LinearMap.smul_apply, map_smul, RingHom.id_apply] using hxy
-
-/-- For an integral submodule `M`, the projection to `Z` is contained in the dual of the
-intersection with `Z`, provided the complementary summand pairs to zero with `Z` in the
-first variable. This is the direction that does not require lattice biduality. -/
-theorem map_projectionOnto_le_dualSubmodule_comap_subtype {Z Q : Submodule K V}
-    (h : IsCompl Z Q) (hQ : ∀ q ∈ Q, ∀ z ∈ Z, B q z = 0)
-    {M : Submodule R V} (hM : M ≤ B.dualSubmodule hσ M) :
-    M.map ((Z.projectionOnto Q h).restrictScalars R) ≤
-      (B.domRestrict₁₂ Z Z).dualSubmodule hσ (M.comap (Z.subtype.restrictScalars R)) := by
-  rintro _ ⟨v, hv, rfl⟩
-  refine mem_dualSubmodule.mpr fun y hy ↦ ?_
-  have horth := hQ _ (Submodule.sub_projection_mem h v) y y.property
-  rw [map_sub, LinearMap.sub_apply, sub_eq_zero] at horth
-  rw [domRestrict₁₂_apply, LinearMap.restrictScalars_apply,
-    Submodule.coe_projectionOnto_apply, ← horth]
-  exact mem_dualSubmodule.mp (hM hv) y hy
-
 /-- A lower bound on the intersection with `Z` of an integral submodule gives a conjugately
 scaled upper bound on its projection to `Z`, in terms of the dual of the reference lower bound. -/
 theorem smul_map_projectionOnto_le_dualSubmodule_of_smul_le {Z Q : Submodule K V}
-    (h : IsCompl Z Q) (hQ : ∀ q ∈ Q, ∀ z ∈ Z, B q z = 0)
+    (h : IsCompl Z Q) (hQ : Z ≤ Q.orthogonalBilin B)
     {M : Submodule R V} (hM : M ≤ B.dualSubmodule hσ M) (c : K) {L : Submodule R Z}
     (hL : σ c • L ≤ M.comap (Z.subtype.restrictScalars R)) :
     c • M.map ((Z.projectionOnto Q h).restrictScalars R) ≤
@@ -79,7 +53,7 @@ the rescalings must preserve the indicated images (as happens for integral units
 dual may enlarge `L` by at most a cover. No unit condition is needed at a component where
 the reference dual already lies in `L`. -/
 theorem smul_comap_le_or_exists_map_comap_eq_map_projectionOnto {Z Q : Submodule K V}
-    (h : IsCompl Z Q) (hQ : ∀ q ∈ Q, ∀ z ∈ Z, B q z = 0)
+    (h : IsCompl Z Q) (hQ : Z ≤ Q.orthogonalBilin B)
     {M : Submodule R V} (hM : M ≤ B.dualSubmodule hσ M) (c : K) {L : Submodule R Z}
     {ι : Type*} {S W : ι → Type*} [∀ i, CommSemiring (S i)] [∀ i, AddCommMonoid (W i)]
     [∀ i, Module (S i) (W i)] {ρ : ∀ i, R →+* S i} [∀ i, RingHomSurjective (ρ i)]
