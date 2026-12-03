@@ -151,6 +151,22 @@ theorem one_lt_significand_bound : (1 : ℤ) < (F.radix : ℤ) ^ F.precision := 
 @[simp] theorem value_lt_value {M N e : ℤ} : F.value M e < F.value N e ↔ M < N := by
   simp only [value_def, mul_lt_mul_iff_of_pos_right (zpow_pos F.radix_pos _), Int.cast_lt]
 
+/-- A representation is positive exactly when its significand is positive. -/
+@[simp] theorem value_pos {M e : ℤ} : 0 < F.value M e ↔ 0 < M := by
+  simpa only [value_zero] using (F.value_lt_value (M := 0) (N := M) (e := e))
+
+/-- A representation is nonnegative exactly when its significand is nonnegative. -/
+@[simp] theorem value_nonneg {M e : ℤ} : 0 ≤ F.value M e ↔ 0 ≤ M := by
+  simpa only [value_zero] using (F.value_le_value (M := 0) (N := M) (e := e))
+
+/-- A representation is negative exactly when its significand is negative. -/
+@[simp] theorem value_lt_zero {M e : ℤ} : F.value M e < 0 ↔ M < 0 := by
+  simpa only [value_zero] using (F.value_lt_value (M := M) (N := 0) (e := e))
+
+/-- A representation is nonpositive exactly when its significand is nonpositive. -/
+@[simp] theorem value_le_zero {M e : ℤ} : F.value M e ≤ 0 ↔ M ≤ 0 := by
+  simpa only [value_zero] using (F.value_le_value (M := M) (N := 0) (e := e))
+
 /-- Negating a significand preserves validity. -/
 @[simp] theorem valid_neg_iff {M e : ℤ} : F.Valid (-M) e ↔ F.Valid M e := by
   simp [Valid]
@@ -269,6 +285,19 @@ theorem abs_le_maxFinite {x : ℝ} (hx : x ∈ F.numbers) : |x| ≤ F.maxFinite 
 theorem isGreatest_numbers : IsGreatest F.numbers F.maxFinite :=
   ⟨F.maxFinite_mem_numbers, fun _ hx => (le_abs_self _).trans (F.abs_le_maxFinite hx)⟩
 
+/-- The negative of the largest finite value is the least number of the format. -/
+theorem isLeast_numbers : IsLeast F.numbers (-F.maxFinite) :=
+  ⟨F.neg_mem_numbers_iff.mpr F.maxFinite_mem_numbers,
+    fun _ hx => (abs_le.mp (F.abs_le_maxFinite hx)).1⟩
+
+/-- The least normal number is an explicit integer power of the radix times the spacing. -/
+theorem minNormal_eq_mul_spacing :
+    F.minNormal = (F.radix : ℝ) ^ (F.precision - 1) * F.spacing := by
+  rw [minNormal_def, spacing_def, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
+  congr 1
+  have := F.two_le_precision
+  omega
+
 /-- The least normal number is representable even when its exponent is the least one. -/
 @[simp] theorem minNormal_mem_numbers : F.minNormal ∈ F.numbers := by
   have hp : F.precision - 1 < F.precision := by have := F.two_le_precision; omega
@@ -277,11 +306,8 @@ theorem isGreatest_numbers : IsGreatest F.numbers F.maxFinite :=
   · rw [abs_of_nonneg (pow_nonneg (by positivity) _)]
     apply pow_lt_pow_right₀ _ hp
     exact_mod_cast F.one_lt_radix
-  · simp only [value, Int.cast_pow, Int.cast_natCast, minNormal]
-    rw [← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
-    congr 1
-    have := F.two_le_precision
-    omega
+  · simpa only [value_def, Int.cast_pow, Int.cast_natCast, spacing_def] using
+      F.minNormal_eq_mul_spacing.symm
 
 /-- The largest finite value in terms of the top binade and its spacing. -/
 theorem maxFinite_eq : F.maxFinite =
