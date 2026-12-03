@@ -490,13 +490,8 @@ theorem topologicalKrullDim_closure_singleton_le_toENat_trdeg_residueField
       ((Algebra.trdeg k (X.residueField x)).toENat : WithBot ℕ∞) := by
   let C := closure ({x} : Set X)
   let 𝒰 := X.affineOpenCover
-  have hcov (p : C) : ∃ i, p ∈ Set.range (C.restrictPreimage (𝒰.f i)) := by
-    obtain ⟨i, q, hq⟩ := 𝒰.openCover.exists_eq p.val
-    refine ⟨i, ⟨q, Set.mem_preimage.mpr (hq.symm ▸ p.property)⟩, ?_⟩
-    exact Subtype.ext hq
-  rw [TauCeti.topologicalKrullDim_eq_iSup_of_isOpenEmbedding
-    (fun i ↦ C.restrictPreimage (𝒰.f i))
-    (fun i ↦ (𝒰.f i).isOpenEmbedding.restrictPreimage C) hcov]
+  rw [TauCeti.topologicalKrullDim_eq_iSup_preimage_of_isOpenEmbedding C (fun i ↦ 𝒰.f i)
+    (fun i ↦ (𝒰.f i).isOpenEmbedding) fun p _ ↦ (𝒰.openCover.exists_eq p).imp fun _ ↦ id]
   exact iSup_le fun i ↦ topologicalKrullDim_preimage_closure_singleton_le k (𝒰.f i) x
 
 /-- A scheme morphism over k cannot increase the dimension of a point closure if its

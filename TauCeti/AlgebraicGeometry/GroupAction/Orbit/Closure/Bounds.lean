@@ -107,8 +107,10 @@ theorem topologicalKrullDim_closure_range_smul_left_apply_le {J : Type v}
   let coeff := fun i ↦ (points i).left (IsLocalRing.closedPoint k)
   have hmap : ((orbitMap G x).left ∘ coeff) = fun i ↦
       (points i • x).left (IsLocalRing.closedPoint k) :=
-    funext fun i ↦ congrArg (fun p : Spec (.of k) ⟶ X.left ↦ p (IsLocalRing.closedPoint k))
-      (left_comp_orbitMap_left G x (points i))
+    funext fun i ↦
+      (Scheme.Hom.comp_apply (points i).left (orbitMap G x).left _).symm.trans
+        (congrArg (fun p : Spec (.of k) ⟶ X.left ↦ p (IsLocalRing.closedPoint k))
+          (left_comp_orbitMap_left G x (points i)))
   have h := topologicalKrullDim_closure_orbitMap_image_le G x (Set.range coeff) hc
   rwa [← Set.range_comp, hmap] at h
 
@@ -141,9 +143,13 @@ theorem topologicalKrullDim_closure_range_smul_left_apply_baseChange_le {J : Typ
     rintro _ ⟨i, rfl⟩
     have h := congrArg (fun a : Spec (.of K) ⟶ G.left ↦ a (IsLocalRing.closedPoint K))
       (Over.baseChange_section_left_fst f (points i))
+    have heval : π ((g i).left (IsLocalRing.closedPoint K)) =
+        (points i).left (f (IsLocalRing.closedPoint K)) :=
+      (Scheme.Hom.comp_apply (g i).left π _).symm.trans
+        (h.trans (Scheme.Hom.comp_apply f (points i).left _))
     have hpoint : f (IsLocalRing.closedPoint K) = IsLocalRing.closedPoint k :=
       AlgebraicGeometry.Spec_closedPoint
-    exact subset_closure ⟨i, ((congrArg (points i).left hpoint).symm.trans h.symm)⟩
+    exact subset_closure ⟨i, (congrArg (points i).left hpoint).symm.trans heval.symm⟩
   obtain ⟨W, hZW, hWc⟩ := hc.exists_isCompact_open_superset
   have hcomp := (QuasiCompact.isCompact_preimage (f := π) _ W.isOpen hWc).of_isClosed_subset
     isClosed_closure (hsub.trans (Set.preimage_mono hZW))

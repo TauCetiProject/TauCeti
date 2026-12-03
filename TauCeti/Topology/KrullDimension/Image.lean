@@ -37,14 +37,8 @@ theorem topologicalKrullDim_closure_image_le_of_singleton {X Y : Type*}
   let C := closure A
   let B (i : irreducibleComponents ↥C) : Set X := Subtype.val '' i.val
   have hcov : (⋃ i, B i) = C := by
-    apply Set.Subset.antisymm
-    · intro y hy
-      obtain ⟨i, p, -, rfl⟩ := Set.mem_iUnion.mp hy
-      exact p.property
-    · intro y hy
-      let p : C := ⟨y, hy⟩
-      exact Set.mem_iUnion.mpr ⟨⟨_, irreducibleComponent_mem_irreducibleComponents p⟩,
-        p, mem_irreducibleComponent, rfl⟩
+    simpa only [B, Set.sUnion_eq_iUnion, Set.image_iUnion, Subtype.coe_image_univ,
+      Set.iUnion_subtype] using congrArg (Subtype.val '' ·) (sUnion_irreducibleComponents (X := ↥C))
   let : Finite (irreducibleComponents ↥C) := hA.to_subtype
   calc
     topologicalKrullDim (closure (f '' A)) = topologicalKrullDim (closure (f '' C)) :=

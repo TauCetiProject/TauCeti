@@ -281,12 +281,12 @@ theorem topologicalKrullDim_inter_eq_of_locallyOfFiniteType {K : Type u} [Field 
   have he (i : 𝒰.I₀) : IsOpenEmbedding (𝒰.f i) := (𝒰.f i).isOpenEmbedding
   -- `Z` is covered by its preimages in the affine charts that meet it.
   let ι := {i : 𝒰.I₀ // (Z ∩ Set.range (𝒰.f i)).Nonempty}
-  rw [topologicalKrullDim_eq_iSup_of_isOpenEmbedding (Y := fun i : ι ↦ (𝒰.f i.val) ⁻¹' Z)
-    (fun i ↦ Z.restrictPreimage (𝒰.f i.val)) (fun i ↦ (he i.val).restrictPreimage Z) ?_]
+  rw [topologicalKrullDim_eq_iSup_preimage_of_isOpenEmbedding Z (fun i : ι ↦ 𝒰.f i.val)
+    (fun i ↦ he i.val) ?_]
   swap
-  · intro z
-    obtain ⟨i, y, hy⟩ := 𝒰.exists_eq z.val
-    exact ⟨⟨i, z.val, z.property, y, hy⟩, ⟨y, by simp [hy]⟩, Subtype.ext (by simp [hy])⟩
+  · intro z hz
+    obtain ⟨i, y, hy⟩ := 𝒰.exists_eq z
+    exact ⟨⟨i, z, hz, y, hy⟩, y, hy⟩
   refine iSup_le fun ⟨i, hi⟩ ↦ ?_
   -- Reduce the projection `↑⟨i, hi⟩` to `i`.
   dsimp only
