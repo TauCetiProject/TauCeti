@@ -104,8 +104,8 @@ theorem coeff_subst_X_mul_inv_mul_mul_pow {Φ : K⟦X⟧} (hΦ : constantCoeff �
       (1 - X * d⁄dX Φ * Φ⁻¹) * Φ ^ n * A.subst (X * Φ⁻¹) by ring,
     coeff_mul_subst_eq_sum_range _ _ hH,
     sum_eq_single n (fun k _ hkn => ?_) (fun hn => absurd (self_mem_range_succ n) hn)]
-  · rw [hc, coeff_mul_X_mul_inv_pow_mul_pow hΦ, ite_eq_left rfl, mul_one]
-  · rw [hc, coeff_mul_X_mul_inv_pow_mul_pow hΦ, ite_eq_right hkn, mul_zero]
+  · rw [hc, coeff_mul_X_mul_inv_pow_mul_pow hΦ, ite_eq_left rfl, smul_eq_mul, mul_one]
+  · rw [hc, coeff_mul_X_mul_inv_pow_mul_pow hΦ, ite_eq_right hkn, smul_zero]
 
 /-- **The Lagrange–Bürmann formula.** If `Φ` has nonzero constant coefficient and `T` is the
 compositional inverse of `X / Φ`, in the sense that `T (X / Φ) = X`, then for every series `G`
