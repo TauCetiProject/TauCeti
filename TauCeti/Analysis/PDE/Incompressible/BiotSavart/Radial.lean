@@ -358,6 +358,8 @@ theorem convolution_biotSavartKernel_eq_circularFlow (hW : ContDiff ℝ 1 W)
 
 section RadialVorticity
 
+attribute [local instance] Complex.finrank_real_complex_fact
+
 variable {ω : E → ℝ} {x : E}
 
 /-- If the Biot–Savart integral of `ω` converges at `x`, then `ω` is integrable on the closed disc
