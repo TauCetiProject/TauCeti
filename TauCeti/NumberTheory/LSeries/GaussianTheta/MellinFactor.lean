@@ -21,8 +21,8 @@ as needed when applying three-lines interpolation to mollified Dirichlet L-funct
 ## Reference
 
 `lsernau/grh-lean`, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-`grh/src/Lib/Analytic/DirichletTheta.lean` (`New.gaussianMellin_eq` and the strip bound in
-`New.gaussianMellin_differentiableOn_and_bdd`).
+`grh/src/Lib/Analytic/DirichletTheta.lean` (`New.gaussianMellin_eq`, the strip bound in
+`New.gaussianMellin_differentiableOn_and_bdd`, and `New.exists_pos_le_norm_gaussianMellin`).
 -/
 
 public section
@@ -68,45 +68,43 @@ theorem norm_gaussianMellin_le_max {a b : ℝ} (ha : -(j.val : ℝ) < a) (hs : s
   exact div_le_div_of_nonneg_right
     (norm_Gammaℝ_le_max_of_re_mem_Icc (by linarith) hΓ) zero_le_two
 
+/-- A compact subset of the half-plane of convergence carries a positive lower bound for
+the Gaussian Mellin factor: the factor is continuous and zero-free there, so its norm attains
+a positive minimum on any nonempty such set. -/
+theorem exists_pos_le_norm_gaussianMellin_of_isCompact {K : Set ℂ} (hK : IsCompact K)
+    (hsub : ∀ s ∈ K, -(j.val : ℝ) < s.re) :
+    ∃ c : ℝ, 0 < c ∧ ∀ s ∈ K, c ≤ ‖gaussianMellin j s‖ := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨1, one_pos, fun s hs => (Set.notMem_empty s hs).elim⟩
+  · have hcont : ContinuousOn (fun s => ‖gaussianMellin j s‖) K :=
+      ((analyticOnNhd_gaussianMellin j).continuousOn.norm).mono hsub
+    obtain ⟨s₀, hs₀, hmin⟩ := hK.exists_isMinOn hne hcont
+    exact ⟨‖gaussianMellin j s₀‖,
+      norm_pos_iff.mpr (gaussianMellin_ne_zero (hsub s₀ hs₀)),
+      fun s hs => hmin hs⟩
+
 /-- On a compact box in its half-plane of convergence, the Gaussian Mellin factor is bounded
-below by a positive constant: it is continuous and zero-free there, so its norm attains a
-positive minimum. This supplies the lower bound for `Γ_j` on the box `1/2 ≤ re s ≤ 1`,
-`|im s| ≤ H` used when a zero of an L-function is detected from a theta tail
-(ZeroFreeRegionsAndPrimesInShortWindows §3.3). -/
+below by a positive constant. The boxes `1/2 ≤ re s ≤ 1` with `|im s| ≤ H` are the shape in
+which this bound is applied downstream. -/
 theorem exists_pos_le_norm_gaussianMellin {a b H : ℝ} (ha : -(j.val : ℝ) < a) :
     ∃ c : ℝ, 0 < c ∧ ∀ s : ℂ, s.re ∈ Icc a b → |s.im| ≤ H → c ≤ ‖gaussianMellin j s‖ := by
-  by_cases hab : a ≤ b
-  · by_cases hH : 0 ≤ H
-    · set K : Set ℂ := {s | s.re ∈ Icc a b ∧ |s.im| ≤ H} with hKdef
-      have hKcompact : IsCompact K := by
-        have hclosed : IsClosed K :=
-          (isClosed_Icc.preimage continuous_re).inter
-            (isClosed_le (continuous_abs.comp continuous_im) continuous_const)
-        have hsub : K ⊆ Metric.closedBall 0 (max |a| |b| + H) := by
-          intro s hs
-          have habs : |s.re| ≤ max |a| |b| := abs_le.mpr
-            ⟨by linarith [neg_le_abs a, le_max_left |a| |b|, (Set.mem_Icc.mp hs.1).1],
-             by linarith [le_abs_self b, le_max_right |a| |b|, (Set.mem_Icc.mp hs.1).2]⟩
-          simp only [Metric.mem_closedBall, dist_zero_right]
-          calc ‖s‖ ≤ |s.re| + |s.im| := Complex.norm_le_abs_re_add_abs_im s
-            _ ≤ max |a| |b| + H := add_le_add habs hs.2
-        exact Metric.isCompact_of_isClosed_isBounded hclosed
-          (Metric.isBounded_closedBall.subset hsub)
-      have hKne : K.Nonempty :=
-        ⟨(a : ℂ), by
-          simp only [hKdef, Set.mem_ofPred_eq, Complex.ofReal_re, Complex.ofReal_im, abs_zero,
-            Set.mem_Icc]
-          exact ⟨⟨le_rfl, hab⟩, hH⟩⟩
-      have hcont : ContinuousOn (fun s => ‖gaussianMellin j s‖) K :=
-        ((analyticOnNhd_gaussianMellin j).continuousOn.norm).mono
-          (fun s hs => ha.trans_le (Set.mem_Icc.mp hs.1).1)
-      obtain ⟨s₀, hs₀, hmin⟩ := hKcompact.exists_isMinOn hKne hcont
-      exact ⟨‖gaussianMellin j s₀‖,
-        norm_pos_iff.mpr (gaussianMellin_ne_zero (ha.trans_le (Set.mem_Icc.mp hs₀.1).1)),
-        fun s hsre hsim => hmin ⟨hsre, hsim⟩⟩
-    · exact ⟨1, one_pos, fun s _ hs =>
-        (not_le.mpr ((lt_of_not_ge hH).trans_le (abs_nonneg s.im)) hs).elim⟩
-  · exact ⟨1, one_pos, fun s hs _ =>
-      (hab ((Set.mem_Icc.mp hs).1.trans (Set.mem_Icc.mp hs).2)).elim⟩
+  have hKcompact : IsCompact {s : ℂ | s.re ∈ Icc a b ∧ |s.im| ≤ H} := by
+    have hclosed : IsClosed {s : ℂ | s.re ∈ Icc a b ∧ |s.im| ≤ H} :=
+      (isClosed_Icc.preimage continuous_re).inter
+        (isClosed_le (continuous_abs.comp continuous_im) continuous_const)
+    have hsub : {s : ℂ | s.re ∈ Icc a b ∧ |s.im| ≤ H} ⊆
+        Metric.closedBall 0 (max |a| |b| + |H|) := by
+      intro s hs
+      have habs : |s.re| ≤ max |a| |b| := abs_le.mpr
+        ⟨by linarith [neg_le_abs a, le_max_left |a| |b|, (Set.mem_Icc.mp hs.1).1],
+         by linarith [le_abs_self b, le_max_right |a| |b|, (Set.mem_Icc.mp hs.1).2]⟩
+      simp only [Metric.mem_closedBall, dist_zero_right]
+      calc ‖s‖ ≤ |s.re| + |s.im| := Complex.norm_le_abs_re_add_abs_im s
+        _ ≤ max |a| |b| + |H| := add_le_add habs (hs.2.trans (le_abs_self H))
+    exact Metric.isCompact_of_isClosed_isBounded hclosed
+      (Metric.isBounded_closedBall.subset hsub)
+  obtain ⟨c, hc, hbound⟩ := exists_pos_le_norm_gaussianMellin_of_isCompact (j := j) hKcompact
+    (fun s hs => ha.trans_le (Set.mem_Icc.mp hs.1).1)
+  exact ⟨c, hc, fun s hsre hsim => hbound s ⟨hsre, hsim⟩⟩
 
 end TauCeti
