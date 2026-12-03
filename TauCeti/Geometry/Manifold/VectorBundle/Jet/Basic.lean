@@ -664,16 +664,18 @@ theorem truncate_jet (hr : r' ≤ r) (s : ∀ x, V x) (x : M) :
   -- `(Fin.castLE _ k).val` produced by `jetTruncate_apply` reducing to `k.val`.
   (SymmetricJet.truncate_symmetrizeJets hr _).trans (congrArg _ (funext (jetTruncate_apply hr _)))
 
-/-- **The truncation is intrinsic**: in the chart and trivialization at `i`, it reads as the
-truncation of symmetric jets. -/
-theorem coordChange_truncate (hr : r' ≤ r) {y i : M}
-    (hi : y ∈ FirstJetBundle.baseSet (H := H) F V i) (j : JetBundle I F V r y) :
-    coordChange I F V r' y i y (truncate hr y j) =
-      SymmetricJet.truncate 𝕜 E F hr (coordChange I F V r y i y j) := by
-  have hy := FirstJetBundle.mem_baseSet_self (H := H) F V y
-  exact (SymmetricJet.truncate_symmetricJetCoordChange hr
-    (contDiffAt_ext_coord_change_of_mem_baseSet I hy hi)
-    (contDiffAt_fiberCoordChange ((mem_baseSet_iff F V).1 hy).1 hi) _).symm
+omit [IsManifold I r M] [ContMDiffVectorBundle r F V I] in
+/-- **The truncation is intrinsic**: the coordinate changes of jets commute with the truncation of
+symmetric jets, so in every chart and trivialization the truncation reads as the truncation of
+symmetric jets. -/
+theorem coordChange_truncate (hr : r' ≤ r) {i j y : M}
+    (hi : y ∈ FirstJetBundle.baseSet (H := H) F V i)
+    (hj : y ∈ FirstJetBundle.baseSet (H := H) F V j) (A : SymmetricJet 𝕜 E F r) :
+    coordChange I F V r' i j y (SymmetricJet.truncate 𝕜 E F hr A) =
+      SymmetricJet.truncate 𝕜 E F hr (coordChange I F V r i j y A) :=
+  (SymmetricJet.truncate_symmetricJetCoordChange hr
+    (contDiffAt_ext_coord_change_of_mem_baseSet I hi hj)
+    (contDiffAt_fiberCoordChange ((mem_baseSet_iff F V).1 hi).1 hj) _).symm
 
 /-- Truncation keeps the value of a jet. -/
 @[simp]
