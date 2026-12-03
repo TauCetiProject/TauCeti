@@ -11,6 +11,8 @@ public import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.Complex.RootsOfUnity.Quotient
+import Mathlib.Analysis.Normed.Group.Pointwise
 
 /-!
 # Branches through a power substitution and their `Lᵖ` margin
@@ -23,6 +25,9 @@ derivative is `(‖du‖ / d) ‖y - x‖ ^ (1 / d - 1)`, which is at most `C �
 `du` is bounded and blows up at exactly that rate at `x` when `‖du‖` is bounded below. This file
 computes that singularity and the resulting integrability of the derivative.
 
+* **The branch point.** The substitution maps the disc `B(0, ρ)` onto the disc `B(x, ρᵈ)`
+  (`TauCeti.image_add_pow_ball`), so a branch `V` over `B(x, ρᵈ)` with `V (x + zᵈ) = u z` is
+  continuous at `x` when `u` is continuous at `0` (`TauCeti.continuousAt_of_forall_add_pow_eq`).
 * **The branch derivative.** If `s` is a neighbourhood of `z ≠ 0` and `u` is real differentiable
   at `z`, then `V` is real differentiable at `x + zᵈ`, and its derivative is the derivative of
   `u` composed with multiplication by `(d z ^ (d - 1))⁻¹`, the inverse of the derivative of the
@@ -151,6 +156,36 @@ theorem two_add_two_div_mul_one_sub_two_div_lt_two {k m : ℝ} (hk : 0 < k) (hkm
   rw [two_add_two_div_mul_one_sub_two_div]
   have : 0 < 2 / m + 4 / m ^ 2 := by positivity
   linarith
+
+/-! ### The branch point -/
+
+/-- **The image of a disc under the substitution.** For `d ≠ 0` and `0 ≤ ρ`, the substitution
+`z ↦ x + zᵈ` maps the disc `B(0, ρ)` onto the disc `B(x, ρᵈ)`: the translate by `x` of the image
+`TauCeti.image_pow_ball` of `B(0, ρ)` under `z ↦ zᵈ`. -/
+theorem image_add_pow_ball (hd : d ≠ 0) (x : ℂ) {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    (fun z : ℂ ↦ x + z ^ d) '' ball 0 ρ = ball x (ρ ^ d) := by
+  have : NeZero d := ⟨hd⟩
+  rw [← image_image (x + ·) (· ^ d), image_pow_ball hρ]
+  exact image_vadd.trans (vadd_ball_zero (δ := ρ ^ d) x)
+
+omit [NormedSpace ℝ E] in
+/-- **Continuity of a branch at the branch point.** If `V (x + zᵈ) = u z` on a disc `B(0, ρ)` and
+`u` is continuous at `0`, then `V` is continuous at `x`: the points near `x` are `x + zᵈ` for small
+`z`. -/
+theorem continuousAt_of_forall_add_pow_eq (hd : d ≠ 0) {ρ : ℝ} (hρ : 0 < ρ)
+    (hV : ∀ z ∈ ball 0 ρ, V (x + z ^ d) = u z) (hu : ContinuousAt u 0) : ContinuousAt V x := by
+  have hx : V x = u 0 := by simpa [zero_pow hd] using hV 0 (mem_ball_self hρ)
+  rw [ContinuousAt, hx, Metric.tendsto_nhds_nhds]
+  intro ε hε
+  obtain ⟨δ, hδ, hu⟩ := Metric.continuousAt_iff.1 hu ε hε
+  set δ' := min δ ρ
+  have hδ' : 0 < δ' := lt_min hδ hρ
+  refine ⟨δ' ^ d, pow_pos hδ' d, fun y hy ↦ ?_⟩
+  rw [← mem_ball, ← image_add_pow_ball hd x hδ'.le] at hy
+  obtain ⟨z, hz, rfl⟩ := hy
+  rw [mem_ball] at hz
+  rw [hV z (mem_ball.2 (hz.trans_le (min_le_right δ ρ)))]
+  exact hu (hz.trans_le (min_le_left δ ρ))
 
 /-! ### The branch derivative -/
 
