@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Polynomial.DegreeLT
 public import Mathlib.RingTheory.Valuation.ValuationRing
 
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Different bounds from abstract Weierstrass division
@@ -21,16 +22,15 @@ degree `e`: every `s : S` has a unique polynomial remainder `r ∈ Λ[X]_e` (of 
 
 ## Main results
 
-* `TauCeti.monic_X_pow_sub_of_mem_degreeLT`, `TauCeti.natDegree_X_pow_sub_le_of_mem_degreeLT`,
-  `TauCeti.derivative_X_sub_of_mem_degreeLT_one`, `TauCeti.dvd_aeval_X_pow_sub_iff`: basic
-  properties of the polynomial `X ^ e - r` for `r ∈ Λ[X]_e`.
-* `TauCeti.exists_eq_smul_of_dvd_sub_mul`, `TauCeti.exists_eq_smul_of_map_dvd_aeval`: divisibility
+* `TauCeti.dvd_aeval_X_pow_sub_iff`: divisibility of `aeval z (X ^ e - r)` by `E` is equivalent to
+  divisibility of `z ^ e - aeval z r` by `E`.
+* `TauCeti.exists_eq_smul_of_dvd_sub_mul`, `RingHom.exists_eq_smul_of_map_dvd_aeval`: divisibility
   descent for polynomials of degree `< e` modulo `E` and along a ring homomorphism `θ : S →+* O`.
 * `TauCeti.dvd_natCast_of_dvd_aeval_derivative_sub_mul`: for any `r ∈ Λ[X]_e`, if `(z, E)` admits
   Weierstrass division of degree `e`, then any `c : Λ` dividing `aeval z (X ^ e - r).derivative`
   modulo `E` divides `(e : Λ)` in `Λ`.
-* `TauCeti.map_aeval_derivative_X_pow_sub_dvd`,
-  `TauCeti.map_aeval_derivative_X_pow_sub_dvd_pow`: over a pre-valuation ring `O`, any `c : Λ`
+* `RingHom.map_aeval_derivative_X_pow_sub_dvd`,
+  `RingHom.map_aeval_derivative_X_pow_sub_dvd_pow`: over a pre-valuation ring `O`, any `c : Λ`
   with `¬ c ∣ (e : Λ)` satisfying the lifting condition gives
   `θ (aeval z (X ^ e - r).derivative) ∣ θ (algebraMap Λ S c)`, specializing to
   `θ (aeval z (X ^ e - r).derivative) ∣ (p : O) ^ (if e = 1 then 0 else padicValNat p e + 1)`.
@@ -49,36 +49,6 @@ public section
 namespace TauCeti
 
 open Polynomial
-
-section Polynomial
-
-variable {Λ : Type*} [Ring Λ] {e : ℕ}
-
-/-- Subtracting a polynomial `r ∈ Λ[X]_e` from `X ^ e` yields a monic polynomial. -/
-theorem monic_X_pow_sub_of_mem_degreeLT {r : Λ[X]} (hr : r ∈ Λ[X]_e) :
-    (X ^ e - r).Monic := by
-  rcases subsingleton_or_nontrivial Λ with _ | _
-  · exact Subsingleton.elim _ _
-  · exact (monic_X_pow e).sub_of_left (by simpa [degree_X_pow] using mem_degreeLT.mp hr)
-
-/-- Subtracting a polynomial `r ∈ Λ[X]_e` from `X ^ e` yields a polynomial of `natDegree ≤ e`. -/
-theorem natDegree_X_pow_sub_le_of_mem_degreeLT {r : Λ[X]} (hr : r ∈ Λ[X]_e) :
-    (X ^ e - r).natDegree ≤ e := by
-  simpa using natDegree_sub_le_of_le (natDegree_X_pow_le e)
-    (natDegree_le_of_degree_le (mem_degreeLT.mp hr).le)
-
-/-- For a polynomial `r` of degree `< 1`, the derivative of `X - r` is `1`. -/
-theorem derivative_X_sub_of_mem_degreeLT_one {r : Λ[X]} (hr : r ∈ Λ[X]_1) :
-    (X - r).derivative = 1 := by
-  have hderiv : r.derivative = 0 := by
-    ext i
-    have hcoeff : r.coeff (i + 1) = 0 :=
-      coeff_eq_zero_of_degree_lt
-        (lt_of_lt_of_le (mem_degreeLT.mp hr) (by exact_mod_cast Nat.succ_pos i))
-    simp [coeff_derivative, hcoeff]
-  simp [hderiv]
-
-end Polynomial
 
 section Weierstrass
 
@@ -109,7 +79,7 @@ theorem exists_eq_smul_of_dvd_sub_mul
 /-- If `θ : S →+* O` lifts divisibility by `θ (algebraMap Λ S c)` modulo `E` and `(z, E)` admits
 Weierstrass division of degree `e`, then `θ (algebraMap Λ S c) ∣ θ (aeval z Q)` for `Q ∈ Λ[X]_e`
 forces `Q = c • Q'` for some `Q' ∈ Λ[X]_e`. -/
-theorem exists_eq_smul_of_map_dvd_aeval {O : Type*} [Semiring O] (θ : S →+* O)
+theorem _root_.RingHom.exists_eq_smul_of_map_dvd_aeval {O : Type*} [Semiring O] (θ : S →+* O)
     (hdiv : ∀ s : S, ∃! r : Λ[X]_e, E ∣ s - aeval z r.val) {c : Λ}
     (hlift : ∀ s : S, θ (algebraMap Λ S c) ∣ θ s → ∃ x : S, E ∣ s - algebraMap Λ S c * x)
     {Q : Λ[X]} (hQ : Q ∈ Λ[X]_e) (hdvd : θ (algebraMap Λ S c) ∣ θ (aeval z Q)) :
@@ -151,7 +121,7 @@ variable {Λ S O : Type*} [CommRing Λ] [CommRing S] [Algebra Λ S] [Semiring O]
 `r ∈ Λ[X]_e`, and `θ : S →+* O` lifts divisibility by `θ (algebraMap Λ S c)` modulo `E` for an
 element `c : Λ` not dividing `(e : Λ)`, then
 `θ (aeval z (X ^ e - r).derivative) ∣ θ (algebraMap Λ S c)`. -/
-theorem map_aeval_derivative_X_pow_sub_dvd (θ : S →+* O)
+theorem _root_.RingHom.map_aeval_derivative_X_pow_sub_dvd (θ : S →+* O)
     (hdiv : ∀ s : S, ∃! r : Λ[X]_e, E ∣ s - aeval z r.val)
     {r : Λ[X]} (hr : r ∈ Λ[X]_e) {c : Λ}
     (hlift : ∀ s : S, θ (algebraMap Λ S c) ∣ θ s → ∃ x : S, E ∣ s - algebraMap Λ S c * x)
@@ -165,7 +135,7 @@ theorem map_aeval_derivative_X_pow_sub_dvd (θ : S →+* O)
 for `e ≠ 1`, `θ : S →+* O` lifts divisibility by `(p : O) ^ (padicValNat p e + 1)` modulo `E` and
 `((p ^ (padicValNat p e + 1) : ℕ) : Λ)` does not divide `(e : Λ)`, then
 `θ (aeval z (X ^ e - r).derivative) ∣ (p : O) ^ (if e = 1 then 0 else padicValNat p e + 1)`. -/
-theorem map_aeval_derivative_X_pow_sub_dvd_pow (θ : S →+* O)
+theorem _root_.RingHom.map_aeval_derivative_X_pow_sub_dvd_pow (θ : S →+* O)
     (hdiv : ∀ s : S, ∃! r : Λ[X]_e, E ∣ s - aeval z r.val)
     {r : Λ[X]} (hr : r ∈ Λ[X]_e) (p : ℕ)
     (hlift : e ≠ 1 → ∀ s : S, (p : O) ^ (padicValNat p e + 1) ∣ θ s →
@@ -176,7 +146,7 @@ theorem map_aeval_derivative_X_pow_sub_dvd_pow (θ : S →+* O)
   by_cases h1 : e = 1
   · subst h1
     simp [derivative_X_sub_of_mem_degreeLT_one hr]
-  · simpa [h1] using map_aeval_derivative_X_pow_sub_dvd θ hdiv hr
+  · simpa [h1] using θ.map_aeval_derivative_X_pow_sub_dvd hdiv hr
       (c := ((p ^ (padicValNat p e + 1) : ℕ) : Λ))
       (by simpa using hlift h1) (hndvd h1)
 
