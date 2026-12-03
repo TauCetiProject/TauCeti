@@ -744,6 +744,26 @@ theorem length_map (f : C(X, Y)) (hf : f x₀ = y₀) (h : ∀ x, f x = y₀ →
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply]
   exact ⟨fun hi hv => hi (by rw [hv, hf]), fun hi hv => hi (h _ hv)⟩
 
+/-- The homomorphism `map f hf` is injective on the reduced words whose letters lie in a set `s`
+containing the basepoint on which `f` is injective. -/
+theorem injOn_map (f : C(X, Y)) (hf : f x₀ = y₀) {s : Set X} (hs : x₀ ∈ s) (h : InjOn f s) :
+    InjOn (map f hf) {w | ∀ a ∈ (freeMonoidEquiv X x₀ w).toList, (a : X) ∈ s} := by
+  have : Nonempty X := ⟨x₀⟩
+  -- A left inverse of `map f hf` on these words, inverting `f` letter by letter on `s`.
+  let ψ : JamesReducedProduct Y y₀ →* JamesReducedProduct X x₀ :=
+    liftMonoidHom (fun y => letter (Function.invFunOn f s y))
+      (by rw [← hf, h.leftInvOn_invFunOn hs, letter_basepoint])
+  have hψ (w : JamesReducedProduct X x₀) (hw : ∀ a ∈ (freeMonoidEquiv X x₀ w).toList, ↑a ∈ s) :
+      ψ (map f hf w) = w := by
+    induction w using induction_on with
+    | one => rw [map_one, map_one]
+    | letter_mul x hx w ih =>
+      rw [map_mul, letter_of_ne hx, MulEquiv.apply_symm_apply, FreeMonoid.toList_mul,
+        FreeMonoid.toList_of, List.singleton_append, List.forall_mem_cons] at hw
+      rw [map_mul, map_mul, map_letter, liftMonoidHom_letter, h.leftInvOn_invFunOn hw.1,
+        ih hw.2]
+  exact fun w hw w' hw' e => (hψ w hw).symm.trans ((congrArg ψ e).trans (hψ w' hw'))
+
 /-- The homomorphism `map f hf` induced by a based continuous map preserves each stage `J_r` of
 the word-length filtration. -/
 theorem mapsTo_map_filtration (f : C(X, Y)) (hf : f x₀ = y₀) (r : ℕ) :

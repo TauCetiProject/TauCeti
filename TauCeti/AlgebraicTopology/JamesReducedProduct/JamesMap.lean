@@ -37,6 +37,12 @@ product among topological monoids. It sends a word to the product of the Moore m
 letters (`TauCeti.JamesReducedProduct.jamesMap_mk`), and the length of the image of a word is the
 sum of the values of `u` at its letters (`TauCeti.JamesReducedProduct.length_jamesMap_mk`).
 
+The James map is injective (`TauCeti.JamesReducedProduct.jamesMap_injective`). The Moore meridian
+through a point `x` other than the basepoint leaves the basepoint at time `0` and first returns to
+it at time `u x`, passing through `[x, 1 / 2]` at time `u x / 2`
+(`TauCeti.ReducedSuspension.mooreMeridian_apply_ne_basepoint`). So the image of a reduced word
+determines its first letter, and, after cancelling the meridian through it, the rest of the word.
+
 ## References
 
 * I. M. James, *Reduced product spaces*, Ann. of Math. (2) 62 (1955), 170–197.
@@ -120,6 +126,22 @@ theorem mooreMeridian_apply (x : X) (t : ℝ≥0) :
 space. -/
 theorem mooreMeridian_basepoint (h₀ : u x₀ = 0) : mooreMeridian u hu x₀ = 1 := by
   rw [mooreMeridian_eq_meridianOfLength, h₀, meridianOfLength_zero]
+
+/-- Strictly between the times `0` and `u x`, the Moore meridian through a point `x` is away from
+the basepoint. -/
+theorem mooreMeridian_apply_ne_basepoint {x : X} (hx : x ≠ x₀) {t : ℝ≥0} (h₀ : 0 < t)
+    (h₁ : t < u x) : (mooreMeridian u hu x).toMoorePath t ≠ basepoint := by
+  have hpos : 0 < t / u x := div_pos h₀ (h₀.trans h₁)
+  have hlt : t / u x < 1 := (div_lt_one (h₀.trans h₁)).2 h₁
+  have hmem : ((t / u x : ℝ≥0) : ℝ) ∈ Set.Icc 0 1 := ⟨(t / u x).property, mod_cast hlt.le⟩
+  rw [mooreMeridian_apply, Ne, mk_eq_basepoint_iff, mem_reducedSuspensionLocus,
+    Set.projIcc_of_mem _ hmem]
+  rintro (h | h | h)
+  · exact hx h
+  · have h' : ((t / u x : ℝ≥0) : ℝ) = 0 := congrArg Subtype.val h
+    exact hpos.ne' (mod_cast h')
+  · have h' : ((t / u x : ℝ≥0) : ℝ) = 1 := congrArg Subtype.val h
+    exact hlt.ne (mod_cast h')
 
 /-- Normalized to the unit interval, the Moore meridian through `x` is the meridian through `x`,
 whatever the length `u x`. -/
@@ -216,6 +238,80 @@ theorem jamesMap_homotopic (u' : C(X, ℝ≥0)) (hu' : ∀ x, u' x = 0 ↔ x = x
               simp [v, mooreMeridian_eq_meridianOfLength]) w
             map_one_left := fun w ↦ hH 1 (jamesMap u' hu').toMonoidHom (fun x ↦ by
               simp [v, mooreMeridian_eq_meridianOfLength]) w }⟩
+
+/-! ### Injectivity of the James map -/
+
+/-- If a Moore meridian through `x` followed by a loop is a Moore meridian through `x'` followed by
+a loop, for points `x` and `x'` other than the basepoint, then `u x ≤ u x'`: if `u x' < u x`, at
+the time `u x'` the second is at the basepoint, at the end of the meridian through `x'`, while the
+first is still inside the meridian through `x`. -/
+private theorem le_of_mooreMeridian_mul_eq {x x' : X} (hx : x ≠ x₀) (hx' : x' ≠ x₀)
+    {δ δ' : MooreLoopSpace (ReducedSuspension X x₀) basepoint}
+    (h : mooreMeridian u (fun x ↦ (hu x).1) x * δ = mooreMeridian u (fun x ↦ (hu x).1) x' * δ') :
+    u x ≤ u x' := by
+  by_contra hlt
+  rw [not_le] at hlt
+  have h' := congrArg (fun γ : MooreLoopSpace _ _ ↦ γ.toMoorePath (u x')) h
+  simp only [MooreLoopSpace.toMoorePath_mul] at h'
+  rw [MoorePath.trans_apply_of_le (mooreMeridian u _ x).toMoorePath _ _ (by simpa using hlt.le),
+    MoorePath.trans_apply_of_le (mooreMeridian u _ x').toMoorePath _ _ (by simp)] at h'
+  refine mooreMeridian_apply_ne_basepoint u _ hx
+    (pos_of_ne_zero fun h₀ ↦ hx' ((hu x').1 h₀)) hlt (h'.trans ?_)
+  rw [← length_mooreMeridian u (fun x ↦ (hu x).1) x']
+  exact MooreLoopSpace.toMoorePath_apply_length _
+
+/-- A Moore meridian through a point other than the basepoint followed by a loop determines the
+point and the loop. -/
+private theorem eq_and_eq_of_mooreMeridian_mul_eq {x x' : X} (hx : x ≠ x₀) (hx' : x' ≠ x₀)
+    {δ δ' : MooreLoopSpace (ReducedSuspension X x₀) basepoint}
+    (h : mooreMeridian u (fun x ↦ (hu x).1) x * δ = mooreMeridian u (fun x ↦ (hu x).1) x' * δ') :
+    x = x' ∧ δ = δ' := by
+  have hL : u x = u x' :=
+    le_antisymm (le_of_mooreMeridian_mul_eq u hu hx hx' h)
+      (le_of_mooreMeridian_mul_eq u hu hx' hx h.symm)
+  have hpos : 0 < u x := pos_of_ne_zero fun h₀ ↦ hx ((hu x).1 h₀)
+  -- Halfway through the meridians, the two loops are at `[x, 1 / 2]` and at `[x', 1 / 2]`.
+  have h' := congrArg (fun γ : MooreLoopSpace _ _ ↦ γ.toMoorePath (u x / 2)) h
+  simp only [MooreLoopSpace.toMoorePath_mul] at h'
+  rw [MoorePath.trans_apply_of_le (mooreMeridian u _ x).toMoorePath _ _ (by simp),
+    MoorePath.trans_apply_of_le (mooreMeridian u _ x').toMoorePath _ _ (by simp [hL])] at h'
+  have hne := mooreMeridian_apply_ne_basepoint u (fun x ↦ (hu x).1) hx (half_pos hpos)
+    (half_lt_self hpos)
+  rw [mooreMeridian_apply] at h' hne
+  rw [mooreMeridian_apply, ← hL, mk_eq_mk_iff] at h'
+  obtain rfl : x = x' := by
+    rcases h' with h' | ⟨h', -⟩
+    · exact congrArg Prod.fst h'
+    · exact absurd (mk_eq_basepoint h') hne
+  exact ⟨rfl, mul_left_cancel h⟩
+
+/-- Only the empty word is sent by the James map to the unit: the image of a word with a letter
+`x ≠ x₀` has positive length. -/
+private theorem eq_one_of_jamesMap_eq_one {w : JamesReducedProduct X x₀}
+    (h : jamesMap u hu w = 1) : w = 1 := by
+  induction w using induction_on with
+  | one => rfl
+  | letter_mul x hx w _ =>
+    have h' := congrArg MooreLoopSpace.length h
+    rw [map_mul, jamesMap_letter, MooreLoopSpace.length_mul, length_mooreMeridian,
+      MooreLoopSpace.length_one] at h'
+    exact absurd ((hu x).1 (add_eq_zero.1 h').1) hx
+
+/-- **The James map is injective**: a reduced word is determined by its image, the concatenation
+of the Moore meridians through its letters. -/
+theorem jamesMap_injective : Function.Injective (jamesMap u hu : JamesReducedProduct X x₀ → _) := by
+  intro w
+  induction w using induction_on with
+  | one => exact fun w' h ↦ (eq_one_of_jamesMap_eq_one u hu (h.symm.trans (map_one _))).symm
+  | letter_mul x hx w ih =>
+    intro w' h
+    induction w' using induction_on with
+    | one =>
+      exact eq_one_of_jamesMap_eq_one u hu (h.trans (map_one _))
+    | letter_mul x' hx' w' _ =>
+      rw [map_mul, map_mul, jamesMap_letter, jamesMap_letter] at h
+      obtain ⟨rfl, hw⟩ := eq_and_eq_of_mooreMeridian_mul_eq u hu hx hx' h
+      rw [ih hw]
 
 end JamesReducedProduct
 
