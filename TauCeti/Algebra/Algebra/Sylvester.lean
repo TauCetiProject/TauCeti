@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Polynomial.LinearFactor
 import TauCeti.Algebra.Polynomial.Semiconj
 
 /-!
@@ -42,8 +43,6 @@ inverse `s - x`. Exchanging the factors once more, with `-Λ` in place of `Λ`, 
   respectively surjective and invertible.
 * `TauCeti.existsUnique_mul_sub_mul_eq`: under the same hypotheses `y * a - a * x = z` has a
   unique solution for every `z`.
-* `Polynomial.X_sub_C_mul_X_sub_C_eq_iff`: two products of monic linear factors agree if and only
-  if their sums and products of constant terms agree.
 * `Polynomial.X_sub_C_mul_X_sub_C_eq_add_inv`: the reordering identity, with
   `Units.inv_mul_mul_eq_add_inv` and `Units.mul_mul_inv_eq_sub_inv` identifying the new factors as
   conjugates, and `Units.mul_neg_sub_neg_mul_eq_one` for the reverse reordering.
@@ -73,11 +72,13 @@ variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
 /-- Evaluating a polynomial at left multiplication by `y` is left multiplication by its value
 at `y`. -/
+@[simp]
 theorem aeval_mulLeft (y : A) (p : R[X]) : aeval (mulLeft R y) p = mulLeft R (aeval y p) :=
   aeval_algHom_apply (Algebra.lmul R A) y p
 
 /-- Evaluating a polynomial at right multiplication by `x` is right multiplication by its value
 at `x`. -/
+@[simp]
 theorem aeval_mulRight (x : A) (p : R[X]) : aeval (mulRight R x) p = mulRight R (aeval x p) := by
   ext a
   simp [aeval_eq_sum_range, pow_mulRight, Finset.mul_sum]
@@ -172,25 +173,6 @@ end Units
 namespace Polynomial
 
 variable {A : Type*} [Ring A]
-
-/-- The expansion of a product of two monic linear factors over a noncommutative ring. -/
-theorem X_sub_C_mul_X_sub_C (a b : A) :
-    (X - C a) * (X - C b) = X ^ 2 - C (a + b) * X + C (a * b) := by
-  rw [sub_mul, mul_sub, mul_sub, X_mul_C, ← C_mul, C_add, add_mul, pow_two]
-  abel
-
-/-- Two products of monic linear factors over a noncommutative ring agree if and only if the sums
-and the products of their constant terms agree. -/
-theorem X_sub_C_mul_X_sub_C_eq_iff {a b c d : A} :
-    (X - C a) * (X - C b) = (X - C c) * (X - C d) ↔ a + b = c + d ∧ a * b = c * d := by
-  refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ ↦ by rw [X_sub_C_mul_X_sub_C, X_sub_C_mul_X_sub_C, h₁, h₂]⟩
-  rw [X_sub_C_mul_X_sub_C, X_sub_C_mul_X_sub_C] at h
-  have h₁ := congrArg (fun q ↦ q.coeff 1) h
-  have h₀ := congrArg (fun q ↦ q.coeff 0) h
-  simp only [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul_X, coeff_C] at h₁ h₀
-  simp only [one_ne_zero, OfNat.one_ne_ofNat, zero_ne_one, OfNat.zero_ne_ofNat, ite_false,
-    ite_true, zero_sub, sub_zero, add_zero, zero_add, neg_inj] at h₁ h₀
-  exact ⟨h₁, h₀⟩
 
 /-- **Reordering two linear factors.** If `y * Λ - Λ * x = 1` for a unit `Λ`, then
 `(X - x) (X - y) = (X - (x + Λ⁻¹)) (X - (y - Λ⁻¹))`. -/
