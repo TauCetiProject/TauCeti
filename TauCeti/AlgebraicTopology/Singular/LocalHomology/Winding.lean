@@ -206,8 +206,8 @@ private theorem coe_cone (u : C(Circle, Circle)) :
     refine Circle.ext ((coe_dir_of_ne_zero hz).trans ?_)
     refine Eq.trans ?_ (coe_sphereDirection_of_ne_zero e hz).symm
     rw [NormedSpace.normalize, Complex.real_smul, div_eq_inv_mul, ofReal_inv]
-  change (‖z‖ : ℂ) * u (dir z) = _
-  rw [sphereCone_eq_norm_smul_sphereDirection e z, hd, Complex.real_smul]
+  rw [cone, ContinuousMap.coe_mk, sphereCone_eq_norm_smul_sphereDirection e z, hd,
+    Complex.real_smul]
 
 /-- Outside the disc of radius `r`, where `f` has no zero, `f` deforms radially onto its values on
 the boundary circle, and then to the cone over its boundary direction map `u`. -/
