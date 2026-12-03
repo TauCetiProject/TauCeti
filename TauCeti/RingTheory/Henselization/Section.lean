@@ -275,8 +275,9 @@ theorem nonempty_algHom_of_bijective_reducedMap [HenselianRing S J]
   -- `C` agrees with `C'` on the basic opens `D(r)`, `r ∈ s`, so `e C' = S e` gives `e C = S e`.
   have hsc (c : C) : ∃ σ : S, σ • (e : C) = e * c := by
     obtain ⟨σ, hσ⟩ := he.exists_smul_algebraMap_eq_algebraMap_mul hJ hse hγs heγ
-      (fun r hr ↦ Ideal.exists_pow_smul_mem_range_algebraMap_quotient _ fun x ↦ by
-        simpa [Subalgebra.smul_def] using (hZ r hr x).exists) c
+      (fun r hr ↦ (Ideal.Quotient.mkₐ C' _).exists_pow_smul_mem_range_algebraMap_of_surjective
+        (Ideal.Quotient.mkₐ_surjective C' _) fun x ↦ by
+          simpa [Subalgebra.smul_def] using (hZ r hr x).exists) c
     exact ⟨σ, by simpa only [Subalgebra.algebraMap_apply] using hσ⟩
   refine nonempty_algHom_of_smul_eq_mul J hJ hC.1 (e := (e : C)) ?_ hsc
   -- `JC' ⊆ JC` along the inclusion `C' ⊆ C`.

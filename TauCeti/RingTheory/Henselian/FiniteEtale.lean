@@ -265,8 +265,9 @@ theorem exists_etale_and_finite_and_tensorProduct_algEquiv {R : Type u} [CommRin
       using 1
     ring
   have hsurj := Ideal.surjective_algebraMap_quotient_of_span_sup_comap_eq_top _ hspan'
-    fun r hr ↦ Ideal.exists_pow_smul_mem_range_algebraMap_quotient _ fun x ↦ by
-      simpa [Subalgebra.smul_def] using (hZ r hr x).exists
+    fun r hr ↦ (Ideal.Quotient.mkₐ A' _).exists_pow_smul_mem_range_algebraMap_of_surjective
+      (Ideal.Quotient.mkₐ_surjective A' _) fun x ↦ by
+        simpa [Subalgebra.smul_def] using (hZ r hr x).exists
   have : Module.Finite A' B := .of_surjective (Algebra.linearMap A' B)
     (by simpa only [Algebra.coe_linearMap] using hsurj)
   have : Module.Finite R B := .trans A' B
