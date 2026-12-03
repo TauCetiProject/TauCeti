@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.RingTheory.WittVector.Isocrystal
+import TauCeti.Data.Fin.Basic
 
 /-!
 # The standard Frobenius blocks `D(s, r)`
@@ -92,6 +93,14 @@ theorem standardBlockFrobenius_apply_succ {n : ℕ} (x : Fin (n + 1) → L) (i :
   have hi : (finRotate (n + 1)).symm i.succ = i.castSucc :=
     (finRotate _).symm_apply_eq.2 (by rw [finRotate_apply, Fin.coeSucc_eq_succ])
   simp [standardBlockFrobenius_apply, hi]
+
+/-- The Frobenius of `D(s, r)` at the cyclic successor of an index: `(Φ x)_(i+1) = σ (x_i)`, times
+`π ^ s` at the wraparound `i = r - 1`. -/
+theorem standardBlockFrobenius_apply_finRotate (x : Fin r → L) (i : Fin r) :
+    standardBlockFrobenius σ π s r x (finRotate r i) =
+      (if (i : ℕ) + 1 = r then π ^ s else 1) * σ (x i) := by
+  rw [standardBlockFrobenius_apply, Equiv.symm_apply_apply, Fin.coe_finRotate_eq_ite]
+  split_ifs <;> simp_all
 
 /-- The Frobenius of `D(s, r)` moves the basis vector `e_i` to `e_(i+1)` below the last index. -/
 @[simp]
