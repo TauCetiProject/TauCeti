@@ -412,8 +412,8 @@ theorem parityFoldHomologyEquiv_homologyπ (x : (C.parityFold S).cycles r) :
   rw [parityFoldHomologyEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, hx,
     Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
     LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.coe_piMap]
-  -- `Pi.map f x` is by definition `fun j ↦ f j (x j)`.
-  rfl
+  funext j
+  rw [Pi.map_apply, LinearEquiv.coe_coe]
 
 /-- The family of the classes of cycles `z j` of `C` corresponds to the class of the cycle of the
 parity fold made of them. -/
