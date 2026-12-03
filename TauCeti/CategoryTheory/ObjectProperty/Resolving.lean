@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
+public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
+import TauCeti.CategoryTheory.ObjectProperty.Extensions
 import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
@@ -18,8 +20,15 @@ retracts and extensions, and contains the initial term of each short exact seque
 two terms satisfy the property. In an abelian category the last condition is closure under kernels
 of epimorphisms between its objects. Coresolving properties are defined by passing to the opposite
 category, where the short exact sequence condition gives closure under cokernels of monomorphisms.
+Both properties are closed under binary products in a category with a zero object and binary
+biproducts.
 The projective and injective objects are resolving and coresolving, respectively, in every
 balanced preadditive category, including every abelian category.
+
+## References
+
+* M. Auslander and I. Reiten, *Applications of contravariantly finite subcategories*,
+  Advances in Mathematics 86 (1991), 111–152, §3.
 -/
 
 public section
@@ -38,7 +47,8 @@ class IsARResolving [z : HasZeroMorphisms C] (P : ObjectProperty C) : Prop exten
   contains_projectives [z] (X : C) [Projective X] : P X
   /-- In a short exact sequence, the property of the middle and final terms implies the
   property of the initial term. -/
-  kernels {S : ShortComplex C} (hS : S.ShortExact) (h₂ : P S.X₂) (h₃ : P S.X₃) : P S.X₁
+  prop_X₁_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
+      (h₂ : P S.X₂) (h₃ : P S.X₃) : P S.X₁
 
 section
 
@@ -69,26 +79,38 @@ theorem IsARCoresolving.contains_injectives [P.IsARCoresolving] (X : C) [Injecti
 
 /-- In a short exact sequence, a coresolving property of the initial and middle terms holds for
 the final term. -/
-theorem IsARCoresolving.cokernels [P.IsARCoresolving] {S : ShortComplex C}
+theorem IsARCoresolving.prop_X₃_of_shortExact [P.IsARCoresolving] {S : ShortComplex C}
     (hS : S.ShortExact) (h₁ : P S.X₁) (h₂ : P S.X₂) : P S.X₃ :=
-  IsARResolving.kernels (P := P.op) hS.op h₂ h₁
+  IsARResolving.prop_X₁_of_shortExact (P := P.op) hS.op h₂ h₁
 
 /-- A coresolving property contains a zero object whenever the category has one. -/
 instance IsARCoresolving.containsZero (P : ObjectProperty C) [HasZeroObject C] [P.IsARCoresolving] :
     P.ContainsZero where
   exists_zero := ⟨0, isZero_zero C, IsARCoresolving.contains_injectives (P := P) 0⟩
 
+/-- A resolving property is closed under binary products when the category has a zero object and
+binary biproducts. -/
+instance IsARResolving.isClosedUnderBinaryProducts (P : ObjectProperty C) [HasZeroObject C]
+    [HasBinaryBiproducts C] [P.IsARResolving] : P.IsClosedUnderBinaryProducts :=
+  P.isClosedUnderBinaryProducts_of_isClosedUnderExtensions
+
+/-- A coresolving property is closed under binary products when the category has a zero object
+and binary biproducts. -/
+instance IsARCoresolving.isClosedUnderBinaryProducts (P : ObjectProperty C) [HasZeroObject C]
+    [HasBinaryBiproducts C] [P.IsARCoresolving] : P.IsClosedUnderBinaryProducts :=
+  P.isClosedUnderBinaryProducts_of_isClosedUnderExtensions
+
 /-- Construct a coresolving property using short exact sequences in the original category. -/
 theorem IsARCoresolving.mk' (P : ObjectProperty C)
     [P.IsStableUnderRetracts] [P.IsClosedUnderExtensions]
     (contains_injectives : ∀ (X : C) [Injective X], P X)
-    (cokernels : ∀ {S : ShortComplex C}, S.ShortExact → P S.X₁ → P S.X₂ → P S.X₃) :
+    (prop_X₃_of_shortExact : ∀ {S : ShortComplex C}, S.ShortExact → P S.X₁ → P S.X₂ → P S.X₃) :
     P.IsARCoresolving where
   of_retract r h := P.prop_of_retract
     ⟨r.r.unop, r.i.unop, Quiver.Hom.op_inj (by simp)⟩ h
   toIsClosedUnderExtensions := inferInstance
   contains_projectives X := contains_injectives X.unop
-  kernels hS h₂ h₃ := cokernels hS.unop h₃ h₂
+  prop_X₁_of_shortExact hS h₂ h₃ := prop_X₃_of_shortExact hS.unop h₃ h₂
 
 end
 
@@ -104,19 +126,17 @@ instance isARResolving_isProjective : (isProjective C).IsARResolving where
     have : HasBinaryBiproduct S.X₁ S.X₃ := .mk ⟨_, s.isBilimitBinaryBicone⟩
     exact Projective.of_iso s.isoBinaryBiproduct.symm inferInstance
   contains_projectives _ := inferInstance
-  kernels {S} hS h₂ h₃ := by
+  prop_X₁_of_shortExact {S} hS h₂ h₃ := by
     have : Projective S.X₂ := h₂
     have : Projective S.X₃ := h₃
     let s := hS.splittingOfProjective
-    exact (show Retract S.X₁ S.X₂ from ⟨S.f, s.r, s.f_r⟩).projective
+    have r : Retract S.X₁ S.X₂ := ⟨S.f, s.r, s.f_r⟩
+    exact r.projective
 
 /-- The injective objects form a coresolving subcategory in a balanced preadditive category. -/
 instance isARCoresolving_isInjective : (isInjective C).IsARCoresolving := by
-  change ((isInjective C).op).IsARResolving
-  have h : (isInjective C).op = isProjective Cᵒᵖ := by
-    funext X
-    exact propext (Injective.injective_iff_projective_op (J := X.unop))
-  rw [h]
+  unfold IsARCoresolving
+  rw [isInjective_op]
   infer_instance
 
 end CategoryTheory.ObjectProperty

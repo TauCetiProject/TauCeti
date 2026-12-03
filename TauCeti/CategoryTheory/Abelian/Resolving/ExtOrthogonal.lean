@@ -5,20 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.Resolving
-public import TauCeti.CategoryTheory.Exact.ExtOrthogonal
-import TauCeti.Algebra.Homology.Ext.Presentation
+public import TauCeti.CategoryTheory.Exact.ExtOrthogonal.Presentation
+public import TauCeti.CategoryTheory.ObjectProperty.Resolving
 
 /-!
 # Ext orthogonals of resolving and coresolving subcategories
 
-For an Auslander–Reiten resolving subcategory, dimension shifting along projective
-presentations shows that its degree-one right orthogonal is its positive right orthogonal.
-The dual statement for coresolving subcategories uses injective copresentations.
-Each argument only needs that objects in the subcategory admit such presentations with
-kernel or cokernel still in the subcategory.
-Positive left and right orthogonals of any object property are resolving and coresolving,
-respectively.
+In an abelian category with enough projectives, the degree-one right orthogonal of an
+Auslander–Reiten resolving subcategory equals its positive right orthogonal. With enough
+injectives, the dual equality holds for the left orthogonal of a coresolving subcategory. The
+relative theorems in `TauCeti.CategoryTheory.Exact.ExtOrthogonal.Presentation` only require
+each object in the subcategory to admit a presentation of the corresponding type whose kernel
+or cokernel stays in the subcategory. Auslander and Reiten give the corresponding equalities
+for Artin algebras in §3, Lemma 3.2(a) on the right and Lemma 3.1(a) on the left.
+
+The positive left and right orthogonals of any object property satisfy the Auslander–Reiten
+resolving and coresolving conditions, respectively. For the two halves of a complete hereditary
+cotorsion pair, Krause gives the closure properties in Lemma 7.1.12.
+
+## References
+
+* Maurice Auslander and Idun Reiten, *Applications of contravariantly finite subcategories*,
+  Advances in Mathematics 86 (1991), 111–152, §3, Lemmas 3.1(a) and 3.2(a).
+* Henning Krause, *Homological Theory of Representations*, Cambridge University Press, 2021,
+  §7.1, Lemma 7.1.12 and p. 214 (immediately before Corollary 7.1.15).
 -/
 
 public section
@@ -29,73 +39,64 @@ open Abelian Limits
 
 universe w v u
 
-variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] (P : ObjectProperty C)
+variable {C : Type u} [Category.{v} C] [Abelian C]
+
+section
+
+variable {P : ObjectProperty C} {X Y : C}
+
+/-- A resolving property is closed under kernels of epimorphisms between its objects. -/
+theorem IsARResolving.prop_kernel [P.IsARResolving] (f : X ⟶ Y) [Epi f]
+    (hX : P X) (hY : P Y) : P (kernel f) :=
+  IsARResolving.prop_X₁_of_shortExact (TauCeti.kernelSequence_shortExact f) hX hY
+
+/-- The kernel of a projective presentation of an object satisfying a resolving property
+also satisfies that property. -/
+theorem IsARResolving.prop_kernel_projectivePresentation [P.IsARResolving]
+    (p : ProjectivePresentation X) (hX : P X) : P (kernel p.f) :=
+  IsARResolving.prop_kernel p.f (IsARResolving.contains_projectives p.p) hX
+
+/-- A coresolving property is closed under cokernels of monomorphisms between its objects. -/
+theorem IsARCoresolving.prop_cokernel [P.IsARCoresolving] (f : X ⟶ Y) [Mono f]
+    (hX : P X) (hY : P Y) : P (cokernel f) :=
+  IsARCoresolving.prop_X₃_of_shortExact (TauCeti.cokernelSequence_shortExact f) hX hY
+
+/-- The cokernel of an injective presentation of an object satisfying a coresolving property
+also satisfies that property. -/
+theorem IsARCoresolving.prop_cokernel_injectivePresentation [P.IsARCoresolving]
+    (p : InjectivePresentation Y) (hY : P Y) : P (cokernel p.f) :=
+  IsARCoresolving.prop_cokernel p.f hY (IsARCoresolving.contains_injectives p.J)
+
+end
+
+variable [HasExt.{w} C] (P : ObjectProperty C)
 
 instance : P.positiveExtLeftOrthogonal.IsARResolving where
   contains_projectives X := P.positiveExtLeftOrthogonal_of_projective X
-  kernels hS h₂ h₃ := positiveExtLeftOrthogonal_prop_X₁_of_shortExact hS h₂ h₃
+  prop_X₁_of_shortExact hS h₂ h₃ := positiveExtLeftOrthogonal_prop_X₁_of_shortExact hS h₂ h₃
 
 instance : P.positiveExtRightOrthogonal.IsARCoresolving :=
   IsARCoresolving.mk' _ (fun Y ↦ P.positiveExtRightOrthogonal_of_injective Y)
     (fun {_} hS h₁ h₂ ↦ positiveExtRightOrthogonal_prop_X₃_of_shortExact hS h₁ h₂)
 
-/-- If each object satisfying `P` admits a projective presentation whose kernel satisfies `P`,
-its degree-one right orthogonal is its positive right orthogonal. -/
-theorem extRightOrthogonal_one_eq_positiveExtRightOrthogonal_of_projectivePresentations
-    (hP : ∀ X, P X → ∃ p : ProjectivePresentation X, P (kernel p.f)) :
-    P.extRightOrthogonal 1 = P.positiveExtRightOrthogonal := by
-  apply le_antisymm
-  · intro Y hY
-    refine positiveExtRightOrthogonal_iff.2 fun n ↦ ?_
-    induction n with
-    | zero => exact hY
-    | succ n ih =>
-      rw [extRightOrthogonal_iff] at ih ⊢
-      intro X hX e
-      obtain ⟨p, hp⟩ := hP X hX
-      have : Projective (ShortComplex.kernelSequence p.f).X₂ := p.projective
-      exact (TauCeti.kernelSequence_shortExact p.f).ext_X₃_eq_zero_of_ext_X₁_eq_zero (ih hp) e
-  · exact fun Y hY ↦ positiveExtRightOrthogonal_iff.1 hY 0
-
-/-- If each object satisfying `P` admits an injective presentation whose cokernel satisfies `P`,
-its degree-one left orthogonal is its positive left orthogonal. -/
-theorem extLeftOrthogonal_one_eq_positiveExtLeftOrthogonal_of_injectivePresentations
-    (hP : ∀ Y, P Y → ∃ p : InjectivePresentation Y, P (cokernel p.f)) :
-    P.extLeftOrthogonal 1 = P.positiveExtLeftOrthogonal := by
-  apply le_antisymm
-  · intro X hX
-    refine positiveExtLeftOrthogonal_iff.2 fun n ↦ ?_
-    induction n with
-    | zero => exact hX
-    | succ n ih =>
-      rw [extLeftOrthogonal_iff] at ih ⊢
-      intro Y hY e
-      obtain ⟨p, hp⟩ := hP Y hY
-      have hp' : P (ShortComplex.cokernelSequence p.f).X₃ := hp
-      have h := TauCeti.subsingleton_ext_succ_of_comp_extClass_eq_zero
-        (TauCeti.cokernelSequence_shortExact p.f) X (n + 1) fun e' ↦ by
-          rw [ih hp' e', Ext.zero_comp]
-      exact h.elim e 0
-  · exact fun X hX ↦ positiveExtLeftOrthogonal_iff.1 hX 0
-
 /-- For a resolving subcategory in a category with enough projectives, degree-one right
-orthogonality is equivalent to right orthogonality in every positive degree. -/
+orthogonality is equivalent to right orthogonality in every positive degree
+(Krause, §7.1, p. 214, immediately before Corollary 7.1.15). -/
 theorem extRightOrthogonal_one_eq_positiveExtRightOrthogonal [P.IsARResolving]
     [EnoughProjectives C] : P.extRightOrthogonal 1 = P.positiveExtRightOrthogonal := by
   refine P.extRightOrthogonal_one_eq_positiveExtRightOrthogonal_of_projectivePresentations
     fun X hX ↦ ?_
   obtain ⟨p⟩ := EnoughProjectives.presentation X
-  exact ⟨p, IsARResolving.kernels (TauCeti.kernelSequence_shortExact p.f)
-    (IsARResolving.contains_projectives p.p) hX⟩
+  exact ⟨p, IsARResolving.prop_kernel_projectivePresentation p hX⟩
 
 /-- For a coresolving subcategory in a category with enough injectives, degree-one left
-orthogonality is equivalent to left orthogonality in every positive degree. -/
+orthogonality is equivalent to left orthogonality in every positive degree, by the dual of the
+dimension shifting described in Krause, §7.1, p. 214. -/
 theorem extLeftOrthogonal_one_eq_positiveExtLeftOrthogonal [P.IsARCoresolving]
     [EnoughInjectives C] : P.extLeftOrthogonal 1 = P.positiveExtLeftOrthogonal := by
   refine P.extLeftOrthogonal_one_eq_positiveExtLeftOrthogonal_of_injectivePresentations
     fun Y hY ↦ ?_
   obtain ⟨p⟩ := EnoughInjectives.presentation Y
-  exact ⟨p, IsARCoresolving.cokernels (TauCeti.cokernelSequence_shortExact p.f)
-    hY (IsARCoresolving.contains_injectives p.J)⟩
+  exact ⟨p, IsARCoresolving.prop_cokernel_injectivePresentation p hY⟩
 
 end CategoryTheory.ObjectProperty

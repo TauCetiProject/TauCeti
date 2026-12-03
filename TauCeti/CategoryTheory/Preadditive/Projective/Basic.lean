@@ -38,6 +38,12 @@ namespace CategoryTheory
 
 variable {C : Type*} [Category* C]
 
+/-- The injective object property becomes the projective object property in the opposite
+category. -/
+theorem isInjective_op : (isInjective C).op = isProjective Cᵒᵖ := by
+  funext X
+  exact propext (Injective.injective_iff_projective_op (J := X.unop))
+
 /-- Being projective is invariant under isomorphism. -/
 instance isClosedUnderIsomorphisms_isProjective : (isProjective C).IsClosedUnderIsomorphisms :=
   ⟨fun e h => @Projective.of_iso _ _ _ _ e h⟩
