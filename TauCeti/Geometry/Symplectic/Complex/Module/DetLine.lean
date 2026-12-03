@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Complex.Module.Hom
+public import TauCeti.LinearAlgebra.Determinant.Complex.Complement
 public import TauCeti.LinearAlgebra.Determinant.Complex.LinearMap
 public import TauCeti.LinearAlgebra.Determinant.Sign
+import TauCeti.Geometry.Symplectic.Finrank
 
 /-!
 # Complex orientations of real maps intertwining almost complex structures
@@ -50,6 +52,17 @@ orientations to complex orientations
 (`TauCeti.IsComplexLinearMap.map_detLineCongrKerCoker_complexDetLineOrientation`), even when they
 do not come from maps of the domains and codomains: for instance, lowering the exponent of Sobolev
 spaces identifies the kernels and cokernels of an elliptic operator realized at two exponents.
+
+A complement `H` of the range of `F` stable under `J'` identifies the determinant line with
+`det (ker F) ⊗ (det H)^*` (`LinearMap.detLineEquivOfIsCompl`). The complex orientation is then the
+complex orientation of the kernel tensored with the dual of that of `H`
+(`TauCeti.IsComplexLinearMap.isComplexPositiveDetLine_iff_of_isCompl`). On a complex line the
+frame `(v, J v)` of a nonzero `v` is complex positive
+(`TauCeti.AlmostComplexStructure.isComplexPositive_ιMulti_pair`), so when the kernel and `H` are
+complex lines, frames `(a, J a)` and `(c, J' c)` orient the determinant line complexly
+(`TauCeti.IsComplexLinearMap.isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul`). This is
+how the complex orientation of an elliptic operator is read through harmonic representatives of
+its cokernel.
 
 ## References
 
@@ -395,5 +408,110 @@ theorem IsComplexLinearMap.map_detLineCongr_complexDetLineOrientation
     hG.complexDetLineOrientation_eq (hz.detLineCongr e₁ e₂ h hG he₁ he₂)]
 
 end Congr
+
+/-! ### Reading through a complement of the range -/
+
+section Complement
+
+variable {K' : Type*} [AddCommGroup K'] [Module ℂ K'] [Module ℝ K'] [IsScalarTower ℝ ℂ K']
+  {H : Submodule ℝ W}
+
+/-- **A complex frame of a complex line is complex positive.** On a real plane with an almost
+complex structure `J`, for every nonzero `v` the frame `(v, J v)` is positive for the complex
+orientation: `v ∧ J v` is complex positive in the real determinant line of the complex line. -/
+theorem AlmostComplexStructure.isComplexPositive_ιMulti_pair (J : AlmostComplexStructure V)
+    (hV : Module.finrank ℝ V = 2) {v : V} (hv : v ≠ 0) :
+    letI := J.complexModule
+    letI := J.complexModule_isScalarTower
+    IsComplexPositive (exteriorPower.ιMulti ℝ _ (![v, J v] ∘ Fin.cast hV)) := by
+  let := J.complexModule
+  let := J.complexModule_isScalarTower
+  have h1 : Module.finrank ℂ V = 1 := by
+    have h := J.finrank_real_eq_two_mul_complexFinrank
+    rw [AlmostComplexStructure.complexFinrank, hV] at h
+    omega
+  have hli : LinearIndependent ℂ ![v] := linearIndependent_unique_iff.2 hv
+  let b : Module.Basis (Fin 1) ℂ V := basisOfLinearIndependentOfCardEqFinrank hli (by simp [h1])
+  have hb : ⇑b = ![v] := by simp [b]
+  have h := isComplexPositive_ιMulti_complexToRealFamily b (hV.trans (by norm_num))
+  -- The real family underlying the complex basis `(v)` is `(v, i • v) = (v, J v)`.
+  convert h using 3
+  ext j
+  obtain ⟨j, hj⟩ := j
+  interval_cases j
+  · have h0 : complexRealIndexEquiv 1 (0, 0) = 0 := by
+      rw [complexRealIndexEquiv_apply]; rfl
+    simpa [hb, h0] using (complexToRealFamily_complexRealIndexEquiv ![v] 0 0).symm
+  · have h1 : complexRealIndexEquiv 1 (0, 1) = 1 := by
+      rw [complexRealIndexEquiv_apply]; rfl
+    simpa [hb, h1, J.complexModule_I_smul] using
+      (complexToRealFamily_complexRealIndexEquiv ![v] 0 1).symm
+
+/-- **The complex orientation read through a complement of the range.** Let `F` intertwine the
+almost complex structures `J` and `J'`, let `H` be a complement of the range of `F` stable under
+`J'`, and let `eK` and `eH` be real isomorphisms from the kernel of `F` and from `H` to complex
+vector spaces `K` and `K'` which turn `J` and `J'` into multiplication by `i`. Then an element of
+the determinant line of `F` lies in its complex orientation exactly when its image in
+`det K ⊗ (det K')^*`, through `LinearMap.detLineEquivOfIsCompl` and `eK`, `eH`, is complex
+positive: the complex orientation of `F` is the complex orientation of its kernel tensored with
+the dual of the complex orientation of `H`. For an elliptic operator on a closed manifold, with
+`H` the harmonic forms representing the cokernel, this reads the complex orientation through the
+harmonic forms. -/
+theorem IsComplexLinearMap.isComplexPositiveDetLine_iff_of_isCompl
+    (hF : IsComplexLinearMap J J' F) (hH : IsCompl (LinearMap.range F) H)
+    (hHJ : ∀ y ∈ H, J' y ∈ H) (eK : LinearMap.ker F ≃ₗ[ℝ] K) (eH : H ≃ₗ[ℝ] K')
+    (hK : ∀ v w : LinearMap.ker F, (w : V) = J v → eK w = I • eK v)
+    (hHe : ∀ v w : H, (w : W) = J' v → eH w = I • eH v) (z : F.detLine) :
+    hF.IsComplexPositiveDetLine z ↔
+      IsComplexPositiveTMulDual (TensorProduct.congr eK.detLineCongr eH.detLineCongr.symm.dualMap
+        (F.detLineEquivOfIsCompl hH z)) := by
+  rw [hF.isComplexPositiveDetLine_iff]
+  let := J.complexModule
+  let := J'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  -- In the complex structures induced by `J` and `J'`, multiplication by `i` is `J` and `J'`.
+  exact LinearMap.isComplexPositiveDetLine_iff_of_isCompl (f := hF.toComplexLinearMap) hH
+    (fun y hy ↦ by rw [J'.complexModule_I_smul]; exact hHJ y hy) eK eH
+    (fun v w h ↦ hK v w (h.trans (J.complexModule_I_smul _)))
+    (fun v w h ↦ hHe v w (h.trans (J'.complexModule_I_smul _))) z
+
+/-- **Complex frames of the kernel and of a complement orient the determinant line.** Let `F`
+intertwine the almost complex structures `J` and `J'`, with kernel a complex line, and let `H` be a
+complement of its range which is a complex line stable under `J'`. For nonzero `a` in the kernel
+and `c` in `H`, the element of the determinant line corresponding under
+`LinearMap.detLineEquivOfIsCompl` to `(a ∧ J a) ⊗ φ`, for a functional `φ` positive on
+`c ∧ J' c`, lies in the complex orientation of `F`: the frames `(a, J a)` of the kernel and
+`(c, J' c)` of the complement are complex positive. -/
+theorem IsComplexLinearMap.isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul
+    (hF : IsComplexLinearMap J J' F) (hH : IsCompl (LinearMap.range F) H)
+    (hHJ : ∀ y ∈ H, J' y ∈ H) (hK2 : Module.finrank ℝ (LinearMap.ker F) = 2)
+    (hH2 : Module.finrank ℝ H = 2) {a : LinearMap.ker F} (ha : a ≠ 0) {c : H} (hc : c ≠ 0)
+    {φ : Module.Dual ℝ (detLine ℝ H)}
+    (hφ : 0 < φ (exteriorPower.ιMulti ℝ _ (![c, J'.restrict H hHJ c] ∘ Fin.cast hH2))) :
+    hF.IsComplexPositiveDetLine ((F.detLineEquivOfIsCompl hH).symm
+      (exteriorPower.ιMulti ℝ _ (![a, J.restrict (LinearMap.ker F)
+        (fun _ hx ↦ hF.apply_apply_eq_zero_of_apply_eq_zero hx) a] ∘ Fin.cast hK2) ⊗ₜ φ)) := by
+  set JK := J.restrict (LinearMap.ker F) fun _ hx ↦ hF.apply_apply_eq_zero_of_apply_eq_zero hx
+  set JH := J'.restrict H hHJ
+  let := JK.complexModule
+  let := JK.complexModule_isScalarTower
+  let := JH.complexModule
+  let := JH.complexModule_isScalarTower
+  -- Read the kernel and `H` as complex lines for the restricted structures.
+  rw [hF.isComplexPositiveDetLine_iff_of_isCompl hH hHJ (LinearEquiv.refl ℝ _)
+    (LinearEquiv.refl ℝ _)
+    (fun v w h ↦ by rw [LinearEquiv.refl_apply, LinearEquiv.refl_apply, JK.complexModule_I_smul]
+                    exact Subtype.ext (h.trans (J.coe_restrict_apply _ _ v).symm))
+    (fun v w h ↦ by rw [LinearEquiv.refl_apply, LinearEquiv.refl_apply, JH.complexModule_I_smul]
+                    exact Subtype.ext (h.trans (J'.coe_restrict_apply _ _ v).symm)),
+    LinearEquiv.apply_symm_apply, LinearEquiv.detLineCongr_refl, LinearEquiv.detLineCongr_refl,
+    LinearEquiv.refl_symm, LinearEquiv.dualMap_refl, TensorProduct.congr_refl_refl,
+    LinearEquiv.refl_apply]
+  have hcH := JH.isComplexPositive_ιMulti_pair hH2 hc
+  exact (JK.isComplexPositive_ιMulti_pair hK2 ha).isComplexPositiveTMulDual_tmul
+    ((hcH.isComplexPositiveDual_iff).2 hφ)
+
+end Complement
 
 end TauCeti
