@@ -39,13 +39,17 @@ classical values `ε₂ = ∏_{p ∣ N} (1 + χ₄(p))` and `ε₃ = ∏_{p ∣ 
 
 * `Subgroup.orbitRel_map_liftSL_iff`: the orbits of the effective image of `±Γ'` are the orbits of
   `Γ'` acting through `PSL(2, ℤ)`.
-* `TauCeti.ModularGroup.orbitOfCoset`: the orbit of `g⁻¹ • z₀` attached to the coset `g Γ'`.
+* `TauCeti.ModularGroup.orbitOfCoset`: the orbit of `g⁻¹ • z₀` attached to the coset `g Γ'`;
+  by `TauCeti.ModularGroup.orbitOfCoset_eq_iff`, two cosets have the same orbit exactly when an
+  element of the stabilizer of `z₀` carries one to the other.
 * `TauCeti.ModularGroup.cardStabilizerOnOrbit_orbitOfCoset_I`,
   `TauCeti.ModularGroup.cardStabilizerOnOrbit_orbitOfCoset_T_smul_ρ`: the stabilizer order at
   the orbit of a coset is `2`, resp. `3`, when `S`, resp. `U`, fixes the coset, and `1` otherwise.
 * `TauCeti.ModularGroup.fixedCosetEquivOrderTwoElliptic`,
   `TauCeti.ModularGroup.fixedCosetEquivOrderThreeElliptic`: the cosets fixed by `S`, resp. `U`,
   are in bijection with the elliptic orbits of period two, resp. three.
+* `TauCeti.ModularGroup.card_filter_permutationRepresentation_apply_eq_self`: the permutation of
+  `g` under a coset numbering has as many fixed points as `g` has fixed cosets.
 * `TauCeti.ModularGroup.ellipticTwo_eq_card_orderTwoElliptic`,
   `TauCeti.ModularGroup.ellipticThree_eq_card_orderThreeElliptic`: `ε₂` and `ε₃` count the
   elliptic orbits.
@@ -63,7 +67,7 @@ classical values `ε₂ = ∏_{p ∣ N} (1 + χ₄(p))` and `ε₃ = ∏_{p ∣ 
 
 open Equiv MulAction UpperHalfPlane
 open _root_.UpperHalfPlane (I)
-open scoped MatrixGroups
+open scoped MatrixGroups Finset
 
 public section
 
@@ -98,6 +102,27 @@ noncomputable def orbitOfCoset (z₀ : ℍ) (q : PSL(2, ℤ) ⧸ Γ') :
 @[simp]
 theorem orbitOfCoset_mk (z₀ : ℍ) (g : PSL(2, ℤ)) :
     orbitOfCoset Γ' z₀ (g : PSL(2, ℤ) ⧸ Γ') = Quotient.mk'' (g⁻¹ • z₀) := (rfl)
+
+/-- **Two cosets have the same orbit over `z₀`** exactly when an element of the stabilizer of `z₀`
+in `PSL(2, ℤ)` carries one to the other. -/
+theorem orbitOfCoset_eq_iff (z₀ : ℍ) (q q' : PSL(2, ℤ) ⧸ Γ') :
+    orbitOfCoset Γ' z₀ q = orbitOfCoset Γ' z₀ q' ↔
+      ∃ s ∈ stabilizer PSL(2, ℤ) z₀, s • q = q' := by
+  induction q using QuotientGroup.induction_on with | H g =>
+  induction q' using QuotientGroup.induction_on with | H g' =>
+  rw [orbitOfCoset_mk, orbitOfCoset_mk, Quotient.eq'', Γ'.orbitRel_map_liftSL_iff]
+  constructor
+  · -- `g' k⁻¹ g⁻¹` fixes `z₀` and carries the coset of `g` to that of `g'`
+    rintro ⟨k, hk, hkz⟩
+    refine ⟨g' * k⁻¹ * g⁻¹, ?_, ?_⟩
+    · rw [mem_stabilizer_iff, mul_smul, mul_smul, ← hkz, inv_smul_smul, smul_inv_smul]
+    · rw [MulAction.Quotient.smul_mk, smul_eq_mul, inv_mul_cancel_right,
+        QuotientGroup.mk_mul_of_mem g' (inv_mem hk)]
+  · -- `g⁻¹ s⁻¹ g' ∈ Γ'` carries `g'⁻¹ • z₀` to `g⁻¹ • z₀`
+    rintro ⟨s, hs, hsq⟩
+    rw [MulAction.Quotient.smul_mk, smul_eq_mul, QuotientGroup.eq] at hsq
+    refine ⟨g⁻¹ * s⁻¹ * g', by rwa [mul_inv_rev] at hsq, ?_⟩
+    rw [mul_smul, mul_smul, smul_inv_smul, inv_smul_eq_iff.mpr (mem_stabilizer_iff.mp hs).symm]
 
 /-- The image of `γ ∈ SL(2, ℤ)` fixes the coset of `δ` exactly when `δ⁻¹ γ δ ∈ ±Γ'`. -/
 private theorem coe_smul_mk_eq_mk_iff (γ δ : SL(2, ℤ)) :
@@ -156,23 +181,10 @@ private noncomputable def fixedCosetEquiv (z₀ : ℍ) (E : PSL(2, ℤ)) {p : �
       (Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr hE)
         (by rw [hstab, Nat.card_zpowers, horder])).symm
     refine ⟨fun ⟨q, hq⟩ ⟨q', hq'⟩ h ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
-    · induction q using QuotientGroup.induction_on with | H g =>
-      induction q' using QuotientGroup.induction_on with | H g' =>
-      obtain ⟨k, hk, hkz⟩ :=
-        (Γ'.orbitRel_map_liftSL_iff).mp (Quotient.exact' (congrArg Subtype.val h))
-      -- `g k g'⁻¹` fixes `z₀`, so it is a power of `E`, which fixes the coset of `g`
-      have hs : g * k * g'⁻¹ ∈ stabilizer PSL(2, ℤ) z₀ := by
-        rw [mem_stabilizer_iff, mul_smul, mul_smul, hkz, smul_inv_smul]
+    · -- the coset of `q'` is the translate of `q` by a power of `E`, which fixes `q`
+      obtain ⟨s, hs, rfl⟩ := (orbitOfCoset_eq_iff Γ' z₀ q q').mp (congrArg Subtype.val h)
       rw [hzp] at hs
-      have hsq : (g * k * g'⁻¹)⁻¹ ∈ stabilizer PSL(2, ℤ) (g : PSL(2, ℤ) ⧸ Γ') :=
-        inv_mem (Subgroup.zpowers_le.mpr (mem_stabilizer_iff.mpr hq) hs)
-      have hg' : (g' : PSL(2, ℤ) ⧸ Γ') = ((g * k * g'⁻¹)⁻¹ * (g * k) : PSL(2, ℤ)) := by
-        congr 1
-        group
-      refine Subtype.ext ?_
-      dsimp only
-      rw [hg', ← smul_eq_mul, ← MulAction.Quotient.smul_mk, QuotientGroup.mk_mul_of_mem g hk,
-        mem_stabilizer_iff.mp hsq]
+      exact Subtype.ext (Subgroup.zpowers_le.mpr (mem_stabilizer_iff.mpr hq) hs).symm
     · induction x using Quotient.inductionOn with | h z =>
       rw [cardStabilizerOnOrbit_mk] at hx
       obtain ⟨g, rfl⟩ := horbit z hx
@@ -235,25 +247,30 @@ theorem fixedCosetEquivOrderThreeElliptic_apply
       orbitOfCoset Γ' (T • ρ) q :=
   (rfl)
 
+/-- **Fixed indices are fixed cosets**: under a coset numbering `e`, the permutation of `g` has as
+many fixed points as `g` has fixed cosets. -/
+theorem card_filter_permutationRepresentation_apply_eq_self (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n)
+    (g : PSL(2, ℤ)) :
+    #{i | e.permutationRepresentation g i = i} = Nat.card {q : PSL(2, ℤ) ⧸ Γ' // g • q = q} := by
+  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+  exact Nat.card_congr (e.subtypeEquiv fun q ↦ by
+    simp [Equiv.permutationRepresentation_apply]).symm
+
 /-- **`ε₂` counts the elliptic points of order two**: the number of fixed points of `σ1 = ρ S` is
 the number of orbits of the effective image of `±Γ'` on `ℍ` whose stabilizer has order `2`. -/
 theorem ellipticTwo_eq_card_orderTwoElliptic (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
     ellipticTwo Γ' e = Nat.card {x : orbitRel.Quotient (Γ'.liftSL.map sl2zToPSL2R) ℍ //
       cardStabilizerOnOrbit x = 2} := by
-  rw [← Nat.card_congr (fixedCosetEquivOrderTwoElliptic Γ'), ellipticTwo_def,
-    ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
-  exact Nat.card_congr (e.subtypeEquiv fun q ↦ by
-    simp [Equiv.permutationRepresentation_apply]).symm
+  rw [ellipticTwo_def, permS, modularTriple_σ1, card_filter_permutationRepresentation_apply_eq_self,
+    Nat.card_congr (fixedCosetEquivOrderTwoElliptic Γ')]
 
 /-- **`ε₃` counts the elliptic points of order three**: the number of fixed points of `σ0 = ρ U` is
 the number of orbits of the effective image of `±Γ'` on `ℍ` whose stabilizer has order `3`. -/
 theorem ellipticThree_eq_card_orderThreeElliptic (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
     ellipticThree Γ' e = Nat.card {x : orbitRel.Quotient (Γ'.liftSL.map sl2zToPSL2R) ℍ //
       cardStabilizerOnOrbit x = 3} := by
-  rw [← Nat.card_congr (fixedCosetEquivOrderThreeElliptic Γ'), ellipticThree_def,
-    ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
-  exact Nat.card_congr (e.subtypeEquiv fun q ↦ by
-    simp [Equiv.permutationRepresentation_apply]).symm
+  rw [ellipticThree_def, modularTriple_σ0, card_filter_permutationRepresentation_apply_eq_self,
+    Nat.card_congr (fixedCosetEquivOrderThreeElliptic Γ')]
 
 /-! ### The elliptic counts of `Γ₀(N)` -/
 
