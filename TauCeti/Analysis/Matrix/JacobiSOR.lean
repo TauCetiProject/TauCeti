@@ -42,6 +42,8 @@ that need an inverse assume that the diagonal entries of `A` are units.
   `jacobiMatrix A`.
 * `Matrix.isFixedPt_jacobiMatrix_iff`: the fixed points of the Jacobi map are the solutions of
   `A *ᵥ x = b`.
+* `Matrix.jacobiMatrix_eq_neg_inv_mul_strictLowerPart_add_inv_mul_strictUpperPart`: the Jacobi
+  matrix is `-(D⁻¹ * L + D⁻¹ * U)` when the diagonal entries of `A` are units.
 * `Matrix.sorMatrix A ω`, `Matrix.sorIterate A ω b x₀`: the SOR iteration matrix and the SOR
   iterates.
 * `Matrix.diagonal_add_smul_strictLowerPart_eq`: `D + ω • L = ((1 - ω) • D - ω • U) + ω • A`.
@@ -210,6 +212,20 @@ end SOR
 section SORLinearOrder
 
 variable [LinearOrder ι]
+
+/-- When the diagonal entries of `A` are units, the Jacobi matrix is `-(D⁻¹ * L + D⁻¹ * U)`,
+where `D`, `L` and `U` are the diagonal, the strictly lower and the strictly upper triangular
+parts of `A`. -/
+theorem jacobiMatrix_eq_neg_inv_mul_strictLowerPart_add_inv_mul_strictUpperPart
+    {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) :
+    jacobiMatrix A = -((diagonal A.diag)⁻¹ * strictLowerPart A +
+      (diagonal A.diag)⁻¹ * strictUpperPart A) := by
+  have h : (diagonal A.diag)⁻¹ * (diagonal A.diag + strictLowerPart A + strictUpperPart A) =
+      (diagonal A.diag)⁻¹ * A := by
+    rw [diagonal_diag_add_strictLowerPart_add_strictUpperPart]
+  rw [jacobiMatrix_def, ← h, Matrix.mul_add, Matrix.mul_add,
+    nonsing_inv_mul _ (isUnit_det_diagonal_diag hA)]
+  abel
 
 /-- The determinant of `D + ω • L` is the product of the diagonal entries of `A`, where `D` and
 `L` are the diagonal and the strictly lower triangular parts of `A`. -/
