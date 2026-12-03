@@ -85,6 +85,22 @@ private theorem sharpSobolevConst_pos (hp : NNReal.HolderConjugate (finrank ℝ 
     Metric.measureReal_ball_pos volume 0 one_pos
   positivity
 
+private theorem ofReal_sharpSobolevConst_ne_zero (hp : NNReal.HolderConjugate (finrank ℝ E) p) :
+    ENNReal.ofReal ((finrank ℝ E : ℝ) * volume.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹) ≠ 0 :=
+  (ENNReal.ofReal_pos.mpr (sharpSobolevConst_pos hp)).ne'
+
+private theorem coe_ne_zero_of_holderConjugate {q : ℝ≥0} (hp : NNReal.HolderConjugate q p) :
+    (p : ℝ≥0∞) ≠ 0 := by
+  exact_mod_cast hp.symm.pos.ne'
+
+/-- A function attaining the sharp BV Sobolev bound with finite variation has finite `Lᵖ` norm. -/
+private theorem eLpNorm_ne_top_of_mul_eLpNorm_eq_totalVariationOn
+    (hp : NNReal.HolderConjugate (finrank ℝ E) p) {f : E → ℝ}
+    (heq : ENNReal.ofReal (finrank ℝ E * volume.real (ball (0 : E) 1) ^
+      (finrank ℝ E : ℝ)⁻¹) * eLpNorm f p volume = totalVariationOn volume ⊤ f)
+    (hfin : totalVariationOn volume ⊤ f ≠ ∞) : eLpNorm f p volume ≠ ∞ :=
+  fun h ↦ hfin (by rw [← heq, h, ENNReal.mul_top (ofReal_sharpSobolevConst_ne_zero hp)])
+
 private theorem mul_eLpNorm_le_totalVariationOn_of_nonneg (hu : Integrable u)
     (hu0 : 0 ≤ᵐ[volume] u) (hp : NNReal.HolderConjugate (finrank ℝ E) p) :
     ENNReal.ofReal (finrank ℝ E * volume.real (ball (0 : E) 1) ^
@@ -152,7 +168,7 @@ theorem eLpNorm_le_inv_mul_totalVariationOn (hu : Integrable u)
   calc
     eLpNorm u p volume = C⁻¹ * (C * eLpNorm u p volume) := by
       rw [← mul_assoc, ENNReal.inv_mul_cancel
-        (ENNReal.ofReal_pos.mpr (sharpSobolevConst_pos hp)).ne' ENNReal.ofReal_ne_top, one_mul]
+        (ofReal_sharpSobolevConst_ne_zero hp) ENNReal.ofReal_ne_top, one_mul]
     _ ≤ C⁻¹ * totalVariationOn volume ⊤ u := by
       gcongr; exact mul_eLpNorm_le_totalVariationOn hu hp
 
@@ -164,7 +180,7 @@ theorem MemBV.memLp_of_holderConjugate (hu : MemBV volume ⊤ u)
   apply memLp_iff.mpr
   refine (eLpNorm_le_inv_mul_totalVariationOn hint' hp).trans_lt ?_
   apply ENNReal.mul_lt_top _ hvar
-  exact ENNReal.inv_lt_top.mpr (ENNReal.ofReal_pos.mpr (sharpSobolevConst_pos hp))
+  exact ENNReal.inv_lt_top.mpr (pos_iff_ne_zero.mpr (ofReal_sharpSobolevConst_ne_zero hp))
 
 /-- A constant multiple `c • 1_s` of the indicator of a set of finite volume attains the sharp BV
 Sobolev bound exactly when `c = 0` or `s` attains equality in the sharp isoperimetric inequality,
@@ -178,15 +194,14 @@ theorem mul_eLpNorm_smul_indicator_eq_totalVariationOn_iff
       c = 0 ∨ ENNReal.ofReal (finrank ℝ E * volume.real (ball (0 : E) 1) ^
         (finrank ℝ E : ℝ)⁻¹ * volume.real s ^ (1 - (finrank ℝ E : ℝ)⁻¹)) =
           perimeter volume ⊤ s := by
-  have hp0 : (p : ℝ≥0∞) ≠ 0 := by exact_mod_cast hp.symm.pos.ne'
   have hpower : 1 / (p : ℝ) = 1 - (finrank ℝ E : ℝ)⁻¹ := by
     simpa only [one_div, NNReal.coe_natCast] using hp.coe.one_sub_inv.symm
   rw [ENNReal.ofReal_mul (sharpSobolevConst_pos hp).le, ← ENNReal.ofReal_rpow_of_nonneg
     measureReal_nonneg (by rw [← hpower]; positivity), ofReal_measureReal hμs, ← hpower,
     eLpNorm_const_smul, totalVariationOn_smul, ← perimeter_def]
   simp only [Pi.one_def]
-  rw [eLpNorm_indicator_const hs hp0 ENNReal.coe_ne_top, eNorm_one, one_mul, ENNReal.coe_toReal,
-    mul_left_comm]
+  rw [eLpNorm_indicator_const hs (coe_ne_zero_of_holderConjugate hp) ENNReal.coe_ne_top, eNorm_one,
+    one_mul, ENNReal.coe_toReal, mul_left_comm]
   rcases eq_or_ne c 0 with rfl | hc
   · simp
   rw [ENNReal.mul_right_inj (eNorm_ne_zero.2 hc) eNorm_ne_top, or_iff_right hc]
@@ -203,7 +218,7 @@ private theorem ae_eq_zero_or_ae_eq_zero_or_exists_of_mul_eLpNorm_eq_totalVariat
     (hfin : totalVariationOn volume ⊤ (f + g) ≠ ∞) :
     f =ᵐ[volume] 0 ∨ g =ᵐ[volume] 0 ∨ ∃ r : ℝ, 0 < r ∧ f =ᵐ[volume] r • g := by
   set C := ENNReal.ofReal (finrank ℝ E * volume.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹)
-  have hC0 : C ≠ 0 := (ENNReal.ofReal_pos.mpr (sharpSobolevConst_pos hp)).ne'
+  have hC0 : C ≠ 0 := ofReal_sharpSobolevConst_ne_zero hp
   have hp1 : 1 < (p : ℝ≥0∞) := by exact_mod_cast hp.symm.lt
   -- Minkowski's inequality is an equality for `f` and `g`.
   have hsum : eLpNorm f p volume + eLpNorm g p volume = eLpNorm (f + g) p volume := by
@@ -211,7 +226,8 @@ private theorem ae_eq_zero_or_ae_eq_zero_or_exists_of_mul_eLpNorm_eq_totalVariat
     refine (ENNReal.mul_le_mul_iff_right hC0 ENNReal.ofReal_ne_top).1 ?_
     rw [mul_add, heq, ← hsplit]
     exact add_le_add (mul_eLpNorm_le_totalVariationOn hf hp) (mul_eLpNorm_le_totalVariationOn hg hp)
-  have hfg : eLpNorm (f + g) p volume ≠ ∞ := fun h ↦ hfin (by rw [← heq, h, ENNReal.mul_top hC0])
+  have hfg : eLpNorm (f + g) p volume ≠ ∞ :=
+    eLpNorm_ne_top_of_mul_eLpNorm_eq_totalVariationOn hp heq hfin
   have hfp : eLpNorm f p volume ≠ ∞ := ne_top_of_le_ne_top hfg (hsum ▸ le_self_add)
   have hgp : eLpNorm g p volume ≠ ∞ := ne_top_of_le_ne_top hfg (hsum ▸ le_add_self)
   have hfm : MemLp f p volume := memLp_iff.2 hfp.lt_top
@@ -343,7 +359,7 @@ theorem eLpNorm_eq_inv_mul_totalVariationOn_iff_exists_ae_eq_smul_indicator (hu 
           volume.real s ^ (1 - (finrank ℝ E : ℝ)⁻¹)) = perimeter volume ⊤ s ∧
         u =ᵐ[volume] c • s.indicator 1 := by
   set C := ENNReal.ofReal (finrank ℝ E * volume.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹)
-  have hC0 : C ≠ 0 := (ENNReal.ofReal_pos.mpr (sharpSobolevConst_pos hp)).ne'
+  have hC0 : C ≠ 0 := ofReal_sharpSobolevConst_ne_zero hp
   rw [← ENNReal.div_eq_inv_mul, ENNReal.eq_div_iff hC0 ENNReal.ofReal_ne_top]
   constructor
   swap
@@ -361,10 +377,9 @@ theorem eLpNorm_eq_inv_mul_totalVariationOn_iff_exists_ae_eq_smul_indicator (hu 
       (by simp)).1 (by simp)).resolve_left one_ne_zero
   -- The set `s` has finite volume because `c • 1_s` has finite `Lᵖ` norm.
   have hμs : volume s ≠ ∞ := by
-    have hp0 : (p : ℝ≥0∞) ≠ 0 := by exact_mod_cast hp.symm.pos.ne'
-    have hnorm : eLpNorm (c • s.indicator (1 : E → ℝ)) p volume ≠ ∞ :=
-      fun h ↦ hfin (by rw [← heq, h, ENNReal.mul_top hC0])
-    simp only [eLpNorm_const_smul, Pi.one_def, eLpNorm_indicator_const hs hp0 ENNReal.coe_ne_top,
+    have hnorm := eLpNorm_ne_top_of_mul_eLpNorm_eq_totalVariationOn hp heq hfin
+    simp only [eLpNorm_const_smul, Pi.one_def,
+      eLpNorm_indicator_const hs (coe_ne_zero_of_holderConjugate hp) ENNReal.coe_ne_top,
       eNorm_one, one_mul] at hnorm
     have hpos : 0 < 1 / ((p : ℝ≥0∞).toReal) := by
       simpa using hp.symm.pos
