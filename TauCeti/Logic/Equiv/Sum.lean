@@ -10,7 +10,7 @@ public import Mathlib.Logic.Equiv.Set
 public import Mathlib.Logic.Equiv.Sum
 
 /-!
-# Removing left summands from a sum type
+# Equivalences for sum types
 
 For `a : α`, the elements of `α ⊕ β` other than `Sum.inl a` are the disjoint union of the
 elements of `α` other than `a` and of `β`. This file records this equivalence,
@@ -21,6 +21,9 @@ Similarly, if `e : α ≃ β ⊕ γ`, the elements of `α` outside the image of 
 `γ` (`Equiv.complRangeSymmInl`). This counts the new elements when `α` is presented as an old part
 `β` together with new elements indexed by `γ`, as for the cells of a CW complex built from a
 subcomplex by attaching cells.
+
+`Equiv.quotSumLiftRel` splits a quotient of a sum into two quotients when the relation
+has no steps between the summands.
 
 The lemmas `Equiv.sumSigmaDistrib_apply_sigmaMap_inl` and `Equiv.sumSigmaDistrib_apply_sigmaMap_inr`
 compute Mathlib's `Equiv.sumSigmaDistrib` on the two parts of a disjoint union indexed by a sum,
@@ -78,5 +81,34 @@ summand. -/
 theorem sumSigmaDistrib_apply_sigmaMap_inr {α β : Type*} (t : α ⊕ β → Type*)
     (x : Σ i, t (.inr i)) : sumSigmaDistrib t (Sigma.map Sum.inr (fun _ ↦ id) x) = .inr x :=
   (rfl)
+
+/-- Quotienting a disjoint sum by relations confined to each summand gives the sum of
+the corresponding quotients. -/
+def quotSumLiftRel {α β : Type*} (r : α → α → Prop) (s : β → β → Prop) :
+    Quot (Sum.LiftRel r s) ≃ Quot r ⊕ Quot s where
+  toFun := Quot.lift (Sum.map (Quot.mk r) (Quot.mk s)) (by
+    intro x y h
+    cases h with
+    | inl h => exact congrArg Sum.inl (Quot.sound h)
+    | inr h => exact congrArg Sum.inr (Quot.sound h))
+  invFun := Sum.elim (Quot.map Sum.inl (fun _ _ h ↦ .inl h))
+    (Quot.map Sum.inr (fun _ _ h ↦ .inr h))
+  left_inv := by rintro ⟨x | x⟩ <;> rfl
+  right_inv := by
+    rintro (x | x) <;> induction x using Quot.inductionOn <;> rfl
+
+@[simp] theorem quotSumLiftRel_mk_inl {α β : Type*} (r : α → α → Prop) (s : β → β → Prop) (a : α) :
+    quotSumLiftRel r s (Quot.mk _ (Sum.inl a)) = Sum.inl (Quot.mk r a) := (rfl)
+
+@[simp] theorem quotSumLiftRel_mk_inr {α β : Type*} (r : α → α → Prop) (s : β → β → Prop) (b : β) :
+    quotSumLiftRel r s (Quot.mk _ (Sum.inr b)) = Sum.inr (Quot.mk s b) := (rfl)
+
+@[simp] theorem quotSumLiftRel_symm_inl_mk {α β : Type*}
+    (r : α → α → Prop) (s : β → β → Prop) (a : α) :
+    (quotSumLiftRel r s).symm (Sum.inl (Quot.mk r a)) = Quot.mk _ (Sum.inl a) := (rfl)
+
+@[simp] theorem quotSumLiftRel_symm_inr_mk {α β : Type*}
+    (r : α → α → Prop) (s : β → β → Prop) (b : β) :
+    (quotSumLiftRel r s).symm (Sum.inr (Quot.mk s b)) = Quot.mk _ (Sum.inr b) := (rfl)
 
 end Equiv
