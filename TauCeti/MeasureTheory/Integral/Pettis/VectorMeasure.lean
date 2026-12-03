@@ -13,19 +13,18 @@ import TauCeti.MeasureTheory.Integral.Pettis.Convex
 /-!
 # The vector measure of Pettis set integrals
 
-Let `f : S → X` be a function into a real or complex normed space which is *weakly integrable*:
-every scalar test `s ↦ x' (f s)`, `x' ∈ X⋆`, is integrable. Suppose that every set integral is
-represented in `X`: for each measurable set `A` there is a vector `x_A ∈ X` with
-`x' x_A = ∫_A x' ∘ f dμ` for every `x' ∈ X⋆`. These are the defining conditions of Pettis
-integrability, and `x_A` is the Pettis set integral `(P)∫_A f dμ`; it is unique by the
-Hahn–Banach theorem.
+Let `f : S → X` be a Pettis integrable function (`TauCeti.PettisIntegrable`) into a real or
+complex normed space: it is *weakly integrable*, meaning every scalar test `s ↦ x' (f s)`,
+`x' ∈ X⋆`, is integrable, and every set integral is represented in `X`: for each measurable set
+`A` there is a vector `x_A ∈ X` with `x' x_A = ∫_A x' ∘ f dμ` for every `x' ∈ X⋆`. The vector
+`x_A` is the Pettis set integral `(P)∫_A f dμ`; it is unique by the Hahn–Banach theorem.
 
 The set function `A ↦ x_A` is then countably additive *in norm*, not only against each
 functional. Against a fixed functional it is the countably additive set function
 `A ↦ ∫_A x' ∘ f dμ`, and the same holds for every subfamily of a disjoint sequence of sets, so the
 values on a disjoint sequence form a weakly subseries summable series. The Orlicz–Pettis theorem
 `TauCeti.hasSum_of_forall_hasSum_strongDual_indicator` upgrades this to norm convergence. The
-result is a vector measure, `TauCeti.pettisVectorMeasure f μ hw hP : VectorMeasure S X`, with
+result is a vector measure, `TauCeti.pettisVectorMeasure f μ hf : VectorMeasure S X`, with
 `x' (m A) = ∫_A x' ∘ f dμ` for every measurable set `A`
 (`MeasurableSet.strongDual_pettisVectorMeasure_apply`), so that `m A` is the Pettis integral
 `TauCeti.pettisIntegral 𝕜 (μ.restrict A) f` (`MeasurableSet.pettisVectorMeasure_apply`).
@@ -45,7 +44,7 @@ integrable as well (`TauCeti.integrable_strongDual_real_apply`).
 
 ## Main definitions
 
-* `TauCeti.pettisVectorMeasure f μ hw hP`: the vector measure of Pettis set integrals of `f`.
+* `TauCeti.pettisVectorMeasure f μ hf`: the vector measure of Pettis set integrals of `f`.
 
 ## Main results
 
@@ -104,15 +103,12 @@ private theorem hasSum_iUnion_of_forall_strongDual_apply_eq_setIntegral
   simpa using key univ x'
 
 open Classical in
-/-- The vector measure `A ↦ (P)∫_A f dμ` of Pettis set integrals. Here `f` is weakly integrable
-(`hw`), and the set integral of `f` over each measurable set is represented by a vector of `X`
-(`hP`). The value on a measurable set `A` is the unique `x ∈ X` with `x' x = ∫_A x' ∘ f dμ` for
+/-- The vector measure `A ↦ (P)∫_A f dμ` of Pettis set integrals of a Pettis integrable function
+`f`. The value on a measurable set `A` is the Pettis integral `pettisIntegral 𝕜 (μ.restrict A) f`
+(`MeasurableSet.pettisVectorMeasure_apply`), the unique `x ∈ X` with `x' x = ∫_A x' ∘ f dμ` for
 every `x' ∈ X⋆` (`MeasurableSet.strongDual_pettisVectorMeasure_apply`). -/
-def pettisVectorMeasure (f : S → X) (μ : Measure S)
-    (hw : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ)
-    (hP : ∀ A, MeasurableSet A → ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ) :
+def pettisVectorMeasure (f : S → X) (μ : Measure S) (hf : PettisIntegrable 𝕜 f μ) :
     VectorMeasure S X :=
-  have hf : PettisIntegrable 𝕜 f μ := PettisIntegrable.of_forall_integrable hw hP
   have hv (B : Set S) (hB : MeasurableSet B) (x' : StrongDual 𝕜 X) :
       x' (if MeasurableSet B then pettisIntegral 𝕜 (μ.restrict B) f else 0) =
         ∫ s in B, x' (f s) ∂μ := by
@@ -121,16 +117,15 @@ def pettisVectorMeasure (f : S → X) (μ : Measure S)
     empty' := SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun x' ↦
       (hv ∅ .empty x').trans (by simp)
     not_measurable' _ hA := ite_eq_right hA
-    m_iUnion' _ hA hd := hasSum_iUnion_of_forall_strongDual_apply_eq_setIntegral hw hv hA hd }
+    m_iUnion' _ hA hd := hasSum_iUnion_of_forall_strongDual_apply_eq_setIntegral
+      hf.weaklyIntegrable.integrable_apply hv hA hd }
 
-variable {hw : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ}
-  {hP : ∀ A, MeasurableSet A → ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ}
-  {A : Set S}
+variable {hf : PettisIntegrable 𝕜 f μ} {A : Set S}
 
 /-- The value of the Pettis vector measure on a measurable set `A` is the Pettis integral of `f`
 over `A`. -/
 theorem _root_.MeasurableSet.pettisVectorMeasure_apply (hA : MeasurableSet A) :
-    pettisVectorMeasure f μ hw hP A = pettisIntegral 𝕜 (μ.restrict A) f :=
+    pettisVectorMeasure f μ hf A = pettisIntegral 𝕜 (μ.restrict A) f :=
   ite_eq_left hA
 
 /-- The scalar tests of a Pettis set integral over a measurable set `A` are the set integrals of the
@@ -138,24 +133,22 @@ scalar tests over `A`. -/
 @[simp]
 theorem _root_.MeasurableSet.strongDual_pettisVectorMeasure_apply (hA : MeasurableSet A)
     (x' : StrongDual 𝕜 X) :
-    x' (pettisVectorMeasure f μ hw hP A) = ∫ s in A, x' (f s) ∂μ := by
-  have hf : PettisIntegrable 𝕜 f μ := PettisIntegrable.of_forall_integrable hw hP
+    x' (pettisVectorMeasure f μ hf A) = ∫ s in A, x' (f s) ∂μ := by
   rw [hA.pettisVectorMeasure_apply,
     hf.strongDual_apply_pettisIntegral_restrict hA.nullMeasurableSet]
 
 /-- A vector is the Pettis set integral of `f` over a measurable set `A` exactly when its scalar
 tests are the set integrals of the scalar tests of `f` over `A`. -/
 theorem _root_.MeasurableSet.pettisVectorMeasure_apply_eq_iff (hA : MeasurableSet A) {x : X} :
-    pettisVectorMeasure f μ hw hP A = x ↔
+    pettisVectorMeasure f μ hf A = x ↔
       ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ := by
   rw [hA.pettisVectorMeasure_apply]
-  exact ((PettisIntegrable.of_forall_integrable hw hP).restrict
-    hA.nullMeasurableSet).pettisIntegral_eq_iff
+  exact (hf.restrict hA.nullMeasurableSet).pettisIntegral_eq_iff
 
 /-- A vector measure is the Pettis vector measure of `f` exactly when its scalar tests on every
 measurable set are the set integrals of the scalar tests of `f`. -/
 theorem eq_pettisVectorMeasure_iff {m : VectorMeasure S X} :
-    m = pettisVectorMeasure f μ hw hP ↔
+    m = pettisVectorMeasure f μ hf ↔
       ∀ A, MeasurableSet A → ∀ x' : StrongDual 𝕜 X, x' (m A) = ∫ s in A, x' (f s) ∂μ := by
   refine ⟨fun h A hA x' ↦ h ▸ hA.strongDual_pettisVectorMeasure_apply x', fun h ↦ ?_⟩
   ext A hA
@@ -163,7 +156,7 @@ theorem eq_pettisVectorMeasure_iff {m : VectorMeasure S X} :
 
 /-- The Pettis vector measure vanishes on `μ`-null sets. -/
 theorem pettisVectorMeasure_absolutelyContinuous :
-    pettisVectorMeasure f μ hw hP ≪ᵥ μ.toENNRealVectorMeasure := by
+    pettisVectorMeasure f μ hf ≪ᵥ μ.toENNRealVectorMeasure := by
   refine VectorMeasure.AbsolutelyContinuous.mk fun A hA hμA ↦ ?_
   rw [Measure.toENNRealVectorMeasure_apply_measurable hA] at hμA
   exact hA.pettisVectorMeasure_apply_eq_iff.2 fun x' ↦ by
@@ -172,9 +165,9 @@ theorem pettisVectorMeasure_absolutelyContinuous :
 /-- For a Bochner-integrable function the Pettis set integrals are the Bochner set integrals, so the
 Pettis vector measure is the vector measure with density `f`. -/
 theorem _root_.MeasureTheory.Integrable.pettisVectorMeasure_eq_withDensityᵥ [NormedSpace ℝ X]
-    [CompleteSpace X] (hf : Integrable f μ) : pettisVectorMeasure f μ hw hP = μ.withDensityᵥ f := by
+    [CompleteSpace X] (hfi : Integrable f μ) : pettisVectorMeasure f μ hf = μ.withDensityᵥ f := by
   refine (eq_pettisVectorMeasure_iff.2 fun A hA x' ↦ ?_).symm
-  rw [withDensityᵥ_apply hf hA, x'.integral_comp_comm hf.integrableOn]
+  rw [withDensityᵥ_apply hfi hA, x'.integral_comp_comm hfi.integrableOn]
 
 section Real
 
@@ -185,19 +178,21 @@ of the real scalar tests over `A`. -/
 @[simp]
 theorem _root_.MeasurableSet.strongDual_real_pettisVectorMeasure_apply (hA : MeasurableSet A)
     (ℓ : StrongDual ℝ X) :
-    ℓ (pettisVectorMeasure f μ hw hP A) = ∫ s in A, ℓ (f s) ∂μ :=
-  strongDual_real_apply_eq_integral (fun x' ↦ (hw x').integrableOn)
-    (hA.strongDual_pettisVectorMeasure_apply (hw := hw) (hP := hP)) ℓ
+    ℓ (pettisVectorMeasure f μ hf A) = ∫ s in A, ℓ (f s) ∂μ :=
+  strongDual_real_apply_eq_integral
+    (fun x' ↦ (hf.weaklyIntegrable.integrable_apply x').integrableOn)
+    (hA.strongDual_pettisVectorMeasure_apply (hf := hf)) ℓ
 
 /-- The image of the Pettis vector measure under a real functional `ℓ` is the signed measure with
 density `ℓ ∘ f`. -/
 @[simp]
 theorem _root_.StrongDual.mapRange_pettisVectorMeasure (ℓ : StrongDual ℝ X) :
-    (pettisVectorMeasure f μ hw hP).mapRange (ℓ : X →+ ℝ) ℓ.continuous =
+    (pettisVectorMeasure f μ hf).mapRange (ℓ : X →+ ℝ) ℓ.continuous =
       μ.withDensityᵥ fun s ↦ ℓ (f s) := by
   ext A hA
   rw [VectorMeasure.mapRange_apply, AddMonoidHom.coe_ofClass,
-    withDensityᵥ_apply (integrable_strongDual_real_apply hw ℓ) hA]
+    withDensityᵥ_apply
+      (integrable_strongDual_real_apply hf.weaklyIntegrable.integrable_apply ℓ) hA]
   exact hA.strongDual_real_pettisVectorMeasure_apply ℓ
 
 /-- The variation of the image of the Pettis vector measure under a real functional `ℓ` is the
@@ -205,10 +200,11 @@ measure with density `|ℓ ∘ f|`. The semivariation of the Pettis vector measu
 supremum of these variations over the functionals of norm at most one: its value at each set `A` is
 the supremum of their values at `A`. -/
 theorem _root_.StrongDual.variation_mapRange_pettisVectorMeasure (ℓ : StrongDual ℝ X) :
-    ((pettisVectorMeasure f μ hw hP).mapRange (ℓ : X →+ ℝ) ℓ.continuous).variation =
+    ((pettisVectorMeasure f μ hf).mapRange (ℓ : X →+ ℝ) ℓ.continuous).variation =
       μ.withDensity fun s ↦ ‖ℓ (f s)‖ₑ := by
   rw [ℓ.mapRange_pettisVectorMeasure,
-    Measure.variation_withDensityᵥ (integrable_strongDual_real_apply hw ℓ)]
+    Measure.variation_withDensityᵥ
+      (integrable_strongDual_real_apply hf.weaklyIntegrable.integrable_apply ℓ)]
 
 end Real
 
