@@ -201,7 +201,8 @@ theorem perturbedFloerSection_eq_add_sum
     borelize V
     exact (measurable_fderiv_apply_const ℝ w (0, 1)).aestronglyMeasurable
   rw [perturbedFloerSection_apply, floerSection_def, hG,
-    quasilinearSection_add_sum_smul_sub he hJc hGc hGsc hw hb hwB hJC hJL hGL hGsL c x]
+    quasilinearSection_add_sum_smul_sub he (.of_forall Set.mem_univ) hJc.continuousOn
+      hGc.continuousOn (fun i ↦ (hGsc i).continuousOn) hw hb hwB hJC hJL hGL hGsL c x]
   simp only [floerSection_def, smul_add, Finset.sum_add_distrib, add_assoc]
 
 /-- **The zeros of the parametric Floer section are the perturbed Floer cylinders.** Under the
