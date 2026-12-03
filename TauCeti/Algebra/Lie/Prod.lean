@@ -39,6 +39,7 @@ ideals (`LieIdeal.prodEquivOfIsCompl`), and combining automorphisms on complemen
 
 ## Main definitions
 
+* `LieHom.prod_surjective_iff`: a joint-surjectivity criterion using the image of the first kernel.
 * `TauCeti.LieModuleHom.fst` and `TauCeti.LieModuleHom.snd`: the two projections.
 * `TauCeti.LieModuleHom.inl` and `TauCeti.LieModuleHom.inr`: the two inclusions.
 * `TauCeti.LieModuleHom.prod`: the pairing of two morphisms with the same domain.
@@ -303,6 +304,34 @@ theorem prodSnd_surjective_of_mem_of_ne_zero [LieModule.IsIrreducible R L N]
 end LieSubmodule
 
 namespace LieHom
+
+/-- Two Lie homomorphisms jointly surject onto the product precisely when both are surjective
+and the second sends the kernel of the first onto the second factor as a Lie ideal. -/
+theorem prod_surjective_iff {R D L₁ L₂ : Type*} [CommRing R] [LieRing D] [LieAlgebra R D]
+    [LieRing L₁] [LieAlgebra R L₁] [LieRing L₂] [LieAlgebra R L₂]
+    (f : D →ₗ⁅R⁆ L₁) (g : D →ₗ⁅R⁆ L₂) :
+    Function.Surjective (f.prod g) ↔
+      Function.Surjective f ∧ Function.Surjective g ∧ f.ker.map g = ⊤ := by
+  constructor
+  · intro hp
+    refine ⟨fun a ↦ ?_, fun b ↦ ?_, top_unique fun b _ ↦ ?_⟩
+    · obtain ⟨x, hx⟩ := hp (a, 0)
+      exact ⟨x, congrArg Prod.fst hx⟩
+    · obtain ⟨x, hx⟩ := hp (0, b)
+      exact ⟨x, congrArg Prod.snd hx⟩
+    · obtain ⟨x, hx⟩ := hp (0, b)
+      have hker := f.mem_ker.mpr (congrArg Prod.fst hx)
+      have hxb : g x = b := congrArg Prod.snd hx
+      exact hxb ▸ LieIdeal.mem_map (f := g) hker
+  · rintro ⟨hf, hg, h⟩
+    have hmap := congrArg LieSubmodule.toSubmodule h
+    rw [LieIdeal.coe_map_of_surjective hg, LieHom.ker_toSubmodule, LieSubmodule.top_toSubmodule]
+      at hmap
+    have hker := congrArg (Submodule.comap g.toLinearMap) hmap
+    rw [Submodule.comap_map_eq, Submodule.comap_top] at hker
+    apply (LinearMap.range_eq_top (f := f.toLinearMap.prod g.toLinearMap)).mp
+    rw [LinearMap.range_prod_eq hker, LinearMap.range_eq_top.mpr hf, LinearMap.range_eq_top.mpr hg,
+      Submodule.prod_top]
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 

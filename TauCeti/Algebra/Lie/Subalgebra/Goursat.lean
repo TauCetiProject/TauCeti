@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Graph
-import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Prod
 
 /-!
 # Goursat's dichotomy for two Lie algebras
@@ -26,35 +26,6 @@ namespace LieSubalgebra
 
 variable {R L₁ L₂ : Type*} [CommRing R] [LieRing L₁] [LieAlgebra R L₁]
   [LieRing L₂] [LieAlgebra R L₂]
-
-/-- A surjective first projection parametrizes a subalgebra whose second coordinate
-is prescribed by a Lie homomorphism. -/
-private theorem eq_graph_of_fst_surjective (S : LieSubalgebra R (L₁ × L₂))
-    (p₁ : Function.Surjective (fun x : S ↦ x.val.1)) (f : L₁ →ₗ⁅R⁆ L₂)
-    (hcoord : ∀ x : S, f x.val.1 = x.val.2) : S = f.graph := by
-  have hparam : ⇑S.incl = (LieHom.id.prod f) ∘ (fun x : S ↦ x.val.1) := by
-    funext x
-    simp only [LieSubalgebra.coe_incl, Function.comp_apply, LieHom.prod_apply, LieHom.id_apply,
-      hcoord]
-  apply SetLike.coe_injective
-  calc
-    (S : Set (L₁ × L₂)) = Set.range S.incl := by rw [← LieHom.coe_range, S.incl_range]
-    _ = Set.range (LieHom.id.prod f) := by rw [hparam, p₁.range_comp]
-    _ = f.graph := by rw [f.graph_eq_range_prod, LieHom.coe_range]
-
-/-- If the second map sends the first kernel onto the second factor, the product
-of the maps is onto. -/
-private theorem range_prod_eq_top_of_ker_map_eq_top {D : Type*} [LieRing D] [LieAlgebra R D]
-    (f : D →ₗ⁅R⁆ L₁) (g : D →ₗ⁅R⁆ L₂) (hf : Function.Surjective f)
-    (hg : Function.Surjective g) (h : f.ker.map g = ⊤) :
-    LinearMap.range (f.toLinearMap.prod g.toLinearMap) = ⊤ := by
-  have hmap := congrArg LieSubmodule.toSubmodule h
-  rw [LieIdeal.coe_map_of_surjective hg, LieHom.ker_toSubmodule, LieSubmodule.top_toSubmodule]
-    at hmap
-  have hker := congrArg (Submodule.comap g.toLinearMap) hmap
-  rw [Submodule.comap_map_eq, Submodule.comap_top] at hker
-  rw [LinearMap.range_prod_eq hker, LinearMap.range_eq_top.mpr hf, LinearMap.range_eq_top.mpr hg,
-    Submodule.prod_top]
 
 /-- If the second factor has only trivial ideals, a Lie subalgebra projecting onto both
 factors is the full product or the graph of a surjective Lie homomorphism. -/
@@ -87,7 +58,8 @@ theorem eq_top_or_exists_surjective_lieHom_graph (S : LieSubalgebra R (L₁ × L
     have hcoord (x : S) : f x.val.1 = x.val.2 := by
       rw [← he x]
       simpa only [f, LieHom.comp_apply, LieEquiv.coe_toLieHom, e.symm_apply_apply] using hsnd x
-    exact Or.inr ⟨f, h₂surj.comp e.symm.surjective, eq_graph_of_fst_surjective S p₁ f hcoord⟩
+    exact Or.inr ⟨f, h₂surj.comp e.symm.surjective,
+      (S.eq_graph_iff f).mpr ⟨p₁, fun x ↦ (hcoord x).symm⟩⟩
   · left
     have hprod : S.incl.toLinearMap = fst.toLinearMap.prod snd.toLinearMap := by
       apply LinearMap.ext
@@ -97,7 +69,8 @@ theorem eq_top_or_exists_surjective_lieHom_graph (S : LieSubalgebra R (L₁ × L
     calc
       S.toSubmodule = LinearMap.range S.incl.toLinearMap := by
         rw [← LieHom.range_toSubmodule, S.incl_range]
-      _ = ⊤ := hprod ▸ range_prod_eq_top_of_ker_map_eq_top fst snd h₁surj h₂surj hfull
+      _ = ⊤ := hprod ▸ LinearMap.range_eq_top.mpr
+        ((fst.prod_surjective_iff snd).mpr ⟨h₁surj, h₂surj, hfull⟩)
       _ = _ := LieSubalgebra.top_toSubmodule.symm
 
 /-- **Two-factor Goursat dichotomy**. If each factor has only trivial Lie ideals, every
