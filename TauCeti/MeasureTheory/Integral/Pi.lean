@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Marginal
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
 # Integrals over finite product measures
@@ -112,15 +113,16 @@ theorem ae_memLp_pi_update {E : Type*} [NormedAddCommGroup E] (μ : ∀ i, Measu
 
 /-- **Fubini after a two-coordinate refresh.** An integral against a finite product of sigma-finite
 measures is an outer integral over the assignment and an inner integral over a fresh independent
-pair placed at the two distinct probability coordinates `a` and `b`. -/
+pair placed at the coordinates `a` and `b`, provided the law `μ a ⊗ μ b` of the pair is a
+probability measure. -/
 theorem integral_pi_eq_integral_integral_update {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] {a b : ι}
-    [IsProbabilityMeasure (μ a)] [IsProbabilityMeasure (μ b)] (hab : a ≠ b)
-    {f : (∀ i, α i) → E} (hf : Integrable f (Measure.pi μ)) :
+    [NormedSpace ℝ E] (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (a b : ι)
+    [IsProbabilityMeasure ((μ a).prod (μ b))] {f : (∀ i, α i) → E}
+    (hf : Integrable f (Measure.pi μ)) :
     ∫ x, f x ∂(Measure.pi μ) =
       ∫ z, (∫ p : α a × α b, f (update (update z a p.1) b p.2) ∂(μ a).prod (μ b))
         ∂(Measure.pi μ) :=
-  ((measurePreserving_update_update μ hab).integral_integral_comp hf).symm
+  ((measurePreserving_update_update μ a b).integral_integral_comp hf).symm
 
 /-- Averaging an integrable function over a freshly resampled probability coordinate preserves its
 expectation under `Measure.pi`. -/
@@ -381,7 +383,7 @@ theorem _root_.MeasureTheory.Measure.integral_pi_fin_succ_eq_integral_integral_f
       F ((MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => β) 0).symm p))
       (ν.prod (Measure.pi fun _ : Fin n => ν)) := by
     simpa only [fun p : β × (Fin n → β) =>
-      MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons p.1 p.2] using hF
+      MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons (α := fun _ ↦ β) p.1 p.2] using hF
   rw [integral_pi_succ (fun _ : Fin (n + 1) => ν), integral_prod_symm _ hF']
   simp only [MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons]
 

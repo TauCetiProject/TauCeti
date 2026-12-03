@@ -42,7 +42,7 @@ of its coordinates. -/
 @[simp] theorem height_flip_g2SimplyConnectedBase (k : Fin 12) :
     g2SimplyConnectedBase.flip.height k = g2Coroot k 0 + g2Coroot k 1 := by
   -- The coordinate sum takes the value `1` on both simple coroots, the standard basis vectors.
-  have h := apply_root_eq_height_zsmul g2SimplyConnectedRootDatum.flip g2SimplyConnectedBase.flip
+  have h := g2SimplyConnectedBase.flip.apply_root_eq_height_zsmul
     (Pi.evalAddMonoidHom (fun _ : Fin 2 ↦ ℤ) 0 + Pi.evalAddMonoidHom (fun _ : Fin 2 ↦ ℤ) 1)
     (c := 1) ?_ k
   · simpa using h.symm
