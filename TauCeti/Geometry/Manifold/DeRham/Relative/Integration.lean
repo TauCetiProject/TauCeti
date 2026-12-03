@@ -136,8 +136,8 @@ theorem deRhamRestriction_comp_extendMap_deRhamIntegration :
 mapping cocone of the restriction of smooth cochains, induced by integration over smooth simplices.
 In relative coordinates it sends `(α, β)` to `(∫ α, ∫ β)`. -/
 def relativeDeRhamIntegration : relativeDeRhamComplex I W ⟶ relativeSmoothCochainComplex I W :=
-  (CochainComplex.mappingCone.map _ _ _ _
-    (deRhamRestriction_comp_extendMap_deRhamIntegration I W))⟦(-1 : ℤ)⟧'
+  CochainComplex.mappingCocone.map _ _ _ _
+    (deRhamRestriction_comp_extendMap_deRhamIntegration I W)
 
 /-- In relative coordinates, relative integration integrates both components. -/
 @[simp]
@@ -149,8 +149,6 @@ theorem relativeCoordinates_relativeDeRhamIntegration_f (p q : ℤ) (hpq : p + -
           (relativeCoordinates (deRhamRestriction I W) p q hpq x).1,
         (extendMap (deRhamIntegration I W) ComplexShape.embeddingUpNat).f q
           (relativeCoordinates (deRhamRestriction I W) p q hpq x).2) :=
-  -- `relativeDeRhamIntegration` is typed between the mapping cocones, while
-  -- `relativeCoordinates_map` is stated for the shifted cone map; they agree by unfolding.
   relativeCoordinates_map _ _ _ _ _ p q hpq x
 
 /-- Relative integration is compatible with the first projections of the two cocones: the first
@@ -160,7 +158,7 @@ theorem relativeDeRhamIntegration_fst :
     relativeDeRhamIntegration I W ≫ fst (smoothCochainRestriction I W) =
       fst (deRhamRestriction I W) ≫
         extendMap (deRhamIntegration I M) ComplexShape.embeddingUpNat :=
-  shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ _
+  CochainComplex.mappingCocone.map_fst _ _ _ _ _
 
 namespace relativeSmoothCochainComplex
 

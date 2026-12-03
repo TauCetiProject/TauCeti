@@ -21,9 +21,15 @@ first square carries `mappingCone.inl f`; the triangle through `X` in the second
 `TauCeti.dgNerve.zeroTriangle` and carry zero homotopies.
 
 These are coherent diagrams, with both triangles specified. No universal property of
-either square is asserted here. The construction uses Mathlib's mapping cone differential
-and its shifted mapping cocone, due to Joël Riou, and the dg-nerve 2-simplex equation
-`d η = g ∘ f - h` of Lurie's *Higher Algebra*, Construction 1.3.1.6 and §1.3.2.
+either square is asserted here.
+
+A strictly commuting square of maps of complexes induces maps of mapping cones and cocones. The
+edges and the filling cochains of the triangles are compatible with these maps on the nose. For the
+edge `X ⟶ Y` of both triangles this is the given square, and the long edges are zero.
+
+The construction uses Mathlib's mapping cone differential and its shifted mapping cocone, due to
+Joël Riou, and the dg-nerve 2-simplex equation `d η = g ∘ f - h` of Lurie's *Higher Algebra*,
+Construction 1.3.1.6 and §1.3.2.
 -/
 
 public section
@@ -313,5 +319,121 @@ lemma mappingCoconeSquare_diagonal :
   rw [← prodStdSimplex₁.δ_one_ι_zero_eq_lift_assoc,
     ι_zero_mappingCoconeSquare, stdSimplex.δ_comp_yonedaEquiv_symm,
     δ_one_zeroTriangle]
+
+/-! ### The filling cochains and the edges in terms of inclusions and projections -/
+
+variable {R f}
+
+omit [HasZeroObject C] in
+/-- A cochain heterogeneously equal to the filling cochain of the cone triangle is
+`mappingCone.inl f`. -/
+lemma eq_inl_of_mappingConeTriangle_coh_heq {γ : DGHom R (-1) X (mappingCone f)}
+    (hγ : (mappingConeTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ) :
+    γ = mappingCone.inl f :=
+  eq_of_heq (hγ.symm.trans (mappingConeTriangle_coh R f))
+
+omit [HasZeroObject C] in
+/-- A cochain heterogeneously equal to the filling cochain of the cocone triangle is
+`-mappingCocone.snd f`. -/
+lemma eq_neg_snd_of_mappingCoconeTriangle_coh_heq {γ : DGHom R (-1) (mappingCocone f) Y}
+    (hγ : (mappingCoconeTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ) :
+    γ = -mappingCocone.snd f :=
+  eq_of_heq (hγ.symm.trans (mappingCoconeTriangle_coh R f))
+
+omit [HasZeroObject C] in
+/-- A closed morphism whose edge is the face `Y ⟶ mappingCone f` of the cone triangle is
+`mappingCone.inr f`. -/
+lemma val_eq_ofHom_inr_of_δ_zero_mappingConeTriangle_eq {e : dgCycles R Y (mappingCone f)}
+    (he : (dgNerve R (CochainComplex C ℤ)).δ 0 (mappingConeTriangle R f) =
+      DGNerve.Simplex.edge e) :
+    e.val = Cochain.ofHom (mappingCone.inr f) := by
+  rw [δ_zero_mappingConeTriangle] at he
+  rw [← DGNerve.Simplex.edge_injective he, cochainHomLinearEquivDGCycles_apply_coe]
+
+omit [HasZeroObject C] in
+/-- A closed morphism whose edge is the face `mappingCocone f ⟶ X` of the cocone triangle is
+`mappingCocone.fst f`. -/
+lemma val_eq_ofHom_fst_of_δ_two_mappingCoconeTriangle_eq
+    {e : dgCycles R (mappingCocone f) X}
+    (he : (dgNerve R (CochainComplex C ℤ)).δ 2 (mappingCoconeTriangle R f) =
+      DGNerve.Simplex.edge e) :
+    e.val = Cochain.ofHom (mappingCocone.fst f) := by
+  rw [δ_two_mappingCoconeTriangle] at he
+  rw [← DGNerve.Simplex.edge_injective he, cochainHomLinearEquivDGCycles_apply_coe]
+
+/-! ### Naturality in strictly commuting squares -/
+
+section Naturality
+
+variable [HasBinaryBiproducts C] {X₁ Y₁ X₂ Y₂ : CochainComplex C ℤ} {f₁ : X₁ ⟶ Y₁} {f₂ : X₂ ⟶ Y₂}
+  {a : X₁ ⟶ X₂} {b : Y₁ ⟶ Y₂} (comm : f₁ ≫ b = a ≫ f₂)
+
+omit [HasZeroObject C] in
+/-- The edges `Y ⟶ mappingCone f` of the cone triangles commute with the map of mapping cones
+induced by a commuting square. -/
+theorem dgComp_edge_mappingCone_map {e₁ : dgCycles R Y₁ (mappingCone f₁)}
+    {e₂ : dgCycles R Y₂ (mappingCone f₂)}
+    (he₁ : (dgNerve R (CochainComplex C ℤ)).δ 0 (mappingConeTriangle R f₁) =
+      DGNerve.Simplex.edge e₁)
+    (he₂ : (dgNerve R (CochainComplex C ℤ)).δ 0 (mappingConeTriangle R f₂) =
+      DGNerve.Simplex.edge e₂) :
+    dgComp R e₁.val (cochainHomLinearEquivDGCycles R _ _ (mappingCone.map f₁ f₂ a b comm)).val
+        (add_zero 0) =
+      dgComp R (cochainHomLinearEquivDGCycles R _ _ b).val e₂.val (zero_add 0) := by
+  rw [val_eq_ofHom_inr_of_δ_zero_mappingConeTriangle_eq he₁,
+    val_eq_ofHom_inr_of_δ_zero_mappingConeTriangle_eq he₂]
+  simp only [cochainHomLinearEquivDGCycles_apply_coe, dgComp_degree_zero_right]
+  refine Cochain.ext₀ _ _ fun p ↦ ?_
+  simp
+
+omit [HasZeroObject C] in
+/-- The filling cochains of the cone triangles commute with the map of mapping cones induced by a
+commuting square. -/
+theorem dgComp_coh_mappingCone_map {γ₁ : DGHom R (-1) X₁ (mappingCone f₁)}
+    {γ₂ : DGHom R (-1) X₂ (mappingCone f₂)}
+    (hγ₁ : (mappingConeTriangle R f₁).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ₁)
+    (hγ₂ : (mappingConeTriangle R f₂).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ₂) :
+    dgComp R γ₁ (cochainHomLinearEquivDGCycles R _ _ (mappingCone.map f₁ f₂ a b comm)).val
+        (add_zero (-1)) =
+      dgComp R (cochainHomLinearEquivDGCycles R _ _ a).val γ₂ (zero_add (-1)) := by
+  rw [eq_inl_of_mappingConeTriangle_coh_heq hγ₁, eq_inl_of_mappingConeTriangle_coh_heq hγ₂]
+  simp only [cochainHomLinearEquivDGCycles_apply_coe, dgComp_degree_zero_right,
+    dgComp_degree_zero_left]
+  refine Cochain.ext _ _ fun p q hpq ↦ ?_
+  simp
+
+omit [HasZeroObject C] in
+/-- The edges `mappingCocone f ⟶ X` of the cocone triangles commute with the map of mapping cocones
+induced by a commuting square. -/
+theorem dgComp_mappingCocone_map_edge {e₁ : dgCycles R (mappingCocone f₁) X₁}
+    {e₂ : dgCycles R (mappingCocone f₂) X₂}
+    (he₁ : (dgNerve R (CochainComplex C ℤ)).δ 2 (mappingCoconeTriangle R f₁) =
+      DGNerve.Simplex.edge e₁)
+    (he₂ : (dgNerve R (CochainComplex C ℤ)).δ 2 (mappingCoconeTriangle R f₂) =
+      DGNerve.Simplex.edge e₂) :
+    dgComp R (cochainHomLinearEquivDGCycles R _ _ (mappingCocone.map f₁ f₂ a b comm)).val e₂.val
+        (zero_add 0) =
+      dgComp R e₁.val (cochainHomLinearEquivDGCycles R _ _ a).val (add_zero 0) := by
+  rw [val_eq_ofHom_fst_of_δ_two_mappingCoconeTriangle_eq he₁,
+    val_eq_ofHom_fst_of_δ_two_mappingCoconeTriangle_eq he₂]
+  simp only [cochainHomLinearEquivDGCycles_apply_coe, dgComp_degree_zero_right]
+  rw [← Cochain.ofHom_comp, ← Cochain.ofHom_comp, mappingCocone.map_fst]
+
+omit [HasZeroObject C] in
+/-- The filling cochains of the cocone triangles commute with the map of mapping cocones induced by
+a commuting square. -/
+theorem dgComp_mappingCocone_map_coh {γ₁ : DGHom R (-1) (mappingCocone f₁) Y₁}
+    {γ₂ : DGHom R (-1) (mappingCocone f₂) Y₂}
+    (hγ₁ : (mappingCoconeTriangle R f₁).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ₁)
+    (hγ₂ : (mappingCoconeTriangle R f₂).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ₂) :
+    dgComp R (cochainHomLinearEquivDGCycles R _ _ (mappingCocone.map f₁ f₂ a b comm)).val γ₂
+        (zero_add (-1)) =
+      dgComp R γ₁ (cochainHomLinearEquivDGCycles R _ _ b).val (add_zero (-1)) := by
+  rw [eq_neg_snd_of_mappingCoconeTriangle_coh_heq hγ₁,
+    eq_neg_snd_of_mappingCoconeTriangle_coh_heq hγ₂]
+  simp only [cochainHomLinearEquivDGCycles_apply_coe, dgComp_degree_zero_right,
+    dgComp_degree_zero_left, Cochain.comp_neg, Cochain.neg_comp, mappingCocone.ofHom_map_comp_snd]
+
+end Naturality
 
 end TauCeti.dgNerve
