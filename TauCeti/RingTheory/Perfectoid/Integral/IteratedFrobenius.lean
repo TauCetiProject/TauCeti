@@ -13,7 +13,9 @@ public import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 
 Let `A` be an integral perfectoid ring (`TauCeti.Perfectoid.IsIntegralPerfectoid`). This file
 computes the quotients of `A` by the roots of `p`, with no torsion-freeness assumption: `A` may have
-`p`-torsion, zero divisors, or be the zero ring.
+`p`-torsion or zero divisors. The divisibility criterion holds even for the zero ring, while the
+kernel description, the quotient isomorphism and the tower of roots assume that `p` is not a unit
+in `A`.
 
 * **Roots of `p` and iterated Frobenius.** If `π ∈ A` satisfies `(π ^ p ^ n) = (p)`, then `π ∣ x`
   exactly when `p ∣ x ^ p ^ n`. So `(π)` is the inverse image of the kernel of the `n`-fold
@@ -62,13 +64,6 @@ variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [IsIntegralPerfe
 
 /-! ### Roots of `p` and iterated Frobenius -/
 
-/-- An integral perfectoid ring is `π`-adically complete for every `π` with `(π ^ k) = (p)`,
-`k ≠ 0`. -/
-private theorem isAdicComplete_span_singleton_of_span_pow_eq {π : A} {k : ℕ} (hk : k ≠ 0)
-    (hπ : span {π ^ k} = span {(p : A)}) : IsAdicComplete (span {π}) A :=
-  have : IsAdicComplete (span {π} ^ k) A := by rw [span_singleton_pow, hπ]; infer_instance
-  .of_pow hk
-
 /-- **Roots of `p` detect divisibility through iterated Frobenius** (Česnavičius, *Purity for the
 Brauer group*, Remark 4.4). In an integral perfectoid ring, if `(π ^ p ^ n) = (p)`, then `π ∣ x`
 if and only if `p ∣ x ^ p ^ n`. -/
@@ -86,7 +81,8 @@ theorem dvd_iff_natCast_dvd_pow_pow {π : A} {n : ℕ} (hπ : span {π ^ p ^ n} 
     have hdvd : π ^ p ^ (n + 1) ∣ (p : A) := mem_span_singleton.mp (hπ ▸ mem_span_singleton_self _)
     have h : π ^ p ∣ (p : A) :=
       (pow_dvd_pow π (Nat.le_self_pow (Nat.succ_ne_zero n) p)).trans hdvd
-    have := isAdicComplete_span_singleton_of_span_pow_eq (pow_ne_zero (n + 1) hp.out.ne_zero) hπ
+    have : IsAdicComplete (span {π}) A :=
+      .of_span_singleton_pow_eq (pow_ne_zero (n + 1) hp.out.ne_zero) hπ
     exact ⟨(pow_dvd_pow_of_dvd · p),
       (frobeniusModPow_injective_iff h).mp (frobeniusModPow_injective h) x⟩
 
@@ -137,7 +133,7 @@ theorem exists_associated_untilt_frobeniusEquiv_symm {π : A}
       ∀ n : ℕ, span {(((frobeniusEquiv (PreTilt A p) p).symm^[n]) t).untilt ^ p ^ n} =
         span {(p : A)} := by
   have hdvd : π ^ p ∣ (p : A) := mem_span_singleton.mp (hπ ▸ mem_span_singleton_self _)
-  have := isAdicComplete_span_singleton_of_span_pow_eq hp.out.ne_zero hπ
+  have := IsAdicComplete.of_span_singleton_pow_eq (M := A) hp.out.ne_zero hπ
   obtain ⟨ϖ, -, u, hu⟩ := exists_associated_untilt hdvd
   refine ⟨ϖ ^ p, by rw [frobeniusEquiv_symm_pow]; exact ⟨u, hu⟩, fun n ↦ ?_⟩
   rw [PreTilt.untilt_iterate_frobeniusEquiv_symm_pow, map_pow, ← hu, mul_pow,

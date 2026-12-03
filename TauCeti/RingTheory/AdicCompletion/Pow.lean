@@ -35,6 +35,8 @@ to a root congruent to it modulo `I ^ n`, and not merely modulo `I`.
   same for `I ^ n` when `n ≠ 0`.
 * `IsAdicComplete.of_pow`: conversely, adic completeness for `I ^ n` with `n ≠ 0` implies adic
   completeness for `I`.
+* `IsAdicComplete.of_span_singleton_pow_eq`: adic completeness along `(a)` implies adic
+  completeness along `(π)` whenever `(π ^ k) = (a)` with `k ≠ 0`.
 * `IsPrecomplete.pow`: adic precompleteness for `I` implies precompleteness for every `I ^ n`.
 -/
 
@@ -116,3 +118,13 @@ theorem IsAdicComplete.of_pow {n : ℕ} [IsAdicComplete (I ^ n) M] (hn : n ≠ 0
     IsAdicComplete I M :=
   .of_pow_le_of_pow_le (I := I ^ n) (k := n) (l := 1) le_rfl
     ((pow_one _).trans_le (Ideal.pow_le_self hn))
+
+/-- A module complete along `(a)` is complete along `(π)` whenever `(π ^ k) = (a)` for some
+`k ≠ 0`. For instance, a ring complete along `(p)` is complete along `(π)` for every `π` with
+`(π ^ p) = (p)`. -/
+theorem IsAdicComplete.of_span_singleton_pow_eq {a π : R} {k : ℕ}
+    [IsAdicComplete (Ideal.span {a}) M] (hk : k ≠ 0)
+    (h : Ideal.span {π ^ k} = Ideal.span {a}) : IsAdicComplete (Ideal.span {π}) M :=
+  have : IsAdicComplete (Ideal.span {π} ^ k) M := by
+    rw [Ideal.span_singleton_pow, h]; infer_instance
+  .of_pow hk
