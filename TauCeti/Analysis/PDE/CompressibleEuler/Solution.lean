@@ -10,6 +10,8 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.EquationOfState
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.FDeriv.SpacetimeDivergence
 
 /-!
 # Classical solutions of the compressible Euler equations
@@ -28,16 +30,17 @@ derivative of `U` within `D` at `q` applied to the spacetime vector `(1, v(q))`.
 
 The main results are:
 
-* `TauCeti.CompressibleEuler.fderivWithin_add_sum_fderivWithin_mul_eq`: the identity
-  `∂ₜ f + div (f v) = B f + f div v` relating the conservative and material forms of a transported
-  scalar density;
+* `TauCeti.CompressibleEuler.fderivWithin_density_add_sum_eq`,
+  `TauCeti.CompressibleEuler.fderivWithin_momentum_add_sum_eq` and
+  `TauCeti.CompressibleEuler.fderivWithin_entropy_add_sum_eq`: the flux balances of mass, momentum
+  and entropy in terms of the material derivatives;
 * `TauCeti.CompressibleEuler.EquationOfState.isSolution_iff_conservative`: a `C¹` field with
   admissible states is a classical solution exactly when it satisfies the conservation laws
   `∂ₜ ρ + div (ρ v) = 0`, `∂ₜ (ρ vʷ) + div (ρ vʷ v) + ∂_w P = 0` for every `w` (with
   `vʷ = ⟪v, w⟫`), and `∂ₜ (ρ s) + div (ρ s v) = 0`;
-* restriction to smaller sets, spacetime translates (in particular the translates by a period
-  lattice), constant states, and the expanding flow `ρ = ρ₀ (1 + t)⁻ⁿ`, `v = x / (1 + t)`, which is
-  a solution for every equation of state.
+* congruence with fields agreeing on `D`, restriction to smaller sets, spacetime translates (in
+  particular the translates by a period lattice), constant states, and the expanding flow
+  `ρ = ρ₀ (1 + t)⁻ⁿ`, `v = x / (1 + t)`, which is a solution for every equation of state.
 
 See Demetrios Christodoulou and Shuang Miao, *Compressible Flow and Euler's Equations*,
 equations (1.4), (1.10) and (2.1)–(2.3), and Leonardo Abbrescia and Jared Speck,
@@ -54,70 +57,12 @@ namespace TauCeti.CompressibleEuler
 
 variable {n : ℕ}
 
-/-- **Conservative and material forms of a transported density.** For a scalar field `f` and a
-velocity field `v` on spacetime, both differentiable within `D` at `q`,
-`∂ₜ f + div (f v) = B f + f div v`, where `B = ∂ₜ + v · ∇` is the material derivative along `v`
-and all derivatives are taken within `D`. -/
-theorem fderivWithin_add_sum_fderivWithin_mul_eq {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
-    {q : ℝ × EuclideanSpace ℝ (Fin n)} (hD : UniqueDiffWithinAt ℝ D q)
-    {f : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
-    {v : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
-    (hf : DifferentiableWithinAt ℝ f D q) (hv : DifferentiableWithinAt ℝ v D q) :
-    fderivWithin ℝ f D q (1, 0) +
-        ∑ j, fderivWithin ℝ (fun r ↦ f r * v r j) D q (0, EuclideanSpace.single j 1) =
-      fderivWithin ℝ f D q (1, v q) +
-        f q * ∑ j, fderivWithin ℝ v D q (0, EuclideanSpace.single j 1) j := by
-  have hmul (j : Fin n) :
-      fderivWithin ℝ (fun r ↦ f r * v r j) D q (0, EuclideanSpace.single j 1) =
-        f q * fderivWithin ℝ v D q (0, EuclideanSpace.single j 1) j +
-          v q j * fderivWithin ℝ f D q (0, EuclideanSpace.single j 1) := by
-    have hvj : HasFDerivWithinAt (fun r ↦ v r j)
-        ((EuclideanSpace.proj (𝕜 := ℝ) j).comp (fderivWithin ℝ v D q)) D q :=
-      (EuclideanSpace.proj (𝕜 := ℝ) j).hasFDerivAt.comp_hasFDerivWithinAt q hv.hasFDerivWithinAt
-    rw [fderivWithin_fun_mul hD hf hvj.differentiableWithinAt, hvj.fderivWithin hD]
-    simp
-  -- Expand `(0, v q)` in the coordinate directions `(0, eⱼ)`.
-  have hsum : ∑ j, v q j * fderivWithin ℝ f D q (0, EuclideanSpace.single j 1) =
-      fderivWithin ℝ f D q (0, v q) := by
-    have := congrArg ((fderivWithin ℝ f D q).comp (ContinuousLinearMap.inr ℝ ℝ _))
-      ((EuclideanSpace.basisFun (Fin n) ℝ).sum_repr (v q))
-    simpa [map_sum] using this
-  have hsplit : fderivWithin ℝ f D q (1, v q) =
-      fderivWithin ℝ f D q (1, 0) + fderivWithin ℝ f D q (0, v q) := by
-    rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
-  simp_rw [hmul, Finset.sum_add_distrib, hsum, ← Finset.mul_sum, hsplit]
-  ring
-
 /-! ### Flux balances of a fluid field -/
 
 section FluxBalance
 
 variable {D : Set (ℝ × EuclideanSpace ℝ (Fin n))} {q : ℝ × EuclideanSpace ℝ (Fin n)}
   {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-
-/-- The derivative of the density of a fluid field is the density component of the derivative of
-the field. -/
-private theorem fderivWithin_density_apply (hq : UniqueDiffWithinAt ℝ D q)
-    (hU : DifferentiableWithinAt ℝ U D q) (x : ℝ × EuclideanSpace ℝ (Fin n)) :
-    fderivWithin ℝ (fun r ↦ (U r).1) D q x = (fderivWithin ℝ U D q x).1 := by
-  rw [fderivWithin.fst hq hU]
-  rfl
-
-/-- The derivative of the velocity of a fluid field is the velocity component of the derivative
-of the field. -/
-private theorem fderivWithin_velocity_apply (hq : UniqueDiffWithinAt ℝ D q)
-    (hU : DifferentiableWithinAt ℝ U D q) (x : ℝ × EuclideanSpace ℝ (Fin n)) :
-    fderivWithin ℝ (fun r ↦ (U r).2.1) D q x = (fderivWithin ℝ U D q x).2.1 := by
-  rw [fderivWithin.fst hq hU.snd, fderivWithin.snd hq hU]
-  rfl
-
-/-- The derivative of the entropy of a fluid field is the entropy component of the derivative of
-the field. -/
-private theorem fderivWithin_entropy_apply (hq : UniqueDiffWithinAt ℝ D q)
-    (hU : DifferentiableWithinAt ℝ U D q) (x : ℝ × EuclideanSpace ℝ (Fin n)) :
-    fderivWithin ℝ (fun r ↦ (U r).2.2) D q x = (fderivWithin ℝ U D q x).2.2 := by
-  rw [fderivWithin.snd hq hU.snd, fderivWithin.snd hq hU]
-  rfl
 
 /-- The mass flux balance `∂ₜ ρ + div (ρ v)` equals `Bρ + ρ div v`. -/
 theorem fderivWithin_density_add_sum_eq (hq : UniqueDiffWithinAt ℝ D q)
@@ -127,7 +72,8 @@ theorem fderivWithin_density_add_sum_eq (hq : UniqueDiffWithinAt ℝ D q)
       (fderivWithin ℝ U D q (1, (U q).2.1)).1 +
         (U q).1 * ∑ i, (fderivWithin ℝ U D q (0, EuclideanSpace.single i 1)).2.1 i := by
   rw [fderivWithin_add_sum_fderivWithin_mul_eq (v := fun r ↦ (U r).2.1) hq hU.fst hU.snd.fst]
-  simp only [fderivWithin_density_apply hq hU, fderivWithin_velocity_apply hq hU]
+  simp only [fderivWithin_fst_apply hq hU, fderivWithin_fst_apply hq hU.snd,
+    fderivWithin_snd_apply hq hU]
 
 /-- The momentum flux balance along `w`, `∂ₜ (ρ vʷ) + div (ρ vʷ v)` with `vʷ = ⟪v, w⟫`, equals
 `vʷ (Bρ + ρ div v) + ρ ⟪Bv, w⟫`. -/
@@ -150,7 +96,8 @@ theorem fderivWithin_momentum_add_sum_eq (hq : UniqueDiffWithinAt ℝ D q)
     fderivWithin_fun_mul hq hU.fst hw.differentiableWithinAt, hw.fderivWithin hq]
   simp only [add_apply, smul_apply,
     ContinuousLinearMap.comp_apply, innerSL_apply_apply, smul_eq_mul,
-    fderivWithin_density_apply hq hU, fderivWithin_velocity_apply hq hU, real_inner_comm w]
+    fderivWithin_fst_apply hq hU, fderivWithin_fst_apply hq hU.snd, fderivWithin_snd_apply hq hU,
+    real_inner_comm w]
   ring
 
 /-- The entropy flux balance `∂ₜ (ρ s) + div (ρ s v)` equals `s (Bρ + ρ div v) + ρ Bs`. -/
@@ -166,8 +113,8 @@ theorem fderivWithin_entropy_add_sum_eq (hq : UniqueDiffWithinAt ℝ D q)
   rw [fderivWithin_add_sum_fderivWithin_mul_eq (v := fun r ↦ (U r).2.1) hq hm hU.snd.fst,
     fderivWithin_fun_mul hq hU.fst hU.snd.snd]
   simp only [add_apply, smul_apply, smul_eq_mul,
-    fderivWithin_density_apply hq hU, fderivWithin_velocity_apply hq hU,
-    fderivWithin_entropy_apply hq hU]
+    fderivWithin_fst_apply hq hU, fderivWithin_fst_apply hq hU.snd, fderivWithin_snd_apply hq hU,
+    fderivWithin_snd_apply hq hU.snd]
   ring
 
 end FluxBalance
@@ -233,6 +180,27 @@ theorem IsSolution.mono (h : e.IsSolution D U) (hD' : UniqueDiffOn ℝ D') (hsub
   · simpa only [hU q hq] using h.mass q (hsub hq)
   · simpa only [hU q hq, hP q hq] using h.momentum q (hsub hq) w
   · simpa only [hU q hq] using h.entropy q (hsub hq)
+
+/-- A field agreeing on `D` with a classical solution on `D` is a classical solution on `D`. -/
+theorem IsSolution.congr {U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (h : e.IsSolution D U) (hEq : EqOn U' U D) : e.IsSolution D U' := by
+  have hU (q) (hq : q ∈ D) : fderivWithin ℝ U' D q = fderivWithin ℝ U D q :=
+    fderivWithin_congr' hEq hq
+  have hP (q) (hq : q ∈ D) :
+      fderivWithin ℝ (fun r ↦ e.pressure ((U' r).1, (U' r).2.2)) D q =
+        fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D q :=
+    fderivWithin_congr' (fun r hr ↦ by simp only [hEq hr]) hq
+  refine ⟨h.uniqueDiffOn, h.contDiffOn.congr fun q hq ↦ hEq hq, fun q hq ↦ ?_, fun q hq ↦ ?_,
+    fun q hq w ↦ ?_, fun q hq ↦ ?_⟩
+  · simpa only [hEq hq] using h.mem_domain q hq
+  · simpa only [hU q hq, hEq hq] using h.mass q hq
+  · simpa only [hU q hq, hP q hq, hEq hq] using h.momentum q hq w
+  · simpa only [hU q hq, hEq hq] using h.entropy q hq
+
+/-- Two fields agreeing on `D` are classical solutions on `D` together. -/
+theorem isSolution_congr {U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (hEq : EqOn U' U D) : e.IsSolution D U' ↔ e.IsSolution D U :=
+  ⟨fun h ↦ h.congr hEq.symm, fun h ↦ h.congr hEq⟩
 
 /-- The translate `q ↦ U (q - a)` of a classical solution on `D` by a spacetime vector `a` is a
 classical solution on `a +ᵥ D`. Spatial translates by the elements of a period lattice are the
@@ -324,9 +292,11 @@ theorem isSolution_expandingFlow (hD : UniqueDiffOn ℝ D) (ht : ∀ q ∈ D, 1 
           (hD q hq)
       simp [hL]
     dsimp only
-    rw [hP, hU q hq]
-    simp only [div_eq_mul_inv, one_mul, smul_smul, ← sub_smul, mul_zero]
-    rw [← mul_inv, ← sq, sub_self, zero_smul, inner_zero_left]
+    rw [hP, hU q hq, mul_zero]
+    convert inner_zero_left w using 2
+    match_scalars
+    field_simp
+    ring
   · simp [hU q hq]
 
 /-- **Conservative form of the compressible Euler system.** A `C¹` fluid field with admissible
@@ -349,31 +319,28 @@ theorem isSolution_iff_conservative (hD : UniqueDiffOn ℝ D) (hU : ContDiffOn �
           ∑ j, fderivWithin ℝ (fun r ↦ (U r).1 * (U r).2.2 * (U r).2.1 j) D q
             (0, EuclideanSpace.single j 1) = 0 := by
   have hdiff := hU.differentiableOn one_ne_zero
-  refine ⟨fun h q hq ↦ ?_, fun h ↦ ⟨hD, hU, hmem, fun q hq ↦ ?_, fun q hq w ↦ ?_, fun q hq ↦ ?_⟩⟩
-  · have hρ : 0 < (U q).1 := (e.domain_subset (hmem q hq)).1
+  have hρ (q) (hq : q ∈ D) : 0 < (U q).1 := (e.domain_subset (hmem q hq)).1
+  refine ⟨fun h q hq ↦ ?_, fun h ↦ ?_⟩
+  · have := hρ q hq
     rw [fderivWithin_density_add_sum_eq (hD q hq) (hdiff q hq),
       fderivWithin_entropy_add_sum_eq (hD q hq) (hdiff q hq), h.mass q hq, h.entropy q hq]
     refine ⟨by ring, fun w ↦ ?_, by ring⟩
     rw [fderivWithin_momentum_add_sum_eq (hD q hq) (hdiff q hq), h.mass q hq, h.momentum q hq w]
     field_simp
     ring
-  · have := (h q hq).1
-    rw [fderivWithin_density_add_sum_eq (hD q hq) (hdiff q hq)] at this
-    linarith
-  · have hρ : 0 < (U q).1 := (e.domain_subset (hmem q hq)).1
-    have hmass := (h q hq).1
+  -- The mass balance in material form, `Bρ + ρ div v = 0`.
+  have hmass (q) (hq : q ∈ D) :=
+    (fderivWithin_density_add_sum_eq (hD q hq) (hdiff q hq)).symm.trans (h q hq).1
+  refine ⟨hD, hU, hmem, fun q hq ↦ by linarith [hmass q hq], fun q hq w ↦ ?_, fun q hq ↦ ?_⟩
+  · have := hρ q hq
     have hmom := (h q hq).2.1 w
-    rw [fderivWithin_density_add_sum_eq (hD q hq) (hdiff q hq)] at hmass
-    rw [fderivWithin_momentum_add_sum_eq (hD q hq) (hdiff q hq), hmass] at hmom
+    rw [fderivWithin_momentum_add_sum_eq (hD q hq) (hdiff q hq), hmass q hq] at hmom
     field_simp
     linarith
-  · have hρ : 0 < (U q).1 := (e.domain_subset (hmem q hq)).1
-    have hmass := (h q hq).1
-    have hent := (h q hq).2.2
-    rw [fderivWithin_density_add_sum_eq (hD q hq) (hdiff q hq)] at hmass
-    rw [fderivWithin_entropy_add_sum_eq (hD q hq) (hdiff q hq), hmass, mul_zero, zero_add]
+  · have hent := (h q hq).2.2
+    rw [fderivWithin_entropy_add_sum_eq (hD q hq) (hdiff q hq), hmass q hq, mul_zero, zero_add]
       at hent
-    exact (mul_eq_zero.1 hent).resolve_left hρ.ne'
+    exact (mul_eq_zero.1 hent).resolve_left (hρ q hq).ne'
 
 end EquationOfState
 
