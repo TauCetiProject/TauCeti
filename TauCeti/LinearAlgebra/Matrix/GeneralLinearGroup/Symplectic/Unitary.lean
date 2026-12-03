@@ -156,7 +156,7 @@ theorem map_realifyAlgHom_unitaryGroup_eq_specialOrthogonalGroup [Unique n] :
     (unitaryGroup n ℂ).map (realifyAlgHom n ℂ) = specialOrthogonalGroup (n ⊕ n) ℝ := by
   ext M
   rw [← symplecticGroup_inf_orthogonalGroup, Submonoid.mem_inf,
-    mem_symplecticGroup_iff_det_eq_one, mem_specialUnitaryGroup_iff, and_comm]
+    mem_symplecticGroup_iff_det_eq_one, mem_specialOrthogonalGroup_iff, and_comm]
 
 namespace GeneralLinearGroup
 
