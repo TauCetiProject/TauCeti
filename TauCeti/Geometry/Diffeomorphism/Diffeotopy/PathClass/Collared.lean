@@ -60,7 +60,7 @@ collared representatives and collared homotopies.
   `TauCeti.Diffeotopy.reparam_collaredHomotopicWith`: a collared diffeotopy is collared homotopic to
   its reparametrizations fixing both ends.
 * `TauCeti.Diffeotopy.HomotopicWith.collaredHomotopicWith`,
-  `TauCeti.Diffeotopy.collaredHomotopicWith_iff`: collar-fixed relative smoothing.
+  `TauCeti.Diffeotopy.collaredHomotopicWith_iff_homotopicWith`: collar-fixed relative smoothing.
 * `TauCeti.Diffeotopy.CollaredPathClass.toPathClass_injective`,
   `TauCeti.Diffeotopy.CollaredPathClass.toPathClass_surjective`: collared path classes are path
   classes.
@@ -166,7 +166,7 @@ theorem IsCollaredHomotopy.comp {G G' : (M × I) × I → M} (hG : IsCollaredHom
 omit [TopologicalSpace M] in
 /-- A homotopy reparametrized in time by a map `ρ` of the interval which is constant near both
 ends, as in `IsHomotopy.reparam`, is collared. -/
-theorem isCollaredHomotopy_reparam (G : (M × I) × I → M) {ρ : I → I}
+theorem isCollaredHomotopy_comp_reparam_of_eventually_const (G : (M × I) × I → M) {ρ : I → I}
     (h₀ : ∀ᶠ t in 𝓝 (0 : I), ρ t = ρ 0) (h₁ : ∀ᶠ t in 𝓝 (1 : I), ρ t = ρ 1) :
     IsCollaredHomotopy fun q ↦ G ((q.1.1, ρ q.1.2), q.2) where
   eventually_zero := h₀.mono fun t ht x s ↦ by rw [ht]
@@ -207,7 +207,7 @@ def CollaredHomotopicWith (Φ Ψ : Diffeotopy J n M) : Prop :=
     ∀ t s, ∃ f ∈ S, ⇑f = fun x ↦ G ((x, t), s)
 
 /-- Unfold collared homotopy through `S`. -/
-theorem collaredHomotopicWith_iff_exists : CollaredHomotopicWith S Φ Ψ ↔
+theorem collaredHomotopicWith_iff : CollaredHomotopicWith S Φ Ψ ↔
     ∃ G G' : (M × I) × I → M, IsHomotopy Φ Ψ G G' ∧ IsCollaredHomotopy G ∧
       ∀ t s, ∃ f ∈ S, ⇑f = fun x ↦ G ((x, t), s) :=
   Iff.rfl
@@ -267,13 +267,8 @@ theorem CollaredHomotopicWith.mul_congr (h : CollaredHomotopicWith S Φ Φ')
     (h' : CollaredHomotopicWith S Ψ Ψ') : CollaredHomotopicWith S (Φ * Ψ) (Φ' * Ψ') := by
   obtain ⟨G, K, h', hc', hS⟩ := h'
   obtain ⟨G', K', h, hc, hS'⟩ := h
-  refine ⟨_, _, mul_def Φ Ψ ▸ mul_def Φ' Ψ' ▸ h'.trans_congr h, hc'.comp hc, fun t s ↦ ?_⟩
-  -- The intermediate maps are the composites of those of the two homotopies.
-  obtain ⟨f, hf, hfG⟩ := hS t s
-  obtain ⟨f', hf', hf'G⟩ := hS' t s
-  refine ⟨f' * f, S.mul_mem hf' hf, ?_⟩
-  rw [_root_.Diffeomorph.coe_mul, hfG, hf'G]
-  rfl
+  rw [mul_def, mul_def]
+  exact ⟨_, _, h'.trans_congr h, hc'.comp hc, exists_mem_coe_eq_comp hS hS'⟩
 
 /-- The homotopy `((x, t), s) ↦ G ((x, ρ t), s)` of `IsHomotopy.reparam`, for a map `ρ` of the
 interval fixing both ends and constant near both of them, is a collared homotopy through `S` from
@@ -283,7 +278,8 @@ private theorem HomotopicWith.collaredHomotopicWith_reparam (h : HomotopicWith S
     (hρ₀ : ∀ᶠ t in 𝓝 (0 : I), ρ t = ρ 0) (hρ₁ : ∀ᶠ t in 𝓝 (1 : I), ρ t = ρ 1) :
     CollaredHomotopicWith S (Φ.reparam ρ) (Ψ.reparam ρ) := by
   obtain ⟨G, K, h, hS⟩ := homotopicWith_iff.1 h
-  exact ⟨_, _, h.reparam h₀ h₁, isCollaredHomotopy_reparam G hρ₀ hρ₁, fun t s ↦ hS (ρ t) s⟩
+  exact ⟨_, _, h.reparam h₀ h₁,
+    isCollaredHomotopy_comp_reparam_of_eventually_const G hρ₀ hρ₁, fun t s ↦ hS (ρ t) s⟩
 
 /-- **A reparametrization of a collared diffeotopy through `S`** fixing both ends of the interval
 is collared homotopic through `S` to the original diffeotopy, through the straight-line homotopy
@@ -302,24 +298,17 @@ theorem HomotopicWith.collaredHomotopicWith (h : HomotopicWith S Φ Ψ) (hΦ : �
     (hΨ : Ψ.IsCollared) (hn : n ≤ ∞) : CollaredHomotopicWith S Φ Ψ := by
   -- Pass from `Φ` to `Φ.reparam ρ`, along the reparametrized homotopy to `Ψ.reparam ρ`, and back
   -- to `Ψ`, for the collared time map `ρ`.
-  have hcoe : Continuous fun t : I ↦ (t : ℝ) := continuous_subtypeVal
-  have hlt₀ : ∀ᶠ t : I in 𝓝 0, (t : ℝ) < 1 / 8 :=
-    (isOpen_lt hcoe continuous_const).mem_nhds (by norm_num [Set.Icc.coe_zero])
-  have hlt₁ : ∀ᶠ t : I in 𝓝 1, 3 / 8 < (t : ℝ) :=
-    (isOpen_lt continuous_const hcoe).mem_nhds (by norm_num [Set.Icc.coe_one])
-  have hρ₀ : ∀ᶠ t in 𝓝 (0 : I), collaredFirstHalf hn t = collaredFirstHalf hn 0 :=
-    hlt₀.mono fun t ht ↦ by rw [collaredFirstHalf_eq_zero_of_le hn ht.le, collaredFirstHalf_zero]
-  have hρ₁ : ∀ᶠ t in 𝓝 (1 : I), collaredFirstHalf hn t = collaredFirstHalf hn 1 :=
-    hlt₁.mono fun t ht ↦ by rw [collaredFirstHalf_eq_one_of_ge hn ht.le, collaredFirstHalf_one]
   have h₀ := collaredFirstHalf_zero hn
   have h₁ := collaredFirstHalf_one hn
+  have hρ₀ := (collaredFirstHalf_eventually_eq_zero hn).mono fun _ ht ↦ ht.trans h₀.symm
+  have hρ₁ := (collaredFirstHalf_eventually_eq_one hn).mono fun _ ht ↦ ht.trans h₁.symm
   exact ((reparam_collaredHomotopicWith h.mem_sliceSubgroup_left hΦ h₀ h₁).symm.trans
     (h.collaredHomotopicWith_reparam h₀ h₁ hρ₀ hρ₁) hn).trans
     (reparam_collaredHomotopicWith h.mem_sliceSubgroup_right hΨ h₀ h₁) hn
 
 /-- Two diffeotopies are collared homotopic through `S` exactly when they are collared and
 homotopic through `S`. -/
-theorem collaredHomotopicWith_iff (hn : n ≤ ∞) :
+theorem collaredHomotopicWith_iff_homotopicWith (hn : n ≤ ∞) :
     CollaredHomotopicWith S Φ Ψ ↔ HomotopicWith S Φ Ψ ∧ Φ.IsCollared ∧ Ψ.IsCollared :=
   ⟨fun h ↦ ⟨h.homotopicWith, h.isCollared_left, h.isCollared_right⟩,
     fun ⟨h, hΦ, hΨ⟩ ↦ h.collaredHomotopicWith hΦ hΨ hn⟩

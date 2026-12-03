@@ -339,20 +339,17 @@ variable (Φ Ψ)
 /-- **Every concatenation is collared**, whether or not its factors are: it is the identity up to
 time `1 / 8` and equal to its final diffeomorphism from time `7 / 8` on. -/
 theorem isCollared_concat (hn : n ≤ ∞) : (Φ.concat Ψ hn).IsCollared := by
-  have hcoe : Continuous fun t : I ↦ (t : ℝ) := continuous_subtypeVal
-  have h₀ : ∀ᶠ t : I in 𝓝 0, (t : ℝ) < 1 / 8 :=
-    (isOpen_lt hcoe continuous_const).mem_nhds (by norm_num [Set.Icc.coe_zero])
-  have h₁ : ∀ᶠ t : I in 𝓝 1, 7 / 8 < (t : ℝ) :=
-    (isOpen_lt continuous_const hcoe).mem_nhds (by norm_num [Set.Icc.coe_one])
-  refine ⟨h₀.mono fun t ht ↦ _root_.Diffeomorph.ext fun x ↦ ?_,
-    h₁.mono fun t ht ↦ _root_.Diffeomorph.ext fun x ↦ ?_⟩
-  · rw [timeSlice_apply, concat_apply_of_le _ _ _ (by linarith),
-      collaredSmoothTransitionUnit_eq_zero_of_le (by linarith), apply_zero,
-      _root_.Diffeomorph.coe_refl, id_eq]
-  · rw [timeSlice_apply, final_apply, concat_apply_of_ge _ _ _ (by linarith),
-      concat_apply_of_ge _ _ _ (by norm_num), Set.Icc.coe_one,
-      collaredSmoothTransitionUnit_eq_one_of_ge (by linarith),
-      collaredSmoothTransitionUnit_eq_one_of_ge (by norm_num)]
+  -- Both time maps are constant near each end of the interval.
+  rw [concat_def]
+  refine (isCollared_reparam_iff.2 ⟨?_, ?_⟩).trans (isCollared_reparam_iff.2 ⟨?_, ?_⟩)
+  · exact (collaredFirstHalf_eventually_eq_zero hn).mono fun t ht ↦ by
+      rw [ht, collaredFirstHalf_zero]
+  · exact (collaredFirstHalf_eventually_eq_one hn).mono fun t ht ↦ by
+      rw [ht, collaredFirstHalf_one]
+  · exact (collaredSecondHalf_eventually_eq_zero hn).mono fun t ht ↦ by
+      rw [ht, collaredSecondHalf_zero]
+  · exact (collaredSecondHalf_eventually_eq_one hn).mono fun t ht ↦ by
+      rw [ht, collaredSecondHalf_one]
 
 /-! ### Homotopy laws -/
 

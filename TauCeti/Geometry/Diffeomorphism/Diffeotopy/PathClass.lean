@@ -157,19 +157,26 @@ theorem HomotopicWith.trans (h : HomotopicWith S Φ Ψ) (h' : HomotopicWith S Ψ
   split_ifs
   exacts [hS t _, hS' t _]
 
+/-- If the intermediate maps `x ↦ G ((x, t), s)` and `x ↦ G' ((x, t), s)` of two homotopies lie
+in `S`, so do the intermediate maps `x ↦ G' ((G ((x, t), s), t), s)` of their composite, the
+homotopy of `TauCeti.Diffeotopy.IsHomotopy.trans_congr`. -/
+theorem exists_mem_coe_eq_comp {G G' : (M × I) × I → M}
+    (hS : ∀ t s, ∃ f ∈ S, ⇑f = fun x ↦ G ((x, t), s))
+    (hS' : ∀ t s, ∃ f ∈ S, ⇑f = fun x ↦ G' ((x, t), s)) (t s : I) :
+    ∃ f ∈ S, ⇑f = fun x ↦ G' ((G ((x, t), s), t), s) := by
+  obtain ⟨f, hf, hfG⟩ := hS t s
+  obtain ⟨f', hf', hf'G⟩ := hS' t s
+  refine ⟨f' * f, S.mul_mem hf' hf, funext fun x ↦ ?_⟩
+  rw [Diffeomorph.mul_apply, hf'G, hfG]
+
 /-- **Homotopy through `S` is compatible with the pointwise product.** If `Φ` is homotopic through
 `S` to `Φ'` and `Ψ` to `Ψ'`, then `φ_t ∘ ψ_t` is homotopic through `S` to `φ'_t ∘ ψ'_t`. -/
 theorem HomotopicWith.mul_congr (h : HomotopicWith S Φ Φ') (h' : HomotopicWith S Ψ Ψ') :
     HomotopicWith S (Φ * Ψ) (Φ' * Ψ') := by
   obtain ⟨G, K, h', hS⟩ := h'
   obtain ⟨G', K', h, hS'⟩ := h
-  refine ⟨_, _, mul_def Φ Ψ ▸ mul_def Φ' Ψ' ▸ h'.trans_congr h, fun t s ↦ ?_⟩
-  -- The intermediate maps are the composites of those of the two homotopies.
-  obtain ⟨f, hf, hfG⟩ := hS t s
-  obtain ⟨f', hf', hf'G⟩ := hS' t s
-  refine ⟨f' * f, S.mul_mem hf' hf, ?_⟩
-  rw [Diffeomorph.coe_mul, hfG, hf'G]
-  rfl
+  rw [mul_def, mul_def]
+  exact ⟨_, _, h'.trans_congr h, exists_mem_coe_eq_comp hS hS'⟩
 
 /-- **A reparametrization through `S` is homotopic through `S` to the original diffeotopy.** If
 every time slice of `Φ` lies in `S` and `ρ` fixes both ends of the unit interval, then
