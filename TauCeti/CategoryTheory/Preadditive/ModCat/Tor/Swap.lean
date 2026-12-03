@@ -43,39 +43,53 @@ namespace TauCeti.ModCat
 variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{w} C]
 
 /-- The tensor product derived in the right module agrees with Tor over the opposite category,
-naturally in the left module. -/
+naturally in the left module: left derivation
+(`CategoryTheory.AdditiveFunctor.leftDerivedFunctor`) applied to the tensor swap. -/
 def torRightIsoTorOp (n : ℕ) :
     torRight (C := C) n ≅ (opOpEquiv.{w} C).functor ⋙ tor (C := Cᵒᵖ) n :=
-  let e := (flipFunctor _ _ _).mapIso (tensorSwapIso (C := C))
-  let eF (F : ModCat.{w} C) : tensor.flip.obj F ≅ tensor.obj ((opOpEquiv C).functor.obj F) :=
-    e.app F
-  let L (F : ModCat.{w} C) :
-      (tensor.flip.obj F).leftDerived n ≅
-        (tensor.obj ((opOpEquiv C).functor.obj F)).leftDerived n :=
-    { hom := NatTrans.leftDerived (eF F).hom n
-      inv := NatTrans.leftDerived (eF F).inv n
-      hom_inv_id := by
-        rw [← NatTrans.leftDerived_comp, (eF F).hom_inv_id, NatTrans.leftDerived_id]
-      inv_hom_id := by
-        rw [← NatTrans.leftDerived_comp, (eF F).inv_hom_id, NatTrans.leftDerived_id] }
-  NatIso.ofComponents (fun F ↦ eqToIso (torRight_obj n F) ≪≫ L F)
-    (fun {F F'} f ↦ by
-      have h : tensor.flip.map f ≫ (eF F').hom =
-          (eF F).hom ≫ tensor.map ((opOpEquiv C).functor.map f) :=
-        e.hom.naturality f
-      change (torRight n).map f ≫ eqToHom (torRight_obj n F') ≫
-          NatTrans.leftDerived (eF F').hom n =
-        (eqToHom (torRight_obj n F) ≫ NatTrans.leftDerived (eF F).hom n) ≫
-          NatTrans.leftDerived (tensor.map ((opOpEquiv C).functor.map f)) n
-      simp only [torRight_map, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
-        Category.id_comp]
-      rw [← NatTrans.leftDerived_comp, ← NatTrans.leftDerived_comp, h])
+  -- Left derivation is functorial on additive functors, so we lift both sides of the tensor
+  -- swap into `ModCat Cᵒᵖ ⥤+ AddCommGrpCat`.
+  (NatIso.ofComponents (fun F ↦ eqToIso (by simp))
+      (G := (additiveFunctor _ _).lift (tensor (C := C)).flip
+        (fun _ ↦ (additiveFunctor_iff _).2 inferInstance) ⋙ AdditiveFunctor.leftDerivedFunctor n)
+      fun f ↦ by
+        simp [torRight_map]
+        -- The remaining `eqToHom`s are between definitionally equal objects.
+        rfl) ≪≫
+    Functor.isoWhiskerRight
+      (((ObjectProperty.fullyFaithfulι _).whiskeringRight _).preimageIso
+        (X := (additiveFunctor _ _).lift (tensor (C := C)).flip
+          fun _ ↦ (additiveFunctor_iff _).2 inferInstance)
+        (Y := (additiveFunctor _ _).lift ((opOpEquiv.{w} C).functor ⋙ tensor) fun F ↦
+          (additiveFunctor_iff _).2 <|
+            inferInstanceAs (tensor.obj ((opOpEquiv C).functor.obj F)).Additive)
+        ((flipFunctor _ _ _).mapIso tensorSwapIso))
+      (AdditiveFunctor.leftDerivedFunctor n)
+
+/-- The component of `TauCeti.ModCat.torRightIsoTorOp` at a left module `F` is the left
+derivation of the tensor swap at `F`. -/
+@[simp]
+theorem torRightIsoTorOp_app (n : ℕ) (F : ModCat.{w} C) :
+    (torRightIsoTorOp n).app F = eqToIso (torRight_obj n F) ≪≫
+      NatIso.leftDerived (F := tensor.flip.obj F) (G := tensor.obj ((opOpEquiv C).functor.obj F))
+        (((flipFunctor _ _ _).mapIso tensorSwapIso).app F) n := by
+  ext1
+  rfl
 
 /-- Swapping the two modules identifies Tor over `C` with Tor over `Cᵒᵖ`:
 `Tor⁽ᶜ⁾ₙ(G, F) ≅ Tor⁽ᶜᵒᵖ⁾ₙ(F, G)`, naturally in the right module `G` and the left module `F`. -/
 def torSwapIso (n : ℕ) :
     tor (C := C) n ≅ ((opOpEquiv.{w} C).functor ⋙ tor (C := Cᵒᵖ) n).flip :=
   torIsoTorRightFlip n ≪≫ (flipFunctor _ _ _).mapIso (torRightIsoTorOp n)
+
+/-- The Tor swap is the balance isomorphism followed by the comparison of the tensor product
+derived in the right module with Tor over `Cᵒᵖ`. -/
+@[simp]
+theorem torSwapIso_app_app (n : ℕ) (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) :
+    ((torSwapIso n).app G).app F =
+      ((torIsoTorRightFlip n).app G).app F ≪≫ ((torRightIsoTorOp n).app F).app G := by
+  ext1
+  rfl
 
 /-- `Tor⁽ᶜᵒᵖ⁾ᵢ(-, G)` vanishes on every right `Cᵒᵖ`-module exactly when `Tor⁽ᶜ⁾ᵢ(G, -)`
 vanishes on every left `C`-module. -/

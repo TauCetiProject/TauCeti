@@ -20,6 +20,7 @@ import TauCeti.CategoryTheory.Abelian.Projective.Dimension
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.DimensionShift
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.LongExact
+import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Swap
 
 /-!
 # Flat dimension of modules over a preadditive category
@@ -47,6 +48,10 @@ Consequently `F` has flat dimension `≤ 0` exactly when it is flat
 dimension (`TauCeti.ModCat.flatDimension_le_projectiveDimension`), and it shifts along short exact
 sequences with flat middle term
 (`CategoryTheory.ShortComplex.ShortExact.hasFlatDimensionLT_X₃_iff`).
+
+Since `Tor` over `Cᵒᵖ` swaps to `Tor` over `C` (`TauCeti.ModCat.forall_isZero_tor_op_iff`), a
+right module `G` has flat dimension `≤ n` exactly when `Tor_{n+1}(G, F) = 0` for every left module
+`F` (`TauCeti.ModCat.hasFlatDimensionLE_iff_forall_isZero_tor_obj`).
 
 ## Proof
 
@@ -177,6 +182,19 @@ and every `i ≥ n`. -/
 theorem hasFlatDimensionLT_iff (F : ModCat.{v} C) (n : ℕ) :
     F.HasFlatDimensionLT n ↔ ∀ i, n ≤ i → ∀ G : ModCat.{v} Cᵒᵖ, IsZero (((tor i).obj G).obj F) :=
   ⟨fun _ _ hi G ↦ HasFlatDimensionLT.isZero_tor hi G, fun h ↦ ⟨fun _ hi _ _ _ _ ↦ h _ hi _⟩⟩
+
+/-- A right module `G` has flat dimension `< n` exactly when `Tor_i(G, F)` vanishes for every
+left module `F` and every `i ≥ n`. -/
+theorem hasFlatDimensionLT_iff_forall_isZero_tor_obj (G : ModCat.{v} Cᵒᵖ) (n : ℕ) :
+    G.HasFlatDimensionLT n ↔
+      ∀ i, n ≤ i → ∀ F : ModCat.{v} C, IsZero (((tor i).obj G).obj F) :=
+  (hasFlatDimensionLT_iff G n).trans <| forall₂_congr fun i _ ↦ forall_isZero_tor_op_iff i G
+
+/-- A right module `G` has flat dimension `≤ n` exactly when `Tor_{n+1}(G, F)` vanishes for every
+left module `F`. -/
+theorem hasFlatDimensionLE_iff_forall_isZero_tor_obj (G : ModCat.{v} Cᵒᵖ) (n : ℕ) :
+    G.HasFlatDimensionLE n ↔ ∀ F : ModCat.{v} C, IsZero (((tor (n + 1)).obj G).obj F) :=
+  (hasFlatDimensionLE_iff_forall_isZero_tor G n).trans (forall_isZero_tor_op_iff _ G)
 
 /-- Having flat dimension `< n` is invariant under isomorphism. -/
 theorem hasFlatDimensionLT_of_iso {F F' : ModCat.{v} C} (e : F ≅ F') (n : ℕ)
