@@ -26,6 +26,8 @@ instance a single object in degree `0`, or in a negative degree, which a mixed c
 
 * `TauCeti.MixedComplex C`: mixed complexes in `C`, with the category structure
   `TauCeti.MixedComplex.instCategory`.
+* `TauCeti.MixedComplex.isoMk`: an isomorphism of mixed complexes from an isomorphism of the
+  underlying `b`-complexes commuting with `B`.
 * `TauCeti.MixedComplex.forget`: the faithful functor to the underlying `b`-complex.
 * `TauCeti.MixedComplex.quasiIso`: the quasi-isomorphisms, those morphisms whose underlying chain
   map is a quasi-isomorphism.
@@ -74,7 +76,7 @@ structure Hom (M N : MixedComplex C) where
   hom : M.complex ⟶ N.complex
   comm_B (i j : ℤ) : hom.f i ≫ N.B i j = M.B i j ≫ hom.f j := by cat_disch
 
-attribute [reassoc] Hom.comm_B
+attribute [reassoc (attr := simp)] Hom.comm_B
 
 instance instCategory : Category (MixedComplex C) where
   Hom := Hom
@@ -94,6 +96,20 @@ lemma id_hom (M : MixedComplex C) : Hom.hom (𝟙 M) = 𝟙 M.complex := rfl
 @[simp, reassoc]
 lemma comp_hom {M N P : MixedComplex C} (f : M ⟶ N) (g : N ⟶ P) :
     (f ≫ g).hom = f.hom ≫ g.hom := rfl
+
+/-- An isomorphism of mixed complexes from an isomorphism of the underlying `b`-complexes
+commuting with `B`. -/
+@[simps]
+def isoMk {M N : MixedComplex C} (e : M.complex ≅ N.complex)
+    (h : ∀ i j, e.hom.f i ≫ N.B i j = M.B i j ≫ e.hom.f j) : M ≅ N where
+  hom := { hom := e.hom, comm_B := h }
+  inv :=
+    { hom := e.inv
+      comm_B i j := by
+        rw [← cancel_mono (e.hom.f j)]
+        simp [← h, ← HomologicalComplex.comp_f_assoc, ← HomologicalComplex.comp_f] }
+  hom_inv_id := by ext : 1; simp
+  inv_hom_id := by ext : 1; simp
 
 variable (C) in
 /-- The underlying `b`-complex of a mixed complex. -/
@@ -126,14 +142,14 @@ def quasiIso : MorphismProperty (MixedComplex C) :=
 
 variable {C}
 
-lemma quasiIso_iff {M N : MixedComplex C} (f : M ⟶ N) : quasiIso C f ↔ QuasiIso f.hom :=
+lemma mem_quasiIso_iff {M N : MixedComplex C} (f : M ⟶ N) : quasiIso C f ↔ QuasiIso f.hom :=
   Iff.rfl
 
 /-- A morphism of mixed complexes is a quasi-isomorphism exactly when it induces an isomorphism on
 `b`-homology in every degree. -/
-lemma quasiIso_iff_isIso_homologyMap {M N : MixedComplex C} (f : M ⟶ N) :
+lemma mem_quasiIso_iff_isIso_homologyMap {M N : MixedComplex C} (f : M ⟶ N) :
     quasiIso C f ↔ ∀ i, IsIso (HomologicalComplex.homologyMap f.hom i) := by
-  exact (_root_.quasiIso_iff f.hom).trans
+  exact (quasiIso_iff f.hom).trans
     (forall_congr' fun i ↦ quasiIsoAt_iff_isIso_homologyMap f.hom i)
 
 instance : (quasiIso C).IsMultiplicative := by

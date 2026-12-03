@@ -32,7 +32,8 @@ noncomputable def unitMixedComplex : TauCeti.MixedComplex (ModuleCat.{0} k) :=
   (TauCeti.MixedComplex.ofComplex _).obj
     ((HomologicalComplex.single _ (ComplexShape.down ℤ) 0).obj (ModuleCat.of k k))
 
-example : (unitMixedComplex k).complex.X 0 = ModuleCat.of k k := rfl
+example : (unitMixedComplex k).complex.X 0 = ModuleCat.of k k :=
+  HomologicalComplex.single_obj_X_self _ _ _
 
 example (i j : ℤ) : (unitMixedComplex k).B i j = 0 := rfl
 

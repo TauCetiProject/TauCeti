@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.Embedding.DownNatDownInt
 public import TauCeti.Algebra.Homology.MixedComplex.Basic
-import Mathlib.Tactic.Ring
 
 /-!
 # Mixed complexes graded by `ℕ`, extended by zero
@@ -24,6 +23,18 @@ the zero object in degree `-1`.
 ## Main definitions
 
 * `TauCeti.MixedComplex.ofNat`: the extension by zero of an `ℕ`-graded mixed complex.
+
+## Main results
+
+* `TauCeti.MixedComplex.ofNat_complex`: its underlying `b`-complex is `K.extend`.
+* `TauCeti.MixedComplex.ofNat_B_natCast`: its operator `B` in natural degrees.
+* `TauCeti.MixedComplex.ofNat_B_of_neg_left`, `TauCeti.MixedComplex.ofNat_B_of_neg_right`: its
+  operator `B` vanishes on and into negative degrees.
+
+## References
+
+* M. Hoyois, *The homotopy fixed points of the circle action on Hochschild homology*,
+  arXiv:1506.07123v2, §2, p. 5.
 -/
 
 @[expose] public section
@@ -40,6 +51,8 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
 
 local notation "e" => ComplexShape.embeddingDownNatDownInt
 
+open ComplexShape (embeddingDownNatDownInt_f)
+
 namespace ofNatAux
 
 variable (K : ChainComplex C ℕ) (BK : ∀ a b : ℕ, K.X a ⟶ K.X b)
@@ -52,7 +65,7 @@ noncomputable def B : ∀ i j : Option ℕ, HomologicalComplex.extend.X K i ⟶
   | none, _ => 0
   | some _, none => 0
 
-lemma B_eq {i j : Option ℕ} {a b : ℕ} (hi : i = some a) (hj : j = some b) :
+private lemma B_eq {i j : Option ℕ} {a b : ℕ} (hi : i = some a) (hj : j = some b) :
     B K BK i j = (HomologicalComplex.extend.XIso K hi).hom ≫ BK a b ≫
       (HomologicalComplex.extend.XIso K hj).inv := by
   subst hi hj
@@ -60,98 +73,115 @@ lemma B_eq {i j : Option ℕ} {a b : ℕ} (hi : i = some a) (hj : j = some b) :
     Category.id_comp]
   exact (Category.comp_id _).symm
 
-lemma B_none_left (i j : Option ℕ) (hi : i = none) : B K BK i j = 0 := by
+private lemma B_none_left (i j : Option ℕ) (hi : i = none) : B K BK i j = 0 := by
   subst hi
   rfl
 
-lemma B_none_right (i j : Option ℕ) (hj : j = none) : B K BK i j = 0 := by
+private lemma B_none_right (i j : Option ℕ) (hj : j = none) : B K BK i j = 0 := by
   subst hj
   cases i <;> rfl
-
-lemma r_natCast (a : ℕ) : (e).r (a : ℤ) = some a :=
-  (e).r_eq_some (by simp)
-
-lemma r_of_neg (i : ℤ) (hi : i < 0) : (e).r i = none :=
-  (e).r_eq_none i fun a ha ↦ by simp at ha; omega
-
-end ofNatAux
-
-namespace ofNatAux
-
-variable (K : ChainComplex C ℕ) (BK : ∀ a b : ℕ, K.X a ⟶ K.X b)
 
 /-- Auxiliary definition for `TauCeti.MixedComplex.ofNat`: the extension of `B` by zero, on the
 extended complex. -/
 noncomputable def extendB (i j : ℤ) : (K.extend e).X i ⟶ (K.extend e).X j :=
   B K BK ((e).r i) ((e).r j)
 
-lemma extendB_eq {i j : ℤ} {a b : ℕ} (ha : (e).f a = i) (hb : (e).f b = j) :
-    extendB K BK i j = (K.extendXIso e ha).hom ≫ BK a b ≫ (K.extendXIso e hb).inv :=
-  B_eq K BK ((e).r_eq_some ha) ((e).r_eq_some hb)
+private lemma extendB_natCast (a b : ℕ) :
+    extendB K BK a b = (K.extendXIso e (embeddingDownNatDownInt_f a)).hom ≫ BK a b ≫
+      (K.extendXIso e (embeddingDownNatDownInt_f b)).inv :=
+  B_eq K BK ((e).r_eq_some rfl) ((e).r_eq_some rfl)
 
-lemma extendB_of_neg_left (i j : ℤ) (hi : i < 0) : extendB K BK i j = 0 :=
-  B_none_left K BK _ _ (r_of_neg i hi)
+private lemma extendB_of_neg_left (i j : ℤ) (hi : i < 0) : extendB K BK i j = 0 :=
+  B_none_left K BK _ _ (ComplexShape.embeddingDownNatDownInt_r_of_neg hi)
 
-lemma extendB_of_neg_right (i j : ℤ) (hj : j < 0) : extendB K BK i j = 0 :=
-  B_none_right K BK _ _ (r_of_neg j hj)
+private lemma extendB_of_neg_right (i j : ℤ) (hj : j < 0) : extendB K BK i j = 0 :=
+  B_none_right K BK _ _ (ComplexShape.embeddingDownNatDownInt_r_of_neg hj)
+
+private lemma extend_d_natCast (a b : ℕ) :
+    (K.extend e).d a b = (K.extendXIso e (embeddingDownNatDownInt_f a)).hom ≫ K.d a b ≫
+      (K.extendXIso e (embeddingDownNatDownInt_f b)).inv :=
+  K.extend_d_eq e _ _
+
+private lemma natCast_succ_sub_one (n : ℕ) : ((n + 1 : ℕ) : ℤ) - 1 = n := by
+  omega
+
+private lemma neg_or_natCast (i : ℤ) : i < 0 ∨ ∃ n : ℕ, (n : ℤ) = i := by
+  rcases lt_or_ge i 0 with hi | hi
+  · exact .inl hi
+  · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hi
+    exact .inr ⟨n, rfl⟩
 
 end ofNatAux
+
+section ofNat
+
+variable (K : ChainComplex C ℕ) (BK : ∀ a b : ℕ, K.X a ⟶ K.X b)
 
 open HomologicalComplex ofNatAux in
 /-- **Extension by zero of an `ℕ`-graded mixed complex.** A chain complex `K` indexed by `ℕ` with
 maps `B a b : K_a ⟶ K_b`, zero unless `b = a + 1`, such that `B ∘ B = 0`, `b B + B b = 0` in
 positive degrees and `b ∘ B = 0` from degree `0`, extends by zero to a mixed complex graded by
 `ℤ` whose underlying `b`-complex is `K.extend`. -/
-noncomputable def ofNat (K : ChainComplex C ℕ) (BK : ∀ a b : ℕ, K.X a ⟶ K.X b)
-    (shape_BK : ∀ a b, a + 1 ≠ b → BK a b = 0) (BK_BK : ∀ a b c, BK a b ≫ BK b c = 0)
+noncomputable def ofNat (shape_BK : ∀ a b, a + 1 ≠ b → BK a b = 0)
+    (BK_BK : ∀ a b c, BK a b ≫ BK b c = 0)
     (d_BK_add_BK_d :
-      ∀ a, K.d (a + 1) a ≫ BK a (a + 1) + BK (a + 1) (a + 2) ≫ K.d (a + 2) (a + 1) = 0)
+      ∀ a, K.d (a + 1) a ≫ BK a (a + 1) + BK (a + 1) (a + 1 + 1) ≫ K.d (a + 1 + 1) (a + 1) = 0)
     (BK_d_zero : BK 0 1 ≫ K.d 1 0 = 0) : MixedComplex C where
   complex := K.extend e
   B := extendB K BK
   shape_B i j h := by
-    rcases lt_or_ge i 0 with hi | hi
+    obtain hi | ⟨a, rfl⟩ := neg_or_natCast i
     · exact extendB_of_neg_left K BK i j hi
-    rcases lt_or_ge j 0 with hj | hj
-    · exact extendB_of_neg_right K BK i j hj
-    obtain ⟨a, rfl⟩ := Int.eq_ofNat_of_zero_le hi
-    obtain ⟨b, rfl⟩ := Int.eq_ofNat_of_zero_le hj
-    rw [extendB_eq K BK (a := a) (b := b) (by simp) (by simp), shape_BK a b (by omega)]
-    simp
+    obtain hj | ⟨b, rfl⟩ := neg_or_natCast j
+    · exact extendB_of_neg_right K BK _ j hj
+    simp [extendB_natCast, shape_BK a b (by omega)]
   B_B i j l := by
-    rcases lt_or_ge i 0 with hi | hi
+    obtain hi | ⟨a, rfl⟩ := neg_or_natCast i
     · rw [extendB_of_neg_left K BK i j hi, zero_comp]
-    rcases lt_or_ge j 0 with hj | hj
-    · rw [extendB_of_neg_right K BK i j hj, zero_comp]
-    rcases lt_or_ge l 0 with hl | hl
-    · rw [extendB_of_neg_right K BK j l hl, comp_zero]
-    obtain ⟨a, rfl⟩ := Int.eq_ofNat_of_zero_le hi
-    obtain ⟨b, rfl⟩ := Int.eq_ofNat_of_zero_le hj
-    obtain ⟨c, rfl⟩ := Int.eq_ofNat_of_zero_le hl
-    rw [extendB_eq K BK (a := a) (b := b) (by simp) (by simp),
-      extendB_eq K BK (a := b) (b := c) (by simp) (by simp)]
-    simp only [Category.assoc, Iso.inv_hom_id_assoc]
-    rw [reassoc_of% (BK_BK a b c)]
-    simp
+    obtain hj | ⟨b, rfl⟩ := neg_or_natCast j
+    · rw [extendB_of_neg_right K BK _ j hj, zero_comp]
+    obtain hl | ⟨c, rfl⟩ := neg_or_natCast l
+    · rw [extendB_of_neg_right K BK _ l hl, comp_zero]
+    simp [extendB_natCast, reassoc_of% (BK_BK a b c)]
   d_B_add_B_d i := by
-    rcases lt_or_ge i 0 with hi | hi
+    obtain hi | ⟨n, rfl⟩ := neg_or_natCast i
     · rw [(K.isZero_extend_embeddingDownNatDownInt_X hi).eq_of_src
         ((K.extend e).d i (i - 1)) 0,
         extendB_of_neg_left K BK i _ hi, zero_comp, zero_comp, add_zero]
-    obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hi
-    rw [extendB_eq K BK (i := n) (j := n + 1) (a := n) (b := n + 1) (by simp) (by simp),
-      K.extend_d_eq e (i' := (n : ℤ) + 1) (j' := n) (i := n + 1) (j := n) (by simp) (by simp)]
+    rw [← Nat.cast_succ, extendB_natCast, extend_d_natCast]
     rcases n with _ | m
-    · rw [(K.isZero_extend_embeddingDownNatDownInt_X (by simp)).eq_of_tgt ((K.extend e).d _ _) 0]
+    · rw [extendB_of_neg_left K BK _ _ (by simp)]
       simp [reassoc_of% BK_d_zero]
-    · rw [extendB_eq K BK (i := ((m + 1 : ℕ) : ℤ) - 1) (j := ((m + 1 : ℕ) : ℤ)) (a := m)
-          (b := m + 1) (by simp) (by simp),
-        K.extend_d_eq e (i' := ((m + 1 : ℕ) : ℤ)) (j' := ((m + 1 : ℕ) : ℤ) - 1) (i := m + 1)
-          (j := m) (by simp) (by simp)]
-      have h := d_BK_add_BK_d m
-      rw [show m + 2 = m + 1 + 1 from rfl] at h
+    · rw [natCast_succ_sub_one, extendB_natCast, extend_d_natCast]
       simp only [Category.assoc, Iso.inv_hom_id_assoc, ← Preadditive.comp_add]
-      simp only [← Category.assoc, ← Preadditive.add_comp, h, zero_comp, comp_zero]
+      simp only [← Category.assoc, ← Preadditive.add_comp, d_BK_add_BK_d m, zero_comp, comp_zero]
+
+variable (shape_BK : ∀ a b, a + 1 ≠ b → BK a b = 0) (BK_BK : ∀ a b c, BK a b ≫ BK b c = 0)
+  (d_BK_add_BK_d :
+    ∀ a, K.d (a + 1) a ≫ BK a (a + 1) + BK (a + 1) (a + 1 + 1) ≫ K.d (a + 1 + 1) (a + 1) = 0)
+  (BK_d_zero : BK 0 1 ≫ K.d 1 0 = 0)
+
+@[simp]
+lemma ofNat_complex :
+    (ofNat K BK shape_BK BK_BK d_BK_add_BK_d BK_d_zero).complex = K.extend e :=
+  rfl
+
+/-- In natural degrees, `B` of `ofNat` is the given `B`. -/
+lemma ofNat_B_natCast (a b : ℕ) :
+    (ofNat K BK shape_BK BK_BK d_BK_add_BK_d BK_d_zero).B a b =
+      (K.extendXIso e (embeddingDownNatDownInt_f a)).hom ≫ BK a b ≫
+      (K.extendXIso e (embeddingDownNatDownInt_f b)).inv :=
+  ofNatAux.extendB_natCast K BK a b
+
+lemma ofNat_B_of_neg_left (i j : ℤ) (hi : i < 0) :
+    (ofNat K BK shape_BK BK_BK d_BK_add_BK_d BK_d_zero).B i j = 0 :=
+  ofNatAux.extendB_of_neg_left K BK i j hi
+
+lemma ofNat_B_of_neg_right (i j : ℤ) (hj : j < 0) :
+    (ofNat K BK shape_BK BK_BK d_BK_add_BK_d BK_d_zero).B i j = 0 :=
+  ofNatAux.extendB_of_neg_right K BK i j hj
+
+end ofNat
 
 end MixedComplex
 

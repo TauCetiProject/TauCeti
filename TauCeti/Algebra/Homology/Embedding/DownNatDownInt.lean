@@ -23,6 +23,7 @@ Mathlib's `ComplexShape.embeddingDownNat` instead sends `n` to `-n` in the cohom
 
 ## Main results
 
+* `ComplexShape.embeddingDownNatDownInt_r_of_neg`: no natural number maps to a negative integer.
 * `HomologicalComplex.isZero_extend_embeddingDownNatDownInt_X`: in negative degrees, the extension
   of a chain complex indexed by `ℕ` is zero.
 -/
@@ -45,6 +46,11 @@ instance : embeddingDownNatDownInt.IsRelIff where
 
 instance : embeddingDownNatDownInt.IsTruncLE where
   mem_prev {_ j} h := ⟨j + 1, by simp only [down_Rel, embeddingDownNatDownInt_f] at h ⊢; omega⟩
+
+/-- No natural number is sent to a negative integer. -/
+lemma embeddingDownNatDownInt_r_of_neg {i : ℤ} (hi : i < 0) :
+    embeddingDownNatDownInt.r i = none :=
+  embeddingDownNatDownInt.r_eq_none i fun a ha ↦ by simp at ha; omega
 
 end ComplexShape
 
