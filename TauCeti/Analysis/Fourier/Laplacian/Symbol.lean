@@ -9,10 +9,8 @@ public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Fourier.L2Multiplier
-import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 
 /-!
 # The Fourier symbols of the Laplacian and of its square root
@@ -44,7 +42,7 @@ symbol identity `(2π ‖ξ‖)² = -(-4π² ‖ξ‖²)` (`TauCeti.sq_sqrtNegLa
 * `SchwartzMap.memLp_sqrtNegLaplacianSymbol_smul`: multiplying a Schwartz map by the symbol of
   `D` yields an `L²` function.
 * `SchwartzMap.sqrtNegLaplacianFourierToLp` and `SchwartzMap.coeFn_sqrtNegLaplacianFourierToLp`:
-  the `L²` element represented by `D f̂` and its almost-everywhere formula.
+  the linear map sending Schwartz data to `D f̂` in `L²`, and its almost-everywhere formula.
 * `TauCeti.laplacian_fourier` and `TauCeti.laplacian_fourierInv`: the Laplacian of the Fourier
   integral `𝓕 h`, or `𝓕⁻ h`, of a function `h` with integrable moments of order at most two is the
   Fourier integral of `-4π² ‖ξ‖² h`. No smoothness of `h` is needed.
@@ -61,7 +59,7 @@ public section
 
 noncomputable section
 
-open scoped Laplacian SchwartzMap FourierTransform ComplexInnerProductSpace ENNReal LineDeriv
+open scoped Laplacian SchwartzMap FourierTransform ComplexInnerProductSpace ENNReal
 open Real MeasureTheory
 
 namespace TauCeti
@@ -136,27 +134,34 @@ theorem _root_.SchwartzMap.memLp_sqrtNegLaplacianSymbol_smul
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- The `L²` Fourier displacement coordinate `D f̂` of a Schwartz function. -/
+/-- The complex-linear map taking a Schwartz function to its `L²` Fourier displacement `D f̂`. -/
 def _root_.SchwartzMap.sqrtNegLaplacianFourierToLp
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) :
-    Lp F 2 (volume : Measure E) :=
-  ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).toLp _
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] :
+    𝓢(E, F) →ₗ[ℂ] Lp F 2 (volume : Measure E) where
+  toFun f := ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).toLp _
+  map_add' f g :=
+    (MemLp.toLp_congr _ _ (Filter.Eventually.of_forall fun ξ ↦ by
+      simp only [Pi.add_apply, FourierTransform.fourier_add, add_apply, smul_add])).trans
+      (MemLp.toLp_add _ _)
+  map_smul' c f :=
+    (MemLp.toLp_congr _ _ (Filter.Eventually.of_forall fun ξ ↦ by
+      simp only [Pi.smul_apply, FourierTransform.fourier_smul, smul_apply, smul_comm _ c])).trans
+      (MemLp.toLp_const_smul c _)
 
-/-- The weighted Fourier displacement has representative `ξ ↦ D ξ • 𝓕 f ξ` almost everywhere,
-without exposing the `MemLp` witness used to construct `sqrtNegLaplacianFourierToLp`. -/
+/-- The weighted Fourier displacement is the `MemLp.toLp` class of `ξ ↦ D ξ • 𝓕 f ξ`. -/
+@[simp low]
+theorem _root_.SchwartzMap.sqrtNegLaplacianFourierToLp_apply
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) :
+    SchwartzMap.sqrtNegLaplacianFourierToLp f =
+      ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).toLp _ := by rfl
+
+/-- The weighted Fourier displacement has representative `ξ ↦ D ξ • 𝓕 f ξ` almost everywhere. -/
 theorem _root_.SchwartzMap.coeFn_sqrtNegLaplacianFourierToLp
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) :
-    f.sqrtNegLaplacianFourierToLp =ᵐ[volume] fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ :=
-  ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).coeFn_toLp
-
-/-- The weighted Fourier displacement of the zero Schwartz map is zero. -/
-@[simp]
-theorem _root_.SchwartzMap.sqrtNegLaplacianFourierToLp_zero
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] :
-    (0 : 𝓢(E, F)).sqrtNegLaplacianFourierToLp = 0 := by
-  rw [SchwartzMap.sqrtNegLaplacianFourierToLp.eq_1]
-  simp only [FourierTransform.fourier_zero, zero_apply, smul_zero]
-  exact MemLp.toLp_zero _
+    SchwartzMap.sqrtNegLaplacianFourierToLp f =ᵐ[volume]
+      fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ := by
+  rw [SchwartzMap.sqrtNegLaplacianFourierToLp_apply]
+  exact ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).coeFn_toLp
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 

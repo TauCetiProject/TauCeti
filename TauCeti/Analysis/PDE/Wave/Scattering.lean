@@ -68,10 +68,10 @@ theorem coeFn_waveProfile (s t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
 /-- For Schwartz data, the profile weights the displacement Fourier transform by
 `sqrtNegLaplacianSymbol` and combines it with the velocity Fourier transform. -/
 theorem coeFn_waveProfile_schwartz (s t : ℝ) (f g : 𝓢(E, ℂ)) :
-    waveProfile s t f.sqrtNegLaplacianFourierToLp ((𝓕 g).toLp 2) =ᵐ[volume] fun ξ ↦
+    waveProfile s t (SchwartzMap.sqrtNegLaplacianFourierToLp f) ((𝓕 g).toLp 2) =ᵐ[volume] fun ξ ↦
       phaseSymbol sqrtNegLaplacianSymbol (s * t) ξ *
         ((sqrtNegLaplacianSymbol ξ : ℂ) * 𝓕 f ξ + (s : ℂ) * Complex.I * 𝓕 g ξ) := by
-  filter_upwards [coeFn_waveProfile s t f.sqrtNegLaplacianFourierToLp ((𝓕 g).toLp 2),
+  filter_upwards [coeFn_waveProfile s t (SchwartzMap.sqrtNegLaplacianFourierToLp f) ((𝓕 g).toLp 2),
     f.coeFn_sqrtNegLaplacianFourierToLp, (𝓕 g).coeFn_toLp 2] with ξ hp hf hg
   rw [hp, hf, hg, Complex.real_smul]
 
@@ -94,11 +94,10 @@ theorem norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq
 of the squared gradient norm (summed over an orthonormal basis) and squared velocity norm. -/
 theorem norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq_schwartz
     {ι : Type*} [Fintype ι] (f g : 𝓢(E, ℂ)) (e : OrthonormalBasis ι ℝ E) (t : ℝ) :
-    ‖waveProfile 1 t f.sqrtNegLaplacianFourierToLp ((𝓕 g).toLp 2)‖ ^ 2 +
-    ‖waveProfile (-1) t f.sqrtNegLaplacianFourierToLp ((𝓕 g).toLp 2)‖ ^ 2 =
+    ‖waveProfile 1 t (SchwartzMap.sqrtNegLaplacianFourierToLp f) ((𝓕 g).toLp 2)‖ ^ 2 +
+    ‖waveProfile (-1) t (SchwartzMap.sqrtNegLaplacianFourierToLp f) ((𝓕 g).toLp 2)‖ ^ 2 =
       2 * ((∑ i, ‖(∂_{e i} f).toLp 2‖ ^ 2) + ‖g.toLp 2‖ ^ 2) := by
   rw [norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq, SchwartzMap.norm_fourier_toL2_eq,
-    f.norm_sqrtNegLaplacianFourierToLp_sq e.toHilbertBasis]
-  simp only [OrthonormalBasis.coe_toHilbertBasis, tsum_fintype]
+    f.norm_sqrtNegLaplacianFourierToLp_sq e]
 
 end TauCeti
