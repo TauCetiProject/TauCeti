@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Hom.Defs
+import Mathlib.Tactic.Ring
 
 /-!
 # Nondegenerate ordinary roots
@@ -51,19 +52,17 @@ theorem isNondegenerateOrdinaryRoots_iff {R : Type*} [Ring R] [NoZeroDivisors R]
   simp only [mul_ne_zero_iff, sub_ne_zero, and_assoc]
 
 /-- In a commutative ring, exchanging `α` and `β` preserves nondegeneracy. -/
-theorem IsNondegenerateOrdinaryRoots.swap {R : Type*} [CommRing R] {α β : R}
+theorem IsNondegenerateOrdinaryRoots.symm {R : Type*} [CommRing R] {α β : R}
     (h : IsNondegenerateOrdinaryRoots α β) : IsNondegenerateOrdinaryRoots β α := by
   have hswap :
       (β ^ 2 - 1) * (α ^ 2 - 1) * (β - α) * (β ^ 2 * α ^ 2 - 1) =
         -((α ^ 2 - 1) * (β ^ 2 - 1) * (α - β) * (α ^ 2 * β ^ 2 - 1)) := by
-    rw [← neg_sub α β]
-    simp only [mul_neg, neg_mul, mul_assoc, mul_comm]
+    ring
   rw [isNondegenerateOrdinaryRoots_def] at h ⊢
-  rw [hswap, neg_ne_zero]
-  exact h
+  rwa [hswap, neg_ne_zero]
 
 /-- An injective ring homomorphism `f` preserves and reflects nondegeneracy. -/
-theorem RingHom.isNondegenerateOrdinaryRoots_map_iff_of_injective
+theorem _root_.RingHom.isNondegenerateOrdinaryRoots_map_iff_of_injective
     {R S : Type*} [Ring R] [Ring S]
     (f : R →+* S) (hf : Function.Injective f) {α β : R} :
     IsNondegenerateOrdinaryRoots (f α) (f β) ↔ IsNondegenerateOrdinaryRoots α β := by
@@ -71,7 +70,7 @@ theorem RingHom.isNondegenerateOrdinaryRoots_map_iff_of_injective
       f ((α ^ 2 - 1) * (β ^ 2 - 1) * (α - β) * (α ^ 2 * β ^ 2 - 1)) =
         ((f α) ^ 2 - 1) * ((f β) ^ 2 - 1) * (f α - f β) * ((f α) ^ 2 * (f β) ^ 2 - 1) := by
     simp only [map_mul, map_sub, map_pow, map_one]
-  rw [IsNondegenerateOrdinaryRoots, IsNondegenerateOrdinaryRoots, ← hmap, ← map_zero f]
-  exact not_congr hf.eq_iff
+  rw [isNondegenerateOrdinaryRoots_def, isNondegenerateOrdinaryRoots_def, ← hmap]
+  exact map_ne_zero_iff f hf
 
 end TauCeti
