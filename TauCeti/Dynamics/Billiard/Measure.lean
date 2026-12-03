@@ -226,9 +226,7 @@ theorem det_fderiv_nextCollision_of_contDiff (hχ : ContDiff ℝ 2 χ) {x : ℝ 
   set p : ℝ × ℝ := (x.1, χ.nextParam x.1 x.2)
   have hp : p ∈ χ.window := χ.nextParam_mem_Ioo hx
   have hpx : χ.chordStart p = x := χ.chordStart_nextParam hx
-  have hB : DifferentiableAt ℝ χ.nextCollision x :=
-    (χ.contDiffAt_nextCollision (n := 1) (by simpa [one_add_one_eq_two] using hχ.contDiffAt)
-      (by simpa [one_add_one_eq_two] using hχ.contDiffAt) hx).differentiableAt one_ne_zero
+  have hB := χ.differentiableAt_nextCollision hχ hx
   obtain ⟨L₁, hL₁, hdet₁⟩ := χ.exists_hasFDerivAt_chordStart hd hp
   obtain ⟨L₂, hL₂, hdet₂⟩ := χ.exists_hasFDerivAt_chordEnd hd hp
   -- Near `p`, `B ∘ chordStart = chordEnd`, so `DB ∘ D chordStart = D chordEnd`; both state maps

@@ -9,7 +9,6 @@ public import TauCeti.Dynamics.Billiard.ConvexTable.BilliardMap
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import TauCeti.Dynamics.Billiard.ConvexTable.Smooth
 import TauCeti.Dynamics.Billiard.Measure
-import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
@@ -65,10 +64,7 @@ theorem det_fderiv_billiardLift (hk : 2 ≤ k) {s δ : ℝ} (hδ : δ ∈ Ioo 0 
   have hw : w = Real.cos δ₁ := (T.cos_billiardLift_snd hδ).symm
   have hw' : w ∈ Ioo (-1) 1 := χ.nextTangential_mem_Ioo hc
   -- The three factors and their derivatives.
-  have hLB := ((χ.contDiffAt_nextCollision (n := 1) (x := (s, Real.cos δ))
-    (by simpa [one_add_one_eq_two] using hχ.contDiffAt)
-    (by simpa [one_add_one_eq_two] using hχ.contDiffAt) hc).differentiableAt
-      one_ne_zero).hasFDerivAt
+  have hLB := (χ.differentiableAt_nextCollision hχ (x := (s, Real.cos δ)) hc).hasFDerivAt
   have hdetB := χ.det_fderiv_nextCollision_of_contDiff hχ (x := (s, Real.cos δ)) hc
   have hΨ : HasFDerivAt (fun p : ℝ × ℝ => (p.1, Real.cos p.2))
       ((ContinuousLinearMap.fst ℝ ℝ ℝ).prod
@@ -91,12 +87,9 @@ theorem det_fderiv_billiardLift (hk : 2 ≤ k) {s δ : ℝ} (hδ : δ ∈ Ioo 0 
   · have hsin : √(1 - w ^ 2) = Real.sin δ₁ := by
       rw [hw, ← Real.sin_arccos, Real.arccos_cos hδ₁.1.le hδ₁.2.le]
     have hs₁ := Real.sin_pos_of_pos_of_lt_pi hδ₁.1 hδ₁.2
-    have hdet : ∀ c : ℝ, ((ContinuousLinearMap.fst ℝ ℝ ℝ).prod
-        (c • ContinuousLinearMap.snd ℝ ℝ ℝ)).det = c := by
-      intro c
-      rw [ContinuousLinearMap.det, LinearMap.det_finTwoProd]
-      simp
-    rw [ContinuousLinearMap.det_comp, ContinuousLinearMap.det_comp, hdet, hdet, hdetB]
+    rw [ContinuousLinearMap.det_comp, ContinuousLinearMap.det_comp,
+      ContinuousLinearMap.det_fst_prod_smul_snd, ContinuousLinearMap.det_fst_prod_smul_snd, hdetB,
+      Module.finrank_self, pow_one, pow_one]
     simp only [a]
     rw [hsin]
     field_simp
