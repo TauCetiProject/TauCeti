@@ -14,7 +14,6 @@ import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Flow
 import TauCeti.Geometry.Manifold.Morse.Submersion
-import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Transversality of a pseudo-gradient lifted along a submersion
@@ -100,34 +99,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {Z : Type*} [TopologicalSpace Z] [ChartedSpace F Z] [IsManifold 𝓘(ℝ, F) ∞ Z]
   {f : B → ℝ} {X : (x : B) → TangentSpace 𝓘(ℝ, E) x} {Y : (z : Z) → TangentSpace 𝓘(ℝ, F) z}
   {π : Z → B} {C D S : Set B} {c d : ℝ} {z : Z}
-
-omit [IsManifold 𝓘(ℝ, E) ∞ B] [IsManifold 𝓘(ℝ, F) ∞ Z] in
-/-- If a set `A` of `Z` is the preimage of a set `A'` of `B`, then `dπ` maps the tangent space of
-`A` at `z` into the tangent space of `A'` at `π z`; when the dimensions are right, the first is the
-preimage of the second. -/
-private theorem span_mtangentConeAt_eq_comap (hπ : MDifferentiableAt 𝓘(ℝ, F) 𝓘(ℝ, E) π z)
-    (hreg : IsRegularPoint 𝓘(ℝ, F) 𝓘(ℝ, E) π z) {A : Set Z} {A' : Set B} (hA : A = π ⁻¹' A')
-    (hdim : Module.finrank ℝ (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, F) A z)) + Module.finrank ℝ E =
-      Module.finrank ℝ (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A' (π z))) +
-        Module.finrank ℝ F) :
-    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, F) A z) =
-      (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A' (π z))).comap
-        (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) π z).toLinearMap := by
-  -- The derivative of `π` at `z`, with the tangent spaces read as their model spaces.
-  let g : F →ₗ[ℝ] E := (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) π z).toLinearMap
-  have hsurj : Surjective g := isRegularPoint_iff.1 hreg
-  have key : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, F) A z) =
-      (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A' (π z))).comap g := by
-    refine Submodule.eq_of_le_of_finrank_eq (Submodule.span_le.2 fun v hv ↦ ?_) ?_
-    · -- `dπ` maps the tangent cone of `A` into the tangent cone of `π '' A ⊆ A'`.
-      have hv' := hπ.hasMFDerivAt.hasMFDerivWithinAt.mapsTo_mtangentConeAt hv
-      exact Submodule.subset_span (mtangentConeAt_mono (hA ▸ image_preimage_subset π A') _ hv')
-    · -- The kernel of `dπ` has dimension `dim Z - dim B`.
-      have hker := g.finrank_range_add_finrank_ker
-      rw [LinearMap.range_eq_top.2 hsurj, finrank_top] at hker
-      rw [LinearMap.finrank_comap_of_surjective hsurj]
-      omega
-  exact key
 
 namespace IsBottAdaptedPseudoGradient
 
@@ -254,8 +225,9 @@ theorem span_mtangentConeAt_biUnion_stableSet_preimage (hS : ∀ p ∈ S, f p = 
     (fun p hp ↦ hS _ hp) (hX.eventually_mem_preimage hπ hreg hSo) hp hzp
   have hdown :=
     hX.finrank_span_mtangentConeAt_biUnion_stableSet_add_manifoldMorseIndex hS hSo hp hπz
-  exact span_mtangentConeAt_eq_comap ((hπ z).mdifferentiableAt two_ne_zero) (hreg z)
-    (hX.biUnion_stableSet_preimage hY (hπ.mdifferentiable two_ne_zero) hYX S) (by omega)
+  rw [hX.biUnion_stableSet_preimage hY (hπ.mdifferentiable two_ne_zero) hYX S] at hup ⊢
+  exact ((hπ z).mdifferentiableAt two_ne_zero).hasMFDerivAt.span_mtangentConeAt_preimage_eq_comap
+    (isRegularPoint_iff.1 (hreg z)) (by omega)
 
 /-- **The tangent space of the unstable manifold of a preimage.** Let `S` be a piece of the
 critical set of `f`, on one level and containing every critical point near each of its points. At a
@@ -279,8 +251,9 @@ theorem span_mtangentConeAt_biUnion_unstableSet_preimage (hS : ∀ p ∈ S, f p 
     (fun p hp ↦ hS _ hp) (hX.eventually_mem_preimage hπ hreg hSo) hp hzp
   have hdown :=
     hX.finrank_span_mtangentConeAt_biUnion_unstableSet_add_manifoldMorseIndex_neg hS hSo hp hπz
-  exact span_mtangentConeAt_eq_comap ((hπ z).mdifferentiableAt two_ne_zero) (hreg z)
-    (hX.biUnion_unstableSet_preimage hY (hπ.mdifferentiable two_ne_zero) hYX S) (by omega)
+  rw [hX.biUnion_unstableSet_preimage hY (hπ.mdifferentiable two_ne_zero) hYX S] at hup ⊢
+  exact ((hπ z).mdifferentiableAt two_ne_zero).hasMFDerivAt.span_mtangentConeAt_preimage_eq_comap
+    (isRegularPoint_iff.1 (hreg z)) (by omega)
 
 /-- **Transversality lifts and descends along the submersion.** Let `C` and `D` be pieces of the
 critical set of `f`, each on one level and containing every critical point near each of its points.
@@ -296,16 +269,10 @@ theorem span_mtangentConeAt_preimage_sup_eq_top_iff (hC : ∀ p ∈ C, f p = c)
         Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, F) (⋃ q ∈ π ⁻¹' D, hY.flow.stableSet q) z) = ⊤ ↔
       Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ p ∈ C, hX.flow.unstableSet p) (π z)) ⊔
         Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ q ∈ D, hX.flow.stableSet q) (π z)) = ⊤ := by
-  -- The derivative of `π` at `z`, with the tangent spaces read as their model spaces.
-  let g : F →ₗ[ℝ] E := (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) π z).toLinearMap
-  have hsurj : Surjective g := isRegularPoint_iff.1 (hreg z)
-  -- Since `dπ` is onto, two preimages under it span exactly when the two subspaces span.
-  have key (U V : Submodule ℝ E) : U.comap g ⊔ V.comap g = ⊤ ↔ U ⊔ V = ⊤ := by
-    rw [← Submodule.comap_sup_of_surjective hsurj, ← Submodule.comap_top g,
-      (Submodule.comap_injective_of_surjective hsurj).eq_iff]
   rw [hX.span_mtangentConeAt_biUnion_unstableSet_preimage hY hπ hYX hreg hC hCo hz.1,
     hX.span_mtangentConeAt_biUnion_stableSet_preimage hY hπ hYX hreg hD hDo hz.2]
-  exact key _ _
+  -- Since `dπ` is onto, two preimages under it span exactly when the two subspaces span.
+  exact Submodule.comap_sup_eq_top_iff_of_surjective (isRegularPoint_iff.1 (hreg z)) _ _
 
 end IsBottAdaptedPseudoGradient
 
