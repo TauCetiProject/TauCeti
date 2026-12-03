@@ -48,6 +48,8 @@ vanish nowhere, hence to be a unit of `C`, and `|bᵢ(y)| = |φ fᵢ(y)| / |φ g
 
 * `TauCeti.Dagger.RationalLocalization K g f`: the rational localisation `A⟨f/g⟩†`, a
   `K`-dagger algebra.
+* `TauCeti.Dagger.RationalLocalization.mkₐ`: the quotient map `A⟨X₁, …, Xₘ⟩† → A⟨f/g⟩†`, with
+  kernel `relIdeal K g f` (`TauCeti.Dagger.RationalLocalization.ker_mkₐ`).
 * `TauCeti.Dagger.RationalLocalization.of`: the structure map `A → A⟨f/g⟩†`.
 * `TauCeti.Dagger.RationalLocalization.ratio`: the ratio `fᵢ/g`, the class of `Xᵢ`.
 * `TauCeti.Dagger.RationalLocalization.lift`: the homomorphism `A⟨f/g⟩† → C` extending `φ` and
@@ -71,6 +73,10 @@ vanish nowhere, hence to be a unit of `C`, and `|bᵢ(y)| = |φ fᵢ(y)| / |φ g
   J. reine angew. Math. 519 (2000), §1, 1.18.
 * [Bosch, Güntzer, Remmert, *Non-Archimedean Analysis*][bosch-guntzer-remmert], §7.2.3 (the
   affinoid statement).
+
+The definition, the API and the universal-property argument adapt the affinoid rational
+localisation `TauCeti.RationalFraction` (`TauCeti.RingTheory.Affinoid.RationalFraction` and
+`TauCeti.RingTheory.Affinoid.Subdomain.Rational.Basic`).
 -/
 
 public section
@@ -122,30 +128,41 @@ noncomputable instance : Algebra K (RationalLocalization K g f) :=
 instance : IsDaggerAlgebra K (RationalLocalization K g f) :=
   IsDaggerAlgebra.quotient (A := P) _
 
+variable (K g f) in
 /-- The quotient map from `A⟨X₁, …, Xₘ⟩†` onto the rational localisation. -/
-private noncomputable def mkₐ : P →ₐ[K] RationalLocalization K g f :=
+noncomputable def mkₐ : P →ₐ[K] RationalLocalization K g f :=
   Ideal.Quotient.mkₐ K _
 
-private theorem mkₐ_relation (i : Fin m) :
-    mkₐ (g := g) (f := f) (DaggerTensorProduct.inl K K A (W (Fin m)) g *
+/-- The quotient map `A⟨X₁, …, Xₘ⟩† → A⟨f/g⟩†` is surjective. -/
+theorem mkₐ_surjective : Function.Surjective (mkₐ K g f) :=
+  Ideal.Quotient.mkₐ_surjective K _
+
+/-- The kernel of the quotient map `A⟨X₁, …, Xₘ⟩† → A⟨f/g⟩†` is the ideal of the `g Xᵢ - fᵢ`. -/
+theorem ker_mkₐ : RingHom.ker (mkₐ K g f) = relIdeal K g f :=
+  Ideal.Quotient.mkₐ_ker K _
+
+/-- The defining relation `g Xᵢ = fᵢ` holds in the rational localisation. -/
+theorem mkₐ_relation (i : Fin m) :
+    mkₐ K g f (DaggerTensorProduct.inl K K A (W (Fin m)) g *
       DaggerTensorProduct.inr K K A (W (Fin m)) (X (Fin m) K i)) =
-        mkₐ (DaggerTensorProduct.inl K K A (W (Fin m)) (f i)) :=
+        mkₐ K g f (DaggerTensorProduct.inl K K A (W (Fin m)) (f i)) :=
   Ideal.Quotient.eq.mpr (Ideal.subset_span ⟨i, rfl⟩)
 
-private theorem algHom_ext_mkₐ {C : Type*} [CommRing C] [Algebra K C]
+/-- Homomorphisms out of `A⟨f/g⟩†` are determined by their composites with the quotient map. -/
+theorem algHom_ext_mkₐ {C : Type*} [CommRing C] [Algebra K C]
     {ψ₁ ψ₂ : RationalLocalization K g f →ₐ[K] C}
-    (h : ψ₁.comp (mkₐ (g := g) (f := f)) = ψ₂.comp mkₐ) : ψ₁ = ψ₂ :=
+    (h : ψ₁.comp (mkₐ K g f) = ψ₂.comp (mkₐ K g f)) : ψ₁ = ψ₂ :=
   Ideal.Quotient.algHom_ext K h
 
 variable (K g f) in
 /-- The structure map `A → A⟨f/g⟩†`. -/
 noncomputable def of : A →ₐ[K] RationalLocalization K g f :=
-  mkₐ.comp (DaggerTensorProduct.inl K K A (W (Fin m)))
+  (mkₐ K g f).comp (DaggerTensorProduct.inl K K A (W (Fin m)))
 
 variable (K g f) in
 /-- The ratio `fᵢ/g` in `A⟨f/g⟩†`: the class of the variable `Xᵢ`. -/
 noncomputable def ratio (i : Fin m) : RationalLocalization K g f :=
-  mkₐ (DaggerTensorProduct.inr K K A (W (Fin m)) (X (Fin m) K i))
+  mkₐ K g f (DaggerTensorProduct.inr K K A (W (Fin m)) (X (Fin m) K i))
 
 /-- **`g · (fᵢ/g) = fᵢ`** in the rational localisation. -/
 @[simp]
@@ -176,7 +193,7 @@ theorem supSeminorm_map_ratio_le_one {C : Type*} [CommRing C] [Algebra K C] [IsD
     supSeminorm K (ψ (ratio K g f i)) ≤ 1 :=
   -- By definition `fᵢ/g` is the image of the variable `Xᵢ` of `K⟨X⟩†`.
   washnitzerAlgebra.supSeminorm_apply_X_le_one
-    ((ψ.comp mkₐ).comp (DaggerTensorProduct.inr K K A (W (Fin m)))) i
+    ((ψ.comp (mkₐ K g f)).comp (DaggerTensorProduct.inr K K A (W (Fin m)))) i
 
 section Lift
 
@@ -201,7 +218,7 @@ noncomputable def lift (φ : A →ₐ[K] C) {b : Fin m → C} (hb : ∀ i, supSe
 variable (φ : A →ₐ[K] C) {b : Fin m → C} (hb : ∀ i, supSeminorm K (b i) ≤ 1)
   (hφ : ∀ i, φ g * b i = φ (f i))
 
-private theorem lift_mkₐ (x : P) : lift φ hb hφ (mkₐ x) = liftP φ hb x :=
+private theorem lift_mkₐ (x : P) : lift φ hb hφ (mkₐ K g f x) = liftP φ hb x :=
   Ideal.Quotient.lift_mk _ _ _
 
 /-- `lift` extends `φ` on `A`. -/
@@ -241,6 +258,13 @@ theorem algHom_ext (h : Ideal.span (insert g (Set.range f)) = ⊤)
   rw [map_mul] at h₂
   exact ((isUnit_of h).map ψ₂).mul_left_cancel (h₁.trans h₂.symm)
 
+/-- **Uniqueness of `lift`**: a homomorphism `A⟨f/g⟩† → C` extending `φ` is `lift φ`, when
+`g, f₁, …, fₘ` generate the unit ideal. -/
+theorem lift_unique (h : Ideal.span (insert g (Set.range f)) = ⊤) {φ : A →ₐ[K] C} {b : Fin m → C}
+    (hb : ∀ i, supSeminorm K (b i) ≤ 1) (hφ : ∀ i, φ g * b i = φ (f i))
+    {ψ : RationalLocalization K g f →ₐ[K] C} (hψ : ψ.comp (of K g f) = φ) : ψ = lift φ hb hφ :=
+  algHom_ext h (by rw [hψ, lift_comp_of])
+
 /-- **The universal property of the rational localisation.** Let `g, f₁, …, fₘ` generate the unit
 ideal of a dagger algebra `A`. A `K`-algebra homomorphism `φ : A → C` into a dagger algebra extends
 to `A⟨f/g⟩†` if and only if `φ g` is a unit and every `φ fᵢ · (φ g)⁻¹` has supremum seminorm at
@@ -256,8 +280,7 @@ theorem existsUnique_algHom (h : Ideal.span (insert g (Set.range f)) = ⊤) (φ 
     exact supSeminorm_map_ratio_le_one ψ i
   · have hφ (i : Fin m) : φ g * (φ (f i) * Ring.inverse (φ g)) = φ (f i) := by
       rw [mul_comm, mul_assoc, Ring.inverse_mul_cancel _ hg, mul_one]
-    exact ⟨lift φ hb hφ, lift_comp_of φ hb hφ, fun ψ hψ ↦
-      algHom_ext h (by rw [hψ, lift_comp_of])⟩
+    exact ⟨lift φ hb hφ, lift_comp_of φ hb hφ, fun _ ↦ lift_unique h hb hφ⟩
 
 /-- **The universal property of the rational localisation, pointwise.** Let `g, f₁, …, fₘ` generate
 the unit ideal of a dagger algebra `A`. A `K`-algebra homomorphism `φ : A → C` into a dagger algebra
