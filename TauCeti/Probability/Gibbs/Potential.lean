@@ -16,7 +16,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Real
 
 A *potential* on the configurations `I → S` (`TauCeti.Potential I S`) assigns to every finite set
 `B` of sites an interaction energy `Φ_B : (I → S) → ℝ` which depends only on the spins in `B`
-(Mathlib's `DependsOn`). The Hamiltonian in a finite volume `Λ`
+(Mathlib's `DependsOn`); the empty set has energy `0`. The Hamiltonian in a finite volume `Λ`
 (`TauCeti.Potential.hamiltonian`) is the energy of all finite sets meeting `Λ`,
 `H_Λ(ω) = ∑_{B ∩ Λ ≠ ∅} Φ_B(ω)`, the interaction across the boundary of `Λ` included. It is the
 energy in the Boltzmann weight `exp (-H_Λ)` of the Gibbs distribution in `Λ`, evaluated at the
@@ -32,14 +32,16 @@ A potential is absolutely summable (`TauCeti.Potential.IsAbsSummable`) when, at 
   with bounded energies the series defining `H_Λ(ω)` converges absolutely, and
   `TauCeti.Potential.IsAbsSummable.abs_hamiltonian_le` bounds it by `∑_{i ∈ Λ} ∑_{B ∋ i} ‖Φ_B‖∞`.
 * `TauCeti.Potential.hamiltonian_eq_hamiltonian_add_tsum`: for `Λ ⊆ Δ`, `H_Δ` is `H_Λ` plus the
-  energy of the sets meeting `Δ` but not `Λ`; so `H_Δ - H_Λ` does not depend on the spins in `Λ`
+  energy of the sets meeting `Δ` but not `Λ`; so, when the series of `H_Δ` converges at every
+  configuration, `H_Δ - H_Λ` does not depend on the spins in `Λ`
   (`TauCeti.Potential.dependsOn_hamiltonian_sub_hamiltonian`). This is the identity behind the
   consistency of the Gibbs distributions of a potential.
 * `TauCeti.Potential.IsAbsSummable.exists_abs_hamiltonian_sub_le`: the Hamiltonian of an
   absolutely summable potential with bounded energies is quasilocal: for every `ε > 0` there is a
   finite `Δ` such that `H_Λ` moves by at most `ε` between configurations that agree on `Δ`.
 * `TauCeti.Potential.measurable_hamiltonian`: on countably many sites, the Hamiltonian of a
-  potential with measurable energies is measurable wherever its series converges.
+  potential with measurable energies is measurable when its series converges at every
+  configuration.
 
 ## Implementation notes
 
@@ -64,12 +66,16 @@ open Filter Set Topology MeasureTheory
 namespace TauCeti
 
 /-- A potential on the configurations `I → S`: for each finite set `B` of sites an interaction
-energy `Φ_B`, a real function of the configuration that depends only on the spins in `B`. -/
+energy `Φ_B`, a real function of the configuration that depends only on the spins in `B`.
+The empty set, which meets no volume and so contributes to no Hamiltonian, has energy `0`; as in
+Georgii, a potential is thus determined by the energies of the nonempty sets (`Potential.ext`). -/
 structure Potential (I S : Type*) where
   /-- The interaction energy `Φ_B` of the finite set `B`. -/
   toFun : Finset I → (I → S) → ℝ
   /-- The energy of `B` depends only on the spins in `B`. -/
   dependsOn' : ∀ B, DependsOn (toFun B) (B : Set I)
+  /-- The empty set has energy `0`. -/
+  toFun_empty' : toFun ∅ = 0
 
 namespace Potential
 
@@ -86,17 +92,27 @@ theorem toFun_eq_coe : Φ.toFun = ⇑Φ :=
   (rfl)
 
 @[simp]
-theorem coe_mk (f : Finset I → (I → S) → ℝ) (hf : ∀ B, DependsOn (f B) (B : Set I)) :
-    ⇑(⟨f, hf⟩ : Potential I S) = f :=
+theorem coe_mk (f : Finset I → (I → S) → ℝ) (hf : ∀ B, DependsOn (f B) (B : Set I))
+    (hf₀ : f ∅ = 0) : ⇑(⟨f, hf, hf₀⟩ : Potential I S) = f :=
   (rfl)
 
 /-- The energy of `B` depends only on the spins in `B`. -/
 theorem dependsOn (B : Finset I) : DependsOn (Φ B) (B : Set I) :=
   Φ.dependsOn' B
 
+/-- The empty set has energy `0`. -/
+@[simp]
+theorem apply_empty : Φ ∅ = 0 :=
+  Φ.toFun_empty'
+
+/-- Two potentials are equal when the energies of all nonempty sets agree. -/
 @[ext]
-theorem ext {Φ Ψ : Potential I S} (h : ∀ B ω, Φ B ω = Ψ B ω) : Φ = Ψ :=
-  DFunLike.ext _ _ fun B ↦ funext (h B)
+theorem ext {Φ Ψ : Potential I S} (h : ∀ B : Finset I, B.Nonempty → ∀ ω, Φ B ω = Ψ B ω) :
+    Φ = Ψ := by
+  refine DFunLike.ext _ _ fun B ↦ ?_
+  obtain rfl | hB := B.eq_empty_or_nonempty
+  · simp
+  · exact funext (h B hB)
 
 /-! ### The sup norm and absolute summability -/
 
@@ -250,10 +266,12 @@ theorem IsAbsSummable.exists_abs_hamiltonian_sub_le (hΦ : Φ.IsAbsSummable)
   set s := {B : Finset I | ¬Disjoint B Λ}
   set g := s.indicator Φ.supNorm
   have hg : Summable g := summable_subtype_iff_indicator.mp (hΦ.summable_supNorm Λ)
-  -- A finite family `F` of sets carries all but `ε / 2` of the sup norms.
+  -- A finite family `F` of sets carries all but `ε / 2` of the sup norms: an unconditional
+  -- `HasSum` is convergence of the finite partial sums along `atTop`.
   obtain ⟨F, hF⟩ :=
-    ((tendsto_order.1 (tendsto_tsum_compl_atTop_zero g)).2 (ε / 2) (half_pos hε)).exists
-  have hF' : ∑' B : ↥((F : Set (Finset I))ᶜ), g B < ε / 2 := hF
+    ((tendsto_order.1 hg.hasSum).1 (∑' B, g B - ε / 2) (by linarith)).exists
+  have hF' : ∑' B : ↥((F : Set (Finset I))ᶜ), g B < ε / 2 := by
+    linarith [hg.sum_add_tsum_compl (s := F)]
   refine ⟨F.sup id, fun ω η hωη ↦ ?_⟩
   -- The energies of the sets in `F` agree at `ω` and `η`, and the others differ by at most twice
   -- their sup norms.
@@ -269,7 +287,7 @@ theorem IsAbsSummable.exists_abs_hamiltonian_sub_le (hΦ : Φ.IsAbsSummable)
       · have h₁ := Φ.abs_apply_le_supNorm (hb B) ω
         have h₂ := Φ.abs_apply_le_supNorm (hb B) η
         simp only [Real.norm_eq_abs, indicator_of_mem hB, g,
-          indicator_of_mem (show B ∈ (F : Set (Finset I))ᶜ from hBF)]
+          indicator_of_mem (s := (F : Set (Finset I))ᶜ) (by simpa using hBF)]
         exact (abs_sub _ _).trans (by linarith)
       · simp only [indicator_of_notMem hB, sub_self, norm_zero]
         exact indicator_nonneg (fun B _ ↦ mul_nonneg zero_le_two
@@ -278,11 +296,7 @@ theorem IsAbsSummable.exists_abs_hamiltonian_sub_le (hΦ : Φ.IsAbsSummable)
       (Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η) := by
     have := (hasSum_subtype_iff_indicator (s := s) (f := fun B ↦ Φ B ω - Φ B η)).mp
       ((hΦ.hasSum_hamiltonian hb Λ ω).sub (hΦ.hasSum_hamiltonian hb Λ η))
-    convert this using 1
-    ext B
-    by_cases hB : B ∈ s
-    · simp only [indicator_of_mem hB]
-    · simp only [indicator_of_notMem hB, sub_self]
+    rwa [indicator_sub] at this
   have hc : HasSum ((F : Set (Finset I))ᶜ.indicator fun B ↦ 2 * g B)
       (2 * ∑' B : ↥((F : Set (Finset I))ᶜ), g B) :=
     hasSum_subtype_iff_indicator.mp ((hg.subtype _).hasSum.mul_left 2)
