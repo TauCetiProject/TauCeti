@@ -97,7 +97,8 @@ in a simply connected space.
 * `Path.loopSpaceTransport p`: the conjugation transport on fundamental groups of loop spaces.
 * `Path.conjLoopReflPath ℓ`: the reparametrization of a loop `ℓ` into its conjugate by the
   constant path, through the reparametrizations of `I` between the identity and
-  `Path.conjReparam` (`Path.conjLoopReflPath_apply`).
+  `Path.conjReparam` (`Path.conjLoopReflPath_apply`), which is the projection onto `I` of
+  `t ↦ 4 t - 2` (`Path.conjReparam_apply`).
 * `ContinuousMap.HomotopyWith.basepointPath F`, `ContinuousMap.HomotopyWith.conjLoopPath F`,
   `ContinuousMap.HomotopyWith.conjLoopHom F`: the seam of a free homotopy of loops `F`, the path
   of loops obtained by conjugating `F` along its seam, and the class of the based homotopy of
@@ -231,6 +232,19 @@ theorem map_comp_conjLoopContraction (p : Path x y)
 /-- The reparametrization of `I` by which conjugation with a constant path rescales a loop. -/
 def conjReparam : Path (0 : I) 1 :=
   (refl 0).symm.trans ((⟨ContinuousMap.id I, rfl, rfl⟩ : Path (0 : I) 1).trans (refl 1))
+
+/-- The reparametrization `Path.conjReparam` is the projection onto `I` of `t ↦ 4 t - 2`: it is
+`0` up to `1 / 2`, runs linearly through `I` up to `3 / 4`, and is `1` afterwards. -/
+theorem conjReparam_apply (t : I) :
+    conjReparam t = Set.projIcc 0 1 zero_le_one (4 * (t : ℝ) - 2) := by
+  rw [conjReparam]
+  simp only [trans_apply, refl_symm, refl_apply]
+  split_ifs with h1 h2
+  · rw [Set.projIcc_of_le_left _ (by linarith), Set.Icc.mk_zero]
+  · rw [Set.projIcc_of_mem _ ⟨by linarith, by linarith⟩]
+    -- the middle path of `conjReparam` is the identity of `I`, which evaluates by definition
+    exact Subtype.ext (by ring : 2 * (2 * (t : ℝ) - 1) = 4 * t - 2)
+  · rw [Set.projIcc_of_right_le _ (by linarith), Set.Icc.mk_one]
 
 /-- Surrounding a path by constant paths reparametrizes it, by `conjReparam`. -/
 private theorem refl_symm_trans_trans_refl {x' : X} (ℓ : Path x x') :
@@ -881,15 +895,6 @@ private theorem continuous_conjSeg_family {Y : Type*} [TopologicalSpace Y] {c d 
     (hc : Continuous c) (hd : Continuous d) : Continuous ↿fun y => conjSeg (c y) (d y) :=
   continuous_twistSeg_family hc hd _ (segment_continuous_family (by fun_prop) (by fun_prop))
 
-private theorem segment_trans_segment_half (h : ℝ) :
-    (Path.segment ((0, h) : ℝ × ℝ) (1 / 2, h)).trans (Path.segment (1 / 2, h) (1, h)) =
-      Path.segment (0, h) (1, h) := by
-  ext t
-  · simp only [trans_apply, Path.segment_apply, AffineMap.lineMap_apply_module]
-    split_ifs <;> simp <;> ring
-  · simp only [trans_apply, Path.segment_apply, AffineMap.lineMap_apply_module]
-    split_ifs <;> simp <;> ring
-
 /-- A map of the square `I × I`, read on the plane through the projections of both coordinates
 onto `I`. -/
 private def planeMap (H : C(I × I, X)) : C(ℝ × ℝ, X) :=
@@ -1001,8 +1006,13 @@ private theorem liftConj_source : conjSeg ((0 : I) : ℝ) 1 = transReparamHomoto
 into the lift of the conjugate by its first half and then by its second half. -/
 private theorem liftTrans_target :
     transReparamHomotopy.eval 1 = twistSeg (1 / 2) 1 (conjSeg (((0 : I) : ℝ) / 2) (1 / 2)) := by
+  have hm (h : ℝ) : midpoint ℝ ((0, h) : ℝ × ℝ) (1, h) = (1 / 2, h) := by
+    rw [midpoint_eq_smul_add]
+    ext <;> simp
+    ring
   rw [Homotopy.eval_one, Set.Icc.coe_zero, zero_div, conjSeg, conjSeg, twistSeg, twistSeg,
-    ← segment_trans_segment_half 0, ← segment_trans_segment_half 1]
+    ← Path.segment_trans_segment_midpoint ((0, 0) : ℝ × ℝ) (1, 0),
+    ← Path.segment_trans_segment_midpoint ((0, 1) : ℝ × ℝ) (1, 1), hm, hm]
   exact (symm_trans_trans_eq_reparam _ _ _ _ _).symm
 
 /-- At the junction, the lift of the loop conjugated by the constant seam is its

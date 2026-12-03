@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Analysis.Convex.PathConnected
 public import Mathlib.Topology.Homotopy.Contractible
 
@@ -14,7 +15,8 @@ public import Mathlib.Topology.Homotopy.Contractible
 Mathlib's `Path.segment a b` is the straight-line path from `a` to `b` in a real topological vector
 space. This file records that the segments between continuously varying end points form a
 continuous family of paths (`Path.segment_continuous_family`), in the form used by Mathlib's
-`Path.trans_continuous_family` and `Path.symm_continuous_family`.
+`Path.trans_continuous_family` and `Path.symm_continuous_family`, and that the segment from `a` to
+`b` is the concatenation of its two halves (`Path.segment_trans_segment_midpoint`).
 
 It also shows that the space `Path a b` of paths from `a` to `b` is contractible
 (`Path.contractibleSpace_of_module`): the straight-line homotopy from a path `γ` to the segment
@@ -25,6 +27,8 @@ the loop space `Ω E a`.
 
 * `Path.segment_continuous_family`: segments between continuously varying end points form a
   continuous family of paths.
+* `Path.segment_trans_segment_midpoint`: the segment from `a` to `b` is the segment from `a` to
+  their midpoint followed by the segment from the midpoint to `b`.
 * The instance `Path.contractibleSpace_of_module`: the space `Path a b` of paths in a real
   topological vector space is contractible; in particular so is the loop space `Ω E e`.
 -/
@@ -45,6 +49,16 @@ theorem segment_continuous_family {Y : Type*} [TopologicalSpace Y] {f g : Y → 
   change Continuous fun q : Y × I => Path.segment (f q.1) (g q.1) q.2
   simp only [Path.segment_apply, AffineMap.lineMap_apply_module]
   fun_prop
+
+/-- The segment from `a` to `b` is the segment from `a` to their midpoint followed by the segment
+from the midpoint to `b`. -/
+theorem segment_trans_segment_midpoint (a b : E) :
+    (Path.segment a (midpoint ℝ a b)).trans (Path.segment (midpoint ℝ a b) b) =
+      Path.segment a b := by
+  ext t
+  simp only [trans_apply, Path.segment_apply, midpoint, AffineMap.lineMap_apply_module,
+    invOf_eq_inv]
+  split_ifs <;> module
 
 variable {a b : E}
 
