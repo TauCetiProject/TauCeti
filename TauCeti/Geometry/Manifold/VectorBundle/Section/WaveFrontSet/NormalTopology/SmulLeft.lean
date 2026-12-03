@@ -1,0 +1,150 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Distribution.Restriction
+import TauCeti.Analysis.Distribution.SmulLeft
+
+/-!
+# Smooth multiples in `𝓓'_Γ(M)`, and locality of continuity on the manifold
+
+Let `M` be a manifold without boundary modelled on a finite-dimensional real inner product space,
+and `Γ` a set of covectors of `M`. Multiplying a scalar distribution by a smooth function `g` does
+not enlarge its wave front set, so it acts on Hörmander's space `𝓓'_Γ(M)`
+(`TauCeti.BundleDistribution.ScalarWaveFrontSpace`); this action is continuous for the normal
+topology (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.smulLeftCLM`). In a chart, the reading of
+`g T` is the reading of `T` multiplied by `g` read in the chart, which near any point of the chart
+target agrees with a smooth function on the whole model space, so continuity follows from that of
+the Euclidean multiplication (`TauCeti.WaveFrontSpace.smulLeftCLM`).
+
+With it, continuity into `𝓓'_Γ(M)` is a local property on `M`
+(`TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_of_forall_continuous_smulLeftCLM`): a
+map `f` into `𝓓'_Γ(M)` is continuous as soon as every point of `M` has a smooth function `ρ`, equal
+to `1` near it, for which `a ↦ ρ f(a)` is continuous. This is how operations on distributions that
+are only described locally, for instance in local frames of a vector bundle, are shown to be
+continuous for the normal topology.
+
+## Main declarations
+
+* `TauCeti.BundleDistribution.ScalarWaveFrontSpace.smulLeftCLM`: multiplication by a smooth
+  function, a continuous linear map `𝓓'_Γ(M) → 𝓓'_Γ(M)`.
+* `TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_of_forall_continuous_smulLeftCLM`:
+  continuity into `𝓓'_Γ(M)` is local on `M`.
+
+## References
+
+* L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, second edition,
+  Springer, 1990, §8.2 (the space `𝓓'_Γ` and its definition on a manifold through local
+  coordinates).
+* C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
+  having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
+  (2016), arXiv:1409.7662v2, §3 (the normal topology).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Filter Set Function TopologicalSpace
+open scoped Manifold ContDiff Distributions Topology
+
+namespace TauCeti.BundleDistribution.ScalarWaveFrontSpace
+
+variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {Γ : Set (CotangentBundle I M)}
+
+/-- Near each point `z` of the target of the preferred chart at `α`, the reading of a smooth
+multiple `g T` is the reading of `T` multiplied by one smooth function `g'` on the whole model
+space, the same for every `T`. -/
+private theorem exists_restrictCLM_chartReading_smulLeftDualCLM (g : C^∞⟮I, M; ℝ⟯) (α : M)
+    {z : E} (hz : z ∈ (scalarDensityChart I α).target) :
+    ∃ (B : Opens E) (_ : z ∈ B) (_ : (B : Set E) ⊆ (scalarDensityChart I α).target)
+      (g' : E → ℝ) (hg' : ContDiff ℝ ∞ g'), ∀ T : BundleDistribution I M ℝ (Trivial M ℝ),
+        (Distribution.restrictCLM (chartReading (BundleTest.smulLeftDualCLM g T) α) :
+          𝓓'(B, ℂ)) =
+          Distribution.restrictCLM (Distribution.smulLeftCLM hg' (T.chartReading α)) := by
+  have hg := g.contDiffOn_comp_scalarDensityChart_symm α
+  -- A smooth function on the model space agreeing with `g ∘ c_α⁻¹` near `z`.
+  obtain ⟨g', hg', -, hgg'⟩ := hg.exists_contDiff_eventuallyEq_of_finiteDimensional (n := ⊤)
+    ((scalarDensityChart I α).open_target.mem_nhds hz)
+  obtain ⟨t, ht, hto, hzt⟩ := eventually_nhds_iff.1 hgg'
+  let B : Opens E := ⟨t ∩ (scalarDensityChart I α).target,
+    hto.inter (scalarDensityChart I α).open_target⟩
+  have hB : B ≤ ⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩ :=
+    fun _ hy ↦ hy.2
+  refine ⟨B, ⟨hzt, hz⟩, inter_subset_right, g', hg', fun T ↦ ?_⟩
+  rw [chartReading_smulLeftDualCLM, Distribution.restrictCLM_smulLeftCLMOfContDiffOn _ hB,
+    Distribution.restrictCLM_smulLeftCLM, ← Distribution.smulLeftCLMOfContDiffOn_eq_smulLeftCLM,
+    Distribution.smulLeftCLMOfContDiffOn_congr (Ω := B) _ hg'.contDiffOn
+      fun y (hy : y ∈ (B : Set E)) ↦ (ht y hy.1).symm]
+
+/-- Multiplication by a smooth function on `𝓓'_Γ(M)`, as a linear map. -/
+private def smulLeftₗ (g : C^∞⟮I, M; ℝ⟯) :
+    ScalarWaveFrontSpace Γ →ₗ[ℝ] ScalarWaveFrontSpace Γ where
+  toFun u := mk (BundleTest.smulLeftDualCLM g u.toBundleDistribution)
+    ((BundleTest.waveFrontSet_smulLeftDualCLM_subset g _).trans
+      (inter_subset_left.trans u.waveFrontSet_toBundleDistribution_subset))
+  map_add' u v := ext (by simp)
+  map_smul' a u := ext (by simp)
+
+/-- **Multiplication by a smooth function** `g` on Hörmander's space `𝓓'_Γ(M)`, a continuous linear
+map for the normal topology: `WF(g T) ⊆ WF(T)`, and in each chart the reading of `g T` is, near
+each point, the reading of `T` multiplied by a smooth function. -/
+def smulLeftCLM (g : C^∞⟮I, M; ℝ⟯) : ScalarWaveFrontSpace Γ →L[ℝ] ScalarWaveFrontSpace Γ :=
+  ⟨smulLeftₗ g, continuous_of_forall_exists_restrictCLM fun α z hz ↦ by
+    obtain ⟨B, hzB, hB, g', hg', hformula⟩ :=
+      exists_restrictCLM_chartReading_smulLeftDualCLM g α hz
+    refine ⟨B, hzB, hB, ?_⟩
+    refine (((TauCeti.WaveFrontSpace.restrictCLM (Ω' := B)
+        (Γ' := chartCone I Γ α ∩ (B : Set E) ×ˢ univ) subset_rfl ∘L
+          TauCeti.WaveFrontSpace.smulLeftCLM hg').restrictScalars ℝ ∘L
+        chartReadingCLM α).continuous).congr fun u ↦ TauCeti.WaveFrontSpace.ext ?_
+    simp only [smulLeftₗ, ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_restrictScalars',
+      Function.comp_apply, TauCeti.WaveFrontSpace.toDistribution_restrictCLM,
+      TauCeti.WaveFrontSpace.toDistribution_smulLeftCLM, toDistribution_chartReadingCLM,
+      toBundleDistribution_mk]
+    exact (hformula _).symm⟩
+
+@[simp]
+theorem toBundleDistribution_smulLeftCLM (g : C^∞⟮I, M; ℝ⟯) (u : ScalarWaveFrontSpace Γ) :
+    (smulLeftCLM g u).toBundleDistribution =
+      BundleTest.smulLeftDualCLM g u.toBundleDistribution :=
+  toBundleDistribution_mk _ _
+
+/-- **Continuity into `𝓓'_Γ(M)` is local on `M`.** A map `f` into `𝓓'_Γ(M)` is continuous when
+every point of `M` has a smooth function `ρ`, equal to `1` near it, such that `a ↦ ρ f(a)` is
+continuous. -/
+theorem continuous_of_forall_continuous_smulLeftCLM {X : Type*} [TopologicalSpace X]
+    {f : X → ScalarWaveFrontSpace Γ}
+    (h : ∀ x : M, ∃ ρ : C^∞⟮I, M; ℝ⟯, ρ =ᶠ[𝓝 x] 1 ∧ Continuous fun a ↦ smulLeftCLM ρ (f a)) :
+    Continuous f := by
+  refine continuous_of_forall_exists_restrictCLM fun α z hz ↦ ?_
+  obtain ⟨ρ, hρ, hcont⟩ := h ((scalarDensityChart I α).symm z)
+  obtain ⟨s, hs, hso, hzs⟩ := eventually_nhds_iff.1 hρ
+  -- On the part `B` of the chart target where `ρ ∘ c_α⁻¹ = 1`, the readings of `f a` and `ρ f(a)`
+  -- agree.
+  let B : Opens E := ⟨(scalarDensityChart I α).target ∩ (scalarDensityChart I α).symm ⁻¹' s,
+    (scalarDensityChart I α).isOpen_inter_preimage_symm hso⟩
+  have hB : B ≤ ⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩ :=
+    fun _ hy ↦ hy.1
+  refine ⟨B, ⟨hz, hzs⟩, inter_subset_left, ?_⟩
+  refine (((TauCeti.WaveFrontSpace.restrictCLM (Ω' := B)
+      (Γ' := chartCone I Γ α ∩ (B : Set E) ×ˢ univ) subset_rfl).restrictScalars ℝ ∘L
+        chartReadingCLM α).continuous.comp hcont).congr fun a ↦ TauCeti.WaveFrontSpace.ext ?_
+  simp only [ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_restrictScalars',
+    Function.comp_apply, TauCeti.WaveFrontSpace.toDistribution_restrictCLM,
+    toDistribution_chartReadingCLM, toBundleDistribution_smulLeftCLM,
+    chartReading_smulLeftDualCLM, Distribution.restrictCLM_smulLeftCLMOfContDiffOn _ hB]
+  rw [Distribution.smulLeftCLMOfContDiffOn_congr (Ω := B) _ (contDiffOn_const (c := (1 : ℝ)))
+      fun y (hy : y ∈ (B : Set E)) ↦ hs _ hy.2,
+    Distribution.smulLeftCLMOfContDiffOn_eq_smulLeftCLM contDiff_const,
+    Distribution.smulLeftCLM_const, one_smul]
+
+end TauCeti.BundleDistribution.ScalarWaveFrontSpace
