@@ -66,8 +66,9 @@ theorem primeGain_eq_zero_of_le {p : Nat.Primes} (hp : D.x₁ ≤ p.val) : D.pri
 /-- Split primes and primes at or above the second cutoff give no gain. -/
 theorem primeGain_eq_zero_of_notMem_smallNonsplitPrimes {p : Nat.Primes}
     (hp : p ∉ smallNonsplitPrimes P.d D.x₁) : D.primeGain p = 0 := by
-  rw [mem_smallNonsplitPrimes, not_and_or, not_lt, not_ne_iff] at hp
-  exact hp.elim (D.primeGain_eq_zero_of_le) (D.primeGain_eq_zero_of_legendreSym_eq_one)
+  rw [D.primeGain_def]
+  exact chainPrimeGain_eq_zero_of_notMem_smallNonsplitPrimes P.d hp D.x₁_pos
+    (Nat.cast_nonneg _) (fun τ ↦ (D.cast_weight_mem_Icc τ).1) (fun τ ↦ (D.cast_weight_mem_Icc τ).2)
 
 /-- The rational scalar removing the rounded net gain, allowing loss at the level prime
 as well as below the second cutoff. -/

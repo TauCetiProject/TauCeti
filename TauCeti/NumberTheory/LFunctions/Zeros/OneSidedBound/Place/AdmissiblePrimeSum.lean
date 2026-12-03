@@ -47,7 +47,8 @@ theorem totalRemainder_eq_sum_sub_mainPrimeSum (D : AdmissibleData P v x) :
 
 /-- Adding back the weighted gains leaves just the expected long-row cost and the
 archimedean jet costs of the direction rows. -/
-theorem mainAmount_sub_add_two_mul_sum_primeGain (D : AdmissibleData P v x) :
+theorem mul_directionAmount_sub_mul_totalRemainder_add_two_mul_sum_primeGain
+    (D : AdmissibleData P v x) :
     let s := 22 * D.e
     let a := x * D.b
     let m := (2 : ℕ) ^ D.e
@@ -67,8 +68,9 @@ theorem mainAmount_sub_add_two_mul_sum_primeGain (D : AdmissibleData P v x) :
       ∑ p ∈ (Nat.primesLE a).filter (fun p : ℕ ↦ (p : ℝ) < D.x₁ ∧ legendreSym P.d p ≠ 1),
         gain p * log p := by
     simp only [D.primeGain_def]
-    exact sum_smallNonsplitPrimes_eq_sum_filter_primesLE P.d (hcut.trans (Nat.le_succ a))
-      (fun p ↦ gain p * log p)
+    simpa only [Nat.cast_lt] using
+      sum_smallNonsplitPrimes_eq_sum_filter_primesLE P.d (hcut.trans (Nat.le_succ a))
+        (fun p ↦ gain p * log p)
   rw [D.totalRemainder_eq_sum_sub_mainPrimeSum, directionAmount_def, hsum]
   simpa only [Parameters.placePrimeSum_def, gain] using
     mul_sum_sub_sub_add_two_mul_sum_chainPrimeGain_eq P.d
