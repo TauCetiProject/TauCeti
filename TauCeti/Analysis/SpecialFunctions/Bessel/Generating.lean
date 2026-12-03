@@ -16,7 +16,8 @@ coefficients of `e^{z(t − t⁻¹)/2}`:
 
 `∑_{m ∈ ℤ} tᵐ J_m(z) = e^{z(t − t⁻¹)/2}`  (DLMF 10.12.1),
 
-and the series converges absolutely. At `t = e^{iθ}` and `t = i e^{iθ}` this gives the
+and the series converges absolutely by `summable_norm_iff` over `ℂ`.
+At `t = e^{iθ}` and `t = i e^{iθ}` this gives the
 Jacobi–Anger expansions `e^{iz sin θ} = ∑ₘ e^{imθ} J_m(z)` and
 `e^{iz cos θ} = ∑ₘ iᵐ e^{imθ} J_m(z)`, and, by `J_{−m} = (−1)ᵐ J_m`, the cosine and sine series
 
@@ -43,9 +44,9 @@ for all complex `z` and `θ`. At `θ = 0` the first gives `1 = J₀(z) + 2 ∑_{
 The generating function is the Cauchy product of the exponential series of `zt/2` and `−z/(2t)`,
 regrouped by the difference of the two indices (`Int.subNatNatFiberEquiv`); each diagonal is `tⁿ`
 times the power series of `J_n(z)` (`Complex.hasSum_besselJ_natCast`), and the negative orders come
-from the same diagonal sum at `−t⁻¹` with `J_{−n} = (−1)ⁿ J_n` (`Complex.besselJ_neg_int`). The
-cosine and sine series fold a bilateral series with even or odd coefficients by one argument for
-both parities.
+from the same diagonal sum at `(−z, t⁻¹)` with `J_{−n}(z) = J_n(−z)`
+(`Complex.besselJ_neg_comm`). The cosine and sine series fold a bilateral series with even or odd
+coefficients by one argument for both parities.
 
 The generating function and the cosine and sine series are adapted from
 `hasSum_besselJ_generating_function` in `DLMF/Bessel/Generating.lean`,
