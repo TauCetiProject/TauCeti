@@ -468,7 +468,7 @@ is one for `τ`, then `F + G` is a Hamiltonian of `φ_t` for `σ + τ`. -/
 theorem HasHamiltonian.add {τ : SmoothForm J M ℝ 2} (hF : Φ.HasHamiltonian σ F)
     (hG : Φ.HasHamiltonian τ G) : Φ.HasHamiltonian (σ + τ) (fun p ↦ F p + G p) := by
   refine ⟨hF.1.add hG.1, fun p v ↦ ?_⟩
-  rw [SmoothForm.add_toRoughForm, mpullback_add, Pi.add_apply,
+  rw [SmoothForm.add_toRoughForm, map_add, Pi.add_apply,
     _root_.add_apply, hF.2 p v, hG.2 p v]
   exact (DFunLike.congr_fun (mvfderiv_fun_add (g := F) (g' := G) (x := p)
     (hF.1.mdifferentiableAt (by simp)) (hG.1.mdifferentiableAt (by simp))) _).symm
