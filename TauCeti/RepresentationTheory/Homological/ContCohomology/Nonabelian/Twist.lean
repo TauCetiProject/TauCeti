@@ -58,6 +58,8 @@ an isomorphism of topological groups, which is not `G`-equivariant.
 * `TauCeti.NonabelianH1.Twist.mem_fixedPoints_iff`: the invariants of `₍c₎A` are the elements
   `x` with `c g * g • x = x * c g` for all `g`.
 * `TauCeti.NonabelianH1.Cocycle.ofTwistEquiv_twist`: twisting intertwines the gauge actions.
+* `TauCeti.NonabelianH1.Cocycle.res_twist`: forming a cocycle in twisted coefficients via
+  `Cocycle.ofTwistEquiv.symm` commutes with source restriction via `Cocycle.map` and `Twist.map`.
 * `TauCeti.NonabelianH1.ofTwistEquiv_one`: the base point of `H¹(G, ₍c₎A)` goes to `[c]`.
 * `TauCeti.NonabelianH1.map_ofTwistEquiv`: twisting commutes with the maps induced by compatible
   pairs.
@@ -357,6 +359,20 @@ theorem map_ofTwistEquiv (ψ : G' →ₜ* G) (φ : A →ₜ* A')
   simp
 
 end Map
+
+variable {H : Type*} [Group H] [TopologicalSpace H] [MulDistribMulAction H A] in
+/-- If the `H`-action on `A` is the pullback along `ψ`, restricting the twist of `f` by `c`
+gives the twist of the restricted `f` by the restricted `c`, using `Twist.map` to compare
+the twisted coefficient groups. -/
+theorem res_twist (ψ : H →ₜ* G)
+    (h : ∀ (g : H) (a : A), (ContinuousMonoidHom.id A) (ψ g • a) = g • (ContinuousMonoidHom.id A) a)
+    (f : Cocycle G A) :
+    (c.ofTwistEquiv.symm f).map ψ (Twist.map c ψ (ContinuousMonoidHom.id A) h)
+        (Twist.map_smul ψ (ContinuousMonoidHom.id A) h) =
+      (c.map ψ (ContinuousMonoidHom.id A) h).ofTwistEquiv.symm
+        (f.map ψ (ContinuousMonoidHom.id A) h) := by
+  apply (c.map ψ (ContinuousMonoidHom.id A) h).ofTwistEquiv.injective
+  rw [← map_ofTwistEquiv, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
 end Cocycle
 
