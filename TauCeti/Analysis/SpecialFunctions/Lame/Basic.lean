@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import TauCeti.Analysis.ODE.Hill
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
-# Lamé's equation and its trigonometric and Dassios forms
+# Lamé's equation: Hill normalization, trigonometric and Dassios forms
 
 For a real modulus `k` with `k ^ 2 < 1` and real `ν`, **Lamé's equation** in Jacobi form
 (DLMF 29.2.1) is
@@ -20,13 +21,16 @@ For a real modulus `k` with `k ^ 2 < 1` and real `ν`, **Lamé's equation** in J
 
 that is, Hill's equation `w'' + (h + Q) w = 0` with the coefficient
 `Q(z) = −ν(ν + 1) k² sn²(z, k)`, here `lamePotential ν k z`. Changes of the independent variable
-turn it into other forms of the same equation; this file proves two of them.
+turn it into other forms of the same equation.
 
 ## Main results
 
 * `lamePotential_zero_modulus`, `lamePotential_zero_right`, `lamePotential_zero_left`,
   `lamePotential_neg_one`: the coefficient vanishes at `k = 0`, at `x = 0`, and for `ν = 0` and
   `ν = -1`.
+* `lameHillPotential_continuous` and `lameHillPotential_periodic`: the rescaled potential is
+  continuous and `π`-periodic. `lameHillPotential_solution_iff` gives the solution equivalence under
+  rescaling, with eigenvalue multiplied by `(2K/π)²`.
 * `lame_jacobi_form_eq_trigonometric_form`: for `k ^ 2 < 1` and `w(z) = W(π/2 − am(z, k))`
   (DLMF 29.2.5, so that `cos φ = sn z`), with `W` differentiable near `φ = π/2 − am(z, k)` and
   `W′` differentiable at `φ`, the left side of Lamé's equation at `z` equals the left side
@@ -100,7 +104,35 @@ theorem lamePotential_zero_left (k x : ℝ) : lamePotential 0 k x = 0 := by
 theorem lamePotential_neg_one (k x : ℝ) : lamePotential (-1) k x = 0 := by
   simp [lamePotential_def]
 
-/-- **The trigonometric form of Lamé's equation** (DLMF 29.2.4–29.2.5), pointwise: for a modulus
+/-- The Hill potential obtained from `lamePotential` by scaling the argument by `2K/π`
+and the coefficient by `(2K/π)²`, with `K = legendreK k`. -/
+def lameHillPotential (ν k x : ℝ) : ℝ :=
+  (2 * legendreK k / π) ^ 2 * lamePotential ν k (2 * legendreK k / π * x)
+
+/-- Evaluate the normalized Hill potential at `x` using `lamePotential` at the rescaled point. -/
+@[simp]
+theorem lameHillPotential_apply (ν k x : ℝ) :
+    lameHillPotential ν k x =
+      (2 * legendreK k / π) ^ 2 * lamePotential ν k (2 * legendreK k / π * x) := (rfl)
+
+/-- For `k ^ 2 < 1`, the Hill normalization of Lamé's equation (DLMF 29.2.1) has a continuous,
+`π`-periodic potential. A solution with eigenvalue `h` pulls back along `x ↦ (2K/π) * x`
+/-- The Hill-normalized Lamé potential is continuous for every real `k`. -/
+theorem lameHillPotential_continuous (ν k : ℝ) : Continuous (lameHillPotential ν k) := by
+  have hQ : Continuous (lamePotential ν k) := by
+    rw [lamePotential_def]
+    exact (continuous_const.mul ((Real.continuous_jacobiSn k).pow 2)).neg
+  rw [show lameHillPotential ν k = fun x ↦
+    (2 * legendreK k / π) ^ 2 * lamePotential ν k (2 * legendreK k / π * x) by
+      funext x
+      exact lameHillPotential_apply ν k x]
+  exact continuous_const.mul (hQ.comp (continuous_const.mul continuous_id))
+
+/-- For `k ^ 2 < 1`, the Hill-normalized Lamé potential is `π`-periodic. -/
+theorem lameHillPotential_periodic {k : ℝ} (hk : k ^ 2 < 1) (ν : ℝ) :
+    Function.Periodic (lameHillPotential ν k) π := by
+  have hscale : 2 * legendreK k / π ≠ 0 :=
+    (div_pos (mul_pos two_pos (Real.legendreK_pos hk)) Real.pi_pos).ne
 with `k ^ 2 < 1` and `W` differentiable near `φ = π/2 − am(z, k)` with `W′` differentiable at `φ`,
 the left side `w'' + (h + Q) w` of Lamé's equation for `w(z) = W(π/2 − am(z, k))` at `z` equals
 the left side `(1 − k² cos² φ) W'' + k² cos φ sin φ W' + (h − ν(ν + 1) k² cos² φ) W` of the
