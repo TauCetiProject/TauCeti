@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Group.Action.Basic
 public import Mathlib.Algebra.Group.Action.TypeTags
+public import Mathlib.Algebra.Ring.Periodic
+public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import Mathlib.GroupTheory.GroupAction.IterateAct
 
@@ -29,6 +31,8 @@ the shift by `g⁻¹`.
   under `mulShift g` is invariant under every `mulShift (g ^ k)` (additively, `shift (k • g)`).
 * `SymbolicDynamics.FullShift.iterateMulAct_shift_smul_eq_comp`: under the action of the iterates
   of `shift g`, `n • x = x ∘ (n • g + ·)`.
+* `SymbolicDynamics.FullShift.isPeriodicPt_shift_iff`: on a commutative additive monoid, the
+  periodic points of period `n` of `shift g` are the configurations periodic with period `n • g`.
 * `SymbolicDynamics.FullShift.mulShift_inv_eq`, `SymbolicDynamics.FullShift.shift_neg_eq`: on a
   commutative group, `mulShift g⁻¹ x = (h ↦ x (h / g))` and `shift (-g) x = (h ↦ x (h - g))`.
 * `SymbolicDynamics.FullShift.arrowAction_smul_eq_mulShift`: under `arrowAction`,
@@ -64,6 +68,14 @@ theorem iterateMulAct_shift_smul_eq_comp [AddMonoid G] {g : G}
   obtain ⟨n⟩ := n
   ext k
   simp only [IterateMulAct.mk_smul, shift_iterate, shift_apply, Function.comp_apply]
+
+/-- On a commutative additive monoid, `x` is a periodic point of period `n` of the shift by `g`
+exactly when it is periodic with period `n • g`. For the one-sided shift `shift 1` on `ℕ → A`,
+the periodic points of period `n` are the `n`-periodic sequences. -/
+theorem isPeriodicPt_shift_iff [AddCommMonoid G] {g : G} {n : ℕ} {x : G → A} :
+    Function.IsPeriodicPt (shift g) n x ↔ Function.Periodic x (n • g) := by
+  rw [Function.IsPeriodicPt, Function.IsFixedPt, shift_iterate, funext_iff]
+  simp only [shift_apply, Function.Periodic, add_comm (n • g)]
 
 section Group
 
