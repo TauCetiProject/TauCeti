@@ -62,7 +62,7 @@ theorem liminf_log_flowPressureNetSum_div_eq_expGrowthInf [CompactSpace X]
 
 /-- The lower growth rate of continuous-orbit Bowen net sums at natural horizons is antitone in
 the entourage. -/
-theorem antitone_expGrowthInf_flowPressureNetSum (ϕ : Flow ℝ X) (F : C(X, ℝ)) :
+theorem expGrowthInf_flowPressureNetSum_antitone (ϕ : Flow ℝ X) (F : C(X, ℝ)) :
     Antitone fun U ↦ expGrowthInf fun n : ℕ ↦ flowPressureNetSum ϕ F U n :=
   fun _ _ hUV ↦ expGrowthInf_monotone fun n ↦ flowPressureNetSum_antitone ϕ F n hUV
 
@@ -93,7 +93,7 @@ theorem flowTopologicalPressure_eq_iSup_basis_expGrowthInf_flowPressureNetSum [C
     flowTopologicalPressure ϕ F =
       ⨆ (i : ι) (_ : p i), expGrowthInf (fun n : ℕ ↦ flowPressureNetSum ϕ F (U i) n) := by
   rw [flowTopologicalPressure_eq_iSup_expGrowthInf_flowPressureNetSum]
-  exact h.biInf_mem (β := ERealᵒᵈ) (antitone_expGrowthInf_flowPressureNetSum ϕ F)
+  exact h.biInf_mem (β := ERealᵒᵈ) (expGrowthInf_flowPressureNetSum_antitone ϕ F)
 
 /-- Flow pressure is the supremum of the lower growth rates of continuous-orbit Bowen net sums
 over real time horizons. -/
@@ -118,7 +118,7 @@ theorem tendsto_expGrowthInf_flowPressureNetSum_dist_lt :
       (𝓝 (flowTopologicalPressure ϕ F)) := by
   rw [flowTopologicalPressure_eq_iSup_basis_expGrowthInf_flowPressureNetSum ϕ F
     Metric.uniformity_basis_dist]
-  exact ((antitone_expGrowthInf_flowPressureNetSum ϕ F).comp_monotone
+  exact ((expGrowthInf_flowPressureNetSum_antitone ϕ F).comp_monotone
     Metric.monotone_ofPred_dist_lt).tendsto_nhdsGT_biSup 0
 
 /-- The lower growth rates for disjoint closed continuous-orbit Bowen balls converge to the
@@ -129,7 +129,7 @@ theorem tendsto_expGrowthInf_flowPressureNetSum_dist_le :
       (𝓝 (flowTopologicalPressure ϕ F)) := by
   rw [flowTopologicalPressure_eq_iSup_basis_expGrowthInf_flowPressureNetSum ϕ F
     Metric.uniformity_basis_dist_le]
-  exact ((antitone_expGrowthInf_flowPressureNetSum ϕ F).comp_monotone
+  exact ((expGrowthInf_flowPressureNetSum_antitone ϕ F).comp_monotone
     Metric.monotone_ofPred_dist_le).tendsto_nhdsGT_biSup 0
 
 /-- For open Bowen balls, the lower growth rates at real horizons converge to flow pressure
