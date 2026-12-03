@@ -9,7 +9,6 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import TauCeti.NumberTheory.ArithmeticFunction.Carmichael
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 import TauCeti.RingTheory.Ideal.CountingOver
 
@@ -132,16 +131,21 @@ theorem exists_mem_primesOver_notMem_of_coprime_carmichael_lt_totient {m₁ m₂
 theorem four_lt_ncard_primesOver_of_5040 {p : ℕ} [Fact p.Prime] {ζ : E}
     (hζ : IsPrimitiveRoot ζ 5040) :
     4 < (primesOver (span {(p : ℤ)}) (𝓞 E)).ncard := by
-  have h80 : 4 * ArithmeticFunction.carmichael 80 < Nat.totient 80 :=
-    lt_of_le_of_lt (Nat.mul_le_mul_left 4 <| Nat.le_of_dvd (by decide) <|
-      (ArithmeticFunction.carmichael_dvd_iff_forall_coprime_pow_eq_one (d := 4)).mpr (by decide))
-      (by decide)
-  have h63 : 4 * ArithmeticFunction.carmichael 63 < Nat.totient 63 :=
-    lt_of_le_of_lt (Nat.mul_le_mul_left 4 <| Nat.le_of_dvd (by decide) <|
-      (ArithmeticFunction.carmichael_dvd_iff_forall_coprime_pow_eq_one (d := 6)).mpr (by decide))
-      (by decide)
-  exact (hζ.pow (by decide) (by decide : 5040 = 63 * 80))
+  have hc80 : ArithmeticFunction.carmichael 80 = 4 := by
+    have h80 : (80 : ℕ) = 2 ^ 4 * 5 := by norm_num
+    rw [h80, ArithmeticFunction.carmichael_mul (by norm_num),
+      ArithmeticFunction.carmichael_two_pow_of_ne_two (by norm_num),
+      ArithmeticFunction.carmichael_of_prime (by decide)]
+    decide
+  have hc63 : ArithmeticFunction.carmichael 63 = 6 := by
+    have h63 : (63 : ℕ) = 3 ^ 2 * 7 := by norm_num
+    rw [h63, ArithmeticFunction.carmichael_mul (by norm_num),
+      ArithmeticFunction.carmichael_pow_of_prime_ne_two 2 (by decide) (by norm_num),
+      ArithmeticFunction.carmichael_of_prime (by decide)]
+    decide
+  exact (hζ.pow (by norm_num) (by norm_num : 5040 = 63 * 80))
     |>.lt_ncard_primesOver_of_coprime_carmichael_lt_totient
-      (hζ.pow (by decide) (by decide : 5040 = 80 * 63)) (by decide) h80 h63
+      (hζ.pow (by norm_num) (by norm_num : 5040 = 80 * 63)) (by norm_num)
+      (by rw [hc80]; decide) (by rw [hc63]; decide)
 
 end IsPrimitiveRoot
