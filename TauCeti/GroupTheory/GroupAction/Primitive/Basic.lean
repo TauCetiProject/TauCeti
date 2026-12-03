@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.GroupTheory.GroupAction.Centralizer
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.GroupAction.FixedPoints
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.GroupTheory.GroupAction.Regular.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive
@@ -29,9 +30,11 @@ smaller subgroup, so primitivity passes from a subgroup to every larger one.  Th
 primitivity of a transitive permutation group is inherited by the groups containing it.  (The
 corresponding statement for transitivity is Mathlib's `MulAction.IsPretransitive.of_compHom`.)
 
-The third is the transitivity of nontrivial normal subgroups.  In a faithful quasi-primitive
-action a nontrivial subgroup moves some point, so Mathlib's quasi-primitivity makes every
-nontrivial normal subgroup transitive.  This is the first step of the simplicity criteria in
+The third is the transitivity of nontrivial normal subgroups.  A nontrivial subgroup that acts
+faithfully moves some point, so in a quasi-primitive action Mathlib's quasi-primitivity makes
+every nontrivial normal subgroup that acts faithfully transitive; in a faithful quasi-primitive
+action these are all the nontrivial normal subgroups.  This is the first step of the simplicity
+criteria in
 `TauCeti.GroupTheory.GroupAction.Simple.Basic` and
 `TauCeti.GroupTheory.GroupAction.Simple.Stabilizer`.
 
@@ -75,8 +78,8 @@ plus one divides the degree.
   points.
 * `MulAction.IsBlock.of_le`, `MulAction.IsPreprimitive.of_le`: blocks pass to smaller subgroups
   and primitivity to larger ones.
-* `MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot`: in a faithful
-  quasi-primitive action, every nontrivial normal subgroup acts transitively.
+* `MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot`: in a quasi-primitive
+  action, every nontrivial normal subgroup that acts faithfully acts transitively.
 * `Subgroup.isCancelSMul_centralizer_of_normal_of_ne_bot`,
   `Subgroup.isCancelSMul_of_normal_of_centralizer_ne_bot`,
   `Subgroup.eq_centralizer_of_normal_of_le_centralizer`: in a faithful quasi-primitive action, the
@@ -255,13 +258,18 @@ end Enlarge
 
 section Normal
 
-variable {G X : Type*} [Group G] [MulAction G X] [FaithfulSMul G X] [IsQuasiPreprimitive G X]
+variable {G X : Type*} [Group G] [MulAction G X] [IsQuasiPreprimitive G X]
 
-/-- In a faithful quasi-primitive action, every nontrivial normal subgroup acts transitively: it
-moves some point, so quasi-primitivity makes it transitive. -/
+/-- In a quasi-primitive action, a nontrivial normal subgroup that acts faithfully acts
+transitively: it moves some point, so quasi-primitivity makes it transitive. When the whole group
+acts faithfully, so does every subgroup. -/
 theorem _root_.MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot
-    (N : Subgroup G) [N.Normal] (hN : N ≠ ⊥) : IsPretransitive N X :=
-  IsQuasiPreprimitive.isPretransitive_of_normal (fixedPoints_ne_univ_of_ne_bot hN)
+    (N : Subgroup G) [N.Normal] [FaithfulSMul N X] (hN : N ≠ ⊥) : IsPretransitive N X := by
+  have := (Subgroup.nontrivial_iff_ne_bot N).mpr hN
+  -- The subgroup `⊤` of `N` is not trivial and `N` acts faithfully, so `N` moves a point.
+  have hfix : fixedPoints N X ≠ Set.univ := (fixedPoints_top N X).symm.trans_ne
+    (fixedPoints_ne_univ_of_ne_bot (G := N) (α := X) (N := ⊤) top_ne_bot)
+  exact IsQuasiPreprimitive.isPretransitive_of_normal hfix
 
 end Normal
 
@@ -300,11 +308,11 @@ theorem _root_.Subgroup.eq_centralizer_of_normal_of_le_centralizer
   have := IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot (X := X) L hL
   eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul (X := X) h
 
-/-- In a group acting faithfully and quasi-primitively, a commutative normal subgroup acts
-freely. -/
+/-- In a group acting quasi-primitively, a commutative normal subgroup that acts faithfully acts
+freely. When the whole group acts faithfully, so does every subgroup. -/
 theorem _root_.Subgroup.isCancelSMul_of_normal_of_isMulCommutative
-    [FaithfulSMul G X] [IsQuasiPreprimitive G X]
-    (N : Subgroup G) [N.Normal] [IsMulCommutative N] : IsCancelSMul N X := by
+    [IsQuasiPreprimitive G X]
+    (N : Subgroup G) [N.Normal] [FaithfulSMul N X] [IsMulCommutative N] : IsCancelSMul N X := by
   obtain rfl | hN := eq_or_ne N ⊥
   · exact isCancelSMul_of_subsingleton
   · have := IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot (X := X) N hN

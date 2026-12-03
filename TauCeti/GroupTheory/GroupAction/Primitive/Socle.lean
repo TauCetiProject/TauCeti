@@ -7,8 +7,11 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.NormalSubgroup.Socle
+import Mathlib.GroupTheory.Complement
+import TauCeti.Algebra.Group.Action.Faithful
 import TauCeti.GroupTheory.GroupAction.Centralizer
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
+import TauCeti.GroupTheory.GroupAction.Regular.Basic
 import TauCeti.GroupTheory.Perm.Centralizer.Transitive
 
 /-!
@@ -38,6 +41,10 @@ of two minimal normal subgroups. The first case does not occur for a finite nont
   image of `L`, and a base point `a` gives an isomorphism from `K` onto `L` sending `k` to the
   element `l` with `l • a = k⁻¹ • a`.
 
+A minimal normal subgroup `N` of a group, if `N` itself acts faithfully and quasi-primitively on
+`Ω`, is a simple group or has `(Nat.card Ω) ^ 2` elements: a finite `N` is the join of its minimal
+normal subgroups, so if it is not simple it has two of them, which are regular and meet trivially.
+
 No finiteness is assumed.
 
 ## Main definitions
@@ -66,11 +73,14 @@ No finiteness is assumed.
 * `Subgroup.IsMinimalNormal.mulEquivOfNe_apply_smul`, `Subgroup.IsMinimalNormal.mulEquivOfNe_symm`:
   the isomorphism sends `k` to the element moving `a` to `k⁻¹ • a`, and its inverse is the
   isomorphism in the other direction.
+* `Subgroup.IsMinimalNormal.isSimpleGroup_or_natCard_eq_sq`: a minimal normal subgroup of a group
+  that acts faithfully and quasi-primitively on `Ω` is a simple group or has `(Nat.card Ω) ^ 2`
+  elements.
 
 ## References
 
 * J. D. Dixon and B. Mortimer, *Permutation Groups*, Graduate Texts in Mathematics 163, Springer,
-  1996, Theorem 4.3B and Corollary 4.3B, pp. 114-115.
+  1996, Theorem 4.3B and Corollary 4.3B, pp. 114-115, and the proof of Theorem 7.2E.
 * P. J. Cameron, *Permutation Groups*, London Mathematical Society Student Texts 45, Cambridge
   University Press, 1999, Theorem 4.4.
 -/
@@ -100,9 +110,9 @@ subgroup is a minimal normal subgroup. -/
 theorem isMinimalNormal_of_normal_of_isMulCommutative [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
     (N : Subgroup G) [N.Normal] [IsMulCommutative N] (hN : N ≠ ⊥) : N.IsMinimalNormal := by
   have := isCancelSMul_of_normal_of_isMulCommutative (X := Ω) N
-  -- A group acting faithfully on the empty type is trivial, so `Ω` has a point.
-  have : Nonempty Ω := not_isEmpty_iff.mp fun hΩ ↦
-    hN ((eq_bot_iff_forall N).mpr fun _ _ ↦ eq_of_smul_eq_smul (α := Ω) hΩ.elim)
+  -- The nontrivial subgroup `N` acts faithfully on `Ω`, so `Ω` has a point.
+  have := (nontrivial_iff_ne_bot N).mpr hN
+  have := FaithfulSMul.nonempty N Ω
   exact isMinimalNormal_of_normal_of_isCancelSMul Ω N hN
 
 variable (Ω) in
@@ -221,6 +231,50 @@ theorem mulEquivOfNe_symm [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
   refine MulEquiv.ext fun l ↦ IsCancelSMul.right_cancel _ _ a ?_
   rw [mulEquivOfNe_apply_smul, mulEquivOfNe,
     TauCeti.MulAction.regularMulEquivOfSMulCommClass_symm_apply_smul]
+
+/-! ### A minimal normal subgroup acting quasi-primitively -/
+
+omit [MulAction G Ω] in
+/-- Let `N` be a minimal normal subgroup of a group `G`, acting faithfully and quasi-primitively on
+`Ω`. Then `N` is a simple group or has `(Nat.card Ω) ^ 2` elements. Indeed, if a finite `N` is not
+simple, it is the join of two minimal normal subgroups of `N`, which are regular and meet
+trivially.
+
+Only an action of `N` is assumed. No finiteness is assumed: if `N` is infinite then so is `Ω`, and
+both cardinalities are `0`. -/
+theorem isSimpleGroup_or_natCard_eq_sq {N : Subgroup G} [MulAction N Ω] [FaithfulSMul N Ω]
+    [IsQuasiPreprimitive N Ω] (hN : N.IsMinimalNormal) :
+    IsSimpleGroup N ∨ Nat.card N = Nat.card Ω ^ 2 := by
+  have : Nontrivial N := (nontrivial_iff_ne_bot N).mpr hN.ne_bot
+  obtain ⟨a⟩ := FaithfulSMul.nonempty N Ω
+  rcases finite_or_infinite N with _ | _
+  swap
+  · -- A group acting faithfully on a finite type is finite.
+    have : Infinite Ω := not_finite_iff_infinite.mp fun _ ↦
+      have := Finite.of_injective _ (toPerm_injective (α := N) (β := Ω))
+      not_finite N
+    exact Or.inr (by
+      rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite, zero_pow two_ne_zero])
+  -- Let `A` be a minimal normal subgroup of `N`. The socle of `N` is `N`, so if `A` is the only
+  -- minimal normal subgroup of `N`, then `A = N` and `N` is simple.
+  obtain ⟨A, hA, -⟩ := exists_isMinimalNormal_le (M := (⊤ : Subgroup N)) top_ne_bot
+  refine or_iff_not_imp_left.mpr fun hsimple ↦ ?_
+  obtain ⟨B, hB, hBA⟩ : ∃ B : Subgroup N, B.IsMinimalNormal ∧ B ≠ A := by
+    by_contra! h
+    obtain rfl : A = ⊤ := (hA.socle_eq_of_forall_eq h).symm.trans hN.socle_eq_top
+    exact hsimple (isMinimalNormal_top_iff.mp hA)
+  -- Otherwise `N` has a second one, `B`. Then `A` and `B` are regular, and `N` is their join.
+  have := hA.normal
+  have := hB.normal
+  have := hA.isPretransitive (Ω := Ω)
+  have := hB.isPretransitive (Ω := Ω)
+  have := hA.isCancelSMul_of_ne (Ω := Ω) hB hBA.symm
+  have := hB.isCancelSMul_of_ne (Ω := Ω) hA hBA
+  have hsup : A ⊔ B = ⊤ := (hA.socle_eq_sup_of_ne Ω hB hBA.symm).symm.trans hN.socle_eq_top
+  have hAB : A.IsComplement' B :=
+    isComplement'_of_disjoint_and_mul_eq_univ (hA.disjoint_of_ne hB hBA.symm)
+      (by rw [← mul_normal, hsup, coe_top])
+  rw [← hAB.card_mul_card, natCard_eq_of_regular A a, natCard_eq_of_regular B a, sq]
 
 end IsMinimalNormal
 
