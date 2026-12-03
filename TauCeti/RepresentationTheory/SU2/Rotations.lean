@@ -20,7 +20,7 @@ The matrices `rotationZ` and `rotationY` use the counterclockwise convention of 
 to express membership in `SO(3)`. The construction starts from
 `TauCeti.SU2.rotationTorusHom` and uses `finRotate` to relate the two axes.
 We record the zero-angle, angle-addition and transpose laws for both rotations,
-the `2π` period of `rotationZ`, and the action of quarter turns on the standard basis vectors.
+and the action of quarter turns on the standard basis vectors.
 -/
 
 public section
@@ -89,12 +89,6 @@ theorem rotationZ_transpose (θ : ℝ) : (rotationZ θ)ᵀ = rotationZ (-θ) := 
 theorem rotationY_transpose (θ : ℝ) : (rotationY θ)ᵀ = rotationY (-θ) := by
   rw [← rotationZ_submatrix_finRotate, transpose_submatrix, rotationZ_transpose,
     rotationZ_submatrix_finRotate]
-
-/-- Adding a full turn to the angle leaves `rotationZ θ` unchanged. -/
-@[simp]
-theorem rotationZ_add_two_pi (θ : ℝ) : rotationZ (θ + 2 * Real.pi) = rotationZ θ := by
-  ext i j
-  simp only [rotationZ_apply, Real.cos_add_two_pi, Real.sin_add_two_pi]
 
 /-- The rotation `rotationZ θ` is special orthogonal. -/
 @[simp]
