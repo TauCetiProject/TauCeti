@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Normalize
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Normalize.Basic
 import TauCeti.Analysis.Matrix.Sqrt
 
 /-!
@@ -94,19 +94,18 @@ theorem isPropagationSpeed_diagTimeSystem_iff (c : ℝ) :
     refine ⟨zero_le_one.trans hc, fun _ _ direction hdir ξ ↦ ?_⟩
     have hd : |direction 0| ≤ 1 := by
       simpa using (PiLp.norm_apply_le direction 0).trans hdir
-    simp only [dotProduct, mulVec, Fin.isValue, Matrix.smul_apply, smul_eq_mul, Fin.sum_univ_two,
-      one_apply_eq, mul_one, ne_eq, zero_ne_one, not_false_eq_true, one_apply_ne, mul_zero,
-      zero_mul, add_zero, one_ne_zero, zero_add, diagonal_apply, ite_mul, Finset.sum_ite_eq,
-      Finset.mem_univ, ↓reduceIte, cons_val_zero, one_mul, cons_val_one, cons_val_fin_one]
+    have hA : ξ ⬝ᵥ ((direction 0 • (1 : Matrix (Fin 2) (Fin 2) ℝ)) *ᵥ ξ) =
+        direction 0 * (ξ 0 * ξ 0 + ξ 1 * ξ 1) := by
+      simp [dotProduct, mulVec, Fin.sum_univ_two]
+      ring
+    have hA0 : ξ ⬝ᵥ (diagonal ![1, 4] *ᵥ ξ) = ξ 0 * ξ 0 + 4 * (ξ 1 * ξ 1) := by
+      simp [dotProduct, mulVec, Fin.sum_univ_two, diagonal_apply]
+      ring
     have hs : 0 ≤ ξ 0 * ξ 0 + ξ 1 * ξ 1 := add_nonneg (mul_self_nonneg _) (mul_self_nonneg _)
-    have hq : 0 ≤ ξ 0 * ξ 0 + ξ 1 * (4 * ξ 1) := by nlinarith [mul_self_nonneg (ξ 1)]
-    calc |ξ 0 * (direction 0 * ξ 0) + ξ 1 * (direction 0 * ξ 1)|
-        = |direction 0| * (ξ 0 * ξ 0 + ξ 1 * ξ 1) := by
-          rw [← abs_of_nonneg hs, ← abs_mul]
-          ring_nf
-      _ ≤ 1 * (ξ 0 * ξ 0 + ξ 1 * (4 * ξ 1)) := by
-          nlinarith [mul_le_mul_of_nonneg_right hd hs, mul_self_nonneg (ξ 1)]
-      _ ≤ c * (ξ 0 * ξ 0 + ξ 1 * (4 * ξ 1)) := mul_le_mul_of_nonneg_right hc hq
+    have hq : 0 ≤ ξ 0 * ξ 0 + 4 * (ξ 1 * ξ 1) := by nlinarith [mul_self_nonneg (ξ 1)]
+    rw [hA, hA0, abs_mul, abs_of_nonneg hs]
+    nlinarith [mul_le_mul_of_nonneg_right hd hs, mul_self_nonneg (ξ 1),
+      mul_le_mul_of_nonneg_right hc hq]
 
 /-- The least speed of the normalization of the system with time coefficient `diag(1, 4)` is also
 `1`. -/
