@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
 public import TauCeti.CategoryTheory.Projective.Cover
 
-import TauCeti.CategoryTheory.Preadditive.ModCat.Projective
+import TauCeti.CategoryTheory.Preadditive.ModCat.Projective.Basic
 
 /-!
 # Projective covers of flat modules
