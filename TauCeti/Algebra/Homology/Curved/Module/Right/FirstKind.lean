@@ -42,7 +42,7 @@ equivalence between the two is constructed here.
 
 ## Main results
 
-* `TauCeti.CurvedDGRightModuleCat.acyclic_of_iff_subsingleton_cohomology`: a module is acyclic
+* `TauCeti.CurvedDGRightModuleCat.acyclic_iff_subsingleton_cohomology`: a module is acyclic
   exactly when its cohomology as a DG module vanishes.
 * `TauCeti.CurvedDGRightModuleCat.acyclic_of_isZero`: contractible modules are acyclic.
 * The instances `IsTriangulated` and `IsStableUnderRetracts` for
@@ -57,6 +57,8 @@ equivalence between the two is constructed here.
   acyclic.
 * `TauCeti.CurvedDGRightModuleCat.DerivedCategory.isZero_Q_obj_iff`: a module becomes zero in
   `D(A)` exactly when it is acyclic.
+* `TauCeti.CurvedDGRightModuleCat.AbsoluteDerivedCategory.isZero_toDerived_obj_Q_obj_iff`: the
+  comparison from `D_abs(A)` kills exactly the acyclic modules.
 
 ## References
 
@@ -94,31 +96,25 @@ def acyclic : ObjectProperty (DGHomotopyCategory R (CurvedDGRightModuleCat.{u, u
 
 /-- A module is acyclic exactly when its differential is exact. -/
 @[simp]
-theorem acyclic_of_iff_exact (M : CurvedDGRightModuleCat.{u, u, u} h) :
+theorem acyclic_iff_exact (M : CurvedDGRightModuleCat.{u, u, u} h) :
     acyclic R h (DGHomotopyCategory.of R M) ↔
       Function.Exact M.differential M.differential :=
   Iff.rfl
 
 /-- A module is acyclic exactly when every cycle is a boundary. -/
-theorem acyclic_of_iff_forall_exists (M : CurvedDGRightModuleCat.{u, u, u} h) :
+theorem acyclic_iff_forall_exists (M : CurvedDGRightModuleCat.{u, u, u} h) :
     acyclic R h (DGHomotopyCategory.of R M) ↔
       ∀ x : M, M.differential x = 0 → ∃ y, M.differential y = x := by
-  rw [acyclic_of_iff_exact]
+  rw [acyclic_iff_exact]
   refine ⟨fun hM x hx ↦ (hM x).1 hx, fun hM x ↦ ⟨hM x, ?_⟩⟩
   rintro ⟨y, rfl⟩
   exact M.toDG.isDGRightModule.sq_zero y
 
 /-- A module is acyclic exactly when its cohomology, as a DG right module, vanishes. -/
-theorem acyclic_of_iff_subsingleton_cohomology (M : CurvedDGRightModuleCat.{u, u, u} h) :
+theorem acyclic_iff_subsingleton_cohomology (M : CurvedDGRightModuleCat.{u, u, u} h) :
     acyclic R h (DGHomotopyCategory.of R M) ↔
-      Subsingleton M.toDG.isDGRightModule.Cohomology := by
-  rw [acyclic_of_iff_forall_exists, Submodule.Quotient.subsingleton_iff,
-    Submodule.eq_top_iff']
-  refine ⟨fun hM z ↦ ?_, fun hM x hx ↦ ?_⟩
-  · rw [IsDGRightModule.mem_boundaries]
-    exact hM z ((M.toDG.isDGRightModule.mem_cycles).mp z.property)
-  · exact (IsDGRightModule.mem_boundaries _).mp
-      (hM ⟨x, (M.toDG.isDGRightModule.mem_cycles).mpr hx⟩)
+      Subsingleton M.toDG.isDGRightModule.Cohomology :=
+  (subsingleton_cohomology_iff_exact M).symm
 
 /-- A contractible module is acyclic: a contraction `k` writes every cycle `x` as the boundary
 `d (k x)`. -/
@@ -126,7 +122,7 @@ theorem acyclic_of_isZero {X : DGHomotopyCategory R (CurvedDGRightModuleCat.{u, 
     (hX : IsZero X) : acyclic R h X := by
   obtain ⟨M, rfl⟩ := DGHomotopyCategory.of_surjective R X
   obtain ⟨k, hk⟩ := (isZero_homotopy_iff_exists_contraction M).mp hX
-  refine (acyclic_of_iff_forall_exists M).mpr fun x hx ↦ ⟨k.val x, ?_⟩
+  refine (acyclic_iff_forall_exists M).mpr fun x hx ↦ ⟨k.val x, ?_⟩
   simpa only [hx, map_zero, add_zero] using hk x
 
 /-- Acyclicity passes to homotopy retracts: if `r ∘ i` is homotopic to the identity of `N` and
@@ -142,9 +138,9 @@ instance : (acyclic R h).IsStableUnderRetracts where
       rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_id, hi, hr]
       exact e.retract
     obtain ⟨k, hk⟩ := (quotient_map_eq_iff_exists_homotopy _ _).mp hri
-    refine (acyclic_of_iff_forall_exists N).mpr fun y hy ↦ ?_
+    refine (acyclic_iff_forall_exists N).mpr fun y hy ↦ ?_
     -- The image `i y` is a cycle of `M`, hence a boundary `d x`.
-    obtain ⟨x, hx⟩ := (acyclic_of_iff_forall_exists M).mp hX (closedHom i y) (by
+    obtain ⟨x, hx⟩ := (acyclic_iff_forall_exists M).mp hX (closedHom i y) (by
       rw [differential_closedHom, hy, map_zero])
     -- Then `y = r (i y) - d (k y) = d (r x - k y)`.
     refine ⟨closedHom r x - k.val y, ?_⟩
@@ -158,10 +154,10 @@ instance : (acyclic R h).IsStableUnderRetracts where
 instance : (acyclic R h).IsStableUnderShift ℤ where
   isStableUnderShiftBy n := ⟨fun X hX ↦ by
     obtain ⟨M, rfl⟩ := DGHomotopyCategory.of_surjective R X
-    rw [ObjectProperty.prop_shift_iff, shift_of, acyclic_of_iff_forall_exists]
+    rw [ObjectProperty.prop_shift_iff, shift_of, acyclic_iff_forall_exists]
     intro x hx
     rw [shift_differential_apply, smul_eq_zero_iff_eq] at hx
-    obtain ⟨y, hy⟩ := (acyclic_of_iff_forall_exists M).mp hX x hx
+    obtain ⟨y, hy⟩ := (acyclic_iff_forall_exists M).mp hX x hx
     refine ⟨n.negOnePow • y, ?_⟩
     rw [shift_differential_apply, map_zsmul_unit, smul_smul, Int.units_mul_self, one_smul, hy]⟩
 
@@ -172,14 +168,14 @@ private theorem acyclic_target_of_acyclic_cone {M N : CurvedDGRightModuleCat.{u,
     (hM : acyclic R h (DGHomotopyCategory.of R M))
     (hf : acyclic R h (DGHomotopyCategory.of R (cone f))) :
     acyclic R h (DGHomotopyCategory.of R N) := by
-  refine (acyclic_of_iff_forall_exists N).mpr fun y hy ↦ ?_
+  refine (acyclic_iff_forall_exists N).mpr fun y hy ↦ ?_
   -- The element `(0, y)` is a cycle of the cone, so `y = f a + d b` with `d a = 0`.
-  obtain ⟨⟨a, b⟩, hab⟩ := (acyclic_of_iff_forall_exists (cone f)).mp hf ((0 : M), y) (by
+  obtain ⟨⟨a, b⟩, hab⟩ := (acyclic_iff_forall_exists (cone f)).mp hf ((0 : M), y) (by
     rw [cone_differential_apply]
     exact Prod.ext (neg_eq_zero.mpr (map_zero _)) (by simp [hy]))
   rw [cone_differential_apply, Prod.mk.injEq, neg_eq_zero] at hab
   -- Then `a = d a'`, and `y = d (f a' + b)`.
-  obtain ⟨a', ha'⟩ := (acyclic_of_iff_forall_exists M).mp hM a hab.1
+  obtain ⟨a', ha'⟩ := (acyclic_iff_forall_exists M).mp hM a hab.1
   refine ⟨closedHom f a' + b, ?_⟩
   rw [map_add, differential_closedHom, ha', hab.2]
 
@@ -205,7 +201,7 @@ theorem acyclic_trW_dgClosedToHomotopy_map_iff {M N : CurvedDGRightModuleCat.{u,
     (acyclic R h).trW ((dgClosedToHomotopy R).map f) ↔
       ∀ x y, M.differential x = 0 → closedHom f x = N.differential y →
         ∃ u v, M.differential u = x ∧ closedHom f u + N.differential v = y := by
-  rw [trW_dgClosedToHomotopy_map_iff, acyclic_of_iff_forall_exists]
+  rw [trW_dgClosedToHomotopy_map_iff, acyclic_iff_forall_exists]
   constructor
   · intro H x y hx hxy
     obtain ⟨⟨u, v⟩, huv⟩ := H (x, -y) (by
@@ -276,11 +272,8 @@ instance : (toDerived R h).IsTriangulated :=
 /-- Localizing absolutely and then comparing with the derived category agrees naturally with
 localizing directly at the acyclic modules. -/
 noncomputable def toDerivedFactors : Q R h ⋙ toDerived R h ≅ DerivedCategory.Q R h :=
-  Localization.fac _
-    ((ObjectProperty.trWLocalizerMorphismOfLE (absolutelyAcyclic_le_acyclic (h := h))).inverts
-      (DerivedCategory.Q R h)) (Q R h) ≪≫
-    Functor.isoWhiskerRight (eqToIso (ObjectProperty.trWLocalizerMorphismOfLE_functor _)) _ ≪≫
-    Functor.leftUnitor _
+  ObjectProperty.trWLocalizerMorphismOfLEFac absolutelyAcyclic_le_acyclic (Q R h)
+    (DerivedCategory.Q R h)
 
 /-- The comparison functor to the derived category is an equivalence if and only if every
 acyclic module is absolutely acyclic. -/
@@ -288,6 +281,17 @@ theorem isEquivalence_toDerived_iff :
     (toDerived R h).IsEquivalence ↔ absolutelyAcyclic R h = acyclic R h :=
   _root_.TauCeti.isEquivalence_localizedFunctor_trWLocalizerMorphismOfLE_iff
     absolutelyAcyclic_le_acyclic (Q R h) (DerivedCategory.Q R h)
+
+variable {R h}
+
+/-- On objects represented in the curved homotopy category, the kernel of the comparison to the
+derived category consists exactly of the acyclic objects. -/
+@[simp] theorem isZero_toDerived_obj_Q_obj_iff
+    (X : DGHomotopyCategory R (CurvedDGRightModuleCat.{u, u, u} h)) :
+    IsZero ((toDerived R h).obj ((Q R h).obj X)) ↔ acyclic R h X := by
+  have e := (toDerivedFactors R h).app X
+  exact ⟨fun hX ↦ (DerivedCategory.isZero_Q_obj_iff X).1 (hX.of_iso e.symm),
+    fun hX ↦ ((DerivedCategory.isZero_Q_obj_iff X).2 hX).of_iso e⟩
 
 end AbsoluteDerivedCategory
 

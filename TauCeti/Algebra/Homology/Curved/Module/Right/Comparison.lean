@@ -83,21 +83,15 @@ instance : (toContraderived R h).IsTriangulated :=
 /-- Localizing absolutely and then comparing with the coderived category agrees naturally with
 localizing directly at the coacyclic objects. -/
 noncomputable def toCoderivedFactors : Q R h ⋙ toCoderived R h ≅ CoderivedCategory.Q R h :=
-  Localization.fac _
-    ((ObjectProperty.trWLocalizerMorphismOfLE (absolutelyAcyclic_le_coacyclic R h)).inverts
-      (CoderivedCategory.Q R h)) (Q R h) ≪≫
-    Functor.isoWhiskerRight (eqToIso (ObjectProperty.trWLocalizerMorphismOfLE_functor _)) _ ≪≫
-    Functor.leftUnitor _
+  ObjectProperty.trWLocalizerMorphismOfLEFac (absolutelyAcyclic_le_coacyclic R h) (Q R h)
+    (CoderivedCategory.Q R h)
 
 /-- Localizing absolutely and then comparing with the contraderived category agrees naturally
 with localizing directly at the contraacyclic objects. -/
 noncomputable def toContraderivedFactors :
     Q R h ⋙ toContraderived R h ≅ ContraderivedCategory.Q R h :=
-  Localization.fac _
-    ((ObjectProperty.trWLocalizerMorphismOfLE (absolutelyAcyclic_le_contraacyclic R h)).inverts
-      (ContraderivedCategory.Q R h)) (Q R h) ≪≫
-    Functor.isoWhiskerRight (eqToIso (ObjectProperty.trWLocalizerMorphismOfLE_functor _)) _ ≪≫
-    Functor.leftUnitor _
+  ObjectProperty.trWLocalizerMorphismOfLEFac (absolutelyAcyclic_le_contraacyclic R h) (Q R h)
+    (ContraderivedCategory.Q R h)
 
 /-- The comparison functor to the coderived category is an equivalence if and only if the
 absolutely acyclic and coacyclic classes coincide. -/

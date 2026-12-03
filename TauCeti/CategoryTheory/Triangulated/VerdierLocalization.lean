@@ -49,6 +49,8 @@ consequences for Verdier quotients:
 
 * `CategoryTheory.ObjectProperty.trWLocalizerMorphismOfLE`: the identity functor, as a localizer
   morphism from `P.trW` to `Q.trW` when `P ≤ Q`.
+* `CategoryTheory.ObjectProperty.trWLocalizerMorphismOfLEFac`: localizing at `P.trW` and then
+  applying the induced comparison functor agrees naturally with localizing at `Q.trW`.
 
 ## Main results
 
@@ -224,6 +226,16 @@ theorem isLocalizedEquivalence_trWLocalizerMorphismOfLE {h : P ≤ Q} (h' : Q �
     (trWLocalizerMorphismOfLE h).IsLocalizedEquivalence := by
   obtain rfl := le_antisymm h h'
   exact inferInstanceAs (LocalizerMorphism.id P.trW).IsLocalizedEquivalence
+
+/-- For `P ≤ Q`, localizing at `P.trW` and then applying the comparison functor induced by
+`trWLocalizerMorphismOfLE h` agrees naturally with localizing directly at `Q.trW`. -/
+noncomputable def trWLocalizerMorphismOfLEFac (h : P ≤ Q) {D₁ D₂ : Type*} [Category* D₁]
+    [Category* D₂] (L₁ : C ⥤ D₁) [L₁.IsLocalization P.trW] (L₂ : C ⥤ D₂)
+    [L₂.IsLocalization Q.trW] :
+    L₁ ⋙ (trWLocalizerMorphismOfLE h).localizedFunctor L₁ L₂ ≅ L₂ :=
+  Localization.fac _ ((trWLocalizerMorphismOfLE h).inverts L₂) L₁ ≪≫
+    Functor.isoWhiskerRight (eqToIso (trWLocalizerMorphismOfLE_functor h)) L₂ ≪≫
+    Functor.leftUnitor L₂
 
 end ObjectProperty
 
