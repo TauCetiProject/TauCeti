@@ -97,11 +97,9 @@ theorem minusSimplex_obj_star : minusSimplex.obj (op .star) = 𝟙 minus := by
 theorem minusSimplex_obj_ofCard (n : ℕ) :
     minusSimplex.obj (op (TauCeti.AugmentedSimplexCategory.ofCard n)) =
       (g ≫ f).loopPow n := by
-  rw [minusSimplex_obj, plusSimplex_obj_ofCard]
-  apply WalkingAdjunctionQuiver.length_injective
-  refine (Prefunctor.length_mapPath swapQuiver _).trans ?_
-  -- Normalize the free-path object wrappers in the two loop-power lengths.
-  erw [Quiver.Path.length_loopPow, Quiver.Path.length_loopPow]
+  rw [minusSimplex_obj, plusSimplex_obj_ofCard, swapPath_loopPow, swapPath_comp,
+    swapPath_f, swapPath_g]
+  -- swap_plus identifies the exchanged endpoint with minus.
   rfl
 
 /-- The nonempty ordinal `[n]` realizes to `n+1` negative pairs. -/

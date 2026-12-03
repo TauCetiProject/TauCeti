@@ -45,17 +45,8 @@ open TauCeti.AugmentedSimplexCategory
 /-- Interpret negative endopaths as opposite augmented ordinals by reversing cells
 and exchanging the generating arrows. The object map computes to index the cell formulas. -/
 @[expose]
-def minusOrdinal : (minus ⟶ minus) ⥤ AugmentedSimplexCategoryᵒᵖ where
-  obj p := op (plusOrdinal.obj (swapPath p))
-  map α := (plusOrdinal.map (dualCell α)).op
-  map_id p := by
-    apply Quiver.Hom.unop_inj
-    erw [Quiver.Hom.unop_op, dualCell_id, plusOrdinal.map_id]
-    rfl
-  map_comp α β := by
-    apply Quiver.Hom.unop_inj
-    erw [Quiver.Hom.unop_op, dualCell_comp, plusOrdinal.map_comp]
-    rfl
+def minusOrdinal : (minus ⟶ minus) ⥤ AugmentedSimplexCategoryᵒᵖ :=
+  dualHom minus minus ⋙ plusOrdinal.op
 
 /-- The negative ordinal is the opposite of the ordinal of the exchanged path. -/
 theorem minusOrdinal_obj (p : minus ⟶ minus) :
@@ -70,18 +61,15 @@ with `n` elements. -/
 @[simp]
 theorem minusOrdinal_obj_loopPow (n : ℕ) :
     minusOrdinal.obj ((g ≫ f).loopPow n) = op (ofCard n) := by
-  have hp : swapPath ((g ≫ f).loopPow n) = (f ≫ g).loopPow n := by
-    apply WalkingAdjunctionQuiver.length_injective
-    exact (Prefunctor.length_mapPath swapQuiver _).trans (by
-      -- Both generating pairs have length two, with the same free-path composition.
-      erw [Quiver.Path.length_loopPow, Quiver.Path.length_loopPow]
-      rfl)
-  rw [minusOrdinal_obj, hp, plusOrdinal_obj_loopPow]
+  rw [minusOrdinal_obj, swapPath_loopPow, swapPath_comp, swapPath_g, swapPath_f]
+  -- swap_minus identifies the exchanged endpoint with plus.
+  exact congrArg op (plusOrdinal_obj_loopPow n)
 
 /-- The negative empty path gives the opposite empty ordinal. -/
 @[simp]
 theorem minusOrdinal_obj_id : minusOrdinal.obj (𝟙 minus) = op .star := by
   rw [minusOrdinal_obj, swapPath_id]
+  -- swap_minus identifies the endpoint; erw also unfolds the hom-category wrapper.
   erw [plusOrdinal_obj_id]
 
 /-- The generating counit is the opposite of the unique map from the empty
@@ -99,6 +87,7 @@ theorem minusOrdinal_map_counit :
 theorem minusOrdinal_obj_comp (p q : minus ⟶ minus) :
     minusOrdinal.obj (p ≫ q) = minusOrdinal.obj q ⊗ minusOrdinal.obj p := by
   simp only [minusOrdinal_obj, swapPath_comp]
+  -- swap_minus identifies the endpoint; erw also unfolds the hom-category wrapper.
   erw [plusOrdinal_obj_comp]
   exact op_tensorObj _ _
 
@@ -119,6 +108,7 @@ theorem minusOrdinal_map_whiskerRight {p q : minus ⟶ minus}
     plusOrdinal_map_whiskerRight]
   apply eq_of_heq
   -- Remove only equality transports, then use the named object equation for the fixed block.
+  -- simp cannot match through the WalkingAdjunction/Obj hom-category wrappers.
   erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, eqToHom_comp_heq_iff,
     comp_eqToHom_heq_iff, heq_comp_eqToHom_iff, heq_eqToHom_comp_iff]
   exact (congr_arg_heq

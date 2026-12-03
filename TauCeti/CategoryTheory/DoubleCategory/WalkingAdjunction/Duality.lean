@@ -83,6 +83,21 @@ theorem swapPath_normalPath (a b : WalkingAdjunction) (n : ℕ) :
     _ = (normalPath a b n).length := Prefunctor.length_mapPath swapQuiver _
     _ = _ := by cases a <;> cases b <;> simp [swap]
 
+/-- Exchanging generators commutes with repetition of any endopath. -/
+@[simp]
+theorem swapPath_loopPow {a : WalkingAdjunction} (p : a ⟶ a) (n : ℕ) :
+    swapPath (p.loopPow n) = (swapPath p).loopPow n := by
+  -- Loop powers use Obj, whereas the path category uses the WalkingAdjunction wrapper.
+  -- The explicit rewrites unfold that wrapper without changing the path representation.
+  induction n with
+  | zero =>
+    erw [Path.loopPow_zero, Path.loopPow_zero]
+    exact swapPath_id a
+  | succ n ih =>
+    erw [Path.loopPow_succ, Path.loopPow_succ]
+    exact (swapQuiver.mapPath_comp _ _).trans
+      (congrArg (fun q ↦ q.comp (swapPath p)) ih)
+
 /-- Swapping a path twice recovers the original path, with its endpoint equalities. -/
 private theorem swapPath_swapPath {a b : WalkingAdjunction} (p : a ⟶ b) :
     HEq (swapPath (swapPath p)) p := by
@@ -266,7 +281,9 @@ private theorem dualCell_dualCell {a b : WalkingAdjunction} {p q : a ⟶ b} (α 
         | exact swapPath_swapPath _
         | exact Raw.dual_dual _
 
-/-- The functor reversing cells and exchanging the endpoints of a hom-category. -/
+/-- The functor reversing cells and exchanging the endpoints of a hom-category.
+Its object and map fields compute for the dependent formulas of ordinal interpretations. -/
+@[expose]
 def dualHom (a b : WalkingAdjunction) : (a ⟶ b) ⥤ (swap a ⟶ swap b)ᵒᵖ where
   obj p := Opposite.op (swapPath p)
   map α := (dualCell α).op
