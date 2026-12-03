@@ -424,18 +424,13 @@ theorem limitPageIsoEInfty_eq_isoOfEq
     TauCeti.SubquotientPresentation.π_isoOfEq_hom,
     ofLE_comp_ofLE_assoc, terminalCyclesToEInfty_eq_cokernel_π_comp]
   dsimp only [terminalQuotientIsoEInfty]
-  -- The projection of the presentation `subquotient` is `preimageπ` followed by the cokernel.
   have hle := X.terminalBoundariesInLimitPage_le_terminalCyclesInLimitPage pq
-  have hπ : ((P).subquotient _ _ hle).π = (P).preimageπ _ ≫ cokernel.π (ofLE _ _ hle) := by
-    dsimp only [TauCeti.SubquotientPresentation.subquotient]
-    rw [TauCeti.SubquotientPresentation.π_trans, TauCeti.SubquotientPresentation.π_quotient]
-    rfl
   have h := ((P).subquotient _ _ hle).π_isoOfEq_hom Q
     (((P).subquotient_B _ _ hle).trans ((P).preimage_image (X.limit_B_le_terminal_B pq)
       ((Q).le.trans (X.terminal_Z_le_limit_Z pq))))
     (((P).subquotient_Z _ _ hle).trans ((P).preimage_image
       ((X.limit_B_le_terminal_B pq).trans (Q).le) (X.terminal_Z_le_limit_Z pq)))
-  rw [hπ] at h
+  rw [TauCeti.SubquotientPresentation.π_subquotient] at h
   simpa only [Category.assoc, TauCeti.SubquotientPresentation.subquotient_Z] using h
 
 end Comparison

@@ -128,6 +128,33 @@ private lemma H_map_twoδ₂Toδ₁'_comp_spectralObjectHIsoCokernel_hom {q a b 
   rw [spectralObject_H_map_comp_spectralObjectHIsoCokernel_hom]
   simp [twoδ₂Toδ₁']
 
+/-- The inclusion `G_a / G_q ⟶ G_⊤ / G_q` of quotients, `q ≤ a`. -/
+private noncomputable abbrev cokernelMapTop {q a : EInt} (hqa : q ≤ a) :
+    cokernel (G.map (homOfLE hqa)) ⟶ cokernel (G.map (homOfLE (le_top : q ≤ ⊤))) :=
+  cokernel.map _ _ (𝟙 _) (G.map (homOfLE le_top))
+    (by rw [← G.map_id]; apply G.map_comp_map_eq_map_comp_map)
+
+private lemma mono_cokernelMapTop {q a : EInt} (hqa : q ≤ a) : Mono (cokernelMapTop G hqa) :=
+  Abelian.mono_cokernel_map_of_isPullback (IsPullback.of_vert_isIso_mono ⟨by
+    rw [← G.map_id]; apply G.map_comp_map_eq_map_comp_map⟩)
+
+omit [∀ {a b : EInt} (f : a ⟶ b), Mono (G.map f)] in
+/-- If every element of `G_⊤` in degree `m` comes from some `G_i`, every element of
+`(G_⊤ / G_q)^m` comes from `G_a / G_q` for all large enough integers `a`. -/
+private lemma exists_cokernelMapTop_f_eq {q : EInt} {m : ℤ}
+    (hex : ∀ x : (G.obj ⊤).X m, ∃ (i : ℤ) (y : (G.obj i).X m),
+      (G.map (homOfLE (le_top : (i : EInt) ≤ ⊤))).f m y = x)
+    (z : (cokernel (G.map (homOfLE (le_top : q ≤ ⊤)))).X m) :
+    ∃ i : ℤ, ∀ (a : ℤ) (hqa : q ≤ a), i ≤ a → ∃ w, (cokernelMapTop G hqa).f m w = z := by
+  obtain ⟨z, rfl⟩ := (ModuleCat.epi_iff_surjective
+    ((cokernel.π (G.map (homOfLE (le_top : q ≤ ⊤)))).f m)).1 inferInstance z
+  obtain ⟨i, w, rfl⟩ := hex z
+  refine ⟨i, fun a hqa hia ↦ ⟨(cokernel.π (G.map (homOfLE hqa))).f m
+    ((G.map (homOfLE (show (i : EInt) ≤ a by simpa using hia))).f m w), ?_⟩⟩
+  simp only [cokernelMapTop, ← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f,
+    Category.assoc, cokernel.π_desc]
+  rw [← Category.assoc, ← G.map_comp, homOfLE_comp]
+
 /-- The directed union argument on the quotients: if every element of `G_⊤` in degree `n - 1`
 comes from some `G_i`, a class of `H^n(G_j / G_q)` vanishing in `H^n(G_⊤ / G_q)` already vanishes
 in some `H^n(G_{j'} / G_q)`, `j' ≥ j`. -/
@@ -148,32 +175,20 @@ private lemma exists_homologyMap_cokernelMap_eq_zero {q j n : ℤ} (hqj : q ≤ 
     cokernel (G.map (homOfLE (show (q : EInt) ≤ a.val by simpa using a.property)))
   let φ (a : {a : ℤ // q ≤ a}) :
       L a ⟶ cokernel (G.map (homOfLE (le_top : (q : EInt) ≤ ⊤))) :=
-    cokernel.map _ _ (𝟙 _) (G.map (homOfLE le_top))
-      (by rw [← G.map_id]; apply G.map_comp_map_eq_map_comp_map)
-  have hφ (a : {a : ℤ // q ≤ a}) : Mono (φ a) :=
-    Abelian.mono_cokernel_map_of_isPullback (IsPullback.of_vert_isIso_mono ⟨by
-      rw [← G.map_id]; apply G.map_comp_map_eq_map_comp_map⟩)
+    cokernelMapTop G _
+  have hφ (a : {a : ℤ // q ≤ a}) : Mono (φ a) := mono_cokernelMapTop G _
   let ψ (a : {a : ℤ // q ≤ a}) (ha : j ≤ a.val) : L ⟨j, hqj⟩ ⟶ L a :=
     cokernel.map _ _ (𝟙 _) (G.map (homOfLE (show (j : EInt) ≤ a.val by simpa using ha)))
       (by rw [← G.map_id]; apply G.map_comp_map_eq_map_comp_map)
   have hψ (a : {a : ℤ // q ≤ a}) (ha : j ≤ a.val) : ψ a ha ≫ φ a = φ ⟨j, hqj⟩ := by
     apply coequalizer.hom_ext
-    simp only [ψ, φ, cokernel.π_desc, cokernel.π_desc_assoc, Category.assoc, ← G.map_comp_assoc]
-    rfl
+    simp only [ψ, φ, cokernel.π_desc, cokernel.π_desc_assoc, Category.assoc, ← G.map_comp_assoc,
+      homOfLE_comp]
   -- Every element of `(G_⊤ / G_q)^{n-1}` comes from some `G_a / G_q` with `j ≤ a`.
   have hcover (z : (cokernel (G.map (homOfLE (le_top : (q : EInt) ≤ ⊤)))).X (n - 1)) :
       ∃ a, ∃ _ : j ≤ a.val, ∃ w, (φ a).f (n - 1) w = z := by
-    obtain ⟨z, rfl⟩ := (ModuleCat.epi_iff_surjective
-      ((cokernel.π (G.map (homOfLE (le_top : (q : EInt) ≤ ⊤)))).f (n - 1))).1 inferInstance z
-    obtain ⟨i, w, rfl⟩ := hex z
-    refine ⟨⟨max j i, by lia⟩, le_max_left j i,
-      (cokernel.π (G.map (homOfLE (show (q : EInt) ≤ ((max j i : ℤ) : EInt) by
-        simp; lia)))).f (n - 1) ((G.map (homOfLE (show (i : EInt) ≤ ((max j i : ℤ) : EInt) by
-        simp))).f (n - 1) w), ?_⟩
-    simp only [φ, ← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f, Category.assoc,
-      cokernel.π_desc]
-    rw [← Category.assoc, ← G.map_comp]
-    rfl
+    obtain ⟨i, hi⟩ := exists_cokernelMapTop_f_eq G hex z
+    exact ⟨⟨max j i, by lia⟩, le_max_left j i, hi _ _ (le_max_right j i)⟩
   obtain ⟨a, ha, hya⟩ := HomologicalComplex.exists_homologyMap_eq_zero_of_injective n φ
     (fun a ↦ (ModuleCat.mono_iff_injective _).1 inferInstance) (m := n - 1) (by simp)
     (i := ⟨j, hqj⟩) (P := fun a ↦ j ≤ a.val) ψ hψ hcover _ hy
@@ -266,24 +281,13 @@ private lemma exists_homologyMap_cokernelMap_eq {q n : ℤ}
   -- The quotients `G_{q+k} / G_q` form a directed family of subcomplexes of `G_⊤ / G_q`.
   let φ (k : ℕ) : cokernel (G.map (homOfLE (show (q : EInt) ≤ ((q + k : ℤ) : EInt) by simp))) ⟶
       cokernel (G.map (homOfLE (le_top : (q : EInt) ≤ ⊤))) :=
-    cokernel.map _ _ (𝟙 _) (G.map (homOfLE le_top))
-      (by rw [← G.map_id]; apply G.map_comp_map_eq_map_comp_map)
-  have hφ (k : ℕ) : Mono (φ k) :=
-    Abelian.mono_cokernel_map_of_isPullback (IsPullback.of_vert_isIso_mono ⟨by
-      rw [← G.map_id]; apply G.map_comp_map_eq_map_comp_map⟩)
+    cokernelMapTop G _
+  have hφ (k : ℕ) : Mono (φ k) := mono_cokernelMapTop G _
   -- Every element of `(G_⊤ / G_q)^n` comes from some `G_{q+k} / G_q`.
   have hcover (z : (cokernel (G.map (homOfLE (le_top : (q : EInt) ≤ ⊤)))).X n) :
       ∃ k w, (φ k).f n w = z := by
-    obtain ⟨z, rfl⟩ := (ModuleCat.epi_iff_surjective
-      ((cokernel.π (G.map (homOfLE (le_top : (q : EInt) ≤ ⊤)))).f n)).1 inferInstance z
-    obtain ⟨i, w, rfl⟩ := hex z
-    refine ⟨(i - q).toNat, (cokernel.π (G.map (homOfLE (show (q : EInt) ≤
-      ((q + (i - q).toNat : ℤ) : EInt) by simp)))).f n ((G.map (homOfLE (show (i : EInt) ≤
-      ((q + (i - q).toNat : ℤ) : EInt) by simp; lia))).f n w), ?_⟩
-    simp only [φ, ← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f, Category.assoc,
-      cokernel.π_desc]
-    rw [← Category.assoc, ← G.map_comp]
-    rfl
+    obtain ⟨i, hi⟩ := exists_cokernelMapTop_f_eq G hex z
+    exact ⟨(i - q).toNat, hi _ _ (by lia)⟩
   exact HomologicalComplex.exists_homologyMap_eq_of_injective n φ
     (fun k ↦ (ModuleCat.mono_iff_injective _).1 inferInstance) hcover y
 
@@ -320,7 +324,9 @@ theorem epi_colimitDesc_terminalTopCocone (pq : ℤ × ℤ)
   have hφ : TauCeti.EInt.truncatedTopArrowsToTop pq.2 k =
       twoδ₂Toδ₁' ((pq.2 + 1 : ℤ) : EInt) ((pq.2 + 1 + k : ℤ) : EInt) ⊤ (by simp) le_top :=
     hom_ext₁ (Subsingleton.elim _ _) (Subsingleton.elim _ _)
-  -- The class `z` is an element of the `k`th term of the diagram.
+  -- The class `z` is an element of the `k`th term of the diagram: by the `rfl` lemmas
+  -- `terminalTopDiagram_obj` and `truncatedTopArrows_obj`, that term is
+  -- `H^{n-1}(q + 1 ≤ q + 1 + k)`.
   let z' : ((spectralObject G).terminalTopDiagram pq).obj k := z
   refine ⟨colimit.ι ((spectralObject G).terminalTopDiagram pq) k z', ?_⟩
   refine (ConcreteCategory.comp_apply _ _ z').symm.trans
