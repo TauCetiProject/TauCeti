@@ -66,8 +66,8 @@ of the fold with these identifications gives the canonical isomorphism
 
 (`ChainComplex.parityFoldDetLineEquiv`), defined for every bounded complex, acyclic or not. On an
 acyclic complex it sends the exterior products of chain bases built from bases of the `C_j` to the
-Reidemeister torsion `HomologicalComplex.reidemeisterTorsion` of `C`, up to the sign of reordering
-those bases
+Reidemeister torsion `HomologicalComplex.reidemeisterTorsion` of `C` up to a sign, which depends on
+the orders of those bases and on the dimensions of the boundaries
 (`ChainComplex.parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsion_smul_or_eq_neg_smul`).
 
 ## Main definitions
@@ -532,7 +532,8 @@ its parity fold, made of the bases `c j` in the orders `e`, and `ξ₁` the func
 with `ξ₁ ω₁ = 1`. The homology of `C` vanishes; let `η₀`, `η₁` be the empty exterior products `1`
 of the products of its even and odd homologies, and `ξ` the functional with `ξ η₁ = 1`. Then the
 readout sends `ω₀ ⊗ ξ₁` to `± τ(C, c) • (η₀ ⊗ ξ)`, where `τ(C, c)` is
-`HomologicalComplex.reidemeisterTorsion`; the sign comes from the orders `e`. -/
+`HomologicalComplex.reidemeisterTorsion`; the sign depends on the orders `e` and on the
+dimensions of the boundaries. -/
 theorem parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsion_smul_or_eq_neg_smul (h : C.Acyclic)
     {n : ℤ → ℕ} (c : ∀ j, Basis (Fin (n j)) K (C.X j)) {m : ZMod 2 → ℕ}
     (e : ∀ r, (Σ j : parityFoldDegrees S r, Fin (n j)) ≃ Fin (m r))
