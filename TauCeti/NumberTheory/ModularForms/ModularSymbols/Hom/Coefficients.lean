@@ -60,7 +60,8 @@ polynomial `(zX + Y)ᵏ` that appears in the period symbol of a cusp form.
 * `TauCeti.ModularSymbol.coe_vkRep_apply` and
   `TauCeti.ModularSymbol.vkRep_apply_eq_binaryFormRep`: on `SL(2, ℤ)`,
   `ρ(γ) P = P(aX + cY, bX + dY)`.
-* `TauCeti.ModularSymbol.vkRep_of_coe_eq_neg_one`: `-1` acts on `V_k(R)` by `(-1)ᵏ`.
+* `TauCeti.ModularSymbol.vkRep_eq_neg_one_pow_smul_of_coe_eq_neg_one`: `-1` acts on `V_k(R)`
+  by `(-1)ᵏ`.
 * The representation `vkRep R Γ 0` is trivial.
 
 ## References
@@ -138,15 +139,18 @@ theorem vkSlashRep_op_mul_apply (M N : Matrix (Fin 2) (Fin 2) ℤ)
     vkSlashRep R k (op (M * N)) P = vkSlashRep R k (op N) (vkSlashRep R k (op M) P) := by
   rw [op_mul, map_mul, mul_apply_eq_comp]
 
+/-- The transposed adjugate of `diag(a, d)` is `diag(d, a)`. -/
+private theorem transpose_adjugate_diagonal (a d : ℤ) :
+    (adjugate !![a, 0; 0, d])ᵀ = !![d, 0; 0, a] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [adjugate_fin_two_of]
+
 /-- An integer scalar matrix `c · 1` acts on `V_k(R)` by `cᵏ`, its adjugate being `c · 1`. -/
 @[simp]
 theorem vkSlashRep_op_scalar (c : ℤ) :
     vkSlashRep R k (op !![c, 0; 0, c]) =
       (c : R) ^ k • (1 : Module.End R (homogeneousSubmodule (Fin 2) R k)) := by
-  have h : (adjugate !![c, 0; 0, c])ᵀ = !![c, 0; 0, c] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [adjugate_fin_two]
-  rw [vkSlashRep_op_eq_binaryFormRep, h, binaryFormRep_op_scalar]
+  rw [vkSlashRep_op_eq_binaryFormRep, transpose_adjugate_diagonal, binaryFormRep_op_scalar]
 
 /-- Negating the matrix multiplies the action on `V_k(R)` by `(-1)ᵏ`. -/
 theorem vkSlashRep_op_neg (M : Matrix (Fin 2) (Fin 2) ℤ) :
@@ -161,10 +165,7 @@ adjugate is `diag(d, a)`. -/
 theorem vkSlashRep_diagonal_binaryFormMonomialBasis (a d : ℤ) (j : Fin (k + 1)) :
     vkSlashRep R k (op !![a, 0; 0, d]) (binaryFormMonomialBasis R k j) =
       ((d : R) ^ (j : ℕ) * (a : R) ^ (k - j)) • binaryFormMonomialBasis R k j := by
-  have h : (adjugate !![a, 0; 0, d])ᵀ = !![d, 0; 0, a] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [adjugate_fin_two]
-  rw [vkSlashRep_op_eq_binaryFormRep, h]
+  rw [vkSlashRep_op_eq_binaryFormRep, transpose_adjugate_diagonal]
   exact binaryFormRep_diagonal_binaryFormMonomialBasis (R := R) d a j
 
 /-- **The action on powers of linear forms.** `(xY - yX)ᵏ ∣ γ = (x'Y - y'X)ᵏ`, where
@@ -192,8 +193,8 @@ theorem vkSlashRep_zero (M : (Matrix (Fin 2) (Fin 2) ℤ)ᵐᵒᵖ) :
   obtain ⟨c, hc⟩ : ∃ c : R, (P : MvPolynomial (Fin 2) R) = C c :=
     ⟨_, totalDegree_eq_zero_iff_eq_C.mp
       (Nat.le_zero.mp ((mem_homogeneousSubmodule _ _).mp P.property).totalDegree_le)⟩
-  rw [← op_unop M, coe_vkSlashRep_apply, hc, ← algebraMap_eq, AlgHom.commutes,
-    one_apply_eq_self, hc, algebraMap_eq]
+  rw [← op_unop M, coe_vkSlashRep_apply]
+  simp [hc]
 
 end Slash
 
@@ -242,7 +243,7 @@ theorem vkRep_comp_inclusion {Γ' : Subgroup SL(2, ℤ)} (h : Γ' ≤ Γ) :
   (rfl)
 
 /-- An element of `Γ` that is `-1` in `SL(2, ℤ)` acts on `V_k(R)` by `(-1)ᵏ`. -/
-theorem vkRep_of_coe_eq_neg_one {γ : Γ} (hγ : (γ : SL(2, ℤ)) = -1) :
+theorem vkRep_eq_neg_one_pow_smul_of_coe_eq_neg_one {γ : Γ} (hγ : (γ : SL(2, ℤ)) = -1) :
     vkRep R Γ k γ = (-1 : R) ^ k • (1 : Module.End R (homogeneousSubmodule (Fin 2) R k)) := by
   rw [vkRep_apply, InvMemClass.coe_inv, hγ, inv_neg, inv_one,
     Matrix.SpecialLinearGroup.coe_neg, Matrix.SpecialLinearGroup.coe_one, vkSlashRep_op_neg,
@@ -250,7 +251,7 @@ theorem vkRep_of_coe_eq_neg_one {γ : Γ} (hγ : (γ : SL(2, ℤ)) = -1) :
 
 /-- The constants `V_0(R) = R` carry the trivial representation. -/
 instance isTrivial_vkRep_zero : (vkRep R Γ 0).IsTrivial where
-  out γ := by rw [vkRep_apply, vkSlashRep_zero]; rfl
+  out γ := by rw [vkRep_apply, vkSlashRep_zero, Module.End.one_eq_id]
 
 end Rep
 
