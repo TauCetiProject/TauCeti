@@ -404,12 +404,13 @@ mapping it along `φ : A ⟶ A'` is the same as restricting it to the image `V` 
 reading it as an element of `A'`. -/
 theorem Scheme.ΓSpecIso_appIso_hom_map_eq_restrict {X : Scheme.{u}} {A A' : CommRingCat.{u}}
     (φ : A ⟶ A') (ι : Spec A ⟶ X) (j : Spec A' ⟶ X) [IsOpenImmersion ι]
-    [IsOpenImmersion (Spec.map φ)] [IsOpenImmersion j] (h : Spec.map φ ≫ ι = j) {V : X.Opens}
+    [IsOpenImmersion j] (h : Spec.map φ ≫ ι = j) {V : X.Opens}
     (hle : V ≤ ι ''ᵁ ⊤) (hV : j ''ᵁ ⊤ = V) (a : Γ(X, ι ''ᵁ ⊤)) :
     φ ((Scheme.ΓSpecIso A).hom ((ι.appIso ⊤).hom a)) =
       (Scheme.ΓSpecIso A').hom ((j.appIso ⊤).hom
         (X.presheaf.map (eqToHom hV).op (X.presheaf.map (homOfLE hle).op a))) := by
   subst h hV
+  have := IsOpenImmersion.of_comp (Spec.map φ) ι
   simp only [← CommRingCat.comp_apply, Category.assoc]
   congr 2
   rw [← Scheme.ΓSpecIso_naturality, Scheme.Hom.comp_appIso]
@@ -665,8 +666,8 @@ theorem Scheme.Hom.isLocalization_app_of_inf_opensRange_eq {X Y : Scheme.{u}} (j
       j.app U ≫ (j.appIso (j ⁻¹ᵁ U)).inv := by
     rw [j.app_appIso_inv, ← Functor.map_comp]
     rfl
-  refine IsLocalization.isLocalization_of_algEquiv (.powers s) (AlgEquiv.ofRingEquiv
-    (f := (X.presheaf.mapIso (eqToIso e).op ≪≫ j.appIso (j ⁻¹ᵁ U)).commRingCatIsoToRingEquiv)
+  refine IsLocalization.isLocalization_of_algEquiv (.powers s) (AlgEquiv.ofCommutes
+    (e := (X.presheaf.mapIso (eqToIso e).op ≪≫ j.appIso (j ⁻¹ᵁ U)).commRingCatIsoToRingEquiv)
     fun x ↦ ?_)
   calc _ = (j.appIso (j ⁻¹ᵁ U)).hom ((j.appIso (j ⁻¹ᵁ U)).inv (j.app U x)) :=
         congrArg (j.appIso (j ⁻¹ᵁ U)).hom congr($(key).hom x)
@@ -864,3 +865,25 @@ theorem AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isAffineHom
     (hsV (Set.mem_image_of_mem f hx))
   obtain ⟨r, hsr, hrW⟩ := hpre.exists_basicOpen_superset_le hs hsPre hsW
   exact ⟨X.basicOpen r, hpre.basicOpen r, hsr, hrW⟩
+
+namespace AlgebraicGeometry
+
+/-- An affine test morphism factors through the complement of a zero locus exactly
+when the defining ideal becomes the unit ideal. -/
+lemma Scheme.Hom.range_subset_compl_zeroLocus_iff {T W : Scheme.{u}} [IsAffine W]
+    (a : W ⟶ T)
+    (J : Ideal Γ(T, ⊤)) :
+    Set.range a ⊆ (T.zeroLocus (U := ⊤) (J : Set Γ(T, ⊤)))ᶜ ↔ J.map a.appTop.hom = ⊤ := by
+  have hpre : a ⁻¹' T.zeroLocus (U := ⊤) (J : Set Γ(T, ⊤)) =
+      W.zeroLocus (U := ⊤) (a.appTop.hom '' (J : Set Γ(T, ⊤))) :=
+    Scheme.preimage_zeroLocus a _
+  have himage : (W.toSpecΓ : W → PrimeSpectrum Γ(W, ⊤)) ''
+      W.zeroLocus (U := ⊤) (a.appTop.hom '' (J : Set Γ(T, ⊤))) =
+        PrimeSpectrum.zeroLocus (a.appTop.hom '' (J : Set Γ(T, ⊤))) :=
+    W.toSpecΓ_image_zeroLocus _
+  rw [Set.subset_compl_iff_disjoint_left, ← Set.preimage_eq_empty_iff, hpre,
+    ← Set.image_eq_empty (f := (W.toSpecΓ : W → PrimeSpectrum Γ(W, ⊤))), himage,
+    ← PrimeSpectrum.zeroLocus_span, ← Ideal.map_span, Ideal.span_eq]
+  exact PrimeSpectrum.zeroLocus_empty_iff_eq_top
+
+end AlgebraicGeometry

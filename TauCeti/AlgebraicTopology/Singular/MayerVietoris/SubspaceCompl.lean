@@ -25,7 +25,9 @@ homology. Then
 * `Hₘ(X, A ∪ q⁻¹(F ∖ W)) ≅ Hₙ(X, A)` for `W` of codimension `c` and `m = n + c`
   (`TauCeti.subspaceComplPairSingularHomologyIso`), naturally in maps over `F`
   (`TauCeti.subspaceComplPairSingularHomologyIso_hom_naturality`), where a map `f` over `F`
-  carrying `A` into `A'` induces the maps of pairs `TauCeti.subspaceComplPairMap`.
+  carrying `A` into `A'` induces the maps of pairs `TauCeti.subspaceComplPairMap`, and naturally
+  in the coefficient object
+  (`TauCeti.subspaceComplPairSingularHomologyIso_hom_coefficient_naturality`).
 
 The computation removes one dimension at a time, along the extensions `W ⊆ W'` of
 `Submodule.LineExtension`. For an extension `ψ` to `F` of the functional of the step, the set
@@ -329,5 +331,55 @@ theorem subspaceComplPairSingularHomologyIso_hom_naturality :
       Iso.trans_hom, Category.assoc, subspaceComplPairSingularHomologyIso_hom_naturality c,
       ← Category.assoc, stepIso_hom_naturality, Category.assoc]
     rfl
+
+/-! ### Naturality in the coefficients -/
+
+section Coefficients
+
+variable {R} {R' : C} (φ : R ⟶ R')
+  (hqR' : ∀ (W : Submodule ℝ F) (φ : F →ₗ[ℝ] ℝ) (v : F), v ∈ W → φ v = 1 → ∀ n,
+    IsZero ((TopPair.ofSubset (A ∪ q ⁻¹' {y | y ∈ W ∧ φ y ≤ 0}ᶜ)).singularHomology R' n))
+
+include hqR'
+
+private lemma stepIso_hom_coefficient_naturality {W : Submodule ℝ F} (s : W.LineExtension)
+    (n : ℕ) :
+    (stepIso R q A hA hq s n).hom ≫
+        HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor C).map φ).app
+          (TopPair.toSSetPair.obj (subspaceComplPair q A s.W'))) n =
+      HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor C).map φ).app
+          (TopPair.toSSetPair.obj (subspaceComplPair q A W))) (n + 1) ≫
+        (stepIso R' q A hA hqR' s n).hom := by
+  simp only [stepIso, Iso.trans_hom, asIso_hom, Category.assoc]
+  rw [SSetPair.homologyMap_coefficient_naturality,
+    TopCat.relativeMayerVietorisδ_coefficient_naturality_assoc _ _ φ (n + 1) n rfl,
+    SSetPair.homologyMap_coefficient_naturality_assoc]
+
+/-- The isomorphism `Hₘ(X, A ∪ q⁻¹(F ∖ W)) ≅ Hₙ(X, A ∪ q⁻¹(F ∖ F))`, for `m = n + c` with `c` the
+codimension of `W`, is natural in the coefficient object: a morphism `φ : R ⟶ R'` of coefficients
+commutes with the isomorphisms for `R` and for `R'`. -/
+@[reassoc]
+theorem subspaceComplPairSingularHomologyIso_hom_coefficient_naturality :
+    ∀ (c : ℕ) (W : Submodule ℝ F) (hW : finrank ℝ W + c = finrank ℝ F) (n m : ℕ)
+      (h : n + c = m),
+      (subspaceComplPairSingularHomologyIso R q A hA hq c W hW n m h).hom ≫
+          HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor C).map φ).app
+            (TopPair.toSSetPair.obj (subspaceComplPair q A ⊤))) n =
+        HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor C).map φ).app
+            (TopPair.toSSetPair.obj (subspaceComplPair q A W))) m ≫
+          (subspaceComplPairSingularHomologyIso R' q A hA hqR' c W hW n m h).hom
+  | 0, W, hW, n, _, rfl => by
+    rw [subspaceComplPairSingularHomologyIso, subspaceComplPairSingularHomologyIso, asIso_hom,
+      asIso_hom]
+    exact SSetPair.homologyMap_coefficient_naturality _ φ n
+  | c + 1, W, hW, n, _, rfl => by
+    rw [subspaceComplPairSingularHomologyIso, subspaceComplPairSingularHomologyIso, Iso.trans_hom,
+      Iso.trans_hom, Category.assoc,
+      subspaceComplPairSingularHomologyIso_hom_coefficient_naturality c, ← Category.assoc,
+      stepIso_hom_coefficient_naturality (hqR' := hqR'), Category.assoc]
+    -- The two sides differ only in writing the degree as `n + c + 1` or `n + (c + 1)`.
+    rfl
+
+end Coefficients
 
 end TauCeti

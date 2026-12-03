@@ -10,7 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.WittVector.Compare
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
-public import TauCeti.RingTheory.WittVector.Ideal
+public import TauCeti.RingTheory.WittVector.Ideal.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # `p`-adic and finite constants in Witt vectors
@@ -237,9 +238,8 @@ theorem exists_padic_charpoly {n : Type*} [Fintype n] [DecidableEq n] {L : Type*
       P.map (padicConstants p k) = T.charpoly := by
   have hinj := padicConstants_injective (p := p) (k := k)
   have hfix : T.charpoly.map (frobenius : 𝕎 k →+* 𝕎 k) = T.charpoly := by
-    refine Polynomial.map_injective _ (FaithfulSMul.algebraMap_injective (𝕎 k) L) ?_
-    rw [Polynomial.map_map, ← Matrix.charpoly_map, ← Matrix.charpoly_map, RingHom.coe_comp,
-      ← Matrix.map_map, hT, Matrix.coe_units_inv, Matrix.charpoly_units_conj]
+    rw [← Matrix.charpoly_map]
+    exact (Matrix.charpoly_eq_of_map_eq_conj (FaithfulSMul.algebraMap_injective (𝕎 k) L) hT).symm
   obtain ⟨P, hP⟩ :=
     (Polynomial.lifts_iff_set_range _).mp (map_frobenius_eq_self_iff_mem_lifts.mp hfix)
   refine ⟨P, ⟨Polynomial.monic_of_injective hinj (hP ▸ T.charpoly_monic), ?_, hP⟩,

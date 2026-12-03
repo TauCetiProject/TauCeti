@@ -6,15 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Chebyshev
+public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Order.Monotone.Monovary
+
+import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
-# The square of a sum and its nonzero terms
+# Chebyshev and Cauchy–Schwarz inequalities for finite sums
 
 `sq_sum_le_card_mul_sum_sq` bounds the square of a finite sum by the number of terms times the sum
 of the squares. Terms equal to zero contribute to neither sum, so only the nonzero terms need to be
 counted: `(∑ i ∈ s, f i) ^ 2 ≤ #{i ∈ s | f i ≠ 0} * ∑ i ∈ s, f i ^ 2`
 (`sq_sum_le_card_filter_ne_zero_mul_sum_sq`). This is the form used for sums with bounded overlap,
 in which every sum has many terms but at most a fixed number of them are nonzero at each point.
+
+For two functions satisfying `MonovaryOn` on a finset, with nonnegative weights on that finset,
+the product of their weighted sums is bounded by the weighted sum of their pointwise products
+times the total weight (`MonovaryOn.sum_mul_sum_le_sum_mul_sum`). With weights summing to one this
+gives `MonovaryOn.sum_mul_sum_le_sum_mul_of_sum_eq_one`.
 -/
 
 public section
@@ -35,3 +44,51 @@ theorem sq_sum_le_card_filter_ne_zero_mul_sum_sq (s : Finset ι) (f : ι → α)
   exact sq_sum_le_card_mul_sum_sq
 
 end TauCeti
+
+variable {ι R : Type*} [CommSemiring R] [LinearOrder R] [IsOrderedRing R]
+  [IsOrderedCancelAddMonoid R] [ExistsAddOfLE R]
+
+namespace MonovaryOn
+
+open Finset
+open scoped Finset
+
+/-- **Weighted Chebyshev inequality.** For similarly ordered functions on `s` and nonnegative
+weights, the product of the weighted sums is at most the weighted sum of the pointwise products
+times the total weight. -/
+theorem sum_mul_sum_le_sum_mul_sum {s : Finset ι} {w a b : ι → R}
+    (hab : MonovaryOn a b (s : Set ι)) (hw : ∀ i ∈ s, 0 ≤ w i) :
+    (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) ≤
+      (∑ i ∈ s, w i * (a i * b i)) * ∑ i ∈ s, w i := by
+  have hpair (i j : ι) (hi : i ∈ s) (hj : j ∈ s) :
+      a i * b j + a j * b i ≤ a i * b i + a j * b j := by
+    rcases lt_trichotomy (b i) (b j) with hij | hij | hij
+    · exact mul_add_mul_le_mul_add_mul (hab hi hj hij) hij.le
+    · rw [hij]
+    · exact mul_add_mul_le_mul_add_mul' (hab hj hi hij) hij.le
+  have hweighted (i j : ι) (hi : i ∈ s) (hj : j ∈ s) :
+      (w i * a i) * (w j * b j) + (w j * a j) * (w i * b i) ≤
+        (w i * (a i * b i)) * w j + (w j * (a j * b j)) * w i := by
+    simpa only [mul_add, mul_assoc, mul_comm, mul_left_comm] using
+      mul_le_mul_of_nonneg_left (hpair i j hi hj) (mul_nonneg (hw i hi) (hw j hj))
+  have hs :
+      (∑ i ∈ s, ∑ j ∈ s, ((w i * a i) * (w j * b j) + (w j * a j) * (w i * b i))) ≤
+        ∑ i ∈ s, ∑ j ∈ s, ((w i * (a i * b i)) * w j + (w j * (a j * b j)) * w i) :=
+    sum_le_sum fun i hi ↦ sum_le_sum fun j hj ↦ hweighted i j hi hj
+  have sum_swap (f g : ι → R) :
+      (∑ i ∈ s, ∑ j ∈ s, f j * g i) = (∑ i ∈ s, f i) * ∑ j ∈ s, g j := by
+    rw [sum_comm, sum_mul_sum]
+  simp only [sum_add_distrib, sum_swap, ← sum_mul_sum] at hs
+  exact le_of_not_gt fun h ↦ (not_lt_of_ge hs) (add_lt_add h h)
+
+/-- **Weighted Chebyshev inequality for weights summing to one**
+(Hardy–Littlewood–Pólya, *Inequalities*, Theorem 43). For similarly ordered functions on `s`
+with nonnegative weights, the product of their weighted averages is at most the weighted
+average of their pointwise products. -/
+theorem sum_mul_sum_le_sum_mul_of_sum_eq_one {s : Finset ι} {w a b : ι → R}
+    (hab : MonovaryOn a b (s : Set ι)) (hw : ∀ i ∈ s, 0 ≤ w i)
+    (hsum : ∑ i ∈ s, w i = 1) :
+    (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) ≤ ∑ i ∈ s, w i * (a i * b i) := by
+  simpa only [hsum, mul_one] using hab.sum_mul_sum_le_sum_mul_sum hw
+
+end MonovaryOn

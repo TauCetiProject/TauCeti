@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
-import TauCeti.Analysis.Sobolev.Cylinder.Glued.Index
+import TauCeti.Analysis.Sobolev.Strip.Glued.Index
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.Continuation
@@ -49,7 +49,7 @@ coefficient field `TauCeti.gluedCoeff` of the two comparison operators from `x�
 to `x₊`, for every neck length `R ≥ 1`. Their coefficient fields are constant near the glued
 ends, equal to that of the stationary cylinder over `y`. The additivity of the index under linear
 gluing on the cylinder
-(`TauCeti.CylinderSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq`)
+(`TauCeti.StripSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq`)
 then gives the sum of the indices for long necks.
 
 ## References
@@ -291,7 +291,7 @@ private theorem memLp_and_isFredholm_floerSobolevOperator_loopInterpolation
   exact ⟨ω.memLp_floerJetCoeff_of_cylindrical hcyl hu hH₂ contDiff_const hux hδ hH'₂
       contDiff_const hux' hδ',
     ω.isFredholm_floerSobolevOperator_of_cylindrical hω hcyl hu.continuous hX hH hHper hx hxper
-      hnd hux hX' hH' hH'per hx' hx'per hnd' hux'⟩
+      hnd hux hX' hH' hH'per hx' hx'per hnd' hux' le_rfl ENNReal.ofNat_ne_top⟩
 
 /-- The coefficient field of the comparison operator from `x` to `y` converges at `+∞`, uniformly
 in time, to that of the stationary cylinder over `y` with the data `(J₀, 0, H₀)`. -/
@@ -381,7 +381,8 @@ private theorem index_floerSobolevOperator_loopInterpolation_eq_add
     hH₀per hXp hHp hHpper hy hyper hnd₀ hxp hxpper hndp
   rw [floerSobolevOperator_def] at hD₁ hD₂
   obtain ⟨R₀, hR₀⟩ :=
-    CylinderSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq hM₁L hM₂L
+    StripSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq
+      ENNReal.ofNat_ne_top hM₁L hM₂L
       (tendstoUniformlyOn_curry_floerJetCoeff_loopInterpolation_atTop ω J₀ Hm H₀ xm y)
       (tendstoUniformlyOn_curry_floerJetCoeff_loopInterpolation_atBot ω J₀ H₀ Hp y xp) hD₁ hD₂
   set R := max R₀ 1
@@ -462,7 +463,7 @@ private theorem index_floerSobolevOperator_eq_loopInterpolation
   obtain ⟨⟨hvxm, hvδm⟩, ⟨hvxp, hvδp⟩⟩ := tendstoUniformlyOn_loopInterpolation hxm hxp
   -- Along `u`, the comparison data give a Fredholm operator, with the index of the given data.
   have hF := ω.isFredholm_floerSobolevOperator_of_cylindrical hω (hcylC u) hu.continuous hXm hHm
-    hHmper hxm hxmper hndm huxm hXp hHp hHpper hxp hxpper hndp huxp
+    hHmper hxm hxmper hndm huxm hXp hHp hHpper hxp hxpper hndp huxp le_rfl ENNReal.ofNat_ne_top
   have hdata := index_floerSobolevOperator_eq_of_cylindrical_data ω (hcylC u) hcyl hJ₀
     contDiff_const hKC hJ hKs hKt hA hJc hu hXm hxm hndm huxm hδm hXp hxp hndp huxp hδp hF
   -- The comparison operator along `u` has the index of the comparison operator along the

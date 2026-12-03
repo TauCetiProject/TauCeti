@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import TauCeti.Algebra.Group.Submonoid.Defs
+import Mathlib.RingTheory.Ideal.Nonunits
+import TauCeti.Algebra.Field.LinearFractional
 
 /-!
 # Basic facts about subrings
@@ -33,6 +35,11 @@ ring homomorphism `AddMonoidHom.multiplierRingHom`.
 ## Main results
 
 * `Subring.inclusion_rfl`: the inclusion `R ⊆ R` is `RingHom.id R`.
+* `Subring.exists_notMem_and_inv_notMem_of_not_isUnit`: if neither `b` nor `1 - b` is a unit in a
+  subring `S` of a field `K`, then `t = 1 - b⁻¹` satisfies `t ∉ S`, `t⁻¹ ∉ S`, and
+  `b * (1 - t) = 1`.
+* `Subring.exists_inclusion_eq_and_inclusion_eq`: if `S₁ ⊓ S₂ ≤ S`, a pair in `S₁ × S₂` whose
+  components agree in `K` lifts to `S`.
 * `Subring.map_equiv_eq_of_le_comap`: a ring equivalence `e` maps `S` onto `S'` when `e(S) ⊆ S'`
   and `e⁻¹(S') ⊆ S`.
 * `Subring.coe_algebraMap_algebraOfMem`, `Subring.coe_smul_algebraOfMem`: the algebra map and
@@ -60,6 +67,35 @@ namespace Subring
 theorem inclusion_rfl {A : Type*} [Ring A] (R : Subring A) :
     R.inclusion le_rfl = RingHom.id R :=
   rfl
+
+/-- If neither `b` nor `1 - b` is a unit of a subring `S` of a field `K`, then `t = 1 - b⁻¹`
+satisfies `t ∉ S`, `t⁻¹ ∉ S`, and `b * (1 - t) = 1`. -/
+theorem exists_notMem_and_inv_notMem_of_not_isUnit {K : Type*} [Field K] {S : Subring K}
+    (b : S) (hb : ¬IsUnit b) (h1 : ¬IsUnit (1 - b)) :
+    ∃ t : K, t ∉ S ∧ t⁻¹ ∉ S ∧ (b : K) * (1 - t) = 1 := by
+  have hb0 : (b : K) ≠ 0 := fun h ↦ h1 (by simp [ZeroMemClass.coe_eq_zero.mp h])
+  have h10 : ((1 - b : S) : K) ≠ 0 := fun h ↦ by
+    have hb1 : b = 1 := Subtype.ext (sub_eq_zero.mp (by simpa using h)).symm
+    exact hb (by simp [hb1])
+  have hb' : (b : K) * (1 - (1 - (b : K)⁻¹)) = 1 := by simp [hb0]
+  have ht : 1 - (b : K)⁻¹ ≠ 0 := fun h ↦ by
+    have hb1 : (b : K) = 1 := inv_eq_one.mp (sub_eq_zero.mp h).symm
+    exact h10 (by simp [hb1])
+  refine ⟨1 - (b : K)⁻¹, fun hmem ↦ hb ?_, fun hmem ↦ h1 ?_, hb'⟩
+  · exact (Submonoid.isUnit_iff_of_ne_zero hb0).mpr (by simpa using S.sub_mem S.one_mem hmem)
+  · have hinv : (1 - (b : K))⁻¹ = 1 - (1 - (b : K)⁻¹)⁻¹ :=
+      (eq_inv_of_mul_eq_one_right (TauCeti.one_sub_mul_one_sub_inv_eq_one ht hb')).symm
+    exact (Submonoid.isUnit_iff_of_ne_zero h10).mpr
+      (by push_cast; rw [hinv]; exact S.sub_mem S.one_mem hmem)
+
+/-- If `S₁ ⊓ S₂ ≤ S` for subrings `S ≤ S₁, S₂` of `K`, then any pair `(x, y) : S₁ × S₂`
+whose components agree in `K` lifts to a common element of `S`. -/
+theorem exists_inclusion_eq_and_inclusion_eq {K : Type*} [Ring K]
+    {S S₁ S₂ : Subring K} (h₁ : S ≤ S₁) (h₂ : S ≤ S₂) (hinf : S₁ ⊓ S₂ ≤ S)
+    (x : S₁) (y : S₂) (hxy : (x : K) = y) :
+    ∃ a : S, Subring.inclusion h₁ a = x ∧ Subring.inclusion h₂ a = y := by
+  have hx : (x : K) ∈ S := hinf ⟨x.property, hxy ▸ y.property⟩
+  exact ⟨⟨x, hx⟩, Subtype.ext rfl, Subtype.ext hxy⟩
 
 /-- If a ring equivalence `e : A ≃+* B` maps `S` into `S'` and `e.symm` maps `S'` into `S`,
 then `S.map e = S'`. -/

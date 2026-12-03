@@ -6,7 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.LpSpace
+public import TauCeti.MeasureTheory.Function.Lp.Translation
+public import TauCeti.Analysis.InnerProductSpace.Complexification
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.Analysis.Fourier.FourierCharDeriv
+import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 
 /-!
 # Homogeneous Sobolev seminorms of `L²` functions
@@ -39,6 +49,10 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_one_sq`: if the distributional derivatives
   `∂_{bᵢ} f` along an orthonormal basis `(bᵢ)` are the `L²` functions `dᵢ`, then
   `|f|²_{\dot H^1} = ∑ᵢ ‖dᵢ‖²_{L²}`, the squared `L²` norm of the gradient.
+* `MeasureTheory.Lp.enorm_translateLp_sub_le`: `‖f (· + h) - f‖_{L²} ≤ ‖h‖ |f|_{\dot H^1}`.
+* `TauCeti.HasWeakFDerivOn.eHomogeneousSobolevNorm_one_eq_eLpNorm_hilbertSchmidtNorm`: for a
+  function `f ∈ L²` with values in a real Hilbert space and a weak derivative `D ∈ L²`, the
+  seminorm `|f|_{\dot H^1}` of its complexification is the `L²` norm of `x ↦ ‖D x‖_HS`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_le_rpow_mul_rpow`: the interpolation inequality
   `|f|_{\dot H^{(1-θ)s₀ + θs₁}} ≤ |f|_{\dot H^{s₀}}^{1-θ} |f|_{\dot H^{s₁}}^θ` for `s₀, s₁ ≥ 0`
   and `θ ∈ [0, 1]`.
@@ -198,4 +212,71 @@ theorem eHomogeneousSobolevNorm_half_sq_le (f : Lp F 2 (volume : Measure E)) :
   calc _ ≤ ((‖f‖ₑ * eHomogeneousSobolevNorm f 1) ^ (1 / 2 : ℝ)) ^ 2 := ENNReal.pow_le_pow_left h
     _ = _ := by rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
 
+/-- **Translation differences are controlled by the gradient.** For `f ∈ L²`,
+`‖f (· + h) - f‖₂ ≤ ‖h‖ |f|_{\dot H^1}`. -/
+theorem enorm_translateLp_sub_le (h : E) (f : Lp F 2 (volume : Measure E)) :
+    ‖volume.translateLp 2 h f - f‖ₑ ≤ ‖h‖ₑ * eHomogeneousSobolevNorm f 1 := by
+  rw [← ofReal_norm, ← Lp.norm_fourier_eq, ofReal_norm, Lp.eNorm_def,
+    eHomogeneousSobolevNorm_def, ← eNorm_norm h, ← eLpNorm_const_smul,
+    FourierTransform.fourier_sub]
+  refine eLpNorm_mono_ae (Lp.aestronglyMeasurable _) ?_
+  filter_upwards [Lp.coeFn_sub (𝓕 (volume.translateLp 2 h f) : Lp F 2 (volume : Measure E)) (𝓕 f),
+    coeFn_fourier_translateLp h f] with ξ h₁ h₂
+  have hchar := Real.norm_fourierChar_sub_fourierChar_le ⟪h, ξ⟫ 0
+  rw [AddChar.map_zero_eq_one, Circle.coe_one, sub_zero] at hchar
+  have hsub (c : ℂ) (v : F) : c • v - v = (c - 1) • v := by rw [sub_smul, one_smul]
+  rw [h₁, Pi.sub_apply, h₂, Pi.smul_apply, Real.rpow_one, norm_smul, norm_smul, norm_norm,
+    Real.norm_of_nonneg (by positivity), hsub, norm_smul, ← mul_assoc]
+  refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+  calc ‖(𝐞 ⟪h, ξ⟫ : ℂ) - 1‖ ≤ 2 * π * |⟪h, ξ⟫| := hchar
+    _ ≤ 2 * π * (‖h‖ * ‖ξ‖) := by
+      gcongr
+      exact abs_real_inner_le_norm h ξ
+    _ = ‖h‖ * (2 * π * ‖ξ‖) := by ring
+
 end MeasureTheory.Lp
+
+namespace TauCeti
+
+open MeasureTheory TopologicalSpace
+open scoped ENNReal LineDeriv SchwartzMap
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+  [CompleteSpace F]
+
+/-- **The homogeneous seminorm of order one of a real function.** Let `f ∈ L²(E; F)`, with `F` a
+real Hilbert space, have a weak derivative `D ∈ L²` on the whole space. Then the seminorm
+`|f|_{\dot H^1}`, computed for the complexification of `f`, is the `L²` norm of the pointwise
+Hilbert–Schmidt norm of `D`. -/
+theorem HasWeakFDerivOn.eHomogeneousSobolevNorm_one_eq_eLpNorm_hilbertSchmidtNorm
+    {f : Lp F 2 (volume : Measure E)} {D : E → E →L[ℝ] F}
+    (hD : HasWeakFDerivOn volume ⊤ f D) (hD₂ : MemLp D 2 volume) :
+    Lp.eHomogeneousSobolevNorm
+        ((WithLp.complexificationOfRealₗᵢ F).compLpₗᵢ 2 volume f) 1 =
+      eLpNorm (fun x ↦ (D x).hilbertSchmidtNorm) 2 volume := by
+  let b := stdOrthonormalBasis ℝ E
+  let J := WithLp.complexificationOfRealₗᵢ F
+  -- The derivative of the complexification in the direction `bᵢ` is that of `f`.
+  have hd₂ (i) : MemLp (fun x ↦ J (D x (b i))) 2 volume :=
+    (J.toContinuousLinearMap ∘L ContinuousLinearMap.apply ℝ F (b i)).comp_memLp' hD₂
+  have hd (i) : ∂_{b i} (J.compLpₗᵢ 2 volume f : 𝓢'(E, WithLp 2 (Complexification F))) =
+      ((hd₂ i).toLp _ : Lp (WithLp 2 (Complexification F)) 2 (volume : Measure E)) :=
+    (((hD.hasWeakLineDerivOn (b i)).clm_comp J.toContinuousLinearMap).congr_ae
+      (by simpa using (J.coeFn_compLpₗᵢ f).symm)).congr_ae_deriv
+      (by simpa using (hd₂ i).coeFn_toLp.symm) |>.lineDerivOp_toTemperedDistribution_eq
+  refine ENNReal.rpow_left_injective (x := 2) two_ne_zero ?_
+  simp only [ENNReal.rpow_two]
+  rw [Lp.eHomogeneousSobolevNorm_one_sq b _ hd,
+    eLpNorm_two_sq_eq_lintegral hD₂.hilbertSchmidtNorm.aestronglyMeasurable]
+  have hsum (x : E) : ‖(D x).hilbertSchmidtNorm‖ₑ ^ 2 = ∑ i, ‖J (D x (b i))‖ₑ ^ 2 := by
+    rw [Real.eNorm_of_nonneg (D x).hilbertSchmidtNorm_nonneg,
+      ← ENNReal.ofReal_pow (D x).hilbertSchmidtNorm_nonneg, (D x).sq_hilbertSchmidtNorm_eq_sum b,
+      ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity]
+    simp_rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, J.eNorm_map]
+  simp_rw [hsum]
+  rw [lintegral_finsetSum' _ fun i _ ↦ (hd₂ i).aestronglyMeasurable.eNorm.pow_const 2]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Lp.eNorm_toLp, eLpNorm_two_sq_eq_lintegral (hd₂ i).aestronglyMeasurable]
+
+end TauCeti

@@ -36,7 +36,10 @@ compared with distributions on open sets.
   continuous linear map, with `TestFunction.coe_toSchwartzMapCLM`; it commutes with directional
   derivatives (`TestFunction.toSchwartzMapCLM_lineDerivOp`), also iterated
   (`TestFunction.toSchwartzMapCLM_iteratedLineDerivOp`), and with postcomposition by continuous
-  linear maps (`TestFunction.toSchwartzMapCLM_postcompCLM`).
+  linear maps (`TestFunction.toSchwartzMapCLM_postcompCLM`); postcomposition with an injective one
+  keeps the support (`TestFunction.tsupport_postcompCLM_toSchwartzMapCLM`), and continuous
+  `ℂ`-linear maps on `ℂ` evaluate on a real test function lifted to `ℂ` by
+  `TestFunction.clm_apply_postcompCLM_ofRealCLM_toSchwartzMapCLM`.
 * `TestFunction.integral_bilinear_iteratedLineDerivOp_left_eq_neg_one_pow_smul_right`: iterated
   integration by parts `∫ L (∂^{m} u) φ = (-1) ^ k ∫ L u (∂^{m ∘ rev} φ)` for test functions,
   from the Schwartz-space identity.
@@ -121,11 +124,18 @@ theorem coe_toSchwartzMapCLM (f : 𝓓_{K}(E, F)) : ⇑(toSchwartzMapCLM 𝕜 f)
 /-- **Quantitative inclusion of test functions in Schwartz space.** On smooth functions supported
 in `K ⊆ closedBall 0 R`, the Schwartz seminorm of orders `k` and `l` is at most `R ^ k` times the
 sup norm of the `l`-th derivative. -/
-theorem seminorm_toSchwartzMapCLM_le {R : ℝ} (hR : 0 ≤ R) (hKR : ∀ x ∈ K, ‖x‖ ≤ R) (k l : ℕ)
+theorem seminorm_toSchwartzMapCLM_le {R : ℝ} (hKR : ∀ x ∈ K, ‖x‖ ≤ R) (k l : ℕ)
     (f : 𝓓_{K}(E, F)) :
-    SchwartzMap.seminorm 𝕜 k l (toSchwartzMapCLM 𝕜 f) ≤ R ^ k * N[𝕜]_{K, l} f :=
-  -- `toSchwartzMapCLM 𝕜 f` is `HasCompactSupport.toSchwartzMap` applied to `f` by definition.
-  seminorm_toSchwartzMap_le hR hKR k l f
+    SchwartzMap.seminorm 𝕜 k l (toSchwartzMapCLM 𝕜 f) ≤ R ^ k * N[𝕜]_{K, l} f := by
+  by_cases hK : ∃ x, x ∈ K
+  · obtain ⟨x, hx⟩ := hK
+    -- `toSchwartzMapCLM 𝕜 f` is `HasCompactSupport.toSchwartzMap` applied to `f` by definition.
+    exact seminorm_toSchwartzMap_le ((norm_nonneg x).trans (hKR x hx)) hKR k l f
+  · -- If `K` is empty, every `f` vanishes.
+    have hf : f = 0 := by
+      ext x
+      exact f.zero_on_compl fun hx ↦ hK ⟨x, hx⟩
+    simp [hf]
 
 end ContDiffMapSupportedIn
 
@@ -185,6 +195,26 @@ theorem toSchwartzMapCLM_postcompCLM {G : Type*} [NormedAddCommGroup G] [NormedS
     toSchwartzMapCLM 𝕜 (postcompCLM L φ) = (toSchwartzMapCLM 𝕜 φ).postcompCLM L := by
   ext x
   simp
+
+/-- Postcomposing a test function, read as a Schwartz function, with an injective continuous
+linear map keeps its topological support. For instance, lifting a real test function to `ℂ`
+through `Complex.ofRealCLM` does. -/
+theorem tsupport_postcompCLM_toSchwartzMapCLM {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {L : F →L[ℝ] G} (hL : Function.Injective L) (φ : 𝓓(Ω, F)) :
+    tsupport ((toSchwartzMapCLM ℝ φ).postcompCLM L) = tsupport φ := by
+  have hcoe : ⇑((toSchwartzMapCLM ℝ φ).postcompCLM L) = L ∘ φ := by
+    ext x
+    simp
+  rw [hcoe]
+  exact tsupport_comp_eq (fun {_} ↦ map_eq_zero_iff L hL) φ
+
+/-- A continuous `ℂ`-linear map `k` on `ℂ`, applied to the lift `(ψ x : ℂ)` of a real test
+function `ψ` read as a Schwartz function, gives `ψ x` times its value at `1`. -/
+theorem clm_apply_postcompCLM_ofRealCLM_toSchwartzMapCLM {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℂ G] (k : ℂ →L[ℂ] G) (ψ : 𝓓(Ω, ℝ)) (x : E) :
+    k ((toSchwartzMapCLM ℝ ψ).postcompCLM Complex.ofRealCLM x) = ψ x • k 1 := by
+  rw [SchwartzMap.postcompCLM_apply, toSchwartzMapCLM_apply, Complex.ofRealCLM_apply,
+    ← Complex.coe_smul, ← map_smul, smul_eq_mul, mul_one]
 
 open MeasureTheory in
 /-- **Iterated integration by parts for test functions.** For a continuous bilinear map `L`,

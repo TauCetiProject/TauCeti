@@ -305,8 +305,7 @@ private theorem coeFn_inclusionLp_connectionCoord (u : SobolevTopologicalGaugeGr
         mulCLM finrank_lt (inclusion (lt_add_one (k : ℝ)).le (imPart u))
           (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top v (reSubOne u))))) =ᵐ[volume]
       fun z ↦ (((u • x) z j - referenceField f m z j : ℝ) : ℂ) := by
-  have hy := coeFn_toLp_inclusion_subRef k.cast_nonneg x j
-  rw [toLp_inclusion] at hy
+  have hy := coeFn_inclusionLp_subRef k.cast_nonneg x j
   filter_upwards [coeFn_inclusionLp_sub_ae_eq k.cast_nonneg hy
     (coeFn_inclusionLp_gaugeFormCoord u v)] with z hz
   rw [hz, hj]
@@ -323,13 +322,13 @@ private theorem coeFn_inclusionLp_sectionCoord (u : SobolevTopologicalGaugeGroup
       fun z ↦ (((u • x) z 2 - referenceField f m z 2 : ℝ) : ℂ)) ∧
     (⇑(inclusionLp k.cast_nonneg (smulCoord f m (reSubOne u) (imPart u) (subRef x) 3)) =ᵐ[volume]
       fun z ↦ (((u • x) z 3 - referenceField f m z 3 : ℝ) : ℂ)) := by
-  have hy (a : Fin 4) := coeFn_toLp_inclusion_subRef k.cast_nonneg x a
+  have hy (a : Fin 4) := coeFn_inclusionLp_subRef k.cast_nonneg x a
   have hR := coeFn_inclusionLp_inclusion_reSubOne (k := k) u
   have hJ := coeFn_inclusionLp_inclusion_imPart (k := k) u
   have hM (a b : H^{(k : ℝ)}(ℂ)) := coeFn_toLp_inclusion_mulCLM finrank_lt k.cast_nonneg a b
   have href (a : Fin 4) (b : H^{(k : ℝ)}(ℂ)) :=
     coeFn_inclusionLp_referenceMulCLM_ae_eq (f := f) (m := m) a b
-  simp only [toLp_inclusion] at hy hM
+  simp only [toLp_inclusion] at hM
   rw [smulCoord_two finrank_lt, smulCoord_three finrank_lt]
   -- Split each coordinate into its summands, whatever their order, and read off the `L²` function
   -- of each summand; then compare the two sides pointwise.

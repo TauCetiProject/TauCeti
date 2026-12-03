@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.Embedding.RestrictionHomology
 public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
 public import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Homology.Embedding.Restriction.Basic
+public import TauCeti.Algebra.Homology.Embedding.Restriction.Basic
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homology
 
 /-!
@@ -43,7 +43,10 @@ of the regraded complex is the homology of `K` in degree `n - k`.
 * `ChainComplex.regradeEquivalence`: the equivalence of categories
   `ChainComplex C ℤ ≌ CochainComplex C ℤ` given by `C^k = K_(n-k)` and `d_C = d_K`.
 * `ChainComplex.regradeIsoOfEq`: the regradings by two equal integers `n = n'` are isomorphic,
-  through the identifications `K_(n-k) = K_(n'-k)`.
+  through the identifications `K_(n-k) = K_(n'-k)`; two of them compose to one
+  (`regradeIsoOfEq_hom_comp_regradeIsoOfEq_hom`), and for an object placed in chain degree `0` they
+  relate its identifications with the object placed in cochain degree `0`
+  (`restrictionSingleIso_hom_comp_restrictionSingleIso_inv`).
 * `ChainComplex.regradeSingleIso`: an object placed in chain degree `n` regrades by `n` to the
   same object placed in cochain degree `0`.
 * `ChainComplex.regradeHomologyIso`: the homology of the regraded complex in degree `k` is the
@@ -56,6 +59,14 @@ of the regraded complex is the homology of `K` in degree `n - k`.
   `CochainComplex.restrictionDownIntUpIntHomologyIso`: the cycles and homology in degree `i` of
   the chain complex `K⁻` with `K⁻ᵢ = K⁻ⁱ` of Mathlib's `ChainComplex.cochainComplexEquivalence`
   are those of the cochain complex `K` in degree `-i`.
+  If the cycles of `K` and its quotients by them are projective, or the cycles split off, in
+  every degree, then so are those of `K⁻`
+  (`CochainComplex.instProjectiveCyclesRestrictionDownIntUpInt`,
+  `CochainComplex.instProjectiveCokernelICyclesRestrictionDownIntUpInt`,
+  `CochainComplex.instIsSplitMonoICyclesRestrictionDownIntUpInt`).
+* `CochainComplex.regradeRestrictionDownIntUpIntIso`: regrading `K⁻` by `0` gives back `K`, through
+  the identifications `K⁻_p = K^(-p)`
+  (`CochainComplex.restrictionXIso_inv_comp_regradeRestrictionDownIntUpIntIso_hom_f`).
 
 ## References
 
@@ -139,6 +150,19 @@ noncomputable def regradeEquivalence : ChainComplex C ℤ ≌ CochainComplex C �
     (regradeEquivalence C n).inverse = (embeddingDownIntUpIntSub n).restrictionFunctor C :=
   (rfl)
 
+/-- The regrading functor sends `K` to its restriction along `k ↦ n - k`. Unlike
+`ChainComplex.regradeEquivalence_functor` this holds by `rfl`, so `dsimp` can rewrite with it
+inside the objects of composites. -/
+theorem regradeEquivalence_functor_obj (K : ChainComplex C ℤ) :
+    (regradeEquivalence C n).functor.obj K = K.restriction (embeddingUpIntDownIntSub n) :=
+  rfl
+
+/-- The regrading functor sends `φ` to its restriction along `k ↦ n - k`; like
+`ChainComplex.regradeEquivalence_functor_obj` this holds by `rfl`. -/
+theorem regradeEquivalence_functor_map {K L : ChainComplex C ℤ} (φ : K ⟶ L) :
+    (regradeEquivalence C n).functor.map φ = restrictionMap φ (embeddingUpIntDownIntSub n) :=
+  rfl
+
 /-- In degree `k`, the unit of `regradeEquivalence` is the identification `K_k = K_(n-(n-k))`. -/
 @[simp] theorem regradeEquivalence_unitIso_hom_app_f (K : ChainComplex C ℤ) (k : ℤ) :
     ((regradeEquivalence C n).unitIso.hom.app K).f k =
@@ -201,6 +225,15 @@ theorem regradeIsoOfEq_hom_naturality {n n' : ℤ} (h : n = n') {K L : ChainComp
       (regradeIsoOfEq h K).hom ≫ restrictionMap φ (embeddingUpIntDownIntSub n') := by
   ext k
   exact XIsoOfEq_hom_naturality φ (show n - k = n' - k by rw [h])
+
+/-- Two successive identifications `regradeIsoOfEq` compose to one. -/
+@[reassoc (attr := simp)]
+theorem regradeIsoOfEq_hom_comp_regradeIsoOfEq_hom {n n' n'' : ℤ} (h : n = n') (h' : n' = n'')
+    (K : ChainComplex C ℤ) :
+    (regradeIsoOfEq h K).hom ≫ (regradeIsoOfEq h' K).hom =
+      (regradeIsoOfEq (h.trans h') K).hom := by
+  subst h h'
+  simp
 
 instance (K : ChainComplex C ℤ) (k : ℤ) [K.HasHomology (n - k)] :
     (K.restriction (embeddingUpIntDownIntSub n)).HasHomology k :=
@@ -281,6 +314,12 @@ noncomputable def regradeSingleIso (n : ℤ) (X : C) :
       (single C (up ℤ) 0).obj X :=
   restrictionSingleIso (embeddingUpIntDownIntSub n) X 0 n (sub_zero n)
 
+/-- `ChainComplex.regradeSingleIso` is `HomologicalComplex.restrictionSingleIso` for the embedding
+`k ↦ n - k`. -/
+theorem regradeSingleIso_def (n : ℤ) (X : C) :
+    regradeSingleIso n X = restrictionSingleIso (embeddingUpIntDownIntSub n) X 0 n (sub_zero n) :=
+  (rfl)
+
 /-- In cochain degree `0`, `ChainComplex.regradeSingleIso` is the identification of both terms
 with `X`. -/
 @[simp]
@@ -298,6 +337,25 @@ theorem regradeSingleIso_inv_f_zero (n : ℤ) (X : C) :
       (singleObjXSelf (up ℤ) 0 X).hom ≫
         (singleObjXIsoOfEq (down ℤ) n X (n - 0) (by omega)).inv :=
   restrictionSingleIso_inv_f _ X 0 n _
+
+/-- An object `X` placed in chain degree `0` regrades by any `n = 0` to `X` placed in cochain
+degree `0`, and for `n = n'` the two identifications differ by `regradeIsoOfEq`. -/
+theorem restrictionSingleIso_hom_comp_restrictionSingleIso_inv {n n' : ℤ} (h : n = n') (X : C)
+    (hn : n - 0 = 0) (hn' : n' - 0 = 0) :
+    (restrictionSingleIso (embeddingUpIntDownIntSub n) X 0 0 hn).hom ≫
+        (restrictionSingleIso (embeddingUpIntDownIntSub n') X 0 0 hn').inv =
+      (regradeIsoOfEq h ((single C (down ℤ) 0).obj X)).hom := by
+  subst h
+  simp
+
+/-- The inverse form of `ChainComplex.restrictionSingleIso_hom_comp_restrictionSingleIso_inv`. -/
+theorem restrictionSingleIso_inv_comp_regradeIsoOfEq_hom {n n' : ℤ} (h : n = n') (X : C)
+    (hn : n - 0 = 0) (hn' : n' - 0 = 0) :
+    (restrictionSingleIso (embeddingUpIntDownIntSub n) X 0 0 hn).inv ≫
+        (regradeIsoOfEq h ((single C (down ℤ) 0).obj X)).hom =
+      (restrictionSingleIso (embeddingUpIntDownIntSub n') X 0 0 hn').inv := by
+  subst h
+  simp
 
 end Single
 
@@ -451,6 +509,78 @@ lemma projective_restrictionDownIntUpInt_cycles [Projective (K.cycles j)] :
     Projective ((K.restriction embeddingDownIntUpInt).cycles i) :=
   Projective.of_iso (K.restrictionDownIntUpIntCyclesIso i j h).symm inferInstance
 
+include h in
+/-- If the quotient of `K` by its cycles is projective in degree `j = -i`, then so is that of `K⁻`
+in degree `i`. -/
+lemma projective_cokernel_restrictionDownIntUpInt_iCycles [HasCokernel (K.iCycles j)]
+    [HasCokernel ((K.restriction embeddingDownIntUpInt).iCycles i)]
+    [Projective (cokernel (K.iCycles j))] :
+    Projective (cokernel ((K.restriction embeddingDownIntUpInt).iCycles i)) :=
+  Projective.of_iso (cokernel.mapIso _ _ (K.restrictionDownIntUpIntCyclesIso i j h)
+    (K.restrictionXIso embeddingDownIntUpInt (show embeddingDownIntUpInt.f i = j by simp; omega))
+    (K.restrictionDownIntUpIntCyclesIso_hom_iCycles i j h).symm).symm inferInstance
+
 end Homology
+
+section Instances
+
+variable [CategoryWithHomology C]
+
+/-- If the cycles of `K` are projective in every degree, then so are those of `K⁻`. -/
+instance instProjectiveCyclesRestrictionDownIntUpInt [∀ j, Projective (K.cycles j)] (i : ℤ) :
+    Projective ((K.restriction embeddingDownIntUpInt).cycles i) :=
+  K.projective_restrictionDownIntUpInt_cycles i (-i) (add_neg_cancel i)
+
+/-- If the quotients of `K` by its cycles are projective in every degree, then so are those of
+`K⁻`. -/
+instance instProjectiveCokernelICyclesRestrictionDownIntUpInt [HasCokernels C]
+    [∀ j, Projective (cokernel (K.iCycles j))] (i : ℤ) :
+    Projective (cokernel ((K.restriction embeddingDownIntUpInt).iCycles i)) :=
+  K.projective_cokernel_restrictionDownIntUpInt_iCycles i (-i) (add_neg_cancel i)
+
+/-- If the cycles of `K` split off in every degree, then so do those of `K⁻`. -/
+instance instIsSplitMonoICyclesRestrictionDownIntUpInt [∀ j, IsSplitMono (K.iCycles j)] (i : ℤ) :
+    IsSplitMono ((K.restriction embeddingDownIntUpInt).iCycles i) :=
+  K.isSplitMono_restrictionDownIntUpInt_iCycles i (-i) (add_neg_cancel i)
+
+end Instances
+
+/-- Regrading by `0` the chain complex `K⁻` with `K⁻ᵢ = K⁻ⁱ` gives back the cochain complex `K`: in
+degree `k` the regrading of `K⁻` is `K⁻_(0 - k) = K^(-(0 - k))`, identified with `Kᵏ`. -/
+noncomputable def regradeRestrictionDownIntUpIntIso :
+    (K.restriction embeddingDownIntUpInt).restriction (embeddingUpIntDownIntSub 0) ≅ K :=
+  Hom.isoOfComponents (fun k ↦ K.XIsoOfEq (show -(0 - k) = k by omega))
+    (fun _ _ _ ↦ (K.XIsoOfEq_hom_comp_d _ _).trans (K.d_comp_XIsoOfEq_hom _ _).symm)
+
+/-- In degree `k`, `CochainComplex.regradeRestrictionDownIntUpIntIso` is the identification
+`K^(-(0 - k)) = Kᵏ`. -/
+@[simp]
+lemma regradeRestrictionDownIntUpIntIso_hom_f (k : ℤ) :
+    K.regradeRestrictionDownIntUpIntIso.hom.f k =
+      (K.XIsoOfEq (show -(0 - k) = k by omega)).hom :=
+  (rfl)
+
+/-- In degree `k`, the inverse of `CochainComplex.regradeRestrictionDownIntUpIntIso` is the
+identification `Kᵏ = K^(-(0 - k))`. -/
+@[simp]
+lemma regradeRestrictionDownIntUpIntIso_inv_f (k : ℤ) :
+    K.regradeRestrictionDownIntUpIntIso.inv.f k =
+      (K.XIsoOfEq (show -(0 - k) = k by omega)).inv :=
+  (rfl)
+
+/-- Read on `K⁻_p = K^(-p)`, the component of `CochainComplex.regradeRestrictionDownIntUpIntIso` in
+degree `k = 0 - p` is the identification `K^(-p) = Kᵏ`. -/
+@[reassoc]
+lemma restrictionXIso_inv_comp_regradeRestrictionDownIntUpIntIso_hom_f {p k : ℤ}
+    (hk : 0 - k = p) :
+    ((K.restriction embeddingDownIntUpInt).restrictionXIso (embeddingUpIntDownIntSub 0) hk).inv ≫
+        K.regradeRestrictionDownIntUpIntIso.hom.f k =
+      (K.restrictionXIso embeddingDownIntUpInt (show embeddingDownIntUpInt.f p = -p by simp)).hom ≫
+        (K.XIsoOfEq (show -p = k by omega)).hom := by
+  subst hk
+  simp only [restrictionXIso, eqToIso.inv, eqToIso.hom, regradeRestrictionDownIntUpIntIso_hom_f,
+    XIsoOfEq, eqToHom_trans]
+  -- the restriction of `K⁻` has the same terms as `K`, up to the identification of indices
+  exact eqToHom_trans _ _
 
 end CochainComplex

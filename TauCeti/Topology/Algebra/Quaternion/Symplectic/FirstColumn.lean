@@ -243,7 +243,7 @@ theorem coe_quaternionUnitaryFirstColumnFiberHomeomorph_apply
     (quaternionUnitaryFirstColumnFiberHomeomorph n B :
         unitary (Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ)) =
       Matrix.unitaryOneBlockSucc ℍ n B := by
-  simp [quaternionUnitaryFirstColumnFiberHomeomorph, ContinuousMulEquiv.toHomeomorph_eq_coe]
+  simp [quaternionUnitaryFirstColumnFiberHomeomorph, ContinuousMulEquiv.toHomeomorph_eq_ofClass]
 
 @[simp]
 theorem unitaryOneBlockSucc_quaternionUnitaryFirstColumnFiberHomeomorph_symm_apply

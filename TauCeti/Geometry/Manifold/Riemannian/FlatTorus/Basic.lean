@@ -40,6 +40,7 @@ and it satisfies `IsRiemannianManifold`. This follows the construction of the ro
 ## Main definitions
 
 * `TauCeti.FlatTorus.lattice n`: the integer lattice `ℤⁿ` of `ℝⁿ = EuclideanSpace ℝ (Fin n)`.
+* `TauCeti.FlatTorus.latticeBasis n`: the standard basis of `ℤⁿ`.
 * `TauCeti.FlatTorus n`: the flat torus `ℝⁿ / ℤⁿ`, with its Riemannian distance.
 * `TauCeti.FlatTorus.mk`: the projection `π : ℝⁿ → ℝⁿ / ℤⁿ`.
 * `TauCeti.FlatTorus.flatMetric n`: the flat metric, descended from the Euclidean metric.
@@ -130,6 +131,23 @@ instance instDiscreteTopologyLattice : DiscreteTopology (lattice n) :=
 instance instIsZLatticeLattice : IsZLattice ℝ (lattice n) :=
   inferInstanceAs (IsZLattice ℝ
     (Submodule.span ℤ (range (EuclideanSpace.basisFun (Fin n) ℝ).toBasis)))
+
+/-- The standard basis of the integer lattice `ℤⁿ`. -/
+def latticeBasis (n : ℕ) : Basis (Fin n) ℤ (lattice n) :=
+  (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.restrictScalars ℤ
+
+/-- The `i`-th vector of the standard basis of `ℤⁿ` is the `i`-th standard basis vector
+of `ℝⁿ`. -/
+@[simp]
+theorem coe_latticeBasis_apply (i : Fin n) :
+    (latticeBasis n i : EuclideanSpace ℝ (Fin n)) = EuclideanSpace.basisFun (Fin n) ℝ i :=
+  Basis.restrictScalars_apply ℤ _ i
+
+/-- The real basis spanned by the standard basis of `ℤⁿ` is the standard basis of `ℝⁿ`. -/
+@[simp]
+theorem ofZLatticeBasis_latticeBasis :
+    (latticeBasis n).ofZLatticeBasis ℝ (lattice n) = (EuclideanSpace.basisFun (Fin n) ℝ).toBasis :=
+  Basis.ofZLatticeBasis_restrictScalars _
 
 /-- The standard integer lattice has Euclidean covolume one. -/
 @[simp]
@@ -236,6 +254,10 @@ instance instBorelSpace : BorelSpace (FlatTorus n) :=
 /-- The projection `π : ℝⁿ → ℝⁿ / ℤⁿ` onto the flat torus. -/
 def mk : (ℝ^n) → FlatTorus n :=
   proj n
+
+/-- The projection `π : ℝⁿ → ℝⁿ / ℤⁿ` is the orbit map of the translation action of `ℤⁿ`. -/
+theorem mk_def (x : ℝ^n) : mk x = _root_.Quotient.mk (AddAction.orbitRel (lattice n) (ℝ^n)) x :=
+  (rfl)
 
 /-- The flat metric at the image of a vector is the Euclidean inner product in quotient
 coordinates. -/

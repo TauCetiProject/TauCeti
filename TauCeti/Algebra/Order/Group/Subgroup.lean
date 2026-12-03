@@ -40,10 +40,10 @@ variable {Γ : Type*} [Group Γ] [LinearOrder Γ] [MulLeftStrictMono Γ] {Γ' Δ
 
 /-- **A subgroup not contained in another is separated from it by an element above `1`**:
 `Γ'` fails to lie in `Δ` exactly when some member of `Γ'` outside `Δ` exceeds `1`. This is the
-signed refinement of `IsConcreteLE.not_le_iff_exists`. -/
+signed refinement of `not_le_iff_exists_mem_notMem`. -/
 theorem Subgroup.not_le_iff_exists_one_lt : ¬Γ' ≤ Δ ↔ ∃ z ∈ Γ', z ∉ Δ ∧ 1 < z := by
-  refine ⟨fun h ↦ ?_, fun ⟨z, hzΓ', hzΔ, _⟩ ↦ IsConcreteLE.not_le_iff_exists.mpr ⟨z, hzΓ', hzΔ⟩⟩
-  obtain ⟨x, hxΓ', hxΔ⟩ := IsConcreteLE.not_le_iff_exists.mp h
+  refine ⟨fun h ↦ ?_, fun ⟨z, hzΓ', hzΔ, _⟩ ↦ not_le_iff_exists_mem_notMem.mpr ⟨z, hzΓ', hzΔ⟩⟩
+  obtain ⟨x, hxΓ', hxΔ⟩ := not_le_iff_exists_mem_notMem.mp h
   rcases lt_trichotomy x 1 with hl | rfl | hg
   · exact ⟨x⁻¹, inv_mem hxΓ', by simpa, one_lt_inv'.mpr hl⟩
   · exact absurd (one_mem Δ) hxΔ

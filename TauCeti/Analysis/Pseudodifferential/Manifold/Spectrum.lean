@@ -36,14 +36,16 @@ eigenvalues.
   realization has compact resolvent exactly when its resolvent set is nonempty
   (`TauCeti.hasCompactResolvent_chartSobolevRealization_iff`), and its spectrum then meets every
   bounded set of `ℂ` in finitely many points
-  (`TauCeti.finite_inter_spectrum_chartSobolevRealization`). The resolvent set need not be
+  (`TauCeti.finite_inter_spectrum_chartSobolevRealization`), and it consists of eigenvalues
+  (`TauCeti.mem_spectrum_chartSobolevRealization_iff`). The resolvent set need not be
   nonempty for a general elliptic operator, but the realization of a formally self-adjoint
   elliptic operator is self-adjoint
   (`TauCeti.IsClassicalElliptic.isSelfAdjoint_chartSobolevRealization`), so `i` lies in its
   resolvent set and it has compact resolvent
   (`TauCeti.IsClassicalElliptic.hasCompactResolvent_chartSobolevRealization`).
 * **Eigenfunctions are smooth.** If `P` is elliptic of order `m > 0` and `x ∈ H^s(M)` satisfies
-  `P x = z x` for some `z ∈ ℂ`, in any Sobolev order `s`, then `x` is a smooth function
+  `P x = z x` in `H^r(M)` for some `z ∈ ℂ`, in any Sobolev orders with `r + m ≤ s`, then `x` is a
+  smooth function
   (`TauCeti.IsClassicalElliptic.exists_toChartSobolevSpace_eq_of_chartSobolevExtension_eq_smul`).
   Elliptic regularity on the Sobolev scale
   (`TauCeti.IsClassicalElliptic.exists_chartSobolevInclusion_eq`) turns `x ∈ H^t(M)` into
@@ -55,6 +57,13 @@ eigenvalues.
   (`TauCeti.IsClassicalElliptic.ker_chartSobolevExtension`) does not apply directly. In particular
   the eigenvectors of the realization in `L²(M, μ)` are the classes of smooth eigenfunctions
   (`TauCeti.IsClassicalElliptic.exists_toLp_eq_of_chartSobolevRealization_eq_smul`).
+* **Elliptic regularity in `L²`.** For an elliptic `P` of order `m ≥ 0`, an element `y` of the
+  domain of the realization `A` and `t ≥ 0`, `A y ∈ H^t(M)` exactly when `y ∈ H^{t + m}(M)`
+  (`TauCeti.IsClassicalElliptic.chartSobolevRealization_apply_mem_range_iff`). So the kernel of `A`
+  lies in every `H^t(M)`
+  (`TauCeti.IsClassicalElliptic.ker_chartSobolevRealization_subset_range_chartSobolevToLp`) and
+  consists of smooth functions
+  (`TauCeti.IsClassicalElliptic.exists_toLp_eq_of_mem_ker_chartSobolevRealization`).
 * **The eigenbasis.** A self-adjoint operator with compact resolvent has a Hilbert basis of
   eigenvectors with real eigenvalues
   (`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`). For a
@@ -72,11 +81,16 @@ eigenvalues.
 * `TauCeti.hasCompactResolvent_chartSobolevRealization_iff`: for `m > 0`, the realization has
   compact resolvent exactly when its resolvent set is nonempty.
 * `TauCeti.finite_inter_spectrum_chartSobolevRealization`: its spectrum is then discrete.
+* `TauCeti.mem_spectrum_chartSobolevRealization_iff`: and it consists of eigenvalues.
 * `TauCeti.IsClassicalElliptic.hasCompactResolvent_chartSobolevRealization`: the realization of a
   formally self-adjoint elliptic operator of positive order has compact resolvent.
 * `TauCeti.IsClassicalElliptic.exists_toChartSobolevSpace_eq_of_chartSobolevExtension_eq_smul`,
   `TauCeti.IsClassicalElliptic.exists_toLp_eq_of_chartSobolevRealization_eq_smul`: eigenfunctions
   of an elliptic operator of positive order in any Sobolev space, and in `L²`, are smooth.
+* `TauCeti.IsClassicalElliptic.chartSobolevRealization_apply_mem_range_iff`: elliptic regularity
+  of the realization in `L²`.
+* `TauCeti.IsClassicalElliptic.exists_toLp_eq_of_mem_ker_chartSobolevRealization`: the kernel of
+  the realization of an elliptic operator consists of smooth functions.
 * `TauCeti.IsClassicalElliptic.exists_hilbertBasis_toLp_eq`: `L²(M, μ)` has a Hilbert basis of
   smooth eigenfunctions of a formally self-adjoint elliptic operator of positive order, with real
   eigenvalues.
@@ -140,6 +154,18 @@ theorem finite_inter_spectrum_chartSobolevRealization (hm : 0 < m)
   exact ContinuousLinearMap.finite_inter_spectrum_domainOperator
     (isCompactOperator_chartSobolevToLp hc ψ hμ hψ hm) h₀ hs
 
+/-- **The spectrum of a realization of positive order consists of eigenvalues.** For `m > 0`, if
+the realization in `L²(M, μ)` of an operator `P` with domain `H^m(M)` has a resolvent point, then
+`z` lies in its spectrum exactly when it is an eigenvalue: the kernel of the shift by `z` is
+nonzero. -/
+theorem mem_spectrum_chartSobolevRealization_iff (hm : 0 < m)
+    (h₀ : (chartSobolevRealization hμ hc ψ hψ P hm.le).resolventSet.Nonempty) {z : ℂ} :
+    z ∈ (chartSobolevRealization hμ hc ψ hψ P hm.le).spectrum ↔
+      ((chartSobolevRealization hμ hc ψ hψ P hm.le).subScalar z).ker ≠ ⊥ := by
+  rw [chartSobolevRealization_def] at h₀ ⊢
+  exact ContinuousLinearMap.mem_spectrum_domainOperator_iff
+    (isCompactOperator_chartSobolevToLp hc ψ hμ hψ hm) h₀
+
 /-- **Formally self-adjoint elliptic operators have compact resolvent.** On a compact manifold
 modelled on `ℝⁿ` with `n ≠ 0`, with a finite measure `μ` that has a smooth positive density, the
 realization in `L²(M, μ)` with domain `H^m(M)` of a formally self-adjoint elliptic classical
@@ -157,17 +183,27 @@ theorem IsClassicalElliptic.hasCompactResolvent_chartSobolevRealization [NeZero 
 omit [MeasurableSpace M] [BorelSpace M] in
 include hψ in
 /-- **Eigenfunctions of an elliptic operator are smooth.** On a compact manifold, let `P` be an
-elliptic classical pseudodifferential operator of order `m > 0`, and let `r + m = s`. If
+elliptic classical pseudodifferential operator of order `m > 0`, and let `r + m ≤ s`. If
 `x ∈ H^s(M)` satisfies `P x = z x` in `H^r(M)` for some `z ∈ ℂ`, then `x` is a smooth function `u`
 with `P u = z u`. -/
 theorem IsClassicalElliptic.exists_toChartSobolevSpace_eq_of_chartSobolevExtension_eq_smul {P}
-    (hPe : IsClassicalElliptic m P) (hm : 0 < m) {r s : ℝ} (hrs : r + m = s) {z : ℂ}
+    (hPe : IsClassicalElliptic m P) (hm : 0 < m) {r s : ℝ} (hrs : r + m ≤ s) {z : ℂ}
     {x : chartSobolevSpace hc ψ s}
     (hx : chartSobolevExtension hc ψ hc ψ P s r x =
       z • chartSobolevInclusion hc ψ (by linarith) x) :
     ∃ u, P u = z • u ∧ toChartSobolevSpace hc ψ s u = x := by
-  obtain rfl : r = s - m := by linarith
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
+  -- The equation `P x = z x` already holds in `H^{s - m}(M)`.
+  replace hx : chartSobolevExtension hc ψ hc ψ P s (s - m) x =
+      z • chartSobolevInclusion hc ψ (sub_le_self s hm.le) x := by
+    have hr : r ≤ s - m := by linarith
+    refine chartSobolevInclusion_injective hc ψ hr ?_
+    have h := DFunLike.congr_fun
+      (chartSobolevExtension_comp_chartSobolevInclusion_eq_chartSobolevInclusion_comp_of_mem
+        (hc' := hc) (φ := ψ) hP hψ le_rfl hr hr le_rfl) x
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, chartSobolevInclusion_self,
+      one_apply_eq_self, hx] at h
+    rw [← h, map_smul, chartSobolevInclusion_chartSobolevInclusion_apply]
   -- `x` lies in every `H^{s + k m}(M)`.
   have hxk (k : ℕ) : ∃ y : chartSobolevSpace hc ψ (s + k * m),
       chartSobolevInclusion hc ψ
@@ -202,13 +238,86 @@ theorem IsClassicalElliptic.exists_toLp_eq_of_chartSobolevRealization_eq_smul {P
     (hPe : IsClassicalElliptic m P) (hm : 0 < m) {z : ℂ}
     {f : (chartSobolevRealization hμ hc ψ hψ P hm.le).domain}
     (hf : chartSobolevRealization hμ hc ψ hψ P hm.le f = z • (f : Lp ℂ 2 μ)) :
-    ∃ u, P u = z • u ∧ ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) = f := by
+    ∃ u, P u = z • u ∧ ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u) = f := by
   obtain ⟨x, hx⟩ := (mem_domain_chartSobolevRealization_iff hμ hc ψ hψ P hm.le).1 f.property
   rw [chartSobolevRealization_apply hμ hc ψ hψ P hm.le hx, ← hx, chartSobolevToLp_apply,
     ← map_smul] at hf
   obtain ⟨u, hPu, rfl⟩ := hPe.exists_toChartSobolevSpace_eq_of_chartSobolevExtension_eq_smul hc ψ
-    hψ hm (zero_add m) ((chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ).injective hf)
+    hψ hm (zero_add m).le ((chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ).injective hf)
   exact ⟨u, hPu, by rw [← hx, chartSobolevToLp_toChartSobolevSpace]⟩
+
+/-! ### Elliptic regularity in `L²` -/
+
+omit [MeasurableSpace M] [BorelSpace M] in
+include hψ in
+/-- Elliptic regularity on the Sobolev scale
+(`TauCeti.IsClassicalElliptic.exists_chartSobolevInclusion_eq`), with the orders `s - m` and
+`T - m` written as `r` and `t`. -/
+private theorem IsClassicalElliptic.exists_chartSobolevInclusion_eq_of_add_eq {P}
+    (hPe : IsClassicalElliptic m P) {r s t T : ℝ} (hrs : r + m = s) (htT : t + m = T)
+    (hrt : r ≤ t) {x : chartSobolevSpace hc ψ s} {z : chartSobolevSpace hc ψ t}
+    (hxz : chartSobolevExtension hc ψ hc ψ P s r x = chartSobolevInclusion hc ψ hrt z) :
+    ∃ x' : chartSobolevSpace hc ψ T, chartSobolevInclusion hc ψ (by linarith) x' = x := by
+  obtain rfl : r = s - m := by linarith
+  obtain rfl : t = T - m := by linarith
+  exact hPe.exists_chartSobolevInclusion_eq
+    (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)) hψ hψ _ hxz
+
+/-- **Elliptic regularity in `L²`.** On a compact manifold, let `P` be an elliptic classical
+pseudodifferential operator of order `m ≥ 0`, with realization `A` in `L²(M, μ)` of domain
+`H^m(M)`. For `y` in the domain of `A` and `t ≥ 0`, `A y ∈ H^t(M)` if and only if
+`y ∈ H^{t + m}(M)`. -/
+theorem IsClassicalElliptic.chartSobolevRealization_apply_mem_range_iff {P}
+    (hPe : IsClassicalElliptic m P) (hm : 0 ≤ m) {t : ℝ} (ht : 0 ≤ t)
+    (y : (chartSobolevRealization hμ hc ψ hψ P hm).domain) :
+    chartSobolevRealization hμ hc ψ hψ P hm y ∈ range (chartSobolevToLp μ hc ψ hμ hψ ht) ↔
+      (y : Lp ℂ 2 μ) ∈ range (chartSobolevToLp μ hc ψ hμ hψ (add_nonneg ht hm)) := by
+  obtain ⟨x, hx⟩ := (mem_domain_chartSobolevRealization_iff hμ hc ψ hψ P hm).1 y.property
+  rw [chartSobolevRealization_apply hμ hc ψ hψ P hm hx]
+  constructor
+  · -- If `P x ∈ H^t(M)`, then `x ∈ H^{t + m}(M)`.
+    rintro ⟨z, hz⟩
+    rw [chartSobolevToLp_apply] at hz
+    obtain ⟨x', rfl⟩ := hPe.exists_chartSobolevInclusion_eq_of_add_eq hc ψ hψ (zero_add m) rfl ht
+      ((chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ).injective hz).symm
+    exact ⟨x', by rw [← hx, chartSobolevToLp_chartSobolevInclusion]⟩
+  · -- If `x ∈ H^{t + m}(M)`, then `P x ∈ H^t(M)`.
+    rintro ⟨x', hx'⟩
+    have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
+    have hxx' : chartSobolevInclusion hc ψ (le_add_of_nonneg_left ht : m ≤ t + m) x' = x :=
+      chartSobolevToLp_injective hc ψ hμ hψ hm (by rw [chartSobolevToLp_chartSobolevInclusion,
+        hx', hx])
+    refine ⟨chartSobolevExtension hc ψ hc ψ P (t + m) t x', ?_⟩
+    rw [chartSobolevToLp_apply, ← hxx']
+    congr 1
+    exact (DFunLike.congr_fun
+      (chartSobolevExtension_comp_chartSobolevInclusion_eq_chartSobolevInclusion_comp_of_mem hP hψ
+        (le_add_of_nonneg_left ht) ht (by simp) (by simp)) x').symm
+
+/-- **The kernel of the realization is regular.** On a compact manifold, let `P` be an elliptic
+classical pseudodifferential operator of order `m ≥ 0`. The kernel of its realization in
+`L²(M, μ)` lies in `H^t(M)` for every `t ≥ 0`. -/
+theorem IsClassicalElliptic.ker_chartSobolevRealization_subset_range_chartSobolevToLp {P}
+    (hPe : IsClassicalElliptic m P) (hm : 0 ≤ m) {t : ℝ} (ht : 0 ≤ t) :
+    ((chartSobolevRealization hμ hc ψ hψ P hm).ker : Set (Lp ℂ 2 μ)) ⊆
+      range (chartSobolevToLp μ hc ψ hμ hψ ht) := by
+  intro f hf
+  obtain ⟨y, rfl, hy⟩ := LinearPMap.mem_ker_iff.1 hf
+  -- `A y = 0` lies in `H^t(M)`, so `y ∈ H^{t + m}(M) ⊆ H^t(M)`.
+  refine range_chartSobolevToLp_subset hc ψ hμ hψ ht (le_add_of_nonneg_right hm) ?_
+  exact (hPe.chartSobolevRealization_apply_mem_range_iff hμ hc ψ hψ hm ht y).1
+    ⟨0, by rw [hy, map_zero]⟩
+
+/-- **The kernel of the realization consists of smooth functions.** On a compact manifold, let `P`
+be an elliptic classical pseudodifferential operator of order `m ≥ 0`. Every element of the kernel
+of its realization in `L²(M, μ)` is the class of a smooth function. -/
+theorem IsClassicalElliptic.exists_toLp_eq_of_mem_ker_chartSobolevRealization {P}
+    (hPe : IsClassicalElliptic m P) (hm : 0 ≤ m) {f : Lp ℂ 2 μ}
+    (hf : f ∈ (chartSobolevRealization hμ hc ψ hψ P hm).ker) :
+    ∃ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u) = f :=
+  (exists_toLp_eq_iff_forall_mem_range_chartSobolevToLp hc ψ hμ hψ f).2 fun _ ht ↦
+    hPe.ker_chartSobolevRealization_subset_range_chartSobolevToLp hμ hc ψ hψ hm ht hf
 
 /-! ### The eigenbasis -/
 
@@ -222,7 +331,8 @@ theorem northcott_norm_of_orthonormal_toLp (hm : 0 ≤ m)
     (hP : P ∈ classicalPseudodifferentialOperators m)
     (h : (chartSobolevRealization hμ hc ψ hψ P hm).HasCompactResolvent) {κ : Type*}
     {u : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hu : Orthonormal ℂ fun k ↦ ContinuousMap.toLp 2 μ ℂ (u k : C(M, ℂ))) {lam : κ → ℂ}
+    (hu : Orthonormal ℂ fun k ↦ ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass (u k))) {lam : κ →
+        ℂ}
     (hPu : ∀ k, P (u k) = lam k • u k) :
     Northcott fun k ↦ ‖lam k‖ :=
   h.northcott_norm_of_orthonormal hu fun k ↦
@@ -262,7 +372,8 @@ theorem IsClassicalElliptic.exists_hilbertBasis_toLp_eq [NeZero n] {P}
       ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (P v x) ∂μ) :
     ∃ (κ : Type) (b : HilbertBasis κ ℂ (Lp ℂ 2 μ))
       (u : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (lam : κ → ℝ),
-      (∀ k, b k = ContinuousMap.toLp 2 μ ℂ (u k : C(M, ℂ)) ∧ P (u k) = (lam k : ℂ) • u k) ∧
+      (∀ k, b k = ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass (u k)) ∧ P (u k) = (lam k : ℂ) •
+          u k) ∧
         Northcott fun k ↦ |lam k| := by
   -- A chart partition of `M`, defining the realization of `P` in `L²(M, μ)`.
   obtain ⟨N, c, hc, ψ, hψ, hA, hK⟩ := hPe.exists_chartSobolevRealization hμ hm hPP
@@ -273,7 +384,7 @@ theorem IsClassicalElliptic.exists_hilbertBasis_toLp_eq [NeZero n] {P}
   choose u hPu hu using fun k ↦
     hPe.exists_toLp_eq_of_chartSobolevRealization_eq_smul hμ hc ψ hψ hm (f := ⟨b k, hbk k⟩)
       (hbP k)
-  have hub : (fun k ↦ ContinuousMap.toLp 2 μ ℂ (u k : C(M, ℂ))) = b := funext hu
+  have hub : (fun k ↦ ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass (u k))) = b := funext hu
   refine ⟨κ, b, u, lam, fun k ↦ ⟨(hu k).symm, hPu k⟩, ?_⟩
   simpa only [Complex.norm_real, Real.norm_eq_abs] using
     northcott_norm_of_orthonormal_toLp hμ hc ψ hψ P hm.le hP hK (hub ▸ b.orthonormal) hPu

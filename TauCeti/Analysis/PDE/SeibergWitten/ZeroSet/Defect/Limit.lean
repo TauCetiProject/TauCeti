@@ -35,7 +35,7 @@ The inputs are those of Taubes's analysis of the zero set:
   `|β|² ≤ (C / r) w₊ + C / r²` and `|∇_a α|² ≤ C r w₊ + C`, with `w₊ = max (1 - |α|²) 0`, hold
   with a constant `C` depending on the point. At a zero of `α k` they give the defect energy
   `E(c / √r) ≥ c₁ / r` of the ball of radius `c / √r`, for every small `c`
-  (`TauCeti.SeibergWitten.ofReal_div_le_setLIntegral_of_eq_zero`), and hence for every larger
+  (`TauCeti.SeibergWitten.ofReal_div_le_setLIntegral_of_norm_sq_le`), and hence for every larger
   radius, since the balls grow.
 * **Monotonicity.** Near every point, at the zeros of `α k`, the defect energy `E(σ)` of the balls
   satisfies Taubes's differential inequality
@@ -134,7 +134,8 @@ theorem exists_strictMono_tendsto_integral_defectMeasure_and_le_measure_closedBa
   obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.1 hU
   -- The coarse bounds control the defect energy at a radius `c / √r ≤ min c₀ (ε / 2)`, so that
   -- the balls of that radius about points of `ball x (ε / 2)` stay in `U`.
-  obtain ⟨c, hc, hcc₀, hcC⟩ := exists_le_and_mul_sq_le_one hC (lt_min hc₀ (half_pos hε))
+  obtain ⟨c, hc, hcc₀, hcC⟩ := exists_le_and_mul_sq_le (C := C) (lt_min hc₀ (half_pos hε))
+    one_pos
   have hvol : 0 < μ.real (ball (0 : E) 1) :=
     ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
   refine ⟨ball x (ε / 2), ball_mem_nhds x (half_pos hε), C', C₁, K, c₀,
@@ -145,10 +146,12 @@ theorem exists_strictMono_tendsto_integral_defectMeasure_and_le_measure_closedBa
   have hcr : c / √(r (φ k)) ≤ c := div_le_self hc.le (Real.one_le_sqrt.2 hr₁)
   have hsub : closedBall y (c / √(r (φ k))) ⊆ U :=
     (closedBall_subset_ball' (by linarith [mem_ball.1 hy.2, min_le_right c₀ (ε / 2)])).trans hεU
-  have hsmall := ofReal_div_le_setLIntegral_of_eq_zero (μ := μ) (b := b (φ k)) (β := β (φ k)) hE
-    hC hr₁ hrC hc.le hcC (fun z hz ↦ (hck z (hsub hz)).1) (fun z hz ↦ (hck z (hsub hz)).2.1)
-    (fun z hz ↦ (hck z (hsub hz)).2.2.1) (fun z hz ↦ (hck z (hsub hz)).2.2.2) hy.1
-  rw [← defectMeasure_apply] at hsmall
+  have hsmall := ofReal_div_le_setLIntegral_of_norm_sq_le (μ := μ) (b := b (φ k)) (β := β (φ k))
+    (s₀ := 0) hE hC hr₁ (by rwa [sub_zero, one_mul]) hc.le (by rwa [sub_zero, one_pow])
+    (fun z hz ↦ (hck z (hsub hz)).1) (fun z hz ↦ (hck z (hsub hz)).2.1)
+    (fun z hz ↦ (hck z (hsub hz)).2.2.1) (fun z hz ↦ (hck z (hsub hz)).2.2.2)
+    (by rw [hy.1, norm_zero, sq, mul_zero])
+  rw [sub_zero, one_mul, ← defectMeasure_apply] at hsmall
   -- The ball of radius `c₀ / √r` contains the ball of radius `c / √r`.
   have hball := measure_mono (μ := m (φ k)) (closedBall_subset_closedBall
     (div_le_div_of_nonneg_right (hcc₀.trans (min_le_left _ _)) (Real.sqrt_nonneg (r (φ k)))) :
