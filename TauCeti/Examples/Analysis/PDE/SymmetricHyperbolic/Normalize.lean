@@ -40,7 +40,7 @@ example {c : ℝ} (hc : 0 < c)
       (scalarTimeSystem c A B).normalize.B t x = c⁻¹ • B t x := by
   have hP : (scalarTimeSystem c A B).invSqrtA0 = fun _ _ ↦ (√c)⁻¹ • 1 := by
     funext s y
-    rw [LinearSystem.invSqrtA0_def, scalarTimeSystem, inv_sqrt_smul_one hc.le]
+    rw [LinearSystem.invSqrtA0_def, scalarTimeSystem, inv_sqrt_smul_one]
   have hc' : (√c)⁻¹ * (√c)⁻¹ = c⁻¹ := by rw [← mul_inv, Real.mul_self_sqrt hc.le]
   refine ⟨?_, ?_⟩
   · rw [LinearSystem.normalize_A, hP]
@@ -88,7 +88,7 @@ noncomputable def expTimeSystem : LinearSystem 1 1 :=
 example (t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) : expTimeSystem.normalize.B t x = -1 := by
   have hP : expTimeSystem.invSqrtA0 = fun s _ ↦ Real.exp (-s) • 1 := by
     funext s y
-    rw [LinearSystem.invSqrtA0_def, expTimeSystem, inv_sqrt_smul_one (Real.exp_pos _).le,
+    rw [LinearSystem.invSqrtA0_def, expTimeSystem, inv_sqrt_smul_one,
       ← Real.exp_half, mul_div_cancel_left₀ s two_ne_zero, Real.exp_neg]
   have hdt : matDt (fun s (_ : EuclideanSpace ℝ (Fin 1)) ↦
       Real.exp (-s) • (1 : Matrix (Fin 1) (Fin 1) ℝ)) t x = -Real.exp (-t) • 1 := by

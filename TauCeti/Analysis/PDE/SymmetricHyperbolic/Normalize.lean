@@ -179,36 +179,13 @@ theorem LinearSystem.isPropagationSpeed_normalize_iff (S : LinearSystem n N)
 
 /-! ### Regularity and classical solutions -/
 
-/-- If `A⁰` is positive definite everywhere and `C^k`, so is its square root, entrywise. -/
-theorem LinearSystem.contDiff_cfcSqrt_A0 (S : LinearSystem n N)
-    (hpos : ∀ t x, (S.A0 t x).PosDef) {k : ℕ∞ω}
-    (hA0 : ContDiff ℝ k fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2)) :
-    ContDiff ℝ k fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (CFC.sqrt (S.A0 p.1 p.2)) := by
-  convert contDiffOn_sqrt_coefficientSymmetricPart.comp_contDiff hA0
-    fun p ↦ (hpos p.1 p.2).mem_strictlyAccretiveEntries using 1
-  funext p
-  simp only [Function.comp_apply, Equiv.apply_symm_apply,
-    PDE.coefficientSymmetricPart_eq_self_of_isSymm (hpos p.1 p.2).isHermitian.isSymm]
-
-/-- If `A⁰` is positive definite everywhere and `C^k`, so is `P = (A⁰)^{-1/2}`, entrywise. -/
-theorem LinearSystem.contDiff_invSqrtA0 (S : LinearSystem n N)
-    (hpos : ∀ t x, (S.A0 t x).PosDef) {k : ℕ∞ω}
-    (hA0 : ContDiff ℝ k fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2)) :
-    ContDiff ℝ k fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.invSqrtA0 p.1 p.2) := by
-  convert contDiffOn_inv_sqrt_coefficientSymmetricPart.comp_contDiff hA0
-    fun p ↦ (hpos p.1 p.2).mem_strictlyAccretiveEntries using 1
-  funext p
-  simp only [Function.comp_apply, Equiv.apply_symm_apply, LinearSystem.invSqrtA0_def,
-    PDE.coefficientSymmetricPart_eq_self_of_isSymm (hpos p.1 p.2).isHermitian.isSymm]
-
 /-- If `A⁰` is positive definite everywhere and `C^k`, so is each entry of its square root. -/
 theorem LinearSystem.contDiff_cfcSqrt_A0_apply (S : LinearSystem n N)
     (hpos : ∀ t x, (S.A0 t x).PosDef) {k : ℕ∞ω}
     (hA0 : ContDiff ℝ k fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2))
     (a b : Fin N) :
-    ContDiff ℝ k fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ CFC.sqrt (S.A0 p.1 p.2) a b := by
-  simpa only [of_symm_apply] using
-    contDiff_pi.1 (contDiff_pi.1 (S.contDiff_cfcSqrt_A0 hpos hA0) a) b
+    ContDiff ℝ k fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ CFC.sqrt (S.A0 p.1 p.2) a b :=
+  contDiff_sqrt_comp_apply hA0 (fun p ↦ hpos p.1 p.2) a b
 
 /-- If `A⁰` is positive definite everywhere and `C^k`, so is each entry of `P = (A⁰)^{-1/2}`. -/
 theorem LinearSystem.contDiff_invSqrtA0_apply (S : LinearSystem n N)
@@ -216,8 +193,8 @@ theorem LinearSystem.contDiff_invSqrtA0_apply (S : LinearSystem n N)
     (hA0 : ContDiff ℝ k fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2))
     (a b : Fin N) :
     ContDiff ℝ k fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.invSqrtA0 p.1 p.2 a b := by
-  simpa only [of_symm_apply] using
-    contDiff_pi.1 (contDiff_pi.1 (S.contDiff_invSqrtA0 hpos hA0) a) b
+  simpa only [LinearSystem.invSqrtA0_def] using
+    contDiff_inv_sqrt_comp_apply hA0 (fun p ↦ hpos p.1 p.2) a b
 
 /-- If `A⁰` is positive definite everywhere and `C^k` with `k ≠ 0`, the entries of
 `P = (A⁰)^{-1/2}` are differentiable in time. -/
