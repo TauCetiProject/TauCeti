@@ -87,10 +87,8 @@ private theorem structConst_eq_of_add_add_eq_zero (h0 : P.root i + P.root j + P.
   have e₂ := c₂.coroot_jacobi h0
   refine sub_eq_zero.mp (LinearIndependent.pair_iff.mp hli
     (c₁.structConst j k - c₂.structConst j k) (c₁.structConst k i - c₂.structConst k i) ?_).1
-  rw [← sub_self (0 : Y)]
-  nth_rw 1 [← e₁]
-  rw [← e₂, h]
-  module
+  rw [h] at e₁
+  linear_combination (norm := module) e₁ - e₂
 
 /-- If two tables agree on the positive pairs whose sum has height less than `n`, then they agree on
 all pairs of roots of absolute height less than `n` whose sum is such a root. -/
@@ -143,16 +141,13 @@ private theorem structConst_eq_of_root_add_eq (b : P.Base) {r s : ι}
   -- In the Jacobi identity of `αᵣ, αₛ, -αᵢ` at `αⱼ`, two terms only involve smaller heights.
   have e₁ := c₁.root_jacobi r s i' j
   have e₂ := c₂.root_jacobi r s i' j
-  have t₁ : P.tripleRootCoeff c₁.structConst r s i' j =
-      P.tripleRootCoeff c₂.structConst r s i' j := P.tripleRootCoeff_congr fun m hm hjm ↦ by
-    have := b.height_add hm
-    exact ⟨structConst_eq_of_natAbs_height_lt b hlow (by lia) (by lia) (by lia) hm,
-      structConst_eq_of_natAbs_height_lt b hlow (by lia) (by lia) (by lia) hjm⟩
-  have t₂ : P.tripleRootCoeff c₁.structConst s i' r j =
-      P.tripleRootCoeff c₂.structConst s i' r j := P.tripleRootCoeff_congr fun m hm hjm ↦ by
-    have := b.height_add hm
-    exact ⟨structConst_eq_of_natAbs_height_lt b hlow (by lia) (by lia) (by lia) hm,
-      structConst_eq_of_natAbs_height_lt b hlow (by lia) (by lia) (by lia) hjm⟩
+  obtain ⟨t₁, t₂⟩ : P.tripleRootCoeff c₁.structConst r s i' j =
+      P.tripleRootCoeff c₂.structConst r s i' j ∧
+      P.tripleRootCoeff c₁.structConst s i' r j = P.tripleRootCoeff c₂.structConst s i' r j := by
+    refine ⟨?_, ?_⟩ <;> refine P.tripleRootCoeff_congr fun m hm hjm ↦ ?_ <;>
+    · have := b.height_add hm
+      exact ⟨structConst_eq_of_natAbs_height_lt b hlow (by lia) (by lia) (by lia) hm,
+        structConst_eq_of_natAbs_height_lt b hlow (by lia) (by lia) (by lia) hjm⟩
   have hjk : P.root j = P.root i' + P.root k := by simp [i', hij]
   rw [t₁, t₂, P.tripleRootCoeff_of_root_eq_add _ hrs, ite_eq_left hjk] at e₁
   rw [P.tripleRootCoeff_of_root_eq_add _ hrs, ite_eq_left hjk, ← h] at e₂
@@ -329,16 +324,17 @@ theorem exists_eq_twist_iff_exists_lieEquiv (s : ι → ℤˣ) :
   · rintro ⟨e, hy, hr⟩
     have hs (i : ι) : s (P.reflectionPerm i i) = s i := by
       have h := congrArg e (root_lie_root_reflectionPerm c i)
-      rw [LieEquiv.map_lie, hr, hr, hy, smul_lie, lie_smul, root_lie_root_reflectionPerm,
-        smul_smul, ← map_smul, (cartan_injective c').eq_iff] at h
+      simp only [LieEquiv.map_lie, hr, hy, smul_lie, lie_smul, smul_smul] at h
+      rw [root_lie_root_reflectionPerm, ← map_smul] at h
+      replace h := cartan_injective c' h
       have h2 := congrArg (P.toLinearMap (P.root i)) h
       rw [map_smul, root_coroot_eq_pairing, pairing_same, smul_eq_mul] at h2
-      have h1 : s i * s (P.reflectionPerm i i) = 1 := Units.ext (by push_cast; lia)
+      have h1 : s i * s (P.reflectionPerm i i) = 1 := Units.ext (by push_cast; rw [mul_comm]; lia)
       rw [← mul_right_inj (s i), h1, Int.units_mul_self]
     refine ⟨hs, ChevalleyConstants.ext_of_mem_range fun i j ⟨k, hk⟩ ↦ ?_⟩
     have h := congrArg e (root_lie_root_of_root_eq_add c hk)
-    rw [LieEquiv.map_lie, map_smul, hr, hr, hr, smul_lie, lie_smul,
-      root_lie_root_of_root_eq_add c' hk, smul_smul, smul_smul, smul_smul] at h
+    simp only [LieEquiv.map_lie, map_smul, hr, smul_lie, lie_smul,
+      root_lie_root_of_root_eq_add c' hk, smul_smul] at h
     have h' := congrArg (fun x ↦ (equivProd c' x).2 k) h
     simp only [map_smul, equivProd_root, Prod.smul_snd, Finsupp.smul_apply,
       Finsupp.single_eq_same, smul_eq_mul, mul_one] at h'
