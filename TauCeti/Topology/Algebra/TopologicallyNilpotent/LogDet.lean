@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.TopologicallyNilpotent.ExpLog
 /-!
 # The logarithm of `det (1 - a A)`
 
-Let `S` be a complete, separated, linearly topologized commutative `ℚ`-algebra, `a : S` a
+Let `S` be a complete, linearly topologized commutative `ℚ`-algebra, `a : S` a
 topologically nilpotent element, and `A` a square matrix over an integral domain `K` with an
 algebra map `K → S`, whose characteristic polynomial splits over `K`. Then `det (1 - a A)`, the
 reversed characteristic polynomial `Matrix.charpolyRev A` evaluated at `a`, has the series of
@@ -49,7 +49,7 @@ public section
 open Polynomial
 
 variable {S : Type*} [CommRing S] [UniformSpace S] [IsUniformAddGroup S]
-  [IsTopologicalRing S] [IsLinearTopology S S] [T2Space S] [CompleteSpace S] [Algebra ℚ S]
+  [IsTopologicalRing S] [IsLinearTopology S S] [CompleteSpace S] [Algebra ℚ S]
 
 namespace IsTopologicallyNilpotent
 
