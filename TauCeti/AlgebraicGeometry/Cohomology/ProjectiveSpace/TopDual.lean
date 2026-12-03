@@ -29,9 +29,13 @@ global sections of `𝒪(m)` on `ℙ⁰_R`.
 * `TauCeti.SymmetricAlgebra.negativeExponentsEquivFinsuppDegree`: exponents of degree `m` with all
   entries negative correspond to exponent vectors in `ℕ` of total degree `j = -m - card κ`, by
   `e ↦ -e - 1`.
+* `TauCeti.SymmetricAlgebra.negativeExponentsEquivSym`: Laurent monomials of degree `-j - card κ`
+  with all exponents negative correspond to the monomials of degree `j`.
 * `Module.Basis.nonempty_linearEquiv_cohomology_top_twistingSheaf_dual`: for `n ≥ 1` and `j : ℕ`
   with `j = -m - n - 1`, the module `Hⁿ(ℙⁿ_R, 𝒪(m))` is isomorphic to `(Symʲ M)^∨`; no
   isomorphism is singled out.
+* `Module.Basis.finrank_cohomology_top_twistingSheaf_eq_multichoose`: the top cohomology of
+  `𝒪(-j - n - 2)` on `ℙ^{n+1}` has rank `(n + 2).multichoose j`.
 * `Module.Basis.nonempty_linearEquiv_cohomology_top_twistingSheaf_neg_card`: for `n ≥ 1`,
   `Hⁿ(ℙⁿ_R, 𝒪(-n-1)) ≅ R`.
 * `Module.Basis.nontrivial_cohomology_top_twistingSheaf_of_le_neg_card`: for `n ≥ 0`, `R ≠ 0`
@@ -40,6 +44,10 @@ global sections of `𝒪(m)` on `ℙ⁰_R`.
 ## References
 
 * [Stacks Project, Lemma 30.8.1](https://stacks.math.columbia.edu/tag/01XT)
+* `TauCeti.SymmetricAlgebra.negativeExponentsEquivSym` and
+  `Module.Basis.finrank_cohomology_top_twistingSheaf_eq_multichoose` are adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/Cohomology/ProjectiveSpace/EulerCharacteristic.lean`.
 -/
 
 public section
@@ -96,11 +104,43 @@ theorem coe_negativeExponentsEquivFinsuppDegree_symm_apply_apply {κ : Type*} [F
     ((negativeExponentsEquivFinsuppDegree κ hj).symm d : κ → ℤ) i = -(d.val i : ℤ) - 1 := by
   simp only [negativeExponentsEquivFinsuppDegree, Equiv.coe_fn_symm_mk]
 
+/-- Subtracting each exponent from `-1` identifies the Laurent monomials of degree
+`-j - card κ` all of whose exponents are negative with the monomials of degree `j`. -/
+noncomputable def negativeExponentsEquivSym (κ : Type*) [Fintype κ] (j : ℕ) :
+    negativeExponents κ (-(j : ℤ) - Fintype.card κ) ≃ Sym κ j :=
+  (negativeExponentsEquivFinsuppDegree κ (by ring)).trans (Sym.equivFinsuppDegree κ j).symm
+
+/-- The multiplicity of a coordinate in the monomial attached to a Laurent monomial with
+negative exponents `e` is `-1 - eᵢ`. -/
+@[simp]
+theorem count_negativeExponentsEquivSym {κ : Type*} [Fintype κ] [DecidableEq κ] (j : ℕ)
+    (e : negativeExponents κ (-(j : ℤ) - Fintype.card κ)) (i : κ) :
+    Multiset.count i (negativeExponentsEquivSym κ j e) = (-1 - e.val i).toNat := by
+  have h := congrArg (fun d : {d : κ →₀ ℕ // d.degree = j} ↦ (d.val i : ℤ))
+    ((Sym.equivFinsuppDegree κ j).apply_symm_apply
+      (negativeExponentsEquivFinsuppDegree κ (by ring) e))
+  change (((Sym.equivFinsuppDegree κ j (negativeExponentsEquivSym κ j e) :
+      {d : κ →₀ ℕ // d.degree = j}) : κ →₀ ℕ) i : ℤ) = _ at h
+  rw [Sym.coe_equivFinsuppDegree_apply, Multiset.toFinsupp_apply,
+    natCast_coe_negativeExponentsEquivFinsuppDegree_apply_apply] at h
+  omega
+
+/-- A coordinate of multiplicity `a` in a monomial has exponent `-1 - a` in the corresponding
+Laurent monomial. -/
+@[simp]
+theorem negativeExponentsEquivSym_symm_apply_coe {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (j : ℕ) (s : Sym κ j) (i : κ) :
+    ((negativeExponentsEquivSym κ j).symm s).val i = -1 - (Multiset.count i s : ℤ) := by
+  simp only [negativeExponentsEquivSym, Equiv.symm_trans_apply, Equiv.symm_symm]
+  rw [coe_negativeExponentsEquivFinsuppDegree_symm_apply_apply, Sym.coe_equivFinsuppDegree_apply,
+    Multiset.toFinsupp_apply]
+  ring
+
 end TauCeti.SymmetricAlgebra
 
 namespace Module.Basis
 
-open TauCeti.SymmetricAlgebra (negativeExponentsEquivFinsuppDegree)
+open TauCeti.SymmetricAlgebra (negativeExponentsEquivFinsuppDegree negativeExponentsEquivSym)
 
 universe u
 
@@ -162,5 +202,15 @@ theorem nontrivial_cohomology_top_twistingSheaf_of_le_neg_card [Nontrivial R] {�
     have : Nontrivial (Module.Dual R (𝒜 j)) :=
       nontrivial_of_ne (c (Sym.replicate j k)) 0 (c.ne_zero _)
     exact φ.toEquiv.nontrivial
+
+/-- On projective space of dimension `n + 1`, the top cohomology of `𝒪(-j - n - 2)` has rank
+the number `(n + 2).multichoose j` of monomials of degree `j` in the homogeneous coordinates. -/
+theorem finrank_cohomology_top_twistingSheaf_eq_multichoose [Nontrivial R] {κ : Type*}
+    [Fintype κ] (b : Module.Basis κ R M) (j : ℕ) {n : ℕ} (hn : Fintype.card κ = n + 2) :
+    Module.finrank R (Cohomology
+      (Proj.twistingSheaf 𝒜 (-(j : ℤ) - Fintype.card κ)) (n + 1)) =
+      (Fintype.card κ).multichoose j := by
+  rw [b.finrank_cohomology_top_twistingSheaf _ hn, Nat.card_congr (negativeExponentsEquivSym κ j),
+    Sym.natCard_sym_eq_multichoose, Nat.card_eq_fintype_card]
 
 end Module.Basis

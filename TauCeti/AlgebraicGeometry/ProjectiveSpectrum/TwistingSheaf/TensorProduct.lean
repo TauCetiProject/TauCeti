@@ -48,6 +48,10 @@ sheafified tensor product follows the Cartier divisor construction in
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.5.12.
+* `TauCeti.SymmetricAlgebra.lineBundleClass_twistingSheaf_eq_zpow` is adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/ProjectiveSpectrum/Picard.lean`
+  (`mk_symmetricAlgebraTwistingBundle_eq_zpow`).
 -/
 
 public section

@@ -36,6 +36,9 @@ the intersection forms of blowups of the plane.
 
 * R. Hartshorne, *Algebraic Geometry*, Exercise V.1.1 and Example V.1.4.1.
 * [The Stacks Project, Definition 33.45.3, Tag 0BEP](https://stacks.math.columbia.edu/tag/0BEP).
+* Adapted from [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/Chow/ProjectivePlane/Basic.lean`
+  (`Chow.classIntersectionNumber_projectivePlane`).
 -/
 
 public section

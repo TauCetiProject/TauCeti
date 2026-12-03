@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
-import Mathlib.Data.Sym.NatCard
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TopDual
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 
 /-!
@@ -29,10 +29,6 @@ in between. On the projective plane this is the quadratic formula
 
 ## Main declarations
 
-* `TauCeti.SymmetricAlgebra.negativeExponentsEquivSym`: the Laurent monomials of degree
-  `-j - card κ` with all exponents negative correspond to the monomials of degree `j`.
-* `Module.Basis.finrank_cohomology_top_twistingSheaf_eq_multichoose`: the top cohomology of
-  `𝒪(-j - n - 2)` on `ℙ^{n+1}` has rank `(n + 2).multichoose j`.
 * `Module.Basis.eulerCharBelow_twistingSheaf`: `χ(ℙ^{n+1}, 𝒪(m)) = Ring.choose (m + n + 1) (n + 1)`.
 * `Module.Basis.two_mul_eulerCharBelow_twistingSheaf_of_card_eq_three`:
   `2 χ(ℙ², 𝒪(m)) = (m + 1)(m + 2)`.
@@ -41,6 +37,10 @@ in between. On the projective plane this is the quadratic formula
 
 * R. Hartshorne, *Algebraic Geometry*, Theorem III.5.1 and Exercise III.5.2.
 * [The Stacks Project, Lemma 30.8.1, Tag 01XT](https://stacks.math.columbia.edu/tag/01XT).
+* Adapted from [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/Cohomology/ProjectiveSpace/EulerCharacteristic.lean`
+  (`Module.Basis.eulerCharBelow_twistingSheaf` and
+  `QPainleve.eulerCharBelow_twistingSheaf_projectivePlane`).
 -/
 
 public section
@@ -49,72 +49,9 @@ open AlgebraicGeometry Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
 
-namespace TauCeti.SymmetricAlgebra
-
-variable (κ : Type*) [Fintype κ]
-
-/-- Subtracting each exponent from `-1` identifies the Laurent monomials of degree
-`-j - card κ` all of whose exponents are negative with the monomials of degree `j`. -/
-noncomputable def negativeExponentsEquivSym [DecidableEq κ] (j : ℕ) :
-    negativeExponents κ (-(j : ℤ) - Fintype.card κ) ≃ Sym κ j :=
-  let complement : negativeExponents κ (-(j : ℤ) - Fintype.card κ) ≃
-      {s : κ → ℕ // ∑ i, s i = j} :=
-    { toFun := fun e ↦ ⟨fun i ↦ (-1 - e.val i).toNat, by
-        have he := mem_negativeExponents.mp e.property
-        have hcast (i : κ) : ((-1 - e.val i).toNat : ℤ) = -1 - e.val i :=
-          Int.toNat_of_nonneg (by have := he.2 i; omega)
-        have h : ((∑ i, (-1 - e.val i).toNat : ℕ) : ℤ) = j := by
-          simp only [Nat.cast_sum, hcast, Finset.sum_sub_distrib, he.1, Finset.sum_const,
-            Finset.card_univ, nsmul_eq_mul, mul_neg, mul_one]
-          ring
-        exact_mod_cast h⟩
-      invFun := fun s ↦ ⟨fun i ↦ -1 - (s.val i : ℤ), mem_negativeExponents.mpr ⟨by
-        have hs : (∑ i, (s.val i : ℤ)) = j := by exact_mod_cast s.property
-        simp only [Finset.sum_sub_distrib, hs, Finset.sum_const, Finset.card_univ,
-          nsmul_eq_mul, mul_neg, mul_one]
-        ring, fun i ↦ by omega⟩⟩
-      left_inv := fun e ↦ Subtype.ext <| funext fun i ↦ by
-        have hi := (mem_negativeExponents.mp e.property).2 i
-        dsimp
-        omega
-      right_inv := fun s ↦ Subtype.ext <| funext fun i ↦ by
-        dsimp
-        omega }
-  complement.trans (Sym.equivNatSumOfFintype κ j).symm
-
-/-- The multiplicity of a coordinate in the monomial attached to a Laurent monomial with
-negative exponents `e` is `-1 - eᵢ`. -/
-@[simp]
-theorem count_negativeExponentsEquivSym [DecidableEq κ] (j : ℕ)
-    (e : negativeExponents κ (-(j : ℤ) - Fintype.card κ)) (i : κ) :
-    Multiset.count i (negativeExponentsEquivSym κ j e) = (-1 - e.val i).toNat := by
-  rw [← Sym.coe_equivNatSumOfFintype_apply_apply]
-  simp [negativeExponentsEquivSym]
-
-/-- A coordinate of multiplicity `a` in a monomial has exponent `-1 - a` in the corresponding
-Laurent monomial. -/
-@[simp]
-theorem negativeExponentsEquivSym_symm_apply_coe [DecidableEq κ] (j : ℕ) (s : Sym κ j) (i : κ) :
-    ((negativeExponentsEquivSym κ j).symm s).val i = -1 - (Multiset.count i s : ℤ) := by
-  simp [negativeExponentsEquivSym]
-
-end TauCeti.SymmetricAlgebra
-
 namespace Module.Basis
 
 open TauCeti.SymmetricAlgebra
-
-/-- On projective space of dimension `n + 1`, the top cohomology of `𝒪(-j - n - 2)` has rank
-the number `(n + 2).multichoose j` of monomials of degree `j` in the homogeneous coordinates. -/
-theorem finrank_cohomology_top_twistingSheaf_eq_multichoose
-    {R M : Type u} [CommRing R] [Nontrivial R] [AddCommMonoid M] [Module R M]
-    {κ : Type*} [Fintype κ] (b : Basis κ R M) (j : ℕ) {n : ℕ} (hn : Fintype.card κ = n + 2) :
-    Module.finrank R (Cohomology
-      (Proj.twistingSheaf (homogeneousSubmodule R M) (-(j : ℤ) - Fintype.card κ)) (n + 1)) =
-      (Fintype.card κ).multichoose j := by
-  classical
-  rw [b.finrank_cohomology_top_twistingSheaf _ hn, Nat.card_congr (negativeExponentsEquivSym κ j),
-    Sym.natCard_sym_eq_multichoose, Nat.card_eq_fintype_card]
 
 variable {k M : Type u} [Field k] [AddCommMonoid M] [Module k M] {κ : Type*} [Fintype κ]
 
