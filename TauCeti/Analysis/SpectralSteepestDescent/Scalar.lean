@@ -45,7 +45,7 @@ theorem cubicMap_def {K : Type*} [Field K] (t : K) : cubicMap t = t * (3 - t ^ 2
   norm_num [NeZero.ne (2 : K)]
 
 /-- The cubic Newton–Schulz step is odd. -/
-theorem cubicMap_neg {K : Type*} [Field K] (t : K) : cubicMap (-t) = -cubicMap t := by
+@[simp] theorem cubicMap_neg {K : Type*} [Field K] (t : K) : cubicMap (-t) = -cubicMap t := by
   rw [cubicMap_def, cubicMap_def]
   ring
 
