@@ -9,7 +9,6 @@ public import Mathlib.Basic.ENNReal.Operations
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.RingTheory.MvPolynomial.Rescale
-public import TauCeti.Data.Finsupp.Weight
 import Mathlib.Algebra.MonoidAlgebra.Grading
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.RingTheory.GradedAlgebra.RingHom
@@ -721,14 +720,6 @@ theorem weight_sub_weightedHomogeneousComponent_add_sum_lt
     exact add_lt_add_right (hQ j hj y hy) _
 
 end CommRing
-
-/-- Positive weights with finite sublevel sets give finitely generated weighted pieces. -/
-theorem weightedHomogeneousSubmodule_fg_of_finite_le [CommSemiring R] (w : σ → ℕ)
-    (hw : ∀ x, w x ≠ 0) (hfin : ∀ n, {x | w x ≤ n}.Finite) (n : ℕ) :
-    (weightedHomogeneousSubmodule R w n).FG := by
-  rw [weightedHomogeneousSubmodule_eq_finsupp_supported, ← Module.Finite.iff_fg]
-  have := (Finsupp.finite_of_nat_weight_eq_of_finite_le w hw hfin n).to_subtype
-  exact Module.Finite.of_basis (basisRestrictSupport R {d | Finsupp.weight w d = n})
 
 namespace WeightedHomogeneousSubmodule
 

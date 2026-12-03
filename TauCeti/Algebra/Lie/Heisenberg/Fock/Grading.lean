@@ -11,8 +11,9 @@ public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-public import TauCeti.Data.Finsupp.Weight
+public import TauCeti.Data.Finsupp.Weight.NatSucc
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
+public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Finite
 
 /-!
 # Weighted pieces of the rank-one Heisenberg Fock space
@@ -95,8 +96,8 @@ instance (w : ℕ) : Module.Finite R (rankOneWeightPiece R w) := by
       (MvPolynomial.weightedHomogeneousSubmodule R Nat.succ w)
   have : Module.Finite R (MvPolynomial.weightedHomogeneousSubmodule R Nat.succ w) :=
     Module.Finite.of_fg (MvPolynomial.weightedHomogeneousSubmodule_fg_of_finite_le Nat.succ
-      (fun _ => Nat.succ_ne_zero _) (fun n => (Finset.range n).finite_toSet.subset
-        fun x hx => Finset.mem_range.mpr (Nat.lt_of_succ_le hx)) w)
+      (fun _ => Nat.succ_ne_zero _) w ((Finset.range w).finite_toSet.subset
+        fun x hx => Finset.mem_range.mpr (Nat.lt_of_succ_le hx)))
   unfold rankOneWeightPiece
   exact Module.Finite.of_surjective e.symm.toLinearMap e.symm.surjective
 
