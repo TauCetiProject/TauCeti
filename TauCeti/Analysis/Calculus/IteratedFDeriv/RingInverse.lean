@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
+import TauCeti.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 /-!
@@ -15,10 +16,10 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 Let `R` be a normed algebra over `𝕜` in which geometric series of small elements are summable, for
 instance a complete one. For an affine family `y ↦ a + Λ y` with `Λ : E →L[𝕜] R`, the ring inverse
-`f y = (a + Λ y)⁻¹` has derivative `h ↦ -f y (Λ h) f y` at every point where `a + Λ y` is a unit,
-and its second derivative there has norm at most `2 ‖Λ‖² ‖(a + Λ y)⁻¹‖³`, since it is
-`(h, k) ↦ f y (Λ h) f y (Λ k) f y + f y (Λ k) f y (Λ h) f y`. Invertibility is needed only at the
-evaluation point, because the units of `R` form an open set.
+`f y = (a + Λ y)⁻¹` has derivative `h ↦ -f y (Λ h) f y` at every point where `a + Λ y` is a unit
+(`HasFDerivAt.ringInverse`), and its second derivative there has norm at most
+`2 ‖Λ‖² ‖(a + Λ y)⁻¹‖³`, since it is `(h, k) ↦ f y (Λ h) f y (Λ k) f y + f y (Λ k) f y (Λ h) f y`.
+Invertibility is needed only at the evaluation point, because the units of `R` form an open set.
 
 For a Hermitian matrix family `A + Λ y` and a nonreal `z`, the resolvent `(A + Λ y - z)⁻¹` has
 norm at most `|Im z|⁻¹`, so the bound is uniform in `y`. Such uniform bounds on second
@@ -28,7 +29,6 @@ expected resolvent traces of random matrices with Gaussian entries of different 
 
 ## Main results
 
-* `TauCeti.hasFDerivAt_ringInverse_add`: the derivative `h ↦ -f y (Λ h) f y`.
 * `TauCeti.norm_iteratedFDeriv_two_ringInverse_add_le`: the second derivative has norm at most
   `2 ‖Λ‖² ‖(a + Λ y)⁻¹‖³`.
 -/
@@ -43,18 +43,6 @@ namespace TauCeti
 variable {𝕜 E R : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedRing R] [NormedAlgebra 𝕜 R] [HasSummableGeomSeries R]
 
-/-- The derivative of the ring inverse of an affine family `y ↦ a + Λ y` at a point where the
-family takes a unit value is `h ↦ -(a + Λ x)⁻¹ (Λ h) (a + Λ x)⁻¹`. -/
-theorem hasFDerivAt_ringInverse_add (a : R) (Λ : E →L[𝕜] R) {x : E} (hx : IsUnit (a + Λ x)) :
-    HasFDerivAt (fun y ↦ Ring.inverse (a + Λ y))
-      (-(mulLeftRight 𝕜 R (Ring.inverse (a + Λ x)) (Ring.inverse (a + Λ x))).comp Λ) x := by
-  obtain ⟨u, hu⟩ := hx
-  have hinv : HasFDerivAt Ring.inverse
-      (-mulLeftRight 𝕜 R (Ring.inverse (a + Λ x)) (Ring.inverse (a + Λ x))) (a + Λ x) := by
-    rw [← hu, Ring.inverse_unit]
-    exact hasFDerivAt_ringInverse u
-  exact hinv.comp x (Λ.hasFDerivAt.const_add a)
-
 /-- **Second derivative of an inverse along an affine family.** At a point where `a + Λ x` is a
 unit, the second derivative of `y ↦ (a + Λ y)⁻¹` has norm at most `2 ‖Λ‖² ‖(a + Λ x)⁻¹‖³`. -/
 theorem norm_iteratedFDeriv_two_ringInverse_add_le (a : R) (Λ : E →L[𝕜] R) {x : E}
@@ -67,8 +55,8 @@ theorem norm_iteratedFDeriv_two_ringInverse_add_le (a : R) (Λ : E →L[𝕜] R)
   have hU : ∀ᶠ y in 𝓝 x, IsUnit (a + Λ y) :=
     (Units.isOpen.preimage (by fun_prop : Continuous fun y ↦ a + Λ y)).mem_nhds hx
   have hdf : fderiv 𝕜 f =ᶠ[𝓝 x] fun y ↦ -(M (f y) (f y)).comp Λ :=
-    hU.mono fun y hy ↦ (hasFDerivAt_ringInverse_add a Λ hy).fderiv
-  have hfx := hasFDerivAt_ringInverse_add a Λ hx
+    hU.mono fun y hy ↦ ((Λ.hasFDerivAt.const_add a).ringInverse hy).fderiv
+  have hfx := (Λ.hasFDerivAt.const_add a).ringInverse hx
   have hD := ((M.hasFDerivAt_of_bilinear hfx hfx).clm_comp (hasFDerivAt_const Λ x)).fun_neg
   have hf' : ‖-(M (f x) (f x)).comp Λ‖ ≤ ‖f x‖ ^ 2 * ‖Λ‖ := by
     rw [norm_neg, sq]

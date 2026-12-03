@@ -216,8 +216,8 @@ theorem norm_sum_iteratedDeriv_two_trace_inv_add_smul_single_sub_iteratedDeriv_t
 /-- **Second derivatives of resolvent traces along affine families.** If `A + Λ x` is Hermitian
 and `z` is nonreal, then the second derivative at `x` of `y ↦ tr((A + Λ y - z • 1)⁻¹)` has norm at
 most `2 N ‖Λ‖² |Im z|⁻³`, where `N` is the dimension and `‖Λ‖` is measured with the `ℓ²` operator
-norm on matrices. For a family of Hermitian matrices the bound is uniform in `x`. The entries may
-be real or complex. -/
+norm on matrices. For a family of Hermitian matrices the bound is uniform in `x`. Over `𝕜 = ℝ`
+the hypothesis on `z` never holds; real matrices are covered by viewing them as complex matrices. -/
 theorem norm_iteratedFDeriv_two_trace_inv_add_sub_smul_one_le {𝕜 E : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace ℝ E] {A : Matrix n n 𝕜} {Λ : E →L[ℝ] Matrix n n 𝕜}
     {x : E} (hx : (A + Λ x).IsHermitian) {z : 𝕜} (hz : RCLike.im z ≠ 0) :
