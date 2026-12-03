@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.Height.LatticeOverPairs.SpanningCompletion
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AuxiliaryDenominator
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 
 /-!
@@ -27,6 +28,36 @@ namespace TauCeti.OneSidedBound
 
 open Module PrimePadicIso Real
 open scoped NNReal
+
+/-- At the admissible scales, the inverse squared clearing modulus has height at most `b`
+if its squared modulus is the square of a prime-to-residue-characteristic norm power times
+at most `(2 ^ D.e)^2` products of at most `5 * 3 ^ D.e'` real ratios, each of inverse height
+at most `x₁`. -/
+theorem AdmissibleData.heightLe_inv_norm_sq_of_turn_factors
+    {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
+    {α β : Type*} {A : Finset α} {B : α → Finset β} {N : PrimePadicIso → ℕ}
+    {γ : PrimePadicIso → ℂ} {ratio : α → β → PrimePadicIso → ℝ} {e : ℚ}
+    (hA : A.card ≤ ((2 : ℕ) ^ D.e) ^ 2)
+    (hB : ∀ a ∈ A, (B a).card ≤ 5 * (3 : ℕ) ^ D.e')
+    (hN : ∀ ι : PrimePadicIso, ι.prime.Coprime (N ι))
+    (hγ : ∀ ι, ‖γ ι‖ ^ 2 = ((N ι : ℝ) ^ (e : ℝ) * ∏ a ∈ A, ∏ j ∈ B a, ratio a j ι) ^ 2)
+    (hratio : ∀ a ∈ A, ∀ j ∈ B a, HeightLe (fun ι ↦ (ratio a j ι : ℂ)⁻¹) D.x₁) :
+    HeightLe (fun ι ↦ ((‖γ ι‖ ^ 2 : ℝ) : ℂ)⁻¹) D.b := by
+  have hx : (2 : ℝ) ≤ x := calc
+    _ ≤ log (D.b : ℝ) := by linarith [D.sixty_four_le_log_b]
+    _ ≤ log (D.b : ℝ) ^ (100 : ℕ) := le_self_pow₀
+      (by linarith [D.sixty_four_le_log_b]) (by decide)
+    _ ≤ x := D.log_b_pow_le
+  have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
+  have hmReal : ((2 : ℝ) ^ D.e) ^ 2 ≤ 4 * (x : ℝ) := calc
+    _ ≤ (2 * √(x : ℝ)) ^ 2 := by gcongr; exact D.length_mem.2
+    _ = 4 * x := by rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)]; norm_num
+  have hm : ((2 : ℕ) ^ D.e) ^ 2 ≤ 4 * x := by exact_mod_cast hmReal
+  have hx' : 2 ≤ x := by exact_mod_cast hx
+  have h := heightLe_auxiliary_inv_norm_sq e B ratio hN hA hB hratio hγ
+    (hx'.trans hxx₁) hxx₁
+    ((pow_le_pow_right₀ D.x₁_pos (by decide : 14 ≤ 10 ^ 6)).trans D.pow_x₁_le_b) hm D.rank_mem.2
+  simpa only [Complex.ofReal_inv] using h
 
 /-- The maximum auxiliary cost per target dimension fits within the large cutoff. -/
 private theorem auxiliaryCompletionCost_le {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
