@@ -18,7 +18,11 @@ import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
 
 Compactness makes a profinite family of null sequences with discrete coefficients uniformly
 finitely supported. This module identifies the family with finitely supported sequences of
-locally constant coefficients, compatibly with the null-sequence shift and difference.
+locally constant coefficients, compatibly with the null-sequence shift and difference. Under this
+identification, reindexing along a family of pointed self-maps of the convergent sequence
+(`TauCeti.nullSeqFamilyMap`) evaluates the original null sequence at the reindexed points, and
+precomposition with the family of first unit vectors (`TauCeti.nullSeqHeadFamily`) reads off the
+first coefficient.
 -/
 
 public section
@@ -73,13 +77,9 @@ lemma nullSeqDiscreteTensorHomEquivFinsupp_apply (M : ModuleCat.{u} R)
       (LightCondMod.LocallyConstant.functor R).obj M) (n : ℕ) (x : S) :
     nullSeqDiscreteTensorHomEquivFinsupp M S g n x =
       lightLocallyConstantSectionsEquiv M (S ⊗ liftedSequence.{u})
-        ((S ⊗ liftedSequence.{u}).freeModuleHomEquiv
-          ((Functor.Monoidal.μIso (lightProfiniteToLightCondSet ⋙ LightCondensed.free R)
-              S liftedSequence.{u}).inv ≫
-            (LightCondensed.free R).obj S.toCondensed ◁
-              (toReducedLightFree R).app (Under.mk inftyPoint) ≫
-            (β_ (nullSeq R) ((LightCondensed.free R).obj S.toCondensed)).inv ≫ g))
+        ((S ⊗ liftedSequence.{u}).freeModuleHomEquiv (nullSeqFamilyQuotient R S ≫ g))
         (x, sequencePoint n) := by
+  rw [nullSeqFamilyQuotient_def, assoc, assoc]
   simp only [nullSeqDiscreteTensorHomEquivFinsupp, AddEquiv.trans_apply]
   rw [ModuleCat.nullSeqHomEquivFinsupp_apply, nullSeqDiscreteHomEquiv_apply,
     reducedLightFreeHomEquiv_postcomp_val]
@@ -138,7 +138,7 @@ lemma nullSeqDiscreteTensorHomEquivFinsupp_apply_zero (M : ModuleCat.{u} R)
     nullSeqDiscreteTensorHomEquivFinsupp M S g 0 x =
       lightLocallyConstantSectionsEquiv M S
         (S.freeModuleHomEquiv (nullSeqHeadFamily R S ≫ g)) x := by
-  rw [nullSeqDiscreteTensorHomEquivFinsupp_apply, nullSeqHeadFamily_def, assoc, assoc, assoc]
+  rw [nullSeqDiscreteTensorHomEquivFinsupp_apply, nullSeqHeadFamily_def, assoc]
   -- The composite functor's map is the free map of `s ↦ (s, 0)` up to unfolding.
   erw [LightProfinite.freeModuleHomEquiv_comp]
   rw [lightLocallyConstantSectionsEquiv_map_apply]

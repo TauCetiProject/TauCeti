@@ -153,6 +153,19 @@ private lemma tailCount_sub (k m v : ℕ) :
         simp_rw [key]
         by_cases h : (Nat.unpair m).1 = k <;> simp [h]
 
+/-- With multiplicities `v`, one minus the shift sends the tail counts in coordinate `k` to the
+coordinate `k` of the reindexed null sequence, whose term `m` is `e_{(unpair m).1}` when
+`(unpair m).2 < v (unpair m).1` and zero otherwise. -/
+private lemma tailCount_sub_eq_single (v : ℕ → ℕ) (k m : ℕ) :
+    tailCount R k m (v k) - tailCount R k (m + 1) (v k) =
+      if (Nat.unpair m).2 < v (Nat.unpair m).1 then Finsupp.single k (1 : R) (Nat.unpair m).1
+      else 0 := by
+  rw [tailCount_sub, Finsupp.single_apply]
+  by_cases hk : k = (Nat.unpair m).1
+  · subst hk
+    simp
+  · simp [hk, Ne.symm hk]
+
 private lemma tailCount_zero (k v : ℕ) : tailCount R k 0 v = v := by
   simp [tailCount]
 
@@ -264,16 +277,11 @@ private lemma piSection_natCast_comp_eq_zero {M : LightCondMod R} (hM : IsLightS
     ext m x
     rw [ModuleCat.nullSeqDiscreteTensorHomEquivFinsupp_nullSeqFamilyMap_comp _ _ hφ,
       multiplicityMap_apply_point, Finsupp.oneSubShiftEquiv_apply, Finsupp.oneSubShift_apply,
-      LocallyConstant.sub_apply, tailFinsupp_apply, tailFinsupp_apply, tailCount_sub]
-    by_cases h₂ : (Nat.unpair m).2 < n (Nat.unpair m).1 x
-    · rw [ite_eq_left h₂, ModuleCat.reducedLightFreeHomEquiv_nullSeqHomEquivFinsupp_symm_apply,
-        Finsupp.single_apply]
-      by_cases hk : (Nat.unpair m).1 = k
-      · rw [ite_eq_left ⟨hk, hk ▸ h₂⟩, ite_eq_left hk.symm]
-      · rw [ite_eq_right fun h ↦ hk h.1, ite_eq_right (Ne.symm hk)]
-    · rw [ite_eq_right h₂,
-        ModuleCat.lightLocallyConstantSectionsEquiv_reducedLightFreeHomEquiv_sequenceInfty,
-        ite_eq_right fun h ↦ h₂ (by rw [h.1]; exact h.2)]
+      LocallyConstant.sub_apply, tailFinsupp_apply, tailFinsupp_apply,
+      tailCount_sub_eq_single R (fun k ↦ n k x)]
+    split_ifs
+    · rw [ModuleCat.reducedLightFreeHomEquiv_nullSeqHomEquivFinsupp_symm_apply]
+    · rw [ModuleCat.lightLocallyConstantSectionsEquiv_reducedLightFreeHomEquiv_sequenceInfty]
   -- The first terms of the tail sums are the coefficient vectors.
   have hhead : nullSeqHeadFamily R S ≫ X = piSection (fun k ↦ (n k).map (Nat.cast : ℕ → R)) := by
     refine Pi.hom_ext _ _ fun k ↦ ?_
@@ -312,8 +320,8 @@ theorem nullSeqToPi_hom_ext (hR : Function.Surjective (Int.cast : ℤ → R)) {M
       push_cast at this
       simp only [z, Pi.sub_apply, LocallyConstant.sub_apply, LocallyConstant.map_apply,
         Function.comp_apply, this, Function.surjInv_eq hR]
-    rw [← piSection_coordinates a, show (fun k ↦ _) = c from rfl, hc, piSection_sub,
-      Preadditive.sub_comp, piSection_natCast_comp_eq_zero hM hd,
+    have ha : piSection c = a := piSection_coordinates a
+    rw [← ha, hc, piSection_sub, Preadditive.sub_comp, piSection_natCast_comp_eq_zero hM hd,
       piSection_natCast_comp_eq_zero hM hd, sub_zero]
   ext S s
   rw [← AddEquiv.apply_symm_apply (S.unop.freeModuleHomEquiv) s]
