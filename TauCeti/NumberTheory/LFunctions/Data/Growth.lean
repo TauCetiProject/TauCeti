@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Data.Comparison
 public import TauCeti.NumberTheory.LSeries.CoefficientGrowth
+import TauCeti.NumberTheory.LSeries.Continuity
 
 /-!
 # Average coefficient growth of analytic L-function cards
@@ -57,17 +58,6 @@ theorem HasAverageCoefficientGrowth.LSeriesSummable (h : d.HasAverageCoefficient
   LSeriesSummable_of_abscissaOfAbsConv_lt_re
     ((hasAverageCoefficientGrowth_iff_abscissaOfAbsConv_le.mp h).trans_lt (by exact_mod_cast hs))
 
-/-- Absolute summability bounds the series on every closed right half-plane
-contained in its region of summability. -/
-theorem LSeries.isBounded_image_of_LSeriesSummable {a : ℕ → ℂ} {σ : ℂ}
-    (hσ : LSeriesSummable a σ) :
-    Bornology.IsBounded (Set.image (LSeries a) {s : ℂ | σ.re ≤ s.re}) := by
-  refine isBounded_iff_forall_norm_le.mpr ⟨∑' n, ‖LSeries.term a σ n‖, ?_⟩
-  rintro _ ⟨s, hs, rfl⟩
-  have hre : σ.re ≤ s.re := Set.mem_ofPred.mp hs
-  rw [LSeries]
-  exact tsum_of_norm_bounded hσ.norm.hasSum (LSeries.norm_term_le_of_re_le_re a hre)
-
 /-- Average coefficient growth bounds `LSeries d.coeff` uniformly on the closed half-plane
 `Re s ≥ 1 + δ` for every `δ > 0`. -/
 theorem HasAverageCoefficientGrowth.isBounded_image_LSeries (h : d.HasAverageCoefficientGrowth)
@@ -75,8 +65,8 @@ theorem HasAverageCoefficientGrowth.isBounded_image_LSeries (h : d.HasAverageCoe
     Bornology.IsBounded (Set.image (LSeries d.coeff) {s : ℂ | 1 + δ ≤ s.re}) := by
   have hσ : _root_.LSeriesSummable d.coeff ((1 + δ : ℝ) : ℂ) :=
     h.LSeriesSummable (by simpa only [Complex.ofReal_re] using (lt_add_of_pos_right 1 hδ))
-  simpa only [Complex.ofReal_re] using
-    (LSeries.isBounded_image_of_LSeriesSummable hσ)
+  simpa only [Complex.ofReal_re] using hσ.isBounded_image
+
 /-- Coefficient growth is unchanged by conjugating the card. -/
 theorem HasAverageCoefficientGrowth.dual (h : d.HasAverageCoefficientGrowth) :
     d.dual.HasAverageCoefficientGrowth := by
