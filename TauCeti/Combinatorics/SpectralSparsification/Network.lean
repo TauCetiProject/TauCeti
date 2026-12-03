@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
+public import TauCeti.Combinatorics.ElectricalNetwork.Energy
 public import Mathlib.Analysis.Matrix.Order
 
 /-!

@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.Harmonic
 public import TauCeti.Combinatorics.WeightedGraph.Laplacian
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
@@ -131,16 +130,6 @@ theorem harmonicAt_iff_laplacian_mulVec_apply_eq_zero :
 /-- The Laplacian of a network is symmetric. -/
 theorem isSymm_laplacian : N.laplacian.IsSymm :=
   WeightedGraph.isSymm_laplacian (IsSymm.ext fun x y => by simp [N.symm x y])
-
-/-- The Laplacian of a network is positive semidefinite by the weighted sum of squares formula. -/
-theorem posSemidef_laplacian : N.laplacian.PosSemidef := by
-  refine Matrix.posSemidef_iff_dotProduct_mulVec.mpr
-    ⟨Matrix.isHermitian_iff_isSymm.mpr N.isSymm_laplacian, fun f => ?_⟩
-  have hsymm : (Matrix.of N.cond).IsSymm := Matrix.IsSymm.ext fun x y => N.symm y x
-  rw [star_trivial, N.laplacian_def, WeightedGraph.dotProduct_laplacian_mulVec hsymm]
-  refine div_nonneg (sum_nonneg fun x _ => sum_nonneg fun y _ => ?_) (by norm_num)
-  rw [mul_assoc]
-  exact mul_nonneg (N.nonneg x y) (mul_self_nonneg _)
 
 /-- Scaling all conductances by `c` scales the Laplacian by the same factor. -/
 @[simp]
