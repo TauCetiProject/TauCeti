@@ -270,6 +270,14 @@ theorem Hom.valuation_eq_comap (x : X) :
     Hom.residueFieldMap_comp_residue, ValuationSpectrum.comap_comp, Function.comp_apply,
     ← X.stalkValuation_def x, f.stalkValuation_eq_comap x]
 
+/-- The contraction of the valuation subring `k(x)⁺` of the valuation at `x` along the
+residue-field map at `x` is the valuation subring `k(f(x))⁺` of the valuation at the image of
+`x`. -/
+theorem Hom.valuationSubring_comap_residueFieldMap (x : X) :
+    (X.valuation x).valuation.valuationSubring.comap (f.residueFieldMap x) =
+      (Y.valuation (f.base x)).valuation.valuationSubring := by
+  rw [f.valuation_eq_comap x, ValuationSpectrum.valuationSubring_valuation_comap]
+
 /-- The stalk maps of a morphism of pre-adic spaces whose underlying morphism of presheafed
 spaces is an isomorphism are isomorphisms. -/
 instance isIso_stalkMap [IsIso (X := X.toPresheafedSpace) (Y := Y.toPresheafedSpace) f.toHom]
