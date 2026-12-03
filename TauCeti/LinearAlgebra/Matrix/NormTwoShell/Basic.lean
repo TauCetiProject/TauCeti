@@ -67,6 +67,8 @@ it, and `Matrix.mulVec_cramer` identifies its root pairings with determinant tim
   vectors of `Φ` that are neither equal nor opposite pair to at most `1` and at least `-1`;
   `Matrix.PosDef.dotProduct_mulVec_cases` combines them: the pairing is `-1`, `0` or `1`.
 * `Matrix.PosDef.finite_normTwoShell`: the shell of a positive definite matrix is finite.
+* `Matrix.dotProduct_mem_neg_one_zero_one_of_dotProduct_self_eq_two`: the same trichotomy for two
+  vectors of squared length two with integral dot product over any ordered ring.
 * `Matrix.PosDef.nonneg_or_nonpos_of_mem_normTwoShell`: with nonpositive off-diagonal entries,
   every vector of `Φ` is nonnegative or nonpositive.
 * `Matrix.PosDef.exists_invariant_pairing_ne_zero`: an invariant integral vector pairs
@@ -381,6 +383,29 @@ theorem normTwoShell_nonneg_induction [DecidableEq I] (hB : B.PosDef) (hdiag : �
     rwa [sub_add_cancel] at this
 
 end PosDef
+
+/-! ### Vectors of squared length two over an ordered ring -/
+
+/-- **Two vectors of squared length two with integral dot product, neither equal nor opposite,
+have dot product `-1`, `0` or `1`.** This is the analogue of `Matrix.PosDef.dotProduct_mulVec_cases`
+for the standard dot product over an ordered ring, where `(v ∓ w) ⬝ᵥ (v ∓ w) = 4 ∓ 2 (v ⬝ᵥ w)` is
+positive, so the integer `v ⬝ᵥ w` lies strictly between `-2` and `2`. -/
+theorem dotProduct_mem_neg_one_zero_one_of_dotProduct_self_eq_two {R : Type*} [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] {v w : I → R} (hv : v ⬝ᵥ v = 2) (hw : w ⬝ᵥ w = 2)
+    (hvw : ∃ z : ℤ, v ⬝ᵥ w = z) (hne : v ≠ w) (hneg : v ≠ -w) :
+    v ⬝ᵥ w ∈ ({-1, 0, 1} : Set R) := by
+  obtain ⟨z, hz⟩ := hvw
+  have hsub : 0 < (v - w) ⬝ᵥ (v - w) := (dotProduct_self_nonneg _).lt_of_ne'
+    (dotProduct_self_eq_zero.not.mpr (sub_ne_zero.mpr hne))
+  have hadd : 0 < (v + w) ⬝ᵥ (v + w) := (dotProduct_self_nonneg _).lt_of_ne'
+    (dotProduct_self_eq_zero.not.mpr fun h ↦ hneg (eq_neg_of_add_eq_zero_left h))
+  rw [sub_dotProduct, dotProduct_sub, dotProduct_sub, dotProduct_comm w v, hv, hw, hz] at hsub
+  rw [add_dotProduct, dotProduct_add, dotProduct_add, dotProduct_comm w v, hv, hw, hz] at hadd
+  have hlt : z < 2 := by exact_mod_cast (by linarith : (z : R) < 2)
+  have hgt : -2 < z := by exact_mod_cast (by linarith : (-2 : R) < z)
+  rw [hz]
+  obtain rfl | rfl | rfl : z = -1 ∨ z = 0 ∨ z = 1 := by omega
+  all_goals simp
 
 section Reindex
 
