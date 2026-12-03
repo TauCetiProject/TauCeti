@@ -260,34 +260,36 @@ private theorem sup_range_mfderiv_prodMk_eq_top (hn0 : n ≠ 0)
         (fun q : (M × Z) × S ↦ (F (q.1.1, q.2), g q.1.2)) ((x, z), s)).range ⊔
       (((tangentSpaceCast (IN.prod IN) (y, y) (F (x, s), g z)).toContinuousLinearMap).comp
         (mfderiv IN (IN.prod IN) (fun y : N ↦ (y, y)) y)).range = ⊤ := by
-  -- The family has differential `((u₁, u₂), w) ↦ (dF (u₁, w), dg u₂)`.
-  have hG : HasMFDerivAt ((IM.prod IZ).prod IS) (IN.prod IN)
-      (fun q : (M × Z) × S ↦ (F (q.1.1, q.2), g q.1.2)) ((x, z), s)
-      (((mfderiv (IM.prod IS) IN F (x, s)).comp
-          (((ContinuousLinearMap.fst ℝ (TangentSpace IM x) (TangentSpace IZ z)).comp
-            (ContinuousLinearMap.fst ℝ (TangentSpace IM x × TangentSpace IZ z)
-              (TangentSpace IS s))).prod
-            (ContinuousLinearMap.snd ℝ (TangentSpace IM x × TangentSpace IZ z)
-              (TangentSpace IS s)))).prod
-        ((mfderiv IZ IN g z).comp
-          ((ContinuousLinearMap.snd ℝ (TangentSpace IM x) (TangentSpace IZ z)).comp
-            (ContinuousLinearMap.fst ℝ (TangentSpace IM x × TangentSpace IZ z)
-              (TangentSpace IS s))))) :=
-    (((hF (x, s)).mdifferentiableAt hn0).hasMFDerivAt.comp ((x, z), s)
+  -- The two components of the family have differentials `((u₁, u₂), w) ↦ dF (u₁, w)` and
+  -- `((u₁, u₂), w) ↦ dg u₂`.
+  have hF' : HasMFDerivAt ((IM.prod IZ).prod IS) IN (fun q : (M × Z) × S ↦ F (q.1.1, q.2))
+      ((x, z), s) ((mfderiv (IM.prod IS) IN F (x, s)).comp
+        (((ContinuousLinearMap.fst ℝ (TangentSpace IM x) (TangentSpace IZ z)).comp
+          (ContinuousLinearMap.fst ℝ (TangentSpace IM x × TangentSpace IZ z)
+            (TangentSpace IS s))).prod
+          (ContinuousLinearMap.snd ℝ (TangentSpace IM x × TangentSpace IZ z)
+            (TangentSpace IS s)))) :=
+    ((hF (x, s)).mdifferentiableAt hn0).hasMFDerivAt.comp ((x, z), s)
       (((hasMFDerivAt_fst (x, z)).comp ((x, z), s) (hasMFDerivAt_fst ((x, z), s))).prodMk
-        (hasMFDerivAt_snd ((x, z), s)))).prodMk
-      (((hg z).mdifferentiableAt hn0).hasMFDerivAt.comp ((x, z), s)
-        ((hasMFDerivAt_snd (x, z)).comp ((x, z), s) (hasMFDerivAt_fst ((x, z), s))))
+        (hasMFDerivAt_snd ((x, z), s)))
+  have hg' : HasMFDerivAt ((IM.prod IZ).prod IS) IN (fun q : (M × Z) × S ↦ g q.1.2) ((x, z), s)
+      ((mfderiv IZ IN g z).comp
+        ((ContinuousLinearMap.snd ℝ (TangentSpace IM x) (TangentSpace IZ z)).comp
+          (ContinuousLinearMap.fst ℝ (TangentSpace IM x × TangentSpace IZ z)
+            (TangentSpace IS s)))) :=
+    ((hg z).mdifferentiableAt hn0).hasMFDerivAt.comp ((x, z), s)
+      ((hasMFDerivAt_snd (x, z)).comp ((x, z), s) (hasMFDerivAt_fst ((x, z), s)))
   refine eq_top_iff.2 fun (v : TangentSpace IN (F (x, s)) × TangentSpace IN (g z)) _ ↦ ?_
   obtain ⟨_, ⟨w, rfl⟩, _, ⟨u, rfl⟩, hw⟩ := Submodule.mem_sup.1
     (Submodule.eq_top_iff'.1 htrans (v.1 - tangentSpaceCast IN (g z) (F (x, s)) v.2))
   have e : mfderiv ((IM.prod IZ).prod IS) (IN.prod IN)
       (fun q : (M × Z) × S ↦ (F (q.1.1, q.2), g q.1.2)) ((x, z), s) ((w.1, -u), w.2) =
         (mfderiv (IM.prod IS) IN F (x, s) w, mfderiv IZ IN g z (-u)) := by
-    rw [hG.mfderiv]
-    -- As in `TauCeti.mfderiv_fst_apply`, the tangent spaces of products are the products of the
-    -- tangent spaces by definition, so the product map evaluates componentwise by definition;
-    -- `ContinuousLinearMap.prod_apply` cannot be rewritten across this identification.
+    refine (hF'.mdifferentiableAt.mfderiv_prodMk_apply hg'.mdifferentiableAt _).trans ?_
+    rw [hF'.mfderiv, hg'.mfderiv]
+    -- As in `TauCeti.mfderiv_fst_apply`, the tangent space of a product is the product of the
+    -- tangent spaces only by definition, so the projections and their pairing evaluate on the
+    -- tangent vector `((w.1, -u), w.2)` by definition.
     rfl
   refine Submodule.mem_sup.2 ⟨_, ⟨((w.1, -u), w.2), rfl⟩, _,
     ⟨tangentSpaceCast IN (g z) y (v.2 + mfderiv IZ IN g z u), rfl⟩, ?_⟩
@@ -319,27 +321,26 @@ private theorem sup_range_mfderiv_eq_top_of_sup_range_mfderiv_prodMk_eq_top (hn0
         (mfderiv IZ IN g z)).range = ⊤ := by
   have hFx : MDifferentiableAt IM IN (fun x ↦ F (x, s)) x :=
     ((hF.comp (contMDiff_id.prodMk contMDiff_const)) x).mdifferentiableAt hn0
+  have hgz : MDifferentiableAt IZ IN g z := (hg z).mdifferentiableAt hn0
   -- The slice has differential `(u₁, u₂) ↦ (dF u₁, dg u₂)`.
-  have hslice : HasMFDerivAt (IM.prod IZ) (IN.prod IN) (fun q : M × Z ↦ (F (q.1, s), g q.2)) (x, z)
-      (((mfderiv IM IN (fun x ↦ F (x, s)) x).comp
-          (ContinuousLinearMap.fst ℝ (TangentSpace IM x) (TangentSpace IZ z))).prod
-        ((mfderiv IZ IN g z).comp
-          (ContinuousLinearMap.snd ℝ (TangentSpace IM x) (TangentSpace IZ z)))) :=
-    (hFx.hasMFDerivAt.comp (x, z) (hasMFDerivAt_fst (x, z))).prodMk
-      (((hg z).mdifferentiableAt hn0).hasMFDerivAt.comp (x, z) (hasMFDerivAt_snd (x, z)))
+  have hslice (u : TangentSpace (IM.prod IZ) (x, z)) :
+      mfderiv (IM.prod IZ) (IN.prod IN) (fun q : M × Z ↦ (F (q.1, s), g q.2)) (x, z) u =
+        (mfderiv IM IN (fun x ↦ F (x, s)) x u.1, mfderiv IZ IN g z u.2) := by
+    refine ((hFx.comp (x, z) mdifferentiableAt_fst).mfderiv_prodMk_apply
+      (hgz.comp (x, z) mdifferentiableAt_snd) u).trans ?_
+    rw [mfderiv_comp_apply (x, z) hFx mdifferentiableAt_fst,
+      mfderiv_comp_apply (x, z) hgz mdifferentiableAt_snd, mfderiv_fst_apply, mfderiv_snd_apply]
   refine eq_top_iff.2 fun a _ ↦ ?_
   obtain ⟨_, ⟨u, rfl⟩, _, ⟨c, rfl⟩, hsum⟩ :=
     Submodule.mem_sup.1 (Submodule.eq_top_iff'.1 hsl (a, 0))
-  rw [hslice.mfderiv] at hsum
-  -- Read off the two components of `hsum`; the casts and the projections of the product maps
-  -- are definitional.
-  have e₁ := congrArg Prod.fst (mfderiv_diag_apply (F (x, s)) c)
-  have e₂ := congrArg Prod.snd (mfderiv_diag_apply (F (x, s)) c)
-  have h₁ : mfderiv IM IN (fun x ↦ F (x, s)) x u.1 + c = a :=
-    (congrArg (mfderiv IM IN (fun x ↦ F (x, s)) x u.1 + ·) e₁).symm.trans (congrArg Prod.fst hsum)
+  simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe] at hsum
+  rw [hslice, mfderiv_diag_apply] at hsum
+  -- The tangent space of `N × N` is the product of the tangent spaces of `N` by definition, so the
+  -- components of `hsum` are sums in the factors; the cast over `N × N` is the identity there.
+  have h₁ : mfderiv IM IN (fun x ↦ F (x, s)) x u.1 + c = a := (Prod.ext_iff.1 hsum).1
   have h₂ : tangentSpaceCast IN (g z) (F (x, s)) (mfderiv IZ IN g z u.2) + c = 0 :=
-    (congrArg (tangentSpaceCast IN (g z) (F (x, s)) (mfderiv IZ IN g z u.2) + ·) e₂).symm.trans
-      (congrArg Prod.snd hsum)
+    (Prod.ext_iff.1 hsum).2
   refine Submodule.mem_sup.2 ⟨_, ⟨u.1, rfl⟩, _, ⟨-u.2, rfl⟩, ?_⟩
   rw [← h₁, eq_neg_of_add_eq_zero_right h₂]
   congr 1

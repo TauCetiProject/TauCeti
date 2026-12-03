@@ -76,6 +76,8 @@ fields on a product manifold.
 * `MDifferentiableAt.injective_mfderiv_fst_prod_iff`: the differential of a
   parameter-preserving map is injective exactly when the differential of its slice is.
 * `TauCeti.mfderiv_swap`: the derivative of the exchange of factors exchanges the components.
+* `MDifferentiableAt.mfderiv_prodMk_apply`: the derivative of a pair of maps `x ↦ (f x, g x)`
+  sends `v` to `(df v, dg v)`.
 * `TauCeti.hasMFDerivAt_diag` and `TauCeti.mfderiv_diag_apply`: the derivative of the diagonal
   map `x ↦ (x, x)` sends `v` to `(v, v)`.
 * `MDifferentiableAt.curry_left` and `MDifferentiableAt.curry_right`: a curried function
@@ -194,13 +196,23 @@ theorem hasMFDerivAt_diag (x : M) :
         (ContinuousLinearMap.id 𝕜 (TangentSpace I x))) :=
   (hasMFDerivAt_id x).prodMk (hasMFDerivAt_id x)
 
+/-- The derivative of a pair of maps `x ↦ (f x, g x)` into a product manifold acts componentwise:
+it sends a tangent vector `v` to `(df v, dg v)`. -/
+theorem _root_.MDifferentiableAt.mfderiv_prodMk_apply {f : M → N} {g : M → M''} {x : M}
+    (hf : MDifferentiableAt I J f x) (hg : MDifferentiableAt I I'' g x) (v : TangentSpace I x) :
+    mfderiv I (J.prod I'') (fun x ↦ (f x, g x)) x v =
+      (mfderiv I J f x v, mfderiv I I'' g x v) := by
+  rw [mfderiv_prodMk hf hg]
+  -- As in `TauCeti.mfderiv_fst_apply`, the tangent space of the product is the product of the
+  -- tangent spaces by definition, so the pair is a tangent vector at `(f x, g x)`.
+  exact ContinuousLinearMap.prod_apply _ _ v
+
 /-- The derivative of the diagonal map `x ↦ (x, x)` sends a tangent vector `v` to `(v, v)`. -/
 theorem mfderiv_diag_apply (x : M) (v : TangentSpace I x) :
     mfderiv I (I.prod I) (fun x : M ↦ (x, x)) x v = (v, v) := by
-  rw [(hasMFDerivAt_diag x).mfderiv]
-  -- As in `TauCeti.mfderiv_fst_apply`, the tangent space of the product is the product of the
-  -- tangent spaces by definition, so the pair `(v, v)` is a tangent vector at `(x, x)`.
-  exact ContinuousLinearMap.prod_apply _ _ v
+  have h := (mdifferentiableAt_id (I := I) (x := x)).mfderiv_prodMk_apply mdifferentiableAt_id v
+  rw [mfderiv_id, ContinuousLinearMap.id_apply] at h
+  exact h
 
 /-- The derivative of a vector-valued function of the first factor, read on a product. -/
 theorem mvfderiv_comp_fst_apply (g : M → F) (p : M × N) (v : TangentSpace (I.prod J) p) :
