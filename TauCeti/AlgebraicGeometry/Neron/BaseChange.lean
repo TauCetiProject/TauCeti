@@ -33,6 +33,8 @@ the smoothness of `g` cannot be dropped.
   `A` along a smooth morphism, as a Néron model of the base change of `A`.
 * `TauCeti.AlgebraicGeometry.Neron.NeronModel.pullback_map_extendHom`: base change commutes with
   the extension of morphisms to Néron models.
+* `TauCeti.AlgebraicGeometry.Neron.NeronModel.restrict`: the restriction of a Néron model of `A`
+  to an open subscheme of the base through which `j` factors, as a Néron model of `A` itself.
 
 ## References
 
@@ -142,6 +144,49 @@ theorem pullback_map_extendHom [Smooth g] (sq : IsPullback j' g' g j) (M : Neron
   refine (NatTrans.naturality_assoc (F := Over.pullback g ⋙ Over.pullback j') _
     (M.extendHom N φ) _).trans ((Category.assoc _ _ _).trans ?_).symm
   simp [← Functor.map_comp]
+
+/-- The restriction of a Néron model of `A` to an open subscheme `ι : U ⟶ S` of the base through
+which `j` factors as `jU ≫ ι = j`: its total space is `M.model ×_S U`, and its marking is that of
+`M` through the identification of base change along `ι` and then `jU` with base change along `j`.
+Over a Dedekind scheme this restricts the Néron model to any nonempty open subscheme. The body is
+exposed so that `(M.restrict ι jU h).model` is definitionally `(Over.pullback ι).obj M.model`. -/
+@[expose]
+def restrict (M : NeronModel j A) {U : Scheme.{u}} (ι : U ⟶ S) [IsOpenImmersion ι]
+    (jU : η ⟶ U) (h : jU ≫ ι = j) : NeronModel jU A where
+  model := (Over.pullback ι).obj M.model
+  genericIso := (Over.pullbackCompIsoOfEq h).app M.model ≪≫ M.genericIso
+  smooth := by dsimp; infer_instance
+  isSeparated := by dsimp; infer_instance
+  quasiCompact := by dsimp; infer_instance
+  mappingProperty := NeronMappingProperty.pullback
+    (IsPullback.of_vert_isIso_mono ⟨by simp [h]⟩ : IsPullback jU (𝟙 η) ι j) M.mappingProperty
+
+@[simp]
+theorem restrict_model (M : NeronModel j A) {U : Scheme.{u}} (ι : U ⟶ S) [IsOpenImmersion ι]
+    (jU : η ⟶ U) (h : jU ≫ ι = j) : (M.restrict ι jU h).model = (Over.pullback ι).obj M.model :=
+  (rfl)
+
+@[simp]
+theorem restrict_genericIso_hom (M : NeronModel j A) {U : Scheme.{u}} (ι : U ⟶ S)
+    [IsOpenImmersion ι] (jU : η ⟶ U) (h : jU ≫ ι = j) :
+    (M.restrict ι jU h).genericIso.hom =
+      (Over.pullbackCompIsoOfEq h).hom.app M.model ≫ M.genericIso.hom :=
+  (rfl)
+
+/-- The marked fibre map of the restriction, followed by the inclusion of the restricted total
+space, is the marked fibre map of `M`. -/
+@[simp]
+theorem restrict_genericι_comp_fst (M : NeronModel j A) {U : Scheme.{u}} (ι : U ⟶ S)
+    [IsOpenImmersion ι] (jU : η ⟶ U) (h : jU ≫ ι = j) :
+    (M.restrict ι jU h).genericι ≫ pullback.fst M.model.hom ι = M.genericι := by
+  rw [← cancel_epi (M.restrict ι jU h).genericIso.hom.left]
+  -- The total space of the restriction is the pullback only up to unfolding `restrict`, so the
+  -- reassociated marking lemma is applied explicitly rather than by rewriting.
+  refine ((M.restrict ι jU h).genericIso_hom_left_genericι_assoc
+    (pullback.fst M.model.hom ι)).trans ?_
+  rw [restrict_genericIso_hom, Over.comp_left]
+  exact (Over.pullbackCompIsoOfEq_hom_app_left_fst h M.model).symm.trans
+    ((congrArg (_ ≫ ·) M.genericIso_hom_left_genericι).symm.trans (Category.assoc _ _ _).symm)
 
 end NeronModel
 
