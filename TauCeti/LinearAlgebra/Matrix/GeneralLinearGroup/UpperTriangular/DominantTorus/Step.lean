@@ -14,15 +14,16 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Do
 
 For an index `j : m`, the **step cocharacter** `TauCeti.stepTorus u j : m → G` has entry `u` at
 `a < j` and `1` elsewhere. Over a ring `R` with a valuation `v : Valuation R Γ₀`, `stepTorus u j`
-belongs to `TauCeti.dominantTorus m v` whenever `v u ≤ 1` (`TauCeti.stepTorus_mem_dominantTorus`).
+belongs to `TauCeti.dominantTorus m v` whenever `v u ≤ 1` (`Valuation.stepTorus_mem_dominantTorus`).
 
 On a linear order `m`, the adjacent-pair ratios of `stepTorus u j` are dual to the simple roots:
 for `a ⋖ b`, `stepTorus u j b / stepTorus u j a` is `u⁻¹` when `b = j` and `1` otherwise
 (`TauCeti.stepTorus_div_of_covBy`). Dividing `t ∈ dominantTorus m v` by `stepTorus u j` along
 `i ⋖ j` preserves dominance whenever `v (t i) ≤ v u * v (t j)`
-(`TauCeti.div_stepTorus_mem_dominantTorus`). Over a `ℤᵐ⁰`-valued valuation with uniformizer `ϖ`,
+(`Valuation.div_stepTorus_mem_dominantTorus`). Over a `ℤᵐ⁰`-valued valuation with uniformizer `ϖ`,
 every `t ∈ dominantTorus m v` factors across `i ⋖ j` as `t = t' * stepTorus ϖ j ^ k` with
-`t' ∈ dominantTorus m v` and `v (t' i) = v (t' j)` (`TauCeti.exists_eq_mul_stepTorus_pow_of_covBy`).
+`t' ∈ dominantTorus m v` and `v (t' i) = v (t' j)`
+(`Valuation.exists_eq_mul_stepTorus_pow_of_covBy`).
 
 ## References
 
@@ -80,11 +81,11 @@ theorem stepTorus_div_of_covBy {m G : Type*} [LinearOrder m] [Group G] (u : G) (
   · simp [hab.lt]
   · simp [hgt.ne', hgt.not_gt, (hab.le_of_lt hgt).not_gt]
 
-/-- For any valuation `v` and unit `u : Rˣ`, `v u * v u⁻¹ = 1`. -/
-theorem valuation_unit_mul_valuation_inv {R Γ₀ : Type*} [Ring R]
-    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) (u : Rˣ) :
-    v (u : R) * v ((u⁻¹ : Rˣ) : R) = 1 := by
-  rw [← map_mul, Units.mul_inv, map_one]
+end TauCeti
+
+namespace Valuation
+
+open TauCeti
 
 section DominantTorus
 
@@ -104,7 +105,7 @@ theorem stepTorus_mem_dominantTorus {Γ₀ : Type*} [Preorder m]
 
 /-- Evaluating a valuation at an entry of `t / stepTorus u j` multiplies by `v u⁻¹` below `j` and
 leaves entries at or above `j` unchanged. -/
-theorem valuation_div_stepTorus_apply {Γ₀ : Type*} [LT m]
+theorem div_stepTorus_apply {Γ₀ : Type*} [LT m]
     [DecidableRel ((· < ·) : m → m → Prop)] [LinearOrderedCommMonoidWithZero Γ₀]
     (v : Valuation R Γ₀) (u : Rˣ) (j : m) (t : m → Rˣ) (x : m) :
     v ((t / stepTorus u j) x : R) =
@@ -120,7 +121,7 @@ theorem div_stepTorus_mem_dominantTorus {Γ₀ : Type*} [LinearOrder m]
   rw [mem_dominantTorus_iff] at ht ⊢
   intro a b hab
   dsimp only
-  rw [valuation_div_stepTorus_apply, valuation_div_stepTorus_apply]
+  rw [v.div_stepTorus_apply, v.div_stepTorus_apply]
   by_cases hb : b < j
   · simp only [hab.trans_lt hb, hb, ↓reduceIte]
     exact mul_le_mul_left (ht hab) (v ((u⁻¹ : Rˣ) : R))
@@ -131,7 +132,7 @@ theorem div_stepTorus_mem_dominantTorus {Γ₀ : Type*} [LinearOrder m]
       calc v (t a : R) * v ((u⁻¹ : Rˣ) : R)
           ≤ v (u : R) * v (t b : R) * v ((u⁻¹ : Rˣ) : R) := mul_le_mul_left hle _
         _ = v (t b : R) := by
-          rw [mul_comm (v (u : R)), mul_assoc, valuation_unit_mul_valuation_inv, mul_one]
+          rw [mul_comm (v (u : R)), mul_assoc, map_mul_eq_one v (Units.mul_inv _), mul_one]
     · simp only [ha, hb, ↓reduceIte]; exact ht hab
 
 /-- Peeling a power of a step cocharacter along `i ⋖ j`: if `t ∈ dominantTorus m v` and
@@ -142,18 +143,18 @@ theorem div_stepTorus_pow_mem_dominantTorus {Γ₀ : Type*} [LinearOrder m]
     (h : v (t i : R) ≤ v (u : R) ^ k * v (t j : R)) :
     t / stepTorus u j ^ k ∈ dominantTorus m v := by
   rw [← stepTorus_pow]
-  exact div_stepTorus_mem_dominantTorus v hij ht (by simpa [Units.val_pow_eq_pow_val] using h)
+  exact v.div_stepTorus_mem_dominantTorus hij ht (by simpa [Units.val_pow_eq_pow_val] using h)
 
 /-- When `i < j` and `v (t i) = v u ^ k * v (t j)`, dividing `t` by `stepTorus u j ^ k` equalizes
 the valuations at `i` and `j`. -/
-theorem valuation_div_stepTorus_pow_eq {Γ₀ : Type*} [Preorder m]
+theorem div_stepTorus_pow_eq {Γ₀ : Type*} [Preorder m]
     [DecidableRel ((· < ·) : m → m → Prop)] [LinearOrderedCommMonoidWithZero Γ₀]
     (v : Valuation R Γ₀) {i j : m} (hij : i < j)
     {u : Rˣ} {t : m → Rˣ} (k : ℕ) (h : v (t i : R) = v (u : R) ^ k * v (t j : R)) :
     v ((t / stepTorus u j ^ k) i : R) = v ((t / stepTorus u j ^ k) j : R) := by
-  rw [← stepTorus_pow, valuation_div_stepTorus_apply, valuation_div_stepTorus_apply]
+  rw [← stepTorus_pow, v.div_stepTorus_apply, v.div_stepTorus_apply]
   simp only [hij, lt_irrefl, ↓reduceIte, h, ← map_pow, ← Units.val_pow_eq_pow_val]
-  rw [mul_comm (v ((u ^ k : Rˣ) : R)), mul_assoc, valuation_unit_mul_valuation_inv, mul_one]
+  rw [mul_comm (v ((u ^ k : Rˣ) : R)), mul_assoc, map_mul_eq_one v (Units.mul_inv _), mul_one]
 
 /-- Over a `ℤᵐ⁰`-valued valuation with uniformizer `ϖ` (`v ϖ = exp (-1)`), every element
 `t ∈ dominantTorus m v` factors across an adjacent pair `i ⋖ j` as `t = t' * stepTorus ϖ j ^ k`
@@ -173,9 +174,9 @@ theorem exists_eq_mul_stepTorus_pow_of_covBy [LinearOrder m]
     rw [← ha, ← hb, hϖ, ← WithZero.exp_nsmul, ← WithZero.exp_add]
     exact congrArg WithZero.exp (by simp only [nsmul_eq_mul]; omega)
   exact ⟨t / stepTorus ϖ j ^ (b - a).toNat, (b - a).toNat,
-    div_stepTorus_pow_mem_dominantTorus v hij _ ht heq.le, (div_mul_cancel _ _).symm,
-    valuation_div_stepTorus_pow_eq v hij.lt _ heq⟩
+    v.div_stepTorus_pow_mem_dominantTorus hij _ ht heq.le, (div_mul_cancel _ _).symm,
+    v.div_stepTorus_pow_eq hij.lt _ heq⟩
 
 end DominantTorus
 
-end TauCeti
+end Valuation
