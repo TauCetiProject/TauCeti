@@ -13,10 +13,9 @@ import TauCeti.RingTheory.FormalGlueing.Lifting
 
 `Set.formalGlueingAugmentation` collects base change and principal localization.
 `Set.formalGlueingDifferential` computes differences on mixed and pairwise overlaps.
-This complex describes compatibility for formal glueing of modules along `G`. Its injectivity input
-is `TauCeti.injective_mk_prod_pi_mkLinearMap`, and its compatible-lifting input is
-`TensorProduct.existsUnique_formalGlueing_lift_of_compatible`. The latter expresses localized-module
-compatibility in tensor-product coordinates through canonical localization equivalences.
+This complex describes compatibility for formal glueing of modules along `G`. Existence and
+uniqueness in `TensorProduct.existsUnique_formalGlueing_lift_of_compatible` give exactness and
+injectivity, respectively.
 
 For a finite set `G` and a flat map `R → S` inducing an isomorphism
 `R/(G) ≅ S/(G)S`, `Finset.formalGlueingAugmentation_injective_and_exact` states that the
@@ -130,23 +129,25 @@ theorem formalGlueingAugmentation_injective_and_exact [Module.Flat R S] (G : Fin
       Exact (formalGlueingAugmentation (S := S) (M := M) (G : Set R))
         (formalGlueingDifferential (G : Set R)) := by
   let := Module.addCommMonoidToAddCommGroup R (M := M)
+  have hlift (x : (S ⊗[R] M) × ((g : (G : Set R)) → Localization.Away g.val ⊗[R] M))
+      (hx : formalGlueingDifferential (G : Set R) x = 0) :
+      ∃! m, formalGlueingAugmentation (G : Set R) m = x := by
+    obtain ⟨y, z⟩ := x
+    obtain ⟨hS, hoverlap⟩ := (formalGlueingDifferential_apply_eq_zero_iff (G : Set R) y z).mp hx
+    obtain ⟨m, hm, hunique⟩ :=
+      TensorProduct.existsUnique_formalGlueing_lift_of_compatible y z hI hS hoverlap
+    refine ⟨m, (formalGlueingAugmentation_apply (G : Set R) m).trans
+      (Prod.ext hm.1 (funext hm.2)), fun n hn ↦ ?_⟩
+    have hn' := (formalGlueingAugmentation_apply (G : Set R) n).symm.trans hn
+    obtain ⟨hfst, hsnd⟩ := Prod.ext_iff.mp hn'
+    exact hunique n ⟨hfst, congrFun hsnd⟩
+  have hcomp := formalGlueingDifferential_comp_augmentation (S := S) (M := M) (G : Set R)
   constructor
   · intro m n hmn
-    apply TauCeti.injective_mk_prod_pi_mkLinearMap hI
-    simp only [formalGlueingAugmentation_apply] at hmn
-    have hbase : (1 : S) ⊗ₜ[R] m = 1 ⊗ₜ[R] n := congrArg Prod.fst hmn
-    refine Prod.ext hbase (funext fun g ↦ ?_)
-    apply (LocalizedModule.equivTensorProduct (.powers g.val) M).injective
-    simpa only [LinearMap.prod_apply, Function.prod_apply, LinearMap.pi_apply,
-      LocalizedModule.mkLinearMap_apply, LocalizedModule.equivTensorProduct_apply_mk,
-      Localization.mk_one] using
-      congrFun (congrArg Prod.snd hmn) (g : (G : Set R))
-  · refine LinearMap.exact_of_comp_of_mem_range
-      (formalGlueingDifferential_comp_augmentation (G : Set R)) ?_
-    rintro ⟨y, z⟩ hp
-    obtain ⟨hS, hoverlap⟩ := (formalGlueingDifferential_apply_eq_zero_iff (G : Set R) y z).mp hp
-    obtain ⟨m, hm, _⟩ :=
-      TensorProduct.existsUnique_formalGlueing_lift_of_compatible y z hI hS hoverlap
-    exact ⟨m, (formalGlueingAugmentation_apply (G : Set R) m).trans (Prod.ext hm.1 (funext hm.2))⟩
+    have hm := LinearMap.congr_fun hcomp m
+    simp only [LinearMap.comp_apply, LinearMap.zero_apply] at hm
+    exact (hlift _ hm).unique rfl hmn.symm
+  · refine LinearMap.exact_of_comp_of_mem_range hcomp fun x hx ↦ ?_
+    exact (hlift x hx).exists
 
 end Finset
