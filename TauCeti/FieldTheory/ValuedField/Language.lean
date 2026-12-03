@@ -47,6 +47,12 @@ def valStructure {K : Type*} [Field K] (V : ValuationSubring K) : valLang.Struct
     (FirstOrder.Ring.compatibleRingOfRing K).toStructure
     { RelMap := fun {n} r x => match n, r with | _, .dvd => ∃ a ∈ V, a * x 0 = x 1 }
 
+/-- Along `LHom.sumInl`, `V.valStructure` expands the usual ring structure on `K`. -/
+theorem valStructure_isExpansionOn {K : Type*} [Field K] (V : ValuationSubring K) :
+    @LHom.IsExpansionOn Language.ring valLang LHom.sumInl K
+      (FirstOrder.Ring.compatibleRingOfRing K).toStructure V.valStructure := by
+  infer_instance
+
 /-- The ring operations in `V.valStructure` are those of `Ring.compatibleRingOfRing`. -/
 @[simp]
 theorem valStructure_funMap {K : Type*} [Field K] (V : ValuationSubring K) {n : ℕ}
@@ -61,6 +67,14 @@ sends the first argument to the second. -/
 theorem valStructure_relMap_valDvd_iff_exists {K : Type*} [Field K] (V : ValuationSubring K)
     (x : Fin 2 → K) :
     @Structure.RelMap valLang K V.valStructure 2 valDvd x ↔ ∃ a ∈ V, a * x 0 = x 1 := Iff.rfl
+
+/-- In `V.valStructure`, one divides `x` exactly when `x` belongs to `V`. -/
+@[simp high] -- Apply before `valStructure_relMap_valDvd_iff`.
+theorem valStructure_relMap_valDvd_one_iff {K : Type*} [Field K] (V : ValuationSubring K)
+    (x : K) :
+    @Structure.RelMap valLang K V.valStructure 2 valDvd ![1, x] ↔ x ∈ V := by
+  rw [valStructure_relMap_valDvd_iff_exists]
+  simp
 
 /-- In `V.valStructure`, valuation divisibility is membership of the quotient in `V`,
 with the extra condition that zero divides only zero. -/
