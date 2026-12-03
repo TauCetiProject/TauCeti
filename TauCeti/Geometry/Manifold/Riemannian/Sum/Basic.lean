@@ -24,11 +24,17 @@ are assembled from connected pieces; the curvature of the disjoint union metric 
 
 ## Main definitions and results
 
+* `Bundle.RiemannianMetric.sumTangentSpace`: the disjoint union of two Riemannian metrics.
+* `Bundle.RiemannianMetric.sumTangentSpace_inner_inl` and
+  `Bundle.RiemannianMetric.sumTangentSpace_inner_inr`: it restricts to the given metrics on the two
+  summands.
 * `Bundle.ContMDiffRiemannianMetric.sumTangentSpace`: the disjoint union of two `C^n` Riemannian
   metrics, as a `C^n` Riemannian metric.
 * `Bundle.ContMDiffRiemannianMetric.sumTangentSpace_inner_inl` and
   `Bundle.ContMDiffRiemannianMetric.sumTangentSpace_inner_inr`: it restricts to the given metrics
   on the two summands.
+* `Bundle.ContMDiffRiemannianMetric.toRiemannianMetric_sumTangentSpace`: forgetting smoothness, it
+  is the disjoint union of the underlying Riemannian metrics.
 * `Bundle.instRiemannianBundleSum`, `Bundle.instIsContMDiffRiemannianBundleSum`: when `M` and `M'`
   are Riemannian manifolds, `M ⊕ M'` is one, with the metric of each summand on that summand; the
   metric is `C^n` when both metrics are.
@@ -43,19 +49,20 @@ open scoped Bundle ContDiff Manifold Topology
 
 noncomputable section
 
-namespace Bundle.ContMDiffRiemannianMetric
+namespace Bundle.RiemannianMetric
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {n : ℕ∞ω}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  {M' : Type*} [TopologicalSpace M'] [ChartedSpace H M'] [IsManifold I 1 M']
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace H M']
 
-/-- The disjoint union of `C^n` Riemannian metrics `g₁` on `M` and `g₂` on `M'`: the `C^n`
-Riemannian metric on `M ⊕ M'` which is `g₁` on `M` and `g₂` on `M'`. -/
-def sumTangentSpace (g₁ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
-    (g₂ : ContMDiffRiemannianMetric I n E (fun x : M' ↦ TangentSpace I x)) :
-    ContMDiffRiemannianMetric I n E (fun p : M ⊕ M' ↦ TangentSpace I p) where
+/-- The disjoint union of Riemannian metrics `g₁` on `M` and `g₂` on `M'`: the Riemannian metric
+on `M ⊕ M'` which is `g₁` on `M` and `g₂` on `M'`. It is the metric of the Riemannian manifold
+`M ⊕ M'` (`Bundle.instRiemannianBundleSum`). -/
+def sumTangentSpace (g₁ : RiemannianMetric (fun x : M ↦ TangentSpace I x))
+    (g₂ : RiemannianMetric (fun x : M' ↦ TangentSpace I x)) :
+    RiemannianMetric (fun p : M ⊕ M' ↦ TangentSpace I p) where
   inner
     | .inl x => g₁.inner x
     | .inr y => g₂.inner y
@@ -65,9 +72,46 @@ def sumTangentSpace (g₁ : ContMDiffRiemannianMetric I n E (fun x : M ↦ Tange
   pos
     | .inl x => g₁.pos x
     | .inr y => g₂.pos y
+  continuousAt
+    | .inl x => g₁.continuousAt x
+    | .inr y => g₂.continuousAt y
   isVonNBounded
     | .inl x => g₁.isVonNBounded x
     | .inr y => g₂.isVonNBounded y
+
+variable
+  (g₁ : RiemannianMetric (fun x : M ↦ TangentSpace I x))
+  (g₂ : RiemannianMetric (fun x : M' ↦ TangentSpace I x))
+
+/-- On `M`, the disjoint union of the metrics `g₁` and `g₂` is `g₁`. -/
+@[simp]
+theorem sumTangentSpace_inner_inl (x : M) :
+    (g₁.sumTangentSpace g₂).inner (Sum.inl x) = g₁.inner x :=
+  (rfl)
+
+/-- On `M'`, the disjoint union of the metrics `g₁` and `g₂` is `g₂`. -/
+@[simp]
+theorem sumTangentSpace_inner_inr (y : M') :
+    (g₁.sumTangentSpace g₂).inner (Sum.inr y) = g₂.inner y :=
+  (rfl)
+
+end Bundle.RiemannianMetric
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {n : ℕ∞ω}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace H M'] [IsManifold I 1 M']
+
+/-- The disjoint union of `C^n` Riemannian metrics `g₁` on `M` and `g₂` on `M'`: the `C^n`
+Riemannian metric on `M ⊕ M'` which is `g₁` on `M` and `g₂` on `M'`. Its fibre data is
+`Bundle.RiemannianMetric.sumTangentSpace`. -/
+def sumTangentSpace (g₁ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
+    (g₂ : ContMDiffRiemannianMetric I n E (fun x : M' ↦ TangentSpace I x)) :
+    ContMDiffRiemannianMetric I n E (fun p : M ⊕ M' ↦ TangentSpace I p) where
+  __ := g₁.toRiemannianMetric.sumTangentSpace g₂.toRiemannianMetric
   contMDiff
     | .inl x => by
       have h := g₁.contMDiff x
@@ -148,6 +192,14 @@ theorem sumTangentSpace_inner_inr (y : M') (v w : TangentSpace I y) :
     (g₁.sumTangentSpace g₂).inner (Sum.inr y) v w = g₂.inner y v w :=
   (rfl)
 
+/-- Forgetting smoothness of the disjoint union of `g₁` and `g₂` gives the disjoint union of the
+underlying Riemannian metrics. -/
+@[simp]
+theorem toRiemannianMetric_sumTangentSpace :
+    (g₁.sumTangentSpace g₂).toRiemannianMetric =
+      g₁.toRiemannianMetric.sumTangentSpace g₂.toRiemannianMetric :=
+  (rfl)
+
 end Bundle.ContMDiffRiemannianMetric
 
 namespace Bundle
@@ -162,28 +214,8 @@ variable
 
 /-- **The disjoint union of two Riemannian manifolds is a Riemannian manifold**, with the metric of
 `M` on `M` and the metric of `M'` on `M'`. -/
-instance instRiemannianBundleSum : RiemannianBundle (fun p : M ⊕ M' ↦ TangentSpace I p) where
-  g :=
-    { inner
-        | .inl x => (RiemannianBundle.g : RiemannianMetric (fun x : M ↦ TangentSpace I x)).inner x
-        | .inr y =>
-          (RiemannianBundle.g : RiemannianMetric (fun y : M' ↦ TangentSpace I y)).inner y
-      symm
-        | .inl x => (RiemannianBundle.g : RiemannianMetric (fun x : M ↦ TangentSpace I x)).symm x
-        | .inr y => (RiemannianBundle.g : RiemannianMetric (fun y : M' ↦ TangentSpace I y)).symm y
-      pos
-        | .inl x => (RiemannianBundle.g : RiemannianMetric (fun x : M ↦ TangentSpace I x)).pos x
-        | .inr y => (RiemannianBundle.g : RiemannianMetric (fun y : M' ↦ TangentSpace I y)).pos y
-      continuousAt
-        | .inl x =>
-          (RiemannianBundle.g : RiemannianMetric (fun x : M ↦ TangentSpace I x)).continuousAt x
-        | .inr y =>
-          (RiemannianBundle.g : RiemannianMetric (fun y : M' ↦ TangentSpace I y)).continuousAt y
-      isVonNBounded
-        | .inl x =>
-          (RiemannianBundle.g : RiemannianMetric (fun x : M ↦ TangentSpace I x)).isVonNBounded x
-        | .inr y =>
-          (RiemannianBundle.g : RiemannianMetric (fun y : M' ↦ TangentSpace I y)).isVonNBounded y }
+instance instRiemannianBundleSum : RiemannianBundle (fun p : M ⊕ M' ↦ TangentSpace I p) :=
+  ⟨RiemannianBundle.g.sumTangentSpace RiemannianBundle.g⟩
 
 /-- On `M`, the metric of `M ⊕ M'` is that of `M`. -/
 @[simp]
@@ -208,15 +240,12 @@ instance instIsContMDiffRiemannianBundleSum [IsManifold I 1 M] [IsManifold I 1 M
   ⟨⟨_, (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle.sumTangentSpace
       ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle).contMDiff,
     fun p v w ↦ by
-      -- On each summand both sides are the inner product of the metric of that summand.
-      cases p with
-      | inl x =>
-        exact ((ContMDiffRiemannianMetric.sumTangentSpace_inner_inl _ _ x v w).trans
-          (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner (IB := I) (n := n)
-            (F := E) (V := fun x : M ↦ TangentSpace I x) x v w)).symm
-      | inr y =>
-        exact ((ContMDiffRiemannianMetric.sumTangentSpace_inner_inr _ _ y v w).trans
-          (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner (IB := I) (n := n)
-            (F := E) (V := fun y : M' ↦ TangentSpace I y) y v w)).symm⟩⟩
+      -- Both sides are the inner product of the disjoint union of the two metrics.
+      change _ = (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle.sumTangentSpace
+        ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle).toRiemannianMetric.inner p v w
+      rw [ContMDiffRiemannianMetric.toRiemannianMetric_sumTangentSpace,
+        ContMDiffRiemannianMetric.toRiemannianMetric_ofIsContMDiffRiemannianBundle,
+        ContMDiffRiemannianMetric.toRiemannianMetric_ofIsContMDiffRiemannianBundle]
+      rfl⟩⟩
 
 end Bundle

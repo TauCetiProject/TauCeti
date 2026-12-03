@@ -45,6 +45,45 @@ open scoped ContDiff Manifold
 
 noncomputable section
 
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace H M']
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [RiemannianBundle (fun x : M' ↦ TangentSpace I x)]
+
+/-- For Riemannian manifolds `M` and `M'`, the inclusion of `M` into the Riemannian manifold
+`M ⊕ M'` (`Bundle.instRiemannianBundleSum`) is a local Riemannian isometry. -/
+theorem isLocalRiemannianIsometry_sumInl :
+    IsLocalRiemannianIsometry I I (Sum.inl : M → M ⊕ M') where
+  contMDiff := ContMDiff.inl
+  isInvertible_mfderiv x := by
+    rw [mfderiv_sumInl (p := Sum.inl x)]
+    exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩
+  inner_mfderiv x v w := by
+    rw [mfderiv_sumInl (p := Sum.inl x), RiemannianMetric.inner_riemannianBundle (Sum.inl x),
+      riemannianBundle_g_inner_sum_inl, RiemannianMetric.inner_riemannianBundle x]
+    -- The differential of the inclusion is the identity of the model space `E`.
+    rfl
+
+/-- For Riemannian manifolds `M` and `M'`, the inclusion of `M'` into the Riemannian manifold
+`M ⊕ M'` (`Bundle.instRiemannianBundleSum`) is a local Riemannian isometry. -/
+theorem isLocalRiemannianIsometry_sumInr :
+    IsLocalRiemannianIsometry I I (Sum.inr : M' → M ⊕ M') where
+  contMDiff := ContMDiff.inr
+  isInvertible_mfderiv y := by
+    rw [mfderiv_sumInr (M := M) (q' := y)]
+    exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩
+  inner_mfderiv y v w := by
+    rw [mfderiv_sumInr (M := M) (q' := y), RiemannianMetric.inner_riemannianBundle (Sum.inr y),
+      riemannianBundle_g_inner_sum_inr, RiemannianMetric.inner_riemannianBundle y]
+    -- The differential of the inclusion is the identity of the model space `E`.
+    rfl
+
+end TauCeti
+
 namespace Bundle.ContMDiffRiemannianMetric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -64,19 +103,11 @@ theorem isLocalRiemannianIsometry_sumInl :
     letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩
     letI : RiemannianBundle (fun p : M ⊕ M' ↦ TangentSpace I p) :=
       ⟨(g₁.sumTangentSpace g₂).toRiemannianMetric⟩
-    TauCeti.IsLocalRiemannianIsometry I I (Sum.inl : M → M ⊕ M') :=
-  letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩
-  letI : RiemannianBundle (fun p : M ⊕ M' ↦ TangentSpace I p) :=
-    ⟨(g₁.sumTangentSpace g₂).toRiemannianMetric⟩
-  { contMDiff := ContMDiff.inl
-    isInvertible_mfderiv := fun x ↦ by
-      rw [mfderiv_sumInl (p := Sum.inl x)]
-      exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩
-    inner_mfderiv := fun x v w ↦ by
-      rw [mfderiv_sumInl (p := Sum.inl x), inner_riemannianBundle (g₁.sumTangentSpace g₂),
-        inner_riemannianBundle g₁]
-      -- The differential of the inclusion is the identity of the model space `E`.
-      exact g₁.sumTangentSpace_inner_inl g₂ x v w }
+    TauCeti.IsLocalRiemannianIsometry I I (Sum.inl : M → M ⊕ M') := by
+  rw [toRiemannianMetric_sumTangentSpace]
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩
+  let _ : RiemannianBundle (fun x : M' ↦ TangentSpace I x) := ⟨g₂.toRiemannianMetric⟩
+  exact TauCeti.isLocalRiemannianIsometry_sumInl
 
 /-- The inclusion of `M'` into `M ⊕ M'` is a local Riemannian isometry from `g₂` to the disjoint
 union of `g₁` and `g₂`. -/
@@ -84,19 +115,11 @@ theorem isLocalRiemannianIsometry_sumInr :
     letI : RiemannianBundle (fun x : M' ↦ TangentSpace I x) := ⟨g₂.toRiemannianMetric⟩
     letI : RiemannianBundle (fun p : M ⊕ M' ↦ TangentSpace I p) :=
       ⟨(g₁.sumTangentSpace g₂).toRiemannianMetric⟩
-    TauCeti.IsLocalRiemannianIsometry I I (Sum.inr : M' → M ⊕ M') :=
-  letI : RiemannianBundle (fun x : M' ↦ TangentSpace I x) := ⟨g₂.toRiemannianMetric⟩
-  letI : RiemannianBundle (fun p : M ⊕ M' ↦ TangentSpace I p) :=
-    ⟨(g₁.sumTangentSpace g₂).toRiemannianMetric⟩
-  { contMDiff := ContMDiff.inr
-    isInvertible_mfderiv := fun x ↦ by
-      rw [mfderiv_sumInr (M := M) (q' := x)]
-      exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩
-    inner_mfderiv := fun x v w ↦ by
-      rw [mfderiv_sumInr (M := M) (q' := x), inner_riemannianBundle (g₁.sumTangentSpace g₂),
-        inner_riemannianBundle g₂]
-      -- The differential of the inclusion is the identity of the model space `E`.
-      exact g₁.sumTangentSpace_inner_inr g₂ x v w }
+    TauCeti.IsLocalRiemannianIsometry I I (Sum.inr : M' → M ⊕ M') := by
+  rw [toRiemannianMetric_sumTangentSpace]
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩
+  let _ : RiemannianBundle (fun x : M' ↦ TangentSpace I x) := ⟨g₂.toRiemannianMetric⟩
+  exact TauCeti.isLocalRiemannianIsometry_sumInr
 
 end LocalIsometry
 
@@ -127,42 +150,3 @@ theorem scalarCurvature_sumTangentSpace_inr (y : M') :
     (g₁.isLocalRiemannianIsometry_sumInr g₂).scalarCurvature_map y]
 
 end Bundle.ContMDiffRiemannianMetric
-
-namespace TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {M' : Type*} [TopologicalSpace M'] [ChartedSpace H M']
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [RiemannianBundle (fun x : M' ↦ TangentSpace I x)]
-
-/-- For Riemannian manifolds `M` and `M'`, the inclusion of `M` into the Riemannian manifold
-`M ⊕ M'` (`Bundle.instRiemannianBundleSum`) is a local Riemannian isometry. -/
-theorem isLocalRiemannianIsometry_sumInl :
-    IsLocalRiemannianIsometry I I (Sum.inl : M → M ⊕ M') where
-  contMDiff := ContMDiff.inl
-  isInvertible_mfderiv x := by
-    rw [mfderiv_sumInl (p := Sum.inl x)]
-    exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩
-  inner_mfderiv x v w := by
-    rw [mfderiv_sumInl (p := Sum.inl x)]
-    -- The fibre inner products of `M ⊕ M'` are those of the summands by construction
-    -- (`Bundle.riemannianBundle_g_inner_sum_inl`).
-    rfl
-
-/-- For Riemannian manifolds `M` and `M'`, the inclusion of `M'` into the Riemannian manifold
-`M ⊕ M'` (`Bundle.instRiemannianBundleSum`) is a local Riemannian isometry. -/
-theorem isLocalRiemannianIsometry_sumInr :
-    IsLocalRiemannianIsometry I I (Sum.inr : M' → M ⊕ M') where
-  contMDiff := ContMDiff.inr
-  isInvertible_mfderiv y := by
-    rw [mfderiv_sumInr (M := M) (q' := y)]
-    exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩
-  inner_mfderiv y v w := by
-    rw [mfderiv_sumInr (M := M) (q' := y)]
-    -- The fibre inner products of `M ⊕ M'` are those of the summands by construction
-    -- (`Bundle.riemannianBundle_g_inner_sum_inr`).
-    rfl
-
-end TauCeti
