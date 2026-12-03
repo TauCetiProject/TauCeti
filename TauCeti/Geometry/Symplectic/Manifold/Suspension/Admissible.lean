@@ -705,6 +705,8 @@ theorem contMDiff_blockAlmostComplexStructure_family
               TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
           r.2 ((blockAlmostComplexStructure φ (J r.1)
             (hJ.comp (contMDiff_const.prodMk contMDiff_id))).toEndomorphism r.2)) :=
+  -- By definition of `blockAlmostComplexStructure`, its endomorphism at `q` is
+  -- `blockEndomorphism (fun q ↦ J q) q`, so this is the family lemma for `blockEndomorphism`.
   contMDiff_blockEndomorphism_family (J := fun p q ↦ J p q) hJ
 
 /-- **A family of block structures is smooth exactly when its vertical structures are.** For
