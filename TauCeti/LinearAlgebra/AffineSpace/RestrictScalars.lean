@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
-public import TauCeti.Algebra.Module.Equiv.RestrictScalars
 
 /-!
 # Restriction of scalars as an isomorphism of groups of affine automorphisms
@@ -93,6 +92,13 @@ the translation by `v`. -/
 @[simp]
 theorem restrictScalarsMulEquiv_constVAdd (v : V) :
     restrictScalarsMulEquiv R S P (constVAdd S P v) = constVAdd R P v :=
+  AffineEquiv.ext fun _ ↦ rfl
+
+/-- The inverse of the isomorphism `AffineEquiv.restrictScalarsMulEquiv R S P` sends the
+translation by `v` to the translation by `v`. -/
+@[simp]
+theorem restrictScalarsMulEquiv_symm_constVAdd (v : V) :
+    (restrictScalarsMulEquiv R S P).symm (constVAdd R P v) = constVAdd S P v :=
   AffineEquiv.ext fun _ ↦ rfl
 
 end AffineEquiv
