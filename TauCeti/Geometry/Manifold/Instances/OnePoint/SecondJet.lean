@@ -477,22 +477,27 @@ private theorem continuousOn_secondJet :
       (pow_ne_zero 3 hA)).congr (hjet.mono fun _ h ↦ h.2.2.symm)
   exact h1.prodMk (h2.prodMk h3)
 
+/-- On the Möbius transformations sending `0` to a finite point, the second jet at `0` gives the
+coordinates `OnePoint.pglSecondJetEquiv` of the image in `PGL(2, 𝕜)`. -/
+private theorem pglSecondJetEquiv_toPGL_eq_secondJet [NeZero (2 : 𝕜)] {g : PSL(2, 𝕜)}
+    (hg : g • ((0 : 𝕜) : OnePoint 𝕜) ≠ (∞ : OnePoint 𝕜)) :
+    pglSecondJetEquiv (ProjectiveSpecialLinearGroup.toPGL g) =
+      (((secondJet g).1 : OnePoint 𝕜), (secondJet g).2.1, (secondJet g).2.2) := by
+  refine Prod.ext ?_ (Prod.ext (Units.ext ?_) ?_)
+  · rw [pglSecondJetEquiv_apply, ProjectiveSpecialLinearGroup.toPGL_smul]
+    exact (coe_affineChart_of_ne_infty hg).symm
+  · dsimp only [secondJet, Units.val_mk0]
+    rw [psl_smul_eq_toPGL_smul, pglSecondJetEquiv_apply, Units.val_mk0]
+  · dsimp only [secondJet]
+    rw [psl_smul_eq_toPGL_smul, pglSecondJetEquiv_apply]
+
 /-- On the Möbius transformations sending `0` to a finite point, the second jet at `0` determines
 the transformation. -/
 private theorem secondJet_injOn [NeZero (2 : 𝕜)] :
     InjOn (secondJet (𝕜 := 𝕜))
-      {g : PSL(2, 𝕜) | g • ((0 : 𝕜) : OnePoint 𝕜) ≠ (∞ : OnePoint 𝕜)} := by
-  intro g hg h hh hgh
-  simp only [secondJet, Prod.mk.injEq, Units.ext_iff, Units.val_mk0] at hgh
-  refine ProjectiveSpecialLinearGroup.toPGL_injective ?_
-  have hcoe : g • ((0 : 𝕜) : OnePoint 𝕜) = h • ((0 : 𝕜) : OnePoint 𝕜) := by
-    rw [← coe_affineChart_of_ne_infty hg, ← coe_affineChart_of_ne_infty hh, hgh.1]
-  rw [psl_smul_eq_toPGL_smul g, psl_smul_eq_toPGL_smul h] at hgh
-  exact (existsUnique_pgl_smul_zero_deriv_iteratedDeriv_eq _
-    (deriv_writtenInExtChartAt_pgl_smul_coe_ne_zero (ProjectiveSpecialLinearGroup.toPGL g) 0)
-      _).unique ⟨rfl, rfl, rfl⟩
-    ⟨by rw [ProjectiveSpecialLinearGroup.toPGL_smul, ProjectiveSpecialLinearGroup.toPGL_smul,
-      hcoe], hgh.2.1.symm, hgh.2.2.symm⟩
+      {g : PSL(2, 𝕜) | g • ((0 : 𝕜) : OnePoint 𝕜) ≠ (∞ : OnePoint 𝕜)} := fun g hg h hh hgh ↦
+  ProjectiveSpecialLinearGroup.toPGL_injective <| pglSecondJetEquiv.injective <| by
+    rw [pglSecondJetEquiv_toPGL_eq_secondJet hg, pglSecondJetEquiv_toPGL_eq_secondJet hh, hgh]
 
 omit [DecidableEq 𝕜] [ProperSpace 𝕜] in
 /-- The coefficient `c = -w / (2 v)` of the Möbius transformation with second jet `(p, v, w)`
@@ -597,7 +602,7 @@ theorem coe_fst_pslSecondJetHomeomorph
 
 /-- The second coordinate of `OnePoint.pslSecondJetHomeomorph g` is the derivative of `g` at `0`,
 read in the affine charts at `0` and at `g • 0`. -/
-theorem coe_snd_fst_pslSecondJetHomeomorph
+theorem coe_fst_snd_pslSecondJetHomeomorph
     (g : ↥{g : PSL(2, 𝕜) | g • ((0 : 𝕜) : OnePoint 𝕜) ≠ (∞ : OnePoint 𝕜)}) :
     ((pslSecondJetHomeomorph g).2.1 : 𝕜) =
       deriv (writtenInExtChartAt 𝓘(𝕜) 𝓘(𝕜) ((0 : 𝕜) : OnePoint 𝕜)
@@ -623,7 +628,7 @@ theorem pslSecondJetHomeomorph_symm_smul_zero (x : 𝕜 × 𝕜ˣ × 𝕜) :
 theorem deriv_writtenInExtChartAt_pslSecondJetHomeomorph_symm (x : 𝕜 × 𝕜ˣ × 𝕜) :
     deriv (writtenInExtChartAt 𝓘(𝕜) 𝓘(𝕜) ((0 : 𝕜) : OnePoint 𝕜)
       fun y ↦ (pslSecondJetHomeomorph.symm x : PSL(2, 𝕜)) • y) 0 = x.2.1 := by
-  rw [← coe_snd_fst_pslSecondJetHomeomorph, Homeomorph.apply_symm_apply]
+  rw [← coe_fst_snd_pslSecondJetHomeomorph, Homeomorph.apply_symm_apply]
 
 /-- The Möbius transformation with second jet `x = (p, v, w)` at `0` has second derivative `w` at
 `0`. -/
@@ -652,13 +657,8 @@ theorem pglSecondJetEquiv_toPGL
     (g : ↥{g : PSL(2, 𝕜) | g • ((0 : 𝕜) : OnePoint 𝕜) ≠ (∞ : OnePoint 𝕜)}) :
     pglSecondJetEquiv (ProjectiveSpecialLinearGroup.toPGL (g : PSL(2, 𝕜))) =
       (((pslSecondJetHomeomorph g).1 : OnePoint 𝕜), (pslSecondJetHomeomorph g).2.1,
-        (pslSecondJetHomeomorph g).2.2) := by
-  refine Prod.ext ?_ (Prod.ext (Units.ext ?_) ?_)
-  · rw [coe_fst_pslSecondJetHomeomorph, pglSecondJetEquiv_apply,
-      ProjectiveSpecialLinearGroup.toPGL_smul]
-  · rw [coe_snd_fst_pslSecondJetHomeomorph, pglSecondJetEquiv_apply, Units.val_mk0,
-      ← psl_smul_eq_toPGL_smul]
-  · rw [snd_snd_pslSecondJetHomeomorph, pglSecondJetEquiv_apply, psl_smul_eq_toPGL_smul]
+        (pslSecondJetHomeomorph g).2.2) :=
+  pglSecondJetEquiv_toPGL_eq_secondJet g.property
 
 end Chart
 
