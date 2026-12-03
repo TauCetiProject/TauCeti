@@ -126,7 +126,10 @@ theorem exists_isSolutionClosed {B : Type u} {V : Type w} [CommRing B] [CommRing
     rw [hP k, MvPolynomial.eval₂_rename]
   have h_sol' : ∃ x : V, IsSolution (fun k ↦ (P k).eval₂ φ (val ∘ t k)) x o := by
     simpa only [h_eq] using h_sol
-  simp only [RingHom.kerLift_mk, MvPolynomial.eval₂Hom_X']
+  -- By the `SolutionName.rec` computation rule, `val (.op o n P t)` is the chosen `epsilon`.
+  have hval : val (.op o n P t) =
+      Classical.epsilon fun x ↦ IsSolution (fun k ↦ (P k).eval₂ φ (val ∘ t k)) x o := rfl
+  simp only [RingHom.kerLift_mk, MvPolynomial.eval₂Hom_X', hval]
   rw [← h_eq]
   exact Classical.epsilon_spec h_sol'
 
@@ -162,8 +165,10 @@ theorem isTestRing (h : IsSolutionClosed g) [IsTestRing V] : IsTestRing W where
   toIsAbsolutelyIntegrallyClosed := h.isAbsolutelyIntegrallyClosed
   toIsReduced := isReduced_of_injective g h.injective
   exists_isIdempotentElem_dvd_mul x y := by
-    obtain ⟨e, he_idem, h_dvd_x, h_dvd_y⟩ := h.exists_solution 0 (fun k ↦ [x].getD k y)
-      (IsTestRing.exists_isIdempotentElem_dvd_mul (g x) (g y))
+    obtain ⟨e, he⟩ := h.exists_solution 0 (fun k ↦ [x].getD k y)
+      (by simpa using IsTestRing.exists_isIdempotentElem_dvd_mul (g x) (g y))
+    rw [isSolution_zero_iff] at he
+    obtain ⟨he_idem, h_dvd_x, h_dvd_y⟩ := he
     exact ⟨e, h.injective ((map_mul g e e).trans he_idem.eq),
       by simpa [← h.map_dvd_iff] using h_dvd_x,
       by simpa [← h.map_dvd_iff] using h_dvd_y⟩
@@ -201,9 +206,10 @@ theorem isAdicComplete (h : IsSolutionClosed g) {a : W} [hV : IsAdicComplete (Id
     have h_lim : ∃ x : V, IsSolution (g ∘ seq) x 1 := by
       simpa [seq, ↓sModEq_span_singleton_pow_iff] using hV.prec' (g ∘ f) h_cauchy
     obtain ⟨x, hx⟩ := h.exists_solution 1 seq h_lim
+    rw [isSolution_one_iff] at hx
     refine ⟨x, fun n ↦ ?_⟩
     rw [sModEq_span_singleton_pow_iff, ← h.map_dvd_iff, map_pow, map_sub]
-    exact hx n
+    simpa [seq] using hx n
 
 end IsSolutionClosed
 
