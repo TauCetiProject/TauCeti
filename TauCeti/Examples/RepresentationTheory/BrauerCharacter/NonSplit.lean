@@ -247,13 +247,6 @@ private theorem comp_cyclicMap {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
       decide
     simp [h, map_add, cyclicMap_single_zero, cyclicMap_single_one, hv]
 
-/-- A nonzero intertwining map between irreducible representations is an equivalence. -/
-private theorem nonempty_equiv_of_ne_zero {k G V W : Type*} [Field k] [Monoid G] [AddCommGroup V]
-    [Module k V] [AddCommGroup W] [Module k W] {ρ : Representation k G V}
-    {σ : Representation k G W} [ρ.IsIrreducible] [σ.IsIrreducible] (f : IntertwiningMap ρ σ)
-    (hf : f ≠ 0) : Nonempty (σ.Equiv ρ) :=
-  ⟨(f.ofBijective ((IsIrreducible.bijective_or_eq_zero f).resolve_right hf)).symm⟩
-
 /-- **The simple `𝔽₂[C₃]`-modules are the trivial module and `𝔽₄`.** Let `T` be the action of
 `r` on an irreducible representation, so `T³ = 1`. If `T` fixes a nonzero vector `v`, then `C₃`
 fixes the line through `v`, which is everything, and the representation is trivial. Otherwise,
@@ -274,7 +267,7 @@ theorem nonempty_equiv_trivial_or_mulAlphaRep {V : Type*} [AddCommGroup V] [Modu
     let f : IntertwiningMap (trivial (ZMod 2) C₃ (ZMod 2)) σ :=
       ⟨LinearMap.toSpanSingleton (ZMod 2) V v, fun g ↦ by ext; simp [hgv]⟩
     have hf : f ≠ 0 := fun h ↦ hv (by simpa [f] using DFunLike.congr_fun h 1)
-    exact Or.inl (nonempty_equiv_of_ne_zero f hf)
+    exact Or.inl ((IsIrreducible.nonempty_equiv_of_ne_zero f hf).map (·.symm))
   · push Not at hfix
     obtain ⟨v, hv⟩ := exists_ne (0 : V)
     have hT : σ r (σ r v) = v + σ r v := by
@@ -292,7 +285,7 @@ theorem nonempty_equiv_trivial_or_mulAlphaRep {V : Type*} [AddCommGroup V] [Modu
           Module.End.commute_pow_left_of_commute (comp_cyclicMap (σ r) v hT)]⟩
     have hf : f ≠ 0 := fun h ↦ hv (by
       simpa [f, cyclicMap_single_zero] using DFunLike.congr_fun h (Pi.single 0 1))
-    exact Or.inr (nonempty_equiv_of_ne_zero f hf)
+    exact Or.inr ((IsIrreducible.nonempty_equiv_of_ne_zero f hf).map (·.symm))
 
 /-- The trivial module and `𝔽₄` are not isomorphic: they have dimensions `1` and `2`. -/
 theorem not_nonempty_equiv_trivial_mulAlphaRep :
