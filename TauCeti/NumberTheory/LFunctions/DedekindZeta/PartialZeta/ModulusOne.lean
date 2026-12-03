@@ -43,6 +43,8 @@ trivial modulus only.
   every point and pointwise on `Re s > 0`, `s ≠ 1`.
 * `TauCeti.LFunctions.analyticAt_partialZeta_iff_of_modulus_one`: it is analytic exactly away
   from `s = 1`.
+* `TauCeti.LFunctions.sum_sum_partialZeta_eq_dedekindZeta_of_modulus_one` and
+  `TauCeti.LFunctions.tendsto_sub_one_mul_sum_partialZeta_of_modulus_one_eq_dedekindZeta_residue`:
 * `TauCeti.LFunctions.sum_partialZeta_of_modulus_one`: the partial zeta functions of the ideal
   classes sum to `dedekindZetaC K` away from `s = 1`.
 * `TauCeti.LFunctions.tendsto_sub_one_mul_partialZeta_of_modulus_one` and
@@ -182,6 +184,25 @@ theorem analyticAt_partialZeta_of_modulus_one (c : RayClassGroup (Modulus.one K)
   · exact (analyticAt_invDedekindZetaCompletionFactor_mul_completedPartialZeta I h0 hs)
       |>.meromorphicOrderAt_nonneg
 
+/-- On `Re s > 1`, the sum of the continued partial zeta functions at the trivial modulus
+agrees with Mathlib's `NumberField.dedekindZeta K`. -/
+theorem sum_partialZeta_eq_dedekindZeta_of_modulus_one [Fintype (RayClassGroup (Modulus.one K))]
+    {s : ℂ} (hs : 1 < s.re) :
+    ∑ c, partialZeta (Modulus.one K) c s = dedekindZeta K s := by
+  simp only [partialZeta_eq_LSeries_of_modulus_one _ hs]
+  exact sum_LSeries_rayClassCoeff_one hs
+
+/-- As real `s` decreases to `1`, `(s - 1)` times the sum of the continued partial zeta
+functions at the trivial modulus tends to `NumberField.dedekindZeta_residue K`. -/
+theorem tendsto_sub_one_mul_sum_partialZeta_of_modulus_one_eq_dedekindZeta_residue
+    [Fintype (RayClassGroup (Modulus.one K))] :
+    Tendsto (fun s : ℝ ↦ (s - 1) * ∑ c, partialZeta (Modulus.one K) c s) (𝓝[>] 1)
+      (𝓝 (dedekindZeta_residue K : ℂ)) := by
+  refine (NumberField.tendsto_sub_one_mul_dedekindZeta_nhdsGT K).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with s (hs : 1 < s)
+  have hre : 1 < (s : ℂ).re := hs
+  rw [sum_partialZeta_eq_dedekindZeta_of_modulus_one hre]
+
 /-- **The partial zeta functions of the ideal classes sum to `ζ_K`**: away from `s = 1`, the sum
 over the classes of the trivial modulus of their partial zeta functions is the continued Dedekind
 zeta function. On `Re s > 1` both sides are Mathlib's `dedekindZeta K s`. -/
@@ -190,9 +211,7 @@ theorem sum_partialZeta_of_modulus_one [Fintype (RayClassGroup (Modulus.one K))]
     ∑ c, partialZeta (Modulus.one K) c s = dedekindZetaC K s := by
   refine eqOn_dedekindZetaC_of_eqOn_dedekindZeta K (Z := fun z ↦ ∑ c, partialZeta _ c z)
     (fun z hz ↦ Finset.analyticAt_fun_sum _ fun c _ ↦ analyticAt_partialZeta_of_modulus_one c hz)
-    (fun z hz ↦ ?_) (mem_compl_singleton_iff.mpr hs)
-  simp only [partialZeta_eq_LSeries_of_modulus_one _ hz]
-  exact sum_LSeries_rayClassCoeff_one hz
+    (fun _ hz ↦ sum_partialZeta_eq_dedekindZeta_of_modulus_one hz) (mem_compl_singleton_iff.mpr hs)
 
 /-- Near `s = 1`, `(s - 1)` times the partial zeta function of any ideal class tends to the same
 limit, the value at `1` of the reciprocal archimedean factor times the residue `2 a₀` of `Z(I, ·)`.
@@ -218,9 +237,16 @@ private theorem card_mul_invDedekindZetaCompletionFactor_mul_mellinConstant :
   have hsum := tendsto_finsetSum Finset.univ fun c _ ↦
     tendsto_sub_one_mul_partialZeta_invDedekindZetaCompletionFactor (K := K) c
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card] at hsum
-  refine tendsto_nhds_unique (hsum.congr' ?_) (tendsto_sub_one_mul_dedekindZetaC K)
-  filter_upwards [self_mem_nhdsWithin] with s hs
-  rw [← Finset.mul_sum, sum_partialZeta_of_modulus_one hs]
+  have hofReal : Tendsto (fun s : ℝ ↦ (s : ℂ)) (𝓝[>] 1) (𝓝[≠] 1) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · simpa only [ofReal_one] using
+        (continuous_ofReal.tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with s (hs : 1 < s)
+      exact mem_compl_singleton_iff.mpr (by exact_mod_cast hs.ne')
+  have hreal := tendsto_sub_one_mul_sum_partialZeta_of_modulus_one_eq_dedekindZeta_residue
+    (K := K)
+  simp only [Finset.mul_sum] at hreal
+  exact tendsto_nhds_unique (hsum.comp hofReal) hreal
 
 /-- **The residue of the partial zeta function of an ideal class**: as `s → 1`,
 `(s - 1) ζ(s, c) → κ_K / h`, where `κ_K = dedekindZeta_residue K` is the residue of `ζ_K` and
