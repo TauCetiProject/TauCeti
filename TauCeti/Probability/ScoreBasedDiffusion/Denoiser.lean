@@ -488,7 +488,7 @@ theorem norm_denoiser_le_of_ae_norm_le [NeZero μ₀] {R : ℝ}
     (hR : ∀ᵐ x ∂μ₀, ‖x‖ ≤ R) (y : EuclideanSpace ℝ ι) :
     ‖denoiser μ₀ c s y‖ ≤ R := by
   rcases (smoothedDensity_nonneg μ₀ c s y).eq_or_lt with hp | hp
-  · have hR₀ : 0 ≤ R := nonneg_of_ae_norm_le hR
+  · have hR₀ : 0 ≤ R := nonneg_of_ae_abs_le (hR.mono fun x hx ↦ (abs_norm x).trans_le hx)
     simpa [denoiser_def, ← hp] using hR₀
   have := isProbabilityMeasure_gaussianPosteriorMeasure hp
   rw [← integral_id_gaussianPosteriorMeasure]
@@ -552,7 +552,7 @@ theorem norm_noisyScore_le_of_ae_norm_le [NeZero μ₀] {R : ℝ}
   by_cases hμ : IsFiniteMeasure μ₀
   swap
   · rw [noisyScore_eq_zero_of_not_isFiniteMeasure hR hμ]
-    have hR₀ : 0 ≤ R := nonneg_of_ae_norm_le hR
+    have hR₀ : 0 ≤ R := nonneg_of_ae_abs_le (hR.mono fun x hx ↦ (abs_norm x).trans_le hx)
     simpa using div_nonneg
       (add_nonneg (norm_nonneg y) (mul_nonneg (abs_nonneg c) hR₀)) (sq_nonneg s)
   rw [noisyScore_eq_denoiser hs, norm_smul, Real.norm_of_nonneg (by positivity), div_eq_mul_inv,
