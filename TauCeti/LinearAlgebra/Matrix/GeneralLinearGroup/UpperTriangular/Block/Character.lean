@@ -93,7 +93,7 @@ theorem detProdChar_of_mem_upperTriangularGroup [LinearOrder m] {b : m → α} (
   have htri : (g.val.toSquareBlock b a).IsUpperTriangular :=
     (UpperTriangularGroup.mem_iff.mp hg).submatrix
   rw [coe_diagBlock, Matrix.det_of_isUpperTriangular htri, map_prod]
-  exact Finset.prod_congr rfl fun i _ ↦ by rw [i.property]; simp [Matrix.toSquareBlock_def]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [i.property]; simp
 
 /-- For monotone `b`, `detProdChar b χ` is trivial on `upperUnitriangularGroup m R`. -/
 theorem detProdChar_eq_one_of_mem_upperUnitriangularGroup [LinearOrder m] {b : m → α}
@@ -113,7 +113,7 @@ theorem detProdChar_diagGL [DecidableEq m] (b : m → α) (χ : α → R →* A)
   refine Finset.prod_congr rfl fun a _ ↦ ?_
   have hblock : ((diagGL t : GL m R) : Matrix m m R).toSquareBlock b a =
       Matrix.diagonal fun i : {i // b i = a} ↦ (t i.val : R) := by
-    ext i j; simp [Matrix.toSquareBlock_def, Matrix.diagonal_apply, Subtype.ext_iff]
+    ext i j; simp [Matrix.diagonal_apply, Subtype.ext_iff]
   rw [coe_diagBlock, hblock, Matrix.det_diagonal, map_prod]
   exact Finset.prod_congr rfl fun i _ ↦ by rw [i.property]
 
@@ -132,8 +132,7 @@ theorem detProdChar_permutationGL [DecidableEq m] {b : m → α} (χ : α → R 
   have hblock : ((permutationGL (k := R) σ : GL m R) : Matrix m m R).toSquareBlock b a =
       τ⁻¹.permMatrix R := by
     ext i j
-    simp [Matrix.toSquareBlock_def, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, τ,
-      Subtype.ext_iff]
+    simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, τ, Subtype.ext_iff]
   rw [coe_diagBlock, hblock, Matrix.det_permutation, map_inv, Int.units_inv_eq_self]
 
 end BlockTriangularGroup
