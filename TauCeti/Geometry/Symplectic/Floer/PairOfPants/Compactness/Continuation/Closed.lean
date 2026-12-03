@@ -36,7 +36,11 @@ applies once its hypotheses are checked for the family.
   the domain point of `S` and the target point
   (`TauCeti.Floer.contMDiffAt_pairOfPantsContinuationPerturbation`), so their Hamiltonian vector
   fields read in the chart at any point of `M` are `C²` in `(p, z, y)`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`).
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`), and
+  their pushforwards through a `C¹` map `e` into a normed space are bounded over every compact
+  set of pairs `(p, z)` with `z ∈ S`
+  (`IsNondegenerate.exists_forall_norm_mvfderiv_hamiltonianVectorField_pantsContinuation_le` in
+  the namespace `TauCeti.SmoothTwoForm`).
 * **The energy bound.** If `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ Δ_q`, a solution whose
   topological energy `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt`, with the outer Hamiltonians at the
   asymptotic orbits, is at most `A` has Floer energy at most `A + ∑ q, (B_q + Δ_q)` over every part
@@ -144,6 +148,39 @@ theorem contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation
     ((contMDiffAt_pairOfPantsContinuationPerturbation hG hH hGs hHs (L p.1)
       ⟨equivRealProdCLM.symm p.2, hp.2⟩ x).comp (p, x) hg.contMDiffAt).clm_apply
         contMDiffAt_const) α
+
+omit [I.Boundaryless] [FiniteDimensional ℝ P] in
+/-- Over a compact set `D` of pairs `(p, z)` of a parameter and a point of `S = ℂ ∖ {0, 1}`, the
+pushforwards through a `C¹` map `e` into a normed space of the Hamiltonian vector fields of both
+components of the perturbations `K_{L(p)}` of the continuation family are bounded by one
+constant, uniformly in the point of the closed manifold `M`. -/
+theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_pantsContinuation_le
+    (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {L : P → Puncture → ℝ} (hL : ContDiff ℝ 1 L) {D : Set (P × (ℝ × ℝ))} (hD : IsCompact D)
+    (hDS : ∀ q ∈ D, q.2 ∈ thricePuncturedSphereReal) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ L', ∀ q ∈ D, ∀ x,
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (fun y ↦
+        pairOfPantsContinuationPerturbation G H (L q.1) (equivRealProdCLM.symm q.2) y 1) x)‖ ≤ L' ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (fun y ↦
+        pairOfPantsContinuationPerturbation G H (L q.1) (equivRealProdCLM.symm q.2) y Complex.I)
+          x)‖ ≤ L' := by
+  have hg : ContMDiff (𝓘(ℝ, P × (ℝ × ℝ)).prod I) (𝓘(ℝ, Puncture → ℝ).prod (𝓘(ℝ, ℂ).prod I)) 1
+      (fun p : (P × (ℝ × ℝ)) × M ↦ (L p.1.1, (equivRealProdCLM.symm p.1.2, p.2))) :=
+    ((hL.comp contDiff_fst).contMDiff.comp contMDiff_fst).prodMk
+      (((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst).prodMk
+        contMDiff_snd)
+  have hb (w : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he
+    (f := fun (q : P × (ℝ × ℝ)) y ↦
+      pairOfPantsContinuationPerturbation G H (L q.1) (equivRealProdCLM.symm q.2) y w)
+    fun q hq x ↦ ((contMDiffAt_pairOfPantsContinuationPerturbation hG hH hGs hHs (L q.1)
+      ⟨equivRealProdCLM.symm q.2, hDS q hq⟩ x).comp (q, x) hg.contMDiffAt).clm_apply
+        contMDiffAt_const
+  obtain ⟨b₁, hb₁⟩ := hb 1
+  obtain ⟨b₂, hb₂⟩ := hb Complex.I
+  exact ⟨max b₁ b₂, fun q hq x ↦ ⟨(hb₁ q hq x).trans (le_max_left _ _),
+    (hb₂ q hq x).trans (le_max_right _ _)⟩⟩
 
 /-- **Solutions of the pair-of-pants continuation family in a closed manifold converge off finitely
 many bubbling points.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `G_q`,
