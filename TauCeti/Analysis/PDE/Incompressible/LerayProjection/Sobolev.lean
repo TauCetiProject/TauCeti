@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Basic
 public import TauCeti.Analysis.PDE.Incompressible.Sobolev
-import Mathlib.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Commute
 
 /-!
@@ -21,8 +21,9 @@ then `ℙu` has the weak derivative `w ↦ ℙ (∇u w)`. Since `ℙu` is soleno
 `TauCeti.SolenoidalW1p.lerayProjectionL : H¹(E; E) →L[ℝ] H¹_σ(E)`, and shows that it is onto,
 because it restricts to the identity on `H¹_σ(E)`.
 
-Boundedness follows from the closed graph theorem: if `uₙ → u` in `H¹` and `ℙuₙ → v` in `H¹_σ`,
-then the fields converge in `L²`, so `v = ℙu` by the continuity of `ℙ` on `L²`. The gradient energy
+Boundedness follows from the closed graph theorem: `ℙu` is determined by its field, which depends
+continuously on `u` in `L²`
+(`ContinuousLinearMap.exists_comp_eq_of_range_le_range`). The gradient energy
 does not increase,
 `∫ ‖∇ℙu‖_HS² ≤ ∫ ‖∇u‖_HS²`
 (`TauCeti.SolenoidalW1p.integral_sq_hilbertSchmidtNorm_weakFDerivL_lerayProjectionL_le`).
@@ -51,7 +52,7 @@ noncomputable section
 
 namespace TauCeti
 
-open MeasureTheory TopologicalSpace ContinuousLinearMap Filter
+open MeasureTheory TopologicalSpace ContinuousLinearMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
@@ -73,71 +74,39 @@ private theorem topBaseL_lerayProjectionAux
       lerayProjection μ (WeakDerivStep.topBaseL _ u) :=
   WeakDerivStep.topBaseL_mkTop _ _ _
 
-/-- The Leray projection `H¹(E; E) → H¹_σ(E)` as a linear map. -/
-private def lerayProjectionₗ :
-    WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E)))) →ₗ[ℝ]
-      SolenoidalW1p E 2 μ where
-  toFun u := mk (lerayProjectionAux u) <| by
-    rw [mem_solenoidalW1pSubmodule_iff, topBaseL_lerayProjectionAux]
+variable (μ) in
+/-- The Leray projection of the field of `u ∈ H¹(E; E)` is the field of an element of `H¹_σ(E)`. -/
+private theorem range_lerayProjection_comp_topBaseL_le :
+    ((lerayProjection μ).comp (WeakDerivStep.topBaseL
+        (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E)))))).range ≤
+      ((solenoidalLp E 2 μ).toSubmodule.subtypeL.comp (toLpL E 2 μ)).range := by
+  rintro _ ⟨u, rfl⟩
+  refine ⟨mk (lerayProjectionAux u) ?_, ?_⟩
+  · rw [mem_solenoidalW1pSubmodule_iff, topBaseL_lerayProjectionAux]
     exact lerayProjection_apply_mem _
-  map_add' u v := ext <| WeakDerivStep.topBaseL_injective Function.injective_id <| by
-    simp only [subtypeₗᵢ_mk, map_add, topBaseL_lerayProjectionAux]
-  map_smul' c u := ext <| WeakDerivStep.topBaseL_injective Function.injective_id <| by
-    simp only [subtypeₗᵢ_mk, map_smul, topBaseL_lerayProjectionAux, RingHom.id_apply]
-
-private theorem coe_toLpL_lerayProjectionₗ
-    (u : WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E))))) :
-    (toLpL E 2 μ (lerayProjectionₗ u) : Lp E 2 μ) =
-      lerayProjection μ (WeakDerivStep.topBaseL _ u) := by
-  simp only [coe_toLpL_apply, lerayProjectionₗ, LinearMap.coe_mk, AddHom.coe_mk, subtypeₗᵢ_mk,
-    topBaseL_lerayProjectionAux]
-
-/-- The Leray projection `H¹(E; E) → H¹_σ(E)` is continuous, by the closed graph theorem. -/
-private theorem continuous_lerayProjectionₗ :
-    Continuous (lerayProjectionₗ (E := E) (μ := μ)) := by
-  -- The fields converge in `L²` on both sides, so the limits agree in `L²_σ`.
-  have key : ∀ (u : ℕ → WeakDerivStep μ ⊤ 2
-      (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E))))) x
-      (y : SolenoidalW1p E 2 μ), Tendsto u atTop (nhds x) →
-        Tendsto (lerayProjectionₗ ∘ u) atTop (nhds y) → y = lerayProjectionₗ x := by
-    intro u x y hu hy
-    have h₁ : Tendsto (fun n ↦ (toLpL E 2 μ (lerayProjectionₗ (u n)) : Lp E 2 μ)) atTop
-        (nhds (toLpL E 2 μ y : Lp E 2 μ)) :=
-      (continuous_subtypeVal.comp (toLpL E 2 μ).continuous).continuousAt.tendsto.comp hy
-    have h₂ : Tendsto (fun n ↦ (toLpL E 2 μ (lerayProjectionₗ (u n)) : Lp E 2 μ)) atTop
-        (nhds (lerayProjection μ (WeakDerivStep.topBaseL _ x))) := by
-      simp only [coe_toLpL_lerayProjectionₗ]
-      exact ((lerayProjection μ).continuous.comp
-        (WeakDerivStep.topBaseL _).continuous).continuousAt.tendsto.comp hu
-    refine toLpL_injective (Subtype.ext ?_)
-    rw [tendsto_nhds_unique h₁ h₂, coe_toLpL_lerayProjectionₗ]
-  -- The spaces are named explicitly: inferring them from `lerayProjectionₗ` times out.
-  exact LinearMap.continuous_of_seq_closed_graph (𝕜 := ℝ) (E := WeakDerivStep μ ⊤ 2
-    (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E))))) (F := SolenoidalW1p E 2 μ)
-    lerayProjectionₗ key
+  · change (toLpL E 2 μ _ : Lp E 2 μ) = lerayProjection μ (WeakDerivStep.topBaseL _ u)
+    rw [coe_toLpL_apply, subtypeₗᵢ_mk, topBaseL_lerayProjectionAux]
 
 variable (μ) in
 /-- **The Leray projection on `H¹`.** For a field `u ∈ H¹(E; E)`, the Leray projection `ℙu` lies
 in `H¹_σ(E)` (`TauCeti.SolenoidalW1p.topBaseL_subtypeₗᵢ_lerayProjectionL`), and `u ↦ ℙu` is
-bounded from `H¹(E; E)` to `H¹_σ(E)`. -/
+bounded from `H¹(E; E)` to `H¹_σ(E)` by the closed graph theorem
+(`ContinuousLinearMap.exists_comp_eq_of_range_le_range`). -/
 def lerayProjectionL :
     WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E)))) →L[ℝ]
-      SolenoidalW1p E 2 μ where
-  toLinearMap := lerayProjectionₗ
-  cont := continuous_lerayProjectionₗ
-
-private theorem lerayProjectionL_apply
-    (u : WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E))))) :
-    lerayProjectionL μ u = lerayProjectionₗ u :=
-  (rfl)
+      SolenoidalW1p E 2 μ :=
+  (exists_comp_eq_of_range_le_range _ _ (Subtype.val_injective.comp toLpL_injective)
+    (range_lerayProjection_comp_topBaseL_le μ)).choose
 
 /-- **The field of `ℙu` is the Leray projection of the field of `u`.** -/
 theorem topBaseL_subtypeₗᵢ_lerayProjectionL
     (u : WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E))))) :
     WeakDerivStep.topBaseL _ (subtypeₗᵢ E 2 μ (lerayProjectionL μ u)) =
       lerayProjection μ (WeakDerivStep.topBaseL _ u) := by
-  rw [← coe_toLpL_apply, lerayProjectionL_apply]
-  exact coe_toLpL_lerayProjectionₗ u
+  rw [← coe_toLpL_apply]
+  exact DFunLike.congr_fun (exists_comp_eq_of_range_le_range _ _
+    (Subtype.val_injective.comp toLpL_injective)
+    (range_lerayProjection_comp_topBaseL_le μ)).choose_spec u
 
 /-- **`ℙu` has the weak derivative of its `H¹_σ` class:** the Leray projection of the field of
 `u ∈ H¹(E; E)` has the weak derivative `∇ℙu = weakFDerivL (ℙu)`. -/
