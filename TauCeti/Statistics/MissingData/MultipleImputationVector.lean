@@ -63,10 +63,12 @@ section Inner
 
 variable (ν : Measure M) [IsProbabilityMeasure ν] (κ : Kernel M E) [IsMarkovKernel κ]
 
+omit [IsMarkovKernel κ] in
 /-- Along a direction `w`, the scalar estimand `⟪w, θ⟫` has, at every imputation `z` whose
 completed-data posterior is square-integrable, posterior mean `⟪w, ∫ x ∂κ z⟫` and posterior
 variance `covarianceBilin (κ z) w w`. -/
-theorem integral_map_inner_and_variance_map_inner {z : M} (hz : MemLp id 2 (κ z)) (w : E) :
+theorem integral_map_inner_and_variance_map_inner {z : M} [IsFiniteMeasure (κ z)]
+    (hz : MemLp id 2 (κ z)) (w : E) :
     ∫ x, x ∂κ.map (fun x ↦ ⟪w, x⟫) z = ⟪w, ∫ x, x ∂κ z⟫ ∧
       variance id (κ.map (fun x ↦ ⟪w, x⟫) z) = covarianceBilin (κ z) w w := by
   have hf : Measurable fun x : E ↦ ⟪w, x⟫ := (continuous_const.inner continuous_id).measurable
@@ -79,10 +81,10 @@ theorem integral_map_inner_and_variance_map_inner {z : M} (hz : MemLp id 2 (κ z
 
 variable [SecondCountableTopology E]
 
-omit [IsProbabilityMeasure ν] in
+omit [IsProbabilityMeasure ν] [IsMarkovKernel κ] in
 /-- The scalar kernel `κ.map ⟪w, ·⟫` inherits the square-integrability of `κ ∘ₘ ν`, and its
 mixture variance and the variance of its posterior means are the covariance forms along `w`. -/
-theorem integrable_sq_and_variance_comp_map_inner [IsFiniteMeasure ν]
+theorem integrable_sq_and_variance_comp_map_inner [IsFiniteMeasure ν] [IsFiniteKernel κ]
     (h2 : Integrable (fun x ↦ ‖x‖ ^ 2) (κ ∘ₘ ν)) (w : E) :
     Integrable (fun x : ℝ ↦ x ^ 2) (κ.map (fun x ↦ ⟪w, x⟫) ∘ₘ ν) ∧
       variance id (κ.map (fun x ↦ ⟪w, x⟫) ∘ₘ ν) = covarianceBilin (κ ∘ₘ ν) w w ∧
@@ -94,7 +96,9 @@ theorem integrable_sq_and_variance_comp_map_inner [IsFiniteMeasure ν]
   have hmap : (κ.map f) ∘ₘ ν = (κ ∘ₘ ν).map f := (Measure.map_comp ν κ hf).symm
   have hgood := ((Measure.memLp_two_bind_iff κ.aemeasurable aestronglyMeasurable_id).1 hX).1
   have hm : MemLp (fun z ↦ ∫ x, x ∂κ z) 2 ν :=
-    Measure.memLp_integral_bind one_le_two (c := 1) κ.aemeasurable (ae_of_all _ fun _ ↦ by simp) hX
+    Measure.memLp_integral_bind one_le_two (c := κ.bound.toNNReal) κ.aemeasurable
+      (ae_of_all _ fun z ↦ (κ.measure_le_bound z _).trans_eq
+        (ENNReal.coe_toNNReal κ.bound_ne_top).symm) hX
   refine ⟨?_, ?_, ?_⟩
   · rw [hmap, integrable_map_measure (by fun_prop) hf.aemeasurable]
     exact ((innerSL ℝ w).comp_memLp' hX).integrable_sq
@@ -163,8 +167,10 @@ theorem integral_rubinTotalVariance_inner (h2 : Integrable (fun x ↦ ‖x‖ ^ 
     refine integral_congr_ae ((Measure.quasiMeasurePreserving_snd).ae hP |>.mono fun q hq ↦ ?_)
     simp only [Prod.map_fst, Prod.map_snd, id, hbar q.2 hq, f, inner_sub_right]
 
+omit [IsProbabilityMeasure ν] [IsMarkovKernel κ] in
 /-- The integrands of `TauCeti.integral_rubinTotalVariance_inner` are integrable. -/
-theorem integrable_rubinTotalVariance_inner (h2 : Integrable (fun x ↦ ‖x‖ ^ 2) (κ ∘ₘ ν)) {D : ℕ}
+theorem integrable_rubinTotalVariance_inner [IsFiniteMeasure ν] [IsFiniteKernel κ]
+    (h2 : Integrable (fun x ↦ ‖x‖ ^ 2) (κ ∘ₘ ν)) {D : ℕ}
     (w : E) :
     Integrable (fun z ↦ (D : ℝ)⁻¹ * ∑ d, covarianceBilin (κ (z d)) w w + (1 + (D : ℝ)⁻¹) *
         (((D : ℝ) - 1)⁻¹ * ∑ d, ⟪w, ∫ x, x ∂κ (z d) - (D : ℝ)⁻¹ • ∑ d', ∫ x, x ∂κ (z d')⟫ ^ 2))
@@ -174,9 +180,16 @@ theorem integrable_rubinTotalVariance_inner (h2 : Integrable (fun x ↦ ‖x‖ 
   set P := Measure.pi fun _ : Fin D ↦ ν
   have hX : MemLp id 2 (κ ∘ₘ ν) := (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2 h2
   have hm : MemLp (fun z ↦ ∫ x, x ∂κ z) 2 ν :=
-    Measure.memLp_integral_bind one_le_two (c := 1) κ.aemeasurable (ae_of_all _ fun _ ↦ by simp) hX
-  have hmd (d : Fin D) : MemLp (fun z : Fin D → M ↦ ∫ x, x ∂κ (z d)) 2 P :=
-    hm.comp_measurePreserving (measurePreserving_eval _ d)
+    Measure.memLp_integral_bind one_le_two (c := κ.bound.toNNReal) κ.aemeasurable
+      (ae_of_all _ fun z ↦ (κ.measure_le_bound z _).trans_eq
+        (ENNReal.coe_toNNReal κ.bound_ne_top).symm) hX
+  -- the law of a coordinate under `P` is a finite multiple of `ν`
+  have hmd (d : Fin D) : MemLp (fun z : Fin D → M ↦ ∫ x, x ∂κ (z d)) 2 P := by
+    have hev : P.map (fun z ↦ z d) = (∏ _j ∈ Finset.univ.erase d, ν Set.univ) • ν :=
+      Measure.pi_map_eval _ d
+    refine MemLp.comp_of_map (g := fun z ↦ ∫ x, x ∂κ z) ?_ (measurable_pi_apply d).aemeasurable
+    rw [hev]
+    exact hm.smul_measure (ENNReal.prod_ne_top fun _ _ ↦ measure_ne_top ν Set.univ)
   have hbar : MemLp (fun z : Fin D → M ↦ (D : ℝ)⁻¹ • ∑ d', ∫ x, x ∂κ (z d')) 2 P :=
     (memLp_finsetSum _ fun d _ ↦ hmd d).const_smul _
   -- The component covariances along `w` are almost everywhere the component variances of
@@ -187,7 +200,7 @@ theorem integrable_rubinTotalVariance_inner (h2 : Integrable (fun x ↦ ‖x‖ 
       (hgood.mono fun z hz ↦ (covarianceBilin_self hz w).symm)
   refine ⟨?_, ?_⟩
   · refine ((integrable_finsetSum _ fun d _ ↦
-      (measurePreserving_eval _ d).integrable_comp_of_integrable hcov).const_mul _).add
+      integrable_comp_eval (X := fun _ : Fin D ↦ M) (μ := fun _ ↦ ν) hcov).const_mul _).add
       (((integrable_finsetSum _ fun d _ ↦ ?_).const_mul _).const_mul _)
     exact ((innerSL ℝ w).comp_memLp' ((hmd d).sub hbar)).integrable_sq
   · exact ((innerSL ℝ w).comp_memLp' ((hX.comp_fst P).sub (hbar.comp_snd _))).integrable_sq
