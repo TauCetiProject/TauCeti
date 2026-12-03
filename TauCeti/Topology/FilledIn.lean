@@ -279,7 +279,8 @@ protected theorem _root_.IsClosed.fillIn (hK : IsClosed K) (hΩ : IsOpen Ω) :
       have hzC : z ∈ connectedComponentIn (Ω \ K) w := hD.symm ▸ mem_connectedComponentIn hzK
       have hzC_eq : connectedComponentIn (Ω \ K) z = connectedComponentIn (Ω \ K) w :=
         (connectedComponentIn_eq hzC).symm
-      exact hz (Or.inr ⟨connectedComponentIn_subset _ _ hzC, hzC_eq ▸ hwcpt, hzC_eq ▸ hwsub⟩)
+      exact hz (mem_fillIn_iff.mpr
+        (Or.inr ⟨connectedComponentIn_subset _ _ hzC, hzC_eq ▸ hwcpt, hzC_eq ▸ hwsub⟩))
   · exact ⟨(filledHull K)ᶜ,
       compl_subset_compl.mpr (fillIn_subset_filledHull (hΩ.sdiff hK)),
       hK.isClosed_filledHull.isOpen_compl, hzF⟩
