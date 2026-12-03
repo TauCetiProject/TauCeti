@@ -125,21 +125,6 @@ theorem sum_filter_mem_adjoin_singleton (he : CompleteOrthogonalIdempotents e) (
   rw [← he.aeval_sum_smul_lagrangeBasis hs μ]
   exact aeval_mem_adjoin_singleton 𝕜 _
 
-omit [Field 𝕜] [Fintype κ] [Algebra 𝕜 A] in
-private theorem sum_filter_rangeFactorization (a : ι → 𝕜)
-    [DecidableEq (Set.range a)] (p : ι → A) (k : Set.range a) :
-    ∑ i with Set.rangeFactorization a i = k, p i = ∑ i with a i = k, p i := by
-  simp [Subtype.ext_iff]
-
-omit [Fintype κ] in
-/-- Grouping the terms of `∑ i, a i • p i` by the value of the coefficient. -/
-private theorem sum_smul_eq_sum_range (a : ι → 𝕜) (p : ι → A) :
-    ∑ i, a i • p i = ∑ k : Set.range a, (k : 𝕜) • ∑ i with a i = k, p i := by
-  rw [← Finset.sum_fiberwise Finset.univ (Set.rangeFactorization a)]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [sum_filter_rangeFactorization, Finset.smul_sum]
-  exact Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.1 hi).2]
-
 /-- Two combinations `∑ i, c i • e i` and `∑ j, d j • f j` of complete families of orthogonal
 idempotents commute exactly when their grouped idempotents `∑ i with c i = μ, e i` and
 `∑ j with d j = ν, f j` commute for all scalars `μ` and `ν`. -/
@@ -152,7 +137,8 @@ theorem commute_sum_smul_iff (he : CompleteOrthogonalIdempotents e)
       (he.sum_filter_mem_adjoin_singleton c μ) h.symm
     exact Algebra.commute_of_mem_adjoin_singleton_of_commute
       (hf.sum_filter_mem_adjoin_singleton d ν) hE.symm
-  · rw [sum_smul_eq_sum_range c e, sum_smul_eq_sum_range d f]
+  · rw [TauCeti.sum_smul_eq_sum_range_smul_sum_filter c e,
+      TauCeti.sum_smul_eq_sum_range_smul_sum_filter d f]
     exact .sum_left _ _ _ fun k _ ↦ .sum_right _ _ _ fun l _ ↦ ((h k l).smul_left _).smul_right _
 
 omit [DecidableEq 𝕜] in
@@ -184,13 +170,12 @@ theorem spectrum_sum_smul_add_sum_smul (he : CompleteOrthogonalIdempotents e)
       (fun p : ι × κ ↦ c p.1 + d p.2) '' {p | e p.1 * f p.2 ≠ 0} := by
   classical
   -- Group `e` and `f` by the values of their coefficients; the grouped families commute.
-  have hG : CompleteOrthogonalIdempotents fun k : Set.range c ↦ ∑ i with c i = k, e i := by
-    simpa only [sum_filter_rangeFactorization] using he.sum_fiberwise (Set.rangeFactorization c)
-  have hH : CompleteOrthogonalIdempotents fun l : Set.range d ↦ ∑ j with d j = l, f j := by
-    simpa only [sum_filter_rangeFactorization] using hf.sum_fiberwise (Set.rangeFactorization d)
+  have hG := he.sum_filter_range c
+  have hH := hf.sum_filter_range d
   have hGH := hG.mul hH fun k l ↦ (he.commute_sum_smul_iff hf c d).1 h k l
-  rw [sum_smul_eq_sum_range c e, sum_smul_eq_sum_range d f,
-    sum_smul_add_sum_smul_of_sum_eq_one hG.complete hH.complete, hGH.spectrum_sum_smul]
+  rw [TauCeti.sum_smul_eq_sum_range_smul_sum_filter c e,
+    TauCeti.sum_smul_eq_sum_range_smul_sum_filter d f,
+    TauCeti.sum_smul_add_sum_smul_of_sum_eq_one hG.complete hH.complete, hGH.spectrum_sum_smul]
   -- A product of grouped idempotents vanishes exactly when all products of their members do.
   have hzero (k : Set.range c) (l : Set.range d) :
       (∑ i with c i = k, e i) * (∑ j with d j = l, f j) = 0 ↔

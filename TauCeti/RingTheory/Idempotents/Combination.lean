@@ -33,13 +33,18 @@ pairs.
   when `e i * f j = 0` for all `i ∈ s` and `j ∈ t`.
 * `CompleteOrthogonalIdempotents.sum_fiberwise`: the sums `∑ i with g i = k, e i` form a complete
   family of orthogonal idempotents.
+* `CompleteOrthogonalIdempotents.sum_filter_range`: the sums `∑ i with c i = k, e i`, indexed by
+  the range of `c`, form a complete family of orthogonal idempotents.
 * `CompleteOrthogonalIdempotents.mul`: if every `e i` commutes with every `f j`, the products
   `e i * f j` form a complete family of orthogonal idempotents.
 * `CompleteOrthogonalIdempotents.linearCombinationAlgHom`: the algebra homomorphism
   `c ↦ ∑ i, c i • e i`.
 * `CompleteOrthogonalIdempotents.aeval_sum_smul`: `p (∑ i, c i • e i) = ∑ i, p (c i) • e i`.
-* `sum_smul_add_sum_smul_of_sum_eq_one`: if `e` and `f` both sum to `1`, a sum of combinations
-  of `e` and `f` is the combination of the products `e i * f j` with coefficients `c i + d j`.
+* `TauCeti.sum_smul_eq_sum_range_smul_sum_filter`: grouping `∑ i, a i • p i` by the value of the
+  coefficient `a i`.
+* `TauCeti.sum_smul_add_sum_smul_of_sum_eq_one`: if `e` and `f` both sum to `1`, a sum of
+  combinations of `e` and `f` is the combination of the products `e i * f j` with coefficients
+  `c i + d j`.
 -/
 
 public section
@@ -97,8 +102,9 @@ theorem sum_mul_sum_eq_zero_iff {f : κ → R} (he : OrthogonalIdempotents e)
     (hf : OrthogonalIdempotents f) {s : Finset ι} {t : Finset κ} :
     (∑ i ∈ s, e i) * (∑ j ∈ t, f j) = 0 ↔ ∀ i ∈ s, ∀ j ∈ t, e i * f j = 0 := by
   refine ⟨fun h i hi j hj ↦ ?_, fun h ↦ ?_⟩
-  · rw [← he.mul_sum_of_mem hi, ← hf.sum_mul_of_mem hj, mul_assoc, ← mul_assoc _ _ (f j), h,
-      zero_mul, mul_zero]
+  · calc e i * f j = e i * ((∑ i ∈ s, e i) * (∑ j ∈ t, f j)) * f j := by
+          rw [mul_assoc, mul_assoc, hf.sum_mul_of_mem hj, ← mul_assoc, he.mul_sum_of_mem hi]
+      _ = 0 := by simp [h]
   · rw [Finset.sum_mul_sum]
     exact Finset.sum_eq_zero fun i hi ↦ Finset.sum_eq_zero fun j hj ↦ h i hi j hj
 
@@ -120,14 +126,34 @@ theorem mul {f : κ → R} (he : OrthogonalIdempotents e) (hf : OrthogonalIdempo
   idem p := (he.idem p.1).mul_of_commute (hef p.1 p.2) (hf.idem p.2)
   ortho p q hpq := by
     dsimp only
-    have : e p.1 * f p.2 * (e q.1 * f q.2) = e p.1 * e q.1 * (f p.2 * f q.2) := by
-      rw [mul_assoc, ← mul_assoc (f p.2), ← (hef q.1 p.2).eq, mul_assoc, mul_assoc]
-    rw [this]
+    rw [(hef q.1 p.2).symm.mul_mul_mul_comm]
     by_cases h₁ : p.1 = q.1
     · rw [hf.ortho fun h₂ ↦ hpq (Prod.ext h₁ h₂), mul_zero]
     · rw [he.ortho h₁, zero_mul]
 
 end OrthogonalIdempotents
+
+namespace TauCeti
+
+variable {ι β : Type*} [Fintype ι]
+
+/-- Summing over the fibre of `Set.rangeFactorization a` at `k` is summing over the fibre of `a`
+at `k`. -/
+theorem sum_filter_rangeFactorization {M : Type*} [AddCommMonoid M] [DecidableEq β]
+    (a : ι → β) [DecidableEq (Set.range a)] (p : ι → M) (k : Set.range a) :
+    ∑ i with Set.rangeFactorization a i = k, p i = ∑ i with a i = k, p i := by
+  simp [Set.rangeFactorization_eq_iff]
+
+/-- Grouping the terms of `∑ i, a i • p i` by the value of the coefficient `a i`. -/
+theorem sum_smul_eq_sum_range_smul_sum_filter {M : Type*} [AddCommMonoid M] [DistribSMul β M]
+    [DecidableEq β] (a : ι → β) (p : ι → M) :
+    ∑ i, a i • p i = ∑ k : Set.range a, (k : β) • ∑ i with a i = k, p i := by
+  rw [← Finset.sum_fiberwise Finset.univ (Set.rangeFactorization a)]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [sum_filter_rangeFactorization, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.1 hi).2]
+
+end TauCeti
 
 namespace CompleteOrthogonalIdempotents
 
@@ -141,6 +167,14 @@ theorem sum_fiberwise [DecidableEq κ] (he : CompleteOrthogonalIdempotents e) (g
     CompleteOrthogonalIdempotents fun k ↦ ∑ i with g i = k, e i where
   __ := he.toOrthogonalIdempotents.sum_fiberwise g
   complete := by rw [Finset.sum_fiberwise, he.complete]
+
+/-- Grouping a complete family of orthogonal idempotents by the values of a map `c` gives a
+complete family of orthogonal idempotents indexed by the range of `c`: the sums
+`∑ i with c i = k, e i`. -/
+theorem sum_filter_range {β : Type*} [DecidableEq β] (he : CompleteOrthogonalIdempotents e)
+    (c : ι → β) : CompleteOrthogonalIdempotents fun k : Set.range c ↦ ∑ i with c i = k, e i := by
+  simpa only [TauCeti.sum_filter_rangeFactorization] using
+    he.sum_fiberwise (Set.rangeFactorization c)
 
 /-- The products `e i * f j` of two complete families of orthogonal idempotents which commute with
 each other form a complete family of orthogonal idempotents indexed by pairs. -/
@@ -193,7 +227,7 @@ end Algebra
 
 end CompleteOrthogonalIdempotents
 
-section Sum
+namespace TauCeti
 
 variable {R A ι κ : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Fintype ι] [Fintype κ]
   {e : ι → A} {f : κ → A}
@@ -214,4 +248,4 @@ theorem sum_smul_add_sum_smul_of_sum_eq_one (he : ∑ i, e i = 1) (hf : ∑ j, f
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [← mul_smul_comm, ← Finset.sum_mul, he, one_mul]
 
-end Sum
+end TauCeti
