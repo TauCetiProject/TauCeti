@@ -100,6 +100,11 @@ theorem lineProductCoords_smul_right {A : Type u} [CommRing A] [Fintype ι] (c :
   | none => simp only [lineProductCoords_none, Pi.smul_apply, smul_eq_mul]; ring
   | some i => simp only [lineProductCoords_some, Pi.smul_apply, smul_eq_mul]; ring
 
+private theorem range_fin_two {α : Type*} (u : Fin 2 → α) :
+    Set.range u = {u 0, u 1} := by
+  ext x
+  simp [Fin.exists_fin_two, eq_comm]
+
 /-- Over any commutative ring `A`, if `c : ι → A` has invertible pairwise differences and
 `v : ι → A`, `u : Fin 2 → A` are unimodular, then `lineProductCoords c v u` is unimodular. -/
 theorem span_range_lineProductCoords_eq_top {A : Type u} [CommRing A] [Fintype ι]
@@ -111,9 +116,9 @@ theorem span_range_lineProductCoords_eq_top {A : Type u} [CommRing A] [Fintype �
       insert (u 0 * ∑ i, v i) (Set.range fun i ↦ (u 1 - c i * u 0) * v i) := by
     ext x
     simp [Option.exists, lineProductCoords_none, lineProductCoords_some, eq_comm]
-  have hpair : ({u 0, u 1} : Set A) = Set.range u := by ext x; simp [Fin.exists_fin_two, eq_comm]
+  rw [range_fin_two] at hu
   rw [hrange]
-  exact TauCeti.LineProduct.span_insert_mul_sum_eq_top hc hv (hpair.symm ▸ hu)
+  exact TauCeti.LineProduct.span_insert_mul_sum_eq_top hc hv hu
 
 /-- The line-product map `ℙ^ι × ℙ¹ → ℙ^(Option ι)` associated to nodes `c : ι → A` with invertible
 pairwise differences, sending `([v], [u 0 : u 1])` to the point with coordinates
@@ -172,7 +177,8 @@ theorem lineProduct_affinePt_zero [Fintype ι] {A : CommRingCat.{u}} (c : ι →
   ext x
   cases x with
   | none => simp [lineProductCoords_none]
-  | some i => simp +contextual [lineProductCoords_some, Function.subtypeNeLift, Pi.single_apply]
+  | some i =>
+    simp +contextual [lineProductCoords_some, Function.subtypeNeLift_of_neq, Pi.single_apply]
 
 /-- Over a local ring `A`, a pair `(p, q)` maps to `affinePt none 0` under `lineProduct c hc` if
 and only if `p = affinePt j 0` and `q = affinePt 0 (fun _ ↦ c j)` for some `j : ι`. -/
@@ -192,9 +198,9 @@ theorem lineProduct_eq_affinePt_none_zero_iff [Fintype ι] {A : CommRingCat.{u}}
     simp only [Pi.smul_apply, Units.smul_def, smul_eq_mul, lineProductCoords_some,
       Function.subtypeNeLift_zero, Pi.single_eq_of_ne (Option.some_ne_none i)] at hi
     exact a.isUnit.mul_right_eq_zero.mp hi
-  have hpair : ({u 0, u 1} : Set A) = Set.range u := by ext x; simp [Fin.exists_fin_two, eq_comm]
+  rw [range_fin_two] at hu
   obtain ⟨j, hj, hu0, hu1, hzero⟩ :=
-    TauCeti.LineProduct.exists_isUnit_of_mul_eq_zero_of_span_eq_top hc hv (hpair.symm ▸ hu) h_mul
+    TauCeti.LineProduct.exists_isUnit_of_mul_eq_zero_of_span_eq_top hc hv hu h_mul
   refine ⟨j, ?_, ?_⟩
   · rw [affinePt_eq_mk, mk_eq_mk_iff_exists_units]
     refine ⟨hj.unit⁻¹, funext fun i ↦ ?_⟩
@@ -205,6 +211,6 @@ theorem lineProduct_eq_affinePt_none_zero_iff [Fintype ι] {A : CommRingCat.{u}}
     refine ⟨hu0.unit⁻¹, funext fun k ↦ ?_⟩
     fin_cases k
     · simp [Units.smul_def]
-    · simp [Units.smul_def, ← hu1, mul_left_comm, Function.subtypeNeLift]
+    · simp [Units.smul_def, ← hu1, mul_left_comm, Function.subtypeNeLift_of_neq]
 
 end TauCeti.projSpace
