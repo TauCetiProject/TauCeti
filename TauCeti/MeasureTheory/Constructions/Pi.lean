@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 -- Access the outer-measure construction of `Measure.pi`, for product measures of non-σ-finite
 -- factors.
 import all Mathlib.MeasureTheory.Constructions.Pi
-import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Group.Finset.Equiv
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
@@ -29,10 +29,11 @@ finite-family form of the fact that a subfamily of independent coordinates is st
 with the same laws.
 
 **Splitting off the first coordinate.** `MeasurableEquiv.piFinSuccAbove` at `0` is `Fin.cons` in
-the reverse direction; composing a measurable function with `Fin.cons` is measurable on the product
-of the head and the tail. Read forwards, `Fin.cons` carries the product of a measure `μ` on `α 0`
-with the product measure `Measure.pi ν` on `∀ i : Fin n, α i.succ` to the product measure
-`Measure.pi (Fin.cons μ ν)` on `∀ i : Fin (n + 1), α i`.
+the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`). Read forwards,
+`Fin.cons` carries the product of a measure `μ` on `α 0` with the product measure `Measure.pi ν`
+on `∀ i : Fin n, α i.succ` to the product measure `Measure.pi (Fin.cons μ ν)` on
+`∀ i : Fin (n + 1), α i`; this is Mathlib's `MeasureTheory.measurePreserving_piFinSuccAbove` at
+`0`, stated for `Fin.cons`.
 
 **Currying.** A product measure over the pairs `⟨i, j⟩` of a sigma type is the product over `i`
 of the product measures over `j`: `MeasurableEquiv.piCurry` carries one to the other. Mathlib has
@@ -78,6 +79,10 @@ the product measure to `(μ 0 ⊗ μ 2) ⊗ (μ 1 ⊗ μ 3)`.
 mass is the product of the nonzero total masses of the factors. Mathlib has no such `NeZero`
 instance for `Measure.pi`.
 
+**Boxes without σ-finiteness.** A finite product measure gives a box `Set.univ.pi s` at most the
+product of the measures of its sides, for arbitrary factors and sides. Mathlib's
+`MeasureTheory.Measure.pi_pi` computes the measure of a box exactly, but only for σ-finite factors.
+
 **Extensionality from boxes.** A finite measure on a finite product space, which need not be a
 product measure, is determined by its values on measurable boxes `Set.univ.pi s`, because boxes
 form a π-system generating the product σ-algebra and contain the whole space. The same holds on
@@ -121,6 +126,8 @@ product of a mixture of laws into products of its components.
   product measures.
 * `MeasureTheory.Measure.instNeZeroPi` — a finite product of nonzero σ-finite measures is
   nonzero;
+* `MeasureTheory.Measure.pi_pi_le` — a finite product measure gives a box at most the product of
+  the measures of its sides, with no σ-finiteness assumption;
 * `MeasureTheory.Measure.ext_pi` — two finite measures on a finite product that agree on
   measurable boxes are equal;
 * `MeasureTheory.Measure.ext_prod_pi` — two finite measures on `γ × (∀ i, α i)` that agree
@@ -155,25 +162,11 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-/-- The inverse of `MeasurableEquiv.piFinSuccAbove` at `0` on a constant family is `Fin.cons`. -/
-theorem _root_.MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons {β : Type*}
-    [MeasurableSpace β] {n : ℕ} (a : β) (w : Fin n → β) :
-    (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => β) 0).symm (a, w) = Fin.cons a w := by
-  simp [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_zero]
-
-/-- Composing a measurable function on `∀ i : Fin (n + 1), α i` with `Fin.cons` is measurable on
-the product of the head and the tail. -/
-theorem _root_.Measurable.comp_finCons {n : ℕ} {α : Fin (n + 1) → Type*}
-    [∀ i, MeasurableSpace (α i)] {γ : Type*} [MeasurableSpace γ] {F : (∀ i, α i) → γ}
-    (hF : Measurable F) :
-    Measurable (fun p : α 0 × (∀ i : Fin n, α i.succ) => F (Fin.cons p.1 p.2)) :=
-  hF.comp <| measurable_pi_iff.2 <| Fin.forall_fin_succ.2
-    ⟨measurable_fst, fun i => (measurable_pi_apply i).comp measurable_snd⟩
-
 /-- A finite product measure gives a box at most the product of the measures of its sides, for
-arbitrary factors and sides. Mathlib's `MeasureTheory.Measure.pi_pi` computes it exactly for
-σ-finite factors. -/
-private theorem pi_univ_pi_le {ι : Type*} [Fintype ι] {α : ι → Type*}
+arbitrary factors and sides. This is the measure form of Mathlib's
+`MeasureTheory.OuterMeasure.pi_pi_le`; Mathlib's `MeasureTheory.Measure.pi_pi` computes the measure
+of a box exactly, for σ-finite factors. -/
+theorem _root_.MeasureTheory.Measure.pi_pi_le {ι : Type*} [Fintype ι] {α : ι → Type*}
     [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) (s : ∀ i, Set (α i)) :
     Measure.pi μ (univ.pi s) ≤ ∏ i, μ i (s i) :=
   calc Measure.pi μ (univ.pi s) ≤ Measure.pi μ (univ.pi fun i ↦ toMeasurable (μ i) (s i)) :=
@@ -182,18 +175,6 @@ private theorem pi_univ_pi_le {ι : Type*} [Fintype ι] {α : ι → Type*}
         rw [Measure.pi, toMeasure_apply _ _ (.univ_pi fun i ↦ measurableSet_toMeasurable _ _)]
         exact OuterMeasure.pi_pi_le _ _
     _ = ∏ i, μ i (s i) := by simp_rw [measure_toMeasurable]
-
-open Classical in
-/-- A product over `κ` is the product over the range of an embedding `e : ι ↪ κ`, reindexed along
-`e`, times the product over the indices outside the range. -/
-private theorem prod_eq_prod_comp_mul_prod_compl {ι κ M : Type*} [Fintype ι] [Fintype κ]
-    [CommMonoid M] (e : ι ↪ κ) (f : κ → M) :
-    ∏ j, f j = (∏ i, f (e i)) * ∏ j : {j // j ∉ range e}, f j := by
-  rw [← Fintype.prod_subtype_mul_prod_subtype (· ∈ range e) f]
-  congr 1
-  symm
-  convert Fintype.prod_equiv (Equiv.ofInjective e e.injective) (fun i ↦ f (e i))
-    (fun j : range e ↦ f j) fun _ ↦ rfl
 
 open Classical in
 /-- One inequality of `measurePreserving_pi_comp_embedding`, for arbitrary factors whose discarded
@@ -213,9 +194,9 @@ private theorem pi_preimage_comp_embedding_le {ι κ : Type*} [Fintype ι] [Fint
     calc Measure.pi μ (r ⁻¹' univ.pi t)
         ≤ Measure.pi μ (univ.pi fun j ↦ eval j '' (r ⁻¹' univ.pi t)) :=
           measure_mono (subset_pi_eval_image _ _)
-      _ ≤ ∏ j, μ j (eval j '' (r ⁻¹' univ.pi t)) := pi_univ_pi_le _ _
+      _ ≤ ∏ j, μ j (eval j '' (r ⁻¹' univ.pi t)) := Measure.pi_pi_le _ _
       _ ≤ (∏ i, μ (e i) (t i)) * ∏ j : {j // j ∉ range e}, μ j univ := by
-          rw [prod_eq_prod_comp_mul_prod_compl e]
+          rw [← e.injective.prod_comp_mul_prod_subtype_notMem_range]
           gcongr with i
           · exact image_subset_iff.2 fun x hx ↦ hx i (mem_univ i)
           · exact subset_univ _
@@ -268,8 +249,9 @@ theorem measurePreserving_pi_comp_embedding {ι κ : Type*} [Fintype ι] [Fintyp
         _ = P (univ.pi fun i ↦ s (e i)) * ν (univ.pi fun j : {j // j ∉ range e} ↦ s j) :=
             Measure.prod_prod _ _
         _ ≤ (∏ i, μ (e i) (s (e i))) * ∏ j : {j // j ∉ range e}, μ j (s j) :=
-            mul_le_mul' (pi_univ_pi_le _ _) (pi_univ_pi_le _ _)
-        _ = ∏ j, μ j (s j) := (prod_eq_prod_comp_mul_prod_compl e fun j ↦ μ j (s j)).symm
+            mul_le_mul' (Measure.pi_pi_le _ _) (Measure.pi_pi_le _ _)
+        _ = ∏ j, μ j (s j) :=
+            e.injective.prod_comp_mul_prod_subtype_notMem_range fun j ↦ μ j (s j)
     calc P A = (P.prod ν) (A ×ˢ univ) := by rw [Measure.prod_prod, measure_univ, mul_one]
       _ = (P.prod ν) (E.symm ⁻¹' (r ⁻¹' A)) := by
           congr 1
@@ -289,16 +271,14 @@ theorem _root_.MeasureTheory.Measure.measurePreserving_finCons {n : ℕ}
       (μ.prod (Measure.pi ν)) (Measure.pi (Fin.cons μ ν)) := by
   have (i : Fin (n + 1)) : SigmaFinite ((Fin.cons μ ν : ∀ i, Measure (α i)) i) := by
     cases i using Fin.cases <;> simp only [Fin.cons_zero, Fin.cons_succ] <;> infer_instance
-  have hm : Measurable fun p : α 0 × (∀ i : Fin n, α i.succ) ↦ (Fin.cons p.1 p.2 : ∀ i, α i) :=
-    measurable_id.comp_finCons
-  refine ⟨hm, (Measure.pi_eq fun s hs ↦ ?_).symm⟩
-  have hpre : (fun p : α 0 × (∀ i : Fin n, α i.succ) ↦ (Fin.cons p.1 p.2 : ∀ i, α i)) ⁻¹'
-      univ.pi s = s 0 ×ˢ univ.pi fun i : Fin n ↦ s i.succ := by
-    ext p
-    simp [Fin.forall_fin_succ]
-  rw [Measure.map_apply hm (.univ_pi hs), hpre, Measure.prod_prod, Measure.pi_pi,
-    Fin.prod_univ_succ]
-  simp
+  -- This is Mathlib's `measurePreserving_piFinSuccAbove` at `0`, read backwards. Its source is
+  -- `μ.prod (Measure.pi ν)` by `rfl`: the factor of `Fin.cons μ ν` at `0` is `μ`, and its factor
+  -- at `Fin.succAbove 0 i`, which is `i.succ` by `rfl` (Mathlib's `Fin.succAbove_zero`), is `ν i`.
+  have h : MeasurePreserving (MeasurableEquiv.piFinSuccAbove α 0).symm (μ.prod (Measure.pi ν))
+      (Measure.pi (Fin.cons μ ν)) :=
+    (measurePreserving_piFinSuccAbove (Fin.cons μ ν : ∀ i, Measure (α i)) 0).symm
+  exact h.congr measurable_id.comp_finCons <| .of_forall fun p ↦
+    MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons p.1 p.2
 
 /-- **Currying a finite product measure.** A product measure indexed by the pairs `⟨i, j⟩` with
 `j : κ i` is carried by `MeasurableEquiv.piCurry` to the product over `i` of the product measures

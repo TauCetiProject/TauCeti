@@ -13,6 +13,7 @@ import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 
 /-!
