@@ -14,6 +14,8 @@ import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Algebra.Basic
+import TauCeti.FieldTheory.Finite.PrimitivePolynomial
 
 /-!
 # Singer's perfect difference sets
@@ -73,14 +75,14 @@ theorem mem_singerSet {θ : L} {x : ZMod m} :
 
 end
 
-variable [Field k] [Field L] [Algebra k L]
-
-private theorem singer_order_factor [Finite k] : n = m * (q - 1) := by
-  have hq : 1 ≤ q := Finite.one_lt_card.le
-  rw [Nat.mul_sub_left_distrib, mul_one, show m * q = q ^ 3 + (m - 1) by
-    rw [Nat.add_sub_cancel]
-    ring]
+private theorem singer_order_factor : n = m * (q - 1) := by
+  have hmul : m * q = q ^ 3 + (m - 1) := by
+    simp only [Nat.add_sub_cancel]
+    ring
+  rw [Nat.mul_sub_left_distrib, mul_one, hmul]
   omega
+
+variable [Field k] [Field L] [Algebra k L]
 
 private theorem singer_order_pos [Finite k] : 0 < n :=
   Nat.sub_pos_of_lt (Nat.one_lt_pow (by decide) Finite.one_lt_card)
@@ -92,32 +94,6 @@ private theorem singer_ne_zero [Finite k] (hθ : orderOf θ = n) : θ ≠ 0 := b
   rintro rfl
   rw [orderOf_zero] at hθ
   exact (singer_order_pos k).ne' hθ.symm
-
-private theorem singer_minpoly [Finite k] (hθ : orderOf θ = n) :
-    IsIntegral k θ ∧ (minpoly k θ).natDegree = 3 := by
-  have hq : 1 < q := Finite.one_lt_card
-  have hq3 : 1 < q ^ 3 := Nat.one_lt_pow (by decide) hq
-  have hpow : θ ^ (q ^ 3) = θ := by
-    rw [← Nat.sub_add_cancel hq3.le, pow_succ, ← hθ, pow_orderOf_eq_one, one_mul]
-  have haz : aeval θ (X ^ (q ^ 3) - X : k[X]) = 0 := by
-    simp [hpow]
-  have hint : IsIntegral k θ := ⟨_, monic_X_pow_sub (by rw [degree_X]; exact_mod_cast hq3), haz⟩
-  have hdvd := (minpoly.irreducible hint).natDegree_dvd_of_dvd_X_pow_card_pow_sub_X
-    (minpoly.dvd k θ haz)
-  refine ⟨hint, (Nat.dvd_prime Nat.prime_three).1 hdvd |>.resolve_left ?_⟩
-  intro hdeg
-  obtain ⟨a, ha⟩ := minpoly.natDegree_eq_one_iff.1 hdeg
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    exact singer_ne_zero hθ (by simpa using ha.symm)
-  have : Fintype k := Fintype.ofFinite k
-  have ha_pow := FiniteField.pow_card_sub_one_eq_one a ha0
-  rw [← Nat.card_eq_fintype_card] at ha_pow
-  have ht_pow : θ ^ (q - 1) = 1 := by rw [← ha, ← map_pow, ha_pow, map_one]
-  have hle := Nat.le_of_dvd (by omega : 0 < q - 1) (orderOf_dvd_of_pow_eq_one ht_pow)
-  rw [hθ] at hle
-  rw [singer_order_factor k] at hle
-  exact (not_lt_of_ge hle) (lt_mul_of_one_lt_left (by omega) (by omega))
 
 /-- The projective line through `1` and `θ` is represented by the polynomials `1` and `X + C a`. -/
 private noncomputable def singerFactor : Option k → k[X]
@@ -166,7 +142,7 @@ private theorem singerFactor_eq_of_aeval_mul [Finite k] (hθ : orderOf θ = n)
     have hbound : (P - C t * Q).natDegree ≤ 2 :=
       (natDegree_sub_le _ _).trans (max_le (hdeg a b)
         ((natDegree_C_mul_le t Q).trans (hdeg c d)))
-    rw [(singer_minpoly hθ).2] at hle
+    rw [(isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by decide : 0 < 3) hθ).2] at hle
     omega
   have he := sub_eq_zero.mp hpq
   have ht : 1 = t := by
@@ -184,7 +160,8 @@ private theorem singer_modulus_pow [Finite k] (hθ : orderOf θ = n) :
     exact (orderOf_injective (algebraMap k L).toMonoidHom (algebraMap k L).injective _).trans
       (orderOf_units.trans ((orderOf_eq_card_of_forall_mem_zpowers hu).trans (Nat.card_units k)))
   have hone : (θ ^ m) ^ (q - 1) = 1 := by
-    rw [← pow_mul, ← singer_order_factor k, ← hθ, pow_orderOf_eq_one]
+    rw [← pow_mul, ← singer_order_factor k, ← hθ]
+    simp
   obtain ⟨i, -, hi⟩ := (IsPrimitiveRoot.iff_orderOf.2 horder).eq_pow_of_pow_eq_one hone
   exact ⟨(u : k) ^ i, hi.symm.trans (map_pow (algebraMap k L) _ _).symm⟩
 
@@ -195,14 +172,9 @@ private theorem singer_pow_eq_mul [Finite k] (hθ : orderOf θ = n) {i j : ℕ}
   have ht0 : t ≠ 0 := by
     intro hz
     exact pow_ne_zero m (singer_ne_zero hθ) (by simpa [hz] using ht)
-  have hpow (a : ℕ) : θ ^ a = algebraMap k L (t ^ (a / m)) * θ ^ (a % m) := by
-    calc
-      θ ^ a = θ ^ (m * (a / m) + a % m) := by rw [add_comm, Nat.mod_add_div]
-      _ = _ := by rw [pow_add, pow_mul, ht, map_pow]
-  refine ⟨t ^ (i / m) / t ^ (j / m), ?_⟩
-  have hmod := (ZMod.natCast_eq_natCast_iff' i j m).1 hij
-  rw [hpow i, hpow j, hmod, map_div₀, ← mul_assoc,
-    div_mul_cancel₀ _ ((_root_.map_ne_zero (algebraMap k L)).2 (pow_ne_zero _ ht0))]
+  obtain ⟨c, hc⟩ := exists_pow_eq_algebraMap_mul_pow_of_modEq (t := Units.mk0 t ht0) ht
+    ((ZMod.natCast_eq_natCast_iff i j m).1 hij)
+  exact ⟨c, hc⟩
 
 /-- Every representative of the line has an exponent in the generator's period. -/
 private theorem singerFactor_exists_pow [Finite k] (hθ : orderOf θ = n) (a : Option k) :
@@ -211,7 +183,7 @@ private theorem singerFactor_exists_pow [Finite k] (hθ : orderOf θ = n) (a : O
   cases a with
   | none => exact ⟨0, hn, by simp [singerFactor]⟩
   | some a =>
-    obtain ⟨hint, hdeg⟩ := singer_minpoly hθ
+    obtain ⟨hint, hdeg⟩ := isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by decide : 0 < 3) hθ
     let F := k⟮θ⟯
     have : FiniteDimensional k F := IntermediateField.adjoin.finiteDimensional hint
     have : Finite F := Module.finite_of_finite k
@@ -232,7 +204,8 @@ private theorem singerFactor_exists_pow [Finite k] (hθ : orderOf θ = n) (a : O
       have := minpoly.natDegree_eq_one_iff.2 hmem
       omega
     have hp : (F.val y) ^ n = 1 := by
-      rw [← map_pow, ← hcard, FiniteField.pow_card_sub_one_eq_one y hy0, map_one]
+      rw [← map_pow, ← hcard]
+      simp [FiniteField.pow_card_sub_one_eq_one y hy0]
     have : NeZero n := ⟨hn.ne'⟩
     obtain ⟨i, hi, he⟩ := (IsPrimitiveRoot.iff_orderOf.2 hθ).eq_pow_of_pow_eq_one hp
     exact ⟨i, hi, by simpa [hy, singerFactor] using he⟩

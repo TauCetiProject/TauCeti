@@ -245,9 +245,8 @@ theorem IsSidon.card_mul_card_sub_one_le [AddCommGroup G] [Finite G] {A : Finset
     (hA : IsSidon A) : #A * (#A - 1) ≤ Nat.card G - 1 := by
   classical
   have := Fintype.ofFinite G
-  rw [Nat.card_eq_fintype_card, ← card_univ, ← card_erase_of_mem (mem_univ 0), Nat.mul_sub_one,
-    ← offDiag_card]
-  exact card_le_card_of_injOn _ (mapsTo_sub_offDiag_erase_zero A) hA.injOn_sub_offDiag
+  simpa [Nat.card_eq_fintype_card, offDiag_card, Nat.mul_sub_one] using
+    card_le_card_of_injOn _ (mapsTo_sub_offDiag_erase_zero A) hA.injOn_sub_offDiag
 
 /-- When a Sidon set attains the finite-group counting bound, every nonzero element of the
 group is the difference of a unique ordered pair from the set. -/
@@ -257,8 +256,7 @@ theorem IsSidon.existsUnique_sub_of_card_mul_card_sub_one_eq [AddCommGroup G] [F
   classical
   have := Fintype.ofFinite G
   have hle : (univ.erase (0 : G) : Finset G).card ≤ A.offDiag.card := by
-    rw [card_erase_of_mem (mem_univ _), card_univ, offDiag_card, ← Nat.mul_sub_one,
-      ← Nat.card_eq_fintype_card, hcard]
+    simpa [Nat.card_eq_fintype_card, offDiag_card, Nat.mul_sub_one] using hcard.ge
   have hg' : g ∈ (univ.erase (0 : G) : Finset G) := by simp [hg]
   obtain ⟨p, hp, hd⟩ := surjOn_of_injOn_of_card_le _
     (mapsTo_sub_offDiag_erase_zero A) hA.injOn_sub_offDiag hle hg'
