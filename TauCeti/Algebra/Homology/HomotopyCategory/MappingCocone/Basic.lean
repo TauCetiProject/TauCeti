@@ -344,6 +344,7 @@ variable {K₁ L₁ K₂ L₂ : CochainComplex C ℤ} (φ₁ : K₁ ⟶ L₁) (�
   (b : L₁ ⟶ L₂) (comm : φ₁ ≫ b = a ≫ φ₂)
 
 /-- The second projection of the mapping cocone is natural in commutative squares, as a cochain. -/
+@[simp]
 lemma ofHom_map_comp_snd :
     (Cochain.ofHom (map φ₁ φ₂ a b comm)).comp (snd φ₂) (zero_add (-1)) =
       (snd φ₁).comp (Cochain.ofHom b) (add_zero (-1)) := by
@@ -352,6 +353,7 @@ lemma ofHom_map_comp_snd :
   simp
 
 /-- The inclusion of the source in the mapping cocone is natural in commutative squares. -/
+@[simp]
 lemma inl_comp_ofHom_map :
     (inl φ₁).comp (Cochain.ofHom (map φ₁ φ₂ a b comm)) (add_zero 0) =
       (Cochain.ofHom a).comp (inl φ₂) (zero_add 0) := by
@@ -363,6 +365,7 @@ lemma inl_comp_ofHom_map :
     simp
 
 /-- The inclusion of the target in the mapping cocone is natural in commutative squares. -/
+@[simp]
 lemma inr_comp_ofHom_map :
     (inr φ₁).val.comp (Cochain.ofHom (map φ₁ φ₂ a b comm)) (add_zero 1) =
       (Cochain.ofHom b).comp (inr φ₂).val (zero_add 1) := by

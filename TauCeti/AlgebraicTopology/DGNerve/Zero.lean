@@ -74,15 +74,11 @@ theorem isZeroVertex_cochainComplex_of_homotopy_id_zero {K : CochainComplex C �
       (isTerminalVertex_iff K).2 fun L d _ ↦
         Homotopy.acyclic (K := linearHomComplex R L K) ?_ d⟩
   · exact (Homotopy.ofEq (linearHomComplexPrecomp_id R K L).symm).trans
-      ((linearHomComplexPrecompHomotopy R h L).trans (Homotopy.ofEq (by
-        ext n (z : ModuleCat.of R (HomComplex.Cochain K L n))
-        rw [linearHomComplexPrecomp_f_apply]
-        simp)))
+      ((linearHomComplexPrecompHomotopy R h L).trans
+        (Homotopy.ofEq (linearHomComplexPrecomp_zero R K K L)))
   · exact (Homotopy.ofEq (linearHomComplexPostcomp_id R L K).symm).trans
-      ((linearHomComplexPostcompHomotopy R L h).trans (Homotopy.ofEq (by
-        ext n (z : ModuleCat.of R (HomComplex.Cochain L K n))
-        rw [linearHomComplexPostcomp_f_apply]
-        simp)))
+      ((linearHomComplexPostcompHomotopy R L h).trans
+        (Homotopy.ofEq (linearHomComplexPostcomp_zero R L K K)))
 
 /-- The dg nerve of complexes in a linear category with a zero object has a zero vertex: it is
 pointed. -/

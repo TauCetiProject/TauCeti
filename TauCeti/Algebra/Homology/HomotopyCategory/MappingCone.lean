@@ -38,7 +38,8 @@ whose cones are acyclic.
 * `CochainComplex.mappingCone.inl_v_fst_v_apply`, `inl_v_snd_v_apply`, `inr_f_fst_v_apply` and
   `inr_f_snd_v_apply`: the composites of the inclusions and the projections, on elements.
 * `CochainComplex.mappingCone.inrCompHomotopy`: the standard null-homotopy of the composite of
-  `f` with the right inclusion into its mapping cone.
+  `f` with the right inclusion into its mapping cone; as a cochain it is `mappingCone.inl f`
+  (`CochainComplex.mappingCone.ofHomotopy_inrCompHomotopy`).
 * `CochainComplex.mappingCone.nonempty_homotopy_id_zero_of_isIso_quotient_map`: the mapping cone
   of a morphism inverted by the homotopy category is contractible.
 * `CochainComplex.mappingCone.nonempty_homotopy_id_zero_of_homotopyEquiv`: the mapping cone of a
@@ -139,6 +140,11 @@ lemma inrCompHomotopy_hom (i j : ℤ) (hij : j + 1 = i) :
     (inrCompHomotopy f).hom i j = (inl f).v i j (by omega) := by
   rw [inl_v_eq_inlX f i j hij]
   exact homotopyCofiber.inrCompHomotopy_hom f _ i j hij
+
+/-- As a cochain, the standard null-homotopy of `f ≫ mappingCone.inr f` is `mappingCone.inl f`. -/
+@[simp]
+lemma ofHomotopy_inrCompHomotopy : HomComplex.Cochain.ofHomotopy (inrCompHomotopy f) = inl f :=
+  HomComplex.Cochain.ext _ _ fun p q hpq ↦ inrCompHomotopy_hom f p q (by omega)
 
 /-- A variant of `inl_v_fst_v` with an arbitrary target degree. -/
 @[reassoc]

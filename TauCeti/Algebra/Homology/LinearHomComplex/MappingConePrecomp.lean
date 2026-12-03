@@ -170,10 +170,7 @@ lemma linearHomComplexMappingConePrecompIso_hom_f_snd_ofHom (g : mappingCone f â
       -Cochain.ofHomotopy ((mappingCone.inrCompHomotopy f).compRight g)) := by
   rw [linearHomComplexMappingConePrecompIso_hom_f_snd]
   simp only [Int.reduceAdd, Int.negOnePow_one, Units.neg_smul, one_smul]
-  rw [Cochain.ofHomotopy_compRight]
-  congr 2
-  refine Cochain.ext _ _ fun p q hpq â†¦ ?_
-  exact (mappingCone.inrCompHomotopy_hom f p q (by omega)).symm
+  rw [Cochain.ofHomotopy_compRight, mappingCone.ofHomotopy_inrCompHomotopy]
 
 -- Both naturality squares follow from compatibility with the two signed restrictions.
 private lemma linearHomComplexMappingConePrecompIso_inv_map_of_components
