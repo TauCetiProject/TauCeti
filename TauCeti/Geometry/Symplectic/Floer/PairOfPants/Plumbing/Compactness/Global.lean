@@ -47,10 +47,11 @@ then apply on each piece, first to the sequence and then to the resulting subseq
   of `M` (`exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_plumbedPerturbation`, from
   `IsNondegenerate.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete`).
 
-So the limits are Floer pairs of pants of the two pieces off their bubbling points, the form in
-which the theorems on the convergence of the ends of a Floer solution to periodic orbits and on the
-removal of its punctures apply to them. Their energy, the finiteness of the bubbling sets, the
-bubbles and the Floer cylinders breaking off along the neck are not treated here.
+So the limits are `C¹` Floer pairs of pants of the two pieces off their bubbling points. This is
+one hypothesis of the theorems on the convergence of the ends of a Floer solution to periodic
+orbits and on the removal of its punctures; those theorems also need the limits to have finite
+energy, which is not shown here. Nor are the finiteness of the bubbling sets, the bubbles and the
+Floer cylinders breaking off along the neck treated here.
 
 ## References
 
