@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Probability.CDF
-import Mathlib.MeasureTheory.Integral.Layercake
+public import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.Probability.Cdf
 
 /-!
@@ -101,6 +101,19 @@ theorem meanResidualLifeLE_def : MeanResidualLifeLE μ ν ↔
         μ.real (Ioi t) * ∫ x, max (x - t) 0 ∂ν :=
   Iff.rfl
 
+/-- The left law in the mean residual life order has finite first moment. -/
+theorem MeanResidualLifeLE.integrable_left (h : MeanResidualLifeLE μ ν) : Integrable id μ :=
+  h.1
+
+/-- The right law in the mean residual life order has finite first moment. -/
+theorem MeanResidualLifeLE.integrable_right (h : MeanResidualLifeLE μ ν) : Integrable id ν :=
+  h.2.1
+
+/-- The stop-loss inequality defining the mean residual life order at a threshold. -/
+theorem MeanResidualLifeLE.le (h : MeanResidualLifeLE μ ν) (t : ℝ) :
+    ν.real (Ioi t) * ∫ x, max (x - t) 0 ∂μ ≤ μ.real (Ioi t) * ∫ x, max (x - t) 0 ∂ν :=
+  h.2.2 t
+
 /-! ### Reflexivity and transitivity -/
 
 /-- The hazard rate order is reflexive. -/
@@ -141,9 +154,9 @@ theorem ReversedHazardRateLE.trans (h₁ : ReversedHazardRateLE μ ν)
 function. -/
 theorem MeanResidualLifeLE.trans (h₁ : MeanResidualLifeLE μ ν) (h₂ : MeanResidualLifeLE ν ρ)
     (hν : ∀ t, 0 < ν.real (Ioi t)) : MeanResidualLifeLE μ ρ := by
-  refine ⟨h₁.1, h₂.2.1, fun t ↦ le_of_mul_le_mul_left ?_ (hν t)⟩
-  nlinarith [mul_le_mul_of_nonneg_left (h₁.2.2 t) (measureReal_nonneg (μ := ρ) (s := Ioi t)),
-    mul_le_mul_of_nonneg_left (h₂.2.2 t) (measureReal_nonneg (μ := μ) (s := Ioi t)),
+  refine ⟨h₁.integrable_left, h₂.integrable_right, fun t ↦ le_of_mul_le_mul_left ?_ (hν t)⟩
+  nlinarith [mul_le_mul_of_nonneg_left (h₁.le t) (measureReal_nonneg (μ := ρ) (s := Ioi t)),
+    mul_le_mul_of_nonneg_left (h₂.le t) (measureReal_nonneg (μ := μ) (s := Ioi t)),
     integral_nonneg (μ := μ) fun x : ℝ ↦ (le_max_right (x - t) 0 : (0 : ℝ) ≤ max (x - t) 0),
     integral_nonneg (μ := ρ) fun x : ℝ ↦ (le_max_right (x - t) 0 : (0 : ℝ) ≤ max (x - t) 0)]
 
@@ -206,39 +219,6 @@ theorem ReversedHazardRateLE.cdf_le [IsProbabilityMeasure μ] [IsProbabilityMeas
   rw [cdf_eq_real, cdf_eq_real]
   linarith
 
-/-! ### The stop-loss transform `∫ (x - t)⁺` -/
-
-/-- The positive part `(x - t)⁺` is integrable for a measure on `ℝ` under which `id` is integrable
-and `Ioi t` has finite measure: it vanishes off `Ioi t` and is at most `|x| + |t|` on it. -/
-theorem integrable_max_sub_zero {ρ : Measure ℝ} (hρ : Integrable id ρ) {t : ℝ}
-    (ht : ρ (Ioi t) ≠ ∞) : Integrable (fun x ↦ max (x - t) 0) ρ := by
-  have hb : Integrable ((Ioi t).indicator fun x ↦ |x| + |t|) ρ :=
-    (hρ.abs.integrableOn.add (integrableOn_const ht)).integrable_indicator measurableSet_Ioi
-  refine hb.mono' ((measurable_id.sub_const t).max measurable_const).aestronglyMeasurable
-    (ae_of_all _ fun x ↦ ?_)
-  by_cases hx : x ∈ Ioi t
-  · rw [indicator_of_mem hx, Real.norm_of_nonneg (le_max_right _ _),
-      max_eq_left (sub_nonneg.2 (le_of_lt hx))]
-    linarith [le_abs_self x, neg_abs_le t]
-  · rw [indicator_of_notMem hx, max_eq_right (sub_nonpos.2 (not_lt.1 hx)), norm_zero]
-
-/-- For `s ≥ 0`, the superlevel set `{x | s < (x - t)⁺}` is `Ioi (t + s)`. -/
-theorem setOf_lt_max_sub_zero {s : ℝ} (hs : 0 ≤ s) (t : ℝ) :
-    {x : ℝ | s < max (x - t) 0} = Ioi (t + s) := by
-  ext x
-  simp only [mem_ofPred_eq, lt_max_iff, mem_Ioi]
-  exact ⟨fun h ↦ h.elim (by intro; linarith) fun h ↦ absurd h (not_lt.2 hs),
-    fun h ↦ Or.inl (by linarith)⟩
-
-/-- **Layer-cake formula for the stop-loss transform.** If `(x - t)⁺` is integrable, then
-`∫ (x - t)⁺ dρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s))`. -/
-theorem integral_max_sub_zero_eq_integral_measureReal_Ioi {ρ : Measure ℝ} {t : ℝ}
-    (hf : Integrable (fun x ↦ max (x - t) 0) ρ) :
-    ∫ x, max (x - t) 0 ∂ρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s)) := by
-  rw [hf.integral_eq_integral_meas_lt (ae_of_all _ fun _ ↦ le_max_right _ _)]
-  exact setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) ↦ by
-    simp only [setOf_lt_max_sub_zero hs.le]
-
 /-- **The hazard rate order implies the mean residual life order** between integrable laws. No
 finiteness of the measures is needed beyond the integrability of `id`. -/
 theorem HazardRateLE.meanResidualLifeLE (h : HazardRateLE μ ν) (hμ : Integrable id μ)
@@ -246,27 +226,17 @@ theorem HazardRateLE.meanResidualLifeLE (h : HazardRateLE μ ν) (hμ : Integrab
   refine ⟨hμ, hν, fun t ↦ ?_⟩
   have hR : 0 ≤ μ.real (Ioi t) * ∫ x, max (x - t) 0 ∂ν :=
     mul_nonneg measureReal_nonneg (integral_nonneg fun _ ↦ le_max_right _ _)
-  by_cases hfμ : ¬Integrable (fun x ↦ max (x - t) 0) μ
+  by_cases hfμ : Integrable (fun x ↦ max (x - t) 0) μ
+  swap
   · rwa [integral_undef hfμ, mul_zero]
   by_cases hνt : ν (Ioi t) = ∞
   · rwa [show ν.real (Ioi t) = 0 by simp [Measure.real, hνt], zero_mul]
-  have hfν := integrable_max_sub_zero hν hνt
-  -- The tail `s ↦ ν.real (Ioi (t + s))` is integrable on `Ioi 0` by the layer-cake formula.
-  have hint : IntegrableOn (fun s ↦ ν.real (Ioi (t + s))) (Ioi 0) := by
-    have hfin : ∫⁻ s in Ioi 0, ν (Ioi (t + s)) < ∞ := by
-      rw [← setLIntegral_congr_fun (f := fun s ↦ ν {x | s < max (x - t) 0}) measurableSet_Ioi
-        fun s (hs : 0 < s) ↦ by dsimp only; rw [setOf_lt_max_sub_zero hs.le],
-        ← lintegral_eq_lintegral_meas_lt (f := fun x ↦ max (x - t) 0) ν
-        (ae_of_all _ fun _ ↦ le_max_right _ _) hfν.aemeasurable]
-      exact hfν.lintegral_lt_top
-    refine ⟨(Antitone.measurable fun a b hab ↦ measure_mono (Ioi_subset_Ioi
-      (by linarith : t + a ≤ t + b))).ennreal_toReal.aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ measureReal_nonneg)]
-    exact (lintegral_mono fun s ↦ ENNReal.ofReal_toReal_le).trans_lt hfin
-  rw [integral_max_sub_zero_eq_integral_measureReal_Ioi (not_not.1 hfμ),
-    integral_max_sub_zero_eq_integral_measureReal_Ioi hfν, ← integral_const_mul,
+  have hfν := hν.max_sub_zero hνt
+  rw [hfμ.integral_max_sub_zero_eq_integral_measureReal_Ioi,
+    hfν.integral_max_sub_zero_eq_integral_measureReal_Ioi, ← integral_const_mul,
     ← integral_const_mul]
-  refine integral_mono_of_nonneg (ae_of_all _ fun _ ↦ by positivity) (hint.const_mul _) ?_
+  refine integral_mono_of_nonneg (ae_of_all _ fun _ ↦ by positivity)
+    (hfν.integrableOn_measureReal_Ioi_add.const_mul _) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with s (hs : 0 < s)
   linarith [h t (t + s) (by linarith), mul_comm (ν.real (Ioi t)) (μ.real (Ioi (t + s)))]
 
