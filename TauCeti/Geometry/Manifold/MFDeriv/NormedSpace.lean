@@ -65,6 +65,9 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   of a component of a map into a product of normed spaces is that component of the derivative.
 * `TauCeti.mvfderiv_apply`: the derivative of a component of a function into a finite product is
   the component of its derivative, and `TauCeti.mvfderiv_apply_apply` is its evaluated form.
+* `mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply`,
+  `mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply`: evaluating `mvfderiv` is evaluating
+  `mfderiv` and applying the canonical tangent-space identification, with both sides of one type.
 * `mvfderiv_apply_eq_mfderiv_apply`: evaluating `mvfderiv` agrees with evaluating `mfderiv`.
 * `Submodule.map_mvfderiv_eq_map_mfderiv`: both derivatives have the same image of a tangent
   submodule.
@@ -157,6 +160,20 @@ theorem mvfderiv_apply_eval (u : F) (a γ : F →L[𝕜] F') :
   rw [show (fun b : F →L[𝕜] F' ↦ b u) = ContinuousLinearMap.apply 𝕜 F' u from rfl,
     ContinuousLinearMap.fderiv, ContinuousLinearMap.apply_apply]
 
+/-- For a normed vector-space target, `mvfderiv` applied to a tangent vector is the canonical
+tangent-space identification applied to `mfderiv` of that vector. Both sides have type `F`, so
+this is the form to rewrite with. -/
+theorem _root_.mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply
+    (f : M → F) (x : M) (v : TangentSpace I x) :
+    mvfderiv I f x v = NormedSpace.fromTangentSpace (f x) (mfderiv I 𝓘(𝕜, F) f x v) := rfl
+
+/-- For a normed vector-space target, `mfderiv` applied to a tangent vector is the inverse
+canonical tangent-space identification applied to `mvfderiv` of that vector. Both sides lie in
+the tangent space of `F` at `f x`. -/
+theorem _root_.mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply
+    (f : M → F) (x : M) (v : TangentSpace I x) :
+    mfderiv I 𝓘(𝕜, F) f x v = (NormedSpace.fromTangentSpace (f x)).symm (mvfderiv I f x v) := rfl
+
 /-- For a normed vector-space target, evaluating `mvfderiv` agrees with evaluating
 `mfderiv` under the canonical tangent-space identification. -/
 @[simp] theorem _root_.mvfderiv_apply_eq_mfderiv_apply
@@ -178,7 +195,8 @@ the germ of the function at `x`. -/
 theorem _root_.Filter.EventuallyEq.mvfderiv_eq {f₁ f : M → F} {x : M} (hf : f₁ =ᶠ[𝓝 x] f) :
     mvfderiv I f₁ x = mvfderiv I f x := by
   ext v
-  rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply, hf.mfderiv_eq]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hf.mfderiv_eq]
   -- `tangentSpaceCast` identifies two tangent spaces of `F`, both of which are `F` itself.
   rfl
 
@@ -219,7 +237,7 @@ theorem mvfderiv_comp_apply_of_differentiableAt {g : M → F} {φ : F → F'} {x
     mvfderiv I (φ ∘ g) x v = fderiv 𝕜 φ (g x) (mvfderiv I g x v) := by
   rw [mvfderiv_comp_apply x hφ.mdifferentiableAt hg, mvfderiv_eq_fderiv,
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    NormedSpace.fromTangentSpace_apply, mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
 
 /-- **The chain rule through a chart.** On a manifold modelled on a normed space `E` without
 boundary, the derivative at `x` of a function read in the chart at `c` is the derivative of its
@@ -634,7 +652,7 @@ theorem mvfderiv_fun_sum {ι : Type*} {u : Finset ι} {f : ι → M → F} {x : 
   have hH : HasMFDerivAt I 𝓘(𝕜, F) (∑ i ∈ u, f i) x (∑ i ∈ u, mvfderiv I (f i) x) :=
     HasMFDerivAt.sum fun i hi ↦ (hf i hi).hasMFDerivAt
   ext v
-  rw [hfun, mvfderiv_apply_eq_mfderiv_apply, hH.mfderiv]
+  rw [hfun, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hH.mfderiv]
   -- The tangent spaces of `F` in which `mfderiv` takes values are `F` itself.
   rfl
 
@@ -665,9 +683,8 @@ theorem range_mvfderiv_eq_top_of_mfderiv_ne_zero {g : M → 𝕜} {x : M}
 if its manifold derivative is. -/
 theorem injective_mvfderiv_iff {g : M → F} {x : M} :
     Function.Injective (mvfderiv I g x) ↔ Function.Injective (mfderiv I 𝓘(𝕜, F) g x) := by
-  refine ⟨fun h v w hvw ↦ h (by rwa [mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_apply_eq_mfderiv_apply]), fun h v w hvw ↦ h ?_⟩
-  rwa [← mvfderiv_apply_eq_mfderiv_apply, ← mvfderiv_apply_eq_mfderiv_apply]
+  exact ⟨fun h v w hvw ↦ h (congrArg (NormedSpace.fromTangentSpace (g x)) hvw),
+    fun h v w hvw ↦ h ((NormedSpace.fromTangentSpace (g x)).injective hvw)⟩
 
 /-- A vector-valued function whose derivative does not vanish on some tangent vector is
 differentiable there. -/
