@@ -88,7 +88,9 @@ product of normed groups preserves `μ.prod ν` when the first factor is negatio
 
 A coupling that moves almost every point by less than `r` and is carried in its second marginal
 by a set `s` gives no first-marginal mass to a point at distance at least `r` from every point of
-`s` (`MeasureTheory.measure_fst_singleton_eq_zero_of_ae_edist_lt`).
+`s` (`MeasureTheory.measure_fst_singleton_eq_zero_of_ae_edist_lt`). The first marginal is finite
+on compact sets exactly when the measure is finite on every cylinder `K ×ˢ univ` over a compact
+set `K` (`MeasureTheory.Measure.isFiniteMeasureOnCompacts_fst_iff`).
 
 Projecting the graph pushforward along `(T, id)` onto the second coordinate recovers the original
 measure (`MeasureTheory.Measure.snd_map_prodMk_id₀` and `MeasureTheory.Measure.snd_map_prodMk_id`).
@@ -597,6 +599,18 @@ theorem measure_fst_singleton_eq_zero_of_ae_edist_lt {α : Type*} [PseudoEMetric
   rw [Measure.fst_apply (MeasurableSet.singleton _), measure_eq_zero_iff_ae_notMem]
   filter_upwards [hdist, hsnd] with z hzdist hzs hz
   exact (not_lt_of_ge (ha _ hzs)) ((Set.mem_singleton_iff.mp hz) ▸ hzdist)
+
+/-- The first marginal of a measure `π` on `α × β` is finite on compact sets exactly when `π`
+gives finite mass to the cylinder `K ×ˢ univ` over every compact set `K`. -/
+theorem Measure.isFiniteMeasureOnCompacts_fst_iff {α β : Type*} [TopologicalSpace α] [R1Space α]
+    [MeasurableSpace α] [OpensMeasurableSpace α] [MeasurableSpace β] {π : Measure (α × β)} :
+    IsFiniteMeasureOnCompacts π.fst ↔ ∀ K : Set α, IsCompact K → π (K ×ˢ Set.univ) < ∞ := by
+  have hcl (K : Set α) : π.fst (closure K) = π (closure K ×ˢ Set.univ) := by
+    rw [Measure.fst_apply isClosed_closure.measurableSet, Set.prod_univ]
+  refine ⟨fun _ K hK ↦ ?_, fun h ↦ ⟨fun K hK ↦ ?_⟩⟩
+  · exact (measure_mono (Set.prod_mono subset_closure le_rfl)).trans_lt
+      (hcl K ▸ hK.closure.measure_lt_top)
+  · exact (measure_mono subset_closure).trans_lt (hcl K ▸ h _ hK.closure)
 
 end MeasureTheory
 
