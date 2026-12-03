@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Basic
 public import TauCeti.Analysis.Pseudodifferential.SchwartzMapping
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
 public import TauCeti.Topology.Sets.Opens.Prod
+import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.TensorDensity
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 
@@ -540,15 +541,13 @@ theorem dsupport_schwartzKernel_subset_prod_univ_iff (a : Symbol n V W m)
       (hx : x ∉ C) : quantizeSchwartzValue a.coefficient (tensorVec ψ v) x = 0 := by
     have hf : Continuous (quantizeSchwartzValue a.coefficient (tensorVec ψ v)) :=
       (contDiff_quantizeSchwartzValue _ _).continuous
-    have hae := hC.isOpen_compl.ae_eq_zero_of_integral_contDiff_smul_eq_zero
-      (hf.locallyIntegrable.locallyIntegrableOn _) fun g hg hgc hgC ↦ by
+    exact hC.isOpen_compl.eqOn_zero_of_integral_contDiff_smul_eq_zero hf.continuousOn
+      (fun g hg hgc hgC ↦ by
         let φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ) := ⟨g, hg, hgc, subset_univ _⟩
         have hφ := schwartzKernel_prodSMulCLM_apply a φ ψ v (tensorVec_apply ψ v)
         rw [hvan _ ((tsupport_prodSMulCLM_subset φ).trans (prod_mono hgC (subset_univ _))),
           _root_.zero_apply] at hφ
-        exact hφ.symm
-    exact Measure.eqOn_open_of_ae_eq ((ae_restrict_iff' hC.isOpen_compl.measurableSet).2 hae)
-      hC.isOpen_compl hf.continuousOn continuousOn_const hx
+        exact hφ.symm) hx
   -- The quantization determines the symbol at each position `x ∉ C`.
   intro x hx ξ
   obtain ⟨C', hC'⟩ := (a.map toSpanSingletonMap).exists_norm_coefficient_le {x} isCompact_singleton
