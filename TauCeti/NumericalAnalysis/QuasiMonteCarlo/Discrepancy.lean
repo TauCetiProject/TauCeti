@@ -22,7 +22,7 @@ import TauCeti.Data.Finset.Card
 For an indexed point set, `localDiscrepancy` compares the fraction of points in the closed
 anchored box `Set.Icc 0 x` with its volume. The supremum of its absolute value over corners
 in the closed unit cube is `starDiscrepancy`. Since the count fraction and coordinate product
-both lie in the unit interval, `localDiscrepancy_abs_le_one` bounds the absolute local
+both lie in the unit interval, `abs_localDiscrepancy_le_one` bounds the absolute local
 discrepancy and yields `starDiscrepancy_le_one`.
 In one dimension, `midpointRule` gives the sample points,
 `localDiscrepancy_midpointRule_eq` counts them using the natural floor,
@@ -55,7 +55,7 @@ theorem localDiscrepancy_eq_card_div_sub_prod (P : Fin n → Fin s → ℝ) (x :
 
 /-- The absolute value of `localDiscrepancy P x` is at most `1` for every corner `x` in
  the closed unit cube, including for the empty sample. -/
-theorem localDiscrepancy_abs_le_one (P : Fin n → Fin s → ℝ)
+theorem abs_localDiscrepancy_le_one (P : Fin n → Fin s → ℝ)
     {x : Fin s → ℝ} (hx : x ∈ Set.Icc 0 1) : |localDiscrepancy P x| ≤ 1 := by
   rw [localDiscrepancy_eq_card_div_sub_prod]
   classical
@@ -97,7 +97,7 @@ theorem starDiscrepancy_le (P : Fin n → Fin s → ℝ) {c : ℝ≥0∞}
 @[simp]
 theorem starDiscrepancy_le_one (P : Fin n → Fin s → ℝ) : starDiscrepancy P ≤ 1 := by
   exact starDiscrepancy_le P fun x hx ↦ ENNReal.ofReal_le_one.mpr
-    (localDiscrepancy_abs_le_one P hx)
+    (abs_localDiscrepancy_le_one P hx)
 
 /-- Star discrepancy is strictly less than infinity, since it is at most one. -/
 theorem starDiscrepancy_lt_top (P : Fin n → Fin s → ℝ) : starDiscrepancy P < ∞ :=
