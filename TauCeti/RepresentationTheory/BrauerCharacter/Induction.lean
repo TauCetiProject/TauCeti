@@ -24,9 +24,9 @@ the sum over fixed right cosets into the usual sum over left cosets.
 
 ## Main results
 
-* `TauCeti.brauerCharacter_ind_eq_indClassFun`: at an element whose order divides `m`, the Brauer
-  character of `Representation.ind S.subtype σ` is `S.indClassFun (σ.brauerCharacter p τ)`.
-* `TauCeti.brauerCharacter_ind_eq_inv_mul_sum`: when `|S|` is invertible in `L`, this is
+* `Representation.brauerCharacter_ind_eq_indClassFun`: at an element whose order divides `m`, the
+  Brauer character of `Representation.ind S.subtype σ` is `S.indClassFun (σ.brauerCharacter p τ)`.
+* `Representation.brauerCharacter_ind_eq_inv_mul_sum`: when `|S|` is invertible in `L`, this is
   `g ↦ |S|⁻¹ ∑_{x ∈ G, x⁻¹ g x ∈ S} φ(x⁻¹ g x)`.
 
 ## References
@@ -37,8 +37,9 @@ the sum over fixed right cosets into the usual sum over left cosets.
 
 public section
 
-namespace TauCeti
+namespace Representation
 
+open TauCeti
 open TauCeti.Rep (rightCosetFactor rightCosetFactor_eq_of_fixed)
 
 variable {k L G W : Type*} [Field k] [Field L] [Group G] {S : Subgroup G}
@@ -58,14 +59,14 @@ private theorem brauerCharacter_rightCoset_term
   rw [S.rightCosetPerm_out, Function.indTerm_apply]
   simp only [inv_inv]
   by_cases hfix : Quotient.mk'' (q.out * g) = q
-  · have hmem := (S.rightCosetConj_mem_iff g q).mpr hfix
+  · have hmem := (S.out_mul_mul_out_inv_mem_iff g q).mpr hfix
     have horder : orderOf (⟨q.out * g * q.out⁻¹, hmem⟩ : S) = orderOf g :=
       Subgroup.orderOf_eq_of_coe_eq_conj rfl
     rw [ite_eq_left hfix, dite_eq_left (by simpa using hmem),
       rightCosetFactor_eq_of_fixed S g q hfix,
       Representation.brauerCharacter_of_coprime p τ _ (horder ▸ hg)]
   · rw [ite_eq_right hfix,
-      dite_eq_right (by simpa using mt (S.rightCosetConj_mem_iff g q).mp hfix)]
+      dite_eq_right (by simpa using mt (S.out_mul_mul_out_inv_mem_iff g q).mp hfix)]
 
 private theorem brauerCharacter_ind_eq_indClassFun_of_coprime [S.FiniteIndex]
     [HasEnoughRootsOfUnity k m] (p : ℕ) (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
@@ -128,4 +129,4 @@ theorem brauerCharacter_ind_eq_inv_mul_sum [Fintype G] [HasEnoughRootsOfUnity k 
   rw [brauerCharacter_ind_eq_indClassFun p τ σ hm]
   exact S.indClassFun_eq_natCard_inv_mul_sum hS (σ.brauerCharacter_mem_classFunction p τ) g
 
-end TauCeti
+end Representation

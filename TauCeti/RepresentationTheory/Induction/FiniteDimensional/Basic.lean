@@ -111,7 +111,7 @@ theorem rightCosetFactor_eq_of_fixed (S : Subgroup G) (g : G)
     (q : Quotient (QuotientGroup.rightRel S))
     (hfix : Quotient.mk'' (q.out * g) = q) :
     rightCosetFactor (S := S) (q.out * g) =
-      ⟨q.out * g * q.out⁻¹, (S.rightCosetConj_mem_iff g q).mpr hfix⟩ := by
+      ⟨q.out * g * q.out⁻¹, (S.out_mul_mul_out_inv_mem_iff g q).mpr hfix⟩ := by
   apply Subtype.ext
   have h := rightCosetFactor_mul_out (S := S) (q.out * g)
   rw [hfix] at h
