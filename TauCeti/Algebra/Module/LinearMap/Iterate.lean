@@ -21,6 +21,9 @@ endomorphism by `LinearMap.linearIterate`.
 
 ## Main results
 
+* `LinearMap.linearIterate`: the linear endomorphism induced by a semilinear iterate whose
+  scalar twist is the identity.
+
 * `TauCeti.iterate_map_eq_zero_of_le`: an iterate killing a vector is followed by iterates
   killing it.
 * `TauCeti.iterate_map_sum`: the iterates of an additive map preserve finite sums.

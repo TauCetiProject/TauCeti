@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Span.Defs
+import Mathlib.Algebra.Group.Commute.Units
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.GroupAction.Hom
@@ -40,13 +41,7 @@ theorem span_fixed_eq_top_of_iterate_eq_id {E W : Type*} [Field E] [AddCommMonoi
     rw [pow_apply_eq_iterate]
     exact hT w
   have hn := (orderOf_pos_iff.mpr hσ).ne'
-  have hb : Function.Bijective L :=
-    ⟨Module.End.injective_of_iterate_injective hn (by rw [hL]; exact Function.injective_id),
-     Module.End.surjective_of_iterate_surjective hn (by rw [hL]; exact Function.surjective_id)⟩
-  let P := LinearEquiv.ofBijective L hb
-  have hP : P ^ orderOf σ = 1 := by
-    apply LinearEquiv.toLinearMap_injective
-    exact (map_pow LinearEquiv.automorphismGroup.toLinearMapMonoidHom P (orderOf σ)).trans hL
+  let u := Units.ofPowEqOne L (orderOf σ) hL hn
   let G := Subgroup.zpowers σ
   let s : G := ⟨σ, Subgroup.mem_zpowers σ⟩
   have : Finite G := hσ.finite_zpowers
@@ -55,13 +50,13 @@ theorem span_fixed_eq_top_of_iterate_eq_id {E W : Type*} [Field E] [AddCommMonoi
     exact ⟨n, Subtype.ext hn⟩
   have hgen (g : G) : g ∈ Subgroup.zpowers s :=
     (Subgroup.zpowers_mk_self_eq_top σ).ge (Subgroup.mem_top g)
-  have hdiv : orderOf P ∣ orderOf s := by
+  have hdiv : orderOf u ∣ orderOf s := by
     rw [← Subgroup.orderOf_coe s]
-    exact orderOf_dvd_iff_pow_eq_one.mpr hP
-  let H := monoidHomOfForallMemZpowers hgen hdiv
-  let ρ : Representation ℤ G W := LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp H
-  have hs (w : W) : ρ s w = T w := by
-    exact congrArg (fun e : W ≃ₗ[ℤ] W ↦ e w) (monoidHomOfForallMemZpowers_apply_gen hgen hdiv)
+    exact orderOf_dvd_iff_pow_eq_one.mpr (Units.pow_ofPowEqOne hL hn)
+  let ρ : Representation ℤ G W := (Units.coeHom _).comp (monoidHomOfForallMemZpowers hgen hdiv)
+  have hs (w : W) : ρ s w = T w :=
+    congrArg (fun v : (Module.End ℤ W)ˣ ↦ (v : Module.End ℤ W) w)
+      (monoidHomOfForallMemZpowers_apply_gen hgen hdiv)
   have hρ (g : G) (a : E) (w : W) : ρ g (a • w) = (g • a) • ρ g w := by
     obtain ⟨n, rfl⟩ := hpow g
     rw [map_pow, pow_apply_eq_iterate, pow_apply_eq_iterate, funext hs, ← smul_iterate_apply]
