@@ -26,6 +26,16 @@ the total norm is controlled by the pairing with `Ω` and the integrated distanc
 complex lines of `J`, its cone of positive `(1,1)` two-vectors. For an orthogonal `J`, this is the
 cone of positive `(1,1)`-forms and `K = 1`.
 
+**The Kähler form.** For a fixed orthogonal `J` on a four-dimensional space, the Kähler two-vector
+`ω` tames `J` with `c₀ = 1` and has norm `√2`, so
+
+`∫ ‖ξ‖ ≤ ∫ ⟪ω, ξ⟫ + (√2 + 1) ∫ dist(ξ, positiveCone)`
+
+(`integral_norm_le_integral_inner_kahlerForm_add_mul_integral_infDist`, in the namespace
+`TauCeti.AlmostComplexStructure`), and, since the distance to the cone is at most the norm, the
+pairing with `ω` is almost nonnegative, `-(√2 ∫ dist(ξ, positiveCone)) ≤ ∫ ⟪ω, ξ⟫`
+(`TauCeti.AlmostComplexStructure.neg_sqrt_two_mul_integral_infDist_le_integral_inner_kahlerForm`).
+
 In Taubes's analysis of Seiberg–Witten solutions near a pseudoholomorphic curve, the dilated
 curvature currents are approximately positive for the normal linearization `J_N` of the almost
 complex structure along the curve, which is in general not orthogonal for the fixed rescaled
@@ -140,6 +150,69 @@ theorem integral_norm_le_div_of_integral_infDist_le (hc₀ : 0 ≤ c₀)
   nlinarith
 
 end TwoVector
+
+/-! ### The Kähler form as taming form -/
+
+section KahlerForm
+
+variable {ξ : X → ⋀[ℝ]^2 V}
+
+/-- `0` lies in the positive cone, so the distance to it is at most the norm. -/
+private theorem infDist_positiveCone_le_norm (J₀ : AlmostComplexStructure V) (κ : ⋀[ℝ]^2 V) :
+    infDist κ (J₀.positiveCone : Set (⋀[ℝ]^2 V)) ≤ ‖κ‖ := by
+  simpa using infDist_le_dist_of_mem (zero_mem J₀.positiveCone) (x := κ)
+
+/-- An integrable field of two-vectors has integrable distance to the positive cone. -/
+private theorem integrable_infDist_positiveCone (J₀ : AlmostComplexStructure V)
+    (hξ : Integrable ξ μ) :
+    Integrable (fun x ↦ infDist (ξ x) (J₀.positiveCone : Set (⋀[ℝ]^2 V))) μ :=
+  hξ.norm.mono' ((continuous_infDist_pt _).comp_aestronglyMeasurable hξ.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ by
+      rw [Real.norm_of_nonneg infDist_nonneg]
+      exact infDist_positiveCone_le_norm J₀ (ξ x))
+
+variable [Fact (finrank ℝ V = 4)]
+
+/-- **Mass control by the Kähler form.** For an orthogonal almost complex structure `J₀` on a
+four-dimensional space, the Kähler two-vector `ω` tames `J₀` with constant one,
+`ω(v, J₀ v) = ‖v‖²`, and has norm `√2`, so an integrable field `ξ` of two-vectors satisfies
+
+`∫ ‖ξ‖ ≤ ∫ ⟪ω, ξ⟫ + (√2 + 1) ∫ dist(ξ, positiveCone)`.
+
+This is the taming estimate
+`TauCeti.AlmostComplexStructure.mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist`
+for `Ω = ω`, with the cone of complex lines of `J₀` identified with its positive cone. -/
+theorem integral_norm_le_integral_inner_kahlerForm_add_mul_integral_infDist
+    {J₀ : AlmostComplexStructure V} (hJ : ∀ v w, ⟪J₀ v, J₀ w⟫ = ⟪v, w⟫) (hξ : Integrable ξ μ) :
+    ∫ x, ‖ξ x‖ ∂μ ≤ ∫ x, ⟪J₀.kahlerForm, ξ x⟫ ∂μ +
+      (√2 + 1) * ∫ x, infDist (ξ x) (J₀.positiveCone : Set (⋀[ℝ]^2 V)) ∂μ := by
+  have hω : ‖J₀.kahlerForm‖ = √2 := by
+    rw [← Real.sqrt_sq (norm_nonneg _), norm_kahlerForm_sq_eq_two hJ]
+  have h := mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist
+    (J := fun _ ↦ J₀) (Ω := fun _ ↦ J₀.kahlerForm) (c₀ := 1) (K := 1) (B := √2) zero_le_one
+    (ae_of_all _ fun _ v ↦ by
+      rw [one_mul, inner_kahlerForm_ιMulti hJ, hJ, real_inner_self_eq_norm_sq])
+    (ae_of_all _ fun _ v ↦ by simp [norm_apply hJ]) (ae_of_all _ fun _ ↦ hω.le) hξ.norm
+    (by simpa using (innerSL ℝ J₀.kahlerForm).integrable_comp hξ)
+    (by simpa only [complexLineCone_eq_positiveCone hJ] using
+      integrable_infDist_positiveCone J₀ hξ)
+  simpa only [one_mul, complexLineCone_eq_positiveCone hJ] using h
+
+/-- **The pairing with the Kähler form is almost nonnegative.** For an orthogonal almost complex
+structure `J₀` on a four-dimensional space and an integrable field `ξ` of two-vectors, the pairing
+with the Kähler two-vector `ω` is bounded below by the integrated distance to the positive cone:
+
+`-(√2 ∫ dist(ξ, positiveCone)) ≤ ∫ ⟪ω, ξ⟫`. -/
+theorem neg_sqrt_two_mul_integral_infDist_le_integral_inner_kahlerForm
+    {J₀ : AlmostComplexStructure V} (hJ : ∀ v w, ⟪J₀ v, J₀ w⟫ = ⟪v, w⟫) (hξ : Integrable ξ μ) :
+    -(√2 * ∫ x, infDist (ξ x) (J₀.positiveCone : Set (⋀[ℝ]^2 V)) ∂μ) ≤
+      ∫ x, ⟪J₀.kahlerForm, ξ x⟫ ∂μ := by
+  -- The distance to the cone is at most the norm, so it absorbs the `+ 1` of the mass bound.
+  have hD := integral_mono (integrable_infDist_positiveCone J₀ hξ) hξ.norm
+    fun x ↦ infDist_positiveCone_le_norm J₀ (ξ x)
+  linarith [integral_norm_le_integral_inner_kahlerForm_add_mul_integral_infDist hJ hξ]
+
+end KahlerForm
 
 /-! ### Currents given by fields of two-forms -/
 

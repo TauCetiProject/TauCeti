@@ -31,9 +31,11 @@ so the area of `Θ` is almost nonnegative and almost equal to its mass:
   (`TauCeti.SeibergWitten.integral_norm_le_integral_inner_kahlerForm_add_div`),
 
 where `K` is the constant of the cone defect estimate, which depends only on Taubes's coarse
-constants, the volume, the bound on the forcing and the bound on `χ'`. The pointwise inputs are
-`TauCeti.AlmostComplexStructure.mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist`
-with the Kähler form as taming form, `ω(v, J v) = ‖v‖²` and `‖ω‖ = √2` in dimension four.
+constants, the volume, the bound on the forcing and the bound on `χ'`. The inputs on the cone
+side are the Kähler-form cases of the taming estimate, in the namespace
+`TauCeti.AlmostComplexStructure`: `neg_sqrt_two_mul_integral_infDist_le_integral_inner_kahlerForm`
+and `integral_norm_le_integral_inner_kahlerForm_add_mul_integral_infDist`, which hold for any
+integrable field of two-vectors and an orthogonal `J`.
 
 **Taubes's area inequality.** Hence a label `E` with large-parameter solutions at arbitrarily
 large `r`, with uniform coarse constants, has `⟨c₁(E) ∪ [ω], [X]⟩ ≥ 0`. Quantitatively, if the
@@ -61,6 +63,8 @@ is not used here.
   area by at most `O(r^(-1/2))`.
 * `TauCeti.SeibergWitten.le_two_mul_sq_div_sq_of_integral_inner_kahlerForm_le_neg`: a solution
   whose cutoff current has area at most `-a < 0` has `r ≤ 2 K² / a²`.
+* `TauCeti.SeibergWitten.le_two_mul_sq_div_sq_of_integral_infDist_le`: the same threshold for any
+  integrable field of two-vectors whose cone defect is at most `K / √r`.
 
 ## References
 
@@ -92,25 +96,26 @@ variable {e : OrthonormalBasis (Fin 4) ℝ V} {J : AlmostComplexStructure V}
   {χ : ℝ → ℝ} {r C M N : ℝ}
   {X Fβ : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup Fβ]
 
-include h₀ h₂₃ in
-/-- The Kähler two-vector of a unitary frame tames `J` with constant one and has norm `√2`, and
-an integrable field of two-vectors has integrable norm, pairing with `ω` and distance to the cone
-of complex lines: the inputs of the taming estimate
-`TauCeti.AlmostComplexStructure.mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist`
-for `Ω = ω`. -/
-private theorem kahlerForm_taming {Θ : X → ⋀[ℝ]^2 V} (hΘi : Integrable Θ μ) :
-    (∀ v, ‖v‖ ^ 2 ≤ ⟪J.kahlerForm, ιMulti ℝ 2 ![v, J v]⟫) ∧ ‖J.kahlerForm‖ = √2 ∧
-      Integrable (fun x ↦ ⟪J.kahlerForm, Θ x⟫) μ ∧
-      Integrable (fun x ↦ infDist (Θ x) (J.complexLineCone : Set (⋀[ℝ]^2 V))) μ := by
-  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
-  refine ⟨fun v ↦ ?_, ?_, hΘi.const_inner _, ?_⟩
-  · rw [AlmostComplexStructure.inner_kahlerForm_ιMulti hJ, hJ, real_inner_self_eq_norm_sq]
-  · rw [← Real.sqrt_sq (norm_nonneg _), AlmostComplexStructure.norm_kahlerForm_sq_eq_two hJ]
-  · -- `0` lies in the cone, so the distance is at most `‖Θ‖`.
-    refine hΘi.norm.mono' ((continuous_infDist_pt _).comp_aestronglyMeasurable
-      hΘi.aestronglyMeasurable) (ae_of_all _ fun x ↦ ?_)
-    rw [Real.norm_of_nonneg infDist_nonneg]
-    simpa using infDist_le_dist_of_mem (zero_mem J.complexLineCone) (x := Θ x)
+omit [FiniteDimensional ℂ W] in
+/-- **No large parameters for negative area.** Let `J` be orthogonal and let `Θ` be an integrable
+field of two-vectors whose integrated distance to the positive cone is at most `K / √r`. If the
+pairing of `Θ` with the Kähler two-vector is at most `-a` with `a > 0`, then `r ≤ 2 K² / a²`. -/
+theorem le_two_mul_sq_div_sq_of_integral_infDist_le {Θ : X → ⋀[ℝ]^2 V} {K a : ℝ}
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (hΘi : Integrable Θ μ) (hr : 0 < r) (ha : 0 < a)
+    (hD : ∫ x, infDist (Θ x) (J.positiveCone : Set (⋀[ℝ]^2 V)) ∂μ ≤ K / √r)
+    (harea : ∫ x, ⟪J.kahlerForm, Θ x⟫ ∂μ ≤ -a) :
+    r ≤ 2 * K ^ 2 / a ^ 2 := by
+  have h :=
+    AlmostComplexStructure.neg_sqrt_two_mul_integral_infDist_le_integral_inner_kahlerForm hJ hΘi
+  have hq : 0 < √r := Real.sqrt_pos.2 hr
+  -- From `-(√2 K) / √r ≤ -a`: `a √r ≤ √2 K`, and squaring gives `a² r ≤ 2 K²`.
+  have hle : a * √r ≤ √2 * K :=
+    (le_div_iff₀ hq).1 (by rw [mul_div_assoc]; nlinarith [Real.sqrt_nonneg 2])
+  have hsq : (a * √r) ^ 2 ≤ (√2 * K) ^ 2 :=
+    pow_le_pow_left₀ (mul_nonneg ha.le hq.le) hle 2
+  rw [mul_pow, mul_pow, Real.sq_sqrt hr.le, Real.sq_sqrt zero_le_two] at hsq
+  rw [le_div_iff₀ (by positivity)]
+  linarith
 
 include h₀ h₂₃ hQ he hρ h₂
 
@@ -123,7 +128,7 @@ a unitary frame), the pairing of `Θ` with the Kähler two-vector `ω` satisfies
 
 where `K = C + A / 4 + 12 C² + 4 C N + 2 M (A + B)`, `A = 2 C (C + Vol X)` and
 `B = C² (√A + 1)²` is the constant of the cone defect estimate. On a closed symplectic
-four-manifold the left side is `2π ⟨c₁(E) ∪ [ω], [X]⟩`, so this is Taubes's inequality
+four-manifold the right side `∫ ⟪ω, Θ⟫` is `2π ⟨c₁(E) ∪ [ω], [X]⟩`, so this is Taubes's inequality
 `⟨c₁(E) ∪ [ω], [X]⟩ ≥ -O(r^(-1/2))` for labels with large-parameter solutions. -/
 theorem neg_div_le_integral_inner_kahlerForm [IsFiniteMeasure μ] {F η Θ : X → ⋀[ℝ]^2 V}
     {φ β : X → positiveHalfSpinors o ρ} {Dα Dbar : X → V →L[ℝ] ℂ} {Dβ : X → Fβ}
@@ -155,17 +160,10 @@ theorem neg_div_le_integral_inner_kahlerForm [IsFiniteMeasure μ] {F η Θ : X �
         2 * M * (2 * C * (C + μ.real univ) +
           C ^ 2 * (√(2 * C * (C + μ.real univ)) + 1) ^ 2)) / √r) ≤
       ∫ x, ⟪J.kahlerForm, Θ x⟫ ∂μ := by
-  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
-  obtain ⟨hω, hω2, hP, hD⟩ := kahlerForm_taming h₀ h₂₃ hΘi
   have hdist := integral_infDist_positiveCone_le h₀ h₂₃ hQ hkl he hρ h₂ hr hC hCr hN hχ hχ₁
     hχ' hφ hβ hF hη hFm hΘ hJlin hDα' hδ hβ2 hDα2 hDbar2 hL1 hφβ hβK hgrad hDbar
-  rw [← AlmostComplexStructure.complexLineCone_eq_positiveCone hJ] at hdist
-  -- The taming estimate with `c₀ = 0` bounds the area below by `-‖ω‖` times the cone defect.
-  have h := AlmostComplexStructure.mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist
-    (J := fun _ ↦ J) (Ω := fun _ ↦ J.kahlerForm) (K := 1) (B := √2) le_rfl
-    (ae_of_all _ fun _ v ↦ (zero_mul (‖v‖ ^ 2)).trans_le ((sq_nonneg _).trans (hω v)))
-    (ae_of_all _ fun _ v ↦ by simp [AlmostComplexStructure.norm_apply hJ])
-    (ae_of_all _ fun _ ↦ hω2.le) hΘi.norm hP hD
+  have h := AlmostComplexStructure.neg_sqrt_two_mul_integral_infDist_le_integral_inner_kahlerForm
+    (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) hΘi
   rw [mul_div_assoc]
   nlinarith [Real.sqrt_nonneg 2]
 
@@ -209,17 +207,11 @@ theorem integral_norm_le_integral_inner_kahlerForm_add_div [IsFiniteMeasure μ]
       (√2 + 1) * (C + 2 * C * (C + μ.real univ) / 4 + 12 * C ^ 2 + 4 * C * N +
         2 * M * (2 * C * (C + μ.real univ) +
           C ^ 2 * (√(2 * C * (C + μ.real univ)) + 1) ^ 2)) / √r := by
-  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
-  obtain ⟨hω, hω2, hP, hD⟩ := kahlerForm_taming h₀ h₂₃ hΘi
   have hdist := integral_infDist_positiveCone_le h₀ h₂₃ hQ hkl he hρ h₂ hr hC hCr hN hχ hχ₁
     hχ' hφ hβ hF hη hFm hΘ hJlin hDα' hδ hβ2 hDα2 hDbar2 hL1 hφβ hβK hgrad hDbar
-  rw [← AlmostComplexStructure.complexLineCone_eq_positiveCone hJ] at hdist
-  -- The Kähler form tames `J` with constant one, so the taming estimate bounds the mass.
-  have h := AlmostComplexStructure.mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist
-    (J := fun _ ↦ J) (Ω := fun _ ↦ J.kahlerForm) (K := 1) (B := √2) zero_le_one
-    (ae_of_all _ fun _ v ↦ (one_mul (‖v‖ ^ 2)).trans_le (hω v))
-    (ae_of_all _ fun _ v ↦ by simp [AlmostComplexStructure.norm_apply hJ])
-    (ae_of_all _ fun _ ↦ hω2.le) hΘi.norm hP hD
+  have h :=
+    AlmostComplexStructure.integral_norm_le_integral_inner_kahlerForm_add_mul_integral_infDist
+      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) hΘi
   rw [mul_div_assoc]
   nlinarith [Real.sqrt_nonneg 2]
 
@@ -261,18 +253,9 @@ theorem le_two_mul_sq_div_sq_of_integral_inner_kahlerForm_le_neg [IsFiniteMeasur
     r ≤ 2 * (C + 2 * C * (C + μ.real univ) / 4 + 12 * C ^ 2 + 4 * C * N +
         2 * M * (2 * C * (C + μ.real univ) +
           C ^ 2 * (√(2 * C * (C + μ.real univ)) + 1) ^ 2)) ^ 2 / a ^ 2 := by
-  set K := C + 2 * C * (C + μ.real univ) / 4 + 12 * C ^ 2 + 4 * C * N +
-    2 * M * (2 * C * (C + μ.real univ) + C ^ 2 * (√(2 * C * (C + μ.real univ)) + 1) ^ 2)
-  have h := neg_div_le_integral_inner_kahlerForm h₀ h₂₃ hQ hkl he hρ h₂ hΘi hr hC hCr hN hχ
-    hχ₁ hχ' hφ hβ hF hη hFm hΘ hJlin hDα' hδ hβ2 hDα2 hDbar2 hL1 hφβ hβK hgrad hDbar
-  have hq : 0 < √r := Real.sqrt_pos.2 (by linarith)
-  -- From `-(√2 K) / √r ≤ -a`: `a √r ≤ √2 K`, and squaring gives `a² r ≤ 2 K²`.
-  have hle : a * √r ≤ √2 * K :=
-    (le_div_iff₀ hq).1 (by linarith [h.trans harea] : a ≤ √2 * K / √r)
-  have hsq : (a * √r) ^ 2 ≤ (√2 * K) ^ 2 :=
-    pow_le_pow_left₀ (mul_nonneg ha.le hq.le) hle 2
-  rw [mul_pow, mul_pow, Real.sq_sqrt (by linarith), Real.sq_sqrt zero_le_two] at hsq
-  rw [le_div_iff₀ (by positivity)]
-  linarith
+  exact le_two_mul_sq_div_sq_of_integral_infDist_le
+    (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) hΘi (by linarith) ha
+    (integral_infDist_positiveCone_le h₀ h₂₃ hQ hkl he hρ h₂ hr hC hCr hN hχ hχ₁ hχ' hφ hβ hF hη
+      hFm hΘ hJlin hDα' hδ hβ2 hDα2 hDbar2 hL1 hφβ hβK hgrad hDbar) harea
 
 end TauCeti.SeibergWitten
