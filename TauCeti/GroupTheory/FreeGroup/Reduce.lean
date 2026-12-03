@@ -648,6 +648,35 @@ theorem cancelLength_eq_commonPrefixLength (x y : FreeGroup α) :
 theorem cancelLength_inv_inv (x y : FreeGroup α) : cancelLength y⁻¹ x⁻¹ = cancelLength x y := by
   rw [cancelLength, cancelLength, inv_inv, List.commonPrefixLength_comm]
 
+/-- At most all of `x` cancels in `x * y`. -/
+theorem cancelLength_le_norm_left (x y : FreeGroup α) : cancelLength x y ≤ norm x := by
+  rw [← norm_inv_eq]
+  exact List.commonPrefixLength_le_length_left _ _
+
+/-- At most all of `y` cancels in `x * y`. -/
+theorem cancelLength_le_norm_right (x y : FreeGroup α) : cancelLength x y ≤ norm y :=
+  List.commonPrefixLength_le_length_right _ _
+
+/-- Nothing cancels in `1 * y`. -/
+@[simp]
+theorem cancelLength_one_left (y : FreeGroup α) : cancelLength 1 y = 0 := by
+  simp [cancelLength]
+
+/-- Nothing cancels in `x * 1`. -/
+@[simp]
+theorem cancelLength_one_right (x : FreeGroup α) : cancelLength x 1 = 0 := by
+  simp [cancelLength]
+
+/-- All of `x` cancels in `x * x⁻¹`. -/
+@[simp]
+theorem cancelLength_self_inv (x : FreeGroup α) : cancelLength x x⁻¹ = norm x := by
+  rw [cancelLength, List.commonPrefixLength_self, ← norm, norm_inv_eq]
+
+/-- All of `x` cancels in `x⁻¹ * x`. -/
+@[simp]
+theorem cancelLength_inv_self (x : FreeGroup α) : cancelLength x⁻¹ x = norm x := by
+  rw [cancelLength, inv_inv, List.commonPrefixLength_self, ← norm]
+
 /-- The word length of `x * y` is the sum of the word lengths of `x` and `y` minus twice the
 cancellation length. -/
 theorem norm_mul_add_two_mul_cancelLength (x y : FreeGroup α) :

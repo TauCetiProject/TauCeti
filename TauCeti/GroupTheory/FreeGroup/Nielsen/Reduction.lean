@@ -13,6 +13,7 @@ public import Mathlib.SetTheory.Cardinal.Order
 public import TauCeti.GroupTheory.FreeGroup.CyclicallyReduced
 public import TauCeti.GroupTheory.FreeGroup.Nielsen.Generators
 import Mathlib.Algebra.Group.Pointwise.Set.SelfInv
+import TauCeti.Algebra.Group.Bool
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Data.List.Lex
 
@@ -94,15 +95,6 @@ namespace FreeGroup
 
 variable {α : Type*}
 
-private theorem cond_inv (x : FreeGroup α) (b : Bool) :
-    (cond b x x⁻¹)⁻¹ = cond (!b) x x⁻¹ := by
-  cases b <;> simp
-
-/-- Two signed copies of the same element with nontrivial product are equal. -/
-private theorem cond_eq_of_mul_ne_one {x : FreeGroup α} {b c : Bool}
-    (h : cond b x x⁻¹ * cond c x x⁻¹ ≠ 1) : cond c x x⁻¹ = cond b x x⁻¹ := by
-  cases b <;> cases c <;> simp_all
-
 section Cancellation
 
 variable [DecidableEq α]
@@ -149,7 +141,7 @@ private theorem entryLt_mul_of_two_mul_cancelLength_eq {u v : FreeGroup α}
       (v.toWord.take (cancelLength u v))) :
     EntryLt (u * v) u := by
   have hn := norm_mul_add_two_mul_cancelLength u v
-  have hc : cancelLength u v ≤ v.toWord.length := by simp only [norm] at h₁; omega
+  have hc : cancelLength u v ≤ v.toWord.length := cancelLength_le_norm_right u v
   -- Since `v` has length `2 * cancelLength u v`, its surviving half is the inverse of the first
   -- half of `v⁻¹`.
   have hv : v⁻¹.toWord.take (cancelLength u v) = invRev (v.toWord.drop (cancelLength u v)) := by
@@ -509,12 +501,12 @@ private theorem exists_of_tie {t : ι → FreeGroup α} {i j k : ι} {b c d : Bo
   have hij : i ≠ j := by
     rintro rfl
     subst hu hv
-    rw [cond_eq_of_mul_ne_one huv] at h₁ hself
+    rw [Bool.cond_inv_eq_of_mul_ne_one huv] at h₁ hself
     omega
   have hkj : k ≠ j := by
     rintro rfl
     subst hw hv
-    rw [cond_eq_of_mul_ne_one hvw] at h₂
+    rw [Bool.cond_inv_eq_of_mul_ne_one hvw] at h₂
     omega
   have hne : v⁻¹.toWord.take (cancelLength u v) ≠ v.toWord.take (cancelLength u v) := fun heq => by
     have : cancelLength u v ≤ cancelLength v v := by
@@ -534,7 +526,7 @@ private theorem exists_of_tie {t : ι → FreeGroup α} {i j k : ι} {b c d : Bo
     have := entryLt_mul_of_two_mul_cancelLength_eq (u := w⁻¹) (v := v⁻¹)
       (by rw [hc, norm_inv_eq]; omega) (by rw [hc, norm_inv_eq]; omega) (by rwa [hc, inv_inv])
     subst hw hv
-    rw [cond_inv, cond_inv] at this
+    rw [Bool.inv_cond_inv, Bool.inv_cond_inv] at this
     exact exists_of_entryLt_mul hkj (!d) (!c) this
   exact absurd (Std.Trichotomous.trichotomous _ _ hlt hgt) hne
 
@@ -580,7 +572,7 @@ private theorem exists_entryLt_of_not_isNielsenReduced {t : ι → FreeGroup α}
   by_cases hij : i = j
   · subst hij
     have := norm_le_norm_pow (cond b (t i) (t i)⁻¹) two_ne_zero
-    rw [cond_eq_of_mul_ne_one huv] at hlt
+    rw [Bool.cond_inv_eq_of_mul_ne_one huv] at hlt
     rw [sq] at this
     omega
   exact exists_of_entryLt_mul hij b c (entryLt_of_norm_lt hlt)
