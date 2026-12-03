@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 -- The statements only need the public imports above.
 import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+import Mathlib.RingTheory.Polynomial.IsIntegral
 import Mathlib.RingTheory.Polynomial.ScaleRoots
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Module.Submodule.MultiplierRing
@@ -61,6 +62,10 @@ other.
   `b ≠ 0`, then `x` is integral over `ℚ`.
 * `TauCeti.isIntegral_of_pow_add_pow_eq_mul_pow`: integrality from a monic power relation
   with integral coefficients.
+* `TauCeti.isIntegral_of_eval_map_aeval_eq_zero`: integrality of a root of a monic polynomial
+  over `S[X]` evaluated at an integral element `z`.
+* `IsIntegral.map_of_adjoin_singleton`: transporting integrality over `S[g]`
+  along a ring homomorphism sending `g` to an integral element.
 * `IsIntegral.of_sq_add_mul_add_eq_zero`: if `y ^ 2 + b * y + c = 0` with `b` and `c` integral over
   `R` and commuting with each other, then `y` is integral over `R`. The algebra need not be
   commutative, and `y` need not commute with `b` or `c`.
@@ -360,7 +365,44 @@ theorem isIntegral_of_pow_add_pow_eq_mul_pow {R A : Type*} [CommRing R] [CommRin
         Subalgebra.algebraMap_apply] using sub_eq_zero.mpr hg
   exact isIntegral_trans g (hpow.of_pow hn)
 
+/-- If `Φ ∈ (S[X])[X]` is monic, `z ∈ A` is integral over `R`, and `x ∈ A` is a root of the
+polynomial obtained by evaluating the coefficients of `Φ` at `z`, then `x` is integral over `R`. -/
+theorem isIntegral_of_eval_map_aeval_eq_zero {S R A : Type*} [CommRing S] [CommRing R]
+    [CommRing A] [Algebra S R] [Algebra R A] [Algebra S A] [IsScalarTower S R A]
+    {Φ : Polynomial (Polynomial S)} (hmon : Φ.Monic) {z x : A} (hz : IsIntegral R z)
+    (hx : (Φ.map (Polynomial.aeval (R := S) z).toRingHom).eval x = 0) : IsIntegral R x := by
+  set p := Φ.map (Polynomial.aeval (R := S) z).toRingHom
+  have hpmon : p.Monic := hmon.map _
+  rcases eq_or_ne p.natDegree 0 with hdeg | hdeg
+  · have h1 : p = 1 := Polynomial.eq_one_of_monic_natDegree_zero hpmon hdeg
+    rw [h1, Polynomial.eval_one] at hx
+    have : x = 0 := by rw [← mul_one x, hx, mul_zero]
+    rw [this]
+    exact isIntegral_zero
+  · refine IsIntegral.of_aeval_monic_of_isIntegral_coeff hpmon hdeg
+      (by rw [hx]; exact isIntegral_zero) fun i ↦ ?_
+    rw [Polynomial.coeff_map, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+    exact Algebra.adjoin_le (R := S) (A := A) (S := (integralClosure R A).restrictScalars S)
+      (Set.singleton_subset_iff.mpr hz) (Polynomial.aeval_mem_adjoin_singleton S z)
+
 end TauCeti
+
+/-- If `f ∈ A` is integral over `S[g]` and a ring homomorphism `φ : A →+* B` compatible with
+`S → R → B` sends `g` to an element integral over `R`, then `φ f` is integral over `R`. -/
+theorem IsIntegral.map_of_adjoin_singleton {S R A B : Type*} [CommRing S] [CommRing R]
+    [CommRing A] [CommRing B] [Algebra S A] [Algebra S R] [Algebra R B] [Algebra S B]
+    [IsScalarTower S R B] {g f : A} (hf : IsIntegral (Algebra.adjoin S ({g} : Set A)) f)
+    (φ : A →+* B) (hφ : φ.comp (algebraMap S A) = algebraMap S B) (hg : IsIntegral R (φ g)) :
+    IsIntegral R (φ f) := by
+  let φₐ : A →ₐ[S] B := { φ with commutes' := RingHom.congr_fun hφ }
+  let P := Algebra.adjoin S ({g} : Set A)
+  let _ : Algebra P B := (φ.comp (algebraMap P A)).toAlgebra
+  have hmem (y : P) : IsIntegral R (algebraMap P B y) :=
+    Algebra.adjoin_le (R := S) (A := B) (S := (integralClosure R B).restrictScalars S)
+      (Set.singleton_subset_iff.mpr hg)
+      (AlgHom.map_adjoin_singleton φₐ g ▸
+        (Subalgebra.mem_map (f := φₐ)).mpr ⟨y.val, y.property, rfl⟩)
+  exact TauCeti.isIntegral_trans_common hmem (IsIntegral.map_of_comp_eq (RingHom.id P) φ rfl hf)
 
 /-- **If `y ^ 2 + b * y + c = 0` with `b` and `c` integral over `R` and commuting with each other,
 then `y` is integral over `R`.**

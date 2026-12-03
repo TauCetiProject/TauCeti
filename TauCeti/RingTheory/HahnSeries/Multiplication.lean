@@ -59,6 +59,7 @@ The sum of the lower bounds bounds the support of the product
 and `HahnSeries.coeff_pow_nsmul_of_forall_le` give the corresponding bound and coefficient.
 `HahnSeries.zero_le_orderTop_single` and `HahnSeries.zero_le_orderTop_one` record that monomials
 of nonnegative exponent, and in particular the constant `1`, have nonnegative order.
+`HahnSeries.orderTop_prod` extends the order formula from binary products to `Finset.prod`.
 `HahnSeries.commute_C_iff` characterizes when a Hahn series commutes with a constant series `C c`:
 each coefficient commutes with `c`.
 -/
@@ -284,6 +285,21 @@ theorem coeff_pow_nsmul_of_forall_le [Semiring R] {x : HahnSeries Γ R} {a : Γ}
   | succ n ih =>
     rw [pow_succ, succ_nsmul, coeff_mul_add_of_forall_le (nsmul_le_of_mem_support_pow hx n) hx,
       ih, pow_succ]
+
+section Prod
+
+variable {Γ R ι : Type*} [AddCommMonoid Γ] [LinearOrder Γ] [IsOrderedCancelAddMonoid Γ]
+  [CommSemiring R] [NoZeroDivisors R]
+
+/-- The order of a finite product of Hahn series is the sum of their orders. -/
+@[simp]
+theorem orderTop_prod [Nontrivial R] (s : Finset ι) (f : ι → HahnSeries Γ R) :
+    (∏ i ∈ s, f i).orderTop = ∑ i ∈ s, (f i).orderTop := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons a s ha ih => simp [Finset.prod_cons, Finset.sum_cons, ih]
+
+end Prod
 
 /-- Two Hahn series commute if each coefficient of one commutes with each coefficient of
 the other. -/

@@ -50,7 +50,7 @@ topology; `PowerSeries.continuous_eval₂_of_continuous` specializes the multiva
 ## Main results
 
 * `PowerSeries.continuous_eval₂_of_continuous`: continuity in the admissible evaluation point.
-* `PowerSeries.eval₂_map` and `PowerSeries.eval₂_C_X`: evaluation of a mapped power series and
+* `PowerSeries.eval₂_map`, `PowerSeries.eval₂_C_X`: evaluation of a mapped power series and
   evaluating a power series at `X` through `PowerSeries.C`.
 * `PowerSeries.algHom_coe_eq_aeval`: any algebra map out of `A⟦X⟧`, continuous or not, restricts
   on polynomials to the polynomial evaluation at the image of `X`.
@@ -61,8 +61,9 @@ topology; `PowerSeries.continuous_eval₂_of_continuous` specializes the multiva
 * `PowerSeries.X_pow_dvd_coeff_zero_of_aeval_eq_zero`: if `aeval g T = 0` and `X ^ m` divides
   `T.coeff k` for all `k ≥ 1`, then `X ^ m` divides `T.coeff 0`.
 * `PowerSeries.aeval_X`, `PowerSeries.aeval_C`: the values of evaluation on the generators.
-* `PowerSeries.hasSum_smul_pow_aeval`: the series expansion of the evaluation of a power series
-  whose coefficients come from a scalar ring.
+* `PowerSeries.hasSum_smul_pow_aeval`, `PowerSeries.coeff_aeval_eq_sum_range`: the series
+  expansion of the evaluation of a power series whose coefficients come from a scalar ring, and the
+  finite coefficient formula when evaluating at a power series with zero constant term.
 * `PowerSeries.exists_aeval_eq_mul_of_constantCoeff_eq_zero`,
   `PowerSeries.isTopologicallyNilpotent_aeval_of_constantCoeff_eq_zero`: a series without
   constant term evaluates at `a` to a multiple of `a`, hence to a topologically nilpotent element.
@@ -240,6 +241,23 @@ theorem aeval_rescale (ha : HasEval a) (r : R) (hra : HasEval (r • a)) (f : R�
   rw [coeff_rescale, smul_pow, smul_smul, mul_comm]
 
 end Aeval
+
+open scoped PowerSeries.WithPiTopology in
+/-- Evaluating a power series at a point `a ∈ B⟦X⟧` with zero constant term depends, in degree
+`m`, only on the first `m + 1` terms of the outer series. -/
+theorem coeff_aeval_eq_sum_range {A B : Type*} [CommRing A] [CommRing B]
+    [UniformSpace A] [UniformSpace B] [IsUniformAddGroup A] [IsTopologicalSemiring A]
+    [IsUniformAddGroup B] [T2Space B] [CompleteSpace B] [IsTopologicalRing B]
+    [IsLinearTopology B⟦X⟧ B⟦X⟧] [Algebra A B⟦X⟧] [ContinuousSMul A B⟦X⟧]
+    {a : B⟦X⟧} (ha : HasEval a) (ha₀ : constantCoeff a = 0) (f : A⟦X⟧) (m : ℕ) :
+    coeff m (aeval ha f) = ∑ d ∈ Finset.range (m + 1), coeff m (coeff d f • a ^ d) := by
+  have hsum := (hasSum_aeval ha f).map (coeff (R := B) m) (WithPiTopology.continuous_coeff B m)
+  refine hsum.unique (hasSum_sum_of_ne_finset_zero fun d hd ↦ ?_)
+  have hdm : m + 1 ≤ d := by simpa [Finset.mem_range, not_lt] using hd
+  have hdvd : X ^ d ∣ a ^ d := pow_dvd_pow_of_dvd (X_dvd_iff.mpr ha₀) d
+  dsimp only [Function.comp_apply]
+  rw [Algebra.smul_def]
+  exact X_pow_dvd_iff.mp (hdvd.mul_left _) m (by omega)
 
 section LinearFactor
 

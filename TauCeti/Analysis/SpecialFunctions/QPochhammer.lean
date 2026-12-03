@@ -114,6 +114,17 @@ holomorphy argument is adapted from `Mathlib.NumberTheory.ModularForms.DedekindE
   `U` with `‖q‖ < 1` there, `∏_{n ≥ 1} (1 - q(τ)ⁿ w(τ))` converges locally uniformly on `U`.
 * `TauCeti.differentiableOn_tprod_one_sub_pow_mul`: for `q` and `w` holomorphic on such a `U`,
   so is this product.
+* `TauCeti.shiftedQPochhammerFun`: the shifted `q`-Pochhammer product
+  `∏_{n ≥ 0} (1 - w z^{N n + c})`, together with its convergence
+  (`TauCeti.multipliable_one_sub_mul_pow_mul_add`), reindexing and shift identities
+  (`TauCeti.tprod_one_sub_pow_succ_mul_eq_shiftedQPochhammerFun`,
+  `TauCeti.tprod_one_sub_pow_succ_mul_inv_eq_shiftedQPochhammerFun`,
+  `TauCeti.shiftedQPochhammerFun_eq_one_sub_mul_tprod`,
+  `TauCeti.shiftedQPochhammerFun_eq_prod_range_mul`,
+  `TauCeti.shiftedQPochhammerFun_eq_one_sub_mul`),
+  asymptotics near `0` (`TauCeti.isBigO_shiftedQPochhammerFun_sub_one`), and holomorphy on the open
+  unit disc (`TauCeti.differentiableOn_shiftedQPochhammerFun`,
+  `TauCeti.analyticAt_shiftedQPochhammerFun`).
 -/
 
 public section
@@ -989,5 +1000,183 @@ theorem hasDerivAt_qTheta_exp_zero (hq : ‖q‖ < 1) :
     ring
 
 end Holomorphic
+
+section ShiftedQPochhammer
+
+/-- The shifted `q`-Pochhammer infinite product `∏_{n ≥ 0} (1 - w z^{N n + c})`. For `0 < N` and
+`‖z‖ < 1` in a complete normed field, the product converges absolutely. -/
+noncomputable def shiftedQPochhammerFun {𝕜 : Type*} [CommRing 𝕜] [TopologicalSpace 𝕜]
+    (N c : ℕ) (w z : 𝕜) : 𝕜 :=
+  ∏' n : ℕ, (1 - w * z ^ (N * n + c))
+
+/-- The defining infinite product of `shiftedQPochhammerFun`. -/
+theorem shiftedQPochhammerFun_def {𝕜 : Type*} [CommRing 𝕜] [TopologicalSpace 𝕜] (N c : ℕ)
+    (w z : 𝕜) :
+    shiftedQPochhammerFun N c w z = ∏' n : ℕ, (1 - w * z ^ (N * n + c)) := (rfl)
+
+/-- At `w = 0`, `shiftedQPochhammerFun N c 0 z = 1`. -/
+@[simp]
+theorem shiftedQPochhammerFun_zero_left {𝕜 : Type*} [CommRing 𝕜] [TopologicalSpace 𝕜] (N c : ℕ)
+    (z : 𝕜) :
+    shiftedQPochhammerFun N c (0 : 𝕜) z = 1 := by simp [shiftedQPochhammerFun_def]
+
+/-- For `0 < c`, `shiftedQPochhammerFun N c w 0 = 1`. -/
+@[simp]
+theorem shiftedQPochhammerFun_zero_right {𝕜 : Type*} [CommRing 𝕜] [TopologicalSpace 𝕜]
+    {N c : ℕ} (hc : 0 < c) (w : 𝕜) : shiftedQPochhammerFun N c w (0 : 𝕜) = 1 := by
+  simp only [shiftedQPochhammerFun_def, zero_pow ((by omega : ∀ n, N * n + c ≠ 0) _), mul_zero,
+    sub_zero, tprod_one]
+
+/-- For `0 < N`, `shiftedQPochhammerFun N 0 w 0 = 1 - w`. -/
+@[simp]
+theorem shiftedQPochhammerFun_zero_right_of_zero_shift {𝕜 : Type*} [CommRing 𝕜]
+    [TopologicalSpace 𝕜] {N : ℕ} (hN : 0 < N) (w : 𝕜) :
+    shiftedQPochhammerFun N 0 w (0 : 𝕜) = 1 - w := by
+  rw [shiftedQPochhammerFun_def]
+  have hfun : (fun n : ℕ ↦ 1 - w * (0 : 𝕜) ^ (N * n + 0)) = fun n ↦ if n = 0 then 1 - w else 1 := by
+    ext n
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · simp [hn, zero_pow (Nat.mul_ne_zero hN.ne' hn)]
+  rw [hfun, tprod_ite_eq]
+
+private theorem pow_mul_mul_pow_add {𝕜 : Type*} [CommRing 𝕜] (N c n : ℕ) (w z : 𝕜) :
+    w * z ^ c * (z ^ N) ^ n = w * z ^ (N * n + c) := by
+  rw [← pow_mul, mul_assoc, ← pow_add, add_comm]
+
+/-- For `0 < N` and `‖z‖ < 1` in a complete normed field, the shifted `q`-Pochhammer product
+`∏_{n ≥ 0} (1 - w z^{N n + c})` converges. -/
+theorem multipliable_one_sub_mul_pow_mul_add {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
+    {N : ℕ} (hN : 0 < N) (c : ℕ) (w : 𝕜) {z : 𝕜} (hz : ‖z‖ < 1) :
+    Multipliable fun n : ℕ ↦ 1 - w * z ^ (N * n + c) :=
+  (multipliable_one_sub_mul_pow (q := z ^ N) (by simpa [norm_pow] using norm_pow_lt_one hz hN.ne')
+    (w * z ^ c)).congr fun n ↦ by rw [pow_mul_mul_pow_add]
+
+/-- **General shift identity for `shiftedQPochhammerFun`**: for `0 < N` and `‖z‖ < 1`,
+splitting off the first `m` factors gives `shiftedQPochhammerFun N c w z =`
+`(∏ n ∈ Finset.range m, (1 - w * z ^ (N * n + c))) * shiftedQPochhammerFun N (N * m + c) w z`. -/
+theorem shiftedQPochhammerFun_eq_prod_range_mul {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
+    {N : ℕ} (hN : 0 < N) (c m : ℕ) (w : 𝕜) {z : 𝕜} (hz : ‖z‖ < 1) :
+    shiftedQPochhammerFun N c w z =
+      (∏ n ∈ Finset.range m, (1 - w * z ^ (N * n + c))) *
+        shiftedQPochhammerFun N (N * m + c) w z := by
+  have htail : Multipliable (fun n : ℕ ↦ 1 - w * z ^ (N * (n + m) + c)) :=
+    (multipliable_one_sub_mul_pow_mul_add hN (N * m + c) w hz).congr fun n ↦ by
+      rw [Nat.mul_add, Nat.add_assoc]
+  rw [shiftedQPochhammerFun_def, shiftedQPochhammerFun_def,
+    ← htail.prod_mul_tprod_nat_mul' (k := m)]
+  exact congrArg (_ * ·) (tprod_congr fun n ↦ by rw [Nat.mul_add, Nat.add_assoc])
+
+/-- **Shift identity for `shiftedQPochhammerFun`**: for `0 < N` and `‖z‖ < 1`,
+`shiftedQPochhammerFun N c w z = (1 - w z^c) * shiftedQPochhammerFun N (N + c) w z`. -/
+theorem shiftedQPochhammerFun_eq_one_sub_mul {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
+    {N : ℕ} (hN : 0 < N) (c : ℕ) (w : 𝕜) {z : 𝕜} (hz : ‖z‖ < 1) :
+    shiftedQPochhammerFun N c w z = (1 - w * z ^ c) * shiftedQPochhammerFun N (N + c) w z := by
+  simpa using shiftedQPochhammerFun_eq_prod_range_mul hN c 1 w hz
+
+/-- Reindexing `∏_{n ≥ 1} (1 - (z^N)^n (w z^c))` as the shifted `q`-Pochhammer product
+`shiftedQPochhammerFun N (N + c) w z`. -/
+theorem tprod_one_sub_pow_succ_mul_eq_shiftedQPochhammerFun {𝕜 : Type*} [CommRing 𝕜]
+    [TopologicalSpace 𝕜] (N c : ℕ) (w z : 𝕜) :
+    (∏' n : ℕ, (1 - (z ^ N) ^ (n + 1) * (w * z ^ c))) =
+      shiftedQPochhammerFun N (N + c) w z := by
+  rw [shiftedQPochhammerFun_def]
+  refine tprod_congr fun n ↦ ?_
+  congr 1; rw [← pow_mul, mul_left_comm, ← pow_add]
+  exact congrArg (fun k ↦ w * z ^ k) (by ring)
+
+/-- For `c ≤ N` and `z ≠ 0`, reindexing `∏_{n ≥ 1} (1 - (z^N)^n (w z^c)⁻¹)` as the shifted
+`q`-Pochhammer product `shiftedQPochhammerFun N (N - c) w⁻¹ z`. -/
+theorem tprod_one_sub_pow_succ_mul_inv_eq_shiftedQPochhammerFun {𝕜 : Type*} [Field 𝕜]
+    [TopologicalSpace 𝕜] {N c : ℕ} (hc : c ≤ N) (w : 𝕜) {z : 𝕜} (hz : z ≠ 0) :
+    (∏' n : ℕ, (1 - (z ^ N) ^ (n + 1) * (w * z ^ c)⁻¹)) =
+      shiftedQPochhammerFun N (N - c) w⁻¹ z := by
+  rw [shiftedQPochhammerFun_def]
+  refine tprod_congr fun n ↦ ?_
+  rw [mul_inv]; congr 1; rw [mul_left_comm]; congr 1
+  refine (mul_inv_eq_iff_eq_mul₀ (pow_ne_zero c hz)).mpr ?_
+  rw [← pow_mul, ← pow_add, add_assoc, Nat.sub_add_cancel hc]
+  exact congrArg (z ^ ·) (by ring)
+
+/-- For `0 < N` and `‖z‖ < 1`, splitting off the `n = 0` factor expresses
+`shiftedQPochhammerFun N c w z` in terms of the standard `q`-Pochhammer product
+`∏_{k ≥ 1} (1 - (z^N)^k (w z^c))`. -/
+theorem shiftedQPochhammerFun_eq_one_sub_mul_tprod {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
+    {N : ℕ} (hN : 0 < N) (c : ℕ) (w : 𝕜) {z : 𝕜} (hz : ‖z‖ < 1) :
+    shiftedQPochhammerFun N c w z =
+      (1 - w * z ^ c) * ∏' k : ℕ, (1 - (z ^ N) ^ (k + 1) * (w * z ^ c)) := by
+  rw [shiftedQPochhammerFun_eq_one_sub_mul hN c w hz,
+    tprod_one_sub_pow_succ_mul_eq_shiftedQPochhammerFun]
+
+open Asymptotics Filter Topology in
+/-- For `0 < N` and `0 < c`, `shiftedQPochhammerFun N c w z - 1 = O(‖z‖ ^ c)` as `z → 0`. -/
+theorem isBigO_shiftedQPochhammerFun_sub_one {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
+    {N c : ℕ} (hN : 0 < N) (hc : 0 < c) (w : 𝕜) :
+    (fun z : 𝕜 ↦ shiftedQPochhammerFun N c w z - 1) =O[𝓝 0] fun z : 𝕜 ↦ ‖z‖ ^ c := by
+  set y : 𝕜 → ℝ := fun z ↦ ‖z ^ N‖ * ‖w * z ^ c‖ / (1 - ‖z ^ N‖)
+  have hden : ContinuousAt (fun z : 𝕜 ↦ 1 - ‖z ^ N‖) 0 :=
+    continuousAt_const.sub (((continuous_norm (E := 𝕜)).pow N).continuousAt.congr
+      (Eventually.of_forall fun z ↦ (norm_pow z N).symm))
+  have hden0 : (1 : ℝ) - ‖(0 : 𝕜) ^ N‖ ≠ 0 := by simp [zero_pow hN.ne']
+  have hy0 : Tendsto y (𝓝 0) (𝓝 0) := by
+    simpa [y, Pi.div_def, norm_mul, norm_pow, zero_pow hc.ne', zero_pow hN.ne'] using
+      ((((continuous_norm (E := 𝕜)).pow N).mul
+        (((continuous_norm (E := 𝕜)).pow c).const_mul ‖w‖)).tendsto (0 : 𝕜)).div
+        hden.tendsto hden0
+  have hexp : (fun z : 𝕜 ↦ 2 * (Real.exp (y z) - 1) + ‖w‖ * ‖z‖ ^ c) =O[𝓝 0]
+      fun z : 𝕜 ↦ ‖z‖ ^ c := by
+    have hexp1 : (fun z : 𝕜 ↦ Real.exp (y z) - 1) =O[𝓝 0] y := by
+      simpa [Function.comp_def, Real.exp_zero] using
+        (Real.differentiableAt_exp (x := 0)).isBigO_sub.comp_tendsto hy0
+    have hyO : y =O[𝓝 0] fun z : 𝕜 ↦ ‖z‖ ^ c :=
+      (((((continuous_norm (E := 𝕜)).pow N).const_mul ‖w‖).continuousAt.div hden hden0).norm
+        ).isBoundedUnder_le.isBigO_one ℝ |>.mul (isBigO_refl (fun z : 𝕜 ↦ ‖z‖ ^ c) _) |>.congr'
+        (Eventually.of_forall fun z ↦ by
+          dsimp only [y, Pi.mul_apply, Pi.div_apply]
+          simp only [norm_mul, norm_pow, Pi.pow_apply]; ring)
+        (Eventually.of_forall fun _ ↦ by simp)
+    exact ((hexp1.trans hyO).const_mul_left 2).add ((isBigO_refl _ _).const_mul_left ‖w‖)
+  refine IsBigO.trans (IsBigO.of_bound 1 ?_) hexp
+  have hw0 : Tendsto (fun z : 𝕜 ↦ ‖w * z ^ c‖) (𝓝 0) (𝓝 0) := by
+    simpa [norm_mul, norm_pow, zero_pow hc.ne'] using
+      (((continuous_norm (E := 𝕜)).pow c).const_mul ‖w‖).tendsto (0 : 𝕜)
+  filter_upwards [Metric.ball_mem_nhds (0 : 𝕜) (by positivity : (0 : ℝ) < 1 / 2),
+    hw0.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))] with z hz hzw
+  have hz1 : ‖z‖ < 1 := (mem_ball_zero_iff.mp hz).trans (by norm_num)
+  have hqN : ‖z ^ N‖ < 1 := by simpa [norm_pow] using norm_pow_lt_one hz1 hN.ne'
+  have hy_nonneg : 0 ≤ y z := div_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _)) (by linarith)
+  rw [one_mul, Real.norm_of_nonneg (by
+    exact add_nonneg (mul_nonneg zero_le_two (sub_nonneg.mpr (Real.one_le_exp hy_nonneg)))
+      (mul_nonneg (norm_nonneg w) (pow_nonneg (norm_nonneg z) c)))]
+  have hsplit := shiftedQPochhammerFun_eq_one_sub_mul_tprod hN c w hz1
+  set P := ∏' k : ℕ, (1 - (z ^ N) ^ (k + 1) * (w * z ^ c))
+  have hsub : shiftedQPochhammerFun N c w z - 1 = (1 - w * z ^ c) * (P - 1) - w * z ^ c := by
+    rw [hsplit]; ring
+  have hP := norm_tprod_one_sub_pow_mul_sub_one_le hqN (w * z ^ c)
+  have h1u : ‖1 - w * z ^ c‖ ≤ 2 :=
+    (norm_sub_le _ _).trans (by rw [norm_one]; linarith)
+  calc ‖shiftedQPochhammerFun N c w z - 1‖
+      = ‖(1 - w * z ^ c) * (P - 1) - w * z ^ c‖ := by rw [hsub]
+    _ ≤ ‖1 - w * z ^ c‖ * ‖P - 1‖ + ‖w * z ^ c‖ := by
+        simpa [norm_mul] using norm_sub_le ((1 - w * z ^ c) * (P - 1)) (w * z ^ c)
+    _ ≤ 2 * (Real.exp (y z) - 1) + ‖w‖ * ‖z‖ ^ c := by
+        rw [norm_mul, norm_pow]
+        exact add_le_add (mul_le_mul h1u hP (norm_nonneg _) zero_le_two) le_rfl
+
+/-- For `0 < N`, `z ↦ shiftedQPochhammerFun N c w z` is holomorphic on the open unit disc. -/
+theorem differentiableOn_shiftedQPochhammerFun {N : ℕ} (hN : 0 < N) (c : ℕ) (w : ℂ) :
+    DifferentiableOn ℂ (shiftedQPochhammerFun N c w) (Metric.ball 0 1) :=
+  ((DifferentiableOn.sub (differentiableOn_const 1) (by fun_prop)).mul
+    (differentiableOn_tprod_one_sub_pow_mul Metric.isOpen_ball (by fun_prop)
+      (fun _ hz ↦ norm_pow_lt_one (mem_ball_zero_iff.mp hz) hN.ne') (by fun_prop))).congr
+    fun _ hz ↦ shiftedQPochhammerFun_eq_one_sub_mul_tprod hN c w (mem_ball_zero_iff.mp hz)
+
+/-- For `0 < N`, `z ↦ shiftedQPochhammerFun N c w z` is analytic at `0`. -/
+theorem analyticAt_shiftedQPochhammerFun {N : ℕ} (hN : 0 < N) (c : ℕ) (w : ℂ) :
+    AnalyticAt ℂ (shiftedQPochhammerFun N c w) 0 :=
+  (differentiableOn_shiftedQPochhammerFun hN c w).analyticOnNhd Metric.isOpen_ball 0
+    (Metric.mem_ball_self zero_lt_one)
+
+end ShiftedQPochhammer
 
 end TauCeti

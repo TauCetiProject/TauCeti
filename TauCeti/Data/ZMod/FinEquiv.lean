@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.ZMod.Basic
+import TauCeti.Algebra.BigOperators.Finset.Erase
 
 /-!
 # Applying `ZMod.finEquiv`
@@ -24,6 +25,8 @@ function of the least nonnegative representative is a sum or product over `range
   `(ZMod.finEquiv n).symm z` of `z : ZMod n` has natural value `z.val`.
 * `ZMod.prod_val_eq_prod_range`, `ZMod.sum_val_eq_sum_range`: multiplying or summing a function
   of the representatives over `range n`.
+* `ZMod.prod_erase_zero_val_eq_prod_range`, `ZMod.sum_erase_zero_val_eq_sum_range`: the same over
+  the nonzero residues modulo `n + 1`, indexed by `k ∈ range n` as `f (k + 1)`.
 * `ZMod.prod_val_sub_eq_prod_range`, `ZMod.sum_val_sub_eq_sum_range`: the same for the
   representatives of a shift `x - c`.
 * `TauCeti.mulModEquiv`: multiplication by `d` modulo `p` as a permutation of `Fin p`, for `d`
@@ -70,6 +73,23 @@ theorem prod_val_eq_prod_range {n : ℕ} {M : Type*} [CommMonoid M] [NeZero n] (
     ∏ x : ZMod n, f x.val = ∏ i ∈ Finset.range n, f i := by
   rw [Finset.prod_range, ← (finEquiv n).symm.toEquiv.prod_comp]
   simp
+
+/-- **Multiplying over the nonzero representatives.** A function of the least nonnegative
+representative multiplied over the nonzero residues modulo `n + 1` is its product over
+`1, ..., n`. -/
+@[to_additive /-- **Summing over the nonzero representatives.** A function of the least
+nonnegative representative summed over the nonzero residues modulo `n + 1` is its sum over
+`1, ..., n`. -/]
+theorem prod_erase_zero_val_eq_prod_range {n : ℕ} {M : Type*} [CommMonoid M] (f : ℕ → M) :
+    ∏ x ∈ (Finset.univ : Finset (ZMod (n + 1))).erase 0, f x.val =
+      ∏ k ∈ Finset.range n, f (k + 1) := by
+  have he : (Finset.univ : Finset (Fin (n + 1))).erase 0 = Finset.Ioi 0 := by
+    ext j; simp
+  rw [Equiv.prod_univ_erase (ZMod.finEquiv (n + 1)).symm.toEquiv
+      (map_zero (ZMod.finEquiv (n + 1)).symm)
+      (fun x ↦ f x.val) (fun j ↦ f j.val) (fun x _ ↦ by simp),
+    he, Fin.prod_Ioi_zero, Finset.prod_range]
+  rfl
 
 /-- **Multiplying over shifted representatives.** For `n > 0`, a function of the representative
 of `x - c` multiplied over the residues modulo `n` is its product over `range n`. -/

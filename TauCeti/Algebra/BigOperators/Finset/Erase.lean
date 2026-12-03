@@ -24,6 +24,8 @@ the product with one factor removed by the full product leaves the inverse of th
   the products with a second function once `f t` is replaced by `f t'`.
 * `Finset.prod_erase_mul_units_inv`: `(∏_{j ∈ s, j ≠ a} f j) / ∏_{j ∈ s} f j = 1 / f a` in a
   commutative monoid, when the full product and `f a` are units.
+* `Equiv.prod_univ_erase`, `Equiv.sum_univ_erase`: reindexing a product (or sum)
+  over `Finset.univ.erase a` along an equivalence `e : α ≃ β` sending `a` to `b`.
 * `Finset.prod_eq_of_eq_outside_two`, `Finset.sum_eq_of_eq_outside_two`: two functions on a finite
   set that agree outside `{a, b}` and have equal products (sums) on `{a, b}` have equal products
   (sums) on the whole set.
@@ -93,6 +95,20 @@ theorem prod_eq_of_eq_outside_two {ι M : Type*} [CommMonoid M] {s : Finset ι}
   exact hout i hi.2.2 hi.2.1 hi.1
 
 end Finset
+
+namespace Equiv
+
+/-- **Reindexing a product over `Finset.univ.erase a` along an equivalence sending `a` to
+`b`.** -/
+@[to_additive /-- **Reindexing a sum over `Finset.univ.erase a` along an equivalence sending `a` to
+`b`.** -/]
+theorem prod_univ_erase {α β M : Type*} [Fintype α] [Fintype β] [DecidableEq α]
+    [DecidableEq β] [CommMonoid M] (e : α ≃ β) {a : α} {b : β} (hab : e a = b)
+    (f : α → M) (g : β → M) (hfg : ∀ x ∈ (Finset.univ : Finset α).erase a, f x = g (e x)) :
+    ∏ x ∈ (Finset.univ : Finset α).erase a, f x = ∏ y ∈ (Finset.univ : Finset β).erase b, g y :=
+  Finset.prod_equiv e (fun x ↦ by simp [← hab, e.injective.ne_iff]) hfg
+
+end Equiv
 
 namespace Fintype
 

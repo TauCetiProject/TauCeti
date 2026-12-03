@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.Basic
 public import Mathlib.GroupTheory.GroupAction.Period
 public import Mathlib.NumberTheory.ModularForms.Cusps
 public import Mathlib.NumberTheory.ModularForms.SlashActions
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -41,6 +42,8 @@ its slash action gives the weight-parity sign under translation.
   shift in the group gives translation by the weight-parity sign.
 * `TauCeti.natCast_mem_strictPeriods_conjAct_of_Gamma_le`: a level `N` with `Γ(N) ≤ Γ` is a
   strict period of `Γ` at every cusp.
+* `TauCeti.periodic_smul_comp_ofComplex_of_Gamma_invariant`: a `Γ(N)`-invariant function on `ℍ`
+  precomposed with `γ ∈ SL₂(ℤ)` is `N`-periodic via `UpperHalfPlane.ofComplex`.
 
 ## References
 
@@ -288,6 +291,24 @@ theorem natCast_mem_strictPeriods_conjAct_of_Gamma_le {Γ : Subgroup (GL (Fin 2)
     simpa using CongruenceSubgroup.ModularGroup_T_pow_mem_Gamma N N dvd_rfl
   simpa [mem_strictPeriods_iff, mem_pointwise_smul_iff_inv_smul_mem, ConjAct.toConjAct_smul]
     using hΓ (mem_map_of_mem _ ((CongruenceSubgroup.Gamma_normal N).conj_mem _ hT γ))
+
+/-- Any `Γ(N)`-invariant function `F : ℍ → α`, precomposed with the action of `γ ∈ SL₂(ℤ)`, is
+`N`-periodic when read on `ℂ` via `UpperHalfPlane.ofComplex`. -/
+theorem periodic_smul_comp_ofComplex_of_Gamma_invariant {α : Type*} {N : ℕ} {F : ℍ → α}
+    (hinv : ∀ δ ∈ CongruenceSubgroup.Gamma N, ∀ τ : ℍ, F (δ • τ) = F τ) (γ : SL(2, ℤ)) :
+    Function.Periodic ((fun τ : ℍ ↦ F (γ • τ)) ∘ UpperHalfPlane.ofComplex) N := by
+  refine TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff.mpr fun τ ↦ ?_
+  have hTN : ModularGroup.T ^ (N : ℤ) ∈ CongruenceSubgroup.Gamma N := by
+    simpa using CongruenceSubgroup.ModularGroup_T_pow_mem_Gamma N N dvd_rfl
+  have hconj : γ * ModularGroup.T ^ (N : ℤ) * γ⁻¹ ∈ CongruenceSubgroup.Gamma N := by
+    simpa using (CongruenceSubgroup.Gamma_normal N).conj_mem _ hTN γ
+  have hT : (N : ℝ) +ᵥ τ = (ModularGroup.T ^ (N : ℤ)) • τ := by
+    apply UpperHalfPlane.ext
+    rw [UpperHalfPlane.modular_T_zpow_smul]
+    simp [add_comm]
+  rw [hT, ← mul_smul, show γ * ModularGroup.T ^ (N : ℤ) =
+    (γ * ModularGroup.T ^ (N : ℤ) * γ⁻¹) * γ by group, mul_smul]
+  exact hinv _ hconj _
 
 end TauCeti
 

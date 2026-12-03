@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Invariant
-public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Asymptotics
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Congruence
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Data.ZMod.Divisibility
 import TauCeti.LinearAlgebra.Matrix.Divisibility
+import TauCeti.LinearAlgebra.Matrix.RationalVector
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
+public import TauCeti.NumberTheory.ModularForms.SiegelFunction.QExpansion
 
 /-!
 # Siegel modular units on `X(N)`
@@ -20,11 +24,13 @@ with no `aᵢ` in `N ℤ²`, satisfying the Kubert–Lang conditions of level `N
 `∑ mᵢ aᵢ₁²` and `∑ mᵢ aᵢ₂²`, `N` divides `∑ mᵢ aᵢ₁ aᵢ₂`, and `12` divides `gcd(12, N) ∑ mᵢ`. Then
 the product `∏ g_{aᵢ/N}^{mᵢ}` of Siegel functions is invariant under `Γ(N)`
 (`TauCeti.ModularForm.prod_siegelFunction_div_zpow_smul_of_mem_Gamma`). It is holomorphic and
-nowhere zero on the upper half-plane, and after composition with any `γ ∈ SL(2, ℤ)` it is a
-product of the same shape up to a root of unity, so it has at most exponential growth at every
-cusp (`TauCeti.ModularForm.isBigO_siegelFunction_zpow`). Hence it is a nonzero meromorphic function
-on the compactified modular curve `X(N)` (`TauCeti.ModularForm.siegelMeromorphicFunction`), a
-modular unit of level `N`: its zeros and poles lie at the cusps.
+nowhere zero on the upper half-plane, and by cusp meromorphy of its `SL(2, ℤ)`-translates
+(`meromorphicAt_cuspFunction_prod_siegelFunction_div_zpow_smul_of_Gamma_invariant`),
+it has at most exponential growth at every cusp
+(`TauCeti.UpperHalfPlane.exists_isBigO_exp_of_meromorphicAt_cuspFunction`). Hence it is a nonzero
+meromorphic function on the compactified modular curve `X(N)`
+(`TauCeti.ModularForm.siegelMeromorphicFunction`), a modular unit of level `N`: its zeros and poles
+lie at the cusps.
 
 The action of `γ ∈ SL(2, ℤ)` on the function field of `X(N)` sends the unit of `(aᵢ, mᵢ)` to a
 twelfth root of unity times the unit of `(aᵢ γ, mᵢ)`, with the row vectors `aᵢ` multiplied on the
@@ -41,6 +47,8 @@ right by `γ`; the conditions are preserved by this substitution.
   exactly when the conditions hold.
 * `TauCeti.ModularForm.exists_unop_modularFunctionAction_siegelMeromorphicFunction`: `γ` sends the
   unit of `(aᵢ, mᵢ)` to a twelfth root of unity times the unit of `(aᵢ γ, mᵢ)`.
+* `TauCeti.ModularForm.order_ofCusp_cuspOrbitOfSL2Z_siegelMeromorphicFunction`: the order of the
+  unit at the cusp represented by `γ • ∞`.
 
 ## References
 
@@ -50,7 +58,7 @@ right by `γ`; the conditions are preserved by this substitution.
 
 public noncomputable section
 
-open Asymptotics CongruenceSubgroup Filter Matrix MulOpposite UpperHalfPlane
+open CongruenceSubgroup Filter Matrix MulOpposite UpperHalfPlane
 open Subgroup.CompactifiedQuotient TauCeti.RiemannSurface
 open scoped Manifold MatrixGroups
 
@@ -60,56 +68,10 @@ variable {N : ℕ} {ι : Type*} {s : Finset ι} {a : ι → Fin 2 → ℤ} {m : 
 
 /-! ### The product on the upper half-plane -/
 
-/-- The parameter `a / N` multiplied on the right by `γ` is `(a γ) / N`. -/
-private theorem vecMul_map_div (a : Fin 2 → ℤ) (γ : SL(2, ℤ)) :
-    (fun j ↦ (a j : ℝ) / N) ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℝ) =
-      fun j ↦ ((a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) j : ℝ) / N := by
-  ext j
-  simp only [vecMul, dotProduct, Fin.sum_univ_two, map_apply, eq_intCast]
-  push_cast
-  ring
-
-/-- A numerator outside `N ℤ²` gives a parameter outside `ℤ²`. -/
-private theorem div_ne_intCast [NeZero N] {a : Fin 2 → ℤ} (ha : ¬ ∀ j, (N : ℤ) ∣ a j)
-    (t : Fin 2 → ℤ) : (fun j ↦ (a j : ℝ) / N) ≠ fun j ↦ (t j : ℝ) := by
-  intro h
-  refine ha fun j ↦ ⟨t j, ?_⟩
-  have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  have := congrFun h j
-  rw [div_eq_iff hN] at this
-  exact_mod_cast this.trans (mul_comm _ _)
-
 /-- Right multiplication by `γ ∈ SL(2, ℤ)` keeps a numerator outside `N ℤ²`. -/
 private theorem not_forall_dvd_vecMul {a : Fin 2 → ℤ} (ha : ¬ ∀ j, (N : ℤ) ∣ a j)
     (γ : SL(2, ℤ)) : ¬ ∀ j, (N : ℤ) ∣ (a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) j :=
   fun h ↦ ha (dvd_of_forall_dvd_vecMul (by simp) h)
-
-/-- The product `∏ g_{aᵢ/N}^{mᵢ}` is holomorphic on the upper half-plane. -/
-private theorem mdifferentiable_prod_siegelFunction [NeZero N]
-    (ha : ∀ i ∈ s, ¬ ∀ j, (N : ℤ) ∣ a i j) :
-    MDiff fun τ : ℍ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i := by
-  rw [UpperHalfPlane.mdifferentiable_iff]
-  refine DifferentiableOn.congr
-    (f := fun z : ℂ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) z ^ m i)
-    (DifferentiableOn.fun_finsetProd fun i hi ↦ (differentiableOn_siegelFunction _).zpow
-      (.inl fun z hz ↦ siegelFunction_ne_zero (div_ne_intCast (ha i hi)) hz)) fun z hz ↦ ?_
-  simp [Function.comp_apply, ofComplex_apply_of_im_pos hz]
-
-/-- The product `∏ g_{aᵢ/N}^{mᵢ}` is `O(exp (c Im τ))` at `i∞` for some real `c`. -/
-private theorem exists_isBigO_prod_siegelFunction [NeZero N]
-    (ha : ∀ i ∈ s, ¬ ∀ j, (N : ℤ) ∣ a i j) :
-    ∃ c : ℝ, (fun τ : ℍ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i)
-      =O[atImInfty] fun τ ↦ Real.exp (c * τ.im) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0, by simpa using isBigO_refl (fun _ : ℍ ↦ (1 : ℝ)) atImInfty⟩
-  | insert i s hi ih =>
-    obtain ⟨c, hc⟩ := ih fun k hk ↦ ha k (Finset.mem_insert_of_mem hk)
-    refine ⟨-(Real.pi * m i * bernoulliFun 2 (Int.fract ((a i 0 : ℝ) / N))) + c,
-      ((isBigO_siegelFunction_zpow (div_ne_intCast
-      (ha i (Finset.mem_insert_self i s))) (m i)).mul hc).congr (fun τ ↦ ?_) fun τ ↦ ?_⟩
-    · rw [Finset.prod_insert hi]
-    · rw [← Real.exp_add, add_mul]
 
 /-- **The transformation law of the product.** For `γ ∈ SL(2, ℤ)` there is a twelfth root of
 unity `ζ` with `∏ g_{aᵢ/N}^{mᵢ}(γ τ) = ζ ∏ g_{(aᵢ γ)/N}^{mᵢ}(τ)` for every `τ`: if
@@ -123,7 +85,7 @@ private theorem exists_prod_siegelFunction_div_zpow_smul (γ : SL(2, ℤ)) :
   have hε₀ : ε ≠ 0 := by rintro rfl; norm_num at hε12
   refine ⟨ε ^ ∑ i ∈ s, m i, by rw [← zpow_natCast, ← _root_.zpow_mul, mul_comm,
     _root_.zpow_mul, zpow_natCast, hε12, _root_.one_zpow], fun τ ↦ ?_⟩
-  simp_rw [hε, vecMul_map_div, mul_zpow, Finset.prod_mul_distrib]
+  simp_rw [hε, Matrix.vecMul_div_map_intCast, mul_zpow, Finset.prod_mul_distrib]
   rw [Finset.prod_zpow_eq_zpow_sum_of_isUnit s (IsUnit.mk0 ε hε₀)]
 
 /-! ### The Kubert–Lang conditions under `SL(2, ℤ)` -/
@@ -205,17 +167,6 @@ theorem isSiegelUnitData_vecMul_iff (γ : SL(2, ℤ)) :
       funext fun i ↦ ((SpecialLinearGroup.vecMul_eq_iff_eq_vecMul_inv γ (a i) _).mp rfl).symm
     simpa only [hinv] using h.vecMul γ⁻¹, fun h ↦ h.vecMul γ⟩
 
-/-- Every `SL(2, ℤ)`-translate of the product has at most exponential growth at `i∞`. -/
-private theorem exists_isBigO_prod_siegelFunction_smul [NeZero N]
-    (ha : ∀ i ∈ s, ¬ ∀ j, (N : ℤ) ∣ a i j) (γ : SL(2, ℤ)) :
-    ∃ c : ℝ, (fun τ : ℍ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i)
-      =O[atImInfty] fun τ ↦ Real.exp (c * τ.im) := by
-  obtain ⟨ζ, -, hζ⟩ := exists_prod_siegelFunction_div_zpow_smul (N := N) (s := s) (a := a)
-    (m := m) γ
-  obtain ⟨c, hc⟩ := exists_isBigO_prod_siegelFunction (m := m)
-    fun i hi ↦ not_forall_dvd_vecMul (ha i hi) γ
-  exact ⟨c, (hc.const_mul_left ζ).congr_left fun τ ↦ (hζ τ).symm⟩
-
 open Classical in
 /-- **The Siegel modular unit** `∏ g_{aᵢ/N}^{mᵢ}` as a meromorphic function on `X(N)`. When no
 `aᵢ` lies in `N ℤ²` and the family satisfies the Kubert–Lang conditions (`gcd(2, N) N` divides
@@ -226,12 +177,19 @@ open Classical in
 def siegelMeromorphicFunction (N : ℕ) [NeZero N] (s : Finset ι) (a : ι → Fin 2 → ℤ)
     (m : ι → ℤ) : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient :=
   if h : IsSiegelUnitData N s a m then
-    meromorphicFunctionOfGammaInvariant
-      (fun τ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i)
-      (mdifferentiable_prod_siegelFunction h.not_dvd)
-      (fun _ hγ τ ↦ prod_siegelFunction_div_zpow_smul_of_mem_Gamma s a m h.dvd_sum_sq₀
-        h.dvd_sum_sq₁ h.dvd_sum_mul h.twelve_dvd hγ τ)
-      (exists_isBigO_prod_siegelFunction_smul h.not_dvd)
+    let F : ℍ → ℂ := fun τ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i
+    let hinv : ∀ (γ : SL(2, ℤ)), γ ∈ Gamma N → ∀ τ : ℍ, F (γ • τ) = F τ :=
+      fun _ hγ τ ↦ prod_siegelFunction_div_zpow_smul_of_mem_Gamma s a m h.dvd_sum_sq₀
+        h.dvd_sum_sq₁ h.dvd_sum_mul h.twelve_dvd hγ τ
+    meromorphicFunctionOfGammaInvariant F
+      (mdifferentiable_prod_siegelFunction_div_zpow s a m fun i hi ↦
+        (TauCeti.forall_dvd_iff_zmod_eq_zero (a i)).not.mp (h.not_dvd i hi))
+      hinv
+      (fun γ ↦ TauCeti.UpperHalfPlane.exists_isBigO_exp_of_meromorphicAt_cuspFunction
+        (Nat.cast_pos.mpr (NeZero.pos N))
+        (TauCeti.periodic_smul_comp_ofComplex_of_Gamma_invariant (F := F) hinv γ)
+        (meromorphicAt_cuspFunction_prod_siegelFunction_div_zpow_smul_of_Gamma_invariant s a m
+          (fun hδ τ ↦ hinv _ hδ τ) γ))
   else 0
 
 variable [NeZero N]
@@ -266,7 +224,10 @@ theorem siegelMeromorphicFunction_ne_zero (h : IsSiegelUnitData N s a m) :
   have hτ := finitePart_siegelMeromorphicFunction_ofQuotient_mk h UpperHalfPlane.I
   rw [h0, MeromorphicFunction.finitePart_zero, Pi.zero_apply] at hτ
   refine (Finset.prod_ne_zero_iff.mpr fun i hi ↦ zpow_ne_zero _ <|
-    siegelFunction_ne_zero (div_ne_intCast (h.not_dvd i hi)) UpperHalfPlane.I.im_pos) hτ.symm
+    siegelFunction_div_ne_zero
+      ((TauCeti.forall_dvd_iff_zmod_eq_zero (a i)).not.mp (h.not_dvd i hi))
+      UpperHalfPlane.I.im_pos)
+    hτ.symm
 
 /-- The Siegel modular unit is not zero exactly when the Kubert–Lang conditions hold. -/
 theorem siegelMeromorphicFunction_ne_zero_iff :
@@ -294,5 +255,37 @@ theorem exists_unop_modularFunctionAction_siegelMeromorphicFunction (γ : SL(2, 
     rw [siegelMeromorphicFunction_of_not h,
       siegelMeromorphicFunction_of_not (mt (isSiegelUnitData_vecMul_iff γ).mp h), map_zero,
       mul_zero]
+
+/-- **Order of a Siegel modular unit at a cusp.** Under `IsSiegelUnitData`, the order of
+`siegelMeromorphicFunction N s a m` at the cusp represented by `γ • ∞` (`γ ∈ SL(2, ℤ)`) is
+`(∑ i ∈ s, mᵢ * siegelPowerCuspExponent N ((aᵢ γ) mod N)) / (12 N)`. -/
+theorem order_ofCusp_cuspOrbitOfSL2Z_siegelMeromorphicFunction (h : IsSiegelUnitData N s a m)
+    (γ : SL(2, ℤ)) :
+    MeromorphicFunction.order (ofCusp ((Gamma N).cuspOrbitOfSL2Z γ))
+        (siegelMeromorphicFunction N s a m) =
+      (((∑ i ∈ s, m i * siegelPowerCuspExponent N
+        (fun j ↦ ((a i ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) j : ZMod N))) /
+          ((12 * N : ℕ) : ℤ) : ℤ) : WithTop ℤ) := by
+  let D := (cuspDatumInftyGamma N).conj (conjAct_sl2zToPSL2R_smul_map_Gamma γ)
+  have hD_cusp : D.cuspOrbit = (Gamma N).cuspOrbitOfSL2Z γ :=
+    Subtype.ext (by
+      rw [Subgroup.CuspDatum.cuspOrbit_val, Subgroup.cuspOrbitOfSL2Z_val,
+        Subgroup.CuspDatum.conj_cusp, cuspDatumInftyGamma_cusp])
+  have hD_ext : Subgroup.CuspDatum.cuspExtension D
+      (fun τ : ℍ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i) =
+      cuspFunction N fun τ : ℍ ↦
+        ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i := by
+    rw [Subgroup.CuspDatum.cuspExtension_def]
+    simp only [D, Subgroup.CuspDatum.conj_width, cuspDatumInftyGamma_width,
+      Subgroup.CuspDatum.conj_scaling, cuspDatumInftyGamma_scaling, one_mul, inv_inv,
+      UpperHalfPlane.sl2zToPSL2R_smul]
+  rw [MeromorphicFunction.order_apply, ← hD_cusp,
+    Subgroup.CompactifiedQuotient.meromorphicOrderAt_ofCusp D
+      (finitePart_siegelMeromorphicFunction_ofQuotient_mk h),
+    hD_ext]
+  exact meromorphicOrderAt_cuspFunction_prod_siegelFunction_div_zpow_smul s a m
+    (fun i hi _ ↦ (TauCeti.forall_dvd_iff_zmod_eq_zero (a i)).not.mp (h.not_dvd i hi)) γ
+    (meromorphicAt_cuspFunction_prod_siegelFunction_div_zpow_smul s a m
+      h.dvd_sum_sq₀ h.dvd_sum_sq₁ h.dvd_sum_mul h.twelve_dvd γ)
 
 end TauCeti.ModularForm
