@@ -28,7 +28,8 @@ after multiplying by an `e` with `e e' = 0`.
 In a ring without zero divisors and for `x ≠ 1`, the `x`-integer `[n]_x = ∑_{i < n} x ^ i` vanishes
 exactly when `x ^ n = 1`, because `[n]_x * (x - 1) = x ^ n - 1`. Hence a product of `x`-integers,
 such as the split-semisimplicity product `∏_{d=1}^{n} [d]_x` of a Hecke algebra, is nonzero
-exactly when `x ^ d ≠ 1` for each of its indices `d`.
+exactly when `x ^ d ≠ 1` for each of its indices `d`. In any commutative ring, a product of
+factors `1 - x ^ dᵢ` is `(1 - x) ^ #s` times the product of the `x`-integers `[dᵢ]_x`.
 
 ## Main results
 
@@ -44,6 +45,8 @@ exactly when `x ^ d ≠ 1` for each of its indices `d`.
   `x ^ n = 1`; in particular a root of `T² + T + 1` is a cube root of unity.
 * `TauCeti.prod_geom_sum_ne_zero_iff`: a product of `x`-integers is nonzero exactly when no index
   `d` has `x ^ d = 1`.
+* `TauCeti.prod_one_sub_pow`: `∏_{i ∈ s} (1 - x ^ dᵢ) = (1 - x) ^ #s ∏_{i ∈ s} [dᵢ]_x` in any
+  commutative ring.
 * `TauCeti.geom_sum_range_mul`: `[m n]_x = [m]_x [n]_{x ^ m}` in any semiring.
 * `TauCeti.sq_geom_sum_dvd_geom_sum_range_mul_sub`: `[m]_x ^ 2` divides `[m n]_x - n [m]_x` in
   any commutative ring.
@@ -161,6 +164,13 @@ theorem prod_geom_sum_ne_zero_iff {R : Type*} [CommRing R] [NoZeroDivisors R] {x
     ∏ d ∈ s, ∑ i ∈ range d, x ^ i ≠ 0 ↔ ∀ d ∈ s, x ^ d ≠ 1 := by
   have : Nontrivial R := ⟨⟨x, 1, hx⟩⟩
   simp only [Finset.prod_ne_zero_iff, ne_eq, geom_sum_eq_zero_iff_pow_eq_one hx]
+
+/-- A product of factors `1 - x ^ dᵢ` is `(1 - x) ^ #s` times the product of the
+`x`-integers `∑_{j < dᵢ} x ^ j`, in any commutative ring. -/
+theorem prod_one_sub_pow {R ι : Type*} [CommRing R] (x : R) (s : Finset ι) (d : ι → ℕ) :
+    ∏ i ∈ s, (1 - x ^ d i) = (1 - x) ^ #s * ∏ i ∈ s, ∑ j ∈ range (d i), x ^ j := by
+  simp_rw [← mul_neg_geom_sum]
+  exact pow_card_mul_prod.symm
 
 /-- The `x`-integer of a product factors as `[m n]_x = [m]_x [n]_{x ^ m}`, in any semiring:
 `∑_{i < m n} x ^ i = (∑_{i < m} x ^ i) (∑_{j < n} (x ^ m) ^ j)`. -/
