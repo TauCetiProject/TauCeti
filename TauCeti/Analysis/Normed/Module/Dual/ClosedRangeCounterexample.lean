@@ -48,6 +48,13 @@ theorem mem_finiteSupportL2_iff (x : lp (fun _ : ℕ ↦ 𝕜) 2) :
     x ∈ finiteSupportL2 𝕜 ↔ (support fun n ↦ x n).Finite :=
   memℓp_zero_iff
 
+/-- The submodule `finiteSupportL2` is dense in `ℓ²(ℕ, 𝕜)`. -/
+theorem dense_finiteSupportL2 : Dense (finiteSupportL2 𝕜 : Set (lp (fun _ : ℕ ↦ 𝕜) 2)) := by
+  refine (lp.dense_setOf_finite_support (p := 2) (by norm_num)).mono fun x hx ↦ ?_
+  rw [Set.mem_ofPred_eq] at hx
+  apply (mem_finiteSupportL2_iff 𝕜 x).2
+  simpa only [Function.support] using hx
+
 end NormedField
 
 variable (𝕜 : Type*) [RCLike 𝕜]
@@ -69,10 +76,7 @@ theorem not_isClosed_finiteSupportL2 :
     ¬ IsClosed (finiteSupportL2 𝕜 : Set (lp (fun _ : ℕ ↦ 𝕜) 2)) := by
   intro h
   apply geometricL2_not_mem_finiteSupportL2 𝕜
-  have hd : Dense (finiteSupportL2 𝕜 : Set (lp (fun _ : ℕ ↦ 𝕜) 2)) := by
-    refine (lp.dense_setOf_finite_support (p := 2) (by norm_num)).mono fun x hx ↦ ?_
-    exact (mem_finiteSupportL2_iff 𝕜 x).2 hx
-  have hx := hd (geometricL2 𝕜)
+  have hx := dense_finiteSupportL2 𝕜 (geometricL2 𝕜)
   rwa [h.closure_eq] at hx
 
 /-- The inherited ℓ² norm does not make the finite-support submodule complete. -/

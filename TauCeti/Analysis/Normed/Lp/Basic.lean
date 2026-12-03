@@ -516,9 +516,8 @@ theorem dense_setOf_finite_support {ι : Type*} {E : ι → Type*} [∀ i, Norme
   classical
   intro f
   refine mem_closure_of_tendsto (lp.hasSum_single hp f) (Eventually.of_forall fun s ↦ ?_)
-  have hs : Set.Finite {j | (∑ i ∈ s, lp.single p i (f i)) j ≠ 0} :=
-    (s.finite_toSet.image id).subset (support_sum_single_subset (g := id))
-  exact hs
+  rw [Set.mem_ofPred_eq]
+  exact (s.finite_toSet.image id).subset (support_sum_single_subset (g := id))
 
 variable {ι 𝕜 : Type*} {E : ι → Type*} [NontriviallyNormedField 𝕜]
   [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)] {p : ℝ≥0∞} [Fact (1 ≤ p)]
