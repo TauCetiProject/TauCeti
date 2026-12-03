@@ -153,6 +153,19 @@ theorem rayleighMinMax_le_iSup {L M : Submodule 𝕜 V} {n : ℕ} (hML : M ≤ L
     P.rayleighMinMax L n ≤ ⨆ u : {u : V // u ∈ M ∧ u ≠ 0}, P.energy u / ‖P.inclusion u‖ ^ 2 :=
   ciInf_le (bddBelow_range_iSup_rayleigh L n) ⟨M, hML, hM⟩
 
+/-- **Upper bound by a test space.** If `M ≤ L` has dimension `n + 1` and `q(v) ≤ C ‖j v‖²` on `M`,
+then the min–max value of `L` is at most `C`. -/
+theorem rayleighMinMax_le_of_forall_mem {L M : Submodule 𝕜 V} {n : ℕ} {C : ℝ} (hML : M ≤ L)
+    (hM : Module.finrank 𝕜 M = n + 1) (h : ∀ v ∈ M, P.energy v ≤ C * ‖P.inclusion v‖ ^ 2) :
+    P.rayleighMinMax L n ≤ C := by
+  have : FiniteDimensional 𝕜 M := Module.finite_of_finrank_pos (by omega)
+  obtain ⟨v₀, hv₀M, hv₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (Submodule.one_le_finrank_iff.1 (by omega) : M ≠ ⊥)
+  have : Nonempty {v : V // v ∈ M ∧ v ≠ 0} := ⟨⟨v₀, hv₀M, hv₀⟩⟩
+  refine (rayleighMinMax_le_iSup hML hM).trans (ciSup_le fun ⟨v, hvM, hv0⟩ ↦ ?_)
+  have hjv : 0 < ‖P.inclusion v‖ := norm_pos_iff.2 ((map_ne_zero_iff _ P.injective).2 hv0)
+  exact (div_le_iff₀ (by positivity)).2 (h v hvM)
+
 /-- A lower bound for the min–max value: if `L` has an `(n + 1)`-dimensional submodule, and every
 such submodule contains a nonzero `u` with Rayleigh quotient at least `C`, then
 `C ≤ rayleighMinMax L n`. -/
