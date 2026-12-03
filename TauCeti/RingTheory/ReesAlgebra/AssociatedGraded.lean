@@ -557,18 +557,6 @@ theorem gradedToAssociatedGraded_apply (x : reesAlgebra I) :
     gradedToAssociatedGraded I x = toAssociatedGraded I x :=
   (rfl)
 
-variable {I} in
-/-- The symbol of the degree-one monomial `a t`, for `a ∈ I`, is the class of `a` in degree
-one. -/
-@[simp]
-theorem toAssociatedGraded_monomialDegreeOne {a : R} (ha : a ∈ I) :
-    toAssociatedGraded I (monomialDegreeOne ha) =
-      Ideal.AssociatedGraded.mk I 1 ⟨a, by simpa only [pow_one] using ha⟩ := by
-  have ha' : a ∈ I ^ 1 := by simpa only [pow_one] using ha
-  have h : monomialDegreeOne ha = ⟨monomial 1 a, monomial_mem.mpr ha'⟩ :=
-    Subtype.ext (coe_monomialDegreeOne ha)
-  rw [h, toAssociatedGraded_monomial ha']
-
 /-- The graded symbol map is surjective. -/
 theorem gradedToAssociatedGraded_surjective :
     Function.Surjective (gradedToAssociatedGraded I) :=

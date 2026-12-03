@@ -474,6 +474,16 @@ noncomputable instance instGradedAlgebraGrade : GradedAlgebra (grade I) :=
   -- The underlying additive submonoids are definitionally those of the direct-sum grading.
   { (inferInstance : GradedAlgebra (DirectSum.summand R I.GradedPiece)) with }
 
+/-- `R ⧸ I`-submodules of `gr_I R` form additive subgroups of the associated graded ring.
+Provided explicitly so constructions such as `AlgebraicGeometry.Proj` find `AddSubgroupClass`
+for the quotient grading `Ideal.AssociatedGraded.grade` directly. -/
+instance instAddSubgroupClassSubmoduleQuotient :
+    @AddSubgroupClass (Submodule (R ⧸ I) I.AssociatedGraded) I.AssociatedGraded
+      (DirectSum.commRing I.GradedPiece).toSubNegMonoid _ :=
+  @Submodule.addSubgroupClass (R ⧸ I) I.AssociatedGraded
+    (Ideal.Quotient.commRing I).toRing (DirectSum.commRing I.GradedPiece).toAddCommGroup
+    Algebra.toModule
+
 /-- The degree-`n` component in the quotient grading is the inclusion of the `n`-th
 coordinate of the external direct sum. -/
 @[simp]
