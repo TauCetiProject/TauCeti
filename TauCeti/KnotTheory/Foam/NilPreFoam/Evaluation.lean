@@ -35,13 +35,11 @@ When `A` is a Frobenius algebra, `h` is multiplication by the handle element `H 
 (`Coalgebra.handleElem`), so a component of type `s` decorated by `a` evaluates to
 `ε (a * H ^ s.handles)`. If `A` is `ℤ`-graded and `ε` has degree `-2c`, the evaluation of a
 component decorated in degree `p` vanishes unless `p = c * χ`, where `χ` is the Euler
-characteristic of the component: a closed foam whose degree, decoration degree minus `c` times
-Euler characteristic, is nonzero evaluates to zero.
+characteristic of its capped surface type: a closed foam whose degree, decoration degree minus
+`c` times Euler characteristic, is nonzero evaluates to zero.
 
 ## Main definitions
 
-* `TauCeti.SurfaceType.handles`: the number of handles, `g` for an orientable surface of genus `g`
-  and `k / 2` for a nonorientable surface with `k` crosscaps.
 * `TauCeti.SurfaceType.barNatanEval`: the evaluation `ε ∘ h ^ s.handles` of a closed connected
   surface of type `s`.
 * `TauCeti.NilPreFoam.barNatanEval`: the evaluation of a nilvalent prefoam, multilinear in the
@@ -59,8 +57,8 @@ Euler characteristic, is nonzero evaluates to zero.
   to `1`.
 * `TauCeti.NilPreFoam.Iso.barNatanEval_eq_domDomCongr`: isomorphic prefoams have the same
   evaluation, after transporting decorations along the bijection of components.
-* `TauCeti.NilPreFoam.barNatanEval_eq_zero_of_sum_ne`: in the graded case, a prefoam whose degree is
-  nonzero evaluates to zero.
+* `TauCeti.NilPreFoam.barNatanEval_eq_zero_of_sum_ne`: in the graded case, a prefoam whose degree,
+  measured using the capped surface types, is nonzero evaluates to zero.
 * For the Khovanov Frobenius algebra on the dual numbers `R[ε]`: the undecorated sphere, torus and
   genus-two surface evaluate to `0`, `2` and `0`, the sphere decorated by `ε` evaluates to `1`,
   and the Klein bottle evaluates to `2`.
@@ -85,36 +83,6 @@ namespace TauCeti
 universe u
 
 namespace SurfaceType
-
-/-- The number of handles of a closed surface type: the genus `g` of an orientable surface, and
-half the crosscap number `k` of a nonorientable one. For an admissible type the Euler
-characteristic is `2 - 2 * handles` (`TauCeti.SurfaceType.IsAdmissible.eulerChar_eq`). -/
-def handles : SurfaceType → ℕ
-  | orientable g => g
-  | nonorientable k => k / 2
-
-@[simp] theorem handles_orientable (g : ℕ) : (orientable g).handles = g := (rfl)
-
-@[simp] theorem handles_nonorientable (k : ℕ) : (nonorientable k).handles = k / 2 := (rfl)
-
-/-- An admissible surface type with `n` handles has Euler characteristic `2 - 2n`. -/
-theorem IsAdmissible.eulerChar_eq {s : SurfaceType} (hs : s.IsAdmissible) :
-    s.eulerChar = 2 - 2 * s.handles := by
-  cases s with
-  | orientable g => simp
-  | nonorientable k =>
-    obtain ⟨⟨m, rfl⟩, -⟩ := (isAdmissible_nonorientable_iff _).mp hs
-    simp only [eulerChar_nonorientable, handles_nonorientable, ← two_mul,
-      Nat.mul_div_cancel_left m two_pos]
-    push_cast
-    ring
-
-/-- Admissible surface types with the same Euler characteristic have the same number of
-handles. -/
-theorem IsAdmissible.handles_eq_of_eulerChar_eq {s t : SurfaceType} (hs : s.IsAdmissible)
-    (ht : t.IsAdmissible) (h : s.eulerChar = t.eulerChar) : s.handles = t.handles := by
-  rw [hs.eulerChar_eq, ht.eulerChar_eq] at h
-  omega
 
 section Evaluation
 
@@ -211,12 +179,6 @@ namespace NilPreFoam
 
 variable {C : Type u} [Finite C]
 
-/-- On a closed prefoam the Euler characteristic of a component is that of its surface type. -/
-@[simp]
-theorem eulerChar_eq_surface_eulerChar [IsEmpty C] (F : NilPreFoam C) (K : F.Component) :
-    F.eulerChar K = (F.surface K).eulerChar := by
-  simp [eulerChar_def]
-
 section Evaluation
 
 variable (R A : Type*) [CommSemiring R] [NonUnitalNonAssocSemiring A] [Module R A]
@@ -304,8 +266,11 @@ theorem barNatanEval_eq_zero_of_exists_ne {c : ℤ}
   exact Finset.prod_eq_zero (Finset.mem_univ K)
     (SurfaceType.barNatanEval_eq_zero_of_mem_graded 𝒜 hε (F.isAdmissible_surface K) (hd K) hK)
 
-/-- **Degree.** If the counit has degree `-2c`, a prefoam whose degree, the total degree of its
-decorations minus `c` times its Euler characteristic, is nonzero evaluates to zero. -/
+/-- **Degree.** If the counit has degree `-2c`, a prefoam evaluates to zero when the total
+degree of its decorations minus `c` times the sum of the Euler characteristics of its
+component surface types is nonzero. These are the closed surfaces obtained by capping every
+boundary circle; for a closed prefoam their Euler characteristics equal those of its
+components (`eulerChar_eq_surface_eulerChar`). -/
 theorem barNatanEval_eq_zero_of_sum_ne {c : ℤ}
     (hε : LinearMap.IsHomogeneous (counit (R := R) (A := A)) 𝒜 (trivialGrading R R) (-2 * c))
     (F : NilPreFoam C) [Fintype F.Component] {p : F.Component → ℤ} {d : F.Component → A}
@@ -347,7 +312,7 @@ theorem barNatanEval_orientable_one_dualNumber_one :
 
 /-- For the Khovanov Frobenius algebra, every decorated orientable surface of genus at least two
 evaluates to `0`, since the square of the handle element vanishes. -/
-theorem barNatanEval_orientable_dualNumber_of_two_le {g : ℕ} (hg : 2 ≤ g) (a : R[ε]) :
+theorem barNatanEval_orientable_dualNumber_eq_zero_of_two_le {g : ℕ} (hg : 2 ≤ g) (a : R[ε]) :
     (orientable g).barNatanEval R R[ε] a = 0 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hg
   rw [barNatanEval_apply, handles_orientable, pow_add, handleElem_sq]
