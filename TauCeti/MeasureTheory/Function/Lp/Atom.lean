@@ -83,12 +83,12 @@ variable {𝕜 S X : Type*} [MeasurableSpace S] {μ : Measure S} [NormedAddCommG
 
 namespace MeasureTheory.MemLp
 
-/-- **Infinite atoms carry no `Lᵖ` functions for finite `p`.** A function in `Lᵖ`, `0 < p < ∞`,
+/-- **Infinite atoms carry no `Lᵖ` functions for finite `p`.** A function in `Lᵖ`, `p < ∞`,
 vanishes almost everywhere on an atom of infinite measure. -/
 theorem ae_eq_zero_restrict_of_measure_eq_top_of_isAtom {f : S → X} (hf : MemLp f p μ)
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) {A : Set S} (hAinf : μ A = ∞) (hAatom : μ.IsAtom A) :
+    (hp : p ≠ ∞) {A : Set S} (hAinf : μ A = ∞) (hAatom : μ.IsAtom A) :
     f =ᵐ[μ.restrict A] 0 :=
-  hf.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hp0 hp
+  hf.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hp
     hAatom.measurableSet.nullMeasurableSet fun _ htA _ ↦
       (hAatom.measure_eq_zero_or_eq htA).imp_right (·.trans hAinf)
 
@@ -159,12 +159,11 @@ private theorem setIntegral_atomDensity (hp : p ≠ ∞) (hA : ∀ i, μ.IsAtom 
       Φ (((Lp.memLp f).indicator (hA i).measurableSet.nullMeasurableSet).toLp
         ((A i).indicator f)) := by
   by_cases hi : μ (A i) = ∞
-  · have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-    have h0 : ((Lp.memLp f).indicator (hA i).measurableSet.nullMeasurableSet).toLp
+  · have h0 : ((Lp.memLp f).indicator (hA i).measurableSet.nullMeasurableSet).toLp
         ((A i).indicator f) = 0 :=
       Lp.eq_zero_iff_ae_eq_zero.2 <| (MemLp.coeFn_toLp _).trans <|
         indicator_ae_eq_zero_of_restrict_ae_eq_zero (hA i).measurableSet <|
-          (Lp.memLp f).ae_eq_zero_restrict_of_measure_eq_top_of_isAtom hp0 hp hi (hA i)
+          (Lp.memLp f).ae_eq_zero_restrict_of_measure_eq_top_of_isAtom hp hi (hA i)
     simp [h0, atomDensity, hi]
   · rw [Φ.apply_toLp_indicator_eq_setIntegral_of_atom (Lp.memLp f) hi (hA i)]
     simp [atomDensity, hi]

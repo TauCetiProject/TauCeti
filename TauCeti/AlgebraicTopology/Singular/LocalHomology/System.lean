@@ -944,7 +944,7 @@ theorem eq_localHomologyTransport (k : ℕ)
       Patch.exists_domain_mem_nhds
       fun P ↦ CategoryTheory.Functor.hext (fun _ ↦ rfl) fun a b g ↦ heq_of_eq ?_
     induction g using Path.Homotopic.Quotient.ind with | mk γ =>
-    -- The image of `γ` in `M` is `γ.map continuous_subtype_val`, a path in the domain of `P`.
+    -- The image of `γ` in `M` is `γ.map continuous_subtypeVal`, a path in the domain of `P`.
     exact (hpatch P (γ.map continuous_subtypeVal) fun s ↦ (γ s).property).trans
       (P.localHomologyTransport_mk R (γ.map continuous_subtypeVal) (fun s ↦ (γ s).property) k).symm
   exact eq_of_heq (Functor.hcongr_hom hG f)

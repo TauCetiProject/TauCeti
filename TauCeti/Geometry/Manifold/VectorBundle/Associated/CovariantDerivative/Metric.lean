@@ -115,8 +115,8 @@ theorem mvfderiv_bilinMap_eq {β : F →L[ℝ] F →L[ℝ] W}
   set e := trivializationAt F (AssociatedBundle G P F) x
   set u : B → F := fun y ↦ (e ⟨y, σ y⟩).2
   set w : B → F := fun y ↦ (e ⟨y, τ y⟩).2
-  have hu : MDifferentiableAt IB 𝓘(ℝ, F) u x := (mdifferentiableAt_section _ σ).mp hσ
-  have hw : MDifferentiableAt IB 𝓘(ℝ, F) w x := (mdifferentiableAt_section _ τ).mp hτ
+  have hu : MDifferentiableAt IB 𝓘(ℝ, F) u x := (mdifferentiableAt_section_iff _ σ).mp hσ
+  have hw : MDifferentiableAt IB 𝓘(ℝ, F) w x := (mdifferentiableAt_section_iff _ τ).mp hτ
   have hσu : ∀ᶠ y in 𝓝 x, σ y = mk G (s₀ y) (u y) := by
     filter_upwards [hnhds] with y hy using (mk_symm_one_trivializationAt_snd hy (σ y)).symm
   have hτw : ∀ᶠ y in 𝓝 x, τ y = mk G (s₀ y) (w y) := by

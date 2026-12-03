@@ -19,7 +19,7 @@ Mathlib provides `MeasureTheory.MemLp.toLp_zero`, `MeasureTheory.MemLp.toLp_add`
 `MeasureTheory.memLp_finsetSum'`. This file records the companion identities identifying the `Lp`
 class of a finite sum of `Lᵖ` functions with the sum of their `Lp` classes, for any `MemLp`
 witness on the sum, and registers `Unique (Lp E p (0 : Measure α))` on the zero measure. More
-generally, for `0 < p < ∞`, `Lp E p μ` is zero exactly when `E` is zero or every measurable set of
+generally, for `p < ∞`, `Lp E p μ` is zero exactly when `E` is zero or every measurable set of
 finite measure is null; the nontriviality criterion adapts Mathlib's
 `MeasureTheory.nontrivial_Lp_real_of_nontrivial_Lp`.
 
@@ -67,9 +67,9 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
 * `LinearIsometry.toContinuousLinearMap_compLpₗᵢ`: postcomposition of `Lp` classes by a
   semilinear isometry (`LinearIsometry.compLpₗᵢ`) underlies `ContinuousLinearMap.compLpL`.
 * `MeasureTheory.Lp.instUniqueZero`: `Unique (Lp E p (0 : Measure α))`.
-* `TauCeti.nontrivial_Lp_iff`, `TauCeti.subsingleton_Lp_iff`: for `0 < p < ∞`, `Lp E p μ` is
+* `TauCeti.nontrivial_Lp_iff`, `TauCeti.subsingleton_Lp_iff`: for `p < ∞`, `Lp E p μ` is
   nonzero exactly when `E` is nonzero and some measurable set has finite positive measure.
-* `MeasureTheory.MemLp.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`: for `0 < p < ∞`,
+* `MeasureTheory.MemLp.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`: for `p < ∞`,
   an `Lᵖ` function vanishes almost everywhere on a set whose measurable subsets all have measure
   `0` or `∞`.
 * `MeasureTheory.Lp.ofRealLI`, `MeasureTheory.Lp.reCLM`, `MeasureTheory.Lp.imCLM`: scalar inclusion
@@ -336,9 +336,9 @@ open MeasureTheory
 
 variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
 
-/-- For `0 < p < ∞`, the Bochner space `Lᵖ(μ; E)` is nonzero exactly when `E` is nonzero and some
+/-- For `p < ∞`, the Bochner space `Lᵖ(μ; E)` is nonzero exactly when `E` is nonzero and some
 measurable set has finite positive measure. -/
-theorem nontrivial_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+theorem nontrivial_Lp_iff (hp : p ≠ ∞) :
     Nontrivial (Lp E p μ) ↔ Nontrivial E ∧ ∃ s, MeasurableSet s ∧ μ s ≠ 0 ∧ μ s ≠ ∞ := by
   constructor
   · intro h
@@ -356,12 +356,12 @@ theorem nontrivial_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
     refine ⟨indicatorConstLp p hs hμs c, indicatorConstLp p .empty (by simp) c, ?_⟩
     rwa [Ne, indicatorConstLp_inj hs hμs .empty (by simp) hc, ae_eq_empty]
 
-/-- For `0 < p < ∞`, the Bochner space `Lᵖ(μ; E)` is zero exactly when `E` is zero or every
+/-- For `p < ∞`, the Bochner space `Lᵖ(μ; E)` is zero exactly when `E` is zero or every
 measurable set of finite measure is null. -/
-theorem subsingleton_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+theorem subsingleton_Lp_iff (hp : p ≠ ∞) :
     Subsingleton (Lp E p μ) ↔
       Subsingleton E ∨ ∀ s, MeasurableSet s → μ s ≠ ∞ → μ s = 0 := by
-  rw [← not_nontrivial_iff_subsingleton, nontrivial_Lp_iff hp0 hp]
+  rw [← not_nontrivial_iff_subsingleton, nontrivial_Lp_iff hp]
   push Not
   rw [imp_iff_not_or, not_nontrivial_iff_subsingleton]
   exact or_congr_right (forall₂_congr fun _ _ ↦ not_imp_comm)
@@ -373,10 +373,10 @@ namespace MeasureTheory.MemLp
 variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
 
 /-- **Purely infinite sets carry no `Lᵖ` functions for finite `p`.** A function in `Lᵖ`,
-`0 < p < ∞`, vanishes almost everywhere on a null-measurable set `s` whose measurable subsets all
+`p < ∞`, vanishes almost everywhere on a null-measurable set `s` whose measurable subsets all
 have measure `0` or `∞`. -/
 theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top {f : α → E} (hf : MemLp f p μ)
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) {s : Set α} (hs : NullMeasurableSet s μ)
+    (hp : p ≠ ∞) {s : Set α} (hs : NullMeasurableSet s μ)
     (h : ∀ t ⊆ s, MeasurableSet t → μ t = 0 ∨ μ t = ∞) : f =ᵐ[μ.restrict s] 0 := by
   -- A nonzero `Lᵖ` function on `s` sees a measurable set of finite positive measure in `s`.
   by_contra hne

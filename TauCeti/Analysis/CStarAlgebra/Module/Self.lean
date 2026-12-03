@@ -73,6 +73,7 @@ lemma inner_mulOpposite (x y : A) : inner Aᵐᵒᵖ x y = op (star x * y) := (r
 @[simp]
 lemma unop_inner_mulOpposite (x y : A) : unop (inner Aᵐᵒᵖ x y) = star x * y := (rfl)
 
+open scoped WithCStarModule in
 /-- The right self-module of `A` is the left self-module of `Aᵐᵒᵖ` (Mathlib's
 `CStarModule Aᵐᵒᵖ Aᵐᵒᵖ`, with inner product `⟪u, v⟫ = v * star u`) transported along
 `MulOpposite.op`. -/

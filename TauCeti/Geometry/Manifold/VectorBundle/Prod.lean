@@ -175,8 +175,8 @@ theorem Bundle.mdifferentiableWithinAt_totalSpace_prod_iff
         (fun y ↦ (⟨(f y).proj, (f y).snd.1⟩ : TotalSpace F₁ E₁)) s x ∧
       MDifferentiableWithinAt J (I.prod 𝓘(𝕜, F₂))
         (fun y ↦ (⟨(f y).proj, (f y).snd.2⟩ : TotalSpace F₂ E₂)) s x := by
-  rw [mdifferentiableWithinAt_totalSpace, mdifferentiableWithinAt_totalSpace,
-    mdifferentiableWithinAt_totalSpace]
+  rw [mdifferentiableWithinAt_totalSpace_iff, mdifferentiableWithinAt_totalSpace_iff,
+    mdifferentiableWithinAt_totalSpace_iff]
   simp only [FiberBundle.prod_trivializationAt', mdifferentiableWithinAt_prod_module_iff]
   constructor
   · rintro ⟨hb, h₁, h₂⟩

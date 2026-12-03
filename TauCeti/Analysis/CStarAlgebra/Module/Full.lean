@@ -136,9 +136,9 @@ theorem coe_span_range_inner :
   ext z
   exact TwoSidedIdeal.mem_span_iff_mem_addSubgroup_closure_absorbing
     (s := Set.range fun p : E × E => inner A p.1 p.2)
-    (fun a _ ⟨⟨x, y⟩, hy⟩ => hy ▸ ⟨(x, a • y), inner_smul_right⟩)
+    (fun a _ ⟨⟨x, y⟩, hy⟩ => hy ▸ ⟨(x, a • y), CStarModule.inner_smul_right⟩)
     (fun _ a ⟨⟨x, y⟩, hy⟩ => hy ▸
-      ⟨(star a • x, y), by dsimp only; rw [inner_smul_left, star_star]⟩)
+      ⟨(star a • x, y), by dsimp only; rw [CStarModule.inner_smul_left, star_star]⟩)
 
 theorem mul_mem_innerSubmodule_left (a : A) {b : A} (hb : b ∈ innerSubmodule A E) :
     a * b ∈ innerSubmodule A E := by
@@ -564,7 +564,8 @@ private theorem mul_mem_innerIdeal_idealSubmodule {J : TwoSidedIdeal A} [IsClose
     have hEq : b * inner A x y * c =
         inner A (⟨star c • x, smul_mem_idealSubmodule (J.star_mem_of_isClosed hc) x⟩ :
           idealSubmodule J E) ⟨b • y, smul_mem_idealSubmodule hb y⟩ := by
-      rw [coe_inner_idealSubmodule, inner_smul_right, inner_smul_left, star_star, mul_assoc]
+      rw [coe_inner_idealSubmodule, CStarModule.inner_smul_right, CStarModule.inner_smul_left,
+          star_star, mul_assoc]
     exact hEq ▸ inner_mem_innerIdeal _ _
   exact closure_minimal hle hM (mem_innerIdeal_iff.mp ha)
 

@@ -448,7 +448,7 @@ private theorem contMDiffOn_apply_deriv_difference [IsManifold IP 1 P]
   have hid := koszulBilinear_sub_two_mul_apply_eq_derivBilinearTensor (hcov t).torsion
     (g.variation_apply_comm _ _)
     (fun _ _ hV hW ↦ by
-      simpa [mdifferentiableAt_section] using
+      simpa [mdifferentiableAt_section_iff] using
         ((hh y).mdifferentiableAt (by simp)).clm_bundle_apply₂ hV hW)
     (hd hY) (hd hX) (hd hZ)
   have h₂ := g.two_mul_apply_deriv_difference_eq_derivBilinearTensor hc hcov y (X y) (Y y) (Z y)
