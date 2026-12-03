@@ -93,6 +93,7 @@ theorem lt_stoppedValue_ruinTime (h : ruinTime Y u ω ≠ ⊤) :
     ∑ i ∈ Finset.range n, Y i ω) h
 
 /-- Negative initial capital gives ruin immediately. -/
+@[simp]
 theorem ruinTime_of_neg (Y : ℕ → Ω → ℝ) {u : ℝ} (hu : u < 0) :
     ruinTime Y u = fun _ ↦ 0 := by
   ext ω
