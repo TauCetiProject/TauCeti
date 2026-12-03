@@ -41,6 +41,27 @@ variable {D : Type u₁} [Category.{v₁} D] [Preadditive D]
   {C : Type u₂} [Category.{v₂} C] [Preadditive C]
   {E : Type u₃} [Category.{v₃} E] [Preadditive E]
 
+/-- The right slices `M(d, -)` of a `(D, C)`-bimodule `M`, as a functor in the left
+variable `d`, obtained by currying the underlying two-variable functor. -/
+-- Expose the construction so the component formulas have the original source and target.
+@[expose]
+def rightSlices (M : Bimod.{w} D C) : Dᵒᵖ ⥤ ModCat.{w} Cᵒᵖ :=
+  ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).obj M).obj
+
+/-- The value of the right slices functor at `d` is the right slice of `M` at `d`. -/
+@[simp]
+theorem rightSlices_obj (M : Bimod.{w} D C) (d : Dᵒᵖ) :
+    (rightSlices M).obj d = M.sliceRight d.unop := (rfl)
+
+/-- A morphism of `D` acts on the right slices through the first variable of `M`. -/
+@[simp]
+theorem rightSlices_map_hom_app (M : Bimod.{w} D C) {d d' : Dᵒᵖ} (f : d ⟶ d') (c : Cᵒᵖᵒᵖ) :
+    ((rightSlices M).map f).hom.app c = M.obj.map (LinearTensor.tmul f.unop (𝟙 c.unop)).op :=
+  (rfl)
+
+instance (M : Bimod.{w} D C) : (rightSlices M).Additive :=
+  inferInstanceAs ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).obj M).obj.Additive
+
 /-- The left slices `N(-, e)` of a `(C, E)`-bimodule `N`, as a functor in the right
 variable `e`, obtained by flipping the underlying two-variable functor. -/
 -- Expose the construction so the component formulas have the original source and target.
@@ -60,6 +81,12 @@ theorem leftSlices_map_hom_app (N : Bimod.{w} C E) {e e' : Eᵒᵖᵒᵖ} (g : e
     ((leftSlices N).map g).hom.app c = N.obj.map (LinearTensor.tmul (𝟙 c.unop) g.unop).op :=
   (rfl)
 
+/-- At `c`, a morphism of `E` acts on the left slices as on the right slice of `N` at `c`. -/
+theorem leftSlices_map_hom_app_eq_sliceRight_obj_map (N : Bimod.{w} C E) {e e' : Eᵒᵖᵒᵖ}
+    (g : e ⟶ e') (c : Cᵒᵖ) :
+    ((leftSlices N).map g).hom.app c = (N.sliceRight c.unop).obj.map g :=
+  (rfl)
+
 instance (N : Bimod.{w} C E) : (leftSlices N).Additive where
   map_add {_ _ f g} := by
     apply ObjectProperty.hom_ext
@@ -76,10 +103,9 @@ over its left category. -/
 -- Expose the construction so that each value is the coend tensor of a right slice.
 @[expose]
 def tensorLeft (M : Bimod.{w} D C) : ModCat.{w} C ⥤ ModCat.{w} D :=
-  let slices := ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).obj M).obj
-  ObjectProperty.lift _ (ModCat.tensor.flip ⋙ (whiskeringLeft _ _ _).obj slices)
+  ObjectProperty.lift _ (ModCat.tensor.flip ⋙ (whiskeringLeft _ _ _).obj (rightSlices M))
     (fun F ↦ (additiveFunctor_iff _).2
-      (inferInstanceAs (slices ⋙ ModCat.tensor.flip.obj F).Additive))
+      (inferInstanceAs (rightSlices M ⋙ ModCat.tensor.flip.obj F).Additive))
 
 @[simp]
 theorem tensorLeft_obj_obj_obj (M : Bimod.{w} D C) (F : ModCat.{w} C) (d : Dᵒᵖ) :
@@ -90,7 +116,7 @@ theorem tensorLeft_obj_obj_map (M : Bimod.{w} D C) (F : ModCat.{w} C) {d d' : D�
     (f : d ⟶ d') :
     ((tensorLeft M).obj F).obj.map f =
       eqToHom (tensorLeft_obj_obj_obj M F d) ≫
-        (ModCat.tensor.map (((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).obj M).obj.map f)).app F ≫
+        (ModCat.tensor.map ((rightSlices M).map f)).app F ≫
         eqToHom (tensorLeft_obj_obj_obj M F d').symm :=
   (rfl)
 
@@ -108,8 +134,7 @@ theorem tensorLeft_obj_obj_map_tmul (M : Bimod.{w} D C) (F : ModCat.{w} C) {d d'
     (f : d ⟶ d') (c : C) (m : M.eval d.unop c) (y : F.obj.obj (op c)) :
     ((tensorLeft M).obj F).obj.map f (ModCat.tmul (G := M.sliceRight d.unop) c m y) =
       ModCat.tmul (G := M.sliceRight d'.unop) c ((M.sliceLeft c).obj.map f m) y :=
-  tensor_map_app_tmul (((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).obj M).obj.map f) F c
-    (G := M.sliceRight d.unop) m y
+  tensor_map_app_tmul ((rightSlices M).map f) F c (G := M.sliceRight d.unop) m y
 
 /-- A morphism of left `C`-modules acts on the second factor of a pure tensor. -/
 -- Not a simp lemma: the simp lemma `tensorLeft_map_hom_app` already unfolds the left-hand side.
@@ -202,11 +227,10 @@ private def tensorLeftSlicesFunctor : Bimod.{w} C E ⥤ ModCat.{w} Cᵒᵖ ⥤ M
 private def curriedTensor :
     Bimod.{w} D C ⥤ Bimod.{w} C E ⥤ (Dᵒᵖ ⥤+ ModCat.{w} Eᵒᵖ) where
   obj M :=
-    let slices := ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).obj M).obj
     ObjectProperty.lift _
-      (tensorLeftSlicesFunctor ⋙ (whiskeringLeft _ _ _).obj slices)
+      (tensorLeftSlicesFunctor ⋙ (whiskeringLeft _ _ _).obj (rightSlices M))
       (fun N ↦ (additiveFunctor_iff _).2
-        (inferInstanceAs (slices ⋙ tensorLeftSlices N).Additive))
+        (inferInstanceAs (rightSlices M ⋙ tensorLeftSlices N).Additive))
   map {M M'} m :=
     { app N := ObjectProperty.homMk (whiskerRight
         ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).map m).hom (tensorLeftSlices N))
@@ -418,8 +442,8 @@ private theorem tensor_obj_obj_map_tmul_eq (M : Bimod.{w} D C) (N : Bimod.{w} C 
     ((tensor.obj M).obj N).obj.map (LinearTensor.tmul f g.op).op =
       eqToHom (tensor_eval M N d' e) ≫
         (ModCat.tensor.obj (M.sliceRight d')).map ((leftSlices N).map g.op.op) ≫
-        (ModCat.tensor.map (((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).obj M).obj.map f.op)).app
-          (N.sliceLeft e') ≫ eqToHom (tensor_eval M N d e').symm := by
+        (ModCat.tensor.map ((rightSlices M).map f.op)).app (N.sliceLeft e') ≫
+          eqToHom (tensor_eval M N d e').symm := by
   -- Uncurrying computes the action of an elementary tensor in the outer category.
   change ((LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat).obj
     ((curriedTensor.obj M).obj N)).obj.map (LinearTensor.tmul f g.op).op = _
@@ -438,7 +462,7 @@ theorem tensor_obj_obj_map_tmul (M : Bimod.{w} D C) (N : Bimod.{w} C E)
         (N.obj.map (LinearTensor.tmul (𝟙 c) g.op).op y) := by
   rw [tensor_obj_obj_map_tmul_eq]
   simp only [ConcreteCategory.comp_apply, tensor_eval_tmul]
-  let α := ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).obj M).obj.map f.op
+  let α := (rightSlices M).map f.op
   let β := (leftSlices N).map g.op.op
   have h₁ := ModCat.tensor_obj_map_tmul (M.sliceRight d') β c x y
   have h₂ := ModCat.tensor_map_app_tmul α (N.sliceLeft e') c x (β.hom.app (op c) y)
@@ -560,8 +584,7 @@ end Tensor
 def tensorLeftYonedaIso [EssentiallySmall.{v₂} C] (M : Bimod.{v₂} D C) (c : C) :
     (tensorLeft M).obj ((yoneda C).obj c) ≅ M.sliceLeft c :=
   ObjectProperty.isoMk _
-    (isoWhiskerLeft (((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).obj M).obj)
-      (tensorYonedaIso c))
+    (isoWhiskerLeft (rightSlices M) (tensorYonedaIso c))
 
 @[simp]
 theorem tensorLeftYonedaIso_hom_hom_app [EssentiallySmall.{v₂} C] (M : Bimod.{v₂} D C)

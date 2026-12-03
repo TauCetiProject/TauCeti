@@ -94,10 +94,9 @@ variable [EssentiallySmall.{w} C]
 /-- Maps from a right `C`-module `G` into the right slices of a `(D, C)`-bimodule `M` form the
 left `D`-module `d ↦ Hom(G, M(d, -))`, contravariant in `G`. -/
 def homRight (M : Bimod.{w} D C) : (ModCat.{w} Cᵒᵖ)ᵒᵖ ⥤ ModCat.{w} D :=
-  let slices := ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).obj M).obj
-  ObjectProperty.lift _ (shrinkPreadditiveCoyoneda.{w} ⋙ (whiskeringLeft _ _ _).obj slices)
+  ObjectProperty.lift _ (shrinkPreadditiveCoyoneda.{w} ⋙ (whiskeringLeft _ _ _).obj (rightSlices M))
     (fun G ↦ (additiveFunctor_iff _).2
-      (inferInstanceAs (slices ⋙ shrinkPreadditiveCoyoneda.{w}.obj G).Additive))
+      (inferInstanceAs (rightSlices M ⋙ shrinkPreadditiveCoyoneda.{w}.obj G).Additive))
 
 /-- The value of `homRight M` at `G` and `d` is the group of maps from `G` to the right slice of
 `M` at `d`. -/
@@ -110,8 +109,7 @@ def homRightObjObjEquiv (M : Bimod.{w} D C) (G : (ModCat.{w} Cᵒᵖ)ᵒᵖ) (d 
 theorem homRightObjObjEquiv_obj_map (M : Bimod.{w} D C) (G : (ModCat.{w} Cᵒᵖ)ᵒᵖ) {d d' : Dᵒᵖ}
     (f : d ⟶ d') (x : ((homRight M).obj G).obj.obj d) :
     homRightObjObjEquiv M G d' (((homRight M).obj G).obj.map f x) =
-      homRightObjObjEquiv M G d x ≫
-        ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).obj M).obj.map f :=
+      homRightObjObjEquiv M G d x ≫ (rightSlices M).map f :=
   shrinkPreadditiveCoyonedaObjObjEquiv_obj_map _ _ _
 
 /-- A morphism of right `C`-modules acts on `homRight M` by precomposition. -/
@@ -184,6 +182,17 @@ private def curryHom (ψ : (tensorLeft M).obj F ⟶ Q) (c : C) (y : F.obj.obj (o
         exact (congrArg (ψ.hom.app d') (tensorLeft_obj_obj_map_tmul M F f c m y)).symm.trans
           (ConcreteCategory.congr_hom (ψ.hom.naturality f) _) }
 
+private theorem curryHom_hom_app_apply (ψ : (tensorLeft M).obj F ⟶ Q) (c : C)
+    (y : F.obj.obj (op c)) (d : Dᵒᵖ) (m : M.eval d.unop c) :
+    (curryHom ψ c y).hom.app d m = ψ.hom.app d (ModCat.tmul (G := M.sliceRight d.unop) c m y) :=
+  rfl
+
+private theorem curryHom_comp (ψ : (tensorLeft M).obj F ⟶ Q) {Q' : ModCat.{w} D} (g : Q ⟶ Q')
+    (c : C) (y : F.obj.obj (op c)) :
+    curryHom (ψ ≫ g) c y = curryHom ψ c y ≫ g := by
+  ext d m
+  exact curryHom_hom_app_apply (ψ ≫ g) c y d m
+
 /-- `curryHom` as an additive map in the element of `F`. -/
 private def curryAddHom (ψ : (tensorLeft M).obj F ⟶ Q) (c : C) :
     F.obj.obj (op c) →+ (M.sliceLeft c ⟶ Q) :=
@@ -218,11 +227,10 @@ private def curry (ψ : (tensorLeft M).obj F ⟶ Q) : F ⟶ (homCovLeft M).obj Q
         rw [homCovLeftObjObjEquiv_obj_map, AddEquiv.apply_symm_apply,
           AddEquiv.apply_symm_apply]
         ext d m
-        -- Both sides evaluate `ψ` on pure tensors; the left slice map is the right slice map.
-        change ψ.hom.app d (ModCat.tmul (G := M.sliceRight d.unop) c'.unop m (F.obj.map g y)) =
-          ψ.hom.app d (ModCat.tmul c.unop ((M.sliceRight d.unop).obj.map g.unop.op.op m) y)
-        exact congrArg (ψ.hom.app d)
-          (ModCat.tmul_balance (G := M.sliceRight d.unop) g.unop m y).symm }
+        refine (curryHom_hom_app_apply ψ _ _ d m).trans ((congrArg (ψ.hom.app d) ?_).trans
+          (curryHom_hom_app_apply ψ c.unop y d (((leftSlices M).map g.op).hom.app d m)).symm)
+        rw [leftSlices_map_hom_app_eq_sliceRight_obj_map]
+        exact (ModCat.tmul_balance (G := M.sliceRight d.unop) g.unop m y).symm }
 
 private theorem homCovLeftObjObjEquiv_curry_app (ψ : (tensorLeft M).obj F ⟶ Q) (c : Cᵒᵖ)
     (y : F.obj.obj c) :
@@ -241,19 +249,24 @@ private def uncurryLinear (φ : F ⟶ (homCovLeft M).obj Q) (d : Dᵒᵖ) (c : C
     (fun m y y' ↦ map_add ((evalAddHom d m).comp e) y y')
     (fun z m y ↦ map_zsmul ((evalAddHom d m).comp e) z y)
 
+omit [EssentiallySmall.{w} C] in
+private theorem uncurryLinear_apply_apply (φ : F ⟶ (homCovLeft M).obj Q) (d : Dᵒᵖ) (c : C)
+    (m : M.eval d.unop c) (y : F.obj.obj (op c)) :
+    uncurryLinear φ d c m y = (homCovLeftObjObjEquiv M Q (op c) (φ.hom.app (op c) y)).hom.app d m :=
+  rfl
+
 /-- The component at `d` of the map `M ⊗_C F ⟶ Q` corresponding to `φ : F ⟶ Hom(M, Q)`. -/
 private def uncurryApp (φ : F ⟶ (homCovLeft M).obj Q) (d : Dᵒᵖ) :
     tensorObj (M.sliceRight d.unop) F ⟶ Q.obj.obj d :=
   ModCat.tensorDesc (G := M.sliceRight d.unop) (F := F) (uncurryLinear φ d)
     (fun c c' f m y ↦ by
-      -- Unfold the bilinear maps; the left slice map is the right slice map at `d`.
-      change (homCovLeftObjObjEquiv M Q (op c') (φ.hom.app (op c') y)).hom.app d
-          ((M.sliceRight d.unop).obj.map f.op.op m) =
-        (homCovLeftObjObjEquiv M Q (op c) (φ.hom.app (op c) (F.obj.map f.op y))).hom.app d m
-      rw [show φ.hom.app (op c) (F.obj.map f.op y) =
+      refine (uncurryLinear_apply_apply φ d c' _ y).trans
+        (Eq.trans ?_ (uncurryLinear_apply_apply φ d c m _).symm)
+      rw [← leftSlices_map_hom_app_eq_sliceRight_obj_map M f.op.op d,
+        show φ.hom.app (op c) (F.obj.map f.op y) =
           ((homCovLeft M).obj Q).obj.map f.op (φ.hom.app (op c') y) from
-        ConcreteCategory.congr_hom (φ.hom.naturality f.op) y, homCovLeftObjObjEquiv_obj_map]
-      rfl)
+        ConcreteCategory.congr_hom (φ.hom.naturality f.op) y]
+      exact (congrArg (fun α ↦ α.hom.app d m) (homCovLeftObjObjEquiv_obj_map M Q f.op _)).symm)
 
 private theorem uncurryApp_tmul (φ : F ⟶ (homCovLeft M).obj Q) (d : Dᵒᵖ) (c : C)
     (m : M.eval d.unop c) (y : F.obj.obj (op c)) :
@@ -322,8 +335,7 @@ def tensorLeftHomAdjunction (M : Bimod.{w} D C) : tensorLeft M ⊣ homCovLeft M 
           homCovLeftObjObjEquiv M Q' c
             (((homCovLeft M).map g).hom.app c ((curry ψ).hom.app c y))
         rw [homCovLeftObjObjEquiv_map_app, homCovLeftObjObjEquiv_curry_app,
-          homCovLeftObjObjEquiv_curry_app]
-        rfl }
+          homCovLeftObjObjEquiv_curry_app, curryHom_comp] }
 
 /-- The map `F ⟶ Hom(M, Q)` corresponding to `ψ : M ⊗_C F ⟶ Q` sends `y` to `m ↦ ψ (m ⊗ y)`. -/
 @[simp]
@@ -344,6 +356,31 @@ theorem tensorLeftHomAdjunction_homEquiv_symm_apply_tmul (φ : F ⟶ (homCovLeft
       (homCovLeftObjObjEquiv M Q (op c) (φ.hom.app (op c) y)).hom.app d m := by
   simp only [tensorLeftHomAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
   exact uncurry_app_tmul φ d c m y
+
+/-- The unit of `tensorLeft M ⊣ homCovLeft M` sends `y ∈ F(c)` to the map `m ↦ m ⊗ y`. -/
+-- Reduce the composite and identity functors in the implicit types so the simp rule applies.
+@[simp]
+theorem tensorLeftHomAdjunction_unit_app_apply (F : ModCat.{w} C) (c : Cᵒᵖ) (y : F.obj.obj c)
+    (d : Dᵒᵖ) (m : M.eval d.unop c.unop) :
+    dsimp% only [Functor.comp_obj, Functor.id_obj]
+      ((homCovLeftObjObjEquiv M ((tensorLeft M).obj F) c
+        (((tensorLeftHomAdjunction M).unit.app F).hom.app c y)).hom.app d m =
+      ModCat.tmul (G := M.sliceRight d.unop) c.unop m y) := by
+  rw [← Adjunction.homEquiv_id, tensorLeftHomAdjunction_homEquiv_apply,
+    ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app]
+  exact AddCommGrpCat.id_apply _ _
+
+/-- The counit of `tensorLeft M ⊣ homCovLeft M` sends `m ⊗ α` to `α(m)`. -/
+-- Reduce the composite and identity functors in the implicit types so the simp rule applies.
+@[simp]
+theorem tensorLeftHomAdjunction_counit_app_tmul (Q : ModCat.{w} D) (d : Dᵒᵖ) (c : C)
+    (m : M.eval d.unop c) (α : ((homCovLeft M).obj Q).obj.obj (op c)) :
+    dsimp% only [Functor.comp_obj, Functor.id_obj]
+      (((tensorLeftHomAdjunction M).counit.app Q).hom.app d
+        (ModCat.tmul (G := M.sliceRight d.unop) c m α) =
+      (homCovLeftObjObjEquiv M Q (op c) α).hom.app d m) := by
+  rw [← Adjunction.homEquiv_symm_id, tensorLeftHomAdjunction_homEquiv_symm_apply_tmul,
+    ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, AddCommGrpCat.id_apply]
 
 instance (M : Bimod.{w} D C) : (tensorLeft M).IsLeftAdjoint :=
   (tensorLeftHomAdjunction M).isLeftAdjoint
