@@ -92,18 +92,25 @@ theorem ValuationSubring.IsCenteredAt.valuation_algebraMap_lt_of_mem_pow_of_notM
   have hb0 : b ≠ 0 := fun h ↦ hb (h ▸ Ideal.zero_mem _)
   have hbK : algebraMap R K b ≠ 0 :=
     (map_ne_zero_iff (algebraMap R K) (IsFractionRing.injective R K)).mpr hb0
-  have hdiv_lt : v.valuation K (algebraMap R K a / algebraMap R K b) < 1 := by
-    rw [map_div₀, div_lt_one₀ (pos_iff_ne_zero.mpr ((v.valuation K).ne_zero_iff.mpr hbK)),
-      v.valuation_of_algebraMap, v.valuation_of_algebraMap]
-    exact lt_of_le_of_lt ((v.intValuation_le_pow_iff_mem a k).mpr ha)
+  have hv_lt : v.intValuation a < v.intValuation b :=
+    lt_of_le_of_lt ((v.intValuation_le_pow_iff_mem a k).mpr ha)
       (lt_of_not_ge fun h ↦ hb ((v.intValuation_le_pow_iff_mem b k).mp h))
-  have hmem : algebraMap R K a / algebraMap R K b ∈ (v.valuation K).valuationSubring.nonunits :=
-    (ValuationSubring.coe_mem_nonunits_iff
-      (a := ⟨_, hdiv_lt.le⟩)).mpr ((Valuation.mem_maximalIdeal_iff _ _).mpr hdiv_lt)
-  rw [← hcomap_eq, ValuationSubring.mem_nonunits_comap, ValuationSubring.mem_nonunits_iff] at hmem
+  have hdiv_lt : v.valuation K (algebraMap R K a / algebraMap R K b) < 1 := by
+    have hpos : 0 < v.intValuation b := by
+      simpa [v.valuation_of_algebraMap] using
+        pos_iff_ne_zero.mpr ((v.valuation K).ne_zero_iff.mpr hbK)
+    simpa [div_lt_one₀ hpos, v.valuation_of_algebraMap] using hv_lt
+  have hmem : algebraMap R K a / algebraMap R K b ∈ (A.comap (algebraMap K L)).nonunits := by
+    rw [hcomap_eq, ValuationSubring.mem_nonunits_iff]
+    exact (Valuation.isEquiv_valuation_valuationSubring (v.valuation K)).lt_one_iff_lt_one.mp
+      hdiv_lt
+  have hAdiv : A.valuation (algebraMap R L a / algebraMap R L b) < 1 := by
+    rw [ValuationSubring.mem_nonunits_comap, ValuationSubring.mem_nonunits_iff] at hmem
+    simpa [← IsScalarTower.algebraMap_apply R K L] using hmem
   have hbL : algebraMap R L b ≠ 0 := (map_ne_zero_iff (algebraMap R L) hinj).mpr hb0
-  rwa [map_div₀, ← IsScalarTower.algebraMap_apply R K L, ← IsScalarTower.algebraMap_apply R K L,
-    map_div₀, div_lt_one₀ (pos_iff_ne_zero.mpr (A.valuation.ne_zero_iff.mpr hbL))] at hmem
+  have hposL : 0 < A.valuation (algebraMap R L b) :=
+    pos_iff_ne_zero.mpr (A.valuation.ne_zero_iff.mpr hbL)
+  simpa [div_lt_one₀ hposL] using hAdiv
 
 namespace IsIntegralClosure
 

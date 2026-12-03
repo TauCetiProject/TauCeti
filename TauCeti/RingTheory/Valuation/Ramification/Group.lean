@@ -100,12 +100,12 @@ theorem mem_decompositionSubgroup_iff (A : ValuationSubring L) (σ : L ≃ₐ[K]
 /-- An element of the decomposition group of `A` preserves the valuation preorder of `A`. -/
 theorem valuation_apply_le_apply_iff_of_mem_decompositionSubgroup (A : ValuationSubring L)
     {g : L ≃ₐ[K] L} (hg : g ∈ A.decompositionSubgroup K) (x y : L) :
-    A.valuation (g x) ≤ A.valuation (g y) ↔ A.valuation x ≤ A.valuation y :=
+    A.valuation (g x) ≤ A.valuation (g y) ↔ A.valuation x ≤ A.valuation y := by
   have hequiv : (A.valuation.comap g.toRingHom).IsEquiv A.valuation :=
     Valuation.isEquiv_iff_val_le_one.mpr fun {z} ↦ by
       simp only [Valuation.comap_apply, valuation_le_one_iff]
       exact (mem_decompositionSubgroup_iff A g).mp hg z
-  hequiv x y
+  simpa [Valuation.comap_apply] using hequiv.le_iff_le (x := x) (y := y)
 
 /-- **Decomposition-group membership is unchanged by restricting scalars**: for a tower of fields
 `K ⊆ E ⊆ L`, an automorphism of `L` over `E` lies in the decomposition group of `A` over `E`

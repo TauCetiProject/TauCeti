@@ -31,7 +31,7 @@ If `g ∈ A.decompositionSubgroup K` and `A.valuation (1 - x * u ^ 2) < A.valuat
   `A.valuation (x - u ^ 2) < A.valuation (4 * u ^ 2)`.
 * `TauCeti.decompositionSubgroup_le_fixingSubgroup_adjoin_of_valuation_lt`: the decomposition
   subgroup fixes `K⟮c⟯`.
-* `TauCeti.character_eq_one_of_mem_decompositionSubgroup_of_valuation_lt`: the sign character of
+* `TauCeti.eq_one_of_apply_eq_zsmul_of_mem_decompositionSubgroup`: the sign character of
   `c` is trivial on `A.decompositionSubgroup K`.
 * `TauCeti.apply_eq_self_of_sub_mul_sq_mem_pow`: Dedekind domain ideal-power specialization.
 
@@ -82,9 +82,12 @@ theorem apply_eq_self_of_valuation_sub_sq_lt {g : L ≃ₐ[K] L}
   have hu0 : u ≠ 0 := by rintro rfl; simp at hu
   refine apply_eq_self_of_valuation_sub_mul_sq_lt hg hc (u := u⁻¹) ?_
   have h1 : (1 - x * u⁻¹ ^ 2 : K) * u ^ 2 = -(x - u ^ 2) := by field_simp; ring
-  have hpos : (0 : A.ValueGroup) < A.valuation (algebraMap K L (u ^ 2)) := by
-    rw [Valuation.pos_iff, map_ne_zero, pow_ne_zero_iff two_ne_zero]; exact hu0
-  rwa [← mul_lt_mul_iff_left₀ hpos, ← map_mul, ← map_mul, h1, map_neg, Valuation.map_neg, ← map_mul]
+  have hlhs : A.valuation (algebraMap K L (1 - x * u⁻¹ ^ 2)) *
+      A.valuation (algebraMap K L (u ^ 2)) = A.valuation (algebraMap K L (x - u ^ 2)) := by
+    rw [← map_mul, ← map_mul, h1, map_neg, Valuation.map_neg]
+  have hrhs : A.valuation (4 : L) * A.valuation (algebraMap K L (u ^ 2)) =
+      A.valuation (4 * algebraMap K L (u ^ 2)) := (map_mul _ _ _).symm
+  exact lt_of_mul_lt_mul_right' (hlhs.trans_lt (hu.trans_eq hrhs.symm))
 
 /-- `A.decompositionSubgroup K` fixes `K⟮c⟯` under the valuation criterion. -/
 theorem decompositionSubgroup_le_fixingSubgroup_adjoin_of_valuation_lt {c : L} {x u : K}
@@ -97,7 +100,7 @@ theorem decompositionSubgroup_le_fixingSubgroup_adjoin_of_valuation_lt {c : L} {
 
 /-- The sign character of `c` is trivial on `A.decompositionSubgroup K` under the valuation
 criterion. -/
-theorem character_eq_one_of_mem_decompositionSubgroup_of_valuation_lt {c : L} (hc0 : c ≠ 0)
+theorem eq_one_of_apply_eq_zsmul_of_mem_decompositionSubgroup {c : L} (hc0 : c ≠ 0)
     {x u : K} (hc : c ^ 2 = algebraMap K L x)
     (hu : A.valuation (algebraMap K L (1 - x * u ^ 2)) < A.valuation (4 : L))
     {η : (L ≃ₐ[K] L) → ℤˣ} (hη : ∀ g : L ≃ₐ[K] L, g c = (η g : ℤ) • c)
