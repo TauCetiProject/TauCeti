@@ -51,7 +51,7 @@ the original functional is required; the extension need not be unique. -/
 theorem mass_le_iff_exists_extension {𝓕 : Type*} [FunLike 𝓕 𝓓^{n}(Ω, F) ℝ]
     [LinearMapClass 𝓕 ℝ 𝓓^{n}(Ω, F) ℝ] (T : 𝓕) (C : ℝ≥0) :
     mass T ≤ C ↔ ∃ L : StrongDual ℝ (E →ᵇ F),
-      ‖L‖ ≤ C ∧ ∀ φ : 𝓓^{n}(Ω, F), L (φ : E →ᵇ F) = T φ := by
+      ‖L‖ ≤ C ∧ ∀ φ : 𝓓^{n}(Ω, F), L φ.toBoundedContinuousFunction = T φ := by
   constructor
   · intro hT
     let j : 𝓓^{n}(Ω, F) →ₗ[ℝ] (E →ᵇ F) :=
@@ -61,7 +61,7 @@ theorem mass_le_iff_exists_extension {𝓕 : Type*} [FunLike 𝓕 𝓓^{n}(Ω, F
     let f' := (LinearMap.ofClass T).compLeftInverse j
     obtain ⟨L, hL, hnorm⟩ := exists_extension_norm_eq (LinearMap.range j) f'
     refine ⟨L, hnorm.trans_le (LinearMap.opNorm_compLeftInverse_le C.property hbound), fun φ => ?_⟩
-    calc L (φ : E →ᵇ F) = L (j φ) :=
+    calc L φ.toBoundedContinuousFunction = L (j φ) :=
            congrArg L (TestFunction.toBoundedContinuousFunctionCLM_apply ℝ φ).symm
          _ = f' ⟨j φ, LinearMap.mem_range_self j φ⟩ :=
            hL ⟨j φ, LinearMap.mem_range_self j φ⟩
@@ -70,8 +70,9 @@ theorem mass_le_iff_exists_extension {𝓕 : Type*} [FunLike 𝓕 𝓓^{n}(Ω, F
   · rintro ⟨L, hL, heq⟩
     refine mass_le_iff.2 fun φ hφ => ?_
     rw [← heq φ]
-    have hb : ‖(φ : E →ᵇ F)‖ ≤ 1 := (BoundedContinuousFunction.norm_le (by norm_num)).2 hφ
-    have h := (L.le_opNorm (φ : E →ᵇ F)).trans
+    have hb : ‖φ.toBoundedContinuousFunction‖ ≤ 1 := (BoundedContinuousFunction.norm_le (by
+        norm_num)).2 hφ
+    have h := (L.le_opNorm φ.toBoundedContinuousFunction).trans
       ((mul_le_mul_of_nonneg_left hb (norm_nonneg L)).trans (by simpa using hL))
     simpa only [ofReal_norm, ENNReal.ofReal_coe_nnreal] using ENNReal.ofReal_le_ofReal h
 
@@ -82,8 +83,9 @@ theorem isCompact_image_coe_mass_le (C : ℝ≥0) :
     IsCompact ((fun T : 𝓓^{n}(Ω, F) →L[ℝ] ℝ => (T : 𝓓^{n}(Ω, F) → ℝ)) ''
       {T | mass T ≤ C}) := by
   let r : WeakDual ℝ (E →ᵇ F) → (𝓓^{n}(Ω, F) → ℝ) :=
-    fun L φ => L (φ : E →ᵇ F)
-  have hr : Continuous r := continuous_pi fun φ => WeakDual.eval_continuous (φ : E →ᵇ F)
+    fun L φ => L φ.toBoundedContinuousFunction
+  have hr : Continuous r := continuous_pi fun φ =>
+    WeakDual.continuous_eval continuous_id φ.toBoundedContinuousFunction
   convert (WeakDual.isCompact_closedBall (0 : StrongDual ℝ (E →ᵇ F)) C).image hr using 1
   ext t
   constructor

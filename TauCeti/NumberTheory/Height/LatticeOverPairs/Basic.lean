@@ -117,6 +117,13 @@ theorem normSqAt_def (σ : ℂ ≃+* ℂ) (x : V) :
       (star (fun i ↦ σ (L.coord (L.lift 1 x) i)) ⬝ᵥ
         ((L.gram.map (algebraMap ℚ ℂ)) *ᵥ fun i ↦ σ (L.coord (L.lift 1 x) i))).re := (rfl)
 
+/-- The absolute value of the conjugated coordinate pairing equals the conjugated squared norm. -/
+theorem norm_dotProduct_liftCoord (σ : ℂ ≃+* ℂ) (x : V) :
+    ‖star (σ ∘ L.coord (L.lift 1 x)) ⬝ᵥ
+      ((L.gram.map (algebraMap ℚ ℂ)) *ᵥ (σ ∘ L.coord (L.lift 1 x)))‖ = L.normSqAt σ x := by
+  rw [L.normSqAt_def]
+  exact (Complex.re_eq_norm.mpr (L.posDef_gram.posSemidef.dotProduct_mulVec_nonneg _)).symm
+
 /-- The conjugated squared norm is nonnegative at every automorphism. -/
 theorem normSqAt_nonneg (σ : ℂ ≃+* ℂ) (x : V) : 0 ≤ L.normSqAt σ x := by
   rw [L.normSqAt_def]

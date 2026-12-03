@@ -160,8 +160,7 @@ def ofUnitalAlgEquiv : A ≃ₐ[𝕜] 𝓜(𝕜, A) where
   right_inv := coe_fst_one
   map_mul' := coe_mul
   map_add' := coe_add
-  commutes' k := ext_fst_snd (fun _ => by simp [Algebra.algebraMap_eq_smul_one])
-    (fun _ => by simp [Algebra.algebraMap_eq_smul_one])
+  map_smul' := coe_smul
 
 @[simp] theorem ofUnitalAlgEquiv_apply (a : A) : ofUnitalAlgEquiv 𝕜 A a = a := (rfl)
 

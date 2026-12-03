@@ -99,6 +99,10 @@ abbrev Component : Type _ := P.nonorthogonalGraph.ConnectedComponent
 /-- The irreducible component containing a given root. -/
 abbrev componentOf (i : ι) : P.Component := P.nonorthogonalGraph.connectedComponentMk i
 
+/-- An irreducible component contains a root. -/
+instance nonempty_supp_component (C : P.Component) : Nonempty C.supp :=
+  C.nonempty_supp.to_subtype
+
 /-- The **component space** of an irreducible component: the span of its roots. -/
 def componentSpace (C : P.Component) : Submodule R M := span R (P.root '' C.supp)
 
@@ -310,7 +314,7 @@ theorem componentSpace_mem_invtSubmodule (C : P.Component) (i : ι) :
   by_cases hi : P.componentOf i = C
   · exact Submodule.mem_invtSubmodule_reflection_of_mem _ _ (hi ▸ root_mem_componentSpace i)
   · refine (Module.End.mem_invtSubmodule _).mpr fun x hx ↦ ?_
-    rw [Submodule.mem_comap, LinearEquiv.coe_coe, reflection_apply,
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, reflection_apply,
       coroot'_eq_zero_of_mem_componentSpace hi hx, zero_smul, sub_zero]
     exact hx
 
@@ -382,7 +386,7 @@ theorem coe_componentProj_reflection (C : P.Component) (i : ι) (x : M) :
   have key : (P.componentSpace C).subtype ∘ₗ P.componentProj C ∘ₗ (P.reflection i).toLinearMap =
       (P.reflection i).toLinearMap ∘ₗ (P.componentSpace C).subtype ∘ₗ P.componentProj C := by
     refine LinearMap.ext_on_range hspan fun j ↦ ?_
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       Submodule.coe_subtype, ← root_reflectionPerm]
     by_cases hj : P.componentOf j = C
     · subst hj
@@ -449,7 +453,7 @@ theorem Equiv.map_componentSpace (e : P.Equiv Q) (C : P.Component) :
   rw [componentSpace_def, componentSpace_def, Submodule.map_span]
   congr 1
   ext x
-  simp only [Set.mem_image, LinearEquiv.coe_coe, exists_exists_and_eq_and]
+  simp only [Set.mem_image, LinearEquiv.coe_toLinearMap, exists_exists_and_eq_and]
   constructor
   · rintro ⟨i, hi, rfl⟩
     exact ⟨e.indexEquiv i, e.indexEquiv_mem_supp_iff.mpr hi,
@@ -466,7 +470,8 @@ theorem Equiv.map_corootComponentSpace (e : P.Equiv Q) (C : P.Component) :
   rw [corootComponentSpace_def, corootComponentSpace_def, Submodule.map_span]
   congr 1
   ext x
-  simp only [Set.mem_image, LinearEquiv.coe_coe, exists_exists_and_eq_and, coweightEquiv_apply]
+  simp only [Set.mem_image, LinearEquiv.coe_toLinearMap, exists_exists_and_eq_and,
+      coweightEquiv_apply]
   constructor
   · rintro ⟨i, hi, rfl⟩
     refine ⟨e.indexEquiv.symm i, ?_, ?_⟩

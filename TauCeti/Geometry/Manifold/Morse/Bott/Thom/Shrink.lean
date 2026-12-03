@@ -53,8 +53,14 @@ two sizes agree:
 (`inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_sublevelPairInclusion`, with its
 cohomology counterpart). This is the compatibility of the Morse–Bott attachment with the
 deformation across a regular band: the identification of the homology across a critical level
-with that of the Thom pair of `ν⁻` through a characteristic map, and so its description by the
-twisted Thom isomorphism, does not depend on the size of the disc bundle.
+with that of the Thom pair of `ν⁻` through a characteristic map does not depend on the size of the
+disc bundle.
+
+Composed with the Thom isomorphism with coefficients in the orientation local system `o(ν⁻)`, which
+does not see the size either, this says that the twisted readings
+`Hₚ(S; o(ν⁻) ⊗ K) ≅ Hₚ₊ᵣ(D_δ, S_δ; K)` of the two sizes, followed by `χ_δ` and the inclusions,
+agree, over every commutative ring `K` and with no orientation of `ν⁻`
+(`gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_inv_comp_negativeDiscCharacteristicMap`).
 
 The same holds for finitely many critical submanifolds `i j` on the level `c` at once, with
 coefficients twisted by the orientation local systems `o(ν⁻ j)` of their negative normal bundles,
@@ -92,6 +98,9 @@ In the namespace `TauCeti.SmoothEmbedding.IsCriticalSubmanifold`:
 * `inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_sublevelPairInclusion` and
   `singularCohomologyMap_sublevelPairInclusion_comp_negativeDiscCharacteristicMap_comp_inv`: read on
   the Thom pair of the negative normal bundle, they agree up to the inclusions.
+* `gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_inv_comp_negativeDiscCharacteristicMap`:
+  read on the homology of the base with orientation-twisted coefficients, they agree up to the
+  inclusions.
 
 In the namespace `TauCeti.SmoothEmbedding`, for finitely many critical submanifolds:
 
@@ -648,6 +657,80 @@ theorem singularCohomologyMap_sublevelPairInclusion_comp_negativeDiscCharacteris
   rw [← Category.assoc,
     singularCohomologyMap_sublevelPairInclusion_comp_negativeDiscCharacteristicMap hdim hε' hεε' hΘc
       hΘf, Category.assoc, Category.assoc, hφ]
+
+/-! ### Reading the characteristic maps with orientation-twisted coefficients -/
+
+/-- **The twisted readings of the characteristic maps of two sizes agree.** Let `i` be a critical
+submanifold of a function `f` which is `C²` along it, with a fibre metric `g` on its normal bundle,
+and suppose that the negative normal spaces have continuous local frames indexed by `κ`, so that
+they form a vector bundle `ν⁻` of rank `r = |κ|`. Let `Θ` be continuous on the negative disc bundle
+`D_ε` with `f (Θ v) = c + ½ Hessₛ (v, v)` there, `0 < ε' ≤ ε`, and `K` a commutative ring, for
+instance `ℤ`. Read `Hₚ₊ᵣ(D_δ, S_δ; K)` as `Hₚ(S; o(ν⁻) ⊗ K)` for `δ = ε'` and `δ = ε`
+(`TauCeti.VectorBundleOrientationCover.gaugeDiscSpherePairSingularHomologyIsoTwistedHomology`).
+Then the two resulting maps `Hₚ(S; o(ν⁻) ⊗ K) ⟶ Hₚ₊ᵣ({f ≤ c + ε}, {f ≤ c - ε'}; K)`, through the
+characteristic maps `χ_ε'` and `χ_ε` followed by the inclusions `j` and `k` of
+`({f ≤ c + ε'}, {f ≤ c - ε'})` and `({f ≤ c + ε}, {f ≤ c - ε})`, agree. No orientation of `ν⁻` is
+assumed. -/
+theorem
+    gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_inv_comp_negativeDiscCharacteristicMap
+    (hk : 1 ≤ n) (hf : ∀ s, ContMDiffAt I 𝓘(ℝ) 2 f (i s))
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') {κ : Type u}
+    [Fintype κ]
+    (hV : letI := i.normalSpaceFiberBundle hn hdim
+      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g))
+    (hε' : 0 < ε') (hεε' : ε' ≤ ε) (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
+    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
+      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
+    (K : Type u) [CommRing K] (o : Orientation ℝ (κ → ℝ) (Fin (Fintype.card κ))) (p : ℕ) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    haveI := i.normalSpaceVectorBundle hn hdim
+    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g)
+    letI := hV.fiberBundle
+    haveI : VectorBundle ℝ (κ → ℝ) fun s ↦ h.negativeNormalSpace hn g s := hV.vectorBundle
+    (VectorBundleOrientationCover.gaugeDiscSpherePairSingularHomologyIsoTwistedHomology
+        ((Fintype.card_fin _).trans (Module.finrank_fintype_fun_eq_card ℝ).symm) K o
+        (h.isFiberGauge_negativeNormalGauge (F' := κ → ℝ) hn g hk hf hdim hε') p).inv ≫
+        TopPair.singularHomologyMap (h.negativeDiscCharacteristicMap hn g (κ → ℝ) hε'
+          (hΘc.mono (h.negativeDiscBundle_mono hn P g hεε'))
+          fun x hx ↦ hΘf x (h.negativeDiscBundle_mono hn P g hεε' hx)) (ModuleCat.of K K)
+          (p + Module.finrank ℝ (κ → ℝ)) ≫
+        TopPair.singularHomologyMap (sublevelPairInclusion f (by linarith : c - ε' ≤ c + ε')
+          (by linarith : c - ε' ≤ c + ε) le_rfl (by linarith : c + ε' ≤ c + ε)) (ModuleCat.of K K)
+          (p + Module.finrank ℝ (κ → ℝ)) =
+      (VectorBundleOrientationCover.gaugeDiscSpherePairSingularHomologyIsoTwistedHomology
+          ((Fintype.card_fin _).trans (Module.finrank_fintype_fun_eq_card ℝ).symm) K o
+          (h.isFiberGauge_negativeNormalGauge (F' := κ → ℝ) hn g hk hf hdim
+            (hε'.trans_le hεε')) p).inv ≫
+        TopPair.singularHomologyMap
+          (h.negativeDiscCharacteristicMap hn g (κ → ℝ) (hε'.trans_le hεε') hΘc hΘf)
+          (ModuleCat.of K K) (p + Module.finrank ℝ (κ → ℝ)) ≫
+        TopPair.singularHomologyMap (sublevelPairInclusion f (by linarith : c - ε ≤ c + ε)
+          (by linarith : c - ε' ≤ c + ε) (by linarith : c - ε ≤ c - ε') le_rfl) (ModuleCat.of K K)
+          (p + Module.finrank ℝ (κ → ℝ)) := by
+  let := i.normalSpaceFiberBundle hn hdim
+  have := i.normalSpaceVectorBundle hn hdim
+  let := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g)
+  let := hV.fiberBundle
+  have : VectorBundle ℝ (κ → ℝ) fun s ↦ h.negativeNormalSpace hn g s := hV.vectorBundle
+  have hκ := (Fintype.card_fin (Fintype.card κ)).trans (Module.finrank_fintype_fun_eq_card ℝ).symm
+  have hρ' := h.isFiberGauge_negativeNormalGauge (F' := κ → ℝ) hn g hk hf hdim hε'
+  have hρ := h.isFiberGauge_negativeNormalGauge (F' := κ → ℝ) hn g hk hf hdim (hε'.trans_le hεε')
+  have := isIso_singularHomologyMap_gaugeDiscSpherePairMap hρ (ModuleCat.of K K)
+    (p + Module.finrank ℝ (κ → ℝ))
+  have := isIso_singularHomologyMap_gaugeDiscSpherePairMap hρ' (ModuleCat.of K K)
+    (p + Module.finrank ℝ (κ → ℝ))
+  -- Both readings are the inclusion into the Thom pair `(ν⁻, ν⁻₀)` followed by one Thom
+  -- isomorphism `T`, which does not see the size. So `T = (ι_ε)_*⁻¹ ≫ (reading at ε)`, and the
+  -- claim becomes the Thom-pair comparison
+  -- `inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_sublevelPairInclusion`.
+  have hT := (IsIso.eq_inv_comp _).2
+    (VectorBundleOrientationCover.gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_hom hκ K
+      o hρ p).symm
+  rw [Iso.inv_comp_eq,
+    VectorBundleOrientationCover.gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_hom hκ K o
+      hρ' p, hT, Category.assoc, Category.assoc, Iso.hom_inv_id_assoc,
+    ← inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_sublevelPairInclusion hk hf
+      hdim hV hε' hεε' hΘc hΘf, IsIso.hom_inv_id_assoc]
 
 end TauCeti.SmoothEmbedding.IsCriticalSubmanifold
 

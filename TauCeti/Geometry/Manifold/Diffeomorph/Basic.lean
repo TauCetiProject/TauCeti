@@ -16,7 +16,8 @@ import all Mathlib.Geometry.Manifold.LocalDiffeomorph
 
 The differentials of a diffeomorphism and its inverse undo each other, so the differential is
 nonzero exactly where the tangent space is nontrivial, pulls back only the zero covector to zero
-(`Diffeomorph.comp_mfderiv_eq_zero_iff`), and undoes the pullback of vector fields along the
+(`Diffeomorph.comp_mfderiv_eq_zero_iff`), pulls back covectors bijectively
+(`Diffeomorph.comp_mfderiv_bijective`), and undoes the pullback of vector fields along the
 diffeomorphism.
 Differentiability at a point is also preserved by precomposition and postcomposition with a
 diffeomorphism, so the chain rule for such compositions holds without differentiability
@@ -148,6 +149,14 @@ theorem comp_mfderiv_eq_zero_iff {G : Type*} [TopologicalSpace G] [AddCommMonoid
   -- read through `ContinuousLinearMap.comp_apply` by unfolding rather than by rewriting.
   have h' := DFunLike.congr_fun hξ (mfderiv J I h.symm (h x) v)
   exact (congrArg ξ (h.mfderiv_apply_mfderiv_symm_apply hn x v)).symm.trans h'
+
+/-- Pulling covectors back along the differential of a diffeomorphism is a bijection from the
+covectors at `h x` to the covectors at `x`. -/
+theorem comp_mfderiv_bijective {G : Type*} [TopologicalSpace G] [AddCommMonoid G]
+    [Module 𝕜 G] (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (x : M) :
+    Function.Bijective fun ξ : TangentSpace J (h x) →L[𝕜] G ↦ ξ.comp (mfderiv I J h x) :=
+  ((h.mfderivToContinuousLinearEquiv hn x).symm.arrowCongrEquiv
+    (ContinuousLinearEquiv.refl 𝕜 G)).bijective
 
 /-- The differential of a diffeomorphism maps the pullback of a vector field at `x` to the value
 of the field at `h x`. -/

@@ -545,7 +545,7 @@ theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_extChartAt_s
   -- The constant family over a one-point parameter space.
   have hπ : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2)) ((univ ×ˢ D) ×ˢ K) W :=
     fun q hq ↦ hDKW ⟨hq.1.2, hq.2⟩
-  obtain ⟨A, hA0, B, hB0, hpt⟩ :=
+  obtain ⟨A, -, B, -, hpt⟩ :=
     hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le (J := fun (_ : Unit) ↦ J)
       (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) α isCompact_univ hD hK hKα
       (Floer.continuousOn_almostComplexInChartAt_uncurry_const hJ.continuousOn hπ)
@@ -557,7 +557,7 @@ theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_extChartAt_s
   obtain ⟨δ, hδ, hconv⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_of_norm_sq_le_of_finiteDimensional
       hW hJ (contDiffOn_hamiltonianOneFormInChartAt hXs hXt) hD hK hDKW
-      (fun z _ _ hy ↦ almostComplexInChartAt_apply_apply (hKα hy) z) hA0 hB0
+      (fun z _ _ hy ↦ almostComplexInChartAt_apply_apply (hKα hy) z) (A := A) (B := B)
   refine ⟨δ, hδ, fun Ω u E₀ hΩ hΩD hu hfl huK hint hE ↦ ?_⟩
   have hus (k : ℕ) {z : ℝ × ℝ} (hz : z ∈ Ω) : u k z ∈ e.source := (huK k hz).1
   have hdiff (k : ℕ) {z : ℝ × ℝ} (hz : z ∈ Ω) : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u k) z :=
@@ -583,12 +583,12 @@ theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_extChartAt_s
 omit [FiniteDimensional ℝ E] in
 /-- **The Floer energy over a subdomain as a Bochner integral, for a manifold target.** Let `u` be
 `C¹` on an open set `S ⊆ ℝ × ℝ`, let the Hamiltonian vector fields of `K = K_s ds + K_t dt` be
-continuous on `S × M` as maps into the tangent bundle, and let `Ω ⊆ S` be measurable with Floer
+continuous on `S × M` as maps into the tangent bundle, and let `Ω ⊆ S` have Floer
 energy density nonnegative on `Ω`. If the energy of `u` over `S` is at most `E ≥ 0`, then the
 density is integrable on `Ω` and its integral over `Ω` is at most `E`. The vector-space case is
 `TauCeti.SymplecticForm.integrableOn_and_setIntegral_floerEnergyDensity_le`. -/
 theorem integrableOn_and_setIntegral_floerEnergyDensity_le (ω : SmoothTwoForm I M)
-    {S Ω : Set (ℝ × ℝ)} (hS : IsOpen S) (hΩ : MeasurableSet Ω) (hΩS : Ω ⊆ S)
+    {S Ω : Set (ℝ × ℝ)} (hS : IsOpen S) (hΩS : Ω ⊆ S)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u S)
     (hXs : ContinuousOn (fun p : (ℝ × ℝ) × M ↦
       (⟨p.2, ω.hamiltonianVectorField (Ks p.1) p.2⟩ : TangentBundle I M)) (S ×ˢ univ))
@@ -598,9 +598,9 @@ theorem integrableOn_and_setIntegral_floerEnergyDensity_le (ω : SmoothTwoForm I
     (hE : ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤ ENNReal.ofReal E) :
     IntegrableOn (ω.floerEnergyDensity Ks Kt u) Ω ∧
       ∫ z in Ω, ω.floerEnergyDensity Ks Kt u z ≤ E :=
-  integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
-    (((ω.continuousOn_floerEnergyDensity hS hu hXs hXt).mono hΩS).aestronglyMeasurable hΩ)
-    (ae_restrict_of_forall_mem hΩ hf0) hΩS hE0 hE
+  integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le
+    (((ω.continuousOn_floerEnergyDensity hS hu hXs hXt).aestronglyMeasurable
+      hS.measurableSet).mono_measure (Measure.restrict_mono_set _ hΩS)) hf0 hΩS hE0 hE
 
 end SmoothTwoForm
 

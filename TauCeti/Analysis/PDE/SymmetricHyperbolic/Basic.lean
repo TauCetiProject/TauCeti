@@ -73,6 +73,18 @@ noncomputable def matDx
     matDx M j t x a b = fderiv ℝ (fun y ↦ M t y a b) x (EuclideanSpace.single j 1) := by
   rw [matDx, Matrix.of_apply]
 
+/-- The time derivative of a constant matrix coefficient vanishes. -/
+@[simp] theorem matDt_const (M : Matrix (Fin N) (Fin N) ℝ) (t : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : matDt (fun _ _ ↦ M) t x = 0 := by
+  ext a b
+  simp
+
+/-- The spatial derivatives of a constant matrix coefficient vanish. -/
+@[simp] theorem matDx_const (M : Matrix (Fin N) (Fin N) ℝ) (j : Fin n) (t : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : matDx (fun _ _ ↦ M) j t x = 0 := by
+  ext a b
+  simp
+
 /-- Coefficients of a first-order linear system for `N` unknowns in `n` spatial dimensions. -/
 @[ext] structure LinearSystem (n N : ℕ) where
   /-- The time derivative coefficient. -/
