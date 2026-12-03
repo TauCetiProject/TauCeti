@@ -296,6 +296,16 @@ theorem Hom.zeroChart_monoidHom {P : Prism p A} {Q : Prism p B} (f : Prism.Hom P
     (Hom.zeroChart f).monoidHom = MonoidHom.id _ :=
   (rfl)
 
+@[simp]
+theorem Hom.zeroChart_id (P : Prism p A) :
+    Hom.zeroChart (Prism.Hom.id P) = Hom.id (PrelogPrism.zeroChart P) :=
+  Hom.ext (by simp) (by simp)
+
+@[simp]
+theorem Hom.zeroChart_comp {P : Prism p A} {Q : Prism p B} {R : Prism p C} (g : Prism.Hom Q R)
+    (f : Prism.Hom P Q) : Hom.zeroChart (g.comp f) = (Hom.zeroChart g).comp (Hom.zeroChart f) :=
+  Hom.ext (by simp) (by simp)
+
 end RankOne
 
 section Units
