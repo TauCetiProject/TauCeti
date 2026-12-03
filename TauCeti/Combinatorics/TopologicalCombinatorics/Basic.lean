@@ -18,6 +18,11 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 `Fintype.piFinset` for the coordinate box. `kuhnVertex` adds successive differences of the
 unit vectors `Pi.single i 1` in the order specified by a permutation. `sum_kuhnVertex` shows
 that this operation preserves the coordinate sum.
+
+For `N > 0`, `simplexGrid` is the vertex set of the Kuhn triangulation of the scaled
+simplex. The staircase chains that stay in `simplexGrid` span its maximal simplices.
+This triangulation provides the cells for Sperner labellings; see H. W. Kuhn,
+*Some combinatorial lemmas in topology* (1960).
 -/
 
 public section
@@ -52,7 +57,7 @@ def kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
   v + ∑ j ∈ Finset.univ.filter (fun j : Fin n => j.castSucc < t),
     (Pi.single (σ j).castSucc 1 - Pi.single (σ j).succ 1)
 
-/-- Every staircase vertex has the same coordinate sum as its base vector `v`. -/
+/-- The staircase vertex at position `0` is the base vector `v`. -/
 @[simp] theorem kuhnVertex_zero {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) :
     kuhnVertex v σ 0 = v := by
   simp [kuhnVertex]
