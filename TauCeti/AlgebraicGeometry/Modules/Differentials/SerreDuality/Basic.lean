@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Trace
+public import TauCeti.AlgebraicGeometry.Cohomology.Pairing
+public import TauCeti.AlgebraicGeometry.Curves.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.LinearEquivalence
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Picard
 
@@ -17,13 +20,12 @@ valuation rings at its codimension-one points, invertible relative differentials
 places of its function field, and let `tr : H¹(X, Ω_{X/k}) → k` be the residue trace
 `relativeDifferentialsResidueTrace`. A morphism `φ : F ⟶ Ω_{X/k}` of sheaves of modules gives the
 linear form `tr ∘ H¹(φ)` on `H¹(X, F)`. This is the additive map
-`residueTraceDualityHom F : Hom(F, Ω_{X/k}) → H¹(X, F)^∨`, natural in `F`
-(`residueTraceDualityHom_comp`).
+`residueTraceDualityHom F : Hom(F, Ω_{X/k}) → H¹(X, F)^∨`, natural in `F` by
+`cohomologyFunctionalHom_comp`.
 
 For a line bundle `L` the map is bijective (`InvertibleSheaf.bijective_residueTraceDualityHom`):
 for every linear form `ℓ` on `H¹(X, L)` there is exactly one `φ : L ⟶ Ω_{X/k}` with
-`tr ∘ H¹(φ) = ℓ`. This is Serre duality for line bundles in its normalized form, with the duality
-map named: `InvertibleSheaf.residueTraceDualityEquiv`. Informally, through
+`tr ∘ H¹(φ) = ℓ`. This is Serre duality for line bundles in its normalized form. Informally, through
 `Hom(L, Ω_{X/k}) = H⁰(X, Ω_{X/k} ⊗ L⁻¹)` this is the classical statement that the cup product
 followed by the trace is a perfect pairing; that identification and the cup-product form are not
 formalised here.
@@ -38,12 +40,12 @@ Weil differentials (`SchemeWeilDivisor.cohomologyOneDualEquivCohomologyZero`).
 
 ## Main declarations
 
-* `residueTraceDualityHom`: the map `φ ↦ tr ∘ H¹(φ)`, with its naturality
-  `residueTraceDualityHom_comp`;
+* `residueTraceDualityHom` and `residueTraceDualityHomOfIsCurveOver`: the map `φ ↦ tr ∘ H¹(φ)`
+  and its specialization to a proper integral curve;
 * `bijective_residueTraceDualityHom_sheaf`: it is bijective for every divisor sheaf, and
   `bijective_residueTraceDualityHom_iff_of_iso` transports bijectivity along isomorphisms;
-* `InvertibleSheaf.bijective_residueTraceDualityHom` and
-  `InvertibleSheaf.residueTraceDualityEquiv`: Serre duality for line bundles through the trace.
+* `InvertibleSheaf.bijective_residueTraceDualityHom`: Serre duality for line bundles through the
+  trace.
 
 ## References
 
@@ -79,29 +81,9 @@ local instance nonemptyTopOpensResidueTraceDuality : Nonempty (⊤ : X.Opens) :=
 
 /-- **The trace duality map** `Hom(F, Ω_{X/k}) → H¹(X, F)^∨`, sending `φ : F ⟶ Ω_{X/k}` to the
 linear form `tr ∘ H¹(φ)` on `H¹(X, F)`, where `tr` is the residue trace. -/
-def residueTraceDualityHom (F : X.Modules) :
-    (F ⟶ X.relativeDifferentials k) →+ Module.Dual k (Scheme.Modules.Cohomology F 1) where
-  toFun φ := (relativeDifferentialsResidueTrace hF hk hex hdim).comp
-    (Scheme.Modules.cohomologyMapBaseLinear k X φ 1)
-  map_zero' := by rw [Scheme.Modules.cohomologyMapBaseLinear_zero, LinearMap.comp_zero]
-  map_add' φ ψ := by rw [Scheme.Modules.cohomologyMapBaseLinear_add, LinearMap.comp_add]
-
-@[simp]
-lemma residueTraceDualityHom_apply (F : X.Modules) (φ : F ⟶ X.relativeDifferentials k) :
-    residueTraceDualityHom hF hk hex hdim F φ =
-      (relativeDifferentialsResidueTrace hF hk hex hdim).comp
-        (Scheme.Modules.cohomologyMapBaseLinear k X φ 1) :=
-  (rfl)
-
-/-- The trace duality map is natural in the sheaf: precomposing with `α : F ⟶ G` corresponds to
-precomposing linear forms with `H¹(α)`. -/
-lemma residueTraceDualityHom_comp {F G : X.Modules} (α : F ⟶ G)
-    (φ : G ⟶ X.relativeDifferentials k) :
-    residueTraceDualityHom hF hk hex hdim F (α ≫ φ) =
-      (residueTraceDualityHom hF hk hex hdim G φ).comp
-        (Scheme.Modules.cohomologyMapBaseLinear k X α 1) := by
-  rw [residueTraceDualityHom_apply, residueTraceDualityHom_apply,
-    Scheme.Modules.cohomologyMapBaseLinear_comp, LinearMap.comp_assoc]
+abbrev residueTraceDualityHom (F : X.Modules) :
+    (F ⟶ X.relativeDifferentials k) →+ Module.Dual k (Scheme.Modules.Cohomology F 1) :=
+  cohomologyFunctionalHom (relativeDifferentialsResidueTrace hF hk hex hdim) F
 
 section Separating
 
@@ -127,7 +109,7 @@ private lemma residueTraceDualityHom_sheaf_apply {D : SchemeWeilDivisor X}
   set e := relativeDifferentialsIsoDivisorSheaf ht hF hk hdim K hK
   have hH := SchemeWeilDivisor.cohomologyMapBaseLinear_repartitionToCohomologyOne_of_comp_sheafι_eq
     hex hdim hF (φ ≫ e.hom) g (by rw [Category.assoc, hφ]) a
-  rw [residueTraceDualityHom_apply, LinearMap.comp_apply,
+  rw [cohomologyFunctionalHom_apply, LinearMap.comp_apply,
     ← relativeDifferentialsResidueTrace_repartitionToRelativeDifferentialsCohomologyOne
       ht hF hk hex hdim K hK]
   congr 1
@@ -202,7 +184,7 @@ theorem bijective_residueTraceDualityHom_iff_of_iso {F G : X.Modules} (e : F ≅
     refine LinearMap.ext fun x ↦ ?_
     simp only [Function.comp_apply, LinearEquiv.dualMap_apply, Iso.homFromEquiv_apply,
       Scheme.Modules.cohomologyBaseLinearEquivOfIso_apply, ← LinearMap.comp_apply,
-      ← residueTraceDualityHom_comp, Iso.hom_inv_id_assoc]
+      residueTraceDualityHom, ← cohomologyFunctionalHom_comp, Iso.hom_inv_id_assoc]
   rw [h, Function.Bijective.of_comp_iff' (LinearEquiv.dualMap _).bijective,
     Function.Bijective.of_comp_iff _ e.homFromEquiv.bijective]
 
@@ -215,21 +197,20 @@ theorem InvertibleSheaf.bijective_residueTraceDualityHom (L : InvertibleSheaf X)
   exact (bijective_residueTraceDualityHom_iff_of_iso hF hk hex hdim e).mpr
     (bijective_residueTraceDualityHom_sheaf hF hk hex hdim D)
 
-/-- **Serre duality for line bundles, through the trace**, as an additive equivalence
-`Hom(L, Ω_{X/k}) ≃ H¹(X, L)^∨`, `φ ↦ tr ∘ H¹(φ)`. -/
-def InvertibleSheaf.residueTraceDualityEquiv (L : InvertibleSheaf X) :
-    (L.obj ⟶ X.relativeDifferentials k) ≃+ Module.Dual k (Scheme.Modules.Cohomology L.obj 1) :=
-  AddEquiv.ofBijective (residueTraceDualityHom hF hk hex hdim L.obj)
-    (InvertibleSheaf.bijective_residueTraceDualityHom hF hk hex hdim L)
-
-@[simp]
-lemma InvertibleSheaf.residueTraceDualityEquiv_apply (L : InvertibleSheaf X)
-    (φ : L.obj ⟶ X.relativeDifferentials k) :
-    InvertibleSheaf.residueTraceDualityEquiv hF hk hex hdim L φ =
-      (relativeDifferentialsResidueTrace hF hk hex hdim).comp
-        (Scheme.Modules.cohomologyMapBaseLinear k X φ 1) :=
-  (rfl)
-
 end
+
+/-- The trace duality map for a proper integral curve with exact constants, codimension-one
+DVR stalks, and invertible relative differentials. -/
+noncomputable abbrev residueTraceDualityHomOfIsCurveOver {k : Type u} [Field k]
+    {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k]
+    [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
+    [SheafOfModules.isInvertible X (X.relativeDifferentials k)]
+    (hk : IsIntegrallyClosedIn k X.functionField) (F : X.Modules) :
+    (F ⟶ X.relativeDifferentials k) →+ Module.Dual k (Scheme.Modules.Cohomology F 1) :=
+  letI : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
+  letI : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  residueTraceDualityHom Scheme.IsCurveOver.isFunctionField hk
+    (Scheme.IsCurveOver.valuativeCriterion_existence k X)
+    (Scheme.IsCurveOver.coheight_le_one (k := k)) F
 
 end TauCeti.AlgebraicGeometry
