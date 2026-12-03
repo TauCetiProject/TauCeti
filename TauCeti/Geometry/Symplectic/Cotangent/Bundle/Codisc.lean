@@ -232,6 +232,9 @@ theorem isCompact_codiscBundle_iff : IsCompact (codiscBundle I M) ↔ CompactSpa
 theorem isCompact_cosphereBundle [CompactSpace M] : IsCompact (cosphereBundle I M) := by
   simpa using isCompact_cosphereBundle_inter_preimage_proj (I := I) (isCompact_univ (X := M))
 
+instance [CompactSpace M] : CompactSpace (codiscBundle I M) :=
+  isCompact_iff_compactSpace.1 isCompact_codiscBundle
+
 instance [CompactSpace M] : CompactSpace (cosphereBundle I M) :=
   isCompact_iff_compactSpace.1 isCompact_cosphereBundle
 
