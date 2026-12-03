@@ -80,9 +80,7 @@ private theorem mul_mem_smoothProducts {k k' : C(M × N, ℂ)} (hk : k ∈ smoot
 private theorem star_mem_smoothProducts {k : C(M × N, ℂ)} (hk : k ∈ smoothProducts I M J N) :
     star k ∈ smoothProducts I M J N := by
   obtain ⟨f, g, hfg⟩ := hk
-  refine ⟨⟨fun x ↦ star (f x), Complex.conjCLE.toContinuousLinearMap.contMDiff.comp f.contMDiff⟩,
-    ⟨fun y ↦ star (g y), Complex.conjCLE.toContinuousLinearMap.contMDiff.comp g.contMDiff⟩,
-    fun p ↦ ?_⟩
+  refine ⟨ContMDiffMap.conj f, ContMDiffMap.conj g, fun p ↦ ?_⟩
   simp [hfg]
 
 variable (I J M N) in
