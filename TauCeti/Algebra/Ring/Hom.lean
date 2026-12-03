@@ -41,12 +41,14 @@ along field and completion isomorphisms.
 
 ## Main results
 
-* `AddHomClass.map_mul_add_mul_of_map_mul_self`: preserving the squares of `x`, `y`, and
-  `x + y` suffices to preserve their anticommutator in an additively cancellative codomain.
-* `AddHomClass.map_mul_of_map_mul_self`: a square-preserving additive map with commutative
-  products preserves multiplication if codomain addition is cancellative and doubling is
-  injective. In particular, a real-linear map between real Jordan algebras preserves the
-  Jordan product if it preserves squares.
+* `AddHomClass.map_mul_add_mul_of_map_mul_self`: for products distributive on both sides in
+  source and target, preserving the squares of `x`, `y`, and `x + y` suffices to preserve their
+  anticommutator when target addition is associative and cancellative.
+* `AddHomClass.map_mul_of_map_mul_self`: for commutative products distributive on both sides in
+  source and target, a square-preserving additive map preserves multiplication when target
+  addition is a cancellative commutative monoid and doubling is injective. In particular, a
+  real-linear map between real Jordan algebras preserves the Jordan product if it preserves
+  squares.
 * `TauCeti.map_neg_one_eq_one_or_eq_neg_one`: the image of `-1` is `1` or `-1`.
 * `TauCeti.sq_map_of_sq_eq_intCast`: the image of a square root of an integer `D` is a square
   root of `D`.
@@ -88,7 +90,8 @@ public section
 namespace AddHomClass
 
 /-- An additive map preserves the anticommutator of `x` and `y` if it preserves the squares
-of `x`, `y`, and `x + y`, and the target has associative, cancellative addition.
+of `x`, `y`, and `x + y`, multiplication is distributive on both sides in the source and target,
+and the target has associative, cancellative addition.
 
 This generalizes the polarization argument of `AddMonoidHom.map_mul_add_mul_of_isSelfAdjoint`. -/
 theorem map_mul_add_mul_of_map_mul_self {F A B : Type*}
@@ -104,8 +107,9 @@ theorem map_mul_add_mul_of_map_mul_self {F A B : Type*}
   simp only [map_add, add_mul] at hxy
   simpa only [mul_add, map_add, hx, hy, add_assoc] using hxy
 
-/-- A square-preserving additive map between commutative distributive products preserves
-multiplication if codomain addition is cancellative and doubling is injective.
+/-- A square-preserving additive map between commutative products, each distributive on both
+sides, preserves multiplication if codomain addition is a cancellative commutative monoid and
+doubling is injective.
 This uses the polarization argument of `AddMonoidHom.map_mul_add_mul_of_isSelfAdjoint`
 in the form of `AddHomClass.map_mul_add_mul_of_map_mul_self`. -/
 theorem map_mul_of_map_mul_self {F A B : Type*}
