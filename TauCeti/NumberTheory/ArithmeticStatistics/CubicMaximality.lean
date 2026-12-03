@@ -12,7 +12,7 @@ import Mathlib.Data.ZMod.Basic
 # Davenport–Heilbronn sets for local cubic maximality
 
 Using the twisted action from `TauCeti.Algebra.Polynomial.Cubic.BinaryForm`, we define
-`Cubic.davenportHeilbronnSet`, describe membership by coefficient divisibility, and prove
+`TauCeti.Cubic.davenportHeilbronnSet`, describe membership by coefficient divisibility, and prove
 invariance under `GL₂(ℤ)`. For prime `p` this is the local sieve set `Uₚ` of Bhargava,
 Shankar and Tsimerman, *On the Davenport–Heilbronn theorems and second order terms*, §3.
 -/
@@ -21,7 +21,7 @@ public section
 
 open scoped MatrixGroups Pointwise
 
-namespace Cubic
+namespace TauCeti.Cubic
 
 /-- An integral binary cubic form lies in the Davenport–Heilbronn set at `p` if its
 reduction modulo `p` is nonzero and no integral `GL₂`-translate has its first two
@@ -30,40 +30,40 @@ def davenportHeilbronnSet (p : ℕ) : Set (Cubic ℤ) :=
   {P | P.map (Int.castRingHom (ZMod p)) ≠ 0 ∧
     ∀ g : GL (Fin 2) ℤ, ¬ ((p : ℤ) ^ 2 ∣ (g • P).a ∧ (p : ℤ) ∣ (g • P).b)}
 
+/-- An integral cubic reduces to zero modulo `p` exactly when `p` divides each coefficient. -/
+theorem _root_.Cubic.map_intCast_zmod_eq_zero_iff (P : Cubic ℤ) (p : ℕ) :
+    P.map (Int.castRingHom (ZMod p)) = 0 ↔
+      (p : ℤ) ∣ P.a ∧ (p : ℤ) ∣ P.b ∧ (p : ℤ) ∣ P.c ∧ (p : ℤ) ∣ P.d := by
+  rw [Cubic.ext_iff]
+  exact (ZMod.intCast_zmod_eq_zero_iff_dvd P.a p).and
+    ((ZMod.intCast_zmod_eq_zero_iff_dvd P.b p).and
+      ((ZMod.intCast_zmod_eq_zero_iff_dvd P.c p).and
+        (ZMod.intCast_zmod_eq_zero_iff_dvd P.d p)))
+
 /-- Membership in `davenportHeilbronnSet p` excludes simultaneous divisibility of the
-four coefficients by `p`, and the two leading-coefficient divisibilities on every translate. -/
-@[simp] theorem mem_davenportHeilbronnSet_iff {p : ℕ} {P : Cubic ℤ} :
+four coefficients by `p`, and the two leading-coefficient divisibilities on every translate.
+Use this lemma explicitly to expand membership; `simp` instead removes translates with
+`smul_mem_davenportHeilbronnSet_iff` without expanding the coefficients. -/
+theorem mem_davenportHeilbronnSet_iff {p : ℕ} {P : Cubic ℤ} :
     P ∈ davenportHeilbronnSet p ↔
       (¬ ((p : ℤ) ∣ P.a ∧ (p : ℤ) ∣ P.b ∧ (p : ℤ) ∣ P.c ∧ (p : ℤ) ∣ P.d)) ∧
-      ∀ g : GL (Fin 2) ℤ, ¬ ((p : ℤ) ^ 2 ∣ (g • P).a ∧ (p : ℤ) ∣ (g • P).b) := by
-  have hzero : P.map (Int.castRingHom (ZMod p)) = 0 ↔
-      (p : ℤ) ∣ P.a ∧ (p : ℤ) ∣ P.b ∧ (p : ℤ) ∣ P.c ∧ (p : ℤ) ∣ P.d := by
-    rw [Cubic.ext_iff]
-    exact (ZMod.intCast_zmod_eq_zero_iff_dvd P.a p).and
-      ((ZMod.intCast_zmod_eq_zero_iff_dvd P.b p).and
-        ((ZMod.intCast_zmod_eq_zero_iff_dvd P.c p).and
-          (ZMod.intCast_zmod_eq_zero_iff_dvd P.d p)))
-  exact hzero.not.and Iff.rfl
+      ∀ g : GL (Fin 2) ℤ, ¬ ((p : ℤ) ^ 2 ∣ (g • P).a ∧ (p : ℤ) ∣ (g • P).b) :=
+  (P.map_intCast_zmod_eq_zero_iff p).not.and Iff.rfl
+
+/-- An integral matrix translate belongs to the Davenport–Heilbronn set at `p` exactly when
+the original form does. -/
+@[simp] theorem smul_mem_davenportHeilbronnSet_iff {p : ℕ} (g : GL (Fin 2) ℤ) {P : Cubic ℤ} :
+    g • P ∈ davenportHeilbronnSet p ↔ P ∈ davenportHeilbronnSet p := by
+  simp only [mem_davenportHeilbronnSet_iff, ← Cubic.map_intCast_zmod_eq_zero_iff,
+    ← Cubic.smul_map, Cubic.smul_eq_zero_iff, ← mul_smul]
+  exact Iff.rfl.and ((Group.mulRight_bijective g).surjective.forall
+    (p := fun k ↦ ¬ ((p : ℤ) ^ 2 ∣ (k • P).a ∧ (p : ℤ) ∣ (k • P).b))).symm
 
 /-- The Davenport–Heilbronn set at `p` is fixed under the pointwise action of every
 integral `GL₂` matrix. -/
 @[simp] theorem smul_davenportHeilbronnSet (p : ℕ) (g : GL (Fin 2) ℤ) :
     g • davenportHeilbronnSet p = davenportHeilbronnSet p := by
   ext P
-  rw [Set.mem_smul_set_iff_inv_smul_mem]
-  let h := g⁻¹
-  have hzero : Matrix.GeneralLinearGroup.map (Int.castRingHom (ZMod p)) h •
-      (0 : Cubic (ZMod p)) = 0 := by simp
-  have hred : (h • P).map (Int.castRingHom (ZMod p)) = 0 ↔
-      P.map (Int.castRingHom (ZMod p)) = 0 := by
-    conv_lhs => rw [← smul_map, ← hzero]
-    exact smul_left_cancel_iff _
-  have horbit :
-      (∀ k : GL (Fin 2) ℤ, ¬ ((p : ℤ) ^ 2 ∣ (k • (h • P)).a ∧ (p : ℤ) ∣ (k • (h • P)).b)) ↔
-      (∀ k : GL (Fin 2) ℤ, ¬ ((p : ℤ) ^ 2 ∣ (k • P).a ∧ (p : ℤ) ∣ (k • P).b)) := by
-    simp only [← mul_smul]
-    exact ((Group.mulRight_bijective h).surjective.forall
-      (p := fun k ↦ ¬ ((p : ℤ) ^ 2 ∣ (k • P).a ∧ (p : ℤ) ∣ (k • P).b))).symm
-  exact hred.not.and horbit
+  simp only [Set.mem_smul_set_iff_inv_smul_mem, smul_mem_davenportHeilbronnSet_iff]
 
-end Cubic
+end TauCeti.Cubic

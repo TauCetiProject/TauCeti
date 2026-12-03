@@ -239,7 +239,8 @@ theorem smul_d : (g • P).d = ↑(GeneralLinearGroup.det g)⁻¹ *
   rfl
 
 /-- Every acting matrix fixes the zero binary cubic. -/
-@[simp] theorem smul_zero (g : GL (Fin 2) R) : g • (0 : Cubic R) = 0 := by
+@[simp] protected theorem smul_zero (g : GL (Fin 2) R) : g • (0 : Cubic R) = 0 := by
+  -- Mathlib defines the zero cubic as the constructor with four zero coefficients.
   suffices hfix : g • (⟨0, 0, 0, 0⟩ : Cubic R) = ⟨0, 0, 0, 0⟩ from hfix
   ext <;> simp only [smul_a, smul_b, smul_c, smul_d, zero_mul, mul_zero, add_zero]
 
@@ -258,6 +259,11 @@ instance instMulActionGeneralLinearGroup : MulAction (GL (Fin 2) R) (Cubic R) wh
     · simp only [smul_a, smul_b, smul_c, smul_d, hdet, Units.val_mul, Matrix.mul_apply,
         Fin.sum_univ_two]
       ring
+
+/-- A twisted matrix translate of a binary cubic is zero exactly when the original is zero. -/
+@[simp] theorem smul_eq_zero_iff (g : GL (Fin 2) R) {P : Cubic R} : g • P = 0 ↔ P = 0 := by
+  conv_lhs => rw [← Cubic.smul_zero g]
+  exact smul_left_cancel_iff g
 
 section Substitution
 
