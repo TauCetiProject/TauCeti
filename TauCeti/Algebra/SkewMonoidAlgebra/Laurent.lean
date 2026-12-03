@@ -98,11 +98,7 @@ theorem map_smul_mul_inv (f : R →+* B) (u : Bˣ)
     f (ofAdd (-1 : ℤ) • r) * ↑u⁻¹ = ↑u⁻¹ * f r := by
   have hs := h (ofAdd (-1 : ℤ) • r)
   simp only [smul_smul, ← ofAdd_add, add_neg_cancel, ofAdd_zero, one_smul] at hs
-  calc
-    f (ofAdd (-1 : ℤ) • r) * ↑u⁻¹ =
-        ↑u⁻¹ * (↑u * f (ofAdd (-1 : ℤ) • r)) * ↑u⁻¹ := by simp
-    _ = ↑u⁻¹ * (f r * ↑u) * ↑u⁻¹ := by rw [← hs]
-    _ = ↑u⁻¹ * f r := by simp [mul_assoc]
+  exact (SemiconjBy.units_inv_symm_left (a := u) hs.symm).eq.symm
 
 /-- The skew relation for one invertible shift implies the relation for every integer power. -/
 theorem map_smul_mul_zpow (f : R →+* B) (u : Bˣ)
