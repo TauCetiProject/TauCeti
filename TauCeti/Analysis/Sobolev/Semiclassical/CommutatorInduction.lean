@@ -305,42 +305,38 @@ private theorem contDiff_const_smul_coordinateDeriv_and_memLp {u : CoordinateSpa
   ⟨(hu.coordinateDeriv [j]).const_smul h, fun i ↦ memLp_iteratedFDeriv_const_smul_coordinateDeriv
     (hu.of_le (by exact_mod_cast le_top)) (fun i _ ↦ hum _) h j i le_rfl⟩
 
+/-- A *scale with graph derivatives*: quantities `M k`, for `k ∈ ℕ`, on a class `P` of fields that
+are nonnegative, increasing in `k` and satisfy the triangle inequality, with graph derivatives
+`T i` that preserve the class, lower the order by one and together control the next order. These
+are the properties of the two scales that `TauCeti.apply_succ_le_mul_add_of_commutator_le` uses. -/
+private structure IsGraphDerivScale {α ι : Type*} [Fintype ι] [AddGroup α] (P : α → Prop)
+    (M : ℕ → α → ℝ) (T : ι → α → α) : Prop where
+  nonneg : ∀ k u, P u → 0 ≤ M k u
+  mono : ∀ k l u, P u → k ≤ l → M k u ≤ M l u
+  le_add_sub : ∀ k v w, P v → P w → M k w ≤ M k v + M k (w - v)
+  mapsTo : ∀ i u, P u → P (T i u)
+  apply_le_succ : ∀ k i u, P u → M k (T i u) ≤ M (k + 1) u
+  succ_le_add_sum : ∀ k u, P u → M (k + 1) u ≤ M 0 u + ∑ i, M k (T i u)
+
 /-- The semiclassical norms on smooth fields with all derivatives in `L²` form a scale with the
-graph derivatives `h ∂ⱼ`, the hypotheses of `TauCeti.apply_succ_le_mul_add_of_commutator_le`
-other than those on the operator. -/
+graph derivatives `h ∂ⱼ`. -/
 private theorem semiclassicalScale {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {h : ℝ} (hh : 0 ≤ h) :
-    (∀ k (u : CoordinateSpace n → E), ContDiff ℝ ∞ u ∧ (∀ i, MemLp (iteratedFDeriv ℝ i u) 2) →
-      0 ≤ semiclassicalSobolevNorm k h u) ∧
-    (∀ k l (u : CoordinateSpace n → E), ContDiff ℝ ∞ u ∧ (∀ i, MemLp (iteratedFDeriv ℝ i u) 2) →
-      k ≤ l → semiclassicalSobolevNorm k h u ≤ semiclassicalSobolevNorm l h u) ∧
-    (∀ k (v w : CoordinateSpace n → E), ContDiff ℝ ∞ v ∧ (∀ i, MemLp (iteratedFDeriv ℝ i v) 2) →
-      ContDiff ℝ ∞ w ∧ (∀ i, MemLp (iteratedFDeriv ℝ i w) 2) →
-      semiclassicalSobolevNorm k h w ≤ semiclassicalSobolevNorm k h v +
-        semiclassicalSobolevNorm k h (w - v)) ∧
-    (∀ (j : Fin n) (u : CoordinateSpace n → E),
-      ContDiff ℝ ∞ u ∧ (∀ i, MemLp (iteratedFDeriv ℝ i u) 2) →
-      ContDiff ℝ ∞ (h • coordinateDeriv [j] u) ∧
-        ∀ i, MemLp (iteratedFDeriv ℝ i (h • coordinateDeriv [j] u)) 2) ∧
-    (∀ k (j : Fin n) (u : CoordinateSpace n → E),
-      ContDiff ℝ ∞ u ∧ (∀ i, MemLp (iteratedFDeriv ℝ i u) 2) →
-      semiclassicalSobolevNorm k h (h • coordinateDeriv [j] u) ≤
-        semiclassicalSobolevNorm (k + 1) h u) ∧
-    (∀ k (u : CoordinateSpace n → E), ContDiff ℝ ∞ u ∧ (∀ i, MemLp (iteratedFDeriv ℝ i u) 2) →
-      semiclassicalSobolevNorm (k + 1) h u ≤ semiclassicalSobolevNorm 0 h u +
-        ∑ j, semiclassicalSobolevNorm k h (h • coordinateDeriv [j] u)) :=
-  ⟨fun k u _ ↦ semiclassicalSobolevNorm_nonneg k hh u,
-    fun _ _ u _ hkl ↦ semiclassicalSobolevNorm_le_semiclassicalSobolevNorm_of_le hkl hh u,
-    fun k v w hv hw ↦ by
-      have := semiclassicalSobolevNorm_add_le (k := k) (g := w - v)
-        (hv.1.of_le (by exact_mod_cast le_top)) ((hw.1.sub hv.1).of_le (by exact_mod_cast le_top))
-        (fun i _ ↦ hv.2 i) hh
-      rwa [add_sub_cancel] at this,
-    fun j u hu ↦ contDiff_const_smul_coordinateDeriv_and_memLp hu.1 hu.2 h j,
-    fun k j u hu ↦ semiclassicalSobolevNorm_const_smul_coordinateDeriv_le
-      (hu.1.of_le (by exact_mod_cast le_top)) (fun i _ ↦ hu.2 _) hh j,
-    fun k u hu ↦ semiclassicalSobolevNorm_succ_le_add_sum (hu.1.of_le (by exact_mod_cast le_top))
-      hh⟩
+    IsGraphDerivScale
+      (fun u : CoordinateSpace n → E ↦ ContDiff ℝ ∞ u ∧ ∀ i, MemLp (iteratedFDeriv ℝ i u) 2)
+      (fun k ↦ semiclassicalSobolevNorm k h) (fun (j : Fin n) u ↦ h • coordinateDeriv [j] u) where
+  nonneg k u _ := semiclassicalSobolevNorm_nonneg k hh u
+  mono _ _ u _ hkl := semiclassicalSobolevNorm_le_semiclassicalSobolevNorm_of_le hkl hh u
+  le_add_sub k v w hv hw := by
+    have := semiclassicalSobolevNorm_add_le (k := k) (g := w - v)
+      (hv.1.of_le (by exact_mod_cast le_top)) ((hw.1.sub hv.1).of_le (by exact_mod_cast le_top))
+      (fun i _ ↦ hv.2 i) hh
+    rwa [add_sub_cancel] at this
+  mapsTo j u hu := contDiff_const_smul_coordinateDeriv_and_memLp hu.1 hu.2 h j
+  apply_le_succ k j u hu := semiclassicalSobolevNorm_const_smul_coordinateDeriv_le
+    (hu.1.of_le (by exact_mod_cast le_top)) (fun i _ ↦ hu.2 _) hh j
+  succ_le_add_sum k u hu :=
+    semiclassicalSobolevNorm_succ_le_add_sum (hu.1.of_le (by exact_mod_cast le_top)) hh
 
 variable {L : (CoordinateSpace n → F) → CoordinateSpace n → G} {h : ℝ} {B C : ℕ → ℝ}
 
@@ -371,11 +367,12 @@ theorem semiclassicalSobolevNorm_succ_le_mul_add_of_commutator_le (hh : 0 ≤ h)
     (hum : ∀ i, MemLp (iteratedFDeriv ℝ i u) 2) :
     semiclassicalSobolevNorm (k + 1) h u ≤
       C k * (semiclassicalSobolevNorm k h (L u) + semiclassicalSobolevNorm 0 h u) := by
-  obtain ⟨hM, -, -, hT, hTle, hMsucc⟩ := semiclassicalScale (E := F) (n := n) hh
-  obtain ⟨hN, hNmono, hNadd, hS, hSle, -⟩ := semiclassicalScale (E := G) (n := n) hh
-  exact apply_succ_le_mul_add_of_commutator_le (fun u hu ↦ hM 0 u hu) hN hNmono hNadd hT hS
-    (fun u hu ↦ hL u hu.1 hu.2) hTle hSle hMsucc hB hC₀ (by simpa using hC)
-    (fun u hu ↦ hbase u hu.1 hu.2) (fun k j u hu ↦ hcomm k j u hu.1 hu.2) k ⟨hu, hum⟩
+  have hF := semiclassicalScale (E := F) (n := n) hh
+  have hG := semiclassicalScale (E := G) (n := n) hh
+  exact apply_succ_le_mul_add_of_commutator_le (fun u hu ↦ hF.nonneg 0 u hu) hG.nonneg hG.mono
+    hG.le_add_sub hF.mapsTo hG.mapsTo (fun u hu ↦ hL u hu.1 hu.2) hF.apply_le_succ
+    hG.apply_le_succ hF.succ_le_add_sum hB hC₀ (by simpa using hC) (fun u hu ↦ hbase u hu.1 hu.2)
+    (fun k j u hu ↦ hcomm k j u hu.1 hu.2) k ⟨hu, hum⟩
 
 /-- **The commutator induction for an injective estimate.** If in
 `semiclassicalSobolevNorm_succ_le_mul_add_of_commutator_le` the estimate at level zero has no
@@ -397,10 +394,11 @@ theorem semiclassicalSobolevNorm_succ_le_mul_of_commutator_le (hh : 0 ≤ h)
     (hum : ∀ i, MemLp (iteratedFDeriv ℝ i u) 2) :
     semiclassicalSobolevNorm (k + 1) h u ≤
       C k * (1 + C 0) * semiclassicalSobolevNorm k h (L u) := by
-  obtain ⟨hM, hMmono, -, hT, hTle, hMsucc⟩ := semiclassicalScale (E := F) (n := n) hh
-  obtain ⟨hN, hNmono, hNadd, hS, hSle, -⟩ := semiclassicalScale (E := G) (n := n) hh
-  exact apply_succ_le_mul_of_commutator_le (fun u hu ↦ hM 0 u hu) hN hNmono hNadd hT hS
-    (fun u hu ↦ hL u hu.1 hu.2) hTle hSle hMsucc (fun u hu ↦ hMmono 0 1 u hu zero_le_one) hB hC₀
+  have hF := semiclassicalScale (E := F) (n := n) hh
+  have hG := semiclassicalScale (E := G) (n := n) hh
+  exact apply_succ_le_mul_of_commutator_le (fun u hu ↦ hF.nonneg 0 u hu) hG.nonneg hG.mono
+    hG.le_add_sub hF.mapsTo hG.mapsTo (fun u hu ↦ hL u hu.1 hu.2) hF.apply_le_succ
+    hG.apply_le_succ hF.succ_le_add_sum (fun u hu ↦ hF.mono 0 1 u hu zero_le_one) hB hC₀
     (by simpa using hC) (fun u hu ↦ hbase u hu.1 hu.2) (fun k j u hu ↦ hcomm k j u hu.1 hu.2) k
     ⟨hu, hum⟩
 
@@ -427,27 +425,22 @@ private def mixedGraphDeriv {ι κ : Type*} [Fintype ι] [Fintype κ] (b : Ortho
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] {V} (b : OrthonormalBasis ι ℝ V)
   (c : OrthonormalBasis κ ℝ Vᗮ)
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [V.HasOrthogonalProjection] in
+@[simp]
+private theorem mixedGraphDeriv_inl (h : ℝ) (i : ι) (u : E → F) :
+    mixedGraphDeriv V b c h (.inl i) u = h • fun y ↦ fderiv ℝ u y (b i) := rfl
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [V.HasOrthogonalProjection] in
+@[simp]
+private theorem mixedGraphDeriv_inr (h : ℝ) (l : κ) (u : E → F) :
+    mixedGraphDeriv V b c h (.inr l) u = fun y ↦ fderiv ℝ u y (c l) := rfl
+
 /-- The mixed norms on smooth fields with all derivatives in `L²` form a scale with the graph
-derivatives `h ∂_{bᵢ}` and `∂_{cₗ}`, the hypotheses of
-`TauCeti.apply_succ_le_mul_add_of_commutator_le` other than those on the operator. -/
+derivatives `h ∂_{bᵢ}` and `∂_{cₗ}`. -/
 private theorem mixedScale {h : ℝ} (hh : 0 ≤ h) :
-    (∀ k (u : E → F), ContDiff ℝ ∞ u ∧ (∀ i, MemLp (iteratedFDeriv ℝ i u) 2) →
-      0 ≤ V.mixedSemiclassicalSobolevNorm k h u) ∧
-    (∀ k l (u : E → F), ContDiff ℝ ∞ u ∧ (∀ i, MemLp (iteratedFDeriv ℝ i u) 2) →
-      k ≤ l → V.mixedSemiclassicalSobolevNorm k h u ≤ V.mixedSemiclassicalSobolevNorm l h u) ∧
-    (∀ k (v w : E → F), ContDiff ℝ ∞ v ∧ (∀ i, MemLp (iteratedFDeriv ℝ i v) 2) →
-      ContDiff ℝ ∞ w ∧ (∀ i, MemLp (iteratedFDeriv ℝ i w) 2) →
-      V.mixedSemiclassicalSobolevNorm k h w ≤ V.mixedSemiclassicalSobolevNorm k h v +
-        V.mixedSemiclassicalSobolevNorm k h (w - v)) ∧
-    (∀ t (u : E → F), ContDiff ℝ ∞ u ∧ (∀ i, MemLp (iteratedFDeriv ℝ i u) 2) →
-      ContDiff ℝ ∞ (mixedGraphDeriv V b c h t u) ∧
-        ∀ i, MemLp (iteratedFDeriv ℝ i (mixedGraphDeriv V b c h t u)) 2) ∧
-    (∀ k t (u : E → F), ContDiff ℝ ∞ u ∧ (∀ i, MemLp (iteratedFDeriv ℝ i u) 2) →
-      V.mixedSemiclassicalSobolevNorm k h (mixedGraphDeriv V b c h t u) ≤
-        V.mixedSemiclassicalSobolevNorm (k + 1) h u) ∧
-    (∀ k (u : E → F), ContDiff ℝ ∞ u ∧ (∀ i, MemLp (iteratedFDeriv ℝ i u) 2) →
-      V.mixedSemiclassicalSobolevNorm (k + 1) h u ≤ V.mixedSemiclassicalSobolevNorm 0 h u +
-        ∑ t, V.mixedSemiclassicalSobolevNorm k h (mixedGraphDeriv V b c h t u)) := by
+    TauCeti.IsGraphDerivScale
+      (fun u : E → F ↦ ContDiff ℝ ∞ u ∧ ∀ i, MemLp (iteratedFDeriv ℝ i u) 2)
+      (fun k ↦ V.mixedSemiclassicalSobolevNorm k h) (mixedGraphDeriv V b c h) := by
   have hmixed {u : E → F} (hu : ∀ i, MemLp (iteratedFDeriv ℝ i u) 2) (j : ℕ) :
       ∀ n ≤ j, ∀ a ≤ n, MemLp (V.mixedIteratedFDeriv n a u) 2 :=
     fun n _ a _ ↦ V.memLp_mixedIteratedFDeriv (hu n) a
@@ -465,14 +458,18 @@ private theorem mixedScale {h : ℝ} (hh : 0 ≤ h) :
       ⟨(hu.1.fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const, fun i ↦
         (hu.2 (i + 1)).iteratedFDeriv_fderiv_apply (hu.1.of_le (by exact_mod_cast le_top)) v⟩
     cases t with
-    | inl i => exact ⟨(hd _).1.const_smul h, fun n ↦ ((hd _).2 n).iteratedFDeriv_const_smul h⟩
-    | inr l => exact hd _
+    | inl i =>
+      rw [mixedGraphDeriv_inl]
+      exact ⟨(hd _).1.const_smul h, fun n ↦ ((hd _).2 n).iteratedFDeriv_const_smul h⟩
+    | inr l =>
+      rw [mixedGraphDeriv_inr]
+      exact hd _
   · have hu' : ContDiff ℝ (k + 1) u := hu.1.of_le (by exact_mod_cast le_top)
     cases t with
     | inl i =>
       calc V.mixedSemiclassicalSobolevNorm k h (mixedGraphDeriv V b c h (.inl i) u)
           = h * V.mixedSemiclassicalSobolevNorm k h (fun y ↦ fderiv ℝ u y (b i)) := by
-            rw [mixedGraphDeriv, mixedSemiclassicalSobolevNorm_const_smul, abs_of_nonneg hh]
+            rw [mixedGraphDeriv_inl, mixedSemiclassicalSobolevNorm_const_smul, abs_of_nonneg hh]
         _ ≤ ‖(b i : E)‖ * V.mixedSemiclassicalSobolevNorm (k + 1) h u :=
             V.mul_mixedSemiclassicalSobolevNorm_fderiv_apply_le_of_mem hu' (hmixed hu.2 (k + 1))
               hh (b i).property
@@ -480,12 +477,14 @@ private theorem mixedScale {h : ℝ} (hh : 0 ≤ h) :
             rw [Submodule.norm_coe, b.norm_eq_one, one_mul]
     | inr l =>
       calc V.mixedSemiclassicalSobolevNorm k h (mixedGraphDeriv V b c h (.inr l) u)
-          ≤ ‖(c l : E)‖ * V.mixedSemiclassicalSobolevNorm (k + 1) h u :=
+          = V.mixedSemiclassicalSobolevNorm k h (fun y ↦ fderiv ℝ u y (c l)) := by
+            rw [mixedGraphDeriv_inr]
+        _ ≤ ‖(c l : E)‖ * V.mixedSemiclassicalSobolevNorm (k + 1) h u :=
             V.mixedSemiclassicalSobolevNorm_fderiv_apply_le_of_mem_orthogonal hu'
               (hmixed hu.2 (k + 1)) hh (c l).property
         _ = V.mixedSemiclassicalSobolevNorm (k + 1) h u := by
             rw [Submodule.norm_coe, c.norm_eq_one, one_mul]
-  · rw [Fintype.sum_sum_type, ← add_assoc]
+  · simp only [Fintype.sum_sum_type, mixedGraphDeriv_inl, mixedGraphDeriv_inr, ← add_assoc]
     exact V.mixedSemiclassicalSobolevNorm_succ_le_add_sum b c
       (hu.1.of_le (by exact_mod_cast le_top)) hh
 
@@ -532,13 +531,14 @@ theorem mixedSemiclassicalSobolevNorm_succ_le_mul_add_of_commutator_le (hh : 0 �
     V.mixedSemiclassicalSobolevNorm (k + 1) h u ≤
       C k * (V.mixedSemiclassicalSobolevNorm k h (L u) +
         V.mixedSemiclassicalSobolevNorm 0 h u) := by
-  obtain ⟨hM, -, -, hT, hTle, hMsucc⟩ := mixedScale (F := F) b c hh
-  obtain ⟨hN, hNmono, hNadd, hS, hSle, -⟩ := mixedScale (F := G) b c hh
-  exact TauCeti.apply_succ_le_mul_add_of_commutator_le (fun u hu ↦ hM 0 u hu) hN hNmono hNadd
-    hT hS (fun u hu ↦ hL u hu.1 hu.2) hTle hSle hMsucc hB hC₀ (by rwa [card_graphDeriv b c])
+  have hF := mixedScale (F := F) b c hh
+  have hG := mixedScale (F := G) b c hh
+  exact TauCeti.apply_succ_le_mul_add_of_commutator_le (fun u hu ↦ hF.nonneg 0 u hu) hG.nonneg
+    hG.mono hG.le_add_sub hF.mapsTo hG.mapsTo (fun u hu ↦ hL u hu.1 hu.2) hF.apply_le_succ
+    hG.apply_le_succ hF.succ_le_add_sum hB hC₀ (by rwa [card_graphDeriv b c])
     (fun u hu ↦ hbase u hu.1 hu.2) (fun k t u hu ↦ match t with
-      | .inl i => hcommV k i u hu.1 hu.2
-      | .inr l => hcommH k l u hu.1 hu.2) k ⟨hu, hum⟩
+      | .inl i => by simpa only [mixedGraphDeriv_inl] using hcommV k i u hu.1 hu.2
+      | .inr l => by simpa only [mixedGraphDeriv_inr] using hcommH k l u hu.1 hu.2) k ⟨hu, hum⟩
 
 /-- **The commutator induction for the mixed norms and an injective estimate.** If in
 `Submodule.mixedSemiclassicalSobolevNorm_succ_le_mul_add_of_commutator_le` the estimate at level
@@ -562,12 +562,13 @@ theorem mixedSemiclassicalSobolevNorm_succ_le_mul_of_commutator_le (hh : 0 ≤ h
     (k : ℕ) {u : E → F} (hu : ContDiff ℝ ∞ u) (hum : ∀ i, MemLp (iteratedFDeriv ℝ i u) 2) :
     V.mixedSemiclassicalSobolevNorm (k + 1) h u ≤
       C k * (1 + C 0) * V.mixedSemiclassicalSobolevNorm k h (L u) := by
-  obtain ⟨hM, hMmono, -, hT, hTle, hMsucc⟩ := mixedScale (F := F) b c hh
-  obtain ⟨hN, hNmono, hNadd, hS, hSle, -⟩ := mixedScale (F := G) b c hh
-  exact TauCeti.apply_succ_le_mul_of_commutator_le (fun u hu ↦ hM 0 u hu) hN hNmono hNadd hT hS
-    (fun u hu ↦ hL u hu.1 hu.2) hTle hSle hMsucc (fun u hu ↦ hMmono 0 1 u hu zero_le_one) hB hC₀
+  have hF := mixedScale (F := F) b c hh
+  have hG := mixedScale (F := G) b c hh
+  exact TauCeti.apply_succ_le_mul_of_commutator_le (fun u hu ↦ hF.nonneg 0 u hu) hG.nonneg
+    hG.mono hG.le_add_sub hF.mapsTo hG.mapsTo (fun u hu ↦ hL u hu.1 hu.2) hF.apply_le_succ
+    hG.apply_le_succ hF.succ_le_add_sum (fun u hu ↦ hF.mono 0 1 u hu zero_le_one) hB hC₀
     (by rwa [card_graphDeriv b c]) (fun u hu ↦ hbase u hu.1 hu.2) (fun k t u hu ↦ match t with
-      | .inl i => hcommV k i u hu.1 hu.2
-      | .inr l => hcommH k l u hu.1 hu.2) k ⟨hu, hum⟩
+      | .inl i => by simpa only [mixedGraphDeriv_inl] using hcommV k i u hu.1 hu.2
+      | .inr l => by simpa only [mixedGraphDeriv_inr] using hcommH k l u hu.1 hu.2) k ⟨hu, hum⟩
 
 end Submodule
