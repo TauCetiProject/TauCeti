@@ -26,15 +26,13 @@ open scoped BigOperators
 
 namespace TauCeti
 
-/-- A finite `ℕ`-graded preorder is Peck of total rank `R` if all grades are at most `R`, some
- element has grade `R`, the rank numbers are symmetric and unimodal, and for each `k ≤ R + 1` a
+/-- A finite `ℕ`-graded preorder is Peck of total rank `R` if all grades are at most `R`,
+ the rank numbers are symmetric and unimodal, and for each `k ≤ R + 1` a
  family containing no chain of more than `k` elements is at most as large as the `k` largest levels
  together. -/
 structure IsPeck (α : Type*) [Preorder α] [Fintype α] [GradeOrder ℕ α] (R : ℕ) : Prop where
   /-- All elements have grade at most `R`. -/
   grade_le (x : α) : grade ℕ x ≤ R
-  /-- Some element has grade `R`. -/
-  exists_grade_eq : ∃ x : α, grade ℕ x = R
   /-- The levels `R - i` and `i` have equal cardinalities when `i ≤ R`. -/
   rank_symmetric {i : ℕ} (hi : i ≤ R) :
     #{x : α | grade ℕ x = R - i} = #{x : α | grade ℕ x = i}
@@ -55,7 +53,7 @@ theorem isPeck_finset_fin_one : IsPeck (Finset (Fin 1)) 1 := by
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hi with rfl | rfl
     · exact Nat.choose_zero_right 1
     · exact Nat.choose_one_right 1
-  refine ⟨?_, ⟨univ, by simp [Finset.grade_eq]⟩, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro x
     simpa only [Finset.grade_eq, Fintype.card_fin] using x.card_le_univ
   · intro i hi
