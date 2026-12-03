@@ -22,7 +22,7 @@ The splitting condition is the input for the residue degree and place count in
 
 public section
 
-open IntermediateField NumberField Ideal Module
+open NumberField Ideal Module IntermediateField
 
 namespace TauCeti.OneSidedBound.Parameters
 
@@ -36,7 +36,8 @@ theorem ncard_primesOver_eq_finrank_of_level_modEq_one (P : Parameters) (s : ℕ
     ((span {(p : ℤ)}).primesOver (𝓞 E)).ncard = finrank ℚ E :=
   e.ncard_primesOver_eq_finrank_of_modEq_one_cyclotomic (hp.of_dvd (P.q₁_mul_d_dvd_q₂ s))
 
-/-- The congruence modulo `q₂(s)` forces complete splitting in the cyclotomic host itself. -/
+/-- A prime congruent to one modulo `q₂(s)` has as many primes above it in the cyclotomic
+host as the absolute degree of the host. -/
 theorem ncard_primesOver_hostField_eq_finrank (P : Parameters) (s : ℕ)
     {p : ℕ} [Fact p.Prime] (hp : p ≡ 1 [MOD P.q₂ s]) :
     ((span {(p : ℤ)}).primesOver (𝓞 (P.hostField s))).ncard = finrank ℚ (P.hostField s) := by

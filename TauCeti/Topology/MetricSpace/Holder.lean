@@ -84,6 +84,8 @@ every compact subset of an open subset of a locally compact space is continuous 
   is Mathlib's `HolderOnWith.dist_le`.
 * `HolderOnWith.sub`: differences preserve the exponent and add the Hölder constants.
 * `MemHolder.sub`: the difference of two `r`-Hölder functions is `r`-Hölder.
+* `HolderOnWith.norm_mul_increment_sub_le`: the product increment differs from the sum of the
+  two left-point increments by a remainder of order `α + β`.
 * `holderOnWith_iff_dist_le`: `HolderOnWith` is equivalent to the Hölder bound stated with `dist`.
 * `HolderOnWith.isBounded_image`: a function Hölder on a bounded set has bounded image.
 * `HolderOnWith.of_le_of_dist_le`: a function satisfying a `β`-Hölder bound between points at
@@ -187,6 +189,24 @@ theorem HolderOnWith.of_dist_le {X Y : Type*} [PseudoMetricSpace X] [PseudoMetri
   rw [edist_dist, edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg r.coe_nonneg,
     ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg]
   exact ENNReal.ofReal_le_ofReal (h x hx y hy)
+
+/-- For real-valued functions `X` and `Y` that are Hölder on `S` with constants `Cx`, `Cy` and
+exponents `α`, `β`, the sum of the two left-point increments approximates the product increment
+between `u, v ∈ S` with error at most `Cx * Cy * dist v u ^ (α + β)`. -/
+theorem HolderOnWith.norm_mul_increment_sub_le {D : Type*} [PseudoMetricSpace D]
+    {X Y : D → ℝ} {S : Set D} {Cx Cy α β : ℝ≥0}
+    (hX : HolderOnWith Cx α X S) (hY : HolderOnWith Cy β Y S) {u v : D}
+    (hu : u ∈ S) (hv : v ∈ S) :
+    ‖X v * Y v - X u * Y u - (Y u * (X v - X u) + X u * (Y v - Y u))‖ ≤
+      Cx * Cy * dist v u ^ ((α : ℝ) + β) := by
+  have hXuv := hX.dist_le hv hu
+  have hYuv := hY.dist_le hv hu
+  rw [dist_eq_norm] at hXuv hYuv
+  have hcross : X v * Y v - X u * Y u - (Y u * (X v - X u) + X u * (Y v - Y u)) =
+      (X v - X u) * (Y v - Y u) := by ring
+  rw [hcross, norm_mul, Real.rpow_add_of_nonneg dist_nonneg α.coe_nonneg β.coe_nonneg,
+    mul_mul_mul_comm]
+  exact mul_le_mul hXuv hYuv (norm_nonneg _) ((norm_nonneg _).trans hXuv)
 
 /-- The difference of two Hölder functions on a set has the same exponent and the sum
 of their Hölder constants. -/
