@@ -234,6 +234,12 @@ theorem plumbingMap_one_one (L : ℝ) :
 theorem plumbingMap_injective (q : Puncture) (L : ℝ) : Function.Injective (q.plumbingMap L) :=
   fun _ _ h => mul_left_cancel₀ (q.plumbingFactor_ne_zero L) (add_left_cancel h)
 
+/-- Only the first input of the inserted sphere is sent to the center of the end it is plumbed
+into. -/
+theorem plumbingMap_ne_endCenter (q : Puncture) (L : ℝ) {w : ℂ} (hw : w ≠ 0) :
+    q.plumbingMap L w ≠ q.endCenter := fun h ↦
+  hw (q.plumbingMap_injective L (h.trans (q.plumbingMap_zero L).symm))
+
 /-- The plumbing map is smooth. -/
 theorem contDiff_plumbingMap (q : Puncture) (L : ℝ) {n : WithTop ℕ∞} :
     ContDiff ℂ n (q.plumbingMap L) :=

@@ -236,8 +236,7 @@ private theorem outerClamp_mem_plumbedSphere (hq : q ≠ inf) (hL : 4 < L) {z : 
       Complex.equivRealProdCLM.symm (outerClamp q L z) ≠ q.plumbingMap L 1 := by
   set w := Complex.equivRealProdCLM.symm z
   have hw : w ≠ 0 ∧ w ≠ 1 := mem_thricePuncturedSphereReal_iff.1 hz
-  have hpc : q.plumbingMap L w ≠ q.endCenter := fun h ↦
-    hw.1 (q.plumbingMap_injective L (h.trans (q.plumbingMap_zero L).symm))
+  have hpc := q.plumbingMap_ne_endCenter L hw.1
   have hab := outerClampNear_lt_outerClampFar hL
   have hfar := outerClampFar_lt_half
   have hnear := exp_div_two_le_outerClampNear (L := L) (by linarith)
@@ -264,9 +263,9 @@ private theorem outerClamp_mem_plumbedSphere (hq : q ≠ inf) (hL : 4 < L) {z : 
 private theorem contDiffAt_outerClamp {n : ℕ∞} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
     ContDiffAt ℝ n (outerClamp q L) z := by
   have hw := (mem_thricePuncturedSphereReal_iff.1 hz).1
-  refine contDiffAt_realChart_of_real ((contDiffAt_radialClamp _ _ _ fun h ↦ hw ?_).comp _
+  exact contDiffAt_realChart_of_real ((contDiffAt_radialClamp _ _ _
+    (q.plumbingMap_ne_endCenter L hw)).comp _
     ((q.contDiff_plumbingMap L).restrict_scalars ℝ).contDiffAt)
-  exact q.plumbingMap_injective L (h.trans (q.plumbingMap_zero L).symm)
 
 /-- Inside the circle `s_q = L/2 - 1` the outer clamp is the plumbing map near every point. -/
 private theorem outerClamp_eventuallyEq (hL : 4 < L) {z : ℝ × ℝ}
@@ -289,8 +288,7 @@ private theorem norm_plumbingMap_sub_endCenter_lt_outerClampNear (hq : q ≠ inf
     ‖q.plumbingMap L (Complex.equivRealProdCLM.symm z) - q.endCenter‖ < outerClampNear L := by
   set w := Complex.equivRealProdCLM.symm z
   have hw : w ≠ 0 ∧ w ≠ 1 := mem_thricePuncturedSphereReal_iff.1 hz
-  have hpc : q.plumbingMap L w ≠ q.endCenter := fun h ↦
-    hw.1 (q.plumbingMap_injective L (h.trans (q.plumbingMap_zero L).symm))
+  have hpc := q.plumbingMap_ne_endCenter L hw.1
   rw [fst_positiveEndCoord, endSign_inf, neg_one_mul] at hzi
   have hre := re_endCoord_plumbingMap q L hw.1
   by_contra h

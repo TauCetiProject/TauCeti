@@ -101,7 +101,7 @@ theorem smoothLowerTruncation_mem_uIcc (a b s : ℝ) : smoothLowerTruncation a b
 `a` and `b`. -/
 theorem smoothLowerTruncation_mem_uIcc_of_div_le_one {a b s : ℝ} (h : (s - a) / (b - a) ≤ 1) :
     smoothLowerTruncation a b s ∈ uIcc a b := by
-  set t := (s - a) / (b - a)
+  set t := (s - a) / (b - a) with htdef
   rcases le_or_gt t 0 with ht | ht
   · rw [smoothLowerTruncation_of_div_nonpos ht]
     exact left_mem_uIcc
@@ -109,7 +109,7 @@ theorem smoothLowerTruncation_mem_uIcc_of_div_le_one {a b s : ℝ} (h : (s - a) 
   have hs : s - a = (b - a) * t := (mul_div_cancel₀ _ fun h0 ↦ by simp [t, h0] at ht).symm
   have h₀ := mul_nonneg (Real.smoothTransition.nonneg t) ht.le
   have h₁ := (mul_le_of_le_one_left ht.le (Real.smoothTransition.le_one t)).trans h
-  rw [smoothLowerTruncation_def, show (s - a) / (b - a) = t from rfl, hs]
+  rw [smoothLowerTruncation_def, ← htdef, hs]
   rcases le_total a b with hab | hab
   · rw [uIcc_of_le hab]
     constructor <;> nlinarith
