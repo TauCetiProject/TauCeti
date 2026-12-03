@@ -13,14 +13,19 @@ public import TauCeti.Topology.CategoryTheory.InducedCategory
 # Properness along essential equivalences
 
 A functor `F : C ⥤ D` between categories whose objects and total arrows carry topologies is an
-essential equivalence, in the topological sense of Moerdijk and Mrčun, when it is
+essential equivalence (`CategoryTheory.Functor.IsEssentialEquivalence`), in the topological sense
+of Moerdijk and Mrčun, when it is
 
-* fully faithful in the topological sense: it is full, and the total arrows of `C` carry the
-  topology induced by `a ↦ (F a, a.left, a.right)`, so that, `F` being also faithful, they are
-  the fibre product of the arrows of `D` with `C × C` over `D × D`;
-* essentially surjective in the topological sense: every object `y` of `D` has a neighbourhood
+* full in the topological sense (`CategoryTheory.Functor.IsTopologicallyFull`): it is full and
+  continuous on objects, and the total arrows of `C` carry the topology induced by
+  `a ↦ (F a, a.left, a.right)`, so that, when `F` is also faithful, they are the fibre product of
+  the arrows of `D` with `C × C` over `D × D`;
+* essentially surjective in the topological sense
+  (`CategoryTheory.Functor.IsTopologicallyEssSurj`): every object `y` of `D` has a neighbourhood
   on which an object `c y'` of `C` and an arrow `F (c y') ⟶ y'` of `D` can be chosen continuously
   at `y`.
+
+Moerdijk and Mrčun also ask `F` to be faithful; nothing here needs it.
 
 For a Lie groupoid essential equivalence, the second condition comes from the surjective
 submersion `(x, g) ↦ t g` defined on pairs of an object `x` and an arrow `g` out of `F x`.
@@ -28,23 +33,22 @@ submersion `(x, g) ↦ t g` defined on pairs of an object `x` and an arrow `g` o
 This file proves that properness of the source–target map `a ↦ (a.left, a.right)` passes along
 such functors in both directions.
 
-* `CategoryTheory.Functor.isProperMap_source_target_of_isInducing`: if `F` is full, continuous
-  on objects, and induces the arrow topology of `C`, properness for `D` gives properness for `C`.
-  For the pullback groupoid along a continuous map this is
-  `CategoryTheory.InducedCategory.isProperMap_source_target`.
-* `CategoryTheory.Functor.isProperMap_source_target_of_local_sections`: if `D` is a topological
-  groupoid and `F` is full, continuous on total arrows and essentially surjective with continuous
-  local choices, properness for `C` gives properness for `D`. Near a pair `(y, z)`, an arrow
+* `CategoryTheory.Functor.isProperMap_source_target_of_isTopologicallyFull`: if `F` is
+  topologically full, properness for `D` gives properness for `C`. For the pullback groupoid along
+  a continuous map this is `CategoryTheory.InducedCategory.isProperMap_source_target`.
+* `CategoryTheory.Functor.isProperMap_source_target_of_isTopologicallyEssSurj`: if `D` is a
+  topological groupoid and `F` is full, continuous on total arrows and topologically essentially
+  surjective, properness for `C` gives properness for `D`. Near a pair `(y, z)`, an arrow
   `g : y' ⟶ z'` of `D` is conjugated by the chosen arrows into an arrow between images of
   objects of `C`, which is the image of an arrow of `C`.
-* `CategoryTheory.Functor.isProperMap_source_target_iff_of_local_sections`: for an essential
-  equivalence onto a topological groupoid the two properness conditions are equivalent.
+* `CategoryTheory.Functor.isProperMap_source_target_iff_of_isEssentialEquivalence`: for an
+  essential equivalence onto a topological groupoid the two properness conditions are equivalent.
 
 Neither direction uses faithfulness, a separation axiom, or any topology on individual hom types.
 
 When the target map of `D` is a local homeomorphism, as for an étale groupoid, the continuous local
 choices exist as soon as `F` is essentially surjective and its object map is a local
-homeomorphism (`CategoryTheory.Functor.isProperMap_source_target_of_isLocalHomeomorph`). Hence
+homeomorphism (`CategoryTheory.Functor.isTopologicallyEssSurj_of_isLocalHomeomorph`). Hence
 properness of an étale groupoid is detected on its full restriction to any open set of objects
 meeting every isomorphism class (`TauCeti.isProperMap_source_target_fullSubcategory_iff`), and on
 its pullback along any local homeomorphism whose image meets every isomorphism class, such as the
@@ -67,13 +71,36 @@ namespace CategoryTheory.Functor
 variable {C D : Type*} [Category C] [Category D] [TopologicalSpace C] [TopologicalSpace D]
   [TopologicalSpace (Quiver.Total C)] [TopologicalSpace (Quiver.Total D)]
 
-/-- **Properness pulls back along a fully faithful functor.** Let `F : C ⥤ D` be full and
+/-- A functor is *topologically full* when it is full and continuous on objects, and the total
+arrows of its source carry the topology induced by `a ↦ (F a, a.left, a.right)`. -/
+structure IsTopologicallyFull (F : C ⥤ D) : Prop where
+  /-- The functor is full. -/
+  full : F.Full
+  /-- Continuity of the object map. -/
+  continuous_obj : Continuous F.obj
+  /-- The arrow topology of the source is induced by the image arrow and the two endpoints. -/
+  isInducing : IsInducing fun a : Quiver.Total C ↦ (F.toPrefunctor.mapTotal a, a.left, a.right)
+
+/-- A functor is *topologically essentially surjective* when near every object `y` of the target
+one can choose an object `c y'` of the source and an arrow `α y' : F (c y') ⟶ y'`, both continuous
+at `y`. -/
+structure IsTopologicallyEssSurj (F : C ⥤ D) : Prop where
+  /-- Continuous local choices of a preimage object and of an arrow from its image. -/
+  exists_local_section : ∀ y : D, ∃ (c : D → C) (α : D → Quiver.Total D), ContinuousAt c y ∧
+    ContinuousAt α y ∧ ∀ᶠ y' in 𝓝 y, (α y').left = F.obj (c y') ∧ (α y').right = y'
+
+/-- A functor is an *essential equivalence* when it is topologically full and topologically
+essentially surjective. Faithfulness, which Moerdijk and Mrčun also ask for, is not included. -/
+structure IsEssentialEquivalence (F : C ⥤ D) : Prop
+    extends F.IsTopologicallyFull, F.IsTopologicallyEssSurj
+
+/-- **Properness pulls back along a topologically full functor.** Let `F : C ⥤ D` be full and
 continuous on objects, and let the total arrows of `C` carry the topology induced by
 `a ↦ (F a, a.left, a.right)`. If the source–target map of `D` is proper, so is that of `C`. -/
-theorem isProperMap_source_target_of_isInducing (F : C ⥤ D) [F.Full] (hF : Continuous F.obj)
-    (hFi : IsInducing fun a : Quiver.Total C ↦ (F.toPrefunctor.mapTotal a, a.left, a.right))
-    (hp : IsProperMap fun a : Quiver.Total D ↦ (a.left, a.right)) :
+theorem isProperMap_source_target_of_isTopologicallyFull {F : C ⥤ D}
+    (hFt : F.IsTopologicallyFull) (hp : IsProperMap fun a : Quiver.Total D ↦ (a.left, a.right)) :
     IsProperMap fun a : Quiver.Total C ↦ (a.left, a.right) := by
+  obtain ⟨_, hF, hFi⟩ := hFt
   refine isProperMap_iff_ultrafilter.2 ⟨continuous_snd.comp hFi.continuous, fun 𝒰 p h ↦ ?_⟩
   have hF𝒰 : Tendsto (fun a : Quiver.Total D ↦ (a.left, a.right))
       (𝒰.map F.toPrefunctor.mapTotal) (𝓝 (F.obj p.1, F.obj p.2)) := by
@@ -88,21 +115,19 @@ theorem isProperMap_source_target_of_isInducing (F : C ⥤ D) [F.Full] (hF : Con
   rw [hk]
   exact hle
 
-/-- **Properness descends along an essentially surjective full functor.** Let `D` be a
-topological groupoid and `F : C ⥤ D` a full functor, continuous on total arrows. Suppose that
+/-- **Properness descends along a topologically essentially surjective full functor.** Let `D`
+be a topological groupoid and `F : C ⥤ D` a full functor, continuous on total arrows. Suppose that
 near every object `y` of `D` one can choose an object `c y'` of `C` and an arrow
 `α y' : F (c y') ⟶ y'`, both continuous at `y`. If the source–target map of `C` is proper, so is
 that of `D`. -/
-theorem isProperMap_source_target_of_local_sections [IsGroupoid D]
-    [TauCeti.IsTopologicalGroupoid D] (F : C ⥤ D) [F.Full]
-    (hF : Continuous F.toPrefunctor.mapTotal)
-    (hsec : ∀ y : D, ∃ (c : D → C) (α : D → Quiver.Total D), ContinuousAt c y ∧
-      ContinuousAt α y ∧ ∀ᶠ y' in 𝓝 y, (α y').left = F.obj (c y') ∧ (α y').right = y')
+theorem isProperMap_source_target_of_isTopologicallyEssSurj [IsGroupoid D]
+    [TauCeti.IsTopologicalGroupoid D] {F : C ⥤ D} [F.Full]
+    (hF : Continuous F.toPrefunctor.mapTotal) (hsec : F.IsTopologicallyEssSurj)
     (hp : IsProperMap fun a : Quiver.Total C ↦ (a.left, a.right)) :
     IsProperMap fun a : Quiver.Total D ↦ (a.left, a.right) := by
   refine isProperMap_iff_ultrafilter.2 ⟨by fun_prop, fun 𝒰 p h ↦ ?_⟩
-  obtain ⟨c, α, hc, hα, hcα⟩ := hsec p.1
-  obtain ⟨c', β, hc', hβ, hc'β⟩ := hsec p.2
+  obtain ⟨c, α, hc, hα, hcα⟩ := hsec.exists_local_section p.1
+  obtain ⟨c', β, hc', hβ, hc'β⟩ := hsec.exists_local_section p.2
   have hy : Tendsto Quiver.Total.left 𝒰 (𝓝 p.1) := (continuous_fst.tendsto p).comp h
   have hz : Tendsto Quiver.Total.right 𝒰 (𝓝 p.2) := (continuous_snd.tendsto p).comp h
   -- Restrict `𝒰` to the set `S` of arrows whose endpoints are in the domains of the two local
@@ -155,30 +180,27 @@ theorem isProperMap_source_target_of_local_sections [IsGroupoid D]
   simp [hαr, hβr]
 
 /-- **Properness is invariant under essential equivalences.** Let `D` be a topological groupoid
-and `F : C ⥤ D` a full functor, continuous on objects, inducing the arrow topology of `C` from
-`a ↦ (F a, a.left, a.right)`, and essentially surjective with continuous local choices. Then the
-source–target map of `C` is proper exactly when that of `D` is. -/
-theorem isProperMap_source_target_iff_of_local_sections [IsGroupoid D]
-    [TauCeti.IsTopologicalGroupoid D] (F : C ⥤ D) [F.Full] (hF : Continuous F.obj)
-    (hFi : IsInducing fun a : Quiver.Total C ↦ (F.toPrefunctor.mapTotal a, a.left, a.right))
-    (hsec : ∀ y : D, ∃ (c : D → C) (α : D → Quiver.Total D), ContinuousAt c y ∧
-      ContinuousAt α y ∧ ∀ᶠ y' in 𝓝 y, (α y').left = F.obj (c y') ∧ (α y').right = y') :
+and `F : C ⥤ D` an essential equivalence. Then the source–target map of `C` is proper exactly when
+that of `D` is. -/
+theorem isProperMap_source_target_iff_of_isEssentialEquivalence [IsGroupoid D]
+    [TauCeti.IsTopologicalGroupoid D] {F : C ⥤ D} (hF : F.IsEssentialEquivalence) :
     IsProperMap (fun a : Quiver.Total C ↦ (a.left, a.right)) ↔
       IsProperMap fun a : Quiver.Total D ↦ (a.left, a.right) :=
-  ⟨F.isProperMap_source_target_of_local_sections (continuous_fst.comp hFi.continuous) hsec,
-    F.isProperMap_source_target_of_isInducing hF hFi⟩
+  have := hF.full
+  ⟨isProperMap_source_target_of_isTopologicallyEssSurj
+      (continuous_fst.comp hF.isInducing.continuous) hF.toIsTopologicallyEssSurj,
+    isProperMap_source_target_of_isTopologicallyFull hF.toIsTopologicallyFull⟩
 
-/-- **Properness descends along an essentially surjective local refinement.** Let `D` be a
-topological groupoid whose target map is a local homeomorphism, and `F : C ⥤ D` a full,
-essentially surjective functor, continuous on total arrows, whose object map is a local
-homeomorphism. If the source–target map of `C` is proper, so is that of `D`. -/
-theorem isProperMap_source_target_of_isLocalHomeomorph [IsGroupoid D]
+omit [TopologicalSpace (Quiver.Total C)] in
+/-- **Essential surjectivity along a local homeomorphism is topological.** Let `D` be a
+topological groupoid whose target map is a local homeomorphism, and `F : C ⥤ D` an essentially
+surjective functor whose object map is a local homeomorphism. Then `F` is topologically
+essentially surjective. -/
+theorem isTopologicallyEssSurj_of_isLocalHomeomorph [IsGroupoid D]
     [TauCeti.IsTopologicalGroupoid D]
-    (ht : IsLocalHomeomorph (Quiver.Total.right : Quiver.Total D → D)) (F : C ⥤ D) [F.Full]
-    [F.EssSurj] (hF : Continuous F.toPrefunctor.mapTotal) (hFo : IsLocalHomeomorph F.obj)
-    (hp : IsProperMap fun a : Quiver.Total C ↦ (a.left, a.right)) :
-    IsProperMap fun a : Quiver.Total D ↦ (a.left, a.right) := by
-  refine F.isProperMap_source_target_of_local_sections hF (fun y ↦ ?_) hp
+    (ht : IsLocalHomeomorph (Quiver.Total.right : Quiver.Total D → D)) {F : C ⥤ D} [F.EssSurj]
+    (hFo : IsLocalHomeomorph F.obj) : F.IsTopologicallyEssSurj := by
+  refine ⟨fun y ↦ ?_⟩
   -- A local inverse `φ.symm` of the target through an arrow `F x ⟶ y` gives arrows into objects
   -- near `y`; their sources stay near `F x`, where a local inverse `ψ.symm` of `F.obj` lifts them.
   obtain ⟨φ, hgφ, hφ⟩ := ht ⟨F.obj (F.objPreimage y), y, (F.objObjPreimageIso y).hom⟩
@@ -227,8 +249,9 @@ theorem isProperMap_source_target_fullSubcategory_iff
   have : P.ι.EssSurj := ⟨fun y ↦
     let ⟨x, hx, e⟩ := hPC y
     ⟨⟨x, hx⟩, e⟩⟩
-  exact ⟨P.ι.isProperMap_source_target_of_isLocalHomeomorph ht P.continuous_mapTotal_ι
-    (isOpenEmbedding_obj_fullSubcategory hP).isLocalHomeomorph,
+  exact ⟨Functor.isProperMap_source_target_of_isTopologicallyEssSurj P.continuous_mapTotal_ι
+    (Functor.isTopologicallyEssSurj_of_isLocalHomeomorph ht
+      (isOpenEmbedding_obj_fullSubcategory hP).isLocalHomeomorph),
     isProperMap_source_target_fullSubcategory⟩
 
 end TauCeti
@@ -251,7 +274,9 @@ theorem isProperMap_source_target_iff
   have : (inducedFunctor f).EssSurj := ⟨fun y ↦
     let ⟨x, e⟩ := hfD y
     ⟨x, e⟩⟩
-  exact ⟨(inducedFunctor f).isProperMap_source_target_of_isLocalHomeomorph ht
-    (continuous_mapTotal_inducedFunctor f) hf, isProperMap_source_target hf.continuous⟩
+  exact ⟨Functor.isProperMap_source_target_of_isTopologicallyEssSurj
+    (continuous_mapTotal_inducedFunctor f)
+    (Functor.isTopologicallyEssSurj_of_isLocalHomeomorph ht hf),
+    isProperMap_source_target hf.continuous⟩
 
 end CategoryTheory.InducedCategory

@@ -26,11 +26,10 @@ whose object and total-arrow maps are diffeomorphisms. This also supplies the Li
 structure on the source of that functor.
 
 Among Hausdorff étale Lie groupoids, proper étaleness is invariant under essential equivalences.
-If `F : D ⥤ C` is full and continuous on objects, the arrows of `D` carry the topology induced by
-`a ↦ (F a, a.left, a.right)`, and `C` is proper étale, then so is `D`
-(`CategoryTheory.Functor.isProperEtaleGroupoid_of_isInducing`). If `F : C ⥤ D` is full,
-continuous on arrows and essentially surjective with continuous local choices, and `C` is proper
-étale, then so is `D` (`CategoryTheory.Functor.isProperEtaleGroupoid_of_local_sections`).
+If `F : D ⥤ C` is topologically full and `C` is proper étale, then so is `D`
+(`CategoryTheory.Functor.isProperEtaleGroupoid_of_isTopologicallyFull`). If `F : C ⥤ D` is full,
+continuous on arrows and topologically essentially surjective, and `C` is proper étale, then so is
+`D` (`CategoryTheory.Functor.isProperEtaleGroupoid_of_isTopologicallyEssSurj`).
 Applying the two in turn along a span `C ← E → D` of such functors between Hausdorff étale Lie
 groupoids carries proper étaleness from `C` to `E` and then to `D`. Étaleness is a hypothesis, not
 a conclusion: the pair groupoid of `ℝ` is equivalent to a point without being étale.
@@ -220,33 +219,31 @@ theorem isProperEtaleGroupoid_of_diffeomorphisms
         e₁.toHomeomorph.isProperMap)
 
 include I J in
-/-- **Proper étaleness pulls back along a fully faithful functor.** An étale Lie groupoid `D` with
-Hausdorff arrows is proper étale if it has a full functor `F` to a proper étale Lie groupoid that is
-continuous on objects and induces the arrow topology of `D` from `a ↦ (F a, a.left, a.right)`. -/
-theorem isProperEtaleGroupoid_of_isInducing [IsLieGroupoid I' J' D] [T2Space (Quiver.Total D)]
-    (hs : IsLocalDiffeomorph J' I' ∞ (Quiver.Total.left : Quiver.Total D → D)) (F : D ⥤ C)
-    [F.Full] (hF : Continuous F.obj)
-    (hFi : IsInducing fun a : Quiver.Total D ↦ (F.toPrefunctor.mapTotal a, a.left, a.right)) :
-    IsProperEtaleGroupoid I' J' D where
+/-- **Proper étaleness pulls back along a topologically full functor.** An étale Lie groupoid `D`
+with Hausdorff arrows is proper étale if it has a full functor `F` to a proper étale Lie groupoid
+that is continuous on objects and induces the arrow topology of `D` from
+`a ↦ (F a, a.left, a.right)`. -/
+theorem isProperEtaleGroupoid_of_isTopologicallyFull [IsLieGroupoid I' J' D]
+    [T2Space (Quiver.Total D)]
+    (hs : IsLocalDiffeomorph J' I' ∞ (Quiver.Total.left : Quiver.Total D → D)) {F : D ⥤ C}
+    (hF : F.IsTopologicallyFull) : IsProperEtaleGroupoid I' J' D where
   isLocalDiffeomorph_source := hs
-  isProperMap_source_target := F.isProperMap_source_target_of_isInducing hF hFi
+  isProperMap_source_target := isProperMap_source_target_of_isTopologicallyFull hF
     (IsProperEtaleGroupoid.isProperMap_source_target (I := I) (J := J))
 
 include I J in
-/-- **Proper étaleness descends along an essentially surjective full functor.** An étale Lie
-groupoid `D` with Hausdorff arrows is proper étale if it receives a full functor `F` from a proper
-étale Lie groupoid, continuous on arrows, such that near every object `y` of `D` one can choose an
-object `c y'` of `C` and an arrow `F (c y') ⟶ y'`, both continuous at `y`. -/
-theorem isProperEtaleGroupoid_of_local_sections [IsLieGroupoid I' J' D]
+/-- **Proper étaleness descends along a topologically essentially surjective full functor.** An
+étale Lie groupoid `D` with Hausdorff arrows is proper étale if it receives a full functor `F` from
+a proper étale Lie groupoid, continuous on arrows, such that near every object `y` of `D` one can
+choose an object `c y'` of `C` and an arrow `F (c y') ⟶ y'`, both continuous at `y`. -/
+theorem isProperEtaleGroupoid_of_isTopologicallyEssSurj [IsLieGroupoid I' J' D]
     [T2Space (Quiver.Total D)]
-    (hs : IsLocalDiffeomorph J' I' ∞ (Quiver.Total.left : Quiver.Total D → D)) (F : C ⥤ D)
-    [F.Full] (hF : Continuous F.toPrefunctor.mapTotal)
-    (hsec : ∀ y : D, ∃ (c : D → C) (α : D → Quiver.Total D), ContinuousAt c y ∧
-      ContinuousAt α y ∧ ∀ᶠ y' in 𝓝 y, (α y').left = F.obj (c y') ∧ (α y').right = y') :
+    (hs : IsLocalDiffeomorph J' I' ∞ (Quiver.Total.left : Quiver.Total D → D)) {F : C ⥤ D}
+    [F.Full] (hF : Continuous F.toPrefunctor.mapTotal) (hsec : F.IsTopologicallyEssSurj) :
     IsProperEtaleGroupoid I' J' D :=
   let := IsLieGroupoid.isTopologicalGroupoid I' J' D
   { isLocalDiffeomorph_source := hs
-    isProperMap_source_target := F.isProperMap_source_target_of_local_sections hF hsec
+    isProperMap_source_target := isProperMap_source_target_of_isTopologicallyEssSurj hF hsec
       (IsProperEtaleGroupoid.isProperMap_source_target (I := I) (J := J)) }
 
 end CategoryTheory.Functor
