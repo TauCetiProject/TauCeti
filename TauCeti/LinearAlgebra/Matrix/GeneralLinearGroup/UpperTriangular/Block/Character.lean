@@ -8,8 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 
-import Mathlib.LinearAlgebra.Matrix.Block
-
 /-!
 # Determinant-product characters on block upper-triangular subgroups
 
