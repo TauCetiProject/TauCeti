@@ -53,6 +53,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 * `TauCeti.Associative.pow_mul_eq_mul_pow_add_nsmul_of_commutator_eq`: the mirrored orientation,
   moving an element across a power standing to its left.
 * `TauCeti.Associative.pow_mul_eq_add_nsmul_mul_pow`: the mirrored shifted-factor form.
+* `TauCeti.Associative.pow_mul_eq_sum_antidiagonal`: the general binomial expansion of
+  `x ^ n * y` in iterated commutators `(fun z ↦ ⁅x, z⁆)^[i] y` and powers `x ^ j`.
 * `TauCeti.Associative.isNilpotent_of_commutator_eq`: a commutator commuting with both of its
   arguments is nilpotent as soon as one of them is.
 * `TauCeti.Associative.isNilpotent_of_commutator_eq_nsmul`: the same conclusion when the
@@ -216,6 +218,41 @@ theorem mul_pow_eq_pow_mul_add_zsmul (hxy : x * y - y * x = c • y) (n : ℕ) :
     Int.cast_natCast, (Nat.cast_commute n (c : A)).eq]
 
 end IntegerShift
+
+section IteratedCommutator
+
+variable {A : Type*} [Ring A]
+
+/-- **Power–commutator expansion in an associative ring.** Moving `x ^ n` past `y` expands as a
+binomial sum over `i + j = n` of `n.choose i • ((fun z ↦ ⁅x, z⁆)^[i] y * x ^ j)`. -/
+theorem pow_mul_eq_sum_antidiagonal (x y : A) (n : ℕ) :
+    x ^ n * y =
+      ∑ ij ∈ Finset.antidiagonal n,
+        n.choose ij.fst • ((fun z ↦ ⁅x, z⁆)^[ij.fst] y * x ^ ij.snd) := by
+  let : LieRing A := LieRing.ofAssociativeRing
+  have hbr (u v : A) :
+      @Bracket.bracket A A LieRingModule.ofAssociativeModule.toBracket u v = u * v := by
+    rw [@lie_eq_smul A _ A _ _ u v, smul_eq_mul]
+  have htoEnd_eq :
+      @LieModule.toEnd ℤ A A _ _ _ _ _ LieRingModule.ofAssociativeModule
+        LieModule.ofAssociativeModule x = Algebra.lmul ℤ A x := by
+    ext z
+    rw [@LieModule.toEnd_apply_apply ℤ A A _ _ _ _ _ LieRingModule.ofAssociativeModule
+      LieModule.ofAssociativeModule x z, hbr, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
+  have htoEnd (k : ℕ) (z : A) :
+      ((@LieModule.toEnd ℤ A A _ _ _ _ _ LieRingModule.ofAssociativeModule
+        LieModule.ofAssociativeModule x) ^ k) z = x ^ k * z := by
+    rw [htoEnd_eq, ← map_pow, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
+  have had_eq : ⇑(LieAlgebra.ad ℤ A x) = fun w ↦ ⁅x, w⁆ :=
+    funext (LieAlgebra.ad_apply ℤ A x)
+  have had (k : ℕ) (z : A) :
+      ((LieAlgebra.ad ℤ A x) ^ k) z = (fun w ↦ ⁅x, w⁆)^[k] z := by
+    rw [pow_apply_eq_iterate, had_eq]
+  simpa only [htoEnd, had, hbr, mul_one] using
+    @LieModule.toEnd_pow_lie ℤ A A _ _ _ _ _ LieRingModule.ofAssociativeModule
+      LieModule.ofAssociativeModule x y 1 n
+
+end IteratedCommutator
 
 section CentralCommutator
 
