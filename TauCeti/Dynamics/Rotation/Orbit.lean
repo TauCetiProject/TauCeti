@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 public import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 public import Mathlib.Topology.Instances.AddCircle.Real
-public import TauCeti.Probability.Process.EmpiricalMeasure
 
 /-!
 # The orbit of a rotation of the circle
@@ -43,9 +42,6 @@ point are dense exactly when all of its integer multiples are.
   both.
 * `Irrational.exists_int_sub_nat_mul_mem_Ioo`: for irrational `α`, some positive multiple `q α`
   lies within any `ε > 0` below an integer.
-* `AddCircle.empiricalMeasure_add_nsmul_eq_empiricalMeasure_add`: identifies the sequence
-  empirical measure from `TauCeti.Probability.empiricalMeasure` with the map empirical measure
-  from `MeasureTheory.empiricalMeasure`.
 
 ## References
 
@@ -105,19 +101,6 @@ theorem denseRange_nsmul_xor_finite_range (a : AddCircle p) :
   exact xor_not_left.mpr Iff.rfl
 
 end Real
-
-end AddCircle
-
-namespace AddCircle
-
-/-- The measure underlying `TauCeti.Probability.empiricalMeasure` of the first `N + 1` points
-`x₀ + n • a` is `MeasureTheory.empiricalMeasure` for the translation `(a + ·)` at `x₀`. -/
-theorem empiricalMeasure_add_nsmul_eq_empiricalMeasure_add {T : ℝ}
-    [MeasurableSpace (AddCircle T)] (x₀ a : AddCircle T) (N : ℕ) :
-    (TauCeti.Probability.empiricalMeasure (fun n : ℕ ↦ x₀ + n • a) N :
-      MeasureTheory.Measure (AddCircle T)) = MeasureTheory.empiricalMeasure (a + ·) x₀ N := by
-  simpa only [add_left_iterate_apply, add_comm (x₀ : AddCircle T)] using
-    TauCeti.Probability.empiricalMeasure_iterate_toMeasure (a + ·) x₀ N
 
 end AddCircle
 

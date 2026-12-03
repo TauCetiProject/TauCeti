@@ -23,7 +23,9 @@ For a nonempty index type its underlying measure is a probability measure, packa
 `empiricalMeasureOfFintype`; as its `κ := Fin (n + 1)` case, `empiricalMeasure` is the empirical
 probability measure of the first `n + 1` terms of a sequence. The successor indexing is what
 supplies the `Nonempty` instance for the sequence form, so it needs no side condition, and it
-matches the shape used in limit theorems.
+matches the shape used in limit theorems. For an orbit `i ↦ f^[i] x`, the underlying measure
+agrees with Mathlib's dynamical `MeasureTheory.empiricalMeasure`
+(`empiricalMeasure_iterate_toMeasure`), so Mathlib's Birkhoff-average results apply.
 
 There is one construction, not three: the probability measures are *defined* from the finite
 measure, and the sequence form as a specialization, so they can never drift apart.
