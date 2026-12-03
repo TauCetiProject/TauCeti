@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.HomologicalCommutator
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.InfiniteCyclic
 import TauCeti.GroupTheory.LocallyFinite
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RepresentationTheory.Homological.GroupHomology.DirectedUnion
 
 /-!
@@ -49,7 +50,8 @@ degree-two Künneth formula `H₂(A × B) ≅ H₂(A) ⊕ H₂(B) ⊕ (A ⊗ B)`
   family of subgroups covering `A`, or for all finitely generated subgroups, gives bijectivity
   for `A`.
 * `TauCeti.groupHomology.bijective_exteriorSquareToH2_of_isCyclic`: the map is bijective for a
-  cyclic group, using `groupHomology.subsingleton_trivial_int_of_isCyclic_of_even`.
+  cyclic group, using
+  `TauCeti.groupHomology.subsingleton_groupHomology_trivial_int_of_isCyclic_of_even`.
 
 ## References
 
@@ -110,8 +112,7 @@ theorem exteriorSquareToH2_ιMulti (v : Fin 2 → Additive A) :
 theorem exteriorSquareToH2_ιMulti_eq_H2π (a b : A) (z : cycles₂ (Rep.trivial ℤ A ℤ))
     (hz : (z : A × A →₀ ℤ) = Finsupp.single (a, b) 1 - Finsupp.single (b, a) 1) :
     exteriorSquareToH2 A (ιMulti ℤ 2 ![Additive.ofMul a, Additive.ofMul b]) = H2π _ z := by
-  rw [exteriorSquareToH2_ιMulti, H2π_eq_homologicalCommutator (Commute.all a b) z hz]
-  rfl
+  simp [H2π_eq_homologicalCommutator (Commute.all a b) z hz]
 
 /-- **Naturality** of the exterior-square comparison: for a homomorphism `f : A →* A'` and a map
 `φ` of trivial integral coefficients fixing `1` (such as the identity of `ℤ`), the induced map
@@ -121,10 +122,7 @@ theorem map_exteriorSquareToH2 {A' : Type} [CommGroup A'] (f : A →* A')
     (ω : ⋀[ℤ]^2 (Additive A)) :
     map f φ 2 (exteriorSquareToH2 A ω) =
       exteriorSquareToH2 A' (exteriorPower.map 2 f.toAdditive.toIntLinearMap ω) := by
-  have hω : ω ∈ Submodule.span ℤ (Set.range (ιMulti ℤ 2)) := by
-    rw [ιMulti_span]
-    trivial
-  induction hω using Submodule.span_induction with
+  induction mem_span_ιMulti ω using Submodule.span_induction with
   | mem _ hx =>
     obtain ⟨v, rfl⟩ := hx
     rw [exteriorSquareToH2_ιMulti, map_homologicalCommutator, hφ, map_apply_ιMulti,
@@ -153,14 +151,12 @@ private theorem map_inclusion_exteriorSquareToH2 {S T : Subgroup A} (h : S ≤ T
         (exteriorPower.map 2 (Subgroup.inclusion h).toAdditive.toIntLinearMap ω) :=
   map_exteriorSquareToH2 (Subgroup.inclusion h) _ (Rep.resInclusionHom_hom_apply _ h _) ω
 
-/-- On exterior squares, the inclusion of `S` into `A` factors through `T` when `S ≤ T`. -/
-private theorem exteriorPowerMap_subtype_inclusion {S T : Subgroup A} (h : S ≤ T)
-    (ω : ⋀[ℤ]^2 (Additive S)) :
-    exteriorPower.map 2 T.subtype.toAdditive.toIntLinearMap
-        (exteriorPower.map 2 (Subgroup.inclusion h).toAdditive.toIntLinearMap ω) =
-      exteriorPower.map 2 S.subtype.toAdditive.toIntLinearMap ω := by
-  rw [← LinearMap.comp_apply, ← exteriorPower.map_comp]
-  exact congrArg (exteriorPower.map 2 · ω) (LinearMap.ext fun _ ↦ rfl)
+/-- As `ℤ`-linear maps of additive groups, the inclusion of `S` into `A` factors through `T` when
+`S ≤ T`. -/
+private theorem toIntLinearMap_subtype_comp_inclusion {S T : Subgroup A} (h : S ≤ T) :
+    T.subtype.toAdditive.toIntLinearMap ∘ₗ (Subgroup.inclusion h).toAdditive.toIntLinearMap =
+      S.subtype.toAdditive.toIntLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
 
 /-- If `S` is a directed family of subgroups whose union is `A`, every element of `⋀²(A)` comes
 from `⋀²(S i)` for some `i`. -/
@@ -169,33 +165,15 @@ private theorem exists_exteriorPowerMap_subtype_eq {ι : Type*} [Nonempty ι]
     (ω : ⋀[ℤ]^2 (Additive A)) :
     ∃ i ω', exteriorPower.map 2 (S i).subtype.toAdditive.toIntLinearMap ω' = ω := by
   have hmono {i j : ι} (hij : S i ≤ S j) :
-      LinearMap.range (exteriorPower.map 2 (S i).subtype.toAdditive.toIntLinearMap) ≤
-        LinearMap.range (exteriorPower.map 2 (S j).subtype.toAdditive.toIntLinearMap) := by
-    intro x hx
-    obtain ⟨ω', rfl⟩ := LinearMap.mem_range.1 hx
-    exact LinearMap.mem_range.2 ⟨_, exteriorPowerMap_subtype_inclusion hij ω'⟩
-  have hR : Directed (· ≤ ·) fun i ↦
-      LinearMap.range (exteriorPower.map 2 (S i).subtype.toAdditive.toIntLinearMap) :=
-    fun i j ↦ (hS i j).imp fun _ hk ↦ ⟨hmono hk.1, hmono hk.2⟩
-  have hmem (a : A) : ∃ i, a ∈ S i := by
-    have ha : a ∈ ⨆ i, S i := by
-      rw [hA]
-      exact Subgroup.mem_top a
-    exact (Subgroup.mem_iSup_of_directed hS).1 ha
-  have htop : ⨆ i, LinearMap.range
-      (exteriorPower.map 2 (S i).subtype.toAdditive.toIntLinearMap) = ⊤ := by
-    rw [eq_top_iff, ← ιMulti_span, Submodule.span_le]
-    rintro _ ⟨v, rfl⟩
-    obtain ⟨i₀, h₀⟩ := hmem (v 0).toMul
-    obtain ⟨i₁, h₁⟩ := hmem (v 1).toMul
-    obtain ⟨i, hi₀, hi₁⟩ := hS i₀ i₁
-    refine Submodule.mem_iSup_of_mem i ⟨ιMulti ℤ 2
-      ![Additive.ofMul ⟨(v 0).toMul, hi₀ h₀⟩, Additive.ofMul ⟨(v 1).toMul, hi₁ h₁⟩], ?_⟩
-    rw [map_apply_ιMulti]
-    refine congrArg (ιMulti ℤ 2) (funext fun j ↦ ?_)
-    fin_cases j <;> rfl
-  obtain ⟨i, hi⟩ := (Submodule.mem_iSup_of_directed _ hR).1 (htop ▸ Submodule.mem_top (x := ω))
-  exact ⟨i, LinearMap.mem_range.1 hi⟩
+      LinearMap.range (S i).subtype.toAdditive.toIntLinearMap ≤
+        LinearMap.range (S j).subtype.toAdditive.toIntLinearMap := by
+    rw [← toIntLinearMap_subtype_comp_inclusion hij]
+    exact LinearMap.range_comp_le_range _ _
+  refine exists_mem_range_map_of_directed
+    (fun i j ↦ (hS i j).imp fun _ hk ↦ ⟨hmono hk.1, hmono hk.2⟩) (eq_top_iff.2 fun x _ ↦ ?_) ω
+  have hx : x.toMul ∈ ⨆ i, S i := hA ▸ Subgroup.mem_top x.toMul
+  obtain ⟨i, hi⟩ := (Subgroup.mem_iSup_of_directed hS).1 hx
+  exact Submodule.mem_iSup_of_mem i ⟨Additive.ofMul ⟨x.toMul, hi⟩, by simp⟩
 
 variable {ι : Type*} [Nonempty ι] {S : ι → Subgroup A}
 
@@ -227,7 +205,8 @@ theorem injective_exteriorSquareToH2_of_directed (hS : Directed (· ≤ ·) S)
   have hj' : exteriorSquareToH2 (S j)
       (exteriorPower.map 2 (Subgroup.inclusion hij).toAdditive.toIntLinearMap ω) = 0 :=
     (map_inclusion_exteriorSquareToH2 hij ω).symm.trans hj
-  rw [← exteriorPowerMap_subtype_inclusion hij, h j (hj'.trans (map_zero _).symm), map_zero]
+  rw [← toIntLinearMap_subtype_comp_inclusion hij, exteriorPower.map_comp, LinearMap.comp_apply,
+    h j (hj'.trans (map_zero _).symm), map_zero]
 
 /-- **Bijectivity of the exterior-square comparison on a directed union.** If `S` is a directed
 family of subgroups whose union is `A`, and the comparison is bijective for every `S i`, then it
@@ -259,7 +238,7 @@ theorem bijective_exteriorSquareToH2_of_isCyclic [IsCyclic A] :
     rw [← ofMul_toMul a, ← hn, ofMul_zpow]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨(), rfl⟩)
   have := subsingleton_of_span_eq_top_of_card_lt _ hspan 2 (by simp)
-  have := groupHomology.subsingleton_trivial_int_of_isCyclic_of_even (G := A) 2 even_two
+  have := subsingleton_groupHomology_trivial_int_of_isCyclic_of_even (G := A) 2 even_two
   exact ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
 
 end TauCeti.groupHomology
