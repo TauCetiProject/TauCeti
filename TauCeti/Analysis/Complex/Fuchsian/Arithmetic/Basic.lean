@@ -14,11 +14,11 @@ public import TauCeti.Analysis.Complex.Fuchsian.Cusp.FiniteIndex
 
 Every finite-index subgroup of `SL(2, ℤ)` gives a cofinite subgroup of `PSL(2, ℝ)`.
 Its parabolic fixed points are exactly the rational boundary points: equivalently, the
-orbit of infinity under the full modular group. The subgroup can split this one modular
-orbit into several cusp orbits: every cusp orbit is that of `γ • ∞` for some `γ ∈ SL(2, ℤ)`,
-and two such orbits agree exactly when `γ⁻¹ h γ'` fixes `∞` for some `h` in the subgroup.
-These facts allow the compactified Fuchsian quotient and its cusp charts to be used for
-congruence modular curves, and reduce counting cusps to arithmetic in `SL(2, ℤ)`; in
+orbit of infinity under the full modular group, so they are dense in the boundary. The subgroup
+can split this one modular orbit into several cusp orbits: every cusp orbit is that of `γ • ∞` for
+some `γ ∈ SL(2, ℤ)`, and two such orbits agree exactly when `γ⁻¹ h γ'` fixes `∞` for some `h` in
+the subgroup. These facts allow the compactified Fuchsian quotient and its cusp charts to be used
+for congruence modular curves, and reduce counting cusps to arithmetic in `SL(2, ℤ)`; in
 particular there are finitely many cusp orbits.
 
 The same criterion describes Mathlib's cusp orbits `CuspOrbits` of the image of the subgroup in
@@ -70,6 +70,17 @@ theorem isCuspPoint_map_sl2zToPSL2R_iff_rat (c : OnePoint ℝ) :
   (Subgroup.isCuspPoint_iff_of_isFiniteRelIndex
     H.map_sl2zToPSL2R_le_range_psl2zToPSL2R).trans
     ((TauCeti.ModularGroup.isCuspPoint_iff_isCusp c).trans isCusp_SL2Z_iff)
+
+/-- The cusp points of the effective image of a finite-index subgroup of `SL(2, ℤ)` are dense in
+the ideal boundary: they are the rational points and `∞`. -/
+theorem dense_setOf_isCuspPoint_map_sl2zToPSL2R :
+    Dense {c | (H.map sl2zToPSL2R).IsCuspPoint c} := by
+  have hcusp : {c | (H.map sl2zToPSL2R).IsCuspPoint c} = Set.range (OnePoint.map Rat.cast) :=
+    Set.ext H.isCuspPoint_map_sl2zToPSL2R_iff_rat
+  rw [hcusp]
+  refine Dense.mono ?_ (denseRange_coe.comp Rat.denseRange_cast continuous_coe)
+  rintro _ ⟨q, rfl⟩
+  exact ⟨q, map_some _ _⟩
 
 /-- The point `γ • ∞` of the projective boundary is a cusp point of the effective image of a
 finite-index subgroup of `SL(2, ℤ)`. -/

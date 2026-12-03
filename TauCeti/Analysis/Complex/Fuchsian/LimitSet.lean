@@ -282,14 +282,9 @@ theorem infinite_limitSet_of_isParabolic {g h : PSL(2, ℝ)} (hgΓ : g ∈ Γ) (
     (fun j k hjk ↦ ?_) fun k ↦ (Γ.smul_mem_limitSet_iff ⟨_, mul_mem (zpow_mem hgΓ k) hhΓ⟩ _).2 hc
   -- a nonzero power of `g` fixing `h • c` would force `h • c = c`
   by_contra hne
-  have hpow := hg.zpow (sub_ne_zero.2 hne)
-  have hfix : g ^ (j - k) • parabolicFixedPoint g = parabolicFixedPoint g :=
-    mem_stabilizer_iff.mp (zpow_mem (mem_stabilizer_iff.mpr hg.smul_parabolicFixedPoint) _)
   have hjk' : g ^ (j - k) • h • parabolicFixedPoint g = h • parabolicFixedPoint g := by
-    have h' : g ^ j • h • parabolicFixedPoint g = g ^ k • h • parabolicFixedPoint g := by
-      simpa only [mul_smul] using hjk
-    rw [sub_eq_neg_add, zpow_add, mul_smul, h', ← mul_smul, ← zpow_add, neg_add_cancel, zpow_zero,
-      one_smul]
-  exact hh ((hpow.smul_eq_self_iff.mp hjk').trans (hpow.smul_eq_self_iff.mp hfix).symm)
+    simpa [sub_eq_neg_add, zpow_add, mul_smul, inv_smul_eq_iff] using hjk
+  exact hh (((hg.zpow (sub_ne_zero.2 hne)).smul_eq_self_iff.mp hjk').trans
+    (hg.parabolicFixedPoint_zpow (sub_ne_zero.2 hne)))
 
 end Subgroup

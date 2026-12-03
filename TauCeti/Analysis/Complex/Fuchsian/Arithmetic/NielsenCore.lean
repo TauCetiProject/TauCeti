@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.NielsenCore
 
 /-!
@@ -20,7 +20,6 @@ is the full modular group, whose quotient has no funnels.
 
 ## Main statements
 
-* `Subgroup.dense_setOf_isCuspPoint_map_sl2zToPSL2R`: the cusp points are dense.
 * `Subgroup.limitSet_map_sl2zToPSL2R`: the limit set is the whole ideal boundary.
 * `Subgroup.nielsenCore_map_sl2zToPSL2R`: the coarse Nielsen core is the whole quotient.
 * `TauCeti.ModularGroup.limitSet_psl2zToPSL2RRange`,
@@ -42,17 +41,6 @@ open scoped MatrixGroups
 namespace Subgroup
 
 variable (H : Subgroup SL(2, ℤ)) [H.FiniteIndex]
-
-/-- The cusp points of the effective image of a finite-index subgroup of `SL(2, ℤ)` are dense in
-the ideal boundary: they are the rational points and `∞`. -/
-theorem dense_setOf_isCuspPoint_map_sl2zToPSL2R :
-    Dense {c | (H.map sl2zToPSL2R).IsCuspPoint c} := by
-  have hcusp : {c | (H.map sl2zToPSL2R).IsCuspPoint c} = range (OnePoint.map Rat.cast) :=
-    Set.ext H.isCuspPoint_map_sl2zToPSL2R_iff_rat
-  rw [hcusp]
-  refine Dense.mono ?_ (OnePoint.denseRange_coe.comp Rat.denseRange_cast OnePoint.continuous_coe)
-  rintro _ ⟨q, rfl⟩
-  exact ⟨q, rfl⟩
 
 /-- **A finite-index modular group is of the first kind**: the limit set of the effective image
 of a finite-index subgroup of `SL(2, ℤ)` is the whole ideal boundary. -/
