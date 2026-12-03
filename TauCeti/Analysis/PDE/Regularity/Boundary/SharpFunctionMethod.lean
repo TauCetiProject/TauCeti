@@ -346,7 +346,7 @@ private theorem mul_mul_le_sixteen_rpow_mul {γ CI CB a b c : ℝ} (ha : a ≤ 1
 /-- **The interior case of the case split.** If `B(c, R/4) ⊆ H` and `4ρ ≤ R`, the trivial bound on
 `B(c, R/4)` followed by the interior estimate bounds the `L^γ` mean oscillation of `g` on
 `B(c, ρ)` by the averages over `B(c, R)`. -/
-private theorem setAverage_ball_norm_sub_setAverage_rpow_le_of_ball_subset [CompleteSpace V]
+private theorem setAverage_ball_norm_sub_setAverage_rpow_le_of_ball_subset
     {γ CI D q q' : ℝ} (hγ : 1 ≤ γ) (hCI : 0 ≤ CI) (hD : 0 ≤ D) {H : Set E} {g : E → V}
     {G : E → W} {p : ℝ≥0∞} (hγp : ENNReal.ofReal γ ≤ p) (hgp : MemLp g p volume)
     (hGp : MemLp G p volume) (hq : q.HolderConjugate q') (hqp : ENNReal.ofReal (γ * q) ≤ p)
