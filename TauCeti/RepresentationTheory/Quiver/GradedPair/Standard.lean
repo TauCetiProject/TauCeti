@@ -314,6 +314,13 @@ theorem standardPair_operator_standardVector (d : StepDirection) {i : Fin m.card
   rw [standardVector_of_mem h, standardPair_operator_standardBasis,
     StandardIndex.coe_snd_mk, StandardIndex.fst_mk]
 
+/-- On a valid label the standard raising operator moves the standard vector up one degree;
+the result is zero when this step leaves the interval. -/
+theorem standardPair_up_operator_standardVector {i : Fin m.card} {a : ℤ}
+    (h : a ∈ occurrenceInterval m i) :
+    (standardPair m .up).operator (standardVector m i a) = standardVector m i (a + 1) := by
+  simpa only [StepDirection.step_up] using standardPair_operator_standardVector .up h
+
 /-- The standard raising operator kills the last vector of each interval block. -/
 @[simp]
 theorem standardPair_up_operator_standardVector_snd (i : Fin m.card) :
