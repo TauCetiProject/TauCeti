@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 public import TauCeti.NumberTheory.MaassForms.Automorphic
 
 /-!
