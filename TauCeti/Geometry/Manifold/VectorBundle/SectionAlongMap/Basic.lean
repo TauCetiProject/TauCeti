@@ -58,14 +58,9 @@ variable (𝕜) in
 vector-bundle trivialization centred at `x`. The reading is defined everywhere, carrying
 Mathlib's junk value `0` at parameters with `γ t` outside `(trivializationAt F V x).baseSet`, and
 is `𝕜`-linear in the section `W`. -/
-def sectionCoord : (∀ t, V (γ t)) →ₗ[𝕜] M → N → F where
-  toFun W x t := (trivializationAt F V x).continuousLinearMapAt 𝕜 (γ t) (W t)
-  map_add' W W' := by
-    funext x t
-    exact map_add _ _ _
-  map_smul' c W := by
-    funext x t
-    exact map_smul _ _ _
+def sectionCoord : (∀ t, V (γ t)) →ₗ[𝕜] M → N → F :=
+  LinearMap.pi fun x ↦ LinearMap.piMap fun t ↦
+    ((trivializationAt F V x).continuousLinearMapAt 𝕜 (γ t)).toLinearMap
 
 /-- The defining formula for the coordinate reading of a section along a map. -/
 @[simp]
@@ -78,24 +73,22 @@ theorem sectionCoord_apply (x : M) (t : N) :
 @[simp]
 theorem sectionCoord_fun_add (W' : ∀ t, V (γ t)) (x : M) :
     sectionCoord 𝕜 (F := F) γ (fun t ↦ W t + W' t) x =
-      sectionCoord 𝕜 (F := F) γ W x + sectionCoord 𝕜 (F := F) γ W' x :=
-  congrFun (map_add (sectionCoord 𝕜 γ) W W') x
+      sectionCoord 𝕜 (F := F) γ W x + sectionCoord 𝕜 (F := F) γ W' x := by
+  rw [← Pi.add_def, map_add, Pi.add_apply]
 
 /-- Coordinate reading commutes with pointwise subtraction of sections along a map. -/
 @[simp]
 theorem sectionCoord_fun_sub (W' : ∀ t, V (γ t)) (x : M) :
     sectionCoord 𝕜 (F := F) γ (fun t ↦ W t - W' t) x =
-      sectionCoord 𝕜 (F := F) γ W x - sectionCoord 𝕜 (F := F) γ W' x :=
-  congrFun (map_sub (sectionCoord 𝕜 γ) W W') x
+      sectionCoord 𝕜 (F := F) γ W x - sectionCoord 𝕜 (F := F) γ W' x := by
+  rw [← Pi.sub_def, map_sub, Pi.sub_apply]
 
 /-- Coordinate reading commutes with finite sums of sections along a map. -/
 @[simp]
 theorem sectionCoord_fun_sum {ι : Type*} (A : Finset ι) (U : ι → ∀ t, V (γ t)) (x : M) :
     sectionCoord 𝕜 (F := F) γ (fun t ↦ ∑ i ∈ A, U i t) x =
       fun t ↦ ∑ i ∈ A, sectionCoord 𝕜 (F := F) γ (U i) x t := by
-  classical
-  funext t
-  simp only [sectionCoord_apply, map_sum]
+  rw [← Finset.sum_fn, map_sum, Finset.sum_apply, Finset.sum_fn]
 
 /-- Coordinate reading commutes with pointwise scalar multiplication of a section along a map. -/
 @[simp]
@@ -104,19 +97,23 @@ theorem sectionCoord_fun_smul (f : N → 𝕜) (x : M) :
   ext t
   simp only [sectionCoord_apply, Pi.smul_apply', map_smul]
 
-/-- Coordinate reading commutes with negation. -/
-@[simp]
-theorem sectionCoord_fun_neg (x : M) :
-    sectionCoord 𝕜 (F := F) γ (fun t ↦ -W t) x = -sectionCoord 𝕜 (F := F) γ W x :=
-  congrFun (map_neg (sectionCoord 𝕜 γ) W) x
-
 /-- Coordinate reading commutes with pointwise scalar multiplication of Pi sections. -/
 @[simp]
 theorem sectionCoord_smul (f : N → 𝕜) (x : M) :
-    sectionCoord 𝕜 (F := F) γ (f • W) x =
-      f • sectionCoord 𝕜 (F := F) γ W x := by
-  ext t
-  simp only [sectionCoord_apply, Pi.smul_apply', map_smul]
+    sectionCoord 𝕜 (F := F) γ (f • W) x = f • sectionCoord 𝕜 (F := F) γ W x :=
+  sectionCoord_fun_smul γ W f x
+
+/-- Coordinate reading commutes with negation. -/
+@[simp]
+theorem sectionCoord_fun_neg (x : M) :
+    sectionCoord 𝕜 (F := F) γ (fun t ↦ -W t) x = -sectionCoord 𝕜 (F := F) γ W x := by
+  rw [← Pi.neg_def, map_neg, Pi.neg_apply]
+
+/-- The zero section along a map, written as a function, has zero coordinate reading. -/
+@[simp]
+theorem sectionCoord_fun_zero (x : M) :
+    sectionCoord 𝕜 (F := F) γ (fun t ↦ (0 : V (γ t))) x = 0 := by
+  rw [← Pi.zero_def, map_zero, Pi.zero_apply]
 
 /-- The coordinate reading of a reparametrized section is the composition of its reading with the
 reparametrizing function. -/
@@ -139,6 +136,13 @@ theorem symmL_sectionCoord_self (t : N) :
     (trivializationAt F V (γ t)).symmL 𝕜 (γ t)
       (sectionCoord 𝕜 (F := F) γ W (γ t) t) = W t :=
   symmL_sectionCoord γ W (γ t) t (FiberBundle.mem_baseSet_trivializationAt F V (γ t))
+
+/-- A section along a map is determined by its coordinate readings. -/
+theorem sectionCoord_injective : Function.Injective (sectionCoord 𝕜 (F := F) (V := V) γ) := by
+  intro W W' h
+  funext t
+  rw [← symmL_sectionCoord_self (𝕜 := 𝕜) (F := F) γ W t,
+    ← symmL_sectionCoord_self (𝕜 := 𝕜) (F := F) γ W' t, h]
 
 /-! ### Local-frame expansion -/
 
