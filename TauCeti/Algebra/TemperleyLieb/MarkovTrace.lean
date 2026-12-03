@@ -564,8 +564,8 @@ theorem exists_isMarkovTrace (R : Type*) [CommRing R] (δ : R) :
   have hd : d = -((q : S) + ((q⁻¹ : Sˣ) : S)) := by
     dsimp only [d, q, S, Units.val_mk, Units.inv_mk]
     ext <;> simp
-  exact (isMarkovTrace_markovTrace q hd).exists_of_restrictScalars
-    (QuadraticAlgebra.reₗ (-1) (-δ)) rfl
+  exact (isMarkovTrace_markovTrace q hd).exists_of_algebraMap
+    (QuadraticAlgebra.reₗ (-1) (-δ)) (by rw [QuadraticAlgebra.reₗ_apply, QuadraticAlgebra.re_one])
 
 /-- Over every commutative ring and at every loop parameter `δ`, the Temperley–Lieb tower
 has exactly one unnormalized Markov trace. -/

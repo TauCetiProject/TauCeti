@@ -40,7 +40,7 @@ Existence over commutative rings is proved in `TauCeti.Algebra.TemperleyLieb.Mar
 * `TauCeti.TemperleyLieb.IsMarkovTraceUpTo.unique`,
   `TauCeti.TemperleyLieb.IsMarkovTrace.unique`: uniqueness of Markov traces up to `N` strands and
   on the full tower.
-* `TauCeti.TemperleyLieb.IsMarkovTrace.exists_of_restrictScalars`: a Markov trace descends
+* `TauCeti.TemperleyLieb.IsMarkovTrace.exists_of_algebraMap`: a Markov trace descends
   from an algebra with a linear retraction to the base semiring.
 * `TauCeti.TemperleyLieb.IsMarkovTrace.eq_of_isMarkovTraceUpTo`: a global Markov trace agrees up
   to `N` strands with any Markov trace defined up to `N` strands.
@@ -193,7 +193,7 @@ theorem eq_of_isMarkovTraceUpTo (htr : IsMarkovTrace R δ tr) {N : ℕ}
 
 /-- A Markov trace at the image of `δ` descends along an `R`-linear map `π : S →ₗ[R] R`
 that sends `1` to `1`. -/
-theorem exists_of_restrictScalars {S : Type*} [CommSemiring S] [Algebra R S]
+theorem exists_of_algebraMap {S : Type*} [CommSemiring S] [Algebra R S]
     {τ : ∀ n : ℕ, TemperleyLieb S (algebraMap R S δ) n →ₗ[S] S}
     (hτ : IsMarkovTrace S (algebraMap R S δ) τ) (π : S →ₗ[R] R) (hπ : π 1 = 1) :
     ∃ tr : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R, IsMarkovTrace R δ tr := by
