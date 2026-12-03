@@ -68,12 +68,17 @@ theorem cokernel_π_cokernelIsoQuotientOfInjective_hom (f : L ⟶ M) (g : M ⟶ 
   subst hS hT
   rw [cokernelIsoQuotientOfInjective, Iso.trans_hom, ← Category.assoc,
     cokernel_π_cokernelIsoRangeQuotient_hom]
-  rfl
+  ext x
+  simp only [hom_comp, LinearEquiv.toModuleIso_hom, ConcreteCategory.hom_ofHom,
+    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, Submodule.mkQ_apply,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, of_coe]
+  exact congrArg _ (Subtype.ext ((LinearEquiv.ofInjective_apply _ _).trans
+    (LinearMap.codRestrict_apply _ _ _).symm))
 
 /-- The inverse of `cokernelIsoQuotientOfInjective` sends the class of `g x`, seen in the range `S`
 of `g`, to the class of `x : M` in the cokernel of `f`. -/
 @[reassoc (attr := simp)]
-theorem cokernelIsoQuotientOfInjective_inv (f : L ⟶ M) (g : M ⟶ N)
+theorem codRestrict_mkQ_cokernelIsoQuotientOfInjective_inv (f : L ⟶ M) (g : M ⟶ N)
     (hg : Function.Injective g.hom) {S T : Submodule R N} (hS : LinearMap.range g.hom = S)
     (hT : LinearMap.range (f ≫ g).hom = T) :
     ofHom (LinearMap.codRestrict S g.hom fun x ↦ hS ▸ LinearMap.mem_range_self g.hom x) ≫
