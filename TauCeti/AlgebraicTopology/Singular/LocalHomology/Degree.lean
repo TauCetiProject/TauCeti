@@ -9,6 +9,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
+import Mathlib.Topology.Homotopy.Affine
 import TauCeti.Analysis.InnerProductSpace.Sphere.Trigonometric
 
 /-!
@@ -89,6 +90,10 @@ classes along the parts.
   (`TauCeti.HomologicalOrientation.localDegree_eq_of_homotopy_of_isCompact`).
   So the antipodal map of a sphere with a unit tangent field has degree `1`
   (`TauCeti.HomologicalOrientation.degree_neg_id_of_inner_eq_zero`).
+* `TauCeti.HomologicalOrientation.localDegree_eq_of_homotopy_of_norm_le`: for maps of
+  finite-dimensional real normed spaces a bounded fibre of the homotopy suffices, so maps which far
+  out are nonzero positive multiples of each other have the same local degree at `0`
+  (`TauCeti.HomologicalOrientation.localDegree_eq_of_eq_smul`).
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_eq_degree_smul`: for compact `M` and `N`,
   `f_*[M] = deg f • [N]` in `Hₙ(N; ℤ)`, and more generally
   `TauCeti.HomologicalOrientation.mapFundamentalClass_comp_eq_degree_smul`:
@@ -573,6 +578,38 @@ theorem localDegree_eq_of_homotopy_of_isCompact (hF : finrank ℝ F = n) {f₀ f
   have h := hdeg f₀ h₀
   rw [hmap, hdeg f₁ h₁] at h
   exact o'.zsmul_left_injective hF y h.symm
+
+/-- Two maps of finite-dimensional real normed spaces joined by a homotopy whose solutions of
+`H (t, z) = y` stay in a bounded set have the same local degree at `y`. -/
+theorem localDegree_eq_of_homotopy_of_norm_le (o : HomologicalOrientation E E n)
+    (o' : HomologicalOrientation F F n) (hE : finrank ℝ E = n) (hF : finrank ℝ F = n)
+    {f₀ f₁ : C(E, F)} (H : f₀.Homotopy f₁) {y : F}
+    (R : ℝ) (hR : ∀ p : unitInterval × E, H p = y → ‖p.2‖ ≤ R) :
+    o.localDegree o' hE f₀ y = o.localDegree o' hE f₁ y :=
+  o.localDegree_eq_of_homotopy_of_isCompact o' hE hF H <|
+    (isCompact_univ.prod (isCompact_closedBall (0 : E) R)).of_isClosed_subset
+      (isClosed_singleton.preimage H.continuous) fun p hp ↦
+        ⟨mem_univ _, mem_closedBall_zero_iff.2 (hR p hp)⟩
+
+/-- Two maps of finite-dimensional real normed spaces which outside the closed ball of radius `R`
+are nonzero and positive multiples of each other have the same local degree at `0`: the
+straight-line homotopy between them has no zero there. -/
+theorem localDegree_eq_of_eq_smul (o : HomologicalOrientation E E n)
+    (o' : HomologicalOrientation F F n) (hE : finrank ℝ E = n) (hF : finrank ℝ F = n)
+    {f₀ f₁ : C(E, F)} (R : ℝ)
+    (h : ∀ z, R < ‖z‖ → f₀ z ≠ 0 ∧ ∃ c : ℝ, 0 < c ∧ f₁ z = c • f₀ z) :
+    o.localDegree o' hE f₀ 0 = o.localDegree o' hE f₁ 0 := by
+  let H := ContinuousMap.Homotopy.affine f₀ f₁
+  refine o.localDegree_eq_of_homotopy_of_norm_le o' hE hF H R fun ⟨s, z⟩ hsz ↦ not_lt.1 fun hz ↦ ?_
+  obtain ⟨h₀, c, hc, h₁⟩ := h z hz
+  have hpos : 0 < 1 - (s : ℝ) + s * c := by
+    rcases s.property.1.eq_or_lt with hs | hs
+    · simp [← hs]
+    · nlinarith [s.property.2, mul_pos hs hc]
+  have hsum : (1 - (s : ℝ) + s * c) • f₀ z = 0 := by
+    rw [← hsz, ContinuousMap.Homotopy.affine_apply, AffineMap.lineMap_apply_module, h₁, smul_smul,
+      ← add_smul]
+  exact h₀ ((smul_eq_zero.1 hsum).resolve_left hpos.ne')
 
 /-- **Invariance of the local degree under proper homotopies**: if `H` is a homotopy from `f₀`
 to `f₁` which is proper as a map `[0, 1] × M → N`, then `f₀` and `f₁` have the same local degree at
