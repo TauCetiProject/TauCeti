@@ -56,6 +56,8 @@ not a unit, the free module `⊕_ℕ R` is not derived `f`-complete, although `R
 * `TauCeti.IsDerivedComplete.subset_range_of_subset_range_add_smul`: successive approximation.
   For `u : M → N` between derived `I`-complete modules and `f ∈ I`, a set `S` with
   `S ⊆ range u + f • S` lies in the range of `u`.
+* `TauCeti.IsDerivedComplete.bijective_one_sub_smul`: for `f ∈ I` and any endomorphism
+  `W : Module.End R M` of a derived `I`-complete module, `1 - f • W` is bijective.
 * `TauCeti.IsDerivedComplete.eq_bot_of_le_pointwise_smul`: Nakayama's lemma, a submodule `K` of
   a derived `I`-complete module with `K ≤ f • K` for some `f ∈ I` is zero.
 * `TauCeti.IsDerivedComplete.of_comp_eq_smul`: derived completeness passes along maps
@@ -354,6 +356,19 @@ theorem subset_range_of_subset_range_add_smul (hM : IsDerivedComplete I M)
       simp only [xs, Function.iterate_succ_apply']
     rw [telescope_apply_compLeft, hz, telescope_apply, hn, hnext (xs n), add_sub_cancel_right]
   exact ⟨z 0, (congrFun ((hN.bijective hf).1 h) 0).symm⟩
+
+/-- If `M` is derived `I`-complete and `f ∈ I`, then `1 - f • W` is bijective for every
+endomorphism `W : Module.End R M`. -/
+theorem bijective_one_sub_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
+    (W : Module.End R M) : Bijective (1 - f • W : Module.End R M) := by
+  refine ⟨fun x z hxz ↦ ?_, fun x ↦ ?_⟩
+  · have ht : telescope M f (fun n ↦ (W ^ n) x) = telescope M f (fun n ↦ (W ^ n) z) :=
+      funext fun n ↦ by
+        simpa [telescope_apply, pow_succ, mul_apply_eq_comp, map_sub, map_smul] using
+          congrArg (W ^ n) hxz
+    simpa using congrFun ((hM.bijective hf).1 ht) 0
+  · exact hM.subset_range_of_subset_range_add_smul hM hf (1 - f • W) (S := Set.univ)
+      (fun a _ ↦ ⟨(1 - f • W) a, ⟨a, rfl⟩, f • W a, ⟨W a, trivial, rfl⟩, by simp⟩) trivial
 
 /-- **Nakayama's lemma for derived complete modules.** A submodule `K` of a derived `I`-complete
 module with `K ≤ f • K` for some `f ∈ I` is zero. No finiteness of `K` is needed. -/
