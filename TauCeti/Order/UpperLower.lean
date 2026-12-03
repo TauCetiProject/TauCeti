@@ -5,14 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Antichain
 public import Mathlib.Order.Minimal
-public import Mathlib.Order.UpperLower.Basic
+public import Mathlib.Order.UpperLower.Closure
 
 /-!
-# Upper sets and minimal elements
+# Upper sets, minimal elements and antichains
 
 In a preorder with well-founded `<`, every element of an upper set `D` lies above some minimal
 element of `D`, so `D` is the union of the upper cones `Set.Ici a` over its minimal elements.
+
+Consequently, in a partial order with well-founded `<` (for instance a finite one), an upper set is
+determined by its set of minimal elements, which is an antichain, and every antichain arises this
+way from its upper closure. Upper sets also correspond to monotone maps into `Bool`, through their
+indicator functions. Together these identify the monotone Boolean functions on a finite partial
+order with its antichains, which is how Dedekind numbers are counted in two ways.
+
+## Main definitions
+
+* `UpperSet.equivMonotoneBool`: upper sets of a preorder correspond to monotone maps into `Bool`.
+* `UpperSet.equivAntichain`: in a partial order with well-founded `<`, upper sets correspond to
+  antichains, sending an upper set to its minimal elements and an antichain to its upper closure.
 
 ## Main results
 
@@ -34,3 +47,63 @@ theorem biUnion_Ici_minimal {α : Type*} [Preorder α] [WellFoundedLT α]
     fun hc ↦ let ⟨a, hle, hmin⟩ := exists_minimal_le_of_wellFoundedLT (· ∈ D) c hc; ⟨a, hmin, hle⟩⟩
 
 end IsUpperSet
+
+namespace UpperSet
+
+variable {α : Type*}
+
+section Preorder
+
+variable [Preorder α]
+
+open scoped Classical in
+/-- Upper sets of a preorder `α` correspond to monotone maps `α → Bool`, where `false < true`: an
+upper set is sent to its indicator function, and a monotone map to the set where it is `true`. -/
+noncomputable def equivMonotoneBool : UpperSet α ≃ {f : α → Bool // Monotone f} where
+  toFun u := ⟨fun x ↦ decide (x ∈ u), fun _ _ hxy ↦ Bool.le_iff_imp.2 fun h ↦
+    decide_eq_true (u.upper hxy (of_decide_eq_true h))⟩
+  invFun f := ⟨{x | f.val x = true}, fun _ _ hxy hx ↦
+    le_antisymm (Bool.le_true _) (hx ▸ f.property hxy)⟩
+  left_inv _ := SetLike.coe_injective <| Set.ext fun _ ↦ decide_eq_true_iff
+  right_inv _ := Subtype.ext <| funext fun _ ↦ Bool.decide_eq_true
+
+open scoped Classical in
+@[simp]
+theorem equivMonotoneBool_apply_eq_true {u : UpperSet α} {x : α} :
+    (equivMonotoneBool u).val x = true ↔ x ∈ u :=
+  decide_eq_true_iff
+
+@[simp]
+theorem mem_equivMonotoneBool_symm {f : {f : α → Bool // Monotone f}} {x : α} :
+    x ∈ equivMonotoneBool.symm f ↔ f.val x = true :=
+  Iff.rfl
+
+end Preorder
+
+section PartialOrder
+
+variable [PartialOrder α] [WellFoundedLT α]
+
+/-- In a partial order with well-founded `<`, upper sets correspond to antichains: an upper set is
+sent to its set of minimal elements, and an antichain to its upper closure. -/
+def equivAntichain : UpperSet α ≃ {s : Set α // IsAntichain (· ≤ ·) s} where
+  toFun u := ⟨{x | Minimal (· ∈ u) x}, setOfPred_minimal_antichain _⟩
+  invFun s := upperClosure s.val
+  left_inv u := SetLike.coe_injective <| by
+    rw [coe_upperClosure]
+    exact u.upper.biUnion_Ici_minimal
+  right_inv s := Subtype.ext <| Set.ext fun _ ↦ s.property.minimal_mem_upperClosure_iff_mem
+
+@[simp]
+theorem mem_equivAntichain {u : UpperSet α} {x : α} :
+    x ∈ (equivAntichain u).val ↔ Minimal (· ∈ u) x :=
+  Iff.rfl
+
+@[simp]
+theorem equivAntichain_symm_apply (s : {s : Set α // IsAntichain (· ≤ ·) s}) :
+    equivAntichain.symm s = upperClosure s.val :=
+  (rfl)
+
+end PartialOrder
+
+end UpperSet
