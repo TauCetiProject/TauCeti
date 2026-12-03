@@ -182,6 +182,10 @@ theorem twist_map_hom_apply {X Y : WeilDeligneCat.{u} E W deg q} (f : X ⟶ Y) (
     ((twist χ hχ).map f).hom v = f.hom v :=
   rfl
 
+-- The naturality and triangle proofs below close by `rfl`: the evaluation lemmas
+-- `isoMk_hom_hom_apply` and `twist_map_hom_apply` are stated on `X.carrier`, which is not reducibly
+-- the carrier of the objects `(𝟭 _).obj X` and `(twist _ ⋙ twist _).obj X` occurring here, so
+-- they do not fire. The `rfl` unfolds only `isoMk`, `twist` and `LinearEquiv.refl`.
 /-- **Twisting is an auto-equivalence**: the twist by `χ` has inverse the twist by `χ⁻¹`, and
 the unit and counit act as the identity on underlying spaces. -/
 def twistEquivalence : WeilDeligneCat.{u} E W deg q ≌ WeilDeligneCat.{u} E W deg q where
