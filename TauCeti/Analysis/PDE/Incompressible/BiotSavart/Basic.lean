@@ -112,6 +112,14 @@ theorem norm_biotSavartKernel (x : E) : ‖o.biotSavartKernel x‖ = (2 * π * �
     Real.norm_of_nonneg (by positivity)]
   field_simp
 
+/-- The Biot–Savart kernel is equivariant under linear isometries: the kernel of the plane `F`,
+oriented by the image of `o` under `φ : E ≃ₗᵢ[ℝ] F`, takes the value `φ (K x)` at `φ x`. -/
+theorem biotSavartKernel_map {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    [Fact (Module.finrank ℝ F = 2)] (φ : E ≃ₗᵢ[ℝ] F) (x : E) :
+    (Orientation.map (Fin 2) φ.toLinearEquiv o).biotSavartKernel (φ x) =
+      φ (o.biotSavartKernel x) := by
+  simp [biotSavartKernel_apply, rightAngleRotation_map]
+
 /-- For `x ≠ 0` and `y ≠ 0`, the values of the Biot–Savart kernel at `x` and `y` differ by
 exactly `‖K x - K y‖ = ‖x - y‖ / (2π ‖x‖ ‖y‖)`, since `x ↦ x / ‖x‖²` is the inversion in the
 unit circle. -/
