@@ -117,21 +117,11 @@ theorem nonempty_retract_or_nonempty_retract_of_retract_biprod {A B B' : C}
     [HasBinaryBiproduct B B'] [IsLocalRing (End A)] (h : Retract A (B ⊞ B')) :
     Nonempty (Retract A B) ∨ Nonempty (Retract A B') := by
   -- The identity of `A` is the sum of its composites through `B` and through `B'`.
-  have hsum : End.of (h.i ≫ biprod.fst ≫ biprod.inl ≫ h.r) +
-      End.of (h.i ≫ biprod.snd ≫ biprod.inr ≫ h.r) = 1 := by
-    ext
-    simp only [End.add_asHom, End.one_asHom]
-    rw [← Preadditive.comp_add, ← Category.assoc biprod.fst, ← Category.assoc biprod.snd,
-      ← Preadditive.add_comp, biprod.total, Category.id_comp, h.retract]
-  rcases IsLocalRing.isUnit_or_isUnit_of_add_one hsum with hu | hu
-  · have := (isUnit_iff_isIso _).1 hu
-    exact Or.inl ⟨⟨h.i ≫ biprod.fst,
-      biprod.inl ≫ h.r ≫ inv (h.i ≫ biprod.fst ≫ biprod.inl ≫ h.r), by
-        simpa only [Category.assoc] using IsIso.hom_inv_id (h.i ≫ biprod.fst ≫ biprod.inl ≫ h.r)⟩⟩
-  · have := (isUnit_iff_isIso _).1 hu
-    exact Or.inr ⟨⟨h.i ≫ biprod.snd,
-      biprod.inr ≫ h.r ≫ inv (h.i ≫ biprod.snd ≫ biprod.inr ≫ h.r), by
-        simpa only [Category.assoc] using IsIso.hom_inv_id (h.i ≫ biprod.snd ≫ biprod.inr ≫ h.r)⟩⟩
+  have hsum : (h.i ≫ biprod.fst) ≫ biprod.inl ≫ h.r + (h.i ≫ biprod.snd) ≫ biprod.inr ≫ h.r =
+      𝟙 A := by
+    simpa [-biprod.total] using h.i ≫= biprod.total =≫ h.r
+  exact (isSplitMono_or_isSplitMono_of_add_eq_id hsum).imp
+    (fun ⟨⟨s⟩⟩ ↦ ⟨⟨_, _, s.id⟩⟩) fun ⟨⟨s⟩⟩ ↦ ⟨⟨_, _, s.id⟩⟩
 
 omit [HasFiniteBiproducts C] in
 /-- **An object with local endomorphism ring isomorphic to a finite biproduct is one of the
