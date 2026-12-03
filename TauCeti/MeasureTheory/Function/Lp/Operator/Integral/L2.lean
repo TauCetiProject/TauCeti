@@ -57,6 +57,14 @@ The Hilbert–Schmidt norm of `T_K` is computed in
   `TauCeti.adjointKernel_smul`), an involution (`TauCeti.adjointKernel_adjointKernel`), preserves
   norms (`TauCeti.norm_adjointKernel`) and conjugates inner products
   (`TauCeti.inner_adjointKernel`).
+* `TauCeti.aestronglyMeasurable_integral_mul_kernel`,
+  `TauCeti.eLpNorm_integral_mul_kernel_le`, `TauCeti.memLp_integral_mul_kernel`: for
+  s-finite measures, the composed kernel `(x, z) ↦ ∫ y, K₁ (x, y) * K₂ (y, z) ∂ν` of two
+  square-integrable functions is square integrable, with `L²` norm at most `‖K₁‖₂ ‖K₂‖₂` by the
+  Cauchy–Schwarz inequality in `y`.
+* `TauCeti.compKernel`, `TauCeti.coeFn_compKernel`, `TauCeti.norm_compKernel_le`,
+  `TauCeti.integralOperatorL2_compKernel`: the composed kernel `K₁ ∘ K₂` as an element of
+  `L²(μ ⊗ ρ)`, and `T_{K₁ ∘ K₂} = T_{K₁} T_{K₂}`.
 
 ## References
 
@@ -367,5 +375,121 @@ theorem adjoint_integralOperatorL2 (K : Lp 𝕜 2 (ν.prod μ)) :
   ring
 
 end Adjoint
+
+/-! ### Composition of kernels -/
+
+section Composition
+
+variable {γ : Type*} {mγ : MeasurableSpace γ} {ρ : Measure γ} [SFinite μ] [SFinite ρ]
+
+section Function
+
+variable {K₁ : α × β → 𝕜} {K₂ : β × γ → 𝕜}
+
+/-- The composed kernel `(x, z) ↦ ∫ K₁ (x, y) K₂ (y, z) dν(y)` of two a.e. strongly measurable
+functions is a.e. strongly measurable. -/
+theorem aestronglyMeasurable_integral_mul_kernel (h₁ : AEStronglyMeasurable K₁ (μ.prod ν))
+    (h₂ : AEStronglyMeasurable K₂ (ν.prod ρ)) :
+    AEStronglyMeasurable (fun p : α × γ ↦ ∫ y, K₁ (p.1, y) * K₂ (y, p.2) ∂ν) (μ.prod ρ) := by
+  -- The integrand is measurable on `μ × (ν × ρ)`, which is `(μ × ρ) × ν` after reordering.
+  have hA : AEStronglyMeasurable (fun q : α × β × γ ↦ K₁ (q.1, q.2.1)) (μ.prod (ν.prod ρ)) :=
+    (h₁.comp_fst (ν := ρ)).comp_measurePreserving
+      (MeasurePreserving.symm _ (measurePreserving_prodAssoc μ ν ρ))
+  have hB : AEStronglyMeasurable (fun q : α × β × γ ↦ K₂ q.2) (μ.prod (ν.prod ρ)) :=
+    h₂.comp_snd
+  have hH : AEStronglyMeasurable (fun q : (α × γ) × β ↦ K₁ (q.1.1, q.2) * K₂ (q.2, q.1.2))
+      ((μ.prod ρ).prod ν) :=
+    (hA.mul hB).comp_measurePreserving
+      (((MeasurePreserving.id μ).prod Measure.measurePreserving_swap).comp
+        (measurePreserving_prodAssoc μ ρ ν))
+  exact hH.integral_prod_right'
+
+/-- **Cauchy–Schwarz for composed kernels.** The composed kernel
+`(x, z) ↦ ∫ K₁ (x, y) K₂ (y, z) dν(y)` has `L²` norm at most `‖K₁‖₂ ‖K₂‖₂`. -/
+theorem eLpNorm_integral_mul_kernel_le (h₁ : AEStronglyMeasurable K₁ (μ.prod ν))
+    (h₂ : AEStronglyMeasurable K₂ (ν.prod ρ)) :
+    eLpNorm (fun p : α × γ ↦ ∫ y, K₁ (p.1, y) * K₂ (y, p.2) ∂ν) 2 (μ.prod ρ) ≤
+      eLpNorm K₁ 2 (μ.prod ν) * eLpNorm K₂ 2 (ν.prod ρ) := by
+  set F : α × γ → 𝕜 := fun p ↦ ∫ y, K₁ (p.1, y) * K₂ (y, p.2) ∂ν
+  have hF : AEStronglyMeasurable F (μ.prod ρ) := aestronglyMeasurable_integral_mul_kernel h₁ h₂
+  calc eLpNorm F 2 (μ.prod ρ)
+      = eLpNorm (fun z ↦ eLpNorm (fun x ↦ F (x, z)) 2 μ) 2 ρ :=
+        eLpNorm_prod_eq_eLpNorm_eLpNorm_left hF
+    _ ≤ eLpNorm (fun z ↦ eLpNorm K₁ 2 (μ.prod ν) * eLpNorm (fun y ↦ K₂ (y, z)) 2 ν) 2 ρ := by
+        refine eLpNorm_mono_eNorm_ae hF.eLpNorm_prod_left ?_
+        filter_upwards [h₂.prod_swap.prodMk_left] with z hz
+        simp only [eNorm_eq_self]
+        exact eLpNorm_integral_mul_le (f := fun y ↦ K₂ (y, z)) h₁ hz
+    _ = eLpNorm K₁ 2 (μ.prod ν) * eLpNorm K₂ 2 (ν.prod ρ) := by
+        rw [eLpNorm_const_mul_ennreal h₂.eLpNorm_prod_left,
+          eLpNorm_prod_eq_eLpNorm_eLpNorm_left h₂]
+
+/-- The composed kernel of two square-integrable functions is square integrable. -/
+theorem memLp_integral_mul_kernel (h₁ : MemLp K₁ 2 (μ.prod ν)) (h₂ : MemLp K₂ 2 (ν.prod ρ)) :
+    MemLp (fun p : α × γ ↦ ∫ y, K₁ (p.1, y) * K₂ (y, p.2) ∂ν) 2 (μ.prod ρ) :=
+  (eLpNorm_integral_mul_kernel_le h₁.aestronglyMeasurable h₂.aestronglyMeasurable).trans_lt
+    (ENNReal.mul_lt_top h₁.eLpNorm_lt_top h₂.eLpNorm_lt_top)
+
+end Function
+
+/-- The **composed kernel** `(K₁ ∘ K₂) (x, z) = ∫ K₁ (x, y) K₂ (y, z) dν(y)` of
+`K₁ ∈ L²(μ ⊗ ν)` and `K₂ ∈ L²(ν ⊗ ρ)`, an element of `L²(μ ⊗ ρ)`. Its integral operator is
+the composition of those of `K₁` and `K₂` (`TauCeti.integralOperatorL2_compKernel`). -/
+def compKernel (K₁ : Lp 𝕜 2 (μ.prod ν)) (K₂ : Lp 𝕜 2 (ν.prod ρ)) : Lp 𝕜 2 (μ.prod ρ) :=
+  (memLp_integral_mul_kernel (Lp.memLp K₁) (Lp.memLp K₂)).toLp _
+
+/-- The composed kernel is almost everywhere `(x, z) ↦ ∫ K₁ (x, y) K₂ (y, z) dν(y)`. -/
+theorem coeFn_compKernel (K₁ : Lp 𝕜 2 (μ.prod ν)) (K₂ : Lp 𝕜 2 (ν.prod ρ)) :
+    compKernel K₁ K₂ =ᵐ[μ.prod ρ] fun p ↦ ∫ y, K₁ (p.1, y) * K₂ (y, p.2) ∂ν :=
+  MemLp.coeFn_toLp _
+
+/-- `‖K₁ ∘ K₂‖₂ ≤ ‖K₁‖₂ ‖K₂‖₂`. -/
+theorem norm_compKernel_le (K₁ : Lp 𝕜 2 (μ.prod ν)) (K₂ : Lp 𝕜 2 (ν.prod ρ)) :
+    ‖compKernel K₁ K₂‖ ≤ ‖K₁‖ * ‖K₂‖ := by
+  rw [compKernel, Lp.norm_toLp, Lp.norm_def, Lp.norm_def, ← ENNReal.toReal_mul]
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top (Lp.eLpNorm_ne_top K₁) (Lp.eLpNorm_ne_top K₂))
+    (eLpNorm_integral_mul_kernel_le (Lp.aestronglyMeasurable K₁) (Lp.aestronglyMeasurable K₂))
+
+/-- **The kernel of a composition.** For `K₁ ∈ L²(μ ⊗ ν)` and `K₂ ∈ L²(ν ⊗ ρ)`,
+`T_{K₁ ∘ K₂} = T_{K₁} T_{K₂}`. -/
+@[simp]
+theorem integralOperatorL2_compKernel (K₁ : Lp 𝕜 2 (μ.prod ν)) (K₂ : Lp 𝕜 2 (ν.prod ρ)) :
+    integralOperatorL2 μ ρ (compKernel K₁ K₂) =
+      integralOperatorL2 μ ν K₁ ∘L integralOperatorL2 ν ρ K₂ := by
+  ext1 g
+  rw [ContinuousLinearMap.comp_apply, integralOperatorL2_eq_iff]
+  -- The function `y ↦ ∫ ‖K₂ (y, z)‖ ‖g z‖ dρ(z)` is square integrable.
+  have hS : MemLp (fun y ↦ ∫ z, ‖K₂ (y, z)‖ * ‖g z‖ ∂ρ) 2 ν :=
+    memLp_integral_mul (K := fun q : β × γ ↦ ‖K₂ q‖) (Lp.memLp K₂).norm (Lp.memLp g).norm
+  filter_upwards [coeFn_integralOperatorL2 K₁ (integralOperatorL2 ν ρ K₂ g),
+    Measure.ae_ae_of_ae_prod (coeFn_compKernel K₁ K₂),
+    (Lp.memLp K₁).ae_memLp_prod_right] with x hx hc hK₁
+  rw [hx]
+  -- Fubini on `ν × ρ` for `(y, z) ↦ K₁ (x, y) K₂ (y, z) g z`.
+  have hint : Integrable (Function.uncurry fun y z ↦ K₁ (x, y) * (K₂ (y, z) * g z))
+      (ν.prod ρ) := by
+    have hm : AEStronglyMeasurable (Function.uncurry fun y z ↦ K₁ (x, y) * (K₂ (y, z) * g z))
+        (ν.prod ρ) :=
+      hK₁.aestronglyMeasurable.comp_fst.mul
+        ((Lp.aestronglyMeasurable K₂).mul (Lp.aestronglyMeasurable g).comp_snd)
+    refine (integrable_prod_iff hm).2 ⟨?_, ?_⟩
+    · filter_upwards [ae_integrable_kernel_mul (Lp.memLp K₂) (Lp.memLp g)] with y hy
+      exact hy.const_mul (K₁ (x, y))
+    · have h := hK₁.norm.integrable_mul hS
+      refine h.congr (.of_forall fun y ↦ ?_)
+      simp only [Function.uncurry_apply_pair, norm_mul, Pi.mul_apply, ← integral_const_mul]
+  calc ∫ z, compKernel K₁ K₂ (x, z) * g z ∂ρ
+      = ∫ z, ∫ y, K₁ (x, y) * (K₂ (y, z) * g z) ∂ν ∂ρ := by
+        refine integral_congr_ae ?_
+        filter_upwards [hc] with z hz
+        rw [hz, ← integral_mul_const]
+        simp only [mul_assoc]
+    _ = ∫ y, ∫ z, K₁ (x, y) * (K₂ (y, z) * g z) ∂ρ ∂ν := (integral_integral_swap hint).symm
+    _ = ∫ y, K₁ (x, y) * integralOperatorL2 ν ρ K₂ g y ∂ν := by
+        refine integral_congr_ae ?_
+        filter_upwards [coeFn_integralOperatorL2 K₂ g] with y hy
+        rw [hy, integral_const_mul]
+
+end Composition
 
 end TauCeti
