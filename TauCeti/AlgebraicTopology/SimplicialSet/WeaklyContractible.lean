@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.SingleObj
 public import TauCeti.AlgebraicTopology.SimplicialSet.PiZero
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 public import TauCeti.CategoryTheory.Monoidal.Closed.Cartesian
+public import TauCeti.CategoryTheory.Monoidal.Closed.Swap
 
 /-!
 # Weakly contractible simplicial sets
@@ -126,6 +127,23 @@ lemma yonedaEquiv_symm_whiskerRight_uncurry {Y Z : SSet.{u}} (v : K _⦋0⦌)
   ext : 1
   · simp [yonedaEquiv_symm_zero]
   · simp
+
+variable {K} in
+/-- Exchanging the exponent and the source of a map `g : Y ⟶ Fun(K, Z)` gives the map
+`K ⟶ Fun(Y, Z)` sending a vertex `x` of `K` to `g` followed by evaluation at `x`. -/
+@[simp]
+lemma ihomObj₀Equiv_ihomSwapEquiv_app {Y Z : SSet.{u}} (g : Y ⟶ (ihom K).obj Z) (x : K _⦋0⦌) :
+    ihomObj₀Equiv Y Z ((ihomSwapEquiv K Y Z g).app _ x) = g ≫ evalAt x Z := by
+  rw [ihomObj₀Equiv_app, ihomSwapEquiv_apply, uncurry_curry, lift_braiding_hom_assoc,
+    ← curry_evalAt, curry_uncurry]
+
+variable {K} in
+/-- Evaluating the exchanged map `K ⟶ Fun(Y, Z)` at a vertex `y` of `Y` gives the map
+`K ⟶ Z` represented by the vertex `g y` of `Fun(K, Z)`. -/
+@[reassoc (attr := simp)]
+lemma ihomSwapEquiv_evalAt {Y Z : SSet.{u}} (g : Y ⟶ (ihom K).obj Z) (y : Y _⦋0⦌) :
+    ihomSwapEquiv K Y Z g ≫ evalAt y Z = ihomObj₀Equiv K Z (g.app _ y) := by
+  rw [← ihomObj₀Equiv_ihomSwapEquiv_app, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
 
 /-- Evaluating a constant map at a vertex returns its value. -/
 @[reassoc (attr := simp)]
