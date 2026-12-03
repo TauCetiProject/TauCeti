@@ -360,10 +360,12 @@ private theorem chainsHomologyOneLinearEquiv_singularHomologyMap_of_apply_eq_mk_
 /-- Conjugation reverses the parametrization `[s] ↦ e^{2πis}` of the circle. -/
 private theorem conjCircleDiffeomorph_homeomorphUnitSphere (θ : UnitAddCircle) :
     conjCircleDiffeomorph (AddCircle.homeomorphUnitSphere one_ne_zero θ) =
-      AddCircle.homeomorphUnitSphere one_ne_zero (-θ) :=
-  Subtype.ext (by
-    rw [coe_conjCircleDiffeomorph, coe_conjSphere, AddCircle.coe_homeomorphUnitSphere_apply,
-      AddCircle.coe_homeomorphUnitSphere_apply, AddCircle.toCircle_neg, Circle.coe_inv_eq_conj])
+      AddCircle.homeomorphUnitSphere one_ne_zero (-θ) := by
+  have h (φ : UnitAddCircle) : AddCircle.homeomorphUnitSphere one_ne_zero φ =
+      Circle.homeomorphSphere φ.toCircle :=
+    Subtype.ext (by
+      rw [AddCircle.coe_homeomorphUnitSphere_apply, Circle.coe_homeomorphSphere_apply])
+  rw [h, h, conjCircleDiffeomorph_homeomorphSphere, AddCircle.toCircle_neg]
 
 /-- The upper semicircle `t ↦ e^{iπt}` from `1` to `-1`. -/
 private def upperArc : Path (1 : sphere (0 : ℂ) 1) (-1) where

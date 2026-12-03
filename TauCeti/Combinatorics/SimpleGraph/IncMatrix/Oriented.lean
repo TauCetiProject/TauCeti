@@ -42,6 +42,8 @@ this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`.
 
 * `SimpleGraph.orientedIncMatrix_mul_transpose`: `B Bᵀ = L`.
 * `SimpleGraph.transpose_orientedIncMatrix_mulVec_apply`: `(Bᵀ f) d = f d.fst - f d.snd`.
+* `Set.transpose_orientedIncMatrix_mulVec_indicator_apply_eq_ite`: the entries of the cut
+  vector `Bᵀ 𝟙_S` are given by membership of the two ends of each chosen dart in `S`.
 * `SimpleGraph.incidenceBoundary_eq_neg_mulVec`: the incidence boundary of the Serre graph of `G`
   on the chosen darts is `-B`.
 * `SimpleGraph.ker_incidenceBoundary_eq_comap`: the cycle module of the Serre graph of `G` on the
@@ -157,6 +159,17 @@ chosen darts leaving `S`, `-1` on those entering `S` and `0` on the others. -/
 theorem transpose_orientedIncMatrix_mulVec_apply [Fintype V] (f : V → R) (d : O.carrier) :
     ((G.orientedIncMatrix O R)ᵀ *ᵥ f) d = f d.val.fst - f d.val.snd := by
   simp [mulVec, dotProduct, orientedIncMatrix_apply, sub_mul, sum_sub_distrib]
+
+/-- The transpose of the oriented incidence matrix sends the indicator of `S` to its cut vector:
+a chosen dart contributes `1` when it leaves `S`, `-1` when it enters `S`, and `0` otherwise. -/
+theorem _root_.Set.transpose_orientedIncMatrix_mulVec_indicator_apply_eq_ite [Fintype V]
+    (S : Set V) [DecidablePred (· ∈ S)] (d : O.carrier) :
+    ((G.orientedIncMatrix O R)ᵀ *ᵥ S.indicator (1 : V → R)) d =
+      if d.val.fst ∈ S ∧ d.val.snd ∉ S then 1
+      else if d.val.fst ∉ S ∧ d.val.snd ∈ S then -1 else 0 := by
+  rw [transpose_orientedIncMatrix_mulVec_apply]
+  by_cases hfst : d.val.fst ∈ S <;> by_cases hsnd : d.val.snd ∈ S <;>
+    simp [hfst, hsnd]
 
 /-- The constant vertex function has no differences: `Bᵀ 𝟙 = 0`. -/
 @[simp]

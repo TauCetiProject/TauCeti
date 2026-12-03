@@ -16,6 +16,7 @@ import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Polynomial.ScaleRoots
+import TauCeti.RingTheory.Subring.Basic
 
 /-!
 # Absolutely integrally closed rings
@@ -50,6 +51,8 @@ be stable under the quotients and localizations used to cut a valuation ring int
   absolutely integrally closed ring are absolutely integrally closed.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.pi`: an arbitrary product of absolutely integrally closed
   rings is absolutely integrally closed.
+* `TauCeti.IsAbsolutelyIntegrallyClosed.iSup_of_directed`: a nonempty directed union of absolutely
+  integrally closed subrings of a commutative ring is absolutely integrally closed.
 * `TauCeti.isAbsolutelyIntegrallyClosed_iff_isIntegrallyClosed_and_isAlgClosed`: a domain is
   absolutely integrally closed if and only if it is integrally closed and its fraction field is
   algebraically closed.
@@ -185,6 +188,24 @@ instance pi {ι : Type*} {R : ι → Type*} [∀ i, CommRing (R i)]
     have h := (hx i).eq_zero
     rw [← Pi.evalRingHom_apply R i x, eval_map_apply, Pi.evalRingHom_apply] at h
     rw [Pi.zero_apply, h]
+
+/-- A nonempty directed union of absolutely integrally closed subrings of a commutative ring is
+again absolutely integrally closed. -/
+theorem iSup_of_directed {R ι : Type*} [CommRing R] [Nonempty ι] {S : ι → Subring R}
+    (hdir : Directed (· ≤ ·) S) [∀ i, IsAbsolutelyIntegrallyClosed (S i)] :
+    IsAbsolutelyIntegrallyClosed (⨆ i, S i : Subring R) where
+  exists_root p hp hdeg := by
+    obtain ⟨j, hj⟩ := Subring.exists_forall_mem_of_directed hdir fun n : p.support ↦ p.coeff n.val
+    have hmem (n : ℕ) : (p.coeff n : R) ∈ S j := by
+      by_cases hn : n ∈ p.support
+      · exact hj ⟨n, hn⟩
+      · rw [notMem_support_iff.mp hn]
+        exact (S j).zero_mem
+    let inc : S j →+* ↥(⨆ i, S i : Subring R) := Subring.inclusion (le_iSup S j)
+    obtain ⟨q, rfl, hqdeg, hq⟩ := lifts_and_natDegree_eq_and_monic
+      ((lifts_iff_coeff_lifts (f := inc) p).mpr fun n ↦ ⟨⟨(p.coeff n : R), hmem n⟩, rfl⟩) hp
+    obtain ⟨a, ha⟩ := exists_root q hq (hqdeg ▸ hdeg)
+    exact ⟨inc a, ha.map inc⟩
 
 end IsAbsolutelyIntegrallyClosed
 

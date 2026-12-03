@@ -18,7 +18,8 @@ most twice its first term. In Roth's lemma this bounds the sum of the weights `r
 
 The partial products of a sequence of terms at least `1`, and the partial sums of a nonnegative
 sequence, are monotone, so each partial product through an entry is at most the full product.
-For terms greater than `1` (positive terms) they are strictly monotone.
+For terms greater than `1` (positive terms) they are strictly monotone, and for terms at least `a`
+a later partial product (sum) exceeds an earlier one by a factor of (by) at least `a`.
 
 A nonnegative monotone sequence of length `D * k` bounds the `D`-th power of the product of `k`
 of its terms, the `j`-th of which is taken no later than position `D * j`. This converts bounds
@@ -35,6 +36,9 @@ of the whole sequence.
   `1` (the partial sums of nonnegative entries) are monotone.
 * `Fin.strictMono_partialProd`, `Fin.strictMono_partialSum`: the partial products of entries
   greater than `1` (the partial sums of positive entries) are strictly monotone.
+* `Fin.partialProd_mul_le_of_lt`, `Fin.partialSum_add_le_of_lt`: if every entry is at least `1`
+  (nonnegative) and at least `a`, then a later partial product (sum) exceeds an earlier one by a
+  factor of (by) at least `a`.
 * `Fin.partialProd_castSucc_mul_le`, `Fin.partialSum_castSucc_add_le`: for entries at least `1`
   (nonnegative entries), the partial product (sum) through the `i`-th entry is at most the full
   product (sum).
@@ -106,6 +110,21 @@ theorem strictMono_partialProd {M : Type*} [Monoid M] [Preorder M] [MulLeftStric
   strictMono_iff_lt_succ.2 fun i ↦ by
     rw [partialProd_succ]
     exact lt_mul_of_one_lt_right' _ (hf i)
+
+/-- If every entry is at least `1` and at least `a`, then a later partial product exceeds an
+earlier one by a factor of at least `a`. -/
+@[to_additive /-- If every entry is nonnegative and at least `a`, then a later partial sum exceeds
+an earlier one by at least `a`. -/]
+theorem partialProd_mul_le_of_lt {M : Type*} [Monoid M] [Preorder M] [MulLeftMono M] {n : ℕ}
+    {f : Fin n → M} {a : M} (hf : ∀ i, 1 ≤ f i) (ha : ∀ i, a ≤ f i) {i j : Fin (n + 1)}
+    (hij : i < j) : partialProd f i * a ≤ partialProd f j := by
+  induction j using Fin.induction with
+  | zero => exact absurd hij (not_lt_zero i)
+  | succ m ih =>
+    rw [partialProd_succ]
+    rcases (le_castSucc_iff.2 hij).lt_or_eq with h | rfl
+    · exact (ih h).trans (le_mul_of_one_le_right' (hf m))
+    · exact mul_le_mul_right (ha m) _
 
 /-- For entries at least `1`, the partial product through the `i`-th entry is at most the full
 product. -/

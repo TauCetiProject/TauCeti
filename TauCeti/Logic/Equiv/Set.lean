@@ -25,6 +25,9 @@ between sets into an equivalence of the subtypes.
 
 An injective map `f : α → β` identifies `β` with the sum of `α` and the complement of the range
 of `f` (`Equiv.ofInjectiveSumCompl`).
+
+On the fibre of `f` over `c`, the bijection `Equiv.ofPreimageEquiv e` glued from equivalences
+`e c : f ⁻¹' {c} ≃ g ⁻¹' {c}` between fibres is `e c` (`Equiv.ofPreimageEquiv_apply_of_eq`).
 -/
 
 public section
@@ -94,5 +97,16 @@ theorem ofInjectiveSumCompl_symm_apply (a : α) : (ofInjectiveSumCompl f hf).sym
 theorem ofInjectiveSumCompl_symm_apply_compl (b : ↥(Set.range f)ᶜ) :
     (ofInjectiveSumCompl f hf).symm b = .inr b :=
   (ofInjectiveSumCompl f hf).symm_apply_eq.2 (ofInjectiveSumCompl_apply_inr hf b).symm
+
+/-- On the fibre of `f` over `c`, the bijection glued from equivalences between the fibres of `f`
+and `g` is `e c`. -/
+theorem ofPreimageEquiv_apply_of_eq {α β γ : Type*} {f : α → γ} {g : β → γ}
+    (e : ∀ c, f ⁻¹' {c} ≃ g ⁻¹' {c}) {a : α} {c : γ} (h : f a = c) :
+    ofPreimageEquiv e a = e c ⟨a, h⟩ := by
+  subst h
+  rw [ofPreimageEquiv_apply]
+  -- `(Equiv.sigmaFiberEquiv f).symm a` is `⟨f a, a, rfl⟩` by definition, so
+  -- `Equiv.sigmaCongrRight` then applies `e (f a)` to `⟨a, rfl⟩`.
+  rfl
 
 end Equiv
