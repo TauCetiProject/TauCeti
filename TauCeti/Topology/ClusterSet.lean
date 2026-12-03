@@ -10,6 +10,7 @@ public import Mathlib.Topology.ExtendFrom
 public import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.Topology.MetricSpace.Bounded
 public import TauCeti.Topology.Continuum
+public import TauCeti.Topology.MapClusterPt
 
 /-!
 # Cluster sets and the continuous extension they produce
@@ -202,13 +203,7 @@ lemma clusterSetOn_nonempty (hK : IsCompact K) (hfK : MapsTo f U K) (hw : w ∈ 
 lemma clusterSetOn_eq_singleton_of_tendsto [T2Space Y] (hw : w ∈ closure U)
     (hv : Tendsto f (𝓝[U] w) (𝓝 v)) : clusterSetOn f U w = {v} := by
   have : (𝓝[U] w).NeBot := mem_closure_iff_nhdsWithin_neBot.mp hw
-  have hv' : map f (𝓝[U] w) ≤ 𝓝 v := hv
-  refine subset_antisymm (fun u hu => ?_) (singleton_subset_iff.mpr hv.mapClusterPt)
-  -- Both `u` and `v` are limits of the identity along the nontrivial filter `𝓝 u ⊓ map f (𝓝[U] w)`.
-  have : (𝓝 u ⊓ map f (𝓝[U] w)).NeBot := hu.clusterPt
-  exact mem_singleton_iff.mpr
-    (tendsto_nhds_unique (f := id) (tendsto_id.mono_left inf_le_left)
-      (tendsto_id.mono_left (inf_le_right.trans hv')))
+  exact hv.setOf_mapClusterPt_eq_singleton
 
 /-- **At a point of `U` where `f` is continuous the cluster set is the value.** Nothing but `f w`
 is approached, so a cluster set carries information only at points off `U` — which is why a
