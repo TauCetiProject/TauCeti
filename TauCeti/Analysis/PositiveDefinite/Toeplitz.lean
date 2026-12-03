@@ -36,6 +36,13 @@ def toeplitzSection (φ : ℤ → ℂ) (n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
 theorem toeplitzSection_apply (φ : ℤ → ℂ) (n : ℕ) (i j : Fin n) :
     toeplitzSection φ n i j = φ ((i : ℤ) - (j : ℤ)) := (rfl)
 
+/-- A Toeplitz section is the principal submatrix of the integer difference kernel
+on the first `n` nonnegative integers. -/
+theorem toeplitzSection_eq_submatrix (φ : ℤ → ℂ) (n : ℕ) :
+    toeplitzSection φ n =
+      Matrix.submatrix (fun i j : ℤ ↦ φ (i - j)) (fun i : Fin n ↦ (i : ℤ))
+        (fun i : Fin n ↦ (i : ℤ)) := (rfl)
+
 /-- A leading principal submatrix of a Toeplitz section is a smaller section. -/
 @[simp]
 theorem toeplitzSection_submatrix_castLE (φ : ℤ → ℂ) {m n : ℕ} (h : m ≤ n) :
@@ -69,8 +76,9 @@ theorem toeplitzSection_eq_iff (φ ψ : ℤ → ℂ) (n : ℕ) :
 
 /-- Every Toeplitz section of a positive-definite sequence is positive semidefinite. -/
 theorem IsPositiveDefiniteSub.posSemidef_toeplitzSection {φ : ℤ → ℂ}
-    (hφ : IsPositiveDefiniteSub φ) (n : ℕ) : (toeplitzSection φ n).PosSemidef :=
-  hφ.posSemidef.submatrix fun i : Fin n ↦ (i : ℤ)
+    (hφ : IsPositiveDefiniteSub φ) (n : ℕ) : (toeplitzSection φ n).PosSemidef := by
+  rw [toeplitzSection_eq_submatrix]
+  exact hφ.posSemidef.submatrix fun i : Fin n ↦ (i : ℤ)
 
 /-- An integer sequence is positive definite if and only if every finite Toeplitz section
 is positive semidefinite. No conjugate-symmetry hypothesis is needed. -/
@@ -91,9 +99,9 @@ theorem isPositiveDefiniteSub_iff_forall_posSemidef_toeplitzSection (φ : ℤ �
   have hf (x : s) : (f x : ℤ) = x.val - a :=
     Int.toNat_of_nonneg (sub_nonneg.mpr (ha x.property))
   have heq : (toeplitzSection φ n).submatrix f f =
-      (Matrix.of fun i j : ℤ ↦ φ (i - j)).submatrix Subtype.val Subtype.val := by
+      Matrix.submatrix (fun i j : ℤ ↦ φ (i - j)) Subtype.val Subtype.val := by
     ext i j
-    simp only [Matrix.submatrix_apply, toeplitzSection_apply, hf, Matrix.of_apply]
+    simp only [Matrix.submatrix_apply, toeplitzSection_apply, hf]
     congr 1
     omega
   exact heq ▸ (h n).submatrix f
