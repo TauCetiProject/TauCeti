@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.Classical
 public import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 public import TauCeti.Algebra.Homology.SpectralSequence.Comparison
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Comparison
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.QuasiIso
-public import TauCeti.AlgebraicTopology.DGLocalSystem.SecondPage
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CochainComplex
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Cubical.Serre
 -- The coefficient complex and its filtration stages are graded cochain complexes; the cochain
@@ -443,7 +443,6 @@ theorem brownModelSerreSpectralSequenceIso_hom :
         (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h) :=
   (rfl)
 
-
 /-- **The second page of the Serre spectral sequence through Brown's model.** For Brown's model of
 a CW complex `C ⊆ B` containing the path component of `b` and a map `p : E → B`, the object at
 `(i, j)` of the page `3` of the Serre spectral sequence on cubical chains of `E' → B` (the
@@ -462,6 +461,17 @@ noncomputable def brownModelSerreSecondPageXIso (i j : ℤ) :
   ((SpectralSequence.pageFunctor _ _ 2 3) ⋙ HomologicalComplex.eval _ _ (i, j)).mapIso
       (brownModelSerreSpectralSequenceIso (H := H) (R := R) τ hC p).symm ≪≫
     RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology _ _ i j
+
+/-- The second-page isomorphism through Brown's model is the image on the object at `(i, j)` of
+page `3` of the inverse of `brownModelSerreSpectralSequenceIso`, followed by the second-page
+isomorphism `RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology` of the index
+spectral sequence. -/
+theorem brownModelSerreSecondPageXIso_eq (i j : ℤ) :
+    brownModelSerreSecondPageXIso (H := H) (R := R) τ hC p i j =
+      ((SpectralSequence.pageFunctor _ _ 2 3) ⋙ HomologicalComplex.eval _ _ (i, j)).mapIso
+          (brownModelSerreSpectralSequenceIso (H := H) (R := R) τ hC p).symm ≪≫
+        RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology _ _ i j :=
+  (rfl)
 
 end Brown
 

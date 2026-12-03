@@ -190,7 +190,7 @@ theorem ι_indexClassicalD_eq_sum (q : ℤ) (x : {x : P // ind x = q + 1})
   refine Finset.sum_subset (fun y hy ↦ ?_) fun y _ hy ↦ ?_
   · by_contra hyT
     exact m.mem_indexRowSupport_iff.1 hy (hT y hyT)
-  · rw [indexClassicalEntry_eq_zero hM hm k q x y (not_not.1 (m.mem_indexRowSupport_iff.not.1 hy)),
+  · rw [indexClassicalEntry_eq_zero hM hm k q x y (m.m_eq_zero_of_notMem_indexRowSupport hy),
       zero_comp]
 
 /-- **The classical differential squares to zero, entrywise**: for generators `x` of index

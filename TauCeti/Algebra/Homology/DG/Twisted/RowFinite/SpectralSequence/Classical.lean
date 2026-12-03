@@ -62,6 +62,9 @@ the fundamental group, acting on the local system `H^k(𝓕)`; see
   the twisting cocycle.
 * `TauCeti.RowFiniteTwistingCocycle.indexCohomologyD_single`: the differential on a family
   supported at one generator `x` is the sum over the row of `x`.
+* `TauCeti.RowFiniteTwistingCocycle.indexCohomologyD_apply`: the component at `y` of the
+  differential on a family `c` is the sum over the support of `c` of the actions of the entries
+  `m x y`.
 * `TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology`: the second
   page of the row-finite index spectral sequence is the homology of `indexCohomologyComplex`.
 
@@ -191,12 +194,11 @@ theorem indexCohomologyD_single_eq_sum (q : ℤ) (x : {x : P // ind x = q + 1})
   refine Finset.sum_subset (fun y hy ↦ ?_) fun y _ hy ↦ ?_
   · by_contra hyT
     exact m.mem_indexRowSupport_iff.1 hy (hT y hyT)
-  · rw [indexCohomologyEntry_eq_zero hM hm k _ (not_not.1 (m.mem_indexRowSupport_iff.not.1 hy)),
+  · rw [indexCohomologyEntry_eq_zero hM hm k _ (m.m_eq_zero_of_notMem_indexRowSupport hy),
       LinearMap.zero_apply, Finsupp.single_zero]
 
 /-- The component at `y` of the classical differential on a family supported at one generator `x`
 is the action of the entry `m x y`. -/
-@[simp]
 theorem indexCohomologyD_single_apply (q : ℤ) (x : {x : P // ind x = q + 1})
     (y : {y : P // ind y = q}) (c : hM.cohomologyGrading k) :
     indexCohomologyD hM hm k q (Finsupp.single x c) y =
@@ -206,9 +208,25 @@ theorem indexCohomologyD_single_apply (q : ℤ) (x : {x : P // ind x = q + 1})
   by_cases hy : y ∈ m.indexRowSupport q x
   · rw [Finset.sum_eq_single_of_mem y hy fun z _ hz ↦ Finsupp.single_eq_of_ne hz.symm,
       Finsupp.single_eq_same]
-  · rw [indexCohomologyEntry_eq_zero hM hm k _ (not_not.1 (m.mem_indexRowSupport_iff.not.1 hy)),
+  · rw [indexCohomologyEntry_eq_zero hM hm k _ (m.m_eq_zero_of_notMem_indexRowSupport hy),
       LinearMap.zero_apply]
     exact Finset.sum_eq_zero fun z hz ↦ Finsupp.single_eq_of_ne fun h ↦ hy (h ▸ hz)
+
+/-- **The classical differential on finitely supported families in `H^k(ℳ)`**: its component at a
+generator `y` of index `q` is the sum, over the generators `x` in the support of the family `c`,
+of the actions of the entries `m x y` on `c x`. -/
+@[simp]
+theorem indexCohomologyD_apply (q : ℤ) (c : {x : P // ind x = q + 1} →₀ hM.cohomologyGrading k)
+    (y : {y : P // ind y = q}) :
+    indexCohomologyD hM hm k q c y =
+      c.sum fun x a ↦ indexCohomologyEntry hM hm k (x := x.val) (y := y.val)
+        (by rw [x.property, y.property]) a := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c c' hc hc' =>
+    rw [map_add, Finsupp.add_apply, hc, hc', Finsupp.sum_add_index' (fun _ ↦ map_zero _)
+      fun _ ↦ map_add _]
+  | single x a => rw [indexCohomologyD_single_apply, Finsupp.sum_single_index]; exact map_zero _
 
 /-- The direct sum over the generators of index `q` of the cohomology of `shiftedModuleComplex hM q`
 in degree `k - q` is the module of finitely supported families indexed by these generators with

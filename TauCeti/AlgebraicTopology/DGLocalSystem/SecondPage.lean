@@ -58,7 +58,8 @@ a Brown model (`TauCeti.BrownModel`): the classical complex is then the complex
 values in `H^k(𝓕)`, and its entries are again `(-1)^k` times the truncations of the entries of the
 cocycle acting through the representation of the fundamental group
 (`TauCeti.RowFiniteTwistingCocycle.coe_indexCohomologyEntry_apply_eq_smul_linearCombination`,
-`TauCeti.RowFiniteTwistingCocycle.coe_indexCohomologyD_single_apply_eq_smul_linearCombination`).
+`TauCeti.RowFiniteTwistingCocycle.coe_indexCohomologyD_single_apply_eq_smul_linearCombination`,
+`TauCeti.RowFiniteTwistingCocycle.coe_indexCohomologyD_apply_eq_smul_sum`).
 
 ## Main results
 
@@ -75,8 +76,9 @@ cocycle acting through the representation of the fundamental group
   cocycle `m.map (loopChainToGroupAlgebraDGAlgHom B b R)`.
 * `RowFiniteTwistingCocycle.indexClassicalClass_eq_groupAlgebraToLoopChainCohomology`,
   `RowFiniteTwistingCocycle.coe_indexCohomologyEntry_apply_eq_smul_linearCombination`,
-  `RowFiniteTwistingCocycle.coe_indexCohomologyD_single_apply_eq_smul_linearCombination`: the
-  same statements for row-finite cocycles, the last one on the family supported at one generator.
+  `RowFiniteTwistingCocycle.coe_indexCohomologyD_single_apply_eq_smul_linearCombination`,
+  `RowFiniteTwistingCocycle.coe_indexCohomologyD_apply_eq_smul_sum`: the same statements for
+  row-finite cocycles, the third one on the family supported at one generator.
 
 ## References
 
@@ -264,6 +266,21 @@ theorem coe_indexCohomologyD_single_apply_eq_smul_linearCombination (q : ℤ)
       k.negOnePow • Finsupp.linearCombination R (fun g ↦ hM.cohomologyRepresentation g⁻¹ c)
         ((m.map (loopChainToGroupAlgebraDGAlgHom B b R)).m x y).coeff := by
   rw [indexCohomologyD_single_apply, coe_indexCohomologyEntry_apply_eq_smul_linearCombination]
+
+/-- **The row-finite classical differential with local coefficients `H^k(𝓕)`**: the component at a
+generator `y` of index `q` of the differential of `indexCohomologyComplex` on a finitely supported
+family `c` is `(-1)^k ∑ₓ ∑_g ū^{xy}_g ρ(g⁻¹) (c x)`, the sum running over the support of `c`, for
+the entries `ū^{xy}` of the truncated cocycle `m.map (loopChainToGroupAlgebraDGAlgHom B b R)` in the
+group ring. -/
+theorem coe_indexCohomologyD_apply_eq_smul_sum (q : ℤ)
+    (c : {x : P // ind x = q + 1} →₀ hM.cohomologyGrading k) (y : {y : P // ind y = q}) :
+    (indexCohomologyD hM hm k q c y : hM.Cohomology) =
+      k.negOnePow • c.sum fun x a ↦ Finsupp.linearCombination R
+        (fun g ↦ hM.cohomologyRepresentation g⁻¹ a)
+          ((m.map (loopChainToGroupAlgebraDGAlgHom B b R)).m x y).coeff := by
+  rw [indexCohomologyD_apply, Finsupp.sum, Submodule.coe_sum, Finsupp.sum, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun x _ ↦
+    coe_indexCohomologyEntry_apply_eq_smul_linearCombination hM hm k _ (c x)
 
 end RowFiniteTwistingCocycle
 

@@ -912,6 +912,11 @@ theorem mem_indexRowSupport_iff (m : RowFiniteTwistingCocycle 𝒜 d P ind) {q :
     {y : {y : P // ind y = q}} : y ∈ m.indexRowSupport q x ↔ m.m x y ≠ 0 := by
   simp [indexRowSupport]
 
+/-- An entry outside the row support of a generator vanishes. -/
+theorem m_eq_zero_of_notMem_indexRowSupport (m : RowFiniteTwistingCocycle 𝒜 d P ind) {q : ℤ}
+    {x : P} {y : {y : P // ind y = q}} (hy : y ∉ m.indexRowSupport q x) : m.m x y = 0 :=
+  not_not.1 (m.mem_indexRowSupport_iff.not.1 hy)
+
 end Basic
 
 section Differential
