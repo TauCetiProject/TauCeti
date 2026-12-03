@@ -83,6 +83,13 @@ noncomputable def universalBaseChange (M : Module (yoneda.obj (op B))) {A : Comm
   -- The point `(yoneda.obj (op B)).map x.unop.op.op (𝟙 (op B))` is `x` by definition.
   M.baseChange x.unop (𝟙 (op B))
 
+/-- `universalBaseChange M x` is the base change isomorphism of `M` along `x` from the universal
+point; its target `M.obj x` is `M.obj (F.map x (𝟙 B))` by definition. -/
+lemma universalBaseChange_eq (M : Module (yoneda.obj (op B))) {A : CommAlgCat.{u} R}
+    (x : (yoneda.obj (op B)).obj (op (op A))) :
+    universalBaseChange M x = M.baseChange x.unop (𝟙 (op B)) :=
+  (rfl)
+
 @[reassoc]
 lemma universalBaseChange_hom_naturality {M M' : Module (yoneda.obj (op B))} (f : M ⟶ M')
     {A : CommAlgCat.{u} R} (x : (yoneda.obj (op B)).obj (op (op A))) :
