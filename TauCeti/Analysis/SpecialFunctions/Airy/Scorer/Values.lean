@@ -6,43 +6,30 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer
+public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer.Basic
 
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Complex.HasPrimitives.Basic
 import TauCeti.Analysis.SpecialFunctions.Airy.Equation
 
 /-!
-# Values of the Scorer functions, variation of parameters and Maclaurin series
+# Variation of parameters and Maclaurin series for the Scorer functions
 
-This file computes the values of the Scorer functions `Hi` and `Gi` and of their derivatives at
-the origin (DLMF 9.12.6–9.12.7),
-
-`Gi(0) = Hi(0)/2 = Bi(0)/3 = 1/(3^{7/6} Γ(2/3))` and
-`Gi′(0) = Hi′(0)/2 = Bi′(0)/3 = 1/(3^{5/6} Γ(1/3))`,
-
-and expresses `Gi` and `Hi` by variation of parameters in terms of `Ai`, `Bi` and their
+This file expresses `Gi` and `Hi` by variation of parameters in terms of `Ai`, `Bi` and their
 segment integrals `∫₀^z f = ∫₀¹ z f(s z) ds` (DLMF 9.12.4–9.12.5):
 
 `Gi(z) = Bi(z) (1/3 − ∫₀^z Ai) + Ai(z) ∫₀^z Bi`, `Hi(z) = Bi(z) (2/3 + ∫₀^z Ai) − Ai(z) ∫₀^z Bi`.
 
-The values of `Gi` and `Gi′` at the origin follow from `Gi = Bi − Hi`, `Hi(0) = (2/3) Bi(0)` and
-`Hi′(0) = (2/3) Bi′(0)`. The right side of the variation formula for `Gi`
-solves `w′′ = z w − 1/π`, because the Wronskian of `Ai` and `Bi` is `1/π`; it has the value and
-derivative of `Gi` at the origin, so it equals `Gi` by uniqueness for Airy's equation.
+The right side of the variation formula for `Gi` solves `w′′ = z w − 1/π`, because the Wronskian
+of `Ai` and `Bi` is `1/π`; it has the value and derivative of `Gi` at the origin, computed in
+`TauCeti.Analysis.SpecialFunctions.Airy.Scorer.Basic`, so it equals `Gi` by uniqueness for Airy's
+equation.
 
 Since `Hi` is entire, its Taylor series at the origin converges to it everywhere, which gives the
 Maclaurin series of `Hi` and `Hi′` (DLMF 9.12.17–9.12.18).
 
 ## Main results
 
-* `TauCeti.deriv_scorerHi_zero`: `Hi′(0) = 3^{−1/3} Γ(2/3)/π`; `TauCeti.deriv_scorerGi`:
-  `Gi′ = Bi′ − Hi′`.
-* `TauCeti.scorerGi_zero_eq_scorerHi_zero_div_two`,
-  `TauCeti.scorerGi_zero_eq_airyBi_zero_div_three`, `TauCeti.scorerGi_zero`: DLMF 9.12.6.
-* `TauCeti.deriv_scorerGi_zero_eq_deriv_scorerHi_zero_div_two`,
-  `TauCeti.deriv_scorerGi_zero_eq_deriv_airyBi_zero_div_three`, `TauCeti.deriv_scorerGi_zero`:
-  DLMF 9.12.7.
 * `TauCeti.scorerGi_eq_airy_mul_integral`, `TauCeti.scorerHi_eq_airy_mul_integral`: variation of
   parameters (DLMF 9.12.4–9.12.5).
 * `TauCeti.hasSum_scorerHi`, `TauCeti.hasSum_deriv_scorerHi`: the Maclaurin series of `Hi` and
@@ -52,9 +39,9 @@ Maclaurin series of `Hi` and `Hi′` (DLMF 9.12.17–9.12.18).
 
 * NIST Digital Library of Mathematical Functions, §9.12, <https://dlmf.nist.gov/9.12>.
 
-The values at the origin and the variation formulas are adapted from the lean-DLMF project
-(<https://github.com/bjbraams/lean-DLMF>), files `DLMF/Airy/Basic/Scorer.lean` (`scorer_zero`,
-`scorerDeriv_zero`) and `DLMF/Airy/Scorer/Representations.lean` (`scorerGi_variation`,
+The variation formulas are adapted from the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Airy/Scorer/Representations.lean`
+(`scorerGi_variation`,
 `scorerHi_variation`), where `Hi` is defined by its Maclaurin series rather than by the integral
 used here.
 -/
@@ -67,61 +54,6 @@ open Complex
 open scoped Nat Real
 
 namespace TauCeti
-
-/-! ### Values at the origin -/
-
-/-- The derivative of `Hi` at the origin: `Hi′(0) = 3^{−1/3} Γ(2/3)/π`. -/
-@[simp]
-theorem deriv_scorerHi_zero : deriv scorerHi 0 = (3 : ℂ) ^ (-1 / 3 : ℂ) * Gamma (2 / 3) / π := by
-  rw [← Function.iterate_one deriv, Nat.iterate_deriv_scorerHi_zero]
-  norm_num
-
-/-- `Gi(0) = Hi(0)/2` (DLMF 9.12.6). -/
-theorem scorerGi_zero_eq_scorerHi_zero_div_two : scorerGi 0 = scorerHi 0 / 2 := by
-  rw [Complex.scorerGi_def, scorerHi_zero_eq_two_div_three_mul_airyBi_zero]
-  ring
-
-/-- `Gi(0) = Bi(0)/3` (DLMF 9.12.6). -/
-theorem scorerGi_zero_eq_airyBi_zero_div_three : scorerGi 0 = airyBi 0 / 3 := by
-  rw [Complex.scorerGi_def, scorerHi_zero_eq_two_div_three_mul_airyBi_zero]
-  ring
-
-/-- `Gi(0) = 1/(3^{7/6} Γ(2/3))` (DLMF 9.12.6). -/
-@[simp]
-theorem scorerGi_zero : scorerGi 0 = ((3 : ℂ) ^ (7 / 6 : ℂ) * Gamma (2 / 3))⁻¹ := by
-  have e : (3 : ℂ) ^ (-1 / 6 : ℂ) / 3 = ((3 : ℂ) ^ (7 / 6 : ℂ))⁻¹ := by
-    rw [← cpow_neg, div_eq_mul_inv, ← cpow_neg_one, ← cpow_add _ _ three_ne_zero]
-    norm_num
-  rw [scorerGi_zero_eq_airyBi_zero_div_three, airyBi_zero, mul_inv, ← e]
-  ring
-
-/-- The derivative of `Gi = Bi − Hi` is `Gi′(z) = Bi′(z) − Hi′(z)`. -/
-theorem deriv_scorerGi (z : ℂ) : deriv scorerGi z = deriv airyBi z - deriv scorerHi z := by
-  have hGi : scorerGi = airyBi - scorerHi :=
-    funext fun y => by simpa only [Pi.sub_apply] using Complex.scorerGi_def y
-  rw [hGi]
-  exact deriv_sub (differentiable_airyBi z) (differentiable_scorerHi z)
-
-/-- `Gi′(0) = Hi′(0)/2` (DLMF 9.12.7). -/
-theorem deriv_scorerGi_zero_eq_deriv_scorerHi_zero_div_two :
-    deriv scorerGi 0 = deriv scorerHi 0 / 2 := by
-  rw [deriv_scorerGi, deriv_scorerHi_zero_eq_two_div_three_mul_deriv_airyBi_zero]
-  ring
-
-/-- `Gi′(0) = Bi′(0)/3` (DLMF 9.12.7). -/
-theorem deriv_scorerGi_zero_eq_deriv_airyBi_zero_div_three :
-    deriv scorerGi 0 = deriv airyBi 0 / 3 := by
-  rw [deriv_scorerGi, deriv_scorerHi_zero_eq_two_div_three_mul_deriv_airyBi_zero]
-  ring
-
-/-- `Gi′(0) = 1/(3^{5/6} Γ(1/3))` (DLMF 9.12.7). -/
-@[simp]
-theorem deriv_scorerGi_zero : deriv scorerGi 0 = ((3 : ℂ) ^ (5 / 6 : ℂ) * Gamma (1 / 3))⁻¹ := by
-  have e : (3 : ℂ) ^ (1 / 6 : ℂ) / 3 = ((3 : ℂ) ^ (5 / 6 : ℂ))⁻¹ := by
-    rw [← cpow_neg, div_eq_mul_inv, ← cpow_neg_one, ← cpow_add _ _ three_ne_zero]
-    norm_num
-  rw [deriv_scorerGi_zero_eq_deriv_airyBi_zero_div_three, deriv_airyBi_zero, mul_inv, ← e]
-  ring
 
 /-! ### Variation of parameters -/
 
@@ -210,6 +142,8 @@ theorem hasSum_deriv_scorerHi (z : ℂ) :
     rw [← cpow_add _ _ three_ne_zero]
     push_cast
     ring_nf
+  -- The moment formula uses the natural index k + 1; normalize its cast inside Gamma,
+  -- where ring normalization of the surrounding coefficient cannot reach it.
   rw [← e, show (((k + 1 : ℕ) : ℂ) + 1) / 3 = ((k : ℂ) + 2) / 3 by push_cast; ring]
   ring
 
