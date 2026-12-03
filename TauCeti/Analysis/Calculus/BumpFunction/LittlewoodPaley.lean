@@ -1272,6 +1272,16 @@ theorem hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley (j : ℕ) :
     (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)).HasTemperateGrowth := by
   fun_prop
 
+open MeasureTheory in
+open scoped ENNReal in
+/-- The pieces of the inhomogeneous partition, viewed as complex-valued symbols, are essentially
+bounded for every measure. -/
+theorem memLp_top_ofReal_inhomogeneousLittlewoodPaley [MeasurableSpace E] [OpensMeasurableSpace E]
+    (μ : Measure E) (j : ℕ) :
+    MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞ μ :=
+  ((φ.contDiff_inhomogeneousLittlewoodPaley j (n := 0)).continuous.memLp_top_of_hasCompactSupport
+    (φ.hasCompactSupport_inhomogeneousLittlewoodPaley j) μ).ofReal
+
 /-- **Derivative bounds for the inhomogeneous partition.** The `k`-th derivative of `ψⱼ` is
 bounded by `B / 2^{jk}`, with `B` independent of `j`. -/
 theorem exists_norm_iteratedFDeriv_inhomogeneousLittlewoodPaley_le (k : ℕ) :

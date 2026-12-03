@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.SequenceValued
@@ -68,44 +67,14 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
   [CompleteSpace H] (φ : ContDiffBump (0 : E)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- The symbol `ψⱼ` is essentially bounded. -/
-private theorem memLp_top_inhomogeneousLittlewoodPaley (j : ℕ) :
-    MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞ (volume : Measure E) :=
-  ((φ.contDiff_inhomogeneousLittlewoodPaley j (n := 0)).continuous.memLp_top_of_hasCompactSupport
-    (φ.hasCompactSupport_inhomogeneousLittlewoodPaley j) volume).ofReal
-
-/-- **The `Lᵖ` and the `L²` Littlewood–Paley blocks agree.** If `f ∈ Lᵖ` and `f' ∈ L²` are
-almost everywhere equal, then the block `Δⱼ f` in `Lᵖ` is almost everywhere equal to the `L²`
-Fourier multiplier with symbol `ψⱼ` applied to `f'`. The symbol enters as any element of `L^∞`
-almost everywhere equal to `ψⱼ`. -/
-theorem littlewoodPaleyBlockLp_ae_eq_fourierMultiplierCLM (j : ℕ)
-    {m : Lp ℂ ∞ (volume : Measure E)}
-    (hm : m =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ))
-    {f : Lp H p (volume : Measure E)} {f' : Lp H 2 (volume : Measure E)}
-    (hf : f =ᵐ[volume] f') :
-    littlewoodPaleyBlockLp H φ p j f =ᵐ[volume] Lp.fourierMultiplierCLM H m f' := by
-  have hψ := memLp_top_inhomogeneousLittlewoodPaley φ j
-  have hm' : m = hψ.toLp _ := Lp.ext (hm.trans hψ.coeFn_toLp.symm)
-  -- `f` and `f'` are the same tempered distribution.
-  have hff' : (f : 𝓢'(E, H)) = (f' : 𝓢'(E, H)) := by
-    ext g
-    simp only [Lp.toTemperedDistribution_apply]
-    exact integral_congr_ae (hf.mono fun x hx ↦ by simp only [hx])
-  refine Lp.ae_eq_of_toTemperedDistribution_apply_eq _
-    ((Lp.memLp _).locallyIntegrable one_le_two) fun g ↦ ?_
-  rw [toTemperedDistribution_littlewoodPaleyBlockLp, hff', littlewoodPaleyBlock_apply,
-    Lp.fourierMultiplierCLM_toTemperedDistribution_eq f'
-      (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) hψ, ← hm',
-    Lp.toTemperedDistribution_apply]
-
 /-- On a Schwartz function, the blocks in `Lᵖ` agree almost everywhere, simultaneously for all `j`,
 with the `L²` Fourier multipliers. -/
 private theorem ae_littlewoodPaleyBlockLp_toLp_eq (g : 𝓢(E, H)) :
     ∀ᵐ x ∂(volume : Measure E), ∀ j, littlewoodPaleyBlockLp H φ p j (g.toLp p) x =
-      Lp.fourierMultiplierCLM H ((memLp_top_inhomogeneousLittlewoodPaley φ j).toLp _)
+      Lp.fourierMultiplierCLM H ((φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley volume j).toLp _)
         (g.toLp 2) x :=
   ae_all_iff.2 fun j ↦ littlewoodPaleyBlockLp_ae_eq_fourierMultiplierCLM φ j
-    (memLp_top_inhomogeneousLittlewoodPaley φ j).coeFn_toLp
+    (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley volume j).coeFn_toLp
     ((g.coeFn_toLp p volume).trans (g.coeFn_toLp 2 volume).symm)
 
 /-- The square function inequality for finitely many blocks of a Schwartz function. -/
@@ -116,8 +85,8 @@ private theorem exists_eLpNorm_sum_toLp_le (hp : 1 < p) (hp_top : p ≠ ∞) :
   obtain ⟨C, hC⟩ :=
     TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le (F := H) φ hp hp_top
   refine ⟨C, fun s g ↦ ?_⟩
-  have hM := hC (fun j ↦ (memLp_top_inhomogeneousLittlewoodPaley φ j).toLp _)
-    (fun j ↦ (memLp_top_inhomogeneousLittlewoodPaley φ j).coeFn_toLp) (g.toLp 2)
+  have hM := hC (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley volume j).toLp _)
+    (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley volume j).coeFn_toLp) (g.toLp 2)
   rw [eLpNorm_congr_ae (g.coeFn_toLp 2 volume)] at hM
   refine le_trans (eLpNorm_mono_eNorm_ae ((Finset.aemeasurable_fun_sum _ fun j _ ↦
     (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _).aestronglyMeasurable ?_) hM
@@ -210,8 +179,8 @@ private theorem exists_eLpNorm_le_add_mul_eNorm_sub (hp : 1 < p) (hp_top : p ≠
   set G := g.toLp p (volume : Measure E)
   -- The reverse inequality for `g`, from the one in `L²`.
   have hg : ‖G‖ₑ ≤ C₂ * eLpNorm (S G) p volume := by
-    have h := hC₂ (fun j ↦ (memLp_top_inhomogeneousLittlewoodPaley φ j).toLp _)
-      (fun j ↦ (memLp_top_inhomogeneousLittlewoodPaley φ j).coeFn_toLp) (g.toLp 2)
+    have h := hC₂ (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley volume j).toLp _)
+      (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley volume j).coeFn_toLp) (g.toLp 2)
     rw [eLpNorm_congr_ae ((g.coeFn_toLp 2 volume).trans (g.coeFn_toLp p volume).symm),
       ← Lp.eNorm_def] at h
     refine h.trans_eq ?_
