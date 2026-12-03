@@ -28,6 +28,8 @@ vector of `W`, that is, when the restriction of `Q` to `W` is zero.
   quadratic isometries.
 * `QuadraticMap.maximal_isTotallyIsotropic_bot_iff`: the zero submodule is maximal totally
   isotropic exactly when the form is anisotropic.
+* `QuadraticMap.isTotallyIsotropic_span_iff`: a span is totally isotropic exactly when the form
+  vanishes on its generators and the polar form vanishes on pairs of them.
 * `QuadraticMap.IsTotallyIsotropic.eq_zero_of_polar_eq_zero`: for a form with trivial radical and
   `W ⊔ W' = ⊤` with `W'` totally isotropic, a vector of `W'` which is polar-orthogonal to `W`
   vanishes.
@@ -163,6 +165,36 @@ section Ring
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] {Q : QuadraticMap R M N} {W W' : Submodule R M}
+
+/-- **Total isotropy of a span.** The span of a set `s` is totally isotropic for `Q` exactly when
+`Q` vanishes on `s` and the polar form of `Q` vanishes on pairs of vectors of `s`. -/
+theorem isTotallyIsotropic_span_iff {s : Set M} :
+    Q.IsTotallyIsotropic (Submodule.span R s) ↔
+      (∀ v ∈ s, Q v = 0) ∧ ∀ v ∈ s, ∀ w ∈ s, polar Q v w = 0 := by
+  refine ⟨fun h ↦ ⟨fun v hv ↦ h v (Submodule.subset_span hv), fun v hv w hw ↦
+    h.polar_eq_zero (Submodule.subset_span hv) (Submodule.subset_span hw)⟩, fun ⟨h₀, h₁⟩ ↦ ?_⟩
+  -- The polar form vanishes on `span R s × s`, hence on `span R s × span R s`.
+  have hleft (x : M) (hx : x ∈ Submodule.span R s) (w : M) (hw : w ∈ s) : polar Q x w = 0 := by
+    induction hx using Submodule.span_induction with
+    | mem v hv => exact h₁ v hv w hw
+    | zero => exact polar_zero_left Q w
+    | add x y _ _ hx hy => rw [polar_add_left, hx, hy, add_zero]
+    | smul a x _ hx => rw [polar_smul_left, hx, smul_zero]
+  have hpolar (x : M) (hx : x ∈ Submodule.span R s) (y : M) (hy : y ∈ Submodule.span R s) :
+      polar Q x y = 0 := by
+    induction hy using Submodule.span_induction with
+    | mem w hw => exact hleft x hx w hw
+    | zero => exact polar_zero_right Q x
+    | add y z _ _ hy hz => rw [polar_add_right, hy, hz, add_zero]
+    | smul a y _ hy => rw [polar_smul_right, hy, smul_zero]
+  intro x hx
+  induction hx using Submodule.span_induction with
+  | mem v hv => exact h₀ v hv
+  | zero => exact map_zero Q
+  | add x y hx hy hQx hQy =>
+    have h := hpolar x hx y hy
+    rwa [polar, hQx, hQy, sub_zero, sub_zero] at h
+  | smul a x _ hQx => rw [QuadraticMap.map_smul, hQx, smul_zero]
 
 /-- For `Q` with trivial radical, if `W ⊔ W' = ⊤` with `W'` totally isotropic, a vector of `W'`
 which is polar-orthogonal to `W` vanishes: it is then polar-orthogonal to all of `M = W + W'`,
