@@ -56,7 +56,7 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 namespace TauCeti.Examples.SymplecticRankOne
 
 /-- **`diag(1, -1)` is orthogonal, but neither symplectic nor commuting with `J`.** -/
-theorem mem_orthogonalGroup_and_not_mem_symplecticGroup_and_not_commute_J :
+theorem mem_orthogonalGroup_and_notMem_symplecticGroup_and_not_commute_J :
     (fromBlocks !![1] 0 0 !![-1] : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) ∈
         orthogonalGroup (Fin 1 ⊕ Fin 1) ℝ ∧
       (fromBlocks !![1] 0 0 !![-1] : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) ∉
@@ -71,7 +71,7 @@ theorem mem_orthogonalGroup_and_not_mem_symplecticGroup_and_not_commute_J :
     norm_num [J, fromBlocks_multiply] at h₀₁
 
 /-- **`diag(2, 1/2)` is symplectic, but neither orthogonal nor commuting with `J`.** -/
-theorem mem_symplecticGroup_and_not_mem_orthogonalGroup_and_not_commute_J :
+theorem mem_symplecticGroup_and_notMem_orthogonalGroup_and_not_commute_J :
     (fromBlocks !![2] 0 0 !![1 / 2] : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) ∈
         symplecticGroup (Fin 1) ℝ ∧
       (fromBlocks !![2] 0 0 !![1 / 2] : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) ∉
@@ -93,7 +93,7 @@ theorem realify_two : (2 : Matrix (Fin 1) (Fin 1) ℂ).realify = 2 := by
 
 /-- **The realification `2 • 1` of the complex scalar `2` commutes with `J`, but is neither
 symplectic nor orthogonal.** -/
-theorem commute_J_and_not_mem_symplecticGroup_and_not_mem_orthogonalGroup :
+theorem commute_J_and_notMem_symplecticGroup_and_notMem_orthogonalGroup :
     Commute (J (Fin 1) ℝ) (2 : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) ∧
       (2 : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) ∉ symplecticGroup (Fin 1) ℝ ∧
       (2 : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) ∉ orthogonalGroup (Fin 1 ⊕ Fin 1) ℝ := by
@@ -132,9 +132,8 @@ theorem rotation_mem_specialOrthogonalGroup (θ : ℝ) :
       specialOrthogonalGroup (Fin 1 ⊕ Fin 1) ℝ := by
   rw [← realify_exp_mul_I_smul_one, ← map_realifyAlgHom_unitaryGroup_eq_specialOrthogonalGroup]
   refine ⟨_, ?_, realifyAlgHom_apply _⟩
-  rw [SetLike.mem_coe, mem_unitaryGroup_iff, star_smul, star_one, smul_mul_smul_comm, one_mul,
-    Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I]
-  simp
+  rw [SetLike.mem_coe, mem_unitaryGroup_iff]
+  simp [smul_smul, Complex.conj_mul']
 
 /-- **The Killing form of `𝔰𝔭(2, ℝ)` is `4 trace (X Y)`**, the classical Killing form of
 `𝔰𝔩(2, ℝ)`, which restricts to it along `𝔰𝔭(2, ℝ) = 𝔰𝔩(2, ℝ)`. -/
@@ -160,7 +159,7 @@ theorem killingForm_sp_fin_two_apply (X Y : sp (Fin 2) ℝ) :
   refine ⟨?_, ?_⟩
   · rw [Symplectic.killingForm_apply]
     norm_num
-  · rw [SpecialLinear.killingForm_apply]
+  · rw [killingForm_sl_inclusion_apply]
     norm_num
 
 /-- **The Killing form of `𝔰𝔭(4, ℝ)` is not the restriction of the Killing form of `𝔰𝔩(4, ℝ)`.** -/
