@@ -378,6 +378,12 @@ noncomputable def toCone : CStarSuspension A →⋆ₙₐ[ℂ] CStarCone A :=
   ZeroAtInftyContinuousMap.extendZeroNonUnitalStarAlgHom ℂ A
     isOpenEmbedding_inclusion_Ioo_Ioc_zero_one
 
+/-- `toCone` is extension by zero along the open embedding `(0, 1) → (0, 1]`. -/
+theorem toCone_eq_extendZeroNonUnitalStarAlgHom :
+    toCone (A := A) = ZeroAtInftyContinuousMap.extendZeroNonUnitalStarAlgHom ℂ A
+      isOpenEmbedding_inclusion_Ioo_Ioc_zero_one := by
+  rw [toCone]
+
 theorem coe_toCone :
     ⇑(toCone (A := A)) =
       ZeroAtInftyContinuousMap.extendZero isOpenEmbedding_inclusion_Ioo_Ioc_zero_one :=
