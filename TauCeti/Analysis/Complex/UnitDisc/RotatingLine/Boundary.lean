@@ -172,7 +172,7 @@ theorem _root_.DiffContOnCl.exists_mem_conjReciprocalPolynomials_eqOn
       simp only [coeff_cauchyPowerSeries u 0 one_ne_zero, smul_eq_mul]
       rw [integral_zpow_mul_eq_conj hb, hexp]
   have hvan : ∀ n : ℕ, k < n → (cauchyPowerSeries u 0 1).coeff n = 0 := fun n hn => by
-    have h := hu.intervalIntegral_circleMap_zpow_smul_eq_zero one_pos (m := n - k) (by omega)
+    have h := hu.intervalIntegral_circleMap_zpow_smul_eq_zero zero_le_one (m := n - k) (by omega)
     simp only [smul_eq_mul] at h
     rw [ha, h, map_zero, mul_zero]
   have hsym : ∀ i j : ℕ, (i + j : ℤ) = k →

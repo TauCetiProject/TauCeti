@@ -107,8 +107,12 @@ blocks `Δⱼ u`.
   `TemperedDistribution.exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_closedBall`,
   `TemperedDistribution.exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_ball`,
   `TemperedDistribution.exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus`: the blocks
-  away from the spectrum vanish, and `TemperedDistribution.sum_littlewoodPaleyBlock_eq_self`: a
-  distribution with finitely many nonzero blocks is their sum.
+  away from the spectrum vanish, and
+  `TemperedDistribution.littlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_le_or_le_norm`: for a
+  spectrum in the open annulus `2^j φ.rOut < ‖ξ‖ < 2^{j+n} φ.rIn`, every block outside the
+  explicit window `Δ_{j+1}, …, Δ_{j+n}` vanishes;
+  `TemperedDistribution.sum_littlewoodPaleyBlock_eq_self`: a distribution with finitely many
+  nonzero blocks is their sum.
 * `TemperedDistribution.littlewoodPaleyBlock_eq_sum_Ico_of_hasSum`: the block `Δₖ` of a series
   whose terms have `Δₖ uⱼ = 0` unless `k - L ≤ j < k + L` is the finite sum over that window.
 * `TemperedDistribution.exists_littlewoodPaleyBlock_compL_eq_zero`: almost orthogonality, also
@@ -744,6 +748,27 @@ theorem exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus {a : ℝ} (
   · exact hL₁ j k u (ha (by omega)) (by omega)
   · exact hL₂ j k u hb (by omega)
 
+open Distribution in
+/-- **Blocks off a dyadic annulus vanish, with an explicit window.** If the Fourier transform of
+`u` vanishes where `‖ξ‖ ≤ 2^j φ.rOut` and where `2^{j+n} φ.rIn ≤ ‖ξ‖`, so that it is carried by
+the open annulus `2^j φ.rOut < ‖ξ‖ < 2^{j+n} φ.rIn`, then `Δₖ u = 0` unless `j < k ≤ j + n`. -/
+theorem littlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_le_or_le_norm {u : 𝓢'(E, F)}
+    {j n k : ℕ}
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F))
+      {ξ | ‖ξ‖ ≤ 2 ^ j * φ.rOut ∨ 2 ^ (j + n) * φ.rIn ≤ ‖ξ‖})
+    (hk : k ≤ j ∨ j + n < k) : littlewoodPaleyBlock F φ k u = 0 := by
+  refine littlewoodPaleyBlock_eq_zero_of_isVanishingOn φ hu ?_
+  rcases hk with hk | hk
+  · -- The piece `ψₖ` lives in the closed ball of radius `2^k φ.rOut ≤ 2^j φ.rOut`.
+    refine (φ.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall k).trans fun ξ hξ ↦
+      Or.inl ((mem_closedBall_zero_iff.1 hξ).trans ?_)
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two hk) φ.rOut_pos.le
+  · -- The piece `ψ_{k+1}` lives where `2^{j+n} φ.rIn ≤ 2^k φ.rIn ≤ ‖ξ‖`.
+    obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+    refine (φ.tsupport_inhomogeneousLittlewoodPaley_succ_subset k).trans fun ξ hξ ↦
+      Or.inr (le_trans ?_ hξ.1)
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (by omega)) φ.rIn_pos.le
+
 /-- The composition of the Littlewood–Paley blocks of two bump functions is the Fourier
 multiplier by the product of the two pieces. -/
 theorem littlewoodPaleyBlock_compL_littlewoodPaleyBlock (φ' : ContDiffBump (0 : E)) (j k : ℕ) :
@@ -1356,10 +1381,7 @@ theorem exists_littlewoodPaleyBlock_eq_and_sum_norm_sq_le :
       (∀ j, littlewoodPaleyBlock H φ j (f : 𝓢'(E, H)) = g j) ∧
         ∀ t : Finset ℕ, ∑ j ∈ t, ‖g j‖ ^ 2 ≤ C * ‖f‖ ^ 2 := by
   obtain ⟨C, hC0, hC⟩ := TauCeti.exists_sum_norm_fourierMultiplierCLM_sq_le (F := H) φ
-  have hm : ∀ j, MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞
-      (volume : Measure E) := fun j ↦
-    ((φ.contDiff_inhomogeneousLittlewoodPaley j (n := 0)).continuous.memLp_top_of_hasCompactSupport
-      (φ.hasCompactSupport_inhomogeneousLittlewoodPaley j) volume).ofReal
+  have hm := fun j ↦ φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j (volume : Measure E)
   refine ⟨C, hC0, fun f ↦ ⟨fun j ↦ Lp.fourierMultiplierCLM H ((hm j).toLp _) f, fun j ↦ ?_,
     hC _ (fun j ↦ (hm j).coeFn_toLp) f⟩⟩
   rw [littlewoodPaleyBlock_apply]

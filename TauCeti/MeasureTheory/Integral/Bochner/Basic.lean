@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Order.Interval.Set.Pi
 import TauCeti.Analysis.Normed.Module.Basic
 
@@ -83,6 +83,8 @@ for set and probability integrals.
   integral at most `E`.
 * `setIntegral_le_of_lintegral_ofReal_le` bounds every set integral of a real-valued function
   by a bound `E` on the integral of its pointwise positive part over the whole space.
+  `setIntegral_add_setIntegral_le_of_lintegral_ofReal_le` does the same for the sum of the set
+  integrals over two disjoint sets.
 * `ofReal_le_withDensity_of_le_setIntegral` and `le_setIntegral_of_ofReal_le_withDensity` compare
   the integral of `f` over a part of a set `S` with the measure `(μ.restrict S).withDensity` of
   density `ofReal ∘ f`, in both directions; `le_withDensity_of_le_setLIntegral` is the lower bound
@@ -415,7 +417,7 @@ theorem setIntegral_Icc_update_add_setIntegral_Icc_update {ι E : Type*} [Fintyp
     hf.mono_set (hunion ▸ Set.subset_union_left)
   have hf₂ : IntegrableOn f (Set.Icc (Function.update a k t) b) :=
     hf.mono_set (hunion ▸ Set.subset_union_right)
-  rw [← setIntegral_union₀ (aeDisjoint_Icc_update a b k t)
+  rw [← setIntegral_union₀ (μ := volume) (aeDisjoint_Icc_update a b k t)
     measurableSet_Icc.nullMeasurableSet hf₁ hf₂, hunion]
 
 /-- On a probability space, a variable bounded by `K` almost everywhere, with second absolute
@@ -805,6 +807,25 @@ theorem setIntegral_le_of_lintegral_ofReal_le {α : Type*} [MeasurableSpace α]
     ∫ x in s, f x ∂μ ≤ E :=
   (ENNReal.ofReal_le_ofReal_iff E.coe_nonneg).1 (ofReal_integral_le_lintegral_ofReal.trans
     ((setLIntegral_le_lintegral _ _).trans (hE.trans_eq ENNReal.ofReal_coe_nnreal.symm)))
+
+/-- Two set integrals of a real function over disjoint sets, the second measurable, are together
+at most `E` once the integral of its positive part over the whole space is. Each set integral is at
+most the integral of the positive part over its set, and these add up over the union. No
+integrability or sign assumption on `f` is needed. -/
+theorem setIntegral_add_setIntegral_le_of_lintegral_ofReal_le {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} {E : ℝ≥0} (hE : ∫⁻ x, ENNReal.ofReal (f x) ∂μ ≤ E)
+    {s t : Set α} (ht : MeasurableSet t) (hst : Disjoint s t) :
+    ∫ x in s, f x ∂μ + ∫ x in t, f x ∂μ ≤ E := by
+  have hfin (u : Set α) : ∫⁻ x in u, ENNReal.ofReal (f x) ∂μ ≠ ⊤ :=
+    ((setLIntegral_le_lintegral _ _).trans hE).trans_lt ENNReal.coe_lt_top |>.ne
+  have hle (u : Set α) : ∫ x in u, f x ∂μ ≤ (∫⁻ x in u, ENNReal.ofReal (f x) ∂μ).toReal :=
+    (ENNReal.ofReal_le_iff_le_toReal (hfin u)).1 ofReal_integral_le_lintegral_ofReal
+  calc _ ≤ (∫⁻ x in s, ENNReal.ofReal (f x) ∂μ).toReal +
+          (∫⁻ x in t, ENNReal.ofReal (f x) ∂μ).toReal := add_le_add (hle s) (hle t)
+    _ = (∫⁻ x in s ∪ t, ENNReal.ofReal (f x) ∂μ).toReal := by
+        rw [lintegral_union ht hst, ENNReal.toReal_add (hfin s) (hfin t)]
+    _ ≤ E := ENNReal.toReal_le_of_le_ofReal E.coe_nonneg
+        ((setLIntegral_le_lintegral _ _).trans (hE.trans_eq ENNReal.ofReal_coe_nnreal.symm))
 
 /-- Lower integral at least `δ` over a measurable part `s` of `S ∩ N` makes the measure of `N`
 with density `f` on `S` at least `δ`. -/
