@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.MapFiber
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Basic
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
@@ -20,6 +20,10 @@ is `v · u = u • v`. We use the existing `hopfTrivialization` over each affine
 `hopfSection` as its section of circle coordinate one, and transport this atlas to the fibres of
 `mk n` using `MapFiber.Atlas`. Open the scope `TauCeti.ComplexProjectiveSpace` to use these bundle
 and action instances.
+
+`Circle` unfolds to the carrier of `Submonoid.unitSphere ℂ`, namely `sphere (0 : ℂ) 1`.
+The smooth charts and circle atlas use this same subtype. The right action delegates to the
+unit sphere action, with the same underlying complex scalar in the action and chart proofs.
 
 The transition `hopfTransition i j` takes the section in chart `i` to the section in chart `j`
 by scalar multiplication. On `CP¹` it gives `g₀₁([1:z]) = conj z / ‖z‖` for `z ≠ 0`.
@@ -115,7 +119,8 @@ theorem isContMDiff_hopfAtlas (d : ℕ) (r : ℕ∞ω) :
     obtain ⟨k, rfl⟩ := (hopfAtlas_charts d ▸ ht)
     exact contMDiffOn_hopfTrivialization_symm k
 
-/-- The right circle action on the Hopf sphere is ordinary multiplication by unit scalars. -/
+/-- The right circle action on the Hopf sphere is the unit sphere action, using the
+definitional equality of `Circle` with `sphere (0 : ℂ) 1`. -/
 scoped instance hopfRightAction : MulAction Circleᵐᵒᵖ Sph :=
   inferInstanceAs (MulAction (sphere (0 : ℂ) 1)ᵐᵒᵖ Sph)
 
@@ -212,7 +217,6 @@ theorem contMDiffOn_hopfTransition (i j : Fin (n + 1)) :
   refine ((contMDiffOn_hopfTrivialization_snd i).comp
     ((contMDiffOn_hopfSection j).mono inter_subset_right) fun b hb ↦ ?_).congr
       fun b _ ↦ hopfTransition_apply i j b
-  exact (hopfTrivialization i).mem_source.2 (by simpa only [mk_hopfSection hb.2,
-    hopfTrivialization_baseSet] using hb.1)
+  exact hopfSection_mem_source hb.1 hb.2
 
 end TauCeti.ComplexProjectiveSpace

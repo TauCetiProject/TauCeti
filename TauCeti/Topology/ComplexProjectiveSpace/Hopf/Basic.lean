@@ -30,6 +30,10 @@ The charts live over the standard affine opens `{X_k ≠ 0}`. Over such an open,
 for the circle action, so it trivializes the orbit projection (`TauCeti.orbitTrivialization`),
 giving the chart `v ↦ ([v], v_k / |v_k|)` (`TauCeti.ComplexProjectiveSpace.hopfTrivialization`).
 
+The chart fibre `sphere (0 : ℂ) 1` is definitionally `Circle`: the carrier of
+`Submonoid.unitSphere ℂ`, which defines `Circle`, is that metric sphere. The same subtype and
+underlying complex coordinate are used for the inverse chart input and the transition value.
+
 ## Main definitions
 
 * `TauCeti.ComplexProjectiveSpace.hopfTrivialization`: the chart of the Hopf fibration over
@@ -43,6 +47,8 @@ giving the chart `v ↦ ([v], v_k / |v_k|)` (`TauCeti.ComplexProjectiveSpace.hop
 
 ## Main results
 
+* `hopfTransition_self`, `hopfTransition_mul_hopfTransition`, and `hopfTransition_inv`:
+  the identity, cocycle, and inverse laws on affine overlaps.
 * `TauCeti.ComplexProjectiveSpace.exists_trivialization_mk`: the Hopf fibration is locally trivial
   with fibre the unit circle.
 * `TauCeti.ComplexProjectiveSpace.mk_mem_serreFibrations`: the Hopf fibration is a Serre
@@ -148,6 +154,7 @@ theorem mk_hopfSection {k : Fin (n + 1)} {b : ComplexProjectiveSpace n} (hb : b 
   exact (affineChart k).left_inv (by rwa [affineChart_source])
 
 /-- The normalized affine representative has fibre coordinate `1` in its Hopf chart. -/
+@[simp↓] -- Read the section before the general chart formula expands its coordinates.
 theorem hopfTrivialization_hopfSection {k : Fin (n + 1)} {b : ComplexProjectiveSpace n}
     (hb : b ∈ affineOpen k) : hopfTrivialization k (hopfSection k b) = (b, 1) := by
   rw [hopfTrivialization_apply, mk_hopfSection hb, hopfSection_apply, affineUnitVector_apply_self]
@@ -156,11 +163,20 @@ theorem hopfTrivialization_hopfSection {k : Fin (n + 1)} {b : ComplexProjectiveS
   simpa [Complex.real_smul] using
     sphereDirection_smul_of_pos (1 : sphere (0 : ℂ) 1) hpos 1
 
+/-- A Hopf section over an affine overlap lands in the source of the other Hopf chart. -/
+theorem hopfSection_mem_source {i j : Fin (n + 1)} {b : ComplexProjectiveSpace n}
+    (hi : b ∈ affineOpen i) (hj : b ∈ affineOpen j) :
+    hopfSection j b ∈ (hopfTrivialization i).source := by
+  apply (hopfTrivialization i).mem_source.2
+  simpa only [hopfTrivialization_baseSet, mk_hopfSection hj] using hi
+
 /-- The inverse Hopf chart multiplies the normalized affine representative by the fibre
 coordinate. -/
+@[simp]
 theorem hopfTrivialization_symm_apply {k : Fin (n + 1)} {b : ComplexProjectiveSpace n}
     (hb : b ∈ affineOpen k) (u : Circle) :
     (hopfTrivialization k).toOpenPartialHomeomorph.symm (b, u) = u • hopfSection k b := by
+  -- The carrier of `Submonoid.unitSphere ℂ` is the metric unit sphere.
   let u' : sphere (0 : ℂ) 1 := u
   have h := hopfTrivialization_symm_apply_mk (v := hopfSection k b)
     ((mk_hopfSection hb).symm ▸ hb) u'
@@ -170,7 +186,8 @@ theorem hopfTrivialization_symm_apply {k : Fin (n + 1)} {b : ComplexProjectiveSp
   refine h.trans (Subtype.ext ?_)
   rw [Sphere.coe_sphere_smul, Circle.coe_smul_sphere]
 
-/-- The Hopf transition `gᵢⱼ` is the coordinate of the `j`th section in the `i`th Hopf chart. -/
+/-- The Hopf transition `gᵢⱼ` is the coordinate of the `j`th section in the `i`th Hopf chart,
+viewed in the definitionally equal type `Circle`. -/
 def hopfTransition (i j : Fin (n + 1)) (b : ComplexProjectiveSpace n) : Circle :=
   (hopfTrivialization i (hopfSection j b)).2
 
@@ -182,32 +199,39 @@ theorem hopfTransition_apply (i j : Fin (n + 1)) (b : ComplexProjectiveSpace n) 
 theorem hopfTrivialization_coordChange_one {i j : Fin (n + 1)} {b : ComplexProjectiveSpace n}
     (hi : b ∈ affineOpen i) :
     (hopfTrivialization i).coordChange (hopfTrivialization j) b 1 = hopfTransition j i b := by
-  have hsrc : hopfSection i b ∈ (hopfTrivialization i).source :=
-    (hopfTrivialization i).mem_source.2 (by
-      simpa only [hopfTrivialization_baseSet, mk_hopfSection hi] using hi)
-  -- Read the left inverse using the trivialization's coercion to a function.
-  have h : (hopfTrivialization i).toOpenPartialHomeomorph.symm
-      (hopfTrivialization i (hopfSection i b)) = hopfSection i b :=
-    (hopfTrivialization i).toOpenPartialHomeomorph.left_inv hsrc
-  rw [hopfTrivialization_hopfSection hi] at h
-  rw [Bundle.Trivialization.coordChange, h]
-  exact (hopfTransition_apply j i b).symm
+  simpa only [mk_hopfSection hi, hopfTrivialization_hopfSection hi, hopfTransition_apply] using
+    (hopfTrivialization i).coordChange_apply_snd (hopfTrivialization j)
+      ((hopfTrivialization i).mem_source.1 (hopfSection_mem_source hi hi))
 
 /-- The Hopf transition gives the right multiplier taking the `i`th section to the `j`th. -/
 theorem hopfTransition_smul_hopfSection {i j : Fin (n + 1)} {b : ComplexProjectiveSpace n}
     (hi : b ∈ affineOpen i) (hj : b ∈ affineOpen j) :
     hopfTransition i j b • hopfSection i b = hopfSection j b := by
-  have hsrc : hopfSection j b ∈ (hopfTrivialization i).source :=
-    (hopfTrivialization i).mem_source.2 (by simpa [mk_hopfSection hj] using hi)
-  -- The partial homeomorphism and the trivialization are the same map on points.
-  have h : (hopfTrivialization i).toOpenPartialHomeomorph.symm
-      (hopfTrivialization i (hopfSection j b)) = hopfSection j b :=
-    (hopfTrivialization i).toOpenPartialHomeomorph.left_inv hsrc
-  have hread : hopfTrivialization i (hopfSection j b) = (b, hopfTransition i j b) :=
-    Prod.ext ((hopfTrivialization i).proj_toFun _ hsrc |>.trans (mk_hopfSection hj)) rfl
-  rw [hread] at h
   rw [← hopfTrivialization_symm_apply hi]
-  exact h
+  simpa only [mk_hopfSection hj, hopfTransition_apply] using
+    (hopfTrivialization i).symm_apply_mk_proj (hopfSection_mem_source hi hj)
+
+/-- The Hopf transition from an affine chart to itself is the identity. -/
+@[simp]
+theorem hopfTransition_self {i : Fin (n + 1)} {b : ComplexProjectiveSpace n}
+    (hi : b ∈ affineOpen i) : hopfTransition i i b = 1 := by
+  rw [hopfTransition_apply]
+  exact congrArg Prod.snd (hopfTrivialization_hopfSection hi)
+
+/-- The Hopf transitions multiply on a triple affine overlap. -/
+theorem hopfTransition_mul_hopfTransition {i j k : Fin (n + 1)} {b : ComplexProjectiveSpace n}
+    (hi : b ∈ affineOpen i) (hj : b ∈ affineOpen j) (hk : b ∈ affineOpen k) :
+    hopfTransition i j b * hopfTransition j k b = hopfTransition i k b := by
+  apply IsCancelSMul.right_cancel _ _ (hopfSection i b)
+  rw [mul_comm, mul_smul, hopfTransition_smul_hopfSection hi hj,
+    hopfTransition_smul_hopfSection hj hk, hopfTransition_smul_hopfSection hi hk]
+
+/-- Reversing the chart order inverts the Hopf transition on an affine overlap. -/
+theorem hopfTransition_inv {i j : Fin (n + 1)} {b : ComplexProjectiveSpace n}
+    (hi : b ∈ affineOpen i) (hj : b ∈ affineOpen j) :
+    hopfTransition j i b = (hopfTransition i j b)⁻¹ :=
+  eq_inv_of_mul_eq_one_right ((hopfTransition_mul_hopfTransition hi hj hi).trans
+    (hopfTransition_self hi))
 
 /-- On an affine overlap the transition `gᵢⱼ` is the direction of the homogeneous ratio
 `Xᵢ / Xⱼ`. -/
@@ -236,13 +260,13 @@ theorem coe_hopfTransition_zero_one_affineParam (z : ℂ) (hz : z ≠ 0) :
     simp [affineParam_mem_affineOpen_iff]
   have h₁ : affineParam 0 (fun _ : Fin 1 ↦ z) ∈ affineOpen 1 := by
     simpa [affineParam_mem_affineOpen_iff, Fin.insertNth_zero'] using hz
-  have hratio : ratio 1 0 (affineParam 0 (fun _ : Fin 1 ↦ z)) = z⁻¹ := by
+  have hratio : ratio 0 1 (affineParam 0 (fun _ : Fin 1 ↦ z)) = z := by
     simp [ratio_affineParam, Fin.insertNth_zero']
-  rw [coe_hopfTransition_eq_normalize_ratio h₀ h₁, hratio, NormedSpace.normalize,
-    Complex.real_smul, norm_inv, inv_inv, Complex.inv_def, Complex.normSq_eq_norm_sq]
-  push_cast
-  have hnorm : (↑‖z‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz)
-  field_simp
+  rw [hopfTransition_inv h₁ h₀, Circle.coe_inv_eq_conj,
+    coe_hopfTransition_eq_normalize_ratio h₁ h₀, hratio, NormedSpace.normalize_eq_div_norm]
+  -- The real algebra map on `ℂ` is the complex coercion of a real number.
+  change conj (z / (‖z‖ : ℂ)) = _
+  rw [map_div₀, Complex.conj_ofReal]
 
 variable (n) in
 /-- **The Hopf fibration is locally trivial**: every point of `CPⁿ` lies in the base of a chart of
