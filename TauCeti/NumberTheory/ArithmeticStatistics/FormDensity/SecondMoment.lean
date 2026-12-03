@@ -31,22 +31,23 @@ primitive points `b₁, b₂` of `#J(b₁, b₂)⁻¹`, where `J(b₁, b₂)` is
 `v ≤ r` (`ZMod.exists_dvd_and_eq_span`), so `pʳ / #J = pᵛ ≤ 1 + ∑_{1 ≤ j ≤ r, J ≤ (pʲ)} pʲ`.
 For a primitive `b₁` the points `b₂` with `J(b₁, b₂) ≤ (pʲ)` are those congruent modulo `pʲ` to a
 multiple of `b₁`, and there are `pʲ · p^((r - j)(n + 1))` of them
-(`Module.IsUnimodular.natCard_minorsIdeal_span_pair_le`). Summing the resulting geometric series
-in `p^{1-n} ≤ 1/2` bounds the second moment by `p^{rN} ((1 - p^{-(n+1)})² + 2 p^{1-n})`. Together
-with the exact first moment `FormDensity.sum_localDensity_div_card_primitiveVectors_zmod_prime_pow`
-this gives the variance bound.
+(`Module.IsUnimodular.natCard_minorsIdeal_span_pair_le_eq_mul`). Summing the resulting geometric
+series in `p^{1-n} ≤ 1/2` bounds the second moment by `p^{rN} ((1 - p^{-(n+1)})² + 2 p^{1-n})`.
+Together with the exact first moment
+`FormDensity.sum_localDensity_div_card_primitiveVectors_zmod_prime_pow` this gives the variance
+bound.
 
 ## Main results
 
-* `FormDensity.sum_inv_natCard_minorsIdeal_span_pair_le`: for `n ≥ 2`, the sum over pairs of
-  primitive points of `#J(b₁, b₂)⁻¹` is at most
+* `FormDensity.sum_inv_natCard_minorsIdeal_span_pair_le_zmod_prime_pow`: for `n ≥ 2`, the sum
+  over pairs of primitive points of `#J(b₁, b₂)⁻¹` is at most
   `p^{r(2n+1)} ((1 - p^{-(n+1)})² + 2 p^{1-n})`; as `#J(b₁, b₂)⁻¹ = gcd(G(b₁, b₂), pʳ) / pʳ` for
   integral lifts with minors `G(b₁, b₂)`, this is the sum of the capped greatest common divisors
   of the minors.
 * `FormDensity.sum_localDensity_sq_le_zmod_prime_pow`: the second moment
   `∑_a σ(a; pʳ)² ≤ p^{rN} ((1 - p^{-(n+1)})² + 2 p^{1-n})`.
-* `FormDensity.sum_localDensity_sub_one_sq_div_card_primitiveVectors_le`: the variance bound
-  `(1 / #R_N) ∑_a (σ(a; pʳ) - 1)² ≤ 4 p^{1-n}`.
+* `FormDensity.sum_localDensity_sub_one_sq_div_card_primitiveVectors_le_zmod_prime_pow`: the
+  variance bound `(1 / #R_N) ∑_a (σ(a; pʳ) - 1)² ≤ 4 p^{1-n}`.
 
 ## References
 
@@ -84,9 +85,6 @@ private theorem pow_mul_inv_natCard_le (J : Ideal (ZMod (p ^ r))) :
   obtain ⟨m, hm, rfl⟩ := ZMod.exists_dvd_and_eq_span J
   obtain ⟨v, hv, rfl⟩ := (Nat.dvd_prime_pow hp).mp hm
   rw [Nat.cast_pow]
-  have hcard : Nat.card (Ideal.span {(p : ZMod (p ^ r)) ^ v}) = p ^ (r - v) := by
-    rw [← Nat.cast_pow, ZMod.natCard_span_natCast hm (pow_ne_zero r hp.ne_zero),
-      Nat.pow_div hv hp.pos]
   have hp₀ : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
   have hlhs : (p : ℝ) ^ r * ((p ^ (r - v) : ℕ) : ℝ)⁻¹ = (p : ℝ) ^ v := by
     rw [Nat.cast_pow, ← Nat.sub_add_cancel hv, pow_add, Nat.add_sub_cancel]
@@ -95,7 +93,7 @@ private theorem pow_mul_inv_natCard_le (J : Ideal (ZMod (p ^ r))) :
       if Ideal.span {(p : ZMod (p ^ r)) ^ v} ≤ Ideal.span {(p : ZMod (p ^ r)) ^ j}
         then (p : ℝ) ^ j else 0 := fun j _ ↦ by
     split_ifs <;> positivity
-  rw [hcard, hlhs]
+  rw [ZMod.natCard_span_natCast_pow hp.ne_zero hv, hlhs]
   rcases Nat.eq_zero_or_pos v with rfl | hv₀
   · simpa using sum_nonneg hnonneg
   · -- The term `j = v` of the sum is `pᵛ`.
@@ -112,16 +110,10 @@ private theorem card_filter_minorsIdeal_le_span_pow_le {b₁ : Fin (n + 1) → Z
         (Submodule.span (ZMod (p ^ r)) {b₁, b₂}).minorsIdeal 2 ≤
           Ideal.span {(p : ZMod (p ^ r)) ^ j}} : ℝ) ≤
       (p : ℝ) ^ j * (p : ℝ) ^ ((r - j) * (n + 1)) := by
-  have hp := (Fact.out : p.Prime)
-  have hdvd : p ^ j ∣ p ^ r := pow_dvd_pow p hj
-  have hI : Ideal.span {(p : ZMod (p ^ r)) ^ j} = Ideal.span {((p ^ j : ℕ) : ZMod (p ^ r))} := by
-    rw [Nat.cast_pow]
-  have hquot : Nat.card (ZMod (p ^ r) ⧸ Ideal.span {(p : ZMod (p ^ r)) ^ j}) = p ^ j := by
-    rw [hI, ZMod.natCard_quotient_span_natCast hdvd]
-  have hspan : Nat.card (Ideal.span {(p : ZMod (p ^ r)) ^ j}) = p ^ (r - j) := by
-    rw [hI, ZMod.natCard_span_natCast hdvd (pow_ne_zero r hp.ne_zero), Nat.pow_div hj hp.pos]
-  have h := hb₁.natCard_minorsIdeal_span_pair_le (Ideal.span {(p : ZMod (p ^ r)) ^ j})
-  rw [hquot, hspan, Nat.card_eq_fintype_card (α := Fin (n + 1)), Fintype.card_fin, ← pow_mul,
+  have h := hb₁.natCard_minorsIdeal_span_pair_le_eq_mul (Ideal.span {(p : ZMod (p ^ r)) ^ j})
+  rw [ZMod.natCard_quotient_span_natCast_pow hj,
+    ZMod.natCard_span_natCast_pow (Fact.out : p.Prime).ne_zero hj,
+    Nat.card_eq_fintype_card (α := Fin (n + 1)), Fintype.card_fin, ← pow_mul,
     Nat.card_eq_fintype_card, Fintype.card_subtype] at h
   have hle := card_le_card (filter_subset_filter (fun b₂ ↦
     (Submodule.span (ZMod (p ^ r)) {b₁, b₂}).minorsIdeal 2 ≤ Ideal.span {(p : ZMod (p ^ r)) ^ j})
@@ -196,8 +188,9 @@ private theorem sum_inv_natCard_minorsIdeal_span_pair_le_of_isUnimodular (hn : 2
 `#J(b₁, b₂)⁻¹`, where `J(b₁, b₂)` is the ideal of `2 × 2` minors of `(b₁, b₂)`, is at most
 `p^{r(2n+1)} ((1 - p^{-(n+1)})² + 2 p^{1-n})`. For integral lifts with minors `G(b₁, b₂)` one has
 `pʳ #J(b₁, b₂)⁻¹ = gcd(G(b₁, b₂), pʳ)`, so the sum of these capped greatest common divisors is
-`p^{2r(n+1)} (1 + O(p^{1-n}))`, uniformly in `r`. -/
-theorem sum_inv_natCard_minorsIdeal_span_pair_le (p r : ℕ) [Fact p.Prime] (hn : 2 ≤ n) :
+at most `p^{2r(n+1)} (1 + O(p^{1-n}))`, uniformly in `r`. -/
+theorem sum_inv_natCard_minorsIdeal_span_pair_le_zmod_prime_pow (p r : ℕ) [Fact p.Prime]
+    (hn : 2 ≤ n) :
     ∑ b₁ ∈ primitiveVectors (Fin (n + 1)) (ZMod (p ^ r)),
       ∑ b₂ ∈ primitiveVectors (Fin (n + 1)) (ZMod (p ^ r)),
         (Nat.card ((Submodule.span (ZMod (p ^ r)) {b₁, b₂}).minorsIdeal 2) : ℝ)⁻¹ ≤
@@ -217,8 +210,7 @@ theorem sum_inv_natCard_minorsIdeal_span_pair_le (p r : ℕ) [Fact p.Prime] (hn 
   set x : ℝ := ((p : ℝ) ^ (n + 1))⁻¹
   set w : ℝ := ((p : ℝ) ^ (n - 1))⁻¹
   have hR : (#R : ℝ) = P * (1 - x) := by
-    rw [cast_card_primitiveVectors, Nat.card_zmod, ZMod.card_residueField_prime_pow,
-      Fintype.card_fin, Nat.cast_pow, ← pow_mul]
+    rw [cast_card_primitiveVectors_zmod_prime_pow p r hr.ne', Fintype.card_fin]
   have hx₀ : 0 ≤ x := by positivity
   have hw₀ : 0 ≤ w := by positivity
   -- Sum the bound for each `b₁`, insert `#R = P (1 - x)` and use `P² p^{-r} = p^{r(2n+1)}`.
@@ -240,8 +232,8 @@ theorem sum_inv_natCard_minorsIdeal_span_pair_le (p r : ℕ) [Fact p.Prime] (hn 
 the sum over the primitive coefficient vectors `a` modulo `pʳ` of the forms of degree `d` in
 `n + 1` variables of the squared local density `σ(a; pʳ) ^ 2` is at most
 `p^{rN} ((1 - p^{-(n+1)})² + 2 p^{1-n})`, where `N = binom(n + d, d)` is the number of monomials.
-As there are `p^{rN} (1 - p^{-N})` such vectors, the mean of `σ²` is `1 + O(p^{1-n})`, uniformly
-in `r`. -/
+For `r ≥ 1` there are `p^{rN} (1 - p^{-N})` such vectors, so the mean of `σ²` is at most
+`1 + O(p^{1-n})`, uniformly in `r`. -/
 theorem sum_localDensity_sq_le_zmod_prime_pow (p r : ℕ) [Fact p.Prime] (hd : d ≠ 0)
     (hn : 2 ≤ n) :
     ∑ a ∈ primitiveVectors (Monomials (Fin (n + 1)) d) (ZMod (p ^ r)), localDensity a ^ 2 ≤
@@ -261,7 +253,7 @@ theorem sum_localDensity_sq_le_zmod_prime_pow (p r : ℕ) [Fact p.Prime] (hd : d
         ((p : ℝ) ^ (r * (2 * n + 1)) *
           ((1 - ((p : ℝ) ^ (n + 1))⁻¹) ^ 2 + 2 / (p : ℝ) ^ (n - 1))) := by
         gcongr
-        exact sum_inv_natCard_minorsIdeal_span_pair_le p r hn
+        exact sum_inv_natCard_minorsIdeal_span_pair_le_zmod_prime_pow p r hn
     _ = _ := by
         rw [card_monomials_fin, Nat.cast_pow, ← pow_mul, ← pow_mul]
         field_simp
@@ -295,8 +287,8 @@ private theorem one_sub_pow_sq_add_sub_le {t : ℝ} (ht₀ : 0 ≤ t) (ht : t �
 /-- **Local densities concentrate about one.** For a prime `p`, `d ≠ 0` and `n ≥ 2`, the mean of
 `(σ(a; pʳ) - 1) ^ 2` over the primitive coefficient vectors `a` modulo `pʳ` of the forms of degree
 `d` in `n + 1` variables is at most `4 p^{1-n}`, uniformly in `r`. -/
-theorem sum_localDensity_sub_one_sq_div_card_primitiveVectors_le (p r : ℕ) [Fact p.Prime]
-    (hd : d ≠ 0) (hn : 2 ≤ n) :
+theorem sum_localDensity_sub_one_sq_div_card_primitiveVectors_le_zmod_prime_pow (p r : ℕ)
+    [Fact p.Prime] (hd : d ≠ 0) (hn : 2 ≤ n) :
     (∑ a ∈ primitiveVectors (Monomials (Fin (n + 1)) d) (ZMod (p ^ r)), (localDensity a - 1) ^ 2) /
         #(primitiveVectors (Monomials (Fin (n + 1)) d) (ZMod (p ^ r))) ≤
       4 / (p : ℝ) ^ (n - 1) := by
@@ -313,9 +305,8 @@ theorem sum_localDensity_sub_one_sq_div_card_primitiveVectors_le (p r : ℕ) [Fa
   have h₁ := sum_localDensity_div_card_primitiveVectors_zmod_prime_pow (n := n) (d := d) p r
     hr.ne'
   have h₂ := sum_localDensity_sq_le_zmod_prime_pow (n := n) (d := d) p r hd hn
-  have hA := cast_card_primitiveVectors (R := ZMod (p ^ r)) (Monomials (Fin (n + 1)) d)
-  rw [Nat.card_zmod, ZMod.card_residueField_prime_pow, Fintype.card_coe, card_monomials_fin,
-    Nat.cast_pow, ← pow_mul] at hA
+  have hA := cast_card_primitiveVectors_zmod_prime_pow (ι := Monomials (Fin (n + 1)) d) p r hr.ne'
+  rw [Fintype.card_coe, card_monomials_fin] at hA
   rw [div_eq_mul_inv 2, mul_comm 2] at h₂
   rw [div_eq_mul_inv 4]
   simp only [← inv_pow] at h₁ h₂ hA ⊢

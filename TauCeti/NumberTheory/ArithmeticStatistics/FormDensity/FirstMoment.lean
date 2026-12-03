@@ -33,8 +33,6 @@ the same count.
 
 ## Main results
 
-* `FormDensity.cast_card_primitiveVectors`: there are `#Rᵐ (1 - q⁻ᵐ)` primitive vectors of
-  length `m`.
 * `FormDensity.sum_card_primitiveZeros`: the total number of primitive zeros of all primitive
   forms.
 * `FormDensity.sum_localDensity_div_card_primitiveVectors`: the exact first moment over a finite
@@ -82,21 +80,6 @@ theorem sum_card_primitiveZeros :
   refine sum_const_nat fun b hb ↦ ?_
   rw [bipartiteBelow, card_primitiveVectors_filter_dotProduct_eq_zero
     (isUnimodular_veronese (mem_primitiveVectors.mp hb)), Fintype.card_coe, card_monomials_fin]
-
-/-- Over a finite local ring with residue field of size `q`, there are `#Rᵐ (1 - q⁻ᵐ)` primitive
-vectors of length `m`, as a real number. -/
-theorem cast_card_primitiveVectors (ι : Type*) [Fintype ι] :
-    (#(primitiveVectors ι R) : ℝ) =
-      (Nat.card R : ℝ) ^ Fintype.card ι *
-        (1 - ((Nat.card (ResidueField R) : ℝ) ^ Fintype.card ι)⁻¹) := by
-  have hk : (0 : ℝ) < Nat.card (ResidueField R) :=
-    Nat.cast_pos.mpr (zero_lt_one.trans (TauCeti.IsLocalRing.one_lt_card_residueField R))
-  have h := congrArg (Nat.cast : ℕ → ℝ)
-    (TauCeti.IsLocalRing.card_residueField_pow_mul_card_isUnimodular R ι)
-  rw [← card_primitiveVectors] at h
-  push_cast [Nat.one_le_pow _ _ (Nat.cast_pos.mp hk)] at h
-  field_simp
-  linarith
 
 omit [Fintype R] in
 /-- The size of the residue field of a finite local ring, as a real number, exceeds one. -/
