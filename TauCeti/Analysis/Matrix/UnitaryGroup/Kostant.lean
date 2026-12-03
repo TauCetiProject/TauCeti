@@ -235,6 +235,16 @@ theorem mem_range_unitaryTorusDualInclusion_iff {ν : Dual ℝ (unitaryLieAlgebr
     -- The diagonal entries of a Hermitian matrix are real.
     exact Subtype.ext <| (congrArg diagonal (funext hH.coe_re_apply_self)).trans hdiag.diagonal_diag
 
+/-- **The covector `⟨1, ·⟩` is coadjoint invariant**: `⟨diag(1, …, 1), X⟩ = -i tr X` is fixed by
+the coadjoint action of every unitary matrix, since `U 1 Uᴴ = 1`. -/
+@[simp]
+theorem unitaryCoadjointRepresentation_unitaryTorusDualInclusion_one (U : unitaryGroup ι ℂ) :
+    unitaryCoadjointRepresentation ι U (unitaryTorusDualInclusion ι 1) =
+      unitaryTorusDualInclusion ι 1 := by
+  rw [unitaryTorusDualInclusion_apply, unitaryCoadjointRepresentation_unitaryTracePairing]
+  congr 1
+  exact Subtype.ext (by simp)
+
 /-- **The torus moment map on a coadjoint orbit through `𝔱*`**: the restriction to the torus of
 `Ad*_U ⟨diag(s), ·⟩` is the tuple of averages `∑ᵢ |Uₖᵢ|² sᵢ` of `s`, with the doubly stochastic
 weights `|Uₖᵢ|²`. -/
