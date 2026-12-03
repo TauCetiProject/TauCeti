@@ -13,12 +13,16 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 
 /-!
-# Characteristic polynomials and determinant congruences for rescaled matrices
+# Characteristic polynomials and congruences of matrices
 
 When a matrix `g` over a commutative ring `R` is congruent to the identity at a level `m` — so that
 a rescaled difference `v • (g - 1)` descends along `ι : O →+* R` to a matrix `Y` over a subring
 `O` — properties of `g` transfer to `Y` and to polynomial evaluations at `v • (B - 1)` for any
 matrix root `B` of `g.charpoly`.
+
+In the same vein, if a matrix is congruent to the identity modulo a prime ideal `Q`, its
+characteristic polynomial is congruent to `(X - 1) ^ n`, so all its characteristic roots are
+congruent to `1` modulo `Q`.
 
 ## Main results
 
@@ -35,6 +39,8 @@ matrix root `B` of `g.charpoly`.
   `v • (B - 1)`, then `(1 + m • aeval (v • (B - 1)) z).det` equals `1 + algebraMap O R (m * w)`
   for some `w : O`, and this determinant has an inverse of the form `1 + algebraMap O R (m * w')`
   for some `w' : O`.
+* `Matrix.sub_one_mem_of_aeval_charpoly_eq_zero`: if `M` reduces to the identity modulo a prime
+  ideal `Q`, then every root of `M.charpoly` is congruent to `1` modulo `Q`.
 
 ## Attribution
 
@@ -137,5 +143,30 @@ theorem exists_det_one_add_smul_aeval_eq_of_map_eq_smul_sub_one {O R n k : Type*
   have h_inv : (1 + algebraMap O R (m * w')) * (1 + algebraMap O R (m * w)) = 1 := by
     rw [← hw, ← hw', ← det_mul, h_prod_eval, det_one]
   exact ⟨w, w', by rw [mul_comm]; exact h_inv, hw⟩
+
+/-- **Congruence of characteristic roots.** Let `M` be a square matrix over `A` whose image under
+a ring homomorphism `f` is the identity, and `Q` a prime ideal of an `A`-algebra `S` whose
+contraction to `A` contains the kernel of `f`. Then every root in `S` of the characteristic
+polynomial of `M` is congruent to `1` modulo `Q`. -/
+theorem sub_one_mem_of_aeval_charpoly_eq_zero {n A B S : Type*} [Fintype n] [DecidableEq n]
+    [CommRing A] [CommRing B] [CommRing S] [Algebra A S] {f : A →+* B} {M : Matrix n n A}
+    (hM : M.map f = 1) {Q : Ideal S} [Q.IsPrime] (hf : RingHom.ker f ≤ Q.under A) {μ : S}
+    (hμ : aeval μ M.charpoly = 0) : μ - 1 ∈ Q := by
+  -- `M` reduces to the identity in `S ⧸ Q`, whose characteristic polynomial is `(X - 1) ^ n`.
+  have hMQ : M.map (algebraMap A (S ⧸ Q)) = 1 := by
+    ext i j
+    have hij : M i j - (1 : Matrix n n A) i j ∈ Q.under A := hf <| by
+      rw [RingHom.mem_ker, map_sub, ← Matrix.map_apply (f := f), hM, ← Matrix.map_apply (f := f),
+        Matrix.map_one f f.map_zero f.map_one, sub_self]
+    rw [← Matrix.map_one (algebraMap A (S ⧸ Q)) (map_zero _) (map_one _), Matrix.map_apply,
+      Matrix.map_apply, ← sub_eq_zero, ← map_sub, IsScalarTower.algebraMap_apply A S (S ⧸ Q),
+      Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem]
+    exact hij
+  have h : aeval (Ideal.Quotient.mk Q μ) M.charpoly = 0 := by
+    rw [← Ideal.Quotient.mkₐ_eq_mk A, aeval_algHom_apply, hμ, map_zero]
+  rw [aeval_def, ← eval_map, ← Matrix.charpoly_map, hMQ, Matrix.charpoly_one, eval_pow, eval_sub,
+    eval_X, eval_one] at h
+  rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one]
+  exact IsNilpotent.eq_zero ⟨_, h⟩
 
 end Matrix
