@@ -14,8 +14,9 @@ public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 
 The evaluations at representatives of the finite adelic double cosets determine an algebraic
 modular form. Pulling back the finite `ℓ²` product gives an inner product on the space of forms
-of a character level. When the level is free and the coefficient actions are isometric, this
-is the class sum of the pointwise inner products, independent of the representatives.
+of a character level. When the level is free, this is the class sum of the pointwise inner
+products. With isometric rational action and unitary level character, it is independent of the
+choice of representatives.
 
 The free-level sum is the pairing of `New.LevelPlaces.LevelForm.inner_eq_valueCoord` in
 `Lib/Adelic/AutomorphicForms/PAdicGauge.lean` of
@@ -75,6 +76,15 @@ variable [CommRing 𝕜] [NormedAddCommGroup W] [Module 𝕜 W]
 /-- The norm on forms given by the square root of the sum of squared evaluation norms. -/
 abbrev levelClassNormedAddCommGroup : NormedAddCommGroup (V.algebraicModularFormsOfLevel ρ K χ) :=
   NormedAddCommGroup.induced _ _ (V.levelClassEval ρ K χ) (V.levelClassEval_injective ρ K χ)
+
+/-- The class norm is the square root of the sum of squared norms at the class representatives. -/
+theorem levelClassNormedAddCommGroup_norm (f : V.algebraicModularFormsOfLevel ρ K χ) :
+    letI := V.levelClassNormedAddCommGroup ρ K χ
+    ‖f‖ = √(∑ q : DoubleCoset.Quotient (V.finiteRationalPoints :
+      Set (finiteAdelicUnitaryGroup E ι)) (K : Set (finiteAdelicUnitaryGroup E ι)),
+      ‖f.val.val q.out‖ ^ 2) := by
+  change ‖V.levelClassEval ρ K χ f‖ = _
+  simp only [PiLp.norm_eq_of_L2, levelClassEval_apply]
 
 end Norm
 

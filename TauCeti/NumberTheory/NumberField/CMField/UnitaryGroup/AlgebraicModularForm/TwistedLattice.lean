@@ -75,9 +75,7 @@ theorem levelClassInnerProductSpace_inner_eq_dotProduct
       (((1 : Matrix Classes Classes ℂ) ⊗ₖ Q) *ᵥ V.levelClassCoord ρ K χ e g) := by
   rw [V.levelClassInnerProductSpace_inner, Matrix.dotProduct_one_kronecker_mulVec]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
-  have hs : (fun j ↦ star (e (f.val.val q.out) j)) = star (e (f.val.val q.out)) :=
-    funext fun j ↦ (Pi.star_apply _ j).symm
-  simpa only [Pi.star_apply, levelClassCoord_apply, hs] using
+  simpa only [Pi.star_def, levelClassCoord_apply] using
     hinner (f.val.val q.out) (g.val.val q.out)
 
 end Coordinates
@@ -148,12 +146,12 @@ variable (lift : ∀ t, U →ₗ[ℂ] V.algebraicModularFormsOfLevel ρ (K t) (�
   simp only [twistedLatticeOfLevelForms, TwistedLattice.ofIntegralGram_coord]
 
 /-- The archimedean Gram matrix has one copy of `Q` per class at the distinguished level. -/
-theorem twistedLatticeOfLevelForms_gram :
+@[simp] theorem twistedLatticeOfLevelForms_gram [d : DecidableEq Classes[1]] :
     letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
     letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
-    letI := Classical.decEq Classes[1]
     (V.twistedLatticeOfLevelForms ρ K χ lift allowed e Q hpos hinner hQ).gram =
       (1 : Matrix Classes[1] Classes[1] ℚ) ⊗ₖ Q := by
+  rw [Subsingleton.elim d (Classical.decEq Classes[1])]
   simp only [twistedLatticeOfLevelForms, TwistedLattice.ofIntegralGram_gram]
 
 /-- At an allowed level, a form is integral exactly when its class coordinates are integral. -/
@@ -179,8 +177,6 @@ theorem twistedLatticeOfLevelForms_normSqAt (σ : ℂ ≃+* ℂ) (u : U) :
   simp only [TwistedLattice.normSqAt_def, twistedLatticeOfLevelForms_lift,
     twistedLatticeOfLevelForms_coord, twistedLatticeOfLevelForms_gram, Matrix.map_kronecker,
     Matrix.map_one _ (map_zero _) (map_one _), Matrix.dotProduct_one_kronecker_mulVec,
-    Complex.re_sum, Pi.star_apply, levelClassCoord_apply]
-  -- The star of a block vector is the block of the pointwise star.
-  rfl
+    Complex.re_sum, Pi.star_def, levelClassCoord_apply]
 
 end TauCeti.FramedHermitianSpace
