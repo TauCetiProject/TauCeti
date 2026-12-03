@@ -54,6 +54,8 @@ At the real place `ψ` is `x ↦ exp (-2πix)`, so `ψ` is Tate's standard chara
 * `TauCeti.GlobalNumberFields.adeleTensor_mem_adeleSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.adeleSchwartzBruhat_eq_span`: tensors with test functions on `𝔸_f`
   are Schwartz–Bruhat, and span `S(𝔸_K)`.
+* `TauCeti.GlobalNumberFields.mem_adeleSchwartzBruhat_iff`: the functions in `S(𝔸_K)` are the
+  finite sums of such tensors.
 * `TauCeti.GlobalNumberFields.exists_mem_adeleSchwartzBruhat_ne_zero`: some Schwartz–Bruhat
   function does not vanish at `0`.
 * `TauCeti.GlobalNumberFields.integrable_of_mem_adeleSchwartzBruhat`: Schwartz–Bruhat functions
@@ -200,6 +202,38 @@ theorem adeleSchwartzBruhat_eq_span :
       hL.hasCompactSupport_indicator_sub 1 a, rfl⟩
   · rintro _ ⟨φ, g, hg, hgc, rfl⟩
     exact adeleTensor_mem_adeleSchwartzBruhat φ hg hgc
+
+open scoped Classical in
+/-- **Membership in `S(𝔸_K)` by finite tensor expansions**: `f ∈ S(𝔸_K)` exactly when `f` is a
+finite sum `∑ⱼ φⱼ ⊗ gⱼ` of tensors with test functions `gⱼ` on `𝔸_f`. Scalar coefficients are
+absorbed into the Schwartz factors `φⱼ`. -/
+theorem mem_adeleSchwartzBruhat_iff {f : 𝔸[K] → ℂ} :
+    f ∈ adeleSchwartzBruhat K ↔ ∃ (n : ℕ) (φ : Fin n → 𝓢(mixedSpace K, ℂ)) (g : Fin n → 𝔸f → ℂ),
+      (∀ j, IsLocallyConstant (g j)) ∧ (∀ j, HasCompactSupport (g j)) ∧
+        f = ∑ j, adeleTensor K (φ j) (g j) := by
+  refine ⟨fun hf ↦ ?_, ?_⟩
+  · induction hf using adeleSchwartzBruhat_induction with
+    | tensor φ L a hL =>
+      exact ⟨1, fun _ ↦ φ, fun _ x ↦ (L : Set 𝔸f).indicator 1 (x - a),
+        fun _ ↦ L.isLocallyConstant_indicator_sub a, fun _ ↦ hL.hasCompactSupport_indicator_sub 1 a,
+        by simp⟩
+    | zero => exact ⟨0, Fin.elim0, Fin.elim0, fun j ↦ j.elim0, fun j ↦ j.elim0, by simp⟩
+    | add f f' _ _ hf hf' =>
+      obtain ⟨n, φ, g, hg, hgc, rfl⟩ := hf
+      obtain ⟨m, φ', g', hg', hgc', rfl⟩ := hf'
+      refine ⟨n + m, Fin.append φ φ', Fin.append g g', fun j ↦ ?_, fun j ↦ ?_, ?_⟩
+      · exact Fin.addCases (motive := fun j ↦ IsLocallyConstant (Fin.append g g' j))
+          (fun j ↦ by simpa using hg j) (fun j ↦ by simpa using hg' j) j
+      · exact Fin.addCases (motive := fun j ↦ HasCompactSupport (Fin.append g g' j))
+          (fun j ↦ by simpa using hgc j) (fun j ↦ by simpa using hgc' j) j
+      · simp [Fin.sum_univ_add]
+    | smul c f _ hf =>
+      obtain ⟨n, φ, g, hg, hgc, rfl⟩ := hf
+      refine ⟨n, c • φ, g, hg, hgc, ?_⟩
+      ext x
+      simp [Finset.mul_sum, mul_assoc]
+  · rintro ⟨n, φ, g, hg, hgc, rfl⟩
+    exact sum_mem fun j _ ↦ adeleTensor_mem_adeleSchwartzBruhat (φ j) (hg j) (hgc j)
 
 /-! ### The adelic Fourier transform -/
 

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Haar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SelfDual
 
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.SchwartzBruhat
 
 /-!
 # Fourier inversion on an adelic vector space with a pairing
@@ -31,16 +32,12 @@ For a basis `b` of `V` and its `B`-dual basis `c = B.dualBasis hB b`, `B_𝔸 x 
 product of the measures `adeleSelfDualHaar K` in the coordinates of `c`
 (`measurePreserving_equivFunHomeomorph_baseChange`), so the transform of `x ↦ ∏ᵢ gᵢ (xᵢ)` is
 `y ↦ ∏ᵢ 𝓕_sd gᵢ (yᵢ)`, a product in the coordinates of `b`
-(`fourierIntegral_prod_baseChange_dualBasis`). Every basis `c` is the `B`-dual basis of its
-`B.flip`-dual basis `b`, and `b` is in turn the `B`-dual basis of its `B.flip`-dual basis `b'`.
-Applying the factorization to `(c, b)` and then to `(b, b')`, and the inversion formula
-`adeleSelfDualFourier_adeleSelfDualFourier` of `𝔸` in each coordinate, gives
-`f̂̂ (x) = ∏ᵢ gᵢ (-x'ᵢ)` with `x'ᵢ` the coordinates of `x` in `b'`. Since `τ` carries `b'` to `c`,
-these are the coordinates of `τ x` in `c`.
+(`fourierIntegral_prod_baseChange_dualBasis`).
 
-Only products in coordinates are treated here. The Schwartz–Bruhat space `S(V_𝔸)`
-(`adeleTensorSchwartzBruhat`) and Fourier inversion on all of it are in
-`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.SchwartzBruhat`.
+Such a product of functions in `S(𝔸)` lies in the Schwartz–Bruhat space `S(V_𝔸)`
+(`prod_baseChange_mem_adeleTensorSchwartzBruhat`), so inversion for it is a special case of
+Fourier inversion on all of `S(V_𝔸)` (`fourierIntegral_fourierIntegral_baseChange_of_transpose`,
+in `TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.SchwartzBruhat`).
 
 ## Main results
 
@@ -109,21 +106,9 @@ theorem fourierIntegral_fourierIntegral_prod_baseChange_of_transpose [Fintype ι
         (B.baseChange 𝔸[K])
         (VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
           (B.baseChange 𝔸[K]) fun x ↦ ∏ i, g i ((c.baseChange 𝔸[K]).equivFun x i)) z =
-      ∏ i, g i ((c.baseChange 𝔸[K]).equivFun (-τ.baseChange 𝔸[K] z) i) := by
-  classical
-  set b := B.flip.dualBasis hB.flip c
-  have h1 : (VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
-      (B.baseChange 𝔸[K]) fun x ↦ ∏ i, g i ((c.baseChange 𝔸[K]).equivFun x i)) =
-      fun y ↦ ∏ i, adeleSelfDualFourier K (g i) ((b.baseChange 𝔸[K]).equivFun y i) := by
-    ext y
-    conv_lhs => rw [← LinearMap.BilinForm.dualBasis_dualBasis_flip hB c]
-    exact fourierIntegral_prod_baseChange_dualBasis hB b g y
-  rw [h1]
-  conv_lhs => rw [← LinearMap.BilinForm.dualBasis_dualBasis_flip hB b]
-  rw [fourierIntegral_prod_baseChange_dualBasis, map_neg,
-    ← LinearMap.BilinForm.dualBasis_dualBasis_flip hB c,
-    LinearMap.BilinForm.equivFun_baseChange_apply_of_transpose hB hτ]
-  simp [adeleSelfDualFourier_adeleSelfDualFourier (hg _), b]
+      ∏ i, g i ((c.baseChange 𝔸[K]).equivFun (-τ.baseChange 𝔸[K] z) i) :=
+  fourierIntegral_fourierIntegral_baseChange_of_transpose hB hτ
+    (prod_baseChange_mem_adeleTensorSchwartzBruhat c hg) z
 
 /-- **Fourier inversion on `V_𝔸` for a symmetric form**: `f̂̂ (x) = f (-x)` for a product `f` of
 adelic Schwartz–Bruhat functions in the coordinates of a basis. -/
