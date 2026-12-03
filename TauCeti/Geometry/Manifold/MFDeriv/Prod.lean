@@ -76,6 +76,8 @@ fields on a product manifold.
 * `MDifferentiableAt.injective_mfderiv_fst_prod_iff`: the differential of a
   parameter-preserving map is injective exactly when the differential of its slice is.
 * `TauCeti.mfderiv_swap`: the derivative of the exchange of factors exchanges the components.
+* `TauCeti.hasMFDerivAt_diag` and `TauCeti.mfderiv_diag_apply`: the derivative of the diagonal
+  map `x ↦ (x, x)` sends `v` to `(v, v)`.
 * `MDifferentiableAt.curry_left` and `MDifferentiableAt.curry_right`: a curried function
   differentiable jointly is differentiable in each variable separately.
 * `MDifferentiableAt.mfderiv_uncurry_apply_zero_mk`: the differential of an uncurried family on
@@ -183,6 +185,22 @@ theorem mfderiv_swap (p : M × N) :
     mfderiv_prodMk mdifferentiableAt_snd mdifferentiableAt_fst, mfderiv_snd, mfderiv_fst]
   -- The sides differ only in the target tangent-space index, `(p.2, p.1)` or `Prod.swap p`.
   rfl
+
+/-- The diagonal map `x ↦ (x, x)` has as derivative the pair of the identity tangent maps. No
+smoothness of `M` is needed. -/
+theorem hasMFDerivAt_diag (x : M) :
+    HasMFDerivAt I (I.prod I) (fun x : M ↦ (x, x)) x
+      ((ContinuousLinearMap.id 𝕜 (TangentSpace I x)).prod
+        (ContinuousLinearMap.id 𝕜 (TangentSpace I x))) :=
+  (hasMFDerivAt_id x).prodMk (hasMFDerivAt_id x)
+
+/-- The derivative of the diagonal map `x ↦ (x, x)` sends a tangent vector `v` to `(v, v)`. -/
+theorem mfderiv_diag_apply (x : M) (v : TangentSpace I x) :
+    mfderiv I (I.prod I) (fun x : M ↦ (x, x)) x v = (v, v) := by
+  rw [(hasMFDerivAt_diag x).mfderiv]
+  -- As in `TauCeti.mfderiv_fst_apply`, the tangent space of the product is the product of the
+  -- tangent spaces by definition, so the pair `(v, v)` is a tangent vector at `(x, x)`.
+  exact ContinuousLinearMap.prod_apply _ _ v
 
 /-- The derivative of a vector-valued function of the first factor, read on a product. -/
 theorem mvfderiv_comp_fst_apply (g : M → F) (p : M × N) (v : TangentSpace (I.prod J) p) :

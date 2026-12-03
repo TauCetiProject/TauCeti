@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Graph
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
+
 /-!
 # The smooth diagonal embedding
 
@@ -48,8 +50,7 @@ theorem hasMFDerivAt_diagonal (x : M) :
     HasMFDerivAt I (I.prod I) (diagonal (I := I) : M → M × M) x
       ((ContinuousLinearMap.id 𝕜 (TangentSpace I x)).prod
         (ContinuousLinearMap.id 𝕜 (TangentSpace I x))) :=
-  -- The diagonal function is `(id,id)`; its target tangent model is the product of the two models.
-  (hasMFDerivAt_id x).prodMk (hasMFDerivAt_id x)
+  hasMFDerivAt_diag x
 
 /-- Under the native product tangent identification, the differential of the diagonal is diagonal.
 -/
