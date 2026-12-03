@@ -238,14 +238,22 @@ noncomputable def restrictFreeIso {X Y : Scheme.{u}} (f : Y ⟶ X) [IsOpenImmers
     (restrictAdjunction f).leftAdjoint_preservesColimits.preservesColimitsOfShape
   (SheafOfModules.mapFreeIso G ι (restrictUnitIso f).symm).symm
 
-/-- A section of `M` over the image of an open of `U` is zero when the restriction `M|_U` is zero.
--/
-private lemma eq_zero_of_isZero_restrict {X : Scheme.{u}} {M : X.Modules} {U : X.Opens}
-    (h : IsZero (M.restrict U.ι)) (W : U.toScheme.Opens) (s : Γ(M, U.ι ''ᵁ W)) : s = 0 := by
-  have h₀ : (M.restrictAppIso U.ι W).inv s = 0 := by
-    simpa using ConcreteCategory.congr_hom
-      congr(Hom.app $(h.eq_of_src (𝟙 _) 0) W) ((M.restrictAppIso U.ι W).inv s)
-  rw [← Iso.inv_hom_id_apply (M.restrictAppIso U.ι W) s, h₀, map_zero]
+/-- The restriction to an open is zero if and only if every smaller open has trivial
+sections. -/
+theorem isZero_restrict_iff {X : Scheme.{u}} (M : X.Modules) (U : X.Opens) :
+    IsZero (M.restrict U.ι) ↔ ∀ V : X.Opens, V ≤ U → Subsingleton Γ(M, V) := by
+  rw [isZero_iff_subsingleton_sections]
+  constructor
+  · intro h V hV
+    let W := U.ι ⁻¹ᵁ V
+    have e : U.ι ''ᵁ W = V := by
+      rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι, inf_eq_right.2 hV]
+    rw [← e]
+    have := h W
+    exact (M.restrictAppIso U.ι W).symm.addCommGroupIsoToAddEquiv.injective.subsingleton
+  · intro h W
+    have := h (U.ι ''ᵁ W) ((U.ι.image_le_opensRange W).trans (by simp))
+    exact (M.restrictAppIso U.ι W).addCommGroupIsoToAddEquiv.injective.subsingleton
 
 /-- A sheaf of modules on a scheme is zero exactly when its restrictions to the members of an open
 cover are zero. -/
@@ -265,7 +273,7 @@ theorem isZero_iff_of_iSup_eq_top {X : Scheme.{u}} {ι : Type*} (U : ι → X.Op
   · simp_rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
       ← iSup_inf_eq, hU, top_inf_eq, le_rfl]
   · rw [map_zero]
-    exact eq_zero_of_isZero_restrict (h i) _ _
+    exact ((isZero_restrict_iff M (U i)).mp (h i) _ ((U i).ι_image_le _)).elim _ _
 
 /-- Two morphisms of sheaves of modules on a scheme agree when their restrictions to the members
 of an open cover agree. -/
@@ -326,6 +334,11 @@ theorem restrictAdjunction_unit_app_eq_zero_of_isEmpty {V Y : Scheme.{u}} (j : V
   exact section_ext_of_isEmpty (M := N.restrict j) (U := j ⁻¹ᵁ W)
     (hU := ⟨fun x ↦ isEmptyElim (x.val : V)⟩) _ _
 
+/-- Every module vanishes on the empty open. -/
+theorem isZero_restrict_bot {X : Scheme.{u}} (M : X.Modules) :
+    IsZero (M.restrict (⊥ : X.Opens).ι) :=
+  (isZero_restrict_iff M ⊥).mpr fun _ hV ↦ (le_bot_iff.mp hV).symm ▸ Module.subsingleton Γ(X, ⊥) _
+
 /-- The transpose of an isomorphism along an open immersion is an isomorphism on sections
 over opens contained in its image. -/
 lemma isIso_pullbackPushforwardAdjunction_homEquiv_app {A B : Scheme.{u}} (a : A ⟶ B)
@@ -340,6 +353,17 @@ lemma isIso_pullbackPushforwardAdjunction_homEquiv_app {A B : Scheme.{u}} (a : A
   rw [Adjunction.homEquiv_unit, ← hu]
   simp only [Scheme.Modules.Hom.comp_app]
   infer_instance
+
+/-- The pullback adjunction unit along an open immersion is an isomorphism on sections
+over any open in its image. -/
+theorem isIso_unit_app_app_of_le_opensRange {X Y : Scheme.{u}} (a : X ⟶ Y)
+    [IsOpenImmersion a] (M : Y.Modules) {V : Y.Opens} (hV : V ≤ a.opensRange) :
+    IsIso (((pullbackPushforwardAdjunction a).unit.app M).app V) := by
+  have h := isIso_pullbackPushforwardAdjunction_homEquiv_app a M _ (𝟙 _) V hV
+  rw [Adjunction.homEquiv_unit, CategoryTheory.Functor.map_id, Hom.comp_app] at h
+  -- Evaluate the identity of module sheaves as the identity of the section group.
+  change IsIso (((pullbackPushforwardAdjunction a).unit.app M).app V ≫ 𝟙 _) at h
+  simpa only [Category.comp_id] using h
 
 /-- A morphism into the pushforward along an open immersion transposes to an isomorphism
 when it is bijective on sections over every open contained in the image. -/
