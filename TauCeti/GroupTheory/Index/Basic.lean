@@ -54,6 +54,8 @@ elements has no proper subgroup of index less than `p`.
   centre already lies inside `Γ`.
 * `Subgroup.relIndex_sup_of_le_normalizer`: if `H` normalises `N`, the relative index of `H` in
   `H ⊔ N` is that in `N`.
+* `Subgroup.relIndex_eq_index_of_mul_eq_univ`: a subgroup `H` has the same index in a subgroup `K`
+  with `K H = G` as in `G`.
 * `Subgroup.relIndex_eq_index_of_sup_eq_top`: a normal subgroup has the same index in a supplement
   as in the whole group.
 * `Subgroup.index_sup_mul_card_mul_card`: if `H` normalises `N`, then
@@ -478,6 +480,24 @@ in the whole group. -/
 theorem relIndex_eq_index_of_sup_eq_top {N M : Subgroup G} [N.Normal] (h : N ⊔ M = ⊤) :
     N.relIndex M = N.index := by
   rw [← relIndex_sup_left, h, relIndex_top_right]
+
+open scoped Pointwise in
+/-- A subgroup `H` has the same index in a subgroup `K` with `K H = G` as in the whole group:
+`K` acts transitively on `G ⧸ H` with stabilizer `H ⊓ K`. -/
+@[to_additive
+  /-- An additive subgroup `H` has the same index in an additive subgroup `K` with `K + H = G` as
+  in the whole group. -/]
+theorem relIndex_eq_index_of_mul_eq_univ {H K : Subgroup G}
+    (h : (K : Set G) * (H : Set G) = Set.univ) :
+    H.relIndex K = H.index := by
+  have hstab : H.subgroupOf K = MulAction.stabilizer K ((1 : G) : G ⧸ H) := by
+    rw [← MulAction.stabilizer_subgroupOf, MulAction.stabilizer_quotient]
+  have horbit : MulAction.orbit K ((1 : G) : G ⧸ H) = Set.univ := by
+    refine Set.eq_univ_of_forall fun q ↦ ?_
+    induction q using QuotientGroup.induction_on with | H g => ?_
+    obtain ⟨k, hk, h, hh, rfl⟩ : g ∈ (K : Set G) * (H : Set G) := h ▸ Set.mem_univ g
+    exact ⟨⟨k, hk⟩, QuotientGroup.eq.mpr (by simpa using hh)⟩
+  rw [relIndex, hstab, MulAction.index_stabilizer, horbit, Set.ncard_univ, index]
 
 /-- **Product formula for a join with a normalised subgroup.** If `H` normalises `N`, for
 instance if `N` is normal, then `[G : N ⊔ H] · #N · #H = #G · #(N ∩ H)`, that is
