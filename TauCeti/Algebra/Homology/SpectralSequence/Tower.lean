@@ -76,6 +76,9 @@ stabilisation isomorphisms (`CategoryTheory.SpectralSequence.pageXIsoOfStabilise
 * `CategoryTheory.SpectralSequence.pullback_cyclesSubobject_of_iso`,
   `CategoryTheory.SpectralSequence.pullback_boundariesSubobject_of_iso`: isomorphic spectral
   sequences have towers corresponding under the first-page isomorphism.
+* `CategoryTheory.SpectralSequence.stabilisesAt_of_cohomologicalNat`,
+  `CategoryTheory.SpectralSequence.stabilisesAt_of_homologicalNat`: on `ℕ × ℕ`, every position
+  stabilises once no differential of the page can leave or enter it inside `ℕ × ℕ`.
 
 ## References
 
@@ -681,6 +684,34 @@ lemma degeneratesAt_iff_of_iso (s : ℤ) (hs : r₀ ≤ s := by lia) :
   simp only [DegeneratesAt, page_d_eq_zero_iff_of_iso e]
 
 end
+
+section Nat
+
+/-- A spectral sequence on `ℕ × ℕ` whose page `r` has differentials of bidegree `(r, 1 - r)`
+stabilises at `(p, q)` from every page `s` with `p < s` and `q + 1 < s`: on a page `r ≥ s`, the
+differential leaving `(p, q)` would end in the row `q + 1 - r < 0` and the one entering it would
+start in the column `p - r < 0`. -/
+lemma stabilisesAt_of_cohomologicalNat
+    (E : SpectralSequence C (fun r ↦ ComplexShape.spectralSequenceNat ⟨r, 1 - r⟩) r₀)
+    (pq : ℕ × ℕ) {s : ℤ} (hs : r₀ ≤ s) (hp : pq.1 < s) (hq : pq.2 + 1 < s) :
+    E.StabilisesAt pq s hs := by
+  rw [stabilisesAt_iff_forall_d_eq_zero _ _ _ hs]
+  refine fun r hsr pq' ↦ ⟨(E.page r _).shape _ _ fun h ↦ ?_, (E.page r _).shape _ _ fun h ↦ ?_⟩ <;>
+    rw [ComplexShape.spectralSequenceNat_rel_iff] at h <;> lia
+
+/-- A spectral sequence on `ℕ × ℕ` whose page `r` has differentials of bidegree `(-r, r - 1)`
+stabilises at `(p, q)` from every page `s` with `p < s` and `q + 1 < s`: on a page `r ≥ s`, the
+differential leaving `(p, q)` would end in the column `p - r < 0` and the one entering it would
+start in the row `q + 1 - r < 0`. -/
+lemma stabilisesAt_of_homologicalNat
+    (E : SpectralSequence C (fun r ↦ ComplexShape.spectralSequenceNat ⟨-r, r - 1⟩) r₀)
+    (pq : ℕ × ℕ) {s : ℤ} (hs : r₀ ≤ s) (hp : pq.1 < s) (hq : pq.2 + 1 < s) :
+    E.StabilisesAt pq s hs := by
+  rw [stabilisesAt_iff_forall_d_eq_zero _ _ _ hs]
+  refine fun r hsr pq' ↦ ⟨(E.page r _).shape _ _ fun h ↦ ?_, (E.page r _).shape _ _ fun h ↦ ?_⟩ <;>
+    rw [ComplexShape.spectralSequenceNat_rel_iff] at h <;> lia
+
+end Nat
 
 end Stabilisation
 

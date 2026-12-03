@@ -92,6 +92,12 @@ theorem eq_intAddMulOrder_index (hK : Module.finrank ℚ K = 2) (O : NumberField
   refine toRingOfIntegers_injective (Subalgebra.ext fun x ↦ ?_)
   rw [O.mem_toRingOfIntegers_iff_exists_int_add_index_mul hK, mem_toRingOfIntegers_intAddMulOrder]
 
+/-- Every rational automorphism of a quadratic number field preserves each of its orders. -/
+theorem apply_mem_iff_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) (O : NumberFieldOrder K)
+    (σ : Gal(K/ℚ)) (x : K) : σ x ∈ O.toSubalgebra ↔ x ∈ O.toSubalgebra := by
+  rw [eq_intAddMulOrder_index hK O]
+  exact map_mem_intAddMulOrder_iff σ.toRingEquiv
+
 /-- **The order of conductor `f` is unique.** An order of a quadratic field is `ℤ + f 𝓞 K`
 exactly when its index is `f`. -/
 theorem eq_intAddMulOrder_iff (hK : Module.finrank ℚ K = 2) {O : NumberFieldOrder K} {f : ℕ}

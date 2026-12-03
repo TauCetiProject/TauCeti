@@ -35,8 +35,9 @@ The nonemptiness hypotheses cannot be dropped: a map out of an empty space is pr
 * `IsProperMap.of_isEmbedding_of_range_eq`: the pullback of a proper map along an embedding of its
   codomain is proper. This is Mathlib's `IsProperMap.restrictPreimage`, stated for a square of
   embeddings rather than for subtypes. The map `i` into the source only needs to be inducing.
-* `Topology.IsInducing.isProperMap`: an inducing map with closed range is proper, extending
-  Mathlib's `Topology.IsClosedEmbedding.isProperMap` to non-injective maps.
+* `Topology.IsInducing.isProperMap_iff_isClosed_range`: an inducing map is proper exactly when its
+  range is closed, extending Mathlib's `Topology.IsClosedEmbedding.isProperMap` to non-injective
+  maps.
 * `IsProperMap.restrictPreimage_range_of_isInducing`: the converse direction, giving a proper
   restriction from a proper pullback along an inducing map.
 * `IsProperMap.pullback_snd`: proper maps are stable under base change along continuous maps.
@@ -152,10 +153,11 @@ theorem IsProperMap.of_isEmbedding_of_range_eq {X' Y' : Type*} [TopologicalSpace
   · rw [hi.nhds_eq_comap, ← map_le_iff_le_comap]
     exact hle
 
-/-- **An inducing map with closed range is proper.** This extends Mathlib's
+/-- **An inducing map is proper exactly when its range is closed.** This extends Mathlib's
 `Topology.IsClosedEmbedding.isProperMap` to maps that need not be injective. -/
-theorem Topology.IsInducing.isProperMap (hf : IsInducing f) (h : IsClosed (Set.range f)) :
-    IsProperMap f := by
+theorem Topology.IsInducing.isProperMap_iff_isClosed_range (hf : IsInducing f) :
+    IsProperMap f ↔ IsClosed (Set.range f) := by
+  refine ⟨IsProperMap.isClosed_range, fun h ↦ ?_⟩
   -- A limit of the image of an ultrafilter lies in the closed range, and the inducing map pulls
   -- its neighbourhood filter back to the neighbourhood filter of any preimage point.
   refine isProperMap_iff_ultrafilter.mpr ⟨hf.continuous, fun 𝒰 y hy ↦ ?_⟩
@@ -181,7 +183,8 @@ theorem IsProperMap.restrictPreimage_range_of_isInducing {X' Y' : Type*} [Topolo
   -- `j` corestricts to an inducing surjection onto its range, which is proper.
   have hind : IsInducing (Set.rangeFactorization j) := IsInducing.subtypeVal.of_comp_iff.mp hj
   have hj' : IsProperMap (Set.rangeFactorization j) :=
-    hind.isProperMap (Set.rangeFactorization_surjective.range_eq ▸ isClosed_univ)
+    hind.isProperMap_iff_isClosed_range.mpr
+      (Set.rangeFactorization_surjective.range_eq ▸ isClosed_univ)
   have h : (Set.range j).restrictPreimage f ∘ k = Set.rangeFactorization j ∘ f' :=
     funext fun x' ↦ Subtype.ext (congrFun hcomm x')
   have hgk : IsProperMap ((Set.range j).restrictPreimage f ∘ k) := by
@@ -267,8 +270,8 @@ namespace TauCeti
 
 /-- The inclusion of a subset `s ⊆ X` is proper if and only if `s` is closed. -/
 @[simp]
-theorem isProperMap_subtypeVal_iff {s : Set X} : IsProperMap ((↑) : s → X) ↔ IsClosed s :=
-  ⟨fun h ↦ Subtype.range_coe (s := s) ▸ h.isClosed_range, IsClosed.isProperMap_subtypeVal⟩
+theorem isProperMap_subtypeVal_iff {s : Set X} : IsProperMap ((↑) : s → X) ↔ IsClosed s := by
+  rw [IsInducing.subtypeVal.isProperMap_iff_isClosed_range, Subtype.range_coe]
 
 /-- If the point `x` is closed in `X`, the section `y ↦ (x, y)` into `X × Y` is proper. -/
 theorem _root_.IsClosed.isProperMap_prodMk_left {x : X} (hx : IsClosed {x}) :

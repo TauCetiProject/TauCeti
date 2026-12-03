@@ -103,6 +103,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   `Fin (Fintype.card ι) ≃ ι` reindexes the sorted eigenvalues `hB.eigenvalues₀` as the
   matrix-indexed eigenvalues `hB.eigenvalues`, so a simple sorted eigenvalue is simple as a
   matrix-indexed one;
+* `Matrix.IsHermitian.eigenvalues₀_mem_spectrum_real` — each sorted eigenvalue belongs to the
+  real spectrum;
 * `Matrix.IsHermitian.prod_erase_sub_eigenvalues_ne_zero` — at a simple sorted eigenvalue `λᵢ`,
   the gaps `λᵢ - λₖ` to the other matrix-indexed eigenvalues have nonzero product;
 * `Matrix.IsHermitian.det_scalar_eigenvalues₀_sub_eq_zero` — every sorted eigenvalue `μ` is a root
@@ -150,6 +152,19 @@ theorem toEuclideanLin_eigenvectorBasis (j : ι) :
     B.toEuclideanLin (hB.eigenvectorBasis j) = (hB.eigenvalues j : 𝕜) • hB.eigenvectorBasis j := by
   rw [← RCLike.real_smul_eq_coe_smul (K := 𝕜)]
   simp [toLpLin_apply, hB.mulVec_eigenvectorBasis]
+
+/-- Raising a Hermitian matrix to the power `k` raises its eigenvalues to the same power
+on the original orthonormal eigenbasis. -/
+theorem toEuclideanLin_pow_eigenvectorBasis (k : ℕ) (j : ι) :
+    (B ^ k).toEuclideanLin (hB.eigenvectorBasis j) =
+      (hB.eigenvalues j : 𝕜) ^ k • hB.eigenvectorBasis j := by
+  have hj : Module.End.HasEigenvector B.toEuclideanLin (hB.eigenvalues j : 𝕜)
+      (hB.eigenvectorBasis j) :=
+    Module.End.hasEigenvector_iff.mpr
+      ⟨Module.End.mem_eigenspace_iff.mpr (hB.toEuclideanLin_eigenvectorBasis j),
+        norm_ne_zero_iff.mp (by simp)⟩
+  rw [Matrix.toLpLin_pow]
+  exact hj.pow_apply k
 
 /-- In the eigen-coordinates of a Hermitian matrix, its quadratic form is the sum of the squared
 moduli of the coordinates weighted by the eigenvalues. -/
@@ -533,6 +548,11 @@ theorem eigenvalues_apply_equivOfCardEq (hA : A.IsHermitian)
     hA.eigenvalues (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι)) i) =
       hA.eigenvalues₀ i := by
   simp only [IsHermitian.eigenvalues, Equiv.symm_apply_apply]
+
+/-- Each sorted eigenvalue of a Hermitian matrix belongs to its real spectrum. -/
+theorem eigenvalues₀_mem_spectrum_real (hA : A.IsHermitian) (i : Fin (Fintype.card ι)) :
+    hA.eigenvalues₀ i ∈ spectrum ℝ A :=
+  hA.eigenvalues_apply_equivOfCardEq i ▸ hA.eigenvalues_mem_spectrum_real _
 
 /-- The sorted eigenvalue at the index the canonical finite equivalence sends to `i` is the
 matrix-indexed eigenvalue at `i`. -/
