@@ -97,9 +97,9 @@ def complCompactsPair (X : TopCat.{v}) : Compacts X ⥤ TopPair.{v}ᵒᵖ where
     (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (Category.id_comp _)).symm
 
 /-- A proper map `f : X ⟶ Y` carries `X ∖ f⁻¹(K)` into `Y ∖ K`, for every compact `K ⊆ Y`. -/
-lemma mapsTo_compl_compacts_comap {X Y : TopCat.{v}} (f : X ⟶ Y) (hf : IsProperMap f)
+lemma mapsTo_compl_compacts_properPreimage {X Y : TopCat.{v}} (f : X ⟶ Y) (hf : IsProperMap f)
     (K : Compacts Y) :
-    Set.MapsTo f (Compacts.comap f hf K : Set X)ᶜ (K : Set Y)ᶜ :=
+    Set.MapsTo f (Compacts.properPreimage hf K : Set X)ᶜ (K : Set Y)ᶜ :=
   fun _ hx hK ↦ hx (by simpa using hK)
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{v} C] [Abelian C] (X : TopCat.{v}) (R : C)
@@ -420,25 +420,26 @@ def compactSupportCohomologyMap (f : X ⟶ Y) (hf : IsProperMap f) (n : ℕ) :
     Y.compactSupportCohomology R k M n ⟶ X.compactSupportCohomology R k M n :=
   compactSupportCohomologyDesc
     (fun K ↦ TopPair.singularCohomologyMap
-      (TopPair.ofSubsetMap f (mapsTo_compl_compacts_comap f hf K)) n ≫
-        compactSupportCohomologyι n (Compacts.comap f hf K))
+      (TopPair.ofSubsetMap f (mapsTo_compl_compacts_properPreimage f hf K)) n ≫
+        compactSupportCohomologyι n (Compacts.properPreimage hf K))
     (fun K L h ↦ by
       rw [← TopPair.singularCohomologyMap_comp_assoc,
-        TopPair.ofSubsetMap_comp_ofSubsetMap_eq (mapsTo_compl_compacts_comap f hf L)
+        TopPair.ofSubsetMap_comp_ofSubsetMap_eq (mapsTo_compl_compacts_properPreimage f hf L)
           (mapsTo_id_compl_compacts h)
-          (mapsTo_id_compl_compacts (K := Compacts.comap f hf K) (L := Compacts.comap f hf L)
-            (Compacts.comap_mono f hf h))
-          (mapsTo_compl_compacts_comap f hf K) (by simp),
+          (mapsTo_id_compl_compacts (K := Compacts.properPreimage hf K)
+            (L := Compacts.properPreimage hf L) (Compacts.properPreimage_mono hf h))
+          (mapsTo_compl_compacts_properPreimage f hf K) (by simp),
         TopPair.singularCohomologyMap_comp_assoc,
-        singularCohomologyMap_comp_compactSupportCohomologyι n (Compacts.comap_mono f hf h)])
+        singularCohomologyMap_comp_compactSupportCohomologyι n
+          (Compacts.properPreimage_mono hf h)])
 
 @[reassoc (attr := simp)]
 lemma compactSupportCohomologyι_compactSupportCohomologyMap (f : X ⟶ Y) (hf : IsProperMap f)
     (n : ℕ) (K : Compacts Y) :
     compactSupportCohomologyι n K ≫ compactSupportCohomologyMap (R := R) (k := k) (M := M) f hf n =
       TopPair.singularCohomologyMap
-        (TopPair.ofSubsetMap f (mapsTo_compl_compacts_comap f hf K)) n ≫
-          compactSupportCohomologyι n (Compacts.comap f hf K) :=
+        (TopPair.ofSubsetMap f (mapsTo_compl_compacts_properPreimage f hf K)) n ≫
+          compactSupportCohomologyι n (Compacts.properPreimage hf K) :=
   compactSupportCohomologyι_desc _ _ K
 
 /-- The pullback along the identity is the identity. -/
@@ -449,7 +450,7 @@ lemma compactSupportCohomologyMap_id (n : ℕ)
   refine compactSupportCohomology_hom_ext fun K ↦ ?_
   rw [compactSupportCohomologyι_compactSupportCohomologyMap, Category.comp_id]
   exact singularCohomologyMap_comp_compactSupportCohomologyι n (K := K)
-    (L := Compacts.comap (𝟙 X) h K) fun x hx ↦ by simpa using hx
+    (L := Compacts.properPreimage h K) fun x hx ↦ by simpa using hx
 
 /-- Pullback along proper maps is contravariantly functorial: `(g ∘ f)^* = f^* ∘ g^*`. -/
 @[reassoc]
@@ -458,15 +459,15 @@ lemma compactSupportCohomologyMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) (hf : IsPrope
     compactSupportCohomologyMap (R := R) (k := k) (M := M) (f ≫ g) (hg.comp hf) n =
       compactSupportCohomologyMap g hg n ≫ compactSupportCohomologyMap f hf n := by
   refine compactSupportCohomology_hom_ext fun K ↦ ?_
-  have hle : Compacts.comap (f ≫ g) (hg.comp hf) K ≤
-      Compacts.comap f hf (Compacts.comap g hg K) := fun x hx ↦ by simpa using hx
+  have hle : Compacts.properPreimage (hg.comp hf) K ≤
+      Compacts.properPreimage hf (Compacts.properPreimage hg K) := fun x hx ↦ by simpa using hx
   rw [compactSupportCohomologyι_compactSupportCohomologyMap,
     compactSupportCohomologyι_compactSupportCohomologyMap_assoc,
     compactSupportCohomologyι_compactSupportCohomologyMap,
     ← singularCohomologyMap_comp_compactSupportCohomologyι n hle,
     ← TopPair.singularCohomologyMap_comp_assoc, ← TopPair.singularCohomologyMap_comp_assoc,
-    TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ (mapsTo_compl_compacts_comap f hf _)
-      (mapsTo_compl_compacts_comap g hg K) (by simp)]
+    TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ (mapsTo_compl_compacts_properPreimage f hf _)
+      (mapsTo_compl_compacts_properPreimage g hg K) (by simp)]
 
 /-- Change of coefficients commutes with pullback along a proper map `g`. -/
 @[reassoc]
@@ -482,6 +483,6 @@ lemma compactSupportCohomologyCoefficientMap_naturality {N : C}
     compactSupportCohomologyι_compactSupportCohomologyMap,
     compactSupportCohomologyι_compactSupportCohomologyCoefficientMap]
   exact TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap_assoc
-    (TopPair.ofSubsetMap g (mapsTo_compl_compacts_comap g hg K)) f n _
+    (TopPair.ofSubsetMap g (mapsTo_compl_compacts_properPreimage g hg K)) f n _
 
 end TopCat
