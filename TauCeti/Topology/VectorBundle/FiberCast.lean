@@ -24,7 +24,8 @@ with the same values. It is the identity for `rfl` and is compatible with invers
 
 ## Main results
 
-* `TauCeti.mk_fiberCast`: `TauCeti.fiberCast` does not move points of the total space.
+* `TauCeti.mk_fiberCast`, `TauCeti.mk_fiberCast_symm`: `TauCeti.fiberCast` and its inverse do not
+  move points of the total space.
 -/
 
 public section
@@ -64,6 +65,13 @@ theorem fiberCast_symm {a b : X} (h : a = b) :
     (fiberCast (R := R) (E := E) h).symm = fiberCast h.symm := by
   subst h
   rfl
+
+/-- The inverse of `TauCeti.fiberCast` does not move points of the total space either. This is not
+a `simp` lemma: `simp` reaches its right-hand side through `TauCeti.fiberCast_symm` and
+`TauCeti.mk_fiberCast`. -/
+theorem mk_fiberCast_symm {F : Type*} {a b : X} (h : a = b) (w : E b) :
+    TotalSpace.mk' F a ((fiberCast (R := R) h).symm w) = TotalSpace.mk' F b w := by
+  rw [fiberCast_symm, mk_fiberCast]
 
 /-- Identifications of fibres compose along the composite equality. -/
 @[simp]
