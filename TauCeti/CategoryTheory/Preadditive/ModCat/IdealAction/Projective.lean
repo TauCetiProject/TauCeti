@@ -71,14 +71,9 @@ theorem mem_jacobsonRadical_of_range_le_jacobson_smul {M : ModCat.{v} C} {c : C}
   -- the morphism representing each `M(g)(y)` factors through the radical morphism `Hom(-, g)`.
   rw [Submodule.range_yoneda_le_iff] at hf
   obtain ⟨n, Y, g, y, hg, hsum⟩ := (LeftMorphismIdeal.mem_smul_iff_exists_sum _ M).1 hf
-  have hmap {d : C} (g : c ⟶ d) (y : M.obj.obj (op d)) :
-      yonedaHomEquiv.symm (M.obj.map g.op y) = (yoneda C).map g ≫ yonedaHomEquiv.symm y := by
-    apply yonedaHomEquiv.injective
-    rw [AddEquiv.apply_symm_apply, yonedaHomEquiv_comp, yonedaHomEquiv_apply]
-    simp
   rw [← yonedaHomEquiv.symm_apply_apply f, ← hsum, map_sum]
   refine AddSubgroup.sum_mem _ fun i _ ↦ ?_
-  rw [← Quiver.Hom.op_unop (g i), hmap]
+  rw [← Quiver.Hom.op_unop (g i), yonedaHomEquiv_symm_map]
   refine comp_mem_jacobsonRadical_right ?_ _
   rw [Functor.map_mem_jacobsonRadical_iff]
   simpa using hg i
@@ -160,8 +155,8 @@ theorem jacobson_smul_eq_top_iff_isZero [EssentiallySmall.{v} C] {P : ModCat.{v}
       rw [sub_sub_cancel_left, ← Preadditive.neg_comp]
       exact LeftMorphismIdeal.range_comp_le_smul _ (g := -r) (h ▸ le_top) _
     have hs : f ≫ s = 0 := by
-      rw [← cancel_mono (𝟙 V - r ≫ s), zero_comp, Preadditive.comp_sub, Category.comp_id,
-        Category.assoc, reassoc_of% hsr, sub_self]
+      rw [← cancel_mono (𝟙 V - r ≫ s)]
+      simp [Preadditive.comp_sub, reassoc_of% hsr]
     rw [← hsr, reassoc_of% hs, zero_comp]
   · refine eq_top_iff.2 (Submodule.le_def.2 fun X x _ ↦ ?_)
     have hx : x = 0 := by
