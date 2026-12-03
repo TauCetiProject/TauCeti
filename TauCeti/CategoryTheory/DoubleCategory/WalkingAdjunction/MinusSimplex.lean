@@ -54,11 +54,8 @@ def minusSimplexIso : plusSimplex.op ⋙ (dualHom plus plus).leftOp ≅ minusSim
   Functor.isoCopyObj _ _ _
 
 /-- Every cell between negative endopaths is realized by an opposite augmented simplex map. -/
-instance : minusSimplex.Full := by
-  have : (dualHom plus plus).Full := by
-    rw [← homDuality_functor plus plus]
-    exact (homDuality plus plus).toEquivalence.full_functor
-  exact Functor.Full.of_iso (F := plusSimplex.op ⋙ (dualHom plus plus).leftOp) minusSimplexIso
+instance : minusSimplex.Full :=
+  Functor.Full.of_iso (F := plusSimplex.op ⋙ (dualHom plus plus).leftOp) minusSimplexIso
 
 /-- The negative realization exchanges the arrows of the positive realization. -/
 theorem minusSimplex_obj (X : AugmentedSimplexCategoryᵒᵖ) :
