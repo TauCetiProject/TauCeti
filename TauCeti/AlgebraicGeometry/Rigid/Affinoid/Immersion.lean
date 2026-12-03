@@ -44,7 +44,7 @@ immersion is, locally on the target for a finite rational covering, a Runge imme
 
 ## Main results
 
-* `TauCeti.IsAffinoidSubdomainMap.bijective_stalkMap`: the stalk maps of a map representing an
+* `TauCeti.IsAffinoidSubdomainMap.stalkMap_bijective`: the stalk maps of a map representing an
   affinoid subdomain are bijective.
 * `TauCeti.IsAffinoidSubdomainMap.isOpenImmersion`: inclusions of affinoid subdomains are open
   immersions.
@@ -78,9 +78,9 @@ variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Complete
 map `𝒪_{Sp A,x} → 𝒪_{Sp B,y}` is surjective. -/
 structure IsLocallyClosedImmersion (φ : A →ₐ[K] B) : Prop where
   /-- The map `Sp B → Sp A` of classical points is injective. -/
-  injective_maximalSpectrumComap : Function.Injective (hB.out.maximalSpectrumComap φ)
+  maximalSpectrumComap_injective : Function.Injective (hB.out.maximalSpectrumComap φ)
   /-- Every stalk map is surjective. -/
-  surjective_stalkMap {x : MaximalSpectrum A} {y : MaximalSpectrum B}
+  stalkMap_surjective {x : MaximalSpectrum A} {y : MaximalSpectrum B}
     (h : hB.out.maximalSpectrumComap φ y = x) : Function.Surjective (φ.stalkMap h)
 
 /-- **Open immersions of affinoid spaces.** The morphism `Sp B → Sp A` given by `φ : A → B` is an
@@ -88,38 +88,41 @@ open immersion if it is injective on classical points and every stalk map
 `𝒪_{Sp A,x} → 𝒪_{Sp B,y}` is bijective. -/
 structure IsOpenImmersion (φ : A →ₐ[K] B) : Prop where
   /-- The map `Sp B → Sp A` of classical points is injective. -/
-  injective_maximalSpectrumComap : Function.Injective (hB.out.maximalSpectrumComap φ)
+  maximalSpectrumComap_injective : Function.Injective (hB.out.maximalSpectrumComap φ)
   /-- Every stalk map is bijective. -/
-  bijective_stalkMap {x : MaximalSpectrum A} {y : MaximalSpectrum B}
+  stalkMap_bijective {x : MaximalSpectrum A} {y : MaximalSpectrum B}
     (h : hB.out.maximalSpectrumComap φ y = x) : Function.Bijective (φ.stalkMap h)
 
 /-- Open immersions are locally closed immersions. -/
 theorem IsOpenImmersion.isLocallyClosedImmersion {φ : A →ₐ[K] B} (hφ : φ.IsOpenImmersion) :
     φ.IsLocallyClosedImmersion :=
-  ⟨hφ.injective_maximalSpectrumComap, fun h ↦ (hφ.bijective_stalkMap h).2⟩
+  ⟨hφ.maximalSpectrumComap_injective, fun h ↦ (hφ.stalkMap_bijective h).2⟩
+
+/-- The stalk map of `ψ ∘ φ` at `z` is the composite of the stalk maps of `ψ` at `z` and of `φ` at
+the image of `z` in `Sp B`, the step shared by the two composition results below. -/
+private theorem stalkMap_comp_of_eq (φ : A →ₐ[K] B) (ψ : B →ₐ[K] C) {x : MaximalSpectrum A}
+    {z : MaximalSpectrum C} (h : hC.out.maximalSpectrumComap (ψ.comp φ) z = x) :
+    (ψ.comp φ).stalkMap h = (ψ.stalkMap rfl).comp (φ.stalkMap
+      ((congrFun (IsAffinoidAlgebra.maximalSpectrumComap_comp hB.out hC.out φ ψ) z).symm.trans
+        h)) :=
+  stalkMap_comp φ ψ _ rfl h
 
 /-- Locally closed immersions compose. -/
 theorem IsLocallyClosedImmersion.comp {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C}
     (hφ : φ.IsLocallyClosedImmersion) (hψ : ψ.IsLocallyClosedImmersion) :
-    (ψ.comp φ).IsLocallyClosedImmersion := by
-  refine ⟨?_, fun {x z} h ↦ ?_⟩
-  · rw [IsAffinoidAlgebra.maximalSpectrumComap_comp hB.out hC.out]
-    exact hφ.injective_maximalSpectrumComap.comp hψ.injective_maximalSpectrumComap
-  · have hy : hB.out.maximalSpectrumComap φ (hC.out.maximalSpectrumComap ψ z) = x := by
-      rw [← h, IsAffinoidAlgebra.maximalSpectrumComap_comp hB.out hC.out, Function.comp_apply]
-    rw [stalkMap_comp φ ψ hy rfl h]
-    exact (hψ.surjective_stalkMap rfl).comp (hφ.surjective_stalkMap _)
+    (ψ.comp φ).IsLocallyClosedImmersion :=
+  ⟨IsAffinoidAlgebra.maximalSpectrumComap_comp hB.out hC.out φ ψ ▸
+      hφ.maximalSpectrumComap_injective.comp hψ.maximalSpectrumComap_injective,
+    fun h ↦ stalkMap_comp_of_eq φ ψ h ▸
+      (hψ.stalkMap_surjective rfl).comp (hφ.stalkMap_surjective _)⟩
 
 /-- Open immersions compose. -/
 theorem IsOpenImmersion.comp {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C} (hφ : φ.IsOpenImmersion)
-    (hψ : ψ.IsOpenImmersion) : (ψ.comp φ).IsOpenImmersion := by
-  refine ⟨?_, fun {x z} h ↦ ?_⟩
-  · rw [IsAffinoidAlgebra.maximalSpectrumComap_comp hB.out hC.out]
-    exact hφ.injective_maximalSpectrumComap.comp hψ.injective_maximalSpectrumComap
-  · have hy : hB.out.maximalSpectrumComap φ (hC.out.maximalSpectrumComap ψ z) = x := by
-      rw [← h, IsAffinoidAlgebra.maximalSpectrumComap_comp hB.out hC.out, Function.comp_apply]
-    rw [stalkMap_comp φ ψ hy rfl h]
-    exact (hψ.bijective_stalkMap rfl).comp (hφ.bijective_stalkMap _)
+    (hψ : ψ.IsOpenImmersion) : (ψ.comp φ).IsOpenImmersion :=
+  ⟨IsAffinoidAlgebra.maximalSpectrumComap_comp hB.out hC.out φ ψ ▸
+      hφ.maximalSpectrumComap_injective.comp hψ.maximalSpectrumComap_injective,
+    fun h ↦ stalkMap_comp_of_eq φ ψ h ▸
+      (hψ.stalkMap_bijective rfl).comp (hφ.stalkMap_bijective _)⟩
 
 end AlgHom
 
@@ -163,7 +166,7 @@ private theorem exists_bijective_restrict_comp_comapSections (h : IsAffinoidSubd
 
 /-- **Stalks of an affinoid subdomain.** If `φ : A → B` represents an affinoid subdomain of
 `Sp A`, then its stalk maps `𝒪_{Sp A,x} → 𝒪_{Sp B,y}` are bijective. -/
-theorem bijective_stalkMap (h : IsAffinoidSubdomainMap φ U) {x : MaximalSpectrum A}
+theorem stalkMap_bijective (h : IsAffinoidSubdomainMap φ U) {x : MaximalSpectrum A}
     {y : MaximalSpectrum B} (hxy : hB.out.maximalSpectrumComap φ y = x) :
     Function.Bijective (φ.stalkMap hxy) := by
   refine ⟨(injective_iff_map_eq_zero _).mpr fun s hs ↦ ?_, fun s ↦ ?_⟩
@@ -173,35 +176,28 @@ theorem bijective_stalkMap (h : IsAffinoidSubdomainMap φ U) {x : MaximalSpectru
     rw [AlgHom.stalkMap_germ, ← map_zero (germ (U'.comap φ) (by rwa [mem_comap, hxy])),
       germ_eq_germ_iff] at hs
     obtain ⟨V, hV, _, hyV, hf⟩ := hs
-    rw [map_zero] at hf
     obtain ⟨W, hVW, hW, hbij⟩ := exists_bijective_restrict_comp_comapSections h V
     have hWU' : W ≤ U' := by
       rintro _ hw
       rw [← SetLike.mem_coe, hW] at hw
       obtain ⟨v, hv, rfl⟩ := hw
       exact (mem_comap _ _ _).mp (hV hv)
-    have hxW : x ∈ W := by
-      rw [← SetLike.mem_coe, hW, ← hxy]
-      exact ⟨y, hyV, rfl⟩
     have hf' : (restrict hVW).comp (W.comapSections φ) (restrict hWU' f) =
         (restrict hVW).comp (W.comapSections φ) 0 := by
-      rw [map_zero, AlgHom.comp_apply, ← AlgHom.comp_apply (W.comapSections φ),
-        comapSections_restrict, AlgHom.comp_apply, ← AlgHom.comp_apply (restrict hVW),
-        restrict_comp, hf]
-    rw [← germ_restrict hWU' hxW, hbij.1 hf', map_zero]
+      simpa using hf
+    rw [← germ_restrict hWU' (hxy ▸ (mem_comap _ _ _).mp (hVW hyV)), hbij.1 hf',
+      map_zero]
   · -- A section over an affinoid neighbourhood `V` of `y` is the pullback of a section over the
     -- image `W` of `V`.
     obtain ⟨V, hy, g, rfl⟩ := exists_germ_eq s
-    obtain ⟨W, hVW, hW, hbij⟩ := exists_bijective_restrict_comp_comapSections h V
-    have hxW : x ∈ W := by
-      rw [← SetLike.mem_coe, hW, ← hxy]
-      exact ⟨y, hy, rfl⟩
+    obtain ⟨W, hVW, -, hbij⟩ := exists_bijective_restrict_comp_comapSections h V
     obtain ⟨f, rfl⟩ := hbij.2 g
-    exact ⟨germ W hxW f, by rw [AlgHom.stalkMap_germ, AlgHom.comp_apply, germ_restrict]⟩
+    exact ⟨germ W (hxy ▸ (mem_comap _ _ _).mp (hVW hy)) f,
+      by rw [AlgHom.stalkMap_germ, AlgHom.comp_apply, germ_restrict]⟩
 
 /-- **Inclusions of affinoid subdomains are open immersions.** -/
 theorem isOpenImmersion (h : IsAffinoidSubdomainMap φ U) : φ.IsOpenImmersion :=
-  ⟨h.maximalSpectrumComap_injective hA.out, h.bijective_stalkMap⟩
+  ⟨h.maximalSpectrumComap_injective hA.out, h.stalkMap_bijective⟩
 
 end TauCeti.IsAffinoidSubdomainMap
 

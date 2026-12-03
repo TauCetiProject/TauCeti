@@ -541,9 +541,7 @@ noncomputable def ringPresheafComap (φ : A →ₐ[K] B) :
     -- The restriction maps of both coordinate presheaves are `restrict`.
     change restrict _ (V.unop.comapSections φ (restrict (leOfHom g.unop) s)) =
       restrict _ (restrict _ (U.unop.comapSections φ s))
-    rw [← AlgHom.comp_apply (V.unop.comapSections φ), comapSections_restrict, AlgHom.comp_apply,
-      ← AlgHom.comp_apply (restrict _), ← AlgHom.comp_apply (restrict _), restrict_comp,
-      restrict_comp]
+    simp
 
 /-- On sections over `U`, `ringPresheafComap φ` is pullback `U.comapSections φ` to `U.comap φ`,
 restricted to the inverse image of `U` under the site map, which is the same subdomain. -/
@@ -589,7 +587,7 @@ theorem stalkMap_id (h : hA.out.maximalSpectrumComap (AlgHom.id K A) x = x) :
   refine RingHom.ext fun s ↦ ?_
   obtain ⟨U, hx, f, rfl⟩ := exists_germ_eq s
   rw [stalkMap_germ, RingHom.id_apply, ← germ_restrict (le_of_eq U.comap_id.symm) hx,
-    ← AlgHom.comp_apply, restrict_comapSections_id, AlgHom.id_apply]
+    restrict_comapSections_id_apply]
 
 /-- **Stalk maps compose**: the stalk map of `ψ ∘ φ` at `z` is the composite of the stalk maps of
 `φ` at the point `y` of `Sp B` below `z` and of `ψ` at `z`. -/
@@ -600,8 +598,7 @@ theorem stalkMap_comp (φ : A →ₐ[K] B) (ψ : B →ₐ[K] C)
   refine RingHom.ext fun s ↦ ?_
   obtain ⟨U, hx, f, rfl⟩ := exists_germ_eq s
   rw [RingHom.comp_apply, stalkMap_germ, stalkMap_germ, stalkMap_germ,
-    ← germ_restrict (le_of_eq (U.comap_comp φ ψ).symm), ← AlgHom.comp_apply,
-    comapSections_comp, AlgHom.comp_apply]
+    ← germ_restrict (le_of_eq (U.comap_comp φ ψ).symm), comapSections_comp_apply]
 
 /-- **Stalk maps are local homomorphisms.** -/
 instance isLocalHom_stalkMap (φ : A →ₐ[K] B) (h : hB.out.maximalSpectrumComap φ y = x) :
