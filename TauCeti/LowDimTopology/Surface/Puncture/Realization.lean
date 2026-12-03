@@ -71,8 +71,9 @@ theorem index_pureOrientationPreservingMappingClasses :
     MonoidHom.range_eq_top_of_surjective _ S.orientationPreservingPuncturePerm_surjective]
   simp [numPunctures_def, Nat.card_perm]
 
-/-- **Every class is pure exactly when there is at most one puncture.** The index `n!` of the pure
-group is one exactly when `n ≤ 1`; for `n ≥ 2` a transposition of two punctures is realized. -/
+/-- **Every orientation-preserving mapping class is pure exactly when there is at most one
+puncture.** That is, every orientation-preserving mapping class of `S` fixes each puncture if and
+only if `S` has at most one puncture. -/
 theorem pureOrientationPreservingMappingClasses_eq_top_iff :
     S.pureOrientationPreservingMappingClasses = ⊤ ↔ S.numPunctures ≤ 1 := by
   rw [← Subgroup.index_eq_one, index_pureOrientationPreservingMappingClasses,
