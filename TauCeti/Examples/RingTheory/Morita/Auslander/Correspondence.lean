@@ -5,21 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DualNumber
-public import TauCeti.Algebra.Category.FGModuleCat.Residue.AdditiveGenerator
 import Mathlib.LinearAlgebra.Matrix.Module
+import Mathlib.RingTheory.DualNumber
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Generator.Cogenerator
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
+import TauCeti.Algebra.Category.FGModuleCat.Residue.DualNumber
 import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.Algebra.Module.Injective.LocalRing
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.Nilpotent
+import TauCeti.RingTheory.GlobalDimension
 import TauCeti.RingTheory.Morita.Auslander.Basic
 import TauCeti.RingTheory.Morita.Auslander.Correspondence
 import TauCeti.RingTheory.Morita.EndomorphismRing
-import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 
 /-!
 # Tests: the Auslander correspondence for the dual numbers and `ℤ/p²ℤ`
@@ -53,9 +53,9 @@ Morita-Tachikawa and Auslander correspondences on the dual numbers `B = k[ε]` o
   University Press (1995), §VI.5.
 -/
 
-public section
 
 open CategoryTheory CategoryTheory.Limits IsLocalRing
+open scoped DualNumber
 
 namespace TauCeti
 
@@ -65,70 +65,64 @@ section DualNumber
 
 variable (k : Type u) [Field k]
 
-local notation "B" => DualNumber k
-
-/-- `B ⊕ k` is an additive generator of `mod B = FGModuleCat B` for the dual numbers `B = k[ε]`
-over a field: every finitely generated `B`-module is a sum of copies of `B` and `k`. -/
-theorem isAdditiveGenerator_dualNumber :
-    IsAdditiveGenerator (FGModuleCat.of B B ⊞ residueFG B) :=
-  isAdditiveGenerator_self_biprod_residueFG DualNumber.maximalIdeal_eq_span_singleton_eps
-    DualNumber.eps_mul_eps
 
 /-- *auslanderAlgebra_dualNumber*: `End_B(B ⊕ k)` is an Auslander algebra, of global dimension
 `2` and dominant dimension `2`. -/
-example : IsAuslanderAlgebra (Module.End B (FGModuleCat.of B B ⊞ residueFG B).obj) ∧
-    globalDimension.{u} (Module.End B (FGModuleCat.of B B ⊞ residueFG B).obj) = 2 ∧
-    dominantDimension (Module.End B (FGModuleCat.of B B ⊞ residueFG B).obj) = 2 :=
-  ⟨isAuslanderAlgebra_end k _ (isAdditiveGenerator_dualNumber k),
+example : IsAuslanderAlgebra (Module.End k[ε] (FGModuleCat.of k[ε] k[ε] ⊞ residueFG k[ε]).obj) ∧
+    globalDimension.{u} (Module.End k[ε] (FGModuleCat.of k[ε] k[ε] ⊞ residueFG k[ε]).obj) = 2 ∧
+    dominantDimension (Module.End k[ε] (FGModuleCat.of k[ε] k[ε] ⊞ residueFG k[ε]).obj) = 2 :=
+  ⟨isAuslanderAlgebra_end k _ (DualNumber.isAdditiveGenerator_self_biprod_residueFG k),
     IsAdditiveGenerator.globalDimension_moduleEnd_eq_two_and_dominantDimension_moduleEnd_eq_two k
-      (isAdditiveGenerator_dualNumber k) fun _ ↦ DualNumber.not_isReduced (R := k) inferInstance⟩
+      (DualNumber.isAdditiveGenerator_self_biprod_residueFG k)
+      fun _ ↦ DualNumber.not_isReduced (R := k) inferInstance⟩
 
 /-- *isGeneratorCogenerator_dualNumber*: `B ⊕ k` and `B` are generator-cogenerators of `mod B`.
-For `B`, a morphism killed by every map to `B` is killed by every map to `B ⊕ k`, as `k` embeds
-into `B` by multiplication by `ε`. -/
-example : IsGeneratorCogenerator (FGModuleCat.of B B ⊞ residueFG B) ∧
-    IsGeneratorCogenerator (FGModuleCat.of B B) := by
-  have hM := (isAdditiveGenerator_dualNumber k).isGeneratorCogenerator
+For `B` this holds because `k` embeds into `B` via `ε`. -/
+example : IsGeneratorCogenerator (FGModuleCat.of k[ε] k[ε] ⊞ residueFG k[ε]) ∧
+    IsGeneratorCogenerator (FGModuleCat.of k[ε] k[ε]) := by
+  have hM := (DualNumber.isAdditiveGenerator_self_biprod_residueFG k).isGeneratorCogenerator
   refine ⟨hM, isGeneratorCogenerator_iff.2 ⟨(FGModuleCat.isSeparator_iff_additiveClosure _).2
     (additiveClosure_self _), ?_⟩⟩
-  have hj := (shortExact_residueSequence (R := B) DualNumber.maximalIdeal_eq_span_singleton_eps
-    DualNumber.eps_mul_eps DualNumber.eps_ne_zero).mono_f
+  have hm := DualNumber.maximalIdeal_eq_span_singleton_eps (K := k)
+  have hε := DualNumber.eps_mul_eps (R := k)
+  have := (shortExact_residueSequence hm hε DualNumber.eps_ne_zero).mono_f
   rw [Preadditive.isCoseparator_iff]
   refine fun X Y f hf ↦ (Preadditive.isCoseparator_iff _).1 hM.isCoseparator f fun h ↦ ?_
   refine biprod.hom_ext _ _ (by simpa using hf (h ≫ biprod.fst)) ?_
-  rw [Category.assoc, zero_comp, ← cancel_mono (residueSequence (R := B)
-    DualNumber.maximalIdeal_eq_span_singleton_eps DualNumber.eps_mul_eps).f, Category.assoc,
+  rw [Category.assoc, zero_comp, ← cancel_mono (residueSequence hm hε).f, Category.assoc,
     zero_comp]
   exact hf _
 
 /-- *not_isSeparator_residue_dualNumber*: the residue field `k` is not a generator of `mod B`:
 multiplication by `ε` on `B` is nonzero but kills every map `k ⟶ B`. -/
-example : ¬ IsSeparator (residueFG B) := by
+example : ¬ IsSeparator (residueFG k[ε]) := by
   rw [Preadditive.isSeparator_iff]
   intro h
-  have hε : DualNumber.eps ∈ maximalIdeal B :=
+  have hε : DualNumber.eps ∈ maximalIdeal k[ε] :=
     (DualNumber.maximalIdeal_eq_span_singleton_eps (K := k)) ▸ Ideal.mem_span_singleton_self _
-  have h0 := h (FGModuleCat.ofHom (LinearMap.lsmul B B DualNumber.eps)) fun g ↦
+  have h0 := h (FGModuleCat.ofHom (LinearMap.lsmul k[ε] k[ε] DualNumber.eps)) fun g ↦
     FGModuleCat.hom_ext (LinearMap.ext fun x ↦ by
-      change LinearMap.lsmul B B DualNumber.eps (g.hom.hom x) = 0
+      simp only [ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp,
+        LinearMap.comp_apply, FGModuleCat.hom_hom_ofHom, ObjectProperty.zero_hom,
+        ModuleCat.hom_zero, LinearMap.zero_apply]
       obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
-      rw [LinearMap.lsmul_apply, ← LinearMap.map_smul,
-        show DualNumber.eps • Ideal.Quotient.mk (maximalIdeal B) y =
-          Ideal.Quotient.mk _ (DualNumber.eps * y) from rfl,
+      rw [LinearMap.lsmul_apply, ← LinearMap.map_smul, ← Ideal.Quotient.mk_eq_mk,
+        ← Submodule.Quotient.mk_smul, smul_eq_mul, Ideal.Quotient.mk_eq_mk,
         Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mul_mem_right y _ hε), map_zero])
-  exact DualNumber.eps_ne_zero (R := k) (by simpa using congr(($h0).hom.hom (1 : B)))
+  exact DualNumber.eps_ne_zero (R := k) (by simpa using congr(($h0).hom.hom (1 : k[ε])))
 
 /-- *dominantDimension_end_self_dualNumber*: `B` is self-injective, so `End_B(B) ≅ Bᵐᵒᵖ` has
 dominant dimension `⊤`. Together with the checks that `B` itself has dominant dimension `⊤`
 (`Examples/RingTheory/DominantDimension.lean`) but infinite global dimension
 (`Examples/RingTheory/GlobalDimension.lean`), this shows that dominant dimension alone does not
 make an Auslander algebra. -/
-example : dominantDimension (Module.End B B) = ⊤ := by
+example : dominantDimension (Module.End k[ε] k[ε]) = ⊤ := by
   have := IsLocalRing.moduleInjective_self_of_isNilpotent
     DualNumber.maximalIdeal_eq_span_singleton_eps
     ⟨2, (sq _).trans (DualNumber.eps_mul_eps (R := k))⟩
-  rw [((RingEquiv.moduleEndSelf B).symm.trans (RingEquiv.toOpposite B).symm).dominantDimension_eq]
-  exact dominantDimension_eq_top_of_injective B
+  rw [((RingEquiv.moduleEndSelf k[ε]).symm.trans
+    (RingEquiv.toOpposite k[ε]).symm).dominantDimension_eq]
+  exact dominantDimension_eq_top_of_injective k[ε]
 
 open scoped ModuleCat.Algebra in
 /-- *auslanderCorrespondence_dualNumber*: the Auslander correspondence sends the Morita class of
@@ -136,14 +130,15 @@ open scoped ModuleCat.Algebra in
 construction, recovers the class of `B` from that of `End_B(B ⊕ k)`. -/
 example (A : {A : AlgCat.{u} k // Module.Finite k A ∧ IsRepresentationFinite.{u} A})
     (Γ : {Γ : AlgCat.{u} k // Module.Finite k Γ ∧ IsAuslanderAlgebra Γ})
-    (hA : A.val = AlgCat.of k B)
-    (hΓ : Γ.val = AlgCat.of k (Module.End B (FGModuleCat.of B B ⊞ residueFG B).obj)) :
+    (hA : A.val = AlgCat.of k k[ε])
+    (hΓ : Γ.val = AlgCat.of k (Module.End k[ε] (FGModuleCat.of k[ε] k[ε] ⊞ residueFG k[ε]).obj)) :
     (auslanderCorrespondence k).symm (Quotient.mk _ Γ) = Quotient.mk _ A := by
   obtain ⟨A, hA'⟩ := A
   obtain ⟨Γ, hΓ'⟩ := Γ
   subst hA hΓ
   rw [Equiv.symm_apply_eq, eq_comm]
-  exact (auslanderCorrespondence_apply_mk_eq_iff k _ _ _ (isAdditiveGenerator_dualNumber k)).2
+  exact (auslanderCorrespondence_apply_mk_eq_iff k _ _ _
+    (DualNumber.isAdditiveGenerator_self_biprod_residueFG k)).2
     (.of_algEquiv k AlgEquiv.refl)
 
 end DualNumber
