@@ -85,16 +85,21 @@ theorem locallyConstantFunctor_isColimit_exists_of_rep_eq {α : Type v} {L : J �
   have he0 : (c.ι.app j).hom e = 0 := by
     rw [map_fiberIdempotent_comap, fiberIdempotent_eq_zero_iff]
     rintro ⟨p, hp⟩
-    have heq : f (comap (c.ι.app j).hom p) = g (comap (c.ι.app j).hom p) :=
-      congrArg (fun h : LocallyConstant (PrimeSpectrum c.pt) α ↦ h p) hfg
+    have heq : f (comap (c.ι.app j).hom p) = g (comap (c.ι.app j).hom p) := by
+      simpa only [locallyConstantFunctor_map_apply, LocallyConstant.coe_comap,
+        ContinuousMap.coe_mk, Function.comp_apply] using
+        congrArg (fun h : LocallyConstant (PrimeSpectrum c.pt) α ↦ h p) hfg
     simp [d, heq] at hp
   obtain ⟨i, u, hu⟩ := Concrete.isColimit_exists_of_rep_eq_fin L hc
     (x := fun _ : Unit ↦ e) (y := fun _ ↦ 0) fun _ ↦ by simpa using he0
   have hu0 : (L.map u).hom e = 0 := by simpa using hu ()
   refine ⟨i, u, LocallyConstant.ext fun p ↦ by_contra fun hne ↦ ?_⟩
-  have hnot : e ∉ (comap (L.map u).hom p).asIdeal :=
-    (mem_basicOpen_fiberIdempotent d.isLocallyConstant).2 (decide_eq_true hne)
-  exact hnot (by rw [comap_asIdeal, Ideal.mem_comap, hu0]; exact p.asIdeal.zero_mem)
+  simp only [locallyConstantFunctor_map_apply, LocallyConstant.coe_comap, ContinuousMap.coe_mk,
+    Function.comp_apply] at hne
+  have hnot : comap (L.map u).hom p ∈ basicOpen e :=
+    (mem_basicOpen_fiberIdempotent d.isLocallyConstant).2 (by simpa [d] using hne)
+  exact (mem_basicOpen e _).1 hnot
+    (by rw [comap_asIdeal, Ideal.mem_comap, hu0]; exact p.asIdeal.zero_mem)
 
 /-- Every locally constant function on the spectrum of a filtered colimit `c.pt` of commutative
 rings is the pullback of a locally constant function at some finite stage `j`. -/
@@ -113,14 +118,14 @@ theorem locallyConstantFunctor_isColimit_exists_rep {α : Type v} {L : J ⥤ Com
       rw [map_mul, map_zero, hf p.val.1, hf p.val.2]
       exact fiberIdempotent_mul_fiberIdempotent_of_ne y.isLocallyConstant
         (Subtype.coe_ne_coe.2 p.property)
-  have hsum_zero : (c.ι.app j₂).hom (∑ a : S, (L.map u₁).hom (f a)) = (c.ι.app j₂).hom 1 := by
+  have hsum_one : (c.ι.app j₂).hom (∑ a : S, (L.map u₁).hom (f a)) = (c.ι.app j₂).hom 1 := by
     have hsum (a : S) : (c.ι.app j₂).hom ((L.map u₁).hom (f a)) = e a.val :=
       (ConcreteCategory.congr_hom (c.w u₁) (f a)).trans (hf a)
     rw [map_sum, map_one, Finset.sum_congr rfl fun a _ ↦ hsum a]
     exact (completeOrthogonalIdempotents_fiberIdempotent y.isLocallyConstant
       fun a ha ↦ y.isLocallyConstant.range_finite.mem_toFinset.2 ha).complete
   obtain ⟨k, u₂, hu₂⟩ := Concrete.isColimit_exists_of_rep_eq_fin L hc
-    (x := fun _ : Unit ↦ ∑ a : S, (L.map u₁).hom (f a)) (y := fun _ ↦ 1) fun _ ↦ hsum_zero
+    (x := fun _ : Unit ↦ ∑ a : S, (L.map u₁).hom (f a)) (y := fun _ ↦ 1) fun _ ↦ hsum_one
   let g (a : S) : L.obj k := (L.map (u₁ ≫ u₂)).hom (f a)
   have hg_sum : ∑ a : S, g a = 1 := by simpa [g, Functor.map_comp] using hu₂ ()
   have hg_orth : ∀ {a b : S}, a ≠ b → g a * g b = 0 := fun hab ↦ by
@@ -132,8 +137,8 @@ theorem locallyConstantFunctor_isColimit_exists_rep {α : Type v} {L : J ⥤ Com
   let a : S := ⟨y q, y.isLocallyConstant.range_finite.mem_toFinset.2 ⟨q, rfl⟩⟩
   have hgk : (c.ι.app k).hom (g a) = e a.val := (ConcreteCategory.congr_hom (c.w _) _).trans (hf a)
   exact congrArg Subtype.val ((ofCompleteOrthogonalIdempotents_apply_eq_iff hg_coi _ a).2 <| by
-    rw [mem_basicOpen, ContinuousMap.coe_mk, comap_asIdeal, Ideal.mem_comap, hgk]
-    exact (mem_basicOpen_fiberIdempotent _).2 rfl)
+    simp only [ContinuousMap.coe_mk, mem_basicOpen, comap_asIdeal, Ideal.mem_comap, hgk, e]
+    exact (mem_basicOpen _ _).1 ((mem_basicOpen_fiberIdempotent y.isLocallyConstant).2 rfl))
 
 /-- `PrimeSpectrum.locallyConstantFunctor α` sends filtered colimit cocones of commutative rings
 to colimit cocones in `Type (max u v)`. -/
