@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
+public import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Catenoid
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Normed.Module.Normalize
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.InnerProductSpace.Reflection
@@ -51,6 +53,18 @@ def scaledUpperCatenoidHeight (a : ℝ) (x : E) : ℝ := a * Real.arcosh (‖x�
 @[simp] theorem scaledUpperCatenoidHeight_apply (a : ℝ) (x : E) :
     scaledUpperCatenoidHeight a x = a * Real.arcosh (‖x‖ / a) := (rfl)
 
+/-- At unit waist radius, the scaled height is the upper half-catenoid height. -/
+@[simp] theorem scaledUpperCatenoidHeight_one :
+    scaledUpperCatenoidHeight (E := E) 1 = upperCatenoidHeight := by
+  ext x
+  simp
+
+/-- Radial rescaling relates the scaled height to the unit-radius upper half-catenoid. -/
+theorem scaledUpperCatenoidHeight_eq_mul_upperCatenoidHeight [NormedSpace ℝ E]
+    {a : ℝ} (ha : 0 ≤ a) (x : E) :
+    scaledUpperCatenoidHeight a x = a * upperCatenoidHeight (a⁻¹ • x) := by
+  simp [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr ha), div_eq_mul_inv, mul_comm]
+
 /-- The logarithmic form `a arcosh (‖x‖ / a) = a log (‖x‖ + √(‖x‖² - a²)) - a log a`. -/
 theorem scaledUpperCatenoidHeight_eq_log {a : ℝ} (ha : 0 ≤ a) {x : E} (hx : x ≠ 0) :
     scaledUpperCatenoidHeight a x =
@@ -75,6 +89,20 @@ private theorem isOpen_setOf_sq_lt_norm_sq :
   isOpen_lt (continuous_snd.pow 2) (continuous_fst.norm.pow 2)
 
 variable [InnerProductSpace ℝ E]
+
+/-- The scaled upper half-catenoid height is smooth outside its waist circle. -/
+theorem contDiffAt_scaledUpperCatenoidHeight {n : WithTop ℕ∞} {a : ℝ} (ha : 0 < a)
+    {x : E} (hx : a < ‖x‖) : ContDiffAt ℝ n (scaledUpperCatenoidHeight a) x := by
+  have hx' : 1 < ‖a⁻¹ • x‖ := by
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr ha.le),
+      ← div_eq_inv_mul]
+    exact (lt_div_iff₀ ha).2 (by simpa using hx)
+  have heq : scaledUpperCatenoidHeight a =
+      fun y : E ↦ a * upperCatenoidHeight (a⁻¹ • y) :=
+    funext (scaledUpperCatenoidHeight_eq_mul_upperCatenoidHeight ha.le)
+  rw [heq]
+  exact contDiffAt_const.mul ((contDiffAt_upperCatenoidHeight hx').comp x
+    (contDiffAt_id.const_smul a⁻¹))
 
 private theorem contDiffOn_catenoidLogProfile :
     ContDiffOn ℝ ∞ catenoidLogProfile {p : E × ℝ | p.2 ^ 2 < ‖p.1‖ ^ 2} := by
@@ -175,9 +203,8 @@ theorem tendstoUniformlyOn_iteratedFDeriv_scaledUpperCatenoidHeight (k : ℕ) {r
   · obtain ⟨x₀, hx₀⟩ := hS
     have hx₀' : r ≤ ‖x₀‖ := hx₀.1
     have hxpos : 0 < ‖x₀‖ := hr.trans_le hx₀'
-    let v := ‖x₀‖⁻¹ • x₀
-    have hv : ‖v‖ = 1 := by
-      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hxpos.le), inv_mul_cancel₀ hxpos.ne']
+    let v := NormedSpace.normalize x₀
+    have hv : ‖v‖ = 1 := NormedSpace.norm_normalize (norm_pos_iff.mp hxpos)
     let L : Set E := (fun t : ℝ ↦ t • v) '' Icc r R
     have hL : IsCompact L := isCompact_Icc.image (continuous_id.smul continuous_const)
     have hL0 : (0 : E) ∉ L := by
