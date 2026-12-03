@@ -12,6 +12,8 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 /-!
 # Basic identities for graph Laplacians
 
+For a regular graph, the Laplacian is the degree times the identity minus adjacency
+(`SimpleGraph.IsRegularOfDegree.lapMatrix_eq`), using Mathlib's `IsRegularOfDegree.degMatrix_eq`.
 The Laplacian of an edge-disjoint union is the sum of the two Laplacians. In particular,
 the Laplacians of a graph and its complement sum to the Laplacian of the complete graph.
 The trace of the Laplacian is twice the number of edges
@@ -26,6 +28,12 @@ open Matrix
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- For a `d`-regular graph, the Laplacian is `d` times the identity minus adjacency. -/
+theorem IsRegularOfDegree.lapMatrix_eq (R : Type*) [AddGroupWithOne R]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ} (hd : G.IsRegularOfDegree d) :
+    G.lapMatrix R = (d : Matrix V V R) - G.adjMatrix R := by
+  rw [lapMatrix, hd.degMatrix_eq R]
 
 /-- The trace of the Laplacian is twice the number of edges, by the graph degree-sum identity. -/
 theorem trace_lapMatrix_eq_twice_card_edges (R : Type*) [NonAssocRing R]
