@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.PowerSeries.CongruencePart
 public import TauCeti.RingTheory.PowerSeries.Exp.Subst
 public import TauCeti.RingTheory.PowerSeries.GaussNorm.CoeffBound
-import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.RingTheory.PowerSeries.Log
 import TauCeti.RingTheory.PowerSeries.Rescale
 
@@ -58,30 +57,22 @@ variable {L : Type*} [NormedField L] [IsUltrametricDist L] [Algebra ℚ L] {ω :
 /-- If all character-weighted rotation differences exponentiate to integral series in `T`, then
 so does the complement of the corresponding congruence part, for a rotation group of unit
 order. The parameter need only have zero constant term. -/
-theorem exists_subst_eq_of_subst_exp_sub_congruencePart (hω : IsPrimitiveRoot ω m)
+theorem exists_subst_exp_sub_congruencePart_eq_subst_of_rotations (hω : IsPrimitiveRoot ω m)
     (hm : ‖(m : L)‖ = 1) {G T : L⟦X⟧} (hG : constantCoeff G = 0) (hT : constantCoeff T = 0)
     (hrot : ∀ j < m, ∃ U : L⟦X⟧, (∀ n, ‖coeff n U‖ ≤ 1) ∧
       (exp L).subst (G - ((ω ^ j)⁻¹) ^ r • rescale (ω ^ j) G) = U.subst T) :
     ∃ U : L⟦X⟧, (∀ n, ‖coeff n U‖ ≤ 1) ∧ constantCoeff U = 1 ∧
       (exp L).subst (G - congruencePart m r G) = U.subst T := by
   classical
-  choose U hU hrot using hrot
-  let V (j : ℕ) := if hj : j < m then U j hj else 1
-  have hV (j : ℕ) (hj : j ∈ range m) (n : ℕ) : ‖coeff n (V j)‖ ≤ 1 := by
-    simpa only [V, dite_eq_left (mem_range.mp hj)] using hU j (mem_range.mp hj) n
+  choose! U hU hrot using hrot
   have hpow : ((exp L).subst (G - congruencePart m r G)) ^ m =
-      (∏ j ∈ range m, V j).subst T := by
+      (∏ j ∈ range m, U j).subst T := by
     rw [subst_exp_sub_congruencePart_pow hω hG,
       ← coe_substAlgHom (.of_constantCoeff_zero' hT), map_prod]
     exact prod_congr rfl fun j hj ↦ by
-      simpa only [coe_substAlgHom, V, dite_eq_left (mem_range.mp hj)] using hrot j (mem_range.mp hj)
-  have hprod (n : ℕ) : ‖coeff n (∏ j ∈ range m, V j)‖ ≤ 1 := by
-    simpa only [← norm_coeff_single_mul_prod_one (∏ j ∈ range m, V j) n,
-      Finsupp.prod, one_pow, prod_const_one, mul_one] using
-      MvPowerSeries.norm_coeff_prod_le_prod_pow (s := fun _ ↦ 1) (fun _ ↦ zero_le_one)
-        (range m) (f := V) (fun j hj t ↦ by
-          rw [Finsupp.unique_single t]
-          simpa [Finsupp.prod] using hV j hj (t ())) (Finsupp.single () n)
+      simpa only [coe_substAlgHom] using hrot j (mem_range.mp hj)
+  have hprod := norm_coeff_prod_le_one (R := L) norm_one.le (range m)
+    (fun j hj ↦ hU j (mem_range.mp hj))
   have h₀ : constantCoeff ((exp L).subst (G - congruencePart m r G)) = 1 :=
     constantCoeff_subst_exp (by simp [hG])
   obtain ⟨W, hW, he⟩ := exists_eq_subst_of_pow_eq_subst hT h₀ hm hprod hpow
@@ -100,7 +91,8 @@ theorem exists_rescale_subst_exp_eq_mul_of_rotations (hω : IsPrimitiveRoot ω m
       (exp L).subst (G - ((ω ^ j)⁻¹) ^ r • rescale (ω ^ j) G) = U.subst T) :
     ∃ W : L⟦X⟧, (∀ n, ‖coeff n W‖ ≤ 1) ∧ constantCoeff W = 1 ∧
       rescale a ((exp L).subst G) = W * (exp L).subst (rescale a (congruencePart m r G)) := by
-  obtain ⟨U, hU, hU₀, hfactor⟩ := exists_subst_eq_of_subst_exp_sub_congruencePart hω hm hG hT hrot
+  obtain ⟨U, hU, hU₀, hfactor⟩ :=
+    exists_subst_exp_sub_congruencePart_eq_subst_of_rotations hω hm hG hT hrot
   have hpart : constantCoeff (congruencePart m r G) = 0 := by simp [hG]
   have hX : HasSubst (a • (X : L⟦X⟧)) := .smul_X' a
   have hT' : constantCoeff (rescale a T) = 0 := by simpa using hT
