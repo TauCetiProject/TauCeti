@@ -12,6 +12,8 @@ public import TauCeti.Analysis.Fourier.L2Multiplier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Sobolev.Homogeneous
+import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -159,22 +161,25 @@ theorem _root_.SchwartzMap.norm_sqrtNegLaplacianFourierToLp_sq
     (e : OrthonormalBasis ι ℝ E) :
     ‖f.sqrtNegLaplacianFourierToLp‖ ^ 2 =
       ∑ i, ‖(∂_{e i} f).toLp 2‖ ^ 2 := by
-  classical
-  have h (i : ι) (ξ : E) :
-      ‖𝓕 (∂_{e i} f) ξ‖ ^ 2 = (2 * π) ^ 2 * (inner ℝ ξ (e i) ^ 2 * ‖𝓕 f ξ‖ ^ 2) := by
-    simp only [SchwartzMap.fourier_lineDerivOp_apply, norm_smul, norm_mul, Complex.norm_ofNat,
-      Complex.norm_real, Real.norm_eq_abs, abs_pi, Complex.norm_I, one_mul, mul_pow,
-      sq_abs, mul_assoc]
-  have hnorm (i : ι) : ‖(∂_{e i} f).toLp 2‖ ^ 2 = ∫ ξ, ‖𝓕 (∂_{e i} f) ξ‖ ^ 2 := by
-    rw [← SchwartzMap.norm_fourier_toL2_eq (∂_{e i} f), SchwartzMap.norm_toLp_sq]
-  rw [SchwartzMap.sqrtNegLaplacianFourierToLp, MemLp.norm_toLp_sq]
-  simp_rw [hnorm]
-  rw [← integral_finsetSum Finset.univ
-    (fun i _ ↦ ((𝓕 (∂_{e i} f)).memLp 2).integrable_norm_pow two_ne_zero)]
-  refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
-  simp only [h, norm_smul, Real.norm_eq_abs, sq_abs, mul_pow, sqrtNegLaplacianSymbol_apply,
-    ← Finset.mul_sum, ← Finset.sum_mul, e.sum_sq_inner_left]
-  ring
+  have hnorm : ‖f.sqrtNegLaplacianFourierToLp‖ₑ =
+      Lp.eHomogeneousSobolevNorm (f.toLp 2) 1 := by
+    rw [Lp.eNorm_def, Lp.eHomogeneousSobolevNorm_def, f.toLp_fourier_eq]
+    refine eLpNorm_congr_ae ?_
+    filter_upwards [f.coeFn_sqrtNegLaplacianFourierToLp, (𝓕 f).coeFn_toLp 2] with ξ hξ hF
+    rw [hξ, hF, Real.rpow_one, sqrtNegLaplacianSymbol_apply]
+  let d (i : ι) : Lp F 2 (volume : Measure E) := (∂_{e i} f).toLp 2
+  have hd (i : ι) : ∂_{e i} ((f.toLp 2 : Lp F 2 (volume : Measure E)) :
+      𝓢'(E, F)) = d i :=
+    lineDerivOp_toTemperedDistribution_eq_of_contDiff (f.smooth 1)
+      (f.coeFn_toLp 2) ((∂_{e i} f).coeFn_toLp 2)
+  have hs : Lp.eHomogeneousSobolevNorm (f.toLp 2) 1 ^ 2 = ∑ i, ‖d i‖ₑ ^ 2 := by
+    apply Lp.eHomogeneousSobolevNorm_one_sq e
+    exact hd
+  rw [← hnorm] at hs
+  have hreal := congrArg ENNReal.toReal hs
+  rw [ENNReal.toReal_pow, toReal_eNorm,
+    ENNReal.toReal_sum (fun i _ ↦ ENNReal.pow_ne_top (eNorm_ne_top (x := d i)))] at hreal
+  simpa only [ENNReal.toReal_pow, toReal_eNorm] using hreal
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 
