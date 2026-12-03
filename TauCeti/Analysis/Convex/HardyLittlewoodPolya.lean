@@ -25,7 +25,7 @@ For real vectors `x y : ι → ℝ` on a finite index type, majorization `x ≺ 
 The set of vectors majorized by `y` is convex, since every largest subset sum
 `TauCeti.maxSubsetSum i` is subadditive and positively homogeneous, and it contains every
 rearrangement of `y`; so it contains the convex hull of the rearrangements, over every linearly
-ordered field. Conversely, Rado's theorem for decreasing tuples on `Fin n`
+ordered semiring. Conversely, Rado's theorem for decreasing tuples on `Fin n`
 (`TauCeti.mem_convexHull_range_comp_perm_iff_of_antitone`) transports to an arbitrary finite index
 type along an enumeration that sorts both vectors. By Birkhoff's theorem the convex hull of the
 rearrangements of `y` is the set of images of `y` under doubly stochastic matrices
@@ -41,10 +41,10 @@ Conversely, the convex functions `t ↦ max (t - c) 0` detect every largest subs
 ## Main results
 
 * `TauCeti.convex_setOf_majorizes`: the vectors majorized by `y` form a convex set.
-* `TauCeti.majorizes_of_mem_convexHull_range_comp_perm`,
-  `TauCeti.majorizes_mulVec_of_mem_doublyStochastic`: over a linearly ordered field, the convex
-  hull of the rearrangements of `y`, and in particular every doubly stochastic image of `y`, is
-  majorized by `y`.
+* `TauCeti.majorizes_of_mem_convexHull_range_comp_perm`: over a linearly ordered semiring, the
+  convex hull of the rearrangements of `y` is majorized by `y`.
+* `TauCeti.majorizes_mulVec_of_mem_doublyStochastic`: over a linearly ordered field, every doubly
+  stochastic image of `y` is majorized by `y`.
 * `TauCeti.mem_convexHull_range_comp_perm_iff_majorizes`: Rado's theorem on an arbitrary finite
   index type.
 * `TauCeti.majorizes_iff_exists_doublyStochastic`: the Hardy–Littlewood–Pólya theorem.
@@ -73,7 +73,7 @@ variable {ι : Type*} [Fintype ι]
 
 /-! ### Convex hulls of rearrangements are majorized -/
 
-section OrderedField
+section OrderedSemiring
 
 /-- The vectors majorized by `y` form a convex set. -/
 theorem convex_setOf_majorizes {R : Type*} [Semiring R] [LinearOrder R] [IsOrderedRing R]
@@ -103,7 +103,7 @@ theorem majorizes_mulVec_of_mem_doublyStochastic {R : Type*} [Field R] [LinearOr
     (y : ι → R) : Majorizes (D *ᵥ y) y :=
   majorizes_of_mem_convexHull_range_comp_perm (mulVec_mem_convexHull_range_comp_perm hD y)
 
-end OrderedField
+end OrderedSemiring
 
 /-! ### Rado's theorem and the Hardy–Littlewood–Pólya theorem -/
 
