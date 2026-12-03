@@ -30,7 +30,8 @@ in `k`. The cup product with values in `A` is taken along the multiplication `A 
   (`TopCat.singularKronecker_singularCup_singularCohomologyTensorMap_tmul`). In degrees `p + p = n`
   this says that the `A`-valued cup pairing of the classes extended from `A ⊗[k] Hᵖ(X; k)` is the
   base change `LinearMap.BilinForm.baseChange A` of the cup pairing `TopCat.singularCupPairing`
-  with values in `k` (`TopCat.singularKronecker_singularCup_singularCohomologyTensorMap_comm`).
+  with values in `k`
+  (`TopCat.singularKronecker_singularCup_singularCohomologyTensorMap_comm_eq_baseChange`).
 
 For `k = ℤ`, `A = ℝ` and `x` a fundamental class of a closed oriented four-manifold, the last
 statement says that the real cup pairing on the classes extended from `ℝ ⊗[ℤ] H²(X; ℤ)` is the real
@@ -132,7 +133,7 @@ variable {A : Type w} [CommRing A] [Algebra k A]
 product of the classes extended from `y, z ∈ A ⊗[k] Hᵖ(X; k)` gives the base change to `A` of the
 cup pairing `(c, d) ↦ ⟨c ⌣ d, x⟩` on `Hᵖ(X; k)`. For `k = ℤ` and `A = ℝ` this carries the real
 extension of an integral intersection form to the real cup pairing. -/
-theorem singularKronecker_singularCup_singularCohomologyTensorMap_comm {p n : ℕ}
+theorem singularKronecker_singularCup_singularCohomologyTensorMap_comm_eq_baseChange {p n : ℕ}
     (h : p + p = n)
     (x : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj X)
     (y z : A ⊗[k] X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p) :
