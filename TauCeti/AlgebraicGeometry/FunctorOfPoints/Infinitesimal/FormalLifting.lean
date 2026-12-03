@@ -501,30 +501,62 @@ lemma liftingMap_yoneda_map_injective_iff (φ : A ⟶ B) (C : CommAlgCat.{u} R) 
 
 variable [Algebra A B] [IsScalarTower R A B]
 
+section Tower
+
+variable {C : Type u} [CommRing C] [Algebra R C] [Algebra A C] [IsScalarTower R A C]
+  (I : Ideal C) (hI : I ^ 2 = ⊥)
+
+include hI in
+/-- If `h_B ⟶ h_A` is formally smooth, then `A`-algebra maps `B → C ⧸ I` lift to `C`, for every
+`A`-algebra `C` (over `R`) and square-zero ideal `I`. -/
+private lemma comp_surjective_of_formallySmooth
+    (H : FormallySmooth (yoneda.map (ofHom (IsScalarTower.toAlgHom R A B)).op)) :
+    Function.Surjective ((Ideal.Quotient.mkₐ A I).comp : (B →ₐ[A] C) → B →ₐ[A] C ⧸ I) := by
+  intro g
+  obtain ⟨h, h₁, h₂⟩ := (liftingMap_yoneda_map_surjective_iff _ (CommAlgCat.of R C) I).1
+    (H (CommAlgCat.of R C) I hI) (ofHom (IsScalarTower.toAlgHom R A C))
+    (ofHom (g.restrictScalars R)) (by ext a; simp)
+  refine ⟨algHomOfComp h h₁, ?_⟩
+  ext b
+  simpa using congr_arg (fun k ↦ k.hom b) h₂
+
+include hI in
+/-- If `h_B ⟶ h_A` is formally unramified, then `A`-algebra maps `B → C` agreeing modulo `I` are
+equal, for every `A`-algebra `C` (over `R`) and square-zero ideal `I`. -/
+private lemma comp_injective_of_formallyUnramified
+    (H : FormallyUnramified (yoneda.map (ofHom (IsScalarTower.toAlgHom R A B)).op)) :
+    Function.Injective ((Ideal.Quotient.mkₐ A I).comp : (B →ₐ[A] C) → B →ₐ[A] C ⧸ I) := by
+  intro g₁ g₂ e
+  have H := (liftingMap_yoneda_map_injective_iff _ (CommAlgCat.of R C) I).1
+    (H (CommAlgCat.of R C) I hI) (ofHom (g₁.restrictScalars R)) (ofHom (g₂.restrictScalars R))
+    ((ofHom_comp_ofHom_restrictScalars g₁).trans (ofHom_comp_ofHom_restrictScalars g₂).symm)
+    (by ext b; simpa using AlgHom.congr_fun e b)
+  ext b
+  exact congr_arg (fun k ↦ k.hom b) H
+
+end Tower
+
 /-- For an `A`-algebra `B`, the morphism `h_B ⟶ h_A` is formally smooth exactly when `B` is
 formally smooth over `A`. -/
 theorem formallySmooth_yoneda_map_iff :
     FormallySmooth (yoneda.map (ofHom (IsScalarTower.toAlgHom R A B)).op) ↔
       Algebra.FormallySmooth A B := by
-  refine ⟨fun H ↦ Algebra.FormallySmooth.of_comp_surjective fun C _ _ I hI g ↦ ?_,
+  refine ⟨fun H ↦ Algebra.FormallySmooth.of_comp_surjective fun C _ _ I hI ↦ ?_,
     fun _ C I hI ↦ (liftingMap_yoneda_map_surjective_iff _ C I).2 fun f g hfg ↦ ?_⟩
-  · -- Make the `A`-algebra `C` an `R`-algebra through `A`, and lift in `CommAlgCat R`.
+  · -- Make the `A`-algebra `C` an `R`-algebra through `A`.
     let _ : Algebra R C := ((algebraMap A C).comp (algebraMap R A)).toAlgebra
     have : IsScalarTower R A C := .of_algebraMap_eq fun _ ↦ rfl
-    have H := H (CommAlgCat.of R C) I hI
-    have H := (liftingMap_yoneda_map_surjective_iff _ (CommAlgCat.of R C) I).1 H
-    obtain ⟨h, h₁, h₂⟩ := H (ofHom (IsScalarTower.toAlgHom R A C))
-      (ofHom (g.restrictScalars R)) (by ext a; simp)
-    refine ⟨algHomOfComp h h₁, ?_⟩
-    ext b
-    simpa using congr_arg (fun k ↦ k.hom b) h₂
+    exact comp_surjective_of_formallySmooth I hI H
   · -- Make `C` an `A`-algebra through `f`, and lift as `A`-algebras.
     let _ : Algebra A C := f.hom.toAlgebra
     have : IsScalarTower R A C := .of_algebraMap_eq fun r ↦ (f.hom.commutes r).symm
-    -- The final `rfl` holds because `algebraMap A C` was defined to be `f`.
     have hg : ofHom (IsScalarTower.toAlgHom R A B) ≫ g =
-        ofHom (IsScalarTower.toAlgHom R A (C ⧸ I)) :=
-      hfg.symm.trans (by ext a; simp; rfl)
+        ofHom (IsScalarTower.toAlgHom R A (C ⧸ I)) := by
+      refine hfg.symm.trans ?_
+      ext a
+      rw [CommAlgCat.hom_comp, hom_quotientMk]
+      -- Both sides are the class of `f a`, since `algebraMap A C` was defined to be `f`.
+      rfl
     obtain ⟨h, hh⟩ := Algebra.FormallySmooth.comp_surjective A B I hI (algHomOfComp g hg)
     refine ⟨ofHom (h.restrictScalars R), ofHom_comp_ofHom_restrictScalars h, ?_⟩
     ext b
@@ -535,18 +567,12 @@ is formally unramified over `A`. -/
 theorem formallyUnramified_yoneda_map_iff :
     FormallyUnramified (yoneda.map (ofHom (IsScalarTower.toAlgHom R A B)).op) ↔
       Algebra.FormallyUnramified A B := by
-  refine ⟨fun H ↦ Algebra.FormallyUnramified.iff_comp_injective.2 fun C _ _ I hI g₁ g₂ e ↦ ?_,
+  refine ⟨fun H ↦ Algebra.FormallyUnramified.iff_comp_injective.2 fun C _ _ I hI ↦ ?_,
     fun _ C I hI ↦ (liftingMap_yoneda_map_injective_iff _ C I).2 fun h₁ h₂ hφ hI' ↦ ?_⟩
-  · -- Make the `A`-algebra `C` an `R`-algebra through `A`, and compare in `CommAlgCat R`.
+  · -- Make the `A`-algebra `C` an `R`-algebra through `A`.
     let _ : Algebra R C := ((algebraMap A C).comp (algebraMap R A)).toAlgebra
     have : IsScalarTower R A C := .of_algebraMap_eq fun _ ↦ rfl
-    have H := H (CommAlgCat.of R C) I hI
-    have H := (liftingMap_yoneda_map_injective_iff _ (CommAlgCat.of R C) I).1 H
-      (ofHom (g₁.restrictScalars R)) (ofHom (g₂.restrictScalars R))
-      ((ofHom_comp_ofHom_restrictScalars g₁).trans (ofHom_comp_ofHom_restrictScalars g₂).symm)
-      (by ext b; simpa using AlgHom.congr_fun e b)
-    ext b
-    exact congr_arg (fun k ↦ k.hom b) H
+    exact comp_injective_of_formallyUnramified I hI H
   · -- Make `C` an `A`-algebra through `h₁`, and compare as `A`-algebra maps.
     let _ : Algebra A C := (ofHom (IsScalarTower.toAlgHom R A B) ≫ h₁).hom.toAlgebra
     have : IsScalarTower R A C := .of_algebraMap_eq fun r ↦
@@ -572,6 +598,10 @@ theorem formallyEtale_yoneda_map_iff :
 end Affine
 
 section Absolute
+
+/-! The absolute forms specialize the relative ones to `A := CommAlgCat.of R R`. This is
+definitional: `Algebra.ofId R B` is `IsScalarTower.toAlgHom R R B`, and the `R`-algebra `B` over
+`CommAlgCat.of R R` is the `R`-algebra `B`. -/
 
 variable (B : CommAlgCat.{u} R)
 
