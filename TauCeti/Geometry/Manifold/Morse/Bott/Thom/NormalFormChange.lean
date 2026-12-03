@@ -49,9 +49,10 @@ the characteristic maps of normal forms `Θ₀ j` decompose the homology across 
 `singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs`). Then the characteristic maps
 of any other normal forms `Θ₁ j` decompose it as well, and the identification through the `Θ₁ j`,
 followed by the direct sum of the changes of coefficients along the automorphisms of the
-`o(ν⁻ j)` induced by the negative blocks, is the identification through the `Θ₀ j` (in the
-namespace `TauCeti.SmoothEmbedding`,
-`exists_singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_negativeBlock`).
+`o(ν⁻ j)` induced by the negative blocks, is the identification through the `Θ₀ j` (the theorem
+`…_hom_comp_map_negativeBlock` in the namespace `TauCeti.SmoothEmbedding`, named after its
+metric-change counterpart
+`exists_singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_comp_map`).
 So Bott's twisted description of the homology across a critical level depends on the normal forms
 only through these automorphisms of the coefficient systems. No orientation of the negative normal
 bundles is assumed. The disc-bundle size and the fibre metric are compared in
@@ -64,10 +65,9 @@ bundles is assumed. The disc-bundle size and the fibre metric are compared in
   `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`: the twisted readings of the
   characteristic maps of two normal forms differ by the change of coefficients along the
   automorphism of `o(ν⁻)` induced by the negative block of their transition.
-* `exists_singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_negativeBlock`, in the
-  namespace `TauCeti.SmoothEmbedding`: the twisted descriptions of the homology across a level
-  with several critical submanifolds, through two families of normal forms, differ by the direct
-  sum of these changes of coefficients.
+* `…_hom_comp_map_negativeBlock`, in the namespace `TauCeti.SmoothEmbedding`: the twisted
+  descriptions of the homology across a level with several critical submanifolds, through two
+  families of normal forms, differ by the direct sum of these changes of coefficients.
 
 ## References
 
@@ -227,7 +227,8 @@ direct sum of the changes of coefficients along the automorphisms of the `o(ν�
 identification through the `Θ₀ j`. No orientation of the negative normal bundles is assumed. The
 conditions under which the maps are defined are taken as arguments, and any proofs of them may be
 supplied. -/
-theorem exists_singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_negativeBlock
+theorem
+exists_singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_comp_map_negativeBlock
     [Finite ι] [∀ j, T2Space (S j)] [∀ j, CompactSpace (S j)]
     (h : ∀ j, (i j).IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f) {c : ℝ}
     (hdim : ∀ j, finrank ℝ (P j) = finrank ℝ E - finrank ℝ (F j))
