@@ -124,7 +124,10 @@ theorem exists_mem_mk_eq_evalₐ {K : Ideal R} {x : AdicCompletion I R}
     Ideal.Quotient.mk_surjective).mp
   have h := Ideal.mem_map_of_mem (evalₐ I e).toRingHom hx
   have heq : (evalₐ I e).toRingHom.comp (algebraMap R (AdicCompletion I R)) =
-      Ideal.Quotient.mk (I ^ e) := RingHom.ext (evalₐ_of I e)
+      Ideal.Quotient.mk (I ^ e) := by
+    ext a
+    rw [AlgHom.toRingHom_eq_coe, RingHom.comp_apply, AlgHom.coe_toRingHom,
+      (evalₐ I e).commutes, Ideal.Quotient.algebraMap_eq]
   rw [Ideal.map_map, heq] at h
   exact h
 

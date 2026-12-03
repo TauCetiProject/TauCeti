@@ -18,8 +18,10 @@ on the extension of `J₀ + pD`. This ideal is open and closed. The operations e
 divided powers and remain compatible with the canonical powers of `(p)` in `ℤ_[p]`.
 
 The closure of the distinguished ideal `J₀` is a sub-divided-power ideal and therefore also
-carries divided powers. For Fontaine data, the distinguished ideal is the kernel of the
-Fontaine augmentation, while the larger ideal also contains `p`.
+carries divided powers. For Fontaine data, `J₀` in the uncompleted envelope `D` is the kernel
+of the Fontaine augmentation, as proved in
+`TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Quotient`. The larger ideal `J₀ + pD`
+also contains `p`.
 
 ## References
 
@@ -77,7 +79,7 @@ theorem isDPMorphism_algebraMap : (γ).IsDPMorphism (dividedPowers p A ξ) ι :=
 
 /-- The completed divided powers agree with the uncompleted powers on their original domain. -/
 @[simp]
-theorem dividedPowers_dpow_algebraMap {x : D} (hx : x ∈ periodPDEnvelope.pdIdeal p A ξ)
+theorem dividedPowers_dpow_algebraMap_of_mem {x : D} (hx : x ∈ periodPDEnvelope.pdIdeal p A ξ)
     (n : ℕ) : (dividedPowers p A ξ).dpow n (ι x) = ι ((γ).dpow n x) :=
   (isDPMorphism_algebraMap p A ξ).dpow_comp x hx
 
@@ -86,7 +88,7 @@ theorem dividedPowers_dpow_algebraMap {x : D} (hx : x ∈ periodPDEnvelope.pdIde
 theorem dividedPowers_dpow_xi (n : ℕ) :
     (dividedPowers p A ξ).dpow n (algebraMap A Dhat ξ) =
       ι (periodPDEnvelope.dp p A ξ n) := by
-  rw [IsScalarTower.algebraMap_apply A D Dhat, dividedPowers_dpow_algebraMap p A ξ
+  rw [IsScalarTower.algebraMap_apply A D Dhat, dividedPowers_dpow_algebraMap_of_mem p A ξ
     (periodPDEnvelope.xiIdeal_le_pdIdeal p A ξ (periodPDEnvelope.algebraMap_mem_xiIdeal p A ξ)),
     periodPDEnvelope.dividedPowers_dpow_algebraMap]
 
@@ -96,8 +98,9 @@ theorem continuous_dividedPowers_dpow (n : ℕ) :
   apply (γ).continuous_adicCompletion_dpow
   simpa only [Ideal.map_span_natCast] using isAdic p A ξ
 
-/-- The completed envelope retains compatibility with the canonical divided powers of `(p)`. -/
-theorem isDPMorphism_coefficientMap :
+/-- The algebra map from `ℤ_[p]` to the completed envelope preserves the canonical
+divided powers of `(p)`. -/
+theorem isDPMorphism_algebraMap_padicInt :
     (PadicInt.dividedPowers p).IsDPMorphism (dividedPowers p A ξ) (algebraMap ℤ_[p] Dhat) := by
   have h := (isDPMorphism_algebraMap p A ξ).comp _
     (periodPDEnvelope.isDPMorphism_algebraMap p A ξ)
@@ -131,7 +134,7 @@ theorem closedXiIdealDividedPowers_dpow {x : Dhat} (hx : x ∈ closedXiIdeal p A
 
 /-- The powers on the closed distinguished ideal extend the original distinguished powers. -/
 @[simp]
-theorem closedXiIdealDividedPowers_dpow_algebraMap {x : D}
+theorem closedXiIdealDividedPowers_dpow_algebraMap_of_mem {x : D}
     (hx : x ∈ periodPDEnvelope.xiIdeal p A ξ) (n : ℕ) :
     (closedXiIdealDividedPowers p A ξ).dpow n (ι x) =
       ι ((periodPDEnvelope.xiIdealDividedPowers p A ξ).dpow n x) := by
@@ -139,7 +142,7 @@ theorem closedXiIdealDividedPowers_dpow_algebraMap {x : D}
     rw [closedXiIdeal_def]
     exact subset_closure (Ideal.mem_map_of_mem ι hx)
   rw [closedXiIdealDividedPowers_dpow p A ξ hmem,
-    dividedPowers_dpow_algebraMap p A ξ (periodPDEnvelope.xiIdeal_le_pdIdeal p A ξ hx),
+    dividedPowers_dpow_algebraMap_of_mem p A ξ (periodPDEnvelope.xiIdeal_le_pdIdeal p A ξ hx),
     periodPDEnvelope.xiIdealDividedPowers_dpow p A ξ n hx]
 
 end TauCeti.periodPDEnvelopeCompletion

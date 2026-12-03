@@ -64,7 +64,7 @@ private noncomputable def completedDpow (n : ℕ) (x : AdicCompletion J R) : Adi
   if hx : x ∈ I.map (algebraMap R (AdicCompletion J R)) then
     AdicCompletion.mk J R (dpowSequence γ hJ ⟨x, hx⟩ n) else 0
 
-private theorem eval_completedDpow {x : AdicCompletion J R}
+private theorem evalₐ_completedDpow {x : AdicCompletion J R}
     (hx : x ∈ I.map (algebraMap R (AdicCompletion J R))) {e : ℕ} {a : R} (ha : a ∈ I)
     (hax : evalₐ J e x = Ideal.Quotient.mk (J ^ e) a) (n : ℕ) :
     evalₐ J e (completedDpow γ hJ n x) = Ideal.Quotient.mk (J ^ e) (γ.dpow n a) := by
@@ -79,7 +79,7 @@ private theorem completedDpow_mem {x : AdicCompletion J R}
     (hx : x ∈ I.map (algebraMap R (AdicCompletion J R))) {n : ℕ} (hn : n ≠ 0) :
     completedDpow γ hJ n x ∈ I.map (algebraMap R (AdicCompletion J R)) := by
   obtain ⟨a, ha, hax⟩ := AdicCompletion.exists_mem_mk_eq_evalₐ hx 1
-  have heq := eval_completedDpow γ hJ hx ha hax.symm n
+  have heq := evalₐ_completedDpow γ hJ hx ha hax.symm n
   have hd : completedDpow γ hJ n x - algebraMap R _ (γ.dpow n a) ∈
       RingHom.ker (evalₐ J 1) := by
     rw [RingHom.mem_ker, map_sub, (evalₐ J 1).commutes,
@@ -98,55 +98,55 @@ noncomputable def adicCompletion : DividedPowers (I.map (algebraMap R (AdicCompl
     apply ext_evalₐ
     intro e
     obtain ⟨a, ha, hax⟩ := AdicCompletion.exists_mem_mk_eq_evalₐ hx e
-    rw [eval_completedDpow γ hJ hx ha hax.symm, γ.dpow_zero ha, map_one, map_one]
+    rw [evalₐ_completedDpow γ hJ hx ha hax.symm, γ.dpow_zero ha, map_one, map_one]
   dpow_one {x} hx := by
     apply ext_evalₐ
     intro e
     obtain ⟨a, ha, hax⟩ := AdicCompletion.exists_mem_mk_eq_evalₐ hx e
-    rw [eval_completedDpow γ hJ hx ha hax.symm, γ.dpow_one ha, hax]
+    rw [evalₐ_completedDpow γ hJ hx ha hax.symm, γ.dpow_one ha, hax]
   dpow_mem hn hx := completedDpow_mem γ hJ hfg hx hn
   dpow_add {n x y} hx hy := by
     apply ext_evalₐ
     intro e
     obtain ⟨a, ha, hax⟩ := AdicCompletion.exists_mem_mk_eq_evalₐ hx e
     obtain ⟨b, hb, hby⟩ := AdicCompletion.exists_mem_mk_eq_evalₐ hy e
-    rw [eval_completedDpow γ hJ (add_mem hx hy) (add_mem ha hb)
+    rw [evalₐ_completedDpow γ hJ (add_mem hx hy) (add_mem ha hb)
       (by rw [map_add, map_add, hax, hby]), γ.dpow_add ha hb, map_sum, map_sum]
     apply Finset.sum_congr rfl
     intro k _
-    rw [map_mul, map_mul, eval_completedDpow γ hJ hx ha hax.symm,
-      eval_completedDpow γ hJ hy hb hby.symm]
+    rw [map_mul, map_mul, evalₐ_completedDpow γ hJ hx ha hax.symm,
+      evalₐ_completedDpow γ hJ hy hb hby.symm]
   dpow_mul {n c x} hx := by
     apply ext_evalₐ
     intro e
     obtain ⟨a, ha, hax⟩ := AdicCompletion.exists_mem_mk_eq_evalₐ hx e
     obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (evalₐ J e c)
-    rw [eval_completedDpow γ hJ (mul_mem_left _ _ hx) (mul_mem_left _ _ ha)
-      (by rw [map_mul, map_mul, hb, hax]), γ.dpow_mul ha, map_mul, map_pow,
-      map_mul, map_pow, hb, eval_completedDpow γ hJ hx ha hax.symm]
+    rw [evalₐ_completedDpow γ hJ (mul_mem_left _ _ hx) (mul_mem_left _ _ ha)
+      (by rw [map_mul, map_mul, hb, hax]), γ.dpow_mul ha]
+    simp only [map_mul, map_pow, hb, evalₐ_completedDpow γ hJ hx ha hax.symm]
   mul_dpow {m n x} hx := by
     apply ext_evalₐ
     intro e
     obtain ⟨a, ha, hax⟩ := AdicCompletion.exists_mem_mk_eq_evalₐ hx e
-    simp only [map_mul, map_natCast, eval_completedDpow γ hJ hx ha hax.symm]
+    simp only [map_mul, map_natCast, evalₐ_completedDpow γ hJ hx ha hax.symm]
     simpa only [map_mul, map_natCast] using congrArg (Ideal.Quotient.mk (J ^ e)) (γ.mul_dpow ha)
   dpow_comp {m n x} hn hx := by
     apply ext_evalₐ
     intro e
     obtain ⟨a, ha, hax⟩ := AdicCompletion.exists_mem_mk_eq_evalₐ hx e
-    have hdp := eval_completedDpow γ hJ hx ha hax.symm n
-    rw [eval_completedDpow γ hJ (completedDpow_mem γ hJ hfg hx hn) (γ.dpow_mem hn ha) hdp,
-      γ.dpow_comp hn ha, map_mul, map_natCast, map_mul, map_natCast,
-      eval_completedDpow γ hJ hx ha hax.symm]
+    have hdp := evalₐ_completedDpow γ hJ hx ha hax.symm n
+    rw [evalₐ_completedDpow γ hJ (completedDpow_mem γ hJ hfg hx hn) (γ.dpow_mem hn ha) hdp,
+      γ.dpow_comp hn ha]
+    simp only [map_mul, map_natCast, evalₐ_completedDpow γ hJ hx ha hax.symm]
 
 /-- Reduction of a completed divided power can be computed using any representative
 in the original divided-power ideal. -/
-theorem eval_adicCompletion_dpow {x : AdicCompletion J R}
+theorem evalₐ_adicCompletion_dpow {x : AdicCompletion J R}
     (hx : x ∈ I.map (algebraMap R (AdicCompletion J R))) {e : ℕ} {a : R} (ha : a ∈ I)
     (hax : evalₐ J e x = Ideal.Quotient.mk (J ^ e) a) (n : ℕ) :
     evalₐ J e ((γ.adicCompletion hJ hfg).dpow n x) =
       Ideal.Quotient.mk (J ^ e) (γ.dpow n a) :=
-  eval_completedDpow γ hJ hx ha hax n
+  evalₐ_completedDpow γ hJ hx ha hax n
 
 /-- The completed divided powers extend those of the original ring. -/
 @[simp]
@@ -155,7 +155,7 @@ theorem adicCompletion_dpow_algebraMap {a : R} (ha : a ∈ I) (n : ℕ) :
       algebraMap R _ (γ.dpow n a) := by
   apply ext_evalₐ
   intro e
-  rw [γ.eval_adicCompletion_dpow hJ hfg (Ideal.mem_map_of_mem _ ha) ha
+  rw [γ.evalₐ_adicCompletion_dpow hJ hfg (Ideal.mem_map_of_mem _ ha) ha
     (by rw [(evalₐ J e).commutes, Ideal.Quotient.algebraMap_eq]),
     (evalₐ J e).commutes, Ideal.Quotient.algebraMap_eq]
 
@@ -174,8 +174,8 @@ theorem adicCompletion_dpow_sub_mem {x y : AdicCompletion J R}
       (J.map (algebraMap R (AdicCompletion J R))) ^ e := by
   rw [← Ideal.map_pow, ← ker_evalₐ_eq_map_pow hfg, RingHom.mem_ker, map_sub, sub_eq_zero] at hxy ⊢
   obtain ⟨a, ha, hax⟩ := AdicCompletion.exists_mem_mk_eq_evalₐ hx e
-  rw [γ.eval_adicCompletion_dpow hJ hfg hx ha hax.symm,
-    γ.eval_adicCompletion_dpow hJ hfg hy ha (hxy ▸ hax.symm)]
+  rw [γ.evalₐ_adicCompletion_dpow hJ hfg hx ha hax.symm,
+    γ.evalₐ_adicCompletion_dpow hJ hfg hy ha (hxy ▸ hax.symm)]
 
 open Topology Filter in
 /-- Each completed divided power is continuous on the extended divided-power ideal
