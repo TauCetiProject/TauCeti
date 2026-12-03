@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import Mathlib.Algebra.Lie.SemiDirect
+public import TauCeti.Algebra.Lie.SemiDirect.Basic
 
 /-!
 # Semidirect sums over an abelian ideal
@@ -33,11 +34,6 @@ namespace LieAlgebra.SemiDirectSum
 
 variable {R K L : Type*} [CommRing R] [LieRing K] [LieAlgebra R K] [LieRing L] [LieAlgebra R L]
   (ψ : L →ₗ⁅R⁆ LieDerivation R K K)
-
-/-- An element of the semidirect sum lies in the kernel of the projection to `L` exactly when its
-`L`-component vanishes. -/
-theorem mem_ker_projr {x : K ⋊⁅ψ⁆ L} : x ∈ (projr ψ).ker ↔ x.right = 0 := by
-  rw [LieHom.mem_ker, projr_mk]
 
 variable [IsLieAbelian K]
 
