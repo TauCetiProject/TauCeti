@@ -49,14 +49,13 @@ For `V = ℂ` and `γ` the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by
 pull-back `g^* γ` is the zero class of `g` (`ContinuousMap.zeroClass`), the relative Euler class of
 `g` read as a section of the trivial complex line. So the zero class of the normal coordinate of a
 framed tube is the class pulled back by the collapse
-(`TauCeti.IsFramedTube.zeroClass_eq_singularCohomologyMap_pontryaginThomCollapsePairMap`). This
-identifies the zero class of a defining function of a component of the zero set of a section with
-the class dual to that component, once the defining function is the normal coordinate of a tube
-around the component. Together with the sum over components of
-`TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul`, which writes the Euler class of a line
-with a section as `Σ mₐ cₐ` for the zero classes `cₐ` of local defining functions, this compares
-the first Chern class of a line with the weighted zero divisor `Σ mₐ Cₐ` of a section, as for the
-line `E ≃ O(Σ mₐ Cₐ)` of a limit of Seiberg–Witten solutions in Taubes's analysis.
+(`TauCeti.IsFramedTube.zeroClass_eq_singularCohomologyMap_pontryaginThomCollapsePairMap`).
+`TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul` writes the Euler class of a complex
+line bundle with a section as a sum `Σ mₐ cₐ` over the components of the zero set, where `cₐ`
+restricts, on a neighbourhood of its component, to the zero class of a local defining function
+`gₐ`. Whenever `gₐ` is the normal coordinate of a framed tube around its component, this file
+identifies that zero class with the class pulled back by the collapse of the tube. Supplying such
+tubes, and comparing the resulting sum with a first Chern class, is not done here.
 
 ## Main results
 
