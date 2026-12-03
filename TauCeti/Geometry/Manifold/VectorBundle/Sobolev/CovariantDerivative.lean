@@ -41,8 +41,9 @@ with
 
 `‖u‖_{W^{1,p}} ≤ C (‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ})`
 
-for every `u ∈ W^{1,p}(V)` (`IsCovariantDerivativeOn.exists_norm_le_mul_norm_add_norm_sobolevL`),
-while `‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ} ≤ C' ‖u‖_{W^{1,p}}` holds because both maps are bounded
+for every `u ∈ W^{1,p}(V)`
+(`IsCovariantDerivativeOn.exists_norm_le_mul_norm_lowerOrderL_add_norm_sobolevL`), while
+`‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ} ≤ C' ‖u‖_{W^{1,p}}` holds because both maps are bounded
 (`IsCovariantDerivativeOn.exists_norm_lowerOrderL_add_norm_sobolevL_le`). Here `‖u‖_{Lᵖ}`
 is the norm of `u` in `W^{0,p}(V)` and `‖∇u‖_{Lᵖ}` that of `∇u` in `W^{0,p}(T*M ⊗ V)`, both
 measured in the charts of `A`. Indeed, in chart `i` the weak derivative of `uᵢ` is
@@ -60,8 +61,8 @@ measured in the charts of `A`. Indeed, in chart `i` the weak derivative of `uᵢ
 * `IsCovariantDerivativeOn.chartValueL_sobolevL_ofContMDiffSection_ae`,
   `IsCovariantDerivativeOn.coe_sobolevL_ofContMDiffSection`: on `C¹` sections the realization is
   `∇`.
-* `IsCovariantDerivativeOn.exists_norm_le_mul_norm_add_norm_sobolevL`: the finite-chart norm of
-  `W^{1,p}(V)` is bounded by the connection norm `‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ}`.
+* `IsCovariantDerivativeOn.exists_norm_le_mul_norm_lowerOrderL_add_norm_sobolevL`: the
+  finite-chart norm of `W^{1,p}(V)` is bounded by the connection norm `‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ}`.
 * `IsCovariantDerivativeOn.exists_norm_lowerOrderL_add_norm_sobolevL_le`: the connection norm is
   bounded by the finite-chart norm, so the two norms are equivalent.
 
@@ -202,7 +203,7 @@ include hcov hs in
 `∇` on a vector bundle with a finite bundle atlas, there is `C` with
 `‖u‖_{W^{1,p}} ≤ C (‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ})` for every `u ∈ W^{1,p}(V)`, where `‖u‖_{Lᵖ}` is the norm
 of `u` in `W^{0,p}(V)` and `‖∇u‖_{Lᵖ}` that of its covariant derivative in `W^{0,p}(T*M ⊗ V)`. -/
-theorem exists_norm_le_mul_norm_add_norm_sobolevL :
+theorem exists_norm_le_mul_norm_lowerOrderL_add_norm_sobolevL :
     ∃ C, ∀ w : SobolevSection A μ p 1,
       ‖w‖ ≤ C * (‖A.sectionChartData.lowerOrderL μ p 0 w‖ + ‖hcov.sobolevL hs A μ p w‖) := by
   choose C hC0 hC using exists_norm_chartDerivL_le hcov hs A μ p
@@ -252,8 +253,8 @@ include hcov hs in
 /-- **The connection norm is bounded by the finite-chart norm.** For a smooth covariant derivative
 `∇` on a vector bundle with a finite bundle atlas, there is `C` with
 `‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ} ≤ C ‖u‖_{W^{1,p}}` for every `u ∈ W^{1,p}(V)`. Together with
-`IsCovariantDerivativeOn.exists_norm_le_mul_norm_add_norm_sobolevL`, the finite-chart and connection
-norms of `W^{1,p}(V)` are equivalent. -/
+`IsCovariantDerivativeOn.exists_norm_le_mul_norm_lowerOrderL_add_norm_sobolevL`, the finite-chart
+and connection norms of `W^{1,p}(V)` are equivalent. -/
 theorem exists_norm_lowerOrderL_add_norm_sobolevL_le :
     ∃ C, ∀ w : SobolevSection A μ p 1,
       ‖A.sectionChartData.lowerOrderL μ p 0 w‖ + ‖hcov.sobolevL hs A μ p w‖ ≤ C * ‖w‖ :=

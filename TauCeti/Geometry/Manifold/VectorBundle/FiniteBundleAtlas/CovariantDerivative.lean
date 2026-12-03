@@ -48,6 +48,13 @@ data `uᵢ` of a Sobolev section.
   zeroth-order term of an operator sending smooth sections to smooth one-forms is smooth.
 * `TauCeti.FiniteBundleAtlas.exists_norm_chartZeroOrder_apply_le_of_continuousOn`: a continuous
   zeroth-order term is bounded on the closure of the chart image.
+* `TauCeti.FiniteBundleAtlas.chartZeroOrder_apply_eq_coord_tangentHom_of_coord_tangentHom_eq`,
+  `TauCeti.FiniteBundleAtlas.map_fderiv_coordChangeL_add_chartZeroOrder`: for an operator reading
+  in the charts as `L (d sᵢ) + Zᵢ sᵢ` with a continuous linear leading part `L`, `Zᵢ v` is the
+  reading of the operator on the section reading as the constant `v`, and the zeroth-order terms of
+  two charts on their overlap satisfy `L (d (g v)) + Z' (g v) = g ∘ Z v ∘ dτ`. Covariant
+  derivatives (`L` the identity) and real Cauchy–Riemann operators (`L` the complex antilinear
+  part) both read this way.
 * `IsCovariantDerivativeOn.coord_tangentHom_eq_fderiv_add_chartZeroOrder`: the chart formula
   `(∇ s)ᵢ = d sᵢ + Zᵢ sᵢ` of a covariant derivative.
 * `IsCovariantDerivativeOn.chartZeroOrder_apply_eq_coord_tangentHom`: on the image of chart `i`,
@@ -177,6 +184,71 @@ theorem exists_norm_chartZeroOrder_apply_le_of_continuousOn
 
 end ZeroOrder
 
+/-! ### Operators with a chart formula -/
+
+section ChartFormula
+
+variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)]
+  {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x}
+  (L : (E →L[ℝ] F) →L[ℝ] E →L[ℝ] F)
+
+/-- Let `D` read in chart `i` at `z` as `L (d sᵢ) + Zᵢ sᵢ` for a continuous linear leading part `L`.
+On the image of chart `i`, the zeroth-order term of chart `i` applied to `v` is then the reading of
+`D` on the section reading as the constant `v` in the trivialization of chart `i`. In particular it
+does not depend on the basis of `F` used to define it. -/
+theorem chartZeroOrder_apply_eq_coord_tangentHom_of_coord_tangentHom_eq {i : Fin A.n} {z : E}
+    (hz : z ∈ A.image i)
+    (hD : ∀ s : Π x, V x, MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F))
+      (fun x ↦ TotalSpace.mk' F x (s x)) ((A.chart i).symm z) →
+      A.tangentHom.coord i (D s) z =
+        L (fderiv ℝ (A.coord i s) z) + A.chartZeroOrder D i z (A.coord i s z))
+    (v : F) :
+    A.chartZeroOrder D i z v = A.tangentHom.coord i (D fun x ↦ (A.triv i).symm x v) z := by
+  have hc : A.coord i (fun x ↦ (A.triv i).symm x v) =ᶠ[𝓝 z] fun _ ↦ v := by
+    filter_upwards [(A.image i).isOpen.mem_nhds hz] with y hy using A.coord_triv_symm v hy
+  rw [hD _ (Manifold.mdifferentiableAt_symm_of_mem_baseSet v
+      (A.dom_subset_baseSet i (A.symm_mem_dom hz))),
+    hc.fderiv_eq, fderiv_const_apply, map_zero, zero_add, A.coord_triv_symm v hz]
+
+/-- **Change of chart.** Let `D` read in charts `i` and `i'` as `L (d sᵢ) + Zᵢ sᵢ` for a continuous
+linear leading part `L`. On the overlap of the two charts, let `g` be the coordinate change of `V`
+from the trivialization of chart `i` to that of chart `i'`, read in chart `i'`, and let `τ` be the
+chart transition. The zeroth-order terms of `D` in the two charts are related by
+`L (d (g v)) + Z' (g v) = g ∘ Z v ∘ dτ`. -/
+theorem map_fderiv_coordChangeL_add_chartZeroOrder {i i' : Fin A.n}
+    (hD : ∀ ⦃z : E⦄, z ∈ A.image i → ∀ s : Π x, V x, MDifferentiableAt 𝓘(ℝ, E)
+      (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (fun x ↦ TotalSpace.mk' F x (s x)) ((A.chart i).symm z) →
+      A.tangentHom.coord i (D s) z =
+        L (fderiv ℝ (A.coord i s) z) + A.chartZeroOrder D i z (A.coord i s z))
+    (hD' : ∀ ⦃z : E⦄, z ∈ A.image i' → ∀ s : Π x, V x, MDifferentiableAt 𝓘(ℝ, E)
+      (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (fun x ↦ TotalSpace.mk' F x (s x)) ((A.chart i').symm z) →
+      A.tangentHom.coord i' (D s) z =
+        L (fderiv ℝ (A.coord i' s) z) + A.chartZeroOrder D i' z (A.coord i' s z))
+    {z : E} (hz : z ∈ A.overlap i i') (v : F) :
+    L (fderiv ℝ (fun y ↦ (A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) v) z) +
+      A.chartZeroOrder D i' z ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm z) v) =
+    ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm z) : F →L[ℝ] F).comp
+      ((A.chartZeroOrder D i (A.transition i i' z) v).comp (fderiv ℝ (A.transition i i') z)) := by
+  have hz' : z ∈ A.image i' := A.overlap_subset_image i i' hz
+  have hτ : A.transition i i' z ∈ A.image i :=
+    A.overlap_subset_image i' i (A.transition_mem_overlap hz)
+  have hx : (A.chart i').symm z ∈ (A.triv i).baseSet := by
+    obtain ⟨x, hx, rfl⟩ := A.mem_overlap.1 hz
+    rw [(A.chart i').left_inv (A.dom_subset_chart_source i' hx.2)]
+    exact A.dom_subset_baseSet i hx.1
+  -- In chart `i'`, the section reading as the constant `v` in chart `i` reads as `g v`.
+  have hc : A.coord i' (fun x ↦ (A.triv i).symm x v) =ᶠ[𝓝 z]
+      fun y ↦ (A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) v := by
+    filter_upwards [(A.isOpen_overlap i i').mem_nhds hz] with y hy
+    rw [A.coord_eq_coordChange _ hy,
+      A.coord_triv_symm v (A.overlap_subset_image i' i (A.transition_mem_overlap hy))]
+  rw [← hc.fderiv_eq, ← hc.eq_of_nhds,
+    ← hD' hz' _ (Manifold.mdifferentiableAt_symm_of_mem_baseSet v hx),
+    A.coord_tangentHom_eq_coordChange _ hz,
+    A.chartZeroOrder_apply_eq_coord_tangentHom_of_coord_tangentHom_eq L hτ (hD hτ)]
+
+end ChartFormula
+
 /-! ### Smoothness of the zeroth-order term -/
 
 section Smooth
@@ -263,13 +335,10 @@ it. -/
 theorem chartZeroOrder_apply_eq_coord_tangentHom {A : FiniteBundleAtlas E M F V} {i : Fin A.n}
     (hcov : IsCovariantDerivativeOn F cov (A.triv i).baseSet) {z : E} (hz : z ∈ A.image i)
     (v : F) :
-    A.chartZeroOrder cov i z v = A.tangentHom.coord i (cov fun x ↦ (A.triv i).symm x v) z := by
-  have hc : A.coord i (fun x ↦ (A.triv i).symm x v) =ᶠ[𝓝 z] fun _ ↦ v := by
-    filter_upwards [(A.image i).isOpen.mem_nhds hz] with y hy using A.coord_triv_symm v hy
-  rw [hcov.coord_tangentHom_eq_fderiv_add_chartZeroOrder hz
-    (Manifold.mdifferentiableAt_symm_of_mem_baseSet v
-      (A.dom_subset_baseSet i (A.symm_mem_dom hz))),
-    hc.fderiv_eq, fderiv_const_apply, zero_add, A.coord_triv_symm v hz]
+    A.chartZeroOrder cov i z v = A.tangentHom.coord i (cov fun x ↦ (A.triv i).symm x v) z :=
+  A.chartZeroOrder_apply_eq_coord_tangentHom_of_coord_tangentHom_eq
+    (ContinuousLinearMap.id ℝ (E →L[ℝ] F)) hz
+    (fun _ hs ↦ hcov.coord_tangentHom_eq_fderiv_add_chartZeroOrder hz hs) v
 
 /-- **Change of chart.** On the overlap of charts `i` and `i'`, let `g` be the coordinate change of
 `V` from the trivialization of chart `i` to that of chart `i'`, read in chart `i'`, and let `τ` be
@@ -281,24 +350,12 @@ theorem fderiv_coordChangeL_add_chartZeroOrder {A : FiniteBundleAtlas E M F V} {
     fderiv ℝ (fun y ↦ (A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) v) z +
       A.chartZeroOrder cov i' z ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm z) v) =
     ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm z) : F →L[ℝ] F).comp
-      ((A.chartZeroOrder cov i (A.transition i i' z) v).comp (fderiv ℝ (A.transition i i') z)) := by
-  have hz' : z ∈ A.image i' := A.overlap_subset_image i i' hz
-  have hτ : A.transition i i' z ∈ A.image i :=
-    A.overlap_subset_image i' i (A.transition_mem_overlap hz)
-  have hx : (A.chart i').symm z ∈ (A.triv i).baseSet := by
-    obtain ⟨x, hx, rfl⟩ := A.mem_overlap.1 hz
-    rw [(A.chart i').left_inv (A.dom_subset_chart_source i' hx.2)]
-    exact A.dom_subset_baseSet i hx.1
-  have hc : A.coord i' (fun x ↦ (A.triv i).symm x v) =ᶠ[𝓝 z]
-      fun y ↦ (A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) v := by
-    filter_upwards [(A.isOpen_overlap i i').mem_nhds hz] with y hy
-    rw [A.coord_eq_coordChange _ hy,
-      A.coord_triv_symm v (A.overlap_subset_image i' i (A.transition_mem_overlap hy))]
-  rw [← hc.fderiv_eq, ← hc.eq_of_nhds,
-    ← (hcov.mono subset_union_right).coord_tangentHom_eq_fderiv_add_chartZeroOrder hz'
-      (Manifold.mdifferentiableAt_symm_of_mem_baseSet v hx),
-    A.coord_tangentHom_eq_coordChange _ hz,
-    (hcov.mono subset_union_left).chartZeroOrder_apply_eq_coord_tangentHom hτ]
+      ((A.chartZeroOrder cov i (A.transition i i' z) v).comp (fderiv ℝ (A.transition i i') z)) :=
+  A.map_fderiv_coordChangeL_add_chartZeroOrder (ContinuousLinearMap.id ℝ (E →L[ℝ] F))
+    (fun _ hz _ hs ↦ (hcov.mono subset_union_left).coord_tangentHom_eq_fderiv_add_chartZeroOrder
+      hz hs)
+    (fun _ hz _ hs ↦ (hcov.mono subset_union_right).coord_tangentHom_eq_fderiv_add_chartZeroOrder
+      hz hs) hz v
 
 omit [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] in
 /-- **Smoothness of the zeroth-order term.** If a covariant derivative over the base set of the

@@ -178,13 +178,9 @@ particular it does not depend on the basis of `F` used to define it. -/
 theorem chartZeroOrder_apply_eq_coord_tangentHom
     (hD : IsRealCauchyRiemannOperator F (ofComplexManifold E M) D) {i : Fin A.n} {z : E}
     (hz : z ∈ A.image i) (v : F) :
-    A.chartZeroOrder D i z v = A.tangentHom.coord i (D fun x ↦ (A.triv i).symm x v) z := by
-  have hc : A.coord i (fun x ↦ (A.triv i).symm x v) =ᶠ[𝓝 z] fun _ ↦ v := by
-    filter_upwards [(A.image i).isOpen.mem_nhds hz] with y hy using A.coord_triv_symm v hy
-  rw [A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
-    (Manifold.mdifferentiableAt_symm_of_mem_baseSet v
-      (A.dom_subset_baseSet i (A.symm_mem_dom hz))),
-    hc.fderiv_eq, fderiv_const_apply, map_zero, zero_add, A.coord_triv_symm v hz]
+    A.chartZeroOrder D i z v = A.tangentHom.coord i (D fun x ↦ (A.triv i).symm x v) z :=
+  A.chartZeroOrder_apply_eq_coord_tangentHom_of_coord_tangentHom_eq complexAntilinearPartL hz
+    (fun _ hs ↦ A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz hs) v
 
 /-- **The zeroth-order term of a complex-linear operator is complex linear.** On the image of
 chart `i`, the zeroth-order term `Zᵢ` of a real Cauchy–Riemann operator commuting with
@@ -217,23 +213,10 @@ theorem complexAntilinearPartL_fderiv_coordChangeL_add_chartZeroOrder
         (fun y ↦ (A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) v) z) +
       A.chartZeroOrder D i' z ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm z) v) =
     ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm z) : F →L[ℝ] F).comp
-      ((A.chartZeroOrder D i (A.transition i i' z) v).comp (fderiv ℝ (A.transition i i') z)) := by
-  have hz' : z ∈ A.image i' := A.overlap_subset_image i i' hz
-  have hτ : A.transition i i' z ∈ A.image i :=
-    A.overlap_subset_image i' i (A.transition_mem_overlap hz)
-  have hx : (A.chart i').symm z ∈ (A.triv i).baseSet := by
-    obtain ⟨x, hx, rfl⟩ := A.mem_overlap.1 hz
-    rw [(A.chart i').left_inv (A.dom_subset_chart_source i' hx.2)]
-    exact A.dom_subset_baseSet i hx.1
-  have hc : A.coord i' (fun x ↦ (A.triv i).symm x v) =ᶠ[𝓝 z]
-      fun y ↦ (A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) v := by
-    filter_upwards [(A.isOpen_overlap i i').mem_nhds hz] with y hy
-    rw [A.coord_eq_coordChange _ hy,
-      A.coord_triv_symm v (A.overlap_subset_image i' i (A.transition_mem_overlap hy))]
-  rw [← hc.fderiv_eq, ← hc.eq_of_nhds,
-    ← A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz'
-      (Manifold.mdifferentiableAt_symm_of_mem_baseSet v hx),
-    A.coord_tangentHom_eq_coordChange _ hz, A.chartZeroOrder_apply_eq_coord_tangentHom hD hτ]
+      ((A.chartZeroOrder D i (A.transition i i' z) v).comp (fderiv ℝ (A.transition i i') z)) :=
+  A.map_fderiv_coordChangeL_add_chartZeroOrder complexAntilinearPartL
+    (fun _ hz _ ↦ A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz)
+    (fun _ hz _ ↦ A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz) hz v
 
 /-- **A section in the kernel solves a Cauchy–Riemann inequality in each chart.** Let `D` be a real
 Cauchy–Riemann operator of class `C^n` on a complex vector bundle `V` over a complex manifold. In
