@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import TauCeti.Geometry.Toric.Delzant.Basic
 import Mathlib.Analysis.Real.Cardinality
+import Mathlib.LinearAlgebra.Countable
 
 /-!
 # Integral weights of the weight model

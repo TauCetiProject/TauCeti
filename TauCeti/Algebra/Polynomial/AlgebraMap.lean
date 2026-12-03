@@ -36,9 +36,10 @@ For an `R[X]`-algebra `S` compatible with its `R`-algebra structure, the algebra
 evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`).
 
 A monic polynomial of positive degree dividing every polynomial that vanishes at `f : B` forces
-`A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), and evaluating
-`1 - C c * P` at `u` recovers `c • P(u)` via `1 - (1 - C c * P)(u)`
-(`Polynomial.one_sub_aeval_one_sub_C_mul`).
+`A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), evaluating `1 - C c * P`
+at `u` recovers `c • P(u)` via `1 - (1 - C c * P)(u)` (`Polynomial.one_sub_aeval_one_sub_C_mul`),
+and evaluating `(1 - C a * X) ^ n` at `w` gives `(1 - a • w) ^ n`
+(`Polynomial.aeval_one_sub_C_mul_X_pow`).
 
 If `q(x) = 0` and `q` is coprime to `p`, a Bézout relation `a * q + b * p = 1` evaluated at `x`
 shows that `p(x)` is a unit (`Polynomial.isUnit_aeval_of_isCoprime`). If `(A * B)(x) = 0` and
@@ -121,10 +122,7 @@ theorem isUnit_aeval_mul_one_sub_of_isIdempotentElem {R A : Type*} [CommRing R] 
     IsUnit (aeval (u * (1 - e)) P) := by
   have hunit := he.isUnit_add_mul_one_sub hw₁ hw₂
   have hscale := he.isUnit_one_add_sub_one_smul hP0
-  have hCE : Commute (aeval u P) e := by
-    have hCw : Commute (aeval u P) w := hw₁.trans hw₂.symm
-    have h1 : Commute (aeval u P) (1 - e) := hw₂ ▸ hCw.mul_right (Commute.refl _)
-    simpa using (Commute.one_right _).sub_right h1
+  have hCE : Commute (aeval u P) e := Commute.of_mul_eq_one_sub hw₁ hw₂
   have hE_mul : e * (aeval u P * (1 - e)) = 0 := by
     rw [← mul_assoc, ← hCE.eq, mul_assoc]
     simp [mul_sub, he.eq]
@@ -157,6 +155,12 @@ theorem aeval_eq_aeval_of_dvd_sub {R A : Type*} [CommRing R] [Ring A] [Algebra R
 theorem one_sub_aeval_one_sub_C_mul {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
     (u : A) (c : R) (P : R[X]) :
     1 - aeval u (1 - C c * P) = c • aeval u P := by
+  simp [Algebra.algebraMap_eq_smul_one]
+
+/-- Evaluating `(1 - C a * X) ^ n` at `w` gives `(1 - a • w) ^ n`. -/
+theorem aeval_one_sub_C_mul_X_pow {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (w : A) (a : R) (n : ℕ) :
+    aeval w ((1 - C a * X) ^ n) = (1 - a • w) ^ n := by
   simp [Algebra.algebraMap_eq_smul_one]
 
 /-- Evaluation at `a : R` yields a scalar tower `R → R[X] → C`. -/

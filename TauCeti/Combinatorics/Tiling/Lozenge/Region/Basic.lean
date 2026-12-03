@@ -50,6 +50,7 @@ with all three vertices in `V`, which is Aggarwal's induced-subgraph convention.
   region, `3 |R| = 2 |E°(R)| + |E∂(R)|`.
 * `TauCeti.notMem_boundaryVertices_iff`: a vertex of `R` is not a boundary vertex exactly when
   all six faces at it lie in `R`.
+* `Set.Finite.boundaryVertices_nonempty`: a finite region with a vertex has a boundary vertex.
 * `TauCeti.regionEdges_vadd`, `TauCeti.regionEdges_rot` and their analogues: translations and the
   rotation `ρ` act compatibly with the constructions; on `F(R) ⊆ ℝ²`, `ρ` acts by the linear map
   `(x, y) ↦ (-y, x - y)` (`TauCeti.regionUnion_rot`).
@@ -263,6 +264,11 @@ theorem regionEdges_mono (h : R ⊆ S) : regionEdges R ⊆ regionEdges S :=
 theorem finite_regionEdges (R : Finset TriFace) : (regionEdges (R : Set TriFace)).Finite :=
   (R.biUnion TriFace.edges).finite_toSet.subset fun _ ⟨f, hf, he⟩ =>
     Finset.mem_coe.2 (Finset.mem_biUnion.2 ⟨f, hf, he⟩)
+
+/-- A finite region has finitely many vertices. -/
+theorem _root_.Set.Finite.regionVertices (hR : R.Finite) : (regionVertices R).Finite :=
+  (hR.biUnion fun f _ => f.vertices.finite_toSet).subset fun _ ⟨_, hf, hu⟩ =>
+    Set.mem_biUnion hf hu
 
 theorem interiorEdges_mono (h : R ⊆ S) : interiorEdges R ⊆ interiorEdges S :=
   fun _ he f hf => h (he f hf)
@@ -568,6 +574,19 @@ theorem notMem_boundaryVertices_iff (hu : u ∈ regionVertices R) :
   · rintro h ⟨e, hb, hu⟩
     obtain ⟨-, g, hg, he⟩ := mem_boundaryEdges.1 hb
     exact hg (h (mem_vertexFaces.2 (TriFace.mem_vertices_of_mem_endpoints he hu)))
+
+/-- A finite region with a vertex has a boundary vertex: a vertex of `R` with the largest first
+coordinate is one. -/
+theorem _root_.Set.Finite.boundaryVertices_nonempty (hR : R.Finite) (hu : u ∈ regionVertices R) :
+    (boundaryVertices R).Nonempty := by
+  obtain ⟨w, hw, hmax⟩ := hR.regionVertices.toFinset.exists_max_image Prod.fst
+    ⟨u, hR.regionVertices.mem_toFinset.2 hu⟩
+  rw [Set.Finite.mem_toFinset] at hw
+  by_contra hb
+  have hW := (notMem_boundaryVertices_iff hw).1 fun h => hb ⟨w, h⟩
+  have := hmax (w + (1, 0)) (hR.regionVertices.mem_toFinset.2
+    ⟨⟨w, true⟩, hW (mem_vertexFaces.2 (by simp)), by simp⟩)
+  simp at this
 
 /-! ### Regions spanned by vertex sets -/
 

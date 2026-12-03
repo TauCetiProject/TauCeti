@@ -5,93 +5,66 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
-import TauCeti.NumberTheory.NumberField.CMField.SplitIdele
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.Residue
-import TauCeti.Topology.Algebra.Star.Unitary
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
+import TauCeti.Algebra.Star.Unitary.Basic
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Projective
 
 /-!
-# Scalar translations at split places
+# Integral scalar matrices in the finite adelic unitary group
 
-A norm-one finite idele gives a central scalar matrix in the finite adelic unitary group.
-For a scalar supported at a split pair, the residue order at one place controls exactly
-which powers lie in a squarefree principal level containing that place but not its conjugate.
-This gives the period used in cyclic norms of right translations of level forms.
-
-The split-place scaling follows `New.Data.scalarFin_scalingGenerator_pow_mem_levelX_iff` in
-`New/UpperBound/Size/ShortColumns.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
-(revision `72fead102f663d5c7a407964a13dc0cf9d977207`).
+The scalar matrix of a unitary integral adele lies in the integral subgroup and commutes
+with the finite adelic unitary group.
 -/
 
 public section
 
-open IsDedekindDomain FiniteAdeleRing Matrix NumberField
+open IsDedekindDomain FiniteAdeleRing Matrix NumberField NumberField.IsCMField
 open scoped NumberField.AdeleRing
 
-namespace IsDedekindDomain.HeightOneSpectrum
+namespace TauCeti
 
-open TauCeti
+variable (E : Type*) [Field E] [NumberField E] [IsCMField E]
+  (ι : Type*) [Fintype ι] [DecidableEq ι]
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-  {ι : Type*} [Fintype ι] [DecidableEq ι]
+/-- Send an integral norm-one scalar to its scalar matrix in the finite adelic unitary group. -/
+noncomputable def finiteAdelicUnitaryGroup.integralScalar :
+    unitary (integralAdeles (𝓞 E) E) →* finiteAdelicUnitaryGroup E ι :=
+  (integralAdelicUnitaryGroup E ι).subtype.comp
+    ((integralAdelicUnitaryGroupEquiv E ι).toMonoidHom.comp
+      (unitarySubgroupUnitsEquiv.symm.toMonoidHom.comp (UnitaryGroup.scalarHom ι _)))
 
-/-- There is a central integral scalar matrix whose powers return to a squarefree principal
-level avoiding the conjugate of `w` precisely when either the level also avoids `w` or the
-exponent is divisible by `Nm(w) - 1`. The same scalar works for every such level. If `w`
-is fixed by conjugation, the level necessarily avoids `w` and the identity suffices. -/
-theorem exists_scalar_pow_mem_principalUnitaryLevel_iff [Nonempty ι]
-    (w : HeightOneSpectrum (𝓞 E)) :
-    ∃ g : finiteAdelicUnitaryGroup E ι,
-      (g : GL ι 𝔸ᶠ[E]) ∈ (GeneralLinearGroup.scalar ι).range ∧
-      g ∈ Subgroup.center (finiteAdelicUnitaryGroup E ι) ∧
-      g ∈ integralAdelicUnitaryGroup E ι ∧
-      ∀ (S : Finset (HeightOneSpectrum (𝓞 E))), w.conjPlace ∉ S → ∀ n : ℕ,
-        g ^ n ∈ principalUnitaryLevel E ι (∏ v ∈ S, v.asIdeal) ↔
-          w ∉ S ∨ (Ideal.absNorm w.asIdeal - 1) ∣ n := by
-  by_cases hw : w.conjPlace = w
-  · refine ⟨1, ⟨1, by simp⟩, Subgroup.one_mem _, Subgroup.one_mem _, fun S hS n ↦ ?_⟩
-    simp [show w ∉ S from hw ▸ hS]
-  obtain ⟨z, hz, hs, ho⟩ := w.exists_unitary_integral_idele_residue_generator hw
-  let u : unitary 𝔸ᶠ[E] := ⟨(z.val : 𝔸ᶠ[E]), mem_unitary_units_iff.mp hz⟩
-  have hu : Unitary.toUnits u = z.val := Units.ext rfl
-  obtain ⟨a, ha⟩ := (range_units_map_val_eq_integralUnits (𝓞 E) E).ge z.property
-  let g : finiteAdelicUnitaryGroup E ι :=
-    Subgroup.inclusion (unitaryGroupOf_one (n := ι) (R := 𝔸ᶠ[E])).le
-      (unitaryGroupOf.scalarHom (1 : Matrix ι ι 𝔸ᶠ[E]) u)
-  have hg : (g : GL ι 𝔸ᶠ[E]) = GeneralLinearGroup.scalar ι (Unitary.toUnits u) := by
+variable {E ι}
+
+/-- The integral scalar map is the usual scalar matrix over the finite adeles. -/
+@[simp] theorem finiteAdelicUnitaryGroup.coe_integralScalar
+    (z : unitary (integralAdeles (𝓞 E) E)) :
+    (integralScalar E ι z : GL ι 𝔸ᶠ[E]) =
+      GeneralLinearGroup.scalar ι
+        (Units.map (integralAdeles (𝓞 E) E).val.toRingHom (Unitary.toUnits z)) := by
+  rw [integralScalar]
+  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, MulEquiv.coe_toMonoidHom,
+    coe_integralAdelicUnitaryGroupEquiv, coe_unitarySubgroupUnitsEquiv_symm_apply]
+  have h : Unitary.toUnits (UnitaryGroup.scalarHom ι _ z) =
+      GeneralLinearGroup.scalar ι (Unitary.toUnits z) := by
     apply Units.ext
-    simpa only [g, Subgroup.coe_inclusion, GeneralLinearGroup.coe_scalar, Unitary.val_toUnits_apply]
-      using unitaryGroupOf.val_scalarHom (A := (1 : Matrix ι ι 𝔸ᶠ[E])) u
-  have hga : (g : GL ι 𝔸ᶠ[E]) = integralGL E ι (GeneralLinearGroup.scalar ι a) := by
-    rw [hg, hu, integralGL_def, GeneralLinearGroup.map_scalar, ha]
-  refine ⟨g, ⟨Unitary.toUnits u, hg.symm⟩, ?_, ?_, fun S hS n ↦ ?_⟩
-  · refine Subgroup.mem_center_iff.mpr fun h ↦ Subtype.ext ?_
-    simpa only [Subgroup.coe_mul, hg] using
-      (GeneralLinearGroup.scalar_commute (Unitary.toUnits u) (h : GL ι 𝔸ᶠ[E])).symm
-  · exact mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.mpr ⟨_, hga.symm⟩
-  classical
-  have hgn : (↑(g ^ n) : GL ι 𝔸ᶠ[E]) = integralGL E ι (GeneralLinearGroup.scalar ι (a ^ n)) := by
-    simp only [Subgroup.coe_pow, hga, map_pow]
-  rw [mem_principalUnitaryLevel_iff_of_eq_integralGL_scalar hgn, completedIdeal_prod_eq_iInf E
-    (fun v _ v' _ hne ↦ v.isCoprime_of_ne v' hne)]
-  have hr (v : HeightOneSpectrum (𝓞 E)) :
-      ((a ^ n : (integralAdeles (𝓞 E) E)ˣ) : integralAdeles (𝓞 E) E) - 1 ∈
-        completedIdeal E v.asIdeal ↔ v.integralUnitsReduction z ^ n = 1 := by
-    rw [v.sub_one_mem_completedIdeal_iff_integralUnitsReduction_eq_one (a ^ n) (z ^ n)
-      (by simpa only [map_pow, Subgroup.coe_pow] using congrArg (· ^ n) ha), map_pow]
-  simp only [Submodule.mem_iInf, hr]
-  constructor
-  · intro h
-    by_cases hws : w ∈ S
-    · exact Or.inr (ho ▸ orderOf_dvd_iff_pow_eq_one.mpr (h w hws))
-    · exact Or.inl hws
-  · intro h v hv
-    rcases eq_or_ne v w with rfl | hvw
-    · exact orderOf_dvd_iff_pow_eq_one.mp (ho.symm ▸ h.resolve_left (not_not_intro hv))
-    · have hvone := v.integralUnitsReduction_eq_of_unitsProj_eq z 1
-        (by simpa only [Subgroup.coe_one] using hs v hvw (ne_of_mem_of_not_mem hv hS))
-      simp [hvone]
+    rw [Unitary.val_toUnits_apply, UnitaryGroup.coe_scalarHom, GeneralLinearGroup.coe_scalar,
+      Unitary.val_toUnits_apply]
+  rw [h, integralGL_def, GeneralLinearGroup.map_scalar]
 
-end IsDedekindDomain.HeightOneSpectrum
+/-- The scalar matrix of an integral norm-one scalar belongs to the integral subgroup. -/
+@[simp] theorem finiteAdelicUnitaryGroup.integralScalar_mem_integralAdelicUnitaryGroup
+    (z : unitary (integralAdeles (𝓞 E) E)) :
+    integralScalar E ι z ∈ integralAdelicUnitaryGroup E ι :=
+  (integralAdelicUnitaryGroupEquiv E ι
+    (unitarySubgroupUnitsEquiv.symm (UnitaryGroup.scalarHom ι _ z))).property
+
+/-- An integral norm-one scalar commutes with every finite adelic unitary matrix. -/
+theorem finiteAdelicUnitaryGroup.commute_integralScalar
+    (z : unitary (integralAdeles (𝓞 E) E)) (g : finiteAdelicUnitaryGroup E ι) :
+    Commute (integralScalar E ι z) g := by
+  rw [commute_iff_eq]
+  apply Subtype.ext
+  simp only [Subgroup.coe_mul, coe_integralScalar]
+  exact GeneralLinearGroup.scalar_commute _ _
+
+end TauCeti

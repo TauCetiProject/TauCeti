@@ -57,6 +57,8 @@ permutation matrix.
   elementary.
 * `TauCeti.StableGeneralLinearGroup.ofEquiv_eq_mul_mul_inv`: two enumerations of the indices of a
   matrix give images in `GL_∞(A)` conjugate by the image of a permutation matrix.
+* `TauCeti.StableGeneralLinearGroup.of_permutationGL_mul_of_diagGL_mul_inv`: conjugating a
+  stabilized diagonal matrix by a stabilized permutation matrix permutes its diagonal entries.
 * `TauCeti.AlgebraicK1.mk_reindexGL`: relabelling the indices does not change the class in `K₁`.
 * `TauCeti.AlgebraicK1.mk_blockSumGL`: `[g ⊞ h] = [g] [h]` in `K₁(A)`.
 
@@ -279,6 +281,16 @@ theorem ofEquiv_eq_mul_mul_inv {k : ℕ} (e e' : ι ≃ Fin k) (u : GL ι A) :
   congr 1
   ext : 1
   simp [Function.comp_def]
+
+variable {R : Type*} [Ring R]
+
+/-- Conjugating the class in `GL_∞(R)` of the diagonal matrix `diagGL s` by the class of the
+permutation matrix of `σ` gives the class of the diagonal matrix with entry `s (σ⁻¹ i)` at `i`. -/
+theorem of_permutationGL_mul_of_diagGL_mul_inv {n : ℕ} (σ : Equiv.Perm (Fin n))
+    (s : Fin n → Rˣ) :
+    of R n (permutationGL σ) * of R n (diagGL s) * (of R n (permutationGL σ))⁻¹ =
+      of R n (diagGL fun i ↦ s (σ⁻¹ i)) := by
+  rw [← map_inv, ← map_mul, ← map_mul, permutationGL_mul_diagGL_mul_inv]
 
 end StableGeneralLinearGroup
 

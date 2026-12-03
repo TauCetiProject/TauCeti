@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Range
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Basic
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.Norm.LocalNorm
 
 /-!
@@ -19,6 +20,8 @@ of an idele of `L`. It is the principal case of the placewise criterion
 global norms with principal ideles that are idele norms, it turns the Hasse norm principle into a
 statement about norm equations in the completions. The easy half of that principle holds for
 every extension: a global norm is a norm everywhere (`isLocalNormEverywhere_normUnits`).
+At a single finite place `v`, `isFiniteLocalNorm_of_finiteAdeleNorm_apply_eq` extracts the local
+norm condition from the `v`-component of `finiteAdeleNorm`.
 
 ## References
 
@@ -52,5 +55,29 @@ theorem isLocalNormEverywhere_normUnits (y : Lˣ) :
     IsLocalNormEverywhere K L (Algebra.normUnits K y) :=
   (unitEmbedding_mem_range_ideleNormMap_iff _).mp
     ⟨IdeleGroup.unitEmbedding (𝓞 L) L y, ideleNormMap_unitEmbedding K L y⟩
+
+open scoped AdicCompletionExtension in
+/-- If the `v`-component of `finiteAdeleNorm K L t` equals the image of `k ∈ Kˣ` in `K_v`,
+then `k` is a local norm at the finite place `v`. -/
+theorem isFiniteLocalNorm_of_finiteAdeleNorm_apply_eq (v : HeightOneSpectrum (𝓞 K))
+    {t : FiniteAdeleRing (𝓞 L) L} {k : Kˣ}
+    (hk : finiteAdeleNorm K L t v = algebraMap K (v.adicCompletion K) k) :
+    IsFiniteLocalNorm K L v k := by
+  have : Fintype {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal} := Fintype.ofFinite _
+  rw [finiteAdeleNorm_apply, finprod_eq_prod_of_fintype] at hk
+  have htw (w : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal}) : t w.val ≠ 0 := by
+    have : w.val.asIdeal.LiesOver v.asIdeal := w.property
+    intro h0
+    have hne : algebraMap K (v.adicCompletion K) k ≠ 0 :=
+      map_ne_zero_of_mem_nonZeroDivisors _ (algebraMap K (v.adicCompletion K)).injective
+        (mem_nonZeroDivisors_of_ne_zero k.ne_zero)
+    rw [← hk] at hne
+    exact hne (Finset.prod_eq_zero (Finset.mem_univ w) (by rw [h0, Algebra.norm_zero]))
+  rw [isFiniteLocalNorm_iff]
+  refine ⟨fun w ↦ Units.mk0 (t w.val) (htw w), ?_⟩
+  apply Units.ext
+  rw [← Units.coeHom_apply, map_finprod _ (Set.toFinite _), finprod_eq_prod_of_fintype]
+  simpa only [Units.coeHom_apply, Algebra.coe_normUnits, Units.val_mk0, Units.coe_map,
+    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using hk
 
 end TauCeti.GlobalNumberFields

@@ -40,7 +40,8 @@ without measure theory. It gives the triangle inequality for gauges defined as `
 such as the Hilbert–Schmidt energy of an operator. Hölder's inequality holds for such sums in the
 same way, extending `ENNReal.inner_le_Lp_mul_Lq` and `NNReal.inner_le_Lp_mul_Lq_tsum`. The `ℓᵖ`
 norm of such a family is antitone in the exponent, which gives the inclusions between Schatten
-classes of operators. A double sum of `a j * b k` over the band `|j - k| < L` is bounded by
+classes of operators; over a finite set the comparison reverses at the cost of a power of the
+number of terms. A double sum of `a j * b k` over the band `|j - k| < L` is bounded by
 `2 L` times the `ℓ²` norms of `a` and `b`, the form of Cauchy–Schwarz used to pair almost
 orthogonal Littlewood–Paley blocks.
 
@@ -78,6 +79,9 @@ inequality of arithmetic and geometric means.
   by positive scalars, with the strict form.
 * `Real.sqrt_sum_sq_add_sum_sq_le_sum_sqrt`: the triangle inequality in the plane for finite
   sums of coordinate pairs.
+* `Real.sqrt_sum_le_sqrt_sum_add_sqrt_sum`: Minkowski's inequality for square roots of finite
+  sums, `√(∑ c i) ≤ √(∑ a i) + √(∑ b i)` when `√(c i) ≤ √(a i) + √(b i)` termwise and `a`, `b`
+  are nonnegative.
 * `Real.le_div_add_rpow_mul_of_le_add_mul_rpow_mul_rpow`: absorption of a power `M^θ`, `θ < 1`,
   in a bound `M ≤ A + B M^θ N^(1 - θ)`.
 * `Real.mul_rpow_mul_rpow_le_half_add`: Young's inequality
@@ -87,6 +91,8 @@ inequality of arithmetic and geometric means.
 * `ENNReal.Lp_add_le_tsum`: Minkowski's inequality for unconditional sums in `ℝ≥0∞`.
 * `ENNReal.inner_le_Lp_mul_Lq_tsum`: Hölder's inequality for unconditional sums in `ℝ≥0∞`.
 * `ENNReal.Lq_le_Lp_tsum`: the `ℓᵖ` norm of an `ℝ≥0∞`-valued family is antitone in `p`.
+* `ENNReal.sum_rpow_le_rpow_card_rpow_mul_sum`: conversely, for `0 < ρ ≤ 1`,
+  `∑ i ∈ s, x i ^ ρ ≤ (#s ^ (1 / ρ - 1) * ∑ i ∈ s, x i) ^ ρ`.
 * `ENNReal.tsum_sum_mul_le_of_card_le`: Cauchy–Schwarz for a banded double sum in `ℝ≥0∞`.
 * `Real.Lq_le_Lp_of_nonneg`: the same for finite sums of nonnegative reals.
 * `Real.Lp_le_mul_Lp_of_nonneg`: termwise domination `0 ≤ f i ≤ c * g i` bounds the finite
@@ -256,6 +262,21 @@ theorem sqrt_sum_sq_add_sum_sq_le_sum_sqrt {ι : Type*} (s : Finset ι) (a b : �
     Complex.ext (by rw [Complex.re_sum]) (by rw [Complex.im_sum])
   simpa only [h, hsum] using norm_sum_le s fun i => (⟨a i, b i⟩ : ℂ)
 
+/-- **Minkowski's inequality for square roots of finite sums.** If `a` and `b` are nonnegative on
+a finite set `s` and `√(c i) ≤ √(a i) + √(b i)` for every `i ∈ s`, then
+`√(∑ i ∈ s, c i) ≤ √(∑ i ∈ s, a i) + √(∑ i ∈ s, b i)`. -/
+theorem sqrt_sum_le_sqrt_sum_add_sqrt_sum {ι : Type*} {s : Finset ι} {a b c : ι → ℝ}
+    (ha : ∀ i ∈ s, 0 ≤ a i) (hb : ∀ i ∈ s, 0 ≤ b i)
+    (h : ∀ i ∈ s, √(c i) ≤ √(a i) + √(b i)) :
+    √(∑ i ∈ s, c i) ≤ √(∑ i ∈ s, a i) + √(∑ i ∈ s, b i) := by
+  have hM := Lp_add_le_of_nonneg (s := s) (f := fun i ↦ √(a i)) (g := fun i ↦ √(b i))
+    one_le_two (fun i _ ↦ sqrt_nonneg _) fun i _ ↦ sqrt_nonneg _
+  simp only [rpow_two] at hM
+  rw [← sqrt_eq_rpow, ← sqrt_eq_rpow, ← sqrt_eq_rpow,
+    Finset.sum_congr rfl fun i hi ↦ sq_sqrt (ha i hi),
+    Finset.sum_congr rfl fun i hi ↦ sq_sqrt (hb i hi)] at hM
+  exact (sqrt_le_sqrt (Finset.sum_le_sum fun i hi ↦ (sqrt_le_iff.1 (h i hi)).2)).trans hM
+
 /-- **Absorption.** If `M ≤ A + B M^θ N^(1 - θ)` with `0 ≤ θ < 1` and `M, B, N ≥ 0`, then
 `M ≤ A / (1 - θ) + B^(1 / (1 - θ)) N`, by Young's inequality
 `M^θ D^(1 - θ) ≤ θ M + (1 - θ) D` for `D = B^(1 / (1 - θ)) N`. -/
@@ -364,6 +385,19 @@ theorem Lq_le_Lp_tsum {ι : Type*} (f : ι → ℝ≥0∞) {p q : ℝ} (hp : 0 <
     _ ≤ ∑' i, f i ^ p * S ^ (q - p) := by gcongr with i; exact hfS i
     _ = S ^ q := by
         rw [ENNReal.tsum_mul_right, ← hSp, ← rpow_add_of_nonneg _ _ hp.le hpq', add_sub_cancel]
+
+/-- The reverse comparison for finite sums costs a power of the number of terms: for
+`0 < ρ ≤ 1`, `∑ i ∈ s, x i ^ ρ ≤ (#s ^ (1 / ρ - 1) * ∑ i ∈ s, x i) ^ ρ`. This is Hölder's
+inequality `ENNReal.rpow_sum_le_const_mul_sum_rpow` for the numbers `x i ^ ρ` and the exponent
+`1 / ρ ≥ 1`, raised to the power `ρ`. -/
+theorem sum_rpow_le_rpow_card_rpow_mul_sum {ι : Type*} (s : Finset ι) (x : ι → ℝ≥0∞) {ρ : ℝ}
+    (hρ : 0 < ρ) (hρ1 : ρ ≤ 1) :
+    ∑ i ∈ s, x i ^ ρ ≤ ((s.card : ℝ≥0∞) ^ (ρ⁻¹ - 1) * ∑ i ∈ s, x i) ^ ρ := by
+  have h := rpow_sum_le_const_mul_sum_rpow s (fun i ↦ x i ^ ρ) ((one_le_inv₀ hρ).2 hρ1)
+  simp only [← rpow_mul, mul_inv_cancel₀ hρ.ne', rpow_one] at h
+  calc _ = ((∑ i ∈ s, x i ^ ρ) ^ ρ⁻¹) ^ ρ := by
+        rw [← rpow_mul, inv_mul_cancel₀ hρ.ne', rpow_one]
+    _ ≤ _ := rpow_le_rpow h hρ.le
 
 
 /-- **Cauchy–Schwarz for a banded double sum.** Let `W i` be finite sets of indices, each with at

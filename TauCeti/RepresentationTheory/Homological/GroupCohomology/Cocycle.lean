@@ -305,6 +305,38 @@ end groupCohomology
 
 namespace TauCeti
 
+/-!
+The following inverse commutation identity is adapted from
+`New.Selmer.inv_sub_one_smul_eq` in `src/New/Congruences/Selmer/Untied.lean` of
+https://github.com/lsernau/grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
+-/
+
+section Commutation
+
+variable {A V : Type*} [Ring A] [AddCommGroup V] [Module A V]
+
+/-- If `c` is a `ρ`-cocycle on a group `G`, `ρ φ⁻¹` commutes with `ρ γ`, and
+`(ρ φ - 1) • c γ = (ρ γ - 1) • c φ`, then `(ρ φ⁻¹ - 1) • c γ = (ρ γ - 1) • c φ⁻¹`. -/
+theorem inv_sub_one_smul_eq_of_commute {G : Type*} [Group G] {ρ : G →* A} {c : G → V}
+    (hc : ∀ g h : G, c (g * h) = c g + ρ g • c h) {φ γ : G} (hcomm : Commute (ρ φ⁻¹) (ρ γ))
+    (hrel : (ρ φ - 1) • c γ = (ρ γ - 1) • c φ) :
+    (ρ φ⁻¹ - 1) • c γ = (ρ γ - 1) • c φ⁻¹ := by
+  have hinv : ρ φ⁻¹ * ρ φ = 1 := by rw [← map_mul, inv_mul_cancel, map_one]
+  have hc1 : c 1 = 0 := by simpa using hc 1 1
+  have hcinv : c φ⁻¹ = -(ρ φ⁻¹ • c φ) := by
+    have h0 : 0 = c φ⁻¹ + ρ φ⁻¹ • c φ := by simpa [hc1] using hc φ⁻¹ φ
+    exact eq_neg_of_add_eq_zero_left h0.symm
+  have hcomm_sub : ρ φ⁻¹ * (ρ γ - 1) = (ρ γ - 1) * ρ φ⁻¹ := by
+    rw [mul_sub, sub_mul, mul_one, one_mul, hcomm.eq]
+  calc (ρ φ⁻¹ - 1) • c γ
+      = -(ρ φ⁻¹ • ((ρ φ - 1) • c γ)) := by simp [sub_smul, smul_sub, ← mul_smul, hinv]
+    _ = -(ρ φ⁻¹ • ((ρ γ - 1) • c φ)) := by rw [hrel]
+    _ = (ρ γ - 1) • c φ⁻¹ := by
+        rw [hcinv, smul_neg, ← mul_smul, hcomm_sub, mul_smul]
+
+end Commutation
+
 section Span
 
 variable {G O M : Type*} [Mul G] [Ring O] [AddCommGroup M] [Module O M]

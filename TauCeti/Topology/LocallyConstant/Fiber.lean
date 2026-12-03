@@ -33,6 +33,10 @@ open, and `IsLocallyConstant.fiberCompactOpens` packages them as pairwise disjoi
 `CompactOpens X`. A compact open set `K ⊆ X × Y` whose slice at `x` is `π (f x)`, with `π b₀ = ⊥`,
 is then the union of the rectangles over these fibers
 (`IsLocallyConstant.mem_iff_exists_fiberCompactOpens`).
+
+Locally constant functions on two spaces whose images cover `X` glue to a locally constant function
+on `X` when each pair of fibers is cut out by a common open set
+(`LocallyConstant.exists_apply_eq_and_apply_eq_of_fibers`).
 -/
 
 public section
@@ -199,5 +203,26 @@ theorem preimage_fiberClopens {Y : Type*} [TopologicalSpace Y] (g : C(Y, X))
     (f : LocallyConstant X α) (a : α) :
     Clopens.comap g (f.fiberClopens a) = (f.comap g).fiberClopens a :=
   Clopens.ext (by ext; simp)
+
+/-- If the images of `f₁ : X₁ → X` and `f₂ : X₂ → X` cover `X`, then locally constant functions
+`x` on `X₁` and `y` on `X₂` glue to a locally constant function on `X` provided every fiber pair
+`(x ⁻¹' {c}, y ⁻¹' {c})` is the preimage of a single open set `W ⊆ X`. -/
+theorem exists_apply_eq_and_apply_eq_of_fibers {X₁ X₂ : Type*}
+    [TopologicalSpace X₁] [TopologicalSpace X₂]
+    {f₁ : X₁ → X} {f₂ : X₂ → X} (hcover : ∀ p : X, p ∈ Set.range f₁ ∨ p ∈ Set.range f₂)
+    (x : LocallyConstant X₁ α) (y : LocallyConstant X₂ α)
+    (hfiber : ∀ c : α, ∃ W : Set X, IsOpen W ∧ x ⁻¹' {c} = f₁ ⁻¹' W ∧ y ⁻¹' {c} = f₂ ⁻¹' W) :
+    ∃ f : LocallyConstant X α, (∀ p : X₁, f (f₁ p) = x p) ∧ ∀ p : X₂, f (f₂ p) = y p := by
+  choose W hW_open hWx hWy using hfiber
+  have hval : ∀ p : X, ∃ c : α, ∀ k : α, c = k ↔ p ∈ W k := fun p ↦ by
+    obtain ⟨p₁, rfl⟩ | ⟨p₂, rfl⟩ := hcover p
+    · exact ⟨x p₁, fun k ↦ Set.ext_iff.mp (hWx k) p₁⟩
+    · exact ⟨y p₂, fun k ↦ Set.ext_iff.mp (hWy k) p₂⟩
+  choose f hf using hval
+  have hfiber_eq : ∀ c : α, f ⁻¹' {c} = W c := fun c ↦ Set.ext fun p ↦ hf p c
+  have hlc : IsLocallyConstant f :=
+    IsLocallyConstant.iff_isOpen_fiber.mpr fun c ↦ by simpa only [hfiber_eq] using hW_open c
+  exact ⟨⟨f, hlc⟩, fun p ↦ (hf (f₁ p) (x p)).mpr ((hWx (x p)).subset rfl),
+    fun p ↦ (hf (f₂ p) (y p)).mpr ((hWy (y p)).subset rfl)⟩
 
 end LocallyConstant

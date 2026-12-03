@@ -51,6 +51,8 @@ estimate absorb the norms of `Du` and `D²u` on its right side, leaving only the
 * `Set.IsLipschitzDomain.exists_holderOnWith_of_norm_fderiv_le`: there is a constant `C`,
   depending only on `Ω` and `α`, such that every map with `‖g‖ ≤ M` and `‖fderiv ℝ g‖ ≤ L` on
   `Ω` is `α`-Hölder on `Ω` with constant `C (L + M)`.
+* `Set.IsLipschitzDomain.exists_holderOnWith_of_holderOnWith_fderiv`: a bounded differentiable map
+  on `Ω` with Hölder derivative is `α`-Hölder on `Ω`.
 * `Set.HasLipschitzGraphBoundary.exists_holderOnWith_and_holderOnWith_fderiv_of_norm_le`: on a
   bounded set `Ω` with Lipschitz graph boundary, bounds `N` on `‖φ‖`, `‖Dφ‖` and `‖D²φ‖` on `Ω`
   make `φ` and `Dφ` `α`-Hölder on `Ω` with constant `C N`.
@@ -117,6 +119,21 @@ theorem exists_holderOnWith_of_norm_fderiv_le {Ω : Set E} (hΩ : Ω.IsLipschitz
   nlinarith [mul_nonneg (mul_nonneg M.coe_nonneg C₀.coe_nonneg)
       (Real.rpow_nonneg δ.coe_nonneg (1 - (α : ℝ))),
     mul_nonneg L.coe_nonneg (Real.rpow_nonneg δ.coe_nonneg (-(α : ℝ)))]
+
+/-- On a bounded Lipschitz domain and for `α ≤ 1`, a map `g` that is differentiable and bounded on
+`Ω`, with `fderiv ℝ g` Hölder on `Ω` for some exponent, is `α`-Hölder on `Ω`: its derivative is
+bounded, being Hölder on a bounded set, so
+`Set.IsLipschitzDomain.exists_holderOnWith_of_norm_fderiv_le` applies. -/
+theorem exists_holderOnWith_of_holderOnWith_fderiv {Ω : Set E} (hΩ : Ω.IsLipschitzDomain E')
+    (hb : Bornology.IsBounded Ω) (hα : α ≤ 1) {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {g : E → G} {M : ℝ} {β K : ℝ≥0} (hd : ∀ x ∈ Ω, DifferentiableAt ℝ g x)
+    (hM : ∀ x ∈ Ω, ‖g x‖ ≤ M) (hg : HolderOnWith K β (fderiv ℝ g) Ω) :
+    ∃ C : ℝ≥0, HolderOnWith C α g Ω := by
+  obtain ⟨C, hC⟩ := hΩ.exists_holderOnWith_of_norm_fderiv_le hb hα
+  obtain ⟨L, hL⟩ := (hg.isBounded_image hb).exists_norm_le
+  exact ⟨_, hC (M := M.toNNReal) (L := L.toNNReal) hd
+    (fun x hx => (hM x hx).trans (Real.le_coe_toNNReal _))
+    fun x hx => (hL _ (Set.mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _)⟩
 
 /-- **Interpolation inequality for the Hessian on a bounded Lipschitz domain.** There is a
 constant `C`, depending only on `Ω`, such that for every `u` of class `C²` on `Ω` with `‖u‖ ≤ M`
@@ -306,6 +323,43 @@ theorem exists_holderOnWith_iteratedFDeriv_of_isLipschitzDomain
   rw [← NNReal.coe_le_coe]
   push_cast
   nlinarith [norm_nonneg f]
+
+/-- On a bounded Lipschitz domain, there is a constant `C`, depending only on `Ω`, such that for
+every `f ∈ C^{k+1,α}(Ω)` and every function `g` agreeing with `f` on `Ω`, `g` is Lipschitz on `Ω`
+with constant `C ‖f‖`. -/
+theorem exists_lipschitzOnWith_of_isLipschitzDomain (hΩ : (Ω : Set E).IsLipschitzDomain E')
+    (hb : Bornology.IsBounded (Ω : Set E)) :
+    ∃ C : ℝ≥0, ∀ {k : ℕ} {F : Type v} [NormedAddCommGroup F] [NormedSpace ℝ F]
+      (f : CkHolderSpaceOn (k + 1) α Ω F) {g : E → F}, (∀ x : Ω, g x = f x) →
+        LipschitzOnWith (C * ‖f‖₊) g Ω := by
+  obtain ⟨C, hC⟩ := hΩ.exists_holderOnWith_of_norm_fderiv_le hb (α := 1) le_rfl
+  refine ⟨2 * C, fun {k F} _ _ f g hg ↦ holderOnWith_one.1 ?_⟩
+  have hcd := f.contDiffOn hg
+  refine (hC (M := ‖f‖₊) (L := ‖f‖₊)
+    (fun x hx ↦ (hcd.differentiableOn (by simp) x hx).differentiableAt (Ω.isOpen.mem_nhds hx))
+    (fun x hx ↦ by simpa using f.norm_iteratedFDeriv_apply_le hg (i := 0) (by simp) ⟨x, hx⟩)
+    (fun x hx ↦ by simpa using f.norm_iteratedFDeriv_apply_le hg (i := 1) (by simp) ⟨x, hx⟩)
+    ).mono_const ?_
+  exact le_of_eq (by ring)
+
+/-- On a bounded Lipschitz domain and for `α ≤ 1`, there is a constant `C`, depending only on `Ω`
+and `α`, such that for every `f ∈ C^{k+1,α}(Ω)` and every function `g` agreeing with `f` on `Ω`,
+the derivative of `g` is `α`-Hölder on `Ω` with constant `C ‖f‖`. This is
+`TauCeti.CkHolderSpaceOn.exists_holderOnWith_iteratedFDeriv_of_isLipschitzDomain` at order one,
+read through `continuousMultilinearCurryFin1`. -/
+theorem exists_holderOnWith_fderiv_of_isLipschitzDomain (hΩ : (Ω : Set E).IsLipschitzDomain E')
+    (hb : Bornology.IsBounded (Ω : Set E)) (hα : α ≤ 1) :
+    ∃ C : ℝ≥0, ∀ {k : ℕ} {F : Type v} [NormedAddCommGroup F] [NormedSpace ℝ F]
+      (f : CkHolderSpaceOn (k + 1) α Ω F) {g : E → F}, (∀ x : Ω, g x = f x) →
+        HolderOnWith (C * ‖f‖₊) α (fderiv ℝ g) Ω := by
+  obtain ⟨C, hC⟩ := exists_holderOnWith_iteratedFDeriv_of_isLipschitzDomain hΩ hb hα
+  refine ⟨C, fun {k F} _ _ f g hg ↦ ?_⟩
+  have h := (continuousMultilinearCurryFin1 ℝ E F).lipschitzWith.comp_holderOnWith
+    (hC f hg (j := 1) (by simp))
+  rw [one_mul] at h
+  convert h using 1
+  ext x v
+  simp
 
 /-- On a bounded Lipschitz domain and for `α ≤ 1`, the inclusion `C^{k+1,α}(Ω) → C^{k,α}(Ω)`, as
 a continuous linear map. Compare `TauCeti.CkHolderSpaceOn.inclusionSuccL`, on a convex open set,

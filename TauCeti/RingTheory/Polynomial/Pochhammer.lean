@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Algebra.Polynomial.Smeval
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Combinatorics.Enumerative.Stirling
+public import TauCeti.Combinatorics.Enumerative.Lah
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Algebra.Group.BackwardDiff
 import Mathlib.Algebra.Polynomial.Roots
@@ -28,6 +29,8 @@ integers.
 
 The monicity result holds over any ring, and the degree results require only a nontrivial ring.
 The summation identity also holds over arbitrary rings; no division by `m + 1` is needed.
+The Lah numbers `Nat.lah` express the ascending Pochhammer polynomials in the descending ones
+and, with alternating signs, the descending ones in the ascending ones, over every ring.
 
 ## Main declarations
 
@@ -73,8 +76,14 @@ The summation identity also holds over arbitrary rings; no division by `m + 1` i
 * `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`.
 * `TauCeti.ascPochhammer_eval_eq_prod_range`: `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` as a product over
   `Finset.range n`.
-* `TauCeti.ascPochhammer_eval_neg_natCast`: `(−n)ₖ = (−1)ᵏ k! C(n, k)`.
+* `TauCeti.ascPochhammer_eval_neg_natCast`: `(−n)ₖ = (−1)ᵏ k! C(n, k)`, and
+  `TauCeti.ascPochhammer_eval_neg_natCast_ne_zero`: in characteristic zero, it does not vanish
+  for `k ≤ n`.
 * `TauCeti.ascPochhammer_eval_neg_sub_add_one`: `(−b − k + 1)ₖ = (−1)ᵏ (b)ₖ`.
+* `TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub`: the reflection
+  `(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ` for `j ≤ m`.
+* `List.prod_map_ascPochhammer_eval_mul_prod_map_ascPochhammer_eval_one_sub_sub`: the same
+  reflection multiplied over a list of parameters in a commutative ring.
 * `TauCeti.sum_range_succ_ascPochhammer_mul_pow`: the sums
   `Sₙ = ∑_{k<n} (a + k + 1)_{n−k−1} zᵏ` satisfy `S_{n+1} = (a + n) Sₙ + zⁿ`.
 * `TauCeti.ascPochhammer_eval_sub_natCast_add_add_one`: the reindexing
@@ -93,6 +102,14 @@ The summation identity also holds over arbitrary rings; no division by `m + 1` i
   `(−a)ₖ (a)ₖ = (−1)ᵏ ∏_{l<k} (a² − l²)` and `(−a)ₖ (a + 2)ₖ = (−1)ᵏ ∏_{l<k} ((a + 1)² − (l + 1)²)`.
 * `TauCeti.two_pow_mul_ascPochhammer_eval_div_two`: `2ᵏ (b/2)ₖ = ∏_{l<k} (2l + b)`.
 * `TauCeti.prod_range_sub_two_mul`: `∏_{r<k} (x − 2r) = (−2)ᵏ (−x/2)ₖ`.
+* `TauCeti.ascPochhammer_eq_sum_lah`, `TauCeti.ascPochhammer_eval_eq_sum_lah`:
+  `(x)ₙ = ∑_{k ≤ n} L(n, k) [x]ₖ` in `R[X]` and in `R`, for every ring `R`.
+* `TauCeti.descPochhammer_eq_sum_lah`, `TauCeti.descPochhammer_eval_eq_sum_lah`:
+  `[x]ₙ = ∑_{k ≤ n} (-1)^(n - k) L(n, k) (x)ₖ` in `R[X]` and in `R`, for every ring `R`.
+
+## References
+
+* [NIST Digital Library of Mathematical Functions, 5.2.9](https://dlmf.nist.gov/5.2.E9)
 -/
 
 public section
@@ -461,6 +478,15 @@ theorem ascPochhammer_eval_neg_natCast [Ring R] (n k : ℕ) :
   rw [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial,
     Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_assoc]
 
+/-- `(−n)ₖ = (−1)ᵏ k! C(n, k)` does not vanish for `k ≤ n` in a ring of characteristic zero:
+the terminating Pochhammer factors of a hypergeometric sum in the parameter `−n` can be
+cancelled up to degree `n`. -/
+theorem ascPochhammer_eval_neg_natCast_ne_zero [Ring R] [CharZero R] {n k : ℕ} (hk : k ≤ n) :
+    (ascPochhammer R k).eval (-(n : R)) ≠ 0 := by
+  rw [ascPochhammer_eval_neg_natCast, mul_assoc, ← Nat.cast_mul, Ne,
+    (isUnit_neg_one.pow k).mul_right_eq_zero, Nat.cast_eq_zero]
+  exact mul_ne_zero k.factorial_ne_zero (Nat.choose_pos hk).ne'
+
 /-- `(−b − k + 1)ₖ = (−1)ᵏ (b)ₖ`. -/
 theorem ascPochhammer_eval_neg_sub_add_one [Ring R] (b : R) (k : ℕ) :
     (ascPochhammer R k).eval (-b - k + 1) = (-1) ^ k * (ascPochhammer R k).eval b := by
@@ -470,6 +496,21 @@ theorem ascPochhammer_eval_neg_sub_add_one [Ring R] (b : R) (k : ℕ) :
   have hshift : b + k - 1 - k + 1 = b := by abel
   rw [hneg, ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_ascPochhammer,
     hshift]
+
+/-- The reflection of a rising factorial: `(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ` for `j ≤ m`. Its
+second factor is `(x + j)ₘ₋ⱼ = (x + j) ⋯ (x + m − 1)` read backwards with the signs changed.
+Adapted from `pochhammerProduct_reflect_mul` in
+`DLMF/GeneralizedHypergeometric/Basic/SeriesProperties.lean` of B. Braams' lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>, Apache-2.0). -/
+theorem ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub [Ring R] (x : R) {m j : ℕ}
+    (hj : j ≤ m) :
+    (ascPochhammer R j).eval x * (ascPochhammer R (m - j)).eval (1 - m - x) =
+      (-1) ^ (m - j) * (ascPochhammer R m).eval x := by
+  have h := ascPochhammer_eval_neg_sub_add_one (x + j) (m - j)
+  have harg : -(x + j) - ((m - j : ℕ) : R) + 1 = 1 - m - x := by rw [Nat.cast_sub hj]; abel
+  rw [harg] at h
+  rw [h, ← mul_assoc, ← ((Commute.neg_one_left ((ascPochhammer R j).eval x)).pow_left _).eq,
+    mul_assoc, ← ascPochhammer_add_eval, Nat.add_sub_cancel' hj]
 
 /-- **The Chu–Vandermonde identity** in Pochhammer form:
 `∑ₖ (−1)ᵏ C(n, k) (b)ₖ (c + k)ₙ₋ₖ = (c − b)ₙ`. It is Mathlib's `Ring.descPochhammer_smeval_add`
@@ -573,4 +614,112 @@ theorem prod_range_sub_two_mul {K : Type*} [Field K] [NeZero (2 : K)] (x : K) (k
 
 end Ascending
 
+section Lah
+
+open Finset
+
+variable {R : Type*} [Ring R]
+
+/-- **The Lah expansion** of the rising factorial in the falling factorials, as polynomials:
+`(X)ₙ = ∑_{k ≤ n} L(n, k) [X]ₖ`, where `(X)ₙ = X (X + 1) ⋯ (X + n - 1)` and
+`[X]ₖ = X (X - 1) ⋯ (X - k + 1)` (DLMF 5.2.9). -/
+theorem ascPochhammer_eq_sum_lah (n : ℕ) :
+    ascPochhammer R n = ∑ k ∈ range (n + 1), (n.lah k : R[X]) * descPochhammer R k := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- `[X]ₖ (X + n) = [X]ₖ₊₁ + (n + k) [X]ₖ`.
+    have hstep (k : ℕ) : descPochhammer R k * (X + (n : R[X])) =
+        descPochhammer R (k + 1) + ((n + k : ℕ) : R[X]) * descPochhammer R k := by
+      rw [descPochhammer_succ_right, Nat.cast_comm, ← mul_add]
+      congr 1
+      push_cast
+      abel
+    -- The boundary terms: `L(n, 0) n = 0` and `L(n, n + 1) = 0`.
+    have h0 : n.lah 0 * n = 0 := by cases n <;> simp
+    have hshift : ∑ k ∈ range (n + 1), ((n.lah k * (n + k) : ℕ) : R[X]) * descPochhammer R k =
+        ∑ k ∈ range (n + 1), (((n + k + 1) * n.lah (k + 1) : ℕ) : R[X]) *
+          descPochhammer R (k + 1) := by
+      rw [sum_range_succ', sum_range_succ]
+      simp only [add_zero, h0, Nat.lah_eq_zero_of_lt n.lt_succ_self, mul_zero, Nat.cast_zero,
+        zero_mul]
+      refine sum_congr rfl fun k _ => ?_
+      rw [mul_comm (n.lah (k + 1)), add_assoc]
+    calc ascPochhammer R (n + 1)
+        = ∑ k ∈ range (n + 1), (n.lah k : R[X]) * (descPochhammer R k * (X + (n : R[X]))) := by
+          rw [ascPochhammer_succ_right, ih, sum_mul]
+          simp_rw [mul_assoc]
+      _ = ∑ k ∈ range (n + 1), (n.lah k : R[X]) * descPochhammer R (k + 1) +
+          ∑ k ∈ range (n + 1), ((n.lah k * (n + k) : ℕ) : R[X]) * descPochhammer R k := by
+          rw [← sum_add_distrib]
+          refine sum_congr rfl fun k _ => ?_
+          rw [hstep, mul_add, Nat.cast_mul, mul_assoc]
+      _ = ∑ k ∈ range (n + 1 + 1), ((n + 1).lah k : R[X]) * descPochhammer R k := by
+          rw [hshift, ← sum_add_distrib, sum_range_succ' _ (n + 1)]
+          simp only [Nat.lah_succ_zero, Nat.cast_zero, zero_mul, add_zero]
+          refine sum_congr rfl fun k _ => ?_
+          rw [Nat.lah_succ_succ, Nat.cast_add, add_mul (R := R[X])]
+          exact add_comm _ _
+
+/-- **The Lah expansion** of the rising factorial in the falling factorials:
+`(x)ₙ = ∑_{k ≤ n} L(n, k) [x]ₖ`, where `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` and
+`[x]ₖ = x (x - 1) ⋯ (x - k + 1)` (DLMF 5.2.9). It is `TauCeti.ascPochhammer_eq_sum_lah`
+evaluated at `x`. -/
+theorem ascPochhammer_eval_eq_sum_lah (x : R) (n : ℕ) :
+    (ascPochhammer R n).eval x =
+      ∑ k ∈ range (n + 1), (n.lah k : R) * (descPochhammer R k).eval x := by
+  simp only [ascPochhammer_eq_sum_lah, eval_finsetSum, eval_natCast_mul]
+
+/-- **The Lah expansion** of the falling factorial in the rising factorials:
+`[x]ₙ = ∑_{k ≤ n} (-1)^(n - k) L(n, k) (x)ₖ`, where `[x]ₙ = x (x - 1) ⋯ (x - n + 1)` and
+`(x)ₖ = x (x + 1) ⋯ (x + k - 1)` (DLMF 5.2.9). -/
+theorem descPochhammer_eval_eq_sum_lah (x : R) (n : ℕ) :
+    (descPochhammer R n).eval x =
+      ∑ k ∈ range (n + 1), (-1) ^ (n - k) * (n.lah k : R) * (ascPochhammer R k).eval x := by
+  -- Two signs `(-1)ᵏ` cancel, since `(-1)ᵏ (-1)ᵏ = (-1)²ᵏ = 1`.
+  have hsign (k : ℕ) (z : R) : (-1) ^ k * ((-1) ^ k * z) = z := by
+    rw [← mul_assoc, ← pow_add, Even.neg_one_pow ⟨k, rfl⟩, one_mul]
+  -- `[y]ₖ = (-1)ᵏ (-y)ₖ`, from `(-y)ₖ = (-1)ᵏ [y]ₖ`.
+  have hdesc (k : ℕ) (y : R) :
+      (descPochhammer R k).eval y = (-1) ^ k * (ascPochhammer R k).eval (-y) := by
+    rw [ascPochhammer_eval_neg_eq_descPochhammer, hsign]
+  rw [hdesc, ascPochhammer_eval_eq_sum_lah, mul_sum]
+  refine sum_congr rfl fun k hk => ?_
+  have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hkn
+  rw [hdesc, neg_neg, Nat.add_sub_cancel, pow_add]
+  simp only [mul_assoc, (Nat.cast_commute ((m + k).lah k) ((-1 : R) ^ k)).left_comm, hsign]
+
+/-- **The Lah expansion** of the falling factorial in the rising factorials, as polynomials:
+`[X]ₙ = ∑_{k ≤ n} (-1)^(n - k) L(n, k) (X)ₖ` (DLMF 5.2.9). It is
+`TauCeti.descPochhammer_eval_eq_sum_lah` over the ring `R[X]`, evaluated at `X`. -/
+theorem descPochhammer_eq_sum_lah (n : ℕ) :
+    descPochhammer R n =
+      ∑ k ∈ range (n + 1), (-1) ^ (n - k) * (n.lah k : R[X]) * ascPochhammer R k := by
+  have h := descPochhammer_eval_eq_sum_lah (R := R[X]) X n
+  simp_rw [← descPochhammer_map C, ← ascPochhammer_map C, eval_map, eval₂_C_X] at h
+  exact h
+
+end Lah
+
 end TauCeti
+
+namespace List
+
+open Polynomial
+
+/-- The reflection `(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ` for `j ≤ m`, multiplied over a list
+`l` of parameters in a commutative ring. Adapted from `pochhammerProduct_reflect_mul` in
+`DLMF/GeneralizedHypergeometric/Basic/SeriesProperties.lean` of B. Braams' lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>, Apache-2.0). -/
+theorem prod_map_ascPochhammer_eval_mul_prod_map_ascPochhammer_eval_one_sub_sub {R : Type*}
+    [CommRing R] (l : List R) {m j : ℕ} (hj : j ≤ m) :
+    (l.map fun x => (ascPochhammer R j).eval x).prod *
+        (l.map fun x => (ascPochhammer R (m - j)).eval (1 - (m : R) - x)).prod =
+      (-1) ^ ((m - j) * l.length) * (l.map fun x => (ascPochhammer R m).eval x).prod := by
+  -- Apply the scalar reflection to each factor, then split off the constant sign.
+  rw [← List.prod_map_mul]
+  simp only [TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub _ hj]
+  rw [List.prod_map_mul, List.map_const', List.prod_replicate, ← pow_mul]
+
+end List

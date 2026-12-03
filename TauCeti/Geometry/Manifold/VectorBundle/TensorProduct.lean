@@ -15,8 +15,9 @@ public import TauCeti.Topology.VectorBundle.TensorProduct.Operations
 For `C^n` vector bundles `E₁` and `E₂` over a manifold `B` with finite-dimensional model fibres
 `F₁` and `F₂` over a complete nontrivially normed field `𝕜`, the topological tensor-product vector
 bundle `fun x ↦ E₁ x ⊗[𝕜] E₂ x` is a `C^n` vector bundle (`ContMDiffVectorBundle.tensorProduct`).
-This file also establishes chart and coordinate smoothness criteria, `C^n` regularity of pure
-tensors (`ContMDiffWithinAt.tmul_section`, `ContMDiffSection.tmul`), the `C^n` universal property
+This file also establishes chart and coordinate smoothness criteria, `C^n` regularity and
+differentiability of pure tensors (`ContMDiffWithinAt.tmul_section`,
+`MDifferentiableWithinAt.tmul_section`, `ContMDiffSection.tmul`), the `C^n` universal property
 (`TauCeti.contMDiff_bundleTensorLift_iff`), functoriality, symmetry, and associativity
 diffeomorphisms (`TauCeti.bundleTensorCongrDiffeomorph`, `TauCeti.bundleTensorCommDiffeomorph`,
 `TauCeti.bundleTensorAssocDiffeomorph`), and the dual-tensor-Hom diffeomorphism
@@ -231,6 +232,48 @@ theorem ContMDiff.tmul_section
     (hv : ContMDiff IM (IB.prod 𝓘(𝕜, F₁)) n (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)))
     (hw : ContMDiff IM (IB.prod 𝓘(𝕜, F₂)) n (fun m ↦ TotalSpace.mk' F₂ (b m) (w m))) :
     ContMDiff IM (IB.prod 𝓘(𝕜, PF₁F₂)) n
+      (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) :=
+  fun m ↦ (hv m).tmul_section (hw m)
+
+/-- The pointwise pure tensor of two sections along `b` that are differentiable within `s` at `x`
+is differentiable within `s` at `x`. -/
+theorem MDifferentiableWithinAt.tmul_section
+    (hv : MDifferentiableWithinAt IM (IB.prod 𝓘(𝕜, F₁))
+      (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)) s x)
+    (hw : MDifferentiableWithinAt IM (IB.prod 𝓘(𝕜, F₂))
+      (fun m ↦ TotalSpace.mk' F₂ (b m) (w m)) s x) :
+    MDifferentiableWithinAt IM (IB.prod 𝓘(𝕜, PF₁F₂))
+      (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) s x := by
+  have hb := ((contMDiffAt_proj E₁ (n := 1)).mdifferentiableAt one_ne_zero)
+    |>.comp_mdifferentiableWithinAt x hv
+  have htmul := ((TauCeti.contMDiff_bundleTmul (IB := IB) (n := 1) (F₁ := F₁) (F₂ := F₂)
+    (E₁ := E₁) (E₂ := E₂) (b x)).mdifferentiableAt one_ne_zero).comp_mdifferentiableWithinAt x hb
+  simpa only [TauCeti.bundleTmul_apply] using htmul.clm_bundle_apply₂ (F₁ := F₁) (F₂ := F₂)
+    (F₃ := PF₁F₂) (E₁ := E₁) (E₂ := E₂) (E₃ := TE₁E₂) hv hw
+
+/-- The pointwise pure tensor of two sections along `b` that are differentiable at `x` is
+differentiable at `x`. -/
+theorem MDifferentiableAt.tmul_section
+    (hv : MDifferentiableAt IM (IB.prod 𝓘(𝕜, F₁)) (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)) x)
+    (hw : MDifferentiableAt IM (IB.prod 𝓘(𝕜, F₂)) (fun m ↦ TotalSpace.mk' F₂ (b m) (w m)) x) :
+    MDifferentiableAt IM (IB.prod 𝓘(𝕜, PF₁F₂))
+      (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) x := by
+  rw [← mdifferentiableWithinAt_univ] at hv hw ⊢; exact hv.tmul_section hw
+
+/-- The pointwise pure tensor of two sections along `b` that are differentiable on `s` is
+differentiable on `s`. -/
+theorem MDifferentiableOn.tmul_section
+    (hv : MDifferentiableOn IM (IB.prod 𝓘(𝕜, F₁)) (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)) s)
+    (hw : MDifferentiableOn IM (IB.prod 𝓘(𝕜, F₂)) (fun m ↦ TotalSpace.mk' F₂ (b m) (w m)) s) :
+    MDifferentiableOn IM (IB.prod 𝓘(𝕜, PF₁F₂))
+      (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) s :=
+  fun m hm ↦ (hv m hm).tmul_section (hw m hm)
+
+/-- The pointwise pure tensor of two differentiable sections along `b` is differentiable. -/
+theorem MDifferentiable.tmul_section
+    (hv : MDifferentiable IM (IB.prod 𝓘(𝕜, F₁)) (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)))
+    (hw : MDifferentiable IM (IB.prod 𝓘(𝕜, F₂)) (fun m ↦ TotalSpace.mk' F₂ (b m) (w m))) :
+    MDifferentiable IM (IB.prod 𝓘(𝕜, PF₁F₂))
       (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) :=
   fun m ↦ (hv m).tmul_section (hw m)
 end PureTensorSmooth

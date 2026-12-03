@@ -633,7 +633,7 @@ theorem barDifferential_tmul_one (MM : AInfinityRightModule AA M) (x : M) :
       MM.taylor (x ⊗ₜ[R] (1 : TensorWords R A)) ⊗ₜ[R] (1 : TensorWords R A) := by
   rw [barDifferential_eq, gradedCoderiv_def]
   simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.lTensor_tmul,
-    TensorWords.deconcatenation_one, LinearEquiv.coe_coe, TensorProduct.assoc_symm_tmul,
+    TensorWords.deconcatenation_one, LinearEquiv.coe_toLinearMap, TensorProduct.assoc_symm_tmul,
     LinearMap.rTensor_tmul, AA.coaugmentedBarDifferential_one, TensorProduct.tmul_zero, add_zero]
 
 end ComponentEquations

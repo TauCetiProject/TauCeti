@@ -83,6 +83,8 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 
 ## Main results
 
+* `TauCeti.IsSectionProperlySupported.exists_isCompact_forall_eqOn`: near a compact set, a properly
+  supported operator only sees its input on a compact set.
 * `TauCeti.cutoffFrameCoeff_map_smul_eq_sum_sectionEntry`: a cut-off frame coefficient of
   `P (Ψ u)` is a sum of matrix entries of `P` applied to cut-off frame coefficients of `u`.
 * `TauCeti.sectionClassicalPseudodifferentialOperators_le`: an operator of order `m - k`, `k ∈ ℕ`,
@@ -106,6 +108,10 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 * `TauCeti.exists_quantizeSchwartzValue_eq_apply_chartCutoffSection`: in a chart over which both
   bundles are trivial, the compression of an operator of order `m` is the quantization of a
   classical symbol of order `m` with values in `V →L[ℂ] W`.
+* `TauCeti.exists_hasNearDiagonalKernel_of_quantizeSchwartzValue_eq_apply_chartCutoffSection`,
+  `TauCeti.hasCompactSpatialSupport_of_quantizeSchwartzValue_eq_apply_chartCutoffSection`: the
+  symbol of such a chart compression has kernel supported near the diagonal and compact spatial
+  support.
 * `TauCeti.comp_mem_sectionClassicalPseudodifferentialOperators`: the composition of operators of
   orders `m'` and `m` between bundles, through a middle bundle with finite-dimensional fibre, has
   order `m' + m`.
@@ -206,6 +212,23 @@ theorem IsSectionProperlySupported.smul (hP : IsSectionProperlySupported P) (c :
     LinearMap.ext fun s ↦ (ContMDiffSection.const_smul_of_normedAlgebra c (P s)).symm
   rw [hc]
   exact hP.smul_left _
+
+/-- **A properly supported operator between bundles only sees its input on a compact set.** For a
+properly supported operator `P` and a compact set `K`, there is a compact set `K'` such that `P u`
+and `P v` agree on `K` whenever the sections `u` and `v` agree on `K'`. This is
+`TauCeti.IsProperlySupported.exists_isCompact_forall_eqOn` for operators between bundles. -/
+theorem IsSectionProperlySupported.exists_isCompact_forall_eqOn
+    (hP : IsSectionProperlySupported P) {K : Set M} (hK : IsCompact K) :
+    ∃ K' : Set M, IsCompact K' ∧ ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      (∀ x ∈ K', u x = v x) → ∀ x ∈ K, P u x = P v x := by
+  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
+  obtain ⟨K₁, hK₁, -, hP₂⟩ := hP K hK
+  -- `u - v` vanishes on the interior of `K'`, a neighbourhood of `K₁`.
+  obtain ⟨K', hK', hK₁K'⟩ := exists_compact_superset hK₁
+  refine ⟨K', hK', fun u v huv x hx ↦ ?_⟩
+  have h := hP₂ (u - v) (Filter.mem_of_superset (isOpen_interior.mem_nhdsSet.2 hK₁K')
+    fun y hy ↦ by simp [huv y (interior_subset hy)]) x hx
+  simpa [sub_eq_zero] using h
 
 /-- **Composition.** The composition of two properly supported operators between bundles is
 properly supported. -/
@@ -634,6 +657,59 @@ theorem exists_quantizeSchwartzValue_eq_apply_chartCutoffSection [FiniteDimensio
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp [hρy, ← smul_assoc, Complex.real_smul]
 
+omit [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- **The symbol of a chart compression between bundles has kernel near the diagonal.** The chart
+compression `u ↦ φ · t' (P (t⁻¹ ((ψ u) ∘ e))) ∘ e⁻¹` of an operator `P : Γ(E) → Γ(F)` only sees
+its input on the compact support of `ψ` and is supported in the compact support of `φ`, so the
+kernel of its symbol is supported within a bounded distance of the diagonal. -/
+theorem exists_hasNearDiagonalKernel_of_quantizeSchwartzValue_eq_apply_chartCutoffSection
+    {m : ℝ} {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {a : ClassicalSymbol n V W m}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
+      quantizeSchwartzValue a.toSymbol.coefficient u y =
+        φ y • t'.continuousLinearMapAt ℂ (e.symm y)
+          (P (t.chartCutoffSection he hE ψ u) (e.symm y))) :
+    ∃ R, a.toSymbol.HasNearDiagonalKernel R := by
+  obtain ⟨C, hC⟩ := Metric.isBounded_iff.1
+    (φ.hasCompactSupport.isCompact.union ψ.hasCompactSupport.isCompact).isBounded
+  refine ⟨C + 1, Symbol.hasNearDiagonalKernel_iff.2 fun u y hu ↦ ?_⟩
+  rw [ha]
+  by_cases hy : y ∈ tsupport φ
+  · -- The input `u` vanishes on the support of `ψ`, which lies within distance `C` of `y`.
+    have h0 : t.chartCutoffSection he hE ψ u = 0 := by
+      ext p
+      by_cases hp : p ∈ e.source
+      · rw [t.chartCutoffSection_apply_of_mem he hE _ _ hp]
+        by_cases hψ : e p ∈ tsupport ψ
+        · simp [hu _ (Metric.mem_ball.2 ((dist_comm _ _).trans_le (hC (Or.inl hy) (Or.inr hψ))
+            |>.trans_lt (lt_add_one C))), ← t.symmL_apply (R := ℂ) (hE hp)]
+        · simp [image_eq_zero_of_notMem_tsupport hψ, ← t.symmL_apply (R := ℂ) (hE hp)]
+      · exact t.chartCutoffSection_apply_of_notMem he hE _ _ hp
+    rw [h0, map_zero]
+    simp
+  · rw [image_eq_zero_of_notMem_tsupport hy, zero_smul]
+
+omit [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- **The symbol of a chart compression between bundles has compact spatial support.** The chart
+compression `u ↦ φ · t' (P (t⁻¹ ((ψ u) ∘ e))) ∘ e⁻¹` of an operator `P : Γ(E) → Γ(F)` is supported
+in the compact support of `φ`, so its symbol vanishes at the positions outside it. -/
+theorem hasCompactSpatialSupport_of_quantizeSchwartzValue_eq_apply_chartCutoffSection
+    [CompleteSpace V] [CompleteSpace W] {m : ℝ}
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {a : ClassicalSymbol n V W m}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
+      quantizeSchwartzValue a.toSymbol.coefficient u y =
+        φ y • t'.continuousLinearMapAt ℂ (e.symm y)
+          (P (t.chartCutoffSection he hE ψ u) (e.symm y))) :
+    a.toSymbol.HasCompactSpatialSupport := by
+  refine Symbol.hasCompactSpatialSupport_iff_exists_tsupport_quantizeSchwartzValue_subset.2
+    ⟨tsupport φ, φ.hasCompactSupport.isCompact, fun u _ ↦ ?_⟩
+  rw [funext (ha u)]
+  exact tsupport_smul_subset_left _ _
+
 end Chart
 
 /-! ### Composition -/
@@ -719,6 +795,24 @@ theorem pow_mem_sectionClassicalPseudodifferentialOperators [FiniteDimensional �
   | succ k ih =>
     rw [pow_succ', Module.End.mul_eq_comp, Nat.cast_succ, add_one_mul, add_comm]
     exact comp_mem_sectionClassicalPseudodifferentialOperators hP ih
+
+/-- **The Laplacian has order `2m`.** If `P : Γ(E) → Γ(F)`, `P' : Γ(F) → Γ(E)`,
+`Q : Γ(F) → Γ(G)` and `Q' : Γ(G) → Γ(F)` are classical pseudodifferential operators of order `m`,
+then so is `P P' + Q' Q : Γ(F) → Γ(F)`, of order `2m`. -/
+theorem comp_add_comp_mem_sectionClassicalPseudodifferentialOperators [FiniteDimensional ℂ V]
+    [FiniteDimensional ℂ U] {m : ℝ}
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯}
+    {Q' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m) :
+    P ∘ₗ P' + Q' ∘ₗ Q ∈ sectionClassicalPseudodifferentialOperators (2 * m) := by
+  rw [two_mul]
+  exact add_mem (comp_mem_sectionClassicalPseudodifferentialOperators hP hP')
+    (comp_mem_sectionClassicalPseudodifferentialOperators hQ' hQ)
 
 end Composition
 

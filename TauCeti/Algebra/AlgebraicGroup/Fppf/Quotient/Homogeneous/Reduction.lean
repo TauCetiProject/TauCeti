@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme
+public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Basic
 public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
 import Mathlib.CategoryTheory.Sites.RegularEpi
 
@@ -180,7 +180,6 @@ theorem projection_eq_fppfHomogeneousQuotientReductionEquiv_symm_app_iff
         ((fppfHomogeneousQuotientReductionEquiv H I).symm P).hom.app A s ↔
       (s, ULift.up g) ∈ P.carrier.obj A := by
   rw [← mem_fppfHomogeneousQuotientReductionEquiv_iff, Equiv.apply_symm_apply]
-  exact Iff.rfl
 
 open AlgebraicGeometry
 
