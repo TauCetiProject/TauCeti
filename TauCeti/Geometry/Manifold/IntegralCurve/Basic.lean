@@ -29,6 +29,9 @@ the field.
 * `IsMIntegralCurveOn.map_of_mfderiv_eq`: a map differentiable along an integral curve whose
   derivative intertwines the vector fields there sends it to an integral curve of the second field.
 * `IsMIntegralCurveAt.map_of_mfderiv_eq`: the corresponding result for local integral curves.
+* `IsMIntegralCurveAt.of_comp_of_injective_mfderiv`: a differentiable curve whose image under a
+  map with injective differential is a local integral curve of a related field is itself a local
+  integral curve; `IsMIntegralCurve.of_comp_of_injective_mfderiv` is its global form.
 * `IsMIntegralCurveOn.congr`: being an integral curve on a set only depends on the values of the
   curve on that set, and `IsMIntegralCurveOn.of_forall_mem_nhdsWithin`: it is a local property of
   the set.
@@ -193,7 +196,48 @@ theorem map_of_mfderiv_eq {f : M → M'} {V : (x : M) → TangentSpace I x}
   exact (hγs.mono (Set.inter_subset_left.trans Set.inter_subset_left)).map_of_mfderiv_eq
     (fun t ht ↦ hf t ht.1.2) (fun t ht ↦ hVW t ht.2)
 
+/-- **Local integral curves lift through maps with injective differential.** Let `γ` be
+differentiable near `t₀`, and let `f` have injective differential at the points of `γ` near `t₀`
+and carry the vector field `V` to `W` there. If `f ∘ γ` is a local integral curve of `W` at `t₀`,
+then `γ` is a local integral curve of `V` at `t₀`. This is the converse of `map_of_mfderiv_eq`, for
+instance for the inclusion of an immersed submanifold to which `W` is tangent. -/
+theorem of_comp_of_injective_mfderiv {f : M → M'} {V : (x : M) → TangentSpace I x}
+    {W : (x : M') → TangentSpace I' x} {γ : ℝ → M} {t₀ : ℝ}
+    (hγ : ∀ᶠ t in 𝓝 t₀, MDifferentiableAt 𝓘(ℝ) I γ t)
+    (hf : ∀ᶠ t in 𝓝 t₀, Injective (mfderiv I I' f (γ t)))
+    (hVW : ∀ᶠ t in 𝓝 t₀, mfderiv I I' f (γ t) (V (γ t)) = W (f (γ t)))
+    (h : IsMIntegralCurveAt (f ∘ γ) W t₀) : IsMIntegralCurveAt γ V t₀ := by
+  filter_upwards [hγ, hf, hVW, h] with t hγd hft hVWt ht
+  have hγt := hγd.hasMFDerivAt
+  have hder : (mfderiv I I' f (γ t)).comp ((1 : ℝ →L[ℝ] ℝ).smulRight (V (γ t))) =
+      (1 : ℝ →L[ℝ] ℝ).smulRight (W (f (γ t))) := by
+    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+      ContinuousLinearMap.comp_toSpanSingleton, hVWt]
+  -- The chain rule and the integral curve equation give two derivatives of `f ∘ γ` at `t`, so
+  -- the differential of `f` identifies the velocity of `γ` with `V`.
+  have heq := ((mdifferentiableAt_of_mfderiv_injective hft).hasMFDerivAt.comp t
+    hγt).mfderiv.symm.trans (ht.mfderiv.trans hder.symm)
+  exact hγt.congr_mfderiv
+    (ContinuousLinearMap.ext_ring (hft (ContinuousLinearMap.ext_iff.1 heq (1 : ℝ))))
+
 end IsMIntegralCurveAt
+
+/-- **Integral curves lift through maps with injective differential.** Let `γ` be a
+differentiable curve, and let `f` have injective differential at every point of `γ` and carry the
+vector field `V` to `W` there. If `f ∘ γ` is an integral curve of `W`, then `γ` is an integral
+curve of `V`. This is the global form of `IsMIntegralCurveAt.of_comp_of_injective_mfderiv`. -/
+theorem IsMIntegralCurve.of_comp_of_injective_mfderiv {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M'] {f : M → M'}
+    {V : (x : M) → TangentSpace I x} {W : (x : M') → TangentSpace I' x} {γ : ℝ → M}
+    (hγ : MDifferentiable 𝓘(ℝ) I γ) (hf : ∀ t, Injective (mfderiv I I' f (γ t)))
+    (hVW : ∀ t, mfderiv I I' f (γ t) (V (γ t)) = W (f (γ t)))
+    (h : IsMIntegralCurve (f ∘ γ) W) : IsMIntegralCurve γ V :=
+  isMIntegralCurve_iff_isMIntegralCurveAt.2 fun t₀ ↦
+    IsMIntegralCurveAt.of_comp_of_injective_mfderiv (.of_forall hγ) (.of_forall hf)
+      (.of_forall hVW) (h.isMIntegralCurveAt t₀)
 
 namespace TauCeti
 
