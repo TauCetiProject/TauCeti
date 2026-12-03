@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.NeighborSteps
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 
 /-!
 # Neighbour vectors of a finite adelic unitary lattice
@@ -31,12 +30,9 @@ element `ρ` of `G_f` maps the neighbour of `x` into `L`
 (`TauCeti.finiteAdelicUnitaryGroup.MapsNeighbor`) if `ρ z ∈ L` for every `z ∈ L` with `x* z ∈ Ô`
 and `ρ x ∈ L`. Assume given `c₀ ∈ Ô` with `c₀ + conj c₀ = 1` and a unit `ν` of `Ô` with
 `conj ν = -ν` (Weil data supply `c₀`, and a primitive fourth root of unity in `E` supplies `ν`).
-Then:
+The elements used are quasi-reflections `z ↦ z - c (u* z) u`, which lie in `G_f` and are supported
+where `u` is (`TauCeti.finiteAdelicUnitaryGroup.exists_mem_supportedOn_mulVec_eq`). Then:
 
-* `TauCeti.finiteAdelicUnitaryGroup.exists_mem_supportedOn_mulVec_eq`: for `u` vanishing outside
-  a set `S` of places and `c + conj c = conj c * c * (u* u)`, the quasi-reflection
-  `z ↦ z - c (u* z) u`, a unitary transvection (`Matrix.unitaryGroupOf.unitaryTransvection`), is
-  an element of `G_f` supported on `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_mapsNeighbor`: for every neighbour vector `x` at `w`,
   some quasi-reflection supported on `{w, conj w}` maps the neighbour of `x` into `L`. If `x k` has
   a pole at `w` and `y ∈ L` satisfies `y* z = z k` at `w` and `0` elsewhere, it is the
@@ -52,8 +48,8 @@ Then:
 The statements follow Kneser's neighbour method as used in Greenberg and Voight,
 *Lattice methods for algebraic modular forms on classical groups* (2014), §5, and
 `New.SiegelWeil.exists_isNeighbourVector_mulVec`, `New.SiegelWeil.MapsNeighbour`,
-`New.SiegelWeil.exists_quasiReflection`, `New.SiegelWeil.IsNeighbourVector.exists_mapsNeighbour`
-and `New.SiegelWeil.exists_family_mapsNeighbour` in `src/Lib/SiegelWeil/NeighbourLattices.lean`
+`New.SiegelWeil.IsNeighbourVector.exists_mapsNeighbour` and
+`New.SiegelWeil.exists_family_mapsNeighbour` in `src/Lib/SiegelWeil/NeighbourLattices.lean`
 of [ShortProof] (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC). The
 quasi-reflection, the choice of `x + y` and `t`, the base vectors on lines and the indexing by
@@ -407,34 +403,6 @@ theorem exists_isNeighborVector_mulVec (g : finiteAdelicUnitaryGroup E ι)
   exact hw (by rw [he]; by_cases h : i = j <;> simp [h])
 
 /-! ### Quasi-reflections and neighbours -/
-
-/-- **Quasi-reflections.** Let `u` be a vector of finite adeles vanishing at the places outside
-a set `S`, and let `c` satisfy `c + conj c = conj c * c * (u* u)`. Then the map
-`z ↦ z - c (u* z) u` is given by an element of `G_f` supported on `S`, the unitary transvection
-`Matrix.unitaryGroupOf.unitaryTransvection` along `u` with parameter `-c`. -/
-theorem exists_mem_supportedOn_mulVec_eq {S : Set (HeightOneSpectrum (𝓞 E))} {u : ι → 𝔸ᶠ[E]}
-    (hu : ∀ v ∉ S, ∀ i, u i v = 0) {c : 𝔸ᶠ[E]} (hc : c + star c = star c * c * (star u ⬝ᵥ u)) :
-    ∃ ρ ∈ supportedOn E ι S, ∀ z : ι → 𝔸ᶠ[E],
-      ((ρ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z = z - (c * (star u ⬝ᵥ z)) • u := by
-  -- The unitary transvection `x ↦ x + a (u* x) u` with `a = -c`, which is admissible.
-  have ha : -c + star (-c) + -c * star (-c) * (star u ⬝ᵥ (1 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ u) = 0 := by
-    rw [one_mulVec, star_neg]
-    linear_combination -hc
-  set τ := unitaryGroupOf.unitaryTransvection isHermitian_one u (-c) ha
-  have hτz (z : ι → 𝔸ᶠ[E]) :
-      ((τ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z = z - (c * (star u ⬝ᵥ z)) • u := by
-    rw [unitaryGroupOf.unitaryTransvection_mulVec, one_mulVec, neg_mul, neg_smul,
-      sub_eq_add_neg]
-  have hτ : (τ : GL ι 𝔸ᶠ[E]) ∈ finiteAdelicUnitaryGroup E ι :=
-    (unitaryGroupOf_one (n := ι) (R := 𝔸ᶠ[E])).le τ.prop
-  refine ⟨⟨τ, hτ⟩, mem_supportedOn_iff.2 fun v hv ↦ Units.ext (Matrix.ext fun i j ↦ ?_), hτz⟩
-  have hij : ((τ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i j =
-      ((Pi.single j 1 : ι → 𝔸ᶠ[E]) - (c * (star u ⬝ᵥ Pi.single j 1)) • u) i := by
-    rw [← hτz, mulVec_single_one, col_apply]
-  rw [proj_apply, hij, Pi.sub_apply, FiniteAdeleRing.sub_apply]
-  rcases eq_or_ne i j with rfl | hij
-  · simp [hu v hv i]
-  · simp [hu v hv i, hij]
 
 /-- An element `ρ` of `G_f` **maps the neighbour of `x` into the standard lattice** `L = Ôⁿ`: it
 maps into `L` every `z ∈ L` with `x* z ∈ Ô`, and it maps `x` into `L`. For a neighbour vector `x`
