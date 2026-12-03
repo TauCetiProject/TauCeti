@@ -85,6 +85,8 @@ The sampling of compact families of free Moore loops into these cuts is in
   space is Hausdorff.
 * `TauCeti.cyclicDistanceCutFunctor_map_homOfLE`: the maps of the sequence of cuts repeat the
   first vertex.
+* `TauCeti.isClosedEmbedding_cyclicDistanceCutFunctor_map_succ`: in a Hausdorff space they are
+  closed embeddings.
 * `TauCeti.homotopic_basedCyclicDistanceCutRestrict`: homotopies of maps of cuts keeping the
   first vertex restrict to the based distance cuts.
 
@@ -527,6 +529,16 @@ theorem cyclicDistanceCutFunctor_map_homOfLE_succ (h0 : 0 ≤ δ 0 0)
     ((cyclicDistanceCutFunctor X h0 hδ).map (homOfLE (Nat.le_add_right n 1))).hom =
       cyclicDistanceCutRepeatFirst h₀ h₁ h := by
   simp only [cyclicDistanceCutFunctor, Functor.ofSequence_map_homOfLE_succ, TopCat.hom_ofHom]
+
+/-- In a Hausdorff space, the maps of the sequence of distance cuts from each stage to the next are
+closed embeddings. -/
+theorem isClosedEmbedding_cyclicDistanceCutFunctor_map_succ [T2Space X] (h0 : 0 ≤ δ 0 0)
+    (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) (n : ℕ) :
+    Topology.IsClosedEmbedding
+      ((cyclicDistanceCutFunctor X h0 hδ).map (homOfLE n.le_succ)).hom := by
+  rw [cyclicDistanceCutFunctor_map_homOfLE_succ X h0 hδ n (hδ n 0 0)
+    (h0.trans (cutoff_le_of_forall_le_succ_of_lt hδ n.succ_pos 0 1)) fun _ ↦ hδ n _ _]
+  exact isClosedEmbedding_cyclicDistanceCutRepeatFirst _ _ _
 
 /-- **The maps of the sequence of distance cuts.** The map from the stage `n` to the stage `n + k`
 repeats the first vertex `k` more times (`TauCeti.cyclicDistanceCutRepeatFirstIterate`). -/
