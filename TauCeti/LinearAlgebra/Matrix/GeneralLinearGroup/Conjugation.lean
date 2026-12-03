@@ -41,6 +41,7 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
   `u (h - 1) v` to `(u g) (h - 1) (g⁻¹ v)`.
 * `Matrix.GeneralLinearGroup.scalar_injective`: for nonempty `n`, the scalar embedding
   `Rˣ → GL n R` is injective.
+* `Matrix.GeneralLinearGroup.scalar_neg`: the scalar embedding commutes with negation.
 * `Matrix.mem_orbit_conjAct_iff_exists_linearEquiv_conj`: matrices are conjugate under `GL n R`
   exactly when their linear maps are conjugate by a linear automorphism of `n → R`.
 -/
@@ -56,6 +57,12 @@ theorem scalar_injective [Semiring R] [Nonempty n] :
     Function.Injective (scalar n : Rˣ →* GL n R) :=
   fun u v h ↦
     Units.ext (Matrix.scalar_inj.mp (by simpa only [coe_scalar] using congrArg Units.val h))
+
+/-- The scalar embedding `Rˣ → GL n R` commutes with negation; in particular it sends `-1` to
+`-1`. -/
+@[simp]
+theorem scalar_neg [Ring R] (u : Rˣ) : scalar n (-u) = -scalar n u :=
+  Units.ext <| by simp [coe_scalar]
 
 /-- Conjugating a matrix by `g` and applying it to a vector is the same as applying the original
 matrix to the vector moved by `g⁻¹`: if `A = g * B * g⁻¹` then

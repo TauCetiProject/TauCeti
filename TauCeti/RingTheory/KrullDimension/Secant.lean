@@ -199,7 +199,7 @@ theorem IsSecant.supportDim_add_length_eq {rs : List R} (h : IsSecant M rs) :
     have := nontrivial_quotSMulTop_of_mem_maximalIdeal M hr
     rw [supportDim_prefixQuotient_cons, List.length_cons, Nat.cast_add_one, ← add_assoc,
       ih hrs this]
-    exact supportDim_quotSMulTop_succ_eq_supportDim_of_lt hr hlt
+    exact supportDim_quotSMulTop_succ_eq_supportDim_of_lt (maximalIdeal_le_jacobson _ hr) hlt
 
 /-- **The secant dimension formula.** For a nonzero finite module `M` over a Noetherian local ring,
 a list `rs` is secant for `M` if and only if its entries lie in `𝔪` and
@@ -293,7 +293,8 @@ theorem exists_isSecant_supportDim_eq_zero [Nontrivial M] :
     obtain ⟨x, hx⟩ := exists_isSecant_singleton (M := M) (by rw [hk]; exact_mod_cast k.succ_pos)
     obtain ⟨hxm, hlt⟩ := (isSecant_singleton_iff x).1 hx
     have := nontrivial_quotSMulTop_of_mem_maximalIdeal M hxm
-    have hdim := supportDim_quotSMulTop_succ_eq_supportDim_of_lt hxm hlt
+    have hdim :=
+      supportDim_quotSMulTop_succ_eq_supportDim_of_lt (maximalIdeal_le_jacobson _ hxm) hlt
     rw [hk, Nat.cast_succ, ENat.WithBot.add_one_cancel] at hdim
     obtain ⟨qs, hqs, hqs0⟩ := ih hdim
     refine ⟨x :: qs, (isSecant_cons_iff x qs).2 ⟨hxm, hlt, hqs⟩, ?_⟩

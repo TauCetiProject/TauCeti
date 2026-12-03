@@ -224,3 +224,51 @@ theorem condExp_invariants_ae_eq_integral [IsProbabilityMeasure μ] (hT : PreErg
   simpa only [average_eq_integral] using hT.condExp_invariants_ae_eq_average f
 
 end PreErgodic
+
+namespace MeasureTheory.MeasurePreserving
+
+open MeasurableSpace Set
+open scoped MeasureTheory
+
+variable {X : Type*} [mX : MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ] {T : X → X}
+
+/-- If the invariant conditional expectations of a generating π-system of indicators are
+almost surely constant, the transformation is ergodic. -/
+theorem ergodic_of_condExp_indicator {S : Set (Set X)}
+    (hT : MeasurePreserving T μ μ) (hS : IsPiSystem S) (hU : univ ∈ S)
+    (hgen : mX = generateFrom S)
+    (h : ∀ A ∈ S, μ[A.indicator (fun _ ↦ (1 : ℝ)) | invariants T] =ᵐ[μ]
+      fun _ ↦ μ.real A) :
+    Ergodic T μ := by
+  apply Ergodic.of_preimage_eq hT
+  intro B hBm hBi
+  have hB : MeasurableSet[invariants T] B := measurableSet_invariants.2 ⟨hBm, hBi⟩
+  have heq : μ.restrict B = μ B • μ := by
+    apply Measure.ext_of_generateFrom_of_cover_subset hgen hS
+      (T := {univ}) (singleton_subset_iff.2 hU) (countable_singleton _) (by simp)
+      (by simp only [mem_singleton_iff]; rintro _ rfl; exact measure_ne_top _ _)
+    intro A hA
+    have hAm : MeasurableSet A := hgen.ge A (measurableSet_generateFrom hA)
+    have htop : (μ B • μ) A ≠ ∞ := by
+      rw [smul_apply, smul_eq_mul]
+      exact ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _)
+    apply (measureReal_eq_measureReal_iff (measure_ne_top _ _) htop).1
+    have hi : Integrable (A.indicator (fun _ ↦ (1 : ℝ))) μ :=
+      (integrable_const _).indicator hAm
+    calc
+      (μ.restrict B).real A = ∫ x in B, A.indicator (fun _ ↦ (1 : ℝ)) x ∂μ :=
+        (integral_indicator_one hAm).symm
+      _ = ∫ x in B, (μ[A.indicator (fun _ ↦ (1 : ℝ)) | invariants T]) x ∂μ :=
+        (setIntegral_condExp (invariants_le T) hi hB).symm
+      _ = ∫ _ in B, μ.real A ∂μ := integral_congr_ae (ae_restrict_of_ae (h A hA))
+      _ = _ := by
+        rw [setIntegral_const, smul_eq_mul, measureReal_ennreal_smul_apply, measureReal_def]
+  have hzero : μ B * μ Bᶜ = 0 := by
+    have hb := congrArg (fun ν : Measure X ↦ ν Bᶜ) heq
+    rwa [Measure.restrict_apply hBm.compl, compl_inter_self, measure_empty,
+      smul_apply, smul_eq_mul, eq_comm] at hb
+  rw [eventuallyEmptyOrUniv_iff]
+  exact (mul_eq_zero.1 hzero).symm.imp (fun h ↦ ae_iff.2 h)
+    (fun h ↦ ae_iff.2 (by simpa using h))
+
+end MeasureTheory.MeasurePreserving

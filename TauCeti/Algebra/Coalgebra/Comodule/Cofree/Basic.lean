@@ -138,7 +138,7 @@ private theorem assoc_comp_cofreeCoact_rTensor_comp_cofreeCoact :
           LinearMap.lTensor M (TensorProduct.assoc R C C C ∘ₗ
             Coalgebra.comul.rTensor C ∘ₗ Coalgebra.comul) := by
   refine TensorProduct.ext' fun m c => ?_
-  simp only [comp_apply, cofreeCoact_tmul, LinearEquiv.coe_coe, lTensor_tmul]
+  simp only [comp_apply, cofreeCoact_tmul, LinearEquiv.coe_toLinearMap, lTensor_tmul]
   induction Coalgebra.comul (R := R) (A := C) c using TensorProduct.inductionOn with
   | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
   | tmul a b =>
@@ -261,7 +261,7 @@ noncomputable def cofreeUnit [Comodule R C P] :
       map_coact := by
         rw [cofree_coact_eq_cofreeCoact]
         refine LinearMap.ext fun p => ?_
-        simp only [LinearMap.comp_apply, cofreeCoact, LinearEquiv.coe_coe]
+        simp only [LinearMap.comp_apply, cofreeCoact, LinearEquiv.coe_toLinearMap]
         rw [Comodule.coassoc_symm_apply]
         rfl }
 

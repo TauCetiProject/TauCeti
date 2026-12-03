@@ -66,6 +66,8 @@ the summation index. The weighted sum is again a single binomial coefficient,
   coefficient, `(r + k)⁽ᵐ⁾ * multichoose r k = r⁽ᵐ⁾ * multichoose (r + m) k`.
 * `Nat.mem_filter_range_not_dvd_choose`: among `k ≤ n`, the condition `p ∤ n choose k` alone
   decides membership, since `n choose k = 0` for `k > n`.
+* `Nat.add_one_mul_choose_succ_add_sub_mul_choose`: the weighted Pascal identity
+  `(j + 1) * C(m + 1, n + 1) + (n - j) * C(m, n + 1) = (j + 1 + (m - n)) * C(m, n)` for `j ≤ n`.
 
 ## References
 
@@ -114,6 +116,10 @@ theorem add_choose_two (m n : ℕ) : (m + n).choose 2 = m.choose 2 + n.choose 2 
       have h2 : (n + 1).choose 2 = n.choose 1 + n.choose 2 := choose_succ_succ n 1
       rw [h1, h2, ih, choose_one_right, choose_one_right]
       ring
+
+/-- `C(r + 1, 2) = C(r, 2) + r`. -/
+theorem succ_choose_two (r : ℕ) : (r + 1).choose 2 = r.choose 2 + r := by
+  simpa using add_choose_two r 1
 
 /-- Raising the upper index of `C(·, 3)` by two adds a square:
 `C(n + 3, 3) = C(n + 1, 3) + (n + 1)²`, that is `C(n + 3, 3) - C(n + 1, 3) = (n + 1)²`. -/
@@ -335,5 +341,20 @@ theorem mem_filter_range_not_dvd_choose {p n k : ℕ} :
   refine ⟨fun h ↦ (mem_filter.mp h).2, fun h ↦ mem_filter.mpr ⟨mem_range.mpr ?_, h⟩⟩
   by_contra! hk
   exact h (by simp [choose_eq_zero_of_lt (lt_of_succ_le hk)])
+
+/-- Weighted Pascal identity combining `(m + 1).choose (n + 1)` and `m.choose (n + 1)` into
+`m.choose n` when `j ≤ n`. -/
+theorem add_one_mul_choose_succ_add_sub_mul_choose {m n j : ℕ} (hjn : j ≤ n) :
+    (j + 1) * (m + 1).choose (n + 1) + (n - j) * m.choose (n + 1) =
+      (j + 1 + (m - n)) * m.choose n := by
+  rw [choose_succ_succ']
+  have hsub : j + 1 + (n - j) = n + 1 := by omega
+  calc
+    (j + 1) * (m.choose n + m.choose (n + 1)) + (n - j) * m.choose (n + 1)
+        = (j + 1) * m.choose n + (j + 1 + (n - j)) * m.choose (n + 1) := by ring
+    _ = (j + 1) * m.choose n + (n + 1) * m.choose (n + 1) := by rw [hsub]
+    _ = (j + 1) * m.choose n + (m - n) * m.choose n := by
+      rw [mul_comm (n + 1), choose_succ_right_eq, mul_comm (m.choose n)]
+    _ = (j + 1 + (m - n)) * m.choose n := by ring
 
 end Nat
