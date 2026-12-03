@@ -160,7 +160,7 @@ theorem exists_gl_trace_eq_of_trace_identities [IsAlgClosed k] [CharZero k] {T :
   obtain ⟨ρ, hρ, hchar⟩ := exists_isSemisimpleRepresentation_character_eq_of_trace_identities h
   let r : G →* GL n k :=
     Matrix.GeneralLinearGroup.toLin.symm.toMonoidHom.comp ρ.asGroupHom
-  exact ⟨r, ρ.ofGL_toLin_symm_comp_asGroupHom ▸ hρ,
+  exact ⟨r, ρ.ofGL_mapEquiv_toMatrix_asGroupHom ▸ hρ,
     fun g ↦ (ρ.trace_toLin_symm_asGroupHom g).trans (congrFun hchar g)⟩
 
 end TauCeti

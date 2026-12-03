@@ -31,6 +31,7 @@ theorem trace_toLin_symm_asGroupHom {k G n : Type*} [Field k] [Group G]
     [Fintype n] [DecidableEq n] (ρ : Representation k G (n → k)) (g : G) :
     ((Matrix.GeneralLinearGroup.toLin.symm.toMonoidHom.comp ρ.asGroupHom) g).val.trace =
       ρ.character g := by
-  rw [← character_ofGL_apply, ofGL_toLin_symm_comp_asGroupHom]
+  rw [← character_ofGL_apply]
+  exact congrFun (congrArg Representation.character ρ.ofGL_mapEquiv_toMatrix_asGroupHom) g
 
 end Representation
