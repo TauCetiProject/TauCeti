@@ -130,14 +130,14 @@ meridian of the filling solid torus to homologous curves on the boundary torus o
 so they have the same filling slope. -/
 theorem fillingSlope_eq_of_homotopic (h : IsSolidTorusNeighborhood f Φ)
     {g g' : Circle × Circle ≃ₜ Circle × Circle}
-    (hgg' : (g : C(Circle × Circle, Circle × Circle)).Homotopic g') :
+    (hgg' : g.toContinuousMap.Homotopic g'.toContinuousMap) :
     h.fillingSlope g = h.fillingSlope g' := by
   refine Slope.mk_eq_mk _ _ (Or.inl ?_)
   have hH :=
-    (ContinuousMap.Homotopic.refl (ContinuousMap.ofClass h.exteriorFrontierHomeomorph)).comp hgg'
+    (ContinuousMap.Homotopic.refl h.exteriorFrontierHomeomorph.toContinuousMap).comp hgg'
   rw [FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap,
-    FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap, Homeomorph.coe_trans,
-    Homeomorph.coe_trans,
+    FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap, Homeomorph.toContinuousMap_trans,
+    Homeomorph.toContinuousMap_trans,
     ContinuousMap.singularHomologyMap_eq_of_homotopic ℤ 1 hH]
 
 /-- **The image of the meridian from the filling slope.** If the filling slope of `g` has value

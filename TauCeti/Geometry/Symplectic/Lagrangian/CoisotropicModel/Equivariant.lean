@@ -191,7 +191,7 @@ private theorem exists_dual_lift (hσ : IsInvariantForm σ B) :
   refine ⟨Q.subtype ∘ₗ e.symm.toLinearMap, fun w a ↦ ?_, fun g a ↦ ?_⟩
   · exact (apply_eq_apply_projection hP (hQE (e.symm a).property) w).trans (he a (P w))
   · -- Both sides lie in `Q` and pair with `ι(K)` in the same way.
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply]
     have hx : ρ g (e.symm a) ∈ Q := hQρ g _ (e.symm a).property
     suffices e.symm (hσ.kerRepresentation.dual g a) = ⟨_, hx⟩ from
       congrArg Subtype.val this
