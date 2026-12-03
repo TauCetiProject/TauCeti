@@ -95,7 +95,7 @@ include h hμ htop in
 /-- For a noncomplete strongly regular graph with `0 < μ`, the degree has multiplicity one.
 The multiplicities of the two restricted eigenvalues satisfy the indicated formulas after
 multiplication by twice the square root of the discriminant. -/
-theorem adjEigenMultiplicity :
+theorem adjEigenMultiplicity_spec :
     G.adjEigenMultiplicity k = 1 ∧
       2 * f * Real.sqrt (srgDiscriminant k ℓ μ) =
         ((n : ℝ) - 1) * Real.sqrt (srgDiscriminant k ℓ μ) -

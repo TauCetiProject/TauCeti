@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Relative
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
+public import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -42,9 +43,11 @@ class at `p x` (`TauCeti.LivesOverFundamentalClass.of_singularHomologyToLocalHom
   (`TauCeti.LivesOverFundamentalClass.of_homologyMap_proj`). Conversely, if `σ` has a left inverse
   `τ` over `M`, for instance if `σ` is a homeomorphism over `M`, then `σ_* α` lives over the
   fundamental class exactly when `α` does
-  (`TauCeti.livesOverFundamentalClass_homologyMap_iff_of_comp_eq_id`). Localization also commutes
-  with morphisms of coefficients (`TauCeti.fiberLocalization_coefficient_naturality`), so living
-  over the fundamental class is unchanged by an isomorphism of coefficients
+  (`TauCeti.livesOverFundamentalClass_homologyMap_iff_of_comp_eq_id`). The same holds for a fibre
+  homotopy equivalence over `M`, whose inverse undoes it on homology
+  (`TauCeti.FiberHomotopyEquiv.livesOverFundamentalClass_homologyMap_iff`). Localization also
+  commutes with morphisms of coefficients (`TauCeti.fiberLocalization_coefficient_naturality`), so
+  living over the fundamental class is unchanged by an isomorphism of coefficients
   (`TauCeti.livesOverFundamentalClass_homologyMap_coefficient_iff`).
 * **Products with a second factor.** For a space `Y`, the map `p ∘ fst : E × Y → M` has fibre
   `p⁻¹(b) × Y`, and localizing a cross product `α × β` at it is the relative cross product of the
@@ -314,6 +317,25 @@ theorem livesOverFundamentalClass_homologyMap_iff_of_comp_eq_id (σ : C(E, E')) 
       ((SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom σ)) R k).hom α) = α := by
     simp [← ContinuousMap.homologyMap_comp_apply, hτ]
   exact LivesOverFundamentalClass.of_homologyMap R τ h' (by rwa [key])
+
+/-- **A fibre homotopy equivalence preserves and reflects living over the fundamental class.**
+For a fibre homotopy equivalence `Φ` from `p : E → M` to `q : E' → M`, the image under `Φ` of a
+class `α ∈ Hₖ(E)` lives over the fundamental class at `b` for `q` exactly when `α` does for `p`. -/
+theorem FiberHomotopyEquiv.livesOverFundamentalClass_homologyMap_iff [TopologicalSpace M]
+    {p : C(E, M)} {q : C(E', M)} (Φ : FiberHomotopyEquiv p q) {b : M} {k : ℕ}
+    {α : ((TopCat.toSSet.obj (TopCat.of E)).homology R k : ModuleCat.{w} Λ)} :
+    LivesOverFundamentalClass R q b
+        ((SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom Φ.toFun)) R k).hom α) ↔
+      LivesOverFundamentalClass R p b α := by
+  refine ⟨fun hα ↦ hα.of_homologyMap R Φ.toFun (congrArg DFunLike.coe Φ.comp_toFun), fun hα ↦ ?_⟩
+  -- The composite `Φ⁻¹ ∘ Φ` is homotopic to the identity, so it acts trivially on homology.
+  have key : (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom Φ.invFun)) R k).hom
+      ((SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom Φ.toFun)) R k).hom α) = α := by
+    rw [← ContinuousMap.homologyMap_comp_apply,
+      ContinuousMap.Homotopic.homologyMap_eq ⟨Φ.left_inv.some.toHomotopy⟩]
+    simp
+  exact LivesOverFundamentalClass.of_homologyMap R Φ.invFun
+    (congrArg DFunLike.coe Φ.comp_invFun) (key.symm ▸ hα)
 
 /-- **Living over the fundamental class does not depend on the coefficients up to
 isomorphism.** For an isomorphism `φ : R ≅ R'` of coefficient modules, the image of
