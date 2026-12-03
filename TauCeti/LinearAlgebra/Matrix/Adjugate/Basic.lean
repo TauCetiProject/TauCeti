@@ -52,14 +52,28 @@ type, a diagonal entry `adj A i i` is the principal minor of `A` away from `i`
 (`Matrix.adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero`); this is how the adjugate of a
 Laplacian is computed from its principal minors.
 
+Transporting the determinant trick along a ring homomorphism `ψ : S →+* T` shows that if `ψ` kills
+every entry of `M *ᵥ s` and maps some coordinate `s ν` into `nonZeroDivisors T`, then `ψ M.det = 0`
+(`RingHom.map_det_eq_zero_of_map_mulVec_eq_zero`).
+
 When `Q.det` is a non-zero-divisor, `Q * L = X` has a solution `L : Matrix d n R` if and only if
 `Q.det` divides every entry of `Q.adjugate * X`
 (`Matrix.exists_mul_eq_iff_forall_det_dvd_adjugate_mul`), and in particular whenever every left
 relation `l ᵥ* Q = Q.det • g` forces `Q.det` to divide `l ⬝ᵥ X.col j`
-(`Matrix.exists_mul_eq_of_forall_vecMul_eq_smul_dvd`). These two divisibility criteria are adapted
-from `grh-lean` (https://github.com/lsernau/grh-lean at commit
-`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-`src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean` (`exists_mul_eq_of_mul_eq_smul`).
+(`Matrix.exists_mul_eq_of_forall_vecMul_eq_smul_dvd`).
+
+## Provenance
+
+- `RingHom.map_det_eq_zero_of_map_mulVec_eq_zero` is adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean`, generalized to arbitrary non-zero-divisor
+  coordinates.
+- `Matrix.exists_mul_eq_iff_forall_det_dvd_adjugate_mul` and
+  `Matrix.exists_mul_eq_of_forall_vecMul_eq_smul_dvd` are adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean` (`exists_mul_eq_of_mul_eq_smul`).
 -/
 
 public section
@@ -305,3 +319,19 @@ theorem map_mul_eq_smul_one_iff {n R S : Type*} [Fintype n] [DecidableEq n]
    map_mul_eq_smul_one f⟩
 
 end Matrix
+
+namespace RingHom
+
+open scoped Matrix
+
+/-- If a ring homomorphism `ψ : S →+* T` kills every entry of `M *ᵥ s` and maps some coordinate
+`s ν` into `nonZeroDivisors T`, then `ψ M.det = 0`. -/
+theorem map_det_eq_zero_of_map_mulVec_eq_zero {d S T : Type*} [CommRing S] [CommRing T]
+    [Fintype d] [DecidableEq d] (ψ : S →+* T) {M : Matrix d d S} {s : d → S}
+    (hMs : ∀ k : d, ψ ((M *ᵥ s) k) = 0) {ν : d} (hν : ψ (s ν) ∈ nonZeroDivisors T) :
+    ψ M.det = 0 := by
+  have hmul : M.map ψ *ᵥ (ψ ∘ s) = 0 :=
+    funext fun k ↦ (ψ.map_mulVec M s k).symm.trans (hMs k)
+  exact (ψ.map_det M).trans (Matrix.det_eq_zero_of_mulVec_eq_zero_of_mem_nonZeroDivisors hmul hν)
+
+end RingHom
