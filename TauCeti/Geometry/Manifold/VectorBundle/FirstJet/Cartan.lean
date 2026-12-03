@@ -243,8 +243,7 @@ theorem mvfderiv_trivializationAt_snd_fst_apply {b₀ : M}
       mvfderiv I g b v.1 :=
     (mvfderiv_comp_apply (g := g) (f := π (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) j hg hproj
       v).trans (by rw [Bundle.mfderiv_proj_apply])
-  have hej : (e j).2 = j.snd :=
-    (trivializationAt_apply_snd I F b j).trans (coordChange_self_apply hb _)
+  have hej : (e j).2 = j.snd := trivializationAt_self_apply_snd I F j
   rw [hev.mvfderiv_eq, mvfderiv_comp_apply_of_differentiableAt
     (isBoundedBilinearMap_apply.differentiableAt _) (hgπ.prodMk_space he₁),
     isBoundedBilinearMap_apply.fderiv, IsBoundedBilinearMap.deriv_apply,
@@ -379,13 +378,7 @@ theorem mem_cartanDistribution_zeroSection_iff {x : M}
       value I F x (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) x v).2 = 0 := by
   rw [mem_cartanDistribution_iff, TauCeti.Bundle.zeroSectionTangentEquiv_apply,
     value_eq_zero_iff]
-  -- The trivialization of `J¹V` at `x` reads the jets over `x` as they are.
-  have hx := mem_baseSet_self (H := H) F V x
-  have h : (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x).symm x v.2 = v.2 := by
-    have h₁ := (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x).symm_apply_apply_mk
-      (mem_baseSet_trivializationAt _ _ x) v.2
-    rwa [trivializationAt_apply_snd, coordChange_self_apply hx] at h₁
-  rw [Trivialization.symmL_apply _ (mem_baseSet_trivializationAt _ _ x), h]
+  rw [symmL_trivializationAt_self]
   simp
 
 /-- A tangent vector at the zero first jet `0ₓ` whose splitting `T_(0ₓ) J¹V ≃ TₓM × J¹V_x` has

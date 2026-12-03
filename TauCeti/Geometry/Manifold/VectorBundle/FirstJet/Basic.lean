@@ -812,6 +812,33 @@ theorem baseSet_trivializationAt (i : M) :
       baseSet (H := H) F V i :=
   (rfl)
 
+/-- The preferred trivialization of `J¹V` at the base point of a first jet `p` reads `p` as it is:
+the first-jet coordinate change from a chart to itself is the identity. -/
+theorem trivializationAt_self_apply_snd
+    (p : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) :
+    (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) p.proj p).2 = p.snd :=
+  (trivializationAt_apply_snd I F p.proj p).trans
+    (coordChange_self_apply (mem_baseSet_self F V p.proj) p.snd)
+
+/-- Over its own base point `x`, the preferred trivialization of `J¹V` at `x` is the identity on the
+fibre. -/
+@[simp]
+theorem continuousLinearMapAt_trivializationAt_self (x : M) (k : FirstJetBundle I F V x) :
+    (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x).continuousLinearMapAt 𝕜 x k =
+      k := by
+  rw [Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _
+    (mem_baseSet_trivializationAt _ _ x)]
+  exact trivializationAt_self_apply_snd I F ⟨x, k⟩
+
+/-- The inverse form of `TauCeti.FirstJetBundle.continuousLinearMapAt_trivializationAt_self`: over
+its own base point, the inverse of the preferred trivialization of `J¹V` is the identity. -/
+@[simp]
+theorem symmL_trivializationAt_self (x : M) (k : F × (E →L[𝕜] F)) :
+    (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x).symmL 𝕜 x k = k :=
+  (continuousLinearMapAt_trivializationAt_self I F x _).symm.trans
+    ((trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x).continuousLinearMapAt_symmL
+      (R := 𝕜) (mem_baseSet_trivializationAt _ _ x) k)
+
 variable {I F} in
 /-- The chart of the total space of `J¹V` at `j₀` reads a first jet `z` through its base point in
 the chart of `M` at the base point `b₀` of `j₀` and its coordinates in the trivialization of

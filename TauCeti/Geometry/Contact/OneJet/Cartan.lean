@@ -239,17 +239,6 @@ theorem eventually_cartanDistribution_eq_comap_kerDistribution
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
-omit [FiniteDimensional ℝ E] in
-/-- The chart of the total space of `J¹V` at a first jet `j₀` is a smooth local diffeomorphism at
-`j₀`. -/
-private theorem isLocalDiffeomorphAt_extChartAt_self
-    (j₀ : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) :
-    IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) 𝓘(ℝ, E × (ℝ × (E →L[ℝ] ℝ))) ∞
-      (extChartAt (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j₀) j₀ :=
-  isLocalDiffeomorphAt_extChartAt (mem_extChartAt_source j₀) (by
-    rw [(isOpen_extChartAt_target j₀).interior_eq]
-    exact mem_extChartAt_target j₀)
-
 /-- **The first jets of a real line bundle form a contact manifold.** For a smooth real line bundle
 `V` over a smooth boundaryless finite-dimensional manifold, the Cartan distribution of `J¹V` is a
 contact structure of every class `C^n`, `n ≤ ∞`: in the charts of `J¹V` it is the kernel of the
@@ -275,7 +264,7 @@ theorem isContactDistribution_cartanDistribution {n : ℕ∞ω} [ENat.LEInfty n]
     simp at h
   · exact (bijective_distributionLeviForm_iff_of_isLocalDiffeomorphAt
       (hσ.isContMDiffDistribution_kerDistribution (n := 1)) le_rfl
-      (isLocalDiffeomorphAt_extChartAt_self j) (by simp)
+      (isLocalDiffeomorphAt_extChartAt_self (n := ∞) j) (by simp)
       (eventually_cartanDistribution_eq_comap_kerDistribution j)).1
       ((hσ.isContactDistribution_kerDistribution (n := 1)).bijective_distributionLeviForm _)
 
@@ -294,7 +283,8 @@ theorem cartanLineEquiv_distributionLeviForm
             (w : TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j).1) := by
   -- The chart `κ` at `j` is a smooth local diffeomorphism with derivative the identity at `j`, and
   -- it carries the Cartan distribution to the kernel of `dz - A dq` near `j`.
-  have hκ := isLocalDiffeomorphAt_extChartAt_self (V := V) j
+  have hκ := isLocalDiffeomorphAt_extChartAt_self
+    (I := I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) (n := ∞) j
   have hDκ := eventually_cartanDistribution_eq_comap_kerDistribution (I := I) (V := V) j
   set κ := extChartAt (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j
   set α := firstJetContactForm E
@@ -302,12 +292,13 @@ theorem cartanLineEquiv_distributionLeviForm
   have hd (z : TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j) :
       mfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) 𝓘(ℝ, E × (ℝ × (E →L[ℝ] ℝ))) κ j z = z := by
     rw [mfderiv_extChartAt_self]
-    rfl
+    -- `ContinuousLinearMap.id_apply` does not rewrite here: the identity is typed on the tangent
+    -- space at `j`, while the goal reads it into the tangent space of the model at `κ j`, a
+    -- different `TangentSpace` synonym of the same type.
+    exact ContinuousLinearMap.id_apply z
   -- The derivative coordinate of `j` in its own chart is that of `j`.
   have hκj : (κ j).2.2 = j.snd.2 := by
-    rw [extChartAt_totalSpace_apply, trivializationAt_apply_snd]
-    exact congrArg Prod.snd (coordChange_self_apply (mem_baseSet_self (H := H) ℝ V j.proj)
-      (j.snd : ℝ × (E →L[ℝ] ℝ)))
+    rw [extChartAt_totalSpace_apply, trivializationAt_self_apply_snd]
   have hL := distributionLeviForm_mfderivRestrictEquiv
     (hσ.isContMDiffDistribution_kerDistribution (n := 1)) le_rfl hκ (by simp) hDκ v w
   obtain ⟨y, hy⟩ :=
@@ -343,15 +334,9 @@ theorem cartanLineEquiv_distributionLeviForm_zeroSection (x : M) (u u' : Tangent
           ⟨_, zeroSectionTangentEquiv_symm_ofDeriv_mem_cartanDistribution x u' L'⟩) =
       L' u - L u' := by
   have hx := mem_baseSet_trivializationAt ℝ V x
-  -- The trivialization of `J¹V` at `x` reads the jets over `x` as they are.
-  have hjet (k : FirstJetBundle I ℝ V x) :
-      (trivializationAt (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) x).continuousLinearMapAt ℝ x k =
-        k := by
-    rw [Trivialization.continuousLinearMapAt_apply_of_mem ℝ _
-      (mem_baseSet_trivializationAt _ _ x), trivializationAt_apply_snd]
-    exact coordChange_self_apply (mem_baseSet_self (H := H) ℝ V x) (k : ℝ × (E →L[ℝ] ℝ))
   rw [cartanLineEquiv_distributionLeviForm]
-  simp only [TauCeti.Bundle.zeroSectionTangentEquiv_symm_apply, hjet, ofDeriv_snd,
+  simp only [TauCeti.Bundle.zeroSectionTangentEquiv_symm_apply,
+    continuousLinearMapAt_trivializationAt_self, ofDeriv_snd,
     zeroSection_proj]
   have h := (trivializationAt ℝ V x).symmL_continuousLinearMapAt (R := ℝ) hx (L' u - L u')
   rw [map_sub] at h

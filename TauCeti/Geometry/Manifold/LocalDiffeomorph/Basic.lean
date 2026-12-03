@@ -702,6 +702,14 @@ theorem isLocalDiffeomorphAt_extChartAt [IsManifold I n M] {x y : M}
   isLocalDiffeomorphAt_of_eqOn (by rw [extChartPartialDiffeomorph_source]; exact ⟨hy, hy'⟩)
     fun _ _ ↦ by simp
 
+/-- On a boundaryless manifold, the extended chart at `x` is a `C^n` local diffeomorphism to the
+model vector space at `x`. -/
+theorem isLocalDiffeomorphAt_extChartAt_self [IsManifold I n M] [I.Boundaryless] (x : M) :
+    IsLocalDiffeomorphAt I 𝓘(𝕂, E) n (extChartAt I x) x :=
+  isLocalDiffeomorphAt_extChartAt (mem_extChartAt_source x) (by
+    rw [(isOpen_extChartAt_target x).interior_eq]
+    exact mem_extChartAt_target x)
+
 /-- The inverse of the extended chart at `x` is a `C^n` local diffeomorphism from the model vector
 space at every point of the interior of the chart target. -/
 theorem isLocalDiffeomorphAt_extChartAt_symm [IsManifold I n M] {x : M} {z : E}
