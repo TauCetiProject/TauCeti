@@ -22,6 +22,9 @@ The proof counts equivalences preserving the three blocks before, at, and after 
 
 The counting convention follows L. S. Shapley, *A value for n-person games*, RAND P-295
 (1952), Section 6, and the coefficients in formulas (12)–(13).
+See also L. S. Shapley, *Notes on n-person games VII: cores of convex games*,
+RAND RM-4571-PR (1965), Section 2.3, formulas (9)–(10), for the order and marginal-vector
+convention.
 -/
 
 public section
@@ -54,15 +57,13 @@ private lemma count_playerBlock (S : Finset ι) {i : ι} (hi : i ∉ S) (c : Fin
       intro j
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
       unfold playerBlock
-      split_ifs <;> simp_all
-      grind
+      split_ifs <;> grind
     simp [h]
   have hsum := Function.sum_occCount_eq_card (playerBlock S i)
     (T := univ) (fun _ ↦ mem_univ _)
   simp only [Fin.sum_univ_succ, Fin.sum_univ_zero,
     add_zero, Nat.card_eq_fintype_card] at hsum
-  fin_cases c <;> simp_all
-  omega
+  fin_cases c <;> grind
 
 omit [DecidableEq ι] in
 private lemma count_positionBlock {S : Finset ι} {i : ι} (hi : i ∉ S) (c : Fin 3) :
@@ -87,15 +88,13 @@ private lemma count_positionBlock {S : Finset ι} {i : ι} (hi : i ∉ S) (c : F
       intro j
       simp only [mem_filter, mem_univ, true_and, mem_singleton, positionBlock,
         Fin.ext_iff]
-      split_ifs <;> simp_all
-      omega
+      split_ifs <;> omega
     simp [h]
   have hsum := Function.sum_occCount_eq_card (positionBlock (ι := ι) S.card)
     (T := univ) (fun _ ↦ mem_univ _)
   simp only [Fin.sum_univ_succ, Fin.sum_univ_zero,
     add_zero, Nat.card_eq_fintype_card, Fintype.card_fin] at hsum
-  fin_cases c <;> simp_all
-  omega
+  fin_cases c <;> grind
 
 private lemma predecessors_eq_iff_blocks (S : Finset ι) {i : ι} (hi : i ∉ S)
     (σ : ι ≃ Fin (Fintype.card ι)) :
@@ -148,8 +147,7 @@ theorem card_orders_predecessors (S : Finset ι) {i : ι} (hi : i ∉ S) :
       ∏ c : Fin 3, Nat.factorial ((univ.val.map u).count c) := by
     apply prod_subset (subset_univ _)
     intro c _ hc
-    rw [Multiset.count_eq_zero_of_notMem (by simpa using hc)]
-    rfl
+    rw [Multiset.count_eq_zero_of_notMem (by simpa using hc), Nat.factorial_zero]
   rw [hprod] at hcount
   dsimp only [u] at hcount
   simp_rw [← Function.occCount_eq_count_map_univ, count_playerBlock S hi] at hcount
