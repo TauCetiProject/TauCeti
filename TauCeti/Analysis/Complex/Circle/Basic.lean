@@ -66,6 +66,8 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   `Circle.im_conj_mul_ne_zero_iff`: the line `t ↦ p + t u` avoids `0` iff `conj u · p` is not real.
 * `Circle.im_conj_mul_add_smul` and `Circle.im_conj_mul_smul_I_mul`: `Im (conj e · z)` is constant
   along the direction `e`, and equals `r` at the point `r i e`.
+* `Circle.isQuotientMap_prodMap_id_exp`: applying the circle exponential in the second
+  factor defines a quotient map on the product with any topological space.
 * `Circle.exp_pow_eq_neg_one` and `Circle.mixed_power_rotation_factor`: power identities for
   complex exponentials on the circle.
 * `Circle.exists_pow_nat_eq` and `Circle.instRootableByNat`: the circle group has roots of every
@@ -115,6 +117,12 @@ open Metric
 open scoped ComplexConjugate
 
 namespace Circle
+
+/-- Applying the circle exponential in the second factor is a quotient map. -/
+theorem isQuotientMap_prodMap_id_exp {X : Type*} [TopologicalSpace X] :
+    Topology.IsQuotientMap (Prod.map (id : X → X) Circle.exp) :=
+  (IsOpenQuotientMap.id.prodMap
+    Circle.isAddQuotientCoveringMap_exp.isOpenQuotientMap).isQuotientMap
 
 /-- The unit circle `Circle` is homeomorphic to the unit sphere `sphere (0 : ℂ) 1`, by the identity
 on underlying complex numbers. -/
