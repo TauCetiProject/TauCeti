@@ -48,17 +48,17 @@ theorem tmul_one_sub_one_tmul_ne_zero (a : ℤ_[p])
   exact h (by simpa [g, f] using congrArg g hz)
 
 /-- The unit ball contains a p-adic number outside the rational subfield. -/
-theorem exists_coe_notMem_range_ratCast (p : ℕ) [Fact p.Prime] :
+theorem exists_coe_notMem_range_algebraMap (p : ℕ) [Fact p.Prime] :
     ∃ a : ℤ_[p], (a : ℚ_[p]) ∉ Set.range (algebraMap ℚ ℚ_[p]) := by
   have hd := (Set.countable_range (algebraMap ℚ ℚ_[p])).dense_compl ℚ_[p]
   obtain ⟨a, hirr, ha⟩ := hd.exists_mem_open (U := Metric.ball (0 : ℚ_[p]) 1)
-    Metric.isOpen_ball (Metric.nonempty_ball.mpr (show (0 : ℝ) < 1 by norm_num))
+    Metric.isOpen_ball (Metric.nonempty_ball.mpr (by norm_num))
   exact ⟨⟨a, le_of_lt (by simpa using ha : ‖a‖ < 1)⟩, hirr⟩
 
 /-- Multiplication on the algebraic tensor square of `ℤ_[p]` over `ℤ` is not injective. -/
-theorem not_injective_lmul (p : ℕ) [Fact p.Prime] :
+theorem lmul'_not_injective (p : ℕ) [Fact p.Prime] :
     ¬ Function.Injective (Algebra.TensorProduct.lmul' (S := ℤ_[p]) ℤ) := by
-  obtain ⟨a, ha⟩ := exists_coe_notMem_range_ratCast p
+  obtain ⟨a, ha⟩ := exists_coe_notMem_range_algebraMap p
   intro h
   exact tmul_one_sub_one_tmul_ne_zero a ha (h (by simp))
 

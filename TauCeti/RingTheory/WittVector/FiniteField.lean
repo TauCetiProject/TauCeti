@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.RootsOfUnity.Basic
 import TauCeti.NumberTheory.Padics.FreeModuleReduction
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.PadicInt

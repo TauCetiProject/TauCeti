@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.TensorProduct
 public import TauCeti.NumberTheory.Padics.PadicInt.TensorProduct
-public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.NumberTheory.LocalField.DeepUnits.Coordinates
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.TensorProduct.Nontrivial
@@ -47,23 +47,6 @@ namespace AddMonoidHom
 
 variable {p : ℕ} [Fact p.Prime] {L : Type*} [CommMonoid L]
 
-/-- The completed image of an additive map from `ℤ_[p]` respects p-adic multiplication. -/
-@[simp]
-theorem padicCompletionUnitsOf_mul (f : ℤ_[p] →+ Additive Lˣ) (a b : ℤ_[p]) :
-    Additive.ofMul (TauCeti.padicCompletionUnitsOf p L (f (a * b)).toMul) =
-      a • Additive.ofMul (TauCeti.padicCompletionUnitsOf p L (f b).toMul) := by
-  let g := (TauCeti.padicCompletionUnitsOf p L).toAdditive.comp f
-  apply Additive.toMul.injective
-  ext m
-  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (PadicInt.appr_spec m a)
-  have h : g (a * b) = a.appr m • g b + (p ^ m) • g (c * b) := by
-    have hab : a * b = a.appr m • b + (p ^ m) • (c * b) := by
-      simp only [nsmul_eq_mul, Nat.cast_pow]
-      linear_combination hc * b
-    rw [hab, map_add, map_nsmul, map_nsmul]
-  have hm := congrArg (fun x : Additive (TauCeti.padicCompletionUnits p L) ↦ x.toMul.val m) h
-  simpa [g, TauCeti.padicCompletionUnits_smul_apply] using hm
-
 open TauCeti
 
 /-- An additive copy of `ℤ_[p]` in the units gives a nonzero tensor killed by completion. -/
@@ -71,50 +54,20 @@ theorem exists_ne_zero_mem_ker_padicCompletionUnitsOfTensorProduct
     (f : ℤ_[p] →+ Additive Lˣ) (hf : Function.Injective f) :
     ∃ z : ℤ_[p] ⊗[ℤ] Additive Lˣ, z ≠ 0 ∧
       padicCompletionUnitsOfTensorProduct p L z = 0 := by
-  obtain ⟨a, ha⟩ := PadicInt.exists_coe_notMem_range_ratCast p
-  let F := f.toIntLinearMap.lTensor ℤ_[p]
-  have hF : Function.Injective F :=
-    Module.Flat.lTensor_preserves_injective_linearMap f.toIntLinearMap hf
+  obtain ⟨a, ha⟩ := PadicInt.exists_coe_notMem_range_algebraMap p
   refine ⟨a ⊗ₜ f 1 - 1 ⊗ₜ f a, ?_, ?_⟩
   · intro hz
     apply PadicInt.tmul_one_sub_one_tmul_ne_zero a ha
-    apply hF
-    simpa [F] using hz
+    apply Module.Flat.lTensor_preserves_injective_linearMap f.toIntLinearMap hf
+    simpa using hz
   · simp only [map_sub, padicCompletionUnitsOfTensorProduct_tmul, one_smul]
     rw [← f.padicCompletionUnitsOf_mul a 1, mul_one, sub_self]
 
 variable {ℓ : ℕ} [Fact ℓ.Prime]
 
-omit [Fact p.Prime] in
-/-- If `p` is invertible on the source p-adic integer ring, its image in the
-multiplicative `p`-adic completion vanishes. -/
-@[simp]
-theorem padicCompletionUnitsOf_eq_zero_of_isUnit (f : ℤ_[ℓ] →+ Additive Lˣ)
-    (hp : IsUnit (p : ℤ_[ℓ])) (b : ℤ_[ℓ]) :
-    Additive.ofMul (padicCompletionUnitsOf p L (f b).toMul) = 0 := by
-  apply Additive.toMul.injective
-  ext m
-  simp only [toMul_ofMul, padicCompletionUnitsOf_apply, QuotientGroup.mk'_apply,
-    toMul_zero, OneMemClass.coe_one, Pi.one_apply]
-  apply (QuotientGroup.eq_one_iff _).mpr
-  obtain ⟨c, hc⟩ : (p : ℤ_[ℓ]) ^ m ∣ b := (hp.pow m).dvd
-  have hb : b = (p ^ m) • c := by simpa only [nsmul_eq_mul, Nat.cast_pow] using hc
-  refine ⟨(f c).toMul, ?_⟩
-  simp only [powMonoidHom_apply, ← toMul_nsmul, ← map_nsmul, ← hb]
-
-/-- When `p` is invertible on the source p-adic ring, its entire algebraic tensor
-image is killed by multiplicative p-adic completion. -/
-@[simp]
-theorem padicCompletionUnitsOfTensorProduct_lTensor
-    (f : ℤ_[ℓ] →+ Additive Lˣ) (hp : IsUnit (p : ℤ_[ℓ])) (z : ℤ_[p] ⊗[ℤ] ℤ_[ℓ]) :
-    padicCompletionUnitsOfTensorProduct p L (f.toIntLinearMap.lTensor ℤ_[p] z) = 0 := by
-  induction z with
-  | tmul a b => simp [f.padicCompletionUnitsOf_eq_zero_of_isUnit hp]
-  | add x y hx hy => simp [hx, hy]
-
 /-- An additive embedding of any p-adic integer ring into the units obstructs
 injectivity of the algebraic tensor comparison, also at a different prime. -/
-theorem padicCompletionUnitsOfTensorProduct_not_injective_of_padicEmbedding
+theorem padicCompletionUnitsOfTensorProduct_not_injective_of_injective
     (f : ℤ_[ℓ] →+ Additive Lˣ) (hf : Function.Injective f) :
     ¬ Function.Injective (padicCompletionUnitsOfTensorProduct p L) := by
   by_cases h : ℓ = p
@@ -126,15 +79,14 @@ theorem padicCompletionUnitsOfTensorProduct_not_injective_of_padicEmbedding
   have : Nontrivial (ℤ_[p] ⊗[ℤ] ℤ_[ℓ]) :=
     Algebra.TensorProduct.nontrivial_of_algebraMap_injective_of_isDomain ℤ ℤ_[p] ℤ_[ℓ]
       (algebraMap ℤ ℤ_[p]).injective_int (algebraMap ℤ ℤ_[ℓ]).injective_int
-  let F := f.toIntLinearMap.lTensor ℤ_[p]
-  have hF : Function.Injective F :=
-    Module.Flat.lTensor_preserves_injective_linearMap f.toIntLinearMap hf
-  have ht : (1 : ℤ_[p]) ⊗ₜ[ℤ] (1 : ℤ_[ℓ]) ≠ 0 := one_ne_zero
+  have ht : (1 : ℤ_[p]) ⊗ₜ[ℤ] (1 : ℤ_[ℓ]) ≠ 0 := by
+    rw [← Algebra.TensorProduct.one_def]
+    exact one_ne_zero
   intro hinj
   apply ht
-  apply hF
+  apply Module.Flat.lTensor_preserves_injective_linearMap f.toIntLinearMap hf
   apply hinj
-  have hz := f.padicCompletionUnitsOfTensorProduct_lTensor hp
+  have hz := f.padicCompletionUnitsOfTensorProduct_lTensor_eq_zero_of_isUnit hp
     ((1 : ℤ_[p]) ⊗ₜ[ℤ] (1 : ℤ_[ℓ]))
   exact hz.trans (map_zero _).symm
 
@@ -168,7 +120,7 @@ theorem padicCompletionUnitsOfTensorProduct_not_injective (ℓ : ℕ) [Fact ℓ.
   let f : ℤ_[ℓ] →+ Additive Kˣ :=
     (unitFiltration K i).subtype.toAdditive.comp
       (e.symm.toLinearMap.toAddMonoidHom.comp s.toAddMonoidHom)
-  apply f.padicCompletionUnitsOfTensorProduct_not_injective_of_padicEmbedding
+  apply f.padicCompletionUnitsOfTensorProduct_not_injective_of_injective
   intro a b h
   have he : e.symm (s a) = e.symm (s b) := by
     apply Additive.toMul.injective
