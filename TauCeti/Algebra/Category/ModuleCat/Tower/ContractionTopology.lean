@@ -1,0 +1,132 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.ModuleCat.Tower.LimitTopology
+public import TauCeti.Algebra.Category.ModuleCat.Tower.TensorProduct
+public import TauCeti.Topology.Algebra.Module.ContractionTopology
+
+/-!
+# Finite free coefficient extension of a limit with topological stages
+
+Let `F` be a tower of `R`-modules whose stages carry topologies, and let `M` be an `R`-module.
+Give `M ⊗[R] F_n` and `M ⊗[R] lim F` their contraction topologies
+(`TauCeti.contractionTopology`, installed as a local instance in the statements below), and
+give the limits the product-subspace topologies of `ModuleTower.limWithTopology`. The canonical
+comparison `M ⊗[R] lim F → lim (M ⊗[R] F_n)` of `ModuleTower.lTensorLim` is then continuous,
+and for a finite free coefficient module `M` it is a homeomorphism
+(`TauCeti.ModuleTower.lTensorLimWithTopologyEquiv`). No compactness,
+completeness or continuity of the transitions is needed.
+
+So, for instance, extending the coefficients of a compact inverse limit of `ℤ_[p]`-modules along
+a finite free ring extension `ℤ_[p] → O` may be done either before or after passing to the limit,
+with the same topology.
+
+## Main definitions
+
+* `TauCeti.ModuleTower.lTensorLimWithTopology`: the comparison map on product-subspace limits.
+* `TauCeti.ModuleTower.lTensorLimWithTopologyEquiv`: for finite free coefficients, the comparison
+  as a continuous linear equivalence.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.ModuleTower
+
+open CategoryTheory Opposite TensorProduct
+
+universe u v
+
+variable {R : Type u} [CommRing R] (F : ModuleTower.{v} R)
+  [∀ n, TopologicalSpace (F.obj (op n))] (M : Type v) [AddCommGroup M] [Module R M]
+
+attribute [local instance] contractionTopology
+
+/-- The tensor-limit comparison on the product-subspace limits, as a continuous linear map for
+the contraction topologies: a tensor `m ⊗ x` goes to the compatible family `(m ⊗ x_n)`. -/
+def lTensorLimWithTopology : M ⊗[R] F.limWithTopology →L[R] (F.lTensor M).limWithTopology :=
+  (F.lTensor M).limWithTopologyLift
+    (fun n ↦ ⟨(F.limWithTopologyπ n).toLinearMap.lTensor M,
+      continuous_lTensor_contractionTopology (F.limWithTopologyπ n).continuous⟩)
+    fun n ↦ by
+      simp only [lTensor_transition, ← LinearMap.lTensor_comp, transition_comp_limWithTopologyπ]
+
+/-- The level-`n` coordinate of the comparison is the tensor product of the level-`n`
+projection with `M`. -/
+@[simp]
+theorem limWithTopologyπ_lTensorLimWithTopology (n : ℕ) (x : M ⊗[R] F.limWithTopology) :
+    (F.lTensor M).limWithTopologyπ n (F.lTensorLimWithTopology M x) =
+      (F.limWithTopologyπ n).toLinearMap.lTensor M x :=
+  (F.lTensor M).limWithTopologyπ_limWithTopologyLift_apply _ _ n x
+
+/-- On product-subspace limits, the comparison is the algebraic comparison `lTensorLim`. -/
+theorem lTensorLimWithTopology_eq :
+    ⇑(F.lTensorLimWithTopology M) =
+      LinearEquiv.ofEq _ _ (F.lTensor M).limWithTopology_def.symm ∘ F.lTensorLim M ∘
+        (LinearEquiv.ofEq _ _ F.limWithTopology_def).lTensor M := by
+  ext x : 1
+  refine (F.lTensor M).limWithTopology_ext fun n ↦ ?_
+  have h : (F.limπ n ∘ₗ (LinearEquiv.ofEq _ _ F.limWithTopology_def).toLinearMap) =
+      (F.limWithTopologyπ n).toLinearMap := by
+    ext y
+    simp [limπ_apply, limWithTopologyπ_apply]
+  rw [limWithTopologyπ_lTensorLimWithTopology, ← h, LinearMap.lTensor_comp, LinearMap.comp_apply,
+    ← limπ_lTensorLim, limWithTopologyπ_apply, limπ_apply]
+  rfl
+
+variable [Module.Free R M] [Module.Finite R M]
+
+/-- For a finite free coefficient module, the comparison on product-subspace limits is
+bijective. -/
+theorem lTensorLimWithTopology_bijective : Function.Bijective (F.lTensorLimWithTopology M) := by
+  rw [lTensorLimWithTopology_eq]
+  exact (LinearEquiv.bijective _).comp
+    ((F.lTensorLim_bijective_of_basis M (Module.Free.chooseBasis R M)).comp
+      (LinearEquiv.bijective _))
+
+/-- **Finite free coefficient extension commutes with limits, topologically.** For a finite free
+coefficient module `M`, the comparison `M ⊗[R] lim F → lim (M ⊗[R] F_n)` is a continuous linear
+equivalence for the contraction topologies and the product-subspace limit topologies. -/
+def lTensorLimWithTopologyEquiv :
+    M ⊗[R] F.limWithTopology ≃L[R] (F.lTensor M).limWithTopology where
+  toLinearEquiv := .ofBijective (F.lTensorLimWithTopology M).toLinearMap
+    (F.lTensorLimWithTopology_bijective M)
+  continuous_toFun := (F.lTensorLimWithTopology M).continuous
+  continuous_invFun := by
+    let e := LinearEquiv.ofBijective (F.lTensorLimWithTopology M).toLinearMap
+      (F.lTensorLimWithTopology_bijective M)
+    refine continuous_contractionTopology_iff.mpr fun φ ↦ ?_
+    refine F.continuous_limWithTopology_iff.mpr fun n ↦ ?_
+    have h (y : (F.lTensor M).limWithTopology) :
+        F.limWithTopologyπ n
+            (TensorProduct.lid R F.limWithTopology (φ.rTensor F.limWithTopology (e.symm y))) =
+          TensorProduct.lid R (F.obj (op n))
+            (φ.rTensor (F.obj (op n)) ((F.lTensor M).limWithTopologyπ n y)) := by
+      rw [← ContinuousLinearMap.coe_coe, ← LinearMap.lid_lTensor_apply,
+        LinearMap.lTensor_rTensor_comm, ← limWithTopologyπ_lTensorLimWithTopology]
+      congr
+      exact e.apply_symm_apply y
+    exact ((continuous_contraction φ).comp ((F.lTensor M).limWithTopologyπ n).continuous).congr
+      fun y ↦ (h y).symm
+
+/-- The forward map of the topological comparison is the comparison map. -/
+@[simp]
+theorem lTensorLimWithTopologyEquiv_apply (x : M ⊗[R] F.limWithTopology) :
+    F.lTensorLimWithTopologyEquiv M x = F.lTensorLimWithTopology M x :=
+  (rfl)
+
+/-- The inverse comparison is characterized by its coordinates in each stage. -/
+@[simp]
+theorem lTensor_limWithTopologyπ_lTensorLimWithTopologyEquiv_symm (n : ℕ)
+    (y : (F.lTensor M).limWithTopology) :
+    (F.limWithTopologyπ n).toLinearMap.lTensor M ((F.lTensorLimWithTopologyEquiv M).symm y) =
+      (F.lTensor M).limWithTopologyπ n y := by
+  rw [← limWithTopologyπ_lTensorLimWithTopology, ← lTensorLimWithTopologyEquiv_apply,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+end TauCeti.ModuleTower
