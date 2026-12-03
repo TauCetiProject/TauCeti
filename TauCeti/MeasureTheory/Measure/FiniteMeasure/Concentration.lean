@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric
 
 /-!
-# Concentration of energy on a compact metric space
+# Concentration at atoms of weak limits of finite measures
 
 For a sequence of finite measures of bounded mass, the large atoms of a weak subsequential limit
 identify the concentration points. On balls about those points, the measures eventually exceed
@@ -32,7 +32,7 @@ namespace MeasureTheory.FiniteMeasure
 
 /-- If the limiting singleton mass is below a threshold, some closed ball of positive radius
 has eventually subthreshold mass along any weakly convergent family of finite measures. -/
-theorem exists_eventually_measure_closedBall_lt_of_tendsto {X ι : Type*} [MetricSpace X]
+theorem exists_eventually_measure_closedBall_lt_of_tendsto {X ι : Type*} [PseudoMetricSpace X]
     [MeasurableSpace X] [BorelSpace X] {L : Filter ι} {μs : ι → FiniteMeasure X}
     {ν : FiniteMeasure X} (h : Tendsto μs L (𝓝 ν)) {x : X} {ε : ℝ≥0∞}
     (hx : (ν : Measure X) {x} < ε) :
@@ -46,22 +46,24 @@ theorem exists_eventually_measure_closedBall_lt_of_tendsto {X ι : Type*} [Metri
 /-- Every open ball eventually has mass above any threshold strictly below the limiting
 singleton mass, along any weakly convergent family of finite measures. -/
 theorem eventually_lt_measure_ball_of_lt_measure_singleton_of_tendsto {X ι : Type*}
-    [MetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {L : Filter ι}
+    [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {L : Filter ι}
     {μs : ι → FiniteMeasure X} {ν : FiniteMeasure X} (h : Tendsto μs L (𝓝 ν))
     {x : X} {r : ℝ} (hr : 0 < r) {ε : ℝ≥0∞} (hε : ε < (ν : Measure X) {x}) :
     ∀ᶠ i in L, ε < (μs i : Measure X) (ball x r) := by
-  let χ := thickenedIndicator hr ({x} : Set X)
+  -- The closure is measurable even when the singleton is not.
+  let χ := thickenedIndicator hr (closure ({x} : Set X))
   have hball (m : Measure X) : ∫⁻ y, (χ y : ℝ≥0∞) ∂m ≤ m (ball x r) := by
     rw [← lintegral_indicator_one measurableSet_ball]
     refine lintegral_mono fun y ↦ ?_
     by_cases hy : y ∈ ball x r
     · simpa only [indicator_of_mem hy, Pi.one_apply, ENNReal.coe_le_one_iff] using
-        thickenedIndicator_le_one hr {x} y
-    · rw [indicator_of_notMem hy, thickenedIndicator_zero hr {x}
-        (by rwa [thickening_singleton])]
+        thickenedIndicator_le_one hr (closure {x}) y
+    · rw [indicator_of_notMem hy, thickenedIndicator_zero hr (closure {x})
+        (by rwa [thickening_closure, thickening_singleton])]
       simp
   have hlt : ε < ∫⁻ y, (χ y : ℝ≥0∞) ∂(ν : Measure X) :=
-    hε.trans_le (measure_le_lintegral_thickenedIndicator _ (measurableSet_singleton x) hr)
+    hε.trans_le ((measure_mono subset_closure).trans
+      (measure_le_lintegral_thickenedIndicator _ isClosed_closure.measurableSet hr))
   exact ((tendsto_iff_forall_lintegral_tendsto.1 h χ).eventually_const_lt hlt).mono
     fun i hi ↦ hi.trans_le (hball _)
 
