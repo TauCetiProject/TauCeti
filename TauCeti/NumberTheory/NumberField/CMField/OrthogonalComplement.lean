@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
-import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Matrix.Column.RowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Determinant.OrthogonalComplement
 import TauCeti.LinearAlgebra.Matrix.OrthogonalComplement
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries

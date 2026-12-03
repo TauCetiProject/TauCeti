@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Dehomogenization
 public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.LinearAlgebra.Matrix.Rank
-public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
+public import TauCeti.LinearAlgebra.Matrix.Column.RowPartitioned
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import TauCeti.RingTheory.MvPolynomial.DualNumber
 import TauCeti.RingTheory.MvPolynomial.LinearSubst

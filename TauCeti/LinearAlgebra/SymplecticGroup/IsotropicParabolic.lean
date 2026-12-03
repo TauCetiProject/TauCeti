@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.BilinearForm
-public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
+public import TauCeti.LinearAlgebra.Matrix.Column.RowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.IsometryMatrices.Basic
 
 /-!

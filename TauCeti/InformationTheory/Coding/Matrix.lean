@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.InformationTheory.Coding.Basic
-public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
+public import TauCeti.LinearAlgebra.Matrix.Column.RowPartitioned
 
 import Mathlib.LinearAlgebra.Basis.Submodule
 import TauCeti.LinearAlgebra.Basis.Basic

@@ -9,7 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
+public import TauCeti.LinearAlgebra.Matrix.Column.RowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.Range
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 

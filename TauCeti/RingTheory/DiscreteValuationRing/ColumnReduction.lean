@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.Localization.FractionRing
-import TauCeti.LinearAlgebra.Matrix.ColumnReduction
+import TauCeti.LinearAlgebra.Matrix.Column.Reduction
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
@@ -19,7 +19,7 @@ import TauCeti.RingTheory.Localization.IntegerMultiple
 Given a discrete valuation ring `R` with uniformizer `π` and fraction field `K`, every matrix `U`
 over `K` factors as `W * diag(π ^ k i)` with `W` over `R` and `k : ι → ℤ`. Well-foundedness of
 strict divisibility in `R`, combined with the elementary column-reduction step of
-`TauCeti.LinearAlgebra.Matrix.ColumnReduction`, then descends any invertible `U` to a factorization
+`TauCeti.LinearAlgebra.Matrix.Column.Reduction`, then descends any invertible `U` to a factorization
 `U * Y = W * diag(π ^ k)` with `W` invertible over `R` and `Y` in a prescribed submonoid
 `H ≤ SL_ι(R)`, whenever every singular residual reduction `W.map (IsLocalRing.residue R)` admits a
 kernel witness in `H`.

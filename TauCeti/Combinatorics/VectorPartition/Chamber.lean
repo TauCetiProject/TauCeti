@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.VectorPartition.Basic
 public import TauCeti.Analysis.Convex.Polyhedron.SignCell.Basic
-public import TauCeti.LinearAlgebra.Matrix.ColumnBasis
+public import TauCeti.LinearAlgebra.Matrix.Column.Basis
 import TauCeti.Topology.Algebra.Module.AddSMul
 import Mathlib.Topology.Baire.Lemmas
 
@@ -15,7 +15,7 @@ import Mathlib.Topology.Baire.Lemmas
 # Basis cones and chambers of vector partition functions
 
 Let `A` be an integer matrix with rows indexed by `κ` and columns by `ι`, and let `e` be a column
-basis of `A` (`Matrix.ColumnBasis`, in `TauCeti.LinearAlgebra.Matrix.ColumnBasis`). The basic
+basis of `A` (`Matrix.ColumnBasis`, in `TauCeti.LinearAlgebra.Matrix.Column.Basis`). The basic
 solution of `A *ᵥ x = b` for `e` is nonnegative exactly when `b` lies in the basis cone of `e`
 (`Matrix.ColumnBasis.basicSolution_mem_partitionPolyhedron_iff`). If `A` has linearly independent
 rows, Carathéodory's theorem shows that the basis cones cover the cone spanned by all columns
