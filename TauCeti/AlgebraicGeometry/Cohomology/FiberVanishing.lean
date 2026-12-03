@@ -155,11 +155,11 @@ theorem nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton_c
   have := (hP ((n + 1 : ℕ) + 1 : ℤ)).2
   obtain ⟨e⟩ := hPX n
   obtain ⟨e'⟩ := hPY R' Y g H n
-  obtain ⟨e''⟩ := P.nonempty_linearEquiv_tensor_homology_prev_of_forall_subsingleton
+  have hbc := P.homologyBaseChange_bijective_prev_of_forall_subsingleton
     (i := (n : ℤ)) (by simp) (CochainComplex.next ℤ _)
     (subsingleton_homology_extendScalars_residueField M P hPY h)
     (CochainComplex.prev ℤ n) (by simp) R'
-  exact ⟨(LinearEquiv.baseChange R R' _ _ e).symm ≪≫ₗ e'' ≪≫ₗ e'⟩
+  exact ⟨(LinearEquiv.baseChange R R' _ _ e).symm ≪≫ₗ LinearEquiv.ofBijective _ hbc ≪≫ₗ e'⟩
 
 /-- **Fibre vanishing in degree one: global sections are locally free.** Let `R` be a Noetherian
 ring, `X` a quasi-compact scheme over `R` with affine diagonal and `M` a quasi-coherent sheaf on

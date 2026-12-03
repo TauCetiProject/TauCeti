@@ -56,10 +56,6 @@ noncomputable section
 variable {K : Type*} [Field K] [NumberField K]
   (S : Set (HeightOneSpectrum (RingOfIntegers K))) [Finite S]
 
-private instance instModuleFiniteAdditiveUnit : Module.Finite ℤ (Additive (S.unit K)) := by
-  rw [Module.Finite.iff_addGroup_fg]
-  infer_instance
-
 /-- A basis of the group of S-units modulo its torsion submodule. -/
 def basisModTorsion :
     Basis (Fin (NumberField.Units.rank K + Nat.card S)) ℤ

@@ -59,7 +59,7 @@ theorem equivFun_comp_eq_linearMap_comp (b : Module.Basis ι A V) (e : Fin (n + 
     (equivFun_comp_eq_piMap_comp b (singleCycleFamilyIndex e) (fun _ : Unit ↦ a) f
       (fun _ i ↦ by simpa using h i)) v
   have hi := congr_fun hv ()
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
     LinearMap.coe_piMap, Pi.map] at hi
   rw [hcoords, hcoords] at hi
   exact congr_fun hi i

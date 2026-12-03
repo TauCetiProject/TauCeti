@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.Countable.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Countable
+public import TauCeti.Algebra.Homology.SpectralSequence.Comparison
 public import TauCeti.Algebra.Homology.SpectralSequence.Tower
 public import TauCeti.CategoryTheory.Subobject.Limits
 import Mathlib.Order.Bounds.OrderIso
@@ -28,6 +29,8 @@ tower `{B_r(pq) | r ≥ r₀}` has a least upper bound `B_∞(pq)` in `Subobject
   (`isZero_limitPage_of_isZero_page_X`).
 * The zero spectral sequence (`zero`) has a limit page at every position
   (`hasLimitPageAt_zero`).
+* Comparison on limit pages (`Hom.isIso_limitPageMap_of_isIso_hom_f`): a morphism which is an
+  isomorphism at every position of some page is an isomorphism on limit pages.
 
 ## References
 
@@ -175,7 +178,7 @@ theorem isGLB_cyclesSubobject_of_forall_dFrom_eq_zero {s : ℤ} (hs : r₀ ≤ s
     IsGLB (Set.range fun r : {r : ℤ // r₀ ≤ r} ↦ E.cyclesSubobject pq r.val r.property)
       (E.cyclesSubobject pq s hs) :=
   ⟨fun _ ⟨⟨r, hr⟩, hEq⟩ ↦ hEq ▸ (le_total s r).elim
-      (fun hsr ↦ (E.cyclesSubobject_eq_of_forall_dFrom_eq_zero pq hs h r hsr).ge)
+      (fun hsr ↦ (E.cyclesSubobject_eq_of_dFrom_eq_zero pq hs hsr fun t hst _ ↦ h t hst).ge)
       (fun hrs ↦ E.cyclesSubobject_anti pq hr hrs),
    fun _ hM ↦ hM ⟨⟨s, hs⟩, rfl⟩⟩
 
@@ -185,7 +188,7 @@ theorem isLUB_boundariesSubobject_of_forall_dTo_eq_zero {s : ℤ} (hs : r₀ ≤
     IsLUB (Set.range fun r : {r : ℤ // r₀ ≤ r} ↦ E.boundariesSubobject pq r.val r.property)
       (E.boundariesSubobject pq s hs) :=
   ⟨fun _ ⟨⟨r, hr⟩, hEq⟩ ↦ hEq ▸ (le_total s r).elim
-      (fun hsr ↦ (E.boundariesSubobject_eq_of_forall_dTo_eq_zero pq hs h r hsr).le)
+      (fun hsr ↦ (E.boundariesSubobject_eq_of_dTo_eq_zero pq hs hsr fun t hst _ ↦ h t hst).le)
       (fun hrs ↦ E.boundariesSubobject_mono pq hr hrs),
    fun _ hM ↦ hM ⟨⟨s, hs⟩, rfl⟩⟩
 
@@ -494,6 +497,13 @@ theorem limitPageIsoOfIso_inv [E.HasInfiniteCyclesAt pq] [E.HasInfiniteBoundarie
 
 end
 
+/-- An isomorphism of spectral sequences is an isomorphism on limit pages. -/
+instance Hom.isIso_limitPageMap {E E' : SpectralSequence C c r₀} (f : E ⟶ E') [IsIso f]
+    (pq : κ) [E.HasInfiniteCyclesAt pq] [E.HasInfiniteBoundariesAt pq]
+    [E'.HasInfiniteCyclesAt pq] [E'.HasInfiniteBoundariesAt pq] :
+    IsIso (f.limitPageMap pq) :=
+  (limitPageIsoOfIso (asIso f) pq).isIso_hom
+
 end Functoriality
 
 section Rebasing
@@ -673,6 +683,31 @@ theorem Hom.limitPageMap_comp_limitPageIsoFromPage_hom {E E' : SpectralSequence 
       (hZ := E.limitPagePresentation_Z_eq_trans_fromPage pq s hs)]
   simp only [Hom.fromPage_hom]
   exact congrArg (_ ≫ ·) (hmaps.mapInduced_eq _ _)
+
+/-- **Comparison on limit pages.** A morphism of spectral sequences which is an isomorphism at
+every position of some page `s ≥ r₀` is an isomorphism on the limit page at every position where
+both have one. -/
+theorem Hom.isIso_limitPageMap_of_isIso_hom_f {E E' : SpectralSequence C c r₀} (f : E ⟶ E')
+    (s : ℤ) (hs : r₀ ≤ s) (h : ∀ pq, IsIso ((f.hom s hs).f pq)) (pq : κ)
+    [E.HasInfiniteCyclesAt pq] [E.HasInfiniteBoundariesAt pq]
+    [E'.HasInfiniteCyclesAt pq] [E'.HasInfiniteBoundariesAt pq] :
+    IsIso (f.limitPageMap pq) := by
+  have : (E.fromPage s hs).HasInfiniteCyclesAt pq :=
+    (E.hasInfiniteCyclesAt_fromPage_iff pq s hs).mpr inferInstance
+  have : (E.fromPage s hs).HasInfiniteBoundariesAt pq :=
+    (E.hasInfiniteBoundariesAt_fromPage_iff pq s hs).mpr inferInstance
+  have : (E'.fromPage s hs).HasInfiniteCyclesAt pq :=
+    (E'.hasInfiniteCyclesAt_fromPage_iff pq s hs).mpr inferInstance
+  have : (E'.fromPage s hs).HasInfiniteBoundariesAt pq :=
+    (E'.hasInfiniteBoundariesAt_fromPage_iff pq s hs).mpr inferInstance
+  have : IsIso (f.fromPage s hs) :=
+    (f.fromPage s hs).isIso_of_isIso_hom_f fun pq' ↦ by
+      rw [Hom.fromPage_hom]
+      exact h pq'
+  have hcomm := f.limitPageMap_comp_limitPageIsoFromPage_hom pq s hs
+  rw [← Iso.eq_comp_inv] at hcomm
+  rw [hcomm]
+  infer_instance
 
 end Rebasing
 

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DeterminantS
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.FrameChange
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Index
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter.Basic
+public import TauCeti.Geometry.Symplectic.JHolomorphic.TorusWeight
 
 /-!
 # The twisted determinant signs of the normal operator of a torus
@@ -23,7 +24,7 @@ defines these signs and reads `(σ, i)` off them at regular data.
 
 **The twisted operators.** A real linear form `c` lifts the sign character `χ` when
 `exp (2π i c ω) = (-1) ^ χ ω` for every `ω ∈ Λ`. Every sign character of a full lattice has such
-a lift (`TauCeti.exists_cexp_eq_hilbertSign`): half the dual basis of a basis of `Λ`, weighted by
+a lift (`TauCeti.exists_cexp_eq_neg_one_uzpow`): half the dual basis of a basis of `Λ`, weighted by
 the values of `χ`. In the phase frame `e_c (z) = exp (2π i c z)` (`TauCeti.phaseKernelEquiv`) the
 operator `D` twisted by `χ` is the operator on `C` with coefficients `ν + π i (c 1 + i c i)` and
 `μ e_(-2c)`. With the lift `TauCeti.signCharacterLift χ` chosen once for every `χ`, and `0` for the
@@ -42,18 +43,27 @@ Riemann–Roch theorem the realization has index `0`
 (`TauCeti.index_torusCauchyRiemannSobolevL_eq_zero`), so it is bijective exactly when it is
 injective, and its kernel is the space of twisted `C¹` solutions
 (`TauCeti.kerTorusCauchyRiemannSobolevLEquivSignTwisted`). So at regular data, where the four
-twisted operators are nondegenerate, the signs are `±1`, and `(σ, i)` is read off them. The signs
-are taken relative to the chosen lifts `TauCeti.signCharacterLift χ`; for the trivial character the
-lift is `0`, but for the three nontrivial characters this file does not show that the signs, and so
-`i`, are independent of the chosen lift.
+twisted operators are nondegenerate, the signs are `±1`, and `(σ, i)` is read off them.
+
+**Independence of the choices.** The sign does not depend on the lift used to define it: for every
+lift `c` of `χ` it is the determinant sign of the operator in the phase frame `e_c`
+(`TauCeti.torusTwistSign_eq_detLineSign`), since two phase frames differ by a change of
+trivialization (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_signTwisted`). Nor does
+it depend on the finite bundle atlas of the trivial line on which the Sobolev spaces are built
+(`TauCeti.torusTwistSign_eq_of_atlas`,
+`TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_atlas`). So the signs, and with them
+the label `(σ, i)`, are invariants of the twisted normal operators, at a fixed exponent `p`.
 
 **Complex-linear operators.** When `μ = 0` the operator is complex linear, and so is each of its
 twists. The canonical orientation of a complex-linear operator is its complex orientation, so its
 determinant sign is never `-1`
 (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one`). Hence a torus with
 complex-linear normal operator has twist index `0`
-(`TauCeti.twistIndex_torusTwistSign_eq_zero`), and when its untwisted operator is nondegenerate its
-label is `(+, 0)` (`TauCeti.torusTwistSign_zero_eq_one_iff`), with local series `1 / (1 - t)`.
+(`TauCeti.twistIndex_torusTwistSign_eq_zero`), hence twist label `0`
+(`TauCeti.twistLabel_torusTwistSign_eq_zero`), and when its untwisted operator is nondegenerate its
+label is `(+, 0)` (`TauCeti.torusTwistSign_zero_eq_one_iff`), with local series `1 / (1 - t)`
+(`TauCeti.torusWeightSeries_torusTwistSign_of_complexLinear`) and weight `1` in every multiplicity
+(`TauCeti.torusWeight_torusTwistSign_of_complexLinear`).
 
 ## Main definitions
 
@@ -64,8 +74,13 @@ label is `(+, 0)` (`TauCeti.torusTwistSign_zero_eq_one_iff`), with local series 
 
 * `TauCeti.torusTwistSign_eq_zero_iff`: the twisted sign vanishes exactly when the twisted
   operator has a nonzero twisted solution.
-* `TauCeti.twistIndex_torusTwistSign_eq_zero`: a complex-linear normal operator has twist index
-  `0`.
+* `TauCeti.torusTwistSign_eq_detLineSign`, `TauCeti.torusTwistSign_eq_of_atlas`: the twisted signs
+  do not depend on the lift of the sign character nor on the atlas.
+* `TauCeti.twistIndex_torusTwistSign_eq_zero`, `TauCeti.twistLabel_torusTwistSign_eq_zero`: a
+  complex-linear normal operator has twist index `0` and twist label `0`.
+* `TauCeti.torusWeightSeries_torusTwistSign_of_complexLinear`,
+  `TauCeti.torusWeight_torusTwistSign_of_complexLinear`: a complex-linear normal operator with
+  positive untwisted sign has label `(+, 0)` and weight `1` in every multiplicity.
 
 ## References
 
@@ -103,7 +118,7 @@ determinant sign of the realization `W^{1,p} → Lᵖ` is `0` exactly when
 `∂bar v + ν₀ v + μ₀ conj v = 0` has a nonzero `C¹` solution twisted by `χ`. -/
 theorem detLineSign_torusCanonicalDetLineOrientation_eq_zero_iff_of_signTwisted
     (c : ℂ →L[ℝ] ℝ) {χ : Λ →+ ZMod 2}
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
     {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν z = ν₀ z + π * I * (c 1 + I * c I))
     (hμ₀ : ∀ z : ℂ, μ z = μ₀ z * linearPhase (-2 • c) z) (hp : 1 < p) (hp_top : p ≠ ⊤) :
     (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign = 0 ↔
@@ -140,8 +155,10 @@ For smooth coefficients `ν μ : ℂ ⧸ Λ → ℂ`, a full lattice `Λ` and `1
 (`TauCeti.torusCanonicalDetLineOrientation`). It is `0` exactly when the twisted operator is
 degenerate (`TauCeti.torusTwistSign_eq_zero_iff`). The pair `(σ, i)` is read off these signs as
 `σ = torusTwistSign A hν hμ hp hp_top 0` and
-`i = TauCeti.twistIndex (torusTwistSign A hν hμ hp hp_top)`. The sign uses the chosen lift
-`TauCeti.signCharacterLift χ`; that it does not depend on this choice is not established here. -/
+`i = TauCeti.twistIndex (torusTwistSign A hν hμ hp hp_top)`. It is defined through the chosen lift
+`TauCeti.signCharacterLift χ`, but every lift gives the same sign
+(`TauCeti.torusTwistSign_eq_detLineSign`), and so does every atlas
+(`TauCeti.torusTwistSign_eq_of_atlas`). -/
 def torusTwistSign (hp : 1 < p) (hp_top : p ≠ ⊤) (χ : Λ →+ ZMod 2) : SignType :=
   (torusCanonicalDetLineOrientation A
     (ν := fun x ↦ ν x + π * I * (signCharacterLift χ 1 + I * signCharacterLift χ I))
@@ -187,6 +204,34 @@ theorem torusTwistSign_eq_zero_iff (hp : 1 < p) (hp_top : p ≠ ⊤) (χ : Λ �
     (signCharacterLift χ) (cexp_signCharacterLift χ) (fun z ↦ rfl)
     (fun z ↦ by rw [torusLinearPhase_mk]) hp hp_top
 
+/-- **The twisted sign does not depend on the lift.** Let `c` be any real linear form lifting the
+sign character `χ`, and let `ν'`, `μ'` be the coefficients on `ℂ ⧸ Λ` of `∂bar + ν + μ conj` in the
+phase frame `e_c`: `ν' = ν + π i (c 1 + i c i)` and `μ' = μ e_(-2c)` on `ℂ`. Then the twisted sign
+of `χ` is the determinant sign of the realization of `∂bar + ν' + μ' conj`. -/
+theorem torusTwistSign_eq_detLineSign (hp : 1 < p) (hp_top : p ≠ ⊤) (c : ℂ →L[ℝ] ℝ)
+    {χ : Λ →+ ZMod 2}
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
+    {ν' μ' : ℂ ⧸ Λ → ℂ} (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν')
+    (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ') (hν'c : ∀ z : ℂ, ν' z = ν z + π * I * (c 1 + I * c I))
+    (hμ'c : ∀ z : ℂ, μ' z = μ z * linearPhase (-2 • c) z) :
+    torusTwistSign A hν hμ hp hp_top χ =
+      (torusCanonicalDetLineOrientation A hν' hμ' hp hp_top).detLineSign := by
+  rw [torusTwistSign_def]
+  -- The phase frames of `c` and of the chosen lift differ by a change of trivialization.
+  exact detLineSign_torusCanonicalDetLineOrientation_eq_of_signTwisted _ _ hc
+    (cexp_signCharacterLift χ) hν'c hμ'c (fun _ ↦ rfl) (fun z ↦ by rw [torusLinearPhase_mk]) hp
+    hp_top
+
+/-- **The twisted signs do not depend on the atlas.** The twisted determinant signs of the normal
+operator of a torus are the same for any two finite bundle atlases `A` and `A'` of the trivial
+line. -/
+theorem torusTwistSign_eq_of_atlas (A' : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ))
+    (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    torusTwistSign A' hν hμ hp hp_top = torusTwistSign A hν hμ hp hp_top := by
+  funext χ
+  rw [torusTwistSign_def, torusTwistSign_def]
+  exact detLineSign_torusCanonicalDetLineOrientation_eq_of_atlas A A' hp hp_top
+
 /-- **Complex-linear operators have no negative twisted sign.** If `μ = 0`, every twist of the
 normal operator is complex linear, so its determinant sign is never `-1`. -/
 theorem torusTwistSign_ne_neg_one (h : ∀ x, μ x = 0) (hp : 1 < p) (hp_top : p ≠ ⊤)
@@ -212,6 +257,36 @@ theorem torusTwistSign_zero_eq_one_iff (h : ∀ x, μ x = 0) (hp : 1 < p) (hp_to
   have h₁ := torusTwistSign_ne_neg_one A hν hμ h hp hp_top 0
   generalize torusTwistSign A hν hμ hp hp_top 0 = s at h₀ h₁ ⊢
   cases s <;> simp_all
+
+/-- **A complex-linear normal operator has twist label `0`.** If `μ = 0`, no twist of the normal
+operator of `ℂ ⧸ Λ` has determinant sign `-1`, so the label `i ∈ Fin 4` read off its twisted signs
+is `0`. -/
+theorem twistLabel_torusTwistSign_eq_zero [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+    (hrank : Module.finrank ℤ Λ = 2) (h : ∀ x, μ x = 0) (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    twistLabel hrank (torusTwistSign A hν hμ hp hp_top) = 0 :=
+  Fin.ext <| by rw [val_twistLabel, twistIndex_torusTwistSign_eq_zero A hν hμ h hp hp_top,
+    Fin.val_zero]
+
+/-- **A complex-linear torus with positive untwisted sign has label `(+, 0)`.** If `μ = 0` and the
+untwisted sign of the normal operator of `ℂ ⧸ Λ` is `1`, the local series read off its twisted
+determinant signs is `f_(+,0) = 1 / (1 - t)`. -/
+theorem torusWeightSeries_torusTwistSign_of_complexLinear [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+    (hrank : Module.finrank ℤ Λ = 2) (h : ∀ x, μ x = 0) (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (h₀ : torusTwistSign A hν hμ hp hp_top 0 = 1) :
+    torusWeightSeries (decide (torusTwistSign A hν hμ hp hp_top 0 = 1))
+        (twistLabel hrank (torusTwistSign A hν hμ hp hp_top)) =
+      torusWeightSeries true 0 := by
+  simp [twistLabel_torusTwistSign_eq_zero A hν hμ hrank h hp hp_top, h₀]
+
+/-- **A complex-linear torus with positive untwisted sign has weight `1` in every multiplicity.**
+If `μ = 0` and the untwisted sign of the normal operator of `ℂ ⧸ Λ` is `1`, its local weight in
+multiplicity `m` is `1`. -/
+theorem torusWeight_torusTwistSign_of_complexLinear [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+    (hrank : Module.finrank ℤ Λ = 2) (h : ∀ x, μ x = 0) (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (h₀ : torusTwistSign A hν hμ hp hp_top 0 = 1) (m : ℕ) :
+    torusWeight (decide (torusTwistSign A hν hμ hp hp_top 0 = 1))
+        (twistLabel hrank (torusTwistSign A hν hμ hp hp_top)) m = 1 := by
+  simp [twistLabel_torusTwistSign_eq_zero A hν hμ hrank h hp hp_top, h₀]
 
 end Sobolev
 

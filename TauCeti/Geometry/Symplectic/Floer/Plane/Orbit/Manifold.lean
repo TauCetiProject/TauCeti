@@ -35,15 +35,20 @@ pointwise in `M` and uniformly after applying `e`
 (`exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_isCompact` in
 `TauCeti.SmoothTwoForm.IsNondegenerate`, with a closed-manifold corollary).
 
-In a closed manifold the same holds for a map `u` which is only `C¹` off a finite set `Z` of the
-plane, solving the Floer equation off `Z` for structures `J(z, u)` that far out on the end are
-structures `J_∞(t, u)` in the end coordinates, and with integrable energy density off `Z`
-(`exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_finset`). Beyond a radius
-bounding `Z` the end lies off `Z`, and the structures there are those of one circle of the end, so
-they are uniformly tame by compactness. This is the form in which the theorem applies to the limit
-of a sequence of PSS planes, off its bubbling points: the limit of
-`…_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation`, in
-`TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Regularity`.
+On a closed manifold the solution may be given off a bounded set `Z` of the plane instead of on a
+part of the end, for structures `J(z, x)` that are tamed by `ω`, continuous read in the charts of
+`M` and cylindrical on the end beyond a height `T₀`: `J(φ(s, t), x) = J_∞(t, x)` for `s ≥ T₀`,
+where `φ` is the end lift of the positive plane. Beyond the circle `‖w‖ = exp (2π T₀)` they are the
+structures of that circle, which lies in the closed disc of radius `exp (2π T₀)`, so uniform
+tameness on that compact disc gives one constant `c > 0` with `c ‖d e w‖² ≤ ω(w, J(z, x) w)` on the
+whole end (`exists_pos_forall_mul_norm_mvfderiv_sq_le_end`), and the end-orbit theorem applies
+beyond a radius that exceeds `Z`
+(`exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_isBounded`). This covers
+the limits of PSS planes, which are such solutions off their finite sets of bubbling points.
+For a finite set `Z` with integrable energy density off `Z`, the form in which the limit of
+`…_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation` (in
+`TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Regularity`) satisfies the hypotheses, this is
+`exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_finset`.
 
 Under two further assumptions the loops converge for all `R → ∞`, not only along a sequence: if
 the derivative of `e ∘ u ∘ φ` in the end coordinates `(s, t)` is bounded on the strip `ε s > b`,
@@ -525,6 +530,106 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation
       isCompact_univ he_inj.injOn (fun q _ ↦ hde q) hu (fun _ _ ↦ mem_univ _) J hc hJc hfloer hE
   exact ⟨x, hx, h⟩
 
+/-- **Regularity of the structures at infinity.** Structures `J(z, x)` that are cylindrical on the
+end of the plane beyond the height `T₀`, `J(φ(s, t), x) = J_∞(t, x)` for `s ≥ T₀` where `φ` is the
+end lift of the positive plane, have structures at infinity `J_∞` that are as regular in the charts
+of `M` as `J`: they are the structures of the circle of height `T₀`. -/
+theorem _root_.TauCeti.Floer.contDiffOn_almostComplexInChartAt_end {n : WithTop ℕ∞}
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
+    {T₀ : ℝ} {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (realChart positive.cylindricalEndLift (s, t)) x = Jend t x)
+    (α : M) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α Jend) (univ ×ˢ (extChartAt I α).target) := by
+  have hJend : Jend = fun t ↦ J (realChart positive.cylindricalEndLift (T₀, t)) :=
+    funext fun t ↦ funext fun x ↦ (hJe T₀ t x le_rfl).symm
+  rw [hJend, funext (almostComplexInChartAt_comp (I := I) (α := α) (J := J)
+    fun t ↦ realChart positive.cylindricalEndLift (T₀, t))]
+  exact (hJ α).comp (((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
+    (contDiff_const.prodMk contDiff_fst)).prodMk contDiff_snd).contDiffOn
+    fun q hq ↦ ⟨mem_univ _, hq.2⟩
+
+omit [FiniteDimensional ℝ F] in
+/-- **Uniform tameness on the end of the plane.** Structures that are tamed by `ω`, continuous read
+in the charts of the compact manifold `M`, and cylindrical on the end beyond the height `T₀`, that
+is `J(φ(s, t), x) = J_∞(t, x)` for `s ≥ T₀` where `φ` is the end lift of the positive plane in real
+coordinates, are uniformly tame on the end: there is `c > 0` with `c ‖d e w‖² ≤ ω(w, J(z, x) w)` at
+every point `z` beyond the circle `‖z‖ = exp (2π T₀)`. -/
+theorem exists_pos_forall_mul_norm_mvfderiv_sq_le_end [CompactSpace M] (hω : ω.IsNondegenerate)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContinuousOn (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) {T₀ : ℝ}
+    {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (realChart positive.cylindricalEndLift (s, t)) x = Jend t x)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ c > 0, ∀ z : ℝ × ℝ, Real.exp (2 * π * T₀) < ‖Complex.equivRealProdCLM.symm z‖ →
+      ∀ x (w : TangentSpace I x),
+        c * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (J z x w) := by
+  -- One constant serves the closed disc of radius `exp (2π T₀)`.
+  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le
+    (isCompact_setOf_norm_equivRealProdCLM_symm_le (Real.exp (2 * π * T₀))) isCompact_univ
+    (fun α _ ↦ (hJ α).mono (prod_mono (subset_univ _) subset_rfl))
+    (fun z _ x _ ↦ hJt z x) he
+  refine ⟨c, hc, fun z hz x w ↦ ?_⟩
+  -- Beyond `T₀` the structures are those of the circle `t ↦ φ(T₀, t)`, which bounds that disc.
+  obtain ⟨ζ, hζ, -, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz
+  rw [endSign_positive, one_mul] at hζ
+  rw [hJe ζ.1 ζ.2 x hζ.le, ← hJe T₀ ζ.2 x le_rfl]
+  refine hJc _ ?_ x (mem_univ x) w
+  simp only [mem_ofPred_eq, positive.norm_symm_realChart_cylindricalEndLift, endSign_positive,
+    one_mul, le_refl]
+
+/-- **The asymptotic orbit at the end of a finite-energy PSS plane off a bounded set.** Let `ω` be a
+nondegenerate two-form on a closed manifold `M`, and let `𝔎` be the perturbation of a PSS plane `p`
+given by a period-one `C¹` Hamiltonian `H`. Let `J(z, x)` be structures on the tangent spaces of
+`M`, tamed by `ω` and continuous read in the chart at every point of `M`, which far out on the end
+are structures `J_∞(t, x)` in the end coordinates: `J(φ(s, t), x) = J_∞(t, x)` for `s ≥ T₀`, where
+`φ` is the end lift of the positive plane in real coordinates. Let `e : M → F` be an injective `C¹`
+map with injective differential into a finite-dimensional normed space. Let `v` be `C¹` off a
+bounded set `Z` of the plane, solving `(dv - X_𝔎)^{0,1} = 0` there for `J(z, v)`, with finite energy
+off `Z`. Then there are a one-periodic orbit `x` of the Hamiltonian vector field of `H` and radii
+`R_n → ∞` such that the loops `t ↦ v(φ_p(ε R_n + i t))`, where `φ_p` is the end lift
+`p.cylindricalEndLift` and `ε = p.endSign`, converge to `x`, pointwise in `M` and uniformly after
+applying `e`. This applies to the limits of PSS planes, which are such solutions off their finite
+sets of bubbling points. -/
+theorem exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_isBounded
+    [CompactSpace M] (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContinuousOn (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) {T₀ : ℝ}
+    {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (realChart positive.cylindricalEndLift (s, t)) x = Jend t x)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ q, Injective (mvfderiv I e q)) {Z : Set (ℝ × ℝ)} (hZ : Bornology.IsBounded Z)
+    {v : ℝ × ℝ → M} (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v Zᶜ)
+    (hvfl : ∀ y ∈ Zᶜ, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (v y))
+      (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) v
+        y).toLinearMap)
+    (hE : ∫⁻ z in Zᶜ, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) v z) ≠ ⊤) :
+    ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∃ R : ℕ → ℝ, Tendsto R atTop atTop ∧
+        TendstoUniformly (fun n t ↦ e (v (Complex.equivRealProdCLM
+          (p.cylindricalEndLift (↑(p.endSign * R n) + ↑t * Complex.I))))) (e ∘ x) atTop ∧
+        ∀ t, Tendsto (fun n ↦ v (Complex.equivRealProdCLM
+          (p.cylindricalEndLift (↑(p.endSign * R n) + ↑t * Complex.I)))) atTop (𝓝 (x t)) := by
+  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_end hJ hJt hJe he
+  -- Beyond a radius `r` exceeding `Z` and the circle `‖w‖ = exp (2π T₀)`, the map `v` is a
+  -- finite-energy Floer solution for uniformly tame structures.
+  obtain ⟨r₀, hr₀⟩ := isBounded_iff_forall_norm_le.1
+    ((ContinuousLinearMap.lipschitzWith
+      (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)).isBounded_image hZ)
+  set r := max r₀ (Real.exp (2 * π * T₀))
+  have hsub : {z : ℝ × ℝ | r < ‖Complex.equivRealProdCLM.symm z‖} ⊆ Zᶜ := fun z hz hzZ ↦
+    (hr₀ _ (mem_image_of_mem _ hzZ)).not_gt ((le_max_left _ _).trans_lt hz)
+  exact hω.exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation p hH hHs he he_inj
+    hde (hv.mono hsub) (fun z ↦ J z (v z)) hc
+    (fun z hz ↦ hJc z ((le_max_right _ _).trans_lt hz) (v z)) (fun z hz ↦ hvfl z (hsub hz))
+    (ne_top_of_le_ne_top hE (lintegral_mono_set hsub))
+
 /-- **The asymptotic orbit at the end of a finite-energy PSS plane punctured at finitely many
 points, in a closed manifold.** Let `ω` be a nondegenerate two-form on a compact manifold `M`, let
 `𝔎` be the perturbation of a PSS plane `p` given by a period-one `C¹` Hamiltonian `H`, and let
@@ -537,7 +642,9 @@ Let `e : M → F` be a `C¹` injective map with injective differential into a fi
 normed space. Then there is a one-periodic orbit `x` of the Hamiltonian vector field such that the
 loops `ℓ_R(t) = u(φ(ε R + i t))`, where `φ` is the end lift `p.cylindricalEndLift` and
 `ε = p.endSign`, converge to `x` along some `R_n → ∞`, pointwise in `M` and uniformly after
-applying `e`. Such maps are the limits of sequences of PSS planes off their bubbling points: the
+applying `e`. This is the special case of
+`exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_isBounded` for a finite set
+`Z`. Such maps are the limits of sequences of PSS planes off their bubbling points: the
 limit `v` of PSS planes given by
 `…_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation` (in this
 namespace, in `TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Regularity`) is `C¹`, solves
@@ -567,33 +674,9 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_fi
         TendstoUniformly (fun n t ↦ e (u (Complex.equivRealProdCLM
           (p.cylindricalEndLift (↑(p.endSign * R n) + ↑t * Complex.I))))) (e ∘ x) atTop ∧
         ∀ t, Tendsto (fun n ↦ u (Complex.equivRealProdCLM
-          (p.cylindricalEndLift (↑(p.endSign * R n) + ↑t * Complex.I)))) atTop (𝓝 (x t)) := by
-  -- One tameness constant serves the compact disc `D` bounded by the circle `‖w‖ = exp (2π T₀)`.
-  set D := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T₀)}
-  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le
-    (isCompact_setOf_norm_equivRealProdCLM_symm_le _) isCompact_univ
-    (fun α _ ↦ (hJ α).mono (prod_mono (subset_univ D) subset_rfl)) (fun z _ x _ ↦ hJt z x) he
-  -- Beyond the radius `r` the plane lies off `Z`, and its structures are those of the end, which
-  -- are those of the circle bounding `D`.
-  set r := Real.exp (2 * π * T₀) + ∑ z ∈ Z, ‖Complex.equivRealProdCLM.symm z‖
-  have hZ : {w : ℝ × ℝ | r < ‖Complex.equivRealProdCLM.symm w‖} ⊆ (↑Z)ᶜ := fun w hw hwZ ↦
-    hw.not_ge <| (Finset.single_le_sum (fun z _ ↦ norm_nonneg _) hwZ).trans
-      (le_add_of_nonneg_left (Real.exp_pos _).le)
-  have hend (w : ℝ × ℝ) (hw : r < ‖Complex.equivRealProdCLM.symm w‖) :
-      ∃ z ∈ D, ∀ x, J w x = J z x := by
-    obtain ⟨⟨s, t⟩, hs, -, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq (T := T₀)
-      ((le_add_of_nonneg_right (Finset.sum_nonneg fun z _ ↦ norm_nonneg _)).trans_lt hw)
-    rw [endSign_positive, one_mul] at hs
-    refine ⟨realChart positive.cylindricalEndLift (T₀, t), ?_, fun x ↦ ?_⟩
-    · rw [mem_ofPred_eq, positive.norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul]
-    · rw [hJe s t x hs.le, hJe T₀ t x le_rfl]
-  exact hω.exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation p hH hHs he he_inj
-    hde (hu.mono hZ) (fun z ↦ J z (u z)) hc
-    (fun w hw v ↦ by
-      obtain ⟨z, hz, hJz⟩ := hend w hw
-      rw [hJz]
-      exact hJc z hz _ (mem_univ _) v)
-    (fun w hw ↦ hfloer w (hZ hw)) (hint.mono_set hZ).setLIntegral_lt_top.ne
+          (p.cylindricalEndLift (↑(p.endSign * R n) + ↑t * Complex.I)))) atTop (𝓝 (x t)) :=
+  hω.exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_isBounded p hH hHs hJ
+    hJt hJe he he_inj hde Z.finite_toSet.isBounded hu hfloer hint.setLIntegral_lt_top.ne
 
 /-- **Convergence of the end of a finite-energy PSS plane in a manifold to an isolated orbit.**
 Under the hypotheses of
@@ -662,19 +745,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation
     rw [← hper, fderiv_comp_add_right, h, fderiv_comp_smul, neg_one_smul, norm_neg]
     exact hC _ (by simpa [endSign_negative] using hz) (by simpa using ⟨ht.2, ht.1⟩)
   -- The orbits of `-H(-t)` are those of `H` run backwards, so they are isolated as well.
-  have hiso' (y) (hy : y ∈ periodicSolutions
-      (fun t ↦ ω.hamiltonianVectorField (fun x ↦ -H (-t) x)) 1) (hyK : ∀ t, y t ∈ K) :
-      ∀ᶠ q in 𝓝 (y 0), ∀ y' ∈ periodicSolutions
-        (fun t ↦ ω.hamiltonianVectorField (fun x ↦ -H (-t) x)) 1,
-        (∀ t, y' t ∈ K) → y' 0 = q → y' = y := by
-    have h := hiso _ ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H).2 hy)
-      fun t ↦ hyK _
-    simp only [neg_zero] at h
-    filter_upwards [h] with q hq y' hy' hy'K hy'q
-    have h' := hq _ ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H).2 hy')
-      (fun t ↦ hy'K _) (by simpa only [neg_zero] using hy'q)
-    funext t
-    simpa only [neg_neg] using congrFun h' (-t)
+  have hiso' := ω.forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq H hiso
   obtain ⟨y, hy, hyK, hconv, hpt⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_positive (hH.comp_neg.comp Neg.neg)
       hHs' he hK he_inj hde hu huK J hc hJc hfloer hE hC' hiso'

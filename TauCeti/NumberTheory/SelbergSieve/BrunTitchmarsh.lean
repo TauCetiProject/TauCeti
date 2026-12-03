@@ -39,19 +39,21 @@ for every modulus `k`, every `x ≥ 0` and every `z > 1` (for `k = 0` it is triv
 cutoff
 `z = (x / k) ^ (1 / 3)` this is the Brun–Titchmarsh bound
 
-`π(x; k, a) ≤ C x / (φ(k) log (x / k))` for `k ≥ 1` and `x ≥ 4 k`,
+`π(x; k, a) ≤ C x / (φ(k) log (x / k))` for `k ≥ 1` and `x > k`,
 
-with an absolute constant `C`; the class `a` need not be reduced. The value `C = 906` given by
-the proof comes from this choice of cutoff, made to keep the explicit estimate short: the main
-term at the cutoff `(x / k) ^ θ` has coefficient `1 / θ`, and the displayed inequality with a
-cutoff closer to `(x / k) ^ (1 / 2)` gives a coefficient closer to `2`, which is not claimed here.
+with an absolute constant `C`; the class `a` need not be reduced. The range cannot include
+`x = k`: there `log (x / k) = 0`, so the right side is `0`, while `π(2; 2, 0) = 1`. The value
+`C = 906` given by the proof comes from this choice of cutoff, made to keep the explicit estimate
+short: the main term at the cutoff `(x / k) ^ θ` has coefficient `1 / θ`, and the displayed
+inequality with a cutoff closer to `(x / k) ^ (1 / 2)` gives a coefficient closer to `2`, which is
+not claimed here.
 
 ## Main results
 
 * `TauCeti.primeCountAP_le_div_log_add`: the bound for a progression at an arbitrary sieving
   level `z > 1`, for every modulus `k`.
 * `TauCeti.exists_primeCountAP_le_mul_div_totient_mul_log`: the Brun–Titchmarsh bound for `k ≥ 1`
-  and `x ≥ 4 k`, for a class in `ZMod k`.
+  and `x > k`, for a class in `ZMod k`.
 * `TauCeti.exists_card_primesLE_filter_modEq_le_mul_div_totient_mul_log`: the same bound for the
   number of primes `p ≤ x` with `p ≡ a (mod k)`, `a` a natural number.
 * `TauCeti.primeCounting_floor_add_sub_le_div_log_add`: the bound at an arbitrary sieving
@@ -295,9 +297,9 @@ theorem primeCountAP_le_div_log_add (k : ℕ) (a : ZMod k) {x z : ℝ} (hx : 0 �
               (BoundingSieve.coprime_of_dvd_primeProgression_prodPrimes
                 (Nat.dvd_of_mem_divisors (mem_filter.1 hd).1)))) z
 
-/-- With `E = exp (L / 3)` and `L ≥ 1`, the remainder and small-prime terms of the level
+/-- With `E = exp (L / 3)` and `L > 0`, the remainder and small-prime terms of the level
 `z = E` are at most `903 exp L / L`: `L (1 + 2 L / 3)² ≤ 450 E` and `E L ≤ 3 E²`. -/
-private theorem two_mul_exp_sq_mul_add_exp_le {L : ℝ} (hL : 1 ≤ L) :
+private theorem two_mul_exp_sq_mul_add_exp_le {L : ℝ} (hL : 0 < L) :
     2 * (Real.exp (L / 3) ^ 2 * (1 + 2 * (L / 3)) ^ 2) + Real.exp (L / 3) ≤
       903 * (Real.exp L / L) := by
   set E := Real.exp (L / 3) with hEdef
@@ -310,18 +312,19 @@ private theorem two_mul_exp_sq_mul_add_exp_le {L : ℝ} (hL : 1 ≤ L) :
     rw [h6] at h
     calc L ^ 3 / 162 = (L / 3) ^ 3 / 6 := by ring
       _ ≤ E := h
+  have hLE : L / 3 ≤ E := by linarith [Real.add_one_le_exp (L / 3)]
   have h2 : 2 * (E ^ 2 * (1 + 2 * (L / 3)) ^ 2) ≤ 900 * Real.exp L / L := by
-    rw [le_div_iff₀ (by linarith)]
-    have hsq : (1 + 2 * (L / 3)) ^ 2 ≤ (5 * L / 3) ^ 2 :=
-      pow_le_pow_left₀ (by linarith) (by linarith) 2
-    calc 2 * (E ^ 2 * (1 + 2 * (L / 3)) ^ 2) * L ≤ 2 * (E ^ 2 * (5 * L / 3) ^ 2) * L := by
-          gcongr
-      _ = 900 * E ^ 2 * (L ^ 3 / 162) := by ring
-      _ ≤ 900 * E ^ 2 * E := by gcongr
+    rw [le_div_iff₀ hL]
+    -- `L (1 + 2 L / 3)² ≤ 4 L / 3 + 16 L³ / 9 ≤ 292 E`, since `L² ≤ L³ + L / 4`,
+    -- `L ≤ 3 E` and `L³ ≤ 162 E`.
+    have hpoly : L * (1 + 2 * (L / 3)) ^ 2 ≤ 450 * E := by
+      nlinarith [mul_nonneg hL.le (sq_nonneg (L - 1 / 2))]
+    calc 2 * (E ^ 2 * (1 + 2 * (L / 3)) ^ 2) * L = 2 * E ^ 2 * (L * (1 + 2 * (L / 3)) ^ 2) := by
+          ring
+      _ ≤ 2 * E ^ 2 * (450 * E) := by gcongr
       _ = 900 * Real.exp L := by rw [← hE3]; ring
   have h3 : E ≤ 3 * Real.exp L / L := by
-    rw [le_div_iff₀ (by linarith)]
-    have hLE : L / 3 ≤ E := by linarith [Real.add_one_le_exp (L / 3)]
+    rw [le_div_iff₀ hL]
     calc E * L ≤ E * (3 * E) := by gcongr; linarith
       _ = 3 * E ^ 2 := by ring
       _ ≤ 3 * E ^ 3 :=
@@ -332,21 +335,19 @@ private theorem two_mul_exp_sq_mul_add_exp_le {L : ℝ} (hL : 1 ≤ L) :
 
 /-- **The Brun–Titchmarsh bound for primes in arithmetic progressions.** There is an absolute
 constant `C` such that for every modulus `k ≥ 1`, every residue class `a` modulo `k` and every
-real `x ≥ 4 k`, `π(x; k, a) ≤ C x / (φ(k) log (x / k))`. The class need not be reduced. -/
+real `x > k`, `π(x; k, a) ≤ C x / (φ(k) log (x / k))`. The class need not be reduced. -/
 theorem exists_primeCountAP_le_mul_div_totient_mul_log :
-    ∃ C : ℝ, 0 < C ∧ ∀ (k : ℕ) [NeZero k] (a : ZMod k) (x : ℝ), 4 * (k : ℝ) ≤ x →
+    ∃ C : ℝ, 0 < C ∧ ∀ (k : ℕ) [NeZero k] (a : ZMod k) (x : ℝ), (k : ℝ) < x →
       (Chebyshev.primeCountAP k a x : ℝ) ≤ C * x / (k.totient * Real.log (x / k)) := by
   refine ⟨906, by norm_num, fun k _ a x hx ↦ ?_⟩
   have hk : k ≠ 0 := NeZero.ne k
   have hk0 : (0 : ℝ) < k := Nat.cast_pos.2 (Nat.pos_of_ne_zero hk)
   have hφ : (0 : ℝ) < k.totient := Nat.cast_pos.2 (Nat.totient_pos.2 (Nat.pos_of_ne_zero hk))
   have hφk : (k.totient : ℝ) ≤ k := by exact_mod_cast Nat.totient_le k
-  have hx0 : 0 ≤ x := le_trans (by positivity) hx
-  have hu : 4 ≤ x / k := (le_div_iff₀ hk0).2 hx
-  set L := Real.log (x / k) with hLdef
-  have hL : 1 ≤ L := by
-    rw [hLdef, ← Real.log_exp 1]
-    exact Real.log_le_log (Real.exp_pos 1) (le_trans (by linarith [Real.exp_one_lt_three]) hu)
+  have hx0 : 0 ≤ x := hk0.le.trans hx.le
+  have hu : 1 < x / k := (one_lt_div hk0).2 hx
+  set L := Real.log (x / k)
+  have hL : 0 < L := Real.log_pos hu
   have hexp : Real.exp L = x / k := Real.exp_log (by linarith)
   have hlevel := primeCountAP_le_div_log_add k a hx0
     (Real.one_lt_exp_iff.2 (by linarith : 0 < L / 3))
@@ -367,11 +368,11 @@ theorem exists_primeCountAP_le_mul_div_totient_mul_log :
     _ = 906 * x / (k.totient * L) := by rw [mul_div_assoc]
 
 /-- **The Brun–Titchmarsh bound, for natural residues.** There is an absolute constant `C` such
-that for every modulus `k ≥ 1`, every natural number `a` and every real `x ≥ 4 k`, the number of
+that for every modulus `k ≥ 1`, every natural number `a` and every real `x > k`, the number of
 primes `p ≤ x` with `p ≡ a (mod k)` is at most `C x / (φ(k) log (x / k))`. The number `a` need
 not be coprime to `k`. -/
 theorem exists_card_primesLE_filter_modEq_le_mul_div_totient_mul_log :
-    ∃ C : ℝ, 0 < C ∧ ∀ (k a : ℕ) (x : ℝ), k ≠ 0 → 4 * (k : ℝ) ≤ x →
+    ∃ C : ℝ, 0 < C ∧ ∀ (k a : ℕ) (x : ℝ), k ≠ 0 → (k : ℝ) < x →
       (#{p ∈ Nat.primesLE ⌊x⌋₊ | p ≡ a [MOD k]} : ℝ) ≤
         C * x / (k.totient * Real.log (x / k)) := by
   obtain ⟨C, hC, h⟩ := exists_primeCountAP_le_mul_div_totient_mul_log

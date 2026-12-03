@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Topology.Algebra.Module.Determinant
+import TauCeti.Topology.Instances.AddCircle.Annulus
 
 /-!
 # The area of a lift of an annulus map and the area-preserving correction of an isotopy
@@ -28,12 +29,13 @@ commutes there with `T`, then
 
 (`TauCeti.volume_image_Ico_prod_Icc_eq_one`). Indeed `h '' D` is again a fundamental domain of the
 translations `(n, 0)`, `n ∈ ℤ`, acting on `S`, and any two fundamental domains have the same
-measure (`MeasureTheory.IsAddFundamentalDomain.measure_eq`). When `h` is differentiable on `S`,
-the change of variables formula turns this into
+measure (`MeasureTheory.IsAddFundamentalDomain.measure_eq`); continuity of `h` is only needed on
+`D`. When `h` is differentiable on `S`, the change of variables formula turns this into
 
 `∫_D |det Dh| = 1`
 
-(`TauCeti.setIntegral_abs_det_fderiv_Ico_prod_Icc_eq_one`). For an orientation-preserving `h`,
+(`TauCeti.setIntegral_abs_det_fderiv_Ico_prod_Icc_eq_one`; with derivatives only within `D`, as a
+lower integral, `TauCeti.lintegral_abs_det_Ico_prod_Icc_eq_one`). For an orientation-preserving `h`,
 `det Dh ≥ 0`, this says that `g = det Dh - 1` has total integral `∫₀¹ ∫₀¹ g(x, y) dx dy = 0`
 over the annulus (`TauCeti.integral_stripRowMean_det_fderiv_sub_one_eq_zero`). This is exactly
 the hypothesis under which the Moser flow of the density `1 + g` exists on the strip
@@ -47,7 +49,8 @@ diffeomorphisms `ψ u` of the plane, jointly `C^r` in `u` and the point together
 inverses, commuting with `T` and preserving both boundary lines and the strip, such that every
 `h u ∘ ψ u` preserves `dx ∧ dy` on the strip
 (`TauCeti.exists_det_fderiv_comp_eq_one_of_bijOn`). The correction leaves `h u` unchanged on the
-strip whenever `h u` already preserves area there: then `ψ u` is the identity on `S`. In
+strip whenever `h u` already preserves area there: then `ψ u` is the identity on `S`, and it is
+the identity of the plane when `h u` preserves area on the whole plane. In
 particular an isotopy from the identity to an area-preserving map stays an isotopy between the
 same two maps on the strip after the correction, without assuming that it is a Hamiltonian
 isotopy or that its maps are area preserving off the strip. The correction `ψ u` is the time-one
@@ -59,6 +62,8 @@ because the Moser vector field only reads its density on the strip
 
 * `TauCeti.volume_image_Ico_prod_Icc_eq_one`: a continuous bijection of the strip commuting with
   the deck translation maps the fundamental domain `[0, 1) × [0, 1]` to a set of area one.
+* `TauCeti.lintegral_abs_det_Ico_prod_Icc_eq_one`: for one with derivatives within `D`, the
+  absolute Jacobian determinant has lower integral one over `D`.
 * `TauCeti.setIntegral_abs_det_fderiv_Ico_prod_Icc_eq_one`: for a differentiable one,
   `∫_D |det Dh| = 1`.
 * `TauCeti.integral_stripRowMean_det_fderiv_sub_one_eq_zero`: for an orientation-preserving one,
@@ -97,29 +102,11 @@ powers. -/
 private theorem apply_add_intCast
     (hdeck : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, h (p + (1, 0)) = h p + (1, 0)) {p : ℝ × ℝ}
     (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) (n : ℤ) : h (p + ((n : ℝ), 0)) = h p + ((n : ℝ), 0) := by
-  induction n using Int.induction_on with
-  | zero => simp [Prod.mk_zero_zero]
-  | succ n ih =>
-    have h₁ := hdeck _ (add_intCast_mem_strip hp n)
-    rw [show p + (((n + 1 : ℤ) : ℝ), (0 : ℝ)) = p + (((n : ℤ) : ℝ), (0 : ℝ)) + (1, 0) by
-      ext <;> simp [add_assoc], h₁, ih]
-    ext <;> simp [add_assoc]
-  | pred n ih =>
-    have h₁ := hdeck _ (add_intCast_mem_strip hp (-(n : ℤ) - 1))
-    have hshift : p + (((-(n : ℤ) - 1 : ℤ) : ℝ), (0 : ℝ)) + (1, 0) =
-        p + (((-(n : ℤ) : ℤ) : ℝ), (0 : ℝ)) := by
-      ext
-      · simp only [Prod.fst_add]
-        push_cast
-        ring
-      · simp
-    rw [hshift, ih] at h₁
-    rw [eq_sub_of_add_eq h₁.symm]
-    ext
-    · simp only [Prod.fst_add, Prod.fst_sub]
-      push_cast
-      ring
-    · simp
+  have := apply_add_int_mul_of_apply_add_on_line (ℓ := 1) (y := p.2)
+    (fun x ↦ by simpa [Prod.ext_iff] using hdeck (x, p.2) (by simpa using hp.2)) n p.1
+  rw [mul_one] at this
+  rw [show p + ((n : ℝ), 0) = (p.1 + n, p.2) by ext <;> simp, this]
+  ext <;> simp
 
 /-- The translations by elements of the deck group `ℤ (1, 0)` preserve the area of the strip. -/
 private theorem measurePreserving_vadd_restrict (g : AddSubgroup.zmultiples ((1, 0) : ℝ × ℝ)) :
@@ -136,18 +123,19 @@ private theorem measurePreserving_vadd_restrict (g : AddSubgroup.zmultiples ((1,
   exact h
 
 /-- The image of `[0, 1) × [0, 1]` under a continuous bijection of the strip commuting with the
-deck translation is a fundamental domain of the deck group acting on the strip. -/
+deck translation is a fundamental domain of the deck group acting on the strip. Continuity is
+only needed on `[0, 1) × [0, 1]`. -/
 private theorem isAddFundamentalDomain_image
     (hdeck : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, h (p + (1, 0)) = h p + (1, 0))
     (hbij : BijOn h (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1))
-    (hcont : ContinuousOn h (univ ×ˢ Icc 0 1)) :
+    (hcont : ContinuousOn h (Ico 0 1 ×ˢ Icc 0 1)) :
     IsAddFundamentalDomain (AddSubgroup.zmultiples ((1, 0) : ℝ × ℝ))
       (h '' (Ico 0 1 ×ˢ Icc 0 1)) (volume.restrict (univ ×ˢ Icc (0 : ℝ) 1)) := by
   have hDS : Ico (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 ⊆ univ ×ˢ Icc 0 1 :=
     prod_mono (subset_univ _) subset_rfl
   refine .mk'' ?_ ?_ ?_ fun g ↦ (measurePreserving_vadd_restrict g).quasiMeasurePreserving
   · exact ((measurableSet_Ico.prod measurableSet_Icc).image_of_continuousOn_injOn
-      (hcont.mono hDS) (hbij.injOn.mono hDS)).nullMeasurableSet
+      hcont (hbij.injOn.mono hDS)).nullMeasurableSet
   · -- A point `h q` of the strip is the translate of `h (q - (⌊q.1⌋, 0))` by `(⌊q.1⌋, 0)`.
     refine ae_restrict_of_forall_mem (MeasurableSet.univ.prod measurableSet_Icc) fun x hx ↦ ?_
     obtain ⟨q, hq, rfl⟩ := hbij.surjOn hx
@@ -181,13 +169,13 @@ private theorem isAddFundamentalDomain_image
 /-! ### The area of the image of a fundamental domain -/
 
 /-- **A lift of a homeomorphism of the annulus preserves its total area.** If `h` maps the strip
-`ℝ × [0, 1]` bijectively onto itself, is continuous on it and commutes there with the deck
-translation `(x, y) ↦ (x + 1, y)`, then the image of the fundamental domain `[0, 1) × [0, 1]` has
-area one. -/
+`ℝ × [0, 1]` bijectively onto itself, commutes there with the deck translation
+`(x, y) ↦ (x + 1, y)` and is continuous on the fundamental domain `[0, 1) × [0, 1]`, then the image
+of that fundamental domain has area one. -/
 theorem volume_image_Ico_prod_Icc_eq_one
     (hdeck : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, h (p + (1, 0)) = h p + (1, 0))
     (hbij : BijOn h (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1))
-    (hcont : ContinuousOn h (univ ×ˢ Icc 0 1)) :
+    (hcont : ContinuousOn h (Ico 0 1 ×ˢ Icc 0 1)) :
     volume (h '' (Ico 0 1 ×ˢ Icc 0 1)) = 1 := by
   have : VAddInvariantMeasure (AddSubgroup.zmultiples ((1, 0) : ℝ × ℝ)) (ℝ × ℝ)
       (volume.restrict (univ ×ˢ Icc (0 : ℝ) 1)) :=
@@ -202,6 +190,20 @@ theorem volume_image_Ico_prod_Icc_eq_one
     inter_eq_left.2 (prod_mono (subset_univ _) subset_rfl)] at heq
   rw [heq, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ico, Real.volume_Icc]
   simp
+
+/-- **Change of variables over a fundamental domain, with derivatives within it.** If `h` maps
+the strip `ℝ × [0, 1]` bijectively onto itself, commutes there with the deck translation
+`(x, y) ↦ (x + 1, y)` and has derivative `h' p` within `D = [0, 1) × [0, 1]` at every point `p` of
+`D`, then the absolute Jacobian determinant of `h` has lower integral one over `D`. -/
+theorem lintegral_abs_det_Ico_prod_Icc_eq_one {h' : ℝ × ℝ → (ℝ × ℝ) →L[ℝ] ℝ × ℝ}
+    (hh' : ∀ p ∈ Ico (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1,
+      HasFDerivWithinAt h (h' p) (Ico (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) p)
+    (hdeck : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, h (p + (1, 0)) = h p + (1, 0))
+    (hbij : BijOn h (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1)) :
+    ∫⁻ p in Ico (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, ENNReal.ofReal |(h' p).det| = 1 := by
+  rw [lintegral_abs_det_fderiv_eq_addHaar_image volume (measurableSet_Ico.prod measurableSet_Icc)
+    hh' (hbij.injOn.mono (prod_mono (subset_univ _) subset_rfl))]
+  exact volume_image_Ico_prod_Icc_eq_one hdeck hbij fun p hp ↦ (hh' p hp).continuousWithinAt
 
 /-- **Change of variables over a fundamental domain.** If `h` is differentiable at every point of
 the strip `ℝ × [0, 1]`, maps it bijectively onto itself and commutes there with the deck
@@ -219,7 +221,7 @@ theorem setIntegral_abs_det_fderiv_Ico_prod_Icc_eq_one
     (fun _ ↦ (1 : ℝ))
   simp only [smul_eq_mul, mul_one, setIntegral_const] at h'
   rw [← h', measureReal_def, volume_image_Ico_prod_Icc_eq_one hdeck hbij
-    fun p hp ↦ (hd p hp).continuousAt.continuousWithinAt]
+    fun p hp ↦ (hd p (hDS hp)).continuousAt.continuousWithinAt]
   simp
 
 /-- `|det Dh|` is integrable over the fundamental domain `[0, 1) × [0, 1]`. -/
@@ -237,7 +239,7 @@ private theorem integrableOn_abs_det_fderiv
   simp only [smul_eq_mul, mul_one] at h'
   refine h' (integrableOn_const ?_)
   rw [volume_image_Ico_prod_Icc_eq_one hdeck hbij
-    fun p hp ↦ (hd p hp).continuousAt.continuousWithinAt]
+    fun p hp ↦ (hd p (hDS hp)).continuousAt.continuousWithinAt]
   exact ENNReal.one_ne_top
 
 /-- **The Jacobian defect of a lift of an annulus map has total integral zero.** If `h` is
@@ -291,6 +293,9 @@ with the deck translation, such that for `u ∈ [0, 1]`:
 * `h u ∘ ψ u` preserves `dx ∧ dy` on the strip: `det D(h u ∘ ψ u) = 1` there;
 * if `h u` already preserves `dx ∧ dy` on the strip, then `ψ u` is the identity on the strip.
 
+Moreover, for every `u`, `ψ u` is the identity of the plane whenever `h u` preserves `dx ∧ dy` on
+the whole plane, for example when `h u = id`.
+
 This is `TauCeti.exists_det_fderiv_comp_stripMoserFlow_eq_one` for the densities `det D(h u)`, whose
 total-area hypothesis holds by `TauCeti.integral_stripRowMean_det_fderiv_sub_one_eq_zero`. -/
 theorem exists_det_fderiv_comp_eq_one_of_bijOn {r : ℕ∞} (hr : 1 ≤ r) {h : ℝ → ℝ × ℝ → ℝ × ℝ}
@@ -300,6 +305,7 @@ theorem exists_det_fderiv_comp_eq_one_of_bijOn {r : ℕ∞} (hr : 1 ≤ r) {h : 
     ∃ ψ : ℝ → (ℝ × ℝ) ≃ₘ^r⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ),
       ContDiff ℝ r (fun q : ℝ × (ℝ × ℝ) ↦ ψ q.1 q.2) ∧
       ContDiff ℝ r (fun q : ℝ × (ℝ × ℝ) ↦ (ψ q.1).symm q.2) ∧
+      (∀ u, (∀ p, (fderiv ℝ (h u) p).det = 1) → ⇑(ψ u) = id) ∧
       (∀ u p, ψ u (p + (1, 0)) = ψ u p + (1, 0)) ∧
       ∀ u ∈ Icc (0 : ℝ) 1, (∀ x, (ψ u (x, 0)).2 = 0) ∧ (∀ x, (ψ u (x, 1)).2 = 1) ∧
         BijOn (ψ u) (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) ∧
@@ -325,10 +331,11 @@ theorem exists_det_fderiv_comp_eq_one_of_bijOn {r : ℕ∞} (hr : 1 ≤ r) {h : 
   have harea (u : ℝ) (hu : u ∈ Icc (0 : ℝ) 1) : ∫ y in (0 : ℝ)..1, stripRowMean (g u) y = 0 :=
     integral_stripRowMean_det_fderiv_sub_one_eq_zero (fun p _ ↦ hdeck u p) (hbij u hu)
       (fun p _ ↦ hhu u p) fun p hp ↦ (hpos u hu p hp).le
-  obtain ⟨ψ, hψ, hψsymm, -, hdeckψ, hfam⟩ :=
+  obtain ⟨ψ, hψ, hψsymm, hidψ, hdeckψ, hfam⟩ :=
     exists_det_fderiv_comp_stripMoserFlow_eq_one hr hg hper (fun u hu x y hy ↦ hpos' u hu x y hy)
       harea (h := h) fun u _ p _ ↦ by simp [hg_def]
-  refine ⟨ψ, hψ, hψsymm, hdeckψ, fun u hu ↦ ?_⟩
+  refine ⟨ψ, hψ, hψsymm, fun u h₁ ↦ hidψ u fun p ↦ by simp [hg_def, h₁ p], hdeckψ,
+    fun u hu ↦ ?_⟩
   obtain ⟨hbot, htop, hbijψ, hdet, hid⟩ := hfam u hu
   exact ⟨hbot, htop, hbijψ, hdet, fun h₁ ↦ hid fun q hq ↦ by simp [hg_def, h₁ q hq]⟩
 

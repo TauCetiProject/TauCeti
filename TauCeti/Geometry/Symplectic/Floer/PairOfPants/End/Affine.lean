@@ -134,11 +134,11 @@ private theorem mdifferentiableAt_apply_of_comp_mul_eq {K : ℂ → M → ℂ �
 open set containing it is differentiable, and so are the components of a datum `K` which, read
 through `A`, is `H_q(t) dt` beyond `T`. -/
 private theorem forall_mem_image_endRegion_mdifferentiableAt {K : ℂ → M → ℂ →L[ℝ] ℝ}
-    {H : Puncture → ℝ → M → ℝ} {q : Puncture} {c a : ℂ} (ha : a ≠ 0) {T : ℝ}
-    (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t))
+    {Hq : ℝ → M → ℝ} {q : Puncture} {c a : ℂ} (ha : a ≠ 0) {T : ℝ}
+    (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (Hq t))
     (hKH : ∀ w x, T ≤ q.endSign * (q.endCoord w).re →
       (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
-        H q (q.endCoord w).im x • q.endAngularForm w)
+        Hq (q.endCoord w).im x • q.endAngularForm w)
     {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M} (hU : IsOpen U)
     (hmaps : MapsTo (realChart fun w ↦ c + a * w) (endRegion q T) U)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) :
@@ -160,11 +160,11 @@ part `s > T` of the positive end chart of `q` into an open set `U`, let the datu
 the part `s > T` of the end of `q` into `U`, on its image `u` and the components of `K` are
 differentiable, and the reading `u ∘ A` is `Cⁿ` on it. -/
 theorem mapsTo_and_mdifferentiableAt_and_contMDiffOn_comp_realChart_add_mul
-    {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {q : Puncture} {c a : ℂ} (ha : a ≠ 0)
-    {T : ℝ} (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t))
+    {K : ℂ → M → ℂ →L[ℝ] ℝ} {Hq : ℝ → M → ℝ} {q : Puncture} {c a : ℂ} (ha : a ≠ 0)
+    {T : ℝ} (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (Hq t))
     (hKH : ∀ w x, T ≤ q.endSign * (q.endCoord w).re →
       (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
-        H q (q.endCoord w).im x • q.endAngularForm w)
+        Hq (q.endCoord w).im x • q.endAngularForm w)
     {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M} (hU : IsOpen U)
     (hUq : ∀ ζ : ℝ × ℝ, T < ζ.1 → realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) ∈ U)
     {n : WithTop ℕ∞} (hn : 1 ≤ n) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u U) :

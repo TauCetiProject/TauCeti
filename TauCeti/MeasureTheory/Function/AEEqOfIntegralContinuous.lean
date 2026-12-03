@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.Topology.UrysohnsLemma
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.UrysohnsLemma
 
 /-!
@@ -48,6 +50,9 @@ measure.
 * `MeasureTheory.Integrable.integral_smul_eq_zero_of_span_closure_eq_top`: on a compact space, if
   the integrals of an integrable function against a family of continuous scalar functions with
   dense span vanish, then its integrals against all continuous scalar functions vanish.
+* `MeasureTheory.Continuous.eq_zero_of_forall_integral_smul_eq_zero`: on a compact space with an
+  open-positive finite measure, a continuous scalar function whose integral against every
+  continuous function vanishes is identically zero.
 -/
 
 public section
@@ -201,6 +206,16 @@ theorem Integrable.integral_smul_eq_zero_of_span_closure_eq_top (hf : Integrable
     ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.2 hS) fun ψ hψ ↦ by
       rw [hLc, h ψ hψ, zero_apply]
   rw [← hLc, hL0, zero_apply]
+
+/-- On a compact space with an open-positive finite measure, a continuous scalar function whose
+integral against every continuous function vanishes is identically zero. -/
+theorem Continuous.eq_zero_of_forall_integral_smul_eq_zero {X 𝕜 : Type*} [TopologicalSpace X]
+    [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
+    [IsFiniteMeasure μ] [μ.IsOpenPosMeasure] [RCLike 𝕜] {g : X → 𝕜} (hg : Continuous g)
+    (h : ∀ φ : C(X, 𝕜), ∫ x, φ x • g x ∂μ = 0) : g = 0 := by
+  refine hg.eq_zero_of_integral_inner_self_eq_zero (𝕜 := 𝕜) (μ := μ) ?_
+  simpa only [RCLike.inner_apply', ← RCLike.star_def, ContinuousMap.coe_mk, smul_eq_mul] using
+    h ⟨fun x ↦ star (g x), continuous_star.comp hg⟩
 
 end DenseSpan
 

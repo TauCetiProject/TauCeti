@@ -70,8 +70,12 @@ estimates, paraproducts) specialize to `H^s`.
   continuous linear map, with blocks computed by `TauCeti.BesovSpace.block_toBesovSpaceCLM`.
 * `TemperedDistribution.memBesov_two_two_iff_memSobolev`: `u ∈ B^s_{2,2}` if and only if
   `u ∈ H^{s,2}`.
+* `MeasureTheory.Lp.memBesov_zero_two_two`: the inclusion `L² ⊆ B^0_{2,2}`, the case `s = 0`.
 * `TauCeti.BesovSpace.besselPotentialSpaceEquiv`: the identity on tempered distributions as an
   isomorphism of normed spaces `B^s_{2,2} ≃L[ℂ] H^{s,2}`.
+* `TauCeti.BesovSpace.exists_besselPotential_toDistr_eq_and_norm_le` and
+  `TauCeti.BesovSpace.exists_toDistr_eq_and_norm_le_of_besselPotential_eq`: the same equivalence
+  of norms, stated for tempered distributions `u` and the `L²` functions `J^s u`.
 
 ## References
 
@@ -406,6 +410,12 @@ theorem memBesov_two_two_iff_memSobolev {u : 𝓢'(E, H)} :
     exact memBesov_iff.2 ⟨f, hf, memℓp_two_iff_summable_sq.2
       (summable_of_sum_le (fun j ↦ by positivity) hfw)⟩
 
+/-- **Inclusion of `L²` in `B^0_{2,2}`.** Every `f ∈ L²` lies in `B^0_{2,2}`, since
+`L² = H^{0,2} = B^0_{2,2}`. -/
+theorem _root_.MeasureTheory.Lp.memBesov_zero_two_two (f : Lp H 2 (volume : Measure E))
+    (φ : ContDiffBump (0 : E)) : (f : 𝓢'(E, H)).MemBesov φ 0 2 2 :=
+  (memBesov_two_two_iff_memSobolev φ).2 (memSobolev_zero_iff.2 ⟨f, rfl⟩)
+
 end TemperedDistribution
 
 namespace TauCeti.BesovSpace
@@ -468,5 +478,32 @@ theorem toDistr_besselPotentialSpaceEquiv (u : BesovSpace H φ s 2 2) :
 theorem toDistr_besselPotentialSpaceEquiv_symm (v : BesselPotentialSpace E H s 2) :
     ((besselPotentialSpaceEquiv H φ s).symm v).toDistr = v.toDistr :=
   MemBesov.toDistr_toBesovSpace _
+
+variable (H φ s) in
+/-- The Bessel potential `J^s z` of an element `z` of `B^s_{2,2}` is an `L²` function, with norm at
+most a constant multiple of the Besov norm of `z`. -/
+theorem exists_besselPotential_toDistr_eq_and_norm_le :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ z : BesovSpace H φ s 2 2, ∃ w : Lp H 2 (volume : Measure E),
+      besselPotential E H s z.toDistr = w ∧ ‖w‖ ≤ C * ‖z‖ := by
+  let e := besselPotentialSpaceEquiv H φ s
+  refine ⟨‖(e : BesovSpace H φ s 2 2 →L[ℂ] BesselPotentialSpace E H s 2)‖, norm_nonneg _,
+    fun z ↦ ⟨(e z).toLp, ?_, ?_⟩⟩
+  · rw [← (e z).bessel_toDistr_eq_toLp, toDistr_besselPotentialSpaceEquiv]
+  · rw [BesselPotentialSpace.norm_toLp_eq]
+    exact (e : BesovSpace H φ s 2 2 →L[ℂ] BesselPotentialSpace E H s 2).le_opNorm z
+
+variable (H φ s) in
+/-- A tempered distribution `u` whose Bessel potential `J^s u` is an `L²` function lies in
+`B^s_{2,2}`, with Besov norm at most a constant multiple of the `L²` norm of `J^s u`. -/
+theorem exists_toDistr_eq_and_norm_le_of_besselPotential_eq :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : 𝓢'(E, H)) (w : Lp H 2 (volume : Measure E)),
+      besselPotential E H s u = w → ∃ z : BesovSpace H φ s 2 2, z.toDistr = u ∧
+        ‖z‖ ≤ C * ‖w‖ := by
+  let e := besselPotentialSpaceEquiv H φ s
+  refine ⟨‖(e.symm : BesselPotentialSpace E H s 2 →L[ℂ] BesovSpace H φ s 2 2)‖, norm_nonneg _,
+    fun u w hw ↦ ⟨e.symm ⟨u, w, hw⟩, toDistr_besselPotentialSpaceEquiv_symm _, ?_⟩⟩
+  refine ((e.symm : BesselPotentialSpace E H s 2 →L[ℂ] BesovSpace H φ s 2 2).le_opNorm
+    ⟨u, w, hw⟩).trans_eq ?_
+  rw [← BesselPotentialSpace.norm_toLp_eq]
 
 end TauCeti.BesovSpace

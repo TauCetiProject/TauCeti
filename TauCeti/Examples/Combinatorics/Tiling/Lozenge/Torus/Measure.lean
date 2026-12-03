@@ -11,9 +11,8 @@ public import TauCeti.Examples.Combinatorics.Tiling.Lozenge.Torus.Basic
 /-!
 # Checks: uniform measures on torus tilings
 
-* `μ^{0,0}_1 = δ_{M₃}`: on the `1 × 1` torus the only torus tiling with height change `(0, 0)` is
-  the all-type-3 tiling `M₃ = edgesOfDir 2`, so `torusMeasure 1 0 0` is the point mass at its
-  configuration.
+* `μ^{0,0}_n = δ_{M₃}`: for every `n ≥ 1`, `μ^{0,0}_n = δ_{M₃}` by
+  `TauCeti.torusMeasure_zero_zero`; it is checked here on the `1 × 1` and `5 × 5` tori.
 * `n = 2`, `(s, t) = (1/2, 0)`: `μ^{1/2,0}_2` is the uniform measure on the `2 × 2` torus tilings
   with height change `(1, 0)`, and its slope is `(1/2, 0)`: the edge `(0, 1)` has probability
   `1/2` and the edge `(0, 2)` probability `0`.
@@ -27,43 +26,20 @@ namespace TauCeti.Examples.LozengeTorusMeasureChecks
 
 open TauCeti TauCeti.Examples.LozengeTorusChecks
 
-/-! ### `μ^{0,0}_1 = δ_{M₃}` -/
+/-! ### `μ^{0,0}_n = δ_{M₃}` -/
 
-open Classical in
-/-- On the `1 × 1` torus the configurations of torus tilings with height change `(0, 0)` are the
-configuration of the all-type-3 tiling `M₃` alone. -/
-theorem torusConfigurations_one_one_zero_zero :
-    torusConfigurations 1 1 0 0 = {fun e => decide (e ∈ edgesOfDir 2)} := by
-  ext ω
-  rw [mem_torusConfigurations, isTorusTiling_one_one_iff, Set.mem_singleton_iff]
-  constructor
-  · rintro ⟨⟨j, hj⟩, hc⟩
-    have hj2 : j = 2 := by
-      rw [hj] at hc
-      fin_cases j <;> simp_all [heightChange_def, Finset.filter_singleton]
-    subst hj2
-    funext e
-    have := congrArg (e ∈ ·) hj
-    simp only [Set.mem_ofPred_eq] at this
-    simp [← this]
-  · rintro rfl
-    have : {e : TriEdge | decide (e ∈ edgesOfDir 2) = true} = edgesOfDir 2 := by
-      ext e
-      simp
-    rw [this]
-    exact ⟨⟨2, rfl⟩, by simp [heightChange_def, Finset.filter_singleton]⟩
+/-- On the `1 × 1` torus the only torus configuration with height change `(0, 0)` is that of the
+all-type-3 tiling `M₃`. -/
+example : torusConfigurations 1 1 0 0 = {fun e => decide (e.k = 2)} :=
+  torusConfigurations_zero_zero one_pos one_pos
 
-open Classical in
-/-- **`μ^{0,0}_1 = δ_{M₃}`**: the torus measure of slope `(0, 0)` on the `1 × 1` torus is the
-point mass at the configuration of the all-type-3 tiling. -/
-theorem torusMeasure_one_zero_zero :
-    torusMeasure 1 0 0 = Measure.dirac fun e => decide (e ∈ edgesOfDir 2) := by
-  ext t ht
-  rw [torusMeasure_def, torusHeightMeasure_def]
-  simp only [Nat.cast_one, mul_zero, Nat.floor_zero]
-  rw [torusConfigurations_one_one_zero_zero, uniformOn_singleton, Measure.dirac_apply' _ ht,
-    Set.indicator_apply]
-  simp
+/-- **`μ^{0,0}_1 = δ_{M₃}`**, an instance of `μ^{0,0}_n = δ_{M₃}` for every `n ≥ 1`. -/
+example : torusMeasure 1 0 0 = Measure.dirac fun e => decide (e.k = 2) :=
+  torusMeasure_zero_zero one_pos
+
+/-- **`μ^{0,0}_5 = δ_{M₃}`**, an instance of `μ^{0,0}_n = δ_{M₃}` for every `n ≥ 1`. -/
+example : torusMeasure 5 0 0 = Measure.dirac fun e => decide (e.k = 2) :=
+  torusMeasure_zero_zero (by norm_num)
 
 /-! ### `μ^{1/2,0}_2` -/
 

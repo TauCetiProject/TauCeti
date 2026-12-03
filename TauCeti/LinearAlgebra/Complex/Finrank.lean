@@ -47,6 +47,12 @@ theorem finrank_real_eq_two_mul_finrank_complex [Module ℂ V] [IsScalarTower �
 
 end TauCeti
 
+/-- Restricting a complex submodule to real scalars doubles its dimension. -/
+theorem Submodule.finrank_restrictScalars_real {V : Type*} [AddCommGroup V]
+    [Module ℝ V] [Module ℂ V] [IsScalarTower ℝ ℂ V] (P : Submodule ℂ V) :
+    Module.finrank ℝ (P.restrictScalars ℝ) = 2 * Module.finrank ℂ P := by
+  rw [TauCeti.finrank_real_eq_two_mul_finrank_complex, (P.restrictScalarsEquiv ℝ).finrank_eq]
+
 /-- Real-linearly isomorphic complex modules have the same complex dimension, since the real
 dimension is twice the complex one (`TauCeti.finrank_real_eq_two_mul_finrank_complex`). -/
 theorem LinearEquiv.finrank_complex_eq {V W : Type*} [AddCommGroup V] [Module ℝ V] [Module ℂ V]
@@ -100,7 +106,7 @@ variable {V W V' W' : Type*} [AddCommGroup V] [Module ℝ V] [Module ℂ V] [IsS
 theorem finrank_range_restrictScalars_eq_two_mul (f : V →ₗ[ℂ] W) :
     Module.finrank ℝ (range (f.restrictScalars ℝ)) = 2 * Module.finrank ℂ (range f) := by
   rw [range_restrictScalars]
-  exact TauCeti.finrank_real_eq_two_mul_finrank_complex (V := (range f).restrictScalars ℝ)
+  exact (range f).finrank_restrictScalars_real
 
 /-- The cokernel of a complex-linear map has even real dimension. -/
 theorem even_finrank_quotient_range_restrictScalars (f : V →ₗ[ℂ] W) :
