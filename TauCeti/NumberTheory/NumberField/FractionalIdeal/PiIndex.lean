@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.FractionalIdeal
 import TauCeti.Algebra.Module.Lattice
-import TauCeti.GroupTheory.Index.RelativePi
+import TauCeti.GroupTheory.Index.Pi
 
 /-!
 # Indices of products of fractional ideals
@@ -29,22 +29,25 @@ namespace FractionalIdeal
 theorem natCard_quotient_pi_submoduleOf {E : Type*} [Field E] [NumberField E]
     (ι : Type*) [Fintype ι] {I J : (FractionalIdeal (𝓞 E)⁰ E)ˣ}
     (hJI : (J : FractionalIdeal (𝓞 E)⁰ E) ≤ I) :
-    let L := Submodule.pi (ι := ι) Set.univ fun _ ↦ (I : Submodule (𝓞 E) E)
-    let M := Submodule.pi (ι := ι) Set.univ fun _ ↦ (J : Submodule (𝓞 E) E)
-    (Nat.card (L ⧸ M.submoduleOf L) : ℚ) =
+    (Nat.card ((Submodule.pi (ι := ι) Set.univ fun _ ↦ (I : Submodule (𝓞 E) E)) ⧸
+      (Submodule.pi Set.univ fun _ ↦ (J : Submodule (𝓞 E) E)).submoduleOf
+        (Submodule.pi Set.univ fun _ ↦ (I : Submodule (𝓞 E) E))) : ℚ) =
       (absNorm (J : FractionalIdeal (𝓞 E)⁰ E) / absNorm (I : FractionalIdeal (𝓞 E)⁰ E)) ^
         Fintype.card ι := by
-  intro L M
   have hpi (A : Submodule (𝓞 E) E) :
       (Submodule.pi (ι := ι) Set.univ fun _ ↦ A).toAddSubgroup =
         AddSubgroup.pi Set.univ fun _ ↦ A.toAddSubgroup := by
     ext x
     simp [Submodule.mem_pi, AddSubgroup.mem_pi]
+  let L := Submodule.pi (ι := ι) Set.univ fun _ ↦ (I : Submodule (𝓞 E) E)
+  let M := Submodule.pi (ι := ι) Set.univ fun _ ↦ (J : Submodule (𝓞 E) E)
+  change (Nat.card (L ⧸ M.submoduleOf L) : ℚ) = _
   have hcard : Nat.card (L ⧸ M.submoduleOf L) = M.toAddSubgroup.relIndex L.toAddSubgroup :=
     Submodule.natCard_quotient_submoduleOf M L
   rw [hcard]
   dsimp only [M, L]
-  rw [hpi, hpi, AddSubgroup.relIndex_pi_univ, Nat.cast_prod, Finset.prod_const, Finset.card_univ,
+  rw [hpi, hpi, AddSubgroup.relIndex_pi_univ,
+    Nat.cast_prod, Finset.prod_const, Finset.card_univ,
     relIndex_fractionalIdeal_eq_absNorm_div_absNorm hJI]
 
 end FractionalIdeal

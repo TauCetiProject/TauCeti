@@ -32,6 +32,9 @@ For the underlying coordinate-restriction coset equivalence `Set.quotientPiEquiv
 * `TauCeti.subgroup_index_pi_univ`, `TauCeti.addSubgroup_index_pi_univ`: for `[Fintype ι]`,
   `(Subgroup.pi Set.univ H).index = ∏ i, (H i).index`.
 
+* `Subgroup.relIndex_pi_univ`, `AddSubgroup.relIndex_pi_univ`: relative indices of two
+  coordinatewise subgroups also multiply over a finite product.
+
 ## Provenance
 
 `TauCeti.subgroup_index_pi_univ` is adapted from `New.Seesaw.index_pi_univ` in
@@ -86,3 +89,28 @@ theorem subgroup_index_pi_univ [Fintype ι] (H : ∀ i, Subgroup (G i)) :
   simpa only [Finset.coe_univ] using Finset.subgroup_index_pi Finset.univ H
 
 end TauCeti
+
+namespace Subgroup
+
+/-- Relative indices of coordinatewise subgroups multiply over a finite product. -/
+@[to_additive (attr := simp)
+/-- Relative indices of coordinatewise additive subgroups multiply over a finite
+product. -/]
+theorem relIndex_pi_univ [Fintype ι]
+    (H K : ∀ i, Subgroup (G i)) :
+    (Subgroup.pi Set.univ H).relIndex (Subgroup.pi Set.univ K) = ∏ i, (H i).relIndex (K i) := by
+  let e : (Subgroup.pi Set.univ K) ≃* (∀ i, K i) :=
+    { toEquiv := (Equiv.subtypeEquivRight (by simp [Subgroup.mem_pi])).trans Equiv.subtypePiEquivPi
+      map_mul' := fun _ _ ↦ rfl }
+  have he : (Subgroup.pi Set.univ H).subgroupOf (Subgroup.pi Set.univ K) =
+      (Subgroup.pi Set.univ fun i ↦ (H i).subgroupOf (K i)).comap e.toMonoidHom := by
+    ext x
+    simp only [Subgroup.mem_subgroupOf, Subgroup.mem_comap, Subgroup.mem_pi, Set.mem_univ,
+      true_implies]
+    -- The coordinate of `e x` has the same underlying group element as the coordinate of `x`.
+    rfl
+  rw [Subgroup.relIndex, he, Subgroup.index_comap_of_surjective _ e.surjective,
+    TauCeti.subgroup_index_pi_univ]
+  simp only [Subgroup.relIndex]
+
+end Subgroup
