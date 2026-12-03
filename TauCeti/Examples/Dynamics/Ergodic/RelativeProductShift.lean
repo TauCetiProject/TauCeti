@@ -24,16 +24,15 @@ paths `false :: y` and `true :: y` with weight `1/2` each
 `y` a fair path and `b`, `b'` independent fair bits
 (`TauCeti.MeasureEntropyExamples.relativeSelfJoining_shift_fairBernoulli`). Applying the shift in
 both coordinates forgets `b` and `b'`, and carries `λ` to the diagonal measure
-(`TauCeti.MeasureEntropyExamples.map_prodMap_shift_relativeSelfJoining`, the shift case of
-`TauCeti.map_prodMap_relativeSelfJoining`). The first coordinates
+(`TauCeti.map_prodMap_relativeIndependentJoining`). The first coordinates
 differ with probability `1/2` under `λ` and never under the diagonal measure, so `shift × shift`
 does not preserve `λ`
 (`TauCeti.MeasureEntropyExamples.not_measurePreserving_prodMap_shift_relativeSelfJoining`).
 
 ## Main results
 
-* `TauCeti.MeasureEntropyExamples.map_prodMap_shift_relativeSelfJoining`: the shift in both
-  coordinates carries the relative self-product to the diagonal measure.
+* `TauCeti.MeasureEntropyExamples.relativeSelfJoining_shift_setOf_ne`: under the relative
+  self-product over the shift, the first coordinates differ with probability `1/2`.
 * `TauCeti.MeasureEntropyExamples.not_measurePreserving_prodMap_shift_relativeSelfJoining`: the
   relative self-product over the shift is not invariant under the shift in both coordinates.
 -/
@@ -57,14 +56,6 @@ theorem relativeSelfJoining_shift_fairBernoulli :
   filter_upwards [condDistrib_shift_fairBernoulli] with y hy
   rw [Kernel.prod_apply, Kernel.prod_apply, factorDisintegration_def, hy]
 
-/-- **The shift in both coordinates carries the relative self-product to the diagonal.** For the
-one-sided fair shift, `(shift × shift)_* λ` is the diagonal coupling of `fairBernoulli`, where `λ`
-is the relative self-product of `fairBernoulli` over the shift. -/
-theorem map_prodMap_shift_relativeSelfJoining :
-    (relativeSelfJoining (shift Bool) fairBernoulli).map (Prod.map (shift Bool) (shift Bool)) =
-      fairBernoulli.diagonalCoupling :=
-  map_prodMap_relativeSelfJoining measurePreserving_shift_fairBernoulli
-
 /-- The set of pairs of paths whose first coordinates differ is measurable. -/
 private theorem measurableSet_setOf_fst_zero_ne_snd_zero :
     MeasurableSet {p : (ℕ → Bool) × (ℕ → Bool) | p.1 0 ≠ p.2 0} :=
@@ -83,11 +74,9 @@ theorem fairBernoulliPredecessorKernel_prod_setOf_ne (y : ℕ → Bool) :
         {(false, true), (true, false)} := by
     ext ⟨b, b'⟩
     cases b <;> cases b' <;> simp
-  rw [hpre, Set.insert_eq, measure_union (by simp) (measurableSet_singleton _),
-    ← Set.singleton_prod_singleton, ← Set.singleton_prod_singleton, Measure.prod_prod,
-    Measure.prod_prod]
-  simp only [fairBit_singleton]
-  rw [← two_mul, ← mul_assoc, ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
+  rw [hpre, Set.insert_eq, measure_union (by simp) (measurableSet_singleton _)]
+  simp only [← Set.singleton_prod_singleton, Measure.prod_prod, fairBit_singleton]
+  rw [← mul_add, ENNReal.inv_two_add_inv_two, mul_one]
 
 /-- Under the relative self-product over the one-sided fair shift, the first coordinates differ
 with probability `1/2`. -/
@@ -108,8 +97,9 @@ theorem not_measurePreserving_prodMap_shift_relativeSelfJoining :
   intro h
   have hs := measurableSet_setOf_fst_zero_ne_snd_zero
   have h₁ := congrArg (fun m : Measure ((ℕ → Bool) × (ℕ → Bool)) ↦ m {p | p.1 0 ≠ p.2 0}) h.map_eq
-  rw [map_prodMap_shift_relativeSelfJoining, Measure.diagonalCoupling_apply _ hs,
-    relativeSelfJoining_shift_setOf_ne] at h₁
+  rw [relativeSelfJoining_shift_setOf_ne, relativeSelfJoining_def,
+    map_prodMap_relativeIndependentJoining measurePreserving_shift_fairBernoulli
+      measurePreserving_shift_fairBernoulli, Measure.diagonalCoupling_apply _ hs] at h₁
   simp only [ne_eq, Set.mem_ofPred_eq, not_true_eq_false, Set.ofPred_false, measure_empty] at h₁
   exact ENNReal.inv_ne_zero.2 ENNReal.ofNat_ne_top h₁.symm
 
