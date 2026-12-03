@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
-import TauCeti.Algebra.Homology.ModuleCat.Finrank
 import TauCeti.LinearAlgebra.Alternating.Append
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -125,28 +124,10 @@ theorem acyclic_iff_of_toMatrix_eq_mul_diagonal
       LinearMap.toMatrix (c 0) (c 1) (C.d 0 1).hom)
     (h₁₀ : LinearMap.toMatrix (e 1) (e 0) (D.d 1 0).hom =
       LinearMap.toMatrix (c 1) (c 0) (C.d 1 0).hom * Matrix.diagonal fun j ↦ (w j : F)) :
-    D.Acyclic ↔ C.Acyclic := by
-  have hR₀ : finrank F (LinearMap.range (D.d 1 0).hom) =
-      finrank F (LinearMap.range (C.d 1 0).hom) := by
-    rw [range_d_one_zero h₁₀, LinearEquiv.finrank_map_eq]
-  have hR₁ : finrank F (LinearMap.range (D.d 0 1).hom) =
-      finrank F (LinearMap.range (C.d 0 1).hom) := by
-    rw [range_d_zero_one h₀₁, LinearEquiv.finrank_map_eq]
-  have hr₁₀ : (ComplexShape.up (ZMod 2)).Rel 1 0 := CharTwo.add_self_eq_zero 1
-  have hr₀₁ : (ComplexShape.up (ZMod 2)).Rel 0 1 := zero_add 1
-  have : ∀ i, Module.Finite F (C.X i) := fun i ↦ .of_basis (c i)
-  have : ∀ i, Module.Finite F (D.X i) := fun i ↦ .of_basis (e i)
-  have hX (i) : finrank F (D.X i) = finrank F (C.X i) :=
-    (finrank_eq_card_basis (e i)).trans (finrank_eq_card_basis (c i)).symm
-  have h₀ : D.ExactAt 0 ↔ C.ExactAt 0 :=
-    exactAt_iff_of_finrank_range_add_eq (ComplexShape.prev_eq' _ hr₁₀)
-      (ComplexShape.next_eq' _ hr₀₁) (hX 0) (by rw [hR₀, hR₁])
-  have h₁ : D.ExactAt 1 ↔ C.ExactAt 1 :=
-    exactAt_iff_of_finrank_range_add_eq (ComplexShape.prev_eq' _ hr₀₁)
-      (ComplexShape.next_eq' _ hr₁₀) (hX 1) (by rw [hR₀, hR₁])
-  refine forall_congr' fun j ↦ ?_
-  fin_cases j
-  exacts [h₀, h₁]
+    D.Acyclic ↔ C.Acyclic :=
+  acyclic_iff_of_finrank_range_add_eq c e <| by
+    rw [range_d_one_zero h₁₀, range_d_zero_one h₀₁, LinearEquiv.finrank_map_eq,
+      LinearEquiv.finrank_map_eq]
 
 /-- The torsion of `D` read off a basis `b₀` of the even boundaries of an acyclic `C` made of the
 images `d(c₁ (j l))` of odd basis vectors: it is that of `C` divided by the product of the

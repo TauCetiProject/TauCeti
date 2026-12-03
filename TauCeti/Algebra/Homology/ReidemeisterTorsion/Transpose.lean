@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
-import TauCeti.Algebra.Homology.ModuleCat.Finrank
 import TauCeti.LinearAlgebra.Alternating.Append
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Exact
@@ -187,25 +186,11 @@ theorem acyclic_iff_of_toMatrix_eq_transpose
       (LinearMap.toMatrix (c 1) (c 0) (C.d 1 0).hom)ᵀ)
     (h₁₀ : LinearMap.toMatrix (e 1) (e 0) (D.d 1 0).hom =
       (LinearMap.toMatrix (c 0) (c 1) (C.d 0 1).hom)ᵀ) :
-    D.Acyclic ↔ C.Acyclic := by
+    D.Acyclic ↔ C.Acyclic :=
   -- Transposition preserves the rank of the matrices of the differentials.
-  have hrk₀₁ := LinearMap.finrank_range_eq_of_toMatrix_eq_transpose h₀₁
-  have hrk₁₀ := LinearMap.finrank_range_eq_of_toMatrix_eq_transpose h₁₀
-  have hr₁₀ : (ComplexShape.up (ZMod 2)).Rel 1 0 := CharTwo.add_self_eq_zero 1
-  have hr₀₁ : (ComplexShape.up (ZMod 2)).Rel 0 1 := zero_add 1
-  have : ∀ i, Module.Finite F (C.X i) := fun i ↦ .of_basis (c i)
-  have : ∀ i, Module.Finite F (D.X i) := fun i ↦ .of_basis (e i)
-  have hX (i) : finrank F (D.X i) = finrank F (C.X i) :=
-    (finrank_eq_card_basis (e i)).trans (finrank_eq_card_basis (c i)).symm
-  have h₀ : D.ExactAt 0 ↔ C.ExactAt 0 :=
-    exactAt_iff_of_finrank_range_add_eq (ComplexShape.prev_eq' _ hr₁₀)
-      (ComplexShape.next_eq' _ hr₀₁) (hX 0) (by rw [hrk₁₀, hrk₀₁, add_comm])
-  have h₁ : D.ExactAt 1 ↔ C.ExactAt 1 :=
-    exactAt_iff_of_finrank_range_add_eq (ComplexShape.prev_eq' _ hr₀₁)
-      (ComplexShape.next_eq' _ hr₁₀) (hX 1) (by rw [hrk₀₁, hrk₁₀, add_comm])
-  refine forall_congr' fun j ↦ ?_
-  fin_cases j
-  exacts [h₀, h₁]
+  acyclic_iff_of_finrank_range_add_eq c e <| by
+    rw [LinearMap.finrank_range_eq_of_toMatrix_eq_transpose h₀₁,
+      LinearMap.finrank_range_eq_of_toMatrix_eq_transpose h₁₀, add_comm]
 
 /-- An acyclic based two-periodic complex `C` has bases `U₀` of `C₀` and `U₁` of `C₁`, made of
 bases of the boundaries followed by lifts, in which the torsion is the ratio of the
