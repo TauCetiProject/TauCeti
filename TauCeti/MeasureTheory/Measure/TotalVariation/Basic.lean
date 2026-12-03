@@ -34,7 +34,8 @@ estimates into total-variation estimates.
 
 * `MeasureTheory.abs_measureReal_sub_le_tvDist`: the real masses of a measurable event
   differ by at most `tvDist μ ν`;
-* `MeasureTheory.abs_measureReal_sub_le_tvDist_div_two`: for measures of the same finite total
+* `MeasureTheory.abs_measureReal_sub_le_tvDist_div_two`,
+  `MeasureTheory.measureReal_sub_le_tvDist_div_two`: for measures of the same finite total
   mass, the masses of every set differ by at most half the total variation distance;
 * `MeasureTheory.sum_abs_measureReal_sub_le_tvDist`: the sum of the absolute differences
   over a finite measurable partition is at most `tvDist μ ν`;
@@ -255,6 +256,13 @@ theorem abs_measureReal_sub_le_tvDist_div_two (h : μ univ = ν univ) (s : Set �
   have h₂ := key ν μ h.symm
   rw [tvDist_comm] at h₂
   exact abs_le.2 ⟨by linarith, by linarith⟩
+
+omit [IsFiniteMeasure ν] in
+/-- For a finite measure and a measure of the same total mass (e.g. two probability measures),
+the excess `μ.real s - ν.real s` on any set is at most half the total variation distance. -/
+theorem measureReal_sub_le_tvDist_div_two (h : μ univ = ν univ) (s : Set α) :
+    μ.real s - ν.real s ≤ tvDist μ ν / 2 :=
+  (le_abs_self _).trans (abs_measureReal_sub_le_tvDist_div_two h s)
 
 omit [IsFiniteMeasure ν] in
 /-- The total variation distance from a point mass to a probability measure is twice the

@@ -87,6 +87,19 @@ theorem finsum_fin_three {A : Type*} [AddCommMonoid A]
   rw [finsum_eq_sum_of_fintype, huniv]
   simp_all [Finset.sum_insert, hstab.eq_iff, ne_comm, add_assoc]
 
+/-- A subgroup of `Equiv.Perm (Fin 3)` containing `(0 1)` and `(1 2)` is the whole group. -/
+theorem eq_top_of_swap_zero_one_mem_of_swap_one_two_mem {H : Subgroup (Equiv.Perm (Fin 3))}
+    (h01 : Equiv.swap 0 1 ∈ H) (h12 : Equiv.swap 1 2 ∈ H) : H = ⊤ := by
+  have hmon : Submonoid.closure (Set.range fun i : Fin 2 ↦
+      Equiv.swap i.castSucc i.succ) ≤ H.toSubmonoid := by
+    refine Submonoid.closure_le.mpr ?_
+    rintro _ ⟨i, rfl⟩
+    fin_cases i
+    · exact h01
+    · exact h12
+  rw [Equiv.Perm.mclosure_swap_castSucc_succ 2] at hmon
+  exact eq_top_iff.mpr fun σ _ ↦ hmon (Submonoid.mem_top σ)
+
 end Subgroup
 
 namespace TauCeti
