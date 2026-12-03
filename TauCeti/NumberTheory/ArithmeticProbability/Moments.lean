@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticFunction.PrimeDivisibilitySum
-public import TauCeti.NumberTheory.ArithmeticProbability.Divisibility
+public import TauCeti.NumberTheory.ArithmeticProbability.CenteredProducts
 
 /-!
-# First and second moments of weighted prime divisibility sums
+# Moments of weighted prime divisibility sums
 
 Let `P` be a finite set of natural numbers, `a : ℕ → ℝ` a weight, and
 `S = ArithmeticFunction.primeDivisibilitySum P a`, so that `S n = ∑ p ∈ P with p ∣ n, a p` for
@@ -26,20 +26,33 @@ primes, `V = ∑ p ∈ P, a p ^ 2 (1 / p - 1 / p ^ 2)` for the model variance.
   `V`.
 * Over a complete period, when every `p ∈ P` divides `N`, both comparisons are exact: the mean is
   `A` and the second moment about `A`, hence the variance, is `V`.
+* For every `k`, the `k`-th moment of `S` about `A` lies within `(3 / 2) ^ k L ^ k / N` of the
+  model moment `M_k`, for `P` pairwise coprime without `1`, and equals `M_k` over a complete
+  period. Here `M_k` is the sum over ordered tuples `t : Fin k → P` of
+  `(∏ j, a (t j)) ∏ p ∈ image t, ν_p(|t⁻¹(p)|)`, where
+  `ν_p(e) = (1 / p) (1 - 1 / p) ^ e + (1 - 1 / p) (-1 / p) ^ e` is the `e`-th moment of a centered
+  Bernoulli variable of mean `1 / p`; in the independent model `M_k` is the `k`-th moment of `S`
+  about its mean `A`.
 
 The center `A` is the model mean, not the empirical mean, and no independence is used: the
 second moment is expanded over all ordered pairs of primes, including the diagonal, and each pair
 is compared with the model through the counting of
-`TauCeti.NumberTheory.ArithmeticProbability.Divisibility`. Only the moment comparisons need `P`
-to consist of primes; the formulas for the mean hold for every finite `P`. These estimates are the
-quadratic input of Turán–Kubilius type arguments for the normal order of additive functions such
-as `ω`; they are useful only when `L ^ 2 / N` is small, so they do not by themselves control
-the contribution of large primes.
+`TauCeti.NumberTheory.ArithmeticProbability.Divisibility`. Higher moments are expanded over
+ordered tuples, repeated coordinates are merged into exponents, and each resulting mixed moment
+of centered divisibility indicators is compared with the model through
+`TauCeti.NumberTheory.ArithmeticProbability.CenteredProducts`. Only the moment comparisons need `P`
+to consist of primes; the formulas for the mean hold for every finite `P`. The second-moment
+estimates are the quadratic input of Turán–Kubilius type arguments for the normal order of
+additive functions such as `ω`, and the higher moments are the input of the method of moments for
+the Erdős–Kac theorem; they are useful only when `L ^ 2 / N`, respectively `(3 L / 2) ^ k / N`, is
+small, so they do not by themselves control the contribution of large primes.
 
 ## References
 
 * T. Tao, *254A, Supplement 4: Probabilistic models and heuristics for the primes*, lecture
   notes (2015), Section 3.
+* A. Granville and K. Soundararajan, *Sieving and the Erdős–Kac theorem*, in Equidistribution in
+  Number Theory, An Introduction, Springer (2007), 15–27, proofs of Propositions 2 and 4.
 -/
 
 public section
@@ -170,5 +183,82 @@ theorem integral_primeDivisibilitySum_sub_sq_empiricalMeasure_add_one_of_dvd
   refine sum_congr rfl fun p hp => sum_congr rfl fun q hq => ?_
   rw [integral_empiricalMeasure_add_one_centered_dvd_mul_of_prime_of_dvd (hP p hp) (hP q hq)
     (h p hp) (h q hq)]
+
+/-! ### Higher moments -/
+
+/-- The `k`-th moment of the weighted divisibility sum about the model mean, expanded over ordered
+`k`-tuples `t` of members of `P` into mixed moments of centered divisibility indicators, with the
+coordinates of `t` merged into exponents. -/
+private lemma integral_primeDivisibilitySum_sub_pow_empiricalMeasure_add_one_eq_sum (k : ℕ) :
+    ∫ n, (primeDivisibilitySum P a n - ∑ p ∈ P, a p / p) ^ k
+        ∂(empiricalMeasure (· + 1) m : Measure ℕ) =
+      ∑ t ∈ Fintype.piFinset fun _ : Fin k => P, (∏ j, a (t j)) *
+        ∫ n, ∏ p ∈ univ.image t, ((if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) ^ #{j | t j = p}
+          ∂(empiricalMeasure (· + 1) m : Measure ℕ) := by
+  have h (n : ℕ) (hn : n ≠ 0) : (primeDivisibilitySum P a n - ∑ p ∈ P, a p / p) ^ k =
+      ∑ t ∈ Fintype.piFinset fun _ : Fin k => P, (∏ j, a (t j)) *
+        ∏ p ∈ univ.image t, ((if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) ^ #{j | t j = p} := by
+    have hS : primeDivisibilitySum P a n - ∑ p ∈ P, a p / p =
+        ∑ p ∈ P, a p * ((if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) := by
+      rw [primeDivisibilitySum_apply_eq_sum_ite _ _ hn, ← sum_sub_distrib]
+      exact sum_congr rfl fun p _ => by ring
+    rw [hS, sum_pow']
+    refine sum_congr rfl fun t _ => ?_
+    rw [prod_mul_distrib, prod_comp (fun p => (if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) t]
+  simp_rw [integral_empiricalMeasure_add_one, smul_eq_mul, h _ (Nat.succ_ne_zero _), mul_sum]
+  rw [sum_comm]
+  exact sum_congr rfl fun t _ => sum_congr rfl fun k _ => by ring
+
+/-- For a finite pairwise coprime set `P` not containing `1`, for instance a set of primes, and
+every `k`, the `k`-th moment of the weighted divisibility sum `S = primeDivisibilitySum P a` about
+the model mean `A = ∑ p ∈ P, a p / p`, under the uniform probability measure on `{1, …, N}`, is
+within `(3 / 2) ^ k L ^ k / N` of the model moment
+`M_k = ∑ t : Fin k → P, (∏ j, a (t j)) ∏ p ∈ image t, ν_p(|t⁻¹(p)|)`, where
+`ν_p(e) = (1 / p) (1 - 1 / p) ^ e + (1 - 1 / p) (-1 / p) ^ e` and `L = ∑ p ∈ P, |a p|`. -/
+theorem abs_integral_primeDivisibilitySum_sub_pow_empiricalMeasure_add_one_sub_le
+    {P : Finset ℕ} (hP : (P : Set ℕ).Pairwise Nat.Coprime) (h1 : 1 ∉ P) (a : ℕ → ℝ) (k m : ℕ) :
+    |∫ n, (primeDivisibilitySum P a n - ∑ p ∈ P, a p / p) ^ k
+        ∂(empiricalMeasure (· + 1) m : Measure ℕ) -
+      ∑ t ∈ Fintype.piFinset fun _ : Fin k => P, (∏ j, a (t j)) *
+        ∏ p ∈ univ.image t, ((p : ℝ)⁻¹ * (1 - (p : ℝ)⁻¹) ^ #{j | t j = p} +
+          (1 - (p : ℝ)⁻¹) * (-(p : ℝ)⁻¹) ^ #{j | t j = p})| ≤
+        (3 / 2) ^ k * (∑ p ∈ P, |a p|) ^ k / (m + 1 : ℝ) := by
+  rw [integral_primeDivisibilitySum_sub_pow_empiricalMeasure_add_one_eq_sum, ← sum_sub_distrib]
+  simp_rw [← mul_sub]
+  calc _ ≤ ∑ t ∈ Fintype.piFinset fun _ : Fin k => P,
+        (∏ j, |a (t j)|) * ((3 / 2) ^ k / (m + 1 : ℝ)) := by
+        refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun t ht => ?_)
+        have hsub : univ.image t ⊆ P :=
+          image_subset_iff.2 fun j _ => Fintype.mem_piFinset.1 ht j
+        rw [abs_mul, abs_prod]
+        gcongr
+        refine (abs_integral_empiricalMeasure_add_one_prod_centered_dvd_pow_sub_prod_le
+          (hP.mono (coe_subset.2 hsub)) (fun h => h1 (hsub h)) m _).trans ?_
+        gcongr
+        · norm_num
+        · exact card_image_le.trans (by simp)
+    _ = (3 / 2) ^ k * (∑ p ∈ P, |a p|) ^ k / (m + 1 : ℝ) := by
+        rw [← sum_mul, sum_pow' P (fun p => |a p|) k]
+        ring
+
+/-- For a finite pairwise coprime set `P`, for instance a set of primes, all of whose members
+divide `N`, and every `k`, the `k`-th moment of the weighted divisibility sum
+`S = primeDivisibilitySum P a` about the model mean `A = ∑ p ∈ P, a p / p`, under the uniform
+probability measure on `{1, …, N}`, is exactly the model moment
+`M_k = ∑ t : Fin k → P, (∏ j, a (t j)) ∏ p ∈ image t, ν_p(|t⁻¹(p)|)`, where
+`ν_p(e) = (1 / p) (1 - 1 / p) ^ e + (1 - 1 / p) (-1 / p) ^ e`. -/
+theorem integral_primeDivisibilitySum_sub_pow_empiricalMeasure_add_one_of_dvd
+    {P : Finset ℕ} {m : ℕ} (hP : (P : Set ℕ).Pairwise Nat.Coprime) (h : ∀ p ∈ P, p ∣ m + 1)
+    (a : ℕ → ℝ) (k : ℕ) :
+    ∫ n, (primeDivisibilitySum P a n - ∑ p ∈ P, a p / p) ^ k
+        ∂(empiricalMeasure (· + 1) m : Measure ℕ) =
+      ∑ t ∈ Fintype.piFinset fun _ : Fin k => P, (∏ j, a (t j)) *
+        ∏ p ∈ univ.image t, ((p : ℝ)⁻¹ * (1 - (p : ℝ)⁻¹) ^ #{j | t j = p} +
+          (1 - (p : ℝ)⁻¹) * (-(p : ℝ)⁻¹) ^ #{j | t j = p}) := by
+  rw [integral_primeDivisibilitySum_sub_pow_empiricalMeasure_add_one_eq_sum]
+  refine sum_congr rfl fun t ht => ?_
+  have hsub : univ.image t ⊆ P := image_subset_iff.2 fun j _ => Fintype.mem_piFinset.1 ht j
+  rw [integral_empiricalMeasure_add_one_prod_centered_dvd_pow_of_dvd
+    (hP.mono (coe_subset.2 hsub)) fun p hp => h p (hsub hp)]
 
 end ArithmeticFunction
