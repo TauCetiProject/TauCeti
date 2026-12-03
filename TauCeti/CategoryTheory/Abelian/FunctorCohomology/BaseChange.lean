@@ -16,8 +16,10 @@ For a commutative ring `S`, `Φ : C ⥤ ModuleCat S`, and an `S`-module `M`,
 `CategoryTheory.Functor.moduleScalarAction Φ` gives `Extⁿ(N, Φ)` an `S`-module structure via
 `TauCeti.Abelian.ExtWithAction`, and pushing forward along `y ↦ m ⊗ₜ y` defines the `S`-linear
 base change map `CategoryTheory.Functor.extBaseChange : M ⊗[S] Extⁿ(N, Φ) →ₗ[S] Extⁿ(N, M ⊗[S] Φ)`.
-We define the predicate `CategoryTheory.Functor.HasFlatBaseChange` and prove that free abelian
-functors on corepresentable functors have flat base change
+We define `CategoryTheory.Functor.HasFlatBaseChange` (with `hasFlatBaseChange_iff` and
+`HasFlatBaseChange.bijective`), export the degree-0 identification
+`CategoryTheory.Functor.CorepresentableBy.extWithActionFreeZeroLinearEquiv`, and prove that free
+abelian functors on corepresentable functors have flat base change
 (`CategoryTheory.Functor.bijective_extBaseChange_free`,
 `CategoryTheory.Functor.hasFlatBaseChange_free`).
 
@@ -62,7 +64,7 @@ noncomputable def tensorLeftMk {M : Type w} [AddCommGroup M] [Module S M] (m : M
   app c := AddCommGrpCat.ofHom (TensorProduct.mk S M (Φ.obj c) m).toAddMonoidHom
   naturality _ _ f := by
     ext (x : Φ.obj _)
-    exact (ModuleCat.MonoidalCategory.whiskerLeft_apply (ModuleCat.of S M) (Φ.map f) m x).symm
+    simpa using (ModuleCat.MonoidalCategory.whiskerLeft_apply (ModuleCat.of S M) (Φ.map f) m x).symm
 
 /-- Evaluation of `tensorLeftMk` on an object is `y ↦ m ⊗ₜ[S] y`. -/
 @[simp]
@@ -87,19 +89,19 @@ noncomputable def extBaseChange (M : Type w) [AddCommGroup M] [Module S M]
             have hcomm : (moduleScalarAction Φ s).asHom ≫ tensorLeftMk m Φ =
                 tensorLeftMk m Φ ≫
                   (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of S M)) s).asHom := by
-              ext c (y : Φ.obj c); exact tmul_smul s m y
+              ext c (y : Φ.obj c); simp [ModuleCat.smul]
             simp only [AddEquiv.apply_symm_apply, RingHom.id_apply, ExtWithAction.toExt_smul,
               Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, hcomm] }
       map_add' m₁ m₂ := LinearMap.ext fun _ ↦ (ExtWithAction.toExt _).injective <| by
         have hadd : tensorLeftMk (m₁ + m₂) Φ = tensorLeftMk m₁ Φ + tensorLeftMk m₂ Φ := by
-          ext c (y : Φ.obj c); exact add_tmul m₁ m₂ y
+          ext c (y : Φ.obj c); simp
         simp only [LinearMap.add_apply, LinearMap.coe_mk, AddHom.coe_mk, AddEquiv.map_add,
           AddEquiv.apply_symm_apply, hadd, Ext.mk₀_add, Ext.comp_add]
       map_smul' s m := LinearMap.ext fun _ ↦ (ExtWithAction.toExt _).injective <| by
         have hsmul : tensorLeftMk (s • m) Φ =
             tensorLeftMk m Φ ≫
               (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of S M)) s).asHom := by
-          ext c (y : Φ.obj c); exact smul_tmul' s m y
+          ext c (y : Φ.obj c); simp [ModuleCat.smul]
         simp only [LinearMap.smul_apply, LinearMap.coe_mk, AddHom.coe_mk, RingHom.id_apply,
           ExtWithAction.toExt_smul, AddEquiv.apply_symm_apply, hsmul, ← Ext.mk₀_comp_mk₀,
           Ext.comp_assoc_of_third_deg_zero] }
@@ -119,8 +121,23 @@ def HasFlatBaseChange (N : C ⥤ AddCommGrpCat.{w}) : Prop :=
   ∀ (S : Type w) [CommRing S] (M : Type w) [AddCommGroup M] [Module S M] [Module.Flat S M]
     (Φ : C ⥤ ModuleCat.{w} S) (n : ℕ), Function.Bijective (extBaseChange.{t} M N Φ n)
 
-private noncomputable def freeExtEquiv {Y : C ⥤ Type w} {A : C} (e : Y.CorepresentableBy A)
-    (Φ : C ⥤ ModuleCat.{w} S) :
+/-- Characterization of `HasFlatBaseChange`. -/
+theorem hasFlatBaseChange_iff (N : C ⥤ AddCommGrpCat.{w}) :
+    HasFlatBaseChange.{t} N ↔
+      ∀ (S : Type w) [CommRing S] (M : Type w) [AddCommGroup M] [Module S M] [Module.Flat S M]
+        (Φ : C ⥤ ModuleCat.{w} S) (n : ℕ), Function.Bijective (extBaseChange.{t} M N Φ n) :=
+  Iff.rfl
+
+/-- A functor with flat base change has bijective `extBaseChange` for every flat module `M`. -/
+theorem HasFlatBaseChange.bijective {N : C ⥤ AddCommGrpCat.{w}} (h : HasFlatBaseChange.{t} N)
+    (S : Type w) [CommRing S] (M : Type w) [AddCommGroup M] [Module S M] [Module.Flat S M]
+    (Φ : C ⥤ ModuleCat.{w} S) (n : ℕ) : Function.Bijective (extBaseChange.{t} M N Φ n) :=
+  (hasFlatBaseChange_iff.{t} N).1 h S M Φ n
+
+/-- For `e : Y.CorepresentableBy A`, the `S`-linear identification
+`Φ.obj A ≃ₗ[S] Ext⁰(ℤ[Y], Φ)` induced by `CorepresentableBy.freeHomAddEquiv`. -/
+noncomputable def CorepresentableBy.extWithActionFreeZeroLinearEquiv {Y : C ⥤ Type w} {A : C}
+    (e : Y.CorepresentableBy A) (Φ : C ⥤ ModuleCat.{w} S) :
     Φ.obj A ≃ₗ[S] ExtWithAction (moduleScalarAction Φ) (Y ⋙ AddCommGrpCat.free) 0 :=
   AddEquiv.toLinearEquiv
     (((e.freeHomAddEquiv (Φ ⋙ forget₂ _ _)).symm.trans Ext.addEquiv₀.symm).trans
@@ -129,11 +146,13 @@ private noncomputable def freeExtEquiv {Y : C ⥤ Type w} {A : C} (e : Y.Corepre
       simp [Ext.addEquiv₀_symm_apply, ExtWithAction.toExt_smul, Ext.mk₀_comp_mk₀,
         e.freeHomAddEquiv_symm_comp, ModuleCat.smul]
 
-private theorem toExt_freeExtEquiv {Y : C ⥤ Type w} {A : C} (e : Y.CorepresentableBy A)
-    (Φ : C ⥤ ModuleCat.{w} S) (x : Φ.obj A) :
-    ExtWithAction.toExt _ (freeExtEquiv.{t} e Φ x) =
+/-- Underlying `Ext⁰` class of `CorepresentableBy.extWithActionFreeZeroLinearEquiv`. -/
+@[simp]
+theorem CorepresentableBy.toExt_extWithActionFreeZeroLinearEquiv {Y : C ⥤ Type w} {A : C}
+    (e : Y.CorepresentableBy A) (Φ : C ⥤ ModuleCat.{w} S) (x : Φ.obj A) :
+    ExtWithAction.toExt _ (e.extWithActionFreeZeroLinearEquiv.{t} Φ x) =
       Ext.mk₀ ((e.freeHomAddEquiv (Φ ⋙ forget₂ _ _)).symm x) := by
-  simp [freeExtEquiv, Ext.addEquiv₀_symm_apply]
+  simp [CorepresentableBy.extWithActionFreeZeroLinearEquiv, Ext.addEquiv₀_symm_apply]
 
 /-- For a corepresentable functor `Y : C ⥤ Type w`, `extBaseChange` on `ℤ[Y]` is bijective in
 every degree for every `S`-module `M` (no flatness of `M` is needed). -/
@@ -143,19 +162,23 @@ theorem bijective_extBaseChange_free {Y : C ⥤ Type w} [Y.IsCorepresentable]
   cases n with
   | zero =>
     obtain ⟨A, ⟨e⟩⟩ := ‹Y.IsCorepresentable›
-    let e₁ := freeExtEquiv.{t} e Φ
-    let e₂ := freeExtEquiv.{t} e (Φ ⋙ tensorLeft (ModuleCat.of S M))
+    let e₁ := e.extWithActionFreeZeroLinearEquiv.{t} Φ
+    let e₂ := e.extWithActionFreeZeroLinearEquiv.{t} (Φ ⋙ tensorLeft (ModuleCat.of S M))
     have hsq : (extBaseChange.{t} M (Y ⋙ AddCommGrpCat.free) Φ 0).comp
         (e₁.lTensor M).toLinearMap = e₂.toLinearMap := by
       refine TensorProduct.ext' fun m y ↦ (ExtWithAction.toExt _).injective ?_
-      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.lTensor_tmul, extBaseChange_tmul, toExt_freeExtEquiv,
-        toExt_freeExtEquiv e (Φ ⋙ tensorLeft (ModuleCat.of S M)) (m ⊗ₜ[S] y),
-        Ext.mk₀_comp_mk₀, e.freeHomAddEquiv_symm_comp (tensorLeftMk m Φ) y]
-      simp [tensorLeftMk_app]
-    have hsq' : extBaseChange.{t} M (Y ⋙ AddCommGrpCat.free) Φ 0 ∘ e₁.lTensor M = e₂ := by
-      rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, hsq, LinearEquiv.coe_toLinearMap]
-    exact ((e₁.lTensor M).bijective.of_comp_iff _).mp (hsq' ▸ e₂.bijective)
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.lTensor_tmul,
+        extBaseChange_tmul, e₁, e₂, CorepresentableBy.toExt_extWithActionFreeZeroLinearEquiv,
+        Ext.mk₀_comp_mk₀, e.freeHomAddEquiv_symm_comp, tensorLeftMk_app, AddCommGrpCat.hom_ofHom,
+        LinearMap.toAddMonoidHom_coe]
+      rw [e.toExt_extWithActionFreeZeroLinearEquiv (Φ ⋙ tensorLeft (ModuleCat.of S M)) (m ⊗ₜ[S] y)]
+      congr 2
+    have heq : extBaseChange.{t} M (Y ⋙ AddCommGrpCat.free) Φ 0 =
+        e₂.toLinearMap.comp (e₁.lTensor M).symm.toLinearMap := by
+      rw [← hsq, LinearMap.comp_assoc, LinearEquiv.comp_coe, LinearEquiv.symm_trans_self,
+        LinearEquiv.refl_toLinearMap, LinearMap.comp_id]
+    rw [heq]
+    exact e₂.bijective.comp (e₁.lTensor M).symm.bijective
   | succ n =>
     have hsub (Ψ : C ⥤ ModuleCat.{w} S) :
         Subsingleton (ExtWithAction (moduleScalarAction Ψ) (Y ⋙ AddCommGrpCat.free) (n + 1)) :=
@@ -167,6 +190,7 @@ theorem bijective_extBaseChange_free {Y : C ⥤ Type w} [Y.IsCorepresentable]
 /-- Every free abelian functor on a corepresentable functor has flat base change. -/
 theorem hasFlatBaseChange_free {Y : C ⥤ Type w} [Y.IsCorepresentable] :
     HasFlatBaseChange.{t} (Y ⋙ AddCommGrpCat.free) :=
-  fun _ _ M _ _ _ Φ n ↦ bijective_extBaseChange_free.{t} M Φ n
+  (hasFlatBaseChange_iff.{t} _).2 fun _ _ M _ _ _ Φ n ↦
+    bijective_extBaseChange_free.{t} M Φ n
 
 end CategoryTheory.Functor
