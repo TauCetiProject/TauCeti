@@ -55,9 +55,8 @@ theorem coverEntropy_toralEndomorphism_le_sum_log_norm_aroots (A : Matrix ι ι 
       (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum := by
   set f : Module.End ℝ (ι → ℝ) := (A.map (Int.castRingHom ℝ)).mulVecLin with hf
   have hroots : f.charpoly.aroots ℂ = A.charpoly.aroots ℂ := by
-    rw [hf, Matrix.charpoly_mulVecLin, Matrix.charpoly_map, aroots_def, aroots_def,
-      Polynomial.map_map,
-      RingHom.ext_int ((algebraMap ℝ ℂ).comp (Int.castRingHom ℝ)) (algebraMap ℤ ℂ)]
+    rw [hf, Matrix.charpoly_mulVecLin, Matrix.charpoly_map, ← algebraMap_int_eq,
+      Polynomial.aroots_map]
   obtain ⟨S, I, hSI, hS, hI, hstable, hexp⟩ := f.exists_isCompl_restrict_aroots_norm_le_one
   set d := LinearMap.det (f.restrict hI)
   -- The determinant of the expanding block is the product of the expanding roots.
@@ -86,12 +85,8 @@ theorem coverEntropy_toralEndomorphism_le_sum_log_norm_aroots (A : Matrix ι ι 
     (by rw [hexp, hroots]; exact hpos) hr
   rw [ENNReal.log_ofReal_of_pos (inv_pos.2 (abs_pos.2 hd0)), Real.log_inv] at key
   rw [← EReal.coe_neg]
-  convert key using 4 with n
-  have hfun : (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x) = ⇑f :=
-    funext fun x ↦ (Matrix.mulVecLin_apply _ x).symm
-  ext x
-  simp only [SetRel.mem_ball, mem_dynEntourage, mem_ofPred_eq, FunLike.coe_pow_eq_iterate, hfun]
-  refine forall₂_congr fun k _ ↦ ?_
-  rw [Function.iterate_fixed (map_zero f) k, dist_zero_right]
+  simpa only [dynEntourage_dist_lt_ball_zero
+    (T := fun x ↦ (A.map (Int.castRingHom ℝ)).mulVec x) (Matrix.mulVec_zero _),
+    FunLike.coe_pow_eq_iterate, hf, Matrix.coe_mulVecLin] using key
 
 end TauCeti
