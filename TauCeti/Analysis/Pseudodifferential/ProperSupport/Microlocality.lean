@@ -1245,38 +1245,14 @@ theorem exists_principal_eq_id_and_vectorWaveFrontSet_quantizeDistribution_eq_em
       ∀ z, c'.principal.coefficient z = c₀.principal.coefficient z :=
     ⟨c₀ + ClassicalSymbol.ofIsSmoothing _ hcs, by simp, fun z ↦ by simp⟩
   refine ⟨c', hc, fun x hx ξ hξ hξ0 ↦ by rw [hc'₀, hc₀1 x hx ξ hξ hξ0], fun T hT ↦ ?_⟩
-  -- A component `ℓ ∘ Op(c) T` is a sum of scalar operators applied to the frame components of `T`.
+  -- `Op(c) T` is singular only over the conic support `L × G` of `c₀`, which lies in `U × Γ`, and
+  -- `Op` does not enlarge wave front sets.
   refine eq_empty_iff_forall_notMem.2 fun ⟨x, ξ⟩ hp ↦ ?_
-  obtain ⟨ℓ, hℓ⟩ := mem_vectorWaveFrontSet_iff.1 hp
-  obtain ⟨-, hξ0, hns⟩ := mem_waveFrontSet_iff.1 hℓ
-  set b := Module.finBasis ℂ V
-  rw [mapCLM_quantizeDistribution_eq_sum hc b ℓ] at hns
-  refine hns (IsMicrolocallySmoothAt.sum _ trivial fun j _ ↦ ?_)
-  set S := mapCLM ((b.coord j).toContinuousLinearMap.restrictScalars ℝ) T
-  refine isMicrolocallySmoothAt_of_notMem_waveFrontSet trivial hξ0 ?_
-  by_cases hxξ : x ∈ U ∧ ξ ∈ Γ
-  · -- Over `U × Γ` the component `S` of `T` is smooth, and `Op` does not enlarge wave front sets.
-    exact fun h ↦ hT x hxξ.1 ξ hxξ.2 (waveFrontSet_mapCLM_subset_vectorWaveFrontSet _ T
-      (waveFrontSet_quantizeDistribution_subset _ S h))
-  -- Elsewhere the entries of `c₀` vanish conically, and `c` differs from `c₀` by a smoothing
-  -- symbol.
-  have hab :
-      (c'.toSymbol.map (entryMap ℓ (b j)) - c₀.toSymbol.map (entryMap ℓ (b j))).IsSmoothing := by
-    simpa using hcs.map (entryMap ℓ (b j))
-  by_cases hxL : x ∈ L
-  · have hξG : ξ ∉ G := fun hξG ↦ hxξ ⟨hLU hxL, hGΓ ξ hξG hξ0⟩
-    refine notMem_waveFrontSet_quantizeDistribution_of_isSmoothing_sub _ hab S Filter.univ_mem
-      hG.isOpen_compl hξG (fun t ht η hη hη' ↦ hη ?_) (R' := 0) fun x' _ ξ' hξ' _ ↦ ?_
-    · simpa [smul_smul, inv_mul_cancel₀ ht.ne'] using hGcone t⁻¹ (inv_pos.2 ht) _ hη'
-    · rw [coefficient_map]
-      by_contra h
-      exact hξ' (hc₀0 x' ξ' fun h0 ↦ h (by simp [h0])).2.1
-  · refine notMem_waveFrontSet_quantizeDistribution_of_isSmoothing_sub _ hab S
-      (hL.isClosed.isOpen_compl.mem_nhds hxL) isOpen_univ (mem_univ ξ) (fun _ _ _ _ ↦ mem_univ _)
-      (R' := 0) fun x' hx' ξ' _ _ ↦ ?_
-    rw [coefficient_map]
-    by_contra h
-    exact hx' (hc₀0 x' ξ' fun h0 ↦ h (by simp [h0])).1
+  obtain ⟨hx, hξ⟩ := vectorWaveFrontSet_quantizeDistribution_subset_prod_of_isSmoothing_sub hc hcs
+    hL.isClosed hG hGcone
+    (fun q hq ↦ by_contra fun h ↦ hq ⟨(hc₀0 _ _ h).1, (hc₀0 _ _ h).2.1⟩) T hp
+  exact hT x (hLU hx) ξ (hGΓ ξ hξ (vectorWaveFrontSet_subset _ hp).2)
+    (vectorWaveFrontSet_quantizeDistribution_subset hc T hp)
 
 /-- **Elliptic test operators detect regular covectors of systems.** If a `V`-valued distribution
 `T` on `ℝⁿ` is smooth at `(x₀, ξ₀)`, then for every `ε > 0` some symbol `c` of order `0` with values
