@@ -142,15 +142,12 @@ theorem pathTree_adj_root {p : Σ v, G.Path u v} :
     Walk.concat_ne_nil, exists_false, or_false]
   exact exists_congr fun _ ↦ eq_comm
 
-private theorem pathTree_ne_end_of_concat_of_concat {p q r : Σ v, G.Path u v}
-    {h : G.Adj p.1 q.1} {k : G.Adj r.1 p.1}
-    (heq : p.2.val.concat h = q.2.val) (her : r.2.val.concat k = p.2.val) :
-    q.1 ≠ r.1 := by
-  intro he
-  have hn := (Walk.isPath_concat h).1 (heq.symm ▸ q.2.property)
-  apply hn.2
-  rw [he, ← her, Walk.support_concat]
-  simp
+/-- The neighbours of the root are precisely the one-edge paths starting at `u`. -/
+@[simp↓]
+theorem pathTree_adj_root_right {p : Σ v, G.Path u v} :
+    (G.pathTree u).Adj p (G.pathTreeRoot u) ↔
+      ∃ h : G.Adj u p.1, p.2.val = Walk.cons h Walk.nil := by
+  rw [adj_comm, pathTree_adj_root]
 
 /-- Distinct neighbours of a path-tree vertex have distinct endpoints in `G`. -/
 theorem pathTree_neighbor_end_injective (G : SimpleGraph V) (u : V) (p : Σ v, G.Path u v) :
@@ -166,8 +163,8 @@ theorem pathTree_neighbor_end_injective (G : SimpleGraph V) (u : V) (p : Σ v, G
     have hqr : q = r := heq.symm.trans her
     subst r
     rfl
-  · exact (pathTree_ne_end_of_concat_of_concat heq her he).elim
-  · exact (pathTree_ne_end_of_concat_of_concat her heq he.symm).elim
+  · exact (Walk.IsPath.end_ne_of_concat_eq (heq.symm ▸ q.val.2.property) her he).elim
+  · exact (Walk.IsPath.end_ne_of_concat_eq (her.symm ▸ r.val.2.property) heq he.symm).elim
   · exact Path.sigma_eq_of_concat_eq q.val.2 r.val.2 (heq.trans her.symm)
 
 /-- A path-tree vertex has degree at most the degree of its endpoint in `G`.
