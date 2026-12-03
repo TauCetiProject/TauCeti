@@ -8,14 +8,13 @@ module
 public import Mathlib.Algebra.Order.Group.Action.End
 public import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import Mathlib.Data.Fintype.Perm
-import Mathlib.GroupTheory.GroupAction.Quotient
+import Mathlib.GroupTheory.Index
 
 /-!
 # The clique–coclique bound
 
 `SimpleGraph.IsVertexTransitive` expresses transitivity of the graph automorphisms on vertices.
-Using `MulAction.orbitProdStabilizerEquivGroup` and
-`TauCeti.Combinatorics.SimpleGraph.Clique.Basic`,
+Using `Subgroup.index_mul_card` and `MulAction.index_stabilizer_of_transitive`,
 `SimpleGraph.IsVertexTransitive.card_mul_card_le` bounds the product of the sizes of a clique
 and an independent set. Applying this to maximum sets gives
 `SimpleGraph.IsVertexTransitive.indepNum_mul_cliqueNum_le`.
@@ -31,12 +30,6 @@ variable {V : Type*} {G : SimpleGraph V}
 abbrev IsVertexTransitive (G : SimpleGraph V) : Prop :=
   MulAction.IsPretransitive (G ≃g G) V
 
-/-- A graph is vertex-transitive exactly when an automorphism sends any vertex to any other. -/
-@[simp]
-theorem isVertexTransitive_iff : G.IsVertexTransitive ↔ ∀ u v : V, ∃ f : G ≃g G, f u = v := by
-  rw [IsVertexTransitive, MulAction.isPretransitive_iff]
-  rfl
-
 /-- In a finite vertex-transitive graph, the product of the sizes of an independent set `s`
 and a clique `t` is at most the number of vertices. -/
 theorem IsVertexTransitive.card_mul_card_le [Finite V] (hG : G.IsVertexTransitive)
@@ -45,12 +38,10 @@ theorem IsVertexTransitive.card_mul_card_le [Finite V] (hG : G.IsVertexTransitiv
   classical
   obtain h | ⟨⟨o⟩⟩ := isEmpty_or_nonempty V
   · simp only [Finset.eq_empty_of_isEmpty s, Finset.card_empty, Nat.zero_mul, Nat.zero_le]
-  have htrans : ∀ x y : V, ∃ f : G ≃g G, f x = y := isVertexTransitive_iff.mp hG
-  choose a ha using htrans o
+  have htrans (x : V) : ∃ f : G ≃g G, f o = x := MulAction.exists_smul_eq _ o x
+  choose a ha using htrans
   let Fix := MulAction.stabilizer (G ≃g G) o
   let : Finite (G ≃g G) := Finite.of_injective _ RelIso.toEquiv_injective
-  let e : V ≃ MulAction.orbit (G ≃g G) o :=
-    ((Set.equivOfEq (MulAction.orbit_eq_univ (G ≃g G) o)).trans (Equiv.Set.univ V)).symm
   -- Send the clique vertex into the independent set, with one choice per stabilizer element.
   let send (p : (s × t) × Fix) : G ≃g G := a p.1.1 * p.2.val * (a p.1.2)⁻¹
   have hsend (p : (s × t) × Fix) : send p p.1.2 = p.1.1 := by
@@ -64,7 +55,8 @@ theorem IsVertexTransitive.card_mul_card_le [Finite V] (hG : G.IsVertexTransitiv
     have hxy' : send ((x, y), f) y' = x' := he ▸ hsend ((x', y'), f')
     have hs' : G.IsIndepSet (send ((x, y), f) ⁻¹' (s : Set V)) :=
       (send ((x, y), f)).toHom.isIndepSet_preimage hs
-    have hsub := ht.inter_isIndepSet_subsingleton hs'
+    have hsub := inter_subsingleton_of_isChain_of_isAntichain
+      (G.isClique_iff_isChain_adj.mp ht) (G.isIndepSet_iff_isAntichain_adj.mp hs')
     obtain rfl : y = y' := Subtype.ext
       (hsub ⟨y.property, by simpa only [Set.mem_preimage, hxy, Finset.mem_coe] using x.property⟩
         ⟨y'.property, by simpa only [Set.mem_preimage, hxy', Finset.mem_coe] using x'.property⟩)
@@ -73,8 +65,9 @@ theorem IsVertexTransitive.card_mul_card_le [Finite V] (hG : G.IsVertexTransitiv
     rw [Subtype.ext hf]
   have hcard : Nat.card ((s × t) × Fix) ≤ Nat.card (G ≃g G) :=
     Nat.card_le_card_of_injective send hinj
-  rw [← Nat.card_congr ((e.prodCongr (Equiv.refl Fix)).trans
-    (MulAction.orbitProdStabilizerEquivGroup (G ≃g G) o))] at hcard
+  have hindex : Fix.index = Nat.card V :=
+    MulAction.index_stabilizer_of_transitive (G ≃g G) o
+  rw [← Fix.index_mul_card, hindex] at hcard
   simp only [Nat.card_prod, Nat.card_eq_finsetCard] at hcard
   exact Nat.le_of_mul_le_mul_right hcard Nat.card_pos
 
