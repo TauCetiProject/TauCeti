@@ -128,7 +128,7 @@ theorem exists_pow_sub_one_eq_mul_unit {p n : ℕ} (hp : p.Prime) {x v : R}
   have hpow : x ^ n = (1 + (x - 1) * s) ^ p ^ padicValNat p n := by
     rw [mul_geom_sum, add_sub_cancel, ← pow_mul, Nat.divMaxPow_mul_pow_padicValNat]
   rw [hpow, hpow', add_sub_cancel_left]
-  rfl
+  simp only [IsUnit.unit_spec]
 
 /-- **Lifting the exponent (`Associated` form).** Under the hypotheses of
 `exists_pow_sub_one_eq_mul_unit`, `x ^ n - 1` is associated to
