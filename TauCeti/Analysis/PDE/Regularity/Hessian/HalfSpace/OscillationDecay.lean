@@ -1297,7 +1297,9 @@ theorem
   rcases le_or_gt ρ (r / (1 + Lam / lam) ^ 2) with hsmall | hlarge
   · obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_le_of_forcing hp hS
       (coefficientSymmetricPart_isSymm A) hC₁.le hC₁.le hγ.le
-      (by intro _ _ hγs V _ _ _ _ hρ' hκ' hB; exact hone V hγs hρ' hκ' (subset_univ _) hB) hν hH
+      (by
+        intro _ _ hγs V _ _ _ _ hρ' hκ' hB
+        simpa only [sub_zero] using hone V 0 hγs hρ' hκ' (subset_univ _) hB) hν hH
       hz hτ hγp hu0 heqS hF hint hρ hsmall
     exact ⟨t, ht.trans (rpow_mul_mul_mul_add_le hγ0.le (by positivity)
       (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right zero_le_one) (by positivity))

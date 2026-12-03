@@ -57,13 +57,13 @@ def rowPatchEquivPatchedModule (a : GL n Q) :
         (rowPatchTransition π₁ π₂ a).toLinearMap where
   toFun x := ⟨x.val.2, x.val.1, by
     apply (TauCeti.BalancedExtension.piScalarRight π₁ n).injective
-    simpa only [LinearEquiv.coe_coe, piScalarRight_rowPatchTransition_tmul,
+    simpa only [LinearEquiv.coe_toLinearMap, piScalarRight_rowPatchTransition_tmul,
       TauCeti.BalancedExtension.piScalarRight_tmul, one_mul, Function.comp_def] using
       (mem_rowPatch.mp x.property).symm⟩
   invFun y := ⟨(y.snd, y.fst), by
     apply mem_rowPatch.mpr
     have hy := congrArg (TauCeti.BalancedExtension.piScalarRight π₁ n) y.apply_one_tmul_fst
-    simpa only [LinearEquiv.coe_coe, piScalarRight_rowPatchTransition_tmul,
+    simpa only [LinearEquiv.coe_toLinearMap, piScalarRight_rowPatchTransition_tmul,
       TauCeti.BalancedExtension.piScalarRight_tmul, one_mul, Function.comp_def] using hy.symm⟩
   left_inv _ := rfl
   right_inv _ := rfl

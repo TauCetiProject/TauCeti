@@ -46,6 +46,7 @@ distributive negation.
   is positive is the sign of `x`.
 * `SignType.isUnit_of_mem_range_cast`: a nonzero element of the range of `SignType.cast`, that is
   `1` or `-1`, is a unit.
+* `SignType.coe_eq_neg_one_or_eq_zero_or_eq_one`: the image of a sign is `-1`, `0` or `1`.
 -/
 
 public section
@@ -134,11 +135,20 @@ theorem coe_units_eq_sign_of_eq_one_iff {R : Type*} [Zero R] [LinearOrder R] {u 
 
 end TauCeti
 
+namespace SignType
+
 /-- A nonzero element of the range of `SignType.cast`, that is `1` or `-1`, is a unit. -/
-theorem SignType.isUnit_of_mem_range_cast {R : Type*} [MonoidWithZero R] [HasDistribNeg R]
+theorem isUnit_of_mem_range_cast {R : Type*} [MonoidWithZero R] [HasDistribNeg R]
     {r : R} (h : r ∈ Set.range SignType.cast) (h0 : r ≠ 0) : IsUnit r := by
   obtain ⟨s, rfl⟩ := h
   rcases s with _ | _ | _
   · exact absurd rfl h0
   · simp
   · simp
+
+/-- The image of a sign in a type with zero, one and negation is `-1`, `0` or `1`. -/
+theorem coe_eq_neg_one_or_eq_zero_or_eq_one {R : Type*} [Zero R] [One R] [Neg R] (s : SignType) :
+    (s : R) = -1 ∨ (s : R) = 0 ∨ (s : R) = 1 := by
+  cases s <;> simp
+
+end SignType
