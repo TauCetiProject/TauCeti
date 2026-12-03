@@ -6,25 +6,31 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Euclidean.Matrix
+public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basis
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 public import TauCeti.LinearAlgebra.TotallyReal.Euclidean
 
 /-!
 # Real matrices acting on frames of real subspaces of `ℂⁿ`
 
-A real `(n ⊕ n) × (n ⊕ n)` matrix `P` acts on `ℂⁿ` as a real-linear map, through the real
-coordinates `(Re z, Im z)` of `TauCeti.complexToRealPi` (`Matrix.realCoordLin`). It moves the
-columns of a frame `U` to the columns of `Matrix.realCoordMul P U`, a frame of the image
-`P (U ℝⁿ)` (`Matrix.realImage_realCoordMul`); for the realification of a complex matrix `W` this
-is multiplication by `W` (`Matrix.realCoordMul_realify`).
+A real `(n ⊕ n) × (n ⊕ n)` matrix `P` acts on `ℂⁿ` as the real-linear map `Matrix.realCoordLin P`
+with matrix `P` in the real basis `(e, i e)` of the standard basis `e`, that is, in the real
+coordinates `(Re z, Im z)` of `TauCeti.complexToRealPi`. It moves the columns of a frame `U` to
+the columns of `Matrix.realCoordMul P U`, a frame of the image `P (U ℝⁿ)`
+(`Matrix.realImage_realCoordMul`); for the realification of a complex matrix `W` this is
+multiplication by `W` (`Matrix.realCoordMul_realify`).
 
-In real coordinates the symplectic form `Im ⟪·, ·⟫` of `ℂⁿ` is the form of `Matrix.J`
-(`TauCeti.im_star_dotProduct_eq_J_mulVec_dotProduct`), so a symplectic `P` preserves it
+In the basis `(e, i e)` the symplectic form `Im ⟪·, ·⟫` of `ℂⁿ` has the matrix `-Matrix.J`
+(`OrthonormalBasis.toMatrix_reindex_sumComm_imInnerSymplecticForm`), so a symplectic `P` preserves
+it (`Matrix.isIsometry_realCoordLin`), and with it the pairings of the columns of a frame
 (`Matrix.map_im_conjTranspose_mul_self_realCoordMul`). The frame of the image of a Lagrangian
 under a symplectic matrix is then again invertible (`Matrix.det_realCoordMul_ne_zero`), so the
 image is again Lagrangian.
 
 ## Main declarations
 
+* `Matrix.realCoordLin`: a real matrix acting on `ℂⁿ` in real coordinates.
+* `Matrix.isIsometry_realCoordLin`: a symplectic matrix preserves `Im ⟪·, ·⟫`.
 * `Matrix.realCoordMul`: a real matrix acting on the columns of a frame.
 * `Matrix.map_im_conjTranspose_mul_self_realCoordMul`: a symplectic matrix preserves the
   pairings `Im ⟪Uⱼ, Uₖ⟫` of the columns of a frame.
@@ -49,6 +55,84 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n]
 
+/-! ### Real matrices acting on `ℂⁿ` in real coordinates -/
+
+section RealCoordLin
+
+variable [DecidableEq n]
+
+/-- The real-linear map of `ℂⁿ` with matrix `P` in the real basis `(e, i e)` of the standard
+basis `e`, that is, in the real coordinates `(Re z, Im z)` of `TauCeti.complexToRealPi`
+(`Matrix.complexToRealPi_realCoordLin`). In this basis a complex matrix `W` has the matrix
+`W.realify` (`Matrix.realCoordLin_realify`), and `Im ⟪·, ·⟫` has the matrix `-Matrix.J`. -/
+def realCoordLin (P : Matrix (n ⊕ n) (n ⊕ n) ℝ) :
+    EuclideanSpace ℂ n →ₗ[ℝ] EuclideanSpace ℂ n :=
+  toLin ((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n))
+    ((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n)) P
+
+omit [DecidableEq n] in
+/-- The coordinates of a vector in the real basis `(e, i e)` are its real coordinates
+`(Re z, Im z)`. -/
+private theorem coe_repr_reindex_sumComm_imInnerSymplecticBasis (v : EuclideanSpace ℂ n) :
+    ⇑(((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n)).repr v) =
+      complexToRealPi n (WithLp.ofLp v) := by
+  ext (j | j) <;> simp [complexToRealPi_apply]
+
+/-- In real coordinates, `Matrix.realCoordLin P` is multiplication by `P`. -/
+@[simp]
+theorem complexToRealPi_realCoordLin (P : Matrix (n ⊕ n) (n ⊕ n) ℝ) (v : EuclideanSpace ℂ n) :
+    complexToRealPi n (WithLp.ofLp (realCoordLin P v)) =
+      P *ᵥ complexToRealPi n (WithLp.ofLp v) := by
+  have h := LinearMap.toMatrix_mulVec_repr
+    ((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n))
+    ((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n))
+    (realCoordLin P) v
+  rw [realCoordLin, LinearMap.toMatrix_toLin, coe_repr_reindex_sumComm_imInnerSymplecticBasis,
+    coe_repr_reindex_sumComm_imInnerSymplecticBasis] at h
+  exact h.symm
+
+theorem realCoordLin_apply (P : Matrix (n ⊕ n) (n ⊕ n) ℝ) (v : EuclideanSpace ℂ n) :
+    realCoordLin P v =
+      WithLp.toLp 2 ((complexToRealPi n).symm (P *ᵥ complexToRealPi n (WithLp.ofLp v))) := by
+  rw [← complexToRealPi_realCoordLin, ContinuousLinearEquiv.symm_apply_apply, WithLp.toLp_ofLp]
+
+theorem realCoordLin_mul (P Q : Matrix (n ⊕ n) (n ⊕ n) ℝ) :
+    realCoordLin (P * Q) = realCoordLin P ∘ₗ realCoordLin Q :=
+  toLin_mul _ _ _ P Q
+
+@[simp]
+theorem realCoordLin_one : realCoordLin (1 : Matrix (n ⊕ n) (n ⊕ n) ℝ) = LinearMap.id :=
+  toLin_one _
+
+/-- On the realification of a complex matrix `W`, `Matrix.realCoordLin` is multiplication by
+`W`. -/
+@[simp]
+theorem realCoordLin_realify (W : Matrix n n ℂ) (v : EuclideanSpace ℂ n) :
+    realCoordLin W.realify v = WithLp.toLp 2 (W *ᵥ WithLp.ofLp v) := by
+  simp [realCoordLin_apply, ← complexToRealPi_mulVec]
+
+/-- An invertible real matrix acts injectively on `ℂⁿ`. -/
+theorem realCoordLin_injective {P : Matrix (n ⊕ n) (n ⊕ n) ℝ} (hP : IsUnit P) :
+    Function.Injective (realCoordLin P) :=
+  Function.LeftInverse.injective (g := realCoordLin P⁻¹) fun v ↦ by
+    rw [← LinearMap.comp_apply, ← realCoordLin_mul,
+      nonsing_inv_mul P ((isUnit_iff_isUnit_det P).1 hP), realCoordLin_one, LinearMap.id_apply]
+
+/-- **A symplectic matrix preserves the symplectic form of `ℂⁿ`.** A symplectic matrix acts on
+`ℂⁿ` as an isometry of `Im ⟪·, ·⟫`. -/
+theorem isIsometry_realCoordLin {P : Matrix (n ⊕ n) (n ⊕ n) ℝ} (hP : P ∈ symplecticGroup n ℝ) :
+    BilinForm.IsIsometry (imInnerSymplecticForm (EuclideanSpace ℂ n)).toBilinForm
+      (realCoordLin P) := by
+  rw [BilinForm.isIsometry_iff_toMatrix
+      ((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n)),
+    realCoordLin, LinearMap.toMatrix_toLin,
+    OrthonormalBasis.toMatrix_reindex_sumComm_imInnerSymplecticForm, Matrix.mul_neg,
+    Matrix.neg_mul, SymplecticGroup.mem_iff'.1 hP]
+
+end RealCoordLin
+
+/-! ### Real matrices acting on frames -/
+
 /-- The matrix whose columns are the columns of `U` moved by the real-linear map of `ℂⁿ` with
 matrix `P` in real coordinates (`Matrix.realCoordLin`). It frames the image `P (U ℝⁿ)`
 (`Matrix.realImage_realCoordMul`). -/
@@ -68,6 +152,22 @@ theorem complexToRealPi_transpose_realCoordMul (P : Matrix (n ⊕ n) (n ⊕ n) �
   have hcol : (realCoordMul P U)ᵀ j = (complexToRealPi n).symm (P *ᵥ complexToRealPi n (Uᵀ j)) :=
     funext fun i ↦ (transpose_apply _ j i).trans (realCoordMul_apply P U i j)
   rw [hcol, ContinuousLinearEquiv.apply_symm_apply]
+
+theorem realCoordMul_mul (P Q : Matrix (n ⊕ n) (n ⊕ n) ℝ) (U : Matrix n n ℂ) :
+    realCoordMul (P * Q) U = realCoordMul P (realCoordMul Q U) := by
+  ext i j
+  rw [realCoordMul_apply P, complexToRealPi_transpose_realCoordMul, mulVec_mulVec,
+    realCoordMul_apply]
+
+/-- On the realification of a complex matrix `W`, `Matrix.realCoordMul` is multiplication by
+`W`. -/
+@[simp]
+theorem realCoordMul_realify (W U : Matrix n n ℂ) : realCoordMul W.realify U = W * U := by
+  ext i j
+  rw [realCoordMul_apply, ← complexToRealPi_mulVec, ContinuousLinearEquiv.symm_apply_apply]
+  simp [mulVec, dotProduct, Matrix.mul_apply]
+
+variable [DecidableEq n]
 
 /-- The image under `Matrix.realCoordMul P U` of a real vector `x` is the image of `U x` under
 `Matrix.realCoordLin P`. -/
@@ -90,54 +190,35 @@ theorem toLp_realCoordMul_mulVec_ofReal (P : Matrix (n ⊕ n) (n ⊕ n) ℝ) (U 
   simp only [mulVec, dotProduct, realCoordMul_apply, map_smul, Finset.sum_apply, Pi.smul_apply]
   exact Finset.sum_congr rfl fun j _ ↦ by simp [L, Complex.real_smul, mul_comm, mul_add]
 
-theorem realCoordMul_mul (P Q : Matrix (n ⊕ n) (n ⊕ n) ℝ) (U : Matrix n n ℂ) :
-    realCoordMul (P * Q) U = realCoordMul P (realCoordMul Q U) := by
-  ext i j
-  rw [realCoordMul_apply P, complexToRealPi_transpose_realCoordMul, mulVec_mulVec,
-    realCoordMul_apply]
-
-/-- On the realification of a complex matrix `W`, `Matrix.realCoordMul` is multiplication by
-`W`. -/
-@[simp]
-theorem realCoordMul_realify (W U : Matrix n n ℂ) : realCoordMul W.realify U = W * U := by
-  ext i j
-  rw [realCoordMul_apply, ← complexToRealPi_mulVec, ContinuousLinearEquiv.symm_apply_apply]
-  simp [mulVec, dotProduct, Matrix.mul_apply]
+/-- The columns of `Matrix.realCoordMul P U` are the columns of `U` moved by
+`Matrix.realCoordLin P`. -/
+theorem toLp_transpose_realCoordMul (P : Matrix (n ⊕ n) (n ⊕ n) ℝ) (U : Matrix n n ℂ) (j : n) :
+    WithLp.toLp 2 ((realCoordMul P U)ᵀ j) = realCoordLin P (WithLp.toLp 2 (Uᵀ j)) := by
+  rw [realCoordLin_apply, WithLp.ofLp_toLp, ← complexToRealPi_transpose_realCoordMul,
+    ContinuousLinearEquiv.symm_apply_apply]
 
 /-- `Matrix.realCoordMul P U` frames the image of `U ℝⁿ` under `Matrix.realCoordLin P`. -/
-theorem realImage_realCoordMul [DecidableEq n] (P : Matrix (n ⊕ n) (n ⊕ n) ℝ)
+theorem realImage_realCoordMul (P : Matrix (n ⊕ n) (n ⊕ n) ℝ)
     (U : Matrix n n ℂ) : (realCoordMul P U).realImage = U.realImage.map (realCoordLin P) := by
   ext v
   simp only [mem_realImage_iff_exists_mulVec, Submodule.mem_map, toLp_realCoordMul_mulVec_ofReal,
     exists_exists_eq_and]
-
-variable [DecidableEq n]
 
 @[simp]
 theorem realCoordMul_one (U : Matrix n n ℂ) : realCoordMul 1 U = U := by
   ext i j
   simp [realCoordMul_apply]
 
-/-- **A symplectic matrix preserves the symplectic form of `ℂⁿ`.** Moving the columns of `U` by
-a symplectic matrix `P` does not change their pairings `Im ⟪Uⱼ, Uₖ⟫`. -/
+/-- Moving the columns of `U` by a symplectic matrix `P` does not change their pairings
+`Im ⟪Uⱼ, Uₖ⟫` (`Matrix.isIsometry_realCoordLin`). -/
 theorem map_im_conjTranspose_mul_self_realCoordMul {P : Matrix (n ⊕ n) (n ⊕ n) ℝ}
     (hP : P ∈ symplecticGroup n ℝ) (U : Matrix n n ℂ) :
     ((realCoordMul P U)ᴴ * realCoordMul P U).map Complex.im = (Uᴴ * U).map Complex.im := by
-  have hgram (M : Matrix n n ℂ) (j k : n) :
-      (Mᴴ * M) j k = star (Mᵀ j) ⬝ᵥ Mᵀ k := by
-    simp [Matrix.mul_apply, dotProduct]
-  -- In real coordinates `Im ⟪·, ·⟫` is `(a, b) ↦ J a ⬝ᵥ b`, which `P` preserves.
-  have hPJ : Pᵀ * (J n ℝ)ᵀ * P = (J n ℝ)ᵀ := by
-    have h := SymplecticGroup.mem_iff.1 (SymplecticGroup.transpose_mem hP)
-    rw [transpose_transpose] at h
-    rw [J_transpose, Matrix.mul_neg, Matrix.neg_mul, h]
-  have key (a b : n ⊕ n → ℝ) : J n ℝ *ᵥ (P *ᵥ a) ⬝ᵥ P *ᵥ b = J n ℝ *ᵥ a ⬝ᵥ b := by
-    -- Both sides are `a ᵥ* M ⬝ᵥ b`, with `M = Pᵀ Jᵀ P = Jᵀ` on the left.
-    simp only [dotProduct_mulVec, mulVec_mulVec, vecMul_mulVec, transpose_mul, hPJ,
-      vecMul_transpose]
   ext j k
-  simp only [map_apply, hgram, im_star_dotProduct_eq_J_mulVec_dotProduct,
-    complexToRealPi_transpose_realCoordMul, key]
+  have h := BilinForm.isIsometry_iff.1 (isIsometry_realCoordLin hP) (WithLp.toLp 2 (Uᵀ j))
+    (WithLp.toLp 2 (Uᵀ k))
+  rw [← toLp_transpose_realCoordMul, ← toLp_transpose_realCoordMul] at h
+  simpa [Matrix.mul_apply, PiLp.inner_apply, mul_comm] using h
 
 /-- **The image of a Lagrangian frame under a symplectic matrix is invertible.** If `U` is
 invertible and `U ℝⁿ` is Lagrangian, then the frame `Matrix.realCoordMul P U` of its image under a

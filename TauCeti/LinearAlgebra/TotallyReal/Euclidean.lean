@@ -241,25 +241,21 @@ theorem det_ne_zero_of_map_im_conjTranspose_mul_self_eq_zero {M : Matrix n n ℂ
       ext k; apply Complex.ext <;> simp [x, y]
     rw [hv', mulVec_add, mulVec_smul] at hv
     exact eq_neg_of_add_eq_zero_left hv
-  -- `⟪a, b⟫` is real, since `Mᴴ M` is; but it is `i ‖b‖²`, so `b = 0`.
-  have hR : Mᴴ * M = ((Mᴴ * M).map Complex.re).map ((↑) : ℝ → ℂ) := by
-    ext i j
-    apply Complex.ext
-    · simp
-    · simpa using congrFun (congrFun hM i) j
+  -- `⟪a, b⟫ = xᵀ (Mᴴ M) y` is real, since `x`, `y` and `Mᴴ M` are; but it is `i ‖b‖²`, so `b = 0`.
   have him : (star a ⬝ᵥ b).im = 0 := by
-    have : star a ⬝ᵥ b = ((x ⬝ᵥ (Mᴴ * M).map Complex.re *ᵥ y : ℝ) : ℂ) := by
+    have hM' (i j : n) : ((Mᴴ * M) i j).im = 0 := by simpa using congrFun (congrFun hM i) j
+    have : star a ⬝ᵥ b = (fun k ↦ (x k : ℂ)) ⬝ᵥ (Mᴴ * M) *ᵥ fun k ↦ (y k : ℂ) := by
       simp only [a, b, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
-      conv_lhs => rw [hR, map_ofReal_mulVec]
-      simp [dotProduct]
-    rw [this, Complex.ofReal_im]
+      congr 1
+      ext k
+      simp
+    rw [this]
+    simp [dotProduct, mulVec, Complex.im_sum, hM']
   have hb : b = 0 := by
-    have hsum : ∑ k, ‖b k‖ ^ 2 = 0 := by
-      simpa [hab, smul_dotProduct, dotProduct, Complex.sq_norm, Complex.normSq_apply, add_comm]
-        using him
-    ext k
-    simpa using (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ sq_nonneg ‖b k‖).1 hsum k
-      (Finset.mem_univ k)
+    open scoped ComplexOrder in
+    refine dotProduct_star_self_eq_zero.1 (Complex.ext ?_ ?_)
+    · simpa [hab, smul_dotProduct] using him
+    · exact (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg b)).2.symm
   have hx := hinj x (by simp [a, hab, hb])
   have hy := hinj y hb
   exact hv0 (by
