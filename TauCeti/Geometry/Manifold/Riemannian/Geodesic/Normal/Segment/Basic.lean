@@ -70,8 +70,9 @@ smoothly varying segments interpolate broken geodesics through finitely many nea
   distance less than `r`.
 * `TauCeti.Manifold.contMDiffOn_norm_riemannianLog_sq`,
   `TauCeti.Manifold.contMDiffOn_toReal_edist_sq`,
-  `TauCeti.Manifold.contMDiffAt_toReal_edist_sq`: the squared norm of the logarithm and the squared
-  Riemannian distance are jointly smooth in both endpoints.
+  `TauCeti.Manifold.contMDiffAt_toReal_edist_sq`, `TauCeti.Manifold.contMDiffAt_dist_sq`: the
+  squared norm of the logarithm and the squared Riemannian distance are jointly smooth in both
+  endpoints.
 * `IsCompact.exists_pos_contMDiffAt_riemannianExp_smul_riemannianLog`,
   `TauCeti.Manifold.exists_pos_contMDiffAt_riemannianExp_smul_riemannianLog`: a single radius
   gives smooth segments from each point of a compact set, or between any two points of a compact
@@ -355,5 +356,24 @@ theorem exists_pos_contMDiffAt_riemannianExp_smul_riemannianLog [CompactSpace M]
   exact ⟨r, hr, fun q ↦ hW q (mem_univ q), fun x ↦ h x (mem_univ x)⟩
 
 end Metric
+
+section MetricSpace
+
+variable
+  {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M] {W : Set M} {r : ℝ}
+
+/-- **The squared Riemannian distance is jointly smooth in both endpoints**, in metric form: at
+every pair `(x, y)` with `x` in an open uniformly normal set `W` of radius `r` and `dist x y < r`,
+the squared distance `z ↦ dist z.1 z.2 ^ 2` is smooth. -/
+theorem contMDiffAt_dist_sq (hWo : IsOpen W)
+    (hW : ∀ q ∈ W, IsNormalDomain I M q (Metric.ball 0 r)) {x y : M} (hx : x ∈ W)
+    (hxy : dist x y < r) :
+    ContMDiffAt (I.prod I) 𝓘(ℝ) ∞ (fun z : M × M ↦ dist z.1 z.2 ^ 2) (x, y) := by
+  simpa only [dist_edist] using contMDiffAt_toReal_edist_sq hWo hW hx (edist_lt_ofReal.2 hxy)
+
+end MetricSpace
 
 end TauCeti.Manifold
