@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Basic
-import TauCeti.MeasureTheory.Integral.NormRpow
-import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # The velocity of an integrable vorticity is large only on a set of finite measure
