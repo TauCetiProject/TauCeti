@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Twisted.FirstPage
+public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.DirectLimit
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Exhaustive
-
-import Mathlib.Data.Fintype.Order
+-- Unfold `TwistingCocycle.indexSpectralSequencePageXIsoGraded` to the generic isomorphism, whose
+-- naturality gives the naturality in continuation cocycles.
+import all TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence
 
 /-!
 # Convergence of the index spectral sequence of a continuation system
@@ -30,8 +31,9 @@ greater than a common bound `a`.
   coefficients, the index spectral sequence converges strongly: on every page `r ≥ 2` with
   `q - r + 2 ≤ a` and `2 ≤ p + 2q + r`, the object at `(p, q)` is the graded piece
   `F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtration of the cohomology of the twisted complex
-  (`TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGraded`). The bound on `r` depends on `a`
-  and `(p, q)` only, not on the largest index of a generator. Continuation maps induce, through
+  (`TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGraded`, in
+  `TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence`). The bound on `r` depends on `a` and
+  `(p, q)` only, not on the largest index of a generator. Continuation maps induce, through
   these isomorphisms, the maps on the graded pieces
   (`TauCeti.ContinuationCocycle.indexSpectralSequenceMap_hom_f_comp_pageXIsoGraded_hom`).
 * The graded pieces of the abutments of a continuation system form a functor on `ι`
@@ -51,14 +53,15 @@ greater than a common bound `a`.
 
 For a system of Floer complexes of Hamiltonians of increasing slopes with coefficients in a DG local
 system, the direct limit of the cohomologies of the stages is symplectic homology with DG
-coefficients. Without the common bound `a` the identification fails: for the system of powers of a
-cycle `u` of degree `-1` the second page of the colimit vanishes while the direct limit does not
+coefficients. Without the common bound `a`, the colimit of the graded pieces need not recover the
+direct limit: for the system of powers of a cycle `u` of degree `-1`, the pages of the colimit
+spectral sequence
+(`TauCeti.ContinuationSystem.isZero_colimit_indexSpectralSequenceFunctor_page_X_powers`) and the
+colimit of the graded pieces both vanish, while the direct limit does not
 (`TauCeti.ContinuationSystem.not_isZero_of_isColimit_homologyFunctor_powers_addMonoidAlgebra`).
 
 ## Main definitions
 
-* `TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGraded`: strong convergence of the index
-  spectral sequence of a twisting cocycle.
 * `TauCeti.ContinuationSystem.indexAbutmentGradedFunctor`: the graded pieces of the abutments of a
   continuation system, as a functor on `ι`.
 * `TauCeti.ContinuationSystem.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded`: under the
@@ -71,8 +74,6 @@ cycle `u` of degree `-1` the second page of the colimit vanishes while the direc
 
 ## Main results
 
-* `TauCeti.TwistingCocycle.isZero_cokernel_twistedIndexSubobject_X`: for coefficients in
-  cohomological degrees `≤ 0`, the graded pieces of the index filtration vanish in high degrees.
 * `TauCeti.ContinuationCocycle.indexSpectralSequenceMap_hom_f_comp_pageXIsoGraded_hom`:
   naturality of strong convergence in continuation cocycles.
 * `TauCeti.ParametrizedCocycle.abutmentGradedMap_indexFiltrationMap_eq`: homotopic continuation
@@ -103,87 +104,6 @@ variable {R : Type uR} {A : Type uA} {M : Type uM}
   {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A} {h : IsDGAlgebra 𝒜 d}
   {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ] {dM : M →ₗ[R] M}
-
-namespace TwistingCocycle
-
-variable {P : Type uP} [Fintype P] {ind : P → ℤ} (m : TwistingCocycle 𝒜 d P ind)
-  (hM : IsDGRightModule h ℳ dM)
-
-/-- For coefficients concentrated in cohomological degrees `≤ 0`, the twisted complex vanishes in
-each degree `k` with `0 < k + ind x` for every generator `x`: the component of an element of
-degree `k` at `x` lies in `ℳ (k + ind x)`. -/
-theorem isZero_twistedCochainComplex_X (hℳ : ∀ k, 0 < k → ℳ k = ⊥) {k : ℤ}
-    (hk : ∀ x, 0 < k + ind x) : IsZero ((m.twistedCochainComplex dM hM).X k) := by
-  rw [ModuleCat.isZero_iff_subsingleton]
-  refine ⟨fun f g ↦ (twistedCochainComplexXEquiv m.mem_graded m.twisting hM k).injective
-    (Subtype.ext (funext fun x ↦ ?_))⟩
-  have hf := mem_twistedTotalGrading_iff.mp
-    (twistedCochainComplexXEquiv m.mem_graded m.twisting hM k f).property x
-  have hg := mem_twistedTotalGrading_iff.mp
-    (twistedCochainComplexXEquiv m.mem_graded m.twisting hM k g).property x
-  rw [hℳ _ (hk x), Submodule.mem_bot] at hf hg
-  rw [hf, hg]
-
-/-- For coefficients concentrated in cohomological degrees `≤ 0`, the graded piece
-`F_{i+1} / F_i` of the index filtration vanishes in each degree `k` with `0 < k + i + 1`. -/
-theorem isZero_cokernel_twistedIndexSubobject_X (hℳ : ∀ k, 0 < k → ℳ k = ⊥) {i k : ℤ}
-    (hik : 0 < k + (i + 1)) :
-    IsZero ((cokernel (Subobject.ofLE (m.twistedIndexSubobject hM i)
-      (m.twistedIndexSubobject hM (i + 1))
-      (m.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).X k) := by
-  -- The generic cokernel comparison is stated for the extension of the filtration to `EInt`,
-  -- whose values at integers agree with the filtration only up to the equation
-  -- `CochainComplex.filtrationEInt_coe`.
-  have key : ∀ (S T : Subobject (m.twistedCochainComplex dM hM))
-      (_ : S = m.twistedIndexSubobject hM i) (_ : T = m.twistedIndexSubobject hM (i + 1))
-      (h : S ≤ T), IsZero ((cokernel (Subobject.ofLE S T h)).X k) →
-        IsZero ((cokernel (Subobject.ofLE (m.twistedIndexSubobject hM i)
-          (m.twistedIndexSubobject hM (i + 1))
-          (m.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).X k) := by
-    rintro S T rfl rfl h hST
-    exact hST
-  refine key _ _ (CochainComplex.filtrationEInt_coe _ i)
-    (CochainComplex.filtrationEInt_coe _ (i + 1))
-    (CochainComplex.monotone_filtrationEInt _ (m.twistedIndexSubobject_mono hM)
-      (leOfHom (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : i = i) rfl)))) ?_
-  exact IsZero.of_iso (isZero_twistedCochainComplex_X
-      (0 : TwistingCocycle 𝒜 d {x // ind x = i + 1} fun x ↦ ind x) hM hℳ
-      fun x ↦ by rw [x.property]; exact hik)
-    ((HomologicalComplex.eval _ _ k).mapIso
-      ((CochainComplex.cokernelFiltrationFunctorMapIso (m.twistedIndexSubobject hM)
-        (m.twistedIndexSubobject_mono hM)
-        (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : i = i) rfl))).symm ≪≫
-      m.twistedIndexCokernelIso dM hM i))
-
-/-- **The index filtration is exhaustive**: every element of the twisted complex lies in some
-stage. -/
-theorem exists_mem_range_twistedIndexSubobject_arrow_f (n : ℤ)
-    (f : (m.twistedCochainComplex dM hM).X n) :
-    ∃ i, f ∈ LinearMap.range ((m.twistedIndexSubobject hM i).arrow.f n).hom := by
-  obtain ⟨b, hb⟩ := Finite.exists_le ind
-  exact ⟨b, (m.mem_range_twistedIndexSubobject_arrow_f_iff hM b n f).2
-    fun x hx ↦ absurd (hb x) (not_le.2 hx)⟩
-
-/-- **Strong convergence of the index spectral sequence.** Suppose that the coefficients are
-concentrated in cohomological degrees `≤ 0` and that every generator has index greater than `a`.
-Then, on every page `r ≥ 2` with `q - r + 2 ≤ a` and `2 ≤ p + 2q + r`, the object at `(p, q)` is
-the graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtration of the cohomology of the twisted
-complex. The bound on `r` does not depend on the largest index of a generator. -/
-noncomputable def indexSpectralSequencePageXIsoGraded (hℳ : ∀ k, 0 < k → ℳ k = ⊥) {a : ℤ}
-    (ha : ∀ x, a < ind x) (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a)
-    (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
-    ((m.indexSpectralSequence dM hM).page r).X pq ≅
-      cokernel ((CochainComplex.spectralObject
-        (m.twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationMap pq.2 (pq.1 + pq.2)) :=
-  CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive
-    (m.twistedIndexSubobject hM) (m.twistedIndexSubobject_mono hM) r hr pq
-    (m.exists_mem_range_twistedIndexSubobject_arrow_f hM _)
-    (Subobject.isZero_homology_of_eq_bot _ (le_bot_iff.mp ((m.twistedIndexSubobject_mono hM
-      hra).trans (m.twistedIndexSubobject_eq_bot hM ha).le)) _)
-    fun i hi ↦ ShortComplex.isZero_homology_of_isZero_X₂ _
-      (m.isZero_cokernel_twistedIndexSubobject_X hM hℳ (i := i) (k := pq.1 + pq.2 - 1) (by omega))
-
-end TwistingCocycle
 
 namespace ContinuationCocycle
 
