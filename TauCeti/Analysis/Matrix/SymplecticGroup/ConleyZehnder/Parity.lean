@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder
 
+import Mathlib.Tactic.NoncommRing
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.LinearAlgebra.SymplecticGroup
 
@@ -260,6 +261,52 @@ theorem exists_int_conleyZehnderIndex_eq_of_one {B : GLSymplectic n ℝ} (γ : P
   refine ⟨k, hk, ?_⟩
   rw [Int.negOnePow_sub, Units.val_mul, Int.cast_injective hsign, ← mul_assoc, ← Units.val_mul]
   simp
+
+/-- **The parity of the Conley–Zehnder index, from the identity**, for a known integer value. If a
+path `γ` of symplectic matrices of size `2n` from the identity to a matrix `B` without the
+eigenvalue `1` has index the integer `k`, then `sign det (1 - B) = (-1) ^ (n - k)`. -/
+theorem sign_det_one_sub_eq_negOnePow {B : GLSymplectic n ℝ} (γ : Path 1 B)
+    (hB : (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det ≠ 0) {k : ℤ}
+    (hk : conleyZehnderIndex γ = k) :
+    (SignType.sign (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det : ℤ) =
+      ((Fintype.card n : ℤ) - k).negOnePow := by
+  obtain ⟨k', hk', hsign⟩ := exists_int_conleyZehnderIndex_eq_of_one γ hB
+  rw [← hsign, Int.cast_injective (hk'.symm.trans hk)]
+
+/-- **The sign of `det (1 + B)` from the indices of `B` and `B ^ 2`.** Let `γ₁` and `γ₂` be paths
+of symplectic matrices from the identity to `B` and to `B ^ 2`, where `B ^ 2` has no eigenvalue
+`1`, with integer Conley–Zehnder indices `k₁` and `k₂`. Then `sign det (1 + B) = (-1) ^ (k₁ + k₂)`:
+since `det (1 - B ^ 2) = det (1 - B) det (1 + B)`, the parities of the two indices determine
+whether `B` has the eigenvalue `-1` with odd algebraic multiplicity, through the sign of
+`det (1 + B)`. -/
+theorem sign_det_one_add_eq_negOnePow {B : GLSymplectic n ℝ} (γ₁ : Path 1 B)
+    (γ₂ : Path 1 (B ^ 2))
+    (hB : (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) ^ 2).det ≠ 0) {k₁ k₂ : ℤ}
+    (h₁ : conleyZehnderIndex γ₁ = k₁) (h₂ : conleyZehnderIndex γ₂ = k₂) :
+    (SignType.sign (1 + ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det : ℤ) =
+      (k₁ + k₂).negOnePow := by
+  set M := ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)
+  have hdet : (1 - M ^ 2).det = (1 - M).det * (1 + M).det := by
+    rw [← det_mul]
+    congr 1
+    noncomm_ring
+  have hB₁ : (1 - M).det ≠ 0 := fun h ↦ hB (by rw [hdet, h, zero_mul])
+  have hB₂ : (1 - (((B ^ 2 : GLSymplectic n ℝ) : GL (n ⊕ n) ℝ) :
+      Matrix (n ⊕ n) (n ⊕ n) ℝ)).det ≠ 0 := by
+    simpa [M] using hB
+  have s₁ := sign_det_one_sub_eq_negOnePow γ₁ hB₁ h₁
+  have s₂ := sign_det_one_sub_eq_negOnePow γ₂ hB₂ h₂
+  simp only [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val] at s₂
+  rw [hdet, sign_mul, SignType.coe_mul, s₁] at s₂
+  set u₁ := ((Fintype.card n : ℤ) - k₁).negOnePow
+  calc (SignType.sign (1 + M).det : ℤ) = (u₁ : ℤ) * u₁ * SignType.sign (1 + M).det := by
+        rw [← Units.val_mul, Int.units_mul_self, Units.val_one, one_mul]
+    _ = ((Fintype.card n : ℤ) - k₁ + ((Fintype.card n : ℤ) - k₂)).negOnePow := by
+        rw [mul_assoc, s₂, Int.negOnePow_add, Units.val_mul]
+    _ = (k₁ + k₂).negOnePow := by
+        rw [show (Fintype.card n : ℤ) - k₁ + ((Fintype.card n : ℤ) - k₂) =
+            k₁ + k₂ + 2 * ((Fintype.card n : ℤ) - k₁ - k₂) by ring,
+          Int.negOnePow_add, Int.negOnePow_two_mul, mul_one]
 
 end GLSymplectic
 
