@@ -348,6 +348,17 @@ section Quotient
 
 variable {k G Q V : Type*} [CommSemiring k] [Group G] [Group Q] [AddCommMonoid V] [Module k V]
 
+/-- The invariants of `red.ker.map H.subtype` under `ρ` coincide with the pulled-back weight space
+of `ρ.comp H.subtype` along `red` for the trivial subgroup and trivial character. -/
+theorem weightSpace_comp_ker_map_subtype_one (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) :
+    weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 =
+      weightSpace ((ρ.comp H.subtype).comp ((⊥ : Subgroup Q).comap red).subtype)
+        ((1 : (⊥ : Subgroup Q) →* k).comp (red.subgroupComap ⊥)) := by
+  rw [MonoidHom.one_comp, MonoidHom.comap_bot, ← weightSpace_comp_toSubmonoid_subtype_one,
+    ← weightSpace_comp_toSubmonoid_subtype_one]
+  exact ρ.weightSpace_comp_map_subtype_one H.subtype red.ker.toSubmonoid
+
 /-- The quotient representation of `Q` on the invariants of `red.ker.map H.subtype`, induced by a
 surjective homomorphism `red : H →* Q` from a subgroup `H ≤ G`. -/
 noncomputable def weightSpaceQuotient (ρ : Representation k G V) {H : Subgroup G}
@@ -357,10 +368,7 @@ noncomputable def weightSpaceQuotient (ρ : Representation k G V) {H : Subgroup 
       weightSpace ((ρ.comp H.subtype).comp ((⊥ : Subgroup Q).comap red).subtype)
         ((1 : (⊥ : Subgroup Q) →* k).comp (red.subgroupComap ⊥)) ≃ₗ[k]
       weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 :=
-    LinearEquiv.ofEq _ _ <| by
-      rw [MonoidHom.one_comp, MonoidHom.comap_bot, ← weightSpace_comp_toSubmonoid_subtype_one,
-        ← weightSpace_comp_toSubmonoid_subtype_one]
-      exact (ρ.weightSpace_comp_map_subtype_one H.subtype red.ker.toSubmonoid).symm
+    LinearEquiv.ofEq _ _ (ρ.weightSpace_comp_ker_map_subtype_one red).symm
   let ρ' := Representation.weightSpaceLift (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
     (MonoidHom.id Q) hred fun _ h ↦ ⟨1, by simp [Subgroup.mem_bot.mp h.property], rfl⟩
   (e.conjAlgEquiv k).toMonoidHom.comp ρ'

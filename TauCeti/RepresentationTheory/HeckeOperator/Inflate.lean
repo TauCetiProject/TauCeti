@@ -128,13 +128,7 @@ theorem heckeOperator_extend_apply_mem_weightSpace (ρ : Representation A G W) {
   rw [ρ.heckeOperator_extend_apply_eq_sum red a.coeff hv hr
     (fun h hh ↦ Finset.mem_filter.mpr ⟨Finsupp.mem_support_iff.mpr hh, ⟨h, rfl⟩⟩)]
   refine Submodule.sum_mem _ fun q _ ↦ Submodule.smul_mem _ _ ?_
-  have heq : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 =
-      weightSpace ((ρ.comp H.subtype).comp ((⊥ : Subgroup Q).comap red).subtype)
-        ((1 : (⊥ : Subgroup Q) →* A).comp (red.subgroupComap ⊥)) := by
-    rw [MonoidHom.one_comp, MonoidHom.comap_bot, ← weightSpace_comp_toSubmonoid_subtype_one,
-      ← weightSpace_comp_toSubmonoid_subtype_one]
-    exact ρ.weightSpace_comp_map_subtype_one H.subtype red.ker.toSubmonoid
-  rw [heq] at hv ⊢
+  rw [ρ.weightSpace_comp_ker_map_subtype_one red] at hv ⊢
   exact apply_mem_weightSpace_comp_subgroupComap (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* A)
     (g := r q) (fun h ↦ ⟨1, by simp [Subgroup.mem_bot.mp h.property], rfl⟩) hv
 
