@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.List.OfFn
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.Data.Fin.Tuple.Basic
 
@@ -58,7 +57,7 @@ def step (u : Fin n → α) (a : α) : Fin n → α :=
     rw [List.ofFn_succ', List.concat_eq_append, List.foldl_append]
     simp only [List.foldl_cons, List.foldl_nil, step_succ]
     rw [← List.foldl_hom Fin.tail (g₁ := step) (g₂ := step)
-      (fun u a ↦ (congrArg Fin.tail (step_succ u a)).symm), ih]
+      (fun u a ↦ by simpa only [step] using (congrArg Fin.tail (step_succ u a)).symm), ih]
     exact Fin.snoc_init_self v
 
 section Finite
@@ -108,8 +107,9 @@ theorem adjacency_mul_apply (M : Matrix (Fin n → α) (Fin n → α) ℕ)
   rw [sum_comm]
   simp
 
-/-- Each vertex also has one incoming arrow per letter. In particular the
-de Bruijn multidigraph is balanced, including its loops. -/
+/-- Each vertex has incoming degree `Fintype.card α`, counting multiplicity.
+For a nonempty target, its predecessors are indexed by their first letter.
+In particular the de Bruijn multidigraph is balanced, including its loops. -/
 @[simp] theorem sum_adjacency_column (v : Fin n → α) :
     ∑ u, adjacency n u v = Fintype.card α := by
   cases n with
