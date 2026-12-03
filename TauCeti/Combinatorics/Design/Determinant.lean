@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Design.Basic
 
-import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Data.Rat.Lemmas
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -30,7 +29,6 @@ no symmetric `2`-`(22, 7, 2)` design exists, although `7 · 6 = 2 · 21`.
 
 ## Main results
 
-* `TauCeti.Design.IsSymmetricDesign.add_mul_sub_one_eq_sq`: `k + ℓ (v - 1) = k²`.
 * `TauCeti.Design.IsSymmetricDesign.det_sq`: `(det N)² = k² (k - ℓ) ^ (v - 1)`.
 * `TauCeti.Design.IsSymmetricDesign.isSquare_of_even`: if `v` is even, `k - ℓ` is a square.
 
@@ -48,15 +46,6 @@ namespace TauCeti.Design
 
 variable {P L : Type*} {inc : P → L → Prop} {v k ℓ : ℕ}
 
-/-- The parameter relation `k (k - 1) = ℓ (v - 1)` of a symmetric `2`-`(v, k, ℓ)` design, in the
-form `k + ℓ (v - 1) = k²`. -/
-theorem IsSymmetricDesign.add_mul_sub_one_eq_sq (h : IsSymmetricDesign inc v k ℓ) :
-    k + ℓ * (v - 1) = k ^ 2 := by
-  rw [← h.toIsTwoDesign.replication_mul_sub_one, h.toIsTwoDesign.isSymmetricDesign_iff.1 h]
-  obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by have := h.two_le; omega⟩
-  rw [add_tsub_cancel_right]
-  ring
-
 /-- **The determinant of a symmetric design.** For a symmetric `2`-`(v, k, ℓ)` design and any
 bijection `e` from the points to the blocks, the square incidence matrix `N` with columns ordered
 by `e` satisfies `(det N)² = k² (k - ℓ) ^ (v - 1)` over every commutative ring. -/
@@ -64,7 +53,6 @@ theorem IsSymmetricDesign.det_sq [Fintype P] [DecidableEq P] [DecidableRel inc]
     {R : Type*} [CommRing R] (h : IsSymmetricDesign inc v k ℓ) (e : P ≃ L) :
     ((incMatrix R inc).submatrix id e).det ^ 2 = (k : R) ^ 2 * ((k : R) - ℓ) ^ (v - 1) := by
   let := Fintype.ofEquiv P e
-  have hr : replication v k ℓ = k := h.toIsTwoDesign.isSymmetricDesign_iff.1 h
   have hcard : Fintype.card P = v := by
     rw [← Nat.card_eq_fintype_card, h.card_points]
   set N := incMatrix R inc
@@ -74,7 +62,7 @@ theorem IsSymmetricDesign.det_sq [Fintype P] [DecidableEq P] [DecidableRel inc]
     have hJ : (ℓ : R) • (Matrix.of fun _ _ ↦ 1 : Matrix P P R) =
         vecMulVec (fun _ ↦ (ℓ : R)) fun _ ↦ 1 := by
       ext; simp [vecMulVec_apply]
-    rw [h.toIsTwoDesign.incMatrix_mul_transpose, hr, hJ]
+    rw [h.toIsTwoDesign.incMatrix_mul_transpose, h.replication_eq, hJ]
   rw [sq]
   nth_rewrite 2 [← det_transpose]
   rw [← det_mul, hgram, det_smul_one_add_vecMulVec, hcard]
@@ -97,8 +85,7 @@ theorem IsSymmetricDesign.isSquare_of_even (h : IsSymmetricDesign inc v k ℓ) (
   classical
   have hcard : Fintype.card P = Fintype.card L := by
     rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, h.card_points, h.card_blocks_eq]
-  have hℓk : ℓ < k := by
-    simpa only [h.toIsTwoDesign.isSymmetricDesign_iff.1 h] using h.toIsTwoDesign.lt_replication
+  have hℓk : ℓ < k := h.lt
   -- `v - 1 = 2 j + 1`, so `(det N)² = (k (k - ℓ) ^ j)² (k - ℓ)`.
   obtain ⟨j, hj⟩ : ∃ j, v - 1 = 2 * j + 1 := by
     obtain ⟨i, hi⟩ := hv
