@@ -122,28 +122,31 @@ def realizationHomEquiv (A B : MatrixDifferenceSystem σ) :
   rw [realizationHomEquiv, Equiv.trans_apply, Equiv.subtypeEquivRight_apply]
   exact homEquivMatrix_apply (Pi.basisFun R _) (Pi.basisFun R _) f
 
+/-- The inverse coordinate equivalence sends a horizontal matrix to its linear map on columns. -/
+theorem realizationHomEquiv_symm_apply_hom_f_hom
+    {A B : MatrixDifferenceSystem σ} (f : A ⟶ B) :
+    ((realizationHomEquiv A B).symm f).hom.f.hom = f.val.mulVecLin := by
+  rw [realizationHomEquiv, Equiv.symm_trans_apply, Equiv.subtypeEquivRight_symm_apply]
+  refine (homEquivMatrix_symm_apply_hom_f_hom (M := A.toFrobeniusModule)
+    (N := B.toFrobeniusModule) (Pi.basisFun R _) (Pi.basisFun R _) _).trans ?_
+  exact (congrArg (fun e ↦ e f.val) Matrix.toLin_eq_toLin').trans (Matrix.toLin'_apply' f.val)
+
 /-- Realization sends a horizontal matrix to its linear map on columns. -/
 @[expose] def realization (σ : R →+* R) : MatrixDifferenceSystem σ ⥤ FrobeniusModuleCat σ where
   obj A := A.toFrobeniusModule
   map {A B} := (realizationHomEquiv A B).symm
   map_id A := by
-    apply (realizationHomEquiv A A).symm_apply_eq.mpr
-    apply hom_ext
-    rw [realizationHomEquiv_apply_val, id_val]
-    exact (homEquivMatrix_id (M := A.toFrobeniusModule) (Pi.basisFun R _)).symm.trans
-      (homEquivMatrix_apply (Pi.basisFun R _) (Pi.basisFun R _) (𝟙 A.toFrobeniusModule))
-  map_comp {A B C} f g := by
-    apply (realizationHomEquiv A C).symm_apply_eq.mpr
-    apply hom_ext
-    let b (X : MatrixDifferenceSystem σ) :
-        Basis (Fin X.size) R X.toFrobeniusModule.carrier := Pi.basisFun R _
-    have hf := congrArg Subtype.val ((realizationHomEquiv A B).apply_symm_apply f)
-    have hg := congrArg Subtype.val ((realizationHomEquiv B C).apply_symm_apply g)
-    simp only [realizationHomEquiv_apply_val, comp_val] at hf hg ⊢
-    have hcomp := homEquivMatrix_comp (b A) (b B) (b C)
-      ((realizationHomEquiv A B).symm f) ((realizationHomEquiv B C).symm g)
-    simp only [homEquivMatrix_apply] at hcomp
-    exact (hcomp.trans (congrArg₂ (· * ·) hg hf)).symm
+    apply FrobeniusModuleCat.hom_ext
+    apply ModuleCat.hom_injective
+    simp only [realizationHomEquiv_symm_apply_hom_f_hom, id_val,
+      id_hom_f, ModuleCat.hom_id]
+    exact Matrix.mulVecLin_one
+  map_comp f g := by
+    apply FrobeniusModuleCat.hom_ext
+    apply ModuleCat.hom_injective
+    simp only [realizationHomEquiv_symm_apply_hom_f_hom, comp_val,
+      comp_hom_f, ModuleCat.hom_comp]
+    exact Matrix.mulVecLin_mul g.val f.val
 
 /-- The inverse coordinate equivalence is the map of the realization functor. -/
 @[simp] theorem realizationHomEquiv_symm_apply {A B : MatrixDifferenceSystem σ} (f : A ⟶ B) :
@@ -154,10 +157,8 @@ def realizationHomEquiv (A B : MatrixDifferenceSystem σ) :
 
 /-- The underlying linear map of a horizontal matrix acts by matrix-vector multiplication. -/
 @[simp] theorem realization_map_hom_f_hom {A B : MatrixDifferenceSystem σ} (f : A ⟶ B) :
-    ((realization σ).map f).hom.f.hom = f.val.mulVecLin := by
-  refine (homEquivMatrix_symm_apply_hom_f_hom (M := A.toFrobeniusModule)
-    (N := B.toFrobeniusModule) (Pi.basisFun R _) (Pi.basisFun R _) _).trans ?_
-  exact (congrArg (fun e ↦ e f.val) Matrix.toLin_eq_toLin').trans (Matrix.toLin'_apply' f.val)
+    ((realization σ).map f).hom.f.hom = f.val.mulVecLin :=
+  realizationHomEquiv_symm_apply_hom_f_hom f
 
 instance : (realization σ).Full where
   map_surjective := (realizationHomEquiv _ _).symm.surjective
@@ -216,7 +217,10 @@ def finiteDimensionalEquivalence {K : Type u} [Field K] (σ : K →+* K) :
 def finiteDimensionalEquivalence.functorCompιIso {K : Type u} [Field K] (σ : K →+* K) :
     (finiteDimensionalEquivalence σ).functor ⋙
       ObjectProperty.ι (fun M : FrobeniusModuleCat σ ↦ Module.Finite K M.carrier) ≅
-        realization σ := Iso.refl _
+        realization σ :=
+  -- toEssImage and fullSubcategoryCongr preserve the underlying objects and maps;
+  -- the inclusion projects these out, and proof irrelevance erases the property witnesses.
+  Iso.refl _
 
 end MatrixDifferenceSystem
 
