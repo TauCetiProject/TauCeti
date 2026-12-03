@@ -280,6 +280,13 @@ theorem criticalPoints_neg : criticalPoints I (-f) = criticalPoints I f := by
   ext x
   rw [mem_criticalPoints, mem_criticalPoints, mvfderiv_neg, neg_eq_zero]
 
+/-- If no level `c i` is the value of `f` at a critical point, no level `-c i` is the value of
+`-f` at a critical point of `-f`, as these are the critical points of `f` (`criticalPoints_neg`). -/
+theorem neg_apply_ne_of_forall_criticalPoints_ne {ι : Type*} {c : ι → ℝ}
+    (hc : ∀ i (x : criticalPoints I f), c i ≠ f x) (i : ι) (x : criticalPoints I (-f)) :
+    (-c) i ≠ (-f) x :=
+  neg_injective.ne (hc i ⟨x, by simpa using x.property⟩)
+
 /-- No critical point has a regular value `b`, so the critical points with values in `[a, b)` are
 those with values in `[a, b]`. -/
 theorem criticalPoints_inter_preimage_Ico_eq_Icc {a b : ℝ} (hb : IsRegularValue I 𝓘(ℝ) f b) :

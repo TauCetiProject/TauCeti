@@ -328,7 +328,8 @@ theorem morseContinuationSpaceTargetComp_sourceComp (x w : criticalPoints 𝓘(�
         (hX₀.morseContinuationSpaceSourceComp hX₁ hf₁ hc₀ x w z (a, b), d) =
       hX₀.morseContinuationSpaceSourceComp hX₁ hf₁ hc₀ x w y
         (a, hX₀.morseContinuationSpaceTargetComp hX₁ hf₁ hc₁ w z y (b, d)) :=
-  (rfl)
+  -- The source composite changes only the first component, the target composite only the second.
+  Subtype.ext <| Prod.ext rfl rfl
 
 /-- **The composition maps breaking at the target are associative** with the composition maps of
 the trajectory spaces of `X₁`, in the form of the hypothesis `hκ'` of
@@ -380,11 +381,9 @@ theorem morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary {p :
   refine Or.inr ?_
   rw [coe_morseContinuationSpaceTargetComp_apply hX₀ hX₁ hf₁ hc₁]
   -- The levels `-c₁` are dense between `-f₁ y` and `-f₁ z`.
-  have hdense' := neg_subset_neg.2 hdense
-  rw [neg_Ioo, neg_closure, neg_range] at hdense'
   exact (hX₁.neg hf₁).morseLatourCellComp_mem_morseLatourCellBoundary
     (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (x := Set.equivOfEq criticalPoints_neg.symm z)
-    (y := Set.equivOfEq criticalPoints_neg.symm y) hdense' _
+    (y := Set.equivOfEq criticalPoints_neg.symm y) (Ioo_neg_neg_subset_closure_range_neg hdense) _
 
 /-- **The boundary of a continuation space is the union of the images of the composition maps.**
 If no level of `c₀` is a critical value of `f₀`, no level of `c₁` is a critical value of `f₁`, and
@@ -414,13 +413,10 @@ theorem morseContinuationSpaceBoundary_eq_iUnion_range (x : criticalPoints 𝓘(
   · -- Broken at the target: split the half-trajectory of `-X₁` at its first breaking point, and
     -- read the broken trajectory of `-X₁` backwards as a broken trajectory of `X₁`. The levels
     -- `-c₁` are dense between the critical values of `-f₁`.
-    have hdense₁' (y : criticalPoints 𝓘(ℝ, E) f₁) :
-        Ioo (-f₁ y) (-f₁ r) ⊆ closure (range (-c₁)) := by
-      have h := neg_subset_neg.2 (hdense₁ y)
-      rwa [neg_Ioo, neg_closure, neg_range] at h
     replace h := ((hX₁.neg hf₁).morseLatourCellBoundary_eq_iUnion_range
       (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (Set.equivOfEq criticalPoints_neg.symm r)
-        fun y ↦ hdense₁' (Set.equivOfEq criticalPoints_neg y)).subset h
+        fun y ↦ Ioo_neg_neg_subset_closure_range_neg
+          (hdense₁ (Set.equivOfEq criticalPoints_neg y))).subset h
     obtain ⟨y, ⟨a, v⟩, hav⟩ := mem_iUnion.1 h
     obtain ⟨a, rfl⟩ :=
       (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ (Set.equivOfEq criticalPoints_neg y)

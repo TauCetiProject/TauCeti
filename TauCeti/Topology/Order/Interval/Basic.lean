@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
+import Mathlib.Topology.Algebra.Group.ContinuousInv
 import Mathlib.Topology.Algebra.Order.Group
 import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.Order.Compact
@@ -87,6 +89,9 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   to itself.
 * `TauCeti.homeomorphNegIoo`: negation as a homeomorphism of the symmetric open interval
   `(-a, a)`.
+* `TauCeti.neg_preimage_Ioo_neg_neg`, `TauCeti.Ioo_neg_neg_subset_closure_range_neg` — `-c` takes
+  values in `(-b, -a)` where `c` takes values in `(a, b)`, and its values are dense there when
+  those of `c` are dense in `(a, b)`.
 * `IsCompact.exists_Icc_between` — a nonempty compact subset of `Ioo a b` lies in the interior of
   a closed interval contained in `Ioo a b`.
 * `IsOpen.exists_Ioo_subset_of_uIcc_subset` — an open set containing `[[a, b]]` contains an open
@@ -525,6 +530,21 @@ def homeomorphNegIoo {G : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAdd
 @[simp] theorem homeomorphNegIoo_symm {G : Type*} [AddCommGroup G] [PartialOrder G]
     [IsOrderedAddMonoid G] [TopologicalSpace G] [ContinuousNeg G] (a : G) :
     (homeomorphNegIoo a).symm = homeomorphNegIoo a := (rfl)
+
+/-- The indices at which `-c` lies in `(-b, -a)` are those at which `c` lies in `(a, b)`. -/
+theorem neg_preimage_Ioo_neg_neg {ι G : Type*} [AddCommGroup G] [PartialOrder G]
+    [IsOrderedAddMonoid G] (c : ι → G) (a b : G) :
+    (-c) ⁻¹' Ioo (-b) (-a) = c ⁻¹' Ioo a b := by
+  ext i
+  simp only [mem_preimage, mem_Ioo, Pi.neg_apply, neg_lt_neg_iff]
+  exact and_comm
+
+/-- If the values of `c` are dense in `(a, b)`, the values of `-c` are dense in `(-b, -a)`. -/
+theorem Ioo_neg_neg_subset_closure_range_neg {ι G : Type*} [AddCommGroup G] [PartialOrder G]
+    [IsOrderedAddMonoid G] [TopologicalSpace G] [ContinuousNeg G] {c : ι → G} {a b : G}
+    (h : Ioo a b ⊆ closure (range c)) : Ioo (-b) (-a) ⊆ closure (range (-c)) := by
+  have h' := neg_subset_neg.2 h
+  rwa [neg_Ioo, neg_closure, neg_range] at h'
 
 /-- A continuous function on `[a, b]` that is injective on `[a, b)` takes different values at the
 two endpoints. -/
