@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Algebra.Polynomial.Basic
-public import TauCeti.Algebra.Category.CommAlgCat.Localization
+public import TauCeti.Algebra.Category.CommAlgCat.Away
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
 public import TauCeti.CategoryTheory.Subfunctor.Representable
 import Mathlib.Algebra.MvPolynomial.Division
@@ -60,7 +60,7 @@ universe u
 
 namespace TauCeti.FunctorOfPoints
 
-open CommAlgCat Subfunctor
+open _root_.CommAlgCat Subfunctor
 
 variable {R : Type u} [CommRing R]
 
@@ -339,15 +339,13 @@ variable (f : A)
 
 /-- `D(f)` is the range of `h_{A[1/f]} ⟶ h_A`. -/
 theorem openSubfunctor_span_singleton_eq_range :
-    openSubfunctor A (Ideal.span {f}) = Subfunctor.range (yoneda.map (toAway f).op) := by
+    openSubfunctor A (Ideal.span {f}) =
+      Subfunctor.range (yoneda.map (principalLocalizationMap A f).op) := by
   refine eq_iff_forall_op_mem.2 fun B φ ↦ ?_
   rw [mem_range_yoneda_map_op_iff, mem_openSubfunctor_span_singleton_iff]
-  refine ⟨fun h ↦ ⟨ofHom (IsLocalization.Away.liftAlgHom f (f := φ.hom) h), ?_⟩, ?_⟩
-  · ext a
-    simp
+  refine ⟨fun h ↦ ⟨awayLift f φ h, principalLocalizationMap_awayLift f φ h⟩, ?_⟩
   rintro ⟨ψ, rfl⟩
-  rw [CommAlgCat.hom_comp, AlgHom.comp_apply, toAway_apply]
-  exact (IsLocalization.Away.algebraMap_isUnit f).map ψ.hom
+  exact isUnit_principalLocalizationMap_comp_apply f ψ
 
 /-- The principal open `D(f)` is represented by `A[1/f]`. -/
 noncomputable def openSubfunctorAwayIso :
@@ -359,7 +357,7 @@ noncomputable def openSubfunctorAwayIso :
 @[reassoc (attr := simp)]
 theorem openSubfunctorAwayIso_hom_ι :
     (openSubfunctorAwayIso f).hom ≫ (openSubfunctor A (Ideal.span {f})).ι =
-      yoneda.map (toAway f).op :=
+      yoneda.map (principalLocalizationMap A f).op :=
   Subfunctor.isoOfRangeEq_hom_ι _ _
 
 variable {f}
@@ -382,12 +380,12 @@ theorem exists_finset_of_mem_openSubfunctor {B : CommAlgCat.{u} R} {φ : A ⟶ B
   exact ⟨s, hs, by rwa [Finset.coe_image] at hT'⟩
 
 /-- After inverting `φ f`, a point `φ` of `h_A` lies in `D(f)`. -/
-theorem comp_toAway_mem_openSubfunctor {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
-    (φ ≫ toAway (φ.hom f)).op ∈
+theorem comp_principalLocalizationMap_mem_openSubfunctor {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
+    (φ ≫ principalLocalizationMap B (φ.hom f)).op ∈
       (openSubfunctor A (Ideal.span {f})).obj (op (op (CommAlgCat.of R
         (Localization.Away (φ.hom f))))) := by
-  rw [mem_openSubfunctor_span_singleton_iff, CommAlgCat.hom_comp, AlgHom.comp_apply, toAway_apply]
-  exact IsLocalization.Away.algebraMap_isUnit (φ.hom f)
+  rw [mem_openSubfunctor_span_singleton_iff, CommAlgCat.hom_comp, AlgHom.comp_apply]
+  exact isUnit_principalLocalizationMap_comp_apply (φ.hom f) (𝟙 _)
 
 end Open
 
