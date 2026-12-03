@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Contact.OneJet.Cartan
-public import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 import TauCeti.Geometry.Contact.Levi
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
@@ -51,8 +50,6 @@ neighbourhood of a Legendrian submanifold.
 
 * `TauCeti.FirstJetBundle.liftQ_distributionLeviForm_cartanDistribution`: the Cartan form carries
   the Levi form of the Cartan distribution to `dq ∧ dA`.
-* `TauCeti.FirstJetBundle.zeroSectionTangentEquiv_symm_mem_cartanDistribution_iff`: the Cartan
-  distribution along the zero section.
 * `TauCeti.FirstJetBundle.liftQ_distributionLeviForm_cartanDistribution_zeroSection`: along the
   zero section, the Levi form is the tautological pairing of `TₓM` and `Hom(TₓM, Vₓ)`.
 
@@ -75,50 +72,6 @@ open scoped Manifold Topology ContDiff
 namespace TauCeti
 
 namespace FirstJetBundle
-
-section ZeroSection
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H]
-  {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle 𝕜 F V]
-  [IsManifold I 1 M] [ContMDiffVectorBundle 1 F V I]
-
-/-- **The Cartan distribution along the zero section.** At the zero jet over `x`, a tangent vector
-`(a, J)` of `J¹V`, in the canonical splitting `TₓM × J¹Vₓ` along the zero section, lies in the
-Cartan distribution exactly when the value of the jet `J` vanishes, that is, when `J` is the first
-jet `TauCeti.FirstJetBundle.ofDeriv x B` of a homomorphism `B : TₓM →L Vₓ`
-(`TauCeti.FirstJetBundle.range_ofDeriv`). -/
-theorem zeroSectionTangentEquiv_symm_mem_cartanDistribution_iff (x : M) (a : TangentSpace I x)
-    (J : FirstJetBundle I F V x) :
-    (Bundle.zeroSectionTangentEquiv (I := I) x).symm (a, J) ∈
-        cartanDistribution I F V (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x) ↔
-      value I F x J = 0 := by
-  have hx := mem_baseSet_trivializationAt F V x
-  rw [mem_cartanDistribution_iff, Bundle.zeroSectionTangentEquiv_symm_apply,
-    continuousLinearMapAt_trivializationAt_self, value_apply]
-  -- The zero jet has derivative coordinate `0`, so the Cartan condition is `J.1 = 0`. This holds
-  -- by unfolding the zero jet and the zero map: `simp` cannot rewrite `0 a` here, since `a` lives
-  -- in the type synonym `TangentSpace I x` of the domain `E` of the zero map.
-  refine (Iff.rfl : _ ↔ J.1 = 0).trans
-    ⟨fun h ↦ by rw [h, ← Trivialization.symmL_apply (R := 𝕜) _ hx, map_zero], fun h ↦ ?_⟩
-  rw [← (trivializationAt F V x).continuousLinearMapAt_symmL (R := 𝕜) hx J.1,
-    Trivialization.symmL_apply _ hx, h, map_zero]
-
-/-- The tangent vector `(a, B)` of `J¹V` at the zero jet over `x`, for `a ∈ TₓM` and a vertical
-vector given by the first jet of a homomorphism `B : TₓM →L Vₓ`, lies in the Cartan
-distribution. -/
-theorem zeroSectionTangentEquiv_symm_ofDeriv_mem_cartanDistribution
-    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)] (x : M)
-    (a : TangentSpace I x) (B : TangentSpace I x →L[𝕜] V x) :
-    (Bundle.zeroSectionTangentEquiv (I := I) x).symm (a, ofDeriv I F x B) ∈
-      cartanDistribution I F V (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x) :=
-  (zeroSectionTangentEquiv_symm_mem_cartanDistribution_iff x a _).2
-    (congrArg (fun T ↦ T B) (value_comp_ofDeriv I F x))
-
-end ZeroSection
 
 section LineBundle
 
