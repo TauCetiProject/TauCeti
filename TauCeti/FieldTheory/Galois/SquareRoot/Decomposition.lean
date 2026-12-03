@@ -31,8 +31,8 @@ If `g ∈ A.decompositionSubgroup K` and `A.valuation (1 - x * u ^ 2) < A.valuat
   `A.valuation (x - u ^ 2) < A.valuation (4 * u ^ 2)`.
 * `TauCeti.decompositionSubgroup_le_fixingSubgroup_adjoin_of_valuation_lt`: the decomposition
   subgroup fixes `K⟮c⟯`.
-* `TauCeti.eq_one_of_apply_eq_zsmul_of_mem_decompositionSubgroup`: the sign character of
-  `c` is trivial on `A.decompositionSubgroup K`.
+* `TauCeti.eq_one_of_apply_eq_zsmul_of_valuation_lt_of_mem_decompositionSubgroup`: the sign
+  character of `c` is trivial on `A.decompositionSubgroup K` under the valuation criterion.
 * `TauCeti.apply_eq_self_of_sub_mul_sq_mem_pow`: Dedekind domain ideal-power specialization.
 
 ## Provenance
@@ -100,7 +100,7 @@ theorem decompositionSubgroup_le_fixingSubgroup_adjoin_of_valuation_lt {c : L} {
 
 /-- The sign character of `c` is trivial on `A.decompositionSubgroup K` under the valuation
 criterion. -/
-theorem eq_one_of_apply_eq_zsmul_of_mem_decompositionSubgroup {c : L} (hc0 : c ≠ 0)
+theorem eq_one_of_apply_eq_zsmul_of_valuation_lt_of_mem_decompositionSubgroup {c : L} (hc0 : c ≠ 0)
     {x u : K} (hc : c ^ 2 = algebraMap K L x)
     (hu : A.valuation (algebraMap K L (1 - x * u ^ 2)) < A.valuation (4 : L))
     {η : (L ≃ₐ[K] L) → ℤˣ} (hη : ∀ g : L ≃ₐ[K] L, g c = (η g : ℤ) • c)
