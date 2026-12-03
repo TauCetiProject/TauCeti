@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.CategoryTheory.Groupoid.OneObject.ClassifyingSpace
 public import TauCeti.Topology.CategoryTheory.Groupoid.Pair.ClassifyingSpace
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.Topology.CategoryTheory.Groupoid.Pair.Nerve
 
 /-!
@@ -36,39 +36,6 @@ open CategoryTheory CategoryTheory.SimplicialObject Opposite Topology
 open scoped Simplicial
 
 universe u
-
-namespace ContinuousMonoidHom
-
-variable {M N P : Type u} [Monoid M] [Monoid N] [Monoid P]
-  [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace P]
-
-/-- The map on the topological bar bases induced by a continuous monoid homomorphism. -/
-def thinClassifyingSpaceMap (f : M →ₜ* N) : TauCeti.thinClassifyingSpace (SingleObj M) ⟶
-    TauCeti.thinClassifyingSpace (SingleObj N) :=
-  TauCeti.thinClassifyingSpaceMap f.toMonoidHom.toFunctor (by
-    apply (TauCeti.OneObjectGroupoid.continuous_mapTotal_iff N _).mpr
-    simpa only [Function.comp_def, TauCeti.OneObjectGroupoid.arrowHomeomorph_apply,
-      Functor.toPrefunctor_map, SingleObj.mapHom_apply_map] using!
-      f.continuous.comp (TauCeti.OneObjectGroupoid.arrowHomeomorph M).continuous)
-
-@[simp] theorem thinClassifyingSpaceMap_ι (f : M →ₜ* N) (n : ℕ)
-    (F : ComposableArrows (SingleObj M) n) (t : SimplexCategory.toTop.{u}.obj ⦋n⦌) :
-    f.thinClassifyingSpaceMap
-      (geometricRealization.ι (TauCeti.topologicalNerve (SingleObj M)) n (F, t)) =
-      geometricRealization.ι (TauCeti.topologicalNerve (SingleObj N)) n
-        ((f.toMonoidHom.toFunctor.mapComposableArrows n).obj F, t) :=
-  TauCeti.thinClassifyingSpaceMap_ι _ _ n F t
-
-@[simp] theorem thinClassifyingSpaceMap_id :
-    (ContinuousMonoidHom.id M).thinClassifyingSpaceMap =
-      𝟙 (TauCeti.thinClassifyingSpace (SingleObj M)) :=
-  TauCeti.thinClassifyingSpaceMap_id (SingleObj M)
-
-theorem thinClassifyingSpaceMap_comp (f : M →ₜ* N) (g : N →ₜ* P) :
-    (g.comp f).thinClassifyingSpaceMap = f.thinClassifyingSpaceMap ≫ g.thinClassifyingSpaceMap :=
-  TauCeti.thinClassifyingSpaceMap_comp f.toMonoidHom.toFunctor g.toMonoidHom.toFunctor _ _
-
-end ContinuousMonoidHom
 
 namespace TauCeti.TopologicalBar
 
