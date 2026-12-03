@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
+public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
 public import TauCeti.Geometry.Manifold.VectorField.Prod
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
@@ -19,7 +20,11 @@ import TauCeti.Geometry.Manifold.MFDeriv.Curve
 For vector fields `X` on `M` and `Y` on `N`, a curve in `M × N` is an integral curve of the
 product field `TauCeti.Manifold.prodVectorField X Y` exactly when its two components are integral
 curves of `X` and of `Y`. So the flow of a product field is the product of the flows, and its
-trajectories are the pairs of trajectories of the factors, run with the same time.
+trajectories are the pairs of trajectories of the factors, run with the same time. In particular
+the maximal interval of the product field through `(x, y)` is the intersection of the maximal
+intervals of the factors (`TauCeti.Manifold.maximalIntegralCurveInterval_prodVectorField`), and on
+it the maximal integral curve is the pair of maximal integral curves
+(`TauCeti.Manifold.maximalIntegralCurve_prodVectorField`).
 
 For an arbitrary vector field `V` on a product `M × F` with a normed space `F`, the second component
 of an integral curve is differentiable, with derivative the second component of `V`
@@ -33,6 +38,9 @@ above `c` crosses that level exactly once (`IsMIntegralCurve.existsUnique_snd_eq
 
 * `TauCeti.Manifold.isMIntegralCurveOn_prodVectorField_iff`: integral curves on a set of times.
 * `TauCeti.Manifold.isMIntegralCurve_prodVectorField_iff`: global integral curves.
+* `TauCeti.Manifold.maximalIntegralCurveInterval_prodVectorField`,
+  `TauCeti.Manifold.maximalIntegralCurve_prodVectorField`: maximal intervals and maximal integral
+  curves.
 * `IsMIntegralCurveOn.hasDerivAt_snd`, `IsMIntegralCurve.hasDerivAt_snd`: the derivative of the
   second component of an integral curve in `M × F`.
 * `IsMIntegralCurve.strictMono_snd`: the second component of an integral curve in `M × ℝ`
@@ -77,6 +85,44 @@ theorem isMIntegralCurve_prodVectorField_iff :
     IsMIntegralCurve γ (prodVectorField X Y) ↔
       IsMIntegralCurve (fun t ↦ (γ t).1) X ∧ IsMIntegralCurve (fun t ↦ (γ t).2) Y := by
   simp only [isMIntegralCurve_iff_isMIntegralCurveOn, isMIntegralCurveOn_prodVectorField_iff]
+
+/-- **The maximal interval of a product field** through `(x, y)` is the intersection of the
+maximal intervals of the two factors. No regularity of the fields is needed. -/
+@[simp]
+theorem maximalIntegralCurveInterval_prodVectorField (x : M) (y : N) :
+    maximalIntegralCurveInterval (prodVectorField X Y) (x, y) =
+      maximalIntegralCurveInterval X x ∩ maximalIntegralCurveInterval Y y := by
+  ext t
+  refine ⟨fun ht ↦ ?_, fun ⟨ht₁, ht₂⟩ ↦ ?_⟩
+  · obtain ⟨γ, a, b, hγ, hγ0, h0, ht, -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+    obtain ⟨h₁, h₂⟩ := isMIntegralCurveOn_prodVectorField_iff.mp hγ
+    exact ⟨h₁.subset_maximalIntegralCurveInterval h0 (congrArg Prod.fst hγ0) ht,
+      h₂.subset_maximalIntegralCurveInterval h0 (congrArg Prod.snd hγ0) ht⟩
+  · obtain ⟨γ₁, a₁, b₁, hγ₁, hγ₁0, h₁0, ht₁, -⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht₁
+    obtain ⟨γ₂, a₂, b₂, hγ₂, hγ₂0, h₂0, ht₂, -⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht₂
+    have hsub₁ : Ioo (max a₁ a₂) (min b₁ b₂) ⊆ Ioo a₁ b₁ := Ioo_subset_Ioo le_sup_left inf_le_left
+    have hsub₂ : Ioo (max a₁ a₂) (min b₁ b₂) ⊆ Ioo a₂ b₂ :=
+      Ioo_subset_Ioo le_sup_right inf_le_right
+    exact (isMIntegralCurveOn_prodVectorField_iff (γ := fun s ↦ (γ₁ s, γ₂ s)).mpr
+      ⟨hγ₁.mono hsub₁, hγ₂.mono hsub₂⟩).subset_maximalIntegralCurveInterval
+      ⟨max_lt h₁0.1 h₂0.1, lt_min h₁0.2 h₂0.2⟩ (by rw [hγ₁0, hγ₂0])
+      ⟨max_lt ht₁.1 ht₂.1, lt_min ht₁.2 ht₂.2⟩
+
+/-- **The maximal integral curve of a product field** through `(x, y)` is the pair of maximal
+integral curves of the two factors, at every time where it is defined. -/
+theorem maximalIntegralCurve_prodVectorField [T2Space M] [IsManifold I 1 M]
+    [BoundarylessManifold I M] [T2Space N] [IsManifold J 1 N] [BoundarylessManifold J N]
+    (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle J N))) {x : M} {y : N} {t : ℝ}
+    (ht : t ∈ maximalIntegralCurveInterval (prodVectorField X Y) (x, y)) :
+    maximalIntegralCurve (prodVectorField X Y) (x, y) t =
+      (maximalIntegralCurve X x t, maximalIntegralCurve Y y t) := by
+  obtain ⟨γ, a, b, hγ, hγ0, h0, ht, heq⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+  obtain ⟨h₁, h₂⟩ := isMIntegralCurveOn_prodVectorField_iff.mp hγ
+  rw [heq, h₁.eqOn_maximalIntegralCurve hX h0 (congrArg Prod.fst hγ0) ht,
+    h₂.eqOn_maximalIntegralCurve hY h0 (congrArg Prod.snd hγ0) ht]
 
 /-- **The second component of an integral curve in `M × F`** on a neighbourhood of a time `s` is
 differentiable at `s`, with derivative the second component of the field: for an integral curve `γ`
