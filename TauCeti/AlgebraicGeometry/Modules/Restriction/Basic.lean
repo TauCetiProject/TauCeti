@@ -162,7 +162,8 @@ lemma restrictAppTopIso_inv {X : Scheme.{u}} (M : X.Modules) (U : X.Opens) :
 /-- The restriction of a morphism `φ` to an open `U` acts on global sections as `φ` acts on
 sections over `U`, under the identifications `Scheme.Modules.restrictAppTopIso`. -/
 @[reassoc (attr := simp)]
-lemma restrictFunctor_map_app_top {X : Scheme.{u}} {M N : X.Modules} (φ : M ⟶ N) (U : X.Opens) :
+lemma restrictFunctor_map_app_restrictAppTopIso_hom {X : Scheme.{u}} {M N : X.Modules} (φ : M ⟶ N)
+    (U : X.Opens) :
     ((restrictFunctor U.ι).map φ).app ⊤ ≫ (N.restrictAppTopIso U).hom =
       (M.restrictAppTopIso U).hom ≫ φ.app U := by
   rw [restrictAppTopIso_hom, restrictAppTopIso_hom,

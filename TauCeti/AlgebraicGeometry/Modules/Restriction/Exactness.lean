@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Embedding.CochainComplex
+public import Mathlib.Algebra.Homology.Additive
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
@@ -41,10 +42,11 @@ theorem _root_.CategoryTheory.ShortComplex.exact_of_isBasis_sectionsFunctor
 
 /-- Exactness of a complex of module sheaves in degree `j` follows from exactness in degree `j`
 of the global sections of its restrictions to all affine opens. -/
-theorem exactAt_of_forall_isAffineOpen (F : CochainComplex X.Modules ℤ) (j : ℤ)
+theorem exactAt_of_forall_isAffineOpen {ι : Type*} {c : ComplexShape ι}
+    (F : HomologicalComplex X.Modules c) (j : ι)
     (h : ∀ U : X.Opens, IsAffineOpen U →
-      (((Scheme.Modules.sectionsFunctor (⊤ : U.toScheme.Opens)).mapHomologicalComplex _).obj
-        (((Scheme.Modules.restrictFunctor U.ι).mapHomologicalComplex _).obj F)).ExactAt j) :
+      (((Scheme.Modules.sectionsFunctor (⊤ : U.toScheme.Opens)).mapHomologicalComplex c).obj
+        (((Scheme.Modules.restrictFunctor U.ι).mapHomologicalComplex c).obj F)).ExactAt j) :
     F.ExactAt j := by
   rw [HomologicalComplex.exactAt_iff]
   apply (F.sc j).exact_of_isBasis_sectionsFunctor X.isBasis_affineOpens
@@ -57,7 +59,7 @@ theorem exactAt_of_forall_isAffineOpen (F : CochainComplex X.Modules ℤ) (j : �
   exact (ShortComplex.exact_iff_of_iso (ShortComplex.isoMk
     ((F.sc j).X₁.restrictAppTopIso U) ((F.sc j).X₂.restrictAppTopIso U)
     ((F.sc j).X₃.restrictAppTopIso U)
-    (Scheme.Modules.restrictFunctor_map_app_top (F.sc j).f U).symm
-    (Scheme.Modules.restrictFunctor_map_app_top (F.sc j).g U).symm)).1 h'
+    (Scheme.Modules.restrictFunctor_map_app_restrictAppTopIso_hom (F.sc j).f U).symm
+    (Scheme.Modules.restrictFunctor_map_app_restrictAppTopIso_hom (F.sc j).g U).symm)).1 h'
 
 end TauCeti.AlgebraicGeometry.Scheme.Modules

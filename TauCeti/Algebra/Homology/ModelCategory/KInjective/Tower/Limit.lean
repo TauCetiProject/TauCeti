@@ -37,7 +37,7 @@ open modelCategoryInjective in
 epimorphisms with injective kernels between complexes of injective objects, each vanishing in
 sufficiently negative degrees. Then a limit of the tower is a K-injective complex of injective
 objects, although it need not vanish in any degree. -/
-theorem isKInjective_of_isLimit_ofOpSequence {X : ℕ → CochainComplex C ℤ}
+theorem injective_X_and_isKInjective_of_isLimit_ofOpSequence {X : ℕ → CochainComplex C ℤ}
     (p : ∀ n, X (n + 1) ⟶ X n) (hp : ∀ n, degreewiseEpiWithInjectiveKernel (p n))
     (hX : ∀ n, ∃ d : ℤ, (X n).IsStrictlyGE d) (hX₀ : ∀ i, Injective ((X 0).X i))
     {c : Cone (Functor.ofOpSequence p)} (hc : IsLimit c) :
@@ -70,10 +70,10 @@ variable [EnoughInjectives C] (b : ℕ → ℤ) (hb : Antitone b)
 
 /-- The limit of the resolution of a tower of bounded below complexes is a K-injective complex of
 injective objects. -/
-theorem isKInjective_of_isLimit_towerResolution
+theorem injective_X_and_isKInjective_of_isLimit_towerResolution
     {c : Cone (Functor.ofOpSequence (towerResolutionπ b hb T u))} (hc : IsLimit c) :
     (∀ i, Injective (c.pt.X i)) ∧ c.pt.IsKInjective :=
-  isKInjective_of_isLimit_ofOpSequence _
+  injective_X_and_isKInjective_of_isLimit_ofOpSequence _
     (degreewiseEpiWithInjectiveKernel_towerResolutionπ b hb T u)
     (fun n ↦ ⟨b n - 1, inferInstance⟩) inferInstance hc
 
@@ -82,8 +82,9 @@ end TowerResolution
 variable [EnoughInjectives C] (K : CochainComplex C ℤ)
 
 /-- A limit of the resolved truncation tower is a K-injective complex of injective objects. -/
-theorem isKInjective_of_isLimit_truncGETower {c : Cone (truncGETower K)} (hc : IsLimit c) :
+theorem injective_X_and_isKInjective_of_isLimit_truncGETower {c : Cone (truncGETower K)}
+    (hc : IsLimit c) :
     (∀ i, Injective (c.pt.X i)) ∧ c.pt.IsKInjective :=
-  isKInjective_of_isLimit_towerResolution _ _ _ _ hc
+  injective_X_and_isKInjective_of_isLimit_towerResolution _ _ _ _ hc
 
 end CochainComplex

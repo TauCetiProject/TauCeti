@@ -25,7 +25,10 @@ on unbounded complexes.
   and the essential image of `D(A) ⥤ D(𝒪_{Spec A})` is `D_QCoh(𝒪_{Spec A})`
   (`DQCoh.mem_essImage_mapDerivedCategory_tildeFunctor_iff`).
 * `DQCoh.affineEquiv`: the derived adjunction restricted to `D_QCoh(𝒪_{Spec A})` is an equivalence.
-  On complexes, its functor is `M ↦ M~` applied termwise (`DQCoh.affineEquivFunctorFactors`).
+  Its functor is induced by `M ↦ M~` (`DQCoh.affineEquivFunctorIso`), termwise on complexes
+  (`DQCoh.affineEquivFunctorFactors`), its quasi-inverse is `RΓ(Spec A, -)`
+  (`DQCoh.affineEquivInverseIso`), and its unit and counit are those of the derived adjunction
+  (`DQCoh.affineEquiv_unitIso_hom_app`, `DQCoh.affineEquiv_counitIso_hom_app_hom`).
 
 The input is the computation of global sections of K-injective complexes with quasi-coherent
 cohomology in `TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Sections`, which rests on the
@@ -221,11 +224,76 @@ lemma DQCoh.affineEquiv_inverse_obj (K : (DQCoh (Spec A)).FullSubcategory) :
     (DQCoh.affineEquiv A).inverse.obj K = (derivedModuleSpecΓFunctor A).obj K.obj :=
   (rfl)
 
+variable (A) in
+/-- The functor of the affine equivalence, followed by the inclusion of `D_QCoh(𝒪_{Spec A})` into
+`D(𝒪_{Spec A})`, is naturally the functor induced by `M ↦ M~` on derived categories. -/
+noncomputable def DQCoh.affineEquivFunctorIso :
+    (DQCoh.affineEquiv A).functor ⋙ (DQCoh (Spec A)).ι ≅ (tilde.functor A).mapDerivedCategory :=
+  (DQCoh (Spec A)).liftCompιIso _ _
+
+variable (A) in
 /-- The inverse of the affine equivalence is naturally derived global sections, restricted to
 complexes with quasi-coherent cohomology. -/
 noncomputable def DQCoh.affineEquivInverseIso :
     (DQCoh.affineEquiv A).inverse ≅ (DQCoh (Spec A)).ι ⋙ derivedModuleSpecΓFunctor A :=
   Iso.refl _
+
+/-- On morphisms, the functor of `DQCoh.affineEquiv` is the functor induced by `M ↦ M~`, under the
+identification `DQCoh.affineEquivFunctorIso`. -/
+lemma DQCoh.affineEquiv_functor_map_hom {M N : DerivedCategory (ModuleCat.{u} A)} (f : M ⟶ N) :
+    ((DQCoh.affineEquiv A).functor.map f).hom =
+      (DQCoh.affineEquivFunctorIso A).hom.app M ≫ (tilde.functor A).mapDerivedCategory.map f ≫
+        (DQCoh.affineEquivFunctorIso A).inv.app N :=
+  (NatIso.naturality_2 (DQCoh.affineEquivFunctorIso A) f).symm
+
+/-- On morphisms, the quasi-inverse of `DQCoh.affineEquiv` is derived global sections, under the
+identification `DQCoh.affineEquivInverseIso`. -/
+lemma DQCoh.affineEquiv_inverse_map {K L : (DQCoh (Spec A)).FullSubcategory} (f : K ⟶ L) :
+    (DQCoh.affineEquiv A).inverse.map f =
+      (DQCoh.affineEquivInverseIso A).hom.app K ≫ (derivedModuleSpecΓFunctor A).map f.hom ≫
+        (DQCoh.affineEquivInverseIso A).inv.app L :=
+  (NatIso.naturality_2 (DQCoh.affineEquivInverseIso A) f).symm
+
+/-- The unit of `DQCoh.affineEquiv` is the unit of the derived adjunction
+`tildeDerivedAdjunction A`, under the identifications of its functor and of its quasi-inverse. -/
+@[reassoc]
+lemma DQCoh.affineEquiv_unitIso_hom_app (M : DerivedCategory (ModuleCat.{u} A)) :
+    (DQCoh.affineEquiv A).unitIso.hom.app M ≫
+        (DQCoh.affineEquivInverseIso A).hom.app ((DQCoh.affineEquiv A).functor.obj M) ≫
+        (derivedModuleSpecΓFunctor A).map ((DQCoh.affineEquivFunctorIso A).hom.app M) =
+      (tildeDerivedAdjunction A).unit.app M := by
+  -- `DQCoh.affineEquiv` is by definition the equivalence of the restricted adjunction, and its
+  -- comparisons are by definition those along which the derived adjunction is restricted
+  have h : (DQCoh.affineEquiv A).unitIso.hom.app M =
+      (tildeDerivedAdjunction A).unit.app M ≫
+        (derivedModuleSpecΓFunctor A).map (𝟙 _ ≫ (DQCoh.affineEquivFunctorIso A).inv.app M) ≫
+        (DQCoh.affineEquivInverseIso A).inv.app ((DQCoh.affineEquiv A).functor.obj M) :=
+    (tildeDerivedAdjunction A).map_restrictFullyFaithful_unit_app (Functor.FullyFaithful.id _)
+      (DQCoh (Spec A)).fullyFaithfulι
+      (Functor.leftUnitor _ ≪≫ ((DQCoh (Spec A)).liftCompιIso _ _).symm)
+      (Functor.rightUnitor _).symm M
+  rw [h, Category.id_comp, Category.assoc, Category.assoc, Iso.inv_hom_id_app_assoc,
+    ← Functor.map_comp, Iso.inv_hom_id_app, CategoryTheory.Functor.map_id]
+  exact Category.comp_id _
+
+/-- The counit of `DQCoh.affineEquiv` is the counit of the derived adjunction
+`tildeDerivedAdjunction A`, under the identifications of its functor and of its quasi-inverse. -/
+@[reassoc]
+lemma DQCoh.affineEquiv_counitIso_hom_app_hom (K : (DQCoh (Spec A)).FullSubcategory) :
+    ((DQCoh.affineEquiv A).counitIso.hom.app K).hom =
+      (DQCoh.affineEquivFunctorIso A).hom.app ((DQCoh.affineEquiv A).inverse.obj K) ≫
+        (tilde.functor A).mapDerivedCategory.map ((DQCoh.affineEquivInverseIso A).hom.app K) ≫
+        (tildeDerivedAdjunction A).counit.app K.obj := by
+  -- as for the unit, the comparisons are by definition those of the restricted adjunction
+  have h : ((DQCoh.affineEquiv A).counitIso.hom.app K).hom =
+      ((DQCoh.affineEquivFunctorIso A).hom.app ((DQCoh.affineEquiv A).inverse.obj K) ≫ 𝟙 _) ≫
+        (tilde.functor A).mapDerivedCategory.map ((DQCoh.affineEquivInverseIso A).hom.app K) ≫
+        (tildeDerivedAdjunction A).counit.app K.obj :=
+    (tildeDerivedAdjunction A).map_restrictFullyFaithful_counit_app (Functor.FullyFaithful.id _)
+      (DQCoh (Spec A)).fullyFaithfulι
+      (Functor.leftUnitor _ ≪≫ ((DQCoh (Spec A)).liftCompιIso _ _).symm)
+      (Functor.rightUnitor _).symm K
+  rw [h, Category.comp_id]
 
 variable (A) in
 /-- On complexes, the equivalence `DQCoh.affineEquiv A` followed by the inclusion of
@@ -234,8 +302,17 @@ variable (A) in
 noncomputable def DQCoh.affineEquivFunctorFactors :
     DerivedCategory.Q ⋙ (DQCoh.affineEquiv A).functor ⋙ (DQCoh (Spec A)).ι ≅
       (tilde.functor A).mapHomologicalComplex (.up ℤ) ⋙ DerivedCategory.Q :=
-  Functor.isoWhiskerLeft DerivedCategory.Q ((DQCoh (Spec A)).liftCompιIso _ _) ≪≫
+  Functor.isoWhiskerLeft DerivedCategory.Q (DQCoh.affineEquivFunctorIso A) ≪≫
     (tilde.functor A).mapDerivedCategoryFactors
+
+/-- `DQCoh.affineEquivFunctorFactors` is `DQCoh.affineEquivFunctorIso` on the class of a complex,
+followed by `Functor.mapDerivedCategoryFactors`. -/
+@[simp]
+lemma DQCoh.affineEquivFunctorFactors_hom_app (K : CochainComplex (ModuleCat.{u} A) ℤ) :
+    (DQCoh.affineEquivFunctorFactors A).hom.app K =
+      (DQCoh.affineEquivFunctorIso A).hom.app (DerivedCategory.Q.obj K) ≫
+        (tilde.functor A).mapDerivedCategoryFactors.hom.app K :=
+  (rfl)
 
 end AffineEquiv
 

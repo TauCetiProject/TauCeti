@@ -252,7 +252,8 @@ private lemma quasiIsoAt_limitπ (j : ℤ) {n : ℕ} (hn : (2 - j).toNat ≤ n) 
   -- the projection is an epimorphism, surjective on sections over every affine open
   have : Epi (limit.π (truncGETower K) (op n)) := HomologicalComplex.epi_of_epi_f _ fun i ↦
     Scheme.Modules.Hom.epi_of_surjective_on_affineOpens _ fun U _ ↦ by
-      have h := Scheme.Modules.restrictFunctor_map_app_top ((limit.π (truncGETower K) (op n)).f i) U
+      have h := Scheme.Modules.restrictFunctor_map_app_restrictAppTopIso_hom
+        ((limit.π (truncGETower K) (op n)).f i) U
       have : Epi (((Scheme.Modules.restrictFunctor U.ι).map
           ((limit.π (truncGETower K) (op n)).f i)).app ⊤) :=
         (AddCommGrpCat.epi_iff_surjective _).2 ((hD.restrict U.ι).surjective_π_app (hc U) n i)
@@ -296,7 +297,7 @@ private lemma toLimit_π (n : ℕ) :
 
 /-- The limit of the tower of resolutions of the truncations of `K` is K-injective. -/
 private instance : (limit (truncGETower K)).IsKInjective :=
-  (K.isKInjective_of_isLimit_truncGETower (limit.isLimit _)).2
+  (K.injective_X_and_isKInjective_of_isLimit_truncGETower (limit.isLimit _)).2
 
 /-- If the cohomology sheaves of `K` are quasi-coherent, then the limit of the tower of resolutions
 of its truncations is a K-injective replacement of `K`. -/
@@ -350,7 +351,7 @@ theorem quasiIso_map_sectionsFunctor_of_isKInjective [IsAffine X]
 K-injective complex with quasi-coherent cohomology, taking global sections commutes with
 cohomology in every degree. The comparison is obtained through a sufficiently high level of the
 resolved truncation tower. -/
-noncomputable def sectionsHomologyIsoOfIsKInjective [IsAffine X] [K.IsKInjective]
+private def sectionsHomologyIsoOfIsKInjective [IsAffine X] [K.IsKInjective]
     (hK : ∀ i, (K.homology i).IsQuasicoherent) (j : ℤ) :
     (((Scheme.Modules.sectionsFunctor (⊤ : X.Opens)).mapHomologicalComplex _).obj K).homology j ≅
       (Scheme.Modules.sectionsFunctor (⊤ : X.Opens)).obj (K.homology j) := by
