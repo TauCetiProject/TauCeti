@@ -7,11 +7,12 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale.Admissible
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetSize
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.MainAmount.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.PrimeSum
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 
 /-!
 # The main amount on admissible theta-lift data
@@ -84,6 +85,18 @@ noncomputable def mainAmount : ℝ :=
 theorem mainAmount_def :
     D.mainAmount = (2 : ℝ) ^ D.e * ((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℝ) * D.directionAmount := (rfl)
 
+/-- Express the main amount using the capped place prime sums in the row-cost comparison. -/
+theorem mainAmount_eq_rank_mul_directionAmount :
+    let s := 22 * D.e
+    let m := (2 : ℕ) ^ D.e
+    let k := (3 : ℕ) ^ D.e' + 1 - m
+    let c := log ((D.p₀ : ℝ) * D.p₁ / P.jetScale (P.hostField s))
+    D.mainAmount = (m : ℝ) * k * OneSidedBound.directionAmount univ D.cutoffWeight c
+      (fun τ ↦ P.placePrimeSum s (x * D.b) (fun σ ↦ (D.cutoffWeight σ : ℝ))
+        (D.cutoffWeight τ) τ) := by
+  simp only [mainAmount_def, directionAmount, Parameters.primeSum_def, cutoffWeight_def,
+    Nat.cast_pow, Nat.cast_ofNat]
+
 /-- The main amount dominates `x⁴fa`, where `f` counts the places and `a = xb`. -/
 theorem le_mainAmount :
     (x : ℝ) ^ 4 * Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ * ((x : ℝ) * D.b) ≤ D.mainAmount := by
@@ -100,16 +113,21 @@ theorem le_mainAmount :
   have hF := (P.totient_le_constantBound vacuumBound).trans
     (P.constantBound_le_log vacuumBound D.constant_le)
   have hm : (x : ℝ) ≤ ((2 : ℝ) ^ D.e) ^ 2 := by exact_mod_cast D.chainLength_sq_mem.1
-  have hmk := mul_pow_five_le_mul_of_separated_scales hl hF hsep (by positivity) hm hk
   have hc : 2 * log (D.b : ℝ) ≤ log ((D.p₀ : ℝ) * D.p₁ /
       P.jetScale (P.hostField (22 * D.e))) := by
     linarith only [D.log_auxiliaryLevel_div_jetScale_mem_Icc.1, log_natCast_nonneg D.b]
-  unfold mainAmount directionAmount
-  rw [← card_univ]
-  exact le_rank_mul_directionAmount (subset_univ _) hc
-    (fun τ hτ ↦ by simp [cutoffWeight_def, hτ]) D.towerDeg_le
-    (fun τ _ ↦ D.primeSum_at_weight_le τ)
-    (by rw [card_univ, ZMod.card_units_eq_totient, P.totient_q₁, mul_comm]) hmk
+  have h := le_mul_directionAmount_of_primeWeight P.d
+    (s := univ) (t := D.bPlaces) (m := 2 ^ D.e) (k := 3 ^ D.e' + 1 - 2 ^ D.e)
+    (fun τ n ↦ P.placeOfInt (22 * D.e) (-(n : ℤ)) * τ)
+    (subset_univ _) D.x_le_x₁_and_x₁_le_b.1
+    ((dvd_mul_left D.x₁ _).trans D.order_mul_dvd_b) hl hsep D.four_mul_log_x₁_le_log_b hc
+    D.towerDeg_le (by rw [card_univ, ZMod.card_units_eq_totient, P.totient_q₁, mul_comm]) hF
+    (by exact_mod_cast hm) hk
+  have hI : Icc (1 : ℕ) (x * D.b) = Ioc 0 (x * D.b) := by
+    rw [← Icc_add_one_left_eq_Ioc, zero_add]
+  simpa only [mainAmount_def, directionAmount, Parameters.primeSum_def,
+    Parameters.placePrimeSum_def, ← cutoffWeight_def, hI, card_univ, Nat.cast_pow,
+    Nat.cast_ofNat] using h
 
 /-- In particular the common main amount in the covolume comparison is nonnegative. -/
 theorem mainAmount_nonneg : 0 ≤ D.mainAmount := (by positivity : 0 ≤

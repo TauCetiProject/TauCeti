@@ -15,6 +15,7 @@ import TauCeti.FieldTheory.Minpoly.Dvd
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
 
 /-!
@@ -192,9 +193,8 @@ private theorem isNilpotent_aeval_of_isCuspidal {A : HallAlgebra k} (hA : A.IsCu
     (Algebra.commute_of_mem_adjoin_singleton_of_commute (aeval_mem_adjoin_singleton k g)
       hY).pow_right N
   have hgT := hT g (Commute.refl g)
-  have hC : LinearMap.ker T ∈ g.invtSubmodule := (Module.End.mem_invtSubmodule _).2 fun v hv ↦ by
-    simp only [Submodule.mem_comap, LinearMap.mem_ker] at hv ⊢
-    rw [← mul_apply_eq_comp, ← hgT.eq, mul_apply_eq_comp, hv, map_zero]
+  have hC : LinearMap.ker T ∈ g.invtSubmodule := (Module.End.mem_invtSubmodule _).2 fun _ ↦
+    Module.End.apply_eq_zero_of_semiconjBy hgT
   -- The block average of `A` at the two blocks is `A(g) ≠ 0`.
   have : Finite ((V ⧸ LinearMap.ker T) →ₗ[k] LinearMap.ker T) := Module.finite_of_finite k
   have := Fintype.ofFinite ((V ⧸ LinearMap.ker T) →ₗ[k] LinearMap.ker T)

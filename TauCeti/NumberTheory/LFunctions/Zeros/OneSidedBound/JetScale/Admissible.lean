@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale.Host
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
 
 /-!
 # The logarithmic jet coefficient on admissible data
