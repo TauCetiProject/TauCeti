@@ -54,6 +54,8 @@ with no condition on the lower parameters.
 
 ## Main results
 
+* `Complex.add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one` — the coefficient
+  recurrence `(n + 1) ∏ (bⱼ + n) cₙ₊₁ = ∏ (aᵢ + n) cₙ`, valid for all parameters.
 * `Complex.hasSum_regularizedHGFun_of_mem_eball`,
   `Complex.summable_norm_regularizedHGFun_of_mem_eball` — `HasSum` and absolute convergence on the
   formal convergence ball of `regularizedHGFunSeries`.
@@ -131,6 +133,11 @@ with no condition on the lower parameters.
 * `Complex.hasSum_choose_mul_coeff_regularizedGaussHGFunSeries`,
   `Complex.hasSum_norm_choose_mul_coeff_regularizedGaussHGFunSeries` — the absolutely convergent
   binomial double series of `𝐅(a, b; c; u + z)` in powers of `u` and `z` for `‖u‖ + ‖z‖ < 1`.
+* `Complex.add_one_mul_prod_mul_regularizedHGFunCoeff_add_one` — the recurrence
+  `(n + 1) ∏ (bᵢ + n) Cₙ₊₁ = ∏ (aᵢ + n) Cₙ` of the coefficients of the regularized
+  hypergeometric series, for all parameters;
+  `Complex.add_one_mul_mul_coeff_regularizedGaussHGFunSeries_add_one` is
+  its Gauss case `(n + 1)(c + n) 𝐅ₙ₊₁ = (a + n)(b + n) 𝐅ₙ`.
 * `Complex.coeff_regularizedGaussHGFunSeries_eq_sub_mul_add_mul` — the shift of DLMF 15.5.15 for
   the coefficients of the series, which holds for every `z`.
 * `Complex.analyticAt_uncurry_regularizedGaussHGFun`, `AnalyticAt.regularizedGaussHGFun`,
@@ -163,6 +170,27 @@ theorem regularizedHGFun_zero_singleton_ofReal_zero_re (b : ℝ) :
     rw [ofReal_inv, ← Gamma_ofReal]
     simp
   rw [h, ofReal_re]
+
+/-- The recurrence `(n + 1) ∏ (bⱼ + n) cₙ₊₁ = ∏ (aᵢ + n) cₙ` of the coefficients
+`cₙ = (a)ₙ / (n! ∏ Γ(bⱼ + n))` of `regularizedHGFun a b`, for all parameters: the
+denominator-cleared form of Mathlib's recurrence `regularizedHGFunCoeff_add_one`. Away from the
+poles it is that recurrence; at a pole `-n ∈ b` both sides vanish, so it reduces to `0 = 0` and
+no longer determines `cₙ₊₁`. -/
+theorem add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one (a b : Multiset ℂ) (n : ℕ) :
+    ((n : ℂ) + 1) * (b.map (· + (n : ℂ))).prod * regularizedHGFunCoeff a b (n + 1) =
+      (a.map (· + (n : ℂ))).prod * regularizedHGFunCoeff a b n := by
+  by_cases! hb : ∀ k ∈ b, k ≠ -n
+  · have hP : (b.map (· + (n : ℂ))).prod ≠ 0 := Multiset.prod_ne_zero fun h => by
+      obtain ⟨k, hk, h0⟩ := Multiset.mem_map.1 h
+      exact hb k hk (eq_neg_of_add_eq_zero_left h0)
+    rw [regularizedHGFunCoeff_add_one hb]
+    field_simp [Nat.cast_add_one_ne_zero n]
+  · -- At a pole `-n ∈ b`, both `∏ (bⱼ + n)` and `cₙ` vanish.
+    obtain ⟨k, hk, rfl⟩ := hb
+    have hP : (b.map (· + (n : ℂ))).prod = 0 :=
+      Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨-n, hk, neg_add_cancel _⟩)
+    rw [hP, regularizedHGFunCoeff_eq_zero_right a b n 0 (by simpa using hk)]
+    ring
 
 /-- If `0` is an upper parameter, all positive-degree terms of the regularized hypergeometric
 series vanish, so `regularizedHGFun a b z = (b.map Gamma).prod⁻¹`. -/
@@ -700,6 +728,37 @@ theorem hasSum_regularizedGaussHGFun_neg_natCast (b c z : ℂ) (n : ℕ) :
 theorem coeff_regularizedGaussHGFunSeries_zero (a b c : ℂ) :
     (regularizedGaussHGFunSeries a b c).coeff 0 = (Gamma c)⁻¹ := by
   simp [coeff_regularizedGaussHGFunSeries]
+
+/-- The coefficients `Cₙ` of the regularized hypergeometric series with upper parameters `a`
+and lower parameters `b` satisfy, for all complex parameters, the pole-safe recurrence
+`(n + 1) ∏_{bᵢ ∈ b} (bᵢ + n) Cₙ₊₁ = ∏_{aᵢ ∈ a} (aᵢ + n) Cₙ`. Off the poles it is Mathlib's
+`Complex.regularizedHGFunCoeff_add_one`; when some `bᵢ + n` vanishes, both sides vanish. -/
+theorem add_one_mul_prod_mul_regularizedHGFunCoeff_add_one (a b : Multiset ℂ) (n : ℕ) :
+    (n + 1) * (b.map (· + (n : ℂ))).prod * regularizedHGFunCoeff a b (n + 1) =
+      (a.map (· + (n : ℂ))).prod * regularizedHGFunCoeff a b n := by
+  by_cases hb : ∀ k ∈ b, k ≠ -n
+  · have hprod : (b.map (· + (n : ℂ))).prod ≠ 0 := by
+      rw [Ne, Multiset.prod_eq_zero_iff, Multiset.mem_map]
+      rintro ⟨k, hk, h⟩
+      exact hb k hk (eq_neg_of_add_eq_zero_left h)
+    have hn : (n : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
+    rw [regularizedHGFunCoeff_add_one hb]
+    field_simp
+  · obtain ⟨k, hk, rfl⟩ : ∃ k ∈ b, k = -n := by simpa using hb
+    have h0 : (b.map (· + (n : ℂ))).prod = 0 :=
+      Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨_, hk, neg_add_cancel _⟩)
+    rw [h0, regularizedHGFunCoeff_eq_zero_right a b n 0 (by simpa using hk), mul_zero, zero_mul,
+      mul_zero]
+
+/-- The coefficients `𝐅ₙ` of the regularized Gauss series satisfy, for all complex parameters,
+the pole-safe recurrence `(n + 1)(c + n) 𝐅ₙ₊₁ = (a + n)(b + n) 𝐅ₙ`: the Gauss case of
+`Complex.add_one_mul_prod_mul_regularizedHGFunCoeff_add_one`. -/
+theorem add_one_mul_mul_coeff_regularizedGaussHGFunSeries_add_one (a b c : ℂ) (n : ℕ) :
+    (n + 1) * (c + n) * (regularizedGaussHGFunSeries a b c).coeff (n + 1) =
+      (a + n) * (b + n) * (regularizedGaussHGFunSeries a b c).coeff n := by
+  simpa only [← regularizedHGFunCoeff_pair_singleton, Multiset.insert_eq_cons,
+    Multiset.map_cons, Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton] using
+    add_one_mul_prod_mul_regularizedHGFunCoeff_add_one {a, b} {c} n
 
 /-- The coefficients of the regularized Gauss series satisfy the contiguous shift in `c` and `a`
 of DLMF 15.5.15, for all complex parameters: the `n`-th coefficient of `𝐅(a, b; c; ·)` is

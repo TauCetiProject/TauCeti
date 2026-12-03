@@ -221,6 +221,10 @@ instance instIsAbelianGaloisHostFieldRat (s : ℕ) : IsAbelianGalois ℚ (P.host
 instance instIsAbelianGaloisHostField (s : ℕ) : IsAbelianGalois P.baseField (P.hostField s) :=
   IsCyclotomicExtension.isAbelianGalois {P.q₁ s} P.baseField (P.hostField s)
 
+/-- The cyclotomic host is CM, being a totally complex abelian extension of `ℚ`. -/
+instance instIsCMFieldHostField (s : ℕ) : IsCMField (P.hostField s) :=
+  IsCMField.of_isAbelianGalois (P.hostField s)
+
 /-- Every number field containing a primitive root of the host order has an even number
 of infinite places, independently of the choice of the base quadratic field. -/
 theorem even_card_infinitePlace (P : Parameters) {s : ℕ} {E : Type*} [Field E] [NumberField E]
