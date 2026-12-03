@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ChainPrimeGain
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.NormalizationBudget
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 
 /-!
 # Divisibility normalization on admissible theta-lift data

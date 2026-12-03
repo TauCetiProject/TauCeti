@@ -18,8 +18,10 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Sizes
 # Archimedean row costs on admissible theta-lift data
 
 The derivative orders in a lift kernel are the row lengths of the lift diagrams. Summed over
-all places and steps, their logarithmic cost is bounded by the cost of the long rows at the
-class-one places and the cutoff weights, plus half the error unit of the chain.
+all places and steps at scale `log(M/Ω)`, where `M` is the auxiliary prime product and `Ω`
+is the host jet scale, their logarithmic cost is bounded by the cost of the long rows at the
+class-one places and the cutoff weights, plus half the error unit of the chain. This controls
+the row contribution to the size estimate of the restricted theta-lift chain.
 
 The budgets follow `New.Data.sum_rowSizeSum_le` in `New/UpperBound/Size/ArchimedeanSize.lean`
 of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh/src/New).
@@ -56,10 +58,11 @@ theorem liftRowCost_def (D : AdmissibleData P vacuumBound x) (c : ℝ) (j : ℕ)
       ∑ i ∈ range (k + j * step),
         jetSize c ((ThetaLift.liftDiagram k step j aτ κτ (r ^ 8)).rowLen i) := (rfl)
 
-/-- At the auxiliary level of the cyclotomic host, the total row cost is at most the
-reference cost plus half the error unit `f * (x * b) * (log b)³`. The reference cost per
-step pays for one long row at each class-one place and `k` cutoff-weight rows at each place. -/
-theorem sum_lift_row_cost_le (D : AdmissibleData P vacuumBound x) :
+/-- At logarithmic scale `log(M/Ω)`, with `M` the auxiliary prime product and `Ω` the host
+jet scale, the total row cost is at most the reference cost plus half the error unit
+`f * (x * b) * (log b)³`. The reference cost per step pays for one long row at each
+class-one place and `k` cutoff-weight rows at each place. -/
+theorem sum_liftRowCost_le (D : AdmissibleData P vacuumBound x) :
     let s := 22 * D.e
     let m := (2 : ℕ) ^ D.e
     let k := (3 : ℕ) ^ D.e' + 1 - m
@@ -71,7 +74,6 @@ theorem sum_lift_row_cost_le (D : AdmissibleData P vacuumBound x) :
         Fintype.card (ZMod (P.q₁ s))ˣ * (x * D.b : ℕ) * log (D.b : ℝ) ^ 3 / 2 := by
   intro s m k A κ c
   have hx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
-  have h₁b : D.x₁ ≤ D.b := (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
   have hlog := D.sixty_four_le_log_b
   -- The dyadic tower bounds the host scale, and the two prime windows bound its numerator.
   have hc : c ∈ Set.Icc (20 * log (D.b : ℝ)) (23 * log (D.b : ℝ)) := by
@@ -85,8 +87,7 @@ theorem sum_lift_row_cost_le (D : AdmissibleData P vacuumBound x) :
       _ ≤ (2 * √(x : ℝ)) ^ 22 := pow_le_pow_left₀ (by positivity) D.length_mem.2 _
       _ = _ := by
         rw [mul_pow, pow_mul (√(x : ℝ)) 2 11, sq_sqrt (Nat.cast_nonneg x)]
-    have hxb : x ^ 13 ≤ D.b :=
-      ((pow_le_pow_right₀ D.x_pos (by decide : 13 ≤ (10 ^ 6 : ℕ))).trans D.pow_x_le_x₁).trans h₁b
+    have hxb : x ^ 13 ≤ D.b := D.pow_x_le_b (by decide)
     have hlo := Nat.mul_le_mul D.p₀_mem.1 D.p₁_mem.1
     have hhi := Nat.mul_le_mul D.p₀_mem.2 D.p₁_mem.2
     rw [← pow_add] at hlo hhi
@@ -96,17 +97,18 @@ theorem sum_lift_row_cost_le (D : AdmissibleData P vacuumBound x) :
   let n := fun j ↦ k + j * (5 * r + 1)
   let row := fun j τ i ↦
     (ThetaLift.liftDiagram k (5 * r + 1) j (if τ ∈ A then x * D.b else 0) (κ τ) (r ^ 8)).rowLen i
-  have h := A.sum_row_size_sum_le κ n row D.chainLength_le_cutoff hx₁ (hx₁.trans h₁b)
+  have hrow (j : ℕ) (hj : j < m) (τ : (ZMod (P.q₁ s))ˣ) (i : ℕ) :
+      let budget := (if i = 0 then if τ ∈ A then x * D.b else 0 else if i < k then κ τ else 0) +
+        ((if i = 0 then D.b + x * D.b / D.x₁ else 0) + (r ^ 8) ^ 2)
+      row j τ i ≤ budget ∧ budget ≤ 2 * (x * D.b) := by
+    simpa only [row, A, mem_filter, mem_univ, true_and] using
+      D.rowLen_liftDiagram_le_row_budget τ hj.le i
+  have hxb : x ≤ D.b := by simpa only [pow_one] using D.pow_x_le_b (n := 1) (by decide)
+  have h := A.sum_row_size_sum_le κ n row D.chainLength_le_cutoff hx₁ hxb
     (by linarith) (by linarith [hc.1] : 0 ≤ c) hc.2
     (fun j hj ↦ D.definiteRank_mul_halfGap_sq_le hj.le)
-    (by
-      intro j hj τ i _
-      have h := D.rowLen_liftDiagram_le_row_budget τ hj.le i
-      simpa only [row, A, mem_filter, mem_univ, true_and] using h.1.trans h.2)
-    (by
-      intro j hj τ i _
-      simpa only [row, A, mem_filter, mem_univ, true_and] using
-        (D.rowLen_liftDiagram_le_row_budget τ hj.le i).1)
+    (fun j hj τ i _ ↦ (hrow j hj τ i).1.trans (hrow j hj τ i).2)
+    (fun j hj τ i _ ↦ (hrow j hj τ i).1)
   simpa only [liftRowCost_def, jetSize_def, row, n, A, mem_filter, mem_univ, true_and] using h
 
 end TauCeti.OneSidedBound.AdmissibleData
