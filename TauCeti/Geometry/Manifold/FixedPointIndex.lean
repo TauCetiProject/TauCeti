@@ -127,8 +127,8 @@ def chartFixedPointMap (c : OpenPartialHomeomorph M H) (f : C(M, M)) :
     C(chartFixedPointDomain I c f, E) where
   toFun z := c.extend I (f ((c.extend I).symm z))
   continuous_toFun := continuousOn_iff_continuous_domRestrict.1 <|
-    c.continuousOn_extend_comp_symm (I := I) (I' := I) c f.continuous.continuousOn (s := univ)
-      (W := chartFixedPointDomain I c f) fun _ hz ↦ ⟨hz.1, trivial, hz.2⟩
+    (f.continuous.continuousOn.extend_comp_extend_symm (I := I) (J := I) (s := univ) c c).mono
+      (t := (chartFixedPointDomain I c f : Set E)) fun _ hz ↦ ⟨hz.1, trivial, hz.2⟩
 
 @[simp]
 theorem chartFixedPointMap_apply (c : OpenPartialHomeomorph M H) (f : C(M, M))
