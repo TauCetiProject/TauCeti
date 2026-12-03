@@ -41,7 +41,6 @@ the associative operad, the lax `O`-monoidal functors are the maps over `O^⊗` 
 
 * `SSet.OperadicCoCartesianFibration q p`: the map `p : C^⊗ ⟶ O^⊗` is a coCartesian fibration of
   `∞`-operads over `q : O^⊗ ⟶ N(Fin_*)`.
-* `SSet.InfinityOperad.Hom.toBase q`: the map from an `∞`-operad `q` to the commutative `∞`-operad.
 * `SSet.InfinityOperad.HomOver q p p'`: maps of `∞`-operads over `O^⊗`, with their identities,
   composites and induced maps of fibres.
 * `SSet.CoCartesianFunctor.toHomOver`: the lax `O`-monoidal functor underlying an `O`-monoidal one.
@@ -94,20 +93,6 @@ theorem symmetricMonoidal_iff_operadicCoCartesianFibration (p : X ⟶ nerve FinP
 
 /-! ### Base change -/
 
-namespace InfinityOperad.Hom
-
-/-- The map from an `∞`-operad `q : O^⊗ ⟶ N(Fin_*)` to the commutative `∞`-operad `N(Fin_*)`. -/
-def toBase (q : O ⟶ nerve FinPointed.{u}) : Hom q (𝟙 (nerve FinPointed.{u})) where
-  hom := q
-  hom_comp := Category.comp_id q
-  isCoCartesian_map _ _ _ := Edge.isCoCartesian_of_isIso _ _
-
-@[simp]
-lemma toBase_hom (q : O ⟶ nerve FinPointed.{u}) : (toBase q).hom = q :=
-  (rfl)
-
-end InfinityOperad.Hom
-
 namespace OperadicCoCartesianFibration
 
 variable {q : O ⟶ nerve FinPointed.{u}} {q' : O' ⟶ nerve FinPointed.{u}}
@@ -139,7 +124,7 @@ theorem SymmetricMonoidal.operadicCoCartesianFibration_of_isPullback
     {p : X ⟶ nerve FinPointed.{u}} [SymmetricMonoidal p] {q : O ⟶ nerve FinPointed.{u}}
     {t : X' ⟶ X} {p' : X' ⟶ O} (sq : IsPullback t p' p q) : OperadicCoCartesianFibration q p' :=
   have := (symmetricMonoidal_iff_operadicCoCartesianFibration p).1 inferInstance
-  .of_isPullback (.toBase q) sq
+  .of_isPullback (.toBase q) (t := t) (p := p) (by rwa [InfinityOperad.Hom.toBase_hom])
 
 /-! ### Lax monoidal functors -/
 
