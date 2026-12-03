@@ -127,7 +127,7 @@ theorem norm_value_sq_of_value_ae_eq_ballTorsionFunction
   have hsq (x : EuclideanSpace ℝ (Fin (n + 1))) : ‖ballTorsionFunction (Fin (n + 1)) x‖ ^ 2 =
       (4 * ((n : ℝ) + 1) ^ 2)⁻¹ * (‖x‖ ^ (0 : ℝ) - 2 * ‖x‖ ^ (2 : ℝ) + ‖x‖ ^ (4 : ℝ)) := by
     rw [Real.norm_eq_abs, sq_abs, ballTorsionFunction_apply, Fintype.card_fin, Real.rpow_zero,
-      Real.rpow_two, show (4 : ℝ) = (4 : ℕ) by norm_num, Real.rpow_natCast]
+      Real.rpow_ofNat, Real.rpow_ofNat]
     push_cast
     field_simp
     ring
