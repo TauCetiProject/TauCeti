@@ -31,8 +31,8 @@ alphabet with `sup_i ∑_j c_{ij} < 1` has exactly one Gibbs probability measure
 * `ofReal_abs_sub_le_tsum_siteOscillation` and
   `Specification.ofReal_abs_integral_sub_integral_le_tsum`: `|h ω - h ω'|` and
   `|∫ h dμ - ∫ h dν|` are at most `∑_j δ_j(h)`.
-* `Specification.IsQuasilocal.ofReal_abs_integral_sub_integral_le_pow_mul`: two Gibbs measures
-  satisfy `|∫ h dμ - ∫ h dν| ≤ αⁿ ∑_j δ_j(h)` for every `n`, where `α` bounds the row sums.
+* `Specification.IsQuasilocal.measure_preimage_cylinder_eq`: under Dobrushin's condition, two
+  Gibbs probability measures agree on cylinder events, since `|∫ h dμ - ∫ h dν| ≤ αⁿ ∑_j δ_j(h)`.
 * `Specification.existsUnique_isGibbs_of_dobrushin`: Dobrushin's uniqueness theorem.
 
 ## Implementation notes
@@ -500,52 +500,29 @@ theorem IsQuasilocal.exists_sweep [DecidableEq I] (hγ : γ.IsQuasilocal) {α : 
             funext j
             split_ifs <;> simp_all [b]
 
-/-- **Contraction of the difference of two Gibbs measures.** Under Dobrushin's condition with
-row sums at most `α`, two Gibbs probability measures of a quasilocal specification on the full
-shift satisfy `|∫ h dμ - ∫ h dν| ≤ αⁿ ∑_j δ_j(h)` for every `n` and every continuous `h` with
-`∑_j δ_j(h) < ∞`. -/
-theorem IsQuasilocal.ofReal_abs_integral_sub_integral_le_pow_mul (hγ : γ.IsQuasilocal)
-    {α : ℝ≥0∞} (hα : ∀ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j ≤ α)
-    {μ ν : Measure (⊤ : Subshift Γ I S)} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (hμ : γ.IsGibbs μ) (hν : γ.IsGibbs ν) (n : ℕ) {h : (⊤ : Subshift Γ I S) → ℝ}
-    (hh : Continuous h) (hT : ∑' j, siteOscillation h j ≠ ⊤) :
-    ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤ α ^ n * ∑' j, siteOscillation h j := by
+/-- **A sweep over a finite set of sites.** Let `α` bound every row sum `∑_j c_{ij}`. For a
+quasilocal specification on the full shift, a continuous `h` and a finite set `F` of sites,
+integrating `h` successively against the single-site kernels at the sites of `F` gives a
+continuous `h'` with the same integral against every Gibbs probability measure and
+`∑_j δ_j(h') ≤ α ∑_j δ_j(h) + ∑_{j ∉ F} δ_j(h)`. -/
+theorem IsQuasilocal.exists_sweep_finset (hγ : γ.IsQuasilocal) {α : ℝ≥0∞}
+    (hα : ∀ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j ≤ α) (F : Finset I)
+    {h : (⊤ : Subshift Γ I S) → ℝ} (hh : Continuous h) :
+    ∃ h' : (⊤ : Subshift Γ I S) → ℝ, Continuous h' ∧
+      (∀ μ : Measure (⊤ : Subshift Γ I S), IsProbabilityMeasure μ → γ.IsGibbs μ →
+        ∫ ω, h' ω ∂μ = ∫ ω, h ω ∂μ) ∧
+      ∑' j, siteOscillation h' j ≤
+        α * ∑' j, siteOscillation h j + ∑' j : {j // j ∉ F}, siteOscillation h j := by
   classical
-  rcases le_or_gt 1 α with h1 | h1
-  · exact (ofReal_abs_integral_sub_integral_le_tsum μ ν hh).trans
-      (le_mul_of_one_le_left zero_le (one_le_pow₀ h1))
-  have hα1 := h1.le
-  induction n generalizing h with
-  | zero => simpa using ofReal_abs_integral_sub_integral_le_tsum μ ν hh
-  | succ n ih =>
-    set T := ∑' j, siteOscillation h j
-    -- After a sweep over `F`, the weights on `F` have dropped to `α`.
-    have hF (F : Finset I) : ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤
-        α ^ n * (α * T + ∑' j : {j // j ∉ F}, siteOscillation h j) := by
-      obtain ⟨h', hh', hint, hosc⟩ := hγ.exists_sweep hα F.toList hh (a := 1) le_rfl
-      simp only [Pi.one_apply, mul_one, Finset.mem_toList] at hosc
-      have hsplit : ∑' j, siteOscillation h j * (if j ∈ F then α else 1) ≤
-          α * T + ∑' j : {j // j ∉ F}, siteOscillation h j := by
-        have hsub : ∑' j : {j // j ∉ F}, siteOscillation h j =
-            ∑' j, Set.indicator {j | j ∉ F} (siteOscillation h) j :=
-          tsum_subtype {j | j ∉ F} (siteOscillation h)
-        rw [hsub, ← ENNReal.tsum_mul_left, ← tsum_add]
-        refine tsum_le_tsum fun j ↦ ?_
-        by_cases hj : j ∈ F <;> simp [hj, mul_comm]
-      have hle := hosc.trans hsplit
-      have hT' : ∑' j, siteOscillation h' j ≠ ⊤ := by
-        refine ne_top_of_le_ne_top ?_ hle
-        exact ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top
-          hα1) hT, ne_top_of_le_ne_top hT (tsum_comp_le_tsum_of_injective
-            Subtype.val_injective _)⟩
-      rw [← hint μ ‹_› hμ, ← hint ν ‹_› hν]
-      exact (ih hh' hT').trans (by gcongr)
-    have hlim : Tendsto (fun F : Finset I ↦ α ^ n * (α * T + ∑' j : {j // j ∉ F},
-        siteOscillation h j)) atTop (𝓝 (α ^ n * (α * T + 0))) :=
-      ENNReal.Tendsto.const_mul (tendsto_const_nhds.add (ENNReal.tendsto_tsum_compl_atTop_zero hT))
-        (Or.inr (ENNReal.pow_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top hα1)))
-    rw [add_zero, ← mul_assoc, ← pow_succ] at hlim
-    exact ge_of_tendsto' hlim hF
+  obtain ⟨h', hh', hint, hosc⟩ := hγ.exists_sweep hα F.toList hh (a := 1) le_rfl
+  simp only [Pi.one_apply, mul_one, Finset.mem_toList] at hosc
+  refine ⟨h', hh', hint, hosc.trans ?_⟩
+  have hsub : ∑' j : {j // j ∉ F}, siteOscillation h j =
+      ∑' j, Set.indicator {j | j ∉ F} (siteOscillation h) j :=
+    tsum_subtype {j | j ∉ F} (siteOscillation h)
+  rw [hsub, ← ENNReal.tsum_mul_left, ← tsum_add]
+  refine tsum_le_tsum fun j ↦ ?_
+  by_cases hj : j ∈ F <;> simp [hj, mul_comm]
 
 /-- Under Dobrushin's condition `sup_i ∑_j c_{ij} < 1`, two Gibbs probability measures of a
 quasilocal specification on the full shift agree on every cylinder event. -/
@@ -554,7 +531,36 @@ theorem IsQuasilocal.measure_preimage_cylinder_eq (hγ : γ.IsQuasilocal)
     {μ ν : Measure (⊤ : Subshift Γ I S)} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμ : γ.IsGibbs μ) (hν : γ.IsGibbs ν) (s : Finset I) (t : Set (s → S)) :
     μ (Subtype.val ⁻¹' cylinder s t) = ν (Subtype.val ⁻¹' cylinder s t) := by
+  classical
   set α := ⨆ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j
+  have hα : ∀ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j ≤ α := le_iSup (f := _)
+  have hα' : α ≠ ⊤ := ne_top_of_lt hc
+  -- `|∫ h dμ - ∫ h dν| ≤ αⁿ ∑_j δ_j(h)` for continuous `h` with `∑_j δ_j(h) < ∞`.
+  have key (n : ℕ) : ∀ h : (⊤ : Subshift Γ I S) → ℝ, Continuous h →
+      ∑' j, siteOscillation h j ≠ ⊤ →
+      ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤ α ^ n * ∑' j, siteOscillation h j := by
+    induction n with
+    | zero => exact fun h hh _ ↦ by simpa using ofReal_abs_integral_sub_integral_le_tsum μ ν hh
+    | succ n ih =>
+      intro h hh hT
+      set T := ∑' j, siteOscillation h j
+      -- After a sweep over `F`, the weights on `F` have dropped to `α`.
+      have hF (F : Finset I) : ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤
+          α ^ n * (α * T + ∑' j : {j // j ∉ F}, siteOscillation h j) := by
+        obtain ⟨h', hh', hint, hle⟩ := hγ.exists_sweep_finset hα F hh
+        have hT' : ∑' j, siteOscillation h' j ≠ ⊤ :=
+          ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top hα' hT,
+            ne_top_of_le_ne_top hT (tsum_comp_le_tsum_of_injective Subtype.val_injective _)⟩) hle
+        rw [← hint μ ‹_› hμ, ← hint ν ‹_› hν]
+        exact (ih h' hh' hT').trans (by gcongr)
+      have hlim : Tendsto (fun F : Finset I ↦ α ^ n * (α * T + ∑' j : {j // j ∉ F},
+          siteOscillation h j)) atTop (𝓝 (α ^ n * (α * T + 0))) :=
+        ENNReal.Tendsto.const_mul
+          (tendsto_const_nhds.add (ENNReal.tendsto_tsum_compl_atTop_zero hT))
+          (Or.inr (ENNReal.pow_ne_top hα'))
+      rw [add_zero, ← mul_assoc, ← pow_succ] at hlim
+      exact ge_of_tendsto' hlim hF
+  -- Apply this to the indicator of the cylinder event and let `n → ∞`.
   set C : Set (⊤ : Subshift Γ I S) := Subtype.val ⁻¹' cylinder s t
   have hCm : MeasurableSet C := measurableSet_preimage_cylinder s t
   have hh : Continuous (C.indicator 1 : (⊤ : Subshift Γ I S) → ℝ) :=
@@ -565,8 +571,7 @@ theorem IsQuasilocal.measure_preimage_cylinder_eq (hγ : γ.IsQuasilocal)
   have hlim := ENNReal.Tendsto.mul_const (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hc)
     (Or.inr hT)
   rw [zero_mul] at hlim
-  have hzero := le_antisymm (ge_of_tendsto' hlim fun n ↦
-    hγ.ofReal_abs_integral_sub_integral_le_pow_mul (le_iSup (f := _)) hμ hν n hh hT) zero_le
+  have hzero := le_antisymm (ge_of_tendsto' hlim fun n ↦ key n _ hh hT) zero_le
   rw [ENNReal.ofReal_eq_zero, abs_nonpos_iff, sub_eq_zero, integral_indicator_one hCm,
     integral_indicator_one hCm] at hzero
   exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1 hzero
