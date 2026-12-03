@@ -49,13 +49,13 @@ Averaging the moved connections over a compact group gives invariant connections
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, §6 (invariant connections).
+  Chapter II, §6 (mappings of connections).
 -/
 
 public section
 
 open Bundle
-open scoped Manifold
+open scoped Manifold ContDiff
 
 noncomputable section
 
@@ -81,6 +81,34 @@ theorem mdifferentiable_inv_smul {g : G}
     MDifferentiable IB IB fun y : B ↦ g⁻¹ • y := fun y ↦
   (mdifferentiable_proj (F := F) (E := E) _).comp y
     ((hΦ _).comp y (mdifferentiable_zeroSection 𝕜 E y))
+
+section ContMDiff
+
+variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners 𝕜 EG HG} [ChartedSpace HG G]
+
+omit [VectorBundle 𝕜 F E] in
+/-- Each element acts differentiably on the total space when the action is smooth on
+`G × TotalSpace F E`. -/
+theorem mdifferentiable_symm_of_contMDiff
+    (hΦ : ContMDiff (IG.prod (IB.prod 𝓘(𝕜, F))) (IB.prod 𝓘(𝕜, F)) ∞
+      fun q : G × TotalSpace F E ↦
+        TotalSpace.mk' F (q.1⁻¹ • q.2.proj) ((Φ q.1 q.2.proj).symm q.2.snd)) (g : G) :
+    MDifferentiable (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, F))
+      fun v : TotalSpace F E ↦ TotalSpace.mk' F (g⁻¹ • v.proj) ((Φ g v.proj).symm v.snd) :=
+  (hΦ.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable (by simp)
+
+/-- The map `(y, g) ↦ g⁻¹ • y` on the base is `C^n` when the action is `C^n` on
+`G × TotalSpace F E`. -/
+theorem contMDiff_inv_smul_of_contMDiff {n : ℕ∞ω}
+    (hΦ : ContMDiff (IG.prod (IB.prod 𝓘(𝕜, F))) (IB.prod 𝓘(𝕜, F)) n
+      fun q : G × TotalSpace F E ↦
+        TotalSpace.mk' F (q.1⁻¹ • q.2.proj) ((Φ q.1 q.2.proj).symm q.2.snd)) :
+    ContMDiff (IB.prod IG) IB n fun p : B × G ↦ p.2⁻¹ • p.1 :=
+  (contMDiff_proj (E := E)).comp
+    (hΦ.comp (contMDiff_snd.prodMk ((contMDiff_zeroSection 𝕜 E).comp contMDiff_fst)))
+
+end ContMDiff
 
 variable (hΦ : ∀ g : G, MDifferentiable (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, F))
   fun v : TotalSpace F E ↦ TotalSpace.mk' F (g⁻¹ • v.proj) ((Φ g v.proj).symm v.snd))
@@ -147,9 +175,9 @@ private theorem isCovariantDerivativeOn_mapCovariantDerivative (g : G)
     ext v
     simp only [ContinuousLinearMap.comp_apply, add_apply, smul_apply,
       ContinuousLinearMap.smulRight_apply, map_add, map_smul, hfy]
-    -- `congr` closes the second factor with `hval`.
-    congr 2
-    exact DFunLike.congr_fun hcomp v
+    -- The chain rule `hcomp` and `hval` give the second summand.
+    exact congrArg (_ + ·)
+      (congrArg₂ (fun (a : 𝕜) (u : E y) ↦ a • u) (DFunLike.congr_fun hcomp v) hval)
 
 /-- **A connection moved by an element of the group.** For a covariant derivative `∇` on `E` and
 `g : G` acting differentiably on the total space, the covariant derivative

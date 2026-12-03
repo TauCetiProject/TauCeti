@@ -74,12 +74,12 @@ connection moved by the action in place of the metric.
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, §6 (invariant connections).
+  Chapter II, §11 (invariant connections).
 * M. F. Atiyah and I. M. Singer, *The index of elliptic operators: I*, Ann. of Math. 87 (1968),
   §6 (`G`-invariant metrics and operators, obtained by averaging over a compact group).
 -/
 
-@[expose] public section
+public section
 
 open Bundle MeasureTheory
 open scoped Manifold ContDiff Topology
@@ -105,39 +105,7 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
     fun q : G × TotalSpace F E ↦
       TotalSpace.mk' F (q.1⁻¹ • q.2.proj) ((Φ q.1 q.2.proj).symm q.2.snd))
 
-omit [FiniteDimensional ℝ EB] [T2Space B] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F E IB] in
-/-- A one-form with values in `Hom(E, E)` read in the trivializations at `x₀`. -/
-private theorem trivializationAt_hom_apply_apply (x₀ : B) {y : B}
-    (hy : y ∈ (trivializationAt F E x₀).baseSet)
-    (hyT : y ∈ (trivializationAt EB (TangentSpace IB) x₀).baseSet)
-    (L : E y →L[ℝ] TangentSpace IB y →L[ℝ] E y) (w : F) (v : EB) :
-    (trivializationAt (F →L[ℝ] EB →L[ℝ] F) (fun x ↦ E x →L[ℝ] TangentSpace IB x →L[ℝ] E x) x₀
-      ⟨y, L⟩).2 w v =
-      (trivializationAt F E x₀ ⟨y, L ((trivializationAt F E x₀).symm y w)
-        ((trivializationAt EB (TangentSpace IB) x₀).symm y v)⟩).2 := by
-  have hy' : y ∈ (trivializationAt (EB →L[ℝ] F) (fun x ↦ TangentSpace IB x →L[ℝ] E x) x₀).baseSet :=
-    ⟨hyT, hy⟩
-  simp [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates, hy,
-    Trivialization.coe_linearMapAt_of_mem _ hy', Trivialization.symmL_apply _ hyT]
-
 include hΦ
-
-omit [FiniteDimensional ℝ EB] [IsManifold IB ∞ B] [T2Space B] [FiniteDimensional ℝ F]
-  [VectorBundle ℝ F E] [ContMDiffVectorBundle ∞ F E IB] in
-/-- Each element acts differentiably on the total space. -/
-theorem mdifferentiable_symm_of_contMDiff (g : G) :
-    MDifferentiable (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F))
-      fun v : TotalSpace F E ↦ TotalSpace.mk' F (g⁻¹ • v.proj) ((Φ g v.proj).symm v.snd) :=
-  (hΦ.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable (by simp)
-
-omit [FiniteDimensional ℝ EB] [IsManifold IB ∞ B] [T2Space B] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F E IB] in
-/-- The map `(y, g) ↦ g⁻¹ • y` on the base is smooth. -/
-private theorem contMDiff_inv_smul_of_contMDiff :
-    ContMDiff (IB.prod IG) IB ∞ fun p : B × G ↦ p.2⁻¹ • p.1 :=
-  (contMDiff_proj (E := E)).comp
-    (hΦ.comp (contMDiff_snd.prodMk ((contMDiff_zeroSection ℝ E).comp contMDiff_fst)))
 
 omit [FiniteDimensional ℝ EB] [IsManifold IB ∞ B] [T2Space B] in
 /-- **The moved connection as a covariant derivative along the action.** For a section `σ`
@@ -169,6 +137,28 @@ private theorem mapCovariantDerivative_apply_eq_alongMap (cov : CovariantDerivat
   congr 1
   refine (hpull.symm.trans ?_).trans hcomp
   exact congrArg (fun W ↦ cov.alongMap IB (fun z : B ↦ g⁻¹ • z) W y v) hfun.symm
+
+omit [FiniteDimensional ℝ EB] [IsManifold IB ∞ B] [T2Space B]
+  [ContMDiffVectorBundle ∞ F E IB] in
+/-- The averaged one-form `∫ (g • ∇ - ∇) dμ(g)` at `y`. The tangent space has no norm of its own:
+the differences are integrated with the tangent space read as its model space `EB`. -/
+private def averageOneForm [ContMDiffVectorBundle 1 F E IB]
+    (cov : CovariantDerivative IB F E) [MeasurableSpace G] (μ : Measure G) (y : B) :
+    E y →L[ℝ] TangentSpace IB y →L[ℝ] E y :=
+  haveI := VectorBundle.finiteDimensional ℝ F E y
+  show E y →L[ℝ] EB →L[ℝ] E y from ∫ g, (show E y →L[ℝ] EB →L[ℝ] E y from
+    (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference cov y) ∂μ
+
+omit [FiniteDimensional ℝ EB] [IsManifold IB ∞ B] [T2Space B]
+  [ContMDiffVectorBundle ∞ F E IB] in
+/-- **The Haar average of a connection.** For a smooth action `Φ` of a group `G`, a measure `μ` on
+`G` and a connection `∇` on `E`, the connection `∇ + ∫ (g • ∇ - ∇) dμ(g)`. When `μ` is a
+probability measure, on sections differentiable at `y` it is the average `∫ (g • ∇) dμ(g)` of the
+moved connections (`TauCeti.LinearBundleAction.averageCovariantDerivative_apply`). -/
+def averageCovariantDerivative [ContMDiffVectorBundle 1 F E IB]
+    (cov : CovariantDerivative IB F E) [MeasurableSpace G] (μ : Measure G) :
+    CovariantDerivative IB F E :=
+  cov.addOneForm (Φ.averageOneForm hΦ cov μ)
 
 variable [LieGroup IG ∞ G]
 
@@ -237,18 +227,31 @@ private theorem continuous_difference_apply (y : B) (u : E y) (v : TangentSpace 
 
 variable [CompactSpace G] [MeasurableSpace G] [OpensMeasurableSpace G] (μ : Measure G)
 
-/-- **The Haar average of a connection.** For a smooth action `Φ` of a group `G`, a measure `μ` on
-`G` and a connection `∇` on `E`, the connection `∇ + ∫ (g • ∇ - ∇) dμ(g)`. When `μ` is a
-probability measure, on sections differentiable at `y` it is the average `∫ (g • ∇) dμ(g)` of the
-moved connections (`TauCeti.LinearBundleAction.averageCovariantDerivative_apply`). -/
-def averageCovariantDerivative : CovariantDerivative IB F E :=
-  cov.addOneForm fun y ↦
-    haveI := VectorBundle.finiteDimensional ℝ F E y
-    -- The tangent space has no norm of its own: the differences are integrated with the tangent
-    -- space read as its model space `EB`.
-    show E y →L[ℝ] EB →L[ℝ] E y from ∫ g, (show E y →L[ℝ] EB →L[ℝ] E y from
+/-- The averaged one-form `∫ (g • ∇ - ∇) dμ(g)` at `y`, evaluated on vectors, is the integral of
+the differences evaluated on them. -/
+private theorem averageOneForm_apply [IsFiniteMeasure μ] (y : B) (u : E y)
+    (v : TangentSpace IB y) :
+    Φ.averageOneForm hΦ cov μ y u v =
+      ∫ g, (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference
+        cov y u v ∂μ := by
+  have := VectorBundle.finiteDimensional ℝ F E y
+  -- The tangent space has no norm of its own: the differences are integrated with the tangent
+  -- space read as its model space `EB`, which is why the cast `show … from` appears.
+  have hc : Continuous fun g : G ↦ show E y →L[ℝ] EB →L[ℝ] E y from
       (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference
-        cov y) ∂μ
+        cov y :=
+    continuous_clm_apply.2 fun u ↦ continuous_clm_apply.2 fun v ↦
+      Φ.continuous_difference_apply hΦ cov y u v
+  rw [averageOneForm]
+  -- Strip the outer cast, to apply the integral of linear maps to vectors.
+  change (∫ g, show E y →L[ℝ] EB →L[ℝ] E y from
+    (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference
+      cov y ∂μ) u v = _
+  rw [ContinuousLinearMap.integral_apply
+      (hc.integrable_of_hasCompactSupport (.of_compactSpace _)) u,
+    ContinuousLinearMap.integral_apply
+      ((hc.clm_apply continuous_const).integrable_of_hasCompactSupport (.of_compactSpace _)) v]
+  rfl
 
 /-- The added one-form of the Haar average, evaluated on vectors. -/
 private theorem averageCovariantDerivative_apply_eq_add [IsFiniteMeasure μ] (σ : ∀ x, E x) (y : B)
@@ -256,22 +259,8 @@ private theorem averageCovariantDerivative_apply_eq_add [IsFiniteMeasure μ] (σ
     Φ.averageCovariantDerivative hΦ cov μ σ y v = cov σ y v +
       ∫ g, (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference
         cov y (σ y) v ∂μ := by
-  have := VectorBundle.finiteDimensional ℝ F E y
-  -- The differences, with the tangent space read as the model space, are continuous in `g`.
-  have hc : Continuous fun g : G ↦ show E y →L[ℝ] EB →L[ℝ] E y from
-      (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference
-        cov y :=
-    continuous_clm_apply.2 fun u ↦ continuous_clm_apply.2 fun v ↦
-      Φ.continuous_difference_apply hΦ cov y u v
-  -- Unfold the Haar average to the integral of the differences, read in the model space.
-  change cov σ y v + (∫ g, show E y →L[ℝ] EB →L[ℝ] E y from
-    (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference
-      cov y ∂μ) (σ y) v = _
-  rw [ContinuousLinearMap.integral_apply
-      (hc.integrable_of_hasCompactSupport (.of_compactSpace _)) (σ y),
-    ContinuousLinearMap.integral_apply
-      ((hc.clm_apply continuous_const).integrable_of_hasCompactSupport (.of_compactSpace _)) v]
-  rfl
+  rw [averageCovariantDerivative, CovariantDerivative.addOneForm_apply,
+    add_apply, averageOneForm_apply]
 
 omit [FiniteDimensional ℝ EB] [IsManifold IB ∞ B] [T2Space B] [LieGroup IG ∞ G]
   [CovariantDerivative.ContMDiffCovariantDerivative cov ∞] [CompactSpace G] [MeasurableSpace G]
@@ -378,44 +367,15 @@ private theorem trivializationAt_averageOneForm_apply [IsFiniteMeasure μ] (x₀
     (hy : y ∈ (trivializationAt F E x₀).baseSet)
     (hyT : y ∈ (trivializationAt EB (TangentSpace IB) x₀).baseSet) (w : F) (v : EB) :
     (trivializationAt (F →L[ℝ] EB →L[ℝ] F) (fun x ↦ E x →L[ℝ] TangentSpace IB x →L[ℝ] E x) x₀
-      ⟨y, haveI := VectorBundle.finiteDimensional ℝ F E y
-        show E y →L[ℝ] EB →L[ℝ] E y from ∫ g, (show E y →L[ℝ] EB →L[ℝ] E y from
-          (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference
-            cov y) ∂μ⟩).2 w v =
+      ⟨y, Φ.averageOneForm hΦ cov μ y⟩).2 w v =
       ∫ g, (trivializationAt F E x₀ ⟨y,
         (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference cov y
           ((trivializationAt F E x₀).symm y w)
           ((trivializationAt EB (TangentSpace IB) x₀).symm y v)⟩).2 ∂μ := by
-  have hΦ' := Φ.mdifferentiable_symm_of_contMDiff hΦ
+  rw [hom_trivializationAt_apply, inCoordinates_apply_eq₂ hy hyT hy, averageOneForm_apply]
+  simp only [Trivialization.coe_linearMapAt_of_mem _ hy]
   set e := trivializationAt F E x₀
-  set eT := trivializationAt EB (TangentSpace IB) x₀
-  have := VectorBundle.finiteDimensional ℝ F E y
-  -- The tangent space has no norm of its own: the differences are integrated with the tangent
-  -- space read as its model space `EB`, which is why the casts `show … from` appear.
-  have hc : Continuous fun g : G ↦ show E y →L[ℝ] EB →L[ℝ] E y from
-      (Φ.mapCovariantDerivative hΦ' g cov).difference cov y :=
-    continuous_clm_apply.2 fun u ↦ continuous_clm_apply.2 fun v ↦
-      Φ.continuous_difference_apply hΦ cov y u v
-  have hint : (show E y →L[ℝ] EB →L[ℝ] E y from ∫ g,
-      (show E y →L[ℝ] EB →L[ℝ] E y from
-        (Φ.mapCovariantDerivative hΦ' g cov).difference cov y) ∂μ) (e.symm y w) (eT.symm y v) =
-      ∫ g, (Φ.mapCovariantDerivative hΦ' g cov).difference cov y (e.symm y w) (eT.symm y v) ∂μ := by
-    -- Unfold the outer cast, to apply the integral of linear maps to vectors.
-    change (∫ g, show E y →L[ℝ] EB →L[ℝ] E y from
-      (Φ.mapCovariantDerivative hΦ' g cov).difference cov y ∂μ) (e.symm y w) (eT.symm y v) = _
-    rw [ContinuousLinearMap.integral_apply
-        (hc.integrable_of_hasCompactSupport (.of_compactSpace _)) (e.symm y w),
-      ContinuousLinearMap.integral_apply
-        ((hc.clm_apply continuous_const).integrable_of_hasCompactSupport (.of_compactSpace _))
-        (eT.symm y v)]
-    rfl
-  refine (trivializationAt_hom_apply_apply x₀ hy hyT _ w v).trans ?_
-  -- Restate the goal with the averaged form in the cast form of `hint`.
-  change (e ⟨y, (show E y →L[ℝ] EB →L[ℝ] E y from ∫ g,
-      (show E y →L[ℝ] EB →L[ℝ] E y from
-        (Φ.mapCovariantDerivative hΦ' g cov).difference cov y) ∂μ) (e.symm y w) (eT.symm y v)⟩).2 =
-    _
-  rw [hint, ← e.continuousLinearMapAt_apply_of_mem (R := ℝ) hy,
+  rw [← e.continuousLinearMapAt_apply_of_mem (R := ℝ) hy,
     ← e.coe_continuousLinearEquivAt_eq (R := ℝ) hy, ← ContinuousLinearEquiv.integral_comp_comm]
   simp only [e.coe_continuousLinearEquivAt_eq (R := ℝ) hy,
     e.continuousLinearMapAt_apply_of_mem (R := ℝ) hy]
