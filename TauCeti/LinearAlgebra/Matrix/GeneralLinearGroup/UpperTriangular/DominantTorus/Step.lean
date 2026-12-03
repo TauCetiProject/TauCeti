@@ -50,7 +50,6 @@ noncomputable def stepTorus [One G] (u : G) (j : m) : m → G :=
   (Set.Iio j).mulIndicator (Function.const m u)
 
 /-- Evaluating `stepTorus u j` at `a` yields `u` if `a < j` and `1` otherwise. -/
-@[simp]
 theorem stepTorus_apply [One G] (u : G) (j a : m) [Decidable (a < j)] :
     stepTorus u j a = if a < j then u else 1 := by
   split_ifs with h
