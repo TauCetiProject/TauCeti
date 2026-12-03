@@ -146,20 +146,15 @@ theorem inverseGainFactor_mul_mem_integers_iff_of_levelPrime
     (ι : PrimePadicIso) (hι : ι.prime = D.N) (loss : Nat.Primes → ℝ) {z : ℂ} :
     ((D.inverseGainFactor loss : ℚ) : ℂ) * z ∈ ι.integers ↔
       ‖ι.iso z‖ ≤ (D.N : ℝ) ^ ⌈loss ⟨D.N, D.prime_N⟩⌉ := by
-  have hindex : (⟨ι.prime, ι.fact_prime.out⟩ : Nat.Primes) = ⟨D.N, D.prime_N⟩ :=
-    Subtype.ext hι
-  have h := ι.inverseGainFactor_mul_mem_integers_iff
-    (insert (⟨D.N, D.prime_N⟩ : Nat.Primes) (smallNonsplitPrimes P.d D.x₁)) D.primeGain loss
-    (z := z)
-  dsimp only at h
-  have hmem : (⟨ι.prime, ι.fact_prime.out⟩ : Nat.Primes) ∈
-      insert (⟨D.N, D.prime_N⟩ : Nat.Primes) (smallNonsplitPrimes P.d D.x₁) :=
-    hindex ▸ Finset.mem_insert_self _ _
-  -- Match the conditional through the `Nat.Primes` subtype definition.
-  erw [ite_eq_left hmem] at h
+  let p : Nat.Primes := ⟨ι.prime, ι.fact_prime.out⟩
+  let S := insert (⟨D.N, D.prime_N⟩ : Nat.Primes) (smallNonsplitPrimes P.d D.x₁)
+  have hindex : p = ⟨D.N, D.prime_N⟩ := Subtype.ext hι
+  have hmem : p ∈ S := hindex ▸ Finset.mem_insert_self _ _
   rw [D.inverseGainFactor_def]
-  refine h.trans ?_
-  rw [hindex, D.primeGain_levelPrime]
+  refine (ι.inverseGainFactor_mul_mem_integers_iff S D.primeGain loss (z := z)).trans ?_
+  -- Substitute the let-bound prime while retaining the `Nat.Primes` type.
+  change (‖ι.iso z‖ ≤ if p ∈ S then (ι.prime : ℝ) ^ (-⌊D.primeGain p - loss p⌋) else 1) ↔ _
+  rw [ite_eq_left hmem, hindex, D.primeGain_levelPrime]
   simp only [zero_sub, Int.floor_neg, neg_neg, hι]
 
 /-- The full allowed loss `2 * m * f * b` is already integral, so the exact level-prime
