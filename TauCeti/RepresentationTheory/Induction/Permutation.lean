@@ -429,6 +429,18 @@ theorem indTrivialIsoOfIsPretransitive_hom_hom_apply_mk (x : X) (g : G) (a : k) 
     Representation.IntertwiningMap.comp_apply, indTrivialIso_hom_hom_apply_mk]
   simp
 
+/-- The inverse of `TauCeti.indTrivialIsoOfIsPretransitive` on basis vectors in the orbit of `x`. -/
+@[simp]
+theorem indTrivialIsoOfIsPretransitive_inv_hom_apply_single (x : X) (g : G) (r : k) :
+    (dsimp% only
+      (indTrivialIsoOfIsPretransitive k x).inv.hom (MonoidAlgebra.single (g • x) r)) =
+      IndV.mk (MulAction.stabilizer G x).subtype
+        (Representation.trivial k (MulAction.stabilizer G x) k) g⁻¹ r := by
+  have h := indTrivialIsoOfIsPretransitive_hom_hom_apply_mk k x g⁻¹ r
+  simp only [inv_inv] at h
+  rw [← h]
+  exact Rep.inv_hom_apply _ _ (indTrivialIsoOfIsPretransitive k x) _
+
 variable {k}
 
 /-- **Inducing a restriction to a point stabilizer.** For a point `x` of a transitive `G`-set `X`

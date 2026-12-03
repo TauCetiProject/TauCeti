@@ -133,10 +133,11 @@ private theorem unit_comp_resMap_indResIsoOfIsPretransitive [IsPretransitive G X
       (resFunctor (stabilizer G x).subtype).map (indResIsoOfIsPretransitive x M).hom =
       stabilizerSingleTensorHom x M := by
   refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun m => ?_))
-  rw [Rep.hom_comp_toLinearMap, LinearMap.comp_apply, resMap_hom_toLinearMap,
-    Representation.IntertwiningMap.toLinearMap_apply,
-    Representation.IntertwiningMap.toLinearMap_apply, Rep.indResAdjunction_unit_app_hom_apply,
-    indResIsoOfIsPretransitive_hom_hom_apply_mk]
+  simp only [Rep.hom_comp_toLinearMap, LinearMap.comp_apply, resMap_hom_toLinearMap,
+    stabilizerSingleTensorHom_hom_toLinearMap,
+    Representation.IntertwiningMap.toLinearMap_apply]
+  -- Evaluate the unit, then the isomorphism, before `simp` unfolds `IndV.mk` and their carriers.
+  rw [Rep.indResAdjunction_unit_app_hom_apply, indResIsoOfIsPretransitive_hom_hom_apply_mk]
   simp
 
 /-- **Shapiro's lemma for a transitive permutation representation.** If `G` acts transitively
@@ -180,11 +181,8 @@ theorem map_stabilizerSingleTensorHom_comp_map_whiskerRight {Y : Type u} [MulAct
   rw [← map_comp, ← map_comp]
   refine map_congr (f := (MonoidHom.id G).comp (stabilizer G x).subtype)
     (g := (stabilizer G y).subtype.comp (Subgroup.inclusion h)) (MonoidHom.ext fun _ => rfl) ?_ n
-  rw [Rep.hom_comp_toLinearMap, Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap,
-    resMap_hom_toLinearMap, stabilizerSingleTensorHom_hom_toLinearMap,
-    stabilizerSingleTensorHom_hom_toLinearMap,
-    Rep.hom_whiskerRight]
-  refine LinearMap.ext fun m => ?_
+  simp only [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap]
+  ext m
   simp [hF]
 
 /-- The unit `k ⟶ Res Ind k` of induction from the stabilizer of `x`, followed by
@@ -195,10 +193,11 @@ private theorem unit_comp_resMap_indTrivialIsoOfIsPretransitive [IsPretransitive
       (resFunctor (stabilizer G x).subtype).map (indTrivialIsoOfIsPretransitive k x).hom =
       stabilizerSingleHom k G x := by
   refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun r => ?_))
-  rw [Rep.hom_comp_toLinearMap, LinearMap.comp_apply, resMap_hom_toLinearMap,
-    Representation.IntertwiningMap.toLinearMap_apply,
-    Representation.IntertwiningMap.toLinearMap_apply, Rep.indResAdjunction_unit_app_hom_apply,
-    indTrivialIsoOfIsPretransitive_hom_hom_apply_mk]
+  simp only [Rep.hom_comp_toLinearMap, LinearMap.comp_apply, resMap_hom_toLinearMap,
+    stabilizerSingleHom_hom_toLinearMap,
+    Representation.IntertwiningMap.toLinearMap_apply]
+  -- Evaluate the unit, then the isomorphism, before `simp` unfolds `IndV.mk` and their carriers.
+  rw [Rep.indResAdjunction_unit_app_hom_apply, indTrivialIsoOfIsPretransitive_hom_hom_apply_mk]
   simp
 
 /-- **Shapiro's lemma for a transitive permutation representation, trivial coefficients.** If
@@ -240,11 +239,8 @@ theorem map_stabilizerSingleHom_comp_map {Y : Type u} [MulAction G Y]
   rw [← map_comp, ← map_comp]
   refine map_congr (f := (MonoidHom.id G).comp (stabilizer G x).subtype)
     (g := (stabilizer G y).subtype.comp (Subgroup.inclusion h)) (MonoidHom.ext fun _ => rfl) ?_ n
-  rw [Rep.hom_comp_toLinearMap, Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap,
-    resMap_hom_toLinearMap, stabilizerSingleHom_hom_toLinearMap,
-    stabilizerSingleHom_hom_toLinearMap,
-    Representation.IsIntertwiningMap.toRes_hom_toLinearMap]
-  refine LinearMap.ext_ring ?_
+  simp only [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap]
+  apply LinearMap.ext_ring
   simp [hF]
 
 end groupHomology

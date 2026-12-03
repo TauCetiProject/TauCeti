@@ -224,6 +224,7 @@ lemma Rep.conjugateEquiv_indFunctorCompIso_inv (φ : G →* H) (ψ : H →* K) :
 
 /-- The unit of Mathlib's induction--restriction adjunction is the generator map
 `a ↦ ⟦1 ⊗ₜ a⟧` of the induced representation. -/
+@[simp]
 theorem Rep.indResAdjunction_unit_app_hom_apply (φ : G →* H) (A : Rep.{max u w t} k G)
     (a : A) :
     ((Rep.indResAdjunction.{t} k φ).unit.app A).hom a =
