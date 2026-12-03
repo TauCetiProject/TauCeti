@@ -37,8 +37,12 @@ a family of unitary automorphisms of `G`
 
 More generally every frame of the complex vector bundle `(TM, J)` along a continuous map from any
 space is normalized fibrewise to a unitary frame, which only depends on the frame at each point
-(`TauCeti.SmoothTwoForm.Compatible.exists_continuous_unitary_frame_of_frame`). Along a loop this
-gives a unitary frame that closes up
+(`TauCeti.SmoothTwoForm.Compatible.exists_continuous_unitary_frame_of_frame`). The normalization
+works as well for a family of compatible complex structures `K y` that depends on the parameter `y`
+and not only on the point `f y`, such as the pullbacks of a complex structure on the vertical
+bundle of a mapping torus to its fibres
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_of_frame`). Along a loop
+this gives a unitary frame that closes up
 (`TauCeti.SmoothTwoForm.Compatible.exists_continuous_unitary_frame_loop`): a frame of `(TM, J)`
 along the loop, corrected by a path of complex automorphisms joining its two ends, normalized
 fibrewise. This is a periodic unitary trivialization along a reference loop, in which the
@@ -94,6 +98,63 @@ private theorem unitarization_apply_congr (hJ : σ.Compatible J) {a b : M} (hab 
   rfl
 
 omit [FiniteDimensional ℝ E] in
+/-- **The unitarization of a complex frame for a family of complex structures.** Let `σ` be a
+fiberwise nondegenerate two-form on `M`, `G` a complex inner product space, `f : Y → M` a
+continuous map and `K y` a complex structure on `T_(f y) M` compatible with `σ` for every `y`,
+which may depend on `y` and not only on the point `f y`. Every frame `φ₀` along `f`, continuous
+into the tangent bundle, with every `φ₀ y` complex linear for `K y`, is normalized fibrewise to
+real-linear isomorphisms `φ y : G ≃ T_(f y) M`, continuous into the tangent bundle, which are
+complex linear for `K y` and carry the Hermitian inner product of `G` to the one of `(σ, K y)`: the
+metric `σ(·, K y ·)` restricts to `Re ⟪·, ·⟫` and `σ` to the standard symplectic form
+`Im ⟪·, ·⟫`. Each `φ y` is the unitarization of `φ₀ y` for `σ` and `K y`. -/
+theorem IsNondegenerate.exists_continuous_unitary_frame_of_frame (h : σ.IsNondegenerate)
+    (hf : Continuous f) {K : ∀ y, AlmostComplexStructure (TangentSpace I (f y))}
+    (hK : ∀ y, (h.symplecticFormAt (f y)).Compatible (K y))
+    {φ₀ : ∀ y, G ≃L[ℝ] TangentSpace I (f y)}
+    (hφ₀ : Continuous fun q : Y × G ↦ (⟨f q.1, φ₀ q.1 q.2⟩ : TangentBundle I M))
+    (hφ₀K : ∀ y v, φ₀ y (Complex.I • v) = K y (φ₀ y v)) :
+    ∃ φ : ∀ y, G ≃L[ℝ] TangentSpace I (f y),
+      Continuous (fun q : Y × G ↦ (⟨f q.1, φ q.1 q.2⟩ : TangentBundle I M)) ∧
+      (∀ y v, φ y (Complex.I • v) = K y (φ y v)) ∧
+      (∀ y v w, σ.eval₂ (f y) (φ y v) (K y (φ y w)) = (inner ℂ v w).re) ∧
+      (∀ y v w, σ.eval₂ (f y) (φ y v) (φ y w) = (inner ℂ v w).im) ∧
+      ∀ y v, φ y v = (h.symplecticFormAt (f y)).unitarization (K y)
+        (φ₀ y : G →ₗ[ℝ] TangentSpace I (f y)) v := by
+  -- Normalize `φ₀ y` by the transport `T y` of the metric `k y` it pulls back to `G`.
+  let k : Y → G →L[ℝ] G →L[ℝ] ℝ := fun y ↦
+    (h.symplecticFormAt (f y)).frameMetric (K y) (φ₀ y : G →ₗ[ℝ] TangentSpace I (f y))
+  have hk (y : Y) := (hK y).isStrictlyPositive_frameMetric (φ₀ y).injective
+  -- The metrics `k y`, hence their transports, depend continuously on `y`.
+  have hkc : Continuous k := by
+    refine continuous_clm_apply.2 fun v ↦ continuous_clm_apply.2 fun w ↦ ?_
+    have hσ : IsSmoothForm I 0 σ.val := σ.isSmoothForm.of_le (by simp)
+    refine (hσ.continuous_apply (v := fun y ↦ ![φ₀ y v, φ₀ y (Complex.I • w)]) hf fun j ↦ ?_).congr
+      fun y ↦ ?_
+    · fin_cases j
+      exacts [hφ₀.comp (Continuous.prodMk_left v), hφ₀.comp (Continuous.prodMk_left _)]
+    · simp [k, hφ₀K, SmoothBundleForm.eval₂_apply]
+  have hTc : Continuous fun y ↦ (k y).metricChangeTransport :=
+    ContinuousLinearMap.continuousOn_metricChangeTransport.comp_continuous hkc hk
+  -- Each normalized frame is the unitarization of `φ₀ y`.
+  have hφ (y : Y) (v : G) : ((k y).metricChangeEquiv (hk y)).trans (φ₀ y) v =
+      (h.symplecticFormAt (f y)).unitarization (K y)
+        (φ₀ y : G →ₗ[ℝ] TangentSpace I (f y)) v := by
+    simp only [ContinuousLinearEquiv.trans_apply, ContinuousLinearMap.metricChangeEquiv_apply,
+      SymplecticForm.unitarization_apply, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv, k]
+  refine ⟨fun y ↦ ((k y).metricChangeEquiv (hk y)).trans (φ₀ y), ?_, fun y v ↦ ?_,
+    fun y v w ↦ ?_, fun y v w ↦ ?_, hφ⟩
+  · exact (hφ₀.comp (continuous_fst.prodMk ((hTc.comp continuous_fst).clm_apply
+      continuous_snd))).congr fun q ↦ by
+        simp only [Function.comp_apply, ContinuousLinearEquiv.trans_apply,
+          ContinuousLinearMap.metricChangeEquiv_apply]
+  · rw [hφ, hφ, (hK y).unitarization_I_smul (φ₀ y).injective (hφ₀K y)]
+  · rw [hφ, hφ, ← IsNondegenerate.symplecticFormAt_apply h]
+    exact (hK y).apply_unitarization_apply_unitarization (φ₀ y).injective v w
+  · rw [hφ, hφ, ← IsNondegenerate.symplecticFormAt_apply h]
+    exact (hK y).apply_unitarization_unitarization (φ₀ y).injective (hφ₀K y) v w
+
+omit [FiniteDimensional ℝ E] in
 /-- **The unitarization of a complex frame.** Let `σ` be a smooth two-form on `M` with a
 compatible smooth almost complex structure `J`, and `G` a complex inner product space of half the
 real dimension of `M`. Along a continuous map `f : Y → M`, every frame `φ₀` of the complex vector
@@ -113,49 +174,13 @@ theorem Compatible.exists_continuous_unitary_frame_of_frame (hJ : σ.Compatible 
       (∀ y v w, σ.eval₂ (f y) (φ y v) (J (f y) (φ y w)) = (inner ℂ v w).re) ∧
       (∀ y v w, σ.eval₂ (f y) (φ y v) (φ y w) = (inner ℂ v w).im) ∧
       ∀ y y', f y = f y' → (∀ v, φ₀ y v = φ₀ y' v) → ∀ v, φ y v = φ y' v := by
-  have hφ₀J' (y : Y) (v : G) : (φ₀ y : G →ₗ[ℝ] TangentSpace I (f y)) (Complex.I • v) =
-      J.almostComplexStructureAt (f y) (φ₀ y v) := by
-    rw [SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
-    exact hφ₀J y v
-  -- Normalize `φ₀ y` by the transport `T y` of the metric `k y` it pulls back to `G`.
-  have hJ' (y : Y) := hJ.compatibleAt (f y)
-  let k : Y → G →L[ℝ] G →L[ℝ] ℝ := fun y ↦
-    (hJ.isNondegenerate.symplecticFormAt (f y)).frameMetric (J.almostComplexStructureAt (f y))
-      (φ₀ y : G →ₗ[ℝ] TangentSpace I (f y))
-  have hk (y : Y) := (hJ' y).isStrictlyPositive_frameMetric (φ₀ y).injective
-  -- The metrics `k y`, hence their transports, depend continuously on `y`.
-  have hkc : Continuous k := by
-    refine continuous_clm_apply.2 fun v ↦ continuous_clm_apply.2 fun w ↦ ?_
-    have hσ : IsSmoothForm I 0 σ.val := σ.isSmoothForm.of_le (by simp)
-    refine (hσ.continuous_apply (v := fun y ↦ ![φ₀ y v, φ₀ y (Complex.I • w)]) hf fun j ↦ ?_).congr
-      fun y ↦ ?_
-    · fin_cases j
-      exacts [hφ₀.comp (Continuous.prodMk_left v), hφ₀.comp (Continuous.prodMk_left _)]
-    · simp [k, hφ₀J, SmoothBundleForm.eval₂_apply]
-  have hTc : Continuous fun y ↦ (k y).metricChangeTransport :=
-    ContinuousLinearMap.continuousOn_metricChangeTransport.comp_continuous hkc hk
-  -- Each normalized frame is the unitarization of `φ₀ y`.
-  have hφ (y : Y) (v : G) : ((k y).metricChangeEquiv (hk y)).trans (φ₀ y) v =
-      (hJ.isNondegenerate.symplecticFormAt (f y)).unitarization (J.almostComplexStructureAt (f y))
-        (φ₀ y : G →ₗ[ℝ] TangentSpace I (f y)) v := by
-    simp only [ContinuousLinearEquiv.trans_apply, ContinuousLinearMap.metricChangeEquiv_apply,
-      SymplecticForm.unitarization_apply, LinearEquiv.coe_toLinearMap,
-      ContinuousLinearEquiv.coe_toLinearEquiv, k]
-  refine ⟨fun y ↦ ((k y).metricChangeEquiv (hk y)).trans (φ₀ y), ?_, fun y v ↦ ?_,
-    fun y v w ↦ ?_, fun y v w ↦ ?_, fun y y' hy hφy v ↦ ?_⟩
-  · exact (hφ₀.comp (continuous_fst.prodMk ((hTc.comp continuous_fst).clm_apply
-      continuous_snd))).congr fun q ↦ by
-        simp only [Function.comp_apply, ContinuousLinearEquiv.trans_apply,
-          ContinuousLinearMap.metricChangeEquiv_apply]
-  · rw [hφ, hφ, (hJ' y).unitarization_I_smul (φ₀ y).injective (hφ₀J' y),
-      SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
-  · rw [hφ, hφ, ← SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
-      ← IsNondegenerate.symplecticFormAt_apply hJ.isNondegenerate]
-    exact (hJ' y).apply_unitarization_apply_unitarization (φ₀ y).injective v w
-  · rw [hφ, hφ, ← IsNondegenerate.symplecticFormAt_apply hJ.isNondegenerate]
-    exact (hJ' y).apply_unitarization_unitarization (φ₀ y).injective (hφ₀J' y) v w
-  · rw [hφ, hφ]
-    exact unitarization_apply_congr hJ hy hφy v
+  obtain ⟨φ, hφc, hφJ, hφg, hφσ, hφ⟩ := hJ.isNondegenerate.exists_continuous_unitary_frame_of_frame
+    hf (K := fun y ↦ J.almostComplexStructureAt (f y)) (fun y ↦ hJ.compatibleAt (f y)) hφ₀
+    (by simpa only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using hφ₀J)
+  simp only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply] at hφJ hφg
+  exact ⟨φ, hφc, hφJ, hφg, hφσ, fun y y' hy hφy v ↦ by
+    rw [hφ, hφ]
+    exact unitarization_apply_congr hJ hy hφy v⟩
 
 /-- **Unitary trivializations along maps from contractible spaces.** Let `σ` be a smooth two-form
 on `M` with a compatible smooth almost complex structure `J`, and `G` a complex inner product space

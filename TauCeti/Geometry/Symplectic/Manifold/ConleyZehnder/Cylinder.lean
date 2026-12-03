@@ -362,8 +362,8 @@ private theorem isSymplecticFrame_seam
 /-- The correction of a symplectic frame `Ψ` along a smooth seamed cylinder into a frame of the
 seamed cylinder extending `φ₀`: a continuous family `A` of linear symplectic automorphisms of the
 model over the unit square such that `Ψ ∘ A` is carried along the seam by `D` and equal to `φ₀`
-along `γ₀`, commuting with every map `j` that `Ψ` and `φ₀` both intertwine with the same `K`, when
-`D` intertwines `K` with itself. -/
+along `γ₀`, commuting with every map `j` that `Ψ` and `φ₀` both intertwine with a time-dependent
+family `K (t, ·)`, when `D` intertwines `K (0, ·)` with `K (1, ·)`. -/
 private theorem IsSmoothSeamedCylinder.exists_seamedCylinderFrameCorrection
     (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
     (hD : Continuous fun v : TangentBundle I M ↦ (⟨f v.proj, D v.proj v.snd⟩ : TangentBundle I M))
@@ -371,9 +371,10 @@ private theorem IsSmoothSeamedCylinder.exists_seamedCylinderFrameCorrection
     {Ψ : ∀ z : ℝ × ℝ, W ≃L[ℝ] TangentSpace I (u z)} (hΨ : IsSymplecticFrame σ ω₀ u Ψ)
     (hφ₀ : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀ t) φ₀)
     (hφ₀₁ : ∀ v, φ₀ 1 v = D (γ₀ 0) (φ₀ 0 v))
-    {j : W → W} {K : ∀ x : M, TangentSpace I x → TangentSpace I x}
-    (hDK : ∀ x v, D x (K x v) = K (f x) (D x v))
-    (hΨK : ∀ z v, Ψ z (j v) = K (u z) (Ψ z v)) (hφ₀K : ∀ t v, φ₀ t (j v) = K (γ₀ t) (φ₀ t v)) :
+    {j : W → W} {K : ∀ p : ℝ × M, TangentSpace I p.2 → TangentSpace I p.2}
+    (hDK : ∀ x v, D x (K (0, x) v) = K (1, f x) (D x v))
+    (hΨK : ∀ z v, Ψ z (j v) = K (z.2, u z) (Ψ z v))
+    (hφ₀K : ∀ (t : unitInterval) v, φ₀ t (j v) = K (t, γ₀ t) (φ₀ t v)) :
     ∃ A : unitInterval × unitInterval → W ≃L[ℝ] W, (Continuous fun p ↦ (A p : W →L[ℝ] W)) ∧
       (∀ p v w, ω₀ (A p v) (A p w) = ω₀ v w) ∧
       (∀ (s : unitInterval) v,
@@ -409,11 +410,12 @@ private theorem IsSmoothSeamedCylinder.exists_seamedCylinderFrameCorrection
         (congrArg (D (u (1, 0))) (hbΨ 0 x)).symm)).trans (hdΨ 1 (b 0 x)).symm
   -- Both defects intertwine `j`, and so does the inverse of `d 1`.
   have hdj (s : unitInterval) (x : W) : d s (j x) = j (d s x) :=
-    trans_symm_apply_map_of_intertwine (hu.seam s s.property).symm
+    trans_symm_apply_map_of_intertwine (hu.seam s s.property).symm (K := fun x ↦ K (1, x))
       (φ := (Ψ ((s : ℝ), 0)).trans (D (u ((s : ℝ), 0))))
       (fun v ↦ by simp only [ContinuousLinearEquiv.trans_apply, hΨK, hDK]) (hΨK _) x
   have hbj (t : unitInterval) (x : W) : b t (j x) = j (b t x) :=
-    trans_symm_apply_map_of_intertwine (hu.apply_one t t.property).symm (hφ₀K t) (hΨK _) x
+    trans_symm_apply_map_of_intertwine (hu.apply_one t t.property).symm (K := fun x ↦ K (t, x))
+      (hφ₀K t) (hΨK _) x
   have hdj₁ (x : W) : (d 1).symm (j x) = j ((d 1).symm x) :=
     (d 1).symm_apply_eq.2 (by rw [hdj, ContinuousLinearEquiv.apply_symm_apply])
   refine ⟨fun p ↦ (b p.2).trans ((d 1).symm.trans (d (cylinderFrameParam p))), hAc, hAω,
@@ -435,11 +437,13 @@ bundle, `Ψ` a symplectic frame of the tangent bundle along `u`, and `φ₀` a s
 `γ₀` with `φ₀ 1 = D (γ₀ 0) ∘ φ₀ 0`. Correcting `Ψ` by its defect along the seam and its defect from
 `φ₀` gives a symplectic frame `χ` along `u` on the whole plane whose restriction to the unit square
 is a frame of the seamed cylinder extending `φ₀`. This frame intertwines every structure that `Ψ`,
-`φ₀` and `D` intertwine: if a map `j` of the model and maps `K x` of the tangent spaces satisfy
-`Ψ z (j v) = K (u z) (Ψ z v)`, `φ₀ t (j v) = K (γ₀ t) (φ₀ t v)` and
-`D x (K x v) = K (f x) (D x v)`, then `χ` satisfies the same identity. For `j` the multiplication
-by `i` on a complex model, `K` an almost complex structure and `D` complex linear for it, `χ` is a
-complex frame. -/
+`φ₀` and `D` intertwine, even one that depends on the time: if a map `j` of the model and maps
+`K (t, x)` of the tangent spaces satisfy `Ψ z (j v) = K (z.2, u z) (Ψ z v)`,
+`φ₀ t (j v) = K (t, γ₀ t) (φ₀ t v)` and `D x (K (0, x) v) = K (1, f x) (D x v)`, then `χ`
+satisfies the same identity. For `j` the multiplication by `i` on a complex model, `K (t, ·)` a
+family of almost complex structures and `D` complex linear from `K (0, ·)` to `K (1, ·)`, `χ` is a
+complex frame. Such families are the pullbacks of complex structures on the vertical tangent
+bundle of a mapping torus (`TauCeti.SmoothMappingTorus.verticalPullback`). -/
 theorem IsSmoothSeamedCylinder.exists_isSeamedCylinderFrame_of_isSymplecticFrame
     (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
     (hD : Continuous fun v : TangentBundle I M ↦ (⟨f v.proj, D v.proj v.snd⟩ : TangentBundle I M))
@@ -447,12 +451,13 @@ theorem IsSmoothSeamedCylinder.exists_isSeamedCylinderFrame_of_isSymplecticFrame
     {Ψ : ∀ z : ℝ × ℝ, W ≃L[ℝ] TangentSpace I (u z)} (hΨ : IsSymplecticFrame σ ω₀ u Ψ)
     (hφ₀ : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀ t) φ₀)
     (hφ₀₁ : ∀ v, φ₀ 1 v = D (γ₀ 0) (φ₀ 0 v))
-    {j : W → W} {K : ∀ x : M, TangentSpace I x → TangentSpace I x}
-    (hDK : ∀ x v, D x (K x v) = K (f x) (D x v))
-    (hΨK : ∀ z v, Ψ z (j v) = K (u z) (Ψ z v)) (hφ₀K : ∀ t v, φ₀ t (j v) = K (γ₀ t) (φ₀ t v)) :
+    {j : W → W} {K : ∀ p : ℝ × M, TangentSpace I p.2 → TangentSpace I p.2}
+    (hDK : ∀ x v, D x (K (0, x) v) = K (1, f x) (D x v))
+    (hΨK : ∀ z v, Ψ z (j v) = K (z.2, u z) (Ψ z v))
+    (hφ₀K : ∀ (t : unitInterval) v, φ₀ t (j v) = K (t, γ₀ t) (φ₀ t v)) :
     ∃ χ : ∀ z : ℝ × ℝ, W ≃L[ℝ] TangentSpace I (u z), IsSymplecticFrame σ ω₀ u χ ∧
       IsSeamedCylinderFrame σ ω₀ D u φ₀ (fun p ↦ χ ((p.1 : ℝ), (p.2 : ℝ))) ∧
-      ∀ z v, χ z (j v) = K (u z) (χ z v) := by
+      ∀ z v, χ z (j v) = K (z.2, u z) (χ z v) := by
   obtain ⟨A, hAc, hAω, hA₀, hA₁, hAj⟩ :=
     hu.exists_seamedCylinderFrameCorrection hD hDσ hΨ hφ₀ hφ₀₁ hDK hΨK hφ₀K
   -- The correction is read on the plane through the clamping `cl` onto the unit square.
@@ -513,7 +518,8 @@ theorem IsSmoothCylinder.exists_isCylinderFrame_of_isSymplecticFrame
   IsSmoothSeamedCylinder.exists_isSeamedCylinderFrame_of_isSymplecticFrame
     (isSmoothSeamedCylinder_id_iff.2 hu) (f := id)
     (D := fun x ↦ ContinuousLinearEquiv.refl ℝ (TangentSpace I x)) continuous_refl_seam
-    eval₂_refl_seam hΨ hφ₀ (apply_one_eq_refl_apply_zero hφ₀₁) (refl_seam_comm K) hΨK hφ₀K
+    eval₂_refl_seam hΨ hφ₀ (apply_one_eq_refl_apply_zero hφ₀₁) (K := fun p ↦ K p.2)
+    (refl_seam_comm K) hΨK hφ₀K
 
 /-- **Frames of a cylinder exist.** For a fiberwise nondegenerate two-form `σ` on a Hausdorff
 σ-compact manifold, every smooth cylinder from `γ` to `γ₀` carries a frame extending any symplectic
