@@ -316,14 +316,13 @@ private theorem ideal_exceptional_chartOpen (a : I) :
       Ideal.span {coefficientSection (chartOpen a) (a : R)} := by
   have he : Function.Bijective (chartRingHom a).hom :=
     ConcreteCategory.bijective_of_isIso _
+  have hmap : Function.LeftInverse (Ideal.comap (chartRingHom a).hom)
+      (Ideal.map (chartRingHom a).hom) :=
+    fun _ ↦ Ideal.comap_map_of_bijective _ he
   have hComap := ideal_comap_of_le (affineBlowupExceptionalIdeal I) (chartι a)
     ⟨chartOpen a, isAffineOpen_chartOpen a⟩ ⟨⊤, isAffineOpen_top _⟩ (chartOpen_le_preimage a)
-  apply (Ideal.relIsoOfBijective _ he).symm.injective
-  -- Compare the two ideals on the spectrum of the affine chart algebra; `relIsoOfBijective` is
-  -- `Ideal.map` along the chart isomorphism, which `change` makes explicit.
-  change Ideal.map (chartRingHom a).hom _ = Ideal.map (chartRingHom a).hom _
-  change _ = Ideal.map (chartRingHom a).hom _ at hComap
-  rw [← hComap, comap_affineBlowupι_affineBlowupExceptionalIdeal _ a.property,
+  refine hmap.injective (hComap.symm.trans ?_)
+  rw [comap_affineBlowupι_affineBlowupExceptionalIdeal _ a.property,
     Ideal.map_span, Set.image_singleton, ofIdealTop_ideal, chartRingHom_coefficientSection]
   -- The restriction from the top open to itself is the identity.
   change Ideal.map ((Spec (.of (chartAlgebra a))).presheaf.map (𝟙 (op ⊤))).hom _ = _
@@ -344,13 +343,8 @@ private theorem imageIdeal_twistingSheafToStructureSheaf (a : I) :
 variable (I) in
 private theorem imageIdealSheaf_twistingSheafToStructureSheaf :
     (twistingSheafToStructureSheaf I).imageIdealSheaf = affineBlowupExceptionalIdeal I := by
-  refine ext_of_comap_openCover ((Proj (grade I)).openCoverOfIsOpenCover chartOpen
-    (iSup_basicOpen_monomialDegreeOne_coe I)) fun a ↦ ?_
-  -- The cover is indexed by the elements of `I`, and its members are the inclusions of the
-  -- standard opens `D₊(a t)`.
-  change I at a
-  change (twistingSheafToStructureSheaf I).imageIdealSheaf.comap (chartOpen a).ι =
-    (affineBlowupExceptionalIdeal I).comap (chartOpen a).ι
+  refine ext_of_comap_iSup_opensRange_eq_top (fun (a : I) ↦ (chartOpen a).ι) ?_ fun a ↦ ?_
+  · simpa only [Scheme.Opens.opensRange_ι] using iSup_basicOpen_monomialDegreeOne_coe I
   rw [comap_ι_eq_ofIdealTop _ ⟨chartOpen a, isAffineOpen_chartOpen a⟩,
     comap_ι_eq_ofIdealTop _ ⟨chartOpen a, isAffineOpen_chartOpen a⟩,
     Scheme.Modules.Hom.imageIdealSheaf_ideal, imageIdeal_twistingSheafToStructureSheaf,
