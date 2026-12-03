@@ -22,10 +22,14 @@ For the power weights `u = t^(-ε)` and `v = t^(ε - 1)` on `(0, ∞)`, conjugat
 `q` and `ε < 1 - 1/p`, the product `‖u 1_{(-∞, X]}‖_q ‖v 1_{(X, ∞)}‖_p` is the same for every
 `X > 0`, so the Muckenhoupt constant is `(1 - ε q)^(-1/q) ((1 - ε) p - 1)^(-1/p)`.
 
+The constant characterizes the boundedness of the operator: for `1 < p ≤ q < ∞`, `T` is bounded
+from `L^p` to `L^q` exactly when `A < ∞`, with `A ≤ ‖T‖ ≤ 4 A` (Edmunds–Evans, Theorem 2.2.1).
+
 ## Main results
 
 * `TauCeti.weightedHardyOp`: the weighted Hardy operator, with `TauCeti.weightedHardyOp_def`.
-* `TauCeti.muckenhouptConst`: the Muckenhoupt constant, with `TauCeti.muckenhouptConst_def`.
+* `TauCeti.muckenhouptConst`: the Muckenhoupt constant, with `TauCeti.muckenhouptConst_def`,
+  `TauCeti.le_muckenhouptConst` and `TauCeti.muckenhouptConst_le_iff`.
 * `TauCeti.muckenhouptConst_rpow`: the Muckenhoupt constant of the power weights.
 
 ## References
@@ -62,27 +66,17 @@ theorem muckenhouptConst_def (u v : ℝ → ℝ≥0∞) (p' q : ℝ≥0∞) :
     muckenhouptConst u v p' q =
       ⨆ X : ℝ, eLpNorm ((Iic X).indicator u) p' * eLpNorm ((Ioi X).indicator v) q := (rfl)
 
-/-- The `L^r` norm of a power weight `t^a` on `(0, ∞)`, cut off to a measurable set `s`, is
-`(∫_{s ∩ (0, ∞)} t^(a r))^(1/r)`. -/
-private theorem eLpNorm_indicator_rpow {r : ℝ} (hr : 0 < r) {s : Set ℝ} (hs : MeasurableSet s)
-    (a : ℝ) :
-    eLpNorm (s.indicator ((Ioi 0).indicator fun t ↦ ENNReal.ofReal (t ^ a))) (ENNReal.ofReal r) =
-      (∫⁻ t in s ∩ Ioi 0, ENNReal.ofReal (t ^ (a * r))) ^ r⁻¹ := by
-  have hmeas : Measurable (s.indicator ((Ioi 0).indicator fun t ↦ ENNReal.ofReal (t ^ a))) :=
-    ((by fun_prop : Measurable fun t : ℝ ↦ ENNReal.ofReal (t ^ a)).indicator
-      measurableSet_Ioi).indicator hs
-  have hpt : ∀ t, (s.indicator ((Ioi 0).indicator fun t ↦ ENNReal.ofReal (t ^ a)) t) ^ r =
-      (s ∩ Ioi 0).indicator (fun t ↦ ENNReal.ofReal (t ^ (a * r))) t := fun t ↦ by
-    rw [indicator_indicator]
-    by_cases ht : t ∈ s ∩ Ioi 0
-    · have ht0 : 0 ≤ t := (mem_Ioi.1 ht.2).le
-      rw [indicator_of_mem ht, indicator_of_mem ht,
-        ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg ht0 a) hr.le, ← Real.rpow_mul ht0]
-    · rw [indicator_of_notMem ht, indicator_of_notMem ht, ENNReal.zero_rpow_of_pos hr]
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simpa using hr) ENNReal.ofReal_ne_top
-      hmeas.aestronglyMeasurable, ENNReal.toReal_ofReal hr.le, one_div]
-  simp only [eNorm_eq_self, hpt]
-  rw [lintegral_indicator (hs.inter measurableSet_Ioi)]
+/-- Each term of the supremum is at most the Muckenhoupt constant. -/
+theorem le_muckenhouptConst (u v : ℝ → ℝ≥0∞) (p' q : ℝ≥0∞) (X : ℝ) :
+    eLpNorm ((Iic X).indicator u) p' * eLpNorm ((Ioi X).indicator v) q ≤
+      muckenhouptConst u v p' q :=
+  le_iSup (fun X ↦ eLpNorm ((Iic X).indicator u) p' * eLpNorm ((Ioi X).indicator v) q) X
+
+/-- The Muckenhoupt constant is at most `C` exactly when every term of the supremum is. -/
+theorem muckenhouptConst_le_iff {u v : ℝ → ℝ≥0∞} {p' q C : ℝ≥0∞} :
+    muckenhouptConst u v p' q ≤ C ↔
+      ∀ X, eLpNorm ((Iic X).indicator u) p' * eLpNorm ((Ioi X).indicator v) q ≤ C :=
+  iSup_le_iff
 
 /-- For conjugate exponents `p`, `q` and `ε < 1 - 1/p`, both `1 - ε q` and `(1 - ε) p - 1` are
 positive. -/
@@ -122,8 +116,8 @@ private theorem rpow_mul_rpow_eq {p q ε X : ℝ} (hpq : p.HolderConjugate q) (h
     mul_inv]
 
 /-- For the power weights `u = t^(-ε)` and `v = t^(ε - 1)` on `(0, ∞)`, conjugate exponents `p`
-and `q` and `ε < 1 - 1/p`, the Muckenhoupt constant is
-`(1 - ε q)^(-1/q) ((1 - ε) p - 1)^(-1/p)`. -/
+and `q` and `ε < 1 - 1/p`, the Muckenhoupt constant for `T : L^p → L^p`, with the `u` norm in
+`L^q` (`q = p'`) and the `v` norm in `L^p`, is `(1 - ε q)^(-1/q) ((1 - ε) p - 1)^(-1/p)`. -/
 theorem muckenhouptConst_rpow {p q ε : ℝ} (hpq : p.HolderConjugate q) (hε : ε < 1 - p⁻¹) :
     muckenhouptConst ((Set.Ioi 0).indicator fun t ↦ ENNReal.ofReal (t ^ (-ε)))
         ((Set.Ioi 0).indicator fun t ↦ ENNReal.ofReal (t ^ (ε - 1))) (ENNReal.ofReal q)
@@ -165,8 +159,8 @@ theorem muckenhouptConst_rpow {p q ε : ℝ} (hpq : p.HolderConjugate q) (hε : 
     rw [ENNReal.ofReal_rpow_of_nonneg hA (inv_pos.2 hq).le,
       ENNReal.ofReal_rpow_of_nonneg hB (inv_pos.2 hp).le,
       ← ENNReal.ofReal_mul (Real.rpow_nonneg hA _), rpow_mul_rpow_eq hpq hε hX]
-  rw [muckenhouptConst_def]
-  refine le_antisymm (iSup_le fun X ↦ ?_) (le_iSup_of_le 1 ?_)
+  refine le_antisymm (muckenhouptConst_le_iff.2 fun X ↦ ?_)
+    ((le_of_eq ?_).trans (le_muckenhouptConst _ _ _ _ 1))
   · rcases le_or_gt X 0 with hX | hX
     · rw [hU0 X hX, zero_mul]
       exact zero_le
