@@ -30,8 +30,8 @@ turn it into other forms of the same equation.
   `ν = -1`.
 * `continuous_lamePotential` and `lamePotential_periodic_two_mul_legendreK`: the Lamé potential is
   continuous and, for `k ^ 2 < 1`, has period `2 * legendreK k`.
-* `lamePotential_even` and `lamePotential_even_about_legendreK`: the Lamé potential is even
-  for every real modulus and symmetric about `legendreK k` when `k ^ 2 < 1`.
+* `lamePotential_neg`, `lamePotential_even`, and `lamePotential_legendreK_sub`: the Lamé
+  potential is even for every real modulus and symmetric about `legendreK k` when `k ^ 2 < 1`.
 * `continuous_lameHillPotential` and `lameHillPotential_periodic`: the rescaled potential is
   continuous and, for `k ^ 2 < 1`, has period `π`. `isHillSolution_lameHillPotential_iff` gives
   the solution equivalence under rescaling, with eigenvalue multiplied by `lameScale k`.
@@ -100,18 +100,21 @@ theorem lamePotential_periodic_two_mul_legendreK {k : ℝ} (hk : k ^ 2 < 1) (ν 
   intro x
   simp only [lamePotential_def, Real.jacobiSn_antiperiodic hk _, neg_sq]
 
-/-- The Lamé potential is even for every real modulus `k`. -/
-theorem lamePotential_even (ν k : ℝ) : Function.Even (lamePotential ν k) := by
-  intro x
+/-- Negating the argument leaves the Lamé potential unchanged for every real modulus `k`. -/
+@[simp]
+theorem lamePotential_neg (ν k x : ℝ) : lamePotential ν k (-x) = lamePotential ν k x := by
   simp only [lamePotential_def, Real.jacobiSn_neg, neg_sq]
 
+/-- The Lamé potential is even for every real modulus `k`. -/
+theorem lamePotential_even (ν k : ℝ) : Function.Even (lamePotential ν k) :=
+  fun x ↦ lamePotential_neg ν k x
+
 /-- For `k ^ 2 < 1`, the Lamé potential is symmetric about `legendreK k`. -/
-theorem lamePotential_even_about_legendreK {k : ℝ} (hk : k ^ 2 < 1) (ν : ℝ) :
-    Function.Even (fun x ↦ lamePotential ν k (legendreK k + x)) := by
-  intro x
-  have hreflect : 2 * legendreK k - (legendreK k + x) = legendreK k + -x := by ring
+theorem lamePotential_legendreK_sub {k : ℝ} (hk : k ^ 2 < 1) (ν x : ℝ) :
+    lamePotential ν k (legendreK k - x) = lamePotential ν k (legendreK k + x) := by
+  have hreflect : 2 * legendreK k - (legendreK k + x) = legendreK k - x := by ring
   calc
-    lamePotential ν k (legendreK k + -x) =
+    lamePotential ν k (legendreK k - x) =
         lamePotential ν k (-(legendreK k + x)) := by
       rw [← hreflect, (lamePotential_periodic_two_mul_legendreK hk ν).sub_eq']
     _ = lamePotential ν k (legendreK k + x) := lamePotential_even ν k _
