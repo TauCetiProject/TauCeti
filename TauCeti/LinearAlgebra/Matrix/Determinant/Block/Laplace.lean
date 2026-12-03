@@ -8,8 +8,8 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Order.Hom.PowersetCard
-import Mathlib.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.Alternating.Curry
+import TauCeti.LinearAlgebra.ExteriorPower.Basis
 
 /-!
 # Block Laplace expansion of a determinant along a block of columns
@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Alternating.Curry
 Expanding an alternating `k`-form on `I → R` in the standard exterior-power basis expresses its
 value on the columns of a rectangular matrix `X : Matrix I (Fin k) R` as a sum of `k × k` minors
 acting on the values of the form on the corresponding standard basis vectors
-(`AlternatingMap.map_col_eq_sum_det_submatrix`).
+(`AlternatingMap.map_col_eq_sum_det_submatrix`, in `TauCeti.LinearAlgebra.ExteriorPower.Basis`).
 
 Applying this to the determinant of a block-column matrix `(fromCols (M * X) Z).submatrix id e`,
 curried in the columns of `Z` via `AlternatingMap.currySum`, yields the block Laplace expansion
@@ -28,8 +28,6 @@ as `± (Z.submatrix t id).det` (`Matrix.det_fromCols_one_submatrix_eq_sign_smul_
 
 ## Main results
 
-* `AlternatingMap.map_col_eq_sum_det_submatrix`: expansion of an alternating `k`-form on the
-  columns of a matrix in terms of `k × k` minors.
 * `Matrix.det_fromCols_mul_submatrix_eq_sum_det_submatrix`: block Laplace expansion of
   `((fromCols (M * X) Z).submatrix id e).det` along the first `k` columns.
 * `Matrix.det_fromCols_one_submatrix_eq_sign_smul_det_submatrix`: exact sign formula for a
@@ -50,39 +48,6 @@ as `± (Z.submatrix t id).det` (`Matrix.det_fromCols_one_submatrix_eq_sign_smul_
 public section
 
 open Matrix Finset
-
-namespace AlternatingMap
-
-/-- Expanding an alternating `k`-form `f` on the columns of `X : Matrix I (Fin k) R` expresses
-`f (fun a ↦ X.col a)` as the sum over all `k`-element subsets `S` of `I` (enumerated in increasing
-order) of the `k × k` minor of `X` on `S` acting on `f` evaluated at the corresponding standard
-basis vectors. -/
-theorem map_col_eq_sum_det_submatrix {I R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
-    [Fintype I] [LinearOrder I] {k : ℕ}
-    (f : (I → R) [⋀^Fin k]→ₗ[R] M) (X : Matrix I (Fin k) R) :
-    f (fun a ↦ X.col a) = ∑ S : Set.powersetCard I k,
-      (X.submatrix (Set.powersetCard.ofFinEmbEquiv.symm S) id).det •
-        f (fun a ↦ Pi.single (Set.powersetCard.ofFinEmbEquiv.symm S a) 1) := by
-  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
-  let φ : ⋀[R]^k (I → R) →ₗ[R] M := exteriorPower.alternatingMapLinearEquiv f
-  let v : ⋀[R]^k (I → R) := exteriorPower.ιMulti R k fun a ↦ X.col a
-  let B : Module.Basis (Set.powersetCard I k) R (⋀[R]^k (I → R)) :=
-    (Pi.basisFun R I).exteriorPower k
-  have hcoord (S : Set.powersetCard I k) :
-      B.repr v S = (X.submatrix (Set.powersetCard.ofFinEmbEquiv.symm S) id).det := by
-    rw [exteriorPower.basis_repr_apply, exteriorPower.ιMultiDual_apply_ιMulti,
-      ← det_transpose (X.submatrix _ _)]
-    congr 1
-  have hval (S : Set.powersetCard I k) :
-      φ (B S) = f (fun a ↦ Pi.single (Set.powersetCard.ofFinEmbEquiv.symm S a) 1) := by
-    simp [φ, B, exteriorPower.ιMulti_family, Function.comp_def]
-  calc
-    f (fun a ↦ X.col a) = φ v := (exteriorPower.alternatingMapLinearEquiv_apply_ιMulti f _).symm
-    _ = φ (∑ S, B.repr v S • B S) := by rw [B.sum_repr]
-    _ = ∑ S, B.repr v S • φ (B S) := by simp only [map_sum, map_smul]
-    _ = _ := sum_congr rfl fun S _ ↦ by rw [hcoord S, hval S]
-
-end AlternatingMap
 
 namespace Matrix
 
