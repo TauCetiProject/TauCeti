@@ -47,8 +47,8 @@ are treated in `TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport`.
   compact open set `K`, a locally constant function with compact support.
 * `LocallyConstant.compactlySupported.smulLocallyConstant F w`: the test function `x ↦ F(x) • w(x)`
   of a scalar test function `F` and a locally constant function `w`.
-* `LocallyConstant.compactlySupported.comapHomeomorph h`: composition with a homeomorphism `h`, as
-  a linear equivalence of spaces of test functions.
+* `LocallyConstant.compactlySupported.congrLeftₗ h`: composition with the inverse of a
+  homeomorphism `h`, as a linear equivalence of spaces of test functions.
 
 ## Main results
 
@@ -292,29 +292,29 @@ theorem compactlySupported.smulLocallyConstant_apply (F : compactlySupported R X
   (rfl)
 
 variable (R M) in
-/-- Composition with a homeomorphism `h : X ≃ₜ Y` identifies `C_c^∞(Y, M)` with `C_c^∞(X, M)`. -/
-def compactlySupported.comapHomeomorph {Y : Type*} [TopologicalSpace Y] (h : X ≃ₜ Y) :
-    compactlySupported R Y M ≃ₗ[R] compactlySupported R X M where
-  toFun f := ⟨(f : LocallyConstant Y M).comap h.toContinuousMap,
-    mem_compactlySupported.2 ((mem_compactlySupported.1 f.property).comp_homeomorph h)⟩
-  invFun f := ⟨(f : LocallyConstant X M).comap h.symm.toContinuousMap,
+/-- A homeomorphism `h : X ≃ₜ Y` identifies `C_c^∞(X, M)` with `C_c^∞(Y, M)`, by `f ↦ f ∘ h⁻¹`:
+`LocallyConstant.congrLeftₗ` restricted to compactly supported functions. -/
+def compactlySupported.congrLeftₗ {Y : Type*} [TopologicalSpace Y] (h : X ≃ₜ Y) :
+    compactlySupported R X M ≃ₗ[R] compactlySupported R Y M where
+  toFun f := ⟨(f : LocallyConstant X M).comap h.symm.toContinuousMap,
     mem_compactlySupported.2 ((mem_compactlySupported.1 f.property).comp_homeomorph h.symm)⟩
+  invFun f := ⟨(f : LocallyConstant Y M).comap h.toContinuousMap,
+    mem_compactlySupported.2 ((mem_compactlySupported.1 f.property).comp_homeomorph h)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  left_inv f := compactlySupported.ext fun y ↦ by simp
-  right_inv f := compactlySupported.ext fun x ↦ by simp
+  left_inv f := compactlySupported.ext fun x ↦ by simp
+  right_inv f := compactlySupported.ext fun y ↦ by simp
 
 @[simp]
-theorem compactlySupported.comapHomeomorph_apply {Y : Type*} [TopologicalSpace Y] (h : X ≃ₜ Y)
-    (f : compactlySupported R Y M) (x : X) :
-    (compactlySupported.comapHomeomorph R M h f : LocallyConstant X M) x =
-      (f : LocallyConstant Y M) (h x) :=
+theorem compactlySupported.congrLeftₗ_apply {Y : Type*} [TopologicalSpace Y] (h : X ≃ₜ Y)
+    (f : compactlySupported R X M) (y : Y) :
+    (compactlySupported.congrLeftₗ R M h f : LocallyConstant Y M) y =
+      (f : LocallyConstant X M) (h.symm y) :=
   (rfl)
 
 @[simp]
-theorem compactlySupported.comapHomeomorph_symm {Y : Type*} [TopologicalSpace Y] (h : X ≃ₜ Y) :
-    (compactlySupported.comapHomeomorph R M h).symm =
-      compactlySupported.comapHomeomorph R M h.symm :=
+theorem compactlySupported.congrLeftₗ_symm {Y : Type*} [TopologicalSpace Y] (h : X ≃ₜ Y) :
+    (compactlySupported.congrLeftₗ R M h).symm = compactlySupported.congrLeftₗ R M h.symm :=
   (rfl)
 
 /-- The indicator of a compact clopen set `K`, for instance `1_K • m` when `f = const X m`, has

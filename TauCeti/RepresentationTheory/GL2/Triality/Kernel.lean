@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Instances.Matrix.Transpose
 
 /-!
 # The triality kernel: its outer actions and its middle mirabolic action
@@ -96,21 +97,12 @@ abbrev KernelSpace : Type _ :=
 
 /-! ### The transpose symmetry -/
 
-/-- The homeomorphism `(m, y) ↦ (mᵀ, y)` of `M₂(R) × Rˣ`. -/
-private def transposeHomeomorph :
-    (Matrix (Fin 2) (Fin 2) R × Rˣ) ≃ₜ (Matrix (Fin 2) (Fin 2) R × Rˣ) where
-  toFun x := (x.1ᵀ, x.2)
-  invFun x := (x.1ᵀ, x.2)
-  left_inv x := by simp
-  right_inv x := by simp
-  continuous_toFun := continuous_fst.matrix_transpose.prodMk continuous_snd
-  continuous_invFun := continuous_fst.matrix_transpose.prodMk continuous_snd
-
 /-- The **transpose symmetry** `Ψ (m, y) ↦ Ψ (mᵀ, y)` of the triality kernel, the operator of the
 transposition `(1 3)` of the three copies of `GL₂`. It is its own inverse
 (`kernelTranspose_symm`). -/
 def kernelTranspose : KernelSpace R ≃ₗ[ℂ] KernelSpace R :=
-  LocallyConstant.compactlySupported.comapHomeomorph ℂ ℂ (transposeHomeomorph R)
+  LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
+    ((Matrix.transposeHomeomorph (Fin 2) (Fin 2) R).prodCongr (Homeomorph.refl _))
 
 variable {R}
 
@@ -118,8 +110,7 @@ variable {R}
 @[simp]
 theorem kernelTranspose_apply_apply (Ψ : KernelSpace R) (m : Matrix (Fin 2) (Fin 2) R) (y : Rˣ) :
     (kernelTranspose R Ψ : LocallyConstant _ ℂ) (m, y) = (Ψ : LocallyConstant _ ℂ) (mᵀ, y) := by
-  rw [kernelTranspose, LocallyConstant.compactlySupported.comapHomeomorph_apply]
-  rfl
+  simp [kernelTranspose]
 
 /-- Applying the transpose symmetry twice gives back the function. -/
 @[simp]
@@ -151,6 +142,8 @@ private def outerSMul (g : GL (Fin 2) R × GL (Fin 2) R) (x : Matrix (Fin 2) (Fi
 private def outerMulAction :
     MulAction (GL (Fin 2) R × GL (Fin 2) R) (Matrix (Fin 2) (Fin 2) R × Rˣ) where
   smul := outerSMul R
+  -- The goals state `•` for the `smul` field being defined, which unfolds to `outerSMul` by
+  -- definition; `change` exposes it so that `simp` can unfold `outerSMul`.
   one_smul x := by
     change outerSMul R 1 x = x
     ext : 1 <;> simp [outerSMul]
@@ -193,6 +186,7 @@ theorem outerRep_apply_apply (g : GL (Fin 2) R × GL (Fin 2) R) (Ψ : KernelSpac
   let := outerMulAction R
   let := continuousSMul_outerMulAction R
   refine (compactlySupportedRep_apply_coe g Ψ (m, y)).trans (congrArg _ ?_)
+  -- `g⁻¹ • (m, y)` is `outerSMul R g⁻¹ (m, y)` by definition of the local `outerMulAction`.
   change outerSMul R g⁻¹ (m, y) = _
   simp [outerSMul, mul_comm]
 
@@ -240,8 +234,8 @@ private def mirabolicPhase (he : Continuous e) (a : Kˣ) (b : K) :
 private def mirabolicOp (he : Continuous e) (a : Kˣ) (b : K) :
     KernelSpace K →ₗ[ℂ] KernelSpace K where
   toFun Ψ := LocallyConstant.compactlySupported.smulLocallyConstant
-    (LocallyConstant.compactlySupported.comapHomeomorph ℂ ℂ
-      ((Homeomorph.refl _).prodCongr (Homeomorph.mulLeft a)) Ψ) (mirabolicPhase e he a b)
+    (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
+      ((Homeomorph.refl _).prodCongr (Homeomorph.mulLeft a)).symm Ψ) (mirabolicPhase e he a b)
   map_add' Ψ Φ := LocallyConstant.compactlySupported.ext fun x ↦ by
     simp [add_mul]
   map_smul' c Ψ := LocallyConstant.compactlySupported.ext fun x ↦ by
@@ -279,8 +273,9 @@ def mirabolicRep (he : Continuous e) : Representation ℂ (GL2Mirabolic K) (Kern
           e (((q : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) 0 1 * ((a * y : Kˣ) : K) * m.det) := by
       rw [← AddChar.map_add_eq_mul, Units.val_mul]
       ring_nf
-    rw [hphase, Circle.coe_mul, absUnit, absUnit, absUnit, Units.val_mul, map_mul, NNRat.cast_mul,
-      mul_comm a c, mul_assoc c]
+    -- The new unit argument `c (a y)` of `Ψ` is `(a c) y`; the scalars then agree by `ring`.
+    simp only [hphase, absUnit, Circle.coe_mul, Units.val_mul, map_mul, NNRat.cast_mul,
+      mul_left_comm c a, ← mul_assoc]
     ring
 
 /-- The middle mirabolic action: `!![a, b; 0, 1] · Ψ (m, y) = |a| e (b y det m) Ψ (m, a y)`, where
@@ -295,8 +290,7 @@ theorem mirabolicRep_apply_apply (he : Continuous e) (p : GL2Mirabolic K) (Ψ : 
   mirabolicOp_apply_apply e he _ _ Ψ m y
 
 /-- The middle upper unipotent `!![1, b; 0, 1]` acts by the phase `e (b y det m)`. At `m = 1` this
-is the character `y ↦ e (b y)`, which is nontrivial for suitable `b`, while at `m = 0` it is
-trivial. -/
+is `y ↦ e (b y)`, while at `m = 0` it is `1`. -/
 theorem mirabolicRep_upperRightHom_apply_apply (he : Continuous e) (b : K) (Ψ : KernelSpace K)
     (m : Matrix (Fin 2) (Fin 2) K) (y : Kˣ) :
     (mirabolicRep e he ⟨GeneralLinearGroup.upperRightHom b, GL2Mirabolic.upperRightHom_mem K b⟩ Ψ :
@@ -314,10 +308,7 @@ theorem mirabolicRep_mk_apply_apply (he : Continuous e) (a : Kˣ) (Ψ : KernelSp
     (mirabolicRep e he ⟨GL2Borel.mk a 1 0, (GL2Mirabolic.mk_mem_iff a 1 0).2 rfl⟩ Ψ :
         LocallyConstant _ ℂ) (m, y) =
       ((normalizedAbsoluteValue K (a : K) : ℚ≥0) : ℂ) * (Ψ : LocallyConstant _ ℂ) (m, a * y) := by
-  have h : GeneralLinearGroup.det (GL2Borel.mk a 1 0) = a := by
-    ext
-    simp
-  rw [mirabolicRep_apply_apply, h]
+  rw [mirabolicRep_apply_apply, GL2Borel.det_mk, mul_one]
   simp [GL2Borel.coe_mk]
 
 /-- The middle mirabolic action is smooth. -/
@@ -369,24 +360,16 @@ theorem commute_outerRep_mirabolicRep (he : Continuous e) (g : GL (Fin 2) K × G
     (p : GL2Mirabolic K) : Commute (outerRep K g) (mirabolicRep e he p) := by
   refine LinearMap.ext fun Ψ ↦ LocallyConstant.compactlySupported.ext fun ⟨m, y⟩ ↦ ?_
   simp only [Module.End.mul_eq_comp, LinearMap.comp_apply, outerRep_apply_apply,
-    mirabolicRep_apply_apply, det_mul, Units.val_mul, GeneralLinearGroup.val_det_apply,
-    det_transpose]
+    mirabolicRep_apply_apply, det_mul, det_transpose, ← GeneralLinearGroup.val_det_apply, map_inv,
+    Units.val_mul, Units.val_inv_eq_inv_val]
   -- The outer actions multiply `y` by `det (g₁ g₃)` and `det m` by its inverse.
-  have h₁ : ((g.1⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K).det *
-      (g.1 : Matrix (Fin 2) (Fin 2) K).det = 1 := by
-    rw [← det_mul, Units.inv_mul, det_one]
-  have h₂ : ((g.2⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K).det *
-      (g.2 : Matrix (Fin 2) (Fin 2) K).det = 1 := by
-    rw [← det_mul, Units.inv_mul, det_one]
   have harg : ((p : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) 0 1 *
-      (y * ((g.1 : Matrix (Fin 2) (Fin 2) K).det * (g.2 : Matrix (Fin 2) (Fin 2) K).det)) *
-      (((g.1⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K).det * m.det *
-        ((g.2⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K).det) =
+      (y * ((GeneralLinearGroup.det g.1 : K) * GeneralLinearGroup.det g.2)) *
+      ((GeneralLinearGroup.det g.1 : K)⁻¹ * m.det * (GeneralLinearGroup.det g.2 : K)⁻¹) =
       ((p : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) 0 1 * y * m.det := by
-    linear_combination (((p : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) 0 1 * y * m.det *
-      ((g.2⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K).det *
-        (g.2 : Matrix (Fin 2) (Fin 2) K).det) * h₁ +
-      (((p : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) 0 1 * y * m.det) * h₂
+    have := (GeneralLinearGroup.det g.1).ne_zero
+    have := (GeneralLinearGroup.det g.2).ne_zero
+    field_simp
   rw [harg, mul_assoc (GeneralLinearGroup.det (p : GL (Fin 2) K)) y]
 
 /-- **The transpose commutes with the middle mirabolic action**, since `det mᵀ = det m`. -/
