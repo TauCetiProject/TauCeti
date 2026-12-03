@@ -86,16 +86,18 @@ private theorem harmonicHeight_coercive {lam Lam : ℝ}
 
 private def heightNormal : E₂ := EuclideanSpace.single 1 1
 
+private theorem heightNormal_eq : heightNormal = EuclideanSpace.single 1 1 := rfl
+
 private theorem norm_heightNormal : ‖heightNormal‖ = 1 := by
-  simp [heightNormal, EuclideanSpace.single, PiLp.norm_single]
+  simp [heightNormal_eq, EuclideanSpace.single, PiLp.norm_single]
 
 private theorem heightNormal_dual :
     (InnerProductSpace.toDual ℝ E₂ heightNormal) = EuclideanSpace.proj 1 := by
   ext x
-  simp [heightNormal, EuclideanSpace.inner_single_left]
+  simp [heightNormal_eq, EuclideanSpace.inner_single_left]
 
 private theorem heightNormal_apply : heightNormal 1 = 1 := by
-  simp [heightNormal]
+  simp [heightNormal_eq]
 
 private theorem fderiv_normalCoord :
     fderiv ℝ (fun x : E₂ ↦ x 1) = fun _ ↦ EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2) :=
@@ -131,9 +133,8 @@ theorem exists_weak_harmonicHeight {lam Lam : ℝ}
   let v := dirichletSolutionWithLiftingL hcoeff hCoer (g, 0)
   refine ⟨v, g, dirichletSolutionWithLiftingL_sub_mem hcoeff hCoer g 0, ?_, ?_, ?_⟩
   · refine hg.trans (.of_forall fun x ↦ ?_)
-    rw [heightNormal_dual]
-    rfl
-  · simpa only [heightNormal, LinearIsometryEquiv.symm_apply_apply] using hg'
+    simp only [heightNormal_dual, EuclideanSpace.coe_proj]
+  · simpa only [heightNormal_eq, LinearIsometryEquiv.symm_apply_apply] using hg'
   · intro w
     simp [v]
 
@@ -191,7 +192,7 @@ private theorem exists_smooth_harmonicHeight_correction {lam Lam : ℝ} (hR : 0 
   let V : Opens E₂ := ⟨ball 0 (R / 2), isOpen_ball⟩
   let F := divMatrixGradient a fun x : E₂ ↦ x 1
   have hH (z : E₂) : z ∈ H ↔ 0 < inner ℝ z heightNormal := by
-    simp [H, heightNormal, EuclideanSpace.inner_single_right]
+    simp [H, heightNormal_eq, EuclideanSpace.inner_single_right]
   have hDB : (D : Set E₂) ∩ B = (H : Set E₂) ∩ B := by
     simp only [D, H, B, coe_euclideanHalfDisc, Opens.coe_mk]
     rw [inter_comm (ball _ _) _, inter_assoc, inter_self]
@@ -280,35 +281,31 @@ private theorem heightBarrierSlope_pos {R k : ℝ} (hR : 0 < R) (hk : 0 < k) (x 
   have hden := sub_pos.2 (Real.one_lt_exp_iff.2 (mul_pos hk hR))
   exact mul_pos (mul_pos (div_pos hR hden) hk) (Real.exp_pos _)
 
+/-- The derivative of `x ↦ exp (k * x 1)`, shared by the barrier and its slope. -/
+private theorem hasFDerivAt_exp_mul_coord (k : ℝ) (x : E₂) :
+    HasFDerivAt (fun y : E₂ ↦ Real.exp (k * y 1))
+      ((k * Real.exp (k * x 1)) • EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)) x := by
+  have h := (((EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).hasFDerivAt (x := x)).const_mul k).exp
+  simp only [EuclideanSpace.coe_proj, smul_smul] at h
+  exact h.congr_fderiv (by rw [mul_comm])
+
 private theorem hasFDerivAt_heightBarrier (R k : ℝ) (x : E₂) :
     HasFDerivAt (heightBarrier R k)
       (heightBarrierSlope R k x • EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)) x := by
-  let P : E₂ →L[ℝ] ℝ := EuclideanSpace.proj 1
-  let c := R / (Real.exp (k * R) - 1)
-  have h := (P.hasFDerivAt (x := x) |>.const_smul k).exp
-  have h' : HasFDerivAt (heightBarrier R k) (c • Real.exp (k * x 1) • k • P) x :=
-    (h.sub_const 1).const_smul c
-  have he : c • Real.exp (k * x 1) • k • P = heightBarrierSlope R k x • P := by
-    simp only [heightBarrierSlope, smul_smul]
-    congr 1
-    dsimp [c]
-    ring
-  exact he ▸ h'
+  have h := ((hasFDerivAt_exp_mul_coord k x).sub_const 1).const_mul (R / (Real.exp (k * R) - 1))
+  refine h.congr_fderiv ?_
+  rw [smul_smul, heightBarrierSlope]
+  congr 1
+  ring
 
 private theorem fderiv_heightBarrierSlope (R k : ℝ) (x : E₂) :
     fderiv ℝ (heightBarrierSlope R k) x =
       (heightBarrierSlope R k x * k) • EuclideanSpace.proj 1 := by
-  let P : E₂ →L[ℝ] ℝ := EuclideanSpace.proj 1
-  let c := R / (Real.exp (k * R) - 1) * k
-  have h := (P.hasFDerivAt (x := x) |>.const_smul k).exp
-  have h' : HasFDerivAt (heightBarrierSlope R k) (c • Real.exp (k * x 1) • k • P) x :=
-    h.const_smul c
-  rw [h'.fderiv]
-  simp only [heightBarrierSlope, smul_smul]
+  have h : HasFDerivAt (heightBarrierSlope R k) _ x :=
+    (hasFDerivAt_exp_mul_coord k x).const_mul (R / (Real.exp (k * R) - 1) * k)
+  rw [h.fderiv, smul_smul, heightBarrierSlope]
   congr 1
-  dsimp [c]
   ring
-
 
 private theorem fderiv_heightBarrier (R k : ℝ) :
     fderiv ℝ (heightBarrier R k) =
@@ -344,7 +341,7 @@ private theorem divMatrixGradient_heightBarrier {R k : ℝ} {x : E₂}
   rw [divMatrixGradient_eq_sum_fderiv_fderiv_apply_add_sum_fderiv_mul ha hB,
     divMatrixGradient_eq_sum_fderiv_fderiv_apply_add_sum_fderiv_mul ha hN, hHess,
     fderiv_heightBarrierSlope, fderiv_heightBarrier, fderiv_normalCoord]
-  simp [P, Fin.sum_univ_two, heightNormal, matrixBilinearForm_apply, Matrix.mulVec,
+  simp [P, Fin.sum_univ_two, heightNormal_eq, matrixBilinearForm_apply, Matrix.mulVec,
     dotProduct]
   ring
 
@@ -528,7 +525,7 @@ theorem exists_smooth_harmonicHeight {lam Lam : ℝ} (hR : 0 < R) (hU : IsOpen U
   have hV' : DifferentiableAt ℝ V 0 :=
     (hV.differentiableOn (by simp) 0 h0).differentiableAt (isOpen_ball.mem_nhds h0)
   exact ⟨ρ, hρ, hρR', V, hV, divMatrixGradient_harmonicHeight_eq_zero hρR'.le hRU ha hv hV hvV,
-    hseam, (heightBarrierSlope_pos hR hk 0).trans_le (heightBarrier_slope_le_of_le hρ hV'
-      (hseam 0 h0 (by simp)) hle)⟩
+    hseam, heightNormal_eq ▸ (heightBarrierSlope_pos hR hk 0).trans_le
+      (heightBarrier_slope_le_of_le hρ hV' (hseam 0 h0 (by simp)) hle)⟩
 
 end TauCeti.PDE
