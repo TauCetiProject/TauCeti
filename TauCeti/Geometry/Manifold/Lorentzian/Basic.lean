@@ -12,7 +12,8 @@ public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
 # Lorentzian metrics
 
 `LorentzianMetric` specializes `ContMDiffNondegenerateMetric` to negative inertia index one
-using the signature API. The theorem `isLorentzianMetric_iff` identifies this condition with
+using the signature API. The theorem `ContMDiffNondegenerateMetric.isLorentzian_iff`
+identifies this condition with
 `LinearMap.BilinForm.IsLorentzian` on every tangent fibre.
 -/
 
@@ -26,24 +27,29 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {k : ℕ∞ω}
 
-section
+namespace ContMDiffNondegenerateMetric
 
 variable (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
 
 /-- A nondegenerate metric is Lorentzian if its negative inertia index is one at every point. -/
-abbrev ContMDiffNondegenerateMetric.IsLorentzian : Prop :=
+def IsLorentzian : Prop :=
   ∀ x, (g.signature x).2 = 1
 
-/-- A nondegenerate metric is Lorentzian exactly when each tangent bilinear form is Lorentzian. -/
-theorem isLorentzianMetric_iff : g.IsLorentzian ↔ ∀ x, (g x).toBilinForm.IsLorentzian := by
+/-- A metric is Lorentzian exactly when its negative inertia index is one everywhere. -/
+@[simp] theorem isLorentzian_iff_signature : g.IsLorentzian ↔ ∀ x, (g.signature x).2 = 1 :=
+  Iff.rfl
+
+/-- A nondegenerate metric is Lorentzian exactly when each tangent bilinear form is Lorentzian.
+This is not a simp rule: simplification uses the signature characterization instead. -/
+theorem isLorentzian_iff : g.IsLorentzian ↔ ∀ x, (g x).toBilinForm.IsLorentzian := by
+  rw [g.isLorentzian_iff_signature]
   constructor
   · intro h x
-    have hx : (g.signature x).2 = 1 := h x
-    exact ⟨g.symm x, g.nondegenerate x, (g.signature_snd x).symm.trans hx⟩
+    exact ⟨g.symm x, g.nondegenerate x, (g.signature_snd x).symm.trans (h x)⟩
   · intro h x
     exact (g.signature_snd x).trans (h x).sigNeg_eq_one
 
-end
+end ContMDiffNondegenerateMetric
 
 /-- A `C^k` Lorentzian metric is a nondegenerate metric of negative index one.
 Omitting `k` gives a smooth Lorentzian metric. -/
@@ -51,10 +57,25 @@ abbrev LorentzianMetric (I : ModelWithCorners ℝ E H) (M : Type*) [TopologicalS
     [ChartedSpace H M] [IsManifold I ∞ M] (k : ℕ∞ω := ∞) :=
   {g : ContMDiffNondegenerateMetric (I := I) (M := M) k // g.IsLorentzian}
 
+namespace LorentzianMetric
+
+/-- The bilinear form of a Lorentzian metric at a point. -/
+@[coe]
+def toFun (g : LorentzianMetric I M k) (x : M) : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ :=
+  g.val x
+
+instance : CoeFun (LorentzianMetric I M k) fun _ ↦
+    (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ where
+  coe := toFun
+
+/-- Applying the underlying nondegenerate metric agrees with applying the Lorentzian metric. -/
+@[simp] theorem val_apply (g : LorentzianMetric I M k) (x : M) : g.val x = g x :=
+  (rfl)
 
 /-- The tangent bilinear form of a Lorentzian metric is Lorentzian at every point. -/
-theorem LorentzianMetric.isLorentzian (g : LorentzianMetric I M k) (x : M) :
-    ((g : ContMDiffNondegenerateMetric (I := I) (M := M) k) x).toBilinForm.IsLorentzian := by
-  exact (isLorentzianMetric_iff g.val).mp g.property x
+theorem isLorentzian (g : LorentzianMetric I M k) (x : M) : (g x).toBilinForm.IsLorentzian := by
+  simpa only [val_apply] using g.val.isLorentzian_iff.mp g.property x
+
+end LorentzianMetric
 
 end TauCeti.Manifold
