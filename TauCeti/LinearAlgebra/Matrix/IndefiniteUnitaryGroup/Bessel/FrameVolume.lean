@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel
 import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Submatrix
 import Mathlib.Analysis.Complex.Order
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
@@ -88,10 +89,9 @@ theorem besselFrameVolume_pos (y : G) : 0 < besselFrameVolume y := by
       congrFun (congrFun (frameGram_one (ϱ := r) (middleGram (κ := κ) (1 : ℂ))) i) j
   have hform : star w ⬝ᵥ (J *ᵥ w) = -(star (x (Fin.last r)) * x (Fin.last r)) := by
     dsimp only [w]
-    rw [mulVec_mulVec, star_mulVec, dotProduct_mulVec, vecMul_vecMul, dotProduct_mulVec,
-      vecMul_vecMul, conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc,
-      unitaryGroupOf.conjTranspose_mul_mul_mul_cancel y⁻¹, ← Matrix.mul_assoc, hgram]
-    simp [← dotProduct_mulVec, Matrix.single_mulVec_eq, dotProduct_smul, mul_comm]
+    rw [mem_unitaryGroupOf_iff_forall_dotProduct.mp (y⁻¹).property,
+      ← star_dotProduct_conjTranspose_mul_mul_mulVec, hgram]
+    simp [Matrix.single_mulVec_eq, dotProduct_smul, mul_comm]
   have hw : w = 0 := by
     by_contra hw
     have hp := dotProduct_star_self_pos_iff.mpr hw
