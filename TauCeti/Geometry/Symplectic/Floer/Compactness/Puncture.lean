@@ -114,7 +114,9 @@ continuous extension across a puncture, of a Floer solution and in particular of
 pseudoholomorphic map, is proved from the decay of Floer solutions in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_floer`,
-`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_finite_energy`), and the
+`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_finite_energy`), together
+with the smoothness of the filling of a pseudoholomorphic map
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_update_of_finite_energy`), and the
 removal of the singularity at infinity of a bubble in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`).

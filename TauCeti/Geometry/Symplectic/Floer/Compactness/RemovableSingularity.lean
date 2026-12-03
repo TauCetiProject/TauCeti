@@ -621,11 +621,12 @@ open Classical in
 /-- **Removal of a finite-energy puncture of a pseudoholomorphic map in a closed manifold.** Let
 `ω` be a nondegenerate two-form on a compact boundaryless manifold `M` taming a smooth almost
 complex structure `J₀`, uniformly tame with respect to an injective differentiable map `e : M → F`
-with constant `c > 0`. Let `u` be `C³` and `J₀`-holomorphic on a punctured disc `B_R(z₀) \ {z₀}` of
+with constant `c > 0`. Let `u` be `C¹` and `J₀`-holomorphic on a punctured disc `B_R(z₀) \ {z₀}` of
 `ℝ × ℝ`, with integrable energy density `ρ = ω(∂ₛu, ∂ₜu)` on `B_R(z₀)`. Then `u` has a limit
 `q ∈ M` at `z₀`, and updating `u` at `z₀` to `q` gives a continuous map on `B_R(z₀)`.
 
-This is `IsNondegenerate.exists_continuousOn_update_of_floer` for the zero perturbation and the
+Off the puncture `u` is smooth by elliptic regularity, and then this is
+`IsNondegenerate.exists_continuousOn_update_of_floer` for the zero perturbation and the
 domain-independent structure `J₀`. No condition is put on where `u` takes its values. No
 regularity at `z₀` is concluded beyond continuity. -/
 theorem IsNondegenerate.exists_continuousOn_update_of_finite_energy
@@ -634,19 +635,23 @@ theorem IsNondegenerate.exists_continuousOn_update_of_finite_energy
     (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) (hc : 0 < c)
     (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
       hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
-    (hR : 0 < R) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}))
+    (hR : 0 < R) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (ball z₀ R \ {z₀}))
     (hhol : ∀ z ∈ ball z₀ R \ {z₀}, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J₀.almostComplexStructureAt (u z))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap)
     (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball z₀ R)) :
-    ∃ q : M, Tendsto u (𝓝[≠] z₀) (𝓝 q) ∧ ContinuousOn (Function.update u z₀ q) (ball z₀ R) :=
-  hω.exists_continuousOn_update_of_floer (J := fun _ x ↦ J₀.almostComplexStructureAt x) he
+    ∃ q : M, Tendsto u (𝓝[≠] z₀) (𝓝 q) ∧ ContinuousOn (Function.update u z₀ q) (ball z₀ R) := by
+  -- Off the puncture `u` is smooth by elliptic regularity, in particular `C³`.
+  have hu3 : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}) :=
+    (ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀
+      (isOpen_ball.sdiff isClosed_singleton) hu hhol).of_le (WithTop.coe_le_coe.2 le_top)
+  exact hω.exists_continuousOn_update_of_floer (J := fun _ x ↦ J₀.almostComplexStructureAt x) he
     he_inj hR (fun α ↦ (Floer.contDiffOn_almostComplexInChartAt_const J₀ α).mono
       (prod_mono (subset_univ _) subset_rfl))
     (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
     (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α) (fun _ _ ↦ hJ₀) hc
     (fun _ _ ↦ hJc) (fun _ _ ↦ ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e)
-    (fun _ _ ↦ ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e) hu hhol hint
+    (fun _ _ ↦ ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e) hu3 hhol hint
 
 omit [FiniteDimensional ℝ E] [CompactSpace M] in
 /-- **Back to the manifold.** Let `φ` be the chart at `q` and `L` linear coordinates on its model
@@ -816,7 +821,7 @@ theorem IsNondegenerate.exists_contMDiffOn_update_of_finite_energy
   have hreg3 : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}) :=
     hreg.of_le (WithTop.coe_le_coe.2 le_top)
   obtain ⟨q, hq, -⟩ := hω.exists_continuousOn_update_of_finite_energy J₀ hJ₀ he he_inj hc hJc hR
-    hreg3 hhol hint
+    hu hhol hint
   exact ⟨q, hq, contMDiffOn_update_of_contMDiffOn_diff_singleton isOpen_ball hreg
     (hω.contMDiffAt_update_of_tendsto J₀ hJ₀ hR hreg3 hhol hint hq)⟩
 
