@@ -33,9 +33,9 @@ The comparison map `𝒪(1) ⟶ 𝒪` is multiplication by the global section of
 inverse variable `t⁻¹` on every chart. On `D₊(a t)` it sends the generator `a t` to `a`, which is
 a nonzerodivisor on the affine blowup chart `Spec R[I/a]` and generates the exceptional ideal there.
 
-In the Picard group, the class of the exceptional divisor is therefore the class of `𝒪(1)`.
-When `I` is finitely generated, `Proj R[It]` is quasi-compact, so this class is ample and the
-exceptional ideal is relatively ample for the blowup `Proj R[It] ⟶ Spec R`
+In the Picard group, the class of the exceptional ideal `I · 𝒪` (i.e. `𝒪(-E)`) is therefore the
+class of `𝒪(1)`. When `I` is finitely generated, `Proj R[It]` is quasi-compact, so `𝒪(-E)` is
+ample and relatively ample for the blowup `Proj R[It] ⟶ Spec R`
 (`TauCeti.AlgebraicGeometry.isRelativelyAmple_affineBlowupExceptionalIdeal`).
 
 ## Main definitions
@@ -60,6 +60,8 @@ exceptional ideal is relatively ample for the blowup `Proj R[It] ⟶ Spec R`
   exceptional ideal `I · 𝒪` is the twisting sheaf `𝒪(1)`.
 * [The Stacks Project, Lemma 02NS](https://stacks.math.columbia.edu/tag/02NS): `𝒪(1)` is
   relatively ample for the blowup of a finite type ideal.
+* Adapted from the [QPainleve](https://github.com/q-painleve-lean/QPainleve) formalization
+  (Apache-2.0).
 -/
 
 public section
@@ -77,16 +79,6 @@ open Proj
 universe u
 
 variable {R : Type u} [CommRing R] {I : Ideal R}
-
-/-- The ideal sheaf of the exceptional divisor of `Proj R[It] ⟶ Spec R`: the inverse image of the
-centre `V(I)`. -/
-local notation "𝓔" => comap (ofIdealTop (Ideal.map
-  (CommRingCat.Hom.hom (Iso.inv (Scheme.ΓSpecIso (CommRingCat.of R)))) I))
-  (Proj.toSpecZero (grade I) ≫ Spec.map (Iso.hom (RingEquiv.toCommRingCatIso (gradeZeroEquiv I))))
-
-/-- The blowup `Proj R[It] ⟶ Spec R`. -/
-private abbrev structureMap (I : Ideal R) : Proj (grade I) ⟶ Spec (.of R) :=
-  Proj.toSpecZero (grade I) ≫ Spec.map (gradeZeroEquiv I).toCommRingCatIso.hom
 
 private abbrev chartOpen (a : I) : (Proj (grade I)).Opens :=
   basicOpen (grade I) (monomialDegreeOne a.property)
@@ -137,23 +129,18 @@ private theorem res_inverseVariable (a : I) :
 
 /-- The pullback of a function `a` on `Spec R`, restricted to an open of `Proj R[It]`. -/
 private def coefficientSection (U : (Proj (grade I)).Opens) (a : R) : Γ(Proj (grade I), U) :=
-  (Proj (grade I)).presheaf.map U.leTop.op
-    ((toSpecZero (grade I)).appTop ((Scheme.ΓSpecIso _).inv (gradeZeroEquiv I a)))
-
-private theorem coefficientSection_eq_appLE (U : (Proj (grade I)).Opens) (a : R) :
-    coefficientSection (I := I) U a =
-      (structureMap I).appLE ⊤ U le_top ((Scheme.ΓSpecIso (.of R)).inv a) := by
-  let f : CommRingCat.of R ⟶ CommRingCat.of (grade I 0) := (gradeZeroEquiv I).toCommRingCatIso.hom
-  have h : (Scheme.ΓSpecIso _).inv (gradeZeroEquiv I a) =
-      (Spec.map f).appTop ((Scheme.ΓSpecIso (.of R)).inv a) :=
-    ConcreteCategory.congr_hom (Scheme.ΓSpecIso_inv_naturality f) a
-  rw [coefficientSection, h]
-  rfl
+  (Proj.toSpecCoeff (grade I)).appLE ⊤ U (le_top.trans (Scheme.Hom.preimage_top _).ge)
+    ((Scheme.ΓSpecIso (.of R)).inv a)
 
 private theorem coefficientSection_apply (U : (Proj (grade I)).Opens) (a : R) (x : U) :
     ((coefficientSection (I := I) U a).val x).val =
-      Localization.mk (gradeZeroEquiv I a : reesAlgebra I) 1 :=
-  val_toSpecZero_appTop_apply (gradeZeroEquiv I a) ⟨x.val, trivial⟩
+      Localization.mk (gradeZeroEquiv I a : reesAlgebra I) 1 := by
+  dsimp only [coefficientSection, Scheme.Hom.appLE]
+  rw [CommRingCat.comp_apply]
+  -- Restriction of sections on `Proj` preserves their values at points in the localization.
+  exact (val_toSpecCoeff_appTop_apply (grade I) a ⟨x.val, trivial⟩).trans
+    (congrArg (Localization.mk · 1)
+      (by rw [gradeZeroEquiv_apply, SetLike.GradeZero.coe_algebraMap]))
 
 /-- Multiplication by `t⁻¹`, from `𝒪(1)` to the structure sheaf. -/
 private def twistingSheafToStructureSheaf (I : Ideal R) :
@@ -189,7 +176,9 @@ private theorem twistingSheafToStructureSheaf_app_chartGenerator (a : I)
       (twistingSheaf (grade I) (-1)).presheaf.map U.leTop.op (inverseVariable I) =
         (twistingSheaf (grade I) (-1)).presheaf.map (homOfLE hU).op (inverseVariableOnChart a) := by
     rw [← res_inverseVariable, ← Functor.map_comp_apply, ← op_comp]
-    rfl
+    exact congrArg
+      (fun (i : U ⟶ ⊤) ↦ (twistingSheaf (grade I) (-1)).presheaf.map i.op (inverseVariable I))
+      (Subsingleton.elim _ _)
   apply (sectionsLinearEquivTwistingSheafZero (grade I) U).injective
   apply twistingSheaf.ext
   intro x
@@ -242,13 +231,16 @@ private instance (a : I) : IsIso (chartRingHom a) := by
 private theorem chartRingHom_coefficientSection (a : I) :
     chartRingHom a (coefficientSection (chartOpen a) (a : R)) =
       (Scheme.ΓSpecIso (.of (chartAlgebra a))).inv (algebraMap R (chartAlgebra a) a) := by
-  have hComp : (structureMap I).appLE ⊤ (chartOpen a) le_top ≫ chartRingHom a =
-      (chartι a ≫ structureMap I).appTop :=
-    (Scheme.Hom.appLE_comp_appLE (chartι a) (structureMap I) ⊤ (chartOpen a) ⊤
-      le_top (chartOpen_le_preimage a)).trans (Scheme.Hom.appLE_eq_app _)
-  rw [coefficientSection_eq_appLE, ← CommRingCat.comp_apply, hComp]
-  unfold chartι structureMap
-  rw [affineBlowupι_toSpecZero]
+  have hmap : chartι a ≫ Proj.toSpecCoeff (grade I) =
+      Spec.map (CommRingCat.ofHom (algebraMap R (chartAlgebra a))) := by
+    rw [toSpecCoeff_reesAlgebra]
+    exact affineBlowupι_toSpecZero _ a.property
+  have hComp : (Proj.toSpecCoeff (grade I)).appLE ⊤ (chartOpen a)
+        (le_top.trans (Scheme.Hom.preimage_top _).ge) ≫ chartRingHom a =
+      (Spec.map (CommRingCat.ofHom (algebraMap R (chartAlgebra a)))).appTop := by
+    rw [chartRingHom, Scheme.Hom.appLE_comp_appLE]
+    exact (Scheme.Hom.congr_appLE _ hmap ⊤ ⊤ _ le_top).trans (Scheme.Hom.appLE_eq_app _)
+  rw [coefficientSection, ← CommRingCat.comp_apply, hComp]
   exact (ConcreteCategory.congr_hom (Scheme.ΓSpecIso_inv_naturality
     (CommRingCat.ofHom (algebraMap R (chartAlgebra a)))) (a : R)).symm
 
@@ -265,8 +257,7 @@ private theorem isSMulRegular_coefficientSection (a : I) (U : (Proj (grade I)).O
     (coefficientSection (chartOpen a) (a : R))).mp hChart
   have hRestriction : (Proj (grade I)).presheaf.map (homOfLE hU).op
       (coefficientSection (chartOpen a) (a : R)) = coefficientSection U (a : R) := by
-    simp only [coefficientSection, ← Functor.map_comp_apply, ← op_comp]
-    rfl
+    rw [coefficientSection, coefficientSection, ← CommRingCat.comp_apply, Scheme.Hom.appLE_map]
   exact hRestriction ▸ (isAffineOpen_chartOpen a).isSMulRegular_map hU h
 
 private theorem injective_twistingSheafToStructureSheaf_app_of_le (a : I)
@@ -301,18 +292,18 @@ private instance (I : Ideal R) : Mono (twistingSheafToStructureSheaf I) := by
 
 /-- On `D₊(a t)`, the exceptional ideal is generated by the pullback of `a`. -/
 private theorem ideal_exceptional_chartOpen (a : I) :
-    (𝓔).ideal ⟨chartOpen a, isAffineOpen_chartOpen a⟩ =
+    (affineBlowupExceptionalIdeal I).ideal ⟨chartOpen a, isAffineOpen_chartOpen a⟩ =
       Ideal.span {coefficientSection (chartOpen a) (a : R)} := by
   have he : Function.Bijective (chartRingHom a).hom :=
     ConcreteCategory.bijective_of_isIso _
-  have hComap := ideal_comap_of_le 𝓔 (chartι a)
+  have hComap := ideal_comap_of_le (affineBlowupExceptionalIdeal I) (chartι a)
     ⟨chartOpen a, isAffineOpen_chartOpen a⟩ ⟨⊤, isAffineOpen_top _⟩ (chartOpen_le_preimage a)
   apply (Ideal.relIsoOfBijective _ he).symm.injective
   -- Compare the two ideals on the spectrum of the affine chart algebra; `relIsoOfBijective` is
   -- `Ideal.map` along the chart isomorphism, which `change` makes explicit.
   change Ideal.map (chartRingHom a).hom _ = Ideal.map (chartRingHom a).hom _
   change _ = Ideal.map (chartRingHom a).hom _ at hComap
-  rw [← hComap, ← comap_comp, comap_affineBlowupι_eq_ofIdealTop _ a.property,
+  rw [← hComap, comap_affineBlowupι_affineBlowupExceptionalIdeal _ a.property,
     Ideal.map_span, Set.image_singleton, ofIdealTop_ideal, chartRingHom_coefficientSection]
   -- The restriction from the top open to itself is the identity.
   change Ideal.map ((Spec (.of (chartAlgebra a))).presheaf.map (𝟙 (op ⊤))).hom _ = _
@@ -332,14 +323,14 @@ private theorem imageIdeal_twistingSheafToStructureSheaf (a : I) :
 
 variable (I) in
 private theorem imageIdealSheaf_twistingSheafToStructureSheaf :
-    (twistingSheafToStructureSheaf I).imageIdealSheaf = 𝓔 := by
+    (twistingSheafToStructureSheaf I).imageIdealSheaf = affineBlowupExceptionalIdeal I := by
   refine ext_of_comap_openCover ((Proj (grade I)).openCoverOfIsOpenCover chartOpen
     (iSup_basicOpen_monomialDegreeOne_coe I)) fun a ↦ ?_
   -- The cover is indexed by the elements of `I`, and its members are the inclusions of the
   -- standard opens `D₊(a t)`.
   change I at a
   change (twistingSheafToStructureSheaf I).imageIdealSheaf.comap (chartOpen a).ι =
-    (𝓔).comap (chartOpen a).ι
+    (affineBlowupExceptionalIdeal I).comap (chartOpen a).ι
   rw [comap_ι_eq_ofIdealTop _ ⟨chartOpen a, isAffineOpen_chartOpen a⟩,
     comap_ι_eq_ofIdealTop _ ⟨chartOpen a, isAffineOpen_chartOpen a⟩,
     Scheme.Modules.Hom.imageIdealSheaf_ideal, imageIdeal_twistingSheafToStructureSheaf,
@@ -351,18 +342,20 @@ variable (R I) in
 /-- **The exceptional ideal is `𝒪(1)`.** The ideal sheaf `I · 𝒪` of the exceptional divisor of the
 blowup `Proj R[It] ⟶ Spec R` is isomorphic to the twisting sheaf `𝒪(1)` of the Rees algebra. -/
 def affineBlowupExceptionalIdealIsoTwistingSheaf :
-    (𝓔).sheaf ≅ twistingSheaf (grade I) 1 :=
+    (affineBlowupExceptionalIdeal I).sheaf ≅ twistingSheaf (grade I) 1 :=
   ((twistingSheafToStructureSheaf I).imageIdealSheafIso ≪≫
     eqToIso (congrArg Scheme.IdealSheafData.sheaf
       (imageIdealSheaf_twistingSheafToStructureSheaf I))).symm
 
 variable (I) in
 private theorem affineBlowupExceptionalIdealIsoTwistingSheaf_inv_comp_sheafι :
-    (affineBlowupExceptionalIdealIsoTwistingSheaf R I).inv ≫ (𝓔).sheafι =
+    (affineBlowupExceptionalIdealIsoTwistingSheaf R I).inv ≫
+        (affineBlowupExceptionalIdeal I).sheafι =
       twistingSheafToStructureSheaf I := by
   have hι : eqToHom (congrArg Scheme.IdealSheafData.sheaf
-      (imageIdealSheaf_twistingSheafToStructureSheaf I)) ≫ (𝓔).sheafι =
-        (twistingSheafToStructureSheaf I).imageIdealSheaf.sheafι := by
+      (imageIdealSheaf_twistingSheafToStructureSheaf I)) ≫
+        (affineBlowupExceptionalIdeal I).sheafι =
+      (twistingSheafToStructureSheaf I).imageIdealSheaf.sheafι := by
     simpa only [eqToHom_refl, Category.comp_id] using
       (eqToHom_naturality (f := Scheme.IdealSheafData.sheaf)
         (g := fun _ ↦ 𝟙_ (Proj (grade I)).Modules) Scheme.IdealSheafData.sheafι
@@ -379,58 +372,73 @@ the generator `a t` of `𝒪(1)` to the pullback of `a ∈ I` along `Proj R[It] 
 theorem affineBlowupExceptionalIdealIsoTwistingSheaf_inv_app_chartGenerator
     (a : I) (U : (Proj (grade I)).Opens)
     (hU : U ≤ basicOpen (grade I) (monomialDegreeOne a.property)) :
-    (𝓔).sheafι.app U
+    (affineBlowupExceptionalIdeal I).sheafι.app U
       ((affineBlowupExceptionalIdealIsoTwistingSheaf R I).inv.app U
         (twistingSheaf.chartGenerator 1 (monomialDegreeOne a.property)
           (monomialDegreeOne_mem_grade a.property) U hU)) =
-      (Proj.toSpecZero (grade I) ≫ Spec.map (gradeZeroEquiv I).toCommRingCatIso.hom).appLE
-        ⊤ U le_top ((Scheme.ΓSpecIso (.of R)).inv (a : R)) := by
-  rw [← coefficientSection_eq_appLE, ← twistingSheafToStructureSheaf_app_chartGenerator a U hU,
-    ← affineBlowupExceptionalIdealIsoTwistingSheaf_inv_comp_sheafι]
-  rfl
+      (Proj.toSpecCoeff (grade I)).appLE ⊤ U le_top ((Scheme.ΓSpecIso (.of R)).inv (a : R)) := by
+  have hcomp :
+      (affineBlowupExceptionalIdeal I).sheafι.app U
+        ((affineBlowupExceptionalIdealIsoTwistingSheaf R I).inv.app U
+          (twistingSheaf.chartGenerator 1 (monomialDegreeOne a.property)
+            (monomialDegreeOne_mem_grade a.property) U hU)) =
+        ((affineBlowupExceptionalIdealIsoTwistingSheaf R I).inv ≫
+          (affineBlowupExceptionalIdeal I).sheafι).app U
+            (twistingSheaf.chartGenerator 1 (monomialDegreeOne a.property)
+              (monomialDegreeOne_mem_grade a.property) U hU) :=
+    (ConcreteCategory.comp_apply _ _ _).symm.trans
+      (ConcreteCategory.congr_hom
+        (Scheme.Modules.Hom.comp_app
+          (affineBlowupExceptionalIdealIsoTwistingSheaf R I).inv
+          (affineBlowupExceptionalIdeal I).sheafι).symm _)
+  rw [hcomp, affineBlowupExceptionalIdealIsoTwistingSheaf_inv_comp_sheafι,
+    twistingSheafToStructureSheaf_app_chartGenerator a U hU, coefficientSection]
 
 variable (R I) in
 /-- **The conormal sheaf of the exceptional divisor is `𝒪(1)` restricted to it.** For the blowup
 `Proj R[It] ⟶ Spec R`, the conormal sheaf `I · 𝒪 / I² · 𝒪` of the exceptional divisor is the
 pullback of the twisting sheaf `𝒪(1)` to the exceptional divisor. -/
 def affineBlowupExceptionalConormalIsoPullbackTwistingSheaf :
-    (𝓔).subschemeι.conormal.obj ≅
-      (Scheme.Modules.pullback (𝓔).subschemeι).obj (twistingSheaf (grade I) 1) :=
-  (𝓔).subschemeι.conormalObjIsoPullbackKer ≪≫
-    (Scheme.Modules.pullback (𝓔).subschemeι).mapIso
-      (eqToIso (congrArg Scheme.IdealSheafData.sheaf (𝓔).ker_subschemeι) ≪≫
+    (affineBlowupExceptionalIdeal I).subschemeι.conormal.obj ≅
+      (Scheme.Modules.pullback (affineBlowupExceptionalIdeal I).subschemeι).obj
+        (twistingSheaf (grade I) 1) :=
+  (affineBlowupExceptionalIdeal I).subschemeι.conormalObjIsoPullbackKer ≪≫
+    (Scheme.Modules.pullback (affineBlowupExceptionalIdeal I).subschemeι).mapIso
+      (eqToIso (congrArg Scheme.IdealSheafData.sheaf
+          (affineBlowupExceptionalIdeal I).ker_subschemeι) ≪≫
         affineBlowupExceptionalIdealIsoTwistingSheaf R I)
 
 variable (I) in
-/-- **The class of the exceptional divisor is the class of `𝒪(1)`.** In the Picard group of the
-blowup `Proj R[It]`, the invertible exceptional ideal `I · 𝒪` has the class of the twisting sheaf
-`𝒪(1)`. -/
+/-- **The class of the exceptional ideal is the class of `𝒪(1)`.** In the Picard group of the
+blowup `Proj R[It]`, the invertible exceptional ideal `I · 𝒪` (i.e. `𝒪(-E)`) has the class of the
+twisting sheaf `𝒪(1)`. -/
 theorem mk_affineBlowupExceptionalIdeal :
-    LineBundleClass.mk (isEffectiveCartier_comap_toSpecZero_reesAlgebra I).toInvertibleSheaf =
+    LineBundleClass.mk (isEffectiveCartier_affineBlowupExceptionalIdeal I).toInvertibleSheaf =
       LineBundleClass.mk ⟨twistingSheaf (grade I) 1, isInvertible_twistingSheaf_reesAlgebra I 1⟩ :=
   LineBundleClass.mk_eq_mk_iff.mpr ⟨eqToIso (IsEffectiveCartier.toInvertibleSheaf_obj _) ≪≫
     affineBlowupExceptionalIdealIsoTwistingSheaf R I⟩
 
-/-- **The exceptional divisor is ample.** For a finitely generated ideal `I`, the invertible
-exceptional ideal `I · 𝒪 ≅ 𝒪(1)` is ample on the blowup `Proj R[It]`. -/
+/-- **The exceptional ideal is ample.** For a finitely generated ideal `I`, the invertible
+exceptional ideal `I · 𝒪 = 𝒪(-E) ≅ 𝒪(1)` is ample on the blowup `Proj R[It]`. -/
 theorem isAmple_affineBlowupExceptionalIdeal (hI : I.FG) :
     (LineBundleClass.mk
-      (isEffectiveCartier_comap_toSpecZero_reesAlgebra I).toInvertibleSheaf).IsAmple := by
-  have := isProper_toSpecZero_reesAlgebra hI
-  have : CompactSpace (Proj (grade I)) := QuasiCompact.compactSpace_of_compactSpace
-    (Proj.toSpecZero (grade I) ≫ Spec.map (gradeZeroEquiv I).toCommRingCatIso.hom)
+      (isEffectiveCartier_affineBlowupExceptionalIdeal I).toInvertibleSheaf).IsAmple := by
+  have : IsProper (Proj.toSpecCoeff (grade I)) :=
+    (toSpecCoeff_reesAlgebra I).symm ▸ isProper_toSpecZero_reesAlgebra hI
+  have : CompactSpace (Proj (grade I)) :=
+    QuasiCompact.compactSpace_of_compactSpace (Proj.toSpecCoeff (grade I))
   rw [mk_affineBlowupExceptionalIdeal]
   exact Proj.isAmple_twistingSheaf (fun a : I ↦ monomialDegreeOne a.property)
     (fun a ↦ monomialDegreeOne_mem_grade a.property) (iSup_basicOpen_monomialDegreeOne_coe I)
     (n := 1) one_pos
 
-/-- **The exceptional divisor is relatively ample.** For a finitely generated ideal `I`, the
-invertible exceptional ideal `I · 𝒪 ≅ 𝒪(1)` is relatively ample for the blowup
+/-- **The exceptional ideal is relatively ample.** For a finitely generated ideal `I`, the
+invertible exceptional ideal `I · 𝒪 = 𝒪(-E) ≅ 𝒪(1)` is relatively ample for the blowup
 `Proj R[It] ⟶ Spec R`. -/
 theorem isRelativelyAmple_affineBlowupExceptionalIdeal (hI : I.FG) :
-    (LineBundleClass.mk (isEffectiveCartier_comap_toSpecZero_reesAlgebra I).toInvertibleSheaf
-      ).IsRelativelyAmple
-        (Proj.toSpecZero (grade I) ≫ Spec.map (gradeZeroEquiv I).toCommRingCatIso.hom) :=
+    (LineBundleClass.mk
+      (isEffectiveCartier_affineBlowupExceptionalIdeal I).toInvertibleSheaf).IsRelativelyAmple
+        (Proj.toSpecCoeff (grade I)) :=
   (LineBundleClass.isRelativelyAmple_iff_isAmple _ _).mpr
     (isAmple_affineBlowupExceptionalIdeal hI)
 
