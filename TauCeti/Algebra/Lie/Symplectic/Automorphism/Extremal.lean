@@ -14,9 +14,9 @@ import Mathlib.LinearAlgebra.QuadraticForm.Basic
 
 Over a field of characteristic different from two, the nonzero extremal elements of the Lie
 algebra of a nondegenerate alternating form are precisely the nonzero scalar multiples of its
-transvection generators. Here extremality means that `[X,[X,Y]]` is proportional to `X` for every `Y`.
-A Lie equivalence therefore carries each such rank-one line to another. Neither the
-recognition theorem nor its application to Lie equivalences uses finite-dimensionality.
+transvection generators. An element `X` is extremal if `[X,[X,Y]]` is proportional to `X`
+for every `Y`. A Lie equivalence therefore carries each such rank-one line to another.
+Both results hold in arbitrary dimension.
 -/
 
 public section
