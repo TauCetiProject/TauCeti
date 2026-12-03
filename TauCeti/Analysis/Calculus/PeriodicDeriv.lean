@@ -46,6 +46,8 @@ protected so that opening `Function.Periodic` does not shadow `deriv` and `logDe
   first coordinate.
 * `TauCeti.periodic_deriv_of_apply_add_eq_add`: its one-variable form; for instance the derivative
   of a lift of a degree one circle map is `1`-periodic.
+* `Function.deriv_add_eq_mul_of_forall_add_eq_mul`: the derivative of a function with a
+  multiplier under translation has the same multiplier.
 * `Function.Periodic.deriv`: the derivative of a periodic function is periodic.
 * `Function.Periodic.iteratedDeriv`: the iterated derivatives of a periodic function are
   periodic.
@@ -100,6 +102,13 @@ theorem periodic_deriv_of_apply_add_eq_add {𝕜 F : Type*} [NontriviallyNormedF
 end TauCeti
 
 namespace Function
+
+/-- If `u(x + T) = ρ u(x)` for all `x`, then also `u'(x + T) = ρ u'(x)`. -/
+theorem deriv_add_eq_mul_of_forall_add_eq_mul {T : ℝ} {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] {u : ℝ → 𝕜} {ρ : 𝕜} (h : ∀ x, u (x + T) = ρ * u x) (x : ℝ) :
+    deriv u (x + T) = ρ * deriv u x := by
+  simpa only [deriv_comp_add_const, deriv_const_mul_field'] using
+    congrArg (fun f ↦ deriv f x) (funext h)
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 

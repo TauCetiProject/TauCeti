@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Analysis.ODE.Hill
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Shift
+public import TauCeti.Algebra.Ring.Periodic
+public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 
@@ -36,7 +36,7 @@ in terms of the monodromy matrix
   `w(x + π) = ρ w(x)` exists iff `ρ² - Δ ρ + 1 = 0`; `TauCeti.exists_hillFloquet_iff` (Floquet's
   theorem, DLMF 28.29.7–28.29.9): a nontrivial solution with `w(x + π) = e^{iπν} w(x)` exists iff
   `2 cos πν = Δ(λ)`.
-* `TauCeti.exists_periodic_of_forall_add_eq_cexp_mul`: such a Floquet solution is `e^{iνx} P(x)`
+* `Function.exists_periodic_of_forall_add_eq_cexp_mul`: such a Floquet solution is `e^{iνx} P(x)`
   with `P` `π`-periodic (DLMF 28.29.10).
 * `TauCeti.exists_hillFloquet_pair`: for `ν ∉ ℤ` with `2 cos πν = Δ(λ)` the Floquet solutions for
   `ν` and `-ν` have nonzero Wronskian, so they form a fundamental pair
@@ -84,216 +84,6 @@ open scoped Real
 
 namespace TauCeti
 
-/-! ### Functions with a multiplier -/
-
-section Multiplier
-
-variable {R : Type*} {T : ℝ}
-
-/-- If `u(x + T) = ρ u(x)` for all `x`, then `u(x + nT) = ρⁿ u(x)`. -/
-theorem apply_add_nat_mul_eq_pow_mul [Monoid R] {u : ℝ → R} {ρ : R}
-    (h : ∀ x, u (x + T) = ρ * u x) (n : ℕ) (x : ℝ) : u (x + n * T) = ρ ^ n * u x := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Nat.cast_succ, add_one_mul, ← add_assoc, h, ih, pow_succ', mul_assoc]
-
-/-- If `u(x + T) = ρ u(x) + c v(x)` and `v(x + T) = ρ v(x)` for all `x`, then
-`u(x + (n + 1)T) = ρⁿ⁺¹ u(x) + (n + 1) ρⁿ c v(x)`. -/
-theorem apply_add_nat_succ_mul_eq_pow_mul_add [CommSemiring R] {u v : ℝ → R} {ρ c : R}
-    (hv : ∀ x, v (x + T) = ρ * v x) (hu : ∀ x, u (x + T) = ρ * u x + c * v x) (n : ℕ)
-    (x : ℝ) :
-    u (x + (n + 1 : ℕ) * T) = ρ ^ (n + 1) * u x + (n + 1 : ℕ) * ρ ^ n * c * v x := by
-  induction n with
-  | zero => simpa using hu x
-  | succ n ih =>
-    rw [Nat.cast_succ, add_one_mul, ← add_assoc, hu, ih, apply_add_nat_mul_eq_pow_mul hv]
-    push_cast
-    ring
-
-/-- If `s² = 1` and `u(x + T) = s u(x)` for all `x`, then the reflection `x ↦ u(-x)` satisfies
-the same relation: `u(-(x + T)) = s u(-x)`. -/
-theorem apply_neg_add_eq_mul [Monoid R] {u : ℝ → R} {s : R} (hs : s ^ 2 = 1)
-    (h : ∀ x, u (x + T) = s * u x) (x : ℝ) : u (-(x + T)) = s * u (-x) := by
-  have := h (-(x + T))
-  rw [neg_add', sub_add_cancel] at this
-  rw [this, neg_add', ← mul_assoc, ← sq, hs, one_mul]
-
-/-- If `u(x + T) = ρ u(x)` for all `x`, then also `u'(x + T) = ρ u'(x)`. -/
-theorem deriv_add_eq_mul_of_forall_add_eq_mul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAlgebra ℝ 𝕜] {u : ℝ → 𝕜} {ρ : 𝕜} (h : ∀ x, u (x + T) = ρ * u x) (x : ℝ) :
-    deriv u (x + T) = ρ * deriv u x := by
-  simpa only [deriv_comp_add_const, deriv_const_mul_field'] using
-    congrArg (fun f ↦ deriv f x) (funext h)
-
-variable {u : ℝ → ℂ}
-
-/-- A function with `u(x + T) = e^{iTν} u(x)` is `e^{iνx} P(x)` with `P` `T`-periodic. -/
-theorem exists_periodic_of_forall_add_eq_cexp_mul {ν : ℂ}
-    (h : ∀ x, u (x + T) = cexp (T * I * ν) * u x) :
-    ∃ P : ℝ → ℂ, Function.Periodic P T ∧ ∀ x, u x = cexp (I * ν * x) * P x := by
-  refine ⟨fun x ↦ cexp (-(I * ν * x)) * u x, fun x ↦ ?_, fun x ↦ ?_⟩
-  · simp only [h x, ← mul_assoc, ← Complex.exp_add]
-    congr 2
-    push_cast
-    ring
-  · rw [← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul]
-
-end Multiplier
-
-/-! ### Solutions and their Cauchy data -/
-
-section CauchyData
-
-variable {Q : ℝ → ℝ} {lam : ℂ} {u v w : ℝ → ℂ}
-
-/-- The derivative of a Hill solution in terms of the basic solutions:
-`w'(x) = w(0) w_I'(x) + w'(0) w_II'(x)`. -/
-theorem IsHillSolution.deriv_eq_add (hQ : Continuous Q) (hw : IsHillSolution Q lam w) (x : ℝ) :
-    deriv w x = w 0 * deriv (hillWI Q lam) x + deriv w 0 * deriv (hillWII Q lam) x := by
-  conv_lhs => rw [funext (hw.eq_add hQ)]
-  exact ((((isHillSolution_hillWI Q lam).hasDerivAt x).const_mul (w 0)).add
-    (((isHillSolution_hillWII Q lam).hasDerivAt x).const_mul (deriv w 0))).deriv
-
-/-- A Hill solution vanishes identically iff its Cauchy data at `0` vanish. -/
-theorem IsHillSolution.eq_zero_iff (hQ : Continuous Q) (hw : IsHillSolution Q lam w) :
-    w = 0 ↔ w 0 = 0 ∧ deriv w 0 = 0 :=
-  ⟨fun h ↦ by simp [h], fun h ↦ hw.eq_zero_of_eq_zero hQ h.1 h.2⟩
-
-/-- Where a Hill solution does not vanish, the potential is continuous. -/
-theorem IsHillSolution.continuousAt_of_ne_zero (hw : IsHillSolution Q lam w) {x : ℝ}
-    (hx : w x ≠ 0) : ContinuousAt Q x := by
-  have h2 := hw.contDiff.continuous_iteratedDeriv 2 le_rfl
-  have hc : ContinuousAt (fun y ↦ (-iteratedDeriv 2 w y / w y - lam).re) x :=
-    Complex.continuous_re.continuousAt.comp
-      ((h2.continuousAt.neg.div hw.continuous.continuousAt hx).sub continuousAt_const)
-  refine hc.congr (Filter.eventually_of_mem (hw.continuous.continuousAt.eventually_ne hx)
-    fun y (hy : w y ≠ 0) ↦ ?_)
-  dsimp only
-  rw [hw.iteratedDeriv_two y, neg_mul, neg_neg, mul_div_assoc, div_self hy, mul_one,
-    add_sub_cancel_left, Complex.ofReal_re]
-
-/-- If two Hill solutions have nonzero Wronskian, the potential is continuous: at a point where
-`Q` is discontinuous every solution vanishes. -/
-theorem IsHillSolution.continuous_of_wronskian_ne_zero (hu : IsHillSolution Q lam u)
-    (hw : IsHillSolution Q lam w) (hW : u 0 * deriv w 0 - deriv u 0 * w 0 ≠ 0) :
-    Continuous Q := by
-  refine continuous_iff_continuousAt.2 fun x ↦ ?_
-  by_cases hx : u x = 0
-  · refine hw.continuousAt_of_ne_zero fun hwx ↦ hW ?_
-    rw [← hu.wronskian_eq hw x 0, hx, hwx]
-    ring
-  · exact hu.continuousAt_of_ne_zero hx
-
-/-- Two Hill solutions with proportional Cauchy data at `0` are proportional. -/
-theorem IsHillSolution.eq_smul_of_eq (hQ : Continuous Q) (hu : IsHillSolution Q lam u)
-    (hw : IsHillSolution Q lam w) {k : ℂ} (h₀ : w 0 = k * u 0)
-    (h₁ : deriv w 0 = k * deriv u 0) : w = k • u :=
-  hw.eq_of_eq_of_deriv_eq hQ (hu.smul k) h₀
-    (by rw [h₁, deriv_const_smul _ (hu.differentiable 0), smul_eq_mul])
-
-/-- The combination `a w_I + b w_II` has derivative `b` at `0`; its value at `0` is `a`. -/
-theorem deriv_smul_hillWI_add_smul_hillWII_zero (hQ : Continuous Q) (a b : ℂ) :
-    deriv (a • hillWI Q lam + b • hillWII Q lam) 0 = b := by
-  have hd : HasDerivAt (a • hillWI Q lam + b • hillWII Q lam)
-      (a * deriv (hillWI Q lam) 0 + b * deriv (hillWII Q lam) 0) 0 :=
-    (((isHillSolution_hillWI Q lam).hasDerivAt 0).const_smul a).add
-      (((isHillSolution_hillWII Q lam).hasDerivAt 0).const_smul b)
-  rw [hd.deriv, deriv_hillWI_zero, deriv_hillWII_zero hQ]
-  ring
-
-/-- If the Wronskian of two Hill solutions vanishes and the first is nonzero, the second is a
-multiple of the first. -/
-theorem IsHillSolution.exists_eq_smul_of_wronskian_eq_zero (hQ : Continuous Q)
-    (hu : IsHillSolution Q lam u) (hw : IsHillSolution Q lam w) (hu0 : u ≠ 0)
-    (hW : u 0 * deriv w 0 - deriv u 0 * w 0 = 0) : ∃ k : ℂ, w = k • u := by
-  by_cases h₀ : u 0 = 0
-  · have h₁ : deriv u 0 ≠ 0 := fun h ↦ hu0 ((hu.eq_zero_iff hQ).2 ⟨h₀, h⟩)
-    have hw₀ : w 0 = 0 := by
-      rw [h₀, zero_mul, zero_sub, neg_eq_zero] at hW
-      exact (mul_eq_zero.1 hW).resolve_left h₁
-    exact ⟨deriv w 0 / deriv u 0, hu.eq_smul_of_eq hQ hw (by rw [hw₀, h₀, mul_zero])
-      (by field_simp)⟩
-  · refine ⟨w 0 / u 0, hu.eq_smul_of_eq hQ hw (by field_simp) ?_⟩
-    field_simp
-    linear_combination hW
-
-/-- **Fundamental pairs.** If two Hill solutions have nonzero Wronskian, every solution is a
-linear combination of them. -/
-theorem IsHillSolution.exists_eq_smul_add_smul (hu : IsHillSolution Q lam u)
-    (hw : IsHillSolution Q lam w) (hW : u 0 * deriv w 0 - deriv u 0 * w 0 ≠ 0)
-    (hv : IsHillSolution Q lam v) : ∃ a b : ℂ, v = a • u + b • w := by
-  have hQ := hu.continuous_of_wronskian_ne_zero hw hW
-  set W := u 0 * deriv w 0 - deriv u 0 * w 0
-  refine ⟨(v 0 * deriv w 0 - deriv v 0 * w 0) / W, (u 0 * deriv v 0 - deriv u 0 * v 0) / W, ?_⟩
-  set a := (v 0 * deriv w 0 - deriv v 0 * w 0) / W
-  set b := (u 0 * deriv v 0 - deriv u 0 * v 0) / W
-  have hd : HasDerivAt (a • u + b • w) (a * deriv u 0 + b * deriv w 0) 0 :=
-    ((hu.hasDerivAt 0).const_smul a).add ((hw.hasDerivAt 0).const_smul b)
-  refine hv.eq_of_eq_of_deriv_eq hQ ((hu.smul a).add (hw.smul b)) (x₀ := 0) ?_ ?_
-  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, a, b]
-    field_simp
-    ring
-  · rw [hd.deriv]
-    simp only [a, b]
-    field_simp
-    ring
-
-/-- Two nonzero Hill solutions with distinct multipliers along the same shift have nonzero
-Wronskian. -/
-theorem IsHillSolution.wronskian_ne_zero_of_ne (hQ : Continuous Q) (hu : IsHillSolution Q lam u)
-    (hw : IsHillSolution Q lam w) (hu0 : u ≠ 0) (hw0 : w ≠ 0) {T : ℝ} {ρ σ : ℂ} (hρσ : ρ ≠ σ)
-    (hmu : ∀ x, u (x + T) = ρ * u x) (hmw : ∀ x, w (x + T) = σ * w x) :
-    u 0 * deriv w 0 - deriv u 0 * w 0 ≠ 0 := by
-  intro hW
-  obtain ⟨k, rfl⟩ := hu.exists_eq_smul_of_wronskian_eq_zero hQ hw hu0 hW
-  obtain ⟨x, hx⟩ := Function.ne_iff.1 hw0
-  have hk : (ρ - σ) * (k * u x) = 0 := by
-    have := hmw x
-    simp only [Pi.smul_apply, smul_eq_mul, hmu x] at this
-    linear_combination this
-  simp only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hx
-  exact hx ((mul_eq_zero.1 hk).resolve_left (sub_ne_zero.2 hρσ))
-
-/-- If two Hill solutions with nonzero Wronskian both satisfy `w(x + T) = s w(x)`, so does every
-solution. -/
-theorem IsHillSolution.forall_add_eq_mul_of_wronskian_ne_zero (hu : IsHillSolution Q lam u)
-    (hw : IsHillSolution Q lam w)
-    (hW : u 0 * deriv w 0 - deriv u 0 * w 0 ≠ 0) {T : ℝ} {s : ℂ}
-    (hmu : ∀ x, u (x + T) = s * u x) (hmw : ∀ x, w (x + T) = s * w x)
-    (hv : IsHillSolution Q lam v) (x : ℝ) : v (x + T) = s * v x := by
-  obtain ⟨a, b, rfl⟩ := hu.exists_eq_smul_add_smul hw hW hv
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hmu, hmw]
-  ring
-
-/-- **Shift by a period.** If `Q` has period `T`, every solution satisfies
-`w(x + T) = w(T) w_I(x) + w'(T) w_II(x)`. -/
-theorem IsHillSolution.eq_add_of_periodic (hQ : Continuous Q) {T : ℝ}
-    (hper : Function.Periodic Q T) (hw : IsHillSolution Q lam w) (x : ℝ) :
-    w (x + T) = w T * hillWI Q lam x + deriv w T * hillWII Q lam x := by
-  simpa only [zero_add, deriv_comp_add_const] using (hw.comp_add_of_periodic hper).eq_add hQ x
-
-/-- **Shift by a period, derivative.** If `Q` has period `T`, every solution satisfies
-`w'(x + T) = w(T) w_I'(x) + w'(T) w_II'(x)`. -/
-theorem IsHillSolution.deriv_eq_add_of_periodic (hQ : Continuous Q) {T : ℝ}
-    (hper : Function.Periodic Q T) (hw : IsHillSolution Q lam w) (x : ℝ) :
-    deriv w (x + T) = w T * deriv (hillWI Q lam) x + deriv w T * deriv (hillWII Q lam) x := by
-  simpa only [zero_add, deriv_comp_add_const] using
-    (hw.comp_add_of_periodic hper).deriv_eq_add hQ x
-
-/-- A solution satisfies `w(x + T) = ρ w(x)` for all `x` iff its Cauchy data at `T` are `ρ`
-times its Cauchy data at `0`. -/
-theorem IsHillSolution.forall_add_eq_mul_iff (hQ : Continuous Q) {T : ℝ}
-    (hper : Function.Periodic Q T) (hw : IsHillSolution Q lam w) (ρ : ℂ) :
-    (∀ x, w (x + T) = ρ * w x) ↔ w T = ρ * w 0 ∧ deriv w T = ρ * deriv w 0 := by
-  refine ⟨fun h ↦ ⟨by simpa using h 0, by simpa using deriv_add_eq_mul_of_forall_add_eq_mul h 0⟩,
-    fun h x ↦ ?_⟩
-  · have := (hw.comp_add_of_periodic hper).eq_of_eq_of_deriv_eq hQ (hw.smul ρ) (x₀ := 0)
-      (by simpa using h.1) (by rw [deriv_comp_add_const, zero_add, h.2,
-        deriv_const_smul _ (hw.differentiable 0), smul_eq_mul])
-    simpa using congrFun this x
-
-end CauchyData
-
 /-! ### The monodromy matrix and the discriminant -/
 
 section Monodromy
@@ -334,8 +124,7 @@ theorem IsHillSolution.hillMonodromy_mulVec (hQ : Continuous Q) (hw : IsHillSolu
     hillMonodromy Q lam *ᵥ ![w 0, deriv w 0] = ![w π, deriv w π] := by
   ext i
   fin_cases i <;>
-    simp only [mulVec, dotProduct, hillMonodromy, Fin.sum_univ_two, of_apply, cons_val',
-      cons_val_zero, cons_val_one, cons_val_fin_one, Fin.zero_eta, Fin.mk_one, Fin.isValue,
+    simp [mulVec, dotProduct, hillMonodromy, Fin.sum_univ_two,
       hw.eq_add hQ π, hw.deriv_eq_add hQ π] <;> ring
 
 /-- `det (M(λ) - μ I) = μ² - Δ(λ) μ + 1`. -/
@@ -343,9 +132,7 @@ theorem det_hillMonodromy_sub_smul (hQ : Continuous Q) (lam μ : ℂ) :
     (hillMonodromy Q lam - μ • (1 : Matrix (Fin 2) (Fin 2) ℂ)).det =
       μ ^ 2 - hillDiscriminant Q lam * μ + 1 := by
   rw [det_fin_two]
-  simp only [hillMonodromy, hillDiscriminant, Matrix.sub_apply, Matrix.smul_apply, of_apply,
-    cons_val', cons_val_zero, cons_val_one, cons_val_fin_one, one_apply_eq, smul_eq_mul, mul_one,
-    ne_eq, zero_ne_one, one_ne_zero, not_false_eq_true, one_apply_ne, mul_zero, sub_zero]
+  simp [hillMonodromy, hillDiscriminant]
   linear_combination hillWI_mul_deriv_hillWII_sub hQ lam π
 
 /-- **Liouville's theorem for the monodromy matrix.** `det M(λ) = 1`, the Wronskian of
@@ -364,8 +151,7 @@ theorem charpoly_hillMonodromy (hQ : Continuous Q) (lam : ℂ) :
 theorem trace_hillMonodromy_sq (hQ : Continuous Q) (lam : ℂ) :
     (hillMonodromy Q lam ^ 2).trace = hillDiscriminant Q lam ^ 2 - 2 := by
   rw [sq, trace_fin_two]
-  simp only [hillMonodromy, hillDiscriminant, Matrix.mul_apply, of_apply, cons_val',
-    cons_val_fin_one, cons_val_zero, cons_val_one, Fin.sum_univ_two]
+  simp [hillMonodromy, hillDiscriminant, Matrix.mul_apply, Fin.sum_univ_two]
   linear_combination (-2) * hillWI_mul_deriv_hillWII_sub hQ lam π
 
 /-- For continuous `Q`, the discriminant `λ ↦ Δ(λ)` is entire. -/
@@ -424,8 +210,8 @@ theorem exists_hillFloquet_iff (hQ : Continuous Q) (hper : Function.Periodic Q �
       2 * Complex.cos (π * ν) = hillDiscriminant Q lam := by
   rw [exists_hillSolution_forall_add_pi_eq_mul_iff hQ hper]
   have h2 : 2 * Complex.cos (π * ν) = cexp (π * I * ν) + (cexp (π * I * ν))⁻¹ := by
-    rw [Complex.two_cos, ← Complex.exp_neg]
-    ring_nf
+    simpa [Complex.exp_neg, mul_comm, mul_left_comm, mul_assoc] using
+      (Complex.two_cos (x := π * ν))
   rw [h2]
   have hρ : cexp (π * I * ν) ≠ 0 := Complex.exp_ne_zero _
   constructor <;> intro h
@@ -433,14 +219,6 @@ theorem exists_hillFloquet_iff (hQ : Continuous Q) (hper : Function.Periodic Q �
     linear_combination h
   · field_simp at h
     linear_combination h
-
-/-- `e^{iπν} = e^{-iπν}` only for integer `ν`. -/
-theorem cexp_pi_mul_I_mul_ne_cexp_neg {ν : ℂ} (hν : ∀ n : ℤ, ν ≠ n) :
-    cexp (π * I * ν) ≠ cexp (π * I * -ν) := by
-  intro h
-  obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.1 h
-  have : (ν - n) * (2 * π * I) = 0 := by linear_combination hn
-  exact hν n (sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_right two_pi_I_ne_zero))
 
 /-- **Fundamental pair of Floquet solutions.** For a continuous `π`-periodic potential and
 `ν ∉ ℤ` with `2 cos πν = Δ(λ)`, there are solutions `w₁`, `w₂` with `w₁(x + π) = e^{iπν} w₁(x)`
@@ -456,7 +234,11 @@ theorem exists_hillFloquet_pair (hQ : Continuous Q) (hper : Function.Periodic Q 
   obtain ⟨w₂, hw₂, hw₂0, hm₂⟩ := (exists_hillFloquet_iff hQ hper lam (-ν)).2
     (by rw [mul_neg, Complex.cos_neg, hc])
   exact ⟨w₁, w₂, hw₁, hw₂, hm₁, hm₂, hw₁.wronskian_ne_zero_of_ne hQ hw₂ hw₁0 hw₂0
-    (cexp_pi_mul_I_mul_ne_cexp_neg hν) hm₁ hm₂⟩
+    (by
+      simpa [mul_neg] using Complex.exp_ne_exp_neg (z := π * I * ν) (fun n hn ↦
+        hν n (mul_left_cancel₀
+          (mul_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) I_ne_zero)
+          (hn.trans (mul_comm _ _))))) hm₁ hm₂⟩
 
 end Floquet
 
@@ -503,10 +285,9 @@ theorem IsHillSolution.floquet_or (hQ : Continuous Q) (hper : Function.Periodic 
     fun x ↦ ?_⟩
   · exact congrFun h x
   · have h2 : 2 * Complex.cos (π * ν) = cexp (π * I * ν) + cexp (π * I * -ν) := by
-      rw [Complex.two_cos]
-      ring_nf
+      simpa [mul_comm, mul_left_comm, mul_assoc] using (Complex.two_cos (x := π * ν))
     have hρ : cexp (π * I * ν) * cexp (π * I * -ν) = 1 := by
-      rw [← Complex.exp_add, mul_neg, add_neg_cancel, Complex.exp_zero]
+      simp [mul_neg, Complex.exp_neg]
     rw [hw.add_pi_add_pi hQ hper, ← hc, h2]
     linear_combination w x * hρ
 
@@ -525,8 +306,8 @@ theorem hillMonodromy_eq_smul_of_forall (hQ : Continuous Q) {s : ℂ}
     hillMonodromy Q lam = s • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
   have hI := h _ (isHillSolution_hillWI Q lam)
   have hII := h _ (isHillSolution_hillWII Q lam)
-  have hI' := deriv_add_eq_mul_of_forall_add_eq_mul hI 0
-  have hII' := deriv_add_eq_mul_of_forall_add_eq_mul hII 0
+  have hI' := Function.deriv_add_eq_mul_of_forall_add_eq_mul hI 0
+  have hII' := Function.deriv_add_eq_mul_of_forall_add_eq_mul hII 0
   simp only [zero_add, deriv_hillWI_zero, deriv_hillWII_zero hQ] at hI' hII'
   have hI0 := hI 0
   have hII0 := hII 0
@@ -613,11 +394,6 @@ section Periodic
 
 variable {Q : ℝ → ℝ} {lam : ℂ} {w : ℝ → ℂ}
 
-/-- A solution with multiplier `±1` has period `2π`. -/
-private lemma periodic_two_pi_of_forall_add_pi_eq_mul {s : ℂ} (hs : s ^ 2 = 1)
-    (h : ∀ x, w (x + π) = s * w x) : Function.Periodic w (2 * π) := fun x ↦ by
-  simpa [hs] using apply_add_nat_mul_eq_pow_mul h 2 x
-
 /-- The case of distinct multipliers `ρ ≠ σ` in `TauCeti.IsHillSolution.periodic_of_periodic`. -/
 private lemma periodic_of_periodic_of_ne (hQ : Continuous Q) (hper : Function.Periodic Q π)
     (hw : IsHillSolution Q lam w) (hw0 : w ≠ 0) {n : ℕ} (hwn : Function.Periodic w (n * π))
@@ -631,8 +407,8 @@ private lemma periodic_of_periodic_of_ne (hQ : Continuous Q) (hper : Function.Pe
   obtain ⟨a, b, rfl⟩ := hw₁.exists_eq_smul_add_smul hw₂ hW hw
   have E : ∀ x, a * (ρ ^ n - 1) * w₁ x + b * (σ ^ n - 1) * w₂ x = 0 := fun x ↦ by
     have h := hwn x
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, apply_add_nat_mul_eq_pow_mul m₁,
-      apply_add_nat_mul_eq_pow_mul m₂] at h
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Function.apply_add_nat_mul_eq_pow_mul m₁,
+      Function.apply_add_nat_mul_eq_pow_mul m₂] at h
     linear_combination h
   have E' : ∀ x, a * (ρ ^ n - 1) * ρ * w₁ x + b * (σ ^ n - 1) * σ * w₂ x = 0 := fun x ↦ by
     have h := E (x + π)
@@ -655,8 +431,8 @@ private lemma periodic_of_periodic_of_ne (hQ : Continuous Q) (hper : Function.Pe
     · exact ⟨hρn, by simpa [hρn] using hn⟩
   intro x
   obtain ⟨c, d, rfl⟩ := hw₁.exists_eq_smul_add_smul hw₂ hW hv
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, apply_add_nat_mul_eq_pow_mul m₁,
-    apply_add_nat_mul_eq_pow_mul m₂, hboth.1, hboth.2, one_mul]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Function.apply_add_nat_mul_eq_pow_mul m₁,
+    Function.apply_add_nat_mul_eq_pow_mul m₂, hboth.1, hboth.2, one_mul]
 
 /-- The case of a double multiplier `s = ±1` in `TauCeti.IsHillSolution.periodic_of_periodic`:
 it does not occur. -/
@@ -669,8 +445,8 @@ private lemma not_periodic_of_discriminant_eq (hQ : Continuous Q)
   obtain ⟨c, hc⟩ := hall w hw
   have hs0 : s ≠ 0 := by rintro rfl; simp at hs
   by_cases hc0 : c = 0
-  · exact hw2 (periodic_two_pi_of_forall_add_pi_eq_mul hs fun x ↦ by simp [hc, hc0])
-  have hit := fun x ↦ apply_add_nat_succ_mul_eq_pow_mul_add hPm hc n x
+  · exact hw2 (Function.periodic_two_mul_of_forall_add_eq_mul hs fun x ↦ by simp [hc, hc0])
+  have hit := fun x ↦ Function.apply_add_nat_succ_mul_eq_pow_mul_add hPm hc n x
   by_cases hsn : s ^ (n + 1) = 1
   · refine hP0 (funext fun x ↦ ?_)
     have h := hit x
@@ -684,7 +460,7 @@ private lemma not_periodic_of_discriminant_eq (hQ : Continuous Q)
       rw [hwn x] at h
       field_simp
       linear_combination h
-    exact hw2 (periodic_two_pi_of_forall_add_pi_eq_mul hs fun x ↦ by rw [hκ, hκ, hPm]; ring)
+    exact hw2 (Function.periodic_two_mul_of_forall_add_eq_mul hs fun x ↦ by rw [hκ, hκ, hPm]; ring)
 
 /-- **Periodic solutions of period `nπ`** (DLMF §28.29(ii)). For a continuous `π`-periodic
 potential, if some solution has period `nπ` but not period `2π` (for instance, least period `nπ`
@@ -701,14 +477,12 @@ theorem IsHillSolution.periodic_of_periodic (hQ : Continuous Q) (hper : Function
     rw [← Complex.two_cos, hz]
     ring
   have hprod : cexp (z * I) * cexp (-z * I) = 1 := by
-    rw [← Complex.exp_add, neg_mul, add_neg_cancel, Complex.exp_zero]
+    simp [neg_mul, Complex.exp_neg]
   by_cases hρσ : cexp (z * I) = cexp (-z * I)
   · rcases n with _ | n
     · simp [Function.Periodic]
     · refine (not_periodic_of_discriminant_eq hQ hper hw n hwn hw2 (s := cexp (z * I)) ?_ ?_).elim
-      · rw [sq]
-        nth_rw 2 [hρσ]
-        exact hprod
+      · simpa only [sq, ← hρσ] using hprod
       · rw [← hsum, ← hρσ]
         ring
   · exact periodic_of_periodic_of_ne hQ hper hw hw0 hwn hρσ hprod
@@ -769,12 +543,11 @@ theorem hillWI_add_eq_mul_of_even (hQ : Continuous Q) (heven : ∀ x, Q (-x) = Q
     (hw.hasDerivAt 0).add (HasDerivAt.scomp 0 (hw.hasDerivAt (-0)) (hasDerivAt_neg 0))
   have he := (isHillSolution_hillWI Q lam).eq_smul_of_eq hQ hf (k := 2 * w 0)
     (by rw [hillWI_zero hQ, neg_zero]; ring) (by rw [hd.deriv, deriv_hillWI_zero]; simp)
-  have h1 := congrFun he (x + T)
-  have h2 := congrFun he x
-  simp only [Pi.smul_apply, smul_eq_mul] at h1 h2
-  rw [hws, apply_neg_add_eq_mul hs hws] at h1
-  refine mul_left_cancel₀ (mul_ne_zero two_ne_zero hw0) ?_
-  linear_combination -h1 + s * h2
+  apply Function.forall_add_eq_mul_of_eq_mul (mul_ne_zero two_ne_zero hw0)
+    (fun y ↦ congrFun he y) (x := x)
+  intro y
+  rw [hws, Function.apply_neg_add_eq_mul hs hws]
+  ring
 
 /-- For a continuous even potential and `s = ±1`: if a solution `w` with `w'(0) ≠ 0` satisfies
 `w(x + T) = s w(x)`, so does `w_II`. -/
@@ -787,27 +560,11 @@ theorem hillWII_add_eq_mul_of_even (hQ : Continuous Q) (heven : ∀ x, Q (-x) = 
   have he := (isHillSolution_hillWII Q lam).eq_smul_of_eq hQ hf (k := 2 * deriv w 0)
     (by rw [hillWII_zero, neg_zero]; ring)
     (by rw [hd.deriv, deriv_hillWII_zero hQ, neg_zero, neg_one_smul, sub_neg_eq_add]; ring)
-  have h1 := congrFun he (x + T)
-  have h2 := congrFun he x
-  simp only [Pi.smul_apply, smul_eq_mul] at h1 h2
-  rw [hws, apply_neg_add_eq_mul hs hws] at h1
-  refine mul_left_cancel₀ (mul_ne_zero two_ne_zero hw0) ?_
-  linear_combination -h1 + s * h2
-
-/-- For a continuous even potential, `w_I'` is odd: `w_I'(-x) = -w_I'(x)`. -/
-theorem deriv_hillWI_neg (hQ : Continuous Q) (heven : ∀ x, Q (-x) = Q x) (lam : ℂ) (x : ℝ) :
-    deriv (hillWI Q lam) (-x) = -deriv (hillWI Q lam) x := by
-  have h := congrArg (fun f ↦ deriv f x) (funext (hillWI_neg hQ heven lam))
-  simp only [deriv_comp_neg] at h
-  rw [← h, neg_neg]
-
-/-- For a continuous even potential, `w_II'` is even: `w_II'(-x) = w_II'(x)`. -/
-theorem deriv_hillWII_neg (hQ : Continuous Q) (heven : ∀ x, Q (-x) = Q x) (lam : ℂ) (x : ℝ) :
-    deriv (hillWII Q lam) (-x) = deriv (hillWII Q lam) x := by
-  have h := congrArg (fun f ↦ deriv f x) (funext fun y ↦
-    (hillWII_neg hQ heven lam y).trans (Pi.neg_apply (hillWII Q lam) y).symm)
-  simp only [deriv_comp_neg, deriv.neg] at h
-  exact neg_injective h
+  apply Function.forall_add_eq_mul_of_eq_mul (mul_ne_zero two_ne_zero hw0)
+    (fun y ↦ congrFun he y) (x := x)
+  intro y
+  rw [hws, Function.apply_neg_add_eq_mul hs hws]
+  ring
 
 /-- The four relations between the values at `π/2` and at `π` from which the half-period
 identities follow: the period-shift formulas and their derivatives, at `x = -π/2`. -/
