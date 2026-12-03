@@ -47,9 +47,9 @@ supports (`ContinuousLinearMap.exists_sectionSchwartzKernel_eq_of_ne`).
 The kernel vanishes where the operator does: if `A t` vanishes on an open set `O₁` for every test
 `t` supported in an open set `O₂`, then `K_A` vanishes on `O₁ × O₂`
 (`ContinuousLinearMap.disjoint_prod_dsupport_sectionSchwartzKernel`), since the cut-off operators
-`f₁ A g₁` above are zero. If `A` is local, as differential operators are, this holds for disjoint
-`O₁` and `O₂`, so `K_A` is supported on the diagonal
-(`ContinuousLinearMap.dsupport_sectionSchwartzKernel_subset_diagonal`).
+`f₁ A g₁` above are zero (`TauCeti.BundleTest.smulLeftCLM_comp_comp_smulLeftCLM_eq_zero`). If
+`A` is local, as differential operators are, this holds for disjoint `O₁` and `O₂`, so `K_A` is
+supported on the diagonal (`ContinuousLinearMap.dsupport_sectionSchwartzKernel_subset_diagonal`).
 
 ## Main declarations
 
@@ -237,17 +237,10 @@ theorem disjoint_prod_dsupport_sectionSchwartzKernel
   refine disjoint_left.2 fun p hp hpK ↦ ?_
   obtain ⟨f₁, g₁, hf₁, hg₁, U, hU, hK⟩ :=
     exists_sectionSchwartzKernel_eq_of_mem_nhds A (hO₁.mem_nhds hp.1) (hO₂.mem_nhds hp.2)
-  -- The cut-off operator `f₁ A g₁` is zero, since `g₁ t` is supported in `O₂`.
-  have h0 : smulLeftCLM f₁ ∘L A ∘L smulLeftCLM g₁ = 0 := by
-    ext t x
-    rw [comp_apply, comp_apply, smulLeftCLM_apply, _root_.zero_apply, BundleTest.zero_apply]
-    by_cases hx : x ∈ tsupport f₁
-    · rw [hA _ (((tsupport_smulLeftCLM_subset g₁ t).trans inter_subset_left).trans hg₁) x
-        (hf₁ hx), smul_zero]
-    · rw [image_eq_zero_of_notMem_tsupport hx, zero_smul]
   refine notMem_dsupport_iff.2 ⟨interior U, isOpen_interior, mem_interior_iff_mem_nhds.2 hU,
     isVanishingOn_iff.2 fun Φ hΦ ↦ ?_⟩ hpK
-  rw [hK Φ (hΦ.trans interior_subset), h0, sectionSchwartzKernel_zero, _root_.zero_apply]
+  rw [hK Φ (hΦ.trans interior_subset), smulLeftCLM_comp_comp_smulLeftCLM_eq_zero hA hf₁ hg₁,
+    sectionSchwartzKernel_zero, _root_.zero_apply]
 
 section Diagonal
 

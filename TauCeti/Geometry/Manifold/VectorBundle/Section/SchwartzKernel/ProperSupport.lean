@@ -42,8 +42,8 @@ finite-dimensional model.
 
 From the kernel to the operator, the support of `A t` lies in the set of points `x` with
 `(x, y) ∈ supp K_A` for some `y ∈ supp t`
-(`ContinuousLinearMap.tsupport_apply_subset_image_dsupport_sectionSchwartzKernel`): the support of
-the distributional section of `A t` satisfies this bound
+(`ContinuousLinearMap.tsupport_apply_subset_image_fst_dsupport_sectionSchwartzKernel`): the
+support of the distributional section of `A t` satisfies this bound
 (`TauCeti.BundleTest.dsupport_subset_image_fst_of_forall_eq_externalTensor`), and it is the
 support of `A t` because `A t` is continuous
 (`TauCeti.BundleDistribution.dsupport_ofSection`). This uses a model with an inner product, as
@@ -157,7 +157,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 /-- **The support of the image of a test.** The support of `A t` lies in the set of points `x`
 such that `(x, y)` lies in the support of the Schwartz kernel of `A` for some `y` in the support
 of `t`. -/
-theorem tsupport_apply_subset_image_dsupport_sectionSchwartzKernel (t : BundleTest J F' W) :
+theorem tsupport_apply_subset_image_fst_dsupport_sectionSchwartzKernel (t : BundleTest J F' W) :
     closure {x | A t x ≠ 0} ⊆
       Prod.fst '' (dsupport A.sectionSchwartzKernel ∩ univ ×ˢ closure {y | t y ≠ 0}) := by
   rw [← BundleDistribution.dsupport_ofSection (I := I) (A t).contMDiff.continuous]
@@ -173,7 +173,7 @@ theorem forall_isCompact_dsupport_sectionSchwartzKernel_inter_univ_prod_iff :
         ∀ t : BundleTest J F' W, closure {y | t y ≠ 0} ⊆ L → closure {x | A t x ≠ 0} ⊆ L' := by
   refine ⟨fun hK L hL ↦ ⟨_, (hK L hL).image continuous_fst, fun t ht ↦ ?_⟩,
     fun hA _ hL ↦ A.isCompact_dsupport_sectionSchwartzKernel_inter_univ_prod hA hL⟩
-  exact (A.tsupport_apply_subset_image_dsupport_sectionSchwartzKernel t).trans
+  exact (A.tsupport_apply_subset_image_fst_dsupport_sectionSchwartzKernel t).trans
     (image_mono (inter_subset_inter_right _ (prod_mono subset_rfl ht)))
 
 /-- **Proper support over `M`.** The support of the Schwartz kernel of `A` meets every `K × N`, for
@@ -190,7 +190,7 @@ theorem forall_isCompact_dsupport_sectionSchwartzKernel_inter_prod_univ_iff :
   by_contra hAt
   obtain ⟨O, hO, hKO, htO⟩ := mem_nhdsSet_iff_exists.1 ht
   obtain ⟨p, ⟨hpK, -, hpt⟩, rfl⟩ :=
-    A.tsupport_apply_subset_image_dsupport_sectionSchwartzKernel t (subset_closure hAt)
+    A.tsupport_apply_subset_image_fst_dsupport_sectionSchwartzKernel t (subset_closure hAt)
   have hsub : closure {y | t y ≠ 0} ⊆ Oᶜ :=
     closure_minimal (fun y hy hyO ↦ hy (htO hyO)) hO.isClosed_compl
   exact hsub hpt (hKO ⟨p, ⟨hpK, hx, mem_univ _⟩, rfl⟩)

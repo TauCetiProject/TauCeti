@@ -281,6 +281,8 @@ theorem isCompact_dsupport_sectionPseudodifferentialKernel_inter_univ_prod
     (fun L hL ↦ ?_) hL
   obtain ⟨L', hL', hPL', -⟩ := hP' L hL
   refine ⟨L', hL', fun t ht ↦ ?_⟩
+  -- The coercion of a bundle test `t` to a section elaborates to
+  -- `((ofCompactlySupported _ V E).symm t).val`, so `ht` is a support bound for that section.
   have := hPL' ((ofCompactlySupported _ V E).symm t).val (by rwa [ContMDiffSection.tsupport_def])
   simpa [ContMDiffSection.tsupport_def] using this
 
@@ -296,6 +298,7 @@ theorem isCompact_dsupport_sectionPseudodifferentialKernel_inter_prod_univ
   obtain ⟨K', hK', -, hPK'⟩ := hP' K hK
   refine ⟨K', hK', fun t ht x hx ↦ ?_⟩
   rw [sectionPseudodifferentialCLM_apply]
+  -- `t y` elaborates to `((ofCompactlySupported _ V E).symm t).val y`, the section in `hPK'`.
   exact hPK' _ ht x hx
 
 end TauCeti.BundleTest

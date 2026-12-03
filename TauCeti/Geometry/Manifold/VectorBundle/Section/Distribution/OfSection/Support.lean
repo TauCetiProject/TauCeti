@@ -42,7 +42,9 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.BundleDistribution
 
-variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+section NormedSpace
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
@@ -70,6 +72,20 @@ theorem dsupport_ofSection_subset (u : (x : M) → W x) :
         simp [this]
     rw [ofSection_apply hu, h0, integralDensity_zero]
   · simp [ofSection_eq_zero_of_not_locallyIntegrableSection hu]
+
+end NormedSpace
+
+section InnerProductSpace
+
+variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
+  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
+  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I]
+  {u : (x : M) → W x}
 
 /-- A continuous section vanishes at every point outside the support of its distributional
 section. -/
@@ -105,5 +121,7 @@ theorem dsupport_ofSection (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x)) 
   (dsupport_ofSection_subset u).antisymm <| closure_minimal
     (fun _ hx ↦ not_not.1 fun hx' ↦ hx (eq_zero_of_notMem_dsupport_ofSection hu hx'))
     (BundleTest.isClosed_dsupport _)
+
+end InnerProductSpace
 
 end TauCeti.BundleDistribution
