@@ -22,6 +22,7 @@ and second derivatives.
 public section
 
 open MeasureTheory
+open scoped NNReal
 
 namespace ProbabilityTheory.IsGaussian
 
@@ -38,8 +39,9 @@ theorem integrable_of_norm_le_quadratic {g : E → F} (hg : AEStronglyMeasurable
   exact Integrable.mono' (((integrable_const a).add (h₁.const_mul b)).add (h₂.const_mul c))
     hg (ae_of_all _ h)
 
-/-- A real-valued Lipschitz function is integrable under a Gaussian measure. -/
-theorem integrable_of_lipschitzWith {g : E → ℝ} (hg : LipschitzWith K g) : Integrable g μ := by
+/-- A Lipschitz function is integrable under a Gaussian measure. -/
+theorem integrable_of_lipschitzWith {K : ℝ≥0} {g : E → F} (hg : LipschitzWith K g) :
+    Integrable g μ := by
   have hbound : ∀ x, ‖g x‖ ≤ ‖g 0‖ + (K : ℝ) * ‖x‖ := by
     intro x
     calc
