@@ -74,7 +74,7 @@ theorem exists_eval_ne_zero_on_simplex_lattice [CommRing K] [IsDomain K]
 
 /-- Evaluation on the simplex lattice is a bijection between polynomials of total degree
 at most `k` and scalar data indexed by the exponent vectors of degree at most `k`. -/
-theorem bijective_eval_simplex_lattice [Field K] (k : ℕ)
+theorem eval_simplex_lattice_bijective [Field K] (k : ℕ)
     (a : σ → ℕ → K) (ha : ∀ i, Set.InjOn (a i) (Set.Iic k)) :
     Bijective (fun p : restrictTotalDegree σ K k ↦
       fun s : {s : σ →₀ ℕ // s.degree ≤ k} ↦ eval (fun i ↦ a i (s.val i)) p.val) := by
@@ -105,7 +105,7 @@ theorem bijective_eval_simplex_lattice [Field K] (k : ℕ)
 A node is indexed by a tuple of length `d + 1` summing to `k`; its coordinates
 are the last `d` entries divided by `k`. At degree zero this evaluates constants
 at the origin (the unique node). -/
-theorem bijective_eval_antidiagonalTuple [Field K] [CharZero K] (d k : ℕ) :
+theorem eval_antidiagonalTuple_bijective [Field K] [CharZero K] (d k : ℕ) :
     Bijective (fun p : restrictTotalDegree (Fin d) K k ↦
       fun α : Finset.Nat.antidiagonalTuple (d + 1) k ↦
         eval (fun i ↦ (α.val i.succ : K) / k) p.val) := by
@@ -115,7 +115,7 @@ theorem bijective_eval_antidiagonalTuple [Field K] [CharZero K] (d k : ℕ) :
     · simp [hk] at hx hy
       omega
     · exact Nat.cast_injective ((div_left_inj₀ (Nat.cast_ne_zero.mpr hk)).mp hxy)
-  have h := bijective_eval_simplex_lattice k (fun _ : Fin d ↦ fun n : ℕ ↦ (n : K) / k) ha
+  have h := eval_simplex_lattice_bijective k (fun _ : Fin d ↦ fun n : ℕ ↦ (n : K) / k) ha
   convert (Equiv.arrowCongr (Finset.Nat.antidiagonalTupleEquivDegreeLE d k).symm
     (Equiv.refl K)).bijective.comp h using 1
   ext p α
