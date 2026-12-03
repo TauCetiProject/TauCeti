@@ -260,12 +260,15 @@ lemma toOrderHom_inr_val (X Y : AugmentedSimplexCategory) (i : Fin Y.card) :
     | star =>
       simp only [inr, MonoidalCategoryStruct.whiskerRight,
         MonoidalCategoryStruct.leftUnitor, tensorHom, leftUnitor, Iso.refl_inv]
+      -- `erw` unfolds the augmented tensor and inclusion wrappers to expose the identity.
       erw [Category.id_comp, toOrderHom_id]
       simp only [card_star, Nat.zero_add]
+      -- The remaining coercion is the identity order hom on the nonempty ordinal.
       erw [OrderHom.id_coe]
       rfl
     | of X =>
-      -- The augmented inclusion is Mathlib's nonempty simplex inclusion.
+      -- `erw` unfolds the augmented inclusion to Mathlib's nonempty simplex inclusion.
+      -- The resulting Fin casts and natAdd compute to the sum of the vertex values.
       erw [toOrderHom_of, inr'_eval]
       rfl
 

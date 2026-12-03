@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Whiskering
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Faithful
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
 
 /-!
 # Horizontal composition of positive walking-adjunction cells
@@ -34,11 +33,6 @@ namespace TauCeti.WalkingAdjunction
 open CategoryTheory CategoryTheory.Bicategory CategoryTheory.Limits
 open TauCeti.AugmentedSimplexCategory _root_.AugmentedSimplexCategory
 
-/-- The empty positive endopath is initial in its hom-category. -/
-def isInitialIdPlus : IsInitial (𝟙 plus : plus ⟶ plus) :=
-  (WithInitial.starInitial.isInitialObj plusSimplex .star).ofIso
-    (eqToIso plusSimplex_obj_star)
-
 private theorem unit_vertex (p : plus ⟶ plus)
     (i : Fin (plusOrdinal.obj (p ≫ 𝟙 plus)).card) :
     (toOrderHom (plusOrdinal.map (p ◁ unit)) i).val = i.val + 1 := by
@@ -52,7 +46,9 @@ private theorem unit_vertex (p : plus ⟶ plus)
   change (toOrderHom (eqToHom _ ≫ adjoinBotAdjunction.unit.app (plusOrdinal.obj p) ≫
     eqToHom _) i).val = _
   simp only [toOrderHom_comp, OrderHom.comp_coe, Function.comp_apply]
+  -- `erw` unfolds the evaluated functor endpoints to match the transport lemmas.
   erw [toOrderHom_eqToHom, toOrderHom_eqToHom, adjoinBotAdjunction_unit_app]
+  -- Fin casts preserve values, and the unit inserts one new bottom vertex.
   rfl
 
 private theorem emptyTo_vertex (n : ℕ) (p : plus ⟶ plus)
@@ -65,7 +61,7 @@ private theorem emptyTo_vertex (n : ℕ) (p : plus ⟶ plus)
     have hu : u = @eqToHom (plus ⟶ plus) inferInstance _ _ h0.symm :=
       isInitialIdPlus.hom_ext _ _
     rw [hu, whiskerLeft_eqToHom p h0.symm]
-    erw [eqToHom_map, toOrderHom_eqToHom]
+    rw [eqToHom_map, toOrderHom_eqToHom]
     simp
   | succ n ih =>
     let q : plus ⟶ plus := (f ≫ g).loopPow n
@@ -115,22 +111,21 @@ theorem plusOrdinal_map_whiskerRight_from_id (p q : plus ⟶ plus) (u : 𝟙 plu
           eqToHom (plusOrdinal_obj_comp q p).symm := by
   have hu : plusOrdinal.map u = eqToHom plusOrdinal_obj_id ≫
       WithInitial.starInitial.to (plusOrdinal.obj q) := by
-    apply eq_of_heq
-    have h := WithInitial.starInitial.hom_ext
-      (eqToHom plusOrdinal_obj_id.symm ≫ plusOrdinal.map u)
-      (WithInitial.starInitial.to (plusOrdinal.obj q))
-    exact (eqToHom_comp_heq _ _).symm.trans
-      ((heq_of_eq h).trans (eqToHom_comp_heq _ _).symm)
+    rw [eq_comm, eqToHom_comp_iff]
+    exact WithInitial.starInitial.hom_ext _ _
   rw [plusOrdinal_map_whiskerRight, hu]
   apply eq_of_heq
   simp only [MonoidalCategory.whiskerLeft_comp, MonoidalCategory.whiskerLeft_eqToHom,
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff, inl]
+  -- Mathlib defines the right unitor as Iso.refl in each ordinal constructor.
   have hr : (MonoidalCategory.rightUnitor (plusOrdinal.obj p)).inv =
       eqToHom (by cases plusOrdinal.obj p <;> rfl) := by
     cases plusOrdinal.obj p <;> rfl
   rw [hr]
   simp only [Category.assoc, heq_eqToHom_comp_iff]
-  erw [eqToHom_comp_heq_iff, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  -- Removing the transports leaves the same whiskering of the unique map
+  -- from the empty ordinal.
+  rw [eqToHom_comp_heq_iff, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
 
 /-- Left whiskering acts on the first ordinal block and fixes the second block,
 including when any boundary is empty. -/
@@ -151,30 +146,26 @@ theorem plusOrdinal_map_whiskerLeft (r : plus ⟶ plus) {p q : plus ⟶ plus}
         plusOrdinal_map_whiskerRight_from_id, Category.assoc,
         eqToHom_trans_assoc, eqToHom_refl, Category.id_comp] at h
       dsimp only [β]
-      have h' := congrArg (fun γ ↦
-        eqToHom (congrArg plusOrdinal.obj (Strict.id_comp p)).symm ≫ γ ≫
-          eqToHom (plusOrdinal_obj_comp r q)) h.symm
-      simpa only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans,
-        eqToHom_refl, Category.id_comp, Category.comp_id] using h'
+      rw [eqToHom_comp_iff] at h
+      simp only [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp] at h
+      rw [← Category.assoc, comp_eqToHom_iff] at h
+      simpa only [Category.assoc] using h.symm
     · rw [← tensorHom_id, inr_comp_tensorHom, Category.id_comp]
       have h := congrArg (fun γ ↦ plusOrdinal.map (r ◁ γ))
         (isInitialIdPlus.hom_ext (isInitialIdPlus.to p ≫ α) (isInitialIdPlus.to q))
       simp only [whiskerLeft_comp, Functor.map_comp,
         plusOrdinal_map_whiskerLeft_from_id, Category.assoc] at h
       dsimp only [β]
-      have h' := congrArg (fun γ ↦
-        eqToHom (congrArg plusOrdinal.obj (Strict.comp_id r)).symm ≫ γ ≫
-          eqToHom (plusOrdinal_obj_comp r q)) h
-      simpa only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans,
-        eqToHom_refl, Category.id_comp, Category.comp_id] using h'
-  have h := congrArg (fun γ ↦ eqToHom (plusOrdinal_obj_comp r p) ≫ γ ≫
-    eqToHom (plusOrdinal_obj_comp r q).symm) hβ
-  simpa only [β, Category.assoc, eqToHom_trans_assoc, eqToHom_trans,
-    eqToHom_refl, Category.id_comp, Category.comp_id] using h
+      rw [eqToHom_comp_iff] at h
+      simp only [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp] at h
+      rw [← comp_eqToHom_iff] at h
+      simpa only [Category.assoc] using h
+  rw [eq_comm, eqToHom_comp_iff, comp_eqToHom_iff]
+  simpa only [β, Category.assoc] using hβ.symm
 
 /-- Positive horizontal pasting is ordinal sum in reversed factor order.
 Both cells and all four boundary paths are arbitrary. -/
-theorem plusOrdinal_map_horizontalComp {p q r s : plus ⟶ plus}
+theorem plusOrdinal_map_whiskerRight_comp_whiskerLeft {p q r s : plus ⟶ plus}
     (α : p ⟶ q) (β : r ⟶ s) :
     plusOrdinal.map (α ▷ r ≫ q ◁ β) =
       eqToHom (plusOrdinal_obj_comp p r) ≫
