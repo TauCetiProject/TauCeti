@@ -84,7 +84,7 @@ example (p : I) :
     IndepFun (SimpleGraph.comap (Fin.valEmbedding : Fin 2 ↪ ℕ))
       (SimpleGraph.comap ((Fin.valEmbedding : Fin 2 ↪ ℕ).trans (addRightEmbedding 2)))
       G(ℕ, p) := by
-  refine indepFun_comap_binomialRandom p (Set.disjoint_left.mpr ?_)
+  refine indepFun_comap_binomialRandom p (Sym2.disjoint_range_map (Set.disjoint_left.mpr ?_))
   rintro _ ⟨i, rfl⟩ ⟨j, hj⟩
   simp only [Function.Embedding.trans_apply, Fin.valEmbedding_apply, addRightEmbedding_apply]
     at hj

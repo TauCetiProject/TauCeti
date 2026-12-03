@@ -9,6 +9,8 @@ public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+public import TauCeti.Data.Sym.Sym2
+public import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
 # Finite edge patterns and restriction laws of binomial random graphs
@@ -23,8 +25,9 @@ the graphs obtained from it by restriction, relabelling and complementation.
 * For disjoint finite sets `A, B` of non-diagonal pairs, every pair of `A` is an edge and no pair
   of `B` is one with probability `p ^ #A * (1 - p) ^ #B`.
 * Restricting `G(W, p)` along an injection `V ↪ W` gives `G(V, p)`, so a prescribed finite graph
-  `H` on `V` is induced with probability `p ^ e(H) * (1 - p) ^ (C(|V|, 2) - e(H))`. Restrictions
-  to disjoint vertex sets are independent.
+  `H` on `V` is induced with probability `p ^ e(H) * (1 - p) ^ (C(|V|, 2) - e(H))`. Pullbacks
+  reading pairwise disjoint sets of pairs, for instance restrictions to disjoint vertex sets, are
+  mutually independent.
 * Relabelling along an equivalence preserves the law, and the complement of `G(V, p)` is
   `G(V, 1 - p)`.
 
@@ -41,25 +44,19 @@ disjoint prescribed set are not.
   `p ^ #A * (1 - p) ^ #B`;
 * `SimpleGraph.binomialRandom_map_comap` — restriction along an injection;
 * `SimpleGraph.binomialRandom_setOf_comap_eq` — the probability of a prescribed induced graph;
-* `SimpleGraph.indepFun_comap_binomialRandom` — pullbacks along maps with disjoint ranges are
-  independent;
+* `SimpleGraph.iIndepFun_comap_binomialRandom` and `SimpleGraph.indepFun_comap_binomialRandom` —
+  pullbacks reading pairwise disjoint sets of pairs are independent;
 * `SimpleGraph.binomialRandom_map_compl` — the complement of `G(V, p)` is `G(V, 1 - p)`.
 -/
 
 public section
 
-open MeasureTheory Measure ProbabilityTheory unitInterval
+open MeasureTheory Measure ProbabilityTheory unitInterval TauCeti.Probability
 open scoped ENNReal Finset
 
 namespace SimpleGraph
 
 variable {V W : Type*}
-
-/-- The graph spanned by a family of truth values indexed by the pairs of vertices depends
-measurably on the family. -/
-private theorem measurable_fromEdgeSet_setOf :
-    Measurable fun ω : Sym2 V → Prop => fromEdgeSet {e | ω e} :=
-  measurable_fromEdgeSet.comp <| measurable_set_iff.2 measurable_pi_apply
 
 section Countable
 
@@ -97,7 +94,7 @@ theorem binomialRandom_eq_map_infinitePi :
     G(V, p) = (infinitePi fun e : Sym2 V => Ber(¬ e.IsDiag, False, p)).map
       fun ω => fromEdgeSet {e | ω e} := by
   rw [binomialRandom_eq_map, setBernoulli_eq_map,
-    Measure.map_map measurable_fromEdgeSet (measurable_set_iff.2 measurable_pi_apply)]
+    Measure.map_map measurable_fromEdgeSet measurable_setOfPred]
   simp only [Set.mem_compl_iff, Sym2.mem_diagSet, Function.comp_def]
 
 /-- The edge indicators of `G(V, p)` have joint law the product of the Bernoulli laws with
@@ -122,9 +119,8 @@ theorem binomialRandom_map_mem_edgeSet :
 /-- The edge indicators of `G(V, p)` are independent. -/
 theorem iIndepFun_mem_edgeSet_binomialRandom :
     iIndepFun (fun (e : Sym2 V) (G : SimpleGraph V) => e ∈ G.edgeSet) G(V, p) := by
-  have hX (e : Sym2 V) : Measurable fun G : SimpleGraph V => e ∈ G.edgeSet :=
-    (measurable_set_mem e).comp measurable_edgeSet
-  rw [iIndepFun_iff_map_fun_eq_infinitePi_map hX, binomialRandom_map_mem_edgeSet]
+  rw [iIndepFun_iff_map_fun_eq_infinitePi_map measurable_mem_edgeSet_apply,
+    binomialRandom_map_mem_edgeSet]
   congr 1
   funext e
   rw [← infinitePi_map_eval (fun e : Sym2 V => Ber(¬ e.IsDiag, False, p)) e,
@@ -247,44 +243,35 @@ theorem binomialRandom_map_map_equiv [Countable V] (e : V ≃ W) :
   exact binomialRandom_map_comap p e.symm.toEmbedding
 
 /-- The restriction along `k` only reads the edge indicators of the pairs `s(k x, k y)`. -/
-private theorem measurable_comap_iSup {X : Type*} (k : X → W) :
-    Measurable[⨆ e ∈ Set.range (Sym2.map k),
-      MeasurableSpace.comap (fun G : SimpleGraph W => e ∈ G.edgeSet) inferInstance]
-      (SimpleGraph.comap k) :=
+private theorem measurable_comap_blockSigma {X : Type*} (k : X → W) :
+    Measurable[blockSigma (fun (e : Sym2 W) (G : SimpleGraph W) => e ∈ G.edgeSet)
+      (Set.range (Sym2.map k))] (SimpleGraph.comap k) :=
   measurable_iff_adj.2 fun x y => by
     simp only [comap_adj]
     simp only [← mem_edgeSet]
-    refine Measurable.mono ?_ (le_iSup₂ (f := fun e _ =>
-      MeasurableSpace.comap (fun G : SimpleGraph W => e ∈ G.edgeSet) inferInstance) s(k x, k y)
-      ⟨s(x, y), Sym2.map_mk _ _ _⟩) le_rfl
-    exact comap_measurable _
+    exact measurable_blockSigma_of_mem
+      (Z := fun (e : Sym2 W) (G : SimpleGraph W) => e ∈ G.edgeSet) ⟨s(x, y), rfl⟩
 
-/-- **Disjoint restrictions.** Pulling `G(W, p)` back along two maps with disjoint ranges gives
-independent random graphs: the two pullbacks read disjoint sets of edge indicators. -/
+/-- **Disjoint restrictions.** Pulling `G(W, p)` back along a family of maps reading pairwise
+disjoint sets of pairs gives mutually independent random graphs. Maps with pairwise disjoint
+ranges qualify by `Sym2.disjoint_range_map`. -/
+theorem iIndepFun_comap_binomialRandom [Countable W] {ι : Type*} {X : ι → Type*}
+    {k : ∀ i, X i → W}
+    (hk : Pairwise (Function.onFun Disjoint fun i => Set.range (Sym2.map (k i)))) :
+    iIndepFun (fun i => SimpleGraph.comap (k i)) G(W, p) := by
+  rw [iIndepFun_iff_iIndep]
+  exact iIndep_of_iIndep_of_le ((iIndepFun_mem_edgeSet_binomialRandom p).iIndep_blockSigma
+    (fun _ e _ => measurable_mem_edgeSet_apply e) hk)
+    fun i => (measurable_comap_blockSigma (k i)).comap_le
+
+/-- **Disjoint restrictions.** Pulling `G(W, p)` back along two maps reading disjoint sets of pairs
+gives independent random graphs. Maps with disjoint ranges qualify by `Sym2.disjoint_range_map`. -/
 theorem indepFun_comap_binomialRandom [Countable W] {V' : Type*} {f : V → W} {g : V' → W}
-    (hfg : Disjoint (Set.range f) (Set.range g)) :
-    IndepFun (SimpleGraph.comap f) (SimpleGraph.comap g) G(W, p) := by
-  let m (e : Sym2 W) : MeasurableSpace (SimpleGraph W) :=
-    MeasurableSpace.comap (fun G => e ∈ G.edgeSet) inferInstance
-  have hindep : iIndep m G(W, p) :=
-    (iIndepFun_iff_iIndep _ _ _).mp (iIndepFun_mem_edgeSet_binomialRandom p)
-  have hle (e : Sym2 W) : m e ≤ (inferInstance : MeasurableSpace (SimpleGraph W)) :=
-    ((measurable_set_mem e).comp measurable_edgeSet).comap_le
-  have hdisj : Disjoint (Set.range (Sym2.map f)) (Set.range (Sym2.map g)) := by
-    refine Set.disjoint_left.mpr ?_
-    rintro _ ⟨a, rfl⟩ ⟨b, hb⟩
-    induction a using Sym2.ind with | _ x y => ?_
-    induction b using Sym2.ind with | _ u v => ?_
-    have hu : g u ∈ ({f x, f y} : Set W) := by
-      simp only [Sym2.map_mk] at hb
-      rw [Sym2.eq_iff] at hb
-      rcases hb with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h]
-    rcases hu with h | h
-    · exact Set.disjoint_left.mp hfg ⟨x, rfl⟩ ⟨u, h⟩
-    · exact Set.disjoint_left.mp hfg ⟨y, rfl⟩ ⟨u, h⟩
-  rw [IndepFun_iff_Indep]
-  exact indep_of_indep_of_le_right (indep_of_indep_of_le_left
-    (indep_iSup_of_disjoint hle hindep hdisj) (measurable_comap_iSup f).comap_le)
-    (measurable_comap_iSup g).comap_le
+    (hfg : Disjoint (Set.range (Sym2.map f)) (Set.range (Sym2.map g))) :
+    IndepFun (SimpleGraph.comap f) (SimpleGraph.comap g) G(W, p) :=
+  (IndepFun_iff_Indep _ _ _).2 <| indep_of_indep_of_le
+    (indep_blockSigma_of_disjoint (iIndepFun_mem_edgeSet_binomialRandom p)
+      measurable_mem_edgeSet_apply hfg)
+    (measurable_comap_blockSigma f).comap_le (measurable_comap_blockSigma g).comap_le
 
 end SimpleGraph

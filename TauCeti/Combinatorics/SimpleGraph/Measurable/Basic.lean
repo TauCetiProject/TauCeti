@@ -41,7 +41,10 @@ its cylinder masses are.
 * `SimpleGraph.measurable_comap` — pulling back along a map of vertex types is measurable;
 * `SimpleGraph.measurable_restrictFin` — taking a window is measurable;
 * `SimpleGraph.measurable_compl` — taking the complement is measurable;
-* `SimpleGraph.measurable_mem_edgeSet` — reading the edge indicators of all pairs is measurable;
+* `SimpleGraph.measurable_mem_edgeSet_apply` and `SimpleGraph.measurable_mem_edgeSet` — reading
+  the edge indicator of one pair, or of all pairs, is measurable;
+* `SimpleGraph.measurable_fromEdgeSet_setOf` — the graph spanned by a family of truth values
+  indexed by the pairs depends measurably on the family;
 * `SimpleGraph.isPiSystem_restrictFinCylinders` and
   `SimpleGraph.generateFrom_restrictFinCylinders` — the window cylinders are a π-system
   generating the sigma-algebra on `SimpleGraph ℕ`;
@@ -109,11 +112,24 @@ theorem measurable_compl : Measurable (compl : SimpleGraph V → SimpleGraph V) 
     simp only [compl_adj]
     exact measurable_const.and (measurable_iff_adj.1 measurable_id v w).not
 
+/-- Reading the membership of a pair in the edge set is measurable. -/
+@[fun_prop]
+theorem measurable_mem_edgeSet_apply (e : Sym2 V) :
+    Measurable fun G : SimpleGraph V => e ∈ G.edgeSet :=
+  (measurable_set_mem e).comp measurable_edgeSet
+
 /-- Reading the membership of every pair in the edge set is measurable. -/
 @[fun_prop]
 theorem measurable_mem_edgeSet :
     Measurable fun (G : SimpleGraph V) (e : Sym2 V) => e ∈ G.edgeSet :=
-  measurable_pi_iff.2 fun e => (measurable_set_mem e).comp measurable_edgeSet
+  measurable_pi_iff.2 measurable_mem_edgeSet_apply
+
+/-- The graph spanned by a family of truth values indexed by the pairs of vertices depends
+measurably on the family. -/
+@[fun_prop]
+theorem measurable_fromEdgeSet_setOf :
+    Measurable fun ω : Sym2 V → Prop => fromEdgeSet {e | ω e} :=
+  measurable_fromEdgeSet.comp measurable_setOfPred
 
 open Classical in
 /-- Reading a graph as its adjacency array is measurable. -/
