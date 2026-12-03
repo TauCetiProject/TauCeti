@@ -57,26 +57,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- The Biot–Savart kernel has integral `R` over the ball of radius `R` about the origin. -/
 private lemma lintegral_ball_enorm_biotSavartKernel {R : ℝ} (hR : 0 ≤ R) :
     ∫⁻ z in ball (0 : E) R, ‖o.biotSavartKernel z‖ₑ = ENNReal.ofReal R := by
-  have hfin : Module.finrank ℝ E = 2 := Fact.out
-  have hd : 1 < Module.finrank ℝ E := by rw [hfin]; exact one_lt_two
-  have hg := TauCeti.integrableOn_norm_sub_rpow_ball (mu := volume) (s := -1)
-    (by rw [hfin]; norm_num) (0 : E) (R := R)
-  simp only [Real.rpow_neg_one, zero_sub, norm_neg] at hg
-  have hK : (fun z : E ↦ ‖o.biotSavartKernel z‖) = fun z ↦ (2 * π)⁻¹ * ‖z‖⁻¹ := by
+  have hK : (fun t : E ↦ ‖o.biotSavartKernel (0 - t)‖) = fun z ↦ ‖o.biotSavartKernel z‖ := by
     ext z
-    rw [o.norm_biotSavartKernel, mul_inv]
-  have hint : ∫ z in ball (0 : E) R, ‖o.biotSavartKernel z‖ = R := by
-    have h := TauCeti.integral_norm_sub_inv_ball (mu := volume) hd hR (0 : E)
-    simp only [zero_sub, norm_neg] at h
-    rw [hK, integral_const_mul, h, hfin,
-      TauCeti.volume_real_ball_of_finrank_eq_two hfin 0 zero_le_one]
-    field_simp
-    norm_num
-  have hKint : IntegrableOn o.biotSavartKernel (ball (0 : E) R) := by
-    refine (integrable_norm_iff o.measurable_biotSavartKernel.aestronglyMeasurable).1 ?_
-    rw [hK]
-    exact hg.const_mul _
-  rw [← ofReal_integral_norm_eq_lintegral_eNorm hKint, hint]
+    rw [o.norm_biotSavartKernel, o.norm_biotSavartKernel, zero_sub, norm_neg]
+  have hint := o.integral_norm_biotSavartKernel_sub_ball 0 hR
+  have hKint := (o.integrableOn_biotSavartKernel_sub_ball 0 R).norm
+  rw [hK] at hint hKint
+  simp_rw [← eNorm_norm (o.biotSavartKernel _)]
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm hKint]
+  simp_rw [norm_norm, hint]
 
 /-- The part of the Biot–Savart kernel inside the ball of radius `R`, as an extended norm. -/
 private lemma measurable_indicator_ball_enorm_biotSavartKernel (R : ℝ) :
@@ -180,9 +169,9 @@ theorem not_convolution_biotSavartKernel_ae_eq_smul_rightAngleRotation (hω : In
   have hset : {x | C < ‖(ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x‖} =ᵐ[volume]
       (closedBall (0 : E) (C / |a|))ᶜ := by
     refine Filter.eventuallyEqSet_iff.2 (h.mono fun x hx ↦ ?_)
-    rw [mem_ofPred_eq, hx, norm_smul, LinearIsometryEquiv.norm_map, Real.norm_eq_abs,
-      mem_compl_iff, mem_closedBall, dist_zero_right, not_le, div_lt_iff₀ (abs_pos.2 ha),
-      mul_comm]
+    simp only [mem_ofPred_eq, hx, norm_smul, LinearIsometryEquiv.norm_map, Real.norm_eq_abs,
+      mem_compl_iff, mem_closedBall, dist_zero_right, not_le]
+    rw [div_lt_iff₀ (abs_pos.2 ha), mul_comm]
   rw [measure_congr hset] at hfin
   have htop := measure_univ_of_isAddLeftInvariant (volume : Measure E)
   have hle := measure_univ_le_add_compl (μ := volume) (closedBall (0 : E) (C / |a|))
