@@ -138,7 +138,6 @@ theorem i₁_eq_zero_of_moduleInjective [Small.{w₀} R] [Small.{v} R]
 module. -/
 theorem subsingleton_Q₁_of_moduleInjective [Small.{w₀} R] [Small.{v} R]
     [Module.Injective R M] (h : IsMinimalInjectiveCopresentation i₀ i₁) : Subsingleton Q₁ := by
-  apply (isEssential_bot_iff (R := R) (M := Q₁)).mp
   simpa [h.i₁_eq_zero_of_moduleInjective] using h.isEssential_range
 
 section Uniqueness
