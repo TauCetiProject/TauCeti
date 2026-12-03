@@ -20,11 +20,11 @@ with the uniform norm, is written `fun f ↦ v.comp ((ContinuousMap.id K).prodMk
 arise when a nonlinear differential operator with variable coefficients is evaluated along a
 curve, for instance the time-dependent vector field `X_t(γ(t))` along a loop `γ`.
 
-For a compact `K`, the operator is continuous for any continuous `v : K × E → Y`
-(`ContinuousMap.continuous_comp_prodMk`). If each `v(t, ·)` has derivative
-`D(t, x)` at every point `x`, for a continuous family `D : K × E → (E →L F)`, then the operator is
-continuously differentiable, and its derivative at `f` is pointwise application of the
-derivatives along `f`, `h ↦ (t ↦ D(t, f(t)) h(t))`
+The operator is continuous for any continuous `v : K × E → Y`, as soon as `(K, E)` is a locally
+compact pair, for instance for compact `K` and normed `E` (`ContinuousMap.continuous_comp_prodMk`).
+If each `v(t, ·)` has derivative `D(t, x)` at every point `x`, for a continuous family
+`D : K × E → (E →L F)`, then the operator is continuously differentiable, and its derivative at
+`f` is pointwise application of the derivatives along `f`, `h ↦ (t ↦ D(t, f(t)) h(t))`
 (`ContinuousMap.hasFDerivAt_comp_prodMk`, `ContinuousMap.hasStrictFDerivAt_comp_prodMk`,
 `ContinuousMap.contDiff_comp_prodMk`), which depends continuously on `f` in operator norm
 (`ContinuousMap.continuous_applyContinuousLinearMap_comp_prodMk`). The remainder estimate is the
@@ -47,17 +47,19 @@ open Filter Metric Set Topology
 
 namespace ContinuousMap
 
+/-- **Superposition by a continuous family is continuous.** For a continuous map
+`w : K × E → Y`, the operator `f ↦ (t ↦ w(t, f(t)))` on `C(K, E)`, with the compact-open
+topology, is continuous. This holds whenever `(K, E)` is a locally compact pair, for instance
+when `K` is locally compact, or compact with `E` an `R₁` space such as a normed space. -/
+theorem continuous_comp_prodMk {K E Y : Type*} [TopologicalSpace K] [TopologicalSpace E]
+    [LocallyCompactPair K E] [TopologicalSpace Y] (w : C(K × E, Y)) :
+    Continuous fun f : C(K, E) ↦ w.comp ((ContinuousMap.id K).prodMk f) :=
+  continuous_of_continuous_uncurry _ (w.continuous.comp (continuous_snd.prodMk continuous_eval))
+
 variable {K : Type*} [TopologicalSpace K] [CompactSpace K]
   {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-
-omit [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [NormedSpace 𝕜 E] in
-/-- **Superposition by a continuous family is continuous.** For a compact space `K` and a
-continuous map `w : K × E → Y`, the operator `f ↦ (t ↦ w(t, f(t)))` on `C(K, E)` is continuous. -/
-theorem continuous_comp_prodMk {Y : Type*} [TopologicalSpace Y] (w : C(K × E, Y)) :
-    Continuous fun f : C(K, E) ↦ w.comp ((ContinuousMap.id K).prodMk f) :=
-  continuous_of_continuous_uncurry _ (w.continuous.comp (continuous_snd.prodMk continuous_eval))
 
 /-- **The derivative of superposition by a family.** If each `v(t, ·)` has derivative `D(t, x)`
 at every `x`, for a continuous family `D`, then `f ↦ (t ↦ v(t, f(t)))` has derivative
