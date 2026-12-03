@@ -13,8 +13,8 @@ public import Mathlib.Data.Finsupp.Weight
 
 The convergent denominators `qₖ = ξ.convDen k` are the place values in Ostrowski numeration.
 Mathlib’s `Finsupp.weight ξ.convDen b` evaluates a finitely supported string of natural digits.
-`TauCeti.IsOstrowskiRep ξ b` requires each partial sum through position `k` to be less than
-`qₖ₊₁`. For irrational `ξ`, `TauCeti.isOstrowskiRep_iff` characterizes this by the familiar
+`Real.IsOstrowskiRep ξ b` requires each partial sum through position `k` to be less than
+`qₖ₊₁`. For irrational `ξ`, `Real.isOstrowskiRep_iff` characterizes this by the familiar
 three digit conditions: the first digit is less than `a₁`, later digits are at most their
 partial quotients, and a maximal digit forces the preceding digit to vanish.
 
@@ -31,7 +31,7 @@ to the greedy decomposition of integers in convergent denominators.
 
 public section
 
-namespace TauCeti
+namespace Real
 
 open Finset
 
@@ -141,4 +141,4 @@ theorem IsOstrowskiRep.support_subset_range_iff (hb : IsOstrowskiRep ξ b) (k : 
     exact (not_le_of_gt h) (hmono.trans
       (Finsupp.le_weight_of_ne_zero' _ (Finsupp.mem_support_iff.mp hj)))
 
-end TauCeti
+end Real
