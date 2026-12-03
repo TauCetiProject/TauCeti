@@ -41,24 +41,21 @@ theorem frobenius_norm_exp_sub_one_le_norm_exp_sub_exp_neg
   rw [← frobenius_norm_sq_conj_unitary U (NormedSpace.exp X - 1) U.property,
     ← frobenius_norm_sq_conj_unitary U (NormedSpace.exp X - NormedSpace.exp (-X)) U.property]
   simp only [← star_eq_conjTranspose, Matrix.mul_sub, Matrix.sub_mul, h₁, h₂, Matrix.mul_one,
-    UnitaryGroup.star_mul_self, frobenius_norm_sq_eq_sum_norm_sq]
-  refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
-  simp only [Matrix.sub_apply]
-  by_cases hij : i = j
-  · subst j
-    simp only [diagonal_apply_eq, one_apply_eq]
-    rw [← RCLike.ofReal_one (K := 𝕜)]
-    simp only [← RCLike.ofReal_sub, RCLike.norm_ofReal, Real.exp_neg]
-    -- On each positive eigenvalue `a` of the exponential, `a - a⁻¹ = (a - 1)(1 + a⁻¹)`.
-    let a := Real.exp (hX.eigenvalues i)
-    have ha : 0 < a := Real.exp_pos _
-    have hfactor : a - a⁻¹ = (a - 1) * (1 + a⁻¹) := by
-      field_simp
-      ring
-    rw [hfactor, abs_mul]
-    have hbound : 1 ≤ |1 + a⁻¹| :=
-      (le_add_of_nonneg_right (inv_nonneg.mpr ha.le)).trans (le_abs_self _)
-    exact pow_le_pow_left₀ (abs_nonneg _) (le_mul_of_one_le_right (abs_nonneg _) hbound) 2
-  · simp [diagonal_apply_ne _ hij, one_apply_ne hij]
+    UnitaryGroup.star_mul_self]
+  rw [← diagonal_one, diagonal_sub, diagonal_sub]
+  simp only [frobenius_norm_diagonal, PiLp.norm_sq_eq_of_L2]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [← RCLike.ofReal_one (K := 𝕜)]
+  simp only [← RCLike.ofReal_sub, RCLike.norm_ofReal, Real.exp_neg]
+  -- On each positive eigenvalue `a` of the exponential, `a - a⁻¹ = (a - 1)(1 + a⁻¹)`.
+  let a := Real.exp (hX.eigenvalues i)
+  have ha : 0 < a := Real.exp_pos _
+  have hfactor : a - a⁻¹ = (a - 1) * (1 + a⁻¹) := by
+    field_simp
+    ring
+  rw [hfactor, abs_mul]
+  have hbound : 1 ≤ |1 + a⁻¹| :=
+    (le_add_of_nonneg_right (inv_nonneg.mpr ha.le)).trans (le_abs_self _)
+  exact pow_le_pow_left₀ (abs_nonneg _) (le_mul_of_one_le_right (abs_nonneg _) hbound) 2
 
 end Matrix.IsHermitian
