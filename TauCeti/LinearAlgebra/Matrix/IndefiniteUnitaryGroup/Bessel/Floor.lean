@@ -58,7 +58,13 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   `TauCeti.floorFixingSubgroup_zero`, `TauCeti.floorFixingSubgroup_eq_bot`,
   `TauCeti.unipotentBelow_eq_besselU`, `TauCeti.partialUnitriangularSubgroup_eq_besselU`.
 * `TauCeti.besselU_le_partialUnitriangularSubgroup`,
-  `TauCeti.floorFixingSubgroup_le_partialUnitriangularSubgroup`: `U ⊆ Q_l` and `H_l ⊆ Q_l`.
+  `TauCeti.floorFixingSubgroup_le_partialUnitriangularSubgroup`: `U ⊆ Q_l` and `H_l ⊆ Q_l`;
+  `TauCeti.unipotentBelow_le_besselU`, `TauCeti.unipotentBelow_le_partialUnitriangularSubgroup`:
+  `𝒩_{<l} ⊆ U ⊆ Q_{l'}`.
+* `TauCeti.disjoint_floorFixingSubgroup_unipotentBelow`: `H_l ∩ 𝒩_{<l}` is trivial;
+  `TauCeti.prod_ofFn_mem_unipotentBelow`: a product `x₀ ⋯ x_{j-1}` with `x_l ∈ 𝒩_l` lies in
+  `𝒩_{<j}`; `TauCeti.mem_floorFixingSubgroup_succ`: an element of `Q_{l+1} ∩ H_l` that fixes `e*_l`
+  lies in `H_{l+1}`.
 * `TauCeti.frameMinor_inv_mul_mul`: `δ_j(s⁻¹ γ s') = δ_j(γ)` for `s, s' ∈ Q_l` and `j ≤ l`;
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
 * `TauCeti.frameMinor_splitWeylElement`, `TauCeti.commute_splitWeylElement`: the leading minors
@@ -83,7 +89,12 @@ Anthropic, PBC), file `src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean` (declarat
 `New.Floors.FloorGroups.leadingMinor_frameGram_weylElem`, `New.Floors.FloorGroups.commute_weylElem`,
 `New.simpleRootSum`, `New.simpleRootSum_mul`, `New.besselS_le_normalizer_besselU`,
 `New.besselH_apply_eq_or`, `New.mem_unitaryLevel_of_besselU_mul`,
-`New.div_mem_unitaryLevel_of_besselU_mul`).
+`New.div_mem_unitaryLevel_of_besselU_mul`, `New.Floors.FloorGroups.unipotentBelow_le_besselU`,
+`New.Floors.FloorGroups.unipotentBelow_le_partialUnitriangularGroup`,
+`New.Floors.FloorGroups.eq_one_of_mem_floorGroup_inf`), and file
+`src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean` (declarations
+`New.Floors.FloorGroups.prod_ofFn_mem_unipotentBelow`,
+`New.Floors.FloorGroups.inv_mul_mem_floorGroup_succ`).
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -281,6 +292,79 @@ theorem floorFixingSubgroup_le_partialUnitriangularSubgroup (l : ℕ) :
 /-- The group `H` lies in the Bessel subgroup `S`. -/
 theorem besselH_le_besselS : besselH ϱ T ≤ besselS ϱ T :=
   floorFixingSubgroup_le_partialUnitriangularSubgroup _
+
+/-- Every `𝒩_{<l}` lies in the unipotent Bessel group `U`. -/
+theorem unipotentBelow_le_besselU (l : ℕ) : unipotentBelow ϱ T l ≤ besselU ϱ T :=
+  (unipotentBelow_monotone (le_max_left l ϱ)).trans
+    (unipotentBelow_eq_besselU (le_max_right l ϱ)).le
+
+/-- Every `𝒩_{<l}` lies in every `Q_{l'}`. -/
+theorem unipotentBelow_le_partialUnitriangularSubgroup (l l' : ℕ) :
+    unipotentBelow ϱ T l ≤ partialUnitriangularSubgroup ϱ T l' :=
+  (unipotentBelow_le_besselU l).trans (besselU_le_partialUnitriangularSubgroup l')
+
+/-- **`H_l ∩ 𝒩_{<l}` is trivial**: an isometry fixing the basis vectors of floor below `l` that is
+block unitriangular for the levels of `𝒩_{<l}` is `1`. -/
+theorem disjoint_floorFixingSubgroup_unipotentBelow (l : ℕ) :
+    Disjoint (floorFixingSubgroup ϱ T l) (unipotentBelow ϱ T l) := by
+  refine Subgroup.disjoint_def.2 fun {g} hH hN ↦ Subtype.ext <| Units.ext <| ?_
+  rw [Subgroup.coe_one, Units.val_one]
+  refine Matrix.ext fun i j ↦ ?_
+  by_cases hj : besselFloor j < l
+  · exact (mem_floorFixingSubgroup ϱ T).1 hH i j hj
+  -- The rows `e_b` with `b < l` are those of `1`; every other row has level at least `ϱ`, the
+  -- level of the column `j` at stage `l`.
+  rcases i with b | (k | ⟨⟩) | b
+  · by_cases hb : (b : ℕ) < l
+    · exact apply_inl_row_of_mem_floorFixingSubgroup hH hb j
+    · refine mem_unipotentBelow.1 hN _ _ ?_
+      simp only [besselFloor_inl, splitLevel_inl]
+      split_ifs
+      omega
+  all_goals
+    refine mem_unipotentBelow.1 hN _ _ ?_
+    simp only [besselFloor_x, besselFloor_z, besselFloor_eStar, splitLevel_middle,
+      splitLevel_eStar]
+    split_ifs <;> omega
+
+/-- A product `x₀ ⋯ x_{j-1}` with `x_l ∈ 𝒩_l` lies in `𝒩_{<j}`. -/
+theorem prod_ofFn_mem_unipotentBelow {j : ℕ} {x : Fin j → unitaryGroupOf (splitGram ϱ T)}
+    (hx : ∀ l : Fin j, x l ∈ floorUnipotent ϱ T l) : (List.ofFn x).prod ∈ unipotentBelow ϱ T j := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [List.ofFn_succ', List.prod_concat]
+    exact mul_mem (unipotentBelow_monotone j.le_succ (ih fun l ↦ hx l.castSucc))
+      (mem_floorUnipotent.1 (hx (Fin.last j))).2
+
+/-- An element of `Q_{l+1} ∩ H_l` that fixes `e*_l` when `l < ϱ` lies in `H_{l+1}`. -/
+theorem mem_floorFixingSubgroup_succ {l : ℕ} {s : unitaryGroupOf (splitGram ϱ T)}
+    (hQ : s ∈ partialUnitriangularSubgroup ϱ T (l + 1)) (hH : s ∈ floorFixingSubgroup ϱ T l)
+    (hfix : ∀ a : Fin ϱ, (a : ℕ) = l → ∀ i,
+      ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
+        (.inr (.inr a)) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inr (.inr a))) :
+    s ∈ floorFixingSubgroup ϱ T (l + 1) := by
+  refine (mem_floorFixingSubgroup ϱ T).2 fun i j hj ↦ ?_
+  rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
+  · exact (mem_floorFixingSubgroup ϱ T).1 hH i j hj
+  -- A column `j ≠ e*_l` of floor `l` has level at most `l` and `ϱ`: at the rows of larger level it
+  -- is prescribed by `Q_{l+1}`, and the rows of smaller level are rows `e_c` with `c < l`.
+  have key (hjl : splitLevel j ≤ l) (hjϱ : splitLevel j ≤ ϱ) :
+      ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i j =
+        (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i j := by
+    by_cases hji : splitLevel j ≤ splitLevel i
+    · exact mem_partialUnitriangularSubgroup.1 hQ i j hji (.inl ⟨by omega, by omega⟩)
+    · obtain ⟨c, rfl⟩ := exists_eq_inl_of_splitLevel_lt (not_le.1 hji) hjϱ
+      simp only [splitLevel_inl, not_le] at hji
+      exact apply_inl_row_of_mem_floorFixingSubgroup hH (by omega) j
+  rcases j with b | (k | ⟨⟩) | b
+  · simp only [besselFloor_inl] at hj
+    exact key ((splitLevel_inl b).trans_le hj.le) ((splitLevel_inl b).trans_le b.is_lt.le)
+  · simp only [besselFloor_x] at hj
+    exact key ((splitLevel_middle _).trans_le (by omega)) (splitLevel_middle _).le
+  · simp only [besselFloor_z] at hj
+    exact key ((splitLevel_middle _).trans_le (by omega)) (splitLevel_middle _).le
+  · exact hfix b (by simpa using hj) i
 
 end Subgroups
 

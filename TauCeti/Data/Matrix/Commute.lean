@@ -18,7 +18,8 @@ index `k` both the row and the column `k` of `A`, or both those of `B`, are thos
 matrix, this holds in both orders, and `A` and `B` commute, since both `A * B` and `B * A` are
 `A + B - 1`. This is how a matrix acting on some coordinates is seen to commute with a matrix
 fixing those coordinates and preserving their complement, such as an element of a Weyl group with
-an element of a Levi subgroup.
+an element of a Levi subgroup. In the same way, `A` fixes a vector `w` when the columns of `A` at
+the indices where `w` is nonzero are those of the identity matrix.
 
 ## Main results
 
@@ -26,6 +27,9 @@ an element of a Levi subgroup.
   column of `A` or the row of `B` is that of `1`.
 * `Matrix.mul_comm_of_forall_apply_eq_one_apply`: `A * B = B * A` when at every index the row and
   the column of `A`, or those of `B`, are those of `1`.
+* `Matrix.mulVec_eq_self_of_forall`: `A *ᵥ w = w` when the columns of `A` at the indices where `w`
+  is nonzero are those of `1`; `Matrix.mulVec_single_one_eq_single_one_iff`: `A` fixes the basis
+  vector `e_j` exactly when its column `j` is that of `1`.
 -/
 
 public section
@@ -62,5 +66,25 @@ theorem mul_comm_of_forall_apply_eq_one_apply
     _ = B * A := by
         simp only [sub_mul, mul_sub, Matrix.one_mul, Matrix.mul_one]
         abel
+
+/-- A matrix fixes a vector `w` when its columns at the indices where `w` is nonzero are those of
+the identity matrix. -/
+theorem mulVec_eq_self_of_forall {w : m → R}
+    (h : ∀ k, w k ≠ 0 → ∀ i, A i k = (1 : Matrix m m R) i k) : A *ᵥ w = w := by
+  conv_rhs => rw [← one_mulVec w]
+  ext i
+  simp only [mulVec, dotProduct]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  by_cases hk : w k = 0
+  · rw [hk, mul_zero, mul_zero]
+  · rw [h k hk i]
+
+/-- A matrix fixes the basis vector `e_j` exactly when its column `j` is that of the identity
+matrix. -/
+theorem mulVec_single_one_eq_single_one_iff {j : m} :
+    A *ᵥ Pi.single j 1 = Pi.single j 1 ↔ ∀ i, A i j = (1 : Matrix m m R) i j := by
+  rw [mulVec_single_one, funext_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [col_apply, Matrix.one_apply, Pi.single_apply]
 
 end Matrix
