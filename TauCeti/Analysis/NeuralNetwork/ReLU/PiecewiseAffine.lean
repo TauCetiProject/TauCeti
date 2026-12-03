@@ -76,7 +76,9 @@ def AffineOffFinset (g : ℝ → ℝ) (s : Finset ℝ) : Prop :=
   ∀ ⦃a b : ℝ⦄, Disjoint (Ioo a b) (s : Set ℝ) →
     ∃ c e : ℝ, EqOn g (fun x => c * x + e) (Ioo a b)
 
-/-- AffineOffFinset is exactly the affine interval condition away from the finite set. -/
+/-- `AffineOffFinset` is exactly the affine interval condition away from the finite set.
+This is not a simp lemma: keeping the predicate intact lets closure lemmas match it
+without expanding it into a quantified formula. -/
 theorem affineOffFinset_iff {g : ℝ → ℝ} {s : Finset ℝ} :
     AffineOffFinset g s ↔
       ∀ ⦃a b : ℝ⦄, Disjoint (Ioo a b) (s : Set ℝ) →
@@ -107,5 +109,30 @@ theorem AffineOffFinset.linearCombination {g h : ℝ → ℝ} {s t : Finset ℝ}
     u * g x + v * h x = u * (c * x + e) + v * (d * x + f) := by
       rw [hg_eq hx, hh_eq hx]
     _ = (u * c + v * d) * x + (u * e + v * f) := by ring
+
+/-- Absolute value is affine on intervals avoiding its breakpoint at zero. -/
+example : AffineOffFinset (fun x => |x|) {0} := by
+  intro a b hab
+  by_cases ha : 0 ≤ a
+  · refine ⟨1, 0, ?_⟩
+    intro x hx
+    simpa only [one_mul, add_zero] using abs_of_nonneg (ha.trans hx.1.le)
+  · have hb : b ≤ 0 := by
+      by_contra! hb
+      exact Set.disjoint_left.mp hab ⟨lt_of_not_ge ha, hb⟩ (by simp)
+    refine ⟨-1, 0, ?_⟩
+    intro x hx
+    simpa only [neg_mul, one_mul, add_zero] using abs_of_nonpos (hx.2.le.trans hb)
+
+/-- Absolute value cannot be affine on an interval containing `-1`, `0`, and `1`. -/
+example : ¬ AffineOffFinset (fun x => |x|) ∅ := by
+  intro h
+  have hd : Disjoint (Ioo (-2 : ℝ) 2) ((∅ : Finset ℝ) : Set ℝ) := by simp
+  obtain ⟨c, e, heq⟩ := h hd
+  have hneg := heq (x := -1) (by norm_num [mem_Ioo])
+  have hzero := heq (x := 0) (by norm_num [mem_Ioo])
+  have hpos := heq (x := 1) (by norm_num [mem_Ioo])
+  norm_num at hneg hzero hpos
+  linarith
 
 end TauCeti
