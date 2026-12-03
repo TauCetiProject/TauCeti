@@ -236,8 +236,8 @@ theorem flatCoupledDeformationGauge_add (c : ℝ) {b₁ b₂ : V → V [⋀^Fin 
         fderiv ℝ (fun y' ↦ b₂ y' (fun _ ↦ e k)) y (e k) := by
     rw [fderiv_continuousAlternatingMap_apply_const_apply (hb₁.add hb₂),
       fderiv_continuousAlternatingMap_apply_const_apply hb₁,
-      fderiv_continuousAlternatingMap_apply_const_apply hb₂, fderiv_add hb₁ hb₂]
-    rfl
+      fderiv_continuousAlternatingMap_apply_const_apply hb₂, fderiv_add hb₁ hb₂,
+      add_apply, add_apply]
   rw [flatCoupledDeformationGauge_def, flatCoupledDeformationGauge_def,
     flatCoupledDeformationGauge_def, Finset.sum_congr rfl fun k _ ↦ hk k, Finset.sum_add_distrib]
   simp only [Pi.add_apply, Submodule.coe_add, inner_add_right, Complex.add_re]
