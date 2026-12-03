@@ -95,20 +95,17 @@ theorem map_baseChangeHopfIdeal_orthogonalHopfIdeal :
         (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebraBaseChangeIso R l K).hom.hom =
       orthogonalHopfIdeal K l := by
   -- Restriction to `SO_l^J` intertwines the base-change isomorphisms of `O(GL_l)` and
-  -- `O(SO_l^J)`, so this is the base change of the upper triangular Hopf ideal of `GL_l`.
-  rw [orthogonalHopfIdeal_def, orthogonalHopfIdeal_def,
-    ← GeneralLinear.UpperTriangular.map_baseChangeHopfIdeal_definingHopfIdeal R K]
-  refine HopfIdeal.ext fun x ↦ ?_
-  simp only [← HopfIdeal.mem_toIdeal, HopfIdeal.map_toIdeal]
-  rw [CommHopfAlgCat.baseChangeHopfIdeal_toIdeal, CommHopfAlgCat.baseChangeHopfIdeal_toIdeal,
-    HopfIdeal.map_toIdeal, ← Ideal.map_coe Algebra.TensorProduct.includeRight,
-    ← Ideal.map_coe Algebra.TensorProduct.includeRight, Ideal.map_map, Ideal.map_map,
-    Ideal.map_map, Ideal.map_map]
-  congr! 2
-  ext y
-  simpa using
+  -- `O(SO_l^J)`, so the generators are the restrictions of the base-changed generators of the
+  -- upper triangular Hopf ideal of `GL_l`.
+  refine CommHopfAlgCat.map_baseChangeHopfIdeal_of_toIdeal_eq_span
+    (orthogonalHopfIdeal R l) (orthogonalHopfIdeal K l)
+    (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebraBaseChangeIso R l K)
+    (orthogonalHopfIdeal_toIdeal R l) (orthogonalHopfIdeal_toIdeal K l) ?_
+  rw [Set.image_image, ← GeneralLinear.UpperTriangular.image_definingRelationSet_baseChange R K,
+    Set.image_image]
+  exact Set.image_congr fun x _ ↦
     AntidiagonalSpecialOrthogonal.coordinateHopfAlgebraBaseChangeIso_hom_tmul_coordinateMap
-      R l K 1 y
+      R l K 1 x
 
 end BaseChange
 
