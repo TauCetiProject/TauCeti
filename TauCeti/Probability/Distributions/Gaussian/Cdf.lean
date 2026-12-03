@@ -43,6 +43,8 @@ over `Set.Iic x` is then the limit of those interval integrals, using
 * `TauCeti.Probability.cdf_gaussianReal_zero` — the cdf at the singular boundary `v = 0`.
 * `TauCeti.Probability.cdf_gaussianReal_zero_one_neg` — the symmetry `Φ (-x) = 1 - Φ x` of the
   standard Gaussian cdf.
+* `TauCeti.Probability.one_sub_cdf_div_gaussianPDFReal_eq_cdf_neg_div` — reflection of the
+  upper-tail ratio as `Φ(-x) / φ(-x)`.
 * `TauCeti.Probability.gaussianReal_preimage_Ioo_pos`,
   `TauCeti.Probability.measureReal_gaussianReal_preimage_Iic_lt`,
   `TauCeti.Probability.measureReal_gaussianReal_pos` — for a nonzero variance every
@@ -233,6 +235,12 @@ theorem cdf_gaussianReal_zero_one_neg (x : ℝ) :
     cdf (gaussianReal 0 1) (-x) = 1 - cdf (gaussianReal 0 1) x := by
   rw [cdf_gaussianReal_zero_one, cdf_gaussianReal_zero_one, neg_div, Real.erf_neg]
   ring
+
+/-- The standard Gaussian upper-tail ratio is the reflection of the cdf-to-density ratio. -/
+theorem one_sub_cdf_div_gaussianPDFReal_eq_cdf_neg_div (x : ℝ) :
+    (1 - cdf (gaussianReal 0 1) x) / gaussianPDFReal 0 1 x =
+      cdf (gaussianReal 0 1) (-x) / gaussianPDFReal 0 1 (-x) := by
+  rw [cdf_gaussianReal_zero_one_neg, gaussianPDFReal_zero_neg]
 
 /-- A Gaussian law with nonzero variance has its mean as median: its cumulative distribution
 function takes the value `1 / 2` at the mean. -/
@@ -534,10 +542,8 @@ theorem one_add_mul_cdf_div_gaussianPDFReal_nonneg (w : ℝ) :
   · exact add_nonneg zero_le_one (mul_nonneg hw
       (div_nonneg (cdf_nonneg _ _) (gaussianPDFReal_nonneg 0 1 w)))
   · have h := abs_mul_one_sub_cdf_abs_div_gaussianPDFReal_le w
-    have e : 1 - cdf (gaussianReal 0 1) (-w) = cdf (gaussianReal 0 1) w := by
-      rw [cdf_gaussianReal_zero_one_neg]
-      ring
-    rw [abs_of_nonpos hw, e] at h
+    rw [abs_of_nonpos hw, ← gaussianPDFReal_zero_neg 1 w,
+      one_sub_cdf_div_gaussianPDFReal_eq_cdf_neg_div, neg_neg] at h
     linarith
 
 /-- The ratio `Φ/φ` of the standard Gaussian cdf and density is monotone. -/

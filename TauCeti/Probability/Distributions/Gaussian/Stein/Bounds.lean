@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.CDF
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Solution
+import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.PDF
@@ -89,15 +90,12 @@ theorem abs_steinSolution_le_mul_one_sub_cdf_div {h : ℝ → ℝ}
     (hM : ∀ t, |h t - ∫ x, h x ∂gaussianReal 0 1| ≤ M) (w : ℝ) :
     |steinSolution h w| ≤
       M * ((1 - cdf (gaussianReal 0 1) |w|) / gaussianPDFReal 0 1 w) := by
-  -- The weight: `e^{w²/2} √(2π) = 1 / φ(w)`.
-  have hφ : exp (w ^ 2 / 2) * √(2 * π) = (gaussianPDFReal 0 1 w)⁻¹ := by
-    rw [gaussianPDFReal_zero_one, mul_inv, inv_inv, exp_neg, inv_inv, mul_comm]
   have hS : ∀ (S : Set ℝ) (I : ℝ), ∫ t in S, gaussianPDFReal 0 1 t = I →
       exp (w ^ 2 / 2) * |∫ t in S, (h t - ∫ x, h x ∂gaussianReal 0 1) * exp (-(t ^ 2 / 2))| ≤
         M * (I / gaussianPDFReal 0 1 w) := fun S I hI ↦ by
     refine (mul_le_mul_of_nonneg_left (abs_setIntegral_steinSolution_integrand_le hM S)
       (exp_pos _).le).trans_eq ?_
-    rw [hI, div_eq_mul_inv I, ← hφ]
+    rw [hI, div_eq_mul_inv I, ← exp_sq_div_two_mul_sqrt_eq_inv_gaussianPDFReal]
     ring
   rcases le_total w 0 with hw | hw
   · -- For `w ≤ 0` use the integral over `(-∞, w]`, of `φ`-mass `Φ(w) = 1 - Φ(|w|)`.
@@ -169,20 +167,10 @@ theorem abs_steinSolution_le_of_mem_Icc {h : ℝ → ℝ} (hm : AEStronglyMeasur
 
 /-! ### Half-lines -/
 
-/-- The indicator of a half-line `(-∞, z]` is integrable against the standard normal law, with
-integral `Φ(z)`. -/
-private theorem integrable_indicator_Iic_and_integral_eq_cdf (z : ℝ) :
-    Integrable ((Iic z).indicator (1 : ℝ → ℝ)) (gaussianReal 0 1) ∧
-      ∫ x, (Iic z).indicator (1 : ℝ → ℝ) x ∂gaussianReal 0 1 = cdf (gaussianReal 0 1) z :=
-  ⟨(integrable_const (1 : ℝ)).indicator measurableSet_Iic, by
-    rw [integral_indicator_one measurableSet_Iic, cdf_eq_real]⟩
-
 /-- `e^{w²/2}` times the integral of `c e^{-t²/2}` over `S` is `c γ(S) / φ(w)`. -/
 private theorem exp_mul_setIntegral_const_mul_exp (w c : ℝ) (S : Set ℝ) :
     exp (w ^ 2 / 2) * ∫ t in S, c * exp (-(t ^ 2 / 2)) =
       c * (gaussianReal 0 1).real S / gaussianPDFReal 0 1 w := by
-  have hφ : exp (w ^ 2 / 2) * √(2 * π) = (gaussianPDFReal 0 1 w)⁻¹ := by
-    rw [gaussianPDFReal_zero_one, mul_inv, inv_inv, exp_neg, inv_inv, mul_comm]
   have hS : ∫ t in S, c * exp (-(t ^ 2 / 2)) = c * √(2 * π) * ∫ t in S, gaussianPDFReal 0 1 t := by
     rw [← integral_const_mul]
     congr 1
@@ -190,14 +178,14 @@ private theorem exp_mul_setIntegral_const_mul_exp (w c : ℝ) (S : Set ℝ) :
     rw [exp_neg_sq_div_two_eq_mul_gaussianPDFReal]
     ring
   rw [hS, measureReal_gaussianReal_eq_setIntegral 0 one_ne_zero,
-    div_eq_mul_inv _ (gaussianPDFReal 0 1 w), ← hφ]
+    div_eq_mul_inv _ (gaussianPDFReal 0 1 w), ← exp_sq_div_two_mul_sqrt_eq_inv_gaussianPDFReal]
   ring
 
 /-- The Stein solution of the indicator of `(-∞, z]` at `w ≤ z` is `(1 - Φ(z)) Φ(w) / φ(w)`. -/
 theorem steinSolution_indicator_Iic_of_le {z w : ℝ} (hwz : w ≤ z) :
     steinSolution ((Iic z).indicator 1) w =
       (1 - cdf (gaussianReal 0 1) z) * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w) := by
-  rw [steinSolution_def, (integrable_indicator_Iic_and_integral_eq_cdf z).2,
+  rw [steinSolution_def, Measure.integral_indicator_Iic_one_eq_cdf,
     setIntegral_congr_fun measurableSet_Iic (g := fun t => (1 - cdf (gaussianReal 0 1) z) *
       exp (-(t ^ 2 / 2))) fun t ht => ?_, exp_mul_setIntegral_const_mul_exp, ← cdf_eq_real]
   · ring
@@ -207,8 +195,9 @@ theorem steinSolution_indicator_Iic_of_le {z w : ℝ} (hwz : w ≤ z) :
 theorem steinSolution_indicator_Iic_of_lt {z w : ℝ} (hzw : z < w) :
     steinSolution ((Iic z).indicator 1) w =
       cdf (gaussianReal 0 1) z * ((1 - cdf (gaussianReal 0 1) w) / gaussianPDFReal 0 1 w) := by
-  obtain ⟨hint, hmean⟩ := integrable_indicator_Iic_and_integral_eq_cdf z
-  rw [steinSolution_eq_neg_integral_Ioi hint, hmean,
+  have hint : Integrable ((Iic z).indicator (1 : ℝ → ℝ)) (gaussianReal 0 1) :=
+    (integrable_const 1).indicator measurableSet_Iic
+  rw [steinSolution_eq_neg_integral_Ioi hint, Measure.integral_indicator_Iic_one_eq_cdf,
     setIntegral_congr_fun measurableSet_Ioi (g := fun t => -cdf (gaussianReal 0 1) z *
       exp (-(t ^ 2 / 2))) fun t ht => ?_, exp_mul_setIntegral_const_mul_exp,
     measureReal_gaussianReal_eq_setIntegral 0 one_ne_zero,
@@ -258,10 +247,9 @@ private theorem steinSolution_indicator_Iic_mem_Icc (z w : ℝ) :
           mul_le_mul_of_nonneg_left (monotone_cdf_div_gaussianPDFReal hwz) (by linarith)
       _ = _ := by ring
   · -- Reflect: `(1 - Φ(x)) / φ(x) = Φ(-x) / φ(-x)`.
-    have hr : ∀ x, (1 - cdf (gaussianReal 0 1) x) / gaussianPDFReal 0 1 x =
-        cdf (gaussianReal 0 1) (-x) / gaussianPDFReal 0 1 (-x) := fun x => by
-      rw [cdf_gaussianReal_zero_one_neg, gaussianPDFReal_zero_neg]
-    rw [steinSolution_indicator_Iic_of_lt hzw, hr w, mul_div_assoc, hr z]
+    rw [steinSolution_indicator_Iic_of_lt hzw,
+      one_sub_cdf_div_gaussianPDFReal_eq_cdf_neg_div w, mul_div_assoc,
+      one_sub_cdf_div_gaussianPDFReal_eq_cdf_neg_div z]
     refine ⟨mul_nonneg hΦz' (hF _), ?_⟩
     exact mul_le_mul_of_nonneg_left (monotone_cdf_div_gaussianPDFReal (by linarith)) hΦz'
 
@@ -270,7 +258,8 @@ satisfies `|f_z| ≤ √(2π)/4` and is `1`-Lipschitz. -/
 theorem steinSolution_indicator_Iic (z : ℝ) :
     (∀ x, |steinSolution ((Iic z).indicator 1) x| ≤ √(2 * π) / 4) ∧
       LipschitzWith 1 (steinSolution ((Iic z).indicator 1)) := by
-  obtain ⟨hint, hmean⟩ := integrable_indicator_Iic_and_integral_eq_cdf z
+  have hint : Integrable ((Iic z).indicator (1 : ℝ → ℝ)) (gaussianReal 0 1) :=
+    (integrable_const 1).indicator measurableSet_Iic
   refine ⟨fun x => ?_, lipschitzWith_steinSolution_of_abs_le hint fun w => ?_⟩
   · obtain ⟨h0, h1⟩ := steinSolution_indicator_Iic_mem_Icc z x
     rw [abs_of_nonneg h0]
@@ -280,15 +269,15 @@ theorem steinSolution_indicator_Iic (z : ℝ) :
     refine (cdf_gaussianReal_mul_one_sub_cdf_le_exp_div_four z).trans_eq ?_
     rw [neg_div, exp_neg_sq_div_two_eq_mul_gaussianPDFReal]
     ring
-  · rw [hmean, NNReal.coe_one, abs_le]
+  · rw [Measure.integral_indicator_Iic_one_eq_cdf, NNReal.coe_one, abs_le]
     rcases le_or_gt w z with hwz | hzw
     · have h := one_sub_cdf_mul_one_add_mul_mem_Icc hwz
       rw [steinSolution_indicator_Iic_of_le hwz, indicator_of_mem (mem_Iic.2 hwz), Pi.one_apply]
       constructor <;> nlinarith [h.1, h.2]
     · -- Reflect `w ↦ -w`, `z ↦ -z`.
       have h := one_sub_cdf_mul_one_add_mul_mem_Icc (neg_le_neg hzw.le)
-      rw [cdf_gaussianReal_zero_one_neg, cdf_gaussianReal_zero_one_neg,
-        gaussianPDFReal_zero_neg] at h
+      rw [← one_sub_cdf_div_gaussianPDFReal_eq_cdf_neg_div w,
+        cdf_gaussianReal_zero_one_neg, sub_sub_cancel] at h
       rw [steinSolution_indicator_Iic_of_lt hzw, indicator_of_notMem (notMem_Iic.2 hzw)]
       constructor <;> nlinarith [h.1, h.2]
 
@@ -302,8 +291,8 @@ theorem steinSolution_indicator_Ioi (z : ℝ) :
     rw [Pi.one_def]
     exact steinSolution_const 1
   have he : steinSolution ((Ioi z).indicator 1) = -steinSolution ((Iic z).indicator 1) := by
-    rw [← compl_Iic, indicator_compl, steinSolution_sub (h₁ := 1) (integrable_const 1)
-      (integrable_indicator_Iic_and_integral_eq_cdf z).1, h1, zero_sub]
+    rw [← compl_Iic, indicator_compl, steinSolution_sub (h₁ := 1) (h₂ := (Iic z).indicator 1)
+      (integrable_const 1) ((integrable_const 1).indicator measurableSet_Iic), h1, zero_sub]
   obtain ⟨hb, hL⟩ := steinSolution_indicator_Iic z
   rw [he]
   exact ⟨fun x => by rw [Pi.neg_apply, abs_neg]; exact hb x, hL.neg⟩
