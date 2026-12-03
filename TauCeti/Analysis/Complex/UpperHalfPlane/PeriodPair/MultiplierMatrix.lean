@@ -14,6 +14,11 @@ public import TauCeti.LinearAlgebra.Matrix.FixedDetMatrices
 Multiplication by a nonzero multiplier of the period lattice of `τ` gives an integral matrix
 fixing `τ`. Its determinant is the squared norm of the multiplier, and its Möbius denominator
 at `τ` is the multiplier itself.
+
+This matrix construction gives the lattice step in Cox, _Primes of the Form x² + ny²_,
+proof of Theorem 11.1(ii), pp. 237–238. It adapts the cyclic-sublattice argument in
+[`Cox.prime_norm_diagonal_root` from SmwYin/XYin](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/Main.lean#L44-L77)
+to integral matrices of fixed determinant.
 -/
 
 public section
