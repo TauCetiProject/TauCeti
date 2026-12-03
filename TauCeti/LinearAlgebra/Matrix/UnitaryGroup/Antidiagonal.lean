@@ -26,7 +26,7 @@ similitude group, whose points are `Matrix.similitudeGroupOf K σ Q`.
 This file records two facts about this form.
 
 * The `K`-valued trace form `Tr_{A/K} B(x, y)` (`Matrix.sesqTraceForm`) is alternating, in every
-  characteristic (`TauCeti.sesqTraceForm_JAntidiag_isAlt`): `B(x, x)` is a sum of terms
+  characteristic (`TauCeti.isAlt_sesqTraceForm_JAntidiag`): `B(x, x)` is a sum of terms
   `σ(w) - w`, which have trace zero. Hence it is also skew-symmetric (`LinearMap.IsAlt.neg`). For a
   CM field over `ℚ` this is the alternating form `tr_{F/ℚ} ⟨x, y⟩` of the PEL datum.
 * The multiplier of a unitary similitude is fixed by `σ`
@@ -36,7 +36,7 @@ This file records two facts about this form.
 ## Main results
 
 * `TauCeti.comp_dotProduct_JAntidiag_mulVec`: the explicit formula for `B(x, y)`.
-* `TauCeti.sesqTraceForm_JAntidiag_isAlt`: the trace form is alternating.
+* `TauCeti.isAlt_sesqTraceForm_JAntidiag`: the trace form is alternating.
 * `TauCeti.apply_snd_eq_self_of_mem_similitudeGroupOf_JAntidiag`: similitude factors are
   `σ`-invariant.
 
@@ -70,7 +70,7 @@ theorem comp_dotProduct_JAntidiag_mulVec (σ : A →+* A) (x y : Fin (m + m) →
 /-- **The trace form of the split skew-hermitian form is alternating.** For an involutive
 `K`-algebra endomorphism `σ` of `A`, `Tr_{A/K}(σ(x)ᵀ Q x) = 0` for the antidiagonal matrix `Q`, in
 every characteristic. -/
-theorem sesqTraceForm_JAntidiag_isAlt {K : Type*} [CommRing K] [Algebra K A] {σ : A →ₐ[K] A}
+theorem isAlt_sesqTraceForm_JAntidiag {K : Type*} [CommRing K] [Algebra K A] {σ : A →ₐ[K] A}
     (hσ : Function.Involutive σ) : (sesqTraceForm K σ (JAntidiag m A)).IsAlt := by
   intro x
   rw [sesqTraceForm_apply, ← AlgHom.coe_toRingHom, comp_dotProduct_JAntidiag_mulVec, map_sum]

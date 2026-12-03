@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Trace.Basic
 public import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
+import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
 # Similitude groups of a sesquilinear form in matrix coordinates
@@ -92,29 +93,17 @@ def similitudeGroupOf : Subgroup (GL n A × Kˣ) where
   carrier := {p | ((p.1 : Matrix n n A).map σ)ᵀ * Q * p.1 = (p.2 : K) • Q}
   one_mem' := by simp [Matrix.map_one _ (map_zero σ) (map_one σ)]
   mul_mem' {p q} hp hq := by
-    simp only [Set.mem_ofPred_eq, Prod.fst_mul, Prod.snd_mul, Units.val_mul, Matrix.map_mul,
-      transpose_mul] at hp hq ⊢
-    calc ((q.1 : Matrix n n A).map σ)ᵀ * ((p.1 : Matrix n n A).map σ)ᵀ * Q * (p.1 * q.1)
-        = ((q.1 : Matrix n n A).map σ)ᵀ * (((p.1 : Matrix n n A).map σ)ᵀ * Q * p.1) * q.1 := by
-          simp only [Matrix.mul_assoc]
-      _ = ((p.2 : K) * q.2) • Q := by
-          rw [hp, Matrix.mul_smul, Matrix.smul_mul, hq, smul_smul]
+    simp only [Set.mem_ofPred_eq, Prod.fst_mul, Prod.snd_mul, Units.val_mul] at hp hq ⊢
+    have h := smul_transpose_map_mul_mul_mul_eq σ (a := 1) (b := 1)
+      (e := algebraMap K A p.2) (f := algebraMap K A q.2) (by rw [one_smul, hp, algebraMap_smul])
+      (by rw [one_smul, hq, algebraMap_smul])
+    rwa [one_mul, one_smul, ← map_mul, algebraMap_smul] at h
   inv_mem' {p} hp := by
     simp only [Set.mem_ofPred_eq, Prod.fst_inv, Prod.snd_inv] at hp ⊢
-    have hσ : ((p.1 : Matrix n n A).map σ) * ((↑p.1⁻¹ : Matrix n n A).map σ) = 1 := by
-      rw [← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero σ) (map_one σ)]
-    calc ((↑p.1⁻¹ : Matrix n n A).map σ)ᵀ * Q * ↑p.1⁻¹
-        = (↑p.2⁻¹ : K) • (((↑p.1⁻¹ : Matrix n n A).map σ)ᵀ * ((p.2 : K) • Q) * ↑p.1⁻¹) := by
-          rw [Matrix.mul_smul, Matrix.smul_mul, smul_smul, Units.inv_mul, one_smul]
-      _ = (↑p.2⁻¹ : K) • Q := by
-          rw [← hp]
-          congr 1
-          calc ((↑p.1⁻¹ : Matrix n n A).map σ)ᵀ * (((p.1 : Matrix n n A).map σ)ᵀ * Q * p.1) *
-                ↑p.1⁻¹
-              = (((p.1 : Matrix n n A).map σ) * ((↑p.1⁻¹ : Matrix n n A).map σ))ᵀ * Q *
-                  ((p.1 : Matrix n n A) * ↑p.1⁻¹) := by
-                simp only [transpose_mul, Matrix.mul_assoc]
-            _ = Q := by rw [hσ, Units.mul_inv, transpose_one, Matrix.one_mul, Matrix.mul_one]
+    have h := smul_transpose_map_mul_mul_eq_of_mul_eq_one σ (Units.mul_inv p.1) (a := 1)
+      (e := algebraMap K A p.2) (by rw [one_smul, hp, algebraMap_smul])
+    rw [one_smul, algebraMap_smul] at h
+    conv_rhs => rw [← h, smul_smul, Units.inv_mul, one_smul]
 
 variable {K σ Q}
 

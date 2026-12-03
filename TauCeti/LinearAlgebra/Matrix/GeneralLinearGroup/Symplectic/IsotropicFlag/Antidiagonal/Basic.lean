@@ -225,8 +225,9 @@ theorem JAntidiag_mulVec_castAdd (y : Fin (m + m) → R) (i : Fin m) :
   simp [mulVec, dotProduct, Fin.sum_univ_add, Fin.natAdd_eq_addNat, ← Fin.rev_eq_iff]
 
 variable {R} in
-/-- The `f_i`-coordinate of `Q y` is minus the `u_i`-coordinate of `y`; here `f_i = e_(2m-1-i)` is
-the basis vector `(rev i).addNat m`. -/
+/-- The `(i.addNat m)`-coordinate of `Q y` is minus the `(i.rev.castAdd m)`-coordinate of `y`.
+With `u_j = j.castAdd m` and `f_j = (rev j).addNat m`, the `f_(rev i)`-coordinate of `Q y` is
+minus the `u_(rev i)`-coordinate of `y`. -/
 @[simp]
 theorem JAntidiag_mulVec_addNat (y : Fin (m + m) → R) (i : Fin m) :
     (JAntidiag m R *ᵥ y) (i.addNat m) = -y (i.rev.castAdd m) := by

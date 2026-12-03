@@ -194,33 +194,6 @@ theorem comp_mulVec_vecMul_vecMul {g : Matrix n n R} (hg : (g.map σ)ᵀ * Q * g
     (σ ∘ (g *ᵥ x)) ᵥ* Q ᵥ* g = (σ ∘ x) ᵥ* Q := by
   rw [comp_mulVec_vecMul_vecMul_eq, hg]
 
-/-- **A matrix preserving the form preserves its values.** For the `σ`-sesquilinear form
-`B(x, y) = σ(x)ᵀ Q y` of Gram matrix `Q`, if `σ(g)ᵀ Q g = Q`, then `B(g x, g y) = B(x, y)`. -/
-theorem comp_mulVec_dotProduct_mulVec_mulVec {g : Matrix n n R} (hg : (g.map σ)ᵀ * Q * g = Q)
-    (x y : n → R) :
-    (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y) := by
-  rw [dotProduct_mulVec, dotProduct_mulVec, comp_mulVec_vecMul_vecMul hg, ← dotProduct_mulVec]
-
-/-- **A matrix preserving all values of the form preserves its Gram matrix.** For the
-`σ`-sesquilinear form `B(x, y) = σ(x)ᵀ Q y` of Gram matrix `Q`, if `B(g x, g y) = B(x, y)` for all
-`x, y`, then `σ(g)ᵀ Q g = Q`. -/
-theorem transpose_map_mul_mul_eq_self {g : Matrix n n R}
-    (hg : ∀ x y : n → R, (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y)) :
-    (g.map σ)ᵀ * Q * g = Q := by
-  classical
-  refine mulVec_injective (funext fun y ↦ funext fun i ↦ ?_)
-  have hi := hg (Pi.single i 1) y
-  rw [dotProduct_mulVec, dotProduct_mulVec, comp_mulVec_vecMul_vecMul_eq, ← dotProduct_mulVec,
-    TauCeti.map_comp_single, map_one] at hi
-  simpa using hi
-
-/-- A matrix `g` satisfies `σ(g)ᵀ Q g = Q` if and only if it preserves all values of the
-`σ`-sesquilinear form `B(x, y) = σ(x)ᵀ Q y`. -/
-theorem transpose_map_mul_mul_eq_self_iff {g : Matrix n n R} :
-    (g.map σ)ᵀ * Q * g = Q ↔
-      ∀ x y : n → R, (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y) :=
-  ⟨comp_mulVec_dotProduct_mulVec_mulVec, transpose_map_mul_mul_eq_self⟩
-
 /-- **The form pulled back along `g` has Gram matrix `σ(g)ᵀ Q g`.** For the `σ`-sesquilinear form
 `B(x, y) = σ(x)ᵀ Q y`, `B(g x, g y) = σ(x)ᵀ (σ(g)ᵀ Q g) y`. -/
 theorem comp_mulVec_dotProduct_mulVec_mulVec_eq (g : Matrix n n R) (x y : n → R) :
@@ -239,6 +212,28 @@ theorem transpose_map_mul_mul_eq_smul_iff {g : Matrix n n R} {a : R} :
   have hi := h (Pi.single i 1) y
   rw [TauCeti.map_comp_single, map_one] at hi
   simpa [smul_mulVec] using hi
+
+/-- **A matrix preserving the form preserves its values.** For the `σ`-sesquilinear form
+`B(x, y) = σ(x)ᵀ Q y` of Gram matrix `Q`, if `σ(g)ᵀ Q g = Q`, then `B(g x, g y) = B(x, y)`. -/
+theorem comp_mulVec_dotProduct_mulVec_mulVec {g : Matrix n n R} (hg : (g.map σ)ᵀ * Q * g = Q)
+    (x y : n → R) :
+    (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y) := by
+  rw [comp_mulVec_dotProduct_mulVec_mulVec_eq, hg]
+
+/-- A matrix `g` satisfies `σ(g)ᵀ Q g = Q` if and only if it preserves all values of the
+`σ`-sesquilinear form `B(x, y) = σ(x)ᵀ Q y`. -/
+theorem transpose_map_mul_mul_eq_self_iff {g : Matrix n n R} :
+    (g.map σ)ᵀ * Q * g = Q ↔
+      ∀ x y : n → R, (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y) := by
+  simpa using transpose_map_mul_mul_eq_smul_iff (σ := σ) (Q := Q) (g := g) (a := 1)
+
+/-- **A matrix preserving all values of the form preserves its Gram matrix.** For the
+`σ`-sesquilinear form `B(x, y) = σ(x)ᵀ Q y` of Gram matrix `Q`, if `B(g x, g y) = B(x, y)` for all
+`x, y`, then `σ(g)ᵀ Q g = Q`. -/
+theorem transpose_map_mul_mul_eq_self {g : Matrix n n R}
+    (hg : ∀ x y : n → R, (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y)) :
+    (g.map σ)ᵀ * Q * g = Q :=
+  transpose_map_mul_mul_eq_self_iff.mpr hg
 
 /-- Applying `σ(Q)ᵀ = ε Q` twice for an involutive `σ` gives `(σ(ε) * ε) • Q = Q`. -/
 theorem map_mul_self_smul_eq_self {R n : Type*} [Semiring R] {Q : Matrix n n R} {σ : R →+* R}
