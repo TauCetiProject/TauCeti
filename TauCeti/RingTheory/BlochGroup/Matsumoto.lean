@@ -23,7 +23,8 @@ Matsumoto's theorem is `K₂(F)`, so we write `K₂(F)` for it below. Its symbol
 The Steinberg relations are exactly the boundaries `∂[a] = a ∧ (1 - a)` of the symbols of the
 pre-Bloch group. Hence the cokernel of the Bloch boundary `∂ : P(F) → antisymSquare ℤ U(F)` is
 the symbol group (`TauCeti.preBloch.quotientRangeBoundaryEquiv`), and together with the
-definition of the Bloch group `B(F)` as the kernel of `∂` this gives Suslin's exact sequence
+definition of the Bloch group `B(F)` as the kernel of `∂`
+(`TauCeti.blochGroup.exact_subtype_boundary`) this gives Suslin's exact sequence
 
 `0 → B(F) → P(F) → antisymSquare ℤ U(F) → K₂(F) → 0`.
 
@@ -39,8 +40,6 @@ surjective (`TauCeti.preBloch.boundary_surjective`).
 
 ## Main results
 
-* `TauCeti.blochGroup.exact_subtype_boundary`: `0 → B(A) → P(A) → antisymSquare ℤ (Additive Aˣ)`
-  is exact, for every commutative ring `A`.
 * `TauCeti.preBloch.exact_boundary_toSymbolGroup`: `P(F) → antisymSquare ℤ (Additive Fˣ) → K₂(F)`
   is exact.
 * `TauCeti.antisymSquare.toSymbolGroup_surjective`: the map onto `K₂(F)` is surjective.
@@ -60,20 +59,6 @@ public section
 open Additive
 
 namespace TauCeti
-
-/-! ### The kernel of the boundary -/
-
-namespace blochGroup
-
-variable (A : Type*) [CommRing A]
-
-/-- The sequence `0 → B(A) → P(A) → antisymSquare ℤ (Additive Aˣ)` is exact at `P(A)`: the
-Bloch group is the kernel of the Bloch boundary. -/
-theorem exact_subtype_boundary :
-    Function.Exact (blochGroup A).subtype (preBloch.boundary A) := fun z =>
-  ⟨fun hz => ⟨⟨z, mem_blochGroup.2 hz⟩, rfl⟩, by rintro ⟨w, rfl⟩; exact mem_blochGroup.1 w.property⟩
-
-end blochGroup
 
 /-! ### The map onto the symbol group -/
 
