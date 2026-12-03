@@ -8,6 +8,9 @@ module
 public import TauCeti.Probability.Kernel.PMF
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
@@ -33,6 +36,10 @@ Detailed balance is much more restrictive for deterministic kernels: the kernel 
 satisfies it exactly when `f` is an involution preserving the singleton masses on the support of
 `π`.
 
+On a general measurable space, a measure `μ` invariant under a Markov kernel `κ` makes the
+averaging operator `f ↦ (x ↦ ∫ y, f y ∂κ x)` a contraction of every `L^p(μ)` with `1 ≤ p ≤ ∞`,
+and it preserves `μ`-integrals: `∫ x, ∫ y, f y ∂κ x ∂μ = ∫ x, f x ∂μ`.
+
 On a finite space, a finite invariant measure also satisfies the balance equation in real masses,
 `∑ x, π.real {x} * (κ x).real {y} = π.real {y}`. Summed against weights `w` on the target
 states, this gives `∑ x, ∑ y, w y * π.real {x} * (κ x).real {y} = ∑ y, w y * π.real {y}`; for a
@@ -52,6 +59,10 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
 * `ProbabilityTheory.Kernel.invariant_iff_of_apply_eq_smul_dirac_add_smul`: a kernel that
   stays put with weight `a` and otherwise moves by `κ` has the same finite invariant measures
   as `κ`.
+* `ProbabilityTheory.Kernel.Invariant.integral_integral` and
+  `ProbabilityTheory.Kernel.Invariant.eLpNorm_integral_le_eLpNorm`: averaging against a kernel
+  preserves the integrals of an invariant measure and contracts its `L^p` seminorms for
+  `1 ≤ p`.
 * `ProbabilityTheory.Kernel.invariant_iff_singleton`: invariance as a balance equation at
   each state.
 * `ProbabilityTheory.Kernel.Invariant.sum_measureReal_mul_measureReal`: on a finite space, the
@@ -136,6 +147,71 @@ theorem invariant_iff_of_apply_eq_smul_dirac_add_smul {κ η : Kernel α α} {a 
     _ ↔ (κ ∘ₘ μ) s = μ s := by
         rw [ENNReal.add_right_inj (ENNReal.mul_ne_top ha (measure_ne_top μ s)),
           ENNReal.mul_right_inj hb hb']
+
+section Integral
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {κ : Kernel α α} {μ : Measure α}
+  {f : α → E}
+
+/-- Averaging an a.e. strongly measurable function against a kernel gives an a.e. strongly
+measurable function, for an invariant measure of the kernel. -/
+theorem Invariant.aestronglyMeasurable_integral (h : κ.Invariant μ)
+    (hf : AEStronglyMeasurable f μ) : AEStronglyMeasurable (fun x ↦ ∫ y, f y ∂κ x) μ :=
+  ⟨fun x ↦ ∫ y, hf.mk f y ∂κ x, hf.stronglyMeasurable_mk.integral_kernel, by
+    filter_upwards [Measure.ae_ae_of_ae_comp (κ := κ) (by rw [h.def]; exact hf.ae_eq_mk)]
+      with _ hx using integral_congr_ae hx⟩
+
+/-- Averaging against a kernel preserves the integral with respect to an invariant measure. -/
+theorem Invariant.integral_integral (h : κ.Invariant μ) (hf : Integrable f μ) :
+    ∫ x, ∫ y, f y ∂κ x ∂μ = ∫ x, f x ∂μ := by
+  have hf' : Integrable f ((κ ∘ₖ Kernel.const Unit μ) ()) := by
+    rwa [← Measure.comp_eq_comp_const_apply, h.def]
+  calc ∫ x, ∫ y, f y ∂κ x ∂μ = ∫ z, f z ∂(κ ∘ₖ Kernel.const Unit μ) () := by
+        rw [Kernel.integral_comp hf', Kernel.const_apply]
+    _ = ∫ x, f x ∂μ := by rw [← Measure.comp_eq_comp_const_apply, h.def]
+
+/-- Averaging against a Markov kernel is a contraction of `L^p(μ)` for `1 ≤ p ≤ ∞` when `μ` is
+invariant under the kernel. -/
+theorem Invariant.eLpNorm_integral_le_eLpNorm [IsMarkovKernel κ] (h : κ.Invariant μ)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun x ↦ ∫ y, f y ∂κ x) p μ ≤ eLpNorm f p μ := by
+  by_cases hf : AEStronglyMeasurable f μ
+  swap
+  · simp [eLpNorm_of_not_aestronglyMeasurable hf]
+  -- Pointwise, the average is bounded by the `L^p` seminorm of `f` under the kernel.
+  have hpt (x : α) : ‖∫ y, f y ∂κ x‖ₑ ≤ eLpNorm f p (κ x) :=
+    (eNorm_integral_le_lintegral_eNorm _).trans
+      (lintegral_eNorm_le_eLpNorm_one.trans (eLpNorm_le_eLpNorm_of_exponent_le hp))
+  have hfx : ∀ᵐ x ∂μ, AEStronglyMeasurable f (κ x) := by
+    filter_upwards [Measure.ae_ae_of_ae_comp (κ := κ) (by rw [h.def]; exact hf.ae_eq_mk)]
+      with x hx
+    exact ⟨hf.mk f, hf.stronglyMeasurable_mk, hx⟩
+  have hPf := h.aestronglyMeasurable_integral hf
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  rcases eq_or_ne p ∞ with rfl | hptop
+  · rw [eLpNorm_exponent_top hf, eLpNorm_exponent_top hPf]
+    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
+    filter_upwards [hfx, Measure.ae_ae_of_ae_comp (κ := κ)
+      (by rw [h.def]; exact ae_le_eLpNormEssSup (f := f))]
+      with x hx hbound
+    exact (hpt x).trans ((eLpNorm_exponent_top hx).trans_le
+      (eLpNormEssSup_le_of_ae_eNorm_bound hbound))
+  -- For finite `p`, integrate the `p`-th power of the pointwise bound and use invariance.
+  have hr : 0 < p.toReal := ENNReal.toReal_pos hp0 hptop
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hf,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hPf]
+  gcongr ?_ ^ _
+  calc ∫⁻ x, ‖∫ y, f y ∂κ x‖ₑ ^ p.toReal ∂μ
+      ≤ ∫⁻ x, ∫⁻ y, ‖f y‖ₑ ^ p.toReal ∂κ x ∂μ := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [hfx] with x hx
+        rw [lintegral_rpow_eNorm_eq_rpow_eLpNorm' hr, ← eLpNorm_eq_eLpNorm' hp0 hptop hx]
+        gcongr
+        exact hpt x
+    _ = ∫⁻ y, ‖f y‖ₑ ^ p.toReal ∂μ := by
+        rw [← Measure.lintegral_bind κ.aemeasurable (by rw [h.def]; fun_prop), h.def]
+
+end Integral
 
 /-- A kernel is reversible if and only if it satisfies detailed balance between disjoint
 measurable sets. This criterion applies to any reference measure. -/
