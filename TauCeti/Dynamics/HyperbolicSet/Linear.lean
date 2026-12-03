@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.HyperbolicSet.Uniqueness
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Basic
+import TauCeti.Analysis.Normed.Module.RotationIterate
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
@@ -121,75 +121,6 @@ theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le (A :
   · rw [coe_toContDiffDiffeomorph_symm, norm_mfderiv_iterate_apply A.symm n x v]
     exact hbwd n
 
-/-- **A real eigenvalue `±1` prevents hyperbolicity.** If `A v = c v` for some `v ≠ 0` and
-`|c| = 1`, then no nonempty set is a hyperbolic set of `A`: at every point the derivative orbit of
-`v` under `A` and `A⁻¹` has constant norm. -/
-theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_smul (A : F ≃L[ℝ] F)
-    {Λ : Set F} (hΛ : Λ.Nonempty) {v : F} (hv : v ≠ 0) {c : ℝ} (hc : |c| = 1) (hAv : A v = c • v) :
-    ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ := by
-  have hc0 : c ≠ 0 := by rintro rfl; simp at hc
-  have hA : Module.End.HasEigenvector (A : F →ₗ[ℝ] F) c v :=
-    Module.End.hasEigenvector_iff.2 ⟨Module.End.mem_eigenspace_iff.2 hAv, hv⟩
-  have hA' : Module.End.HasEigenvector (A.symm : F →ₗ[ℝ] F) c⁻¹ v :=
-    Module.End.hasEigenvector_iff.2
-      ⟨Module.End.mem_eigenspace_iff.2 (by simp [A.symm_apply_eq, hAv, smul_smul, hc0]), hv⟩
-  have hfwd (n : ℕ) : (⇑A)^[n] v = c ^ n • v := by
-    simpa [FunLike.coe_pow_eq_iterate] using hA.pow_apply n
-  have hbwd (n : ℕ) : (⇑A.symm)^[n] v = c⁻¹ ^ n • v := by
-    simpa [FunLike.coe_pow_eq_iterate] using hA'.pow_apply n
-  refine A.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le hΛ hv (B := ‖v‖)
-    (fun n ↦ ?_) (fun n ↦ ?_)
-  · rw [hfwd]
-    simp [norm_smul, hc]
-  · rw [hbwd]
-    simp [norm_smul, hc]
-
-/-- **Linear isometries have no hyperbolic sets.** If `A` preserves norms and `F ≠ 0`, then no
-nonempty set is a hyperbolic set of `A`: every orbit of `A` and of `A⁻¹` has constant norm. This
-covers the eigenvalues of modulus `1` that are not real, such as those of a rotation of the
-plane. -/
-theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_norm_map [Nontrivial F] (A : F ≃L[ℝ] F)
-    (hA : ∀ v, ‖A v‖ = ‖v‖) {Λ : Set F} (hΛ : Λ.Nonempty) :
-    ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : F)
-  have hA' (w : F) : ‖A.symm w‖ = ‖w‖ := by rw [← hA, apply_symm_apply]
-  exact A.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le hΛ hv
-    (fun n ↦ (congr_fun (iterate_invariant (g := norm) (funext hA) n) v).le)
-    (fun n ↦ (congr_fun (iterate_invariant (g := norm) (funext hA') n) v).le)
-
-/-- The iterates of a linear map acting on `u`, `v` by the rotation by `θ`. -/
-private theorem iterate_apply_eq_rotation (L : F →ₗ[ℝ] F) {u v : F} {θ : ℝ}
-    (hu : L u = Real.cos θ • u - Real.sin θ • v) (hv : L v = Real.sin θ • u + Real.cos θ • v)
-    (n : ℕ) :
-    (⇑L)^[n] u = Real.cos (n * θ) • u - Real.sin (n * θ) • v ∧
-      (⇑L)^[n] v = Real.sin (n * θ) • u + Real.cos (n * θ) • v := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [iterate_succ_apply', iterate_succ_apply', ih.1, ih.2, _root_.map_sub, _root_.map_add]
-    simp only [_root_.map_smul, hu, hv]
-    simp only [Nat.cast_succ, add_mul, one_mul, Real.cos_add, Real.sin_add]
-    constructor <;> module
-
-/-- Under a rotation by `θ` of `u`, `v`, the iterates of `u` and `v` have norm at most
-`‖u‖ + ‖v‖`. -/
-private theorem norm_iterate_le_of_apply_eq_rotation (L : F →ₗ[ℝ] F) {u v : F} {θ : ℝ}
-    (hu : L u = Real.cos θ • u - Real.sin θ • v) (hv : L v = Real.sin θ • u + Real.cos θ • v)
-    (n : ℕ) : ‖(⇑L)^[n] u‖ ≤ ‖u‖ + ‖v‖ ∧ ‖(⇑L)^[n] v‖ ≤ ‖u‖ + ‖v‖ := by
-  obtain ⟨h₁, h₂⟩ := iterate_apply_eq_rotation L hu hv n
-  have hc := Real.abs_cos_le_one (n * θ)
-  have hs := Real.abs_sin_le_one (n * θ)
-  have hu0 := norm_nonneg u
-  have hv0 := norm_nonneg v
-  rw [h₁, h₂]
-  constructor
-  · refine (norm_sub_le _ _).trans ?_
-    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
-    gcongr <;> nlinarith
-  · refine (norm_add_le _ _).trans ?_
-    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
-    gcongr <;> nlinarith
-
 /-- **An eigenvalue of modulus `1` prevents hyperbolicity.** If `A` acts on vectors `u`, `v`, not
 both zero, by the rotation by `θ` (`A u = cos θ • u - sin θ • v`, `A v = sin θ • u + cos θ • v`,
 that is, `A (u + i v) = e^{iθ} (u + i v)` on the complexification), then no nonempty set is a
@@ -206,12 +137,37 @@ theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_rotation (A : F �
   have hv' : A.symm v = Real.sin (-θ) • u + Real.cos (-θ) • v := by
     rw [A.symm_apply_eq, Real.cos_neg, Real.sin_neg, map_add, map_smul, map_smul, hu, hv]
     linear_combination (norm := module) (Real.cos_sq_add_sin_sq θ).symm • v
-  have hf := norm_iterate_le_of_apply_eq_rotation (A : F →ₗ[ℝ] F) hu hv
-  have hb := norm_iterate_le_of_apply_eq_rotation (A.symm : F →ₗ[ℝ] F) hu' hv'
+  have hf := norm_iterate_le_of_apply_eq_rotation A hu hv
+  have hb := norm_iterate_le_of_apply_eq_rotation A.symm hu' hv'
   rcases huv with h | h
   · exact A.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le hΛ h
       (fun n ↦ (hf n).1) (fun n ↦ (hb n).1)
   · exact A.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le hΛ h
       (fun n ↦ (hf n).2) (fun n ↦ (hb n).2)
+
+/-- **A real eigenvalue `±1` prevents hyperbolicity.** If `A v = c v` for some `v ≠ 0` and
+`|c| = 1`, then no nonempty set is a hyperbolic set of `A`: at every point the derivative orbit of
+`v` under `A` and `A⁻¹` has constant norm. -/
+theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_smul (A : F ≃L[ℝ] F)
+    {Λ : Set F} (hΛ : Λ.Nonempty) {v : F} (hv : v ≠ 0) {c : ℝ} (hc : |c| = 1) (hAv : A v = c • v) :
+    ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ := by
+  obtain ⟨θ, hcos, hsin⟩ : ∃ θ, Real.cos θ = c ∧ Real.sin θ = 0 := by
+    rcases (abs_eq zero_le_one).1 hc with rfl | rfl
+    exacts [⟨0, by simp⟩, ⟨Real.pi, by simp⟩]
+  exact A.not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_rotation hΛ (Or.inl hv) (v := 0)
+    (θ := θ) (by simp [hAv, hcos, hsin]) (by simp [hsin])
+
+/-- **Linear isometries have no hyperbolic sets.** If `A` preserves norms and `F ≠ 0`, then no
+nonempty set is a hyperbolic set of `A`: every orbit of `A` and of `A⁻¹` has constant norm. This
+covers the eigenvalues of modulus `1` that are not real, such as those of a rotation of the
+plane. -/
+theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_norm_map [Nontrivial F] (A : F ≃L[ℝ] F)
+    (hA : ∀ v, ‖A v‖ = ‖v‖) {Λ : Set F} (hΛ : Λ.Nonempty) :
+    ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : F)
+  have hA' (w : F) : ‖A.symm w‖ = ‖w‖ := by rw [← hA, apply_symm_apply]
+  exact A.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le hΛ hv
+    (fun n ↦ (congr_fun (iterate_invariant (g := norm) (funext hA) n) v).le)
+    (fun n ↦ (congr_fun (iterate_invariant (g := norm) (funext hA') n) v).le)
 
 end ContinuousLinearEquiv
