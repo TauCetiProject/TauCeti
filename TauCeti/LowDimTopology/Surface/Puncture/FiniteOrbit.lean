@@ -64,13 +64,15 @@ def pureMappingClassAut (x : S.carrier) : Subgroup (MulAut (FundamentalGroup S.c
 
 /-- An automorphism lies in `mappingClassAut` exactly when its outer class is `Ψ_x` of a class
 of `Mod_{g,n}`. -/
-theorem mem_mappingClassAut_iff {x : S.carrier} {φ : MulAut (FundamentalGroup S.carrier x)} :
+@[simp]
+theorem mem_mappingClassAut {x : S.carrier} {φ : MulAut (FundamentalGroup S.carrier x)} :
     φ ∈ S.mappingClassAut x ↔ ∃ a, S.outerAction x a = OuterAut.mk φ :=
   Iff.rfl
 
 /-- An automorphism lies in `pureMappingClassAut` exactly when its outer class is `Ψ_x` of a
 pure class. -/
-theorem mem_pureMappingClassAut_iff {x : S.carrier} {φ : MulAut (FundamentalGroup S.carrier x)} :
+@[simp]
+theorem mem_pureMappingClassAut {x : S.carrier} {φ : MulAut (FundamentalGroup S.carrier x)} :
     φ ∈ S.pureMappingClassAut x ↔
       ∃ a ∈ S.pureOrientationPreservingMappingClasses, S.outerAction x a = OuterAut.mk φ :=
   Iff.rfl
@@ -85,8 +87,11 @@ theorem hasFiniteConjugacyOrbitUnder_mappingClassAut_iff {x : S.carrier}
     (ρ : FundamentalGroup S.carrier x →* K) :
     HasFiniteConjugacyOrbitUnder (S.mappingClassAut x) ρ ↔
       (orbit S.orientationPreservingCarrierMappingClasses ρ.conjugacyClass).Finite := by
-  rw [mappingClassAut, hasFiniteConjugacyOrbitUnder_comap_range_iff, orbit]
+  rw [mappingClassAut, range_eq_map (S.outerAction x), hasFiniteConjugacyOrbitUnder_comap_map_iff,
+    orbit]
   simp only [Subgroup.smul_def, S.coe_smul_eq_outerAction_smul]
+  rw [← Subgroup.topEquiv.symm.surjective.range_comp]
+  rfl
 
 /-- **Finite `PMod_{g,n}`-orbits.** A representation has finite conjugacy orbit under the
 automorphisms representing `PMod_{g,n}` exactly when its class has finite `PMod_{g,n}`-orbit. -/
