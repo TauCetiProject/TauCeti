@@ -93,8 +93,7 @@ spanning forest. -/
 theorem eq_of_injOn (hF : IsMinSpanningForest w F G) (hF' : IsMinSpanningForest w F' G)
     (hw : InjOn w G.edgeSet) : F = F' := by
   suffices hle : F' ≤ F from
-    ((isSpanningForest_iff_maximal.mp hF'.isSpanningForest).eq_of_le
-      ⟨hF.isSpanningForest.le, hF.isSpanningForest.isAcyclic⟩ hle).symm
+    (hF.isSpanningForest.eq_of_le hF'.isSpanningForest hle).symm
   rw [← edgeSet_subset_edgeSet]
   intro e he
   by_contra heF
@@ -111,8 +110,7 @@ theorem ncard_weight_eq (hF : IsMinSpanningForest w F G)
   | zero =>
     have hsub : F' ≤ F := edgeSet_subset_edgeSet.mp <| sdiff_eq_empty.mp <|
       (ncard_eq_zero (toFinite _)).mp hn
-    obtain rfl := (isSpanningForest_iff_maximal.mp hF'.isSpanningForest).eq_of_le
-      ⟨hF.isSpanningForest.le, hF.isSpanningForest.isAcyclic⟩ hsub
+    obtain rfl := hF.isSpanningForest.eq_of_le hF'.isSpanningForest hsub
     rfl
   | succ n ih =>
     obtain ⟨e, he, heF⟩ : (F'.edgeSet \ F.edgeSet).Nonempty :=
