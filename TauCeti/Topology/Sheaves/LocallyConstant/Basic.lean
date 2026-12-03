@@ -28,6 +28,8 @@ through the constant functions. These constructions are inverse to each other.
 
 ## Main definitions
 
+* `LocallyConstant.fiberOpen f y`: the fiber over `y` of a locally constant function `f` on an open
+  `U` of `X`, as an open subset of `X`; these fibers cover `U`.
 * `TopCat.locallyConstantRingCatSheaf X R`: the sheaf of rings of locally constant `R`-valued
   functions on `X`, and, for commutative `R`, `TopCat.locallyConstantSheaf X R`, the same sheaf as
   a sheaf of commutative rings.
@@ -57,6 +59,34 @@ open CategoryTheory Limits Opposite TopologicalSpace
 universe u
 
 noncomputable section
+
+namespace LocallyConstant
+
+variable {X Y : Type*} [TopologicalSpace X]
+
+/-- The fiber over `y` of a locally constant function `f` on an open `U` of `X`, as an open subset
+of `X`. -/
+def fiberOpen {U : Opens X} (f : LocallyConstant U Y) (y : Y) : Opens X :=
+  ⟨Subtype.val '' {x | f x = y},
+    U.isOpen.isOpenMap_subtypeVal _ (f.isLocallyConstant.isOpen_fiber y)⟩
+
+/-- A fiber of a locally constant function on `U` is contained in `U`. -/
+lemma fiberOpen_le {U : Opens X} (f : LocallyConstant U Y) (y : Y) : f.fiberOpen y ≤ U := by
+  rintro _ ⟨x, -, rfl⟩
+  exact x.property
+
+/-- A point of `U` lies in the fiber of `f` over the value of `f` at that point. -/
+lemma mem_fiberOpen {U : Opens X} (f : LocallyConstant U Y) {x : X} (hx : x ∈ U) :
+    x ∈ f.fiberOpen (f ⟨x, hx⟩) :=
+  ⟨⟨x, hx⟩, rfl, rfl⟩
+
+/-- On the fiber of `f` over `y`, the function `f` takes the value `y`. -/
+lemma apply_eq_of_mem_fiberOpen {U : Opens X} (f : LocallyConstant U Y) {y : Y} {x : X}
+    (h : x ∈ f.fiberOpen y) (hx : x ∈ U) : f ⟨x, hx⟩ = y := by
+  obtain ⟨z, hz, rfl⟩ := h
+  exact hz
+
+end LocallyConstant
 
 namespace TopCat
 
@@ -246,27 +276,7 @@ namespace Sheaf
 
 variable {X R} [Ring R]
 
-/-- The fiber of a locally constant function on an open `U` over `r`, as an open subset of `X`. -/
-private def fiberOpen {U : Opens X} (f : LocallyConstant U R) (r : R) : Opens X :=
-  ⟨Subtype.val '' {x | f x = r},
-    U.isOpen.isOpenMap_subtypeVal _ (f.isLocallyConstant.isOpen_fiber r)⟩
-
-omit [Ring R] in
-private lemma fiberOpen_le {U : Opens X} (f : LocallyConstant U R) (r : R) :
-    fiberOpen f r ≤ U := by
-  rintro _ ⟨x, -, rfl⟩
-  exact x.property
-
-omit [Ring R] in
-private lemma mem_fiberOpen {U : Opens X} (f : LocallyConstant U R) {x : X} (hx : x ∈ U) :
-    x ∈ fiberOpen f (f ⟨x, hx⟩) :=
-  ⟨⟨x, hx⟩, rfl, rfl⟩
-
-omit [Ring R] in
-private lemma apply_eq_of_mem_fiberOpen {U : Opens X} (f : LocallyConstant U R) {r : R} {x : X}
-    (h : x ∈ fiberOpen f r) (hx : x ∈ U) : f ⟨x, hx⟩ = r := by
-  obtain ⟨y, hy, rfl⟩ := h
-  exact hy
+open LocallyConstant (fiberOpen fiberOpen_le mem_fiberOpen apply_eq_of_mem_fiberOpen)
 
 variable (F : X.Sheaf (ModuleCat.{u} R))
 

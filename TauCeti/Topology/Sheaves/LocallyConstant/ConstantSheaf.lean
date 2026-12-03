@@ -107,20 +107,18 @@ instance : CategoryTheory.Presheaf.IsLocallyInjective (Opens.grothendieckTopolog
 and these are open and cover its domain. -/
 instance : CategoryTheory.Presheaf.IsLocallySurjective (Opens.grothendieckTopology X)
     (constToLocallyConstant X R) := by
-  refine (Presheaf.isLocallySurjective_iff _).2 fun U t x hx ↦ ?_
   -- By definition, the sections of `locallyConstantAddCommGrpSheaf X R` over `U` are
   -- `LocallyConstant U R`.
-  let f : LocallyConstant U R := t
-  -- The fibre of `f` through `x`, an open subset of `U`.
-  let V : Opens X := ⟨Subtype.val '' (f ⁻¹' {f ⟨x, hx⟩}),
-    U.isOpen.isOpenMap_subtypeVal _ (f.isLocallyConstant.isOpen_fiber _)⟩
-  have hVU : V ≤ U := by
-    rintro _ ⟨y, -, rfl⟩
-    exact y.property
-  refine ⟨V, hVU, ⟨f ⟨x, hx⟩, LocallyConstant.ext fun y ↦ ?_⟩, ⟨x, hx⟩, rfl, rfl⟩
-  obtain ⟨z, hz, hzy⟩ := y.property
-  have hyz : Opens.inclusion hVU y = z := Subtype.ext hzy.symm
-  exact hz.symm.trans (congrArg f hyz.symm)
+  refine (Presheaf.isLocallySurjective_iff _).2 fun U (f : LocallyConstant U R) x hx ↦ ?_
+  -- On the fibre of `f` through `x`, an open subset of `U`, `f` is the constant `f ⟨x, hx⟩`.
+  refine ⟨f.fiberOpen (f ⟨x, hx⟩), f.fiberOpen_le _,
+    ⟨f ⟨x, hx⟩, LocallyConstant.ext fun y ↦ ?_⟩, f.mem_fiberOpen hx⟩
+  rw [constToLocallyConstant_app_apply, LocallyConstant.coe_const, Function.const_apply]
+  -- The restriction of `f` to the fibre is `f` composed with the inclusion.
+  refine Eq.trans ?_ (LocallyConstant.congr_fun (locallyConstantAddCommGrpSheaf_obj_map_apply
+    (homOfLE (f.fiberOpen_le (f ⟨x, hx⟩))).op f).symm y)
+  rw [LocallyConstant.coe_comap_apply]
+  exact (f.apply_eq_of_mem_fiberOpen y.property _).symm
 
 /-- The map from the constant sheaf with value `R`, written as the sheafification of the constant
 presheaf, to the sheaf of locally constant `R`-valued functions, induced by
@@ -161,7 +159,7 @@ theorem constantSheafIsoLocallyConstant_hom :
   (rfl)
 
 /-- The comparison isomorphism sends the class of a constant to that constant function. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem toSheafify_comp_constantSheafIsoLocallyConstant_hom_hom :
     toSheafify (Opens.grothendieckTopology X) ((Functor.const _).obj (AddCommGrpCat.of R)) ≫
         (constantSheafIsoLocallyConstant X R).hom.hom =
@@ -170,7 +168,7 @@ theorem toSheafify_comp_constantSheafIsoLocallyConstant_hom_hom :
 
 /-- The inverse comparison isomorphism sends a constant function back to the class of the
 constant. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem constToLocallyConstant_comp_constantSheafIsoLocallyConstant_inv_hom :
     constToLocallyConstant X R ≫
         (constantSheafIsoLocallyConstant X R).inv.hom =
