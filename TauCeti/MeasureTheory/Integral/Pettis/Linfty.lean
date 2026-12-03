@@ -105,10 +105,8 @@ theorem dunfordLinftyCLM_apply (g : Lp 𝕜 ∞ μ) (x' : StrongDual 𝕜 X) :
 with `g` itself. -/
 theorem dunfordLinftyCLM_toLp {g : S → 𝕜} (hg : MemLp g ∞ μ) (x' : StrongDual 𝕜 X) :
     dunfordLinftyCLM f hf (hg.toLp g) x' = ∫ s, g s * x' (f s) ∂μ := by
-  rw [dunfordLinftyCLM_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [hg.coeFn_toLp] with s hs
-  rw [hs]
+  rw [dunfordLinftyCLM]
+  exact dunfordLpCLM_toLp f (fun x' ↦ memLp_one_iff_integrable.2 (hf x')) hg x'
 
 /-- The integral of a constant multiple of an indicator against a scalar function. -/
 private theorem integral_indicator_const_mul {A : Set S} (hA : MeasurableSet A) (c : 𝕜)
@@ -139,8 +137,7 @@ private theorem dunfordLinftyCLM_mem_range [CompleteSpace X]
   -- these functionals form a closed set containing those of the simple functions, which are
   -- dense in `L∞(μ)`; closedness holds because the canonical image of the Banach space `X` is
   -- complete
-  have hR : IsClosed (range (inclusionInDoubleDual 𝕜 X)) :=
-    (inclusionInDoubleDualLi 𝕜 (E := X)).isometry.isUniformInducing.isComplete_range.isClosed
+  have hR := isClosed_range_inclusionInDoubleDual 𝕜 X
   -- the functional of the class of a simple function `φ` is `x' ↦ ∫ φ * x' ∘ f`
   have hD (φ : SimpleFunc S 𝕜) (x' : StrongDual 𝕜 X) :
       dunfordLinftyCLM f hf (SimpleFunc.toLpTop μ 𝕜 φ) x' = ∫ s, φ s * x' (f s) ∂μ := by

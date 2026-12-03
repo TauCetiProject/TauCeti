@@ -122,9 +122,8 @@ private theorem dunfordLpCLM_indicatorConstLp_one_mem [CompleteSpace X] {f : S �
     exact mem_iUnion.2 ⟨n, hs, hn⟩
   have hlim :=
     tendsto_indicatorConstLp_of_monotone (hu := hA) (hμu := hμA) hq hBm hmono hUnion (1 : 𝕜)
-  refine (inclusionInDoubleDualLi 𝕜 (E := X)).isometry.isUniformInducing.isComplete_range.isClosed
-    |>.mem_of_tendsto ((dunfordLpCLM f hfp).continuous.tendsto _ |>.comp hlim)
-      (Eventually.of_forall fun n ↦ ?_)
+  refine (isClosed_range_inclusionInDoubleDual 𝕜 X).mem_of_tendsto
+    ((dunfordLpCLM f hfp).continuous.tendsto _ |>.comp hlim) (Eventually.of_forall fun n ↦ ?_)
   refine dunfordLpCLM_indicatorConstLp_one_mem_of_bounded hf hfp (hBm n) _ (M := n) ?_
   filter_upwards [ae_restrict_mem (hBm n), ae_restrict_of_ae hf.ae_eq_mk] with s hs hfs
   rw [hfs]
@@ -142,8 +141,7 @@ private theorem dunfordLpCLM_mem [CompleteSpace X] {f : S → X} (hf : AEStrongl
     rw [Lp.simpleFunc.coe_indicatorConst, indicatorConstLp_eq_smul_one, map_smul, map_smul, hx]
   · rintro u v _ _ _ ⟨x, hx⟩ ⟨y, hy⟩
     exact ⟨x + y, by rw [map_add, map_add, hx, hy]⟩
-  · exact (inclusionInDoubleDualLi 𝕜 (E := X)).isometry.isUniformInducing.isComplete_range.isClosed
-      |>.preimage (dunfordLpCLM f hfp).continuous
+  · exact (isClosed_range_inclusionInDoubleDual 𝕜 X).preimage (dunfordLpCLM f hfp).continuous
 
 /-- The Pettis integral `φ ↦ (P)∫ φ • f` as a bounded operator from `L^q(μ)` to `X`, for an almost
 everywhere strongly measurable `f` all of whose scalar tests `x' ∘ f` lie in `Lᵖ(μ)`, where `p` and
