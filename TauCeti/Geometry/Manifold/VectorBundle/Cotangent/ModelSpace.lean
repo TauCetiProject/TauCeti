@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
 
 /-!
 # The cotangent bundle of a normed space
@@ -26,15 +26,18 @@ whose canonical trivializations over the model space read a covector as itself.
 This is the cotangent analogue of Mathlib's `tangentBundleModelSpaceDiffeomorph`. It gives global
 coordinates `(q, p)` on `T*E`; it is the preferred chart of `T*E` at every covector
 (`TauCeti.CotangentBundle.coe_modelSpaceDiffeomorph_eq_extChartAt`), so its differential is the
-identity (`TauCeti.CotangentBundle.mfderiv_modelSpaceDiffeomorph`). For the line, reading a
+identity (`TauCeti.CotangentBundle.mfderiv_modelSpaceDiffeomorph`,
+`TauCeti.CotangentBundle.mfderiv_modelSpaceDiffeomorph_apply`). For the line, reading a
 covector `p` through its value `p 1` gives the global coordinates `T*𝕜 ≃ 𝕜 × 𝕜`,
 `(q, p) ↦ (q, p 1)` (`TauCeti.CotangentBundle.lineDiffeomorph`). In these coordinates the canonical
 symplectic form of the cotangent bundle is a constant linear form
 (`TauCeti.Geometry.Symplectic.Cotangent.Bundle.ModelSpace`).
 
-Over an open subset `U` of `E`, a covector is likewise an element of the dual of `E`, and a map
-into `T*U` is continuous as soon as its base point and its covector depend continuously on the
-parameter (`TauCeti.CotangentBundle.continuous_totalSpaceMk_opens`). Through a chart `c` of a
+Over an open subset `U` of `E`, a covector is likewise an element of the dual of `E`: the cotangent
+inclusion `T*U → T*E` reads in these coordinates as `(q, p) ↦ (q, p)`
+(`TauCeti.CotangentBundle.modelSpaceDiffeomorph_openInclusion`), and a map into `T*U` is
+continuous as soon as its base point and its covector depend continuously on the parameter
+(`TauCeti.CotangentBundle.continuous_totalSpaceMk_opens`). Through a chart `c` of a
 manifold `M` modelled on `E`, the covector `p ∘ Dc(c⁻¹ y)` of `M` pulled back from a point `y` of
 the chart target and a covector `p` of `E` depends continuously on `(y, p)`
 (`TauCeti.CotangentBundle.continuousAt_mk_symm_comp_mfderiv`), so a neighbourhood of a covector of
@@ -62,7 +65,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] (E : Type*) [NormedAddCom
 /-- Over the model space, the canonical trivialization at any point reads a covector as itself. -/
 private theorem trivializationAt_snd_modelSpace (q : E) (z : CotangentBundle 𝓘(𝕜, E) E) :
     (trivializationAt (E →L[𝕜] 𝕜) (fun x : E ↦ TangentSpace 𝓘(𝕜, E) x →L[𝕜] 𝕜) q z).2 = z.snd := by
-  rw [trivializationAt_mk_snd, TangentBundle.symmL_model_space]
+  rw [dual_trivializationAt_apply_snd, TangentBundle.symmL_model_space]
   -- The covector `z.2` precomposed with the identity of `E`.
   exact ContinuousLinearMap.comp_id _
 
@@ -117,6 +120,16 @@ theorem mfderiv_modelSpaceDiffeomorph (z : CotangentBundle 𝓘(𝕜, E) E) :
   rw [coe_modelSpaceDiffeomorph_eq_extChartAt E z]
   exact mfderiv_extChartAt_self
 
+/-- The differential of `modelSpaceDiffeomorph` sends a tangent vector `(δq, δp)` of `T*E` at a
+covector to itself, read as a coordinate vector of `E × (E →L[𝕜] 𝕜)`. -/
+theorem mfderiv_modelSpaceDiffeomorph_apply (z : CotangentBundle 𝓘(𝕜, E) E)
+    (w : TangentSpace (𝓘(𝕜, E).prod 𝓘(𝕜, E →L[𝕜] 𝕜)) z) :
+    mfderiv (𝓘(𝕜, E).prod 𝓘(𝕜, E →L[𝕜] 𝕜)) 𝓘(𝕜, E × (E →L[𝕜] 𝕜)) (modelSpaceDiffeomorph E) z w =
+      w := by
+  rw [mfderiv_modelSpaceDiffeomorph]
+  -- The identity of `E × (E →L[𝕜] 𝕜)`, which is both tangent spaces by definition.
+  rfl
+
 variable (𝕜) in
 /-- The linear coordinates `(q, p) ↦ (q, p 1)` of `𝕜 × (𝕜 →L[𝕜] 𝕜)`. -/
 private def lineEquiv : (𝕜 × (𝕜 →L[𝕜] 𝕜)) ≃L[𝕜] 𝕜 × 𝕜 :=
@@ -169,6 +182,17 @@ theorem mfderiv_lineDiffeomorph_apply (z : CotangentBundle 𝓘(𝕜) 𝕜) (v :
   exact lineEquiv_apply 𝕜 v
 
 variable {E} in
+/-- In the coordinates `E × E*` of `T*E`, the cotangent inclusion of an open subset `U` of `E`
+keeps the base point and the covector. -/
+theorem modelSpaceDiffeomorph_openInclusion (U : TopologicalSpace.Opens E)
+    (z : CotangentBundle 𝓘(𝕜, E) U) :
+    modelSpaceDiffeomorph E (openInclusion U z) = ((z.proj : E), z.snd) := by
+  rw [modelSpaceDiffeomorph_apply]
+  exact Prod.ext (proj_openInclusion U z) (ContinuousLinearMap.ext fun v ↦
+    (openInclusion_snd_apply U z v).trans
+      (congrArg z.snd (Manifold.tangentSpaceOpenEquiv_symm_apply _ v)))
+
+variable {E} in
 /-- **Continuous covector fields over an open subset of a normed space.** Let `U` be an open subset
 of a normed space `E`. A map into the cotangent bundle of `U`, sending `x` to the covector `φ x` of
 `E` at the point `β x` of `U`, is continuous when `β` and `φ` are. -/
@@ -182,14 +206,8 @@ theorem continuous_totalSpaceMk_opens {U : TopologicalSpace.Opens E} {X : Type*}
       (TotalSpace.mk' (E →L[𝕜] 𝕜) (β x) (φ x) : CotangentBundle 𝓘(𝕜, E) U)) =
       (modelSpaceDiffeomorph E).symm ∘ fun x ↦ ((β x : E), φ x) := by
     funext x
-    rw [Function.comp_apply, openInclusion_def, Function.comp_apply,
-      modelSpaceDiffeomorph_symm_apply]
-    congr 1
-    ext v
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      Manifold.tangentSpaceOpenEquiv_symm_apply]
-    -- Both sides evaluate `φ x` at `v`, read in the tangent spaces of `U` and of `E`.
-    rfl
+    exact ((modelSpaceDiffeomorph E).symm_apply_apply _).symm.trans
+      (congrArg (modelSpaceDiffeomorph E).symm (modelSpaceDiffeomorph_openInclusion U _))
   rw [h]
   exact (modelSpaceDiffeomorph E).symm.continuous.comp
     ((continuous_subtypeVal.comp hβ).prodMk hφ)

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.Group.Unbundled.Int
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Tactic.LinearCombination
@@ -23,15 +25,17 @@ More generally `0 ≤ s * (s - δ)` for every integer `δ` with `|δ| ≤ 1`: th
 `δ = -1` give consecutive products, and `δ = 0` gives a square. The bound on `δ` is sharp.
 
 The consecutive product `t * (t - 1)` is always even, so every integer satisfies `c ^ 2 ≡ c`
-modulo `2`, and the halved product `n * (n - 1) / 2` is an exact quotient. It satisfies the
-addition law `T(n + k) = T(n) + T(k) + n k` and the reflection `T(1 - n) = T(n)`, and on natural
-numbers it is the binomial coefficient `n.choose 2`.
+modulo `2`, and a finite sum of squares of integers has the parity of the sum of the integers. The
+halved product `n * (n - 1) / 2` is an exact quotient. It satisfies the addition law
+`T(n + k) = T(n) + T(k) + n k` and the reflection `T(1 - n) = T(n)`, and on natural numbers it is
+the binomial coefficient `n.choose 2`.
 
 ## Main results
 
 * `Int.zero_le_mul_sub_one` : `0 ≤ t * (t - 1)`.
 * `Int.zero_le_mul_sub_of_abs_le_one` : `0 ≤ s * (s - δ)` whenever `|δ| ≤ 1`.
 * `Int.two_dvd_sq_sub_self` : `2 ∣ c ^ 2 - c`.
+* `Int.even_sum_sq_iff` : `∑ c i ^ 2` is even exactly when `∑ c i` is.
 * `Int.two_mul_mul_sub_one_ediv_two` : `n * (n - 1) / 2` is an exact quotient.
 * `Int.add_mul_add_sub_one_ediv_two` : the addition law for `n * (n - 1) / 2`.
 * `Int.mul_sub_one_ediv_two_ne_zero` : `n * (n - 1) / 2 ≠ 0` for `n ∉ {0, 1}`.
@@ -64,6 +68,13 @@ theorem zero_le_mul_sub_of_abs_le_one {δ : ℤ} (hδ : |δ| ≤ 1) (s : ℤ) : 
 theorem two_dvd_sq_sub_self (c : ℤ) : (2 : ℤ) ∣ c ^ 2 - c := by
   rw [sq, ← mul_sub_one]
   exact (even_mul_pred_self c).two_dvd
+
+/-- A finite sum of squares of integers is even exactly when the sum of the integers is, since
+`c ^ 2 ≡ c` modulo `2`. -/
+theorem even_sum_sq_iff {ι : Type*} (s : Finset ι) (c : ι → ℤ) :
+    Even (∑ i ∈ s, c i ^ 2) ↔ Even (∑ i ∈ s, c i) := by
+  rw [← even_sub, ← Finset.sum_sub_distrib, even_iff_two_dvd]
+  exact Finset.dvd_sum fun i _ => two_dvd_sq_sub_self (c i)
 
 /-- The halved product `m (m - 1) / 2` of consecutive integers is an exact quotient. -/
 @[simp]

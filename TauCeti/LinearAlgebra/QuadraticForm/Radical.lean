@@ -10,11 +10,13 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.LinearAlgebra.Quotient.Bilinear
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearMap.QuotKer
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 
@@ -110,6 +112,10 @@ regular case.
   `QuadraticMap.ker_polarBilin_lift`, `QuadraticMap.nondegenerate_polarBilin_lift_ker_polarBilin`,
   `QuadraticMap.nondegenerate_of_nondegenerate_polarBilin`: characteristic-free descent of `Q` to
   `M ⧸ Q.polarBilin.ker` with nondegenerate polar map when `Q` vanishes on `Q.polarBilin.ker`.
+* `QuadraticMap.polarQuotientBilin`, `QuadraticMap.nondegenerate_polarQuotientBilin`: the polar
+  form always descends to `M ⧸ Q.polarBilin.ker`, where it is nondegenerate, even when `Q` itself
+  does not descend; in characteristic two it is alternating
+  (`QuadraticMap.isAlt_polarQuotientBilin`).
 -/
 
 public section
@@ -240,12 +246,7 @@ theorem orthogonal_polarBilin_eq_radical_of_isCompl [Invertible (2 : R)]
     (Q : QuadraticForm R M) {C : Submodule R M} (hC : IsCompl Q.radical C) :
     LinearMap.BilinForm.orthogonal Q.polarBilin C = Q.radical := by
   rw [radical_eq_ker_polarBilin] at hC ⊢
-  calc
-    LinearMap.BilinForm.orthogonal Q.polarBilin C =
-        LinearMap.BilinForm.orthogonal Q.polarBilin (C ⊔ Q.polarBilin.ker) :=
-      (Submodule.orthogonalBilin_sup_ker Q.polarBilin C).symm
-    _ = LinearMap.BilinForm.orthogonal Q.polarBilin ⊤ := by rw [hC.symm.sup_eq_top]
-    _ = Q.polarBilin.ker := LinearMap.BilinForm.orthogonal_top_eq_ker Q.isSymm_polarBilin.isRefl
+  exact Q.isSymm_polarBilin.isRefl.orthogonal_eq_ker_of_sup_eq_top hC.symm.sup_eq_top
 
 /-- Restricting a quadratic form to a complement of its radical gives a nondegenerate form. -/
 theorem nondegenerate_restrict_of_isCompl_radical [Invertible (2 : R)]
@@ -347,6 +348,45 @@ theorem nondegenerate_of_nondegenerate_polarBilin {Q : QuadraticMap R M P}
     (hQ : Q.polarBilin.Nondegenerate) : Q.Nondegenerate :=
   nondegenerate_of_ker_polarBilin_eq_bot (LinearMap.separatingLeft_iff_ker_eq_bot.mp hQ.1)
 
+/-- The polar form of `Q` on the quotient of `M` by the kernel of `polarBilin Q`: the class of `x`
+pairs with the class of `y` to `polar Q x y`. -/
+noncomputable def polarQuotientBilin (Q : QuadraticMap R M P) :
+    (M ⧸ LinearMap.ker (polarBilin Q)) →ₗ[R] (M ⧸ LinearMap.ker (polarBilin Q)) →ₗ[R] P :=
+  LinearMap.IsRefl.liftQ₂ (polarBilin Q) _ (isRefl_polarBilin Q) le_rfl
+
+/-- The induced polar form on classes. -/
+@[simp]
+theorem polarQuotientBilin_mk (Q : QuadraticMap R M P) (x y : M) :
+    polarQuotientBilin Q (Submodule.Quotient.mk x) (Submodule.Quotient.mk y) = polar Q x y :=
+  (rfl)
+
+/-- The polar form on the quotient by the polar kernel has trivial left kernel. -/
+theorem separatingLeft_polarQuotientBilin (Q : QuadraticMap R M P) :
+    (polarQuotientBilin Q).SeparatingLeft :=
+  (isRefl_polarBilin Q).separatingLeft_liftQ₂_ker
+
+/-- The polar form on the quotient by the polar kernel is reflexive. -/
+theorem isRefl_polarQuotientBilin (Q : QuadraticMap R M P) : (polarQuotientBilin Q).IsRefl := by
+  intro x y
+  induction x using Submodule.Quotient.induction_on with | H x => ?_
+  induction y using Submodule.Quotient.induction_on with | H y => ?_
+  rw [polarQuotientBilin_mk, polarQuotientBilin_mk, polar_comm]
+  exact id
+
+/-- The polar form on the quotient by the polar kernel is nondegenerate. -/
+theorem nondegenerate_polarQuotientBilin (Q : QuadraticMap R M P) :
+    (polarQuotientBilin Q).Nondegenerate :=
+  (isRefl_polarQuotientBilin Q).nondegenerate_iff_separatingLeft.mpr
+    (separatingLeft_polarQuotientBilin Q)
+
+/-- In characteristic two, the polar form on the quotient by the polar kernel is alternating, so
+its isometry group is a symplectic group. -/
+theorem isAlt_polarQuotientBilin [CharP R 2] (Q : QuadraticMap R M P) :
+    (polarQuotientBilin Q).IsAlt := by
+  intro x
+  induction x using Submodule.Quotient.induction_on with | H x => ?_
+  rw [polarQuotientBilin_mk, polar_self, ← Nat.cast_smul_eq_nsmul R, CharP.cast_eq_zero, zero_smul]
+
 /-- **An isometry out of a quadratic map with trivial radical is injective.** Its kernel lies in the
 radical: an element `x` killed by `f` has `Q₁ x = Q₂ 0 = 0` and `Q₁ (x + n) = Q₂ (f n) = Q₁ n`. -/
 theorem Isometry.injective_of_radical_eq_bot {Q₁ : QuadraticMap R M P} {Q₂ : QuadraticMap R M' P}
@@ -417,7 +457,7 @@ noncomputable def liftOfSurjective (Q : QuadraticMap R M P) (f : M →ₗ[R] N)
 theorem liftOfSurjective_apply (Q : QuadraticMap R M P) (f : M →ₗ[R] N)
     (hf : Function.Surjective f) (h : LinearMap.ker f ≤ Q.radical) (x : M) :
     liftOfSurjective Q f hf h (f x) = Q x := by
-  rw [liftOfSurjective, QuadraticMap.comp_apply, LinearEquiv.coe_coe,
+  rw [liftOfSurjective, QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.quotKerEquivOfSurjective_symm_apply, QuadraticMap.lift_mk]
 
 end LiftOfSurjective

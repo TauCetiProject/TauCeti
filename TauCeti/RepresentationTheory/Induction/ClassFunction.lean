@@ -13,6 +13,8 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import TauCeti.GroupTheory.Coset.Basic
 -- Non-public: `TauCeti.smul_quotientGroup_mk_eq_self_iff` is used only inside a proof.
 import TauCeti.GroupTheory.QuotientGroup.Basic
+-- Non-public: `QuotientGroup.quotientEquivQuotientMapOfLE` reindexes a coset sum inside a proof.
+import TauCeti.GroupTheory.QuotientGroup.ThirdIso
 
 /-!
 # The induced class function
@@ -64,6 +66,8 @@ and to deduce `TauCeti.character_ind` from `Subgroup.indClassFun_eq_natCard_inv_
   transitive along `L ≤ T ≤ G`.
 * `Subgroup.indClassFun_mulEquiv`: induction of conjugation-invariant functions is natural under a
   group isomorphism carrying one finite-index subgroup onto another.
+* `Subgroup.indClassFun_map_mk'`: induction of conjugation-invariant functions commutes with
+  inflation from a quotient by a normal subgroup contained in the inducing subgroup.
 * `Subgroup.natCard_nsmul_indClassFun`: for a conjugation-invariant function `f`, the additive
   group-sum form `|S| • (Ind f)(g) = ∑_{x ∈ G} f(x⁻¹gx)`, and its averaged corollary
   `Subgroup.indClassFun_eq_natCard_inv_mul_sum`.
@@ -449,6 +453,43 @@ theorem indClassFun_mulEquiv (S : Subgroup G) [S.FiniteIndex] {G' : Type*} [Grou
   rw [Function.indTerm_eq_of_mk_eq_of_conj f' hf' _ _ _ (QuotientGroup.out_eq' _)]
   have hconj : (φ q.out)⁻¹ * φ g * φ q.out = φ (q.out⁻¹ * g * q.out) := by simp
   simp only [Function.indTerm_apply, hconj, hφ]
+
+/-- **Induction commutes with inflation.** For a normal subgroup `N` contained in a finite-index
+subgroup `H`, inducing a conjugation-invariant function `f` from the image of `H` in `G ⧸ N` and
+then inflating to `G` is inducing the inflation of `f` from `H`. Only an additive commutative
+monoid of coefficients is needed. -/
+theorem indClassFun_map_mk' (H N : Subgroup G) [H.FiniteIndex] [N.Normal] (hNH : N ≤ H)
+    {f : H.map (QuotientGroup.mk' N) → k} (hf : ∀ y s, f (s * y * s⁻¹) = f y) :
+    haveI : (H.map (QuotientGroup.mk' N)).FiniteIndex :=
+      FiniteIndex.map_of_surjective H (QuotientGroup.mk'_surjective N)
+    (Subgroup.indClassFun (H.map (QuotientGroup.mk' N)) f) ∘ QuotientGroup.mk' N =
+      H.indClassFun (f ∘ (QuotientGroup.mk' N).subgroupMap H) := by
+  classical
+  have : (H.map (QuotientGroup.mk' N)).FiniteIndex :=
+    FiniteIndex.map_of_surjective H (QuotientGroup.mk'_surjective N)
+  let q := QuotientGroup.mk' N
+  let e := QuotientGroup.quotientEquivQuotientMapOfLE hNH
+  let := Fintype.ofFinite (G ⧸ H)
+  let := Fintype.ofFinite ((G ⧸ N) ⧸ H.map q)
+  have hmem (x : G) : q x ∈ H.map q ↔ x ∈ H := by
+    rw [← Subgroup.mem_comap, QuotientGroup.comap_map_mk', sup_eq_right.mpr hNH]
+  funext g
+  -- Restate pointwise with `QuotientGroup.mk' N` folded into its local name `q`, which the
+  -- conjugation identity `hconj` below is stated in.
+  change (H.map q).indClassFun f (q g) = H.indClassFun (f ∘ q.subgroupMap H) g
+  rw [Subgroup.indClassFun_apply, Subgroup.indClassFun_apply, ← e.sum_comp]
+  refine Finset.sum_congr rfl fun t _ => ?_
+  simp only [Function.comp_apply, ← Function.indTerm_apply]
+  have ht : (QuotientGroup.mk (q t.out) : (G ⧸ N) ⧸ H.map q) = e t := by
+    simpa only [e, q, QuotientGroup.coe_mk', QuotientGroup.quotientEquivQuotientMapOfLE_mk] using
+      congrArg e (QuotientGroup.out_eq' t)
+  rw [Function.indTerm_eq_of_mk_eq_of_conj f hf _ _ _ ((QuotientGroup.out_eq' _).trans ht.symm)]
+  have hconj : (q t.out)⁻¹ * q g * q t.out = q (t.out⁻¹ * g * t.out) := by simp
+  simp only [Function.indTerm_apply, hconj]
+  by_cases ht' : t.out⁻¹ * g * t.out ∈ H
+  · rw [dite_eq_left ((hmem _).mpr ht'), dite_eq_left ht']
+    rfl
+  · rw [dite_eq_right (fun h => ht' ((hmem _).mp h)), dite_eq_right ht']
 
 /-! ### The group-sum form -/
 

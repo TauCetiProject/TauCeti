@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Retract
 public import Mathlib.RingTheory.LocalRing.Basic
 public import TauCeti.CategoryTheory.IrreducibleMorphism
 public import TauCeti.CategoryTheory.Preadditive.Radical.Basic
+import TauCeti.CategoryTheory.EpiMono
 
 /-!
 # Right and left almost split morphisms
@@ -203,17 +204,6 @@ theorem not_isLeftAlmostSplit_id (X : C) : ¬ IsLeftAlmostSplit (𝟙 X) :=
   fun hf ↦ hf.not_isIso inferInstance
 
 /-! ### Duality -/
-
--- Mathlib supplies the two instances `[IsSplitMono g] → IsSplitEpi g.op` and
--- `[IsSplitEpi g] → IsSplitMono g.op`; their converses, needed to move the negative clauses of the
--- two predicates across the duality, are not stated there.
-private theorem isSplitMono_of_isSplitEpi_op {Z W : C} (g : Z ⟶ W) [IsSplitEpi g.op] :
-    IsSplitMono g :=
-  IsSplitMono.mk' ⟨(section_ g.op).unop, Quiver.Hom.op_inj (IsSplitEpi.id g.op)⟩
-
-private theorem isSplitEpi_of_isSplitMono_op {Z W : C} (g : Z ⟶ W) [IsSplitMono g.op] :
-    IsSplitEpi g :=
-  IsSplitEpi.mk' ⟨(retraction g.op).unop, Quiver.Hom.op_inj (IsSplitMono.id g.op)⟩
 
 /-- **The opposite of a left almost split morphism is right almost split**, and conversely: the
 two notions are exchanged by passage to the opposite category. -/

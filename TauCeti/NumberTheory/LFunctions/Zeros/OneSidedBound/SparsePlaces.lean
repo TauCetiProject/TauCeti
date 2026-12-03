@@ -147,7 +147,8 @@ theorem neg_ramified_pow_mul_ne_of_unitsMap_eq (P : Parameters) {s i : ℕ}
     (τ : ZMod (P.q₁ s)) ≠ -((P.d : ZMod (P.q₁ s)) ^ i * σ) := by
   intro h
   let r := ZMod.castHom (P.q₀_dvd_q₁ s) (ZMod P.q₀)
-  have hc : r (τ : ZMod (P.q₁ s)) = r σ := congrArg Units.val hclass
+  have hc : r (τ : ZMod (P.q₁ s)) = r σ := by
+    simpa only [r, ZMod.castHom_apply, ZMod.unitsMap_val] using congrArg Units.val hclass
   have hr : r (σ : ZMod (P.q₁ s)) = -((P.d : ZMod P.q₀) ^ i * r σ) := by
     simpa only [map_neg, map_mul, map_pow, map_natCast, hc] using congrArg r h
   apply P.d_pow_ne_neg_one i
