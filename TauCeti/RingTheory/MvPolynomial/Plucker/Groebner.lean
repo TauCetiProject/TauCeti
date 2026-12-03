@@ -100,7 +100,7 @@ theorem pluckerChainExponent_apply [DecidableEq (Fin d ↪o Fin n)] {m : ℕ}
     (C : Fin m →o (Fin d ↪o Fin n)) (I : Fin d ↪o Fin n) :
     pluckerChainExponent C (pluckerVar I) = #{a : Fin m | C a = I} := by
   classical
-  rw [pluckerChainExponent_def, Finsupp.sum_single_one_apply]
+  rw [pluckerChainExponent_def, Finsupp.sum_single_one_apply, Nat.cast_id]
   congr 1; ext a; simp [pluckerVar.injective.eq_iff]
 
 @[simp]
@@ -113,7 +113,7 @@ theorem isPluckerChainExponent_pluckerChainExponent {m : ℕ} (C : Fin m →o (F
   intro I J hI hJ
   rw [Finsupp.mem_support_iff, pluckerChainExponent_def, Finsupp.sum_single_one_apply_ne_zero_iff]
     at hI hJ
-  obtain ⟨a₁, ha₁⟩ := hI; obtain ⟨a₂, ha₂⟩ := hJ
+  obtain ⟨a₁, -, ha₁⟩ := hI; obtain ⟨a₂, -, ha₂⟩ := hJ
   have hI' := pluckerVar.injective ha₁; have hJ' := pluckerVar.injective ha₂
   exact (le_total a₁ a₂).imp (fun h ↦ hI' ▸ hJ' ▸ C.monotone h) fun h ↦ hJ' ▸ hI' ▸ C.monotone h
 
@@ -135,12 +135,12 @@ noncomputable def pluckerChainExponentEquiv :
               congrArg (fun e ↦ e (pluckerVar I)) heq))),
      by rintro ⟨e, he⟩
         obtain ⟨f', hf'⟩ :=
-          (Finsupp.exists_sum_single_eq_iff (n := e.degree) e).2 (Finsupp.degree_apply e).symm
+          (Finsupp.exists_sum_single_eq_iff (ι := Fin e.degree) e).2 (Fintype.card_fin _).symm
         set f : Fin e.degree → Fin d ↪o Fin n := fun a ↦ pluckerVar.symm (f' a)
         set σ := Tuple.sort (toLex ∘ f)
         have hmem (a : Fin e.degree) : pluckerVar (f (σ a)) ∈ e.support :=
           Finsupp.mem_support_iff.2 (congrArg (· (pluckerVar (f (σ a)))) hf' ▸
-            Finsupp.sum_single_one_apply_ne_zero_iff.2 ⟨σ a, by simp [f]⟩)
+            Finsupp.sum_single_one_apply_ne_zero_iff.2 ⟨σ a, Finset.mem_univ _, by simp [f]⟩)
         refine ⟨⟨e.degree, ⟨f ∘ σ, fun a₁ a₂ ha ↦
             (OrderEmbedding.le_iff_toLex_le_of_le_or_ge (he (hmem a₁) (hmem a₂))).2
               (Tuple.monotone_sort (toLex ∘ f) ha)⟩⟩, Subtype.ext ?_⟩

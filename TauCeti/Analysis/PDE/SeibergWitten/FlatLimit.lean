@@ -400,7 +400,7 @@ theorem normalConnection_dilateField (t : ℝ) (x : ℂ → EuclideanSpace ℝ (
     normalConnection e (Vortex.dilateField t x) y = t • normalConnection e x (t • y) := by
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   rw [show v = fun _ ↦ v 0 from funext fun i ↦ by rw [Subsingleton.elim i 0]]
-  simp only [ContinuousAlternatingMap.smul_apply, normalConnection_apply,
+  simp only [smul_apply, normalConnection_apply,
     Vortex.dilateField_apply, map_smul, smul_eq_mul, real_smul, Fin.isValue, Matrix.cons_val_zero,
     Matrix.cons_val_one, normalCoord_re, normalCoord_im]
   ring
@@ -569,7 +569,7 @@ theorem alternatingFormEquiv_symm_neg_extDeriv_normalConnection
     ring
   refine ext_inner_ιMulti_two fun u w ↦ ?_
   rw [inner_alternatingFormEquiv_symm_ιMulti, real_inner_smul_left, inner_ιMulti_two,
-    ContinuousAlternatingMap.neg_apply, extDeriv_apply_pair_of_differentiableAt
+    neg_apply, extDeriv_apply_pair_of_differentiableAt
       (differentiableAt_normalConnection hx), key, key,
     Vortex.curvature_apply]
   -- Expand each derivative of a plane coefficient in the frame `(1, i)`.
@@ -586,7 +586,7 @@ theorem extDeriv_normalConnection_apply_two_three (hx : DifferentiableAt ℝ x (
   have h := congrArg (⟪·, ιMulti ℝ 2 ![e 2, e 3]⟫)
     (alternatingFormEquiv_symm_neg_extDeriv_normalConnection hx)
   rw [inner_alternatingFormEquiv_symm_ιMulti, real_inner_smul_left, inner_ιMulti_two,
-    ContinuousAlternatingMap.neg_apply] at h
+    neg_apply] at h
   simp [e.orthonormal.inner_eq_zero (by decide : (2 : Fin 4) ≠ 3)] at h
   linarith
 
@@ -745,7 +745,7 @@ theorem extDeriv_apply_apply_eq_of_add_hodgeStar_eq_smul
   have h := (AlmostComplexStructure.lieMap_eq_zero_iff_forall_inner_ιMulti_apply
     (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) _).1
     (AlmostComplexStructure.lieMap_eq_zero_of_add_hodgeStar_eq_smul h₀ h₂₃ hkl he hF) u w
-  simpa only [inner_alternatingFormEquiv_symm_ιMulti, ContinuousAlternatingMap.neg_apply,
+  simpa only [inner_alternatingFormEquiv_symm_ιMulti, neg_apply,
     neg_inj] using h
 
 include he h₀ h₂₃ in
@@ -759,7 +759,7 @@ theorem sum_extDeriv_apply_eq_of_add_hodgeStar_eq_smul {ι : Type*} [Fintype ι]
   have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
   set F := (alternatingFormEquiv V 2).symm (-extDeriv b y)
   have hFv (u w : V) : ⟪F, ιMulti ℝ 2 ![u, w]⟫ = -extDeriv b y ![u, w] := by
-    rw [inner_alternatingFormEquiv_symm_ιMulti, ContinuousAlternatingMap.neg_apply]
+    rw [inner_alternatingFormEquiv_symm_ιMulti, neg_apply]
   -- `⟪ω, F⟫ = c`, since `⟪ω, ⋆F⟫ = ⟪ω, F⟫` and `‖ω‖² = 2`.
   have hω : ⟪J.kahlerForm, F⟫ = c := by
     have h := congrArg (⟪J.kahlerForm, ·⟫) hF

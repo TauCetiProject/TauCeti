@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.OrientedLine
 import Mathlib.Algebra.Order.Interval.Set.Group
+import Mathlib.Analysis.Calculus.DerivativeTest
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Dynamics.Billiard.GeneratingFunction
 import TauCeti.Dynamics.Billiard.Inverse
 
 /-!
@@ -30,8 +33,12 @@ This file defines
   phase cylinder `A = AddCircle ℓ × (0, π)`, and `TauCeti.phaseReversal`, the time reversal
   `I(s, δ) = (s, π − δ)`.
 
-Off the strip `0 < δ < π` the values of the lift and of the map carry no meaning, except that the
-lift is the identity on the line `δ = 0` (`TauCeti.ConvexTable.billiardLift_zero`). On the strip:
+Off the strip `0 < δ < π` the values of the lift and of the map carry no meaning, but they are
+explicit: the lift is the identity on the line `δ = 0` (`TauCeti.ConvexTable.billiardLift_zero`),
+depends on `δ` only through `exp(iδ)` (`TauCeti.ConvexTable.billiardLift_add_int_mul_two_pi`), and
+its exit parameter is `s` when `sin δ < 0` (`TauCeti.ConvexTable.billiardLift_fst_of_sin_neg`) and
+the junk value `0` when `cos δ = -1` (`TauCeti.ConvexTable.billiardLift_fst_of_cos_eq_neg_one`);
+`TauCeti.ConvexTable.billiardLift_fst_eq_ite` gathers the cases. On the strip:
 
 * `TauCeti.ConvexTable.billiardLift_fst`: `s₁` is the exit parameter
   `TauCeti.ConvexTable.exitParam` of the chord, so `s < s₁ < s + ℓ`; the parameters of the
@@ -44,6 +51,8 @@ lift is the identity on the line `δ = 0` (`TauCeti.ConvexTable.billiardLift_zer
 * the reflection law `τ(s₁) = exp(iδ₁) e` (`TauCeti.ConvexTable.deriv_billiardLift_fst`): the
   outgoing direction `exp(iδ₁) τ(s₁)` is the mirror image `τ(s₁)² conj e` of `e` in the tangent
   line at `γ(s₁)` (`TauCeti.ConvexTable.exp_mul_I_mul_deriv_billiardLift_fst`);
+* `∂s₁/∂δ = L / sin δ₁ > 0` with `L = |γ(s₁) − γ(s)|` (`TauCeti.ConvexTable.hasDerivAt_exitParam`,
+  `TauCeti.ConvexTable.deriv_exitParam_pos`);
 * equivariance under the deck translations (`TauCeti.ConvexTable.billiardLift_add_zsmul`), so the
   billiard map is the quotient of the lift (`TauCeti.ConvexTable.billiardMap_mk`);
 * time reversal: `I ∘ T` reverses the oriented line of a state,
@@ -59,7 +68,8 @@ orientation preserves those lines, `T = I ∘ Λ⁻¹ ∘ R ∘ Λ` is a homeomo
 of class `C¹`, with inverse `I ∘ T ∘ I` (`TauCeti.ConvexTable.billiardHomeomorph_symm`); no
 derivative of the map enters.
 
-On the circle of radius `R`, `F(s, δ) = (s + 2Rδ, δ)` (`TauCeti.ConvexTable.billiardLift_circle`).
+On the circle of radius `R`, `F(s, δ) = (s + 2Rδ, δ)` (`TauCeti.ConvexTable.billiardLift_circle`),
+so `T(s, δ) = (s + 2Rδ, δ)` (`TauCeti.ConvexTable.billiardHomeomorph_circle_mk`).
 
 ## References
 
@@ -170,7 +180,7 @@ theorem billiardLift_zero (s : ℝ) : T.billiardLift (s, 0) = (s, 0) := by
   have h₁ : (T.billiardLift (s, 0)).1 = s := by
     rw [billiardLift_fst_eq_sInf]
     refine (congrArg sInf (Set.ext fun t => and_iff_left_of_imp fun ht => ?_)).trans
-      (csInf_Ioo (lt_add_of_pos_right s Fact.out))
+      (csInf_Ioo (lt_add_of_pos_right s (Fact.out : 0 < ℓ)))
     simpa using (T.im_conj_deriv_mul_sub_pos_of_mem_Ioo ht).le
   refine Prod.ext h₁ ?_
   rw [billiardLift_snd_eq_arccos, h₁]
@@ -352,6 +362,35 @@ theorem exp_mul_I_mul_deriv_billiardLift_fst {s δ : ℝ} (hδ : δ ∈ Ioo 0 Re
   linear_combination (-(exp ((T.billiardLift (s, δ)).2 * I) ^ 2 * (exp (δ * I) * deriv T s))) *
     T.conj_mul_self s δ
 
+/-- **The derivative of the exit parameter in the angle.** On the strip,
+`∂s₁/∂δ = L / sin δ₁`, where `L = |γ(s₁) − γ(s)|` is the length of the chord and `(s₁, δ₁)` the
+billiard lift of `(s, δ)`: the exit parameter is the next collision parameter `t(s, cos δ)`, whose
+derivative in `v = cos δ` is `−L / (sin δ sin δ₁)`. -/
+theorem hasDerivAt_exitParam {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    HasDerivAt (T.exitParam s)
+      (‖T (T.billiardLift (s, δ)).1 - T s‖ / Real.sin (T.billiardLift (s, δ)).2) δ := by
+  have hv := Real.mapsTo_cos_Ioo hδ
+  have hδ₁ := T.billiardLift_snd_mem_Ioo (s := s) hδ
+  have h := (T.toStrictConvexBilliardTable.hasDerivAt_nextParam (s := s) hv).comp δ
+    (Real.hasDerivAt_cos δ)
+  have he : T.exitParam s =ᶠ[𝓝 δ] T.toStrictConvexBilliardTable.nextParam s ∘ Real.cos := by
+    filter_upwards [isOpen_Ioo.mem_nhds hδ] with δ' hδ'
+    exact T.exitParam_eq_nextParam hδ'
+  refine (h.congr_of_eventuallyEq he).congr_deriv ?_
+  rw [← Real.sin_eq_sqrt_one_sub_cos_sq hδ.1.le hδ.2.le, ← T.cos_billiardLift_snd hδ,
+    ← Real.sin_eq_sqrt_one_sub_cos_sq hδ₁.1.le hδ₁.2.le, coe_toStrictConvexBilliardTable,
+    ← T.exitParam_eq_nextParam hδ, ← T.billiardLift_fst hδ]
+  have := (Real.sin_pos_of_pos_of_lt_pi hδ.1 hδ.2).ne'
+  field_simp
+
+/-- On the strip the exit parameter has positive derivative in the angle: `∂s₁/∂δ > 0`. -/
+theorem deriv_exitParam_pos {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) : 0 < deriv (T.exitParam s) δ := by
+  have hδ₁ := T.billiardLift_snd_mem_Ioo (s := s) hδ
+  rw [(T.hasDerivAt_exitParam hδ).deriv]
+  refine div_pos (norm_pos_iff.2 (sub_ne_zero.2 ?_)) (Real.sin_pos_of_pos_of_lt_pi hδ₁.1 hδ₁.2)
+  rw [T.billiardLift_fst hδ]
+  exact T.apply_exitParam_ne hδ
+
 /-- On the strip, the billiard lift commutes with the deck translations `(s, δ) ↦ (s + mℓ, δ)`,
 `m ∈ ℤ`. -/
 theorem billiardLift_add_zsmul {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) (m : ℤ) :
@@ -364,6 +403,95 @@ theorem billiardLift_add_zsmul {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) (m : �
 theorem billiardLift_add_period {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     T.billiardLift (s + ℓ, δ) = ((T.billiardLift (s, δ)).1 + ℓ, (T.billiardLift (s, δ)).2) := by
   simpa using T.billiardLift_add_zsmul hδ 1
+
+/-! ### The billiard lift off the strip -/
+
+/-- The billiard lift depends on the angle `δ` only through `exp(iδ)`. -/
+theorem billiardLift_add_int_mul_two_pi (s δ : ℝ) (m : ℤ) :
+    T.billiardLift (s, δ + m * (2 * Real.pi)) = T.billiardLift (s, δ) := by
+  have h : exp (((δ + m * (2 * Real.pi) : ℝ) : ℂ) * I) = exp (δ * I) := by
+    rw [show (((δ + m * (2 * Real.pi) : ℝ) : ℂ) * I) = δ * I + m * (2 * Real.pi * I) by
+      push_cast; ring, exp_add, exp_int_mul_two_pi_mul_I, mul_one]
+  simp only [billiardLift_def, h]
+
+/-- For `sin δ < 0` the direction `exp(iδ) τ(s)` points out of the table, every point `γ(t)`
+with `t` slightly larger than `s` lies to the left of the line, and the exit parameter is `s`. -/
+theorem billiardLift_fst_of_sin_neg {s δ : ℝ} (hδ : Real.sin δ < 0) :
+    (T.billiardLift (s, δ)).1 = s := by
+  set e : ℂ := exp (δ * I) * deriv T s
+  set f : ℝ → ℝ := fun t => (conj e * (T t - T s)).im
+  have hd : HasDerivAt f (conj e * deriv T s).im s := T.hasDerivAt_im_conj_mul_sub e s s
+  have hf' : (conj e * deriv T s).im = -Real.sin δ := by
+    simp [e, mul_assoc, T.conj_deriv_mul_deriv, ← exp_conj, exp_im]
+  have hpos : 0 < deriv f s := by
+    rw [hd.deriv, hf']
+    linarith
+  have hsign := eventually_nhdsWithin_sign_eq_of_deriv_pos hpos (by simp [f])
+  -- Points `γ(t)` with `t` slightly larger than `s` lie to the left of the line.
+  have key : ∀ c, s < c → ∃ t, (t ∈ Ioo s (s + ℓ) ∧ 0 ≤ f t) ∧ t < c := by
+    intro c hc
+    obtain ⟨t, ht, hst, htc⟩ := (hsign.filter_mono nhdsWithin_le_nhds).and
+      (Ioo_mem_nhdsGT (lt_min hc (lt_add_of_pos_right s (Fact.out : 0 < ℓ)))) |>.exists
+    rw [sign_pos (sub_pos.2 hst)] at ht
+    exact ⟨t, ⟨⟨hst, htc.trans_le (min_le_right _ _)⟩, (sign_eq_one_iff.1 ht).le⟩,
+      htc.trans_le (min_le_left _ _)⟩
+  rw [billiardLift_fst_eq_sInf]
+  obtain ⟨t, ht, -⟩ := key (s + 1) (by linarith)
+  exact csInf_eq_of_forall_ge_of_forall_gt_exists_lt ⟨t, ht⟩ (fun t ht => ht.1.1.le) key
+
+/-- For `cos δ = -1` the direction `exp(iδ) τ(s) = -τ(s)` leaves every point `γ(t)`, `t ≠ s`
+modulo `ℓ`, strictly on its right; the defining set is empty and the exit parameter is the junk
+value `sInf ∅ = 0`. -/
+theorem billiardLift_fst_of_cos_eq_neg_one {s δ : ℝ} (hδ : Real.cos δ = -1) :
+    (T.billiardLift (s, δ)).1 = 0 := by
+  have hsin : Real.sin δ = 0 := Real.sin_eq_zero_iff_cos_eq.2 (Or.inr hδ)
+  have he : exp (δ * I) = -1 := by
+    rw [exp_mul_I, ← ofReal_cos, ← ofReal_sin, hδ, hsin]
+    simp
+  rw [billiardLift_fst_eq_sInf, he]
+  convert Real.sInf_empty using 2
+  refine eq_empty_iff_forall_notMem.2 fun t ht => ?_
+  have h := T.im_conj_deriv_mul_sub_pos_of_mem_Ioo ht.1
+  have h' := ht.2
+  simp only [neg_mul, one_mul, map_neg, neg_im] at h'
+  linarith
+
+/-- The exit parameter of the billiard lift on all of `ℝ × ℝ`: the continuous exit parameter
+`TauCeti.ConvexTable.exitParam` when `sin δ > 0` or `cos δ = 1`, the junk value `0` when
+`cos δ = -1` and `s` when `sin δ < 0`. -/
+theorem billiardLift_fst_eq_ite (s δ : ℝ) :
+    (T.billiardLift (s, δ)).1 =
+      if 0 < Real.sin δ ∨ Real.cos δ = 1 then T.exitParam s δ
+      else if Real.cos δ = -1 then 0 else s := by
+  -- Reduce `δ` to its representative `δ'` in `[0, 2π)`.
+  set δ' := toIcoMod Real.two_pi_pos 0 δ
+  have hδ' : δ' ∈ Ico 0 (2 * Real.pi) := by
+    simpa using toIcoMod_mem_Ico Real.two_pi_pos 0 δ
+  have hδ : δ = δ' + (toIcoDiv Real.two_pi_pos 0 δ : ℝ) * (2 * Real.pi) := by
+    rw [← zsmul_eq_mul, toIcoMod_add_toIcoDiv_zsmul]
+  have hsin : Real.sin δ = Real.sin δ' := by
+    rw [hδ, Real.sin_add_int_mul_two_pi]
+  have hcos : Real.cos δ = Real.cos δ' := by
+    rw [hδ, Real.cos_add_int_mul_two_pi]
+  have hexit : T.exitParam s δ = T.exitParam s δ' := by
+    rw [exitParam_def, exitParam_def, hcos]
+  rw [hδ, billiardLift_add_int_mul_two_pi, ← hδ, hsin, hcos, hexit]
+  rcases eq_or_lt_of_le hδ'.1 with h0 | h0
+  · rw [← h0]
+    simp [exitParam_def]
+  rcases lt_trichotomy δ' Real.pi with hπ | hπ | hπ
+  · simp only [Real.sin_pos_of_pos_of_lt_pi h0 hπ, true_or, ↓reduceIte,
+      T.billiardLift_fst ⟨h0, hπ⟩]
+  · have h1 : (-1 : ℝ) ≠ 1 := by norm_num
+    simp [hπ, T.billiardLift_fst_of_cos_eq_neg_one Real.cos_pi, h1]
+  · have hneg : Real.sin δ' < 0 := by
+      have h := Real.sin_pos_of_pos_of_lt_pi (x := δ' - Real.pi) (by linarith)
+        (by linarith [hδ'.2])
+      rw [Real.sin_sub_pi] at h
+      linarith
+    have hc : Real.cos δ' ≠ 1 := fun h => hneg.ne (Real.sin_eq_zero_iff_cos_eq.2 (Or.inl h))
+    have hc' : Real.cos δ' ≠ -1 := fun h => hneg.ne (Real.sin_eq_zero_iff_cos_eq.2 (Or.inr h))
+    simp only [hneg.not_gt, hc, hc', or_self, ↓reduceIte, T.billiardLift_fst_of_sin_neg hneg]
 
 /-! ### The map on the phase cylinder -/
 
@@ -549,6 +677,15 @@ theorem billiardLift_circle (R : ℝ) [Fact (0 < 2 * Real.pi * R)] (s : ℝ) {δ
   · rw [(circle R).billiardLift_fst hδ, exitParam_circle R s (Ioo_subset_Icc_self hδ)]
   · rw [(circle R).cos_billiardLift_snd hδ, toStrictConvexBilliardTable_circle,
       StrictConvexBilliardTable.nextTangential_circle (Real.mapsTo_cos_Ioo hδ)]
+
+/-- **The billiard ball map of the circle** of radius `R` is `T(s, δ) = (s + 2Rδ, δ)`. -/
+theorem billiardHomeomorph_circle_mk (R : ℝ) [Fact (0 < 2 * Real.pi * R)] (s : ℝ)
+    (δ : Ioo 0 Real.pi) :
+    (circle R).billiardHomeomorph ((s : AddCircle (2 * Real.pi * R)), δ) =
+      (((s + 2 * R * δ : ℝ) : AddCircle (2 * Real.pi * R)), δ) := by
+  have h := billiardLift_circle R s δ.property
+  rw [billiardHomeomorph_apply_mk]
+  ext <;> simp [h]
 
 end ConvexTable
 

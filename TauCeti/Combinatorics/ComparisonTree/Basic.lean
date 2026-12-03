@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Operations
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Order.Fin.Basic
 import Mathlib.Order.Lattice.Nat
@@ -43,6 +44,8 @@ particular reversing a ranking, amounts to swapping the two items at every node
 ## Main results
 
 * `TauCeti.CompTree.cost_le_depth`: the cost on every input is at most the depth.
+* `TauCeti.CompTree.exists_comparison_certificate`: comparisons on a computation suffice to
+  reproduce its output.
 * `TauCeti.CompTree.eval_comp_of_strictMono`, `TauCeti.CompTree.cost_comp_of_strictMono`: output
   and cost are invariant under strictly monotone maps of the values.
 * `TauCeti.CompTree.eval_sort_symm`, `TauCeti.CompTree.cost_sort_symm`: on an injective input,
@@ -279,6 +282,40 @@ theorem exists_prune (t : CompTree n α) {A : Set (Fin n → β)} (hA : A.Nonemp
   obtain ⟨t', ht', hdepth⟩ := exists_eqOn_depth_le (t.eval x) t A
   refine ⟨t', ht', x, hx, hmax, le_antisymm (hdepth _ hmax) ?_⟩
   exact (ht' x hx).2 ▸ t'.cost_le_depth x
+
+/-- The comparisons along the evaluation on `x` give a graph with at most `t.cost x` edges.
+Agreement on those edges suffices to reproduce the output. -/
+theorem exists_comparison_certificate {α β γ : Type*} [LinearOrder β] [LinearOrder γ]
+    (t : CompTree n α) (x : Fin n → β) :
+    ∃ G : SimpleGraph (Fin n), G.edgeSet.ncard ≤ t.cost x ∧
+      ∀ y : Fin n → γ, (∀ i j, G.Adj i j → (x i < x j ↔ y i < y j)) → t.eval y = t.eval x := by
+  classical
+  induction t with
+  | leaf a => exact ⟨⊥, by simp, fun _ _ => by simp only [eval_leaf]⟩
+  | node i j l r ihl ihr =>
+    let s := if x i < x j then l else r
+    have hs : ∃ G : SimpleGraph (Fin n), G.edgeSet.ncard ≤ s.cost x ∧
+        ∀ y : Fin n → γ, (∀ a b, G.Adj a b → (x a < x b ↔ y a < y b)) →
+          s.eval y = s.eval x := by
+      by_cases h : x i < x j <;> simp only [s, h, ite_true, ite_false] <;> assumption
+    obtain ⟨G, hcard, hG⟩ := hs
+    let E := SimpleGraph.edge i j
+    refine ⟨G ⊔ E, ?_, ?_⟩
+    · have hE : E.edgeSet.ncard ≤ 1 :=
+        (Set.ncard_le_ncard SimpleGraph.edgeSet_edge_subset).trans_eq (Set.ncard_singleton _)
+      have hcost : (node i j l r).cost x = s.cost x + 1 := by
+        by_cases h : x i < x j <;> simp only [s, cost_node, h, ite_true, ite_false]
+      rw [SimpleGraph.edgeSet_sup, hcost]
+      exact (Set.ncard_union_le _ _).trans (Nat.add_le_add hcard hE)
+    · intro y hy
+      have hxy : x i < x j ↔ y i < y j := by
+        rcases eq_or_ne i j with rfl | hij
+        · simp
+        · exact hy i j (Or.inr ((SimpleGraph.edge_adj ..).2 ⟨Or.inl ⟨rfl, rfl⟩, hij⟩))
+      have he := hG y fun a b hab => hy a b (Or.inl hab)
+      by_cases h : x i < x j
+      · simpa only [s, eval_node, ite_eq_left h, ite_eq_left (hxy.mp h)] using he
+      · simpa only [s, eval_node, ite_eq_right h, ite_eq_right (mt hxy.mpr h)] using he
 
 end CompTree
 

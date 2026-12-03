@@ -117,7 +117,7 @@ theorem isCompact_integralPoints :
     IsCompact (𝒢.integralPoints : Set (WithConv (H →ₐ[E] E))) := by
   let i := CommHopfAlgCat.ofIso ((CategoryTheory.ObjectProperty.ι _).mapIso 𝒢.genericFiberIso)
   rw [integralPoints_def, Subgroup.coe_comap, ← FiniteTypeCommHopfAlgCat.toBialgHom_ofIso_ι_mapIso,
-    BialgEquiv.toBialgHom_eq_coe, ← BialgEquiv.coe_mapDomainContinuousMulEquiv]
+    ← BialgEquiv.coe_mapDomainContinuousMulEquiv]
   exact (i.mapDomainContinuousMulEquiv.toHomeomorph.isCompact_preimage).2
     (IntegralModel.isCompact_integralPoints 𝒢.coord)
 

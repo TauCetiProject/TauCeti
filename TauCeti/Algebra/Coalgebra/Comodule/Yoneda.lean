@@ -132,7 +132,7 @@ private theorem coassoc_coactOfNaturality :
   -- Both sides are compared after swapping the factor `V` to the right.
   ext v
   refine (TensorProduct.comm R V (H ⊗[R] H)).injective ?_
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap]
   -- The right side is the action of the comultiplication, the product of the two inclusions.
   have hright : TensorProduct.comm R V (H ⊗[R] H)
       (Coalgebra.comul.lTensor V (coactOfNaturality ρ v)) =

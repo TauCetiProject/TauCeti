@@ -133,7 +133,8 @@ embedding. -/
 def realComponent (χ : HeckeCharacter K) (w : {w : InfinitePlace K // w.IsReal}) :
     ℝˣ →ₜ* ℂˣ :=
   (χ.infiniteComponent w.val).comp
-    (Units.mapContinuousMulEquiv (continuousMulEquivRealOfIsReal w.property)).symm
+    (Units.mapContinuousMulEquiv
+      (continuousMulEquivRealOfIsReal w.property)).symm.toContinuousMonoidHom
 
 /-- The component of `χ` at a real place `w` evaluates the component of `χ` at `w` on the unit of
 `K_w` corresponding to a real unit. -/
@@ -161,7 +162,8 @@ component at `w` transported along the isomorphism `ℂ ≃ K_w` inverse to the 
 def complexComponent (χ : HeckeCharacter K) (w : {w : InfinitePlace K // w.IsComplex}) :
     ℂˣ →ₜ* ℂˣ :=
   (χ.infiniteComponent w.val).comp
-    (Units.mapContinuousMulEquiv (continuousMulEquivComplexOfIsComplex w.property)).symm
+    (Units.mapContinuousMulEquiv
+      (continuousMulEquivComplexOfIsComplex w.property)).symm.toContinuousMonoidHom
 
 /-- The component of `χ` at a complex place `w` evaluates the component of `χ` at `w` on the unit
 of `K_w` corresponding to a complex unit. -/

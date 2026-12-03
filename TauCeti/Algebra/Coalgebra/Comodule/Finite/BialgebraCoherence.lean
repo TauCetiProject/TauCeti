@@ -313,7 +313,7 @@ noncomputable def bialgebra : letI := h.commSemiring; Bialgebra K B := by
     rw [← CoalgHomClass.map_comp_comul_apply μ]
     rw [TensorProduct.comul_tmul, TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_eq]
     simp only [hμ]
-    simpa only [LinearMap.comp_apply, LinearMap.mul'_apply, LinearEquiv.coe_coe] using
+    simpa only [LinearMap.comp_apply, LinearMap.mul'_apply, LinearEquiv.coe_toLinearMap] using
       (LinearMap.congr_fun (LinearMap.mul'_tensor (R := K) (A := B) (B := B))
         (Coalgebra.comul (R := K) a ⊗ₜ[K] Coalgebra.comul (R := K) b)).symm
   refine Bialgebra.mk' K B ?_ ?_ ?_ (hcomul _ _)

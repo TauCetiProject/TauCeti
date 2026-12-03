@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.VectorBundle.Basic
+public import Mathlib.Topology.VectorBundle.Hom
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.Algebra.Module.Determinant
 
@@ -26,7 +27,9 @@ to smoothness of inversion of continuous linear maps.
 `ContinuousLinearMap.inCoordinates_eq_conjContinuousAlgEquiv` reads an endomorphism of a fibre
 in coordinates as its conjugate by the fibre equivalence of the trivialization, an algebra
 isomorphism, so that coordinate expressions of algebraic expressions in fibre endomorphisms are
-the same algebraic expressions in their coordinate expressions.
+the same algebraic expressions in their coordinate expressions;
+`ContinuousLinearMap.hom_trivializationAt_apply_snd_eq_conjContinuousAlgEquiv` says the same of
+the preferred trivialization of Mathlib's Hom bundle `End(V)`.
 `ContinuousLinearMap.isInvertible_inCoordinates_iff` reads invertibility of a fibre map
 off its coordinate expression, and `ContinuousLinearMap.hasLeftInverse_inCoordinates_iff` reads
 split injectivity (a continuous linear left inverse) the same way.
@@ -86,6 +89,10 @@ instance memTrivializationAtlas_localTriv (Z : VectorBundleCore 𝕜 B F κ) (i 
     MemTrivializationAtlas (Z.localTriv i) :=
   ⟨⟨i, rfl⟩⟩
 
+/-- Every local trivialization of a vector bundle core belongs to its trivialization atlas. -/
+instance instMemTrivializationAtlasLocalTriv (Z : VectorBundleCore 𝕜 B F κ) (i : κ) :
+    MemTrivializationAtlas (Z.localTriv i) := ⟨⟨i, rfl⟩⟩
+
 /-- A transition between core trivializations is the core coordinate-change map. -/
 @[simp] theorem localTriv_coordChangeL (Z : VectorBundleCore 𝕜 B F κ) {i j : κ} {x : B}
     (hx : x ∈ (Z.localTriv i).baseSet ∩ (Z.localTriv j).baseSet) :
@@ -131,7 +138,7 @@ theorem det_coordChangeL_localTriv (Z : VectorBundleCore 𝕜 B 𝕜 κ) {i j : 
     (hi : x ∈ Z.baseSet i) (hj : x ∈ Z.baseSet j) :
     LinearMap.det (((Z.localTriv i).coordChangeL 𝕜 (Z.localTriv j) x).toLinearEquiv :
       𝕜 →ₗ[𝕜] 𝕜) = Z.coordChange i j x 1 := by
-  rw [LinearMap.det_ring, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
+  rw [LinearMap.det_ring, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
   exact Z.localTriv_coordChange_eq i j ⟨hi, hj⟩ 1
 
 /-- The coordinate change between the local trivializations `i` and `j` of a core, as a linear
@@ -489,6 +496,16 @@ theorem inCoordinates_eq_conjContinuousAlgEquiv {x₀ x : B}
     inCoordinates F V F V x₀ x x₀ x A =
       ((trivializationAt F V x₀).continuousLinearEquivAt 𝕜 x hx).conjContinuousAlgEquiv A := by
   simp only [inCoordinates_eq hx hx, ContinuousLinearEquiv.conjContinuousAlgEquiv_apply]
+
+/-- The preferred trivialization at `x₀` of the endomorphism bundle `End(V)` reads an endomorphism
+of `V x` as its conjugate by the fibre equivalence of the preferred trivialization of `V` at
+`x₀`. -/
+theorem hom_trivializationAt_apply_snd_eq_conjContinuousAlgEquiv [∀ x, ContinuousSMul 𝕜 (V x)]
+    {x₀ x : B} (hx : x ∈ (trivializationAt F V x₀).baseSet) (A : V x →L[𝕜] V x) :
+    (trivializationAt (F →L[𝕜] F) (fun x ↦ V x →L[𝕜] V x) x₀ ⟨x, A⟩).2 =
+      ((trivializationAt F V x₀).continuousLinearEquivAt 𝕜 x hx).conjContinuousAlgEquiv A := by
+  rw [hom_trivializationAt_apply]
+  exact inCoordinates_eq_conjContinuousAlgEquiv hx A
 
 end Conj
 
