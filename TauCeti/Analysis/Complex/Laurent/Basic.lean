@@ -15,9 +15,10 @@ The circle integral defining a Laurent coefficient is independent of its positiv
 provided the function is continuous on the intervening closed annulus and complex
 differentiable outside a countable exceptional set in its open interior.
 This result does not assume that the function extends across the center: isolated essential
-singularities are allowed. When the function does extend continuously across the center, and is
-complex differentiable off a countable set in the open disc, its negative-degree coefficients
-vanish (`circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable`). When `f` is
+singularities are allowed. When the function is instead continuous on the whole closed disc
+bounded by the circle and complex differentiable off a countable set in the open disc, its
+negative-degree coefficients vanish
+(`circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable_of_neg`). When `f` is
 complex-differentiable on a circle with circle-integrable derivative, integrating around the
 circle also expresses the Laurent coefficients of `deriv f` in terms of those of `f`
 (`circleLaurentCoeff_deriv_of_differentiableAt`, `circleLaurentCoeff_deriv`).
@@ -192,8 +193,10 @@ theorem circleLaurentCoeff_eq_of_differentiable_on_open_annulus_off_countable
 
 /-- The negative-degree Laurent coefficients vanish on a circle bounding a closed disc on which the
 function is continuous and complex differentiable away from a countable exceptional set in the open
-disc. -/
-theorem circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable
+disc. This is Mathlib's Cauchy-Goursat theorem for discs,
+`Complex.circleIntegral_eq_zero_of_differentiable_on_off_countable`, applied to
+`(z - c) ^ (-n - 1) • f z`. -/
+theorem circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable_of_neg
     {f : ℂ → E} {c : ℂ} {R : ℝ} {s : Set ℂ} (hR : 0 ≤ R) (hs : s.Countable)
     (hc : ContinuousOn f (closedBall c R)) (hd : ∀ z ∈ ball c R \ s, DifferentiableAt ℂ f z)
     {n : ℤ} (hn : n < 0) : circleLaurentCoeff f c R n = 0 := by
