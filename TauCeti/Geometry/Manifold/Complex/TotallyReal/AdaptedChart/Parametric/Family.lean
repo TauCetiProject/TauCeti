@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.AdaptedChart.Parametric.Family
 public import TauCeti.Geometry.Manifold.Complex.TotallyReal.AdaptedChart.Parametric
+import TauCeti.Geometry.Manifold.ExtChartAt.Inducing
 
 /-!
 # Converging parameter-dependent adapted charts along a totally real embedding

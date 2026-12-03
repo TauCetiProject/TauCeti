@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.AdaptedChart.Parametric
 public import TauCeti.Geometry.Manifold.Complex.TotallyReal.AdaptedChart
-import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.Inducing
 import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
