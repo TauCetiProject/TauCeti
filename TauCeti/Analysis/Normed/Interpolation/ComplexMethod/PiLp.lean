@@ -192,7 +192,8 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le_norm_toLp [Nonempty ι
         (fun k => C.sumSpaceEmbed (ComplexMethodSpace.toSum (u k))) ∧
         ‖v‖ ≤ ‖WithLp.toLp q c‖ := by
   have hc₀ (k : ι) : 0 < c k := (norm_nonneg _).trans_lt (hc k)
-  have hN : 0 < ‖WithLp.toLp q c‖ := PiLp.norm_toLp_pos (hc₀ (Classical.arbitrary ι))
+  have hN : 0 < ‖WithLp.toLp q c‖ := PiLp.norm_pos_of_norm_apply_pos
+    (x := WithLp.toLp q c) (norm_pos_iff.2 (hc₀ (Classical.arbitrary ι)).ne')
   by_cases hqt : q = ∞
   · -- all exponents are infinite: take `r₀ = r₁ = 1`
     obtain ⟨rfl, rfl⟩ := hq_top hqt
@@ -208,8 +209,8 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le_norm_toLp [Nonempty ι
   have hq₀ : q.toReal ≠ 0 := ((ENNReal.toReal_pos_iff_ne_top q).2 hqt).ne'
   have hθq := inv_toReal_eq_of_inv_eq (hne q₀) (hne q₁) hθ hq
   refine exists_sumSpaceEmbed_toSum_eq_and_norm_le_of_lt hθ ?_ u hc hN
-    (PiLp.norm_toLp_mul_div_rpow hqt (hne q₀) hc₀).le
-    (PiLp.norm_toLp_mul_div_rpow hqt (hne q₁) hc₀).le
+    (PiLp.norm_toLp_mul_div_rpow (hne q) hqt (hne q₀) (fun k ↦ (hc₀ k).le)).le
+    (PiLp.norm_toLp_mul_div_rpow (hne q) hqt (hne q₁) (fun k ↦ (hc₀ k).le)).le
   calc (1 - θ) * (q.toReal / q₀.toReal) + θ * (q.toReal / q₁.toReal)
       = q.toReal * ((1 - θ) * q₀.toReal⁻¹ + θ * q₁.toReal⁻¹) := by ring
     _ = 1 := by rw [← hθq, mul_inv_cancel₀ hq₀]
