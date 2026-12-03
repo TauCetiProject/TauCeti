@@ -15,7 +15,9 @@ public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 
 This file defines `MeasureTheory.Measure.mconvolutionPower` and its additive counterpart
 `MeasureTheory.Measure.convolutionPower`, using the corresponding convolution operations from
-Mathlib. Both powers preserve s-finiteness, finiteness, and probability. The algebraic laws include
+Mathlib. The lemmas `mconv_eq_zero_of_not_sfinite_right` and
+`mconvolutionPower_succ_of_not_sfinite` record vanishing when the right factor is not s-finite.
+Both powers preserve s-finiteness, finiteness, and probability. The algebraic laws include
 `mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`, and
 `mconvolutionPower_dirac` and their additive counterparts. The file also records measure-theoretic,
 measurability, and integration properties of additive powers, the
@@ -57,6 +59,20 @@ theorem mconvolutionPower_zero (μ : Measure α) : μ.mconvolutionPower 0 = Meas
 theorem mconvolutionPower_succ (μ : Measure α) (n : ℕ) :
     μ.mconvolutionPower (n + 1) = μ.mconvolutionPower n ∗ₘ μ := (rfl)
 
+/-- Multiplicative convolution vanishes if its right factor is not s-finite. -/
+@[to_additive
+  /-- Additive convolution vanishes if its right factor is not s-finite. -/]
+theorem mconv_eq_zero_of_not_sfinite_right (μ : Measure α) {ν : Measure α} (hν : ¬ SFinite ν) :
+    μ ∗ₘ ν = 0 := by
+  rw [mconv, prod_eq_zero_of_not_sfinite hν, Measure.map_zero]
+
+/-- A successor convolution power vanishes when its measure is not s-finite. -/
+@[to_additive convolutionPower_succ_of_not_sfinite
+  /-- A successor convolution power vanishes when its measure is not s-finite. -/]
+theorem mconvolutionPower_succ_of_not_sfinite {μ : Measure α} (hμ : ¬ SFinite μ)
+    (n : ℕ) : μ.mconvolutionPower (n + 1) = 0 := by
+  rw [mconvolutionPower_succ, mconv_eq_zero_of_not_sfinite_right _ hμ]
+
 /-- Multiplicative convolution powers are s-finite; a successor power of a measure that is not
 s-finite vanishes by Mathlib’s convention for the product measure. -/
 @[to_additive sfinite_convolutionPower
@@ -66,10 +82,10 @@ instance sfinite_mconvolutionPower (μ : Measure α) (n : ℕ) : SFinite (μ.mco
   induction n with
   | zero => simp only [mconvolutionPower_zero]; infer_instance
   | succ n ih =>
-    rw [mconvolutionPower_succ]
     by_cases hμ : SFinite μ
-    · infer_instance
-    · rw [mconv, prod_eq_zero_of_not_sfinite hμ, Measure.map_zero]
+    · rw [mconvolutionPower_succ]
+      infer_instance
+    · rw [mconvolutionPower_succ_of_not_sfinite hμ n]
       infer_instance
 
 /-- Multiplicative convolution powers of a finite measure are finite. -/
@@ -111,9 +127,8 @@ theorem mconvolutionPower_add (μ : Measure α) (m n : ℕ) :
   | succ n ih =>
       by_cases hμ : SFinite μ
       · rw [Nat.add_succ, mconvolutionPower_succ, mconvolutionPower_succ, ih, mconv_assoc]
-      · have hzero (k : ℕ) : μ.mconvolutionPower (k + 1) = 0 := by
-          rw [mconvolutionPower_succ, mconv, prod_eq_zero_of_not_sfinite hμ, Measure.map_zero]
-        rw [Nat.add_succ, hzero, hzero, mconv_zero]
+      · rw [Nat.add_succ, mconvolutionPower_succ_of_not_sfinite hμ (m + n),
+          mconvolutionPower_succ_of_not_sfinite hμ n, mconv_zero]
 
 /-- Multiplicative convolution powers also satisfy left recursion. -/
 @[to_additive convolutionPower_succ' /-- Convolution powers also satisfy left recursion. -/]
