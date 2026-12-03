@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Infinitesimal.InfinitesimallyLinear
+public import TauCeti.RingTheory.Derivation.Ideal
 public import TauCeti.RingTheory.Derivation.Quotient
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 
@@ -84,6 +85,14 @@ lemma jacobiMatrixAt_closedAffineEquations_mulVec (a d : σ → A) (p : S) :
       ∑ i, aeval a (pderiv i p.val) * d i := by
   simp [Matrix.mulVec, dotProduct, pderiv_map, eval_map, aeval_def]
 
+/-- `derivation_apply_eq_sum_vars` summed over all variables, for finitely many variables. -/
+private lemma derivation_apply_eq_sum_univ {M : Type*} [AddCommMonoid M] [Module R M]
+    [Module (MvPolynomial σ R) M] [IsScalarTower R (MvPolynomial σ R) M]
+    (D : Derivation R (MvPolynomial σ R) M) (q : MvPolynomial σ R) :
+    D q = ∑ i, pderiv i q • D (X i) := by
+  rw [derivation_apply_eq_sum_vars, Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ by
+    rw [pderiv_eq_zero_of_notMem_vars hi, zero_smul]]
+
 section Derivation
 
 variable (x : (yoneda.obj (op (closedAffineAlgebra S))).obj (op (op A)))
@@ -117,6 +126,14 @@ private lemma polynomialAlgebra_isScalarTower :
       show q • b = Ideal.Quotient.mk _ q * b from Algebra.smul_def q b, map_mul, mul_assoc]
     rfl⟩
 
+omit [Fintype σ] in
+/-- The scalar tower `R → R[X] → A` through the point `x`. -/
+private lemma polynomialAlgebra_isScalarTower_base :
+    letI := polynomialAlgebra x
+    IsScalarTower R (MvPolynomial σ R) A :=
+  letI := polynomialAlgebra x
+  IsScalarTower.of_algHom (x.unop.hom.comp (Ideal.Quotient.mkₐ R (Ideal.span S)))
+
 /-- **Chain rule.** A derivation of the coordinate algebra of `V(S)` into a point algebra is
 determined by its values on the variables through the partial derivatives at the coordinates. -/
 lemma derivation_quotientMk_eq_sum_pderiv
@@ -127,11 +144,8 @@ lemma derivation_quotientMk_eq_sum_pderiv
   let := corepresentablePointAlgebra x
   let := polynomialAlgebra x
   have := polynomialAlgebra_isScalarTower x
-  have : IsScalarTower R (MvPolynomial σ R) A :=
-    IsScalarTower.of_algHom (x.unop.hom.comp (Ideal.Quotient.mkₐ R (Ideal.span S)))
-  have h := derivation_apply_eq_sum_vars (D.compAlgebraMap (MvPolynomial σ R)) q
-  rw [Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ by
-    rw [pderiv_eq_zero_of_notMem_vars hi, zero_smul]] at h
+  have := polynomialAlgebra_isScalarTower_base x
+  have h := derivation_apply_eq_sum_univ (D.compAlgebraMap (MvPolynomial σ R)) q
   simpa only [Derivation.compAlgebraMap_apply, polynomialAlgebra_smul,
     Ideal.Quotient.algebraMap_eq] using h
 
@@ -144,29 +158,24 @@ noncomputable def closedAffineDerivationLinearEquiv :
   letI := corepresentablePointAlgebra x
   letI := polynomialAlgebra x
   haveI := polynomialAlgebra_isScalarTower x
-  haveI : IsScalarTower R (MvPolynomial σ R) A :=
-    IsScalarTower.of_algHom (x.unop.hom.comp (Ideal.Quotient.mkₐ R (Ideal.span S)))
+  haveI := polynomialAlgebra_isScalarTower_base x
   have hmk (d : σ → A) (q : MvPolynomial σ R) :
       mkDerivation R d q = ∑ i, aeval (closedAffineCoords x) (pderiv i q) * d i := by
-    rw [derivation_apply_eq_sum_vars, Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ by
-      rw [pderiv_eq_zero_of_notMem_vars hi, zero_smul]]
+    rw [derivation_apply_eq_sum_univ]
     simp only [mkDerivation_X, polynomialAlgebra_smul]
   { toFun D := ⟨fun i ↦ D (Ideal.Quotient.mk _ (X i)), LinearMap.mem_ker.mpr <| funext fun p ↦ by
       rw [Matrix.mulVecLin_apply, jacobiMatrixAt_closedAffineEquations_mulVec,
         ← derivation_quotientMk_eq_sum_pderiv,
         Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span p.property), map_zero,
         Pi.zero_apply]⟩
-    invFun d := (mkDerivation R d.val).liftQuotient (Ideal.span S) fun q hq ↦ by
-      induction hq using Submodule.span_induction with
-      | mem p hp =>
-        rw [hmk, ← jacobiMatrixAt_closedAffineEquations_mulVec (S := S) _ _ ⟨p, hp⟩]
-        exact congrFun (LinearMap.mem_ker.mp d.property) ⟨p, hp⟩
-      | zero => exact map_zero _
-      | add p q _ _ hp hq => rw [map_add, hp, hq, add_zero]
-      | smul a q hq ih =>
-        rw [smul_eq_mul, Derivation.leibniz, ih, smul_zero, zero_add, polynomialAlgebra_smul,
-          ← quotientMk_eq_aeval_closedAffineCoords, Ideal.Quotient.eq_zero_iff_mem.mpr hq,
-          map_zero, zero_mul]
+    invFun d := (mkDerivation R d.val).liftQuotient (Ideal.span S) fun q hq ↦
+      (mkDerivation R d.val).apply_eq_zero_of_mem_span
+        (fun p hp m ↦ by
+          rw [polynomialAlgebra_smul, ← quotientMk_eq_aeval_closedAffineCoords,
+            Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span hp), map_zero, zero_mul])
+        (fun p hp ↦ by
+          rw [hmk, ← jacobiMatrixAt_closedAffineEquations_mulVec (S := S) _ _ ⟨p, hp⟩]
+          exact congrFun (LinearMap.mem_ker.mp d.property) ⟨p, hp⟩) hq
     map_add' _ _ := rfl
     map_smul' _ _ := rfl
     left_inv D := by
