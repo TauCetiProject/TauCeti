@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -138,14 +139,12 @@ theorem ae_norm_le_of_forall_apply_indicatorConstLp_ae_eq [SigmaFinite μ]
         s.indicator (fun x ↦ m x v) =ᵐ[μ] S (indicatorConstLp p hs hμs.ne v) := by
       filter_upwards [hmS s hs hμs.ne v] with x hx
       by_cases hxs : x ∈ s <;> simp [hx, hxs]
-    -- On each spanning set of `μ`, `m · v` agrees with an `Lᵖ` class, so it is a.e. strongly
+    -- On each set of finite measure, `m · v` agrees with an `Lᵖ` class, so it is a.e. strongly
     -- measurable there.
-    have ha : AEStronglyMeasurable (fun x ↦ m x v) μ := by
-      rw [← Measure.restrict_univ (μ := μ), ← iUnion_spanningSets μ,
-        aestronglyMeasurable_iUnion_iff]
-      exact fun n ↦ (aestronglyMeasurable_indicator_iff (measurableSet_spanningSets μ n)).1
-        ((Lp.aestronglyMeasurable _).congr
-          (hSs _ (measurableSet_spanningSets μ n) (measure_spanningSets_lt_top μ n)).symm)
+    have ha : AEStronglyMeasurable (fun x ↦ m x v) μ :=
+      aestronglyMeasurable_of_forall_restrict fun s hs hμs ↦
+        (aestronglyMeasurable_indicator_iff hs).1
+          ((Lp.aestronglyMeasurable _).congr (hSs s hs hμs).symm)
     have hind (s : Set α) (hs : MeasurableSet s) (hμs : μ s < ∞) :
         eLpNorm (s.indicator fun x ↦ m x v) p μ ≤ ‖S‖ₑ * ‖v‖ₑ * μ s ^ (1 / p.toReal) := by
       rw [eLpNorm_congr_ae (hSs s hs hμs), ← Lp.eNorm_def, mul_assoc]

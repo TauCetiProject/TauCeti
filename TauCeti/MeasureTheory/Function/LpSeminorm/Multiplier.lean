@@ -204,9 +204,8 @@ theorem eLpNorm_top_le_of_dense_of_eLpNorm_mul_le [SigmaFinite μ] [Fact (1 ≤ 
           grw [eLpNorm_indicator_const_le (1 : 𝕜) p hs.nullMeasurableSet, eNorm_one, one_mul]
   -- `a` is a.e. strongly measurable on each of the spanning sets of `μ`, which cover `α`.
   have ha : AEStronglyMeasurable a μ := by
-    rw [← Measure.restrict_univ (μ := μ), ← iUnion_spanningSets μ, aestronglyMeasurable_iUnion_iff]
-    exact fun n ↦ (aestronglyMeasurable_indicator_iff (measurableSet_spanningSets μ n)).1
-      (key _ (measurableSet_spanningSets μ n) (measure_spanningSets_lt_top μ n)).1
+    exact aestronglyMeasurable_of_forall_restrict fun s hs hμs ↦
+      (aestronglyMeasurable_indicator_iff hs).1 (key s hs hμs).1
   exact eLpNorm_top_le_of_forall_eLpNorm_indicator_le ha hp fun s hs hμs ↦ (key s hs hμs).2
 
 end MeasureTheory
