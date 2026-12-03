@@ -236,6 +236,16 @@ theorem mem_basepointDivisor {a : α} {s : Sym α n} :
 theorem basepointDivisor_zero (a : α) : (basepointDivisor a : Set (Sym α 0)) = ∅ :=
   Set.eq_empty_of_forall_notMem fun s => by simp [Sym.eq_nil_of_card_zero s]
 
+/-- The only one-point unordered tuple containing the point `a` is the singleton `{a}`. -/
+@[simp]
+theorem basepointDivisor_one (a : α) :
+    (basepointDivisor a : Set (Sym α 1)) = {Sym.oneEquiv a} := by
+  ext s
+  obtain ⟨b, rfl⟩ := Sym.oneEquiv.surjective s
+  rw [mem_basepointDivisor, Set.mem_singleton_iff, Sym.oneEquiv.apply_eq_iff_eq]
+  -- `simp` reads off the single point of `Sym.oneEquiv b`, leaving `a = b ↔ b = a`
+  simp [eq_comm]
+
 /-- The unordered `(n + 1)`-tuples obtained by adjoining the point `a` are exactly those that
 contain `a`. -/
 @[simp]
