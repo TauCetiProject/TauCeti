@@ -371,17 +371,17 @@ private theorem IsCofinallyApproximated.exists_stage
   · exact hψ₁.resolve_right fun h' ↦ hd hψ₂ (hneg₂ h')
   · exact hψ₁.resolve_left fun h' ↦ hd (hpos₂ h') hψ₂
 
-/-- **The construction of the template.** A cofinally approximated condition `(pos, neg)` extends,
-for any countable set `Γ` of formulas, to a condition `(pos', neg')` that is a total truth
-assignment on `Γ` (every member of `Γ` is declared true or false, and none both), is `ω`-complete
-on `Γ` (a disjunction in `Γ` declared true has a disjunct declared true, and a conjunction in `Γ`
-declared false has a conjunct declared false), and all of whose finite parts, added to
-`(pos, neg)`, are cofinally approximated.
+/-- **Total `ω`-complete truth assignment.** A cofinally approximated condition `(pos, neg)`
+extends, for any countable set `Γ` of formulas, to a condition `(pos', neg')` that is a total
+truth assignment on `Γ` (every member of `Γ` is declared true or false, and none both), is
+`ω`-complete on `Γ` (a disjunction in `Γ` declared true has a disjunct declared true, and a
+conjunction in `Γ` declared false has a conjunct declared false), and all of whose finite parts,
+added to `(pos, neg)`, are cofinally approximated.
 
-The formulas of `Γ` are decided one at a time along an enumeration, each followed by the choice
-of its witness; witnesses cannot be recovered from a finished total assignment. Starting from the
-Morley seed (`isCofinallyApproximated_start`), this gives the truth assignment from which the
-Ehrenfeucht–Mostowski template of the Morley–Hanf theorem is read. -/
+The `ω`-completeness conjuncts are part of the statement because witnesses cannot be recovered
+from a finished total assignment. Starting from the Morley seed (`isCofinallyApproximated_start`),
+this gives the truth assignment from which the Ehrenfeucht–Mostowski template of the
+Morley–Hanf theorem is later read. -/
 theorem IsCofinallyApproximated.exists_total (h : IsCofinallyApproximated.{u, v, w} σ pos neg)
     {Γ : Set (Σ n, L.BoundedFormulaω Empty n)} (hΓ : Γ.Countable) :
     ∃ pos' neg', pos ⊆ pos' ∧ neg ⊆ neg' ∧ (∀ ψ ∈ Γ, ψ ∈ pos' ∨ ψ ∈ neg') ∧
