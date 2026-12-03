@@ -29,8 +29,8 @@ has exactly one smooth solution `u`.
 * **Existence.** The weak equation has a solution `w ∈ H¹(M)` by the Lax–Milgram theorem
   (`TauCeti.Manifold.SobolevH1.existsUnique_dirichletForm_add_potentialForm_eq`), which needs
   `∫ V dV > 0`; for a continuous `V ≥ 0` that is not identically zero this holds because the
-  Riemannian volume charges every nonempty open set. Elliptic regularity (`TauCeti.Manifold.`
-  `SobolevH1.exists_eq_ofSmooth_and_neg_laplaceBeltrami_add_mul_eq_of_dirichletForm_add_eq`)
+  Riemannian volume charges every nonempty open set. Elliptic regularity
+  (`SobolevH1.exists_eq_ofSmooth_and_neg_laplaceBeltrami_add_mul_eq_of_dirichletForm_add_eq`)
   makes `w` smooth and turns the weak equation into the pointwise one.
 
 The main example is the gauge-fixing Laplacian `4Δ⁺ + |ψ|²` of the Seiberg–Witten equations at a
@@ -109,8 +109,7 @@ theorem injective_smoothSchrodinger [PreconnectedSpace M] {V : C^∞⟮I, M; ℝ
   exact ContMDiffMap.ext fun x ↦ congrFun h x
 
 /-- **Existence for the Schrödinger equation.** On a closed connected manifold, if `V ≥ 0` does not
-vanish identically, then `-Δ + V` is onto the smooth functions: the weak solution of the
-Lax–Milgram theorem is smooth by elliptic regularity. -/
+vanish identically, then `-Δ + V` is onto the smooth functions. -/
 theorem surjective_smoothSchrodinger [PreconnectedSpace M] {V : C^∞⟮I, M; ℝ⟯}
     (hV₀ : ∀ x, 0 ≤ V x) (hV : ∃ x, V x ≠ 0) : Surjective (smoothSchrodinger I M V) := by
   intro f
