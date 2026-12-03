@@ -62,17 +62,18 @@ theorem zeroCharge_eq_card_filter_roots {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {q : �
     simp [s, S, hfq, mem_roots hq, z.norm_lt_one]
   rw [zeroCharge_eq_sum_analyticOrderNatAt (φ := fun w ↦ q.eval w) (fun z ↦ (hfq z).symm)
     q.differentiable.differentiableOn s hs]
-  -- Each order of vanishing is the multiplicity of the root.
-  have horder (w : ℂ) : analyticOrderNatAt (fun w ↦ q.eval w) w = q.roots.count w := by
-    rw [analyticOrderNatAt, analyticOrderAt_eval hq, ENat.toNat_natCast, count_roots]
+  -- Each order of vanishing is the multiplicity of the root, a root in the disc.
+  have horder (z : 𝔻) : analyticOrderNatAt (fun w ↦ q.eval w) z =
+      (q.roots.filter fun w ↦ ‖w‖ < 1).count (z : ℂ) := by
+    rw [analyticOrderNatAt, analyticOrderAt_eval hq, ENat.toNat_natCast,
+      Multiset.count_filter_of_pos (p := fun w : ℂ ↦ ‖w‖ < 1) z.norm_lt_one, count_roots]
+  -- Every root in the disc is a point of the disc.
+  have hrange (w : ℂ) (hw : w ∈ S) : w ∈ Set.range ((↑) : 𝔻 → ℂ) :=
+    ⟨⟨w, by simpa [S] using (Multiset.mem_filter.1 (Multiset.mem_toFinset.1 hw)).2⟩, rfl⟩
   simp_rw [horder]
-  rw [Finset.sum_preimage ((↑) : 𝔻 → ℂ) S _ (fun w : ℂ ↦ ((q.roots.count w : ℕ) : ℤ))
-    fun w hw hw' ↦ (hw' ⟨⟨w, by simpa [S] using (Multiset.mem_filter.1
-      (Multiset.mem_toFinset.1 hw)).2⟩, rfl⟩).elim, ← Multiset.toFinset_sum_count_eq,
-    Nat.cast_sum]
-  refine Finset.sum_congr rfl fun w hw ↦ ?_
-  rw [Multiset.count_filter_of_pos (p := fun w : ℂ ↦ ‖w‖ < 1)
-    (Multiset.mem_filter.1 (Multiset.mem_toFinset.1 hw)).2]
+  rw [Finset.sum_preimage ((↑) : 𝔻 → ℂ) S _
+    (fun w ↦ (((q.roots.filter fun w ↦ ‖w‖ < 1).count w : ℕ) : ℤ))
+    fun w hw hw' ↦ (hw' (hrange w hw)).elim, ← Nat.cast_sum, Multiset.toFinset_sum_count_eq]
 
 open scoped Classical in
 /-- **The zero charge of a round polynomial disc.** If `f ∘ σ` is `z ↦ p (a + ρ z)` for a

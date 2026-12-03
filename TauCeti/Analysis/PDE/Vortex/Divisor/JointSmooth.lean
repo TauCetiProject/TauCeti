@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Vortex.Divisor.Family
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Polynomial
 import TauCeti.Analysis.PDE.Vortex.Reduced.HigherSmoothness
 import TauCeti.Analysis.Polynomial.Monic.OfCoeff
-import TauCeti.Analysis.Polynomial.Monic.UniversalSection
 import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
 
 /-!
@@ -93,7 +92,7 @@ theorem contDiff_amplitude_monicOfCoeff :
     ContDiff ℝ ∞ fun p : (Fin m → ℂ) × ℂ ↦
       backgroundAmplitude (monicOfCoeff p.1).eval p.2 + reducedSolution (monicOfCoeff p.1) p.2 :=
   (contDiff_parametric_backgroundAmplitude (f := fun c ↦ (monicOfCoeff c).eval)
-    (coe_universalSection ℂ m ▸ contDiff_universalSection.restrict_scalars ℝ)).add
+    ((contDiff_eval_monicOfCoeff contDiff_fst contDiff_snd).restrict_scalars ℝ)).add
     contDiff_reducedSolution_monicOfCoeff
 
 /-- **The plane vortices are jointly smooth in the divisor and the point.** The vortex field
@@ -106,7 +105,7 @@ theorem contDiff_polynomialVortex_monicOfCoeff :
     (u := fun c z ↦
       backgroundAmplitude (monicOfCoeff c).eval z + reducedSolution (monicOfCoeff c) z)
     (f := fun c ↦ (monicOfCoeff c).eval) (contDiff_amplitude_monicOfCoeff.of_le (by simp))
-    (coe_universalSection ℂ m ▸ contDiff_universalSection.restrict_scalars ℝ)
+    ((contDiff_eval_monicOfCoeff contDiff_fst contDiff_snd).restrict_scalars ℝ)
 
 /-- **The normalized plane vortex** with divisor coefficients `c ∈ ℂᵐ`: Taubes's vortex
 `TauCeti.Vortex.polynomialVortex` of the monic polynomial `P_c = monicOfCoeff c`, followed by its

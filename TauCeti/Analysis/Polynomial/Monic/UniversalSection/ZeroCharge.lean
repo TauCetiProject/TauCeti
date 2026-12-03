@@ -81,11 +81,13 @@ theorem zeroCharge_universalSection_eq_rootMultiplicity {σ : C(𝔻, (Fin m →
     (hroot : ∀ w ∈ ball w₀ ρ, (monicOfCoeff c).IsRoot w → w = w₀) :
     (universalSection ℂ m).zeroCharge σ = (monicOfCoeff c).rootMultiplicity w₀ := by
   classical
-  rw [zeroCharge_universalSection_eq_card_filter_roots hρ hσ, ← count_roots,
-    ← Multiset.card_replicate ((monicOfCoeff c).roots.count w₀) w₀, ← Multiset.filter_eq']
-  congr 2
-  refine Multiset.filter_congr fun w hw ↦ ⟨fun h ↦ hroot w h ((mem_roots
-    (monic_monicOfCoeff c).ne_zero).1 hw), fun h ↦ h ▸ mem_ball_self hρ⟩
+  -- The roots in the disc are the copies of `w₀`.
+  have hfilter : (monicOfCoeff c).roots.filter (· ∈ ball w₀ ρ) =
+      (monicOfCoeff c).roots.filter (· = w₀) :=
+    Multiset.filter_congr fun w hw ↦ ⟨fun h ↦ hroot w h ((mem_roots
+      (monic_monicOfCoeff c).ne_zero).1 hw), fun h ↦ h ▸ mem_ball_self hρ⟩
+  rw [zeroCharge_universalSection_eq_card_filter_roots hρ hσ, hfilter, Multiset.filter_eq',
+    Multiset.card_replicate, count_roots]
 
 /-- **The universal divisor has multiplicity one.** At a point `(c, w)` of the universal divisor,
 `m ≥ 1`, the disc `z ↦ (c + ρ z e₀, w)` moving the constant coefficient, `ρ ≠ 0`, has zero charge

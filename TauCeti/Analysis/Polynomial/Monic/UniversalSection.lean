@@ -41,7 +41,6 @@ nonvanishing multiples of it
 
 ## Main results
 
-* `TauCeti.Polynomial.contDiff_universalSection`: it is smooth.
 * `TauCeti.Polynomial.universalSection_coeffEquiv_eq_zero_iff`: its zero set is the universal
   divisor of `Sym K m × K`.
 
@@ -91,12 +90,6 @@ theorem universalSection_add_single_zero {n : ℕ} (c : Fin (n + 1) → R) (t w 
   simp [monicOfCoeff_add_single_zero]
 
 end Semiring
-
-/-- The universal section is smooth: it is a polynomial in the coefficients and the point. -/
-theorem contDiff_universalSection {𝕜 : Type*} [NontriviallyNormedField 𝕜] {m : ℕ}
-    {n : WithTop ℕ∞} : ContDiff 𝕜 n (universalSection 𝕜 m) := by
-  rw [coe_universalSection]
-  exact contDiff_eval_monicOfCoeff contDiff_fst contDiff_snd
 
 /-- The universal section vanishes at `(c, w)` exactly when `w` is a root of `P_c`. -/
 theorem universalSection_eq_zero_iff {R : Type*} [CommRing R] [IsDomain R] [TopologicalSpace R]
