@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Annulus.TwistBand
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # Faces of the twist band and the directions of the momenta
@@ -67,21 +66,6 @@ open Set
 namespace TauCeti
 
 variable {F : ℝ × ℝ → ℝ × ℝ} {J : Set ℝ}
-
-/-- **Area preservation on a preserved line.** If `F = (X, Y)` is differentiable at `(x, c)`, maps
-the line `y = c` into itself and preserves area at `(x, c)`, then `X_x Y_y = 1` there: along the
-line `Y_x = 0`, so the Jacobian determinant `X_x Y_y - X_y Y_x` is `X_x Y_y`. -/
-theorem fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one {c x : ℝ}
-    (hd : DifferentiableAt ℝ F (x, c)) (hface : ∀ s, (F (s, c)).2 = c)
-    (hdet : (fderiv ℝ F (x, c)).det = 1) :
-    (fderiv ℝ F (x, c) (1, 0)).1 * (fderiv ℝ F (x, c) (0, 1)).2 = 1 := by
-  have h : (fderiv ℝ F (x, c) (1, 0)).1 * (fderiv ℝ F (x, c) (0, 1)).2 -
-      (fderiv ℝ F (x, c) (1, 0)).2 * (fderiv ℝ F (x, c) (0, 1)).1 = 1 := by
-    rwa [ContinuousLinearMap.det, LinearMap.det_finTwoProd] at hdet
-  -- `Y_x(x, c) = 0`, since `s ↦ Y(s, c)` is constant.
-  have hYx := hasDerivAt_snd_slice_left hd
-  rw [funext hface] at hYx
-  rwa [← (hasDerivAt_const x c).unique hYx, zero_mul, sub_zero] at h
 
 /-- **The momenta on a face of the band.** On a strip `ℝ × J` over an open interval `J`
 containing `0`, let `F = (X, Y)` be `C²`, twist, preserve area and map the line `y = 0` into
@@ -225,9 +209,8 @@ example (x : ℝ) :
     hasFDerivAt_affineShear _ _ q
   have hF (q : ℝ × ℝ) (_ : q ∈ Prod.snd ⁻¹' (univ : Set ℝ)) : ContDiffAt ℝ 2 N q := by
     fun_prop
-  have hdet (q : ℝ × ℝ) (_ : q ∈ Prod.snd ⁻¹' (univ : Set ℝ)) : (fderiv ℝ N q).det = 1 := by
-    rw [(hN q).fderiv, ContinuousLinearMap.det, LinearMap.det_finTwoProd]
-    simp
+  have hdet (q : ℝ × ℝ) (_ : q ∈ Prod.snd ⁻¹' (univ : Set ℝ)) : (fderiv ℝ N q).det = 1 :=
+    det_fderiv_affineShear _ _ q
   have htwist (q : ℝ × ℝ) (_ : q ∈ Prod.snd ⁻¹' (univ : Set ℝ)) :
       (fderiv ℝ N q (0, 1)).1 ≠ 0 := by
     simp [(hN q).fderiv]

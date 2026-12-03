@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -23,6 +24,7 @@ import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Normed.Operator.Prod
+import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # Derivative lemmas on products
@@ -121,8 +123,12 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
 * `TauCeti.hasDerivAt_slice_right_left`, `TauCeti.hasDerivAt_slice_right_right`: the partial
   derivatives of a function on a triple product in a scalar middle or last variable are its
   derivative applied to `(0, 1, 0)` and `(0, 0, 1)`.
-* `TauCeti.hasDerivAt_fst_slice_left`, `TauCeti.hasDerivAt_snd_slice_left`: the same for the two
+* `TauCeti.hasDerivAt_fst_slice_left`, `TauCeti.hasDerivAt_snd_slice_left`,
+  `TauCeti.hasDerivAt_fst_slice_right`, `TauCeti.hasDerivAt_snd_slice_right`: the same for the two
   components of a map into a product.
+* `TauCeti.fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one`: a map of the plane
+  with Jacobian determinant `1` at a point of a line `y = c` that it maps into itself has
+  `X_x Y_y = 1` there.
 * `TauCeti.norm_deriv_slice_right_le`: the partial derivative in a scalar second variable has
   norm at most that of the derivative.
 * `ContDiffOn.continuousOn_deriv_slice_right`: the partial derivative in a scalar second variable
@@ -551,6 +557,28 @@ theorem hasDerivAt_fst_slice_right {H : Type*} [NormedAddCommGroup H] [NormedSpa
     {v : E × 𝕜 → G × H} {a : E} {t : 𝕜} (hv : DifferentiableAt 𝕜 v (a, t)) :
     HasDerivAt (fun t ↦ (v (a, t)).1) (fderiv 𝕜 v (a, t) (0, 1)).1 t :=
   (ContinuousLinearMap.fst 𝕜 G H).hasFDerivAt.comp_hasDerivAt t (hasDerivAt_slice_right hv)
+
+/-- Where `v = (v₁, v₂)` is differentiable, the partial derivative of `v₂` in the second variable
+is the second component of the derivative of `v` applied to `(0, 1)`. -/
+theorem hasDerivAt_snd_slice_right {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+    {v : E × 𝕜 → G × H} {a : E} {t : 𝕜} (hv : DifferentiableAt 𝕜 v (a, t)) :
+    HasDerivAt (fun t ↦ (v (a, t)).2) (fderiv 𝕜 v (a, t) (0, 1)).2 t :=
+  (ContinuousLinearMap.snd 𝕜 G H).hasFDerivAt.comp_hasDerivAt t (hasDerivAt_slice_right hv)
+
+/-- **Area preservation on a preserved line.** If `v = (X, Y)` is differentiable at `(x, c)`, maps
+the line `y = c` into itself and has Jacobian determinant `1` at `(x, c)`, then `X_x Y_y = 1`
+there: along the line `Y_x = 0`, so the Jacobian determinant `X_x Y_y - X_y Y_x` is `X_x Y_y`. -/
+theorem fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one {v : 𝕜 × 𝕜 → 𝕜 × 𝕜}
+    {c x : 𝕜} (hd : DifferentiableAt 𝕜 v (x, c)) (hface : ∀ s, (v (s, c)).2 = c)
+    (hdet : (fderiv 𝕜 v (x, c)).det = 1) :
+    (fderiv 𝕜 v (x, c) (1, 0)).1 * (fderiv 𝕜 v (x, c) (0, 1)).2 = 1 := by
+  have h : (fderiv 𝕜 v (x, c) (1, 0)).1 * (fderiv 𝕜 v (x, c) (0, 1)).2 -
+      (fderiv 𝕜 v (x, c) (1, 0)).2 * (fderiv 𝕜 v (x, c) (0, 1)).1 = 1 := by
+    rwa [ContinuousLinearMap.det, LinearMap.det_finTwoProd] at hdet
+  -- `Y_x(x, c) = 0`, since `s ↦ Y(s, c)` is constant.
+  have hYx := hasDerivAt_snd_slice_left hd
+  rw [funext hface] at hYx
+  rwa [← (hasDerivAt_const x c).unique hYx, zero_mul, sub_zero] at h
 
 /-- Where `u` is differentiable on a triple product `E × 𝕜 × F`, its partial derivative in the
 scalar middle variable is its derivative applied to `(0, 1, 0)`. -/

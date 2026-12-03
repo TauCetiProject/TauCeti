@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Annulus.TwistBand
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Geometry.Symplectic.Annulus.TwistBand.Face
 
 /-!
 # Band generating functions of twist maps preserving area on the closed strip

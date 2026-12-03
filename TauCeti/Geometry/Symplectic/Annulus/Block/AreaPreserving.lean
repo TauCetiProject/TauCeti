@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Annulus.Block.FixedPoint
 public import TauCeti.Geometry.Symplectic.Annulus.TwistBand.ClosedStrip
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Geometry.Symplectic.Annulus.TwistBand.Face
 
 /-!
 # Two fixed points of a chain of area-preserving twist maps
@@ -54,9 +53,10 @@ the factors:
   the mixed derivative `∂₁ ∂₂ S'_k = -1 / ∂_y X_k` has the sign opposite to the twist
   (`TauCeti.fderiv_fderiv_stripBandGeneratingFunction_apply_of_mem_closure`).
 
-The example at the end of the file checks the hypotheses on the chain of the negative
-twist `(x, y) ↦ (x - (6y + 1) / 8, y)` followed by the shear `(x, y) ↦ (x + y, y)`, whose composite
-is the twist `(x, y) ↦ (x + (2y - 1) / 8, y)`, with the circle `y = 1 / 2` of fixed points.
+The example file `TauCeti.Examples.Geometry.Symplectic.Annulus.ShearChain` checks the hypotheses
+on the chain `TauCeti.Examples.Annulus.shearChain` of the negative twist
+`(x, y) ↦ (x - (6y + 1) / 8, y)` followed by the shear `(x, y) ↦ (x + y, y)`, whose composite is
+the twist `(x, y) ↦ (x + (2y - 1) / 8, y)`, with the circle `y = 1 / 2` of fixed points.
 
 ## Main results
 
@@ -206,10 +206,10 @@ theorem exists_periodic_prodMap_coe_ne_and_snd_mem_Ioo_of_det_eq_one (hJ : IsOpe
     (S := fun k ↦ stripBandGeneratingFunction (F k.val) J (stripGeneratingFunction (F k.val)))
     (fun k hk q hq ↦ (hF k hk q (h01 hq.2)).continuousAt.fst.continuousWithinAt)
     (fun k hk x t ht ↦ by simpa using congrArg Prod.fst (hdeck k hk (x, t) (h01 ht))) hx
-    (fun k hk hkP ↦ strictMonoOn_fst_slice_of_pos ordConnected_Icc
-      fun q hq ↦ hpos k hk hkP q (h01 hq))
-    (fun k hk hkP ↦ strictAntiOn_fst_slice_of_neg ordConnected_Icc
-      fun q hq ↦ hneg k hk hkP q (h01 hq))
+    (fun k hk hkP x ↦ strictMonoOn_fst_slice_of_pos ordConnected_Icc
+      fun t ht ↦ hpos k hk hkP (x, t) (h01 ht))
+    (fun k hk hkP x ↦ strictAntiOn_fst_slice_of_neg ordConnected_Icc
+      fun t ht ↦ hneg k hk hkP (x, t) (h01 ht))
     h₀ h₁ hmaps hinjF hline₀ hline₁ (fun k ↦ ?_) (fun k ↦ ?_) hU hWU hSU hband
     (fun k ↦ exists_pos_mul_fderiv_fderiv_stripBandGeneratingFunction_eq hJ hJc h01
       (hF k.val k.val_lt) (hline₀ k.val k.val_lt) (hdet k.val k.val_lt) (htwist k.val k.val_lt)
@@ -217,7 +217,7 @@ theorem exists_periodic_prodMap_coe_ne_and_snd_mem_Ioo_of_det_eq_one (hJ : IsOpe
   · -- periodicity of the band generating functions
     have hdk := hdeck k.val k.val_lt
     exact periodic_stripBandGeneratingFunction (injOn_stripTwistCoord hJc (htwist k.val k.val_lt))
-      (fun q hq ↦ by rw [hdk q hq]; rfl)
+      (fun q hq ↦ by rw [hdk q hq, Prod.fst_add])
       fun q hq ↦ stripGeneratingFunction_add_fst_of_mem hJ hJc h0J hdk hq
   · exact isStripGenerating_stripBandGeneratingFunction hJ hJc h01 ordConnected_Icc
       (left_mem_Icc.2 zero_le_one) (fun q hq ↦ (hF k.val k.val_lt q (h01 hq)).of_le (by norm_num))
@@ -230,54 +230,5 @@ theorem exists_periodic_prodMap_coe_ne_and_snd_mem_Ioo_of_det_eq_one (hJ : IsOpe
     rw [fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one_one_zero hJ hJc h01
       (hF k.val k.val_lt) (hline₀ k.val k.val_lt) (hdet k.val k.val_lt) (htwist k.val k.val_lt) hq]
     exact neg_pos.2 (inv_lt_zero.2 (hneg k.val k.val_lt hkP q (h01 hq)))
-
-/-! ### An example
-
-The negative twist `N(x, y) = (x - (6y + 1) / 8, y)` followed by the shear `R(x, y) = (x + y, y)`
-is a chain of two area-preserving twist maps, the first negative and the second positive, whose
-composite is the twist `(x, y) ↦ (x + (2y - 1) / 8, y)`. The chain moves the lower boundary line by
-`-1 / 8` and the upper one by `1 / 8`, so it has two periodic chains with distinct interior annulus
-points. Every point of the circle `y = 1 / 2` is in fact a fixed point of the composite. -/
-
-section Example
-
-/-- The chain `N(x, y) = (x - (6y + 1) / 8, y)`, `R(x, y) = (x + y, y)`, written as the affine
-shears `(x, y) ↦ (x + a_k + c_k y, y)`, has two periodic chains with distinct interior annulus
-points. -/
-example : ∃ z z' : ZMod 2 → ℝ × ℝ,
-    (∀ k, (z k).2 ∈ Icc (0 : ℝ) 1 ∧ (z k).1 + (if k.val = 0 then -(1 / 8) else 0) +
-      (if k.val = 0 then -(3 / 4) else 1) * (z k).2 = (z (k + 1)).1 ∧ (z k).2 = (z (k + 1)).2) ∧
-    (∀ k, (z' k).2 ∈ Icc (0 : ℝ) 1 ∧ (z' k).1 + (if k.val = 0 then -(1 / 8) else 0) +
-      (if k.val = 0 then -(3 / 4) else 1) * (z' k).2 = (z' (k + 1)).1 ∧
-        (z' k).2 = (z' (k + 1)).2) ∧
-    (z 0).2 ∈ Ioo (0 : ℝ) 1 ∧ (z' 0).2 ∈ Ioo (0 : ℝ) 1 ∧
-    Prod.map ((↑) : ℝ → AddCircle (1 : ℝ)) id (z 0) ≠ Prod.map (↑) id (z' 0) := by
-  set a : ℕ → ℝ := fun k ↦ if k = 0 then -(1 / 8) else 0
-  set c : ℕ → ℝ := fun k ↦ if k = 0 then -(3 / 4) else 1
-  obtain ⟨z, z', hz, hz', h⟩ := exists_periodic_prodMap_coe_ne_and_snd_mem_Ioo_of_det_eq_one
-    (F := fun k q ↦ (q.1 + a k + c k * q.2, q.2)) (J := univ) (P := {1}) (n := 2) isOpen_univ
-    ordConnected_univ (subset_univ _) (fun k _ q _ ↦ by fun_prop)
-    (fun k _ q _ ↦ by ext <;> simp; ring) (fun k _ q _ ↦ det_fderiv_affineShear _ _ q)
-    (fun k _ hkP q _ ↦ by
-      rw [(hasFDerivAt_affineShear _ _ q).fderiv]
-      simp_all [c])
-    (fun k hk hkP q _ ↦ by
-      rw [(hasFDerivAt_affineShear _ _ q).fderiv]
-      interval_cases k <;> simp_all [c])
-    (fun k ↦ by fin_cases k <;> decide)
-    (fun k _ t _ x y hxy ↦ by simpa using hxy) (fun k _ p hp ↦ hp)
-    (fun k _ p _ p' _ h ↦ by
-      obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
-      rw [h₂] at h₁
-      exact Prod.ext (by linarith) h₂)
-    (fun k _ x ↦ rfl) (fun k _ x ↦ rfl)
-    (fun x ↦ by norm_num [stripClosingDefect_def, stripBrokenOrbitEnd_succ, Fin.init_def, a, c])
-    (fun x ↦ by
-      norm_num [stripClosingDefect_def, stripBrokenOrbitEnd_succ, Fin.init_def, a, c]
-      linarith)
-  exact ⟨z, z', fun k ↦ ⟨(hz k).1, by simpa [a, c, Prod.ext_iff] using (hz k).2⟩,
-    fun k ↦ ⟨(hz' k).1, by simpa [a, c, Prod.ext_iff] using (hz' k).2⟩, h⟩
-
-end Example
 
 end TauCeti
