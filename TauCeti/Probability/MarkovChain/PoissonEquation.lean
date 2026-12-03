@@ -10,8 +10,10 @@ public import TauCeti.Probability.MarkovChain.FundamentalMatrix
 /-!
 # The Poisson equation for a finite Markov chain
 
-`ProbabilityTheory.Kernel.poisson_iff` describes all solutions of the centered Poisson equation
-using the fundamental matrix and the maximum principle for harmonic functions.
+`ProbabilityTheory.Kernel.poisson_iff` states that for a finite irreducible Markov chain with
+stationary law `π`, the solutions of `g - P g = f - E_π f` are exactly `Z f + c`, where `Z` is
+the fundamental matrix and `c` is constant. A solution `g` is used in MCMC asymptotic-variance
+formulas and central limit theorems.
 -/
 
 public section
