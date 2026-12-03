@@ -52,6 +52,10 @@ von Mises–Fisher laws.
 * `Real.hasDerivAt_besselI` — `I_ν'(x) = I_{ν+1}(x) + (ν / x) I_ν(x)`.
 * `Real.hasDerivAt_rpow_neg_mul_besselI` — the derivative of `(x / 2) ^ (-ν) I_ν(x)`.
 * `Real.besselI_sub_besselI` — the recurrence `I_{ν-1}(x) - I_{ν+1}(x) = (2 ν / x) I_ν(x)`.
+* `Real.hasDerivAt_deriv_besselI` — for `x ≠ 0`,
+  `I_ν''(x) = (1 + ν² / x²) I_ν(x) − I_ν'(x) / x`.
+* `Real.besselI_ode` — `x² I_ν''(x) + x I_ν'(x) − (x² + ν²) I_ν(x) = 0` (DLMF §10.25.1)
+  for all real `ν` and `x`, with totalized values at `x = 0`.
 * `Real.integral_exp_mul_cos_mul_cos` — the circle integral
   `∫_{-π}^{π} e^{κ cos θ} cos (n θ) dθ = 2π I_n(κ)` for natural `n` and real `κ`.
 * `Real.integral_exp_mul_cos_mul_cexp` — its complex form
@@ -256,6 +260,42 @@ theorem besselI_sub_besselI (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
     hsub, hadd_two, hadd_one, h, rpow_sub_one hx2, rpow_add_one hx2]
   field_simp
   ring
+
+/-- For `x ≠ 0`, the second derivative of the modified Bessel function is
+`I_ν''(x) = (1 + ν² / x²) I_ν(x) − I_ν'(x) / x` (DLMF §10.25.1).
+At zero this formula can fail with totalized division: for `ν = 0` it gives `1`
+instead of `I_0''(0) = 1/2`. -/
+theorem hasDerivAt_deriv_besselI (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (deriv (besselI ν))
+      ((1 + ν ^ 2 / x ^ 2) * besselI ν x - deriv (besselI ν) x / x) x := by
+  have hdiv : HasDerivAt (fun y : ℝ ↦ ν / y) (-ν / x ^ 2) x := by
+    simpa only [id_eq, zero_mul, mul_one, zero_sub] using
+      (hasDerivAt_const x ν).fun_div (hasDerivAt_id x) hx
+  have hsecond : HasDerivAt (deriv (besselI ν))
+      ((besselI (ν + 1 + 1) x + (ν + 1) / x * besselI (ν + 1) x) +
+        (-ν / x ^ 2 * besselI ν x + ν / x * (besselI (ν + 1) x + ν / x * besselI ν x))) x := by
+    refine ((hasDerivAt_besselI (ν + 1) hx).add
+      (hdiv.mul (hasDerivAt_besselI ν hx))).congr_of_eventuallyEq ?_
+    filter_upwards [isOpen_ne.mem_nhds hx] with y hy
+    exact (hasDerivAt_besselI ν hy).deriv
+  have hrec : besselI ν x - besselI (ν + 1 + 1) x = 2 * (ν + 1) / x * besselI (ν + 1) x := by
+    simpa only [add_sub_cancel_right] using besselI_sub_besselI (ν + 1) hx
+  have hshift : besselI (ν + 1 + 1) x = besselI ν x - 2 * (ν + 1) / x * besselI (ν + 1) x := by
+    rw [← hrec, sub_sub_cancel]
+  convert hsecond using 1
+  rw [(hasDerivAt_besselI ν hx).deriv, hshift]
+  field
+
+/-- The modified Bessel function `I_ν` satisfies the equation `x² I_ν'' + x I_ν′ −
+(x² + ν²) I_ν = 0` away from `x = 0` (DLMF §10.25.1). The identity also holds at
+`x = 0` with the totalized values of `besselI` and `deriv`. -/
+theorem besselI_ode (ν x : ℝ) :
+    x ^ 2 * deriv (deriv (besselI ν)) x + x * deriv (besselI ν) x -
+      (x ^ 2 + ν ^ 2) * besselI ν x = 0 := by
+  obtain rfl | hx := eq_or_ne x 0
+  · by_cases hν : ν = 0 <;> simp [besselI_zero, hν]
+  rw [(hasDerivAt_deriv_besselI ν hx).deriv]
+  field
 
 /-! ### The circle integral of the integer orders -/
 
