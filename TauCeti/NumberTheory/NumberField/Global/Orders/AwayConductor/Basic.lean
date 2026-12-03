@@ -104,6 +104,20 @@ theorem mem_integralIdealsPrimeTo_conductorModulus_iff {J : Ideal (𝓞 K)} :
     J ∈ integralIdealsPrimeTo O.conductorModulus ↔ J ≠ ⊥ ∧ J ⊔ O.conductor = ⊤ :=
   Modulus.mem_integralIdealsPrimeTo.trans Modulus.isCoprimeTo_iff_sup_eq_top
 
+open scoped Pointwise in
+/-- Automorphisms preserving the order send conductor-coprime ideals to conductor-coprime ideals. -/
+theorem smul_mem_integralIdealsPrimeTo_conductorModulus (σ : Gal(K/ℚ))
+    (hσ : ∀ x : K, σ x ∈ O.toSubalgebra ↔ x ∈ O.toSubalgebra)
+    (I : integralIdealsPrimeTo O.conductorModulus) :
+    σ • (I : Ideal (𝓞 K)) ∈ integralIdealsPrimeTo O.conductorModulus := by
+  obtain ⟨hne, hcop⟩ := O.mem_integralIdealsPrimeTo_conductorModulus_iff.mp I.property
+  apply O.mem_integralIdealsPrimeTo_conductorModulus_iff.mpr
+  refine ⟨?_, ?_⟩
+  · intro h
+    apply hne
+    simpa only [inv_smul_smul, Ideal.smul_bot] using congrArg (σ⁻¹ • ·) h
+  · rw [← O.smul_conductor_eq σ hσ, ← Ideal.smul_sup, hcop, Ideal.pointwise_smul_def, Ideal.map_top]
+
 /-- A prime above a rational prime away from the index of an order is coprime to its
 conductor. -/
 theorem mem_integralIdealsPrimeTo_conductorModulus_of_liesOver
