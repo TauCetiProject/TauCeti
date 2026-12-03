@@ -55,6 +55,8 @@ commutative ring: conilpotence of `Δ` is the only finiteness hypothesis.
 
 ## Main results
 
+* `TauCeti.IsNonUnitalDGAlgebra.isHomogeneous_koszulTwist_comp_iff`: `σ ∘ g` raises the degree
+  of `D` by one exactly when `g` has degree zero into the suspended grading.
 * `TauCeti.IsNonCounitalDGCoalgebra.isTwistingCochain_koszulTwist_comp_letter_comp_iff`: a degree
   zero coalgebra map into the bar construction intertwines the differentials exactly when the
   Koszul twist of its letter component is a twisting cochain.
@@ -82,7 +84,7 @@ namespace TauCeti.IsNonCounitalDGCoalgebra
 
 open ReducedTensorWords
 
-universe uR uC uC' uD uE uA uB
+universe uR uC uC' uD uE uA uB uM
 
 section NonUnital
 
@@ -112,7 +114,9 @@ letter equation `π ∘ b ∘ F = π ∘ F ∘ d_C`. -/
 private theorem koszulTwist_twistingSum (hD : IsNonUnitalDGAlgebra 𝒟 d)
     {F : C →ₗ[R] ReducedTensorWords R D}
     (hF : deconcatenation R D ∘ₗ F = TensorProduct.map F F ∘ₗ Δ)
-    (hg : LinearMap.IsHomogeneous (letter R D ∘ₗ F) G.piece 𝒟 1) (c : C) :
+    (hg : LinearMap.IsHomogeneous
+      ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ letter R D ∘ₗ F) G.piece 𝒟 1)
+    (c : C) :
     (InternalGrading.ofDecomposition 𝒟).koszulTwist 1
         (d (((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ letter R D ∘ₗ F) c) +
           ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ letter R D ∘ₗ F) (dC c) +
@@ -124,9 +128,12 @@ private theorem koszulTwist_twistingSum (hD : IsNonUnitalDGAlgebra 𝒟 d)
   set σ := (InternalGrading.ofDecomposition 𝒟).koszulTwist 1
   -- The letter component raises the degree by one, so it anticommutes with the Koszul twists.
   have hgσ (x : C) : letter R D (F (G.koszulTwist 1 x)) = -σ (letter R D (F x)) := by
+    have hπ : LinearMap.IsHomogeneous (letter R D ∘ₗ F) G.piece 𝒟 1 := by
+      simpa only [σ, add_zero, InternalGrading.koszulTwist_comp_koszulTwist_comp] using
+        (InternalGrading.isHomogeneous_koszulTwist_ofDecomposition 𝒟 1).comp hg
     have h := LinearMap.IsHomogeneous.koszulTwist_apply (H := InternalGrading.ofDecomposition 𝒟)
       (LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ by
-        simpa only [InternalGrading.ofDecomposition_piece] using hg.map_mem hx) 1 x
+        simpa only [InternalGrading.ofDecomposition_piece] using hπ.map_mem hx) 1 x
     simp only [mul_one, Int.negOnePow_one, Units.val_neg, Units.val_one, Int.cast_neg,
       Int.cast_one, neg_one_smul, LinearMap.comp_apply] at h
     rw [h, neg_neg]
@@ -144,14 +151,19 @@ private theorem koszulTwist_twistingSum (hD : IsNonUnitalDGAlgebra 𝒟 d)
     InternalGrading.koszulTwist_koszulTwist]
   abel
 
-/-- A map has degree zero into the suspended grading of `D` exactly when it raises the degree of
-`D` by one. -/
-private theorem isHomogeneous_shift_iff (hD : IsNonUnitalDGAlgebra 𝒟 d) (g : C →ₗ[R] D) :
-    LinearMap.IsHomogeneous g G.piece (hD.toAInfinityAlgebra.grading.shift 1).piece 0 ↔
-      LinearMap.IsHomogeneous g G.piece 𝒟 1 := by
+/-- `σ ∘ g` raises the degree of `D` by one exactly when `g` has degree zero into the suspended
+grading of `D`, for any grading `ℳ` of the source. -/
+theorem _root_.TauCeti.IsNonUnitalDGAlgebra.isHomogeneous_koszulTwist_comp_iff
+    (hD : IsNonUnitalDGAlgebra 𝒟 d) {M : Type uM} [AddCommMonoid M] [Module R M]
+    {ℳ : ℤ → Submodule R M} (g : M →ₗ[R] D) :
+    LinearMap.IsHomogeneous ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ g) ℳ 𝒟 1 ↔
+      LinearMap.IsHomogeneous g ℳ (hD.toAInfinityAlgebra.grading.shift 1).piece 0 := by
+  have hσ {x : D} {k : ℤ} : (InternalGrading.ofDecomposition 𝒟).koszulTwist 1 x ∈ 𝒟 k ↔ x ∈ 𝒟 k :=
+    ⟨fun h ↦ by simpa using InternalGrading.koszulTwist_mem_ofDecomposition 𝒟 h 1,
+      fun h ↦ InternalGrading.koszulTwist_mem_ofDecomposition 𝒟 h 1⟩
   simp only [LinearMap.isHomogeneous_def, InternalGrading.shift_piece,
     IsNonUnitalDGAlgebra.toAInfinityAlgebra_grading, InternalGrading.ofDecomposition_piece,
-    add_zero]
+    LinearMap.comp_apply, add_zero, hσ]
 
 /-- A coalgebra map `F : C ⟶ Tᶜ(sD)` has degree zero exactly when `σ ∘ π ∘ F` raises the degree
 by one. -/
@@ -161,11 +173,8 @@ private theorem isHomogeneous_iff (hC : IsNonCounitalDGCoalgebra G Δ dC)
     LinearMap.IsHomogeneous F G.piece (grading (hD.toAInfinityAlgebra.grading.shift 1)).piece 0 ↔
       LinearMap.IsHomogeneous
         ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ letter R D ∘ₗ F) G.piece 𝒟 1 := by
-  have hσ := InternalGrading.isHomogeneous_koszulTwist_ofDecomposition 𝒟 1
   rw [grading_piece, isHomogeneous_iff_isHomogeneous_letter_comp hC.isHomogeneous_comul hF,
-    isHomogeneous_shift_iff hD]
-  refine ⟨fun h ↦ by simpa only [add_zero] using hσ.comp h, fun h ↦ ?_⟩
-  simpa only [add_zero, InternalGrading.koszulTwist_comp_koszulTwist_comp] using hσ.comp h
+    hD.isHomogeneous_koszulTwist_comp_iff]
 
 /-- **A degree-zero coalgebra map into the bar construction is a DG coalgebra map exactly when
 the Koszul twist of its letter component is a twisting cochain.** -/
@@ -178,9 +187,7 @@ theorem isTwistingCochain_koszulTwist_comp_letter_comp_iff (hC : IsNonCounitalDG
         ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ letter R D ∘ₗ F) ↔
       hD.toAInfinityAlgebra.barDifferential ∘ₗ F = F ∘ₗ dC := by
   have hg := (isHomogeneous_iff hC hD hF).1 hF₀
-  have key := koszulTwist_twistingSum (dC := dC) hD hF <| (isHomogeneous_shift_iff hD _).1 <| by
-    rw [grading_piece, isHomogeneous_iff_isHomogeneous_letter_comp hC.isHomogeneous_comul hF] at hF₀
-    exact hF₀
+  have key := koszulTwist_twistingSum (dC := dC) hD hF hg
   -- A map of degree zero commutes with the Koszul twists.
   have hτ : ReducedTensorWords.map (R := R)
       ((hD.toAInfinityAlgebra.grading.shift 1).koszulTwist 1) ∘ₗ F = F ∘ₗ G.koszulTwist 1 :=

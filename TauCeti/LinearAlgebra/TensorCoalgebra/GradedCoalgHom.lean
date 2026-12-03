@@ -19,12 +19,13 @@ correspondence between coalgebra morphisms `Tᶜ(M) ⟶ Tᶜ(N)` and their Taylo
 (`LinearMap.IsConilpotent.coalgHomEquiv` for `Δ = TauCeti.ReducedTensorWords.deconcatenation`)
 with the grading, and with graded coderivations.
 
-Several statements hold for maps `F : C ⟶ Tᶜ(N)` out of an arbitrary coalgebra `(C, Δ)` and are
+Two statements hold for maps `F : C ⟶ Tᶜ(N)` out of an arbitrary coalgebra `(C, Δ)` and are
 proved one length component at a time, so they need neither coassociativity nor conilpotence.
 A coalgebra map into `Tᶜ(N)` has degree zero as soon as its projection to letters has, for any
-grading of `C` preserved by `Δ`; two maps into `Tᶜ(N)` satisfying the same co-Leibniz rule agree
-as soon as their projections to letters do; and a coalgebra map intertwines a twisted coderivation
-of `C` with a graded coderivation of `Tᶜ(N)` as soon as it does so on letters.
+grading of `C` preserved by `Δ`; and a coalgebra map intertwines a twisted coderivation of `C`
+with a graded coderivation of `Tᶜ(N)` as soon as it does so on letters, because two maps into
+`Tᶜ(N)` satisfying the same co-Leibniz rule agree as soon as their projections to letters do
+(`TauCeti.ReducedTensorWords.eq_of_letter_comp_eq`).
 
 First, the Taylor expansion `coalgHom f` of a degree-zero family of components `f` is itself of
 degree zero: each word `f(B₁) ⋯ f(B_k)` produced from a cut of a homogeneous word into blocks has
@@ -67,8 +68,6 @@ is the component equation of a homotopy between `A∞` morphisms.
 * `TauCeti.ReducedTensorWords.isHomogeneous_iff_isHomogeneous_letter_comp`: for gradings
   preserved by `Δ`, a coalgebra map into `Tᶜ(N)` has degree zero exactly when its projection to
   letters has.
-* `TauCeti.ReducedTensorWords.eq_of_letter_comp_eq`: two maps into `Tᶜ(N)` satisfying the same
-  co-Leibniz rule agree when their projections to letters do.
 * `TauCeti.ReducedTensorWords.comp_eq_comp_iff_letter_comp_eq`: a coalgebra map into `Tᶜ(N)`
   intertwines a twisted coderivation of `C` with a graded coderivation of `Tᶜ(N)` exactly when it
   does so after projecting onto letters.
@@ -163,49 +162,6 @@ theorem isHomogeneous_iff_isHomogeneous_letter_comp {G : InternalGrading R C ℤ
       exact h
   exact LinearMap.isHomogeneous_def.2 fun p c hc ↦
     mem_of_forall_of_component_mem R N fun n ↦ by simpa only [add_zero] using key n p c hc
-
-/-- **Maps into `Tᶜ(N)` satisfying the same co-Leibniz rule are determined by their projections
-to letters.** If `Δ_{Tᶜ(N)} ∘ X = (X ⊗ P) ∘ Δ₁ + (Q ⊗ X) ∘ Δ₂` holds for `X = X₁` and `X = X₂`,
-for fixed linear maps `P`, `Q`, `Δ₁` and `Δ₂`, and `π ∘ X₁ = π ∘ X₂` for the letter projection
-`π`, then the length-`(n + 1)` components of `X₁` and `X₂` agree, by induction on `n`. This is
-the uniqueness behind coderivations along maps out of an arbitrary coalgebra, and needs no
-conilpotence, flatness or grading. -/
-theorem eq_of_letter_comp_eq {X₁ X₂ P Q : C →ₗ[R] ReducedTensorWords R N}
-    {Δ₁ Δ₂ : C →ₗ[R] C ⊗[R] C}
-    (h₁ : deconcatenation R N ∘ₗ X₁ =
-      TensorProduct.map X₁ P ∘ₗ Δ₁ + TensorProduct.map Q X₁ ∘ₗ Δ₂)
-    (h₂ : deconcatenation R N ∘ₗ X₂ =
-      TensorProduct.map X₂ P ∘ₗ Δ₁ + TensorProduct.map Q X₂ ∘ₗ Δ₂)
-    (hl : letter R N ∘ₗ X₁ = letter R N ∘ₗ X₂) : X₁ = X₂ := by
-  have h1 : component R N 1 ∘ₗ X₁ = component R N 1 ∘ₗ X₂ :=
-    LinearMap.ext fun c ↦ (TensorPower.oneEquiv R N).injective <| by
-      simpa only [LinearMap.comp_apply, letter_apply] using LinearMap.congr_fun hl c
-  refine linearMap_ext_component R N fun n ↦ ?_
-  induction n with
-  | zero => exact h1
-  | succ n ih =>
-    -- Cut the component of length `n + 2` after its first `n + 1` letters.
-    have hsplit : component R N ⟨n + 1 + 1, (n + 1).succ_pos⟩ =
-        TensorPower.mulEquiv.toLinearMap ∘ₗ
-          TensorProduct.map (component R N ⟨n + 1, n.succ_pos⟩) (component R N 1) ∘ₗ
-            deconcatenation R N := by
-      rw [map_component_comp_deconcatenation, ← LinearMap.comp_assoc,
-        LinearEquiv.comp_symm, LinearMap.id_comp]
-      -- The remaining indices `n + 1 + 1` and `(n + 1) + (1 : {n : ℕ // 0 < n}).val` agree by
-      -- definition, since `(1 : {n : ℕ // 0 < n}).val` is `1` (`Positive.val_one`).
-      rfl
-    -- On each cut, the two halves of `X₁` and of `X₂` have equal relevant components.
-    have hcut (X : C →ₗ[R] ReducedTensorWords R N) :
-        TensorProduct.map (component R N ⟨n + 1, n.succ_pos⟩) (component R N 1) ∘ₗ
-            (TensorProduct.map X P ∘ₗ Δ₁ + TensorProduct.map Q X ∘ₗ Δ₂) =
-          TensorProduct.map (component R N ⟨n + 1, n.succ_pos⟩ ∘ₗ X) (component R N 1 ∘ₗ P) ∘ₗ
-              Δ₁ +
-            TensorProduct.map (component R N ⟨n + 1, n.succ_pos⟩ ∘ₗ Q) (component R N 1 ∘ₗ X) ∘ₗ
-              Δ₂ := by
-      rw [LinearMap.comp_add, ← LinearMap.comp_assoc, ← LinearMap.comp_assoc,
-        ← TensorProduct.map_comp, ← TensorProduct.map_comp]
-    rw [hsplit, LinearMap.comp_assoc, LinearMap.comp_assoc, LinearMap.comp_assoc,
-      LinearMap.comp_assoc, h₁, h₂, hcut, hcut, ih, h1]
 
 /-- **A coalgebra map into `Tᶜ(N)` intertwines differentials as soon as it does so on letters.**
 Let `τ` be an endomorphism of a coalgebra `(C, Δ)`, typically a Koszul twist, which `F` carries to

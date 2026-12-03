@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.BigOperators.Finset.Range
+public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Basic
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Filtration
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Splice
@@ -45,6 +46,8 @@ a suspended graded module, and its Taylor components are the operations `m_n`
 
 * `TauCeti.ReducedTensorWords.IsCoderivation.eq_of_letter_comp_eq`: a coderivation is determined by
   its Taylor components.
+* `TauCeti.ReducedTensorWords.eq_of_letter_comp_eq`: two maps from any module into `Tᶜ(M)`
+  satisfying the same co-Leibniz rule agree when their projections to letters do.
 * `TauCeti.ReducedTensorWords.isCoderivation_coderiv` and
   `TauCeti.ReducedTensorWords.letter_comp_coderiv`: `coderiv F` is a coderivation with Taylor
   components `F`.
@@ -64,7 +67,7 @@ public section
 
 open scoped BigOperators DirectSum TensorProduct
 
-universe uR uM
+universe uR uC uM
 
 namespace TauCeti
 
@@ -341,6 +344,55 @@ theorem IsCoderivation.eq_of_letter_comp_eq
     rwa [LinearMap.rTensor_id, LinearMap.comp_id, ← LinearMap.add_comp]
   · rw [isCoderivation_iff] at h₂
     rwa [LinearMap.rTensor_id, LinearMap.comp_id, ← LinearMap.add_comp]
+
+section General
+
+variable {C : Type uC} [AddCommMonoid C] [Module R C]
+
+/-- **Maps into `Tᶜ(M)` satisfying the same co-Leibniz rule are determined by their projections
+to letters.** If `Δ_{Tᶜ(M)} ∘ X = (X ⊗ P) ∘ Δ₁ + (Q ⊗ X) ∘ Δ₂` holds for `X = X₁` and `X = X₂`,
+for fixed linear maps `P`, `Q`, `Δ₁` and `Δ₂`, and `π ∘ X₁ = π ∘ X₂` for the letter projection
+`π`, then the length-`(n + 1)` components of `X₁` and `X₂` agree, by induction on `n`. This is
+the uniqueness behind coderivations along maps out of an arbitrary coalgebra, and needs no
+conilpotence, flatness or grading. -/
+theorem eq_of_letter_comp_eq {X₁ X₂ P Q : C →ₗ[R] ReducedTensorWords R M}
+    {Δ₁ Δ₂ : C →ₗ[R] C ⊗[R] C}
+    (h₁ : deconcatenation R M ∘ₗ X₁ =
+      TensorProduct.map X₁ P ∘ₗ Δ₁ + TensorProduct.map Q X₁ ∘ₗ Δ₂)
+    (h₂ : deconcatenation R M ∘ₗ X₂ =
+      TensorProduct.map X₂ P ∘ₗ Δ₁ + TensorProduct.map Q X₂ ∘ₗ Δ₂)
+    (hl : letter R M ∘ₗ X₁ = letter R M ∘ₗ X₂) : X₁ = X₂ := by
+  have h1 : component R M 1 ∘ₗ X₁ = component R M 1 ∘ₗ X₂ :=
+    LinearMap.ext fun c ↦ (TensorPower.oneEquiv R M).injective <| by
+      simpa only [LinearMap.comp_apply, letter_apply] using LinearMap.congr_fun hl c
+  refine linearMap_ext_component R M fun n ↦ ?_
+  induction n with
+  | zero => exact h1
+  | succ n ih =>
+    -- Cut the component of length `n + 2` after its first `n + 1` letters.
+    have hsplit : component R M ⟨n + 1 + 1, (n + 1).succ_pos⟩ =
+        TensorPower.mulEquiv.toLinearMap ∘ₗ
+          TensorProduct.map (component R M ⟨n + 1, n.succ_pos⟩) (component R M 1) ∘ₗ
+            deconcatenation R M := by
+      rw [map_component_comp_deconcatenation, ← LinearMap.comp_assoc,
+        LinearEquiv.comp_symm, LinearMap.id_comp]
+      -- The remaining indices `n + 1 + 1` and `(n + 1) + (1 : {n : ℕ // 0 < n}).val` agree by
+      -- definition, since `(1 : {n : ℕ // 0 < n}).val` is `1` (`Positive.val_one`).
+      rfl
+    -- On each cut, the two halves of `X₁` and of `X₂` have equal relevant components.
+    have hcut (X : C →ₗ[R] ReducedTensorWords R M) :
+        TensorProduct.map (component R M ⟨n + 1, n.succ_pos⟩) (component R M 1) ∘ₗ
+            (TensorProduct.map X P ∘ₗ Δ₁ + TensorProduct.map Q X ∘ₗ Δ₂) =
+          TensorProduct.map (component R M ⟨n + 1, n.succ_pos⟩ ∘ₗ X) (component R M 1 ∘ₗ P) ∘ₗ
+              Δ₁ +
+            TensorProduct.map (component R M ⟨n + 1, n.succ_pos⟩ ∘ₗ Q) (component R M 1 ∘ₗ X) ∘ₗ
+              Δ₂ := by
+      rw [LinearMap.comp_add, ← LinearMap.comp_assoc, ← LinearMap.comp_assoc,
+        ← TensorProduct.map_comp, ← TensorProduct.map_comp]
+    rw [hsplit, LinearMap.comp_assoc, LinearMap.comp_assoc, LinearMap.comp_assoc,
+      LinearMap.comp_assoc, h₁, h₂, hcut, hcut, ih, h1]
+
+end General
 
 variable (R)
 

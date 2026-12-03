@@ -91,20 +91,6 @@ variable {R : Type uR} {A : Type uA} {D : Type uD} [CommRing R] [AddCommGroup A]
 
 /-! ### `A∞` morphisms into a DG algebra as twisting cochains -/
 
-/-- `σ ∘ g` raises the degree by one exactly when `g` has degree zero for the suspended
-gradings. -/
-private theorem isHomogeneous_koszulTwist_comp_iff (g : ReducedTensorWords R A →ₗ[R] D) :
-    LinearMap.IsHomogeneous ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ g)
-        (ReducedTensorWords.grading (𝒜.grading.shift 1)).piece 𝒟 1 ↔
-      LinearMap.IsHomogeneous g (ReducedTensorWords.gradedPiece (𝒜.grading.shift 1))
-        (hD.toAInfinityAlgebra.grading.shift 1).piece 0 := by
-  have hσ {x : D} {k : ℤ} : (InternalGrading.ofDecomposition 𝒟).koszulTwist 1 x ∈ 𝒟 k ↔ x ∈ 𝒟 k :=
-    ⟨fun h ↦ by simpa using InternalGrading.koszulTwist_mem_ofDecomposition 𝒟 h 1,
-      fun h ↦ InternalGrading.koszulTwist_mem_ofDecomposition 𝒟 h 1⟩
-  simp only [LinearMap.isHomogeneous_def, ReducedTensorWords.grading_piece,
-    InternalGrading.shift_piece, IsNonUnitalDGAlgebra.toAInfinityAlgebra_grading,
-    InternalGrading.ofDecomposition_piece, LinearMap.comp_apply, add_zero, hσ]
-
 /-- For suspended Taylor components `g` of degree zero, `σ ∘ g` is a twisting cochain exactly when
 `g` satisfies the component equation of an `A∞` morphism.  This is the case `C = Tᶜ(sA)`,
 `F = coalgHom g` of
@@ -141,9 +127,10 @@ noncomputable def homTwistingCochainEquiv :
       rw [← f.barMap_eq_coalgHom]
       exact f.taylor_comp_barMap⟩
   invFun τ :=
-    have hτ := (isHomogeneous_koszulTwist_comp_iff 𝒜 hD
+    have hτ := (hD.isHomogeneous_koszulTwist_comp_iff
+      (ℳ := ReducedTensorWords.gradedPiece (𝒜.grading.shift 1))
       ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ τ.val)).1 <| by
-        rw [InternalGrading.koszulTwist_comp_koszulTwist_comp]
+        rw [InternalGrading.koszulTwist_comp_koszulTwist_comp, ← ReducedTensorWords.grading_piece]
         exact τ.property.isHomogeneous
     AInfinityHom.ofTaylor ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ τ.val) hτ <|
       (isTwistingCochain_koszulTwist_comp_iff 𝒜 hD _ hτ).1 <| by
