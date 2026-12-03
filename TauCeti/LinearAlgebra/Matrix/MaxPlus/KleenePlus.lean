@@ -17,9 +17,8 @@ powers, where `n` is the number of indices. If every closed walk has nonpositive
 finite maximum is the greatest weight among all positive-length walks. Its diagonal entries
 are the greatest weights of nonempty closed walks, and its max-plus square is bounded by itself.
 
-The path comparison lemmas connect max-plus powers to additive weights on an arbitrary quiver
-whose arrows include all finite matrix entries. Loop erasure then supplies the uniform length
-bound without assuming irreducibility or that all matrix entries are finite.
+Loop erasure supplies the uniform length bound without assuming irreducibility or that all
+matrix entries are finite.
 
 ## References
 
@@ -75,49 +74,6 @@ theorem self_le_kleenePlus (A : Matrix n n (WithBot R)) (i j : n) :
     A i j ≤ kleenePlus A i j := by
   have : Nonempty n := ⟨i⟩
   simpa using A.mpPow_le_kleenePlus_of_le_card (k := 1) Nat.one_pos Fintype.card_pos i j
-
-section Quiver
-
-variable [Quiver n]
-
-/-- The additive weight of a quiver path is bounded by the corresponding max-plus power,
-when each arrow is weighted by its matrix entry. -/
-theorem addWeight_le_mpPow (A : Matrix n n (WithBot R))
-    {i j : n} (p : Quiver.Path i j) :
-    p.addWeight (fun {i j} _ ↦ A i j) ≤ mpPow A p.length i j := by
-  induction p with
-  | nil => simp [Quiver.Path.addWeight_nil]
-  | @cons j l p e ih =>
-    rw [Quiver.Path.addWeight_cons, Quiver.Path.length_cons, mpPow_succ, mpMul_apply]
-    exact (add_le_add ih le_rfl).trans
-      (le_sup (f := fun k ↦ mpPow A p.length i k + A k l) (mem_univ j))
-
-omit [IsOrderedAddMonoid R] in
-/-- A finite entry of a max-plus power is attained by a path of that length in any quiver
-containing the finite entries of the matrix as arrows. -/
-theorem exists_path_length_eq_addWeight_eq_mpPow (A : Matrix n n (WithBot R))
-    (hA : ∀ i j, A i j ≠ ⊥ → Nonempty (i ⟶ j))
-    {k : ℕ} {i j : n} (h : mpPow A k i j ≠ ⊥) :
-    ∃ p : Quiver.Path i j, p.length = k ∧ p.addWeight (fun {i j} _ ↦ A i j) = mpPow A k i j := by
-  classical
-  induction k generalizing j with
-  | zero =>
-    have hij : i = j := by simpa [mpOne_apply] using h
-    subst j
-    exact ⟨.nil, rfl, by simp [Quiver.Path.addWeight_nil]⟩
-  | succ k ih =>
-    have : Nonempty n := ⟨i⟩
-    obtain ⟨l, _, hl⟩ := univ.exists_mem_eq_sup univ_nonempty
-      (fun l ↦ mpPow A k i l + A l j)
-    have heq : mpPow A (k + 1) i j = mpPow A k i l + A l j := by
-      simpa [mpPow_succ, mpMul_apply] using hl
-    have hfin : mpPow A k i l ≠ ⊥ ∧ A l j ≠ ⊥ := by
-      simpa [heq, WithBot.add_eq_bot] using h
-    obtain ⟨p, hp, hw⟩ := ih hfin.1
-    obtain ⟨e⟩ := hA l j hfin.2
-    exact ⟨p.cons e, by simp [hp], by simp [Quiver.Path.addWeight_cons, hw, heq]⟩
-
-end Quiver
 
 /-- If every closed walk has nonpositive weight, every positive power is bounded by the
 Kleene plus. No irreducibility hypothesis is needed. -/
@@ -191,7 +147,8 @@ theorem isGreatest_walkWeight_kleenePlus (A : Matrix n n (WithBot R))
   rintro x ⟨l, hl, v, hv0, hvl, rfl⟩
   simpa [hv0, hvl] using A.walkWeight_le_kleenePlus hA hl v
 
-/-- Concatenating walks cannot exceed the greatest positive-length walk weight. -/
+/-- If every closed walk has nonpositive weight, the max-plus square of the Kleene plus is
+bounded by the Kleene plus. -/
 theorem mpMul_kleenePlus_self_le (A : Matrix n n (WithBot R))
     (hA : ∀ k i, mpPow A (k + 1) i i ≤ 0) (i j : n) :
     mpMul (kleenePlus A) (kleenePlus A) i j ≤ kleenePlus A i j := by
@@ -207,8 +164,8 @@ theorem mpMul_kleenePlus_self_le (A : Matrix n n (WithBot R))
   rw [← mpMul_apply, ← mpPow_add]
   exact A.mpPow_le_kleenePlus hA (by have := (mem_Icc.mp hk).1; omega) i j
 
-/-- The Kleene plus satisfies the positive-walk recursion: a positive walk is either one arrow
-or an arrow followed by a positive walk. -/
+/-- When every closed walk has nonpositive weight, the Kleene plus satisfies the positive-walk
+recursion: a positive walk is either one arrow or an arrow followed by a positive walk. -/
 theorem mpMul_kleenePlus_sup_self (A : Matrix n n (WithBot R))
     (hA : ∀ k i, mpPow A (k + 1) i i ≤ 0) (i j : n) :
     mpMul A (kleenePlus A) i j ⊔ A i j = kleenePlus A i j := by

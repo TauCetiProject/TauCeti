@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Quiver.Vertices
-public import Mathlib.Combinatorics.Quiver.Path.Weight
-public import Mathlib.Data.Fintype.Card
+public import Mathlib.Algebra.Order.Monoid.Unbundled.OrderDual
+public import TauCeti.Combinatorics.Network.WeightedDistance
 
 /-!
 # Removing nonpositive loops from weighted quiver paths
@@ -28,28 +27,6 @@ variable {V R : Type*} [Quiver V]
 
 variable [AddCommMonoid R] [PartialOrder R] [IsOrderedAddMonoid R]
 
-/-- Erasing loops of nonpositive weight gives a path with distinct vertices and no smaller
-additive weight. -/
-theorem exists_nodup_addWeight_ge (w : ∀ {i j : V}, (i ⟶ j) → R)
-    (hw : ∀ (i : V) (p : Path i i), p.addWeight w ≤ 0)
-    {a b : V} (p : Path a b) :
-    ∃ q : Path a b, q.vertices.Nodup ∧ p.addWeight w ≤ q.addWeight w := by
-  classical
-  induction p with
-  | nil => exact ⟨nil, by simp, le_rfl⟩
-  | @cons b c p e ih =>
-    obtain ⟨q, hq, hpq⟩ := ih
-    by_cases hc : c ∈ q.vertices
-    · obtain ⟨q₁, q₂, rfl⟩ := q.exists_eq_comp_of_mem_vertices hc
-      refine ⟨q₁, (q₁.vertices_prefix_comp q₂).nodup hq, ?_⟩
-      calc
-        (p.cons e).addWeight w ≤ ((q₁.comp q₂).cons e).addWeight w := by
-          simpa using add_le_add hpq le_rfl
-        _ = q₁.addWeight w + (q₂.cons e).addWeight w := by simp [add_assoc]
-        _ ≤ q₁.addWeight w := add_le_of_nonpos_right (hw _ _)
-    · exact ⟨q.cons e, (List.nodup_concat _ _).mpr ⟨hc, hq⟩,
-        by simpa using add_le_add hpq le_rfl⟩
-
 /-- On a finite quiver, nonpositive closed paths allow every path to be shortened to fewer
 arrows than there are vertices, without decreasing its weight. -/
 theorem exists_length_lt_card_addWeight_ge [Fintype V]
@@ -57,7 +34,10 @@ theorem exists_length_lt_card_addWeight_ge [Fintype V]
     (hw : ∀ (i : V) (p : Path i i), p.addWeight w ≤ 0)
     {a b : V} (p : Path a b) :
     ∃ q : Path a b, q.length < Fintype.card V ∧ p.addWeight w ≤ q.addWeight w := by
-  obtain ⟨q, hq, hpq⟩ := p.exists_nodup_addWeight_ge w hw
+  obtain ⟨q, hq, hpq⟩ := TauCeti.exists_isPath_walkWeight_le
+    (Q := fun a b ↦ a ⟶ b) (R := Rᵒᵈ) (fun {_ _} e ↦ OrderDual.toDual (w e)) p
+    (fun v _ c ↦ hw v c)
+  have hq := TauCeti.ArrowWalk.isPath_def q |>.mp hq
   exact ⟨q, by have := hq.length_le_card; simpa [Nat.lt_iff_add_one_le] using this, hpq⟩
 
 /-- A path with at least one arrow admits a positive-length replacement of at most the number

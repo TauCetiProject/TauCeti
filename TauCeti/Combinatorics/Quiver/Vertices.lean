@@ -11,8 +11,7 @@ public import Mathlib.Combinatorics.Quiver.Path.Vertices
 # Vertices of concatenated quiver paths
 
 Membership in the vertex list of a concatenated quiver path `p.comp q` is membership in the vertex
-list of `p` or of `q`, since the common meeting vertex ends `p` and starts `q`. The vertex list
-of `p` is a prefix of that of the composite, so simplicity passes to prefixes. Concatenating
+list of `p` or of `q`, since the common meeting vertex ends `p` and starts `q`. Concatenating
 the arrows between consecutive entries of a list of vertices builds a path with that vertex list
 (`Quiver.Path.exists_vertices_eq_of_isChain`).
 -/
@@ -47,15 +46,5 @@ theorem exists_vertices_eq_of_isChain {a : V} {l : List V}
     obtain ⟨⟨e⟩, h⟩ := List.isChain_cons_cons.mp h
     obtain ⟨b, p, hp⟩ := ih h
     exact ⟨b, e.toPath.comp p, by simp [hp]⟩
-
-/-- The vertex list of the first path is a prefix of the vertex list of a composite. -/
-theorem vertices_prefix_comp {a b c : V} (p : Path a b) (q : Path b c) :
-    p.vertices <+: (p.comp q).vertices := by
-  induction q with
-  | nil => simp
-  | cons q e ih =>
-    apply ih.trans
-    simp only [comp_cons, vertices_cons, List.concat_eq_append]
-    exact List.prefix_append _ _
 
 end Quiver.Path
