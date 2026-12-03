@@ -8,17 +8,18 @@ module
 public import Mathlib.Algebra.Polynomial.Coeff
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 
+import Mathlib.Algebra.Polynomial.Eval.Coeff
 import Mathlib.Tactic.NormNum
 
 /-!
 # The tricanonical Hilbert polynomial
 
 We define `tricanonicalHilbertPolynomial` over `ℤ` using Mathlib's `Polynomial.C` and
-`Polynomial.X`, and compute its linear coefficient and values at `0`, `1`, and `2 * a`.
-This is the numerical profile used for tricanonically polarized stable curves of genus at
-least two, but the formula is defined for all natural genera. For the geometric construction,
-see Deligne and Mumford, *The irreducibility of the space of curves of given genus*, §1,
-pp. 77–78.
+`Polynomial.X`. We compute its constant and linear coefficients and its values at `0`, `1`,
+and `2 * a`. This is the numerical profile used for tricanonically polarized stable curves of
+genus at least two, but the formula is defined for all natural genera. For the geometric
+construction, see Deligne and Mumford, *The irreducibility of the space of curves of given
+genus*, §1, pp. 77–78.
 -/
 
 public section
@@ -45,10 +46,16 @@ noncomputable def tricanonicalHilbertPolynomial (g : ℕ) : ℤ[X] :=
   rw [tricanonicalHilbertPolynomial, coeff_C_mul, coeff_sub, coeff_C_mul_X]
   norm_num [coeff_one, mul_comm]
 
+/-- The constant coefficient of the tricanonical Hilbert polynomial is `1 - g`. -/
+@[simp] theorem tricanonicalHilbertPolynomial_coeff_zero (g : ℕ) :
+    (tricanonicalHilbertPolynomial g).coeff 0 = 1 - (g : ℤ) := by
+  rw [coeff_zero_eq_eval_zero]
+  simp
+
 /-- The value of the tricanonical Hilbert polynomial at `0` is `1 - g`. -/
 theorem tricanonicalHilbertPolynomial_eval_zero (g : ℕ) :
     (tricanonicalHilbertPolynomial g).eval 0 = 1 - (g : ℤ) := by
-  simp
+  rw [← coeff_zero_eq_eval_zero, tricanonicalHilbertPolynomial_coeff_zero]
 
 /-- The value of the tricanonical Hilbert polynomial at `1` is `5 * (g - 1)`. -/
 theorem tricanonicalHilbertPolynomial_eval_one (g : ℕ) :
