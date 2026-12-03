@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.OreExtension.Nilpotent
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Kernel
 
 /-!
@@ -126,67 +127,16 @@ theorem halfSerreScale_halfSerreAd_iterate_of_eq_smul (i : I) {s : K} {x : HalfS
     rw [Function.iterate_succ_apply', halfSerreScale_halfSerreAd_of_eq_smul i ih, ← mul_assoc,
       ← pow_succ']
 
-/-- Iterating `σᵢ` past the braided adjoint action: `σᵢᵏ (ad θᵢ x) = χᵢᵢᵏ ad θᵢ (σᵢᵏ x)`. -/
-theorem halfSerreScale_iterate_halfSerreAd (i : I) (k : ℕ) (x : HalfSerre D q) :
-    (halfSerreScale D q (cartanBraiding D q i))^[k] (halfSerreAd D q i x) =
-      cartanBraiding D q i i ^ k •
-        halfSerreAd D q i ((halfSerreScale D q (cartanBraiding D q i))^[k] x) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', ih, map_smul, halfSerreScale_halfSerreAd, smul_smul,
-      pow_succ, Function.iterate_succ_apply']
-
-/-- Iterates of the braided adjoint action commute with scalars. -/
-private theorem halfSerreAd_iterate_smul (i : I) (n : ℕ) (c : K) (x : HalfSerre D q) :
-    (halfSerreAd D q i)^[n] (c • x) = c • (halfSerreAd D q i)^[n] x := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [Function.iterate_succ_apply', ih, map_smul, Function.iterate_succ_apply']
-
-/-- The induction behind `halfSerreAd_iterate_mul_eq_zero`, on the total order `n = a + b`. -/
-private theorem halfSerreAd_iterate_mul_eq_zero_aux (i : I) (n : ℕ) :
-    ∀ a b (x y : HalfSerre D q), a + b = n →
-      (∀ k, (halfSerreAd D q i)^[a] ((halfSerreScale D q (cartanBraiding D q i))^[k] x) = 0) →
-      (∀ k, (halfSerreAd D q i)^[b] ((halfSerreScale D q (cartanBraiding D q i))^[k] y) = 0) →
-      (halfSerreAd D q i)^[n] (x * y) = 0 := by
-  set σ := halfSerreScale D q (cartanBraiding D q i)
-  set e := halfSerreAd D q i
-  -- `ad θᵢ` lowers the nilpotency order, and `σᵢ` keeps it.
-  have had : ∀ a (z : HalfSerre D q), (∀ k, e^[a + 1] (σ^[k] z) = 0) →
-      ∀ k, e^[a] (σ^[k] (e z)) = 0 := fun a z hz k => by
-    rw [halfSerreScale_iterate_halfSerreAd, halfSerreAd_iterate_smul,
-      ← Function.iterate_succ_apply, hz, smul_zero]
-  have hσ : ∀ a (z : HalfSerre D q), (∀ k, e^[a] (σ^[k] z) = 0) →
-      ∀ k, e^[a] (σ^[k] (σ z)) = 0 := fun a z hz k => by
-    rw [← Function.iterate_succ_apply]; exact hz (k + 1)
-  induction n with
-  | zero =>
-    intro a b x y hab hx _
-    obtain ⟨rfl, -⟩ : a = 0 ∧ b = 0 := by omega
-    have h0 : x = 0 := by simpa using hx 0
-    simp [h0]
-  | succ n ih =>
-    intro a b x y hab hx hy
-    rcases a with _ | a
-    · have h0 : x = 0 := by simpa using hx 0
-      simp [h0]
-    rcases b with _ | b
-    · have h0 : y = 0 := by simpa using hy 0
-      simp [h0]
-    rw [Function.iterate_succ_apply, SigmaDerivation.leibniz, iterate_map_add,
-      ih (a + 1) b _ _ (by omega) (hσ _ x hx) (had b y hy),
-      ih a (b + 1) _ _ (by omega) (had a x hx) hy, add_zero]
-
 /-- **Products of `ad θᵢ`-nilpotent elements are `ad θᵢ`-nilpotent.** If `(ad θᵢ)^a` kills every
 `σᵢᵏ x` and `(ad θᵢ)^b` kills every `σᵢᵏ y`, then `(ad θᵢ)^(a + b)` kills `x y`. This follows from
-the skew Leibniz rule `ad θᵢ (x y) = σᵢ(x) ad θᵢ (y) + ad θᵢ (x) y`; it is the step of the local
-nilpotence of `ad θᵢ` that does not use the Serre relations. -/
+the skew Leibniz rule `ad θᵢ (x y) = σᵢ(x) ad θᵢ (y) + ad θᵢ (x) y` and from
+`σᵢ (ad θᵢ x) = χᵢᵢ ad θᵢ (σᵢ x)` (`TauCeti.SigmaDerivation.iterate_mul_eq_zero`); it is the step of
+the local nilpotence of `ad θᵢ` that does not use the Serre relations. -/
 theorem halfSerreAd_iterate_mul_eq_zero (i : I) {a b : ℕ} {x y : HalfSerre D q}
     (hx : ∀ k, (halfSerreAd D q i)^[a] ((halfSerreScale D q (cartanBraiding D q i))^[k] x) = 0)
     (hy : ∀ k, (halfSerreAd D q i)^[b] ((halfSerreScale D q (cartanBraiding D q i))^[k] y) = 0) :
     (halfSerreAd D q i)^[a + b] (x * y) = 0 :=
-  halfSerreAd_iterate_mul_eq_zero_aux i (a + b) a b x y rfl hx hy
+  (halfSerreAd D q i).iterate_mul_eq_zero (halfSerreScale_halfSerreAd _ i) hx hy
 
 variable [DecidableEq I]
 variable (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
