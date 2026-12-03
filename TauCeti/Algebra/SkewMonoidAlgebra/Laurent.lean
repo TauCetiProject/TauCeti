@@ -47,6 +47,7 @@ def TauCeti.skewLaurentNatAction (R : Type*) [Semiring R]
 attribute [local instance] TauCeti.skewLaurentNatAction
 
 /-- The restricted natural-number action agrees with the integer action. -/
+@[simp]
 theorem TauCeti.skewLaurentNatAction_smul {R : Type*} [Semiring R]
     [MulSemiringAction (Multiplicative ℤ) R] (n : ℕ) (r : R) :
     (ofAdd n : Multiplicative ℕ) • r = ofAdd (n : ℤ) • r := (rfl)
@@ -61,11 +62,8 @@ def shiftUnit : (SkewMonoidAlgebra R (Multiplicative ℤ))ˣ :=
 
 @[simp]
 theorem coe_shiftUnit : (shiftUnit R : SkewMonoidAlgebra R (Multiplicative ℤ)) =
-    single (ofAdd 1) 1 := (rfl)
-
-@[simp]
-theorem coe_shiftUnit_inv : (↑((shiftUnit R)⁻¹) : SkewMonoidAlgebra R (Multiplicative ℤ)) =
-    single (ofAdd (-1)) 1 := (rfl)
+    single (ofAdd 1) 1 := by
+  simp only [shiftUnit, MonoidHom.coe_toHomUnits, of_apply]
 
 /-- Integer powers of the shift are the corresponding monomials. -/
 @[simp]
@@ -77,6 +75,11 @@ theorem coe_shiftUnit_zpow (n : ℤ) :
     simp [toAdd_zpow]
   simpa only [shiftUnit, hn, MonoidHom.coe_toHomUnits, of_apply] using
     congrArg Units.val ((of R (Multiplicative ℤ)).toHomUnits.map_zpow (ofAdd 1) n).symm
+
+@[simp]
+theorem coe_shiftUnit_inv : (↑((shiftUnit R)⁻¹) : SkewMonoidAlgebra R (Multiplicative ℤ)) =
+    single (ofAdd (-1)) 1 := by
+  simpa only [zpow_neg_one] using coe_shiftUnit_zpow R (-1)
 
 /-- The defining skew relation for the invertible shift. -/
 theorem shiftUnit_mul_single (r : R) :
@@ -128,17 +131,17 @@ def skewLaurentLift (f : R →+* B) (u : Bˣ)
     ((Units.coeHom B).comp (zpowersHom Bˣ u))
     (by
       intro r n
-      exact f.skewLaurent_rel_zpow u h n.toAdd r)
+      simpa only [MonoidHom.comp_apply, Units.coeHom_apply, zpowersHom_apply, ofAdd_toAdd] using
+        f.skewLaurent_rel_zpow u h n.toAdd r)
 
 @[simp]
 theorem skewLaurentLift_single (f : R →+* B) (u : Bˣ) (h) (n : Multiplicative ℤ) (r : R) :
     f.skewLaurentLift u h (SkewMonoidAlgebra.single n r) =
       f r * ↑(u ^ n.toAdd) := by
-  -- The lift proof is typed using the integer-power formula for the monoid homomorphism.
-  -- Applying the evaluation lemma directly permits that definitional identification.
-  exact SkewMonoidAlgebra.liftNCRingHom_single f
-    ((Units.coeHom B).comp (zpowersHom Bˣ u))
-    (fun {r n} ↦ f.skewLaurent_rel_zpow u h n.toAdd r) n r
+  unfold skewLaurentLift
+  generalize_proofs h_comm
+  simp only [SkewMonoidAlgebra.liftNCRingHom_single f _ h_comm, MonoidHom.comp_apply,
+    Units.coeHom_apply, zpowersHom_apply]
 
 end RingHom
 
@@ -153,7 +156,10 @@ theorem laurent_ringHom_ext {f g : SkewMonoidAlgebra R (Multiplicative ℤ) →+
     (hC : ∀ r, f (single 1 r) = g (single 1 r))
     (hX : f (shiftUnit R) = g (shiftUnit R)) : f = g := by
   have hu : Units.map f.toMonoidHom (shiftUnit R) =
-      Units.map g.toMonoidHom (shiftUnit R) := Units.ext hX
+      Units.map g.toMonoidHom (shiftUnit R) := by
+    apply Units.ext
+    simp only [Units.coe_map]
+    exact hX
   have hn (n : ℤ) : f (single (ofAdd n) 1) = g (single (ofAdd n) 1) := by
     have hh := congrArg (fun v : Bˣ ↦ (↑(v ^ n) : B)) hu
     simp only [← map_zpow, Units.coe_map, coe_shiftUnit_zpow] at hh
@@ -192,18 +198,20 @@ variable (R : Type*) [Semiring R] [MulSemiringAction (Multiplicative ℤ) R]
 shift action is the restriction of the given integer action. -/
 def toLaurent : SkewPolynomial R →+* SkewMonoidAlgebra R (Multiplicative ℤ) :=
   SkewMonoidAlgebra.mapDomainRingHom
-    (f := (Nat.castAddMonoidHom ℤ).toMultiplicative) (fun _ _ ↦ rfl)
+    (f := (Nat.castAddMonoidHom ℤ).toMultiplicative) (by
+      intro n r
+      simpa only [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, Nat.coe_castAddMonoidHom,
+        ofAdd_toAdd] using TauCeti.skewLaurentNatAction_smul n.toAdd r)
 
 variable {R}
+
+private theorem toLaurent_apply (p : SkewPolynomial R) :
+    toLaurent R p = SkewMonoidAlgebra.mapDomain (Nat.castAddMonoidHom ℤ).toMultiplicative p := rfl
 
 @[simp]
 theorem toLaurent_monomial (n : ℕ) (r : R) :
     toLaurent R (monomial n r) = SkewMonoidAlgebra.single (ofAdd (n : ℤ)) r := by
-  rw [monomial_def, toLaurent]
-  -- `mapDomainRingHom` has `mapDomain` as its underlying function.
-  change SkewMonoidAlgebra.mapDomain (Nat.castAddMonoidHom ℤ).toMultiplicative
-      (SkewMonoidAlgebra.single (ofAdd n) r) = _
-  simp [SkewMonoidAlgebra.mapDomain_single]
+  simp [monomial_def, toLaurent_apply, SkewMonoidAlgebra.mapDomain_single]
 
 @[simp]
 theorem toLaurent_C (r : R) :
@@ -214,13 +222,45 @@ theorem toLaurent_C (r : R) :
 theorem toLaurent_X : toLaurent R X = SkewMonoidAlgebra.shiftUnit R := by
   rw [← monomial_one_one_eq_X, toLaurent_monomial, SkewMonoidAlgebra.coe_shiftUnit, Nat.cast_one]
 
+/-- Including a skew polynomial preserves its coefficients at natural exponents. -/
+@[simp]
+theorem coeff_toLaurent_natCast (p : SkewPolynomial R) (n : ℕ) :
+    (toLaurent R p).coeff (ofAdd (n : ℤ)) = p.coeff n := by
+  simpa [toLaurent_apply, coeff] using Finsupp.mapDomain_apply_of_injective
+    (f := (Nat.castAddMonoidHom ℤ).toMultiplicative) (fun _ _ h ↦ Int.natCast_inj.mp h)
+    (SkewMonoidAlgebra.coeff p) (ofAdd n)
+
 /-- The inclusion of skew polynomials into skew Laurent operators is injective. -/
 theorem toLaurent_injective : Function.Injective (toLaurent R) := by
   intro p q hpq
-  apply SkewMonoidAlgebra.coeff_injective
-  apply Finsupp.mapDomain_injective
-    (f := (Nat.castAddMonoidHom ℤ).toMultiplicative) (fun _ _ h ↦ Int.natCast_inj.mp h)
-  exact congrArg SkewMonoidAlgebra.coeff hpq
+  apply SkewPolynomial.ext
+  intro n
+  simpa only [coeff_toLaurent_natCast] using congrArg (fun l ↦ l.coeff (ofAdd (n : ℤ))) hpq
+
+/-- A skew Laurent operator comes from a skew polynomial exactly when all its coefficients at
+negative exponents vanish. -/
+theorem mem_range_toLaurent_iff (p : SkewMonoidAlgebra R (Multiplicative ℤ)) :
+    p ∈ Set.range (toLaurent R) ↔ ∀ n : ℤ, n < 0 → p.coeff (ofAdd n) = 0 := by
+  have hrange : p ∈ Set.range (toLaurent R) ↔
+      p.coeff ∈ Set.range (Finsupp.mapDomain (Nat.castAddMonoidHom ℤ).toMultiplicative) := by
+    constructor
+    · rintro ⟨q, rfl⟩
+      exact ⟨SkewMonoidAlgebra.coeff q, by rw [toLaurent_apply,
+        SkewMonoidAlgebra.coeff_mapDomain_apply]⟩
+    · rintro ⟨q, hq⟩
+      refine ⟨SkewMonoidAlgebra.ofCoeff q, SkewMonoidAlgebra.coeff_injective ?_⟩
+      simpa only [toLaurent_apply, SkewMonoidAlgebra.coeff_mapDomain_apply,
+        SkewMonoidAlgebra.coeff_ofCoeff] using hq
+  rw [hrange, Finsupp.mem_range_mapDomain_iff (f := (Nat.castAddMonoidHom ℤ).toMultiplicative)
+    (fun _ _ h ↦ Int.natCast_inj.mp h)]
+  refine ofAdd.symm.forall_congr_left.trans (forall_congr' fun n ↦ imp_congr_left ?_)
+  rw [not_iff_comm, not_lt]
+  constructor
+  · intro hn
+    exact ⟨ofAdd n.toNat, by simp [Int.toNat_of_nonneg hn]⟩
+  · rintro ⟨m, hm⟩
+    have hm' : (m.toAdd : ℤ) = n := by simpa using congrArg toAdd hm
+    exact hm' ▸ Int.natCast_nonneg _
 
 end SkewPolynomial
 
