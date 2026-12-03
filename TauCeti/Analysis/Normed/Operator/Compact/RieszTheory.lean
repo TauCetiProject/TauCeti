@@ -66,6 +66,8 @@ consequence `IsCompactOperator.exists_dist_lt_of_norm_le`.
   strictly increasing: `V (p + 1) = V p` for some `p`.
 * `IsCompactOperator.finiteDimensional_quotient_range_one_sub`: `X ⧸ range (1 - K)` is
   finite dimensional.
+* `IsCompactOperator.surjective_one_sub_of_injective`: Riesz's theorem, an injective `1 - K` is
+  surjective.
 
 The argument is the classical Riesz theory of compact operators; see, for example, Conway,
 *A Course in Functional Analysis*, Chapter VI, Section 5, or Rudin, *Functional Analysis*,
@@ -288,6 +290,22 @@ theorem _root_.IsCompactOperator.finiteDimensional_quotient_range_one_sub [Compl
     exact LinearMap.range_comp_le_range _ _
   have hkerfin := hK.finiteDimensional_ker_pow_one_sub p
   exact Submodule.FG.cofg_of_codisjoint hcod (Module.Finite.iff_fg.mp hkerfin)
+
+/-- **Riesz's theorem.** An injective compact perturbation of the identity is surjective. Neither
+`X` nor the scalar field needs to be complete. -/
+theorem _root_.IsCompactOperator.surjective_one_sub_of_injective (hK : IsCompactOperator K)
+    (hinj : Function.Injective (1 - K : X →L[𝕜] X)) :
+    Function.Surjective (1 - K : X →L[𝕜] X) := by
+  set A : X →ₗ[𝕜] X := ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)
+  obtain ⟨p, hp⟩ := hK.exists_range_pow_succ_eq_one_sub
+  have hpinj : Function.Injective ⇑(A ^ p) := by
+    rw [FunLike.coe_pow_eq_iterate]
+    exact hinj.iterate p
+  intro x
+  obtain ⟨y, hy⟩ : (A ^ p) x ∈ LinearMap.range (A ^ (p + 1)) := hp ▸ LinearMap.mem_range_self _ x
+  refine ⟨y, hpinj ?_⟩
+  rw [← hy, pow_succ, mul_apply_eq_comp]
+  rfl
 
 end IsCompactOperator
 
