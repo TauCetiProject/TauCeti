@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.OrderAtInfty
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Width
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Scaled.Transformation
+public import TauCeti.NumberTheory.ModularForms.Order.AtCusp
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
@@ -88,6 +89,8 @@ Newman, Gordon–Hughes and Ligozat, whose cusp conditions are the orders above.
   `e(w L)` under `τ ↦ τ + w`.
 * `TauCeti.ModularForm.etaQuotient_slash_qExpansion_order`: when `w L = n` is a natural number,
   the `q`-expansion of `f ∣[k] σ` in `q_w` vanishes to order exactly `n`.
+* `TauCeti.ModularForm.orderAtCusp_etaQuotient`: Ligozat's formula for `TauCeti.orderAtCusp`
+  when the leading exponent in the doubled-width parameter is a natural number.
 * `TauCeti.ModularForm.etaQuotientOrder_gcd`: `L` depends on `c` only through `gcd(N, c)`, so
   `TauCeti.ModularForm.forall_etaQuotientOrder_iff` reduces a condition at every cusp to the
   divisors of `N`.
@@ -592,6 +595,52 @@ theorem etaQuotient_slash_qExpansion_order (N : ℕ) [NeZero N] (r : ℕ → ℤ
     ((isBoundedAtImInfty_etaQuotient_slash_iff N r hk σ).mpr ?_)
     (by rw [orderAtInfty_etaQuotient_slash N r hk σ, hL])
   exact_mod_cast hL ▸ div_nonneg n.cast_nonneg hw.le
+
+/-- **Ligozat's formula for `TauCeti.orderAtCusp`.** Let `σ ∞ = a / d` be a cusp of
+`Γ₀(N)` in reduced form with `d ∣ N`. If the eta quotient has integral weight `k` and its
+leading exponent in the doubled-width parameter is a natural number `n`, its weight-`k` slash
+has the stated cusp order (Rouse–Webb, §1). The doubled width allows half-integral orders. -/
+theorem orderAtCusp_etaQuotient (N : ℕ) (r : ℕ → ℤ) {k : ℤ}
+    (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (σ : SL(2, ℤ))
+    (hd : (σ 1 0).natAbs ∣ N) {n : ℕ}
+    (hn : 2 * (cuspWidthGamma0 N σ : ℚ) * etaQuotientOrder N r (σ 1 0) = n) :
+    TauCeti.orderAtCusp (cuspWidthGamma0 N σ) ((fun τ : ℍ ↦ etaQuotient N r τ) ∣[k] σ) =
+      N / 24 * ∑ δ ∈ N.divisors, (Nat.gcd (σ 1 0).natAbs δ ^ 2 * r δ : ℚ) /
+        (Nat.gcd (σ 1 0).natAbs (N / (σ 1 0).natAbs) * (σ 1 0).natAbs * δ) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp [cuspWidthGamma0_zero, TauCeti.orderAtCusp_def, TauCeti.qExpansionOrderAtCusp_zero_width]
+  let _ : NeZero N := ⟨hN⟩
+  have hw : (0 : ℝ) < 2 * cuspWidthGamma0 N σ := by
+    exact mul_pos (by norm_num) (by exact_mod_cast cuspWidthGamma0_pos N σ)
+  have hL : (etaQuotientOrder N r (σ 1 0) : ℝ) = n / (2 * cuspWidthGamma0 N σ) := by
+    rw [eq_div_iff hw.ne', mul_comm]
+    exact_mod_cast hn
+  have hper : Function.Periodic
+      (((fun τ : ℍ ↦ etaQuotient N r τ) ∣[k] σ) ∘ UpperHalfPlane.ofComplex)
+      (↑(2 * cuspWidthGamma0 N σ : ℝ) : ℂ) := by
+    refine UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ ?_
+    have hphase : (2 : ℂ) * cuspWidthGamma0 N σ * etaQuotientOrder N r (σ 1 0) = n := by
+      exact_mod_cast hn
+    have harg : (2 : ℂ) * (2 * π * I *
+        (cuspWidthGamma0 N σ * etaQuotientOrder N r (σ 1 0))) = n * (2 * π * I) := by
+      rw [← hphase]
+      ring
+    rw [two_mul, add_vadd, etaQuotient_slash_apply_cuspWidthGamma0_vadd N r hk σ,
+      etaQuotient_slash_apply_cuspWidthGamma0_vadd N r hk σ]
+    -- Two width translations contribute a single exponential with integral phase.
+    rw [← mul_assoc, ← exp_add, ← two_mul, harg, exp_nat_mul_two_pi_mul_I, one_mul]
+  have hq : (UpperHalfPlane.qExpansion (2 * cuspWidthGamma0 N σ)
+      ((fun τ : ℍ ↦ etaQuotient N r τ) ∣[k] σ)).order = n := by
+    refine TauCeti.qExpansion_order_eq_of_orderAtInfty_eq hw hper
+      (by rw [ModularForm.SL_slash]; exact (mdifferentiable_etaQuotient N r).slash k _)
+      ((isBoundedAtImInfty_etaQuotient_slash_iff N r hk σ).mpr ?_)
+      (by rw [orderAtInfty_etaQuotient_slash N r hk σ, hL])
+    exact_mod_cast hL ▸ div_nonneg n.cast_nonneg hw.le
+  rw [← natCast_div_gcd_mul_etaQuotientOrder N r hd, TauCeti.orderAtCusp_def,
+    TauCeti.qExpansionOrderAtCusp_def, hq]
+  simp only [ENat.toNat_natCast, Int.cast_natCast, ← hn, cuspWidthGamma0_def,
+    etaQuotientOrder_def, Int.natAbs_natCast]
+  ring
 
 /-! ### The transformation under `Γ₀(N)` -/
 
