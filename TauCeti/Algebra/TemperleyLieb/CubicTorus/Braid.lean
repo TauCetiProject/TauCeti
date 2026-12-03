@@ -142,6 +142,28 @@ theorem coe_cubeRootPow_one : (cubeRootPow 1 : ℂ) = twelfthRootOfUnity ^ 4 := 
   simp only [ZMod.val_one, Nat.cast_one, Nat.cast_ofNat]
   ring
 
+/-- The coefficient `u * ((1 + u ^ 2) / 3 - 1)` of `1` in `u • ((1 + u ^ 2) • p_j - 1)` is
+`-1 / √3`. -/
+private theorem coeff_one_gaussianBraidGenerator :
+    twelfthRootOfUnity * ((1 + twelfthRootOfUnity ^ 2) * 3⁻¹ - 1) = -(Real.sqrt 3 : ℂ)⁻¹ := by
+  have hs := Complex.ofReal_sqrt_ne_zero three_pos
+  field_simp
+  linear_combination (Real.sqrt 3 * twelfthRootOfUnity + 3 : ℂ) * twelfthRootOfUnity_sq_add_one +
+    twelfthRootOfUnity ^ 2 * sq_sqrt_three
+
+/-- The coefficient `u * (1 + u ^ 2) / 3` of `U_j` and `U_j ^ 2` in
+`u • ((1 + u ^ 2) • p_j - 1)` is `-(1 / √3) u ^ 8 = -(1 / √3) ω⁻¹`. -/
+private theorem coeff_cubicSite_gaussianBraidGenerator :
+    twelfthRootOfUnity * ((1 + twelfthRootOfUnity ^ 2) * 3⁻¹) =
+      -((Real.sqrt 3 : ℂ)⁻¹ * twelfthRootOfUnity ^ 8) := by
+  have hs := Complex.ofReal_sqrt_ne_zero three_pos
+  have hu6 : twelfthRootOfUnity ^ 6 = -1 := by
+    rw [show 6 = 3 * 2 from rfl, pow_mul, twelfthRootOfUnity_pow_three, Complex.I_sq]
+  field_simp
+  linear_combination (twelfthRootOfUnity ^ 2 * 3) * hu6 +
+    (Real.sqrt 3 * twelfthRootOfUnity) * twelfthRootOfUnity_sq_add_one +
+    twelfthRootOfUnity ^ 2 * sq_sqrt_three
+
 /-! ### The Gaussian braid generators -/
 
 variable {N : ℕ}
@@ -233,13 +255,10 @@ theorem gaussianBraidGenerator_pow_twelve (j : Fin N) : gaussianBraidGenerator N
 @[simp]
 theorem cubicScalarCoefficient_gaussianBraidGenerator (j : Fin N) :
     cubicScalarCoefficient N (gaussianBraidGenerator N j) = -(Real.sqrt 3 : ℂ)⁻¹ := by
-  have hs := Complex.ofReal_sqrt_ne_zero three_pos
   rw [gaussianBraidGenerator_val]
   simp only [map_smul, map_sub, cubicScalarCoefficient_cubicProjection,
     cubicScalarCoefficient_one, smul_eq_mul]
-  field_simp
-  linear_combination (Real.sqrt 3 * twelfthRootOfUnity + 3 : ℂ) * twelfthRootOfUnity_sq_add_one +
-    twelfthRootOfUnity ^ 2 * sq_sqrt_three
+  exact coeff_one_gaussianBraidGenerator
 
 /-- Each Gaussian braid generator has order exactly `12`. -/
 theorem orderOf_gaussianBraidGenerator (j : Fin N) : orderOf (gaussianBraidGenerator N j) = 12 := by
@@ -292,7 +311,6 @@ theorem gaussianBraidGenerator_val_eq_sum (j : Fin N) :
     (gaussianBraidGenerator N j : CubicTorus N) =
       -((Real.sqrt 3 : ℂ)⁻¹ •
         ∑ r : ZMod 3, (cubeRootPow (-r ^ 2) : ℂ) • weyl N (Pi.single j r)) := by
-  have hs := Complex.ofReal_sqrt_ne_zero three_pos
   have h3 : ∀ f : ZMod 3 → CubicTorus N, ∑ r, f r = f 0 + f 1 + f 2 := fun f ↦ Fin.sum_univ_three f
   have hω : (cubeRootPow (-1) : ℂ) = twelfthRootOfUnity ^ 8 := by
     rw [show (-1 : ZMod 3) = 1 + 1 by decide, AddChar.map_add_eq_mul, Units.val_mul,
@@ -300,24 +318,13 @@ theorem gaussianBraidGenerator_val_eq_sum (j : Fin N) :
     ring
   have hU2 : weyl N (Pi.single j 2) = cubicSite N j ^ 2 := by
     rw [cubicSite_pow, Nat.cast_ofNat]
-  have hu6 : twelfthRootOfUnity ^ 6 = -1 := by
-    rw [show 6 = 3 * 2 from rfl, pow_mul, twelfthRootOfUnity_pow_three, Complex.I_sq]
   rw [gaussianBraidGenerator_val, cubicProjection_def, h3, hU2, ← cubicSite_def,
     show -(2 : ZMod 3) ^ 2 = -1 by decide]
   simp only [Pi.single_zero, weyl_zero, neg_zero, zero_pow two_ne_zero, AddChar.map_zero_eq_one,
     Units.val_one, one_smul, one_pow, hω]
   match_scalars
-  · field_simp
-    linear_combination (Real.sqrt 3 * twelfthRootOfUnity + 3 : ℂ) *
-      twelfthRootOfUnity_sq_add_one + twelfthRootOfUnity ^ 2 * sq_sqrt_three
-  · field_simp
-    linear_combination (twelfthRootOfUnity ^ 2 * 3) * hu6 +
-      (Real.sqrt 3 * twelfthRootOfUnity) * twelfthRootOfUnity_sq_add_one +
-      twelfthRootOfUnity ^ 2 * sq_sqrt_three
-  · field_simp
-    linear_combination (twelfthRootOfUnity ^ 2 * 3) * hu6 +
-      (Real.sqrt 3 * twelfthRootOfUnity) * twelfthRootOfUnity_sq_add_one +
-      twelfthRootOfUnity ^ 2 * sq_sqrt_three
+  · exact coeff_one_gaussianBraidGenerator
+  all_goals exact coeff_cubicSite_gaussianBraidGenerator
 
 /-! ### The Gaussian braid generators as images of Temperley–Lieb crossings -/
 
@@ -345,6 +352,15 @@ theorem coe_cubicHom_crossing_eq_gaussianBraidGenerator (m : ℕ) (j : Fin (m - 
   · ring
   · linear_combination (-twelfthRootOfUnity) * twelfthRootOfUnity_sq_add_one
 
+/-- The case `m = N + 1` of `coe_cubicHom_crossing_eq_gaussianBraidGenerator`, stated on
+`CubicTorus N`: the comparison map `F_(N+1)` lands in `CubicTorus (N + 1 - 1)`, which is
+`CubicTorus N` because `N + 1 - 1` reduces to `N` by unfolding `Nat.sub`. -/
+private theorem coe_cubicHom_succ_crossing_eq_gaussianBraidGenerator (j : Fin N) :
+    ((cubicHom (N + 1)
+        (crossing (Real.sqrt 3 : ℂ) (-twelfthRootOfUnity) (twelfthRootOfUnity ^ 2) j) :
+      CubicTorus (N + 1 - 1)) : CubicTorus N) = (gaussianBraidGenerator N j : CubicTorus N) :=
+  coe_cubicHom_crossing_eq_gaussianBraidGenerator (N + 1) j
+
 /-! ### Braid relations and the braid group representation -/
 
 /-- Gaussian braid generators on disjoint pairs of strands commute. -/
@@ -357,10 +373,9 @@ theorem gaussianBraidGenerator_mul_gaussianBraidGenerator_comm (N : ℕ) {i j : 
     (crossing_mul_crossing_comm (δ := (Real.sqrt 3 : ℂ)) (n := N + 1)
       (-twelfthRootOfUnity) (twelfthRootOfUnity ^ 2) (-twelfthRootOfUnity)
       (twelfthRootOfUnity ^ 2) (i := i) (j := j) h)
-  simp only [map_mul, Subalgebra.coe_mul, coe_cubicHom_crossing_eq_gaussianBraidGenerator] at this
-  simp only [Units.val_mul]
-  -- The generators on `N + 1 - 1` sites are those on `N` sites, by unfolding `Nat.sub`.
-  exact this
+  simp only [map_mul, Subalgebra.coe_mul,
+    coe_cubicHom_succ_crossing_eq_gaussianBraidGenerator] at this
+  simpa only [Units.val_mul] using this
 
 /-- Gaussian braid generators on adjacent pairs of strands satisfy the braid relation. -/
 theorem gaussianBraidGenerator_braid (N : ℕ) {i j : Fin N}
@@ -374,10 +389,9 @@ theorem gaussianBraidGenerator_braid (N : ℕ) {i j : Fin N}
     linear_combination twelfthRootOfUnity ^ 4 * twelfthRootOfUnity_sq_add_one
   have := congrArg (fun x ↦ (cubicHom (N + 1) x : CubicTorus (N + 1 - 1)))
     (crossing_braid (δ := (Real.sqrt 3 : ℂ)) (n := N + 1) hpoly (i := i) (j := j) h)
-  simp only [map_mul, Subalgebra.coe_mul, coe_cubicHom_crossing_eq_gaussianBraidGenerator] at this
-  simp only [Units.val_mul]
-  -- The generators on `N + 1 - 1` sites are those on `N` sites, by unfolding `Nat.sub`.
-  exact this
+  simp only [map_mul, Subalgebra.coe_mul,
+    coe_cubicHom_succ_crossing_eq_gaussianBraidGenerator] at this
+  simpa only [Units.val_mul] using this
 
 variable (N) in
 /-- The **Gaussian braid representation** `BraidGroup (N + 1) →* (G_N)ˣ` sending the elementary
@@ -514,48 +528,34 @@ theorem exists_mul_weyl_mul_inv_of_mem_closure {x : (CubicTorus N)ˣ}
     (hx : x ∈ Subgroup.closure (Set.range (gaussianBraidGenerator N))) (a : Fin N → ZMod 3) :
     ∃ (c : ZMod 3) (b : Fin N → ZMod 3),
       (x : CubicTorus N) * weyl N a * ↑x⁻¹ = (cubeRootPow c : ℂ) • weyl N b := by
-  -- The property is closed under products, so it passes from `g_j` to `g_j⁻¹ = g_j ^ 11`.
-  have hmul (y z : (CubicTorus N)ˣ)
-      (hy : ∀ a, ∃ (c : ZMod 3) (b : Fin N → ZMod 3),
-        (y : CubicTorus N) * weyl N a * ↑y⁻¹ = (cubeRootPow c : ℂ) • weyl N b)
-      (hz : ∀ a, ∃ (c : ZMod 3) (b : Fin N → ZMod 3),
-        (z : CubicTorus N) * weyl N a * ↑z⁻¹ = (cubeRootPow c : ℂ) • weyl N b) (a) :
-      ∃ (c : ZMod 3) (b : Fin N → ZMod 3),
-        ((y * z : (CubicTorus N)ˣ) : CubicTorus N) * weyl N a * ↑(y * z)⁻¹ =
-          (cubeRootPow c : ℂ) • weyl N b := by
-    obtain ⟨c, b, hb⟩ := hz a
-    obtain ⟨c', b', hb'⟩ := hy b
-    refine ⟨c + c', b', ?_⟩
-    calc ((y * z : (CubicTorus N)ˣ) : CubicTorus N) * weyl N a * ↑(y * z)⁻¹
-        = y * ((z : CubicTorus N) * weyl N a * ↑z⁻¹) * ↑y⁻¹ := by
-          simp only [mul_inv_rev, Units.val_mul, mul_assoc]
-      _ = (cubeRootPow (c + c') : ℂ) • weyl N b' := by
-          rw [hb, mul_smul_comm, smul_mul_assoc, hb', smul_smul, ← Units.val_mul,
-            ← AddChar.map_add_eq_mul]
-  have hgen (j : Fin N) (a) : ∃ (c : ZMod 3) (b : Fin N → ZMod 3),
-      (gaussianBraidGenerator N j : CubicTorus N) * weyl N a * ↑(gaussianBraidGenerator N j)⁻¹ =
-        (cubeRootPow c : ℂ) • weyl N b := by
+  -- The units whose conjugation preserves `{ω ^ c W(b)}` form a submonoid; since the `g_j` have
+  -- finite order, the subgroup they generate is the submonoid they generate.
+  let M : Submonoid (CubicTorus N)ˣ :=
+    { carrier := {y | ∀ a, ∃ (c : ZMod 3) (b : Fin N → ZMod 3),
+        (y : CubicTorus N) * weyl N a * ↑y⁻¹ = (cubeRootPow c : ℂ) • weyl N b}
+      mul_mem' := by
+        intro y z hy hz a
+        obtain ⟨c, b, hb⟩ := hz a
+        obtain ⟨c', b', hb'⟩ := hy b
+        refine ⟨c + c', b', ?_⟩
+        calc ((y * z : (CubicTorus N)ˣ) : CubicTorus N) * weyl N a * ↑(y * z)⁻¹
+            = y * ((z : CubicTorus N) * weyl N a * ↑z⁻¹) * ↑y⁻¹ := by
+              simp only [mul_inv_rev, Units.val_mul, mul_assoc]
+          _ = (cubeRootPow (c + c') : ℂ) • weyl N b' := by
+              rw [hb, mul_smul_comm, smul_mul_assoc, hb', smul_smul, ← Units.val_mul,
+                ← AddChar.map_add_eq_mul]
+      one_mem' := fun a ↦ ⟨0, a, by simp⟩ }
+  have hle : Submonoid.closure (Set.range (gaussianBraidGenerator N)) ≤ M := by
+    rw [Submonoid.closure_le]
+    rintro _ ⟨j, rfl⟩ a
     rw [gaussianBraidGenerator_mul_weyl_mul_inv, weyl_mul_weyl, smul_smul, ← Units.val_mul,
       ← AddChar.map_add_eq_mul]
     exact ⟨_, _, rfl⟩
-  have hpow (j : Fin N) (n : ℕ) (a) : ∃ (c : ZMod 3) (b : Fin N → ZMod 3),
-      ((gaussianBraidGenerator N j ^ n : (CubicTorus N)ˣ) : CubicTorus N) * weyl N a *
-        ↑(gaussianBraidGenerator N j ^ n)⁻¹ = (cubeRootPow c : ℂ) • weyl N b := by
-    induction n generalizing a with
-    | zero => exact ⟨0, a, by simp⟩
-    | succ n ih => rw [pow_succ]; exact hmul _ _ ih (hgen j) a
-  induction hx using Subgroup.closure_induction'' generalizing a with
-  | mem x hx =>
-    obtain ⟨j, rfl⟩ := hx
-    exact hgen j a
-  | inv_mem x hx =>
-    obtain ⟨j, rfl⟩ := hx
-    have hinv : (gaussianBraidGenerator N j)⁻¹ = gaussianBraidGenerator N j ^ 11 :=
-      inv_eq_of_mul_eq_one_right (by rw [← pow_succ', gaussianBraidGenerator_pow_twelve])
-    rw [hinv]
-    exact hpow j 11 a
-  | one => exact ⟨0, a, by simp⟩
-  | mul x y _ _ hx hy => exact hmul x y hx hy a
+  rw [← Subgroup.mem_toSubmonoid, Subgroup.closure_toSubmonoid_of_isOfFinOrder (by
+    rintro _ ⟨j, rfl⟩
+    exact isOfFinOrder_iff_pow_eq_one.2 ⟨12, by norm_num, gaussianBraidGenerator_pow_twelve j⟩)]
+    at hx
+  exact hle hx a
 
 /-- Conjugation by the Gaussian braid representation preserves the finite Heisenberg group
 `{ω ^ c W(b)}`. -/
