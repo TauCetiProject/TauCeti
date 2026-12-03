@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Field.Ultra
+public import Mathlib.Analysis.Normed.Ring.Ultra
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.NumberTheory.ThetaLift.UpOperator
+import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
 # The ultrametric cost of replacing glued theta lifts by direct lifts
@@ -30,44 +31,51 @@ open Finset Matrix
 
 namespace TauCeti.ThetaLift
 
-/-- An ultrametric norm of the scalar in the glued-to-direct chain identity is bounded by
-multiplying only the budgets for the double-lift factors. The primitive-vector counts and
-all commutation factors have norm at most one. The statement permits a different loss at
-each double lift. -/
-theorem norm_map_gluedChain_scalar_le {k K : Type*} [CommSemiring k] [NormedField K]
-    [IsUltrametricDist K] (σ : k →+* K) {p : ℕ} {d γ : ℕ → k} (count : ℕ → ℕ)
-    {B : ℕ → ℝ} (hd : ∀ i < p, ‖σ (d i)‖ ≤ B i)
-    (hγ : ∀ j < 2 * p, ‖σ (γ j)‖ ≤ 1) :
-    ‖σ (∏ i ∈ range p, (d i * (count i : k) * ∏ j ∈ range (2 * i + 2), γ j))‖ ≤
-      ∏ i ∈ range p, B i := by
-  simp only [map_prod, map_mul, map_natCast, norm_prod, norm_mul]
-  refine prod_le_prod₀ (fun _ _ ↦ by positivity) fun i hi ↦ ?_
-  have hi' := mem_range.mp hi
-  have hcomm : (∏ j ∈ range (2 * i + 2), ‖σ (γ j)‖) ≤ 1 :=
-    prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun j hj ↦ hγ j (by
-      have := mem_range.mp hj
-      omega)
-  calc
-    _ ≤ ‖σ (d i)‖ * 1 * 1 := by
-      gcongr
-      exact IsUltrametricDist.norm_natCast_le_one K (count i)
-    _ ≤ B i := by simpa using hd i hi'
-
 /-- Rewrite a chain of `p` glued double lifts on every ramified input as `2 * p` direct lifts
-after `Up ^ p`, with one scalar independent of the input. If each double-lift factor costs at
-most `N^(2*f*b)` and the `Up` commutation factors are integral, the scalar costs at most
-`N^((2*p)*f*b)`. Here `f` is the number of places and `b` the weight in the level-prime
-application. -/
-theorem exists_gluedChain_scalar_norm_le {k A F P 𝔽 K : Type*}
+after `Up ^ p`, with one scalar independent of the input. If the double-lift factors have
+norm budgets `B i` after mapping by `σ`, and the mapped commutation factors at indices
+`j < 2 * p` have norm at most one, the scalar has norm at most the product of the budgets. -/
+theorem exists_norm_map_le_and_gluedChain_eq_smul_directChain {k A F P 𝔽 K : Type*}
     [CommRing k] [CommRing A] [CommRing F] [Algebra A F] [Field 𝔽]
-    [Fintype P] [DecidableEq P] [Fintype 𝔽] [DecidableEq 𝔽] [NormedField K] [IsUltrametricDist K]
+    [Fintype P] [DecidableEq P] [Fintype 𝔽] [DecidableEq 𝔽]
+    [SeminormedCommRing K] [NormOneClass K] [IsUltrametricDist K]
     {m : ℕ → Type*} [∀ j, Fintype (m j)] [∀ j, DecidableEq (m j)]
     {V : ℕ → Type*} [∀ j, AddCommGroup (V j)] [∀ j, Module k (V j)]
     {red : A →+* (P → 𝔽)} [IsLocalHom red] (hred : Function.Surjective red)
     {π : ∀ j, Representation k (GL (m j) F) (V j)} {D : ∀ j, GL (m j) F}
     {l : ∀ j, m j} {L : ∀ j, (Matrix (m (j + 1)) (m j) (P → 𝔽) → k) →ₗ[k] V j →ₗ[k] V (j + 1)}
     {γ d : ℕ → k} {p : ℕ}
-    (hL : ∀ j, LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
+    (hL : ∀ j < 2 * p,
+      LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
+    {g : (m 0 → P → 𝔽) → GL (m 0) A} (hg : IsUpFamily red (l 0) g) (ψ : (P → 𝔽) → k)
+    (σ : k →+* K) {B : ℕ → ℝ} (hd : ∀ i < p, ‖σ (d i)‖ ≤ B i)
+    (hγ : ∀ j < 2 * p, ‖σ (γ j)‖ ≤ 1) :
+    ∃ c : k, ‖σ c‖ ≤ ∏ i ∈ range p, B i ∧ ∀ φ : V 0, IsRamified red (π 0) φ →
+      gluedChain π D L l ψ d p φ = c • directChain L l (2 * p)
+        ((upOperator (π 0) (D 0) (l 0) g ψ ^ p) φ) := by
+  refine ⟨_, ?_, fun φ hφ ↦ gluedChain_eq_smul_directChain hred p hL hg hφ ψ d⟩
+  refine σ.norm_map_prod_mul_natCast_mul_prod_le (range p) (fun i ↦ range (2 * i + 2))
+    (fun i ↦ #(piNonzeroVectors (m (2 * i + 1)) P 𝔽)) (fun i hi ↦ hd i (mem_range.mp hi)) ?_
+  intro i hi j hj
+  exact hγ j (by have := mem_range.mp hi; have := mem_range.mp hj; omega)
+
+/-- The level-prime power budget for the glued-to-direct identity. If each mapped double-lift
+factor has norm at most `N^(2*f*b)` and the mapped `Up` commutation factors at indices
+`j < 2 * p` have norm at most one, the scalar has norm at most `N^((2*p)*f*b)`.
+In the level-prime application, `f` counts the infinite places of the number field `E`,
+and `b` is the weight. -/
+theorem exists_norm_map_le_and_gluedChain_eq_smul_directChain_rpow {k A F P 𝔽 K : Type*}
+    [CommRing k] [CommRing A] [CommRing F] [Algebra A F] [Field 𝔽]
+    [Fintype P] [DecidableEq P] [Fintype 𝔽] [DecidableEq 𝔽]
+    [SeminormedCommRing K] [NormOneClass K] [IsUltrametricDist K]
+    {m : ℕ → Type*} [∀ j, Fintype (m j)] [∀ j, DecidableEq (m j)]
+    {V : ℕ → Type*} [∀ j, AddCommGroup (V j)] [∀ j, Module k (V j)]
+    {red : A →+* (P → 𝔽)} [IsLocalHom red] (hred : Function.Surjective red)
+    {π : ∀ j, Representation k (GL (m j) F) (V j)} {D : ∀ j, GL (m j) F}
+    {l : ∀ j, m j} {L : ∀ j, (Matrix (m (j + 1)) (m j) (P → 𝔽) → k) →ₗ[k] V j →ₗ[k] V (j + 1)}
+    {γ d : ℕ → k} {p : ℕ}
+    (hL : ∀ j < 2 * p,
+      LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
     {g : (m 0 → P → 𝔽) → GL (m 0) A} (hg : IsUpFamily red (l 0) g) (ψ : (P → 𝔽) → k)
     (σ : k →+* K) (N : ℕ) (f b : ℝ)
     (hd : ∀ i < p, ‖σ (d i)‖ ≤ (N : ℝ) ^ (2 * f * b))
@@ -75,11 +83,10 @@ theorem exists_gluedChain_scalar_norm_le {k A F P 𝔽 K : Type*}
     ∃ c : k, ‖σ c‖ ≤ (N : ℝ) ^ (2 * (p : ℝ) * f * b) ∧ ∀ φ : V 0, IsRamified red (π 0) φ →
       gluedChain π D L l ψ d p φ = c • directChain L l (2 * p)
         ((upOperator (π 0) (D 0) (l 0) g ψ ^ p) φ) := by
-  refine ⟨_, ?_, fun φ hφ ↦ gluedChain_eq_smul_directChain hred hL hg hφ ψ d p⟩
-  have h := norm_map_gluedChain_scalar_le σ
-    (fun i ↦ #(piNonzeroVectors (m (2 * i + 1)) P 𝔽)) hd hγ
-  rw [prod_const, card_range, ← Real.rpow_mul_natCast (Nat.cast_nonneg N)] at h
-  convert h using 2
+  obtain ⟨c, hc, heq⟩ := exists_norm_map_le_and_gluedChain_eq_smul_directChain hred hL hg ψ σ hd hγ
+  refine ⟨c, ?_, heq⟩
+  rw [prod_const, card_range, ← Real.rpow_mul_natCast (Nat.cast_nonneg N)] at hc
+  convert hc using 2
   ring
 
 end TauCeti.ThetaLift
