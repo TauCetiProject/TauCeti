@@ -100,14 +100,9 @@ theorem exists_mem_isIdempotentElem_notMem_span_mul_map_le (β : T →+* ∀ i, 
     Ideal.mem_span_singleton.mp (hα (Ideal.mem_map_of_mem β hr))
   obtain ⟨l, hl, ε, hε_idem, hε_notMem, hdvd⟩ :=
     β.exists_mem_isIdempotentElem_notMem_forall_pow_dvd_mul hq hz e hα' hm
-  refine ⟨l, hl, ε, hε_idem, hε_notMem, Ideal.mul_le.mpr fun a ha b hb ↦ ?_⟩
-  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp ha
-  rw [mul_right_comm]
-  refine Ideal.mul_mem_right c _ ?_
-  refine Submodule.span_induction (p := fun x _ ↦ ε * x ∈ Ideal.span {z ^ e l})
-    (fun x hx ↦ ?_) (by simp) (fun x y _ _ hx hy ↦ by rw [mul_add]; exact Ideal.add_mem _ hx hy)
-    (fun r x _ hx ↦ by rw [smul_eq_mul, mul_left_comm]; exact Ideal.mul_mem_left _ r hx) hb
-  obtain ⟨r, hr, rfl⟩ := hx
+  refine ⟨l, hl, ε, hε_idem, hε_notMem, ?_⟩
+  rw [Ideal.map, Ideal.span_mul_span, Ideal.span_le]
+  rintro _ ⟨_, rfl, _, ⟨r, hr, rfl⟩, rfl⟩
   exact Ideal.mem_span_singleton.mpr (hdvd r hr)
 
 /-- `Multiset`-indexed version of `RingHom.exists_mem_isIdempotentElem_notMem_forall_dvd_mul`. -/
