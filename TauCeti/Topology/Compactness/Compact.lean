@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.GroupWithZero.Defs
 public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Connected.Basic
@@ -22,7 +23,9 @@ graph frequently meets a compact set along a filter `l ≤ 𝓝 b`
 (`IsCompact.exists_mem_mapClusterPt_of_frequently_prodMk_mem`), families whose values tend to the
 cocompact filter, whose images therefore lie in no fixed compact set, and passing from constants
 valid near each point of a compact set to one constant valid on all of it, also for eventual
-bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`). Maps converging
+bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`), and for positive
+multipliers `c` with `c * g ≤ h` near each point, one of which then works on a neighbourhood of the
+set (`IsCompact.exists_pos_eventually_nhdsSet_mul_le`). Maps converging
 continuously on a compact set eventually map it into any open set containing the image under the
 limit (`IsCompact.eventually_forall_mem_of_tendsto_prod_nhds`), and the same holds for a family
 jointly continuous within `P × s` along `{p₀} × K` with `K ⊆ s`
@@ -141,6 +144,28 @@ theorem _root_.IsCompact.exists_eventually_forall_le_of_forall {ι α : Type*} [
   refine ⟨N, ?_⟩
   filter_upwards [hM, hM'] with n hn hn' y hy
   exacts [hy.elim (fun hy ↦ (hn y hy).trans hMN) fun hy ↦ (hn' y hy).trans hM'N]
+
+/-- **A positive multiplier valid near each point of a compact set is uniform near the set.** If
+`g ≥ 0` near a compact set `K` and near each point of `K` some `c > 0` gives `c * g ≤ h`, then a
+single `c > 0` gives `c * g ≤ h` on a neighbourhood of `K`. -/
+theorem _root_.IsCompact.exists_pos_eventually_nhdsSet_mul_le {α : Type*} [Mul α] [Zero α] [One α]
+    [LinearOrder α] [ZeroLEOneClass α] [NeZero (1 : α)] [MulPosMono α] {K : Set X}
+    (hK : IsCompact K) {g h : X → α} (hg : ∀ᶠ y in 𝓝ˢ K, 0 ≤ g y)
+    (hloc : ∀ x ∈ K, ∃ c > 0, ∀ᶠ y in 𝓝 x, c * g y ≤ h y) :
+    ∃ c > 0, ∀ᶠ y in 𝓝ˢ K, c * g y ≤ h y := by
+  -- Shrinking a multiplier keeps it valid where `g ≥ 0`, so the smaller of two multipliers works
+  -- wherever either does.
+  have : Nonempty (Ioi (0 : α)) := ⟨⟨1, zero_lt_one⟩⟩
+  obtain ⟨c, hc⟩ := hK.exists_forall_of_forall_exists_eventually (r := (· ≥ ·))
+    (p := fun (c : Ioi (0 : α)) y ↦ ∀ᶠ z in 𝓝 y, 0 ≤ g z ∧ (c : α) * g z ≤ h z)
+    (fun _ _ hab _ hy ↦ hy.mono fun _ hz ↦
+      ⟨hz.1, (mul_le_mul_of_nonneg_right (Subtype.coe_le_coe.2 hab) hz.1).trans hz.2⟩)
+    fun x hx ↦ by
+      obtain ⟨c, hc, hx'⟩ := hloc x hx
+      exact ⟨⟨c, hc⟩, nhdsWithin_le_nhds
+        ((eventually_nhdsSet_iff_forall.1 hg x hx).and hx').eventually_nhds⟩
+  exact ⟨c, c.property,
+    eventually_nhdsSet_iff_forall.2 fun y hy ↦ (hc y hy).mono fun _ ↦ And.right⟩
 
 /-- **Connected components of a compact set are compact.** The connected component of a compact
 set `K` at a point is closed in `K`, hence compact; it is empty at a point outside `K`. -/

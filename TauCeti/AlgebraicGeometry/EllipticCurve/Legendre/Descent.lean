@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Equation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.XSubT
 
 import Mathlib.Algebra.Ring.Fin
+import Mathlib.GroupTheory.QuotientGroup.UnitsModPow
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.Algebra.Polynomial.RingDivision
 import TauCeti.RingTheory.NormTrace.Pi
@@ -140,7 +141,7 @@ private noncomputable def scaledLegendreSquareClassEquivPi :
     (scaledLegendre d l).toAffine.M ≃* (Fin 3 → S) :=
   (QuotientGroup.congrRangePowMonoidHom
     (Units.mapEquiv (scaledLegendreRootEvalPi hd hl₀ hl₁).toMulEquiv) 2).trans
-      (Units.modPowPiEquiv (fun _ : Fin 3 ↦ K) 2)
+      (Units.ModPow.piEquiv (fun _ : Fin 3 ↦ K) 2)
 
 private theorem scaledLegendreSquareClassEquivPi_mk (u : (scaledLegendre d l).toAffine.Aˣ)
     (i : Fin 3) :
@@ -148,7 +149,7 @@ private theorem scaledLegendreSquareClassEquivPi_mk (u : (scaledLegendre d l).to
       QuotientGroup.mk (MulEquiv.piUnits
         (Units.map (scaledLegendreRootEvalPi hd hl₀ hl₁).toMonoidHom u) i) := by
   simp only [scaledLegendreSquareClassEquivPi, MulEquiv.trans_apply,
-    QuotientGroup.congrRangePowMonoidHom_mk, Units.modPowPiEquiv_mk]
+    QuotientGroup.congrRangePowMonoidHom_mk, Units.ModPow.piEquiv_mk]
   rfl
 
 /-- The square classes of the scaled Legendre cubic algebra are the triples of square classes

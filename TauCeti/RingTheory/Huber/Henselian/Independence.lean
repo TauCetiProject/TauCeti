@@ -77,7 +77,7 @@ theorem radical_eq_comap_topologicallyNilpotentIdeal {B : Subring A}
   · rintro ⟨n, hn⟩
     have := hI _ (I.mul_mem_left x hn)
     rw [← pow_succ'] at this
-    exact IsTopologicallyNilpotent.of_pow n.succ_ne_zero (by exact_mod_cast this)
+    exact (isTopologicallyNilpotent_pow_iff n.succ_ne_zero).mp (by exact_mod_cast this)
   · intro hx
     -- `x` is also topologically nilpotent in the subspace topology, so a power of it lies in `I`.
     have hx' : IsTopologicallyNilpotent x := isTopologicallyNilpotent_mk x.property hx

@@ -431,6 +431,15 @@ namespace Complex
 
 open ComplexConjugate
 
+/-- A nonzero complex number divided by its conjugate has norm one. -/
+theorem norm_div_conj {z : ℂ} (hz : z ≠ 0) : ‖z / conj z‖ = 1 := by
+  rw [norm_div, norm_conj, div_self (norm_ne_zero_iff.mpr hz)]
+
+/-- The distance from `z / conj z` to `1` is twice the absolute imaginary part over `‖z‖`. -/
+theorem norm_one_sub_div_conj {z : ℂ} (hz : z ≠ 0) : ‖1 - z / conj z‖ = 2 * |z.im| / ‖z‖ := by
+  conv_lhs => rw [← div_self (by simpa using hz : conj z ≠ 0), ← sub_div]
+  rw [norm_div, ← dist_eq_norm, dist_conj_self, norm_conj]
+
 /-- The imaginary part of a quotient is the imaginary part of the conjugate product divided
 by the squared norm of the denominator. -/
 theorem div_im_eq_im_mul_conj_div_normSq (z w : ℂ) :

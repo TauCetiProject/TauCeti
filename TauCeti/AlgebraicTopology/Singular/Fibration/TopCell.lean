@@ -315,6 +315,13 @@ private lemma isIso_singularHomologyMap_cellDiskPullbackBallPairι
     · exact Or.inl fun x hx ↦ by rw [TopPair.range_ofSubset_map]; exact hx
     · exact Or.inr fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩
 
+/-- A point of `Pⱼ` off the fibre over the centre of the disk lies off the fibre of `p` over the
+centre of the cell. -/
+private lemma apply_cellDiskPullback_ne (x : (cellDiskPullbackPair p C n j).fst)
+    (hx : (x.val.1 : ULift.{u} (Fin n → ℝ)) ≠ 0) : p x.val.2 ≠ map n j 0 := by
+  rw [apply_cellDiskPullback, Ne, map_eq_map_zero_iff j (norm_down_cellDiskPullback_le_one n j x)]
+  exact fun h ↦ hx (ULift.ext h)
+
 end CellPullback
 
 section Cell
@@ -325,13 +332,6 @@ private lemma mem_preimage_skeletonLT_succ (x : (cellDiskPullbackPair p C n j).f
     x.val.2 ∈ p ⁻¹' (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) := by
   rw [mem_preimage, apply_cellDiskPullback]
   exact map_mem_skeletonLT_succ j (norm_down_cellDiskPullback_le_one n j x)
-
-/-- A point of `Pⱼ` off the fibre over the centre of the disk lies off the fibre of `p` over the
-centre of the cell. -/
-private lemma apply_cellDiskPullback_ne (x : (cellDiskPullbackPair p C n j).fst)
-    (hx : (x.val.1 : ULift.{u} (Fin n → ℝ)) ≠ 0) : p x.val.2 ≠ map n j 0 := by
-  rw [apply_cellDiskPullback, Ne, map_eq_map_zero_iff j (norm_down_cellDiskPullback_le_one n j x)]
-  exact fun h ↦ hx (ULift.ext h)
 
 variable (p C) in
 /-- The projection `(Pⱼ, Pⱼ ∖ Fⱼ) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ ∖ {χⱼ(0)}))`. -/

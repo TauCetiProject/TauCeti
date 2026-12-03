@@ -120,6 +120,7 @@ set of the earlier ones.
   its list of entries.
 * `Fin.exists_tuple_forall_image_Iio`: finite dependent choice, building a tuple each of whose
   entries is chosen relative to the set of the earlier entries.
+* `Fin.range_fin_two`: the range of a pair `u : Fin 2 → α` is `{u 0, u 1}`.
 -/
 
 public section
@@ -896,5 +897,10 @@ theorem contractNth_succ_castSucc_insertNth_castSucc {j : Fin (n + 1)} {k : Fin 
   split_ifs <;> first | omega | rfl | (congr 1; omega) | (congr 2; omega)
 
 end InsertNth
+
+/-- The range of a pair `u : Fin 2 → α` is `{u 0, u 1}`. -/
+theorem range_fin_two {α : Type*} (u : Fin 2 → α) : Set.range u = {u 0, u 1} := by
+  ext x
+  simp [Fin.exists_fin_two, eq_comm]
 
 end Fin
