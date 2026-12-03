@@ -63,6 +63,10 @@ induced by `A⁻¹` (`TauCeti.pontryaginThomSphereMap_comp_prodUnitsHomeomorph_c
 * `TauCeti.IsFramedTube.comp_prodMap_const`: the fibre of a framed tube over an isolated point of
   its core is a framed tube around that point, and near that point the two collapses agree
   (`TauCeti.IsFramedTube.pontryaginThomCollapse_eventuallyEq_comp_prodMap_const`).
+* `TauCeti.IsFramedTube.framing`: the framing `v ↦ τ (s, v)` at a point `s` of the core, an open
+  embedding when `s` is isolated (`TauCeti.IsFramedTube.isOpenEmbedding_framing`). Along it the
+  collapse onto the sphere is the chart `ℝᵏ → Sᵏ` of the complement of the basepoint
+  (`TauCeti.IsFramedTube.pontryaginThomSphereMap_comp_framing`).
 * `Topology.IsOpenEmbedding.isFramedTube_prodMap`: an open embedding `e : V → F` gives the product
   tube `(x, v) ↦ (x, e v)` around the slice `S × {e 0}` of `S × F`.
 * `TauCeti.isLocalHomeomorphOn_pontryaginThomCollapse_comp`: the collapse along a map
@@ -202,6 +206,39 @@ theorem comp_prodMap_const (h : IsFramedTube f τ) {s : S} (hs : IsOpen ({s} : S
   rcases U.eq_empty_or_nonempty with rfl | ⟨u, hu⟩
   · simp
   · rwa [Subsingleton.eq_univ_of_nonempty ⟨u, hu⟩, image_univ, range_const]
+
+/-- The **framing** of a framed tube `τ : S × V → M` at a point `s` of its core: the map
+`v ↦ τ (s, v)` of the fibre `V` into `M`, sending the origin to `f s`
+(`TauCeti.IsFramedTube.framing_zero`). -/
+def framing (h : IsFramedTube f τ) (s : S) : C(V, M) :=
+  ⟨fun v ↦ τ (s, v), h.isOpenEmbedding.continuous.comp (.prodMk_right s)⟩
+
+@[simp]
+theorem framing_apply (h : IsFramedTube f τ) (s : S) (v : V) : h.framing s v = τ (s, v) :=
+  (rfl)
+
+/-- The framing at `s` sends the origin to the point `f s` of the core. It takes priority over
+`TauCeti.IsFramedTube.framing_apply`, so that `simp` normalizes the base point to `f s`. -/
+@[simp high]
+theorem framing_zero (h : IsFramedTube f τ) (s : S) : h.framing s 0 = f s :=
+  h.apply_zero s
+
+/-- The framing at an isolated point `s` of the core is an open embedding of the fibre. -/
+theorem isOpenEmbedding_framing (h : IsFramedTube f τ) {s : S} (hs : IsOpen ({s} : Set S)) :
+    IsOpenEmbedding (h.framing s) := by
+  -- The framing is the tube around the single point `f s`, read on `V ≃ₜ Unit × V`.
+  have hτs : ⇑(h.framing s) =
+      (τ ∘ Prod.map (fun _ : Unit ↦ s) id) ∘ (Homeomorph.punitProd V).symm :=
+    funext fun _ ↦ rfl
+  rw [hτs]
+  exact (h.comp_prodMap_const hs).isOpenEmbedding.comp (Homeomorph.punitProd V).symm.isOpenEmbedding
+
+/-- The framing of the tube around an isolated point `f s` of the core is the framing of `τ` at
+`s`. -/
+@[simp]
+theorem framing_comp_prodMap_const (h : IsFramedTube f τ) {s : S} (hs : IsOpen ({s} : Set S)) :
+    (h.comp_prodMap_const hs).framing () = h.framing s :=
+  ContinuousMap.ext fun _ ↦ rfl
 
 /-- Near a point `f s` of the core, the collapse of the tube `τ` agrees with the collapse of the
 tube `v ↦ τ (s, v)` around the single point `f s`: on the open set `τ ({s} × V)` both read the
@@ -416,6 +453,16 @@ theorem pontryaginThomSphereMap_of_notMem_range {k : ℕ} [CompactSpace S] [T2Sp
     (s₀ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) {m : M} (hm : m ∉ range τ) :
     pontryaginThomSphereMap hτ s₀ m = s₀ := by
   simp [pontryaginThomSphereMap, pontryaginThomCollapse_of_notMem_range hm]
+
+/-- **Along a framing, the collapse onto the sphere is the chart of the sphere.** The collapse
+onto `Sᵏ` of a framed tube, composed with its framing `v ↦ τ (s, v)` at any point `s` of the core,
+is the chart `ℝᵏ → Sᵏ` of the complement of the basepoint. -/
+@[simp]
+theorem IsFramedTube.pontryaginThomSphereMap_comp_framing {k : ℕ} [CompactSpace S] [T2Space M]
+    {τ : S × (Fin k → ℝ) → M} (h : IsFramedTube f τ)
+    (s₀ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (s : S) :
+    (pontryaginThomSphereMap h.isOpenEmbedding s₀).comp (h.framing s) = onePointSphereChart k s₀ :=
+  ContinuousMap.ext fun _ ↦ by simp
 
 /-- Isotopic tubes have homotopic collapses onto the sphere, relative to the points no tube of the
 isotopy meets: these stay at the basepoint `s₀` throughout. -/

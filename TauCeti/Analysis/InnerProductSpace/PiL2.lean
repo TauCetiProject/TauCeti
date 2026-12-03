@@ -64,6 +64,8 @@ Borel measurable structure on the scalar field.
 * `EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere`: the coordinates of a point of the
   unit sphere have dot product `1` with themselves.
 * `EuclideanSpace.norm_fin_one`: the norm on `ℝ¹` is the absolute value of the coordinate.
+* `EuclideanSpace.mem_sphere_fin_one`, `EuclideanSpace.mem_ball_fin_one`: spheres and open balls
+  of `ℝ¹` in terms of the coordinate.
 * `EuclideanSpace.norm_sq_fin_two`: the squared norm on `ℝ²` is `x₀² + x₁²`.
 * `EuclideanSpace.sq_add_sq_add_sq_of_mem_sphere`: the coordinates of a point of the unit sphere
   of `ℝ³` satisfy `x₀² + x₁² + x₂² = 1`.
@@ -240,6 +242,20 @@ theorem dotProduct_ofLp_self_eq_one_of_mem_sphere {x : EuclideanSpace ℝ ι}
 /-- The Euclidean norm on `ℝ¹` is the absolute value of the coordinate. -/
 theorem norm_fin_one (x : EuclideanSpace ℝ (Fin 1)) : ‖x‖ = |x 0| := by
   rw [EuclideanSpace.norm_eq, Fin.sum_univ_one, Real.norm_eq_abs, Real.sqrt_sq_eq_abs, abs_abs]
+
+/-- A point of `ℝ¹` lies on the sphere of radius `r ≥ 0` about `y` exactly when its coordinate is
+one of the two endpoints `y 0 - r` and `y 0 + r`. -/
+theorem mem_sphere_fin_one {x y : EuclideanSpace ℝ (Fin 1)} {r : ℝ} (hr : 0 ≤ r) :
+    x ∈ Metric.sphere y r ↔ x 0 = y 0 - r ∨ x 0 = y 0 + r := by
+  rw [Metric.mem_sphere, dist_eq_norm, norm_fin_one, PiLp.sub_apply, abs_eq hr, or_comm,
+    sub_eq_iff_eq_add', sub_eq_iff_eq_add', ← sub_eq_add_neg]
+
+/-- A point of `ℝ¹` lies in the open ball of radius `r` about `y` exactly when its coordinate lies
+in the open interval `(y 0 - r, y 0 + r)`. -/
+theorem mem_ball_fin_one {x y : EuclideanSpace ℝ (Fin 1)} {r : ℝ} :
+    x ∈ Metric.ball y r ↔ y 0 - r < x 0 ∧ x 0 < y 0 + r := by
+  rw [Metric.mem_ball, dist_eq_norm, norm_fin_one, PiLp.sub_apply, abs_sub_lt_iff,
+    sub_lt_iff_lt_add', sub_lt_comm, and_comm]
 
 /-- The squared Euclidean norm on `ℝ²` is the sum of the squared coordinates. -/
 theorem norm_sq_fin_two (x : EuclideanSpace ℝ (Fin 2)) : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
