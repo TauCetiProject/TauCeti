@@ -74,9 +74,8 @@ for parameters in the closed unit ball.
   keeps the whole unstable set of `p`; dually `TauCeti.stableSet_perturb_eq` for closed supports
   where `f < c` and `c ≤ f q`.
   `TauCeti.exists_pos_forall_mapsTo_negativeGradientFlow_perturb`: if the flow of `f` maps a
-  compact set into an open set at time `T`, so do small perturbations; in particular
-  (`TauCeti.exists_pos_forall_value_negativeGradientFlow_perturb_lt`) if the time-`T` images lie
-  in `{y | f y < c}`, the time-`T` images under the perturbed flow still lie in `{y | f y < c}`.
+  compact set into an open set at time `T`, so do small perturbations (for instance into a strict
+  sublevel `{y | f y < c}` of `f`).
 * `TauCeti.range_fst_fderiv_perturbedFlow_inr_le`: at the parameter `0`, a family whose members
   all belong to a second family moves the perturbed flow in no more directions than the second.
 * `TauCeti.negativeGradientFlow_perturb_apply_eq`, `TauCeti.mem_stableSet_perturb_iff`,
@@ -976,21 +975,6 @@ theorem exists_pos_forall_mapsTo_negativeGradientFlow_perturb (hd : Differentiab
   have h1 := hεC hsε x hx
   rwa [perturbedFlow_apply_of_norm_le hd hf hh hc
     (hs.le.trans (min_le_right _ _)) hf'] at h1
-
-/-- **Descent persists under small perturbations.** If the time-`T` images of a compact set `C`
-under the negative-gradient flow of `f` lie in `{y | f y < c}`, then for all sufficiently small `s`
-its time-`T` images under the negative-gradient flow of `perturb f h s` also lie in
-`{y | f y < c}`, the strict sublevel of the original `f`. -/
-theorem exists_pos_forall_value_negativeGradientFlow_perturb_lt (hd : Differentiable ℝ f)
-    (hf : LipschitzWith K (∇ f)) (hh : ∀ i, ContDiff ℝ 2 (h i))
-    (hc : ∀ i, HasCompactSupport (h i)) {C : Set E} (hC : IsCompact C) {T c : ℝ}
-    (hT : ∀ x ∈ C, f (negativeGradientFlow f hf T x) < c) :
-    ∃ δ > 0, ∀ s : EuclideanSpace ℝ ι, ‖s‖ < δ → ∀ ⦃K' : ℝ≥0⦄
-      (hf' : LipschitzWith K' (∇ (perturb f h s))),
-      ∀ x ∈ C, f (negativeGradientFlow (perturb f h s) hf' T x) < c :=
-  exists_pos_forall_mapsTo_negativeGradientFlow_perturb hd hf hh hc hC
-    (isOpen_lt hd.continuous continuous_const) hT
-
 
 end ParameterDerivative
 
