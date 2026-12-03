@@ -27,9 +27,7 @@ namespace TauCeti.ThetaLift
 below the target rank when the rank increases. -/
 theorem colLen_zero_liftDiagram_le (k step j aτ κ g : ℕ) :
     (liftDiagram k step j aτ κ g).colLen 0 ≤ k + j * step := by
-  by_contra! h
-  have hmem := YoungDiagram.mem_iff_lt_colLen.mpr h
-  simpa using YoungDiagram.mem_iff_lt_rowLen.mp hmem
+  exact YoungDiagram.rowLen_eq_zero_iff.mp (rowLen_liftDiagram_eq_zero le_rfl aτ κ g)
 
 /-- The number of boxes is the sum of height times multiplicity over the prescribed blocks.
 If the source has rank zero, the extra first-row block is absent. -/
@@ -59,7 +57,7 @@ theorem card_liftDiagram (k step j aτ κ g : ℕ) :
 /-- When the initial rank is at least two, zeroing the extra first-row block erases exactly
 all height-one columns: the first row shrinks to the second row's length and all later rows
 are unchanged. -/
-theorem rowLen_liftDiagram_erase_heightOne {k step j : ℕ} (hk : 1 < k) (aτ κ g i : ℕ) :
+theorem rowLen_liftDiagram_zero_eq_rowLen_max_one {k step j : ℕ} (hk : 1 < k) (aτ κ g i : ℕ) :
     (liftDiagram k step j 0 κ g).rowLen i =
       (liftDiagram k step j aτ κ g).rowLen (max 1 i) := by
   by_cases hi : i = 0
