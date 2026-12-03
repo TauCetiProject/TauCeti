@@ -151,6 +151,19 @@ theorem toEuclideanLin_eigenvectorBasis (j : ι) :
   rw [← RCLike.real_smul_eq_coe_smul (K := 𝕜)]
   simp [toLpLin_apply, hB.mulVec_eigenvectorBasis]
 
+/-- Raising a Hermitian matrix to the power `k` raises its eigenvalues to the same power
+on the original orthonormal eigenbasis. -/
+theorem toEuclideanLin_pow_eigenvectorBasis (k : ℕ) (j : ι) :
+    (B ^ k).toEuclideanLin (hB.eigenvectorBasis j) =
+      (hB.eigenvalues j : 𝕜) ^ k • hB.eigenvectorBasis j := by
+  have hj : Module.End.HasEigenvector B.toEuclideanLin (hB.eigenvalues j : 𝕜)
+      (hB.eigenvectorBasis j) :=
+    Module.End.hasEigenvector_iff.mpr
+      ⟨Module.End.mem_eigenspace_iff.mpr (hB.toEuclideanLin_eigenvectorBasis j),
+        norm_ne_zero_iff.mp (by simp)⟩
+  rw [Matrix.toLpLin_pow]
+  exact hj.pow_apply k
+
 /-- In the eigen-coordinates of a Hermitian matrix, its quadratic form is the sum of the squared
 moduli of the coordinates weighted by the eigenvalues. -/
 theorem inner_toEuclideanLin_sum_smul_eigenvectorBasis (c : ι → 𝕜) :
