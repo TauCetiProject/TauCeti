@@ -55,7 +55,8 @@ stabilizer of a cusp, moved to `∞`, consists of translations.
   is scalar, whence `TauCeti.ker_toPermHom_onePoint_eq_center`, the kernel of the permutation
   representation of `GL₂(F)` on the projective line.
 * `OnePoint.instMulActionPGL`: the action of `PGL(2, K)` on `OnePoint K`, with `pglMk_smul` and its
-  faithfulness.
+  faithfulness, and `OnePoint.pglMk_smul_zero_eq_infty_iff` and `OnePoint.pglMk_smul_zero`: where
+  the class of `!![a, b; c, d]` sends `0`, in terms of its entries.
 * `OnePoint.instMulActionPSL`: the action of `PSL(2, K)` on `OnePoint K`, with `pslMk_smul`, and
   `equivProjectivization_pslMk_smul_eq_mk`, its effect on homogeneous coordinates.
 * `Matrix.ProjectiveSpecialLinearGroup.toPGL_smul`: the inclusion `PSL(2, K) → PGL(2, K)` is
@@ -208,6 +209,17 @@ instance instMulActionPGL : MulAction PGL(2, K) (OnePoint K) :=
 lemma pglMk_smul (g : GL (Fin 2) K) (c : OnePoint K) :
     Matrix.ProjGenLinGroup.mk g • c = g • c :=
   Matrix.ProjGenLinGroup.mk_smul TauCeti.scalar_smul_onePoint_eq_self g c
+
+/-- The class in `PGL(2, K)` of `!![a, b; c, d]` sends `0` to `∞` exactly when `d = 0`. -/
+theorem pglMk_smul_zero_eq_infty_iff (g : GL (Fin 2) K) :
+    Matrix.ProjGenLinGroup.mk g • ((0 : K) : OnePoint K) = ∞ ↔ g 1 1 = 0 := by
+  simp
+
+/-- The class in `PGL(2, K)` of `!![a, b; c, d]` with `d ≠ 0` sends `0` to the affine point
+`b / d`. -/
+theorem pglMk_smul_zero {g : GL (Fin 2) K} (hg : g 1 1 ≠ 0) :
+    Matrix.ProjGenLinGroup.mk g • ((0 : K) : OnePoint K) = ((g 0 1 / g 1 1 : K) : OnePoint K) := by
+  simp [smul_some_eq_ite, hg]
 
 /-- **The action of `PGL(2, K)` on `OnePoint K` is faithful**: a matrix fixing every point of the
 projective line is central (`TauCeti.ker_toPermHom_onePoint_eq_center`), so it is trivial in

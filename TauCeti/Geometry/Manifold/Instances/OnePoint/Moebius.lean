@@ -59,6 +59,9 @@ surface, and in the affine coordinate the transformation of `!![a, b; c, d]` has
 * `OnePoint.affineChart_equivProjectivization_symm_mk` and
   `OnePoint.invChart_equivProjectivization_symm_mk`: the two charts in homogeneous coordinates.
 * `OnePoint.invChart_symm_eq_smul`: the inverse of the inverted chart is a Möbius transformation.
+* `OnePoint.affineChart_chartMoebius_smul`: each chart is the affine chart composed with a Möbius
+  transformation `OnePoint.chartMoebius x`, the identity or the inversion `OnePoint.inversion`
+  (`OnePoint.affineChart_inversion_smul`).
 * `Matrix.GeneralLinearGroup.contMDiff_smul_coe_prod`: a Möbius transformation restricted to `𝕜`
   is analytic jointly in the matrix and the point.
 * `Matrix.GeneralLinearGroup.contMDiff_smul_coe`: a Möbius transformation restricted to `𝕜` is
@@ -139,6 +142,69 @@ theorem invChart_symm_eq_smul (w : 𝕜) :
       (by simp) • (w : OnePoint 𝕜) := by
   rw [smul_some_eq_ite]
   by_cases hw : w = 0 <;> simp [GeneralLinearGroup.mkOfDetNeZero, hw]
+
+end Proper
+
+/-! ### The charts as Möbius transformations of the affine chart -/
+
+omit [DecidableEq 𝕜] in
+/-- The Möbius transformation `z ↦ 1 / z`, the class in `PGL(2, 𝕜)` of `!![0, 1; 1, 0]`. -/
+def inversion : PGL(2, 𝕜) :=
+  ProjGenLinGroup.mk
+    (GeneralLinearGroup.mkOfDetNeZero (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) 𝕜) (by simp))
+
+/-- The inversion `z ↦ 1 / z` sends exactly `0` to `∞`. -/
+theorem inversion_smul_eq_infty_iff (y : OnePoint 𝕜) :
+    (inversion (𝕜 := 𝕜)) • y = (∞ : OnePoint 𝕜) ↔ y = ((0 : 𝕜) : OnePoint 𝕜) := by
+  induction y using OnePoint.rec with
+  | infty => simp [inversion, smul_infty_eq_ite, GeneralLinearGroup.mkOfDetNeZero]
+  | coe z => simp [inversion, GeneralLinearGroup.mkOfDetNeZero]
+
+omit [DecidableEq 𝕜] in
+/-- The Möbius transformation `h` with `chartAt 𝕜 x = affineChart ∘ (h • ·)`
+(`OnePoint.affineChart_chartMoebius_smul`): the identity at a finite point and the inversion
+`z ↦ 1 / z` at `∞`. -/
+def chartMoebius (x : OnePoint 𝕜) : PGL(2, 𝕜) :=
+  x.elim inversion fun _ ↦ 1
+
+omit [DecidableEq 𝕜] in
+@[simp]
+theorem chartMoebius_infty : chartMoebius (∞ : OnePoint 𝕜) = inversion :=
+  (rfl)
+
+omit [DecidableEq 𝕜] in
+@[simp]
+theorem chartMoebius_coe (z : 𝕜) : chartMoebius (z : OnePoint 𝕜) = 1 :=
+  (rfl)
+
+section Proper
+
+variable [ProperSpace 𝕜]
+
+/-- The inverted chart is the affine chart composed with the inversion `z ↦ 1 / z`. -/
+theorem affineChart_inversion_smul (y : OnePoint 𝕜) :
+    affineChart ((inversion (𝕜 := 𝕜)) • y) = invChart y := by
+  induction y using OnePoint.rec with
+  | infty => simp [inversion, smul_infty_eq_ite, GeneralLinearGroup.mkOfDetNeZero]
+  | coe z =>
+    by_cases hz : z = 0 <;>
+      simp [inversion, smul_some_eq_ite, GeneralLinearGroup.mkOfDetNeZero, hz]
+
+/-- **Each chart of the projective line is a Möbius transformation followed by the affine
+chart.** -/
+theorem affineChart_chartMoebius_smul (x y : OnePoint 𝕜) :
+    affineChart (chartMoebius x • y) = chartAt 𝕜 x y := by
+  induction x using OnePoint.rec with
+  | infty => exact affineChart_inversion_smul y
+  | coe z => simp
+
+/-- The Möbius transformation `OnePoint.chartMoebius x` sends the source of the chart at `x`, and
+only that, into the affine line. -/
+theorem chartMoebius_smul_ne_infty_iff (x y : OnePoint 𝕜) :
+    chartMoebius x • y ≠ (∞ : OnePoint 𝕜) ↔ y ∈ (chartAt 𝕜 x).source := by
+  induction x using OnePoint.rec with
+  | infty => simpa using (inversion_smul_eq_infty_iff y).not
+  | coe z => simp
 
 end Proper
 

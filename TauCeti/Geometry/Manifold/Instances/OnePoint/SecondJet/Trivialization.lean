@@ -56,7 +56,8 @@ The proofs read Möbius transformations through matrices. The class of
 the entries, and as the projection `GL (Fin 2) 𝕜 → PGL(2, 𝕜)` is an open quotient map this gives
 continuity on `PGL(2, 𝕜)`. Conversely the transformation with second jet `(p, v, w)`, `p` finite,
 is the class of `!![v + p c, p; c, 1]` with `c = -w / (2 v)`. The inverted chart is the affine chart
-composed with the Möbius transformation `z ↦ 1 / z`, which reduces it to the affine chart.
+composed with the Möbius transformation `z ↦ 1 / z` (`OnePoint.affineChart_chartMoebius_smul`),
+which reduces it to the affine chart.
 
 ## Main definitions
 
@@ -97,16 +98,10 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [DecidableEq 𝕜] [Prope
 /-! ### Second jets of matrices -/
 
 omit [ProperSpace 𝕜] in
-private theorem mk_smul_zero_ne_infty_iff {M : GL (Fin 2) 𝕜} :
-    ProjGenLinGroup.mk M • ((0 : 𝕜) : OnePoint 𝕜) ≠ ∞ ↔ M 1 1 ≠ 0 := by
-  rw [pglMk_smul, smul_some_eq_ite]
-  split_ifs with h <;> simp_all
-
-omit [ProperSpace 𝕜] in
-private theorem mk_smul_zero {M : GL (Fin 2) 𝕜} (hM : M 1 1 ≠ 0) :
-    ProjGenLinGroup.mk M • ((0 : 𝕜) : OnePoint 𝕜) = ((M 0 1 / M 1 1 : 𝕜) : OnePoint 𝕜) := by
-  rw [pglMk_smul, smul_some_eq_ite]
-  simp [hM]
+private theorem preimage_mk_setOf_smul_zero_ne_infty :
+    ProjGenLinGroup.mk ⁻¹' {g : PGL(2, 𝕜) | g • ((0 : 𝕜) : OnePoint 𝕜) ≠ ∞} =
+      {M : GL (Fin 2) 𝕜 | M 1 1 ≠ 0} :=
+  ext fun M ↦ (pglMk_smul_zero_eq_infty_iff M).not
 
 private theorem deriv_mk_smul {M : GL (Fin 2) 𝕜} (hM : M 1 1 ≠ 0) :
     deriv (writtenInExtChartAt 𝓘(𝕜) 𝓘(𝕜) ((0 : 𝕜) : OnePoint 𝕜)
@@ -163,17 +158,16 @@ private theorem pglSecondJetEquiv_symm_coe [NeZero (2 : 𝕜)] (x : 𝕜 × 𝕜
     simp [GeneralLinearGroup.mkOfDetNeZero, jetMatrix]
   rw [Equiv.symm_apply_eq, pglSecondJetEquiv_apply, jetPGL]
   refine Prod.ext ?_ (Prod.ext (Units.ext ?_) ?_)
-  · rw [mk_smul_zero (by simp [h11])]
+  · rw [pglMk_smul_zero (by simp [h11])]
     simp [GeneralLinearGroup.mkOfDetNeZero, jetMatrix]
   · rw [Units.val_mk0, deriv_mk_smul (by simp [h11]), h11]
     simp [GeneralLinearGroup.mkOfDetNeZero, det_jetMatrix]
   · rw [iteratedDeriv_two_mk_smul (by simp [h11]), h11]
     simp only [GeneralLinearGroup.mkOfDetNeZero, GeneralLinearGroup.val_mk', det_jetMatrix]
     simp only [jetMatrix, of_apply, cons_val', cons_val_one, cons_val_zero, empty_val',
-      cons_val_fin_one, one_pow, div_one]
+      cons_val_fin_one, one_pow, div_one, Units.val_inv_eq_inv_val]
     have h2 : (2 : 𝕜) ≠ 0 := two_ne_zero
-    field_simp
-    rw [mul_assoc, Units.inv_mul, mul_one]
+    field_simp [x.2.1.ne_zero]
 
 /-! ### Continuity over the affine chart -/
 
@@ -183,11 +177,7 @@ at `0` of `g` in the affine charts depend continuously on `g`. -/
 theorem continuousOn_pglSecondJetEquiv [NeZero (2 : 𝕜)] :
     ContinuousOn (pglSecondJetEquiv (𝕜 := 𝕜)) {g | g • ((0 : 𝕜) : OnePoint 𝕜) ≠ ∞} := by
   rw [← ProjGenLinGroup.isOpenQuotientMap_mk.continuousOn_comp_iff]
-  have hS : ProjGenLinGroup.mk ⁻¹' {g : PGL(2, 𝕜) | g • ((0 : 𝕜) : OnePoint 𝕜) ≠ ∞} =
-      {M : GL (Fin 2) 𝕜 | M 1 1 ≠ 0} := by
-    ext M
-    exact mk_smul_zero_ne_infty_iff
-  rw [hS]
+  rw [preimage_mk_setOf_smul_zero_ne_infty]
   have he (i j : Fin 2) : ContinuousOn (fun M : GL (Fin 2) 𝕜 ↦ M i j) {M | M 1 1 ≠ 0} :=
     (Units.continuous_val.matrix_elem i j).continuousOn
   have hd : ContinuousOn (fun M : GL (Fin 2) 𝕜 ↦ (M : Matrix (Fin 2) (Fin 2) 𝕜).det)
@@ -197,7 +187,7 @@ theorem continuousOn_pglSecondJetEquiv [NeZero (2 : 𝕜)] :
   refine ContinuousOn.prodMk ?_ (ContinuousOn.prodMk ?_ ?_)
   · refine (continuous_coe.comp_continuousOn ((he 0 1).div (he 1 1) fun M hM ↦ hM)).congr
       fun M hM ↦ ?_
-    simp [mk_smul_zero hM]
+    simp [pglMk_smul_zero hM]
   · refine Units.isEmbedding_val₀.continuousOn_iff.2 ?_
     refine (hd.div ((he 1 1).pow 2) fun M hM ↦ pow_ne_zero 2 hM).congr fun M hM ↦ ?_
     simp only [Function.comp_apply, Equiv.toFun_as_coe, Pi.div_apply, Pi.pow_apply]
@@ -222,60 +212,13 @@ theorem continuousOn_pglSecondJetEquiv_symm [NeZero (2 : 𝕜)] :
     simp only [Function.comp_apply, affineChart_coe]
     exact pglSecondJetEquiv_symm_coe (p, f)
 
-/-! ### The charts as Möbius transformations of the affine chart -/
-
-/-- The Möbius transformation `z ↦ 1 / z`. -/
-private noncomputable def inversion : PGL(2, 𝕜) :=
-  ProjGenLinGroup.mk
-    (GeneralLinearGroup.mkOfDetNeZero (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) 𝕜) (by simp))
-
-/-- The inverted chart is the affine chart composed with `z ↦ 1 / z`. -/
-private theorem affineChart_inversion_smul (y : OnePoint 𝕜) :
-    affineChart ((inversion (𝕜 := 𝕜)) • y) = invChart y := by
-  induction y using OnePoint.rec with
-  | infty => simp [inversion, smul_infty_eq_ite, GeneralLinearGroup.mkOfDetNeZero]
-  | coe z =>
-    by_cases hz : z = 0 <;>
-      simp [inversion, smul_some_eq_ite, GeneralLinearGroup.mkOfDetNeZero, hz]
-
-omit [ProperSpace 𝕜] in
-private theorem inversion_smul_ne_infty_iff (y : OnePoint 𝕜) :
-    (inversion (𝕜 := 𝕜)) • y ≠ ∞ ↔ y ≠ ((0 : 𝕜) : OnePoint 𝕜) := by
-  induction y using OnePoint.rec with
-  | infty => simp [inversion, smul_infty_eq_ite, GeneralLinearGroup.mkOfDetNeZero]
-  | coe z =>
-    by_cases hz : z = 0 <;>
-      simp [inversion, smul_some_eq_ite, GeneralLinearGroup.mkOfDetNeZero, hz]
-
-/-- The Möbius transformation `h` with `chartAt 𝕜 x = affineChart ∘ (h • ·)`: the identity at a
-finite point and `z ↦ 1 / z` at `∞`. -/
-private noncomputable def chartMoebius (x : OnePoint 𝕜) : PGL(2, 𝕜) :=
-  x.elim inversion fun _ ↦ 1
-
-private theorem affineChart_chartMoebius_smul (x y : OnePoint 𝕜) :
-    affineChart (chartMoebius x • y) = chartAt 𝕜 x y := by
-  induction x using OnePoint.rec with
-  | infty => exact affineChart_inversion_smul y
-  | coe z => simp [chartMoebius]
-
-private theorem chartMoebius_smul_ne_infty_iff (x y : OnePoint 𝕜) :
-    chartMoebius x • y ≠ ∞ ↔ y ∈ (chartAt 𝕜 x).source := by
-  induction x using OnePoint.rec with
-  | infty => simpa [chartMoebius] using inversion_smul_ne_infty_iff y
-  | coe z => simp [chartMoebius]
-
 /-! ### The trivializations -/
 
 omit [ProperSpace 𝕜] in
 private theorem isOpen_setOf_smul_zero_ne_infty :
     IsOpen {g : PGL(2, 𝕜) | g • ((0 : 𝕜) : OnePoint 𝕜) ≠ ∞} := by
-  rw [← ProjGenLinGroup.isQuotientMap_mk.isOpen_preimage]
-  have : ProjGenLinGroup.mk ⁻¹' {g : PGL(2, 𝕜) | g • ((0 : 𝕜) : OnePoint 𝕜) ≠ ∞} =
-      (fun M : GL (Fin 2) 𝕜 ↦ M 1 1) ⁻¹' {0}ᶜ := by
-    ext M
-    exact mk_smul_zero_ne_infty_iff
-  rw [this]
-  exact isOpen_compl_singleton.preimage (Units.continuous_val.matrix_elem 1 1)
+  rw [← ProjGenLinGroup.isQuotientMap_mk.isOpen_preimage, preimage_mk_setOf_smul_zero_ne_infty]
+  exact isOpen_ne_fun (Units.continuous_val.matrix_elem 1 1) continuous_const
 
 /-- The second-jet coordinates of `g` recover `g` from its value at `0`. -/
 private theorem pglSecondJetEquiv_symm_smul_zero_snd [NeZero (2 : 𝕜)] (g : PGL(2, 𝕜)) :
@@ -389,7 +332,8 @@ theorem pglSecondJetTrivialization_smul_zero (g : PGL(2, 𝕜)) :
       fun z : 𝕜 ↦ chartAt 𝕜 (g • ((0 : 𝕜) : OnePoint 𝕜)) (g • (z : OnePoint 𝕜)) := by
     funext z
     simp [writtenInExtChartAt]
-  refine Prod.ext (by rw [pglSecondJetEquiv_apply]; rfl) (Prod.ext (Units.ext ?_) ?_)
+  refine Prod.ext (by rw [Trivialization.coe_fst' _ hg, pglSecondJetEquiv_apply])
+    (Prod.ext (Units.ext ?_) ?_)
   · rw [val_pglSecondJetTrivialization_apply_snd_fst hg, pglSecondJetEquiv_apply, Units.val_mk0,
       hw]
   · rw [pglSecondJetTrivialization_apply_snd_snd hg, pglSecondJetEquiv_apply]
