@@ -17,8 +17,8 @@ Let `u` be a section of a smooth vector bundle `W → M`, and
 `TauCeti.BundleDistribution.ofSection I G u` its distributional section, the functional
 `φ ↦ ∫ φ (u)` on the dual-density tests. Its support (`TauCeti.BundleTest.dsupport`) lies in the
 closed support of `u`
-(`TauCeti.BundleDistribution.dsupport_ofSection_subset`): a test supported where `u` vanishes pairs
-with `u` to a zero density. For a continuous section the two supports agree
+(`TauCeti.BundleDistribution.dsupport_ofSection_subset_tsupport`): a test supported where `u`
+vanishes pairs with `u` to a zero density. For a continuous section the two supports agree
 (`TauCeti.BundleDistribution.dsupport_ofSection`), so `u` vanishes at every point outside the
 support of its distributional section
 (`TauCeti.BundleDistribution.eq_zero_of_notMem_dsupport_ofSection`). Indeed, if `ofSection u`
@@ -56,7 +56,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 omit [FiniteDimensional ℝ G] in
 /-- The distributional section of a section `u` is supported in the closed support of `u`. -/
-theorem dsupport_ofSection_subset (u : (x : M) → W x) :
+theorem dsupport_ofSection_subset_tsupport (u : (x : M) → W x) :
     BundleTest.dsupport (ofSection I G u) ⊆ closure {x | u x ≠ 0} := by
   by_cases hu : LocallyIntegrableSection I G u
   · intro x hx
@@ -118,7 +118,7 @@ theorem eq_zero_of_notMem_dsupport_ofSection (hu : Continuous fun x ↦ TotalSpa
 the section. -/
 theorem dsupport_ofSection (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x)) :
     BundleTest.dsupport (ofSection I G u) = closure {x | u x ≠ 0} :=
-  (dsupport_ofSection_subset u).antisymm <| closure_minimal
+  (dsupport_ofSection_subset_tsupport u).antisymm <| closure_minimal
     (fun _ hx ↦ not_not.1 fun hx' ↦ hx (eq_zero_of_notMem_dsupport_ofSection hu hx'))
     (BundleTest.isClosed_dsupport _)
 
