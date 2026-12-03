@@ -39,7 +39,7 @@ to `c ∈ Cl⁰(F)` satisfies `[Q - σ_c(Q)] = c`.
 Consequently `Aut(F / k)` is infinite as soon as `F` has infinitely many places of degree one, in
 particular over an algebraically closed field. So the hypothesis `g ≥ 2` in the finiteness of the
 automorphism group over an algebraically closed field (`TauCeti.finite_algEquiv_of_two_le_genus`)
-cannot be weakened to `g ≥ 1`. The genus-zero counterpart is `RatFunc.infinite_algEquiv`.
+cannot be weakened to `g ≥ 1`. The genus-zero counterpart is `TauCeti.RatFunc.infinite_algEquiv`.
 
 ## Main definitions
 

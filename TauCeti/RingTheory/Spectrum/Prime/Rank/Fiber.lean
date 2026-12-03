@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
-public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
+public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 
 /-!
 # Coefficient rings of module rank fibres

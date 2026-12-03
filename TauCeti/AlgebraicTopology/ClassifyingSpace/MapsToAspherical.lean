@@ -173,8 +173,7 @@ theorem exists_continuousMap_fundamentalGroupMulEquivOfPath_map_eq_of_subsinglet
       ∀ a, fundamentalGroupMulEquivOfPath γ (map f x a) = φ a := by
   -- Replace `X` by a homotopy equivalent CW complex `D`, which is Hausdorff.
   obtain ⟨Z, _, _, D, _, ⟨e⟩⟩ := (inferInstance : CWType X).exists_homotopyEquiv
-  have he := e.isWeakHomotopyEquivalence
-  have : PathConnectedSpace D := he.pathConnectedSpace_iff.1 inferInstance
+  have : PathConnectedSpace D := e.pathConnectedSpace
   let eπ : FundamentalGroup X x ≃* FundamentalGroup D (e.toFun x) :=
     MulEquiv.ofBijective (map e.toFun x) (e.fundamentalGroup_map_bijective x)
   -- Replace `Y` by `ULift Y`, in the universe `max u v`.
@@ -229,7 +228,7 @@ theorem exists_mapOfEq_of_cwType
     (φ : FundamentalGroup X x →* FundamentalGroup Y y) :
     ∃ (f : C(X, Y)) (hf : f x = y), mapOfEq f hf = φ := by
   obtain ⟨Z, _, _, D, _, ⟨e⟩⟩ := (inferInstance : CWType X).exists_homotopyEquiv
-  have : PathConnectedSpace D := e.isWeakHomotopyEquivalence.pathConnectedSpace_iff.1 inferInstance
+  have : PathConnectedSpace D := e.pathConnectedSpace
   let eπ : FundamentalGroup X x ≃* FundamentalGroup D (e.toFun x) :=
     MulEquiv.ofBijective (mapOfEq e.toFun rfl)
       (e.isWeakHomotopyEquivalence.mapOfEq_bijective rfl)

@@ -17,6 +17,7 @@ import Mathlib.Analysis.CStarAlgebra.SpecialFunctions.PosPart
 import TauCeti.Algebra.Star.Polarization
 import TauCeti.Analysis.Normed.Module.CohenFactorization.Bimodule
 import TauCeti.Analysis.Normed.Ring.ApproximateUnit
+import TauCeti.Topology.Algebra.Star.SelfAdjoint
 
 /-!
 # Hereditary C⋆-subalgebras, closed left ideals, and hereditary cones
@@ -158,7 +159,7 @@ theorem isHereditary_of_star_mul_mul_mem (B : NonUnitalStarSubalgebra ℂ A)
       (TauCeti.CStarAlgebra.tendsto_mul_of_star_mul_self_le hsa hnorm hab
         (hl b hb).1).const_mul (star y)
   have hl' : Tendsto (· * (star y * y)) l (𝓝 (star y * y)) := by
-    simpa only [star_mul, star_star] using TauCeti.tendsto_mul_star_of_tendsto_mul hsa hr
+    simpa only [star_mul, star_star] using (TauCeti.tendsto_mul_star_iff_tendsto_mul hsa).2 hr
   -- The approximate unit is self-adjoint, so `e * (star y * y) * e = star e * (star y * y) * e`.
   exact hBc.mem_of_tendsto_mul
     ((hlB.and hsa).mono fun e he ↦ by

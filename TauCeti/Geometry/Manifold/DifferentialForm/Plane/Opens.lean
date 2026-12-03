@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens.ModelSpace
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens.Wedge
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
@@ -29,7 +30,9 @@ This file develops the coordinate calculus for differential forms on an arbitrar
   forms `TauCeti.isSmoothForm_wedgeWith_ofFunction_mpullback_complexDz`,
   `TauCeti.isSmoothForm_wedgeWith_ofFunction_mpullback_complexDzBar`): restrictions of
   `dx, dy, dz, dbar z` to `U` are closed and equal the exterior derivatives of the restricted
-  coordinate functions.
+  coordinate functions. The iterated pullback of `dz` evaluates to the real derivative of a local
+  ambient representative
+  (`TauCeti.Complex.mpullback_mpullback_subtype_val_complexDz_apply_one_eq_fderiv`).
 * **Coordinate differential decompositions** (`TauCeti.mextDeriv_ofFunction_opens_complex_real_eq`,
   `TauCeti.mextDeriv_ofFunction_opens_complex_eq_wirtinger`): for any function on `U` with an
   ambient representative, its exterior derivative decomposes along `dx, dy` and along `dz, dbar z`
@@ -93,6 +96,34 @@ theorem mpullback_subtype_val_complexDz_eq_mextDeriv :
   rw [SmoothForm.complexDz_eq_mextDeriv]
   exact mpullback_mextDeriv_ofFunction
     (contMDiff_subtypeVal.mdifferentiable one_ne_zero) mdifferentiable_id
+
+namespace Complex
+
+/-- For a map between planar open sets, the pointwise pullback of the restricted coordinate
+form `SmoothForm.complexDz` evaluates on a tangent vector as the real derivative of a local
+ambient representative `A`. -/
+theorem mpullback_mpullback_subtype_val_complexDz_apply_one_eq_fderiv
+    {U V : Opens ℂ} (f : U → V) {A : ℂ → ℂ} {x : U}
+    (hA : (Subtype.val ∘ f) =ᶠ[𝓝 x] (A ∘ Subtype.val))
+    (v : TangentSpace 𝓘(ℝ, ℂ) x) :
+    mpullback 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f
+      (mpullback 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (Subtype.val : V → ℂ) SmoothForm.complexDz.val) x ![v] =
+      fderiv ℝ A (x : ℂ) v := by
+  simp only [mpullback_apply_one, SmoothForm.complexDz_apply, Manifold.mfderiv_subtype_val_apply]
+  rw [← Manifold.mfderiv_subtype_val_comp_apply, hA.mfderiv_eq, ContinuousLinearMap.comp_apply,
+    Manifold.mfderiv_comp_subtype_val_apply, Matrix.cons_val_zero]
+  calc
+    _ = NormedSpace.fromTangentSpace (𝕜 := ℝ) (A (x : ℂ))
+          (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) A (x : ℂ) v) :=
+      (apply_eq_of_tangentSpaceCast (fun z w ↦ NormedSpace.fromTangentSpace (𝕜 := ℝ) z w)
+        hA.eq_of_nhds.symm
+        (eq_of_heq (heq_tangentSpaceCast (I := 𝓘(ℝ, ℂ)) hA.eq_of_nhds.symm _))).symm
+    _ = mvfderiv 𝓘(ℝ, ℂ) A (x : ℂ) v :=
+      (NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) (A (x : ℂ)) _).trans
+        (mvfderiv_apply_eq_mfderiv_apply A (x : ℂ) v).symm
+    _ = _ := mvfderiv_eq_fderiv_apply A (x : ℂ) v
+
+end Complex
 
 /-- On an open subset `U ⊆ ℂ`, the pullback of `dbar z` is `d(conj ∘ ι)`. -/
 theorem mpullback_subtype_val_complexDzBar_eq_mextDeriv :

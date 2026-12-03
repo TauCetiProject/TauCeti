@@ -13,7 +13,8 @@ public import TauCeti.Combinatorics.SimpleGraph.Maps
 
 Facts about cliques missing from Mathlib's clique API.
 
-A vertex lies in a triangle exactly when it has two adjacent neighbours, and a copy of a graph
+A vertex lies in a triangle exactly when it has two adjacent neighbours, so a graph has no triangle
+exactly when no two neighbours of a vertex are adjacent, and a copy of a graph
 (an injective homomorphism, such as an isomorphism) maps `n`-cliques to `n`-cliques, so that
 lying in an `n`-clique is an isomorphism invariant of a vertex. Such invariants let an isomorphism
 of graphs be recognised to respect a distinguished set of vertices, for instance the vertices of
@@ -27,6 +28,8 @@ These are used to count the principal minors of an adjacency matrix.
 
 ## Main results
 
+* `SimpleGraph.isIndepSet_fromRel_iff`: independence in `SimpleGraph.fromRel r` is pairwise
+  avoidance of `r`.
 * `SimpleGraph.isClique_range_iff_pairwise`: the range of an injective family is a clique exactly
   when its members are pairwise adjacent.
 * `SimpleGraph.sum_powersetCard_ite_isClique`: summing a constant over the `k`-sets of vertices
@@ -34,6 +37,8 @@ These are used to count the principal minors of an adjacency matrix.
 * `SimpleGraph.card_cliqueFinset_two`: a finite graph has as many `2`-cliques as edges.
 * `SimpleGraph.exists_isNClique_three_mem_iff`: a vertex lies in a triangle exactly when it has
   two adjacent neighbours.
+* `SimpleGraph.cliqueFree_three_iff`: a graph has no triangle exactly when no two neighbours of a
+  vertex are adjacent.
 * `SimpleGraph.IsNClique.map_copy`: a copy of a graph, for instance a graph isomorphism, maps
   `n`-cliques to `n`-cliques.
 * `SimpleGraph.Hom.isIndepSet_preimage`: a graph homomorphism pulls cocliques (independent sets)
@@ -54,6 +59,17 @@ open scoped Finset
 
 variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
 
+/-- A set is independent in `SimpleGraph.fromRel r` exactly when no distinct
+ordered pair of its vertices satisfies `r`. -/
+theorem isIndepSet_fromRel_iff (r : V → V → Prop) (S : Set V) :
+    (fromRel r).IsIndepSet S ↔ S.Pairwise (fun x y ↦ ¬ r x y) := by
+  simp only [isIndepSet_iff, fromRel_adj]
+  constructor
+  · intro h x hx y hy hne hxy
+    exact h hx hy hne ⟨hne, Or.inl hxy⟩
+  · intro h x hx y hy hne hadj
+    exact hadj.2.elim (h hx hy hne) (h hy hx hne.symm)
+
 /-- A vertex lies in a triangle exactly when it has two adjacent neighbours. -/
 theorem exists_isNClique_three_mem_iff {v : V} :
     (∃ s, G.IsNClique 3 s ∧ v ∈ s) ↔ ∃ a b, G.Adj v a ∧ G.Adj v b ∧ G.Adj a b := by
@@ -68,6 +84,14 @@ theorem exists_isNClique_three_mem_iff {v : V} :
     · exact ⟨a, b, hac.symm, hbc.symm, hab⟩
   · rintro ⟨a, b, ha, hb, hab⟩
     exact ⟨{v, a, b}, is3Clique_triple_iff.2 ⟨ha, hb, hab⟩, Finset.mem_insert_self _ _⟩
+
+/-- A graph has no triangle exactly when no two neighbours of a vertex are adjacent. -/
+theorem cliqueFree_three_iff :
+    G.CliqueFree 3 ↔ ∀ a b, G.Adj a b → ∀ c, G.Adj a c → ¬G.Adj b c := by
+  classical
+  refine ⟨fun h a b hab c hac hbc ↦ h _ (is3Clique_triple_iff.2 ⟨hab, hac, hbc⟩), fun h s hs ↦ ?_⟩
+  obtain ⟨a, b, c, hab, hac, hbc, -⟩ := is3Clique_iff.1 hs
+  exact h a b hab c hac hbc
 
 /-- A copy of `G` in `G'`, that is an injective graph homomorphism, maps `n`-cliques to
 `n`-cliques. -/

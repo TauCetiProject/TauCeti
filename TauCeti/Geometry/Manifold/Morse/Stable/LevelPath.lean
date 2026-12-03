@@ -84,6 +84,13 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseLevelPoint_eq`: the point on the level `a` is the point of any broken trajectory recorded
   by `w` on that level.
 * `morseLevelPoint_eq_of_orbit`: its case for the record of a single trajectory.
+* `exists_morseLevelPoint_eq`: the point on a level is a critical point of the chain or a point of
+  one of its orbits.
+* `morseLevelPoint_apply_flow`, `morseLevelPoint_eq_of_morseLevelPoint_eq`: a broken trajectory
+  contains the whole orbit of each of its regular points, so two records with the same regular
+  point on one level agree on the levels of its orbit.
+* `morseLevelPoint_mem_of_mem_morseTrajectoryRecords`: on an unbroken record, the points strictly
+  between the ends lie on a trajectory from `p` to `r`.
 * `apply_morseLevelPoint`, `morseLevelPoint_apply_level`: it lies on the level `a`, and on the
   recorded levels it is the recorded point.
 * `continuousOn_morseLevelPoint`: it depends continuously on the record and the level.
@@ -606,6 +613,69 @@ theorem morseLevelPoint_eq_of_orbit {y : M} (hf : IsMorse 𝓘(ℝ, E) f)
   · exact Or.inl ⟨0, rfl⟩
   · exact Or.inl ⟨1, rfl⟩
   · exact Or.inr ⟨0, t, rfl⟩
+
+/-- **The point on a level of a recorded broken trajectory lies on that broken trajectory.** Let
+`w` record a broken trajectory from `p` to `r`, through the chain `x` of critical points and the
+orbits of the points `z j`, on levels dense between `f r` and `f p`. Its point on a level between
+`f r` and `f p` is a critical point of the chain or a point of one of the orbits. -/
+theorem exists_morseLevelPoint_eq (hf : IsMorse 𝓘(ℝ, E) f)
+    (hdense : Ioo (f r) (f p) ⊆ closure (range c)) {k : ℕ} {x : Fin (k + 1) → M} {z : Fin k → M}
+    (hx0 : x 0 = p) (hxk : x (Fin.last k) = r) (hxc : ∀ j, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (x j) = 0)
+    (hxne : ∀ j : Fin k, x j.castSucc ≠ x j.succ)
+    (hz : ∀ j : Fin k, z j ∈ hX.flow.unstableSet (x j.castSucc) ∩ hX.flow.stableSet (x j.succ))
+    (hw : ∀ i, f (w i) = c i ∧ ∃ j t, hX.flow t (z j) = w i) (ha : a ∈ Icc (f r) (f p)) :
+    (∃ l, x l = hX.morseLevelPoint p r c w a) ∨
+      ∃ j t, hX.flow t (z j) = hX.morseLevelPoint p r c w a := by
+  subst hx0 hxk
+  obtain ⟨m, hm, rfl⟩ := exists_onChain hz ha
+  rw [hX.morseLevelPoint_eq hf hdense rfl rfl hxc hxne hz hw hm]
+  exact hm
+
+/-- **A broken trajectory contains the whole orbit of each of its regular points.** If the point
+of a recorded broken trajectory on the level `a` is not a critical point, then for every time `t`
+the point of the broken trajectory on the level of its image under the flow at time `t` is that
+image. -/
+theorem morseLevelPoint_apply_flow (hf : IsMorse 𝓘(ℝ, E) f)
+    (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c)
+    (ha : a ∈ Icc (f r) (f p))
+    (hreg : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (hX.morseLevelPoint p r c w a) ≠ 0) (t : ℝ) :
+    hX.morseLevelPoint p r c w (f (hX.flow t (hX.morseLevelPoint p r c w a))) =
+      hX.flow t (hX.morseLevelPoint p r c w a) := by
+  obtain ⟨k, x, z, hx0, hxk, hxc, hxne, hz, hrec⟩ := hX.mem_morseBrokenTrajectoryRecords.1 hw
+  rcases hX.exists_morseLevelPoint_eq hf hdense hx0 hxk hxc hxne hz hrec ha with ⟨l, hl⟩ |
+    ⟨j, s, hs⟩
+  · exact absurd (hl ▸ hxc l) hreg
+  · rw [← hs, ← Flow.map_add]
+    exact hX.morseLevelPoint_eq hf hdense hx0 hxk hxc hxne hz hrec (Or.inr ⟨j, t + s, rfl⟩)
+
+/-- Two recorded broken trajectories with the same point `m` on a level, where `m` lies on a
+trajectory from `q₁` to `q₂`, have the same points on every level between `f q₂` and `f q₁`. -/
+theorem morseLevelPoint_eq_of_morseLevelPoint_eq {w' : ι → M} (hf : IsMorse 𝓘(ℝ, E) f)
+    (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c)
+    (hw' : w' ∈ hX.morseBrokenTrajectoryRecords p r c) (ha : a ∈ Icc (f r) (f p))
+    (heq : hX.morseLevelPoint p r c w a = hX.morseLevelPoint p r c w' a) {q₁ q₂ : M}
+    (hq : q₁ ≠ q₂)
+    (hm : hX.morseLevelPoint p r c w a ∈ hX.flow.unstableSet q₁ ∩ hX.flow.stableSet q₂) {b : ℝ}
+    (hb : b ∈ Ioo (f q₂) (f q₁)) :
+    hX.morseLevelPoint p r c w b = hX.morseLevelPoint p r c w' b := by
+  have hreg := hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hq hm
+  obtain ⟨t, rfl⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hm hb.1
+    hb.2).exists
+  rw [hX.morseLevelPoint_apply_flow hf hdense hw ha hreg, heq,
+    hX.morseLevelPoint_apply_flow hf hdense hw' ha (heq ▸ hreg)]
+
+/-- On the record of an unbroken trajectory from `p` to `r`, the point on each level strictly
+between `f r` and `f p` lies on a trajectory from `p` to `r`. -/
+theorem morseLevelPoint_mem_of_mem_morseTrajectoryRecords (hf : IsMorse 𝓘(ℝ, E) f)
+    (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0)
+    (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r) (hw : w ∈ hX.morseTrajectoryRecords p r c)
+    (ha : a ∈ Ioo (f r) (f p)) :
+    hX.morseLevelPoint p r c w a ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r := by
+  obtain ⟨y, hy, hwy⟩ := hX.mem_morseTrajectoryRecords.1 hw
+  obtain ⟨t, rfl⟩ :=
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy ha.1 ha.2).exists
+  rw [hX.morseLevelPoint_eq_of_orbit hf hdense hp hr hpr hy hwy (Or.inr (Or.inr ⟨t, rfl⟩))]
+  exact hX.flow.isInvariant_unstableSet_inter_stableSet p r t hy
 
 /-- The point on the level `a`, between the levels of the ends, of a recorded broken trajectory
 lies on the level `a`. -/

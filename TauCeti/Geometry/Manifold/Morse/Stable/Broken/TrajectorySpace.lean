@@ -72,6 +72,8 @@ empty unless `y` has smaller index than `x`
   critical value lies strictly between the values at its ends, a trajectory space is made of the
   records of unbroken trajectories, has empty boundary, and is a copy of the level slice
   `W^u(x) ∩ W^s(y) ∩ {f = c}` on any of its levels `c`.
+* `IsAdaptedPseudoGradient.exists_notMem_morseBrokenTrajectorySpaceBoundary`: every point of a
+  trajectory from `x` to `y` lies on an unbroken trajectory of the trajectory space.
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceComp_assoc`,
   `IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary`:
   the composition maps of the trajectory spaces are associative and land in the boundary.
@@ -307,6 +309,29 @@ theorem exists_homeomorph_morseBrokenTrajectorySpace_of_forall_notMem {x y : M}
     hx hy hxy hcrit
   exact ⟨(Homeomorph.setCongr hrec).trans Φ, fun w ↦
     (hΦ (Homeomorph.setCongr hrec w)).trans (by rw [Homeomorph.setCongr_apply])⟩
+
+/-- **The unbroken trajectory through a point.** For levels dense between `f y` and `f x`, every
+point `m` of a trajectory from `x` to `y` lies on an unbroken trajectory of the trajectory space
+from `x` to `y`, whose point on the level of each point of the orbit of `m` is that point. -/
+theorem exists_notMem_morseBrokenTrajectorySpaceBoundary (hf : IsMorse 𝓘(ℝ, E) f) {x y m : M}
+    (hdense : Ioo (f y) (f x) ⊆ closure (range c)) (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0)
+    (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0) (hxy : x ≠ y)
+    (hm : m ∈ hX.flow.unstableSet x ∩ hX.flow.stableSet y) :
+    ∃ w : hX.morseBrokenTrajectorySpace c x y, w ∉ hX.morseBrokenTrajectorySpaceBoundary c x y ∧
+      ∀ t, hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w (f (hX.flow t m)) =
+        hX.flow t m := by
+  -- The points of the orbit of `m` on the levels.
+  choose τ hτ using fun i : c ⁻¹' Ioo (f y) (f x) ↦
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hm i.property.1
+      i.property.2).exists
+  have hrec : (fun i ↦ hX.flow (τ i) m) ∈
+      hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) :=
+    hX.mem_morseTrajectoryRecords.2 ⟨m, hm, fun i ↦ ⟨hτ i, τ i, rfl⟩⟩
+  refine ⟨⟨_, mem_morseBrokenTrajectorySpace.2 ⟨hxy,
+    hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hx hy hxy _ hrec⟩⟩,
+    notMem_morseBrokenTrajectorySpaceBoundary.2 hrec, fun t ↦ ?_⟩
+  exact hX.morseLevelPoint_eq_of_orbit hf (subset_closure_range_domRestrict_preimage isOpen_Ioo
+    hdense) hx hy hxy hm (fun i ↦ ⟨hτ i, τ i, rfl⟩) (Or.inr (Or.inr ⟨t, rfl⟩))
 
 variable {x z y : M}
 
