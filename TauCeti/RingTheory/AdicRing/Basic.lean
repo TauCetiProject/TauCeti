@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.LocalRing
 public import TauCeti.RingTheory.AdicCompletion.Topology
 public import TauCeti.RingTheory.Huber.Adic
 
@@ -18,6 +19,9 @@ is Huber with the whole ring as a ring of definition.
 `IsAdic.isAdicRing_of_isNoetherianRing` constructs an adic ring from any ideal defining the
 topology of a noetherian ring and for which the ring is adically complete.
 `TauCeti.IsAdicRing.of_isAdicComplete_maximalIdeal` specializes this to the maximal ideal.
+`TauCeti.IsAdicRing.adicCompletion` gives an adic ring of finite ideal type by completing along a
+finitely generated ideal and equipping the completion with the topology of the extended ideal.
+In particular, this gives the completion a Huber ring structure.
 
 The general continuity criteria in
 `TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic` apply using the chosen finitely
@@ -77,6 +81,19 @@ theorem of_isAdicComplete_maximalIdeal [IsNoetherianRing A] [IsLocalRing A]
     (h : IsAdic (IsLocalRing.maximalIdeal A)) [IsAdicComplete (IsLocalRing.maximalIdeal A) A] :
     IsAdicRing A :=
   h.isAdicRing_of_isNoetherianRing
+
+/-- The completion at a finitely generated ideal `I`, with the adic topology of the extended
+ideal, is an `IsAdicRing`. See EGA I, Ch. 0, §§7.2.12 and 7.3.1. -/
+theorem adicCompletion {R : Type*} [CommRing R] {I : Ideal R} (hI : I.FG) :
+    @IsAdicRing (AdicCompletion I R) _
+      (I.map (algebraMap R (AdicCompletion I R))).adicTopology
+      (I.map (algebraMap R (AdicCompletion I R))).nonarchimedean.toIsTopologicalRing := by
+  have hComplete :
+      IsAdicComplete (I.map (algebraMap R (AdicCompletion I R))) (AdicCompletion I R) :=
+    AdicCompletion.isAdicComplete_self I hI
+  let : TopologicalSpace (AdicCompletion I R) :=
+    (I.map (algebraMap R (AdicCompletion I R))).adicTopology
+  exact ⟨_, hI.map _, rfl, hComplete⟩
 
 /-- An adic ring is Hausdorff. Priority `50` keeps this below Mathlib's `priority := 100` metric
 and separation `T2Space` instances so metric adic rings such as `ℤ_[p]` retain compact `T2Space`

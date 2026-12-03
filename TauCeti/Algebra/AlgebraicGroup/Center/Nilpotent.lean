@@ -137,7 +137,7 @@ theorem exists_isCentral_isPrime_ne_augmentation_of_isNilpotent
       refine lt_of_le_of_ne (Subgroup.upperCentralSeries_mono _ (by norm_num)) fun h ↦ htop ?_
       rw [← Subgroup.upperCentralSeries_one]
       exact Subgroup.upperCentralSeries.eq_top (by norm_num) h
-    obtain ⟨y, hy, hyc⟩ := IsConcreteLE.exists_of_lt hlt
+    obtain ⟨y, hy, hyc⟩ := exists_mem_notMem_of_lt hlt
     rw [Subgroup.upperCentralSeries_one] at hyc
     exact exists_isCentral_isPrime_ne_augmentation_of_mem_upperCentralSeries_two hy hyc
 

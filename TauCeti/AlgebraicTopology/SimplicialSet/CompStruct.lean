@@ -5,22 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplicialSet.CompStruct
+public import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 
 /-!
-# Composition triangles: initial vertex and extensionality
+# Edges and composition triangles: functoriality, vertices, extensionality and restriction
 
 A composition triangle `SSet.Edge.CompStruct e₀₁ e₁₂ e₀₂` in a simplicial set `X` is a
 `2`-simplex of `X` with edges `e₀₁ : x₀ ⟶ x₁`, `e₁₂ : x₁ ⟶ x₂` and `e₀₂ : x₀ ⟶ x₂`. This file
-supplements Mathlib's API for them: the initial vertex of the underlying `2`-simplex is `x₀`, and a
-composition triangle together with its first and long edges is determined by its `2`-simplex.
+supplements Mathlib's API for edges and composition triangles: maps of simplicial sets act
+functorially on edges, and the three vertices of the `2`-simplex underlying a composition triangle
+are `x₀`, `x₁` and `x₂`. A composition triangle together with its first and long edges is
+determined by its `2`-simplex. Identity edges and inverse structures restrict to subcomplexes when
+the required simplices belong to them.
 
 ## Main results
 
+* `SSet.Edge.map_id_hom`, `SSet.Edge.map_comp`: the image of an edge under an identity and under a
+  composite.
 * `SSet.Edge.CompStruct.map_const_zero_simplex`: the vertex `0` of a composition triangle from
   `x₀` is `x₀`.
+* `SSet.Edge.CompStruct.map_const_one_simplex`: the vertex `1` is `x₁`.
+* `SSet.Edge.CompStruct.map_const_two_simplex`: the vertex `2` is `x₂`.
 * `SSet.Edge.CompStruct.sigma_ext`: two composition triangles with the same last edge are equal,
   together with their first and long edges, when their `2`-simplices are.
+* `SSet.Edge.InvStruct.toSubcomplex`: an inverse structure restricts when both inverse triangles
+  lie in the subcomplex.
 -/
 
 public section
@@ -29,21 +38,52 @@ open CategoryTheory Opposite Simplicial
 
 universe u
 
+namespace SSet.Edge
+
+variable {X Y Z : SSet.{u}} {x y : X _⦋0⦌}
+
+/-- The identity map of simplicial sets fixes every edge. -/
+@[simp]
+lemma map_id_hom (e : Edge x y) : e.map (𝟙 X) = e :=
+  Edge.ext (by rw [map_edge, NatTrans.id_app, ConcreteCategory.id_apply])
+
+/-- The image of an edge under a composite is its iterated image. -/
+lemma map_comp (e : Edge x y) (f : X ⟶ Y) (g : Y ⟶ Z) : e.map (f ≫ g) = (e.map f).map g :=
+  Edge.ext (by simp only [map_edge, NatTrans.comp_app, ConcreteCategory.comp_apply])
+
+end SSet.Edge
+
 namespace SSet.Edge.CompStruct
 
 variable {X : SSet.{u}} {x₀ x₁ x₂ : X _⦋0⦌} {e₀₁ : Edge x₀ x₁} {e₁₂ : Edge x₁ x₂}
   {e₀₂ : Edge x₀ x₂}
 
 /-- The vertex `0` of a composition triangle from `x₀` is `x₀`. -/
+@[simp]
 lemma map_const_zero_simplex (c : CompStruct e₀₁ e₁₂ e₀₂) :
     X.map (SimplexCategory.const ⦋0⦌ ⦋2⦌ 0).op c.simplex = x₀ := by
-  calc X.map (SimplexCategory.const ⦋0⦌ ⦋2⦌ 0).op c.simplex = X.δ 1 (X.δ 2 c.simplex) := by
-        rw [SimplicialObject.δ, SimplicialObject.δ, ← Functor.map_comp_apply, ← op_comp]
-        congr 3
-        ext a
-        fin_cases a
-        rfl
-    _ = x₀ := by rw [c.d₂, e₀₁.src_eq]
+  have h := map_const_map (SimplexCategory.δ 2).op c.simplex 0
+  rw [← SimplicialObject.δ_def, c.d₂, ← SimplexCategory.δ_one_eq_const,
+    ← SimplicialObject.δ_def, e₀₁.src_eq] at h
+  exact h.symm
+
+/-- The vertex `1` of a composition triangle through `x₁` is `x₁`. -/
+@[simp]
+lemma map_const_one_simplex (c : CompStruct e₀₁ e₁₂ e₀₂) :
+    X.map (SimplexCategory.const ⦋0⦌ ⦋2⦌ 1).op c.simplex = x₁ := by
+  have h := map_const_map (SimplexCategory.δ 2).op c.simplex 1
+  rw [← SimplicialObject.δ_def, c.d₂, ← SimplexCategory.δ_zero_eq_const,
+    ← SimplicialObject.δ_def, e₀₁.tgt_eq] at h
+  exact h.symm
+
+/-- The vertex `2` of a composition triangle to `x₂` is `x₂`. -/
+@[simp]
+lemma map_const_two_simplex (c : CompStruct e₀₁ e₁₂ e₀₂) :
+    X.map (SimplexCategory.const ⦋0⦌ ⦋2⦌ 2).op c.simplex = x₂ := by
+  have h := map_const_map (SimplexCategory.δ 0).op c.simplex 1
+  rw [← SimplicialObject.δ_def, c.d₀, ← SimplexCategory.δ_zero_eq_const,
+    ← SimplicialObject.δ_def, e₁₂.tgt_eq] at h
+  exact h.symm
 
 /-- Two composition triangles with last edge `e₁₂` are equal, together with their first and long
 edges, when their `2`-simplices are. -/
@@ -57,3 +97,38 @@ lemma sigma_ext {e₀₁' : Edge x₀ x₁} {e₀₂' : Edge x₀ x₂} {c : Com
   rfl
 
 end SSet.Edge.CompStruct
+
+namespace SSet.Edge
+
+variable {X : SSet.{u}} {x₀ x₁ : X _⦋0⦌}
+
+/-- Restricting an identity edge gives the identity of the restricted vertex. -/
+lemma toSubcomplex_id_edge (A : X.Subcomplex) (x : (A : SSet) _⦋0⦌)
+    (h : (id x.val).edge ∈ A.obj _) :
+    ((id x.val).toSubcomplex A h).edge = (id x).edge := by
+  apply Subtype.ext
+  simp only [toSubcomplex_edge, id_edge]
+  exact (σ_naturality_apply A.ι 0 x).symm
+
+/-- Including an edge of a subcomplex and restricting it again recovers its simplex. -/
+lemma toSubcomplex_map_ι_edge (A : X.Subcomplex) {a b : (A : SSet) _⦋0⦌}
+    (e : Edge a b) (h : (e.map A.ι).edge ∈ A.obj _) :
+    ((e.map A.ι).toSubcomplex A h).edge = e.edge := by
+  rw [Edge.toSubcomplex_edge]
+  exact Subtype.ext (Edge.map_edge e A.ι)
+
+/-- An inverse structure restricts to a subcomplex when both inverse triangles belong to it. -/
+def InvStruct.toSubcomplex {e : Edge x₀ x₁} (I : e.InvStruct) (A : X.Subcomplex)
+    (he : e.edge ∈ A.obj _)
+    (hη : I.homInvId.simplex ∈ A.obj _) (hε : I.invHomId.simplex ∈ A.obj _) :
+    (e.toSubcomplex A he).InvStruct where
+  -- The restricted endpoints agree because subtype membership proofs are irrelevant.
+  inv := I.inv.toSubcomplex A (by rw [← I.homInvId.d₀]; exact A.map _ hη)
+  homInvId := (I.homInvId.toSubcomplex A hη).ofEq (by simp only [Edge.toSubcomplex_edge])
+    (by simp only [Edge.toSubcomplex_edge])
+    (toSubcomplex_id_edge A ⟨x₀, by rw [← e.src_eq]; exact A.map _ he⟩ _)
+  invHomId := (I.invHomId.toSubcomplex A hε).ofEq (by simp only [Edge.toSubcomplex_edge])
+    (by simp only [Edge.toSubcomplex_edge])
+    (toSubcomplex_id_edge A ⟨x₁, by rw [← e.tgt_eq]; exact A.map _ he⟩ _)
+
+end SSet.Edge
