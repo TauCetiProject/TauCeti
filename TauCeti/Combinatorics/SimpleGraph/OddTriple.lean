@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import TauCeti.Combinatorics.TwoGraph.Defs
 import Mathlib.Algebra.BigOperators.Ring.Nat
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Finset.Sym
@@ -25,8 +26,9 @@ On a linearly ordered vertex type,
 three-element sets bijectively with the strictly increasing triples `(u, v, w)` satisfying
 `Xor (G.Adj u v) (Xor (G.Adj v w) (G.Adj w u))`.
 
-`SimpleGraph.isTwoGraph_oddTripleFinset` proves that every four-element vertex set contains
-an even number of odd triples, using a local double count of edges spanned by triples.
+`SimpleGraph.isTwoGraph_oddTripleFinset` proves `Finset.IsTwoGraph` for the odd triples of a graph
+using `SimpleGraph.sum_powersetCard_three_card_edgeFinset_inter_sym2`, a local double count of
+edges spanned by triples.
 
 The main counting identity expresses the number of these triples in terms of vertex degrees:
 `#G.oddTripleFinset + 2 * ∑ v, (G.degree v).choose 2 = (card V - 2) * #G.edgeFinset +
@@ -48,14 +50,6 @@ namespace SimpleGraph
 section DecidableEq
 
 variable {V : Type*} [DecidableEq V]
-
-/-- A two-graph is a collection of three-element vertex sets in which every four-element set
-contains an even number of members (Brouwer–Haemers, *Spectra of Graphs*, §10.2). -/
-structure Finset.IsTwoGraph (Δ : Finset (Finset V)) : Prop where
-  /-- Every member of `Δ` is a triple. -/
-  card_eq_three {t : Finset V} (ht : t ∈ Δ) : #t = 3
-  /-- Every four-element set `s` contains an even number of members of `Δ`. -/
-  even_card_filter_subset {s : Finset V} (hs : #s = 4) : Even #(Δ.filter (· ⊆ s))
 
 section EdgeSet
 
@@ -88,7 +82,7 @@ theorem card_edgeFinset_inter_sym2_triple [DecidableRel G.Adj] {a b c : V} (hab 
 
 /-- Each edge spanned by `s` lies in `#s - 2` triples of `s`, so summing the edge counts over
 these triples counts every edge spanned by `s` that many times. -/
-theorem sum_powersetCard_three_card_edgeFinset_inter_sym2_eq (G : SimpleGraph V)
+theorem sum_powersetCard_three_card_edgeFinset_inter_sym2 (G : SimpleGraph V)
     [Fintype G.edgeSet] (s : Finset V) :
     ∑ t ∈ s.powersetCard 3, #(G.edgeFinset ∩ t.sym2) =
       (#s - 2) * #(G.edgeFinset ∩ s.sym2) := by
@@ -118,11 +112,11 @@ variable [Fintype V]
 variable (G) in
 /-- Every edge lies in `card V - 2` triples, so the edges spanned by the triples add up to
 `card V - 2` times the number of edges. -/
-theorem sum_powersetCard_three_card_edgeFinset_inter_sym2 :
+theorem sum_powersetCard_three_card_edgeFinset_inter_sym2_univ :
     ∑ t ∈ univ.powersetCard 3, #(G.edgeFinset ∩ t.sym2) =
       (Fintype.card V - 2) * #G.edgeFinset := by
   simpa only [card_univ, sym2_univ, inter_univ] using
-    G.sum_powersetCard_three_card_edgeFinset_inter_sym2_eq univ
+    G.sum_powersetCard_three_card_edgeFinset_inter_sym2 univ
 
 end EdgeSet
 
@@ -144,7 +138,7 @@ theorem mem_oddTripleFinset {t : Finset V} :
 /-- The odd triples of `G` form a two-graph: in any four-element vertex set, each edge is
 counted in two triples, so the number of triples with odd edge count is even. -/
 theorem isTwoGraph_oddTripleFinset (G : SimpleGraph V) [DecidableRel G.Adj] :
-    Finset.IsTwoGraph G.oddTripleFinset := by
+    G.oddTripleFinset.IsTwoGraph := by
   refine ⟨fun {t} ht => (mem_oddTripleFinset.mp ht).1, fun {s} hs => ?_⟩
   have hfilter : G.oddTripleFinset.filter (· ⊆ s) =
       {t ∈ s.powersetCard 3 | Odd #(G.edgeFinset ∩ t.sym2)} := by
@@ -153,7 +147,7 @@ theorem isTwoGraph_oddTripleFinset (G : SimpleGraph V) [DecidableRel G.Adj] :
     exact ⟨fun ⟨⟨hc, ho⟩, hts⟩ => ⟨⟨hts, hc⟩, ho⟩,
       fun ⟨⟨hts, hc⟩, ho⟩ => ⟨⟨hc, ho⟩, hts⟩⟩
   rw [hfilter, ← even_sum_iff_even_card_odd,
-    G.sum_powersetCard_three_card_edgeFinset_inter_sym2_eq, hs]
+    G.sum_powersetCard_three_card_edgeFinset_inter_sym2, hs]
   exact even_two_mul _
 
 /-- Three vertices span an odd number of edges exactly when an odd number of the three pairs
@@ -249,7 +243,8 @@ theorem card_oddTripleFinset_add_two_mul_sum_degree_choose_two :
     ext t
     simp only [mem_cliqueFinset_iff, mem_filter, mem_powersetCard, subset_univ, true_and]
     exact ⟨fun h => ⟨h.card_eq, h⟩, And.right⟩
-  rw [← sum_powersetCard_three_card_edgeFinset_inter_sym2,
+  -- Express both sides as a single sum over all triples to apply the pointwise identity.
+  rw [← sum_powersetCard_three_card_edgeFinset_inter_sym2_univ,
     ← sum_powersetCard_three_card_edgeFinset_inter_sym2_choose_two, hclique, oddTripleFinset,
     card_filter, card_filter, mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib]
   exact sum_congr rfl fun t ht =>
