@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.Ext.FunctorCocycle
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.TotalExternalProduct
 import Mathlib.Algebra.Category.Grp.Preadditive
-import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.Homology.Ext.SignComm
 
 /-!
@@ -33,22 +32,31 @@ namespace TauCeti.FunctorCocycle
 variable {C : Type u} [Category.{v} C] {F₁ G₁ F₂ G₂ : C ⥤ AddCommGrpCat.{w}}
 local notation "T" => objectwiseTensor C
 
-/-- Tensoring `D₂.extension` on the left with `K` is short exact when `F₂` has flat values. -/
-theorem shortExact_objectwiseTensor_extension (D₂ : FunctorCocycle F₂ G₂) [F₂.HasFlatValues]
+/-- Tensoring `D₂.extension` on the left with any `K` is short exact, since `D₂.extension` splits
+objectwise. -/
+theorem shortExact_objectwiseTensor_extension (D₂ : FunctorCocycle F₂ G₂)
     (K : C ⥤ AddCommGrpCat.{w}) : (D₂.extension.map ((T).obj K)).ShortExact := by
-  refine ShortComplex.shortExact_of_forall_function_exact (fun c ↦ ?_) (fun c ↦ ?_) (fun c ↦ ?_)
-  · have hs := D₂.shortExact_extension.map_of_exact ((evaluation C AddCommGrpCat.{w}).obj c)
-    have : Module.Flat ℤ (F₂.obj c) := Functor.HasFlatValues.flat c
-    exact LinearMap.lTensor_injective_of_exact_of_flat (D₂.extensionSnd.app c).hom.toIntLinearMap
-      ((AddCommGrpCat.epi_iff_surjective _).mp hs.epi_g) (D₂.extensionInl.app c).hom.toIntLinearMap
-      ((AddCommGrpCat.mono_iff_injective _).mp hs.mono_f)
-      ((ShortComplex.ab_exact_iff_function_exact _).mp hs.exact) (K.obj c)
-  · have hs := D₂.shortExact_extension.map_of_exact ((evaluation C AddCommGrpCat.{w}).obj c)
-    exact _root_.lTensor_exact (K.obj c) ((ShortComplex.ab_exact_iff_function_exact _).mp hs.exact)
-      ((AddCommGrpCat.epi_iff_surjective _).mp hs.epi_g)
-  · exact LinearMap.lTensor_surjective (K.obj c) (Function.HasRightInverse.surjective
-      ⟨D₂.extensionInr c,
-        fun b ↦ ConcreteCategory.congr_hom (D₂.extensionInr_comp_extensionSnd c) b⟩)
+  let split (c : C) :
+      ((D₂.extension.map ((T).obj K)).map ((evaluation C AddCommGrpCat.{w}).obj c)).Splitting := by
+    have hs := D₂.shortExact_extension.map_of_exact ((evaluation C AddCommGrpCat.{w}).obj c)
+    let spl := ShortComplex.Splitting.ofExactOfSection _ hs.exact (D₂.extensionInr c)
+      (D₂.extensionInr_comp_extensionSnd c) hs.mono_f
+    exact ShortComplex.Splitting.mk
+      (r := ofHom (TensorProduct.map (LinearMap.id (R := ℤ) (M := K.obj c))
+        spl.r.hom.toIntLinearMap).toAddMonoidHom)
+      (s := ofHom (TensorProduct.map (LinearMap.id (R := ℤ) (M := K.obj c))
+        spl.s.hom.toIntLinearMap).toAddMonoidHom)
+      (tensor_hom_ext fun a b ↦ congrArg (a ⊗ₜ[ℤ] ·) (ConcreteCategory.congr_hom spl.f_r b))
+      (tensor_hom_ext fun a b ↦ congrArg (a ⊗ₜ[ℤ] ·) (ConcreteCategory.congr_hom spl.s_g b))
+      (tensor_hom_ext fun a b ↦ (tmul_add a _ _).symm.trans
+        (congrArg (a ⊗ₜ[ℤ] ·) (ConcreteCategory.congr_hom spl.id b)))
+  have (c : C) : Mono ((D₂.extension.map ((T).obj K)).f.app c) := (split c).shortExact.mono_f
+  have (c : C) : Epi ((D₂.extension.map ((T).obj K)).g.app c) := (split c).shortExact.epi_g
+  have : Mono (D₂.extension.map ((T).obj K)).f := NatTrans.mono_of_mono_app _
+  have : Epi (D₂.extension.map ((T).obj K)).g := NatTrans.epi_of_epi_app _
+  exact ShortComplex.ShortExact.mk'
+    ((ShortComplex.exact_iff_evaluation _).mpr fun c ↦ (split c).shortExact.exact)
+    inferInstance inferInstance
 
 variable (D₁ : FunctorCocycle F₁ G₁) (D₂ : FunctorCocycle F₂ G₂)
 
