@@ -27,14 +27,18 @@ term `β = (card n).choose (M + 1) * μ Sᶜ ^ (M + 1)` and the exponential term
 `c = 1 / 150528`. Both `d` and `d'` use natural subtraction, so they are zero when the subtracted
 count is at least the dimension.
 
-For square matrices, lower bounds on these distances, with a truncation level growing with the
-dimension, give the row-distance hypothesis of `Matrix.log_tail_zero_of_row_distances`: for each
-number `k` of deleted rows between a cutoff and half the dimension, one family of all but `k`
-rows, with all columns kept, whose distances to the spans of the other rows of the family are
-bounded below. That theorem turns these bounds into lower bounds on the intermediate singular
-values through `Matrix.le_singularValues_rev_of_le_infDist_row_span` and, together with a
-separate lower bound on the least singular value, controls the logarithmic tails of
-singular-value measures at zero in Girko's hermitization.
+For square matrices of size `N + 1`, these finite-dimensional bounds, with a truncation level
+growing with the dimension, are only the input to a summability (Borel–Cantelli) argument over
+`N`. That argument is what gives, for almost every realization, the row-distance hypothesis of
+`Matrix.log_tail_zero_of_row_distances`: for all large `N` and every number `k` of deleted rows
+with `k₀ N ≤ k ≤ N / 2`, for a cutoff function `k₀ : ℕ → ℕ`, one family of all but `k` rows,
+with all columns kept, whose distances to the spans of the other rows of the family are at least
+`c₀ √((k + 1) / (N + 1))` for a constant `c₀ > 0`. That theorem turns these distances into lower
+bounds on the intermediate singular values through
+`Matrix.le_singularValues_rev_of_le_infDist_row_span`. When, in addition, the cutoff satisfies
+`k₀ N log (N + 1) / (N + 1) → 0` and the least singular value is eventually at least
+`(N + 1) ^ (-B)` for some `B`, it shows that the logarithmic tails of the singular-value measures
+vanish at zero, as needed in Girko's hermitization.
 
 The rows of `X` are independent, so given the other chosen rows of `A`, the row `Y` of `X` behind
 a chosen row still has i.i.d. coordinates of law `μ`; that row of `A` is `u + a • Y`, where `u` is
