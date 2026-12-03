@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 public import Mathlib.Algebra.Order.Pi
+public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Basic.ENNReal.Real
 public import Mathlib.Data.Fintype.Card
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.Data.Fintype.Fin
 
 /-!
 # Local and star discrepancy
@@ -18,6 +21,8 @@ For an indexed point set, `localDiscrepancy` compares the fraction of points in 
 anchored box `Set.Icc 0 x` with its volume. The supremum of its absolute value over corners
 in the closed unit cube is `starDiscrepancy`. The bound `starDiscrepancy_le_one` follows from
 the count fraction and the product of the coordinates both lying in the unit interval.
+In one dimension, `localDiscrepancy_midpoint_eq` counts midpoints using the natural floor,
+and `starDiscrepancy_midpointRule_eq` gives the exact discrepancy for a nonempty midpoint rule.
 -/
 
 public section
@@ -106,5 +111,71 @@ theorem abs_localDiscrepancy_le_starDiscrepancy_toReal (P : Fin n → Fin s → 
     |localDiscrepancy P x| ≤ (starDiscrepancy P).toReal := by
   apply (ENNReal.ofReal_le_iff_le_toReal (starDiscrepancy_ne_top P)).mp
   exact ofReal_abs_localDiscrepancy_le_starDiscrepancy P hx
+
+/-- A midpoint of the one-dimensional rule lies in the closed anchored interval exactly when
+its index is below the natural floor cutoff. -/
+theorem midpointRule_mem_Icc_iff (n : ℕ) (i : Fin n) (x : Fin 1 → ℝ) :
+    (fun _ : Fin 1 ↦ (2 * (i.val : ℝ) + 1) / (2 * n)) ∈ Set.Icc 0 x ↔
+      i.val < ⌊(n : ℝ) * x 0 + 1 / 2⌋₊ := by
+  have hn : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.zero_lt_of_lt i.isLt)
+  have hden : (0 : ℝ) < 2 * n := by positivity
+  have hnonneg : 0 ≤ (2 * (i.val : ℝ) + 1) / (2 * n) := by positivity
+  have hcut : (2 * (i.val : ℝ) + 1) / (2 * n) ≤ x 0 ↔
+      i.val < ⌊(n : ℝ) * x 0 + 1 / 2⌋₊ := by
+    rw [div_le_iff₀ hden, ← Nat.succ_le_iff, Nat.le_floor_iff' (Nat.succ_ne_zero _),
+      Nat.cast_succ]
+    constructor <;> intro h <;> linarith
+  refine ⟨fun h ↦ hcut.mp (h.2 0), fun h ↦ ⟨fun _ ↦ hnonneg, fun j ↦ ?_⟩⟩
+  simpa only [Fin.eq_zero j] using hcut.mpr h
+
+/-- The local discrepancy of the one-dimensional midpoint rule is computed by counting
+midpoints in the closed interval up to `x 0` using the natural floor, capped at `n`. -/
+theorem localDiscrepancy_midpoint_eq (n : ℕ) (x : Fin 1 → ℝ) :
+    localDiscrepancy (fun (i : Fin n) (_ : Fin 1) ↦ (2 * (i.val : ℝ) + 1) / (2 * n)) x =
+      ((min n ⌊(n : ℝ) * x 0 + 1 / 2⌋₊ : ℕ) : ℝ) / n - x 0 := by
+  classical
+  simp only [localDiscrepancy_eq_card_div_sub_prod, midpointRule_mem_Icc_iff,
+    Fin.card_filter_val_lt, Fin.prod_univ_one]
+
+/-- The star discrepancy of the one-dimensional midpoint rule with `n > 0` points is
+`1 / (2 * n)`, attained at the first midpoint for closed anchored intervals. -/
+theorem starDiscrepancy_midpointRule_eq {n : ℕ} (hn : 0 < n) :
+    starDiscrepancy (fun (i : Fin n) (_ : Fin 1) ↦ (2 * (i.val : ℝ) + 1) / (2 * n)) =
+      ENNReal.ofReal (1 / (2 * n)) := by
+  have hnR : (0 : ℝ) < n := Nat.cast_pos.mpr hn
+  rw [← div_div]
+  refine le_antisymm (starDiscrepancy_le _ fun x hx ↦ ?_) ?_
+  · apply ENNReal.ofReal_mono
+    rw [localDiscrepancy_midpoint_eq]
+    set y : ℝ := (n : ℝ) * x 0 + 1 / 2 with hy
+    have hy₀ : 0 ≤ y := add_nonneg (mul_nonneg hnR.le (hx.1 0)) (by positivity)
+    have hfloor : ⌊y⌋₊ ≤ n := by
+      have hmul : (n : ℝ) * x 0 ≤ n := mul_le_of_le_one_right hnR.le (hx.2 0)
+      rw [← Nat.lt_succ_iff, Nat.floor_lt hy₀, Nat.cast_succ]
+      linarith only [hmul, hy]
+    have hscaled : (⌊y⌋₊ : ℝ) / n - x 0 = ((⌊y⌋₊ : ℝ) - n * x 0) / n := by
+      rw [sub_div, mul_div_cancel_left₀ _ hnR.ne']
+    rw [min_eq_right hfloor, hscaled, abs_div, abs_of_pos hnR]
+    apply (div_le_div_iff_of_pos_right hnR).2
+    exact abs_le.mpr
+      ⟨by linarith only [hy, Nat.lt_floor_add_one y], by linarith only [hy, Nat.floor_le hy₀]⟩
+  · set c : ℝ := (1 / 2) / n
+    have hc₀ : 0 ≤ c := by positivity
+    have hc₁ : c ≤ 1 :=
+      div_le_one_of_le₀ ((by norm_num : (1 : ℝ) / 2 ≤ 1).trans (Nat.one_le_cast.mpr hn)) hnR.le
+    have hx : (fun _ : Fin 1 ↦ c) ∈ Set.Icc 0 1 := ⟨fun _ ↦ hc₀, fun _ ↦ hc₁⟩
+    have hfirst : (n : ℝ) * c + 1 / 2 = 1 := by
+      rw [mul_comm (n : ℝ), div_mul_cancel₀ _ hnR.ne']
+      norm_num
+    have hlocal :
+        localDiscrepancy (fun (i : Fin n) (_ : Fin 1) ↦ (2 * (i.val : ℝ) + 1) / (2 * n))
+          (fun _ : Fin 1 ↦ c) = c := by
+      have hhalf : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
+      have hcount : min n ⌊(n : ℝ) * c + 1 / 2⌋₊ = 1 := by
+        rw [hfirst, Nat.floor_one, min_eq_right hn]
+      rw [localDiscrepancy_midpoint_eq, hcount, Nat.cast_one]
+      rw [← sub_div, hhalf]
+    rw [← abs_of_nonneg hc₀, ← hlocal]
+    exact ofReal_abs_localDiscrepancy_le_starDiscrepancy _ hx
 
 end TauCeti.NumericalAnalysis
