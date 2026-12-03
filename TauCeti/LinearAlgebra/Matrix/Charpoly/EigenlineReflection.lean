@@ -108,8 +108,7 @@ theorem exists_eq_eigenlineReflection_of_commute {A : Matrix n n K} {ρ : n → 
   have heig' (j : n) : eigenlineReflection A ρ j = e (diagonal (Pi.single j (2 : K)) - 1) := by
     rw [GeneralLinearGroup.innerAut_apply]; exact heig j
   have hJ' : IsNegReflection (e.symm J) := by
-    rw [← AlgEquiv.aut_inv, ← map_inv, GeneralLinearGroup.innerAut_apply]
-    simpa only [inv_inv] using hJ.conj P⁻¹
+    rwa [← isNegReflection_conj_iff P, ← GeneralLinearGroup.innerAut_apply, e.apply_symm_apply]
   have hcomm' : Commute (diagonal ρ) (e.symm J) := by
     simpa only [hdiag', e.symm_apply_apply] using hcomm.map e.symm
   obtain ⟨i, hi⟩ := hJ'.exists_eq_diagonal_single_sub_one_of_commute_diagonal h2 hρ hcomm'

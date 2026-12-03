@@ -19,7 +19,8 @@ generally when `2` is invertible in `R`), `J + 1` has rank one and `J` fixes a l
 a complementary hyperplane.
 
 We prove that negative reflections are involutions (`Matrix.IsNegReflection.mul_self`), are
-preserved by conjugation in `GL n R` (`Matrix.IsNegReflection.conj`), include the standard
+preserved by conjugation in `GL n R` (`Matrix.IsNegReflection.conj`,
+`Matrix.isNegReflection_conj_iff`), include the standard
 diagonal negative reflections `diagonal (Pi.single i 2) - 1`
 (`Matrix.isNegReflection_diagonal_single_sub_one`), and over a commutative ring without zero
 divisors and `(2 : R) ≠ 0` are classified among matrices commuting with an injective diagonal
@@ -68,6 +69,15 @@ theorem IsNegReflection.conj {R : Type*} [Ring R] {J : Matrix n n R}
   refine isNegReflection_iff.mpr ⟨P.val *ᵥ u, w ᵥ* (P⁻¹).val, ?_, ?_⟩
   · rw [dotProduct_mulVec, vecMul_vecMul, Units.inv_mul, vecMul_one, hdot]
   · rw [mul_sub, sub_mul, mul_one, mul_vecMulVec, vecMulVec_mul, Units.mul_inv]
+
+/-- A conjugate of `J` in `GL n R` is a negative reflection if and only if `J` is. -/
+@[simp]
+theorem isNegReflection_conj_iff {R : Type*} [Ring R] {J : Matrix n n R} (P : GL n R) :
+    IsNegReflection (P.val * J * (P⁻¹).val) ↔ IsNegReflection J := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.conj P⟩
+  have h' := h.conj P⁻¹
+  rwa [Matrix.mul_assoc, Matrix.mul_assoc, Units.mul_inv P⁻¹, Matrix.mul_one,
+    ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul] at h'
 
 /-- The diagonal negative reflection `diagonal (Pi.single i 2) - 1` is a negative reflection. -/
 theorem isNegReflection_diagonal_single_sub_one {R : Type*} [Ring R] (i : n) :
