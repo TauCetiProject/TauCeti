@@ -19,10 +19,15 @@ Operator-norm convergence to a coercive form also gives eventual uniform multipl
 comparison of square roots of diagonal values along any filter. The varying forms need
 not be symmetric or coercive.
 
+The pointwise Céa estimate `LinearMap.norm_sub_le_div_mul_norm_sub` bounds the error of a
+Galerkin approximation for a coercive bilinear form on a seminormed space.
+
 ## References
 
 * J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Claim 7.22 and
   Corollary 7.24, for the metric comparison motivating the square-root bounds.
+* J. Céa, *Approximation variationnelle des problèmes aux limites*, Ann. Inst. Fourier 14 (1964),
+  345–444.
 -/
 
 public section
@@ -83,3 +88,35 @@ theorem eventually_sqrt_apply_apply_bounds {ι : Type*} {l : Filter ι}
   exact Real.sqrt_bounds_of_abs_sub_le hr.le herror
 
 end IsCoercive
+
+namespace LinearMap
+
+variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- **Céa's lemma.** Let `B` be a bilinear form with `B x y ≤ M ‖x‖ ‖y‖` and `C ‖x‖² ≤ B x x`
+for some `C > 0`, and let `w` be a Galerkin approximation of `u` in a subspace `S`: `w ∈ S` and
+`B (u - w) y = 0` for every `y ∈ S`. Then `w` is within the factor `M / C` of the best
+approximation of `u` in `S`: `‖u - w‖ ≤ M / C * ‖u - v‖` for every `v ∈ S`. -/
+theorem norm_sub_le_div_mul_norm_sub (B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) {C M : ℝ} (hC : 0 < C)
+    (hle : ∀ x, C * ‖x‖ * ‖x‖ ≤ B x x) (hM : ∀ x y, B x y ≤ M * ‖x‖ * ‖y‖)
+    {S : Submodule ℝ V} {u w v : V} (hw : w ∈ S) (hv : v ∈ S)
+    (horth : ∀ y ∈ S, B (u - w) y = 0) : ‖u - w‖ ≤ M / C * ‖u - v‖ := by
+  -- Galerkin orthogonality: `B (u - w) (u - w) = B (u - w) (u - v)`, since `v - w ∈ S`.
+  have hsplit : B (u - w) (u - w) = B (u - w) (u - v) := by
+    conv_lhs => rw [← sub_add_sub_cancel u v w, map_add]
+    rw [sub_add_sub_cancel, horth _ (S.sub_mem hv hw), add_zero]
+  have key : C * ‖u - w‖ * ‖u - w‖ ≤ M * ‖u - w‖ * ‖u - v‖ :=
+    (hle _).trans (hsplit ▸ hM _ _)
+  -- Coercivity and the bound at `u - v` give `C ≤ M` unless `‖u - v‖ = 0`.
+  have hd : C * ‖u - v‖ * ‖u - v‖ ≤ M * ‖u - v‖ * ‖u - v‖ := (hle _).trans (hM _ _)
+  rw [div_mul_eq_mul_div, le_div_iff₀ hC]
+  rcases (norm_nonneg (u - w)).eq_or_lt with h | h
+  · rw [← h, zero_mul]
+    rcases (norm_nonneg (u - v)).eq_or_lt with h' | h'
+    · rw [← h', mul_zero]
+    · have hCM : C ≤ M := le_of_mul_le_mul_right (by simpa only [mul_assoc] using hd)
+        (mul_pos h' h')
+      exact mul_nonneg (hC.le.trans hCM) h'.le
+  · nlinarith
+
+end LinearMap

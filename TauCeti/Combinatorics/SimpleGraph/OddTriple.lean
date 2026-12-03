@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import TauCeti.Combinatorics.TwoGraph.Defs
+import Mathlib.Algebra.BigOperators.Ring.Nat
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Finset.Sym
 import TauCeti.Order.Hom.PowersetCard
@@ -24,7 +26,11 @@ On a linearly ordered vertex type,
 three-element sets bijectively with the strictly increasing triples `(u, v, w)` satisfying
 `Xor (G.Adj u v) (Xor (G.Adj v w) (G.Adj w u))`.
 
-The main result counts these triples by vertex degrees:
+`SimpleGraph.isTwoGraph_oddTripleFinset` proves `Finset.IsTwoGraph` for the odd triples of a graph
+using `SimpleGraph.sum_powersetCard_three_card_edgeFinset_inter_sym2`, a local double count of
+edges spanned by triples.
+
+The main counting identity expresses the number of these triples in terms of vertex degrees:
 `#G.oddTripleFinset + 2 * ∑ v, (G.degree v).choose 2 = (card V - 2) * #G.edgeFinset +
 4 * #(G.cliqueFinset 3)`. It follows from two double counts over all triples: every edge lies
 in `card V - 2` triples, and every pair of edges at a common vertex spans exactly one triple.
@@ -74,27 +80,43 @@ theorem card_edgeFinset_inter_sym2_triple [DecidableRel G.Adj] {a b c : V} (hab 
   · simp [hab, hbc.symm]
   · simp [hbc, hab.symm, hac]
 
+/-- Each edge spanned by `s` lies in `#s - 2` triples of `s`, so summing the edge counts over
+these triples counts every edge spanned by `s` that many times. -/
+theorem sum_powersetCard_three_card_edgeFinset_inter_sym2 (G : SimpleGraph V)
+    [Fintype G.edgeSet] (s : Finset V) :
+    ∑ t ∈ s.powersetCard 3, #(G.edgeFinset ∩ t.sym2) =
+      (#s - 2) * #(G.edgeFinset ∩ s.sym2) := by
+  have hcount :
+      ∑ t ∈ s.powersetCard 3, #(G.edgeFinset ∩ t.sym2) =
+        ∑ e ∈ G.edgeFinset ∩ s.sym2, #{t ∈ s.powersetCard 3 | e ∈ t.sym2} := by
+    have h := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
+      (s := s.powersetCard 3) (t := G.edgeFinset ∩ s.sym2) (r := fun t e => e ∈ t.sym2)
+    simp only [bipartiteAbove, bipartiteBelow, filter_mem_eq_inter] at h
+    rw [← h]
+    refine sum_congr rfl fun t ht => ?_
+    have hsub : t.sym2 ⊆ s.sym2 := sym2_mono (mem_powersetCard.mp ht).1
+    rw [inter_assoc, inter_eq_right.mpr hsub]
+  rw [hcount, mul_comm, ← smul_eq_mul, ← sum_const]
+  refine sum_congr rfl fun e he => ?_
+  have he2 : #e.toFinset = 2 :=
+    Sym2.card_toFinset_of_not_isDiag e
+      (G.not_isDiag_of_mem_edgeSet (mem_edgeFinset.mp (mem_inter.mp he).1))
+  have hmem (t : Finset V) : e ∈ t.sym2 ↔ e.toFinset ⊆ t := by
+    simp only [mem_sym2_iff, subset_iff, Sym2.mem_toFinset]
+  have hes : e.toFinset ⊆ s := (hmem s).mp (mem_inter.mp he).2
+  simp only [hmem, card_filter_powersetCard_subset _ _ 3 hes (he2 ▸ by decide),
+    he2, Nat.reduceSub, Nat.choose_one_right]
+
 variable [Fintype V]
 
 variable (G) in
 /-- Every edge lies in `card V - 2` triples, so the edges spanned by the triples add up to
 `card V - 2` times the number of edges. -/
-theorem sum_powersetCard_three_card_edgeFinset_inter_sym2 :
+theorem sum_powersetCard_three_card_edgeFinset_inter_sym2_univ :
     ∑ t ∈ univ.powersetCard 3, #(G.edgeFinset ∩ t.sym2) =
       (Fintype.card V - 2) * #G.edgeFinset := by
-  have h := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
-    (s := univ.powersetCard 3) (t := G.edgeFinset) (r := fun t e => e ∈ t.sym2)
-  simp only [bipartiteAbove, bipartiteBelow, filter_mem_eq_inter] at h
-  rw [h, mul_comm, ← smul_eq_mul, ← sum_const]
-  refine sum_congr rfl fun e he => ?_
-  have he2 : #e.toFinset = 2 :=
-    Sym2.card_toFinset_of_not_isDiag e (G.not_isDiag_of_mem_edgeSet (mem_edgeFinset.mp he))
-  have hsub : {t ∈ (univ : Finset V).powersetCard 3 | e ∈ t.sym2} =
-      {t ∈ (univ : Finset V).powersetCard 3 | e.toFinset ⊆ t} := by
-    ext t
-    simp [mem_sym2_iff, subset_iff]
-  rw [hsub, card_filter_powersetCard_subset _ _ _ (subset_univ _) (by omega), he2, card_univ]
-  simp
+  simpa only [card_univ, sym2_univ, inter_univ] using
+    G.sum_powersetCard_three_card_edgeFinset_inter_sym2 univ
 
 end EdgeSet
 
@@ -112,6 +134,21 @@ edges. -/
 theorem mem_oddTripleFinset {t : Finset V} :
     t ∈ G.oddTripleFinset ↔ #t = 3 ∧ Odd #(G.edgeFinset ∩ t.sym2) := by
   simp [oddTripleFinset]
+
+/-- The odd triples of `G` form a two-graph: in any four-element vertex set, each edge is
+counted in two triples, so the number of triples with odd edge count is even. -/
+theorem isTwoGraph_oddTripleFinset (G : SimpleGraph V) [DecidableRel G.Adj] :
+    G.oddTripleFinset.IsTwoGraph := by
+  refine ⟨fun {t} ht => (mem_oddTripleFinset.mp ht).1, fun {s} hs => ?_⟩
+  have hfilter : G.oddTripleFinset.filter (· ⊆ s) =
+      {t ∈ s.powersetCard 3 | Odd #(G.edgeFinset ∩ t.sym2)} := by
+    ext t
+    simp only [mem_filter, mem_oddTripleFinset, mem_powersetCard]
+    exact ⟨fun ⟨⟨hc, ho⟩, hts⟩ => ⟨⟨hts, hc⟩, ho⟩,
+      fun ⟨⟨hts, hc⟩, ho⟩ => ⟨⟨hc, ho⟩, hts⟩⟩
+  rw [hfilter, ← even_sum_iff_even_card_odd,
+    G.sum_powersetCard_three_card_edgeFinset_inter_sym2, hs]
+  exact even_two_mul _
 
 /-- Three vertices span an odd number of edges exactly when an odd number of the three pairs
 are adjacent. If two of the vertices coincide, both sides are false. -/
@@ -206,7 +243,8 @@ theorem card_oddTripleFinset_add_two_mul_sum_degree_choose_two :
     ext t
     simp only [mem_cliqueFinset_iff, mem_filter, mem_powersetCard, subset_univ, true_and]
     exact ⟨fun h => ⟨h.card_eq, h⟩, And.right⟩
-  rw [← sum_powersetCard_three_card_edgeFinset_inter_sym2,
+  -- Express both sides as a single sum over all triples to apply the pointwise identity.
+  rw [← sum_powersetCard_three_card_edgeFinset_inter_sym2_univ,
     ← sum_powersetCard_three_card_edgeFinset_inter_sym2_choose_two, hclique, oddTripleFinset,
     card_filter, card_filter, mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib]
   exact sum_congr rfl fun t ht =>
