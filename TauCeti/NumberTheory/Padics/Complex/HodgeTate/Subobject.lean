@@ -15,18 +15,24 @@ import TauCeti.LinearAlgebra.Basis.Semilinear
 /-!
 # Hodge–Tate jumps of subobjects and jointly injective families
 
-Let `Γ` be a monoid with `j : Γ → G_{ℚ_p}` whose image is a neighbourhood of `1`, and let
-`f i : T →ₛₗ[φ] S i` be pointwise eventually equivariant maps with `δ i ∘ φ = γ'`. When each
-`S i →ₛₗ[δ i] ℂ_[p]` is spanned over `ℂ_[p]` by its Hodge–Tate maps and pullbacks along `f i`
-span `T →ₛₗ[γ'] ℂ_[p]`, every weight-`u` Hodge–Tate map on `T` lies in the `PadicAlgCl p`-span
-of pullbacks of weight-`u` Hodge–Tate maps on `S i` (`PadicComplex.iSup_range_pull_eq_top`),
-giving `hodgeTateJump j σ γ' u ≤ ∑ i, hodgeTateJump j (τ i) (δ i) u`
-(`PadicComplex.hodgeTateJump_le_sum_of_span`).
+Let `Γ` be a monoid with `j : Γ → G_{ℚ_p}` and let `f i : T →ₛₗ[φ] S i` be pointwise eventually
+equivariant maps with `δ i ∘ φ = γ'`. When each `S i →ₛₗ[δ i] ℂ_[p]` is spanned over `ℂ_[p]` by
+its Hodge–Tate maps and pullbacks along `f i` span `T →ₛₗ[γ'] ℂ_[p]`:
+
+* `T →ₛₗ[γ'] ℂ_[p]` is itself spanned over `ℂ_[p]` by its Hodge–Tate maps
+  (`PadicComplex.top_le_span_hodgeTateMaps_of_span`);
+* when moreover `Set.range j ∈ 𝓝 1`, every weight-`u` Hodge–Tate map on `T` lies in the
+  `PadicAlgCl p`-span of pullbacks of weight-`u` Hodge–Tate maps on `S i`
+  (`PadicComplex.iSup_range_pull_eq_top`), giving
+  `hodgeTateJump j σ γ' u ≤ ∑ i, hodgeTateJump j (τ i) (δ i) u`
+  (`PadicComplex.hodgeTateJump_le_sum_of_span`).
 
 We supply the pullback-spanning hypothesis from `ℂ_[p]`-linear independence of coordinate vectors
 (`PadicComplex.top_le_span_comp_of_linearIndependent`) and specialize to jointly injective
-`R`-linear maps between finite free `R`-modules along an injective `γ : R →+* ℂ_[p]`
-(`PadicComplex.hodgeTateJump_le_sum_of_jointly_injective`,
+`R`-linear maps between free `R`-modules along an injective `γ : R →+* ℂ_[p]`
+(`PadicComplex.top_le_span_comp_of_jointly_injective`,
+`PadicComplex.top_le_span_hodgeTateMaps_of_jointly_injective`,
+`PadicComplex.hodgeTateJump_le_sum_of_jointly_injective`,
 `PadicComplex.exists_hodgeTateJump_ne_zero_of_jointly_injective`).
 
 ## References
@@ -57,6 +63,28 @@ variable {Γ R R' T ι : Type*} [Monoid Γ] [CommSemiring R] [CommSemiring R']
   {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {σ : Representation R' Γ T}
   {τ : ∀ i, Representation R Γ (S i)} {φ : R' →+* R} {γ' : R' →+* ℂ_[p]} {δ : ι → R →+* ℂ_[p]}
   [∀ i, RingHomCompTriple φ (δ i) γ']
+
+/-- If each `S i →ₛₗ[δ i] ℂ_[p]` is spanned over `ℂ_[p]` by its Hodge–Tate maps and pullbacks
+along pointwise eventually equivariant `f i : T →ₛₗ[φ] S i` span `T →ₛₗ[γ'] ℂ_[p]`, then
+`T →ₛₗ[γ'] ℂ_[p]` is itself spanned over `ℂ_[p]` by its Hodge–Tate maps. -/
+theorem top_le_span_hodgeTateMaps_of_span (f : ∀ i, T →ₛₗ[φ] S i)
+    (hf : ∀ i x, ∀ᶠ g in comap j (𝓝 1), f i (σ g x) = τ i g (f i x))
+    (hHT : ∀ i, ⊤ ≤ Submodule.span ℂ_[p]
+      (⋃ v : ℤ, (hodgeTateMaps j (τ i) (δ i) v : Set (S i →ₛₗ[δ i] ℂ_[p]))))
+    (hspan : ⊤ ≤ Submodule.span ℂ_[p]
+      (⋃ i : ι, Set.range fun F : S i →ₛₗ[δ i] ℂ_[p] ↦ F.comp (f i))) :
+    ⊤ ≤ Submodule.span ℂ_[p]
+      (⋃ v : ℤ, (hodgeTateMaps j σ γ' v : Set (T →ₛₗ[γ'] ℂ_[p]))) := by
+  refine hspan.trans (Submodule.span_le.mpr ?_)
+  rintro _ ⟨_, ⟨i, rfl⟩, F, rfl⟩
+  let pullL : (S i →ₛₗ[δ i] ℂ_[p]) →ₗ[ℂ_[p]] (T →ₛₗ[γ'] ℂ_[p]) :=
+    { toFun := fun G ↦ G.comp (f i), map_add' := fun _ _ ↦ by ext; simp,
+      map_smul' := fun _ _ ↦ by ext; simp }
+  refine Submodule.mapsTo_span (f := pullL) (fun G hG ↦ ?_) (hHT i trivial)
+  obtain ⟨v, hv⟩ := Set.mem_iUnion.mp hG
+  refine Set.mem_iUnion.mpr ⟨v, ?_⟩
+  have hmem := (hodgeTateMaps.pull (γ := δ i) (γ' := γ') v (f i) (hf i) ⟨G, hv⟩).property
+  rwa [hodgeTateMaps.pull_apply] at hmem
 
 /-- If `Set.range j ∈ 𝓝 1`, each `S i →ₛₗ[δ i] ℂ_[p]` is spanned over `ℂ_[p]` by its Hodge–Tate
 maps, and pullbacks along pointwise eventually equivariant `f i : T →ₛₗ[φ] S i` span
@@ -159,30 +187,20 @@ end Coordinates
 
 section JointlyInjective
 
-variable {Γ R T ι : Type*} [Monoid Γ] [CommRing R] [AddCommGroup T] [Module R T]
+variable {Γ R T ι : Type*} [CommRing R] [AddCommGroup T] [Module R T]
   [Module.Finite R T] [Module.Free R T] {S : ι → Type*} [∀ i, AddCommGroup (S i)]
   [∀ i, Module R (S i)] [∀ i, Module.Finite R (S i)] [∀ i, Module.Free R (S i)]
-  {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {ρ : Representation R Γ T}
-  {τ : ∀ i, Representation R Γ (S i)} {γ : R →+* ℂ_[p]}
+  {γ : R →+* ℂ_[p]}
 
-/-- For a finite family of jointly injective, pointwise eventually equivariant `R`-linear maps
-`f i : T →ₗ[R] S i` between finite free `R`-modules and an injective `γ : R →+* ℂ_[p]`, if
-`Set.range j ∈ 𝓝 1` and each `S i →ₛₗ[γ] ℂ_[p]` is spanned over `ℂ_[p]` by its Hodge–Tate maps,
-then `hodgeTateJump j ρ γ u ≤ ∑ i, hodgeTateJump j (τ i) γ u`. -/
-theorem hodgeTateJump_le_sum_of_jointly_injective [Fintype ι] (hj : Set.range j ∈ 𝓝 1)
-    (hγ : Function.Injective γ) (f : ∀ i, T →ₗ[R] S i)
-    (hf : ∀ i x, ∀ᶠ g in comap j (𝓝 1), f i (ρ g x) = τ i g (f i x))
-    (hinj : ∀ x : T, (∀ i, f i x = 0) → x = 0)
-    (hHT : ∀ i, ⊤ ≤ Submodule.span ℂ_[p]
-      (⋃ v : ℤ, (hodgeTateMaps j (τ i) γ v : Set (S i →ₛₗ[γ] ℂ_[p])))) (u : ℤ) :
-    hodgeTateJump j ρ γ u ≤ ∑ i : ι, hodgeTateJump j (τ i) γ u := by
+/-- For a finite jointly injective family of `R`-linear maps `f i : T →ₗ[R] S i` between finite
+free `R`-modules and an injective `γ : R →+* ℂ_[p]`, pullbacks along `f i` span `T →ₛₗ[γ] ℂ_[p]`
+over `ℂ_[p]`. -/
+theorem top_le_span_comp_of_jointly_injective [Finite ι] (hγ : Function.Injective γ)
+    (f : ∀ i, T →ₗ[R] S i) (hinj : ∀ x : T, (∀ i, f i x = 0) → x = 0) :
+    ⊤ ≤ Submodule.span ℂ_[p]
+      (⋃ i : ι, Set.range fun F : S i →ₛₗ[γ] ℂ_[p] ↦ F.comp (f i)) := by
   let _ : Algebra R ℂ_[p] := γ.toAlgebra
   have _ : FaithfulSMul R ℂ_[p] := (faithfulSMul_iff_algebraMap_injective R ℂ_[p]).mpr hγ
-  have _ (i : ι) : Module.Finite (PadicAlgCl p) (hodgeTateMaps j (τ i) γ u) := by
-    have : Module.Finite ℂ_[p] (S i →ₛₗ[γ] ℂ_[p]) := Module.Finite.equiv
-      ((Module.Free.chooseBasis R (S i)).semilinearMapEquivFun (K := ℂ_[p]) (σ := γ)
-        (M' := ℂ_[p])).symm
-    exact finite_hodgeTateMaps hj u
   let e := Module.Free.chooseBasis R T
   let eS (i : ι) := Module.Free.chooseBasis R (S i)
   let coords : T →ₗ[R] (Σ i : ι, Module.Free.ChooseBasisIndex R (S i)) → R :=
@@ -192,12 +210,49 @@ theorem hodgeTateJump_le_sum_of_jointly_injective [Fintype ι] (hj : Set.range j
     hinj x fun i ↦ (eS i).ext_elem fun l ↦ by simpa [coords] using congrFun hx ⟨i, l⟩
   have h_indep := (linearIndependent_algebraMap_comp_iff (R := R) (S := ℂ_[p])).mpr
     (e.linearIndependent.map' coords hker)
+  exact top_le_span_comp_of_linearIndependent (φ := RingHom.id R) (δ := fun _ ↦ γ) e eS f h_indep
+
+/-- For a finite jointly injective family of pointwise eventually equivariant `R`-linear maps
+`f i : T →ₗ[R] S i` between finite free `R`-modules and an injective `γ : R →+* ℂ_[p]`, if each
+`S i →ₛₗ[γ] ℂ_[p]` is spanned over `ℂ_[p]` by its Hodge–Tate maps, then so is
+`T →ₛₗ[γ] ℂ_[p]`. -/
+theorem top_le_span_hodgeTateMaps_of_jointly_injective [Monoid Γ] [Finite ι]
+    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {ρ : Representation R Γ T}
+    {τ : ∀ i, Representation R Γ (S i)} (hγ : Function.Injective γ) (f : ∀ i, T →ₗ[R] S i)
+    (hf : ∀ i x, ∀ᶠ g in comap j (𝓝 1), f i (ρ g x) = τ i g (f i x))
+    (hinj : ∀ x : T, (∀ i, f i x = 0) → x = 0)
+    (hHT : ∀ i, ⊤ ≤ Submodule.span ℂ_[p]
+      (⋃ v : ℤ, (hodgeTateMaps j (τ i) γ v : Set (S i →ₛₗ[γ] ℂ_[p])))) :
+    ⊤ ≤ Submodule.span ℂ_[p]
+      (⋃ v : ℤ, (hodgeTateMaps j ρ γ v : Set (T →ₛₗ[γ] ℂ_[p]))) :=
+  top_le_span_hodgeTateMaps_of_span f hf hHT (top_le_span_comp_of_jointly_injective hγ f hinj)
+
+/-- For a finite family of jointly injective, pointwise eventually equivariant `R`-linear maps
+`f i : T →ₗ[R] S i` between finite free `R`-modules and an injective `γ : R →+* ℂ_[p]`, if
+`Set.range j ∈ 𝓝 1` and each `S i →ₛₗ[γ] ℂ_[p]` is spanned over `ℂ_[p]` by its Hodge–Tate maps,
+then `hodgeTateJump j ρ γ u ≤ ∑ i, hodgeTateJump j (τ i) γ u`. -/
+theorem hodgeTateJump_le_sum_of_jointly_injective [Monoid Γ] [Fintype ι]
+    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
+    {ρ : Representation R Γ T} {τ : ∀ i, Representation R Γ (S i)} (hj : Set.range j ∈ 𝓝 1)
+    (hγ : Function.Injective γ) (f : ∀ i, T →ₗ[R] S i)
+    (hf : ∀ i x, ∀ᶠ g in comap j (𝓝 1), f i (ρ g x) = τ i g (f i x))
+    (hinj : ∀ x : T, (∀ i, f i x = 0) → x = 0)
+    (hHT : ∀ i, ⊤ ≤ Submodule.span ℂ_[p]
+      (⋃ v : ℤ, (hodgeTateMaps j (τ i) γ v : Set (S i →ₛₗ[γ] ℂ_[p])))) (u : ℤ) :
+    hodgeTateJump j ρ γ u ≤ ∑ i : ι, hodgeTateJump j (τ i) γ u := by
+  have _ (i : ι) : Module.Finite (PadicAlgCl p) (hodgeTateMaps j (τ i) γ u) := by
+    have : Module.Finite ℂ_[p] (S i →ₛₗ[γ] ℂ_[p]) := Module.Finite.equiv
+      ((Module.Free.chooseBasis R (S i)).semilinearMapEquivFun (K := ℂ_[p]) (σ := γ)
+        (M' := ℂ_[p])).symm
+    exact finite_hodgeTateMaps hj u
   exact hodgeTateJump_le_sum_of_span hj f hf hHT
-    (top_le_span_comp_of_linearIndependent (φ := RingHom.id R) (δ := fun _ ↦ γ) e eS f h_indep) u
+    (top_le_span_comp_of_jointly_injective hγ f hinj) u
 
 /-- Under the hypotheses of `hodgeTateJump_le_sum_of_jointly_injective`, every nonzero Hodge–Tate
 jump of `T` at `γ` occurs as a jump of some `S i` at `γ`. -/
-theorem exists_hodgeTateJump_ne_zero_of_jointly_injective [Finite ι] (hj : Set.range j ∈ 𝓝 1)
+theorem exists_hodgeTateJump_ne_zero_of_jointly_injective [Monoid Γ] [Finite ι]
+    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
+    {ρ : Representation R Γ T} {τ : ∀ i, Representation R Γ (S i)} (hj : Set.range j ∈ 𝓝 1)
     (hγ : Function.Injective γ) (f : ∀ i, T →ₗ[R] S i)
     (hf : ∀ i x, ∀ᶠ g in comap j (𝓝 1), f i (ρ g x) = τ i g (f i x))
     (hinj : ∀ x : T, (∀ i, f i x = 0) → x = 0)
