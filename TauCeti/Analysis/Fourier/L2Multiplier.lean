@@ -389,12 +389,13 @@ theorem fourierMultiplierCLM_toTemperedDistribution_eq (hg : g.HasTemperateGrowt
 all of `L²` by density. -/
 private theorem coeFn_fourierMultiplierCLM_toLp_toLp (σ : 𝓢(E, ℂ)) (φ : 𝓢(E, F)) :
     fourierMultiplierCLM F (σ.toLp ∞) (φ.toLp 2) =ᵐ[volume] fun x ↦ ∫ y, 𝓕⁻ σ (x - y) • φ y := by
-  -- `σ.toLp ∞` is by definition the symbol `(σ.memLp ∞).toLp σ` of the comparison theorem.
+  -- `σ.toLp ∞` is by definition the symbol `(σ.memLp ∞ _).toLp σ` of the comparison theorem.
   have h : fourierMultiplierCLM F (σ.toLp ∞) (φ.toLp 2) =
       (SchwartzMap.fourierMultiplierCLM F σ φ).toLp 2 :=
-    SchwartzMap.toLp_fourierMultiplierCLM_eq σ.hasTemperateGrowth (σ.memLp ∞) φ
+    SchwartzMap.toLp_fourierMultiplierCLM_eq σ.hasTemperateGrowth (σ.memLp ∞ ENNReal.top_ne_zero) φ
   rw [h]
-  filter_upwards [SchwartzMap.coeFn_toLp (SchwartzMap.fourierMultiplierCLM F σ φ) 2] with x hx
+  filter_upwards [SchwartzMap.coeFn_toLp (SchwartzMap.fourierMultiplierCLM F σ φ) two_ne_zero]
+    with x hx
   rw [hx, SchwartzMap.fourierMultiplierCLM_apply_eq_integral]
 
 /-- The `L²` multiplier with a Schwartz symbol `σ` is convolution with the Schwartz kernel
@@ -428,7 +429,7 @@ theorem _root_.SchwartzMap.coeFn_fourierMultiplierCLM_toLp (σ : 𝓢(E, ℂ))
     filter_upwards [coeFn_fourierMultiplierCLM_toLp_toLp σ (u n)] with x hx
     rw [hx]
     refine integral_congr_ae ?_
-    filter_upwards [SchwartzMap.coeFn_toLp (u n) 2] with y hy
+    filter_upwards [SchwartzMap.coeFn_toLp (u n) two_ne_zero] with y hy
     rw [hy]
   filter_upwards [hae, hsch] with x hx hxs
   refine tendsto_nhds_unique hx ?_

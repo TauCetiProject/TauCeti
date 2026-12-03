@@ -113,7 +113,7 @@ theorem exists_fourierMultiplierCLM_dyadicMultiplier_eq :
   have hsym : (m • (φ.dyadicDilate σ j).toLp ∞ : Lp ℂ ∞ (volume : Measure V)) = m := by
     refine Lp.ext ?_
     filter_upwards [Lp.coeFn_lpSMul (r := ∞) m ((φ.dyadicDilate σ j).toLp ∞),
-      (φ.dyadicDilate σ j).coeFn_toLp ∞ volume, hm] with ξ hξ hσξ hmξ
+      (φ.dyadicDilate σ j).coeFn_toLp ENNReal.top_ne_zero volume, hm] with ξ hξ hσξ hmξ
     rw [hξ, Pi.smul_apply', hσξ, hmξ, smul_eq_mul]
     by_cases h : φ.littlewoodPaley j ξ = 0
     · rw [h, Complex.ofReal_zero, zero_mul]

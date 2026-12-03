@@ -515,7 +515,7 @@ private theorem eNorm_toLp_gaussian {c : ℝ} (hc : 0 < c) :
     ‖(SchwartzMap.gaussian (b := c) (by simpa using hc) : 𝓢(E, ℂ)).toLp 2 (μ := volume)‖ₑ =
       ENNReal.ofReal (c ^ (-((finrank ℝ E : ℝ) / 2) / 2)) *
         eLpNorm (profile (E := E) 0) 2 volume := by
-  rw [Lp.eNorm_def, eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 volume)]
+  rw [Lp.eNorm_def, eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero volume)]
   have hfun : ⇑(SchwartzMap.gaussian (b := c) (by simpa using hc) : 𝓢(E, ℂ)) =
       fun x ↦ profile (E := E) 0 ((√c)⁻¹⁻¹ • x) := funext fun x ↦ by
     rw [profile_zero, inv_inv, SchwartzMap.gaussian_apply, SchwartzMap.gaussian_apply,

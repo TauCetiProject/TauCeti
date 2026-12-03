@@ -177,7 +177,7 @@ private theorem norm_toLp_laplacian_add_le (hu : ContDiff ℝ ∞ u) (hΔ : Δ u
     (measure_closedBall_lt_top (μ := volume)).ne c
   refine (Lp.norm_le_norm_of_ae_le (g := I) ?_).trans_eq ?_
   · filter_upwards [Lp.coeFn_add ((Δ S).toLp 2) (hf.toLp f),
-      SchwartzMap.coeFn_toLp (Δ S) 2 volume, hf.coeFn_toLp,
+      SchwartzMap.coeFn_toLp (Δ S) two_ne_zero volume, hf.coeFn_toLp,
       indicatorConstLp_coeFn (p := 2) (μ := volume)
         (hs := measurableSet_closedBall (x := (0 : E)) (ε := 2 * R))
         (hμs := (measure_closedBall_lt_top (μ := volume)).ne) (c := c)] with x h₁ h₂ h₃ h₄
@@ -303,7 +303,7 @@ theorem coeFn_fourierMultiplierCLM_hessianSymbolLp_toLp_of_laplacian_eq_neg
     rw [ae_all_iff]
     intro m
     filter_upwards [Lp.coeFn_sub (T ((Δ (S m)).toLp 2 + hf.toLp f)) (T (hf.toLp f)),
-      SchwartzMap.coeFn_toLp (∂_{v} (∂_{w} (S m))) 2 volume] with x h₁ h₂
+      SchwartzMap.coeFn_toLp (∂_{v} (∂_{w} (S m))) two_ne_zero volume] with x h₁ h₂
     rw [← Pi.sub_apply, ← h₁, hT m, h₂]
   filter_upwards [hae, hpt, Lp.coeFn_zero F 2 (volume : Measure E)] with x hx hx' h0
   rw [h0, Pi.zero_apply] at hx

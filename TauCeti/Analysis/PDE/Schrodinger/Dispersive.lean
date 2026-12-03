@@ -201,7 +201,7 @@ private theorem tendsto_fourierMultiplierCLM_gaussian_schrodingerPropagator {t :
     rw [norm_cexp_neg_mul_sq, Real.exp_le_one_iff]
     exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (hbre k).le) (sq_nonneg _)
   · filter_upwards [ae_all_iff.2 fun k ↦
-        (SchwartzMap.gaussian (hbre k) : 𝓢(E, ℂ)).coeFn_toLp ∞ volume,
+        (SchwartzMap.gaussian (hbre k) : 𝓢(E, ℂ)).coeFn_toLp ENNReal.top_ne_zero volume,
       (memLp_phaseSymbol (E := E) laplacianSymbol t).coeFn_toLp] with ξ h₁ h₂
     simp only [h₁, h₂, SchwartzMap.gaussian_apply]
     have hval : cexp (-b₀ * (‖ξ‖ : ℂ) ^ 2) = phaseSymbol laplacianSymbol t ξ := by

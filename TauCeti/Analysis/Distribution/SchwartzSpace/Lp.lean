@@ -40,7 +40,7 @@ In `L²`, the pairing `∫ ⟪χ, h⟫` of a Schwartz function `χ` with `h ∈ 
 
 ## Main declarations
 
-* `SchwartzMap.toLp_zero`, `SchwartzMap.toLp_smul`: `SchwartzMap.toLp` sends `0` to `0` and
+* `SchwartzMap.zero_toLp`, `SchwartzMap.toLp_smul`: `SchwartzMap.toLp` sends `0` to `0` and
   commutes with scalar multiplication, for every exponent `p`.
 * `SchwartzMap.toLp_top_eq_toLpTop`: `g.toLp ∞ μ` agrees with
   `BoundedContinuousFunction.toLpTop μ 𝕜 g.toBoundedContinuousFunction`.
@@ -76,13 +76,19 @@ variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measurab
   {μ : Measure E} [μ.HasTemperateGrowth] {p : ℝ≥0∞}
 
 /-- The `Lᵖ` class of the zero Schwartz function is zero, for every exponent `p`. -/
-@[simp] theorem toLp_zero : (0 : 𝓢(E, F)).toLp p μ = 0 :=
-  MemLp.toLp_zero _
+@[simp] theorem zero_toLp : (0 : 𝓢(E, F)).toLp p μ = 0 := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · exact toLp_zero _
+  · rw [toLp_of_ne_zero _ hp]
+    exact MemLp.toLp_zero _
 
 /-- `SchwartzMap.toLp` commutes with scalar multiplication, for every exponent `p`. -/
 @[simp] theorem toLp_smul [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] (c : 𝕜)
-    (f : 𝓢(E, F)) : (c • f).toLp p μ = c • f.toLp p μ :=
-  MemLp.toLp_const_smul c _
+    (f : 𝓢(E, F)) : (c • f).toLp p μ = c • f.toLp p μ := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  · rw [toLp_of_ne_zero _ hp, toLp_of_ne_zero _ hp]
+    exact MemLp.toLp_const_smul c _
 
 end Linear
 
@@ -94,7 +100,7 @@ variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measurab
 underlying bounded continuous function. -/
 theorem toLp_top_eq_toLpTop {μ : Measure E} [μ.HasTemperateGrowth] (g : 𝓢(E, F)) :
     g.toLp ∞ μ = BoundedContinuousFunction.toLpTop μ 𝕜 g.toBoundedContinuousFunction :=
-  Lp.ext <| (g.coeFn_toLp ∞ μ).trans
+  Lp.ext <| (g.coeFn_toLp ENNReal.top_ne_zero μ).trans
     (BoundedContinuousFunction.coeFn_toLpTop (𝕜 := 𝕜) μ g.toBoundedContinuousFunction).symm
 
 variable [FiniteDimensional ℝ E] {μ : Measure E} [μ.HasTemperateGrowth] {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -199,7 +205,7 @@ theorem toLpTop_mem_closure_range_schwartz_toLp_top_iff {μ : Measure E}
     rw [dist_eq_norm]
     refine (Lp.norm_le_of_ae_bound_top (C := ε / 2) (by positivity) ?_).trans_lt (half_lt_self hε)
     filter_upwards [Lp.coeFn_sub (toLpTop μ 𝕜 f) (g.toLp ∞ μ),
-      coeFn_toLpTop (𝕜 := 𝕜) μ f, g.coeFn_toLp ∞ μ] with x hsub hf' hg'
+      coeFn_toLpTop (𝕜 := 𝕜) μ f, g.coeFn_toLp ENNReal.top_ne_zero μ] with x hsub hf' hg'
     rw [hsub, Pi.sub_apply, hf', hg']
     exact hpt x
 
@@ -218,7 +224,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 /-- The pairing `∫ ⟪χ(x), h(x)⟫ dμ` of a Schwartz function `χ` with `h ∈ L²(μ)` is the `L²` inner
 product `⟪χ, h⟫`. -/
 theorem integral_inner_eq_inner_toLp (χ : 𝓢(E, F)) (h : Lp F 2 μ) :
-    ∫ x, ⟪χ x, h x⟫ ∂μ = ⟪χ.toLp 2 μ, h⟫ :=
-  (L2.toLp_inner_of_ae_eq (χ.memLp 2 two_ne_zero μ) (EventuallyEq.refl _ _)).symm
+    ∫ x, ⟪χ x, h x⟫ ∂μ = ⟪χ.toLp 2 μ, h⟫ := by
+  rw [χ.toLp_of_ne_zero two_ne_zero]
+  exact (L2.toLp_inner_of_ae_eq (χ.memLp 2 two_ne_zero μ) (EventuallyEq.refl _ _)).symm
 
 end SchwartzMap

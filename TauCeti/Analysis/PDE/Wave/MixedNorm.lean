@@ -249,7 +249,7 @@ private theorem waveSinPropagator_fourierMultiplierCLM_eq {j : ℤ} {k : Lp ℂ 
     (memLp_waveSinSymbol (E := E) τ).coeFn_toLp,
     (memLp_phaseSymbol (E := E) sqrtNegLaplacianSymbol τ).coeFn_toLp,
     (memLp_phaseSymbol (E := E) sqrtNegLaplacianSymbol (-τ)).coeFn_toLp,
-    (φ.dyadicDilate φ.invCutoff j).coeFn_toLp ∞ volume, hk]
+    (φ.dyadicDilate φ.invCutoff j).coeFn_toLp ENNReal.top_ne_zero volume, hk]
     with ξ h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉ h₁₀ h₁₁
   rw [← hw] at h₇
   rw [← hep] at h₈

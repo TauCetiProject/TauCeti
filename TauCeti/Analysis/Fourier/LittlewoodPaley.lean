@@ -382,7 +382,7 @@ private theorem block_apply (i : ι) (f : Lp F 2 (volume : Measure V)) :
 
 private theorem coeFn_toLp_symbol (hP : IsDyadic ψ σ e) (i : ι) :
     (σ i).toLp ∞ (volume : Measure V) =ᵐ[volume] fun ξ ↦ (ψ i ξ : ℂ) :=
-  (σ i).coeFn_toLp ∞ volume |>.mono fun ξ h ↦ by rw [h, hP.apply_eq]
+  (σ i).coeFn_toLp ENNReal.top_ne_zero volume |>.mono fun ξ h ↦ by rw [h, hP.apply_eq]
 
 /-- Any symbol in `L^∞` almost everywhere equal to `ψᵢ` is `(σ i).toLp ∞`. -/
 private theorem eq_toLp_symbol (hP : IsDyadic ψ σ e) {i : ι} {m : Lp ℂ ∞ (volume : Measure V)}
@@ -596,7 +596,7 @@ private theorem sum_toLp_symbol_smul_toLp_symbol (hP : IsDyadic ψ σ e)
     ∑ k ∈ W i, ((σ k).toLp ∞ volume • (σ i).toLp ∞ volume : Lp ℂ ∞ (volume : Measure V)) =
       (σ i).toLp ∞ volume := by
   simp only [Lp.smul_eq_mul]
-  refine Lp.sum_mul_eq_of_ae_eq (fun k ↦ ((σ k).coeFn_toLp ∞ volume).trans
+  refine Lp.sum_mul_eq_of_ae_eq (fun k ↦ ((σ k).coeFn_toLp ENNReal.top_ne_zero volume).trans
     (.of_forall (hP.apply_eq k))) (.of_forall fun ξ ↦ ?_)
   rw [← Finset.sum_mul, ← Complex.ofReal_sum, ← Complex.ofReal_mul, hW]
 
@@ -932,7 +932,7 @@ private theorem eq_toLp_littlewoodPaleySchwartz {j : ℤ} {m : Lp ℂ ∞ (volum
     (hm : m =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) :
     m = (littlewoodPaleySchwartz φ j).toLp ∞ :=
   Lp.ext <| hm.trans <| by
-    filter_upwards [(littlewoodPaleySchwartz φ j).coeFn_toLp ∞ volume] with ξ h
+    filter_upwards [(littlewoodPaleySchwartz φ j).coeFn_toLp ENNReal.top_ne_zero volume] with ξ h
     rw [h, coe_littlewoodPaleySchwartz]
 
 variable {φ} in
@@ -1363,7 +1363,8 @@ theorem sum_fourierMultiplierCLM_fourierMultiplierCLM_dyadicMultiplier_invSumSq 
         Lp.coeFn_lpSMul (r := ∞) (m (d + l)) (m (d + l) • θ • m l),
       (Filter.eventually_all_finset _).2 fun d _ ↦ Lp.coeFn_lpSMul (r := ∞) (m (d + l)) (θ • m l),
       (Filter.eventually_all_finset _).2 fun d _ ↦ hm (d + l),
-      Lp.coeFn_lpSMul (r := ∞) θ (m l), (φ.dyadicDilate φ.invSumSq l).coeFn_toLp ∞ volume, hm l]
+      Lp.coeFn_lpSMul (r := ∞) θ (m l),
+      (φ.dyadicDilate φ.invSumSq l).coeFn_toLp ENNReal.top_ne_zero volume, hm l]
       with ξ h₁ h₂ h₃ h₄ h₅ h₆ h₇
     rw [h₁, Finset.sum_apply, h₇,
       ← φ.sum_littlewoodPaley_mul_littlewoodPaley_mul_dyadicDilate_invSumSq hL l ξ]

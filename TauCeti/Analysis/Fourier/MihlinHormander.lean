@@ -309,8 +309,8 @@ private theorem star_toLp_mihlinTrunc {N : ℕ} {m : V → ℂ} (hm : ContDiffOn
       (mihlinTrunc hm' n).toLp ∞ (volume : Measure V) := by
   apply Lp.ext
   filter_upwards [Lp.coeFn_star ((mihlinTrunc hm n).toLp ∞ (volume : Measure V)),
-    (mihlinTrunc hm n).coeFn_toLp ∞ (volume : Measure V),
-    (mihlinTrunc hm' n).coeFn_toLp ∞ (volume : Measure V)] with ξ h₁ h₂ h₃
+    (mihlinTrunc hm n).coeFn_toLp ENNReal.top_ne_zero (volume : Measure V),
+    (mihlinTrunc hm' n).coeFn_toLp ENNReal.top_ne_zero (volume : Measure V)] with ξ h₁ h₂ h₃
   rw [h₁, Pi.star_apply, h₂, h₃, Complex.star_def, conj_mihlinTrunc_apply hm hm']
 
 /-- **The Calderón–Zygmund bound for the truncations**, uniformly in the truncation and in the
@@ -375,7 +375,8 @@ private theorem exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le
       atTop (𝓝 (Lp.fourierMultiplierCLM F m' f)) := by
     refine Lp.tendsto_fourierMultiplierCLM_apply (C := 1)
       (.of_forall (norm_toLp_mihlinTrunc_le hm hm0)) ?_ f
-    filter_upwards [ae_all_iff.2 fun n ↦ (mihlinTrunc hm n).coeFn_toLp ∞ (volume : Measure V),
+    filter_upwards [ae_all_iff.2 fun n ↦
+      (mihlinTrunc hm n).coeFn_toLp ENNReal.top_ne_zero (volume : Measure V),
       hm', Measure.ae_ne volume 0] with ξ h₁ h₂ h₃
     simp only [h₁, h₂]
     exact tendsto_mihlinTrunc hm h₃
@@ -469,8 +470,8 @@ theorem _root_.SchwartzMap.exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iterat
   have h := hC (hm.1.of_le (mod_cast le_top)).contDiffOn hmA (hm_bdd.toLp m) hm_bdd.coeFn_toLp
     (φ.toLp 2)
   rwa [SchwartzMap.toLp_fourierMultiplierCLM_eq hm hm_bdd,
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 _),
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 _)] at h
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero _),
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero _)] at h
 
 /-- **The Mihlin–Hörmander multiplier theorem on `Lᵖ`.** Let `V` be a real inner product space of
 finite dimension `n ≥ 1`, let `2N > n` and `1 < p < ∞`. There is a constant `C` such that for

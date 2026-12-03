@@ -521,7 +521,7 @@ theorem exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le {ψ : E → �
       Lp.fourierMultiplierCLM F (σ.toLp ∞) f := by
     rw [halfWavePropagator_def]
     refine phasePropagator_fourierMultiplierCLM_apply_of_ae_eq _ t ?_ f
-    filter_upwards [hm, σ.coeFn_toLp ∞] with ξ h₁ h₂
+    filter_upwards [hm, σ.coeFn_toLp ENNReal.top_ne_zero] with ξ h₁ h₂
     rw [h₂, h₁, hσ]
   rw [hop]
   refine σ.eLpNorm_fourierMultiplierCLM_toLp_top_le (fun z ↦ ?_) hf

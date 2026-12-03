@@ -897,9 +897,9 @@ theorem quantizeSobolev_add {b : Symbol n V W m} (ha : a.HasCompactSpatialSuppor
     BesselPotentialSpace.ext ?_
   ext φ
   have hia : Integrable fun x ↦ φ x • quantizeSchwartzValue a.coefficient u x :=
-    (ha.integrable_quantizeSchwartzValue u).smul_of_top_right (φ.memLp ⊤)
+    (ha.integrable_quantizeSchwartzValue u).smul_of_top_right (φ.memLp ⊤ ENNReal.top_ne_zero)
   have hib : Integrable fun x ↦ φ x • quantizeSchwartzValue b.coefficient u x :=
-    (hb.integrable_quantizeSchwartzValue u).smul_of_top_right (φ.memLp ⊤)
+    (hb.integrable_quantizeSchwartzValue u).smul_of_top_right (φ.memLp ⊤ ENNReal.top_ne_zero)
   simp only [add_apply, BesselPotentialSpace.toDistr_add,
     toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply]
   rw [← integral_add hia hib]
@@ -1132,7 +1132,7 @@ theorem quantizeSobolev_map {V' W' : Type*} [NormedAddCommGroup V'] [InnerProduc
     BesselPotentialSpace.ext ?_
   ext φ
   have hi : Integrable fun x ↦ φ x • quantizeSchwartzValue a.coefficient (u.postcompCLM K) x :=
-    (ha.integrable_quantizeSchwartzValue _).smul_of_top_right (φ.memLp ⊤)
+    (ha.integrable_quantizeSchwartzValue _).smul_of_top_right (φ.memLp ⊤ ENNReal.top_ne_zero)
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     ← SchwartzMap.toBesselPotentialSpaceCLM_postcompCLM,
     BesselPotentialSpace.toDistr_postcomp_apply,
