@@ -96,7 +96,8 @@ In the namespace `TauCeti`:
 
 * `signedMorseCochainExtension`, `signedMorseCochainRestriction`: integral cochains as linear forms
   on all Morse chains, and back, with
-  `signedMorseCochainRestriction_signedMorseCochainExtension`.
+  `signedMorseCochainRestriction_signedMorseCochainExtension` and, for linear forms of one degree,
+  `signedMorseCochainExtension_signedMorseCochainRestriction`.
 * `signedMorseCochainExtension_comp_signReversal`,
   `signedMorseCochainRestriction_comp_signReversal`: compatibility with sign reversals of the
   chains.
@@ -504,6 +505,21 @@ theorem signedMorseCochainRestriction_signedMorseCochainExtension (i : ℕ)
     rw [signedMorseCochainRestriction_single,
       signedMorseCochainExtension_single_of_eq _ _ p.property, one_mul,
       Finsupp.map_single_int a p k]
+
+/-- **Extension undoes restriction** on linear forms of degree `n`. Extending the restriction to
+the chains of index `n` of an `R`-linear form `φ` on all Morse chains which vanishes at the
+critical points of index other than `n` gives back `φ`. -/
+theorem signedMorseCochainExtension_signedMorseCochainRestriction (n : ℕ)
+    {φ : (criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] R}
+    (hφ : ∀ p : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f p ≠ n →
+      φ (Finsupp.single p 1) = 0) :
+    signedMorseCochainExtension f R n (signedMorseCochainRestriction f R n φ) = φ :=
+  Finsupp.lhom_ext fun p r ↦ by
+    by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = n
+    · rw [signedMorseCochainExtension_single_of_eq _ _ hp, signedMorseCochainRestriction_single,
+        one_smul, ← smul_eq_mul, ← map_smul, Finsupp.smul_single_one]
+    · rw [signedMorseCochainExtension_single_of_ne _ _ hp, ← Finsupp.smul_single_one, map_smul,
+        hφ p hp, smul_zero]
 
 end Extension
 
