@@ -10,9 +10,11 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -112,7 +114,8 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Complex.Gamma_mul_sin_pi_mul` — Euler's reflection formula in reciprocal form:
   `Γ(s) * sin (π * s) = π / Γ(1 - s)` for `s ∉ -ℕ`, including at positive integers where both
   sides vanish.
-* `Complex.Gamma_one_third_mul_Gamma_two_thirds` — `Γ(1/3) Γ(2/3) = 2π/√3`.
+* `Complex.Gamma_one_third_mul_Gamma_two_thirds` — `Γ(1/3) Γ(2/3) = 2π/√3`, and
+  `Complex.Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half` — `Γ(1/3) Γ(2/3) 3^{1/2} = 2π`.
 * `Complex.tendsto_natCast_cpow_mul_factorial_div_ascPochhammer_eval`:
   `n^(s - 1) n! / (s)ₙ → Γ(s)` (DLMF 5.8.1 in Pochhammer form).
 * `Complex.tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial`:
@@ -626,22 +629,22 @@ open scoped Real in
 where both sides vanish (`sin (π * (n + 1)) = 0` and `Γ(-n) = 0`). -/
 theorem Gamma_mul_sin_pi_mul {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n) :
     Gamma s * sin (π * s) = π / Gamma (1 - s) := by
-  by_cases h0 : Gamma (1 - s) = 0
-  · obtain ⟨n, hn⟩ := (Gamma_eq_zero_iff (1 - s)).mp h0
-    have hsn : s = (n : ℂ) + 1 := by linear_combination -hn
-    have hsin : sin (π * s) = 0 := by
-      rw [hsn, mul_add, mul_one, sin_add_pi]
-      exact neg_eq_zero.mpr (by simpa [mul_comm] using sin_nat_mul_pi n)
-    rw [h0, div_zero, hsin, mul_zero]
-  · have hrefl := Gamma_mul_Gamma_one_sub s
-    have hsin0 : sin (π * s) ≠ 0 := fun hsin => by
-      rw [hsin, div_zero] at hrefl
-      exact mul_ne_zero (Gamma_ne_zero hs) h0 hrefl
-    rw [eq_div_iff h0]
-    calc Gamma s * sin (π * s) * Gamma (1 - s)
-        = (Gamma s * Gamma (1 - s)) * sin (π * s) := by ring
-      _ = (π / sin (π * s)) * sin (π * s) := by rw [hrefl]
-      _ = π := div_mul_cancel₀ _ hsin0
+  have h := inv_Gamma_mul_inv_Gamma_one_sub s
+  rw [eq_div_iff (ofReal_ne_zero.2 Real.pi_ne_zero)] at h
+  rw [← h]
+  field_simp [Gamma_ne_zero hs]
+
+open scoped Real in
+/-- The reflection formula for the reciprocal Gamma function in the shifted form
+`(1 - s) (Γ(s))⁻¹ (Γ(2 - s))⁻¹ = sin (π s) / π`, for every `s`. -/
+theorem one_sub_mul_inv_Gamma_mul_inv_Gamma_two_sub (s : ℂ) :
+    (1 - s) * (Gamma s)⁻¹ * (Gamma (2 - s))⁻¹ = sin (π * s) / π := by
+  -- the Gamma argument normalization `2 - s = (1 - s) + 1`
+  have h₂ : (2 : ℂ) - s = 1 - s + 1 := by ring
+  -- the recurrence `1 / Γ(1 - s) = (1 - s) / Γ(2 - s)`, then the reflection formula
+  rw [← inv_Gamma_mul_inv_Gamma_one_sub, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (1 - s),
+    ← h₂]
+  ring
 
 /-- `Γ(1/3) Γ(2/3) = 2π/√3`, by the reflection formula. -/
 theorem Gamma_one_third_mul_Gamma_two_thirds :
@@ -658,6 +661,14 @@ theorem Gamma_one_third_mul_Gamma_two_thirds :
     ring
   have h3 : (Real.sqrt 3 : ℂ) ≠ 0 := by simp
   rw [h, hs]
+  field_simp
+
+/-- `Γ(1/3) Γ(2/3) 3^{1/2} = 2π`, the form of `Γ(1/3) Γ(2/3) = 2π/√3` with the power of `3`
+cleared. -/
+theorem Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half :
+    Gamma (1 / 3) * Gamma (2 / 3) * (3 : ℂ) ^ (1 / 2 : ℂ) = 2 * Real.pi := by
+  have h3 : (Real.sqrt 3 : ℂ) ≠ 0 := by simp
+  rw [Gamma_one_third_mul_Gamma_two_thirds, ofNat_cpow_one_half]
   field_simp
 
 open Polynomial
