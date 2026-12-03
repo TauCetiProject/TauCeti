@@ -136,12 +136,8 @@ theorem ae_forall_isRegularPoint_dist_sub_one [SecondCountableTopology M]
       (∀ i ∈ S, dist (q i) (q (i - 1)) = δ i ∧ δ i < ρ) →
         IsRegularPoint (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) 𝓘(ℝ, S → ℝ)
           (fun q : Fin (n + 1) → M ↦ fun i : S ↦ dist (q i) (q (i - 1))) q := by
-  have hzero (i : Fin (n + 1)) : ∀ᵐ δ : Fin (n + 1) → ℝ, δ i ≠ 0 := by
-    have h := Measure.pi_eval_preimage_null (fun _ : Fin (n + 1) ↦ (volume : Measure ℝ)) (i := i)
-      (Real.volume_singleton (a := 0))
-    rw [← volume_pi] at h
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with δ hδ
-    simpa using hδ
+  have hzero (i : Fin (n + 1)) : ∀ᵐ δ : Fin (n + 1) → ℝ, δ i ≠ 0 :=
+    Measure.ae_eval_ne _ i 0
   filter_upwards [ae_all_iff.2 (ae_forall_isRegularPoint_dist_sub_one_of_ne_zero hρ),
     ae_all_iff.2 hzero] with δ hδS hδ0 S q hq
   exact hδS S q hq fun i _ ↦ hδ0 i
