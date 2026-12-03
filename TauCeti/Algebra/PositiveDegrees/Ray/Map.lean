@@ -123,6 +123,40 @@ theorem map_eq_iff_exists_mem_rayDegrees (w : SupportedRay d) (T : PositiveDegre
   · rintro ⟨n, hn, hv⟩
     exact eq_of_mem_rayDegrees (w.map_mem_rayDegrees T hn) hv
 
+/-- Injectivity on the allowed degree monoid makes transport injective on supported rays.
+The map need only be injective on actual allowed degrees. -/
+theorem map_injective [HasUniqueDiv N] (T : PositiveDegreeMap d e)
+    (hT : Set.InjOn T d.monoid) : Function.Injective (fun w : SupportedRay d => w.map T) := by
+  intro v w heq
+  change v.map T = w.map T at heq
+  obtain ⟨n, hn⟩ := v.rayDegrees_nonempty
+  obtain ⟨m, hm⟩ := w.rayDegrees_nonempty
+  obtain ⟨_, a, ha, hTn⟩ := mem_rayDegrees.mp (heq ▸ v.map_mem_rayDegrees T hn)
+  obtain ⟨_, b, hb, hTm⟩ := mem_rayDegrees.mp (w.map_mem_rayDegrees T hm)
+  lift a to ℕ using ha.le
+  lift b to ℕ using hb.le
+  simp only [natCast_zsmul, Nat.cast_pos] at ha hb hTn hTm
+  have hbn := nsmul_mem_rayDegrees hn hb
+  have ham := nsmul_mem_rayDegrees hm ha
+  have he : b • n = a • m := hT (mem_rayDegrees.mp hbn).1 (mem_rayDegrees.mp ham).1 (by
+    rw [map_nsmul, map_nsmul]
+    change b • T n = a • T m
+    rw [hTn, hTm, smul_smul, smul_smul, mul_comm b a])
+  exact eq_of_mem_rayDegrees hbn (he.symm ▸ ham)
+
+/-- Surjectivity onto the allowed degree monoid makes transport surjective on supported rays. -/
+theorem map_surjective [Module.Free ℤ N] (T : PositiveDegreeMap d e)
+    (hT : Set.SurjOn T d.monoid e.monoid) :
+    Function.Surjective (fun w : SupportedRay d => w.map T) := by
+  intro v
+  obtain ⟨m, hm⟩ := v.rayDegrees_nonempty
+  obtain ⟨n, hn, rfl⟩ := hT (mem_rayDegrees.mp hm).1
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    exact (ne_zero_of_mem_rayDegrees hm) T.map_zero
+  obtain ⟨w, hw⟩ := d.exists_supportedRay hn hn0
+  exact ⟨w, (w.map_eq_iff_exists_mem_rayDegrees T v).mpr ⟨n, hw, hm⟩⟩
+
 end FreeTarget
 
 /-- Truncating the image of a ray uses exactly the cutoff modulus of the map. Only actual
