@@ -13,9 +13,10 @@ public import Mathlib.Algebra.DualNumber
 # Square-zero deformations of the standard Laurent lattice
 
 For a square-zero element `a` of any commutative ring, multiplication by `1 + a X⁻¹` carries
-the standard lattice to a lattice bounded by `1`. This lattice is different from the standard
-one when `a ≠ 0`, but becomes standard under every coefficient map killing `a`.
-In particular this gives the nonconstant infinitesimal lattice over the dual numbers.
+the standard lattice to a lattice bounded by `1`. In positive rank, this lattice is different from
+the standard one when `a ≠ 0`. In every rank, it becomes standard under every coefficient map
+killing `a`. In particular, in positive rank this gives a nonconstant infinitesimal lattice over
+the dual numbers of any nonzero commutative ring.
 
 The Laurent-series algebra over power series is Mathlib's localization algebra structure.
 Reduction is expressed by the span of the coefficientwise image, the underlying submodule
@@ -86,7 +87,8 @@ theorem isBounded_squareZeroLattice (a : R) (ha : a * a = 0) :
       simpa using add_mem h1 (single_mem_lattice (R := R) le_rfl a)
     · simp [h]
 
-/-- A nonzero square-zero parameter gives a lattice distinct from the standard lattice. -/
+/-- In positive rank, a nonzero square-zero parameter gives a lattice distinct from the standard
+lattice. -/
 theorem squareZeroLattice_ne_standard [Nonempty ι] {a : R} (ha : a * a = 0) (ha0 : a ≠ 0) :
     squareZeroLattice ι a ha ≠ standard R⟦X⟧ R⸨X⸩ ι := by
   classical
