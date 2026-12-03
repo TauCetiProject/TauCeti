@@ -51,15 +51,7 @@ private noncomputable def conePrecompEquiv (n m : ℤ) (hm : m + 1 = n) :
     (((mappingCocone.fst (linearHomComplexPrecomp R f Z)).f n).hom z) (by omega)
   left_inv z := by
     apply (mappingCone.ext_cochain_from_iff f m n (by omega)).2
-    constructor
-    · simp only [mappingCone.inl_descCochain, map_add, smul_add, linearHomComplex_X]
-      rw [← ModuleCat.comp_apply, mappingCocone.inl_v_snd_v, ← ModuleCat.comp_apply,
-        mappingCocone.inr_v_snd_v]
-      simp [smul_smul]
-    · simp only [mappingCone.inr_descCochain, map_add, linearHomComplex_X]
-      rw [← ModuleCat.comp_apply, mappingCocone.inl_v_fst_f, ← ModuleCat.comp_apply,
-        mappingCocone.inr_v_fst_f]
-      simp
+    constructor <;> simp [smul_smul]
   right_inv z := by
     have h := congrArg (fun g ↦ ModuleCat.Hom.hom g z)
       (mappingCocone.id_X (linearHomComplexPrecomp R f Z) n m (by omega))

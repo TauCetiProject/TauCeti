@@ -56,12 +56,7 @@ private def homConeEquiv (n : ℤ) :
     simpa using h
   right_inv z := by
     apply (mappingCone.ext_cochain_to_iff f n (n + 1) rfl).2
-    constructor <;>
-      simp only [map_add, ← LinearMap.comp_apply, ← ModuleCat.hom_comp,
-        mappingCone.inl_v_fst_v, mappingCone.inr_f_fst_v, mappingCone.inl_v_snd_v,
-        mappingCone.inr_f_snd_v, ModuleCat.hom_id, ModuleCat.hom_zero,
-        LinearMap.id_apply, LinearMap.zero_apply, add_zero, zero_add,
-        mappingCone.liftCochain_fst, mappingCone.liftCochain_snd]
+    constructor <;> simp
   map_add' z z' := by
     apply (mappingCone.ext_cochain_to_iff f n (n + 1) rfl).2
     constructor <;> simp only [mappingCone.liftCochain_fst, mappingCone.liftCochain_snd,
@@ -136,10 +131,7 @@ lemma linearHomComplexMappingConeIso_inr_hom :
       linearHomComplexPostcomp R Z (mappingCone.inr f) := by
   ext n (b : Cochain Z Y n)
   rw [HomologicalComplex.comp_f, ModuleCat.comp_apply,
-    linearHomComplexMappingConeIso_hom_f_apply]
-  simp only [← ModuleCat.comp_apply, mappingCone.inr_f_fst_v, mappingCone.inr_f_snd_v,
-    ModuleCat.id_apply, ModuleCat.hom_zero, LinearMap.zero_apply]
-  rw [linearHomComplexPostcomp_f_apply]
+    linearHomComplexMappingConeIso_hom_f_apply, linearHomComplexPostcomp_f_apply]
   apply (mappingCone.ext_cochain_to_iff f n (n + 1) rfl).2
   constructor <;> simp
 

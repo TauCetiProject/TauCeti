@@ -57,12 +57,7 @@ private def homCoconeEquiv (n m : ℤ) (hm : n + -1 = m) :
       (mappingCocone.id_X (linearHomComplexPostcomp R Z f) n m hm)
   right_inv z := by
     apply (mappingCocone.ext_cochain_to_iff f n m hm).2
-    constructor <;>
-      simp only [map_add, ← LinearMap.comp_apply, ← ModuleCat.hom_comp,
-        mappingCocone.inl_v_fst_f, mappingCocone.inr_v_fst_f, mappingCocone.inl_v_snd_v,
-        mappingCocone.inr_v_snd_v, ModuleCat.hom_id, ModuleCat.hom_zero,
-        LinearMap.id_apply, LinearMap.zero_apply, add_zero, zero_add,
-        mappingCocone.liftCochain_comp_fst, mappingCocone.liftCochain_comp_snd]
+    constructor <;> simp
   map_add' z z' := by
     apply (mappingCocone.ext_cochain_to_iff f n m hm).2
     constructor <;> simp only [mappingCocone.liftCochain_comp_fst,

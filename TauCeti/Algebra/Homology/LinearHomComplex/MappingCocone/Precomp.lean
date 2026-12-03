@@ -53,15 +53,7 @@ private def coconePrecompEquiv (n : ℤ) :
       ((mappingCone.fst (linearHomComplexPrecomp R f Z)).val.v n (n + 1) rfl).hom z) rfl
   left_inv z := by
     apply (mappingCocone.ext_cochain_from_iff f n (n + 1) (add_comm 1 n)).2
-    constructor
-    · simp only [mappingCocone.inl_comp_descCochain, map_add, linearHomComplex_X]
-      rw [← ModuleCat.comp_apply, mappingCone.inl_v_snd_v, ← ModuleCat.comp_apply,
-        mappingCone.inr_f_snd_v]
-      simp
-    · simp only [mappingCocone.inr_comp_descCochain, map_add, smul_add, linearHomComplex_X]
-      rw [← ModuleCat.comp_apply, mappingCone.inl_v_fst_v, ← ModuleCat.comp_apply,
-        mappingCone.inr_f_fst_v]
-      simp [smul_smul]
+    constructor <;> simp [smul_smul]
   right_inv z := by
     have h := congrArg (fun g ↦ ModuleCat.Hom.hom g z)
       (mappingCone.id_X (linearHomComplexPrecomp R f Z) n (n + 1) rfl)
