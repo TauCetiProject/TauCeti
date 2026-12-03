@@ -112,6 +112,13 @@ private def componentsLevelHomeomorph (hp : ∀ x, p x ↔ x ∈ U ∧ ∀ i, μ
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
 
+omit [Fintype ι] in
+/-- The identification of the two levels does not move points. -/
+private theorem coe_coe_componentsLevelHomeomorph_apply
+    (hp : ∀ x, p x ↔ x ∈ U ∧ ∀ i, μ x (b i) = w i) (x : {x : M // p x}) :
+    ((componentsLevelHomeomorph hp x : U) : M) = x :=
+  rfl
+
 private theorem contMDiffAt_components_restrict (h : σ.IsMomentMap a μ) (x : U) :
     ContMDiffAt I 𝓘(ℝ, ι → ℝ) ∞ (fun x : U ↦ fun i ↦ μ x (b i)) x :=
   ((h.contMDiff_components b).comp contMDiff_subtypeVal) x
@@ -186,8 +193,8 @@ private theorem coe_comp_componentsLevelDiffeomorph :
   let := h.componentsLevelChartedSpace hp hreg hn
   let := h.componentsLevelOpensChartedSpace hp hreg hn
   funext x
-  rw [Function.comp_apply, componentsLevelDiffeomorph, Homeomorph.coe_pullbackDiffeomorph]
-  rfl
+  rw [Function.comp_apply, componentsLevelDiffeomorph, Homeomorph.coe_pullbackDiffeomorph,
+    Function.comp_apply, coe_coe_componentsLevelHomeomorph_apply]
 
 /-- **A level of the components of a moment map is a smooth manifold** of dimension `dim M - #ι`,
 for the atlas `TauCeti.SmoothTwoForm.IsMomentMap.componentsLevelChartedSpace`. -/
@@ -264,18 +271,6 @@ private theorem finrank_sub_card_fin (hn : finrank ℝ E - finrank ℝ 𝔤 = n)
     finrank ℝ E - Fintype.card (Fin (finrank ℝ 𝔤)) = n := by
   rwa [Fintype.card_fin]
 
-/-- The derivative of the coordinates of `μ` in a basis has the kernel of `dμ_x`. -/
-private theorem ker_mfderiv_components_finBasis (h : σ.IsMomentMap a μ) (x : M) :
-    LinearMap.ker (mfderiv I 𝓘(ℝ, Fin (finrank ℝ 𝔤) → ℝ)
-        (fun y i ↦ μ y (Module.finBasis ℝ 𝔤 i)) x).toLinearMap =
-      LinearMap.ker (h.differential x) := by
-  ext v
-  rw [LinearMap.mem_ker, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
-  refine ⟨fun hv ↦ (Module.finBasis ℝ 𝔤).ext fun i ↦ ?_, fun hv ↦ funext fun i ↦ ?_⟩
-  · exact (h.mfderiv_components_apply _ x v i).symm.trans (congrFun hv i)
-  · rw [h.mfderiv_components_apply, hv, LinearMap.zero_apply]
-    rfl
-
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
 /-- The **atlas of a regular level** `μ⁻¹(c)` of a moment map, modelled on `Fin n → ℝ` for
@@ -325,7 +320,7 @@ theorem range_mfderiv_coe_level (z : {x : M // μ x = c}) :
       LinearMap.ker (h.differential z) :=
   (h.range_mfderiv_coe_componentsLevel (fun _ ↦ eq_iff_forall_finBasis)
     (h.isRegularPoint_components_finBasis hreg) (finrank_sub_card_fin hn) z).trans
-    (h.ker_mfderiv_components_finBasis z)
+    (h.ker_mfderiv_components_eq_ker_differential _ z)
 
 /-- **The tangent space of a regular level is the symplectic complement of the orbit.** At a point
 `z` of a regular level `μ⁻¹(c)`, the differential of the inclusion has range the `σ_z`-orthogonal

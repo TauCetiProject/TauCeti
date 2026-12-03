@@ -139,27 +139,13 @@ private theorem mem_crossSection_iff {x : M} :
     x ∈ U ∧ μ x ∈ S.dualAnnihilator ↔ x ∈ U ∧ ∀ i, μ x (Module.finBasis ℝ S i) = 0 :=
   and_congr_right' mem_dualAnnihilator_iff_forall_finBasis
 
-/-- The derivative of the coordinates of `μ(x)|_S` is `v ↦ dμ_x(v)|_S` read in the dual basis. -/
-private theorem mfderiv_coords_eq (h : σ.IsMomentMap a μ) (x : M) :
-    ⇑(mfderiv I 𝓘(ℝ, Fin (finrank ℝ S) → ℝ) (fun y i ↦ μ y (Module.finBasis ℝ S i)) x) =
-      ⇑(Module.finBasis ℝ S).dualBasis.equivFun ∘ ⇑(S.dualRestrict ∘ₗ h.differential x) := by
-  funext v i
-  rw [comp_apply, Basis.dualBasis_equivFun, LinearMap.comp_apply, Submodule.dualRestrict_apply]
-  exact h.mfderiv_components_apply (fun i ↦ (Module.finBasis ℝ S i : 𝔤)) x v i
-
-private theorem isRegularPoint_coords (h : σ.IsMomentMap a μ) {x : M}
-    (hx : Surjective (S.dualRestrict ∘ₗ h.differential x)) :
-    IsRegularPoint I 𝓘(ℝ, Fin (finrank ℝ S) → ℝ) (fun y i ↦ μ y (Module.finBasis ℝ S i)) x := by
-  rw [isRegularPoint_iff, h.mfderiv_coords_eq]
-  exact (EquivLike.comp_surjective _ _).2 hx
-
 /-- The components of `μ` along `Module.finBasis ℝ S` have a regular point at every point of the
 cross-section as soon as `v ↦ dμ_x(v)|_S` is surjective there. -/
 private theorem isRegularPoint_coords_of_mem (h : σ.IsMomentMap a μ)
     (hreg : ∀ x ∈ U, μ x ∈ S.dualAnnihilator → Surjective (S.dualRestrict ∘ₗ h.differential x))
     (x : M) (hx : x ∈ U ∧ μ x ∈ S.dualAnnihilator) :
     IsRegularPoint I 𝓘(ℝ, Fin (finrank ℝ S) → ℝ) (fun y i ↦ μ y (Module.finBasis ℝ S i)) x :=
-  h.isRegularPoint_coords (hreg x hx.1 hx.2)
+  (h.isRegularPoint_components_iff_surjective_dualMap_comp S.subtype _).2 (hreg x hx.1 hx.2)
 
 omit [FiniteDimensional ℝ 𝔤] in
 private theorem finrank_sub_card_fin (hn : finrank ℝ E - finrank ℝ S = n) :
@@ -223,16 +209,14 @@ theorem range_mfderiv_coe_crossSection (z : {x : M // x ∈ U ∧ μ x ∈ S.dua
         (Subtype.val : {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator} → M) z).toLinearMap =
       S.dualAnnihilator.comap (h.differential z) := by
   refine (h.range_mfderiv_coe_componentsLevel (fun _ ↦ mem_crossSection_iff)
-    (h.isRegularPoint_coords_of_mem hreg) (finrank_sub_card_fin hn) z).trans ?_
-  ext v
-  rw [LinearMap.mem_ker, Submodule.mem_comap, ContinuousLinearMap.coe_coe, h.mfderiv_coords_eq,
-    comp_apply, LinearMap.comp_apply]
-  exact (Module.finBasis ℝ S).dualBasis.equivFun.map_eq_zero_iff.trans <|
-    LinearMap.mem_ker.symm.trans (SetLike.ext_iff.1 S.dualRestrict_ker_eq_dualAnnihilator _)
+    (h.isRegularPoint_coords_of_mem hreg) (finrank_sub_card_fin hn) z).trans <|
+    (h.ker_mfderiv_components_eq_ker_dualMap_comp S.subtype _ z).trans ?_
+  rw [← Submodule.dualRestrict_def, LinearMap.ker_comp,
+    Submodule.dualRestrict_ker_eq_dualAnnihilator]
 
-/-- **The tangent space of a cross-section is a symplectic complement.** Where `σ` is
-nondegenerate, the tangent space of the cross-section `{x ∈ U | μ(x) ∈ S°}` at `x` is the
-`σ_x`-orthogonal `(S · x)^σ` of the orbit directions of `S`. -/
+/-- **The tangent space of a cross-section is a symplectic complement.** If `σ` is nondegenerate,
+the tangent space of the cross-section `{x ∈ U | μ(x) ∈ S°}` at `x` is the `σ_x`-orthogonal
+`(S · x)^σ` of the orbit directions of `S`. -/
 theorem range_mfderiv_coe_crossSection_eq_orthogonal (hσ : σ.IsNondegenerate)
     (z : {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator}) :
     letI := h.crossSectionChartedSpace hreg hn
@@ -243,8 +227,8 @@ theorem range_mfderiv_coe_crossSection_eq_orthogonal (hσ : σ.IsNondegenerate)
   ext v
   rw [Submodule.mem_comap, Submodule.mem_dualAnnihilator, h.mem_orthogonal_map_eval_iff hσ]
 
-/-- **Orbit directions tangent to a cross-section.** Let `x` be a point of the cross-section
-`{x ∈ U | μ(x) ∈ S°}` at which `σ` is nondegenerate and the cocycle of `μ` vanishes, and let `S'`
+/-- **Orbit directions tangent to a cross-section.** Suppose `σ` is nondegenerate. Let `x` be a
+point of the cross-section `{x ∈ U | μ(x) ∈ S°}` at which the cocycle of `μ` vanishes, and let `S'`
 be a subspace of `𝔤` with `μ(x) ⁅Z', Z⁆ = 0` for `Z' ∈ S'` and `Z ∈ S`. Then the orbit directions
 `S' · x` of `S'` are tangent to the cross-section at `x`. -/
 theorem map_eval_le_range_mfderiv_coe_crossSection (hσ : σ.IsNondegenerate)
