@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Examples.Cycle
-public import TauCeti.Probability.MarkovChain.Mixing
 
 /-!
 # Mixing distances for the exchange chain
@@ -26,23 +25,11 @@ namespace TauCeti.Examples.ExchangeChain
 /-- The exchange chain stays at normalized worst-case distance `1 / 2` from stationarity. -/
 theorem tvToStationary_eq_half (t : ℕ) :
     (cycleKernel 2).tvToStationary (uniformOn (Set.univ : Set (Fin 2))) t = 1 / 2 := by
-  have distance (x : Fin 2) :
-      tvDist ((cycleKernel 2 ^ t) x) (uniformOn (Set.univ : Set (Fin 2))) / 2 = 1 / 2 := by
-    have h := cycleKernel_tvDist_uniformOn 2 t x
-    rw [Measure.dirac_bind (Kernel.measurable _)] at h
-    rw [h]
-    norm_num
-  refine le_antisymm (Kernel.tvToStationary_le_iff.mpr fun x => (distance x).le) ?_
-  rw [← distance 0]
-  exact (cycleKernel 2).tvDist_pow_apply_div_two_le_tvToStationary (t := t) 0
+  rw [cycleKernel_tvToStationary_uniformOn]
+  norm_num
 
 /-- At every time the exchange chain has normalized worst-case distance `1` between starts. -/
-theorem tvBetweenStarts_eq_one (t : ℕ) : (cycleKernel 2).tvBetweenStarts t = 1 := by
-  have distance : tvDist ((cycleKernel 2 ^ t) 0) ((cycleKernel 2 ^ t) 1) / 2 = 1 := by
-    rw [cycleKernel_pow_apply, cycleKernel_pow_apply, tvDist_dirac_left]
-    simp [Measure.real, Measure.dirac_apply' _ (measurableSet_singleton _)]
-  refine le_antisymm (Kernel.tvBetweenStarts_le_one (κ := cycleKernel 2)) ?_
-  rw [← distance]
-  exact (cycleKernel 2).tvDist_pow_apply_div_two_le_tvBetweenStarts (t := t) 0 1
+theorem tvBetweenStarts_eq_one (t : ℕ) : (cycleKernel 2).tvBetweenStarts t = 1 :=
+  cycleKernel_tvBetweenStarts 2 (by norm_num) t
 
 end TauCeti.Examples.ExchangeChain
