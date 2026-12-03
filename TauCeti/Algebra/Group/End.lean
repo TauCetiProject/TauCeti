@@ -33,11 +33,17 @@ This is the shape of the iteration laws of an iterated Frobenius, `Frob_0 = id` 
 `Frob_(a + b) = Frob_a ∘ Frob_b`, and the lemma packages Mathlib's `AddChar.map_nsmul_eq_pow`
 for that shape once, so that each Chevalley carrier only supplies its two iteration laws.
 
+Over `ℤ`, a family `f : ℤ → M →* M` with `f 0 = id` and `f k ∘ f l = f (k + l)` consists of
+automorphisms, `TauCeti.MulAut.ofHomFamily`, whose products, inverses and powers are again members
+of the family.
+
 ## Main definitions
 
 * `MonoidHom.subtypePerm`: the restriction of a permutation representation to an invariant
   subset.
 * `MonoidHom.restrictMulAut`: restriction of a group action to a stable subgroup.
+* `TauCeti.MulAut.ofHomFamily`: the automorphisms given by a `ℤ`-indexed family of endomorphisms
+  that is additive in the index.
 
 ## Main results
 
@@ -48,6 +54,8 @@ for that shape once, so that each Chevalley carrier only supplies its two iterat
 * `Monoid.End.one_eq_id`, `Monoid.End.mul_eq_comp`: identification of the monoid unit and
   multiplication on `Monoid.End M` with `MonoidHom.id` and `MonoidHom.comp`.
 * `TauCeti.Monoid.End.pow_eq_of_add_eq_comp`: `f k ^ m = f (k * m)` in `Monoid.End M`.
+* `TauCeti.MulAut.ofHomFamily_mul`, `TauCeti.MulAut.ofHomFamily_inv`,
+  `TauCeti.MulAut.ofHomFamily_pow`: products, inverses and powers within such a family.
 -/
 
 public section
@@ -208,5 +216,49 @@ theorem Monoid.End.pow_eq_of_add_eq_comp (f : ℕ → M →* M) (h0 : f 0 = Mono
   change f (m * k) = (show Monoid.End M from f k) ^ m at hpow
   rw [Nat.mul_comm] at hpow
   exact hpow.symm
+
+section HomFamily
+
+variable {N : Type*} [MulOneClass N] (f : ℤ → N →* N)
+  (hf : ∀ k l, (f k).comp (f l) = f (k + l)) (h0 : f 0 = MonoidHom.id N)
+
+/-- A family of endomorphisms `f k` with `f k ∘ f l = f (k + l)` and `f 0 = id` consists of
+automorphisms, with `f (-k)` inverse to `f k`. -/
+def MulAut.ofHomFamily (k : ℤ) : MulAut N :=
+  MonoidHom.toMulEquiv (f k) (f (-k)) (by rw [hf, neg_add_cancel, h0])
+    (by rw [hf, add_neg_cancel, h0])
+
+@[simp]
+theorem MulAut.ofHomFamily_apply (k : ℤ) (x : N) : MulAut.ofHomFamily f hf h0 k x = f k x :=
+  (rfl)
+
+@[simp]
+theorem MulAut.ofHomFamily_mul (k l : ℤ) :
+    MulAut.ofHomFamily f hf h0 k * MulAut.ofHomFamily f hf h0 l =
+      MulAut.ofHomFamily f hf h0 (k + l) :=
+  MulEquiv.ext fun x ↦ DFunLike.congr_fun (hf k l) x
+
+@[simp]
+theorem MulAut.ofHomFamily_zero : MulAut.ofHomFamily f hf h0 0 = 1 :=
+  MulEquiv.ext fun x ↦ DFunLike.congr_fun h0 x
+
+@[simp]
+theorem MulAut.ofHomFamily_inv (k : ℤ) :
+    (MulAut.ofHomFamily f hf h0 k)⁻¹ = MulAut.ofHomFamily f hf h0 (-k) :=
+  inv_eq_of_mul_eq_one_right (by rw [ofHomFamily_mul, add_neg_cancel, ofHomFamily_zero])
+
+@[simp]
+theorem MulAut.ofHomFamily_symm (k : ℤ) :
+    (MulAut.ofHomFamily f hf h0 k).symm = MulAut.ofHomFamily f hf h0 (-k) := by
+  rw [← MulAut.inv_def, ofHomFamily_inv]
+
+@[simp]
+theorem MulAut.ofHomFamily_pow (k : ℤ) (n : ℕ) :
+    MulAut.ofHomFamily f hf h0 k ^ n = MulAut.ofHomFamily f hf h0 (n * k) := by
+  induction n with
+  | zero => rw [pow_zero, Nat.cast_zero, zero_mul, ofHomFamily_zero]
+  | succ n ih => rw [pow_succ, ih, ofHomFamily_mul, Nat.cast_succ, add_one_mul]
+
+end HomFamily
 
 end TauCeti
