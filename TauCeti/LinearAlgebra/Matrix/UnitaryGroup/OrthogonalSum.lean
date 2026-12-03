@@ -9,7 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
-import Mathlib.LinearAlgebra.Matrix.Nonsingular
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Unitary groups of an orthogonal sum of forms
@@ -71,19 +71,6 @@ namespace Matrix
 open TauCeti
 
 variable {m n R : Type*}
-
-/-- Left-multiplication by a left-regular square matrix kills no nonzero rectangular matrix. -/
-theorem _root_.IsLeftRegular.matrix_mul_eq_zero [Fintype n] [Semiring R]
-    {p : Type*} {D : Matrix n n R} (hD : IsLeftRegular D) {X : Matrix n p R}
-    (h : D * X = 0) : X = 0 := by
-  classical
-  have hinj := Matrix.isLeftRegular_iff_mulVec_injective.1 hD
-  ext i j
-  have hcol : D *ᵥ (X · j) = D *ᵥ 0 := by
-    rw [mulVec_zero]
-    ext r
-    simpa [mulVec, dotProduct, Matrix.mul_apply] using congr_fun₂ h r j
-  exact congr_fun (hinj hcol) i
 
 variable [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Ring R] [StarRing R]
   {A : Matrix m m R} {D : Matrix n n R}
