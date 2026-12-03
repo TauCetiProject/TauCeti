@@ -71,8 +71,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 private theorem trace_mul_single_mul_single_mul (R : Matrix n n ℂ) (p q : n) :
     (R * single p q 1 * R * single p q 1 * R).trace = R q p * (R * R) q p := by
   have h : single p q (1 : ℂ) * (R * (single p q 1 * R)) = single p q (R q p) * R := by
-    rw [← Matrix.mul_assoc R, ← Matrix.mul_assoc, ← Matrix.mul_assoc (single p q (1 : ℂ)) R,
-      single_mul_mul_single, one_mul, mul_one]
+    simp only [← Matrix.mul_assoc, single_mul_mul_single, one_mul, mul_one]
   simp only [Matrix.mul_assoc]
   rw [h, trace_mul_comm, Matrix.mul_assoc, trace_single_mul, smul_eq_mul]
 
@@ -115,8 +114,7 @@ omit [Fintype n] in
 private theorem single_add_conjTranspose_single (p q : n) (c : ℂ) :
     single p q c + (single p q c)ᴴ = c • single p q 1 + conj c • single q p 1 := by
   rw [conjTranspose_single, smul_single, smul_single, smul_eq_mul, smul_eq_mul, mul_one,
-    mul_one]
-  rfl
+    mul_one, starRingEnd_apply]
 
 /-- **Real and imaginary directions of one entry.** The second derivatives of a resolvent trace
 along `c • E + conj c • Eᴴ` and along `(i c) • E + conj (i c) • Eᴴ`, where `E` is the matrix unit
@@ -139,9 +137,9 @@ theorem iteratedDeriv_two_trace_inv_add_smul_single_sub_iteratedDeriv_two {A : M
   set R := (A - z • 1)⁻¹
   rw [trace_mul_single_mul_single_mul R p q, trace_mul_single_mul_single_mul R q p, map_mul,
     conj_I]
-  ring_nf
-  rw [I_sq]
-  ring
+  linear_combination (2 * c * conj c * ((R * single p q 1 * R * single q p 1 * R).trace +
+    (R * single q p 1 * R * single p q 1 * R).trace) -
+      2 * (c ^ 2 * (R q p * (R * R) q p) + conj c ^ 2 * (R p q * (R * R) p q))) * I_sq
 
 namespace IsHermitian
 
@@ -172,7 +170,7 @@ theorem norm_sum_iteratedDeriv_two_trace_inv_add_smul_single_sub_iteratedDeriv_t
   have hswap : ∑ pq ∈ s, ‖R pq.2 pq.1‖ * ‖(R * R) pq.2 pq.1‖ =
       ∑ pq ∈ s.image Prod.swap, ‖R pq.1 pq.2‖ * ‖(R * R) pq.1 pq.2‖ := by
     rw [sum_image fun x _ y _ h ↦ Prod.swap_injective h]
-    rfl
+    simp only [Prod.fst_swap, Prod.snd_swap]
   -- Cauchy–Schwarz, with the Frobenius norm at most `√N` times the operator norm.
   have hCS (t : Finset (n × n)) : ∑ pq ∈ t, ‖R pq.1 pq.2‖ * ‖(R * R) pq.1 pq.2‖ ≤
       Fintype.card n * (‖R‖ * ‖R * R‖) := by
