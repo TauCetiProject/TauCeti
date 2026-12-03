@@ -50,7 +50,7 @@ variable (M) in
 /-- Being joined by a path is a congruence relation on a topological magma: if `γ` joins `a` to
 `a'` and `δ` joins `b` to `b'`, then `t ↦ γ t * δ t` joins `a * b` to `a' * b'`. Its underlying
 setoid is `pathSetoid M`, so its quotient is `ZerothHomotopy M`. -/
-@[to_additive pathAddCon /-- Being joined by a path is an additive congruence relation on a
+@[expose, to_additive pathAddCon /-- Being joined by a path is an additive congruence relation on a
 topological additive magma. Its underlying setoid is `pathSetoid M`, so its quotient is
 `ZerothHomotopy M`. -/]
 def pathCon : Con M where
@@ -83,15 +83,17 @@ instance instOne [One M] : One (ZerothHomotopy M) where
 theorem mk_one [One M] : mk (1 : M) = 1 :=
   (rfl)
 
+/-- The path components of a topological unital magma form a unital magma. -/
+@[to_additive /-- The path components of a topological additive unital magma form an additive
+unital magma. -/]
+instance instMulOneClass [MulOneClass M] [ContinuousMul M] : MulOneClass (ZerothHomotopy M) :=
+  inferInstanceAs (MulOneClass (pathCon M).Quotient)
+
 /-- The path components of a topological monoid form a monoid. -/
 @[to_additive /-- The path components of a topological additive monoid form an additive
 monoid. -/]
 instance instMonoid [Monoid M] [ContinuousMul M] : Monoid (ZerothHomotopy M) :=
   inferInstanceAs (Monoid (pathCon M).Quotient)
-
-@[to_additive (attr := simp)]
-theorem mk_pow [Monoid M] [ContinuousMul M] (a : M) (n : ℕ) : mk (a ^ n) = mk a ^ n :=
-  (rfl)
 
 /-- The path components of a commutative topological monoid form a commutative monoid. -/
 @[to_additive /-- The path components of a commutative topological additive monoid form a
@@ -100,30 +102,34 @@ instance instCommMonoid [CommMonoid M] [ContinuousMul M] : CommMonoid (ZerothHom
   inferInstanceAs (CommMonoid (pathCon M).Quotient)
 
 variable (M) in
-/-- The quotient map from a topological monoid to its path components, as a monoid
-homomorphism. -/
-@[to_additive /-- The quotient map from a topological additive monoid to its path components, as
-an additive monoid homomorphism. -/]
-def mkMonoidHom [Monoid M] [ContinuousMul M] : M →* ZerothHomotopy M :=
+/-- The quotient map from a topological unital magma (for instance a monoid) to its path
+components, as a monoid homomorphism. -/
+@[to_additive /-- The quotient map from a topological additive unital magma (for instance an
+additive monoid) to its path components, as an additive monoid homomorphism. -/]
+def mkMonoidHom [MulOneClass M] [ContinuousMul M] : M →* ZerothHomotopy M :=
   (pathCon M).mk'
 
 @[to_additive (attr := simp)]
-theorem mkMonoidHom_apply [Monoid M] [ContinuousMul M] (a : M) : mkMonoidHom M a = mk a :=
+theorem mkMonoidHom_apply [MulOneClass M] [ContinuousMul M] (a : M) : mkMonoidHom M a = mk a :=
   (rfl)
 
 @[to_additive]
-theorem mkMonoidHom_surjective [Monoid M] [ContinuousMul M] :
+theorem mkMonoidHom_surjective [MulOneClass M] [ContinuousMul M] :
     Function.Surjective (mkMonoidHom M) :=
   mk_surjective
 
+@[to_additive (attr := simp)]
+theorem mk_pow [Monoid M] [ContinuousMul M] (a : M) (n : ℕ) : mk (a ^ n) = mk a ^ n :=
+  map_pow (mkMonoidHom M) a n
+
 section Lift
 
-variable [Monoid M] [ContinuousMul M] {N : Type*} [MulOneClass N]
+variable [MulOneClass M] [ContinuousMul M] {N : Type*} [MulOneClass N]
 
-/-- A monoid homomorphism which is constant along paths descends to the monoid of path
-components. -/
+/-- A monoid homomorphism which is constant along paths descends to the path components of its
+source, a topological unital magma. -/
 @[to_additive /-- An additive monoid homomorphism which is constant along paths descends to the
-additive monoid of path components. -/]
+path components of its source, a topological additive unital magma. -/]
 def liftMonoidHom (f : M →* N) (hf : ∀ ⦃x y : M⦄, Path x y → f x = f y) :
     ZerothHomotopy M →* N :=
   (pathCon M).lift f fun _ _ h => hf h.somePath
@@ -162,11 +168,11 @@ instance instGroup : Group (ZerothHomotopy M) :=
 
 @[to_additive (attr := simp)]
 theorem mk_div (a b : M) : mk (a / b) = mk a / mk b :=
-  (rfl)
+  map_div (mkMonoidHom M) a b
 
 @[to_additive (attr := simp)]
 theorem mk_zpow (a : M) (n : ℤ) : mk (a ^ n) = mk a ^ n :=
-  (rfl)
+  map_zpow (mkMonoidHom M) a n
 
 end Group
 
