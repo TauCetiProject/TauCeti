@@ -55,6 +55,8 @@ and `h` is as smooth as `f` and `g`.
 
 * `ContDiffOn.exists_isOpen_contDiffOn_implicitFunction`: a `C^n` equation on an open set with
   invertible partial derivative has an implicit function which is `C^n` on one open neighbourhood.
+* `ContDiffOn.exists_isOpen_contDiffOn_implicitParameter`: the case of a scalar unknown, solving
+  `ℓ (H (λ, u)) = 0` for `λ` when `ℓ` is one on the derivative of `H` in the `λ` direction.
 * `HasStrictFDerivAt.implicitToOpenPartialHomeomorphOfComplemented_symm_self`: the inverse
   homeomorphism sends `(f a, 0)` back to the base point `a`.
 * `HasStrictFDerivAt.contDiffAt_implicitToOpenPartialHomeomorphOfComplemented`: the
@@ -92,6 +94,9 @@ and `h` is as smooth as `f` and `g`.
   submersion. Near such a point a `C^n` map is its derivative composed with a `C^n` diffeomorphism
   `Θ x = L⁻¹ (f x, P (x - a))`, where `L = ContinuousLinearMap.implicitCoordEquiv`, so in suitable
   source coordinates a submersion is a surjective linear map.
+* `ContDiffOn.exists_straightening_of_surjective_fderiv`: in finite dimensions, a `C¹` map with
+  surjective derivative at `x₀` is `Dθ(x₀) ∘ Ψ` for a `C¹` map `Ψ` whose derivative is invertible
+  near `x₀`.
 -/
 
 public section
@@ -168,6 +173,63 @@ theorem exists_isOpen_contDiffOn_implicitFunction {u : E₁ × E₂} {f : E₁ �
     HasStrictFDerivAt.implicitFunctionOfProdDomain_def,
     ImplicitFunctionData.implicitFunction_def, Function.curry_apply,
     OpenPartialHomeomorph.coe_restrOpen_symm] using hcomp
+
+/-- **Solving for a scalar parameter.** Let `H : 𝕜 × E → C` be `C^n` (`n ≠ 0`) on an open set
+`O ∋ w₀`, with `H w₀ = 0` and derivative `A` at `w₀`, and `ℓ` a linear form with
+`ℓ (A (1, 0)) = 1`. Then the implicit function theorem solves `ℓ (H (λ, u)) = 0` for `λ = Λ u`:
+`Λ` is `C^n` on an open set `V ∋ w₀.2`, with graph in `O` and derivative `u ↦ -ℓ (A (0, u))` at
+`w₀.2`, and near `w₀` every solution lies on its graph. -/
+theorem exists_isOpen_contDiffOn_implicitParameter {E C : Type*} [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [CompleteSpace E] [NormedAddCommGroup C] [NormedSpace 𝕜 C]
+    {H : 𝕜 × E → C} {O : Set (𝕜 × E)} {n : ℕ∞ω} (hH : ContDiffOn 𝕜 n H O) (hO : IsOpen O)
+    {w₀ : 𝕜 × E} (hw₀ : w₀ ∈ O) (hn : n ≠ 0) {A : 𝕜 × E →L[𝕜] C} (hA : HasFDerivAt H A w₀)
+    (hH₀ : H w₀ = 0) (ℓ : C →L[𝕜] 𝕜) (hℓ : ℓ (A (1, 0)) = 1) :
+    ∃ (Λ : E → 𝕜) (V : Set E), IsOpen V ∧ w₀.2 ∈ V ∧ ContDiffOn 𝕜 n Λ V ∧ Λ w₀.2 = w₀.1 ∧
+      HasFDerivAt Λ (-(ℓ ∘L A ∘L .inr 𝕜 𝕜 E)) w₀.2 ∧
+      (∀ x ∈ V, (Λ x, x) ∈ O ∧ ℓ (H (Λ x, x)) = 0) ∧
+      ∀ᶠ w in 𝓝 w₀, ℓ (H w) = 0 → w.1 = Λ w.2 := by
+  -- Solve `f (x, s) = ℓ (H (s, x)) = 0` for `s`, whose partial derivative is `ℓ (A (1, 0)) = 1`.
+  set f : E × 𝕜 → 𝕜 := fun p ↦ ℓ (H (p.2, p.1))
+  set u : E × 𝕜 := (w₀.2, w₀.1)
+  set σ : E × 𝕜 →L[𝕜] 𝕜 × E := (ContinuousLinearMap.snd 𝕜 E 𝕜).prod (ContinuousLinearMap.fst 𝕜 E 𝕜)
+  have hOs : IsOpen (σ ⁻¹' O) := hO.preimage σ.continuous
+  have hu : u ∈ σ ⁻¹' O := by simpa [σ, u] using hw₀
+  have hf : ContDiffOn 𝕜 n f (σ ⁻¹' O) :=
+    ℓ.contDiff.comp_contDiffOn (hH.comp σ.contDiff.contDiffOn fun _ hp ↦ hp)
+  have hfd : HasFDerivAt f (ℓ ∘L A ∘L σ) u := ℓ.hasFDerivAt.comp u (hA.comp u σ.hasFDerivAt)
+  have hinr : fderiv 𝕜 f u ∘L ContinuousLinearMap.inr 𝕜 E 𝕜 = ContinuousLinearMap.id 𝕜 𝕜 := by
+    rw [hfd.fderiv]
+    refine ContinuousLinearMap.ext_ring ?_
+    simpa [σ] using hℓ
+  have hinl : fderiv 𝕜 f u ∘L ContinuousLinearMap.inl 𝕜 E 𝕜 = ℓ ∘L A ∘L .inr 𝕜 𝕜 E := by
+    rw [hfd.fderiv]
+    ext v
+    simp [σ]
+  have hi : (fderiv 𝕜 f u ∘L ContinuousLinearMap.inr 𝕜 E 𝕜).IsInvertible :=
+    hinr ▸ ⟨ContinuousLinearEquiv.refl 𝕜 𝕜, rfl⟩
+  have hcd : ContDiffAt 𝕜 n f u := hf.contDiffAt (hOs.mem_nhds hu)
+  obtain ⟨V₀, hV₀, huV₀, hΛV₀⟩ := hf.exists_isOpen_contDiffOn_implicitFunction hOs hu hn hi
+  set Λ := hcd.implicitFunction hn hi
+  have hΛu : Λ w₀.2 = w₀.1 := hcd.implicitFunction_apply_self hn hi
+  have hfu : f u = 0 := by simp [f, u, hH₀]
+  have hΛd : HasFDerivAt Λ (-(ℓ ∘L A ∘L .inr 𝕜 𝕜 E)) w₀.2 := by
+    have h := (hcd.hasStrictFDerivAt_implicitFunction hn hi).hasFDerivAt
+    rwa [hinr, hinl, ContinuousLinearMap.inverse_id, ContinuousLinearMap.id_comp] at h
+  -- Near `w₀.2`, the graph of `Λ` stays in `O` and solves the equation.
+  have hgraph : ∀ᶠ x in 𝓝 w₀.2, x ∈ V₀ ∧ (Λ x, x) ∈ O ∧ ℓ (H (Λ x, x)) = 0 := by
+    have hc : ContinuousAt (fun x ↦ (Λ x, x)) w₀.2 :=
+      ((hΛV₀.continuousOn.continuousAt (hV₀.mem_nhds huV₀))).prodMk continuousAt_id
+    filter_upwards [hV₀.mem_nhds huV₀, hc.preimage_mem_nhds (by rw [hΛu]; exact hO.mem_nhds hw₀),
+      hcd.eventually_apply_implicitFunction hn hi] with x hx hxO hx0
+    exact ⟨hx, hxO, hx0.trans hfu⟩
+  obtain ⟨V, hVsub, hV, hw₀V⟩ := mem_nhds_iff.1 hgraph
+  refine ⟨Λ, V, hV, hw₀V, hΛV₀.mono fun x hx ↦ (hVsub hx).1, hΛu, hΛd,
+    fun x hx ↦ (hVsub hx).2, ?_⟩
+  -- The zero set of `f` near `u` is the graph of `Λ`.
+  have hiff := hcd.eventually_apply_eq_iff_implicitFunction hn hi
+  rw [hfu] at hiff
+  filter_upwards [(continuous_swap.tendsto' w₀ u rfl).eventually hiff] with w hw hw0
+  exact (hw.1 hw0).symm
 
 end ContDiffOn
 
@@ -717,6 +779,53 @@ theorem exists_openPartialHomeomorph_eqOn_fderiv_comp (hf : ContDiffOn 𝕜 n f 
   have h := f'.implicitCoordEquiv_apply hsurj hker (L.symm (f x, (L (x - a)).2))
   rw [ContinuousLinearEquiv.apply_symm_apply] at h
   exact congrArg Prod.fst h
+
+end ContDiffOn
+
+namespace ContDiffOn
+
+variable {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+
+omit [FiniteDimensional ℝ E'] in
+/-- **Straightening a submersion.** Near a point `x₀` of an open set on which `θ` is `C¹` with
+surjective derivative at `x₀`, `θ = A ∘ Ψ` for the surjective linear map `A = Dθ(x₀)` and a `C¹`
+map `Ψ` with invertible derivative.
+
+Compared with `ContDiffOn.exists_openPartialHomeomorph_eqOn_fderiv_comp`, the identity
+`A ∘ Ψ = θ` holds everywhere rather than on a neighbourhood, and only the invertibility of `DΨ` is
+recorded, not a local inverse of `Ψ`. -/
+theorem exists_straightening_of_surjective_fderiv {s : Set E} {θ : E → E'}
+    (hθ : ContDiffOn ℝ 1 θ s) (hs : IsOpen s) {x₀ : E} (hx₀ : x₀ ∈ s)
+    (hA : Function.Surjective (fderiv ℝ θ x₀)) :
+    ∃ t : Set E, IsOpen t ∧ x₀ ∈ t ∧ t ⊆ s ∧ ∃ Ψ : E → E, ContDiffOn ℝ 1 Ψ t ∧
+      (∀ x ∈ t, (fderiv ℝ Ψ x).det ≠ 0) ∧ ∀ x, fderiv ℝ θ x₀ (Ψ x) = θ x := by
+  set A := fderiv ℝ θ x₀
+  have : FiniteDimensional ℝ E' := Module.Finite.of_surjective A.toLinearMap hA
+  set σ := A.linearSection hA
+  set Ψ : E → E := fun x ↦ x + σ (θ x - A x)
+  have hAΨ (x : E) : A (Ψ x) = θ x := by
+    have h := A.apply_linearSection hA (θ x - A x)
+    simp only [Ψ, map_add, σ, h]
+    abel
+  have hΨ : ContDiffOn ℝ 1 Ψ s :=
+    contDiffOn_id.add (σ.contDiff.comp_contDiffOn (hθ.sub A.contDiff.contDiffOn))
+  have hdΨ : ∀ x ∈ s, fderiv ℝ Ψ x = ContinuousLinearMap.id ℝ E + σ.comp (fderiv ℝ θ x - A) :=
+    fun x hx ↦ by
+      have hθx : DifferentiableAt ℝ θ x :=
+        (hθ.differentiableOn one_ne_zero x hx).differentiableAt (hs.mem_nhds hx)
+      exact ((hasFDerivAt_id x).add
+        (σ.hasFDerivAt.comp x (hθx.hasFDerivAt.sub A.hasFDerivAt))).fderiv
+  have hcont : ContinuousOn (fun x ↦ (fderiv ℝ Ψ x).det) s :=
+    ContinuousLinearMap.continuous_det.comp_continuousOn
+      (hΨ.continuousOn_fderiv_of_isOpen hs le_rfl)
+  refine ⟨s ∩ (fun x ↦ (fderiv ℝ Ψ x).det) ⁻¹' {0}ᶜ,
+    hcont.isOpen_inter_preimage hs isOpen_compl_singleton, ⟨hx₀, ?_⟩,
+    inter_subset_left, Ψ, hΨ.mono inter_subset_left, fun x hx ↦ hx.2, hAΨ⟩
+  simp only [mem_preimage, mem_compl_iff, mem_singleton_iff, hdΨ x₀ hx₀, A, sub_self,
+    ContinuousLinearMap.comp_zero, add_zero]
+  rw [ContinuousLinearMap.det, ContinuousLinearMap.coe_id, LinearMap.det_id]
+  exact one_ne_zero
 
 end ContDiffOn
 

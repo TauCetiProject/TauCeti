@@ -15,8 +15,8 @@ import TauCeti.NumberTheory.DirichletCharacter.LFunction.FiniteFamily.Quadratic
 All powers of a fixed modulus have prime factors in one finite set. This makes the near-one
 lower bound for quadratic characters uniform across the tower. On a disk of radius `1 / X`
 the resulting logarithmic derivative bound is at most both `X` and `2 * ((A + 1) * log X) ^ 25`
-for moduli at most `X ^ A`. This is the local bound used when detecting primes in logarithmic
-windows in the class of `1`.
+for moduli at most `X ^ A`. The logarithmic bound uses the fixed prime support; a bound
+by `X` alone is available for arbitrary polynomially bounded moduli.
 
 The finite-family reduction and choice of logarithmic scale follow lsernau/grh-lean (commit
 `72fead1`), `Lib/Analytic/Primes.lean` (`New.eventually_norm_logDeriv_entireL_le_near_one`).

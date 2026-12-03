@@ -242,8 +242,7 @@ lemma baseChangeTowerIso_inv_apply (H : _root_.CommHopfAlgCat.{v} k) (s : K) (h 
 `Bialgebra.TensorProduct.baseChangeTowerBialgEquiv`. -/
 lemma hom_baseChangeTowerIso_hom (H : _root_.CommHopfAlgCat.{v} k) :
     (baseChangeTowerIso (E := E) k K H).hom.hom =
-      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k E H K :
-        K ⊗[E] (E ⊗[k] H) →ₐc[K] K ⊗[k] H) :=
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k E H K).toBialgHom :=
   (rfl)
 
 /-- The tower comparison sends `1 ⊗ x` to the base change of `x ∈ E ⊗[k] H` along `E → K`. -/
@@ -277,7 +276,7 @@ lemma _root_.CommHopfAlgCat.baseChangeSelfIso_inv_apply (H : _root_.CommHopfAlgC
 `Bialgebra.TensorProduct.lid`. -/
 lemma _root_.CommHopfAlgCat.hom_baseChangeSelfIso_inv (H : _root_.CommHopfAlgCat.{u} k) :
     H.baseChangeSelfIso.inv.hom =
-      ((_root_.Bialgebra.TensorProduct.lid k H).symm : H →ₐc[k] k ⊗[k] H) :=
+      ((_root_.Bialgebra.TensorProduct.lid k H).symm).toBialgHom :=
   (rfl)
 
 end Self

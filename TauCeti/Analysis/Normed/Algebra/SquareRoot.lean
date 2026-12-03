@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Analytic.ChangeOrigin
 public import Mathlib.Topology.Algebra.Algebra.Equiv
+public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Analytic.Binomial
+import Mathlib.Analysis.Analytic.Binomial
 
 /-!
 # Square roots near the identity in a Banach algebra
@@ -58,6 +60,8 @@ analyticity of `CFC.sqrt` at strictly positive elements is proved.
   it is a right and a left inverse of squaring.
 * `TauCeti.eventually_sqrtNearOne_eq_of_tendsto`: the same uniqueness along an arbitrary filter,
   for a family of square roots tending to `1`.
+* `TauCeti.analyticOnNhd_complex_sqrtNearOne`: over a complex Banach algebra it is moreover
+  complex analytic on the same ball.
 * `TauCeti.eventually_sqrtNearOne_fixed`: a map continuous at `1` and reversing products
   fixes the square root of every fixed element sufficiently close to `1`.
 * `ContinuousAlgHom.map_sqrtNearOne`, `ContinuousAlgEquiv.map_sqrtNearOne`: naturality under
@@ -220,6 +224,30 @@ theorem eventually_sqrtNearOne_fixed {adj : A → A} (hc : ContinuousAt adj 1)
     hadj.eventually eventually_sqrtNearOne_mul_self] with a hs hu ha
   rw [← hmul, hs, ha] at hu
   exact hu.symm
+
+end TauCeti
+
+namespace TauCeti
+
+/-- **The square root near the identity is complex analytic** on the open unit ball about `1` of a
+complex Banach algebra: its binomial series has real, hence complex, scalar coefficients. -/
+theorem analyticOnNhd_complex_sqrtNearOne {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
+    [CompleteSpace A] : AnalyticOnNhd ℂ (sqrtNearOne A) (Metric.ball 1 1) := by
+  intro x hx
+  rw [Metric.mem_ball, dist_eq_norm] at hx
+  -- The complex binomial series with exponent `1 / 2` converges at `x - 1`.
+  let a : ℂ := ((2⁻¹ : ℝ) : ℂ)
+  have hsum := ((binomialSeries A a).hasFPowerSeriesOnBall
+    (zero_lt_one.trans_le (binomialSeries_radius_ge_one_of_normedRing a))).analyticAt_of_mem
+      (mem_eball_binomialSeries_radius hx a)
+  have hsub : AnalyticAt ℂ (fun z : A ↦ z - 1) x := analyticAt_id.sub analyticAt_const
+  -- Its sum is the real binomial series defining `sqrtNearOne`: the coefficients agree after
+  -- casting the real binomial coefficients to `ℂ`.
+  have he (z : A) : (binomialSeries A a).sum (z - 1) = sqrtNearOne A z := by
+    rw [binomialSeries_sum_eq_tsum, sqrtNearOne_eq_tsum]
+    simp only [a, ← Complex.ofReal_choose, RCLike.real_smul_eq_coe_smul (K := ℂ)]
+    rfl
+  exact (hsum.comp_of_eq hsub rfl).congr (Filter.Eventually.of_forall he)
 
 end TauCeti
 

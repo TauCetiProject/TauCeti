@@ -50,6 +50,8 @@ translation, so it preserves `∫ ‖φ‖ ^ 2` for a translation-invariant meas
 
 ## Main results
 
+* `LinearMap.halfForm_mul_eq`: the group law of the half-form Heisenberg group in the
+  coordinates `(t, (x, y))`.
 * `LinearMap.polarizedSchroedinger_apply`, `LinearMap.schroedinger_apply`: the translation and
   modulation formulas.
 * `LinearMap.schroedinger_eq_polarizedSchroedinger`: the half-form representation is the
@@ -120,6 +122,16 @@ section HalfForm
 
 variable [Invertible (2 : R)] (B : X →ₗ[R] Y →ₗ[R] C) (ψ : AddChar C k) (V : Type*)
   [AddCommMonoid V] [Module k V]
+
+/-- The product in the half-form Heisenberg group of `B`:
+`(t, (x, y)) (s, (x', y')) = (t + s + ½ (B x y' - B x' y), (x + x', y + y'))`. -/
+theorem halfForm_mul_eq
+    (h h' : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
+    h * h' = ⟨ofAdd (h.left.toAdd + h'.left.toAdd + ⅟(2 : R) •
+        (B h.right.toAdd.1 h'.right.toAdd.2 - B h'.right.toAdd.1 h.right.toAdd.2)),
+      ofAdd (h.right.toAdd + h'.right.toAdd)⟩ := by
+  refine FactorSet.Extension.ext ?_ rfl
+  simp [smul_sub]
 
 /-- **The Schrödinger representation.** The Heisenberg group of the symplectic form
 `ω((x, y), (x', y')) = B x y' - B x' y` on `X × Y`, in the half-form convention

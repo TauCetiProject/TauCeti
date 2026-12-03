@@ -37,9 +37,10 @@ theorem eventually_exists_prime_log_mem_Icc_modEq_one (P : Parameters) {ε : ℝ
     ∀ᶠ x : ℕ in atTop, ∀ s : ℕ, P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) →
       ∀ U ∈ Icc 0 (((x : ℝ) ^ (ε / 6)) ^ B),
         ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Icc U (U + (x : ℝ) ^ (ε / 6)) := by
+  let k := 33 * (P.q₀ * P.d)
   have hε₆ : 0 < ε / 6 := by positivity
-  obtain ⟨A, hA⟩ := exists_nat_ge ((66 : ℝ) * P.q₀ * P.d / (ε / 6))
-  have hA' : (66 : ℝ) * P.q₀ * P.d ≤ (ε / 6) * A := by
+  obtain ⟨A, hA⟩ := exists_nat_ge (2 * (k : ℝ) / (ε / 6))
+  have hA' : 2 * (k : ℝ) ≤ (ε / 6) * A := by
     rw [mul_comm (ε / 6)]
     exact (div_le_iff₀ hε₆).mp hA
   have htop : Tendsto (fun x : ℕ ↦ (x : ℝ) ^ (ε / 6)) atTop atTop :=
@@ -48,7 +49,8 @@ theorem eventually_exists_prime_log_mem_Icc_modEq_one (P : Parameters) {ε : ℝ
     eventually_ge_atTop (1 : ℕ)] with x hwin hx s hs U hU
   have hx' : (1 : ℝ) ≤ x := by exact_mod_cast hx
   have hW : (1 : ℝ) ≤ (x : ℝ) ^ (ε / 6) := one_le_rpow hx' hε₆.le
-  have hq₂ := (P.q₂_sq_le_window_pow hx hA' hs).trans (pow_le_pow_right₀ hW (le_max_left A B))
+  have hq₂ := (sq_modulus_le_window_pow hx hs hA').trans
+    (pow_le_pow_right₀ hW (le_max_left A B))
   have : NeZero (P.q₂ s ^ 2) := by
     rw [q₂_def]
     exact ⟨pow_ne_zero _ (pow_ne_zero _ (Nat.mul_pos P.q₀_pos P.prime_d.pos).ne')⟩

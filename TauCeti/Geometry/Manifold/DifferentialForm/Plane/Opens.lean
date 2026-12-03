@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens.ModelSpace
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens.Wedge
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
@@ -378,6 +378,19 @@ theorem planarTwoFormCoeff_inj {U : Opens ℂ} {F : Type*}
     planarTwoFormCoeff η₁ = planarTwoFormCoeff η₂ ↔ η₁ = η₂ :=
   planarTwoFormCoeff_injective.eq_iff
 
+/-- A planar alternating two-form vanishes at a point exactly when its coefficient
+in the real coordinate frame does. -/
+@[simp]
+theorem planarTwoFormCoeff_apply_eq_zero_iff {U : Opens ℂ} {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (η : RoughForm 𝓘(ℝ, ℂ) U F 2) (z : U) :
+    planarTwoFormCoeff η z = 0 ↔ η z = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · conv_lhs => rw [roughForm_two_eq_wedgeWith_complexDx_wedge_complexDy η]
+    ext v
+    rw [RoughForm.wedgeWith_ofFunction_mpullback_apply, h]
+    simp
+  · simp only [planarTwoFormCoeff_apply, h, FunLike.coe_zero, Pi.zero_apply]
+
 /-- Evaluating `(h dz ∧ dbar z)` at the positive coordinate frame gives `-2i • h`. -/
 @[simp]
 theorem planarTwoFormCoeff_wedgeWith_complexDz_wedgeWith_complexDzBar {U : Opens ℂ} {W : Type*}
@@ -483,7 +496,7 @@ private theorem planarTwoFormCoeff_mextDeriv_wedgeWith_of_isClosed {U : Opens �
     planarTwoFormCoeff_apply,
     mextDeriv_wedgeWith B (mdifferentiableAt_ofFunction hf) (αU.mdifferentiableAt z),
     hαU, RoughForm.wedgeWith_zero_right]
-  simp only [Pi.zero_apply, ContinuousAlternatingMap.coe_zero, smul_zero, add_zero,
+  simp only [Pi.zero_apply, FunLike.coe_zero, smul_zero, add_zero,
     Function.comp_def, Fin.cast_eq_self, RoughForm.wedgeWith_apply_one_one,
     hderiv, hα_eval]
 
@@ -593,7 +606,7 @@ theorem planarTwoFormCoeff_mextDeriv_wedgeWith_complexDx_add_complexDy {U : Open
   rw [planarTwoFormCoeff_apply,
     mextDeriv_add_wedgeWith_ofFunction_mpullback _ _ ha hb SmoothForm.complexDx
       SmoothForm.complexDy,
-    ContinuousAlternatingMap.add_apply, ← planarTwoFormCoeff_apply, ← planarTwoFormCoeff_apply,
+    _root_.add_apply, ← planarTwoFormCoeff_apply, ← planarTwoFormCoeff_apply,
     planarTwoFormCoeff_mextDeriv_wedgeWith_of_isClosed _ ha_eq ha
       ((SmoothForm.isClosed_def _).2 SmoothForm.mextDeriv_complexDx),
     planarTwoFormCoeff_mextDeriv_wedgeWith_of_isClosed _ hb_eq hb

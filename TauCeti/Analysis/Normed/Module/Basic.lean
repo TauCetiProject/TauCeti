@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Algebra.BigOperators.Module
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Module.Basic
 
 /-!
@@ -19,6 +21,8 @@ import TauCeti.Algebra.Module.Basic
 This file collects elementary facts about scalar actions on seminormed additive groups and real
 normed spaces:
 
+* `LinearMap.eq_zero_of_norm_apply_le`: a linear map with globally bounded values over a
+  nontrivially normed field is zero.
 * `TauCeti.isOpen_exists_mem_norm_sum_lt`: existence of a small finite linear combination
   with coefficients in a fixed set is an open condition on a family of vectors.
 * `RingHomIsometric.intCastRingHom`: in a seminormed ring in which `ℤ` acts isometrically and
@@ -33,6 +37,10 @@ normed spaces:
   satisfy `‖u i‖ ≤ C` (or perturbations satisfy `‖u i - v i‖ ≤ δ`) on `s`, the scalar-weighted sum
   `∑ i ∈ s, a i • u i` (or difference `∑ i ∈ s, a i • u i - ∑ i ∈ s, a i • v i`) has norm at most
   `(∑ i ∈ s, ‖a i‖) * C` (respectively `(∑ i ∈ s, ‖a i‖) * δ`).
+* `TauCeti.norm_sum_range_smul_le_of_bounded_prefix` bounds a weighted sum by the prefix bound
+  times the sum of the last weight's norm and the variation, using `Finset.sum_range_by_parts`.
+  The nonnegative decreasing case gives `TauCeti.norm_sum_range_smul_le_of_antitoneOn` and
+  the interval bound `TauCeti.norm_sum_Ioc_smul_le`.
 * `TauCeti.norm_sqrt_smul_sq`: scaling a vector by `√a`, `a ≥ 0`, multiplies its squared norm by
   `a`.
 * `TauCeti.norm_inv_sqrt_smul_sq`: scaling a vector by `(√a)⁻¹`, `a ≥ 0`, divides its squared
@@ -60,7 +68,9 @@ normed spaces:
   distance by `‖r‖ₑ`.
 * `TauCeti.norm_div_norm_smul_le`: for a bounded real scalar action, rescaling a vector `y` by
   `τ / ‖y‖` gives a vector of norm at most `‖τ‖`, for any real `τ` (exactly `‖τ‖` when `‖y‖ ≠ 0`
-  and the action preserves norms; `0` when `‖y‖ = 0`).
+  and the action preserves norms; `0` when `‖y‖ = 0`). In particular
+  `TauCeti.norm_inv_norm_smul_le_one`: normalizing `y` by its norm gives a vector of norm at
+  most `1`.
 * `Continuous.div_norm_smul`: for a continuous real scalar action and continuous `τ` and `y`, the
   radial rescaling `p ↦ (τ p / ‖y p‖) • y p` is continuous as long as `τ` vanishes on the frontier
   of the locus where `‖y‖` vanishes.
@@ -155,6 +165,76 @@ theorem norm_sum_smul_sub_smul_le {ι A E : Type*} [SeminormedAddGroup A]
     ‖∑ i ∈ s, a i • u i - ∑ i ∈ s, a i • v i‖ ≤ (∑ i ∈ s, ‖a i‖) * δ := by
   simpa only [smul_sub, Finset.sum_sub_distrib] using
     norm_sum_smul_le_sum_norm_mul (a := a) huv
+
+section SummationByParts
+
+open Finset
+
+/-- If the prefix sums of `a` through length `n` have norm at most `B`, the weighted sum is
+bounded by `B` times the sum of `‖w (n - 1)‖` and the variation of the weights. -/
+theorem norm_sum_range_smul_le_of_bounded_prefix {R E : Type*} [SeminormedRing R]
+    [SeminormedAddCommGroup E] [Module R E] [IsBoundedSMul R E] {a : ℕ → E} {w : ℕ → R}
+    {B : ℝ} {n : ℕ} (ha : ∀ k ≤ n, ‖∑ i ∈ range k, a i‖ ≤ B) :
+    ‖∑ i ∈ range n, w i • a i‖ ≤
+      B * (‖w (n - 1)‖ + ∑ i ∈ range (n - 1), ‖w (i + 1) - w i‖) := by
+  rw [sum_range_by_parts, mul_add, mul_comm B ‖w (n - 1)‖, mul_comm B (∑ _ ∈ _, _)]
+  refine norm_sub_le_of_le ((norm_smul_le _ _).trans ?_) ?_
+  · exact mul_le_mul_of_nonneg_left (ha n le_rfl) (norm_nonneg _)
+  · exact norm_sum_smul_le_sum_norm_mul fun i hi ↦ ha (i + 1) (by
+      have hi' := mem_range.mp hi
+      lia)
+
+/-- **Abel's inequality** for a finite sum. If the prefix sums of `a` through length `n` have
+norm at most `B` and the weights are antitone on `Set.Iio n` with `0 ≤ w (n - 1)`, the
+weighted sum has norm at most `B * w 0`. For `n = 0`, the weight condition is `0 ≤ w 0`. -/
+theorem norm_sum_range_smul_le_of_antitoneOn {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]
+    [IsBoundedSMul ℝ E] {a : ℕ → E} {w : ℕ → ℝ} {B : ℝ} {n : ℕ}
+    (ha : ∀ k ≤ n, ‖∑ i ∈ range k, a i‖ ≤ B)
+    (hw : AntitoneOn w (Set.Iio n)) (hw₀ : 0 ≤ w (n - 1)) :
+    ‖∑ i ∈ range n, w i • a i‖ ≤ B * w 0 := by
+  have hvar : ∑ i ∈ range (n - 1), ‖w (i + 1) - w i‖ = w 0 - w (n - 1) := by
+    rw [← sum_range_sub' w (n - 1)]
+    refine sum_congr rfl fun i hi ↦ ?_
+    have hi' := mem_range.mp hi
+    have h := hw (Set.mem_Iio.mpr (by lia : i < n))
+      (Set.mem_Iio.mpr (by lia : i + 1 < n)) (Nat.le_succ i)
+    rw [Real.norm_of_nonpos (sub_nonpos.mpr h), neg_sub]
+  have htotal : ‖w (n - 1)‖ + ∑ i ∈ range (n - 1), ‖w (i + 1) - w i‖ = w 0 := by
+    rw [Real.norm_of_nonneg hw₀, hvar]
+    ring
+  simpa only [htotal] using norm_sum_range_smul_le_of_bounded_prefix (w := w) ha
+
+/-- **Abel's inequality** for a block of a series. If the partial sums `∑ k ∈ Icc 1 n, a k`
+for `K ≤ n ≤ max K M` have norm at most `B`, and the real weights are antitone on `(K, M]` with
+nonnegative last weight, then `‖∑ n ∈ Ioc K M, w n • a n‖ ≤ 2 * B * w (K + 1)`.
+For an empty block the weight condition is `0 ≤ w (K + 1)`. Mathlib's
+`Finset.abs_sum_mul_le_mul_of_abs_sum_range_le` is the corresponding inequality in a linearly
+ordered ring. -/
+theorem norm_sum_Ioc_smul_le {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]
+    [IsBoundedSMul ℝ E] {a : ℕ → E} {w : ℕ → ℝ} {B : ℝ} {K M : ℕ}
+    (hw : AntitoneOn w (Set.Ioc K M)) (hw₀ : 0 ≤ w (max (K + 1) M))
+    (ha : ∀ n, K ≤ n → n ≤ max K M → ‖∑ k ∈ Icc 1 n, a k‖ ≤ B) :
+    ‖∑ n ∈ Ioc K M, w n • a n‖ ≤ 2 * B * w (K + 1) := by
+  have hshift (n : ℕ) : ∑ i ∈ Icc 1 n, a i = ∑ i ∈ range n, a (1 + i) := by
+    rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, Nat.add_sub_cancel]
+  have hprefix (k : ℕ) (hk : k ≤ M - K) : ‖∑ i ∈ range k, a (K + 1 + i)‖ ≤ 2 * B := by
+    have hsub := sum_range_add_sub_sum_range (fun i ↦ a (1 + i)) K k
+    simp only [← hshift, ← Nat.add_assoc, Nat.add_comm 1 K] at hsub
+    rw [← hsub, two_mul]
+    exact norm_sub_le_of_le (ha _ (by omega) (by omega)) (ha K le_rfl (le_max_left _ _))
+  have hanti : AntitoneOn (fun i ↦ w (K + 1 + i)) (Set.Iio (M - K)) := by
+    intro i hi j hj hij
+    have hi' := Set.mem_Iio.mp hi
+    have hj' := Set.mem_Iio.mp hj
+    exact hw (Set.mem_Ioc.mpr ⟨by omega, by omega⟩)
+      (Set.mem_Ioc.mpr ⟨by omega, by omega⟩) (by omega)
+  have hlast : K + 1 + (M - K - 1) = max (K + 1) M := by omega
+  rw [sum_Ioc_eq_sum_range]
+  have h := norm_sum_range_smul_le_of_antitoneOn (n := M - K)
+    hprefix hanti (by simpa only [hlast] using hw₀)
+  simpa only [Nat.add_zero] using h
+
+end SummationByParts
 
 /-- The squared norm of a vector scaled by the square root of `a ≥ 0` is multiplied by `a`. -/
 theorem norm_sqrt_smul_sq {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {a : ℝ}
@@ -296,6 +376,12 @@ theorem norm_div_norm_smul_le {F : Type*} [SeminormedAddGroup F] [SMulZeroClass 
     rw [norm_div, Real.norm_of_nonneg (norm_nonneg y), div_eq_mul_inv, mul_assoc]
     exact mul_le_of_le_one_right (norm_nonneg τ) inv_mul_le_one
 
+/-- For a bounded real scalar action, normalizing a vector `y` by its norm gives a vector of norm
+at most `1` (exactly `1` when `‖y‖ ≠ 0` and the action preserves norms; `0` when `‖y‖ = 0`). -/
+theorem norm_inv_norm_smul_le_one {F : Type*} [SeminormedAddGroup F] [SMulZeroClass ℝ F]
+    [IsBoundedSMul ℝ F] (y : F) : ‖‖y‖⁻¹ • y‖ ≤ 1 := by
+  simpa using norm_div_norm_smul_le y 1
+
 /-- The norm of `x` is at most the sum of the norms of the midpoint `2⁻¹ • (x + y)` and the half
 difference `2⁻¹ • (x - y)`, which add up to `x`
 (`TauCeti.inv_two_smul_add_add_inv_two_smul_sub`). -/
@@ -311,6 +397,19 @@ theorem nonneg_of_forall_norm_eq_abs_le {E : Type*} [NormedAddCommGroup E] [Norm
     0 ≤ M := by
   obtain ⟨z, hz⟩ := NormedSpace.sphere_nonempty (x := (0 : E)).2 hR
   exact (abs_nonneg _).trans (hbd z (mem_sphere_zero_iff_norm.1 hz))
+
+
+/-- **Dividing out a positive scalar.** If `‖J • x - B • y‖ ≤ S` with `0 < J`, then
+`x - (B / J) • y` has norm at most `D * S` for every `D ≥ J⁻¹`. -/
+theorem norm_sub_div_smul_le_of_norm_smul_sub_smul_le {V : Type*} [SeminormedAddCommGroup V]
+    [NormedSpace ℝ V] {J : ℝ} (hJ : 0 < J) {D S B : ℝ} {x y : V} (hD : J⁻¹ ≤ D) (hS : 0 ≤ S)
+    (h : ‖J • x - B • y‖ ≤ S) : ‖x - (B / J) • y‖ ≤ D * S := by
+  have hmul : J • (x - (B / J) • y) = J • x - B • y := by
+    rw [smul_sub, smul_smul, mul_div_cancel₀ _ hJ.ne']
+  rw [← hmul, norm_smul, Real.norm_of_nonneg hJ.le] at h
+  have hh := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hJ.le)
+  rw [← mul_assoc, inv_mul_cancel₀ hJ.ne', one_mul] at hh
+  exact hh.trans (mul_le_mul_of_nonneg_right hD hS)
 
 end TauCeti
 
@@ -369,6 +468,20 @@ theorem LipschitzWith.smul_const {α 𝕜 E : Type*} [PseudoEMetricSpace α] [Se
   exact hc.comp hf
 
 namespace LinearMap
+
+/-- A linear map over a nontrivially normed field with uniformly bounded values is zero.
+The domain needs no topology. -/
+theorem eq_zero_of_norm_apply_le {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommMonoid E] [Module 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (L : E →ₗ[𝕜] F) {C : ℝ} (h : ∀ x, ‖L x‖ ≤ C) : L = 0 := by
+  ext x
+  rw [LinearMap.zero_apply]
+  by_contra hn
+  have hp : 0 < ‖L x‖ := norm_pos_iff.mpr hn
+  obtain ⟨a, ha⟩ := NormedField.exists_lt_norm 𝕜 (C / ‖L x‖)
+  have hax := h (a • x)
+  rw [map_smul, norm_smul] at hax
+  exact (not_lt_of_ge hax) ((div_lt_iff₀ hp).mp ha)
 
 /-- The value of a semilinear map `L : (ι → R) →ₛₗ[σ] F` on a finite product at a vector `v` is
 bounded by `∑ j, ‖σ (v j)‖ * ‖L (Pi.single j 1)‖`, its values at the coordinate vectors weighted

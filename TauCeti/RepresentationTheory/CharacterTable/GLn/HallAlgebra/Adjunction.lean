@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Mackey
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.RingTheory.Derivation.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
@@ -28,6 +29,8 @@ adjoint of multiplication by `f` when `f` lives in size `d`, and for cuspidal `f
 
 * `TauCeti.HallAlgebra.rankInner n A A′`: the inner product `⟨A, A′⟩_n` over `GL_n(k)`.
 * `TauCeti.HallAlgebra.mulAdjoint d f A`: the function `∂_{d,f} A`.
+* `TauCeti.HallAlgebra.mulAdjointDerivation hc hd`: `∂_{d,c}` bundled as a
+  `Derivation ℂ (HallAlgebra k) (HallAlgebra k)` when `rankPart d c` is cuspidal and `d ≠ 0`.
 
 ## Main results
 
@@ -40,8 +43,13 @@ adjoint of multiplication by `f` when `f` lives in size `d`, and for cuspidal `f
   the classes of size `d`, then `⟨f ∗ A′, A⟩_{d+n} = ⟨A′, ∂_{d,f} A⟩_n`.
 * `TauCeti.HallAlgebra.mulAdjoint_of_isCuspidal`: for cuspidal `c` and `d ≠ 0`,
   `∂_{d,f} c = ⟨f, c⟩_d · 1`.
+* `TauCeti.HallAlgebra.rankInner_mul_of_isCuspidal`: for cuspidal `c` and `d ≠ 0`,
+  `⟨c, F ∗ H⟩_d = ⟨c, F⟩_d · H(o) + F(o) · ⟨c, H⟩_d`, for the class `o` of size `0`.
 * `TauCeti.HallAlgebra.mulAdjoint_mul`: for cuspidal `c` and `d ≠ 0`, `∂_{d,c}` is a derivation,
   by Mackey's formula `TauCeti.HallAlgebra.blockAverage_mul`.
+* `TauCeti.HallAlgebra.mulAdjoint_one`, `TauCeti.HallAlgebra.mulAdjoint_one_of_ne_zero`,
+  `TauCeti.HallAlgebra.mulAdjoint_constOne`, and
+  `TauCeti.HallAlgebra.mulAdjoint_constOne_eq_zero_iff`: action of `∂_{d,f}` on `1` and `𝟙`.
 
 ## References
 
@@ -308,6 +316,12 @@ theorem rankInner_smul_right (n : ℕ) (F H : HallAlgebra k) (a : ℂ) :
     rankInner n F (a • H) = a * rankInner n F H := by
   simp [rankInner, Finset.mul_expect, mul_left_comm]
 
+/-- The inner product is conjugate-linear in its first argument. -/
+@[simp]
+theorem rankInner_smul_left (n : ℕ) (F H : HallAlgebra k) (a : ℂ) :
+    rankInner n (a • F) H = conj a * rankInner n F H := by
+  rw [← conj_rankInner, rankInner_smul_right, map_mul, conj_rankInner]
+
 /-- The inner product is additive in its second argument. -/
 @[simp]
 theorem rankInner_add_right (n : ℕ) (F H H' : HallAlgebra k) :
@@ -331,10 +345,34 @@ theorem rankInner_eq_zero_of_right {n : ℕ} (F : HallAlgebra k) {H : HallAlgebr
     rankInner n F H = 0 :=
   Finset.expect_eq_zero fun g _ ↦ by rw [hH _ (by simp), mul_zero]
 
+/-- The rank-`n` inner product with `H|_m` on the right is `⟨F, H⟩_n` if `n = m` and `0`
+otherwise. -/
+@[simp]
+theorem rankInner_rankPart_right (n m : ℕ) (F H : HallAlgebra k) :
+    rankInner n F (rankPart m H) = if n = m then rankInner n F H else 0 := by
+  split_ifs with h
+  · subst h
+    simp [rankInner_def, rankPart_apply]
+  · exact rankInner_eq_zero_of_right F (fun c hc ↦ by simp [rankPart_apply, hc, h])
+
+/-- The rank-`n` inner product with `F|_m` on the left is `⟨F, H⟩_n` if `n = m` and `0`
+otherwise. -/
+@[simp]
+theorem rankInner_rankPart_left (n m : ℕ) (F H : HallAlgebra k) :
+    rankInner n (rankPart m F) H = if n = m then rankInner n F H else 0 := by
+  rw [← conj_rankInner, rankInner_rankPart_right, apply_ite conj, conj_rankInner, map_zero]
+
+/-- `∂_{d, f|_m} F` equals `∂_{d, f} F` if `d = m` and `0` otherwise. -/
+@[simp]
+theorem mulAdjoint_rankPart_left (d m : ℕ) (f F : HallAlgebra k) :
+    mulAdjoint d (rankPart m f) F = if d = m then mulAdjoint d f F else 0 := by
+  ext a
+  split_ifs with h <;> simp [h]
+
 /-- In rank `0` the inner product is the product of the values at the class of size `0`. -/
 theorem rankInner_zero (F H : HallAlgebra k) {o : SimilarityClass k} (ho : o.dim = 0) :
     rankInner 0 F H = conj (F o) * H o := by
-  have h_class (g : GL (Fin 0) k) : ofEnd (Matrix.toLin' (g : Matrix (Fin 0) (Fin 0) k)) = o :=
+  have h_class (g : GL (Fin 0) k) : ofEnd (g : Matrix (Fin 0) (Fin 0) k).mulVecLin = o :=
     eq_of_dim_eq_zero (by simp) ho
   simp [rankInner, h_class]
 
@@ -369,7 +407,7 @@ theorem mulAdjoint_of_isCuspidal (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0) (f
 
 /-- For cuspidal `c` and `d ≠ 0`, the pairing with `c` in rank `d` satisfies the Leibniz rule, the
 other factor being evaluated at the class `o` of size `0`. -/
-private theorem rankInner_mul_of_isCuspidal (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0)
+theorem rankInner_mul_of_isCuspidal (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0)
     (F H : HallAlgebra k) {o : SimilarityClass k} (ho : o.dim = 0) :
     rankInner d c (F * H) = rankInner d c F * H o + F o * rankInner d c H := by
   -- In the expansion of `⟨F ∗ H, c⟩_d` only the sizes `(d, 0)` and `(0, d)` contribute.
@@ -414,6 +452,68 @@ theorem mulAdjoint_mul (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0) (F H : HallA
   -- The term of `W` is the Leibniz rule for the block averages at `g|_W` and `g|_{V/W}`.
   rw [rankInner_mul_of_isCuspidal hc hd _ _ ho, mulAdjoint_apply, mulAdjoint_apply,
     blockAverage_of_dim_eq_zero_right _ ho, blockAverage_of_dim_eq_zero_right _ ho]
+
+/-- The multiplication adjoint `∂_{d, f}` scales the unit `1` by `⟨f, 1⟩_d`.
+Adapted from grh-lean (`src/Lib/LocalGL/Green/TauFunctions.lean`, Apache 2.0, Copyright 2026
+Anthropic PBC). -/
+theorem mulAdjoint_one (d : ℕ) (f : HallAlgebra k) :
+    mulAdjoint d f 1 = rankInner d f 1 • 1 := by
+  ext a
+  have hba : blockAverage (1 : HallAlgebra k) a = (1 : HallAlgebra k) a • 1 :=
+    ext fun b ↦ by simp [blockAverage_one]
+  rw [mulAdjoint_apply, hba, rankInner_smul_right, smul_apply, mul_comm]
+
+/-- For `d ≠ 0` and any `f`, the multiplication adjoint `∂_{d, f}` annihilates the unit `1`.
+Adapted from grh-lean (`src/Lib/LocalGL/Green/TauFunctions.lean`, Apache 2.0, Copyright 2026
+Anthropic PBC). -/
+@[simp]
+theorem mulAdjoint_one_of_ne_zero {d : ℕ} (hd : d ≠ 0) (f : HallAlgebra k) :
+    mulAdjoint d f 1 = 0 := by
+  rw [mulAdjoint_one, one_eq_rankPart]
+  simp [hd]
+
+/-- The multiplication adjoint `∂_{d, f}` scales the constant function `𝟙` by `⟨f, 𝟙⟩_d`.
+Adapted from grh-lean (`src/Lib/LocalGL/Green/LabelCharacters.lean`, Apache 2.0, Copyright 2026
+Anthropic PBC). -/
+theorem mulAdjoint_constOne (d : ℕ) (f : HallAlgebra k) :
+    mulAdjoint d f constOne = rankInner d f constOne • constOne := by
+  ext a
+  simp [blockAverage_constOne]
+
+/-- `∂_{d, f} 𝟙 = 0` iff `⟨f, 𝟙⟩_d = 0`.
+Adapted from grh-lean (`src/Lib/LocalGL/Green/LabelCharacters.lean`, Apache 2.0, Copyright 2026
+Anthropic PBC). -/
+@[simp]
+theorem mulAdjoint_constOne_eq_zero_iff (d : ℕ) (f : HallAlgebra k) :
+    mulAdjoint d f constOne = 0 ↔ rankInner d f constOne = 0 := by
+  rw [mulAdjoint_constOne, smul_eq_zero_iff_left constOne_ne_zero]
+
+/-- For `c` whose rank-`d` part is cuspidal and `d ≠ 0`, `mulAdjoint d c` bundled as a
+`ℂ`-derivation of `HallAlgebra k`. To apply the finite-product Leibniz rule
+`Derivation.leibniz_prod` to this derivation, import `TauCeti.RingTheory.Derivation.Basic`.
+Adapted from grh-lean (`src/Lib/LocalGL/Green/TauFunctions.lean`, Apache 2.0, Copyright 2026
+Anthropic PBC). -/
+noncomputable def mulAdjointDerivation {c : HallAlgebra k} {d : ℕ}
+    (hc : (rankPart d c).IsCuspidal) (hd : d ≠ 0) :
+    Derivation ℂ (HallAlgebra k) (HallAlgebra k) :=
+  Derivation.mk'
+    { toFun := mulAdjoint d c
+      map_add' := mulAdjoint_add d c
+      map_smul' := fun r F ↦ by simp [mulAdjoint_smul] }
+    fun F H ↦ by
+      have h : mulAdjoint d c (F * H) = mulAdjoint d c F * H + F * mulAdjoint d c H := by
+        simpa using mulAdjoint_mul hc hd F H
+      simp only [LinearMap.coe_mk, AddHom.coe_mk, smul_eq_mul]
+      rw [h, add_comm, mul_comm (mulAdjoint d c F)]
+
+/-- Evaluating the bundled derivation `mulAdjointDerivation hc hd` at `F` gives
+`mulAdjoint d c F`. -/
+@[simp]
+theorem mulAdjointDerivation_apply {c : HallAlgebra k} {d : ℕ}
+    (hc : (rankPart d c).IsCuspidal) (hd : d ≠ 0) (F : HallAlgebra k) :
+    mulAdjointDerivation hc hd F = mulAdjoint d c F := by
+  rw [mulAdjointDerivation]
+  simp only [Derivation.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
 
 end Adjunction
 

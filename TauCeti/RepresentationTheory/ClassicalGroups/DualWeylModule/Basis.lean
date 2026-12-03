@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Young.Interlacing
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.LeadingTerm
 import TauCeti.Combinatorics.Young.Diagram
 import TauCeti.Combinatorics.Young.OfRowLens
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.RingTheory.MvPolynomial.MonomialOrder
 import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous
@@ -50,8 +51,12 @@ span. Every subtraction keeps the coefficients in `R`, which is the saturation o
   `TauCeti.DualWeylModule.dualWeylModule_le_span_bideterminant_ssytFilling`: the standard
   bideterminants are linearly independent and span the dual Weyl module, over every commutative
   ring.
-* `TauCeti.DualWeylModule.span_range_bideterminant_eq`: the bideterminants of all fillings span the
-  dual Weyl module.
+* `TauCeti.DualWeylModule.span_range_bideterminant_eq` and
+  `TauCeti.DualWeylModule.span_range_bideterminant_filling`: the bideterminants of all fillings,
+  and those of the column-strict fillings, span the dual Weyl module.
+* `TauCeti.DualWeylModule.sum_standardBasis_repr_smul` and
+  `TauCeti.DualWeylModule.matrix_eq_of_sum_smul_bideterminant_eq`: the expansion of a dual Weyl
+  vector in the standard basis, and the uniqueness of its coordinates.
 * `TauCeti.DualWeylModule.finrank_dualWeylModule`: its rank is the number of semistandard
   tableaux.
 * `TauCeti.DualWeylModule.span_map_dualWeylModule`: base change, `∇_S` is the `S`-span of the
@@ -163,6 +168,14 @@ def ssytFilling (T : BoundedSSYT N μ) (i j : ℕ) (h : (i, j) ∈ μ) : Fin N :
 theorem val_ssytFilling (T : BoundedSSYT N μ) (i j : ℕ) (h : (i, j) ∈ μ) :
     (ssytFilling T i j h : ℕ) = T.val i j :=
   (rfl)
+
+/-- The column-strict filling of a semistandard tableau, read as a filling by rows, is the tableau
+itself. -/
+@[simp]
+theorem filling_ofBoundedSSYT (U : BoundedSSYT N μ) :
+    (ColumnStrictFilling.ofBoundedSSYT U).filling = ssytFilling U := by
+  funext i j h
+  rw [ColumnStrictFilling.filling_ofBoundedSSYT_apply, ssytFilling]
 
 /-- The exponent of the last row contributed by the column `j` of a tableau of shape `μ` whose
 top letter fills `μ / ν`: the variable `y_k`, `k = ν.colLen j`, if the column `j` of `μ / ν` holds
@@ -534,6 +547,17 @@ theorem span_range_bideterminant_eq :
     ((span_bideterminant_ssytFilling_eq R N hμ).symm.le.trans
       (Submodule.span_mono (Set.range_comp_subset_range ssytFilling _)))
 
+/-- **The bideterminants of column-strict fillings span the dual Weyl module**: the standard
+bideterminant of a semistandard tableau `U` is the bideterminant of its column-strict filling. -/
+theorem span_range_bideterminant_filling :
+    Submodule.span R (Set.range fun S : ColumnStrictFilling N μ ↦ bideterminant R μ hμ S.filling) =
+      dualWeylModule R N fun s : Fin n ↦ μ.rowLen s :=
+  le_antisymm (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun S ↦
+      bideterminant_mem_dualWeylModule R μ hμ S.filling))
+    ((span_bideterminant_ssytFilling_eq R N hμ).symm.le.trans (Submodule.span_mono
+      (Set.range_subset_iff.mpr fun U ↦
+        ⟨ColumnStrictFilling.ofBoundedSSYT U, congrArg _ (filling_ofBoundedSSYT U)⟩)))
+
 /-- **The standard bideterminant basis** of the dual Weyl module over a commutative ring `R`:
 the bideterminants of the semistandard tableaux of shape `μ` with entries smaller than `N`. -/
 noncomputable def standardBasis :
@@ -546,6 +570,25 @@ theorem coe_standardBasis (T : BoundedSSYT N μ) :
     (standardBasis R N hμ T : MvPolynomial (Fin N × Fin n) R) =
       bideterminant R μ hμ (ssytFilling T) := by
   simp [standardBasis, Module.Basis.span_apply]
+
+variable {R N} in
+/-- **Expansion in the standard basis.** A dual Weyl vector is the combination of the standard
+bideterminants with its coordinates in the standard basis. -/
+theorem sum_standardBasis_repr_smul {f : MvPolynomial (Fin N × Fin n) R}
+    (hf : f ∈ dualWeylModule R N fun s : Fin n => μ.rowLen s) :
+    ∑ T, (standardBasis R N hμ).repr ⟨f, hf⟩ T • bideterminant R μ hμ (ssytFilling T) = f := by
+  simpa only [coe_standardBasis] using
+    ((standardBasis R N hμ).eq_sum_repr_smul_of_mem hf).symm
+
+variable {R N} in
+/-- **Uniqueness of coordinates in the standard bideterminants.** Two matrices whose rows give the
+same combinations of the standard bideterminants are equal. -/
+theorem matrix_eq_of_sum_smul_bideterminant_eq {ι : Type*} {A B : Matrix ι (BoundedSSYT N μ) R}
+    (hAB : ∀ i, ∑ T, A i T • bideterminant R μ hμ (ssytFilling T) =
+      ∑ T, B i T • bideterminant R μ hμ (ssytFilling T)) :
+    A = B := by
+  ext i T
+  exact (linearIndependent_bideterminant_ssytFilling R N μ hμ).eq_coords_of_eq (hAB i) T
 
 include hμ in
 /-- **The rank of the dual Weyl module** is the number of semistandard tableaux of shape `μ` with

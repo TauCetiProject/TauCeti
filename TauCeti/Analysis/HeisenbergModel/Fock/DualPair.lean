@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 
 /-!
 # Commuting unitary actions on matrix Fock space
@@ -54,28 +55,18 @@ theorem signMatrix_pairSigns :
 variable [Fintype R] [Fintype C]
 
 /-- The action of a unitary pair on matrix entries: `x ↦ h x g⁻¹`. -/
-def pairHom : unitaryGroup ε × unitaryGroup ε' →* unitaryGroup (pairSigns ε ε') where
-  toFun p := Matrix.unitaryGroupOf.ofMatrix (isUnit_signMatrix (ε := pairSigns ε ε'))
-    (((p.1 : GL R ℂ) : Matrix R R ℂ) ⊗ₖ ((p.2⁻¹ : GL C ℂ) : Matrix C C ℂ)ᵀ) (by
-      rw [signMatrix_pairSigns, star_eq_conjTranspose, conjTranspose_kronecker,
-        ← mul_kronecker_mul, ← mul_kronecker_mul, ← star_eq_conjTranspose,
-        ← star_eq_conjTranspose]
-      exact congrArg₂ (fun a b ↦ a ⊗ₖ b)
-        (Matrix.mem_unitaryGroupOf_iff.mp p.1.property)
-        (star_transpose_inv_mul_signMatrix_mul_transpose_inv p.2))
-  map_one' := by
-    apply Matrix.unitaryGroupOf.ext
-    simp [Matrix.unitaryGroupOf.val_ofMatrix]
-  map_mul' p q := by
-    apply Matrix.unitaryGroupOf.ext
-    simp [Matrix.unitaryGroupOf.val_ofMatrix, _root_.mul_inv_rev, transpose_mul,
-      mul_kronecker_mul]
+def pairHom : unitaryGroup ε × unitaryGroup ε' →* unitaryGroup (pairSigns ε ε') :=
+  (MulEquiv.subgroupCongr (congrArg Matrix.unitaryGroupOf (by
+    rw [signMatrix_pairSigns, signMatrix_eq_diagonal ε', diagonal_transpose]))).toMonoidHom.comp
+    ((Matrix.unitaryGroupOf.dualPairHom (T := signMatrix ε)
+      (signMatrix_mul_signMatrix (ε := ε'))).comp
+      (MulEquiv.prodComm (M := unitaryGroup ε) (N := unitaryGroup ε')).toMonoidHom)
 
 @[simp]
 theorem pairHom_val (p : unitaryGroup ε × unitaryGroup ε') :
     ((pairHom ε ε' p : GL (R × C) ℂ) : Matrix (R × C) (R × C) ℂ) =
       ((p.1 : GL R ℂ) : Matrix R R ℂ) ⊗ₖ ((p.2⁻¹ : GL C ℂ) : Matrix C C ℂ)ᵀ := by
-  exact Matrix.unitaryGroupOf.val_ofMatrix _ _ _
+  simp [pairHom]
 
 /-- Entry formula for the action of a unitary pair. -/
 @[simp]
@@ -126,10 +117,10 @@ theorem pairCharacter_apply (γ γ' : ℤ) (p : unitaryGroup ε × unitaryGroup 
 @[simp]
 theorem norm_pairCharacter (γ γ' : ℤ) (p : unitaryGroup ε × unitaryGroup ε') :
     ‖(pairCharacter ε ε' γ γ' p : ℂ)‖ = 1 := by
-  have hr := CStarRing.norm_of_mem_unitary
-    (Matrix.det_mem_unitary_of_mem_unitaryGroupOf (isUnit_signMatrix (ε := ε)) p.1.property)
-  have hc := CStarRing.norm_of_mem_unitary
-    (Matrix.det_mem_unitary_of_mem_unitaryGroupOf (isUnit_signMatrix (ε := ε')) p.2.property)
+  have hr := Matrix.norm_det_eq_one_of_mem_unitaryGroupOf (isUnit_signMatrix (ε := ε))
+    p.1.property
+  have hc := Matrix.norm_det_eq_one_of_mem_unitaryGroupOf (isUnit_signMatrix (ε := ε'))
+    p.2.property
   simp only [pairCharacter_apply, Units.val_mul, Units.val_zpow_eq_zpow_val, norm_mul,
     norm_zpow, GeneralLinearGroup.val_det_apply, hr, hc, _root_.one_zpow, mul_one]
 

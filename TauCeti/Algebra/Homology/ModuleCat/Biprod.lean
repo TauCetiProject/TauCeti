@@ -32,8 +32,10 @@ two biproduct inclusions; this is how a direct sum of based complexes is based o
 homology.
 
 On elements, `biprod.lift` and `biprod.desc` act componentwise
-(`HomologicalComplex.biprod_desc_f_apply`, `HomologicalComplex.biprod_lift_f_apply`),
-which is how elements of the middle term of a Mayer–Vietoris sequence are handled.
+(`HomologicalComplex.biprod_desc_f_apply`, `HomologicalComplex.biprod_lift_f_apply`), and an
+element of a term of `K₁ ⊞ K₂` is the sum of the inclusions of its two components
+(`HomologicalComplex.biprod_inl_fst_add_inr_snd_f_apply`); this is how elements of the middle
+term of a Mayer–Vietoris sequence are handled.
 
 Along `ModuleCat.biprodIsoProd`, exactness of a short complex of modules through a biproduct
 `A ⊞ B`, with maps `biprod.lift f₁ f₂` into or `biprod.desc g₁ g₂` out of it, is exactness
@@ -277,6 +279,39 @@ theorem biprod_lift_f_apply (x : K.X i) :
       ((biprod.inl : K₁ ⟶ K₁ ⊞ K₂).f i).hom ((ψ₁.f i).hom x) +
         ((biprod.inr : K₂ ⟶ K₁ ⊞ K₂).f i).hom ((ψ₂.f i).hom x) := by
   simp [biprod.lift_eq]
+
+variable {i}
+
+/-- The first projection of `K₁ ⊞ K₂` inverts the first inclusion. -/
+@[simp]
+theorem biprod_inl_fst_f_apply (x : K₁.X i) :
+    (biprod.fst : K₁ ⊞ K₂ ⟶ K₁).f i ((biprod.inl : K₁ ⟶ K₁ ⊞ K₂).f i x) = x := by
+  rw [← ConcreteCategory.comp_apply, biprod_inl_fst_f, ConcreteCategory.id_apply]
+
+/-- The first projection of `K₁ ⊞ K₂` vanishes on the second summand. -/
+@[simp]
+theorem biprod_inr_fst_f_apply (y : K₂.X i) :
+    (biprod.fst : K₁ ⊞ K₂ ⟶ K₁).f i ((biprod.inr : K₂ ⟶ K₁ ⊞ K₂).f i y) = 0 := by
+  simp [← ConcreteCategory.comp_apply]
+
+/-- The second projection of `K₁ ⊞ K₂` vanishes on the first summand. -/
+@[simp]
+theorem biprod_inl_snd_f_apply (x : K₁.X i) :
+    (biprod.snd : K₁ ⊞ K₂ ⟶ K₂).f i ((biprod.inl : K₁ ⟶ K₁ ⊞ K₂).f i x) = 0 := by
+  simp [← ConcreteCategory.comp_apply]
+
+/-- The second projection of `K₁ ⊞ K₂` inverts the second inclusion. -/
+@[simp]
+theorem biprod_inr_snd_f_apply (y : K₂.X i) :
+    (biprod.snd : K₁ ⊞ K₂ ⟶ K₂).f i ((biprod.inr : K₂ ⟶ K₁ ⊞ K₂).f i y) = y := by
+  rw [← ConcreteCategory.comp_apply, biprod_inr_snd_f, ConcreteCategory.id_apply]
+
+/-- An element of a term of `K₁ ⊞ K₂` is the sum of the inclusions of its two components. -/
+theorem biprod_inl_fst_add_inr_snd_f_apply (x : (K₁ ⊞ K₂).X i) :
+    (biprod.inl : K₁ ⟶ K₁ ⊞ K₂).f i ((biprod.fst : K₁ ⊞ K₂ ⟶ K₁).f i x) +
+      (biprod.inr : K₂ ⟶ K₁ ⊞ K₂).f i ((biprod.snd : K₁ ⊞ K₂ ⟶ K₂).f i x) = x := by
+  simpa only [ModuleCat.hom_add, LinearMap.add_apply, ConcreteCategory.comp_apply,
+    ConcreteCategory.id_apply] using ConcreteCategory.congr_hom (biprod_total_f K₁ K₂ i) x
 
 end Elements
 

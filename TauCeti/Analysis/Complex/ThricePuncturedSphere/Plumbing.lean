@@ -63,6 +63,9 @@ maps on the plumbed sphere is computed.
 * `TauCeti.ThricePuncturedSphere.Puncture.aedisjoint_truncation_inter_image`: in real coordinates,
   the part `s_q ≤ L/2` of the truncation `S_R` of `S` and the image under the plumbing map of the
   part `-s_∞ ≤ L/2` of the truncation `S_R` of `S'` meet only in the null circle `s_q = L/2`.
+* `TauCeti.ThricePuncturedSphere.Puncture.disjoint_truncation_image_plumbingMap_closedBall`: for
+  `R + ρ < L` the truncation `S_R` of `S` and the image of the disc `‖w‖ ≤ 2 exp (2πρ)` of the
+  plane are disjoint.
 
 * `TauCeti.ThricePuncturedSphere.Puncture.contDiff_plumbingMap`,
   `TauCeti.ThricePuncturedSphere.Puncture.contDiff_realChart_plumbingMap`: the plumbing map is
@@ -77,10 +80,12 @@ maps on the plumbed sphere is computed.
   four-punctured sphere, also in real coordinates.
 * `Puncture.plumbingMap_eq_endCenter_or_of_endSign_mul_re_endCoord_le`: for `L > 1` the plumbing
   map of a finite end `q` carries the whole part `-s_∞ ≤ L/2` of the plane, including `0` and `1`,
-  to the capped puncture `c_q` or into `ℂ ∖ {0, 1}`;
+  to the capped puncture `c_q` or into `ℂ ∖ {0, 1}`, that is into the capped cylinder
+  `ℂ ∖ {c_q'}` of the other input `q'`;
   `Puncture.plumbingMap_ne_zero_of_endSign_mul_re_endCoord_le` is the consequence `ψ_L(w) ≠ 0` for
-  the end at `1`, and `Puncture.equivRealProdCLM_symm_realChart_plumbingMap_ne_zero` its form in
-  real coordinates.
+  the end at `1`, and `Puncture.equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or` the
+  statement in real coordinates. The capped cylinder is open in real coordinates
+  (`Puncture.isOpen_setOf_eq_endCenter_or_ne_zero_and_ne_one`).
 * `TauCeti.ThricePuncturedSphere.Puncture.plumbedTruncation_subset`,
   `TauCeti.ThricePuncturedSphere.Puncture.isCompact_plumbedTruncation`: the truncation `Σ_R` is a
   compact subset of the four-punctured sphere.
@@ -345,6 +350,26 @@ theorem re_endCoord_inf_sub_endCenter_div (q : Puncture) (L : ℝ) {w : ℂ}
   rw [plumbingMap_sub_endCenter_div] at h
   linarith
 
+/-- **A truncation and a plumbed disc are disjoint.** For a finite end `q` and `R + ρ < L`, the
+truncation `S_R` of the receiving thrice-punctured sphere and the image under the plumbing map of
+the closed disc `‖w‖ ≤ 2 exp (2πρ)` of the inserted plane are disjoint. The center `0` of the disc
+goes to the puncture `c_q`, which is not in `S_R`. Any other point of the disc lies outside the
+circle `s = -ρ` of the end at `∞` (`lt_neg_re_endCoord_inf_iff`), so its image has longitudinal
+coordinate at least `L - ρ > R` on the end `q` (`re_endCoord_plumbingMap`). -/
+theorem disjoint_truncation_image_plumbingMap_closedBall {q : Puncture} (hq : q ≠ inf)
+    {R ρ L : ℝ} (hRL : R + ρ < L) :
+    Disjoint (truncation R) (q.plumbingMap L '' Metric.closedBall 0 (2 * exp (2 * π * ρ))) := by
+  refine Set.disjoint_left.2 fun w hw ⟨w', hw', hww'⟩ ↦ ?_
+  obtain ⟨hw0, hw1, hR⟩ := mem_truncation.1 hw
+  rcases eq_or_ne w' 0 with rfl | hw'0
+  · exact ne_endCenter ⟨hw0, hw1⟩ q (by rw [← hww', plumbingMap_zero])
+  have hρ : -(inf.endCoord w').re ≤ ρ :=
+    not_lt.1 fun h ↦ (not_lt.2 (mem_closedBall_zero_iff.1 hw'))
+      ((lt_neg_re_endCoord_inf_iff hw'0).1 h)
+  have h := hR q
+  rw [endSign_eq_one hq, one_mul, ← hww', re_endCoord_plumbingMap q L hw'0] at h
+  linarith
+
 /-- **The plumbing map on discs.** At a positive end `q`, undoing the plumbing map of neck length
 `L` sends `w` into the disc `‖·‖ ≤ 2 exp (2πR)` bounded by the circle `s = -R` of the end at `∞`
 exactly when `w` lies in the disc `‖w - c_q‖ ≤ exp (-2π(L - R)) / 2` bounded by the circle
@@ -564,6 +589,22 @@ theorem isOpen_plumbedSphere (q : Puncture) (L : ℝ) :
     (isOpen_ne_fun Complex.equivRealProdCLM.symm.continuous continuous_const)).inter
     (isOpen_ne_fun Complex.equivRealProdCLM.symm.continuous continuous_const)
 
+/-- The capped cylinder of the end `q`, the set of points which are the capped puncture `c_q` or
+lie in `ℂ ∖ {0, 1}`, is open in real coordinates: it is the complement of the finite set
+`{0, 1} ∖ {c_q}`. For a finite end `q` it is `ℂ ∖ {c_q'}`, where `q'` is the other input. -/
+theorem isOpen_setOf_eq_endCenter_or_ne_zero_and_ne_one (q : Puncture) :
+    IsOpen {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z = q.endCenter ∨
+      Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1} := by
+  have h : {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z = q.endCenter ∨
+      Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1} =
+      Complex.equivRealProdCLM.symm ⁻¹' ({0, 1} \ {q.endCenter} : Set ℂ)ᶜ := by
+    ext z
+    simp only [mem_ofPred_eq, mem_preimage, mem_compl_iff, mem_sdiff, mem_insert_iff,
+      mem_singleton_iff]
+    tauto
+  rw [h]
+  exact ((toFinite _).isClosed.isOpen_compl).preimage Complex.equivRealProdCLM.symm.continuous
+
 /-- The plumbed four-punctured spheres `ℂ ∖ {0, 1, ψ(1)}` with neck lengths `L` form an open set
 jointly in `L` and the point. -/
 theorem isOpen_plumbedSphere_prod (q : Puncture) :
@@ -646,12 +687,17 @@ theorem plumbingMap_ne_zero_of_endSign_mul_re_endCoord_le (hL : 1 < L) {w : ℂ}
   (plumbingMap_eq_endCenter_or_of_endSign_mul_re_endCoord_le (by simp) hL hwL).elim
     (fun h ↦ by simp [h]) And.left
 
-/-- `plumbingMap_ne_zero_of_endSign_mul_re_endCoord_le` in real coordinates. -/
-theorem equivRealProdCLM_symm_realChart_plumbingMap_ne_zero (hL : 1 < L) {w : ℝ × ℝ}
+/-- `plumbingMap_eq_endCenter_or_of_endSign_mul_re_endCoord_le` in real coordinates: the plumbing
+map of a finite end `q` carries the part `-s_∞ ≤ L/2` of the plane into the capped cylinder
+`ℂ ∖ {c_q'}` of the other input `q'`. -/
+theorem equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or (hq : q ≠ inf) (hL : 1 < L)
+    {w : ℝ × ℝ}
     (hwL : inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm w)).re ≤ L / 2) :
-    Complex.equivRealProdCLM.symm (realChart (one.plumbingMap L) w) ≠ 0 := by
+    Complex.equivRealProdCLM.symm (realChart (q.plumbingMap L) w) = q.endCenter ∨
+      Complex.equivRealProdCLM.symm (realChart (q.plumbingMap L) w) ≠ 0 ∧
+        Complex.equivRealProdCLM.symm (realChart (q.plumbingMap L) w) ≠ 1 := by
   rw [equivRealProdCLM_symm_realChart]
-  exact plumbingMap_ne_zero_of_endSign_mul_re_endCoord_le hL hwL
+  exact plumbingMap_eq_endCenter_or_of_endSign_mul_re_endCoord_le hq hL hwL
 
 /-- The plumbing map carries a point of the inserted thrice-punctured sphere outside the circle
 `s_∞ = -L/2` into the plumbed four-punctured sphere, in real coordinates. -/

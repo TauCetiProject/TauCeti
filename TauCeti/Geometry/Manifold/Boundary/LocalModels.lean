@@ -37,11 +37,15 @@ of a set `P` near `ι a`, a half-open model of `R` at `a` gives one of the closu
 (`TauCeti.exists_homeomorph_Ico_closure_of_homeomorph_Ico`), through the lemmas on continuous maps
 on `[0, δ)` of `TauCeti.Topology.Instances.Real.IcoScale`.
 
-When a set `P` is open in its closure and is a copy of a one-dimensional manifold, its closure is
-locally homeomorphic to open subsets of `ℝ` at the points of `P`
+When a set `P` is open in a larger set `B`, for instance its closure, and is a copy of a
+one-dimensional manifold, `B` is locally homeomorphic to open subsets of `ℝ` at the points of `P`
 (`TauCeti.exists_nhds_homeomorph_of_isOpen_preimage_val`), in particular when `P` records the
 points of such a manifold along a map with a left inverse continuous on the records
 (`TauCeti.exists_nhds_homeomorph_of_leftInvOn`).
+
+A half-open local model can also be read off a chart `q : Y → F` into a normed space: if near `z`
+the points of `P` are read by `q` on a line `q z + t • w`, exactly for `t ≥ 0`, then `z` has a
+neighbourhood in `P` homeomorphic to `[0, ε)` (`TauCeti.exists_homeomorph_Ico_of_line`).
 
 ## References
 
@@ -179,16 +183,16 @@ private theorem exists_path_of_homeomorph_Ico {x : X} {N : Set X} {ε : ℝ} (h�
     simp only [comp_apply, hγ r hrI, hγ r' hr'I]
     exact hmono (hVU (mem_preimage.2 hr.1)) (hVU (mem_preimage.2 hr'.1)) (Subtype.mk_lt_mk.2 hrr')
 
-/-- **A one-dimensional set open in its closure.** If `P` is open in its closure and homeomorphic
-to a space charted on a one-dimensional space `F`, every point of `P` has a neighbourhood in the
-closure of `P` homeomorphic to an open subset of `ℝ`. -/
-theorem exists_nhds_homeomorph_of_isOpen_preimage_val {P : Set X}
-    (hP : IsOpen ((↑) ⁻¹' P : Set (closure P))) (hF : Module.finrank ℝ F = 1) {S : Type*}
-    [TopologicalSpace S] [ChartedSpace F S] (Φ : P ≃ₜ S) {w : X} (hw : w ∈ closure P)
-    (hwP : w ∈ P) : ∃ N ∈ 𝓝 (⟨w, hw⟩ : closure P), ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
+/-- **A one-dimensional set open in a larger set.** If `P` is open in a set `B ⊇ P`, for instance
+its closure, and homeomorphic to a space charted on a one-dimensional space `F`, every point of `P`
+has a neighbourhood in `B` homeomorphic to an open subset of `ℝ`. -/
+theorem exists_nhds_homeomorph_of_isOpen_preimage_val {P B : Set X} (hPB : P ⊆ B)
+    (hP : IsOpen ((↑) ⁻¹' P : Set B)) (hF : Module.finrank ℝ F = 1) {S : Type*}
+    [TopologicalSpace S] [ChartedSpace F S] (Φ : P ≃ₜ S) {w : X} (hw : w ∈ B)
+    (hwP : w ∈ P) : ∃ N ∈ 𝓝 (⟨w, hw⟩ : B), ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
   have := Module.finite_of_finrank_eq_succ hF
   have hF1 : Module.finrank ℝ F = Module.finrank ℝ ℝ := by rw [Module.finrank_self, hF]
-  let ι : P → closure P := fun x ↦ ⟨x.val, subset_closure x.property⟩
+  let ι : P → B := fun x ↦ ⟨x.val, hPB x.property⟩
   have hι : IsOpenEmbedding ι := by
     refine ⟨(IsEmbedding.of_comp_iff IsEmbedding.subtypeVal).1 IsEmbedding.subtypeVal, ?_⟩
     convert hP
@@ -206,19 +210,20 @@ theorem exists_nhds_homeomorph_of_isOpen_preimage_val {P : Set X}
 
 /-- **A one-dimensional set recorded in another space.** Let `S` be a set in a space `Y`, charted
 on a one-dimensional space `F`, and record its points by a map `ρ : Y → X` continuous on `S`, with a
-left inverse `π` on `S` that is continuous on the records `ρ '' S`. If the records are open in their
-closure, every record has a neighbourhood in that closure homeomorphic to an open subset of `ℝ`.
-This is `TauCeti.exists_nhds_homeomorph_of_isOpen_preimage_val` for the copy `ρ '' S` of `S`. -/
+left inverse `π` on `S` that is continuous on the records `ρ '' S`. If the records are open in a set
+`B` containing them, for instance their closure, every record has a neighbourhood in `B`
+homeomorphic to an open subset of `ℝ`. This is
+`TauCeti.exists_nhds_homeomorph_of_isOpen_preimage_val` for the copy `ρ '' S` of `S`. -/
 theorem exists_nhds_homeomorph_of_leftInvOn {Y : Type*} [TopologicalSpace Y] {S : Set Y}
     [ChartedSpace F S] (hF : Module.finrank ℝ F = 1) {ρ : Y → X} {π : X → Y}
-    (hρ : ContinuousOn ρ S) (hπ : ContinuousOn π (ρ '' S)) (hπρ : LeftInvOn π ρ S)
-    (hP : IsOpen ((↑) ⁻¹' (ρ '' S) : Set (closure (ρ '' S)))) {w : X}
-    (hw : w ∈ closure (ρ '' S)) (hwP : w ∈ ρ '' S) :
-    ∃ N ∈ 𝓝 (⟨w, hw⟩ : closure (ρ '' S)), ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
+    (hρ : ContinuousOn ρ S) (hπ : ContinuousOn π (ρ '' S)) (hπρ : LeftInvOn π ρ S) {B : Set X}
+    (hB : ρ '' S ⊆ B) (hP : IsOpen ((↑) ⁻¹' (ρ '' S) : Set B)) {w : X} (hw : w ∈ B)
+    (hwP : w ∈ ρ '' S) :
+    ∃ N ∈ 𝓝 (⟨w, hw⟩ : B), ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
   have hmem (v : ρ '' S) : π v ∈ S := by
     obtain ⟨_, y, hy, rfl⟩ := v
     rwa [hπρ hy]
-  exact exists_nhds_homeomorph_of_isOpen_preimage_val (S := S) hP hF
+  exact exists_nhds_homeomorph_of_isOpen_preimage_val (S := S) hB hP hF
     { toFun v := ⟨π v, hmem v⟩
       invFun y := ⟨ρ y, mem_image_of_mem ρ y.property⟩
       left_inv := by rintro ⟨_, y, hy, rfl⟩; exact Subtype.ext (congrArg ρ (hπρ hy))
@@ -394,6 +399,60 @@ theorem exists_homeomorph_Ico_closure_of_homeomorph_Ico {Y Z : Type*} [Topologic
     rw [hsq, hq'.2]
   -- The homeomorphism onto the range is `G` itself, which sends `0` to `ι a = b`.
   exact ⟨hb, range G, hrange, δ', hδ', hG.toHomeomorph, Subtype.ext h0⟩
+
+/-- **A half-open chart from a line in a chart.** Let `q` be a chart around `z` and `φ` a linear
+form with `φ w = 1`. If for `|t| < ε` the line `q z + t • w` stays in the target of `q`, with its
+preimage in `P` exactly for `t ≥ 0`, and `q` reads the points of `P` in its source on this line,
+then `z` has a neighbourhood in `P` homeomorphic to `[0, ε)`, with `z` corresponding to `0`. -/
+theorem exists_homeomorph_Ico_of_line {Y : Type*} [TopologicalSpace Y] {P : Set Y} {z : Y}
+    {q : OpenPartialHomeomorph Y F} (hzq : z ∈ q.source) {w : F} {φ : F →L[ℝ] ℝ} (hφ : φ w = 1)
+    {ε : ℝ} (hε : 0 < ε)
+    (ht : ∀ t ∈ Ioo (-ε) ε, q z + t • w ∈ q.target ∧ (q.symm (q z + t • w) ∈ P ↔ 0 ≤ t))
+    (hP : ∀ y ∈ P, y ∈ q.source → ∃ t : ℝ, q y = q z + t • w) :
+    ∃ (N : Set Y) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : Y) = z ∧ N ⊆ P ∧ N ∈ 𝓝[P] z := by
+  have hw : w ≠ 0 := fun h0 ↦ by simp [h0] at hφ
+  have hIJ (t : ℝ) (ht : t ∈ Ico 0 ε) : t ∈ Ioo (-ε) ε := ⟨by linarith [ht.1], ht.2⟩
+  set c : ℝ → Y := fun t ↦ q.symm (q z + t • w)
+  have hφc (t : ℝ) (ht' : t ∈ Ioo (-ε) ε) : φ (q (c t) - q z) = t := by
+    simp [c, q.right_inv (ht t ht').1, hφ]
+  have hinv (y : c '' Ico 0 ε) : φ (q y - q z) ∈ Ico 0 ε := by
+    obtain ⟨s, hs, hsy⟩ := y.property
+    rw [← hsy, hφc s (hIJ s hs)]
+    exact hs
+  have hcs (y : c '' Ico 0 ε) : (y : Y) ∈ q.source := by
+    obtain ⟨s, hs, hsy⟩ := y.property
+    rw [← hsy]
+    exact q.map_target (ht s (hIJ s hs)).1
+  let e : Ico (0 : ℝ) ε ≃ₜ c '' Ico 0 ε :=
+    { toFun s := ⟨c s, mem_image_of_mem c s.property⟩
+      invFun y := ⟨φ (q y - q z), hinv y⟩
+      left_inv s := Subtype.ext (hφc s (hIJ s s.property))
+      right_inv y := Subtype.ext (by
+        obtain ⟨s, hs, hsy⟩ := y.property
+        simp only [← hsy, hφc s (hIJ s hs)])
+      continuous_toFun := (q.continuousOn_symm.comp_continuous (by fun_prop)
+        fun s : Ico (0 : ℝ) ε ↦ (ht s (hIJ s s.property)).1).subtype_mk
+          fun s : Ico (0 : ℝ) ε ↦ mem_image_of_mem c s.property
+      continuous_invFun := (φ.continuous.comp ((q.continuousOn.comp_continuous
+        continuous_subtypeVal hcs).sub continuous_const)).subtype_mk hinv }
+  refine ⟨c '' Ico 0 ε, ε, hε, e, by simp [e, c, q.left_inv hzq], ?_, ?_⟩
+  · rintro _ ⟨s, hs, rfl⟩
+    exact (ht s (hIJ s hs)).2.2 hs.1
+  -- Near `z`, a point of `P` is read by `q` on the line, at a parameter in `[0, ε)`.
+  refine mem_nhdsWithin_iff_exists_mem_nhds_inter.2 ⟨q.source ∩ q ⁻¹' Metric.ball (q z) (ε * ‖w‖),
+    Filter.inter_mem (q.open_source.mem_nhds hzq) (q.continuousAt hzq
+      (Metric.ball_mem_nhds _ (mul_pos hε (norm_pos_iff.2 hw)))), ?_⟩
+  rintro y ⟨⟨hys, hyb⟩, hyP⟩
+  obtain ⟨t, hqy⟩ := hP y hyP hys
+  have htε : t ∈ Ioo (-ε) ε := by
+    rw [mem_preimage, Metric.mem_ball, dist_eq_norm, hqy, add_sub_cancel_left, norm_smul,
+      Real.norm_eq_abs] at hyb
+    exact abs_lt.1 ((mul_lt_mul_iff_left₀ (norm_pos_iff.2 hw)).1 hyb)
+  have hyc : c t = y := by simp only [c, ← hqy, q.left_inv hys]
+  refine ⟨t, ⟨(ht t htε).2.1 ?_, htε.2⟩, hyc⟩
+  rw [← hyc] at hyP
+  simpa only [c] using hyP
 
 end LocalModels
 

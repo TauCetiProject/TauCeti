@@ -25,6 +25,7 @@ with multiplication by `i` preserves invertibility.
   `smulIEquiv_apply`, `smulIEquiv_symm_apply`, and `smulIEquiv_comp`.
 * `ContinuousLinearMap.isInvertible_I_smul_iff`: `(Complex.I • L).IsInvertible ↔ L.IsInvertible`
   for a continuous real-linear map `L : Y →L[ℝ] X`.
+* `ContinuousLinearMap.ker_I_smul`: `(Complex.I • L).ker = L.ker`.
 * `ContinuousLinearMap.complexOfMapISmul`: a continuous real-linear map between complex modules
   that commutes with multiplication by `i`, as a continuous complex-linear map.
 * `ContinuousLinearMap.commute_I_smul_one_iff`: a continuous real-linear endomorphism commutes
@@ -75,6 +76,15 @@ theorem isInvertible_I_smul_iff {X Y : Type*} [AddCommGroup Y] [TopologicalSpace
     [ContinuousConstSMul ℂ X] (L : Y →L[ℝ] X) :
     (Complex.I • L).IsInvertible ↔ L.IsInvertible := by
   rw [← Complex.smulIEquiv_comp, isInvertible_equiv_comp]
+
+/-- Multiplying a continuous real-linear map into a complex module by `I` does not change its
+kernel. -/
+theorem ker_I_smul {X Y : Type*} [AddCommGroup Y] [TopologicalSpace Y] [Module ℝ Y]
+    [AddCommGroup X] [TopologicalSpace X] [Module ℝ X] [Module ℂ X] [IsScalarTower ℝ ℂ X]
+    [ContinuousConstSMul ℂ X] (L : Y →L[ℝ] X) :
+    (Complex.I • L).ker = L.ker := by
+  ext y
+  simp [Complex.I_ne_zero]
 
 end ContinuousLinearMap
 

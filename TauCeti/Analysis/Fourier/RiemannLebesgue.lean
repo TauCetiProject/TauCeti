@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
+public import Mathlib.LinearAlgebra.Matrix.Dual
 
 /-!
 # Riemann--Lebesgue for Fourier coefficients, sine modulation and along a vertical line
@@ -36,6 +37,8 @@ simple-pole factor `1 / (σ + i t - 1)` for `σ > 1`.
   `ℤ^ι`.
 * `MeasureTheory.Integrable.tendsto_integral_sin_smul_atTop`: sine-modulated integrals
   tend to zero as the real frequency tends to positive infinity.
+* `MeasureTheory.Integrable.tendsto_integral_mul_sin_atTop`: the same for a real function and
+  the frequency written as a factor, `∫ g(u) sin (T u) du → 0`.
 
 * `TauCeti.continuous_cpow_mul_I`, `TauCeti.norm_cpow_mul_I`: the factor `x ^ (t * I)` is
   continuous in `t` and has modulus `1`.
@@ -58,7 +61,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 /-- **Riemann--Lebesgue for Fourier coefficients**: the Fourier coefficients of any function on
 `AddCircle T` tend to `0` as `n → ±∞`. If `f` is not integrable, every coefficient is `0`. -/
 theorem tendsto_fourierCoeff_cofinite {T : ℝ} [hT : Fact (0 < T)] (f : AddCircle T → E) :
-    Tendsto (fourierCoeff f) cofinite (𝓝 0) := by
+    Tendsto (AddCircle.fourierCoeff f) cofinite (𝓝 0) := by
   have hfreq : Tendsto (fun n : ℤ ↦ (n : ℝ) * T⁻¹) cofinite (cocompact ℝ) :=
     ((Homeomorph.mulRight₀ T⁻¹ (inv_ne_zero hT.out.ne')).isClosedEmbedding.tendsto_cocompact).comp
       Int.tendsto_coe_cofinite
@@ -66,13 +69,13 @@ theorem tendsto_fourierCoeff_cofinite {T : ℝ} [hT : Fact (0 < T)] (f : AddCirc
     ((Ioc 0 T).indicator fun x : ℝ ↦ f x)).comp hfreq).const_smul (1 / T)
   rw [smul_zero] at h
   refine h.congr fun n ↦ ?_
-  rw [fourierCoeff_eq_intervalIntegral f n 0, zero_add, intervalIntegral.integral_of_le hT.out.le,
-    ← integral_indicator measurableSet_Ioc]
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral f n 0, zero_add,
+    intervalIntegral.integral_of_le hT.out.le, ← integral_indicator measurableSet_Ioc]
   rw [indicator_smul]
   congr 1
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   dsimp only
-  rw [Circle.smul_def, Real.fourierChar_apply, fourier_coe_apply]
+  rw [Circle.smul_def, Real.fourierChar_apply, AddCircle.fourier_coe_apply]
   congr 2
   push_cast
   field_simp
@@ -80,7 +83,7 @@ theorem tendsto_fourierCoeff_cofinite {T : ℝ} [hT : Fact (0 < T)] (f : AddCirc
 /-- **Riemann--Lebesgue for Fourier coefficients on an interval**: the Fourier coefficients
 `fourierCoeffOn hab f n` of any function `f` on `[a, b]` tend to `0` as `n → ±∞`. -/
 theorem tendsto_fourierCoeffOn_cofinite {a b : ℝ} (hab : a < b) (f : ℝ → E) :
-    Tendsto (fourierCoeffOn hab f) cofinite (𝓝 0) := by
+    Tendsto (AddCircle.fourierCoeffOn hab f) cofinite (𝓝 0) := by
   -- `fourierCoeffOn` is defined as the Fourier coefficient of the `(b - a)`-periodic lift of `f`.
   have := Fact.mk (sub_pos.2 hab)
   exact tendsto_fourierCoeff_cofinite _
@@ -226,3 +229,21 @@ theorem MeasureTheory.Integrable.tendsto_integral_sin_smul_atTop
       -- The reflected parameter -T supplies the opposite frequency in the second phase.
       rw [show (2 * π * T) * u = -2 * π * u * -T by ring]
     exact heq ▸ hi (2 * π * T)
+
+/-- **Riemann--Lebesgue for real sine modulation**: for an integrable real function `g`, the
+integral `∫ g(u) sin (T u) du` tends to zero as the frequency `T` tends to positive infinity. -/
+theorem MeasureTheory.Integrable.tendsto_integral_mul_sin_atTop {g : ℝ → ℝ} (hg : Integrable g) :
+    Tendsto (fun T : ℝ ↦ ∫ u, g u * Real.sin (T * u)) atTop (nhds 0) := by
+  have h := ((hg.ofReal (𝕜 := ℂ)).tendsto_integral_sin_smul_atTop.comp
+    (tendsto_id.atTop_div_const (by positivity : (0 : ℝ) < 2 * π)))
+  have h' := (Complex.continuous_re.tendsto _).comp h
+  rw [Complex.zero_re] at h'
+  refine h'.congr fun T ↦ ?_
+  have hT (u : ℝ) : 2 * π * (id T / (2 * π)) * u = T * u := by
+    simp only [id]
+    field_simp
+  simp only [Function.comp_apply, hT, smul_eq_mul]
+  rw [← Complex.ofReal_re (∫ u, g u * Real.sin (T * u)), ← integral_complex_ofReal]
+  congr 1
+  refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
+  simp [mul_comm]
