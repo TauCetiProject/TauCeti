@@ -204,7 +204,8 @@ theorem exists_ext_cylinder_boundary [Quasicategory C] (g : Δ[n + 1] ⟶ C)
   have hpush := Subcomplex.unionProd.isPushout Λ[1, 0] ∂Δ[n + 1]
   have hw : Λ[1, 0].ι ▷ (∂Δ[n + 1] : SSet.{u}) ≫ (β_ _ _).hom ≫ L =
       (Λ[1, 0] : SSet.{u}) ◁ ∂Δ[n + 1].ι ≫ snd _ _ ≫ g := by
-    rw [BraidedCategory.braiding_naturality_left_assoc, whiskerLeft_horn_one_zero_ι,
+    rw [BraidedCategory.braiding_naturality_left_assoc, whiskerLeft_horn_one_ι _ 0,
+      lift_const_zero_eq_comp_ι₀, Category.id_comp,
       Category.assoc, braiding_hom_fst_assoc, ← hgL, whiskerLeft_snd_assoc]
   let a := hpush.desc ((β_ _ _).hom ≫ L) (snd _ _ ≫ g) hw
   have hmem : (stdSimplex.edge 1 0 1 (Fin.zero_le _), stdSimplex.const (n + 1) 0 _) ∈

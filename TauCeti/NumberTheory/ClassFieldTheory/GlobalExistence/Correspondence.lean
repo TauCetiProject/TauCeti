@@ -137,7 +137,7 @@ theorem globalClassFieldCorrespondence_apply (N : GlobalNormSubgroups K) :
 @[simp]
 theorem globalClassFieldCorrespondence_symm_apply
     (V : AbelianLayer (AbsoluteGaloisGroup K)) :
-    globalClassFieldCorrespondence.symm V = globalNormOpenSubgroup K V.val :=
+    (globalClassFieldCorrespondence (K := K)).symm V = globalNormOpenSubgroup K V.val :=
   (rfl)
 
 /-- The quotient `C_K / N` is canonically the Galois group of the attached abelian layer. -/

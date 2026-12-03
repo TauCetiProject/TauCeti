@@ -886,7 +886,7 @@ theorem convex_range_domRestrict_of_isCompact
     obtain ⟨η, rfl⟩ := Φ.surjective y
     simp only [LinearEquiv.dualMap_apply, LinearEquiv.symm_apply_apply]
     simp [Φ]
-  simpa only [← range_comp, comp_def, LinearEquiv.coe_coe, hΦ] using
+  simpa only [← range_comp, comp_def, LinearEquiv.coe_toLinearMap, hΦ] using
     hc.linear_image Φ.symm.dualMap.toLinearMap
 
 end Subgroup

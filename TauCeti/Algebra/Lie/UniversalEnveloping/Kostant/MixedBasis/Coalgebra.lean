@@ -263,7 +263,7 @@ private theorem rationalLatticeMap_bijective : Function.Bijective (rationalLatti
     rw [Basis.baseChange_apply]
     simp only [CoalgHom.toLinearMap_eq_ofClass, LinearMap.coe_ofClass, rationalLatticeMap_tmul,
       coe_pbwKostantLatticeBasis, one_smul]
-    simp only [e, LinearEquiv.coe_coe]
+    simp only [e, LinearEquiv.coe_toLinearMap]
     rw [← Basis.baseChange_apply, Basis.equiv_apply, Equiv.refl_apply]
   have hfun := congrArg (fun f : ℚ ⊗[ℤ] W →ₗ[ℚ] U => ⇑f) he
   exact hfun ▸ e.bijective
