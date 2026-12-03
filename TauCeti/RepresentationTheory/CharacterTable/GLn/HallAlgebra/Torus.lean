@@ -48,7 +48,8 @@ from the subgroup `Lˣ` of `GL_k(L)`.
 
 ## Main results
 
-* `TauCeti.HallAlgebra.moebius_ofEnd_lsmul`: `μ(g) = N(0)`.
+* `TauCeti.HallAlgebra.moebius_ofEnd_lsmul`: `μ(g) = N(0)`; in particular
+  `TauCeti.HallAlgebra.moebius_ofEnd_one`: `μ(1) = (-1) ^ d |k| ^ binom(d, 2)`.
 * `TauCeti.HallAlgebra.greenCuspidal_ofEnd_lsmul`: `C_η(g) = -N'(1) · ∑_α η(α)`.
 * `TauCeti.HallAlgebra.greenCuspidal_mul_moebius_ofEnd_lsmul`:
   `C_η(g) μ(g) (|V| - 1) = ∑_α η(α) · |{h ∈ GL_k(V) : h z = z h}|` for every `z ∈ F` and every
@@ -245,6 +246,17 @@ theorem moebius_ofEnd_lsmul (hz : Algebra.adjoin k {z} = ⊤) :
       mem_invtSubmoduleLsmulOrderIso]
   simp only [one_apply, dim_ofEnd, eval_monomial, zero_pow_eq, h_zero, ite_mul, one_mul, zero_mul,
     mul_ite, mul_one, mul_zero]
+
+/-- The Möbius function at the identity of `V`: `μ(1) = (-1) ^ d |k| ^ binom(d, 2)` for
+`d = dim_k V`. -/
+@[simp]
+theorem moebius_ofEnd_one :
+    moebius (ofEnd (1 : End k V)) =
+      (-1 : ℂ) ^ finrank k V * (Nat.card k : ℂ) ^ (finrank k V).choose 2 := by
+  have hz : Algebra.adjoin k {(1 : k)} = ⊤ := eq_top_iff.2 fun x _ ↦ by
+    have := (Algebra.adjoin k {(1 : k)}).smul_mem (one_mem _) x; simp_all
+  have h := moebius_ofEnd_lsmul (V := V) hz
+  rwa [(by ext; simp : Algebra.lsmul k k V (1 : k) = 1), eval_nodal_range_pow_at_zero] at h
 
 /-- Let `z` generate the finite extension `F = k[z]`, and let `g` be multiplication by `z` on an
 `F`-vector space `V`, viewed as a `k`-linear map. Then `C_η(g) = -N'(1) · ∑_α η(α)` for
