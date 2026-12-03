@@ -15,6 +15,8 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import Mathlib.LinearAlgebra.Matrix.Rank
 -- `AdjoinRoot.powerBasis'` occurs in the statements below.
 public import Mathlib.RingTheory.AdjoinRoot
+-- `Matrix.rank_sub_le_one_of_col_eq`: the companion matrices agree outside the last column.
+import TauCeti.LinearAlgebra.Matrix.Rank
 -- `AdjoinRoot.minpoly_root_of_monic`: a monic `p` is the minimal polynomial of its root.
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
 
@@ -67,11 +69,11 @@ monodromies `h_∞` and `h_0⁻¹` of a hypergeometric differential equation are
 * `Polynomial.mem_spectrum_companion_iff`, `Polynomial.hasEigenvalue_toLin'_companion_iff`: its
   spectrum consists of the `μ` at which `p` takes a non-unit value; over a domain its eigenvalues
   are the roots of `p` in the coefficient ring.
-* `Polynomial.companion_sub_rank`: the difference of the companion matrices of distinct monic
-  polynomials of equal degree has rank one over a domain.
-* `Polynomial.companion_mul_inv_sub_one_rank`: the ratio of the companion matrices of distinct
-  monic polynomials of equal degree, minus the identity, has rank one when the denominator
-  companion matrix is invertible over a domain.
+* `Polynomial.rank_reindex_companion_sub_companion_eq_one`: the difference of the companion
+  matrices of distinct monic polynomials of equal degree has rank one over a domain.
+* `Polynomial.rank_reindex_companion_mul_inv_companion_sub_one_eq_one`: the ratio of the companion
+  matrices of distinct monic polynomials of equal degree, minus the identity, has rank one when
+  the denominator companion matrix is invertible over a domain.
 * `LinearMap.toMatrix_eq_companion_of_basis_shift`: an endomorphism that shifts each basis vector
   to the next has the companion matrix of its characteristic polynomial in that basis.
 
@@ -177,8 +179,8 @@ theorem hasEigenvalue_toLin'_companion_iff [IsDomain R] (hp : p.Monic) {μ : R} 
 
 /-- The companion matrices of distinct monic polynomials `p` and `q` of equal degree differ
 by a rank-one matrix over a domain: after reindexing they differ only in the last column. -/
-theorem companion_sub_rank [IsDomain R] {q : R[X]} (hp : p.Monic) (hq : q.Monic)
-    (hdegree : q.natDegree = p.natDegree) (hne : p ≠ q) :
+theorem rank_reindex_companion_sub_companion_eq_one [IsDomain R] {q : R[X]}
+    (hp : p.Monic) (hq : q.Monic) (hdegree : q.natDegree = p.natDegree) (hne : p ≠ q) :
     (Matrix.reindex (finCongr hdegree) (finCongr hdegree) q.companion - p.companion).rank = 1 := by
   let e := finCongr hdegree
   let Q := Matrix.reindex e e q.companion
@@ -188,17 +190,12 @@ theorem companion_sub_rank [IsDomain R] {q : R[X]} (hp : p.Monic) (hq : q.Monic)
     have hc : Q.charpoly = p := (congrArg Matrix.charpoly he).trans (charpoly_companion hp)
     exact hne (hc.symm.trans ((charpoly_reindex e _).trans (charpoly_companion hq)))
   let last : Fin p.natDegree := ⟨p.natDegree - 1, by have := i.isLt; omega⟩
-  have houter : Q - p.companion =
-      vecMulVec (fun i ↦ (Q - p.companion) i last) (fun j ↦ if j = last then 1 else 0) := by
-    ext a b
-    by_cases hb : b = last
-    · simp only [hb, vecMulVec_apply, ite_true, mul_one]
-    · have hnotlast : (b : ℕ) + 1 ≠ p.natDegree :=
-        fun he ↦ hb (Fin.ext (by dsimp only [last]; omega))
-      simp only [vecMulVec_apply, ite_eq_right hb, mul_zero, Matrix.sub_apply, Q, e, reindex_apply,
-        submatrix_apply, companion_apply, finCongr_symm, finCongr_apply, Fin.val_cast,
-        hdegree, ite_eq_right hnotlast, sub_self]
-  refine le_antisymm (houter ▸ rank_vecMulVec_le _ _) ?_
+  refine le_antisymm (Matrix.rank_sub_le_one_of_col_eq Q p.companion last ?_) ?_
+  · intro b hb
+    funext a
+    have hnotlast : (b : ℕ) + 1 ≠ p.natDegree :=
+      fun he ↦ hb (Fin.ext (by dsimp only [last]; omega))
+    simp [Q, e, Matrix.col_apply, companion_apply, hdegree, hnotlast]
   let B : Matrix (Fin 1) (Fin 1) R := (Q - p.companion).submatrix (fun _ ↦ i) (fun _ ↦ j)
   have hB : B.det ≠ 0 := (det_fin_one B).trans_ne hij
   have hrank : B.rank = 1 := by rw [rank_of_det_ne_zero hB, Fintype.card_fin]
@@ -208,17 +205,19 @@ theorem companion_sub_rank [IsDomain R] {q : R[X]} (hp : p.Monic) (hq : q.Monic)
 constant coefficient, the product of the companion of `q` with the inverse companion of `p`,
 minus the identity, has rank one. The companion of `q` is reindexed using `hdegree`.
 This is the rank-one calculation used in Levelt's theorem (Beukers–Heckman, Theorem 3.5). -/
-theorem companion_mul_inv_sub_one_rank [IsDomain R] {q : R[X]} (hp : p.Monic) (hq : q.Monic)
+theorem rank_reindex_companion_mul_inv_companion_sub_one_eq_one [IsDomain R] {q : R[X]}
+    (hp : p.Monic) (hq : q.Monic)
     (hdegree : q.natDegree = p.natDegree) (hne : p ≠ q) (hunit : IsUnit (p.coeff 0)) :
     (Matrix.reindex (finCongr hdegree) (finCongr hdegree) q.companion * p.companion⁻¹ - 1).rank =
       1 := by
   have hdet : IsUnit p.companion.det := by
     rw [det_companion hp]
     exact ((isUnit_one.neg).pow _).mul hunit
-  conv_rhs =>
-    rw [← companion_sub_rank hp hq hdegree hne,
-      ← rank_mul_eq_left_of_isUnit_det _ _ (isUnit_nonsing_inv_det _ hdet),
-      sub_mul, mul_nonsing_inv _ hdet]
+  have hmul (Q : Matrix (Fin p.natDegree) (Fin p.natDegree) R) :
+      Q * p.companion⁻¹ - 1 = (Q - p.companion) * p.companion⁻¹ := by
+    rw [sub_mul, mul_nonsing_inv _ hdet]
+  rw [hmul, rank_mul_eq_left_of_isUnit_det _ _ (isUnit_nonsing_inv_det _ hdet),
+    rank_reindex_companion_sub_companion_eq_one hp hq hdegree hne]
 
 end CommRing
 
