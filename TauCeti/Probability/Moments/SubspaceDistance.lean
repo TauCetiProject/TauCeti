@@ -693,7 +693,7 @@ theorem measureReal_pi_infDist_sub_const_lt_le {ν : Measure ℂ} [IsProbability
     refine (measureReal_mono (s₂ := ∅) fun x hx ↦ ?_).trans
       (by simp only [measureReal_empty]; positivity)
     exact lt_irrefl 0 (infDist_nonneg.trans_lt (hx.trans_eq (by simp)))
-  have hσ' : (0 : ℝ) < σ := hσ
+  have hσ' : (0 : ℝ) < σ := NNReal.coe_pos.2 hσ
   let P := Measure.pi fun _ : ι ↦ ν
   let Z (i : ι) (x : ι → ℂ) : ℂ := (σ : ℝ)⁻¹ • (x i - m)
   have hindep : iIndepFun Z P :=
