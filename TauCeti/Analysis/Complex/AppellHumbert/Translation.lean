@@ -28,7 +28,8 @@ the theta functions of `D` to those of the datum whose semicharacter is twisted 
 character `exp (2πi E (a, ·))` of `L`
 (`TauCeti.AppellHumbertData.twistedTranslate_mem_thetaSpace`). This
 is the statement `t_a^* L (H, α) ≅ L (H, α · exp (2πi E (a, ·)))` at the level of theta functions;
-line bundles on the torus are not formalized here. The twisted data are the sums
+line bundles on the torus are not formalized here. The twisted translate of an entire function is
+entire (`TauCeti.AppellHumbertData.differentiable_twistedTranslate`). The twisted data are the sums
 `D + ofAddChar ψ` with the topologically trivial data `TauCeti.AppellHumbertData.ofAddChar ψ`,
 `B = 0` and semicharacter a character `ψ` of `L`. The theta functions of `ofAddChar ψ` are the
 entire maps with `f (z + l) = ψ (l) f (z)`
@@ -59,9 +60,12 @@ translation `N_x = χ_b (x)⁻¹ T_x` (`TauCeti.AppellHumbertData.normalizedTran
 the canonical multiplier `χ_b (x) = exp (πi E (x, b x))`. If
 `E (b u, w) + E (u, b w) = E (u, w)`, they satisfy the Heisenberg law
 `N_x N_y = exp (2πi E (y, b x)) N_(x + y)`
-(`TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate`), and the theta functions of
-the datum `(B, χ_b)` of `TauCeti.AppellHumbertData.ofCanonicalSemichar` are the entire functions
-fixed by every `N_l`, `l ∈ L` (`TauCeti.AppellHumbertData.mem_thetaSpace_ofCanonicalSemichar_iff`).
+(`TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate`); for every `b`, two of them
+commute up to the phase `exp (2πi E (y, x))` of the twisted translations
+(`TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate_eq_smul_swap`). The theta
+functions of the datum `(B, χ_b)` of `TauCeti.AppellHumbertData.ofCanonicalSemichar` are the entire
+functions fixed by every `N_l`, `l ∈ L`
+(`TauCeti.AppellHumbertData.mem_thetaSpace_ofCanonicalSemichar_iff`).
 The Riemann form here is `E = Im H`. With the opposite convention
 `E_B (u, v) = Im (B (u, v) - B (v, u)) / 2π = -E (u, v)`, used for instance for the canonical
 factors of Birkenhake–Lange, Section 3.1, the multiplier `exp (πi E_B (b x, x))` is
@@ -86,6 +90,8 @@ normalised translations are injective (`TauCeti.AppellHumbertData.normalizedTran
   endomorphism of the theta functions.
 * `TauCeti.AppellHumbertData.normalizedTranslate`: the normalised translation `N_x`, and its
   Heisenberg law `TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate`.
+* `TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate_eq_smul_swap`: the
+  commutation relation of the normalised translations.
 * `TauCeti.AppellHumbertData.normalizedTranslate_zero`,
   `TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate_of_mem`,
   `TauCeti.AppellHumbertData.normalizedTranslate_injective`.
@@ -114,7 +120,10 @@ characterization `TauCeti.AppellHumbertData.riemannChar_eq_one_iff` are new here
 `src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`), and
 `TauCeti.AppellHumbertData.twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace` from the proof
 of `New.ThetaTori.bddAbove_of_mem_sizes` (file `src/Lib/Shimura/GoodReduction/TorsionSizes.lean`),
-at the same commit.
+at the same commit. `TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate_eq_smul_swap`
+is adapted from `New.ThetaTori.IsHermitianAction.normShift_comm` (file
+`src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean`), at the same commit, where it is stated
+for the multiplier of a Hermitian action; here it holds for every `b`.
 
 ## References
 
@@ -381,15 +390,19 @@ theorem twistedTranslate_add_eq_smul_of_mem_thetaSpace (hf : f ∈ D.thetaSpace)
   rw [twistedTranslate_eq_smul_of_mem_thetaSpace hf, map_smul] at h
   rw [mul_smul, h, smul_smul, ← exp_add, add_neg_cancel, exp_zero, one_smul]
 
+/-- The twisted translate of an entire function is entire. -/
+theorem differentiable_twistedTranslate (hf : Differentiable ℂ f) (a : V) :
+    Differentiable ℂ (D.twistedTranslate a f) := by
+  have : Differentiable ℂ fun z ↦ exp (-(D.form a z + D.form a a / 2)) := by fun_prop
+  exact this.mul (hf.comp (differentiable_id.add_const a))
+
 /-- **Translation twists the semicharacter**: the twisted translate by `a ∈ V` of a theta function
 of `D` is a theta function of the datum `D + ofAddChar (D.riemannChar a)`, whose semicharacter is
 `χ · exp (2πi E (a, ·))`. -/
 theorem twistedTranslate_mem_thetaSpace (hf : f ∈ D.thetaSpace) (a : V) :
     D.twistedTranslate a f ∈ (D + ofAddChar (D.riemannChar a)).thetaSpace := by
-  refine (mem_thetaSpace_iff _).mpr ⟨?_, fun l z ↦ ?_⟩
-  · have hdiff := differentiable_of_mem_thetaSpace hf
-    have : Differentiable ℂ fun z ↦ exp (-(D.form a z + D.form a a / 2)) := by fun_prop
-    exact this.mul (hdiff.comp (differentiable_id.add_const a))
+  refine (mem_thetaSpace_iff _).mpr
+    ⟨differentiable_twistedTranslate (differentiable_of_mem_thetaSpace hf) a, fun l z ↦ ?_⟩
   -- The exponents differ by `B (l, a) - B (a, l) = 2πi E (a, l)`.
   have h_exp : -(D.form a (z + l) + D.form a a / 2) + (D.form l (z + a) + D.form l l / 2) =
       (2 * π * D.riemannForm a l : ℝ) * I + (D.form l z + D.form l l / 2) +
@@ -509,6 +522,19 @@ theorem normalizedTranslate_normalizedTranslate {b : V →L[ℂ] V}
   simp only [Circle.coe_exp, ← exp_neg, ← exp_add]
   congr 1
   push_cast
+  ring
+
+/-- **The Heisenberg commutation relation of the normalised translations**: for every `b`, two
+normalised translations commute up to the phase `exp (2πi E (y, x))`,
+`N_x N_y = exp (2πi E (y, x)) N_y N_x`. -/
+theorem normalizedTranslate_normalizedTranslate_eq_smul_swap (b : V →L[ℂ] V) (x y : V)
+    (f : V → ℂ) :
+    D.normalizedTranslate b x (D.normalizedTranslate b y f) =
+      (Circle.exp (2 * π * D.riemannForm y x) : ℂ) •
+        D.normalizedTranslate b y (D.normalizedTranslate b x f) := by
+  simp only [normalizedTranslate_apply, map_smul,
+    D.twistedTranslate_twistedTranslate_eq_smul_swap x y, smul_smul]
+  congr 1
   ring
 
 /-- If `E (b u, w) + E (u, b w) = E (u, w)` and `E (b l, m)` is an integer for `l, m ∈ L` (for
