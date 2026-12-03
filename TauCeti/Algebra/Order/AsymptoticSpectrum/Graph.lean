@@ -74,7 +74,7 @@ theorem cohomLE_iff {G H : FinGraph} : cohomLE G H ↔ Nonempty (G.Gᶜ →g H.G
   Iff.rfl
 
 /-- The relation `cohomLE` is a preorder by identity and composition of graph homomorphisms. -/
-theorem isPreorder_cohomLE : IsPreorder FinGraph cohomLE where
+instance isPreorder_cohomLE : IsPreorder FinGraph cohomLE where
   refl G := cohomLE_iff.mpr ⟨Hom.id⟩
   trans G H K hGH hHK := by
     obtain ⟨f⟩ := cohomLE_iff.mp hGH
