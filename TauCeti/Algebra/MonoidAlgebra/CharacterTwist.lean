@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 
 /-!
@@ -32,6 +33,10 @@ symmetrizer and the column antisymmetrizer of a Young tableau and its transpose.
 * `MonoidAlgebra.coeff_charTwist`: its coefficients are `χ g * x.coeff g`.
 * `MonoidAlgebra.charTwist_charTwist` and `MonoidAlgebra.charTwist_symm`: twists compose like
   characters, and the inverse twist is the twist by the inverse character.
+* `AddMonoidAlgebra.charTwist χ`: the algebra endomorphism of `k[G]` for an additive character
+  `χ : AddChar G k` (not necessarily unit-valued), with
+  `charTwist χ (single g a) = single g (χ g * a)` (`AddMonoidAlgebra.charTwist_single`),
+  `AddMonoidAlgebra.charTwist_of`, and `AddMonoidAlgebra.mapDomainAlgHom_comp_charTwist`.
 
 ## References
 
@@ -136,3 +141,47 @@ theorem charTwist_involutive {χ : G →* kˣ} (hχ : χ * χ = 1) :
   rw [charTwist_charTwist, hχ, charTwist_one, AlgEquiv.coe_refl, id_eq]
 
 end MonoidAlgebra
+
+namespace AddMonoidAlgebra
+
+variable {k G : Type*} [CommSemiring k] [AddMonoid G]
+
+/-- The **twist of `k[G]` by an additive character** `χ : AddChar G k`: the `k`-algebra
+endomorphism sending each basis element `single g a` to `single g (χ g * a)`. Unlike
+`MonoidAlgebra.charTwist`, `χ` is not required to take values in `kˣ`, so the twist is in general
+an endomorphism rather than an automorphism.
+
+Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
+Anthropic, PBC), file `grh/src/Lib/Cohomology/ProjectiveLine/PerfectLine.lean`
+(`New.Variety.PerfectLine.charTwist`). -/
+noncomputable def charTwist (χ : AddChar G k) : k[G] →ₐ[k] k[G] :=
+  lift k k[G] G
+    { toFun := fun g ↦ single g.toAdd (χ g.toAdd)
+      map_one' := by simp [one_def]
+      map_mul' := fun g h ↦ by simp [single_mul_single, AddChar.map_add_eq_mul] }
+
+/-- The twist by `χ` scales the basis element `single g a` by `χ g`. -/
+@[simp]
+theorem charTwist_single (χ : AddChar G k) (g : G) (a : k) :
+    charTwist χ (single g a) = single g (χ g * a) := by
+  simp [charTwist, smul_single, smul_eq_mul, mul_comm]
+
+/-- The twist by `χ` sends `of k G g` to `χ g.toAdd • of k G g`. -/
+theorem charTwist_of (χ : AddChar G k) (g : Multiplicative G) :
+    charTwist χ (of k G g) = χ g.toAdd • of k G g := by
+  rw [of_apply, charTwist_single, mul_one, smul_single, smul_eq_mul, mul_one]
+
+/-- Mapping along an additive monoid homomorphism `f : G →+ H` intertwines twisting by
+`χ.compAddMonoidHom f` on `k[G]` with twisting by `χ` on `k[H]`.
+
+Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
+Anthropic, PBC), file `grh/src/Lib/Cohomology/ProjectiveLine/PerfectLine.lean`
+(`New.Variety.PerfectLine.charTwist_comp_discToTorus`). -/
+theorem mapDomainAlgHom_comp_charTwist {H : Type*} [AddMonoid H] (f : G →+ H)
+    (χ : AddChar H k) :
+    (mapDomainAlgHom k k f).comp (charTwist (χ.compAddMonoidHom f)) =
+      (charTwist χ).comp (mapDomainAlgHom k k f) := by
+  ext g
+  simp [AddChar.compAddMonoidHom_apply]
+
+end AddMonoidAlgebra
