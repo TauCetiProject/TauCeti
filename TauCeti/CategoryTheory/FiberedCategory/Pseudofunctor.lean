@@ -24,6 +24,10 @@ transformation over the identity of `𝒮` induces a modification between these.
 strong transformations between two cleavages compose up to invertible modifications, and the one
 from `L` to itself is isomorphic to the identity, so they form an equivalence between the
 pseudofunctors of any two cleavages.
+The two invertible modifications follow the pattern of
+`TauCeti.EquivariantGroupoidLift.Hom.idTransportHomIso` and
+`TauCeti.EquivariantGroupoidLift.Hom.compTransportHomIso` in
+`TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Transport`.
 
 The converse direction is in Mathlib: for a pseudofunctor `F : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat`, the
 projection `Pseudofunctor.CoGrothendieck.forget F : ∫ᶜ F ⥤ 𝒮` is fibred, and its fibre over `S`
