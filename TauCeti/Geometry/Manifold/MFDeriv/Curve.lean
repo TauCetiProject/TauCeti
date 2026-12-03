@@ -64,6 +64,8 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
   within `s` is not unique the velocity is `0`
   (`TauCeti.Manifold.curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt`), and
   `TauCeti.Manifold.curveVelocityWithin_map` is the chain rule for the velocity of an image curve.
+* `TauCeti.Manifold.tangentSpaceProdEquiv_curveVelocityWithin_prod`: the velocity of a product
+  curve within a set is the pair of factor velocities under `tangentSpaceProdEquiv`.
 * `TauCeti.Manifold.curveVelocityLiftWithin` and `TauCeti.Manifold.curveVelocityLift`: the
   corresponding curves in the tangent bundle, together with their projection and fibre formulas.
   By `Filter.EventuallyEq.curveVelocityLiftWithin_eq`, the velocity lift within `s` at `t`
@@ -640,7 +642,7 @@ theorem curveVelocity_comp_add_right (γ : 𝕜 → M) (t c : 𝕜) :
   have hshift := mt mdifferentiableAt_comp_add_right_iff.mp hγ
   rw [curveVelocity_apply, curveVelocity_apply, mfderiv_zero_of_not_mdifferentiableAt hshift,
     mfderiv_zero_of_not_mdifferentiableAt hγ]
-  exact (zero_apply _).trans (zero_apply _).symm
+  rfl
 
 variable (I) in
 /-- Dividing the parameter by `c` scales the velocity by `c⁻¹`, also at nondifferentiable
@@ -1411,5 +1413,68 @@ theorem fromTangentSpace_curveVelocityWithin {γ : ℝ → U} {s : Set ℝ} {t :
     (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero) hs hγ
   rw [curveVelocityWithin_eq_derivWithin, mfderiv_subtype_val] at h
   exact congrArg (NormedSpace.fromTangentSpace (γ t).val) h.symm
+
+section ProductVelocityWithin
+
+variable
+  {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E F H G M N : Type*}
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [TopologicalSpace H] [TopologicalSpace G]
+  {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 F G}
+  [TopologicalSpace M] [ChartedSpace H M]
+  [TopologicalSpace N] [ChartedSpace G N]
+
+/-- The velocity of a product curve is the pair of the velocities within the same parameter set. -/
+theorem tangentSpaceProdEquiv_curveVelocityWithin_prod
+    {γ : 𝕜 → M} {δ : 𝕜 → N} {s : Set 𝕜} {t : 𝕜}
+    (hγ : MDifferentiableWithinAt 𝓘(𝕜) I γ s t)
+    (hδ : MDifferentiableWithinAt 𝓘(𝕜) J δ s t) :
+    tangentSpaceProdEquiv (γ t, δ t)
+      (curveVelocityWithin (I.prod J) (fun r ↦ (γ r, δ r)) s t) =
+      (curveVelocityWithin I γ s t, curveVelocityWithin J δ s t) := by
+  by_cases hs : UniqueDiffWithinAt 𝕜 s t
+  · rw [tangentSpaceProdEquiv_apply (I := I) (J := J)]
+    exact curveVelocityWithin_eq_of_hasMFDerivWithinAt
+      ((hasMFDerivWithinAt_curveVelocityWithin hγ).prodMk_curve
+        (I := I) (I' := J) (f := γ) (g := δ)
+        (v := (curveVelocityWithin I γ s t, curveVelocityWithin J δ s t))
+        (hasMFDerivWithinAt_curveVelocityWithin hδ)) hs
+  · simp only [curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt hs, map_zero]
+    exact Prod.mk_zero_zero.symm
+
+end ProductVelocityWithin
+
+end TauCeti.Manifold
+
+
+namespace TauCeti.Manifold
+
+open Set Filter
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+
+/-- Two curves with the same value in the extended chart target and the same derivative
+have equal manifold velocities after composition with the inverse chart, provided both
+curves stay locally in the model range. -/
+theorem _root_.HasDerivAt.curveVelocity_extChartAt_symm_comp_eq_of_hasDerivAt
+    {P Q : ℝ → E} {x : ℝ} {a : M} {v : E}
+    (hP : HasDerivAt P v x) (hQ : HasDerivAt Q v x) (hvalue : P x = Q x)
+    (htarget : P x ∈ (extChartAt I a).target)
+    (hPrange : ∀ᶠ z in 𝓝 x, P z ∈ range I)
+    (hQrange : ∀ᶠ z in 𝓝 x, Q z ∈ range I) :
+    curveVelocity I ((extChartAt I a).symm ∘ P) x =
+      curveVelocity I ((extChartAt I a).symm ∘ Q) x := by
+  have hp := hasMFDerivWithinAt_extChartAt_symm_comp (J := univ) htarget
+    (by simpa only [nhdsWithin_univ] using hPrange) hP.hasDerivWithinAt
+  have hq := hasMFDerivWithinAt_extChartAt_symm_comp (J := univ)
+    (hvalue ▸ htarget) (by simpa only [nhdsWithin_univ] using hQrange) hQ.hasDerivWithinAt
+  have hpv := curveVelocityWithin_eq_of_hasMFDerivWithinAt hp uniqueDiffWithinAt_univ
+  have hqv := curveVelocityWithin_eq_of_hasMFDerivWithinAt hq uniqueDiffWithinAt_univ
+  rw [← hvalue] at hqv
+  simpa only [curveVelocityWithin_univ, Function.comp_def] using hpv.trans hqv.symm
 
 end TauCeti.Manifold

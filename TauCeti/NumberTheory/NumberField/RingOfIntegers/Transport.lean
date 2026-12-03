@@ -24,6 +24,10 @@ of `𝓞 A` under an ideal of `𝓞 K` is carried to the ideal of `𝓞 B` under
 
 * `NumberField.RingOfIntegers.mapAlgHom_apply`, `NumberField.RingOfIntegers.mapAlgHom_injective`:
   evaluation and injectivity of `mapAlgHom`.
+* `NumberField.RingOfIntegers.mapAlgEquiv_apply`,
+  `NumberField.RingOfIntegers.mapAlgEquiv_refl_apply`,
+  `NumberField.RingOfIntegers.mapAlgEquiv_one_apply`: evaluation and identity behavior of
+  `mapAlgEquiv`.
 * `NumberField.RingOfIntegers.mapRingEquiv_refl_apply`,
   `NumberField.RingOfIntegers.mapRingEquiv_trans_apply`: functoriality on elements.
 * `NumberField.RingOfIntegers.mapRingEquiv_refl`, `NumberField.RingOfIntegers.mapRingEquiv_symm`,
@@ -67,6 +71,26 @@ theorem mapAlgHom_injective {k F : Type*} [Field k] [Algebra k K] [Algebra k L]
     Function.Injective (mapAlgHom f) :=
   fun _ _ h ↦ RingOfIntegers.ext <| (RingHomClass.toRingHom f).injective <| by
     simpa only [RingOfIntegers.ext_iff, mapAlgHom_apply, RingHom.coe_coe] using h
+
+/-- Restricting an algebra equivalence `e : K ≃ₐ[k] L` to rings of integers acts as `e` on
+underlying field elements. -/
+@[simp]
+theorem mapAlgEquiv_apply {k F : Type*} [Field k] [Algebra k K] [Algebra k L]
+    [EquivLike F K L] [AlgEquivClass F k K L] (e : F) (x : 𝓞 K) :
+    (mapAlgEquiv e x : L) = e (x : K) :=
+  (rfl)
+
+/-- The identity algebra equivalence of fields restricts to the identity on integers. -/
+@[simp]
+theorem mapAlgEquiv_refl_apply {k : Type*} [Field k] [Algebra k K] (x : 𝓞 K) :
+    mapAlgEquiv (AlgEquiv.refl : K ≃ₐ[k] K) x = x :=
+  RingOfIntegers.ext rfl
+
+/-- The identity algebra automorphism `1 : K ≃ₐ[k] K` restricts to the identity on integers. -/
+@[simp]
+theorem mapAlgEquiv_one_apply {k : Type*} [Field k] [Algebra k K] (x : 𝓞 K) :
+    mapAlgEquiv (1 : K ≃ₐ[k] K) x = x :=
+  RingOfIntegers.ext rfl
 
 /-- The identity isomorphism of fields restricts to the identity on integers. -/
 @[simp]

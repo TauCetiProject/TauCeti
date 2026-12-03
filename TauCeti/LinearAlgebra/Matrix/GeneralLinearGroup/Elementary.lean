@@ -295,6 +295,13 @@ theorem fromBlocksGL_injective :
   obtain ⟨h₁, -, -, h₂⟩ := fromBlocks_inj.1 h
   exact Prod.ext (Units.ext h₁) (Units.ext h₂)
 
+/-- The determinant of a block-diagonal unit is the product of its block determinants. -/
+theorem det_fromBlocksGL {R a b : Type*} [CommRing R]
+    [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] (h : GL b R) (k : GL a R) :
+    (fromBlocksGL (h, k) : Matrix (b ⊕ a) (b ⊕ a) R).det = h.val.det * k.val.det := by
+  rw [coe_fromBlocksGL, det_fromBlocks_zero₂₁]
+
+
 /-- An invertible matrix of the block form `fromBlocks 1 0 0 D` is the block diagonal matrix of
 the identity and an invertible matrix with underlying matrix `D`. -/
 theorem exists_fromBlocksGL_one_eq {g : GL (m ⊕ k) A} {D : Matrix k k A}
@@ -1041,13 +1048,13 @@ theorem reindexGL_sumCongr_fromBlocksGL {m₁ m₂ k₁ k₂ : Type*} [Decidable
 
 end Equiv
 
+/-! ## Scalar change and lifting -/
+
 namespace RingHom
 
 open TauCeti
 
 variable {A B C n : Type*} [Ring A] [Ring B] [Ring C] [Fintype n] [DecidableEq n]
-
-/-! ## Scalar change and lifting -/
 
 /-- Scalar change carries elementary matrices into elementary matrices, in the same size. -/
 theorem map_elementarySubgroup_le (f : A →+* B) :

@@ -53,7 +53,8 @@ Maps into `PiLp p β` converge uniformly exactly when each coordinate does. A pr
 `PiLp p E` of nonempty uniform spaces is complete if and only if every factor `E i` is
 (`PiLp.completeSpace_iff`).
 
-We also record `PiLp.univ_sum_single`, the norm congruence `PiLp.norm_eq_of_forall_norm_eq` (and
+We also record `PiLp.univ_sum_single` (and its one-coordinate case `PiLp.unique_single`), the norm
+congruence `PiLp.norm_eq_of_forall_norm_eq` (and
 `PiLp.norm_toLp_comp_separationQuotient`), the scaled comparison
 `PiLp.norm_le_mul_of_forall_norm_le_mul`, the coordinatewise mask `PiLp.coordIndicator`, the
 coordinate isometry `PiLp.singleLI` (and the continuous coordinate inclusion `PiLp.singleCLM`),
@@ -90,6 +91,14 @@ variable {ι : Type*} [Fintype ι] {p : ℝ≥0∞} {E F : ι → Type*}
 theorem univ_sum_single [DecidableEq ι] [∀ i, AddCommGroup (E i)] (x : PiLp p E) :
     ∑ i, single p i (x i) = x :=
   WithLp.ofLp_injective p <| by simp [WithLp.ofLp_sum, Finset.univ_sum_single]
+
+omit [Fintype ι] in
+/-- Over a one-element index type, every `PiLp` vector is the `PiLp.single` vector of its unique
+coordinate; compare `Finsupp.unique_single`. -/
+theorem unique_single [Unique ι] [DecidableEq ι] [∀ i, Zero (E i)] (x : PiLp p E) :
+    x = single p default (x default) :=
+  WithLp.ofLp_injective p <| funext fun i ↦ by
+    rw [Unique.eq_default i, ofLp_single, Pi.single_eq_same]
 
 /-- Coordinatewise domination of norms implies domination of finite `Lᵖ` norms.
 The dominating family only needs a norm: the coordinate bounds ensure its nonnegativity. -/

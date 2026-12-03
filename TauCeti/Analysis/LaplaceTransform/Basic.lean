@@ -258,15 +258,18 @@ theorem hasLaplace_sum {ι : Type*} {u : Finset ι} {F : ι → ℝ → E} {s : 
 
 end DistribSMul
 
-/-- Scalar multiplication by a normed ring commuting with the `ℝ`- and `ℂ`-actions scales the
-Laplace transform. -/
+/-- Scalar multiplication by a normed ring commuting with the `ℂ`-action scales the Laplace
+transform. Commutation with the `ℝ`-action is automatic: scalar multiplication by `c` is a
+continuous additive map, hence `ℝ`-linear. -/
 @[to_fun]
 theorem HasLaplace.const_smul {R E : Type*} [NormedRing R] [NormedAddCommGroup E]
     [NormedSpace ℝ E] [SMul ℂ E] [Module R E] [IsBoundedSMul R E]
-    [SMulCommClass ℝ R E] [SMulCommClass ℂ R E]
+    [SMulCommClass ℂ R E]
     {f : ℝ → E} {s : ℂ} {z : E} {μ : Measure ℝ}
     (hf : HasLaplace f s z μ) (c : R) :
     HasLaplace (c • f) s (c • z) μ := by
+  have : SMulCommClass ℝ R E := ⟨fun r c x ↦
+    (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) r x).symm⟩
   refine ⟨?_, ?_⟩
   · simpa only [Pi.smul_def, Pi.smul_apply, smul_comm _ c] using hf.1.smul c
   · simpa only [Pi.smul_apply, smul_comm _ c, ← hf.2] using hf.1.integral_smul c

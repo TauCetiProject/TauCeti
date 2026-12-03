@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Quaternion.AffineFace
 public import TauCeti.Analysis.Quaternion.Cutoff
 import TauCeti.Analysis.Quaternion.Cauchy.Concentration
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 
 /-!
 # The Cauchy–Fueter formulas on affine parallelepipeds
@@ -63,9 +64,8 @@ private theorem affineFluxBoundary_cauchyFueterCutoffField {ε : ℝ} (hε : 0 <
   -- Interior differentiability suffices because the cube boundary has measure zero.
   have hae : (fun u ↦ ∑ i, D i (p + L u) (Pi.single i 1)) =ᵐ[
       volume.restrict (Icc (0 : Fin 4 → ℝ) 1)]
-      (fun u ↦ cauchyFueterCutoffDensity ε (dq (p + L u)) q₀ • f (dq (p + L u))) := by
-    rw [volume_pi, ← Measure.restrict_congr_set Measure.univ_pi_Ioo_ae_eq_Icc]
-    exact (ae_restrict_mem (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo)).mono hdiv
+      (fun u ↦ cauchyFueterCutoffDensity ε (dq (p + L u)) q₀ • f (dq (p + L u))) :=
+    ae_restrict_Icc_mem_pi_Ioo.mono hdiv
   have hfc := hc.comp dq.continuous.continuousOn (fun _ hx ↦ mem_image_of_mem _ hx)
   have hi := (integrable_cauchyFueterCutoffDensity hε q₀).integrableOn.smul_continuousOn
     hfc (isCompact_Icc.image (continuous_const.add L.continuous))
@@ -81,7 +81,7 @@ private theorem affineFluxBoundary_cauchyFueterCutoffField {ε : ℝ} (hε : 0 <
   rw [integral_congr_ae hae] at h
   have himg := LinearMap.integral_image_affine (L : (Fin 4 → ℝ) →ₗ[ℝ] Fin 4 → ℝ) p
     (fun x ↦ cauchyFueterCutoffDensity ε (dq x) q₀ • f (dq x)) (Icc 0 1) volume
-  simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] at himg
+  simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv] at himg
   rw [himg, abs_of_pos hL, integral_smul]
   exact h.symm
 

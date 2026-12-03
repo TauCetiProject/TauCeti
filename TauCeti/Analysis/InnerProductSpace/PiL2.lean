@@ -61,7 +61,11 @@ Borel measurable structure on the scalar field.
   `x ↦ xᵢ` is the basis vector `eᵢ`.
 * `EuclideanSpace.toLp_mem_sphere_zero_one_iff`: a real vector lies on the unit sphere exactly
   when its dot product with itself is `1`.
+* `EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere`: the coordinates of a point of the
+  unit sphere have dot product `1` with themselves.
 * `EuclideanSpace.norm_fin_one`: the norm on `ℝ¹` is the absolute value of the coordinate.
+* `EuclideanSpace.mem_sphere_fin_one`, `EuclideanSpace.mem_ball_fin_one`: spheres and open balls
+  of `ℝ¹` in terms of the coordinate.
 * `EuclideanSpace.norm_sq_fin_two`: the squared norm on `ℝ²` is `x₀² + x₁²`.
 * `EuclideanSpace.sq_add_sq_add_sq_of_mem_sphere`: the coordinates of a point of the unit sphere
   of `ℝ³` satisfy `x₀² + x₁² + x₂² = 1`.
@@ -73,6 +77,8 @@ Borel measurable structure on the scalar field.
 * `EuclideanSpace.abs_sub_le_sqrt_two_mul_norm`: a difference `v i - v j` of two coordinates of a
   real Euclidean vector is at most `√2 * ‖v‖` in absolute value, with equality at `v = eᵢ - eⱼ`
   for `i ≠ j` (`EuclideanSpace.abs_sub_eq_sqrt_two_mul_norm_single_sub_single`).
+* `EuclideanSpace.norm_single_one_sub_single_one`: the difference `e_j - e_i` of two distinct
+  standard basis vectors has norm `√2`.
 * `EuclideanSpace.consEquivL`: splitting off the first coordinate identifies `𝕜ⁿ⁺¹` with
   `𝕜 × 𝕜ⁿ`.
 * `EuclideanSpace.consPiEquivL`: the same splitting onto `𝕜 × (Fin n → 𝕜)`, linear over any ring of
@@ -227,9 +233,29 @@ theorem toLp_mem_sphere_zero_one_iff {v : ι → ℝ} :
   rw [mem_sphere_zero_iff_norm, ← pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero,
     ← real_inner_self_eq_norm_sq, inner_toLp_toLp, star_trivial]
 
+/-- The dot product of the coordinates of a point of the unit sphere of real Euclidean space with
+themselves is `1`. -/
+theorem dotProduct_ofLp_self_eq_one_of_mem_sphere {x : EuclideanSpace ℝ ι}
+    (hx : x ∈ Metric.sphere (0 : EuclideanSpace ℝ ι) 1) : WithLp.ofLp x ⬝ᵥ WithLp.ofLp x = 1 := by
+  rw [dotProduct_ofLp_self, mem_sphere_zero_iff_norm.1 hx, one_pow]
+
 /-- The Euclidean norm on `ℝ¹` is the absolute value of the coordinate. -/
 theorem norm_fin_one (x : EuclideanSpace ℝ (Fin 1)) : ‖x‖ = |x 0| := by
   rw [EuclideanSpace.norm_eq, Fin.sum_univ_one, Real.norm_eq_abs, Real.sqrt_sq_eq_abs, abs_abs]
+
+/-- A point of `ℝ¹` lies on the sphere of radius `r ≥ 0` about `y` exactly when its coordinate is
+one of the two endpoints `y 0 - r` and `y 0 + r`. -/
+theorem mem_sphere_fin_one {x y : EuclideanSpace ℝ (Fin 1)} {r : ℝ} (hr : 0 ≤ r) :
+    x ∈ Metric.sphere y r ↔ x 0 = y 0 - r ∨ x 0 = y 0 + r := by
+  rw [Metric.mem_sphere, dist_eq_norm, norm_fin_one, PiLp.sub_apply, abs_eq hr, or_comm,
+    sub_eq_iff_eq_add', sub_eq_iff_eq_add', ← sub_eq_add_neg]
+
+/-- A point of `ℝ¹` lies in the open ball of radius `r` about `y` exactly when its coordinate lies
+in the open interval `(y 0 - r, y 0 + r)`. -/
+theorem mem_ball_fin_one {x y : EuclideanSpace ℝ (Fin 1)} {r : ℝ} :
+    x ∈ Metric.ball y r ↔ y 0 - r < x 0 ∧ x 0 < y 0 + r := by
+  rw [Metric.mem_ball, dist_eq_norm, norm_fin_one, PiLp.sub_apply, abs_sub_lt_iff,
+    sub_lt_iff_lt_add', sub_lt_comm, and_comm]
 
 /-- The squared Euclidean norm on `ℝ²` is the sum of the squared coordinates. -/
 theorem norm_sq_fin_two (x : EuclideanSpace ℝ (Fin 2)) : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
@@ -315,6 +341,12 @@ theorem abs_sub_eq_sqrt_two_mul_norm_single_sub_single [DecidableEq ι] (i j : �
   rw [(EuclideanSpace.orthonormal_single (𝕜 := ℝ) (ι := ι)).norm_sub_eq_sqrt_two hij,
     Real.mul_self_sqrt zero_le_two]
   norm_num [hij, hij.symm]
+
+/-- The difference of two distinct standard basis vectors has norm `√2`. -/
+@[simp]
+theorem norm_single_one_sub_single_one [RCLike 𝕜] [DecidableEq ι] {i j : ι} (hij : i ≠ j) :
+    ‖single j (1 : 𝕜) - single i 1‖ = √2 :=
+  orthonormal_single.norm_sub_eq_sqrt_two hij.symm
 
 section take
 
@@ -1125,7 +1157,8 @@ def cons : EuclideanSpace 𝕜 (Fin (n + 1)) →ₗᵢ[𝕜] W where
   norm_map' v := by
     obtain ⟨z, rfl⟩ := (EuclideanSpace.consEquivL 𝕜 n).surjective v
     have hz : ⟪z.1 • t, ψ z.2⟫_𝕜 = 0 := by rw [inner_smul_left, hψ, mul_zero]
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+        ContinuousLinearEquiv.coe_toLinearEquiv,
       Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply, LinearMap.coprod_apply,
       LinearMap.toSpanSingleton_apply, coe_toLinearMap]
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.norm_consEquivL_sq, sq, sq, sq,

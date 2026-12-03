@@ -21,6 +21,8 @@ import TauCeti.Algebra.Module.Basic
 This file collects elementary facts about scalar actions on seminormed additive groups and real
 normed spaces:
 
+* `LinearMap.eq_zero_of_norm_apply_le`: a linear map with globally bounded values over a
+  nontrivially normed field is zero.
 * `TauCeti.isOpen_exists_mem_norm_sum_lt`: existence of a small finite linear combination
   with coefficients in a fixed set is an open condition on a family of vectors.
 * `RingHomIsometric.intCastRingHom`: in a seminormed ring in which `ℤ` acts isometrically and
@@ -66,7 +68,9 @@ normed spaces:
   distance by `‖r‖ₑ`.
 * `TauCeti.norm_div_norm_smul_le`: for a bounded real scalar action, rescaling a vector `y` by
   `τ / ‖y‖` gives a vector of norm at most `‖τ‖`, for any real `τ` (exactly `‖τ‖` when `‖y‖ ≠ 0`
-  and the action preserves norms; `0` when `‖y‖ = 0`).
+  and the action preserves norms; `0` when `‖y‖ = 0`). In particular
+  `TauCeti.norm_inv_norm_smul_le_one`: normalizing `y` by its norm gives a vector of norm at
+  most `1`.
 * `Continuous.div_norm_smul`: for a continuous real scalar action and continuous `τ` and `y`, the
   radial rescaling `p ↦ (τ p / ‖y p‖) • y p` is continuous as long as `τ` vanishes on the frontier
   of the locus where `‖y‖` vanishes.
@@ -372,6 +376,12 @@ theorem norm_div_norm_smul_le {F : Type*} [SeminormedAddGroup F] [SMulZeroClass 
     rw [norm_div, Real.norm_of_nonneg (norm_nonneg y), div_eq_mul_inv, mul_assoc]
     exact mul_le_of_le_one_right (norm_nonneg τ) inv_mul_le_one
 
+/-- For a bounded real scalar action, normalizing a vector `y` by its norm gives a vector of norm
+at most `1` (exactly `1` when `‖y‖ ≠ 0` and the action preserves norms; `0` when `‖y‖ = 0`). -/
+theorem norm_inv_norm_smul_le_one {F : Type*} [SeminormedAddGroup F] [SMulZeroClass ℝ F]
+    [IsBoundedSMul ℝ F] (y : F) : ‖‖y‖⁻¹ • y‖ ≤ 1 := by
+  simpa using norm_div_norm_smul_le y 1
+
 /-- The norm of `x` is at most the sum of the norms of the midpoint `2⁻¹ • (x + y)` and the half
 difference `2⁻¹ • (x - y)`, which add up to `x`
 (`TauCeti.inv_two_smul_add_add_inv_two_smul_sub`). -/
@@ -458,6 +468,20 @@ theorem LipschitzWith.smul_const {α 𝕜 E : Type*} [PseudoEMetricSpace α] [Se
   exact hc.comp hf
 
 namespace LinearMap
+
+/-- A linear map over a nontrivially normed field with uniformly bounded values is zero.
+The domain needs no topology. -/
+theorem eq_zero_of_norm_apply_le {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommMonoid E] [Module 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (L : E →ₗ[𝕜] F) {C : ℝ} (h : ∀ x, ‖L x‖ ≤ C) : L = 0 := by
+  ext x
+  rw [LinearMap.zero_apply]
+  by_contra hn
+  have hp : 0 < ‖L x‖ := norm_pos_iff.mpr hn
+  obtain ⟨a, ha⟩ := NormedField.exists_lt_norm 𝕜 (C / ‖L x‖)
+  have hax := h (a • x)
+  rw [map_smul, norm_smul] at hax
+  exact (not_lt_of_ge hax) ((div_lt_iff₀ hp).mp ha)
 
 /-- The value of a semilinear map `L : (ι → R) →ₛₗ[σ] F` on a finite product at a vector `v` is
 bounded by `∑ j, ‖σ (v j)‖ * ‖L (Pi.single j 1)‖`, its values at the coordinate vectors weighted

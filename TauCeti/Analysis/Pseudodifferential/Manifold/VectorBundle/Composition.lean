@@ -311,6 +311,30 @@ theorem sectionClassicalPrincipalSymbol_comp
   push_cast
   ring
 
+/-- **Composing with operators of order `0` on both sides.** For `B : Γ(G) → Γ(E)` and
+`A : Γ(F) → Γ(G')` of order `0` and `P : Γ(E) → Γ(F)` of order `m`,
+`σ_m(A ∘ P ∘ B)(x, ξ) = σ₀(A)(x, ξ) ∘ σ_m(P)(x, ξ) ∘ σ₀(B)(x, ξ)`. This is the principal symbol
+of an entry `prᵢ ∘ P ∘ inⱼ` of an operator between direct sums, and of a block `inᵢ ∘ Pᵢⱼ ∘ prⱼ`. -/
+theorem sectionClassicalPrincipalSymbol_comp_comp {U' : Type*} [NormedAddCommGroup U']
+    [NormedSpace ℂ U'] [FiniteDimensional ℂ U'] {G' : M → Type*}
+    [TopologicalSpace (TotalSpace U' G')] [∀ x, AddCommGroup (G' x)] [∀ x, Module ℝ (G' x)]
+    [∀ x, Module ℂ (G' x)] [∀ x, TopologicalSpace (G' x)] [FiberBundle U' G']
+    [VectorBundle ℝ U' G'] [VectorBundle ℂ U' G']
+    [ContMDiffVectorBundle ∞ U' G' 𝓘(ℝ, CoordinateSpace n)]
+    {B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {A : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U', G'⟯}
+    (hA : A ∈ sectionClassicalPseudodifferentialOperators 0)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hB : B ∈ sectionClassicalPseudodifferentialOperators 0) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m (A ∘ₗ P ∘ₗ B) x ξ =
+      sectionClassicalPrincipalSymbol 0 A x ξ ∘ₗ sectionClassicalPrincipalSymbol m P x ξ ∘ₗ
+        sectionClassicalPrincipalSymbol 0 B x ξ := by
+  have h := sectionClassicalPrincipalSymbol_comp hA
+    (comp_mem_sectionClassicalPseudodifferentialOperators hP hB) x ξ
+  rw [sectionClassicalPrincipalSymbol_comp hP hB, add_zero, zero_add] at h
+  exact h
+
 /-! ### Ellipticity -/
 
 /-- **Compositions of elliptic operators are elliptic.** If `P : Γ(E) → Γ(F)` of order `m` and

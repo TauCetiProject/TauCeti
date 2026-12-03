@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Topology.Order.IsLUB
@@ -238,10 +239,7 @@ theorem atomicPart_apply_compl (μ : Measure X) [SFinite μ] :
 singular to every measure with zero singleton masses. -/
 theorem mutuallySingular_atomicPart (μ ν : Measure X) [SFinite μ] [NullSingletonClass ν] :
     atomicPart μ ⟂ₘ ν :=
-  ⟨(positiveSingletons μ)ᶜ, (measurableSet_positiveSingletons μ).compl,
-    atomicPart_apply_compl μ, by
-      rw [compl_compl]
-      exact (countable_positiveSingletons μ).measure_zero ν⟩
+  .of_countable (countable_positiveSingletons μ) (atomicPart_apply_compl μ)
 
 /-- The point-mass part and the diffuse remainder sum to the original s-finite measure. -/
 theorem atomicPart_add_diffusePart (μ : Measure X) [SFinite μ] :
