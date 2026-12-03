@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalize
 # Monomial conjugation between parahoric subgroups of `GL_m(K)`
 
 Over a field `K` with valuation subring `A` and maximal ideal `𝔪 = IsLocalRing.maximalIdeal A`,
-combining the monomial-conjugation entry formula `TauCeti.coe_monomial_inv_mul_mul_apply` with the
+combining the entry formula `TauCeti.coe_permutationGL_mul_diagGL_inv_mul_mul_apply` with the
 integral-lifting criterion between `GL m A` and `GL m K` yields a general valuation criterion for
 monomial conjugation into the image of `TauCeti.parahoricSubgroup τ 𝔪`, a uniformizer criterion
 between two parahoric subgroups, and the parahoric descent conjugation by
@@ -25,10 +25,12 @@ between two parahoric subgroups, and the parahoric descent conjugation by
   `GL m K` with integral entries and determinant of valuation `1` lifts to `GL m A`.
 * `ValuationSubring.valuation_det_map_eq_one`: the image of any element of `GL m A` in `GL m K`
   has determinant of valuation `1`.
-* `ValuationSubring.monomial_inv_mul_mul_mem_map_parahoricSubgroup`: valuation criterion for
-  monomial conjugation into the image of `TauCeti.parahoricSubgroup τ 𝔪`.
-* `ValuationSubring.monomial_inv_mul_mul_mem_map_parahoricSubgroup_of_uniformizer`: uniformizer
-  criterion for monomial conjugation between two parahoric subgroups.
+* `ValuationSubring.permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup`: valuation
+  criterion for conjugation by `permutationGL σ * diagGL t` into the image of
+  `TauCeti.parahoricSubgroup τ 𝔪`.
+* `ValuationSubring.permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup_of_uniformizer`:
+  uniformizer criterion for conjugation by `permutationGL σ * diagGL t` between two parahoric
+  subgroups.
 * `ValuationSubring.conj_diagGL_mulSingle_inv_mem_map_parahoricSubgroup`: conjugation by
   `diagGL (Pi.mulSingle i ϖ⁻¹)` sends elements of the parahoric subgroup for
   `OrderDual.toDual (min · i)` with off-diagonal `i`-th column in `𝔪` into the parahoric subgroup
@@ -85,8 +87,8 @@ theorem valuation_det_map_eq_one {m : Type*} [Fintype m] [DecidableEq m] (k : GL
 /-- Valuation criterion for a monomial conjugate `(permutationGL σ * diagGL t)⁻¹ * g *
 (permutationGL σ * diagGL t)` to lie in the image of `TauCeti.parahoricSubgroup τ (maximalIdeal A)`
 in `GL m K`. -/
-theorem monomial_inv_mul_mul_mem_map_parahoricSubgroup {m α : Type*} [Fintype m] [DecidableEq m]
-    [LinearOrder α] (τ : m → α) (σ : Equiv.Perm m) (t : m → Kˣ) {g : GL m K}
+theorem permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup {m α : Type*} [Fintype m]
+    [DecidableEq m] [LinearOrder α] (τ : m → α) (σ : Equiv.Perm m) (t : m → Kˣ) {g : GL m K}
     (hdet : A.valuation (g : Matrix m m K).det = 1)
     (hint : ∀ a b : m,
       A.valuation ((g : Matrix m m K) (σ a) (σ b)) * A.valuation (t b : K) ≤
@@ -101,8 +103,8 @@ theorem monomial_inv_mul_mul_mem_map_parahoricSubgroup {m α : Type*} [Fintype m
     (permutationGL (k := K) σ * diagGL t)⁻¹ * g * (permutationGL (k := K) σ * diagGL t)
   have hval (a b : m) : A.valuation ((c : Matrix m m K) a b) = (A.valuation (t a : K))⁻¹ *
       (A.valuation ((g : Matrix m m K) (σ a) (σ b)) * A.valuation (t b : K)) := by
-    rw [coe_monomial_inv_mul_mul_apply, map_mul, map_mul, Units.val_inv_eq_inv_val, map_inv₀,
-      mul_assoc]
+    rw [coe_permutationGL_mul_diagGL_inv_mul_mul_apply, map_mul, map_mul,
+      Units.val_inv_eq_inv_val, map_inv₀, mul_assoc]
   have hc_le (a b : m) : A.valuation ((c : Matrix m m K) a b) ≤ 1 := by
     rw [hval]
     exact (inv_mul_le_iff₀ (pos_iff_ne_zero.mpr (by simp))).mpr (by simpa using hint a b)
@@ -126,7 +128,7 @@ uniformizer `ϖ : Kˣ` of `A` and `g` in the image of `parahoricSubgroup τ₂ (
 conjugate `(permutationGL σ * diagGL t)⁻¹ * g * (permutationGL σ * diagGL t)` lies in the image of
 `parahoricSubgroup τ₁ (maximalIdeal A)` whenever every nonzero entry `g (σ a) (σ b)` satisfies the
 valuation-step inequality between `τ₂` and `τ₁`. -/
-theorem monomial_inv_mul_mul_mem_map_parahoricSubgroup_of_uniformizer
+theorem permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup_of_uniformizer
     {m α β : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] [LinearOrder β]
     (τ₁ : m → α) (τ₂ : m → β) (σ : Equiv.Perm m) (t : m → Kˣ) {ϖ : Kˣ}
     (hϖ : A.valuation (ϖ : K) < 1)
@@ -157,8 +159,8 @@ theorem monomial_inv_mul_mul_mem_map_parahoricSubgroup_of_uniformizer
             gcongr
       _ = A.valuation (t b : K) * _ := mul_comm _ _
       _ ≤ _ := hle
-  refine A.monomial_inv_mul_mul_mem_map_parahoricSubgroup τ₁ σ t (A.valuation_det_map_eq_one k)
-    (fun a b ↦ ?_) (fun a b hab ↦ ?_)
+  refine A.permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup τ₁ σ t
+    (A.valuation_det_map_eq_one k) (fun a b ↦ ?_) (fun a b hab ↦ ?_)
   · rcases ht a b with h0 | hle
     · simp [h0]
     · refine (hstep a b hle).trans ?_
@@ -204,7 +206,7 @@ theorem conj_diagGL_mulSingle_inv_mem_map_parahoricSubgroup
       · subst hb; exact (A.valuation_lt_one_iff _).mpr (by simpa using hp_col a ha)
       · exact hk a b (by simpa [τ₂, ha, hb] using hab)
   simpa only [map_one, one_mul] using
-    A.monomial_inv_mul_mul_mem_map_parahoricSubgroup_of_uniformizer τ₁ τ₂ 1
+    A.permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup_of_uniformizer τ₁ τ₂ 1
       (Pi.mulSingle i ϖ⁻¹) hϖ hϖ_max hp₂ fun a b ↦ Or.inr <| by
         rcases eq_or_ne a i with ha | ha <;> rcases eq_or_ne b i with hb | hb
         · simp [τ₁, τ₂, ha, hb]

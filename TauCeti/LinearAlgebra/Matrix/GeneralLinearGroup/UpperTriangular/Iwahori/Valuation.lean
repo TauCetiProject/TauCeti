@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.ParahoricConj
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.RingTheory.Valuation.Basic
 
@@ -362,7 +362,8 @@ theorem _root_.ValuationSubring.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne
   have hentry (i j : Fin N) :
       ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
         ((s i)⁻¹ : Kˣ) * (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) * (s j : Kˣ) := by
-    simpa [n, π, sub_eq_add_neg] using coe_monomial_inv_mul_mul_apply π⁻¹ s k i j
+    simpa [n, π, sub_eq_add_neg] using
+      coe_permutationGL_mul_diagGL_inv_mul_mul_apply π⁻¹ s k i j
   have hsame {i j : Fin N} (h : a ≤ i ↔ a ≤ j) :
       ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
         (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) := by
@@ -409,7 +410,7 @@ theorem _root_.ValuationSubring.conj_diagGL_mulSingle_mem_map_parahoricSubgroup
   obtain ⟨k, hk, rfl⟩ := Subgroup.mem_map.mp hg
   rw [mem_parahoricSubgroup] at hk
   simpa only [map_one, one_mul] using
-    A.monomial_inv_mul_mul_mem_map_parahoricSubgroup (fun i : m ↦ decide (i = b)) 1
+    A.permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup (fun i : m ↦ decide (i = b)) 1
       (Pi.mulSingle b ϖ) (A.valuation_det_map_eq_one k)
       (fun i j ↦ by
         rcases eq_or_ne b i with rfl | hi <;> rcases eq_or_ne b j with rfl | hj
