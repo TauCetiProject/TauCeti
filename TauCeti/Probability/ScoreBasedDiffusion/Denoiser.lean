@@ -126,6 +126,16 @@ theorem isProbabilityMeasure_gaussianPosteriorMeasure (hp : 0 < smoothedDensity 
   rwa [gaussianPosteriorMeasure_eq_withDensity, withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ]
 
+/-- The Gaussian posterior is finite: it is zero when the smoothed density vanishes and
+has unit mass otherwise. -/
+instance isFiniteMeasure_gaussianPosteriorMeasure :
+    IsFiniteMeasure (gaussianPosteriorMeasure μ₀ c s y) := by
+  rcases (smoothedDensity_nonneg μ₀ c s y).eq_or_lt with hp | hp
+  · simpa [gaussianPosteriorMeasure_eq_withDensity, ← hp, ← Pi.zero_def] using
+      (inferInstance : IsFiniteMeasure (0 : Measure (EuclideanSpace ℝ ι)))
+  · have := isProbabilityMeasure_gaussianPosteriorMeasure hp
+    infer_instance
+
 /-- Integrating against the Gaussian posterior is integrating against the likelihood weight and
 scaling by the inverse smoothed density; no integrability assumption on `g` is needed. -/
 theorem integral_gaussianPosteriorMeasure
@@ -176,18 +186,18 @@ theorem posteriorCov_def (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) (
         rankOne ℝ (x - denoiser μ₀ c s y) (x - denoiser μ₀ c s y) ∂μ₀ :=
   (rfl)
 
-/-- The denoiser is the mean of the Gaussian posterior measure. -/
-theorem denoiser_eq_integral_gaussianPosteriorMeasure
-    (μ₀ : Measure (EuclideanSpace ℝ ι)) (y : EuclideanSpace ℝ ι) :
-    denoiser μ₀ c s y = ∫ x, x ∂(gaussianPosteriorMeasure μ₀ c s y) := by
+/-- The Gaussian posterior mean is the denoiser. -/
+@[simp] theorem integral_id_gaussianPosteriorMeasure
+    {μ₀ : Measure (EuclideanSpace ℝ ι)} {y : EuclideanSpace ℝ ι} :
+    ∫ x, x ∂(gaussianPosteriorMeasure μ₀ c s y) = denoiser μ₀ c s y := by
   rw [integral_gaussianPosteriorMeasure, denoiser_def]
 
-/-- The posterior covariance is the Gaussian posterior integral of the centered rank-one
-operator. -/
-theorem posteriorCov_eq_integral_gaussianPosteriorMeasure
-    (μ₀ : Measure (EuclideanSpace ℝ ι)) (y : EuclideanSpace ℝ ι) :
-    posteriorCov μ₀ c s y = ∫ x, rankOne ℝ (x - denoiser μ₀ c s y) (x - denoiser μ₀ c s y)
-      ∂(gaussianPosteriorMeasure μ₀ c s y) := by
+/-- The Gaussian posterior integral of the rank-one operator centered at the denoiser is the
+posterior covariance. -/
+@[simp↓] theorem integral_rankOne_sub_denoiser_gaussianPosteriorMeasure
+    {μ₀ : Measure (EuclideanSpace ℝ ι)} {y : EuclideanSpace ℝ ι} :
+    ∫ x, rankOne ℝ (x - denoiser μ₀ c s y) (x - denoiser μ₀ c s y)
+      ∂(gaussianPosteriorMeasure μ₀ c s y) = posteriorCov μ₀ c s y := by
   rw [integral_gaussianPosteriorMeasure, posteriorCov_def]
 
 /-- The denoiser is measurable, for every signal and noise level. -/
@@ -478,10 +488,10 @@ theorem norm_denoiser_le_of_ae_norm_le [NeZero μ₀] {R : ℝ}
     (hR : ∀ᵐ x ∂μ₀, ‖x‖ ≤ R) (y : EuclideanSpace ℝ ι) :
     ‖denoiser μ₀ c s y‖ ≤ R := by
   rcases (smoothedDensity_nonneg μ₀ c s y).eq_or_lt with hp | hp
-  · have hR₀ : 0 ≤ R := nonneg_of_ae_abs_le (hR.mono fun x hx ↦ (abs_norm x).trans_le hx)
+  · have hR₀ : 0 ≤ R := nonneg_of_ae_norm_le hR
     simpa [denoiser_def, ← hp] using hR₀
   have := isProbabilityMeasure_gaussianPosteriorMeasure hp
-  rw [denoiser_eq_integral_gaussianPosteriorMeasure μ₀]
+  rw [← integral_id_gaussianPosteriorMeasure]
   simpa only [probReal_univ, mul_one] using
     norm_integral_le_of_norm_le_const
       (gaussianPosteriorMeasure_absolutelyContinuous (c := c) (s := s) (y := y) |>.ae_le hR)
@@ -495,13 +505,6 @@ theorem variance_inner_gaussianPosteriorMeasure (w : EuclideanSpace ℝ ι)
       ⟪posteriorCov μ₀ c s y w, w⟫ := by
   let ν := gaussianPosteriorMeasure μ₀ c s y
   let m := denoiser μ₀ c s y
-  have : IsFiniteMeasure ν := by
-    rcases (smoothedDensity_nonneg μ₀ c s y).eq_or_lt with hp | hp
-    · simpa only [ν, gaussianPosteriorMeasure_eq_withDensity, ← hp, div_zero, ENNReal.ofReal_zero,
-        ← Pi.zero_def, withDensity_zero] using
-        (inferInstance : IsFiniteMeasure (0 : Measure (EuclideanSpace ℝ ι)))
-    · have := isProbabilityMeasure_gaussianPosteriorMeasure hp
-      infer_instance
   have hsq : Integrable (fun x ↦ ‖x - m‖ ^ 2) ν := by
     simpa only [m, sq, norm_rankOne] using hg.norm
   have hcenter : MemLp (fun x ↦ x - m) 2 ν :=
@@ -510,9 +513,9 @@ theorem variance_inner_gaussianPosteriorMeasure (w : EuclideanSpace ℝ ι)
     have hcancel : (fun x ↦ (x - m) + m) = id := by funext x; exact sub_add_cancel x m
     rw [← hcancel]
     exact (hcenter.integrable one_le_two).add (integrable_const m)
-  rw [denoiser_eq_integral_gaussianPosteriorMeasure μ₀ y] at hg
-  rw [posteriorCov_eq_integral_gaussianPosteriorMeasure μ₀ y,
-    denoiser_eq_integral_gaussianPosteriorMeasure μ₀ y]
+  rw [← integral_id_gaussianPosteriorMeasure] at hg
+  rw [← integral_rankOne_sub_denoiser_gaussianPosteriorMeasure,
+    ← integral_id_gaussianPosteriorMeasure]
   exact variance_inner_eq_inner_integral_rankOne w hi hg
 
 /-- If `‖x‖ ≤ R` almost everywhere, the quadratic form of the totalized posteriorCov along `w`
@@ -549,8 +552,7 @@ theorem norm_noisyScore_le_of_ae_norm_le [NeZero μ₀] {R : ℝ}
   by_cases hμ : IsFiniteMeasure μ₀
   swap
   · rw [noisyScore_eq_zero_of_not_isFiniteMeasure hR hμ]
-    have hR₀ : 0 ≤ R := nonneg_of_ae_abs_le
-      (hR.mono fun x hx ↦ (abs_norm x).trans_le hx)
+    have hR₀ : 0 ≤ R := nonneg_of_ae_norm_le hR
     simpa using div_nonneg
       (add_nonneg (norm_nonneg y) (mul_nonneg (abs_nonneg c) hR₀)) (sq_nonneg s)
   rw [noisyScore_eq_denoiser hs, norm_smul, Real.norm_of_nonneg (by positivity), div_eq_mul_inv,

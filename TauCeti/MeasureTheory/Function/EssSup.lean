@@ -25,7 +25,8 @@ change at a single null point need not affect the essential supremum.
 
 An almost everywhere bound on the absolute value of a real function, with respect to a measure
 whose almost-everywhere filter is nontrivial, is nonnegative (`TauCeti.nonneg_of_ae_abs_le`), and
-so is one on a set of nonzero measure (`TauCeti.nonneg_of_ae_restrict_abs_le`).
+so is one on a set of nonzero measure (`TauCeti.nonneg_of_ae_restrict_abs_le`). The same holds for
+an almost everywhere norm bound (`TauCeti.nonneg_of_ae_norm_le`).
 
 The file also records two facts about the essential oscillation `essSup f μ - essInf f μ` of a
 real function: a function with values in an interval of length `L` has essential oscillation at
@@ -68,6 +69,12 @@ theorem nonneg_of_ae_abs_le [(ae ν).NeBot] {g : α → ℝ} {W : ℝ} (h : ∀�
     0 ≤ W := by
   obtain ⟨x, hx⟩ := h.exists
   exact (abs_nonneg _).trans hx
+
+/-- An almost everywhere norm bound with respect to a nonzero measure is nonnegative. -/
+theorem nonneg_of_ae_norm_le {E : Type*} [SeminormedAddGroup E] [(ae ν).NeBot]
+    {g : α → E} {R : ℝ} (h : ∀ᵐ x ∂ν, ‖g x‖ ≤ R) : 0 ≤ R := by
+  obtain ⟨x, hx⟩ := h.exists
+  exact (norm_nonneg _).trans hx
 
 /-- An almost everywhere bound on the absolute value of a real function on a set of nonzero
 measure is nonnegative. -/

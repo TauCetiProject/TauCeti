@@ -258,7 +258,7 @@ theorem condExp_ae_eq_denoiser (hX : HasLaw X μ₀ P)
     measurable_snd.stronglyMeasurable hXi).trans
       (.of_forall fun ω ↦ by
          dsimp only
-         rw [gaussianPosterior_apply, ← denoiser_eq_integral_gaussianPosteriorMeasure])
+         rw [gaussianPosterior_apply, integral_id_gaussianPosteriorMeasure])
 
 /-- **Tweedie's formula, noise form.** If `X` has law `μ₀`, `Z` is a standard Gaussian vector
 independent of `X`, both are measurable and `s ≠ 0`, then the conditional expectation of the
@@ -348,7 +348,7 @@ theorem tweedie_covariance (hX : HasLaw X μ₀ P)
   · filter_upwards [condExp_ae_eq_denoiser hX hZ hXZ hXm hZm hs hXi] with ω hω
     rw [hω]
   · dsimp only
-    rw [gaussianPosterior_apply, ← posteriorCov_eq_integral_gaussianPosteriorMeasure,
+    rw [gaussianPosterior_apply, integral_rankOne_sub_denoiser_gaussianPosteriorMeasure,
       (hasFDerivAt_noisyScore hs _).fderiv]
     match_scalars <;> field_simp
     ring
