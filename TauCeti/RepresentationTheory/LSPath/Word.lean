@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.LSPath.PartialInverse
 public import TauCeti.RepresentationTheory.LSPath.StringLength
 import TauCeti.Logic.Relation
 import Mathlib.Algebra.Order.Archimedean.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Bounds on words of path root operators

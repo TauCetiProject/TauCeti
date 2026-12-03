@@ -15,24 +15,18 @@ expansion in the simple roots. This file records that height respects every inte
 among the roots: a vanishing integral combination of roots has a vanishing combination of heights,
 so two integral combinations with the same value have the same combination of heights. When the
 roots span the weight space, it also extends height to the linear functional which sums the
-coordinates in the simple-root basis. Ahead of all this, it records how bases,
-heights and positivity are transported along equivalences of root pairings (in particular an
-automorphism permuting the simple roots preserves heights), and how reflection in a root changes
-height: reflection in a simple root subtracts the corresponding Cartan integer.
+coordinates in the simple-root basis. Ahead of all this, it records how heights and positivity
+are transported along equivalences of root pairings (in particular an automorphism permuting the
+simple roots preserves heights), and how reflection in a root changes height: reflection in a
+simple root subtracts the corresponding Cartan integer.
 
 ## Main definitions
 
-* `RootPairing.Base.supportPerm` is the permutation of `b.support` induced by an automorphism
-  stabilizing `b.support`.
 * `TauCeti.heightLinearMap` is the linear extension of root height to the weight
   space of a root system.
 
 ## Main results
 
-* `RootPairing.Base.map_one` and `RootPairing.Base.map_mul`: transporting bases is an action of the
-  automorphism group, `RootPairing.Base.map_eq_of_forall_mem_support` says an automorphism
-  permuting the simple roots fixes the base, and `RootPairing.Base.mem_support_indexEquiv_iff` says
-  it preserves simple-root membership in both directions.
 * `RootPairing.Base.height_map` and `RootPairing.Base.isPos_map_iff`: an equivalence of root
   pairings carries the height and the positivity of a root relative to a base to those of its
   image relative to the transported base; `RootPairing.Base.height_indexEquiv` and
@@ -42,10 +36,9 @@ height: reflection in a simple root subtracts the corresponding Cartan integer.
 * `RootPairing.Base.height_reflectionPerm` computes the height after an arbitrary root reflection;
   `RootPairing.Base.height_reflectionPerm_lt_iff` characterizes strict height decrease under a
   simple reflection by positivity of the corresponding Cartan integer.
-* `RootPairing.pairingIn_eq_sum_of_root_eq_sum` reads the `S`-valued pairings (the Cartan
-  integers when `S = ℤ`) of an `S`-linear combination of roots off those of its summands.
-* `RootPairing.Base.apply_root_eq_height_zsmul` says that an additive map taking the constant
-  value `c` on the simple roots takes the value `ht(α) • c` on every root.
+* `RootPairing.Base.apply_root_eq_height_zsmul`: over a coefficient ring of characteristic zero,
+  an additive homomorphism taking the value `c` on every simple root sends each root `α` to
+  `ht(α) • c`.
 * `TauCeti.sum_mul_height_eq_zero_of_sum_zsmul_root_eq_zero` says that height respects integral
   relations among roots.
 * `TauCeti.sum_mul_height_eq_of_sum_zsmul_root_eq` compares the heights of two integral
@@ -67,57 +60,6 @@ section Map
 
 variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   {P₂ : RootPairing ι₂ R M₂ N₂}
-
-/-- Transporting a base along the identity automorphism does nothing. -/
-@[simp]
-protected theorem map_one (b : P.Base) : b.map (1 : P.Aut) = b := by
-  classical
-  ext i
-  simp
-
-/-- Transporting a base along a product of automorphisms transports it along each factor in turn,
-the right-hand factor first. -/
-protected theorem map_mul (b : P.Base) (g h : P.Aut) : b.map (g * h) = (b.map h).map g := by
-  classical
-  ext i
-  simp [Finset.image_image]
-
-/-- An automorphism carrying every simple root of `b` to a simple root fixes `b`. -/
-theorem map_eq_of_forall_mem_support {b : P.Base} {u : P.Aut}
-    (hu : ∀ j ∈ b.support, u.indexEquiv j ∈ b.support) : b.map u = b := by
-  classical
-  exact ext <| Finset.eq_of_subset_of_card_le (by simpa [Finset.image_subset_iff] using hu)
-    (by rw [support_map_eq, Finset.card_image_of_injective _ u.indexEquiv.injective])
-
-/-- An automorphism carrying `b.support` into itself maps a root index into `b.support` if and only
-if the index already lies in `b.support`, because `b.support` is finite. -/
-theorem mem_support_indexEquiv_iff (b : P.Base) {u : P.Aut}
-    (hu : ∀ j ∈ b.support, u.indexEquiv j ∈ b.support) (i : ι) :
-    u.indexEquiv i ∈ b.support ↔ i ∈ b.support := by
-  classical
-  -- `b.support` is the image of itself under `u`, since `u` fixes `b`.
-  conv_lhs => rw [← map_eq_of_forall_mem_support hu, support_map_eq]
-  exact u.indexEquiv.injective.mem_finset_image
-
-/-- The permutation of `b.support` induced by an automorphism stabilizing `b.support`. -/
-noncomputable def supportPerm (b : P.Base) {σ : P.Aut}
-    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) : Equiv.Perm b.support :=
-  Equiv.Perm.subtypePerm σ.indexEquiv (b.mem_support_indexEquiv_iff hσ)
-
-@[simp] theorem coe_supportPerm_apply (b : P.Base) {σ : P.Aut}
-    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) (i : b.support) :
-    (b.supportPerm hσ i : ι) = σ.indexEquiv i := by simp [supportPerm]
-
-@[simp] theorem coe_supportPerm_symm_apply (b : P.Base) {σ : P.Aut}
-    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) (i : b.support) :
-    ((b.supportPerm hσ).symm i : ι) = σ.indexEquiv.symm i := by rfl
-
-@[simp] theorem sameCycle_supportPerm_iff (b : P.Base) {σ : P.Aut}
-    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {i j : b.support} :
-    Equiv.Perm.SameCycle (b.supportPerm hσ) i j ↔
-      Equiv.Perm.SameCycle σ.indexEquiv (i : ι) (j : ι) :=
-  exists_congr fun k ↦ by
-    rw [← Subtype.coe_inj, supportPerm, Equiv.Perm.subtypePerm_zpow, Equiv.Perm.subtypePerm_apply]
 
 /-- **Heights are transported along equivalences of root pairings.** The image of a root under an
 equivalence `e` has, relative to the transported base `b.map e`, the height of the original root
@@ -184,10 +126,10 @@ theorem height_eq_one_iff [CharZero R] (b : P.Base) {i : ι} :
     have : ∑ j ∈ b.support, -(f j : ℤ) ≤ 0 := Finset.sum_nonpos fun _ _ ↦ by omega
     omega
 
-/-- **A map constant on the simple roots is the height acting on that constant.** Expanding a
-root in the simple roots and applying the map termwise turns the value `c` on every simple root
-into the value `ht(α) • c` on every root. Only additivity is used, so the map may be any additive
-homomorphism into an arbitrary additive commutative group. -/
+/-- **A map constant on the simple roots is the height acting on that constant.** Over a
+coefficient ring of characteristic zero, where the height of a root is defined, an additive
+homomorphism `g` from the weight space to an additive commutative group that takes the value `c` on
+every simple root sends each root `α` to `ht(α) • c`. -/
 theorem apply_root_eq_height_zsmul [CharZero R] (b : P.Base) {F A : Type*} [AddCommGroup A]
     [FunLike F M A] [AddMonoidHomClass F M A] (g : F) {c : A}
     (hg : ∀ j ∈ b.support, g (P.root j) = c) (i : ι) :
@@ -223,24 +165,6 @@ lemma height_reflectionPerm_lt_iff {i j : ι} (hi : i ∈ b.support) :
 end Reflection
 
 end RootPairing.Base
-
-namespace RootPairing
-
-/-- **The pairings of a linear combination of roots** are the matching combination of pairings:
-if `αᵢ = ∑ₖ fₖ αₖ` with coefficients in a ring `S ⊆ R` containing every pairing, then
-`⟨αᵢ, αₗ^∨⟩ = ∑ₖ fₖ ⟨αₖ, αₗ^∨⟩` in `S`. For `S = ℤ` these are the Cartan integers of an integral
-combination of roots. -/
-theorem pairingIn_eq_sum_of_root_eq_sum {ι R S M N : Type*} [CommRing R] [CommRing S]
-    [Algebra S R] [FaithfulSMul S R] [AddCommGroup M] [Module R M] [Module S M]
-    [IsScalarTower S R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
-    [P.IsValuedIn S] {s : Finset ι} {i : ι} {f : ι → S}
-    (h : P.root i = ∑ k ∈ s, f k • P.root k) (l : ι) :
-    P.pairingIn S i l = ∑ k ∈ s, f k * P.pairingIn S k l :=
-  FaithfulSMul.algebraMap_injective S R <| by
-    simp_rw [map_sum, map_mul, algebraMap_pairingIn, ← root_coroot'_eq_pairing, h, map_sum,
-      LinearMap.map_smul_of_tower, Algebra.smul_def]
-
-end RootPairing
 
 namespace TauCeti
 
