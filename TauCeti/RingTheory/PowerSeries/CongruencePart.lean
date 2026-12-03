@@ -7,7 +7,8 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import Mathlib.Tactic.FieldSimp
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # Congruence parts of power series

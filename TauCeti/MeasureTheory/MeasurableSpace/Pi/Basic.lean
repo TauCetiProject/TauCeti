@@ -24,6 +24,10 @@ It also records that appending an entry to a tuple with `Fin.snoc` is measurable
 (`TauCeti.MeasureTheory.measurable_finSnoc`), and that the length-`n + 1` prefix of a sequence is
 its length-`n` prefix with the entry at index `n` appended this way
 (`TauCeti.MeasureTheory.prefix_succ_eq_finSnoc_comp`).
+At the other end of a tuple, possibly of varying types, `MeasurableEquiv.piFinSuccAbove` at `0` is
+`Fin.cons` in the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`), and
+composing a measurable function with `Fin.cons` is measurable on the product of the head and the
+tail (`Measurable.comp_finCons`).
 
 It also records that recombining a block `z` on a finset `s` with the remaining coordinates of a
 point `w` of a dependent product is the finset update of `w` by `z`
@@ -140,3 +144,22 @@ end TauCeti
 theorem MeasurableSpace.pi_bot {ι : Type*} {α : ι → Type*} :
     MeasurableSpace.pi (m := fun _ => ⊥) = (⊥ : MeasurableSpace (∀ i, α i)) := by
   simp [MeasurableSpace.pi, MeasurableSpace.comap_bot]
+
+/-- The inverse of `MeasurableEquiv.piFinSuccAbove` at `0` is `Fin.cons`. The tail `w` has
+entries in `α i.succ`; this is the type `α (Fin.succAbove 0 i)` of the entries that
+`MeasurableEquiv.piFinSuccAbove` splits off, since `Fin.succAbove 0` is `Fin.succ` by `rfl`, as in
+Mathlib's `Fin.insertNthEquiv_zero`. -/
+theorem MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] (a : α 0) (w : ∀ i : Fin n, α i.succ) :
+    (MeasurableEquiv.piFinSuccAbove α 0).symm (a, w) = Fin.cons a w := by
+  rw [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_zero]
+  exact Fin.consEquiv_apply α (a, w)
+
+/-- Composing a measurable function on `∀ i : Fin (n + 1), α i` with `Fin.cons` is measurable on
+the product of the head and the tail. -/
+theorem Measurable.comp_finCons {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] {γ : Type*} [MeasurableSpace γ] {F : (∀ i, α i) → γ}
+    (hF : Measurable F) :
+    Measurable (fun p : α 0 × (∀ i : Fin n, α i.succ) => F (Fin.cons p.1 p.2)) :=
+  hF.comp <| measurable_pi_iff.2 <| Fin.forall_fin_succ.2
+    ⟨measurable_fst, fun i => (measurable_pi_apply i).comp measurable_snd⟩

@@ -45,6 +45,9 @@ The main results are:
 * `TauCeti.Symbol.continuous_of_seminorm_sub_le`: a family of symbols is continuous when the
   seminorms of its differences are dominated by seminorms of the differences of a continuous
   family;
+* `TauCeti.Symbol.tendsto_inclusion_of_eventually_bound`: symbols of order `m` with eventually
+  uniform estimates converge in every larger order `m' > m` once they converge at bounded
+  frequencies;
 * `TauCeti.Symbol.isUniform_iff_bddAbove_seminorm`: a symbol is uniform exactly when its seminorms
   are bounded independently of the compact set.
 * `TauCeti.Symbol.seminorm_comp_le`: the Leibniz estimate bounding the seminorms of a composition
@@ -412,6 +415,59 @@ theorem continuous_of_seminorm_sub_le {V' W' : Type*} [NormedAddCommGroup V'] [N
   have key : Tendsto (fun t ↦ Symbol.seminorm L α β (F t - F t₀)) (𝓝 t₀) (𝓝 0) :=
     squeeze_zero (fun _ ↦ apply_nonneg _ _) (fun t ↦ hC t t₀) hP
   simpa only [seminormFamily_apply] using (tendsto_order.1 key).2 ε hε
+
+open Filter Topology ContDiff in
+/-- **Convergence in a larger order.** For `m < m'`, symbols `f i` of order `m` converge to a
+symbol `a` of order `m` in the topology of `S^{m'}` when, on each compact set `K` of positions,
+
+* eventually along `l` the derivatives `∂ₓ^α ∂_ξ^β (f i)` satisfy the estimates of order `m` with
+  a constant independent of `i`, and
+* for each radius `ρ`, eventually along `l` they are `ε ⟨ξ⟩ ^ (m' - |β|)`-close to those of `a`
+  for the frequencies `‖ξ‖ ≤ ρ`.
+
+At large frequencies the order gap `m < m'` makes the difference small. -/
+theorem tendsto_inclusion_of_eventually_bound (h : m < m') {ι : Type*} {l : Filter ι}
+    {f : ι → Symbol n V W m} {a : Symbol n V W m}
+    (hbound : ∀ (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)), ∃ C : ℝ,
+      ∀ᶠ i in l, ∀ x ∈ K, ∀ ξ : CoordinateSpace n,
+        ‖mixedDeriv α β (f i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2))
+    (hnear : ∀ (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)) (ρ ε : ℝ), 0 < ε →
+      ∀ᶠ i in l, ∀ x ∈ K, ∀ ξ : CoordinateSpace n, ‖ξ‖ ≤ ρ →
+        ‖mixedDeriv α β (f i).coefficient x ξ - mixedDeriv α β a.coefficient x ξ‖ ≤
+          ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2)) :
+    Tendsto (fun i ↦ inclusion h.le (f i)) l (𝓝 (inclusion h.le a)) := by
+  rw [withSeminorms.tendsto_nhds]
+  rintro ⟨K, α, β⟩ ε hε
+  rw [seminormFamily_apply]
+  obtain ⟨C, hC⟩ := hbound K α β
+  set D := max C 0 + Symbol.seminorm K α β a
+  -- The factor `D ⟨ξ⟩ ^ (m - m')` tends to `0`.
+  have ht : Tendsto (fun ρ : ℝ ↦ D * (1 + ρ ^ 2) ^ ((m - m') / 2)) atTop (𝓝 0) := by
+    have h1 : Tendsto (fun ρ : ℝ ↦ 1 + ρ ^ 2) atTop atTop :=
+      tendsto_atTop_add_const_left _ _ (tendsto_pow_atTop two_ne_zero)
+    have h2 := (tendsto_rpow_neg_atTop (y := (m' - m) / 2) (by linarith)).comp h1
+    simpa [Function.comp_def, show -((m' - m) / 2) = (m - m') / 2 by ring] using h2.const_mul D
+  -- Split the frequencies at a radius `ρ` beyond which the order gap makes both terms small.
+  obtain ⟨ρ, hρ⟩ := eventually_atTop.1 (ht.eventually (ge_mem_nhds (half_pos hε)))
+  filter_upwards [hC, hnear K α β ρ _ (half_pos hε)] with i hiC hin
+  refine (seminorm_le_bound K α β _ (half_pos hε).le fun x hx ξ ↦ ?_).trans_lt (half_lt_self hε)
+  have hneg : ContDiff ℝ ∞ (-(inclusion h.le a).coefficient) := (contDiff_coefficient _).neg
+  rw [coefficient_sub, sub_eq_add_neg, mixedDeriv_add (contDiff_coefficient _) hneg,
+    mixedDeriv_neg, ← sub_eq_add_neg, coefficient_inclusion, coefficient_inclusion]
+  rcases le_or_gt ρ ‖ξ‖ with hξ | hξ
+  · have hB : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
+    calc _ ≤ ‖mixedDeriv α β (f i).coefficient x ξ‖ + ‖mixedDeriv α β a.coefficient x ξ‖ :=
+          norm_sub_le _ _
+      _ ≤ D * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
+          rw [add_mul]
+          exact add_le_add ((hiC x hx ξ).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
+            (by positivity))) (le_seminorm K α β a hx ξ)
+      _ = D * (1 + ‖ξ‖ ^ 2) ^ ((m - m') / 2) * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
+          rw [mul_assoc, ← Real.rpow_add hB]
+          ring_nf
+      _ ≤ ε / 2 * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) :=
+          mul_le_mul_of_nonneg_right (hρ ‖ξ‖ hξ) (by positivity)
+  · exact hin x hx ξ hξ.le
 
 end Topology
 
