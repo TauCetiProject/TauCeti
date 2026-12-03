@@ -77,6 +77,8 @@ normed spaces:
 * `TauCeti.norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub`: splitting `x` into the
   midpoint `2⁻¹ • (x + y)` and the half difference `2⁻¹ • (x - y)` bounds `‖x‖` by the sum of
   their norms, for instance `‖F‖ ≤ ‖F⁺‖ + ‖F⁻‖` for the self-dual and anti-self-dual parts.
+* `TauCeti.exists_nsmul_eq_and_norm_eq_div`: on a real normed space every `x` is `n • y` with
+  `‖y‖ = ‖x‖ / n`, for `n ≠ 0`.
 * `TauCeti.nonneg_of_forall_norm_eq_abs_le`: a bound on the absolute values of a real function on
   a sphere of nonnegative radius in a nontrivial real normed space is nonnegative.
 * `IsOpen.diam_pos`: a nonempty bounded open set in a nontrivial real normed space has positive
@@ -410,6 +412,13 @@ theorem norm_sub_div_smul_le_of_norm_smul_sub_smul_le {V : Type*} [SeminormedAdd
   have hh := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hJ.le)
   rw [← mul_assoc, inv_mul_cancel₀ hJ.ne', one_mul] at hh
   exact hh.trans (mul_le_mul_of_nonneg_right hD hS)
+
+/-- On a real normed space every `x` is `n` times `n⁻¹ • x`, a point of norm `‖x‖ / n`, for
+`n ≠ 0`. -/
+theorem exists_nsmul_eq_and_norm_eq_div {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (x : E) {n : ℕ} (hn : n ≠ 0) : ∃ y : E, n • y = x ∧ ‖y‖ = ‖x‖ / n :=
+  ⟨(n : ℝ)⁻¹ • x, by simp [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hn],
+    by simp [norm_smul, div_eq_inv_mul]⟩
 
 end TauCeti
 
