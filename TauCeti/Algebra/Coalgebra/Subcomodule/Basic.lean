@@ -397,7 +397,7 @@ source subcomodule belongs to `B`. -/
 theorem map_le_iff {A : Subcomodule R C M} {f : Comodule.Hom R C M N} {B : Subcomodule R C N} :
     A.map f ≤ B ↔ ∀ ⦃m⦄, m ∈ A → f m ∈ B := by
   rw [← toSubmodule_le_toSubmodule, map_toSubmodule, Submodule.map_le_iff_le_comap]
-  simp only [IsConcreteLE.le_iff, Submodule.mem_comap, mem_toSubmodule,
+  simp only [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_comap, mem_toSubmodule,
     Comodule.Hom.coe_toLinearMap]
 
 /-- The image construction is monotone in the source subcomodule. -/

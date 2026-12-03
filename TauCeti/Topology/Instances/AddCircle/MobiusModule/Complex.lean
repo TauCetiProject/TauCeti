@@ -153,7 +153,7 @@ theorem mobiusSectionsComplexifyEquiv_symm_apply (w : mobiusSections ℂ) :
 `z = fourier 1` is the function `[t] ↦ exp (2πit)`. At `[t]` it is `exp (πit) (cos πt, sin πt)`
 (`mobiusComplexFrame_apply_mk`), a unit vector on the line of the Möbius bundle at `[t]`. -/
 def mobiusComplexFrame : Fin 2 → 𝓒ℂ :=
-  ![(2⁻¹ : ℂ) • (1 + fourier 1), (2⁻¹ * Complex.I) • (1 - fourier 1)]
+  ![(2⁻¹ : ℂ) • (1 + AddCircle.fourier 1), (2⁻¹ * Complex.I) • (1 - AddCircle.fourier 1)]
 
 @[simp]
 theorem mobiusComplexFrame_zero_apply (x : AddCircle (1 : ℝ)) :
