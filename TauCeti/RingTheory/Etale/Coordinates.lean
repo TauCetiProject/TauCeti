@@ -69,6 +69,16 @@ private theorem aeval_add_algebraMap_eq_comp (c : ι → k) :
     MvPolynomial.algHom_ext (g := (aeval (R := k) x).comp (shiftEquiv c).toAlgHom)
       fun i ↦ by simp [shiftEquiv]
 
+private theorem etale_formallyEtale {A B : Type*} [CommRing A] [CommRing B] {f : A →+* B}
+    (hf : f.Etale) : f.FormallyEtale := by
+  algebraize [f]
+  exact formallyEtale_algebraMap.2 (etale_algebraMap.1 hf).formallyEtale
+
+private theorem etale_finitePresentation {A B : Type*} [CommRing A] [CommRing B] {f : A →+* B}
+    (hf : f.Etale) : f.FinitePresentation := by
+  algebraize [f]
+  exact finitePresentation_algebraMap.2 (etale_algebraMap.1 hf).finitePresentation
+
 /-- If `MvPolynomial.aeval x` is formally unramified, two `k`-algebra maps `R →ₐ[k] B` agreeing
 modulo a nilpotent kernel and on every `x i` are equal. -/
 theorem RingHom.FormallyUnramified.algHom_ext_aeval
@@ -154,7 +164,7 @@ theorem TauCeti.etale_aeval_iff [Algebra.FinitePresentation k R] :
           ∃! s : R →ₐ[k] B, π.comp s = ζ ∧ ∀ i : ι, s (x i) = b i := by
   algebraize [(aeval (R := k) x).toRingHom]
   rw [← TauCeti.formallyEtale_aeval_iff]
-  refine ⟨fun hx ↦ formallyEtale_algebraMap.2 (etale_algebraMap.1 hx).formallyEtale, fun hx ↦ ?_⟩
+  refine ⟨etale_formallyEtale, fun hx ↦ ?_⟩
   have : Algebra.FormallyEtale (MvPolynomial ι k) R := formallyEtale_algebraMap.1 hx
   have : Algebra.FinitePresentation (MvPolynomial ι k) R := by
     by_cases hR : Subsingleton R
@@ -173,25 +183,18 @@ theorem RingHom.FormallyEtale.aeval_add_algebraMap
     (hx : (aeval (R := k) x).toRingHom.FormallyEtale) (c : ι → k) :
     (aeval (R := k) fun i ↦ x i + algebraMap k R (c i)).toRingHom.FormallyEtale := by
   rw [aeval_add_algebraMap_eq_comp]
-  have he : (shiftEquiv c).toRingHom.FormallyEtale := by
-    have het := RingHom.Etale.of_bijective (shiftEquiv c).bijective
-    let : Algebra (MvPolynomial ι k) (MvPolynomial ι k) := (shiftEquiv c).toRingHom.toAlgebra
-    exact formallyEtale_algebraMap.2 (etale_algebraMap.1 het).formallyEtale
-  exact he.comp hx
+  exact (etale_formallyEtale (RingHom.Etale.of_bijective (shiftEquiv c).bijective)).comp hx
 
 /-- Shifting étale coordinates `x : ι → R` by scalars `c : ι → k` yields étale coordinates. -/
 theorem RingHom.Etale.aeval_add_algebraMap
     (hx : (aeval (R := k) x).toRingHom.Etale) (c : ι → k) :
     (aeval (R := k) fun i ↦ x i + algebraMap k R (c i)).toRingHom.Etale := by
-  have ⟨hfe, hfp⟩ : (aeval (R := k) x).toRingHom.FormallyEtale ∧
-      (aeval (R := k) x).toRingHom.FinitePresentation := by
-    algebraize [(aeval (R := k) x).toRingHom]
-    have := etale_algebraMap.1 hx
-    exact ⟨formallyEtale_algebraMap.2 inferInstance, finitePresentation_algebraMap.2 inferInstance⟩
   algebraize [(aeval (R := k) fun i ↦ x i + algebraMap k R (c i)).toRingHom]
-  exact etale_algebraMap.2 ⟨formallyEtale_algebraMap.1 (hfe.aeval_add_algebraMap c),
-    finitePresentation_algebraMap.1 <| by
-      rw [algebraMap_toAlgebra, aeval_add_algebraMap_eq_comp]
-      exact hfp.comp (FinitePresentation.of_bijective (shiftEquiv c).bijective)⟩
+  exact etale_algebraMap.2
+    ⟨formallyEtale_algebraMap.1 ((etale_formallyEtale hx).aeval_add_algebraMap c),
+      finitePresentation_algebraMap.1 <| by
+        rw [algebraMap_toAlgebra, aeval_add_algebraMap_eq_comp]
+        exact (etale_finitePresentation hx).comp
+          (FinitePresentation.of_bijective (shiftEquiv c).bijective)⟩
 
 end Coordinates
