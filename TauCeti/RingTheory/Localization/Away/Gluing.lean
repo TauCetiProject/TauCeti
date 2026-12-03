@@ -40,9 +40,10 @@ subsets of an adic spectrum arise for a discrete Huber ring.
   ideal of `R[1/s]`, compatible elements of the localizations `R[1/σᵢ]` come from a unique element
   of `R[1/s]`.
 
-The same localness holds for ideals and elements: an ideal whose images in all the `B[1/gᵢ]` are
-the unit ideal is the unit ideal (`Ideal.eq_top_of_map_algebraMap_away_eq_top`), and an element
-whose images all vanish is zero (`IsLocalization.Away.eq_zero_of_span_eq_top`).
+The same localness holds for ideals and elements, for any localizations `B[1/gᵢ]` of a commutative
+semiring: an ideal whose images in all the `B[1/gᵢ]` are the unit ideal is the unit ideal
+(`Ideal.eq_top_of_map_algebraMap_away_eq_top`), and an element whose images all vanish is zero
+(`IsLocalization.Away.eq_zero_of_span_eq_top`).
 
 ## References
 
@@ -223,31 +224,35 @@ end BasicOpen
 
 end IsLocalization.Away
 
+section Localness
+
+variable {A : Type*} [CommSemiring A] {ι : Type*} {f : ι → A}
+  {S : ι → Type*} [∀ k, CommSemiring (S k)] [∀ k, Algebra A (S k)]
+  [∀ k, IsLocalization.Away (f k) (S k)]
+
 /-- An ideal whose images in the localizations `A[1/fₖ]` at a family generating the unit ideal
 are all the unit ideal is the unit ideal. -/
-theorem Ideal.eq_top_of_map_algebraMap_away_eq_top {A : Type*} [CommRing A] {ι : Type*}
-    {f : ι → A} (hf : Ideal.span (Set.range f) = ⊤) {I : Ideal A}
-    (hI : ∀ k, I.map (algebraMap A (Localization.Away (f k))) = ⊤) : I = ⊤ := by
-  rw [← Ideal.radical_eq_top, eq_top_iff, ← hf, Ideal.span_le]
-  rintro _ ⟨k, rfl⟩
+theorem Ideal.eq_top_of_map_algebraMap_away_eq_top (hf : Ideal.span (Set.range f) = ⊤)
+    {I : Ideal A} (hI : ∀ k, I.map (algebraMap A (S k)) = ⊤) : I = ⊤ := by
+  refine (Ideal.eq_top_iff_one _).2 <|
+    Submodule.mem_of_span_eq_top_of_smul_pow_mem I (Set.range f) hf 1 ?_
+  rintro ⟨_, k, rfl⟩
+  -- `I` meets the powers of `f k`, as its image in `A[1/f k]` is the unit ideal.
   have := mt (IsLocalization.map_algebraMap_ne_top_iff_disjoint (Submonoid.powers (f k))
-    (S := Localization.Away (f k)) I).2 (not_not.2 (hI k))
+    (S := S k) I).2 (not_not.2 (hI k))
   obtain ⟨_, ⟨n, rfl⟩, hn⟩ := Set.not_disjoint_iff.1 this
-  exact ⟨n, hn⟩
+  exact ⟨n, by simpa using hn⟩
 
 /-- An element whose images in the localizations `A[1/fₖ]` at a family generating the unit ideal
 all vanish is zero. -/
-theorem IsLocalization.Away.eq_zero_of_span_eq_top {A : Type*} [CommRing A] {ι : Type*}
-    {f : ι → A} (hf : Ideal.span (Set.range f) = ⊤) {a : A}
-    (ha : ∀ k, algebraMap A (Localization.Away (f k)) a = 0) : a = 0 := by
-  -- The annihilator of `a` contains a power of every `fₖ`, so it is the unit ideal.
-  let I : Ideal A := LinearMap.ker (LinearMap.toSpanSingleton A A a)
-  have hmem (b : A) : b ∈ I ↔ b * a = 0 := by
-    simp [I, LinearMap.toSpanSingleton_apply, smul_eq_mul]
-  have hI : I = ⊤ := by
-    rw [← Ideal.radical_eq_top, eq_top_iff, ← hf, Ideal.span_le]
-    rintro _ ⟨k, rfl⟩
-    obtain ⟨⟨_, n, rfl⟩, hn⟩ :=
-      (IsLocalization.map_eq_zero_iff (Submonoid.powers (f k)) (Localization.Away (f k)) a).1 (ha k)
-    exact ⟨n, (hmem _).2 hn⟩
-  simpa using (hmem 1).1 (hI ▸ Submodule.mem_top)
+theorem IsLocalization.Away.eq_zero_of_span_eq_top (hf : Ideal.span (Set.range f) = ⊤) {a : A}
+    (ha : ∀ k, algebraMap A (S k) a = 0) : a = 0 := by
+  refine (Submodule.mem_bot A).1 <|
+    Submodule.mem_of_span_eq_top_of_smul_pow_mem ⊥ (Set.range f) hf a ?_
+  rintro ⟨_, k, rfl⟩
+  -- A power of `f k` kills `a`, as `a` vanishes in `A[1/f k]`.
+  obtain ⟨⟨_, n, rfl⟩, hn⟩ :=
+    (IsLocalization.map_eq_zero_iff (Submonoid.powers (f k)) (S k) a).1 (ha k)
+  exact ⟨n, (Submodule.mem_bot A).2 hn⟩
+
+end Localness
