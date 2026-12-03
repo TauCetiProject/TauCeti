@@ -9,9 +9,8 @@ public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
 import Mathlib.Algebra.Category.Grp.Limits
-import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Category.ModuleCat.Limits
-import Mathlib.CategoryTheory.Limits.Types.Products
+import TauCeti.CategoryTheory.Limits.Types.Products
 
 /-!
 # Stability of partitions under product-preserving functors and isomorphisms
@@ -21,19 +20,19 @@ Let `C` be a category equipped with a functor `ι : C ⥤ CommRingCat`. A coeffi
 admit universal quotients by non-trivial idempotents and `F` turns every binary product
 decomposition `ι A ≃ ι B₁ × ι B₂` into a binary product decomposition `F A ≃ F B₁ × F B₂`.
 
-This file records the categorical stability properties of binary product decompositions and
-`HasPartitions`:
+This file records the categorical stability properties of `HasPartitions`:
 
-* A functor out of `ModuleCat S` or `AddCommGrpCat` that preserves the binary product of `Y` and
-  `Z` preserves bijectivity of `x ↦ (f x, g x)` (`CategoryTheory.ModuleCat.bijective_prod_map`,
-  `CategoryTheory.AddCommGrpCat.bijective_prod_map`).
 * `HasPartitions` is invariant under natural isomorphism (`CategoryTheory.HasPartitions.of_iso`,
   `CategoryTheory.HasPartitions.iff_of_iso`).
-* `HasPartitions` is preserved by post-composition with any functor between categories of abelian
-  groups or modules that preserves binary products (`CategoryTheory.HasPartitions.comp`,
-  `CategoryTheory.HasPartitions.of_moduleCat_comp`,
-  `CategoryTheory.HasPartitions.of_moduleCat_comp_iso`), and in particular by universe lifting
-  (`CategoryTheory.HasPartitions.ulift`).
+* If `Φ : C ⥤ D` composed with a binary-product-reflecting functor `G : D ⥤ AddCommGrpCat` has
+  partitions, then `Φ` composed with any binary-product-preserving functor `U : D ⥤ AddCommGrpCat`
+  has partitions (`CategoryTheory.HasPartitions.comp_of_reflects`).
+* In particular, `HasPartitions` is preserved by post-composition with any binary-product-preserving
+  functor on `AddCommGrpCat` (`CategoryTheory.HasPartitions.comp`), by universe lifting
+  (`CategoryTheory.HasPartitions.ulift`), and by binary-product-preserving functors between
+  categories of modules up to natural isomorphism
+  (`CategoryTheory.HasPartitions.of_moduleCat_comp`,
+  `CategoryTheory.HasPartitions.of_moduleCat_comp_iso`).
 
 In `p`-adic comparison for functor cohomology, these stability lemmas pass `HasPartitions` from
 tilts and Witt vectors through base change, `p`-adic completion, and natural isomorphisms to
@@ -41,12 +40,11 @@ period coefficient functors.
 
 ## Main results
 
-* `CategoryTheory.ModuleCat.bijective_prod_map`: binary product decompositions in `ModuleCat S`
-  are preserved by functors to `Type*` preserving that binary product.
-* `CategoryTheory.AddCommGrpCat.bijective_prod_map`: the corresponding statement in
-  `AddCommGrpCat`.
 * `CategoryTheory.HasPartitions.of_iso`, `CategoryTheory.HasPartitions.iff_of_iso`: invariance of
   `HasPartitions` under natural isomorphism.
+* `CategoryTheory.HasPartitions.comp_of_reflects`: stability of `HasPartitions` when passing from a
+  binary-product-reflecting functor `G : D ⥤ AddCommGrpCat` to a binary-product-preserving functor
+  `U : D ⥤ AddCommGrpCat`.
 * `CategoryTheory.HasPartitions.comp`, `CategoryTheory.HasPartitions.ulift`: stability of
   `HasPartitions` under binary-product-preserving functors on `AddCommGrpCat` and under
   `AddCommGrpCat.uliftFunctor`.
@@ -70,46 +68,6 @@ open CategoryTheory Limits
 universe u v u₁ v₁ u₂ v₂ w w'
 
 namespace CategoryTheory
-
-section BijectiveProd
-
-/-- If `x ↦ (f x, g x)` is bijective for linear maps `f : X ⟶ Y` and `g : X ⟶ Z` in
-`ModuleCat S`, then `x ↦ (U.map f x, U.map g x)` is bijective for every functor
-`U : ModuleCat S ⥤ Type*` that preserves the binary product of `Y` and `Z`. -/
-theorem ModuleCat.bijective_prod_map {S : Type u₁} [Ring S] {X Y Z : ModuleCat.{v₁} S}
-    {f : X ⟶ Y} {g : X ⟶ Z} (hfg : Function.Bijective fun x : X ↦ (f x, g x))
-    (U : ModuleCat.{v₁} S ⥤ Type w) [PreservesLimit (pair Y Z) U] :
-    Function.Bijective fun x : U.obj X ↦ (U.map f x, U.map g x) := by
-  have h_iso : IsIso ((Y.binaryProductLimitCone Z).isLimit.lift (BinaryFan.mk f g)) :=
-    (ConcreteCategory.isIso_iff_bijective _).mpr hfg
-  let h_prod : IsLimit (BinaryFan.mk f g) := (Y.binaryProductLimitCone Z).isLimit.ofPointIso
-  exact ((mapIsLimitOfPreservesOfIsLimit U _ _ h_prod).conePointUniqueUpToIso
-    (Types.binaryProductLimit (U.obj Y) (U.obj Z))).toEquiv.bijective
-
-/-- If `x ↦ (f x, g x)` is bijective for morphisms `f : X ⟶ Y` and `g : X ⟶ Z` in
-`AddCommGrpCat`, then `x ↦ (U.map f x, U.map g x)` is bijective for every functor
-`U : AddCommGrpCat ⥤ Type*` that preserves the binary product of `Y` and `Z`. -/
-theorem AddCommGrpCat.bijective_prod_map {X Y Z : AddCommGrpCat.{v₁}} {f : X ⟶ Y} {g : X ⟶ Z}
-    (hfg : Function.Bijective fun x : X ↦ (f x, g x))
-    (U : AddCommGrpCat.{v₁} ⥤ Type w) [PreservesLimit (pair Y Z) U] :
-    Function.Bijective fun x : U.obj X ↦ (U.map f x, U.map g x) := by
-  let c : BinaryFan Y Z := BinaryFan.mk
-    (AddCommGrpCat.ofHom (AddMonoidHom.fst Y Z))
-    (AddCommGrpCat.ofHom (AddMonoidHom.snd Y Z))
-  let hc : IsLimit c := BinaryFan.isLimitMk
-    (fun s ↦ AddCommGrpCat.ofHom (s.fst.hom.prod s.snd.hom))
-    (fun _ ↦ rfl) (fun _ ↦ rfl)
-    (fun s m h₁ h₂ ↦ AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun x ↦
-      Prod.ext (ConcreteCategory.congr_hom h₁ x) (ConcreteCategory.congr_hom h₂ x))
-  have h_iso : IsIso (hc.lift (BinaryFan.mk f g)) :=
-    (ConcreteCategory.isIso_iff_bijective _).mpr hfg
-  let h_prod : IsLimit (BinaryFan.mk f g) := hc.ofPointIso
-  exact ((mapIsLimitOfPreservesOfIsLimit U _ _ h_prod).conePointUniqueUpToIso
-    (Types.binaryProductLimit (U.obj Y) (U.obj Z))).toEquiv.bijective
-
-end BijectiveProd
-
-section HasPartitions
 
 variable {C : Type u} [Category.{v} C] {ι : C ⥤ CommRingCat.{u₁}}
 
@@ -137,15 +95,26 @@ theorem HasPartitions.iff_of_iso {F G : C ⥤ AddCommGrpCat.{w}} (e : F ≅ G) :
     HasPartitions ι F ↔ HasPartitions ι G :=
   ⟨fun h ↦ h.of_iso e, fun h ↦ h.of_iso e.symm⟩
 
+/-- If `Φ : C ⥤ D` composed with a binary-product-reflecting functor `G : D ⥤ AddCommGrpCat` has
+partitions, then `Φ` composed with any binary-product-preserving functor `U : D ⥤ AddCommGrpCat`
+also has partitions. -/
+theorem HasPartitions.comp_of_reflects {D : Type u₂} [Category.{v₂} D] {Φ : C ⥤ D}
+    {G : D ⥤ AddCommGrpCat.{w}} [ReflectsLimitsOfShape (Discrete WalkingPair) G]
+    (hΦ : HasPartitions ι (Φ ⋙ G))
+    (U : D ⥤ AddCommGrpCat.{w'}) [PreservesLimitsOfShape (Discrete WalkingPair) U] :
+    HasPartitions ι (Φ ⋙ U) where
+  exists_quotient := hΦ.exists_quotient
+  bijective_prod π₁ π₂ hπ :=
+    (U ⋙ forget AddCommGrpCat.{w'}).bijective_pi_prod_map_of_bijective
+      (F := G ⋙ forget AddCommGrpCat.{w}) (hΦ.bijective_prod π₁ π₂ hπ)
+
 /-- Post-composing a coefficient functor with partitions by a binary-product-preserving functor
 `AddCommGrpCat ⥤ AddCommGrpCat` yields a coefficient functor with partitions. -/
 theorem HasPartitions.comp {F : C ⥤ AddCommGrpCat.{w}} (hF : HasPartitions ι F)
     (U : AddCommGrpCat.{w} ⥤ AddCommGrpCat.{w'})
     [PreservesLimitsOfShape (Discrete WalkingPair) U] :
-    HasPartitions ι (F ⋙ U) where
-  exists_quotient := hF.exists_quotient
-  bijective_prod π₁ π₂ hπ :=
-    AddCommGrpCat.bijective_prod_map (hF.bijective_prod π₁ π₂ hπ) (U ⋙ forget AddCommGrpCat.{w'})
+    HasPartitions ι (F ⋙ U) :=
+  (hF.of_iso (Functor.rightUnitor F).symm).comp_of_reflects U
 
 /-- Universe lifting preserves `HasPartitions`. -/
 theorem HasPartitions.ulift {F : C ⥤ AddCommGrpCat.{w}} (hF : HasPartitions ι F) :
@@ -159,10 +128,8 @@ theorem HasPartitions.of_moduleCat_comp {S : Type u₂} [Ring S] {T : Type v₂}
     (hΦ : HasPartitions ι (Φ ⋙ forget₂ (ModuleCat.{v₁} S) AddCommGrpCat.{v₁}))
     (U : ModuleCat.{v₁} S ⥤ ModuleCat.{w} T)
     [PreservesLimitsOfShape (Discrete WalkingPair) U] :
-    HasPartitions ι (Φ ⋙ U ⋙ forget₂ (ModuleCat.{w} T) AddCommGrpCat.{w}) where
-  exists_quotient := hΦ.exists_quotient
-  bijective_prod π₁ π₂ hπ :=
-    ModuleCat.bijective_prod_map (hΦ.bijective_prod π₁ π₂ hπ) (U ⋙ forget (ModuleCat.{w} T))
+    HasPartitions ι (Φ ⋙ U ⋙ forget₂ (ModuleCat.{w} T) AddCommGrpCat.{w}) :=
+  hΦ.comp_of_reflects (U ⋙ forget₂ (ModuleCat.{w} T) AddCommGrpCat.{w})
 
 /-- If `Φ` has partitions, `U : ModuleCat S ⥤ ModuleCat T` preserves binary products, and
 `Φ ⋙ U ≅ Ψ`, then `Ψ` has partitions as an abelian-group-valued coefficient functor. -/
@@ -174,7 +141,5 @@ theorem HasPartitions.of_moduleCat_comp_iso {S : Type u₂} [Ring S] {T : Type v
     (e : Φ ⋙ U ≅ Ψ) :
     HasPartitions ι (Ψ ⋙ forget₂ (ModuleCat.{w} T) AddCommGrpCat.{w}) :=
   (hΦ.of_moduleCat_comp U).of_iso ((Functor.associator Φ U _).symm ≪≫ Functor.isoWhiskerRight e _)
-
-end HasPartitions
 
 end CategoryTheory
