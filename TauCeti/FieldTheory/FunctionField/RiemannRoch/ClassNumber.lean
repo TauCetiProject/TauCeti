@@ -204,13 +204,13 @@ theorem finite_of_surjective_of_map_eq_zero (hF : IsFunctionField k F)
     {f : (Place.orderSystem hF).ClassGroup →+ G} (hf : Function.Surjective f)
     (hP : f ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) = 0) :
     Finite G := by
-  let B := Set.preimage (degreeClass hF) (Set.Ico (0 : ℤ) (P.degree : ℤ))
-  have hB : Finite B := finite_preimage_degreeClass hF hker (Set.finite_Ico _ _)
-  refine Finite.of_surjective (fun b : B ↦ f b) ?_
-  intro x
-  obtain ⟨c, hc, hcx⟩ :=
-    exists_degreeClass_mem_Ico_of_surjective_of_map_eq_zero hF hf hP x
-  exact ⟨⟨c, hc⟩, hcx⟩
+  have := finite_quotient_zmultiples_divisorClass_ofPoint hF P hker
+  have hle : AddSubgroup.zmultiples
+      ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) ≤ f.ker :=
+    AddSubgroup.zmultiples_le.mpr (AddMonoidHom.mem_ker.mpr hP)
+  refine Finite.of_surjective (QuotientAddGroup.lift _ f hle) fun x ↦ ?_
+  obtain ⟨c, hc⟩ := hf x
+  exact ⟨QuotientAddGroup.mk' _ c, (QuotientAddGroup.lift_mk' _ hle c).trans hc⟩
 
 /-- The **class number** `h_F = #Cl⁰(F)` of an algebraic function field: the cardinality of its
 degree-zero divisor class group.  Over a finite constant field this is a positive integer

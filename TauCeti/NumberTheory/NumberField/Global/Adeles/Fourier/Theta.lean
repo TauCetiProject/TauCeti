@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Dilation
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Poisson
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Poisson.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SelfDual
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One

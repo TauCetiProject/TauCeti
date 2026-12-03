@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.ChainRule
 
 /-!
@@ -28,6 +27,8 @@ this holds at every point of `U`.
   at `x y`, in particular under `x ↦ a x + b` with `a > 0`
   (`TauCeti.isStrictlyConcaveLevelSetAt_affine_iff`). It depends on the superlevel sets of `x`, not
   only on its level sets: replacing `x` by `-x` can change it;
+* `TauCeti.isStrictlyConcaveLevelSetAt_sub_const_iff`: it is unchanged under `x ↦ x - s`, with no
+  differentiability assumption;
 * `TauCeti.isStrictlyConcaveLevelSetAt_congr`: it depends only on the germ of `x` at `y`;
 * `TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_isStrictlyConcaveLevelSetAt`: for
   a local Riemannian isometry `j : M → N` from a manifold with boundary and `ρ` with `ρ ∘ j` a
@@ -40,11 +41,10 @@ this holds at every point of `U`.
   strictly concave from the superlevel sets, and strictly concave at `q` iff the level set of `-f`
   is (`TauCeti.isStrictlyConcaveAt_scalarRegularSublevel_iff`).
 
-Checks: the level sets of `|z|²` on an inner product space are strictly concave from the
-superlevel sets exactly away from `0` (`TauCeti.isStrictlyConcaveLevelSetAt_norm_sq_iff`,
-`TauCeti.isStrictlyConcaveLevelSetOn_norm_sq`, `TauCeti.not_isStrictlyConcaveLevelSetOn_norm_sq`),
-and in dimension one the condition holds wherever `dx ≠ 0`
-(`TauCeti.isStrictlyConcaveLevelSetAt_of_finrank_eq_one`).
+Check: in dimension one the condition holds wherever `dx ≠ 0`
+(`TauCeti.isStrictlyConcaveLevelSetAt_of_finrank_eq_one`). The Checks for the distance to a point
+and the squared norm on an inner product space are in
+`TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.DistanceLevelSet`.
 
 ## References
 
@@ -151,6 +151,14 @@ theorem isStrictlyConcaveLevelSetAt_affine_iff {x : N → ℝ} {y : N} {a : ℝ}
     IsStrictlyConcaveLevelSetAt J (fun z ↦ a * x z + b) y ↔ IsStrictlyConcaveLevelSetAt J x y :=
   isStrictlyConcaveLevelSetAt_comp_iff (h := fun t ↦ a * t + b)
     ((contDiffAt_id.const_smul a).add contDiffAt_const) (by simpa using ha) hx
+
+/-- **Constant shifts.** The level set of `x - s` through `y` is strictly concave from the
+superlevel sets iff that of `x` is, without a differentiability assumption: `x - s` has the same
+differential and Hessian as `x`. -/
+@[simp]
+theorem isStrictlyConcaveLevelSetAt_sub_const_iff (x : N → ℝ) (s : ℝ) (y : N) :
+    IsStrictlyConcaveLevelSetAt J (fun z ↦ x z - s) y ↔ IsStrictlyConcaveLevelSetAt J x y := by
+  simp only [isStrictlyConcaveLevelSetAt_iff, mvfderiv_sub_const, hessian_sub_const]
 
 /-- **Locality.** If `x` is `C²` at `y` and `x'` agrees with `x` near `y`, then the level set of
 `x'` through `y` is strictly concave from the superlevel sets iff that of `x` is. -/
@@ -316,41 +324,5 @@ theorem isStrictlyConcaveAt_scalarRegularSublevel_iff
   exact Iff.of_eq (congrArg (IsStrictlyConcaveLevelSetAt I · _) (funext fun y ↦ by ring))
 
 end Sublevel
-
-section NormSq
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- **Check: the squared norm.** On an inner product space with its flat metric, the level set of
-`|z|²` through `y` is strictly concave from the superlevel sets iff `y ≠ 0`: `d|z|² = 2⟪z, ·⟫`
-vanishes only at `0`, and `Hess |z|² = 2g`. -/
-theorem isStrictlyConcaveLevelSetAt_norm_sq_iff {y : E} :
-    IsStrictlyConcaveLevelSetAt 𝓘(ℝ, E) (fun z : E ↦ ‖z‖ ^ 2) y ↔ y ≠ 0 := by
-  have hd (v : TangentSpace 𝓘(ℝ, E) y) :
-      mvfderiv 𝓘(ℝ, E) (fun z : E ↦ ‖z‖ ^ 2) y v = 2 * ⟪y, v⟫_ℝ := by
-    rw [← inner_mgradient, inner_tangentSpace_vectorSpace,
-      fromTangentSpace_mgradient_norm_sq_model_space, real_inner_smul_left,
-      NormedSpace.fromTangentSpace_apply]
-  refine ⟨fun h hy ↦ h.1 ?_, fun hy ↦ ⟨fun h0 ↦ hy ?_, fun v hv0 _ ↦ ?_⟩⟩
-  · ext v
-    simp [hy]
-  · have h : 2 * ⟪y, y⟫_ℝ = 0 := (hd y).symm.trans (by rw [h0]; exact zero_apply y)
-    simpa using h
-  · rw [hessian_norm_sq_model_space]
-    exact mul_pos two_pos (real_inner_self_pos.2 hv0)
-
-/-- **Check: the squared norm away from `0`.** The level sets of `|z|²` are strictly concave from
-the superlevel sets on the complement of `0`. -/
-theorem isStrictlyConcaveLevelSetOn_norm_sq :
-    IsStrictlyConcaveLevelSetOn 𝓘(ℝ, E) (fun z : E ↦ ‖z‖ ^ 2) {0}ᶜ :=
-  fun _ hy ↦ isStrictlyConcaveLevelSetAt_norm_sq_iff.2 hy
-
-/-- **Check: the squared norm on the whole space.** The level sets of `|z|²` are not strictly
-concave from the superlevel sets on all of `E`, since `d|z|²` vanishes at `0`. -/
-theorem not_isStrictlyConcaveLevelSetOn_norm_sq :
-    ¬IsStrictlyConcaveLevelSetOn 𝓘(ℝ, E) (fun z : E ↦ ‖z‖ ^ 2) univ :=
-  fun h ↦ isStrictlyConcaveLevelSetAt_norm_sq_iff.1 (h 0 (mem_univ _)) rfl
-
-end NormSq
 
 end TauCeti

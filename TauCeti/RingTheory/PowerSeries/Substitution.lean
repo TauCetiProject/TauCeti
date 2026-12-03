@@ -93,6 +93,7 @@ of a completed group algebra attached to two topological generators.
   coefficients.
 * `PowerSeries.isIntegrallyClosedIn`: a field `K` is integrally closed in `K⟦X⟧`.
 * `PowerSeries.coeff_one_subst`: linear coefficients multiply under substitution.
+* `PowerSeries.coeff_two_subst`: the quadratic coefficient of a substitution.
 * `PowerSeries.coeff_succ_subst_X_mul`: the `(n + 1)`-st coefficient of `f (X * M)` is
   `[X^n](M * g (X * M))`, where `g` is the shift of `f`.
 * `PowerSeries.X_pow_dvd_subst`: substitution preserves divisibility by `X ^ n`.
@@ -335,6 +336,16 @@ theorem coeff_one_subst {a : S⟦X⟧} (ha : constantCoeff a = 0) (f : R⟦X⟧)
   · simp
   · exact absurd rfl hd
   · simp [mul_pow, coeff_X_pow_mul']
+
+/-- The quadratic coefficient of `f (a)`, for `a` of zero constant coefficient:
+`coeff 2 (f (a)) = coeff 1 f • coeff 2 a + coeff 2 f • coeff 1 a ^ 2`. -/
+theorem coeff_two_subst {a : S⟦X⟧} (ha : constantCoeff a = 0) (f : R⟦X⟧) :
+    coeff 2 (f.subst a) = coeff 1 f • coeff 2 a + coeff 2 f • coeff 1 a ^ 2 := by
+  -- the square of `a` contributes only the square of its linear coefficient
+  have hsq : coeff 2 (a ^ 2) = coeff 1 a ^ 2 :=
+    coeff_pow_mul_of_le_order (n := 1) (one_le_order_iff_constCoeff_eq_zero.mpr ha) 2
+  rw [coeff_subst_eq_sum_range f ha]
+  simp [Finset.sum_range_succ, hsq, coeff_one]
 
 /-- **The lowest coefficient of a substitution into a series of large order.** If `f` has order
 at least `n` and `a` has zero constant coefficient, then the coefficient of `Xⁿ` in `f (a)` is
@@ -646,8 +657,7 @@ theorem coeff_subst_update_add_X_pow_mul [DecidableEq σ] (G : MvPowerSeries σ 
       if n = m then
         algebraMap R S (MvPowerSeries.coeff (Finsupp.single s 1) G) * constantCoeff r
       else 0 := by
-  have he : (m : ℕ∞) ≤ (X ^ m * r : S⟦X⟧).order :=
-    nat_le_order _ _ fun i hi ↦ by simp [coeff_X_pow_mul', show ¬m ≤ i by omega]
+  have he : (m : ℕ∞) ≤ (X ^ m * r : S⟦X⟧).order := by simp
   rw [order_eq_order] at he
   have h := MvPowerSeries.coeff_of_lt_order (d := Finsupp.single () n)
     ((show ((Finsupp.single () n).degree : ℕ∞) < ((m + 1 : ℕ) : ℕ∞) by

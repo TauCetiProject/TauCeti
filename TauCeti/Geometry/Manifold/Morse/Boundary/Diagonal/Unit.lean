@@ -356,7 +356,7 @@ theorem lid_comp_rTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap
   have := hf₁.finite_criticalPoints.to_subtype
   have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₁)
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun r ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     finsuppTensorFinsupp'_lid_rTensor_apply,
     signedPairMap_single_apply,
     ← finsum_augmentationSign_mul_signedMorseDiagonalCoeff (𝔬₁ := 𝔬₁) hf₁ p r (hfin p r)
@@ -388,7 +388,7 @@ theorem rid_comp_lTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap
   have := hf₂.finite_criticalPoints.to_subtype
   have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₂)
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     finsuppTensorFinsupp'_rid_lTensor_apply,
     signedPairMap_single_apply,
     ← finsum_augmentationSign_mul_signedMorseDiagonalCoeff_right (𝔬₂ := 𝔬₂) hf₂ p q
@@ -621,7 +621,7 @@ theorem IsMorseSmale.lid_comp_rTensor_morseAugmentation_comp_morseDiagonalMap_se
   have := hf₁.finite_criticalPoints.to_subtype
   have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₁)
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun r ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     finsuppTensorFinsupp'_lid_rTensor_apply, LinearMap.id_apply, Finsupp.single_apply]
   simp_rw [finsuppTensorFinsupp'_morseDiagonalMap_single_apply, mul_assoc, ← Finset.mul_sum]
   rw [← finsum_eq_sum_of_fintype]
@@ -646,7 +646,7 @@ theorem IsMorseSmale.rid_comp_lTensor_morseAugmentation_comp_morseDiagonalMap_se
   have := hf₂.finite_criticalPoints.to_subtype
   have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₂)
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     finsuppTensorFinsupp'_rid_lTensor_apply, LinearMap.id_apply, Finsupp.single_apply]
   simp_rw [finsuppTensorFinsupp'_morseDiagonalMap_single_apply, mul_assoc, ← Finset.mul_sum]
   rw [← finsum_eq_sum_of_fintype]

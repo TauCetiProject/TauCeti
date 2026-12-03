@@ -80,7 +80,7 @@ theorem isOpen_regularNormRegion (b : Basis ι ℚ D) : IsOpen b.regularNormRegi
   let f := (LinearMap.toMatrix c c).comp
     ((Algebra.lmul ℝ (ℝ ⊗[ℚ] D)).toLinearMap.comp c.equivFun.symm.toLinearMap)
   have hf := f.continuous_of_finiteDimensional.matrix_det.abs
-  simpa only [f, LinearMap.comp_apply, LinearEquiv.coe_coe, AlgHom.toLinearMap_apply,
+  simpa only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgHom.toLinearMap_apply,
     regularNormRegion, Algebra.norm_apply, LinearMap.det_toMatrix] using
       (isOpen_lt hf (continuous_const (y := (1 : ℝ))))
 

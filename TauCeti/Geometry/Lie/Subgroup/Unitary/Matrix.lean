@@ -807,7 +807,7 @@ bracket vanishes. -/
 @[simp]
 theorem lie_eq_zero_of_unique [Unique n] (X Y : G.matrixLieAlgebra) : ⁅X, Y⁆ = 0 :=
   have hmul : (X : Matrix n n 𝕜) * Y = (Y : Matrix n n 𝕜) * X :=
-    Matrix.uniqueStarRingEquiv.injective (by simp [mul_comm])
+    Matrix.uniqueStarRingEquiv.injective (by simp [Matrix.mul_apply, mul_comm])
   Subtype.ext (by simp [LieRing.of_associative_ring_bracket, hmul])
 
 /-- On a singleton index type (in particular `U(1)`), the adjoint representation is trivial. -/
@@ -817,7 +817,7 @@ theorem matrixAdjointRepresentation_eq_id_of_unique [Unique n] (g : G) :
   ext1 X; ext1
   rw [coe_matrixAdjointRepresentation_apply]
   have hmul : (g.val : Matrix n n 𝕜) * X.val = (X.val : Matrix n n 𝕜) * g.val :=
-    Matrix.uniqueStarRingEquiv.injective (by simp [mul_comm])
+    Matrix.uniqueStarRingEquiv.injective (by simp [Matrix.mul_apply, mul_comm])
   rw [hmul, mul_assoc, Unitary.mul_star_self_of_mem g.val.property, mul_one, LinearMap.id_apply]
 
 end Unique

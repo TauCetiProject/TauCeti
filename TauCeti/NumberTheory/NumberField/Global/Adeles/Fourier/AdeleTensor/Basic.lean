@@ -77,8 +77,8 @@ variable [FiniteDimensional K V] [TopologicalSpace (𝔸[K] ⊗[K] V)]
 
 /-- **The transform of a product in coordinates**: for a basis `b` of `V` and its `B`-dual basis
 `c`, the transform for `ψ (B_𝔸 (·, ·))` and the self-dual measure of `x ↦ ∏ᵢ gᵢ (xᵢ)`, with `xᵢ` the
-coordinates of `x` in `c ⊗ 1`, is `y ↦ ∏ᵢ 𝓕_sd gᵢ (yᵢ)`, with `yᵢ` those of `y` in `b ⊗ 1`. No
-integrability hypothesis is needed. -/
+coordinates of `x` in `c.baseChange 𝔸[K]` (with vectors `1 ⊗ c i`), is `y ↦ ∏ᵢ 𝓕_sd gᵢ (yᵢ)`, with
+`yᵢ` those of `y` in `b.baseChange 𝔸[K]`. No integrability hypothesis is needed. -/
 theorem fourierIntegral_prod_baseChange_dualBasis [Fintype ι] [DecidableEq ι]
     (hB : B.Nondegenerate) (b : Basis ι K V) (g : ι → 𝔸[K] → ℂ) (y : 𝔸[K] ⊗[K] V) :
     VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
@@ -100,8 +100,8 @@ theorem fourierIntegral_prod_baseChange_dualBasis [Fintype ι] [DecidableEq ι]
 
 /-- **Fourier inversion on `V_𝔸`**: for a nondegenerate form `B` on `V`, a `K`-linear `τ` with
 `B (τ x) y = B y x` and a product `f (x) = ∏ᵢ gᵢ (xᵢ)` of adelic Schwartz–Bruhat functions in the
-coordinates `xᵢ` of `x` in `c ⊗ 1` for a basis `c` of `V`, the transform for `ψ (B_𝔸 (·, ·))` and
-the self-dual measure satisfies `f̂̂ (x) = f (-τ x)`. -/
+coordinates `xᵢ` of `x` in `c.baseChange 𝔸[K]` for a basis `c` of `V`, the transform for
+`ψ (B_𝔸 (·, ·))` and the self-dual measure satisfies `f̂̂ (x) = f (-τ x)`. -/
 theorem fourierIntegral_fourierIntegral_prod_baseChange_of_transpose [Fintype ι]
     (hB : B.Nondegenerate) {τ : V →ₗ[K] V} (hτ : ∀ x y, B (τ x) y = B y x) (c : Basis ι K V)
     {g : ι → 𝔸[K] → ℂ} (hg : ∀ i, g i ∈ adeleSchwartzBruhat K) (z : 𝔸[K] ⊗[K] V) :

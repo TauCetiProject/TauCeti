@@ -270,7 +270,7 @@ noncomputable def shiftₗ (d : Fin n → ℤ) : Module.End ℝ (State n N) :=
 
 /-- Applying `shiftₗ` is shifting. -/
 @[simp] theorem shiftₗ_apply (d : Fin n → ℤ) (v : State n N) : shiftₗ d v = shift d v := by
-  rw [shiftₗ, LinearEquiv.coe_coe, Finsupp.domLCongr_apply, shift, Finsupp.domCongr_apply]
+  rw [shiftₗ, LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_apply, shift, Finsupp.domCongr_apply]
 
 /-- The forward difference quotient in direction `d` as a linear endomorphism of states. -/
 noncomputable def fwdQuotₗ (h : ℝ) (d : Fin n → ℤ) : Module.End ℝ (State n N) where
@@ -665,6 +665,17 @@ theorem gridPairing_shift_translate (h : ℝ) (d : Fin n → ℤ) (v : State n N
 theorem gridPairing_shift_shift (h : ℝ) (d : Fin n → ℤ) (v w : State n N) :
     gridPairing h (shift d v) (shift d w) = gridPairing h v w := by
   rw [gridPairing_shift_left, ← coe_shift, shift_neg_shift]
+
+/-- Pairing a shifted state against a matrix field applied to a second shifted state is pairing
+the states against the translated field. -/
+theorem gridPairing_shift_fieldMulVec_shift (h : ℝ) (d : Fin n → ℤ)
+    (W : (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) (v w : State n N) :
+    gridPairing h (shift d v) (fieldMulVec W (shift d w)) =
+      gridPairing h v (fieldMulVec (translate (-d) W) w) := by
+  rw [gridPairing_shift_left]
+  congr 1
+  funext y
+  simp [neg_add_cancel_right]
 
 /-- Forward summation by parts uses the backward quotient of the right-hand function. -/
 theorem gridPairing_fwdQuot_left (h : ℝ) (d : Fin n → ℤ) (v : State n N)
