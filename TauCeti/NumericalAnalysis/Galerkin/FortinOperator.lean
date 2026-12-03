@@ -14,14 +14,17 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 Let `A : V →L[𝕜] StrongDual 𝕜 H` be a bounded bilinear form, `A v w = a(v, w)`, on a normed
 trial space `V` and an inner product test space `H`, and let `X ≤ V` and `Y ≤ H` be subspaces.
 A *Fortin operator* for `(X, Y)` is a map `P : H → Y` with `a(v, P w) = a(v, w)` for all `v ∈ X`
-and `w ∈ H`, and `γ ‖P w‖ ≤ ‖w‖`. Fortin's criterion says that such an operator transfers an
-inf-sup condition on `V × H` to the discrete pair `X × Y`, with the constant multiplied by `γ`.
+and `w ∈ H`, and `γ ‖P w‖ ≤ ‖w‖` for some `γ > 0`. Fortin's criterion says that such an
+operator transfers an inf-sup condition on `V × H` to the discrete pair `X × Y`, with the
+constant multiplied by `γ`.
 
 This file proves the converse: if `X` is finite-dimensional, `Y` is complete and the discrete
 inf-sup condition `α ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖` holds on `X` with `α > 0`, there is a
-continuous linear idempotent Fortin operator with `γ = α / ‖A‖`. Together with Fortin's
-criterion, and given an inf-sup condition on `V × H`, the discrete inf-sup condition is therefore
-equivalent to the existence of a Fortin operator, with the constants controlling each other.
+continuous linear idempotent Fortin operator with `γ = α / ‖A‖` when `A ≠ 0`. If `A = 0`,
+the discrete condition forces `X = ⊥` and the zero operator works with any positive `γ`.
+Together with Fortin's criterion, and given a positive inf-sup constant on `V × H`, the discrete
+inf-sup condition is therefore equivalent to the existence of a Fortin operator, with the
+constants controlling each other.
 
 The operator is built from the map `T : Y → X^*`, `T y = a(·, y)`. The discrete inf-sup
 condition makes its transpose injective, so `T` is onto because `X` is finite-dimensional, and
@@ -110,8 +113,7 @@ private theorem mul_norm_le_of_mem_orthogonal (A : V →L[𝕜] StrongDual 𝕜 
   have hsq : ‖y‖ ^ 2 ≤ ‖A‖ * ‖v₀‖ * ‖w‖ :=
     calc ‖y‖ ^ 2 = re (A v₀ w) := by rw [← hyw, hv₀, ← norm_sq_eq_re_inner]
       _ ≤ ‖A v₀ w‖ := re_le_norm _
-      _ ≤ ‖A v₀‖ * ‖w‖ := le_opNorm _ _
-      _ ≤ ‖A‖ * ‖v₀‖ * ‖w‖ := by gcongr; exact le_opNorm _ _
+      _ ≤ ‖A‖ * ‖v₀‖ * ‖w‖ := A.le_opNorm₂ (v₀ : V) w
   rcases (norm_nonneg y).eq_or_lt with hy0 | hy0
   · rw [← hy0, mul_zero]; positivity
   refine le_of_mul_le_mul_right ?_ hy0
@@ -135,9 +137,11 @@ theorem exists_fortin_of_infSup (A : V →L[𝕜] StrongDual 𝕜 H) (X : Submod
   set K := LinearMap.ker T
   have : CompleteSpace K := by
     let F : Y →L[𝕜] StrongDual 𝕜 X := (A.comp X.subtypeL).flip.comp Y.subtypeL
-    have hK : K = LinearMap.ker (F : Y →ₗ[𝕜] StrongDual 𝕜 X) :=
-      LinearMap.ker_comp_of_ker_eq_bot (g := coeLM 𝕜) (F : Y →ₗ[𝕜] StrongDual 𝕜 X)
-        (LinearMap.ker_eq_bot.2 coe_injective)
+    have hK : K = LinearMap.ker (F : Y →ₗ[𝕜] StrongDual 𝕜 X) := by
+      simp only [K, T]
+      rw [testMap, LinearMap.comp_assoc, ← Submodule.toLinearMap_subtypeL,
+        ← toLinearMap_comp]
+      exact LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot.2 coe_injective)
     rw [hK]
     exact F.isClosed_ker.completeSpace_coe
   have hsurj : Function.Surjective T := surjective_testMap_comp A X Y hα hstab
@@ -153,8 +157,11 @@ theorem exists_fortin_of_infSup (A : V →L[𝕜] StrongDual 𝕜 H) (X : Submod
     simpa [hP₀, T] using hTe (testMap A X w)
   have hfortin (v : X) (w : H) : A v (P₀ w) = A v w := by
     simpa [testMap_apply] using LinearMap.congr_fun (hTP w) v
-  have hstab' (w : H) : α * ‖P₀ w‖ ≤ ‖A‖ * ‖w‖ :=
-    mul_norm_le_of_mem_orthogonal A X Y hα hstab (e.symm _).property (hfortin · w)
+  have hstab' (w : H) : α * ‖P₀ w‖ ≤ ‖A‖ * ‖w‖ := by
+    have hw : P₀ w ∈ Kᗮ := by
+      rw [hP₀, Submodule.subtype_apply]
+      exact (e.symm _).property
+    exact mul_norm_le_of_mem_orthogonal A X Y hα hstab hw (hfortin · w)
   have hbound (w : H) : ‖P₀ w‖ ≤ ‖A‖ / α * ‖w‖ := by
     rw [div_mul_eq_mul_div, le_div_iff₀' hα]
     exact hstab' w
