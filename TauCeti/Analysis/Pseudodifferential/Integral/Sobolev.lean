@@ -27,7 +27,11 @@ integral of the operators, as a Bochner integral in `H^{s - m}`:
 
 (`TauCeti.Symbol.quantizeSobolev_integral_apply`). Consequently a bound `‖Op(a_y)‖ ≤ C` on the
 operator norms, uniform in `y`, gives `‖Op(∫ a_y dμ(y))‖ ≤ μ(Y) C`
-(`TauCeti.Symbol.norm_quantizeSobolev_integral_le`). The file
+(`TauCeti.Symbol.norm_quantizeSobolev_integral_le`). Read in a larger order `m' > m`, the
+quantizations `Op(a_y) : H^s → H^{s - m'}` are continuous in operator norm, hence Bochner
+integrable in the operator space (`TauCeti.Symbol.integrable_quantizeSobolev_inclusion`), and there
+the identity holds as an equality of operators, `Op(∫ a_y dμ(y)) = ∫ Op(a_y) dμ(y)`
+(`TauCeti.Symbol.quantizeSobolev_inclusion_integral`). The file
 `TauCeti/Analysis/Pseudodifferential/Averaging/Sobolev.lean` specializes both statements to Haar
 averages over a compact group.
 
@@ -67,6 +71,10 @@ in `u`, and Schwartz functions are dense in `H^s`.
 * `TauCeti.Symbol.quantizeSobolev_integral_apply`,
   `TauCeti.Symbol.norm_quantizeSobolev_integral_le`: the operator of the integral is the Bochner
   integral of the operators, with operator norm at most `μ(Y) sup_y ‖Op(a_y)‖`.
+* `TauCeti.Symbol.integrable_quantizeSobolev_inclusion`,
+  `TauCeti.Symbol.quantizeSobolev_inclusion_integral`: in the operator space
+  `H^s → H^{s - m'}`, `m < m'`, the operator of the integral is the Bochner integral of the
+  operators.
 
 ## References
 
@@ -287,6 +295,40 @@ theorem norm_quantizeSobolev_integral_le
     ((ContinuousLinearMap.le_opNorm _ u).trans
       (mul_le_mul_of_nonneg_right (hC y) (norm_nonneg u))))).trans_eq ?_
   ring
+
+include hjets hbound in
+/-- **The quantizations are Bochner integrable in a larger order.** For `m < m'`, the operators
+`Op(a_y) : H^s → H^{s - m'}` of a compact family with jointly continuous jets, uniform estimates
+and a common compact spatial support depend continuously on `y` in operator norm, so they are
+Bochner integrable. -/
+theorem integrable_quantizeSobolev_inclusion {m' : ℝ} (h : m < m') (s : ℝ) :
+    Integrable (fun y ↦ (inclusion h.le (a y)).quantizeSobolev
+      ((hasCompactSpatialSupport_iff.2 ⟨K, K.isCompact, haK y⟩).inclusion h.le) s) μ :=
+  (continuous_quantizeSobolev (continuous_inclusion_of_continuous_jets a hjets hbound h)
+    (K := K) (fun y x hx ξ ↦ by rw [coefficient_inclusion]; exact haK y x hx ξ)
+    s).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+
+include hjets hbound in
+/-- **The operator of an integral of symbols is the integral of the operators, in operator
+norm.** For `m < m'`, as bounded operators `H^s → H^{s - m'}`, the operator of `∫ a_y dμ(y)` is
+the Bochner integral of the operators: `Op(∫ a_y dμ(y)) = ∫ Op(a_y) dμ(y)`. -/
+theorem quantizeSobolev_inclusion_integral {m' : ℝ} (h : m < m') (s : ℝ) :
+    (inclusion h.le (integral μ a hjets hbound)).quantizeSobolev
+        ((hasCompactSpatialSupport_integral μ a hjets hbound K.isCompact haK).inclusion h.le) s =
+      ∫ y, (inclusion h.le (a y)).quantizeSobolev
+        ((hasCompactSpatialSupport_iff.2 ⟨K, K.isCompact, haK y⟩).inclusion h.le) s ∂μ := by
+  ext u : 1
+  rw [ContinuousLinearMap.integral_apply
+      (integrable_quantizeSobolev_inclusion a hjets hbound haK μ h s) u,
+    quantizeSobolev_inclusion h.le
+      (hasCompactSpatialSupport_integral μ a hjets hbound K.isCompact haK),
+    ContinuousLinearMap.comp_apply, quantizeSobolev_integral_apply a hjets hbound haK μ _ s u,
+    ← (BesselPotentialSpace.inclusion _).integral_comp_comm
+      (integrable_quantizeSobolev_apply a hjets hbound haK μ s u)]
+  refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
+  dsimp only
+  rw [quantizeSobolev_inclusion h.le (hasCompactSpatialSupport_iff.2 ⟨K, K.isCompact, haK y⟩),
+    ContinuousLinearMap.comp_apply]
 
 end Sobolev
 

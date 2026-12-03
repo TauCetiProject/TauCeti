@@ -64,7 +64,11 @@ The main results are:
   with one factor fixed it is a continuous linear map (`TauCeti.Symbol.compLeftCLM`,
   `TauCeti.Symbol.compRightCLM`);
 * `TauCeti.Symbol.continuous_smulLeft`: multiplication by a smooth function of the position, the
-  composition with a fixed symbol of order `0`, is continuous.
+  composition with a fixed symbol of order `0`, is continuous;
+* `TauCeti.Symbol.continuousOn_inclusion_of_continuousOn_mixedDeriv`: a family of symbols of
+  order `m` with jointly continuous mixed derivatives and locally parameter-uniform estimates is
+  continuous on a set `S` of parameters into the symbols of every order `m' > m`, by
+  `TauCeti.Symbol.tendsto_inclusion_of_continuousAt_mixedDeriv` on the subtype `S`.
 
 On a nonempty compact set, the constant symbol `T` has seminorm `‖T‖` without derivatives; with
 any derivative its seminorms vanish (`TauCeti.Symbol.seminorm_const_nil_nil`,
@@ -710,6 +714,41 @@ theorem _root_.Continuous.symbol_comp {X : Type*} [TopologicalSpace X] {b : X �
   continuous_comp.comp (hb.prodMk ha)
 
 end Comp
+
+/-! ### Continuity of families in a larger symbol class -/
+
+section FamilyContinuity
+
+open Filter Topology Set
+
+variable {Y : Type*} [TopologicalSpace Y]
+
+/-- **Continuity into a larger symbol class.** Let `y ↦ a y` be a family of symbols of order `m`
+whose mixed derivatives `∂ₓ^α ∂_ξ^β (a y)(x, ξ)` are jointly continuous on `S × ℝⁿ × ℝⁿ`, and whose
+estimates on each compact set of positions hold, near each point of `S` within `S`, with a constant
+independent of the parameter. Then for `m < m'` the family is continuous on `S` into the symbols of
+order `m'`. -/
+theorem continuousOn_inclusion_of_continuousOn_mixedDeriv {a : Y → Symbol n V W m} {S : Set Y}
+    (h : m < m')
+    (hcont : ∀ α β : List (Fin n), ContinuousOn
+      (fun q : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+        mixedDeriv α β (a q.1).coefficient q.2.1 q.2.2) (S ×ˢ univ))
+    (hbound : ∀ y₀ ∈ S, ∀ K : Set (CoordinateSpace n), IsCompact K → ∀ α β : List (Fin n),
+      ∃ C : ℝ, ∀ᶠ y in 𝓝[S] y₀, ∀ x ∈ K, ∀ ξ,
+        ‖mixedDeriv α β (a y).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) :
+    ContinuousOn (fun y ↦ inclusion h.le (a y)) S := by
+  refine continuousOn_iff_continuous_domRestrict.2 (continuous_iff_continuousAt.2 fun y₀ ↦ ?_)
+  have hval : Tendsto ((↑) : S → Y) (𝓝 y₀) (𝓝[S] y₀) :=
+    tendsto_nhdsWithin_iff.2 ⟨continuous_subtypeVal.continuousAt, .of_forall Subtype.property⟩
+  refine tendsto_inclusion_of_continuousAt_mixedDeriv (b := fun y : S ↦ a y) h
+    (fun α β q ↦ ?_) fun K α β ↦
+      (hbound y₀ y₀.property K K.isCompact α β).imp fun _ hC ↦ hval.eventually hC
+  exact (continuousWithinAt_univ _ _).1 ((hcont α β (y₀, q) ⟨y₀.property, mem_univ _⟩).comp
+    (f := Prod.map ((↑) : S → Y) id) (x := (y₀, q))
+    (continuous_subtypeVal.prodMap continuous_id).continuousWithinAt
+      fun p _ ↦ ⟨p.1.property, mem_univ _⟩)
+
+end FamilyContinuity
 
 section SmulLeft
 
