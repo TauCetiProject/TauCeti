@@ -19,8 +19,7 @@ For a spectral sequence `E` with first page `r₀` and a position `pq`, the cycl
 indexed by `n ↦ Z_{r₀ + n}(pq)` with the inclusions as transitions, as a tower
 `CategoryTheory.SpectralSequence.cycleTower`. When `E` is regular at `pq`, in particular when the
 first-page object `(E.page r₀).X pq` is Artinian, the tower is eventually constant, so its `lim¹`
-vanishes since its transitions are eventually isomorphisms. At an Artinian position the tower is
-moreover Mittag–Leffler.
+vanishes and it is Mittag–Leffler, since its transitions are eventually isomorphisms.
 
 ## Main declarations
 
@@ -31,7 +30,7 @@ moreover Mittag–Leffler.
   transitions of the cycle tower are isomorphisms from some index on.
 * `CategoryTheory.SpectralSequence.isZero_towerLimOne_cycleTower`: at a regular position the
   cycle tower has `lim¹ = 0`.
-* `CategoryTheory.SpectralSequence.isMittagLefflerTower_cycleTower`: at an Artinian position the
+* `CategoryTheory.SpectralSequence.isMittagLefflerTower_cycleTower`: at a regular position the
   cycle tower is Mittag–Leffler.
 -/
 
@@ -88,11 +87,17 @@ theorem isZero_towerLimOne_cycleTower [HasCountableProducts C] (h : E.IsRegularA
   obtain ⟨N, hN⟩ := E.exists_isIso_cycleTower_map pq h
   exact Functor.isZero_towerLimOne_of_isIso_of_le N hN
 
-variable [IsArtinianObject ((E.page r₀).X pq)]
+/-- At a regular position the cycle tower is Mittag–Leffler: its transitions are eventually
+isomorphisms. -/
+theorem isMittagLefflerTower_cycleTower (h : E.IsRegularAt pq) :
+    (E.cycleTower pq).IsMittagLefflerTower := by
+  obtain ⟨N, hN⟩ := E.exists_isIso_cycleTower_map pq h
+  exact Functor.isMittagLefflerTower_of_isIso_of_le N hN
 
 /-- `E` is regular at a position whose first-page object is Artinian: the decreasing chain
 `Z_r(pq)` of its subobjects stabilises. -/
-theorem isRegularAt_of_isArtinianObject : E.IsRegularAt pq := by
+theorem isRegularAt_of_isArtinianObject [IsArtinianObject ((E.page r₀).X pq)] :
+    E.IsRegularAt pq := by
   let f : ℕ →o (Subobject ((E.page r₀).X pq))ᵒᵈ :=
     ⟨fun n ↦ OrderDual.toDual (E.cyclesSubobject pq (r₀ + n)),
       fun m n hmn ↦ E.cyclesSubobject_anti pq (by lia) (by lia)⟩
@@ -100,12 +105,9 @@ theorem isRegularAt_of_isArtinianObject : E.IsRegularAt pq := by
   refine (E.isRegularAt_iff_eventually_const_cyclesSubobject pq).2
     ⟨r₀ + N, by lia, fun r hr ↦ ?_⟩
   obtain ⟨m, rfl⟩ : ∃ m : ℕ, r = r₀ + m := ⟨(r - r₀).toNat, by lia⟩
-  exact OrderDual.toDual_inj.1 ((hN m (by lia)).symm.trans (hN N le_rfl))
-
-/-- At a position whose first-page object is Artinian, the cycle tower is Mittag–Leffler. -/
-theorem isMittagLefflerTower_cycleTower : (E.cycleTower pq).IsMittagLefflerTower :=
-  Functor.isMittagLefflerTower_of_isArtinianObject fun n ↦ by
-    rw [cycleTower_obj]
-    exact isArtinianObject_of_mono (Subobject.arrow _)
+  -- `f k` is by definition `toDual (Z_{r₀ + k}(pq))`, so `toDual_inj` reads off the equality.
+  have hm : E.cyclesSubobject pq (r₀ + m) = E.cyclesSubobject pq (r₀ + N) :=
+    OrderDual.toDual_inj.1 ((hN m (by lia)).symm.trans (hN N le_rfl))
+  exact hm
 
 end CategoryTheory.SpectralSequence

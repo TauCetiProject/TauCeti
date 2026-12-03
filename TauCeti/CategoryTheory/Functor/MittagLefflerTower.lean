@@ -21,7 +21,8 @@ the image of `F m ⟶ F n`: the images of the composite transitions into a fixed
 Mathlib's `CategoryTheory.Functor.IsMittagLeffler` is the same condition for functors to types,
 phrased with ranges; the condition here is named `IsMittagLefflerTower` to keep the two apart.
 
-We prove that pro-zero towers and towers of Artinian objects are Mittag–Leffler, and, in a
+We prove that pro-zero towers and towers of Artinian objects are Mittag–Leffler, that so are
+towers whose transitions are eventually isomorphisms (in a category with equalizers), and, in a
 balanced category with equalizers (for instance an abelian category), that so are towers with
 epimorphic transitions and quotients of Mittag–Leffler towers (targets of levelwise epimorphic
 morphisms of towers).
@@ -34,6 +35,8 @@ morphisms of towers).
   `m = n`, in a balanced category with equalizers.
 * `CategoryTheory.Functor.IsProZero.isMittagLefflerTower`: pro-zero towers.
 * `CategoryTheory.Functor.isMittagLefflerTower_of_isArtinianObject`: towers of Artinian objects.
+* `CategoryTheory.Functor.isMittagLefflerTower_of_isIso_of_le`: towers whose transitions are
+  isomorphisms from some index on, in a category with equalizers.
 * `CategoryTheory.Functor.IsMittagLefflerTower.of_epi`: quotients of Mittag–Leffler towers, in a
   balanced category with equalizers.
 
@@ -119,6 +122,27 @@ theorem isMittagLefflerTower_of_isArtinianObject (hF : ∀ n, IsArtinianObject (
       imageSubobject (F.map (homOfLE (Nat.le_add_right n j)).op) :=
     OrderDual.toDual_inj.1 (hk₀ j (by lia))
   exact hj.symm
+
+/-- **Towers whose transitions are eventually isomorphisms are Mittag–Leffler**: with
+`m = max n N`, every composite transition `F k ⟶ F m` with `k ≥ m` is an isomorphism, so
+precomposing with it does not change the image in `F n`. -/
+theorem isMittagLefflerTower_of_isIso_of_le [HasEqualizers C] (N : ℕ)
+    (h : ∀ n, N ≤ n → IsIso (F.map (homOfLE (Nat.le_add_right n 1)).op)) :
+    F.IsMittagLefflerTower := fun n ↦ by
+  have hiso : ∀ m k (hmk : m ≤ k), N ≤ m → IsIso (F.map (homOfLE hmk).op) := by
+    intro m k hmk hm
+    induction k, hmk using Nat.le_induction with
+    | base => simpa using (inferInstance : IsIso (𝟙 (F.obj (op m))))
+    | succ k hmk ih =>
+      rw [← F.map_homOfLE_op_comp_map_homOfLE_op hmk (Nat.le_add_right k 1)]
+      have := h k (hm.trans hmk)
+      have := ih
+      infer_instance
+  refine ⟨max n N, le_max_left n N, fun k hmk ↦ ?_⟩
+  have := hiso _ _ hmk (le_max_right n N)
+  exact (imageSubobject_congr
+    (F.map_homOfLE_op_comp_map_homOfLE_op (le_max_left n N) hmk).symm).trans
+    (imageSubobject_iso_comp _ _)
 
 /-- **A quotient of a Mittag–Leffler tower is Mittag–Leffler**: if `α : F ⟶ G` is a levelwise
 epimorphism of towers in a balanced category with equalizers and `F` is Mittag–Leffler, so is
