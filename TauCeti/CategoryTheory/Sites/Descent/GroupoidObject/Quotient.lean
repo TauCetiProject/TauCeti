@@ -84,8 +84,12 @@ abbrev unit : toPseudofunctor.{max (w + 1) u v} G ⟶ quotient J G :=
   toStackification.{w, w, w} J (toPseudofunctor.{max (w + 1) u v} G)
 
 /-- The projection `π : X ⟶ [X/R]` (Stacks, Lemma 78.20.2 (044R)). -/
-@[expose, stacks 044R] def π : ofPresheaf.{max (w + 1) u v} G.X ⟶ quotient J G :=
+@[stacks 044R] def π : ofPresheaf.{max (w + 1) u v} G.X ⟶ quotient J G :=
   ofObjects G ≫ unit J G
+
+/-- The quotient projection is the composite of the object inclusion with stackification. -/
+lemma π_def : π J G = ofObjects G ≫ unit J G :=
+  (rfl)
 
 /-- Every object of the quotient stack comes locally from a section of `X`. -/
 instance isLocallyEssSurj_π : (π J G).IsLocallyEssSurj J :=
@@ -96,9 +100,9 @@ instance isLocallyEssSurj_π : (π J G).IsLocallyEssSurj J :=
 
 /-- The canonical invertible modification `π ∘ s ≅ π ∘ t` between the two composites `R ⟶ [X/R]`,
 given by the arrow `r` at a section `r` of `R` (Stacks, Lemma 78.20.3 (044S)). -/
-@[expose, stacks 044S] def arrowIso :
+@[stacks 044S] def arrowIso :
     ofPresheafMap.{max (w + 1) u v} G.s ≫ π J G ≅ ofPresheafMap G.t ≫ π J G :=
-  Cocone.whiskerArrowIso (unit J G)
+  (Cocone.whiskerArrowIso (unit J G))
 
 /-- The comparison `R ⟶ X ×_[X/R] X` given by `s`, `t` and `arrowIso`. -/
 def toTwoFiberProduct :
@@ -109,7 +113,7 @@ def toTwoFiberProduct :
 lemma toTwoFiberProduct_def :
     quotient.toTwoFiberProduct J G = twoFiberProduct.lift (π J G) (π J G)
       (ofPresheafMap G.s) (ofPresheafMap G.t) (arrowIso J G) :=
-  GroupoidObject.toTwoFiberProduct_def _
+  (GroupoidObject.toTwoFiberProduct_def (unit J G))
 
 /-- The comparison `R ⟶ X ×_[X/R] X` is an equivalence on fibres. -/
 instance isEquivalence_toTwoFiberProduct_app (a : LocallyDiscrete Cᵒᵖ) :

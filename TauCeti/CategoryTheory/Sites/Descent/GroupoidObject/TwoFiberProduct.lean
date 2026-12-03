@@ -79,24 +79,25 @@ lemma full_toTwoFiberProduct_app [(ψ.app a).toFunctor.Faithful] :
     exact ((toPseudofunctor_comp_arr_of_left _ (ofObjectsFunctor_map_arr _)).symm.trans
       (h.trans (toPseudofunctor_comp_arr_of_right _ (ofObjectsFunctor_map_arr _)))).symm
 
-/-- The comparison `R ⟶ X ×_H X` is essentially surjective on fibres if `ψ` is fully faithful. -/
-lemma essSurj_toTwoFiberProduct_app [(ψ.app a).toFunctor.Full] [(ψ.app a).toFunctor.Faithful] :
+/-- The comparison `R ⟶ X ×_H X` is essentially surjective on fibres if `ψ` is full. -/
+lemma essSurj_toTwoFiberProduct_app [(ψ.app a).toFunctor.Full] :
     ((toTwoFiberProduct ψ).app a).toFunctor.EssSurj where
   mem_essImage z := by
-    let φ := (ψ.app a).toFunctor.preimageIso (X := ⟨ofPresheaf.objEquiv a.as z.fst⟩)
-      (Y := ⟨ofPresheaf.objEquiv a.as z.snd⟩) z.iso
-    let f : (ofPresheaf.objEquiv.{w'} a.as).symm (G.s.app a.as φ.hom.arr) ≅ z.fst :=
-      ofPresheaf.isoMk (X := a.as) φ.hom.s_arr
-    let g : (ofPresheaf.objEquiv.{w'} a.as).symm (G.t.app a.as φ.hom.arr) ≅ z.snd :=
-      ofPresheaf.isoMk (X := a.as) φ.hom.t_arr
-    refine ⟨(ofPresheaf.objEquiv a.as).symm φ.hom.arr,
+    let φ : (⟨ofPresheaf.objEquiv a.as z.fst⟩ : (toPseudofunctor.{w'} G).obj a) ⟶
+        ⟨ofPresheaf.objEquiv a.as z.snd⟩ :=
+      (ψ.app a).toFunctor.preimage z.iso.hom
+    let f : (ofPresheaf.objEquiv.{w'} a.as).symm (G.s.app a.as φ.arr) ≅ z.fst :=
+      ofPresheaf.isoMk (X := a.as) φ.s_arr
+    let g : (ofPresheaf.objEquiv.{w'} a.as).symm (G.t.app a.as φ.arr) ≅ z.snd :=
+      ofPresheaf.isoMk (X := a.as) φ.t_arr
+    refine ⟨(ofPresheaf.objEquiv a.as).symm φ.arr,
       ⟨Limits.CategoricalPullback.mkIso f g ?_⟩⟩
-    have h : (ofObjectsFunctor G a).map f.hom ≫ φ.hom =
-        (arrowObjIso φ.hom.arr).hom ≫ (ofObjectsFunctor G a).map g.hom :=
+    have h : (ofObjectsFunctor G a).map f.hom ≫ φ =
+        (arrowObjIso φ.arr).hom ≫ (ofObjectsFunctor G a).map g.hom :=
       Fiber.hom_ext ((toPseudofunctor_comp_arr_of_left _ (ofObjectsFunctor_map_arr _)).trans
-        (toPseudofunctor_comp_arr_of_right (arrowObjIso φ.hom.arr).hom
+        (toPseudofunctor_comp_arr_of_right (arrowObjIso φ.arr).hom
           (ofObjectsFunctor_map_arr g.hom)).symm)
-    have hφ : (ψ.app a).toFunctor.map φ.hom = z.iso.hom := (ψ.app a).toFunctor.map_preimage _
+    have hφ : (ψ.app a).toFunctor.map φ = z.iso.hom := (ψ.app a).toFunctor.map_preimage _
     exact (congrArg (_ ≫ ·) hφ.symm).trans <| ((ψ.app a).toFunctor.map_comp _ _).symm.trans <|
       (congrArg (ψ.app a).toFunctor.map h).trans <| ((ψ.app a).toFunctor.map_comp _ _).trans
         (congrArg (· ≫ _) (Cocone.cellApp_whiskerArrowIso_hom ψ _).symm)

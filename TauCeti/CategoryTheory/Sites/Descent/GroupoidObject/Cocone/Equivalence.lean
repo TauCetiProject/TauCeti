@@ -34,41 +34,13 @@ public noncomputable section
 universe w' w v u
 
 open CategoryTheory Opposite Bicategory Pseudofunctor
+open Pseudofunctor.StrongTrans
 open scoped Pseudofunctor.StrongTrans
 
 namespace TauCeti.CategoryTheory.GroupoidObject
 
 variable {C : Type u} [Category.{v} C] {G : GroupoidObject.{w} C}
   {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}}
-
-section ModApp
-
-variable {P : Cᵒᵖ ⥤ Type w} {h h' : ofPresheaf.{w'} P ⟶ H} (m : h ⟶ h')
-  {a b : LocallyDiscrete Cᵒᵖ}
-
-/-- The component of a modification between strong transformations out of the discrete
-pseudofunctor of `P` at a section of `P`. -/
-abbrev modApp (x : P.obj a.as) : objApp h x ⟶ objApp h' x :=
-  (m.as.app a).toNatTrans.app ((ofPresheaf.objEquiv a.as).symm x)
-
-/-- The components of an invertible modification and its inverse compose to the identity. -/
-@[simp]
-lemma modApp_hom_inv_id (e : h ≅ h') (x : P.obj a.as) : modApp e.hom x ≫ modApp e.inv x = 𝟙 _ :=
-  congrArg (fun k ↦ (k.as.app a).toNatTrans.app ((ofPresheaf.objEquiv a.as).symm x)) e.hom_inv_id
-
-/-- The components of the inverse of an invertible modification and of the modification itself
-compose to the identity. -/
-@[simp]
-lemma modApp_inv_hom_id (e : h ≅ h') (x : P.obj a.as) : modApp e.inv x ≫ modApp e.hom x = 𝟙 _ :=
-  congrArg (fun k ↦ (k.as.app a).toNatTrans.app ((ofPresheaf.objEquiv a.as).symm x)) e.inv_hom_id
-
-/-- The component of an invertible modification at a section. -/
-@[expose, simps]
-def modAppIso (e : h ≅ h') (x : P.obj a.as) : objApp h x ≅ objApp h' x where
-  hom := modApp e.hom x
-  inv := modApp e.inv x
-
-end ModApp
 
 namespace Cocone
 
@@ -204,7 +176,7 @@ underlying strong transformation. -/
 lemma map_ofObjectsFunctor_map {x y : (ofPresheaf.{w'} G.X).obj a} (φ : x ⟶ y) :
     c.map ((ofObjectsFunctor G a).map φ) = (c.hom.app a).toFunctor.map φ :=
   (c.map_eq_objAppMap (ofObjectsFunctor_map_arr φ)).trans
-    (GroupoidObject.map_eq_objAppMap c.hom φ).symm
+    (StrongTrans.map_eq_objAppMap c.hom φ).symm
 
 /-- The restriction of `c.toStrongTrans` to the objects has the naturality isomorphisms of
 `c.hom`. -/

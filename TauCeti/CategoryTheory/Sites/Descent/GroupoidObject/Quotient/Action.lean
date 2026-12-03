@@ -50,6 +50,7 @@ public noncomputable section
 universe v u
 
 open CategoryTheory Limits Opposite Bicategory Pseudofunctor
+open Pseudofunctor.StrongTrans
 open scoped Pseudofunctor.StrongTrans
 open scoped MonObj
 open TauCeti.CategoryTheory TauCeti.CategoryTheory.GroupoidObject ModObj
@@ -140,9 +141,16 @@ def uliftYonedaToYoneda : (yonedaActionGroupoid J G X).X ⟶ yoneda.obj X where
 variable [(actionCategory G.X X).IsPrestack J]
 
 /-- The projection from the sheaf of objects of the action groupoid to `[X/G]`. -/
+-- The Hom types in actionHomEquiv_apply and objAppIso_actionHom_hom compute through this
+-- composite. Expose it so those component formulas can be stated without equality transports.
 @[expose] def actionHom : ofPresheaf.{max (v + 1) u} (yonedaActionGroupoid J G X).X ⟶
     actionQuotient G.X X J :=
   ofPresheafMap (uliftYonedaToYoneda J G X) ≫ actionQuotient.π J
+
+/-- The action projection is induced by the map to the represented sheaf and its projection. -/
+lemma actionHom_def : actionHom J G X =
+    ofPresheafMap (uliftYonedaToYoneda J G X) ≫ actionQuotient.π J :=
+  (rfl)
 
 variable {J G X} {a b : LocallyDiscrete Cᵒᵖ}
 
