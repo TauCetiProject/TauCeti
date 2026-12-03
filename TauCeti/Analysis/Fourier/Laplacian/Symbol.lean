@@ -113,6 +113,29 @@ theorem sqrtNegLaplacianSymbol_smul (c : ℝ) (ξ : E) :
 
 end Homogeneity
 
+/-- Multiplication by `sqrtNegLaplacianSymbol` sends Schwartz maps to `L²` for a measure
+of temperate growth, even though the symbol need not be smooth at the origin. -/
+theorem _root_.SchwartzMap.memLp_sqrtNegLaplacianSymbol_smul
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    (h : 𝓢(E, F)) (μ : Measure E) [μ.HasTemperateGrowth] :
+    MemLp (fun ξ ↦ sqrtNegLaplacianSymbol ξ • h ξ) 2 μ := by
+  have hc : Continuous (fun ξ ↦ sqrtNegLaplacianSymbol ξ • h ξ) :=
+    sqrtNegLaplacianSymbol.continuous.smul h.continuous
+  refine (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).2 ?_
+  have hi := (h.integrable_pow_mul μ 2).const_mul ((2 * π) ^ 2 * SchwartzMap.seminorm ℝ 0 0 h)
+  refine hi.mono' (hc.norm.pow 2).aestronglyMeasurable (.of_forall fun ξ ↦ ?_)
+  have hbound : (2 * π * ‖ξ‖ * ‖h ξ‖) ^ 2 ≤
+      (2 * π) ^ 2 * SchwartzMap.seminorm ℝ 0 0 h * (‖ξ‖ ^ 2 * ‖h ξ‖) := by
+    calc
+      (2 * π * ‖ξ‖ * ‖h ξ‖) ^ 2 = ((2 * π) ^ 2 * (‖ξ‖ ^ 2 * ‖h ξ‖)) * ‖h ξ‖ := by ring
+      _ ≤ ((2 * π) ^ 2 * (‖ξ‖ ^ 2 * ‖h ξ‖)) * SchwartzMap.seminorm ℝ 0 0 h :=
+        mul_le_mul_of_nonneg_left (h.norm_le_seminorm ℝ ξ) (by positivity)
+      _ = _ := by ring
+  have hnonneg : 0 ≤ 2 * π * ‖ξ‖ := by positivity
+  simpa only [Real.norm_of_nonneg (sq_nonneg _), norm_smul,
+    sqrtNegLaplacianSymbol_apply, Real.norm_of_nonneg hnonneg] using hbound
+
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 
