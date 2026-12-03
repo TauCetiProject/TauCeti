@@ -720,7 +720,8 @@ private theorem exists_isSectionProperlySupported_forall_isCompact_integral_eq_o
     fun u v hu hv ↦ integral_eq_integral_locallyFiniteSum (hβ := hβ) (hβE := hβE) hB hgB hg1
       hQ'adj (fun p v x hx ↦ ⟨hgB _ (hQ'supp _ _ v ((Q' p.1 p.2 v).mem_tsupport_of_ne_zero hx)),
         by_contra fun h ↦ hx <| by
-          rw [hvanish p v fun y hy ↦ by_contra fun hy' ↦ h ⟨y, hy, hy'⟩]; rfl⟩) hu hv⟩
+          rw [hvanish p v fun y hy ↦ by_contra fun hy' ↦ h ⟨y, hy, hy'⟩,
+            ContMDiffSection.coe_zero, Pi.zero_apply]⟩) hu hv⟩
   · by_cases hT : T p.1 p.2 = 0
     · simp [S, hT]
     · simpa [S, hT] using (hBc p.1).union (hBc p.2)
