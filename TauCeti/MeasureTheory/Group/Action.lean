@@ -26,9 +26,11 @@ have the same invariant measure (`measure_ball_eq_measure_ball`), and on a finit
 measurable singletons every atom has a finite orbit (`finite_orbit_of_measure_singleton_ne_zero`).
 For a countable group, pushing forward a measure without atoms to the orbit space gives a measure
 without atoms (`nullSingletonClass_map_quotientMk`). The product of two s-finite invariant
-measures is invariant under the diagonal action (`Measure.prod.instSMulInvariantMeasure`), and the
+measures is invariant under the diagonal action (`Measure.prod.instSMulInvariantMeasure`), the
 diagonal action on a product of jointly measurable actions is jointly measurable
-(`Prod.instMeasurableSMul₂Diagonal`).
+(`Prod.instMeasurableSMul₂Diagonal`), and a scalar action of a countable measurable space with
+measurable singletons is jointly measurable whenever each fixed scalar acts measurably
+(`measurableSMul₂_of_countable`).
 
 For a monoid `G` carrying a right-invariant probability measure `μ`, such as normalized Haar
 measure on a compact group, the law `μ.map (· • x)` of the orbit map at `x` is the same for all
@@ -211,5 +213,14 @@ instance _root_.Prod.instMeasurableSMul₂Diagonal {M X Y : Type*} [MeasurableSp
       (measurable_fst.smul (measurable_snd.comp measurable_snd))
 
 end Prod
+
+/-- A scalar action of a countable measurable space with measurable singletons is jointly
+measurable whenever each fixed scalar acts measurably. -/
+@[to_additive measurableVAdd₂_of_countable /-- An additive action of a countable measurable space
+with measurable singletons is jointly measurable whenever each fixed element acts measurably. -/]
+theorem measurableSMul₂_of_countable {M X : Type*} [MeasurableSpace M] [MeasurableSpace X]
+    [Countable M] [MeasurableSingletonClass M] [SMul M X] [MeasurableConstSMul M X] :
+    MeasurableSMul₂ M X :=
+  ⟨measurable_from_prod_countable_right fun m : M ↦ measurable_const_smul m⟩
 
 end MeasureTheory

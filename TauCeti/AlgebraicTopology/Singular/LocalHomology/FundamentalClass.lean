@@ -584,12 +584,13 @@ class of `o`. -/
 @[simp]
 theorem mapFundamentalClass_comap {N : Type} [TopologicalSpace N] [T2Space N] [ChartedSpace E N]
     [CompactSpace N] (e : N ≃ₜ M) :
-    (o.comap e.isOpenEmbedding).mapFundamentalClass hn (e : C(N, M)) = o.fundamentalClass hn := by
+    (o.comap e.isOpenEmbedding).mapFundamentalClass hn e.toContinuousMap =
+      o.fundamentalClass hn := by
   -- `f_*[N]` lies in the singular homology of `TopCat.of M`, read as `SSet.homology` here.
   refine o.eq_fundamentalClass hn
-    (γ := (o.comap e.isOpenEmbedding).mapFundamentalClass hn (e : C(N, M))) fun y ↦ ?_
-  obtain ⟨x, rfl⟩ : ∃ x, (e : C(N, M)) x = y := e.surjective y
-  have hx : (e : C(N, M)) ⁻¹' {(e : C(N, M)) x} ⊆ {x} := fun z hz ↦ e.injective hz
+    (γ := (o.comap e.isOpenEmbedding).mapFundamentalClass hn e.toContinuousMap) fun y ↦ ?_
+  obtain ⟨x, rfl⟩ : ∃ x, e.toContinuousMap x = y := e.surjective y
+  have hx : e.toContinuousMap ⁻¹' {e.toContinuousMap x} ⊆ {x} := fun z hz ↦ e.injective hz
   rw [mapFundamentalClass_def, singularHomologyFunctor_obj_map_hom_apply,
     singularHomologyToLocalHomology_singularHomologyMap _ _ hx,
     singularHomologyToLocalHomology_fundamentalClass, comap_apply]
@@ -601,7 +602,7 @@ theorem mapFundamentalClass_comap {N : Type} [TopologicalSpace N] [T2Space N] [C
 @[simp]
 theorem mapFundamentalClass_comap_comp {N : Type} [TopologicalSpace N] [T2Space N]
     [ChartedSpace E N] [CompactSpace N] (e : N ≃ₜ M) (f : C(M, X)) :
-    (o.comap e.isOpenEmbedding).mapFundamentalClass hn (f.comp (e : C(N, M))) =
+    (o.comap e.isOpenEmbedding).mapFundamentalClass hn (f.comp e.toContinuousMap) =
       o.mapFundamentalClass hn f := by
   rw [mapFundamentalClass_comp, mapFundamentalClass_comap, mapFundamentalClass_def]
 
@@ -715,7 +716,7 @@ theorem rationalFundamentalClassEquiv_neg_apply (c : ℚ) :
     apply LinearMap.ext
     intro z
     simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, ModuleCat.hom_neg,
-      LinearMap.neg_apply, LinearEquiv.coe_coe, fundamentalClassEquiv_apply,
+      LinearMap.neg_apply, LinearEquiv.coe_toLinearMap, fundamentalClassEquiv_apply,
       fundamentalClass_neg]
     exact zsmul_neg (o.fundamentalClass hn) z
   rw [hz, F.map_neg]
@@ -861,6 +862,13 @@ def uliftIntSingularHomologyIso (P : TopPair.{0}) (k : ℕ) :
     (((SSetPair.chainComplexFunctor (ModuleCat.{0} ℤ)).mapIso TauCeti.uliftIntIso).app
       (toSSetPair.obj P))
 
+/-- The change of coefficients from `ULift ℤ` to `ℤ` is the map of relative singular homology
+induced by the coefficient isomorphism `TauCeti.uliftIntIso`. -/
+lemma uliftIntSingularHomologyIso_hom (P : TopPair.{0}) (k : ℕ) :
+    (uliftIntSingularHomologyIso P k).hom =
+      P.singularHomologyCoefficientMap TauCeti.uliftIntIso.hom k :=
+  (singularHomologyCoefficientMap_def _ P k).symm
+
 /-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the maps induced by maps of pairs. -/
 @[reassoc]
 theorem singularHomologyMap_comp_uliftIntSingularHomologyIso_hom {P P' : TopPair.{0}} (f : P ⟶ P')
@@ -868,14 +876,42 @@ theorem singularHomologyMap_comp_uliftIntSingularHomologyIso_hom {P P' : TopPair
     P.singularHomologyMap f (ModuleCat.of ℤ (ULift.{0} ℤ)) k ≫
         (uliftIntSingularHomologyIso P' k).hom =
       (uliftIntSingularHomologyIso P k).hom ≫ P.singularHomologyMap f (ModuleCat.of ℤ ℤ) k := by
-  simp only [uliftIntSingularHomologyIso, Functor.mapIso_hom,
-    HomologicalComplex.homologyFunctor_map, Iso.app_hom, ← HomologicalComplex.homologyMap_comp]
-  -- The chain map induced by `f` with coefficients `R` is the value at `f` of the relative chain
-  -- functor `(SSetPair.chainComplexFunctor _).obj R`, so this is the naturality of the change of
-  -- coefficients.
-  exact congrArg (HomologicalComplex.homologyMap · k)
-    (((SSetPair.chainComplexFunctor (ModuleCat.{0} ℤ)).map TauCeti.uliftIntIso.hom).naturality
-      (toSSetPair.map f))
+  rw [uliftIntSingularHomologyIso_hom, uliftIntSingularHomologyIso_hom]
+  exact singularHomologyMap_singularHomologyCoefficientMap _ f k
+
+/-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the map from the singular homology of
+the ambient space to relative singular homology. On the ambient space it is the change of
+coefficients of absolute singular homology along `TauCeti.uliftIntIso`. -/
+@[reassoc]
+theorem singularHomologyπ_comp_uliftIntSingularHomologyIso_hom (P : TopPair.{0}) (k : ℕ) :
+    P.singularHomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) k ≫ (uliftIntSingularHomologyIso P k).hom =
+      HomologicalComplex.homologyMap (((SSet.chainComplexFunctor (ModuleCat.{0} ℤ)).map
+          TauCeti.uliftIntIso.hom).app (toSSetPair.obj P).right) k ≫
+        P.singularHomologyπ (ModuleCat.of ℤ ℤ) k :=
+  ((toSSetPair.obj P).homologyπ_coefficient_naturality TauCeti.uliftIntIso.hom k).symm
+
+/-- Elementwise form of `TopPair.singularHomologyπ_comp_uliftIntSingularHomologyIso_hom`: the change
+of coefficients from `ULift ℤ` to `ℤ` of the image of an absolute class `x` in relative singular
+homology is the image of `x` read with coefficients `ℤ` through `TauCeti.uliftIntHomologyIso`. -/
+theorem uliftIntSingularHomologyIso_hom_singularHomologyπ_apply (P : TopPair.{0}) (k : ℕ)
+    (x : ((TopCat.toSSet.obj P.fst).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) k :
+      ModuleCat.{0} ℤ)) :
+    (P.uliftIntSingularHomologyIso k).hom
+        (P.singularHomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) k x) =
+      P.singularHomologyπ (ModuleCat.of ℤ ℤ) k ((TauCeti.uliftIntHomologyIso P.fst k).hom x) := by
+  rw [TauCeti.uliftIntHomologyIso_hom, TauCeti.singularHomologyFunctor_map_app]
+  exact congrArg (fun f ↦ f.hom x) (singularHomologyπ_comp_uliftIntSingularHomologyIso_hom P k)
+
+/-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the connecting morphism of a pair. On
+the subspace it is the change of coefficients of absolute singular homology along
+`TauCeti.uliftIntIso`. -/
+@[reassoc]
+theorem singularHomologyδ_comp_uliftInt (P : TopPair.{0}) (n m : ℕ) (h : m + 1 = n) :
+    P.singularHomologyδ (ModuleCat.of ℤ (ULift.{0} ℤ)) n m h ≫
+        HomologicalComplex.homologyMap (((SSet.chainComplexFunctor (ModuleCat.{0} ℤ)).map
+          TauCeti.uliftIntIso.hom).app (toSSetPair.obj P).left) m =
+      (uliftIntSingularHomologyIso P n).hom ≫ P.singularHomologyδ (ModuleCat.of ℤ ℤ) n m h :=
+  (toSSetPair.obj P).homologyδ_coefficient_naturality TauCeti.uliftIntIso.hom n m h
 
 end TopPair
 

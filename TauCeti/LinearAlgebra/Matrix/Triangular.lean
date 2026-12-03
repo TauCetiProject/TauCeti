@@ -13,6 +13,8 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Algebra.Order.GroupWithZero.Basic
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Order.Preorder.Finite
@@ -45,7 +47,7 @@ Lie-algebra theory.
 * `Matrix.BlockTriangular.principalMinor_eq_prod_diag` — a principal minor of a matrix triangular
   for an injective ranking is the product of the chosen diagonal entries.
 * `Matrix.BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt` — for an injective ranking `o`,
-  `(D.toSquareBlockProp (o · ≤ o k)).det = D k k * (D.toSquareBlockProp (o · < o k)).det`.
+  `(D.toBlock (o · ≤ o k) (o · ≤ o k)).det = D k k * (D.toBlock (o · < o k) (o · < o k)).det`.
 * `Matrix.mul_apply_diag_of_isUpperTriangular` — the diagonal of a product of upper-triangular
   matrices is the pointwise product of the diagonals.
 * `Matrix.mul_apply_diag_of_isLowerTriangular` — the corresponding formula for lower-triangular
@@ -56,8 +58,9 @@ Lie-algebra theory.
   transposition `a ⋖ b` preserves upper triangularity when the `(a, b)` entry vanishes.
 * `Matrix.IsLowerTriangular.eq_of_mul_transpose_self_eq` — lower-triangular matrices with positive
   diagonal are determined by their product with their transpose.
-* `Matrix.IsLowerTriangular.submatrix_castLE_mul_transpose` — a leading principal submatrix of a
-  lower-triangular Gram matrix is the Gram matrix of the corresponding submatrix.
+* `Matrix.IsLowerTriangular.submatrix_mul` — the rows of `L * U` indexed by a lower set only see
+  the principal submatrix of lower-triangular `L` on that set; in particular a leading principal
+  submatrix of a lower-triangular Gram matrix is the Gram matrix of the corresponding submatrix.
 * `Matrix.mul_apply_eq_sum_Iic_of_isLowerTriangular_of_isUpperTriangular` — an entry of a product
   of lower- and upper-triangular matrices is a sum over the columns at most both indices.
 * `Matrix.IsLowerTriangular.mul_transpose_apply_eq_sum_Iic` — the Gram-matrix specialization.
@@ -91,10 +94,11 @@ Lie-algebra theory.
   matrix preserves upper-unitriangular matrices.
 * `Matrix.IsUpperUnitriangular.mul` and `Matrix.IsUpperUnitriangular.pow` — upper-unitriangular
   matrices are closed under products and natural powers.
-* `Matrix.IsUpperUnitriangular.mul_single_zero_last`,
-  `Matrix.IsUpperUnitriangular.single_zero_last_mul` — upper-unitriangular factors absorb the
-  corner matrix unit `E₀ₙ`, and `Matrix.IsUpperUnitriangular.eq_one_add_single_zero_last` — an
-  upper-unitriangular matrix vanishing away from the diagonal and the corner is `1 + t E₀ₙ`.
+* `Matrix.IsUpperUnitriangular.mul_single_of_isBot`,
+  `Matrix.IsUpperUnitriangular.single_mul_of_isTop` — upper-unitriangular factors absorb a matrix
+  unit `Eᵢⱼ` whose row is the least index, respectively whose column is the greatest, and
+  `Matrix.IsUpperUnitriangular.eq_one_add_single` — an upper-unitriangular matrix vanishing away
+  from the diagonal and one off-diagonal position `(i, j)` is `1 + t Eᵢⱼ`.
 * `Matrix.isNilpotent_of_apply_eq_zero_of_le` — a matrix that is strictly block triangular for a
   ranking of its indices, not necessarily injective, is nilpotent.
 * `Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero` — strict upper triangularity implies
@@ -112,8 +116,9 @@ Lie-algebra theory.
   a solution supported on the rows together with one further index, equal to one there.
 * `TauCeti.isUpperTriangular_transvection_iff` — a transvection with its off-diagonal entry
   strictly below the diagonal is upper triangular exactly when its parameter vanishes.
-* `TauCeti.vecMul_injective_of_submatrix_isUpperTriangular` — a rectangular matrix has injective
-  row multiplication when a square column selection is upper triangular with nonzero diagonal.
+* `TauCeti.vecMul_injective_of_submatrix_isUpperTriangular` — over a ring without zero divisors, a
+  rectangular matrix has injective row multiplication when a square column selection is upper
+  triangular with nonzero diagonal.
 * `TauCeti.unitDiagonalMatrixOfEntries` — the matrix with diagonal entries `1`, prescribed
   entries at the off-diagonal pairs satisfying a predicate and all other entries `0`, with its
   evaluation lemmas `TauCeti.unitDiagonalMatrixOfEntries_apply_of_mem`, `_apply_self` and
@@ -152,11 +157,13 @@ minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/
 theorem BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt {m α R : Type*} [CommRing R]
     [Fintype m] [DecidableEq m] [LinearOrder α] {o : m → α} {D : Matrix m m R}
     (ho : Function.Injective o) (hD : D.BlockTriangular o) (k : m) :
-    (D.toSquareBlockProp fun j ↦ o j ≤ o k).det =
-      D k k * (D.toSquareBlockProp fun j ↦ o j < o k).det := by
-  have hD_le : (D.toSquareBlockProp fun j ↦ o j ≤ o k).det = ∏ j : {j // o j ≤ o k}, D j j :=
+    (D.toBlock (fun j ↦ o j ≤ o k) (fun j ↦ o j ≤ o k)).det =
+      D k k * (D.toBlock (fun j ↦ o j < o k) (fun j ↦ o j < o k)).det := by
+  have hD_le : (D.toBlock (fun j ↦ o j ≤ o k) (fun j ↦ o j ≤ o k)).det = ∏ j : {j // o j ≤ o k},
+      D j j :=
     hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
-  have hD_lt : (D.toSquareBlockProp fun j ↦ o j < o k).det = ∏ j : {j // o j < o k}, D j j :=
+  have hD_lt : (D.toBlock (fun j ↦ o j < o k) (fun j ↦ o j < o k)).det = ∏ j : {j // o j < o k},
+      D j j :=
     hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
   rw [hD_le, hD_lt, Finset.prod_subtype_le_eq_mul_lt ho (fun j ↦ D j j) k]
 
@@ -395,9 +402,9 @@ variable [LinearOrder α]
 
 /-- The product of a matrix that is block triangular for a ranking `b` with one that vanishes
 wherever `b` does not strictly increase from row to column again vanishes there. -/
-theorem BlockTriangular.mul_apply_eq_zero_of_le [Semiring S] [Fintype m] {M N : Matrix m m S}
-    (hM : M.BlockTriangular b) (hN : ∀ ⦃i j⦄, b j ≤ b i → N i j = 0) ⦃i j : m⦄
-    (hij : b j ≤ b i) : (M * N) i j = 0 := by
+theorem BlockTriangular.mul_apply_eq_zero_of_le [NonUnitalNonAssocSemiring S] [Fintype m]
+    {M N : Matrix m m S} (hM : M.BlockTriangular b) (hN : ∀ ⦃i j⦄, b j ≤ b i → N i j = 0)
+    ⦃i j : m⦄ (hij : b j ≤ b i) : (M * N) i j = 0 := by
   rw [Matrix.mul_apply]
   refine Finset.sum_eq_zero fun l _ ↦ ?_
   rcases lt_or_ge (b l) (b i) with h | h
@@ -406,9 +413,9 @@ theorem BlockTriangular.mul_apply_eq_zero_of_le [Semiring S] [Fintype m] {M N : 
 
 /-- The product of a matrix that vanishes wherever a ranking `b` does not strictly increase from
 row to column with one that is block triangular for `b` again vanishes there. -/
-theorem BlockTriangular.mul_apply_eq_zero_of_le' [Semiring S] [Fintype m] {M N : Matrix m m S}
-    (hN : N.BlockTriangular b) (hM : ∀ ⦃i j⦄, b j ≤ b i → M i j = 0) ⦃i j : m⦄
-    (hij : b j ≤ b i) : (M * N) i j = 0 := by
+theorem BlockTriangular.mul_apply_eq_zero_of_le' [NonUnitalNonAssocSemiring S] [Fintype m]
+    {M N : Matrix m m S} (hN : N.BlockTriangular b) (hM : ∀ ⦃i j⦄, b j ≤ b i → M i j = 0)
+    ⦃i j : m⦄ (hij : b j ≤ b i) : (M * N) i j = 0 := by
   rw [Matrix.mul_apply]
   refine Finset.sum_eq_zero fun l _ ↦ ?_
   rcases lt_or_ge (b j) (b l) with h | h
@@ -429,7 +436,7 @@ theorem BlockTriangular.sub_blockDiagonalPart_apply_eq_zero_of_le [AddGroup S] {
   · simp [h]
 
 /-- The block-diagonal part of a block triangular idempotent matrix is idempotent. -/
-theorem BlockTriangular.isIdempotentElem_blockDiagonalPart [Semiring S] [Fintype m]
+theorem BlockTriangular.isIdempotentElem_blockDiagonalPart [NonUnitalNonAssocSemiring S] [Fintype m]
     {M : Matrix m m S}
     (hM : M.BlockTriangular b) (hMM : IsIdempotentElem M) :
     IsIdempotentElem (M.blockDiagonalPart b) := by
@@ -511,61 +518,45 @@ theorem IsLowerTriangular.mul_transpose_apply_eq_sum_Iic
   apply mul_apply_eq_sum_Iic_of_isLowerTriangular_of_isUpperTriangular hL
   exact fun _ _ h ↦ hL h
 
-/-- **The leading principal submatrix of a lower-triangular Gram matrix is a Gram matrix.** The
-first `q` rows of a lower-triangular matrix vanish outside their first `q` columns, so the leading
-`q × q` block of `L * Lᵀ` sees only the leading `q × q` block of `L`. -/
-theorem IsLowerTriangular.submatrix_castLE_mul_transpose {p q : ℕ}
-    {L : Matrix (Fin p) (Fin p) R} (hL : L.IsLowerTriangular) (hqp : q ≤ p) :
-    (L * Lᵀ).submatrix (Fin.castLE hqp) (Fin.castLE hqp) =
-      L.submatrix (Fin.castLE hqp) (Fin.castLE hqp) *
-        (L.submatrix (Fin.castLE hqp) (Fin.castLE hqp))ᵀ := by
-  ext i j
-  simp only [submatrix_apply, Matrix.mul_apply, transpose_apply]
-  have hvanish : ∀ k ∈ (Finset.univ : Finset (Fin p)),
-      k ∉ Finset.univ.image (Fin.castLE hqp) →
-      L (Fin.castLE hqp i) k * L (Fin.castLE hqp j) k = 0 := by
-    intro k _ hk
-    have hkq : q ≤ (k : ℕ) := by
-      by_contra hcon
-      exact hk (Finset.mem_image.2
-        ⟨⟨(k : ℕ), not_le.1 hcon⟩, Finset.mem_univ _, by ext; simp⟩)
-    have hlt : Fin.castLE hqp i < k := by
-      have hi : ((Fin.castLE hqp i : Fin p) : ℕ) = (i : ℕ) := rfl
-      have := i.isLt
-      simp only [Fin.lt_def, hi]
-      omega
-    have h0 : L (Fin.castLE hqp i) k = 0 := hL hlt
-    rw [h0, zero_mul]
-  rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (Fin.castLE hqp))) hvanish,
-    Finset.sum_image fun x _ y _ hxy => Fin.castLE_injective hqp hxy]
+/-- **Rows of a lower-triangular matrix in a lower set of indices see only the columns in it.**
+Restricting the rows of `L * U` to a lower set of indices, the range of an injective `e`, gives the
+principal submatrix of `L` on that set times the corresponding rows of `U`, whatever `U` is. For
+`U = Lᵀ` and `e = Fin.castLE`, the leading principal submatrix of a lower-triangular Gram matrix is
+the Gram matrix of the leading principal submatrix. -/
+theorem IsLowerTriangular.submatrix_mul {ι κ μ ν : Type*} [LinearOrder ι] [Fintype ι] [Fintype κ]
+    {L : Matrix ι ι R} (hL : L.IsLowerTriangular) (U : Matrix ι ν R) {e : κ → ι}
+    (he : Function.Injective e) (hlow : IsLowerSet (Set.range e)) (f : μ → ν) :
+    (L * U).submatrix e f = L.submatrix e e * U.submatrix e f :=
+  -- an index `k` with `L (e i) k ≠ 0` lies below `e i`, hence in the lower set
+  submatrix_mul_of_injective L U e e f he fun i _ hk ↦
+    hlow (le_of_not_gt fun h ↦ hk (hL h)) ⟨i, rfl⟩
 
-/-- A lower-triangular matrix over a linearly ordered commutative ring with nonnegative diagonal
-whose product with its transpose is the identity is itself the identity. -/
+/-- A lower-triangular matrix over a linearly ordered semiring with nonnegative diagonal whose
+product with its transpose is the identity is itself the identity. -/
 theorem IsLowerTriangular.eq_one_of_mul_transpose_self_eq_one
-    {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+    {K : Type*} [Semiring K] [LinearOrder K] [IsOrderedRing K]
     {Q : Matrix n n K} (hQ : Q.IsLowerTriangular) (hQnonneg : ∀ i, 0 ≤ Q i i)
     (hQorth : Q * Qᵀ = 1) : Q = 1 := by
-  let _ : Invertible Q := invertibleOfRightInverse Q Qᵀ hQorth
-  have hQttri : Qᵀ.IsLowerTriangular := by
-    rw [← inv_eq_right_inv hQorth]
-    exact blockTriangular_inv_of_blockTriangular hQ
-  have hQupper : Q.IsUpperTriangular := by
-    intro i j hji
-    simpa only [transpose_apply] using hQttri hji
+  -- Column by column from the left: once the earlier columns are known to be those of the
+  -- identity, `(Q * Qᵀ) i j = Q i j * Q j j`, so `Q j j` is a nonnegative square root of `1` and
+  -- the other entries of the column vanish.
   ext i j
-  rcases lt_trichotomy i j with hij | rfl | hij
-  · rw [hQ hij, one_apply_ne hij.ne]
-  · have hii : Q i i * Q i i = 1 := by
-      have hmul := mul_apply_diag_of_isUpperTriangular hQupper hQ.transpose i
-      calc
-        Q i i * Q i i = Q i i * Qᵀ i i := by rw [transpose_apply]
-        _ = (Q * Qᵀ) i i := hmul.symm
-        _ = 1 := by rw [hQorth, one_apply_eq]
-    rw [one_apply_eq]
-    nlinarith [hQnonneg i]
-  · have hzero : Qᵀ j i = 0 := hQttri hij
-    rw [one_apply_ne hij.ne']
-    simpa only [transpose_apply] using hzero
+  induction j using WellFoundedLT.induction generalizing i with
+  | _ j ih =>
+    have hcol (i : n) : (Q * Qᵀ) i j = Q i j * Q j j := by
+      simp only [Matrix.mul_apply, transpose_apply]
+      refine Finset.sum_eq_single j (fun k _ hkj ↦ ?_) (by simp)
+      rcases hkj.lt_or_gt with h | h
+      · rw [ih k h j, one_apply_ne h.ne', mul_zero]
+      · rw [hQ h, mul_zero]
+    have hjj : Q j j = 1 :=
+      TauCeti.eq_one_of_nonneg_of_mul_self_eq_one (hQnonneg j)
+        (by rw [← hcol, hQorth, one_apply_eq])
+    obtain rfl | hij := eq_or_ne i j
+    · rw [one_apply_eq, hjj]
+    · have h := hcol i
+      rw [hQorth, one_apply_ne hij, hjj, mul_one] at h
+      rw [one_apply_ne hij, h]
 
 /-- Lower-triangular matrices over an ordered field with positive diagonal are determined by
 their Gram matrices `L * Lᵀ`.
@@ -731,49 +722,59 @@ theorem IsUpperUnitriangular.mul_apply_of_lt {T p : Type*} [NonAssocSemiring T] 
     · have hjk : j < k := lt_of_not_ge fun hkj ↦ hk (Finset.mem_Icc.2 ⟨hik.le, hkj⟩)
       rw [hN.isUpperTriangular hjk, mul_zero]
 
-/-- The corner matrix unit `c E₀ₙ` is absorbed by multiplication on the right with an
-upper-unitriangular matrix: its first column is that of the identity. -/
-theorem IsUpperUnitriangular.mul_single_zero_last {T : Type*} [NonAssocSemiring T] {n : ℕ}
-    {G : Matrix (Fin (n + 1)) (Fin (n + 1)) T} (hG : G.IsUpperUnitriangular) (c : T) :
-    G * single 0 (Fin.last n) c = single 0 (Fin.last n) c := by
-  have hlt : ∀ {a b : Fin (n + 1)}, b < a → G a b = 0 := fun h ↦ hG.isUpperTriangular h
+/-- Multiplying on the left by an upper-unitriangular matrix does not change the entry `(i, j)` of
+a matrix whose column `j` vanishes strictly below row `i`: `(M * N) i j = N i j`. -/
+theorem IsUpperUnitriangular.mul_apply_of_forall_lt_eq_zero {T p : Type*} [NonAssocSemiring T]
+    [Fintype p] [LinearOrder p] {M : Matrix p p T} (hM : M.IsUpperUnitriangular)
+    (N : Matrix p p T) {i j : p} (hN : ∀ a, i < a → N a j = 0) : (M * N) i j = N i j := by
+  rw [Matrix.mul_apply, Finset.sum_eq_single i]
+  · rw [hM.apply_diag, one_mul]
+  · intro a _ hai
+    rcases hai.lt_or_gt with hai | hia
+    · rw [hM.isUpperTriangular hai, zero_mul]
+    · rw [hN a hia, mul_zero]
+  · exact fun h ↦ absurd (Finset.mem_univ i) h
+
+/-- Multiplying a matrix unit `c Eᵢⱼ` on the left by an upper-unitriangular matrix leaves it
+unchanged when its row `i` is the least index: the `i`-th column of the factor is that of the
+identity. -/
+theorem IsUpperUnitriangular.mul_single_of_isBot {T p : Type*} [NonAssocSemiring T] [Fintype p]
+    [DecidableEq p] [PartialOrder p] {G : Matrix p p T} (hG : G.IsUpperUnitriangular) {i : p}
+    (hi : IsBot i) (j : p) (c : T) : G * single i j c = single i j c := by
   ext a b
-  by_cases hb : b = Fin.last n
-  · subst hb
-    rw [mul_single_apply_same]
-    rcases Fin.eq_zero_or_eq_succ a with rfl | ⟨k, rfl⟩
+  obtain rfl | hb := eq_or_ne b j
+  · rw [mul_single_apply_same]
+    obtain rfl | ha := eq_or_ne a i
     · rw [hG.apply_diag, one_mul, single_apply_same]
-    · rw [hlt (Fin.succ_pos k), zero_mul,
-        single_apply_of_row_ne (Fin.succ_ne_zero k).symm]
-  · rw [mul_single_apply_of_ne (hbj := hb), single_apply_of_col_ne _ _ (Ne.symm hb)]
+    · rw [hG.isUpperTriangular ((hi a).lt_of_ne ha.symm), zero_mul,
+        single_apply_of_row_ne ha.symm]
+  · rw [mul_single_apply_of_ne (hbj := hb), single_apply_of_col_ne _ _ hb.symm]
 
-/-- The corner matrix unit `c E₀ₙ` is absorbed by multiplication on the left with an
-upper-unitriangular matrix: its last row is that of the identity. -/
-theorem IsUpperUnitriangular.single_zero_last_mul {T : Type*} [NonAssocSemiring T] {n : ℕ}
-    {G : Matrix (Fin (n + 1)) (Fin (n + 1)) T} (hG : G.IsUpperUnitriangular) (c : T) :
-    single (0 : Fin (n + 1)) (Fin.last n) c * G = single 0 (Fin.last n) c := by
-  have hlt : ∀ {a b : Fin (n + 1)}, b < a → G a b = 0 := fun h ↦ hG.isUpperTriangular h
+/-- Multiplying a matrix unit `c Eᵢⱼ` on the right by an upper-unitriangular matrix leaves it
+unchanged when its column `j` is the greatest index: the `j`-th row of the factor is that of the
+identity. -/
+theorem IsUpperUnitriangular.single_mul_of_isTop {T p : Type*} [NonAssocSemiring T] [Fintype p]
+    [DecidableEq p] [PartialOrder p] {G : Matrix p p T} (hG : G.IsUpperUnitriangular) {j : p}
+    (hj : IsTop j) (i : p) (c : T) : single i j c * G = single i j c := by
   ext a b
-  by_cases ha : a = 0
-  · subst ha
-    rw [single_mul_apply_same]
-    rcases eq_or_lt_of_le (Fin.le_last b) with rfl | h
+  obtain rfl | ha := eq_or_ne a i
+  · rw [single_mul_apply_same]
+    obtain rfl | hb := eq_or_ne b j
     · rw [hG.apply_diag, mul_one, single_apply_same]
-    · rw [hlt h, mul_zero, single_apply_of_col_ne _ _ h.ne']
-  · rw [single_mul_apply_of_ne (h := ha), single_apply_of_row_ne (Ne.symm ha)]
+    · rw [hG.isUpperTriangular ((hj b).lt_of_ne hb), mul_zero, single_apply_of_col_ne _ _ hb.symm]
+  · rw [single_mul_apply_of_ne (h := ha), single_apply_of_row_ne ha.symm]
 
-/-- An upper-unitriangular matrix whose entries above the diagonal vanish away from the corner
-`(0, n)`, `n > 0`, is `1 + t E₀ₙ`, with `t` its corner entry. -/
-theorem IsUpperUnitriangular.eq_one_add_single_zero_last {T : Type*} [NonAssocSemiring T]
-    {n : ℕ} {Z : Matrix (Fin (n + 1)) (Fin (n + 1)) T} (hZ : Z.IsUpperUnitriangular) (hn : 0 < n)
-    (hz : ∀ i j : Fin (n + 1), i < j → ¬ (i = 0 ∧ j = Fin.last n) → Z i j = 0) :
-    Z = 1 + single 0 (Fin.last n) (Z 0 (Fin.last n)) := by
-  have : NeZero n := NeZero.of_pos hn
+/-- An upper-unitriangular matrix whose entries above the diagonal vanish away from one
+off-diagonal position `(i, j)` is `1 + t Eᵢⱼ`, with `t` its entry there. -/
+theorem IsUpperUnitriangular.eq_one_add_single {T p : Type*} [AddZeroClass T] [One T]
+    [DecidableEq p] [LinearOrder p] {Z : Matrix p p T} (hZ : Z.IsUpperUnitriangular) {i j : p}
+    (hij : i ≠ j) (hz : ∀ a b : p, a < b → ¬ (a = i ∧ b = j) → Z a b = 0) :
+    Z = 1 + single i j (Z i j) := by
   ext a b
-  by_cases hab : a = 0 ∧ b = Fin.last n
+  by_cases hab : a = i ∧ b = j
   · obtain ⟨rfl, rfl⟩ := hab
-    rw [Matrix.add_apply, single_apply_same, one_apply_ne Fin.last_pos'.ne, zero_add]
-  · rw [Matrix.add_apply, single_apply_of_ne (h := fun h : 0 = a ∧ Fin.last n = b ↦
+    rw [Matrix.add_apply, single_apply_same, one_apply_ne hij, zero_add]
+  · rw [Matrix.add_apply, single_apply_of_ne (h := fun h : i = a ∧ j = b ↦
       hab ⟨h.1.symm, h.2.symm⟩), add_zero]
     rcases lt_trichotomy a b with h | rfl | h
     · rw [hz a b h hab, one_apply_ne h.ne]
@@ -896,24 +897,26 @@ theorem isUpperTriangular_transvection_iff {n : Type*} [DecidableEq n] [Preorder
 
 /-- **A triangular selection of coordinates makes the rows independent.** If some choice `e` of a
 coordinate for each row makes the matrix upper triangular - `M i (e j) = 0` for `j < i` - with a
-nonzero diagonal, then the rows are independent: the selected columns form a square submatrix whose
-determinant is the product of that diagonal. -/
-theorem vecMul_injective_of_submatrix_isUpperTriangular {K ι κ : Type*} [Field K]
-    [Fintype ι] [LinearOrder ι] {M : Matrix ι κ K}
+nonzero diagonal, then the rows are independent over any ring without zero divisors. -/
+theorem vecMul_injective_of_submatrix_isUpperTriangular {K ι κ : Type*} [Ring K]
+    [NoZeroDivisors K] [Fintype ι] [LinearOrder ι] {M : Matrix ι κ K}
     (e : ι → κ) (hlt : ∀ i j, j < i → M i (e j) = 0) (hdiag : ∀ i, M i (e i) ≠ 0) :
     Function.Injective M.vecMul := by
-  have hsub : Function.Injective (M.submatrix id e).vecMul := by
-    refine Matrix.vecMul_injective_of_isUnit ?_
-    rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero,
-      Matrix.det_of_isUpperTriangular (M := M.submatrix id e) fun i j hji ↦ hlt i j hji]
-    exact Finset.prod_ne_zero_iff.2 fun i _ ↦ hdiag i
-  refine fun x y hxy ↦ hsub (funext fun j ↦ ?_)
-  have hcol : ∀ z : ι → K,
-      (fun v ↦ v ᵥ* M.submatrix id e) z j = (fun v ↦ v ᵥ* M) z (e j) := by
-    intro z
-    simp [Matrix.vecMul, dotProduct]
-  rw [hcol x, hcol y]
-  exact congrFun hxy (e j)
+  intro x y hxy
+  have hv : (x - y) ᵥ* M = 0 := by rw [Matrix.sub_vecMul, sub_eq_zero]; exact hxy
+  suffices ∀ j, (x - y) j = 0 from sub_eq_zero.1 (funext this)
+  -- Back-substitution: in the vanishing combination `(x - y) ᵥ* M` of the rows, the coordinate
+  -- `e j` isolates the coefficient of row `j` once those of the earlier rows are known to vanish.
+  intro j
+  induction j using WellFoundedLT.induction with
+  | _ j ih =>
+    have hj := congrFun hv (e j)
+    rw [Matrix.vecMul, dotProduct, Pi.zero_apply,
+      Finset.sum_eq_single j (fun i _ hij ↦ ?_) (by simp)] at hj
+    · exact (mul_eq_zero.1 hj).resolve_right (hdiag j)
+    · rcases hij.lt_or_gt with h | h
+      · rw [ih i h, zero_mul]
+      · rw [hlt i j h, mul_zero]
 
 /-! ### Unit-diagonal matrices with prescribed entries -/
 
@@ -929,6 +932,15 @@ pairs `i < j` it is upper unitriangular
 noncomputable def unitDiagonalMatrixOfEntries (P : ι × ι → Prop)
     (f : {p : ι × ι // P p} → R) : Matrix ι ι R :=
   Matrix.of fun i j => if i = j then 1 else if h : P (i, j) then f ⟨(i, j), h⟩ else 0
+
+/-- Evaluate an entry of the unit-diagonal matrix assembled from `f`. -/
+theorem unitDiagonalMatrixOfEntries_apply [DecidableEq ι] (P : ι × ι → Prop) [DecidablePred P]
+    (f : {p : ι × ι // P p} → R) (i j : ι) :
+    unitDiagonalMatrixOfEntries P f i j = if i = j then 1 else if h : P (i, j) then
+      f ⟨(i, j), h⟩ else 0 := by
+  simp only [unitDiagonalMatrixOfEntries, Matrix.of_apply]
+  -- Splitting on the predicates selects the same branches for classical and supplied decidability.
+  split_ifs <;> rfl
 
 /-- The entry of `unitDiagonalMatrixOfEntries P f` at a pair satisfying `P`, off the
 diagonal, is the prescribed one. -/

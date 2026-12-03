@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Weighted
 import TauCeti.Analysis.SpecialFunctions.Exp.Summable
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Basic.Complex.Basic
 import TauCeti.Data.Nat.Cast.Order.Field
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic

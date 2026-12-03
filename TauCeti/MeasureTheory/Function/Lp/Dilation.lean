@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 
@@ -41,8 +42,14 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.Measure.dilateLp`: the normalized dilation of `Lᵖ`, and
   `MeasureTheory.Measure.eLpNorm_dilateLp`, its effect `r ^ (n / q - n / p)` on every `Lᵠ`
   seminorm.
+* `MeasureTheory.Measure.eLpNorm_smul_comp_inv_smul_sub`:
+  `‖(κ r ^ a) • u (r⁻¹ • (· - x₀))‖_q = κ r ^ (a + n / q) * ‖u‖_q`, the scaling law of translated
+  and rescaled profiles.
 * `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv`:
   `‖u ∘ e‖_p = |det e|^(-1 / p) * ‖u‖_p`.
+* `MeasureTheory.Measure.lpNorm_comp_continuousLinearEquiv`: the same identity for the real
+  `Lᵖ` norm, and `MeasureTheory.Measure.lpNorm_comp_continuousLinearEquiv_two_sq`, its squared
+  `L²` form `‖u ∘ e‖₂² = |det e|⁻¹ * ‖u‖₂²`.
 * `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage`: the same identity
   for the `Lᵖ` seminorms on `e ⁻¹' s` and on `s`.
 * `MeasureTheory.Measure.eLpNorm_comp_smul_restrict_preimage`: the dilation case,
@@ -112,6 +119,23 @@ theorem eLpNorm_comp_continuousLinearEquiv (u : E → G) (e : E ≃L[ℝ] E) (p 
     eLpNorm (u ∘ e) p μ = ENNReal.ofReal |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal *
       eLpNorm u p μ := by
   simpa using eLpNorm_comp_continuousLinearEquiv_restrict_preimage μ u e p (s := Set.univ)
+
+/-- **Linear change of variables in the real `Lᵖ` norm:** composing with a linear automorphism `e`
+multiplies the `Lᵖ` norm against an additive Haar measure by `|det e|^(-1 / p)`. -/
+theorem lpNorm_comp_continuousLinearEquiv {G' : Type*} [NormedAddCommGroup G'] (u : E → G')
+    (e : E ≃L[ℝ] E) (p : ℝ≥0∞) :
+    lpNorm (u ∘ e) p μ = |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal * lpNorm u p μ := by
+  rw [← toReal_eLpNorm, ← toReal_eLpNorm, eLpNorm_comp_continuousLinearEquiv, ENNReal.toReal_mul,
+    ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (abs_nonneg _)]
+
+/-- **Linear change of variables in the squared `L²` norm:** composing with a linear automorphism
+`e` multiplies the squared `L²` norm against an additive Haar measure by `|det e|⁻¹`. -/
+theorem lpNorm_comp_continuousLinearEquiv_two_sq {G' : Type*} [NormedAddCommGroup G']
+    (u : E → G') (e : E ≃L[ℝ] E) :
+    lpNorm (u ∘ e) 2 μ ^ 2 = |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| * lpNorm u 2 μ ^ 2 := by
+  rw [lpNorm_comp_continuousLinearEquiv, mul_pow, ← Real.rpow_natCast,
+    ← Real.rpow_mul (abs_nonneg _)]
+  norm_num
 
 /-- **Dilation scaling of the `Lᵖ` seminorm on a set:** for `c ≠ 0` and any set `s`,
 `‖u (c • ·)‖_{Lᵖ((c • ·)⁻¹' s)} = |c| ^ (-n / p) * ‖u‖_{Lᵖ(s)}`, where `n` is the dimension of the
@@ -247,6 +271,23 @@ theorem eLpNorm_rpow_neg_smul_comp_inv_smul (u : E → F) (hr : 0 < r) (a : ℝ)
   rw [h, eLpNorm_const_smul, eLpNorm_comp_inv_smul μ u hr.ne', ← mul_assoc, abs_of_pos hr,
     Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hr,
     neg_add_eq_sub]
+
+variable (μ) in
+/-- **`Lᵠ` seminorm of a translated dilate:**
+`‖(κ r ^ a) • u (r⁻¹ • (· - x₀))‖_q = κ r ^ (a + n / q) * ‖u‖_q` for `κ ≥ 0` and `r > 0`. The
+exponent `n / q` is `n / q.toReal`, which is `0` at `q = 0` and `q = ∞`. -/
+theorem eLpNorm_smul_comp_inv_smul_sub (u : E → F) {κ : ℝ} (hκ : 0 ≤ κ) (hr : 0 < r) (a : ℝ)
+    (x₀ : E) (q : ℝ≥0∞) :
+    eLpNorm (fun x ↦ (κ * r ^ a) • u (r⁻¹ • (x - x₀))) q μ =
+      ENNReal.ofReal (κ * r ^ (a + (finrank ℝ E : ℝ) / q.toReal)) * eLpNorm u q μ := by
+  have hfun : (fun x ↦ (κ * r ^ a) • u (r⁻¹ • (x - x₀))) =
+      κ • ((fun z ↦ r ^ (-(-a)) • u (r⁻¹ • z)) ∘ (· - x₀)) := by
+    ext x
+    rw [Pi.smul_apply, Function.comp_apply, neg_neg, mul_smul]
+  rw [hfun, eLpNorm_const_smul, ← (measurableEmbedding_subRight x₀).eLpNorm_map_measure,
+    (measurePreserving_sub_right μ x₀).map_eq, eLpNorm_rpow_neg_smul_comp_inv_smul μ u hr,
+    Real.eNorm_eq_ofReal hκ, ← mul_assoc, ← ENNReal.ofReal_mul hκ]
+  ring_nf
 
 /-- **`Lᵠ` seminorm of a normalized dilate:** the normalized dilation of `Lᵖ` by `r > 0`
 multiplies every `Lᵠ` seminorm by `r ^ (n / q - n / p)`, so it preserves the `Lᵖ` norm. -/

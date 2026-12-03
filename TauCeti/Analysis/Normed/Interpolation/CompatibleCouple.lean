@@ -46,6 +46,8 @@ We realise both spaces without choosing a norm on `V`:
 * `TauCeti.CompatibleCouple.swap`, `TauCeti.CompatibleCouple.interSwap`,
   `TauCeti.CompatibleCouple.sumSwap`: reversal of the endpoints and the canonical isometric
   identifications of their intersection and sum spaces.
+* `TauCeti.CompatibleCouple.smulSnd`: the couple with the norm of the second endpoint multiplied
+  by `‖c‖`, for a unit `c` of the scalars.
 
 ## References
 
@@ -623,6 +625,42 @@ theorem norm_refl_sumSpaceEmbed (u : (refl 𝕜 X).SumSpace) :
   · simpa using (refl 𝕜 X).norm_fstToSum_le ((refl 𝕜 X).sumSpaceEmbed u)
 
 end Refl
+
+/-! ### Rescaling the second endpoint -/
+
+section SMulSnd
+
+/-- The couple `(X₀, X₁)` with the norm of the second endpoint multiplied by `‖c‖`, for a unit `c`
+of `𝕜`. Its second embedding is `x ↦ C.embed₁ (c⁻¹ • x)`, so the element `C.embed₁ x` of the
+ambient space is represented in the second endpoint by `c • x`, of norm `‖c‖ * ‖x‖`. For instance,
+with `c = 2`, `(refl ℂ ℂ).smulSnd c` is the couple `(ℂ, ℂ)` whose second endpoint norm is
+`2 |z|`. -/
+def smulSnd (c : 𝕜ˣ) : CompatibleCouple 𝕜 X₀ X₁ V where
+  embed₀ := C.embed₀
+  embed₁ := C.embed₁.comp ((ContinuousLinearEquiv.smulLeft c⁻¹ : X₁ ≃L[𝕜] X₁) : X₁ →L[𝕜] X₁)
+  embed₀_injective := C.embed₀_injective
+  embed₁_injective _ _ h := by simpa using C.embed₁_injective h
+
+@[simp]
+theorem smulSnd_embed₀ (c : 𝕜ˣ) : (C.smulSnd c).embed₀ = C.embed₀ :=
+  (rfl)
+
+@[simp]
+theorem smulSnd_embed₁_apply (c : 𝕜ˣ) (x : X₁) :
+    (C.smulSnd c).embed₁ x = C.embed₁ (c⁻¹ • x) :=
+  (rfl)
+
+@[simp]
+theorem smulSnd_one : C.smulSnd 1 = C := by
+  ext x <;> simp
+
+@[simp]
+theorem smulSnd_smulSnd (c d : 𝕜ˣ) : (C.smulSnd c).smulSnd d = C.smulSnd (d * c) := by
+  ext x
+  · simp
+  · simpa [mul_smul] using smul_comm d⁻¹ c⁻¹ (C.embed₁ x)
+
+end SMulSnd
 
 end CompatibleCouple
 

@@ -94,11 +94,10 @@ variable (k : Type w) [CommSemiring k]
 `ℕ` (equivalently, the polynomial algebra in one variable). -/
 noncomputable def oneLoopAlgEquiv :
     pathAlgebra k Quiver.OneLoop ≃ₐ[k] AddMonoidAlgebra k ℕ :=
-  { oneLoopRingEquiv k with
-    commutes' := fun r => by
-      rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
-      exact ((oneLoopLinearEquiv k).map_smul r 1).trans
-        (congrArg (r • ·) (map_one (oneLoopRingEquiv k))) }
+  .ofCommutes (oneLoopRingEquiv k) fun r => by
+    rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
+    exact ((oneLoopLinearEquiv k).map_smul r 1).trans
+      (congrArg (r • ·) (map_one (oneLoopRingEquiv k)))
 
 /-- The underlying ring equivalence of `oneLoopAlgEquiv` is `oneLoopRingEquiv`. -/
 @[simp]

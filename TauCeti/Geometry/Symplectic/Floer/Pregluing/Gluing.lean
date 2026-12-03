@@ -98,6 +98,10 @@ every solution close to the broken trajectory within `r` of some `w_R`, with ker
 norm at most `r / 2`, the identification of the kernel directions with the gluing parameter and
 the translations, and the boundary of the one-dimensional moduli spaces are not treated here.
 
+The inputs on the ends are exponential rates of `C¹` convergence to `x`;
+`TauCeti.Floer.tendstoUniformly_ends_of_exp` turns them into the uniform convergence in `t` that
+the linear estimates of `TauCeti.SymplecticForm` take.
+
 ## References
 
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
@@ -110,6 +114,31 @@ public section
 
 open Filter Set Function MeasureTheory ContinuousLinearMap
 open scoped ENNReal NNReal Topology
+
+namespace TauCeti.Floer
+
+/-- Maps `u` and `v` that converge in `C¹` to a loop `x` with `t`-derivatives `L t`, at the rates
+`C e^{-κ s}` as `s → +∞` and `C e^{κ s}` as `s → -∞` for `κ > 0`, converge uniformly in `t`,
+together with their derivatives. These are the end hypotheses of the linear gluing estimates, such
+as `TauCeti.SymplecticForm.eventually_exists_rightInverse_floerSobolevOperator_preglue`. -/
+theorem tendstoUniformly_ends_of_exp {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {x : ℝ → V} {L : ℝ → ℝ × ℝ →L[ℝ] V} {u v : ℝ × ℝ → V} {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t, ‖fderiv ℝ u (s, t) - L t‖ ≤ C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t, ‖fderiv ℝ v (s, t) - L t‖ ≤ C * Real.exp (κ * s)) :
+    TendstoUniformly (fun s t ↦ u (s, t)) x atTop ∧
+      TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t)) L atTop ∧
+      TendstoUniformly (fun s t ↦ v (s, t)) x atBot ∧
+      TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t)) L atBot :=
+  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
+  have hexp' := Real.tendsto_const_mul_exp_mul_atBot C hκ
+  ⟨tendstoUniformly_of_eventually_norm_sub_le hexp hux,
+    tendstoUniformly_of_eventually_norm_sub_le hexp hdux,
+    tendstoUniformly_of_eventually_norm_sub_le hexp' hvx,
+    tendstoUniformly_of_eventually_norm_sub_le hexp' hdvx⟩
+
+end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 
@@ -250,14 +279,9 @@ private theorem eventually_exists_rightInverse_preglue_of_exp (ω : SymplecticFo
           (preglue x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧
         ‖Q‖ ≤ 8 * (‖Qu‖ + ‖Qv‖) := by
   -- Uniform `C¹` convergence at the ends follows from the exponential rate.
-  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
-  have hexp' : Tendsto (fun s ↦ C * Real.exp (κ * s)) atBot (𝓝 0) := by
-    simpa using (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot hκ)).const_mul C
+  obtain ⟨hux', hdux', hvx', hdvx'⟩ := tendstoUniformly_ends_of_exp hκ hux hdux hvx hdvx
   exact ω.eventually_exists_rightInverse_floerSobolevOperator_preglue hJ hH hJp hHp hx hxp hu hv
-    (tendstoUniformly_of_eventually_norm_sub_le hexp hux)
-    (tendstoUniformly_of_eventually_norm_sub_le hexp hdux)
-    (tendstoUniformly_of_eventually_norm_sub_le hexp' hvx)
-    (tendstoUniformly_of_eventually_norm_sub_le hexp' hdvx) hQu hQv
+    hux' hdux' hvx' hdvx' hQu hQv
 
 /-- Uniformly in `R`, along the pre-glued map `w_R` of Floer trajectories converging at an
 exponential rate: right inverses of `D_{w_R}` of norm at most `8 (‖Q_u‖ + ‖Q_v‖)`, and a defect
