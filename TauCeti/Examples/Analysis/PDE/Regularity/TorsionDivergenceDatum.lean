@@ -24,9 +24,10 @@ applies to a solution with the datum in either slot: `f = 1` and `G = 0`, or `f 
 `G = -F`. The test case is the torsion function `u(x) = (1 - ‖x‖²) / (2 (n + 1))` of the unit ball
 (`TauCeti.PDE.ballTorsionFunction`), which solves `-Δu = 1`. On every bounded open set it is
 represented by an element of `H¹` (`TauCeti.PDE.exists_w1p_value_ae_eq_ballTorsionFunction`), and
-on every open set such an element solves the equation weakly in both forms
-(`TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_ae_eq_ballTorsionFunction` and
-`energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_neg_coordinateField`).
+on every open set such an element solves the equation weakly in both forms: with the scalar datum
+`TauCeti.PDE.energyFormH1_one_zero_zero_ofTestFunctionₗ_eq_setIntegral_of_ae_eq_ballTorsionFunction`
+and with the divergence datum
+`energyFormH1_one_zero_zero_ofTestFunctionₗ_eq_setIntegral_inner_neg_coordinateField`.
 
 On the closed ball `closedBall x₀ R` with `B_{2R} = ball x₀ (2R) ⊆ Ω`, the estimate bounds the
 `β`-Hölder constant of `∇u` on `closedBall x₀ R` by `C (D + R^{-(n+1)/2-β} ‖∇u‖_{L²(Ω)})`, where
@@ -100,13 +101,13 @@ theorem hasWeakDivergenceOn_coordinateField (Ω : Opens (EuclideanSpace ℝ (Fin
 On every open set `Ω`, an element of `H¹(Ω)` equal to the torsion function satisfies
 `∫_Ω ∇u · ∇φ = ∫_Ω ⟨-F, ∇φ⟩` for every test function `φ`: it is the weak solution of
 `-Δu = -div G` with `G = -F`. -/
-theorem energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_neg_coordinateField
+theorem energyFormH1_one_zero_zero_ofTestFunctionₗ_eq_setIntegral_inner_neg_coordinateField
     {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {u : W1p volume Ω 2}
     (hu : W1p.value u =ᵐ[volume.restrict Ω] ballTorsionFunction (Fin (n + 1)))
     (φ : 𝓓(Ω, ℝ)) :
     energyFormH1 (fun _ => 1) 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
       ∫ x in Ω, ⟪-coordinateField n x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫ := by
-  rw [energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_ae_eq_ballTorsionFunction hu,
+  rw [energyFormH1_one_zero_zero_ofTestFunctionₗ_eq_setIntegral_of_ae_eq_ballTorsionFunction hu,
     φ.setIntegral_inner_gradient_eq_integral_inner_gradient _ φ.tsupport_subset,
     setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => φ.zero_on_compl hx]
   simp only [inner_neg_left, integral_neg,
@@ -151,14 +152,19 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_divergenceDatum
   have hH := h (uniformlyEllipticOn_const_one_one _)
     ((holderWith_zero_iff.2 fun _ _ => rfl).holderOnWith _) hG (by simp) (f := 0) MemLp.zero
     (fun φ => by
-      rw [energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_neg_coordinateField hu]
+      rw [energyFormH1_one_zero_zero_ofTestFunctionₗ_eq_setIntegral_inner_neg_coordinateField hu]
       simp)
     hR (hball ▸ hΩ)
   have hK : ((1 * (4 * R).toNNReal ^ (1 - (α : ℝ)) : ℝ≥0) : ℝ) * R ^ ((α : ℝ) - β) =
       4 ^ (1 - (α : ℝ)) * R ^ (1 - (β : ℝ)) := by
-    have he : 1 - (α : ℝ) + (α - β) = 1 - β := by ring
-    rw [one_mul, NNReal.coe_rpow, Real.coe_toNNReal _ (by positivity),
-      Real.mul_rpow (by norm_num) hR.le, mul_assoc, ← Real.rpow_add hR, he]
+    -- The powers of `R` combine: `R^{1-α} R^{α-β} = R^{1-β}`.
+    have hRe : R ^ (1 - (α : ℝ)) * R ^ ((α : ℝ) - β) = R ^ (1 - (β : ℝ)) := by
+      rw [← Real.rpow_add hR]
+      congr 1
+      ring
+    rw [← hRe]
+    simp (disch := positivity) only [one_mul, NNReal.coe_rpow, Real.coe_toNNReal, Real.mul_rpow]
+    ring
   simpa only [hK, eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero] using hH
 
 /-- The `Lᵠ` norm of the constant `1` on a ball of radius `r` in `ℝ^{n+1}` is
@@ -205,7 +211,7 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_scalarDatum
     ((holderWith_zero_iff.2 fun _ _ => rfl).holderOnWith _) (G := 0) (by simp) (f := fun _ => 1)
     (hball ▸ memLp_const 1)
     (fun φ => by
-      rw [energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_ae_eq_ballTorsionFunction hu]
+      rw [energyFormH1_one_zero_zero_ofTestFunctionₗ_eq_setIntegral_of_ae_eq_ballTorsionFunction hu]
       simp)
     hR (hball ▸ hΩ)
   -- The `Lᵠ` norm of `1` on `ball x₀ (2R)` is `(ω (2R)^{n+1})^{1/q}`, and its factor
@@ -215,11 +221,17 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_scalarDatum
         (volume.restrict (thickening R (closedBall x₀ R)))).toReal =
       (volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) * 2 ^ (n + 1)) ^
         (1 / q.toReal) * R ^ (1 - (β : ℝ)) := by
-    have he : 1 - ((n : ℝ) + 1) / q.toReal - β + ((n : ℝ) + 1) * (1 / q.toReal) = 1 - β := by
+    -- The powers of `R` combine: `R^{1-(n+1)/q-β} (R^{n+1})^{1/q} = R^{1-β}`.
+    have hRe : R ^ (1 - ((n : ℝ) + 1) / q.toReal - β) * (R ^ (n + 1)) ^ (1 / q.toReal) =
+        R ^ (1 - (β : ℝ)) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hR.le, ← Real.rpow_add hR]
+      congr 1
+      push_cast
       ring
-    rw [hball, toReal_eLpNorm_one_ball (lt_of_lt_of_le two_pos hq).ne' x₀ (by positivity),
-      mul_pow, ← mul_assoc, Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_natCast R,
-      ← Real.rpow_mul hR.le, mul_left_comm, ← Real.rpow_add hR, Nat.cast_add_one, he]
+    rw [hball, toReal_eLpNorm_one_ball (lt_of_lt_of_le two_pos hq).ne' x₀ (by positivity), ← hRe,
+      mul_pow]
+    simp (disch := positivity) only [Real.mul_rpow]
+    ring
   simpa only [hD, inner_zero_left, integral_zero, zero_add, NNReal.coe_zero, zero_mul] using hH
 
 end TauCeti.Examples.TorsionDivergenceDatum
