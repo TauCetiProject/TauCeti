@@ -25,7 +25,8 @@ gives opposite tangent orientations on the common native boundary, identified by
   indexed by `Fin 2` like the orientations of the original surface; at every point it is
   `Complex.orientation` (`TauCeti.SchottkyDouble.orientationAt_complexOrientationFinTwo`).
 * `TauCeti.SchottkyDouble.sheetOrientation`: the orientation of the original surface pulled
-  back along the first sheet inclusion.
+  back along the first sheet inclusion; `TauCeti.SchottkyDouble.eq_sheetOrientation_iff` and
+  `TauCeti.SchottkyDouble.eq_neg_sheetOrientation_iff` characterise it and its opposite.
 * `TauCeti.SchottkyDouble.eq_neg_of_isOrientationPreservingAt_inl_inr`: orientations preserved
   by the first and by the second sheet inclusion are opposite.
 * `TauCeti.SchottkyDouble.boundaryOrientation_inr_eq_neg_inl`: they induce opposite outward
@@ -94,8 +95,8 @@ local instance : IsManifold (𝓡 1) 1 ((𝓡∂ (1 + 1)).boundary M) := isManif
 local notation "HS" => 𝓡∂ (1 + 1)
 local notation "oF" => complexOrientationFinTwo M
 
-/-- With the native first-sheet orientation, the second-sheet inclusion reverses orientation.
-The two inclusions are the original maps from the bordered surface into its double. -/
+/-- If the first-sheet inclusion preserves `o` at `x`, then the second-sheet inclusion reverses
+`o` at `x`. The two inclusions are the original maps from the bordered surface into its double. -/
 theorem isOrientationReversingAt_inr_of_isOrientationPreservingAt_inl
     {o : Manifold.Orientation HS M (Fin 2)} {x : M}
     (h : IsOrientationPreservingAt o oF (DoubleAlong.inl A) x) :
@@ -141,17 +142,42 @@ noncomputable def sheetOrientation : Manifold.Orientation HS M (Fin 2) :=
     isInvertible_mfderiv_inl_euclideanHalfSpace
     (by rw [Fintype.card_fin, finrank_euclideanSpace_fin])
 
+/-- The first-sheet orientation is the pullback of the complex orientation of the double along the
+first sheet inclusion. -/
+theorem sheetOrientation_def :
+    sheetOrientation M = (complexOrientationFinTwo M).pullback
+      (isSmoothEmbedding_inl_euclideanHalfSpace (n := 1) (by simp)).contMDiff
+      isInvertible_mfderiv_inl_euclideanHalfSpace
+      (by rw [Fintype.card_fin, finrank_euclideanSpace_fin]) :=
+  (rfl)
+
 /-- The first sheet inclusion preserves orientation from the first-sheet orientation. -/
+@[simp]
 theorem isOrientationPreservingAt_inl_sheetOrientation (x : M) :
     IsOrientationPreservingAt (sheetOrientation M) oF (DoubleAlong.inl A) x :=
   Manifold.Orientation.isOrientationPreservingAt_pullback _ _ _ _ x
 
 /-- The second sheet inclusion preserves orientation from the opposite of the first-sheet
 orientation. -/
+@[simp]
 theorem isOrientationPreservingAt_inr_neg_sheetOrientation (x : M) :
     IsOrientationPreservingAt (-sheetOrientation M) oF (DoubleAlong.inr A) x :=
   isOrientationPreservingAt_neg_inr_of_isOrientationPreservingAt_inl
     (isOrientationPreservingAt_inl_sheetOrientation x)
+
+/-- The first-sheet orientation is the unique orientation of the original surface preserved by the
+first sheet inclusion at every point. -/
+theorem eq_sheetOrientation_iff {o : Manifold.Orientation HS M (Fin 2)} :
+    o = sheetOrientation M ↔ ∀ x, IsOrientationPreservingAt o oF (DoubleAlong.inl A) x :=
+  Manifold.Orientation.eq_pullback_iff _ _ _ _
+
+/-- The opposite of the first-sheet orientation is the unique orientation of the original surface
+preserved by the second sheet inclusion at every point. -/
+theorem eq_neg_sheetOrientation_iff {o : Manifold.Orientation HS M (Fin 2)} :
+    o = -sheetOrientation M ↔ ∀ x, IsOrientationPreservingAt o oF (DoubleAlong.inr A) x :=
+  ⟨fun h ↦ h ▸ isOrientationPreservingAt_inr_neg_sheetOrientation,
+    fun h ↦ eq_neg_of_isOrientationPreservingAt_inl_inr
+      isOrientationPreservingAt_inl_sheetOrientation h⟩
 
 end NativeSheets
 
