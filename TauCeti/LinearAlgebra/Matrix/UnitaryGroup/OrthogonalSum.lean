@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
-import TauCeti.Data.Matrix.Mul
+import Mathlib.LinearAlgebra.Matrix.Nonsingular
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Unitary groups of an orthogonal sum of forms
@@ -227,7 +227,9 @@ theorem mem_range_fromBlocksInl_iff (hD : IsLeftRegular D)
     rw [← fromBlocks_toBlocks ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R),
       ← fromCols_fromRows_eq_fromBlocks, toCols₂_fromCols] at h
     exact fromRows_inj h
-  have h₂₁ := hD.matrix_mul_eq_zero (mul_toBlocks₂₁_eq_zero_of_toCols₂_eq hcols)
+  have h₂₁ := Matrix.mul_left_cancel_of_mulVec_injective
+    (Matrix.isLeftRegular_iff_mulVec_injective.mp hD)
+    ((mul_toBlocks₂₁_eq_zero_of_toCols₂_eq hcols).trans (Matrix.mul_zero D).symm)
   obtain ⟨⟨a, d⟩, had⟩ := mem_range_fromBlocksHom_iff.2 ⟨hblocks.1, h₂₁⟩
   have hd : d = 1 := unitaryGroupOf.ext (by
     rw [← toBlocks₂₂_fromBlocksHom a d, had]; exact hblocks.2)
@@ -250,7 +252,9 @@ theorem mem_range_fromBlocksInr_iff (hA : IsLeftRegular A)
     rw [← fromBlocks_toBlocks ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R),
       ← fromCols_fromRows_eq_fromBlocks, toCols₁_fromCols] at h
     exact fromRows_inj h
-  have h₁₂ := hA.matrix_mul_eq_zero (mul_toBlocks₁₂_eq_zero_of_toCols₁_eq hcols)
+  have h₁₂ := Matrix.mul_left_cancel_of_mulVec_injective
+    (Matrix.isLeftRegular_iff_mulVec_injective.mp hA)
+    ((mul_toBlocks₁₂_eq_zero_of_toCols₁_eq hcols).trans (Matrix.mul_zero A).symm)
   obtain ⟨⟨a, d⟩, had⟩ := mem_range_fromBlocksHom_iff.2 ⟨h₁₂, hblocks.2⟩
   have ha : a = 1 := unitaryGroupOf.ext (by
     rw [← toBlocks₁₁_fromBlocksHom a d, had]; exact hblocks.1)

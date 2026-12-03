@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.Matrix.Mul
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.Basic
-import Mathlib.LinearAlgebra.Matrix.Nonsingular
 
 /-!
 # Matrix products: positivity of powers, nonvanishing of factors and opposite rings
@@ -90,8 +89,6 @@ intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`.
 * `Matrix.sum_mul_mul_apply`: the entries of `∑ p, E p * M * E p` through the entry covariance
   `∑ p, E p a b * E p c d` of the family `E`.
 * `Matrix.list_prod_map_mul_eq_mul_list_prod_map`: list products preserve rectangular intertwiners.
-* `IsLeftRegular.matrix_mul_eq_zero`: left-multiplication by a left-regular square matrix kills no
-  nonzero rectangular matrix.
 -/
 
 public section
@@ -388,17 +385,5 @@ theorem list_prod_map_mul_eq_mul_list_prod_map (L : List α) (U : Matrix m k R)
       ← Matrix.mul_assoc, h a (.head t), Matrix.mul_assoc, ← List.prod_cons, ← List.map_cons]
 
 end Semiring
-
-/-- Left-multiplication by a left-regular square matrix kills no nonzero rectangular matrix. -/
-theorem _root_.IsLeftRegular.matrix_mul_eq_zero {m p R : Type*} [Fintype m] [Semiring R]
-    {D : Matrix m m R} (hD : IsLeftRegular D) {X : Matrix m p R} (h : D * X = 0) : X = 0 := by
-  classical
-  have hinj := Matrix.isLeftRegular_iff_mulVec_injective.1 hD
-  ext i j
-  have hcol : D *ᵥ (X · j) = D *ᵥ 0 := by
-    rw [mulVec_zero]
-    ext r
-    simpa [mulVec, dotProduct, Matrix.mul_apply] using congr_fun₂ h r j
-  exact congr_fun (hinj hcol) i
 
 end Matrix
