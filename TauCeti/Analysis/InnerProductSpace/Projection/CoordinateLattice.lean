@@ -26,6 +26,8 @@ public section
 
 namespace RingHom
 
+open TauCeti
+
 /-- If applying `Λ` after compressing `U` to `Z` preserves the coordinate lattice on `Z`,
 then the lower bound `exp (-c) ≤ ‖place (det Λ)‖` gives the upper bound `exp c` for the
 determinant norm of the compression. -/
@@ -34,10 +36,10 @@ theorem norm_det_orthogonalCompression_le {ι 𝕜 E K : Type*}
     [NormedField K] [IsUltrametricDist K] (place : 𝕜 →+* K) (b : Module.Basis ι 𝕜 E)
     (Z : Submodule 𝕜 E) (U : Module.End 𝕜 E) (Λ : Module.End 𝕜 Z)
     (c : ℝ) (hdet : Real.exp (-c) ≤ ‖place (LinearMap.det Λ)‖)
-    (hΛ_projection : ∀ z : Z, (z : E) ∈ localCoordinateLattice place b →
-      ((Λ (Z.orthogonalProjectionOnto (U z)) : Z) : E) ∈ localCoordinateLattice place b) :
+    (hΛ_projection : ∀ z : Z, (z : E) ∈ coordinateIntegralLattice place b →
+      ((Λ (Z.orthogonalProjectionOnto (U z)) : Z) : E) ∈ coordinateIntegralLattice place b) :
     ‖place (LinearMap.det (Z.orthogonalCompression U))‖ ≤ Real.exp c := by
-  have hle := norm_det_le_inv_of_comp_preserves_localCoordinateLattice place b Z
+  have hle := norm_det_le_inv_of_comp_preserves_coordinateIntegralLattice place b Z
     (Z.orthogonalCompression U) Λ (Real.exp_pos (-c)) hdet fun z hz ↦ by
       simpa only [Submodule.orthogonalCompression_apply] using hΛ_projection z hz
   simpa [Real.exp_neg] using hle

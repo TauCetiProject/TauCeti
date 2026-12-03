@@ -180,6 +180,15 @@ theorem orthogonalCompression_apply {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCom
     orthogonalCompression Z U z = Z.orthogonalProjectionOnto (U z) := by
   simp [orthogonalCompression]
 
+/-- The matrix coefficients of algebraic compression are the ambient matrix coefficients
+on vectors of the subspace. -/
+theorem inner_orthogonalCompression_apply {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] (Z : Submodule 𝕜 E)
+    [Z.HasOrthogonalProjection] (U : Module.End 𝕜 E) (x y : Z) :
+    ⟪x, Z.orthogonalCompression U y⟫_𝕜 = ⟪(x : E), U y⟫_𝕜 := by
+  simpa only [orthogonalCompression_apply, Submodule.coe_inner] using
+    Z.inner_orthogonalProjectionOnto_eq_of_mem_left x (U y)
+
 section OrthogonalCompression
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] (Z : Submodule 𝕜 V)
