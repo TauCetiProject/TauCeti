@@ -94,7 +94,7 @@ structure WeakSymmetricTensorStructure (C : Type u₁) [Category.{v₁} C] where
 namespace WeakSymmetricTensorStructure
 
 attribute [reassoc (attr := simp)] braiding_hom_app_braiding_hom_app
-  braiding_hom_app_leftUnitor_hom_app
+attribute [reassoc] braiding_hom_app_leftUnitor_hom_app
 
 variable {C : Type u₁} [Category.{v₁} C] (T : WeakSymmetricTensorStructure C)
 
@@ -106,7 +106,7 @@ theorem braiding_inv_app_app (X Y : C) :
   exact congr_app (T.braiding.hom_inv_id_app X) Y
 
 /-- The inverse of the left unitor of `𝟙` is compatible with the symmetry of `𝟙 ⊗ 𝟙`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem leftUnitor_inv_app_braiding_hom_app :
     T.leftUnitor.inv.app T.unit ≫ (T.braiding.hom.app T.unit).app T.unit =
       T.leftUnitor.inv.app T.unit := by
