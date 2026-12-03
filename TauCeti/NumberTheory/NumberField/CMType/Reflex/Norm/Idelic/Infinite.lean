@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfiniteBaseChange
 public import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.LinearAlgebra.Determinant.SMul.BaseChange.Continuous
 
 /-!
 # The reflex norm on infinite ideles
@@ -30,6 +31,7 @@ infinite ideles `kˣ ⊆ 𝔸_{k,∞}ˣ` it is the reflex norm `N_{k,Φ} : k →
   `𝔸_{ℚ,∞}`-points, transported by the base change of infinite adeles.
 * `TauCeti.CMType.infiniteIdelicReflexNorm_algebraMap`: on a principal infinite idele `a ∈ kˣ`
   it is the principal infinite idele `N_{k,Φ}(a) ∈ Eˣ`.
+* `TauCeti.CMType.continuous_infiniteIdelicReflexNorm`: it is continuous.
 -/
 
 public section
@@ -83,6 +85,36 @@ theorem infiniteIdelicReflexNorm_algebraMap (Φ : CMType E) (hk : Φ.reflexField
         InfiniteAdeleRing E) =
       algebraMap E (InfiniteAdeleRing E) (Φ.reflexNorm hk a) :=
   reflexNormUnitsCongr_algebraMap ..
+
+/-- **Continuity of the reflex norm on infinite ideles.** The reflex norm `𝔸_{k,∞}ˣ → 𝔸_{E,∞}ˣ`
+is continuous for the topologies of the infinite idele groups. -/
+theorem continuous_infiniteIdelicReflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k) :
+    Continuous (Φ.infiniteIdelicReflexNorm hk) := by
+  obtain ⟨V, _, _, _, _, _, _, _, hV, hfin, -⟩ := Φ.exists_reflexNorm_eq_smulDet hk
+  have := hfin.2 inferInstance
+  let A := InfiniteAdeleRing ℚ
+  let : TopologicalSpace (A ⊗[ℚ] k) := moduleTopology A _
+  have : IsModuleTopology A (A ⊗[ℚ] k) := ⟨rfl⟩
+  let : TopologicalSpace (A ⊗[ℚ] E) := moduleTopology A _
+  have : IsModuleTopology A (A ⊗[ℚ] E) := ⟨rfl⟩
+  -- The reflex norm on infinite adeles, through the base changes of infinite adeles.
+  let N : InfiniteAdeleRing k →* InfiniteAdeleRing E :=
+    ((infiniteAdeleBaseChangeAlgEquiv ℚ E).ofCommRight
+        (infiniteAdeleBaseChangeAlgEquiv_one_tmul ℚ E)).toMonoidHom.comp
+      ((smulDetBaseChange ℚ E k V A).comp ((infiniteAdeleBaseChangeAlgEquiv ℚ k).ofCommRight
+        (infiniteAdeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm.toMonoidHom)
+  have hf : Φ.infiniteIdelicReflexNorm hk = Units.map N := by
+    refine MonoidHom.ext fun a ↦ Units.ext ?_
+    simp [N, A, coe_infiniteIdelicReflexNorm_apply,
+      reflexNormBaseChange_eq_smulDetBaseChange Φ hk _ V hV]
+  have hN : Continuous N := by
+    convert (infiniteAdeleBaseChangeEquiv ℚ E).continuous.comp
+      ((continuous_comm_smulDetBaseChange_comm ℚ E k V A).comp
+        (infiniteAdeleBaseChangeEquiv ℚ k).symm.continuous) using 1
+    ext a
+    simp [N, A, Algebra.TensorProduct.comm_symm, ← ContinuousAlgEquiv.coe_toAlgEquiv,
+      ContinuousAlgEquiv.symm_toAlgEquiv]
+  exact hf ▸ hN.units_map N
 
 end CMType
 
