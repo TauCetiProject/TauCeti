@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Analysis.InnerProductSpace.OrthogonalGeometry
 
 /-!
 # Comparing linear combinations by their Gram kernels
@@ -39,8 +40,7 @@ theorem inner_linearCombination_eq_of_inner_eq (f g : α →₀ 𝕜) {φ : α �
     (h : ∀ a b, ⟪φ a, φ b⟫_𝕜 = ⟪ψ a, ψ b⟫_𝕜) :
     ⟪linearCombination 𝕜 φ f, linearCombination 𝕜 φ g⟫_𝕜 =
       ⟪linearCombination 𝕜 ψ f, linearCombination 𝕜 ψ g⟫_𝕜 := by
-  simp only [linearCombination_apply, Finsupp.sum_inner, Finsupp.inner_sum, inner_smul_left,
-    inner_smul_right, h]
+  simp only [TauCeti.inner_linearCombination_linearCombination, h]
 
 /-- Families with equal pairwise inner products give linear combinations of equal norm
 for the same finitely supported coefficients. -/
