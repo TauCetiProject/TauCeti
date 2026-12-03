@@ -75,7 +75,8 @@ theorem eventually_exists_diffeotopy_final_apply_eq (hm : 1 ≤ m)
     (le_self_add.trans hmn))
   set e := extChartAt I x with he
   -- A bump function `ρ` around `e x`, supported in the chart target and in the image of `U`.
-  obtain ⟨ρ, hρt, hρU⟩ := exists_contDiffBump_extChartAt_subset (I := I) hU hx
+  obtain ⟨ρ, hρt, hρU⟩ := exists_contDiffBump_extChartAt_subset (I := I)
+    BoundarylessManifold.isInteriorPoint (hU.mem_nhds hx)
   filter_upwards [extChartAt_source_mem_nhds (I := I) x,
     (continuousAt_extChartAt x).preimage_mem_nhds (ball_mem_nhds (e x) (half_pos ρ.rIn_pos))]
     with y hys hyr
