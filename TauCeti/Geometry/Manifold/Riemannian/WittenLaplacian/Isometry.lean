@@ -33,9 +33,10 @@ for forms `α` with `⟨Δ_t^f α, α⟩` supported in the image of `φ`
 analytic proof of the Morse inequalities, the quadratic form of `Δ_t` is localized near the
 critical points of a Morse function by the IMS formula
 (`TauCeti.sum_integralTopForm_inner_wittenLaplacian_funSMulₗ`). When the metric is Euclidean near
-each critical point, this transport identifies each localized piece with the quadratic form of the
-Witten Laplacian of an open set of a Euclidean space, which is computed by Witten's frame formula
-(`TauCeti.wittenHessianEnd_model_apply`).
+each critical point, this transport along an isometric chart `φ` reduces each localized piece to
+the quadratic form of the Witten Laplacian of `f ∘ φ` on the model side. On the whole model space,
+in degrees strictly between `0` and the top degree, the Hessian term of that Witten Laplacian is
+described by Witten's frame formula (`TauCeti.wittenHessianEnd_model_apply`).
 
 ## Main results
 

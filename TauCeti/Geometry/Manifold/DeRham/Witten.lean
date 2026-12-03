@@ -393,7 +393,7 @@ theorem expSMulEquiv_mpullback [IsManifold I 1 M] [IsManifold I' 1 M'] {φ : M �
     (hφ : ContMDiff I I' ∞ φ) (f : C^∞⟮I', M'; ℝ⟯) (t : ℝ) (α : SmoothForm I' M' ℝ k) :
     expSMulEquiv k (f.comp ⟨φ, hφ⟩) t (SmoothForm.mpullback φ hφ α) =
       SmoothForm.mpullback φ hφ (expSMulEquiv k f t α) := by
-  have hcomp (x : M) : f.comp ⟨φ, hφ⟩ x = f (φ x) := (rfl)
+  have hcomp (x : M) : f.comp ⟨φ, hφ⟩ x = f (φ x) := ContMDiffMap.comp_apply f ⟨φ, hφ⟩ x
   apply Subtype.ext
   funext x
   ext v

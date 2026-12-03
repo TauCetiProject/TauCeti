@@ -49,8 +49,8 @@ operator natural under `φ`, on forms supported in a chart where the metric is a
 
 ## Main results
 
-* `LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap`: pulling alternating forms
-  back along a linear isometric equivalence preserves their inner product.
+* `TauCeti.alternatingFormInner_mpullback_apply`: pulling back along `φ` preserves the pointwise
+  inner product of forms.
 * `TauCeti.RoughForm.hodgeStar_mpullback`, `TauCeti.IsLocalRiemannianIsometry.hodgeStar_mpullback`:
   the Hodge star commutes with pullback.
 * `TauCeti.IsLocalRiemannianIsometry.codifferential_mpullback`: so does the codifferential.
@@ -83,22 +83,6 @@ variable {E H M F H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topo
 
 section Pointwise
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
-/-- At a point where the differential of `φ` is invertible and preserves the Riemannian inner
-products, it is a linear isometric equivalence of tangent spaces. -/
-private theorem exists_linearIsometryEquiv_of_isInvertible {x : M}
-    (hinv : (mfderiv I J φ x).IsInvertible)
-    (hinner : ∀ v w : TangentSpace I x, ⟪mfderiv I J φ x v, mfderiv I J φ x w⟫ = ⟪v, w⟫) :
-    ∃ D : TangentSpace I x ≃ₗᵢ[ℝ] TangentSpace J (φ x),
-      D.toLinearIsometry.toContinuousLinearMap = mfderiv I J φ x := by
-  obtain ⟨e, he⟩ := hinv
-  have he_apply (u : TangentSpace I x) : e u = mfderiv I J φ x u := DFunLike.congr_fun he u
-  refine ⟨e.toLinearEquiv.isometryOfInner fun u w ↦ ?_, ?_⟩
-  · simpa only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
-      he_apply] using hinner u w
-  · ext u
-    exact he_apply u
-
 /-- At a point where the differential of `φ` is invertible and preserves the Riemannian inner
 products, pulling back along `φ` preserves the pointwise inner product of forms:
 `⟨φ^* α, φ^* β⟩(x) = ⟨α, β⟩(φ x)`. -/
@@ -107,7 +91,9 @@ theorem alternatingFormInner_mpullback_apply {x : M} (hinv : (mfderiv I J φ x).
     (α β : RoughForm J N ℝ k) :
     alternatingFormInner (TangentSpace I x) k (mpullback I J φ α x) (mpullback I J φ β x) =
       alternatingFormInner (TangentSpace J (φ x)) k (α (φ x)) (β (φ x)) := by
-  obtain ⟨D, hD⟩ := exists_linearIsometryEquiv_of_isInvertible hinv hinner
+  obtain ⟨D, hD⟩ := exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible hinv hinner
+  replace hD : D.toLinearIsometry.toContinuousLinearMap = mfderiv I J φ x :=
+    ContinuousLinearMap.ext hD
   rw [mpullback_apply_eq_compContinuousLinearMapCLM, mpullback_apply_eq_compContinuousLinearMapCLM,
     ContinuousAlternatingMap.compContinuousLinearMapCLM_apply,
     ContinuousAlternatingMap.compContinuousLinearMapCLM_apply, ← hD]
@@ -122,7 +108,10 @@ theorem RoughForm.hodgeStar_mpullback_apply {x : M} (ho : o.IsOrientationPreserv
     (hkl : k + l = m) (α : RoughForm J N ℝ k) :
     RoughForm.hodgeStar o hkl (mpullback I J φ α) x =
       mpullback I J φ (RoughForm.hodgeStar o' hkl α) x := by
-  obtain ⟨D, hD⟩ := exists_linearIsometryEquiv_of_isInvertible ho.isInvertible_mfderiv hinner
+  obtain ⟨D, hD⟩ :=
+    exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible ho.isInvertible_mfderiv hinner
+  replace hD : D.toLinearIsometry.toContinuousLinearMap = mfderiv I J φ x :=
+    ContinuousLinearMap.ext hD
   have hmap : _root_.Orientation.map (Fin m) D.toLinearEquiv (o.orientationAt x) =
       o'.orientationAt (φ x) :=
     (Manifold.Orientation.isOrientationPreservingAt_iff_of_coe_eq o o' φ x
