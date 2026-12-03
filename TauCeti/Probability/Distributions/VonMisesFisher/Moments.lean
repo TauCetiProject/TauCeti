@@ -184,8 +184,8 @@ private lemma integral_sq_inner_vmf_hypergeometric (hd : 2 ≤ Module.finrank �
       (vonMisesFisherNaturalMeasure η) = fun t ↦ H b (q t) / H b (q 0) := by
     funext t
     rw [mgf_inner_vonMisesFisherNaturalMeasure,
-      integral_exp_inner_uniformSphereMeasure_eq_regularizedHGFun hd,
-      integral_exp_inner_uniformSphereMeasure_eq_regularizedHGFun hd]
+      integral_exp_inner_uniformSphereMeasure_eq_regularizedHGFun,
+      integral_exp_inner_uniformSphereMeasure_eq_regularizedHGFun]
     have hb : 0 < b := div_pos (Nat.cast_pos.mpr (lt_of_lt_of_le zero_lt_two hd)) two_pos
     have hcancel : Gamma b * H b (q t) / (Gamma b * H b (q 0)) =
         H b (q t) / H b (q 0) :=
