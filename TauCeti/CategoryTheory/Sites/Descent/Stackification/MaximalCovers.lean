@@ -67,7 +67,7 @@ theorem toStackificationOfPseudofunctor_app_map_bijective (M N : F.obj (.mk (op 
     exact (StrongTrans.mapPullHom_map (η := η) φ (𝟙 U)).symm
   obtain ⟨_, _⟩ := ((J.over U).W_iff_isLocallyBijective _).1
     ((J.over U).W_toSheafify (F.presheafHom M N))
-  have hU' := (J.forall_mem_over_mk_id_eq_top_iff U).2 hU
+  have hU' := (J.forall_mem_over_eq_top_iff (Over.mk (𝟙 U))).2 hU
   have hsh : Function.Bijective ((toSheafify (J.over U) (F.presheafHom M N)).app T) :=
     ⟨Presheaf.injective_app_of_isLocallyInjective _ _ hU',
       Presheaf.surjective_app_of_isLocallySurjective _ _ hU'⟩
@@ -83,15 +83,10 @@ isomorphic to the image of an object of `F` over `U`. -/
 theorem exists_iso_toStackificationOfPseudofunctor_app_obj
     (A : (stackificationOfPseudofunctor.{w} J F).obj (.mk (op U))) :
     ∃ M : F.obj (.mk (op U)), Nonempty (((toStackificationOfPseudofunctor.{w, v', u'} J F).app
-      (.mk (op U))).toFunctor.obj M ≅ A) := by
-  obtain ⟨R, hR, h⟩ := StrongTrans.IsLocallyEssSurj.exists_covering_lift
-    (η := toStackificationOfPseudofunctor.{w, v', u'} J F) (J := J) A
-  have h1 : R (𝟙 U) := by
-    rw [hU R hR]
+      (.mk (op U))).toFunctor.obj M ≅ A) :=
+  ((toStackificationOfPseudofunctor.{w, v', u'} J F).id_mem_localImageSieve_iff A).1 <| by
+    rw [hU _ ((toStackificationOfPseudofunctor.{w, v', u'} J F).localImageSieve_mem J A)]
     trivial
-  obtain ⟨M, ⟨e⟩⟩ := h (𝟙 U) h1
-  exact ⟨M, ⟨e ≪≫ (Cat.Hom.toNatIso
-    ((stackificationOfPseudofunctor.{w} J F).mapId (.mk (op U)))).app A⟩⟩
 
 /-- **Stackification over an object covered only by its maximal sieve.** If every covering
 sieve of `U` is maximal, the unit of the associated stack of an arbitrary pseudofunctor `F` is

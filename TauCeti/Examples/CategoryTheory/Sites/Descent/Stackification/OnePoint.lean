@@ -61,6 +61,14 @@ def fiberEquivalence :
   ((toStackificationOfPseudofunctor.{u, u, u + 1} (Opens.grothendieckTopology PUnit.{u + 1})
     (Pseudofunctor.constant (Opens PUnit.{u + 1}) D)).app (.mk (op ⊤))).toFunctor.asEquivalence
 
+/-- The functor of `fiberEquivalence D` is the unit of the stackification over the whole space. -/
+@[simp]
+theorem fiberEquivalence_functor :
+    (fiberEquivalence D).functor =
+      ((toStackificationOfPseudofunctor.{u, u, u + 1} (Opens.grothendieckTopology PUnit.{u + 1})
+        (Pseudofunctor.constant (Opens PUnit.{u + 1}) D)).app (.mk (op ⊤))).toFunctor :=
+  (rfl)
+
 /-- The stackification of the constant pseudofunctor with fibre the category of types is not
 groupoid-valued: its fibre over the whole one-point space is not a groupoid. -/
 theorem not_isGroupoid_types :
