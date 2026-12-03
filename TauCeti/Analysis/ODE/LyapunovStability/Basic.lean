@@ -20,11 +20,16 @@ and uniform closeness of forward solutions from sufficiently close initial point
 `TauCeti.isLyapunovStable_iff` characterizes this predicate.
 `TauCeti.IsLyapunovStable.eq_of_mem_forwardSolutions` shows that forward solutions from a
 stable point are constant, and `TauCeti.IsLyapunovStable.eq_zero` shows it is an equilibrium.
+`TauCeti.IsAsymptoticallyStable` and `TauCeti.IsGloballyAsymptoticallyStable` add convergence
+of forward solutions from nearby initial points and from all initial points, respectively.
+`TauCeti.isAsymptoticallyStable_of_isGloballyAsymptoticallyStable` derives local asymptotic
+stability from the global condition.
 -/
 
 public section
 
-open scoped Pointwise
+open Filter
+open scoped Pointwise Topology
 
 namespace TauCeti
 
@@ -103,5 +108,44 @@ theorem IsLyapunovStable.eq_zero (h : IsLyapunovStable f x) : f x = 0 := by
     (hasDerivWithinAt_const 0 (Set.Ici 0) x).congr_of_mem
       (fun _ ht ↦ h.eq_of_mem_forwardSolutions hγ (Set.mem_Ici.mp ht)) hzero
   exact (uniqueDiffWithinAt_Ici 0).eq_deriv _ hderiv hderiv_zero
+
+/-- A point `x₀` is asymptotically stable for `f` if it is Lyapunov stable and, from every
+initial point in some ball of positive radius about `x₀`, a forward solution exists and every
+forward solution tends to `x₀` as time tends to infinity. See Teschl, *Ordinary Differential
+Equations and Dynamical Systems*, §6.5. -/
+def IsAsymptoticallyStable (f : E → E) (x₀ : E) : Prop :=
+  IsLyapunovStable f x₀ ∧ ∃ δ > 0, ∀ x, dist x x₀ < δ →
+    (forwardSolutions f x).Nonempty ∧ ∀ γ ∈ forwardSolutions f x, Tendsto γ atTop (𝓝 x₀)
+
+/-- A point `x₀` is globally asymptotically stable for `f` if it is Lyapunov stable, a forward
+solution exists from every initial point, and every forward solution tends to `x₀` as time
+tends to infinity. See Sontag, *Mathematical Control Theory*, Definition 5.5.2. -/
+def IsGloballyAsymptoticallyStable (f : E → E) (x₀ : E) : Prop :=
+  IsLyapunovStable f x₀ ∧ ∀ x,
+    (forwardSolutions f x).Nonempty ∧ ∀ γ ∈ forwardSolutions f x, Tendsto γ atTop (𝓝 x₀)
+
+/-- Local asymptotic stability is equivalent to Lyapunov stability together with a neighborhood
+where forward solutions exist and all converge to the equilibrium. -/
+theorem isAsymptoticallyStable_iff :
+    IsAsymptoticallyStable f x ↔ IsLyapunovStable f x ∧ ∃ δ > 0, ∀ y, dist y x < δ →
+      (forwardSolutions f y).Nonempty ∧ ∀ γ ∈ forwardSolutions f y, Tendsto γ atTop (𝓝 x) :=
+  Iff.rfl
+
+/-- The global asymptotic stability predicate is characterized by Lyapunov stability and
+convergence of forward solutions from every initial point. -/
+theorem isGloballyAsymptoticallyStable_iff :
+    IsGloballyAsymptoticallyStable f x ↔ IsLyapunovStable f x ∧ ∀ y,
+      (forwardSolutions f y).Nonempty ∧ ∀ γ ∈ forwardSolutions f y, Tendsto γ atTop (𝓝 x) :=
+  Iff.rfl
+
+/-- Global asymptotic stability implies local asymptotic stability: any ball of positive
+radius can be used in IsAsymptoticallyStable. -/
+theorem isAsymptoticallyStable_of_isGloballyAsymptoticallyStable
+    (h : IsGloballyAsymptoticallyStable f x) : IsAsymptoticallyStable f x := by
+  obtain ⟨hstable, hall⟩ := isGloballyAsymptoticallyStable_iff.mp h
+  apply isAsymptoticallyStable_iff.mpr
+  refine ⟨hstable, 1, zero_lt_one, ?_⟩
+  intro y _
+  exact hall y
 
 end TauCeti
