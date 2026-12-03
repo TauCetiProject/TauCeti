@@ -94,13 +94,10 @@ open scoped Classical in
 /-- An `𝔸`-linear endomorphism of `𝔸^ι` acts through its matrix coefficients. -/
 private theorem linearMap_apply_eq_sum (L : (ι → 𝔸[K]) →ₗ[𝔸[K]] (ι → 𝔸[K])) (z : ι → 𝔸[K])
     (i : ι) : L z i = ∑ j, L (Pi.single j 1) i * z j := by
-  classical
-  conv_lhs => rw [← Finset.univ_sum_single z]
-  simp only [map_sum, Finset.sum_apply]
+  rw [LinearMap.pi_apply_eq_sum_univ L z, Finset.sum_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have h : Pi.single j (z j) = z j • (Pi.single j 1 : ι → 𝔸[K]) := by
-    rw [← Pi.single_smul, smul_eq_mul, mul_one]
-  rw [h, map_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
+  rw [Pi.smul_apply, smul_eq_mul, mul_comm, show (fun j' ↦ if j = j' then (1 : 𝔸[K]) else 0) =
+    Pi.single j 1 from funext fun j' ↦ by simp [Pi.single_apply, eq_comm]]
 
 /-- The finite component of a finite sum of adeles is the sum of the finite components. -/
 private theorem snd_sum (a : ι → 𝔸[K]) : (∑ j, a j).2 = ∑ j, (a j).2 :=
@@ -109,6 +106,21 @@ private theorem snd_sum (a : ι → 𝔸[K]) : (∑ j, a j).2 = ∑ j, (a j).2 :
 /-- The infinite component of a finite sum of adeles is the sum of the infinite components. -/
 private theorem fst_sum (a : ι → 𝔸[K]) : (∑ j, a j).1 = ∑ j, (a j).1 :=
   Prod.fst_sum ..
+
+/-- A matrix row against a vector in sup norm: `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖`. -/
+private theorem norm_sum_mul_le {E : Type*} [SeminormedRing E] (a w : ι → E) :
+    ‖∑ j, a j * w j‖ ≤ (∑ j, ‖a j‖) * ‖w‖ := by
+  rw [Finset.sum_mul]
+  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
+    (mul_le_mul_of_nonneg_left (norm_le_pi_norm w j) (norm_nonneg _)))
+
+/-- In sup norm, `(1 + ‖s‖) ^ (-k |ι|) ≤ ∏ᵢ (1 + ‖sᵢ‖) ^ (-k)`. -/
+private theorem inv_one_add_norm_pow_le_prod {E : Type*} [SeminormedAddCommGroup E] (s : ι → E)
+    (k : ℕ) : ((1 + ‖s‖) ^ (k * Fintype.card ι))⁻¹ ≤ ∏ i, ((1 + ‖s i‖) ^ k)⁻¹ := by
+  rw [Finset.prod_inv_distrib, pow_mul, ← Finset.card_univ, ← Finset.prod_const]
+  exact inv_anti₀ (Finset.prod_pos fun _ _ ↦ by positivity) (Finset.prod_le_prod₀
+    (fun _ _ ↦ by positivity) fun i _ ↦
+      pow_le_pow_left₀ (by positivity) (by linarith [norm_le_pi_norm s i]) k)
 
 omit [Fintype ι] in
 /-- For a family `T` of automorphisms of `𝔸^ι` whose inverses vary continuously, a compact set `S`
@@ -180,18 +192,11 @@ private theorem exists_one_add_norm_le (T : X → (ι → 𝔸[K]) ≃ₗ[𝔸[K
     simp only [w, R, InfiniteAdeleRing.continuousAddEquivMixedSpace_apply, map_mul] at h' ⊢
     rw [h', add_sub_cancel_left]
   have hsum : ‖∑ j, R ((T p.1).symm (Pi.single j 1) i).1 * w j‖ ≤ max M 0 * ‖w‖ := by
-    refine (norm_sum_le _ _).trans ?_
-    calc ∑ j, ‖R ((T p.1).symm (Pi.single j 1) i).1 * w j‖
-        ≤ ∑ j, ‖R ((T p.1).symm (Pi.single j 1) i).1‖ * ‖w‖ :=
-          Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
-            (mul_le_mul_of_nonneg_left (norm_le_pi_norm w j) (norm_nonneg _))
-      _ = (∑ j, ‖R ((T p.1).symm (Pi.single j 1) i).1‖) * ‖w‖ := (Finset.sum_mul ..).symm
-      _ ≤ max M 0 * ‖w‖ := by
-          refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-          refine le_trans ?_ ((le_abs_self _).trans ((Real.norm_eq_abs _).symm.le.trans
-            ((hM p hp).trans (le_max_left _ _))))
-          exact Finset.single_le_sum (f := fun i ↦ ∑ j, ‖R ((T p.1).symm (Pi.single j 1) i).1‖)
-            (fun i _ ↦ Finset.sum_nonneg fun j _ ↦ norm_nonneg _) (Finset.mem_univ i)
+    refine (norm_sum_mul_le _ w).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    refine le_trans ?_ ((le_abs_self _).trans ((Real.norm_eq_abs _).symm.le.trans
+      ((hM p hp).trans (le_max_left _ _))))
+    exact Finset.single_le_sum (f := fun i ↦ ∑ j, ‖R ((T p.1).symm (Pi.single j 1) i).1‖)
+      (fun i _ ↦ Finset.sum_nonneg fun j _ ↦ norm_nonneg _) (Finset.mem_univ i)
   have hx : ‖eMixed (p.2 i).1‖ ≤ max N 0 :=
     (norm_le_pi_norm (fun i ↦ eMixed (p.2 i).1) i).trans ((hN p hp).trans (le_max_left _ _))
   have hle : ‖mixedEmbedding K (γ i)‖ ≤ max M 0 * ‖w‖ + max N 0 := by
@@ -234,22 +239,16 @@ private theorem exists_summable_forall_norm_adelePiTensor_le
   · have hγ := hI p hp γ hz
     have hprod : ∏ j, ‖g j (z j).2‖ ≤ ∏ j, max (c j) 0 :=
       Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun j _ ↦ (hc j _).trans (le_max_left _ _)
-    -- The sup-norm vector `s = (σ γᵢ)ᵢ` satisfies the Peetre-type bound, and
-    -- `(1 + ‖s‖) ^ (k n)` dominates `∏ᵢ (1 + ‖σ γᵢ‖) ^ k`.
+    -- The sup-norm vector `s = (σ γᵢ)ᵢ` satisfies the Peetre-type bound.
     set s : ι → mixedSpace K := fun i ↦ mixedEmbedding K (γ i)
     set w : ι → mixedSpace K := fun j ↦ eMixed (z j).1
     have hs : 1 + ‖s‖ ≤ A * (1 + ‖w‖) := by
       have h0 : 0 ≤ A * (1 + ‖w‖) - 1 := by nlinarith [norm_nonneg w]
       have := (pi_norm_le_iff_of_nonneg (x := s) h0).2 fun i ↦ by linarith [hA p hp γ i]
       linarith
-    have hpow : ∏ i, (1 + ‖s i‖) ^ k ≤ (1 + ‖s‖) ^ (k * n) := by
-      rw [show (1 + ‖s‖) ^ (k * n) = ∏ _i : ι, (1 + ‖s‖) ^ k by
-        rw [Finset.prod_const, Finset.card_univ, ← pow_mul]]
-      exact Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun i _ ↦
-        pow_le_pow_left₀ (by positivity) (by linarith [norm_le_pi_norm s i]) k
     have hv : ((1 + ‖s‖) ^ (k * n))⁻¹ ≤ ∏ i, v (γ i) := by
-      rw [Finset.prod_congr rfl fun i _ ↦ Set.indicator_of_mem (hγ i) _, Finset.prod_inv_distrib]
-      exact inv_anti₀ (Finset.prod_pos fun _ _ ↦ by positivity) hpow
+      rw [Finset.prod_congr rfl fun i _ ↦ Set.indicator_of_mem (hγ i) _]
+      exact inv_one_add_norm_pow_le_prod s k
     have hφ : ‖φ w‖ ≤ D * A ^ (k * n) * ∏ i, v (γ i) :=
       (hD A w s hs).trans (mul_le_mul_of_nonneg_left hv (by positivity))
     exact mul_le_mul hφ hprod (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
