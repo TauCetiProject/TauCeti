@@ -142,6 +142,15 @@ private theorem restrictCoord_apply (e : K ⊗[O] A ≃ₐc[K] H) (g : WithConv 
     restrictCoord e g a = g (e (1 ⊗ₜ[O] a)) := by
   simp [restrictCoord]
 
+/-- `IntegralModel.pointsMap` inverts `restrictCoord`: a point `x` of the model whose values in `L`
+are those of `restrictCoord e g` is sent to `g`. -/
+private theorem pointsMap_eq_of_mapValue_eq (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L)
+    {x : WithConv (A →ₐ[O] B)} {g : WithConv (H →ₐ[K] L)}
+    (hx : AlgHom.mapValue B.val x = WithConv.toConv (restrictCoord e g)) :
+    pointsMap e B x = g :=
+  (MulEquiv.symm_apply_eq _).2 <|
+    (MulEquiv.eq_symm_apply (AlgHom.baseChangePointsMulEquiv (k := O) (K := K))).1 hx
+
 /-- The points of an integral model with values in a subalgebra `B` of `L` map injectively to
 the points of its generic fibre with values in `L`. -/
 theorem pointsMap_injective (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L) :
@@ -163,10 +172,7 @@ theorem mem_mrange_pointsMap_iff (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O
       (AlgHom.mem_mrange_mapValue_iff Subtype.val_injective).2 fun a ↦ by
         simpa [restrictCoord_apply] using hg a
     obtain ⟨x, hx⟩ := hmem
-    refine ⟨x, ?_⟩
-    rw [pointsMap, MonoidHom.comp_apply, MonoidHom.comp_apply, hx, MulEquiv.coe_toMonoidHom,
-      MulEquiv.coe_toMonoidHom, restrictCoord, WithConv.toConv_ofConv, MulEquiv.apply_symm_apply,
-      MulEquiv.symm_apply_apply]
+    exact ⟨x, pointsMap_eq_of_mapValue_eq e B hx⟩
 
 /-- A point `g` of the generic fibre comes from a point of the model with values in `B` exactly
 when its values on the image of a generating family of the coordinate ring `A` lie in `B`. -/

@@ -158,54 +158,60 @@ theorem level_of_notMem {v : HeightOneSpectrum R} (hv : v ∉ S) :
 
 section Enlarge
 
-variable {S' : Set (HeightOneSpectrum R)}
+variable (S' : Set (HeightOneSpectrum R)) [Algebra (S.integer K) (S'.integer K)]
+  [IsScalarTower (S.integer K) (S'.integer K) K]
 
-/-- The enlargement of an integral model away from `S` to a larger set `S' ⊇ S` of places: the
-base change `𝒪_{K,S'} ⊗[𝒪_{K,S}] 𝓗` of the coordinate algebra, with the generic fibre identified
-with `H` through `K ⊗[𝒪_{K,S'}] (𝒪_{K,S'} ⊗[𝒪_{K,S}] 𝓗) ≃ K ⊗[𝒪_{K,S}] 𝓗`. Its integral points at
-the places outside `S'` are those of the original model (`SIntegerModel.localPoints_enlarge`). -/
-noncomputable def enlarge (hS : S ⊆ S') : SIntegerModel R K H S' :=
-  letI : Algebra (S.integer K) (S'.integer K) :=
-    (Subalgebra.inclusion (Set.integer_mono K hS)).toRingHom.toAlgebra
-  haveI : IsScalarTower (S.integer K) (S'.integer K) K :=
-    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  { coord := CommHopfAlgCat.baseChange (K := S'.integer K) M.coord
-    finitePresentation := inferInstanceAs <|
-      Algebra.FinitePresentation (S'.integer K) (S'.integer K ⊗[S.integer K] M.coord)
-    genericFiberEquiv :=
-      (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv (S.integer K) (S'.integer K) M.coord
-        K).trans M.genericFiberEquiv }
+/-- The enlargement of an integral model away from `S` to a set `S'` of places whose integers
+`𝒪_{K,S'}` are an algebra over `𝒪_{K,S}` compatibly with `K`, for instance a set `S' ⊇ S` with the
+inclusion `Subalgebra.inclusion (Set.integer_mono K hS)`, which the compatibility with `K` forces
+the algebra structure to be: the base change `𝒪_{K,S'} ⊗[𝒪_{K,S}] 𝓗` of the
+coordinate algebra, with the generic fibre identified with `H` through
+`K ⊗[𝒪_{K,S'}] (𝒪_{K,S'} ⊗[𝒪_{K,S}] 𝓗) ≃ K ⊗[𝒪_{K,S}] 𝓗`
+(`SIntegerModel.enlarge_genericFiberEquiv_one_tmul`). Its integral points at the places outside
+`S` and `S'` are those of the original model (`SIntegerModel.localPoints_enlarge`). -/
+@[expose] noncomputable def enlarge : SIntegerModel R K H S' where
+  coord := CommHopfAlgCat.baseChange (K := S'.integer K) M.coord
+  finitePresentation := inferInstanceAs <|
+    Algebra.FinitePresentation (S'.integer K) (S'.integer K ⊗[S.integer K] M.coord)
+  genericFiberEquiv :=
+    (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv (S.integer K) (S'.integer K) M.coord
+      K).trans M.genericFiberEquiv
+
+/-- The coordinate algebra of the enlargement is the base change of the coordinate algebra. -/
+theorem enlarge_coord :
+    (M.enlarge S').coord = CommHopfAlgCat.baseChange (K := S'.integer K) M.coord :=
+  (rfl)
+
+/-- On the generators `1 ⊗ (1 ⊗ a)`, the identification of the generic fibre of the enlargement
+agrees with that of the original model. -/
+@[simp]
+theorem enlarge_genericFiberEquiv_one_tmul (a : M.coord) :
+    (M.enlarge S').genericFiberEquiv (1 ⊗ₜ ((1 : S'.integer K) ⊗ₜ[S.integer K] a)) =
+      M.genericFiberEquiv (1 ⊗ₜ a) :=
+  (congrArg M.genericFiberEquiv
+    (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_tmul _ _ _ _ 1 1 a)).trans
+      (by rw [one_smul])
 
 /-- Enlarging the set of places of an integral model does not change its integral points at the
-places outside the larger set. -/
-theorem localPoints_enlarge (hS : S ⊆ S') (v : HeightOneSpectrum R) (hv : v ∉ S') :
-    (M.enlarge hS).localPoints v hv = M.localPoints v fun h ↦ hv (hS h) := by
-  let : Algebra (S.integer K) (S'.integer K) :=
-    (Subalgebra.inclusion (Set.integer_mono K hS)).toRingHom.toAlgebra
-  have : IsScalarTower (S.integer K) (S'.integer K) K :=
-    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+places outside both sets. -/
+theorem localPoints_enlarge (v : HeightOneSpectrum R) (hv : v ∉ S') (hvS : v ∉ S) :
+    (M.enlarge S').localPoints v hv = M.localPoints v hvS := by
   ext g
   have hs : Algebra.adjoin (S'.integer K)
       (Set.range fun a : M.coord ↦ (1 : S'.integer K) ⊗ₜ[S.integer K] a) = ⊤ := by
     rw [← Set.image_univ]
     exact Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _ (Algebra.adjoin_univ _ _)
-  -- On the generators `1 ⊗ (1 ⊗ a)`, the two identifications of the generic fibre agree.
-  have key (a : M.coord) : (M.enlarge hS).genericFiberEquiv (1 ⊗ₜ ((1 : S'.integer K) ⊗ₜ a)) =
-      M.genericFiberEquiv (1 ⊗ₜ a) :=
-    (congrArg M.genericFiberEquiv
-      (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_tmul _ _ _ _ 1 1 a)).trans
-        (by rw [one_smul])
-  rw [mem_localPoints_iff_of_adjoin_eq_top (M.enlarge hS) v hv hs, mem_localPoints_iff]
+  rw [mem_localPoints_iff_of_adjoin_eq_top (M.enlarge S') v hv hs, mem_localPoints_iff]
   refine ⟨fun h a ↦ ?_, ?_⟩
-  · simpa only [key] using h _ ⟨a, rfl⟩
+  · simpa only [enlarge_genericFiberEquiv_one_tmul] using h _ ⟨a, rfl⟩
   · rintro h _ ⟨a, rfl⟩
-    simpa only [key] using h a
+    simpa only [enlarge_genericFiberEquiv_one_tmul] using h a
 
 /-- Enlarging the set of places of an integral model does not change its restricting subgroups at
-the places outside the larger set. -/
-theorem level_enlarge (hS : S ⊆ S') {v : HeightOneSpectrum R} (hv : v ∉ S') :
-    (M.enlarge hS).level v = M.level v := by
-  rw [level_of_notMem _ hv, level_of_notMem _ fun h ↦ hv (hS h), localPoints_enlarge]
+the places outside both sets. -/
+theorem level_enlarge {v : HeightOneSpectrum R} (hv : v ∉ S') (hvS : v ∉ S) :
+    (M.enlarge S').level v = M.level v := by
+  rw [level_of_notMem _ hv, level_of_notMem _ hvS, localPoints_enlarge]
 
 end Enlarge
 
