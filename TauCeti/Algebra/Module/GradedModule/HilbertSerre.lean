@@ -18,6 +18,7 @@ import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Module.GradedModule.Finite
 import TauCeti.Algebra.Module.GradedModule.Generated
+import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 import TauCeti.Algebra.Module.GradedModule.Length
 import TauCeti.Algebra.Module.MvPolynomial
 import TauCeti.RingTheory.Artinian.FiniteLength
@@ -239,7 +240,8 @@ theorem exists_degree_lt_and_eval_eq_length
       ∃ N : ℤ, ∀ d, N ≤ d → P.eval (d : ℚ) = ((Module.length A (ℳ d)).toNat : ℚ) := by
   let := MvPolynomial.gradedAlgebra (σ := σ) (R := A)
   obtain ⟨d₀, hd₀⟩ :=
-    TauCeti.GradedModule.exists_forall_lt_forall_mem_piece_eq_zero (homogeneousSubmodule σ A) ℳ hℳ
+    TauCeti.GradedModule.exists_forall_lt_forall_mem_piece_eq_zero (homogeneousSubmodule σ A) ℳ
+      (↑) (fun i hi ↦ absurd hi (by omega)) hℳ
   replace hd₀ : ∀ d < d₀, ℳ d = ⊥ := fun d hd ↦ (Submodule.eq_bot_iff _).mpr (hd₀ d hd)
   obtain ⟨h, hh⟩ := exists_mk_length_mul_one_sub_X_pow_eq hℳ hd₀
   let q := h.map (Int.castRingHom ℚ)
@@ -500,7 +502,7 @@ theorem hilbertSerre (A : Type u) [CommRing A] [IsArtinianRing A]
       length_piece_ne_top (MvPolynomial.homogeneousSubmodule σ A)
         (fun i ↦ TauCeti.homogeneousSubmodule_moduleFinite i) ℳ hgraded d⟩
   obtain ⟨d₀, hd₀⟩ := exists_forall_lt_forall_mem_piece_eq_zero
-    (MvPolynomial.homogeneousSubmodule σ A) ℳ hgraded
+    (MvPolynomial.homogeneousSubmodule σ A) ℳ (↑) (fun i hi ↦ absurd hi (by omega)) hgraded
   replace hd₀ : ∀ d < d₀, ℳ d = ⊥ := fun d hd ↦ (Submodule.eq_bot_iff _).mpr (hd₀ d hd)
   obtain ⟨h, hh⟩ := TauCeti.MvPolynomial.exists_mk_length_mul_one_sub_X_pow_eq hgraded hd₀
   obtain ⟨P, hdeg, N, hP⟩ := TauCeti.MvPolynomial.exists_degree_lt_and_eval_eq_length hgraded
