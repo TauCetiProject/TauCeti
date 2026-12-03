@@ -204,7 +204,7 @@ theorem integral_twistedDifferential_wedge_eq [MeasurableSpace E] [BorelSpace E]
       funext i
       simp [J', J.apply_apply]
     rw [h₁, h₂, wedge_smul_left, wedge_compContinuousLinearMap,
-      ContinuousAlternatingMap.smul_apply, compContinuousLinearMap_apply_basis]
+      smul_apply, compContinuousLinearMap_apply_basis]
     simp [J']
     ring
   have hη' : ContDiff ℝ 1 η' :=

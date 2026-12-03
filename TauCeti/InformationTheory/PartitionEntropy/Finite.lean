@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.LabelEntropy
 public import TauCeti.InformationTheory.PartitionEntropy
+public import Mathlib.Probability.UniformOn
 import TauCeti.InformationTheory.PartitionEntropy.Conditional
 import TauCeti.MeasureTheory.Measure.Restrict
 import Mathlib.MeasureTheory.Measure.Real
@@ -41,6 +42,10 @@ conditioning label has conditional entropy at most `log N`.
 * `TauCeti.conditionalPartitionEntropy_le_ofReal_log_card`: under a probability (or zero)
   measure, if a measurable label `a` takes at most `N` values on every fibre of a measurable
   countable label `b`, then `H(a | b) ≤ log N`; the alphabet of `a` may be infinite.
+* `TauCeti.countablePartitionEntropy_uniformOn_of_injOn`: a label injective on a finite set `s` has
+  entropy `log (card s)` under the uniform law `uniformOn s`.
+* `TauCeti.countablePartitionEntropy_uniformOn_univ_id`: the uniform law `uniformOn univ` on a
+  finite alphabet `ι` has identity-label entropy `log (card ι)`.
 -/
 
 public section
@@ -154,5 +159,44 @@ theorem conditionalPartitionEntropy_le_ofReal_log_card {A B : Type*}
     _ ≤ _ := by
       rw [ENNReal.tsum_mul_right, tsum_measure_preimage_singleton_eq_measure_univ hb]
       obtain rfl | _ := eq_zero_or_isProbabilityMeasure (μ := μ) <;> simp
+
+/-- **Entropy of a uniform law.** A label that is injective on a finite set `s` has entropy
+`log (card s)` under the uniform law `uniformOn s`. -/
+theorem countablePartitionEntropy_uniformOn_of_injOn {Y κ : Type*} [MeasurableSpace Y]
+    [MeasurableSingletonClass Y] {s : Finset Y} {b : Y → κ} (hb : Set.InjOn b s) :
+    countablePartitionEntropy (ProbabilityTheory.uniformOn (s : Set Y)) b =
+      ENNReal.ofReal (log s.card) := by
+  classical
+  have hν (i : κ) : (ProbabilityTheory.uniformOn (s : Set Y)).real (b ⁻¹' {i}) =
+      (s.filter (b · = i)).card / s.card := by
+    rw [measureReal_def, ← ProbabilityTheory.uniformOn_inter_self s.finite_toSet,
+      show (s : Set Y) ∩ b ⁻¹' {i} = ↑(s.filter (b · = i)) by ext; simp,
+      ProbabilityTheory.uniformOn_apply_finset, Finset.inter_filter, Finset.inter_self,
+      ENNReal.toReal_div]
+    simp
+  have hfilter (x : Y) (hx : x ∈ s) : s.filter (b · = b x) = {x} := by
+    ext x'
+    simp only [Finset.mem_filter, Finset.mem_singleton]
+    exact ⟨fun h ↦ hb h.1 hx h.2, by rintro rfl; exact ⟨hx, rfl⟩⟩
+  rw [countablePartitionEntropy_def, tsum_eq_sum (s := s.image b) fun i hi ↦ by
+    have : s.filter (b · = i) = ∅ := Finset.filter_eq_empty_iff.2 fun x hx hxi ↦
+      hi (Finset.mem_image.2 ⟨x, hx, hxi⟩)
+    simp [hν, this], Finset.sum_image fun x hx x' hx' h ↦ hb hx hx' h]
+  rw [Finset.sum_congr rfl fun x hx ↦ by rw [hν, hfilter x hx]]
+  rcases (s.card).eq_zero_or_pos with h0 | hpos
+  · simp [h0]
+  simp only [Finset.card_singleton, Nat.cast_one, one_div, Finset.sum_const, nsmul_eq_mul]
+  rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _), negMulLog, log_inv]
+  congr 1
+  field_simp
+
+/-- The uniform law `uniformOn univ` on a finite alphabet `ι` has identity-label entropy
+`log (card ι)`. -/
+theorem countablePartitionEntropy_uniformOn_univ_id [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] :
+    countablePartitionEntropy (ProbabilityTheory.uniformOn (Set.univ : Set ι)) id =
+      ENNReal.ofReal (log (Fintype.card ι)) := by
+  simpa using countablePartitionEntropy_uniformOn_of_injOn (s := Finset.univ) (b := (id : ι → ι))
+    (Set.injOn_id _)
 
 end TauCeti

@@ -399,7 +399,7 @@ theorem bijective_pontryaginExteriorPower_zero [PathConnectedSpace G] :
   have : IsIso (TauCeti.singularHomology₀Section (𝟙_ (ModuleCat.{u} k)) (η[G] PUnit.unit)) :=
     ⟨_, TauCeti.singularHomology₀Section_singularHomology₀ε _ _,
       TauCeti.singularHomology₀ε_singularHomology₀Section _ _⟩
-  rw [pontryaginExteriorPower_zero, LinearMap.coe_comp, LinearEquiv.coe_coe]
+  rw [pontryaginExteriorPower_zero, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   exact (ConcreteCategory.bijective_of_isIso _).comp (exteriorPower.zeroEquiv k _).bijective
 
 /-- In degree one, the exterior power map is the canonical identification

@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors, Jon Crall, Claude Opus 5, OpenAI gpt-6.1-sol
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Topology.Algebra.Module.Determinant
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import TauCeti.Analysis.Complex.UnitDisc.Basic
+import TauCeti.Analysis.Complex.RealDeriv
 import TauCeti.Analysis.SpecialFunctions.Complex.Arctan
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -125,6 +127,19 @@ theorem add_I_ne_zero_of_im_nonneg {z : ℂ} (hz : 0 ≤ z.im) : z + I ≠ 0 := 
 /-- The squared distances from `z` to `-i` and to `i` differ by `4 * z.im`. -/
 theorem norm_add_I_sq (z : ℂ) : ‖z + I‖ ^ 2 = ‖z - I‖ ^ 2 + 4 * z.im := by
   simp only [Complex.sq_norm, normSq_apply, add_re, add_im, sub_re, sub_im, I_re, I_im]
+  ring
+
+/-- On the closed upper half-plane, the denominator of the Cayley transform has norm at least
+`1`. -/
+theorem one_le_norm_add_I_of_im_nonneg {z : ℂ} (hz : 0 ≤ z.im) : 1 ≤ ‖z + I‖ :=
+  calc (1 : ℝ) ≤ (z + I).im := by simp; linarith
+    _ ≤ |(z + I).im| := le_abs_self _
+    _ ≤ ‖z + I‖ := abs_im_le_norm _
+
+/-- At a real point `x`, the squared norm of the denominator of the Cayley transform is
+`1 + x²`. -/
+theorem norm_ofReal_add_I_sq (x : ℝ) : ‖(x : ℂ) + I‖ ^ 2 = 1 + x ^ 2 := by
+  simp only [Complex.sq_norm, normSq_apply, add_re, add_im, ofReal_re, ofReal_im, I_re, I_im]
   ring
 
 /-- A point is closer to `i` than to `-i` exactly when it lies in the open upper half-plane. -/
@@ -655,11 +670,32 @@ theorem contDiffAt_I_mul_sub_div_add {n : ℕ∞ω} (ζ : ℂ) {z : ℂ} (hz : �
   (contDiffAt_const.mul (contDiffAt_const.sub contDiffAt_id)).div
     (contDiffAt_const.add contDiffAt_id) hz
 
+/-- The derivative of the rotated inverse Cayley transform away from its pole. -/
+theorem hasDerivAt_mul_I_sub_div_add_I (ζ : ℂ) {w : ℂ} (hw : w + I ≠ 0) :
+    HasDerivAt (fun z : ℂ ↦ ζ * (I - z) / (z + I)) (-2 * ζ * I / (w + I) ^ 2) w := by
+  refine ((((hasDerivAt_id w).const_sub I).const_mul ζ).div
+    ((hasDerivAt_id w).add_const I) hw).congr_deriv ?_
+  simp only [id]
+  ring
+
 /-- The map `w ↦ ζ (i - w) / (w + i)` is analytic away from its pole `-i`. -/
 theorem contDiffAt_mul_I_sub_div_add_I {n : ℕ∞ω} (ζ : ℂ) {w : ℂ} (hw : w + I ≠ 0) :
     ContDiffAt ℂ n (fun w : ℂ ↦ ζ * (I - w) / (w + I)) w :=
   (contDiffAt_const.mul (contDiffAt_const.sub contDiffAt_id)).div
     (contDiffAt_id.add contDiffAt_const) hw
+
+/-- The map `w ↦ ζ (i - w) / (w + i)` is analytic on the complement of its pole `-i`. -/
+theorem contDiffOn_mul_I_sub_div_add_I {n : ℕ∞ω} (ζ : ℂ) :
+    ContDiffOn ℂ n (fun w : ℂ ↦ ζ * (I - w) / (w + I)) {w | w + I ≠ 0} := fun _ hw ↦
+  (contDiffAt_mul_I_sub_div_add_I ζ hw).contDiffWithinAt
+
+/-- For `ζ ≠ 0`, the real Jacobian of `w ↦ ζ (i - w) / (w + i)` does not vanish away from its
+pole `-i`. -/
+theorem det_fderiv_mul_I_sub_div_add_I_ne_zero {ζ w : ℂ} (hζ : ζ ≠ 0) (hw : w + I ≠ 0) :
+    (fderiv ℝ (fun w : ℂ ↦ ζ * (I - w) / (w + I)) w).det ≠ 0 := by
+  have h := hasDerivAt_mul_I_sub_div_add_I ζ hw
+  rw [h.differentiableAt.det_complexToReal_fderiv, h.deriv]
+  exact pow_ne_zero 2 (norm_ne_zero_iff.2 (by simp [hζ, hw, I_ne_zero]))
 
 end TauCeti
 

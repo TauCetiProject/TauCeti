@@ -29,10 +29,10 @@ homotopic, relative to its basepoint, to a loop in the `1`-skeleton
 (`TauCeti.exists_path_homotopic_skeletonLT`). Without `1`-cells the `1`-skeleton equals the
 `0`-skeleton `skeletonLT C 1`, the union of `D` with the `0`-cells. Every subset of the
 `0`-skeleton meeting `D` in a closed set is closed
-(`TauCeti.isClosed_of_subset_skeletonLT_one`), so a loop in the `0`-skeleton cannot leave such a
-subset whose complement there is also closed (`TauCeti.forall_mem_of_subset_skeletonLT_one`). So
-a loop in the `1`-skeleton stays in `D` when its basepoint lies in `D`, where it is nullhomotopic,
-and is constant at a `0`-cell otherwise.
+(`TauCeti.isClosed_iff_isClosed_inter_base_of_subset_skeletonLT_one`), so a loop in the
+`0`-skeleton cannot leave such a subset whose complement there is also closed
+(`TauCeti.forall_mem_of_subset_skeletonLT_one`). So a loop in the `1`-skeleton stays in `D` when its
+basepoint lies in `D`, where it is nullhomotopic, and is constant at a `0`-cell otherwise.
 
 ## Main results
 

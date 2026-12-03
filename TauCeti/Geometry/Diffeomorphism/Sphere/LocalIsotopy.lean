@@ -302,25 +302,22 @@ section Local
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   [Fact (finrank ℝ E = n + 1)] [FiniteDimensional ℝ E]
 
-/-- The punctured space `E \ {0}`, as an open subset of `E`. -/
-private abbrev punctured (E : Type*) [NormedAddCommGroup E] : Opens E :=
-  ⟨{0}ᶜ, isOpen_compl_singleton⟩
-
 omit [InnerProductSpace ℝ E] [Fact (finrank ℝ E = n + 1)] [FiniteDimensional ℝ E] in
 /-- The points of the annulus `1 / 2 ≤ ‖y‖` lie in the punctured space. -/
-private theorem ne_zero_of_half_le_norm {y : E} (hy : 1 / 2 ≤ ‖y‖) : y ≠ 0 :=
-  norm_pos_iff.1 (lt_of_lt_of_le (by norm_num) hy)
+private theorem mem_puncturedSpace_of_half_le_norm {y : E} (hy : 1 / 2 ≤ ‖y‖) :
+    y ∈ puncturedSpace E :=
+  mem_puncturedSpace.mpr (norm_pos_iff.1 (lt_of_lt_of_le (by norm_num) hy))
 
 omit [FiniteDimensional ℝ E] in
 /-- The displacement `y ↦ f (y / ‖y‖) - y / ‖y‖` of `f`, read on the punctured space through the
 radial projection, as a `C^k` map. -/
 private def displacement (f : Diff (𝓡 n) (sphere (0 : E) 1) k) :
-    C^k⟮𝓘(ℝ, E), punctured E; 𝓘(ℝ, E), E⟯ :=
+    C^k⟮𝓘(ℝ, E), puncturedSpace E; 𝓘(ℝ, E), E⟯ :=
   ContMDiffMap.comp (ContMDiffMap.comp coeSphereMap f.toContMDiffMap - coeSphereMap)
     normalizeSphereMap
 
 omit [FiniteDimensional ℝ E] in
-private theorem displacement_apply (f : Diff (𝓡 n) (sphere (0 : E) 1) k) (y : punctured E) :
+private theorem displacement_apply (f : Diff (𝓡 n) (sphere (0 : E) 1) k) (y : puncturedSpace E) :
     displacement f y = (f (normalizeSphereMap (m := k) (n := n) y) : E) - normalize (y : E) := by
   rw [displacement, ContMDiffMap.comp_apply, ContMDiffMap.coe_sub, Pi.sub_apply,
     ContMDiffMap.comp_apply, coeSphereMap_apply, coeSphereMap_apply,
@@ -343,46 +340,48 @@ omit [FiniteDimensional ℝ E] in
 /-- On the punctured space, the displacement is the `0`-homogeneous extension of `x ↦ f x - x`. -/
 private theorem extend_displacement_eqOn (f : Diff (𝓡 n) (sphere (0 : E) 1) k) :
     EqOn (Function.extend Subtype.val (displacement f) fun _ ↦ (0 : E))
-      (sphereExtend fun x ↦ (f x : E) - x) (punctured E) := fun y hy ↦ by
+      (sphereExtend fun x ↦ (f x : E) - x) (puncturedSpace E) := fun y hy ↦ by
   have hy' : normalizeSphereMap (m := k) (n := n) ⟨y, hy⟩ =
-      ⟨normalize y, mem_sphere_zero_iff_norm.2 (norm_normalize hy)⟩ :=
+      ⟨normalize y, mem_sphere_zero_iff_norm.2 (norm_normalize (mem_puncturedSpace.mp hy))⟩ :=
     Subtype.ext (coe_normalizeSphereMap_apply _)
   rw [Subtype.val_injective.extend_apply (displacement f) (fun _ ↦ (0 : E)) ⟨y, hy⟩,
-    displacement_apply, sphereExtend_of_ne_zero _ hy, hy']
+    displacement_apply, sphereExtend_of_ne_zero _ (mem_puncturedSpace.mp hy), hy']
 
 /-- Near the identity, the jets of order at most one of the displacement are small on the closed
 annulus `1 / 2 ≤ ‖y‖ ≤ 1`, a compact subset of the punctured space. -/
 private theorem eventually_forall_norm_iteratedFDerivWithin_lt (m : ℕ) (hm : (m : ℕ∞ω) ≤ k)
     {r : ℝ} (hr : 0 < r) :
     ∀ᶠ f in 𝓝 (1 : Diff (𝓡 n) (sphere (0 : E) 1) k), ∀ y : E, 1 / 2 ≤ ‖y‖ → ‖y‖ ≤ 1 →
-      ‖iteratedFDerivWithin ℝ m (sphereExtend fun x ↦ (f x : E) - (x : E)) (punctured E) y‖ <
+      ‖iteratedFDerivWithin ℝ m (sphereExtend fun x ↦ (f x : E) - (x : E)) (puncturedSpace E) y‖ <
         r := by
-  set A : Set (punctured E) := Subtype.val ⁻¹' (closedBall (0 : E) 1 ∩ {y | 1 / 2 ≤ ‖y‖})
+  set A : Set (puncturedSpace E) := Subtype.val ⁻¹' (closedBall (0 : E) 1 ∩ {y | 1 / 2 ≤ ‖y‖})
   have hA : IsCompact A := IsInducing.subtypeVal.isCompact_preimage'
     ((isCompact_closedBall 0 1).inter_right (isClosed_le continuous_const continuous_norm))
-    fun y hy ↦ ⟨⟨y, ne_zero_of_half_le_norm hy.2⟩, rfl⟩
+    fun y hy ↦ ⟨⟨y, mem_puncturedSpace_of_half_le_norm hy.2⟩, rfl⟩
   have hc : Continuous fun f : Diff (𝓡 n) (sphere (0 : E) 1) k ↦
-      ContMDiffMap.openIteratedFDerivContinuousMap (punctured E) (displacement f) m hm :=
+      ContMDiffMap.openIteratedFDerivContinuousMap (puncturedSpace E) (displacement f) m hm :=
     ((continuous_apply (⟨m, hm⟩ : {m : ℕ // (m : ℕ∞ω) ≤ k})).comp
-      ((ContMDiffMap.continuous_openWeakWhitneyJet (punctured E)).comp
+      ((ContMDiffMap.continuous_openWeakWhitneyJet (puncturedSpace E)).comp
         continuous_displacement)).congr fun f ↦
-          ContMDiffMap.openWeakWhitneyJet_apply (punctured E) (displacement f) ⟨m, hm⟩
+          ContMDiffMap.openWeakWhitneyJet_apply (puncturedSpace E) (displacement f) ⟨m, hm⟩
   -- The jet at a point of the punctured space is that of the `0`-homogeneous extension.
-  have hjet (f : Diff (𝓡 n) (sphere (0 : E) 1) k) (y : punctured E) :
-      ContMDiffMap.openIteratedFDerivContinuousMap (punctured E) (displacement f) m hm y =
-        iteratedFDerivWithin ℝ m (sphereExtend fun x ↦ (f x : E) - (x : E)) (punctured E) y := by
+  have hjet (f : Diff (𝓡 n) (sphere (0 : E) 1) k) (y : puncturedSpace E) :
+      ContMDiffMap.openIteratedFDerivContinuousMap (puncturedSpace E) (displacement f) m hm y =
+        iteratedFDerivWithin ℝ m (sphereExtend fun x ↦ (f x : E) - (x : E))
+          (puncturedSpace E) y := by
     rw [ContMDiffMap.openIteratedFDerivContinuousMap_apply,
       iteratedFDerivWithin_congr (extend_displacement_eqOn f) y.property]
   -- The displacement of the identity vanishes, and so do its jets.
   have h0 : (fun x : sphere (0 : E) 1 ↦ ((1 : Diff (𝓡 n) (sphere (0 : E) 1) k) x : E) - x) = 0 :=
     funext fun x ↦ by rw [Diffeomorph.one_apply, sub_self, Pi.zero_apply]
-  have h₁ : MapsTo (ContMDiffMap.openIteratedFDerivContinuousMap (punctured E) (displacement 1) m
-      hm) A (ball 0 r) := fun y _ ↦ by
+  have h₁ : MapsTo
+      (ContMDiffMap.openIteratedFDerivContinuousMap (puncturedSpace E) (displacement 1) m hm)
+      A (ball 0 r) := fun y _ ↦ by
     rw [mem_ball_zero_iff, hjet, h0]
     simpa using hr
   filter_upwards [((ContinuousMap.isOpen_setOfPred_mapsTo hA isOpen_ball).preimage hc).mem_nhds
     h₁] with f hf y hy₁ hy₂
-  have hyA : (⟨y, ne_zero_of_half_le_norm hy₁⟩ : punctured E) ∈ A :=
+  have hyA : (⟨y, mem_puncturedSpace_of_half_le_norm hy₁⟩ : puncturedSpace E) ∈ A :=
     ⟨mem_closedBall_zero_iff.2 hy₂, hy₁⟩
   simpa only [mem_ball_zero_iff, hjet] using hf hyA
 
@@ -402,10 +401,10 @@ private theorem eventually_exists_lipschitzWith_sphereCone_sub (hk : 1 ≤ k) :
     rw [norm_iteratedFDerivWithin_zero, sphereExtend_coe] at h
     exact h.le
   have hd (y : E) (hy₁ : 1 / 2 ≤ ‖y‖) (hy₂ : ‖y‖ ≤ 1) : ‖fderiv ℝ (sphereExtend g) y‖ ≤ 1 / 4 := by
-    have hy := ne_zero_of_half_le_norm hy₁
+    have hy := mem_puncturedSpace_of_half_le_norm hy₁
     have h := h₁ y hy₁ hy₂
-    rw [norm_iteratedFDerivWithin_one _ ((punctured E).isOpen.uniqueDiffWithinAt hy),
-      fderivWithin_of_isOpen (punctured E).isOpen hy] at h
+    rw [norm_iteratedFDerivWithin_one _ ((puncturedSpace E).isOpen.uniqueDiffWithinAt hy),
+      fderivWithin_of_isOpen (puncturedSpace E).isOpen hy] at h
     exact h.le
   -- Far apart points are handled by the bound on `g`, close ones by the mean value theorem.
   have hg₁ : LipschitzWith (1 / 4) g := LipschitzWith.of_dist_le_mul fun p q ↦ by

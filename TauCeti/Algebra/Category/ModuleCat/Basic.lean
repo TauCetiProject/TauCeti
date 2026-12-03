@@ -11,11 +11,14 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 # Module morphisms as semimodule morphisms
 
 The standard equivalence retains the underlying linear map in the forward direction.
+
+A submodule whose only element is zero is a zero object of `ModuleCat R`
+(`ModuleCat.isZero_of_forall_mem_eq_zero`).
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory CategoryTheory.Limits
 
 namespace ModuleCat
 
@@ -25,5 +28,11 @@ universe u v
 @[simp]
 theorem equivalenceSemimoduleCat_map_hom {R : Type u} [Ring R] {M N : ModuleCat.{v} R}
     (f : M ⟶ N) : (equivalenceSemimoduleCat.functor.map f).hom = f.hom := (rfl)
+
+/-- A submodule whose only element is zero is a zero object of `ModuleCat R`. -/
+theorem isZero_of_forall_mem_eq_zero {R : Type u} [Ring R] {M : Type v} [AddCommGroup M]
+    [Module R M] {p : Submodule R M} (h : ∀ x ∈ p, x = 0) : IsZero (ModuleCat.of R p) :=
+  have : Subsingleton p := Submodule.subsingleton_iff_eq_bot.2 ((Submodule.eq_bot_iff p).2 h)
+  isZero_of_subsingleton _
 
 end ModuleCat

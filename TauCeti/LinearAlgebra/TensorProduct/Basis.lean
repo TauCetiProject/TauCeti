@@ -38,8 +38,11 @@ consists of pure tensors.
   the maps `1 ⊗ f_j` is `M ⊗ ⋂ ker f_j`.
 * `Module.Basis.baseChange_reindex`: scalar extension of a basis commutes with reindexing it.
 * `Module.Basis.baseChange_repr_tmul_basis`, `Module.Basis.baseChange_repr_tmul_eq_smul_mapRange`,
-  `Module.Basis.baseChange_repr_one_tmul`, and `Module.Basis.baseChange_repr_symm_single`:
-  coordinates of pure tensors and single-coordinate inverses in a base-changed basis.
+  `Module.Basis.baseChange_repr_one_tmul`, `Module.Basis.baseChange_equivFun_one_tmul`, and
+  `Module.Basis.baseChange_repr_symm_single`: coordinates of pure tensors and single-coordinate
+  inverses in a base-changed basis.
+* `Module.Basis.baseChange_map_equivFun_baseChange`: coordinates in the base change of `b.map f`
+  of the base change of `f`.
 * `Module.Basis.map_baseChange_repr`: applying a scalar map to a coordinate in a base-changed
   basis agrees with first mapping the tensor and then taking its coordinate.
 * `Module.Basis.eq_baseChange_repr_tmul_of_subsingleton`: over a basis with at most one index,
@@ -89,7 +92,8 @@ theorem tensor_eq_of_forall_tensorComponent_eq [Module.Projective R N] {x y : M 
       simpa only [_root_.LinearMap.tensorComponent_map, LinearMap.id_apply] using
         h ((b.coord i).comp s)
     simpa only [equivFinsuppOfBasisRight_apply,
-      _root_.LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_coe] using hcoord
+      _root_.LinearMap.tensorComponent_def, LinearMap.comp_apply,
+          LinearEquiv.coe_toLinearMap] using hcoord
   have := congrArg (map LinearMap.id (Finsupp.linearCombination R id)) hmap
   simpa only [map_map, LinearMap.id_comp, hs, map_id,
     LinearMap.id_apply] using this
@@ -256,6 +260,22 @@ theorem baseChange_repr_one_tmul (b : Basis ι R M) (m : M) :
     (b.baseChange S).repr ((1 : S) ⊗ₜ[R] m) =
       (b.repr m).mapRange (algebraMap R S) (map_zero _) := by
   rw [b.baseChange_repr_tmul_eq_smul_mapRange, one_smul]
+
+/-- In a base-changed basis, the coordinates of `1 ⊗ₜ m` are those of `m`, mapped along
+`algebraMap R S`. -/
+@[simp]
+theorem baseChange_equivFun_one_tmul [Finite ι] (b : Basis ι R M) (m : M) (i : ι) :
+    (b.baseChange S).equivFun ((1 : S) ⊗ₜ[R] m) i = algebraMap R S (b.equivFun m i) := by
+  simp [baseChange_repr_one_tmul]
+
+/-- The coordinates of `f_S x` in the base change of the basis `b.map f` are those of `x` in the
+base change of `b`, for a linear isomorphism `f`. -/
+theorem baseChange_map_equivFun_baseChange {N : Type*} [AddCommMonoid N] [Module R N] [Finite ι]
+    (b : Basis ι R M) (f : M ≃ₗ[R] N) (x : S ⊗[R] M) :
+    ((b.map f).baseChange S).equivFun (f.baseChange R S M N x) = (b.baseChange S).equivFun x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a v => ext i; simp [baseChange_repr_tmul]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The inverse coordinate equivalence of a base-changed basis sends `Finsupp.single i s` to
 `s ⊗ₜ b i`. -/

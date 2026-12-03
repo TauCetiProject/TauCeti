@@ -14,8 +14,10 @@ public import Mathlib.NumberTheory.NumberField.House
 public import TauCeti.RingTheory.MvPolynomial.Abv.Coeff
 public import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
 public import TauCeti.RingTheory.MvPolynomial.Box
+public import TauCeti.NumberTheory.Height.Arakelov.Basic
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.NumberTheory.Height.Basic
+import TauCeti.NumberTheory.Height.Arakelov.Comparison
 import TauCeti.NumberTheory.Height.NumberField
 
 /-!
@@ -63,8 +65,10 @@ For a polynomial whose partial degrees are bounded by `d`, the height is the hei
 coefficient vector on the box `∀ j, Fin (d j + 1)` (`MvPolynomial.mulHeight_ofBox`). The vanishing
 of a Hasse derivative at a point `α` is a linear condition on that vector with row
 `MvPolynomial.hasseDerivRow d α μ`, and `MvPolynomial.mulHeight_hasseDerivRow_le` bounds the height
-of the row by `(2 ^ ∑ j, d j) ^ totalWeight K * ∏ j, mulHeight₁ (α j) ^ d j`. These are the heights
-that Siegel's lemma charges when it produces a polynomial of prescribed index at given points.
+of the row by `(2 ^ ∑ j, d j) ^ totalWeight K * ∏ j, mulHeight₁ (α j) ^ d j`. Over a number field,
+`MvPolynomial.arakelovLogHeight_hasseDerivRow_le` bounds the Arakelov height of the row, which is
+the height that Siegel's lemma charges when it produces a polynomial of prescribed index at given
+points.
 Conversely, any operation that only selects a subfamily of nonzero coefficients — such as
 `divMonomial` or `modMonomial` — cannot increase `mulHeight` or `logHeight`
 (`MvPolynomial.mulHeight_le_of_forall_exists_coeff_eq`, `MvPolynomial.mulHeight_divMonomial_le`,
@@ -727,6 +731,31 @@ theorem logHeight_hasseDerivRow_le (d : σ → ℕ) (α : σ → K) (μ : σ →
     Real.log_prod fun j _ ↦ by positivity]
   simp only [Real.log_pow, Nat.cast_sum, logHeight₁_eq_log_mulHeight₁]
   ring
+
+end MvPolynomial
+
+namespace MvPolynomial
+
+open Finset Height Module NumberField
+
+variable {K σ : Type*} [Field K] [NumberField K] [Fintype σ]
+
+/-- The relative logarithmic Arakelov height of a row of the vanishing conditions on the box of
+`M = ∏ j, (d j + 1)` points at the point `α` is at most
+`[K : ℚ] (log M / 2 + (∑ j, d j) log 2) + ∑ j, d j * logHeight₁ (α j)`. This is the Arakelov
+companion of `logHeight_hasseDerivRow_le`, the factor `√M ^ [K : ℚ]` coming from
+`TauCeti.arakelovLogHeight_le_mul_log_natCard_add_logHeight`. -/
+theorem arakelovLogHeight_hasseDerivRow_le (d : σ → ℕ) (α : σ → K) (μ : σ →₀ ℕ) :
+    TauCeti.arakelovLogHeight (hasseDerivRow d α μ) ≤
+      finrank ℚ K * (Real.log (∏ j, (d j + 1) : ℕ) / 2 + (∑ j, d j) * Real.log 2) +
+        ∑ j, d j * logHeight₁ (α j) := by
+  classical
+  have h := TauCeti.arakelovLogHeight_le_mul_log_natCard_add_logHeight (hasseDerivRow d α μ)
+  rw [Nat.card_eq_fintype_card, Fintype.card_pi] at h
+  simp only [Fintype.card_fin] at h
+  have hrow := logHeight_hasseDerivRow_le d α μ
+  rw [totalWeight_eq_finrank] at hrow
+  linarith
 
 end MvPolynomial
 

@@ -344,7 +344,7 @@ theorem val_koszulTwist_restrictScalars (q : ℤ) (x : DGRightModule.RestrictSca
   have h := ((InternalGrading.ofDecomposition ℳ).isHomogeneous_map_symm
     (DGRightModule.RestrictScalars.linearEquiv f M).symm).koszulTwist_apply q x
   simp only [mul_zero, Int.negOnePow_zero, Units.val_one, Int.cast_one, one_smul,
-    LinearEquiv.coe_coe, LinearEquiv.symm_symm,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm,
     DGRightModule.RestrictScalars.linearEquiv_apply] at h
   rw [hG]
   exact h.symm

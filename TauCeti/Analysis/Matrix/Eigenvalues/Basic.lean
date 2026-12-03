@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Analysis.InnerProductSpace.CourantFischer
 public import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 public import TauCeti.Analysis.Matrix.SelfAdjoint
@@ -476,6 +477,15 @@ theorem IsHermitian.rank_eq_card_non_zero_eigenvalues₀ (hA : A.IsHermitian) :
   exact Fintype.card_congr
     ((Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι))).symm.subtypeEquiv
       (fun _ ↦ by rw [hA.eigenvalues₀_equivOfCardEq_symm]))
+
+open Finset in
+/-- Counting the eigenvalues of a Hermitian matrix with a given property, indexed by `ι`, is
+counting the sorted eigenvalues with that property. -/
+theorem IsHermitian.card_eigenvalues_eq_card_eigenvalues₀ (hA : A.IsHermitian) (p : ℝ → Prop)
+    [DecidablePred p] :
+    Fintype.card {i // p (hA.eigenvalues i)} = #{i | p (hA.eigenvalues₀ i)} := by
+  rw [Fintype.card_subtype, card_filter, card_filter]
+  exact hA.sum_comp_eigenvalues (M := ℕ) fun t ↦ if p t then 1 else 0
 
 open Finset in
 /-- For a Hermitian matrix, the multiplicity of the eigenvalue `0` plus the rank is the size of

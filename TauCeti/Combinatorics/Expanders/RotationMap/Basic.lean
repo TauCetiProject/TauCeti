@@ -1,0 +1,128 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Convex.DoublyStochasticMatrix
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.LinearAlgebra.Matrix.Symmetric
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+
+/-!
+# Adjacency matrices of rotation maps
+
+For a map `R : V × P → V × P` on vertices and ports, `TauCeti.adjCount` counts the
+ports leading from one vertex to another, and `TauCeti.normAdj` divides these counts
+by the number of ports. Involutivity gives symmetry via port reversal, and the row-sum
+formula partitions the port set into fibers of the destination map. With a nonempty
+port type, the rows of `TauCeti.normAdj` sum to one, and for an involution it belongs
+to Mathlib’s `doublyStochastic` submonoid.
+
+## References
+
+* O. Reingold, S. Vadhan, and A. Wigderson, *Entropy waves, the zig-zag graph product,
+  and new constant-degree expanders*, Ann. of Math. 155 (2002), §2.1.
+-/
+
+public section
+
+open Finset
+open scoped BigOperators
+
+namespace TauCeti
+
+variable {V P : Type*} [DecidableEq V] [Fintype P]
+
+/-- The `(v, w)` entry of the adjacency-count matrix counts ports at `v` that
+`R` sends to `w`. In particular a fixed port contributes one to the diagonal. -/
+def adjCount (R : V × P → V × P) : Matrix V V ℕ :=
+  Matrix.of fun v w ↦ (univ.filter fun i ↦ (R (v, i)).1 = w).card
+
+/-- The entry `adjCount R v w` is the cardinality of the fiber of ports going from
+`v` to `w`. -/
+@[simp] theorem adjCount_apply (R : V × P → V × P) (v w : V) :
+    adjCount R v w = (univ.filter fun i ↦ (R (v, i)).1 = w).card := by
+  rw [adjCount, Matrix.of_apply]
+
+/-- An involution `R` pairs ports from `v` to `w` with ports from `w` to `v`,
+so its adjacency-count matrix is symmetric. -/
+theorem isSymm_adjCount {R : V × P → V × P} (hR : Function.Involutive R) : (adjCount R).IsSymm := by
+  have reverse_port {v w : V} {i : P} (h : (R (v, i)).1 = w) :
+      R (w, (R (v, i)).2) = (v, i) := by
+    rw [← h, Prod.eta]
+    exact hR (v, i)
+  apply Matrix.IsSymm.ext
+  intro v w
+  simp only [adjCount_apply]
+  refine card_nbij' (fun i ↦ (R (w, i)).2) (fun i ↦ (R (v, i)).2) ?_ ?_ ?_ ?_ <;>
+    simp only [Set.MapsTo, Set.LeftInvOn, Set.RightInvOn, mem_coe, mem_filter, mem_univ, true_and]
+  · intro i hi
+    exact congrArg Prod.fst (reverse_port hi)
+  · intro i hi
+    exact congrArg Prod.fst (reverse_port hi)
+  · intro i hi
+    exact congrArg Prod.snd (reverse_port hi)
+  · intro i hi
+    exact congrArg Prod.snd (reverse_port hi)
+
+/-- Every port at `v` has exactly one destination, so the row sum of `adjCount R`
+at `v` is the number of ports, even without involutivity. -/
+theorem sum_adjCount [Fintype V] (R : V × P → V × P) (v : V) :
+    ∑ w, adjCount R v w = Fintype.card P := by
+  simp only [adjCount_apply]
+  exact (card_eq_sum_card_fiberwise (f := fun i ↦ (R (v, i)).1) fun _ _ ↦ mem_univ _).symm
+
+/-- With an empty port type `P`, the adjacency-count matrix is zero. -/
+@[simp] theorem adjCount_eq_zero_of_isEmpty [IsEmpty P] (R : V × P → V × P) : adjCount R = 0 := by
+  ext v w
+  simp [adjCount_apply]
+
+/-- The real adjacency matrix obtained by dividing each entry of `adjCount R`
+by `Fintype.card P`. If there are no ports, the matrix is zero. -/
+noncomputable def normAdj (R : V × P → V × P) : Matrix V V ℝ :=
+  (adjCount R).map fun n ↦ (n : ℝ) / (Fintype.card P : ℝ)
+
+/-- The entry `normAdj R v w` is the corresponding count divided by the number of ports. -/
+@[simp] theorem normAdj_apply (R : V × P → V × P) (v w : V) :
+    normAdj R v w = (adjCount R v w : ℝ) / (Fintype.card P : ℝ) := by
+  rw [normAdj, Matrix.map_apply]
+
+/-- With an empty port type `P`, the normalized adjacency matrix is zero. -/
+@[simp] theorem normAdj_eq_zero_of_isEmpty [IsEmpty P] (R : V × P → V × P) : normAdj R = 0 := by
+  have hP : (Fintype.card P : ℝ) = 0 := by simp
+  ext v w
+  rw [normAdj_apply, hP, div_zero, Matrix.zero_apply]
+
+/-- The normalized adjacency matrix of an involution `R` is symmetric. -/
+theorem isSymm_normAdj {R : V × P → V × P} (hR : Function.Involutive R) : (normAdj R).IsSymm := by
+  rw [normAdj]
+  exact (isSymm_adjCount hR).map _
+
+/-- Every row of the normalized adjacency matrix sums to one when there is a port. -/
+theorem sum_normAdj [Fintype V] [Nonempty P] (R : V × P → V × P) (v : V) :
+    ∑ w, normAdj R v w = 1 := by
+  have hP : (Fintype.card P : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  simp only [normAdj_apply]
+  rw [← Finset.sum_div, ← Nat.cast_sum, sum_adjCount]
+  exact div_self hP
+
+/-- The normalized adjacency matrix of an involution with a nonempty port type is
+doubly stochastic. -/
+theorem normAdj_mem_doublyStochastic [Fintype V] [Nonempty P]
+    {R : V × P → V × P} (hR : Function.Involutive R) :
+    normAdj R ∈ doublyStochastic ℝ V := by
+  simp only [mem_doublyStochastic_iff_sum]
+  refine ⟨?_, ?_, ?_⟩
+  · intro v w
+    simp only [normAdj_apply]
+    positivity
+  · exact sum_normAdj R
+  · intro w
+    calc
+      (∑ v, normAdj R v w) = ∑ v, normAdj R w v :=
+        Finset.sum_congr rfl fun v _ ↦ (isSymm_normAdj hR).apply w v
+      _ = 1 := sum_normAdj R w
+
+end TauCeti
