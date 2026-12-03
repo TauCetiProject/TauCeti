@@ -74,7 +74,8 @@ at `y`.
 * `TauCeti.map_mtangentConeAt_eq_zero`: a linear map that vanishes on a set read in a chart kills
   its tangent cone carried into that chart.
 * `TauCeti.IsSliceChart.span_mtangentConeAt_eq_comap`: the tangent space of a flattened set is the
-  preimage of the model subspace under the differential of the slice chart.
+  preimage of the model subspace under the differential of the slice chart, which therefore carries
+  it into the model subspace (`TauCeti.IsSliceChart.mfderiv_mem_of_mem_span`).
 * `TauCeti.IsSliceChart.finrank_span_mtangentConeAt`: the tangent space of a flattened set has the
   dimension of the model subspace.
 * `TauCeti.exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top`: a transverse intersection
@@ -91,6 +92,8 @@ at `y`.
   `TauCeti.mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top` and
   `TauCeti.span_mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top`: the same
   statements for the cut of a flattened set by a transverse regular level set.
+* `TauCeti.exists_isSliceChart_chart_inter_preimage_zero`: the regular zero set of a map read in
+  the extended chart at a point is flattened onto the kernel of its derivative.
 
 ## References
 
@@ -397,6 +400,16 @@ theorem IsSliceChart.span_mtangentConeAt_eq_comap (hn : n ≠ 0)
     ← A.injective.preimage_image (mtangentConeAt 𝓘(𝕜, E) s y), himg]
   exact Submodule.span_eq (L.comap ((A : E →L[𝕜] E) : E →ₗ[𝕜] E))
 
+/-- If a chart `q` of the maximal atlas flattens `s` onto a closed subspace `L` near a point `y` of
+`s`, then the differential of `q` at `y` carries the tangent space of `s` at `y` into `L`. -/
+theorem IsSliceChart.mfderiv_mem_of_mem_span (hn : n ≠ 0)
+    (hq : q ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M) (hs : IsSliceChart q (L : Set E) s)
+    (hL : IsClosed (L : Set E)) (hy : y ∈ q.source) (hys : y ∈ s) {τ : TangentSpace 𝓘(𝕜, E) y}
+    (hτ : τ ∈ Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y)) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) q y τ ∈ L := by
+  rw [hs.span_mtangentConeAt_eq_comap hn hq hL hy hys] at hτ
+  exact (Submodule.mem_comap (p := L) (f := (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) q y).toLinearMap)).1 hτ
+
 /-- **Sets flattened by one chart onto spanning subspaces are transverse.** If a single chart `q`
 of the maximal atlas flattens `s₁` onto a closed subspace `L₁` and `s₂` onto a closed subspace
 `L₂` near a common point `y`, and `L₁` and `L₂` span the model space, then the tangent spaces of
@@ -643,6 +656,64 @@ theorem span_mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top
   exact span_tangentConeAt_inter_preimage_zero hn he hy' hc
     ((hcs _ (OpenPartialHomeomorph.map_source _ hy')).differentiableAt hn) hG hg' hGy hU' hyU' hC
     htr hL hker hI
+
+/-- **A regular zero set read in a chart.** Let `χ` be the extended chart at `y`, and `G` a `C^n`
+map (`n ≠ 0`) on an open set `V ∋ χ y` with `G (χ y) = 0` and surjective derivative `T` at `χ y`,
+whose kernel is complemented. Then the points `y'` of `U = χ.source ∩ χ⁻¹ V` with `G (χ y') = 0`
+are flattened near `y` by a chart of the maximal atlas onto `ker T`, which is the span of their
+tangent cone at `y`. This is the case of an open set of
+`TauCeti.exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top`. -/
+theorem exists_isSliceChart_chart_inter_preimage_zero (hn : n ≠ 0) {V : Set E} (hV : IsOpen V)
+    (hyV : extChartAt 𝓘(𝕜, E) y y ∈ V) {G : E → F} (hG : ContDiffOn 𝕜 n G V) {T : E →L[𝕜] F}
+    (hT : HasFDerivAt G T (extChartAt 𝓘(𝕜, E) y y)) (hG0 : G (extChartAt 𝓘(𝕜, E) y y) = 0)
+    (hTr : T.range = ⊤) (hker : T.ker.ClosedComplemented) :
+    ∃ φ : OpenPartialHomeomorph M E, φ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M ∧ y ∈ φ.source ∧
+      IsSliceChart φ (T.ker : Set E) (((extChartAt 𝓘(𝕜, E) y).source ∩
+        extChartAt 𝓘(𝕜, E) y ⁻¹' V) ∩ (G ∘ extChartAt 𝓘(𝕜, E) y) ⁻¹' {0}) ∧
+      Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) (((extChartAt 𝓘(𝕜, E) y).source ∩
+        extChartAt 𝓘(𝕜, E) y ⁻¹' V) ∩ (G ∘ extChartAt 𝓘(𝕜, E) y) ⁻¹' {0}) y) = T.ker := by
+  set χ := extChartAt 𝓘(𝕜, E) y
+  set U := χ.source ∩ χ ⁻¹' V
+  have hU : IsOpen U := (continuousOn_extChartAt y).isOpen_inter_preimage
+    (isOpen_extChartAt_source y) hV
+  have hyU : y ∈ U := ⟨mem_extChartAt_source y, hyV⟩
+  have hg : ContMDiffOn 𝓘(𝕜, E) 𝓘(𝕜, F) n (G ∘ χ) U :=
+    hG.contMDiffOn.comp (contMDiffOn_extChartAt.mono fun y' (hy' : y' ∈ U) ↦ by
+      simpa [χ] using hy'.1) fun _ hy' ↦ hy'.2
+  -- Read in the chart, the differential of `G ∘ χ` at `y` is `T`.
+  have hgd : mvfderiv 𝓘(𝕜, E) (G ∘ χ) y = T := by
+    rw [mvfderiv_eq_fderiv_comp_extChartAt_symm]
+    refine (Filter.EventuallyEq.fderiv_eq ?_).trans hT.fderiv
+    filter_upwards [extChartAt_target_mem_nhds y] with u hu
+    exact congrArg G (χ.right_inv hu)
+  -- `U` is flattened onto the whole model space by the preferred chart restricted to `U`.
+  have hq := restr_mem_maximalAtlas (contDiffGroupoid n 𝓘(𝕜, E))
+    (IsManifold.chart_mem_maximalAtlas (I := 𝓘(𝕜, E)) (n := n) y) hU
+  have hyq : y ∈ ((chartAt E y).restr U).source := by
+    rw [(chartAt E y).restr_source' _ hU]; exact ⟨mem_chart_source E y, hyU⟩
+  have hs : IsSliceChart ((chartAt E y).restr U) ((⊤ : Submodule 𝕜 E) : Set E) U := by
+    rw [Submodule.top_coe, isSliceChart_univ_iff, (chartAt E y).restr_source' _ hU]
+    exact inter_subset_right
+  have hTU : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) U y) = ⊤ := by
+    rw [mtangentConeAt_def, tangentConeAt_of_mem_nhds, Submodule.span_univ]
+    exact Filter.inter_mem (extChartAt_preimage_mem_nhds (hU.mem_nhds hyU)) (by simp)
+  have htr : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) U y) ⊔ (mvfderiv 𝓘(𝕜, E) (G ∘ χ) y).ker =
+      ⊤ := by
+    rw [hTU]
+    exact top_le_iff.1 le_sup_left
+  have hL : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) U y) ⊓ (mvfderiv 𝓘(𝕜, E) (G ∘ χ) y).ker =
+      T.ker := by
+    rw [hTU, hgd]
+    exact top_inf_eq _
+  have hg' : (mvfderiv 𝓘(𝕜, E) (G ∘ χ) y).range = ⊤ := hgd ▸ hTr
+  have hker' : (mvfderiv 𝓘(𝕜, E) (G ∘ χ) y).ker.ClosedComplemented := hgd ▸ hker
+  obtain ⟨φ, hyφ, hφ, hcut⟩ :=
+    exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top hn hq hs hyq
+      hU hyU hg hG0 hg' htr Submodule.closedComplemented_top hker' (hL ▸ hker)
+  have hspan := span_mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top
+    hn hq hs hyq hU hyU hg hG0 hg' htr Submodule.closedComplemented_top hker' (hL ▸ hker)
+  rw [hL] at hcut hspan
+  exact ⟨φ, hφ, hyφ, hcut, hspan⟩
 
 end Level
 

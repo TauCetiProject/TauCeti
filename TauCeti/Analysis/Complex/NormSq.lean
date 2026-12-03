@@ -21,6 +21,7 @@ radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`).
 
 ## Main results
 
+* `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
 * `Complex.normSq_sub_ofReal_sub_normSq_sub_ofReal`: the radical-line identity.
 * `Complex.norm_sq_add_I_mul_div_sqrt_two`: the squared norm of a normalized complex pair.
@@ -49,6 +50,15 @@ theorem norm_sq_add_I_mul_div_sqrt_two (x y : ℝ) :
     ‖((x : ℂ) + I * y) / (Real.sqrt 2 : ℝ)‖ ^ 2 = (x ^ 2 + y ^ 2) / 2 := by
   rw [Complex.sq_norm, map_div₀, normSq_ofReal, mul_comm I,
     normSq_add_mul_I, Real.mul_self_sqrt (by norm_num)]
+
+/-- The squared norm of `z + t` for a complex number `z` and real `t`. -/
+theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
+    ‖z + (t : ℂ)‖ ^ 2 = ‖z‖ ^ 2 + t ^ 2 + 2 * t * z.re := by
+  calc
+    ‖z + (t : ℂ)‖ ^ 2 = normSq ((t : ℂ) + z) := by rw [add_comm z, Complex.sq_norm]
+    _ = _ := by
+      rw [normSq_add, normSq_ofReal, re_ofReal_mul, conj_re, normSq_eq_norm_sq]
+      ring
 
 /-- The squared distance from `z` to a real point `c`, in coordinates. -/
 theorem normSq_sub_ofReal (z : ℂ) (c : ℝ) : normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by

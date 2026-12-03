@@ -87,6 +87,7 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
 * `AddCircle.nsmul_coe_period_div` and `AddCircle.nsmul_coe_period_div_of_mul_eq`: scaling the
   class of `p / n` by a divisor `d` of `n` gives the class of `p / (n / d)`; when `n` is nonzero
   in `𝕜` these are the canonical generators of the `n`- and the `n / d`-torsion.
+* `AddCircle.coe_neg_period_div_two`: the points `-(p / 2)` and `p / 2` of `AddCircle p` agree.
 * `AddCircle.natCard_eq_of_injective_of_range_eq_torsionBy`,
   `AddCircle.existsUnique_apply_eq_coe_period_div`,
   `AddCircle.exists_zsmul_eq_of_apply_eq_coe_period_div`,
@@ -99,7 +100,10 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
 * `ZMod.toRatAddCircle` and `ZMod.toRatAddCircle_range`: the homomorphism from `ℤ/n` to `ℚ/ℤ`
   sending the class of an integer `k` to the class of `k / n`; for nonzero `n`, it is an
   injection onto the `n`-torsion, so every element killed by `n` lies in its image
-  (`ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero`).
+  (`ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero`). Every element of `ℚ/ℤ` is in the image
+  for some nonzero `n` (`ZMod.exists_toRatAddCircle_eq`), the characters are compatible with the
+  inclusions `ℤ/n → ℤ/N` for `n ∣ N` (`ZMod.toRatAddCircle_natCast_div_mul`), and the residues
+  `0 ≤ k < n` have distinct characters (`ZMod.toRatAddCircle_natCast_injective`).
 
 ## References
 
@@ -551,6 +555,14 @@ theorem nsmul_coe_period_div_of_mul_eq {a b d : ℕ} (h : a * d = b) (hd : 0 < d
     d • ((p / b : 𝕜) : AddCircle p) = ((p / a : 𝕜) : AddCircle p) := by
   rw [nsmul_coe_period_div p (Dvd.intro_left _ h), ← h, Nat.mul_div_cancel _ hd]
 
+/-- The points `-(p / 2)` and `p / 2` of `AddCircle p` agree: they differ by the period. When `2`
+vanishes in `𝕜`, both sides are `0`. -/
+theorem coe_neg_period_div_two : ((-(p / 2) : 𝕜) : AddCircle p) = ((p / 2 : 𝕜) : AddCircle p) := by
+  rcases eq_or_ne (2 : 𝕜) 0 with h2 | h2
+  · rw [h2, div_zero, neg_zero]
+  · have : NeZero (2 : 𝕜) := ⟨h2⟩
+    rw [← coe_add_period, neg_add_eq_sub, sub_half]
+
 end PeriodDiv
 
 section InvariantMap
@@ -738,6 +750,11 @@ theorem toRatAddCircle_natCast (k : ℕ) :
     toRatAddCircle n (k : ZMod n) = ((k / n : ℚ) : AddCircle (1 : ℚ)) := by
   simpa using toRatAddCircle_intCast n (k : ℤ)
 
+/-- The residue class of `1` maps to the class of `1 / n` in the rational circle. -/
+@[simp]
+theorem toRatAddCircle_one : toRatAddCircle n 1 = ((1 / n : ℚ) : AddCircle (1 : ℚ)) := by
+  simpa only [Nat.cast_one] using toRatAddCircle_natCast n 1
+
 /-- The value of `ZMod.toRatAddCircle` on the canonical representative of a residue class. -/
 theorem toRatAddCircle_apply (x : ZMod n) :
     toRatAddCircle n x = ((x.val / n : ℚ) : AddCircle (1 : ℚ)) := by
@@ -796,5 +813,34 @@ theorem exists_toRatAddCircle_eq_of_nsmul_eq_zero [NeZero n] {v : AddCircle (1 :
     rw [toRatAddCircle_range, AddSubgroup.torsionBy.nsmul_iff]
     exact hv
   exact AddMonoidHom.mem_range.mp hmem
+
+/-- Every element of `ℚ/ℤ` is the image of a residue class under the rational-circle character
+of `ℤ/n` for some nonzero `n`: the class of `q` is the image of `q.num` modulo `q.den`. -/
+theorem exists_toRatAddCircle_eq (v : AddCircle (1 : ℚ)) :
+    ∃ m ≠ 0, ∃ a : ZMod m, toRatAddCircle m a = v := by
+  obtain ⟨q, rfl⟩ := QuotientAddGroup.mk_surjective v
+  exact ⟨q.den, q.den_ne_zero, q.num, by rw [toRatAddCircle_intCast, Rat.num_div_den]⟩
+
+/-- Compatibility with the inclusion `ℤ/n → ℤ/N`, `k ↦ (N / n) k`, of character groups for
+`n ∣ N`: the class of `(N / n) k` modulo `N` and the class of `k` modulo `n` have the same image
+`k / n` in `ℚ/ℤ`. -/
+theorem toRatAddCircle_natCast_div_mul {N : ℕ} [NeZero N] (hnN : n ∣ N) (k : ℕ) :
+    toRatAddCircle N ((N / n * k : ℕ) : ZMod N) = toRatAddCircle n (k : ZMod n) := by
+  obtain ⟨m, rfl⟩ := hnN
+  have hm : m ≠ 0 := right_ne_zero_of_mul (NeZero.ne (n * m))
+  have hn : n ≠ 0 := left_ne_zero_of_mul (NeZero.ne (n * m))
+  rw [toRatAddCircle_natCast, toRatAddCircle_natCast, Nat.mul_div_cancel_left m (by omega)]
+  congr 1
+  push_cast
+  field_simp
+
+/-- The rational characters `k / n` of the residues `0 ≤ k < n` are pairwise distinct in `ℚ/ℤ`. -/
+theorem toRatAddCircle_natCast_injective :
+    Function.Injective fun k : Fin n ↦ toRatAddCircle n ((k : ℕ) : ZMod n) := by
+  intro i j h
+  have : NeZero n := ⟨i.pos.ne'⟩
+  have h' := congrArg ZMod.val (toRatAddCircle_injective n h)
+  simp only [ZMod.val_natCast_of_lt i.isLt, ZMod.val_natCast_of_lt j.isLt] at h'
+  exact Fin.ext h'
 
 end ZMod

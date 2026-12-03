@@ -245,10 +245,6 @@ section GlobalSections
 variable [IsLocallyNoetherian X] (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
   (hdim : ∀ x : X, coheight x ≤ 1)
 
-/-- The top open of an integral scheme is nonempty. -/
-local instance nonemptyTopOpensFunctionField : Nonempty (⊤ : X.Opens) :=
-  ⟨⟨Classical.choice inferInstance, trivial⟩⟩
-
 /-- A rational function is a global section of `𝒪_X(D)` exactly when it lies in the Riemann–Roch
 space of the corresponding function-field divisor.
 
@@ -288,7 +284,7 @@ def globalSectionsEquivRiemannRochSpace (D : SchemeWeilDivisor X) :
       ← SetLike.mem_coe, ← range_sheafι_app D ⊤, Set.mem_range]
     refine exists_congr fun s ↦ ?_
     simp only [ι, LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk,
-      LinearEquiv.coe_coe, Scheme.globalRationalFunctionsEquivFunctionField_apply,
+      LinearEquiv.coe_toLinearMap, Scheme.globalRationalFunctionsEquivFunctionField_apply,
       LinearEquiv.eq_symm_apply]
   (LinearEquiv.ofInjective ι hι).trans (LinearEquiv.ofEq _ _ hrange)
 

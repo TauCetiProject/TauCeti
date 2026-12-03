@@ -59,7 +59,7 @@ normalization the Leibniz remainder `(1 / 2) J_N (dg (j v) [ξ] - dg v J_N [ξ])
 
 **Differentiability.** A section of the complex normal bundle that is differentiable at `x` in its
 complex charts is differentiable as a section of the real normal bundle
-(`TauCeti.Bundle.ContinuousComplexStructure.mdifferentiableAt_totalSpace_fiberEquiv`), because
+(`TauCeti.Bundle.ContinuousComplexStructure.mdifferentiableAt_section_fiberEquiv`), because
 `J_N` is smooth; its orthogonal lift is then differentiable, so its chart lift is differentiable at
 the chart centre (`TauCeti.SmoothEmbedding.differentiableAt_normalChartLift`). This is where the
 embedding is assumed `C²` and the metric `C¹`.
@@ -288,16 +288,6 @@ section Boundaryless
 
 variable [I.Boundaryless] [I'.Boundaryless]
 
-omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ E] [FiniteDimensional ℝ P] [IsManifold I ∞ M]
-  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)] [I.Boundaryless] in
-/-- Near the chart image of `f x`, the structure `J` read in the chart at `f x` squares to `-1`. -/
-private theorem eventually_inChart_inChart (x : M) :
-    ∀ᶠ y in 𝓝 (writtenInExtChartAt I I' x f (extChartAt I x x)),
-      ∀ v, J.inChart (f x) y (J.inChart (f x) y v) = -v := by
-  rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)]
-  filter_upwards [extChartAt_target_mem_nhds (I := I') (f x)] with y hy v
-  exact J.inChart_inChart (f x) hy v
-
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ P] in
 /-- At a pseudoholomorphic point, the chart linearization is complex antilinear: it anticommutes
 `j_x` on the source with `J_{f x}` on the ambient tangent space, `L (j v) = -J (L v)`. -/
@@ -307,7 +297,8 @@ theorem isComplexAntilinear_normalChartLinearization {x : M}
       (f.normalChartLinearization hn j J ν x).toLinearMap := by
   have h := isComplexAntilinear_cauchyRiemannLinearization (f.normalChartLift hn ν x)
     (fun v ↦ by rw [j.inChart_extChartAt_self]; exact j.apply_apply x v)
-    (eventually_inChart_inChart x) hfx.cauchyRiemannOperator_writtenInExtChartAt_eq_zero
+    (J.eventually_inChart_inChart_writtenInExtChartAt f x)
+    hfx.cauchyRiemannOperator_writtenInExtChartAt_eq_zero
   rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)] at h
   -- Read `j x` and `J (f x)` as the structures in the charts at their own centres.
   rw [← j.inChart_extChartAt_self, ← J.inChart_extChartAt_self]
@@ -354,7 +345,7 @@ omit [RiemannianBundle (fun y : X ↦ TangentSpace I' y)] [I.Boundaryless]
   [I'.Boundaryless] [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)] in
 /-- A section of the complex normal bundle that is differentiable at `x` is differentiable at `x`
 as a section of the real normal bundle. -/
-private theorem mdifferentiableAt_totalSpace_fiberEquiv (h2 : 2 ≤ n)
+private theorem mdifferentiableAt_section_fiberEquiv (h2 : 2 ≤ n)
     (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ E)
     (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
       (f.isImmersion.tangentRange x hn))
@@ -379,7 +370,7 @@ private theorem mdifferentiableAt_totalSpace_fiberEquiv (h2 : 2 ≤ n)
         (f.normalComplexStructure hn J hdim hJ b)) x := by
     convert hJN using 3 with b
     exact ContinuousLinearMap.ext fun w ↦ normalComplexStructure_apply f hn J hdim hJ b w
-  exact (f.normalComplexStructure hn J hdim hJ).mdifferentiableAt_totalSpace_fiberEquiv G hJN' hν
+  exact (f.normalComplexStructure hn J hdim hJ).mdifferentiableAt_section_fiberEquiv G hJN' hν
 
 omit [I'.Boundaryless] in
 /-- A section of the complex normal bundle that is differentiable at `x` has a chart lift that is
@@ -399,7 +390,7 @@ private theorem differentiableAt_normalChartLift_fiberEquiv (h2 : 2 ≤ n)
     DifferentiableAt ℝ (f.normalChartLift hn
       (fun y ↦ (f.normalComplexStructure hn J hdim hJ).fiberEquiv y (ν y)) x)
       (extChartAt I x x) :=
-  differentiableAt_normalChartLift h2 hdim (mdifferentiableAt_totalSpace_fiberEquiv h2 hdim hJ hν)
+  differentiableAt_normalChartLift h2 hdim (mdifferentiableAt_section_fiberEquiv h2 hdim hJ hν)
 
 variable (P G) in
 /-- **The normal Cauchy–Riemann operator is a real Cauchy–Riemann operator.** For a `C²`
@@ -597,7 +588,7 @@ theorem normalCauchyRiemannOperator_congr_riemannianBundle (h2 : 2 ≤ n)
   rw [(let := g; fiberEquiv_normalCauchyRiemannOperator_apply hdim hJ ν x v),
     (let := g'; fiberEquiv_normalCauchyRiemannOperator_apply hdim hJ ν x v),
     normalClass_normalChartLinearization_congr_riemannianBundle h2 hdim hf g g' hg hg'
-      (mdifferentiableAt_totalSpace_fiberEquiv h2 hdim hJ hν)]
+      (mdifferentiableAt_section_fiberEquiv h2 hdim hJ hν)]
 
 /-! ### Independence of the lift -/
 

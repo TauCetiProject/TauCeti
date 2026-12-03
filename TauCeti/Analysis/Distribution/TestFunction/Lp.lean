@@ -171,11 +171,13 @@ private theorem hasLocallyFiniteMass_memLp_toLp :
       (memLp_subtype (p := p) (μ := μ) φ).toLp fun x : Ω => φ x := by
   refine Distribution.hasLocallyFiniteMass_def.2 fun K hK hKΩ =>
     ⟨(μ ((↑) ⁻¹' K) ^ p.toReal⁻¹).toReal, ENNReal.toReal_nonneg, fun φ hφK => ?_⟩
-  exact MemLp.norm_toLp_le_of_support_subset _
+  exact MemLp.norm_toLp_le_of_ae_compl_eq_zero _
     (Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' hK
       (by simpa using hKΩ)).measure_ne_top
-    (fun x hx => hφK (subset_tsupport _ hx)) (norm_nonneg (φ : E →ᵇ F))
-    (ae_of_all _ fun x => BoundedContinuousFunction.norm_coe_le_norm (φ : E →ᵇ F) x)
+    (.of_forall <| Function.support_subset_iff'.1 fun x hx => hφK (subset_tsupport _ hx))
+    (norm_nonneg φ.toBoundedContinuousFunction)
+    (ae_of_all _ fun x => BoundedContinuousFunction.norm_coe_le_norm φ.toBoundedContinuousFunction
+        x)
 
 variable (p μ) in
 /-- The class in `Lᵖ(μ)` of the restriction to `Ω` of a test function on `Ω`, for a measure `μ`
@@ -254,9 +256,11 @@ private theorem hasLocallyFiniteMass_memLp_ambientToLp :
       (φ.continuous.memLp_of_hasCompactSupport (p := p) (μ := ν) φ.hasCompactSupport).toLp φ := by
   refine Distribution.hasLocallyFiniteMass_def.2 fun K hK _ =>
     ⟨(ν K ^ p.toReal⁻¹).toReal, ENNReal.toReal_nonneg, fun φ hφK => ?_⟩
-  exact MemLp.norm_toLp_le_of_support_subset _ hK.measure_ne_top
-    (fun x hx => hφK (subset_tsupport _ hx)) (norm_nonneg (φ : E →ᵇ F))
-    (ae_of_all _ fun x => BoundedContinuousFunction.norm_coe_le_norm (φ : E →ᵇ F) x)
+  exact MemLp.norm_toLp_le_of_ae_compl_eq_zero _ hK.measure_ne_top
+    (.of_forall <| Function.support_subset_iff'.1 fun x hx => hφK (subset_tsupport _ hx))
+    (norm_nonneg φ.toBoundedContinuousFunction)
+    (ae_of_all _ fun x => BoundedContinuousFunction.norm_coe_le_norm φ.toBoundedContinuousFunction
+        x)
 
 variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
 
@@ -377,6 +381,13 @@ theorem integrable_bilin_of_memLp {𝕜 F₁ F₂ F₃ : Type*} [NontriviallyNor
 theorem integrable_smul_of_memLp {ν : Measure E} [IsFiniteMeasureOnCompacts ν]
     (φ : 𝓓^{n}(Ω, ℝ)) {f : E → F} (hf : MemLp f p ν) : Integrable (fun x ↦ φ x • f x) ν :=
   φ.integrable_bilin_of_memLp (ContinuousLinearMap.lsmul ℝ ℝ) hf
+
+/-- A test function multiplied by a component `⟪c, f⟫` of an `Lᵖ` field `f`, `1 ≤ p`, is
+integrable. -/
+theorem integrable_mul_inner_of_memLp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+    {ν : Measure E} [IsFiniteMeasureOnCompacts ν] (φ : 𝓓^{n}(Ω, ℝ)) {f : E → G}
+    (hf : MemLp f p ν) (c : G) : Integrable (fun x ↦ φ x * ⟪c, f x⟫_ℝ) ν :=
+  φ.integrable_smul_of_memLp (hf.const_inner c)
 
 /-- **An `Lᵖ` function is determined by its pairings with test functions.** If `1 ≤ p` and
 `∫ φ • g = 0` for every test function `φ` on a finite-dimensional space, then `g = 0` in `Lᵖ`. -/

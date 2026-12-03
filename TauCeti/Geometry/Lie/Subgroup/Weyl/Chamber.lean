@@ -68,6 +68,13 @@ reflections, the finiteness of `W` and the stabilizers of regular elements enter
 Connectedness is needed for uniqueness: for `G = O(2)` and `T = SO(2)` there are no roots, so
 `C = 𝔱`, while `W` has order two and acts on `𝔱 ≅ ℝ` by `-1`.
 
+Every open chamber `{X ∈ 𝔱 | 0 < α_i(X₀) α_i(X) for every i}` of a regular `X₀` is a nonempty
+open subset of `𝔱`, so it contains an `X` whose one-parameter subgroup is dense in `T`
+(`TauCeti.Lie.IsTorus.exists_forall_pos_mul_and_closedOneParameterSubgroup_eq`), since such `X`
+are dense in `𝔱`. The points fixed by the flow `exp (t X)` of such an `X` in a continuous action
+on a T1 space are exactly the points fixed by `T`, because stabilizers are then closed
+(`TauCeti.Lie.closedOneParameterSubgroup_le`). This needs neither roots nor compactness of `G`.
+
 For a compact connected group and a regular `X₀`, restricting the proper map `𝔱 → 𝔤 / Ad G`
 (`TauCeti.Lie.IsMaximalTorus.isProperMap_orbitRel_mk_coe`) to the closed set `C` gives a continuous
 proper bijection, so a homeomorphism `C ≃ₜ 𝔤 / Ad G`
@@ -87,6 +94,8 @@ space `𝔤* / Ad* G`, placing `X ∈ C` at the coadjoint orbit of its covector 
 
 * `TauCeti.Lie.IsMaximalTorus.exists_weylAdjointRepresentation_mem_sameSideChamber`: every Weyl
   orbit meets the closed chamber.
+* `TauCeti.Lie.IsTorus.exists_forall_pos_mul_and_closedOneParameterSubgroup_eq`: every open
+  chamber of `𝔱` contains an `X` whose one-parameter subgroup is dense in `T`.
 * `TauCeti.Lie.IsMaximalTorus.apply_weylAdjointRepresentation_ne_zero`: for a compact connected
   group, the Weyl group preserves the regular elements.
 * `TauCeti.Lie.IsMaximalTorus.eq_one_of_weylAdjointRepresentation_apply_eq_self`: for a compact
@@ -193,7 +202,7 @@ private theorem IsMaximalTorus.exists_weylAdjointRepresentation_apply_sub (hT : 
     hT.exists_weylAdjointRepresentation_eq_reflection hBs hBp hB h ha hV
   have hrefl (Z : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
       T.weylAdjointRepresentation (I := I) n Z = Z - a Z • c := by
-    rw [hn, LinearEquiv.coe_coe, Module.reflection_apply]
+    rw [hn, LinearEquiv.coe_toLinearMap, Module.reflection_apply]
   -- `c ≠ 0` since `a c = 2`, so `B(c, c) > 0`.
   have hc0 : (c : LeftInvariantDerivation I G) ≠ 0 := fun h0 ↦ by
     have : c = 0 := Subtype.ext h0
@@ -241,6 +250,32 @@ theorem IsMaximalTorus.exists_weylAdjointRepresentation_mem_sameSideChamber
   have := hw (r * w)
   rw [map_mul, mul_apply_eq_comp, hr] at this
   nlinarith [mul_pos hk (neg_pos.2 hneg)]
+
+/-! ### Generators of the torus in the open chambers -/
+
+omit [CompactSpace G] [IsMulCommutative T] in
+/-- **Every open chamber contains a generator of the torus.** Let `T` be a torus with Lie algebra
+`𝔱`, let `α_i` be finitely many linear forms on `𝔱`, such as the roots, and let `X₀ ∈ 𝔱` be an
+element at which no `α_i` vanishes. Then the open chamber `{X | 0 < α_i(X₀) α_i(X) for every i}`
+of `X₀` contains an `X` whose closed one-parameter subgroup `T_X`, the closure of
+`{exp (t X) | t ∈ ℝ}`, is all of `T`. -/
+theorem IsTorus.exists_forall_pos_mul_and_closedOneParameterSubgroup_eq [IsTopologicalGroup G]
+    [Finite ι] (hT : IsTorus T) {X₀ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule}
+    (hX₀ : ∀ i, α i X₀ ≠ 0) :
+    ∃ X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule, (∀ i, 0 < α i X₀ * α i X) ∧
+      closedOneParameterSubgroup (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint (X : LeftInvariantDerivation I G)) = T := by
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  -- The open chamber is an open set containing `X₀`, so it meets the dense set of generators.
+  have hopen : IsOpen {X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule |
+      ∀ i, 0 < α i X₀ * α i X} := by
+    simp only [Set.ofPred_forall]
+    exact isOpen_iInter_of_finite fun i ↦ isOpen_lt continuous_const
+      (continuous_const.mul (LinearMap.continuous_of_finiteDimensional (α i)))
+  obtain ⟨X, hX, hXT⟩ := (hT.dense_setOf_closedOneParameterSubgroup_eq I).inter_open_nonempty _
+    hopen ⟨X₀, fun i ↦ mul_self_pos.2 (hX₀ i)⟩
+  exact ⟨X, hX, hXT⟩
 
 /-! ### The open chambers of a compact connected group -/
 
@@ -480,7 +515,7 @@ private theorem bijective_sameSideChamber_orbitRel_mk :
       at hg
     exact (huniq (X : LeftInvariantDerivation I G)).unique ⟨X.property, 1, by simp⟩
       ⟨Y.property, g⁻¹, by rw [← hg, Ad_inv, LieEquiv.symm_apply_apply]⟩
-  · induction q using Quotient.inductionOn' with | h Z => ?_
+  · induction q using Quotient.inductionOn with | h Z => ?_
     obtain ⟨Y, ⟨hY, g, hg⟩, -⟩ := huniq Z
     refine ⟨⟨Y, hY⟩, (Representation.orbitRel_mk_eq_mk_iff _).2 ⟨g, ?_⟩⟩
     simp only [ContRepresentation.toRepresentation_apply, continuousAdjointRepresentation_apply, hg]

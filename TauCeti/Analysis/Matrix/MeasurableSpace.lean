@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Vec
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
+public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
 
 /-!
@@ -34,6 +35,8 @@ of scalars is measurable even at zero.
 * `TauCeti.measurable_matrix_mul_conjTranspose` — the Gram matrix `X * Xᴴ` is measurable.
 * `TauCeti.measurable_matrix_blockSucc` — the upper-left block extension `Matrix.blockSucc` is
   measurable.
+* `TauCeti.measurable_unitDiagonalMatrixOfEntries` — assembly from prescribed off-diagonal
+  entries is measurable.
 * `Measurable.matrix_det` — the determinant of a measurable family of matrices is measurable.
 * `TauCeti.measurable_matrix_inv` — matrix inversion is measurable, and the `MeasurableInv`
   instance it supplies.
@@ -130,6 +133,20 @@ theorem schurMatrixMeasurableEquiv_apply [Semiring R] (x : SchurCoordinates ι R
     LinearEquiv.symm_apply_apply]
 
 end Triangular
+
+/-- A unit-diagonal matrix is measurable as a function of its prescribed entries. -/
+@[fun_prop]
+theorem measurable_unitDiagonalMatrixOfEntries {ι R : Type*} [MeasurableSpace R] [Zero R] [One R]
+    (P : ι × ι → Prop) : Measurable (unitDiagonalMatrixOfEntries (R := R) P) := by
+  classical
+  rw [Matrix.measurable_iff]
+  intro i j
+  simp only [unitDiagonalMatrixOfEntries_apply]
+  split
+  · exact measurable_const
+  · split
+    · exact measurable_pi_apply _
+    · exact measurable_const
 
 /-- Entrywise addition of matrices is measurable when addition of the entries is. -/
 instance instMeasurableAddMatrix {m n α : Type*} [MeasurableSpace α] [Add α] [MeasurableAdd α] :

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FormalScheme.GlueMorphisms
 public import TauCeti.AlgebraicGeometry.FormalScheme.SectionsTopology
 
-import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Morphisms into `Spf A` and automatic continuity for formal schemes
@@ -194,7 +194,7 @@ private theorem restrictHomOfLE_chartHom {W U : Opens X} (hW : X.IsAffineOpen W)
       (X.toPresheafedSpace.restrictTopSectionsIso W).hom <|
       (ConcreteCategory.comp_apply (X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op)
         (X.presheaf.map (homOfLE hWU).op) (φ a)).symm.trans <|
-      ConcreteCategory.congr_hom (TopCat.Presheaf.map_comp_map_eq X.presheaf _ _ _) (φ a)
+      ConcreteCategory.congr_hom (Functor.map_comp_map_eq X.presheaf _ _ _) (φ a)
   exact h1.trans h2
 
 private theorem chartHom_overlap (U V : {U : Opens X // X.IsAffineOpen U}) :

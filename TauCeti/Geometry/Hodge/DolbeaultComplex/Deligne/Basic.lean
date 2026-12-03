@@ -302,29 +302,27 @@ noncomputable def deligneMap (f : Hom X Y) (p : ℤ) : X.deligneComplex p ⟶ Y.
     fun a ↦ by
       ext x
       simp only [deligneComplex, CochainComplex.of_d, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
-      exact Subtype.ext (f.map_deligneDiff p a x.val).symm
+      exact Subtype.ext (f.map_deligneDiff p a x.val)
 
 /-- In each degree, the map of Deligne complexes induced by a morphism is the morphism. -/
 @[simp]
-theorem deligneMap_f_apply (f : Hom X Y) (p a : ℤ) (x : X.delignePiece p a) :
-    Subtype.val (p := (· ∈ Y.delignePiece p a)) ((deligneMap f p).f a x) = f x :=
+theorem deligneMap_f_apply (f : Hom X Y) (p a : ℤ) (x : (X.deligneComplex p).X a) :
+    Subtype.val (p := (· ∈ Y.delignePiece p a)) ((deligneMap f p).f a x) =
+      f (Subtype.val (p := (· ∈ X.delignePiece p a)) x) :=
   (rfl)
 
 /-- The identity morphism induces the identity of the Deligne complex. -/
 @[simp]
 theorem deligneMap_id (p : ℤ) : deligneMap (Hom.id X) p = 𝟙 (X.deligneComplex p) := by
   ext a x
-  -- The terms of `deligneComplex` are only definitionally the subtypes `delignePiece`, so
-  -- `deligneMap_f_apply` cannot be rewritten here and is applied up to that unfolding.
-  exact Subtype.ext ((deligneMap_f_apply (Hom.id X) p a x).trans (Hom.id_apply _))
+  exact Subtype.ext (by simp)
 
 /-- The map of Deligne complexes induced by a composite is the composite of the induced maps. -/
 @[reassoc, simp]
 theorem deligneMap_comp (g : Hom Y Z) (f : Hom X Y) (p : ℤ) :
     deligneMap (g.comp f) p = deligneMap f p ≫ deligneMap g p := by
   ext a x
-  -- As in `deligneMap_id`, `deligneMap_f_apply` is applied up to unfolding the terms.
-  exact Subtype.ext ((deligneMap_f_apply (g.comp f) p a x).trans (Hom.comp_apply g f _))
+  exact Subtype.ext (by simp)
 
 end Hom
 

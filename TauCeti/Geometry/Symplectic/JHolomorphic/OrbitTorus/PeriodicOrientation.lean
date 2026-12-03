@@ -114,10 +114,6 @@ local notation "𝕐[" F "]" => ℓ²(ℕ, WithLp 2 (CircleSobolev 0 F × Circle
 variable (T : ℝ) [hT : Fact (0 < T)] {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [FiniteDimensional ℂ F] {ℓ : ℝ}
 
-/-- A finite-dimensional complex space is complete, as the Sobolev spaces below need. -/
-local instance instCompleteSpacePeriodicOrientation : CompleteSpace F :=
-  FiniteDimensional.completeSpace ℂ F
-
 /-! ### Kernel charts of the asymptotic operator beside an invertible operator -/
 
 section Chart

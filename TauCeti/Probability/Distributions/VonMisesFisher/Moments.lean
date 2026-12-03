@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.VonMisesFisher.Normalizer
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Moments
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import Mathlib.Probability.Moments.MGFAnalytic
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Moments and covariance of the von Mises–Fisher law
@@ -183,8 +184,8 @@ private lemma integral_sq_inner_vmf_hypergeometric (hd : 2 ≤ Module.finrank �
       (vonMisesFisherNaturalMeasure η) = fun t ↦ H b (q t) / H b (q 0) := by
     funext t
     rw [mgf_inner_vonMisesFisherNaturalMeasure,
-      integral_exp_inner_uniformSphereMeasure_eq_regularizedHGFun hd,
-      integral_exp_inner_uniformSphereMeasure_eq_regularizedHGFun hd]
+      integral_exp_inner_uniformSphereMeasure_eq_regularizedHGFun,
+      integral_exp_inner_uniformSphereMeasure_eq_regularizedHGFun]
     have hb : 0 < b := div_pos (Nat.cast_pos.mpr (lt_of_lt_of_le zero_lt_two hd)) two_pos
     have hcancel : Gamma b * H b (q t) / (Gamma b * H b (q 0)) =
         H b (q t) / H b (q 0) :=
@@ -319,7 +320,7 @@ theorem integral_inner_mul_inner_vonMisesFisherMeasure (hd : 2 ≤ Module.finran
             besselI ((Module.finrank ℝ E : ℝ) / 2 - 1) κ) / κ) *
           ⟪(m : E), u⟫ * ⟪(m : E), v⟫ := by
   have hη : κ • (m : E) ≠ 0 := smul_ne_zero hκ.ne' (ne_zero_of_mem_sphere one_ne_zero m)
-  have hnorm : ‖κ • (m : E)‖ = κ := by simp [norm_smul, abs_of_pos hκ]
+  have hnorm : ‖κ • (m : E)‖ = κ := norm_smul_of_mem_sphere hκ.le m
   rw [vonMisesFisherMeasure_of_nonneg m hκ.le]
   simpa only [hnorm, real_inner_smul_left, mul_div_cancel_left₀ _ hκ.ne'] using
     integral_inner_mul_inner_vonMisesFisherNaturalMeasure hd hη u v

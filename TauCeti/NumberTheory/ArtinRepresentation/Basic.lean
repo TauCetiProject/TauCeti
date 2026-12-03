@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.RepresentationTheory.Continuous.Hom
 
 /-!
@@ -65,12 +66,15 @@ representations; in finite dimension their linear equivalences are automatically
 * `TauCeti.ArtinRep.isOpen_ker`: the kernel of an Artin representation is open, hence closed
   (`TauCeti.ArtinRep.isClosed_ker`) and of finite index.
 * `TauCeti.ArtinRep.finite_range`: an Artin representation has finitely many distinct operators.
+* `TauCeti.ArtinRep.mem_ker_iff_character_eq`: the kernel is read off the character.
 
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter VII, §10.
 * J.-P. Serre, *Linear Representations of Finite Groups*, §2.1.
 * H. Darmon, F. Diamond and R. Taylor, *Fermat's Last Theorem*, §2.1, p. 53.
+* I. M. Isaacs, *Character Theory of Finite Groups*, Chapter 2 (the kernel of a representation
+  is read off its character).
 -/
 
 public section
@@ -364,6 +368,18 @@ theorem character_apply (ρ : ArtinRep F V) (g : Field.absoluteGaloisGroup F) :
     ρ.character g = LinearMap.trace ℂ V (ρ g : V →ₗ[ℂ] V) :=
   ContRepresentation.character_apply _ _ g
 
+/-- **The kernel of an Artin representation is read off its character**: `g` acts trivially
+exactly when the character takes at `g` its value at the identity, the dimension. The operator
+`ρ g` has finite order, a power of it being `ρ` of an element of the finite-index kernel. -/
+theorem mem_ker_iff_character_eq (ρ : ArtinRep F V) {g : Field.absoluteGaloisGroup F} :
+    g ∈ ρ.ker ↔ ρ.character g = ρ.character 1 := by
+  have hpow : (ρ g : V →ₗ[ℂ] V) ^ ρ.ker.index = 1 := by
+    rw [← ContinuousLinearMap.toLinearMap_pow, ← map_pow,
+      mem_ker.mp (Subgroup.pow_index_mem ρ.ker g), ContinuousLinearMap.toLinearMap_one]
+  rw [mem_ker, ContRepresentation.character_one, character_apply,
+    Module.End.trace_eq_finrank_iff Subgroup.index_ne_zero_of_finite hpow,
+    ← ContinuousLinearMap.toLinearMap_one, ContinuousLinearMap.coe_inj]
+
 /-- The character of the trivial Artin representation is the constant function at the dimension
 of `V`. -/
 @[simp]
@@ -377,11 +393,12 @@ viewed as a continuous complex-valued function through the coercion `ℂˣ → �
 @[simp]
 theorem character_ofLinearCharacter (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ) :
     (ofLinearCharacter χ).character =
-      (⟨Units.val, Units.continuous_val⟩ : C(ℂˣ, ℂ)).comp (χ : C(_, ℂˣ)) :=
+      (⟨Units.val, Units.continuous_val⟩ : C(ℂˣ, ℂ)).comp χ.toContinuousMap :=
   ContinuousMap.ext fun g ↦ by
     simp only [ContRepresentation.coe_character, toRepresentation_ofLinearCharacter,
       Representation.char_ofLinearCharacter, MonoidHom.coe_ofClass, ContinuousMap.comp_apply,
       ContinuousMap.coe_mk]
+    rfl
 
 /-- The value of the character of `ofLinearCharacter χ` at `g` is `χ g`. -/
 theorem character_ofLinearCharacter_apply (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ)

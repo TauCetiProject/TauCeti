@@ -96,6 +96,9 @@ stated in degree `finrank ℝ F`, so `isThomClass_thomClass` transports it along
   orientation negates the generator (`TauCeti.orientedFiberGenerator_neg`), as does reversing `ω`
   (`TauCeti.orientedFiberGenerator_neg_left`), and the generator spans the fibre homology
   (`TauCeti.span_orientedFiberGenerator`, `TauCeti.orientedFiberGenerator_hom_ext`).
+* `TauCeti.singularHomologyMap_complZeroPairIso_hom_orientedFiberGenerator`: a continuous linear
+  isomorphism of fibres carries the generator attached to an orientation to the generator attached
+  to the transported orientation.
 * `TauCeti.VectorBundleOrientation.existsUnique_singularCohomology_thomPair_fiber`: there is a
   unique class of `Hʳ(E, E₀)` restricting on every fibre to the class read off from `g` along
   trivializations carrying the orientation of the fibre to `ω`, and to its negative along those
@@ -118,6 +121,9 @@ stated in degree `finrank ℝ F`, so `isThomClass_thomClass` transports it along
   which a linear trivialization reads the orientation as a single orientation `ω` of the model
   fibre, the Thom class restricts to the pull-back of the generator selected by `ω` along the
   projection to the fibre.
+* `TauCeti.VectorBundleOrientation.singularCohomologyMap_thomPairMapOfNeZero_thomClass`: over such
+  a set, its pull-back along a section is the pull-back of that generator along the fibre
+  coordinate of the section (`TauCeti.fiberCoord`).
 * `TauCeti.VectorBundleOrientation.thomClass_neg`: reversing the orientation negates it.
 * `TauCeti.VectorBundleOrientation.singularCohomologyMap_pullbackThomPairMap_thomClass`: it is
   natural under pullback of bundles.
@@ -346,6 +352,97 @@ theorem orientedFiberGenerator_neg_left {b : B} (o : Orientation ℝ (E b) ι) :
       orientedFiberGenerator_of_mapOrientation_eq_neg (-ω) hι _ he (h.trans (neg_neg ω).symm)]
   · rw [orientedFiberGenerator_of_mapOrientation_eq_neg ω hι _ he h,
       orientedFiberGenerator_of_mapOrientation_eq (-ω) hι _ he h, neg_neg]
+
+section Map
+
+variable {B' : Type w} [TopologicalSpace B'] {E' : B' → Type w}
+  [TopologicalSpace (TotalSpace F E')] [∀ b, AddCommMonoid (E' b)] [∀ b, Module ℝ (E' b)]
+  [∀ b, TopologicalSpace (E' b)] [FiberBundle F E'] [VectorBundle ℝ F E']
+
+/-- The case of `TauCeti.singularHomologyMap_complZeroPairIso_hom_orientedFiberGenerator` for an
+orientation which the preferred trivialization at `b'` reads as `ω`: read in the preferred
+trivializations, `A` is an automorphism `T` of `F`, acting on `Hᵣ(F, F ∖ {0})` by the sign of its
+determinant, and that sign tells whether the trivialization at `b` reads `A o` as `ω` or `-ω`. -/
+private theorem singularHomologyMap_complZeroPairIso_hom_orientedFiberGenerator_of_mapOrientation_eq
+    {b' : B'} {b : B} (A : E' b' ≃L[ℝ] E b) {o : Orientation ℝ (E' b') ι}
+    (ho : (trivializationAt F E' b').mapOrientation ι
+      (FiberBundle.mem_baseSet_trivializationAt' b') o = ω) :
+    TopPair.singularHomologyMap A.complZeroPairIso.hom (ModuleCat.of K K) (finrank ℝ F)
+        (orientedFiberGenerator K ω o) =
+      orientedFiberGenerator K ω (Orientation.map ι A.toLinearEquiv o) := by
+  set e' := trivializationAt F E' b'
+  have he' : b' ∈ e'.baseSet := FiberBundle.mem_baseSet_trivializationAt' b'
+  set e := trivializationAt F E b
+  have he : b ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' b
+  set T : F ≃L[ℝ] F := (e'.continuousLinearEquivAt ℝ b' he').symm.trans
+    (A.trans (e.continuousLinearEquivAt ℝ b he))
+  have hmap : e.mapOrientation ι he (Orientation.map ι A.toLinearEquiv o) =
+      Orientation.map ι T.toLinearEquiv ω := by
+    -- The trivializations read orientations through their linear equivalences at the fibre.
+    rw [← ho, Trivialization.mapOrientation_apply, Trivialization.mapOrientation_apply,
+      ← e.continuousLinearEquivAt_toLinearEquiv ℝ he,
+      ← e'.continuousLinearEquivAt_toLinearEquiv ℝ he', ← Orientation.map_trans,
+      ← Orientation.map_trans]
+    congr 2
+    ext x
+    simp only [T, LinearEquiv.trans_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
+      ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_apply]
+  have hTH : TopPair.singularHomologyMap T.complZeroPairIso.hom (ModuleCat.of K K) (finrank ℝ F) =
+      (SignType.sign (T : F →L[ℝ] F).det : ℤ) • 𝟙 _ := by
+    rw [ContinuousLinearEquiv.complZeroPairIso_hom]
+    exact singularHomologyMap_continuousLinearMap_compl_zero (f := (T : F →L[ℝ] F))
+      (hf := T.mapsTo_compl_zero) ..
+  -- `A` is the trivialization at `b'`, followed by `T` and the inverse trivialization at `b`.
+  have hcomp : (e'.continuousLinearEquivAt ℝ b' he').complZeroPairIso.inv ≫
+      A.complZeroPairIso.hom =
+        T.complZeroPairIso.hom ≫ (e.continuousLinearEquivAt ℝ b he).complZeroPairIso.inv := by
+    have hA : A = (e'.continuousLinearEquivAt ℝ b' he').trans
+        (T.trans (e.continuousLinearEquivAt ℝ b he).symm) := by
+      ext x
+      simp only [T, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_apply]
+    rw [hA, ContinuousLinearEquiv.complZeroPairIso_trans,
+      ContinuousLinearEquiv.complZeroPairIso_trans, ContinuousLinearEquiv.complZeroPairIso_symm]
+    simp
+  rw [orientedFiberGenerator_of_mapOrientation_eq (K := K) ω hι e' he' ho,
+    ← ConcreteCategory.comp_apply, ← TopPair.singularHomologyMap_comp, hcomp,
+    TopPair.singularHomologyMap_comp, ConcreteCategory.comp_apply, hTH]
+  have hdet : (T : F →L[ℝ] F).det ≠ 0 := (LinearEquiv.isUnit_det' T.toLinearEquiv).ne_zero
+  rcases hdet.lt_or_gt with h | h
+  · rw [orientedFiberGenerator_of_mapOrientation_eq_neg ω hι e he
+      (hmap.trans ((Orientation.map_eq_neg_iff_det_neg _ _ hι).2 h)), sign_neg h]
+    simp
+  · rw [orientedFiberGenerator_of_mapOrientation_eq ω hι e he
+      (hmap.trans ((Orientation.map_eq_iff_det_pos _ _ hι).2 h)), sign_pos h]
+    simp
+
+/-- **Linear isomorphisms of fibres carry oriented generators to oriented generators.** For
+bundles `E'` and `E` with the same model fibre `F`, normalized by the same orientation `ω` of `F`,
+a continuous linear isomorphism `A : E'_{b'} ≃ E_b` carries the generator of
+`Hᵣ(E'_{b'}, E'_{b'} ∖ {0}; K)` attached to an orientation `o` to the generator of
+`Hᵣ(E_b, E_b ∖ {0}; K)` attached to the transported orientation `A o`. -/
+@[simp]
+theorem singularHomologyMap_complZeroPairIso_hom_orientedFiberGenerator {b' : B'} {b : B}
+    (A : E' b' ≃L[ℝ] E b) (o : Orientation ℝ (E' b') ι) :
+    TopPair.singularHomologyMap A.complZeroPairIso.hom (ModuleCat.of K K) (finrank ℝ F)
+        (orientedFiberGenerator K ω o) =
+      orientedFiberGenerator K ω (Orientation.map ι A.toLinearEquiv o) := by
+  have he' := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := E') b'
+  rcases ((trivializationAt F E' b').mapOrientation ι he' o).eq_or_eq_neg ω
+    (Nat.card_eq_fintype_card.trans hι) with ho | ho
+  · exact
+      singularHomologyMap_complZeroPairIso_hom_orientedFiberGenerator_of_mapOrientation_eq ω hι A ho
+  -- Otherwise `-o` is read as `ω`, and both sides change sign with the orientation.
+  have ho' : (trivializationAt F E' b').mapOrientation ι he' (-o) = ω := by
+    rw [Trivialization.mapOrientation_neg, ho]
+    exact neg_neg ω
+  have h := singularHomologyMap_complZeroPairIso_hom_orientedFiberGenerator_of_mapOrientation_eq
+    (K := K) ω hι A ho'
+  have hneg : Orientation.map ι A.toLinearEquiv (-o) = -Orientation.map ι A.toLinearEquiv o :=
+    Module.Ray.map_neg _ o
+  rw [orientedFiberGenerator_neg ω hι, map_neg, hneg, orientedFiberGenerator_neg ω hι] at h
+  exact neg_injective h
+
+end Map
 
 omit hι
 
@@ -792,6 +889,29 @@ theorem singularCohomologyMap_thomPairOver_thomClass (e : Trivialization F (π F
   -- Mathematical step: the Thom class restricts on that fibre to the generator selected by the
   -- fibre orientation, which `e` reads as `ω`.
   rw [o.singularCohomologyMap_fiberThomPairMap_thomClass hF e (hW hb), ho b hb]
+
+/-- **The Thom class pulled back along a section over an oriented trivializing set.** Let `e` be a
+linear trivialization reading the orientation of every fibre over a set `W` inside its base set as
+the same orientation `ω` of `F`, and let `s` be a continuous section nonzero on `W` off a set
+`S ⊆ W`. The pull-back of the Thom class along `s`, as a map of pairs `(W, W ∖ S) ⟶ (E, E₀)`, is
+the pull-back of the generator of `Hⁿ⁺¹(F, F ∖ {0}; ℤ)` selected by `ω` along the fibre coordinate
+`x ↦ (e (s x)).2` of `s`. -/
+theorem singularCohomologyMap_thomPairMapOfNeZero_thomClass {s : ∀ b, E b}
+    (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) (e : Trivialization F (π F E))
+    [e.IsLinear ℝ] {W : Set B} (hW : W ⊆ e.baseSet) {ω : Orientation ℝ F (Fin (n + 1))}
+    (ho : ∀ b (hb : b ∈ W), e.mapOrientation (Fin (n + 1)) (hW hb) (o b) = ω) {S : Set W}
+    (hS : ∀ x ∉ S, s x.val ≠ 0) :
+    TopPair.singularCohomologyMap
+        (thomPairMapOfNeZero ⟨fun x : W ↦ TotalSpace.mk' F x.val (s x.val),
+          hs.comp continuous_subtypeVal⟩ hS) (n + 1) (o.thomClass hF) =
+      TopPair.singularCohomologyMap
+        (TopPair.ofSubsetMap (TopCat.ofHom (fiberCoord hs e hW))
+          fun x hx ↦ (fiberCoord_eq_zero_iff hs e hW x).not.2 (hS x hx))
+        (n + 1) (ω.localCohomologyClass hF) := by
+  rw [← sectionThomPairOverMap_comp hs hS, TopPair.singularCohomologyMap_comp_apply,
+    o.singularCohomologyMap_thomPairOver_thomClass hF e hW ho,
+    ← TopPair.singularCohomologyMap_comp_apply,
+    sectionThomPairOverMap_comp_thomPairOverIso hs e hS hW]
 
 /-- Reversing the orientation negates the Thom class. -/
 @[simp]

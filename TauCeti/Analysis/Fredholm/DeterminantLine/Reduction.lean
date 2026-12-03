@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fredholm.DeterminantLine.Transport
+public import TauCeti.Analysis.Fredholm.DeterminantLine.Endomorphism
 public import TauCeti.Analysis.Normed.Operator.Banach
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Analysis.Fredholm.ClosedRange
@@ -47,6 +47,23 @@ continuous at `x₀` with `M x₀` invertible, the conditions hold for every `x`
 Fredholm, since its kernel and cokernel are those of `A x₀`, and the factor `det (M x)` keeps the
 sign of `det (M x₀)` near `x₀`, so it does not change the orientations.
 
+**Orientation signs.** At a bijective `T x`, a reduction to an endomorphism `A` of `V` with
+`M = 1` is a reduction between operators with zero kernels and cokernels, so it carries the
+generator of the trivialization of `det (T x)` given by bijectivity
+(`LinearMap.detLineEquivOfBijective`) to that of `det A`, which is `(det A)⁻¹` times the
+normalized generator `LinearMap.detLineEndGenerator`. So the chart `(σ, r)` reads the former as
+`(det A)⁻¹` times the reading of the latter in the identity chart of `A`
+(`ContinuousLinearMap.detLineChartEquiv_detLineEquivOfBijective_symm_one`). The identity charts
+of all endomorphisms of `V` read their normalized generators on one ray
+(`ContinuousLinearMap.sameRay_detLineChartEquiv_detLineEndGenerator`), since both families are
+coherent over the connected space of endomorphisms. Hence a continuous orientation `v` of the
+determinant lines of a family `T x`, read in a fixed kernel chart `(σ, r)` valid at `x₀`, has
+sign `ε · sign (det A)` at every bijective `T x` near `x₀`, for every such reduction `A` and one
+sign `ε ≠ 0` fixed at `x₀`
+(`TauCeti.IsDetLineCoherentOn.exists_eventually_sign_detLineEquivOfBijective_eq`). This is how
+the orientation signs of the nondegenerate zeros of a nonlinear Fredholm map are computed from a
+finite-dimensional Lyapunov–Schmidt reduction.
+
 ## Main results
 
 * `ContinuousLinearMap.isInvertible_prod_coprod_comp_fst`: a reduction gives a kernel chart of
@@ -55,6 +72,12 @@ sign of `det (M x₀)` near `x₀`, so it does not change the orientations.
   kernel charts of `T` and `A` are related by `ρ` and the factor `det M`.
 * `TauCeti.IsDetLineCoherentWithinAt.detLineCongrKerCoker_symm`: reductions continuous in a
   parameter carry coherent families for `A` to coherent families for `T`.
+* `ContinuousLinearMap.detLineChartEquiv_detLineEquivOfBijective_symm_one`: at a bijective
+  operator, the chart of a reduction reads the generator given by bijectivity as `(det A)⁻¹` times
+  the normalized generator of `A`.
+* `TauCeti.IsDetLineCoherentOn.exists_eventually_sign_detLineEquivOfBijective_eq`: near `x₀`, a
+  continuous orientation has, at bijective members, the sign of the determinant of any reduction,
+  up to a fixed sign.
 
 ## References
 
@@ -208,18 +231,18 @@ private theorem detLineCongrKerCoker_detLineCoprodEquiv {Mₑ : W ≃ₗ[ℝ] W}
   have hsq₁ : (kerCoprodHom A (ContinuousLinearMap.id ℝ W) : _ →ₗ[ℝ] _) ∘ₗ eK.toLinearMap =
       Φ.toLinearMap ∘ₗ (kerCoprodHom T σ : _ →ₗ[ℝ] _) := by
     refine LinearMap.ext fun k ↦ Subtype.ext ?_
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe, coe_coe,
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap, coe_coe,
       kerCoprodHom_apply, hΦ, heK, map_zero]
   have hsq₂ : (parameterProj A (ContinuousLinearMap.id ℝ W) : _ →ₗ[ℝ] _) ∘ₗ Φ.toLinearMap =
       Mₑ.toLinearMap ∘ₗ (parameterProj T σ : _ →ₗ[ℝ] _) := by
     refine LinearMap.ext fun x ↦ ?_
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe, coe_coe,
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap, coe_coe,
       parameterProj_apply, hΦ]
     exact (LinearMap.congr_fun hMₑ _).symm
   have hsq₃ : parameterToCoker A (ContinuousLinearMap.id ℝ W) ∘ₗ Mₑ.toLinearMap =
       eC.toLinearMap ∘ₗ parameterToCoker T σ := by
     refine LinearMap.ext fun w ↦ ?_
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
       parameterToCoker_apply, Submodule.mkQ_apply, heC, ContinuousLinearMap.id_apply]
     rw [show Mₑ w = M w from LinearMap.congr_fun hMₑ w]
   rw [LinearMap.detLineCongrKerCoker_def, detLineCoprodEquiv_def, detLineCoprodEquiv_def]
@@ -349,5 +372,142 @@ theorem IsDetLineCoherentWithinAt.detLineCongrKerCoker_symm
     rwa [mul_div_mul_right _ _ hd₀] at this
   rw [← div_mul_cancel₀ (LinearMap.det (M x : W →ₗ[ℝ] W)) hd₀, mul_comm, mul_smul]
   exact (hsr.pos_smul_left hpos).smul _
+
+end TauCeti
+
+/-! ### Orientation signs at invertible operators -/
+
+namespace ContinuousLinearMap
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- **The kernel chart of a reduction at a bijective operator.** Let `T : E →L[ℝ] F` be bijective,
+let `σ : V →L[ℝ] F` and `r : E →L[ℝ] V`, with `V` finite-dimensional, give a kernel chart of
+`T`, and let an endomorphism `A` of `V` satisfy `A (r e) + w = 0` for every solution of
+`T e + σ w = 0`. Such an `A` is necessarily bijective, and the chart reads the generator of the
+trivialization of the determinant line of `T` given by bijectivity
+(`LinearMap.detLineEquivOfBijective`) as `(det A)⁻¹` times the reading of the normalized generator
+of `A` (`LinearMap.detLineEndGenerator`) in its identity chart. -/
+theorem detLineChartEquiv_detLineEquivOfBijective_symm_one {T : E →L[ℝ] F}
+    (hb : Function.Bijective T) {σ : V →L[ℝ] F} {r : E →L[ℝ] V}
+    (h : ((T.coprod σ).prod (r ∘L fst ℝ E V)).IsInvertible) {A : V →L[ℝ] V}
+    (hK : ∀ e w, T e + σ w = 0 → A (r e) + w = 0) :
+    detLineChartEquiv T σ (r ∘L fst ℝ E V) h (((T : E →ₗ[ℝ] F).detLineEquivOfBijective hb).symm 1)
+      = (LinearMap.det (A : V →ₗ[ℝ] V))⁻¹ •
+        detLineChartEquiv A (ContinuousLinearMap.id ℝ V) (fst ℝ V V)
+          (isInvertible_coprod_id_prod_fst A) (A : V →ₗ[ℝ] V).detLineEndGenerator := by
+  -- `A` is onto: `w = A (-r e)` for the solution `e` of `T e = -σ w`. So it is bijective, and
+  -- the kernels and cokernels of `T` and `A` all vanish.
+  have hAs : Function.Surjective A := fun w ↦ by
+    obtain ⟨e, he⟩ := hb.2 (-σ w)
+    refine ⟨-r e, ?_⟩
+    rw [map_neg, neg_eq_iff_eq_neg]
+    exact eq_neg_of_add_eq_zero_left (hK e w (by rw [he, neg_add_cancel]))
+  have hA : Function.Bijective (A : V →ₗ[ℝ] V) :=
+    ⟨LinearMap.injective_iff_surjective.2 hAs, hAs⟩
+  have : Subsingleton (ker (T : E →ₗ[ℝ] F)) := ⟨fun a b ↦ Subtype.ext
+    (hb.1 ((LinearMap.mem_ker.1 a.property).trans (LinearMap.mem_ker.1 b.property).symm))⟩
+  have : Subsingleton (ker (A : V →ₗ[ℝ] V)) := ⟨fun a b ↦ Subtype.ext
+    (hA.1 ((LinearMap.mem_ker.1 a.property).trans (LinearMap.mem_ker.1 b.property).symm))⟩
+  have : Subsingleton (F ⧸ range (T : E →ₗ[ℝ] F)) :=
+    Submodule.Quotient.subsingleton_iff.2 (LinearMap.range_eq_top.2 hb.2)
+  have : Subsingleton (V ⧸ range (A : V →ₗ[ℝ] V)) :=
+    Submodule.Quotient.subsingleton_iff.2 (LinearMap.range_eq_top.2 hA.2)
+  set eK : ker (T : E →ₗ[ℝ] F) ≃ₗ[ℝ] ker (A : V →ₗ[ℝ] V) := LinearEquiv.ofSubsingleton _ _
+  set eC : (F ⧸ range (T : E →ₗ[ℝ] F)) ≃ₗ[ℝ] (V ⧸ range (A : V →ₗ[ℝ] V)) :=
+    LinearEquiv.ofSubsingleton _ _
+  -- The generator given by bijectivity corresponds to `(det A)⁻¹` times the normalized generator
+  -- of `A`, which the chart `(σ, r)` reads as the identity chart of `A` does.
+  have hdet : LinearMap.det (A : V →ₗ[ℝ] V) ≠ 0 :=
+    (LinearMap.isUnit_det _ ((Module.End.isUnit_iff _).2 hA)).ne_zero
+  rw [← inv_smul_smul₀ hdet (((T : E →ₗ[ℝ] F).detLineEquivOfBijective hb).symm 1),
+    ← LinearMap.detLineCongrKerCoker_symm_detLineEndGenerator_eq_det_smul _ hb eK eC, map_smul,
+    detLineChartEquiv_eq_det_smul_detLineChartEquiv_detLineCongrKerCoker
+      (M := ContinuousLinearMap.id ℝ V) Function.bijective_id
+      (fun e w hew ↦ by simpa using hK e w hew) (fun k ↦ by simp [Subsingleton.elim k 0])
+      (fun _ ↦ Subsingleton.elim _ _), LinearEquiv.apply_symm_apply]
+  simp
+
+end ContinuousLinearMap
+
+namespace TauCeti
+
+open Filter Topology ContinuousLinearMap
+
+variable {E F V X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup V]
+  [NormedSpace ℝ V] [FiniteDimensional ℝ V] [TopologicalSpace X]
+  {T : X → E →L[ℝ] F} {v : ∀ x, (T x : E →ₗ[ℝ] F).detLine} {s : Set X} {x₀ : X}
+
+/-- **Orientation signs at invertible operators are read off reductions.** Let `v` be a continuous
+orientation of the determinant lines of a family `T x : E →L[ℝ] F` over `s`, with `T` continuous
+within `s` at `x₀ ∈ s`, and let `σ : V →L[ℝ] F` and `r : E →L[ℝ] V`, with `V` finite-dimensional,
+give a kernel chart of `T x₀`: `(e, w) ↦ (T x₀ e + σ w, r e)` is invertible. Then there is a sign
+`ε ≠ 0` such that for `x ∈ s` near `x₀` the following holds. If `T x` is bijective and an
+endomorphism `A` of `V` satisfies `A (r e) + w = 0` for every solution of `T x e + σ w = 0`, then
+`v x` reads with the sign `ε · sign (det A)` in the trivialization of the determinant line of `T x`
+given by bijectivity (`LinearMap.detLineEquivOfBijective`).
+
+So along the nondegenerate members of the family, the orientation signs are those of the
+determinants of finite-dimensional reductions, up to one sign fixed at `x₀`. -/
+theorem IsDetLineCoherentOn.exists_eventually_sign_detLineEquivOfBijective_eq
+    (hv : IsDetLineCoherentOn T v s) (hx₀ : x₀ ∈ s) (hT : ContinuousWithinAt T s x₀)
+    {σ : V →L[ℝ] F} {r : E →L[ℝ] V}
+    (h₀ : (((T x₀).coprod σ).prod (r ∘L fst ℝ E V)).IsInvertible) :
+    ∃ ε : SignType, ε ≠ 0 ∧ ∀ᶠ x in 𝓝[s] x₀, ∀ (hb : Function.Bijective (T x))
+      (A : V →L[ℝ] V), (∀ e w, T x e + σ w = 0 → A (r e) + w = 0) →
+        SignType.sign ((T x : E →ₗ[ℝ] F).detLineEquivOfBijective hb (v x)) =
+          ε * SignType.sign (LinearMap.det (A : V →ₗ[ℝ] V)) := by
+  -- The reading `r₀` of `v x₀` in the chart `(σ, r)` is `μ` times the reading `g₀` of the
+  -- normalized generator of `0` in the identity chart, since both charts take values in one line.
+  set r₀ := detLineChartEquiv (T x₀) σ (r ∘L fst ℝ E V) h₀ (v x₀) with hr₀def
+  set g₀ := detLineChartEquiv (0 : V →L[ℝ] V) (ContinuousLinearMap.id ℝ V) (fst ℝ V V)
+    (isInvertible_coprod_id_prod_fst 0) ((0 : V →L[ℝ] V) : V →ₗ[ℝ] V).detLineEndGenerator
+  have hr₀ : r₀ ≠ 0 := (LinearEquiv.map_ne_zero_iff _).2 (hv.ne_zero hx₀)
+  have hg₀ : g₀ ≠ 0 :=
+    (LinearEquiv.map_ne_zero_iff _).2 (LinearMap.detLineEndGenerator_ne_zero _)
+  obtain ⟨μ, hμ⟩ : ∃ μ : ℝ, μ • g₀ = r₀ := by
+    refine (finrank_eq_one_iff_of_ne_zero' g₀ hg₀).1 ?_ r₀
+    rw [← (detLineChartEquiv (T x₀) σ (r ∘L fst ℝ E V) h₀).finrank_eq]
+    exact LinearMap.finrank_detLine _
+  have hμ0 : μ ≠ 0 := by
+    rintro rfl
+    exact hr₀ (by rw [← hμ, zero_smul])
+  refine ⟨SignType.sign μ, sign_ne_zero.2 hμ0, ?_⟩
+  filter_upwards [(isDetLineCoherentOn_iff.1 hv x₀ hx₀).eventually_sameRay hT h₀,
+    self_mem_nhdsWithin] with x ⟨h, hsr⟩ hxs hb A hK
+  -- The normalized generator of `A` reads as `κ • g₀` with `κ > 0`, and the reading of `v x` is a
+  -- positive multiple `l⁻¹` of `r₀`.
+  have hgA : detLineChartEquiv A (ContinuousLinearMap.id ℝ V) (fst ℝ V V)
+      (isInvertible_coprod_id_prod_fst A) (A : V →ₗ[ℝ] V).detLineEndGenerator ≠ 0 :=
+    (LinearEquiv.map_ne_zero_iff _).2 (LinearMap.detLineEndGenerator_ne_zero _)
+  obtain ⟨κ, hκ, hκg⟩ := SameRay.exists_pos_left
+    (R := ℝ) (M := TauCeti.detLine ℝ V ⊗[ℝ] Dual ℝ (TauCeti.detLine ℝ V))
+    (sameRay_detLineChartEquiv_detLineEndGenerator 0 A) hg₀ hgA
+  obtain ⟨l, hl, hlv⟩ := SameRay.exists_pos_left
+    (R := ℝ) (M := TauCeti.detLine ℝ V ⊗[ℝ] Dual ℝ (TauCeti.detLine ℝ V)) hsr
+    ((LinearEquiv.map_ne_zero_iff _).2 (hv.ne_zero hxs)) hr₀
+  -- Writing `v x = d • 1_T`, the readings give `l d (det A)⁻¹ κ = μ`.
+  set d := (T x : E →ₗ[ℝ] F).detLineEquivOfBijective hb (v x)
+  have hvx : v x = d • ((T x : E →ₗ[ℝ] F).detLineEquivOfBijective hb).symm 1 := by
+    rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
+  have key : (l * d * (LinearMap.det (A : V →ₗ[ℝ] V))⁻¹ * κ) • g₀ = μ • g₀ := by
+    rw [hμ, hr₀def, ← hlv, hvx, map_smul,
+      detLineChartEquiv_detLineEquivOfBijective_symm_one hb h hK, ← hκg, smul_smul, smul_smul,
+      smul_smul]
+  have hmul := smul_left_injective ℝ
+    (M := TauCeti.detLine ℝ V ⊗[ℝ] Dual ℝ (TauCeti.detLine ℝ V)) hg₀ key
+  have hdet : LinearMap.det (A : V →ₗ[ℝ] V) ≠ 0 := by
+    rintro h0
+    rw [h0, inv_zero, mul_zero, zero_mul] at hmul
+    exact hμ0 hmul.symm
+  -- Taking signs, with `l, κ > 0`: `sign d = sign (μ · det A)`.
+  have h2 : l * κ * d = μ * LinearMap.det (A : V →ₗ[ℝ] V) := by
+    rw [← hmul]
+    field_simp
+  rw [← sign_mul, ← h2, sign_mul, sign_pos (mul_pos hl hκ), one_mul]
 
 end TauCeti

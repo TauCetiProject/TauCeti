@@ -65,12 +65,12 @@ theorem kummerCoeffEquiv_kummerCoeffPairing {ζ : K} (hζ : IsPrimitiveRoot ζ 2
   · simp
   · have hp : ClassFieldTheory.kummerCoeffPairing
         (ClassFieldTheory.kummerCupPairing ζ hζ) mu2NegOne y = y := by
-      apply (ClassFieldTheory.kummerCoeffEquivMuNRep 2 K).injective
-      rw [ClassFieldTheory.kummerCoeffEquivMuNRep_kummerCoeffPairing]
+      apply (galRepOfModuleEquiv (ZMod 2) K (KummerCoeff K 2)).injective
+      rw [ClassFieldTheory.galRepOfModuleEquiv_kummerCoeffPairing]
       simpa using ClassFieldTheory.kummerCupPairing_bil_apply ζ hζ
-        (x := ClassFieldTheory.kummerCoeffEquivMuNRep 2 K mu2NegOne) (i := 1)
+        (x := galRepOfModuleEquiv (ZMod 2) K (KummerCoeff K 2) mu2NegOne) (i := 1)
         (by simp [hζ.eq_neg_one_of_two_right])
-        (ClassFieldTheory.kummerCoeffEquivMuNRep 2 K y)
+        (galRepOfModuleEquiv (ZMod 2) K (KummerCoeff K 2) y)
     simp [hp, trivialF2Pairing_apply]
 
 private theorem explicitCup11_kummerCoeffPairing_eq_zero_iff {ζ : K}
@@ -111,10 +111,11 @@ private theorem explicitCup11_kummerCoeffPairing_eq_zero_iff {ζ : K}
 /-- Transporting arbitrary degree-one classes through the two coefficient dictionaries
 preserves cup vanishing: the roots-of-unity cup vanishes exactly when the corresponding
 trivial-`𝔽₂` cup does. -/
-theorem cup_muNRepH1Equiv_eq_zero_iff {ζ : K} (hζ : IsPrimitiveRoot ζ 2)
+theorem cup_galRepOfModuleH1Equiv_eq_zero_iff {ζ : K} (hζ : IsPrimitiveRoot ζ 2)
     (x y : H1 (AbsoluteGaloisGroup K) (KummerCoeff K 2)) :
     (ClassFieldTheory.kummerCupPairing ζ hζ).cup 1 1
-        (ClassFieldTheory.muNRepH1Equiv 2 K x) (ClassFieldTheory.muNRepH1Equiv 2 K y) = 0 ↔
+        (galRepOfModuleH1Equiv (ZMod 2) K (KummerCoeff K 2) x)
+        (galRepOfModuleH1Equiv (ZMod 2) K (KummerCoeff K 2) y) = 0 ↔
       (trivialF2TopPairing (AbsoluteGaloisGroup K)).cup 1 1
         ((kummerCohomMap K).hom
           (explicitH1AddEquivContinuousCohomology (AbsoluteGaloisGroup K) (KummerCoeff K 2) x))
@@ -131,7 +132,7 @@ theorem cup_muNRepH1Equiv_eq_zero_iff {ζ : K} (hζ : IsPrimitiveRoot ζ 2)
       (eqToHom (congrArg (continuousCohomology 2) (ofDiscreteModule_trivialF2 G)))).1 (x := z)
   -- Naturality identifies each canonical cup with its explicit cup; all degree-two
   -- transports are injective, so only the explicit coefficient comparison remains.
-  simpa only [ClassFieldTheory.cup_muNRepH1Equiv, AddEquiv.map_eq_zero_iff,
+  simpa only [ClassFieldTheory.cup_galRepOfModuleH1Equiv, AddEquiv.map_eq_zero_iff,
     kummerCohomMap_explicitH1, trivialF2TopPairing_cup_one_one_explicitH1, ht] using
     explicitCup11_kummerCoeffPairing_eq_zero_iff hζ x y
 
@@ -146,9 +147,9 @@ theorem cup_muNRep_kummerClass_eq_zero_iff {ζ : K} (hζ : IsPrimitiveRoot ζ 2)
         (kummerClass a) (kummerClass b) = 0 := by
   -- `kummerClass` has an unexposed body in `Basic`, so the imported characteristic
   -- lemma is needed to identify its canonical Kummer map without unfolding it.
-  simpa only [ClassFieldTheory.kummerClass_eq_muNRepH1Equiv_kummerMap,
+  simpa only [ClassFieldTheory.kummerClass_eq_galRepOfModuleH1Equiv_kummerMap,
     kummerClass_def, explicitIso_kummerMap] using
-    cup_muNRepH1Equiv_eq_zero_iff hζ
+    cup_galRepOfModuleH1Equiv_eq_zero_iff hζ
       (Multiplicative.toAdd (kummerMap K 2 (isUnit_of_invertible (2 : K)) a))
       (Multiplicative.toAdd (kummerMap K 2 (isUnit_of_invertible (2 : K)) b))
 
@@ -192,10 +193,10 @@ theorem hilbertSymbol_eq_cohomological
     {F : Type u} [Field F] [Invertible (2 : F)] {ζ : F} (hζ : IsPrimitiveRoot ζ 2)
     (tr : continuousCohomology 2 (ClassFieldTheory.muNRep 2 F) ≃+ ZMod 2) (a b : Fˣ) :
     hilbertSymbol a b =
-      hilbertSign (ClassFieldTheory.localSymbol (ClassFieldTheory.kummerCupPairing ζ hζ) tr
+      (-1 : ℤˣ) ^ (ClassFieldTheory.localSymbol (ClassFieldTheory.kummerCupPairing ζ hζ) tr
         (ClassFieldTheory.kummerClass F (isUnit_of_invertible (2 : F)) a)
         (ClassFieldTheory.kummerClass F (isUnit_of_invertible (2 : F)) b)) :=
-  (eq_hilbertSign_iff _ _).mpr (localSymbol_eq_zero_iff_hilbertSymbol_eq_one hζ tr a b).symm
+  (eq_neg_one_uzpow_iff _ _).mpr (localSymbol_eq_zero_iff_hilbertSymbol_eq_one hζ tr a b).symm
 
 /-- **The Kummer-cup Brauer class detects the Hilbert symbol.** The Brauer class of the cup of the
 Kummer classes of `a` and `b` vanishes exactly when the norm-equation Hilbert symbol `(a, b)` is
@@ -210,11 +211,11 @@ theorem kummerBrauerClass_eq_zero_iff_hilbertSymbol_eq_one
 
 /-- The norm-equation Hilbert symbol is the sign of the Kummer-cup Brauer class, read in `ZMod 2`
 through any injective additive map on the Brauer group. -/
-theorem hilbertSymbol_eq_hilbertSign_kummerBrauerClass
+theorem hilbertSymbol_eq_neg_one_uzpow_kummerBrauerClass
     {F : Type u} [Field F] [Invertible (2 : F)] {ζ : F} (hζ : IsPrimitiveRoot ζ 2)
     {f : ClassFieldTheory.Br F →+ ZMod 2} (hf : Function.Injective f) (a b : Fˣ) :
-    hilbertSymbol a b = hilbertSign (f (ClassFieldTheory.kummerBrauerClass ζ hζ a b)) :=
-  (eq_hilbertSign_iff _ _).mpr
+    hilbertSymbol a b = (-1 : ℤˣ) ^ f (ClassFieldTheory.kummerBrauerClass ζ hζ a b) :=
+  (eq_neg_one_uzpow_iff _ _).mpr
     ((kummerBrauerClass_eq_zero_iff_hilbertSymbol_eq_one hζ a b).symm.trans
       (map_eq_zero_iff f hf).symm)
 

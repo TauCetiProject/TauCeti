@@ -38,6 +38,8 @@ nonzero algebraic integer with bounded conjugates bounds such a sum of prime log
   whenever `(m : 𝓞 K) ^ e ∣ a`.
 * `NumberField.abs_norm_le_prod`, `NumberField.abs_norm_le_pow` and their `RingOfIntegers`
   versions: bounds on the norm from bounds on the conjugates.
+* `TauCeti.abs_norm_mem_Ioo_prod`, `TauCeti.abs_norm_mem_Ioo_pow` and their
+  `RingOfIntegers` versions: strict bounds on the absolute norm from bounds on the conjugates.
 * `NumberField.RingOfIntegers.absNorm_le_pow_of_mem`: an integral ideal containing a nonzero
   element all of whose conjugates have absolute value at most `C` has norm at most
   `C ^ [K:ℚ]`.
@@ -115,7 +117,40 @@ theorem abs_norm_le_pow (x : K) {C : ℝ} (hC : ∀ σ : K →+* ℂ, ‖σ x‖
     |(Algebra.norm ℚ x : ℝ)| ≤ C ^ finrank ℚ K := by
   simpa [Embeddings.card] using abs_norm_le_prod x hC
 
-namespace RingOfIntegers
+end NumberField
+
+namespace TauCeti
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- The absolute norm of a nonzero field element lies in `(0, ∏ σ, C σ)` if each conjugate is
+bounded in absolute value by `C σ`, with strict inequality for at least one embedding. -/
+theorem abs_norm_mem_Ioo_prod {x : K} (hx : x ≠ 0) {C : (K →+* ℂ) → ℝ}
+    (hC : ∀ σ, ‖σ x‖ ≤ C σ) (hstrict : ∃ σ, ‖σ x‖ < C σ) :
+    |(Algebra.norm ℚ x : ℝ)| ∈ Set.Ioo 0 (∏ σ, C σ) := by
+  rw [← NumberField.prod_norm_embedding_eq_abs_norm]
+  have hpos (σ : K →+* ℂ) : 0 < ‖σ x‖ :=
+    norm_pos_iff.mpr ((map_ne_zero σ).mpr hx)
+  obtain ⟨σ, hσ⟩ := hstrict
+  exact ⟨Finset.prod_pos (fun τ _ ↦ hpos τ), Finset.prod_lt_prod₀ (fun τ _ ↦ hpos τ)
+    (fun τ _ ↦ hC τ) ⟨σ, Finset.mem_univ σ, hσ⟩⟩
+
+/-- If every complex conjugate of `x ∈ K` has absolute value in `(0, C)`, then the absolute
+field norm of `x` lies in `(0, C ^ [K : ℚ])`. -/
+theorem abs_norm_mem_Ioo_pow (x : K) {C : ℝ} (hC : ∀ σ : K →+* ℂ, ‖σ x‖ ∈ Set.Ioo 0 C) :
+    |(Algebra.norm ℚ x : ℝ)| ∈ Set.Ioo 0 (C ^ finrank ℚ K) := by
+  obtain ⟨σ⟩ := (inferInstance : Nonempty (K →+* ℂ))
+  have hx : x ≠ 0 := by
+    intro hx
+    simpa [hx] using (hC σ).1
+  simpa only [Finset.prod_const, Finset.card_univ, NumberField.Embeddings.card] using
+    abs_norm_mem_Ioo_prod hx (C := fun _ ↦ C) (fun τ ↦ (hC τ).2.le) ⟨σ, (hC σ).2⟩
+
+end TauCeti
+
+namespace NumberField.RingOfIntegers
+
+variable {K : Type*} [Field K] [NumberField K]
 
 /-- If every complex embedding `σ : K →+* ℂ` satisfies `‖σ a‖ ≤ C σ`, then the integral norm of `a`
 has absolute value at most `∏ σ, C σ`. -/
@@ -130,6 +165,21 @@ of `a` has absolute value at most `C ^ finrank ℚ K`. -/
 theorem abs_norm_le_pow (a : 𝓞 K) {C : ℝ} (hC : ∀ σ : K →+* ℂ, ‖σ a‖ ≤ C) :
     |(Algebra.norm ℤ a : ℝ)| ≤ C ^ finrank ℚ K := by
   simpa [Embeddings.card] using abs_norm_le_prod a hC
+
+/-- The absolute norm of a nonzero algebraic integer lies in `(0, ∏ σ, C σ)` if each conjugate
+is bounded in absolute value by `C σ`, with strict inequality for at least one embedding. -/
+theorem abs_norm_mem_Ioo_prod (a : 𝓞 K) (ha : a ≠ 0) {C : (K →+* ℂ) → ℝ}
+    (hC : ∀ σ, ‖σ a‖ ≤ C σ) (hstrict : ∃ σ, ‖σ a‖ < C σ) :
+    |(Algebra.norm ℤ a : ℝ)| ∈ Set.Ioo 0 (∏ σ, C σ) := by
+  rw [← Rat.cast_intCast, Algebra.coe_norm_int]
+  exact TauCeti.abs_norm_mem_Ioo_prod (by exact_mod_cast ha) hC hstrict
+
+/-- If every complex conjugate of an algebraic integer has absolute value in `(0, C)`, then
+its absolute integral norm lies in `(0, C ^ [K : ℚ])`. -/
+theorem abs_norm_mem_Ioo_pow (a : 𝓞 K) {C : ℝ} (hC : ∀ σ : K →+* ℂ, ‖σ a‖ ∈ Set.Ioo 0 C) :
+    |(Algebra.norm ℤ a : ℝ)| ∈ Set.Ioo 0 (C ^ finrank ℚ K) := by
+  rw [← Rat.cast_intCast, Algebra.coe_norm_int]
+  exact TauCeti.abs_norm_mem_Ioo_pow (a : K) hC
 
 /-- If an integral ideal `I` of a number field `K` contains a nonzero element `t` all of whose
 complex conjugates have absolute value at most `C`, then `N(I) ≤ C ^ [K:ℚ]`, since `N(I)`
@@ -158,6 +208,4 @@ theorem sum_mul_log_le_finrank_mul_log {δ : 𝓞 K} (hδ : δ ≠ 0) {C : ℝ}
         Real.log_le_log (abs_pos.2 (by exact_mod_cast hz)) (abs_norm_le_pow δ hC)
     _ = finrank ℚ K * Real.log C := Real.log_pow _ _
 
-end RingOfIntegers
-
-end NumberField
+end NumberField.RingOfIntegers
