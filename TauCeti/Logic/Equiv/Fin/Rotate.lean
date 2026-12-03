@@ -21,12 +21,18 @@ moves from the last position of a block to the first position of the next block,
 position of the last block back to the first position of the first block. Words of length `m * n`
 read cyclically are thereby the concatenations of `m` words of length `n`, the last letter of each
 word followed by the first letter of the next. The position of `finProdFinEquiv (b, i)` within its
-block, `Fin.modNat`, is `i`.
+block, `Fin.modNat`, is `i`. Within a single block `Fin (n + 1)`, away from the last position, the
+rotation `finRotate (n + 1)` is the successor `Fin.succ` read back through `Fin.castSucc`.
 -/
 
 public section
 
 namespace Fin
+
+/-- Away from the last position, the cyclic rotation of `Fin (n + 1)` is the successor. -/
+theorem castSucc_finRotate_of_ne_last {n : ℕ} {i : Fin (n + 1)} (hi : i ≠ last n) :
+    (finRotate (n + 1) i).castSucc = i.succ :=
+  Fin.ext (by rw [val_succ, val_castSucc, coe_finRotate_of_ne_last hi])
 
 /-- The position within its block of the index `finProdFinEquiv (b, i)` is `i`. -/
 @[simp]

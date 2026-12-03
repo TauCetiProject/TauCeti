@@ -480,9 +480,8 @@ private theorem fst_cutBlocks_succ (uv : (Fin (r * (k + 1)) → α) × (Fin (r *
     (cutBlocks uv b).1 i.succ = uv.1 (finRotate _ (finProdFinEquiv (b, i))) := by
   by_cases hi : i = Fin.last k
   · rw [hi, Fin.finRotate_finProdFinEquiv_last, Fin.succ_last, fst_cutBlocks_last]
-  · have hsucc : i.succ = (finRotate (k + 1) i).castSucc :=
-      Fin.ext (by rw [Fin.val_succ, Fin.val_castSucc, coe_finRotate_of_ne_last hi])
-    rw [hsucc, Fin.finRotate_finProdFinEquiv_of_ne_last b hi, fst_cutBlocks_castSucc]
+  · rw [← Fin.castSucc_finRotate_of_ne_last hi, Fin.finRotate_finProdFinEquiv_of_ne_last b hi,
+      fst_cutBlocks_castSucc]
 
 /-- When each block ends at the first row of the cyclically next block, the row after position
 `i` of block `b` in the concatenated closed word is row `i + 1` of that block. -/
@@ -493,9 +492,8 @@ private theorem fst_concatBlocks_finRotate {g : Fin r → (Fin (k + 2) → α) �
   by_cases hi : i = Fin.last k
   · rw [hi, Fin.finRotate_finProdFinEquiv_last, fst_concatBlocks_finProdFinEquiv,
       Fin.castSucc_zero, Fin.succ_last, hg]
-  · rw [Fin.finRotate_finProdFinEquiv_of_ne_last b hi, fst_concatBlocks_finProdFinEquiv]
-    exact congrArg (g b).1
-      (Fin.ext (by rw [Fin.val_succ, Fin.val_castSucc, coe_finRotate_of_ne_last hi]))
+  · rw [Fin.finRotate_finProdFinEquiv_of_ne_last b hi, fst_concatBlocks_finProdFinEquiv,
+      Fin.castSucc_finRotate_of_ne_last hi]
 
 private theorem cutBlocks_concatBlocks {g : Fin r → (Fin (k + 2) → α) × (Fin (k + 1) → β)}
     (hg : ∀ b, (g b).1 (Fin.last (k + 1)) = (g (finRotate r b)).1 0) :
