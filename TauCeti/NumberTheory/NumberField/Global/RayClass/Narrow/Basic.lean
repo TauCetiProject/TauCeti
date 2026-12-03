@@ -196,11 +196,6 @@ class. -/
     narrowEquivNarrowClassGroup_rayClassMk, idealsPrimeToEquiv_symm_apply,
     NarrowClassGroup.mkPrincipal_apply]
 
-/-- A trivial narrow ray class gives a principal ideal with trivial narrow class. -/
-theorem narrowClassGroup_mkPrincipal_eq_one_of_narrowRayClassPrincipal_eq_one {x : Kˣ}
-    (hx : narrowRayClassPrincipal (K := K) x = 1) : NarrowClassGroup.mkPrincipal x = 1 := by
-  rw [← narrowEquivNarrowClassGroup_narrowRayClassPrincipal, hx, map_one]
-
 /-- **A totally positive generator makes the narrow ray class of a principal ideal trivial.** -/
 theorem narrowRayClassPrincipal_eq_one_of_isTotallyPositive {x : Kˣ}
     (hx : IsTotallyPositive (x : K)) : narrowRayClassPrincipal (K := K) x = 1 := by
