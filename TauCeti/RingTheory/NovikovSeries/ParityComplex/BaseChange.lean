@@ -210,9 +210,41 @@ theorem intCast_deg_eq_of_parityBaseChange_ne_zero (hψ : ∀ h, Even (ψ h))
 
 /-- A series on `ker ψ` has `ψ`-degree `0`. -/
 theorem algebraMap_mem_gradeBy_zero (v : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) :
-    algebraMap _ (NovikovSeries R H N) v ∈ gradeBy R N ψ 0 :=
-  mem_gradeBy_iff.2 fun _ hh ↦ Set.mem_singleton_iff.2 <| of_not_not fun hψh ↦
-    mem_support.1 hh (coeff_algebraMap_addSubgroup_of_notMem v fun hk ↦ hψh hk)
+    algebraMap _ (NovikovSeries R H N) v ∈ gradeBy R N ψ 0 := by
+  refine mem_gradeBy_iff.2 fun _ hh ↦ Set.mem_singleton_iff.2 ?_
+  by_contra hψh
+  exact mem_support.1 hh
+    (coeff_algebraMap_addSubgroup_of_notMem v (mt AddMonoidHom.mem_ker.1 hψh))
+
+/-- Multiplying a generator `a` by a series on `ker ψ`, the diagonal matrix
+`diagonal (Pi.mulSingle a u)`, is degree-preserving. -/
+theorem diagonal_mulSingle_algebraMap_apply_mem_gradeBy [DecidableEq ι] (a : ι)
+    (u : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) (i k : ι) :
+    diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) u)) i k ∈
+      gradeBy R N ψ (deg i - deg k) := by
+  by_cases h : i = k
+  · subst h
+    rw [diagonal_apply_eq, sub_self]
+    by_cases hia : i = a
+    · subst hia
+      simpa using algebraMap_mem_gradeBy_zero u
+    · simpa [Pi.mulSingle_eq_of_ne hia] using SetLike.GradedOne.one_mem (A := gradeBy R N ψ)
+  · simp [diagonal_apply_ne _ h]
+
+variable (ψ g deg) in
+/-- The parity base change of the diagonal matrix multiplying a generator `a` by a series `u` on
+`ker ψ` is the diagonal matrix multiplying `a` by `u`. -/
+theorem parityBaseChange_diagonal_mulSingle_algebraMap [DecidableEq ι] (a : ι)
+    (u : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) :
+    parityBaseChange ψ g deg (diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) u))) =
+      diagonal (Pi.mulSingle a u) := by
+  rw [parityBaseChange_diagonal]
+  congr 1
+  ext1 i
+  by_cases hia : i = a
+  · subst hia
+    simp
+  · simp [Pi.mulSingle_eq_of_ne hia]
 
 end Semiring
 
@@ -416,33 +448,15 @@ private theorem parityComplexTorsion_diagonal_mulSingle_mul_det :
         hD' hDD' Q * algebraMap _ Q (if ((deg a : ℤ) : ZMod 2) = 1 then v else 1) =
       parityComplexTorsion ψ g deg D hg hψ hD hDD Q *
         algebraMap _ Q (if ((deg a : ℤ) : ZMod 2) = 0 then v else 1) := by
-  have hmem (u : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) (i k : ι) :
-      diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) u)) i k ∈
-        gradeBy R N ψ (deg i - deg k) := by
-    by_cases h : i = k
-    · subst h
-      rw [diagonal_apply_eq, sub_self]
-      by_cases hia : i = a
-      · subst hia
-        simpa using algebraMap_mem_gradeBy_zero u
-      · simpa [Pi.mulSingle_eq_of_ne hia] using SetLike.GradedOne.one_mem (A := gradeBy R N ψ)
-    · simp [diagonal_apply_ne _ h]
-  have hpbc (u : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) :
-      parityBaseChange ψ g deg (diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) u))) =
-        diagonal (Pi.mulSingle a u) := by
-    rw [parityBaseChange_diagonal]
-    congr 1
-    ext1 i
-    by_cases hia : i = a
-    · subst hia
-      simp
-    · simp [Pi.mulSingle_eq_of_ne hia]
-  have h := parityComplexTorsion_mul_mul_mul_det ψ hg hψ hD hDD Q (hmem v) (hmem w)
+  have h := parityComplexTorsion_mul_mul_mul_det ψ hg hψ hD hDD Q
+    (diagonal_mulSingle_algebraMap_apply_mem_gradeBy a v)
+    (diagonal_mulSingle_algebraMap_apply_mem_gradeBy a w)
     (by
       rw [diagonal_mul_diagonal, ← Pi.mul_def, ← Pi.mulSingle_mul, ← _root_.map_mul, hvw,
         _root_.map_one, Pi.mulSingle_one]
       exact diagonal_one) (hD' := hD') (hDD' := hDD')
-  rwa [hpbc, det_toSquareBlock_diagonal_mulSingle, det_toSquareBlock_diagonal_mulSingle] at h
+  rwa [parityBaseChange_diagonal_mulSingle_algebraMap, det_toSquareBlock_diagonal_mulSingle,
+    det_toSquareBlock_diagonal_mulSingle] at h
 
 include hvw in
 /-- **Type II slides at a generator of even degree.** Multiplying a generator `a` of even degree by
