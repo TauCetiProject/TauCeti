@@ -24,6 +24,12 @@ These are the set-valued fundamental properties of interval arithmetic, as in S.
 *Verification methods: rigorous results using floating-point arithmetic*, Acta Numerica 19
 (2010), (5.16)–(5.17), p. 314, and Theorem 8.1, p. 321. The set-valued formulation separates
 these properties from the endpoint formulas for individual operations.
+
+The expression definitions and inclusion property also follow J.-M. Muller et al.,
+*Handbook of Floating-Point Arithmetic*, 2nd ed. (2018), Chapter 12, Definitions 12.2–12.3
+and Theorem 12.1, pp. 454–455. Inclusion isotonicity is described in M. T. Nakao,
+M. Plum and Y. Watanabe, *Numerical Verification Methods and Computer-Assisted Proofs for
+Partial Differential Equations* (2019), §12.3.3, p. 431.
 -/
 
 public section
@@ -40,6 +46,16 @@ def box {ι : Type*} (X : ι → NonemptyInterval ℝ) : Set (ι → ℝ) :=
 theorem mem_box {ι : Type*} {X : ι → NonemptyInterval ℝ} {x : ι → ℝ} :
     x ∈ box X ↔ ∀ i, x i ∈ X i := by
   simp [box]
+
+/-- The lower endpoints form a point of the box. -/
+theorem fst_mem_box {ι : Type*} (X : ι → NonemptyInterval ℝ) :
+    (fun i ↦ (X i).fst) ∈ box X :=
+  mem_box.mpr fun i ↦ NonemptyInterval.mem_def.mpr ⟨le_rfl, (X i).fst_le_snd⟩
+
+/-- Containment of the component intervals gives containment of the boxes. -/
+theorem box_mono {ι : Type*} {X Y : ι → NonemptyInterval ℝ}
+    (hXY : ∀ i, X i ≤ Y i) : box X ⊆ box Y :=
+  fun _ hx ↦ mem_box.mpr fun i ↦ NonemptyInterval.coe_subset_coe.mpr (hXY i) (mem_box.mp hx i)
 
 /-- Real arithmetic expressions, with a specified domain for each unary function. -/
 inductive IntervalExpr (ι : Type*)
@@ -168,21 +184,15 @@ private theorem image2_enclosure_subset_image_eval {a b : IntervalExpr ι}
   rintro _ ⟨u, hu, v, hv, rfl⟩
   obtain ⟨x, hx, rfl⟩ := ha hu
   obtain ⟨y, hy, rfl⟩ := hb hv
-  let z i := if i ∈ a.occurrences then x i else y i
-  have hz : z ∈ box X := by
-    apply mem_box.mpr
-    intro i
-    dsimp [z]
-    split
-    · exact mem_box.mp hx i
-    · exact mem_box.mp hy i
+  let z := {i | i ∈ a.occurrences}.piecewise x y
+  have hz : z ∈ box X := Set.piecewise_mem_pi _ hx hy
   have hza : a.eval z = a.eval x :=
-    a.eval_congr fun i hi ↦ by simp [z, hi]
+    a.eval_congr fun i hi ↦ Set.piecewise_eq_of_mem _ _ _ hi
   have hzb : b.eval z = b.eval y := by
     apply b.eval_congr
     intro i hi
     have hia : i ∉ a.occurrences := fun hia ↦ List.disjoint_left.mp hd hia hi
-    simp [z, hia]
+    exact Set.piecewise_eq_of_notMem _ _ _ hia
   exact ⟨z, hz, congrArg₂ op hza hzb⟩
 
 /-- If each variable occurs at most once, independent evaluation of occurrences adds no
@@ -198,10 +208,10 @@ theorem enclosure_eq_image_of_nodup (e : IntervalExpr ι) (X : ι → NonemptyIn
     intro j
     by_cases hj : j = i
     · subst j; simpa using hz
-    · simp [Function.update_of_ne hj, NonemptyInterval.mem_def, (X j).fst_le_snd]
+    · simpa only [Function.update_of_ne hj] using mem_box.mp (fst_mem_box X) j
   | const c =>
     rintro z (rfl : z = c)
-    exact ⟨fun i ↦ (X i).fst, mem_box.mpr fun i ↦ ⟨le_rfl, (X i).fst_le_snd⟩, rfl⟩
+    exact ⟨fun i ↦ (X i).fst, fst_mem_box X, rfl⟩
   | add a b ha hb | sub a b ha hb | mul a b ha hb | div a b ha hb =>
     exact image2_enclosure_subset_image_eval _ X h.disjoint
       (ha h.of_append_left) (hb h.of_append_right)
@@ -211,46 +221,50 @@ theorem enclosure_eq_image_of_nodup (e : IntervalExpr ι) (X : ι → NonemptyIn
 /-- An admissible natural extension is compact. -/
 theorem Admissible.isCompact_enclosure {e : IntervalExpr ι} {X : ι → NonemptyInterval ℝ}
     (h : e.Admissible X) : IsCompact (e.enclosure X) := by
+  have image2_compact {s t : Set ℝ} (op : ℝ → ℝ → ℝ)
+      (hs : IsCompact s) (ht : IsCompact t)
+      (hop : ContinuousOn (Function.uncurry op) (s ×ˢ t)) :
+      IsCompact (Set.image2 op s t) := by
+    rw [← Set.image_prod]
+    exact (hs.prod ht).image_of_continuousOn hop
   induction e with
-  | var i => exact isCompact_Icc
+  | var i => simpa only [enclosure, NonemptyInterval.coe_def] using
+      (isCompact_Icc : IsCompact (Set.Icc (X i).fst (X i).snd))
   | const c => exact isCompact_singleton
-  | add a b ha hb =>
-    simpa only [enclosure, ← Set.image_prod, Pi.add_def] using
-      ((ha h.1).prod (hb h.2)).image (continuous_fst.add continuous_snd)
+  | add a b ha hb => exact (ha h.1).add (hb h.2)
   | sub a b ha hb =>
-    simpa only [enclosure, ← Set.image_prod, Pi.sub_def] using
-      ((ha h.1).prod (hb h.2)).image (continuous_fst.sub continuous_snd)
-  | mul a b ha hb =>
-    simpa only [enclosure, ← Set.image_prod, Pi.mul_def] using
-      ((ha h.1).prod (hb h.2)).image (continuous_fst.mul continuous_snd)
+    exact image2_compact _ (ha h.1) (hb h.2) (continuous_fst.sub continuous_snd).continuousOn
+  | mul a b ha hb => exact (ha h.1).mul (hb h.2)
   | div a b ha hb =>
-    simpa only [enclosure, ← Set.image_prod, Pi.div_def] using
-      ((ha h.1).prod (hb h.2.1)).image_of_continuousOn
-        (continuous_fst.continuousOn.div continuous_snd.continuousOn
-          fun p hp hz ↦ h.2.2 (hz ▸ hp.2))
+    exact image2_compact _ (ha h.1) (hb h.2.1)
+      (continuous_fst.continuousOn.div continuous_snd.continuousOn
+        fun p hp hz ↦ h.2.2 (hz ▸ hp.2))
   | unary f dom a ha =>
     exact (ha h.1).image_of_continuousOn (h.2.2.mono h.2.1)
 
 /-- An admissible natural extension is nonempty and connected. -/
 theorem Admissible.isConnected_enclosure {e : IntervalExpr ι} {X : ι → NonemptyInterval ℝ}
     (h : e.Admissible X) : IsConnected (e.enclosure X) := by
+  have image2_connected {s t : Set ℝ} (op : ℝ → ℝ → ℝ)
+      (hs : IsConnected s) (ht : IsConnected t)
+      (hop : ContinuousOn (Function.uncurry op) (s ×ˢ t)) :
+      IsConnected (Set.image2 op s t) := by
+    rw [← Set.image_prod]
+    exact (hs.prod ht).image _ hop
   induction e with
-  | var i => exact isConnected_Icc (X i).fst_le_snd
+  | var i => simpa only [enclosure, NonemptyInterval.coe_def] using
+      isConnected_Icc (X i).fst_le_snd
   | const c => exact isConnected_singleton
   | add a b ha hb =>
-    simpa only [enclosure, ← Set.image_prod, Pi.add_def] using
-      ((ha h.1).prod (hb h.2)).image _ (continuous_fst.add continuous_snd).continuousOn
+    exact image2_connected _ (ha h.1) (hb h.2) (continuous_fst.add continuous_snd).continuousOn
   | sub a b ha hb =>
-    simpa only [enclosure, ← Set.image_prod, Pi.sub_def] using
-      ((ha h.1).prod (hb h.2)).image _ (continuous_fst.sub continuous_snd).continuousOn
+    exact image2_connected _ (ha h.1) (hb h.2) (continuous_fst.sub continuous_snd).continuousOn
   | mul a b ha hb =>
-    simpa only [enclosure, ← Set.image_prod, Pi.mul_def] using
-      ((ha h.1).prod (hb h.2)).image _ (continuous_fst.mul continuous_snd).continuousOn
+    exact image2_connected _ (ha h.1) (hb h.2) (continuous_fst.mul continuous_snd).continuousOn
   | div a b ha hb =>
-    simpa only [enclosure, ← Set.image_prod, Pi.div_def] using
-      ((ha h.1).prod (hb h.2.1)).image _
-        (continuous_fst.continuousOn.div continuous_snd.continuousOn
-          fun p hp hz ↦ h.2.2 (hz ▸ hp.2))
+    exact image2_connected _ (ha h.1) (hb h.2.1)
+      (continuous_fst.continuousOn.div continuous_snd.continuousOn
+        fun p hp hz ↦ h.2.2 (hz ▸ hp.2))
   | unary f dom a ha => exact (ha h.1).image f (h.2.2.mono h.2.1)
 
 /-- Under admissibility, the natural extension is a nonempty compact real interval. -/
@@ -261,7 +275,8 @@ theorem exists_coe_eq_enclosure (e : IntervalExpr ι) {X : ι → NonemptyInterv
   refine ⟨⟨(sInf (e.enclosure X), sSup (e.enclosure X)), ?_⟩, ?_⟩
   · obtain ⟨z, hz⟩ := hn.nonempty
     exact (csInf_le hc.bddBelow hz).trans (le_csSup hc.bddAbove hz)
-  · exact (eq_Icc_of_connected_compact hn hc).symm
+  · rw [NonemptyInterval.coe_def]
+    exact (eq_Icc_of_connected_compact hn hc).symm
 
 end IntervalExpr
 end TauCeti
