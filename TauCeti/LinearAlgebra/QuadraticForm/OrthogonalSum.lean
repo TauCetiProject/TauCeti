@@ -33,6 +33,8 @@ Gram matrix of the polar form of the sum is the block diagonal matrix of the two
   is `fromBlocks A 0 0 A'`.
 * `QuadraticMap.nondegenerate_polarBilin_orthogonalSum_iff`: the polar form of `Q.orthogonalSum Q'`
   is nondegenerate if and only if those of `Q` and `Q'` are.
+* `QuadraticMap.det_toMatrix'_polarBilin_smul_proj_zero_zero`: the one-variable building block
+  `x ↦ a x₀²` of a diagonal form has polar determinant `2a`.
 -/
 
 public section
@@ -124,6 +126,14 @@ theorem det_toMatrix'_polarBilin_orthogonalSum (Q : QuadraticForm R (ι → R))
       (LinearMap.BilinForm.toMatrix' (polarBilin Q)).det *
         (LinearMap.BilinForm.toMatrix' (polarBilin Q')).det := by
   rw [toMatrix'_polarBilin_orthogonalSum, Matrix.det_fromBlocks_zero₂₁]
+
+/-- The Gram matrix of the polar form of the one-variable form `x ↦ a x₀²` has determinant `2a`. -/
+theorem det_toMatrix'_polarBilin_smul_proj_zero_zero (a : R) :
+    (LinearMap.BilinForm.toMatrix' (polarBilin (a • proj (R := R) (A := R) (0 : Fin 1) 0))).det =
+      2 * a := by
+  simp only [Matrix.det_fin_one, LinearMap.BilinForm.toMatrix'_apply, polarBilin_apply_apply, polar,
+    smul_apply, proj_apply, Pi.add_apply, Pi.single_eq_same, smul_eq_mul]
+  ring
 
 end Matrix
 

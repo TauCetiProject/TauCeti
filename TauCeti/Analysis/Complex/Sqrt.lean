@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Sqrt
+public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -14,7 +15,9 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 The principal square root has nonnegative real part, and its real part is strictly positive
 exactly on the slit plane. These facts control the branches in algebraic transformations
 involving sums of principal roots. The file also records the values `√i = e^{π i / 4}` and
-`√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the splitting `√(r z) = √r √z`
+`√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the half-power
+`(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}` of a nonzero real multiple of `i`
+(`Complex.ofReal_mul_I_cpow_one_half`), the splitting `√(r z) = √r √z`
 for real `r ≥ 0` and the identification of the real square root of `x ≥ 0` with the complex
 half-power `x ^ (1 / 2)`, records that the real square root of a nonnegative real, cast to `ℂ`,
 squares back to it, proves the negation law `Complex.sqrt_neg` and inversion product law
@@ -67,6 +70,24 @@ theorem sqrt_I_eq_exp : sqrt I = exp (π * I / 4) := by
   rw [sqrt_eq_exp I_ne_zero, log_I]
   congr 1
   ring
+
+/-- The principal half-power of a nonzero real multiple of `i`:
+`(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}`. -/
+theorem ofReal_mul_I_cpow_one_half {c : ℝ} (hc : c ≠ 0) :
+    ((c : ℂ) * I) ^ (1 / 2 : ℂ) = √|c| * exp (π * Real.sign c / 4 * I) := by
+  rcases hc.lt_or_gt with hc | hc
+  · rw [show (c : ℂ) * I = ((-c : ℝ) : ℂ) * -I by push_cast; ring,
+      ofReal_mul_cpow (neg_nonneg.mpr hc.le), ← ofReal_sqrt_eq_cpow (neg_nonneg.mpr hc.le),
+      cpow_def_of_ne_zero (neg_ne_zero.mpr I_ne_zero), log_neg_I, abs_of_neg hc,
+      Real.sign_of_neg hc]
+    congr 2
+    push_cast
+    ring
+  · rw [ofReal_mul_cpow hc.le, ← ofReal_sqrt_eq_cpow hc.le, cpow_def_of_ne_zero I_ne_zero, log_I,
+      abs_of_pos hc, Real.sign_of_pos hc]
+    congr 2
+    push_cast
+    ring
 
 /-- In the open upper half-plane, the principal root of `-i τ` is `(√i)⁻¹ √τ`: both have
 argument `(arg τ - π / 2) / 2`. -/
