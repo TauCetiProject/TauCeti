@@ -171,8 +171,8 @@ theorem summable_mul_rpow_of_count_growth {ι : Type*} (r w : ι → ℝ)
 /-- **Reciprocal powers are summable when the fibres grow polynomially.** Let `N : ι → ℕ` take
 each nonzero value `q` on a finite set of at most `C * q ^ n` indices. Then `∑ N(i) ^ (-σ)`
 converges for every `σ > n + 1`. Indices with `N i = 0` contribute `0`, by the junk value of
-`0 ^ (-σ)`. This is the convergence of a Dirichlet series `∑ N(x) ^ (-s)` over the closed points
-`x` of a scheme of finite type over `ℤ`, with `N(x)` the size of the residue field. -/
+`0 ^ (-σ)`. It applies to the Dirichlet series `∑_x N(x) ^ (-σ)` over the points `x` of a scheme
+of finite type over `ℤ`, with `N(x)` the size of the residue field. -/
 theorem summable_natCast_rpow_neg_of_ncard_fiber_le {ι : Type*} (N : ι → ℕ) {C n : ℕ}
     (hfin : ∀ q ≠ 0, {i | N i = q}.Finite) (hcard : ∀ q ≠ 0, {i | N i = q}.ncard ≤ C * q ^ n)
     {σ : ℝ} (hσ : n + 1 < σ) : Summable fun i ↦ (N i : ℝ) ^ (-σ) := by
