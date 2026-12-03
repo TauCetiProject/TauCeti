@@ -23,7 +23,7 @@ This file records elementary consequences of the quadratic-map axioms.
 * `QuadraticMap.Anisotropic.comp`: injective pullback preserves anisotropy.
 * `QuadraticMap.anisotropic_smul_iff`: scaling by a unit preserves anisotropy.
 * `QuadraticMap.nontrivial_of_ne_zero`: the source of a nonzero quadratic map is nontrivial.
-* `QuadraticMap.anisotropic_of_finrank_eq_one`: a nonzero quadratic form on a one-dimensional
+* `QuadraticMap.anisotropic_of_finrank_eq_one`: a nonzero quadratic map on a one-dimensional
   space is anisotropic.
 * `QuadraticMap.exists_basis_apply_smul_eq_mul_sq_of_finrank_eq_one`: a nonzero quadratic form
   on a one-dimensional space has a basis `b` with `Q (x • b 0) = a * x ^ 2` for some `a ≠ 0`.
@@ -85,9 +85,10 @@ theorem nontrivial_of_ne_zero {S V N : Type*} [CommSemiring S] [AddCommMonoid V]
   obtain ⟨v, hv⟩ := DFunLike.ne_iff.mp hQ
   exact nontrivial_of_ne v 0 (fun h ↦ hv (by simp [h]))
 
-/-- A nonzero quadratic form on a one-dimensional vector space is anisotropic. -/
-theorem anisotropic_of_finrank_eq_one {K V : Type*} [Field K] [AddCommMonoid V]
-    [Module K V] {Q : QuadraticForm K V} (hV : Module.finrank K V = 1) (hQ : Q ≠ 0) :
+/-- A nonzero quadratic map on a one-dimensional vector space is anisotropic. -/
+theorem anisotropic_of_finrank_eq_one {K V N : Type*} [Field K] [AddCommMonoid V]
+    [Module K V] [AddCommMonoid N] [Module K N] {Q : QuadraticMap K V N}
+    (hV : Module.finrank K V = 1) (hQ : Q ≠ 0) :
     Q.Anisotropic := by
   let : AddCommGroup V := Module.addCommMonoidToAddCommGroup K
   intro v hv
