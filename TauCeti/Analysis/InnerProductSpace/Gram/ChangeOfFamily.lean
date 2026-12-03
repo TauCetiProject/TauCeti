@@ -97,7 +97,7 @@ theorem det_of_inner_sum_smul (U V : Matrix ι ι 𝕜) (x y : ι → E) :
     (of fun i k ↦ ⟪∑ j, U i j • x j, ∑ j, V k j • y j⟫_𝕜).det =
       starRingEnd 𝕜 U.det * (of fun i j ↦ ⟪x i, y j⟫_𝕜).det * V.det := by
   have hconj : (U.map (starRingEnd 𝕜)).det = starRingEnd 𝕜 U.det :=
-    (det_transpose Uᴴ).trans (det_conjTranspose U)
+    ((starRingEnd 𝕜).map_det U).symm
   rw [of_inner_sum_smul, det_mul, det_mul, det_transpose, hconj]
 
 /-- The determinant of the inner-product matrix of two linear transformations `U • x` and `V • x`
