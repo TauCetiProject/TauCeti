@@ -260,14 +260,8 @@ theorem eq_zpow_mul_conj_iff_exists_eq_fiberMap_halfTwistIso_hom (k : ℤ) {z : 
     (hz : ‖(z : ℂ)‖ = 1) (v : ℂ) :
     v = (z : ℂ) ^ k * conj v ↔
       ∃ a : ℝ, v = ((halfTwistIso k).hom.fiberMap z (fun _ : Fin 1 ↦ (a : ℂ))) (0 : Fin 1) := by
-  rw [eq_zpow_mul_conj_iff_exists_cpow_mul_ofReal hz,
-    fiberMap_halfTwistIso_hom_of_norm_eq_one k hz]
-  refine exists_congr fun a ↦ ?_
-  -- Both the half-twist core and its trivial model have rank one.
-  have h (c : ℂ) : (c • ContinuousLinearMap.id ℂ (Fin 1 → ℂ))
-      (fun _ : Fin 1 ↦ (a : ℂ)) (0 : Fin 1) = c * (a : ℂ) := by
-    simp only [_root_.smul_apply, ContinuousLinearMap.id_apply, Pi.smul_apply, smul_eq_mul]
-  exact ⟨fun ha ↦ ha.trans (h _).symm, fun ha ↦ ha.trans (h _)⟩
+  simp only [eq_zpow_mul_conj_iff_exists_cpow_mul_ofReal hz,
+    fiberMap_halfTwistIso_hom_apply_of_norm_eq_one k hz, Pi.smul_apply, smul_eq_mul]
 
 /-- **The trivial half-twist has Maslov index zero**: for `k = 0` the half-twisted pair is
 isomorphic to the trivial pair `(ℂ, ℝ)`, by the identity over the circle. -/
