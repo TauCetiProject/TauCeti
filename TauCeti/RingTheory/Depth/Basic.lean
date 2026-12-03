@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.RingTheory.Depth.Basic
-public import Mathlib.RingTheory.Ideal.AssociatedPrime.Localization
 public import Mathlib.RingTheory.KrullDimension.Regular
 public import Mathlib.RingTheory.Regular.Category
 public import TauCeti.RingTheory.Ideal.AssociatedPrime.Basic
@@ -106,7 +105,7 @@ The regular-sequence transfer lemmas for linear maps live in
 * `TauCeti.depth_localizedModule_eq_zero_iff`: `M_p` has depth zero exactly when `p` is an
   associated prime of `M`, and `TauCeti.one_le_depth_localizedModule_iff` is its negation. This
   combines the depth-zero criterion with
-  `TauCeti.maximalIdeal_mem_associatedPrimes_iff_of_isLocalizedModule` from
+  `LinearMap.maximalIdeal_mem_associatedPrimes_iff_of_isLocalizedModule` from
   `TauCeti.RingTheory.Ideal.AssociatedPrime.Localization`.
 * `TauCeti.depth_localizedModule_quotSMulTop_add_one`: dividing a module by an `M`-regular
   element of a prime `p` lowers the depth of the localization at `p` by exactly one.
@@ -854,7 +853,7 @@ theorem depth_localizedModule_eq_zero_iff {p : Ideal R} [p.IsPrime] :
     depth (ModuleCat.of (Localization.AtPrime p) (LocalizedModule p.primeCompl M)) = 0 ↔
       p ∈ associatedPrimes R M :=
   depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.trans <|
-    maximalIdeal_mem_associatedPrimes_iff_of_isLocalizedModule
+    LinearMap.maximalIdeal_mem_associatedPrimes_iff_of_isLocalizedModule
       (LocalizedModule.mkLinearMap p.primeCompl M) (IsNoetherian.noetherian p)
 
 /-- For a module `M` over a Noetherian ring `R` and a prime `p`, the localization `M_p` has depth
