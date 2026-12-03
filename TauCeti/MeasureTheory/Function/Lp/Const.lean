@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 import TauCeti.Topology.Algebra.Order.Field
@@ -40,11 +41,17 @@ extend continuously to `t = 1`.
 
 * `MeasureTheory.Lp.coeFn_sub_const`: subtracting a constant class `Lp.const p μ c` agrees almost
   everywhere with subtracting `c` pointwise.
+* `MeasureTheory.Lp.norm_const_two_sq`: the squared `L²` norm of a constant class.
 * `TauCeti.eLpNorm_sub_const_eq_enorm`: the deviation from a constant as a distance in `Lᵖ`.
 * `TauCeti.eLpNorm_sub_const_restrict_le_liminf`: Fatou along an exhaustion for the deviation from
   a constant.
 * `MeasureTheory.Lp.exists_eq_const_dirac`: over a Dirac measure, every `Lᵖ` class is a constant
   class `Lp.const`.
+* `MeasureTheory.Lp.eLpNorm_dirac_eq_eNorm`: over a Dirac measure all the `Lᵖ` seminorms of an
+  `L^q` class agree with its norm.
+* `MeasureTheory.Lp.norm_const_of_isProbabilityMeasure`,
+  `MeasureTheory.Lp.eNorm_const_of_isProbabilityMeasure`: over a probability measure the constant
+  class `c` has norm `‖c‖`.
 * `TauCeti.not_exists_tendsto_eLpNorm_const_sub`: uniformly separated constants have no
   subsequence converging in `Lᵖ`.
 * `MeasureTheory.Measure.tendsto_norm_lpConst_div_one_sub`: the constant class `t / (1 - t)` is
@@ -66,6 +73,12 @@ theorem coeFn_sub_const (f : Lp F p μ) (c : F) :
     ⇑(f - Lp.const p μ c) =ᵐ[μ] fun x ↦ f x - c := by
   filter_upwards [Lp.coeFn_sub f (Lp.const p μ c), Lp.coeFn_const p μ c] with x hx hc
   rw [hx, Pi.sub_apply, hc, Function.const_apply]
+
+/-- On a finite measure space, the squared `L²` norm of the constant class `c` is
+`‖c‖ ^ 2 * μ.real univ`. -/
+theorem norm_const_two_sq (c : F) : ‖Lp.const 2 μ c‖ ^ 2 = ‖c‖ ^ 2 * μ.real Set.univ := by
+  rw [Lp.norm_const' _ _ _ two_ne_zero ENNReal.ofNat_ne_top, mul_pow, ENNReal.toReal_ofNat,
+    ← Real.sqrt_eq_rpow, Real.sq_sqrt measureReal_nonneg]
 
 end MeasureTheory.Lp
 
@@ -179,5 +192,27 @@ theorem exists_eq_const_dirac {α E : Type*} [MeasurableSpace α] [NormedAddComm
   borelize E
   exact ⟨a x₀, Lp.ext <| (ae_eq_dirac' (Lp.stronglyMeasurable a).measurable).trans
     (Lp.coeFn_const p (Measure.dirac x₀) (a x₀)).symm⟩
+
+/-- Over a Dirac measure, every `Lᵖ` seminorm of an element of `L^q`, `p, q ≠ 0`, is its norm:
+both are the norm of its value at the atom. -/
+theorem eLpNorm_dirac_eq_eNorm {α E : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    [NormedAddCommGroup E] {p q : ℝ≥0∞} {x₀ : α} (g : Lp E q (Measure.dirac x₀)) (hp : p ≠ 0)
+    (hq : q ≠ 0) : eLpNorm g p (Measure.dirac x₀) = ‖g‖ₑ := by
+  rw [Lp.eNorm_def, eLpNorm_dirac _ _ hp, eLpNorm_dirac _ _ hq]
+
+/-- Over a probability measure, the constant class `c` in `Lᵖ`, `p ≠ 0`, has norm `‖c‖`. -/
+@[simp]
+theorem norm_const_of_isProbabilityMeasure {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} [IsProbabilityMeasure μ] {p : ℝ≥0∞} (hp : p ≠ 0)
+    (c : E) : ‖Lp.const p μ c‖ = ‖c‖ := by
+  simp [Lp.norm_const _ _ _ hp]
+
+/-- Over a probability measure, the constant class `c` in `Lᵖ`, `p ≠ 0`, has extended norm
+`‖c‖ₑ`. -/
+@[simp]
+theorem eNorm_const_of_isProbabilityMeasure {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} [IsProbabilityMeasure μ] {p : ℝ≥0∞} (hp : p ≠ 0)
+    (c : E) : ‖Lp.const p μ c‖ₑ = ‖c‖ₑ := by
+  simp [eNorm_eq_nnNorm, ← NNReal.coe_inj, hp]
 
 end MeasureTheory.Lp

@@ -92,7 +92,7 @@ def componentCenter (a : I → G) : CatCenter (Discrete I × SingleObj G) :=
         obtain ⟨⟨j⟩, ⟨⟩⟩ := y
         obtain rfl : i = j := Discrete.eq_of_hom f.1
         refine Prod.hom_ext (Subsingleton.elim _ _) ?_
-        simp only [Functor.id_obj, Functor.id_map, prod_comp_snd, SingleObj.comp_as_mul]
+        simp only [Functor.id_obj, Functor.id_map, prod_comp, SingleObj.comp_as_mul]
         exact mul_comm _ _ }
 
 /-- The component of the centre of a profile at an object over the label `i` is `(𝟙, a i)`. -/
