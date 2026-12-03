@@ -601,6 +601,29 @@ end LexWeight
 
 namespace Finsupp
 
+/-- Nonzero natural weights with finite sublevel sets have finite exponent fibres. -/
+theorem finite_of_nat_weight_eq_of_finite_le {σ : Type*} (w : σ → ℕ)
+    (hw : ∀ x, w x ≠ 0) (hfin : ∀ n, {x | w x ≤ n}.Finite) (n : ℕ) :
+    {d : σ →₀ ℕ | weight w d = n}.Finite := by
+  classical
+  let s : Set σ := {x | w x ≤ n}
+  let e : s ↪ σ := Function.Embedding.subtype _
+  have : Finite s := (hfin n).to_subtype
+  refine ((finite_of_nat_weight_eq (fun x : s => w x) (fun x => hw x) n).image
+    (embDomain e)).subset ?_
+  intro d hd
+  have hs : ↑d.support ⊆ Set.range e := by
+    intro x hx
+    have hxw : w x ≤ n := (le_weight_of_ne_zero' w (mem_support_iff.mp hx)).trans_eq hd
+    exact ⟨⟨x, hxw⟩, rfl⟩
+  refine ⟨comapDomain e d e.injective.injOn, ?_, embDomain_comapDomain hs⟩
+  change weight (fun x : s => w x) (comapDomain e d e.injective.injOn) = n
+  calc
+    _ = weight w (embDomain e (comapDomain e d e.injective.injOn)) := by
+      simp only [weight_apply, sum_embDomain]
+      rfl
+    _ = n := by rw [embDomain_comapDomain hs]; exact hd
+
 /-!
 ## Successor-weight exponent vectors
 
@@ -669,13 +692,5 @@ noncomputable def natSuccWeightEquiv (w : ℕ) :
     simpa [captureNatSuccExponents, encodeNatSuccExponents] using
       Finsupp.embDomain_apply_self Fin.valEmbedding
         (Finsupp.equivFunOnFinite.symm (fun j ↦ (v.val j).val)) i
-
-/-- There are finitely many natural exponent vectors of each successor weight. -/
-theorem finite_natSucc_weight_eq (w : ℕ) :
-    {d : ℕ →₀ ℕ | weight Nat.succ d = w}.Finite := by
-  classical
-  have : Finite ↥{d : ℕ →₀ ℕ | weight Nat.succ d = w} :=
-    Finite.of_injective (natSuccWeightEquiv w) (natSuccWeightEquiv w).injective
-  exact Set.toFinite _
 
 end Finsupp

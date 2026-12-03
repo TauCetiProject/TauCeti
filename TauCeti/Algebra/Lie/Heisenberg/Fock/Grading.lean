@@ -73,12 +73,6 @@ instance : SetLike.GradedMonoid (rankOneWeightPiece R) := by
     (SymmetricAlgebra.equivMvPolynomial
       (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R))).symm
 
-/-- The vacuum belongs to the weight-zero piece. -/
-theorem one_mem_rankOneWeightPiece :
-    (1 : HeisenbergFockSpace R R) ∈ rankOneWeightPiece R 0 := by
-  rw [mem_rankOneWeightPiece, map_one]
-  exact MvPolynomial.isWeightedHomogeneous_one R Nat.succ
-
 /-- The creation generator with index i has weight i + 1. -/
 theorem ι_single_mem_rankOneWeightPiece (i : ℕ) :
     SymmetricAlgebra.ι R (ℕ →₀ R) (Finsupp.single i 1) ∈ rankOneWeightPiece R (i + 1) := by
@@ -93,25 +87,16 @@ theorem ι_single_mem_rankOneWeightPiece (i : ℕ) :
   rw [he]
   exact MvPolynomial.isWeightedHomogeneous_X (R := R) Nat.succ i
 
-/-- Multiplying a weight-m state by a weight-n state gives weight m + n. -/
-theorem mul_mem_rankOneWeightPiece {m n : ℕ} {p q : HeisenbergFockSpace R R}
-    (hp : p ∈ rankOneWeightPiece R m) (hq : q ∈ rankOneWeightPiece R n) :
-    p * q ∈ rankOneWeightPiece R (m + n) := by
-  rw [mem_rankOneWeightPiece] at hp hq ⊢
-  rw [map_mul]
-  exact hp.mul hq
-
 /-- Each rank-one Fock weight piece is finitely generated over its coefficient ring. -/
 instance (w : ℕ) : Module.Finite R (rankOneWeightPiece R w) := by
   classical
-  let := (Finsupp.finite_natSucc_weight_eq w).fintype
   let e := (SymmetricAlgebra.equivMvPolynomial
     (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R))).toLinearEquiv.ofSubmodule'
       (MvPolynomial.weightedHomogeneousSubmodule R Nat.succ w)
-  have : Module.Finite R (MvPolynomial.weightedHomogeneousSubmodule R Nat.succ w) := by
-    rw [MvPolynomial.weightedHomogeneousSubmodule_eq_finsupp_supported]
-    exact Module.Finite.of_basis (MvPolynomial.basisRestrictSupport R
-      {d : ℕ →₀ ℕ | Finsupp.weight Nat.succ d = w})
+  have : Module.Finite R (MvPolynomial.weightedHomogeneousSubmodule R Nat.succ w) :=
+    Module.Finite.of_fg (MvPolynomial.weightedHomogeneousSubmodule_fg_of_finite_le Nat.succ
+      (fun _ => Nat.succ_ne_zero _) (fun n => (Finset.range n).finite_toSet.subset
+        fun x hx => Finset.mem_range.mpr (Nat.lt_of_succ_le hx)) w)
   unfold rankOneWeightPiece
   exact Module.Finite.of_surjective e.symm.toLinearMap e.symm.surjective
 
