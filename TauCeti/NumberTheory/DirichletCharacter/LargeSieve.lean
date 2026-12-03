@@ -10,11 +10,13 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.NumberTheory.DirichletCharacter.GaussSum
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Analysis.Fourier.LargeSieve.Farey
 import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.NumberTheory.DirichletCharacter.GaussSum
 
 /-!
-# Primitive character sums and exponential sums at one modulus
+# The large sieve for primitive Dirichlet characters
 
 Let `χ` be a primitive Dirichlet character modulo `q`. Its values are recovered from the additive
 characters of `ZMod q` through the Gauss sum of `χ⁻¹`:
@@ -29,18 +31,27 @@ the single-modulus step of the Bombieri–Davenport reduction of the large sieve
 characters to the additive large sieve. The frequencies are arbitrary integers: the statements
 cover intervals `M + 1, …, M + H` in any indexing.
 
+Summing over the moduli `q ≤ Q` and applying the additive large sieve at the reduced fractions
+(`TauCeti.sum_range_sum_units_norm_sum_Ico_fourierChar_sq_le`) gives the large sieve for
+primitive characters,
+`∑_{q ≤ Q} (q / φ(q)) ∑_{χ primitive mod q} |∑_{M ≤ n < M + H} a_n χ(n)| ^ 2 ≤`
+`(H + 2 Q ^ 2) ∑_n |a_n| ^ 2`.
+
 ## Main results
 
 * `DirichletCharacter.IsPrimitive.gaussSum_inv_mul_sum_eq`: the Gauss expansion of a weighted
   character sum, with the standard additive character.
 * `DirichletCharacter.sum_norm_sum_units_inv_mul_sq`: Parseval's identity
   `∑_χ |∑_u χ⁻¹(u) F(u)| ^ 2 = φ(q) ∑_u |F(u)| ^ 2` over all characters modulo `q`.
-* `DirichletCharacter.div_totient_mul_sum_isPrimitive_norm_sum_sq_le`: the inequality displayed
-  above.
+* `DirichletCharacter.div_totient_mul_sum_isPrimitive_norm_sum_sq_le`: the single-modulus
+  inequality displayed above.
+* `DirichletCharacter.sum_range_div_totient_mul_sum_isPrimitive_norm_sum_sq_le`: the large sieve
+  for primitive characters.
 
 ## References
 
-* K. S. Kedlaya, *Notes on analytic number theory*, Chapter 16, §16.2, proof of Theorem 16.2.
+* K. S. Kedlaya, *Notes on analytic number theory*, Chapter 16, §16.2, Theorem 16.2 and its proof
+  (with the weaker constant `H + 2 Q ^ 2` in place of `H - 1 + Q ^ 2`).
 -/
 
 public section
@@ -143,5 +154,38 @@ example (M : ℤ) (H : ℕ) (a : ℕ → ℂ) :
       ∑ u : (ZMod q)ˣ, ‖∑ j ∈ range H, a j *
         (Real.fourierChar (((M + j + 1 : ℤ) : ℝ) * (((u : ZMod q).val : ℝ) / q)) : ℂ)‖ ^ 2 :=
   div_totient_mul_sum_isPrimitive_norm_sum_sq_le (range H) a fun j ↦ M + j + 1
+
+/-- **The large sieve for primitive Dirichlet characters.** For every integer `M`, natural numbers
+`H` and `Q`, and coefficients `a`,
+`∑_{1 ≤ q ≤ Q} (q / φ(q)) ∑_{χ primitive mod q} |∑_{M ≤ n < M + H} a_n χ(n)| ^ 2 ≤`
+`(H + 2 Q ^ 2) ∑_{M ≤ n < M + H} |a_n| ^ 2`, where the modulus `q + 1` is indexed by
+`q ∈ range Q`. All moduli are included, among them `1`, whose only character is primitive. -/
+theorem sum_range_div_totient_mul_sum_isPrimitive_norm_sum_sq_le
+    [∀ q, DecidablePred fun χ : DirichletCharacter ℂ q ↦ χ.IsPrimitive] (Q : ℕ) (M : ℤ) (H : ℕ)
+    (a : ℤ → ℂ) :
+    ∑ q ∈ range Q, ((q + 1 : ℕ) : ℝ) / (q + 1).totient *
+        ∑ χ ∈ (univ : Finset (DirichletCharacter ℂ (q + 1))).filter (·.IsPrimitive),
+          ‖∑ n ∈ Ico M (M + H), a n * χ (n : ZMod (q + 1))‖ ^ 2 ≤
+      ((H : ℝ) + 2 * Q ^ 2) * ∑ n ∈ Ico M (M + H), ‖a n‖ ^ 2 :=
+  (sum_le_sum fun q _ ↦ div_totient_mul_sum_isPrimitive_norm_sum_sq_le (q := q + 1)
+    (Ico M (M + H)) a fun n ↦ n).trans
+      (TauCeti.sum_range_sum_units_norm_sum_Ico_fourierChar_sq_le Q M H a)
+
+open Classical in
+/-- The large sieve for primitive characters with the moduli `1, …, Q` indexed by `Fin Q` and the
+consecutive frequencies `M + 1, …, M + H`. -/
+example (Q H : ℕ) (M : ℤ) (a : ℕ → ℂ) :
+    ∑ q : Fin Q, ((q + 1 : ℕ) : ℝ) / (q + 1 : ℕ).totient *
+        ∑ χ ∈ (univ : Finset (DirichletCharacter ℂ (q + 1))).filter (·.IsPrimitive),
+          ‖∑ j ∈ range H, a j * χ ((M + j + 1 : ℤ) : ZMod (q + 1))‖ ^ 2 ≤
+      ((H : ℝ) + 2 * Q ^ 2) * ∑ j ∈ range H, ‖a j‖ ^ 2 := by
+  have h := sum_range_div_totient_mul_sum_isPrimitive_norm_sum_sq_le Q (M + 1) H
+    fun n ↦ a (n - (M + 1)).toNat
+  simp only [sum_Ico_int_add_eq_sum_range] at h
+  have hj (j : ℕ) : (M + j + 1 - (M + 1)).toNat = j := by omega
+  simp only [add_right_comm M 1, hj] at h
+  rwa [Fin.sum_univ_eq_sum_range (fun q ↦ ((q + 1 : ℕ) : ℝ) / (q + 1 : ℕ).totient *
+    ∑ χ ∈ (univ : Finset (DirichletCharacter ℂ (q + 1))).filter (·.IsPrimitive),
+      ‖∑ j ∈ range H, a j * χ ((M + j + 1 : ℤ) : ZMod (q + 1))‖ ^ 2)]
 
 end DirichletCharacter
