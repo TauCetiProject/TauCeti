@@ -153,11 +153,11 @@ theorem IsProperMap.of_isEmbedding_of_range_eq {X' Y' : Type*} [TopologicalSpace
     exact hle
 
 /-- **An inducing map with closed range is proper.** This extends Mathlib's
-`Topology.IsClosedEmbedding.isProperMap` to maps that need not be injective: a limit of the image
-of an ultrafilter lies in the closed range, and the inducing map pulls its neighbourhood filter
-back to a neighbourhood filter of any preimage point. -/
+`Topology.IsClosedEmbedding.isProperMap` to maps that need not be injective. -/
 theorem Topology.IsInducing.isProperMap (hf : IsInducing f) (h : IsClosed (Set.range f)) :
     IsProperMap f := by
+  -- A limit of the image of an ultrafilter lies in the closed range, and the inducing map pulls
+  -- its neighbourhood filter back to the neighbourhood filter of any preimage point.
   refine isProperMap_iff_ultrafilter.mpr ⟨hf.continuous, fun 𝒰 y hy ↦ ?_⟩
   obtain ⟨x, rfl⟩ : y ∈ Set.range f := h.mem_of_tendsto hy (.of_forall Set.mem_range_self)
   exact ⟨x, rfl, by rwa [hf.nhds_eq_comap, ← map_le_iff_le_comap]⟩
