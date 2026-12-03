@@ -257,7 +257,7 @@ theorem IsCompact.closure_convexHull_insert_subset_of_forall_starConvex {𝕜 E 
       rw [Set.insert_eq]
       exact (TauCeti.isCompact_convexHull_union (by simp)
         (by rwa [hKc.convexHull_eq])).isClosed)).trans
-    (hKc.convexHull_insert_subset_of_forall_starConvex hx h)
+    (TauCeti.convexHull_insert_subset_of_forall_starConvex hx h)
 
 namespace TopologicalSpace.Compacts
 
