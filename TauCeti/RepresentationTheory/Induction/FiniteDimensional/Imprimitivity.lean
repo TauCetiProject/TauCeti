@@ -60,10 +60,9 @@ private noncomputable def indLift (W : Subrepresentation (ρ.comp H.subtype)) :
 private theorem indLift_mk_inv (W : Subrepresentation (ρ.comp H.subtype)) (g : G)
     (w : W.toSubmodule) :
     indLift W (IndV.mk H.subtype W.toRepresentation g⁻¹ w) = ρ g w := by
-  have := IndV.lift_mk (ρ := W.toRepresentation) (τ := ρ) H.subtype W.toSubmodule.subtype
-    (fun _ ↦ LinearMap.ext fun _ ↦ rfl) g⁻¹ w
-  rw [inv_inv] at this
-  exact this
+  simpa only [indLift, IntertwiningMap.coe_mk, Submodule.subtype_apply, inv_inv] using
+    IndV.lift_mk (ρ := W.toRepresentation) (τ := ρ) H.subtype W.toSubmodule.subtype
+      (fun _ ↦ LinearMap.ext fun _ ↦ rfl) g⁻¹ w
 
 /-- The map `Ind_H^G W → V` is onto as soon as the translates of `W` span `V`. -/
 private theorem surjective_indLift (W : Subrepresentation (ρ.comp H.subtype))
