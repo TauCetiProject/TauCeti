@@ -98,25 +98,27 @@ namespace IsMorse
 
 variable (hf : IsMorse 𝓘(ℝ, E) f) {s t : Set ℝ}
 
+include hf in
+/-- At a critical point of a Morse function `f`, the index of `-f` is `j` exactly when the index of
+`f` is `k`, for `j + k = dim M`. -/
+theorem manifoldMorseIndex_neg_eq_iff {x : M} (hx : x ∈ criticalPoints 𝓘(ℝ, E) f) {j k : ℕ}
+    (hjk : j + k = finrank ℝ E) :
+    manifoldMorseIndex 𝓘(ℝ, E) (-f) x = j ↔ manifoldMorseIndex 𝓘(ℝ, E) f x = k := by
+  have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+    hx).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  omega
+
 /-- **Critical points of complementary index in opposite sets.** For a Morse function `f` and
 `t = -s`, the critical points of `-f` of index `j` with value in `t` are the critical points of `f`
 of index `k` with value in `s`, when `j + k = dim M`. -/
 def morseGeneratorsNegEquiv {j k : ℕ} (hjk : j + k = finrank ℝ E) (hst : -s = t) :
     MorseGenerators E (-f) j t ≃ MorseGenerators E f k s where
-  toFun p := ⟨Set.equivOfEq criticalPoints_neg p.val, by
-      have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-        (by simpa using p.val.property)).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-      have := p.property.1
-      simp only [Set.equivOfEq_apply] at *
-      omega, by
+  toFun p := ⟨Set.equivOfEq criticalPoints_neg p.val,
+      (hf.manifoldMorseIndex_neg_eq_iff (by simpa using p.val.property) hjk).1 p.property.1, by
       subst hst
       simpa using p.property.2⟩
-  invFun q := ⟨(Set.equivOfEq criticalPoints_neg).symm q.val, by
-      have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-        q.val.property).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-      have := q.property.1
-      simp only [Set.equivOfEq_symm_apply] at *
-      omega, by
+  invFun q := ⟨(Set.equivOfEq criticalPoints_neg).symm q.val,
+      (hf.manifoldMorseIndex_neg_eq_iff q.val.property hjk).2 q.property.1, by
       subst hst
       simpa using q.property.2⟩
   left_inv _ := rfl
@@ -160,14 +162,11 @@ def dual : MorseBoundaryCoeffs E (-f) R where
   finite_criticalPoints := by
     rw [criticalPoints_neg]
     exact C.finite_criticalPoints
-  morseIndex_eq_add_one_of_coeff_ne_zero {q p} hqp := by
-    have h := C.morseIndex_eq_add_one_of_coeff_ne_zero (right_ne_zero_of_mul hqp)
-    have hp := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      (by simpa using p.property)).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-    have hq := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      (by simpa using q.property)).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-    simp only [Set.equivOfEq_apply] at h hp hq
-    omega
+  morseIndex_eq_add_one_of_coeff_ne_zero {q p} hqp :=
+    (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+      (by simpa using p.property)).manifoldMorseIndex_neg_eq_add_one_of_eq_add_one
+      (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints (by simpa using q.property))
+      (C.morseIndex_eq_add_one_of_coeff_ne_zero (right_ne_zero_of_mul hqp))
   value_lt_of_coeff_ne_zero {q p} hqp := by
     have h := C.value_lt_of_coeff_ne_zero (right_ne_zero_of_mul hqp)
     simp only [Set.equivOfEq_apply] at h
@@ -285,20 +284,25 @@ theorem cochainToNegChain_comp_boundaryOn (hst : -s = t) (i k : ℕ)
       (hf.morseGeneratorsNegEquiv hik hst q).property.1
     -- The value of `a` on the boundary of `q` is the sum of its values at the critical points `r`
     -- of index `i` weighted by the boundary coefficients from `q` to `r`.
-    rw [cochainToNegChain_apply C hf hst hik, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
-      LinearMap.comp_apply, ← Finsupp.univ_sum_single (C.boundaryOn s i _), map_sum,
-      ← ULift.moduleEquiv_apply (R := R), map_sum, Finset.sum_mul,
-      boundaryOn_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _]
-    refine (Fintype.sum_equiv e.symm _ _ fun r ↦ ?_)
-    rw [cochainToNegChain_apply C hf hst (by omega), e.apply_symm_apply, dual_coeff,
-      boundaryOn_single_apply, one_mul, ← Finsupp.smul_single_one, map_smul, map_smul,
-      ULift.moduleEquiv_apply, smul_eq_mul]
+    have hlin (c : MorseGenerators E f i s →₀ R) :
+        (a.hom c).down = ∑ r, c r * (a.hom (Finsupp.single r 1)).down := by
+      conv_lhs => rw [← Finsupp.univ_sum_single c]
+      rw [← ULift.moduleEquiv_apply (R := R), map_sum, map_sum]
+      refine Finset.sum_congr rfl fun r _ ↦ ?_
+      rw [← Finsupp.smul_single_one, map_smul, map_smul]
+      simp
+    simp only [cochainToNegChain_apply C hf hst hik, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
+      LinearMap.comp_apply]
+    rw [hlin, boundaryOn_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _, Finset.sum_mul]
+    refine Fintype.sum_equiv e.symm _ _ fun r ↦ ?_
+    simp only [boundaryOn_single_apply, one_mul, e, Equiv.apply_symm_apply, dual_coeff,
+      cochainToNegChain_apply C hf hst (by omega : k + 1 + i = _)]
     -- The coefficients agree, as `TauCeti.IsMorse.morseGeneratorsNegEquiv` does not move the
     -- underlying critical points, and what remains is the comparison of the signs.
     have hc : C.coeff (Set.equivOfEq criticalPoints_neg q.val)
         (Set.equivOfEq criticalPoints_neg (e.symm r).val) =
           C.coeff (hf.morseGeneratorsNegEquiv hik hst q).val r.val :=
-      (rfl)
+      congrArg₂ C.coeff (Subtype.ext (by simp)) (Subtype.ext (by simp [e]))
     rw [hc, hq, Nat.choose_succ_succ' (i + 1), Nat.choose_one_right, pow_add]
     ring
   · rw [C.cochainToNegChain_eq_zero hf hst hik, C.cochainToNegChain_eq_zero hf hst (by omega),
@@ -337,8 +341,7 @@ def cohomologyEquivNegHomology [s.OrdConnected] [t.OrdConnected] (hst : -s = t) 
       (C.bijective_cochainToNegChain hf hst (by omega)))
     -- No critical point has index `n + 1`, for `f` or for `-f`.
     (by
-      have : IsEmpty (MorseGenerators E f (finrank ℝ E + 1) s) :=
-        ⟨fun p ↦ (manifoldMorseIndex_le_finrank.trans_lt (Nat.lt_succ_self _)).ne p.property.1⟩
+      have := isEmpty_morseGenerators_finrank_add_one (E := E) (f := f) s
       have : Subsingleton ((C.complexOn s).X (finrank ℝ E + 1) ⟶ ModuleCat.of R (ULift.{u} R)) :=
         ⟨fun a b ↦ ((ModuleCat.isZero_iff_subsingleton).2
           (inferInstanceAs (Subsingleton (MorseGenerators E f _ s →₀ R)))).eq_of_src a b⟩
@@ -346,8 +349,7 @@ def cohomologyEquivNegHomology [s.OrdConnected] [t.OrdConnected] (hst : -s = t) 
       -- `ChainComplex.linearYonedaObj`, so the instance is supplied explicitly.
       exact @ModuleCat.isZero_of_subsingleton R _ _ this)
     (by
-      have : IsEmpty (MorseGenerators E (-f) (finrank ℝ E + 1) t) :=
-        ⟨fun p ↦ (manifoldMorseIndex_le_finrank.trans_lt (Nat.lt_succ_self _)).ne p.property.1⟩
+      have := isEmpty_morseGenerators_finrank_add_one (E := E) (f := -f) t
       rw [complexOn_X, ModuleCat.isZero_iff_subsingleton]
       infer_instance)
     hik |>.toLinearEquiv
