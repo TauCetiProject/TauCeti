@@ -101,16 +101,12 @@ example : ¬ IsSeparator (residueFG k[ε]) := by
   have hε : DualNumber.eps ∈ maximalIdeal k[ε] :=
     (DualNumber.maximalIdeal_eq_span_singleton_eps (K := k)) ▸ Ideal.mem_span_singleton_self _
   -- `ε ∈ 𝔪` acts by zero on the residue field `k = k[ε] ⧸ 𝔪`.
-  have hk (x : residueFG k[ε]) : (DualNumber.eps : k[ε]) • x = 0 := by
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, smul_eq_mul]
-    exact Ideal.mul_mem_right y _ hε
+  have hk (x : residueFG k[ε]) : (DualNumber.eps : k[ε]) • x = 0 :=
+    (maximalIdeal k[ε]).isTorsionBySet_of_isScalarTower (k[ε] ⧸ maximalIdeal k[ε]) (x := x)
+      (a := ⟨_, hε⟩)
   have h0 := h (FGModuleCat.ofHom (LinearMap.lsmul k[ε] k[ε] DualNumber.eps)) fun g ↦
     FGModuleCat.hom_ext (LinearMap.ext fun x ↦ by
-      simp only [ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp,
-        LinearMap.comp_apply, FGModuleCat.hom_hom_ofHom, ObjectProperty.zero_hom,
-        ModuleCat.hom_zero, LinearMap.zero_apply]
-      rw [LinearMap.lsmul_apply, ← LinearMap.map_smul, hk, map_zero])
+      simp [-smul_eq_mul, ← map_smul, hk])
   exact DualNumber.eps_ne_zero (R := k) (by simpa using congr(($h0).hom.hom (1 : k[ε])))
 
 /-- *dominantDimension_end_self_dualNumber*: `B` is self-injective, so `End_B(B) ≅ Bᵐᵒᵖ` has
