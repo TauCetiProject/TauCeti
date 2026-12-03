@@ -89,7 +89,7 @@ theorem genus_compactifiedQuotient_of_doubleTriangle :
     RiemannSurface.genus Γ.CompactifiedQuotient = 0 := by
   have := (P.doubleTriangleSidePairing h₀ h₁).finiteCWType_compactifiedQuotient hmap hlf hdisj
   exact RiemannSurface.genus_eq_of_eulerChar_eq
-    (by rw [eulerChar_compactifiedQuotient_of_doubleTriangle hmap hlf hdisj]; rfl)
+    (by rw [eulerChar_compactifiedQuotient_of_doubleTriangle hmap hlf hdisj]; norm_num)
 
 end Double
 
@@ -124,6 +124,6 @@ theorem genus_compactifiedQuotient_triangleGroup (hp : P.interiorAngle 0 = p.ang
   have := (isCofinite_triangleGroup hp hq hr).discreteTopology
   have := (isCofinite_triangleGroup hp hq hr).finiteCWType_compactifiedQuotient
   exact RiemannSurface.genus_eq_of_eulerChar_eq
-    (by rw [eulerChar_compactifiedQuotient_triangleGroup hp hq hr]; rfl)
+    (by rw [eulerChar_compactifiedQuotient_triangleGroup hp hq hr]; norm_num)
 
 end TauCeti.UpperHalfPlane.ConvexPolygon

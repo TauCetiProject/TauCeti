@@ -114,7 +114,8 @@ private theorem isLeft_and_cycleMap_ne_one_iff (j : Fin 4) :
 /-! ### Vertex cycles -/
 
 /-- **The finite vertex cycles of the double of a triangle.** They correspond to the finite
-vertices of the triangle: `{P 0}`, `{P 1}` and `{P 2, P 2'}`. -/
+vertices of the triangle: of the three vertex cycles `{P 0}`, `{P 1}` and `{P 2, P 2'}` of the
+double, those at finite vertices of `P`. -/
 theorem natCard_finiteVertexCycle_doubleTriangleSidePairing :
     Nat.card (P.doubleTriangleSidePairing h₀ h₁).FiniteVertexCycle =
       Nat.card {i : Fin 3 // (P.vertex i).isLeft} :=

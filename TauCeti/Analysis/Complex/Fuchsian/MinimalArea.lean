@@ -189,8 +189,9 @@ theorem isLeast_covolume :
   obtain ⟨P, hp, hq, hr⟩ := TriangleOrder.isHyperbolic_iff_exists_interiorAngle_eq.1 h
   refine ⟨P.triangleGroup, (ConvexPolygon.isCofinite_triangleGroup hp hq hr).discreteTopology, ?_⟩
   rw [ConvexPolygon.covolume_triangleGroup hp hq hr]
-  norm_num [TriangleOrder.reciprocal_elliptic]
-  ring_nf
+  congr 1
+  simp only [TriangleOrder.reciprocal_elliptic]
+  ring
 
 /-- **The minimal covolume with a cusp.** `π / 3` is the least covolume of a discrete subgroup of
 `PSL(2, ℝ)` with a cusp. It is attained by the image of `PSL(2, ℤ)`. -/
