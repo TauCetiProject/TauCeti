@@ -171,6 +171,7 @@ private theorem apply_integral_over (ξ : NormOneTameCharacter K L Q)
   rw [ξ.apply_integral x hx]
   let u (w : HeightOneSpectrum (𝓞 L)) :=
     w.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 L) L x.val, hx⟩
+  -- Fold the reduction into `u` so the product comparisons use the same local argument.
   change (∏ w : Q, ξ.residueCharacter w (u w)) = ∏ w : S, ξ.residueCharacterAt w (u w)
   rw [Finset.prod_coe_sort S (fun w ↦ ξ.residueCharacterAt w (u w))]
   calc
