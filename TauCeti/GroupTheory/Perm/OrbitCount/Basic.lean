@@ -31,6 +31,8 @@ permutations of the same type.
 * `TauCeti.orbitCount_mul_comm` and `Equiv.Perm.sameCycle_mul_comm_iff`: the two products `σ * τ`
   and `τ * σ` are conjugate, so they have the same number of orbits, and their cycles correspond
   under `σ`.
+* `Function.Involutive.min_eq_min_iff`: two points of an involution have the same least
+  representative exactly when they lie in the same orbit.
 * `Function.Involutive.orbitCount_eq_natCard_le`: an involution of a linear order has one orbit
   for each point `i` with `i ≤ f i`.
 * `TauCeti.orbitCount_prodCongrRight_const`: permuting the second factor of a product by the same
@@ -249,6 +251,23 @@ theorem _root_.Equiv.orbitCount_permCongr (e : α ≃ β) (σ : Equiv.Perm α) :
     rw [← hz, Equiv.permCongr_apply, Equiv.symm_apply_apply] at hi
     exact hi
 
+/-- Two points of an involution `f` have the same least orbit representative exactly when
+they are equal or one is the image of the other under `f`. -/
+theorem _root_.Function.Involutive.min_eq_min_iff [LinearOrder α] {f : α → α}
+    (hf : Function.Involutive f) {i j : α} :
+    min i (f i) = min j (f j) ↔ i = j ∨ f i = j := by
+  constructor
+  · intro h
+    rcases min_choice i (f i) with hi | hi <;>
+      rcases min_choice j (f j) with hj | hj <;> rw [hi, hj] at h
+    · exact .inl h
+    · exact .inr ((congrArg f h).trans (hf j))
+    · exact .inr h
+    · exact .inl (hf.injective h)
+  · rintro (rfl | rfl)
+    · rfl
+    · rw [hf i, min_comm]
+
 /-- An involution of a linearly ordered type has one orbit for each point `i` with `i ≤ f i`:
 each orbit `{i, f i}` is represented by its least element. -/
 theorem _root_.Function.Involutive.orbitCount_eq_natCard_le [LinearOrder α] {f : Equiv.Perm α}
@@ -262,18 +281,8 @@ theorem _root_.Function.Involutive.orbitCount_eq_natCard_le [LinearOrder α] {f 
   have hr : Function.Surjective r := fun i ↦ ⟨i, Subtype.ext (min_eq_left i.property)⟩
   have hker (i j : α) : f.SameCycle i j ↔ r i = r j := by
     rw [hf.sameCycle_iff, Subtype.ext_iff]
-    constructor
-    · rintro (rfl | rfl)
-      · rfl
-      · simp only [r, hf j, min_comm]
-    · intro h
-      simp only [r] at h
-      rcases min_choice i (f i) with hi | hi <;>
-        rcases min_choice j (f j) with hj | hj <;> rw [hi, hj] at h
-      · exact Or.inl h
-      · exact Or.inr h
-      · exact Or.inr (by rw [← h, hf i])
-      · exact Or.inl (f.injective h)
+    simpa only [r, eq_comm (a := j), eq_comm (a := f j), eq_comm (a := min j (f j))]
+      using (hf.min_eq_min_iff (i := j) (j := i)).symm
   rw [orbitCount_def]
   exact Nat.card_congr ((Quotient.congrRight (r := SameCycle.setoid f) (r' := Setoid.ker r)
     hker).trans (Setoid.quotientKerEquivOfSurjective r hr))

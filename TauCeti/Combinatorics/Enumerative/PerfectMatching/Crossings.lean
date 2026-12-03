@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
+public import TauCeti.Data.Finset.Inversions
 
 /-!
 # Crossings of a perfect matching of a linear order
@@ -165,15 +166,15 @@ of the interval from `x` to `D.val x`. -/
 theorem card_crossing_inversions_of_arc_labels (D : PerfectMatching α) {ι : Type*}
     [LinearOrder ι] (r : α → ι) (hr : ∀ x, r (D.val x) = r x)
     (hi : ∀ x y, r x = r y → x = y ∨ D.val x = y) :
-    #{p : α × α | (p.1 < p.2 ∧ r p.2 < r p.1) ∧
-      (p.2 < D.val p.1 ∧ (D.val p.2 < p.1 ∨ D.val p.1 < D.val p.2))} =
+    #((univ.inversions r).filter fun p ↦
+      p.2 < D.val p.1 ∧ (D.val p.2 < p.1 ∨ D.val p.1 < D.val p.2)) =
       D.val.matchingCrossings := by
   rw [Equiv.Perm.matchingCrossings_def]
   refine card_nbij' (fun p ↦ if D.val p.2 < p.1 then (D.val p.2, p.1) else p)
     (fun p ↦ if r p.2 < r p.1 then p else (p.2, D.val p.1)) ?_ ?_ ?_ ?_
   all_goals
     rintro ⟨x, y⟩ h
-    simp only [mem_coe, mem_filter, mem_univ, true_and] at h ⊢
+    simp only [mem_coe, mem_filter, mem_inversions, mem_univ, true_and] at h ⊢
   · split <;> simp only [D.apply_apply] <;> grind
   · have hne : r x ≠ r y := by
       intro he
@@ -191,12 +192,12 @@ have the same parity as the crossings. Both endpoints of each arc carry its labe
 theorem even_inversions_arc_labels_iff (D : PerfectMatching α) {ι : Type*} [LinearOrder ι]
     (r : α → ι) (hr : ∀ x, r (D.val x) = r x)
     (hi : ∀ x y, r x = r y → x = y ∨ D.val x = y) :
-    Even #{p : α × α | p.1 < p.2 ∧ r p.2 < r p.1} ↔ Even D.val.matchingCrossings := by
+    Even #(univ.inversions r) ↔ Even D.val.matchingCrossings := by
   classical
   let C (p : α × α) := p.2 < D.val p.1 ∧ (D.val p.2 < p.1 ∨ D.val p.1 < D.val p.2)
-  let s : Finset (α × α) := {p | p.1 < p.2 ∧ r p.2 < r p.1}
-  have hC : #(s.filter C) = D.val.matchingCrossings := by
-    simpa only [s, C, filter_filter] using D.card_crossing_inversions_of_arc_labels r hr hi
+  let s := univ.inversions r
+  have hC : #(s.filter C) = D.val.matchingCrossings :=
+    D.card_crossing_inversions_of_arc_labels r hr hi
   -- Inversions not counted above pair off by moving one endpoint along its arc.
   let t := s.filter (fun p ↦ ¬C p)
   let f (p : α × α) := if D.val p.1 < p.2 then (D.val p.1, p.2) else (p.1, D.val p.2)
@@ -208,7 +209,7 @@ theorem even_inversions_arc_labels_iff (D : PerfectMatching α) {ι : Type*} [Li
     have hy : D.val y ≠ x := fun he ↦ hne (D.apply_eq_of_apply_eq he)
     have hxy := D.apply_ne x
     have hyy := D.apply_ne y
-    simp only [t, s, C, mem_filter, mem_univ, true_and] at hp ⊢
+    simp only [t, s, C, mem_filter, mem_inversions, mem_univ, true_and] at hp ⊢
     by_cases h : D.val x < y
     · simp [f, h, hr, D.apply_apply, hp.1.1, hp.1.1.not_gt, hp.1.2, hxy]
     · have h' : x < D.val y ∧ D.val y < D.val x := by grind
@@ -218,9 +219,8 @@ theorem even_inversions_arc_labels_iff (D : PerfectMatching α) {ι : Type*} [Li
     let g (p : t) : t := ⟨f p, (hf p p.prop).1⟩
     have hg : Function.Involutive g := fun p ↦ Subtype.ext (hf p p.prop).2.1
     rw [← Fintype.card_coe]
-    refine even_card_of_nonempty_perfectMatching _ ⟨⟨⟨g, g, hg, hg⟩, ?_⟩⟩
-    rw [isPerfectMatching_iff]
-    exact ⟨hg, fun p h ↦ (hf p.val p.prop).2.2 (congrArg Subtype.val h)⟩
+    exact even_card_of_nonempty_perfectMatching _
+      ⟨PerfectMatching.ofInvolutive hg (fun p h ↦ (hf p.val p.prop).2.2 (congrArg Subtype.val h))⟩
   have hs := card_filter_add_card_filter_not C (s := s)
   have hParity : Even #s ↔ Even #(s.filter C) := by
     rw [← hs, Nat.even_add, iff_true_intro ht, iff_true]

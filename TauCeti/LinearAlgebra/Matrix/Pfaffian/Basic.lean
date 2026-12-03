@@ -140,12 +140,8 @@ private theorem prod_arcKernel {n : ℕ} (A : Matrix (Fin n) (Fin n) R)
       (-1) ^ D.val.matchingCrossings := by
     have h := D.even_inversions_arc_labels_iff r hr hi
     rw [← neg_one_pow_congr h, ← prod_const]
-    calc
-      _ = ∏ p ∈ ({p : Fin n × Fin n | p.1 < p.2} : Finset _),
-          (if r p.2 < r p.1 then (-1 : R) else 1) := by
-        rw [← univ_product_univ, prod_filter_product univ univ (· < ·)
-          (fun i j ↦ if r j < r i then (-1 : R) else 1)]
-      _ = _ := by rw [← prod_filter, filter_filter]
+    rw [prod_univ_inversions r (fun _ _ ↦ (-1 : R))]
+    simp only [prod_filter, ite_and]
   have hw (i : Fin n) : (∏ j ∈ Ioi i, if D.val i = j then A i j else 1) =
       if i < D.val i then A i (D.val i) else 1 := by
     simp only [Finset.prod_ite_eq, mem_Ioi]
@@ -170,14 +166,8 @@ private theorem pfaffian_submatrix_perm_fin {n : ℕ} (A : Matrix (Fin n) (Fin n
   let r (i : Fin n) := min i (E.val i)
   have hr (i : Fin n) : r (E.val i) = r i := by
     simp only [r, E.apply_apply, min_comm]
-  have hi (i j : Fin n) (h : r i = r j) : i = j ∨ E.val i = j := by
-    rcases min_choice i (E.val i) with h₁ | h₁ <;>
-      rcases min_choice j (E.val j) with h₂ | h₂ <;>
-      simp only [r, h₁, h₂] at h
-    · exact .inl h
-    · exact .inr (E.apply_eq_of_apply_eq h.symm)
-    · exact .inr h
-    · exact .inl (E.val.injective h)
+  have hi (i j : Fin n) (h : r i = r j) : i = j ∨ E.val i = j :=
+    E.prop.involutive.min_eq_min_iff.mp h
   have he (i : Fin n) : E.val (σ i) = σ (D.val i) :=
     PerfectMatching.congr_val_apply_apply σ D i
   have hs (i j : Fin n) : arcKernel A E r i j = -arcKernel A E r j i := by
@@ -210,8 +200,9 @@ theorem pfaffian_submatrix_perm (A : Matrix α α R) (σ : Equiv.Perm α)
   have he (i) : e (τ i) = σ (e i) := by
     simp [τ, Equiv.permCongr_apply]
   have hsub : (A.submatrix e e).submatrix τ τ = (A.submatrix σ σ).submatrix e e := by
-    ext i j
-    simp only [submatrix_apply, he]
+    rw [submatrix_submatrix, submatrix_submatrix]
+    have hcomp : (e : Fin (Fintype.card α) → α) ∘ τ = σ ∘ e := funext he
+    rw [hcomp]
   have h := pfaffian_submatrix_perm_fin (A.submatrix e e) τ
     (fun i j hij ↦ hA (e i) (e j) (e.injective.ne hij))
   have hsign : τ.sign = σ.sign := Equiv.Perm.sign_permCongr _ _
