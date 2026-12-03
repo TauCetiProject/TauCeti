@@ -89,6 +89,10 @@ instance memTrivializationAtlas_localTriv (Z : VectorBundleCore 𝕜 B F κ) (i 
     MemTrivializationAtlas (Z.localTriv i) :=
   ⟨⟨i, rfl⟩⟩
 
+/-- Every local trivialization of a vector bundle core belongs to its trivialization atlas. -/
+instance instMemTrivializationAtlasLocalTriv (Z : VectorBundleCore 𝕜 B F κ) (i : κ) :
+    MemTrivializationAtlas (Z.localTriv i) := ⟨⟨i, rfl⟩⟩
+
 /-- A transition between core trivializations is the core coordinate-change map. -/
 @[simp] theorem localTriv_coordChangeL (Z : VectorBundleCore 𝕜 B F κ) {i j : κ} {x : B}
     (hx : x ∈ (Z.localTriv i).baseSet ∩ (Z.localTriv j).baseSet) :
