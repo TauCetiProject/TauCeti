@@ -44,6 +44,8 @@ zero. The sets need not be disjoint, and `S = ∅` gives independence, scaled by
 * `TauCeti.GraphicalModel.sum_margin_eq_margin_sdiff`: summing the margin on `T` over the values
   of the variables in `A ⊆ T` gives the margin on `T \ A`.
 * `TauCeti.GraphicalModel.condIndep_comm`: `A ⊥ B | S` if and only if `B ⊥ A | S`.
+* `TauCeti.GraphicalModel.condIndep_sdiff_iff`: `A ⊥ B | S` only depends on the variables of `A`
+  and `B` outside `S`.
 * `TauCeti.GraphicalModel.condIndep_of_subset`: if `A ⊆ S`, then `A ⊥ B | S` for every `B`.
 * `TauCeti.GraphicalModel.condIndep_of_subsingleton`: variables with at most one value are
   conditionally independent of all variables, given any set.
@@ -198,6 +200,15 @@ theorem condIndep_comm : CondIndep p A B S ↔ CondIndep p B A S :=
 /-- Variables in the conditioning set are conditionally independent of all variables. -/
 theorem condIndep_of_subset (h : A ⊆ S) : CondIndep p A B S := fun x => by
   rw [union_right_comm, union_eq_right.2 h, union_comm S B]
+
+/-- Conditional independence given `S` only depends on the variables of `A` and `B` outside `S`. -/
+@[simp]
+theorem condIndep_sdiff_iff : CondIndep p (A \ S) (B \ S) S ↔ CondIndep p A B S := by
+  have h : A \ S ∪ B \ S ∪ S = A ∪ B ∪ S := by
+    ext v
+    simp only [mem_union, mem_sdiff]
+    tauto
+  simp only [condIndep_iff, h, sdiff_union_self_eq_union]
 
 /-- The empty set of variables is conditionally independent of every set, given any set. -/
 @[simp]
