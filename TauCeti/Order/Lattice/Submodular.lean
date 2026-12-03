@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Order.Filter.Extr
 public import Mathlib.Order.SupClosed
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Submodular functions on lattices
@@ -32,6 +33,8 @@ or network representation.
 * `TauCeti.IsSubmodular.isSublattice_minimizers`: minimizers over a sublattice form a sublattice.
 * `TauCeti.IsSubmodular.sub_le_sum_insert_sub`: for a submodular set function, the increase from
   `S` to `S ∪ T` is at most the sum of the increases from `S` to `insert x S` over `x ∈ T \ S`.
+* `TauCeti.IsSubmodular.union_le_of_insert_le`: adjoining elements with nonpositive individual
+  gains to a natural-valued submodular function cannot increase its value.
 * `TauCeti.IsSymmSubmodular.sdiff_add_sdiff_le`: the posimodular inequality.
 -/
 
@@ -154,6 +157,18 @@ theorem sub_le_sum_insert_sub [AddCommGroup K] [Preorder K] [AddLeftMono K]
       _ = (f (insert a S) - f S) + (f (S ∪ T) - f S) := by
           rw [sub_add_sub_comm, add_comm (f (S ∪ T))]
       _ ≤ _ := add_le_add_right ih _
+
+/-- For a natural-valued submodular function `f`, if no element of `T \ S` increases `f`
+when inserted into `S`, then adjoining `T` to `S` does not increase `f`. -/
+theorem union_le_of_insert_le {α : Type*} [DecidableEq α] {f : Finset α → ℕ}
+    (hf : IsSubmodular f) {S T : Finset α} (h : ∀ e ∈ T \ S, f (insert e S) ≤ f S) :
+    f (S ∪ T) ≤ f S := by
+  have hz : IsSubmodular (fun U ↦ (f U : ℤ)) :=
+    (isSubmodular_def _).mpr fun U V ↦ by exact_mod_cast (hf.apply U V)
+  have hsum := hz.sub_le_sum_insert_sub S T
+  have hn : ∑ e ∈ T \ S, ((f (insert e S) : ℤ) - f S) ≤ 0 :=
+    Finset.sum_nonpos fun e he ↦ sub_nonpos.mpr (by exact_mod_cast h e he)
+  omega
 
 end IsSubmodular
 
