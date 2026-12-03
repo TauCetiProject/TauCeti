@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Analysis.Calculus.JointImplicitFunction
 import TauCeti.Dynamics.Billiard.Continuous
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Smoothness of the billiard map
@@ -162,8 +163,7 @@ theorem contDiffAt_nextParam {s v : ℝ} (hs : ContDiffAt ℝ (n + 1) χ s)
   -- since the generating function generates the next-collision map.
   have heq := hG'.eventuallyEq_jointImplicitFunctionOfProdDomain hinv
     (φ := fun x : ℝ × ℝ ↦ χ.nextParam x.1 x.2) (by
-      filter_upwards [((isOpen_lt continuous_fst continuous_snd).inter
-        (isOpen_lt continuous_snd (continuous_fst.add continuous_const))).mem_nhds
+      filter_upwards [(isOpen_setOf_mem_Ioo_add χ.period).mem_nhds
           (χ.nextParam_mem_Ioo hv)] with p hp
       exact χ.nextParam_inner_deriv_chordDir hp)
   have hpt : ((s, t).1, G (s, t)) = (s, v) := by

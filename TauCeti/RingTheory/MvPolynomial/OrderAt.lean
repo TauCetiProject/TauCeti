@@ -74,6 +74,8 @@ The Taylor shift itself preserves the degree in each variable (`MvPolynomial.deg
 * `MvPolynomial.coeff_single_one_taylor`, `MvPolynomial.homogeneousComponent_one_taylor`: the
   linear Taylor coefficients of `p` at `a` are the values `(∂p/∂Xᵢ)(a)` of its partial
   derivatives, so the linear part of `p(a + Y)` is the differential `∑ᵢ (∂p/∂Xᵢ)(a) Yᵢ`.
+* `MvPolynomial.aeval_comp_taylor`, `MvPolynomial.aeval_taylor`: evaluating `taylor a p` at `x`
+  evaluates `p` at the shifted point `x + a`.
 * `MvPolynomial.taylor_rename`: Taylor shifts commute with renaming the variables.
 * `MvPolynomial.taylor_aeval`: the Taylor shift of a substitution `p(g)` at `b` substitutes the
   Taylor shifts of the `g i` at `b`, without their constant terms, into the Taylor shift of `p`
@@ -123,6 +125,17 @@ theorem taylor_X (a : σ → R) (i : σ) : taylor a (X i) = X i + C (a i) :=
 
 theorem taylor_C (a : σ → R) (r : R) : taylor a (C r) = C r :=
   aeval_C _ _
+
+/-- Evaluating a Taylor shift at `x` is evaluating at the shifted point `x + a`. -/
+theorem aeval_comp_taylor {S : Type*} [CommSemiring S] [Algebra R S] (x : σ → S) (a : σ → R) :
+    (aeval x).comp (taylor a) = aeval fun i ↦ x i + algebraMap R S (a i) :=
+  algHom_ext fun i ↦ by simp
+
+@[simp]
+theorem aeval_taylor {S : Type*} [CommSemiring S] [Algebra R S] (x : σ → S) (a : σ → R)
+    (p : MvPolynomial σ R) :
+    aeval x (taylor a p) = aeval (fun i ↦ x i + algebraMap R S (a i)) p := by
+  rw [← AlgHom.comp_apply, aeval_comp_taylor]
 
 /-- Taylor shifts commute with coefficient maps, with the center mapped along the same
 homomorphism. -/
