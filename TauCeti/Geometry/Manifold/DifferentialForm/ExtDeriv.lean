@@ -457,6 +457,14 @@ theorem mextDeriv_ofFunction_zero : mextDeriv (RoughForm.ofFunction I (0 : M →
   ext v
   simp [mextDeriv_ofFunction]
 
+/-- The exterior derivative of a function which is constant near a point vanishes there. -/
+theorem mextDeriv_ofFunction_eq_zero_of_eventuallyEq_const {g : M → F} {x : M}
+    {r : F} (h : g =ᶠ[𝓝 x] fun _ ↦ r) :
+    mextDeriv (RoughForm.ofFunction I g) x = 0 := by
+  have heq : g =ᶠ[𝓝 x] fun y ↦ (0 : M → F) y + r := by simpa using h
+  rw [mextDeriv_ofFunction_eq_of_eventuallyEq_add_const heq, mextDeriv_ofFunction_zero,
+    Pi.zero_apply]
+
 /-- The `0`-form of a differentiable function is closed exactly when the function is locally
 constant. The manifold may have boundary or corners. -/
 theorem mextDeriv_ofFunction_eq_zero_iff [IsManifold I 1 M] {f : M → F}
