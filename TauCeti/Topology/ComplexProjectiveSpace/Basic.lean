@@ -98,7 +98,7 @@ the image of every unit vector. -/
 protected theorem inductionOn {motive : ComplexProjectiveSpace n → Prop}
     (x : ComplexProjectiveSpace n)
     (h : ∀ y : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1, motive (mk n y)) : motive x :=
-  Quotient.inductionOn' x h
+  Quotient.inductionOn x h
 
 /-- Two unit vectors define the same point of complex projective space exactly when they differ
 by a unit complex scalar. -/

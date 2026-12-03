@@ -37,7 +37,7 @@ lies in one of them.
 
 The applications to `𝔰𝔬(p, q)`, `𝔰𝔲(p, q)` and `𝔰𝔭(2n, ℝ)` are in
 `TauCeti.Algebra.Lie.Orthogonal.Cartan`, `TauCeti.Algebra.Lie.IndefiniteUnitary.Cartan` and
-`TauCeti.Algebra.Lie.Symplectic.Cartan`.
+`TauCeti.Algebra.Lie.Symplectic.Cartan.Basic`.
 
 ## Main results
 
@@ -97,6 +97,13 @@ noncomputable def reTraceForm : LinearMap.BilinForm ℝ L :=
 theorem reTraceForm_apply (x y : L) :
     L.reTraceForm x y = TauCeti.reTraceForm 𝕜 n n (x : Matrix n n 𝕜) y := by
   simp [reTraceForm]
+
+open ComplexConjugate in
+/-- `Re tr(x yᴴ)` on a real Lie subalgebra of `𝔤𝔩_n(𝕜)` in matrix entries. -/
+theorem reTraceForm_apply_eq_sum (x y : L) :
+    L.reTraceForm x y =
+      ∑ a, ∑ b, RCLike.re (conj ((x : Matrix n n 𝕜) a b) * (y : Matrix n n 𝕜) a b) := by
+  rw [reTraceForm_apply, reTraceForm_eq_sum]
 
 /-- `Re tr(X Yᴴ)` is symmetric on a real Lie subalgebra of `𝔤𝔩_n(𝕜)`. -/
 theorem isSymm_reTraceForm : L.reTraceForm.IsSymm :=

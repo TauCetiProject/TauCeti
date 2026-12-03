@@ -45,7 +45,7 @@ instance when `F` vanishes outside a bounded interval of times, since `‖D⁻¹
 where it does not exist it is `0`, and the estimate is stated for this value.
 
 The same estimate holds at the pairs `(∞, r)`, `2 ≤ r ≤ ∞`, with `γ = n / 2 - n / r` and a second
-pair as above with `r₁ ≥ 2`, where `q₁ = 2` only at the endpoint
+pair as above with `r₁ ≥ 2`, the pairs `(2, r₁)` included
 (`ContDiffBump.exists_eLpNorm_top_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_tsum`); at
 `(∞, ∞)` it bounds `u` uniformly in space and time.
 
@@ -106,6 +106,8 @@ It is summed over the blocks as follows, along any time exponent `q ≥ 1`.
 
 * `ContDiffBump.exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_littlewoodPaley_le`:
   the frequency-localized retarded estimate, at every pair `(q, r)` and `(q₁, r₁)` as above.
+* The same at the pairs `(∞, r)`, in the `ContDiffBump` namespace,
+  `exists_eLpNorm_top_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_littlewoodPaley_le`.
 * `ContDiffBump.exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_tsum`: the
   retarded Strichartz estimate for the wave equation with forcing in the dyadic `ℓ¹` class.
 * `ContDiffBump.exists_eLpNorm_top_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_tsum`: the
@@ -137,10 +139,68 @@ variable [MeasurableSpace E] [BorelSpace E]
 
 /-! ### The frequency-localized estimate at the pairs `(2, r)` -/
 
+/-- **Bernstein's inequality on the side of the forcing.** In dimension `n ≥ 4`, an estimate for
+the retarded integral of `Pⱼ Pⱼ F` along any time exponent `q`, with the forcing measured along
+every endpoint pair `(2, r₀)`, gives the same estimate with the forcing measured along any pair
+`(2, r₁)` beyond the endpoint: some dyadic multiplier `Qⱼ` has `Pⱼ Qⱼ = Pⱼ`, so `F` may be replaced
+by `Qⱼ F`, and by Bernstein's inequality `Qⱼ` is bounded from `L^{r₁'}` to `L^{r₀'}` with norm a
+constant times `2^{jn (1/r₀ - 1/r₁)}`, the difference of the two scaling exponents. -/
+private theorem exists_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_of_forall_waveEndpoint
+    {q r : ℝ≥0∞} {x : ℝ} {p₁ r₁ r₁' : ℝ≥0∞} [r₁'.HolderConjugate r₁]
+    (hn : 3 < Module.finrank ℝ E)
+    (hqr₁ : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal ≤
+      ((Module.finrank ℝ E : ℝ) - 1) / 2)
+    (h : ∀ r₀ : ℝ≥0∞,
+      1 + ((Module.finrank ℝ E : ℝ) - 1) * (r₀⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2 →
+      ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
+        m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+        ∀ F : ℝ → Lp ℂ 2 (volume : Measure E), Integrable F →
+          eLpNorm (fun t ↦ eLpNorm ((∫ s in Set.Iio t, waveSinPropagator ℂ (t - s)
+              (Lp.fourierMultiplierCLM ℂ m (Lp.fourierMultiplierCLM ℂ m (F s))) :
+                Lp ℂ 2 (volume : Measure E))) r volume) q volume ≤
+            C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ (x + ((Module.finrank ℝ E : ℝ) / 2 -
+              Module.finrank ℝ E * (r₀⁻¹).toReal - ((2 : ℝ≥0∞)⁻¹).toReal) - 1)) *
+              eLpNorm (fun s ↦ eLpNorm (F s) (1 - r₀⁻¹)⁻¹ volume) p₁ volume) :
+    ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
+      m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+      ∀ F : ℝ → Lp ℂ 2 (volume : Measure E), Integrable F →
+        eLpNorm (fun t ↦ eLpNorm ((∫ s in Set.Iio t, waveSinPropagator ℂ (t - s)
+            (Lp.fourierMultiplierCLM ℂ m (Lp.fourierMultiplierCLM ℂ m (F s))) :
+              Lp ℂ 2 (volume : Measure E))) r volume) q volume ≤
+          C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ (x + ((Module.finrank ℝ E : ℝ) / 2 -
+            Module.finrank ℝ E * (r₁⁻¹).toReal - ((2 : ℝ≥0∞)⁻¹).toReal) - 1)) *
+            eLpNorm (fun s ↦ eLpNorm (F s) r₁' volume) p₁ volume := by
+  -- The endpoint exponent `r₀ ≤ r₁`, with Hölder conjugate `r₀' ≥ r₁'`.
+  obtain ⟨r₀, hr₀, hr₀r₁⟩ := exists_waveEndpoint_le_of_le (by exact_mod_cast hn)
+    (ENNReal.HolderConjugate.ne_zero r₁ r₁') hqr₁
+  have hr₀2 := (two_le_and_ne_top_of_waveEndpoint (by exact_mod_cast hn) hr₀).1
+  obtain ⟨C, hC⟩ := h r₀ hr₀
+  obtain ⟨σ, hσ⟩ := φ.exists_fourierMultiplierCLM_dyadicMultiplier_eq (F := ℂ)
+  have hB := ENNReal.coe_toNNReal
+    (φ.memLp_fourierInv_dyadicDilate σ 0 (1 + (1 - r₀⁻¹)⁻¹⁻¹ - r₁'⁻¹)⁻¹).eLpNorm_ne_top
+  -- Passing from `L^{r₁'}` to `L^{r₀'}` moves the forcing's scaling exponent from `r₀` to `r₁`.
+  have hγ (c : ℝ) :
+      x + ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r₁⁻¹).toReal - c) - 1 =
+        x + ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r₀⁻¹).toReal - c) - 1 +
+          Module.finrank ℝ E * ((r₀⁻¹).toReal - (r₁⁻¹).toReal) := by ring
+  refine ⟨C * (eLpNorm (𝓕⁻ ⇑(φ.dyadicDilate σ 0)) (1 + (1 - r₀⁻¹)⁻¹⁻¹ - r₁'⁻¹)⁻¹ volume).toNNReal,
+    fun j m hm F hF ↦ ?_⟩
+  -- `Pⱼ Pⱼ Qⱼ F(s) = Pⱼ Pⱼ F(s)`: the estimate along `(2, r₀)` applies to `Qⱼ F`, and Bernstein's
+  -- inequality from `L^{r₁'}` to `L^{r₀'}` bounds `Qⱼ F` at each time.
+  have h := hC j m hm _ ((φ.dyadicMultiplier ℂ σ j).integrable_comp hF)
+  simp only [hσ j m hm] at h
+  refine h.trans ((mul_le_mul_right (eLpNorm_eLpNorm_apply_le (φ.dyadicMultiplier ℂ σ j).continuous
+    (fun g ↦ φ.eLpNorm_dyadicMultiplier_le_of_le σ j g (ENNReal.HolderConjugate.one_le r₁' r₁)
+      (ENNReal.HolderConjugate.le_inv_one_sub_inv (q' := r₁') hr₀r₁))
+    hF.aestronglyMeasurable) _).trans_eq ?_)
+  rw [ENNReal.HolderConjugate.inv_toReal_sub_inv_toReal_inv_one_sub_inv (q := r₁) (q' := r₁')
+      (one_le_two.trans hr₀2),
+    ENNReal.coe_mul, hB, hγ, ENNReal.ofReal_rpow_add (zpow_pos two_pos j)]
+  ring
+
 /-- The retarded estimate with the forcing measured along any pair `(2, r₁)` in dimension `n ≥ 4`,
-from the one along the endpoint pair `(2, r₀)`, `r₀ ≤ r₁`: some dyadic multiplier `Qⱼ` has
-`Pⱼ Qⱼ = Pⱼ`, so `F` may be replaced by `Qⱼ F`, and by Bernstein's inequality `Qⱼ` is bounded from
-`L^{r₁'}` to `L^{r₀'}` with norm a constant times `2^{jn (1/r₀ - 1/r₁)}`. -/
+from the one along the endpoint pair `(2, r₀)`, `r₀ ≤ r₁`, by Bernstein's inequality on the side
+of the forcing. -/
 private theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_of_sharp_output
     {q r : ℝ≥0∞} (hq : 2 ≤ q) (hq_top : q ≠ ∞)
     (hqr : 2 * (q⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
@@ -166,38 +226,13 @@ private theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_
       hq hq_top hqr hq2 hq₁ hqr₁ fun h ↦ absurd h hq₁2'
   have hn := hq₁2 rfl
   have h2 : ((2 : ℝ≥0∞)⁻¹).toReal = 2⁻¹ := by simp
-  rw [h2] at hqr₁
-  -- The endpoint exponent `r₀ ≤ r₁`, with Hölder conjugate `r₀' ≥ r₁'`.
-  obtain ⟨r₀, hr₀, hr₀r₁⟩ := exists_waveEndpoint_le_of_le (by exact_mod_cast hn)
-    (ENNReal.HolderConjugate.ne_zero r₁ r₁') (le_of_eq_of_le (by ring) hqr₁)
-  have hr₀2 := (two_le_and_ne_top_of_waveEndpoint (by exact_mod_cast hn) hr₀).1
-  have := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hr₀2)
-  obtain ⟨C, hC⟩ :=
-    φ.exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_littlewoodPaley_le_of_sharp
-      (p₁ := p₁) (r₁' := (1 - r₀⁻¹)⁻¹) hq hq_top hqr hq2 le_rfl (by rw [h2]; linarith)
-      fun _ ↦ ⟨hn, hr₀⟩
-  obtain ⟨σ, hσ⟩ := φ.exists_fourierMultiplierCLM_dyadicMultiplier_eq (F := ℂ)
-  have hB := ENNReal.coe_toNNReal
-    (φ.memLp_fourierInv_dyadicDilate σ 0 (1 + (1 - r₀⁻¹)⁻¹⁻¹ - r₁'⁻¹)⁻¹).eLpNorm_ne_top
-  -- Passing from `L^{r₁'}` to `L^{r₀'}` moves the forcing's scaling exponent from `r₀` to `r₁`.
-  have hγ (x c : ℝ) :
-      x + ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r₁⁻¹).toReal - c) - 1 =
-        x + ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r₀⁻¹).toReal - c) - 1 +
-          Module.finrank ℝ E * ((r₀⁻¹).toReal - (r₁⁻¹).toReal) := by ring
-  refine ⟨C * (eLpNorm (𝓕⁻ ⇑(φ.dyadicDilate σ 0)) (1 + (1 - r₀⁻¹)⁻¹⁻¹ - r₁'⁻¹)⁻¹ volume).toNNReal,
-    fun j m hm F hF ↦ ?_⟩
-  -- `Pⱼ Pⱼ Qⱼ F(s) = Pⱼ Pⱼ F(s)`: the estimate along `(2, r₀)` applies to `Qⱼ F`, and Bernstein's
-  -- inequality from `L^{r₁'}` to `L^{r₀'}` bounds `Qⱼ F` at each time.
-  have h := hC j m hm _ ((φ.dyadicMultiplier ℂ σ j).integrable_comp hF)
-  simp only [hσ j m hm] at h
-  refine h.trans ((mul_le_mul_right (eLpNorm_eLpNorm_apply_le (φ.dyadicMultiplier ℂ σ j).continuous
-    (fun g ↦ φ.eLpNorm_dyadicMultiplier_le_of_le σ j g (ENNReal.HolderConjugate.one_le r₁' r₁)
-      (ENNReal.HolderConjugate.le_inv_one_sub_inv (q' := r₁') hr₀r₁))
-    hF.aestronglyMeasurable) _).trans_eq ?_)
-  rw [ENNReal.HolderConjugate.inv_toReal_sub_inv_toReal_inv_one_sub_inv (q := r₁) (q' := r₁')
-      (one_le_two.trans hr₀2),
-    ENNReal.coe_mul, hB, hγ, ENNReal.ofReal_rpow_add (zpow_pos two_pos j)]
-  ring
+  refine φ.exists_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_of_forall_waveEndpoint hn
+    (by rw [h2] at hqr₁; linarith) fun r₀ hr₀ ↦ ?_
+  have := ENNReal.HolderConjugate.inv_one_sub_inv'
+    (one_le_two.trans (two_le_and_ne_top_of_waveEndpoint (by exact_mod_cast hn) hr₀).1)
+  exact φ.exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_littlewoodPaley_le_of_sharp
+    (p₁ := p₁) (r₁' := (1 - r₀⁻¹)⁻¹) hq hq_top hqr hq2 le_rfl (by rw [h2]; linarith)
+    fun _ ↦ ⟨hn, hr₀⟩
 
 /-- **The retarded Strichartz estimate for the frequency-localized wave Duhamel operator** in
 mixed norm, with the forcing measured along a second admissible pair. Let `E` have dimension `n`,
@@ -280,6 +315,50 @@ theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_littlewoodP
   rw [ENNReal.coe_mul, hB, ← ENNReal.toReal_inv, ← ENNReal.toReal_inv, hγ,
     ENNReal.ofReal_rpow_add (zpow_pos two_pos j)]
   ring
+
+/-- **The retarded Strichartz estimate for the frequency-localized wave Duhamel operator at the
+pairs `(∞, r)`** in mixed norm. Let `E` have dimension `n`, let `Pⱼ` be the `L²` Fourier
+multiplier with the Littlewood–Paley cutoff `ψⱼ` built from `φ` as symbol, let `2 ≤ r ≤ ∞` and
+let `γ = n / 2 - n / r`. Let `(q₁, r₁)` be wave-admissible with `2 ≤ q₁ ≤ ∞` and `2 ≤ r₁`, with
+Hölder conjugates `p₁` and `r₁'`, where the time exponent `q₁ = 2` is allowed in dimension `n ≥ 4`:
+the pairs `(2, r₁)` are those with `r₁` at least the endpoint exponent `2 (n - 1) / (n - 3)`,
+`r₁ = ∞` included. Put `γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that for every `j ∈ ℤ`
+and every forcing term `F : ℝ → L²(E)` that is integrable in time,
+
+`‖∫_{s < t} D⁻¹ sin((t - s)D) Pⱼ Pⱼ F(s) ds‖_{L^∞_t L^r_x}`
+`  ≤ C 2^{j(γ + γ₁ - 1)} ‖F‖_{L^{p₁}_t L^{r₁'}_x}`.
+
+In dimension `n ≥ 2` the bound `2 ≤ r₁` follows from wave-admissibility
+(`TauCeti.two_le_of_waveAdmissible`); in dimension `1` every `r₁` is admissible with `q₁ = ∞`. -/
+theorem exists_eLpNorm_top_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_littlewoodPaley_le
+    {r : ℝ≥0∞} (hr : 2 ≤ r) {p₁ q₁ r₁ r₁' : ℝ≥0∞} [p₁.HolderConjugate q₁]
+    [r₁'.HolderConjugate r₁] (hq₁ : 2 ≤ q₁) (hr₁ : 2 ≤ r₁)
+    (hqr₁ : 2 * (q₁⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal ≤
+      ((Module.finrank ℝ E : ℝ) - 1) / 2)
+    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E) :
+    ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
+      m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+      ∀ F : ℝ → Lp ℂ 2 (volume : Measure E), Integrable F →
+        eLpNorm (fun t ↦ eLpNorm ((∫ s in Set.Iio t, waveSinPropagator ℂ (t - s)
+            (Lp.fourierMultiplierCLM ℂ m (Lp.fourierMultiplierCLM ℂ m (F s))) :
+              Lp ℂ 2 (volume : Measure E))) r volume) ∞ volume ≤
+          C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ (((Module.finrank ℝ E : ℝ) / 2 -
+            Module.finrank ℝ E * (r⁻¹).toReal) + ((Module.finrank ℝ E : ℝ) / 2 -
+            Module.finrank ℝ E * (r₁⁻¹).toReal - (q₁⁻¹).toReal) - 1)) *
+            eLpNorm (fun s ↦ eLpNorm (F s) r₁' volume) p₁ volume := by
+  rcases ne_or_eq q₁ 2 with hq₁2' | rfl
+  · exact
+      exists_eLpNorm_top_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_littlewoodPaley_le_of_sharp φ
+        hr hq₁ hr₁ hqr₁ fun h ↦ absurd h hq₁2'
+  have hn := hq₁2 rfl
+  have h2 : ((2 : ℝ≥0∞)⁻¹).toReal = 2⁻¹ := by simp
+  refine φ.exists_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_of_forall_waveEndpoint hn
+    (by rw [h2] at hqr₁; linarith) fun r₀ hr₀ ↦ ?_
+  have hr₀2 := (two_le_and_ne_top_of_waveEndpoint (by exact_mod_cast hn) hr₀).1
+  have := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hr₀2)
+  exact
+    exists_eLpNorm_top_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_littlewoodPaley_le_of_sharp φ
+      (p₁ := p₁) (r₁' := (1 - r₀⁻¹)⁻¹) hr le_rfl hr₀2 (by rw [h2]; linarith) fun _ ↦ ⟨hn, hr₀⟩
 
 /-! ### The retarded estimate -/
 
@@ -514,8 +593,8 @@ theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_tsum
 forcing.** Let `E` be nontrivial of dimension `n`, let `Pⱼ` be the `L²` Fourier multiplier with
 the Littlewood–Paley cutoff `ψⱼ` built from `φ` as symbol, let `2 ≤ r ≤ ∞` and let
 `γ = n / 2 - n / r`. Let `(q₁, r₁)` be wave-admissible with `2 ≤ q₁ ≤ ∞` and `2 ≤ r₁`, with Hölder
-conjugates `p₁` and `r₁'`, where `q₁ = 2` only if `1 + (n - 1) / r₁ = (n - 1) / 2` in dimension
-`n ≥ 4`, and put `γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that for every integrable
+conjugates `p₁` and `r₁'`, where `q₁ = 2` only in dimension `n ≥ 4`, and put
+`γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that for every integrable
 forcing term `F : ℝ → L²(E)`, the retarded Duhamel integral
 `u(t) = ∫_{s < t} D⁻¹ sin((t - s)D) F(s) ds` satisfies
 
@@ -528,8 +607,7 @@ theorem exists_eLpNorm_top_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_tsum
     [r₁'.HolderConjugate r₁] (hq₁ : 2 ≤ q₁) (hr₁ : 2 ≤ r₁)
     (hqr₁ : 2 * (q₁⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal ≤
       ((Module.finrank ℝ E : ℝ) - 1) / 2)
-    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E ∧
-      1 + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
+    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E) :
     ∃ C : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure E),
       (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
       ∀ F : ℝ → Lp ℂ 2 (volume : Measure E), Integrable F →
@@ -667,8 +745,8 @@ theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_tsum_sq_
 square-sum form.** Let `E` be nontrivial of dimension `n`, let `Pⱼ` be the `L²` Fourier multiplier
 with the Littlewood–Paley cutoff `ψⱼ` built from `φ` as symbol, let `2 ≤ r < ∞` and let
 `γ = n / 2 - n / r`. Let `(q₁, r₁)` be wave-admissible with `2 ≤ q₁ ≤ ∞` and `2 ≤ r₁`, with Hölder
-conjugates `p₁` and `r₁'`, where `q₁ = 2` only if `1 + (n - 1) / r₁ = (n - 1) / 2` in dimension
-`n ≥ 4`, and put `γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that for every integrable
+conjugates `p₁` and `r₁'`, where `q₁ = 2` only in dimension `n ≥ 4`, and put
+`γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that for every integrable
 forcing term `F : ℝ → L²(E)`, the retarded Duhamel integral
 `u(t) = ∫_{s < t} D⁻¹ sin((t - s)D) F(s) ds` satisfies
 
@@ -678,8 +756,7 @@ theorem exists_eLpNorm_top_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_tsum
     [r₁'.HolderConjugate r₁] (hq₁ : 2 ≤ q₁) (hr₁ : 2 ≤ r₁)
     (hqr₁ : 2 * (q₁⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal ≤
       ((Module.finrank ℝ E : ℝ) - 1) / 2)
-    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E ∧
-      1 + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
+    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E) :
     ∃ C : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure E),
       (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
       ∀ F : ℝ → Lp ℂ 2 (volume : Measure E), Integrable F →

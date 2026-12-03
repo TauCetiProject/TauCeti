@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Fibration
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Geometry.Manifold.ContMDiff.Pi
 import TauCeti.Geometry.Symplectic.Hamiltonian.LiouvilleArnold.Torus
 
@@ -56,10 +57,11 @@ acts by the time-one flow of `v ⬝ᵥ (κ ∘ π)`
 covector `d(v ⬝ᵥ κ)_b`.
 
 These fibrewise lattices are the fibres of the period lattice `Λ ⊆ T*B` of the fibration, whose
-quotient `T*B / Λ` is the torus bundle associated with the fibration; that bundle is not constructed
-here. The torus bundle of a lattice family locally spanned by closed one-forms is
-`TauCeti.CotangentBundle.TorusBundle`; what remains is to show that the period lattice is such a
-family (`TauCeti.CotangentBundle.IsClosedLatticeFamily`).
+quotient `T*B / Λ` is the torus bundle associated with the fibration. The period lattice is locally
+spanned by closed one-forms
+(`IsLagrangianTorusFibration.isClosedLatticeFamily_periodLatticeFamily`), and its torus bundle is
+`IsLagrangianTorusFibration.periodTorusBundle`, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Quotient`.
 
 ## Main definitions
 

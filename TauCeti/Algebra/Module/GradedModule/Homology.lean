@@ -102,6 +102,13 @@ degree-`p` piece consists of the classes of the cycles of degree `p`. -/
 noncomputable def homology : InternalGrading R (d.homology hd) ι :=
   (G.ker hhom).quotient d.boundariesInKer (G.isHomogeneous_boundariesInKer hhom)
 
+/-- When the degree-`p` cycle piece is finitely generated over `R`, so is the degree-`p`
+homology piece. -/
+instance finite_homology_piece (p : ι) [Module.Finite R ((G.ker hhom).piece p)] :
+    Module.Finite R ((G.homology hhom hd).piece p) := by
+  rw [homology]
+  infer_instance
+
 /-- A homology class is homogeneous of degree `p` exactly when it is the class of a cycle of
 degree `p`. -/
 theorem mem_homology_piece_iff {p : ι} {y : d.homology hd} :
@@ -220,7 +227,7 @@ theorem isHomogeneous_quotientHomologyProdEquiv :
   obtain ⟨b, hbp, hb, rfl⟩ := (G.mem_quotientHomology_piece_iff hdG hd hN hNG).1 hxy.2
   have hhb : h b ∈ G.piece p := by
     simpa only [neg_add_cancel_right] using hhG.map_mem hbp
-  rw [add_zero, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply,
+  rw [add_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
     LinearMap.quotientHomologyClass_def, LinearMap.quotientHomologyClass_def,
     LinearMap.quotientHomologyProdEquiv_mk hd hN hN' hNN' hvN' hN'N hh hreg hhom a b ha hb]
   have hab : d (a + h b) ∈ N' := by

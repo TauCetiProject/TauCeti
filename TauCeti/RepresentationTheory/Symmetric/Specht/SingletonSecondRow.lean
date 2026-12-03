@@ -568,7 +568,7 @@ noncomputable def standardRepresentationEquivSpechtSubrepresentation (h1 : μ.ro
       (map_augmentationSubrepresentation h1 h2))
     fun g => LinearMap.ext fun v => Subtype.ext <| by
       simp only [← toRepresentation_augmentationSubrepresentation, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, LinearEquiv.ofSubmodules_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.ofSubmodules_apply,
         Subrepresentation.toRepresentation_apply, LinearMap.coe_restrict_apply,
         Representation.Equiv.toLinearEquiv_apply]
       exact Representation.IntertwiningMap.isIntertwining _ _

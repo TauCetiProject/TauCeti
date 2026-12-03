@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.Modules.LinearCombination
 import Mathlib.Algebra.Category.Grp.Zero
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
+import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sets.Opens
 
 /-!
@@ -186,7 +187,7 @@ theorem isAffine_of_subsingleton_cohomology_one_idealSheaf (X : Scheme.{u}) [Com
     rw [Ideal.eq_top_iff_one, Ideal.mem_span_range_iff_exists_fun]
     refine ⟨a, ?_⟩
     have h1 := ha.symm.trans hc
-    simp only [TopCat.Presheaf.map_apply_eq_self] at h1
+    simp only [Functor.map_apply_eq_self] at h1
     exact h1
   exact isAffine_of_isAffineOpen_basicOpen _ hspan fun _ ⟨i, hi⟩ ↦ hi ▸ haff i
 

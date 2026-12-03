@@ -69,6 +69,8 @@ the namespace `TauCeti.IsCyclotomicExtension.Rat`.
   the maximal real subfield.
 * `finrank_rat_maximalRealSubfield`: for `n > 2` the maximal real subfield has degree `φ(n) / 2`
   over `ℚ`.
+* `finrank_rat_maximalRealSubfield_two_pow`: at level `2 ^ (k + 2)` the maximal real subfield
+  has degree `2 ^ k` over `ℚ`.
 * `IsPrimitiveRoot.finrank_adjoin_add_inv_rat`: for a primitive root of unity `ζ` of order
   `m > 2` in any field of characteristic zero, `ℚ(ζ + ζ⁻¹)` has degree `φ(m) / 2` over `ℚ`.
 
@@ -192,6 +194,19 @@ theorem restrictScalars_complexConj [IsCMField K] :
   rw [AlgEquiv.restrictScalars_apply, IsCMField.complexEmbedding_complexConj,
     complexEmbedding_galEquivZMod_symm_neg_one_apply]
 
+/-- The cyclotomic automorphism attached to `-1` restricts to complex conjugation on a CM
+subfield. -/
+theorem restrictNormal_galEquivZMod_symm_neg_one (E : IntermediateField ℚ K)
+    [Normal ℚ E] [IsCMField E] :
+    ((galEquivZMod n K).symm (-1)).restrictNormal E =
+      (IsCMField.complexConj E).restrictScalars ℚ := by
+  let φ : K →+* ℂ := Classical.choice inferInstance
+  ext x
+  apply φ.injective
+  rw [AlgEquiv.restrictNormal_apply, AlgEquiv.restrictScalars_apply]
+  exact (complexEmbedding_galEquivZMod_symm_neg_one_apply n φ (x : K)).trans
+    (IsCMField.complexEmbedding_complexConj E (φ.comp (algebraMap E K)) x).symm
+
 variable {K} in
 /-- **The norm to the maximal real subfield for `n > 2`.** The relative norm from `ℚ(ζₙ)` to its
 maximal real subfield sends `x` to `x` times its image under `ζ ↦ ζ⁻¹`. -/
@@ -222,6 +237,16 @@ theorem finrank_rat_maximalRealSubfield (hn : 2 < n) :
     _root_.IsCyclotomicExtension.finrank K (Polynomial.cyclotomic.irreducible_rat (NeZero.pos n))]
     at h
   omega
+
+/-- **The degree of a dyadic maximal real subfield.** The maximal real subfield of the
+`2 ^ (k + 2)`-th cyclotomic field has degree `2 ^ k` over `ℚ`. -/
+theorem finrank_rat_maximalRealSubfield_two_pow (k : ℕ) (F : Type*) [Field F] [NumberField F]
+    [_root_.IsCyclotomicExtension {2 ^ (k + 2)} ℚ F] :
+    Module.finrank ℚ (maximalRealSubfield F) = 2 ^ k := by
+  have hk : 2 < 2 ^ (k + 2) :=
+    (by decide : 2 < 2 ^ 2).trans_le (Nat.pow_le_pow_right (by decide) (by omega))
+  rw [finrank_rat_maximalRealSubfield _ F hk, Nat.totient_prime_pow_succ Nat.prime_two]
+  simp [pow_succ' 2 k]
 
 variable (R : Type*) [CommRing R] [HasEnoughRootsOfUnity R (Monoid.exponent (ZMod n)ˣ)]
   [IsAbelianGalois ℚ K]
@@ -254,6 +279,26 @@ theorem toSubfield_intermediateFieldEquivSubgroupChar_symm_evenSubgroup :
   simp only [mem_intermediateFieldEquivSubgroupChar_fixedField_zpowers_iff,
     MulEquiv.apply_symm_apply, Units.val_neg, Units.val_one,
     _root_.DirichletCharacter.mem_evenSubgroup_iff, _root_.DirichletCharacter.Even]
+
+/-- A cyclotomic subfield with a non-even character in its character group is a CM field. -/
+theorem isCMField_of_mem_intermediateFieldEquivSubgroupChar_of_not_even
+    (E : IntermediateField ℚ K) {χ : DirichletCharacter R n}
+    (hχ : χ ∈ intermediateFieldEquivSubgroupChar n K R E) (hodd : ¬ χ.Even) : IsCMField E := by
+  have : IsTotallyComplex E := ⟨fun v ↦ by
+    obtain ⟨w, rfl⟩ := InfinitePlace.comap_surjective (K := K) v
+    dsimp only
+    rw [← InfinitePlace.mk_embedding w, InfinitePlace.comap_mk, InfinitePlace.isComplex_mk_iff]
+    intro hreal
+    have hc : (galEquivZMod n K).symm (-1) ∈ E.fixingSubgroup := by
+      rw [IntermediateField.mem_fixingSubgroup_iff]
+      intro x hx
+      apply w.embedding.injective
+      rw [complexEmbedding_galEquivZMod_symm_neg_one_apply]
+      exact DFunLike.congr_fun (ComplexEmbedding.isReal_iff.mp hreal) ⟨x, hx⟩
+    have he := (mem_intermediateFieldEquivSubgroupChar_iff n K R E χ).mp hχ _ hc
+    exact hodd (by simpa only [_root_.DirichletCharacter.Even, MulEquiv.apply_symm_apply,
+      Units.val_neg, Units.val_one] using he)⟩
+  infer_instance
 
 end TauCeti.IsCyclotomicExtension.Rat
 
