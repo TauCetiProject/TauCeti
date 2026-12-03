@@ -11,6 +11,7 @@ import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 import TauCeti.Analysis.ODE.Complex.Wronskian
 import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
@@ -394,19 +395,6 @@ theorem _root_.IsOpen.eq_and_eq_of_kummer_pair_combination_eq {a b : ℂ} {U : S
     linear_combination u z₀ * hd - deriv u z₀ * h0
   exact ⟨sub_eq_zero.1 ((mul_eq_zero.1 e₁).resolve_right hW),
     sub_eq_zero.1 ((mul_eq_zero.1 e₂).resolve_right hW)⟩
-
-/-- Where `log` is continuous within `S` at `z₀`, it maps `S ∖ {z₀}` near `z₀` to points near
-`log z₀` other than `log z₀`, since `exp ∘ log` is the identity on nonzero numbers. -/
-private theorem tendsto_log_nhdsWithin_inter_compl {z₀ : ℂ} {S : Set ℂ}
-    (hS : ContinuousWithinAt log S z₀) : Tendsto log (𝓝[S ∩ {z₀}ᶜ] z₀) (𝓝[≠] (log z₀)) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨(hS.mono inter_subset_left).tendsto, ?_⟩
-  -- near `z₀` and off it, `z` avoids every given point, in particular `0` and `exp (log z₀)`
-  have hne (w : ℂ) : ∀ᶠ z in 𝓝[S ∩ {z₀}ᶜ] z₀, z ≠ w := by
-    rcases eq_or_ne w z₀ with rfl | hw
-    · exact eventually_nhdsWithin_of_forall fun z hz => mem_compl_singleton_iff.1 hz.2
-    · exact eventually_nhdsWithin_of_eventually_nhds (eventually_ne_nhds hw.symm)
-  filter_upwards [hne 0, hne (exp (log z₀))] with z hz0 hz
-  exact mem_compl_singleton_iff.2 fun hlog => hz (by rw [← hlog, exp_log hz0])
 
 /-- **The coefficients in the regularized pair are unique** for `b ∉ ℤ`, from an accumulation
 point: if `c₁ 𝐌(a, b, z) + c₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` and
