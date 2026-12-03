@@ -183,8 +183,8 @@ theorem id_map (W : WeierstrassCurve.Affine F) [W.IsElliptic] (f : F →+* K) :
     map f (id W) = id (W.map f) := by
   simp [id_def]
 
-/-- Transport along the identity homomorphism fixes every morphism. -/
-@[simp]
+/-- Transport along the identity homomorphism fixes every morphism. Not `@[simp]`: `simp` would
+first rewrite `W₁.map (RingHom.id F)` to `W₁` inside the type of the coercion of `map`. -/
 theorem map_id (h : Hom W₁ W₂) : map (RingHom.id F) h = h := by
   -- The curve types agree definitionally, as in `WeierstrassCurve.map_id`.
   rcases eq_zero_or_exists_ofIsogeny h with rfl | ⟨φ, rfl⟩
