@@ -33,6 +33,8 @@ geometric fibre gives the geometric unipotent radical.
   the unipotent radical.
 * `TauCeti.FiniteTypeCommHopfAlgCat.quotientUnipotentRadicalDefiningIdeal`: the Hopf ideal
   cutting out the radical of a closed subgroup in the ambient group.
+* `geometricallyConnected_and_smoothUnipotent_quotientUnipotentRadical`: connectedness and
+  smooth unipotence of the corresponding ambient quotient.
 * `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_le`: the radical's defining
   ideal is below every candidate ideal, so every candidate subgroup lies in the radical.
 * `TauCeti.FiniteTypeCommHopfAlgCat.eq_unipotentRadicalDefiningIdeal_iff`: the choice-free
@@ -201,6 +203,23 @@ unipotent. -/
 theorem smoothUnipotent_unipotentRadical (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     smoothUnipotentCommHopfAlgProperty k (unipotentRadical H) :=
   (isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal H).smoothUnipotent
+
+/-- The ambient quotient presenting the radical of the subgroup defined by `B` is geometrically
+connected, smooth, and geometrically unipotent. -/
+theorem geometricallyConnected_and_smoothUnipotent_quotientUnipotentRadical
+    (G : FiniteTypeCommHopfAlgCat.{u, u} k) (B : HopfIdeal k G) :
+    geometricallyConnectedCommHopfAlgProperty k
+        (quotient G (G.quotientUnipotentRadicalDefiningIdeal B)).obj ∧
+      smoothUnipotentCommHopfAlgProperty k
+        (quotient G (G.quotientUnipotentRadicalDefiningIdeal B)) := by
+  rw [quotientUnipotentRadicalDefiningIdeal_eq_comapOfSurjective]
+  let e := CommHopfAlgCat.Hom.quotientIsoOfSurjective (CommHopfAlgCat.mkQuotient G.obj B)
+    (CommHopfAlgCat.mkQuotient_surjective G.obj B) (quotient G B).unipotentRadicalDefiningIdeal
+  exact ⟨(geometricallyConnectedCommHopfAlgProperty k).prop_of_iso e.symm
+      (geometricallyConnected_unipotentRadical (quotient G B)),
+    (smoothUnipotentCommHopfAlgProperty k).prop_of_iso
+      (ObjectProperty.isoMk (finiteTypeCommHopfAlgProperty k) e.symm)
+      (smoothUnipotent_unipotentRadical (quotient G B))⟩
 
 /-- Every point of the unipotent radical with values in the algebraic closure of `k` is
 unipotent. -/

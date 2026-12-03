@@ -53,16 +53,9 @@ theorem isNormal_quotientUnipotentRadicalDefiningIdeal (hI : I.IsNormal) :
   let R := unipotentRadicalDefiningIdeal N
   let J := H.quotientUnipotentRadicalDefiningIdeal I
   -- The ambient presentation of the radical inherits smoothness from the subgroup presentation.
-  let eJ : CommHopfAlgCat.quotient H.obj J ≅ CommHopfAlgCat.quotient N.obj R := by
-    simpa only [J, quotientUnipotentRadicalDefiningIdeal_eq_comapOfSurjective] using
-      CommHopfAlgCat.Hom.quotientIsoOfSurjective q (CommHopfAlgCat.mkQuotient_surjective H.obj I) R
-  have hsm : smoothCommHopfAlgProperty k (CommHopfAlgCat.quotient H.obj J) :=
-    (smoothCommHopfAlgProperty k).prop_of_iso eJ.symm
-      ((smoothCommHopfAlgProperty_iff _).mpr
-        ((smoothUnipotentCommHopfAlgProperty_iff k (unipotentRadical N)).mp
-          (smoothUnipotent_unipotentRadical N)).1)
+  have hsm := (geometricallyConnected_and_smoothUnipotent_quotientUnipotentRadical H I).2
   let _ : Algebra.Smooth k (CommHopfAlgCat.quotient H.obj J) :=
-    (smoothCommHopfAlgProperty_iff _).mp hsm
+    ((smoothUnipotentCommHopfAlgProperty_iff k (quotient H J)).mp hsm).1
   let _ : IsReduced (CommHopfAlgCat.quotient H.obj J) := isReduced_of_smooth k _
   apply HopfIdeal.isNormal_of_forall_le_conjugate
   intro g x hx
@@ -98,22 +91,9 @@ theorem isNormal_quotientUnipotentRadicalDefiningIdeal (hI : I.IsNormal) :
 The inclusion is reversed on defining Hopf ideals. -/
 theorem unipotentRadicalDefiningIdeal_le_quotientUnipotentRadicalDefiningIdeal (hI : I.IsNormal) :
     H.unipotentRadicalDefiningIdeal ≤ H.quotientUnipotentRadicalDefiningIdeal I := by
-  let N := quotient H I
-  let q := CommHopfAlgCat.mkQuotient H.obj I
-  let R := unipotentRadicalDefiningIdeal N
-  let eJ : quotient H (H.quotientUnipotentRadicalDefiningIdeal I) ≅ unipotentRadical N := by
-    rw [quotientUnipotentRadicalDefiningIdeal_eq_comapOfSurjective]
-    exact ObjectProperty.isoMk (finiteTypeCommHopfAlgProperty k)
-      (CommHopfAlgCat.Hom.quotientIsoOfSurjective q
-        (CommHopfAlgCat.mkQuotient_surjective H.obj I) R)
-  apply unipotentRadicalDefiningIdeal_le
-  refine .mk (isNormal_quotientUnipotentRadicalDefiningIdeal H I hI) ?_ ?_
-  · exact (geometricallyConnectedCommHopfAlgProperty k).prop_of_iso
-      ((forget₂ (FiniteTypeCommHopfAlgCat.{u, u} k)
-        (_root_.CommHopfAlgCat.{u} k)).mapIso eJ.symm)
-      (geometricallyConnected_unipotentRadical N)
-  · exact (smoothUnipotentCommHopfAlgProperty k).prop_of_iso eJ.symm
-      (smoothUnipotent_unipotentRadical N)
+  obtain ⟨hconn, hsu⟩ := geometricallyConnected_and_smoothUnipotent_quotientUnipotentRadical H I
+  exact unipotentRadicalDefiningIdeal_le H _
+    (.mk (isNormal_quotientUnipotentRadicalDefiningIdeal H I hI) hconn hsu)
 
 /-- A normal closed subgroup of a reduced finite-type affine group with trivial unipotent
 radical also has trivial unipotent radical, over an algebraically closed field. -/
