@@ -61,6 +61,9 @@ result is a Euclidean operation applied to readings of the arguments.
 * `TauCeti.BundleTest.ChartReadings`: readings of functionals in the preferred charts.
 * `TauCeti.BundleTest.ChartWaveFrontSpace`: the space `𝓓'_Γ` with the normal topology defined by
   such readings.
+* `TauCeti.BundleTest.ChartWaveFrontSpace.equivWaveFrontSubmodule`,
+  `TauCeti.BundleTest.ChartWaveFrontSpace.toFunctionalₗ`: `𝓓'_Γ` is linearly equivalent to the
+  submodule of the functionals with wave front set in `Γ`.
 * `TauCeti.BundleTest.ChartWaveFrontSpace.readingCLM`: the reading in the preferred chart at `α`,
   a continuous linear map `𝓓'_Γ → 𝓓'_{Γ_α}(c_α(dom c_α))`.
 * `TauCeti.BundleTest.ChartWaveFrontSpace.continuous_iff`,
@@ -279,19 +282,19 @@ theorem mk_toFunctional (u : ChartWaveFrontSpace R Γ) :
     mk u.toFunctional u.waveFrontSet_toFunctional_subset = u :=
   (rfl)
 
-/-- `𝓓'_Γ` is the submodule of the functionals with wave front set in `Γ`, from which it inherits
-its linear structure. -/
-def equivWaveFrontSubmodule : ChartWaveFrontSpace R Γ ≃ waveFrontSubmodule I F V Γ where
-  toFun u := ⟨u.toFunctional, u.waveFrontSet_toFunctional_subset⟩
-  invFun T := ⟨T, T.property⟩
-  left_inv _ := (rfl)
-  right_inv _ := (rfl)
-
+/-- `𝓓'_Γ` inherits its linear structure from the submodule of the functionals with wave front set
+in `Γ`, through the bijection `u ↦ u.toFunctional`. Its linear version is
+`TauCeti.BundleTest.ChartWaveFrontSpace.equivWaveFrontSubmodule`. -/
 instance : AddCommGroup (ChartWaveFrontSpace R Γ) :=
-  equivWaveFrontSubmodule.addCommGroup
+  (⟨fun u ↦ ⟨u.toFunctional, mem_waveFrontSubmodule.2 u.waveFrontSet_toFunctional_subset⟩,
+    fun T ↦ ⟨T, mem_waveFrontSubmodule.1 T.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩ :
+    ChartWaveFrontSpace R Γ ≃ waveFrontSubmodule I F V Γ).addCommGroup
 
 instance : Module ℝ (ChartWaveFrontSpace R Γ) :=
-  AddEquiv.module ℝ equivWaveFrontSubmodule.addEquiv
+  AddEquiv.module ℝ
+    (⟨fun u ↦ ⟨u.toFunctional, mem_waveFrontSubmodule.2 u.waveFrontSet_toFunctional_subset⟩,
+      fun T ↦ ⟨T, mem_waveFrontSubmodule.1 T.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩ :
+      ChartWaveFrontSpace R Γ ≃ waveFrontSubmodule I F V Γ).addEquiv
 
 @[simp]
 theorem toFunctional_zero : (0 : ChartWaveFrontSpace R Γ).toFunctional = 0 :=
@@ -315,6 +318,50 @@ theorem toFunctional_sub (u v : ChartWaveFrontSpace R Γ) :
 theorem toFunctional_smul (a : ℝ) (u : ChartWaveFrontSpace R Γ) :
     (a • u).toFunctional = a • u.toFunctional :=
   (rfl)
+
+/-- `𝓓'_Γ` is linearly equivalent to the submodule of the functionals with wave front set in
+`Γ`. -/
+def equivWaveFrontSubmodule : ChartWaveFrontSpace R Γ ≃ₗ[ℝ] waveFrontSubmodule I F V Γ where
+  toFun u := ⟨u.toFunctional, u.waveFrontSet_toFunctional_subset⟩
+  invFun T := ⟨T, T.property⟩
+  left_inv _ := (rfl)
+  right_inv _ := (rfl)
+  map_add' _ _ := (rfl)
+  map_smul' _ _ := (rfl)
+
+@[simp]
+theorem coe_equivWaveFrontSubmodule_apply (u : ChartWaveFrontSpace R Γ) :
+    (equivWaveFrontSubmodule u : BundleTest I F V →L_c[ℝ] ℝ) = u.toFunctional :=
+  (rfl)
+
+@[simp]
+theorem equivWaveFrontSubmodule_symm_apply (T : waveFrontSubmodule I F V Γ) :
+    (equivWaveFrontSubmodule (R := R)).symm T = mk T (mem_waveFrontSubmodule.1 T.property) :=
+  (rfl)
+
+/-- The underlying functional of an element of `𝓓'_Γ`, as a linear map. -/
+def toFunctionalₗ : ChartWaveFrontSpace R Γ →ₗ[ℝ] (BundleTest I F V →L_c[ℝ] ℝ) where
+  toFun := toFunctional
+  map_add' := toFunctional_add
+  map_smul' := toFunctional_smul
+
+@[simp]
+theorem coe_toFunctionalₗ :
+    ⇑(toFunctionalₗ : ChartWaveFrontSpace R Γ →ₗ[ℝ] _) = toFunctional :=
+  (rfl)
+
+/-- The functionals underlying the elements of `𝓓'_Γ` are exactly those with wave front set in
+`Γ`. -/
+theorem range_toFunctionalₗ :
+    LinearMap.range (toFunctionalₗ : ChartWaveFrontSpace R Γ →ₗ[ℝ] _) =
+      waveFrontSubmodule I F V Γ := by
+  ext T
+  exact ⟨fun ⟨u, hu⟩ ↦ hu ▸ u.waveFrontSet_toFunctional_subset, fun hT ↦ ⟨mk T hT, rfl⟩⟩
+
+@[simp]
+theorem toFunctional_sum {ι : Type*} (s : Finset ι) (u : ι → ChartWaveFrontSpace R Γ) :
+    (∑ i ∈ s, u i).toFunctional = ∑ i ∈ s, (u i).toFunctional :=
+  map_sum toFunctionalₗ u s
 
 /-! #### Readings in charts and the normal topology -/
 
