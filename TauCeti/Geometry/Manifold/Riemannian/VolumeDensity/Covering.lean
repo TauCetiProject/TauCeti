@@ -52,7 +52,9 @@ pullback along `q` multiplies `Lᵖ` norms by `|G| ^ (1/p)`.
   `IsQuotientCoveringMap.smulInvariantMeasure_riemannianVolume`: the translations by `G` preserve
   the Riemannian volume of `M`.
 * `IsQuotientCoveringMap.normalizedPullbackLp`: the normalized pullback `|G| ^ (-1/p) q^*` as a
-  linear isometry `Lᵖ(N) →ₗᵢ[𝕜] Lᵖ(M)`, with `IsQuotientCoveringMap.coeFn_normalizedPullbackLp`.
+  linear isometry `Lᵖ(N) →ₗᵢ[𝕜] Lᵖ(M)`, with `IsQuotientCoveringMap.coeFn_normalizedPullbackLp`;
+  it sends a constant `c` to `|G| ^ (-1/p) • c`
+  (`IsQuotientCoveringMap.normalizedPullbackLp_const`).
 * `IsQuotientCoveringMap.mem_range_normalizedPullbackLp_iff`: its range is the subspace of
   `G`-invariant elements of `Lᵖ(M)`, and
   `IsQuotientCoveringMap.compMeasurePreserving_normalizedPullbackLp` restates the invariance of its
@@ -276,6 +278,27 @@ theorem coeFn_normalizedPullbackLp (hq : IsQuotientCoveringMap q G)
   simpa only [normalizedPullbackLp, ENNReal.toReal_natCast] using Lp.coeFn_normalizedCompOfMapEqSmul
     hq.continuous.aemeasurable (Nat.cast_ne_zero.2 Nat.card_pos.ne') (ENNReal.natCast_ne_top _)
     (hq.map_riemannianVolume hinner) g
+
+/-- **The normalized pullback of a constant.** The normalized pullback `|G| ^ (-1/p) q^*` sends the
+constant function `c` on `N` to the constant `|G| ^ (-1/p) • c` on `M`. -/
+theorem normalizedPullbackLp_const (hq : IsQuotientCoveringMap q G)
+    (hinner : ∀ x (v w : TangentSpace I x),
+      ⟪mfderiv I I' q x v, mfderiv I I' q x w⟫_ℝ = ⟪v, w⟫_ℝ)
+    [IsFiniteMeasure (riemannianVolume I M)] [IsFiniteMeasure (riemannianVolume I' N)] (c : F) :
+    normalizedPullbackLp 𝕜 p hq hinner (Lp.const p _ c) =
+      algebraMap ℝ 𝕜 ((Nat.card G : ℝ) ^ (-(1 / p).toReal)) •
+        Lp.const p (riemannianVolume I M) c := by
+  -- The representative of `c` on `N` is `c` almost everywhere along `q`.
+  have hc : ∀ᵐ x ∂riemannianVolume I M, Lp.const p (riemannianVolume I' N) c (q x) = c := by
+    refine ae_of_ae_map (p := fun y ↦ Lp.const p (riemannianVolume I' N) c y = c)
+      hq.continuous.aemeasurable ?_
+    rw [hq.map_riemannianVolume hinner]
+    exact Measure.ae_smul_measure (Lp.coeFn_const ..) _
+  refine Lp.ext ((hq.coeFn_normalizedPullbackLp hinner _).trans ?_)
+  filter_upwards [hc, Lp.coeFn_smul (algebraMap ℝ 𝕜 ((Nat.card G : ℝ) ^ (-(1 / p).toReal)))
+      (Lp.const p (riemannianVolume I M) c),
+    Lp.coeFn_const (p := p) (μ := riemannianVolume I M) c] with x h₁ h₂ h₃
+  rw [h₁, h₂, Pi.smul_apply, h₃, Function.const_apply]
 
 /-- **The normalized pullback is onto the invariants.** An element of `Lᵖ(M)` lies in the range of
 the normalized pullback `|G| ^ (-1/p) q^*` from `Lᵖ(N)` exactly when it is invariant under the

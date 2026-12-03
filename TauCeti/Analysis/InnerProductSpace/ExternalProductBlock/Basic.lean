@@ -166,6 +166,12 @@ theorem externalProductBlock_add (A A' : V₀ →L[𝕜] V₁) (B B' : W₀ →L
       add_apply, WithLp.add_snd]
     abel
 
+/-- The external product block is subtractive in the pair `(A, B)`. -/
+theorem externalProductBlock_sub (A A' : V₀ →L[𝕜] V₁) (B B' : W₀ →L[𝕜] W₁) :
+    externalProductBlock (A - A') (B - B') =
+      externalProductBlock A B - externalProductBlock A' B' := by
+  rw [eq_sub_iff_add_eq, ← externalProductBlock_add, sub_add_cancel, sub_add_cancel]
+
 /-- The external product block is homogeneous in the pair `(A, B)` for real scalars, written in
 `𝕜`. It is not `𝕜`-homogeneous, since the adjoint is conjugate linear. -/
 theorem externalProductBlock_ofReal_smul (r : ℝ) (A : V₀ →L[𝕜] V₁) (B : W₀ →L[𝕜] W₁) :
