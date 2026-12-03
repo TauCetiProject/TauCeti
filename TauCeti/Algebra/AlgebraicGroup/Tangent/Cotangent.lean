@@ -483,14 +483,13 @@ every coefficient algebra, since the inclusion splits as a linear map over the b
 theorem _root_.BialgHom.derivationComp_surjective_of_cotangentSpaceMap_injective
     (f : H →ₐc[k] K) (hf : Function.Injective (Bialgebra.cotangentSpaceMap f))
     (B : Type*) [Ring B] [Algebra k B] : Function.Surjective (derivationComp (B := B) f) := by
-  let F := Bialgebra.cotangentSpaceMap f
-  obtain ⟨s, hs⟩ := F.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hf)
+  obtain ⟨s, hs⟩ := (Bialgebra.cotangentSpaceMap f).exists_leftInverse_of_injective
+    (LinearMap.ker_eq_bot.mpr hf)
   intro d
   obtain ⟨v, rfl⟩ := (cotangentLinearEquiv (R := k) (A := H) (B := B)).surjective d
   refine ⟨cotangentLinearEquiv (v.comp s), ?_⟩
   rw [← cotangentLinearEquiv_comp_cotangentSpaceMap]
   congr 1
-  change (v.comp s).comp F = v
   rw [LinearMap.comp_assoc, hs, LinearMap.comp_id]
 
 /-- A bialgebra morphism over a field is injective on cotangent spaces at the counit exactly

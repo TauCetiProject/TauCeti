@@ -18,16 +18,13 @@ import TauCeti.RingTheory.Ideal.Maps
 /-!
 # Differentials of dominant homomorphisms of affine groups
 
-Over a field of characteristic zero, a schematically dominant homomorphism of finite-type
-affine groups is smooth. Its coordinate map is faithfully flat, and its scheme-theoretic
-kernel is smooth by Cartier's theorem.
+A schematically dominant homomorphism of affine groups over a field of characteristic zero
+induces an injection on cotangent spaces at the identity and a surjection on Lie algebras with
+values in every coefficient algebra. Both groups may be of infinite type.
 
-Without finite-type assumptions, schematic dominance still implies injectivity on cotangent
-spaces and surjectivity of the Lie differential with values in every coefficient algebra.
-Membership in the square of the augmentation ideal is witnessed in finite-type Hopf subalgebras,
-where smoothness gives the result. Surjectivity on points valued in any algebra separating the
-target coordinates suffices. For a finite-type target this includes every algebraically closed
-extension of the base field.
+Surjectivity on points valued in an algebra that separates the coordinate functions of the
+target group suffices. For a finite-type target, surjectivity on points over one algebraically
+closed extension of the base field therefore implies surjectivity of the Lie differential.
 
 ## References
 
@@ -61,8 +58,7 @@ private theorem reflect_sq_from_finite_domain [Algebra.FiniteType k H]
     _root_.CommHopfAlgCat.exists_finiteType_factor_range_contains f hfg s hs
   obtain ⟨b, hb, hbmem⟩ := hw i.hom.toAlgHom.toRingHom hs'
   have hcomp (x : H) : i.hom (g.hom x) = f.hom x := by
-    change (g ≫ i).hom x = _
-    rw [hgi]
+    rw [← hgi, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
   have hg : Function.Injective g.hom := fun x y h ↦ hf <| by
     simpa only [← hcomp] using congrArg i.hom h
   have hb' : b = g.hom a := hi (hb.trans (hcomp a).symm)
