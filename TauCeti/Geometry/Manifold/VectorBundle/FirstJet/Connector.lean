@@ -63,6 +63,8 @@ derivative coordinate of the horizontal lift of the value.
 * `IsCovariantDerivativeOn.connector_surjective`: the connector is onto the fibre.
 * `IsCovariantDerivativeOn.mem_ker_connector_iff`: the kernel of the connector, the horizontal
   space, in the chart of the total space.
+* `IsCovariantDerivativeOn.isCompl_ker_connector_ker_mfderiv_proj`: the horizontal space is a
+  complement of the vertical space, the kernel of the derivative of the projection.
 * `IsCovariantDerivativeOn.connector_zeroSection`: along the zero section the connector is the
   canonical vertical projection.
 * `TauCeti.FirstJetBundle.cartanForm_apply_eq_connector_sub`: the Cartan form of `J¹V` is
@@ -134,18 +136,10 @@ theorem connector_mfderiv (hcov : IsCovariantDerivativeOn F cov U) (hx : x ∈ U
     (covariantDerivative_eq_symmL_comp_snd_sub hcov (jet I F σ x))
   simp only [covariantDerivative_jet hcov hx hσ, value_jet] at h
   rw [h, connector_apply, mfderiv_section_apply hσ]
-  rfl
-
-omit [CompleteSpace 𝕜] [IsManifold I 1 M] [FiniteDimensional 𝕜 F]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)]
-  [ContMDiffVectorBundle 1 F V I] in
-/-- The line `r ↦ a + r • b` in the fibre over `x` has velocity `(0, e b)` at `r = 0`, read in the
-chart of the total space, for the trivialization `e` at `x`. -/
-private theorem mfderiv_add_smul_one (x : M) (a b : V x) :
-    mfderiv 𝓘(𝕜) (I.prod 𝓘(𝕜, F)) (fun r : 𝕜 ↦ TotalSpace.mk' F x (a + r • b)) 0 (1 : 𝕜) =
-      ((0 : E), (trivializationAt F V x).continuousLinearMapAt 𝕜 x b) := by
-  rw [(TauCeti.Manifold.hasMFDerivAt_totalSpaceMk_add_smul (IB := I) x a b).mfderiv]
-  exact one_smul 𝕜 _
+  -- The pair `(u, A u)` has components `u` and `A u`, and `⟨x, σ x⟩` lies over `x`.
+  dsimp only
+  exact ((ContinuousLinearMap.comp_apply _ _ u).trans
+    (congrArg _ (sub_apply (F := E →L[𝕜] F) _ _ u))).symm
 
 /-- **The connector is the identity on vertical vectors.** In the fibre over `x`, the line
 `r ↦ a + r • b` has a velocity at `r = 0` which the connector at `a` sends to `b`. -/
@@ -154,7 +148,7 @@ theorem connector_mfderiv_add_smul (hcov : IsCovariantDerivativeOn F cov U) (x :
     hcov.connector ⟨x, a⟩
         (mfderiv 𝓘(𝕜) (I.prod 𝓘(𝕜, F)) (fun r : 𝕜 ↦ TotalSpace.mk' F x (a + r • b)) 0
           (1 : 𝕜)) = b := by
-  rw [mfderiv_add_smul_one]
+  rw [TauCeti.Manifold.mfderiv_totalSpaceMk_add_smul_apply_one]
   refine (connector_apply hcov _ _).trans ?_
   simp only [map_zero, sub_zero]
   exact (trivializationAt F V x).symmL_continuousLinearMapAt (R := 𝕜)
@@ -179,6 +173,29 @@ theorem mem_ker_connector_iff (hcov : IsCovariantDerivativeOn F cov U) {w : Tota
   rw [← (trivializationAt F V w.proj).continuousLinearMapAt_symmL (R := 𝕜) hb (v.2 - _), h,
     map_zero]
 
+/-- **The connector splits the tangent space of the total space.** At every point `w`, the kernel
+of the connector (the horizontal space) is a complement of the kernel of the derivative of the
+projection (the vertical space, which is the image of the derivative of the inclusion of the fibre
+by `TauCeti.Manifold.ker_mfderiv_proj_eq_range_mfderiv_totalSpaceMk`). -/
+theorem isCompl_ker_connector_ker_mfderiv_proj (hcov : IsCovariantDerivativeOn F cov U)
+    (w : TotalSpace F V) :
+    IsCompl (LinearMap.ker (hcov.connector w).toLinearMap)
+      (LinearMap.ker (mfderiv (I.prod 𝓘(𝕜, F)) I (π F V) w).toLinearMap) := by
+  set A := (horizontalLift hcov w.proj w.snd).2
+  constructor
+  · -- A vertical vector `(0, n)` is horizontal only when `n = A 0 = 0`.
+    rw [Submodule.disjoint_def]
+    intro v hK hπ
+    rw [mem_ker_connector_iff] at hK
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, Bundle.mfderiv_proj_apply] at hπ
+    exact Prod.ext hπ (hK.trans ((congrArg A hπ).trans (map_zero A)))
+  · -- Every vector `(u, n)` is the horizontal vector `(u, A u)` plus the vertical `(0, n - A u)`.
+    rw [codisjoint_iff, eq_top_iff]
+    rintro v -
+    exact Submodule.mem_sup.2 ⟨((v.1, A v.1) : E × F), hcov.mem_ker_connector_iff.2 rfl,
+      ((0 : E), v.2 - A v.1), LinearMap.mem_ker.2 (Bundle.mfderiv_proj_apply w _),
+      Prod.ext (add_zero _) (add_sub_cancel _ _)⟩
+
 /-- **Along the zero section the connector does not depend on the connection**: at the zero
 vector over `x` it is the vertical component of the canonical splitting
 `T_{0ₓ} V ≃ TₓM × Vₓ` (`TauCeti.Bundle.zeroSectionTangentEquiv`). -/
@@ -192,6 +209,8 @@ theorem connector_zeroSection (hcov : IsCovariantDerivativeOn F cov U) (x : M)
   have h0 : (horizontalLift hcov (zeroSection F V x).proj (zeroSection F V x).snd).2 = 0 :=
     congrArg Prod.snd (map_zero (horizontalLift hcov x))
   rw [h0, zero_apply, sub_zero]
+  -- `zeroSection F V x` lies over `x` by definition, and the right side is the second
+  -- component of a pair.
   rfl
 
 /-- **Characterization of the connector.** At a point `w` of the total space over a point of `U`,
@@ -224,7 +243,7 @@ theorem eq_connector_iff (hcov : IsCovariantDerivativeOn F cov U) {w : TotalSpac
   set b := (trivializationAt F V x).symmL 𝕜 x (v.2 - j.2 v.1)
   have hdσ := mfderiv_section_apply hσ' v.1
   rw [hσj] at hdσ
-  have hvert := mfderiv_add_smul_one (I := I) (F := F) x a b
+  have hvert := TauCeti.Manifold.mfderiv_totalSpaceMk_add_smul_apply_one (IB := I) (F := F) x a b
   rw [(trivializationAt F V x).continuousLinearMapAt_symmL (R := 𝕜)
     (mem_baseSet_trivializationAt F V x)] at hvert
   have hdec : (v : E × F) = ((v.1, j.2 v.1) : E × F) + ((0 : E), v.2 - j.2 v.1) :=
@@ -265,14 +284,13 @@ theorem cartanForm_apply_eq_connector_sub (hcov : IsCovariantDerivativeOn F cov 
             (π (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) j ζ) := by
   rw [mfderiv_totalSpace_value_apply, Bundle.mfderiv_proj_apply,
     covariantDerivative_eq_symmL_comp_snd_sub, cartanForm_apply]
+  refine Eq.trans ?_ (congrArg₂ (· - ·) (hcov.connector_apply _ _).symm
+    (ContinuousLinearMap.comp_apply _ _ _).symm)
   -- In the trivialization at `x`, `w - A u = (w - A_h u) - (A - A_h) u` for the derivative
   -- coordinate `A_h` of the horizontal lift of the value of `j`.
-  have key : (trivializationAt F V j.proj).symmL 𝕜 j.proj (ζ.2.1 - j.snd.2 ζ.1) =
-      (trivializationAt F V j.proj).symmL 𝕜 j.proj
-          (ζ.2.1 - (horizontalLift hcov j.proj (value I F j.proj j.snd)).2 ζ.1) -
-        (trivializationAt F V j.proj).symmL 𝕜 j.proj
-          ((j.snd.2 - (horizontalLift hcov j.proj (value I F j.proj j.snd)).2) ζ.1) := by
-    rw [← map_sub, sub_apply, sub_sub_sub_cancel_right]
-  exact key
+  dsimp only
+  rw [← map_sub]
+  exact congrArg _ ((sub_sub_sub_cancel_right _ _ _).symm.trans
+    (congrArg (HSub.hSub _) (sub_apply (F := E →L[𝕜] F) _ _ ζ.1).symm))
 
 end TauCeti.FirstJetBundle
