@@ -22,8 +22,8 @@ and shows that this count separates points in different gaps of a finset.
 
 * `Finset.Ico_subset_compl_of_card_filter_lt_eq`: equal lower-cut counts in `s` exclude `s`
   from the intervening half-open interval.
-* `Finset.injOn_card_filter_lt_of_uIcc_subset_compl`: lower-cut counts distinguish points in
-  different complementary intervals.
+* `Finset.injOn_card_filter_lt_of_uIcc_subset_compl_imp_eq`: lower-cut counts distinguish
+  points in different complementary intervals.
 * `Finset.Iio_disjoint_Icc`: `Finset.Iio a` and `Finset.Icc b c` are disjoint when `a ≤ b`.
 * `Finset.Iio_union_Icc_eq_Iic`: `Finset.Iio a ∪ Finset.Icc a b = Finset.Iic b` when `a ≤ b`.
 * `Finset.Icc_self_succ`: `Finset.Icc a (Order.succ a) = {a, Order.succ a}`.
@@ -55,7 +55,7 @@ theorem Ico_subset_compl_of_card_filter_lt_eq [Preorder α]
 
 /-- Counting elements of `s` strictly below a point is injective on any set disjoint
 from `s` with at most one point in each complementary interval. -/
-theorem injOn_card_filter_lt_of_uIcc_subset_compl [LinearOrder α]
+theorem injOn_card_filter_lt_of_uIcc_subset_compl_imp_eq [LinearOrder α]
     (s : Finset α) {u : Set α} (hu : Disjoint u (s : Set α))
     (h : ∀ ⦃x y⦄, x ∈ u → y ∈ u → Set.uIcc x y ⊆ (s : Set α)ᶜ → x = y) :
     Set.InjOn (fun x => (s.filter (· < x)).card) u := by

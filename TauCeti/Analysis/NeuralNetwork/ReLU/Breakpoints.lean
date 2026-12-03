@@ -213,7 +213,7 @@ theorem AffineOffFinset.exists_finset_nonconstant_zeros {g : ℝ → ℝ} {s : F
   have hdisj : Disjoint R (s : Set ℝ) := disjoint_left.mpr fun x hx => by
     obtain ⟨_, y, hy, _⟩ := hx
     exact (mem_ordConnectedComponent.mp hy) left_mem_uIcc
-  have hinj : InjOn rank R := s.injOn_card_filter_lt_of_uIcc_subset_compl hdisj (by
+  have hinj : InjOn rank R := s.injOn_card_filter_lt_of_uIcc_subset_compl_imp_eq hdisj (by
     intro x y hx hy hseg
     obtain ⟨hx0, w, hw, hw0⟩ := hx
     have hxc : x ∈ ordConnectedComponent (s : Set ℝ)ᶜ x :=
