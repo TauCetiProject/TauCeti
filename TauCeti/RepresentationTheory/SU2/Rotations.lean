@@ -18,7 +18,8 @@ The matrices `rotationZ` and `rotationY` use the counterclockwise convention of 
 *Angular Momentum in Quantum Mechanics*, §1.3. We use `Matrix.specialOrthogonalGroup`
 to express membership in `SO(3)`. The construction starts from
 `TauCeti.SU2.rotationTorusHom` and uses `finRotate` to relate the two axes.
-We record angle addition and the action of quarter turns on the standard basis vectors.
+We record the zero-angle, angle-addition and transpose laws for both rotations,
+the `2π` period of `rotationZ`, and the action of quarter turns on the standard basis vectors.
 -/
 
 public section
@@ -66,6 +67,35 @@ theorem rotationZ_mul (a b : ℝ) : rotationZ a * rotationZ b = rotationZ (a + b
 /-- Composing rotations about the second axis adds their angles. -/
 theorem rotationY_mul (a b : ℝ) : rotationY a * rotationY b = rotationY (a + b) := by
   simp only [← rotationZ_submatrix_finRotate, submatrix_mul_equiv, rotationZ_mul]
+
+/-- The zero-angle rotation `rotationZ 0` is the identity matrix. -/
+@[simp]
+theorem rotationZ_zero : rotationZ 0 = 1 := by
+  rw [rotationZ, neg_zero, Circle.exp_zero, map_one, Submonoid.coe_one]
+
+/-- The zero-angle rotation `rotationY 0` is the identity matrix. -/
+@[simp]
+theorem rotationY_zero : rotationY 0 = 1 := by
+  rw [← rotationZ_submatrix_finRotate, rotationZ_zero, submatrix_one_equiv]
+
+/-- Transposing `rotationZ θ` reverses its angle. -/
+@[simp]
+theorem rotationZ_transpose (θ : ℝ) : (rotationZ θ)ᵀ = rotationZ (-θ) := by
+  ext i j
+  simp only [transpose_apply, rotationZ_apply, Real.cos_neg, Real.sin_neg, neg_neg]
+  fin_cases i <;> fin_cases j <;> rfl
+
+/-- Transposing `rotationY θ` reverses its angle. -/
+@[simp]
+theorem rotationY_transpose (θ : ℝ) : (rotationY θ)ᵀ = rotationY (-θ) := by
+  rw [← rotationZ_submatrix_finRotate, transpose_submatrix, rotationZ_transpose,
+    rotationZ_submatrix_finRotate]
+
+/-- Adding a full turn to the angle leaves `rotationZ θ` unchanged. -/
+@[simp]
+theorem rotationZ_add_two_pi (θ : ℝ) : rotationZ (θ + 2 * Real.pi) = rotationZ θ := by
+  ext i j
+  simp only [rotationZ_apply, Real.cos_add_two_pi, Real.sin_add_two_pi]
 
 /-- The rotation `rotationZ θ` is special orthogonal. -/
 @[simp]
