@@ -37,9 +37,12 @@ of `T⁻¹`.
   `Polynomial.toLaurent`.
 * `LaurentPolynomial.smul_eq_toLaurent_mul`: polynomials act on Laurent polynomials by
   multiplication.
+* `LaurentPolynomial.toLaurent_comp_mapRingHom`: the inclusion of polynomials commutes with maps
+  of coefficient rings.
 * `Polynomial.toLaurent_mul_T_neg_one`: `p T⁻¹ = divX p + p(0) T⁻¹`.
 * `LaurentPolynomial.C_mul_T_eq_toLaurent_iff`: `a Tⁿ` with `n < 0` is a polynomial only when
   `a = 0`.
+* `LaurentPolynomial.T_notMem_range_toLaurent`: `Tⁿ` with `n < 0` is not a polynomial.
 * `LaurentPolynomial.T_one_mul_mem_range_toLaurent_iff`: `T f` is a polynomial exactly when
   `f - f₋₁ T⁻¹` is.
 -/
@@ -94,6 +97,31 @@ instance isScalarTower_polynomial (R : Type*) [CommSemiring R] :
     IsScalarTower R R[X] R[T;T⁻¹] :=
   .of_algebraMap_eq fun r ↦ by simp [← C_eq_algebraMap]
 
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R]
+
+/-- The linear map `Algebra.linearMap R[X] R[T;T⁻¹]` is `Polynomial.toLaurent`, as functions. -/
+theorem coe_algebraLinearMap_eq_toLaurent :
+    ⇑(Algebra.linearMap R[X] R[T;T⁻¹]) = toLaurent :=
+  funext algebraMap_eq_toLaurent
+
+/-- The additive map underlying `Algebra.linearMap R[X] R[T;T⁻¹]` is that of
+`Polynomial.toLaurent`. -/
+theorem algebraLinearMap_toAddMonoidHom :
+    (Algebra.linearMap R[X] R[T;T⁻¹]).toAddMonoidHom =
+      (toLaurent : R[X] →+* R[T;T⁻¹]).toAddMonoidHom :=
+  AddMonoidHom.ext algebraMap_eq_toLaurent
+
+end CommSemiring
+
+/-- Including polynomials into Laurent polynomials commutes with maps of coefficient rings. -/
+theorem toLaurent_comp_mapRingHom {A B : Type*} [Semiring A] [Semiring B] (f : A →+* B) :
+    toLaurent.comp (mapRingHom f) = (AddMonoidAlgebra.mapRingHom ℤ f).comp toLaurent := by
+  refine Polynomial.ringHom_ext (fun a ↦ ?_) ?_ <;>
+    simp only [RingHom.comp_apply, coe_mapRingHom, map_C, map_X, toLaurent_C, toLaurent_X,
+      mapRingHom_C, mapRingHom_T]
+
 variable {R : Type*} [Semiring R]
 
 /-- A polynomial acts on Laurent polynomials by multiplication through `Polynomial.toLaurent`. -/
@@ -120,6 +148,13 @@ theorem C_mul_T_eq_toLaurent_iff {n : ℤ} (hn : n < 0) {a : R} {p : R[X]} :
     rwa [coeff_C_mul_T, ite_eq_left rfl] at this
   subst ha
   exact ⟨rfl, by simpa using h.symm⟩
+
+/-- A negative power of `T` is not a polynomial. -/
+theorem T_notMem_range_toLaurent [Nontrivial R] {n : ℤ} (hn : n < 0) :
+    T n ∉ Set.range (toLaurent : R[X] → R[T;T⁻¹]) := by
+  rintro ⟨p, hp⟩
+  exact one_ne_zero ((C_mul_T_eq_toLaurent_iff (a := (1 : R)) hn).mp
+    (by rw [map_one, one_mul, hp])).1
 
 /-- `T f` is a polynomial exactly when `f` is a polynomial plus the multiple `f₋₁ T⁻¹` of `T⁻¹`
 by its coefficient of degree `-1`. -/

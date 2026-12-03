@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 public import Mathlib.Combinatorics.SimpleGraph.VertexCover
 public import Mathlib.Logic.Equiv.Bool
 import TauCeti.Combinatorics.SimpleGraph.Basic
+import TauCeti.Data.Fin.Parity
 
 /-!
 # Bipartite restrictions and two-colourings
@@ -322,15 +323,13 @@ is `SimpleGraph.Coloring.cycleGraph_apply_add_eq_iff_even_val` before reducing `
 length. -/
 private theorem apply_add_natCast_eq_iff_even (c : (cycleGraph (n + 2)).Coloring Bool)
     (v : Fin (n + 2)) (m : ℕ) : c (v + (m : Fin (n + 2))) = c v ↔ Even m := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    set w : Fin (n + 2) := v + (m : Fin (n + 2))
-    have hne := c.valid (show (cycleGraph (n + 2)).Adj w (w + 1) by simp [cycleGraph_adj])
-    rw [Nat.cast_succ, ← add_assoc, Nat.even_add_one, ← ih]
-    revert hne
-    generalize c w = a, c (w + 1) = b, c v = d
-    decide +revert
+  -- The colours of the first `m + 1` nodes from `v` alternate, as consecutive nodes are adjacent.
+  have h := Fin.apply_eq_apply_zero_iff_even (b := fun t : Fin (m + 1) ↦ c (v + (t : ℕ)))
+    (fun t ↦ by
+      have hadj : (cycleGraph (n + 2)).Adj (v + (t : ℕ)) (v + (t : ℕ) + 1) := by
+        simp [cycleGraph_adj]
+      simpa [add_assoc] using c.valid hadj) (Fin.last m)
+  simpa using h
 
 /-- **Colours along a cycle alternate**: in a two-colouring of a cycle graph, moving `k` steps
 around the cycle keeps the colour exactly when `k` is even. -/

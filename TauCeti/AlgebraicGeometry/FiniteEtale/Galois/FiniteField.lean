@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FundamentalGroup
 public import TauCeti.FieldTheory.Finite.GaloisZHat
+public import TauCeti.RepresentationTheory.OfMulAction.Trace
 
 /-!
 # The étale fundamental group of a finite field
@@ -26,6 +27,12 @@ arithmetic Frobenius going to the canonical generator (`TauCeti.FiniteField.galo
   with `FiniteField.galoisGroupEquivZHat` through `toAut`
   (`etaleFundamentalGroupFiniteFieldEquivZHat_toAut`), and its inverse is
   the lift of Frobenius (`etaleFundamentalGroupFiniteFieldEquivZHat_symm_apply`).
+
+* `TauCeti.FiniteEtaleScheme.trace_inv_frobenius_pow_eq_card_fixedPoints`: the trace of geometric
+  Frobenius to the power `r` on the permutation module of the geometric points of a finite étale
+  `k`-scheme equals the fixed-point count. For positive `r`, these are the points defined over
+  the degree-`r` extension of `k`. This is the degree-zero finite étale case of the
+  Grothendieck–Lefschetz trace formula.
 -/
 
 public section
@@ -78,5 +85,19 @@ theorem etaleFundamentalGroupFiniteFieldEquivZHat_toAut_frobenius :
         (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic k Ω)) = zHat.gen := by
   rw [etaleFundamentalGroupFiniteFieldEquivZHat_toAut,
     FiniteField.galoisGroupEquivZHat_apply_frobenius]
+
+variable {k Ω}
+
+/-- For a finite étale scheme over a finite field, the trace of a power of geometric Frobenius on
+its permutation module of geometric points equals its fixed-point count in the coefficient
+semiring. Geometric Frobenius is the inverse of `FiniteField.frobeniusAlgEquivOfAlgebraic`. -/
+theorem trace_inv_frobenius_pow_eq_card_fixedPoints (X : FiniteEtaleScheme (Spec (.of k)))
+    (R : Type*) [CommSemiring R] (r : ℕ) :
+    LinearMap.trace R _
+      (Representation.ofMulAction R Gal(Ω/k) ((fiber (Spec.algebraMap k Ω)).obj X)
+        (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω ^ r)⁻¹) =
+      (Nat.card {x : (fiber (Spec.algebraMap k Ω)).obj X //
+        (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω ^ r)⁻¹ • x = x} : R) :=
+  Representation.trace_ofMulAction R _
 
 end TauCeti.FiniteEtaleScheme

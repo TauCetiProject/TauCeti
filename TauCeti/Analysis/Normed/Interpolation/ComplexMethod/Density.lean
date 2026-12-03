@@ -250,10 +250,11 @@ private theorem fourierCoeff_periodic_mem_inter [CompleteSpace X₀] [CompleteSp
     (h₀ : Function.Periodic p₀ T) (h₁ : Function.Periodic p₁ T)
     (hP₀ : ∀ t : ℝ, P (t * I) = C.fstToSum (p₀ t))
     (hP₁ : ∀ t : ℝ, P (1 + t * I) = C.sndToSum (p₁ t)) (m : ℤ) :
-    (fourierCoeff h₀.lift m,
-      exp (-(2 * Real.pi * m / T : ℂ)) • fourierCoeff h₁.lift m) ∈ C.inter := by
+    (AddCircle.fourierCoeff h₀.lift m,
+      exp (-(2 * Real.pi * m / T : ℂ)) • AddCircle.fourierCoeff h₁.lift m) ∈ C.inter := by
   rw [C.mem_inter_iff, ← C.sumSpaceEmbed_fstToSum, ← C.sumSpaceEmbed_sndToSum]; congr 1
-  rw [fourierCoeff_eq_intervalIntegral _ m 0, fourierCoeff_eq_intervalIntegral _ m 0, zero_add,
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral _ m 0,
+      AddCircle.fourierCoeff_eq_intervalIntegral _ m 0, zero_add,
     C.fstToSum.map_smul_of_tower, map_smul, C.sndToSum.map_smul_of_tower,
     smul_comm (exp _) (1 / T : ℝ)]; congr 1
   rw [← C.fstToSum.intervalIntegral_comp_comm
@@ -263,9 +264,11 @@ private theorem fourierCoeff_periodic_mem_inter [CompleteSpace X₀] [CompleteSp
   refine (intervalIntegral.integral_congr fun y _ => ?_).trans
     ((hP.intervalIntegral_exp_smul_add_mul_I_eq zero_le_one T (fun _ _ => hper _) m).trans
       (intervalIntegral.integral_congr fun y _ => ?_))
-  · rw [ofReal_zero, zero_add, Function.Periodic.lift_coe, map_smul, ← hP₀ y, fourier_coe_apply]
+  · rw [ofReal_zero, zero_add, Function.Periodic.lift_coe, map_smul, ← hP₀ y,
+      AddCircle.fourier_coe_apply]
     congr 2; push_cast; ring
-  · rw [ofReal_one, Function.Periodic.lift_coe, map_smul, ← hP₁ y, smul_smul, fourier_coe_apply,
+  · rw [ofReal_one, Function.Periodic.lift_coe, map_smul, ← hP₁ y, smul_smul,
+      AddCircle.fourier_coe_apply,
       ← Complex.exp_add]; congr 2; push_cast; ring
 private def dampedConv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {T : ℝ} [Fact (0 < T)]
     (a δ : ℝ) (Q : C(AddCircle T, ℂ)) (f : AddCircle T → E) (t : ℝ) : E :=
@@ -273,8 +276,9 @@ private def dampedConv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {T
 private theorem exists_elementary_of_mem_span_fourier {T δ : ℝ} [hT : Fact (0 < T)] (hδ : 0 < δ)
     {f₀ : AddCircle T → X₀} {f₁ : AddCircle T → X₁} (hf₀ : Continuous f₀) (hf₁ : Continuous f₁)
     (hmem : ∀ m : ℤ,
-      (fourierCoeff f₀ m, exp (-(2 * Real.pi * m / T : ℂ)) • fourierCoeff f₁ m) ∈ C.inter)
-    {Q : C(AddCircle T, ℂ)} (hQ : Q ∈ Submodule.span ℂ (Set.range (@fourier T))) :
+      (AddCircle.fourierCoeff f₀ m,
+          exp (-(2 * Real.pi * m / T : ℂ)) • AddCircle.fourierCoeff f₁ m) ∈ C.inter)
+    {Q : C(AddCircle T, ℂ)} (hQ : Q ∈ Submodule.span ℂ (Set.range (@AddCircle.fourier T))) :
     ∃ h ∈ C.elementaryStripTraces,
       (∀ t, (h : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1 t = dampedConv 0 δ Q f₀ t) ∧
       (∀ t, (h : C₀(ℝ, X₀) × C₀(ℝ, X₁)).2 t = dampedConv 1 δ Q f₁ t) := by
@@ -283,14 +287,15 @@ private theorem exists_elementary_of_mem_span_fourier {T δ : ℝ} [hT : Fact (0
     fun _ => by simp [dampedConv], fun _ => by simp [dampedConv]⟩ ?_ ?_ hQ
   · rintro _ ⟨m, rfl⟩
     let xm : C.inter :=
-      ⟨(fourierCoeff f₀ m, exp (-(2 * Real.pi * m / T : ℂ)) • fourierCoeff f₁ m), hmem m⟩
+      ⟨(AddCircle.fourierCoeff f₀ m,
+          exp (-(2 * Real.pi * m / T : ℂ)) • AddCircle.fourierCoeff f₁ m), hmem m⟩
     refine ⟨C.expGaussianTrace hδ (2 * Real.pi * m / T) xm,
       C.expGaussianTrace_mem_elementaryStripTraces hδ _ xm, fun t => ?_, fun t => ?_⟩
     · rw [expGaussianTrace_apply_fst, C.interFst_apply, dampedConv, ofReal_zero, zero_add,
-        integral_fourier_smul_sub_eq, fourier_coe_apply, smul_smul, ← Complex.exp_add]
+        integral_fourier_smul_sub_eq, AddCircle.fourier_coe_apply, smul_smul, ← Complex.exp_add]
       dsimp [xm]; congr 2; push_cast; ring
     · rw [expGaussianTrace_apply_snd, C.interSnd_apply, dampedConv, ofReal_one,
-        integral_fourier_smul_sub_eq, fourier_coe_apply]
+        integral_fourier_smul_sub_eq, AddCircle.fourier_coe_apply]
       dsimp [xm]; rw [smul_smul, smul_smul, ← Complex.exp_add, ← Complex.exp_add]
       congr 2; push_cast; field_simp; ring
   · rintro Q₁ Q₂ - - ⟨h₁, hh₁, h₁₀, h₁₁⟩ ⟨h₂, hh₂, h₂₀, h₂₁⟩

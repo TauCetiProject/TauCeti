@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LocalPrimeSum
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SmallNonsplitPrimes
+import TauCeti.NumberTheory.PrimeCounting
 
 /-!
 # The logarithmic sum of the prime gains of a theta chain
@@ -54,19 +56,31 @@ theorem placeLocalPrimeSum_nonneg (p : ℕ) : 0 ≤ placeLocalPrimeSum d A κ ne
     (hp : legendreSym d p = 1) : placeLocalPrimeSum d A κ next y σ p = 0 := by
   rw [placeLocalPrimeSum_def, localPrimeSum_eq_zero_of_legendreSym_eq_one hp]
 
-/-- The local sum vanishes at `p ≥ X` if the weights reached by the powers of `p` up to `A`
-are at least `y / X`. -/
-theorem placeLocalPrimeSum_eq_zero_of_le {X : ℝ} {p : ℕ} (hXp : X ≤ p)
-    (hX : 0 < X) (hy : 0 ≤ y) (hκ : ∀ e > 0, p ^ e ≤ A → y / X ≤ κ (next (p ^ e) σ)) :
+/-- The local sum vanishes if every positive power of `p` up to `A` has normalized
+order at most the cap at the corresponding successor place. -/
+theorem placeLocalPrimeSum_eq_zero_of_forall_div_le {p : ℕ}
+    (hκ : ∀ e > 0, p ^ e ≤ A → y / (p ^ e : ℕ) ≤ κ (next (p ^ e) σ)) :
     placeLocalPrimeSum d A κ next y σ p = 0 := by
   rw [placeLocalPrimeSum_def]
-  refine localPrimeSum_eq_zero_of_lt_prime (N := 0) (Nat.cast_pos.mp (hX.trans_le hXp))
-    (fun e he _ ↦ ?_)
-  by_cases hA : p ^ e ≤ A
-  · have hpe : X ≤ (p ^ e : ℕ) := hXp.trans (by exact_mod_cast Nat.le_self_pow he.ne' p)
-    rw [ite_eq_left hA, max_eq_right (sub_nonpos.mpr
-      ((div_le_div_of_nonneg_left hy hX hpe).trans (hκ e he hA)))]
-  · exact ite_eq_right hA
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · exact localPrimeSum_zero _
+  · refine localPrimeSum_eq_zero_of_lt_prime hp fun e he _ ↦ ?_
+    by_cases hA : p ^ e ≤ A
+    · rw [ite_eq_left hA, max_eq_right (sub_nonpos.mpr (hκ e he hA))]
+    · exact ite_eq_right hA
+
+/-- At `p ≥ X`, the local sum vanishes if the order is at most `X * W` and the
+caps at positive powers of `p` up to `A` are at least `W ≥ 0`. -/
+theorem placeLocalPrimeSum_eq_zero_of_le {X W : ℝ} {p : ℕ} (hXp : X ≤ p)
+    (hW : 0 ≤ W) (hy : y ≤ X * W) (hκ : ∀ e > 0, p ^ e ≤ A → W ≤ κ (next (p ^ e) σ)) :
+    placeLocalPrimeSum d A κ next y σ p = 0 := by
+  refine placeLocalPrimeSum_eq_zero_of_forall_div_le d fun e he hA ↦ ?_
+  refine le_trans ?_ (hκ e he hA)
+  have hpe : X ≤ (p ^ e : ℕ) := hXp.trans (Nat.cast_le.mpr (Nat.le_self_pow he.ne' p))
+  rcases Nat.eq_zero_or_pos (p ^ e) with hzero | hpos
+  · simpa only [hzero, Nat.cast_zero, div_zero] using hW
+  · rw [div_le_iff₀ (Nat.cast_pos.mpr hpos), mul_comm W]
+    exact hy.trans (mul_le_mul_of_nonneg_right hpe hW)
 
 /-- Regroup the Legendre-weighted von Mangoldt sum at a place by prime, for any order `y`. -/
 theorem sum_primeWeight_mul_max_eq_sum_placeLocalPrimeSum :
@@ -76,6 +90,36 @@ theorem sum_primeWeight_mul_max_eq_sum_placeLocalPrimeSum :
   rw [← sum_vonMangoldt_mul_one_sub_legendreSym_eq_sum_localPrimeSum d (N := A) (A := A)
     le_rfl (fun n hn _ ↦ ite_eq_right (not_le.mpr hn))]
   exact sum_congr rfl fun n hn ↦ by rw [ite_eq_left (mem_Icc.mp hn).2, primeWeight_one]
+
+/-- Only primes below `U` are needed in the prime decomposition at a place when the order
+is at most `U * W` and the caps at indices from `U` to `A` are at least `W ≥ 0`.
+This is the cutoff step in `New.Data.primeSum_eq_sum_localPrimeSum` in grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem sum_primeWeight_mul_max_eq_sum_primesBelow_placeLocalPrimeSum {U : ℕ} {W : ℝ}
+    (hW : 0 ≤ W) (hy : y ≤ U * W) (hκ : ∀ n ∈ Icc U A, W ≤ κ (next n σ)) :
+    ∑ n ∈ Icc 1 A, primeWeight d 1 n * max (y / n - κ (next n σ)) 0 =
+      ∑ p ∈ Nat.primesBelow U, (2 * Real.log p) * placeLocalPrimeSum d A κ next y σ p := by
+  rw [sum_primeWeight_mul_max_eq_sum_placeLocalPrimeSum]
+  calc
+    _ = ∑ p ∈ (Nat.primesLE A).filter (· < U),
+        (2 * Real.log p) * placeLocalPrimeSum d A κ next y σ p := by
+      symm
+      refine sum_subset (filter_subset _ _) fun p hp hpS ↦ ?_
+      have hU : U ≤ p := le_of_not_gt fun h ↦ hpS (mem_filter.mpr ⟨hp, h⟩)
+      have hzero : placeLocalPrimeSum d A κ next y σ p = 0 :=
+        placeLocalPrimeSum_eq_zero_of_le d (Nat.cast_le.mpr hU) hW hy fun e he hA ↦
+          hκ _ (mem_Icc.mpr ⟨hU.trans (Nat.le_self_pow he.ne' p), hA⟩)
+      rw [hzero, mul_zero]
+    _ = _ := by
+      rw [Nat.primesLE_filter_lt_eq_primesBelow_min A U]
+      refine sum_subset (Nat.primesBelow_mono (min_le_right _ _)) fun p hp hpS ↦ ?_
+      obtain ⟨hlt, hprime⟩ := Nat.mem_primesBelow.mp hp
+      have hA : A < p := lt_of_not_ge fun h ↦ hpS
+        (Nat.mem_primesBelow.mpr ⟨lt_min (Nat.lt_succ_of_le h) hlt, hprime⟩)
+      have hzero : placeLocalPrimeSum d A κ next y σ p = 0 :=
+        placeLocalPrimeSum_eq_zero_of_forall_div_le d fun e he hle ↦
+          ((hA.trans_le (Nat.le_self_pow he.ne' p)).not_ge hle).elim
+      rw [hzero, mul_zero]
 
 variable [Fintype ι]
 
@@ -133,14 +177,36 @@ at primes at or above the second cutoff `X`. -/
 theorem chainPrimeGain_eq_zero_of_le {X : ℝ} {p : ℕ} (hXp : X ≤ p)
     (hX : 0 < X) (ha : 0 ≤ a) (hκ : ∀ σ, a / X ≤ κ σ) (hκ' : ∀ σ, κ σ ≤ a) :
     chainPrimeGain d A m k S a κ next p = 0 := by
-  have hzero (y : ℝ) (hy₀ : 0 ≤ y) (hy : y ≤ a) (σ : ι) :
+  have haW : a ≤ X * (a / X) := by
+    rw [mul_comm X, div_mul_cancel₀ a hX.ne']
+  have hzero (y : ℝ) (hy : y ≤ a) (σ : ι) :
       placeLocalPrimeSum d A κ next y σ p = 0 :=
-    placeLocalPrimeSum_eq_zero_of_le d hXp hX hy₀ fun _ _ _ ↦
-      (div_le_div_of_nonneg_right hy hX.le).trans (hκ _)
+    placeLocalPrimeSum_eq_zero_of_le d hXp (div_nonneg ha hX.le) (hy.trans haW) fun _ _ _ ↦ hκ _
   have hdir (σ : ι) : placeLocalPrimeSum d A κ next (κ σ) σ p = 0 :=
-    hzero (κ σ) ((div_nonneg ha hX.le).trans (hκ σ)) (hκ' σ) σ
-  simp only [chainPrimeGain_def, localPrimeSumTotal_def, hzero a ha le_rfl, hdir,
+    hzero (κ σ) (hκ' σ) σ
+  simp only [chainPrimeGain_def, localPrimeSumTotal_def, hzero a le_rfl, hdir,
     sum_const_zero, mul_zero, add_zero]
+
+/-- With positive cutoff `X`, nonnegative order `a`, and weights between `a / X` and `a`,
+no gain occurs at a split prime or at a prime at or above `X`. -/
+theorem chainPrimeGain_eq_zero_of_not_lt_and_legendreSym_ne_one {X : ℝ} {p : ℕ}
+    (hp : ¬ ((p : ℝ) < X ∧ legendreSym d p ≠ 1))
+    (hX : 0 < X) (ha : 0 ≤ a) (hκ : ∀ σ, a / X ≤ κ σ) (hκ' : ∀ σ, κ σ ≤ a) :
+    chainPrimeGain d A m k S a κ next p = 0 := by
+  simp only [not_and_or, not_lt, not_ne_iff] at hp
+  rcases hp with hle | hsplit
+  · exact chainPrimeGain_eq_zero_of_le d hle hX ha hκ hκ'
+  · exact chainPrimeGain_eq_zero_of_legendreSym_eq_one d hsplit
+
+/-- With `0 < X`, `0 ≤ a`, and weights between `a / X` and `a`, the gain vanishes outside
+`smallNonsplitPrimes d X`, for any prime-power truncation and partner map. -/
+theorem chainPrimeGain_eq_zero_of_notMem_smallNonsplitPrimes {X : ℕ} {p : Nat.Primes}
+    (hp : p ∉ smallNonsplitPrimes d X)
+    (hX : 0 < X) (ha : 0 ≤ a) (hκ : ∀ σ, a / X ≤ κ σ) (hκ' : ∀ σ, κ σ ≤ a) :
+    chainPrimeGain d A m k S a κ next p.val = 0 := by
+  refine chainPrimeGain_eq_zero_of_not_lt_and_legendreSym_ne_one d ?_ (Nat.cast_pos.mpr hX)
+    ha hκ hκ'
+  exact fun h ↦ hp (mem_smallNonsplitPrimes.mpr ⟨Nat.cast_lt.mp h.1, h.2⟩)
 
 /-- Twice the log-weighted sum of the gains restores the two `primeWeight d 1` sums.
 Only primes up to `A`, the cutoff for their powers, are required. -/
@@ -172,11 +238,8 @@ theorem two_mul_sum_smallNonsplit_chainPrimeGain_mul_log {X : ℝ} (hX : 0 < X) 
   classical
   rw [sum_filter_of_ne (fun p _ hp ↦ ?_), two_mul_sum_chainPrimeGain_mul_log]
   by_contra hnot
-  apply hp
-  simp only [not_and_or, not_lt, not_ne_iff] at hnot
-  rcases hnot with hle | hsplit
-  · rw [chainPrimeGain_eq_zero_of_le d hle hX ha hκ hκ', zero_mul]
-  · rw [chainPrimeGain_eq_zero_of_legendreSym_eq_one d hsplit, zero_mul]
+  exact hp (by
+    rw [chainPrimeGain_eq_zero_of_not_lt_and_legendreSym_ne_one d hnot hX ha hκ hκ', zero_mul])
 
 /-- For `0 < X`, `0 ≤ a` and `a / X ≤ κ σ ≤ a`, the doubled log-weighted gain over
 nonsplit primes below `X` cancels the weighted prime sums subtracted from the direction jet

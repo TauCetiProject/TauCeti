@@ -16,6 +16,8 @@ import Mathlib.Tactic.NoncommRing
 An element of a ring commuting with `u` also commutes with `1 - a • u`, for any scalar `a` acting
 compatibly with the multiplication. For an operator `u`, `1 - a • u` is the operator whose
 generalised kernel at a zero `a` of the Fredholm determinant of `u` carries the Riesz projector.
+Likewise an element commuting with `u` commutes with `1 - u ^ n`; in particular `u` commutes with
+`1 - u ^ n`, the operator whose kernel consists of the points of period `n` of `u`.
 
 Each member of a pairwise commuting finite family commutes with the family's sum, so it preserves
 the eigenvalue equations of that sum.
@@ -35,15 +37,24 @@ projector at a good zero `a` of order `h` of the Fredholm determinant: one where
 Hasse derivative of the determinant at `a` is moreover a unit, so that `C ^ h d_h` can be
 normalised to `C ^ h`.
 
+If `a` commutes with `b` and `a * b = 0`, the cross terms of `(a + b) ^ m` vanish, so
+`(a + b) ^ m = a ^ m + b ^ m` for `m ≠ 0`.
+
 A square-zero differential commutes with any element `e` satisfying a homotopy identity
 `d * h + h * d = 1 - e`.
 
+Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`.
+
 ## Main results
 
+* `TauCeti.commute_of_add_eq_one`: elements `r` and `s` with `r + s = 1` commute.
 * `Commute.one_sub_smul_left`, `Commute.one_sub_smul_right`: commutation with `1 - a • u`.
+* `Commute.one_sub_pow_left`, `Commute.one_sub_pow_right`: commutation with `1 - u ^ n`.
 * `Commute.pow_succ_mul_eq_pow_mul_of_mul_eq`: `C ^ (h + 1) W_h = C ^ h d_h` when `C` commutes
   with `u` and `Wₖ` satisfies the inhomogeneous recurrence `C W₀ = d₀`, `C Wₖ₊₁ = dₖ₊₁ + u Wₖ`
   for `k < h`, with `dⱼ = 0` for `j < h`.
+* `Commute.add_pow_eq_pow_add_pow_of_mul_eq_zero`: `(a + b) ^ m = a ^ m + b ^ m` for `m ≠ 0`
+  when `a` commutes with `b` and `a * b = 0`.
 * `TauCeti.commute_of_sq_zero_of_homotopy`: commutation of a square-zero differential with its
   homotopy projector.
 * `TauCeti.commute_mul_of_mul_eq_neg_mul`: a product of two elements anticommuting with `b`
@@ -76,6 +87,20 @@ theorem one_sub_smul_right (h : Commute x u) (a : R) : Commute x (1 - a • u) :
 
 end OneSubSmul
 
+section OneSubPow
+
+variable {A : Type*} [Ring A] {u x : A}
+
+/-- An element commuting with `u` commutes with `1 - u ^ n`, on the left. -/
+theorem one_sub_pow_left (h : Commute u x) (n : ℕ) : Commute (1 - u ^ n) x :=
+  (Commute.one_left x).sub_left (h.pow_left n)
+
+/-- An element commuting with `u` commutes with `1 - u ^ n`, on the right. -/
+theorem one_sub_pow_right (h : Commute x u) (n : ℕ) : Commute x (1 - u ^ n) :=
+  (h.symm.one_sub_pow_left n).symm
+
+end OneSubPow
+
 /-- Let `C` commute with `u`, and let `Wₖ` satisfy `C W₀ = d₀` and `C Wₖ₊₁ = dₖ₊₁ + u Wₖ` for
 `k < h`. If `dⱼ = 0` for `j < h`, then `C ^ (h + 1) W_h = C ^ h d_h`. -/
 theorem pow_succ_mul_eq_pow_mul_of_mul_eq {A : Type*} [Semiring A] {C u : A} {W d : ℕ → A}
@@ -95,9 +120,30 @@ theorem pow_succ_mul_eq_pow_mul_of_mul_eq {A : Type*} [Semiring A] {C u : A} {W 
           rw [mul_add, (hu.pow_right (h + 1)).symm.left_comm]
       _ = C ^ (h + 1) * d (h + 1) := by rw [hz, mul_zero, add_zero]
 
+/-- If `a` commutes with `b` and `a * b = 0`, then the cross terms of `(a + b) ^ m` vanish:
+`(a + b) ^ m = a ^ m + b ^ m` for `m ≠ 0`. -/
+theorem add_pow_eq_pow_add_pow_of_mul_eq_zero {A : Type*} [Semiring A] {a b : A}
+    (hc : Commute a b) (h : a * b = 0) {m : ℕ} (hm : m ≠ 0) : (a + b) ^ m = a ^ m + b ^ m := by
+  induction m with
+  | zero => exact absurd rfl hm
+  | succ m ih =>
+    rcases eq_or_ne m 0 with rfl | hm'
+    · simp
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm'
+      have ha : a ^ (k + 1) * b = 0 := by rw [pow_succ, mul_assoc, h, mul_zero]
+      have hb : b ^ (k + 1) * a = 0 := by rw [pow_succ, mul_assoc, ← hc.eq, h, mul_zero]
+      rw [pow_succ, ih hm', add_mul, mul_add, mul_add, ha, hb, add_zero, zero_add, ← pow_succ,
+        ← pow_succ]
+
 end Commute
 
 namespace TauCeti
+
+/-- Elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. -/
+theorem commute_of_add_eq_one {α : Type*} [NonAssocRing α] {r s : α} (h : r + s = 1) :
+    Commute r s := by
+  rw [eq_sub_of_add_eq' h]
+  exact (Commute.one_right _).sub_right (Commute.refl _)
 
 /-- A square-zero differential commutes with an element satisfying its contracting homotopy
 identity. Thus contraction constructions can derive this compatibility rather than requiring

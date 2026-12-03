@@ -93,7 +93,7 @@ theorem exists_eval₂_mfderiv_final_eq_add (Φ : Diffeotopy I ∞ M)
   -- Evaluating `df = (φ₁⁻¹)^* ι_Y σ - ι_Y σ` at `φ₁ z` on `v`.
   have h := congrArg (fun (β : RoughForm I M ℝ 1) ↦ β (Φ.final z) ![v]) hdf
   simp only [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-    Submodule.coe_sub, Pi.sub_apply, ContinuousAlternatingMap.sub_apply,
+    Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply,
     SmoothForm.coe_mpullback, mpullback_apply, SmoothTwoForm.coe_interiorₗ,
     RoughForm.interior_apply, Matrix.cons_val_zero] at h
   -- The pulled-back term is `σ(Y z, v')` at `φ₁⁻¹ (φ₁ z) = z`, for `v' = d(φ₁⁻¹) v`; pushing both

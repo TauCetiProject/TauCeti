@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 public import TauCeti.RingTheory.StableRange
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # Surjective stability, normality of `Eₙ(R)`, and unimodular orbits
@@ -33,6 +34,8 @@ and unimodular rows into finite rank:
   `s + 1 ≤ Fintype.card n`.
 * `TauCeti.HasStableRangeLE.exists_vecMul_elementarySubgroup_eq_single`: transitive action of
   `E m R` on unimodular rows for `s + 1 ≤ Fintype.card m`.
+* `TauCeti.HasStableRangeLE.exists_mem_elementarySubgroup_map_row_eq`: lift a unimodular row
+  through a surjective ring map in the stable range.
 * `TauCeti.HasStableRangeLE.oneSubVecMulVecGL_mem_elementarySubgroup`: rank-one unipotent matrices
   with unimodular covector lie in `E m R` for `s + 1 ≤ Fintype.card m`.
 
@@ -240,6 +243,20 @@ theorem HasStableRangeLE.exists_vecMul_elementarySubgroup_eq_single {R m : Type*
   rcases x with i | ⟨⟩
   · simp [φ, i.property]
   · simp [φ]
+
+/-- In the stable range, every unimodular row over the target of a surjective ring map
+is the image of any prescribed row of some elementary matrix over the source. -/
+theorem HasStableRangeLE.exists_mem_elementarySubgroup_map_row_eq {A B m : Type*}
+    [Ring A] [Ring B] [Fintype m] [DecidableEq m] {s : ℕ} (h : HasStableRangeLE B s)
+    (hm : s + 1 ≤ Fintype.card m) (f : A →+* B) (hf : Function.Surjective f)
+    {v : m → B} (hv : Module.IsUnimodular B v) (i : m) :
+    ∃ g ∈ elementarySubgroup m A, (fun j ↦ f ((g : Matrix m m A) i j)) = v := by
+  obtain ⟨e, he, hve⟩ := h.exists_vecMul_elementarySubgroup_eq_single hm hv i
+  obtain ⟨g, hg, rfl⟩ := f.exists_mem_elementarySubgroup_unitsMap_mapMatrix_eq hf he
+  have hrow := (GeneralLinearGroup.vecMul_eq_iff_eq_vecMul_inv _ v (Pi.single i 1)).mp hve
+  refine ⟨g⁻¹, inv_mem hg, funext fun j ↦ ?_⟩
+  simpa [Matrix.single_one_vecMul, Units.coe_map_inv, RingHom.mapMatrix_apply, Matrix.row_apply]
+    using congrFun hrow.symm j
 
 /-- **Right rank-one unipotent lemma:** over a ring of stable range at most `s` with
 `s + 1 ≤ Fintype.card m`, a rank-one unipotent matrix `1 - vecMulVec u v` with `v` unimodular and

@@ -106,8 +106,8 @@ contains the ideal `I`. -/
 def liftQ (f : L →ₗ⁅R⁆ L') (h : I ≤ f.ker) : L ⧸ I →ₗ⁅R⁆ L' where
   __ := LieSubmodule.toSubmodule I |>.liftQ (f : L →ₗ[R] L') h
   map_lie' {x y} := by
-    induction x using Quotient.inductionOn' with | _ x
-    induction y using Quotient.inductionOn' with | _ y
+    induction x using Quotient.inductionOn with | _ x
+    induction y using Quotient.inductionOn with | _ y
     exact f.map_lie x y
 
 /-- The induced homomorphism on the quotient sends the class of `x` to `f x`. -/
