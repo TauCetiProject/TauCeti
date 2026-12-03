@@ -43,7 +43,7 @@ section TypeAOneTimesAOne
 
 open DynkinType
 
-/-- The two coordinates of a root of `SO₄` are odd. -/
+/-- The first coordinate of a root of `SO₄` is odd. -/
 private theorem odd_val_zero (x : TypeDRoot 2) : Odd (x.val 0) := by
   obtain ⟨i, j, hij, hx⟩ := x.exists_eq_single_sub_or_add_or_neg_add
   rcases hx with hx | hx | hx <;> rw [hx] <;> fin_cases i <;> fin_cases j <;> simp_all
