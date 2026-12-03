@@ -16,7 +16,6 @@ import Mathlib.Algebra.Order.Sub.Prod
 This file differentiates one step of Friedrichs' scheme (`friedrichsStep`) by an iterated forward
 difference quotient `D₊^α`. Write `α` also for the lattice vector `(α₁, …, αₙ)`.
 
-* `friedrichsOp_eq_sum_sub_smul_sum`: `P v = Σᵢ (2n)⁻¹ (τ_{eᵢ} v + τ_{−eᵢ} v) − k Σᵢ aᵢ D₀ᵢ v`;
 * `friedrichsRemainder h α a b g v` is the remainder
   `R_α = Σ_{β < α} (α choose β) [−Σᵢ (D₊^{α−β}aᵢ)(·+β) D₀ᵢ D₊^β v − (D₊^{α−β}b)(·+β) D₊^β v]
     − b(·+α) D₊^α v + D₊^α g`;
@@ -38,22 +37,6 @@ open Matrix
 namespace TauCeti.SymmetricHyperbolic.LatticeGrid
 
 variable {n N : ℕ}
-
-/-! ### The Friedrichs operator as averaging minus centred transport -/
-
-/-- The Friedrichs operator is averaging minus centred transport:
-`P v = Σᵢ (2n)⁻¹ (τ_{eᵢ} v + τ_{−eᵢ} v) − k Σᵢ aᵢ D₀ᵢ v`. -/
-theorem friedrichsOp_eq_sum_sub_smul_sum (h k : ℝ)
-    (a : Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) (v : State n N) :
-    friedrichsOp h k a v =
-      ∑ i, (2 * n : ℝ)⁻¹ • (shift (Pi.single i 1) v + shift (-Pi.single i 1) v) -
-        k • ∑ i, fieldMulVec (a i) (ctrQuot h (Pi.single i 1) v) := by
-  ext j : 1
-  simp only [friedrichsOp_apply, Finsupp.sub_apply, Finsupp.smul_apply, Finset.sum_apply',
-    Finsupp.add_apply, shift_apply, fieldMulVec_apply, ctrQuot_apply, mulVec_smul, Finset.smul_sum,
-    ← Finset.sum_sub_distrib, ← sub_eq_add_neg]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [smul_smul, div_eq_mul_inv]
 
 /-! ### The differentiated scheme -/
 
