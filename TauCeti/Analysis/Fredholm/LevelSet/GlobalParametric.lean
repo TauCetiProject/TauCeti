@@ -21,15 +21,19 @@ threshold `k > max (i, 0)`, where `i` is the index of the fixed-parameter linear
 
 The file also introduces regularity on a subset `U ⊆ E × Λ`, which asks for surjectivity only at
 the solutions lying in `U`. It reduces to regularity for `U = univ` and is monotone in `U`. The
+theorem is proved in this variant, with all hypotheses imposed only at the solutions in `U`: the
+parameters regular on `U` are residual. This is the form needed when the universal linearization
+is surjective only on part of the level set, as for a family of finitely many perturbations. The
 finite-dimensional measure-zero form of the theorem in
-`TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional` is stated for this variant.
+`TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional` is stated for the same variant.
 
 The proof globalizes the local statement in
 `TauCeti.Analysis.Fredholm.LevelSet.Parametric`. Around each solution, a level-set chart turns the
 projection to `Λ` into `TauCeti.levelSetParameterMap`; local Sard--Smale puts its non-regular
 values in a nowhere dense set. Second countability of the universal level set supplies a
-countable subcover, so all non-regular parameters form a meagre set. Completeness of `Λ` then
-makes the residual set of regular parameters dense by the Baire category theorem.
+countable subcover of its part in `U`, so all parameters of non-regular solutions in `U` form a
+meagre set. Completeness of `Λ` then makes the residual set of regular parameters dense by the
+Baire category theorem.
 
 This is the parametric transversality theorem for maps between Banach spaces. Fredholm sections
 of Banach bundles require a separate bundle-level extension.
@@ -46,6 +50,10 @@ of Banach bundles require a separate bundle-level extension.
   (`TauCeti.isRegularParameterOn_union`, `TauCeti.isRegularParameterOn_iUnion`), is monotone in `U`
   (`TauCeti.IsRegularParameterOn.mono`), and depends only on the restriction to `U` when `U` is open
   (`IsOpen.isRegularParameterOn_congr`).
+* `TauCeti.isMeagre_setOf_not_isRegularParameterOn`,
+  `TauCeti.mem_residual_setOf_isRegularParameterOn`: the parameters that are not regular on a set
+  `U` form a meagre set, and the regular ones a residual set, under hypotheses at the solutions in
+  `U` only.
 * `TauCeti.isMeagre_setOf_not_isRegularParameter`: the non-regular parameters of a universal
   Fredholm equation form a meagre set.
 * `TauCeti.mem_residual_setOf_isRegularParameter`: the regular parameters form a residual set.
@@ -177,14 +185,75 @@ theorem IsRegularParameter.differentiableAt {f : E × Λ → F} {c : F} {l : Λ}
     (h : IsRegularParameter f c l) (hx : f (x, l) = c) : DifferentiableAt ℝ f (x, l) :=
   h.isRegularParameterOn.differentiableAt (mem_univ _) hx
 
+/-- **Global parametric transversality on a set.** The parameters that are not regular on a set
+`U` form a meagre set, for a universal Fredholm equation that is smooth enough at its solutions in
+`U`.
+
+The hypotheses are imposed only at the solutions of `f z = c` lying in `U`. There the
+fixed-parameter linearization must be Fredholm, the total linearization must be surjective, and the
+smoothness order must meet Smale's threshold `n > max (index, 0)` for the index of the
+fixed-parameter linearization. Nothing is asked of `U` itself: second countability of the universal
+source makes the solutions in `U` a Lindelöf set, so countably many of the local nowhere dense
+exceptional sets already cover the parameters of all the non-regular solutions in `U`. -/
+theorem isMeagre_setOf_not_isRegularParameterOn [SecondCountableTopology (E × Λ)]
+    {f : E × Λ → F} {U : Set (E × Λ)} {c : F} {n : ℕ∞ω}
+    (hcont : ∀ z ∈ U, f z = c → ContDiffAt ℝ n f z)
+    (hFred : ∀ z ∈ U, f z = c →
+      ContinuousLinearMap.IsFredholm
+        ((fderiv ℝ f z).comp (ContinuousLinearMap.inl ℝ E Λ)))
+    (htotal : ∀ z ∈ U, f z = c → Surjective (fderiv ℝ f z))
+    (hn : ∀ z ∈ U, f z = c →
+      ((((fderiv ℝ f z).comp (ContinuousLinearMap.inl ℝ E Λ)).index.toNat + 1 : ℕ) :
+        ℕ∞ω) ≤ n) :
+    IsMeagre {l | ¬ IsRegularParameterOn f U c l} := by
+  let S := {z : E × Λ | f z = c}
+  -- Package the coordinate-level local theorem as a neighbourhood of each solution in `U`
+  -- together with one nowhere dense exceptional set in the common parameter space.
+  have hlocal (z : S) (hz : (z : E × Λ) ∈ U) :=
+    exists_mem_nhds_isNowhereDense_not_surjective_fderiv_comp_inl z
+      (hcont z hz z.property) (hFred z hz z.property) (htotal z hz z.property)
+      (hn z hz z.property)
+  -- Second countability reduces this neighbourhood cover of the solutions in `U` to a countable
+  -- subcover.
+  choose! Q hQnhds B hBnowhere hQB using hlocal
+  obtain ⟨t, htU, htcount, htcover⟩ := TopologicalSpace.countable_cover_nhdsWithin
+    (f := Q) (s := {z : S | (z : E × Λ) ∈ U}) fun z hz ↦ nhdsWithin_le_nhds (hQnhds z hz)
+  have hsub : {l | ¬ IsRegularParameterOn f U c l} ⊆ ⋃ z ∈ t, B z := by
+    intro l hl
+    rw [mem_ofPred_eq, isRegularParameterOn_iff] at hl
+    push Not at hl
+    obtain ⟨x, hxU, hx, hxbad⟩ := hl
+    obtain ⟨z, hzt, hwQ⟩ := Set.mem_iUnion₂.1 (@htcover ⟨(x, l), hx⟩ hxU)
+    exact Set.mem_iUnion₂.2 ⟨z, hzt, hQB z (htU hzt) ⟨(x, l), hx⟩ hwQ hxbad⟩
+  exact IsMeagre.mono hsub
+    (isMeagre_biUnion htcount fun z hz ↦ (hBnowhere z (htU hz)).isMeagre)
+
+/-- The parameters that are regular on a set `U` form a residual set, for a universal Fredholm
+equation that is smooth enough at its solutions in `U`.
+
+This is the complement formulation of `TauCeti.isMeagre_setOf_not_isRegularParameterOn`. When `Λ`
+is complete, such a set is dense, by `dense_of_mem_residual`. -/
+theorem mem_residual_setOf_isRegularParameterOn [SecondCountableTopology (E × Λ)]
+    {f : E × Λ → F} {U : Set (E × Λ)} {c : F} {n : ℕ∞ω}
+    (hcont : ∀ z ∈ U, f z = c → ContDiffAt ℝ n f z)
+    (hFred : ∀ z ∈ U, f z = c →
+      ContinuousLinearMap.IsFredholm
+        ((fderiv ℝ f z).comp (ContinuousLinearMap.inl ℝ E Λ)))
+    (htotal : ∀ z ∈ U, f z = c → Surjective (fderiv ℝ f z))
+    (hn : ∀ z ∈ U, f z = c →
+      ((((fderiv ℝ f z).comp (ContinuousLinearMap.inl ℝ E Λ)).index.toNat + 1 : ℕ) :
+        ℕ∞ω) ≤ n) :
+    {l | IsRegularParameterOn f U c l} ∈ residual Λ := by
+  simpa only [IsMeagre, Set.compl_ofPred, Classical.not_not] using
+    isMeagre_setOf_not_isRegularParameterOn hcont hFred htotal hn
+
 /-- **Global parametric transversality.** The non-regular parameters of a sufficiently smooth
 universal Fredholm equation form a meagre set.
 
 The hypotheses are imposed only along the level set `f⁻¹(c)`. There the fixed-parameter
 linearization must be Fredholm, the total linearization must be surjective, and the smoothness
 order must meet Smale's threshold `n > max (index, 0)` for the index of the fixed-parameter
-linearization. Second countability of the universal source makes the level set second countable
-and hence allows the local nowhere dense exceptional sets to be reduced to a countable family. -/
+linearization. This is `TauCeti.isMeagre_setOf_not_isRegularParameterOn` for `U = univ`. -/
 theorem isMeagre_setOf_not_isRegularParameter [SecondCountableTopology (E × Λ)]
     {f : E × Λ → F} {c : F} {n : ℕ∞ω}
     (hcont : ∀ z, f z = c → ContDiffAt ℝ n f z)
@@ -196,27 +265,9 @@ theorem isMeagre_setOf_not_isRegularParameter [SecondCountableTopology (E × Λ)
       ((((fderiv ℝ f z).comp (ContinuousLinearMap.inl ℝ E Λ)).index.toNat + 1 : ℕ) :
         ℕ∞ω) ≤ n) :
     IsMeagre {l | ¬ IsRegularParameter f c l} := by
-  let S := {z : E × Λ | f z = c}
-  -- Package the coordinate-level local theorem as a neighbourhood of each solution together
-  -- with one nowhere dense exceptional set in the common parameter space.
-  have hlocal := fun z : S => exists_mem_nhds_isNowhereDense_not_surjective_fderiv_comp_inl z
-    (hcont z z.property) (hFred z z.property) (htotal z z.property) (hn z z.property)
-  -- Second countability reduces this neighbourhood cover of the universal level set to a
-  -- countable subcover.
-  choose! Q hQnhds B hBnowhere hQB using hlocal
-  obtain ⟨t, -, htcount, htcover⟩ := TopologicalSpace.countable_cover_nhdsWithin
-    (f := Q) (s := (univ : Set S)) fun z _ ↦ nhdsWithin_le_nhds (hQnhds z)
-  have hsub : {l | ¬ IsRegularParameter f c l} ⊆ ⋃ z ∈ t, B z := by
-    intro l hl
-    have hl' : ¬ IsRegularParameter f c l := hl
-    simp only [IsRegularParameter] at hl'
-    push Not at hl'
-    obtain ⟨x, hx, hxbad⟩ := hl'
-    let w : S := ⟨(x, l), hx⟩
-    obtain ⟨z, hzt, hwQ⟩ := Set.mem_iUnion₂.1 (htcover (Set.mem_univ w))
-    exact Set.mem_iUnion₂.2 ⟨z, hzt, hQB z w hwQ hxbad⟩
-  exact IsMeagre.mono hsub
-    (isMeagre_biUnion htcount fun z _ ↦ (hBnowhere z).isMeagre)
+  simpa only [isRegularParameterOn_univ] using
+    isMeagre_setOf_not_isRegularParameterOn (U := univ) (fun z _ ↦ hcont z)
+      (fun z _ ↦ hFred z) (fun z _ ↦ htotal z) fun z _ ↦ hn z
 
 /-- The regular parameters of a sufficiently smooth universal Fredholm equation form a residual
 set.

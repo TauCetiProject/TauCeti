@@ -72,8 +72,8 @@ theorem algebraMapInv_eq_zero_of_mem_exteriorPower {n : ℕ} (hn : n ≠ 0) {x :
 its constant term, so `algebraMapInv` is also a right inverse of `algebraMap`. -/
 theorem algebraMap_algebraMapInv [Subsingleton M] (x : ExteriorAlgebra R M) :
     algebraMap R (ExteriorAlgebra R M) (algebraMapInv x) = x := by
-  obtain ⟨r, rfl⟩ := (equivOfSubsingleton (0 : QuadraticForm R M)).symm.surjective x
-  rw [equivOfSubsingleton_symm_apply, algebraMap_leftInverse M r]
+  obtain ⟨r, rfl⟩ := algebraMap_surjective_of_subsingleton (0 : QuadraticForm R M) x
+  rw [algebraMap_leftInverse M r]
 
 /-- Induced exterior-algebra maps preserve the constant term. -/
 @[simp]
