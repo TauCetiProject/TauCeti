@@ -33,15 +33,11 @@ divergence-free field `u ∈ L⁴` the form is antisymmetric in its last two arg
 `b(u, v, v) = 0` (`TauCeti.IsSolenoidalOn.integral_inner_apply_self_eq_zero`); this cancellation
 is what makes the nonlinear term disappear from the energy identity. For a general `u`,
 `b(u, v, v) = -½ ∫ (div u) ‖v‖²` (`TauCeti.HasWeakDivergenceOn.integral_inner_apply_self`).
-For a bounded field `u` with bounded divergence (`a = c = ∞`, `b = 2`), the identity
-`b(u, v, v) = -½ ∫ (div u) ‖v‖²` holds for all `v` in `H¹`, in every dimension
-(`TauCeti.HasWeakDivergenceOn.integral_inner_apply_self_of_memLp_top`), and for a bounded
-divergence-free field `u` the same antisymmetry and cancellation hold for all `v, w` in `H¹`,
-with no integrability beyond `L²`
+For a bounded divergence-free field `u` (`a = c = ∞`, `b = 2`), the same antisymmetry and
+cancellation hold for all `v, w` in `H¹`, with no integrability beyond `L²`
 (`TauCeti.IsSolenoidalOn.integral_inner_apply_eq_neg_integral_inner_apply_of_memLp_top`,
 `TauCeti.IsSolenoidalOn.integral_inner_apply_self_eq_zero_of_memLp_top`); this is the case of a
-mollified advecting velocity, as in Leray's regularized equations, and the cancellation in the
-`Hˢ` energy estimates, where `v` is a Bessel potential of the velocity.
+mollified advecting velocity, as in Leray's regularized equations.
 Tested against a test field `φ`, antisymmetry is the divergence form `(u · ∇) v = div (v ⊗ u)`
 of the convective term in the sense of distributions
 (`TauCeti.IsSolenoidalOn.integral_inner_apply_eq_neg_integral_inner_fderiv_apply`).
@@ -141,20 +137,6 @@ theorem HasWeakDivergenceOn.integral_inner_apply_self (hu : HasWeakDivergenceOn 
   have h := hu.integral_inner_apply_add_integral_inner_apply hv hv ENNReal.ofNat_ne_top
     (by rw [add_assoc, ENNReal.inv_four_add_inv_four, ENNReal.inv_two_add_inv_two])
     (by rw [ENNReal.inv_four_add_inv_four, ENNReal.inv_two_add_inv_two]) hu4 hv2 hv4 hv4 hV hV hg
-  simp only [real_inner_comm (v _) (V _ _), real_inner_self_eq_norm_sq] at h ⊢
-  linarith
-
-/-- **The convective form on a diagonal, for a bounded field.** Let `u ∈ L^∞` have weak divergence
-`g ∈ L^∞` on the whole space and let `v ∈ L²` have a weak derivative `V ∈ L²`. Then
-`∫ ⟪(u · ∇) v, v⟫ = -½ ∫ g ‖v‖²`. -/
-theorem HasWeakDivergenceOn.integral_inner_apply_self_of_memLp_top
-    (hu : HasWeakDivergenceOn μ ⊤ u g) (hv : HasWeakFDerivOn μ ⊤ v V) (hui : MemLp u ∞ μ)
-    (hv2 : MemLp v 2 μ) (hV : MemLp V 2 μ) (hg : MemLp g ∞ μ) :
-    ∫ x, ⟪V x (u x), v x⟫_ℝ ∂μ = -(∫ x, g x * ‖v x‖ ^ 2 ∂μ) / 2 := by
-  have h22 : (2 : ℝ≥0∞)⁻¹ + 2⁻¹ + ∞⁻¹ = 1 := by
-    rw [ENNReal.inv_top, add_zero, ENNReal.inv_two_add_inv_two]
-  have h := hu.integral_inner_apply_add_integral_inner_apply hv hv ENNReal.ofNat_ne_top h22 h22
-    hui hv2 hv2 hv2 hV hV hg
   simp only [real_inner_comm (v _) (V _ _), real_inner_self_eq_norm_sq] at h ⊢
   linarith
 
