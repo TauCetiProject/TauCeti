@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.OreExtension.Basic
 
+import TauCeti.GroupTheory.GroupAction.Hom
+
 /-!
 # Nilpotence of skew derivations on products
 
@@ -19,7 +21,6 @@ values on generators.
 
 ## Main results
 
-* `TauCeti.SigmaDerivation.iterate_map_smul`: iterates of a skew derivation commute with scalars.
 * `TauCeti.SigmaDerivation.iterate_apply_iterate_eq_smul`: `σ^k (δ x) = c^k δ (σ^k x)`.
 * `TauCeti.SigmaDerivation.iterate_mul_eq_zero`: `δ^(a + b) (x y) = 0` under the hypotheses above.
 -/
@@ -31,11 +32,6 @@ namespace TauCeti
 namespace SigmaDerivation
 
 variable {k R : Type*} [CommSemiring k] [Semiring R] [Algebra k R] {σ : R →ₐ[k] R}
-
-/-- Iterates of a skew derivation commute with scalars. -/
-theorem iterate_map_smul (δ : SigmaDerivation σ) (n : ℕ) (c : k) (x : R) :
-    δ^[n] (c • x) = c • δ^[n] x := by
-  rw [← coe_toLinearMap, ← pow_apply_eq_iterate, map_smul, pow_apply_eq_iterate]
 
 /-- If `σ (δ x) = c δ (σ x)` for all `x`, then `σ^k (δ x) = c^k δ (σ^k x)`. -/
 theorem iterate_apply_iterate_eq_smul (δ : SigmaDerivation σ) {c : k}
@@ -55,8 +51,8 @@ private theorem iterate_mul_eq_zero_aux (δ : SigmaDerivation σ) {c : k}
   -- `δ` lowers the nilpotency order, and `σ` keeps it.
   have hδ : ∀ a (z : R), (∀ k, δ^[a + 1] (σ^[k] z) = 0) → ∀ k, δ^[a] (σ^[k] (δ z)) = 0 :=
     fun a z hz k => by
-      rw [iterate_apply_iterate_eq_smul δ hc, iterate_map_smul, ← Function.iterate_succ_apply,
-        hz, smul_zero]
+      rw [iterate_apply_iterate_eq_smul δ hc, TauCeti.iterate_map_smul,
+        ← Function.iterate_succ_apply, hz, smul_zero]
   have hσ : ∀ a (z : R), (∀ k, δ^[a] (σ^[k] z) = 0) → ∀ k, δ^[a] (σ^[k] (σ z)) = 0 :=
     fun a z hz k => by rw [← Function.iterate_succ_apply]; exact hz (k + 1)
   induction n with
