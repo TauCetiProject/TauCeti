@@ -154,15 +154,13 @@ theorem isComplexLinearMap_perturbedFDeriv_of_comp_realChart_cylindricalEndLift
   rw [perturbedFDeriv_eq_perturbationPullback_cylindricalEndLift hKH hH _ hζ,
     ω.perturbedFDeriv_perturbationPullback
       ((contDiff_realChart (p.contDiff_cylindricalEndLift (n := 1))).differentiable one_ne_zero ζ)
-      hu (hK 1) (hK Complex.I)] at hfloer
+      hu (hK 1) (hK Complex.I), ContinuousLinearMap.toLinearMap_comp] at hfloer
   have hφ := isComplexLinearMap_fderiv_realChart (z := ζ) (p.hasDerivAt_cylindricalEndLift _)
-  rw [isComplexLinearMap_iff_apply] at hφ hfloer ⊢
   -- The derivative of the end lift is onto, since its determinant is positive.
-  refine (LinearMap.equivOfIsUnitDet (isUnit_iff_ne_zero.2
-    (p.det_fderiv_realChart_cylindricalEndLift_pos ζ).ne')).surjective.forall.2 fun w ↦ ?_
-  simp only [LinearMap.equivOfIsUnitDet_apply, ContinuousLinearMap.coe_coe] at hφ hfloer ⊢
-  rw [← hφ w]
-  exact hfloer w
+  have hsurj : Surjective (fderiv ℝ (realChart p.cylindricalEndLift) ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) :=
+    ((Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2
+      (isUnit_iff_ne_zero.2 (p.det_fderiv_realChart_cylindricalEndLift_pos ζ).ne'))).2
+  exact hfloer.of_comp_of_surjective hφ hsurj
 
 /-- On the part `ε s ≥ T₀` of the end, where the perturbation `𝔎` is `H(t) dt`, the energy
 density of `u ∘ ψ` for the cylindrical datum `H(t) dt` is the Jacobian of the end lift `ψ` times the

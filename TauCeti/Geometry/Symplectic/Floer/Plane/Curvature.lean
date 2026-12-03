@@ -87,7 +87,7 @@ discs into the energy of a whole PSS plane.
 * `TauCeti.Floer.PSSPlane.perturbationPullback_realChart_cylindricalEndLift_of_le`: a
   perturbation that is `H(t) dt` on the part `ε s ≥ T₀` of the end pulls back there along the end
   lift in real coordinates to `H(t) dt`. Its consequences for the Floer equation and the energy on
-  the end are in `TauCeti.Geometry.Symplectic.Floer.Plane.EndLift`.
+  the end are in `TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift`.
 * `TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlaneEndComponent`: the curvature in end
   coordinates is `ε β'(ε s - 1) H(t)`.
 * `TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlaneEndComponent_eq_zero`: it vanishes outside

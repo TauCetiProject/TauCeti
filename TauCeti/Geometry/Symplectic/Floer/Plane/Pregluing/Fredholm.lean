@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing
 
-import TauCeti.Geometry.Symplectic.Floer.Plane.EndLift
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
