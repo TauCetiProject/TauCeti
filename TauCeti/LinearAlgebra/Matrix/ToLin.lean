@@ -17,6 +17,8 @@ public import Mathlib.LinearAlgebra.Determinant
 -- `Function.Exact` occurs in `Function.Exact.toMatrix_mulVecLin`.
 public import Mathlib.Algebra.Exact.Basic
 
+import TauCeti.LinearAlgebra.Matrix.Submatrix
+
 /-!
 # Matrix realizations of endomorphisms and their action on a basis
 
@@ -354,6 +356,23 @@ theorem map_toMatrix_mul_map_toMatrix_symm {R S V M ι κ : Type*} [CommSemiring
 end LinearEquiv
 
 namespace Matrix
+
+/-- Over an infinite field, the matrices with injective column action form an infinite set
+whenever the column index type has an element and embeds into the row index type. -/
+theorem infinite_setOf_injective_mulVecLin
+    {k r n : Type*} [Field k] [Infinite k] [Fintype r] (u : r ↪ n) (r₀ : r) :
+    Infinite {b : Matrix n r k | Function.Injective b.mulVecLin} := by
+  classical
+  have hne_inf : Infinite (Set.univ \ {(0 : k)} : Set k) :=
+    Set.infinite_coe_iff.2 (Set.infinite_univ.sdiff (Set.finite_singleton (0 : k)))
+  refine Infinite.of_injective (fun a : (Set.univ \ {(0 : k)} : Set k) ↦
+      (⟨a.val • (1 : Matrix n n k).submatrix id u, fun v w hvw ↦ by
+        have ha : a.val ≠ 0 := Set.notMem_singleton_iff.1 a.property.2
+        exact Matrix.mulVec_submatrix_one_injective k u
+          (smul_right_injective (n → k) ha (by simpa [Matrix.smul_mulVec] using hvw))⟩ :
+        {b : Matrix n r k | Function.Injective b.mulVecLin})) fun a b hab ↦ ?_
+  exact Subtype.ext (by
+    simpa [Matrix.one_apply] using congrFun (congrFun (congrArg Subtype.val hab) (u r₀)) r₀)
 
 /-- The rows of an identity matrix are linearly independent: they are the standard basis
 vectors `Pi.single i 1`. -/

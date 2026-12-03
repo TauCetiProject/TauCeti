@@ -17,6 +17,7 @@ Closedness is the vanishing of the generic manifold exterior derivative of a smo
 module also characterizes it by vanishing of the exterior derivatives of the chart expressions
 (and hence of ordinary `extDeriv` on the interior of any chart target,
 `TauCeti.SmoothForm.IsClosed.extDeriv_inChartAt_eq_zero`).
+Finite sums of closed forms are closed (`TauCeti.SmoothForm.isClosed_sum`).
 It also restates closedness through the bundled derivative `mextDerivₗ` and shows that
 exterior derivatives are closed, as is a form differing from a closed form by an exterior
 derivative (`TauCeti.SmoothForm.IsClosed.of_mextDeriv_eq_sub`) and a one-form equal to a constant
@@ -86,6 +87,11 @@ theorem IsClosed.add {form' : SmoothForm I M F k} (h : form.IsClosed)
     ((hform.contDiffWithinAt_inChartAt_self x).differentiableWithinAt (by simp))
     ((hform'.contDiffWithinAt_inChartAt_self x).differentiableWithinAt (by simp)), h, h']
   simp
+
+/-- A finite sum of closed smooth forms is closed. -/
+theorem isClosed_sum {ι : Type*} {s : Finset ι} {φ : ι → SmoothForm I M F k}
+    (h : ∀ i ∈ s, (φ i).IsClosed) : (∑ i ∈ s, φ i).IsClosed :=
+  Finset.sum_induction _ _ (fun _ _ ↦ IsClosed.add) isClosed_zero h
 
 /-- A scalar multiple of a closed smooth form is closed, for any scalars acting continuously on
 the coefficients and commuting with the real action (for instance `ℝ`, or `ℂ` on complex-valued

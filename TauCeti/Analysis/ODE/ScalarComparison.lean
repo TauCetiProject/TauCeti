@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.Tactic.Ring
 import TauCeti.Topology.Order.IntermediateValue
+import TauCeti.Order.Filter.AtTopBot.Field
 
 /-!
 # Scalar differential inequalities on closed intervals
@@ -34,6 +35,7 @@ The zero-energy theorem is a separate consequence requiring no sign condition on
 * `TauCeti.mul_exp_neg_integral_le_of_deriv_add_mul_nonneg`: lower endpoint comparison.
 * `TauCeti.le_mul_exp_integral_of_deriv_le_mul`: upper endpoint comparison.
 * `TauCeti.mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg`: time-weighted bound.
+* `TauCeti.le_of_frequently_deriv_add_div_nonneg`: comparison from arbitrarily early origins.
 * `TauCeti.eq_zero_on_interval_of_deriv_le_mul`: uniqueness for a nonnegative scalar energy.
 * `TauCeti.nonneg_of_hasDerivWithinAt_mul`: nonnegativity along a scalar linear equation
   with continuous coefficient and right derivatives.
@@ -44,7 +46,7 @@ https://github.com/frenzymath/PoincareConjecture.
 
 public section
 
-open Set MeasureTheory
+open Filter Set MeasureTheory
 open scoped intervalIntegral
 
 namespace TauCeti
@@ -137,6 +139,21 @@ theorem mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg
     have htT : 0 < t - T := sub_pos.mpr (hTa.trans_lt ht.1)
     simpa only [Pi.mul_apply, Pi.sub_apply, id_eq, add_mul, div_mul_cancel₀ _ htT.ne',
       mul_assoc] using mul_nonneg (hineq t ht) htT.le
+
+/-- If the time-weighted differential inequality holds for arbitrarily early origins, the
+initial value is at most the final value. Time differentiability is needed only in the interior. -/
+theorem le_of_frequently_deriv_add_div_nonneg {a b : ℝ} (hab : a ≤ b) {f : ℝ → ℝ}
+    (hf : ContinuousOn f (Icc a b))
+    (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ f t)
+    (hfinite : ∃ᶠ T : ℝ in atBot, ∀ t ∈ Ioo a b, 0 ≤ deriv f t + f t / (t - T)) :
+    f a ≤ f b := by
+  apply le_of_frequently_mul_sub_le (a := a) (b := b)
+  apply (hfinite.and_eventually (eventually_le_atBot a)).mono
+  intro T ⟨hT, hTa⟩
+  have h := mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg hTa hab
+    hf (q := fun _ ↦ 0) continuousOn_const intervalIntegrable_const
+    (fun t ht ↦ (hd t ht).hasDerivAt) (fun t ht ↦ by simpa only [zero_mul, add_zero] using hT t ht)
+  simpa only [intervalIntegral.integral_zero, neg_zero, Real.exp_zero, mul_one] using h
 
 /-- A nonnegative continuous energy, initially zero and satisfying `E′ ≤ C E`
 at interior times, is zero throughout the closed interval. Degenerate and empty

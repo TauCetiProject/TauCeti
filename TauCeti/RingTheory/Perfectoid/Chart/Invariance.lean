@@ -29,9 +29,9 @@ for every `s ∈ S` whenever `δ ∣ σ z - z`. Consequently, any `τ : A →+* 
 
 ## Main results
 
-* `TauCeti.Perfectoid.Chart.isAdicComplete_span_uniformizer`,
-  `TauCeti.Perfectoid.Chart.isAdicComplete_span_z`: `(ϖ♭)`-adic completeness of `A♭` and
-  `(z)`-adic completeness of `A_inf`.
+* `TauCeti.Perfectoid.Chart.isAdicComplete_span_z`: `(z)`-adic completeness of `A_inf`, from the
+  `(ϖ♭)`-adic completeness of `A♭` (the instance
+  `TauCeti.Perfectoid.Chart.isAdicComplete_span_uniformizer`).
 * `TauCeti.Perfectoid.Chart.dvd_map_sub`: if `σ : A_inf →+* A_inf` fixes `Λ` pointwise and
   `δ ∣ σ z - z`, then `δ ∣ σ s - s` for every `s ∈ S`.
 * `TauCeti.Perfectoid.Chart.map_fontaineTheta_eq_of_commute`,
@@ -61,19 +61,9 @@ namespace TauCeti.Perfectoid.Chart
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (span {(p : A)}) A] {f : ℕ} (c : Chart p A f)
 
-/-- The tilt `A♭` is `(ϖ♭)`-adically complete, since `p` divides `ϖ♭.untilt ^ e` in `A`. -/
-theorem isAdicComplete_span_uniformizer :
-    IsAdicComplete (span {c.uniformizer}) (PreTilt A p) := by
-  refine PreTilt.isAdicComplete_span_singleton_of_dvd_untilt_pow (n := c.e) ?_
-  obtain ⟨u, hu⟩ := c.isUnit_fontaineTheta_unitSeries
-  refine ⟨-(u⁻¹ : Aˣ), ?_⟩
-  have h := congrArg (· * (-(u⁻¹ : Aˣ) : A)) c.untilt_pow_mul_fontaineTheta_unitSeries
-  rw [mul_neg]; exact neg_eq_iff_eq_neg.mp (by simpa [← hu, mul_assoc] using h)
-
 /-- The ring `A_inf = W(A♭)` is `(z)`-adically complete for every chart `c`. -/
 theorem isAdicComplete_span_z :
     IsAdicComplete (span {c.z}) (WittVector p (PreTilt A p)) := by
-  have := c.isAdicComplete_span_uniformizer
   have hcoeff : c.uniformizer ∣ c.z.coeff 0 := by rw [c.z_def, teichmuller_coeff_zero]
   simpa [Set.pair_eq_singleton] using
     WittVector.isAdicComplete_span_pair_of_dvd_coeff_zero hcoeff hcoeff

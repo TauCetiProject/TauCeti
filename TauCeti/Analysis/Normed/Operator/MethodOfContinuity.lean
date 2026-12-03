@@ -44,6 +44,9 @@ solvability at the end point.
   member is invertible and the inverses depend continuously on the parameter.
 * `ContinuousLinearMap.surjective_iff_of_forall_norm_le_lineMap`: the classical statement for the
   segment `t ↦ (1 - t) L₀ + t L₁`, `t ∈ [0, 1]`.
+* `ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap`: its form on a complete
+  subspace, with estimates depending on `t`: if `L₀` maps the subspace onto `F`, then `L₁` maps it
+  bijectively onto `F`.
 
 ## References
 
@@ -150,6 +153,36 @@ theorem surjective_iff_of_forall_norm_le_lineMap [NormedSpace ℝ F] [SMulCommCl
   simpa using isPreconnected_Icc.surjective_iff_of_forall_norm_le
     AffineMap.lineMap_continuous.continuousOn hC (left_mem_Icc.2 zero_le_one)
     (right_mem_Icc.2 zero_le_one)
+
+omit [CompleteSpace E] in
+/-- **The method of continuity on a complete subspace.** Let `M` be a complete subspace of `E` and
+`L₀, L₁ : E →L[𝕜] F`. If for each `t ∈ [0, 1]` the operator `L t = (1 - t) L₀ + t L₁` satisfies an
+a priori estimate `‖x‖ ≤ C * ‖L t x‖` on `M`, with `C` depending on `t`, and `L₀` maps `M` onto
+`F`, then for every `f ∈ F` there is exactly one `x ∈ M` with `L₁ x = f`. This is how boundary
+value problems are solved: `M` is the space of functions satisfying the boundary condition. -/
+theorem existsUnique_mem_apply_eq_of_forall_norm_le_lineMap [NormedSpace ℝ F]
+    [SMulCommClass 𝕜 ℝ F] {L₀ L₁ : E →L[𝕜] F} (M : Submodule 𝕜 E) [CompleteSpace M]
+    (hC : ∀ t ∈ Icc (0 : ℝ) 1, ∃ C : ℝ, ∀ x ∈ M, ‖x‖ ≤ C * ‖AffineMap.lineMap L₀ L₁ t x‖)
+    (h₀ : ∀ f, ∃ x ∈ M, L₀ x = f) (f : F) : ∃! x, x ∈ M ∧ L₁ x = f := by
+  -- The family `t ↦ L t` restricted to `M`, with an estimate uniform in `t`.
+  set T : ℝ → M →L[𝕜] F := fun t => (AffineMap.lineMap L₀ L₁ t).comp M.subtypeL
+  have hT : Continuous T := AffineMap.lineMap_continuous.clm_comp continuous_const
+  obtain ⟨C, hC'⟩ := isCompact_Icc.exists_forall_norm_le_mul_norm_apply hT.continuousOn
+    fun t ht => by
+      obtain ⟨C, hC⟩ := hC t ht
+      exact ⟨C, fun x => hC x x.property⟩
+  have hsurj₀ : Surjective (T 0) := fun f => by
+    obtain ⟨x, hx, rfl⟩ := h₀ f
+    exact ⟨⟨x, hx⟩, by simp [T]⟩
+  obtain ⟨x, hx⟩ := (isPreconnected_Icc.surjective_iff_of_forall_norm_le hT.continuousOn hC'
+    (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)).1 hsurj₀ f
+  replace hx : L₁ x = f := by simpa [T] using hx
+  refine ⟨x, ⟨x.property, hx⟩, fun y ⟨hy, hyf⟩ => ?_⟩
+  -- `y - x ∈ M` and `L₁ (y - x) = 0`.
+  have h := hC' 1 (right_mem_Icc.2 zero_le_one) ⟨y - x, M.sub_mem hy x.property⟩
+  simp only [T, AffineMap.lineMap_apply_one, comp_apply, Submodule.subtypeL_apply, map_sub, hyf,
+    hx, sub_self, norm_zero, mul_zero] at h
+  exact sub_eq_zero.1 (Subtype.ext_iff.1 (norm_le_zero_iff.1 h))
 
 end ContinuousLinearMap
 

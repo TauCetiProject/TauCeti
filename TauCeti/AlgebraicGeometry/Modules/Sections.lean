@@ -55,7 +55,7 @@ containing the generic point are injective, is a monomorphism
 
 public section
 
-open CategoryTheory AlgebraicGeometry Opposite
+open CategoryTheory Limits AlgebraicGeometry Opposite
 
 universe u
 
@@ -64,6 +64,18 @@ namespace AlgebraicGeometry.Scheme.Modules
 noncomputable section
 
 variable {X : Scheme.{u}}
+
+/-- A module sheaf is zero if and only if each of its section groups is trivial. -/
+theorem isZero_iff_subsingleton_sections (M : X.Modules) :
+    IsZero M ↔ ∀ U : X.Opens, Subsingleton Γ(M, U) := by
+  refine ⟨fun h U ↦ ?_, fun h ↦ ?_⟩
+  · exact ModuleCat.isZero_iff_subsingleton.mp
+      (((SheafOfModules.forget X.ringCatSheaf) ⋙
+        PresheafOfModules.evaluation X.ringCatSheaf.obj (op U)).map_isZero h)
+  · refine (IsZero.iff_id_eq_zero M).mpr (hom_ext _ _ fun U ↦ ?_)
+    have := h U
+    ext x
+    exact Subsingleton.elim _ _
 
 /-- Sections over any open are a module over global functions, by restriction of scalars. -/
 instance (priority := 900) sectionsGlobalModule (M : X.Modules) (U : X.Opens) :

@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.Degree.Basic
 import TauCeti.Geometry.Manifold.Degree.Global
 import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 import TauCeti.Topology.Homotopy.Homotopic.With
-import TauCeti.Topology.Homotopy.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # The mapping degree of a continuous map

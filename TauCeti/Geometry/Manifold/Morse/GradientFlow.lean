@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Flow
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
@@ -76,6 +77,11 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
 * `TauCeti.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic`: a forward trajectory stays in
   the sublevel of its initial point.
 * `TauCeti.neg_mgradient_eq_zero_of_mem_criticalPoints`: critical points are zeros of `-grad f`.
+* `TauCeti.apply_eq_maximalIntegralCurve_neg_mgradient`,
+  `TauCeti.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient` and
+  `TauCeti.antitone_comp_apply_of_isMIntegralCurve_neg_mgradient`: the orbits of a flow `φ` of
+  `-grad f`, such as `TauCeti.globalFlow` on a compact manifold, are the negative gradient
+  trajectories, critical points are rest points of `φ`, and `f` decreases along its orbits.
 * `TauCeti.Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto`: a forward
   trajectory converging to a critical point exists for all positive time.
 * `TauCeti.le_comp_maximalIntegralCurve_neg_mgradient` and
@@ -217,6 +223,37 @@ theorem mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic (hf : ContMDiff I
       f (maximalIntegralCurve (-mgradient I f) x 0) :=
     antitoneOn_comp_maximalIntegralCurve_neg_mgradient hf h0 hs hs0
   rwa [maximalIntegralCurve_zero] at h
+
+section Flow
+
+variable {φ : Flow ℝ M}
+
+/-- **The orbits of a flow of `-grad f` are the negative gradient trajectories.** If the orbits
+`t ↦ φ t x` of a flow `φ` are integral curves of `-grad f`, then they are the maximal integral
+curves of `-grad f`. -/
+theorem apply_eq_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f)
+    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f)) (t : ℝ) (x : M) :
+    φ t x = maximalIntegralCurve (-mgradient I f) x t :=
+  Flow.apply_eq_maximalIntegralCurve (contMDiff_neg_mgradient_one hf) hφ t x
+
+/-- **Critical points are rest points of a flow of `-grad f`.** If the orbits of a flow `φ` are
+integral curves of `-grad f`, then `φ` fixes every critical point of `f`. -/
+theorem apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient
+    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f))
+    {p : M} (hp : p ∈ criticalPoints I f) (t : ℝ) : φ t p = p :=
+  Flow.apply_eq_self_of_eq_zero (contMDiff_neg_mgradient_one hf) hφ
+    (by simpa [mgradient_eq_zero_iff] using hp) t
+
+/-- **Energy monotonicity along a flow of `-grad f`.** If the orbits of a flow `φ` are integral
+curves of `-grad f`, then `f` decreases along them. -/
+theorem antitone_comp_apply_of_isMIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f)
+    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f)) (x : M) :
+    Antitone fun t ↦ f (φ t x) := by
+  have h := antitoneOn_comp_maximalIntegralCurve_neg_mgradient (x := x) hf
+  rw [(hφ x).maximalIntegralCurveInterval_eq_univ (Flow.map_zero_apply φ x), antitoneOn_univ] at h
+  simpa only [apply_eq_maximalIntegralCurve_neg_mgradient hf hφ] using h
+
+end Flow
 
 /-- The function `-f` increases along a negative gradient trajectory at rate `‖grad f‖²`. -/
 private theorem hasDerivAt_neg_comp_maximalIntegralCurve_neg_mgradient

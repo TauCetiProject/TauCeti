@@ -108,7 +108,7 @@ theorem exists_action_pullback_iso (A : Action (Over c.pt) G)
       LocallyOfFinitePresentation B.V.hom ∧ QuasiCompact B.V.hom ∧ QuasiSeparated B.V.hom ∧
         Nonempty (((Over.pullback (c.π.app j)).mapAction G).obj B ≅ A) := by
   obtain ⟨i₀⟩ := IsCofiltered.nonempty (C := I)
-  obtain ⟨i, Y, p, _, _, _, a, hs⟩ :=
+  obtain ⟨i, _, Y, p, _, _, _, a, hs⟩ :=
     hc.exists_isPullback_of_finitePresentation i₀ A.V.hom
   let X : Over (D.obj i) := Over.mk p
   have : LocallyOfFinitePresentation X.hom := by

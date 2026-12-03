@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Holder.Jet.Bounds
 
@@ -26,7 +27,9 @@ used to absorb lower-order terms in Schauder estimates, elliptic and parabolic.
 
 The basic estimate is a first-order Taylor bound: if `g` has derivative `g'` and `g'` is
 `α`-Hölder with constant `H` on a segment from `x` to `x + w`, then
-`‖g (x + w) - g x - g' x w‖ ≤ H ‖w‖^(1 + α)`. Hence
+`‖g (x + w) - g x - g' x w‖ ≤ H ‖w‖^(1 + α)`
+(`HolderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt`, in
+`TauCeti.Analysis.Calculus.FDeriv.Remainder`). Hence
 
 `‖g' x w‖ ≤ ‖g (x + w)‖ + ‖g x‖ + H ‖w‖^(1 + α)`.
 
@@ -71,8 +74,6 @@ linear approximation error by the difference of the Hessians.
 
 ## Main declarations
 
-* `HolderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt`: the first-order Taylor bound for a
-  Hölder derivative.
 * `HolderOnWith.norm_sub_fderiv_le_of_mem_ball`: the Taylor remainder on a ball for the
   derivative of a differentiable function.
 * `Differentiable.tendstoUniformly_inv_smul_comp_add_smul_sub`: difference quotients of a function
@@ -129,28 +130,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 namespace HolderOnWith
-
-/-- **First-order Taylor bound for a Hölder derivative.** If `g` has derivative `g'` within `s`
-and `g'` is `α`-Hölder with constant `H` on `s`, then for a segment from `x` to `x + w` contained
-in `s`, the error of the linear approximation is at most `H ‖w‖^(1 + α)`. -/
-theorem norm_image_sub_sub_le_of_hasFDerivWithinAt {s : Set E} {g : E → F}
-    {g' : E → E →L[ℝ] F} {H α : ℝ≥0} (hH : HolderOnWith H α g' s)
-    (hg : ∀ y ∈ s, HasFDerivWithinAt g (g' y) s y) {x w : E}
-    (hxw : segment ℝ x (x + w) ⊆ s) :
-    ‖g (x + w) - g x - g' x w‖ ≤ H * ‖w‖ ^ (1 + (α : ℝ)) := by
-  have hx : x ∈ segment ℝ x (x + w) := left_mem_segment ℝ x (x + w)
-  -- On the segment, `g'` stays within `H ‖w‖^α` of `g' x`, so the mean value inequality for a
-  -- derivative minus a fixed linear map bounds the linear remainder from `x` to `x + w`.
-  have hbound : ∀ y ∈ segment ℝ x (x + w), ‖g' y - g' x‖ ≤ H * ‖w‖ ^ (α : ℝ) := by
-    intro y hy
-    have hyx : dist y x ≤ ‖w‖ := by
-      simpa [dist_comm] using segment_subset_closedBall_left x (x + w) hy
-    rw [← dist_eq_norm]
-    exact (hH.dist_le (hxw hy) (hxw hx)).trans (by gcongr)
-  have hmvt := (convex_segment x (x + w)).norm_image_sub_le_of_norm_hasFDerivWithin_le'
-    (fun y hy => (hg y (hxw hy)).mono hxw) hbound hx (right_mem_segment ℝ x (x + w))
-  rw [Real.rpow_add' (norm_nonneg w) (by positivity), Real.rpow_one, mul_comm (‖w‖)]
-  simpa only [add_sub_cancel_left, mul_assoc] using hmvt
 
 /-- **Taylor remainder on a ball.** A differentiable function whose derivative is `(H, α)`-Hölder
 on a ball satisfies `‖g y - g x - Dg(x)(y - x)‖ ≤ H ‖y - x‖^α ‖y - x‖` at its centre `x`.

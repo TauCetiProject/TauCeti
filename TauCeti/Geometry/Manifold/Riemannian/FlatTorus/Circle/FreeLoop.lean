@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Circle.Cut
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.HomotopyClass
+public import TauCeti.Topology.PathSpace.Moore.Comparison.FreeLoop
+import TauCeti.AlgebraicTopology.UniversalCover.Torus.LoopSpace
 import TauCeti.Topology.Covering.Convex
 import TauCeti.Topology.PathSpace.Moore.Covering
 
@@ -50,6 +52,13 @@ with the broken geodesics and the maps of the sequence of cuts.
   (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub`), and the equivalence does not
   depend on the cut-offs
   (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_eq_mooreFreeLoopZerothHomotopyEquiv`).
+* **Each path component is homotopy equivalent to the circle**
+  (`TauCeti.FlatTorus.mooreFreeLoopPathComponentHomotopyEquiv`), through evaluation at the base
+  point. The flat circle is homeomorphic to the unit circle `Circle`
+  (`TauCeti.FlatTorus.homeomorphCircle`), a topological group whose contractible loops at `1` form
+  a contractible space, and every path component of the free loop space of such a group is
+  homotopy equivalent to the group (`TauCeti.MooreFreeLoopSpace.pathComponentGroupHomotopyEquiv`).
+  So `𝓛S¹` has one path component for each winding number, each homotopy equivalent to `S¹`.
 
 For the unit circle `Circle` of `ℂ` the same components are read off from the degree of a loop
 (`Circle.mooreFreeLoopComponentsEquivInt`); here they come from the finite-dimensional
@@ -67,6 +76,9 @@ approximation through which Morse homology of the free loop space is defined.
   every free loop by the displacement of its lifts
   (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub`), whatever the cut-offs
   (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_eq_mooreFreeLoopZerothHomotopyEquiv`).
+* `TauCeti.FlatTorus.mooreFreeLoopPathComponentHomotopyEquiv`: every path component of the free
+  loop space of the flat circle is homotopy equivalent to the circle, through evaluation at the
+  base point.
 
 ## References
 
@@ -83,7 +95,7 @@ public section
 noncomputable section
 
 open Bundle CategoryTheory Function Metric Set TauCeti.Manifold
-open scoped NNReal Manifold
+open scoped NNReal Manifold ContinuousMap
 
 namespace TauCeti.FlatTorus
 
@@ -411,5 +423,43 @@ theorem mooreFreeLoopZerothHomotopyEquiv_eq_mooreFreeLoopZerothHomotopyEquiv {r'
     (mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub hr' hpos' hlt' hhalf' hδ' γ hΓ).symm
 
 end Components
+
+/-! ### The homotopy type of the path components -/
+
+/-- **Every path component of the free loop space of the flat circle is homotopy equivalent to the
+circle**: on the path component of a free Moore loop `γ` of `S¹ = ℝ / ℤ`, evaluation at the base
+point is a homotopy equivalence onto `S¹`. With the indexing of the path components by the
+integers (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv`), `𝓛S¹` has one path component
+for each winding number, each homotopy equivalent to `S¹`. Through the homeomorphism of `S¹` with
+the unit circle (`TauCeti.FlatTorus.homeomorphCircle`) this is the statement for the topological
+group `Circle` (`TauCeti.MooreFreeLoopSpace.pathComponentGroupHomotopyEquiv`). -/
+def mooreFreeLoopPathComponentHomotopyEquiv (γ : MooreFreeLoopSpace (FlatTorus 1)) :
+    pathComponent γ ≃ₕ FlatTorus 1 :=
+  ((MooreFreeLoopSpace.mapHomeomorph homeomorphCircle).pathComponent rfl).toHomotopyEquiv.trans <|
+    (MooreFreeLoopSpace.pathComponentGroupHomotopyEquiv _).trans
+      homeomorphCircle.symm.toHomotopyEquiv
+
+/-- `TauCeti.FlatTorus.mooreFreeLoopPathComponentHomotopyEquiv` is evaluation at the base
+point. -/
+@[simp]
+theorem mooreFreeLoopPathComponentHomotopyEquiv_apply (γ : MooreFreeLoopSpace (FlatTorus 1))
+    (δ : pathComponent γ) :
+    mooreFreeLoopPathComponentHomotopyEquiv γ δ =
+      (δ : MooreFreeLoopSpace (FlatTorus 1)).basepoint := by
+  simp [mooreFreeLoopPathComponentHomotopyEquiv, -Homeomorph.symm_toHomotopyEquiv]
+
+/-- The homotopy inverse of `TauCeti.FlatTorus.mooreFreeLoopPathComponentHomotopyEquiv γ` sends `x`
+to the free loop `t ↦ γ(t) x` of duration one, the product being taken in the unit circle `Circle`
+through `TauCeti.FlatTorus.homeomorphCircle`. -/
+@[simp]
+theorem coe_mooreFreeLoopPathComponentHomotopyEquiv_symm_apply
+    (γ : MooreFreeLoopSpace (FlatTorus 1)) (x : FlatTorus 1) :
+    ((mooreFreeLoopPathComponentHomotopyEquiv γ).symm x : MooreFreeLoopSpace (FlatTorus 1)) =
+      MooreFreeLoopSpace.map homeomorphCircle.symm.toContinuousMap
+        (MooreFreeLoopSpace.ofCircleMap
+          (MooreFreeLoopSpace.toCircleMap
+              (MooreFreeLoopSpace.map homeomorphCircle.toContinuousMap γ) *
+            ContinuousMap.const Circle (homeomorphCircle x))) := by
+  simp [mooreFreeLoopPathComponentHomotopyEquiv, ← Homeomorph.symm_toHomotopyEquiv]
 
 end TauCeti.FlatTorus

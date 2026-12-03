@@ -408,11 +408,7 @@ theorem hasNonzeroWeightVector_of_geometricallySolvable
     HasNonzeroWeightVector k H M := by
   let _ : ConnectedSpace (PrimeSpectrum H) :=
     (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k _).mp hconn
-  let _ : Group.IsSolvable (WithConv (H →ₐ[k] AlgebraicClosure k)) :=
-    (geometricallySolvablePointsCommHopfAlgProperty_iff k _).mp hsolv
-  let φ : k →ₐ[k] AlgebraicClosure k := Algebra.ofId k (AlgebraicClosure k)
-  let _ : Group.IsSolvable (WithConv (H →ₐ[k] k)) :=
-    Group.isSolvable_of_isSolvable_injective (AlgHom.mapValue_injective φ.injective)
+  let _ : Group.IsSolvable (WithConv (H →ₐ[k] k)) := hsolv.isSolvable
   exact hasNonzeroWeightVector_of_isSolvable
 
 /-- **The Lie--Kolchin theorem.** If the rational points of a reduced connected affine group of

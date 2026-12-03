@@ -127,7 +127,7 @@ theorem mem_center_iff (g : GLSymplecticFin m R) :
           (x.val : Matrix (Fin (m + m)) (Fin (m + m)) R)) he.symm)
     refine ⟨c, hc.symm, ?_⟩
     have : Nonempty (Fin (m + m)) := ⟨⟨0, by omega⟩⟩
-    apply Matrix.sq_eq_one_of_smul_one_mul_mul_transpose_eq (isUnit_JFin m R)
+    apply (Matrix.smul_one_mul_mul_transpose_eq_self_iff (isUnit_JFin m R).isRegular.left).1
     simpa only [← hc, Matrix.scalar_apply, Matrix.smul_one_eq_diagonal] using
       GLSymplecticFin.mem_iff.mp g.property
   · rintro ⟨c, hc, -⟩

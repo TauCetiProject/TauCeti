@@ -176,6 +176,9 @@ theorem le_q₀ : 1680 ≤ P.q₀ := Nat.le_of_dvd P.q₀_pos P.dvd_q₀
 /-- `2 ∣ q₀`. -/
 theorem two_dvd_q₀ : 2 ∣ P.q₀ := (by norm_num : 2 ∣ 1680).trans P.dvd_q₀
 
+/-- `4` divides the base modulus `q₀`. -/
+theorem four_dvd_q₀ : 4 ∣ P.q₀ := (by decide : 4 ∣ 1680).trans P.dvd_q₀
+
 /-- `3 ∣ q₀`. -/
 theorem three_dvd_q₀ : 3 ∣ P.q₀ := (by norm_num : 3 ∣ 1680).trans P.dvd_q₀
 
@@ -219,8 +222,9 @@ theorem four_dvd_d_add_one : 4 ∣ P.d + 1 := (by norm_num : 4 ∣ 8).trans P.ei
 /-- `d ≡ 7 (mod 8)`. -/
 theorem d_mod_eight : P.d % 8 = 7 := by
   have hd := P.modEq_div_two_sub_one.of_dvd ((by decide : 8 ∣ 1680).trans P.dvd_q₀)
-  have h₇ := Nat.div_two_sub_one_modEq_of_mul_dvd (m := 8) P.q₀_ne_zero
-    ((by norm_num : 2 * 8 ∣ 1680).trans P.dvd_q₀)
+  have h₁₆ : 16 ∣ P.q₀ := (by norm_num : 16 ∣ 1680).trans P.dvd_q₀
+  have h₇ := (Nat.sub_one_modEq_sub_one_iff_dvd (n := P.q₀ / 2) (m := 8)
+    (by have := P.q₀_ne_zero; omega) (by norm_num)).2 (by omega)
   simp_all [Nat.ModEq]
 
 /-- `d` is odd. -/
@@ -306,6 +310,13 @@ theorem legendreSym_eq_one_of_dvd_q₁ {n s : ℕ} (h : n ∣ P.q₁ s) : legend
   | mul a b ha hb =>
     rw [Nat.cast_mul, legendreSym.mul, ha (dvd_of_mul_right_dvd h),
       hb (dvd_of_mul_left_dvd h), one_mul]
+
+/-- A prime that does not split is a unit modulo the base level: every prime dividing the
+base level has Legendre symbol `1`. -/
+theorem isUnit_natCast_of_legendreSym_ne_one (P : Parameters) {p : ℕ} (hp : p.Prime)
+    (hχ : legendreSym P.d p ≠ 1) : IsUnit (p : ZMod P.q₀) :=
+  ZMod.isUnit_prime_of_not_dvd hp
+    (fun h ↦ hχ (P.legendreSym_eq_one_of_dvd_q₁ (s := 0) (h.trans (P.q₀_dvd_q₁ 0))))
 
 /-- A prime `p` with `(p / d) ≠ 1` is at least `11`: the primes below `11` divide `q₀`. -/
 theorem eleven_le_of_legendreSym_ne_one {p : ℕ} (hp : p.Prime) (h : legendreSym P.d p ≠ 1) :

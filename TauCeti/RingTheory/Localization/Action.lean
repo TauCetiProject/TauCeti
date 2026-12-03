@@ -46,6 +46,9 @@ fraction `a / s` through its numerator.
 * `TauCeti.IsFractionRing.div_mem_fixedPoints_iff`: for any action on a fraction field `L` of a
   domain `B` extending the action on `B`, the fraction `b / c` is invariant if and only if
   `(g • b) * c = b * (g • c)` for all `g`.
+* `TauCeti.IsFractionRing.ringEquivOfRingEquiv_toRingEquiv`: for a group action on a total ring of
+  fractions `L` of `B` extending the action on `B`, Mathlib's `IsFractionRing.ringEquivOfRingEquiv`
+  of the automorphism `g` of `B` is the automorphism `g` of `L`.
 -/
 
 public section
@@ -193,5 +196,21 @@ theorem div_mem_fixedPoints_iff (b : B) {c : B} (hc : c ≠ 0) :
       from map_div₀ (MulSemiringAction.toRingHom G L g) _ _, div_eq_div_iff hgc hc',
     ← algebraMap.smul', ← algebraMap.smul', ← map_mul, ← map_mul,
     (IsFractionRing.injective B L).eq_iff]
+
+end TauCeti.IsFractionRing
+
+namespace TauCeti.IsFractionRing
+
+variable {G B : Type*} [Group G] [CommRing B] [MulSemiringAction G B] (L : Type*) [CommRing L]
+  [Algebra B L] [IsFractionRing B L] [MulSemiringAction G L] [SMulDistribClass G B L]
+
+/-- For a group action on a total ring of fractions `L` of `B` extending the action on `B`, the
+isomorphism of `L` induced by the automorphism `g` of `B` is the automorphism `g` of `L`: both are
+ring homomorphisms out of a localization of `B` that agree on `B`. -/
+theorem ringEquivOfRingEquiv_toRingEquiv (g : G) :
+    IsFractionRing.ringEquivOfRingEquiv (K := L) (L := L) (MulSemiringAction.toRingEquiv G B g) =
+      MulSemiringAction.toRingEquiv G L g :=
+  RingEquiv.toRingHom_injective <| IsLocalization.ringHom_ext (nonZeroDivisors B) <|
+    RingHom.ext fun b ↦ by simp [algebraMap.smul']
 
 end TauCeti.IsFractionRing
