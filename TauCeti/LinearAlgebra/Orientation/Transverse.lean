@@ -38,6 +38,11 @@ gives the subspace-first orientation of `0 → U' → V' → W → 0`: informall
 `E × F`, the boundary of the first factor gives `[E][F] = [v][∂E][F]`
 (`Orientation.transverse_prod_left`), while the boundary of the second factor costs the sign
 `(-1) ^ dim E` of moving the outward vector past `E` (`Orientation.transverse_prod_right`).
+Transported along a linear equivalence `L : K × F ≃ W`, the hyperplane `0 × F` of the second factor
+of `K × F`, with the transverse vector `L (1, 0)`, receives the orientation of `F`: informally
+`L_*([1][F]) = [L (1, 0)] L_*[F]` (`Orientation.transverse_reindex_map_prod_singleton`). This is how
+the orientation of a mapping torus and its suspension vector field orient the tangent spaces of its
+fibres.
 
 ## Main definitions
 
@@ -57,6 +62,8 @@ gives the subspace-first orientation of `0 → U' → V' → W → 0`: informall
   subspace-first orientations of short exact sequences.
 * `Orientation.transverse_prod_left`, `Orientation.transverse_prod_right`: the boundary
   orientation of a product along a hyperplane in either factor.
+* `Orientation.transverse_reindex_map_prod_singleton`: the hyperplane of the second factor of
+  `K × F`, transported along a linear equivalence, with the image of `(1, 0)`.
 
 ## References
 
@@ -403,6 +410,40 @@ theorem transverse_prod_right {p : Submodule K F} {v : E × F} (hv₂ : v.2 ∉ 
     transverse_units_smul, transverse_congr _ hV hW hv₀ hv hvv₀, ← Basis.orientation_map]
   congr 1
   exact (transverse_eq_orientation_iff _ hV hW hv₀ (P'.map eJ) P hP).2 rfl
+
+/-- **The hyperplane of the second factor of `K × F`, transported.** Let `L : K × F ≃ W` be a
+linear equivalence and `f : F ≃ V` an isomorphism onto a hyperplane `V` of `W` with
+`f u = L (0, u)`. The orientation of `V` induced by the image under `L` of the product orientation
+`[K][F]`, for the standard orientation of `K`, and the vector `L (1, 0)` is the image under `f` of
+the orientation of `F`: informally, `L_*([1][F]) = [L (1, 0)] f_*[F]`. -/
+theorem transverse_reindex_map_prod_singleton {W : Type*} [AddCommGroup W] [Module K W]
+    {V : Submodule K W} (L : (K × F) ≃ₗ[K] W) (f : F ≃ₗ[K] V) (hf : ∀ u, (f u : W) = L (0, u))
+    (o : Orientation K F (Fin n)) (hF : finrank K F = n) (hW : finrank K W = n + 1)
+    (hV : finrank K V = n) (hv : L (1, 0) ∉ V) :
+    (reindex K W (finCongr (Nat.add_comm 1 n)) (map (Fin (1 + n)) L
+        (prod (Basis.singleton (Fin 1) K).orientation o (finrank_self K) hF))).transverse
+      hW hV hv = map (Fin n) f o := by
+  set c := finBasisOfFinrankEq K F hF
+  -- It suffices to treat the orientation of `c`.
+  suffices key : (reindex K W (finCongr (Nat.add_comm 1 n)) (map (Fin (1 + n)) L
+      (prod (Basis.singleton (Fin 1) K).orientation c.orientation (finrank_self K) hF))).transverse
+        hW hV hv = map (Fin n) f c.orientation by
+    rcases c.orientation_eq_or_eq_neg o with rfl | rfl
+    · exact key
+    · simp only [prod_neg_right, Orientation.map_neg, Orientation.reindex_neg, transverse_neg, key]
+  -- The basis `L (1, 0), f (c 0), …` of `W` is the image under `L` of the product basis.
+  set b := c.map f
+  set C := Basis.mkFinConsOfNotMem (L (1, 0)) b hv hW
+  have hC : ⇑C = Fin.cons (L (1, 0)) (V.subtype ∘ b) := Basis.coe_mkFinConsOfNotMem _ _ _ _
+  have hCD : C = ((((Basis.singleton (Fin 1) K).prod c).reindex finSumFinEquiv).map L).reindex
+      (finCongr (Nat.add_comm 1 n)) := by
+    refine Basis.eq_of_apply_eq fun i ↦ ?_
+    rw [hC, Basis.reindex_apply, Basis.map_apply, Basis.coe_prod_reindex_finSumFinEquiv,
+      finCongr_symm, finCongr_apply]
+    induction i using Fin.cases <;> simp [Fin.append_left_eq_cons, b, hf]
+  rw [← Basis.orientation_map]
+  refine (transverse_eq_orientation_iff _ hW hV hv b C hC).2 ?_
+  rw [hCD, Basis.orientation_reindex, Basis.orientation_map, prod_basis_orientation]
 
 end Prod
 
