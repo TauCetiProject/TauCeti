@@ -39,7 +39,7 @@ open TauCeti.AugmentedSimplexCategory _root_.AugmentedSimplexCategory
 /-- Realization carries insertion of a bottom vertex to the unit of the
 postcomposition adjunction, with the target path transported by the
 underlying functor comparison. -/
-theorem plusSimplex_map_adjoinBot_unit (X : AugmentedSimplexCategory) :
+theorem plusSimplex_map_adjoinBotAdjunction_unit_app (X : AugmentedSimplexCategory) :
     plusSimplex.map (adjoinBotAdjunction.unit.app X) =
       (adjunction.postcomp plus).unit.app (plusSimplex.obj X) ≫
         eqToHom (plusSimplex_obj_adjoinBot X).symm := by
@@ -68,7 +68,7 @@ theorem plusSimplex_map_adjoinBot_unit (X : AugmentedSimplexCategory) :
 /-- Realization carries collapse of the two newly adjoined bottom vertices to
 multiplication of the postcomposition monad. The source comparison applies the
 underlying functor comparison twice. -/
-theorem plusSimplex_map_adjoinBot_mul (X : AugmentedSimplexCategory) :
+theorem plusSimplex_map_adjoinBotAdjunction_toMonad_μ_app (X : AugmentedSimplexCategory) :
     plusSimplex.map (adjoinBotAdjunction.toMonad.μ.app X) =
       eqToHom ((plusSimplex_obj_adjoinBot ((adjoinBot ⋙ forgetBot).obj X)).trans
         (congrArg (fun p : plus ⟶ plus ↦ (p ≫ f) ≫ g)
