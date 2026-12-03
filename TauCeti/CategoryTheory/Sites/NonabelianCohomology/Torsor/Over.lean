@@ -98,6 +98,23 @@ restriction of the underlying morphism of sheaves. -/
 @[simp]
 lemma overMapPullback_map_hom (a : V ⟶ U) {P Q : Torsor (G.over U)} (φ : P ⟶ Q) :
     ((overMapPullback a).map φ).hom = (J.overMapPullback (Type w) a).map φ.hom :=
+  restrictMap_hom (J.over V) (Over.map a) φ
+
+/-- Restricting torsors and then taking underlying sheaves is taking underlying sheaves and then
+restricting them, through identities. -/
+def overMapPullbackCompToSheaf (a : V ⟶ U) :
+    overMapPullback a ⋙ toSheaf (G.over V) ≅ toSheaf (G.over U) ⋙ J.overMapPullback (Type w) a :=
+  NatIso.ofComponents (fun P ↦ Iso.refl ((J.overMapPullback (Type w) a).obj P.sheaf)) (fun φ ↦
+    (Category.comp_id _).trans ((overMapPullback_map_hom a φ).trans (Category.id_comp _).symm))
+
+@[simp]
+lemma overMapPullbackCompToSheaf_hom_app (a : V ⟶ U) (P : Torsor (G.over U)) :
+    (overMapPullbackCompToSheaf a).hom.app P = 𝟙 ((J.overMapPullback (Type w) a).obj P.sheaf) :=
+  (rfl)
+
+@[simp]
+lemma overMapPullbackCompToSheaf_inv_app (a : V ⟶ U) (P : Torsor (G.over U)) :
+    (overMapPullbackCompToSheaf a).inv.app P = 𝟙 ((J.overMapPullback (Type w) a).obj P.sheaf) :=
   (rfl)
 
 -- The components of the two isomorphisms below are built by `isoMk`. Their naturality, and the
@@ -114,7 +131,9 @@ def overMapPullbackId (U : C) : overMapPullback (G := G) (𝟙 U) ≅ 𝟭 _ :=
       -- The restriction is along a morphism whose underlying morphism of `C` is an identity.
       exact over_obj_map_apply_of_left_eq_id G ((Over.mapId U).inv.app X.unop) rfl g))
     (fun φ ↦ isoMk_hom_naturality _ _ _ _
-      ((J.overMapPullbackId (Type w) U).hom.naturality φ.hom))
+      (by
+        rw [overMapPullback_map_hom]
+        exact (J.overMapPullbackId (Type w) U).hom.naturality φ.hom))
 
 variable (G) in
 /-- The restriction of torsors along a composite `b ≫ a = ab` is the restriction along `a` followed
@@ -133,7 +152,10 @@ def overMapPullbackCompSymm (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b �
       rw [key]
       exact (P.map_smul c.op g p).trans
         (congrArg (· • _) (over_obj_map_apply_of_left_eq_id (U := U) G _ rfl g))))
-    (fun φ ↦ isoMk_hom_naturality _ _ _ _ (e.hom.toNatTrans.naturality φ.hom))
+    (fun φ ↦ isoMk_hom_naturality _ _ _ _ (by
+      rw [overMapPullback_map_hom, Functor.comp_map, overMapPullback_map_hom,
+        overMapPullback_map_hom]
+      exact e.hom.toNatTrans.naturality φ.hom))
 
 /-- The underlying morphisms of sheaves of `overMapPullbackId` are those of Mathlib's
 `GrothendieckTopology.overMapPullbackId`. -/
@@ -252,6 +274,14 @@ lemma torsorPseudofunctor_map_toFunctor {U V : LocallyDiscrete Cᵒᵖ} (f : U �
     ((torsorPseudofunctor G).map f).toFunctor = Torsor.overMapPullback f.as.unop :=
   (rfl)
 
+/-- The pullback of a morphism of torsors lies over the pullback of its underlying morphism of
+sheaves. -/
+lemma torsorPseudofunctor_map_toFunctor_map_hom {U V : LocallyDiscrete Cᵒᵖ} (f : U ⟶ V)
+    {P Q : Torsor (G.over U.as.unop)} (φ : P ⟶ Q) :
+    Torsor.Hom.hom (((torsorPseudofunctor G).map f).toFunctor.map φ) =
+      ((J.pseudofunctorOver (Type w)).map f).toFunctor.map φ.hom :=
+  Torsor.overMapPullback_map_hom f.as.unop φ
+
 /-- The unit isomorphisms `mapId` of the pseudofunctor of torsors lie over those of the
 pseudofunctor of sheaves on slices. -/
 @[simp]
@@ -318,10 +348,11 @@ isomorphisms are identities. -/
 @[expose] def torsorPseudofunctorForget :
     Pseudofunctor.StrongTrans (torsorPseudofunctor G) (J.pseudofunctorOver (Type w)) where
   app U := (Torsor.toSheaf (G.over U.as.unop)).toCatHom
-  naturality f := Iso.refl _
+  naturality f := Cat.Hom.isoMk (Torsor.overMapPullbackCompToSheaf f.as.unop)
   naturality_naturality η := Pseudofunctor.naturality_naturality_of_locallyDiscrete
     (torsorPseudofunctor G) (J.pseudofunctorOver (Type w))
-    (fun U ↦ (Torsor.toSheaf (G.over U.as.unop)).toCatHom) (fun _ ↦ Iso.refl _) η
+    (fun U ↦ (Torsor.toSheaf (G.over U.as.unop)).toCatHom)
+    (fun f ↦ Cat.Hom.isoMk (Torsor.overMapPullbackCompToSheaf f.as.unop)) η
   naturality_id U := by
     ext P
     exact (torsorPseudofunctor_mapId_hom_app_hom G U P).symm
@@ -337,8 +368,18 @@ lemma torsorPseudofunctorForget_app_toFunctor (U : LocallyDiscrete Cᵒᵖ) :
 
 /-- The naturality isomorphisms of the forgetful strong transformation are identities. -/
 @[simp]
-lemma torsorPseudofunctorForget_naturality {U V : LocallyDiscrete Cᵒᵖ} (f : U ⟶ V) :
-    (torsorPseudofunctorForget G).naturality f = Iso.refl _ :=
+lemma torsorPseudofunctorForget_naturality_hom_toNatTrans_app {U V : LocallyDiscrete Cᵒᵖ}
+    (f : U ⟶ V) (P : Torsor (G.over U.as.unop)) :
+    ((torsorPseudofunctorForget G).naturality f).hom.toNatTrans.app P =
+      𝟙 ((J.overMapPullback (Type w) f.as.unop).obj P.sheaf) :=
+  (rfl)
+
+/-- The inverse naturality isomorphisms of the forgetful strong transformation are identities. -/
+@[simp]
+lemma torsorPseudofunctorForget_naturality_inv_toNatTrans_app {U V : LocallyDiscrete Cᵒᵖ}
+    (f : U ⟶ V) (P : Torsor (G.over U.as.unop)) :
+    ((torsorPseudofunctorForget G).naturality f).inv.toNatTrans.app P =
+      𝟙 ((J.overMapPullback (Type w) f.as.unop).obj P.sheaf) :=
   (rfl)
 
 end CategoryTheory.Sheaf

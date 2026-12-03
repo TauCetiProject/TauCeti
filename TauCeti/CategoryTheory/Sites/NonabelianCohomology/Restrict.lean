@@ -9,13 +9,13 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Pullback
 
 /-!
-# Restriction of torsors along a cocontinuous functor
+# Restriction of classes of torsors along a cocontinuous functor
 
 Let `u : C ⥤ D` be a functor between sites `(C, J)` and `(D, K)` that is continuous and
-cocontinuous, and let `G` be a sheaf of groups on `D`. The restriction `u_* Q` of a `G`-torsor
-`Q`, with the action of the restricted sheaf of groups `u_* G`, is a `u_* G`-torsor
-(`CategoryTheory.Sheaf.Torsor.restrict J u Q`): it is locally nonempty because `u` is cocontinuous.
-This gives a map `NonabelianH1.restrict J u : H¹(G) → H¹(u_* G)`.
+cocontinuous, and let `G` be a sheaf of groups on `D`. The restriction of `G`-torsors to
+`u_* G`-torsors, `CategoryTheory.Sheaf.Torsor.restrict J u`, is defined in
+`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict`. This file studies the map
+`NonabelianH1.restrict J u : H¹(G) → H¹(u_* G)` that it induces on classes of torsors.
 
 When `u` is moreover representably flat, so that it defines a morphism of sites, restriction is
 inverse to the pullback of torsors along the identity of `u_* G`
@@ -26,7 +26,6 @@ finite limits, such as `TauCeti.FiniteEtaleScheme.toEtale`), and to an equivalen
 
 ## Main declarations
 
-* `CategoryTheory.Sheaf.Torsor.restrict J u Q`: the restriction of the `G`-torsor `Q`.
 * `CategoryTheory.Sheaf.NonabelianH1.restrict J u`: the induced map `H¹(G) → H¹(u_* G)`.
 * `CategoryTheory.Sheaf.NonabelianH1.restrictEquiv J u G`: for `u` moreover representably flat, the
   bijection `H¹(G) ≃ H¹(u_* G)`, inverse to `NonabelianH1.pullback (𝟙 (u_* G))`.

@@ -58,10 +58,8 @@ lemma restrict_smul (Q : Torsor G) {U : Cᵒᵖ}
     g • p = (show G.obj.obj (u.op.obj U) from g) • (show Q.sheaf.obj.obj (u.op.obj U) from p) :=
   (rfl)
 
-/-- The restriction of a morphism of `G`-torsors. The body is exposed so that its underlying
-morphism of sheaves is the pushforward of that of `f` by definition, also where the restriction is
-a pullback functor of a pseudofunctor. -/
-@[expose] def restrictMap {Q R : Torsor G} (f : Q ⟶ R) : Q.restrict J u ⟶ R.restrict J u where
+/-- The restriction of a morphism of `G`-torsors. -/
+def restrictMap {Q R : Torsor G} (f : Q ⟶ R) : Q.restrict J u ⟶ R.restrict J u where
   hom := (u.sheafPushforwardContinuous (Type w) J K).map f.hom
   map_smul U g p := f.map_smul (u.op.obj U) g p
 
@@ -69,6 +67,17 @@ a pullback functor of a pseudofunctor. -/
 lemma restrictMap_hom {Q R : Torsor G} (f : Q ⟶ R) :
     (Torsor.restrictMap J u f).hom = (u.sheafPushforwardContinuous (Type w) J K).map f.hom :=
   (rfl)
+
+/-- Restriction of morphisms of torsors preserves identities. -/
+@[simp]
+lemma restrictMap_id (Q : Torsor G) : restrictMap J u (𝟙 Q) = 𝟙 (Q.restrict J u) :=
+  hom_ext ((u.sheafPushforwardContinuous (Type w) J K).map_id Q.sheaf)
+
+/-- Restriction of morphisms of torsors preserves composition. -/
+@[simp]
+lemma restrictMap_comp {P Q R : Torsor G} (f : P ⟶ Q) (g : Q ⟶ R) :
+    restrictMap J u (f ≫ g) = restrictMap J u f ≫ restrictMap J u g :=
+  hom_ext ((u.sheafPushforwardContinuous (Type w) J K).map_comp f.hom g.hom)
 
 end Torsor
 
