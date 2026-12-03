@@ -11,6 +11,7 @@ import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.LinearAlgebra.Basis.Submodule
 import Mathlib.Tactic.FastInstance
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 
 /-!
@@ -46,7 +47,9 @@ Multiplication by `I` squares to `-1` as a real-linear endomorphism of a complex
 
 A real-linear map between complex modules that commutes with multiplication by `I` is complex
 linear (`LinearMap.map_smul_of_map_I_smul`, `LinearMap.complexOfMapISmul`), and one that
-anticommutes with it is conjugate-linear (`LinearMap.map_smul_eq_conj_smul_of_map_I_smul`). The
+anticommutes with it is conjugate-linear (`LinearMap.map_smul_eq_conj_smul_of_map_I_smul`). A
+real-linear map which at each vector either commutes or anticommutes with `I` does one of the two
+everywhere (`LinearMap.forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg`). The
 non-instance `RestrictScalars.realModule` normalizes the restricted real module at the
 additive-group parent for use in constructions on real modules.
 
@@ -451,6 +454,24 @@ theorem map_smul_eq_conj_smul_of_map_I_smul (u : V →ₗ[ℝ] W)
   conv_rhs => rw [← Complex.re_smul_add_im_smul]
   rw [← Complex.re_smul_add_im_smul z v, map_add, map_smul, map_smul, h, Complex.conj_re,
     Complex.conj_im, smul_neg, neg_smul]
+
+omit [IsScalarTower ℝ ℂ V] [IsScalarTower ℝ ℂ W] in
+/-- A real-linear map between complex modules which sends each `I • v` either to `I • u v` or to
+`-(I • u v)` does so with one common sign, so it is complex linear
+(`LinearMap.map_smul_of_map_I_smul`) or conjugate linear
+(`LinearMap.map_smul_eq_conj_smul_of_map_I_smul`). -/
+theorem forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg (u : V →ₗ[ℝ] W)
+    (h : ∀ v, u (Complex.I • v) = Complex.I • u v ∨ u (Complex.I • v) = -(Complex.I • u v)) :
+    (∀ v, u (Complex.I • v) = Complex.I • u v) ∨ ∀ v, u (Complex.I • v) = -(Complex.I • u v) := by
+  -- If the signs at `v` and `w` differ, the sign at `v + w` forces `u v = 0` or `u w = 0`, and at
+  -- a vector with `u v = 0` both signs hold.
+  by_contra! hne
+  obtain ⟨⟨v, hv⟩, w, hw⟩ := hne
+  have hv' := (h v).resolve_left hv
+  have hw' := (h w).resolve_right hw
+  rcases h (v + w) with h' | h' <;> rw [smul_add, map_add, map_add, hv', hw'] at h'
+  · exact hv (by rw [hv']; linear_combination (norm := module) h')
+  · exact hw (by rw [hw']; linear_combination (norm := module) h')
 
 end LinearMap
 
