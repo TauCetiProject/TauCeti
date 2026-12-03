@@ -61,7 +61,8 @@ theorem circuitGenLoop_def :
 @[simp]
 theorem circuitGenLoop_apply (y : Fin 1 → I) :
     circuitGenLoop p y = (((y 0 : ℝ) * p : ℝ) : AddCircle p) := by
-  simp [circuitGenLoop, genLoopEquivOfUnique, zsmulLoop]
+  rw [circuitGenLoop_def, GenLoop.genLoopEquivOfUnique_symm_apply, zsmulLoop_zero_apply_eq_coe,
+    Int.cast_one, one_mul, mul_comm, Fin.default_eq_zero]
 
 /-- **The cubical circuit is minus the singular circuit class.** The cubical–simplicial comparison
 carries the class of the circuit `t ↦ [t p]`, read as a cubical cycle, to minus the circuit class

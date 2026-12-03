@@ -105,42 +105,21 @@ namespace TauCeti
 
 variable {k : Type u} [Ring k]
 
-/-- **The local class of a class carried in from the other summand vanishes.** Let `g : X → Y`
-miss a point `y`. Then the image of every class of `Hₙ(X, B; k)` in the local cubical homology
-`Hₙ(Y, Y ∖ {y}; k)` vanishes, read in singular homology: the map of pairs factors through
-`(X, X)`, which has no relative homology. -/
-private theorem singularCubicalHomologyIso_inv_homologyMap_eq_zero {X Y : TopCat.{u}} {B : Set X}
-    {g : X ⟶ Y} {y : Y} (hg : ∀ x, g x ≠ y) (h : MapsTo g B {y}ᶜ) {n : ℕ}
-    (v : ((ofSubset B).cubicalChainComplex k).homology n) :
-    (TopPair.singularCubicalHomologyIso k (ofSubset ({y}ᶜ : Set Y)) n).inv.hom
-      ((homologyMap (cubicalChainComplexMap k (ofSubsetMap g h)) n).hom v) = 0 := by
-  have hfac : ofSubsetMap g h =
-      ofSubsetMap (𝟙 X) (mapsTo_univ _ _) ≫ ofSubsetMap g (fun x _ ↦ hg x) :=
-    (ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ h (Category.id_comp _)).symm
-  have hzero : IsZero ((ofSubset (univ : Set X)).singularHomology (ModuleCat.of k k) n) :=
-    isZero_singularHomology_of_surjective_map _ _
-      (fun x ↦ ⟨(⟨x, mem_univ x⟩ : (univ : Set X)), rfl⟩) n
-  rw [← ModuleCat.comp_apply, singularCubicalHomologyIso_inv_naturality, hfac,
-    TopPair.singularHomologyMap_comp, ModuleCat.comp_apply, ModuleCat.comp_apply,
-    hzero.eq_of_tgt (TopPair.singularHomologyMap (ofSubsetMap (𝟙 X) (mapsTo_univ _ _))
-      (ModuleCat.of k k) n) 0]
-  simp
-
 /-- **The local class of a sum, at a point of the first summand.** Let `μ ∈ Hₙ(X, X ∖ j(N); k)`
 generate the local homology of `X` at `j r`, for an open embedding `j` into a `T₁` space. Let
 `g : X → Y` be a map into a `T₁` space with `g ∘ j` an open embedding, sending `X ∖ j(N)` into
-`Y ∖ B` for a set `B` containing `g (j r)`, and let `g' : X' → Y` send `B'` into `Y ∖ B` and miss
-`g (j r)`. Then for every `μ' ∈ Hₙ(X', B'; k)` the sum `g_* μ + g'_* μ'` generates the local
-homology of `Y` at `g (j r)`: the local class of `g_* μ` generates, and that of `g'_* μ'`
-vanishes. -/
+`Y ∖ B` for a set `B` containing `g (j r)`, and let `g' : X' → Y` send `X' ∖ j'(N')` into `Y ∖ B`
+and miss `g (j r)`. Then for every `μ' ∈ Hₙ(X', X' ∖ j'(N'); k)` the sum `g_* μ + g'_* μ'`
+generates the local homology of `Y` at `g (j r)`: the local class of `g_* μ` generates, and that
+of `g'_* μ'` vanishes. -/
 private theorem span_localHomologyRestriction_add_eq_top {X X' : TopCat.{u}} {Y : Type u}
-    [TopologicalSpace Y] [T1Space X] [T1Space Y] {N : Type u} [TopologicalSpace N] {j : N → X}
-    (hj : IsOpenEmbedding j) {B : Set Y} {B' : Set X'} {g : X ⟶ TopCat.of Y}
+    [TopologicalSpace Y] [T1Space X] [T1Space Y] {N N' : Type u} [TopologicalSpace N] {j : N → X}
+    {j' : N' → X'} (hj : IsOpenEmbedding j) {B : Set Y} {g : X ⟶ TopCat.of Y}
     {g' : X' ⟶ TopCat.of Y} (hg : MapsTo g (range j)ᶜ Bᶜ)
-    (hg' : MapsTo g' B' Bᶜ) (hgj : IsOpenEmbedding (g ∘ j)) {r : N} (hr : g (j r) ∈ B)
+    (hg' : MapsTo g' (range j')ᶜ Bᶜ) (hgj : IsOpenEmbedding (g ∘ j)) {r : N} (hr : g (j r) ∈ B)
     (hg'r : ∀ x, g' x ≠ g (j r)) {n : ℕ}
     (μ : ((ofSubset (range j)ᶜ).cubicalChainComplex k).homology n)
-    (μ' : ((ofSubset B').cubicalChainComplex k).homology n)
+    (μ' : ((ofSubset (range j')ᶜ).cubicalChainComplex k).homology n)
     (hμ : (k ∙ localHomologyRestriction (ModuleCat.of k k)
       (singleton_subset_iff.2 (mem_range_self r)) n
         ((TopPair.singularCubicalHomologyIso k (ofSubset (range j)ᶜ) n).inv.hom μ)) = ⊤) :
@@ -150,19 +129,31 @@ private theorem span_localHomologyRestriction_add_eq_top {X X' : TopCat.{u}} {Y 
           (homologyMap (cubicalChainComplexMap k (ofSubsetMap g' hg')) n).hom μ'))) = ⊤ := by
   have h : MapsTo g (range j)ᶜ {g (j r)}ᶜ := fun x hx hxy ↦
     hg hx (by rwa [mem_singleton_iff.1 hxy])
-  have h' : MapsTo g' B' {g (j r)}ᶜ := fun x _ ↦ hg'r x
+  -- The local class of `g'_* μ'` vanishes, `g'` missing `g (j r)`.
+  have h' : g'.hom ⁻¹' B ⊆ range j' := fun x hx ↦ not_not.1 fun hx' ↦ hg' hx' hx
+  have hz : localHomologyRestriction (ModuleCat.of k k) (singleton_subset_iff.2 hr) n
+      ((TopPair.singularCubicalHomologyIso k (ofSubset (X := TopCat.of Y) Bᶜ) n).inv.hom
+        ((homologyMap (cubicalChainComplexMap k (ofSubsetMap g' hg')) n).hom μ')) = 0 := by
+    have h0 := ConcreteCategory.congr_hom
+      (localHomologyMap_comp_localHomologyRestriction_eq_zero_of_notMem_range (ModuleCat.of k k)
+        g'.hom h' hr (fun ⟨x, hx⟩ ↦ hg'r x hx) n)
+      ((TopPair.singularCubicalHomologyIso k (ofSubset (range j')ᶜ) n).inv.hom μ')
+    rw [ConcreteCategory.comp_apply, localHomologyMap_def] at h0
+    rw [← ModuleCat.comp_apply (homologyMap (cubicalChainComplexMap k (ofSubsetMap g' hg')) n),
+      singularCubicalHomologyIso_inv_naturality, ModuleCat.comp_apply]
+    -- `h0` maps out of `TopCat.of X'` by `TopCat.ofHom g'.hom`, which are `X'` and `g'` up to
+    -- structure eta.
+    exact h0
+  rw [map_add, map_add, hz, add_zero]
   -- The restriction to the local homology at `g (j r)`, read in cubical homology, is induced by
-  -- the identity map of pairs, and composing it with `g` and `g'` gives their maps into the
-  -- local pair.
+  -- the identity map of pairs, and composing it with `g` gives its map into the local pair.
   rw [localHomologyRestriction_def, ← ModuleCat.comp_apply,
-    ← singularCubicalHomologyIso_inv_naturality, ModuleCat.comp_apply, map_add, map_add]
+    ← singularCubicalHomologyIso_inv_naturality, ModuleCat.comp_apply]
   -- The goal applies the restriction through the `ConcreteCategory` coercion, at the identity of
   -- `↧(TopCat.of Y)` and with the `MapsTo` proof given as `Bᶜ ⊆ {g (j r)}ᶜ`, while the lemma
   -- applies it through `ModuleCat.Hom.hom` at `𝟙 (TopCat.of Y)`: they agree only up to unfolding.
-  erw [homologyMap_cubicalChainComplexMap_ofSubsetMap_apply_of_comp_eq hg _ h (Category.comp_id _),
-    homologyMap_cubicalChainComplexMap_ofSubsetMap_apply_of_comp_eq hg' _ h' (Category.comp_id _)]
-  rw [singularCubicalHomologyIso_inv_homologyMap_eq_zero hg'r h' μ', add_zero,
-    ModuleCat.span_singleton_apply_eq_top_iff]
+  erw [homologyMap_cubicalChainComplexMap_ofSubsetMap_apply_of_comp_eq hg _ h (Category.comp_id _)]
+  rw [ModuleCat.span_singleton_apply_eq_top_iff]
   exact span_homologyMap_cubicalChainComplexMap_eq_top hj μ g.hom hgj r hμ h
 
 /-- **The fundamental chains of a disjoint union are the sums of those of its parts.** Let

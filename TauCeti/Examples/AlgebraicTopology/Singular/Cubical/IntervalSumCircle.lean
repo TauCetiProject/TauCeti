@@ -102,13 +102,8 @@ theorem exists_isCubicalRepresentative_intervalSumCircleChain :
   obtain ⟨μ₁, hμ₁⟩ := exists_isCubicalRepresentative_ofCube ℤ
     (P := ofSubset (X := TopCat.of I) (range intervalInterior)ᶜ) (n := 1) intervalCube hc
   -- The circle: its circuit is a cycle, which represents its image in relative homology.
-  obtain ⟨μ₂, hμ₂⟩ := exists_isCubicalRepresentative_of_d_mem (k := ℤ) (n := 1)
-    (P := ofSubset (X := TopCat.of (AddCircle (1 : ℝ)))
-      (range (id : AddCircle (1 : ℝ) → AddCircle (1 : ℝ)))ᶜ)
-    (NormalizedCubicalChain.ofCube (AddCircle (1 : ℝ)) ℤ
-      (AddCircle.circuitGenLoop 1 : SingularCube (AddCircle (1 : ℝ)) 1))
-    ⟨0, (map_zero _).trans ((normalizedCubicalChainComplex_obj_d_apply _ 0 _).trans
-      (GenLoop.boundary_ofCube_eq_zero ℤ _)).symm⟩
+  obtain ⟨μ₂, hμ₂⟩ := GenLoop.exists_isCubicalRepresentative_ofCube ℤ
+    (range (id : AddCircle (1 : ℝ) → AddCircle (1 : ℝ)))ᶜ (AddCircle.circuitGenLoop 1)
   -- The sum of the two classes, which add over the disjoint union.
   refine ⟨_, ?_, span_localHomologyRestriction_sumInlMap_add_sumInrMap_eq_top
     (X₁ := TopCat.of I) (X₂ := TopCat.of (AddCircle (1 : ℝ))) (j₁ := intervalInterior)
