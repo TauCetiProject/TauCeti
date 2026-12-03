@@ -21,6 +21,10 @@ open Set
 
 namespace TauCeti.OMinimalStructure
 
+/-- Evaluation at zero determines a function on `Fin 1`. -/
+private theorem eval_zero_injective {α : Type*} : Function.Injective (fun x : Fin 1 → α => x 0) :=
+  fun _ _ h => funext (Fin.forall_fin_one.mpr h)
+
 variable {R : Type*} [LinearOrder R] [TopologicalSpace R] [OrderTopology R]
 variable {S : OMinimalStructure R}
 
@@ -41,11 +45,9 @@ private theorem definable_closure_interval (a : WithBot R) (b : WithTop R) :
   have hle : closure I ⊆ {x | a ≤ f x ∧ g x ≤ b} :=
     closure_minimal (fun _ hx => ⟨hx.1.le, hx.2.le⟩)
       ((isClosed_le continuous_const hf).inter (isClosed_le hg continuous_const))
-  have he : Function.Injective (fun x : Fin 1 → R => x 0) :=
-    (Equiv.piUnique fun _ : Fin 1 => R).injective
   have hends : (f ⁻¹' {a} ∪ g ⁻¹' {b}).Finite :=
-    ((finite_singleton a).preimage (WithBot.coe_injective.comp he).injOn).union
-      ((finite_singleton b).preimage (WithTop.coe_injective.comp he).injOn)
+    ((finite_singleton a).preimage (WithBot.coe_injective.comp eval_zero_injective).injOn).union
+      ((finite_singleton b).preimage (WithTop.coe_injective.comp eval_zero_injective).injOn)
   have hdiff : (closure I \ I).Finite := hends.subset <| by
     intro x hx
     obtain ⟨ha, hb⟩ := hle hx.1
@@ -64,7 +66,7 @@ public theorem Definable.closure {s : Set (Fin 1 → R)} (hs : S.Definable 1 s) 
   let I (p : WithBot R × WithTop R) : Set (Fin 1 → R) :=
     {x | p.1 < (x 0 : WithBot R) ∧ (x 0 : WithTop R) < p.2}
   have hP : P.Finite :=
-    F.finite_toSet.preimage (Equiv.piUnique fun _ : Fin 1 => R).injective.injOn
+    F.finite_toSet.preimage eval_zero_injective.injOn
   have hs' : s = P ∪ ⋃ p ∈ (J : Set (WithBot R × WithTop R)), I p := by
     rw [h]
     ext x
