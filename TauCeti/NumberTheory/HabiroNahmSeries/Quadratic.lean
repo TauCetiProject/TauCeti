@@ -15,6 +15,8 @@ public import TauCeti.RingTheory.Localization.DenIdeal
 denominators of Nahm-sum exponents, using `Algebra.denIdeal` pointwise on integer tuples.
 `TauCeti.HabiroNahmSeries.HasQuadraticDenominator.of_dvd` shows that any positive multiple
 of a denominator is again a denominator.
+`TauCeti.HabiroNahmSeries.hasQuadraticDenominator_iff` rewrites the predicate as positivity
+and pointwise membership in the denominator ideals.
 -/
 
 public section
@@ -30,6 +32,12 @@ structure HasQuadraticDenominator {ι : Type*} (Q : (ι → ℤ) → ℚ) (d : �
   pos : 0 < d
   /-- For each `x`, the integer `d` belongs to the denominator ideal of `Q x`. -/
   mem_denIdeal (x : ι → ℤ) : d ∈ Algebra.denIdeal ℚ (Q x)
+
+/-- `d` is a denominator for `Q` exactly when it is positive and belongs to the
+`Algebra.denIdeal` of every value of `Q`. -/
+@[simp] theorem hasQuadraticDenominator_iff {ι : Type*} {Q : (ι → ℤ) → ℚ} {d : ℤ} :
+    HasQuadraticDenominator Q d ↔ 0 < d ∧ ∀ x, d ∈ Algebra.denIdeal ℚ (Q x) :=
+  ⟨fun h ↦ ⟨h.pos, h.mem_denIdeal⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- A positive multiple `D` of a denominator `d` for `Q` is again a denominator for `Q`. -/
 theorem HasQuadraticDenominator.of_dvd {ι : Type*} {Q : (ι → ℤ) → ℚ} {d D : ℤ}
