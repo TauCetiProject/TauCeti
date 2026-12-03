@@ -134,17 +134,6 @@ variable {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
   (hG : star G * splitGram ϱ (middleGram N) * G = splitGram ϱ (middleGram N))
 include hG
 
-/-- If an isometry fixes `e*_a`, its row at `e_a` is that of the identity. -/
-private theorem row_inl_of_col_eStar {a : Fin ϱ}
-    (ha : ∀ i, G i (.inr (.inr a)) =
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inr (.inr a)))
-    (j : BesselIndex ϱ κ) :
-    G (.inl a) j = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inl a) j := by
-  have := congrFun₂ hG (.inr (.inr a)) j
-  rcases j with b | (k | ⟨⟩) | b <;>
-    simpa [Matrix.mul_apply, Fintype.sum_sum_type, ha, Matrix.one_apply, apply_ite star,
-      eq_comm] using this
-
 /-- If the rows of an isometry at the `e*_a` and at `z` are those of the identity, its block on
 the `x_i` is unitary. -/
 private theorem conjTranspose_mul_xBlock
@@ -185,8 +174,6 @@ theorem range_splitInclusion (hN : IsLeftRegular N) :
   set G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R :=
     ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) with hGdef
   have hfix := (mem_floorFixingSubgroup ϱ (middleGram N)).1 hg
-  have hG : star G * splitGram ϱ (middleGram N) * G = splitGram ϱ (middleGram N) :=
-    mem_unitaryGroupOf_iff.1 g.property
   have he a i := hfix i (.inl a) (by simp)
   have hes' a i := hfix i (.inr (.inr a)) (by simp)
   have hz' i := hfix i (BesselIndex.z ϱ κ) (by simp)
@@ -195,7 +182,8 @@ theorem range_splitInclusion (hN : IsLeftRegular N) :
     (mem_frameFixingSubgroup ϱ _).2 fun i _ ⟨b, hb⟩ ↦ hfix i _ (by
       subst hb; induction b using Fin.lastCases <;> simp)
   have hes a j : G (.inr (.inr a)) j = _ := apply_eStar_of_mem_frameFixingSubgroup hframe a j
-  have hinl := fun a ↦ row_inl_of_col_eStar hG (hes' a)
+  have hinl (a : Fin ϱ) (j : BesselIndex ϱ κ) : G (.inl a) j = _ :=
+    apply_inl_row_of_mem_floorFixingSubgroup hg (by omega) j
   have hz j : G (BesselIndex.z ϱ κ) j = _ := apply_z_row_of_mem_frameFixingSubgroup hN hframe j
   refine ⟨⟨_, xBlock_mem_unitaryGroup_of_mem_frameFixingSubgroup hN hframe⟩, ?_⟩
   -- `simp` writes the index `z` as `inr (inl (inr ()))`, so unfold the abbreviation.

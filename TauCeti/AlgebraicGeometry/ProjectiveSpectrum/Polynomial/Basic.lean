@@ -5,8 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
 public import TauCeti.RingTheory.MvPolynomial.SymmetricPresentation
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
@@ -37,6 +36,12 @@ universe u
 
 variable (R σ : Type u) [CommRing R]
 
+/-- The standard coordinate opens cover polynomial projective space. -/
+theorem iSup_basicOpen_X_eq_top :
+    ⨆ i : σ, basicOpen (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X i) = ⊤ :=
+  iSup_basicOpen_eq_top (MvPolynomial.homogeneousSubmodule σ R) MvPolynomial.X
+    (MvPolynomial.irrelevant_eq_span_X σ R).le
+
 section Singleton
 
 variable [Unique σ]
@@ -44,16 +49,14 @@ variable [Unique σ]
 /-- The standard open for the only variable is the entire polynomial projective spectrum. -/
 theorem basicOpen_X_eq_top :
     basicOpen (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X default) = ⊤ := by
-  have h := iSup_basicOpen_eq_top (MvPolynomial.homogeneousSubmodule σ R)
-    (MvPolynomial.X : σ → MvPolynomial σ R) (MvPolynomial.irrelevant_eq_span_X σ R).le
+  have h := iSup_basicOpen_X_eq_top R σ
   rwa [iSup_unique] at h
 
 /-- Polynomial projective space on one homogeneous coordinate is its affine base. -/
 instance isIso_toSpecCoeff_unique :
     IsIso (toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R)) := by
   have : IsIso (awayι (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X default)
-      ((MvPolynomial.mem_homogeneousSubmodule _ _).mpr
-        (MvPolynomial.isHomogeneous_X R default)) one_pos) :=
+      (MvPolynomial.X_mem_homogeneousSubmodule default) one_pos) :=
     isIso_of_isOpenImmersion_of_opensRange_eq_top _
       ((opensRange_awayι _ _ _ one_pos).trans (basicOpen_X_eq_top R σ))
   have : IsIso (CommRingCat.ofHom (algebraMap R
@@ -61,14 +64,12 @@ instance isIso_toSpecCoeff_unique :
     (ConcreteCategory.isIso_iff_bijective _).mpr
       (TauCeti.MvPolynomial.bijective_algebraMap_awayX R σ)
   have : IsIso (awayι (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X default)
-      ((MvPolynomial.mem_homogeneousSubmodule _ _).mpr
-        (MvPolynomial.isHomogeneous_X R default)) one_pos ≫
+      (MvPolynomial.X_mem_homogeneousSubmodule default) one_pos ≫
       toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R)) := by
     rw [awayι_toSpecCoeff]
     infer_instance
   exact IsIso.of_isIso_comp_left (awayι (MvPolynomial.homogeneousSubmodule σ R)
-    (MvPolynomial.X default) ((MvPolynomial.mem_homogeneousSubmodule _ _).mpr
-      (MvPolynomial.isHomogeneous_X R default)) one_pos) _
+    (MvPolynomial.X default) (MvPolynomial.X_mem_homogeneousSubmodule default) one_pos) _
 
 end Singleton
 

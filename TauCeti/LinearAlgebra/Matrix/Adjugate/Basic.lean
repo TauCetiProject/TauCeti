@@ -37,8 +37,9 @@ inverse `P'`, and `B₁ * D₁ = B₂ * D₂ = c • 1`, then `D₁ = P' * D₂ 
 (`Matrix.mul_mul_transpose_eq_of_mul_eq_smul_one`), and they transport along ring homomorphisms
 (`Matrix.map_mul_eq_smul_one`, `Matrix.map_mul_eq_smul_one_iff`).
 
-Cramer's rule expresses the determinant of `A` with one row or one column replaced through the
-adjugate. Summing over the replaced row, or over the replaced column, gives in both cases
+Cramer's rule expresses the determinant of `A` with one row replaced by `x` as the dot product of
+the corresponding column of `adj A` with `x` (`Matrix.det_updateRow_eq_dotProduct_adjugate`).
+Summing over the replaced row, or over the replaced column, gives in both cases
 `trace (adj A * B)` (`Matrix.sum_det_updateRow_eq_trace_adjugate_mul` and
 `Matrix.sum_det_updateCol_eq_trace_adjugate_mul`): Jacobi's formula for the derivative of `det` at
 `A` in the direction `B`, read row by row or column by column.
@@ -50,6 +51,17 @@ type, a diagonal entry `adj A i i` is the principal minor of `A` away from `i`
 `0`, column `j` of the adjugate is constant
 (`Matrix.adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero`); this is how the adjugate of a
 Laplacian is computed from its principal minors.
+
+Transporting the determinant trick along a ring homomorphism `ψ : S →+* T` shows that if `ψ` kills
+every entry of `M *ᵥ s` and maps some coordinate `s ν` into `nonZeroDivisors T`, then `ψ M.det = 0`
+(`RingHom.map_det_eq_zero_of_map_mulVec_eq_zero`).
+
+## Provenance
+
+`RingHom.map_det_eq_zero_of_map_mulVec_eq_zero` is adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean`,
+generalized to arbitrary non-zero-divisor coordinates.
 -/
 
 public section
@@ -166,6 +178,14 @@ theorem mul_mul_transpose_eq_of_mul_eq_smul_one {ι κ : Type*} [Fintype ι] [De
         rw [h₂, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, Matrix.mul_assoc,
           ← Matrix.transpose_mul, hP'P, Matrix.transpose_one, Matrix.mul_one]
 
+/-- Replacing row `k` of a square matrix `A` with `x` has determinant equal to the dot product of
+the `k`-th column of `A.adjugate` with `x`. -/
+theorem det_updateRow_eq_dotProduct_adjugate {n : Type*} [Fintype n] [DecidableEq n]
+    (A : Matrix n n R) (k : n) (x : n → R) :
+    (A.updateRow k x).det = (A.adjugate · k) ⬝ᵥ x := by
+  rw [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← adjugate_transpose,
+    mulVec_transpose, vecMul, dotProduct_comm]
+
 /-- **Jacobi's formula, by rows.** Replacing the `i`-th row of `A` by the `i`-th row of `B` and
 summing the determinants over `i` gives `trace (adj A * B)`, the derivative of `det` at `A` in the
 direction `B`. -/
@@ -197,15 +217,15 @@ theorem adjugate_apply_self_eq_det_submatrix {n : Type*} [Fintype n] [DecidableE
     A.adjugate i i = (A.submatrix ((↑) : {j // j ≠ i} → n) (↑)).det := by
   rw [adjugate_apply, twoBlockTriangular_det _ (· ≠ i) fun k hk j hj ↦ by
     simp [not_not.1 hk, hj]]
-  have hblock : toSquareBlockProp (A.updateRow i (Pi.single i 1)) (fun k ↦ ¬k ≠ i) = 1 := by
+  have hblock : toBlock (A.updateRow i (Pi.single i 1)) (fun k ↦ ¬k ≠ i) (fun k ↦ ¬k ≠ i) = 1 := by
     ext ⟨a, ha⟩ ⟨b, hb⟩
     obtain rfl := not_not.1 ha
     obtain rfl := not_not.1 hb
-    simp [toSquareBlockProp_def]
+    simp
   rw [hblock, det_one, mul_one]
   congr 1
   ext a b
-  simp [toSquareBlockProp_def, updateRow_ne a.property]
+  simp [updateRow_ne a.property]
 
 /-- If every row of `A` other than row `j` sums to `0`, then column `j` of the adjugate is
 constant: `adj A i j = adj A j j` for every `i`. -/
@@ -254,3 +274,19 @@ theorem map_mul_eq_smul_one_iff {n R S : Type*} [Fintype n] [DecidableEq n]
    map_mul_eq_smul_one f⟩
 
 end Matrix
+
+namespace RingHom
+
+open scoped Matrix
+
+/-- If a ring homomorphism `ψ : S →+* T` kills every entry of `M *ᵥ s` and maps some coordinate
+`s ν` into `nonZeroDivisors T`, then `ψ M.det = 0`. -/
+theorem map_det_eq_zero_of_map_mulVec_eq_zero {d S T : Type*} [CommRing S] [CommRing T]
+    [Fintype d] [DecidableEq d] (ψ : S →+* T) {M : Matrix d d S} {s : d → S}
+    (hMs : ∀ k : d, ψ ((M *ᵥ s) k) = 0) {ν : d} (hν : ψ (s ν) ∈ nonZeroDivisors T) :
+    ψ M.det = 0 := by
+  have hmul : M.map ψ *ᵥ (ψ ∘ s) = 0 :=
+    funext fun k ↦ (ψ.map_mulVec M s k).symm.trans (hMs k)
+  exact (ψ.map_det M).trans (Matrix.det_eq_zero_of_mulVec_eq_zero_of_mem_nonZeroDivisors hmul hν)
+
+end RingHom

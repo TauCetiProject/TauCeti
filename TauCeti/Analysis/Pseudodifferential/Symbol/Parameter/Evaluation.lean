@@ -314,59 +314,30 @@ private theorem continuousOn_mixedDeriv_coefficient (a : ParameterSymbol n Λ V 
   exact ((ContinuousMultilinearMap.apply ℝ _ _ _).continuous.comp
     (ContinuousMultilinearMap.compContinuousLinearMapL _).continuous).continuousAt.comp hc
 
-/-- **High frequencies.** For `m < m'`, near a spectral parameter `z₀ ∈ Λ` the derivatives
-`∂ₓ^α ∂_ξ^β a((x, ξ), z)` and `∂ₓ^α ∂_ξ^β a((x, ξ), z₀)` differ by at most `ε ⟨ξ⟩ ^ (m' - |β|)` at
-the positions of a compact set and all large frequencies: each of them is bounded by a multiple of
-`⟨ξ⟩ ^ (m - |β|)`, uniformly for `z` near `z₀`. -/
-private theorem exists_eventually_norm_sub_mixedDeriv_le_of_le_norm (a : ParameterSymbol n Λ V W m)
-    (h : m < m') {K : Set (CoordinateSpace n)} (hK : IsCompact K) (α β : List (Fin n)) {z₀ : ℂ}
-    (hz₀ : z₀ ∈ Λ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ R : ℝ, ∀ᶠ z in 𝓝 z₀, ∀ x ∈ K, ∀ ξ : CoordinateSpace n, R ≤ ‖ξ‖ →
-      ‖mixedDeriv α β (fun q => a.coefficient (q, z)) x ξ -
-          mixedDeriv α β (fun q => a.coefficient (q, z₀)) x ξ‖ ≤
-        ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
+/-- **Uniform bounds.** Near a spectral parameter `z₀ ∈ Λ`, the derivatives
+`∂ₓ^α ∂_ξ^β a((x, ξ), z)` at the positions of a compact set are bounded by a multiple of
+`⟨ξ⟩ ^ (m - |β|)`, uniformly in `z`. -/
+private theorem exists_eventually_norm_mixedDeriv_le (a : ParameterSymbol n Λ V W m)
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K) (α β : List (Fin n)) {z₀ : ℂ}
+    (hz₀ : z₀ ∈ Λ) :
+    ∃ C : ℝ, ∀ᶠ z in 𝓝 z₀, ∀ x ∈ K, ∀ ξ : CoordinateSpace n,
+      ‖mixedDeriv α β (fun q => a.coefficient (q, z)) x ξ‖ ≤
+        C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
   set μ := m - β.length
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 Λ.isOpen z₀ hz₀
   obtain ⟨D, hD0, hD⟩ := a.exists_norm_mixedDeriv_coefficient_le hK α β
   set E := (3 * (1 + (‖z₀‖ + r))) ^ (|μ| / 2)
-  -- On the ball around `z₀`, the derivatives are bounded by `D E ⟨ξ⟩ ^ μ`.
-  have hbound : ∀ z ∈ Metric.ball z₀ r, ∀ x ∈ K, ∀ ξ,
-      ‖mixedDeriv α β (fun q => a.coefficient (q, z)) x ξ‖ ≤
-        D * E * (1 + ‖ξ‖ ^ 2) ^ (μ / 2) := fun z hz x hx ξ => by
-    have hz' : ‖z‖ ≤ ‖z₀‖ + r := by
-      have := norm_le_norm_add_norm_sub' z z₀
-      rw [← dist_eq_norm] at this
-      linarith [Metric.mem_ball.1 hz]
-    refine (hD x hx ξ z (hball hz)).trans ?_
-    rw [mul_assoc]
-    refine mul_le_mul_of_nonneg_left ((parameterWeight_rpow_le_mul_one_add_norm_sq_rpow ξ z μ).trans
-      (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (by positivity) (by linarith)
-        (by positivity)) (by positivity))) hD0
-  -- The factor `⟨ξ⟩ ^ (m - m')` tends to `0`.
-  have ht : Tendsto (fun R : ℝ => 2 * (D * E) * (1 + R ^ 2) ^ ((m - m') / 2)) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun R : ℝ => 1 + R ^ 2) atTop atTop :=
-      tendsto_atTop_add_const_left _ _ (tendsto_pow_atTop two_ne_zero)
-    have h2 := (tendsto_rpow_neg_atTop (y := (m' - m) / 2) (by linarith)).comp h1
-    simpa [Function.comp_def, show -((m' - m) / 2) = (m - m') / 2 by ring] using
-      h2.const_mul (2 * (D * E))
-  obtain ⟨R, hR⟩ := eventually_atTop.1 (ht.eventually (ge_mem_nhds hε))
-  refine ⟨R, ?_⟩
-  filter_upwards [Metric.ball_mem_nhds z₀ hr] with z hzr x hx ξ hξ
-  have hsplit : (1 + ‖ξ‖ ^ 2) ^ (μ / 2) =
-      (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) * (1 + ‖ξ‖ ^ 2) ^ ((m - m') / 2) := by
-    rw [← Real.rpow_add (by positivity)]
-    congr 1
-    simp only [μ]
-    ring
-  calc _ ≤ ‖mixedDeriv α β (fun q => a.coefficient (q, z)) x ξ‖ +
-        ‖mixedDeriv α β (fun q => a.coefficient (q, z₀)) x ξ‖ := norm_sub_le _ _
-    _ ≤ D * E * (1 + ‖ξ‖ ^ 2) ^ (μ / 2) + D * E * (1 + ‖ξ‖ ^ 2) ^ (μ / 2) :=
-        add_le_add (hbound z hzr x hx ξ) (hbound z₀ (Metric.mem_ball_self hr) x hx ξ)
-    _ = 2 * (D * E) * (1 + ‖ξ‖ ^ 2) ^ ((m - m') / 2) * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
-        rw [hsplit]
-        ring
-    _ ≤ ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) :=
-        mul_le_mul_of_nonneg_right (hR ‖ξ‖ hξ) (by positivity)
+  refine ⟨D * E, ?_⟩
+  filter_upwards [Metric.ball_mem_nhds z₀ hr] with z hz x hx ξ
+  have hz' : ‖z‖ ≤ ‖z₀‖ + r := by
+    have := norm_le_norm_add_norm_sub' z z₀
+    rw [← dist_eq_norm] at this
+    linarith [Metric.mem_ball.1 hz]
+  refine (hD x hx ξ z (hball hz)).trans ?_
+  rw [mul_assoc]
+  exact mul_le_mul_of_nonneg_left ((parameterWeight_rpow_le_mul_one_add_norm_sq_rpow ξ z μ).trans
+    (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (by positivity) (by linarith)
+      (by positivity)) (by positivity))) hD0
 
 /-- **Bounded frequencies.** Near a spectral parameter `z₀ ∈ Λ`, the derivatives
 `∂ₓ^α ∂_ξ^β a((x, ξ), z)` and `∂ₓ^α ∂_ξ^β a((x, ξ), z₀)` differ by less than `ε ⟨ξ⟩ ^ r` at the
@@ -405,25 +376,15 @@ order `m'`, depend continuously on `z` in the topology of `S^{m'}`. -/
 theorem continuousOn_inclusion_toSymbol (a : ParameterSymbol n Λ V W m) (h : m < m') :
     ContinuousOn (fun z => Symbol.inclusion h.le (a.toSymbol z)) Λ := by
   refine fun z₀ hz₀ => ContinuousAt.continuousWithinAt ?_
-  rw [ContinuousAt, Symbol.withSeminorms.tendsto_nhds]
-  rintro ⟨K, α, β⟩ ε hε
-  rw [Symbol.seminormFamily_apply]
-  -- Split the frequencies at a radius `R` beyond which the order gap makes both terms small.
-  obtain ⟨R, hR⟩ := a.exists_eventually_norm_sub_mixedDeriv_le_of_le_norm h K.isCompact α β hz₀
-    (half_pos hε)
-  filter_upwards [hR, a.eventually_norm_sub_mixedDeriv_lt_of_norm_le K.isCompact α β hz₀
-    (half_pos hε) ((m' - β.length) / 2) R] with z hzR hzr
-  refine (Symbol.seminorm_le_bound K α β _ (half_pos hε).le fun x hx ξ => ?_).trans_lt
-    (half_lt_self hε)
-  have hneg : ContDiff ℝ ∞ (-(Symbol.inclusion h.le (a.toSymbol z₀)).coefficient) :=
-    (Symbol.contDiff_coefficient _).neg
-  have hc (w : ℂ) : (Symbol.inclusion h.le (a.toSymbol w)).coefficient =
-      fun q => a.coefficient (q, w) := funext fun q => by simp
-  rw [Symbol.coefficient_sub, sub_eq_add_neg, mixedDeriv_add (Symbol.contDiff_coefficient _) hneg,
-    mixedDeriv_neg, ← sub_eq_add_neg, hc, hc]
-  rcases le_or_gt R ‖ξ‖ with hξ | hξ
-  · exact hzR x hx ξ hξ
-  · exact (hzr x hx ξ hξ.le).le
+  have hc (w : ℂ) : (a.toSymbol w).coefficient = fun q => a.coefficient (q, w) :=
+    funext fun q => by simp
+  refine Symbol.tendsto_inclusion_of_eventually_bound h (fun K α β => ?_)
+    fun K α β ρ ε hε => ?_
+  · simp only [hc]
+    exact a.exists_eventually_norm_mixedDeriv_le K.isCompact α β hz₀
+  · filter_upwards [a.eventually_norm_sub_mixedDeriv_lt_of_norm_le K.isCompact α β hz₀ hε
+      ((m' - β.length) / 2) ρ] with z hz x hx ξ hξ
+    simpa only [hc] using (hz x hx ξ hξ).le
 
 end ParameterSymbol
 

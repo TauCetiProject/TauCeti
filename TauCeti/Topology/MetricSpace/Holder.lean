@@ -168,6 +168,8 @@ every compact subset of an open subset of a locally compact space is continuous 
 * `TauCeti.eHolderNorm_mul_le`: the Leibniz estimate for the Hölder seminorm of a product.
 * `TauCeti.holderWith_norm_rpow`: the cusp `x ↦ ‖x‖ ^ α` is `α`-Hölder with constant `1` for
   `α ≤ 1`.
+* `TauCeti.holderWith_min_norm_rpow_smul`: so is the cusp truncated at height `1` and taken along
+  a unit vector.
 -/
 
 public section
@@ -657,7 +659,7 @@ oscillation of a Hölder function on a bounded space instead. -/
 theorem holderWith_zero_of_nnnorm_le {X Y : Type*} [PseudoEMetricSpace X]
     [SeminormedAddCommGroup Y] {f : X → Y} {M : ℝ≥0} (hf : ∀ x, ‖f x‖₊ ≤ M) :
     HolderWith (2 * M) 0 f := fun x y ↦ by
-  rw [NNReal.coe_zero, ENNReal.rpow_zero, mul_one, edist_nndist, ENNReal.coe_le_coe,
+  rw [NNReal.coe_zero, ENNReal.rpow_zero, mul_one, eDist_nnDist, ENNReal.coe_le_coe,
     nnDist_eq_nnNorm, two_mul]
   exact (nnNorm_sub_le _ _).trans (add_le_add (hf x) (hf y))
 
@@ -998,7 +1000,7 @@ theorem eHolderNorm_mul_le {X R : Type*} [MetricSpace X] [NonUnitalSeminormedRin
     eHolderNorm r (f * g) ≤ A * eHolderNorm r g + B * eHolderNorm r f := by
   refine eHolderNorm_le_iff.2 fun x y ↦ ?_
   calc edist ((f * g) x) ((f * g) y) ≤ A * edist (g x) (g y) + B * edist (f x) (f y) := by
-        simp only [Pi.mul_apply, edist_nndist, nnDist_eq_nnNorm]
+        simp only [Pi.mul_apply, eDist_nnDist, nnDist_eq_nnNorm]
         norm_cast
         calc ‖f x * g x - f y * g y‖₊ = ‖f x * (g x - g y) + (f x - f y) * g y‖₊ := by
               congr 1
@@ -1060,6 +1062,17 @@ theorem holderWith_norm_rpow {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥
     refine (key _ _ (norm_nonneg x) h).trans (Real.rpow_le_rpow (sub_nonneg.2 h) ?_ α.coe_nonneg)
     rw [abs_sub_comm] at hxy
     exact (le_abs_self _).trans hxy
+
+/-- Along a unit vector `v`, the cusp `x ↦ ‖x‖ ^ α`, `α ≤ 1`, truncated at height `1` is
+`α`-Hölder with constant `1`. -/
+theorem holderWith_min_norm_rpow_smul {E Y : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup Y] [NormedSpace ℝ Y] {α : ℝ≥0} (hα : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) :
+    HolderWith 1 α fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1 • v := by
+  have h := (LipschitzWith.id.min_const 1).holderWith.comp (holderWith_norm_rpow (E := E) hα)
+  rw [NNReal.one_rpow, mul_one, one_mul] at h
+  have hv' : ‖v‖₊ = 1 := NNReal.coe_injective hv
+  have h' := holderOnWith_univ.1 ((holderOnWith_univ.2 h).smul_const v)
+  rwa [hv', mul_one] at h'
 
 /-- **Common local Hölder bounds give equicontinuity.** If each point `x ∈ s` has a neighbourhood
 on which all the maps `f i` are `r`-Hölder with one constant, for a fixed exponent `r > 0`, then the

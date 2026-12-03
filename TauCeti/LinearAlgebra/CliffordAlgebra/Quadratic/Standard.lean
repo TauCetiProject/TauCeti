@@ -79,7 +79,7 @@ private theorem soEquivQuadratic_standardSkewAdjointLieEquiv_symm_bivectorEquivS
   apply quadraticLieSubalgebra_ext Q hQ
   intro x
   rw [soEquivQuadratic_lie_ι, QuadraticForm.coe_standardSkewAdjointLieEquiv_symm_apply,
-    lieEquivMatrix'_symm_apply, Matrix.toLin'_apply, bivectorLieEquiv_apply]
+    lieEquivMatrix'_symm_apply, Matrix.mulVecLin_apply, bivectorLieEquiv_apply]
   exact ι_bivectorEquivSo_mulVec n K z x
 
 /-- **The standard bivector equivalence is the quadratic realization in coordinates.** For the
@@ -132,7 +132,7 @@ theorem matrixSoEquivQuadratic_lie_ι (Q : QuadraticForm K V) (hQ : Q.Nondegener
   rw [matrixSoEquivQuadratic, LieEquiv.trans_apply, LieEquiv.trans_apply, soEquivQuadratic_lie_ι,
     QuadraticMap.IsometryEquiv.coe_skewAdjointLieSubalgebraCongr_apply,
     QuadraticForm.coe_standardSkewAdjointLieEquiv_symm_apply, lieEquivMatrix'_symm_apply,
-    Matrix.toLin'_apply, QuadraticMap.IsometryEquiv.symm_symm]
+    Matrix.mulVecLin_apply, QuadraticMap.IsometryEquiv.symm_symm]
 
 /-- **The matrix realization transports the standard bivector equivalence.** On the matrix of an
 exterior bivector of the standard form, the realization along `e` is the transport along `e⁻¹` of
