@@ -35,7 +35,7 @@ noncomputable def dependencyNbhd {ι V : Type*} [Finite ι] (vbl : ι → Finset
   ({j | j ≠ i ∧ ¬ Disjoint (vbl i) (vbl j)} : Set ι).toFinite.toFinset
 
 /-- An index `j` is a neighbor of `i` exactly when they are distinct and share a variable. -/
-@[simp] theorem dependencyNbhd_mem_iff {ι V : Type*} [Finite ι]
+@[simp] theorem mem_dependencyNbhd {ι V : Type*} [Finite ι]
     {vbl : ι → Finset V} {i j : ι} :
     j ∈ dependencyNbhd vbl i ↔ j ≠ i ∧ ¬ Disjoint (vbl i) (vbl j) := by
   rw [dependencyNbhd, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
@@ -55,7 +55,7 @@ theorem isDependencyDigraph_dependencyNbhd {Ω ι V : Type*} [MeasurableSpace Ω
     rintro v hv ⟨j, ⟨hji, hj⟩, hvj⟩
     have hd : Disjoint (vbl i) (vbl j) := by
       by_contra hn
-      exact hj (dependencyNbhd_mem_iff.mpr ⟨hji, hn⟩)
+      exact hj (mem_dependencyNbhd.mpr ⟨hji, hn⟩)
     exact Finset.disjoint_left.mp hd hv hvj
   have hsup : Indep (blockSigma X ↑(vbl i)) (blockSigma X T) μ :=
     indep_blockSigma_of_disjoint hind hX hdisj
