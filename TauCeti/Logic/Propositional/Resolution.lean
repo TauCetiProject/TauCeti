@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Card
 public import TauCeti.Logic.Propositional.Clause
 
 /-!
@@ -47,6 +48,9 @@ subsumed clauses.
 * `TauCeti.Propositional.satisfies_resolve`: an assignment satisfying `C` and `D` satisfies every
   resolvent of them; `TauCeti.Propositional.Derivable.entails` and
   `TauCeti.Propositional.not_satisfiable_of_derivable_empty` are the soundness of resolution.
+* `TauCeti.Propositional.card_resolve_le_two` and
+  `TauCeti.Propositional.Derivable.card_le_two_of_forall_mem`: clauses of cardinality at most two
+  are closed under `resolve` and `Derivable`.
 * `TauCeti.Propositional.derivable_iff_nonempty_derivation`,
   `TauCeti.Propositional.derivable_iff_exists_isDerivation`: the three presentations agree.
 * `TauCeti.Propositional.Derivation.exists_isDerivation_length_le_size`,
@@ -88,6 +92,24 @@ theorem resolve_def : resolve C D l = C.erase l ∪ D.erase l.negate := (rfl)
 @[simp]
 theorem mem_resolve : k ∈ resolve C D l ↔ k ≠ l ∧ k ∈ C ∨ k ≠ l.negate ∧ k ∈ D := by
   simp [resolve_def]
+
+/-- The cardinality of a resolvent is at most the sum of the premise cardinalities minus two.
+The pivot membership hypotheses ensure that both erased literals are present. -/
+theorem card_resolve_add_two_le (hl : l ∈ C) (hn : l.negate ∈ D) :
+    (resolve C D l).card + 2 ≤ C.card + D.card := by
+  have hleft : (C.erase l).card + 1 = C.card := Finset.card_erase_add_one hl
+  have hright : (D.erase l.negate).card + 1 = D.card := Finset.card_erase_add_one hn
+  have hcard : (resolve C D l).card ≤ (C.erase l).card + (D.erase l.negate).card := by
+    rw [resolve_def]
+    exact Finset.card_union_le _ _
+  omega
+
+/-- If `C` and `D` have cardinality at most two and contain `l` and `l.negate`, respectively,
+then `resolve C D l` has cardinality at most two. -/
+theorem card_resolve_le_two (hl : l ∈ C) (hn : l.negate ∈ D)
+    (hC : C.card ≤ 2) (hD : D.card ≤ 2) : (resolve C D l).card ≤ 2 := by
+  have hcard := card_resolve_add_two_le hl hn
+  omega
 
 /-- A resolvent consists of literals of its two premises. -/
 theorem resolve_subset_union : resolve C D l ⊆ C ∪ D :=
@@ -140,6 +162,14 @@ inductive Derivable (S : Set (Clause V)) : Clause V → Prop
   | resolve {C D : Clause V} {l : Literal V} :
       Derivable S C → Derivable S D → l ∈ C → l.negate ∈ D →
         Derivable S (Propositional.resolve C D l)
+
+/-- If every clause in `S` has cardinality at most two, then `Derivable S C` implies that `C`
+has cardinality at most two. -/
+theorem Derivable.card_le_two_of_forall_mem (h : Derivable S C)
+    (hS : ∀ D ∈ S, D.card ≤ 2) : C.card ≤ 2 := by
+  induction h with
+  | of_mem hC => exact hS _ hC
+  | resolve _ _ hl hn ihC ihD => exact card_resolve_le_two hl hn ihC ihD
 
 /-- Soundness of resolution: a derivable clause is entailed. -/
 theorem Derivable.entails (h : Derivable S C) : Entails S C := by
