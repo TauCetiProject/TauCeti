@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Cohomology.CartanThreeForm
 public import TauCeti.Algebra.Lie.Unitary
 import Mathlib.Algebra.Lie.Classical
 import TauCeti.Algebra.Lie.Killing.Subalgebra
+import TauCeti.Algebra.Star.Basic
 import TauCeti.Data.Matrix.Block
 import TauCeti.Algebra.Lie.Unitary.Killing
 import TauCeti.Analysis.Matrix.Frobenius
@@ -265,12 +266,10 @@ theorem coe_specialUnitaryPart_apply (M : Matrix ι ι ℂ) :
 @[simp]
 theorem specialUnitaryPart_apply_coe (X : specialUnitaryLieAlgebra ι) :
     specialUnitaryPart ι X = X := by
-  have hS : (skewAdjointPart ℝ (X : Matrix ι ι ℂ) : Matrix ι ι ℂ) = X := by
-    rw [skewAdjointPart_apply_coe, star_coe_specialUnitaryLieAlgebra, sub_neg_eq_add,
-      ← two_smul ℝ, smul_smul, invOf_mul_self, one_smul]
   refine Subtype.ext ?_
-  rw [coe_specialUnitaryPart_apply, hS, trace_coe_specialUnitaryLieAlgebra, zero_div, zero_smul,
-    sub_zero]
+  rw [coe_specialUnitaryPart_apply,
+    skewAdjoint.coe_skewAdjointPart_apply ℝ (star_coe_specialUnitaryLieAlgebra X),
+    trace_coe_specialUnitaryLieAlgebra, zero_div, zero_smul, sub_zero]
 
 /-! ### The Killing form -/
 

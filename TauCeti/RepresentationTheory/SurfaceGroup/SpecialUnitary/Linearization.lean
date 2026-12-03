@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Unitary.Special
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
+import TauCeti.Algebra.Star.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 
 /-!
@@ -194,7 +195,11 @@ variable (u : specialUnitaryGroup (Fin r) ℂ) (Y M : Matrix (Fin r) (Fin r) ℂ
 
 private theorem mul_star_self_coe :
     (u : Matrix (Fin r) (Fin r) ℂ) * star (u : Matrix (Fin r) (Fin r) ℂ) = 1 :=
-  u.property.1.2
+  Unitary.mul_star_self_of_mem (specialUnitaryGroup_le_unitaryGroup u.property)
+
+private theorem star_mul_self_coe :
+    star (u : Matrix (Fin r) (Fin r) ℂ) * (u : Matrix (Fin r) (Fin r) ℂ) = 1 :=
+  Unitary.star_mul_self_of_mem (specialUnitaryGroup_le_unitaryGroup u.property)
 
 private theorem conjAut_inv_apply :
     (conjAut u)⁻¹ Y = star (u : Matrix (Fin r) (Fin r) ℂ) * Y * u :=
@@ -207,10 +212,10 @@ private theorem conjAut_inv_apply_eq_self_iff :
   constructor
   · intro h
     have := congrArg (fun Z ↦ (u : Matrix (Fin r) (Fin r) ℂ) * Z) h
-    simp only [← Matrix.mul_assoc, u.property.1.2, Matrix.one_mul] at this
+    simp only [← Matrix.mul_assoc, mul_star_self_coe, Matrix.one_mul] at this
     exact this
   · intro h
-    rw [Matrix.mul_assoc, h.eq, ← Matrix.mul_assoc, u.property.1.1, Matrix.one_mul]
+    rw [Matrix.mul_assoc, h.eq, ← Matrix.mul_assoc, star_mul_self_coe, Matrix.one_mul]
 
 /-- `Ad_u` and its inverse are adjoint for the trace pairing:
 `tr (Y (u M u⁻¹)) = tr (M (u⁻¹ Y u))`. -/
@@ -525,11 +530,8 @@ theorem commutatorProductLinearizationSpecialUnitary_surjective
     Subtype.ext ?_⟩
   rw [coe_commutatorProductLinearizationSpecialUnitary_apply]
   dsimp only
-  have hZ : (Z : Matrix (Fin r) (Fin r) ℂ) ∈ skewAdjoint.submodule ℝ (Matrix (Fin r) (Fin r) ℂ) :=
-    skewAdjoint.mem_iff.mpr (star_coe_specialUnitaryLieAlgebra Z)
   rw [commutatorProductLinearization_suPart, hv]
-  exact congrArg Subtype.val
-    (LinearMap.congr_fun (skewAdjointPart_comp_subtype_skewAdjoint ℝ) ⟨_, hZ⟩)
+  exact skewAdjoint.coe_skewAdjointPart_apply ℝ (star_coe_specialUnitaryLieAlgebra Z)
 
 /-- **Dimension of the linearized relation set.** At a tuple `x` whose trace-free centralizer
 vanishes, for instance a point of the coprime twisted relation set
