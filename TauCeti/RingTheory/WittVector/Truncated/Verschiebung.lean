@@ -126,55 +126,55 @@ theorem verschiebung_frobenius [CharP R p] (n : ℕ) (x : TruncatedWittVector p 
     WittVector.verschiebung_frobenius, map_mul, map_natCast]
 
 /-- The additive map which shifts Witt coordinates up by `k` positions. -/
-noncomputable def verschiebungIterate (n : ℕ) :
+noncomputable def iterateVerschiebung (n : ℕ) :
     (k : ℕ) → TruncatedWittVector p n R →+ TruncatedWittVector p (n + k) R
   | 0 => AddMonoidHom.id _
-  | k + 1 => (verschiebung (n + k)).comp (verschiebungIterate n k)
+  | k + 1 => (verschiebung (n + k)).comp (iterateVerschiebung n k)
 
 /-- Zero iterations of Verschiebung give the identity. -/
 @[simp]
-theorem verschiebungIterate_zero (n : ℕ) :
-    verschiebungIterate (p := p) (R := R) n 0 = AddMonoidHom.id _ := (rfl)
+theorem iterateVerschiebung_zero (n : ℕ) :
+    iterateVerschiebung (p := p) (R := R) n 0 = AddMonoidHom.id _ := (rfl)
 
 /-- One more iteration applies Verschiebung at the current length. -/
-theorem verschiebungIterate_succ (n k : ℕ) :
-    verschiebungIterate (p := p) (R := R) n (k + 1) =
-      (verschiebung (n + k)).comp (verschiebungIterate n k) := (rfl)
+theorem iterateVerschiebung_succ (n k : ℕ) :
+    iterateVerschiebung (p := p) (R := R) n (k + 1) =
+      (verschiebung (n + k)).comp (iterateVerschiebung n k) := (rfl)
 
 /-- Iterating finite Verschiebung agrees with truncating the full iterate. -/
 @[simp]
-theorem verschiebungIterate_wittVector_truncate (n k : ℕ) (x : WittVector p R) :
-    verschiebungIterate n k (WittVector.truncate n x) =
+theorem iterateVerschiebung_wittVector_truncate (n k : ℕ) (x : WittVector p R) :
+    iterateVerschiebung n k (WittVector.truncate n x) =
       WittVector.truncate (n + k) ((WittVector.verschiebung^[k]) x) := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [verschiebungIterate_succ, AddMonoidHom.comp_apply, ih, verschiebung_wittVector_truncate,
+    rw [iterateVerschiebung_succ, AddMonoidHom.comp_apply, ih, verschiebung_wittVector_truncate,
       Function.iterate_succ_apply']
     -- Both `n + k + 1` and `n + (k + 1)` reduce to `Nat.succ (n + k)`.
     rfl
 
 /-- An iterated Verschiebung vanishes on each of the inserted coordinates. -/
-theorem verschiebungIterate_coeff_of_lt (n k : ℕ) (x : TruncatedWittVector p n R)
-    (i : Fin (n + k)) (hi : i.val < k) : (verschiebungIterate n k x).coeff i = 0 := by
+theorem iterateVerschiebung_coeff_of_lt (n k : ℕ) (x : TruncatedWittVector p n R)
+    (i : Fin (n + k)) (hi : i.val < k) : (iterateVerschiebung n k x).coeff i = 0 := by
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
-  rw [verschiebungIterate_wittVector_truncate, WittVector.coeff_truncate]
+  rw [iterateVerschiebung_wittVector_truncate, WittVector.coeff_truncate]
   exact WittVector.iterate_verschiebung_coeff_eq_zero x hi
 
 /-- Reading a shifted coordinate of the iterated Verschiebung recovers the input. -/
 @[simp]
-theorem verschiebungIterate_coeff_addNat (n k : ℕ) (x : TruncatedWittVector p n R) (i : Fin n) :
-    (verschiebungIterate n k x).coeff (i.addNat k) = x.coeff i := by
+theorem iterateVerschiebung_coeff_addNat (n k : ℕ) (x : TruncatedWittVector p n R) (i : Fin n) :
+    (iterateVerschiebung n k x).coeff (i.addNat k) = x.coeff i := by
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
-  simpa only [verschiebungIterate_wittVector_truncate, WittVector.coeff_truncate,
+  simpa only [iterateVerschiebung_wittVector_truncate, WittVector.coeff_truncate,
     Fin.val_addNat, Nat.add_comm] using WittVector.iterate_verschiebung_coeff x k i.val
 
 /-- Every iterated Verschiebung is injective, including over rings with `p`-torsion. -/
-theorem verschiebungIterate_injective (n k : ℕ) :
-    Function.Injective (verschiebungIterate (p := p) (R := R) n k) := by
+theorem iterateVerschiebung_injective (n k : ℕ) :
+    Function.Injective (iterateVerschiebung (p := p) (R := R) n k) := by
   intro x y h
   ext i
-  simpa only [verschiebungIterate_coeff_addNat] using
+  simpa only [iterateVerschiebung_coeff_addNat] using
     congrArg (fun z : TruncatedWittVector p (n + k) R ↦ z.coeff (i.addNat k)) h
 
 /-- The finite Witt Verschiebung is injective. -/
@@ -186,9 +186,9 @@ theorem verschiebung_injective (n : ℕ) :
     congrArg (fun z : TruncatedWittVector p (n + 1) R ↦ z.coeff i.succ) h
 
 /-- The kernel of restriction to length `k` is the image of the `k`-fold Verschiebung. -/
-theorem ker_truncate_eq_range_verschiebungIterate (n k : ℕ) :
+theorem ker_truncate_eq_range_iterateVerschiebung (n k : ℕ) :
     (RingHom.ker (truncate (p := p) (R := R) (Nat.le_add_left k n)) :
-      Set (TruncatedWittVector p (n + k) R)) = Set.range (verschiebungIterate n k) := by
+      Set (TruncatedWittVector p (n + k) R)) = Set.range (iterateVerschiebung n k) := by
   ext x
   rw [SetLike.mem_coe, RingHom.mem_ker, Set.mem_range]
   constructor
@@ -197,15 +197,15 @@ theorem ker_truncate_eq_range_verschiebungIterate (n k : ℕ) :
     ext i
     by_cases hi : i.val < k
     · have hxi := congrArg (fun y : TruncatedWittVector p k R ↦ y.coeff ⟨i.val, hi⟩) hx
-      rw [verschiebungIterate_coeff_of_lt _ _ _ _ hi]
+      rw [iterateVerschiebung_coeff_of_lt _ _ _ _ hi]
       have hj : Fin.castLE (Nat.le_add_left k n) ⟨i.val, hi⟩ = i := Fin.ext rfl
       simpa only [coeff_truncate, coeff_zero, hj] using hxi.symm
     · let j : Fin n := ⟨i.val - k, by omega⟩
       have hj : j.addNat k = i := Fin.ext (by simp only [Fin.val_addNat, j]; omega)
-      rw [← hj, verschiebungIterate_coeff_addNat, coeff_mk]
+      rw [← hj, iterateVerschiebung_coeff_addNat, coeff_mk]
   · rintro ⟨y, rfl⟩
     ext i
     simp only [coeff_truncate, coeff_zero]
-    exact verschiebungIterate_coeff_of_lt n k y _ i.isLt
+    exact iterateVerschiebung_coeff_of_lt n k y _ i.isLt
 
 end TruncatedWittVector
