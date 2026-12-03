@@ -148,14 +148,14 @@ private theorem contMDiffOn_three_of_isComplexLinearMap (J₀ : SmoothAlmostComp
 linear coordinates `L`, in which `J₀` is bounded by `B` and tamed with constant `1 / 2` by the
 constant form `⟪J_c ·, ·⟫` on the ball `closedBall y₀ r`, `y₀ = ψ q`
 (`SmoothAlmostComplexStructure.exists_chartStructure_tames`), and let `S r` be the set of points
-of the chart source with coordinates in that ball. There are constants `c₁, δ > 0` and `K` with
-the following properties, for every `C¹` map `u`, `J₀`-holomorphic on an open set containing the
-annulus `a / 4 ≤ |w - w₀| ≤ 2b`, `a > 0`, read in the complex coordinate, whose energy there is
-at most `Eb` with `Eb / c₁ < δ`.
+of the chart source with coordinates in that ball. There are constants `c₁, δ > 0` and `K`, and
+a continuous function `D` of two real variables with `D 0 0 = 0`, with the following properties,
+for every `C¹` map `u`, `J₀`-holomorphic on an open set containing the annulus
+`a / 4 ≤ |w - w₀| ≤ 2b`, `a > 0`, read in the complex coordinate, whose energy there is at most
+`Eb` with `Eb / c₁ < δ`.
 
 * If an annulus `a / 2 ≤ |w - w₀| ≤ ρ'`, `ρ' ≤ 3b / 2`, is mapped into `S r`, and
-  `|w - w₀|² ρ(w) ≤ η` there, then its image under `ψ ∘ u` has diameter at most
-  `6 (π + 1) (1 + B) √(η / c₁) + 2 (1 + B) (2π + 2 (1 + B)²) √(32 (Eb / c₁) / π)`.
+  `|w - w₀|² ρ(w) ≤ η` there, then its image under `ψ ∘ u` has diameter at most `D η Eb`.
 * If `a ≤ b` and the annulus `a / 2 ≤ |w - w₀| ≤ 3b / 2` is mapped into `S r`, then the energy of
   the neck `a ≤ |w - w₀| ≤ b` is at most `K` times the energy of its collars
   `a / 2 ≤ |w - w₀| ≤ 3a / 2` and `b / 2 ≤ |w - w₀| ≤ 3b / 2`.
@@ -174,7 +174,8 @@ private theorem IsNondegenerate.exists_neck_estimates_chart (hω : ω.IsNondegen
     (hB : ∀ y ∈ closedBall (L (extChartAt I q q)) r, ‖J₀.chartStructure q L y‖ ≤ B)
     (htame : ∀ y ∈ closedBall (L (extChartAt I q q)) r, ∀ v,
       1 / 2 * ‖v‖ ^ 2 ≤ Jc.symplecticForm hJco v (J₀.chartStructure q L y v)) :
-    ∃ c₁ > 0, ∃ δ > 0, ∃ K, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃U : Set (ℝ × ℝ)⦄ ⦃w₀ : ℂ⦄ ⦃a b Eb : ℝ⦄,
+    ∃ c₁ > 0, ∃ δ > 0, ∃ K, ∃ D : ℝ → ℝ → ℝ, Continuous (uncurry D) ∧ D 0 0 = 0 ∧
+      ∀ ⦃u : ℝ × ℝ → M⦄ ⦃U : Set (ℝ × ℝ)⦄ ⦃w₀ : ℂ⦄ ⦃a b Eb : ℝ⦄,
       0 < a → IsOpen U → ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U →
       (∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J₀.almostComplexStructureAt (u z))
@@ -193,9 +194,7 @@ private theorem IsNondegenerate.exists_neck_estimates_chart (hω : ω.IsNondegen
         ∀ z ∈ {w : ℂ | a / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ ρ'},
         ∀ z' ∈ {w : ℂ | a / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ ρ'},
           ‖L (extChartAt I q (u (equivRealProdCLM z))) -
-              L (extChartAt I q (u (equivRealProdCLM z')))‖ ≤
-            6 * (π + 1) * ((1 + B) * √(η / c₁)) +
-              2 * ((1 + B) * (2 * π + (1 + B) ^ 2 / (1 / 2)) * √(32 * (Eb / c₁) / π))) ∧
+              L (extChartAt I q (u (equivRealProdCLM z')))‖ ≤ D η Eb) ∧
       (a ≤ b →
         MapsTo (fun w ↦ u (equivRealProdCLM w)) {w : ℂ | a / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 3 * b / 2}
           ((extChartAt I q).source ∩ (fun x ↦ L (extChartAt I q x)) ⁻¹'
@@ -224,8 +223,11 @@ private theorem IsNondegenerate.exists_neck_estimates_chart (hω : ω.IsNondegen
   obtain ⟨δc, hδc, hcol⟩ :=
     SymplecticForm.exists_pos_forall_mul_integral_norm_fderiv_one_sq_annulus_le hg hWo
       (contDiffOn_chartStructure J₀ q L (n := 2)) (isCompact_closedBall y₀ r) hrsub hJWsq
+  -- The diameter bound of the vector-space neck estimate, read with the energy of `v`.
   refine ⟨c₁, hc₁, min δd δc, lt_min hδd hδc, C₁ * (64 * (1 + B) ^ 2) / c₁,
-    fun u U w₀ a b Eb ha hU hu hhol hAU hEb hEbδ ↦ ?_⟩
+    fun η Eb ↦ 6 * (π + 1) * ((1 + B) * √(η / c₁)) +
+      2 * ((1 + B) * (2 * π + (1 + B) ^ 2 / (1 / 2)) * √(32 * (Eb / c₁) / π)),
+    by fun_prop, by simp, fun u U w₀ a b Eb ha hU hu hhol hAU hEb hEbδ ↦ ?_⟩
   set A : ℝ → ℝ → Set ℂ := fun r₁ r₂ ↦ {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂}
   set ρ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u
   set S := φ.source ∩ (fun x ↦ L (φ x)) ⁻¹' closedBall y₀ r
@@ -536,10 +538,8 @@ private theorem IsNondegenerate.exists_strictMono_annulus_of_tendsto_setIntegral
     have h := ((isCompact_closedBall y₀ ρ').image L.symm.continuous).isClosed_extChartAt_symm_image
       q hK
     rwa [φ.symm_image_eq_source_inter_preimage hK, L.image_symm_eq_preimage] at h
-  obtain ⟨c₁, -, δ, hδ, K, hneck⟩ :=
+  obtain ⟨c₁, -, δ, hδ, K, D, hDc, hD0, hneck⟩ :=
     hω.exists_neck_estimates_chart J₀ hJ₀ q hJco L hrsub hB htame
-  set D : ℝ → ℝ → ℝ := fun η Eb ↦ 6 * (π + 1) * ((1 + B) * √(η / c₁)) +
-    2 * ((1 + B) * (2 * π + (1 + B) ^ 2 / (1 / 2)) * √(32 * (Eb / c₁) / π))
   -- Points close through `e` to a point of `S (r / 8)` lie in the chart, within `r / 4` of `y₀`.
   obtain ⟨m, hm, hsep⟩ := exists_pos_forall_dist_lt_mem_of_subset hecont he_inj
     (hScl (by linarith : r / 8 ≤ r))
@@ -594,7 +594,7 @@ private theorem IsNondegenerate.exists_strictMono_annulus_of_tendsto_setIntegral
     have hpos : ∀ᶠ x in 𝓝[>] (0 : ℝ), 0 < x := self_mem_nhdsWithin
     exact (hpos.and
       ((hlt (g := fun x ↦ 2 * π * √(x / c)) (by fun_prop) (by simp) hm).and
-        ((hlt (g := fun x ↦ D x x) (by simp only [D]; fun_prop) (by simp [D]) hβ).and
+        ((hlt (g := fun x ↦ D x x) (hDc.comp (continuous_id.prodMk continuous_id)) hD0 hβ).and
           (hlt (g := fun x ↦ x / c₁) (by fun_prop) (by simp) hδ)))).exists
   have hSr {k : ℕ} (hS : MapsTo (fun w ↦ u (σ k) (L' w))
       (A (σ k) (a (σ k) / 2) (3 * b (σ k) / 2)) (S (3 * r / 8))) :
