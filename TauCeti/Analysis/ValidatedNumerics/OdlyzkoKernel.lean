@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -35,6 +36,8 @@ The kernel is not even: `r(1) < r(-1)`.
 * `TauCeti.Computational.odlyzkoTailKernel_pos`, `TauCeti.Computational.odlyzkoTailKernel_zero`:
   `r` is positive, and `r(0) = 2 / π²`.
 * `TauCeti.Computational.odlyzkoTailKernel_add_le`: `r(x + t) ≤ e^{-t} r(x)` for `x, t ≥ 0`.
+* `TauCeti.Computational.hasDerivAt_odlyzkoTailKernel`,
+  `TauCeti.Computational.deriv_odlyzkoTailKernel`: the derivative of `r`.
 * `TauCeti.Computational.strictAnti_odlyzkoTailKernel`,
   `TauCeti.Computational.strictAntiOn_odlyzkoTailKernel`: `r` is strictly decreasing on `ℝ`, and
   so on `[0, ∞)`.
@@ -61,16 +64,6 @@ noncomputable def odlyzkoTailKernel (x : ℝ) : ℝ := 2 * π ^ 2 * Real.exp (-x
 theorem odlyzkoTailKernel_def (x : ℝ) :
     odlyzkoTailKernel x = 2 * π ^ 2 * Real.exp (-x) / (x ^ 2 + π ^ 2) ^ 2 :=
   (rfl)
-
-/-- `e^{-α} < 1` for `α > 0`. -/
-private theorem exp_neg_lt_one {α : ℝ} (hα : 0 < α) : Real.exp (-α) < 1 :=
-  Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hα)
-
-/-- `e^{-(α n)} = (e^{-α}) ^ n`. -/
-private theorem exp_neg_mul_natCast (α : ℝ) (n : ℕ) : Real.exp (-(α * n)) = Real.exp (-α) ^ n := by
-  rw [← Real.exp_natCast_mul]
-  congr 1
-  ring
 
 /-- The Odlyzko tail kernel is positive. -/
 theorem odlyzkoTailKernel_pos (x : ℝ) : 0 < odlyzkoTailKernel x := by
@@ -100,7 +93,7 @@ theorem odlyzkoTailKernel_add_le {x t : ℝ} (hx : 0 ≤ x) (ht : 0 ≤ t) :
     _ ≤ _ := mul_le_mul_of_nonneg_left h (Real.exp_pos _).le
 
 /-- The derivative of the Odlyzko tail kernel. -/
-private theorem hasDerivAt_odlyzkoTailKernel (x : ℝ) :
+theorem hasDerivAt_odlyzkoTailKernel (x : ℝ) :
     HasDerivAt odlyzkoTailKernel
       (-(2 * π ^ 2 * Real.exp (-x) * ((x + 2) ^ 2 + (π ^ 2 - 4)) / (x ^ 2 + π ^ 2) ^ 3)) x := by
   have hq : x ^ 2 + π ^ 2 ≠ 0 := by positivity
@@ -114,10 +107,16 @@ private theorem hasDerivAt_odlyzkoTailKernel (x : ℝ) :
   field_simp
   ring
 
+/-- The derivative of the Odlyzko tail kernel, as a rewrite rule. -/
+theorem deriv_odlyzkoTailKernel (x : ℝ) :
+    deriv odlyzkoTailKernel x =
+      -(2 * π ^ 2 * Real.exp (-x) * ((x + 2) ^ 2 + (π ^ 2 - 4)) / (x ^ 2 + π ^ 2) ^ 3) :=
+  (hasDerivAt_odlyzkoTailKernel x).deriv
+
 /-- The Odlyzko tail kernel is strictly decreasing. -/
 theorem strictAnti_odlyzkoTailKernel : StrictAnti odlyzkoTailKernel := by
   refine strictAnti_of_deriv_neg fun x ↦ ?_
-  rw [(hasDerivAt_odlyzkoTailKernel x).deriv, neg_lt_zero]
+  rw [deriv_odlyzkoTailKernel, neg_lt_zero]
   have h4 : 0 < (x + 2) ^ 2 + (π ^ 2 - 4) := by nlinarith [Real.pi_gt_three, sq_nonneg (x + 2)]
   exact div_pos (mul_pos (by positivity) h4) (by positivity)
 
@@ -128,14 +127,14 @@ theorem strictAntiOn_odlyzkoTailKernel : StrictAntiOn odlyzkoTailKernel (Set.Ici
 /-- For `α > 0`, the samples `odlyzkoTailKernel (α * (b + n))` are summable. -/
 theorem summable_odlyzkoTailKernel {α b : ℝ} (hα : 0 < α) :
     Summable fun n : ℕ ↦ odlyzkoTailKernel (α * (b + n)) := by
-  have hg := (summable_geometric_of_lt_one (Real.exp_pos (-α)).le (exp_neg_lt_one hα)).mul_left
-    (2 * Real.exp (-α * b) / π ^ 2)
+  have hg := (summable_geometric_of_lt_one (Real.exp_pos (-α)).le
+    (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hα))).mul_left (2 * Real.exp (-α * b) / π ^ 2)
   apply Summable.of_nonneg_of_le (fun n ↦ (odlyzkoTailKernel_pos _).le) _ hg
   intro n
   have hp : 0 < π ^ 2 := by positivity
   have hd' : (π ^ 2) ^ 2 ≤ ((α * (b + n)) ^ 2 + π ^ 2) ^ 2 := by nlinarith
   have he : Real.exp (-(α * (b + n))) = Real.exp (-α * b) * Real.exp (-α) ^ n := by
-    rw [show -(α * (b + n)) = -α * b + -(α * n) by ring, Real.exp_add, exp_neg_mul_natCast]
+    rw [show -(α * (b + n)) = -α * b + n * -α by ring, Real.exp_add, Real.exp_natCast_mul]
   rw [odlyzkoTailKernel_def, he]
   have hn : 0 ≤ 2 * π ^ 2 * (Real.exp (-α * b) * Real.exp (-α) ^ n) := by positivity
   have h := div_le_div_of_nonneg_left hn (sq_pos_of_pos hp) hd'
@@ -149,7 +148,7 @@ theorem tsum_odlyzkoTailKernel_mem_Icc {α b : ℝ} (hα : 0 < α) (hb : 0 ≤ b
     ∑' n : ℕ, odlyzkoTailKernel (α * (b + ((n : ℝ) + N))) ∈
       Set.Icc 0 (odlyzkoTailKernel (α * (b + N)) / (1 - Real.exp (-α))) := by
   refine ⟨tsum_nonneg fun n ↦ (odlyzkoTailKernel_pos _).le, ?_⟩
-  have hr := exp_neg_lt_one hα
+  have hr : Real.exp (-α) < 1 := Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hα)
   have hg := (summable_geometric_of_lt_one (Real.exp_pos (-α)).le hr).mul_left
     (odlyzkoTailKernel (α * (b + N)))
   have hs : Summable (fun n : ℕ ↦ odlyzkoTailKernel (α * (b + ((n : ℝ) + N)))) :=
@@ -159,7 +158,7 @@ theorem tsum_odlyzkoTailKernel_mem_Icc {α b : ℝ} (hα : 0 < α) (hb : 0 ≤ b
       odlyzkoTailKernel (α * (b + N)) * Real.exp (-α) ^ n := by
     have h := odlyzkoTailKernel_add_le (x := α * (b + N)) (t := α * n)
       (by positivity) (by positivity)
-    rw [exp_neg_mul_natCast] at h
+    rw [show -(α * n) = n * -α by ring, Real.exp_natCast_mul] at h
     rw [show α * (b + ((n : ℝ) + N)) = α * (b + N) + α * n by ring]
     exact h.trans_eq (mul_comm _ _)
   calc
