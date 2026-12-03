@@ -44,7 +44,8 @@ finite `q`. For `q ≤ p` the inclusion factors through `Lᵖ(Ω)`, as `Ω` has 
 `1/q = (1 - θ)/p + θ/s` with `0 ≤ θ < 1`, so the interpolation inequality
 `‖u‖_{L^q} ≤ ‖u‖_{Lᵖ} ^ (1 - θ) ‖u‖_{L^s} ^ θ` transfers compactness from `Lᵖ(Ω)` to `L^q(Ω)`
 (`IsCompactOperator.of_forall_ae_eq_of_interpolation`). The inequality `1/p - 1/q < 1/n` is
-strict: at `q = p⋆` the inclusion is bounded but not compact.
+strict: at `q = p⋆` the inclusion is bounded but not compact
+(`TauCeti.W1p.not_isCompactOperator_of_apply_ofTestFunctionₗ_eq`).
 
 ## Main declarations
 

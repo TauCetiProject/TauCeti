@@ -15,7 +15,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.HopfSubalgebra
 Suppose `C` is monoidally equivalent to the finite comodules of a commutative Hopf algebra `B`
 over a field `K`. In characteristic zero, `Spec B` is connected exactly when every object of `C`
 which is not a finite sum of tensor units has a finite-sum and subquotient hull that fails to be
-closed under tensor products. Over a perfect field, the hull condition still implies
+closed under tensor products. Over any field, the hull condition still implies
 connectedness. Neither statement requires finite type or a tensor generator.
 
 A neutral reconstruction theorem can supply the monoidal equivalence; the criterion itself
@@ -62,9 +62,9 @@ theorem connectedSpace_primeSpectrum_iff_forall_not_tensorLE_subquotientHull [Ch
   HopfAlgebra.connectedSpace_primeSpectrum_iff_forall_isHopfSubalgebra_eq_bot.trans
     (forall_isHopfSubalgebra_eq_bot_iff_forall_not_tensorLE_subquotientHull K B E)
 
-/-- Over a perfect field, the categorical hull criterion implies connectedness. The reverse
+/-- Over any field, the categorical hull criterion implies connectedness. The reverse
 implication can fail in positive characteristic, for example for `αₚ`. -/
-theorem connectedSpace_primeSpectrum_of_forall_not_tensorLE_subquotientHull [PerfectField K]
+theorem connectedSpace_primeSpectrum_of_forall_not_tensorLE_subquotientHull
     (E : C ≌ FGComoduleCat.{u, u, u} K B) [E.functor.Monoidal]
     (h : ∀ X : C, ¬ IsSumOfUnits X →
       ¬ (subquotientHull X).TensorLE (subquotientHull X) (subquotientHull X)) :
