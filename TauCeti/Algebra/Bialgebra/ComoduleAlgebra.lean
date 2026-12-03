@@ -133,16 +133,12 @@ theorem ComoduleAlgebra.isRightComoduleAlgebra [ComoduleAlgebra R H A] :
     IsRightComoduleAlgebra (ComoduleAlgebra.toComodule (R := R) (H := H) (A := A)) :=
   ⟨ComoduleAlgebra.coact_one, ComoduleAlgebra.coact_mul⟩
 
-/-- The comodule algebra on `A` whose coaction sends `a` to `a ⊗ₜ[R] 1`. -/
+/-- The comodule algebra on `A` whose coaction sends `a` to `a ⊗ₜ[R] 1`.
+Its underlying comodule reduces to `Comodule.trivial`; use
+`IsRightComoduleAlgebra.toComoduleAlgebra_toComodule` for the general projection rule. -/
 @[instance_reducible]
 def ComoduleAlgebra.trivial : ComoduleAlgebra R H A :=
   Comodule.isRightComoduleAlgebra_trivial.toComoduleAlgebra
-
-/-- The underlying comodule of `ComoduleAlgebra.trivial` is `Comodule.trivial`.
-The simp rule `IsRightComoduleAlgebra.toComoduleAlgebra_toComodule` already handles this case. -/
-theorem ComoduleAlgebra.trivial_toComodule :
-    (trivial (R := R) (H := H) (A := A)).toComodule = Comodule.trivial := by
-  rw [trivial, IsRightComoduleAlgebra.toComoduleAlgebra_toComodule]
 
 end
 
@@ -157,28 +153,18 @@ variable (R : Type u) (H : Type v) (A : Type w) [CommSemiring R] [Semiring H] [B
 
 /-- The coaction of a comodule algebra, as a homomorphism of `R`-algebras `A →ₐ[R] A ⊗[R] H`. -/
 noncomputable def coactAlgHom : A →ₐ[R] A ⊗[R] H :=
-  AlgHom.ofLinearMap (Comodule.coact (R := R) (C := H) (M := A)) coact_one coact_mul
+  (isRightComoduleAlgebra (R := R) (H := H) (A := A)).coactAlgHom
 
 variable {R H A} in
 @[simp]
 theorem coactAlgHom_apply (a : A) :
     coactAlgHom R H A a = Comodule.coact (R := R) (C := H) a :=
-  (rfl)
+  (isRightComoduleAlgebra (R := R) (H := H) (A := A)).coactAlgHom_apply a
 
 @[simp]
 theorem toLinearMap_coactAlgHom :
     (coactAlgHom R H A).toLinearMap = Comodule.coact (R := R) (C := H) (M := A) :=
-  (rfl)
-
-variable {R H A} in
-omit [ComoduleAlgebra R H A] in
-/-- Bundling a fixed right coaction does not change its coaction algebra homomorphism. -/
-@[simp]
-theorem _root_.TauCeti.IsRightComoduleAlgebra.coactAlgHom_toComoduleAlgebra
-    {ρ : Comodule R H A} (h : IsRightComoduleAlgebra ρ) :
-    @coactAlgHom R H A _ _ _ _ _ h.toComoduleAlgebra = h.coactAlgHom := by
-  apply AlgHom.toLinearMap_injective
-  simp only [toLinearMap_coactAlgHom, IsRightComoduleAlgebra.toLinearMap_coactAlgHom]
+  (isRightComoduleAlgebra (R := R) (H := H) (A := A)).toLinearMap_coactAlgHom
 
 /-- The coaction sends a scalar `r` to `r ⊗ 1`. -/
 @[simp]
@@ -285,7 +271,7 @@ instance instSelf : ComoduleAlgebra R H H where
 
 @[simp]
 theorem coactAlgHom_self : coactAlgHom R H H = Bialgebra.comulAlgHom R H :=
-  AlgHom.ext fun _ ↦ (rfl)
+  AlgHom.ext fun a ↦ coactAlgHom_apply a
 
 end Semiring
 
@@ -328,7 +314,7 @@ noncomputable def coactAlgHomOver (hB : ∀ b : B, algebraMap B A b ∈ coinvari
 @[simp]
 theorem coactAlgHomOver_apply (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (a : A) :
     coactAlgHomOver B hB a = Comodule.coact (R := R) (C := H) a :=
-  (rfl)
+  coactAlgHom_apply a
 
 /-- The **Galois map** `A ⊗[B] A → A ⊗[R] H`, `a ⊗ a' ↦ (a ⊗ 1) coact(a')`, of a comodule
 algebra `A` over an algebra `B` acting by coinvariants. It is the coordinate map of
