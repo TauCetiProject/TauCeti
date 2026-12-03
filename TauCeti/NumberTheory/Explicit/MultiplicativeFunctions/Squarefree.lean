@@ -143,6 +143,11 @@ theorem squarefreeCount_eq_sum_moebiusSum (x : ℝ) :
 noncomputable def squarefreeRemainder (x : ℝ) : ℝ :=
   squarefreeCount x - 6 * x / Real.pi ^ 2
 
+/-- The squarefree remainder `R(x)` is the count `Q(x)` minus `6 * x / Real.pi ^ 2`. -/
+theorem squarefreeRemainder_def (x : ℝ) :
+    squarefreeRemainder x = squarefreeCount x - 6 * x / Real.pi ^ 2 := by
+  rw [squarefreeRemainder]
+
 /-- For `x < 1`, the count is empty, so `R(x)` is the negative of the main term. -/
 theorem squarefreeRemainder_of_lt_one (hx : x < 1) :
     squarefreeRemainder x = -(6 * x / Real.pi ^ 2) := by
