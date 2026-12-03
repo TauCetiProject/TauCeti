@@ -23,6 +23,8 @@ Mathlib's special linear group (`Matrix.SpecialLinearGroup.subsingleton_of_subsi
 ## Main declarations
 
 * `Matrix.SpecialOrthogonalGroup.map`: entrywise mapping of special orthogonal matrices.
+* `Matrix.SpecialOrthogonalGroup.submatrix_equiv_mem_iff`: simultaneous reindexing preserves
+  special orthogonality.
 * `Matrix.SpecialOrthogonalGroup.mem_stabilizer_iff_mulVec_eq_self`: membership in the stabilizer
   of a vector under the natural action of `SO(n)`.
 * `Matrix.SpecialOrthogonalGroup.subsingleton_of_subsingleton`: `SO(n)` is trivial for `n ≤ 1`.
@@ -41,6 +43,15 @@ attribute [local instance] starRingOfComm
 theorem mem_stabilizer_iff_mulVec_eq_self {v : n → R} {g : specialOrthogonalGroup n R} :
     g ∈ MulAction.stabilizer (specialOrthogonalGroup n R) v ↔ (g : Matrix n n R) *ᵥ v = v := by
   rw [MulAction.mem_stabilizer_iff, Submonoid.smul_def, smul_eq_mulVec]
+
+/-- Reindexing both axes along the same equivalence preserves and reflects membership in
+`Matrix.specialOrthogonalGroup`. -/
+@[simp]
+theorem submatrix_equiv_mem_iff {m : Type*} [Fintype m] [DecidableEq m]
+    {A : Matrix n n R} (e : m ≃ n) :
+    A.submatrix e e ∈ specialOrthogonalGroup m R ↔ A ∈ specialOrthogonalGroup n R := by
+  rw [mem_specialOrthogonalGroup_iff, mem_specialOrthogonalGroup_iff, det_submatrix_equiv_self]
+  exact and_congr_left fun _ => submatrix_equiv_mem_unitary
 
 /-- A ring homomorphism maps special orthogonal matrices to special orthogonal matrices. -/
 theorem map_mem (f : R →+* S) {M : Matrix n n R} (hM : M ∈ specialOrthogonalGroup n R) :
