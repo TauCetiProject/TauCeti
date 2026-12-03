@@ -7,9 +7,12 @@ module
 
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.CyclicTwo
 public import TauCeti.Algebra.Module.ProjectiveCover.Basic
+public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Induction.Permutation
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.LocalRing
 import TauCeti.Algebra.Module.Projective.Top
 
@@ -21,11 +24,13 @@ reduction the projective cover of the trivial module, and its ordinary character
 
 * `ℤ₂[C₂]` and `𝔽₂[C₂]` are local rings, because `C₂` is a `2`-group and `2` is not a unit of
   `ℤ₂` or `𝔽₂`; so each is indecomposable (and free, hence projective) as a module over itself.
-* Reduction of coefficients `ℤ₂[C₂] → 𝔽₂[C₂]` is surjective.
+* Reduction of coefficients `ℤ₂[C₂] → 𝔽₂[C₂]` is surjective with kernel `2 ℤ₂[C₂]`, the extension
+  of the maximal ideal `2 ℤ₂` of `ℤ₂`; so `𝔽₂[C₂]` is the reduction `ℤ₂[C₂] ⧸ 2 ℤ₂[C₂]`.
 * The quotient map of `𝔽₂[C₂]` by the augmentation ideal, onto the trivial module, is a projective
   cover.
-* The ordinary character of `ℚ₂ ⊗ ℤ₂[C₂] = ℚ₂[C₂]`, the regular permutation representation, is
-  `1 + sgn`: `2` at the identity and `0` at the other element.
+* The ordinary character of `ℚ₂ ⊗ ℤ₂[C₂]`, which is the regular permutation representation
+  `ℚ₂[C₂]` (`TauCeti.baseChangeOfMulActionEquiv`), is `1 + sgn`: `2` at the identity and `0` at
+  the other element.
 -/
 
 public section
@@ -37,19 +42,18 @@ open _root_.MonoidAlgebra
 /-- The cyclic group `C₂` of order `2`. -/
 abbrev C₂ : Type := Multiplicative (ZMod 2)
 
-private theorem isPGroup_C₂ : IsPGroup 2 C₂ :=
-  IsPGroup.of_card (n := 1) (by simp [Nat.card_eq_fintype_card])
-
 /-- **`ℤ₂[C₂]` is a local ring.** -/
 instance isLocalRing_padicInt : IsLocalRing (MonoidAlgebra ℤ_[2] C₂) :=
   haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   TauCeti.MonoidAlgebra.isLocalRing_of_isPGroup
-    (PadicInt.not_isUnit_iff.mpr (by rw [PadicInt.norm_p]; norm_num)) isPGroup_C₂
+    (PadicInt.not_isUnit_iff.mpr (by rw [PadicInt.norm_p]; norm_num))
+    (ZModModule.isPGroup_multiplicative 2 (ZMod 2))
 
 /-- **`𝔽₂[C₂]` is a local ring.** -/
 instance isLocalRing_zmod : IsLocalRing (MonoidAlgebra (ZMod 2) C₂) :=
   haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  TauCeti.MonoidAlgebra.isLocalRing_of_isPGroup (by decide) isPGroup_C₂
+  TauCeti.MonoidAlgebra.isLocalRing_of_isPGroup (by decide)
+    (ZModModule.isPGroup_multiplicative 2 (ZMod 2))
 
 /-- **The regular lattice `ℤ₂[C₂]` is indecomposable**, and it is projective, being free of rank
 one over itself. -/
@@ -68,6 +72,15 @@ theorem mapRingHom_toZMod_surjective :
     Function.Surjective (mapRingHom C₂ (PadicInt.toZMod (p := 2))) :=
   MonoidAlgebra.map_surjective _ (ZMod.ringHom_surjective _)
 
+/-- **The kernel of reduction `ℤ₂[C₂] → 𝔽₂[C₂]` is `2 ℤ₂[C₂]`**, the extension of the maximal
+ideal `2 ℤ₂` of `ℤ₂`; with `mapRingHom_toZMod_surjective`, `𝔽₂[C₂]` is the reduction of
+`ℤ₂[C₂]`. -/
+theorem ker_mapRingHom_toZMod :
+    RingHom.ker (mapRingHom C₂ (PadicInt.toZMod (p := 2))) =
+      Ideal.span {algebraMap ℤ_[2] (MonoidAlgebra ℤ_[2] C₂) 2} :=
+  TauCeti.MonoidAlgebra.ker_mapRingHom_eq_span_algebraMap
+    (PadicInt.ker_toZMod.trans PadicInt.maximalIdeal_eq_span_p)
+
 /-- The augmentation ideal of `𝔽₂[C₂]`, with quotient the trivial module. -/
 noncomputable abbrev augmentationIdeal : Ideal (MonoidAlgebra (ZMod 2) C₂) :=
   RingHom.ker (augmentation (ZMod 2) C₂)
@@ -85,18 +98,25 @@ theorem isProjectiveCover_mkQ_augmentationIdeal :
   isIndecomposableModule_zmod.isProjectiveCover_of_surjective _ _
     (Submodule.mkQ_surjective _)
 
-/-- The sign character of `C₂`, with values in `ℚ₂`. -/
-noncomputable def sgn (g : C₂) : ℚ_[2] := if g = 1 then 1 else -1
-
 /-- **The ordinary character of the regular lattice is `1 + sgn`**: the character of
-`ℚ₂ ⊗ ℤ₂[C₂] = ℚ₂[C₂]`, the regular permutation representation of `C₂`. -/
-theorem character_ofMulAction_eq_one_add_sgn (g : C₂) :
-    (Representation.ofMulAction ℚ_[2] C₂ C₂).character g = 1 + sgn g := by
-  rw [char_ofMulAction, Nat.card_eq_fintype_card, Fintype.card_subtype]
+`ℚ₂ ⊗ ℤ₂[C₂]`, the regular lattice with scalars extended to `ℚ₂`, is the sum of the trivial and
+sign (`TauCeti.cyclicTwoSign`) characters of `C₂`. -/
+theorem character_baseChange_ofMulAction (g : C₂) :
+    (Representation.baseChange ℚ_[2] (Representation.ofMulAction ℤ_[2] C₂ C₂)).character g =
+      1 + cyclicTwoSign ℚ_[2] g := by
+  -- transport the trace along `ℚ₂ ⊗ ℤ₂[C₂] ≃ ℚ₂[C₂]`, then count the fixed points of `g`
+  let e := baseChangeOfMulActionEquiv ℤ_[2] ℚ_[2] C₂ C₂
+  have he : Representation.baseChange ℚ_[2] (Representation.ofMulAction ℤ_[2] C₂ C₂) g =
+      e.toLinearEquiv.symm.conj (Representation.ofMulAction ℚ_[2] C₂ C₂ g) := by
+    refine LinearMap.ext fun v ↦ ?_
+    rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, LinearEquiv.eq_symm_apply]
+    exact Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g v
+  rw [Representation.character, he, LinearMap.trace_conj', ← Representation.character,
+    char_ofMulAction, Nat.card_eq_fintype_card, Fintype.card_subtype]
   by_cases hg : g = 1
   · subst hg
-    simp [sgn]
     norm_num
-  · simp [sgn, hg]
+  · obtain rfl : g = Multiplicative.ofAdd 1 := (by decide : ∀ g : C₂, g ≠ 1 → g = .ofAdd 1) g hg
+    simp
 
 end TauCeti.RegularLatticeCTwoExample
