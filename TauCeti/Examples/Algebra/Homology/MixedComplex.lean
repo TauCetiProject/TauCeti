@@ -10,13 +10,18 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.Algebra.Homology.MixedComplex.Basic
 
 /-!
-# Checks for mixed complexes
+# Examples of mixed complexes
 
-Checks from RefinedTraceMethods §1.2 "Mixed complexes" for `TauCeti.MixedComplex`:
+Examples of mixed complexes (`TauCeti.MixedComplex`):
 
 * `k` in degree `0` with `b = B = 0` is a mixed complex;
 * `k` in degree `-1` with zero operators is a mixed complex with `H_{-1} = k`; a mixed complex
   graded by `ℕ`, extended by zero, cannot model it.
+
+## References
+
+* M. Hoyois, *The homotopy fixed points of the circle action on Hochschild homology*,
+  arXiv:1506.07123v2, §2, p. 5.
 -/
 
 public section

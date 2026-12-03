@@ -126,7 +126,7 @@ lemma forget_map {M N : MixedComplex C} (f : M ⟶ N) : (forget C).map f = f.hom
 instance : (forget C).Faithful where
   map_injective h := hom_ext h
 
-/-- `b B + B b = 0`, in the form `b ∘ B = - B ∘ b`. -/
+/-- `b B + B b = 0`, in the form `b ≫ B = -(B ≫ b)`. -/
 lemma d_B (M : MixedComplex C) (i : ℤ) :
     M.complex.d i (i - 1) ≫ M.B (i - 1) i = -(M.B i (i + 1) ≫ M.complex.d (i + 1) i) :=
   eq_neg_of_add_eq_zero_left (M.d_B_add_B_d i)
