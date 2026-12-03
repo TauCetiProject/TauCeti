@@ -111,9 +111,10 @@ theorem lintegral_rpow_maximalFunction_of_finrank_eq_zero (hE : finrank ℝ E = 
 
 /-- **The optimal constant of the maximal inequality in dimension zero is `1`.** For every
 exponent `p`, the least `C` with `∫⁻ (M f) ^ p ≤ C ∫⁻ ‖f‖ₑ ^ p` for every real function `f` is `1`
-(`TauCeti.isLeast_setOf_lintegral_rpow_maximalFunction_le_of_subsingleton`). The general constant
-`TauCeti.maximalFunctionConst 0 p` of `TauCeti.lintegral_rpow_maximalFunction_le` is a bound for
-it; at `p = 2` it is `8` (`TauCeti.maximalFunctionConst_zero_two`). -/
+(`TauCeti.isLeast_setOf_lintegral_rpow_maximalFunction_le_of_subsingleton`). For `1 < p`, where
+`TauCeti.lintegral_rpow_maximalFunction_le` applies, its general constant
+`TauCeti.maximalFunctionConst 0 p` is a bound for it; at `p = 2` that constant is `8`
+(`TauCeti.maximalFunctionConst_zero_two`). -/
 theorem isLeast_setOf_lintegral_rpow_maximalFunction_le_of_finrank_eq_zero (hE : finrank ℝ E = 0)
     (p : ℝ) :
     IsLeast {C : ℝ≥0∞ | ∀ f : E → ℝ, ∫⁻ x, maximalFunction μ f x ^ p ∂μ ≤

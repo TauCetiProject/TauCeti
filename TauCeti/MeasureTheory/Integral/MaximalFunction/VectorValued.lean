@@ -755,12 +755,6 @@ open Function
 variable {X G : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [TopologicalSpace G]
   [ESeminormedAddMonoid G] {μ : Measure X} {r : ℝ}
 
-/-- Raising `a ^ r` to the power `p / r` gives `a ^ p`, the step from the `ℓʳ` sum of `r`-th
-powers to the `Lᵖ` integrand. -/
-private theorem rpow_rpow_div_cancel (a : ℝ≥0∞) {p : ℝ} (hr : r ≠ 0) :
-    (a ^ r) ^ (p / r) = a ^ p := by
-  rw [← ENNReal.rpow_mul, mul_div_cancel₀ p hr]
-
 /-- **The constant of the vector-valued inequality is at least the scalar one.** If `C` bounds the
 `Lᵖ(ℓʳ)` norm of the `ℓʳ`-valued maximal function for every family indexed by a nonempty type, in
 the form of `TauCeti.lintegral_rpow_tsum_maximalFunction_rpow_le_of_lt_exponent` and
@@ -781,7 +775,7 @@ theorem lintegral_rpow_maximalFunction_le_of_forall_lintegral_rpow_tsum_le [None
   have hsingle : ∀ (a : κ → ℝ≥0∞), (∀ i ≠ i₀, a i = 0) → (∑' i, a i ^ r) ^ (p / r) = a i₀ ^ p :=
     fun a ha => by
       rw [tsum_eq_single i₀ fun i hi => by rw [ha i hi, ENNReal.zero_rpow_of_pos hr],
-        rpow_rpow_div_cancel _ hr.ne']
+        ENNReal.rpow_rpow_div_cancel _ p hr.ne']
   have hF := h F fun i => by
     rcases eq_or_ne i i₀ with rfl | hi
     · simpa [F] using hf
@@ -818,7 +812,7 @@ theorem lintegral_rpow_maximalFunction_indicator_le_of_forall_lintegral_rpow_tsu
     have hunion := congrFun (indicator_iUnion_of_pairwise_disjoint s hs fun y => ‖f y‖ₑ ^ r) x
     simp only [hterm, ← hunion]
     by_cases hx : x ∈ ⋃ i, s i
-    · simp only [indicator_of_mem hx, rpow_rpow_div_cancel _ hr.ne']
+    · simp only [indicator_of_mem hx, ENNReal.rpow_rpow_div_cancel _ p hr.ne']
     · simp [indicator_of_notMem hx, ENNReal.zero_rpow_of_pos (div_pos hp hr)]
   have hF := h (fun i => (s i).indicator f) fun i => by
     simpa only [eNorm_indicator_eq_indicator_eNorm] using hf.indicator (hsm i)
@@ -826,7 +820,7 @@ theorem lintegral_rpow_maximalFunction_indicator_le_of_forall_lintegral_rpow_tsu
   calc ∫⁻ x, maximalFunction μ ((s j).indicator f) x ^ p ∂μ
       ≤ ∫⁻ x, (∑' i, maximalFunction μ ((s i).indicator f) x ^ r) ^ (p / r) ∂μ :=
         lintegral_mono fun x => by
-          rw [← rpow_rpow_div_cancel _ hr.ne']
+          rw [← ENNReal.rpow_rpow_div_cancel _ p hr.ne']
           gcongr
           exact le_tsum (fun i => maximalFunction μ ((s i).indicator f) x ^ r) j
     _ ≤ C * ∫⁻ x in ⋃ i, s i, ‖f x‖ₑ ^ p ∂μ := hF
