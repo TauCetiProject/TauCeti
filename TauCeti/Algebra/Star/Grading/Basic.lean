@@ -11,6 +11,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Module
+public import TauCeti.Algebra.Star.Unitary.Basic
 
 /-!
 # `ℤ/2`-graded star algebras
@@ -215,17 +216,11 @@ section Inner
 
 variable {A : Type*} [Ring A] [StarRing A] [Algebra ℂ A]
 
-omit [Algebra ℂ A] in
-/-- A self-adjoint unitary squares to one. -/
-private theorem mul_self_of_isSelfAdjoint (u : unitary A) (hu : IsSelfAdjoint (u : A)) :
-    (u : A) * u = 1 := by
-  simpa [hu.star_eq] using Unitary.star_mul_self_of_mem u.property
-
 /-- The inner grading `a ↦ u a u` given by a self-adjoint unitary `u`. -/
 def ofSelfAdjointUnitary (u : unitary A) (hu : IsSelfAdjoint (u : A)) : StarGrading A where
   toStarAlgEquiv := Unitary.conjStarAlgAut ℂ A u
   apply_apply' a := by
-    have h := mul_self_of_isSelfAdjoint u hu
+    have h := Unitary.coe_mul_self_of_isSelfAdjoint u hu
     simp only [Unitary.conjStarAlgAut_apply, hu.star_eq]
     -- `u (u a u) u = (u u) a (u u)`, and `u u = 1`.
     simp only [← mul_assoc, h, one_mul]
@@ -239,7 +234,7 @@ def ofSelfAdjointUnitary (u : unitary A) (hu : IsSelfAdjoint (u : A)) : StarGrad
 /-- For an inner grading by `u`, an element is even exactly when it commutes with `u`. -/
 theorem mem_even_ofSelfAdjointUnitary_iff (u : unitary A) (hu : IsSelfAdjoint (u : A)) {a : A} :
     a ∈ (ofSelfAdjointUnitary u hu).even ↔ (u : A) * a = a * u := by
-  have h := mul_self_of_isSelfAdjoint u hu
+  have h := Unitary.coe_mul_self_of_isSelfAdjoint u hu
   rw [mem_even, ofSelfAdjointUnitary_apply]
   constructor <;> intro ha
   · conv_lhs => rw [← ha]
@@ -249,7 +244,7 @@ theorem mem_even_ofSelfAdjointUnitary_iff (u : unitary A) (hu : IsSelfAdjoint (u
 /-- For an inner grading by `u`, an element is odd exactly when it anticommutes with `u`. -/
 theorem mem_odd_ofSelfAdjointUnitary_iff (u : unitary A) (hu : IsSelfAdjoint (u : A)) {a : A} :
     a ∈ (ofSelfAdjointUnitary u hu).odd ↔ (u : A) * a = -(a * u) := by
-  have h := mul_self_of_isSelfAdjoint u hu
+  have h := Unitary.coe_mul_self_of_isSelfAdjoint u hu
   rw [mem_odd, ofSelfAdjointUnitary_apply]
   constructor <;> intro ha
   · rw [← mul_one ((u : A) * a), ← h, ← mul_assoc, ha, neg_mul]
