@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.WithDensity
+public import TauCeti.Probability.Distributions.BetaGas.Basic
 
 /-!
 # The Hermite beta ensemble
@@ -60,6 +61,8 @@ ensemble is the centred Gaussian of variance `2 / β`.
 * `TauCeti.Probability.measurePreserving_comp_perm_hermiteBetaEnsemble`: permutation invariance.
 * `TauCeti.Probability.hermiteBetaEnsemble_one_map_eval_zero`: for `n = 1` the ensemble is
   `gaussianReal 0 (2 / β)`.
+* `TauCeti.Probability.betaGas_sq_div_two`: the ensemble is the beta gas
+  `TauCeti.Probability.betaGas` of the quadratic potential `x² / 2`.
 
 ## References
 
@@ -374,5 +377,23 @@ theorem hermiteBetaEnsemble_one_map_eval_zero (hβ : 0 < β) :
     ring_nf
   rw [← he, hermiteBetaEnsemble_def, hpdf, e.measurableEmbedding.map_withDensity_comp,
     hvol.map_eq, gaussianReal_of_var_ne_zero 0 hv]
+
+/-! ### The Hermite beta ensemble as a beta gas -/
+
+/-- The Hermite beta weight is the beta gas weight of the quadratic potential `x² / 2`. -/
+theorem betaGasWeight_sq_div_two (β : ℝ) (n : ℕ) :
+    betaGasWeight (fun x ↦ x ^ 2 / 2) β n = hermiteBetaWeight β n := by
+  funext x
+  rw [betaGasWeight_def, hermiteBetaWeight_def, ← Finset.sum_div]
+  ring_nf
+
+/-- **The Hermite beta ensemble is the beta gas of the quadratic potential** `x² / 2`. -/
+theorem betaGas_sq_div_two (β : ℝ) (n : ℕ) :
+    betaGas (fun x ↦ x ^ 2 / 2) β n = hermiteBetaEnsemble β n := by
+  rw [betaGas_def, hermiteBetaEnsemble_def]
+  congr 1
+  funext x
+  rw [betaGasPDF_def, betaGasPDFReal_def, betaGasPartition_def, betaGasWeight_sq_div_two,
+    hermiteBetaPDF_def, hermiteBetaPDFReal_def, hermiteBetaPartition_def]
 
 end TauCeti.Probability

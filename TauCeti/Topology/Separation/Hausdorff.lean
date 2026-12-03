@@ -19,7 +19,8 @@ neighbourhood of `a`, then `g b = f a` when both maps are continuous there and t
 Hausdorff. The points where a continuous map avoids finitely many continuously varying values
 form an open set; so if a continuous map `f` avoids at `x` the limits of finitely many converging
 values, it avoids the values themselves, eventually, on a whole neighbourhood of `x`, since the
-pairs `(c, y)` with `f y` off every `c i` form an open set.
+pairs `(c, y)` with `f y` off every `c i` form an open set. The injective maps from a finite type,
+the configurations of finitely many points without collisions, also form an open set.
 
 Mathlib's `image_closure_of_isCompact` identifies the image of a compact closure with the closure
 of the image; consequently a map into a Hausdorff space that is continuous on the closure of a
@@ -39,6 +40,8 @@ neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluatin
   as `y → b`, then `g b = f a` for maps into a Hausdorff space continuous at `a` and `b`.
 * `TauCeti.isOpen_forall_ne_fun`: `{ x : X | ∀ i, f x ≠ g x i }` is open for continuous maps into
   a Hausdorff space and finitely many indices.
+* `TauCeti.isOpen_setOf_injective`: the injective maps from a finite type into a Hausdorff space
+  form an open set of the product.
 * `TauCeti.exists_mem_nhds_eventually_subset_setOf_forall_ne`: if `f x` avoids the limits `c₀ i`
   of finitely many converging values `cₙ i`, a neighbourhood of `x` eventually avoids the `cₙ i`.
 * `IsCompact.closure_image`: a map into a Hausdorff space, continuous on the closure of `s`, sends
@@ -92,6 +95,19 @@ theorem isOpen_forall_ne_fun {X Y ι : Type*} [TopologicalSpace X] [TopologicalS
     IsOpen {x : X | ∀ i, f x ≠ g x i} := by
   rw [Set.ofPred_forall]
   exact isOpen_iInter_of_finite fun i ↦ isOpen_ne_fun hf ((continuous_apply i).comp hg)
+
+/-- The injective maps from a finite type into a Hausdorff space, the configurations of finitely
+many points without collisions, form an open subset of the product. -/
+theorem isOpen_setOf_injective {ι Y : Type*} [TopologicalSpace Y] [T2Space Y] [Finite ι] :
+    IsOpen {f : ι → Y | Function.Injective f} := by
+  have : {f : ι → Y | Function.Injective f} = ⋂ i, ⋂ j, {f : ι → Y | f i = f j → i = j} := by
+    ext f
+    simp [Function.Injective]
+  rw [this]
+  refine isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun j ↦ ?_
+  by_cases hij : i = j
+  · simp [hij]
+  · simpa [hij] using isOpen_ne_fun (continuous_apply i) (continuous_apply j)
 
 /-- **Staying off converging values.** Let `f` be a continuous map into a Hausdorff space, and let
 finitely many values `cₙ i` converge to `c₀ i` along `l`. If `f x ≠ c₀ i` for every `i`, then some
