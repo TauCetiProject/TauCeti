@@ -265,6 +265,13 @@ theorem W1p0.valueL_apply (u : W1p0 mu Omega p) :
     W1p0.valueL u = W1p.value (u : W1p mu Omega p) :=
   by simp [W1p0.valueL]
 
+/-- The value map of `W^{1,p}_0(Ω)` is that of `W^{1,p}(Ω)` restricted to the subspace. -/
+theorem W1p0.valueL_eq_comp :
+    W1p0.valueL (mu := mu) (Omega := Omega) (p := p) =
+      W1p.valueL.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL := by
+  ext1 u
+  simp
+
 /-- The values of an almost everywhere strongly measurable family in `W^{1,p}_0(Ω)` form an almost
 everywhere strongly measurable family in `Lᵖ(Ω)`. -/
 theorem W1p0.aestronglyMeasurable_value {α : Type*} [MeasurableSpace α] {ν : Measure α}
