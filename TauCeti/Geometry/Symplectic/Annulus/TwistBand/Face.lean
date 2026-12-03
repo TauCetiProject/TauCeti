@@ -30,8 +30,9 @@ are the two boundary circles `c = 0` and `c = 1`. There `Y_k = c` too, so
 `dx_k/dt = c - Y_(k-1)` and `dx_(k+1)/dt = y_(k+1) - c`.
 
 * On a preserved line `y = c`, `Y_x = 0`. With the area condition
-  `X_x Y_y - X_y Y_x = 1` this gives `X_x Y_y = 1`, where `X_x = B'` is the derivative of the
-  boundary graph `B(x) = X(x, c)`. By the Hessian formula of
+  `X_x Y_y - X_y Y_x = 1` this gives `X_x Y_y = 1`
+  (`TauCeti.fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one`), where `X_x = B'` is
+  the derivative of the boundary graph `B(x) = X(x, c)`. By the Hessian formula of
   `TauCeti.fderiv_fderiv_stripBandGeneratingFunction_apply`, the differentials of the two momenta
   at a point `(x, B(x))` of the face are proportional: `B' dY = dy`
   (`TauCeti.deriv_mul_fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one`). Applied to the
@@ -67,6 +68,21 @@ namespace TauCeti
 
 variable {F : ℝ × ℝ → ℝ × ℝ} {J : Set ℝ}
 
+/-- **Area preservation on a preserved line.** If `F = (X, Y)` is differentiable at `(x, c)`, maps
+the line `y = c` into itself and preserves area at `(x, c)`, then `X_x Y_y = 1` there: along the
+line `Y_x = 0`, so the Jacobian determinant `X_x Y_y - X_y Y_x` is `X_x Y_y`. -/
+theorem fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one {c x : ℝ}
+    (hd : DifferentiableAt ℝ F (x, c)) (hface : ∀ s, (F (s, c)).2 = c)
+    (hdet : (fderiv ℝ F (x, c)).det = 1) :
+    (fderiv ℝ F (x, c) (1, 0)).1 * (fderiv ℝ F (x, c) (0, 1)).2 = 1 := by
+  have h : (fderiv ℝ F (x, c) (1, 0)).1 * (fderiv ℝ F (x, c) (0, 1)).2 -
+      (fderiv ℝ F (x, c) (1, 0)).2 * (fderiv ℝ F (x, c) (0, 1)).1 = 1 := by
+    rwa [ContinuousLinearMap.det, LinearMap.det_finTwoProd] at hdet
+  -- `Y_x(x, c) = 0`, since `s ↦ Y(s, c)` is constant.
+  have hYx := hasDerivAt_snd_slice_left hd
+  rw [funext hface] at hYx
+  rwa [← (hasDerivAt_const x c).unique hYx, zero_mul, sub_zero] at h
+
 /-- **The momenta on a face of the band.** On a strip `ℝ × J` over an open interval `J`
 containing `0`, let `F = (X, Y)` be `C²`, twist, preserve area and map the line `y = 0` into
 itself, and let it map the line `y = c`, `c ∈ J`, into itself as well. At the point
@@ -86,16 +102,7 @@ theorem deriv_mul_fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one (hJ :
   have hq : (x, c) ∈ Prod.snd ⁻¹' J := mem_preimage.2 hc
   have hd := (hF _ hq).differentiableAt two_ne_zero
   have hB := (hasDerivAt_fst_slice_left hd).deriv
-  -- On the face `Y_x = 0`, so the area condition reads `X_x Y_y = 1`.
-  have hXY : (fderiv ℝ F (x, c) (1, 0)).1 * (fderiv ℝ F (x, c) (0, 1)).2 = 1 := by
-    have h : (fderiv ℝ F (x, c) (1, 0)).1 * (fderiv ℝ F (x, c) (0, 1)).2 -
-        (fderiv ℝ F (x, c) (1, 0)).2 * (fderiv ℝ F (x, c) (0, 1)).1 = 1 := by
-      have h := hdet _ hq
-      rwa [ContinuousLinearMap.det, LinearMap.det_finTwoProd] at h
-    -- `Y_x(x, c) = 0`, since `s ↦ Y(s, c)` is constant.
-    have hYx := hasDerivAt_snd_slice_left hd
-    rw [funext hface] at hYx
-    rwa [← (hasDerivAt_const x c).unique hYx, zero_mul, sub_zero] at h
+  have hXY := fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one hd hface (hdet _ hq)
   have htw := htwist _ hq
   rw [hB, fderiv_fderiv_stripBandGeneratingFunction_apply hJ hJc subset_rfl hJc h0 hF hY hdet htwist
       (hJ.interior_eq.symm ▸ hq),

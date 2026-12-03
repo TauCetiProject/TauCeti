@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Annulus.TwistBand
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Symplectic.Annulus.TwistBand.Face
 
 /-!
 # Band generating functions of twist maps preserving area on the closed strip
@@ -42,6 +43,13 @@ the second-order information needed to treat the closed band as an isolating blo
   neighbourhood on which the generating function of a twist factor is `C²` in the isolating-block
   hypotheses of the cyclic action, as in
   `TauCeti.exists_periodic_prodMap_coe_ne_of_stripClosingDefect`.
+* **The faces of the closed band.** Over the closed strip the source momentum at `G(x, y)` is `y`
+  (`TauCeti.stripGeneratingSource_snd_stripTwistCoord_of_mem_Icc`). On a boundary graph
+  `X = X(x, c)` of a line `y = c`, `c ∈ [0, 1]`, which `F` maps into itself, the second derivatives
+  satisfy `B'(x) d²S'(v, (0, 1)) = -d²S'(v, (1, 0))` with `B(x) = X(x, c)`
+  (`TauCeti.deriv_mul_fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one_of_mem_Icc`), the
+  face identity of the exit-time theorem `TauCeti.exitTime_globalFlow_coe_eq_zero_iff`. As for
+  the other statements of this file, `F` only needs to preserve area on the closed strip.
 
 ## References
 
@@ -135,7 +143,7 @@ include hJ hJc h01 hF hY hdet htwist
 
 /-- Over the closed strip the source momentum of the band generating function is the height:
 `y(G(x, y)) = y` for `y ∈ [0, 1]`. -/
-private theorem stripGeneratingSource_snd_stripTwistCoord_of_mem_Icc {p : ℝ × ℝ}
+theorem stripGeneratingSource_snd_stripTwistCoord_of_mem_Icc {p : ℝ × ℝ}
     (hp : p ∈ Prod.snd ⁻¹' Icc (0 : ℝ) 1) :
     (stripGeneratingSource (stripBandGeneratingFunction F J (stripGeneratingFunction F))
       (stripTwistCoord F p)).2 = p.2 := by
@@ -161,8 +169,7 @@ private theorem hasDerivAt_stripGeneratingSource_snd_stripTwistCoord {x t : ℝ}
     (hS.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
   -- the vertical line through `(x, t)` in twist coordinates is `s ↦ (x, X(x, s))`
   have hX : HasDerivAt (fun s ↦ (F (x, s)).1) (fderiv ℝ F (x, t) (0, 1)).1 t :=
-    (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t
-      (hasDerivAt_slice_right ((hF _ hq).differentiableAt three_ne_zero))
+    hasDerivAt_fst_slice_right ((hF _ hq).differentiableAt three_ne_zero)
   have hG : HasDerivAt (fun s ↦ stripTwistCoord F (x, s)) (0, (fderiv ℝ F (x, t) (0, 1)).1) t := by
     simp only [stripTwistCoord_apply]
     exact HasDerivAt.prodMk (hasDerivAt_const t x) hX
@@ -286,6 +293,37 @@ theorem exists_isOpen_superset_mem_of_stripGeneratingSource_snd_mem_Icc :
       htwist).isLocalHomeomorphOn.mono hAJ).isOpen_image isOpen_interior
   · rintro _ ⟨q, hq, rfl⟩ hσ
     exact mem_image_of_mem _ ((interior_subset hq).2 hσ)
+
+/-- **The momenta on a face of the closed band.** On a strip `ℝ × J` over an open interval
+`J ⊇ [0, 1]`, let `F` be `C³` and twist, map the line `y = 0` into itself and preserve area on
+the closed strip `ℝ × [0, 1]`, and let it map the line `y = c` into itself for a height
+`c ∈ [0, 1]`, such as `c = 0` or `c = 1` for a lift of an annulus map. At the point `(x, B(x))` of
+the boundary graph `B(x) = X(x, c)`, the differentials of the input momentum `y = -∂₁ S'` and of
+the output momentum `Y = ∂₂ S'` of the band generating function `S'` over `J` are proportional,
+`B'(x) dY = dy`. Unlike
+`TauCeti.deriv_mul_fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one`, this only asks `F`
+to preserve area on the closed strip. -/
+theorem deriv_mul_fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one_of_mem_Icc {c : ℝ}
+    (hc : c ∈ Icc (0 : ℝ) 1) (hface : ∀ s, (F (s, c)).2 = c) (x : ℝ) (v : ℝ × ℝ) :
+    deriv (fun s ↦ (F (s, c)).1) x *
+        fderiv ℝ (fderiv ℝ (stripBandGeneratingFunction F J (stripGeneratingFunction F)))
+          (stripTwistCoord F (x, c)) v (0, 1) =
+      -fderiv ℝ (fderiv ℝ (stripBandGeneratingFunction F J (stripGeneratingFunction F)))
+        (stripTwistCoord F (x, c)) v (1, 0) := by
+  have hq : (x, c) ∈ Prod.snd ⁻¹' J := h01 hc
+  have hd := (hF _ hq).differentiableAt three_ne_zero
+  have hXY := fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one hd hface
+    (hdet _ (mem_preimage.2 hc))
+  have hcl : c ∈ closure (interior (Icc (0 : ℝ) 1)) := by
+    rwa [interior_Icc, closure_Ioo zero_ne_one]
+  have htw := htwist _ hq
+  rw [(hasDerivAt_fst_slice_left hd).deriv,
+    fderiv_fderiv_stripBandGeneratingFunction_apply_of_mem_closure hJ hJc h01 ordConnected_Icc
+      (left_mem_Icc.2 zero_le_one) hF hY hdet htwist hq hcl,
+    fderiv_fderiv_stripBandGeneratingFunction_apply_of_mem_closure hJ hJc h01 ordConnected_Icc
+      (left_mem_Icc.2 zero_le_one) hF hY hdet htwist hq hcl]
+  field_simp
+  linear_combination v.2 * hXY
 
 end ClosedStrip
 
