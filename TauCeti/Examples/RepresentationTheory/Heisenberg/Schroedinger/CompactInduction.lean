@@ -124,12 +124,14 @@ theorem ψ₂_apply (x : ℚ_[2]) : ψ₂ x = padicAddChar 2 x :=
 theorem ψ₂_one_div_two : ψ₂ (1 / 2) = -1 := by
   have h : (1 / 2 : ℚ_[2]) = ((1 : ℤ) : ℚ_[2]) / ((2 : ℕ) : ℚ_[2]) ^ 1 := by norm_num
   rw [ψ₂_apply, h, padicAddChar_intCast_div_pow, Real.fourierChar_apply]
+  convert Complex.exp_pi_mul_I using 2
   push_cast
-  rw [pow_one, show 2 * (Real.pi : ℂ) * (1 / 2) = Real.pi by ring, Complex.exp_pi_mul_I]
+  ring
 
 /-- **Check: `ψ₂` is locally constant**, being trivial on the open subgroup `ℤ₂`. -/
-theorem isLocallyConstant_ψ₂ : IsLocallyConstant ψ₂ :=
-  isLocallyConstant_padicAddChar.comp ((↑) : Circle → ℂ)
+theorem isLocallyConstant_ψ₂ : IsLocallyConstant ψ₂ := by
+  rw [show ⇑ψ₂ = (↑) ∘ padicAddChar 2 from funext ψ₂_apply]
+  exact isLocallyConstant_padicAddChar.comp _
 
 /-- **Check: the conductor of `ψ₂` is `ℤ₂`.** For `y ∈ ℚ₂`, `ψ₂ (x y) = 1` for every `x ∈ ℤ₂`
 exactly when `y ∈ ℤ₂`. -/
