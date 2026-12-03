@@ -20,12 +20,17 @@ of `ρ`. It is Mathlib's `Representation.quotient` by the `G`-stable submodule `
 Reducing the regular representation `k[G]` modulo `r` gives, up to isomorphism, the regular
 representation of `G` over `k ⧸ (r)`. Such reductions are the graded pieces of filtrations
 `V ⊇ r • V ⊇ r ^ 2 • V ⊇ ⋯` of a representation, and of the multiplicative filtrations of unit
-groups modelled on them.
+groups modelled on them. More generally a representation descends to `V ⧸ I • V` for an ideal `I`
+of `k`, and reductions modulo the powers `Iⁿ` describe its `I`-adic topology.
 
 ## Main definitions
 
 * `Representation.quotSMulTop`: the representation induced by `ρ` on `V ⧸ r • V`.
 * `Representation.IntertwiningMap.quotSMulTop`: the reduction modulo `r` of an intertwining map.
+* `Representation.quotientSMulTop`, `Representation.IntertwiningMap.quotientSMulTop`: the
+  reductions modulo an ideal `I`, on `V ⧸ I • V`.
+* `Representation.quotientSMulTopSpanSingletonEquiv`: reduction modulo the ideal `(r)` is
+  reduction modulo `r`.
 
 ## Main statements
 
@@ -78,6 +83,70 @@ noncomputable def quotSMulTop (f : IntertwiningMap ρ σ) (r : k) :
 @[simp]
 theorem toLinearMap_quotSMulTop (f : IntertwiningMap ρ σ) (r : k) :
     (f.quotSMulTop r).toLinearMap = QuotSMulTop.map r f.toLinearMap :=
+  (rfl)
+
+end IntertwiningMap
+
+/-! ### Reduction modulo an ideal -/
+
+/-- The representation induced by `ρ` on the reduction `V ⧸ I • V` of `V` modulo an ideal `I`:
+Mathlib's quotient representation `Representation.quotient` by the `G`-stable submodule
+`I • ⊤`. -/
+noncomputable def quotientSMulTop (ρ : Representation k G V) (I : Ideal k) :
+    Representation k G (V ⧸ I • (⊤ : Submodule k V)) :=
+  ρ.quotient (I • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top I (ρ g)
+
+theorem quotientSMulTop_def (ρ : Representation k G V) (I : Ideal k) :
+    ρ.quotientSMulTop I =
+      ρ.quotient (I • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top I (ρ g) :=
+  (rfl)
+
+/-- `ρ.quotientSMulTop I g` sends the class of `x` to the class of `ρ g x`. -/
+@[simp]
+theorem quotientSMulTop_apply_mk (ρ : Representation k G V) (I : Ideal k) (g : G) (x : V) :
+    ρ.quotientSMulTop I g (Submodule.Quotient.mk x) = Submodule.Quotient.mk (ρ g x) :=
+  (rfl)
+
+/-- Reduction modulo the ideal `(r)` is reduction modulo `r`. -/
+noncomputable def quotientSMulTopSpanSingletonEquiv (ρ : Representation k G V) (r : k) :
+    (ρ.quotientSMulTop (Ideal.span {r})).Equiv (ρ.quotSMulTop r) :=
+  .mk (Submodule.quotEquivOfEq _ _ (Submodule.ideal_span_singleton_smul r ⊤)) fun g ↦ by
+    ext x
+    simp
+
+/-- The equivalence `quotientSMulTopSpanSingletonEquiv` sends a class to the class of the same
+vector. -/
+@[simp]
+theorem quotientSMulTopSpanSingletonEquiv_apply_mk (ρ : Representation k G V) (r : k) (x : V) :
+    ρ.quotientSMulTopSpanSingletonEquiv r (Submodule.Quotient.mk x) = Submodule.Quotient.mk x :=
+  (rfl)
+
+namespace IntertwiningMap
+
+variable {W : Type*} [AddCommGroup W] [Module k W] {ρ : Representation k G V}
+  {σ : Representation k G W}
+
+/-- **Reduction of an intertwining map modulo an ideal**: the map `V ⧸ I • V → W ⧸ I • W`
+induced by `f` intertwines `ρ.quotientSMulTop I` and `σ.quotientSMulTop I`. -/
+noncomputable def quotientSMulTop (f : IntertwiningMap ρ σ) (I : Ideal k) :
+    IntertwiningMap (ρ.quotientSMulTop I) (σ.quotientSMulTop I) where
+  toLinearMap :=
+    Submodule.mapQ _ _ f.toLinearMap (Submodule.smul_top_le_comap_smul_top I f.toLinearMap)
+  isIntertwining' g := by
+    ext x
+    simp [f.isIntertwining]
+
+/-- The linear map underlying the reduction of an intertwining map is `Submodule.mapQ`. -/
+@[simp]
+theorem toLinearMap_quotientSMulTop (f : IntertwiningMap ρ σ) (I : Ideal k) :
+    (f.quotientSMulTop I).toLinearMap =
+      Submodule.mapQ _ _ f.toLinearMap (Submodule.smul_top_le_comap_smul_top I f.toLinearMap) :=
+  (rfl)
+
+/-- The reduction of `f` modulo `I` sends the class of `x` to the class of `f x`. -/
+@[simp]
+theorem quotientSMulTop_apply_mk (f : IntertwiningMap ρ σ) (I : Ideal k) (x : V) :
+    f.quotientSMulTop I (Submodule.Quotient.mk x) = Submodule.Quotient.mk (f x) :=
   (rfl)
 
 end IntertwiningMap
