@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor
 import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
+import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
@@ -30,8 +31,9 @@ Mathlib puts no topology on the group `V_𝔸 ≃ₗ[𝔸] V_𝔸`, so `g` runs 
 indexed by a topological space `X` such that `p ↦ (G p)⁻¹ y` is continuous for every `y`. This
 covers every topology on `GL(V_𝔸)` making `g ↦ g⁻¹ y` continuous (take `X = GL(V_𝔸)` and
 `G = id`), for instance `GL_n(𝔸)` acting through a basis, and the ideles acting by scalars
-(`tendstoUniformlyOn_tsum_norm_smul_add_one_tmul`). Only the continuity of the inverses enters,
-since the bound uses that `x + 1 ⊗ v = g⁻¹ (g (x + 1 ⊗ v))` stays controlled by `g (x + 1 ⊗ v)`.
+(`tendstoUniformlyOn_tsum_norm_comp_smul_add_one_tmul`). Only the continuity of the inverses
+enters, since the bound uses that `x + 1 ⊗ v = g⁻¹ (g (x + 1 ⊗ v))` stays controlled by
+`g (x + 1 ⊗ v)`.
 It cannot be dropped: over `ℚ`, the adeles `aₙ` equal to `1` except for `pₙ` at the `n`-th prime
 tend to `1` in `𝔸`, but `∑_{ξ ∈ ℚ} |f (aₙ ξ)|` for `f = exp (-π x_∞²) ⊗ 1_{∏ ℤ_p}` grows like `pₙ`.
 
@@ -61,8 +63,8 @@ decay of `φ` bounds the term by `C ∏ᵢ (1 + ‖σ γᵢ‖)^(-k)` on `I^n`, 
   convergence of `∑_{v ∈ V} |f (g (x + 1 ⊗ v))|` and `∑_{v ∈ V} f (g (x + 1 ⊗ v))` on compact sets.
 * `tendstoUniformlyOn_tsum_norm_fourierIntegral_comp_linearEquiv_add_one_tmul` (in
   `TauCeti.GlobalNumberFields`): the same for the transform `f̂`.
-* `TauCeti.GlobalNumberFields.tendstoUniformlyOn_tsum_norm_smul_add_one_tmul`: the case of ideles
-  acting by scalars.
+* `TauCeti.GlobalNumberFields.tendstoUniformlyOn_tsum_norm_comp_smul_add_one_tmul`: the case of
+  ideles acting by scalars.
 
 ## References
 
@@ -90,15 +92,6 @@ local notation "eMixed" => InfiniteAdeleRing.continuousAddEquivMixedSpace K
 
 /-! ### Lattice sums on `𝔸^ι` -/
 
-open scoped Classical in
-/-- An `𝔸`-linear endomorphism of `𝔸^ι` acts through its matrix coefficients. -/
-private theorem linearMap_apply_eq_sum (L : (ι → 𝔸[K]) →ₗ[𝔸[K]] (ι → 𝔸[K])) (z : ι → 𝔸[K])
-    (i : ι) : L z i = ∑ j, L (Pi.single j 1) i * z j := by
-  rw [LinearMap.pi_apply_eq_sum_univ L z, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Pi.smul_apply, smul_eq_mul, mul_comm, show (fun j' ↦ if j = j' then (1 : 𝔸[K]) else 0) =
-    Pi.single j 1 from funext fun j' ↦ by simp [Pi.single_apply, eq_comm]]
-
 /-- The finite component of a finite sum of adeles is the sum of the finite components. -/
 private theorem snd_sum (a : ι → 𝔸[K]) : (∑ j, a j).2 = ∑ j, (a j).2 :=
   Prod.snd_sum ..
@@ -106,21 +99,6 @@ private theorem snd_sum (a : ι → 𝔸[K]) : (∑ j, a j).2 = ∑ j, (a j).2 :
 /-- The infinite component of a finite sum of adeles is the sum of the infinite components. -/
 private theorem fst_sum (a : ι → 𝔸[K]) : (∑ j, a j).1 = ∑ j, (a j).1 :=
   Prod.fst_sum ..
-
-/-- A matrix row against a vector in sup norm: `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖`. -/
-private theorem norm_sum_mul_le {E : Type*} [SeminormedRing E] (a w : ι → E) :
-    ‖∑ j, a j * w j‖ ≤ (∑ j, ‖a j‖) * ‖w‖ := by
-  rw [Finset.sum_mul]
-  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
-    (mul_le_mul_of_nonneg_left (norm_le_pi_norm w j) (norm_nonneg _)))
-
-/-- In sup norm, `(1 + ‖s‖) ^ (-k |ι|) ≤ ∏ᵢ (1 + ‖sᵢ‖) ^ (-k)`. -/
-private theorem inv_one_add_norm_pow_le_prod {E : Type*} [SeminormedAddCommGroup E] (s : ι → E)
-    (k : ℕ) : ((1 + ‖s‖) ^ (k * Fintype.card ι))⁻¹ ≤ ∏ i, ((1 + ‖s i‖) ^ k)⁻¹ := by
-  rw [Finset.prod_inv_distrib, pow_mul, ← Finset.card_univ, ← Finset.prod_const]
-  exact inv_anti₀ (Finset.prod_pos fun _ _ ↦ by positivity) (Finset.prod_le_prod₀
-    (fun _ _ ↦ by positivity) fun i _ ↦
-      pow_le_pow_left₀ (by positivity) (by linarith [norm_le_pi_norm s i]) k)
 
 omit [Fintype ι] in
 /-- For a family `T` of automorphisms of `𝔸^ι` whose inverses vary continuously, a compact set `S`
@@ -149,8 +127,9 @@ private theorem exists_forall_mem_fractionalIdeal [Finite ι]
   refine ht (mem_iUnion.2 ⟨i, ⟨(p, fun j ↦ (T p.1 (p.2 + fun i ↦ algebraMap K 𝔸[K] (γ i)) j).2),
     ⟨hp, fun j _ ↦ hγ j⟩, ?_⟩⟩)
   have h := congrFun ((T p.1).symm_apply_apply (p.2 + fun i ↦ algebraMap K 𝔸[K] (γ i))) i
-  rw [← LinearEquiv.coe_toLinearMap, linearMap_apply_eq_sum] at h
-  simp only [LinearEquiv.coe_toLinearMap] at h
+  rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.toMatrix'_mulVec] at h
+  simp only [Matrix.mulVec, dotProduct, LinearMap.toMatrix'_apply,
+    LinearEquiv.coe_toLinearMap] at h
   simp only [F, ← AdeleRing.snd_mul, ← snd_sum]
   rw [h, Pi.add_apply, AdeleRing.snd_add, AdeleRing.algebraMap_snd_def, add_sub_cancel_left]
 
@@ -181,8 +160,9 @@ private theorem exists_one_add_norm_le (T : X → (ι → 𝔸[K]) ≃ₗ[𝔸[K
   have h : (T p.1).symm z i = (p.2 + fun i ↦ algebraMap K 𝔸[K] (γ i)) i :=
     congrFun ((T p.1).symm_apply_apply _) i
   clear_value z
-  rw [← LinearEquiv.coe_toLinearMap, linearMap_apply_eq_sum] at h
-  simp only [LinearEquiv.coe_toLinearMap] at h
+  rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.toMatrix'_mulVec] at h
+  simp only [Matrix.mulVec, dotProduct, LinearMap.toMatrix'_apply,
+    LinearEquiv.coe_toLinearMap] at h
   -- Infinite part of `x + γ = T⁻¹ z`: `σ γᵢ + xᵢ,∞ = ∑ⱼ R (mᵢⱼ) wⱼ`.
   have hσ : mixedEmbedding K (γ i) = ∑ j, R ((T p.1).symm (Pi.single j 1) i).1 * w j -
       eMixed (p.2 i).1 := by
@@ -192,7 +172,7 @@ private theorem exists_one_add_norm_le (T : X → (ι → 𝔸[K]) ≃ₗ[𝔸[K
     simp only [w, R, InfiniteAdeleRing.continuousAddEquivMixedSpace_apply, map_mul] at h' ⊢
     rw [h', add_sub_cancel_left]
   have hsum : ‖∑ j, R ((T p.1).symm (Pi.single j 1) i).1 * w j‖ ≤ max M 0 * ‖w‖ := by
-    refine (norm_sum_mul_le _ w).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    refine (Pi.norm_sum_mul_le _ w).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
     refine le_trans ?_ ((le_abs_self _).trans ((Real.norm_eq_abs _).symm.le.trans
       ((hM p hp).trans (le_max_left _ _))))
     exact Finset.single_le_sum (f := fun i ↦ ∑ j, ‖R ((T p.1).symm (Pi.single j 1) i).1‖)
@@ -248,7 +228,7 @@ private theorem exists_summable_forall_norm_adelePiTensor_le
       linarith
     have hv : ((1 + ‖s‖) ^ (k * n))⁻¹ ≤ ∏ i, v (γ i) := by
       rw [Finset.prod_congr rfl fun i _ ↦ Set.indicator_of_mem (hγ i) _]
-      exact inv_one_add_norm_pow_le_prod s k
+      exact Pi.inv_one_add_norm_pow_le_prod s k
     have hφ : ‖φ w‖ ≤ D * A ^ (k * n) * ∏ i, v (γ i) :=
       (hD A w s hs).trans (mul_le_mul_of_nonneg_left hv (by positivity))
     exact mul_le_mul hφ hprod (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
@@ -343,7 +323,7 @@ theorem tendstoUniformlyOn_tsum_comp_linearEquiv_add_one_tmul
 /-- **Uniform convergence of lattice sums on `V_𝔸` for ideles acting by scalars.** For
 `f ∈ S(V_𝔸)` the series `∑_{v ∈ V} |f (a (x + 1 ⊗ v))|` converges uniformly for `(a, x)` in a
 compact set of pairs of an idele and a point of `V_𝔸`. -/
-theorem tendstoUniformlyOn_tsum_norm_smul_add_one_tmul {f : 𝔸[K] ⊗[K] V → ℂ}
+theorem tendstoUniformlyOn_tsum_norm_comp_smul_add_one_tmul {f : 𝔸[K] ⊗[K] V → ℂ}
     (hf : f ∈ adeleTensorSchwartzBruhat K V) {S : Set (IdeleGroup (𝓞 K) K × (𝔸[K] ⊗[K] V))}
     (hS : IsCompact S) :
     TendstoUniformlyOn (fun s p ↦ ∑ v ∈ s, ‖f ((p.1 : 𝔸[K]) • (p.2 + 1 ⊗ₜ v))‖)
@@ -351,9 +331,8 @@ theorem tendstoUniformlyOn_tsum_norm_smul_add_one_tmul {f : 𝔸[K] ⊗[K] V →
   have hG (y : 𝔸[K] ⊗[K] V) :
       Continuous fun a : IdeleGroup (𝓞 K) K ↦ (LinearEquiv.smulOfUnit a).symm y := by
     refine (Units.continuous_coe_inv.smul (continuous_const (y := y))).congr fun a ↦ ?_
-    rw [eq_comm, LinearEquiv.symm_apply_eq, LinearEquiv.smulOfUnit_apply]
-    change y = (a : 𝔸[K]) • ((a⁻¹ : IdeleGroup (𝓞 K) K) : 𝔸[K]) • y
-    rw [smul_smul, Units.mul_inv, one_smul]
+    rw [eq_comm, LinearEquiv.symm_apply_eq, LinearEquiv.smulOfUnit_apply, Pi.smul_apply',
+      smul_smul, Units.mul_inv, one_smul]
   simpa only [LinearEquiv.smulOfUnit_apply] using
     tendstoUniformlyOn_tsum_norm_comp_linearEquiv_add_one_tmul (fun a ↦ LinearEquiv.smulOfUnit a)
       hG hf hS

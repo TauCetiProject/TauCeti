@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Analysis.Normed.Group.Real
+public import Mathlib.Analysis.Normed.Ring.Basic
 
 /-!
 # Norms on products
@@ -23,7 +24,8 @@ Over an arbitrary index type, every coordinate of `Pi.single i c` has norm at mo
 In a finite product of copies of one seminormed group, a difference of two coordinates has norm at
 most twice the norm (`Pi.norm_sub_le_two_mul_norm`). For real coordinates this is
 `|v i - v j| ≤ 2 * ‖v‖` (`Pi.abs_sub_le_two_mul_norm`), with equality at `v = eᵢ - eⱼ`
-(`Pi.abs_sub_eq_two_mul_norm_single_sub_single`).
+(`Pi.abs_sub_eq_two_mul_norm_single_sub_single`). For a seminormed ring, a row of coefficients
+against a vector satisfies `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖` (`Pi.norm_sum_mul_le`).
 -/
 
 public section
@@ -85,3 +87,10 @@ theorem Pi.abs_sub_eq_two_mul_norm_single_sub_single {ι : Type*} [Fintype ι] [
   · simp
   rw [← dist_eq_norm, dist_single_single i j _ _ hij]
   norm_num [hij, hij.symm]
+
+/-- In the sup norm, a row of coefficients against a vector: `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖`. -/
+theorem Pi.norm_sum_mul_le {ι : Type*} [Fintype ι] {E : Type*} [SeminormedRing E] (a w : ι → E) :
+    ‖∑ j, a j * w j‖ ≤ (∑ j, ‖a j‖) * ‖w‖ := by
+  rw [Finset.sum_mul]
+  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
+    (mul_le_mul_of_nonneg_left (norm_le_pi_norm w j) (norm_nonneg _)))

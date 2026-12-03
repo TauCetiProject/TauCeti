@@ -20,9 +20,20 @@ bound, at the cost of a factor `A ^ k`; the point `v` may live in any seminormed
 
 * `SchwartzMap.exists_norm_le_mul_one_add_norm_pow_inv`: there is `C ≥ 0` with
   `‖f y‖ ≤ C A ^ k (1 + ‖v‖) ^ (-k)` whenever `1 + ‖v‖ ≤ A (1 + ‖y‖)`.
+* `Pi.inv_one_add_norm_pow_le_prod`: on a finite product with the sup norm, the decay weight
+  `(1 + ‖s‖) ^ (-k |ι|)` is at most the product `∏ᵢ (1 + ‖sᵢ‖) ^ (-k)` of coordinate weights.
 -/
 
 public section
+
+/-- In the sup norm on a finite product, `(1 + ‖s‖) ^ (-k |ι|) ≤ ∏ᵢ (1 + ‖sᵢ‖) ^ (-k)`. -/
+theorem Pi.inv_one_add_norm_pow_le_prod {ι : Type*} [Fintype ι] {E : Type*}
+    [SeminormedAddCommGroup E] (s : ι → E) (k : ℕ) :
+    ((1 + ‖s‖) ^ (k * Fintype.card ι))⁻¹ ≤ ∏ i, ((1 + ‖s i‖) ^ k)⁻¹ := by
+  rw [Finset.prod_inv_distrib, pow_mul, ← Finset.card_univ, ← Finset.prod_const]
+  exact inv_anti₀ (Finset.prod_pos fun _ _ ↦ by positivity) (Finset.prod_le_prod₀
+    (fun _ _ ↦ by positivity) fun i _ ↦
+      pow_le_pow_left₀ (by positivity) (by linarith [norm_le_pi_norm s i]) k)
 
 namespace SchwartzMap
 
