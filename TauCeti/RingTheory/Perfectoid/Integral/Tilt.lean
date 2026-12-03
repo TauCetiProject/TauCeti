@@ -69,17 +69,22 @@ nonzerodivisor hypothesis is made: `A` may have `p`-torsion and zero divisors. T
   Jacobson radical of `A♭` into that of `A`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.isAdicComplete_span_coeff_zero`: for a generator `g` of
   `ker θ`, `A♭` is `(g₀)`-adically complete.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.isAdicComplete_preTilt_iff`: for `t♯ ∣ p`,
+  `A♭` is `t`-adically complete if and only if `A` is `t♯`-adically complete.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span`: every
   generator of `ker θ` is a nonzerodivisor of `W(A♭)`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.frobeniusModPow_injective`,
   `TauCeti.Perfectoid.IsIntegralPerfectoid.frobeniusModPow_bijective`: for `π ^ p ∣ p` with `A`
   `π`-adically complete, relative Frobenius `A ⧸ π → A ⧸ π ^ p` is bijective.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.isPRootClosed_bot`: if moreover `π` is a
+  nonzerodivisor, `A` is `p`-root closed in `A[1/π]`.
 
 ## References
 
 * B. Bhatt, M. Morrow, P. Scholze, *Integral `p`-adic Hodge theory*, Lemma 3.10(i) and its proof,
   and Remark 3.11.
-* K. Česnavičius, P. Scholze, *Purity for flat cohomology*, (2.1.2.2).
+* K. Česnavičius, P. Scholze, *Purity for flat cohomology*, (2.1.2.2), §2.1.7 and
+  Proposition 2.1.9.
 -/
 
 public section
@@ -343,6 +348,27 @@ theorem isAdicComplete_span_coeff_zero {g : WittVector p (PreTilt A p)}
     infer_instance
   exact PreTilt.isAdicComplete_span_singleton h.dvd
 
+/-- For `t` in the tilt of an integral perfectoid ring with `t♯ ∣ p`, the tilt is `t`-adically
+complete if and only if the ring is `t♯`-adically complete. -/
+theorem isAdicComplete_preTilt_iff {t : PreTilt A p} (ht : t.untilt ∣ (p : A)) :
+    IsAdicComplete (span {t}) (PreTilt A p) ↔ IsAdicComplete (span {t.untilt}) A := by
+  refine ⟨fun h ↦ ?_, fun h ↦ PreTilt.isAdicComplete_span_singleton ht⟩
+  have : IsAdicComplete (span {t}) (PreTilt A p) := h
+  obtain ⟨ξ, hdist, hker⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
+  let x := Ideal.Quotient.mk (span {ξ}) (teichmuller p t)
+  have hx : IsAdicComplete (span {x}) (WittVector p (PreTilt A p) ⧸ span {ξ}) :=
+    hdist.isAdicComplete_quotient
+      (Ideal.le_radical (Ideal.mem_span_singleton.mpr
+        (dvd_coeff_zero_of_ker_fontaineTheta_eq_span hker ht)))
+  let e : (WittVector p (PreTilt A p) ⧸ span {ξ}) ≃+* A :=
+    (Ideal.quotEquivOfEq hker.symm).trans
+      (RingHom.quotientKerEquivOfSurjective (surjective_fontaineTheta (p := p) (A := A)))
+  have he : e x = t.untilt := by
+    simp [e, x, fontaineTheta_teichmuller]
+  have hmap : (span {x}).map (e : _ →+* A) = span {t.untilt} := by
+    rw [Ideal.map_span, Set.image_singleton, RingEquiv.coe_toRingHom, he]
+  exact hmap ▸ (IsAdicComplete.congr_ringEquiv (span {x}) e).mpr hx
+
 /-- **Generators of `ker θ` are nonzerodivisors** (Bhatt–Morrow–Scholze, *Integral `p`-adic Hodge
 theory*, Lemma 3.10 and Remark 3.11). For an integral perfectoid ring `A`, possibly with
 `p`-torsion, every generator of `ker θ` is a nonzerodivisor of `W(A♭)`. -/
@@ -387,6 +413,15 @@ complete, then Frobenius `A ⧸ (π) → A ⧸ (π ^ p)` is bijective. -/
 theorem frobeniusModPow_bijective {π : A} (h : π ^ p ∣ (p : A)) [IsAdicComplete (span {π}) A] :
     Function.Bijective (frobeniusModPow p h) :=
   ⟨frobeniusModPow_injective h, frobeniusModPow_surjective h⟩
+
+/-- **An integral perfectoid ring is `p`-root closed away from a regular divisor of `p`**
+(Česnavičius–Scholze, *Purity for flat cohomology*, §2.1.7). If `π ^ p ∣ p`, `A` is `π`-adically
+complete and `π` is a nonzerodivisor, then `A` is `p`-root closed in `B = A[1/π]`: every `s ∈ B`
+with `s ^ p ∈ A` already lies in `A`. -/
+theorem isPRootClosed_bot {π : A} (h : π ^ p ∣ (p : A)) [IsAdicComplete (span {π}) A]
+    (hπ : π ∈ A⁰) (B : Type*) [CommRing B] [Algebra A B] [IsLocalization.Away π B] :
+    (⊥ : Subalgebra A B).IsPRootClosed p :=
+  (frobeniusModPow_injective_iff_isPRootClosed h B hπ).mp (frobeniusModPow_injective h)
 
 end TauCeti.Perfectoid.IsIntegralPerfectoid
 

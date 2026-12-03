@@ -96,10 +96,10 @@ include hΦ in
 /-- The map `Φ` is the composite of `e`, the map of ambient spaces and `ι`, on chains. -/
 private theorem map_map_homeomorph_symm (m : ℕ) (x : NormalizedCubicalChain P.fst R m) :
     NormalizedCubicalChain.map R Φ m
-        (NormalizedCubicalChain.map R (e.symm : C(P.fst, Z)) m x) =
+        (NormalizedCubicalChain.map R e.symm.toContinuousMap m x) =
       NormalizedCubicalChain.map R ι m
         (NormalizedCubicalChain.map R (TopPair.Hom.fst f).hom m x) := by
-  have h : Φ.comp (e.symm : C(P.fst, Z)) = ι.comp (TopPair.Hom.fst f).hom :=
+  have h : Φ.comp e.symm.toContinuousMap = ι.comp (TopPair.Hom.fst f).hom :=
     ContinuousMap.ext fun z ↦ by simp [hΦ]
   rw [NormalizedCubicalChain.map_map, h, ← NormalizedCubicalChain.map_map]
 
@@ -108,7 +108,7 @@ include hΦ in
 private theorem map_eq_map_map (m : ℕ) (a : NormalizedCubicalChain Z R m) :
     NormalizedCubicalChain.map R Φ m a = NormalizedCubicalChain.map R ι m
       (NormalizedCubicalChain.map R (TopPair.Hom.fst f).hom m
-        (NormalizedCubicalChain.map R (e : C(Z, P.fst)) m a)) := by
+        (NormalizedCubicalChain.map R e.toContinuousMap m a)) := by
   rw [← map_map_homeomorph_symm f e Φ hΦ, NormalizedCubicalChain.map_symm_map_apply]
 
 include hΦ hι in
@@ -121,7 +121,7 @@ private theorem exists_sub_sub_mem_supportedIn {m : ℕ}
       cubicalChainModuleSupportedIn H R (ι '' Set.range P'.map)) :
     ∃ x : NormalizedCubicalChain Z R m,
       cubicalChainModuleDifferential Z H R (cubicalChainModuleLof Z H R m x) ∈
-          cubicalChainModuleSupportedIn H R ((e.symm : C(P.fst, Z)) '' Set.range P.map) ∧
+          cubicalChainModuleSupportedIn H R (e.symm.toContinuousMap '' Set.range P.map) ∧
         ∃ c : NormalizedCubicalChain Y R (m + 1), c ∈ supportedIn R (Set.range ι) (m + 1) ∧
           y - map R Φ m x - boundary Y R m c ∈ supportedIn R (ι '' Set.range P'.map) m := by
   obtain ⟨hsurj, -⟩ := (TopPair.quasiIsoAt_cubicalChainComplexMap_iff R f
@@ -130,7 +130,7 @@ private theorem exists_sub_sub_mem_supportedIn {m : ℕ}
   obtain ⟨y, rfl⟩ := hy
   obtain ⟨x, hx, c, hc⟩ := hsurj ((normalizedCubicalChainComplexXEquiv P'.fst m).symm y)
     ((d_mem_range_map_f_iff H P' hι _).2 (by rwa [LinearEquiv.apply_symm_apply]))
-  refine ⟨map R (e.symm : C(P.fst, Z)) m (normalizedCubicalChainComplexXEquiv P.fst m x),
+  refine ⟨map R e.symm.toContinuousMap m (normalizedCubicalChainComplexXEquiv P.fst m x),
     (d_mem_range_map_f_iff H P e.symm.isEmbedding x).1 hx,
     map R ι (m + 1) (normalizedCubicalChainComplexXEquiv P'.fst (m + 1) c),
     by rw [← range_map_eq_supportedIn_range R hι.isInducing]; exact LinearMap.mem_range_self _ _,
@@ -148,17 +148,18 @@ open NormalizedCubicalChain in
 private theorem exists_sub_boundary_mem_supportedIn {m : ℕ}
     [QuasiIsoAt (TopPair.cubicalChainComplexMap R f) m] (x : NormalizedCubicalChain Z R m)
     (hx : cubicalChainModuleDifferential Z H R (cubicalChainModuleLof Z H R m x) ∈
-      cubicalChainModuleSupportedIn H R ((e.symm : C(P.fst, Z)) '' Set.range P.map))
+      cubicalChainModuleSupportedIn H R (e.symm.toContinuousMap '' Set.range P.map))
     (c : NormalizedCubicalChain Y R (m + 1)) (hc : c ∈ supportedIn R (Set.range ι) (m + 1))
     (hxc : map R Φ m x - boundary Y R m c ∈ supportedIn R (ι '' Set.range P'.map) m) :
     ∃ a : NormalizedCubicalChain Z R (m + 1),
-      x - boundary Z R m a ∈ supportedIn R ((e.symm : C(P.fst, Z)) '' Set.range P.map) m := by
+      x - boundary Z R m a ∈ supportedIn R (e.symm.toContinuousMap '' Set.range P.map) m := by
   obtain ⟨-, hinj⟩ := (TopPair.quasiIsoAt_cubicalChainComplexMap_iff R f
     (ChainComplex.next_nat m)).1 ‹_›
   rw [← range_map_eq_supportedIn_range R hι.isInducing] at hc
   obtain ⟨c, rfl⟩ := hc
   -- The chain `x` of `Z`, as a chain of the ambient space of `P`.
-  obtain ⟨a, ha⟩ := hinj ((normalizedCubicalChainComplexXEquiv P.fst m).symm (map R e m x))
+  obtain ⟨a, ha⟩ :=
+    hinj ((normalizedCubicalChainComplexXEquiv P.fst m).symm (map R e.toContinuousMap m x))
     ((d_mem_range_map_f_iff H P e.symm.isEmbedding _).2
       (by rwa [LinearEquiv.apply_symm_apply, map_symm_map_apply]))
     ((normalizedCubicalChainComplexXEquiv P'.fst (m + 1)).symm c)
@@ -169,9 +170,9 @@ private theorem exists_sub_boundary_mem_supportedIn {m : ℕ}
         normalizedCubicalChainComplexXEquiv_d_apply,
         normalizedCubicalChainComplexXEquiv_map_f_apply, map_eq_map_map f e Φ hΦ,
         map_boundary_apply])))
-  refine ⟨map R (e.symm : C(P.fst, Z)) (m + 1)
+  refine ⟨map R e.symm.toContinuousMap (m + 1)
     (normalizedCubicalChainComplexXEquiv P.fst (m + 1) a), ?_⟩
-  have ha := (map_mem_supportedIn_image_iff R (ι := (e.symm : C(P.fst, Z))) e.symm.isEmbedding _
+  have ha := (map_mem_supportedIn_image_iff R (ι := e.symm.toContinuousMap) e.symm.isEmbedding _
     _).2 ((TopPair.mem_range_normalizedCubicalChainComplex_map_f_iff R P _).1 ha)
   convert ha using 1
   simp only [map_sub, LinearEquiv.apply_symm_apply, map_symm_map_apply,
@@ -189,13 +190,13 @@ include hΦ in
 open NormalizedCubicalChain in
 /-- The map `Φ` sends chains of `e⁻¹(A)` to chains of `ι(A')`, since `f` is a map of pairs. -/
 private theorem map_mem_supportedIn_image {m : ℕ} {a : NormalizedCubicalChain Z R m}
-    (ha : a ∈ supportedIn R ((e.symm : C(P.fst, Z)) '' Set.range P.map) m) :
+    (ha : a ∈ supportedIn R (e.symm.toContinuousMap '' Set.range P.map) m) :
     map R Φ m a ∈ supportedIn R (ι '' Set.range P'.map) m := by
   refine map_mem_supportedIn R ?_ ha
   rintro _ ⟨_, ⟨z, rfl⟩, rfl⟩
   refine ⟨P'.map (TopPair.Hom.snd f z), ⟨_, rfl⟩, ?_⟩
-  rw [hΦ, ContinuousMap.coe_ofClass, Homeomorph.apply_symm_apply, ← ConcreteCategory.comp_apply,
-    TopPair.Hom.w, ConcreteCategory.comp_apply]
+  rw [hΦ, Homeomorph.coe_toContinuousMap, Homeomorph.apply_symm_apply,
+    ← ConcreteCategory.comp_apply, TopPair.Hom.w, ConcreteCategory.comp_apply]
 
 include hΦ hι in
 open NormalizedCubicalChain in
@@ -206,7 +207,7 @@ private theorem exists_of_lof {m : ℕ} [QuasiIsoAt (TopPair.cubicalChainComplex
     [QuasiIsoAt (TopPair.cubicalChainComplexMap R f) (m + 1)] (x : NormalizedCubicalChain Z R m)
     (y : NormalizedCubicalChain Y R (m + 1))
     (hx : cubicalChainModuleDifferential Z H R (cubicalChainModuleLof Z H R m x) ∈
-      cubicalChainModuleSupportedIn H R ((e.symm : C(P.fst, Z)) '' Set.range P.map))
+      cubicalChainModuleSupportedIn H R (e.symm.toContinuousMap '' Set.range P.map))
     (hy : cubicalChainModuleLof Y H R (m + 1) y ∈ cubicalChainModuleSupportedIn H R (Set.range ι))
     (hxy : cubicalChainModuleLinearMap R Φ (cubicalChainModuleLof Z H R m x) -
         cubicalChainModuleDifferential Y H R (cubicalChainModuleLof Y H R (m + 1) y) ∈
@@ -214,7 +215,7 @@ private theorem exists_of_lof {m : ℕ} [QuasiIsoAt (TopPair.cubicalChainComplex
     ∃ (u : cubicalChainModule Z H R) (v : cubicalChainModule Y H R),
       v ∈ cubicalChainModuleSupportedIn H R (Set.range ι) ∧
         cubicalChainModuleDifferential Z H R u - cubicalChainModuleLof Z H R m x ∈
-          cubicalChainModuleSupportedIn H R ((e.symm : C(P.fst, Z)) '' Set.range P.map) ∧
+          cubicalChainModuleSupportedIn H R (e.symm.toContinuousMap '' Set.range P.map) ∧
         cubicalChainModuleLinearMap R Φ u + cubicalChainModuleDifferential Y H R v -
             cubicalChainModuleLof Y H R (m + 1) y ∈
           cubicalChainModuleSupportedIn H R (ι '' Set.range P'.map) := by
@@ -255,7 +256,7 @@ private theorem exists_of_lof_zero [QuasiIsoAt (TopPair.cubicalChainComplexMap R
     ∃ (u : cubicalChainModule Z H R) (v : cubicalChainModule Y H R),
       v ∈ cubicalChainModuleSupportedIn H R (Set.range ι) ∧
         cubicalChainModuleDifferential Z H R u - 0 ∈
-          cubicalChainModuleSupportedIn H R ((e.symm : C(P.fst, Z)) '' Set.range P.map) ∧
+          cubicalChainModuleSupportedIn H R (e.symm.toContinuousMap '' Set.range P.map) ∧
         cubicalChainModuleLinearMap R Φ u + cubicalChainModuleDifferential Y H R v -
             cubicalChainModuleLof Y H R 0 y ∈
           cubicalChainModuleSupportedIn H R (ι '' Set.range P'.map) := by
@@ -282,7 +283,7 @@ the boundary of a chain `u` modulo `A`, and `y` is `Φ u` plus the boundary of a
 in `T`, modulo `S`. -/
 theorem exists_add_differential_sub_mem_cubicalChainModuleSupportedIn_of_quasiIso
     [QuasiIso (TopPair.cubicalChainComplexMap R f)]
-    {A : Set Z} {S T : Set Y} (hA : (e.symm : C(P.fst, Z)) '' Set.range P.map = A)
+    {A : Set Z} {S T : Set Y} (hA : e.symm.toContinuousMap '' Set.range P.map = A)
     (hT : Set.range ι = T) (hS : ι '' Set.range P'.map = S)
     {x : cubicalChainModule Z H R} {y : cubicalChainModule Y H R}
     (hx : cubicalChainModuleDifferential Z H R x ∈ cubicalChainModuleSupportedIn H R A)

@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Polynomial.Basis
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Finsupp
-public import TauCeti.Algebra.Module.GradedModule.MonomialFinsupp
+public import TauCeti.Algebra.Module.GradedModule.Monomial.Finsupp
 public import TauCeti.Algebra.Module.GradedModule.Quotient
 public import TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence
 import Mathlib.Tactic.Linarith
@@ -594,6 +594,14 @@ theorem mem_infinityGradedPiece_iff {q : ℚ} {c : H.Generator →₀ (ZMod 2)[T
     c ∈ H.infinityGradedPiece gr q ↔ ∀ x (k : ℤ), (c x).coeff k ≠ 0 → gr x - 2 * k = q := by
   simpa using mem_coarsenGrading_infinityGradedPiece_iff (f := id) (k := q) (c := c)
 
+/-- Shifting a grading of the generators by `c` shifts the pieces of `CF^∞` by `c`: a chain has
+degree `q` for `gr + c` exactly when it has degree `q - c` for `gr`. -/
+theorem infinityGradedPiece_add_const (c q : ℚ) :
+    H.infinityGradedPiece (fun x => gr x + c) q = H.infinityGradedPiece gr (q - c) := by
+  ext y
+  simp only [mem_infinityGradedPiece_iff]
+  exact forall₃_congr fun x k _ => ⟨fun h => by linarith, fun h => by linarith⟩
+
 variable (H gr) in
 /-- The grading of `CF⁻` by a grading `gr` of the generators, in which `U ^ k x` has degree
 `gr(x) - 2 k`. -/
@@ -878,16 +886,6 @@ section Differential
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint]
   {χ : Region → ℤ} {Λ : AddSubgroup ℚ}
 
-/-- The degree count shared by the hat and minus differentials: when `p - q ≡ c (mod Λ)`, a degree
-`b` with `a - b - 1 = p - q - c` lies one below the degree `a` modulo `Λ`. -/
-private theorem mk'_eq_mk'_add_neg_one_of_coe_sub_eq {p q c a b : ℚ}
-    (h : ((p - q : ℚ) : ℚ ⧸ Λ) = (c : ℚ)) (hab : a - b - 1 = p - q - c) :
-    QuotientAddGroup.mk' Λ b = QuotientAddGroup.mk' Λ a + QuotientAddGroup.mk' Λ (-1) := by
-  rw [← map_add, QuotientAddGroup.mk'_apply, QuotientAddGroup.mk'_apply,
-    QuotientAddGroup.eq_iff_sub_mem]
-  convert neg_mem (QuotientAddGroup.eq_iff_sub_mem.mp h) using 1
-  linarith
-
 namespace IsMaslovGradingMod
 
 /-- **The hat differential has degree `-1` modulo `Λ`** for a Maslov grading modulo `Λ`. -/
@@ -902,7 +900,7 @@ theorem isHomogeneous_hatDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
   rw [hatDifferential_apply, Finsupp.sum] at hy
   obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero hy
   rw [← hc x (left_ne_zero_of_mul hx)]
-  exact mk'_eq_mk'_add_neg_one_of_coe_sub_eq
+  exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq
     (h.coe_sub_eq_one_of_hatCoefficient_ne_zero (right_ne_zero_of_mul hx)) (by ring)
 
 /-- **The minus differential has degree `-1` modulo `Λ`** for a Maslov grading modulo `Λ`. -/
@@ -920,7 +918,7 @@ theorem isHomogeneous_minusDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
   simp only [Finsupp.coe_basis, coe_basisMonomials, ← X_pow_eq_monomial,
     minusDifferential_single_apply, coeff_X_pow_mul'] at hj
   split_ifs at hj with hkj
-  · exact mk'_eq_mk'_add_neg_one_of_coe_sub_eq
+  · exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq
       (h.coe_sub_eq_one_sub_two_mul_of_coeff_minusCoefficient_ne_zero hj)
       (by push_cast [hkj]; ring)
   · exact absurd rfl hj

@@ -38,6 +38,14 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 * `TauCeti.WeightedGraph.laplacian_mulVec_apply`: `(L f) i = ∑ j, W i j * (f i - f j)`, and hence
   `TauCeti.WeightedGraph.laplacian_mulVec_one`: the all-ones vector lies in the kernel of `L`
   (so, by linearity, does every constant vector).
+* `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec`: Green's identity
+  `f ⬝ᵥ L g = ½ ∑ᵢ ∑ⱼ Wᵢⱼ (fᵢ - fⱼ)(gᵢ - gⱼ)` for a symmetric weight matrix.
+* `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec_self`: the quadratic form is half the
+  weighted sum of squared differences.
+* `TauCeti.WeightedGraph.posSemidef_laplacian_of_nonneg_offDiag`: symmetric weights with
+  nonnegative off-diagonal entries give a positive semidefinite Laplacian.
+* `TauCeti.WeightedGraph.posSemidef_laplacian`: the Laplacian of a weighted graph is positive
+  semidefinite.
 * `TauCeti.WeightedGraph.randomWalkLaplacian_eq_one_sub`: `L_rw = I - D⁻¹ W` when every degree
   is nonzero.
 * `SimpleGraph.isWeightedGraph_adjMatrix`, `SimpleGraph.degree_adjMatrix`: the adjacency matrix
@@ -153,6 +161,50 @@ constant vector. -/
 /-- The Laplacian of a symmetric weight matrix is symmetric. -/
 theorem isSymm_laplacian {W : Matrix V V ℝ} (hW : W.IsSymm) : (laplacian W).IsSymm :=
   (isSymm_diagonal _).sub hW
+
+/-- **Green's identity**: for a symmetric weight matrix, the Laplacian pairing of two functions is
+half the weighted sum of the products of their differences,
+`f ⬝ᵥ L g = ½ ∑ᵢ ∑ⱼ Wᵢⱼ (fᵢ - fⱼ)(gᵢ - gⱼ)`. In particular the quadratic form `f ⬝ᵥ L f` is half
+the weighted sum of the squared differences. -/
+theorem dotProduct_laplacian_mulVec {W : Matrix V V ℝ} (hW : W.IsSymm) (f g : V → ℝ) :
+    f ⬝ᵥ (laplacian W *ᵥ g) = (∑ i, ∑ j, W i j * (f i - f j) * (g i - g j)) / 2 := by
+  have h : f ⬝ᵥ (laplacian W *ᵥ g) = ∑ i, ∑ j, W i j * f i * (g i - g j) := by
+    simp only [dotProduct, laplacian_mulVec_apply, mul_sum]
+    exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
+  -- Exchanging the two summation variables moves the factor `f` to the other end of each edge.
+  have h' : f ⬝ᵥ (laplacian W *ᵥ g) = ∑ i, ∑ j, -(W i j * f j * (g i - g j)) := by
+    rw [h, sum_comm]
+    exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by rw [hW.apply j i]; ring
+  rw [eq_div_iff two_ne_zero, mul_two]
+  nth_rw 1 [h]
+  rw [h', ← sum_add_distrib]
+  exact sum_congr rfl fun i _ => by rw [← sum_add_distrib]; exact sum_congr rfl fun j _ => by ring
+
+/-- For symmetric weights `W`, the quadratic form of `laplacian W` is half the weighted
+sum of squared differences. -/
+theorem dotProduct_laplacian_mulVec_self {W : Matrix V V ℝ} (hW : W.IsSymm) (f : V → ℝ) :
+    f ⬝ᵥ (laplacian W *ᵥ f) = (∑ i, ∑ j, W i j * (f i - f j) ^ 2) / 2 := by
+  simpa only [pow_two, mul_assoc] using dotProduct_laplacian_mulVec hW f f
+
+/-- Symmetric weights with nonnegative off-diagonal entries give a positive
+semidefinite Laplacian. -/
+theorem posSemidef_laplacian_of_nonneg_offDiag {W : Matrix V V ℝ} (hW : W.IsSymm)
+    (hWnonneg : ∀ i j, i ≠ j → 0 ≤ W i j) : (laplacian W).PosSemidef := by
+  have hL : (laplacian W).IsHermitian := isHermitian_iff_isSymm.mpr (isSymm_laplacian hW)
+  refine PosSemidef.of_dotProduct_mulVec_nonneg hL fun f ↦ ?_
+  rw [star_trivial, dotProduct_laplacian_mulVec_self hW]
+  apply div_nonneg _ zero_le_two
+  apply sum_nonneg fun i _ ↦ sum_nonneg fun j _ ↦ ?_
+  by_cases hij : i = j
+  · subst j
+    simp
+  · exact mul_nonneg (hWnonneg i j hij) (sq_nonneg _)
+
+/-- The Laplacian of a weighted graph with symmetric, nonnegative weights is
+positive semidefinite. -/
+theorem posSemidef_laplacian {W : Matrix V V ℝ} (hW : IsWeightedGraph W) :
+    (laplacian W).PosSemidef :=
+  posSemidef_laplacian_of_nonneg_offDiag hW.symm (fun i j _ ↦ hW.nonneg i j)
 
 /-- The normalized Laplacian `𝓛 = D^{-1/2} L D^{-1/2}`, with the convention `(√0)⁻¹ = 0`: a
 vertex of degree `0` gives a zero row and column. -/

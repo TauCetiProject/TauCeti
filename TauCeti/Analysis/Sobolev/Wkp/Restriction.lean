@@ -275,7 +275,7 @@ theorem restrictL_zero (hU : U ≤ Omega) :
 /-- At order one, Sobolev restriction agrees with the first-order API. -/
 @[simp]
 theorem restrictL_one (hU : U ≤ Omega) :
-    restrictL (mu := mu) (p := p) hU 1 = W1p.restrictL hU := by
+    restrictL (mu := mu) (p := p) hU 1 = W1p.restrictL (mu := mu) (p := p) hU := by
   apply ContinuousLinearMap.ext
   intro u
   apply W1p.ext_value

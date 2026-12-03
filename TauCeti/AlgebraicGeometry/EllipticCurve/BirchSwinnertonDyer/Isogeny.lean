@@ -77,6 +77,8 @@ while the full Birch–Swinnerton-Dyer conjecture is unconditionally preserved.
 * `TauCeti.Isogeny.bsdQuotient_eq_of_card_selmerGroup_and_card_range_shaMap`:
   reduction of `E₁.bsdQuotient = E₂.bsdQuotient` to the global Selmer ratio and equality of image
   orders on `Sha`.
+* `TauCeti.Isogeny.weakBirchSwinnertonDyer_iff`: the weak Birch–Swinnerton-Dyer conjecture is an
+  isogeny invariant.
 * `TauCeti.Isogeny.birchSwinnertonDyer_iff_of_bsdQuotient_eq`: reduction of
   `E₁.BirchSwinnertonDyer ↔ E₂.BirchSwinnertonDyer` along an isogeny to equality of BSD quotients.
 * `TauCeti.Isogeny.bsdQuotient_eq_of_degree_eq_one`: invariance of the BSD quotient under
@@ -219,6 +221,26 @@ theorem bsdQuotient_eq_of_card_selmerGroup_and_card_range_shaMap
   rw [← hselR, ← hsha] at h
   exact mul_right_cancel₀ hpos₁.ne' (mul_right_cancel₀ hpos₂.ne' h)
 
+/-- **The weak Birch–Swinnerton-Dyer conjecture is an isogeny invariant**: isogenous elliptic
+curves over `ℚ` share their `L`-function and their Mordell–Weil rank. -/
+theorem weakBirchSwinnertonDyer_iff (φ : Isogeny E₁.toAffine E₂.toAffine) :
+    E₁.WeakBirchSwinnertonDyer ↔ E₂.WeakBirchSwinnertonDyer := by
+  have hL : E₁.LFunction = E₂.LFunction := φ.LFunction_eq
+  have hrank : Module.finrank ℤ E₁.toAffine.Point = Module.finrank ℤ E₂.toAffine.Point := by
+    rw [← finrank_quotient_eq_of_le_torsion (M' := Submodule.torsion ℤ E₁.toAffine.Point) le_rfl,
+      ← finrank_quotient_eq_of_le_torsion (M' := Submodule.torsion ℤ E₂.toAffine.Point) le_rfl]
+    exact Hom.finrank_pointModTorsion_eq (f := Hom.ofIsogeny φ) (Hom.ofIsogeny_ne_zero φ)
+  have imp {A B : WeierstrassCurve ℚ} [A.IsElliptic] [B.IsElliptic]
+      (hL' : A.LFunction = B.LFunction)
+      (hrank' : Module.finrank ℤ A.toAffine.Point = Module.finrank ℤ B.toAffine.Point)
+      (hA : A.WeakBirchSwinnertonDyer) : B.WeakBirchSwinnertonDyer := by
+    refine ⟨?_, fun F U hF hU ↦ ?_⟩
+    · rw [← hL']
+      exact hA.exists_isContinuationOn
+    · rw [← hrank']
+      exact hA.analyticOrderAt_eq_finrank (by rwa [hL']) hU
+  exact ⟨imp hL hrank, imp hL.symm hrank.symm⟩
+
 /-- **Isogeny invariance of the full Birch–Swinnerton-Dyer conjecture reduces to equality of the
 BSD quotients**: isogenous elliptic curves over `ℚ` already share their `L`-function, Mordell–Weil
 rank, and finiteness of `Sha`. -/
@@ -226,25 +248,22 @@ theorem birchSwinnertonDyer_iff_of_bsdQuotient_eq (φ : Isogeny E₁.toAffine E�
     (h : ∀ [Finite E₁.sha] [Finite E₂.sha], E₁.bsdQuotient = E₂.bsdQuotient) :
     E₁.BirchSwinnertonDyer ↔ E₂.BirchSwinnertonDyer := by
   have hL : E₁.LFunction = E₂.LFunction := φ.LFunction_eq
-  have hrank : Module.finrank ℤ E₁.toAffine.Point = Module.finrank ℤ E₂.toAffine.Point := by
-    rw [← finrank_quotient_eq_of_le_torsion (M' := Submodule.torsion ℤ E₁.toAffine.Point) le_rfl,
-      ← finrank_quotient_eq_of_le_torsion (M' := Submodule.torsion ℤ E₂.toAffine.Point) le_rfl]
-    exact Hom.finrank_pointModTorsion_eq (f := Hom.ofIsogeny φ) (Hom.ofIsogeny_ne_zero φ)
   have hsha : Finite E₁.sha ↔ Finite E₂.sha :=
     (Hom.ofIsogeny φ).finite_sha_iff (Hom.ofIsogeny_ne_zero φ)
   have imp {A B : WeierstrassCurve ℚ} [A.IsElliptic] [B.IsElliptic]
       (hL' : A.LFunction = B.LFunction)
-      (hrank' : Module.finrank ℤ A.toAffine.Point = Module.finrank ℤ B.toAffine.Point)
-      (hsha' : Finite B.sha → Finite A.sha)
+      (hweak : A.WeakBirchSwinnertonDyer → B.WeakBirchSwinnertonDyer)
+      (hsha' : Finite A.sha → Finite B.sha)
       (hq : ∀ [Finite A.sha] [Finite B.sha], A.bsdQuotient = B.bsdQuotient)
       (hA : A.BirchSwinnertonDyer) : B.BirchSwinnertonDyer := by
-    refine ⟨fun F U hF hU ↦ ?_, fun hF hU ↦ ?_⟩
-    · rw [← hrank']
-      exact hA.analyticOrderAt_eq_finrank (by rwa [hL']) hU
-    · have : Finite A.sha := hsha' inferInstance
-      rw [← hq]
-      exact hA.leadingCoeff_eq_bsdQuotient (by rwa [hL']) hU
-  exact ⟨imp hL hrank hsha.2 h, imp hL.symm hrank.symm hsha.1 fun {_ _} ↦ h.symm⟩
+    have := hA.finite_sha
+    have : Finite B.sha := hsha' inferInstance
+    refine { hweak hA.toWeakBirchSwinnertonDyer with leadingCoeff_eq_bsdQuotient := ?_ }
+    intro F U hF hU
+    rw [← hq]
+    exact hA.leadingCoeff_eq_bsdQuotient (by rwa [hL']) hU
+  exact ⟨imp hL φ.weakBirchSwinnertonDyer_iff.1 hsha.1 h,
+    imp hL.symm φ.weakBirchSwinnertonDyer_iff.2 hsha.2 fun {_ _} ↦ h.symm⟩
 
 /-- **Degree-one isogenies preserve the Birch–Swinnerton-Dyer quotient** when the Shafarevich–Tate
 groups are finite. -/

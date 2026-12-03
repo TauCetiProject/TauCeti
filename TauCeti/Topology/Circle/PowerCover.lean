@@ -95,7 +95,7 @@ Serre spectral sequence of a fibration over a sphere. For `n ≠ 0` it is an `n`
 (`Circle.isCoveringMap_powCoverSphere`). -/
 def powCoverSphere :
     TopCat.of Circle ⟶ TopCat.of (Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
-  powCover n ≫ TopCat.ofHom (TauCeti.EuclideanSpace.sphereHomeomorphCircle.symm : C(Circle, _))
+  powCover n ≫ TopCat.ofHom TauCeti.EuclideanSpace.sphereHomeomorphCircle.symm.toContinuousMap
 
 variable (n) in
 @[simp]
@@ -128,7 +128,32 @@ variable {b : Circle}
 theorem coe_fiber_pow (e : (powCover n).fiber b) : (e : Circle) ^ n = b := by
   simpa using e.property
 
+/-- A point of the fibre of `z ↦ zⁿ` with values in the unit circle of `ℝ²` over `x` is an `n`-th
+root of the point of `Circle` corresponding to `x`. -/
+theorem pow_eq_of_mem_preimage_powCoverSphere {x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1}
+    {z : Circle} (hz : z ∈ powCoverSphere n ⁻¹' {x}) :
+    z ^ n = TauCeti.EuclideanSpace.sphereHomeomorphCircle x := by
+  have hz' : powCoverSphere n z = x := hz
+  rwa [powCoverSphere_apply, Homeomorph.symm_apply_eq] at hz'
+
+/-- The antipode of a point of the fibre of `z ↦ z²` with values in the unit circle of `ℝ²` lies in
+the same fibre. -/
+theorem neg_mem_preimage_powCoverSphere_two
+    {x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1} {z : Circle}
+    (hz : z ∈ powCoverSphere 2 ⁻¹' {x}) : -z ∈ powCoverSphere 2 ⁻¹' {x} := by
+  rw [Set.mem_preimage, powCoverSphere_apply]
+  simp [pow_eq_of_mem_preimage_powCoverSphere hz]
+
 variable [NeZero n]
+
+/-- Rotating a point of the fibre of `z ↦ zⁿ` with values in the unit circle of `ℝ²` by an `n`-th
+root of unity `e^{2πij/n}` stays in the fibre. -/
+theorem mul_toCircle_mem_preimage_powCoverSphere
+    {x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1} {z : Circle}
+    (hz : z ∈ powCoverSphere n ⁻¹' {x}) (j : ZMod n) :
+    z * ZMod.toCircle j ∈ powCoverSphere n ⁻¹' {x} := by
+  rw [Set.mem_preimage, powCoverSphere_apply]
+  simp [mul_pow, ZMod.toCircle_pow_eq_one, pow_eq_of_mem_preimage_powCoverSphere hz]
 
 /-- Rotating a point of the fibre of `z ↦ zⁿ` by an `n`-th root of unity `e^{2πij/n}` stays in
 the fibre. -/

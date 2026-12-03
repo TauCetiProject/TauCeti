@@ -178,7 +178,7 @@ theorem not_hasInvariantLine_of_isKleinFour (h2 : (2 : K) ≠ 0) [IsKleinFour ρ
 with an explicit isomorphism, as in the exceptional branch of Caraiani–Newton, Lemma 5.6.5. -/
 theorem not_hasInvariantLine_of_mulEquiv (h2 : (2 : K) ≠ 0)
     (e : ρ.projectiveImage ≃* Multiplicative (ZMod 2 × ZMod 2)) : ¬ ρ.HasInvariantLine :=
-  have := e.symm.isKleinFour
+  have := e.isKleinFour_congr.mpr inferInstance
   not_hasInvariantLine_of_isKleinFour h2
 
 end MonoidHom
