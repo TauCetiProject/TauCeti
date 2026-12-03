@@ -117,22 +117,21 @@ transporting and then shifting. -/
 theorem gradedRightPathEquivalence_obj_shiftObj (M : GradedModuleCat.{m} (integerGrade k Qᵒᵖ)) :
     (gradedRightPathEquivalence k Q).functor.obj (M.shiftObj 1) =
       ((gradedRightPathEquivalence k Q).functor.obj M).shiftObj 1 := by
-  simp only [gradedRightPathEquivalence_functor, GradedModuleCat.restrictScalars_obj]
+  simpa only [gradedRightPathEquivalence_functor, Functor.comp_obj,
+    GradedModuleCat.shift_functor_obj]
+    using GradedModuleCat.restrictScalars_shift_obj (pEquiv).symm.toAlgHom
+      (GradedModuleCat.symm_map_mem_of_algEquiv
+        (fun {j x} => oppositeQuiverAlgEquiv_mem k Q j x)) M
 
 /-- The shift comparison is the identity under the equality of the shifted modules. -/
 @[simp]
 theorem gradedRightPathShiftIso_hom_app (M : GradedModuleCat.{m} (integerGrade k Qᵒᵖ)) :
     (gradedRightPathShiftIso k Q).hom.app M =
       eqToHom (gradedRightPathEquivalence_obj_shiftObj k Q M) := by
-  have h : (GradedModuleCat.restrictScalarsShiftIso (pEquiv).symm.toAlgHom
-      (GradedModuleCat.symm_map_mem_of_algEquiv
-        (fun {j x} => oppositeQuiverAlgEquiv_mem k Q j x))).hom.app M = 𝟙 _ := by
-    apply GradedModuleCat.hom_ext
-    simp only [GradedModuleCat.restrictScalarsShiftIso_hom_app_hom, GradedModuleCat.hom_id]
-    rfl
-  simp only [gradedRightPathShiftIso, Iso.trans_hom, NatTrans.comp_app, eqToIso.hom, eqToHom_app, h]
-  erw [Category.id_comp, eqToHom_trans]
-  rfl
+  simp only [gradedRightPathShiftIso, Iso.trans_hom, NatTrans.comp_app, eqToIso.hom, eqToHom_app,
+    GradedModuleCat.restrictScalarsShiftIso_hom_app, eqToHom_trans]
+  -- The shift functor computes to `shiftObj 1`, so the transports use proofs of the same equality.
+  exact congrArg eqToHom (Subsingleton.elim _ _)
 
 /-- The inverse shift comparison is the identity under the reverse equality of shifted modules. -/
 @[simp]
