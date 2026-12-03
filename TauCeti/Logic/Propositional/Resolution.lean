@@ -48,7 +48,7 @@ subsumed clauses.
 * `TauCeti.Propositional.satisfies_resolve`: an assignment satisfying `C` and `D` satisfies every
   resolvent of them; `TauCeti.Propositional.Derivable.entails` and
   `TauCeti.Propositional.not_satisfiable_of_derivable_empty` are the soundness of resolution.
-* `TauCeti.Propositional.Clause.card_resolve_le_two` and
+* `TauCeti.Propositional.card_resolve_le_two` and
   `TauCeti.Propositional.Derivable.card_le_two_of_forall_mem`: clauses of cardinality at most two
   are closed under `resolve` and `Derivable`.
 * `TauCeti.Propositional.derivable_iff_nonempty_derivation`,
@@ -93,7 +93,7 @@ theorem mem_resolve : k ∈ resolve C D l ↔ k ≠ l ∧ k ∈ C ∨ k ≠ l.ne
 
 /-- The cardinality of a resolvent is at most the sum of the premise cardinalities minus two.
 The pivot membership hypotheses ensure that both erased literals are present. -/
-theorem Clause.card_resolve_add_two_le (hl : l ∈ C) (hn : l.negate ∈ D) :
+theorem card_resolve_add_two_le (hl : l ∈ C) (hn : l.negate ∈ D) :
     (resolve C D l).card + 2 ≤ C.card + D.card := by
   have hleft : (C.erase l).card + 1 = C.card := Finset.card_erase_add_one hl
   have hright : (D.erase l.negate).card + 1 = D.card := Finset.card_erase_add_one hn
@@ -104,9 +104,9 @@ theorem Clause.card_resolve_add_two_le (hl : l ∈ C) (hn : l.negate ∈ D) :
 
 /-- If `C` and `D` have cardinality at most two and contain `l` and `l.negate`, respectively,
 then `resolve C D l` has cardinality at most two. -/
-theorem Clause.card_resolve_le_two (hl : l ∈ C) (hn : l.negate ∈ D)
+theorem card_resolve_le_two (hl : l ∈ C) (hn : l.negate ∈ D)
     (hC : C.card ≤ 2) (hD : D.card ≤ 2) : (resolve C D l).card ≤ 2 := by
-  have hcard := Clause.card_resolve_add_two_le hl hn
+  have hcard := card_resolve_add_two_le hl hn
   omega
 
 /-- A resolvent consists of literals of its two premises. -/
@@ -167,7 +167,7 @@ theorem Derivable.card_le_two_of_forall_mem (h : Derivable S C)
     (hS : ∀ D ∈ S, D.card ≤ 2) : C.card ≤ 2 := by
   induction h with
   | of_mem hC => exact hS _ hC
-  | resolve _ _ hl hn ihC ihD => exact Clause.card_resolve_le_two hl hn ihC ihD
+  | resolve _ _ hl hn ihC ihD => exact card_resolve_le_two hl hn ihC ihD
 
 /-- Soundness of resolution: a derivable clause is entailed. -/
 theorem Derivable.entails (h : Derivable S C) : Entails S C := by
