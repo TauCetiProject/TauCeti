@@ -26,7 +26,8 @@ its total-space form) is `C^n` when `s` and `t` are, and it is supported in the 
 supports (`ContMDiffSection.tsupport_externalTensor_subset`). Its regularity is
 read at each point in the trivialization of `V ⊠ W` induced by those of `V` and `W` there, where its
 coordinates are the pure tensors of those of `s` and `t`, so it needs no regularity of the
-transition maps of `V` and `W`.
+transition maps of `V` and `W`. Likewise the local frame of that trivialization consists of the
+pure tensors of the local frames of `V` and `W` (`Bundle.Trivialization.localFrame_externalTensor`).
 
 External tensor products are the coefficient bundles of distributional kernels: an operator from
 sections of `W` to distributional sections of a bundle over `M` has a kernel on `M × N` whose
@@ -251,6 +252,22 @@ theorem externalTensor_symm_apply_tmul {p : M × N} (hp : p ∈ t.baseSet ×ˢ t
   -- definition, so both sides are the same pure tensor.
   rfl
 
+variable (t t') in
+/-- Over the product of the base sets of trivializations `t` of `V` and `t'` of `W`, the local
+frame of `V ⊠ W` induced by `t.externalTensor 𝕜 t'` and the basis `bᵢ ⊗ b'ⱼ` of the model fibre
+consists of the pure tensors `tᵢ ⊠ t'ⱼ` of the local frames of `t` and `t'`. -/
+theorem localFrame_externalTensor {ι κ : Type*} (b : Module.Basis ι 𝕜 F)
+    (b' : Module.Basis κ 𝕜 G) {p : M × N} (hp : p ∈ t.baseSet ×ˢ t'.baseSet) (k : ι × κ) :
+    (t.externalTensor 𝕜 t').localFrame (ProjectiveTensor.basis b b') k p =
+      (t.localFrame b k.1 p.1 ⊗ₜ[𝕜] t'.localFrame b' k.2 p.2 : ExternalTensor 𝕜 V W p) := by
+  have hp' : p ∈ (t.externalTensor 𝕜 t').baseSet := by
+    rwa [baseSet_externalTensor]
+  rw [localFrame_apply_of_mem_baseSet _ _ hp', localFrame_apply_of_mem_baseSet _ _ hp.1,
+    localFrame_apply_of_mem_baseSet _ _ hp.2]
+  simp only [basisAt, Module.Basis.map_apply, linearEquivAt_symm_apply,
+    ProjectiveTensor.basis_apply]
+  exact externalTensor_symm_apply_tmul hp _ _
+
 end Bundle.Trivialization
 
 namespace TauCeti.ExternalTensor
@@ -329,9 +346,9 @@ def externalTensor (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J; G, W⟯) :
   contMDiff_toFun := ContMDiff.tmul_section (E₁ := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
     (E₂ := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
     ((s.pullback (ContMDiffMap.fst : C^n⟮I.prod J, M × N; I, M⟯)).contMDiff.congr fun p ↦ by
-      rw [pullback_apply]; rfl)
+      erw [pullback_apply]; rfl)
     ((t.pullback (ContMDiffMap.snd : C^n⟮I.prod J, M × N; J, N⟯)).contMDiff.congr fun p ↦ by
-      rw [pullback_apply]; rfl)
+      erw [pullback_apply]; rfl)
 
 /-- The external tensor product of sections is `(x, y) ↦ s x ⊗ t y`. -/
 @[simp]

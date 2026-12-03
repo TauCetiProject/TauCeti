@@ -52,7 +52,9 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
   derivatives of `f` of order at most `N` vanish at `x`, the seminorms of order at most `N` of the
   products `φ (t • (· - x)) • f` with shrinking cutoffs tend to zero as `t → ∞`.
 * `SchwartzMap.tendsto_smulLeftCLM_contDiffBump`: the truncations `φ (R⁻¹ ·) • f` by a
-  `ContDiffBump` converge to `f` as `R → ∞`, for complex-valued multipliers.
+  `ContDiffBump` converge to `f` as `R → ∞`, for complex-valued multipliers, and
+  `SchwartzMap.tendsto_seminorm_smulLeftCLM_contDiffBump_of_iteratedFDeriv_eq_zero`: as `R → 0⁺`
+  their seminorms of order at most `N` tend to zero when `f` is flat to order `N` at the origin.
 * `ContDiffBump.lowPassSchwartz`: the low-pass symbol `φ (R⁻¹ ·)` of a `ContDiffBump`, as a
   complex Schwartz function, and `ContDiffBump.mul_lowPassSchwartz_of_support_subset`: it fixes
   every symbol supported in the closed ball of radius `R φ.rIn`.
@@ -285,6 +287,41 @@ theorem tendsto_smulLeftCLM_contDiffBump {α : Type*} {l : Filter α} {R : α �
   have hc : (fun ξ ↦ φ ((R a)⁻¹ • ξ)).HasTemperateGrowth := by fun_prop
   rw [Function.comp_apply, Function.comp_apply, ← smulLeftCLM_ofReal ℂ hc,
     RCLike.ofReal_eq_complex_ofReal]
+
+/-- **Shrinking low-pass cutoffs at a flat point.** If the derivatives of `f` of order at most `N`
+vanish at the origin, the Schwartz seminorms of order `n ≤ N` of the products `φ (R⁻¹ ·) • f` with
+a `ContDiffBump`, for complex-valued multipliers, tend to zero along any family of scales
+`R → 0⁺`. -/
+theorem tendsto_seminorm_smulLeftCLM_contDiffBump_of_iteratedFDeriv_eq_zero {α : Type*}
+    {l : Filter α} {R : α → ℝ} (hR : Tendsto R l (𝓝[>] 0)) (φ : ContDiffBump (0 : E))
+    (f : 𝓢(E, G)) {N : ℕ} (hf : ∀ i ≤ N, iteratedFDeriv ℝ i f 0 = 0) (k : ℕ) {n : ℕ}
+    (hn : n ≤ N) :
+    Tendsto (fun a ↦ (smulLeftCLM G (fun ξ ↦ (φ ((R a)⁻¹ • ξ) : ℂ)) f).seminorm ℝ k n) l
+      (𝓝 0) := by
+  -- The rescaled bump `χ = φ (φ.rOut • ·)` is supported in the closed unit ball, and
+  -- `φ (R⁻¹ • ξ) = χ ((R φ.rOut)⁻¹ • ξ)`.
+  set χ : E → ℝ := fun z ↦ φ (φ.rOut • z)
+  have hχ : ContDiff ℝ ∞ χ := φ.contDiff.comp (contDiff_const_smul _)
+  have hχs : tsupport χ ⊆ closedBall 0 1 := by
+    refine closure_minimal (fun z hz ↦ ?_) isClosed_closedBall
+    have h : φ.rOut • z ∈ ball (0 : E) φ.rOut := φ.support_eq ▸ hz
+    rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg φ.rOut_pos.le] at h
+    exact mem_closedBall_zero_iff.2 ((mul_lt_iff_lt_one_right φ.rOut_pos).1 h).le
+  have hRr := tendsto_nhdsWithin_iff.1 hR
+  have ht : Tendsto (fun a ↦ (R a * φ.rOut)⁻¹) l atTop := by
+    refine tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
+    · simpa using hRr.1.mul_const φ.rOut
+    · filter_upwards [hRr.2] with a ha using mul_pos ha φ.rOut_pos
+  refine ((tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_zero hχ hχs f
+    hf k hn).comp ht).congr fun a ↦ ?_
+  have hφ : (⇑φ).HasTemperateGrowth := φ.hasCompactSupport.hasTemperateGrowth φ.contDiff
+  have hc : (fun ξ ↦ φ ((R a)⁻¹ • ξ)).HasTemperateGrowth := by fun_prop
+  have hχR : (fun y ↦ χ ((R a * φ.rOut)⁻¹ • (y - 0))) = fun ξ ↦ φ ((R a)⁻¹ • ξ) := by
+    funext ξ
+    simp only [χ, sub_zero, smul_smul]
+    congr 2
+    field_simp [φ.rOut_pos.ne']
+  rw [Function.comp_apply, hχR, ← smulLeftCLM_ofReal ℂ hc, RCLike.ofReal_eq_complex_ofReal]
 
 end Truncation
 

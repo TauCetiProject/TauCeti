@@ -17,6 +17,10 @@ A submodule whose only element is zero is a zero object of `ModuleCat R`
 
 An endomorphism that an isomorphism intertwines with an endomorphism acting by a scalar acts by
 the same scalar (`ModuleCat.apply_eq_smul_of_iso`).
+
+Whiskering `ModuleCat.smulNatTrans S` with a functor `Φ : C ⥤ ModuleCat S` defines the natural
+`S`-action `CategoryTheory.Functor.moduleScalarAction Φ` on the underlying abelian-group functor
+`Φ ⋙ forget₂ (ModuleCat S) AddCommGrpCat`.
 -/
 
 public section
@@ -49,3 +53,26 @@ theorem apply_eq_smul_of_iso {R : Type u} [Ring R] {M N : ModuleCat.{v} R} (e : 
     _ = r • z := by rw [hg, map_smul, e.hom_inv_id_apply]
 
 end ModuleCat
+
+namespace CategoryTheory.Functor
+
+universe w v u
+
+/-- The natural `S`-action on the underlying abelian-group functor of `Φ : C ⥤ ModuleCat S`,
+obtained by whiskering `ModuleCat.smulNatTrans S` with `Φ`. -/
+def moduleScalarAction {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    (Φ : C ⥤ ModuleCat.{w} S) :
+    S →+* End (Φ ⋙ forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}) where
+  toFun s := End.of (Φ.whiskerLeft (ModuleCat.smulNatTrans S s).asHom)
+  map_one' := End.ext <| by simp
+  map_mul' _ _ := End.ext <| by simp
+  map_zero' := End.ext <| by ext c; simp
+  map_add' _ _ := End.ext <| by ext c; simp
+
+/-- Evaluation of `moduleScalarAction` on an object is `ModuleCat.smul`. -/
+@[simp]
+theorem moduleScalarAction_app {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    (Φ : C ⥤ ModuleCat.{w} S) (s : S) (c : C) :
+    (moduleScalarAction Φ s).asHom.app c = ((Φ.obj c).smul s).asHom := by rfl
+
+end CategoryTheory.Functor

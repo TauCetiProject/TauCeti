@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.Root.Collision
 public import TauCeti.Analysis.Complex.Wirtinger.Root.Regularity
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Model
+public import TauCeti.MeasureTheory.Measure.Hausdorff
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 
 /-!
-# The root multigraph of the Newton coefficient equation is a `J_N`-holomorphic curve
+# The Newton coefficient root multigraph is a `J_N`-holomorphic curve of locally finite area
 
 Let `b₁, …, b_m` be `C¹` functions on an open set `U` of the base `ℂ`, with `b_j(y) = e_j(R(y))`
 for the multiset `R(y)` of the `m` roots of
@@ -27,8 +29,8 @@ In Taubes's analysis of Seiberg–Witten solutions concentrating along a pseudoh
 current, and the root multigraph `{(y, w) : w ∈ R(y)}` in the normal bundle is the candidate for
 the limiting curve. This file shows that it is a curve for the almost complex structure
 `J_N = TauCeti.normalModelStructure` of the linear normal model, whose holomorphic sections are
-the solutions of `D_C`, and normalizes it by `J_N`-holomorphic discs across the collisions of its
-branches, with multiplicities.
+the solutions of `D_C`, normalizes it by `J_N`-holomorphic discs across the collisions of its
+branches, with multiplicities, and shows that it has locally finite area.
 
 * **Branches as discs.** For the substitution `y = x + tᵏ`, a branch `t ↦ (x + tᵏ, v(t))` is
   `J_N`-holomorphic at `t` exactly when `v` is differentiable at `t` and solves the pulled-back
@@ -45,6 +47,14 @@ branches, with multiplicities.
   point, they are simple off a discrete set, so the root multigraph has such a normalization by
   `J_N`-holomorphic discs at every point of `U`
   (`TauCeti.exists_eq_sum_map_nthRoots_isJHolomorphicOn_of_isPreconnected`).
+* **Locally finite area.** Over a small disc about each point of `U` the root multigraph lies in
+  finitely many images of closed discs under these `C¹` normalizing discs, which are Lipschitz
+  there. So it has finite two-dimensional Hausdorff measure over every compact subset of `U`
+  (`TauCeti.hausdorffMeasure_setOf_mem_lt_top_of_isPreconnected`) and in a neighbourhood of every
+  point lying over `U`, collisions included
+  (`TauCeti.exists_mem_nhds_hausdorffMeasure_inter_lt_top_of_isPreconnected`). This is the
+  locally-finite-area hypothesis under which such a set is reconstructed as a pseudoholomorphic
+  curve.
 
 The analytic content is the regularity of the root branches across a collision
 (`TauCeti.exists_eq_sum_map_nthRoots_contDiffOn`) and the isolation of collisions
@@ -61,8 +71,8 @@ The analytic content is the regularity of the root branches across a collision
 
 public section
 
-open Complex Filter Metric Polynomial Set Topology
-open scoped ComplexConjugate NNReal
+open Complex Filter Metric Polynomial Set Topology MeasureTheory
+open scoped ComplexConjugate NNReal ENNReal
 
 namespace TauCeti
 
@@ -205,5 +215,100 @@ theorem exists_eq_sum_map_nthRoots_isJHolomorphicOn_of_isPreconnected {U : Set �
       (fun K hK ↦ hμ K (hK.trans hrU)) fun y hy ↦ heq y (hrU hy)
   exact ⟨ι, inferInstance, k, v, ε, hε, δ, hδ, hk, hsum, hroots, hnth, hinj, hdisj,
     fun a ↦ (hmaps a).mono_right hrU, hvc, hJ, hone⟩
+
+/-- Over a small disc about each point of `U`, the root multigraph lies in finitely many images of
+closed discs under the `C¹` normalizing discs, so it has finite two-dimensional Hausdorff
+measure there. -/
+private theorem exists_hausdorffMeasure_setOf_mem_ball_lt_top {U : Set ℂ}
+    (hU : IsOpen U) (hUc : IsPreconnected U) (hb : ∀ j ∈ Finset.Icc 1 m, ContDiffOn ℝ 1 (b j) U)
+    (hR : ∀ y ∈ U, Multiset.card (R y) = m ∧ ∀ j ∈ Finset.Icc 1 m, b j y = (R y).esymm j)
+    {α : ℝ≥0} (hα : 0 < α) (hν : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α ν K)
+    (hμ : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α μ K)
+    (heq : ∀ y ∈ U, ∀ j ∈ Finset.Icc 1 m, conjWirtingerDeriv (b j) y + (j * b j y) • ν y +
+      ((R y).map fun w ↦ conj w * ((R y).erase w).esymm (j - 1)).sum • μ y = 0)
+    (hne : ∃ y ∈ U, (R y).Nodup) (hx : x ∈ U) :
+    ∃ ε > 0, μH[2] {p : ℂ × ℂ | p.1 ∈ ball x ε ∧ p.2 ∈ R p.1} < ∞ := by
+  obtain ⟨ι, _, k, v, ε, hε, δ, hδ, hk, hsum, hroots, -, -, -, -, hvc, -, -⟩ :=
+    exists_eq_sum_map_nthRoots_isJHolomorphicOn_of_isPreconnected hU hUc hb hR hα hν hμ heq hne hx
+  -- over `ball x (min ε (ρ ^ m))` the branches are parametrized by the closed disc of radius `ρ`
+  set ρ : ℝ := min (δ / 2) 1
+  have hρ : 0 < ρ := by positivity
+  have hρδ : ρ < δ := (min_le_left _ _).trans_lt (half_lt_self hδ)
+  refine ⟨min ε (ρ ^ m), by positivity, ?_⟩
+  have hsub : {p : ℂ × ℂ | p.1 ∈ ball x (min ε (ρ ^ m)) ∧ p.2 ∈ R p.1} ⊆
+      ⋃ a, (fun t ↦ (x + t ^ k a, v a t)) '' closedBall 0 ρ := by
+    rintro ⟨y, w⟩ ⟨hy, hw⟩
+    rw [mem_ball, dist_eq_norm, lt_min_iff] at hy
+    have hR' := hroots (y - x) (mem_ball_zero_iff.2 hy.1)
+    rw [add_sub_cancel] at hR'
+    obtain ⟨a, -, ha⟩ := Multiset.mem_sum.1 (hR' ▸ hw)
+    obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.1 ha
+    have htk : t ^ k a = y - x := (mem_nthRoots (hk a)).1 ht
+    -- `‖t‖ ^ kₐ = ‖y - x‖ < ρ ^ m ≤ ρ ^ kₐ`, since `ρ ≤ 1` and `kₐ ≤ m`
+    have hkm : k a ≤ m := hsum ▸ Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ a)
+    have htρ : ‖t‖ ^ k a < ρ ^ k a := by
+      rw [← norm_pow, htk]
+      exact hy.2.trans_le (pow_le_pow_of_le_one hρ.le (min_le_right _ _) hkm)
+    refine mem_iUnion.2 ⟨a, t, mem_closedBall_zero_iff.2
+      ((pow_lt_pow_iff_left₀ (norm_nonneg t) hρ.le (hk a).ne').1 htρ).le, ?_⟩
+    simp [htk]
+  refine (measure_mono hsub).trans_lt ((measure_iUnion_fintype_le _ _).trans_lt
+    (ENNReal.sum_lt_top.2 fun a _ ↦ ?_))
+  -- each normalizing disc is `C¹`, hence Lipschitz on the compact convex closed disc
+  have hc : ContDiffOn ℝ 1 (fun t ↦ (x + t ^ k a, v a t)) (closedBall 0 ρ) :=
+    ((contDiff_const.add (contDiff_id.pow _)).contDiffOn).prodMk
+      ((hvc a).mono (closedBall_subset_ball hρδ))
+  obtain ⟨K, hK⟩ := hc.exists_lipschitzOnWith one_ne_zero (convex_closedBall _ _)
+    (isCompact_closedBall _ _)
+  simpa [Complex.finrank_real_complex] using hK.hausdorffMeasure_image_lt_top isBounded_closedBall
+
+/-- **The root multigraph has finite area over compact sets.** Under the hypotheses of
+`TauCeti.exists_eq_sum_map_nthRoots_isJHolomorphicOn_of_isPreconnected`, the part
+`{(y, w) : y ∈ K, w ∈ R(y)}` of the root multigraph over a compact subset `K` of `U` has finite
+two-dimensional Hausdorff measure, collisions of the branches included. -/
+theorem hausdorffMeasure_setOf_mem_lt_top_of_isPreconnected {U K : Set ℂ}
+    (hU : IsOpen U) (hUc : IsPreconnected U) (hb : ∀ j ∈ Finset.Icc 1 m, ContDiffOn ℝ 1 (b j) U)
+    (hR : ∀ y ∈ U, Multiset.card (R y) = m ∧ ∀ j ∈ Finset.Icc 1 m, b j y = (R y).esymm j)
+    {α : ℝ≥0} (hα : 0 < α) (hν : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α ν K)
+    (hμ : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α μ K)
+    (heq : ∀ y ∈ U, ∀ j ∈ Finset.Icc 1 m, conjWirtingerDeriv (b j) y + (j * b j y) • ν y +
+      ((R y).map fun w ↦ conj w * ((R y).erase w).esymm (j - 1)).sum • μ y = 0)
+    (hne : ∃ y ∈ U, (R y).Nodup) (hK : IsCompact K) (hKU : K ⊆ U) :
+    μH[2] {p : ℂ × ℂ | p.1 ∈ K ∧ p.2 ∈ R p.1} < ∞ := by
+  choose! ε hε hfin using fun x (hx : x ∈ K) ↦
+    exists_hausdorffMeasure_setOf_mem_ball_lt_top hU hUc hb hR hα hν hμ heq hne (hKU hx)
+  -- finitely many of the discs `ball x (ε x)` cover `K`
+  obtain ⟨t, htK, hcover⟩ := hK.elim_nhds_subcover (fun x ↦ ball x (ε x))
+    fun x hx ↦ ball_mem_nhds x (hε x hx)
+  have hsub : {p : ℂ × ℂ | p.1 ∈ K ∧ p.2 ∈ R p.1} ⊆
+      ⋃ x ∈ t, {p : ℂ × ℂ | p.1 ∈ ball x (ε x) ∧ p.2 ∈ R p.1} := by
+    rintro p ⟨hp, hpR⟩
+    obtain ⟨x, hxt, hpx⟩ := mem_iUnion₂.1 (hcover hp)
+    exact mem_iUnion₂.2 ⟨x, hxt, hpx, hpR⟩
+  exact (measure_mono hsub).trans_lt ((measure_biUnion_finset_le _ _).trans_lt
+    (ENNReal.sum_lt_top.2 fun x hx ↦ hfin x (htK x hx)))
+
+/-- **The root multigraph has locally finite area.** Under the hypotheses of
+`TauCeti.exists_eq_sum_map_nthRoots_isJHolomorphicOn_of_isPreconnected`, every point `p` of
+`ℂ × ℂ` lying over `U` has a neighbourhood `V` in which the root multigraph
+`{(y, w) : y ∈ U, w ∈ R(y)}` has finite two-dimensional Hausdorff measure. -/
+theorem exists_mem_nhds_hausdorffMeasure_inter_lt_top_of_isPreconnected {U : Set ℂ}
+    (hU : IsOpen U) (hUc : IsPreconnected U) (hb : ∀ j ∈ Finset.Icc 1 m, ContDiffOn ℝ 1 (b j) U)
+    (hR : ∀ y ∈ U, Multiset.card (R y) = m ∧ ∀ j ∈ Finset.Icc 1 m, b j y = (R y).esymm j)
+    {α : ℝ≥0} (hα : 0 < α) (hν : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α ν K)
+    (hμ : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α μ K)
+    (heq : ∀ y ∈ U, ∀ j ∈ Finset.Icc 1 m, conjWirtingerDeriv (b j) y + (j * b j y) • ν y +
+      ((R y).map fun w ↦ conj w * ((R y).erase w).esymm (j - 1)).sum • μ y = 0)
+    (hne : ∃ y ∈ U, (R y).Nodup) {p : ℂ × ℂ} (hp : p.1 ∈ U) :
+    ∃ V ∈ 𝓝 p, μH[2] ({q : ℂ × ℂ | q.1 ∈ U ∧ q.2 ∈ R q.1} ∩ V) < ∞ := by
+  obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.1 hU p.1 hp
+  -- the closed disc of radius `r / 2` about `p.1` is a compact subset of `U`
+  have hKU : closedBall p.1 (r / 2) ⊆ U :=
+    (closedBall_subset_ball (half_lt_self hr)).trans hrU
+  refine ⟨ball p.1 (r / 2) ×ˢ univ, prod_mem_nhds (ball_mem_nhds _ (half_pos hr)) univ_mem,
+    (measure_mono ?_).trans_lt (hausdorffMeasure_setOf_mem_lt_top_of_isPreconnected hU hUc hb hR
+      hα hν hμ heq hne (isCompact_closedBall _ _) hKU)⟩
+  rintro q ⟨⟨-, hqR⟩, hq, -⟩
+  exact ⟨ball_subset_closedBall hq, hqR⟩
 
 end TauCeti

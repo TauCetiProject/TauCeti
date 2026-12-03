@@ -70,7 +70,7 @@ theorem realPlaneXDyForm_val :
   ext v
   rw [realPlaneXDyForm, SmoothForm.coe_funSMulₗ]
   simp only [SmoothForm.const_apply, planeFst_apply, NormedSpace.fromTangentSpace_apply (𝕜 := ℝ),
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    _root_.smul_apply, smul_eq_mul]
   exact (congrArg (p.1 * ·) (_root_.Prod.realPlaneDy_apply 0 v)).trans
     (_root_.Prod.realPlaneXDy_apply p v).symm
 

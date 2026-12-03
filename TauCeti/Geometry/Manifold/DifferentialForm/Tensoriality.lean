@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.VanishingIdeal
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -39,6 +40,8 @@ although it is built from the first-order operators `d`, `d^*`, `df ∧ ·` and 
 
 ## Main results
 
+* `TauCeti.SmoothForm.exists_val_eq`: every alternating map on a tangent space is the value of a
+  smooth form.
 * `TauCeti.SmoothForm.apply_eq_fiberMap`: an operator linear over smooth functions is given at `x`
   by its fibre map, `(T α)(x) = T_x (α(x))`.
 * `TauCeti.SmoothForm.fiberMap_eq_of_forall`, `TauCeti.SmoothForm.fiberMap_eq_smul_id_of_forall`:
@@ -94,6 +97,17 @@ theorem toContMDiffSectionLinearMap_apply (T : SmoothForm I M F k →ₗ[ℝ] Sm
   SmoothBundleForm.toContMDiffSection_apply _ x
 
 variable [FiniteDimensional ℝ E] [T2Space M] [FiniteDimensional ℝ F]
+
+omit [FiniteDimensional ℝ F] in
+/-- **Every value at a point is the value of a smooth form**: each alternating map on the tangent
+space at `x` is the value at `x` of some smooth form. -/
+theorem exists_val_eq (x : M) (a : TangentSpace I x [⋀^Fin k]→L[ℝ] F) :
+    ∃ α : SmoothForm I M F k, α.val x = a := by
+  obtain ⟨s, rfl⟩ := ContMDiffSection.evalLinearMap_surjective (I := I)
+    (F := E [⋀^Fin k]→L[ℝ] F) (V := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] F) ∞ x a
+  exact ⟨ofContMDiffSection s, by
+    rw [← toContMDiffSection_apply, toContMDiffSection_ofContMDiffSection,
+      ContMDiffSection.evalLinearMap_apply]⟩
 
 /-- The linear map between the fibres at `x` by which an operator `T` on smooth forms that is
 linear over smooth functions acts at `x` (`TauCeti.SmoothForm.apply_eq_fiberMap`): the fibre map

@@ -153,7 +153,7 @@ theorem norm_siegelFunction_zero_half_lt_one {τ : ℂ} (hτ : √31 / 2 ≤ τ.
   have hA : 0 < ‖cexp (2 * π * I * τ)‖ := norm_pos_iff.2 (Complex.exp_ne_zero _)
   have h₀ := norm_siegelFunction_zero_half_le hτ₀
   have hAt : ‖cexp (2 * π * I * τ)‖ ≤ Real.exp (-(π * √31)) :=
-    (UpperHalfPlane.norm_exp_two_pi_I_mul_le hτ).trans_eq (by ring_nf)
+    (UpperHalfPlane.norm_exp_two_pi_I_mul_le_iff.mpr hτ).trans_eq (by ring_nf)
   generalize ‖cexp (2 * π * I * τ)‖ = A at hq hA h₀ hAt
   refine h₀.trans_lt (lt_of_le_of_lt ?_ (level_two_bound_lt_one hA hAt))
   have h₁ : A ^ (1 / 12 : ℝ) ≤ A ^ (1 / 24 : ℝ) :=
@@ -176,7 +176,7 @@ theorem norm_siegelFunction_zero_half_mul_lt_one {τ : ℂ} (hτ : √31 / 2 ≤
     rw [hr, bernoulliFun_two]
     norm_num
   have hAt : ‖cexp (2 * π * I * τ)‖ ≤ Real.exp (-(π * √31)) :=
-    (UpperHalfPlane.norm_exp_two_pi_I_mul_le hτ).trans_eq (by ring_nf)
+    (UpperHalfPlane.norm_exp_two_pi_I_mul_le_iff.mpr hτ).trans_eq (by ring_nf)
   generalize ‖cexp (2 * π * I * τ)‖ = A at hA h₀ h₁ hAt
   refine lt_of_le_of_lt ?_ (level_two_bound_lt_one hA hAt)
   have hpow : A ^ (1 / 12 : ℝ) * A ^ (-(1 / 24) : ℝ) = A ^ (1 / 24 : ℝ) := by
@@ -220,7 +220,7 @@ theorem norm_siegelFunction_zero_third_mul_mul_lt_one {τ : ℂ} (hτ : √51 / 
   have h₁ := norm_siegelFunction_le_of_third hr hτ₀
   have h₂ := norm_siegelFunction_le_of_third hr' hτ₀
   have hAt : ‖cexp (2 * π * I * τ)‖ ≤ Real.exp (-(π * √51)) :=
-    (UpperHalfPlane.norm_exp_two_pi_I_mul_le hτ).trans_eq (by ring_nf)
+    (UpperHalfPlane.norm_exp_two_pi_I_mul_le_iff.mpr hτ).trans_eq (by ring_nf)
   generalize ‖cexp (2 * π * I * τ)‖ = A at hA h₀ h₁ h₂ hAt
   refine lt_of_le_of_lt ?_ (level_three_bound_lt_one hA hAt)
   have hpow : A ^ (1 / 12 : ℝ) * A ^ (-(1 / 36) : ℝ) * A ^ (-(1 / 36) : ℝ) =

@@ -46,7 +46,7 @@ section Reduced
 variable [IsReduced X] [Y.IsSeparated] [QuasiCompact f.domain.ι]
 
 /-- **The second projection is `f` after the first**: `π_2 = f ∘ π_1` as rational maps, for `X`
-reduced, `Γ_f` integral (for instance `X` integral and Noetherian), `Y` separated and the
+reduced, `Γ_f` integral (for instance `X` integral), `Y` separated and the
 inclusion of the domain of definition of `f` quasi-compact. -/
 theorem toRationalMap_graphSnd [IsIntegral (graph f)] [Nonempty X] :
     (graphSnd f).toRationalMap = (graphFst f).toRationalMap.comp f := by

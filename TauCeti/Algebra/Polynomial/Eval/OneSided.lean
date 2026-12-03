@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Polynomial.Thom.Basic
 public import TauCeti.Data.Nat.Factorial.NatCast
 public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.Analysis.Polynomial.SignRight
+import Mathlib.Basic.Sign.Basic
 import Mathlib.Topology.Algebra.Order.Field
 
 /-! # One-sided polynomial signs

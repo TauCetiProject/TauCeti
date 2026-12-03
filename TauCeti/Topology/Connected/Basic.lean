@@ -50,7 +50,13 @@ subspace, reflects connectedness of images (`Topology.IsInducing.isConnected_ima
 A continuous function on a preconnected set that is locally constant near each point where it
 takes a given value `f z`, for some `z` in the set, is constant
 (`IsPreconnected.eqOn_const_of_eventually_eq`). This is how a strong maximum principle spreads
-from a neighbourhood of a maximum point to the whole domain.
+from a neighbourhood of a maximum point to the whole domain. In the same way, a map continuous on
+a preconnected set `U` which, at each point sent into a closed set `D`, either maps a whole
+neighbourhood into `D` or sends all other nearby points outside `D`, maps all of `U` into `D` as
+soon as it maps a neighbourhood of one point into `D`
+(`IsPreconnected.mapsTo_of_eventually_mem`); otherwise the points sent into `D` are isolated
+(`IsPreconnected.eventually_notMem_of_exists_notMem`). This is the shape of the identity theorem
+for the zero set of a holomorphic function.
 
 In a `T₁` space, the connected component `connectedComponentIn s x` of a point isolated in `s` is
 the point itself (`TauCeti.connectedComponentIn_eq_singleton`): the component is covered by the
@@ -137,6 +143,51 @@ theorem IsPreconnected.eqOn_const_of_eventually_eq {β : Type*} [TopologicalSpac
       ((hf x hxU).preimage_mem_nhds (isOpen_ne.mem_nhds hxz))
     exact hy hyO.self_of_nhds
   exact fun x hx ↦ (hsubset hx).self_of_nhds
+
+/-- **Identity principle for a closed set.** Let `f` be continuous at each point of a preconnected
+set `U`, and suppose that at each point of `U` sent into a closed set `D`, either `f` maps a whole
+neighbourhood into `D`, or `f` sends all other nearby points outside `D`. If `f` maps a
+neighbourhood of one point of `U` into `D`, then `f` maps all of `U` into `D`. -/
+theorem IsPreconnected.mapsTo_of_eventually_mem {β : Type*} [TopologicalSpace β] {U : Set α}
+    {D : Set β} {f : α → β} (hU : IsPreconnected U) (hD : IsClosed D)
+    (hf : ∀ x ∈ U, ContinuousAt f x)
+    (hlocal : ∀ x ∈ U, f x ∈ D → (∀ᶠ y in 𝓝 x, f y ∈ D) ∨ ∀ᶠ y in 𝓝[≠] x, f y ∉ D)
+    {z : α} (hz : z ∈ U) (hev : ∀ᶠ y in 𝓝 z, f y ∈ D) : MapsTo f U D := by
+  -- the points near which `f` maps into `D` form an open set `S`; it suffices to show that `S`
+  -- is relatively closed in `U`, since `U` is preconnected and meets `S` at `z`
+  set S : Set α := {x | ∀ᶠ y in 𝓝 x, f y ∈ D}
+  have hSD : S ⊆ f ⁻¹' D := fun y hy ↦ hy.self_of_nhds
+  suffices hsub : U ⊆ S from fun x hx ↦ hSD (hsub hx)
+  refine hU.subset_of_closure_inter_subset isOpen_setOfPred_eventually_nhds ⟨z, hz, hev⟩ ?_
+  rintro x ⟨hxS, hxU⟩
+  -- a closure point `x ∈ U` of `S` is sent into `D`, by continuity and closedness of `D`
+  have hxD : f x ∈ D :=
+    hD.closure_subset_iff.mpr (image_subset_iff.mpr hSD) (mem_closure_image (hf x hxU) hxS)
+  -- either `x ∈ S`, or `f` sends the points near `x` other than `x` outside `D`, which fails
+  -- since the points of `S` accumulate at `x`
+  rcases hlocal x hxU hxD with hx | hiso
+  · exact hx
+  by_contra hxS'
+  have hfreq : ∃ᶠ y in 𝓝[≠] x, y ∈ S :=
+    frequently_nhdsWithin_iff.mpr <| (mem_closure_iff_frequently.mp hxS).mono fun y hy ↦
+      ⟨hy, fun hyx ↦ hxS' (mem_singleton_iff.mp hyx ▸ hy)⟩
+  obtain ⟨y, hyS, hyD⟩ := (hfreq.and_eventually hiso).exists
+  exact hyD (hSD hyS)
+
+/-- **Isolated points of a closed set along a preconnected set.** Under the hypotheses of
+`IsPreconnected.mapsTo_of_eventually_mem`, if `f` sends some point of `U` outside `D`, then near
+each point of `U`, `f` sends all other points outside `D`. -/
+theorem IsPreconnected.eventually_notMem_of_exists_notMem {β : Type*} [TopologicalSpace β]
+    {U : Set α} {D : Set β} {f : α → β} (hU : IsPreconnected U) (hD : IsClosed D)
+    (hf : ∀ x ∈ U, ContinuousAt f x)
+    (hlocal : ∀ x ∈ U, f x ∈ D → (∀ᶠ y in 𝓝 x, f y ∈ D) ∨ ∀ᶠ y in 𝓝[≠] x, f y ∉ D)
+    (houtside : ∃ y ∈ U, f y ∉ D) {x : α} (hx : x ∈ U) : ∀ᶠ y in 𝓝[≠] x, f y ∉ D := by
+  by_cases hxD : f x ∈ D
+  · refine (hlocal x hx hxD).resolve_left fun hev ↦ ?_
+    obtain ⟨y, hyU, hyD⟩ := houtside
+    exact hyD (hU.mapsTo_of_eventually_mem hD hf hlocal hx hev hyU)
+  · -- the complement of `D` is open
+    exact nhdsWithin_le_nhds <| (hf x hx).eventually_mem (hD.isOpen_compl.mem_nhds hxD)
 
 /-- An open set is not preconnected exactly when it is the union of two disjoint nonempty open
 sets. -/

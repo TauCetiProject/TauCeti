@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.Naturality
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Chain
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.LastVertex.Approximation
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Iterated.Ordered
 
 /-!
 # Subdivision and simplicial approximation on singular homology
@@ -41,10 +40,12 @@ the chain map `a_# ∘ S` induces `φ_*`
 Only the strict identity `λ_# ∘ S = 1` is used, not the chain homotopy `S ∘ λ_# ≃ 1`: the
 homeomorphism `h` supplies the inverse on homology. The hypotheses are preserved by composition
 (`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.comp`,
-`TauCeti.orderedSimplicialChainComplexMap_comp`), so they also hold for an iterated subdivision
-`sd^r K`, with its vertices ordered at every level, `S` the composite of the subdivision
-operators, `λ` the composite of the last-vertex maps and `h` that of the subdivision
-homeomorphisms.
+`TauCeti.orderedSimplicialChainComplexMap_comp`), so they also hold for the ordered iterated
+subdivision `sd^r K` (`AbstractSimplicialComplex.orderedIteratedBarycentricSubdivision`), with `S`
+the composite `Sd^r` of the subdivision operators, `λ` the composite of the last-vertex maps and
+`h` that of the subdivision homeomorphisms: `Sd^r` induces `(b_r⁻¹)_*`
+(`TauCeti.`
+`iteratedSubdivisionHomotopyEquiv_hom_orderedSimplicialHomologyIsoSingularHomology_hom_naturality`).
 
 This is the chain-level computation of the action of a continuous map on homology used in the
 proof of the Lefschetz fixed point theorem: for a continuous map `φ : |K| → |K|` and a
@@ -87,16 +88,16 @@ theorem orderedSimplicialHomologyIsoSingularHomology_hom_naturality_symm
     HomologicalComplex.homologyMap S n ≫ (orderedSimplicialHomologyIsoSingularHomology L R n).hom =
       (orderedSimplicialHomologyIsoSingularHomology K R n).hom ≫
         ((AlgebraicTopology.singularHomologyFunctor.{u} (ModuleCat.{u} R) n).obj
-          (ModuleCat.of R R)).map (TopCat.ofHom (h.symm : C(_, _))) := by
+          (ModuleCat.of R R)).map (TopCat.ofHom h.symm.toContinuousMap) := by
   -- `l` induces `h_*`, and `h_*` is inverted by `(h⁻¹)_*`, so the identification for `L` is
   -- `l_*` followed by the identification for `K` and `(h⁻¹)_*`.
   have hL : (orderedSimplicialHomologyIsoSingularHomology L R n).hom =
       HomologicalComplex.homologyMap (orderedSimplicialChainComplexMap R l) n ≫
         (orderedSimplicialHomologyIsoSingularHomology K R n).hom ≫
           ((AlgebraicTopology.singularHomologyFunctor.{u} (ModuleCat.{u} R) n).obj
-            (ModuleCat.of R R)).map (TopCat.ofHom (h.symm : C(_, _))) := by
+            (ModuleCat.of R R)).map (TopCat.ofHom h.symm.toContinuousMap) := by
     rw [hl.orderedSimplicialHomologyIsoSingularHomology_hom_naturality_assoc
-      (φ := (h : C(_, _))) R n, ← Functor.map_comp, ← TopCat.ofHom_comp,
+      (φ := h.toContinuousMap) R n, ← Functor.map_comp, ← TopCat.ofHom_comp,
       Homeomorph.symm_comp_toContinuousMap, TopCat.ofHom_id, CategoryTheory.Functor.map_id,
       Category.comp_id]
   rw [hL, ← HomologicalComplex.homologyMap_comp_assoc, hS, HomologicalComplex.homologyMap_id,
@@ -112,7 +113,7 @@ theorem orderedSimplicialHomologyIsoSingularHomology_hom_naturality_comp
     (hl : l.IsSimplicialApproximation h) (hS : S ≫ orderedSimplicialChainComplexMap R l = 𝟙 _)
     {a : SimplicialMap L.toPreAbstractSimplicialComplex M.toPreAbstractSimplicialComplex}
     {φ : C(AbstractSimplicialComplex.Realization K, AbstractSimplicialComplex.Realization M)}
-    (ha : a.IsSimplicialApproximation (φ.comp h)) (n : ℕ) :
+    (ha : a.IsSimplicialApproximation (φ.comp h.toContinuousMap)) (n : ℕ) :
     HomologicalComplex.homologyMap (S ≫ orderedSimplicialChainComplexMap R a) n ≫
         (orderedSimplicialHomologyIsoSingularHomology M R n).hom =
       (orderedSimplicialHomologyIsoSingularHomology K R n).hom ≫
@@ -144,11 +145,31 @@ theorem subdivisionChainMap_orderedSimplicialHomologyIsoSingularHomology_hom_nat
       (orderedSimplicialHomologyIsoSingularHomology K R n).hom ≫
         ((AlgebraicTopology.singularHomologyFunctor.{u} (ModuleCat.{u} R) n).obj
           (ModuleCat.of R R)).map
-            (TopCat.ofHom ((orderedBarycentricSubdivisionRealizationHomeomorph K).symm :
-              C(_, _))) :=
+            (TopCat.ofHom
+              (orderedBarycentricSubdivisionRealizationHomeomorph K).symm.toContinuousMap) :=
   IsSimplicialApproximation.orderedSimplicialHomologyIsoSingularHomology_hom_naturality_symm R
     (isSimplicialApproximation_lastVertexMap K)
-    (subdivisionChainMap_comp_orderedSimplicialChainComplexMap R _ _ (lastVertexMap K) fun τ ↦ by
-      rw [lastVertexMap_subdivisionBarycenter]; exact Finset.max'_mem _ _) n
+    (subdivisionChainMap_comp_orderedSimplicialChainComplexMap_lastVertexMap K R) n
+
+/-- **The iterated subdivision chain map induces the inverse of the iterated subdivision
+homeomorphism.** Under the identification of ordered simplicial homology with singular homology,
+the iterated subdivision operator `Sd^r : C(K) → C(sd^r K)` induces `(b_r⁻¹)_*` for the canonical
+homeomorphism `b_r : |sd^r K| ≃ₜ |K|`. -/
+@[reassoc]
+theorem
+    iteratedSubdivisionHomotopyEquiv_hom_orderedSimplicialHomologyIsoSingularHomology_hom_naturality
+    (r n : ℕ) :
+    HomologicalComplex.homologyMap (iteratedSubdivisionHomotopyEquiv K R r).hom n ≫
+        (orderedSimplicialHomologyIsoSingularHomology
+          (K.orderedIteratedBarycentricSubdivision r).2 R n).hom =
+      (orderedSimplicialHomologyIsoSingularHomology K R n).hom ≫
+        ((AlgebraicTopology.singularHomologyFunctor.{u} (ModuleCat.{u} R) n).obj
+          (ModuleCat.of R R)).map
+            (TopCat.ofHom (Homeomorph.toContinuousMap
+              (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r).symm)) :=
+  IsSimplicialApproximation.orderedSimplicialHomologyIsoSingularHomology_hom_naturality_symm R
+    (n := n) (isSimplicialApproximation_iteratedLastVertexMap K r) <|
+    iteratedSubdivisionHomotopyEquiv_hom_comp_orderedSimplicialChainComplexMap_iteratedLastVertexMap
+      K R r
 
 end TauCeti
