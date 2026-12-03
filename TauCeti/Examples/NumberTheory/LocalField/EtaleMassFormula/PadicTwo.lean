@@ -138,22 +138,8 @@ theorem tsum_isTransitive_two_one_div_pow_discriminantExponent_padicTwo :
 /-- **Bhargava's mass formula in degree two over `ℚ_2`**, from the fields: the trivial Galois set
 has weight `1` and the transitive ones weight `2`, so `M_2(ℚ_2) = (1 + 2) / 2! = 3 / 2`. -/
 theorem etaleMass_two_padicTwo : etaleMass ℚ_[2] 2 = 3 / 2 := by
-  have hcompl : {ρ : GaloisSet ℚ_[2] 2 | ρ.IsTransitive}ᶜ = {GaloisSet.trivial ℚ_[2] 2} := by
-    ext ρ
-    refine ⟨fun h ↦ (ρ.isTransitive_or_eq_trivial).resolve_left h, ?_⟩
-    rintro rfl h
-    obtain ⟨σ, hσ⟩ := ((GaloisSet.trivial ℚ_[2] 2).isTransitive_iff).1 h 0 1
-    simp at hσ
-  rw [etaleMass_def, Padic.natCard_residueField, Nat.cast_ofNat,
-    ← CompleteLattice.summable.tsum_add_tsum_compl
-      (s := {ρ : GaloisSet ℚ_[2] 2 | ρ.IsTransitive}) CompleteLattice.summable, hcompl,
-    tsum_singleton (GaloisSet.trivial ℚ_[2] 2)
-      fun ρ ↦ 1 / (2 : ℝ≥0∞) ^ ρ.discriminantExponent, GaloisSet.discriminantExponent_trivial]
-  -- Read the coercion of the set of transitive Galois sets back as a subtype.
-  change (Nat.factorial 2 : ℝ≥0∞)⁻¹ * (∑' ρ : {ρ : GaloisSet ℚ_[2] 2 // ρ.IsTransitive},
-    1 / (2 : ℝ≥0∞) ^ ρ.val.discriminantExponent + _) = _
-  rw [tsum_isTransitive_two_one_div_pow_discriminantExponent_padicTwo,
-    ENNReal.div_eq_inv_mul (a := 3) (b := 2)]
+  rw [etaleMass_two_eq_tsum_finrank_eq_two, Padic.natCard_residueField, Nat.cast_ofNat,
+    tsum_finrank_eq_two_one_div_pow_discriminantExponent_padicTwo]
   norm_num
 
 /-- The independent value agrees with Bhargava's formula `M_2(K) = 1 + q⁻¹` at `q = 2`. -/
