@@ -31,7 +31,8 @@ coisometric contractions, and a Cauchy–Schwarz bound for Hilbert basis coordin
 * For a Hilbert basis `b`, the products `⟪x, b i⟫ ⟪b i, y⟫` are absolutely summable with sum of
   norms at most `‖x‖ ‖y‖` (`HilbertBasis.tsum_norm_inner_mul_inner_le`).
 * The coefficients of a convergent expansion `∑ⱼ cⱼ vⱼ = x` along an orthonormal family are the
-  inner products `⟪vᵢ, x⟫` (`Orthonormal.inner_eq_of_hasSum`).
+  inner products `⟪vᵢ, x⟫` (`Orthonormal.inner_eq_of_hasSum`), and their squared norms sum to
+  `‖x‖²` (`Orthonormal.hasSum_norm_sq_of_hasSum`).
 
 ## Main declarations
 
@@ -46,6 +47,8 @@ coisometric contractions, and a Cauchy–Schwarz bound for Hilbert basis coordin
 * `Orthonormal.summable_norm_apply_sq` — Bessel's inequality for a functional: the squared values
   of a continuous linear functional on an orthonormal family are summable.
 * `Orthonormal.inner_eq_of_hasSum` — the coefficients of a convergent orthonormal expansion.
+* `Orthonormal.hasSum_norm_sq_of_hasSum` — Parseval's identity for a convergent orthonormal
+  expansion.
 -/
 
 public section
@@ -184,6 +187,18 @@ theorem _root_.Orthonormal.inner_eq_of_hasSum {v : ι → E} (hv : Orthonormal �
   simp only [innerSL_apply_apply, inner_smul_right, orthonormal_iff_ite.1 hv i, mul_ite, mul_one,
     mul_zero] at hi
   exact hi.unique (hasSum_single i fun j hj ↦ ite_eq_right (Ne.symm hj)) |>.trans (ite_eq_left rfl)
+
+/-- **Parseval's identity for a convergent orthonormal expansion.** If `∑ⱼ cⱼ vⱼ` converges to
+`x` along an orthonormal family `v`, then `∑ⱼ ‖cⱼ‖² = ‖x‖²`. -/
+theorem _root_.Orthonormal.hasSum_norm_sq_of_hasSum {v : ι → E} (hv : Orthonormal 𝕜 v)
+    {c : ι → 𝕜} {x : E} (h : HasSum (fun j ↦ c j • v j) x) :
+    HasSum (fun j ↦ ‖c j‖ ^ 2) (‖x‖ ^ 2) := by
+  have hx := h.mapL (innerSL 𝕜 x)
+  have hterm (j : ι) : innerSL 𝕜 x (c j • v j) = ((‖c j‖ ^ 2 : ℝ) : 𝕜) := by
+    rw [innerSL_apply_apply, inner_smul_right, ← inner_conj_symm, hv.inner_eq_of_hasSum h,
+      RCLike.mul_conj, RCLike.ofReal_pow]
+  simp only [hterm, innerSL_apply_apply, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow] at hx
+  exact (RCLike.hasSum_ofReal 𝕜).mp hx
 
 end Seminormed
 
