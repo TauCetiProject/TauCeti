@@ -45,8 +45,9 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.infinitePi_pi'`: unconditional finite-cylinder formula for `Measure.infinitePi`.
 * `TauCeti.measurePreserving_infinitePi_comp_of_injective`: reindexing along an injective map
   sends `Measure.infinitePi P` to the product of the reindexed family.
-* `TauCeti.infinitePi_iInter_preimage_reindex_eq_prod_cylinder`: cylinders reindexed along
-  injective maps onto pairwise disjoint blocks of coordinates are independent.
+* `TauCeti.infinitePi_iInter_preimage_reindex_eq_prod_cylinder`: the product formula for the
+  measure of an intersection of cylinders reindexed along injective maps onto pairwise disjoint
+  blocks of coordinates.
 * `TauCeti.infinitePi_real_setOf_mem_and_mem`: two distinct coordinates are independent.
 -/
 
@@ -167,10 +168,11 @@ theorem measurePreserving_infinitePi_comp_of_injective {α ι : Type*} {X : ι �
       (Measure.infinitePi fun a => P (f a)) :=
   ⟨by fun_prop, Measure.map_infinitePi_infinitePi_of_inj hf⟩
 
-/-- **Reindexed cylinders over disjoint blocks are independent.** Let `e i : ι → ι` be injective
-and let the blocks `e i '' I i` of finite sets of indices `I i` be pairwise disjoint. Then under
-the product `ν^{⊗ι}` of a probability measure `ν` the events that `j ↦ x (e i j)` on `I i` lies in
-a measurable `s i` are independent, and each has the measure of the cylinder over `s i`. -/
+/-- **Product formula for reindexed cylinders over disjoint blocks.** Let `e i : ι → ι` be
+injective and let the blocks `e i '' I i` of finite sets of indices `I i` be pairwise disjoint.
+Then under the product `ν^{⊗ι}` of a probability measure `ν`, the measure of the intersection over
+`i` of the events that `j ↦ x (e i j)` on `I i` lies in a measurable `s i` is the product of the
+measures of the cylinders over `s i`. -/
 theorem infinitePi_iInter_preimage_reindex_eq_prod_cylinder {ι κ S : Type*} [Fintype κ]
     [MeasurableSpace S] (ν : Measure S) [IsProbabilityMeasure ν] {e : κ → ι → ι}
     (he : ∀ i, Function.Injective (e i)) {I : κ → Finset ι}
