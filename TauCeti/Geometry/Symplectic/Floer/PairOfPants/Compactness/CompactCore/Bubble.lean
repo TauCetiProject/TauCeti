@@ -37,7 +37,7 @@ The rescaling at `z` reads the data on a neighbourhood of `(p₀, z)`, which con
 outside `A`. So the structures are assumed tamed by `ω` on the open set `W` of data, over `S`, and
 uniformly tame over its compact subsets, rather than only for parameters in `A`. The Hamiltonian
 vector fields of `K + δ_p` are bounded over every compact set of pairs `(p, z)` with `z ∈ S`
-(`exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le_of_isCompact`),
+(`exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le`),
 so no bound on them is assumed. The quanta, the bubbles and the upper bound by the mass come from
 the bubbles at the bubbling points of a family on an open domain, applied to the data on
 `W ∩ (P × S)`
@@ -230,15 +230,13 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pairOfP
       (hδt.of_le (by norm_num)) hA hD isCompact_univ hU hDU hcore hs ht
   -- The quanta at the points of `A × S`, and a bubble at every bubbling point, from the data on
   -- `W ∩ (P × S)`, where the Hamiltonian vector fields are `C²` and bounded over compact sets.
-  have hX (δ' : P → ℝ × ℝ → M → ℝ)
-      (hδ' : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 3
-        (fun q : (P × (ℝ × ℝ)) × M ↦ δ' q.1.1 q.1.2 q.2)) (w : ℂ) (α : M) :=
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs hδ' W w
-      α).of_le one_le_two
-  have hXb {D' : Set (P × (ℝ × ℝ))} :=
-    exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le_of_isCompact
-      hω hH (fun q ↦ (hHs q).of_le (by norm_num)) (hδs.of_le (by norm_num))
-      (hδt.of_le (by norm_num)) he (D := D')
+  have hX (δ' : P → ℝ × ℝ → M → ℝ) hδ' (w : ℂ) (α : M) :=
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs (δ := δ') hδ'
+      W w α).of_le one_le_two
+  have hXb (δ' : P → ℝ × ℝ → M → ℝ) hδ' {D' : Set (P × (ℝ × ℝ))} (hD' : IsCompact D')
+      (hD'W : D' ⊆ W ∩ univ ×ˢ S) :=
+    exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le hω hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) (δ := δ') hδ' he hD' fun q hq ↦ (hD'W hq).2.2
   obtain ⟨κ, hκ, hbub⟩ :=
     hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration_parametric
       (Ks := fun p z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs p z x)
@@ -249,7 +247,11 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pairOfP
       (fun α ↦ ((hJ α).of_le one_le_two).mono (prod_mono inter_subset_left subset_rfl))
       (hX δs hδs 1) (hX δt hδt Complex.I) (fun q hq ↦ hJt q hq.1 hq.2.2)
       (fun D' hD' hD'W ↦ hJc D' hD' (hD'W.trans inter_subset_left) fun q hq ↦ (hD'W hq).2.2)
-      (fun D' hD' hD'W ↦ hXb hD' fun q hq ↦ (hD'W hq).2.2) he he_inj hJ₀
+      (fun D' hD' hD'W ↦ by
+        obtain ⟨Ls, hLs⟩ := hXb δs (hδs.of_le (by norm_num)) hD' hD'W 1
+        obtain ⟨Lt, hLt⟩ := hXb δt (hδt.of_le (by norm_num)) hD' hD'W Complex.I
+        exact ⟨max Ls Lt, fun q hq x ↦ ⟨le_max_of_le_left (hLs q hq x),
+          le_max_of_le_right (hLt q hq x)⟩⟩) he he_inj hJ₀
   refine ⟨c, hc, δ, hδ, κ, hκ, fun p u x E hpA hu hfl hx harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE⟩ := hacc hpA hu hfl hx harea htop
