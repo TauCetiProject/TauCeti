@@ -41,6 +41,19 @@ lemma resolutionStage_add (n m : ℕ) :
     rw [Nat.add_succ, resolutionStage_succ, ih, resolutionStage_succ]
     rfl
 
+/-- Objectwise splitting of a resolution into its inner and outer blocks. -/
+lemma resolutionStage_add_obj (n m : ℕ) (X : C) :
+    (G.resolutionStage (n + m)).obj X =
+      (G.resolutionStage m).obj ((G.resolutionStage n).obj X) :=
+  congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add n m)
+
+/-- Objectwise block splitting when an additional length belongs to the inner block. -/
+lemma resolutionStage_add_offset_obj (n m k : ℕ) (X : C) :
+    (G.resolutionStage (n + m + k)).obj X =
+      (G.resolutionStage m).obj ((G.resolutionStage (n + k)).obj X) := by
+  rw [Nat.add_right_comm n m k]
+  exact G.resolutionStage_add_obj (n + k) m X
+
 /-- A face in the inner block is mapped by the outer iterate. The displayed
 transports identify the source and target resolution stages with their splits. -/
 lemma resolutionFace_add_inner (n m : ℕ) (i : Fin (n + 1)) :
@@ -58,20 +71,22 @@ lemma resolutionFace_add_inner (n m : ℕ) (i : Fin (n + 1)) :
   | zero =>
     have hi : (⟨0 + i.val, by omega⟩ : Fin (n + 0 + 1)) = i := Fin.ext (by simp)
     rw [hi]
-    rfl
+    simpa only [Functor.id_map, Functor.id_obj, Functor.comp_obj, Nat.add_zero] using
+      (Functor.hcongr_hom G.resolutionStage_zero ((G.resolutionFace n i).app X)).symm
   | succ m ih =>
     have hi : (⟨m + 1 + i.val, by omega⟩ : Fin (n + (m + 1) + 1)) =
         (⟨m + i.val, by omega⟩ : Fin (n + m + 1)).succ := Fin.ext (by simp; omega)
     rw [hi]
     simp only [Nat.add_succ, resolutionFace_succ_app]
-    -- The recursive stage is a composite functor, so its map is G.map of the
-    -- preceding stage's map. Congruence retains the two transported endpoints.
-    dsimp only [resolutionStage, Functor.comp_map]
-    congr! 1
-    · simpa only [Nat.succ_add, resolutionStage_succ, Functor.comp_obj] using
-        congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add (n + 1) m)
-    · simpa only [Nat.succ_add, resolutionStage_succ, Functor.comp_obj] using
-        congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add n m)
+    have hm : (G.resolutionStage (m + 1)).map ((G.resolutionFace n i).app X) ≍
+        G.map ((G.resolutionStage m).map ((G.resolutionFace n i).app X)) := by
+      simpa only [Functor.comp_map] using
+        Functor.hcongr_hom (G.resolutionStage_succ m) ((G.resolutionFace n i).app X)
+    refine HEq.trans ?_ hm.symm
+    congr! (transparency := .default) (closePre := false) (closePost := false) 1
+    · exact G.resolutionStage_add_offset_obj n m 1 X
+    · exact G.resolutionStage_add_obj n m X
+    · exact ih
 
 /-- A degeneracy in the inner block is mapped by the outer iterate. -/
 lemma resolutionDegeneracy_add_inner (n m : ℕ) (i : Fin (n + 1)) :
@@ -93,19 +108,22 @@ lemma resolutionDegeneracy_add_inner (n m : ℕ) (i : Fin (n + 1)) :
   | zero =>
     have hi : (⟨0 + i.val, by omega⟩ : Fin (n + 0 + 1)) = i := Fin.ext (by simp)
     rw [hi]
-    rfl
+    simpa only [Functor.id_map, Functor.id_obj, Functor.comp_obj, Nat.add_zero] using
+      (Functor.hcongr_hom G.resolutionStage_zero ((G.resolutionDegeneracy n i).app X)).symm
   | succ m ih =>
     have hi : (⟨m + 1 + i.val, by omega⟩ : Fin (n + (m + 1) + 1)) =
         (⟨m + i.val, by omega⟩ : Fin (n + m + 1)).succ := Fin.ext (by simp; omega)
     rw [hi]
     simp only [Nat.add_succ, resolutionDegeneracy_succ_app]
-    -- As for faces, the recursive stage map is G.map of the preceding map.
-    dsimp only [resolutionStage, Functor.comp_map]
-    congr! 1
-    · simpa only [Nat.succ_add, resolutionStage_succ, Functor.comp_obj] using
-        congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add (n + 1) m)
-    · simpa only [Nat.succ_add, resolutionStage_succ, Functor.comp_obj] using
-        congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add (n + 2) m)
+    have hm : (G.resolutionStage (m + 1)).map ((G.resolutionDegeneracy n i).app X) ≍
+        G.map ((G.resolutionStage m).map ((G.resolutionDegeneracy n i).app X)) := by
+      simpa only [Functor.comp_map] using
+        Functor.hcongr_hom (G.resolutionStage_succ m) ((G.resolutionDegeneracy n i).app X)
+    refine HEq.trans ?_ hm.symm
+    congr! (transparency := .default) (closePre := false) (closePost := false) 1
+    · exact G.resolutionStage_add_offset_obj n m 1 X
+    · exact G.resolutionStage_add_offset_obj n m 2 X
+    · exact ih
 
 /-- A face in the outer block is evaluated at the inner iterate. This includes
 the augmentation when the outer block has one layer. -/
@@ -122,7 +140,7 @@ lemma resolutionFace_add_outer (n m : ℕ) (i : Fin (m + 1)) :
   | zero =>
     obtain rfl : i = 0 := Fin.eq_zero i
     simp only [Nat.add_zero, Fin.val_zero, Fin.mk_zero, resolutionFace_zero_app]
-    rfl
+    exact congr_arg_heq (fun Y ↦ G.ε.app Y) (G.resolutionStage_add_obj n 0 X)
   | succ m ih =>
     induction i using Fin.cases with
     | zero =>
@@ -130,17 +148,16 @@ lemma resolutionFace_add_outer (n m : ℕ) (i : Fin (m + 1)) :
       rw [hi]
       simp only [Nat.add_succ, resolutionFace_zero_app]
       congr 1
-      exact congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add n (m + 1))
+      exact G.resolutionStage_add_obj n (m + 1) X
     | succ i =>
       have hi : (⟨i.succ.val, by omega⟩ : Fin (n + (m + 1) + 1)) =
           (⟨i.val, by omega⟩ : Fin (n + m + 1)).succ := rfl
       rw [hi]
       simp only [Nat.add_succ, resolutionFace_succ_app]
-      have h := ih i
-      congr 1
-      · simpa only [Nat.add_succ, resolutionStage_succ, Functor.comp_obj] using
-          congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add n (m + 1))
-      · exact congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add n m)
+      congr! (transparency := .default) (closePre := false) (closePost := false) 1
+      · exact G.resolutionStage_add_obj n (m + 1) X
+      · exact G.resolutionStage_add_obj n m X
+      · exact ih i
 
 /-- A degeneracy in the outer block is evaluated at the inner iterate. -/
 lemma resolutionDegeneracy_add_outer (n m : ℕ) (i : Fin (m + 1)) :
@@ -156,7 +173,7 @@ lemma resolutionDegeneracy_add_outer (n m : ℕ) (i : Fin (m + 1)) :
   | zero =>
     obtain rfl : i = 0 := Fin.eq_zero i
     simp only [Nat.add_zero, Fin.val_zero, Fin.mk_zero, resolutionDegeneracy_zero_app]
-    rfl
+    exact congr_arg_heq (fun Y ↦ G.δ.app Y) (G.resolutionStage_add_obj n 0 X)
   | succ m ih =>
     induction i using Fin.cases with
     | zero =>
@@ -164,18 +181,16 @@ lemma resolutionDegeneracy_add_outer (n m : ℕ) (i : Fin (m + 1)) :
       rw [hi]
       simp only [Nat.add_succ, resolutionDegeneracy_zero_app]
       congr 1
-      exact congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add n (m + 1))
+      exact G.resolutionStage_add_obj n (m + 1) X
     | succ i =>
       have hi : (⟨i.succ.val, by omega⟩ : Fin (n + (m + 1) + 1)) =
           (⟨i.val, by omega⟩ : Fin (n + m + 1)).succ := rfl
       rw [hi]
       simp only [Nat.add_succ, resolutionDegeneracy_succ_app]
-      have h := ih i
-      congr 1
-      · simpa only [Nat.add_succ, resolutionStage_succ, Functor.comp_obj] using
-          congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add n (m + 1))
-      · simpa only [Nat.add_succ, resolutionStage_succ, Functor.comp_obj] using
-          congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add n (m + 2))
+      congr! (transparency := .default) (closePre := false) (closePost := false) 1
+      · exact G.resolutionStage_add_obj n (m + 1) X
+      · exact G.resolutionStage_add_obj n (m + 2) X
+      · exact ih i
 
 /-- Collapsing a resolution on a sum first collapses the outer block, then
 the inner block. In particular, this formula also covers empty blocks. -/
@@ -191,15 +206,12 @@ lemma resolutionCounit_add (n m : ℕ) :
   induction m with
   | zero =>
     simp only [Nat.add_zero, resolutionCounit_zero_app]
-    -- The whiskered identity has the composite functor as its dependent carrier.
-    erw [Category.id_comp]
-    rfl
+    exact (heq_of_eq (Category.id_comp ((G.resolutionCounit n).app X))).symm
   | succ m ih =>
     simp only [Nat.add_succ, resolutionCounit_succ_app]
-    -- Reassociate across the resolution stage and whiskered-identity carriers.
-    erw [Category.assoc]
-    have h := congrArg (fun F : C ⥤ C ↦ F.obj X) (G.resolutionStage_add n m)
-    dsimp only [Functor.comp_obj] at h
-    exact heq_comp (congrArg G.obj h) h rfl (by congr 1) ih
+    have h := G.resolutionStage_add_obj n m X
+    exact (heq_comp (congrArg G.obj h) h rfl
+      (congr_arg_heq (fun Y ↦ G.ε.app Y) h) ih).trans
+      (heq_of_eq (Category.assoc _ _ _)).symm
 
 end CategoryTheory.Comonad
