@@ -40,4 +40,16 @@ def piCongrLeft' {ι κ : Type*} (α : ι → Type*) [∀ i, Preorder (α i)] (e
     (e : ι ≃ κ) (x : ∀ i, α i) (j : κ) : piCongrLeft' α e x j = x (e.symm j) :=
   (rfl)
 
+/-- The inverse reindexing agrees with the inverse equivalence on dependent functions. -/
+@[simp] theorem piCongrLeft'_symm_apply {ι κ : Type*} (α : ι → Type*)
+    [∀ i, Preorder (α i)] (e : ι ≃ κ) (x : ∀ j, α (e.symm j)) :
+    (piCongrLeft' α e).symm x = (Equiv.piCongrLeft' α e).symm x :=
+  (rfl)
+
+/-- The underlying equivalence of reindexing is `Equiv.piCongrLeft'`. -/
+@[simp] theorem toEquiv_piCongrLeft' {ι κ : Type*} (α : ι → Type*)
+    [∀ i, Preorder (α i)] (e : ι ≃ κ) :
+    (piCongrLeft' α e).toEquiv = Equiv.piCongrLeft' α e :=
+  (rfl)
+
 end OrderIso

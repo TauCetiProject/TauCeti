@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Order.Grade
+public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Data.Finset.Basic
 public import TauCeti.Order.Pi
 
 import Mathlib.Data.Finset.Max
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Natural-number gradings
@@ -151,9 +153,25 @@ instance gradeOrder : GradeOrder ℕ (α × β) where
 
 end Prod
 
+namespace Pi
+
+/-- Appending the last coordinate preserves the coordinate-sum grade. -/
+@[simp 1100] theorem grade_snocOrderIso {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, PartialOrder (α i)] [∀ i, GradeOrder ℕ (α i)]
+    (x : α (Fin.last n) × (∀ i : Fin n, α i.castSucc)) :
+    grade ℕ (Fin.snocOrderIso α x) = grade ℕ x := by
+  simp [Pi.grade_eq_sum, Prod.grade_eq_add, Fin.sum_univ_castSucc, Nat.add_comm]
+
+end Pi
+
 namespace TauCeti
 
 variable {ι : Type*} {t : ι → ℕ}
+
+/-- The grade of a product of finite chains is the sum of its coordinate values. -/
+@[simp] theorem grade_piFin [Fintype ι] (x : (i : ι) → Fin (t i + 1)) :
+    grade ℕ x = ∑ i, (x i : ℕ) :=
+  (rfl)
 
 /-- The grade of a point with coordinates in `Fin (t i + 1)` is at most `∑ i, t i`. -/
 theorem grade_piFin_le [Fintype ι] (x : (i : ι) → Fin (t i + 1)) : grade ℕ x ≤ ∑ i, t i := by

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Order.SymmetricChainDecomposition.Hook
 public import TauCeti.Order.SymmetricChainDecomposition.Sperner
-public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Data.Fintype.Pi
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -72,8 +71,12 @@ private theorem snocIso_apply {n : ℕ} {t : Fin (n + 1) → ℕ}
 /-- Splitting off the last coordinate preserves the coordinate-sum grade. -/
 private theorem grade_snocIso {n : ℕ} {t : Fin (n + 1) → ℕ}
     (x : (i : Fin (n + 1)) → Fin (t i + 1)) : grade ℕ (snocIso t x) = grade ℕ x := by
-  simp only [snocIso_apply, Prod.grade_eq_add, Pi.grade_eq_sum, Fin.grade_eq_val, Fin.init,
-    Fin.sum_univ_castSucc]
+  have h := Pi.grade_snocOrderIso (α := fun i ↦ Fin (t i + 1))
+    (x (Fin.last n), Fin.init x)
+  have hx : Fin.snocOrderIso (fun i ↦ Fin (t i + 1)) (x (Fin.last n), Fin.init x) = x :=
+    (Fin.snocOrderIso fun i ↦ Fin (t i + 1)).apply_symm_apply x
+  rw [hx] at h
+  simpa only [snocIso_apply, Prod.grade_eq_add, Nat.add_comm] using h.symm
 
 /-- The *de Bruijn–Tengbergen–Kruyswijk decomposition* of the product of chains
 `(i : Fin n) → Fin (t i + 1)`. It is defined by induction on `n`: for `n = 0` the product is a
@@ -136,13 +139,6 @@ theorem exists_isSymmetricChainDecomposition_piFin {ι : Type*} [Fintype ι] [De
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {t : ι → ℕ}
 
-/-- The size of level `k` of a product of chains, for its natural grade, is the number of points
-whose coordinates sum to `k`. -/
-private theorem card_filter_grade_eq_piFin (k : ℕ) :
-    #{x : (i : ι) → Fin (t i + 1) | grade ℕ x = k} =
-      #{x : (i : ι) → Fin (t i + 1) | ∑ i, (x i : ℕ) = k} :=
-  congrArg card <| filter_congr fun x _ ↦ by rw [Pi.grade_eq_sum]; simp only [Fin.grade_eq_val]
-
 /-- **Sperner property of a product of chains** (de Bruijn–Tengbergen–Kruyswijk). An antichain of
 `(i : ι) → Fin (t i + 1)` has at most as many elements as the middle level
 `{x | ∑ i, (x i : ℕ) = (∑ i, t i) / 2}`. -/
@@ -150,7 +146,7 @@ theorem card_le_of_isAntichain_piFin {s : Finset ((i : ι) → Fin (t i + 1))}
     (hs : IsAntichain (· ≤ ·) (s : Set ((i : ι) → Fin (t i + 1)))) :
     #s ≤ #{x : (i : ι) → Fin (t i + 1) | ∑ i, (x i : ℕ) = (∑ i, t i) / 2} := by
   obtain ⟨P, hP⟩ := exists_isSymmetricChainDecomposition_piFin t
-  simpa only [card_filter_grade_eq_piFin] using hP.card_le_of_isAntichain hs
+  simpa only [grade_piFin] using hP.card_le_of_isAntichain hs
 
 /-- **Symmetry of the rank numbers of a product of chains.** For `k ≤ ∑ i, t i`, the levels `k`
 and `∑ i, t i - k` of `(i : ι) → Fin (t i + 1)` have the same size. -/
@@ -158,7 +154,7 @@ theorem card_filter_sum_eq_sub_piFin {k : ℕ} (hk : k ≤ ∑ i, t i) :
     #{x : (i : ι) → Fin (t i + 1) | ∑ i, (x i : ℕ) = ∑ i, t i - k} =
       #{x : (i : ι) → Fin (t i + 1) | ∑ i, (x i : ℕ) = k} := by
   obtain ⟨P, hP⟩ := exists_isSymmetricChainDecomposition_piFin t
-  simpa only [card_filter_grade_eq_piFin] using hP.card_filter_grade_eq_sub hk
+  simpa only [grade_piFin] using hP.card_filter_grade_eq_sub hk
 
 /-- **Unimodality of the rank numbers of a product of chains, lower half.** The size of level `k`
 of `(i : ι) → Fin (t i + 1)` is monotone in `k` for `k ≤ (∑ i, t i) / 2`. -/
@@ -166,7 +162,7 @@ theorem monotoneOn_card_filter_sum_eq_piFin :
     MonotoneOn (fun k ↦ #{x : (i : ι) → Fin (t i + 1) | ∑ i, (x i : ℕ) = k})
       (Set.Iic ((∑ i, t i) / 2)) := by
   obtain ⟨P, hP⟩ := exists_isSymmetricChainDecomposition_piFin t
-  simpa only [card_filter_grade_eq_piFin] using hP.monotoneOn_card_filter_grade_eq
+  simpa only [grade_piFin] using hP.monotoneOn_card_filter_grade_eq
 
 /-- **Unimodality of the rank numbers of a product of chains, upper half.** The size of level `k`
 of `(i : ι) → Fin (t i + 1)` is antitone in `k` for `k ≥ (∑ i, t i) / 2`. -/
@@ -174,7 +170,7 @@ theorem antitoneOn_card_filter_sum_eq_piFin :
     AntitoneOn (fun k ↦ #{x : (i : ι) → Fin (t i + 1) | ∑ i, (x i : ℕ) = k})
       (Set.Ici ((∑ i, t i) / 2)) := by
   obtain ⟨P, hP⟩ := exists_isSymmetricChainDecomposition_piFin t
-  simpa only [card_filter_grade_eq_piFin] using hP.antitoneOn_card_filter_grade_eq
+  simpa only [grade_piFin] using hP.antitoneOn_card_filter_grade_eq
 
 /-- **Strong Sperner property of a product of chains.** A set `s` of `(i : ι) → Fin (t i + 1)`
 containing no chain of `k + 1` elements has at most
@@ -185,6 +181,6 @@ theorem card_le_sum_of_forall_isChain_piFin {s : Finset ((i : ι) → Fin (t i +
     #s ≤ ∑ j ∈ Icc 1 k,
       #{x : (i : ι) → Fin (t i + 1) | ∑ i, (x i : ℕ) = (∑ i, t i + 1 - j) / 2} := by
   obtain ⟨P, hP⟩ := exists_isSymmetricChainDecomposition_piFin t
-  simpa only [card_filter_grade_eq_piFin] using hP.card_le_sum_of_forall_isChain hs
+  simpa only [grade_piFin] using hP.card_le_sum_of_forall_isChain hs
 
 end TauCeti
