@@ -419,8 +419,7 @@ theorem norm_value_sub_sub_deriv_le [CompleteSpace V] (j : C1Jet 𝕜 K V) {x y 
   -- The integrand is that of the segment integral of `D - D x`.
   have hD := norm_integral_segment_le h (j.deriv - .const K (j.deriv x)) fun z hz ↦ by
     simpa using hC z hz
-  simp only [FunLike.coe_sub, ContinuousMap.coe_const, Pi.sub_apply, Function.const_apply,
-    sub_apply] at hD
+  simp only [ContinuousMap.coe_const, Function.const_apply, sub_apply] at hD
   exact hD
 
 /-! ### Jets and derivatives within `K` -/

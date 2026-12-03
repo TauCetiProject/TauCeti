@@ -568,7 +568,7 @@ private theorem hasDerivAt_sharpIntegrand (hb : b.HasCompactSpatialSupport) (t :
   set c : CoordinateSpace n := (2 * π) • η
   set B := 𝓕 (fun y ↦ b.coefficient (y, ξ)) η
   set Φ : (W →L[ℂ] U) →L[ℝ] (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] U) :=
-    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ
+    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ
   set g : CoordinateSpace n → W →L[ℂ] U := fun ζ ↦ a.coefficient (x, ζ)
   have hg : HasFDerivAt g (fderiv ℝ g (ξ + (t * (2 * π)) • η)) (ξ + (t * (2 * π)) • η) :=
     ((a.contDiff_coefficient.comp (contDiff_prodMk_right x)).differentiable (by simp)

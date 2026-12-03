@@ -257,8 +257,8 @@ theorem shift_eq_zero_of_isOfFinOrder {χ : HeckeCharacter K} (hχ : IsOfFinOrde
     χ.shift = 0 := by
   obtain ⟨n, hn, hχn⟩ := hχ.exists_pow_eq_one
   refine (shift_eq_zero_iff χ).mpr fun c ↦ Complex.norm_eq_one_of_pow_eq_one ?_ hn.ne'
-  rw [← Units.val_pow_eq_pow_val, ← pow_apply, hχn,
-    FunLike.coe_one, Pi.one_apply, Units.val_one]
+  have hpow : (χ ^ n) c = χ c ^ n := pow_apply χ n c
+  rw [← Units.val_pow_eq_pow_val, ← hpow, hχn, FunLike.coe_one, Pi.one_apply, Units.val_one]
 
 /-- **Hecke characters coming from ray class characters have shift `0`.** -/
 @[simp]

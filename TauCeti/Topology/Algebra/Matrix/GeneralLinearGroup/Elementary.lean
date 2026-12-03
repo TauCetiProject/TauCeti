@@ -89,7 +89,8 @@ invertible matrices: its value at `x` is obtained by evaluating every entry at `
 homomorphism for pointwise multiplication of maps into `GL n R`. -/
 def evalGL : GL n C(X, R) →* C(X, GL n R) where
   toFun g :=
-    { toFun x := Units.map ((Pi.evalRingHom _ x).comp coeFnRingHom).mapMatrix.toMonoidHom g
+    { toFun x :=
+        Units.map ((Pi.evalRingHom _ x).comp (FunLike.coeRingHom C(X, R))).mapMatrix.toMonoidHom g
       continuous_toFun := Units.continuous_iff.2
         ⟨continuous_matrix fun i j ↦ by simpa using (g.val i j).continuous,
           continuous_matrix fun i j ↦ by simpa using (g⁻¹.val i j).continuous⟩ }

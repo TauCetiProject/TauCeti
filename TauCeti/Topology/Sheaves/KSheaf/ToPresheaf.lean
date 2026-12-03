@@ -163,13 +163,13 @@ noncomputable def toPresheafFunctor : KPresheaf C X ⥤ Presheaf C X where
   obj F := F.toPresheaf
   map φ := toPresheafMap φ
   map_id F := by
-    ext U K hK
+    ext ⟨U⟩ K hK
     -- `(𝟙 F.toPresheaf).app U` is `𝟙 _` by definition of the functor category; the category
     -- instance on `Presheaf C X` has no `simp` lemma unfolding it.
     exact (toPresheafMap_app_kRestrict (𝟙 F) U K hK).trans
       ((Category.comp_id _).trans (Category.id_comp _).symm)
   map_comp φ ψ := by
-    ext U K hK
+    ext ⟨U⟩ K hK
     simp
 
 section Functor

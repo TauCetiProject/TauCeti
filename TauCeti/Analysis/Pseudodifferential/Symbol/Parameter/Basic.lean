@@ -831,13 +831,13 @@ def comp (b : ParameterSymbol n Λ W U m') (a : ParameterSymbol n Λ V W m) :
     ParameterSymbol n Λ V U (m' + m) where
   coefficient p := (b.coefficient p).comp (a.coefficient p)
   contDiffOn_coefficient := by
-    exact (((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ).isBoundedBilinearMap
+    exact (((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ).isBoundedBilinearMap
       |>.contDiff (n := ∞)).comp_contDiffOn
       (b.contDiffOn_coefficient.prodMk a.contDiffOn_coefficient)
   coefficient_of_notMem p hp := by
     rw [b.coefficient_of_notMem p hp, ContinuousLinearMap.zero_comp]
   exists_bound := by
-    exact Bounds.bilinear Λ.isOpen ((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ)
+    exact Bounds.bilinear Λ.isOpen ((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ)
       b.contDiffOn_coefficient a.contDiffOn_coefficient b.exists_bound a.exists_bound
 
 @[simp]

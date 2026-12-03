@@ -251,7 +251,7 @@ private theorem contDiff_coefficient_slice_apply (c : Amplitude n V W m)
     (x ξ : CoordinateSpace n) (u : 𝓢(CoordinateSpace n, V)) :
     ContDiff ℝ ∞ fun y ↦ c.coefficient (x, y, ξ) (u y) := by
   have h := ((ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars
-    ℝ).isBoundedBilinearMap.contDiff.comp
+    ℝ ℝ).isBoundedBilinearMap.contDiff.comp
       ((c.contDiff_coefficient.comp (by fun_prop : ContDiff ℝ ∞
         fun y : CoordinateSpace n ↦ (x, y, ξ))).prodMk (u.smooth ⊤))
   simpa only [Function.comp_def, ContinuousLinearMap.bilinearRestrictScalars_apply,
@@ -272,7 +272,7 @@ private theorem exists_norm_iteratedFDeriv_smul_apply_le {c : Amplitude n V W m}
   choose D hD0 hD using fun l : ℕ ↦ hc.exists_norm_iteratedFDeriv_slice_le
     (isCompact_singleton (x := x)) l
   set P : (V →L[ℂ] W) →L[ℝ] V →L[ℝ] W :=
-    (ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars ℝ
+    (ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars ℝ ℝ
   set S : ℕ → ℝ := fun j ↦ SchwartzMap.seminorm ℝ 0 j u
   set G : ℕ → ℝ := fun j ↦ ‖P‖ * ∑ l ∈ Finset.range (j + 1), (j.choose l : ℝ) * D l * S (j - l)
   refine ⟨∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * R i * G (k - i),

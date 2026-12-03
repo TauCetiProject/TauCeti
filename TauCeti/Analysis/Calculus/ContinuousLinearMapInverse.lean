@@ -251,11 +251,11 @@ invertible at the base point and the inverse family is differentiable there:
 theorem HasFDerivAt.clm_inverse {f' : E →L[𝕜] G →L[𝕜'] H} (hf : HasFDerivAt f f' x)
     (hx : (f x).IsInvertible) (hinvx : DifferentiableAt 𝕜 (fun y => (f y).inverse) x) :
     HasFDerivAt (fun y => (f y).inverse)
-      (-(((ContinuousLinearMap.compL 𝕜' H H G).bilinearRestrictScalars 𝕜 (f x).inverse).comp
-        ((((ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜).flip
+      (-(((ContinuousLinearMap.compL 𝕜' H H G).bilinearRestrictScalars 𝕜 𝕜 (f x).inverse).comp
+        ((((ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜 𝕜).flip
           (f x).inverse).comp f'))) x := by
   let B : (G →L[𝕜'] H) →L[𝕜] (H →L[𝕜'] G) →L[𝕜] (H →L[𝕜'] H) :=
-    (ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜
+    (ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜 𝕜
   have hev : (fun y => B (f y) (f y).inverse) =ᶠ[𝓝 x] fun _ => ContinuousLinearMap.id 𝕜' H := by
     filter_upwards [hx.eventually_of_tendsto_inverse hinvx.continuousAt] with y hy
     exact hy.self_comp_inverse
@@ -284,8 +284,8 @@ Banach spaces at an invertible base point: `D(f⁻¹)(v) = -f⁻¹ (f' v) f⁻¹
 theorem HasFDerivAt.clm_inverse_of_completeSpace [CompleteSpace G] {f' : E →L[𝕜] G →L[𝕜'] H}
     (hf : HasFDerivAt f f' x) (hx : (f x).IsInvertible) :
     HasFDerivAt (fun y => (f y).inverse)
-      (-(((ContinuousLinearMap.compL 𝕜' H H G).bilinearRestrictScalars 𝕜 (f x).inverse).comp
-        ((((ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜).flip
+      (-(((ContinuousLinearMap.compL 𝕜' H H G).bilinearRestrictScalars 𝕜 𝕜 (f x).inverse).comp
+        ((((ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜 𝕜).flip
           (f x).inverse).comp f'))) x :=
   hf.clm_inverse hx (hf.differentiableAt.clm_inverse_of_completeSpace hx)
 

@@ -226,15 +226,13 @@ noncomputable def eval : AnalyticStage p h E →L[S] C(ℤ_[p], E) :=
     { toFun c := (discSeries c).comp (PadicInt.discHomeomorph p h).symm.toContinuousMap
       map_add' c d := by
         ext x
-        simp only [ContinuousMap.comp_apply, add_apply,
-          FunLike.coe_add, Pi.add_apply, smul_add,
+        simp only [ContinuousMap.comp_apply, add_apply, smul_add,
           (hasSum_discSeries_apply _ _).tsum_eq.symm]
         exact (hasSum_discSeries_apply c _).summable.tsum_add
           (hasSum_discSeries_apply d _).summable
       map_smul' s c := by
         ext x
         simp only [ContinuousMap.comp_apply, smul_apply, RingHom.id_apply,
-          FunLike.coe_smul, Pi.smul_apply,
           (hasSum_discSeries_apply _ _).tsum_eq.symm, smul_comm _ s]
         exact (hasSum_discSeries_apply c _).summable.tsum_const_smul s }
   { L with

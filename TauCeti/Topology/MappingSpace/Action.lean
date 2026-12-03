@@ -242,7 +242,7 @@ def mappingSpaceEvalTrivialization (U : Set X) (hU : IsOpen U) (s : X → G)
   -- The general chart has projection `fun f ↦ f b₀`, so that its fibre is `BasedMap B X b₀ x`;
   -- only the projection fields are restated for `mappingSpaceEval b₀`.
   let e := equivariantLocalSectionTrivialization (fun f : C(B, X) ↦ f b₀)
-    (continuous_eval_const b₀) (fun g f ↦ smul_apply g f b₀) x
+    (continuous_eval_const b₀) (fun g f ↦ smul_apply f g b₀) x
     ⟨ContinuousMap.const B x, rfl⟩ U hU s hs hsec
   { e with
     source_eq := by rw [e.source_eq]; ext; simp

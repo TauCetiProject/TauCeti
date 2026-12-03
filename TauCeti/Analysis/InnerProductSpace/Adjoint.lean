@@ -357,7 +357,7 @@ variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [Complet
 
 /-- The real-bilinear map `(S, T) ↦ S† ∘ T` on operators between complex Hilbert spaces. -/
 noncomputable def adjointCompL : (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] V) :=
-  (bilinearRestrictScalars ℝ (compL ℂ V W V)).comp adjointRealCLM
+  (bilinearRestrictScalars ℝ ℝ (compL ℂ V W V)).comp adjointRealCLM
 
 @[simp]
 theorem adjointCompL_apply (S T : V →L[ℂ] W) : adjointCompL S T = adjoint S ∘L T := by
@@ -369,7 +369,7 @@ theorem norm_adjointCompL_apply_le (S T : V →L[ℂ] W) : ‖adjointCompL S T�
 
 /-- The real-bilinear map `(T, S) ↦ S ∘ T†` on operators between complex Hilbert spaces. -/
 noncomputable def compAdjointL : (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] W) →L[ℝ] (W →L[ℂ] W) :=
-  (bilinearRestrictScalars ℝ (compL ℂ W V W)).flip.comp adjointRealCLM
+  (bilinearRestrictScalars ℝ ℝ (compL ℂ W V W)).flip.comp adjointRealCLM
 
 @[simp]
 theorem compAdjointL_apply (T S : V →L[ℂ] W) : compAdjointL T S = S ∘L adjoint T := by

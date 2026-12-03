@@ -475,7 +475,8 @@ private theorem pushedRootsProd_apply (M : Multiset ℂ) (δ : ℝ) (x : AddCirc
     pushedRootsProd (T := T) M δ x =
       (M.map fun r => AddCircle.fourier (T := T) 1 x - pushUnitCircleRoot r δ).prod := by
   have hprod : ∀ S : Multiset C(AddCircle T, ℂ), S.prod x = (S.map (· x)).prod :=
-    ((Pi.evalMonoidHom (fun _ : AddCircle T => ℂ) x).comp coeFnMonoidHom).map_multiset_prod
+    ((Pi.evalMonoidHom (fun _ : AddCircle T => ℂ) x).comp
+      (FunLike.coeMonoidHom C(AddCircle T, ℂ) (AddCircle T) (fun _ ↦ ℂ))).map_multiset_prod
   simp [pushedRootsProd, hprod, Function.comp_def]
 
 private theorem pushedRootsProd_apply_ne_zero (M : Multiset ℂ) {δ : ℝ} (hδ0 : 0 < δ)

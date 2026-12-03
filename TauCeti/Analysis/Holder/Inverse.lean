@@ -85,12 +85,12 @@ variable {𝕜 : Type u𝕜} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ �
 omit [CompleteSpace V] in
 private def inverseDerivativeLeft :
     (P →L[ℝ] V →L[𝕜] W) →L[ℝ] (W →L[𝕜] V) →L[ℝ] P →L[ℝ] W →L[𝕜] W :=
-  ((ContinuousLinearMap.compL 𝕜 W V W).bilinearRestrictScalars ℝ).precompL P
+  ((ContinuousLinearMap.compL 𝕜 W V W).bilinearRestrictScalars ℝ ℝ).precompL P
 
 omit [CompleteSpace V] in
 private def inverseDerivativeRight :
     (W →L[𝕜] V) →L[ℝ] (P →L[ℝ] W →L[𝕜] W) →L[ℝ] P →L[ℝ] W →L[𝕜] V :=
-  ((ContinuousLinearMap.compL 𝕜 W W V).bilinearRestrictScalars ℝ).precompR P
+  ((ContinuousLinearMap.compL 𝕜 W W V).bilinearRestrictScalars ℝ ℝ).precompR P
 
 private theorem fderiv_clm_inverse_precomp {H : P → V →L[𝕜] W} {x : P}
     (hH : DifferentiableAt ℝ H x) (hinv : (H x).IsInvertible) :
