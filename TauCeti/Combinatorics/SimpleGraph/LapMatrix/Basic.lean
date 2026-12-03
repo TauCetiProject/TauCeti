@@ -30,9 +30,9 @@ theorem IsRegularOfDegree.eigenspace_adjMatrix_eq_ker_lapMatrix
     {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ} (h : G.IsRegularOfDegree k)
     (R : Type*) [CommRing R] :
     Module.End.eigenspace (G.adjMatrix R).mulVecLin (k : R) =
-      (G.lapMatrix R).toLin'.ker := by
+      (G.lapMatrix R).mulVecLin.ker := by
   ext x
-  simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_ker, toLin'_apply', mulVecLin_apply,
+  simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_ker, mulVecLin_apply,
     lapMatrix, h.degMatrix_eq R, sub_mulVec, natCast_mulVec, sub_eq_zero, eq_comm]
 
 /-- The Laplacians of a graph and its complement sum to the vertex count times the identity

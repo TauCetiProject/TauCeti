@@ -76,7 +76,6 @@ theorem IsRegularOfDegree.adjEigenMultiplicity_eq_card_connectedComponent {k : ‚
   classical
   rw [adjEigenMultiplicity_def, h.eigenspace_adjMatrix_eq_ker_lapMatrix ‚Ñù,
     Nat.card_eq_fintype_card]
-  -- The Laplacian's `toLin'` and `mulVecLin` maps are definitionally equal.
-  exact Module.finrank_eq_card_basis G.lapMatrix_ker_basis
+  exact G.card_connectedComponent_eq_finrank_ker_mulVecLin_lapMatrix.symm
 
 end SimpleGraph
