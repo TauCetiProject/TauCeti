@@ -207,9 +207,8 @@ theorem one_le_height [IsLocalHom (algebraMap O R)] : 1 ≤ ρ.height := by
   obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O
   have hord := (ρ.height_eq_natCast_iff (h := 0) hπ).mp hz
   rw [specialFiber_act, FormalGroupHom.map_toPowerSeries, pow_zero, Nat.cast_one,
-    PowerSeries.order_eq_one_iff_of_constantCoeff_eq_zero
-    (by simp [(ρ.act π).zero_constantCoeff])] at hord
-  apply hord
+    PowerSeries.order_eq_one_iff] at hord
+  apply hord.1
   rw [PowerSeries.coeff_map, ρ.coeff_one_act, residue_eq_zero_iff]
   exact map_nonunit _ _ hπ.not_isUnit
 

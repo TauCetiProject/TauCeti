@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Group.End
 public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.Automorphism.Outer
 import TauCeti.GroupTheory.Finiteness
+import TauCeti.GroupTheory.GroupAction.ConjugacyClassHom
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
@@ -26,6 +27,8 @@ Inner automorphisms act trivially, so the action factors through the outer autom
 * `TauCeti.HasFiniteConjugacyOrbitUnder`: finiteness of the orbit of a class under pullback.
 * `TauCeti.hasFiniteConjugacyOrbitUnder_iff_finiteIndex`: the orbit-stabilizer criterion.
 * `TauCeti.hasFiniteConjugacyOrbitUnder_iff_outer`: the equivalent condition on the outer orbit.
+* `TauCeti.HasFiniteConjugacyOrbitUnder.exists_pow_smul_conjugacyClass_eq`: some positive power of
+  each automorphism of the subgroup fixes the class.
 
 ## References
 
@@ -121,6 +124,23 @@ theorem transport (h : HasFiniteConjugacyOrbitUnder H ρ) (e : G ≃* G') :
   refine ⟨σ.comp e.symm.toMonoidHom, ⟨σ, hσ, rfl⟩, k, ?_⟩
   ext x
   simpa using DFunLike.congr_fun hk (e.symm x)
+
+/-- Some positive power of an automorphism in `H` fixes a conjugacy class with finite orbit. -/
+theorem exists_pow_smul_conjugacyClass_eq (h : HasFiniteConjugacyOrbitUnder H ρ) {φ : MulAut G}
+    (hφ : φ ∈ H) : ∃ n, 0 < n ∧ (φ ^ n) • ρ.conjugacyClass = ρ.conjugacyClass := by
+  rw [hasFiniteConjugacyOrbitUnder_iff_finiteIndex] at h
+  obtain ⟨n, hn, -, hmem⟩ :=
+    Subgroup.exists_pow_mem_of_index_ne_zero h.index_ne_zero (⟨φ, hφ⟩ : H)
+  exact ⟨n, hn, mem_stabilizer_iff.1 hmem⟩
+
+/-- For a commutative target, some positive power of an automorphism in `H` fixes a homomorphism
+with finite orbit. -/
+theorem exists_pow_comp_eq [IsMulCommutative K] (h : HasFiniteConjugacyOrbitUnder H ρ)
+    {φ : MulAut G} (hφ : φ ∈ H) : ∃ n, 0 < n ∧ ρ.comp (φ ^ n).toMonoidHom = ρ := by
+  obtain ⟨n, hn, hfix⟩ := h.exists_pow_smul_conjugacyClass_eq hφ
+  rw [ConjugacyClass.smul_conjugacyClass, conjugacyClass_inj] at hfix
+  refine ⟨n, hn, MonoidHom.ext fun x ↦ ?_⟩
+  simpa using (DFunLike.congr_fun hfix ((φ ^ n) x)).symm
 
 end HasFiniteConjugacyOrbitUnder
 

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Prod
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.Compactness.SigmaCompact
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 
 /-!
 # Continuous functions and the product σ-algebra
@@ -50,10 +51,8 @@ theorem Continuous.measurable_prod_of_sigmaCompact_of_compact
     {f : X × Y → E} (hf : Continuous f) : Measurable f := by
   let := TopologicalSpace.metrizableSpaceMetric E
   let F : C(X, C(Y, E)) := (⟨f, hf⟩ : C(X × Y, E)).curry
-  have hsep : IsSeparable (range F) := by
-    obtain ⟨K, hK, hcover⟩ := isSigmaCompact_range F.continuous
-    rw [← hcover]
-    exact .iUnion fun n => (hK n).isSeparable
+  have hsep : IsSeparable (range F) :=
+    F.continuous.stronglyMeasurable_of_sigmaCompactSpace.isSeparable_range
   let S := range F
   have : SecondCountableTopology S := hsep.secondCountableTopology
   have hF : Measurable (Set.rangeFactorization F) :=
