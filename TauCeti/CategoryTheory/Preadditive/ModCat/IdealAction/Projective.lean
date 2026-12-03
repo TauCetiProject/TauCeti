@@ -69,7 +69,7 @@ theorem mem_jacobsonRadical_of_range_le_jacobson_smul {M : ModCat.{v} C} {c : C}
     f ∈ jacobsonRadical ((yoneda C).obj c) M := by
   -- The element of `M` represented by `f` is a sum of elements `M(g)(y)` with `g` radical, and
   -- the morphism representing each `M(g)(y)` factors through the radical morphism `Hom(-, g)`.
-  rw [Submodule.range_yoneda, Submodule.spanSingleton_le_iff] at hf
+  rw [Submodule.range_yoneda_le_iff] at hf
   obtain ⟨n, Y, g, y, hg, hsum⟩ := (LeftMorphismIdeal.mem_smul_iff_exists_sum _ M).1 hf
   have hmap {d : C} (g : c ⟶ d) (y : M.obj.obj (op d)) :
       yonedaHomEquiv.symm (M.obj.map g.op y) = (yoneda C).map g ≫ yonedaHomEquiv.symm y := by
@@ -103,18 +103,16 @@ theorem range_le_jacobson_smul_iff_mem_jacobsonRadical [EssentiallySmall.{v} C]
       simpa only [Preadditive.sum_comp, Category.assoc, Category.id_comp] using
         biproduct.total (f := B) =≫ (e.inv ≫ r)
     simp only [Category.assoc, ← Preadditive.comp_sum, htot, e.hom_inv_id_assoc, hsr]
-  rw [Submodule.range_yoneda, Submodule.spanSingleton_le_iff, hsum, map_sum]
+  rw [Submodule.range_yoneda_le_iff, hsum, map_sum]
   refine AddSubgroup.sum_mem _ fun j _ ↦ ?_
-  rw [← Submodule.spanSingleton_le_iff, ← Submodule.range_yoneda]
+  rw [← Submodule.range_yoneda_le_iff]
   have hj : f ≫ s ≫ e.hom ≫ biproduct.π B j ∈ jacobsonRadical _ _ :=
     comp_mem_jacobsonRadical_right hf _
   obtain ⟨g, hg⟩ := (yoneda C).map_surjective (f ≫ s ≫ e.hom ≫ biproduct.π B j)
   rw [← hg, Functor.map_mem_jacobsonRadical_iff] at hj
   rw [← hg]
-  have hle := LeftMorphismIdeal.range_yoneda_map_le_smul
-    (jacobsonRadicalIdeal C : LeftMorphismIdeal C) (f := g) (by simpa using hj)
-  rw [← Submodule.lift_ι _ _ hle, Category.assoc]
-  exact (Submodule.range_comp_le _ _).trans (LeftMorphismIdeal.range_smul_ι_comp_le _ _)
+  exact LeftMorphismIdeal.range_comp_le_smul _ (LeftMorphismIdeal.range_yoneda_map_le_smul
+    (jacobsonRadicalIdeal C : LeftMorphismIdeal C) (f := g) (by simpa using hj)) _
 
 /-- A morphism into a projective module whose image lies in a superfluous submodule lies in the
 radical of the category of modules. The module values may lie in any universe. -/
@@ -134,11 +132,11 @@ theorem le_jacobson_smul_of_isSuperfluous [EssentiallySmall.{v} C] {P : ModCat.{
     [Projective P] {K : Submodule P} (hK : IsSuperfluous K) :
     K ≤ (jacobsonRadicalIdeal C : LeftMorphismIdeal C).smul P := by
   refine Submodule.le_def.2 fun ⟨c⟩ x hx ↦ ?_
-  have hf : Submodule.range (yonedaHomEquiv.symm x) ≤ K := by
-    rwa [Submodule.range_yoneda, Submodule.spanSingleton_le_iff, AddEquiv.apply_symm_apply]
-  have := range_le_jacobson_smul_iff_mem_jacobsonRadical.2
-    (mem_jacobsonRadical_of_range_le_of_isSuperfluous hK hf)
-  rwa [Submodule.range_yoneda, Submodule.spanSingleton_le_iff, AddEquiv.apply_symm_apply] at this
+  have hf : Submodule.range (yonedaHomEquiv.symm x) ≤ K :=
+    Submodule.range_yonedaHomEquiv_symm_le_iff.2 hx
+  exact Submodule.range_yonedaHomEquiv_symm_le_iff.1
+    (range_le_jacobson_smul_iff_mem_jacobsonRadical.2
+      (mem_jacobsonRadical_of_range_le_of_isSuperfluous hK hf))
 
 /-- **Bass's theorem.** Over an essentially small preadditive category, a projective module `P`
 satisfies `J(C) · P = P` exactly when it is zero. -/
@@ -159,9 +157,8 @@ theorem jacobson_smul_eq_top_iff_isZero [EssentiallySmall.{v} C] {P : ModCat.{v}
     have hu : IsIso (𝟙 V - r ≫ s) := by
       refine isIso_of_range_sub_id_le_jacobson_smul
         (isFinitelyPresentedFunctor_of_isFiniteFree hV).isFinitelyGeneratedFunctor ?_
-      rw [sub_sub_cancel_left, ← Preadditive.neg_comp,
-        ← Submodule.lift_ι _ (-r) (h ▸ le_top), Category.assoc]
-      exact (Submodule.range_comp_le _ _).trans (LeftMorphismIdeal.range_smul_ι_comp_le _ _)
+      rw [sub_sub_cancel_left, ← Preadditive.neg_comp]
+      exact LeftMorphismIdeal.range_comp_le_smul _ (g := -r) (h ▸ le_top) _
     have hs : f ≫ s = 0 := by
       rw [← cancel_mono (𝟙 V - r ≫ s), zero_comp, Preadditive.comp_sub, Category.comp_id,
         Category.assoc, reassoc_of% hsr, sub_self]
