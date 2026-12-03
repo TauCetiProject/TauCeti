@@ -116,7 +116,7 @@ theorem IsStandardHorospherical.isHorospherical {B H : HopfIdeal k G}
 
 /-- Conjugating both the subgroup and `B` by the same rational point preserves standardness. -/
 @[simp]
-theorem isStandardHorospherical_conjugate_iff (B H : HopfIdeal k G)
+theorem isStandardHorospherical_conjugate_conjugate_iff (B H : HopfIdeal k G)
     (g : WithConv (G →ₐ[k] k)) :
     IsStandardHorospherical G (B.conjugate g) (H.conjugate g) ↔
       IsStandardHorospherical G B H := by
