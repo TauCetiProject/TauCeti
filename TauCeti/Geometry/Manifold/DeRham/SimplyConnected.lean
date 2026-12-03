@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.DeRham.Wedge
 public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive
 public import TauCeti.Geometry.Manifold.Topology
 public import Mathlib.Topology.Homotopy.Lifting
+import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
+import TauCeti.Geometry.Manifold.DifferentialForm.Opens.ModelSpace
 
 /-!
 # `1`-forms on simply connected manifolds are exact
@@ -35,6 +37,15 @@ Poincaré lemma (`TauCeti.exists_mextDeriv_eq_nhds`), which is where finite dime
 Hausdorff property and completeness of the coefficient space are used. Manifolds with boundary or
 corners are included.
 
+On a simply connected open subset `D` of a real normed space, the same argument, applied to the
+manifold `D` with local primitives on balls from the star-convex Poincaré lemma
+(`StarConvex.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric`), shows that a `Cʳ` covector
+field `L` with symmetric derivative, `dL(v)(w) = dL(w)(v)`, is the gradient of a `Cʳ⁺¹` function
+(`IsSimplyConnected.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric`); in coordinates,
+a map `h : ℝ^ι → ℝ^ι` with `∂ⱼ hᵢ = ∂ᵢ hⱼ` is a gradient
+(`IsSimplyConnected.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_dotProduct_comm`). No
+finite dimensionality is needed here.
+
 ## Main declarations
 
 * `TauCeti.exists_isPrimitiveOn_univ_of_simplyConnectedSpace`: a `1`-form with local primitives on
@@ -47,6 +58,11 @@ corners are included.
   connected `M`.
 * `TauCeti.SmoothForm.wedge_mem_exactForms_of_simplyConnectedSpace`: on a simply connected
   manifold the wedge of a closed `1`-form with a closed form is exact.
+* `IsSimplyConnected.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric`: on a simply
+  connected open subset of a normed space, a covector field with symmetric derivative is a
+  gradient.
+* `IsSimplyConnected.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_dotProduct_comm`: the same
+  in coordinates on `ℝ^ι`.
 
 ## References
 
@@ -143,3 +159,91 @@ theorem SmoothForm.wedge_mem_exactForms_of_simplyConnectedSpace [SimplyConnected
     ((exactForms_one_eq_closedForms_of_simplyConnectedSpace (I := I) (M := M)).ge hα) hβ
 
 end TauCeti
+
+/-! ### Gradients on simply connected open subsets of a normed space -/
+
+namespace IsSimplyConnected
+
+open TauCeti TopologicalSpace
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {D : Set E}
+
+/-- **Covector fields with symmetric derivative on simply connected sets are gradients.** Let `D`
+be a simply connected open set and let `L : E → E →L[ℝ] F` be `Cʳ` on `D`, `r ≥ 1`, with
+symmetric derivative: `dL(v)(w) = dL(w)(v)` on `D`. Then `L` is the gradient of a `Cʳ⁺¹` function
+`S` on `D`: `dS = L`. This extends
+`StarConvex.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric` from star-convex sets. -/
+theorem exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric (hD : IsSimplyConnected D)
+    (hDo : IsOpen D) {L : E → E →L[ℝ] F} {r : ℕ∞} (hr : 1 ≤ r) (hL : ContDiffOn ℝ r L D)
+    (hsym : ∀ c ∈ D, ∀ v w, fderiv ℝ L c v w = fderiv ℝ L c w v) :
+    ∃ S : E → F, ContDiffOn ℝ (r + 1) S D ∧ ∀ c ∈ D, HasFDerivAt S (L c) c := by
+  -- On a ball around each point of `D`, `L` is the gradient of a function, by the star-convex
+  -- Poincaré lemma.
+  have hball : ∀ c ∈ D, ∃ ε > 0, ∃ S : E → F,
+      ContDiffOn ℝ (r + 1) S (Metric.ball c ε) ∧
+        ∀ c' ∈ Metric.ball c ε, HasFDerivAt S (L c') c' := by
+    intro c hc
+    obtain ⟨ε, hε, hεD⟩ := Metric.isOpen_iff.1 hDo c hc
+    exact ⟨ε, hε, ((convex_ball c ε).starConvex (Metric.mem_ball_self hε)
+      ).exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric Metric.isOpen_ball hr
+      (hL.mono hεD) fun c' hc' ↦ hsym c' (hεD hc')⟩
+  choose! ε hε S₀ hS₀ hS₀d using hball
+  -- These local gradients are local primitives of the `1`-form of `L` on the manifold `D`.
+  let U : Opens E := ⟨D, hDo⟩
+  have : SimplyConnectedSpace U := hD.simplyConnectedSpace
+  let φ : RoughForm 𝓘(ℝ, E) U F 1 := (RoughForm.flatOneFormEquiv U).symm fun x ↦ L x
+  have hprim (c : E) (hc : c ∈ D) :
+      IsPrimitiveOn φ (fun y : U ↦ S₀ c y) {y : U | (y : E) ∈ Metric.ball c (ε c)} := by
+    refine ⟨Metric.isOpen_ball.preimage continuous_subtypeVal, fun y hy ↦ ?_, fun y hy ↦ ?_⟩
+    · exact ((hS₀d c hc y hy).differentiableAt.mdifferentiableAt.comp y
+        ((contMDiff_subtypeVal (n := 1)).mdifferentiableAt one_ne_zero)).mdifferentiableWithinAt
+    · have h : RoughForm.flatOneFormEquiv U
+          (mextDeriv (RoughForm.ofFunction 𝓘(ℝ, E) fun y : U ↦ S₀ c y)) y =
+          RoughForm.flatOneFormEquiv U φ y := by
+        rw [RoughForm.flatOneFormEquiv_mextDeriv_ofFunction, (hS₀d c hc y hy).fderiv]
+        simp [φ]
+      have key (w : E) : mextDeriv (RoughForm.ofFunction 𝓘(ℝ, E) fun y : U ↦ S₀ c y) y ![w] =
+          φ y ![w] := by
+        rw [← RoughForm.flatOneFormEquiv_apply, ← RoughForm.flatOneFormEquiv_apply φ, h]
+      ext v
+      have hv : v = ![v 0] := funext fun i ↦ by fin_cases i; rfl
+      rw [hv]
+      exact key (v 0)
+  -- Since `D` is simply connected, they glue to a global primitive `f`.
+  obtain ⟨f, hf⟩ := exists_isPrimitiveOn_univ_of_simplyConnectedSpace (φ := φ) fun y ↦
+    ⟨_, _, Metric.mem_ball_self (hε y y.property), hprim y y.property⟩
+  classical
+  let S : E → F := fun x ↦ if hx : x ∈ D then f ⟨x, hx⟩ else 0
+  -- Near each point `c` of `D`, `S` is a translate of the local gradient on the ball around `c`.
+  have hloc (c : E) (hc : c ∈ D) : S =ᶠ[𝓝 c] fun x ↦ S₀ c x + (f ⟨c, hc⟩ - S₀ c c) := by
+    have h := hf.eventuallyEq_add_const (hprim c hc) (mem_univ (⟨c, hc⟩ : U))
+      (Metric.mem_ball_self (hε c hc))
+    rw [← hDo.isOpenEmbedding_subtypeVal.map_nhds_eq ⟨c, hc⟩]
+    refine Filter.eventually_map.2 (h.mono fun z hz ↦ ?_)
+    simpa [S, z.property] using hz
+  refine ⟨S, fun c hc ↦ ?_, fun c hc ↦ ?_⟩
+  · exact (((hS₀ c hc).contDiffAt (Metric.ball_mem_nhds c (hε c hc))).add contDiffAt_const
+      |>.congr_of_eventuallyEq (hloc c hc)).contDiffWithinAt
+  · exact ((hS₀d c hc c (Metric.mem_ball_self (hε c hc))).add_const _).congr_of_eventuallyEq
+      (hloc c hc)
+
+/-- **Closed coordinate one-forms on simply connected sets are exact.** Let `D` be a simply
+connected open set and let `h : (ι → ℝ) → (ι → ℝ)` be `Cʳ` on `D`, `r ≥ 1`, with symmetric
+derivative: `dh(v) ⬝ w = dh(w) ⬝ v` on `D`. Then `h` is the gradient of a `Cʳ⁺¹` function `S` on
+`D`: `dS = ∑ⱼ hⱼ dcⱼ`. This is
+`IsSimplyConnected.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric` in coordinates. -/
+theorem exists_contDiffOn_forall_hasFDerivAt_of_fderiv_dotProduct_comm {ι : Type*} [Fintype ι]
+    {h : (ι → ℝ) → ι → ℝ} {D : Set (ι → ℝ)} (hD : IsSimplyConnected D) (hDo : IsOpen D) {r : ℕ∞}
+    (hr : 1 ≤ r) (hh : ContDiffOn ℝ r h D)
+    (hsym : ∀ c ∈ D, ∀ v w, fderiv ℝ h c v ⬝ᵥ w = fderiv ℝ h c w ⬝ᵥ v) :
+    ∃ S : (ι → ℝ) → ℝ, ContDiffOn ℝ (r + 1) S D ∧
+      ∀ c ∈ D, HasFDerivAt S (∑ j, h c j • (ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ)) c := by
+  have hr' : (r : ℕ∞ω) ≠ 0 := (lt_of_lt_of_le zero_lt_one (by exact_mod_cast hr)).ne'
+  refine hD.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric
+    (L := fun c ↦ ∑ j, h c j • (ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ)) hDo hr
+    (ContDiffOn.sum fun j _ ↦ (contDiffOn_pi.1 hh j).smul_const _) fun c hcD v w ↦ ?_
+  have hhd := (hh.differentiableOn hr' c hcD).differentiableAt (hDo.mem_nhds hcD)
+  rw [fderiv_sum_smul_proj_apply hhd, fderiv_sum_smul_proj_apply hhd, hsym c hcD]
+
+end IsSimplyConnected
