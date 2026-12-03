@@ -102,6 +102,32 @@ theorem mapPointsFunctor_derivedMap_app_surjective
       k L)) :=
   mapPointsFunctor_app_surjective_of_injective L (derivedMap f) (derivedMap_injective f hf)
 
+/-- **The image of the derived subgroup of a closed subgroup is the derived subgroup of the
+image.** Let `f` be the coordinate morphism of a homomorphism `Spec K → Spec H` and let `J` cut
+out a closed subgroup `S` of `Spec K`, so that the scheme-theoretic image `f(S)` is cut out by
+`J.comap f`. The left side cuts out the scheme-theoretic image of the derived subgroup `D(S)`, and
+the right side cuts out `D(f(S))` inside `Spec H`. No injectivity of `f` is needed. -/
+theorem comap_comap_mkQuotient_derivedDefiningIdeal (f : H ⟶ K) (J : HopfIdeal k K) :
+    ((derivedDefiningIdeal (R := k) (quotient K J)).comap (mkQuotient K J).hom).comap f.hom =
+      (derivedDefiningIdeal (R := k) (quotient H (J.comap f.hom))).comap
+        (mkQuotient H (J.comap f.hom)).hom := by
+  let I := J.comap f.hom
+  have hIJ : I.map f.hom ≤ J := HopfIdeal.map_le_iff.mpr fun _ hx ↦ HopfIdeal.mem_comap.mp hx
+  -- The restriction `S → f(S)` is schematically dominant.
+  let fJ := quotientMap I J f hIJ
+  have hfJ : Function.Injective fJ.hom := by
+    refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ ?_
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+    rw [quotientMap_mk, Ideal.Quotient.eq_zero_iff_mem, HopfIdeal.mem_toIdeal] at hy
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr
+      (HopfIdeal.mem_toIdeal.mpr (HopfIdeal.mem_comap.mpr hy))
+  ext x
+  rw [HopfIdeal.mem_comap, HopfIdeal.mem_comap, HopfIdeal.mem_comap,
+    ← fJ.hom.comap_derivedDefiningIdeal_of_injective hfJ, HopfIdeal.mem_comap]
+  have key := congrArg (fun φ ↦ φ.hom x) (mkQuotient_comp_quotientMap I J f hIJ)
+  simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at key
+  rw [key]
+
 section AlgClosed
 
 variable {H K : _root_.CommHopfAlgCat.{u} k}

@@ -130,6 +130,15 @@ theorem mkQuotient_comp_derivedMap (f : H ⟶ K) :
       f ≫ mkQuotient K (derivedDefiningIdeal (R := R) K) :=
   mkQuotient_comp_liftQuotient _ _ _
 
+/-- The kernel of the restriction of a homomorphism to the derived subgroups is the intersection
+of its kernel with the derived subgroup of its source. In coordinates, the kernel Hopf ideal of
+`derivedMap f` is the image of the kernel Hopf ideal of `f` in the derived coordinate algebra. -/
+theorem kernelHopfIdeal_derivedMap (f : H ⟶ K) :
+    kernelHopfIdeal (derivedMap f) =
+      (kernelHopfIdeal f).map (mkQuotient K (derivedDefiningIdeal (R := R) K)).hom := by
+  rw [← kernelHopfIdeal_comp_of_surjective _ (mkQuotient_surjective H _) (derivedMap f),
+    mkQuotient_comp_derivedMap, kernelHopfIdeal_comp]
+
 /-- The map induced on derived coordinate algebras by the identity is the identity. -/
 @[simp]
 theorem derivedMap_id (H : _root_.CommHopfAlgCat.{v} R) :
