@@ -14,9 +14,11 @@ public import TauCeti.CategoryTheory.Sites.Descent.Stackification.MaximalCovers
 
 On the site of open subsets of the one-point space, the stackification of the constant
 pseudofunctor with fibre a category `D` has fibre `D` over the whole space
-(`TauCeti.OnePointStackificationExample.fiberEquivalence`). The constant pseudofunctor is not a
-prestack here: over the empty open set its Hom presheaves are not sheaves. So this uses the
-associated stack of an arbitrary pseudofunctor, `TauCeti.Stack.stackificationOfPseudofunctor`.
+(`TauCeti.OnePointStackificationExample.fiberEquivalence`). In general the constant
+pseudofunctor is not a prestack here: over the empty open set, which the empty sieve covers, its
+Hom presheaf between `M` and `N` is a sheaf only when there is exactly one morphism `M ⟶ N` in
+`D`. So this uses the associated stack of an arbitrary pseudofunctor,
+`TauCeti.Stack.stackificationOfPseudofunctor`, which needs no prestack hypothesis.
 
 The result need not be groupoid-valued: for `D` the category of types, the fibre over the whole
 space is not a groupoid (`TauCeti.OnePointStackificationExample.not_isGroupoid_types`).
