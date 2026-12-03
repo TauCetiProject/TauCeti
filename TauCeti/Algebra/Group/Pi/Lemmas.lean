@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.Algebra.Group.Pi.Lemmas
+public import Mathlib.Data.Fin.Tuple.Basic
 public import TauCeti.Logic.Function.Extend
 
 /-!
@@ -98,3 +100,18 @@ theorem Function.extend_const_eq_mulSingle {κ ι α : Type*} [Unique κ] [Decid
     Function.extend f (fun _ ↦ x) 1 = Pi.mulSingle (f default) x := by
   rw [← Subsingleton.pi_mulSingle_eq default x,
     (Function.injective_of_subsingleton f).extend_mulSingle]
+
+/-- Prepending a coordinate is a multiplicative equivalence for dependent tuples. -/
+@[to_additive /-- Prepending a coordinate is an additive equivalence for dependent tuples. -/]
+def Fin.consMulEquiv {n : ℕ} (G : Fin (n + 1) → Type*) [∀ i, Mul (G i)] :
+    G 0 × (∀ i : Fin n, G i.succ) ≃* (∀ i, G i) where
+  toEquiv := Fin.consEquiv G
+  map_mul' _ _ := by
+    funext i
+    exact Fin.cases rfl (fun _ => rfl) i
+
+/-- Evaluation of the multiplicative tuple equivalence prepends the first entry to the tail. -/
+@[to_additive (attr := simp) /-- Evaluation of the additive tuple equivalence prepends its head. -/]
+theorem Fin.consMulEquiv_apply {n : ℕ} (G : Fin (n + 1) → Type*) [∀ i, Mul (G i)]
+    (v : G 0 × (∀ i : Fin n, G i.succ)) : Fin.consMulEquiv G v = Fin.cons v.1 v.2 := by
+  rfl

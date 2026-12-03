@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
+public import Mathlib.GroupTheory.Commutator.Basic
+public import Mathlib.Algebra.Group.Pi.Lemmas
 public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
@@ -97,3 +99,28 @@ theorem subgroup_pi_univ_eq_pi {ι : Type*} {G : ι → Type*} [∀ i, Group (G 
     exact Subgroup.mem_top _
 
 end Set
+
+namespace Subgroup.Normal
+
+open scoped commutatorElement
+
+variable {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+
+/-- In a normal subgroup of a product, commutators of a coordinate projection with the entire
+factor lift to elements supported just on that coordinate. -/
+theorem commutator_map_eval_le_comap_mulSingle [DecidableEq ι]
+    (H : Subgroup (∀ i, G i)) [H.Normal] (i : ι) :
+    ⁅H.map (Pi.evalMonoidHom G i), (⊤ : Subgroup (G i))⁆ ≤ H.comap (MonoidHom.mulSingle G i) := by
+  apply commutator_le.mpr
+  rintro _ ⟨g, hg, rfl⟩ x _
+  have hmem := commutator_le_left H ⊤ (commutator_mem_commutator hg
+    (show Pi.mulSingle i x ∈ (⊤ : Subgroup (∀ j, G j)) from Subgroup.mem_top _))
+  rw [Subgroup.mem_comap, MonoidHom.mulSingle_apply, Pi.evalMonoidHom_apply]
+  convert hmem using 1
+  ext j
+  by_cases hj : j = i
+  · subst j
+    simp [commutatorElement_def]
+  · simp [commutatorElement_def, Pi.mulSingle_eq_of_ne hj]
+
+end Subgroup.Normal

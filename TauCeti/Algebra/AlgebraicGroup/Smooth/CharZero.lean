@@ -183,4 +183,9 @@ theorem HopfAlgebra.finrank_lie_eq_ringKrullDim_of_charZero (k : Type u) [Field 
     (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k
       (CommHopfAlgCat.of k H))
 
+/-- The coordinate ring of a finite-type affine group over a characteristic-zero field is reduced. -/
+theorem CommHopfAlgCat.isReduced_of_charZero {F : Type*} [Field F] [CharZero F]
+    (H : _root_.CommHopfAlgCat F) [Algebra.FiniteType F H] : IsReduced H :=
+  HopfAlgebra.isReduced_of_charZero F H
+
 end TauCeti

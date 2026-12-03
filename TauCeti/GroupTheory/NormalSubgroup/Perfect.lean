@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Finite
+public import TauCeti.Algebra.Group.Subgroup.Pi
 public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.Subgroup.Simple
 
@@ -29,10 +30,10 @@ theorem eq_top_of_not_le_center {G : Type*} [Group G] [Group.IsPerfect G]
   let q := QuotientGroup.mk' (center G)
   have : (H.map q).Normal := Normal.map inferInstance q (QuotientGroup.mk'_surjective _)
   have hq : H.map q = ⊤ := (eq_bot_or_eq_top _).resolve_left fun hz ↦
-    h (by simpa [q] using ((Subgroup.map_eq_bot_iff H).mp hz))
+    h (by simpa only [q, QuotientGroup.ker_mk'] using ((Subgroup.map_eq_bot_iff H).mp hz))
   have hs : H ⊔ center G = ⊤ := by
     have he := congrArg (Subgroup.comap q) hq
-    simpa [comap_map_eq, q] using he
+    simpa only [comap_map_eq, q, QuotientGroup.ker_mk', comap_top] using he
   apply top_unique
   simpa only [Group.IsPerfect.commutator_eq_top] using
     (commutator_le_of_self_sup_commutative_eq_top (N := H) hs)
@@ -40,23 +41,6 @@ theorem eq_top_of_not_le_center {G : Type*} [Group G] [Group.IsPerfect G]
 open scoped commutatorElement
 
 variable {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
-
-/-- In a normal subgroup of a product, commutators of a coordinate projection with the entire
-factor lift to elements supported just on that coordinate. -/
-theorem commutator_map_eval_le_comap_mulSingle [DecidableEq ι]
-    (H : Subgroup (∀ i, G i)) [H.Normal] (i : ι) :
-    ⁅H.map (Pi.evalMonoidHom G i), (⊤ : Subgroup (G i))⁆ ≤ H.comap (MonoidHom.mulSingle G i) := by
-  apply commutator_le.mpr
-  rintro _ ⟨g, hg, rfl⟩ x _
-  have hmem := commutator_le_left H ⊤ (commutator_mem_commutator hg
-    (show Pi.mulSingle i x ∈ (⊤ : Subgroup (∀ j, G j)) from trivial))
-  change Pi.mulSingle i ⁅g i, x⁆ ∈ H
-  convert hmem using 1
-  ext j
-  by_cases hj : j = i
-  · subst j
-    simp [commutatorElement_def]
-  · simp [commutatorElement_def, Pi.mulSingle_eq_of_ne hj]
 
 /-- A normal subdirect subgroup of a finite product of perfect groups contains every factor. -/
 theorem eq_top_of_map_eval_eq_top [Finite ι] [∀ i, Group.IsPerfect (G i)]

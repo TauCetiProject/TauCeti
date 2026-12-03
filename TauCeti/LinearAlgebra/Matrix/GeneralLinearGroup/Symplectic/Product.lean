@@ -35,7 +35,8 @@ theorem eq_top_of_forall_not_map_eval_le_center
   by_cases hi : m i = 0
   · have : Subsingleton (GLSymplecticFin (m i) K) := by
       rw [hi]
-      exact ⟨fun x y ↦ Subtype.ext <| Units.ext <| funext fun j ↦ Fin.elim0 j⟩
+      have : Subsingleton (Matrix.GeneralLinearGroup (Fin 0) K) := Units.val_injective.subsingleton
+      exact Subtype.val_injective.subsingleton (α := GLSymplecticFin 0 K)
     exact Subsingleton.elim _ _
   · have : NeZero (m i) := ⟨hi⟩
     have := isSimpleGroup_quotient_center (hp i)

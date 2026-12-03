@@ -114,6 +114,27 @@ theorem smooth_tensorProduct {H K : FiniteTypeCommHopfAlgCat.{u, v} R}
     smoothCommHopfAlgProperty.tensorProduct H.obj K.obj
       ((smoothCommHopfAlgProperty_iff _).mpr hH) ((smoothCommHopfAlgProperty_iff _).mpr hK)
 
+private theorem smooth_finTensor (R : Type u) [CommRing R] {n : ℕ}
+    (H : Fin n → FiniteTypeCommHopfAlgCat.{u, u} R) (h : ∀ i, Algebra.Smooth R (H i)) :
+    Algebra.Smooth R (FinTensor.finiteProduct R H) := by
+  induction n with
+  | zero =>
+    rw [FinTensor.finiteProduct_zero]
+    change Algebra.Smooth R R
+    exact ⟨inferInstance, inferInstance⟩
+  | succ n ih =>
+    let T := fun i : Fin n => H i.succ
+    rw [FinTensor.finiteProduct_succ]
+    exact smooth_tensorProduct (h 0) (ih T (fun i => h i.succ))
+
+variable (R : Type u) [CommRing R] {ι : Type*} [Finite ι]
+
+/-- A product over any finite index type is smooth when all its factors are smooth. -/
+theorem smooth_iteratedTensorProduct (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
+    (h : ∀ i, Algebra.Smooth R (H i)) : Algebra.Smooth R (iteratedTensorProduct R H) := by
+  rw [iteratedTensorProduct_def]
+  exact smooth_finTensor R _ (fun j => h ((Finite.equivFin ι).symm j))
+
 end FiniteTypeCommHopfAlgCat
 
 end
