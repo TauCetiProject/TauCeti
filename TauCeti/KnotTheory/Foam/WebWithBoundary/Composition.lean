@@ -385,11 +385,32 @@ def glueEquiv :
         Middle t :=
   (compTailEquiv f g).symm.trans ((f.next.sumCongr g.next).trans (compHeadEquiv f g))
 
+/-- Gluing follows an edge in its factor and reads its target in the stack. -/
+theorem glueEquiv_apply (x) :
+    glueEquiv f g x =
+      compHeadEquiv f g ((f.next.sumCongr g.next) ((compTailEquiv f g).symm x)) := (rfl)
+
 /-- Labels at the sources of the two webs, read through the stack. -/
 def glueTailLabel
     (x : ((f.Merge ⊕ g.Merge) ⊕ (f.Split ⊕ g.Split) × Fin 2 ⊕ Port s true ⊕ Port r false) ⊕
       Middle t) : Λ :=
   Sum.elim f.label g.label ((compTailEquiv f g).symm x)
+
+/-- A merge source in the left factor keeps its label in the stack. -/
+@[simp] theorem glueTailLabel_inl_merge_inl (v : f.Merge) :
+    glueTailLabel f g (.inl (.inl (.inl v))) = f.label (.inl v) := (rfl)
+
+/-- A merge source in the right factor keeps its label in the stack. -/
+@[simp] theorem glueTailLabel_inl_merge_inr (v : g.Merge) :
+    glueTailLabel f g (.inl (.inl (.inr v))) = g.label (.inl v) := (rfl)
+
+/-- A split source in the left factor keeps its label in the stack. -/
+@[simp] theorem glueTailLabel_inl_split_inl (v : f.Split) (j : Fin 2) :
+    glueTailLabel f g (.inl (.inr (.inl (.inl v, j)))) = f.label (.inr (.inl (v, j))) := (rfl)
+
+/-- A split source in the right factor keeps its label in the stack. -/
+@[simp] theorem glueTailLabel_inl_split_inr (v : g.Split) (j : Fin 2) :
+    glueTailLabel f g (.inl (.inr (.inl (.inr v, j)))) = g.label (.inr (.inl (v, j))) := (rfl)
 
 /-- Reading a boundary edge label through the stack keeps its label in its factor. -/
 @[simp] theorem glueTailLabel_inl_source (p : Port s true) :
@@ -412,6 +433,38 @@ def glueHeadLabel
     (x : ((f.Merge ⊕ g.Merge) × Fin 2 ⊕ (f.Split ⊕ g.Split) ⊕ Port s false ⊕ Port r true) ⊕
       Middle t) : Λ :=
   Sum.elim f.headLabel g.headLabel ((compHeadEquiv f g).symm x)
+
+/-- A merge target in the left factor keeps its label in the stack. -/
+@[simp] theorem glueHeadLabel_inl_merge_inl (v : f.Merge) (j : Fin 2) :
+    glueHeadLabel f g (.inl (.inl (.inl v, j))) = f.headLabel (.inl (v, j)) := (rfl)
+
+/-- A merge target in the right factor keeps its label in the stack. -/
+@[simp] theorem glueHeadLabel_inl_merge_inr (v : g.Merge) (j : Fin 2) :
+    glueHeadLabel f g (.inl (.inl (.inr v, j))) = g.headLabel (.inl (v, j)) := (rfl)
+
+/-- A split target in the left factor keeps its label in the stack. -/
+@[simp] theorem glueHeadLabel_inl_split_inl (v : f.Split) :
+    glueHeadLabel f g (.inl (.inr (.inl (.inl v)))) = f.headLabel (.inr (.inl v)) := (rfl)
+
+/-- A split target in the right factor keeps its label in the stack. -/
+@[simp] theorem glueHeadLabel_inl_split_inr (v : g.Split) :
+    glueHeadLabel f g (.inl (.inr (.inl (.inr v)))) = g.headLabel (.inr (.inl v)) := (rfl)
+
+/-- An outer source boundary target keeps its label in the left factor. -/
+@[simp] theorem glueHeadLabel_inl_source (p : Port s false) :
+    glueHeadLabel f g (.inl (.inr (.inr (.inl p)))) = f.headLabel (.inr (.inr (.inl p))) := (rfl)
+
+/-- An outer target boundary target keeps its label in the right factor. -/
+@[simp] theorem glueHeadLabel_inl_target (p : Port r true) :
+    glueHeadLabel f g (.inl (.inr (.inr (.inr p)))) = g.headLabel (.inr (.inr (.inr p))) := (rfl)
+
+/-- A downward middle target keeps its label in the right factor. -/
+@[simp] theorem glueHeadLabel_inr_inl (p : Port t false) :
+    glueHeadLabel f g (.inr (.inl p)) = g.headLabel (.inr (.inr (.inl p))) := (rfl)
+
+/-- An upward middle target keeps its label in the left factor. -/
+@[simp] theorem glueHeadLabel_inr_inr (p : Port t true) :
+    glueHeadLabel f g (.inr (.inr p)) = f.headLabel (.inr (.inr (.inr p))) := (rfl)
 
 theorem glueHeadLabel_glueEquiv (x) :
     glueHeadLabel f g (glueEquiv f g x) = glueTailLabel f g x := by
