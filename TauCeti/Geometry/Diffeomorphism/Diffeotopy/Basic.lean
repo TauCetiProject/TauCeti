@@ -52,6 +52,9 @@ specialization to bundled smooth embeddings, used for geometric knot presentatio
 * `TauCeti.Diffeotopy.timeSlice_transDiffeomorph_eq_mul_mul_inv` and
   `final_transDiffeomorph_eq_mul_mul_inv`: conjugating a diffeotopy by a self-diffeomorphism `f`
   conjugates its time slices by `f` in the self-diffeomorphism group.
+* `TauCeti.Diffeotopy.apply_mem_connectedComponent` and
+  `preimage_timeSlice_connectedComponent`: every time slice maps each connected component of `M`
+  onto itself.
 * `TauCeti.Diffeotopy.comp_cylinderMap_of_semiconj`: a map intertwining two diffeotopies at every
   time intertwines their motions on the cylinders; `semiconj_symm_timeSlice_transDiffeomorph`
   is the instance `f⁻¹` for a conjugated diffeotopy.
@@ -255,6 +258,11 @@ def cylinderMap : M × I → M :=
 @[simp]
 theorem cylinderMap_apply (p : M × I) : Φ.cylinderMap p = Φ (p.2, p.1) :=
   (rfl)
+
+/-- The motion on the cylinder is read off the time slices: `Φ.cylinderMap (x, t) = φ_t x`. -/
+theorem cylinderMap_apply_eq_timeSlice_apply (p : M × I) :
+    Φ.cylinderMap p = Φ.timeSlice p.2 p.1 :=
+  (Φ.timeSlice_apply p.2 p.1).symm
 
 theorem contMDiff_cylinderMap : ContMDiff (J.prod (𝓡∂ 1)) J n Φ.cylinderMap :=
   Φ.contMDiff.comp (contMDiff_snd.prodMk contMDiff_fst)
@@ -477,6 +485,29 @@ theorem symm_apply_eq_self_iff {t : I} {x : M} : Φ.symm (t, x) = x ↔ Φ (t, x
   · intro h
     conv_lhs => rw [← h]
     exact (Φ.timeSlice t).symm_apply_apply x
+
+/-! ### Connected components -/
+
+/-- A diffeotopy moves no point out of its connected component: `t ↦ Φ (t, x)` is a path from `x`
+to `Φ (t, x)`. -/
+theorem apply_mem_connectedComponent (t : I) (x : M) : Φ (t, x) ∈ connectedComponent x := by
+  have hc : Continuous fun s : I ↦ Φ (s, x) :=
+    Φ.contMDiff.continuous.comp (continuous_id.prodMk continuous_const)
+  refine (isPreconnected_univ.image _ hc.continuousOn).subset_connectedComponent
+    ⟨0, Set.mem_univ _, Φ.apply_zero x⟩ ⟨t, Set.mem_univ _, rfl⟩
+
+/-- The connected component of `Φ (t, x)` is that of `x`. -/
+theorem connectedComponent_apply (t : I) (x : M) :
+    connectedComponent (Φ (t, x)) = connectedComponent x :=
+  (connectedComponent_eq (Φ.apply_mem_connectedComponent t x)).symm
+
+/-- Every time slice of a diffeotopy maps each connected component onto itself: the preimage of a
+component under `φ_t` is that component. -/
+theorem preimage_timeSlice_connectedComponent (t : I) (x : M) :
+    Φ.timeSlice t ⁻¹' connectedComponent x = connectedComponent x := by
+  ext y
+  rw [Set.mem_preimage, timeSlice_apply, ← connectedComponent_eq_iff_mem,
+    Φ.connectedComponent_apply, connectedComponent_eq_iff_mem]
 
 /-- If two diffeotopies are the identity outside `K` and outside `L` at every time, their
 pointwise composite is the identity outside `K ∪ L` at every time. -/
