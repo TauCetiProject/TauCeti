@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
+import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
-import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
 # Galerkin approximation of the Dirichlet problem
@@ -46,6 +46,8 @@ the gradient seminorm:
 * `TauCeti.existsUnique_isGalerkinSolution_of_separatingLeft`: unique solvability in a
   finite-dimensional `V_h` whenever the energy form separates `V_h` on the left, that is,
   `a(w, ·) = 0` on `V_h` forces `w = 0` for `w ∈ V_h`.
+* `TauCeti.PDE.UniformlyEllipticOn.memLp_energyIntegrand_of_drift_eq_zero_on`: with a drift
+  vanishing on `Ω` and a bounded mass coefficient, the energy density is essentially bounded.
 * `TauCeti.PDE.UniformlyEllipticOn.eq_zero_of_energyFormH1_self_eq_zero`: for a uniformly elliptic
   operator with no drift and a bounded nonnegative mass coefficient, `a(w, w) = 0` forces `w = 0`
   in `H¹₀(Ω)`.
@@ -145,9 +147,9 @@ theorem existsUnique_isGalerkinSolution_of_separatingLeft [FiniteDimensional ℝ
       energyFormH1 a b c (w : W1p mu Omega 2) (v : W1p mu Omega 2) = 0) → w = 0)
     (f : Lp ℝ 2 (mu.restrict Omega)) :
     ∃! uh : W1p0 mu Omega 2, IsGalerkinSolution a b c f Vh uh := by
-  -- The energy form restricted to `V_h × V_h` is left-separating, hence a bijection of `V_h` onto
-  -- its dual.
-  let B : Vh →ₗ[ℝ] Vh →ₗ[ℝ] ℝ := LinearMap.domRestrict₁₂
+  -- The energy form restricted to `V_h × V_h` is left-separating, hence nondegenerate in finite
+  -- dimension, and so identifies `V_h` with its dual.
+  let B : LinearMap.BilinForm ℝ Vh := LinearMap.domRestrict₁₂
     (ContinuousLinearMap.toLinearMap₁₂ (energyFormH1L0 (mu := mu) (Omega := Omega) hcoeff)) Vh Vh
   have hB (w : Vh) {v : W1p0 mu Omega 2} (hv : v ∈ Vh) :
       B w ⟨v, hv⟩ = energyFormH1 a b c ((w : W1p0 mu Omega 2) : W1p mu Omega 2)
@@ -156,15 +158,38 @@ theorem existsUnique_isGalerkinSolution_of_separatingLeft [FiniteDimensional ℝ
       energyFormH1L0_apply]
   have hsep : B.SeparatingLeft := fun w hw =>
     Subtype.ext (hVh w w.property fun v hv => (hB w hv).symm.trans (hw ⟨v, hv⟩))
-  obtain ⟨w, hw⟩ := (LinearMap.SeparatingLeft.bijective (V := Vh) hsep).2
+  -- Instance search and unification do not see through the `AddCommGroup` and `AddCommMonoid`
+  -- structures of `V_h`, which come from the non-exposed `W1p0`, so the instance and the
+  -- carrier `V_h` are supplied by hand.
+  have : Module.Free ℝ Vh := Module.Free.of_divisionRing ℝ Vh
+  have hnd := LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft (R₂ := ℝ) (M₂ := Vh) hsep
+  obtain ⟨w, hw⟩ := (LinearMap.BilinForm.toDual (V := Vh) B hnd).surjective
     ((dirichletForcing f).toLinearMap.domRestrict Vh)
   have hsol : IsGalerkinSolution a b c f Vh w := ⟨w.property, fun v hv => by
-    rw [← hB w hv, hw, LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe]⟩
+    have hwv := (LinearMap.BilinForm.toDual_def hnd).symm.trans (LinearMap.congr_fun hw ⟨v, hv⟩)
+    rwa [LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe, hB w hv] at hwv⟩
   exact ⟨w, hsol, fun uh huh => huh.unique hcoeff hVh hsol⟩
 
 section Elliptic
 
 variable [DecidableEq ι] {lam Lam gamma : ℝ}
+
+omit [mu.IsAddHaarMeasure] in
+/-- **Essential boundedness of the energy density with a drift vanishing on `Ω`.** Let `a` be
+measurable and uniformly elliptic on `Ω`, let the drift vanish on `Ω` and let the mass coefficient
+`c` be measurable and bounded on `Ω`. Then the field of pointwise energy forms is essentially
+bounded on `Ω`: it agrees almost everywhere on `Ω` with the drift-free field of
+`TauCeti.PDE.UniformlyEllipticOn.memLp_energyIntegrand_zero_drift`. -/
+theorem PDE.UniformlyEllipticOn.memLp_energyIntegrand_of_drift_eq_zero_on
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_zero : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), b x = 0)
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) :
+    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
+  (h.memLp_energyIntegrand_zero_drift ha hc hc_bound).ae_eq <| by
+    filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+    rw [hb_zero x hx, Pi.zero_apply]
 
 /-- **The drift-free energy form is definite on `H¹₀(Ω)`.** Let `a` be measurable and uniformly
 elliptic on `Ω`, let the drift vanish on `Ω` and let the mass coefficient `c` be measurable,
@@ -203,10 +228,7 @@ theorem existsUnique_isGalerkinSolution [Nonempty ι]
     (Vh : Submodule ℝ (W1p0 mu Omega 2)) [FiniteDimensional ℝ Vh]
     (f : Lp ℝ 2 (mu.restrict Omega)) :
     ∃! uh : W1p0 mu Omega 2, IsGalerkinSolution a b c f Vh uh := by
-  have hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
-    (h.memLp_energyIntegrand_zero_drift ha hc hc_bound).ae_eq <| by
-      filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-      rw [hb_zero x hx, Pi.zero_apply]
+  have hcoeff := h.memLp_energyIntegrand_of_drift_eq_zero_on ha hc hb_zero hc_bound
   exact existsUnique_isGalerkinSolution_of_separatingLeft hcoeff (fun w hw hw0 =>
     h.eq_zero_of_energyFormH1_self_eq_zero ha hc hb_zero hc_bound hc_nonneg (hw0 w hw)) f
 
@@ -223,10 +245,7 @@ theorem IsGalerkinSolution.eq_of_mem [Nonempty ι]
     (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x)
     (huh : IsGalerkinSolution a b c f Vh uh) (hu : IsWeakSolutionDirichlet a b c f u)
     (hmem : u ∈ Vh) : uh = u := by
-  have hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
-    (h.memLp_energyIntegrand_zero_drift ha hc hc_bound).ae_eq <| by
-      filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-      rw [hb_zero x hx, Pi.zero_apply]
+  have hcoeff := h.memLp_energyIntegrand_of_drift_eq_zero_on ha hc hb_zero hc_bound
   exact huh.unique hcoeff (fun w hw hw0 =>
     h.eq_zero_of_energyFormH1_self_eq_zero ha hc hb_zero hc_bound hc_nonneg (hw0 w hw))
     (hu.isGalerkinSolution hmem)

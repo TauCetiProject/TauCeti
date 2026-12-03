@@ -17,11 +17,10 @@ import Mathlib.Tactic.LinearCombination
 A semilinear map of two arguments `B` that is definite off the origin, `B x x ≠ 0` for `x ≠ 0`,
 **separates** vectors: two vectors pairing identically against every vector are equal, because
 their difference pairs to zero with itself. On a finite-dimensional space, a separating form
-represents every pairing by a linear map, a form definite off the origin identifies the space
-semilinearly with its dual, and a left-separating bilinear form identifies it linearly with its
-dual. In any dimension, the pairings of a vector with two linearly independent vectors can be
-prescribed independently through a left-separating form. In general, a sesquilinear map
-separates on the left exactly when it is injective in its left argument.
+represents every pairing by a linear map, and a form definite off the origin identifies the space
+semilinearly with its dual. In any dimension, the pairings of a vector with two linearly
+independent vectors can be prescribed independently through a left-separating form. In general,
+a sesquilinear map separates on the left exactly when it is injective in its left argument.
 
 ## Main results
 
@@ -32,8 +31,6 @@ separates on the left exactly when it is injective in its left argument.
   form on a finite-dimensional space.
 * `LinearMap.bijective_of_apply_self_ne_zero`: on a finite-dimensional space, a form definite off
   the origin is a bijection onto the dual.
-* `LinearMap.SeparatingLeft.bijective`: on a finite-dimensional space, a left-separating bilinear
-  form is a bijection onto the dual.
 * `LinearMap.SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent`: through a
   left-separating form, the pairings with two linearly independent vectors can be prescribed
   independently.
@@ -110,16 +107,6 @@ theorem bijective_of_apply_self_ne_zero {K V : Type*} [Field K] [AddCommGroup V]
       hdef' u ((Submodule.mem_dualCoannihilator u).1 hu _ ⟨u, rfl⟩)
   rw [hbot, finrank_bot, add_zero] at hW
   rw [hW, Subspace.dual_finrank_eq]
-
-/-- **A left-separating form on a finite-dimensional space is a bijection onto the dual.** If
-`B x y = 0` for all `y` forces `x = 0`, then every linear functional is `B u` for a unique `u`.
-This is the unique solvability of a square linear system `B u = ℓ`, such as a Galerkin system,
-from its injectivity alone. -/
-theorem SeparatingLeft.bijective {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] {B : V →ₗ[K] V →ₗ[K] K} (hB : B.SeparatingLeft) :
-    Function.Bijective B :=
-  ⟨hB.injective, (injective_iff_surjective_of_finrank_eq_finrank
-    (Subspace.dual_finrank_eq (K := K) (V := V)).symm).1 hB.injective⟩
 
 /-- **Prescribing two pairings through a left-separating form.** Over a field, let `B` pair `V`
 with `W` and separate the vectors of `V`. For linearly independent `u` and `v` and any `a` and `b`
