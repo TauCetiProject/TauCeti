@@ -9,8 +9,6 @@ public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
-import TauCeti.RingTheory.LocalRing.RingHom.Basic
-
 /-!
 # Parahoric determinant-product eigenvectors and Iwahori character descent
 
@@ -172,8 +170,9 @@ theorem exists_apply_permutationGL_eq_smul_of_forall_comp_residue_eq
   -- By surjectivity of `Units.map (residue R)` and injectivity of `χ`, `σ` preserves `b`,
   -- so `apply_permutationGL_of_parahoric_detProd` applies.
   ⟨_, apply_permutationGL_of_parahoric_detProd ρ b χ hy fun i ↦
-    hχ ((MonoidHom.cancel_right (TauCeti.IsLocalRing.surjective_unitsMap_residue R)).mp
-      (MonoidHom.ext (hσ i)))⟩
+    hχ ((MonoidHom.cancel_right
+      (IsLocalRing.surjective_units_map_of_local_ringHom (residue R) residue_surjective
+        inferInstance)).mp (MonoidHom.ext (hσ i)))⟩
 
 end DiagonalAndPermutation
 

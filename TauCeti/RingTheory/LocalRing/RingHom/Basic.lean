@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.Nilpotent.Basic
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
@@ -39,9 +38,6 @@ this counts the general linear group over `ℤ/pᵏ` from that over `𝔽_p`.
 For a surjection of local rings `A → A'`, the image of the maximal ideal of `A` has radical the
 maximal ideal of `A'` (`TauCeti.IsLocalRing.radical_map_maximalIdeal_of_surjective`): the closed
 point of `Spec A'` is the only point over the closed point of `Spec A`.
-
-For a commutative local ring `R`, the residue map is surjective on units
-(`TauCeti.IsLocalRing.surjective_unitsMap_residue`).
 -/
 
 public section
@@ -123,11 +119,5 @@ theorem radical_map_maximalIdeal_of_surjective (hf : Function.Surjective (algebr
       IsLocalRing.maximalIdeal A' := by
   rw [IsLocalRing.map_maximalIdeal_of_surjective _ hf]
   exact (IsLocalRing.maximalIdeal.isMaximal _).isPrime.radical
-
-/-- The residue map of a commutative local ring is surjective on units. -/
-theorem surjective_unitsMap_residue (R : Type*) [CommRing R] [IsLocalRing R] :
-    Function.Surjective (Units.map (IsLocalRing.residue R).toMonoidHom) :=
-  IsLocalRing.surjective_units_map_of_local_ringHom (IsLocalRing.residue R)
-    (IsLocalRing.residue_surjective (R := R)) inferInstance
 
 end TauCeti.IsLocalRing
