@@ -95,7 +95,8 @@ theorem switchCoefficient_def (u : K) : switchCoefficient u = 2 - u - u⁻¹ :=
 same coefficient. -/
 @[simp]
 theorem switchCoefficient_inv (u : K) : switchCoefficient u⁻¹ = switchCoefficient u := by
-  rw [switchCoefficient_def, switchCoefficient_def, inv_inv, sub_sub, sub_sub, add_comm u⁻¹]
+  simp only [switchCoefficient_def, inv_inv]
+  ring
 
 @[simp]
 theorem switchCoefficient_one : switchCoefficient (1 : K) = 0 := by
@@ -175,7 +176,7 @@ variable {R : Type*} [CommRing R]
 /-- The *switch monodromy word* `[[1, σ c], [0, 1]] [[1, 0], [τ c, 1]]ᵏ` in the two opposite
 unipotents with off-diagonal entries `σ c` and `τ c`. For `c` a switch coefficient and signs
 `σ, τ ∈ {1, -1}`, these unipotents are the two local monodromies on a character part of the
-cohomology of a cyclic cover. -/
+first homology of a cyclic cover. -/
 def switchMonodromyWord (c σ τ : R) (k : ℕ) : Matrix (Fin 2) (Fin 2) R :=
   transvection 0 1 (σ * c) * transvection 1 0 (τ * c) ^ k
 
@@ -184,12 +185,13 @@ theorem switchMonodromyWord_def (c σ τ : R) (k : ℕ) :
   (rfl)
 
 /-- The entries of the switch monodromy word. -/
-theorem switchMonodromyWord_eq_of (c σ τ : R) (k : ℕ) :
+theorem switchMonodromyWord_fin_two (c σ τ : R) (k : ℕ) :
     switchMonodromyWord c σ τ k = !![1 + σ * τ * k * c ^ 2, σ * c; k * (τ * c), 1] := by
   rw [switchMonodromyWord_def, transvection_pow (by decide)]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [transvection, Matrix.mul_apply, Fin.sum_univ_two]
-  ring
+  fin_cases i <;> fin_cases j <;>
+    simp [transvection, Matrix.mul_apply, Fin.sum_univ_two, sq, mul_comm, mul_left_comm,
+      mul_assoc]
 
 @[simp]
 theorem switchMonodromyWord_zero (c σ τ : R) :
@@ -198,13 +200,13 @@ theorem switchMonodromyWord_zero (c σ τ : R) :
 
 @[simp]
 theorem det_switchMonodromyWord (c σ τ : R) (k : ℕ) : (switchMonodromyWord c σ τ k).det = 1 := by
-  rw [switchMonodromyWord_eq_of, det_fin_two_of]
+  rw [switchMonodromyWord_fin_two, det_fin_two_of]
   ring
 
 @[simp]
 theorem trace_switchMonodromyWord (c σ τ : R) (k : ℕ) :
     (switchMonodromyWord c σ τ k).trace = 2 + σ * τ * k * c ^ 2 := by
-  rw [switchMonodromyWord_eq_of, trace_fin_two_of]
+  rw [switchMonodromyWord_fin_two, trace_fin_two_of]
   ring
 
 /-- The switch monodromy word commutes with ring homomorphisms, such as reduction modulo a
@@ -212,7 +214,7 @@ coefficient prime. -/
 @[simp]
 theorem map_switchMonodromyWord {S : Type*} [CommRing S] (f : R →+* S) (c σ τ : R) (k : ℕ) :
     (switchMonodromyWord c σ τ k).map f = switchMonodromyWord (f c) (f σ) (f τ) k := by
-  rw [switchMonodromyWord_eq_of, switchMonodromyWord_eq_of]
+  rw [switchMonodromyWord_fin_two, switchMonodromyWord_fin_two]
   ext i j
   fin_cases i <;> fin_cases j <;> simp
 
@@ -228,8 +230,8 @@ theorem separable_charpoly_switchMonodromyWord_iff :
     (switchMonodromyWord c σ τ k).charpoly.Separable ↔
       σ * τ * k * c ^ 2 ≠ 0 ∧ σ * τ * k * c ^ 2 ≠ -4 := by
   rw [separable_charpoly_iff_of_det_eq_one_fin_two (det_switchMonodromyWord c σ τ k),
-    trace_switchMonodromyWord, Ne, Ne, Ne, Ne, add_eq_left, ← eq_sub_iff_add_eq']
-  norm_num
+    trace_switchMonodromyWord]
+  grind
 
 /-- **One word for all signs**: if `k c²` is none of `0`, `4` and `-4`, the switch monodromy word
 of length `k` has distinct eigenvalues whenever the product `σ τ` of the signs is `1` or `-1`. -/
