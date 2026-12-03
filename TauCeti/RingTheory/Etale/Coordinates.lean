@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RingHom.Etale
-import Mathlib.RingTheory.Kaehler.Polynomial
+import TauCeti.RingTheory.Kaehler.FormallyEtale
 
 /-!
 # Infinitesimal lifting criterion for étale coordinates
@@ -39,23 +39,25 @@ section Coordinates
 variable {k : Type u} [CommRing k] {R : Type v} [CommRing R] [Algebra k R]
   {ι : Type w} {x : ι → R}
 
-/-- Upgrade a `k`-algebra map `u : R →ₐ[k] B` sending `x i ↦ y i` to an `MvPolynomial ι k`-algebra
-map when `R` and `B` carry the `aeval x` and `aeval y` algebra structures. -/
+/-- Upgrade a `k`-algebra map `u : R →ₐ[k] B` sending `x i ↦ algebraMap (MvPolynomial ι k) B (X i)`
+to an `MvPolynomial ι k`-algebra map when `R` carries the `aeval x` algebra structure. -/
 private def liftToMvPolynomial {B : Type*} [CommRing B] [Algebra k B]
-    (y : ι → B) (u : R →ₐ[k] B) (hu : ∀ i, u (x i) = y i) :
+    [Algebra (MvPolynomial ι k) B] [IsScalarTower k (MvPolynomial ι k) B]
+    (u : R →ₐ[k] B) (hu : ∀ i, u (x i) = algebraMap (MvPolynomial ι k) B (X i)) :
     letI : Algebra (MvPolynomial ι k) R := (aeval (R := k) x).toRingHom.toAlgebra
-    letI : Algebra (MvPolynomial ι k) B := (aeval (R := k) y).toRingHom.toAlgebra
     R →ₐ[MvPolynomial ι k] B :=
   letI : Algebra (MvPolynomial ι k) R := (aeval (R := k) x).toRingHom.toAlgebra
-  letI : Algebra (MvPolynomial ι k) B := (aeval (R := k) y).toRingHom.toAlgebra
   { u.toRingHom with
     commutes' := fun p ↦ by
-      rw [algebraMap_toAlgebra, algebraMap_toAlgebra]
-      simpa [hu] using AlgHom.congr_fun (MvPolynomial.comp_aeval x u) p }
+      rw [algebraMap_toAlgebra]
+      exact AlgHom.congr_fun
+        (MvPolynomial.algHom_ext (f := u.comp (aeval (R := k) x))
+          (g := IsScalarTower.toAlgHom k (MvPolynomial ι k) B) fun i ↦ by simp [hu i]) p }
 
 private theorem liftToMvPolynomial_apply {B : Type*} [CommRing B] [Algebra k B]
-    (y : ι → B) (u : R →ₐ[k] B) (hu : ∀ i, u (x i) = y i) (r : R) :
-    liftToMvPolynomial (x := x) y u hu r = u r :=
+    [Algebra (MvPolynomial ι k) B] [IsScalarTower k (MvPolynomial ι k) B]
+    (u : R →ₐ[k] B) (hu : ∀ i, u (x i) = algebraMap (MvPolynomial ι k) B (X i)) (r : R) :
+    liftToMvPolynomial (x := x) u hu r = u r :=
   rfl
 
 private noncomputable def shiftEquiv (c : ι → k) : MvPolynomial ι k ≃ₐ[k] MvPolynomial ι k :=
@@ -74,6 +76,13 @@ private theorem etale_formallyEtale {A B : Type*} [CommRing A] [CommRing B] {f :
   algebraize [f]
   exact formallyEtale_algebraMap.2 (etale_algebraMap.1 hf).formallyEtale
 
+private theorem etale_comp {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
+    {f : A →+* B} {g : B →+* C} (hf : f.Etale) (hg : g.Etale) : (g.comp f).Etale := by
+  algebraize [f, g, g.comp f]
+  have : Algebra.Etale A B := etale_algebraMap.1 hf
+  have : Algebra.Etale B C := etale_algebraMap.1 hg
+  exact etale_algebraMap.2 (Algebra.Etale.comp A B C)
+
 /-- If `MvPolynomial.aeval x` is formally unramified, two `k`-algebra maps `R →ₐ[k] B` agreeing
 modulo a nilpotent kernel and on every `x i` are equal. -/
 theorem RingHom.FormallyUnramified.algHom_ext_aeval
@@ -84,8 +93,10 @@ theorem RingHom.FormallyUnramified.algHom_ext_aeval
     (h_coord : ∀ i : ι, s (x i) = t (x i)) : s = t := by
   algebraize [(aeval (R := k) x).toRingHom, (aeval (R := k) fun i ↦ t (x i)).toRingHom]
   have : Algebra.FormallyUnramified (MvPolynomial ι k) R := formallyUnramified_algebraMap.1 hx
-  let s' : R →ₐ[MvPolynomial ι k] B := liftToMvPolynomial (fun i ↦ t (x i)) s h_coord
-  let t' : R →ₐ[MvPolynomial ι k] B := liftToMvPolynomial (fun i ↦ t (x i)) t fun _ ↦ rfl
+  let s' : R →ₐ[MvPolynomial ι k] B := liftToMvPolynomial s fun i ↦ by
+    simpa [algebraMap_toAlgebra] using h_coord i
+  let t' : R →ₐ[MvPolynomial ι k] B := liftToMvPolynomial t fun i ↦ by
+    simp [algebraMap_toAlgebra]
   have heq : s' = t' := Algebra.FormallyUnramified.ext' π.toRingHom hπ_nil s' t' fun r ↦ by
     simpa [s', t', liftToMvPolynomial_apply] using AlgHom.congr_fun h_comp r
   exact AlgHom.ext fun r ↦ by
@@ -103,9 +114,9 @@ theorem RingHom.FormallyEtale.existsUnique_algHom_aeval
     (aeval (R := k) fun i ↦ π (b i)).toRingHom]
   have : Algebra.FormallyEtale (MvPolynomial ι k) R := formallyEtale_algebraMap.1 hx
   let π' : B →ₐ[MvPolynomial ι k] A :=
-    liftToMvPolynomial (x := b) (fun i ↦ π (b i)) π fun _ ↦ rfl
+    liftToMvPolynomial (x := b) π fun i ↦ by simp [algebraMap_toAlgebra]
   let ζ' : R →ₐ[MvPolynomial ι k] A :=
-    liftToMvPolynomial (fun i ↦ π (b i)) ζ fun i ↦ (hb i).symm
+    liftToMvPolynomial ζ fun i ↦ by simpa [algebraMap_toAlgebra] using (hb i).symm
   let s := Algebra.FormallySmooth.liftOfSurjective ζ' π' hπ_surj hπ_nil
   have hs_comp : π.comp (s.restrictScalars k) = ζ := AlgHom.ext fun r ↦ by
     simpa [π', ζ', liftToMvPolynomial_apply] using
@@ -136,14 +147,11 @@ theorem TauCeti.formallyEtale_aeval_iff :
     simpa [algebraMap_toAlgebra] using (ζ.commutes (X i)).symm
   obtain ⟨s, ⟨hs, hsx⟩, huniq⟩ := h_lift (Ideal.Quotient.mkₐ k I) Ideal.Quotient.mk_surjective
     hsq (ζ.restrictScalars k) (fun i ↦ algebraMap (MvPolynomial ι k) B (X i)) hvar
-  have hcomm (p : MvPolynomial ι k) :
-      s (algebraMap (MvPolynomial ι k) R p) = algebraMap (MvPolynomial ι k) B p := by
-    rw [algebraMap_toAlgebra]
-    exact AlgHom.congr_fun (MvPolynomial.algHom_ext (f := s.comp (aeval (R := k) x))
-      (g := IsScalarTower.toAlgHom k (MvPolynomial ι k) B) fun i ↦ by simp [hsx i]) p
-  let s' : R →ₐ[MvPolynomial ι k] B := { s.toRingHom with commutes' := hcomm }
+  let s' : R →ₐ[MvPolynomial ι k] B := liftToMvPolynomial s hsx
   have hs'_rest : s'.restrictScalars k = s := AlgHom.ext fun _ ↦ rfl
-  refine ⟨s', AlgHom.ext fun r ↦ by simpa [s'] using AlgHom.congr_fun hs r, fun t ht ↦ ?_⟩
+  refine ⟨s', AlgHom.ext fun r ↦ by
+      simpa [s', liftToMvPolynomial_apply] using AlgHom.congr_fun hs r,
+    fun t ht ↦ ?_⟩
   have ht_rest : t.restrictScalars k = s := huniq (t.restrictScalars k)
     ⟨AlgHom.ext fun r ↦ by simpa using AlgHom.congr_fun ht r, fun i ↦ by
       simpa [algebraMap_toAlgebra] using t.commutes (X i)⟩
@@ -161,15 +169,9 @@ theorem TauCeti.etale_aeval_iff [Algebra.FinitePresentation k R] :
   rw [← TauCeti.formallyEtale_aeval_iff]
   refine ⟨etale_formallyEtale, fun hx ↦ ?_⟩
   have : Algebra.FormallyEtale (MvPolynomial ι k) R := formallyEtale_algebraMap.1 hx
-  have : Algebra.FinitePresentation (MvPolynomial ι k) R := by
-    by_cases hR : Subsingleton R
-    · exact .of_surjective (f := Algebra.ofId _ R) (fun _ ↦ ⟨0, Subsingleton.elim _ _⟩)
-        (by rw [ker_eq_top_of_subsingleton]; exact Ideal.fg_top _)
-    · have := not_subsingleton_iff_nontrivial.mp hR
-      have : _root_.Finite ι := Module.Finite.finite_basis <|
-        ((KaehlerDifferential.mvPolynomialBasis k ι).baseChange R).map
-          (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale k (MvPolynomial ι k) R)
-      exact .of_restrict_scalars_finitePresentation k _ R
+  have := TauCeti.finitePresentation_mvPolynomial_of_basis <|
+    ((KaehlerDifferential.mvPolynomialBasis k ι).baseChange R).map
+      (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale k (MvPolynomial ι k) R)
   exact etale_algebraMap.2 ⟨inferInstance, inferInstance⟩
 
 /-- Shifting formally étale coordinates `x : ι → R` by scalars `c : ι → k` yields formally étale
@@ -184,9 +186,7 @@ theorem RingHom.FormallyEtale.aeval_add_algebraMap
 theorem RingHom.Etale.aeval_add_algebraMap
     (hx : (aeval (R := k) x).toRingHom.Etale) (c : ι → k) :
     (aeval (R := k) fun i ↦ x i + algebraMap k R (c i)).toRingHom.Etale := by
-  rw [aeval_add_algebraMap_eq_comp, RingHom.etale_iff_formallyUnramified_and_smooth]
-  rw [RingHom.etale_iff_formallyUnramified_and_smooth] at hx
-  exact ⟨(FormallyUnramified.of_surjective (shiftEquiv c).surjective).comp hx.1,
-    (Smooth.of_bijective (shiftEquiv c).bijective).comp hx.2⟩
+  rw [aeval_add_algebraMap_eq_comp]
+  exact etale_comp (RingHom.Etale.of_bijective (shiftEquiv c).bijective) hx
 
 end Coordinates
