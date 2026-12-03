@@ -91,7 +91,7 @@ theorem besselY_intCast (n : ℤ) (z : ℂ) :
 theorem besselY_zero_left (z : ℂ) :
     besselY 0 z = 2 / π * deriv (fun μ => besselJ μ z) 0 := by
   rw [← Int.cast_zero, besselY_intCast]
-  simp
+  simp only [Int.cast_zero, neg_zero, zpow_zero, one_mul]
   ring
 
 /-- The derivative of `μ ↦ sin μπ`, the denominator of DLMF 10.2.3. -/
@@ -133,8 +133,9 @@ private theorem besselY_eventuallyEq_dslope_div_dslope {z : ℂ} (hz : z ≠ 0) 
     linear_combination (deriv J (-n)) * hcos
   · -- Away from `n`, the ball contains no integer, and the slopes cancel the factor `ν - n`.
     rw [besselY_eq_div_sin (TauCeti.ne_intCast_of_mem_ball hν hne), dslope_of_ne _ hne,
-      dslope_of_ne _ hne, slope_def_field, slope_def_field, hfn, hsn, sub_zero, sub_zero,
-      div_div_div_cancel_right₀ (sub_ne_zero.mpr hne)]
+      dslope_of_ne _ hne]
+    simp only [slope_def_field, hfn, hsn, sub_zero]
+    exact (div_div_div_cancel_right₀ (sub_ne_zero.mpr hne) _ _).symm
 
 /-- For `z ≠ 0`, `Y_ν(z)` is an entire function of the order `ν`: the quotient DLMF 10.2.3 has
 removable singularities at the integers, where its values are DLMF 10.2.4. -/

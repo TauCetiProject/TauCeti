@@ -312,10 +312,11 @@ private theorem norm_regularizedHGFunCoeff_zero_singleton_mul_pow_add_le {b z : 
   have hfac : ‖(((M + k)! : ℕ) : ℂ)‖⁻¹ ≤ 1 := by
     rw [Complex.norm_natCast]
     exact inv_le_one_of_one_le₀ (mod_cast (M + k).factorial_pos)
-  rw [regularizedHGFunCoeff_zero_singleton, mul_inv, norm_mul, norm_mul, norm_inv, norm_inv,
-    Nat.cast_add, ← add_assoc, norm_pow, pow_add]
-  calc ‖(((M + k)! : ℕ) : ℂ)‖⁻¹ * ‖Gamma (b + M + k)‖⁻¹ * (‖z‖ ^ M * ‖z‖ ^ k)
-      ≤ 1 * (CΓ / k !) * (r ^ M * r ^ k) := by gcongr
+  calc ‖regularizedHGFunCoeff 0 {b} (M + k) * z ^ (M + k)‖
+      = ‖(((M + k)! : ℕ) : ℂ)‖⁻¹ * ‖Gamma (b + M + k)‖⁻¹ * (‖z‖ ^ M * ‖z‖ ^ k) := by
+        rw [regularizedHGFunCoeff_zero_singleton]
+        simp only [mul_inv, norm_mul, norm_inv, Nat.cast_add, ← add_assoc, norm_pow, pow_add]
+    _ ≤ 1 * (CΓ / k !) * (r ^ M * r ^ k) := by gcongr
     _ = CΓ * r ^ M * (r ^ k / k !) := by ring
 
 /-- Each term `zⁿ / (n! Γ(b + n))` of `₀F₁(; b; z)` is entire in `(b, z)`. -/
