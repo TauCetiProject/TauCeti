@@ -15,9 +15,11 @@ An open subset `V` of a complex analytic space `X`, with the restriction of the 
 is again a complex analytic space (`TauCeti.ComplexAnalyticSpace.restrict`), and its inclusion is
 an open immersion. More generally, the source of an open immersion over `Spec (ULift ℂ)` into a
 complex analytic space is a complex analytic space
-(`TauCeti.IsComplexAnalyticSpace.of_isOpenImmersion`). Open restrictions are the first of the
-operations on complex analytic spaces from which open gluing, and so the analytification of
-schemes, is built.
+(`TauCeti.IsComplexAnalyticSpace.of_isOpenImmersion`). Conversely, the local-model condition is
+local: a locally ringed space over `Spec (ULift ℂ)` covered by images of open immersions of complex
+analytic spaces is one (`TauCeti.isComplexAnalyticSpace_iff_forall_exists_isOpenImmersion`). Open
+restrictions are the first of the operations on complex analytic spaces from which open gluing,
+and so the analytification of schemes, is built.
 
 The key point is that an open subset `O` of a local model `V(J) ⊆ U` is a local model
 (`TauCeti.closedAnalyticSubspace.exists_isOpenImmersion_toOver_range_eq`): it is `V(J) ∩ U'` for
@@ -147,6 +149,21 @@ theorem IsComplexAnalyticSpace.of_isOpenImmersion
     exact (congrArg g.left.base hw).trans hz
   exact ⟨n, U', K, hK, Over.homMk l hlw, inferInstanceAs (LocallyRingedSpace.IsOpenImmersion l),
     w, (inferInstance : LocallyRingedSpace.IsOpenImmersion f.left).base_open.injective hfl⟩
+
+/-- **The local-model condition is local.** A locally ringed space `X` over `Spec (ULift ℂ)` is a
+complex analytic space exactly when every point of `X` lies in the image of an open immersion over
+`Spec (ULift ℂ)` from some complex analytic space. -/
+theorem isComplexAnalyticSpace_iff_forall_exists_isOpenImmersion
+    (X : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace) :
+    IsComplexAnalyticSpace X ↔ ∀ x : X.left, ∃ (Y : ComplexAnalyticSpace.{u}) (f : Y.obj ⟶ X),
+      LocallyRingedSpace.IsOpenImmersion f.left ∧ x ∈ Set.range f.left.base := by
+  refine ⟨fun hX x ↦ ⟨⟨X, hX⟩, 𝟙 X, inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (𝟙 _)),
+    x, rfl⟩, fun hX ↦ (isComplexAnalyticSpace_iff_exists_isOpenImmersion X).mpr fun x ↦ ?_⟩
+  obtain ⟨Y, f, hf, y, rfl⟩ := hX x
+  obtain ⟨n, U, J, hJ, g, hg, z, rfl⟩ :=
+    (isComplexAnalyticSpace_iff_exists_isOpenImmersion Y.obj).mp Y.property y
+  exact ⟨n, U, J, hJ, g ≫ f, inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (g.left ≫ f.left)),
+    z, rfl⟩
 
 namespace ComplexAnalyticSpace
 
