@@ -592,6 +592,14 @@ theorem stabilizeChainEquiv_single (x : H.Generator) (a : ZMod 2) :
       Finsupp.single (H.stabilizeGenerator r₀ x) a := by
   simp [stabilizeChainEquiv]
 
+/-- The coefficient of `x ∪ {x₀}` in the image of a chain is that of `x`. -/
+@[simp]
+theorem stabilizeChainEquiv_apply_stabilizeGenerator (c : H.Generator →₀ ZMod 2)
+    (x : H.Generator) :
+    H.stabilizeChainEquiv r₀ c (H.stabilizeGenerator r₀ x) = c x := by
+  simp [stabilizeChainEquiv, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply,
+    ← stabilizeGeneratorEquiv_apply]
+
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] {χ : Region → ℤ}
 
 /-- Stabilization does not change the hat complex: under
