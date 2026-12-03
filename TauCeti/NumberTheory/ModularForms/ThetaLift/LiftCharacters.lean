@@ -14,11 +14,16 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Archimedean
 Starting with the character of weight `-(κ + g)`, the splitting character of weight one,
 and the weight-zero level character, form the character of lift `j`. The splitting character
 lowers the weight by `2 * j * g`, while the level character contributes the `j`-th power of its
-residue characters. Twisting does not change the weight. The evaluation formula uses the
-pointwise product of the powered residue characters over the union of their moduli.
+residue characters. The evaluation formulas apply on norm-one ideles with integral finite
+components at which the initial and splitting characters equal their pure weight factors.
+There, a weight-zero twist preserves the weight, and the tame factor is the product of the
+powered residue characters over the union of the level and twist moduli.
 
-The normalization is that of `New.Data.untwistedLiftChar` and `New.Data.chainChar`, in
-`grh/src/New/Reduction/Data/LevelAndTwists.lean` of lsernau/grh-lean at `72fead1`.
+The construction and the weight and tame formulas follow `New.Data.untwistedLiftChar`,
+`New.Data.untwistedLiftChar_hasWeight`, `New.Data.liftTamePart`, `New.Data.hasWeight_liftChar`,
+and `New.Data.chainChar` in [lsernau/grh-lean][short-proof].
+
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/Data/LevelAndTwists.lean
 -/
 
 public section
@@ -27,12 +32,13 @@ open IsDedekindDomain NumberField NumberField.IsCMField
 open IsDedekindDomain.FiniteAdeleRing (integralUnits)
 open TauCeti.GlobalNumberFields
 
-namespace TauCeti.OneSidedBound
+namespace TauCeti.ThetaLift
 
 variable {E : Type*} [Field E] [NumberField E]
 
 local notation "E⁺" => maximalRealSubfield E
-local notation "U" => MonoidHom.ker (ContinuousMonoidHom.toMonoidHom (ideleNormMap E⁺ E))
+local notation "U" =>
+  MonoidHom.ker (ideleNormMap E⁺ E : IdeleGroup (𝓞 E) E →* IdeleGroup (𝓞 E⁺) E⁺)
 
 /-- At lift `j`, multiply the initial character by `j` copies of the level character and of the
 splitting character raised to minus twice the half-gap. -/
@@ -41,7 +47,7 @@ noncomputable def untwistedLiftCharacter (g j : ℕ) (μ υ : U →ₜ* Circle)
   μ * (υ ^ (-(2 * (g : ℤ))) * χ.toContinuousMonoidHom) ^ j
 
 /-- Evaluation of the untwisted character in terms of the three input characters. -/
-theorem untwistedLiftCharacter_apply (g j : ℕ) (μ υ : U →ₜ* Circle)
+@[simp] theorem untwistedLiftCharacter_apply (g j : ℕ) (μ υ : U →ₜ* Circle)
     {Q : Finset (HeightOneSpectrum (𝓞 E))} (χ : NormOneTameCharacter E⁺ E Q) (x : U) :
     untwistedLiftCharacter g j μ υ χ x =
       μ x * ((υ x) ^ (-(2 * (g : ℤ))) * χ.toContinuousMonoidHom x) ^ j := by
@@ -63,26 +69,35 @@ theorem untwistedLiftCharacter_apply_principal (g j : ℕ) {μ υ : U →ₜ* Ci
   rw [untwistedLiftCharacter_apply, hμ, hυ, χ.apply_principal x hx]
   simp
 
-/-- The tame part of lift `j` twisted by the `n`-th power of the twist. The two residue
-characters are extended by one outside their respective moduli. -/
+/-- The local residue product of the `j`-th power of the level character and the `n`-th power
+of the twist, extended by one outside their respective moduli. See
+`untwistedLiftCharacter_mul_twist_apply_integral` for when this gives the lift's tame factor. -/
 noncomputable def liftTamePart (j n : ℕ) {Q R : Finset (HeightOneSpectrum (𝓞 E))}
     (χ : NormOneTameCharacter E⁺ E Q) (ξ : NormOneTameCharacter E⁺ E R)
     (w : HeightOneSpectrum (𝓞 E)) :
     (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ →* Circle :=
-  χ.residueCharacterAt w ^ j * ξ.residueCharacterAt w ^ n
+  ((χ ^ j).mulUnion (ξ ^ n)).residueCharacterAt w
 
-/-- At each place the tame part is the product of the two powered local characters. -/
-theorem liftTamePart_def (j n : ℕ) {Q R : Finset (HeightOneSpectrum (𝓞 E))}
+/-- At a residue unit, evaluate the powered level and twist characters and multiply. -/
+@[simp] theorem liftTamePart_apply (j n : ℕ) {Q R : Finset (HeightOneSpectrum (𝓞 E))}
     (χ : NormOneTameCharacter E⁺ E Q) (ξ : NormOneTameCharacter E⁺ E R)
-    (w : HeightOneSpectrum (𝓞 E)) :
-    liftTamePart j n χ ξ w = χ.residueCharacterAt w ^ j * ξ.residueCharacterAt w ^ n := (rfl)
+    (w : HeightOneSpectrum (𝓞 E)) (u : (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ) :
+    liftTamePart j n χ ξ w u = (χ.residueCharacterAt w u) ^ j * (ξ.residueCharacterAt w u) ^ n := by
+  simp [liftTamePart, MonoidHom.mul_apply, MonoidHom.pow_apply]
 
-/-- Away from both moduli the tame part is trivial. -/
-@[simp] theorem liftTamePart_of_notMem (j n : ℕ) {Q R : Finset (HeightOneSpectrum (𝓞 E))}
+/-- Outside the level modulus, only the twist contributes to the local character. -/
+@[simp] theorem liftTamePart_of_notMem_left (j n : ℕ) {Q R : Finset (HeightOneSpectrum (𝓞 E))}
     (χ : NormOneTameCharacter E⁺ E Q) (ξ : NormOneTameCharacter E⁺ E R)
-    {w : HeightOneSpectrum (𝓞 E)} (hQ : w ∉ Q) (hR : w ∉ R) : liftTamePart j n χ ξ w = 1 := by
-  rw [liftTamePart_def, χ.residueCharacterAt_of_notMem hQ, ξ.residueCharacterAt_of_notMem hR]
-  simp
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ Q) :
+    liftTamePart j n χ ξ w = ξ.residueCharacterAt w ^ n := by
+  simp [liftTamePart, hw]
+
+/-- Outside the twist modulus, only the level character contributes to the local character. -/
+@[simp] theorem liftTamePart_of_notMem_right (j n : ℕ) {Q R : Finset (HeightOneSpectrum (𝓞 E))}
+    (χ : NormOneTameCharacter E⁺ E Q) (ξ : NormOneTameCharacter E⁺ E R)
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ R) :
+    liftTamePart j n χ ξ w = χ.residueCharacterAt w ^ j := by
+  simp [liftTamePart, hw]
 
 variable [IsCMField E]
 
@@ -102,17 +117,30 @@ theorem untwistedLiftCharacter_apply_integral {μ υ : U →ₜ* Circle}
   rw [untwistedLiftCharacter_apply, hμ, hυ, χ.apply_integral x hx, mul_pow, ← mul_assoc,
     ← Finset.prod_pow]
   congr 1
-  simp only [normOneWeightCharacter_apply, ← Finset.prod_zpow, ← Finset.prod_pow,
-    ← Finset.prod_mul_distrib, zpow_one]
-  refine Finset.prod_congr rfl fun v _ ↦ ?_
-  rw [← zpow_natCast _ j, ← zpow_mul, ← zpow_add]
-  congr 1
+  let W : Multiplicative (InfinitePlace E → ℤ) →* Circle :=
+    { toFun := fun e ↦ normOneWeightCharacter e.toAdd x
+      map_one' := by
+        change normOneWeightCharacter 0 x = 1
+        rw [normOneWeightCharacter_zero]
+        rfl
+      map_mul' := fun e f ↦ by
+        change normOneWeightCharacter (e.toAdd + f.toAdd) x = _
+        rw [normOneWeightCharacter_add, ContinuousMonoidHom.mul_apply] }
+  let a : InfinitePlace E → ℤ := fun v ↦ -((κ v : ℤ) + g)
+  let b : InfinitePlace E → ℤ := fun _ ↦ 1
+  change W (Multiplicative.ofAdd a) * (W (Multiplicative.ofAdd b) ^ _) ^ j =
+    W (Multiplicative.ofAdd (fun v ↦ -((κ v : ℤ) + (2 * (j : ℤ) + 1) * g)))
+  rw [← zpow_natCast _ j, ← zpow_mul, ← map_zpow, ← ofAdd_zsmul, ← map_mul]
+  apply congrArg (fun e : InfinitePlace E → ℤ ↦ W (Multiplicative.ofAdd e))
+  funext v
+  simp [a, b]
   ring
 
 open scoped Classical in
-/-- Multiplying lift `j` by the `n`-th power of a weight-zero tame twist preserves its weight.
-Its tame part is `liftTamePart j n χ ξ` on the union of the two moduli. In particular `n = 1`
-is a single twisted lift and `n = j` is the twist used at step `j` of the chain. -/
+/-- At a norm-one idele with integral finite part where the initial and splitting values equal
+their pure weight factors, twisting lift `j` by the `n`-th power of a weight-zero tame character
+preserves the weight. The tame factor is the product of `liftTamePart j n χ ξ` over the union of
+the two moduli. Here `n = 1` is a single twist and `n = j` is the twist at step `j` of the chain. -/
 theorem untwistedLiftCharacter_mul_twist_apply_integral {μ υ : U →ₜ* Circle}
     {Q R : Finset (HeightOneSpectrum (𝓞 E))} (χ : NormOneTameCharacter E⁺ E Q)
     (ξ : NormOneTameCharacter E⁺ E R) (κ : InfinitePlace E → ℕ) (g j n : ℕ) (x : U)
@@ -124,18 +152,15 @@ theorem untwistedLiftCharacter_mul_twist_apply_integral {μ υ : U →ₜ* Circl
         ∏ w ∈ Q ∪ R, liftTamePart j n χ ξ w
           (w.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) := by
   rw [ContinuousMonoidHom.mul_apply, untwistedLiftCharacter_apply_integral χ κ g j x hx hμ hυ,
-    (ξ ^ n).apply_integral x hx, mul_assoc]
+    mul_assoc]
   congr 1
-  simp only [liftTamePart_def, NormOneTameCharacter.residueCharacter_pow, MonoidHom.mul_apply,
-    MonoidHom.pow_apply, Finset.prod_mul_distrib]
-  congr 1
-  · rw [← Finset.prod_subset Finset.subset_union_left (fun w _ hw ↦ by
-      simp [χ.residueCharacterAt_of_notMem hw])]
-    rw [← Finset.prod_coe_sort Q]
-    exact Finset.prod_congr rfl fun w _ ↦ by rw [χ.residueCharacterAt_of_mem w.property]
-  · rw [← Finset.prod_subset Finset.subset_union_right (fun w _ hw ↦ by
-      simp [ξ.residueCharacterAt_of_notMem hw])]
-    rw [← Finset.prod_coe_sort R]
-    exact Finset.prod_congr rfl fun w _ ↦ by rw [ξ.residueCharacterAt_of_mem w.property]
+  have hχ := (χ ^ j).apply_integral x hx
+  simp only [NormOneTameCharacter.residueCharacter_pow, MonoidHom.pow_apply] at hχ
+  rw [← hχ, ← ContinuousMonoidHom.mul_apply, ← NormOneTameCharacter.toContinuousMonoidHom_mulUnion,
+    NormOneTameCharacter.apply_integral _ x hx,
+    ← Finset.prod_coe_sort (Q ∪ R) (fun w ↦ liftTamePart j n χ ξ w
+      (w.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩))]
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  rw [liftTamePart, NormOneTameCharacter.residueCharacterAt_of_mem _ w.property]
 
-end TauCeti.OneSidedBound
+end TauCeti.ThetaLift

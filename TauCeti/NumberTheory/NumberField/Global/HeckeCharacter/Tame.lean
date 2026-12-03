@@ -161,6 +161,64 @@ noncomputable instance : CommMonoid (NormOneTameCharacter K L Q) :=
     (w : HeightOneSpectrum (𝓞 L)) : (ξ ^ n).residueCharacterAt w = ξ.residueCharacterAt w ^ n := by
   by_cases hw : w ∈ Q <;> simp [hw]
 
+private theorem apply_integral_over (ξ : NormOneTameCharacter K L Q)
+    {S : Finset (HeightOneSpectrum (𝓞 L))} (hQS : Q ⊆ S)
+    (x : (ideleNormMap K L).toMonoidHom.ker)
+    (hx : IdeleGroup.toFiniteIdele (𝓞 L) L x.val ∈ integralUnits (𝓞 L) L) :
+    ξ.toContinuousMonoidHom x = ∏ w : S, ξ.residueCharacterAt w
+      (w.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 L) L x.val, hx⟩) := by
+  classical
+  rw [ξ.apply_integral x hx]
+  let u (w : HeightOneSpectrum (𝓞 L)) :=
+    w.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 L) L x.val, hx⟩
+  change (∏ w : Q, ξ.residueCharacter w (u w)) = ∏ w : S, ξ.residueCharacterAt w (u w)
+  rw [Finset.prod_coe_sort S (fun w ↦ ξ.residueCharacterAt w (u w))]
+  calc
+    _ = ∏ w ∈ Q, ξ.residueCharacterAt w (u w) := by
+      rw [← Finset.prod_coe_sort Q (fun w ↦ ξ.residueCharacterAt w (u w))]
+      exact Finset.prod_congr rfl fun w _ ↦ by rw [ξ.residueCharacterAt_of_mem w.property]
+    _ = _ := Finset.prod_subset_one_on_sdiff hQS
+      (fun w hw ↦ by simp [ξ.residueCharacterAt_of_notMem (Finset.mem_sdiff.mp hw).2])
+      (fun _ _ ↦ rfl)
+
+open scoped Classical in
+/-- Multiply tame characters at possibly different moduli, extending each local character by
+one off its modulus. The resulting modulus is the union, even if some local factors cancel. -/
+noncomputable def mulUnion {R : Finset (HeightOneSpectrum (𝓞 L))}
+    (ξ : NormOneTameCharacter K L Q) (ψ : NormOneTameCharacter K L R) :
+    NormOneTameCharacter K L (Q ∪ R) where
+  toContinuousMonoidHom := ξ.toContinuousMonoidHom * ψ.toContinuousMonoidHom
+  apply_principal x hx := by simp [ξ.apply_principal x hx, ψ.apply_principal x hx]
+  residueCharacter w := ξ.residueCharacterAt w * ψ.residueCharacterAt w
+  apply_integral x hx := by
+    rw [ContinuousMonoidHom.mul_apply,
+      ξ.apply_integral_over (S := Q ∪ R) Finset.subset_union_left x hx,
+      ψ.apply_integral_over (S := Q ∪ R) Finset.subset_union_right x hx]
+    simp only [MonoidHom.mul_apply, Finset.prod_mul_distrib]
+
+/-- The global character of the product on the union modulus is the pointwise product. -/
+@[simp] theorem toContinuousMonoidHom_mulUnion {R : Finset (HeightOneSpectrum (𝓞 L))}
+    (ξ : NormOneTameCharacter K L Q) (ψ : NormOneTameCharacter K L R) :
+    (ξ.mulUnion ψ).toContinuousMonoidHom = ξ.toContinuousMonoidHom * ψ.toContinuousMonoidHom :=
+  (rfl)
+
+open scoped Classical in
+/-- At a place of the union modulus, multiply the extended local characters. -/
+@[simp] theorem residueCharacter_mulUnion {R : Finset (HeightOneSpectrum (𝓞 L))}
+    (ξ : NormOneTameCharacter K L Q) (ψ : NormOneTameCharacter K L R) (w : (Q ∪ R : Finset _)) :
+    (ξ.mulUnion ψ).residueCharacter w = ξ.residueCharacterAt w * ψ.residueCharacterAt w := (rfl)
+
+/-- The extended local characters multiply pointwise, including outside the union modulus. -/
+@[simp] theorem residueCharacterAt_mulUnion {R : Finset (HeightOneSpectrum (𝓞 L))}
+    (ξ : NormOneTameCharacter K L Q) (ψ : NormOneTameCharacter K L R)
+    (w : HeightOneSpectrum (𝓞 L)) :
+    (ξ.mulUnion ψ).residueCharacterAt w = ξ.residueCharacterAt w * ψ.residueCharacterAt w := by
+  classical
+  by_cases hw : w ∈ Q ∪ R
+  · simp [hw]
+  · have h := not_or.mp (Finset.mem_union.not.mp hw)
+    simp [hw, h.1, h.2]
+
 /-- The order of a residue character is positive, as the residue-field unit group is finite. -/
 theorem orderOf_residueCharacter_pos (ξ : NormOneTameCharacter K L Q) (w : Q) :
     0 < orderOf (ξ.residueCharacter w) := by
