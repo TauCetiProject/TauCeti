@@ -352,11 +352,7 @@ maps and `g : Z → N` a `C^n` map, where `n > dim M + dim Z - dim N`, `n ≥ 1`
 transverse to `g`, then the parameters `s` for which the slice `F (·, s)` is not transverse to `g`
 form a null set of `S`.
 
-Here `g` need not be an embedding, unlike in `ContMDiff.isNullSet_setOf_exists_not_transverse`:
-the pair `(F (x, s), g z)` is a family of maps `M × Z → N × N`, which is transverse to the
-diagonal of `N × N` because `F` is transverse to `g`, and the diagonal is an embedding. A slice of
-this family is transverse to the diagonal exactly when the slice `F (·, s)` is transverse to
-`g`. -/
+Here `g` need not be an embedding, unlike in `ContMDiff.isNullSet_setOf_exists_not_transverse`. -/
 theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_of_secondCountableTopology
     [SecondCountableTopology M] [SecondCountableTopology Z] [MeasurableSpace ES] [BorelSpace ES]
     (hF : ContMDiff (IM.prod IS) IN n F) (hg : ContMDiff IZ IN n g)
@@ -392,8 +388,7 @@ theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_of_secondCountabl
 /-- **Generic slices miss a map of small dimension.** Let `F : M × S → N` be a `C^n` family of
 maps, `n ≥ 1`, and `g : Z → N` a `C^n` map, with `M` and `Z` second countable and
 `dim M + dim Z < dim N`. If `F` is transverse to `g`, then the parameters `s` for which the slice
-`F (·, s)` meets `g` form a null set of `S`. At a transverse meeting point the images of the two
-differentials would span the tangent space of `N`, which needs `dim M + dim Z ≥ dim N`. -/
+`F (·, s)` meets `g` form a null set of `S`. -/
 theorem _root_.ContMDiff.isNullSet_setOf_exists_eq_of_finrank_add_lt
     [SecondCountableTopology M] [SecondCountableTopology Z] [MeasurableSpace ES] [BorelSpace ES]
     (hF : ContMDiff (IM.prod IS) IN n F) (hg : ContMDiff IZ IN n g) (hn : 1 ≤ n)

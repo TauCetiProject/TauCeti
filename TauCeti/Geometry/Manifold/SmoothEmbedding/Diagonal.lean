@@ -45,20 +45,13 @@ theorem diagonal_apply (x : M) : diagonal (I := I) x = (x, x) :=
 theorem coe_diagonal : (diagonal (I := I) : M → M × M) = fun x ↦ (x, x) :=
   funext diagonal_apply
 
-/-- The differential of the diagonal is the pair of the identity tangent maps. -/
-theorem hasMFDerivAt_diagonal (x : M) :
-    HasMFDerivAt I (I.prod I) (diagonal (I := I) : M → M × M) x
-      ((ContinuousLinearMap.id 𝕜 (TangentSpace I x)).prod
-        (ContinuousLinearMap.id 𝕜 (TangentSpace I x))) :=
-  hasMFDerivAt_diag x
-
 /-- Under the native product tangent identification, the differential of the diagonal is diagonal.
 -/
 @[simp]
 theorem mfderiv_diagonal (x : M) (v : TangentSpace I x) :
     mfderiv I (I.prod I) (diagonal (I := I) : M → M × M) x v =
       (tangentSpaceProdEquiv (I := I) (J := I) (x, x)).symm (v, v) := by
-  rw [(hasMFDerivAt_diagonal x).mfderiv, tangentSpaceProdEquiv_symm_apply]
+  rw [coe_diagonal, (hasMFDerivAt_diag x).mfderiv, tangentSpaceProdEquiv_symm_apply]
   exact ContinuousLinearMap.prod_apply _ _ _
 
 end TauCeti.SmoothEmbedding
