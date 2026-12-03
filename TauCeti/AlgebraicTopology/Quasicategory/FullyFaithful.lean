@@ -332,7 +332,7 @@ private lemma exists_map_eq [Y.Quasicategory] (α : Edge F G) (hα : α.IsEquiva
     rw [← ihomObj₀Equiv_ihomSwapEquiv_app, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
   have hr : Subcomplex.range H ≤ isom Y := by
     rw [range_ihomSwapEquiv_le_isom_iff, Equiv.apply_symm_apply]
-    exact (Edge.isEquivalence_iff_of_edge_eq (e := α) (e' := Edge.mk' α.edge) rfl).1 hα
+    exact (Edge.isEquivalence_mk'_edge_iff α).2 hα
   refine ⟨Subcomplex.lift H hr, ?_, ?_⟩
   · rw [← Category.assoc, Subcomplex.lift_ι, hH, α.yonedaEquiv_symm_edge_app_zero]
   · rw [← Category.assoc, Subcomplex.lift_ι, hH, α.yonedaEquiv_symm_edge_app_one]

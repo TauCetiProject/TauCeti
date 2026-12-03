@@ -66,9 +66,11 @@ variable (W : Set (C _⦋1⦌))
 
 /-- The map to the attachment sends every marked edge to an isomorphism of homotopy categories. -/
 lemma isIso_homotopyCategoryHomMk_map_ι (w : C _⦋1⦌) (hw : w ∈ W) :
-    IsIso (HomotopyCategory.homMk ((Edge.mk' w).map (ι W))) :=
-  ((Edge.isEquivalence_iff_of_edge_eq (e := Edge.mk' _) (e' := (Edge.mk' w).map (ι W)) rfl).1
-    (isEquivalence_ι_app W ⟨w, hw⟩)).isIso_homotopyCategoryHomMk
+    IsIso (HomotopyCategory.homMk ((Edge.mk' w).map (ι W))) := by
+  have he : ((Edge.mk' w).map (ι W)).IsEquivalence := by
+    rw [← Edge.isEquivalence_mk'_edge_iff, Edge.map_edge, Edge.mk'_edge]
+    exact isEquivalence_ι_app W ⟨w, hw⟩
+  exact he.isIso_homotopyCategoryHomMk
 
 /-- **The functor-space universal property of the attachment.** For a quasicategory `E`, restriction
 from `Fun(C.equivalenceAttachment W, E)` to the functors `C ⟶ E` inverting `W` is a trivial
@@ -143,9 +145,9 @@ theorem exists_isLocalization_innerFibration [Quasicategory B] (p : C ⟶ B)
     (hp : ∀ w ∈ W, ((Edge.mk' w).map p).IsEquivalence) :
     ∃ (D : SSet.{u}) (f : C ⟶ D) (q : D ⟶ B), Quasicategory D ∧ InnerFibration q ∧
       IsLocalization f W ∧ f ≫ q = p := by
-  obtain ⟨g, rfl⟩ := (equivalenceAttachment.exists_extension_iff W p).2 fun w ↦
-    (Edge.isEquivalence_iff_of_edge_eq (e := (Edge.mk' w.val).map p) (e' := Edge.mk' _) rfl).1
-      (hp w w.property)
+  obtain ⟨g, rfl⟩ := (equivalenceAttachment.exists_extension_iff W p).2 fun w ↦ by
+    simpa only [Edge.map_edge, Edge.mk'_edge] using
+      (Edge.isEquivalence_mk'_edge_iff _).2 (hp w w.property)
   obtain ⟨D, f, q, hq, hf, h⟩ := exists_isLocalization_of_equivalenceAttachment W g
   exact ⟨D, f, q, quasicategory_of_innerFibration q, hq, hf, h⟩
 

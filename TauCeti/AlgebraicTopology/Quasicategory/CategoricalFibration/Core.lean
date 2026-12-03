@@ -74,13 +74,13 @@ private lemma hasLiftingProperty_horn_one_zero_core_map (p : X ⟶ Y) [Categoric
         ← sq.w_assoc, core.map_ι, ← yonedaEquiv_comp, Category.assoc, Category.assoc]
     let e : Edge (p.app _ x) (Y.δ 0 (yonedaEquiv (b ≫ Y.core.ι))) := Edge.mk _ hx rfl
     have he : e.IsEquivalence :=
-      (Edge.isEquivalence_iff_of_edge_eq (e := Edge.mk' _) (e' := e) rfl).1
+      (Edge.isEquivalence_mk'_edge_iff e).1
         ((range_le_core_iff_isEquivalence_yonedaEquiv (b ≫ Y.core.ι)).1
         ((Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le))
     obtain ⟨_, e', he', hpe'⟩ := exists_isEquivalence_lift x e he
     have hr : Subcomplex.range (yonedaEquiv.symm e'.edge) ≤ X.core := by
       rw [range_le_core_iff_isEquivalence_yonedaEquiv, Equiv.apply_symm_apply]
-      exact (Edge.isEquivalence_iff_of_edge_eq (e := e') (e' := Edge.mk' e'.edge) rfl).1 he'
+      exact (Edge.isEquivalence_mk'_edge_iff e').2 he'
     refine ⟨⟨{ l := Subcomplex.lift _ hr, fac_left := ?_, fac_right := ?_ }⟩⟩
     · rw [← cancel_mono X.core.ι, Category.assoc, Subcomplex.lift_ι]
       refine horn.hom_ext' fun j hj ↦ ?_
@@ -125,7 +125,7 @@ instance categoricalFibration_pre_app {K L : SSet.{u}} (i : K ⟶ L) [Mono i] (E
     let ε : Δ[1] ⟶ (ihom K).obj E := yonedaEquiv.symm e.edge
     have hε : Subcomplex.range (ihomSwapEquiv K Δ[1] E ε) ≤ isom E := by
       rw [range_ihomSwapEquiv_le_isom_iff, Equiv.apply_symm_apply]
-      exact (Edge.isEquivalence_iff_of_edge_eq (e := e) (e' := Edge.mk' e.edge) rfl).1 he
+      exact (Edge.isEquivalence_mk'_edge_iff e).2 he
     have := isom.rlp_evalAt (C := E) 0 i (monomorphisms.infer_property i)
     have sq : CommSq (Subcomplex.lift _ hε) i
         ((isom E).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm 0) E) (ihomObj₀Equiv L E x₀) := ⟨by
@@ -146,7 +146,7 @@ instance categoricalFibration_pre_app {K L : SSet.{u}} (i : K ⟶ L) [Mono i] (E
         Equiv.symm_apply_apply]
     let e' : Edge x₀ _ := Edge.mk (yonedaEquiv H) hH₁ rfl
     refine ⟨_, e', ?_, ?_⟩
-    · refine (Edge.isEquivalence_iff_of_edge_eq (e := Edge.mk' (yonedaEquiv H)) (e' := e') rfl).1
+    · refine (Edge.isEquivalence_mk'_edge_iff e').1
         ((range_ihomSwapEquiv_le_isom_iff H).1 ?_)
       rw [Equiv.apply_symm_apply]
       exact (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le
