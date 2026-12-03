@@ -14,9 +14,9 @@ A double coset `HgK` is a union of right cosets `Hx`. Mathlib's `doubleCoset_uni
 writes it as the union of the cosets `H(gk)` over all `k ∈ K`, with repetitions. This file gives
 the criterion used to certify an explicit family of representatives `x i` for these cosets:
 
-* the cosets `H (x i)` make up `HgK` when every `x i` lies in `HgK` and every `gk`, `k ∈ K`, lies
-  in the coset of some `x i`, that is `g k (x i)⁻¹ ∈ H`
-  (`Subgroup.doubleCoset_eq_iUnion_rightCosets`);
+* the cosets `H (x i)` make up `HgK` when every `x i` lies in `HgK` and every `gk`, `k ∈ K`,
+  factors as `d (x i)` with `d ∈ H` for some `i`
+  (`DoubleCoset.doubleCoset_eq_iUnion_rightCosets_of_forall_exists`);
 * the cosets `H (x i)` are pairwise disjoint when `x i (x j)⁻¹ ∈ H` forces `i = j`
   (`Subgroup.pairwise_disjoint_rightCoset`).
 
@@ -28,28 +28,40 @@ by entry. Right cosets are the ones that index Hecke operators acting on the rig
 
 public section
 
-open Function MulOpposite DoubleCoset
+open Function MulOpposite
 open scoped Pointwise
-
-namespace Subgroup
 
 variable {G ι : Type*} [Group G]
 
-/-- **A double coset as a union of given right cosets.** If every `x i` lies in `HgK` and every
-`g k`, `k ∈ K`, lies in the right coset `H (x i)` of some `i`, then `HgK` is the union of the
-right cosets `H (x i)`. -/
-theorem doubleCoset_eq_iUnion_rightCosets (H K : Subgroup G) {g : G} {x : ι → G}
-    (hx : ∀ i, x i ∈ doubleCoset g H K) (hcover : ∀ k ∈ K, ∃ i, g * k * (x i)⁻¹ ∈ H) :
-    doubleCoset g H K = ⋃ i, op (x i) • (H : Set G) := by
-  refine subset_antisymm ?_ (Set.iUnion_subset fun i ↦ ?_)
-  · rw [← doubleCoset_union_rightCoset]
-    refine Set.iUnion_subset fun k ↦ ?_
-    obtain ⟨i, hi⟩ := hcover k k.property
-    exact Set.subset_iUnion_of_subset i
-      ((rightCoset_eq_iff H).mpr (by simpa using H.inv_mem hi)).subset
-  · rintro _ ⟨h, hh, rfl⟩
-    obtain ⟨a, ha, b, hb, hab⟩ := mem_doubleCoset.mp (hx i)
-    exact mem_doubleCoset.mpr ⟨h * a, H.mul_mem hh ha, b, hb, by simp [hab, mul_assoc]⟩
+namespace DoubleCoset
+
+/-- **A right-coset decomposition criterion.** Suppose every product `a * g` with `g ∈ Γ₂`
+factors as `d * rep i` with `d ∈ Γ₁`, and every `rep i` lies in the double coset `Γ₁ a Γ₂`.
+Then the double coset `Γ₁ a Γ₂` is the union of the right cosets `Γ₁ · rep i`.
+
+This criterion proves coverage only; that the cosets are distinct is a separate property,
+`Subgroup.pairwise_disjoint_rightCoset`. -/
+lemma doubleCoset_eq_iUnion_rightCosets_of_forall_exists (Γ₁ Γ₂ : Subgroup G)
+    (a : G) (rep : ι → G)
+    (hforward : ∀ g : G, g ∈ Γ₂ → ∃ (i : ι) (d : G), d ∈ Γ₁ ∧ a * g = d * rep i)
+    (hreverse : ∀ i : ι, rep i ∈ doubleCoset a Γ₁ Γ₂) :
+    doubleCoset a Γ₁ Γ₂ = ⋃ i : ι, op (rep i) • (Γ₁ : Set G) := by
+  refine Set.Subset.antisymm (fun x hx ↦ ?_) (Set.iUnion_subset fun i x hx ↦ ?_)
+  · obtain ⟨g₁, hg₁, g₂, hg₂, rfl⟩ := mem_doubleCoset.mp hx
+    obtain ⟨i, d, hd, heq⟩ := hforward g₂ hg₂
+    refine Set.mem_iUnion.mpr ⟨i, (mem_rightCoset_iff _).mpr ?_⟩
+    have hx' : g₁ * a * g₂ * (rep i)⁻¹ = g₁ * d := by
+      rw [mul_assoc g₁, heq, mul_assoc, mul_inv_cancel_right]
+    rw [hx']
+    exact Γ₁.mul_mem hg₁ hd
+  · obtain ⟨b, hb, c, hc, hbc⟩ := mem_doubleCoset.mp (hreverse i)
+    refine mem_doubleCoset.mpr ⟨x * (rep i)⁻¹ * b, Γ₁.mul_mem ((mem_rightCoset_iff _).mp hx) hb,
+      c, hc, ?_⟩
+    simp [hbc, mul_assoc]
+
+end DoubleCoset
+
+namespace Subgroup
 
 /-- **Distinct right cosets.** If `x i (x j)⁻¹ ∈ H` only for `i = j`, the right cosets
 `H (x i)` are pairwise disjoint. -/
