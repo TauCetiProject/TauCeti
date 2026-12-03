@@ -20,14 +20,12 @@ equally be cut off at `min τ k`.
 ## Main results
 
 * `TauCeti.hasSum_add_pow_mul_exp`: the power series of `(a + t)^τ e^{wt}` over a complete
-  field;
+  normed field that is a normed `ℚ`-algebra;
 * `TauCeti.summable_norm_add_pow_mul_exp`: it converges absolutely for every `t`;
 * `TauCeti.hasSum_add_pow_mul_exp_min`: the same series with the coefficient sums cut off at
   `min τ k`.
 
-The proofs are those given earlier over `ℂ` in `TauCeti/Analysis/Complex/ExpPolynomial/
-TaylorCoeff.lean` (`hasSum_add_pow_mul_cexp`, `summable_norm_add_pow_mul_cexp`), which now uses
-these lemmas; the cut-off form is adapted from lean-SFVK (<https://github.com/bjbraams/lean-SFVK>),
+The cut-off form is adapted from lean-SFVK (<https://github.com/bjbraams/lean-SFVK>),
 `SFVK/AffineHeisenberg/Miller.lean` (`hasSum_exp_mul_add_pow`).
 -/
 
@@ -64,7 +62,8 @@ private theorem hasSum_choose_mul_pow (τ : ℕ) (a t : 𝕂) :
   exact ⟨hsum ▸ hasSum_sum_of_ne_finset_zero h0,
     summable_of_ne_finset_zero (s := range (τ + 1)) fun j hj ↦ by simp [h0 j hj]⟩
 
-/-- **Expansion of a polynomial times an exponential**: over a complete normed field,
+/-- **Expansion of a polynomial times an exponential**: over a complete normed field that is a
+normed `ℚ`-algebra,
 `(a + t) ^ τ * exp (w * t)` is the sum over `k` of
 `(∑ j ≤ k, (τ choose j) * a ^ (τ - j) * w ^ (k - j) / (k - j)!) * t ^ k`. -/
 theorem hasSum_add_pow_mul_exp [NormedAlgebra ℚ 𝕂] [CompleteSpace 𝕂] (τ : ℕ) (a w t : 𝕂) :

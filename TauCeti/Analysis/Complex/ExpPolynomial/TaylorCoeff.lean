@@ -34,7 +34,7 @@ this formula.
 The terms with `j > τ v` vanish, since then `(τ v).choose j = 0`; the truncated subtraction
 `τ v - j` therefore never matters. The one-variable expansion of
 `(a + t) ^ τ * exp (w * t)` in powers of `t` is `TauCeti.hasSum_add_pow_mul_exp`, over any complete
-normed field.
+normed field that is a normed `ℚ`-algebra (such as `ℝ` or `ℂ`).
 
 ## Main results
 
