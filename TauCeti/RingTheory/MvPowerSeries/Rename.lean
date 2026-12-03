@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Fin.Sum
 public import Mathlib.RingTheory.MvPowerSeries.Rename
+public import Mathlib.RingTheory.MvPowerSeries.PiTopology
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Group.Defs
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
@@ -101,6 +102,15 @@ namespace MvPowerSeries
 open Filter Finsupp TauCeti
 
 variable {σ τ υ R : Type*}
+
+open scoped WithPiTopology in
+/-- Renaming variables along a map with finite fibers is continuous in the coefficient topology. -/
+@[fun_prop]
+theorem continuous_rename [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R]
+    (f : σ → τ) [TendstoCofinite f] : Continuous (rename (R := R) f) := by
+  refine continuous_pi fun d ↦ ?_
+  simpa only [← coeff_apply, coeff_rename] using
+    (continuous_finsetSum _ fun j _ ↦ WithPiTopology.continuous_coeff R j)
 
 section CommSemiring
 
