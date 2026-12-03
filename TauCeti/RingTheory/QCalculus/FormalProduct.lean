@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
 public import TauCeti.RingTheory.QCalculus.Series
 import TauCeti.RingTheory.PowerSeries.CoeffProd
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # Formal infinite q-Pochhammer products
@@ -70,16 +71,6 @@ open scoped Polynomial
 namespace TauCeti
 
 variable {R S : Type*} [CommRing R] [CommRing S]
-
-/-- Factors `1 - a X ^ e j` with `d < e j` do not change the coefficient of `X ^ d` of a finite
-product of such factors. -/
-private theorem coeff_prod_one_sub_C_mul_X_pow_eq (a : R) (e : ℕ → ℕ) {d : ℕ} {s t : Finset ℕ}
-    (hts : t ⊆ s) (h : ∀ j ∈ s \ t, d < e j) :
-    coeff d (∏ j ∈ s, (1 - C a * X ^ e j)) = coeff d (∏ j ∈ t, (1 - C a * X ^ e j)) := by
-  classical
-  refine coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one hts fun j hj ↦ ?_
-  rw [sub_sub_cancel_left, dvd_neg]
-  exact (pow_dvd_pow X (h j hj)).mul_left _
 
 /-- The finite product `(a X; X)_N` is `∏_{1 ≤ j ≤ N} (1 - a X ^ j)`. -/
 private theorem qPochhammer_C_mul_X_X (a : R) (N : ℕ) :
@@ -166,25 +157,6 @@ theorem map_formalQPochhammerTail (f : R →+* S) (a : R) :
   rw [coeff_map, formalQPochhammerTail, formalQPochhammerTail, coeff_mk, coeff_mk, ← coeff_map,
     map_qPochhammer, map_mul, map_C, map_X]
 
-/-- Coefficients of the substitution `T ↦ a X` into a polynomial in `T` over `R⟦X⟧`. -/
-private theorem coeff_eval_C_mul_X (a : R) (p : (R⟦X⟧)[X]) (n : ℕ) :
-    coeff n (p.eval (C a * X)) = ∑ k ∈ range (n + 1), a ^ k * coeff (n - k) (p.coeff k) := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp [hp, hq, mul_add, sum_add_distrib]
-  | monomial k c =>
-    rw [Polynomial.eval_monomial, mul_pow, ← map_pow, mul_left_comm, coeff_C_mul,
-      coeff_mul_X_pow']
-    split_ifs with hkn
-    · rw [sum_eq_single_of_mem k (mem_range.2 (Nat.lt_succ_of_le hkn)) fun i _ hik ↦ by
-        simp [Polynomial.coeff_monomial, Ne.symm hik]]
-      simp
-    · rw [mul_zero, eq_comm]
-      refine sum_eq_zero fun i hi ↦ ?_
-      have hik : k ≠ i := by
-        rw [mem_range] at hi
-        omega
-      simp [Polynomial.coeff_monomial, hik]
-
 /-- The positive tail is the specialization `Q ↦ X`, `T ↦ a X` of the integral infinite product
 `TauCeti.integralQPochhammer R = ∏_{i ≥ 0} (1 - Q ^ i T)` in `(R⟦Q⟧)⟦T⟧`: the coefficient of
 `X ^ n` is `∑_{k ≤ n} a ^ k [Q ^ (n - k) T ^ k]`. -/
@@ -194,9 +166,11 @@ theorem coeff_formalQPochhammerTail_eq_sum_coeff_integralQPochhammer (a : R) (n 
   have heval : (qPochhammer (Polynomial.X : (R⟦X⟧)[X]) (Polynomial.C (X : R⟦X⟧)) (n + 1)).eval
       (C a * X) = qPochhammer (C a * X) X (n + 1) := by
     simp [Polynomial.eval_qPochhammer]
-  rw [coeff_formalQPochhammerTail_of_le a n.le_succ, ← heval, coeff_eval_C_mul_X]
-  refine sum_congr rfl fun k _ ↦ ?_
-  rw [coeff_coeff_integralQPochhammer_eq_of_lt (n - k) k (N := n + 1) (by omega)]
+  rw [coeff_formalQPochhammerTail_of_le a n.le_succ, ← heval, coeff_eval_eq_sum_range _ (by simp)]
+  refine sum_congr rfl fun k hk ↦ ?_
+  rw [mul_pow, ← map_pow, mul_left_comm, coeff_C_mul, coeff_mul_X_pow',
+    ite_eq_left (Nat.le_of_lt_succ (mem_range.1 hk)),
+    coeff_coeff_integralQPochhammer_eq_of_lt (n - k) k (N := n + 1) (by omega)]
 
 /-! ### The full product -/
 
