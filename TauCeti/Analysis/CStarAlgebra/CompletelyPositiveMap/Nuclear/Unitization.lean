@@ -137,7 +137,7 @@ theorem IsNuclear.of_unitization [IsNuclear A⁺¹] : IsNuclear A := by
     (Filter.eventually_all_finset F).2 fun a _ ↦
       (hl.tendsto_mul_self a).eventually (Metric.ball_mem_nhds a hε)
   obtain ⟨e, he0, he1, hF⟩ := (hl.eventually_nonneg.and (hl.eventually_norm.and hF)).exists
-  let ι : A →CP A⁺¹ := CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+  let ι : A →CP A⁺¹ := CompletelyPositiveMap.ofClass
     (Unitization.inrNonUnitalStarAlgHom ℂ A)
   refine ⟨(unitizationCompression e).comp ((CompletelyPositiveMap.id A⁺¹).comp ι), ?_,
     fun a ha ↦ ?_⟩

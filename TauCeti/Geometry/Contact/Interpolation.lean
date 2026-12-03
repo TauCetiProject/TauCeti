@@ -254,7 +254,7 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_of_forall_isContactFormAt {K
     rw [mpullback_prodMk_lineMapFamily, mpullback_prodMk_lineMapFamily, mem_kerDistribution,
       mem_kerDistribution, add_smul_sub_apply_of_eq_smul hcx, add_smul_sub_apply_of_eq_smul hcx,
       Real.smoothTransition.zero, zero_mul, add_zero, one_smul,
-      ContinuousAlternatingMap.smul_apply, smul_eq_zero, or_iff_right (left_ne_zero_of_smul hu)]
+      _root_.smul_apply, smul_eq_zero, or_iff_right (left_ne_zero_of_smul hu)]
   obtain ⟨φ, hsrc, htgt, hfix, hφ⟩ := exists_partialDiffeomorph_mpullback_eq_smul hcα hK 0 1
   refine ⟨φ, hsrc, htgt, hfix, fun x hx ↦ ?_⟩
   simpa [Real.smoothTransition.one, Real.smoothTransition.zero] using hφ x hx

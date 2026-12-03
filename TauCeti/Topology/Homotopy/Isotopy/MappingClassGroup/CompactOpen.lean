@@ -55,7 +55,7 @@ homeomorphism, in the homeomorphism group with the compact-open topology. -/
 def pathHomeomorph (Φ : AmbientIsotopy X) : Path (1 : X ≃ₜ X) Φ.finalHomeomorph where
   toFun := Φ.homeomorph
   continuous_toFun := by
-    have h (Ψ : AmbientIsotopy X) : Continuous fun t ↦ (Ψ.homeomorph t : C(X, X)) :=
+    have h (Ψ : AmbientIsotopy X) : Continuous fun t ↦ (Ψ.homeomorph t).toContinuousMap :=
       ContinuousMap.continuous_of_continuous_uncurry _ (by
         simpa [Function.uncurry_def] using Ψ.toContinuousMap.continuous)
     exact continuous_homeomorph_iff.2 ⟨h Φ, by simpa using h Φ.symm⟩

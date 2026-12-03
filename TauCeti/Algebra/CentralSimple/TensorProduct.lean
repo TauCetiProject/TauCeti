@@ -190,7 +190,7 @@ instance tensorProduct [Algebra.IsCentral K A] [IsSimpleRing A] [IsSimpleRing B]
   rw [or_iff_not_imp_left, ← I.one_mem_iff]
   intro hI
   let 𝓑 := Basis.ofVectorSpace K B
-  obtain ⟨x, hxI, hx0 : x ≠ 0⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
+  obtain ⟨x, hxI, hx0 : x ≠ 0⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
   obtain ⟨y₀, hmin⟩ := exists_minimalFor_of_wellFoundedLT (fun y => y ∈ I ∧ y ≠ 0)
     (fun y => ((Algebra.TensorProduct.basis A 𝓑).repr y).support.card) ⟨x, hxI, hx0⟩
   obtain ⟨hy₀I, hy₀0⟩ := hmin.prop

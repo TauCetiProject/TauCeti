@@ -8,25 +8,38 @@ module
 public import TauCeti.Analysis.Pseudodifferential.DeRham.Symbol
 public import TauCeti.Analysis.Pseudodifferential.Elliptic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Holder
+public import TauCeti.Examples.Analysis.Pseudodifferential.HomogeneousSymbol
 
 /-!
 # Checks for elliptic symbols and elliptic regularity
 
-These examples test the conventions of elliptic symbols and of the elliptic regularity theory
-against small explicit cases.
+These examples test the conventions of elliptic homogeneous symbols
+(`TauCeti.HomogeneousSymbol.IsElliptic`) and of their inverses
+(`TauCeti.HomogeneousSymbol.inverse`), the leading term of a parametrix. Each pins down a condition
+that a weaker definition would get wrong.
 
-**The inverse of the principal symbol.** The scalar principal symbol `ξ²` on `ℝ`
-(`TauCeti.HomogeneousSymbol.normRpow ℝ ℝ ℂ 2`) is elliptic, and its inverse
-(`TauCeti.HomogeneousSymbol.inverse`) is a homogeneous symbol of degree `-2`.
+**The inverse of `ξ²`.** On `ℝ`, with values in `ℂ`, the scalar principal term `ξ²` is the
+homogeneous symbol `HomogeneousSymbol.normRpow ℝ ℝ ℂ 2` of degree `2`. It is elliptic, and its
+inverse is `ξ⁻²`, of degree `-2` (`coefficient_inverse_normRpow_two`):
 
-* At `ξ = 2` the symbol is `4` and its inverse is `1 / 4`
-  (`coefficient_inverse_normRpow_two_two`), and both products are `1`
-  (`coefficient_normRpow_two_two_comp_coefficient_inverse`,
-  `coefficient_inverse_comp_coefficient_normRpow_two_two`).
-* At `ξ = 0` the inverse takes the value `0` assigned to every homogeneous symbol at the zero
-  covector (`coefficient_inverse_normRpow_two_zero`), and there it is not an inverse
-  (`coefficient_inverse_comp_coefficient_normRpow_two_zero_ne_id`): the inverse equations are only
-  asserted at nonzero covectors.
+* at `ξ = 2` the symbol is `4` (`TauCeti.HomogeneousSymbolExample.coefficient_normRpow_two`) and
+  its inverse is `1 / 4` (`coefficient_inverse_normRpow_two_two`), and both products are `1`
+  (`coefficient_normRpow_two_comp_coefficient_inverse_two`,
+  `coefficient_inverse_normRpow_two_comp_coefficient_two`);
+* at `ξ = 0` the inverse is assigned the value `0`, like every homogeneous symbol
+  (`coefficient_inverse_normRpow_two_zero`). No inverse equation is asserted there: the product
+  with the symbol is `0`, not `1` (`coefficient_normRpow_two_comp_coefficient_inverse_zero_ne`).
+
+**Ellipticity and the ranks of the fibres.** Ellipticity asks for invertibility at the nonzero
+frequencies only.
+
+* In positive dimension it is substantive: the zero endomorphism of the nonzero fibre `ℂ` is not
+  elliptic (`not_isElliptic_zero_complex`), and no symbol from `ℂ` to `ℂ × ℂ`, of ranks `1` and
+  `2`, is elliptic (`not_isElliptic_complex_prod`).
+* On a zero-dimensional base there is no nonzero covector, so ellipticity is vacuous. The zero
+  symbol from `ℂ` to `ℂ × ℂ` is elliptic there (`isElliptic_zero_complex_prod_fin_zero`), although
+  the ranks `1` and `2` differ (`finrank_complex_ne_finrank_complex_prod`): ellipticity does not
+  force equal ranks without a nonzero frequency.
 
 **The symbol of `d` on functions.** In the Fourier convention the exterior derivative on functions
 has the symbol `σ(d)(ξ) c = i c ξ`, with `ξ` read as a `1`-form
@@ -60,6 +73,7 @@ four-dimensional manifold and `D f = Q(f, f)` with `f ∈ W^{1,3}`, the bootstra
 
 * M. E. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI*, September 2008,
   Lecture I, (4.1)–(4.6), and Lecture II, (5.1)–(5.8).
+* L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, §18.1.
 * R. A. Adams and J. J. F. Fournier, *Sobolev Spaces*, 2nd ed., Theorem 4.12.
 -/
 
@@ -72,56 +86,85 @@ namespace TauCeti.EllipticExample
 
 open HomogeneousSymbol
 
-/-! ### The inverse of the principal symbol `ξ²` -/
+/-! ### The inverse of `ξ²` -/
 
 section Inverse
 
-/-- The scalar principal symbol `ξ²` on `ℝ` is `4` at `ξ = 2`. -/
-theorem coefficient_normRpow_two_two (x : ℝ) :
-    (normRpow ℝ ℝ ℂ 2).coefficient (x, 2) = (4 : ℝ) • ContinuousLinearMap.id ℂ ℂ := by
-  rw [coefficient_normRpow_of_ne_zero _ _ _ two_ne_zero, Real.norm_two]
-  norm_num
+/-- Away from `ξ = 0`, the inverse of the symbol `ξ²` on `ℝ` is `ξ⁻²` times the identity. -/
+theorem coefficient_inverse_normRpow_two {x ξ : ℝ} (hξ : ξ ≠ 0) :
+    ((normRpow ℝ ℝ ℂ 2).inverse (isElliptic_normRpow ℝ ℝ ℂ 2)).coefficient (x, ξ) =
+      (ξ ^ 2)⁻¹ • ContinuousLinearMap.id ℂ ℂ := by
+  rw [coefficient_inverse, HomogeneousSymbolExample.coefficient_normRpow_two hξ,
+    ContinuousLinearMap.inverse_smul_of_isScalarTower, ContinuousLinearMap.inverse_id]
 
-/-- **The inverse of `ξ²` at `ξ = 2` is `1 / 4`.** -/
+/-- At `ξ = 2` the inverse of `ξ²` is `1 / 4`. -/
 theorem coefficient_inverse_normRpow_two_two (x : ℝ) :
     ((normRpow ℝ ℝ ℂ 2).inverse (isElliptic_normRpow ℝ ℝ ℂ 2)).coefficient (x, 2) =
       (1 / 4 : ℝ) • ContinuousLinearMap.id ℂ ℂ := by
-  rw [coefficient_inverse]
-  refine ((isElliptic_iff.1 (isElliptic_normRpow ℝ ℝ ℂ 2) x 2
-    two_ne_zero).eq_inverse_of_comp_eq_id_left ?_).symm
-  simp [smul_smul]
+  rw [coefficient_inverse_normRpow_two two_ne_zero]
   norm_num
 
-/-- At `ξ = 2`, the product of `ξ²` with its inverse on the right is `1`. -/
-theorem coefficient_normRpow_two_two_comp_coefficient_inverse (x : ℝ) :
+/-- At `ξ = 2`, the symbol `ξ²` composed with its inverse is `4 · (1 / 4) = 1`. -/
+theorem coefficient_normRpow_two_comp_coefficient_inverse_two (x : ℝ) :
     (normRpow ℝ ℝ ℂ 2).coefficient (x, 2) ∘L
         ((normRpow ℝ ℝ ℂ 2).inverse (isElliptic_normRpow ℝ ℝ ℂ 2)).coefficient (x, 2) =
-      ContinuousLinearMap.id ℂ ℂ :=
-  coefficient_comp_coefficient_inverse _ _ two_ne_zero
+      ContinuousLinearMap.id ℂ ℂ := by
+  rw [HomogeneousSymbolExample.coefficient_normRpow_two two_ne_zero,
+    coefficient_inverse_normRpow_two_two]
+  ext
+  norm_num
 
-/-- At `ξ = 2`, the product of `ξ²` with its inverse on the left is `1`. -/
-theorem coefficient_inverse_comp_coefficient_normRpow_two_two (x : ℝ) :
+/-- At `ξ = 2`, the inverse of `ξ²` composed with `ξ²` is `(1 / 4) · 4 = 1`. -/
+theorem coefficient_inverse_normRpow_two_comp_coefficient_two (x : ℝ) :
     ((normRpow ℝ ℝ ℂ 2).inverse (isElliptic_normRpow ℝ ℝ ℂ 2)).coefficient (x, 2) ∘L
         (normRpow ℝ ℝ ℂ 2).coefficient (x, 2) =
-      ContinuousLinearMap.id ℂ ℂ :=
-  coefficient_inverse_comp_coefficient _ _ two_ne_zero
+      ContinuousLinearMap.id ℂ ℂ := by
+  rw [HomogeneousSymbolExample.coefficient_normRpow_two two_ne_zero,
+    coefficient_inverse_normRpow_two_two]
+  ext
+  norm_num
 
-/-- At the zero covector the inverse of `ξ²` takes the value `0`, as every homogeneous symbol
-does. -/
+/-- At `ξ = 0` the inverse of `ξ²` is assigned the value `0`. -/
 theorem coefficient_inverse_normRpow_two_zero (x : ℝ) :
     ((normRpow ℝ ℝ ℂ 2).inverse (isElliptic_normRpow ℝ ℝ ℂ 2)).coefficient (x, 0) = 0 :=
   zero_covector _ x
 
-/-- At the zero covector the inverse of `ξ²` is not an inverse: no inverse equation is asserted
-there. -/
-theorem coefficient_inverse_comp_coefficient_normRpow_two_zero_ne_id (x : ℝ) :
-    ((normRpow ℝ ℝ ℂ 2).inverse (isElliptic_normRpow ℝ ℝ ℂ 2)).coefficient (x, 0) ∘L
-        (normRpow ℝ ℝ ℂ 2).coefficient (x, 0) ≠
-      ContinuousLinearMap.id ℂ ℂ := by
-  rw [coefficient_inverse_normRpow_two_zero, ContinuousLinearMap.zero_comp]
-  exact fun h ↦ by simpa using congr($h 1)
+/-- At `ξ = 0` no inverse equation holds: `ξ²` composed with its inverse is `0`, not `1`. -/
+theorem coefficient_normRpow_two_comp_coefficient_inverse_zero_ne (x : ℝ) :
+    (normRpow ℝ ℝ ℂ 2).coefficient (x, 0) ∘L
+        ((normRpow ℝ ℝ ℂ 2).inverse (isElliptic_normRpow ℝ ℝ ℂ 2)).coefficient (x, 0) ≠
+      ContinuousLinearMap.id ℂ ℂ := fun h ↦ by
+  simpa using congr($h 1)
 
 end Inverse
+
+/-! ### Ellipticity and the ranks of the fibres -/
+
+section Rank
+
+variable {m : ℝ}
+
+/-- In positive dimension, the zero endomorphism of the nonzero fibre `ℂ` is not elliptic. -/
+theorem not_isElliptic_zero_complex : ¬(0 : HomogeneousSymbol ℝ ℝ ℂ ℂ m).IsElliptic :=
+  not_isElliptic_zero
+
+/-- The fibres `ℂ` and `ℂ × ℂ` have the different ranks `1` and `2`. -/
+theorem finrank_complex_ne_finrank_complex_prod :
+    Module.finrank ℂ ℂ ≠ Module.finrank ℂ (ℂ × ℂ) := by
+  simp [Module.finrank_prod]
+
+/-- In positive dimension, no symbol from `ℂ` to `ℂ × ℂ` is elliptic, since the ranks differ. -/
+theorem not_isElliptic_complex_prod (a : HomogeneousSymbol ℝ ℝ ℂ (ℂ × ℂ) m) : ¬a.IsElliptic :=
+  fun ha ↦ finrank_complex_ne_finrank_complex_prod ha.finrank_eq
+
+/-- On a zero-dimensional base there are no nonzero covectors, so the zero symbol from `ℂ` to
+`ℂ × ℂ` is elliptic, although the ranks of the fibres differ. -/
+theorem isElliptic_zero_complex_prod_fin_zero :
+    (0 : HomogeneousSymbol (EuclideanSpace ℝ (Fin 0)) (EuclideanSpace ℝ (Fin 0)) ℂ (ℂ × ℂ)
+      m).IsElliptic :=
+  isElliptic_of_subsingleton _
+
+end Rank
 
 /-! ### The symbol of the exterior derivative on functions -/
 

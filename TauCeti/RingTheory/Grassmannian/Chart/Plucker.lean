@@ -239,7 +239,7 @@ theorem pluckerBaseChange_mem_chart_iff (N : G(k, K ⊗[R] M; K)) (x : Fin k →
         _root_.exteriorPower.ιMulti R k x) =
       (LinearMap.ker F ⊔ Submodule.span K {w}).map e.toLinearMap := by
     rw [toSubmodule_pluckerBaseChange, Submodule.map_sup, Submodule.map_span, Set.image_singleton,
-      ← he, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, Set.range_const]
+      ← he, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, Set.range_const]
   -- pass to the quotient by `ker F`, which is `⋀ᵏ` of the universal quotient
   have hker : LinearMap.ker F ⊔ Submodule.span K {w} = ⊤ ↔ Submodule.span K {F w} = ⊤ := by
     rw [sup_comm, ← LinearMap.map_eq_top_iff hF, Submodule.map_span, Set.image_singleton]
