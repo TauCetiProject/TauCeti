@@ -89,6 +89,14 @@ theorem mem_Icc_clip_iff {q q₀ : Raw n m} {x : Coord n m → ℝ} :
     (Icc_inter_Icc (a₁ := q.1) (b₁ := q.2) (a₂ := q₀.1) (b₂ := q₀.2)).symm
   rw [h, mem_inter_iff]
 
+/-- The variable box of a clipped tuple is the intersection of the two variable boxes. -/
+@[simp]
+theorem variableBox_clip (q q₀ : Raw n m) :
+    variableBox (clip q q₀) = variableBox q ∩ variableBox q₀ := by
+  ext x
+  simp only [mem_variableBox, mem_inter_iff, clip_fst, clip_snd, mem_Icc, max_le_iff, le_min_iff]
+  grind
+
 /-- Packing a clipped raw tuple gives the lattice meet of the packed intervals. -/
 theorem pack_clip (q q₀ : Raw n m) : pack (clip q q₀) = pack q ⊓ pack q₀ := by
   apply SetLike.coe_injective
@@ -349,6 +357,13 @@ theorem up_within (A : Matrix (Fin m) (Fin n) ℝ) (q : Raw n m) : Within (up A 
   refine within_iff.mpr ⟨fun c => ?_, fun c => ?_⟩ <;> cases c with
   | inl j => exact le_rfl
   | inr i => first | exact le_max_left _ _ | exact min_le_left _ _
+
+/-- `up` leaves the variable box unchanged. -/
+@[simp]
+theorem variableBox_up (A : Matrix (Fin m) (Fin n) ℝ) (q : Raw n m) :
+    variableBox (up A q) = variableBox q := by
+  ext x
+  simp only [mem_variableBox, up_fst_inl, up_snd_inl]
 
 /-- `up` is monotone with respect to `Within`. -/
 theorem Within.up {q r : Raw n m} (h : Within q r) (A : Matrix (Fin m) (Fin n) ℝ) :
