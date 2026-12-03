@@ -184,7 +184,7 @@ theorem semilinearMonomialEquiv_toEquiv_smul_coe (u : ι → Rˣ) (e : Equiv.Per
       (C.map (semilinearMonomialEquiv u e σ).toLinearMap : Set (ι → R)) := by
   ext x
   simp only [Set.mem_smul_set, SetLike.mem_coe, Submodule.mem_map, Equiv.Perm.smul_def,
-    LinearEquiv.coe_toEquiv, LinearEquiv.coe_coe]
+    LinearEquiv.coe_toEquiv, LinearEquiv.coe_toLinearMap]
 
 /-- A semilinear monomial transformation is a semilinear automorphism of `C` exactly when its
 semilinear image of `C` is `C`. -/

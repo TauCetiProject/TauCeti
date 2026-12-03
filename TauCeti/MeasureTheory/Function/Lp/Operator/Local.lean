@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -123,32 +124,32 @@ private theorem ae_restrict_apply_indicatorConstLp_eq (S : Lp E p μ →L[𝕜] 
     ae_restrict_of_ae (hk ht hμt hs (inter_comm s t))] with x hxt hx₁ hx₂
   rw [← hx₂, hx₁, indicator_of_mem hxt]
 
-/-- **A multiplication operator bounds its symbol.** Let `1 ≤ p < ∞`, let `μ` be σ-finite and let
+/-- **A multiplication operator bounds its symbol.** Let `1 ≤ p ≤ ∞`, let `μ` be σ-finite and let
 `E` be separable. If a bounded operator `S` from `Lᵖ(α, E)` to `Lᵖ(α, F)` acts on every indicator
-class `1_s v` as multiplication by an a.e. strongly measurable operator-valued function `m`, then
-`‖m x‖ ≤ ‖S‖` for almost every `x`. -/
+class `1_s v` as multiplication by an operator-valued function `m`, then `‖m x‖ ≤ ‖S‖` for almost
+every `x`. -/
 theorem ae_norm_le_of_forall_apply_indicatorConstLp_ae_eq [SigmaFinite μ]
-    [TopologicalSpace.SeparableSpace E] (hp : p ≠ ∞) (S : Lp E p μ →L[𝕜] Lp F p μ)
-    {m : α → E →L[𝕜] F} (hm : AEStronglyMeasurable m μ)
+    [TopologicalSpace.SeparableSpace E] (S : Lp E p μ →L[𝕜] Lp F p μ) {m : α → E →L[𝕜] F}
     (hmS : ∀ (s : Set α) (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (v : E),
       S (indicatorConstLp p hs hμs v) =ᵐ[μ] fun x ↦ m x (s.indicator (fun _ ↦ v) x)) :
     ∀ᵐ x ∂μ, ‖m x‖ ≤ ‖S‖ := by
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   have hv (v : E) : ∀ᵐ x ∂μ, ‖m x v‖ₑ ≤ ‖S‖ₑ * ‖v‖ₑ := by
+    have hSs (s : Set α) (hs : MeasurableSet s) (hμs : μ s < ∞) :
+        s.indicator (fun x ↦ m x v) =ᵐ[μ] S (indicatorConstLp p hs hμs.ne v) := by
+      filter_upwards [hmS s hs hμs.ne v] with x hx
+      by_cases hxs : x ∈ s <;> simp [hx, hxs]
+    -- On each set of finite measure, `m · v` agrees with an `Lᵖ` class, so it is a.e. strongly
+    -- measurable there.
     have ha : AEStronglyMeasurable (fun x ↦ m x v) μ :=
-      (apply 𝕜 F v).continuous.comp_aestronglyMeasurable hm
+      aestronglyMeasurable_of_forall_restrict fun s hs hμs ↦
+        (aestronglyMeasurable_indicator_iff hs).1
+          ((Lp.aestronglyMeasurable _).congr (hSs s hs hμs).symm)
     have hind (s : Set α) (hs : MeasurableSet s) (hμs : μ s < ∞) :
         eLpNorm (s.indicator fun x ↦ m x v) p μ ≤ ‖S‖ₑ * ‖v‖ₑ * μ s ^ (1 / p.toReal) := by
-      have hSs : eLpNorm (s.indicator fun x ↦ m x v) p μ =
-          ‖S (indicatorConstLp p hs hμs.ne v)‖ₑ := by
-        rw [Lp.eNorm_def]
-        refine eLpNorm_congr_ae ?_
-        filter_upwards [hmS s hs hμs.ne v] with x hx
-        by_cases hxs : x ∈ s <;> simp [hx, hxs]
-      rw [hSs, mul_assoc, ← eLpNorm_indicator_const hs.nullMeasurableSet hp₀ hp,
-        ← eLpNorm_congr_ae indicatorConstLp_coeFn, ← Lp.eNorm_def]
-      exact S.le_opENorm _
-    have h := eLpNorm_top_le_of_forall_eLpNorm_indicator_le ha hp₀ hp hind
+      rw [eLpNorm_congr_ae (hSs s hs hμs), ← Lp.eNorm_def, mul_assoc]
+      exact (S.le_opENorm _).trans (by grw [eNorm_indicatorConstLp_le])
+    have h := eLpNorm_top_le_of_forall_eLpNorm_indicator_le ha hp₀ hind
     rw [eLpNorm_exponent_top ha] at h
     filter_upwards [ae_le_eLpNormEssSup (f := fun x ↦ m x v) (μ := μ)] with x hx
     exact hx.trans h
@@ -234,7 +235,7 @@ theorem exists_forall_ae_eq_apply_of_forall_ae_eq_zero [SigmaFinite μ]
     ∃ m : α → E →L[𝕜] F, StronglyMeasurable m ∧ (∀ᵐ x ∂μ, ‖m x‖ ≤ ‖S‖) ∧
       ∀ f : Lp E p μ, S f =ᵐ[μ] fun x ↦ m x (f x) := by
   obtain ⟨m, hm, hmS⟩ := exists_stronglyMeasurable_forall_apply_indicatorConstLp_ae_eq S hS
-  have hbound := ae_norm_le_of_forall_apply_indicatorConstLp_ae_eq hp S hm.aestronglyMeasurable hmS
+  have hbound := ae_norm_le_of_forall_apply_indicatorConstLp_ae_eq S hmS
   refine ⟨m, hm, hbound, ?_⟩
   -- The multiplication operator `f ↦ m f` is bounded on `Lᵖ`, and agrees with `S` on the
   -- indicator classes, which span a dense subspace.

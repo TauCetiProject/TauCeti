@@ -19,7 +19,11 @@ support (`LinearMap.IsFormalTranspose`); it is the operator through which `D` ac
 distributions. This file proves that every differential operator of order at most `m`, in
 Grothendieck's sense (`TauCeti.differentialOperators`), has a formal transpose of order at most `m`,
 as soon as this holds for differentiation along smooth vector fields
-(`LinearMap.exists_isFormalTranspose_of_forall_vectorFieldDerivation`). For the Riemannian volume
+(`LinearMap.exists_isFormalTranspose_of_forall_vectorFieldDerivation`). Under the same hypothesis,
+transposition is an additive involution on differential operators that reverses composition
+(`LinearMap.formalTranspose_formalTranspose_of_forall_vectorFieldDerivation`,
+`LinearMap.formalTranspose_add_of_forall_vectorFieldDerivation`,
+`LinearMap.formalTranspose_comp_of_forall_vectorFieldDerivation`). For the Riemannian volume
 the transposes of vector fields come from the divergence theorem, which gives the transposes of all
 differential operators
 (`LinearMap.isFormalTranspose_formalTranspose_riemannianVolume_of_mem_differentialOperators`).
@@ -501,5 +505,96 @@ theorem exists_isFormalTranspose_of_forall_vectorFieldDerivation [SigmaCompactSp
   hasTranspose_of_mem_differentialOperators hX hD
 
 end Induction
+
+/-! ### The algebra of transposes -/
+
+section Algebra
+
+variable [BoundarylessManifold I M] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
+  {μ : Measure M} [IsFiniteMeasureOnCompacts μ] [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
+  (hX : ∀ X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯,
+    ∃ D' ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ 1,
+      (vectorFieldDerivation X : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^∞⟮I, M; ℝ⟯).IsFormalTranspose D' μ)
+  {D D₁ D₂ : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^∞⟮I, M; ℝ⟯} {m k : ℕ}
+
+include hX
+
+omit [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] in
+/-- If differentiation along every smooth vector field has a formal transpose of order at most one
+with respect to `μ`, then `LinearMap.formalTranspose D μ` is a formal transpose of every
+differential operator `D`. -/
+theorem isFormalTranspose_formalTranspose_of_forall_vectorFieldDerivation
+    (hD : D ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m) :
+    D.IsFormalTranspose (D.formalTranspose μ) μ :=
+  let ⟨_, _, h⟩ := exists_isFormalTranspose_of_forall_vectorFieldDerivation hX hD
+  h.isFormalTranspose_formalTranspose
+
+/-- If differentiation along every smooth vector field has a formal transpose of order at most one
+with respect to `μ`, then the formal transpose of a differential operator of order at most `m` has
+order at most `m`. -/
+theorem formalTranspose_mem_differentialOperators_of_forall_vectorFieldDerivation
+    (hD : D ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m) :
+    D.formalTranspose μ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m := by
+  obtain ⟨D', hD', h⟩ := exists_isFormalTranspose_of_forall_vectorFieldDerivation hX hD
+  rwa [h.formalTranspose_eq]
+
+/-- If differentiation along every smooth vector field has a formal transpose of order at most one
+with respect to `μ`, then transposing a differential operator twice gives it back. -/
+theorem formalTranspose_formalTranspose_of_forall_vectorFieldDerivation
+    (hD : D ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m) :
+    (D.formalTranspose μ).formalTranspose μ = D :=
+  (isFormalTranspose_formalTranspose_of_forall_vectorFieldDerivation hX
+    hD).formalTranspose_formalTranspose
+
+/-- If differentiation along every smooth vector field has a formal transpose of order at most one
+with respect to `μ`, then the formal transpose of a sum of differential operators is the sum of
+their formal transposes. -/
+theorem formalTranspose_add_of_forall_vectorFieldDerivation
+    (hD₁ : D₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m)
+    (hD₂ : D₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ k) :
+    (D₁ + D₂).formalTranspose μ = D₁.formalTranspose μ + D₂.formalTranspose μ :=
+  ((isFormalTranspose_formalTranspose_of_forall_vectorFieldDerivation hX hD₁).add
+    (isFormalTranspose_formalTranspose_of_forall_vectorFieldDerivation hX hD₂)
+    (tsupport_differentialOperators_apply_subset hD₁)
+    (tsupport_differentialOperators_apply_subset hD₂)
+    (tsupport_differentialOperators_apply_subset
+      (formalTranspose_mem_differentialOperators_of_forall_vectorFieldDerivation hX hD₁))
+    (tsupport_differentialOperators_apply_subset
+      (formalTranspose_mem_differentialOperators_of_forall_vectorFieldDerivation hX
+        hD₂))).formalTranspose_eq
+
+/-- If differentiation along every smooth vector field has a formal transpose of order at most one
+with respect to `μ`, then the formal transpose of a difference of differential operators is the
+difference of their formal transposes. -/
+theorem formalTranspose_sub_of_forall_vectorFieldDerivation
+    (hD₁ : D₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m)
+    (hD₂ : D₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ k) :
+    (D₁ - D₂).formalTranspose μ = D₁.formalTranspose μ - D₂.formalTranspose μ :=
+  ((isFormalTranspose_formalTranspose_of_forall_vectorFieldDerivation hX hD₁).sub
+    (isFormalTranspose_formalTranspose_of_forall_vectorFieldDerivation hX hD₂)
+    (tsupport_differentialOperators_apply_subset hD₁)
+    (tsupport_differentialOperators_apply_subset hD₂)
+    (tsupport_differentialOperators_apply_subset
+      (formalTranspose_mem_differentialOperators_of_forall_vectorFieldDerivation hX hD₁))
+    (tsupport_differentialOperators_apply_subset
+      (formalTranspose_mem_differentialOperators_of_forall_vectorFieldDerivation hX
+        hD₂))).formalTranspose_eq
+
+/-- **Transposition reverses composition.** If differentiation along every smooth vector field has
+a formal transpose of order at most one with respect to `μ`, then the formal transpose of a
+composition of differential operators is the composition of their formal transposes in the reverse
+order. -/
+theorem formalTranspose_comp_of_forall_vectorFieldDerivation
+    (hD₁ : D₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m)
+    (hD₂ : D₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ k) :
+    (D₁ ∘ₗ D₂).formalTranspose μ = D₂.formalTranspose μ ∘ₗ D₁.formalTranspose μ :=
+  ((isFormalTranspose_formalTranspose_of_forall_vectorFieldDerivation hX hD₁).comp
+    (isFormalTranspose_formalTranspose_of_forall_vectorFieldDerivation hX hD₂)
+    (tsupport_differentialOperators_apply_subset hD₂)
+    (tsupport_differentialOperators_apply_subset
+      (formalTranspose_mem_differentialOperators_of_forall_vectorFieldDerivation hX
+        hD₁))).formalTranspose_eq
+
+end Algebra
 
 end LinearMap

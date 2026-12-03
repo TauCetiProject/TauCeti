@@ -89,7 +89,7 @@ theorem lieDerivFormWithin_apply (ω : E → E [⋀^Fin k]→L[𝕜] F) (v : Fin
     lieDerivFormWithin V ω s x v =
       fderivWithin 𝕜 ω s x (V x) v +
         ∑ i, ω x (Function.update v i (fderivWithin 𝕜 V s x (v i))) := by
-  rw [lieDerivFormWithin_def, ContinuousAlternatingMap.add_apply,
+  rw [lieDerivFormWithin_def, add_apply,
     fderivCompContinuousLinearMap_apply]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ congrArg (ω x) ?_
@@ -125,7 +125,7 @@ theorem lieDerivFormWithin_add {ω η : E → E [⋀^Fin k]→L[𝕜] F} (hs : U
     lieDerivFormWithin V (ω + η) s x = lieDerivFormWithin V ω s x + lieDerivFormWithin V η s x := by
   ext v
   simp only [lieDerivFormWithin_apply, fderivWithin_add hs hω hη, Pi.add_apply,
-    _root_.add_apply, ContinuousAlternatingMap.add_apply, Finset.sum_add_distrib]
+    _root_.add_apply, add_apply, Finset.sum_add_distrib]
   abel
 
 /-- The Lie derivative is additive on forms differentiable at the point. -/

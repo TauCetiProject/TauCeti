@@ -29,11 +29,16 @@ value theorem so does the slope `|s ∩ (a, b]| / (b - a)`.
 
 ## Main results
 
+* `TauCeti.Real.essentialBoundary_Ioo`, `TauCeti.Real.essentialBoundary_Ioo_union_Ioo`: the
+  essential boundary of one bounded open interval, or of two separated ones, is the set of
+  endpoints.
 * `TauCeti.Real.hasDerivAt_integral_indicator_of_hasDensityAt_zero` and
   `TauCeti.Real.hasDerivAt_integral_indicator_of_hasDensityAt_one`: the primitive of `1_s` is
   differentiable at points of density zero and one, with derivative the density.
 * `TauCeti.Real.measure_inter_Ioo_eq_zero_or_measure_Ioo_sdiff_eq_zero`: on an interval without
   essential boundary points a null-measurable set is null or conull.
+* `TauCeti.Real.ball_subset_essentialInterior_or_essentialExterior`: a ball without essential
+  boundary points lies in the essential interior or in the essential exterior.
 -/
 
 public section
@@ -53,6 +58,35 @@ theorem essentialBoundary_Ioo {a b : ℝ} (hab : a < b) :
     rw [interior_Ioo]
     exact nonempty_Ioo.2 hab
   rw [(convex_Ioo a b).essentialBoundary_eq_frontier hn, frontier_Ioo hab]
+
+/-- The essential boundary of the union of two separated nonempty bounded open intervals
+consists of their four endpoints. -/
+@[simp]
+theorem essentialBoundary_Ioo_union_Ioo {a b c d : ℝ} (hab : a < b) (hbc : b < c) (hcd : c < d) :
+    essentialBoundary volume (Ioo a b ∪ Ioo c d) = {a, b, c, d} := by
+  -- Near an endpoint of one interval the other one is empty.
+  have h₁ : ∀ x ≤ b, Ioo c d =ᶠ[𝓝 x] (∅ : Set ℝ) := fun x hx => by
+    refine eventuallyEqSet_empty.mpr ?_
+    filter_upwards [Iio_mem_nhds (hx.trans_lt hbc)] with y hy hy'
+    exact lt_asymm (mem_Iio.mp hy) (mem_Ioo.mp hy').1
+  have h₂ : ∀ x ≥ c, Ioo a b =ᶠ[𝓝 x] (∅ : Set ℝ) := fun x hx => by
+    refine eventuallyEqSet_empty.mpr ?_
+    filter_upwards [Ioi_mem_nhds (hbc.trans_le hx)] with y hy hy'
+    exact lt_asymm (mem_Ioi.mp hy) (mem_Ioo.mp hy').2
+  refine Subset.antisymm (fun x hx => ?_) fun x hx => ?_
+  · have := essentialBoundary_union_subset hx
+    rw [essentialBoundary_Ioo hab, essentialBoundary_Ioo hcd] at this
+    simp only [mem_union, mem_insert_iff, mem_singleton_iff] at this ⊢
+    tauto
+  · simp only [mem_insert_iff, mem_singleton_iff] at hx
+    rcases le_or_gt x b with hxb | hbx
+    · rw [mem_essentialBoundary_congr_of_eventuallyEq ((EventuallyEqSet.rfl.union
+        (h₁ x hxb)).trans (union_empty _).eventuallyEqSet), essentialBoundary_Ioo hab]
+      rcases hx with rfl | rfl | rfl | rfl <;> simp <;> linarith
+    · have hcx : c ≤ x := by rcases hx with rfl | rfl | rfl | rfl <;> linarith
+      rw [union_comm, mem_essentialBoundary_congr_of_eventuallyEq ((EventuallyEqSet.rfl.union
+        (h₂ x hcx)).trans (union_empty _).eventuallyEqSet), essentialBoundary_Ioo hcd]
+      rcases hx with rfl | rfl | rfl | rfl <;> simp <;> linarith
 
 /-- `TauCeti.Real.hasDerivAt_integral_indicator_of_hasDensityAt_zero` for a measurable set. -/
 private theorem hasDerivAt_integral_indicator_of_hasDensityAt_zero_aux (hs : MeasurableSet s)
@@ -176,5 +210,16 @@ theorem measure_inter_Ioo_eq_zero_or_measure_Ioo_sdiff_eq_zero (hs : NullMeasura
     left
     refine measure_mono_null (inter_subset_inter_right _ Ioo_subset_Ioc_self) ?_
     rwa [measureReal_eq_zero_iff hfin] at hreal
+
+/-- **A ball without essential boundary points.** If no point of `B(x, ε)` lies in the essential
+boundary of a null-measurable `s ⊆ ℝ`, the ball lies in the essential interior or in the essential
+exterior of `s`. -/
+theorem ball_subset_essentialInterior_or_essentialExterior (hs : NullMeasurableSet s) {ε : ℝ}
+    (h : ∀ y ∈ ball x ε, y ∉ essentialBoundary volume s) :
+    ball x ε ⊆ essentialInterior volume s ∨ ball x ε ⊆ essentialExterior volume s := by
+  rw [Real.ball_eq_Ioo] at h ⊢
+  rcases measure_inter_Ioo_eq_zero_or_measure_Ioo_sdiff_eq_zero hs h with h0 | h0
+  · exact Or.inr (subset_essentialExterior_of_measure_inter_eq_zero isOpen_Ioo h0)
+  · exact Or.inl (subset_essentialInterior_of_measure_sdiff_eq_zero isOpen_Ioo h0)
 
 end TauCeti.Real

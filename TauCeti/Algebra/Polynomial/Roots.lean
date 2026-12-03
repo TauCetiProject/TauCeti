@@ -13,7 +13,8 @@ import TauCeti.Algebra.Ring.Hom
 # Multiplicities of labelled roots
 
 If a finite family enumerates a polynomial's roots with multiplicity, the multiplicity
-at each label depends only on which labels coincide. Consequently an eventually constant
+at each label depends only on which labels coincide
+(`TauCeti.rootMultiplicity_eq_of_roots_eq_map`). Consequently an eventually constant
 collision relation gives eventually constant multiplicities, without any continuity or
 splitting assumptions on the polynomial family.
 
@@ -38,7 +39,9 @@ divides `f` (`Polynomial.sum_rootMultiplicity_le_natDegree_of_pairwise_isUnit_su
 Finally, a nonzero multiple of `∏_{b ∈ E} (X - b)` is divisible by `(X - a)^k` exactly when `a`
 occurs at least `k` times in `E` (`Polynomial.X_sub_C_pow_dvd_smul_multiset_prod_iff`), the root
 multiplicity of a multiset product of nonzero polynomials is the sum of the root multiplicities of
-its factors (`Polynomial.rootMultiplicity_multiset_prod`), and pushing a factorization
+its factors (`Polynomial.rootMultiplicity_multiset_prod`), a mapped root sum of a finite product of
+nonzero polynomials is the sum of the mapped root sums of the factors
+(`Polynomial.sum_map_roots_prod`), and pushing a factorization
 `P = C c * s.prod` forward along `φ : A →+* K` gives the nonvanishing criterion
 `Polynomial.map_ne_zero_iff_of_eq_C_mul_multiset_prod` and root-multiplicity sum formula
 `Polynomial.rootMultiplicity_map_eq_sum`.
@@ -57,22 +60,31 @@ open Filter Polynomial
 
 namespace TauCeti
 
+/-- If the roots of `P` and of `Q`, counted with multiplicity, are the images of one multiset `s`
+of labels under `f` and `g`, and each label of `s` is sent to `a` by `f` exactly when it is sent to
+`b` by `g`, then `a` and `b` have the same multiplicity as roots of `P` and `Q`. -/
+theorem rootMultiplicity_eq_of_roots_eq_map {K L ι : Type*} [CommRing K] [IsDomain K]
+    [CommRing L] [IsDomain L] {s : Multiset ι} {P : K[X]} {Q : L[X]} {f : ι → K} {g : ι → L}
+    (hP : P.roots = s.map f) (hQ : Q.roots = s.map g) {a : K} {b : L}
+    (hab : ∀ j ∈ s, a = f j ↔ b = g j) :
+    P.rootMultiplicity a = Q.rootMultiplicity b := by
+  classical
+  rw [← count_roots, ← count_roots, hP, hQ, Multiset.count_map, Multiset.count_map]
+  exact congrArg _ (Multiset.filter_congr hab)
+
 /-- A finite enumeration of roots with an eventually constant collision relation has
 eventually constant multiplicity at each label. The parameter filter is arbitrary, and
 the root enumeration at the reference parameter is supplied separately. -/
 theorem eventually_rootMultiplicity_eq_of_roots_eq_map
     {K B ι : Type*} [CommRing K] [IsDomain K]
-    {I : Finset ι} {f : ι → B → K} {Q : B → Polynomial K} {x₀ : B} {l : Filter B}
-    (hroots₀ : (Q x₀).roots = I.val.map (fun i ↦ f i x₀))
-    (hroots : ∀ᶠ x in l, (Q x).roots = I.val.map (fun i ↦ f i x))
-    (hrel : ∀ᶠ x in l, ∀ i ∈ I, ∀ j ∈ I, f i x = f j x ↔ f i x₀ = f j x₀) :
-    ∀ᶠ x in l, ∀ i ∈ I, (Q x).rootMultiplicity (f i x) =
+    {s : Multiset ι} {f : ι → B → K} {Q : B → K[X]} {x₀ : B} {l : Filter B}
+    (hroots₀ : (Q x₀).roots = s.map (fun i ↦ f i x₀))
+    (hroots : ∀ᶠ x in l, (Q x).roots = s.map (fun i ↦ f i x))
+    (hrel : ∀ᶠ x in l, ∀ i ∈ s, ∀ j ∈ s, f i x = f j x ↔ f i x₀ = f j x₀) :
+    ∀ᶠ x in l, ∀ i ∈ s, (Q x).rootMultiplicity (f i x) =
       (Q x₀).rootMultiplicity (f i x₀) := by
-  classical
   filter_upwards [hrel, hroots] with x hx hxroots i hi
-  rw [← count_roots, ← count_roots, hxroots, hroots₀,
-    Multiset.count_map, Multiset.count_map]
-  exact congrArg _ (Multiset.filter_congr fun j hj ↦ hx i hi j (Finset.mem_val.mp hj))
+  exact rootMultiplicity_eq_of_roots_eq_map hxroots hroots₀ (hx i hi)
 
 /-- No positive power sends every nonzero element of an infinite commutative ring to `1`. -/
 theorem not_forall_pow_eq_one {R : Type*} [CommRing R] [Infinite R] {n : ℕ} (hn : n ≠ 0) :
@@ -180,6 +192,14 @@ theorem rootMultiplicity_multiset_prod (a : R) (s : Multiset R[X]) (hs : ∀ p �
   classical
   rw [← count_roots, roots_multiset_prod s fun h0 ↦ hs 0 h0 rfl, Multiset.count_bind]
   simp [count_roots]
+
+/-- Over an integral domain, mapping the roots of a finite product of nonzero polynomials into an
+additive monoid and summing splits as the sum of the corresponding sums over the factors. -/
+theorem sum_map_roots_prod {ι M : Type*} [AddCommMonoid M] (s : Finset ι) (f : ι → R[X])
+    (hf : ∀ i ∈ s, f i ≠ 0) (g : R → M) :
+    ((∏ i ∈ s, f i).roots.map g).sum = ∑ i ∈ s, ((f i).roots.map g).sum := by
+  rw [roots_prod _ _ (Finset.prod_ne_zero_iff.mpr hf), Multiset.map_bind, Multiset.sum_bind,
+    Finset.sum_eq_multiset_sum]
 
 /-- A nonzero multiple of `∏_{b ∈ E} (X - b)` is divisible by `(X - a)^k` exactly when `a` occurs
 at least `k` times in `E`. -/
