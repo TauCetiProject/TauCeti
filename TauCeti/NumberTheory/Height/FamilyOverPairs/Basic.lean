@@ -127,6 +127,24 @@ theorem mem_integers {ι : PrimePadicIso} {z : ℂ} : z ∈ ι.integers ↔ ‖�
     NNReal.coe_le_one]
   simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
 
+/-- Multiplication by `p ^ n` absorbs an excess `C ≤ n` in the exponent of a prime-adic
+norm bound. -/
+theorem norm_iso_natCast_pow_mul_le (ι : PrimePadicIso) {z : ℂ} {B C : ℝ} {n : ℕ}
+    (hn : C ≤ n) (hz : ‖ι.iso z‖ ≤ (ι.prime : ℝ) ^ (B + C)) :
+    ‖ι.iso ((ι.prime : ℂ) ^ n * z)‖ ≤ (ι.prime : ℝ) ^ B := by
+  have hp : (1 : ℝ) < ι.prime := by exact_mod_cast ι.fact_prime.out.one_lt
+  have hnorm : ‖(ι.prime : PadicAlgCl ι.prime)‖ = (ι.prime : ℝ)⁻¹ := by
+    rw [← map_natCast (algebraMap ℚ_[ι.prime] (PadicAlgCl ι.prime)),
+      PadicAlgCl.norm_extends, Padic.norm_p]
+  calc
+    _ = ‖ι.iso z‖ / (ι.prime : ℝ) ^ n := by
+      simp only [map_mul, map_pow, map_natCast, norm_mul, norm_pow, hnorm,
+        inv_pow, div_eq_inv_mul]
+    _ ≤ (ι.prime : ℝ) ^ B := by
+      apply (div_le_iff₀ (pow_pos (zero_lt_one.trans hp) _)).mpr
+      rw [← Real.rpow_natCast, ← Real.rpow_add (zero_lt_one.trans hp)]
+      exact hz.trans (Real.rpow_le_rpow_of_exponent_le hp.le (add_le_add_right hn B))
+
 /-- A scalar is integral at the conjugate embedding exactly when its conjugate is integral at the
 original embedding. -/
 theorem mem_integers_conj {ι : PrimePadicIso} {z : ℂ} :
@@ -203,6 +221,20 @@ theorem HeightLe.rpow_mul (hy : HeightLe y c) (N : PrimePadicIso → ℕ) (e : P
     (hN : ∀ ι : PrimePadicIso, ι.prime.Coprime (N ι)) :
     HeightLe (fun ι ↦ (((N ι : ℝ) ^ (e ι : ℝ) : ℝ) : ℂ) * y ι) c :=
   hy.mono le_rfl fun ι ↦ by rw [map_mul, norm_mul, norm_rpow_ratCast_eq_one ι (hN ι), one_mul]
+
+/-- A height bound is preserved when each nonzero value of the new family is the original value
+multiplied by an integer power of a natural number prime to the corresponding place. -/
+theorem HeightLe.of_ne_zero_exists_eq_zpow_mul {y y' : PrimePadicIso → ℂ} {c c' : ℝ}
+    (hy : HeightLe y c) (m : PrimePadicIso → ℕ) (hc : c ≤ c')
+    (hm : ∀ i : PrimePadicIso, i.prime.Coprime (m i))
+    (hy' : ∀ i, y' i ≠ 0 → ∃ k : ℤ, y' i = (m i : ℂ) ^ k * y i) :
+    HeightLe y' c' := by
+  refine hy.mono hc fun i ↦ ?_
+  by_cases hi : y' i = 0
+  · simp [hi]
+  · obtain ⟨k, hk⟩ := hy' i hi
+    rw [hk, map_mul, norm_mul, map_zpow₀, norm_zpow,
+      norm_natCast_eq_one i (hm i), one_zpow, one_mul]
 
 /-- A height bound from bounds `|ι(H y_ι)| ≤ e^{e_{ℓ(ι)}}` with real exponents `e_ℓ` of any sign:
 if `H ≠ 0`, `|σ(H)| ≤ e^α` for every `σ` and `α + ∑_{ℓ ∈ S} e_ℓ ≤ c` for every finite set `S` of

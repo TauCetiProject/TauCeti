@@ -26,6 +26,12 @@ those fibres.
 ## Main definitions
 
 * `TauCeti.formMetric I M k`: the Gram inner product of `k`-forms as a continuous fibre metric.
+
+## Main results
+
+* `TauCeti.IsSmoothForm.contMDiff_alternatingFormInner`,
+  `TauCeti.IsSmoothForm.continuous_alternatingFormInner`: the Gram pairing of `C^n` forms is `C^n`,
+  and that of continuous forms is continuous for a continuous metric.
 -/
 
 public section
@@ -82,5 +88,16 @@ theorem IsSmoothForm.contMDiff_alternatingFormInner {α β : RoughForm I M ℝ k
   let : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
     TangentBundle.contMDiffVectorBundle
   exact hα.contMDiff.alternatingFormInner_bundle hβ.contMDiff
+
+/-- The Gram pairing of continuous real forms on a manifold with a continuous Riemannian metric is
+continuous, without requiring orientability. -/
+theorem IsSmoothForm.continuous_alternatingFormInner
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {α β : RoughForm I M ℝ k}
+    (hα : IsSmoothForm I 0 α) (hβ : IsSmoothForm I 0 β) :
+    Continuous fun x ↦ alternatingFormInner (TangentSpace I x) k (α x) (β x) := by
+  have : IsManifold I ((0 : ℕ∞ω) + 1) M := by simpa using (inferInstance : IsManifold I 1 M)
+  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
+    IsContinuousRiemannianBundle.toIsContMDiffZero
+  exact (hα.contMDiff_alternatingFormInner hβ).continuous
 
 end TauCeti

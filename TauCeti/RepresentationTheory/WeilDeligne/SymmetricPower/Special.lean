@@ -109,13 +109,14 @@ def symSpecialTwoIso [CharZero E] (m : ℕ) :
     Iso ((special q 2 hdeg hq).sym m) (special q (m + 1) hdeg hq) where
   toRepresentationEquiv := .mk (symSpecialBasis E m).equivFun fun w ↦
     (symSpecialBasis E m).ext fun j ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       rw [symSpecialBasis_apply, map_smul,
         sym_special_r_symFinTwoMonomial hdeg hq m (Nat.lt_succ_iff.1 j.isLt), smul_comm,
         ← symSpecialBasis_apply, map_smul, equivFun_symSpecialBasis, special_r_single]
   comp_N := (symSpecialBasis E m).ext fun j ↦ by
     simp only [LinearMap.comp_apply, Representation.Equiv.toIntertwiningMap_mk',
-      LinearEquiv.coe_coe, Representation.IntertwiningMap.toLinearMap_mk, equivFun_symSpecialBasis,
+      LinearEquiv.coe_toLinearMap, Representation.IntertwiningMap.toLinearMap_mk,
+          equivFun_symSpecialBasis,
       special_N]
     rcases Nat.lt_succ_iff_lt_or_eq.1 j.isLt with hj | hj
     · rw [finShift_single j (by omega), symSpecialBasis_apply, map_smul,

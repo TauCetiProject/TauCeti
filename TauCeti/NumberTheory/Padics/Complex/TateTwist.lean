@@ -133,7 +133,8 @@ containing `ℚ_p`. -/
 theorem smul_twist {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
     [IsScalarTower ℚ_[p] K (PadicAlgCl p)] (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (i : ℤ)
     (τ : PadicAlgCl p ≃+* PadicAlgCl p) : σ • twist i τ = twist i τ := by
-  rw [twist, ← algEquiv_restrictScalars_smul (R := ℚ_[p]), smul_algebraMap]
+  rw [twist, ← algEquiv_restrictScalars_smul (R := ℚ_[p])]
+  exact smul_algebraMap (R := ℚ_[p]) (A := ℂ_[p]) (AlgEquiv.restrictScalars ℚ_[p] σ) _
 
 /-- The full cyclotomic extension `ℚ_p(μ_{p^∞})` inside `PadicAlgCl p`. -/
 local notation "𝔽" => TauCeti.cyclotomicTower p ℚ_[p] (PadicAlgCl p)
@@ -222,17 +223,17 @@ private theorem one_le_mul_norm_one_sub_mul {i : ℤ} (hi : i ≠ 0) {y : ℂ_[p
   have hγy : γ • y = c * y := by
     rw [eq_inv_mul_iff_mul_eq₀ (twist_ne_zero i _), hy]
   have hσc (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) : σ • (c - 1)⁻¹ = (c - 1)⁻¹ := by
-    rw [smul_inv'', smul_sub, smul_one, smul_inv'', smul_twist]
+    rw [algEquiv_smul_inv, algEquiv_smul_sub, algEquiv_smul_one, algEquiv_smul_inv, smul_twist]
   -- `z = (c - 1)⁻¹ y w` is fixed by the kernel of `χ`, and `γ z - z = y w`.
   have hz : (c - 1)⁻¹ * (y * (w : ℂ_[p])) ∈
       closure (Set.range fun w : 𝔽 ↦ ((w : PadicAlgCl p) : ℂ_[p])) := by
     refine mem_closure_of_forall_smul_eq fun σ hσ ↦ ?_
     have hσy : σ • y = y := by simpa [twist, hσ] using hy σ
-    rw [smul_mul', smul_mul', hσc, hσy, algEquiv_smul_coe,
+    rw [algEquiv_smul_mul, algEquiv_smul_mul, hσc, hσy, algEquiv_smul_coe,
       TauCeti.apply_eq_of_cyclotomicCharacter_eq_one hσ hw]
   have h_diff : γ • ((c - 1)⁻¹ * (y * (w : ℂ_[p]))) - (c - 1)⁻¹ * (y * (w : ℂ_[p])) =
       y * w := by
-    rw [smul_mul', smul_mul', hσc, hγy, algEquiv_smul_coe, hγw]
+    rw [algEquiv_smul_mul, algEquiv_smul_mul, hσc, hγy, algEquiv_smul_coe, hγw]
     field_simp
   have h := one_le_mul_norm_one_sub γ hz
   rwa [h_diff] at h
@@ -251,7 +252,7 @@ theorem eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq_ratPadic {i : ℤ
   have h_inv : y⁻¹ ∈ closure (Set.range fun w : 𝔽 ↦ ((w : PadicAlgCl p) : ℂ_[p])) := by
     refine mem_closure_of_forall_smul_eq fun σ hσ ↦ ?_
     have hσy : σ • y = y := by simpa [hσ] using hy σ
-    rw [smul_inv'', hσy]
+    rw [algEquiv_smul_inv, hσy]
   have h := closure_minimal (t := {x : ℂ_[p] | 1 ≤ p * ‖1 - y * x‖})
     (Set.range_subset_iff.mpr fun w ↦ one_le_mul_norm_one_sub_mul hi hy w.property)
     (isClosed_le continuous_const (by fun_prop)) h_inv
@@ -292,9 +293,9 @@ private theorem twist_mul_smul_eq_of_apply_eq {i : ℤ} {y : ℂ_[p]}
       = twist i g'.toRingEquiv *
           g' • (twist i u.toRingEquiv * u • ((a : PadicAlgCl p) * y : ℂ_[p])) := by
         rw [twist_algEquiv_mul,
-          mul_smul, smul_mul' g', smul_twist, mul_assoc]
+          algEquiv_mul_smul, algEquiv_smul_mul g', smul_twist, mul_assoc]
     _ = twist i g'.toRingEquiv * g' • ((a : PadicAlgCl p) * y : ℂ_[p]) := by
-        rw [smul_mul' u, algEquiv_smul_coe, hu, mul_left_comm, hu_y]
+        rw [algEquiv_smul_mul u, algEquiv_smul_coe, hu, mul_left_comm, hu_y]
 
 variable (K) in
 /-- Every `ℚ_p`-embedding of `K` into `PadicAlgCl p` extends to an automorphism. -/
@@ -321,11 +322,11 @@ theorem eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq [FiniteDimensiona
     have h_eq : ∑ φ, ((φ a : PadicAlgCl p) : ℂ_[p]) * c φ =
         ∑ φ, twist i (g φ).toRingEquiv * g φ • ((a : PadicAlgCl p) * y : ℂ_[p]) := by
       refine Finset.sum_congr rfl fun φ _ ↦ ?_
-      rw [smul_mul', algEquiv_smul_coe, hg, mul_left_comm]
+      rw [algEquiv_smul_mul, algEquiv_smul_coe, hg, mul_left_comm]
     rw [h_eq]
     refine eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq_ratPadic hi fun h ↦ ?_
     rw [← twist_def]
-    rw [Finset.smul_sum, Finset.mul_sum]
+    rw [algEquiv_smul_sum, Finset.mul_sum]
     -- Composition with `h` permutes the embeddings.
     let e : (K →ₐ[ℚ_[p]] PadicAlgCl p) ≃ (K →ₐ[ℚ_[p]] PadicAlgCl p) :=
       { toFun φ := (h : PadicAlgCl p →ₐ[ℚ_[p]] PadicAlgCl p).comp φ
@@ -336,7 +337,7 @@ theorem eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq [FiniteDimensiona
         e φ = (h : PadicAlgCl p →ₐ[ℚ_[p]] PadicAlgCl p).comp φ :=
       rfl
     refine Fintype.sum_equiv e _ _ fun φ ↦ ?_
-    rw [smul_mul', smul_twist, ← mul_assoc, ← twist_algEquiv_mul, ← mul_smul]
+    rw [algEquiv_smul_mul, smul_twist, ← mul_assoc, ← twist_algEquiv_mul, ← algEquiv_mul_smul]
     refine twist_mul_smul_eq_of_apply_eq hy (fun b ↦ ?_) a
     rw [AlgEquiv.mul_apply, hg, hg, he, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
   -- The embeddings are linearly independent characters of `K` (Dedekind), so each `c φ` is `0`.
@@ -347,7 +348,7 @@ theorem eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq [FiniteDimensiona
   have hc := Fintype.linearIndependent_iff.mp ((linearIndependent_monoidHom K ℂ_[p]).comp f hf) c
     (funext fun a ↦ by simpa [f, mul_comm, coeRingHom] using hsum a)
     (IsScalarTower.toAlgHom ℚ_[p] K _)
-  simpa [c, twist_ne_zero, smul_eq_zero_iff_eq] using hc
+  simpa [c, twist_ne_zero, algEquiv_smul_eq_zero_iff] using hc
 
 end Descent
 
@@ -433,8 +434,10 @@ theorem forall_cyclotomicCharacter_zpow_mul_smul_eq_iff
   · subst hi
     simp only [zpow_zero, Units.val_one, PadicInt.coe_one, map_one, one_mul]
     rw [← fixedPoints_algEquiv_eq_range]
-    exact MulAction.mem_fixedPoints.symm
-  · exact ⟨eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq hi, by rintro rfl; simp⟩
+    exact Iff.rfl
+  · exact ⟨eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq hi, by
+      rintro rfl σ
+      rw [algEquiv_smul_zero, mul_zero]⟩
 
 end PadicComplex
 

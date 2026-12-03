@@ -13,7 +13,6 @@ import Mathlib.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.SpecificLimits.OddGeometric
 import TauCeti.NumberTheory.LegendreSymbol.NegOne
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrimeAdicGain
 
 /-!
 # Prime-power returns to the long rows
@@ -49,13 +48,6 @@ def longRowReturnExponents (P : Parameters) (p : ℕ) : Set ℕ :=
 theorem mem_longRowReturnExponents_iff (P : Parameters) {p e : ℕ} :
     e ∈ P.longRowReturnExponents p ↔
       e ∈ positivePartnerExponents P.d p ∧ (p : ZMod P.q₀) ^ e = -1 := (Iff.rfl)
-
-/-- A ramified or inert prime is a unit modulo the base modulus, since every prime
-factor of the modulus has Legendre symbol `1`. -/
-theorem isUnit_natCast_q₀_of_legendreSym_ne_one (P : Parameters) {p : ℕ} (hp : p.Prime)
-    (h : legendreSym P.d p ≠ 1) : IsUnit (p : ZMod P.q₀) := by
-  exact ZMod.isUnit_prime_of_not_dvd hp fun hd ↦
-    h (P.legendreSym_eq_one_of_dvd_q₁ (hd.trans (P.q₀_dvd_q₁ 0)))
 
 /-- At each long row, the tower partner at an allowed prime-power exponent is another
 long row exactly at the return exponents. -/

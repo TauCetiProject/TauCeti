@@ -64,7 +64,8 @@ private theorem curvatureAlternatingMap_apply (x : M) (v : Fin 2 → TangentSpac
   ext w
   rw [curvatureAlternatingMap, AlternatingMap.coe_toContinuousAlternatingMap,
     LinearMap.IsAlt.toAlternatingMap_apply]
-  simp only [LinearMap.compr₂_apply, LinearEquiv.coe_coe, LinearMap.coe_toContinuousLinearMap',
+  simp only [LinearMap.compr₂_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.coe_toContinuousLinearMap',
     curvatureTensorCLM_apply]
 
 private theorem contMDiff_curvatureAlternatingMap :

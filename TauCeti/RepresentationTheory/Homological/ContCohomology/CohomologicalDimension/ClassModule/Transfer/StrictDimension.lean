@@ -298,7 +298,7 @@ private theorem map_conjNormalMap_sub_eq_zero [NeZero p] (hV : IsOpen (V : Set G
   obtain ⟨j, d, rfl⟩ := (mem_primaryComponent_iff_exists_integralBockstein V p w).1 hw
   obtain ⟨φ, rfl⟩ := (charClass V (p ^ j)).surjective d
   set κ : V →ₜ* V :=
-    ContinuousMonoidHom.toContinuousMonoidHom (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V)
+    ContinuousMonoidHom.ofClass (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V)
   set ι : Z →ₜ* V := ContinuousMonoidHom.subgroupSubtype Z
   -- On `Z`, the character `φ` does not see the conjugation `κ`.
   obtain ⟨φ', hφ'⟩ := exists_comp_abelianizationProPMk hV (Additive.toMul φ)

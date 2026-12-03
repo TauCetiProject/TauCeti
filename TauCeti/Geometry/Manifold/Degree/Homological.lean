@@ -384,17 +384,20 @@ theorem degree_toBoundarylessModel_toHomologicalOrientation [PreconnectedSpace N
     (o' : Manifold.Orientation 𝓘(ℝ, E) N (Fin (n + 1)))
     {f : C(M, N)} (hf : IsProperMap f) {y : N} (hy : IsRegularValue I 𝓘(ℝ, E) f y) :
     (o.toBoundarylessModel.toHomologicalOrientation hE).degree
-        (o'.toHomologicalOrientation hE) hE (f.comp (BoundarylessModel.homeomorph I M).symm) =
+        (o'.toHomologicalOrientation hE) hE (f.comp (BoundarylessModel.homeomorph I
+            M).symm.toContinuousMap) =
       degreeAtRegularValue o o' f y := by
-  have hcoe : ⇑(f.comp (BoundarylessModel.homeomorph I M).symm : C(BoundarylessModel I M, N)) =
+  have hcoe : ⇑(f.comp (BoundarylessModel.homeomorph I M).symm.toContinuousMap :
+      C(BoundarylessModel I M, N)) =
       f ∘ (BoundarylessModel.homeomorph I M).symm := by
-    rw [ContinuousMap.coe_comp, ContinuousMap.coe_ofClass]
-  have hproper : IsProperMap (f.comp (BoundarylessModel.homeomorph I M).symm :
+    rw [ContinuousMap.coe_comp, Homeomorph.coe_toContinuousMap]
+  have hproper : IsProperMap (f.comp (BoundarylessModel.homeomorph I M).symm.toContinuousMap :
       C(BoundarylessModel I M, N)) := by
     rw [hcoe]
     exact hf.comp (BoundarylessModel.homeomorph I M).symm.isProperMap
   have hy' : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ, E)
-      (f.comp (BoundarylessModel.homeomorph I M).symm : C(BoundarylessModel I M, N)) y := by
+      (f.comp (BoundarylessModel.homeomorph I M).symm.toContinuousMap : C(BoundarylessModel I M,
+          N)) y := by
     rw [hcoe]
     exact (BoundarylessModel.isRegularValue_comp_homeomorph_symm_iff f y).2 hy
   rw [degree_toHomologicalOrientation hE hE o.toBoundarylessModel o' hproper hy', hcoe,
@@ -411,7 +414,7 @@ theorem mapFundamentalClass_toBoundarylessModel_eq_degreeAtRegularValue_smul
     (o' : Manifold.Orientation 𝓘(ℝ, E) N (Fin (n + 1)))
     {f : C(M, N)} {y : N} (hy : IsRegularValue I 𝓘(ℝ, E) f y) :
     (o.toBoundarylessModel.toHomologicalOrientation hE).mapFundamentalClass hE
-        (f.comp (BoundarylessModel.homeomorph I M).symm) =
+        (f.comp (BoundarylessModel.homeomorph I M).symm.toContinuousMap) =
       degreeAtRegularValue o o' f y • (o'.toHomologicalOrientation hE).fundamentalClass hE := by
   rw [HomologicalOrientation.mapFundamentalClass_eq_degree_smul _ _ hE hE,
     o.degree_toBoundarylessModel_toHomologicalOrientation hE o'
@@ -463,8 +466,8 @@ private theorem exists_singularHomologyMap_eq_degreeAtRegularValue_smul_of_diffe
   let oN := o'.pullback ιN.contMDiff hιN (by simp [hV])
   -- Read on the copies, `f` is `g = ιN⁻¹ ∘ f ∘ ιM`, with the same degree at `ιN⁻¹ y`.
   let g : C(M', N') :=
-    (ιN.symm.toHomeomorph : C(N, N')).comp
-      (f.comp (ιM.toHomeomorph : C(M', M)))
+    (ContinuousMap.ofClass ιN.symm.toHomeomorph).comp
+      (f.comp (ContinuousMap.ofClass ιM.toHomeomorph))
   have hιg : ⇑ιN ∘ ⇑g = ⇑f ∘ ⇑ιM := funext fun x ↦ by simp [g]
   have hg : MDifferentiable 𝓘(ℝ, V) 𝓘(ℝ, V) g :=
     (ιN.symm.contMDiff.comp (hf.comp ιM.contMDiff)).mdifferentiable one_ne_zero
@@ -491,8 +494,8 @@ private theorem exists_singularHomologyMap_eq_degreeAtRegularValue_smul_of_diffe
   refine ⟨s₁ * s₂, ?_, ?_⟩
   · rcases hs₁ with rfl | rfl <;> rcases hs₂ with rfl | rfl <;> simp
   -- `f ∘ ιM = ιN ∘ g` carries `±[M']` to `±deg • ιN_*[N']`.
-  have hcomp : f.comp (ιM.toHomeomorph : C(M', M)) =
-      (ιN.toHomeomorph : C(N', N)).comp g :=
+  have hcomp : f.comp ιM.toHomeomorph.toContinuousMap =
+      ιN.toHomeomorph.toContinuousMap.comp g :=
     ContinuousMap.ext fun x ↦ (congrFun hιg x).symm
   rw [map_zsmul, ← HomologicalOrientation.mapFundamentalClass_comp, hcomp,
     HomologicalOrientation.mapFundamentalClass_comp, key, singularHomologyFunctor_obj_map_hom_apply,
