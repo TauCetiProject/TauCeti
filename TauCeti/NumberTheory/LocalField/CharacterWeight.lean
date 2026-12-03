@@ -11,9 +11,7 @@ public import TauCeti.RingTheory.AlgebraicCharacter
 import Mathlib.FieldTheory.Fixed
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.NumberTheory.Padics.Module
-import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
 # Weights of continuous characters of a `p`-adic field
@@ -51,8 +49,10 @@ The logarithms of a `ℤ_p`-basis of `U(K,i)` span `K` over `ℚ_p`, so this map
 
 * `MonoidHom.hasLogDeriv_logDeriv`: every continuous character has a logarithmic derivative, and
   `MonoidHom.HasLogDeriv.unique`: it is unique.
-* `MonoidHom.logDeriv_mul`, `MonoidHom.logDeriv_inv`: logarithmic derivatives add under products
-  and negate under inverses; `MonoidHom.weight_mul`, `MonoidHom.weight_inv`: so do weights.
+* `MonoidHom.logDeriv_mul`, `MonoidHom.logDeriv_inv`, `MonoidHom.logDeriv_zpow`,
+  `MonoidHom.logDeriv_prod`: logarithmic derivatives add under products, negate under inverses
+  and scale under integer powers; `MonoidHom.weight_mul`, `MonoidHom.weight_inv`,
+  `MonoidHom.weight_zpow`: so do weights.
 * `MonoidHom.logDeriv_eq_zero_iff`, `MonoidHom.weight_eq_zero_iff`: a continuous character has
   zero derivative, equivalently zero weights, exactly when it is smooth, that is, when its kernel
   is open.
@@ -83,33 +83,6 @@ variable {p : ℕ} [Fact p.Prime]
   [FinitePadicExtension K p]
   {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
   [FinitePadicExtension E p]
-
-namespace AlgHom
-
-/-- A `ℚ_p`-algebra map between finite extensions of `ℚ_p` is continuous. -/
-theorem continuous_of_finitePadicExtension (σ : K →ₐ[ℚ_[p]] E) : Continuous σ := by
-  have : ContinuousSMul ℚ_[p] K := continuousSMul_of_algebraMap _ _
-    (continuous_algebraMap_of_valuativeExtension ℚ_[p] K)
-  have : ContinuousSMul ℚ_[p] E := continuousSMul_of_algebraMap _ _
-    (continuous_algebraMap_of_valuativeExtension ℚ_[p] E)
-  exact σ.toLinearMap.continuous_of_finiteDimensional
-
-/-- A `ℚ_p`-algebra map between finite extensions of `ℚ_p` commutes with the logarithm of a
-principal unit. -/
-theorem map_log_of_mem_unitFiltration_one (σ : K →ₐ[ℚ_[p]] E) {u : Kˣ}
-    (hu : u ∈ unitFiltration K 1) : σ (log (u : K)) = log (σ u) := by
-  have := FinitePadicExtension.charZero E p
-  have h : HasSum (fun n : ℕ ↦ σ ((-1) ^ (n + 1) / n * ((u : K) - 1) ^ n)) (σ (log (u : K))) :=
-    (hasSum_log_of_mem_unitFiltration_one p hu).map σ.toRingHom
-      σ.continuous_of_finitePadicExtension
-  have h' : HasSum (fun n : ℕ ↦ ((-1) ^ (n + 1) / n : ℚ_[p]) • (σ (u : K) - 1) ^ n)
-      (σ (log (u : K))) := by
-    convert h using 1
-    ext n
-    simp [Algebra.smul_def]
-  rw [congrFun (log_eq_tsum (𝔸 := E) ℚ_[p]) (σ (u : K)), h'.tsum_eq]
-
-end AlgHom
 
 namespace MonoidHom
 
@@ -146,19 +119,6 @@ theorem HasLogDeriv.unique (h : δ.HasLogDeriv L) (h' : δ.HasLogDeriv L') : L =
   rw [hlog, map_smul] at h₁ h₂
   exact smul_right_injective E hc (h₁.symm.trans h₂)
 
-omit [FinitePadicExtension E p] in
-/-- A continuous character maps a deep step of the unit filtration of `K` into any prescribed
-step of the unit filtration of `E`. -/
-private theorem exists_mapsTo_unitFiltration (hδ : Continuous δ) (j : ℕ) :
-    ∃ i, absoluteRamificationIndex K p < (p - 1) * i ∧
-      ∀ u ∈ unitFiltration K i, δ u ∈ unitFiltration E j := by
-  have hU : δ ⁻¹' (unitFiltration E j : Set Eˣ) ∈ 𝓝 (1 : Kˣ) :=
-    hδ.continuousAt.preimage_mem_nhds (by rw [map_one]; exact unitFiltration_mem_nhds_one j)
-  obtain ⟨i, -, hi⟩ := hasBasis_nhds_one_unitFiltration.mem_iff.1 hU
-  exact ⟨max i (absoluteRamificationIndex K p + 1), absoluteRamificationIndex_lt_sub_one_mul_of_lt
-    ((Nat.lt_succ_self _).trans_le (le_max_right _ _)),
-    fun u hu ↦ hi (unitFiltration_antitone (le_max_left _ _) hu)⟩
-
 omit [ValuativeRel K] [IsNonarchimedeanLocalField K] [FinitePadicExtension K p] in
 omit [FinitePadicExtension E p] in
 /-- A continuous character maps a neighbourhood of `1` into each step of the unit filtration of
@@ -167,15 +127,45 @@ private theorem eventually_mem_unitFiltration (hδ : Continuous δ) (j : ℕ) :
     ∀ᶠ u in 𝓝 (1 : Kˣ), δ u ∈ unitFiltration E j :=
   hδ.continuousAt.preimage_mem_nhds (by rw [map_one]; exact unitFiltration_mem_nhds_one j)
 
-/-- The logarithm on a deep step of the unit filtration, as an additive map. -/
-private def deepLog {i : ℕ} (hi : absoluteRamificationIndex K p < (p - 1) * i) :
-    Additive (unitFiltration K i) →+ K where
-  toFun u := log ((u.toMul : Kˣ) : K)
-  map_zero' := by simp [log_one]
-  map_add' u w := log_mul_of_mem_unitFiltration hi u.toMul.property w.toMul.property
+omit [FinitePadicExtension E p] in
+/-- A continuous character maps a deep step of the unit filtration of `K` into any prescribed
+step of the unit filtration of `E`. -/
+private theorem exists_mapsTo_unitFiltration (hδ : Continuous δ) (j : ℕ) :
+    ∃ i, absoluteRamificationIndex K p < (p - 1) * i ∧
+      ∀ u ∈ unitFiltration K i, δ u ∈ unitFiltration E j := by
+  obtain ⟨i, -, hi⟩ :=
+    hasBasis_nhds_one_unitFiltration.mem_iff.1 (eventually_mem_unitFiltration hδ j)
+  exact ⟨max i (absoluteRamificationIndex K p + 1), absoluteRamificationIndex_lt_sub_one_mul_of_lt
+    ((Nat.lt_succ_self _).trans_le (le_max_right _ _)),
+    fun u hu ↦ hi (unitFiltration_antitone (le_max_left _ _) hu)⟩
 
+omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  [FinitePadicExtension K p] in
+variable (p E) in
+/-- The depth `e_E + 1` lies beyond the convergence threshold of the exponential of `E`, so the
+logarithm is an injective homomorphism on `U(E, e_E + 1)`. -/
+private theorem absoluteRamificationIndex_lt_sub_one_mul_succ :
+    absoluteRamificationIndex E p < (p - 1) * (absoluteRamificationIndex E p + 1) :=
+  absoluteRamificationIndex_lt_sub_one_mul_of_lt (Nat.lt_succ_self _)
+
+/-- The logarithm on a deep step of the unit filtration, as an additive map: the additive form
+of `deepUnitExpLogEquiv`, read in `K`. -/
+private def deepLog {i : ℕ} (hi : absoluteRamificationIndex K p < (p - 1) * i) :
+    Additive (unitFiltration K i) →+ K :=
+  (𝒪[K].subtype.toAddMonoidHom.comp (𝓂[K] ^ i).subtype.toAddMonoidHom).comp
+    (MulEquiv.toAdditiveLeft (deepUnitExpLogEquiv K hi).toMulEquiv).toAddMonoidHom
+
+@[simp]
 private theorem deepLog_apply {i : ℕ} (hi : absoluteRamificationIndex K p < (p - 1) * i)
-    (u : Additive (unitFiltration K i)) : deepLog hi u = log ((u.toMul : Kˣ) : K) := rfl
+    (u : Additive (unitFiltration K i)) : deepLog hi u = log ((u.toMul : Kˣ) : K) :=
+  coe_deepUnitExpLogEquiv_apply hi u.toMul
+
+/-- The deep-unit logarithm is `ℤ_p`-linear for the logarithmic module structure on `U(K,i)`. -/
+private theorem deepLog_smul {i : ℕ} (hi : absoluteRamificationIndex K p < (p - 1) * i)
+    (c : ℤ_[p]) (u : Additive (unitFiltration K i)) :
+    letI := deepUnitPadicIntModule K p hi
+    deepLog hi (c • u) = (c : ℚ_[p]) • deepLog hi u := by
+  simp only [deepLog_apply, log_padicInt_smul_deepUnit, Algebra.smul_def]
 
 /-- A `ℤ_p`-linear map on the deep units `U(K,i)`, for their logarithmic `ℤ_p`-module structure,
 factors through the logarithm as a `ℚ_p`-linear map `K → E`: the logarithms of a `ℤ_p`-basis of
@@ -192,7 +182,7 @@ private theorem exists_linearMap_comp_deepLog {i : ℕ}
   -- Both maps are determined by their values on the basis.
   have hsumK (u) : deepLog hi u = ∑ k, (B.repr u k : ℚ_[p]) • deepLog hi (B k) := by
     conv_lhs => rw [← B.sum_repr u, map_sum]
-    simp [deepLog, Algebra.smul_def]
+    simp only [deepLog_smul]
   have hsumE (u) : φ u = ∑ k, (B.repr u k : ℚ_[p]) • φ (B k) := by
     conv_lhs => rw [← B.sum_repr u, map_sum]
     simp only [hφ]
@@ -201,7 +191,7 @@ private theorem exists_linearMap_comp_deepLog {i : ℕ}
     intro z _
     obtain ⟨u, hu, c, hc, hz⟩ := exists_mem_unitFiltration_log_eq_smul p i z
     have hz : z = c⁻¹ • deepLog hi (Additive.ofMul ⟨u, hu⟩) := by
-      simp [deepLog, hz, smul_smul, inv_mul_cancel₀ hc]
+      simp [hz, smul_smul, inv_mul_cancel₀ hc]
     rw [hz, hsumK]
     exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun k _ ↦
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩))
@@ -216,7 +206,7 @@ logarithmic derivative. -/
 theorem exists_hasLogDeriv (hδ : Continuous δ) : ∃ L : K →ₗ[ℚ_[p]] E, δ.HasLogDeriv L := by
   set j := absoluteRamificationIndex E p + 1
   have hj : absoluteRamificationIndex E p < (p - 1) * j :=
-    absoluteRamificationIndex_lt_sub_one_mul_of_lt (Nat.lt_succ_self _)
+    absoluteRamificationIndex_lt_sub_one_mul_succ p E
   obtain ⟨i, hi, hδi⟩ := exists_mapsTo_unitFiltration (p := p) hδ j
   let := deepUnitPadicIntModule K p hi
   let := deepUnitPadicIntModule E p hj
@@ -230,10 +220,12 @@ theorem exists_hasLogDeriv (hδ : Continuous δ) : ∃ L : K →ₗ[ℚ_[p]] E, 
   have hg : Continuous g :=
     continuous_ofMul.comp ((hδ.comp (continuous_subtypeVal.comp continuous_toMul)).subtype_mk _)
   obtain ⟨L, hL⟩ := exists_linearMap_comp_deepLog hi ((deepLog hj).comp g) fun c u ↦ by
-    simp [map_padicInt_smul g hg c u, deepLog, Algebra.smul_def]
+    simp only [AddMonoidHom.comp_apply, map_padicInt_smul g hg c u, deepLog_smul]
   refine ⟨L, hδ, ?_⟩
   filter_upwards [unitFiltration_mem_nhds_one i] with u hu
-  exact (hL (Additive.ofMul ⟨u, hu⟩)).symm
+  have h := hL (Additive.ofMul ⟨u, hu⟩)
+  simp only [AddMonoidHom.comp_apply, deepLog_apply] at h
+  exact h.symm
 
 variable (p) in
 /-- The **logarithmic derivative** `d log δ : K →ₗ[ℚ_p] E` of a continuous character
@@ -280,21 +272,19 @@ theorem HasLogDeriv.mul (h : δ.HasLogDeriv L) (h' : δ'.HasLogDeriv L') :
     (δ * δ').HasLogDeriv (L + L') := by
   refine ⟨h.continuous.mul h'.continuous, ?_⟩
   filter_upwards [h.eventually_log_eq, h'.eventually_log_eq,
-    eventually_mem_unitFiltration h.continuous _, eventually_mem_unitFiltration h'.continuous _]
+    eventually_mem_unitFiltration h.continuous (absoluteRamificationIndex E p + 1),
+    eventually_mem_unitFiltration h'.continuous (absoluteRamificationIndex E p + 1)]
     with u hu hu' hδu hδu'
   rw [mul_apply, Units.val_mul, log_mul_of_mem_unitFiltration
-    (absoluteRamificationIndex_lt_sub_one_mul_of_lt (p := p) (Nat.lt_succ_self _)) hδu hδu',
-    hu, hu', LinearMap.add_apply]
+    (absoluteRamificationIndex_lt_sub_one_mul_succ p E) hδu hδu', hu, hu', LinearMap.add_apply]
 
 /-- **Logarithmic derivatives negate under inverses.** -/
 theorem HasLogDeriv.inv (h : δ.HasLogDeriv L) : δ⁻¹.HasLogDeriv (-L) := by
   refine ⟨(continuous_inv.comp h.continuous).congr fun u ↦ by simp, ?_⟩
-  filter_upwards [h.eventually_log_eq, eventually_mem_unitFiltration h.continuous _]
-    with u hu hδu
-  have hmul := log_mul_of_mem_unitFiltration
-    (absoluteRamificationIndex_lt_sub_one_mul_of_lt (p := p) (Nat.lt_succ_self _)) hδu (inv_mem hδu)
-  rw [← Units.val_mul, mul_inv_cancel, Units.val_one, log_one, hu] at hmul
-  rw [inv_apply, LinearMap.neg_apply, eq_neg_iff_add_eq_zero, add_comm, hmul]
+  filter_upwards [h.eventually_log_eq,
+    eventually_mem_unitFiltration h.continuous (absoluteRamificationIndex E p + 1)] with u hu hδu
+  rw [inv_apply, LinearMap.neg_apply, log_inv_of_mem_unitFiltration
+    (absoluteRamificationIndex_lt_sub_one_mul_succ p E) hδu, hu]
 
 /-- Logarithmic derivatives of integer powers are integer multiples. -/
 theorem HasLogDeriv.zpow (h : δ.HasLogDeriv L) (n : ℤ) : (δ ^ n).HasLogDeriv (n • L) := by
@@ -343,6 +333,18 @@ theorem logDeriv_inv : δ⁻¹.logDeriv p = -δ.logDeriv p := by
 theorem logDeriv_one : (1 : Kˣ →* Eˣ).logDeriv p = 0 :=
   hasLogDeriv_one.logDeriv_eq
 
+/-- The logarithmic derivative of an integer power of a continuous character is the integer
+multiple of its own. -/
+theorem logDeriv_zpow (hδ : Continuous δ) (n : ℤ) : (δ ^ n).logDeriv p = n • δ.logDeriv p :=
+  ((hasLogDeriv_logDeriv hδ).zpow n).logDeriv_eq
+
+/-- The logarithmic derivative of a finite product of continuous characters is the sum of
+theirs. -/
+theorem logDeriv_prod {ι : Type*} (s : Finset ι) {δ : ι → Kˣ →* Eˣ}
+    (hδ : ∀ i ∈ s, Continuous (δ i)) :
+    (∏ i ∈ s, δ i).logDeriv p = ∑ i ∈ s, (δ i).logDeriv p :=
+  (HasLogDeriv.finsetProd s fun i hi ↦ hasLogDeriv_logDeriv (hδ i hi)).logDeriv_eq
+
 /-- **Smooth characters.** A continuous character has logarithmic derivative `0` exactly when its
 kernel is open. -/
 theorem logDeriv_eq_zero_iff (hδ : Continuous δ) :
@@ -350,11 +352,10 @@ theorem logDeriv_eq_zero_iff (hδ : Continuous δ) :
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · refine δ.ker.isOpen_of_mem_nhds (g := 1) ?_
     filter_upwards [(hasLogDeriv_logDeriv (p := p) hδ).eventually_log_eq,
-      eventually_mem_unitFiltration hδ _] with u hu hδu
+      eventually_mem_unitFiltration hδ (absoluteRamificationIndex E p + 1)] with u hu hδu
     rw [h, LinearMap.zero_apply] at hu
     -- The logarithm is injective on deep units, so `log δ(u) = 0 = log 1` forces `δ(u) = 1`.
-    have hu1 := log_unitFiltration_injective
-      (absoluteRamificationIndex_lt_sub_one_mul_of_lt (p := p) (Nat.lt_succ_self _))
+    have hu1 := log_unitFiltration_injective (absoluteRamificationIndex_lt_sub_one_mul_succ p E)
       (a₁ := ⟨δ u, hδu⟩) (a₂ := 1) (by simpa [log_one])
     simpa [Subtype.ext_iff] using hu1
   · refine (hasLogDeriv_one.congr_eventuallyEq ?_).logDeriv_eq
@@ -370,9 +371,17 @@ theorem hasLogDeriv_unitsMap (σ : K →ₐ[ℚ_[p]] E) :
   filter_upwards [unitFiltration_mem_nhds_one 1] with u hu
   exact (σ.map_log_of_mem_unitFiltration_one hu).symm
 
+/-- An embedding `σ : K → E`, as a character `Kˣ → Eˣ`, has logarithmic derivative `σ`. -/
+@[simp]
+theorem logDeriv_unitsMap (σ : K →ₐ[ℚ_[p]] E) :
+    (Units.map (σ : K →* E)).logDeriv p = σ.toLinearMap :=
+  (hasLogDeriv_unitsMap σ).logDeriv_eq
+
 variable [Fintype (K →ₐ[ℚ_[p]] E)]
 
-/-- The algebraic character as a product of powers of embeddings. -/
+/-- The algebraic character as a product of powers of embeddings. Its defining equation is not
+exposed outside `TauCeti.RingTheory.AlgebraicCharacter`, so it is recovered from
+`algebraicCharacter_apply`. -/
 private theorem algebraicCharacter_eq_prod (k : (K →ₐ[ℚ_[p]] E) → ℤ) :
     algebraicCharacter ℚ_[p] K E k = ∏ σ : K →ₐ[ℚ_[p]] E, Units.map (σ : K →* E) ^ k σ := by
   ext x
@@ -470,6 +479,7 @@ theorem weight_mul (hE : Fintype.card (K →ₐ[ℚ_[p]] E) = Module.finrank ℚ
 
 omit [Fintype (K →ₐ[ℚ_[p]] E)] in
 /-- **Weights negate under inverses.** -/
+@[simp]
 theorem weight_inv : δ⁻¹.weight p = -δ.weight p := by
   by_cases hmem : δ.logDeriv p ∈ Submodule.span E (Set.range
       (AlgHom.toLinearMap : (K →ₐ[ℚ_[p]] E) → K →ₗ[ℚ_[p]] E))
@@ -481,6 +491,13 @@ theorem weight_inv : δ⁻¹.weight p = -δ.weight p := by
       rwa [logDeriv_inv, Submodule.neg_mem_iff]
     ext σ
     simp [weight, dite_eq_right hmem, dite_eq_right hmem']
+
+/-- When `E` contains the images of all embeddings of `K`, the weights of an integer power of a
+continuous character are the integer multiples of its own. -/
+theorem weight_zpow (hE : Fintype.card (K →ₐ[ℚ_[p]] E) = Module.finrank ℚ_[p] K)
+    (hδ : Continuous δ) (n : ℤ) : (δ ^ n).weight p = n • δ.weight p :=
+  weight_eq_of_logDeriv_eq <| by
+    simp [logDeriv_zpow hδ, ← sum_weight_smul hE δ, Finset.smul_sum, ← smul_assoc, zsmul_eq_mul]
 
 /-- **Smooth characters.** When `E` contains the images of all embeddings of `K`, a continuous
 character has all weights `0` exactly when its kernel is open. -/
