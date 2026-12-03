@@ -22,9 +22,9 @@ coordinates, and the convex hull of this orbit is the permutohedron of `w`. This
 facts about this convex hull.
 
 By Birkhoff's theorem every doubly stochastic matrix is a convex combination of permutation
-matrices, so the image `M *ᵥ w` of `w` under a doubly stochastic matrix `M` lies in the convex hull
-of the permutation orbit of `w`. This is how the diagonal of a symmetric operator in an orthonormal
-basis enters the permutohedron of its spectrum.
+matrices, so the images `M *ᵥ w` of `w` under the doubly stochastic matrices `M` form the convex
+hull of the permutation orbit of `w`. This is how the diagonal of a symmetric operator in an
+orthonormal basis enters the permutohedron of its spectrum.
 
 If the coordinates of `w : ι → ℝ` are pairwise at distance at least `γ ≥ 0`, then every point `c`
 of the convex hull of its permutation orbit satisfies the displacement estimate
@@ -46,8 +46,9 @@ and its image under a transposition, so the transfer closure theorem applies.
 
 ## Main results
 
-* `Matrix.mulVec_mem_convexHull_range_comp_perm`: if `M` is doubly stochastic, then `M *ᵥ w` lies
-  in the convex hull of the permutation orbit of `w`.
+* `Matrix.image_mulVec_doublyStochastic`, `Matrix.mulVec_mem_convexHull_range_comp_perm`: the
+  images `M *ᵥ w` of `w` under the doubly stochastic matrices `M` form the convex hull of the
+  permutation orbit of `w`.
 * `Equiv.Perm.comp_perm_mem_convexHull_range_comp_perm_iff`: the convex hull of a permutation
   orbit is permutation invariant.
 * `TauCeti.mul_sqrt_sum_sq_sub_le_sum_sub_mul_of_mem_convexHull`: the separated-coordinate
@@ -75,19 +76,25 @@ section Birkhoff
 variable {R ι : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [Fintype ι]
   [DecidableEq ι]
 
-/-- **Doubly stochastic images lie in the permutohedron.** If `M` is doubly stochastic, then
-`M *ᵥ w` lies in the convex hull of the rearrangements `w ∘ σ` of `w`. -/
-theorem Matrix.mulVec_mem_convexHull_range_comp_perm {M : Matrix ι ι R}
-    (hM : M ∈ doublyStochastic R ι) (w : ι → R) :
-    M *ᵥ w ∈ convexHull R (Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ) := by
-  rw [← SetLike.mem_coe, doublyStochastic_eq_convexHull_permMatrix] at hM
+/-- **The permutohedron is the doubly stochastic image.** The images `M *ᵥ w` of `w` under the
+doubly stochastic matrices `M` are exactly the points of the convex hull of the rearrangements
+`w ∘ σ` of `w`. -/
+theorem Matrix.image_mulVec_doublyStochastic (w : ι → R) :
+    (fun M : Matrix ι ι R ↦ M *ᵥ w) '' doublyStochastic R ι =
+      convexHull R (Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ) := by
   have hlin : IsLinearMap R fun A : Matrix ι ι R ↦ A *ᵥ w :=
     ⟨fun A B ↦ add_mulVec A B w, fun c A ↦ smul_mulVec c A w⟩
   have himage : (fun A : Matrix ι ι R ↦ A *ᵥ w) '' {σ.permMatrix R | σ : Equiv.Perm ι} =
       Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ := by
     ext; simp [permMatrix_mulVec, eq_comm]
-  rw [← himage, ← hlin.image_convexHull]
-  exact Set.mem_image_of_mem _ hM
+  rw [doublyStochastic_eq_convexHull_permMatrix, ← himage, ← hlin.image_convexHull]
+
+/-- **Doubly stochastic images lie in the permutohedron.** If `M` is doubly stochastic, then
+`M *ᵥ w` lies in the convex hull of the rearrangements `w ∘ σ` of `w`. -/
+theorem Matrix.mulVec_mem_convexHull_range_comp_perm {M : Matrix ι ι R}
+    (hM : M ∈ doublyStochastic R ι) (w : ι → R) :
+    M *ᵥ w ∈ convexHull R (Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ) :=
+  image_mulVec_doublyStochastic w ▸ Set.mem_image_of_mem _ hM
 
 end Birkhoff
 
