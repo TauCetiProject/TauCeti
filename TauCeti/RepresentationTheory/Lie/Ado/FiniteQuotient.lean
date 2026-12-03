@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.FiniteOverCenter
 public import TauCeti.RingTheory.Ideal.Quotient.Finite
+import TauCeti.Algebra.Lie.UniversalEnveloping.CentralAugmentation
 import TauCeti.RingTheory.Ideal.Extended
 
 /-!
@@ -127,10 +128,9 @@ theorem span_range_quotient_centralAugmentationIdeal_pow_eq_top {p : ℕ} (hp : 
     intro i
     rw [Subalgebra.algebraMap_def, Subalgebra.centerAlgebra_algebraMap_apply]
     refine HopfIdeal.mem_centralAugmentationIdeal_of_mem_centralAugmentation K Uₖ ?_
-    rw [HopfIdeal.mem_centralAugmentation]
-    refine ⟨(c i).property, ?_⟩
     rw [hc i]
-    exact pPolynomial_ι_mem_augmentation_toIdeal K L (Nat.zero_lt_of_lt hp).ne' (e i) (a i) (x i)
+    exact pPolynomial_ι_mem_centralAugmentation (Nat.zero_lt_of_lt hp).ne' (e i) (a i) (x i)
+      (hc i ▸ (c i).property)
   have hIJ : (Ideal.span (Set.range c') ^ n).map (algebraMap S Uₖ) ≤
       HopfIdeal.centralAugmentationIdeal K Uₖ ^ n := by
     rw [Ideal.map_algebraMap_pow, Ideal.map_span]

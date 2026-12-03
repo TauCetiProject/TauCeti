@@ -159,6 +159,25 @@ section Noncommutative
 variable {A R B : Type*} [CommSemiring A] [CommRing R] [Ring B] [Algebra A R] [Algebra A B]
   [Algebra R B] [IsScalarTower A R B]
 
+/-- If the two-sided ideal `J` of `B` contains the extension of the ideal `I` of `R`, then
+`B ⧸ J` is an `R ⧸ I`-algebra compatibly with its `R`- and `A`-algebra structures.  This is the
+quotient scalar-tower setup shared by `TauCeti.finite_quotient_of_map_algebraMap_le` and
+`TauCeti.span_range_smul_quotient_eq_top_of_map_algebraMap_le`. -/
+private theorem exists_algebra_quotient_isScalarTower {I : Ideal R} {J : Ideal B}
+    [J.IsTwoSided] (hIJ : I.map (algebraMap R B) ≤ J) :
+    ∃ _ : Algebra (R ⧸ I) (B ⧸ J),
+      IsScalarTower R (R ⧸ I) (B ⧸ J) ∧ IsScalarTower A (R ⧸ I) (B ⧸ J) := by
+  -- Quotient scalar-tower setup adapted from `Algebra.trace_quotient_pow_mk` in
+  -- `TauCeti.RingTheory.Trace.QuotientPow`.
+  let _ : Algebra (R ⧸ I) (B ⧸ J) :=
+    Ideal.Quotient.algebraQuotientOfLEComap (Ideal.map_le_iff_le_comap.mp hIJ)
+  -- The structure map is `Ideal.quotientMap`, whose defining lift sends `mk I r` to
+  -- `mk J (algebraMap R B r)`. This also defines the direct `R`-algebra map into `B ⧸ J`,
+  -- so composing with `mk I` gives that map definitionally.
+  refine ⟨‹_›, .of_algebraMap_eq' rfl, .of_algebraMap_eq fun a ↦ ?_⟩
+  -- Both quotient structure maps are induced by the original algebra maps.
+  exact congrArg (Ideal.Quotient.mk J) (IsScalarTower.algebraMap_apply A R B a)
+
 /-- **Module-finiteness of a quotient passes from the commutative base to a finite quotient
 module.** If `B ⧸ J` is finite over the commutative ring `R` of central scalars and the two-sided
 ideal `J` of `B` contains the extension of `I`, then `B ⧸ J` is an algebra over `R ⧸ I` and
@@ -168,18 +187,8 @@ theorem finite_quotient_of_map_algebraMap_le {I : Ideal R} {J : Ideal B}
     [J.IsTwoSided] [Module.Finite R (B ⧸ J)]
     (hIJ : I.map (algebraMap R B) ≤ J) (h : Module.Finite A (R ⧸ I)) :
     Module.Finite A (B ⧸ J) := by
-  -- Quotient scalar-tower setup adapted from `Algebra.trace_quotient_pow_mk` in
-  -- `TauCeti.RingTheory.Trace.QuotientPow`.
-  let _ : Algebra (R ⧸ I) (B ⧸ J) :=
-    Ideal.Quotient.algebraQuotientOfLEComap (Ideal.map_le_iff_le_comap.mp hIJ)
-  -- The structure map is `Ideal.quotientMap`, whose defining lift sends `mk I r` to
-  -- `mk J (algebraMap R B r)`. This also defines the direct `R`-algebra map into `B ⧸ J`,
-  -- so composing with `mk I` gives that map definitionally.
-  have : IsScalarTower R (R ⧸ I) (B ⧸ J) := .of_algebraMap_eq' rfl
+  obtain ⟨_, _, _⟩ := exists_algebra_quotient_isScalarTower (A := A) hIJ
   have : Module.Finite (R ⧸ I) (B ⧸ J) := Module.Finite.of_restrictScalars_finite R _ _
-  have : IsScalarTower A (R ⧸ I) (B ⧸ J) := .of_algebraMap_eq fun a ↦ by
-    -- Both quotient structure maps are induced by the original algebra maps.
-    exact congrArg (Ideal.Quotient.mk J) (IsScalarTower.algebraMap_apply A R B a)
   exact Module.Finite.trans (R ⧸ I) (B ⧸ J)
 
 /-- **An explicit spanning set of a quotient of an algebra over central scalars.**  If the
@@ -191,11 +200,7 @@ theorem span_range_smul_quotient_eq_top_of_map_algebraMap_le {I : Ideal R} {J : 
     (hu : Submodule.span A (Set.range fun a => Ideal.Quotient.mk I (u a)) = ⊤) {t : κ → B}
     (ht : Submodule.span R (Set.range t) = ⊤) :
     Submodule.span A (Set.range fun x : μ × κ => Ideal.Quotient.mk J (u x.1 • t x.2)) = ⊤ := by
-  let _ : Algebra (R ⧸ I) (B ⧸ J) :=
-    Ideal.Quotient.algebraQuotientOfLEComap (Ideal.map_le_iff_le_comap.mp hIJ)
-  have : IsScalarTower R (R ⧸ I) (B ⧸ J) := .of_algebraMap_eq' rfl
-  have : IsScalarTower A (R ⧸ I) (B ⧸ J) := .of_algebraMap_eq fun a ↦
-    congrArg (Ideal.Quotient.mk J) (IsScalarTower.algebraMap_apply A R B a)
+  obtain ⟨_, _, _⟩ := exists_algebra_quotient_isScalarTower (A := A) hIJ
   have ht' : Submodule.span (R ⧸ I) (Set.range fun j => Ideal.Quotient.mk J (t j)) = ⊤ := by
     have h : Submodule.span R (Set.range fun j => Ideal.Quotient.mk J (t j)) = ⊤ := by
       have h := Submodule.span_image (Ideal.Quotient.mkₐ R J).toLinearMap (s := Set.range t)
@@ -204,12 +209,11 @@ theorem span_range_smul_quotient_eq_top_of_map_algebraMap_le {I : Ideal R} {J : 
       simpa [Function.comp_def] using h
     rw [← Submodule.restrictScalars_eq_top_iff R, eq_top_iff, ← h]
     exact Submodule.span_le_restrictScalars R (R ⧸ I) _
-  -- The structure map of `R ⧸ I` on `B ⧸ J` is `Ideal.quotientMap`, which `Ideal.quotientMap_mk`
-  -- evaluates on representatives.
+  -- `mk J` is `R`-linear, and `R` acts on `B ⧸ J` through `R ⧸ I` by the scalar tower.
   have hx (x : μ × κ) : Ideal.Quotient.mk J (u x.1 • t x.2) =
       Ideal.Quotient.mk I (u x.1) • Ideal.Quotient.mk J (t x.2) := by
-    rw [Algebra.smul_def, Algebra.smul_def, map_mul]
-    exact congrArg (· * _) (Ideal.quotientMap_mk ..).symm
+    rw [← Ideal.Quotient.mkₐ_eq_mk R, map_smul, Ideal.Quotient.mkₐ_eq_mk,
+      ← Ideal.Quotient.algebraMap_eq, IsScalarTower.algebraMap_smul]
   have h := Submodule.span_smul_of_span_eq_top hu (Set.range fun j => Ideal.Quotient.mk J (t j))
   rw [ht', Submodule.restrictScalars_top, Set.range_smul_range] at h
   simpa only [hx] using h
