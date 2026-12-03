@@ -120,13 +120,18 @@ def cutoffCompCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (f : 
   toLinearMap := cutoffCompLinearMap χ hχ f
   -- On sections, the map is the pullback along `f` followed by multiplication by `χ`, and it
   -- sends every test into the tests supported in `tsupport χ`.
-  cont := continuous_of_apply_eq_pullback f (fun x v ↦ χ x • v)
-    ((χ.contMDiff.comp (contMDiff_proj _)).smul_totalSpace contMDiff_id)
-    (cutoffCompLinearMap χ hχ f) (fun s x ↦ by simp [cutoffCompLinearMap, pullback_apply])
-    fun _ ↦ ⟨⟨tsupport χ, hχ⟩, fun s _ ↦ by
-      change _ ⊆ tsupport χ
-      simpa [cutoffCompLinearMap, tsupport_def] using (tsupport_smul_function_subset χ
-        (((ofCompactlySupported J F V).symm s).val.pullback f)).trans inter_subset_left⟩
+  cont := by
+    -- The fibre maps are multiplication by `χ`, in the fibres `(f*V) x = V (f x)`.
+    let ϕ : ∀ x, ((f : C(X, Y)) *ᵖ V) x → ((f : C(X, Y)) *ᵖ V) x := fun x v ↦ χ x • v
+    have hT (s : BundleTest J F V) (x : X) : cutoffCompLinearMap χ hχ f s x = ϕ x (s (f x)) := by
+      simp [ϕ, cutoffCompLinearMap, pullback_apply]
+    refine continuous_of_apply_eq_pullback f ϕ
+      ((χ.contMDiff.comp (contMDiff_proj _)).smul_totalSpace contMDiff_id) _ hT
+      fun _ ↦ ⟨⟨tsupport χ, hχ.isCompact⟩, fun s _ ↦ ?_⟩
+    rw [Compacts.coe_mk]
+    refine closure_minimal (fun x hx ↦ subset_tsupport χ ?_) (isClosed_tsupport χ)
+    rw [Set.mem_ofPred_eq, hT] at hx
+    exact left_ne_zero_of_smul hx
 
 -- Normalize the continuous-map coercion in the implicit pullback-bundle type.
 @[simp]
