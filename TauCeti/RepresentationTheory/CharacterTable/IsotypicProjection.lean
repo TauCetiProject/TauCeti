@@ -171,7 +171,7 @@ theorem range_asAlgebraHom_primitiveCentralIdempotent :
   ext w
   rw [LinearMap.IsIdempotentElem.mem_range_iff
       ((isIdempotentElem_primitiveCentralIdempotent ρ).map σ.asAlgebraHom),
-    Submodule.mem_comap, Submodule.restrictScalars_mem, LinearEquiv.coe_coe,
+    Submodule.mem_comap, Submodule.restrictScalars_mem, LinearEquiv.coe_toLinearMap,
     ← primitiveCentralIdempotent_smul_eq_self_iff, ← σ.asModuleEquiv.injective.eq_iff,
     σ.asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply]
 

@@ -62,7 +62,7 @@ theorem isUnramified_divisionField_iff (m : ℕ) [ValuativeRel (W.divisionField 
     [ValuativeExtension K (W.divisionField m)] :
     IsUnramified K (W.divisionField m) ↔
       ∀ σ ∈ separableClosureInertiaSubgroup K, ∀ P : W.TorsionCoeff m, σ • P = P := by
-  rw [← separableClosureInertiaSubgroup_le_fixingSubgroup_iff, IsConcreteLE.le_iff]
+  rw [← separableClosureInertiaSubgroup_le_fixingSubgroup_iff, IsMemLE.le_iff_mem_imp_mem]
   simp only [mem_fixingSubgroup_divisionField_iff]
 
 open scoped Classical in

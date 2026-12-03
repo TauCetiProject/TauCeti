@@ -127,7 +127,7 @@ private theorem toFrobeniusCoalgEquiv_map_comp_comul :
         Coalgebra.comul (R := R) =
       Coalgebra.comul (R := R) ∘ₗ e.toLinearEquiv.toLinearMap := by
   ext a; refine Coalgebra.IsFrobenius.tensor_eq_of_forall_lid_rTensor_counit_mulLeft fun b => ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, AlgEquiv.toLinearEquiv_toLinearMap,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearEquiv_toLinearMap,
     Coalgebra.IsFrobenius.lid_rTensor_counit_mulLeft_comul]
   have hmap (t : A ⊗[R] A) : (_root_.TensorProduct.lid R B)
       (((Coalgebra.counit (R := R) ∘ₗ LinearMap.mulLeft R b).rTensor B)

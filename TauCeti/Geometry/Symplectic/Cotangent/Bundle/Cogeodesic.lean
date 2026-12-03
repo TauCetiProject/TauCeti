@@ -182,7 +182,7 @@ theorem liouvilleForm_hamiltonianVectorField_kineticEnergy (z : CotangentBundle 
     (α := -liouvilleForm I M) (z := vectorBundleEulerField I z)
     (fun v ↦ by rw [Submodule.coe_neg, ← symplecticForm_interior_vectorBundleEulerField,
       RoughForm.interior_apply]) (kineticEnergy I M)
-  rwa [Submodule.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply, neg_inj,
+  rwa [Submodule.coe_neg, Pi.neg_apply, _root_.neg_apply, neg_inj,
     mvfderiv_kineticEnergy_vectorBundleEulerField] at h
 
 end Liouville

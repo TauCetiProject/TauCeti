@@ -44,7 +44,8 @@ elements unique up to units in the rigidity of maps of prisms (Bhatt and Scholze
 * `TauCeti.Prism.isBounded_of_isLeftRegular` and `TauCeti.Prism.isBounded_of_pow_eq_zero`:
   a prism is bounded if `B ⧸ J` has no `p`-torsion, or if a power of `p` vanishes in `B ⧸ J`.
 * `TauCeti.Prism.isBounded_of_natCast_mem`: a prism whose ideal contains `p` is bounded.
-* `TauCeti.Prism.IsCrystalline.isOrientable`: crystalline prisms are orientable.
+* `TauCeti.Prism.IsCrystalline.isOrientable`, `TauCeti.Prism.IsCrystalline.isBounded`:
+  crystalline prisms are orientable and bounded.
 
 ## References
 
@@ -128,6 +129,13 @@ variable {P} in
 theorem IsCrystalline.isOrientable (h : P.IsCrystalline) : P.IsOrientable := by
   rw [isOrientable_iff, P.isCrystalline_iff.mp h]
   exact ⟨⟨p, rfl⟩⟩
+
+variable {P} in
+/-- A crystalline prism is bounded: `p` vanishes in `B ⧸ (p)`. -/
+theorem IsCrystalline.isBounded (h : P.IsCrystalline) : P.IsBounded :=
+  P.isBounded_of_natCast_mem <| by
+    rw [P.isCrystalline_iff.mp h]
+    exact Ideal.mem_span_singleton_self _
 
 /-- **The ideal of a prism lies in the Jacobson radical.** -/
 theorem ideal_le_jacobson : P.ideal ≤ Ring.jacobson B :=

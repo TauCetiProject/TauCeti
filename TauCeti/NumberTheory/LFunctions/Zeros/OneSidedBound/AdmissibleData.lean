@@ -20,6 +20,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LogarithmicWindow
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrincipalLevel
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WindowSupply
+import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
 
 /-!
 # Admissible data for the signed prime sum
@@ -129,6 +130,13 @@ structure AdmissibleData (P : Parameters) (vacuumBound : ℝ≥0) (x : ℕ) wher
       ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField (22 * e))) (log b)
     log (N : ℝ) ∈ Icc U (U + √(log b))
 
+/-- The integral norm of the auxiliary generator is the product of the two auxiliary primes. -/
+theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : Algebra.norm ℤ D.πM = (D.p₀ : ℤ) * D.p₁ := by
+  apply Int.cast_injective (α := 𝓞 P.baseField)
+  simpa only [Int.cast_mul, Int.cast_natCast] using
+    D.πM.intCast_norm_eq_mul_complexConj.trans D.πM_mul_conj
+
 namespace Parameters
 
 /-- At the rounded cutoffs, the root discriminant of this host fits in the scale `b`.
@@ -190,7 +198,7 @@ private theorem eventually_exists_admissible_levels (P : Parameters) {ε : ℝ} 
   have ⟨hW, _, _, hend⟩ := hroom _ hlo hhi
   have hQ := (P.q₁_mul_d_dvd_q₂ s).trans (dvd_pow_self _ two_ne_zero)
   have hdQ := (dvd_mul_left P.d (P.q₁ s)).trans hQ
-  have h₄ := (by decide : 4 ∣ 18480).trans (P.dvd_q₀.trans (P.q₀_dvd_q₁ s))
+  have h₄ := (by decide : 4 ∣ 1680).trans (P.dvd_q₀.trans (P.q₀_dvd_q₁ s))
   obtain ⟨p, q, hpq, hp, hq, hpQ, hqQ, hpI, hqI, z, hz⟩ := hpair b _ hlo hend
     (by simpa using hdQ) fun U hU ↦ hwin₀ s hq₂ U ⟨(zero_le_one.trans hW).trans hU.1, hU.2⟩
   have hcast {p : ℕ} (hp : p ∈ Icc (b ^ 10) (b ^ 11)) :

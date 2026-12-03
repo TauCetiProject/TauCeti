@@ -375,7 +375,7 @@ theorem coeff_prod_sum_smul_X_pow {S : Type*} [CommSemiring S] [DecidableEq σ] 
     simp [e₂, Function.Embedding.coe_prodMap]
   have hd : Finsupp.embDomain e (d.subtypeDomain (· ∈ d.support)) = d := by
     rw [Finsupp.embDomain_eq_mapDomain, Function.Embedding.coe_subtype]
-    exact Finsupp.mapDomain_subtypeDomain_subtype subset_rfl
+    exact Finsupp.mapDomain_subtypeDomain_eq_self_iff.2 subset_rfl
   have h_prod : ∏ x ∈ d.support, (∑ k : K, a k • (X (x, k) : MvPowerSeries (σ × K) S)) ^ d x =
       rename e₂ (∏ x : d.support,
         (∑ k : K, a k • (X (x, k) : MvPowerSeries (d.support × K) S)) ^ d x) := by

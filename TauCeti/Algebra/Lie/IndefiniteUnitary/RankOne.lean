@@ -141,16 +141,16 @@ private theorem ofEq_rankOneSuCartanElement :
 @[simp]
 theorem rankOneSuRestrictedRoot_rankOneSuCartanElement :
     rankOneSuRestrictedRoot r rankOneSuCartanElement = 1 := by
-  rw [rankOneSuRestrictedRoot_eq_coord, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    LinearEquiv.coe_coe, ofEq_rankOneSuCartanElement, LinearEquiv.coord_self]
+  rw [rankOneSuRestrictedRoot_eq_coord, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap, ofEq_rankOneSuCartanElement, LinearEquiv.coord_self]
 
 /-- Every element of `𝔞` is `λ(x) H`. -/
 theorem eq_rankOneSuRestrictedRoot_smul (x : rankOneSuCartan r) :
     x = rankOneSuRestrictedRoot r x • rankOneSuCartanElement := by
   refine Subtype.ext ?_
   rw [SetLike.val_smul, coe_rankOneSuCartanElement, rankOneSuRestrictedRoot_eq_coord,
-    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.coord_apply_smul,
-    LinearEquiv.coe_ofEq_apply]
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coord_apply_smul, LinearEquiv.coe_ofEq_apply]
 
 /-- `𝔞` is spanned by `H`. -/
 theorem span_rankOneSuCartanElement :
