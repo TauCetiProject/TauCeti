@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity
+import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.OnePoint
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 
@@ -97,16 +99,11 @@ theorem IsNondegenerate.exists_contMDiff_isPseudoholomorphic_onePoint
     ∃ v : OnePoint ℂ → M, (∀ z : ℂ, v z = w (equivRealProdCLM z)) ∧
       Tendsto w (cocompact (ℝ × ℝ)) (𝓝 (v ∞)) ∧ ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) v ∧
       IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ v := by
-  -- For the zero perturbation the perturbed derivative is the derivative; the two sides differ
-  -- only in the tangent-space instances of the unfolded difference.
-  have hpert (u : ℝ × ℝ → M) (y : ℝ × ℝ) :
-      ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y = mfderiv 𝓘(ℝ, ℝ × ℝ) I u y :=
-    ContinuousLinearMap.ext fun a ↦ by simp [perturbedMFDeriv_apply]; rfl
   -- The removal of the singularity at infinity, applied outside the unit disc.
   obtain ⟨q, hq, hgs, hgh⟩ := hω.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv J₀ hJ₀
     he he_inj hc hJc (T := 1) hw.contMDiffOn
     (fun y _ ↦ by
-      rw [hpert]
+      rw [perturbedMFDeriv_zero]
       exact isComplexLinearMap_mfderiv_of_stdComplexLineImag_eq (hCR y))
     hint.integrableOn
   set g : ℝ × ℝ → M := update (fun y ↦ w (realChart (fun ζ ↦ ζ⁻¹) y)) 0 q
@@ -123,9 +120,8 @@ theorem IsNondegenerate.exists_contMDiff_isPseudoholomorphic_onePoint
     rcases eq_or_ne z 0 with rfl | hz
     · simp only [comp_apply, invChart_symm_zero, elim_infty, map_zero, g, update_self]
     · have hz' : equivRealProdCLM z ≠ 0 := (map_ne_zero_iff _ equivRealProdCLM.injective).2 hz
-      simp only [comp_apply, invChart_symm_of_ne_zero hz, g, update_of_ne hz', realChart_apply,
-        ContinuousLinearEquiv.symm_apply_apply]
-      rfl
+      simp only [comp_apply, invChart_symm_of_ne_zero hz, elim_some, g, update_of_ne hz',
+        realChart_apply, ContinuousLinearEquiv.symm_apply_apply]
   -- The plane `w` is smooth and `J₀`-holomorphic, and so is `g` at `0`.
   have hws := contMDiff_of_mfderiv_stdComplexLineImag_eq hw hCR
   have hwh (y : ℝ × ℝ) : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.product ℝ) J₀ w y :=
@@ -135,7 +131,7 @@ theorem IsNondegenerate.exists_contMDiff_isPseudoholomorphic_onePoint
       (equivRealProdCLM 0) := by
     refine isPseudoholomorphicAt_iff_isComplexLinearMap.2
       ⟨_, (hgD.mdifferentiableAt (by simp)).hasMFDerivAt, ?_⟩
-    rw [SmoothAlmostComplexStructure.product_almostComplexStructureAt, ← hpert]
+    rw [SmoothAlmostComplexStructure.product_almostComplexStructureAt, ← perturbedMFDeriv_zero]
     exact hgh _ h0D
   have hRe := isPseudoholomorphic_iff.1 isPseudoholomorphic_equivRealProdCLM
   have hRs : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℝ × ℝ) (⊤ : ℕ∞) equivRealProdCLM :=
