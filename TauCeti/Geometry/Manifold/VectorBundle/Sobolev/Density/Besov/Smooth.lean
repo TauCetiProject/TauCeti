@@ -92,17 +92,15 @@ variable (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 `B^s_{p,q}` with respect to `A` for every real `s` and all `1 ≤ p, q ≤ ∞`. -/
 theorem memBesov_ofSection (u : Cₛ^∞⟮I; G, W⟯) :
     A.MemBesov φ s p q (BundleDistribution.ofSection I G u) :=
-  (A.memBesov_iff_forall_isLocallyMemBesovAt φ).2 fun _ ↦
-    BundleTest.isLocallyMemBesovAt_of_notMem_singularSupport <| by
-      simp [BundleDistribution.singularSupport_ofSection_eq_empty u.contMDiff]
+  A.memBesov_of_singularSupport_eq_empty φ
+    (BundleDistribution.singularSupport_ofSection_eq_empty u.contMDiff)
 
 /-- **Smooth sections are little Besov of every order.** The distributional section of a smooth
 section is `b^s_{p,∞}` with respect to `A` for every real `s` and every `1 ≤ p ≤ ∞`. -/
 theorem memLittleBesov_ofSection (u : Cₛ^∞⟮I; G, W⟯) :
     A.MemLittleBesov φ s p (BundleDistribution.ofSection I G u) :=
-  (A.memLittleBesov_iff_forall_isLocallyMemLittleBesovAt φ).2 fun _ ↦
-    BundleTest.isLocallyMemLittleBesovAt_of_notMem_singularSupport <| by
-      simp [BundleDistribution.singularSupport_ofSection_eq_empty u.contMDiff]
+  A.memLittleBesov_of_singularSupport_eq_empty φ
+    (BundleDistribution.singularSupport_ofSection_eq_empty u.contMDiff)
 
 /-- The canonical real-linear map from smooth sections to the Besov space `B^s_{p,q}` of `A`,
 sending a smooth section to the element representing its distributional section
@@ -146,6 +144,25 @@ theorem besovInclusion_besovOfContMDiffSection {s' : ℝ} {q' : ℝ≥0∞} [Fac
     A.besovInclusion φ p hs hq (A.besovOfContMDiffSection φ s p q u) =
       A.besovOfContMDiffSection φ s' p q' u :=
   A.besovToDistribution_injective φ (by simp)
+
+/-- The identification of the Besov spaces of two partitions sends a smooth section of one to the
+same smooth section of the other. -/
+@[simp]
+theorem besovSpaceCongr_besovOfContMDiffSection {κ : Type*} [Fintype κ]
+    (B : SquareChartPartition κ I (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x))
+    (u : Cₛ^∞⟮I; G, W⟯) :
+    A.besovSpaceCongr φ s p q B (A.besovOfContMDiffSection φ s p q u) =
+      B.besovOfContMDiffSection φ s p q u :=
+  B.besovToDistribution_injective φ (by simp)
+
+/-- The change of bump function sends a smooth section of the Besov space to the same smooth
+section. -/
+@[simp]
+theorem besovBumpEquiv_besovOfContMDiffSection (φ' : ContDiffBump (0 : E))
+    (u : Cₛ^∞⟮I; G, W⟯) :
+    A.besovBumpEquiv φ s p q φ' (A.besovOfContMDiffSection φ s p q u) =
+      A.besovOfContMDiffSection φ' s p q u :=
+  A.besovToDistribution_injective φ' (by simp)
 
 /-- The identification `B^s_{2,2} = H^s` sends a smooth section of the Besov space to the same
 smooth section of the Sobolev space. -/
