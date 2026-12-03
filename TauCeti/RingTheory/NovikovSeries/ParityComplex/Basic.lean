@@ -309,15 +309,11 @@ theorem parityMatrix_mul_self_eq_zero [Fintype ι] (hg : ∀ h, ψ g ∣ ψ h)
     parityMatrix ψ g deg D * parityMatrix ψ g deg D = 0 := by
   ext i k
   -- Each term of the product is the shift of the product of the entries, in the common degree
-  -- `deg i + 2 - deg k`; the terms whose degrees `ψ g` does not divide vanish on both sides.
+  -- `deg i + 2 - deg k`.
   have key (l : ι) : parityMatrix ψ g deg D i l * parityMatrix ψ g deg D l k =
       shiftToKer ψ g (deg i + 2 - deg k) (D i l * D l k) := by
-    by_cases h₁ : ψ g ∣ deg i + 1 - deg l
-    · by_cases h₂ : ψ g ∣ deg l + 1 - deg k
-      · rw [parityMatrix_apply, parityMatrix_apply, ← shiftToKer_mul h₁ (hD i l),
-          show deg i + 1 - deg l + (deg l + 1 - deg k) = deg i + 2 - deg k by ring]
-      · simp [eq_zero_of_mem_gradeBy_of_not_dvd hg h₂ (hD l k)]
-    · simp [eq_zero_of_mem_gradeBy_of_not_dvd hg h₁ (hD i l)]
+    rw [parityMatrix_apply, parityMatrix_apply, ← shiftToKer_mul_of_mem_gradeBy hg (hD i l),
+      show deg i + 1 - deg l + (deg l + 1 - deg k) = deg i + 2 - deg k by ring]
   simp_rw [Matrix.mul_apply, key, ← map_sum, ← Matrix.mul_apply, hDD, Matrix.zero_apply,
     map_zero]
 
