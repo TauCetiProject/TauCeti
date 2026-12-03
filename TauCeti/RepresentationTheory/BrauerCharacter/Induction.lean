@@ -118,8 +118,8 @@ theorem brauerCharacter_ind_eq_indClassFun [S.FiniteIndex] [HasEnoughRootsOfUnit
 
 open scoped Classical in
 /-- **Brauer characters of induced representations, averaged over the group.** When the order
-of the subgroup is invertible, the Brauer character of an induced representation at `g` is
-`|S|⁻¹ ∑_{x ∈ G, x⁻¹ g x ∈ S} φ(x⁻¹ g x)`. -/
+of the subgroup is invertible, the Brauer character of an induced representation at an element
+`g` whose order divides `m` is `|S|⁻¹ ∑_{x ∈ G, x⁻¹ g x ∈ S} φ(x⁻¹ g x)`. -/
 theorem brauerCharacter_ind_eq_inv_mul_sum [Fintype G] [HasEnoughRootsOfUnity k m]
     (p : ℕ) (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
     (σ : Representation k S W) {g : G} (hm : orderOf g ∣ m) (hS : IsUnit (Nat.card S : L)) :

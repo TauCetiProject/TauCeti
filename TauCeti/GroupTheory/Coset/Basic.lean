@@ -47,6 +47,8 @@ isomorphism of groups, and under translation:
   finitely many cosets is again supported on finitely many cosets;
   `QuotientGroup.sum_ite_out_inv_mul_mem`: a function vanishing off finitely many cosets is the sum
   of its restrictions to them.
+* `Subgroup.out_mul_mul_out_inv_mem_iff`: conjugating `g` by the chosen representative of a right
+  coset `q` lands in `H` iff right multiplication by `g` fixes `q`.
 * `QuotientGroup.mk_out_smul` and `QuotientGroup.mk_mul_out_smul`: the representative of a
   translated coset `g • q` lies in the coset of `g * q.out`, and `QuotientGroup.inv_smul_of_mk_eq`
   and `QuotientGroup.out_inv_smul`: the inverse of a representative of `q`, for instance
@@ -466,6 +468,16 @@ theorem apply_out_mk_rightRel {X : Type*} {f : G → X} (hf : ∀ h ∈ H, ∀ x
     Quotient.exact' (Quotient.out_eq' _).symm
   rw [rightRel_apply] at hxy
   rw [← hf _ hxy x, inv_mul_cancel_right]
+
+/-- Conjugating `g` by the chosen representative of a right coset lands in the subgroup exactly
+when right multiplication by `g` fixes that coset. -/
+theorem _root_.Subgroup.out_mul_mul_out_inv_mem_iff (H : Subgroup G) (g : G)
+    (q : Quotient (rightRel H)) :
+    q.out * g * q.out⁻¹ ∈ H ↔ Quotient.mk'' (q.out * g) = q := by
+  rw [← Quotient.out_eq' q, Quotient.eq'', rightRel_apply]
+  simp only [Quotient.out_eq', mul_inv_rev, ← mul_assoc]
+  rw [← H.inv_mem_iff]
+  simp [mul_assoc]
 
 /-- A right-`H`-invariant function takes equal values at elements in the same left coset of `H`. -/
 @[to_additive /-- A right-`H`-invariant function takes equal values at elements in the same left
