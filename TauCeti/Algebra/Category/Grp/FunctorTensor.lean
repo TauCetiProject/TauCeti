@@ -183,6 +183,9 @@ noncomputable def tensorSectionNatTrans {T : C ⥤ AddCommGrpCat.{w}}
     AddMonoidHom.ext fun _ ↦ rfl
 
 /-- Evaluation of `tensorSectionNatTrans` on an element `s : S.obj c`. -/
+-- The `show` normalizes the implicit domain `(𝟭 _).obj S` and codomain
+-- `((objectwiseTensor C).flip.obj T).obj S` (via `Functor.id_obj` and `Functor.flip_obj_obj`)
+-- so that the left-hand side is in `simp`-normal form (`simpNF`).
 @[simp]
 theorem tensorSectionNatTrans_app_app_apply {T : C ⥤ AddCommGrpCat.{w}}
     (ε : ∀ c : C, T.obj c) (hε : ∀ {c d : C} (f : c ⟶ d), T.map f (ε c) = ε d)
