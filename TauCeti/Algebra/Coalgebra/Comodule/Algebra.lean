@@ -13,7 +13,9 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 
 `IsRightComoduleAlgebra` expresses that a given `Comodule` coaction respects the algebra
 structure on its domain and the tensor-product algebra structure on its codomain.
-`Comodule.isRightComoduleAlgebra_trivial` verifies the laws for `Comodule.trivial`.
+`isRightComoduleAlgebra_iff` characterizes these laws in terms of algebra homomorphisms.
+`Comodule.trivial_coact_eq_includeLeft` identifies the trivial coaction with the left inclusion,
+giving `Comodule.isRightComoduleAlgebra_trivial`.
 -/
 
 public section
@@ -33,20 +35,55 @@ structure IsRightComoduleAlgebra [Algebra R C] [Coalgebra R C] (ρ : Comodule R 
   /-- The coaction preserves products in the tensor-product algebra. -/
   coact_mul (a b : A) : ρ.coact (a * b) = ρ.coact a * ρ.coact b
 
+section
+
+variable [Algebra R C] [Coalgebra R C] {ρ : Comodule R C A}
+
+/-- The algebra homomorphism associated to a unital and multiplicative right coaction. -/
+def IsRightComoduleAlgebra.coactAlgHom (h : IsRightComoduleAlgebra ρ) : A →ₐ[R] A ⊗[R] C :=
+  AlgHom.ofLinearMap ρ.coact h.coact_one h.coact_mul
+
+/-- The underlying linear map of the coaction algebra homomorphism is the given coaction. -/
+@[simp]
+theorem IsRightComoduleAlgebra.toLinearMap_coactAlgHom (h : IsRightComoduleAlgebra ρ) :
+    h.coactAlgHom.toLinearMap = ρ.coact :=
+  AlgHom.toLinearMap_ofLinearMap ρ.coact h.coact_one h.coact_mul
+
+/-- The algebra homomorphism of a right comodule algebra acts by the given coaction. -/
+@[simp]
+theorem IsRightComoduleAlgebra.coactAlgHom_apply (h : IsRightComoduleAlgebra ρ) (a : A) :
+    h.coactAlgHom a = ρ.coact a :=
+  LinearMap.congr_fun h.toLinearMap_coactAlgHom a
+
+/-- A right coaction is unital and multiplicative if it is the underlying linear map of an
+algebra homomorphism. -/
+theorem IsRightComoduleAlgebra.of_toLinearMap_eq_coact {f : A →ₐ[R] A ⊗[R] C}
+    (hf : f.toLinearMap = ρ.coact) : IsRightComoduleAlgebra ρ :=
+  ⟨hf ▸ map_one f, fun a b ↦ hf ▸ map_mul f a b⟩
+
+-- Not @[simp]: keep the predicate rather than expanding it to an existential equality of maps.
+/-- A fixed right coaction is unital and multiplicative exactly when it is the underlying linear
+map of an algebra homomorphism. -/
+theorem isRightComoduleAlgebra_iff :
+    IsRightComoduleAlgebra ρ ↔ ∃ f : A →ₐ[R] A ⊗[R] C, f.toLinearMap = ρ.coact :=
+  ⟨fun h ↦ ⟨h.coactAlgHom, h.toLinearMap_coactAlgHom⟩,
+    fun ⟨_, hf⟩ ↦ IsRightComoduleAlgebra.of_toLinearMap_eq_coact hf⟩
+
+end
+
+/-- On an `R`-algebra, the trivial right coaction of an `R`-bialgebra is the underlying
+linear map of the left tensor-product inclusion. -/
+theorem Comodule.trivial_coact_eq_includeLeft [Bialgebra R C] :
+    (Comodule.trivial (R := R) (C := C) (M := A)).coact =
+      (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] C).toLinearMap := by
+  ext a
+  simp only [Comodule.trivial_coact_apply, AlgHom.toLinearMap_apply,
+    Algebra.TensorProduct.includeLeft_apply]
+
 /-- Over an `R`-bialgebra `C`, the trivial right coaction on an `R`-algebra `A` is unital
 and multiplicative. -/
 theorem Comodule.isRightComoduleAlgebra_trivial [Bialgebra R C] :
-    IsRightComoduleAlgebra (Comodule.trivial (R := R) (C := C) (M := A)) := by
-  let includeLeft : A →ₐ[R] A ⊗[R] C := Algebra.TensorProduct.includeLeft
-  have hcoact : (Comodule.trivial (R := R) (C := C) (M := A)).coact =
-      includeLeft.toLinearMap := by
-    ext a
-    simp [includeLeft]
-  constructor
-  · rw [hcoact]
-    exact map_one includeLeft
-  · intro a b
-    rw [hcoact]
-    exact map_mul includeLeft a b
+    IsRightComoduleAlgebra (Comodule.trivial (R := R) (C := C) (M := A)) :=
+  IsRightComoduleAlgebra.of_toLinearMap_eq_coact Comodule.trivial_coact_eq_includeLeft.symm
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
+public import TauCeti.Algebra.Coalgebra.Comodule.Algebra
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
 public import TauCeti.Algebra.HopfAlgebra.TensorShear
 import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
@@ -108,6 +109,37 @@ class ComoduleAlgebra (R : Type u) (H : Type v) (A : Type w) [CommSemiring R] [S
   /-- The coaction is multiplicative. -/
   coact_mul (a b : A) : coact (a * b) = coact a * coact b
 
+section
+
+variable {R : Type u} {H : Type v} {A : Type w} [CommSemiring R] [Semiring H]
+  [Bialgebra R H] [Semiring A] [Algebra R A]
+
+/-- Bundle a fixed unital and multiplicative coaction over a bialgebra as a comodule algebra. -/
+@[instance_reducible]
+def IsRightComoduleAlgebra.toComoduleAlgebra {ρ : Comodule R H A} (h : IsRightComoduleAlgebra ρ) :
+    ComoduleAlgebra R H A where
+  toComodule := ρ
+  coact_one := h.coact_one
+  coact_mul := h.coact_mul
+
+/-- Bundling the laws does not change the underlying comodule. -/
+@[simp]
+theorem IsRightComoduleAlgebra.toComoduleAlgebra_toComodule {ρ : Comodule R H A}
+    (h : IsRightComoduleAlgebra ρ) : h.toComoduleAlgebra.toComodule = ρ := by
+  rfl
+
+/-- The coaction of a bundled comodule algebra satisfies the fixed-coaction predicate. -/
+theorem ComoduleAlgebra.isRightComoduleAlgebra [ComoduleAlgebra R H A] :
+    IsRightComoduleAlgebra (ComoduleAlgebra.toComodule (R := R) (H := H) (A := A)) :=
+  ⟨ComoduleAlgebra.coact_one, ComoduleAlgebra.coact_mul⟩
+
+/-- The comodule algebra on `A` whose coaction sends `a` to `a ⊗ₜ[R] 1`. -/
+@[instance_reducible]
+def ComoduleAlgebra.trivial : ComoduleAlgebra R H A :=
+  Comodule.isRightComoduleAlgebra_trivial.toComoduleAlgebra
+
+end
+
 namespace ComoduleAlgebra
 
 attribute [simp] coact_one coact_mul
@@ -131,6 +163,15 @@ theorem coactAlgHom_apply (a : A) :
 theorem toLinearMap_coactAlgHom :
     (coactAlgHom R H A).toLinearMap = Comodule.coact (R := R) (C := H) (M := A) :=
   (rfl)
+
+omit [ComoduleAlgebra R H A] in
+/-- The coaction algebra homomorphism for `ComoduleAlgebra.trivial` is the left inclusion. -/
+@[simp]
+theorem coactAlgHom_trivial :
+    @coactAlgHom R H A _ _ _ _ _ trivial = Algebra.TensorProduct.includeLeft := by
+  apply AlgHom.toLinearMap_injective
+  rw [@toLinearMap_coactAlgHom R H A _ _ _ _ _ trivial, trivial,
+    IsRightComoduleAlgebra.toComoduleAlgebra_toComodule, Comodule.trivial_coact_eq_includeLeft]
 
 /-- The coaction sends a scalar `r` to `r ⊗ 1`. -/
 @[simp]
