@@ -48,6 +48,8 @@ distributions whose derivatives all vanish.
   `d (g • ι_y α) + ι_y d (g • α) = ∂_y g • α` for a constant form `α`.
 * `TestFunction.extDerivCLM_postcompCLM_toSpanSingleton_curryLeft`: the top-degree formula
   `d (g • ι_y α) = ∂_y g • α`.
+* `TestFunction.extDerivCLM_postcompCLM_curryLeft_eq_divergence`: the identity
+  `d (ι_φ α) = div φ • α` for a test vector field `φ` and a constant top-degree form `α`.
 * `TestFunction.map_postcompCLM_toSpanSingleton_lineDerivOp_eq_zero`: a functional on top-degree
   test forms annihilating exact forms induces scalar distributions with vanishing derivatives.
 

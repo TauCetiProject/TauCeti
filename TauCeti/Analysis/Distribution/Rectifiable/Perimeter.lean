@@ -16,11 +16,25 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 /-!
 # Perimeter as the boundary mass of the integration current
 
-On an oriented Euclidean space, contraction with the unit volume form identifies test
-vector fields with test forms of codimension one and carries the pointwise norm to the
-comass. The exterior derivative of the contracted form is the divergence times the
-volume form. Hence the mass of the boundary of the integration current restricted to
-a measurable set is the De Giorgi perimeter of that set.
+This file identifies the boundary mass of the integration current restricted to a measurable
+set in an oriented Euclidean space with its De Giorgi perimeter. It uses the volume-form
+contraction isometry from `TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm`
+and the exterior-derivative/divergence identity from
+`TauCeti.Analysis.Distribution.TestFunction.ExtDeriv` to compare the test forms defining
+boundary mass with the test vector fields defining perimeter.
+
+## Main results
+
+* `Orientation.mass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter`:
+  the boundary mass of the set current is its perimeter relative to the ambient open set.
+* `Orientation.localMass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter`:
+  the local boundary mass on an open subset of the ambient open set is the perimeter there.
+* `Orientation.hasLocallyFiniteMass_massRestrict_integrationCurrent_comp_extDerivCLM_iff`:
+  the set current has locally finite boundary mass exactly when the set has locally finite
+  perimeter in the ambient open set.
+* `Orientation.massMeasure_massRestrict_integrationCurrent_comp_extDerivCLM_eq_variationMeasure`:
+  the boundary mass measure equals the variation measure of the indicator on the ambient
+  open set. Both measures are zero by convention when locally finite perimeter fails there.
 
 ## References
 
