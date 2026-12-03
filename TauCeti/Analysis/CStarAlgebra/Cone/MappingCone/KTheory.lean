@@ -19,28 +19,34 @@ records the `K`-theoretic consequences of the homotopy theory of mapping cones:
 
 * homotopic maps have isomorphic mapping-cone `K`-groups: a homotopy `Φ` from `φ₀` to `φ₁`
   induces `K₀(C_φ₀) ≃+ K₀(C_φ₁)` and `K₁(C_φ₀) ≃* K₁(C_φ₁)` through the homotopy equivalence
-  `CStarMappingCone.homotopyEquiv Φ`;
+  `CStarMappingCone.homotopyEquiv Φ` (as `(homotopyEquiv Φ).unitizationKZeroEquiv` and
+  `(homotopyEquiv Φ).unitizationKOneEquiv`);
 * the mapping cone of the identity is contractible, so `K₀(C_id) = 0` and `K₁(C_id) = 0`;
 * the mapping cone of the zero map splits, `K₀(C_0) ≃+ K₀(A) × K₀(SB)` and
   `K₁(C_0) ≃* K₁(A) × K₁(SB)`, and hence the same holds for every `φ` homotopic to zero;
 * the composite `SB → C_φ → A` of the extension maps induces zero on `K`-theory.
 
-These are the first `K`-theoretic properties of the cone and mapping-cone sequences of the
-operator `K`-theory roadmap (§2.3, Blackadar, *K-Theory for Operator Algebras*, Theorem 8.2.2 and
-Corollary 8.2.3).
+These are first `K`-theoretic properties of the cone and mapping-cone exact sequences.
 
 ## Main declarations
 
-* `TauCeti.CStarMappingCone.unitizationKZeroEquivOfHomotopy`,
-  `unitizationKOneEquivOfHomotopy`: `K₀` and `K₁` of mapping cones of homotopic maps agree.
+* `TauCeti.CStarMappingCone.nonempty_unitizationKZeroEquiv_of_homotopic`,
+  `nonempty_unitizationKOneEquiv_of_homotopic`: homotopic maps have isomorphic mapping-cone
+  `K₀`- and `K₁`-groups.
 * `TauCeti.CStarMappingCone.subsingleton_unitizationKZero_id`, `subsingleton_unitizationKOne_id`:
   `K₀(C_id) = 0` and `K₁(C_id) = 0`.
 * `TauCeti.CStarMappingCone.zeroUnitizationKZeroEquiv`, `zeroUnitizationKOneEquiv`:
   `K_i(C_0) ≅ K_i(A) × K_i(SB)`.
-* `TauCeti.CStarMappingCone.unitizationKZeroEquivProdOfHomotopic`,
-  `unitizationKOneEquivProdOfHomotopic`: the same for `φ` homotopic to zero.
+* `TauCeti.CStarMappingCone.nonempty_unitizationKZeroEquiv_prod_of_homotopic_zero`,
+  `nonempty_unitizationKOneEquiv_prod_of_homotopic_zero`: for `φ` homotopic to zero there exist
+  isomorphisms `K_i(C_φ) ≅ K_i(A) × K_i(SB)`.
 * `TauCeti.CStarMappingCone.unitizationKZero_map_fstHom_comp_map_inr`,
-  `unitizationKOne_map_fstHom_comp_map_inr`: `SB → C_φ → A` induces zero.
+  `unitizationKOne_map_fstHom_comp_map_inr`, `unitizationKZero_map_fstHom_map_inr`,
+  `unitizationKOne_map_fstHom_map_inr`: `SB → C_φ → A` induces zero.
+
+## References
+
+* Bruce Blackadar, *K-Theory for Operator Algebras*, Theorem 8.2.2 and Corollary 8.2.3.
 -/
 
 public section
@@ -57,43 +63,17 @@ section Homotopy
 
 variable {φ₀ φ₁ : A →⋆ₙₐ[ℂ] B}
 
-/-- A homotopy from `φ₀` to `φ₁` induces an isomorphism `K₀(C_φ₀) ≃+ K₀(C_φ₁)` of the `K₀`-groups
-of the mapping cones. -/
-def unitizationKZeroEquivOfHomotopy (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
-    UnitizationKZero ℂ (CStarMappingCone φ₀) ≃+ UnitizationKZero ℂ (CStarMappingCone φ₁) :=
-  (homotopyEquiv Φ).unitizationKZeroEquiv
-
-@[simp]
-theorem unitizationKZeroEquivOfHomotopy_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁)
-    (x : UnitizationKZero ℂ (CStarMappingCone φ₀)) :
-    unitizationKZeroEquivOfHomotopy Φ x =
-      UnitizationKZero.map ((evalOneMap Φ).comp (inclZeroMap Φ)) x := by
-  simp [unitizationKZeroEquivOfHomotopy]
-
-/-- A homotopy from `φ₀` to `φ₁` induces an isomorphism `K₁(C_φ₀) ≃* K₁(C_φ₁)` of the `K₁`-groups
-of the mapping cones. -/
-def unitizationKOneEquivOfHomotopy (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
-    UnitizationKOne ℂ (CStarMappingCone φ₀) ≃* UnitizationKOne ℂ (CStarMappingCone φ₁) :=
-  (homotopyEquiv Φ).unitizationKOneEquiv
-
-@[simp]
-theorem unitizationKOneEquivOfHomotopy_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁)
-    (x : UnitizationKOne ℂ (CStarMappingCone φ₀)) :
-    unitizationKOneEquivOfHomotopy Φ x =
-      UnitizationKOne.map ((evalOneMap Φ).comp (inclZeroMap Φ)) x := by
-  simp [unitizationKOneEquivOfHomotopy]
-
 /-- Homotopic maps have isomorphic mapping-cone `K₀`-groups. -/
 theorem nonempty_unitizationKZeroEquiv_of_homotopic (h : φ₀.Homotopic φ₁) :
     Nonempty (UnitizationKZero ℂ (CStarMappingCone φ₀) ≃+
       UnitizationKZero ℂ (CStarMappingCone φ₁)) :=
-  h.elim fun Φ ↦ ⟨unitizationKZeroEquivOfHomotopy Φ⟩
+  h.nonempty_starHomotopyEquiv_cStarMappingCone.map StarHomotopyEquiv.unitizationKZeroEquiv
 
 /-- Homotopic maps have isomorphic mapping-cone `K₁`-groups. -/
 theorem nonempty_unitizationKOneEquiv_of_homotopic (h : φ₀.Homotopic φ₁) :
     Nonempty (UnitizationKOne ℂ (CStarMappingCone φ₀) ≃*
       UnitizationKOne ℂ (CStarMappingCone φ₁)) :=
-  h.elim fun Φ ↦ ⟨unitizationKOneEquivOfHomotopy Φ⟩
+  h.nonempty_starHomotopyEquiv_cStarMappingCone.map StarHomotopyEquiv.unitizationKOneEquiv
 
 end Homotopy
 
@@ -182,6 +162,14 @@ theorem unitizationKZero_map_fstHom_comp_map_inr :
         (UnitizationKZero.map (inr φ)) = 0 := by
   rw [← UnitizationKZero.map_comp, fstHom_comp_inr, UnitizationKZero.map_zero]
 
+/-- The composite `SB → C_φ → A` of the maps of the mapping-cone extension sends every class in
+`K₀(SB)` to zero. -/
+@[simp]
+theorem unitizationKZero_map_fstHom_map_inr (x : UnitizationKZero ℂ (CStarSuspension B)) :
+    UnitizationKZero.map (CStarPullback.fstHom φ CStarCone.evalOne)
+        (UnitizationKZero.map (inr φ) x) = 0 :=
+  DFunLike.congr_fun (unitizationKZero_map_fstHom_comp_map_inr φ) x
+
 /-- The composite `SB → C_φ → A` of the maps of the mapping-cone extension induces the trivial map
 on `K₁`. -/
 @[simp]
@@ -189,6 +177,14 @@ theorem unitizationKOne_map_fstHom_comp_map_inr :
     (UnitizationKOne.map (CStarPullback.fstHom φ CStarCone.evalOne)).comp
         (UnitizationKOne.map (inr φ)) = 1 := by
   rw [← UnitizationKOne.map_comp, fstHom_comp_inr, UnitizationKOne.map_zero_eq_one]
+
+/-- The composite `SB → C_φ → A` of the maps of the mapping-cone extension sends every class in
+`K₁(SB)` to the identity. -/
+@[simp]
+theorem unitizationKOne_map_fstHom_map_inr (x : UnitizationKOne ℂ (CStarSuspension B)) :
+    UnitizationKOne.map (CStarPullback.fstHom φ CStarCone.evalOne)
+        (UnitizationKOne.map (inr φ) x) = 1 :=
+  DFunLike.congr_fun (unitizationKOne_map_fstHom_comp_map_inr φ) x
 
 end Extension
 
