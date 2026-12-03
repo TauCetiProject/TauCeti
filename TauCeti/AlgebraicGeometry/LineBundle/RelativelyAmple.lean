@@ -115,9 +115,8 @@ theorem isRelativelyAmple_of_isAffineHom (f : X ⟶ S) [IsAffineHom f] (a : Line
     have : IsAffine (f ⁻¹ᵁ V) := hV.preimage f
     isAmple_of_isAffine _
 
-/-- **An ample line bundle is relatively ample over a base with affine diagonal**, for instance a
-separated base: the inclusion of the preimage of an affine open of the base is then an affine
-morphism, so the restriction of an ample class to it stays ample. -/
+/-- An ample line-bundle class is relatively ample for every morphism to a base with affine
+diagonal, for instance a separated base. -/
 theorem IsAmple.isRelativelyAmple
     [IsAffineHom (Limits.pullback.diagonal (Limits.terminal.from S))] {a : LineBundleClass X}
     (h : a.IsAmple) (f : X ⟶ S) : a.IsRelativelyAmple f where

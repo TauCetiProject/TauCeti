@@ -81,8 +81,8 @@ theorem comap_affineBlowupι_ofIdealTop_span_singleton {a : R} (S : Type u) [Com
 itself, given by the universal property, is the identity. -/
 theorem projReesAlgebraLift_eq_id :
     projReesAlgebraLift I (Proj.toSpecCoeff (grade I))
-      (by rw [← affineBlowupExceptionalIdeal_def]
-          exact isEffectiveCartier_affineBlowupExceptionalIdeal I) = 𝟙 _ :=
+      (affineBlowupExceptionalIdeal_def I ▸ isEffectiveCartier_affineBlowupExceptionalIdeal I) =
+        𝟙 _ :=
   (eq_projReesAlgebraLift _ ((Category.id_comp _).trans (toSpecCoeff_reesAlgebra I).symm)).symm
 
 /-- **Blowing up an effective Cartier divisor changes nothing.** The blowup
@@ -97,7 +97,7 @@ theorem isIso_toSpecZero_reesAlgebra_iff :
   · intro _
     -- Pull the exceptional divisor back along the isomorphism `π⁻¹`.
     have h := (isEffectiveCartier_affineBlowupExceptionalIdeal I).comap (inv π)
-    rw [affineBlowupExceptionalIdeal_def, toSpecCoeff_reesAlgebra] at h
+    rw [affineBlowupExceptionalIdeal_eq_comap_toSpecZero] at h
     rwa [← comap_comp, IsIso.inv_hom_id, comap_id] at h
   · intro hJ
     have hJ' : (J.comap (𝟙 _)).IsEffectiveCartier := by rwa [comap_id]
@@ -106,8 +106,7 @@ theorem isIso_toSpecZero_reesAlgebra_iff :
     refine projReesAlgebra_hom_ext ?_ ?_
     · rw [Category.assoc, projReesAlgebraLift_toSpecZero, Category.comp_id, Category.id_comp]
     · rw [Category.assoc, projReesAlgebraLift_toSpecZero, Category.comp_id]
-      dsimp only [π]
-      rw [← toSpecCoeff_reesAlgebra, ← affineBlowupExceptionalIdeal_def]
+      rw [← affineBlowupExceptionalIdeal_eq_comap_toSpecZero]
       exact isEffectiveCartier_affineBlowupExceptionalIdeal I
 
 /-- **Blowing up a nonzerodivisor changes nothing.** If `a` is a nonzerodivisor of `R`, the blowup

@@ -64,8 +64,7 @@ theorem existsUnique_comp_affineBlowup_eq_iff (ha : a ∈ I) {T : Scheme.{u}}
     have hE : J.comap (ι ≫ β) =
         ofIdealTop (Ideal.span
           {(Scheme.ΓSpecIso (.of _)).inv (algebraMap R (I.affineBlowup a S) a)}) := by
-      dsimp only [J, β]
-      rw [← toSpecCoeff_reesAlgebra, comap_comp, ← affineBlowupExceptionalIdeal_def]
+      rw [comap_comp, ← affineBlowupExceptionalIdeal_eq_comap_toSpecZero]
       exact comap_affineBlowupι_affineBlowupExceptionalIdeal S ha
     exact congrArg (fun K ↦ K.comap g)
       (hE.trans (comap_affineBlowupι_ofIdealTop_span_singleton S ha a).symm)

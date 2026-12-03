@@ -144,18 +144,38 @@ private theorem coefficientSection_apply (U : (Proj (grade I)).Opens) (a : R) (x
 
 /-- Multiplication by `t⁻¹`, from `𝒪(1)` to the structure sheaf. -/
 private def twistingSheafToStructureSheaf (I : Ideal R) :
-    twistingSheaf (grade I) 1 ⟶ 𝟙_ (Proj (grade I)).Modules :=
-  { val.app := fun U ↦ ConcreteCategory.ofHom (C := ModuleCat Γ(Proj (grade I), U.unop)) <|
-      (sectionsLinearEquivTwistingSheafZero (grade I) U.unop).symm.toLinearMap.comp
-        ((twistingSheaf.mul (grade I) U.unop 1 (-1)).flip
-          ((twistingSheaf (grade I) (-1)).presheaf.map U.unop.leTop.op (inverseVariable I)))
-    val.naturality := by
-      intro U V i
-      ext s
-      apply Subtype.ext
-      funext x
-      -- Restriction keeps the values of both factors in the localization at `x`.
-      exact HomogeneousLocalization.val_injective _ rfl }
+    twistingSheaf (grade I) 1 ⟶ 𝟙_ (Proj (grade I)).Modules := by
+  let t (U : (Proj (grade I)).Opens) :=
+    (twistingSheaf (grade I) (-1)).presheaf.map U.leTop.op (inverseVariable I)
+  let μ (U : (Proj (grade I)).Opens) :=
+    (sectionsLinearEquivTwistingSheafZero (grade I) U).symm.toLinearMap.comp
+      ((twistingSheaf.mul (grade I) U 1 (-1)).flip (t U))
+  refine
+    { val.app := fun U ↦
+        ConcreteCategory.ofHom (C := ModuleCat Γ(Proj (grade I), U.unop)) (μ U.unop)
+      val.naturality := ?_ }
+  intro U V i
+  ext s
+  apply Subtype.ext
+  funext x
+  apply HomogeneousLocalization.val_injective
+  have ht : (twistingSheaf (grade I) (-1)).presheaf.map i (t U.unop) = t V.unop := by
+    dsimp only [t]
+    rw [← Functor.map_comp_apply, Subsingleton.elim (U.unop.leTop.op ≫ i) V.unop.leTop.op]
+  let p := twistingSheaf.mul (grade I) U.unop 1 (-1) s (t U.unop)
+  let q := twistingSheaf.mul (grade I) V.unop 1 (-1)
+    ((twistingSheaf (grade I) 1).presheaf.map i s) (t V.unop)
+  have hp : (twistingSheaf (grade I) 0).presheaf.map i p = q :=
+    (twistingSheaf.res_mul i.unop s (t U.unop)).trans
+      (congrArg (twistingSheaf.mul (grade I) V.unop 1 (-1) _) ht)
+  calc
+    _ = q.val x := sectionsLinearEquivTwistingSheafZero_symm_apply_val V.unop q x
+    _ = p.val (i.unop x) :=
+      (congrArg (fun z : Γ(twistingSheaf (grade I) 0, V.unop) ↦ z.val x) hp.symm).trans
+        (twistingSheaf.res_apply i.unop p x)
+    _ = ((μ U.unop s).val (i.unop x)).val :=
+      (sectionsLinearEquivTwistingSheafZero_symm_apply_val U.unop p (i.unop x)).symm
+    _ = _ := congrArg HomogeneousLocalization.val (Proj.res_apply (grade I) i (μ U.unop s) x).symm
 
 private theorem twistingSheafToStructureSheaf_app (U : (Proj (grade I)).Opens)
     (s : Γ(twistingSheaf (grade I) 1, U)) :
@@ -377,22 +397,15 @@ theorem affineBlowupExceptionalIdealIsoTwistingSheaf_inv_app_chartGenerator
         (twistingSheaf.chartGenerator 1 (monomialDegreeOne a.property)
           (monomialDegreeOne_mem_grade a.property) U hU)) =
       (Proj.toSpecCoeff (grade I)).appLE ⊤ U le_top ((Scheme.ΓSpecIso (.of R)).inv (a : R)) := by
-  have hcomp :
-      (affineBlowupExceptionalIdeal I).sheafι.app U
-        ((affineBlowupExceptionalIdealIsoTwistingSheaf R I).inv.app U
-          (twistingSheaf.chartGenerator 1 (monomialDegreeOne a.property)
-            (monomialDegreeOne_mem_grade a.property) U hU)) =
-        ((affineBlowupExceptionalIdealIsoTwistingSheaf R I).inv ≫
-          (affineBlowupExceptionalIdeal I).sheafι).app U
-            (twistingSheaf.chartGenerator 1 (monomialDegreeOne a.property)
-              (monomialDegreeOne_mem_grade a.property) U hU) :=
-    (ConcreteCategory.comp_apply _ _ _).symm.trans
-      (ConcreteCategory.congr_hom
-        (Scheme.Modules.Hom.comp_app
-          (affineBlowupExceptionalIdealIsoTwistingSheaf R I).inv
-          (affineBlowupExceptionalIdeal I).sheafι).symm _)
-  rw [hcomp, affineBlowupExceptionalIdealIsoTwistingSheaf_inv_comp_sheafι,
-    twistingSheafToStructureSheaf_app_chartGenerator a U hU, coefficientSection]
+  have h := (Scheme.Modules.Hom.comp_app (U := U)
+    (affineBlowupExceptionalIdealIsoTwistingSheaf R I).inv
+    (affineBlowupExceptionalIdeal I).sheafι).symm.trans
+    (congrArg (fun f ↦ f.app U) (affineBlowupExceptionalIdealIsoTwistingSheaf_inv_comp_sheafι I))
+  simpa only [ConcreteCategory.comp_apply,
+    twistingSheafToStructureSheaf_app_chartGenerator a U hU, coefficientSection] using
+    ConcreteCategory.congr_hom h
+      (twistingSheaf.chartGenerator 1 (monomialDegreeOne a.property)
+        (monomialDegreeOne_mem_grade a.property) U hU)
 
 variable (R I) in
 /-- **The conormal sheaf of the exceptional divisor is `𝒪(1)` restricted to it.** For the blowup

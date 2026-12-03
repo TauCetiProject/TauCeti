@@ -94,6 +94,15 @@ theorem affineBlowupExceptionalIdeal_def :
   unfold affineBlowupExceptionalIdeal
   rfl
 
+variable (I) in
+/-- The exceptional ideal is the pullback of the centre along the blowup morphism written
+as the composite through the spectrum of the degree-zero part of the Rees algebra. -/
+theorem affineBlowupExceptionalIdeal_eq_comap_toSpecZero :
+    affineBlowupExceptionalIdeal I =
+      (ofIdealTop (I.map (Scheme.ΓSpecIso (.of R)).inv.hom)).comap
+        (Proj.toSpecZero (grade I) ≫ Spec.map (gradeZeroEquiv I).toCommRingCatIso.hom) := by
+  rw [← toSpecCoeff_reesAlgebra, affineBlowupExceptionalIdeal_def]
+
 /-- **The exceptional divisor on an affine chart.** For `a ∈ I`, the exceptional ideal of the
 affine blowup pulls back on the chart `Spec R[I/a] ⟶ Proj R[It]` to the zero scheme of the
 single function `a`. -/
