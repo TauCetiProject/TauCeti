@@ -47,9 +47,9 @@ exhausting domains in a closed manifold
 `TauCeti.SmoothTwoForm`) applies, first to the pair of pants and then, along the resulting
 subsequence, to the plane. The proof follows the whole-piece theorem for plumbed four-punctured
 spheres, `exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_plumbedPerturbation`
-(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness`). The bubbling sets meet
-every compact subset of the piece in finitely many points; they are not shown to be finite, which
-needs an energy threshold uniform on the cylindrical ends.
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Global`). The bubbling sets
+meet every compact subset of the piece in finitely many points; they are not shown to be finite,
+which needs an energy threshold uniform on the cylindrical ends.
 
 ## Main results
 
