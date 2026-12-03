@@ -311,11 +311,7 @@ theorem quantizeSobolev_contourIntegral :
           (by linarith)) s := by
   refine BesselPotentialSpace.continuousLinearMap_eq_integral ENNReal.ofNat_ne_top
     (a.integrable_smul_quantizeSobolev_toSymbol hγ hγΛ hg hγc hgσ hσ hm' hm'0 K ha s) fun u φ ↦ ?_
-  have hsmul (c : ℂ) (v : H^{s - m'}(CoordinateSpace n, W)) :
-      (c • v).toDistr φ = c • v.toDistr φ := by
-    rw [← BesselPotentialSpace.evalCLM_comp_toDistrCLM_apply, map_smul,
-      BesselPotentialSpace.evalCLM_comp_toDistrCLM_apply]
-  simp only [FunLike.coe_smul, Pi.smul_apply, hsmul,
+  simp only [BesselPotentialSpace.toDistr_smul, smul_apply,
     Symbol.toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply, Symbol.coefficient_inclusion]
   exact a.integral_smul_quantizeSchwartzValue_contourIntegral hγ hγΛ hg hγc hgσ hσ hm u
     K.isCompact ha φ.integrable
