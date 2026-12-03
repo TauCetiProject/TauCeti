@@ -465,6 +465,29 @@ end IsSmoothBasedHomotopy
 
 /-! ### Placing smooth based homotopies side by side -/
 
+/-- **The loopwise concatenation runs along the collared concatenation.** At a height `s`, the
+loopwise concatenation of two maps `u₁` and `u₂` of the plane runs along the collared
+concatenation of two loops `p₁` and `p₂` based at the same point, if these take the values of
+`u₁` and `u₂` at `(s, t)` for `t ∈ [0, 1]`. -/
+theorem loopwiseTrans_eq_collaredTrans {X : Type*} [TopologicalSpace X] {y : X}
+    {u₁ u₂ : ℝ × ℝ → X} {p₁ p₂ : Path y y} {s : ℝ} (h₁ : ∀ t : unitInterval, p₁ t = u₁ (s, t))
+    (h₂ : ∀ t : unitInterval, p₂ t = u₂ (s, t)) (t : unitInterval) :
+    TauCeti.loopwiseTrans u₁ u₂ (s, t) = p₁.collaredTrans p₂ t := by
+  have hβ (r : ℝ) : Real.smoothTransition r ∈ Icc (0 : ℝ) 1 :=
+    ⟨Real.smoothTransition.nonneg r, Real.smoothTransition.le_one r⟩
+  rcases le_or_gt (t : ℝ) (1 / 2) with ht | ht
+  · rw [loopwiseTrans_of_le _ _ t.property.1 ht, Path.collaredTrans_apply_of_le _ _ ht,
+      Path.extend_apply _ (hβ _), h₁]
+  rcases lt_or_eq_of_le t.property.2 with ht₁ | ht₁
+  · rw [loopwiseTrans_of_lt _ _ ht ht₁, Path.collaredTrans_apply_of_lt _ _ ht,
+      Path.extend_apply _ (hβ _), h₂]
+  · -- At `t = 1` both rest at the base point.
+    have h := loopwiseTrans_apply_add_one u₁ u₂ s 0
+    rw [zero_add] at h
+    rw [ht₁, h, loopwiseTrans_of_le _ _ le_rfl (by norm_num), mul_zero, zero_sub,
+      Real.smoothTransition.zero_of_nonpos (by norm_num)]
+    simpa [show t = 1 from Subtype.ext ht₁] using (h₁ 0).symm
+
 namespace IsSmoothBasedHomotopy
 
 variable {γ₁ γ₁' γ₂ γ₂' γ γ' γ'' : Ω M x} {w w₁ w₂ : ℝ × ℝ → M}
@@ -504,22 +527,9 @@ private theorem loopwiseTrans_apply (hw₁ : IsSmoothBasedHomotopy I γ₁ γ₁
     TauCeti.loopwiseTrans (w₁ ∘ Prod.map Real.smoothTransition id)
         (w₂ ∘ Prod.map Real.smoothTransition id) (s, t) =
       (hw₁.toPath (unitInterval.smoothTransition s)).collaredTrans
-        (hw₂.toPath (unitInterval.smoothTransition s)) t := by
-  rcases le_or_gt (t : ℝ) (1 / 2) with ht | ht
-  · rw [loopwiseTrans_of_le _ _ t.property.1 ht, Path.collaredTrans_apply_of_le _ _ ht,
-      Path.extend_apply _ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩,
-      toPath_apply, Function.comp_apply, Prod.map_apply, id_eq, unitInterval.coe_smoothTransition]
-  rcases lt_or_eq_of_le t.property.2 with ht₁ | ht₁
-  · rw [loopwiseTrans_of_lt _ _ ht ht₁, Path.collaredTrans_apply_of_lt _ _ ht,
-      Path.extend_apply _ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩,
-      toPath_apply, Function.comp_apply, Prod.map_apply, id_eq, unitInterval.coe_smoothTransition]
-  · -- At `t = 1` both rest at the base point.
-    have h := loopwiseTrans_apply_add_one (w₁ ∘ Prod.map Real.smoothTransition id)
-      (w₂ ∘ Prod.map Real.smoothTransition id) s 0
-    simp only [zero_add] at h
-    rw [ht₁, h, loopwiseTrans_of_le _ _ le_rfl (by norm_num), mul_zero, zero_sub,
-      Real.smoothTransition.zero_of_nonpos (by norm_num), apply_smoothTransition_seam hw₁,
-      show t = 1 from Subtype.ext ht₁, Path.target]
+        (hw₂.toPath (unitInterval.smoothTransition s)) t :=
+  loopwiseTrans_eq_collaredTrans (fun _ ↦ by simp [unitInterval.coe_smoothTransition])
+    (fun _ ↦ by simp [unitInterval.coe_smoothTransition]) t
 
 /-- **Placing smooth based homotopies side by side.** For smooth based homotopies `w₁` from `γ₁`
 to `γ₁'` and `w₂` from `γ₂` to `γ₂'`, their loopwise concatenation, read along

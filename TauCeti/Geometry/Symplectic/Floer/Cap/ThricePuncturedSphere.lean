@@ -106,15 +106,13 @@ section Homotopy
 
 variable {X : Type*} [TopologicalSpace X] {u : ℝ × ℝ → X}
 
-/-- The end circles of the two input ends at height `0` start at `1/2`, where they touch. -/
-private theorem endChart_mk_zero_zero {q : Puncture} (hq : q ≠ .inf) :
-    endChart q (0, 0) = (1 / 2, 0) := by
-  cases q
-  · simp [endChart_mk, Complex.equivRealProdCLM_apply]
-  · norm_num [endChart_mk, Complex.equivRealProdCLM_apply]
-  · exact absurd rfl hq
-
 /-! ### The input ends -/
+
+/-- The loop of `u` along the circle of an end at height `0` is continuous. -/
+private theorem continuous_apply_endChart_mk_zero (hu : ContinuousOn u thricePuncturedSphereReal)
+    {q : Puncture} (hq : q ≠ .inf) : Continuous fun t : ℝ ↦ u (endChart q (0, t)) :=
+  hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
+    fun _ ↦ endChart_mem_thricePuncturedSphereReal (by simp [Puncture.endSign_eq_one hq])
 
 /-- The **loop of an input end at height `0`**: for an input end `q` of the pair of pants and a
 map `u` continuous on the pair of pants, the loop `t ↦ u(φ_q(0, t))` of `u` along the circle of
@@ -123,8 +121,7 @@ touch. -/
 def pairOfPantsInputLoop (hu : ContinuousOn u thricePuncturedSphereReal) {q : Puncture}
     (hq : q ≠ .inf) : Path (u (1 / 2, 0)) (u (1 / 2, 0)) where
   toFun t := u (endChart q (0, t))
-  continuous_toFun := hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
-    fun _ ↦ endChart_mem_thricePuncturedSphereReal (by simp)
+  continuous_toFun := (continuous_apply_endChart_mk_zero hu hq).comp continuous_subtypeVal
   source' := by simp [endChart_mk_zero_zero hq]
   target' := by simpa [endChart_mk_zero_zero hq] using congrArg u (endChart_add_one q 0 0)
 
@@ -149,10 +146,7 @@ private theorem continuous_inputEndMap (hu : ContinuousOn u thricePuncturedSpher
 private theorem tendsto_inputEndMap_atTop (hu : ContinuousOn u thricePuncturedSphereReal)
     {q : Puncture} (hq : q ≠ .inf) (t : I) :
     Tendsto (inputEndMap u q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (pairOfPantsInputLoop hu hq t)) := by
-  have hc : Continuous fun t : ℝ ↦ u (endChart q (0, t)) :=
-    hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
-      fun _ ↦ endChart_mem_thricePuncturedSphereReal (by simp)
-  refine ((hc.tendsto (t : ℝ)).comp tendsto_snd).congr' ?_
+  refine (((continuous_apply_endChart_mk_zero hu hq).tendsto (t : ℝ)).comp tendsto_snd).congr' ?_
   filter_upwards [(eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with z hz
   simp [inputEndMap, hz]
 
@@ -198,22 +192,7 @@ private theorem apply_pairOfPantsCoreChart_mk_zero (hu : ContinuousOn u thricePu
       (pairOfPantsInputLoop hu (q := .zero) (by decide)).collaredTrans
         (pairOfPantsInputLoop hu (q := .one) (by decide)) t := by
   rw [pairOfPantsCoreChart_mk_zero, apply_loopwiseTrans u]
-  rcases le_or_gt (t : ℝ) (1 / 2) with ht | ht
-  · rw [loopwiseTrans_of_le _ _ t.property.1 ht, Path.collaredTrans_apply_of_le _ _ ht,
-      Path.extend_apply _ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩,
-      pairOfPantsInputLoop_apply, Function.comp_apply]
-  rcases lt_or_eq_of_le t.property.2 with ht₁ | ht₁
-  · rw [loopwiseTrans_of_lt _ _ ht ht₁, Path.collaredTrans_apply_of_lt _ _ ht,
-      Path.extend_apply _ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩,
-      pairOfPantsInputLoop_apply, Function.comp_apply]
-  · -- At `t = 1` both rest at the base point `u(1/2)`.
-    have h := loopwiseTrans_apply_add_one (u ∘ fun z ↦ endChart Puncture.zero (0, z.2))
-      (u ∘ fun z ↦ endChart Puncture.one (0, z.2)) 0 0
-    rw [zero_add] at h
-    rw [show t = 1 from Subtype.ext ht₁, Path.target, Set.Icc.coe_one, h,
-      loopwiseTrans_of_le _ _ le_rfl (by norm_num), mul_zero, zero_sub,
-      Real.smoothTransition.zero_of_nonpos (by norm_num)]
-    simp [endChart_mk_zero_zero (q := .zero) (by decide)]
+  exact loopwiseTrans_eq_collaredTrans (fun _ ↦ rfl) (fun _ ↦ rfl) t
 
 /-- The cylinder swept out by the core chart, then by the output cylinder, and then by the
 output end at the heights `s ≤ 0`, at the heights `s ≤ 1`, `1 ≤ s ≤ 2` and `s ≥ 2`. -/
@@ -286,6 +265,21 @@ def pairOfPantsOutputHomotopy (hu : ContinuousOn u thricePuncturedSphereReal) {y
   asymptoticLoopHomotopy (hu.comp_continuous continuous_outputChart outputChart_mem)
     (fun s ↦ congrArg u (outputChart_mk_zero s)) (tendsto_outputChart_atBot hu)
     (tendsto_outputChart_atTop hγ)
+
+/-- At a time `r ∈ (0, 1)`, the loop of the output homotopy is the loop of `u` at the height
+`σ = log (r / (1 - r))` of the cylinder swept out by the core chart for `σ ≤ 1`, by the output
+cylinder at the height `σ - 1` for `1 < σ ≤ 2`, and by the output end at the height `2 - σ` for
+`σ > 2`. -/
+theorem pairOfPantsOutputHomotopy_apply_of_mem_Ioo (hu : ContinuousOn u thricePuncturedSphereReal)
+    {y : X} {γ : Path y y}
+    (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) {r : I}
+    (hr : (r : ℝ) ∈ Ioo 0 1) (t : I) :
+    pairOfPantsOutputHomotopy hu hγ (r, t) =
+      u (if Real.log (r / (1 - r)) ≤ 1 then pairOfPantsCoreChart (Real.log (r / (1 - r)), t)
+        else if Real.log (r / (1 - r)) ≤ 2 then
+          pairOfPantsOutputCylinder (Real.log (r / (1 - r)) - 1, t)
+        else endChart .inf (2 - Real.log (r / (1 - r)), t)) :=
+  asymptoticLoopHomotopy_apply_of_mem_Ioo _ _ _ _ hr t
 
 /-! ### The seamed pair of pants -/
 
