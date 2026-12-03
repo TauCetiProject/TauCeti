@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.BadPrimes
 public import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 public import TauCeti.RingTheory.DedekindDomain.SInteger.SelmerGroup.Card
 public import TauCeti.RingTheory.DedekindDomain.SInteger.SelmerGroup.Etale
-import TauCeti.RingTheory.Valuation.RootMonic
+import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
 # Step 6 of the weak Mordell–Weil theorem: the image of the descent map lies in `A(S,2)`

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.PurelyFinite
 import TauCeti.NumberTheory.NumberField.Quadratic.CongruenceUnits
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
+import TauCeti.Algebra.CharZero.OrderOfNegOne
 
 /-!
 # Congruence unit subgroups for imaginary quadratic fields
@@ -55,9 +56,8 @@ theorem index_unitsCongruenceSubgroup_spanNat_two (hK : finrank ℚ K = 2) :
   rw [unitsCongruenceSubgroup_spanNat hK 2]
   simp only [OfNat.ofNat_ne_one, ↓reduceIte]
   have hmul := (Subgroup.zpowers (-1 : (𝓞 K)ˣ)).card_mul_index
-  rw [Nat.card_zpowers, Units.orderOf_neg_one, ringChar.eq_zero,
+  rw [Nat.card_zpowers, TauCeti.Units.orderOf_neg_one_of_charZero,
     TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr hK] at hmul
-  simp only [OfNat.zero_ne_ofNat, ↓reduceIte] at hmul
   split_ifs at hmul ⊢ <;> omega
 
 /-- **Index of `unitsCongruenceSubgroup (Modulus.spanNat K N)` for `3 ≤ N`**: no unit other than

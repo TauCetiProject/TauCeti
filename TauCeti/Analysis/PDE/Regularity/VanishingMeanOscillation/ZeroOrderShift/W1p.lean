@@ -219,7 +219,7 @@ private theorem energyFormH1_cutoff_eq (ha : AEStronglyMeasurable a volume)
   obtain ⟨hT1, hT2, hT3, hT4⟩ := integrable_shiftedCutoff_terms (u := u) ha hbd κ hψ hψc φ
   obtain ⟨hT5, hT6, hT7⟩ := integrable_shiftedCutoff_data_terms hG hf hψ hψc φ
   -- The equation of `u` tested against the test function `ψ φ`.
-  obtain ⟨χ, hχ, hgχ⟩ := exists_testFunction_mul hψ (Ω := ⊤) (by simp) φ
+  obtain ⟨χ, hχ, hgχ⟩ := exists_testFunction_mul (Ω := ⊤) le_top hψ.contDiffOn φ (by simp)
   have h := hu χ
   simp only [hgχ] at h
   rw [hχ, integral_add hT1 hT2] at h
