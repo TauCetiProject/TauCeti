@@ -12,42 +12,27 @@ import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Convex.SecantEstimate
 import TauCeti.Analysis.Normed.Group.Pi
-import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
-import TauCeti.Geometry.Convex.ConvexSpace.Defs
-import TauCeti.Geometry.Manifold.SmoothTriangulation.LocallyFinite
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LocallyCompact
 
 /-!
 # The differential of a smooth triangulation is injective on stars
 
-Let `κ : |K| ≃ₜ M` be a smooth triangulation of a manifold modelled on a finite-dimensional real
-space `E`: on every closed simplex `κ` is an immersion of the simplex. Read in an extended chart
-`φ`, its differential at a point `b` sends a point `x` of a closed simplex containing `b` to the
-derivative from the right at `0` of `φ ∘ κ` along the segment from `b` to `x`. This differential is
-injective on the whole closed star of `b`, also for points of different simplices
-(`TauCeti.IsSmoothTriangulation.eq_of_hasDerivWithinAt_extChartAt`). This is Munkres' Theorem 8.4:
-a homeomorphism onto a manifold which is non-degenerate on every closed simplex is an immersion of
-the complex. Consequently a smooth triangulation, read in a chart on a subcomplex whose image lies
-in the chart source, is a star immersion
+Let `κ : |K| ≃ₜ M` be a smooth triangulation of a weakly locally compact manifold, for instance one
+modelled on a finite-dimensional real space: on every closed simplex `κ` is an immersion of the
+simplex. Read in an extended chart `φ`, its differential at a point `b` sends a point `x` of a
+closed simplex containing `b` to the derivative from the right at `0` of `φ ∘ κ` along the segment
+from `b` to `x`. This differential is injective on the whole closed star of `b`, also for points
+of different simplices (`TauCeti.IsSmoothTriangulation.eq_of_hasDerivWithinAt_extChartAt`). This
+is Munkres' Theorem 8.4: a homeomorphism onto a manifold which is non-degenerate on every closed
+simplex is an immersion of the complex. Consequently a smooth triangulation, read in a chart on a
+subcomplex whose image lies in the chart source, is a star immersion
 (`TauCeti.IsSmoothTriangulation.isStarImmersion_extChartAt_comp_realizationMap`), the form in which
-the secant approximation and rectification theorems for star immersions apply to it.
+the secant approximation and rectification theorems for star immersions apply to it. The manifold
+`M` may have boundary or corners.
 
 The homeomorphism is essential: the two edges `t ↦ (t, t ^ 2)` and `t ↦ (t, -t ^ 2)` leaving the
 origin of the plane form an injective map which is an immersion on each edge, but its differential
 at the common vertex identifies the two edges.
-
-## Implementation notes
-
-Let `x` and `y` be points of closed simplices containing `b` along which `φ ∘ κ` has the same right
-derivative `u`, and suppose that a barycentric coordinate `i` has `x i < y i`. For small `t > 0`
-the points `b + t (x - b)` and `b + t (y - b)` have images within `ε t` of `φ (κ b) + t u`. The
-segment between these images lies in the range of the model, which is convex, so in the chart
-target; its inverse image in `|K|` is connected, so by the intermediate value theorem it contains
-a point `z` with `z i = b i + t l` for any `l` strictly between `x i - b i` and `y i - b i`. Read
-in a closed simplex `ρ` containing `z` and `b`, `(z - b) / t` is then a direction `a` of `ρ` with
-`a i = l` whose derivative at `b` is within `ε (‖a‖ + 1)` of `u`. As `b` lies in finitely many
-simplices, and each has at most one direction with derivative `u`, we may choose `l` to avoid the
-`i`-th coordinates of all of these, and a compactness argument excludes such `a` for small `ε`.
-Only the convexity of the range of the model is used, so `M` may have boundary or corners.
 
 ## Main results
 
@@ -208,7 +193,7 @@ private theorem eventually_exists_extChartAt_mem_ball (κ : Realization K ≃ₜ
         rw [comp_apply, hP0]; exact (isOpen_extChartAt_source x₀).mem_nhds hb))]
     with t ht ht0 ht1 htr hts
   refine ⟨P t, hts, ?_, htr, fun i => ?_⟩
-  · simpa only [hP0, sub_zero, Real.norm_eq_abs, abs_of_pos (show (0 : ℝ) < t from ht0)] using ht
+  · simpa only [hP0, sub_zero, Real.norm_eq_abs, abs_of_pos ht0] using ht
   · simp only [P, faceInclusion_val, projIcc_of_mem _ (Ioo_subset_Icc_self ht1),
       StandardSimplex.lineMap_apply]
     ring
@@ -365,10 +350,10 @@ private theorem false_of_hasDerivWithinAt_of_lt (κ : Realization K ≃ₜ M) (x
 
 namespace IsSmoothTriangulation
 
-variable [FiniteDimensional ℝ E] [IsManifold I 1 M] {κ : Realization K ≃ₜ M}
+variable [WeaklyLocallyCompactSpace M] [IsManifold I 1 M] {κ : Realization K ≃ₜ M}
 
 /-- **Munkres, Theorem 8.4: the differential of a smooth triangulation is injective on stars.**
-Let `κ` be a `Cⁿ` triangulation of a `C¹` manifold modelled on a finite-dimensional space, read in
+Let `κ` be a `Cⁿ` triangulation of a weakly locally compact `C¹` manifold, read in
 an extended chart whose source contains `κ b`. If `κ` has, in the chart, the same derivative from
 the right along the segments from `b` to points `x` and `y` of closed simplices containing `b`,
 then `x = y`. This is the star condition of `TauCeti.IsStarImmersion` for the chart
@@ -385,7 +370,7 @@ theorem eq_of_hasDerivWithinAt_extChartAt (h : IsSmoothTriangulation I n κ) {x�
   -- `p` lies in finitely many closed simplices, as `K` is locally finite.
   have hfin : {ρ : Face K | p.val.support ⊆ ρ.val}.Finite := by
     obtain ⟨v, hv⟩ := exists_mem_openStarRealization K p
-    refine ((finite_setOf_mem_of_homeomorph_manifold I κ v).preimage
+    refine ((finite_setOf_mem_of_homeomorph κ v).preimage
       Subtype.val_injective.injOn).subset fun ρ hρ => ⟨ρ.property, hρ ?_⟩
     exact Finsupp.mem_support_iff.2 ((mem_openStarRealization K).1 hv).ne'
   have hD (ρ : Face K) (hρ : p.val.support ⊆ ρ.val) :=
@@ -401,7 +386,7 @@ theorem eq_of_hasDerivWithinAt_extChartAt (h : IsSmoothTriangulation I n κ) {x�
   · exact (false_of_hasDerivWithinAt_of_lt κ x₀ hb₀ hfin hD hbp rfl hy hx hlt).elim
 
 /-- **A smooth triangulation is a star immersion in charts.** Let `κ` be a `Cⁿ` triangulation of a
-`Cⁿ` and `C¹` manifold modelled on a finite-dimensional space, and `L` a subcomplex of `K` whose
+weakly locally compact `Cⁿ` and `C¹` manifold, and `L` a subcomplex of `K` whose
 realization `κ` maps into the source of an extended chart `φ`. Then `φ ∘ κ` on `|L|` is a `Cⁿ`
 star immersion: it is an immersion on every closed simplex, and by Munkres' Theorem 8.4
 (`TauCeti.IsSmoothTriangulation.eq_of_hasDerivWithinAt_extChartAt`) its differential is injective
