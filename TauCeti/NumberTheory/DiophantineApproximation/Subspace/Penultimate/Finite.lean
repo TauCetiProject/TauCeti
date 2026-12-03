@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Penultimate.Chain
-public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Span
 public import TauCeti.Order.Interval.Set.GreedyCover
 
 /-!

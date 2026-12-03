@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.FormCount
 public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Penultimate.KeyInequality
 public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Penultimate.Nonvanishing
 
+import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -119,11 +120,8 @@ private theorem exists_degrees_of_chain {m : ℕ} {a : Fin (m + 1) → ℝ} {q�
         _ = σ * (D / a h) / 2 := by field_simp
     have h4 : σ * (D / a h) ≤ σ * ⌈D / a h⌉₊ := mul_le_mul_of_nonneg_left (Nat.le_ceil _) hσ.le
     linarith [hceil h']
-  · calc D = D / a h * a h := (div_mul_cancel₀ D (ha₀ h).ne').symm
-      _ ≤ ⌈D / a h⌉₊ * a h := mul_le_mul_of_nonneg_right (Nat.le_ceil _) (ha₀ h).le
-  · calc (⌈D / a h⌉₊ : ℝ) * a h ≤ (D / a h + 1) * a h :=
-          mul_le_mul_of_nonneg_right (hceil h).le (ha₀ h).le
-      _ = D + a h := by rw [add_mul, div_mul_cancel₀ D (ha₀ h).ne', one_mul]
+  · exact TauCeti.le_ceil_div_mul (ha₀ h)
+  · exact (TauCeti.ceil_div_mul_lt_add hD (ha₀ h)).le
   · calc ∑ h, (⌈D / a h⌉₊ : ℝ) ≤ ∑ _h : Fin (m + 1), (D / q₀ + 1) := sum_le_sum fun h _ ↦
           (hceil h).le.trans (add_le_add_left (div_le_div_of_nonneg_left hD hq₀ (ha h)) 1)
       _ = ((m + 1 : ℕ) : ℝ) * (D / q₀ + 1) := by
