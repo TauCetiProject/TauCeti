@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Schrodinger.MixedNorm
 public import TauCeti.Analysis.PDE.Schrodinger.TemperedDistribution
-import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
@@ -61,9 +60,9 @@ Both estimates are stated for the directional derivatives `∂ₘ` as well
 on their exact domains `H^s` in `TauCeti.Analysis.PDE.Schrodinger.Sobolev`.
 
 To compare the bilinear pairing `w(φ) = ∫ φ w` of an `L²` function with tempered distributions
-against the inner product of `L²`, Duhamel's formula is also shown to satisfy the weak formulation
-in this bilinear form (`TauCeti.toTemperedDistribution_schrodingerDuhamel_apply`); the two pairings
-differ by the complex conjugation of the test function, which commutes with the Laplacian.
+against the inner product of `L²`, the proof uses that Duhamel's formula satisfies the weak
+formulation in this bilinear form (`TauCeti.toTemperedDistribution_schrodingerDuhamel_apply`, in
+`TauCeti.Analysis.PDE.Schrodinger.WeakSolution`).
 
 ## References
 
@@ -112,28 +111,6 @@ open TemperedDistribution
 
 variable {q q₁ p₁ r r₁ r₁' : ℝ≥0∞}
 
-/-! ### The bilinear and the sesquilinear pairing -/
-
-/-- **Duhamel's formula solves the Schrödinger equation in the sense of distributions**, in the
-bilinear pairing of tempered distributions: for `G` locally integrable on `[0, ∞)`, every Schwartz
-function `φ` and every `t ≥ 0`, the solution `u = TauCeti.schrodingerDuhamel f G` satisfies
-
-`u(t)(φ) = f(φ) + i ∫_{(0,t]} (u(s)(Δφ) - G(s)(φ)) ds`. -/
-theorem toTemperedDistribution_schrodingerDuhamel_apply {f : Lp ℂ 2 (volume : Measure E)}
-    {G : ℝ → Lp ℂ 2 (volume : Measure E)} (hG : LocallyIntegrableOn G (Ici 0)) (φ : 𝓢(E, ℂ))
-    {t : ℝ} (ht : 0 ≤ t) :
-    (schrodingerDuhamel f G t : 𝓢'(E, ℂ)) φ = (f : 𝓢'(E, ℂ)) φ +
-      I • ∫ s in Ioc 0 t,
-        ((schrodingerDuhamel f G s : 𝓢'(E, ℂ)) (Δ φ) - (G s : 𝓢'(E, ℂ)) φ) := by
-  have hGt : IntegrableOn G (Ioc 0 t) :=
-    (hG.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set Ioc_subset_Icc_self
-  have hu : IntegrableOn (schrodingerDuhamel f G) (Ioc 0 t) :=
-    ((continuousOn_schrodingerDuhamel f hG).mono Icc_subset_Ici_self).integrableOn_Icc.mono_set
-      Ioc_subset_Icc_self
-  simp_rw [Lp.toTemperedDistribution_apply_eq_inner, ← SchwartzMap.laplacian_conjCLM]
-  rw [inner_toLp_schrodingerDuhamel hG _ ht, integral_sub (hu.const_inner _) (hGt.const_inner _),
-    smul_eq_mul]
-
 /-! ### Distributional solutions with a Fourier derivative in `L¹_t L²_x` -/
 
 /-- **Distributional solutions are given by Duhamel's formula after a Fourier multiplier.** Let
@@ -159,22 +136,12 @@ theorem eqOn_schrodingerDuhamel_of_fourierMultiplierCLM_eq (g : E → ℂ) {u G 
   set H' := (Ioc 0 T).indicator H
   have hH'i : Integrable H' := (integrable_indicator_iff measurableSet_Ioc).2 hHi
   have hH'loc : LocallyIntegrableOn H' (Ici 0) := hH'i.locallyIntegrable.locallyIntegrableOn _
-  have hDuh : EqOn (schrodingerDuhamel (v 0) H') (schrodingerDuhamel (v 0) H) (Icc 0 T) :=
-    fun t ht ↦ by
-      have hI : ∫ s in Ioc 0 t, schrodingerPropagator ℂ (t - s) (H' s) =
-          ∫ s in Ioc 0 t, schrodingerPropagator ℂ (t - s) (H s) :=
-        setIntegral_congr_fun measurableSet_Ioc fun s hs ↦ by
-          rw [show H' s = H s from indicator_of_mem (Ioc_subset_Ioc_right ht.2 hs) H]
-      rw [schrodingerDuhamel_def, schrodingerDuhamel_def, intervalIntegral.integral_of_le ht.1,
-        intervalIntegral.integral_of_le ht.1, hI]
   set D := schrodingerDuhamel (v 0) H'
-  have hDi : IntegrableOn D (Ioc 0 T) :=
-    ((continuousOn_schrodingerDuhamel (v 0) hH'loc).mono Icc_subset_Ici_self).integrableOn_Icc
-      |>.mono_set Ioc_subset_Icc_self
+  have hDi : IntegrableOn D (Ioc 0 T) := integrableOn_schrodingerDuhamel (v 0) hH'i.integrableOn
   -- The difference `v - D` solves the free equation with zero initial value in `L¹_t L²_x`.
   have hzero := eqOn_zero_of_forall_integral_smul_eq_I_smul_setIntegral_integral_laplacian_smul
     (r := 2) (T := T) (u := fun s ↦ v s - D s) (hvi.sub hDi).norm fun φ t ht ↦ ?_
-  · rw [← hDuh ht₀]
+  · rw [← schrodingerDuhamel_indicator_Ioc (v 0) H ht₀]
     simpa [sub_eq_zero] using hzero ht₀
   have hsub : Ioc 0 t ⊆ Ioc 0 T := Ioc_subset_Ioc_right ht.2
   set ψ := (SchwartzMap.conjCLM φ).toLp 2 (volume : Measure E)
