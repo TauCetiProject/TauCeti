@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Probability.Determinantal.Kernel
 
 /-!
 # Spectral forms of kernels on windows
@@ -30,11 +30,11 @@ spectral kernels on which the moment theory of determinantal point processes res
   (`TauCeti.IsSpectralKernel.isLocallyIntegrableDiagonal`);
 * every kernel matrix `[K (xᵢ, xⱼ)]` at points of a carrier is positive semidefinite, as a sum of
   positive semidefinite rank-one matrices (`TauCeti.SpectralForm.posSemidef_submatrix`), so on a
-  σ-compact space the kernel matrices are positive semidefinite at almost every tuple of points
-  (`TauCeti.IsSpectralKernel.isAEPSDKernel`).
+  σ-compact R₁ space with opens-measurable σ-algebra and σ-finite `μ` the kernel matrices are
+  positive semidefinite at almost every tuple of points (`TauCeti.IsSpectralKernel.isAEPSDKernel`).
 
-The rank-one kernels `φ(x) conj (φ(y))` of locally square-integrable `φ` are spectral kernels
-(`TauCeti.isSpectralKernel_mul_conj`).
+The rank-one kernels `φ(x) conj (φ(y))` of measurable `φ`, square-integrable on bounded windows,
+are spectral kernels (`TauCeti.isSpectralKernel_mul_conj`).
 
 ## References
 
@@ -55,6 +55,11 @@ open scoped ENNReal ComplexOrder
 namespace TauCeti
 
 variable {S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace S]
+
+/-- The integral of `conj (f x) * f x` is the real integral of `‖f x‖²`. -/
+private theorem integral_conj_mul_self (f : S → 𝕜) (μ : Measure S) :
+    ∫ x, conj (f x) * f x ∂μ = ((∫ x, ‖f x‖ ^ 2 ∂μ : ℝ) : 𝕜) := by
+  simp_rw [RCLike.conj_mul, ← RCLike.ofReal_pow, integral_ofReal]
 
 /-- A spectral form of the kernel `K` on the set `W`: nonnegative summable eigenvalues,
 measurable eigenfunctions in `L²(μ|W)` that are orthonormal where the eigenvalue is nonzero, and
@@ -82,12 +87,15 @@ namespace SpectralForm
 
 variable {K : S → S → 𝕜} {μ : Measure S} {W : Set S} (F : SpectralForm K μ W)
 
-/-- Almost every point of a measurable window lies in the carrier. -/
-theorem ae_mem_carrier (hW : MeasurableSet W) : ∀ᵐ x ∂μ.restrict W, x ∈ F.carrier := by
-  rw [ae_restrict_iff' hW]
-  refine measure_mono_null (fun x hx ↦ ?_) F.measure_diff_carrier
+/-- Almost every point of the window lies in the carrier. -/
+theorem ae_mem_carrier_of_mem : ∀ᵐ x ∂μ, x ∈ W → x ∈ F.carrier := by
+  refine measure_eq_zero_iff_ae_notMem.1 F.measure_diff_carrier |>.mono fun x hx hxW ↦ ?_
   by_contra h
-  exact hx fun hxW ↦ by_contra fun h' ↦ h ⟨hxW, h'⟩
+  exact hx ⟨hxW, h⟩
+
+/-- Almost every point of a measurable window lies in the carrier. -/
+theorem ae_mem_carrier (hW : MeasurableSet W) : ∀ᵐ x ∂μ.restrict W, x ∈ F.carrier :=
+  (ae_restrict_iff' hW).2 F.ae_mem_carrier_of_mem
 
 /-- On the carrier the diagonal is the series `∑ₖ λₖ ‖φₖ(x)‖²` of real numbers. -/
 theorem hasSum_apply_self {x : S} (hx : x ∈ F.carrier) :
@@ -110,13 +118,8 @@ theorem ofReal_re_apply_self {x : S} (hx : x ∈ F.carrier) :
 theorem lintegral_enorm_eigenfunction_sq {k : ℕ} (hk : F.eigenvalue k ≠ 0) :
     ∫⁻ x in W, ‖F.eigenfunction k x‖ₑ ^ 2 ∂μ = 1 := by
   have h := F.orthonormal k k hk hk
-  simp only [ite_true, RCLike.conj_mul] at h
-  have hint : ∫ x in W, ‖F.eigenfunction k x‖ ^ 2 ∂μ = 1 := by
-    have h' : ((∫ x in W, ‖F.eigenfunction k x‖ ^ 2 ∂μ : ℝ) : 𝕜) = ((1 : ℝ) : 𝕜) := by
-      rw [← integral_ofReal]
-      push_cast
-      exact h
-    exact_mod_cast h'
+  simp only [ite_true, integral_conj_mul_self] at h
+  have hint : ∫ x in W, ‖F.eigenfunction k x‖ ^ 2 ∂μ = 1 := by exact_mod_cast h
   have hi : Integrable (fun x ↦ ‖F.eigenfunction k x‖ ^ 2) (μ.restrict W) :=
     (memLp_two_iff_integrable_sq_norm (F.measurable_eigenfunction k).aestronglyMeasurable).1
       (F.memLp_eigenfunction k)
@@ -170,8 +173,8 @@ theorem posSemidef_submatrix {ι : Type*} (x : ι → S) (hx : ∀ i, x i ∈ F.
 
 end SpectralForm
 
-/-- A rank-one kernel `φ(x) conj (φ(y))` with `φ` square-integrable on `W` has a spectral form
-on `W`, with the single eigenvalue `∫_W ‖φ‖²` and the normalized eigenfunction. -/
+/-- The rank-one kernel `φ(x) conj (φ(y))` of a measurable `φ`, square-integrable on `W`, has a
+spectral form on `W`. -/
 theorem nonempty_spectralForm_mul_conj {μ : Measure S} {W : Set S} {φ : S → 𝕜}
     (hφm : Measurable φ) (hφ : MemLp φ 2 (μ.restrict W)) :
     Nonempty (SpectralForm (fun x y ↦ φ x * conj (φ y)) μ W) := by
@@ -182,8 +185,7 @@ theorem nonempty_spectralForm_mul_conj {μ : Measure S} {W : Set S} {φ : S → 
   -- the normalizing constant `a = c^{-1/2}` satisfies `c a² = 1` when `c ≠ 0`
   set a : 𝕜 := (((Real.sqrt c)⁻¹ : ℝ) : 𝕜)
   have ha : c ≠ 0 → c * ‖a‖ ^ 2 = 1 := fun h ↦ by
-    rw [RCLike.norm_ofReal, abs_inv, abs_of_nonneg (Real.sqrt_nonneg c), inv_pow,
-      Real.sq_sqrt hc, mul_inv_cancel₀ h]
+    simp [a, Real.sq_sqrt hc, h]
   refine ⟨{
     eigenvalue := fun k ↦ if k = 0 then c else 0
     eigenfunction := fun _ x ↦ a * φ x
@@ -199,9 +201,9 @@ theorem nonempty_spectralForm_mul_conj {μ : Measure S} {W : Set S} {φ : S → 
   · obtain rfl : i = 0 := by by_contra h; simp [h] at hi'
     obtain rfl : j = 0 := by by_contra h; simp [h] at hj'
     have hc0 : c ≠ 0 := by simpa using hi'
-    simp_rw [ite_true, map_mul, mul_mul_mul_comm _ _ a, RCLike.conj_mul, integral_const_mul,
-      ← RCLike.ofReal_pow, integral_ofReal, ← hc_def]
-    exact_mod_cast (mul_comm c _).symm.trans (ha hc0)
+    simp only [ite_true, integral_conj_mul_self]
+    simp_rw [norm_mul, mul_pow, integral_const_mul, ← hc_def]
+    exact_mod_cast (mul_comm _ c).trans (ha hc0)
   · by_cases hc0 : c = 0
     · have hae : (fun x ↦ ‖φ x‖ ^ 2) =ᵐ[μ.restrict W] 0 :=
         (integral_eq_zero_iff_of_nonneg (fun _ ↦ by positivity) hi).1 hc0
@@ -224,18 +226,6 @@ theorem nonempty_spectralForm_mul_conj {μ : Measure S} {W : Set S} {φ : S → 
         rw [map_mul]
         linear_combination -(φ x * conj (φ y)) * h1
 
-/-- The kernel matrices `[K (xᵢ, xⱼ)]` are positive semidefinite at almost every tuple of
-points. -/
-def IsAEPSDKernel (K : S → S → 𝕜) (μ : Measure S) : Prop :=
-  ∀ n : ℕ, ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ), ((Matrix.of K).submatrix x x).PosSemidef
-
-/-- The defining property of an almost everywhere positive semidefinite kernel, usable without
-unfolding the predicate. -/
-theorem isAEPSDKernel_iff {K : S → S → 𝕜} {μ : Measure S} :
-    IsAEPSDKernel K μ ↔
-      ∀ n : ℕ, ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ), ((Matrix.of K).submatrix x x).PosSemidef :=
-  (Iff.rfl)
-
 variable [TopologicalSpace S]
 
 /-- A kernel is a *spectral kernel* for `μ` if it has a spectral form on every bounded window, a
@@ -243,11 +233,6 @@ measurable set with compact closure. On the carrier of each window it is equal t
 expansion, the diagonal included. -/
 def IsSpectralKernel (K : S → S → 𝕜) (μ : Measure S) : Prop :=
   ∀ W : Set S, MeasurableSet W → IsCompact (closure W) → Nonempty (SpectralForm K μ W)
-
-/-- The diagonal `x ↦ K x x` of a kernel has finite integral over every bounded window. -/
-def IsLocallyIntegrableDiagonal (K : S → S → 𝕜) (μ : Measure S) : Prop :=
-  ∀ W : Set S, MeasurableSet W → IsCompact (closure W) →
-    ∫⁻ x in W, ENNReal.ofReal (RCLike.re (K x x)) ∂μ < ∞
 
 variable {K : S → S → 𝕜} {μ : Measure S}
 
@@ -257,39 +242,28 @@ theorem isSpectralKernel_iff :
       ∀ W : Set S, MeasurableSet W → IsCompact (closure W) → Nonempty (SpectralForm K μ W) :=
   (Iff.rfl)
 
-/-- The defining property of a locally integrable diagonal, usable without unfolding the
-predicate. -/
-theorem isLocallyIntegrableDiagonal_iff :
-    IsLocallyIntegrableDiagonal K μ ↔
-      ∀ W : Set S, MeasurableSet W → IsCompact (closure W) →
-        ∫⁻ x in W, ENNReal.ofReal (RCLike.re (K x x)) ∂μ < ∞ :=
-  (Iff.rfl)
-
 /-- A spectral kernel has a locally integrable diagonal: its integral over a bounded window is
 the sum of the eigenvalues of a spectral form there. -/
 theorem IsSpectralKernel.isLocallyIntegrableDiagonal (hK : IsSpectralKernel K μ) :
-    IsLocallyIntegrableDiagonal K μ := fun W hW hWc ↦
-  (hK W hW hWc).some.lintegral_re_apply_self_lt_top hW
+    IsLocallyIntegrableDiagonal K μ :=
+  isLocallyIntegrableDiagonal_iff.2 fun W hW hWc ↦
+    (hK W hW hWc).some.lintegral_re_apply_self_lt_top hW
 
 /-- **The kernel matrices of a spectral kernel are almost everywhere positive semidefinite.**
-On a σ-compact space, almost every tuple lies in the carrier of a spectral form on one window
-of an exhausting sequence, where its kernel matrix is positive semidefinite. -/
+On a σ-compact R₁ space with opens-measurable σ-algebra and σ-finite `μ`, the kernel matrices
+of a spectral kernel are positive semidefinite at almost every tuple of points. -/
 theorem IsSpectralKernel.isAEPSDKernel [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S]
     [SigmaFinite μ] (hK : IsSpectralKernel K μ) : IsAEPSDKernel K μ := by
-  intro n
+  refine isAEPSDKernel_iff.2 fun n ↦ ?_
   let W : ℕ → Set S := fun m ↦ closure (compactCovering S m)
   have hWc : ∀ m, IsCompact (closure (W m)) := fun m ↦ by
     simpa [W, closure_closure] using (isCompact_compactCovering S m).closure
   let F : ∀ m, SpectralForm K μ (W m) := fun m ↦
     (hK (W m) isClosed_closure.measurableSet (hWc m)).some
   have hcarrier : ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ),
-      ∀ m i, x i ∈ W m → x i ∈ (F m).carrier := by
-    refine ae_all_iff.2 fun m ↦ ae_all_iff.2 fun i ↦ ?_
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1
-      (Measure.pi_eval_preimage_null (μ := fun _ : Fin n ↦ μ) (i := i)
-        (F m).measure_diff_carrier)] with x hx hxW
-    by_contra h
-    exact hx ⟨hxW, h⟩
+      ∀ m i, x i ∈ W m → x i ∈ (F m).carrier :=
+    ae_all_iff.2 fun m ↦ ae_all_iff.2 fun i ↦
+      (Measure.quasiMeasurePreserving_eval (fun _ : Fin n ↦ μ) i).ae (F m).ae_mem_carrier_of_mem
   filter_upwards [hcarrier] with x hx
   obtain ⟨m, hm⟩ : ∃ m, ∀ i, x i ∈ W m := by
     refine (eventually_all.2 fun i ↦ ?_).exists (f := atTop)
