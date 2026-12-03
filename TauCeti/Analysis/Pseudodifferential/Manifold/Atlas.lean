@@ -311,18 +311,16 @@ theorem mem_classicalPseudodifferentialOperators_iff_atlas_of_apply_eq_integral 
   obtain ⟨K, hK, hKc, hKu⟩ := exists_contMDiff_forall_mul_apply_mul_eq_integral_of_hasCompactSupport
     hμ (mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators hP hfg)
     (f := ContMDiffMap.ofReal χ) (g := ContMDiffMap.ofReal χ')
-    (by rwa [HasCompactSupport, ContMDiffMap.tsupport_ofReal])
-    (by rwa [HasCompactSupport, ContMDiffMap.tsupport_ofReal])
+    (ContMDiffMap.hasCompactSupport_ofReal.2 hχc) (ContMDiffMap.hasCompactSupport_ofReal.2 hχ'c)
   refine ⟨K, hK, hKc, fun u x ↦ ?_⟩
-  have hgu : g * (ContMDiffMap.ofReal χ' * u) = g * u := by
-    ext y
-    by_cases hy : y ∈ tsupport g
-    · simp [hχ'.self_of_nhdsSet y hy]
-    · simp [image_eq_zero_of_notMem_tsupport hy]
+  -- `χ` and `χ'` disappear from `χ f P g χ'`, as they equal `1` on the supports of `f` and `g`.
+  have hχf : ContMDiffMap.ofReal χ * f = f := ContMDiffMap.ofReal_mul_eq_self_of_eqOn_one
+    fun y hy ↦ hχ.self_of_nhdsSet y (subset_tsupport _ hy)
+  have hχ'g : ContMDiffMap.ofReal χ' * g = g := ContMDiffMap.ofReal_mul_eq_self_of_eqOn_one
+    fun y hy ↦ hχ'.self_of_nhdsSet y (subset_tsupport _ hy)
   rw [← hKu u x, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply,
-    LinearMap.mulLeft_apply, hgu, ContMDiffMap.coe_mul, Pi.mul_apply, ← mul_assoc]
-  by_cases hx : x ∈ tsupport f
-  · simp [hχ.self_of_nhdsSet x hx]
-  · simp [image_eq_zero_of_notMem_tsupport hx]
+    LinearMap.mulLeft_apply, ← mul_assoc, mul_comm g (ContMDiffMap.ofReal χ'), hχ'g]
+  conv_lhs => rw [← hχf]
+  simp only [ContMDiffMap.coe_mul, Pi.mul_apply, mul_assoc]
 
 end TauCeti

@@ -230,8 +230,8 @@ theorem mem_smoothingPseudodifferentialOperators_of_forall_hasCompactSupport
   -- A compactly supported `χ` equal to `1` near `K`, and a compactly supported `θ` with
   -- `χ P θ = χ P`.
   obtain ⟨χ, hχc, hχ⟩ := hK.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
-  have hχc' : HasCompactSupport (ContMDiffMap.ofReal χ) := by
-    rwa [HasCompactSupport, ContMDiffMap.tsupport_ofReal]
+  have hχc' : HasCompactSupport (ContMDiffMap.ofReal χ) :=
+    ContMDiffMap.hasCompactSupport_ofReal.2 hχc
   obtain ⟨θ, hθc, hθ⟩ := hP.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_eq hχc'
   refine ⟨ContMDiffMap.ofReal χ, fun x hx ↦ by simp [hχ.self_of_nhdsSet x hx], ?_⟩
   rw [← hθ]

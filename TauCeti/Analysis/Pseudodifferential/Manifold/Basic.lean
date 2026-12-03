@@ -262,7 +262,7 @@ theorem IsProperlySupported.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_e
       LinearMap.mulLeft ℂ f ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ θ = LinearMap.mulLeft ℂ f ∘ₗ P := by
   obtain ⟨K', hK', hPK'⟩ := hP.exists_isCompact_forall_eqOn hf.isCompact
   obtain ⟨θ, hθc, hθ⟩ := hK'.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
-  refine ⟨ContMDiffMap.ofReal θ, by rwa [HasCompactSupport, ContMDiffMap.tsupport_ofReal], ?_⟩
+  refine ⟨ContMDiffMap.ofReal θ, ContMDiffMap.hasCompactSupport_ofReal.2 hθc, ?_⟩
   ext u x
   simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
   by_cases hx : x ∈ tsupport f
