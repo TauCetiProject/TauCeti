@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.Algebra.Polynomial.Eval.Coeff
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.RingTheory.MvPowerSeries.Inverse
 
 /-!
 # Total Chern polynomials of finite coefficient families
@@ -200,14 +201,9 @@ theorem chernDifferenceSeries_mul {R : Type*} [CommRing R] {a n : ℕ}
     (c : Fin a → R) (e : Fin n → R) :
     PowerSeries.map f (chernDifferenceSeries c e) =
       chernDifferenceSeries (fun i ↦ f (c i)) (fun i ↦ f (e i)) := by
-  have hu : IsUnit (PowerSeries.rescale (-1 : S) (chernPolynomial (fun i ↦ f (c i)))) :=
-    PowerSeries.isUnit_iff_constantCoeff.mpr (by
-      simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply])
-  apply hu.mul_right_cancel
-  rw [chernDifferenceSeries_mul]
-  simpa only [map_mul, ← PowerSeries.rescale_map, map_neg, map_one,
-    ← Polynomial.polynomial_map_coe, f.map_chernPolynomial] using
-    congrArg (PowerSeries.map f) (chernDifferenceSeries_mul c e)
+  simp only [chernDifferenceSeries, map_mul, PowerSeries.map_invOfUnit_ringHom,
+    ← PowerSeries.rescale_map, map_neg, map_one, ← Polynomial.polynomial_map_coe,
+    f.map_chernPolynomial]
 
 /-- If the total Chern polynomial factors as `E(c,t) E(b,t) = E(e,t)`, the complete
 series of the difference alphabet is the polynomial `E(b,-t)`. -/
