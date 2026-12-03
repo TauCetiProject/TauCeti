@@ -136,8 +136,8 @@ theorem levelClassInnerProductSpace_inner_eq_sum (f g : Forms)
   have hg := (V.mem_algebraicModularFormsOfLevel_iff ρ).mp g.property
   have hunit : χ ⟨k, hk⟩ * star (χ ⟨k, hk⟩) = 1 := by
     simpa only [RCLike.star_def, hχ, RCLike.ofReal_one, one_pow] using RCLike.mul_conj (χ ⟨k, hk⟩)
-  have hleftf := (Representation.mem_coindV _ _ _).mp f.val.property a (c q)
-  have hleftg := (Representation.mem_coindV _ _ _).mp g.val.property a (c q)
+  have hleftf := Representation.mem_coindV.mp f.val.property a (c q)
+  have hleftg := Representation.mem_coindV.mp g.val.property a (c q)
   simp only [he, hf.2 ⟨k, hk⟩, hg.2 ⟨k, hk⟩, inner_smul_left, inner_smul_right,
     ← mul_assoc, ← RCLike.star_def, hunit, one_mul, hleftf, hleftg, hρ]
 
