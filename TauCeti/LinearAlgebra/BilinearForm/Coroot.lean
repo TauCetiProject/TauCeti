@@ -31,6 +31,8 @@ abelian subalgebra.
 
 * The pairing of a form `δ` with `γ^∨` is `δ(γ^∨) = 2 δ(a) / B(a, a)`
   (`LinearMap.BilinForm.apply_coroot_eq_of_forall_apply_eq`).
+* For a symmetric `B`, the coroot is `B`-orthogonal to `ker γ`
+  (`LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero`).
 * The coroot of `c γ` is `c⁻¹ γ^∨` (`LinearMap.BilinForm.coroot_smul`), in particular the coroot of
   `-γ` is `-γ^∨` (`LinearMap.BilinForm.coroot_neg`), and the coroot of a nonzero form is nonzero
   (`LinearMap.BilinForm.coroot_ne_zero`).
@@ -102,6 +104,14 @@ theorem apply_coroot {γ : Dual K t} (hγ : γ ≠ 0) : γ (B.coroot hB γ) = 2 
   obtain ⟨a, ha⟩ := exists_forall_apply_eq hB γ
   rw [apply_coroot_eq_of_forall_apply_eq hB ha, ← ha,
     mul_div_cancel_right₀ _ (apply_self_ne_zero_of_forall_apply_eq hB hγ ha)]
+
+/-- **The coroot is orthogonal to the kernel.** For a symmetric form `B`, the coroot `γ^∨` is
+`B`-orthogonal to every vector of `t` on which `γ` vanishes. -/
+theorem apply_coroot_eq_zero_of_apply_eq_zero (hBs : B.IsSymm) {γ : Dual K t} {X : t}
+    (hX : γ X = 0) : B X (B.coroot hB γ) = 0 := by
+  obtain ⟨a, ha⟩ := exists_forall_apply_eq hB γ
+  rw [coroot_eq_of_forall_apply_eq hB ha, Submodule.coe_smul, map_smul, hBs.eq (X : V) a, ha X,
+    hX, smul_zero]
 
 /-- **The reflection of a nonzero form is nonzero.** For `γ ≠ 0` and `δ ≠ 0`, the reflection
 `δ - δ(γ^∨) γ` is nonzero: evaluated at `γ^∨` it is `-δ(γ^∨)`, so if it vanished then
