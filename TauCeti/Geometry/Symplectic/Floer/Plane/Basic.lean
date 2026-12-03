@@ -643,6 +643,22 @@ theorem contMDiff_uncurry_perturbation {n : ℕ∞} (hH : Function.Periodic H 1)
     ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp contMDiff_fst).prodMk
       contMDiff_snd)).clm_apply contMDiff_const
 
+/-- In the end coordinates of the plane, the component of the perturbation of a PSS plane along a
+tangent vector `v` is `C^n` jointly in the domain point and the point of the manifold, for a
+period-one `C^n` Hamiltonian. -/
+theorem contMDiff_uncurry_endComponent {n : ℕ∞} (hH : Function.Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (Function.uncurry H)) (v : ℂ) :
+    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (Function.uncurry (p.endComponent H v)) := by
+  rw [endComponent_eq hH]
+  have hβ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
+      (fun q : (ℝ × ℝ) × M ↦ smoothTransition (p.endSign * q.1.1 - 1)) :=
+    (smoothTransition.contDiff.comp
+      ((contDiff_const.mul contDiff_fst).sub contDiff_const)).contMDiff.comp contMDiff_fst
+  have hHq : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (fun q : (ℝ × ℝ) × M ↦ H q.1.2 q.2) :=
+    hHs.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
+  -- Products of real-valued functions are scalar multiplications.
+  exact (contMDiff_const (I' := 𝓘(ℝ)) (c := v.im)).smul (hβ.smul hHq)
+
 /-- In the real coordinates `ℝ × ℝ ≃ ℂ` of the plane, the component of the perturbation of a PSS
 plane along a tangent vector `v` is differentiable in the domain point, for a period-one `C¹`
 Hamiltonian. -/

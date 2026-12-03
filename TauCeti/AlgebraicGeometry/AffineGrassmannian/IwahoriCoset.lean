@@ -93,11 +93,11 @@ noncomputable def iwahoriCosetPresheaf : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Ty
       map_mem_iwahoriLoopSubgroup H J f.unop.unop (QuotientGroup.leftRel_apply.mp hab))
   map_id R := by
     ext q
-    induction q using Quotient.inductionOn' with | _ a =>
+    induction q using Quotient.inductionOn with | _ a =>
       exact congrArg QuotientGroup.mk (congrArg (fun m ↦ m.hom a) ((loopGroup k H).map_id _))
   map_comp f g := by
     ext q
-    induction q using Quotient.inductionOn' with | _ a =>
+    induction q using Quotient.inductionOn with | _ a =>
       exact congrArg QuotientGroup.mk
         (congrArg (fun m ↦ m.hom a) ((loopGroup k H).map_comp f.unop.unop g.unop.unop))
 
@@ -184,8 +184,8 @@ theorem constantIwahoriCoset_mk_positiveLoopEvalZero (R : CommAlgCat.{u} k)
 theorem constantIwahoriCoset_injective (R : CommAlgCat.{u} k) :
     Function.Injective (constantIwahoriCoset H J R) := by
   intro a b
-  induction a using Quotient.inductionOn' with | _ a =>
-    induction b using Quotient.inductionOn' with | _ b =>
+  induction a using Quotient.inductionOn with | _ a =>
+    induction b using Quotient.inductionOn with | _ b =>
       intro hab
       rw [constantIwahoriCoset_mk, constantIwahoriCoset_mk] at hab
       simpa only [positiveLoopEvalZero_constantPositiveLoop] using
@@ -198,7 +198,7 @@ theorem range_constantIwahoriCoset (R : CommAlgCat.{u} k) :
   rw [mem_positiveIwahoriCosets_iff]
   constructor
   · rintro ⟨a, rfl⟩
-    induction a using Quotient.inductionOn' with | _ a =>
+    induction a using Quotient.inductionOn with | _ a =>
       exact ⟨constantPositiveLoop k H R a, (constantIwahoriCoset_mk H J R a).symm⟩
   · rintro ⟨a, rfl⟩
     exact ⟨QuotientGroup.mk (positiveLoopEvalZero k H R a),
@@ -259,7 +259,7 @@ theorem iwahoriCosetProjection_eq_one_iff (R : CommAlgCat.{u} k)
     (q : IwahoriCoset H J R) :
     iwahoriCosetProjection H J R q = QuotientGroup.mk 1 ↔
       q ∈ (positiveIwahoriCosets H J).obj (op (op R)) := by
-  induction q using Quotient.inductionOn' with | _ g =>
+  induction q using Quotient.inductionOn with | _ g =>
     rw [iwahoriCosetProjection_mk, QuotientGroup.mk_eq_one_iff, mem_positiveIwahoriCosets_iff]
     constructor
     · rintro ⟨a, rfl⟩
@@ -378,7 +378,7 @@ theorem positiveIwahoriCosetsIso_inv_mk_positiveLoopToLoop
 theorem iwahoriCosetProjection_smul (R : CommAlgCat.{u} k)
     (g : (loopGroup k H).obj R) (q : IwahoriCoset H J R) :
     iwahoriCosetProjection H J R (g • q) = g • iwahoriCosetProjection H J R q := by
-  induction q using Quotient.inductionOn' with | _ a =>
+  induction q using Quotient.inductionOn with | _ a =>
     rw [MulAction.Quotient.smul_mk, iwahoriCosetProjection_mk,
       iwahoriCosetProjection_mk, MulAction.Quotient.smul_mk]
 
@@ -442,7 +442,7 @@ theorem iwahoriCosetPresheaf_map_smul {R S : CommAlgCat.{u} k} (f : R ⟶ S)
     (iwahoriCosetPresheaf H J).map f.op.op (g • q) =
       HSMul.hSMul (β := IwahoriCoset H J S) (γ := IwahoriCoset H J S)
         (((loopGroup k H).map f).hom g) ((iwahoriCosetPresheaf H J).map f.op.op q) := by
-  induction q using Quotient.inductionOn' with | _ a =>
+  induction q using Quotient.inductionOn with | _ a =>
     rw [MulAction.Quotient.smul_mk, iwahoriCosetPresheaf_map_mk,
       iwahoriCosetPresheaf_map_mk, MulAction.Quotient.smul_mk]
     exact congrArg QuotientGroup.mk (map_mul ((loopGroup k H).map f).hom g a)

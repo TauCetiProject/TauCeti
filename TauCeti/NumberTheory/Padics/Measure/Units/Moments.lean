@@ -68,7 +68,7 @@ with contractive `ℤ_p`-action and without additive torsion, whose positive mom
 theorem units_eq_zero_of_positive_moments {R : Type*} [NormedCommRing R] [Algebra ℤ_[p] R]
     [IsBoundedSMul ℤ_[p] R] [IsUltrametricDist R] [CompleteSpace R] [IsAddTorsionFree R]
     (μ : D(ℤ_[p]ˣ, R))
-    (hμ : ∀ k, 0 < k → μ ((unitsPowCharacter p k : C(ℤ_[p]ˣ, ℤ_[p])) • 1) = 0) : μ = 0 := by
+    (hμ : ∀ k, 0 < k → μ ((unitsPowCharacter p k).toContinuousMap • 1) = 0) : μ = 0 := by
   set ν : D(ℤ_[p], R) := map ⟨Units.val, Units.continuous_val⟩ μ with hν_def
   -- The pushforward `ν` to `ℤ_p` has the same positive moments, so its Amice transform is the
   -- constant `ν 1`, which is the Amice transform of `ν 1 • δ₀`.
@@ -92,7 +92,7 @@ theorem units_eq_zero_of_positive_moments {R : Type*} [NormedCommRing R] [Algebr
 /-- A `ℤ_p`-valued measure on `ℤ_pˣ` none of whose positive moments `μ (u ↦ u ^ k)`, `k > 0`,
 vanishes is a non-zero-divisor of the convolution algebra. -/
 theorem units_mem_nonZeroDivisors_of_positive_moments (μ : D(ℤ_[p]ˣ, ℤ_[p]))
-    (hμ : ∀ k, 0 < k → μ (unitsPowCharacter p k) ≠ 0) : μ ∈ D(ℤ_[p]ˣ, ℤ_[p])⁰ := by
+    (hμ : ∀ k, 0 < k → μ (unitsPowCharacter p k).toContinuousMap ≠ 0) : μ ∈ D(ℤ_[p]ˣ, ℤ_[p])⁰ := by
   refine mem_nonZeroDivisors_iff_right.2 fun ν hν => units_eq_zero_of_positive_moments ν
     fun k hk => ?_
   have h := congrArg (characterIntegralAlgHom (unitsPowCharacter p k)) hν

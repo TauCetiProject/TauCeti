@@ -68,6 +68,8 @@ series follow from the corresponding identities of linear forms.
 
 * `TauCeti.isLubinTateSeries_C_mul_X_add_X_pow`: `π X + X ^ q` is a Lubin–Tate series when `π` is
   in the maximal ideal and `q ≥ 2`.
+* `TauCeti.IsLubinTatePolynomial.map`: mapping coefficients along a local ring homomorphism
+  sending `π` to `π′` preserves the Lubin–Tate condition with the same `q`.
 * `TauCeti.eq_of_lubinTate_functional_equation`: two solutions of `f(H) = H(g(X))` with the same
   linear part are equal, when `f` and `g` have linear coefficient `π` and every `π - πʳ`, `r ≥ 2`,
   is a left-regular element.
@@ -183,6 +185,24 @@ theorem of_coeff (hmonic : f.Monic) (h₀ : f.coeff 0 = 0) (h₁ : f.coeff 1 = �
   isLubinTateSeries :=
     ⟨by simpa using h₀, by simpa using h₁, by
       rw [← Polynomial.polynomial_map_coe, hred, Polynomial.coe_pow, Polynomial.coe_X]⟩
+
+/-- Mapping the coefficients of a Lubin–Tate polynomial along a local ring homomorphism `e` that
+sends `π` to `π′` preserves the Lubin–Tate condition with the same exponent `q`. -/
+theorem map (hf : IsLubinTatePolynomial π q f) {O' : Type*} [CommRing O']
+    [IsLocalRing O'] (e : O →+* O') [IsLocalHom e] {π' : O'} (hπ : e π = π') :
+    IsLubinTatePolynomial π' q (f.map e) := by
+  have h₀ : (f.map e).coeff 0 = 0 := by
+    rw [Polynomial.coeff_map, hf.coeff_zero, map_zero]
+  have h₁ : (f.map e).coeff 1 = π' := by
+    rw [Polynomial.coeff_map, hf.coeff_one]
+    exact hπ
+  have hred : (f.map e).map (residue O') = Polynomial.X ^ q := by
+    calc
+      (f.map e).map (residue O') =
+          (f.map (residue O)).map (ResidueField.map e) := by
+        simp only [Polynomial.map_map, ResidueField.map_comp_residue]
+      _ = Polynomial.X ^ q := by rw [hf.map_residue, Polynomial.map_pow, Polynomial.map_X]
+  exact of_coeff (hf.monic.map e) h₀ h₁ hred
 
 end IsLubinTatePolynomial
 

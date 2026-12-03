@@ -72,7 +72,7 @@ theorem asdDeformationFormalAdjoint_eq_comp :
       (deformationTargetRescale o).symm.toLinearMap := by
   apply LinearMap.ext
   intro p
-  simp only [asdDeformationFormalAdjoint_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [asdDeformationFormalAdjoint_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     abelianDeformationFormalAdjoint_apply, deformationTargetRescale_symm_apply_fst,
     coe_deformationTargetRescale_symm_apply_snd, map_smul]
   module
@@ -132,7 +132,7 @@ theorem integralTopForm_inner_asdDeformationOperator_eq_inner_asdDeformationForm
   have h :=
     integralTopForm_inner_abelianDeformationOperator_eq_inner_abelianDeformationFormalAdjoint
       o a ((deformationTargetRescale o).symm p)
-  rw [asdDeformationFormalAdjoint_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [asdDeformationFormalAdjoint_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   convert h using 1
   congr 1
   · congr 1
@@ -156,7 +156,7 @@ theorem asdDeformationFormalAdjoint_eq_zero_iff
     asdDeformationFormalAdjoint o p = 0 ↔
       mextDerivₗ I 0 p.1 = 0 ∧ mextDerivₗ I 2 (p.2 : SmoothForm I M ℝ 2) = 0 := by
   rw [asdDeformationFormalAdjoint_eq_comp, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, abelianDeformationFormalAdjoint_eq_zero_iff]
+    LinearEquiv.coe_toLinearMap, abelianDeformationFormalAdjoint_eq_zero_iff]
   simp [Real.sqrt_ne_zero'.mpr zero_lt_two]
 
 /-- The formal-adjoint kernel is the ordered product of closed scalar and self-dual forms. -/

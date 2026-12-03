@@ -53,7 +53,7 @@ connected Hausdorff space charted on a finite-dimensional real normed space `E`,
 isotopic to the identity is the final homeomorphism of an ambient isotopy. -/
 theorem isotopicToIdSubgroup_le_ambientIsotopicToIdSubgroup :
     isotopicToIdSubgroup X ≤ ambientIsotopicToIdSubgroup X := fun f hf ↦ by
-  have hiso : Isotopic ((Homeomorph.refl X : X ≃ₜ X) : C(X, X)) (f : C(X, X)) := by
+  have hiso : Isotopic (Homeomorph.refl X).toContinuousMap f.toContinuousMap := by
     simpa using (mem_isotopicToIdSubgroup.1 hf).symm
   obtain ⟨Φ, hΦ⟩ := ambientIsotopic_def.1 ((isotopic_iff_ambientIsotopic (E := E) _ _).1 hiso)
   exact mem_ambientIsotopicToIdSubgroup.2 ⟨Φ, Homeomorph.ext fun x ↦ by

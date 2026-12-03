@@ -22,9 +22,9 @@ import Mathlib.Order.Interval.Set.Nat
 /-!
 # Cardinalities of images, complements, coverings, preimages, fibres, products and doubled sets
 
-Two maps on a common index type that identify the same pairs of indices take equally many values
-on every set of indices (`Set.encard_image_eq_encard_image_of_eq_iff`): the second map factors
-through the first by a map that is injective on its values.
+Two maps on a common index type that identify the same pairs of indices of a set `I` take equally
+many values on `I` (`Set.encard_image_eq_encard_image_of_eq_iff`): both images are injective
+projections of the image of `I` under the pair of maps.
 
 For `n > 0`, every natural number `j` is the quotient `i / n` of exactly the `n` natural numbers
 `n * j, …, n * j + n - 1`. Hence for `n > 0` the preimage of a finite set `S ⊆ ℕ` under
@@ -37,8 +37,9 @@ Adding a fresh element to a set removes one element from its complement
 (`Set.encard_compl_insert_add_one`). A set of naturals containing `0` has one more element, in
 `ℕ∞`, than the set of indices whose successor lies in it (`Set.encard_preimage_succ_add_one`).
 
-The points of the range of an injective map `φ` into a sigma type that lie in the fibre over `i`
-are counted by the arguments that `φ` maps into that fibre (`Set.ncard_preimage_sigmaMk_range`),
+The points of the range of a map `φ` into a sigma type that lie in the fibre over `i` are counted
+by the arguments that `φ` maps into that fibre, provided `φ` is injective on those arguments
+(`Set.ncard_preimage_sigmaMk_range`),
 and the fibre of `Sigma.fst` over `x` has `encard` equal to `ENat.card (Y x)`
 (`Set.encard_setOf_sigma_fst_eq`). For a map injective on `s`, the fibre of `s` over `y` has
 one element when `y` is a value of the map on `s` and none otherwise
@@ -82,8 +83,8 @@ A sum of signs `±1` over a finite set, read in a ring of characteristic two, is
 elements of the set (`Set.intCast_finsum_mem_eq_ncard_of_eq_one_or_eq_neg_one`): modulo two, a
 signed count is a count.
 
-A set of naturals with at most `n` elements up to `2n`, for every `n`, leaves at least `n + 1`
-numbers up to `2n` outside it, so its complement is infinite
+A set of naturals with at most `n` elements up to `2n`, for arbitrarily large `n`, leaves at least
+`n + 1` numbers up to `2n` outside it for each such `n`, so its complement is infinite
 (`Set.infinite_compl_of_ncard_inter_Iic_le`). Constructions of simple sets obtain
 coinfiniteness from this counting invariant.
 
@@ -115,21 +116,21 @@ public section
 
 namespace Set
 
-/-- Two maps that identify the same pairs of indices take equally many values on every set of
-indices. -/
+/-- Two maps that identify the same pairs of indices in `I` take equally many values on `I`. -/
 theorem encard_image_eq_encard_image_of_eq_iff {ι α β : Type*} {f : ι → α} {g : ι → β}
-    (h : ∀ i j, f i = f j ↔ g i = g j) (I : Set ι) : (f '' I).encard = (g '' I).encard := by
-  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
-  · simp [Set.eq_empty_of_isEmpty I]
-  -- `g` factors through `f` by a map that is injective on the values of `f`.
-  have hfg : g.FactorsThrough f := fun i j hij => (h i j).mp hij
-  have hφ : g = Function.extend f g (fun _ => g i₀) ∘ f :=
-    funext fun i => (hfg.extend_apply _ i).symm
-  rw [hφ, Set.image_comp]
-  refine (Set.InjOn.encard_image ?_).symm
-  rintro _ ⟨i, -, rfl⟩ _ ⟨j, -, rfl⟩ hij
-  rw [hfg.extend_apply, hfg.extend_apply] at hij
-  exact (h i j).mpr hij
+    {I : Set ι} (h : ∀ i ∈ I, ∀ j ∈ I, f i = f j ↔ g i = g j) :
+    (f '' I).encard = (g '' I).encard := by
+  -- Both images are injective projections of the image of `I` under `i ↦ (f i, g i)`.
+  have hf : InjOn Prod.fst ((fun i ↦ (f i, g i)) '' I) := by
+    rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩ hij
+    exact Prod.ext hij ((h i hi j hj).1 hij)
+  have hg : InjOn Prod.snd ((fun i ↦ (f i, g i)) '' I) := by
+    rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩ hij
+    exact Prod.ext ((h i hi j hj).2 hij) hij
+  have hf' := hf.encard_image
+  have hg' := hg.encard_image
+  rw [image_image] at hf' hg'
+  exact hf'.trans hg'.symm
 
 /-- The range of a family has at most as many elements as its index type. -/
 theorem encard_range_le {ι α : Type*} (f : ι → α) : (range f).encard ≤ ENat.card ι := by
@@ -148,10 +149,10 @@ theorem encard_preimage_succ_add_one {s : Set ℕ} (hs : 0 ∈ s) :
   rw [← Nat.succ_injective.encard_image, image_preimage_eq_inter_range, ← compl_compl (range _),
     Nat.compl_range_succ, ← sdiff_eq, encard_sdiff_singleton_add_one hs]
 
-/-- The points of the range of an injective map into a sigma type lying over the index `i` are
-counted by the arguments mapped over `i`. -/
+/-- The points of the range of a map into a sigma type lying over the index `i` are counted by the
+arguments mapped over `i`, provided the map is injective on those arguments. -/
 theorem ncard_preimage_sigmaMk_range {κ α : Type*} {Y : κ → Type*}
-    {φ : α → Σ i, Y i} (hφ : Function.Injective φ) (i : κ) :
+    {φ : α → Σ i, Y i} {i : κ} (hφ : InjOn φ {a | (φ a).1 = i}) :
     (Sigma.mk i ⁻¹' range φ).ncard = {a | (φ a).1 = i}.ncard := by
   have himage : range φ ∩ range (Sigma.mk i) = φ '' {a | (φ a).1 = i} := by
     rw [range_sigmaMk]
@@ -162,7 +163,7 @@ theorem ncard_preimage_sigmaMk_range {κ α : Type*} {Y : κ → Type*}
     · rintro ⟨a, hi, rfl⟩
       exact ⟨⟨a, rfl⟩, hi⟩
   rw [← preimage_inter_range, ncard_preimage_of_injective_subset_range sigma_mk_injective
-    inter_subset_right, himage, ncard_image_of_injective _ hφ]
+    inter_subset_right, himage, hφ.ncard_image]
 
 /-- A set covered by the sets `C i`, `i ∈ t`, each finite with at most `b i` elements, is finite
 with at most `∑ i ∈ t, b i` elements. The sets `C i` may overlap. -/
@@ -218,8 +219,8 @@ theorem ncard_setOf_and_and_mem_and_mem {ι α β : Type*} [Fintype ι] {P Q : �
 Over a finite index type, the triples `(i, a, b)` with `P i`, `Q i`, `a ∈ A i` and `b ∈ B i`, when
 finitely many, are counted in `R` by `∑ i, a i * b i`. This is the coefficient of a composite of two
 linear maps whose matrices count the elements of `A i` and of `B i`. -/
-theorem natCast_ncard_setOf_and_and_mem_and_mem {ι α β R : Type*} [Fintype ι] [Semiring R]
-    {P Q : ι → Prop} {A : ι → Set α} {B : ι → Set β} {a b : ι → R}
+theorem natCast_ncard_setOf_and_and_mem_and_mem {ι α β R : Type*} [Fintype ι]
+    [NonAssocSemiring R] {P Q : ι → Prop} {A : ι → Set α} {B : ι → Set β} {a b : ι → R}
     (ha : ∀ i, P i → a i = (A i).ncard) (ha₀ : ∀ i, ¬P i → a i = 0)
     (hb : ∀ i, Q i → b i = (B i).ncard) (hb₀ : ∀ i, ¬Q i → b i = 0)
     (hfin : {x : ι × α × β | P x.1 ∧ Q x.1 ∧ x.2.1 ∈ A x.1 ∧ x.2.2 ∈ B x.1}.Finite) :
@@ -290,18 +291,19 @@ theorem intCast_finsum_mem_eq_ncard_of_eq_one_or_eq_neg_one {α R : Type*}
   · rw [h, Int.cast_neg, Int.cast_one, CharTwo.neg_one_eq_one, Nat.cast_one]
 
 /-- **The counting invariant gives coinfiniteness.** A set of naturals with at most `n` elements
-up to `2 * n`, for every `n`, has an infinite complement. -/
+up to `2 * n`, for arbitrarily large `n`, has an infinite complement. -/
 theorem infinite_compl_of_ncard_inter_Iic_le {A : Set ℕ}
-    (hA : ∀ n, (A ∩ Set.Iic (2 * n)).ncard ≤ n) : Aᶜ.Infinite := by
+    (hA : ∀ N, ∃ n ≥ N, (A ∩ Set.Iic (2 * n)).ncard ≤ n) : Aᶜ.Infinite := by
   refine Set.infinite_of_not_bddAbove fun ⟨N, hN⟩ => ?_
-  -- every number above `N` lies in `A`, which overfills the interval `[0, 2(N + 1)]`
-  have hsub : (Finset.Icc (N + 1) (2 * (N + 1)) : Set ℕ) ⊆ A ∩ Set.Iic (2 * (N + 1)) := by
+  obtain ⟨n, hn, hAn⟩ := hA (N + 1)
+  -- every number above `N` lies in `A`, which overfills the interval `[0, 2n]`
+  have hsub : (Finset.Icc (N + 1) (2 * n) : Set ℕ) ⊆ A ∩ Set.Iic (2 * n) := by
     intro x hx
     rw [Finset.coe_Icc, Set.mem_Icc] at hx
     refine ⟨by_contra fun hxA => ?_, hx.2⟩
     have := hN hxA
     omega
-  have := (Set.ncard_le_ncard hsub ((Set.finite_Iic _).inter_of_right _)).trans (hA (N + 1))
+  have := (Set.ncard_le_ncard hsub ((Set.finite_Iic _).inter_of_right _)).trans hAn
   rw [Set.ncard_coe_finset, Nat.card_Icc] at this
   omega
 
