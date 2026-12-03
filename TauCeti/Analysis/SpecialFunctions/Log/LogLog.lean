@@ -18,7 +18,10 @@ This file records elementary facts about the iterated logarithm `log ∘ log` an
   `[x, x + 1]` is at most `1 / (x * log x)`, the discrete form of
   `d/dx log (log x) = 1 / (x log x)`;
 * `TauCeti.monotone_sqrt_mul_log_log`: the scale `k ↦ √(k * log (log k))` is monotone on `ℕ`;
-* `TauCeti.tendsto_sqrt_mul_log_log`: the scale `k ↦ √(k * log (log k))` tends to infinity.
+* `TauCeti.tendsto_sqrt_mul_log_log`: the scale `k ↦ √(k * log (log k))` tends to infinity;
+* `TauCeti.eventually_inv_sqrt_mul_log_log_le`: eventually, `(√((k + 1) * log (log (k + 1))))⁻¹`
+  is at most four times the increment of the level `√(k / log (log k))` from `k` to `k + 1`.
+  These are the truncation levels of the Hartman–Wintner law.
 -/
 
 public section
@@ -73,5 +76,59 @@ theorem tendsto_sqrt_mul_log_log :
     tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   exact tendsto_sqrt_atTop.comp
     (tendsto_natCast_atTop_atTop.atTop_mul_atTop₀ (tendsto_log_atTop.comp hlog))
+
+/-- The reciprocal of `√((x + 1) * L')` is at most four times the increment of
+`√(x / L)` to `√((x + 1) / L')`, provided `0 < L ≤ L'` and `2 * x * (L' - L) ≤ L`. -/
+private theorem inv_sqrt_mul_le_four_mul_sqrt_div_sub {x L L' : ℝ} (hx : 0 ≤ x) (hL : 0 < L)
+    (hLL : L ≤ L') (h : 2 * x * (L' - L) ≤ L) :
+    (√((x + 1) * L'))⁻¹ ≤ 4 * (√((x + 1) / L') - √(x / L)) := by
+  have hL' : 0 < L' := hL.trans_le hLL
+  set a := √(x / L)
+  set b := √((x + 1) / L')
+  have ha2 : a ^ 2 = x / L := sq_sqrt (by positivity)
+  have hb2 : b ^ 2 = (x + 1) / L' := sq_sqrt (by positivity)
+  have hgap : 1 / (2 * L') ≤ (x + 1) / L' - x / L := by
+    rw [div_sub_div _ _ hL'.ne' hL.ne', div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+  have hab : a ≤ b := sqrt_le_sqrt (by linarith [one_div_pos.mpr (mul_pos two_pos hL')])
+  have hd : √((x + 1) * L') = L' * b := by
+    rw [show (x + 1) * L' = L' ^ 2 * ((x + 1) / L') by field_simp, sqrt_mul (sq_nonneg _),
+      sqrt_sq hL'.le]
+  have h2 : 1 ≤ 2 * L' * (b ^ 2 - a ^ 2) := by
+    rw [ha2, hb2]
+    have := mul_le_mul_of_nonneg_left hgap (by positivity : (0 : ℝ) ≤ 2 * L')
+    rwa [mul_one_div_cancel (by positivity)] at this
+  have h3 : b ^ 2 - a ^ 2 ≤ 2 * b * (b - a) := by nlinarith [sqrt_nonneg (x / L)]
+  rw [hd, inv_eq_one_div, div_le_iff₀ (by positivity)]
+  nlinarith [mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 2 * L')]
+
+/-- Eventually, `(√((k + 1) * log (log (k + 1))))⁻¹` is at most four times the increment of
+`√(k / log (log k))` from `k` to `k + 1`. -/
+theorem eventually_inv_sqrt_mul_log_log_le :
+    ∀ᶠ k : ℕ in atTop, (√(((k : ℝ) + 1) * log (log ((k : ℝ) + 1))))⁻¹ ≤
+      4 * (√(((k : ℝ) + 1) / log (log ((k : ℝ) + 1))) - √((k : ℝ) / log (log k))) := by
+  have hlog : Tendsto (fun k : ℕ ↦ log (k : ℝ)) atTop atTop :=
+    tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have hprod : Tendsto (fun k : ℕ ↦ log (log (k : ℝ)) * log k) atTop atTop :=
+    (tendsto_log_atTop.comp hlog).atTop_mul_atTop₀ hlog
+  filter_upwards [hlog.eventually_gt_atTop 1, hprod.eventually_ge_atTop 2,
+    eventually_ge_atTop 2] with k hk1 hk2 hk
+  have hx : 1 < (k : ℝ) := by
+    have : (2 : ℝ) ≤ k := by exact_mod_cast hk
+    linarith
+  set x : ℝ := (k : ℝ)
+  have hl : 0 < log x := log_pos hx
+  have hL : 0 < log (log x) := log_pos hk1
+  have hLL : log (log x) ≤ log (log (x + 1)) :=
+    log_le_log hl (log_le_log (by linarith) (by linarith))
+  refine inv_sqrt_mul_le_four_mul_sqrt_div_sub (by linarith) hL hLL ?_
+  have hinc : x * (log (log (x + 1)) - log (log x)) ≤ 1 / log x := by
+    calc x * (log (log (x + 1)) - log (log x)) ≤ x * (1 / (x * log x)) :=
+          mul_le_mul_of_nonneg_left (log_log_add_one_sub_log_log_le hx) (by linarith)
+      _ = 1 / log x := by field_simp
+  have : 1 / log x ≤ log (log x) / 2 := by
+    rw [div_le_div_iff₀ hl two_pos]
+    linarith
+  linarith
 
 end TauCeti
