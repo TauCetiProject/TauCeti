@@ -129,4 +129,18 @@ theorem presentationLimitAppTop_injective (hX : PreAdicSpace.isSheafy X) :
           X.toPresheafedSpace.presheaf).map (homOfLE le_top).op) htop)
       (toPresentationLimit_comp_app_spaBasicOpen P Aplus fb _ gc i).symm)
 
+/-- **Morphisms into `Spa(A, A⁺)` are unique when `ℤ` is dense in `A`**: a sheafy pre-adic space
+`X` has at most one morphism to `Spa(A, A⁺)`. The global-sections map `A → 𝒪_X(X)` determines
+the morphism, and it is a continuous ring homomorphism into a Hausdorff ring, so it is determined
+on the dense image of `ℤ`, where every ring homomorphism agrees. This applies to `ℤ_p`, and to
+every `A` that is a quotient of `ℤ`. -/
+theorem subsingleton_hom_presentationLimitPreAdicSpace_of_denseRange_intCast
+    (hA : DenseRange (Int.cast : ℤ → A)) (hX : PreAdicSpace.isSheafy X) :
+    Subsingleton (X ⟶ presentationLimitPreAdicSpace P Aplus hAplus hP) :=
+  ⟨fun f g ↦ presentationLimitAppTop_injective P Aplus hAplus hP hX <| by
+    have := (TopCommRingCat.isCompleteSeparated_iff _).mp
+      (X.toPresheafedSpace.presheaf.obj (Opposite.op ⊤)).property |>.t2Space
+    exact RingHom.ext <| congrFun <| hA.equalizer (continuous_presentationLimitAppTop _ _ _ _ f)
+      (continuous_presentationLimitAppTop _ _ _ _ g) <| funext fun n ↦ by simp⟩
+
 end TauCeti.ValuationSpectrum
