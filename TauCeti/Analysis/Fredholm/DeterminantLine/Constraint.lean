@@ -454,6 +454,71 @@ variable {E F G : Type*}
   [FiniteDimensional ℝ (D.restrictScalars ℝ).ker]
   [FiniteDimensional ℝ (F ⧸ (D.restrictScalars ℝ).range)] [FiniteDimensional ℝ G]
 
+/-! The maps of the real sequence of the constraints commute with the identifications of the real
+and complex kernels and cokernels. -/
+
+-- The kernel and cokernel of the restriction of `D.prod L` agree with those of the product of the
+-- restrictions only up to definitional unfolding, which defeats rewriting, so each square is
+-- checked by an explicit chain of equations, as in
+-- `LinearMap.kerCompToKer_comp_kerRestrictScalarsEquiv`.
+
+omit [FiniteDimensional ℝ (D.restrictScalars ℝ).ker]
+  [FiniteDimensional ℝ (F ⧸ (D.restrictScalars ℝ).range)] [FiniteDimensional ℝ G] in
+/-- The inclusion of kernels commutes with the identifications of real and complex kernels. -/
+private theorem kerProdToKer_comp_kerRestrictScalarsEquiv :
+    kerProdToKer (D.restrictScalars ℝ) (L.restrictScalars ℝ) ∘ₗ
+    (((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G).kerRestrictScalarsEquiv ℝ).toLinearMap =
+      ((D : E →ₗ[ℂ] F).kerRestrictScalarsEquiv ℝ).toLinearMap ∘ₗ
+      (kerProdToKer D L).restrictScalars ℝ :=
+  LinearMap.ext fun x ↦ Subtype.ext ((coe_kerProdToKer_apply _ _ _).trans
+    ((((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G).coe_kerRestrictScalarsEquiv_apply ℝ x).trans
+      ((coe_kerProdToKer_apply D L x).symm.trans
+        ((D : E →ₗ[ℂ] F).coe_kerRestrictScalarsEquiv_apply ℝ _).symm)))
+
+omit [FiniteDimensional ℝ (D.restrictScalars ℝ).ker]
+  [FiniteDimensional ℝ (F ⧸ (D.restrictScalars ℝ).range)] [FiniteDimensional ℝ G] in
+/-- The constraint map on the kernel commutes with the identification of real and complex
+kernels. -/
+private theorem domRestrict_comp_kerRestrictScalarsEquiv :
+    ((L.restrictScalars ℝ).domRestrict (D.restrictScalars ℝ).ker :
+      (D.restrictScalars ℝ).ker →ₗ[ℝ] G) ∘ₗ
+    ((D : E →ₗ[ℂ] F).kerRestrictScalarsEquiv ℝ).toLinearMap =
+      (LinearEquiv.refl ℝ G).toLinearMap ∘ₗ
+      (L.domRestrict D.ker : D.ker →ₗ[ℂ] G).restrictScalars ℝ :=
+  LinearMap.ext fun x ↦ by
+    simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearMap.domRestrict_apply, LinearMap.restrictScalars_apply,
+      LinearEquiv.refl_apply]
+    exact congrArg L ((D : E →ₗ[ℂ] F).coe_kerRestrictScalarsEquiv_apply ℝ x)
+
+omit [FiniteDimensional ℝ (D.restrictScalars ℝ).ker]
+  [FiniteDimensional ℝ (F ⧸ (D.restrictScalars ℝ).range)] [FiniteDimensional ℝ G] in
+/-- The map from the constraint space to the cokernel commutes with the identification of real
+and complex cokernels. -/
+private theorem constraintToCoker_comp_refl :
+    constraintToCoker (D.restrictScalars ℝ) (L.restrictScalars ℝ) ∘ₗ
+    (LinearEquiv.refl ℝ G).toLinearMap =
+      (((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G).cokerRestrictScalarsEquiv ℝ).symm.toLinearMap ∘ₗ
+      (constraintToCoker D L).restrictScalars ℝ :=
+  LinearMap.ext fun g ↦ (constraintToCoker_apply _ _ g).trans
+    ((cokerRestrictScalarsEquiv_symm_mk ℝ ((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G) _).symm.trans
+      (congrArg _ (constraintToCoker_apply D L g).symm))
+
+omit [FiniteDimensional ℝ (D.restrictScalars ℝ).ker]
+  [FiniteDimensional ℝ (F ⧸ (D.restrictScalars ℝ).range)] [FiniteDimensional ℝ G] in
+/-- The map of cokernels commutes with the identifications of real and complex cokernels. -/
+private theorem cokerProdHom_comp_cokerRestrictScalarsEquiv_symm :
+    cokerProdHom (D.restrictScalars ℝ) (L.restrictScalars ℝ) ∘ₗ
+    (((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G).cokerRestrictScalarsEquiv ℝ).symm.toLinearMap =
+      ((D : E →ₗ[ℂ] F).cokerRestrictScalarsEquiv ℝ).symm.toLinearMap ∘ₗ
+      (cokerProdHom D L).restrictScalars ℝ :=
+  LinearMap.ext fun q ↦ Submodule.Quotient.induction_on _ q fun y ↦
+    ((congrArg (cokerProdHom (D.restrictScalars ℝ) (L.restrictScalars ℝ))
+      (cokerRestrictScalarsEquiv_symm_mk ℝ ((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G) y)).trans
+      (cokerProdHom_mk (D.restrictScalars ℝ) (L.restrictScalars ℝ) y)).trans
+      ((cokerRestrictScalarsEquiv_symm_mk ℝ (D : E →ₗ[ℂ] F) y.1).symm.trans
+        (congrArg _ (cokerProdHom_mk D L y).symm))
+
 /-- The six-term exact sequence of the constraints of `D.restrictScalars ℝ` is the real
 restriction of that of `D`, through the identifications of the real and complex kernels and
 cokernels. So `TauCeti.exists_isComplexPositiveTMulDual_detLineSixTermEquiv_congr_eq_tmul`
@@ -470,8 +535,8 @@ private theorem exists_detLineProdSixTermEquiv_eq_tmul
           TensorProduct.congr (LinearEquiv.refl ℝ PUnit.{1}).detLineCongr
             (LinearEquiv.refl ℝ G).detLineCongr.symm.dualMap s₁ ⊗ₜ x := by
   set P : E →ₗ[ℂ] F × G := ((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G)
-  -- The five squares between the complex sequence and the real one commute on representatives;
-  -- the first one consists of zero maps out of the zero space.
+  -- The first square between the complex sequence and the real one consists of zero maps out of
+  -- the zero space; the other four are the lemmas above.
   obtain ⟨s₁, s₂, hs₁, hs₂, h⟩ := exists_isComplexPositiveTMulDual_detLineSixTermEquiv_congr_eq_tmul
     (f₁ := punitToKerProd (D := D) (L := L)) (f₂ := kerProdToKer D L)
     (f₃ := L.domRestrict D.ker) (f₄ := constraintToCoker D L) (f₅ := cokerProdHom D L)
@@ -485,24 +550,8 @@ private theorem exists_detLineProdSixTermEquiv_eq_tmul
     ((D : E →ₗ[ℂ] F).kerRestrictScalarsEquiv ℝ) (LinearEquiv.refl ℝ G)
     (P.cokerRestrictScalarsEquiv ℝ).symm ((D : E →ₗ[ℂ] F).cokerRestrictScalarsEquiv ℝ).symm
     (LinearMap.ext fun _ ↦ (map_zero (P.kerRestrictScalarsEquiv ℝ)).symm)
-    (LinearMap.ext fun x ↦ Subtype.ext ((coe_kerProdToKer_apply _ _ _).trans
-      ((P.coe_kerRestrictScalarsEquiv_apply ℝ x).trans ((coe_kerProdToKer_apply D L x).symm.trans
-        ((D : E →ₗ[ℂ] F).coe_kerRestrictScalarsEquiv_apply ℝ _).symm))))
-    (LinearMap.ext fun x ↦ by
-      simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap,
-        ContinuousLinearMap.domRestrict_apply, LinearMap.restrictScalars_apply,
-        LinearEquiv.refl_apply, ContinuousLinearMap.coe_restrictScalars']
-      exact congrArg L ((D : E →ₗ[ℂ] F).coe_kerRestrictScalarsEquiv_apply ℝ x))
-    (LinearMap.ext fun g ↦ (constraintToCoker_apply _ _ g).trans
-      ((cokerRestrictScalarsEquiv_symm_mk ℝ P _).symm.trans
-        (congrArg (P.cokerRestrictScalarsEquiv ℝ).symm (constraintToCoker_apply D L g).symm)))
-    (LinearMap.ext fun q ↦ Submodule.Quotient.induction_on _ q fun y ↦
-      ((congrArg (cokerProdHom (D.restrictScalars ℝ) (L.restrictScalars ℝ))
-        (cokerRestrictScalarsEquiv_symm_mk ℝ P y)).trans
-        (cokerProdHom_mk (D.restrictScalars ℝ) (L.restrictScalars ℝ) y)).trans
-        ((cokerRestrictScalarsEquiv_symm_mk ℝ (D : E →ₗ[ℂ] F) y.1).symm.trans
-          (congrArg ((D : E →ₗ[ℂ] F).cokerRestrictScalarsEquiv ℝ).symm
-            (cokerProdHom_mk D L y).symm)))
+    kerProdToKer_comp_kerRestrictScalarsEquiv domRestrict_comp_kerRestrictScalarsEquiv
+    constraintToCoker_comp_refl cokerProdHom_comp_cokerRestrictScalarsEquiv_symm
     (isComplexPositiveDetLine_iff.1 hz)
   have hz' : TensorProduct.congr (P.kerRestrictScalarsEquiv ℝ).detLineCongr
       (P.cokerRestrictScalarsEquiv ℝ).symm.detLineCongr.symm.dualMap
@@ -579,6 +628,8 @@ theorem isComplexPositiveDetLine_prod_iff
     Module.Finite.equiv (P.cokerRestrictScalarsEquiv ℝ)
   have : FiniteDimensional ℂ ((F × G) ⧸ LinearMap.range P) :=
     Module.Finite.of_restrictScalars_finite ℝ ℂ _
+  -- `(D.restrictScalars ℝ).range` is `LinearMap.range ((D : E →ₗ[ℂ] F).restrictScalars ℝ)` by
+  -- definition (`ContinuousLinearMap.coe_restrictScalars` is `rfl`), so the instance applies.
   have : Module.Finite ℝ (F ⧸ LinearMap.range ((D : E →ₗ[ℂ] F).restrictScalars ℝ)) :=
     ‹FiniteDimensional ℝ (F ⧸ (D.restrictScalars ℝ).range)›
   have : Module.Finite ℝ (F ⧸ LinearMap.range (D : E →ₗ[ℂ] F)) :=
