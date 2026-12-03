@@ -12,13 +12,24 @@ public import Mathlib.RingTheory.TensorProduct.Quotient
 # Base-change properties of induced quotient maps
 
 For a ring homomorphism `f : A →+* B`, the induced map `A/I → B/IB` is a base change
-of `f`. Hence it inherits every ring-homomorphism property stable under base change.
-This applies, in particular, to faithful flatness and finite presentation.
+of `f` (`Algebra.isPushout_quotient_map`). Hence it inherits every ring-homomorphism property
+stable under base change. This applies, in particular, to faithful flatness and finite
+presentation.
 -/
 
 public section
 
 open scoped TensorProduct
+
+/-- For an `A`-algebra `B` and an ideal `I` of `A`, the quotient `B ⧸ I B` is the base change of
+`B` along `A → A ⧸ I`. -/
+theorem Algebra.isPushout_quotient_map {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
+    (I : Ideal A) : Algebra.IsPushout A B (A ⧸ I) (B ⧸ I.map (algebraMap A B)) := by
+  let e := Algebra.TensorProduct.quotIdealMapEquivQuotTensor B I
+  let : Algebra B ((A ⧸ I) ⊗[A] B) := Algebra.TensorProduct.rightAlgebra
+  exact (Algebra.IsPushout.of_equiv e.symm (by
+    ext b
+    exact e.symm_apply_eq.2 (Algebra.TensorProduct.quotIdealMapEquivQuotTensor_mk B I b).symm)).symm
 
 namespace RingHom.IsStableUnderBaseChange
 
@@ -31,13 +42,7 @@ theorem quotientMap
     {A B : Type u} [CommRing A] [CommRing B] (f : A →+* B) (I : Ideal A) (hf : P f) :
     P (Ideal.quotientMap (I.map f) f Ideal.le_comap_map) := by
   algebraize [f]
-  let e := Algebra.TensorProduct.quotIdealMapEquivQuotTensor B I
-  let : Algebra B ((A ⧸ I) ⊗[A] B) := Algebra.TensorProduct.rightAlgebra
-  have : Algebra.IsPushout A B (A ⧸ I) (B ⧸ I.map (algebraMap A B)) :=
-    (Algebra.IsPushout.of_equiv e.symm (by
-      ext b
-      exact e.symm_apply_eq.2
-        (Algebra.TensorProduct.quotIdealMapEquivQuotTensor_mk B I b).symm)).symm
+  have := Algebra.isPushout_quotient_map (B := B) I
   -- The quotient algebra structure on `B ⧸ I.map f` is induced by this very quotient map.
   exact hP A B (A ⧸ I) (B ⧸ I.map (algebraMap A B)) hf
 
