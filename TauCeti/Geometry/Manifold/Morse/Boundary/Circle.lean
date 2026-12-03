@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.Orientation.AddCircle
 import Mathlib.Topology.Covering.AddCircle
 import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Algebra.AddCircle
+import TauCeti.Geometry.Manifold.Morse.Boundary.AddCircle
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -48,7 +49,7 @@ any lifts of the critical points). In particular the point `r + j π + π / 4`, 
 on the trajectory from `p_j` to `q_j` (`coe_mem_unstableSet_circleCosTwoMax`,
 `coe_mem_stableSet_circleCosTwoMin`). That trajectory leaves `p_j` in the direction `+∂_θ`, along
 which `f` decreases, and its sign is read off the orientation of the circle
-(`fundamentalSign_mul_trajectorySign_of_finrank_eq_one`). With `ε_j` the fundamental sign of `p_j`
+(`trajectorySign_coe_of_mvfderiv_eq`). With `ε_j` the fundamental sign of `p_j`
 for the positive orientation `AddCircle.orientation` of the circle, `1` exactly when `W^u(p_j)` is
 oriented by `+∂_θ`, and `η_i` the augmentation sign of `q_i`, the coefficient of `q_i` in the
 integral Morse boundary of `p_j` is `-ε_j η_i` for `i = j` and `ε_j η_i` otherwise
@@ -599,45 +600,24 @@ private theorem signedMorseBoundaryCoeff_circleCosTwo_self (hδ : 0 < δ)
           ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
           (circleCosTwoMaxCrit δ r j) *
         𝔬.augmentationSign (circleCosTwoMinCrit δ r j) := by
-  set oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
   have hpq : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) (circleCosTwoMaxCrit δ r j) =
       manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) (circleCosTwoMinCrit δ r j) + 1 := by
     rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ, manifoldMorseIndex_circleCosTwoMinCrit hδ]
-  set z := ((r + j * π + π / 4 : ℝ) : AddCircle (2 * π))
-  have hz : z ∈ hX.flow.unstableSet (circleCosTwoMaxCrit δ r j) ∩
-      hX.flow.stableSet (circleCosTwoMinCrit δ r j) := by
+  have hz : ((r + j * π + π / 4 : ℝ) : AddCircle (2 * π)) ∈
+      hX.flow.unstableSet (circleCosTwoMaxCrit δ r j) ∩
+        hX.flow.stableSet (circleCosTwoMinCrit δ r j) := by
     rw [coe_circleCosTwoMaxCrit, coe_circleCosTwoMinCrit]
     exact ⟨coe_mem_unstableSet_circleCosTwoMax hδ hX j, coe_mem_stableSet_circleCosTwoMin hδ hX j⟩
-  set b := (Module.Basis.singleton (Fin 1) ℝ).reindex (finCongr (finrank_self ℝ).symm)
-  -- The tangent spaces of the circle are `ℝ`, read through the local real lifts.
-  have hb : b.orientation = oM.orientationAt z := by
-    rw [Manifold.Orientation.orientationAt_reindex, AddCircle.orientationAt_orientation,
-      Module.Basis.orientation_reindex]
-    rfl
-  have hsign := fundamentalSign_mul_trajectorySign_of_finrank_eq_one
-    (isMorse_circleCosTwo hδ.ne' r) (finrank_self ℝ) 𝔬 oM hpq hz b hb ⟨0, by simp⟩
-  -- At `z`, `df` is `-2 δ` on the positive tangent vector `b 0 = 1`.
-  have hd : mvfderiv 𝓘(ℝ) (circleCosTwo δ r) z (b ⟨0, by simp⟩) = -(2 * δ) := by
-    have hb0 : b ⟨0, by simp⟩ = 1 := by simp [b]
-    rw [mvfderiv_circleCosTwo_coe, sin_two_mul_add_pi_div_four_sub, mul_one, hb0]
-    -- The map `u ↦ u • c` is applied to `1`, a tangent vector of the circle read in `ℝ`.
-    exact (ContinuousLinearMap.smulRight_apply (c := (1 : ℝ →L[ℝ] ℝ)) (x := (1 : ℝ))).trans
-      (by rw [one_apply_eq_self, one_smul])
-  have hs : 𝔬.augmentationSign (circleCosTwoMinCrit δ r j) *
-        (SignType.sign (mvfderiv 𝓘(ℝ) (circleCosTwo δ r) z (b ⟨0, by simp⟩)) : ℤ) =
-      -𝔬.augmentationSign (circleCosTwoMinCrit δ r j) := by
-    rw [hd, sign_neg (by linarith)]
-    simp
-  have hsign' := hsign.trans hs
   have hslice : hX.morseTrajectorySlice (circleCosTwoMaxCrit δ r j)
-      (circleCosTwoMinCrit δ r j) = {z} := by
+      (circleCosTwoMinCrit δ r j) = {((r + j * π + π / 4 : ℝ) : AddCircle (2 * π))} := by
     rw [coe_circleCosTwoMaxCrit, coe_circleCosTwoMinCrit]
     exact morseTrajectorySlice_circleCosTwo_eq hδ hX j
+  -- At `r + j π + π / 4`, `df` is multiplication by `-2 δ`.
   rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def, hslice,
-    finsum_mem_singleton]
-  rcases fundamentalSign_eq_one_or_eq_neg_one (hX := hX) (𝔬 := 𝔬) (oM := oM)
-    ((manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans (finrank_self ℝ).symm) with h | h <;>
-    rw [h] at hsign' ⊢ <;> linarith
+    finsum_mem_singleton, hX.trajectorySign_coe_of_mvfderiv_eq (isMorse_circleCosTwo hδ.ne' r) 𝔬
+      hpq hz ((mvfderiv_circleCosTwo_coe δ r _).trans
+        (by rw [sin_two_mul_add_pi_div_four_sub, mul_one])), sign_neg (by linarith)]
+  simp
 
 /-- **The integral Morse differential of the circle.** For `δ > 0`, every adapted pseudo-gradient
 and every choice of orientations of the unstable manifolds, the coefficient of the minimum
