@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.ODE.ExistUnique
+import Mathlib.Algebra.Order.Group.Pointwise.Bounds
 import TauCeti.Analysis.ODE.Extension
 import TauCeti.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.ODE.UniformTime
@@ -36,6 +37,13 @@ At a finite endpoint of the maximal interval the maximal solution has no cluster
 `(b, y) ∈ U`, by the finite-endpoint extension criterion `TauCeti.ode_exists_gt_of_mapClusterPt`.
 So its graph eventually leaves every compact subset of `U`, and conversely a solution whose
 graph stays in one compact subset of `U` on `[t₀, b)` extends through the finite time `b`.
+Reversing time, `t ↦ z (-t)` solves `z' t = -V (-t, z t)` in the reflected set
+`{(t, x) | (-t, x) ∈ U}`, which carries the results at a finite right endpoint over to a finite
+left endpoint.
+
+The construction and its API follow `TauCeti.maximalIntegralCurve`
+(`TauCeti/Geometry/Manifold/IntegralCurve/Maximal.lean`), adapted to time-dependent fields on a
+set `U ⊆ ℝ × E` of times and states.
 
 ## Main definitions
 
@@ -54,6 +62,8 @@ graph stays in one compact subset of `U` on `[t₀, b)` extends through the fini
   (`TauCeti.Ioo_subset_odeMaximalInterval`).
 * `TauCeti.hasDerivAt_odeMaximalSolution` and `TauCeti.mem_of_mem_odeMaximalInterval`: the
   maximal solution is a solution in `U` on its interval.
+* `TauCeti.neg_odeMaximalInterval` and `TauCeti.odeMaximalSolution_neg`: time reversal maps the
+  maximal interval and solution to those of the time-reversed equation in the reflected set.
 * `TauCeti.not_mapClusterPt_nhdsLT_odeMaximalSolution` and
   `TauCeti.eventually_notMem_nhdsLT_odeMaximalSolution`: at a finite right endpoint the maximal
   solution accumulates at no state over `U`, and its graph leaves every compact subset of `U`;
@@ -68,12 +78,15 @@ graph stays in one compact subset of `U` on `[t₀, b)` extends through the fini
 
 * G. Teschl, *Ordinary Differential Equations and Dynamical Systems*, Graduate Studies in
   Mathematics 140, American Mathematical Society (2012), §2.6, Theorem 2.13 and Corollary 2.15.
+* [michaellee94, mathlib4#26413: _Existence of maximal solutions for ODEs meeting
+  Picard--Lindelöf conditions_](https://github.com/leanprover-community/mathlib4/pull/26413),
+  for the maximal-solution and maximal-domain API direction.
 -/
 
 public section
 
 open Set Filter Topology
-open scoped NNReal
+open scoped NNReal Pointwise
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -92,6 +105,14 @@ def odeMaximalInterval (V : ℝ × E → E) (U : Set (ℝ × E)) (t₀ : ℝ) (x
   {t | ∃ z : ℝ → E, ∃ a b : ℝ, (∀ s ∈ Ioo a b, HasDerivAt z (V (s, z s)) s ∧ (s, z s) ∈ U) ∧
     z t₀ = x₀ ∧ t₀ ∈ Ioo a b ∧ t ∈ Ioo a b}
 
+/-- A time lies in the maximal interval of existence exactly when it lies in an open interval
+around `t₀` carrying a solution in `U` through `x₀` at time `t₀`. -/
+theorem mem_odeMaximalInterval :
+    t ∈ odeMaximalInterval V U t₀ x₀ ↔ ∃ z : ℝ → E, ∃ a b : ℝ,
+      (∀ s ∈ Ioo a b, HasDerivAt z (V (s, z s)) s ∧ (s, z s) ∈ U) ∧
+        z t₀ = x₀ ∧ t₀ ∈ Ioo a b ∧ t ∈ Ioo a b :=
+  Iff.rfl
+
 /-- A solution in `U` through `x₀` at time `t₀` on an open interval around `t₀` is defined on a
 subset of the maximal interval of existence. -/
 theorem Ioo_subset_odeMaximalInterval
@@ -105,9 +126,7 @@ theorem isOpen_odeMaximalInterval : IsOpen (odeMaximalInterval V U t₀ x₀) :=
   rintro t ⟨z, a, b, hz, hx, h₀, ht⟩
   exact ⟨Ioo a b, Ioo_subset_odeMaximalInterval hz h₀ hx, isOpen_Ioo, ht⟩
 
-/-- The maximal interval of existence is order-connected: every witness interval contains `t₀`,
-so a time between two elements lies in the witness interval of whichever of them is on the same
-side of `t₀`. -/
+/-- The maximal interval of existence is order-connected. -/
 theorem ordConnected_odeMaximalInterval : (odeMaximalInterval V U t₀ x₀).OrdConnected := by
   refine ⟨fun p hp q hq u hu ↦ ?_⟩
   rcases le_or_gt t₀ u with h | h
@@ -138,6 +157,36 @@ theorem self_mem_odeMaximalInterval_iff [CompleteSpace E] (hU : IsOpen U)
   obtain ⟨z, hz₀, hz⟩ := hloc t₀ h₀ x₀ (Metric.mem_closedBall_self (by positivity))
   exact Ioo_subset_odeMaximalInterval hz h₀ hz₀ h₀
 
+/-- Reversing time turns a solution of `z' t = V (t, z t)` in `U` on `Ioo a b` into a solution of
+`z' t = -V (-t, z t)` in the reflected set `{(t, x) | (-t, x) ∈ U}` on `Ioo (-b) (-a)`. -/
+private theorem hasDerivAt_neg_and_mem
+    (hz : ∀ s ∈ Ioo a b, HasDerivAt z (V (s, z s)) s ∧ (s, z s) ∈ U) :
+    ∀ s ∈ Ioo (-b) (-a), HasDerivAt (fun u ↦ z (-u)) (-V (-s, z (-s))) s ∧ (-s, z (-s)) ∈ U := by
+  intro s hs
+  have h := hz (-s) ⟨by linarith [hs.2], by linarith [hs.1]⟩
+  have hd := h.1.scomp s (hasDerivAt_neg s)
+  rw [neg_one_smul] at hd
+  exact ⟨hd, h.2⟩
+
+private theorem neg_odeMaximalInterval_subset :
+    -odeMaximalInterval V U t₀ x₀ ⊆
+      odeMaximalInterval (fun p ↦ -V (-p.1, p.2)) {p | (-p.1, p.2) ∈ U} (-t₀) x₀ := by
+  intro t ht
+  obtain ⟨z, a, b, hz, hx, h₀, ht⟩ := Set.mem_neg.1 ht
+  exact Ioo_subset_odeMaximalInterval (z := fun u ↦ z (-u)) (hasDerivAt_neg_and_mem hz)
+    ⟨neg_lt_neg h₀.2, neg_lt_neg h₀.1⟩ (by simpa using hx)
+    ⟨by linarith [ht.2], by linarith [ht.1]⟩
+
+/-- **Time reversal of the maximal interval.** The maximal interval of existence of
+`z' t = -V (-t, z t)` in the reflected set `{(t, x) | (-t, x) ∈ U}` through `x₀` at time `-t₀` is
+the negation of that of `z' t = V (t, z t)` in `U` through `x₀` at time `t₀`. -/
+theorem neg_odeMaximalInterval :
+    -odeMaximalInterval V U t₀ x₀ =
+      odeMaximalInterval (fun p ↦ -V (-p.1, p.2)) {p | (-p.1, p.2) ∈ U} (-t₀) x₀ := by
+  refine neg_odeMaximalInterval_subset.antisymm (Set.neg_subset.1 ?_)
+  simpa using neg_odeMaximalInterval_subset (V := fun p ↦ -V (-p.1, p.2))
+    (U := {p | (-p.1, p.2) ∈ U}) (t₀ := -t₀) (x₀ := x₀)
+
 /-- The maximal interval of existence contains an open interval around `t₀` with the same right
 endpoint. -/
 theorem exists_Ioo_subset_odeMaximalInterval_of_isLUB
@@ -158,15 +207,11 @@ endpoint. -/
 theorem exists_Ioo_subset_odeMaximalInterval_of_isGLB
     (ha : IsGLB (odeMaximalInterval V U t₀ x₀) a) :
     ∃ b > t₀, a < t₀ ∧ Ioo a b ⊆ odeMaximalInterval V U t₀ x₀ := by
-  have h₀ := self_mem_odeMaximalInterval_of_nonempty ha.nonempty
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isOpen_odeMaximalInterval t₀ h₀
-  rw [Real.ball_eq_Ioo] at hball
-  have hhalf : t₀ - ε / 2 ∈ odeMaximalInterval V U t₀ x₀ := hball ⟨by linarith, by linarith⟩
-  refine ⟨t₀ + ε / 2, by linarith, lt_of_le_of_lt (ha.1 hhalf) (by linarith), fun t ht ↦ ?_⟩
-  rcases le_or_gt t t₀ with h | h
-  · obtain ⟨s, hs, -, hst⟩ := ha.exists_between ht.1
-    exact ordConnected_odeMaximalInterval.out hs h₀ ⟨hst.le, h⟩
-  · exact hball ⟨by linarith, by linarith [ht.2]⟩
+  rw [← isLUB_neg', neg_odeMaximalInterval] at ha
+  obtain ⟨b, hb, ht₀, hsub⟩ := exists_Ioo_subset_odeMaximalInterval_of_isLUB ha
+  refine ⟨-b, by linarith, by linarith, fun t ht ↦ ?_⟩
+  rw [← Set.neg_mem_neg, neg_odeMaximalInterval]
+  exact hsub ⟨by linarith [ht.2], by linarith [ht.1]⟩
 
 /-- **The maximal solution** of `z' t = V (t, z t)` in `U` through `x₀` at time `t₀`: at a time of
 `TauCeti.odeMaximalInterval V U t₀ x₀` it is the value there of one solution defined at that time,
@@ -245,42 +290,6 @@ private theorem exists_gt_mem_odeMaximalInterval (hU : IsOpen U) {c : ℝ} {δ :
   exact ⟨s, hbs, Ioo_subset_odeMaximalInterval hδU ⟨h₀.1, h₀.2.trans (hbs.trans hsc)⟩ hδ₀
     ⟨h₀.1.trans (h₀.2.trans hbs), hsc⟩⟩
 
-/-- A solution `δ` on `Ioo c b` agreeing on `Ioo a b` with the maximal solution, with
-`t₀ ∈ Ioo a b` and `c < a`, and accumulating as `t → a⁺` at a state `y` with `(a, y) ∈ U`, puts a
-time before `a` in the maximal interval: near `a` its graph stays in `U`. -/
-private theorem exists_lt_mem_odeMaximalInterval (hU : IsOpen U) {c : ℝ} {δ : ℝ → E} {y : E}
-    (hy : (a, y) ∈ U) (h₀ : t₀ ∈ Ioo a b)
-    (hsub : Ioo a b ⊆ odeMaximalInterval V U t₀ x₀) (hca : c < a)
-    (hδ : ∀ t ∈ Ioo c b, HasDerivAt δ (V (t, δ t)) t)
-    (hδeq : EqOn δ (odeMaximalSolution V U t₀ x₀) (Ioo a b))
-    (hcl : MapClusterPt y (𝓝[>] a) (odeMaximalSolution V U t₀ x₀)) :
-    ∃ s < a, s ∈ odeMaximalInterval V U t₀ x₀ := by
-  have hδc : ContinuousAt δ a := (hδ a ⟨hca, h₀.1.trans h₀.2⟩).continuousAt
-  -- The cluster point `y` is `δ a`, as `δ` is continuous at `a` and agrees with the maximal
-  -- solution on the right of `a`.
-  have hδa : δ a = y := by
-    have hev : odeMaximalSolution V U t₀ x₀ =ᶠ[𝓝[>] a] δ := by
-      filter_upwards [Ioo_mem_nhdsGT (h₀.1.trans h₀.2)] with t ht using (hδeq ht).symm
-    rw [MapClusterPt, Filter.map_congr hev] at hcl
-    exact (eq_of_nhds_neBot (hcl.mono (hδc.tendsto.mono_left nhdsWithin_le_nhds))).symm
-  -- Near `a` the graph of `δ` stays in the open set `U`.
-  have haU : (a, δ a) ∈ U := hδa ▸ hy
-  obtain ⟨ε, hε, hεU⟩ := Metric.eventually_nhds_iff_ball.1
-    ((continuousAt_id.prodMk hδc).eventually (hU.mem_nhds haU))
-  set c' := max c (a - ε)
-  have hδU : ∀ t ∈ Ioo c' b, HasDerivAt δ (V (t, δ t)) t ∧ (t, δ t) ∈ U := by
-    refine fun t ht ↦ ⟨hδ t ⟨(le_max_left _ _).trans_lt ht.1, ht.2⟩, ?_⟩
-    rcases lt_or_ge a t with hat | hat
-    · rw [hδeq ⟨hat, ht.2⟩]
-      exact mem_of_mem_odeMaximalInterval (hsub ⟨hat, ht.2⟩)
-    · refine hεU t ?_
-      rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-      constructor <;> linarith [(le_max_right c (a - ε)).trans_lt ht.1]
-  have hδ₀ : δ t₀ = x₀ := by rw [hδeq h₀, odeMaximalSolution_self]
-  obtain ⟨s, hcs, hsa⟩ := exists_between (max_lt hca (by linarith) : c' < a)
-  exact ⟨s, hsa, Ioo_subset_odeMaximalInterval hδU ⟨(hcs.trans hsa).trans h₀.1, h₀.2⟩ hδ₀
-    ⟨hcs, hsa.trans (h₀.1.trans h₀.2)⟩⟩
-
 variable (hVL : ∀ p ∈ U, ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
   ∀ r, LipschitzOnWith K (fun x ↦ V (r, x)) {x | (r, x) ∈ s})
 include hVL
@@ -314,13 +323,39 @@ theorem hasDerivAt_odeMaximalSolution (h : t ∈ odeMaximalInterval V U t₀ x�
   rw [heq ht]
   exact (hz t ht).1.congr_of_eventuallyEq (heq.eventuallyEq_of_mem (Ioo_mem_nhds ht.1 ht.2))
 
+omit [NormedSpace ℝ E] in
+/-- The time-reversed field inherits the Lipschitz bound in the state on the reflected set. -/
+private theorem exists_lipschitzOnWith_neg :
+    ∀ p ∈ {p : ℝ × E | (-p.1, p.2) ∈ U}, ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
+      ∀ r, LipschitzOnWith K (fun x ↦ -V (-r, x)) {x | (r, x) ∈ s} := by
+  intro p hp
+  obtain ⟨K, s, hs, hK⟩ := hVL _ hp
+  exact ⟨K, (fun q : ℝ × E ↦ (-q.1, q.2)) ⁻¹' s,
+    (by fun_prop : Continuous fun q : ℝ × E ↦ (-q.1, q.2)).continuousAt.preimage_mem_nhds hs,
+    fun r ↦ (hK (-r)).neg⟩
+
+/-- **Time reversal of the maximal solution.** If `V` is Lipschitz in the state, locally uniformly
+in time, on `U`, then `t ↦ TauCeti.odeMaximalSolution V U t₀ x₀ (-t)` is the maximal solution of
+`z' t = -V (-t, z t)` in the reflected set `{(t, x) | (-t, x) ∈ U}` through `x₀` at time `-t₀`. -/
+theorem odeMaximalSolution_neg (t : ℝ) :
+    odeMaximalSolution V U t₀ x₀ (-t) =
+      odeMaximalSolution (fun p ↦ -V (-p.1, p.2)) {p | (-p.1, p.2) ∈ U} (-t₀) x₀ t := by
+  by_cases h : -t ∈ odeMaximalInterval V U t₀ x₀
+  · obtain ⟨z, a, b, hz, hx, h₀, ht, heq⟩ := exists_odeMaximalSolution_eq h
+    rw [heq]
+    exact (eqOn_odeMaximalSolution (exists_lipschitzOnWith_neg hVL) (z := fun u ↦ z (-u))
+      (hasDerivAt_neg_and_mem hz) ⟨neg_lt_neg h₀.2, neg_lt_neg h₀.1⟩ (by simpa using hx)
+      ⟨by linarith [ht.2], by linarith [ht.1]⟩).symm
+  · have h' : t ∉ odeMaximalInterval (fun p ↦ -V (-p.1, p.2)) {p | (-p.1, p.2) ∈ U} (-t₀) x₀ := by
+      rwa [← neg_odeMaximalInterval, Set.mem_neg]
+    rw [odeMaximalSolution_of_notMem h, odeMaximalSolution_of_notMem h']
+
 variable [CompleteSpace E] (hU : IsOpen U) (hVc : ContinuousOn V U)
 include hU hVc
 
 /-- **The maximal solution has no cluster point over `U` at a finite right endpoint.** If the
 maximal interval of existence has least upper bound `b`, then as `t → b⁻` the maximal solution does
-not accumulate at any state `y` with `(b, y) ∈ U`: the finite-endpoint extension criterion would
-otherwise extend it past `b`. -/
+not accumulate at any state `y` with `(b, y) ∈ U`. -/
 theorem not_mapClusterPt_nhdsLT_odeMaximalSolution
     (hb : IsLUB (odeMaximalInterval V U t₀ x₀) b) {y : E} (hy : (b, y) ∈ U) :
     ¬ MapClusterPt y (𝓝[<] b) (odeMaximalSolution V U t₀ x₀) := by
@@ -349,13 +384,17 @@ does not accumulate at any state `y` with `(a, y) ∈ U`. -/
 theorem not_mapClusterPt_nhdsGT_odeMaximalSolution
     (ha : IsGLB (odeMaximalInterval V U t₀ x₀) a) {y : E} (hy : (a, y) ∈ U) :
     ¬ MapClusterPt y (𝓝[>] a) (odeMaximalSolution V U t₀ x₀) := by
+  -- Reverse time and apply the result at the finite right endpoint `-a`.
   intro hcl
-  obtain ⟨b, hb, ha₀, hsub⟩ := exists_Ioo_subset_odeMaximalInterval_of_isGLB ha
-  obtain ⟨c, hca, δ, hδ, hδeq⟩ := ode_exists_lt_of_mapClusterPt
-    (hVc.eventually_continuousAt (hU.mem_nhds hy)) (hVL _ hy)
-    (fun t ht ↦ hasDerivAt_odeMaximalSolution hVL (hsub ht)) hcl
-  obtain ⟨s, hsa, hs⟩ := exists_lt_mem_odeMaximalInterval hU hy ⟨ha₀, hb⟩ hsub hca hδ hδeq hcl
-  exact (ha.1 hs).not_gt hsa
+  have hσ : Continuous fun p : ℝ × E ↦ (-p.1, p.2) := by fun_prop
+  rw [← isLUB_neg', neg_odeMaximalInterval] at ha
+  refine not_mapClusterPt_nhdsLT_odeMaximalSolution (V := fun p ↦ -V (-p.1, p.2))
+    (U := {p | (-p.1, p.2) ∈ U}) (exists_lipschitzOnWith_neg hVL)
+    (hU.preimage hσ) (hVc.comp hσ.continuousOn fun _ hp ↦ hp).neg ha (y := y)
+    (by simpa using hy) ?_
+  refine MapClusterPt.of_comp (φ := Neg.neg) (p := 𝓝[>] a)
+    (by simpa using tendsto_neg_nhdsGT_neg (a := -a)) ?_
+  simpa [Function.comp_def, ← odeMaximalSolution_neg hVL] using hcl
 
 /-- **The escape lemma at a finite left endpoint.** If the maximal interval of existence has
 greatest lower bound `a`, the graph `t ↦ (t, z t)` of the maximal solution eventually leaves every
@@ -399,19 +438,19 @@ theorem mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ioc (h₀ : (t₀, x₀) �
     (hmaps : MapsTo (fun t ↦ (t, odeMaximalSolution V U t₀ x₀ t))
       (odeMaximalInterval V U t₀ x₀ ∩ Ioc a t₀) C) :
     a ∈ odeMaximalInterval V U t₀ x₀ := by
-  have hself := (self_mem_odeMaximalInterval_iff hU hVc hVL).2 h₀
-  by_contra haJ
-  -- The maximal interval lies above `a`, so it has a greatest lower bound `a' ≥ a`.
-  have hlb : a ∈ lowerBounds (odeMaximalInterval V U t₀ x₀) := fun u hu ↦ le_of_not_ge fun hua ↦
-    haJ (ordConnected_odeMaximalInterval.out hu hself ⟨hua, ha⟩)
-  have hglb := isGLB_csInf ⟨t₀, hself⟩ ⟨a, hlb⟩
-  obtain ⟨_, hb', ha't₀, hsub⟩ := exists_Ioo_subset_odeMaximalInterval_of_isGLB hglb
-  -- After `a'` the graph stays in `C`, which it must eventually leave.
-  have hin : ∀ᶠ t in 𝓝[>] sInf (odeMaximalInterval V U t₀ x₀),
-      (t, odeMaximalSolution V U t₀ x₀ t) ∈ C := by
-    filter_upwards [Ioo_mem_nhdsGT ha't₀] with t ht
-    exact hmaps ⟨hsub ⟨ht.1, ht.2.trans hb'⟩, (le_csInf ⟨t₀, hself⟩ hlb).trans_lt ht.1, ht.2.le⟩
-  exact (hin.and (eventually_notMem_nhdsGT_odeMaximalSolution hVL hU hVc hglb hC hCU)).exists.elim
-    fun _ h ↦ h.2 h.1
+  -- Reverse time: on `[-t₀, -a)` the reversed graph lies in the reflection of `C`.
+  have hσ : Continuous fun p : ℝ × E ↦ (-p.1, p.2) := by fun_prop
+  rw [← Set.neg_mem_neg, neg_odeMaximalInterval]
+  refine mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ico (V := fun p ↦ -V (-p.1, p.2))
+    (U := {p | (-p.1, p.2) ∈ U}) (exists_lipschitzOnWith_neg hVL)
+    (hU.preimage hσ) (hVc.comp hσ.continuousOn fun _ hp ↦ hp).neg (by simpa using h₀)
+    (neg_le_neg ha) (hC.image hσ) ?_ ?_
+  · rintro _ ⟨p, hp, rfl⟩
+    simpa using hCU hp
+  · rintro t ⟨ht, ht'⟩
+    rw [← neg_odeMaximalInterval, Set.mem_neg] at ht
+    refine ⟨(-t, odeMaximalSolution V U t₀ x₀ (-t)),
+      hmaps ⟨ht, by linarith [ht'.2], by linarith [ht'.1]⟩, ?_⟩
+    simp [odeMaximalSolution_neg hVL]
 
 end TauCeti
