@@ -1,0 +1,178 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
+public import Mathlib.RingTheory.Flat.Basic
+
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.TensorProduct.Tower
+
+/-!
+# Linear retractions of base-changed maps
+
+For a commutative semiring `R`, an `R`-algebra `A`, and `f : M →ₗ[R] N`, pure tensors `1 ⊗ₜ y`
+generate `A ⊗[R] N` over `A`, so any `R`-linear map `L : N →ₗ[R] A ⊗[R] M` with `L (f y) = 1 ⊗ₜ y`
+extends to an `A`-linear left inverse of `f.baseChange A`. Hence `f.baseChange A` admits an
+`A`-linear retraction iff it admits an `R`-linear retraction.
+
+When `A` carries a compatible module structure over a division ring `K` (e.g. a `p`-adic period
+ring over `ℤ_[p]` and `ℚ_[p]`), any injective `f.baseChange A` splits `K`-linearly, hence
+`R`-linearly, and therefore `A`-linearly. Combined with flatness of `A` over `R`, the base change
+of an injective `R`-linear map—or of a finite jointly injective family—admits an `A`-linear left
+inverse.
+
+## Main results
+
+* `LinearMap.exists_leftInverse_baseChange_iff`,
+  `LinearMap.exists_leftInverse_baseChange_iff_exists_restrictScalars`: `A`-linear retractions of
+  `f.baseChange A` correspond to `R`-linear retractions and to `R`-linear maps `L` with
+  `L (f y) = 1 ⊗ₜ y`.
+* `LinearMap.piRight_comp_pi_baseChange`,
+  `LinearMap.exists_leftInverse_pi_baseChange_iff_baseChange_pi`: finite-family naturality and
+  retraction equivalence along `TensorProduct.piRight`.
+* `LinearMap.exists_leftInverse_baseChange_iff_injective`,
+  `LinearMap.exists_leftInverse_pi_baseChange_iff_injective`: over a division-ring scalar tower,
+  existence of an `A`-linear left inverse is equivalent to injectivity.
+* `LinearMap.exists_leftInverse_baseChange_of_flat`,
+  `LinearMap.exists_leftInverse_pi_baseChange_of_flat`: flat base change of an injective map or a
+  finite jointly injective family admits an `A`-linear left inverse.
+
+## Provenance
+
+Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
+Anthropic, PBC), file `src/Lib/PadicHodge/Crystalline/Regularity.lean`
+(`New.Period.exists_leftInverse_baseChange`), generalized from `B_max / ℚ_[p] / ℤ_[p]` to
+arbitrary commutative rings, division-ring scalar towers, and single-map / finite-family
+characterizations.
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace LinearMap
+
+section Semiring
+
+variable {R A M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+/-- `f.baseChange A` has an `A`-linear left inverse iff some `L : N →ₗ[R] A ⊗[R] M` satisfies
+`L (f y) = 1 ⊗ₜ y` for all `y : M`. -/
+theorem exists_leftInverse_baseChange_iff (f : M →ₗ[R] N) :
+    (∃ Ψ : A ⊗[R] N →ₗ[A] A ⊗[R] M, Function.LeftInverse Ψ (f.baseChange A)) ↔
+      ∃ L : N →ₗ[R] A ⊗[R] M, ∀ y : M, L (f y) = (1 : A) ⊗ₜ[R] y := by
+  constructor
+  · rintro ⟨Ψ, hΨ⟩
+    exact ⟨Ψ.restrictScalars R ∘ₗ TensorProduct.mk R A N 1, fun y ↦ by
+      simpa [LinearMap.baseChange_tmul] using hΨ ((1 : A) ⊗ₜ[R] y)⟩
+  · rintro ⟨L, hL⟩
+    refine ⟨L.liftBaseChange A, fun x ↦ ?_⟩
+    induction x with
+    | tmul a y => simp [LinearMap.baseChange_tmul, hL, TensorProduct.smul_tmul']
+    | add x y hx hy => simp [hx, hy]
+
+/-- `f.baseChange A` admits an `A`-linear left inverse iff it admits an `R`-linear left inverse. -/
+theorem exists_leftInverse_baseChange_iff_exists_restrictScalars (f : M →ₗ[R] N) :
+    (∃ Ψ : A ⊗[R] N →ₗ[A] A ⊗[R] M, Function.LeftInverse Ψ (f.baseChange A)) ↔
+      ∃ Φ : A ⊗[R] N →ₗ[R] A ⊗[R] M, Function.LeftInverse Φ (f.baseChange A) :=
+  ⟨fun ⟨Ψ, hΨ⟩ ↦ ⟨Ψ.restrictScalars R, hΨ⟩, fun ⟨Φ, hΦ⟩ ↦
+    (exists_leftInverse_baseChange_iff f).mpr ⟨Φ ∘ₗ TensorProduct.mk R A N 1, fun y ↦ by
+      simpa [LinearMap.baseChange_tmul] using hΦ ((1 : A) ⊗ₜ[R] y)⟩⟩
+
+/-- Composing `(LinearMap.pi f).baseChange A` with `TensorProduct.piRight` recovers
+`LinearMap.pi (fun i ↦ (f i).baseChange A)`. -/
+theorem piRight_comp_pi_baseChange {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {N : κ → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+    (f : ∀ i : κ, M →ₗ[R] N i) :
+    (TensorProduct.piRight R A A N).toLinearMap ∘ₗ (LinearMap.pi f).baseChange A =
+    LinearMap.pi fun i ↦ (f i).baseChange A := by
+  ext y i
+  simp [TensorProduct.piRight]
+
+/-- For a finite family `f : ∀ i, M →ₗ[R] N i`, `LinearMap.pi (fun i ↦ (f i).baseChange A)` admits
+an `A`-linear left inverse iff `(LinearMap.pi f).baseChange A` does. -/
+theorem exists_leftInverse_pi_baseChange_iff_baseChange_pi {κ : Type*} [Finite κ]
+    {N : κ → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+    (f : ∀ i : κ, M →ₗ[R] N i) :
+    (∃ Ψ : ((i : κ) → A ⊗[R] N i) →ₗ[A] A ⊗[R] M,
+        Function.LeftInverse Ψ (LinearMap.pi fun i ↦ (f i).baseChange A)) ↔
+      ∃ Ψ' : A ⊗[R] ((i : κ) → N i) →ₗ[A] A ⊗[R] M,
+        Function.LeftInverse Ψ' ((LinearMap.pi f).baseChange A) := by
+  classical
+  have := Fintype.ofFinite κ
+  let e := TensorProduct.piRight R A A N
+  have hcomp := piRight_comp_pi_baseChange (A := A) f
+  constructor
+  · rintro ⟨Ψ, hΨ⟩
+    refine ⟨Ψ ∘ₗ e.toLinearMap, fun x ↦ ?_⟩
+    simpa [LinearMap.comp_apply, e] using (congrArg Ψ (LinearMap.congr_fun hcomp x)).trans (hΨ x)
+  · rintro ⟨Ψ', hΨ'⟩
+    refine ⟨Ψ' ∘ₗ e.symm.toLinearMap, fun x ↦ ?_⟩
+    have hx : (LinearMap.pi fun i ↦ (f i).baseChange A) x = e ((LinearMap.pi f).baseChange A x) :=
+      (LinearMap.congr_fun hcomp x).symm
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hx, e.symm_apply_apply]
+    exact hΨ' x
+
+end Semiring
+
+section DivisionRing
+
+variable (K : Type*) {R A M N : Type*} [CommRing R] [DivisionRing K] [CommRing A]
+  [Algebra R K] [Algebra R A] [Module K A] [IsScalarTower R K A]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+include K
+
+/-- Over an `R`-algebra `A` with a compatible `K`-module structure for a division ring `K`,
+`f.baseChange A` has an `A`-linear left inverse iff it is injective. -/
+theorem exists_leftInverse_baseChange_iff_injective (f : M →ₗ[R] N) :
+    (∃ Ψ : A ⊗[R] N →ₗ[A] A ⊗[R] M, Function.LeftInverse Ψ (f.baseChange A)) ↔
+      Function.Injective (f.baseChange A) := by
+  refine ⟨fun ⟨_, hΨ⟩ ↦ hΨ.injective, fun hf ↦ ?_⟩
+  let Φ : A ⊗[R] M →ₗ[K] A ⊗[R] N := TensorProduct.AlgebraTensorModule.lTensor K A f
+  have hΦ : LinearMap.ker Φ = ⊥ := LinearMap.ker_eq_bot.mpr hf
+  refine (exists_leftInverse_baseChange_iff f).mpr
+    ⟨Φ.leftInverse.restrictScalars R ∘ₗ TensorProduct.mk R A N 1, fun y ↦ ?_⟩
+  simpa [Φ] using LinearMap.leftInverse_apply_of_inj hΦ ((1 : A) ⊗ₜ[R] y)
+
+/-- Finite-family counterpart of `exists_leftInverse_baseChange_iff_injective`. -/
+theorem exists_leftInverse_pi_baseChange_iff_injective {κ : Type*} [Finite κ]
+    {N : κ → Type*} [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)]
+    (f : ∀ i : κ, M →ₗ[R] N i) :
+    (∃ Ψ : ((i : κ) → A ⊗[R] N i) →ₗ[A] A ⊗[R] M,
+        Function.LeftInverse Ψ (LinearMap.pi fun i ↦ (f i).baseChange A)) ↔
+      Function.Injective (LinearMap.pi fun i ↦ (f i).baseChange A) := by
+  classical
+  have := Fintype.ofFinite κ
+  rw [exists_leftInverse_pi_baseChange_iff_baseChange_pi,
+    exists_leftInverse_baseChange_iff_injective K,
+    ← piRight_comp_pi_baseChange (A := A) f, LinearMap.coe_comp]
+  exact ((TensorProduct.piRight R A A N).injective.of_comp_iff _).symm
+
+/-- Flat base change of an injective `R`-linear map admits an `A`-linear left inverse when `A`
+carries a compatible `K`-module structure over a division ring `K`. -/
+theorem exists_leftInverse_baseChange_of_flat [Module.Flat R A] {f : M →ₗ[R] N}
+    (hf : Function.Injective f) :
+    ∃ Ψ : A ⊗[R] N →ₗ[A] A ⊗[R] M, Function.LeftInverse Ψ (f.baseChange A) :=
+  (exists_leftInverse_baseChange_iff_injective K f).mpr
+    (Module.Flat.lTensor_preserves_injective_linearMap f hf)
+
+/-- Flat base change of a finite jointly injective family admits an `A`-linear left inverse when
+`A` carries a compatible `K`-module structure over a division ring `K`. -/
+theorem exists_leftInverse_pi_baseChange_of_flat [Module.Flat R A] {κ : Type*} [Finite κ]
+    {N : κ → Type*} [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)]
+    (f : ∀ i : κ, M →ₗ[R] N i) (hf : ∀ x : M, (∀ i : κ, f i x = 0) → x = 0) :
+    ∃ Ψ : ((i : κ) → A ⊗[R] N i) →ₗ[A] A ⊗[R] M,
+      Function.LeftInverse Ψ (LinearMap.pi fun i ↦ (f i).baseChange A) := by
+  rw [exists_leftInverse_pi_baseChange_iff_baseChange_pi]
+  refine exists_leftInverse_baseChange_of_flat K (f := LinearMap.pi f) ?_
+  simpa [injective_iff_map_eq_zero, funext_iff] using hf
+
+end DivisionRing
+
+end LinearMap
