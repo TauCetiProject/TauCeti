@@ -56,8 +56,8 @@ count are infinite, and both indices are `0`.
   `New.heckeFun_iwahoriDoubleCoset_eq_iwahoriDegree_smul`, `New.heckeCoset_mulSingle_zero_eq`);
   here it is stated as an index for an arbitrary valuation subring, the infinite case included,
   and evaluated explicitly for minuscule uniformizer coweights
-  (`ValuationSubring.relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne`,
-  `ValuationSubring.relIndex_toConjAct_diagGL_mulSingle_bot_smul_map_iwahoriOne`).
+  (`TauCeti.relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne`,
+  `TauCeti.relIndex_toConjAct_diagGL_mulSingle_bot_smul_map_iwahoriOne`).
 -/
 
 public section
@@ -286,17 +286,9 @@ theorem relIndex_toConjAct_diagGL_smul_map_iwahoriOne {t : m → Kˣ}
     have := Infinite.of_injective f hf_inj
     rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
 
-end TauCeti
+section Uniformizer
 
-namespace ValuationSubring
-
-open Matrix TauCeti
-open scoped Pointwise
-
-section IwahoriIndex
-
-variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] [LinearOrder m]
-  {ϖ : Kˣ} (hϖ_lt : A.valuation (ϖ : K) < 1)
+variable {ϖ : Kˣ} (hϖ_lt : A.valuation (ϖ : K) < 1)
   (hϖ_max : ∀ x : K, A.valuation x < 1 → A.valuation x ≤ A.valuation (ϖ : K))
 include hϖ_lt hϖ_max
 
@@ -351,10 +343,10 @@ theorem relIndex_toConjAct_diagGL_mulSingle_bot_smul_map_iwahoriOne [OrderBot m]
   have heq : Pi.mulSingle (⊥ : m) ϖ = fun i : m ↦ if i = ⊥ then ϖ else 1 := by
     ext i
     by_cases hi : i = ⊥ <;> simp [hi, Pi.mulSingle_eq_of_ne]
-  rw [heq, A.relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne hϖ_lt hϖ_max (· = ⊥)
+  rw [heq, relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne A hϖ_lt hϖ_max (· = ⊥)
     (fun _ _ hab hb ↦ le_bot_iff.mp (hb ▸ hab))]
   simp [Fintype.card_subtype_compl]
 
-end IwahoriIndex
+end Uniformizer
 
-end ValuationSubring
+end TauCeti
