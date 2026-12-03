@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.KnotTheory.Foam.ClosedWeb.Faces
+public import TauCeti.KnotTheory.Foam.ClosedWeb.Faces.Basic
 
 /-!
 # Labels and orientations along small web faces
