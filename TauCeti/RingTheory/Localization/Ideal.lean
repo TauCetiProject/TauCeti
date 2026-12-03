@@ -42,6 +42,10 @@ The contraction of an extended ideal from a localization away from `r` is descri
 `IsLocalization.Away.algebraMap_mem_map_algebraMap_iff`: it consists of the elements which some
 power of `r` multiplies into the ideal, that is, the saturation of the ideal by `r`.
 
+A maximal ideal of the localization away from `r` contracts to a prime of `R` maximal among those
+not containing `r`: every prime strictly containing the contraction contains `r`
+(`IsLocalization.Away.mem_of_under_lt`).
+
 The kernel of the localization map at a prime `Q` lies in every prime contained in `Q`
 (`IsLocalization.AtPrime.ker_algebraMap_le`).
 
@@ -160,6 +164,20 @@ theorem algebraMap_mem_map_algebraMap_iff (I : Ideal R) (x : R) :
     algebraMap R S x ∈ I.map (algebraMap R S) ↔ ∃ n : ℕ, r ^ n * x ∈ I := by
   simp [IsLocalization.algebraMap_mem_map_algebraMap_iff (Submonoid.powers r),
     Submonoid.mem_powers_iff]
+
+/-- A prime of `R` strictly containing the contraction of a maximal ideal of the localization away
+from `r` contains `r`: the contraction is maximal among the primes not containing `r`. -/
+theorem mem_of_under_lt {𝔪 : Ideal S} [𝔪.IsMaximal] {Q : Ideal R} [Q.IsPrime] (h : 𝔪.under R < Q) :
+    r ∈ Q := by
+  by_contra hr
+  have hdisj : Disjoint (Submonoid.powers r : Set R) Q :=
+    (Ideal.disjoint_powers_iff_notMem_of_isPrime r).mpr hr
+  have hle : 𝔪 ≤ Q.map (algebraMap R S) :=
+    (IsLocalization.map_under (Submonoid.powers r) S 𝔪).ge.trans (Ideal.map_mono h.le)
+  have heq := ‹𝔪.IsMaximal›.eq_of_le
+    (IsLocalization.isPrime_of_isPrime_disjoint _ S Q ‹_› hdisj).ne_top hle
+  refine h.ne ?_
+  rw [heq, IsLocalization.under_map_of_isPrime_disjoint _ S ‹_› hdisj]
 
 end IsLocalization.Away
 
