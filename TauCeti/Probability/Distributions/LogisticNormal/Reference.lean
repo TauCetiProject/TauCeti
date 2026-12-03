@@ -146,7 +146,7 @@ theorem logisticNormalReferenceMatrix_apply (r s : ι)
   have h := congrArg (fun f ↦ f (EuclideanSpace.single j 1) i)
     (toEuclideanLin_logisticNormalReferenceMatrix r s)
   simp only [Matrix.toEuclideanLin, Matrix.toLpLin_apply, PiLp.toLp_apply,
-    PiLp.ofLp_single, Matrix.mulVec_single_one, Matrix.col_apply, LinearEquiv.coe_coe,
+    PiLp.ofLp_single, Matrix.mulVec_single_one, Matrix.col_apply, LinearEquiv.coe_toLinearMap,
     logisticNormalReferenceEquiv_apply, Equiv.funSplitAt_symm_apply] at h
   rw [h]
   split_ifs <;> simp_all [Subtype.ext_iff, j.property]
@@ -170,7 +170,7 @@ theorem logisticNormalReferenceMatrix_mul_reverse (r s : ι) :
     toEuclideanLin_logisticNormalReferenceMatrix]
   ext z j
   simpa only [logisticNormalReferenceEquiv_symm, LinearMap.comp_apply, LinearMap.id_apply,
-    LinearEquiv.coe_coe] using
+    LinearEquiv.coe_toLinearMap] using
     congrArg (fun x ↦ x j) ((logisticNormalReferenceEquiv r s).symm_apply_apply z)
 
 /-- Changing log-ratio reference preserves covariance validity in both directions. -/
@@ -208,7 +208,7 @@ theorem logisticNormalMeasure_change_reference (r s : ι)
           (logisticNormalReferenceMatrix r s).transpose) := by
   by_cases hS : S.PosSemidef
   · have hG := map_affine_multivariateGaussian m hS (logisticNormalReferenceMatrix r s) 0
-    simp only [toEuclideanLin_logisticNormalReferenceMatrix, LinearEquiv.coe_coe,
+    simp only [toEuclideanLin_logisticNormalReferenceMatrix, LinearEquiv.coe_toLinearMap,
       add_zero] at hG
     have hB : Measurable (fun x ↦ logisticNormalReferenceEquiv r s x) :=
       (logisticNormalReferenceEquiv r s).toContinuousLinearEquiv.continuous.measurable

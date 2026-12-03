@@ -141,7 +141,7 @@ theorem mpullback_mk_timeForm (p : PositivePeriod) :
   have hx := DFunLike.congr_fun (congrFun (congrArg Subtype.val h) x) v
   simp only [SmoothForm.coe_mpullback, mpullback_apply] at hx ⊢
   rw [timeForm_apply, hx]
-  simp only [SetLike.val_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [SetLike.val_smul, Pi.smul_apply, _root_.smul_apply, smul_eq_mul]
   field_simp [(p.property.ne' : (p : ℝ) ≠ 0)]
 
 /-- The exterior derivative of the time form is `dp ∧ β`. -/
@@ -158,7 +158,7 @@ theorem mextDeriv_timeForm :
     (angleForm.mdifferentiableAt z) v
   rw [(SmoothForm.isClosed_iff_forall_mextDeriv_apply_eq_zero angleForm).mp
     isClosed_angleForm z] at h
-  simp only [Nat.reduceAdd, Fin.cast_refl, CompTriple.comp_eq, ContinuousAlternatingMap.coe_zero,
+  simp only [Nat.reduceAdd, Fin.cast_refl, CompTriple.comp_eq, FunLike.coe_zero,
     Pi.zero_apply, mul_zero, add_zero] at h
   -- `timeForm.1` is `fun z ↦ z.period • angleForm.1 z` by definition.
   exact h
@@ -298,10 +298,10 @@ theorem mpullback_representative_mextDeriv_timeForm :
   funext z
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
-  rw [hv, ContinuousAlternatingMap.smul_apply, RoughForm.wedge_apply_one_one,
+  rw [hv, _root_.smul_apply, RoughForm.wedge_apply_one_one,
     RoughForm.wedge_apply_one_one, mextDeriv_ofFunction_snd_eq_mul]
   have hp : (z.1 : ℝ) ≠ 0 := z.1.property.ne'
-  simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]
   field_simp
   ring
 
@@ -342,7 +342,7 @@ theorem mpullback_representative_totalForm :
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
   rw [hv, RoughForm.wedge_apply_one_one, RoughForm.wedge_apply_one_one]
-  simp only [Pi.sub_apply, ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [Pi.sub_apply, _root_.sub_apply, _root_.smul_apply,
     smul_eq_mul]
   ring
 

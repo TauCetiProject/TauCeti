@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Basic
-import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.Complex.Chart
 
 /-!
-# The Riemann surface structure of the quotient by coincident branches off the critical values
+# The quotient by coincident branches off the critical values
 
 Let `S` be a compact connected Hausdorff Riemann surface, `N` a Hausdorff manifold with a smooth
 almost complex structure `J`, and `u : S → N` a nonconstant pseudoholomorphic map of class `C²`,
 with the finite preimage `B = u⁻¹(u(Crit u))` of its critical values. In McDuff–Salamon's
 construction of the simple curve underlying `u` (Proposition 2.5.1), `u` factors as `u = v ∘ π`
 through the quotient map `π : S → S / Γ` by the closure `Γ` of the coincident-branch relation
-(`TauCeti.CoincidentBranchQuotient`). This file makes the **regular part** `(S / Γ) \ π(B)` a
-Riemann surface, for which `π` is a local biholomorphism on `S \ B` and `v` is pseudoholomorphic.
+(`TauCeti.CoincidentBranchQuotient`). This file studies `π` off `B`, where it is a local
+homeomorphism with holomorphic deck transformations; these facts feed the Riemann surface
+structure on `S / Γ` (`TauCeti.CoincidentBranchQuotient.chartedSpace`).
 
 * **The deck transformations of `π` off `B` are holomorphic.** If `z ∉ B` and `π z = π w`, the
   branch of `u` at `z` factors holomorphically through its branch at `w`
@@ -26,23 +26,15 @@ Riemann surface, for which `π` is a local biholomorphism on `S \ B` and `v` is 
   `φ`, holomorphic near `z`, with `φ z = w`. This `φ` relates every point `y` near `z` to `φ y`, so
   `π ∘ φ = π` near `z`
   (`TauCeti.CoincidentBranchQuotient.exists_mdifferentiableAt_mk_comp_eventuallyEq`).
-* **The charts.** `π` restricts to a surjective local homeomorphism `π°` from the regular part
-  `TauCeti.CoincidentBranchQuotient.regularSource` of `S` onto the regular part
+* **Holomorphy along the fibres.** For a map `f` on `S / Γ` into a Riemann surface, holomorphy of
+  `f ∘ π` on an open set `D ⊆ S` extends to the saturation `π⁻¹(π(D))`: off `B` along the deck
+  transformations, and at the finitely many points of `B` by the removable singularity theorem,
+  since `f ∘ π` is continuous there and holomorphic on a punctured neighbourhood
+  (`TauCeti.CoincidentBranchQuotient.mdifferentiableAt_comp_mk_of_image_mem_nhds`).
+* **The regular parts.** `π` restricts to a surjective local homeomorphism `π°` from the regular
+  part `TauCeti.CoincidentBranchQuotient.regularSource` of `S` onto the regular part
   `TauCeti.CoincidentBranchQuotient.regularLocus` of `S / Γ`
-  (`TauCeti.CoincidentBranchQuotient.isLocalHomeomorph_regularMk`), and the charts of `S` pushed
-  forward along local inverses of `π°`
-  (`TauCeti.CoincidentBranchQuotient.regularLocus.chartedSpace`) have holomorphic transition maps,
-  since two local inverses differ by a deck transformation
-  (`TauCeti.CoincidentBranchQuotient.regularLocus.isManifold`). The map `π°` is a local
-  biholomorphism (`TauCeti.CoincidentBranchQuotient.isLocalDiffeomorph_regularMk`), and every chart
-  of the regular part is a local section of `π°` followed by a chart of `S`
-  (`TauCeti.CoincidentBranchQuotient.regularLocus.exists_trans_eq_of_mem_atlas`).
-* **The curve.** Near each point of the regular part, `v` is `u` composed with a holomorphic local
-  inverse of `π°`, so `v` is pseudoholomorphic there
-  (`TauCeti.CoincidentBranchQuotient.isPseudoholomorphic_curve_comp_subtypeVal`).
-
-The holomorphic charts of `S / Γ` at the finitely many points of `π(B)`, and the extension of `v`
-across them, are not constructed here.
+  (`TauCeti.CoincidentBranchQuotient.isLocalHomeomorph_regularMk`).
 
 The regular part of `S` is defined as the complement of the closure of `B`, an open set with no
 hypothesis on `u`; when `B` is finite it is `S \ B`
@@ -55,22 +47,14 @@ hypothesis on `u`; when `B` is finite it is `S \ B`
 * `TauCeti.CoincidentBranchQuotient.regularLocus`: the regular part `(S / Γ) \ π(B)`.
 * `TauCeti.CoincidentBranchQuotient.regularMk`: the restriction `π° : S \ B → (S / Γ) \ π(B)`
   of `π`.
-* `TauCeti.CoincidentBranchQuotient.regularLocus.chartedSpace`: the charts of the regular part,
-  pushed forward from `S` along local inverses of `π°`.
 
 ## Main results
 
 * `TauCeti.CoincidentBranchQuotient.exists_mdifferentiableAt_mk_comp_eventuallyEq`: the local deck
   transformations of `π` off `B` are holomorphic.
+* `TauCeti.CoincidentBranchQuotient.mdifferentiableAt_comp_mk_of_image_mem_nhds`: holomorphy of a
+  pullback along `π` spreads over the fibres.
 * `TauCeti.CoincidentBranchQuotient.isLocalHomeomorph_regularMk`: `π°` is a local homeomorphism.
-* `TauCeti.CoincidentBranchQuotient.regularLocus.isManifold`: the regular part is a Riemann
-  surface.
-* `TauCeti.CoincidentBranchQuotient.isLocalDiffeomorph_regularMk`: `π°` is a local
-  biholomorphism.
-* `TauCeti.CoincidentBranchQuotient.regularLocus.exists_trans_eq_of_mem_atlas`: the charts of the
-  regular part are local sections of `π°` followed by charts of `S`.
-* `TauCeti.CoincidentBranchQuotient.isPseudoholomorphic_curve_comp_subtypeVal`: `v` is
-  pseudoholomorphic on the regular part.
 
 ## References
 
@@ -120,6 +104,57 @@ theorem exists_mdifferentiableAt_mk_comp_eventuallyEq [CompactSpace S] [Preconne
     (mem_coincidentBranchClosure_of_germFactorsThrough hyB
       (germFactorsThrough_iff.2 ⟨φ, rfl, hyd, hyu⟩))).symm
 
+/-! ### Holomorphy along the fibres of `π` -/
+
+section Fibre
+
+variable [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space N]
+  {Y : Type*} [TopologicalSpace Y] [ChartedSpace ℂ Y]
+
+/-- Off `B`, holomorphy of a pullback along `π` passes from one point of a fibre to another along
+a holomorphic local deck transformation. -/
+private theorem mdifferentiableAt_comp_mk_of_notMem (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    {f : CoincidentBranchQuotient I u → Y} {D : Set S}
+    (hf : ∀ w ∈ D, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (f ∘ mk I u) w) {z : S}
+    (hz : z ∉ criticalValuePreimage I u) (hzD : mk I u z ∈ mk I u '' D) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (f ∘ mk I u) z := by
+  obtain ⟨w, hwD, hw⟩ := hzD
+  obtain ⟨φ, hφz, hφd, hφmk⟩ :=
+    exists_mdifferentiableAt_mk_comp_eventuallyEq hu hJu hne hz hw.symm
+  have hw' : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (f ∘ mk I u) (φ z) := hφz ▸ hf w hwD
+  refine (hw'.comp z hφd.self_of_nhds).congr_of_eventuallyEq ?_
+  filter_upwards [hφmk] with y hy
+  simp only [Function.comp_apply] at hy ⊢
+  rw [hy]
+
+/-- **Holomorphy of a pullback along `π` spreads over the fibres.** If `f ∘ π` is holomorphic at
+every point of a set `D ⊆ S` whose image `π(D)` is a neighbourhood of `π z`, then `f ∘ π` is
+holomorphic at `z`; for an open set `D`, holomorphy of `f ∘ π` on `D` thus extends to the
+saturation `π⁻¹(π(D))`. Off `B` this follows from the holomorphic local deck transformations of
+`π`. At a point `z ∈ B`, some `w ∈ D` lies in the fibre of `z`, so `f` is continuous at `π z = π w`
+because `π` is an open quotient map, and `f ∘ π` is then continuous at `z`. It is holomorphic on a
+punctured neighbourhood of `z`, which avoids the finite set `B`, so it is holomorphic at `z` by the
+removable singularity theorem. -/
+theorem mdifferentiableAt_comp_mk_of_image_mem_nhds [IsManifold 𝓘(ℂ) 1 Y]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {f : CoincidentBranchQuotient I u → Y} {D : Set S}
+    (hf : ∀ w ∈ D, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (f ∘ mk I u) w) {z : S}
+    (hD : mk I u '' D ∈ 𝓝 (mk I u z)) : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (f ∘ mk I u) z := by
+  by_cases hzB : z ∉ criticalValuePreimage I u
+  · exact mdifferentiableAt_comp_mk_of_notMem hu hJu hne hf hzB (mem_of_mem_nhds hD)
+  obtain ⟨w, hwD, hw⟩ := mem_of_mem_nhds hD
+  have hπ := isOpenQuotientMap_mk hu hJu hne
+  have hc : ContinuousAt (f ∘ mk I u) z := by
+    rw [hπ.continuousAt_comp_iff, ← hw, ← hπ.continuousAt_comp_iff]
+    exact (hf w hwD).continuousAt
+  refine mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE hc ?_
+  filter_upwards [eventually_nhdsNE_notMem_criticalValuePreimage (hu.of_le one_le_two) hJu hne z,
+    nhdsWithin_le_nhds (continuous_mk.continuousAt.preimage_mem_nhds hD)] with y hyB hyD
+  exact mdifferentiableAt_comp_mk_of_notMem hu hJu hne hf hyB hyD
+
+end Fibre
+
 /-! ### The regular parts of `S` and of `S / Γ` -/
 
 variable (I u) in
@@ -156,8 +191,7 @@ variable (I u) in
 /-- **The regular part of `S / Γ`**: the image under `π` of the regular part of `S`. For a
 nonconstant `C²` pseudoholomorphic map from a compact connected Hausdorff Riemann surface into a
 Hausdorff almost complex manifold this is the complement of the finite set `π(B)`
-(`TauCeti.CoincidentBranchQuotient.regularLocus_eq_compl_image`), and it is a Riemann surface for
-the charts `TauCeti.CoincidentBranchQuotient.regularLocus.chartedSpace`. -/
+(`TauCeti.CoincidentBranchQuotient.regularLocus_eq_compl_image`). -/
 def regularLocus : Set (CoincidentBranchQuotient I u) :=
   mk I u '' regularSource I u
 
@@ -227,113 +261,6 @@ theorem isLocalHomeomorph_regularMk [CompactSpace S] [PreconnectedSpace S] [T2Sp
   exact (isLocalHomeomorphOn_mk hu hJu hne).comp
     (regularSource I u).isOpen.isOpenEmbedding_subtypeVal.isLocalHomeomorph.isLocalHomeomorphOn
     fun z _ ↦ notMem_criticalValuePreimage_of_mem_regularSource z.property
-
-/-- The local deck transformations of `π°` are holomorphic: those of `π`, restricted to the open set
-`S \ B` that they preserve near each point. -/
-private theorem regularMk_deck [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space N]
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
-    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (z w : regularSource I u)
-    (h : regularMk I u z = regularMk I u w) :
-    ∃ φ : regularSource I u → regularSource I u, ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ∞ φ z ∧ φ z = w ∧
-      regularMk I u ∘ φ =ᶠ[𝓝 z] regularMk I u := by
-  obtain ⟨φ, hφz, hφd, hφmk⟩ := exists_mdifferentiableAt_mk_comp_eventuallyEq hu hJu hne
-    (notMem_criticalValuePreimage_of_mem_regularSource z.property) (congrArg Subtype.val h)
-  -- Near `z`, the map `φ` takes its values in the open set `S \ B`, where it restricts.
-  have hφU : ∀ᶠ y : regularSource I u in 𝓝 z, φ y ∈ regularSource I u :=
-    continuousAt_subtypeVal.preimage_mem_nhds (hφd.self_of_nhds.continuousAt.preimage_mem_nhds
-      ((regularSource I u).isOpen.mem_nhds (hφz ▸ w.property)))
-  classical
-  let ψ : regularSource I u → regularSource I u :=
-    fun y ↦ if hy : φ y ∈ regularSource I u then ⟨φ y, hy⟩ else y
-  have hψ : Subtype.val ∘ ψ =ᶠ[𝓝 z] φ ∘ Subtype.val := by
-    filter_upwards [hφU] with y hy
-    simp [ψ, hy]
-  refine ⟨ψ, ?_, by simp [ψ, hφz, w.property], ?_⟩
-  · rw [← ContMDiffAt.subtypeVal_comp_iff]
-    refine ContMDiffAt.congr_of_eventuallyEq ?_ hψ
-    exact contMDiffAt_subtype_iff.2
-      ((contMDiffAt_iff_eventually_mdifferentiableAt (by simp)).2 hφd)
-  · filter_upwards [hψ, continuousAt_subtypeVal.eventually hφmk] with y hy hyφ
-    exact Subtype.ext ((congrArg (mk I u) hy).trans hyφ)
-
-/-! ### The charts of the regular part of `S / Γ` -/
-
-namespace regularLocus
-
-/-- **The holomorphic charts of the regular part `(S / Γ) \ π(B)`**, for a nonconstant `C²`
-pseudoholomorphic map from a compact connected Hausdorff Riemann surface into a Hausdorff almost
-complex manifold: the charts of `S \ B` pushed forward along local inverses of the local
-homeomorphism `π°` (`IsLocalHomeomorph.chartedSpace`). -/
-@[instance_reducible]
-noncomputable def chartedSpace [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space N]
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
-    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : ChartedSpace ℂ (regularLocus I u) :=
-  (isLocalHomeomorph_regularMk hu hJu hne).chartedSpace regularMk_surjective
-
-/-- **The regular part of `S / Γ` is a Riemann surface**, for a nonconstant `C²` pseudoholomorphic
-map `u` from a compact connected Hausdorff Riemann surface into a Hausdorff almost complex
-manifold: two local inverses of `π°` differ by a deck transformation of `π`, which is holomorphic,
-so the transition maps of the charts are holomorphic. -/
-theorem isManifold [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space N]
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
-    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
-    letI := chartedSpace hu hJu hne
-    IsManifold 𝓘(ℂ) ∞ (regularLocus I u) :=
-  (isLocalHomeomorph_regularMk hu hJu hne).isManifold_chartedSpaceOfRightInverse
-    regularMk_surjective.hasRightInverse.choose_spec
-    (regularMk_deck hu hJu hne)
-
-/-- **Every chart of the regular part of `S / Γ` is a local section of `π°` followed by a chart of
-`S \ B`**, for the charts `TauCeti.CoincidentBranchQuotient.regularLocus.chartedSpace`. -/
-theorem exists_trans_eq_of_mem_atlas [CompactSpace S] [PreconnectedSpace S] [T2Space S]
-    [T2Space N] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
-    letI := chartedSpace hu hJu hne
-    ∀ e ∈ atlas ℂ (regularLocus I u),
-      ∃ (s : OpenPartialHomeomorph (regularLocus I u) (regularSource I u))
-        (z : regularSource I u), s.trans (chartAt ℂ z) = e ∧
-          ∀ q ∈ s.source, regularMk I u (s q) = q :=
-  (isLocalHomeomorph_regularMk hu hJu hne).exists_trans_eq_of_mem_atlas_chartedSpaceOfRightInverse
-    regularMk_surjective.hasRightInverse.choose_spec
-
-end regularLocus
-
-/-- **`π°` is a local biholomorphism**, for the charts
-`TauCeti.CoincidentBranchQuotient.regularLocus.chartedSpace` of the regular part of `S / Γ`. -/
-theorem isLocalDiffeomorph_regularMk [CompactSpace S] [PreconnectedSpace S] [T2Space S]
-    [T2Space N] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
-    letI := regularLocus.chartedSpace hu hJu hne
-    IsLocalDiffeomorph 𝓘(ℂ) 𝓘(ℂ) ∞ (regularMk I u) :=
-  (isLocalHomeomorph_regularMk hu hJu hne).isLocalDiffeomorph_chartedSpaceOfRightInverse
-    regularMk_surjective.hasRightInverse.choose_spec
-    (regularMk_deck hu hJu hne)
-
-/-- **The curve `v` is pseudoholomorphic on the regular part of `S / Γ`**, for a nonconstant `C²`
-pseudoholomorphic map `u` from a compact connected Hausdorff Riemann surface into a Hausdorff almost
-complex manifold. Near each point, `v` is `u` composed with a holomorphic local inverse of `π°`. -/
-theorem isPseudoholomorphic_curve_comp_subtypeVal [CompactSpace S] [PreconnectedSpace S]
-    [T2Space S] [T2Space N] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
-    letI := regularLocus.chartedSpace hu hJu hne
-    haveI := regularLocus.isManifold hu hJu hne
-    IsPseudoholomorphic (ofComplexManifold ℂ (regularLocus I u)) J
-      (curve I hu.continuous ∘ Subtype.val) := by
-  let := regularLocus.chartedSpace hu hJu hne
-  have := regularLocus.isManifold hu hJu hne
-  refine isPseudoholomorphic_iff.2 fun q ↦ ?_
-  obtain ⟨z, rfl⟩ := regularMk_surjective q
-  have hπ := isLocalDiffeomorph_regularMk hu hJu hne z
-  have hu' : IsPseudoholomorphic (ofComplexManifold ℂ (regularSource I u)) J (u ∘ Subtype.val) :=
-    hJu.comp (isPseudoholomorphic_ofComplexManifold_subtype_val _)
-  -- Near `π° z`, `v` is `u` composed with the holomorphic local inverse `L` of `π°`, since every
-  -- point there is `π°` of its image under `L`.
-  refine ((isPseudoholomorphic_iff.1 hu' _).comp (isPseudoholomorphicAt_ofComplexManifold_iff.2
-    (hπ.mdifferentiableAt_localInverse (by simp)))).congr_of_eventuallyEq ?_
-  filter_upwards [hπ.localInverse_eventuallyEq_right] with q hq
-  simp only [Function.comp_apply, id_eq] at hq ⊢
-  conv_lhs => rw [← hq]
-  exact curve_mk hu.continuous _
 
 end CoincidentBranchQuotient
 
