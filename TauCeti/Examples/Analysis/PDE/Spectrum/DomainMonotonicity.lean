@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Spectrum.DomainMonotonicity
 public import TauCeti.Analysis.PDE.Spectrum.Interval
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Domain monotonicity of the Dirichlet eigenvalues on intervals, and the empty domain

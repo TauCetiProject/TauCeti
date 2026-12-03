@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.Rayleigh
 public import TauCeti.Analysis.PDE.FredholmAlternative
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # The Dirichlet spectrum of a divergence-form elliptic operator
@@ -225,7 +226,7 @@ theorem dirichletSolutionOperator_eq_zero_of_eq_empty
     (hcoercive : IsCoercive (energyFormH1L0 hcoeff))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)) = ∅) :
     dirichletSolutionOperator hcoeff hcoercive = 0 := by
-  have := subsingleton_Lp_restrict_of_measure_eq_zero (F := ℝ) (p := 2) (μ := mu)
+  have := subsingleton_Lp_restrict_of_measure_eq_zero (E := ℝ) (p := 2) (μ := mu)
     (s := Omega) (by simp [hOmega])
   exact Subsingleton.elim _ _
 
