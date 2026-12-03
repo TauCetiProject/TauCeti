@@ -39,10 +39,11 @@ extends uniquely to an algebra map out of `R` (`TauCeti.ComponentRing.lift`). Th
 conjugation acts on `R` by algebra maps preserving the length and the augmentation.
 
 For finite `c` and a block length `m`, the *stabilization sum* `U = ∑_(a ∈ c) r_a ^ m` is the sum
-of the basis elements of the constant tuples `(a, …, a)` of length `m`. When `a ^ m = 1` for every
-`a ∈ c`, each block has ordered product one, so `U` is central, homogeneous of length `m` and fixed
-by simultaneous conjugation. Multiplication by `U` is the stabilization operator whose eventual
-bijectivity on graded `R`-modules is the subject of homological stability for Hurwitz spaces.
+of the basis elements of the constant tuples `(a, …, a)` of length `m`; it is homogeneous of length
+`m`. For conjugation-invariant `c`, `U` is fixed by simultaneous conjugation, and when moreover
+`a ^ m = 1` for every `a ∈ c`, each block has ordered product one, so `U` is central.
+Multiplication by `U` is the stabilization operator whose eventual bijectivity on graded
+`R`-modules is the subject of homological stability for Hurwitz spaces.
 
 ## Main definitions
 
@@ -434,16 +435,20 @@ variable [Fintype c]
 variable (k c) in
 /-- The stabilization sum `U = ∑_(a ∈ c) r_a ^ m` of block length `m`: the sum over `a ∈ c` of the
 basis elements of the constant tuples `(a, …, a)` of length `m`. When `m` is a multiple of the
-orders of the elements of `c`, every block has ordered product one, so `U` is central
-(`TauCeti.ComponentRing.stabilizationSum_mem_center`); multiplication by `U` is the
-stabilization operator of homological stability for Hurwitz spaces. -/
+orders of the elements of `c`, every block has ordered product one, so for conjugation-invariant
+`c` the sum `U` is central (`TauCeti.ComponentRing.stabilizationSum_mem_center`); multiplication by
+`U` is the stabilization operator of homological stability for Hurwitz spaces. -/
 def stabilizationSum (m : ℕ) : ComponentRing k c :=
   ∑ a : c, gen k a ^ m
+
+/-- The stabilization sum is the sum of the `m`-th powers of the generators `r_a`, `a ∈ c`. -/
+theorem stabilizationSum_def (m : ℕ) : stabilizationSum k c m = ∑ a : c, gen k a ^ m :=
+  (rfl)
 
 /-- The stabilization sum is the sum of the basis elements of the constant blocks `[a] ^ m`. -/
 theorem stabilizationSum_eq_sum_single (m : ℕ) :
     stabilizationSum k c m = ∑ a : c, single (PresentedMonoid.of (HurwitzRel c) a ^ m) 1 := by
-  simp [stabilizationSum, gen_def, single_pow]
+  simp [stabilizationSum_def, gen_def, single_pow]
 
 /-- The stabilization sum of block length `m` lies in the piece `R_m`. -/
 theorem stabilizationSum_mem_lengthGrade (m : ℕ) :
@@ -492,7 +497,7 @@ theorem conj_stabilizationSum (g : G) (m : ℕ) :
     conj k hc g (stabilizationSum k c m) = stabilizationSum k c m := by
   let e : c ≃ c := (MulAut.conj g).toEquiv.subtypeEquiv fun a ↦
     ⟨hc g a, fun h ↦ by simpa [mul_assoc] using hc g⁻¹ _ h⟩
-  simp only [stabilizationSum, map_sum, map_pow, conj_gen]
+  simp only [stabilizationSum_def, map_sum, map_pow, conj_gen]
   exact Fintype.sum_equiv e _ _ fun a ↦ by simp [e]
 
 end StabilizationSum

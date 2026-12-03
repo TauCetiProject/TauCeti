@@ -7,22 +7,23 @@ module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.GroupTheory.BranchTuple.Hurwitz.Gluing
-public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
 
 /-!
 # The stabilization operators on the fibres of Hurwitz spaces
 
 Let `c` be a finite conjugacy class of a group `G`. The homology of the marked Hurwitz space
-`Hur^c_{G,n}` is braid-group homology with coefficients in the permutation representation
-`k[c^n]` of `TauCeti.BraidGroup n` on the fibre `TauCeti.HurwitzFiber c full n`, and that of the
-unmarked space `Hur^c_{G,n}/G` uses the fibre `TauCeti.UnmarkedFiber c full n` of tuples up to
+`Hur^c_{G,n}` is braid-group homology with coefficients in the permutation representation of
+`TauCeti.BraidGroup n` on the fibre `TauCeti.HurwitzFiber c full n`: the tuples `c^n`, cut down to
+the generating tuples (the fibre of `CHur^c_{G,n}`) when `full` holds. That of the unmarked space
+`Hur^c_{G,n}/G` uses the fibre `TauCeti.UnmarkedFiber c full n` of these tuples up to
 simultaneous conjugation. The stabilization operator `U` of Ellenberg, Venkatesh and Westerland
 glues on the left, for each `g ∈ c`, the constant block `(g, …, g)` of length `m`, and sums over
 `g`. On braid-group homology it is induced by a morphism of representations along the block
 inclusion `TauCeti.BraidGroup.shiftHom m n : B_n → B_(m+n)`, which this file constructs:
 
-* `TauCeti.markedStabilizer k c full m n : k[c^n] ⟶ res k[c^(m+n)]`, the sum over `g ∈ c` of the
+* `TauCeti.markedStabilizer k c full m n`, from the permutation representation on the fibre of
+  length `n` to the restriction of that on the fibre of length `m + n`: the sum over `g ∈ c` of the
   linear extensions of the gluing maps `TauCeti.HurwitzFiber.glueHom m g`;
 * `TauCeti.unmarkedStabilizer k c full m n`, sending the class of a fibre point `s` to the sum over
   `g ∈ c` of the classes of the glued points. A single gluing map does not descend to classes,
@@ -38,8 +39,6 @@ homological stability. The corresponding element of the component ring is
 
 ## Main definitions
 
-* `TauCeti.HurwitzFiber.glueHom m g`: gluing `(g, …, g)` as a map equivariant along the block
-  inclusion.
 * `TauCeti.markedStabilizer`: the stabilization operator on the marked fibres.
 * `TauCeti.unmarkedStabilizer`: the stabilization operator on the unmarked fibres.
 
@@ -63,30 +62,15 @@ open BraidGroup CategoryTheory MonoidAlgebra
 
 variable {G : Type*} [Group G] (k : Type*) [Ring k] {c : ConjClasses G} {full : Bool} {m n : ℕ}
 
-namespace HurwitzFiber
-
-/-- Gluing the constant block `(g, …, g)` of length `m` on the left, as a map of fibres
-equivariant along the block inclusion `TauCeti.BraidGroup.shiftHom m n`. -/
-def glueHom (m : ℕ) (g : c.carrier) :
-    HurwitzFiber c full n →ₑ[shiftHom m n] HurwitzFiber c full (m + n) where
-  toFun := glue m g
-  map_smul' b s := glue_smul g s b
-
-/-- The equivariant gluing map is `TauCeti.HurwitzFiber.glue`. -/
-@[simp]
-theorem glueHom_apply (g : c.carrier) (s : HurwitzFiber c full n) :
-    glueHom m g s = glue m g s :=
-  (rfl)
-
-end HurwitzFiber
-
 section Marked
 
 variable (c full m n) [Fintype c.carrier]
 
-/-- The marked stabilization operator `U : k[c^n] → k[c^(m+n)]`: the sum over `g ∈ c` of the linear
-extensions of the gluing maps of the constant blocks `(g, …, g)` of length `m`, a morphism of
-representations along the block inclusion `TauCeti.BraidGroup.shiftHom m n`. -/
+/-- The marked stabilization operator `U` from the permutation representation on the fibre
+`TauCeti.HurwitzFiber c full n` (the tuples `c^n`, cut down to the generating tuples when `full`
+holds) to that on the fibre of length `m + n`: the sum over `g ∈ c` of the linear extensions of
+the gluing maps of the constant blocks `(g, …, g)` of length `m`, a morphism of representations
+along the block inclusion `TauCeti.BraidGroup.shiftHom m n`. -/
 noncomputable def markedStabilizer :
     Rep.ofMulAction k (BraidGroup n) (HurwitzFiber c full n) ⟶
       Rep.res (shiftHom m n)
@@ -103,7 +87,8 @@ theorem markedStabilizer_hom_single (s : HurwitzFiber c full n) (r : k) :
       ∑ g : c.carrier, single (HurwitzFiber.glue m g s) r := by
   rw [markedStabilizer, Rep.sum_hom, Representation.IntertwiningMap.sum_apply]
   refine Finset.sum_congr rfl fun g _ ↦ ?_
-  simp [HurwitzFiber.glueHom]
+  rw [MulActionHom.toRepRes_hom_single]
+  exact congrArg (single · r) (HurwitzFiber.glueHom_apply g s)
 
 end Marked
 
@@ -118,10 +103,12 @@ private theorem sum_single_mk_glue_conjAct_smul (x : ConjAct G) (s : HurwitzFibe
         UnmarkedFiber c full (m + n)) (1 : k) =
       ∑ g : c.carrier, single (Quotient.mk'' (HurwitzFiber.glue m g s)) 1 := by
   obtain ⟨h, rfl⟩ := ConjAct.toConjAct.surjective x
-  refine Fintype.sum_equiv (conjugateCarrierEquiv h⁻¹ c) _ _ fun g ↦ ?_
-  have he : conjugateCarrierEquiv h⁻¹ c g =
-      ⟨h⁻¹ * g * h, ConjClasses.conj_inv_mem_carrier g.property h⟩ :=
-    Subtype.ext (by simp)
+  let e : c.carrier ≃ c.carrier := (MulAut.conj h⁻¹).toEquiv.subtypeEquiv fun a ↦
+    ⟨fun ha ↦ by simpa using ConjClasses.conj_inv_mem_carrier ha h,
+      fun ha ↦ by simpa [mul_assoc] using ConjClasses.conj_mem_carrier ha h⟩
+  refine Fintype.sum_equiv e _ _ fun g ↦ ?_
+  have he : e g = ⟨h⁻¹ * g * h, ConjClasses.conj_inv_mem_carrier g.property h⟩ :=
+    Subtype.ext (by simp [e])
   rw [he, HurwitzFiber.glue_conjAct_smul]
   exact congrArg (single · 1) MulAction.orbitRel.Quotient.quotient_smul_eq
 
@@ -144,9 +131,11 @@ private theorem unmarkedGlueSumLinearMap_single_mk (s : HurwitzFiber c full n) (
 
 variable (c full m n)
 
-/-- The unmarked stabilization operator `U : k[c^n/G] → k[c^(m+n)/G]`, sending the class of a fibre
-point `s` to the sum over `g ∈ c` of the classes of the points obtained by gluing `(g, …, g)` of
-length `m` to `s`; a morphism of representations along the block inclusion
+/-- The unmarked stabilization operator `U` from the permutation representation on the unmarked
+fibre `TauCeti.UnmarkedFiber c full n` (the fibre `TauCeti.HurwitzFiber c full n` up to simultaneous
+conjugation) to that on the unmarked fibre of length `m + n`, sending the class of a fibre point
+`s` to the sum over `g ∈ c` of the classes of the points obtained by gluing `(g, …, g)` of length
+`m` to `s`; a morphism of representations along the block inclusion
 `TauCeti.BraidGroup.shiftHom m n`. -/
 noncomputable def unmarkedStabilizer :
     Rep.ofMulAction k (BraidGroup n) (UnmarkedFiber c full n) ⟶
