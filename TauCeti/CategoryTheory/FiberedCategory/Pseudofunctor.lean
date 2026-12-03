@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.FiberedCategory.Cleavage
+public import TauCeti.CategoryTheory.FiberedCategory.FiberedInGroupoids
 
 /-!
 # The pseudofunctor of a cleavage
@@ -32,6 +33,9 @@ is equivalent to `F.obj ⟨op S⟩` through `Fiber.inducedFunctor (CoGrothendiec
 * `CategoryTheory.Functor.Cleavage.pseudofunctorStrongTrans`: the strong transformation between
   the pseudofunctors of two cleavages, with identity components and naturality isomorphisms given
   by `Cleavage.pullbackIso`.
+* `CategoryTheory.Functor.Cleavage.isFiberedInGroupoids_iff_isGroupoid_pseudofunctor_obj`: a
+  fibered category is fibred in groupoids iff the pseudofunctor of a cleavage takes groupoid
+  values (Stacks, Section 003S).
 -/
 
 public section
@@ -81,5 +85,26 @@ noncomputable def pseudofunctorStrongTrans :
   naturality_comp f g :=
     Cat.rightUnitor_trans_leftUnitor_symm_naturality_comp _ _ _ _ _
       (L.pullbackIso_hom_app_pullbackComp'_hom_app L' g.as.unop f.as.unop _ _)
+
+end CategoryTheory.Functor.Cleavage
+
+namespace CategoryTheory.Functor.Cleavage
+
+open Opposite
+
+variable {𝒮 : Type u₁} {𝒳 : Type u₂} [Category.{v₁} 𝒮] [Category.{v₂} 𝒳] {p : 𝒳 ⥤ 𝒮}
+
+/-- The pseudofunctor of a cleavage of a category fibred in groupoids takes groupoid values. -/
+instance isGroupoid_pseudofunctor_obj [p.IsFiberedInGroupoids] (L : p.Cleavage)
+    (S : LocallyDiscrete 𝒮ᵒᵖ) : IsGroupoid (L.pseudofunctor.obj S) :=
+  inferInstanceAs (IsGroupoid (Fiber p S.as.unop))
+
+/-- A fibered category is fibred in groupoids iff the pseudofunctor of one (equivalently, any)
+cleavage takes groupoid values. -/
+lemma isFiberedInGroupoids_iff_isGroupoid_pseudofunctor_obj [p.IsFibered] (L : p.Cleavage) :
+    p.IsFiberedInGroupoids ↔ ∀ S, IsGroupoid (L.pseudofunctor.obj S) :=
+  ⟨fun _ _ ↦ inferInstance, fun h ↦
+    have (S : 𝒮) : IsGroupoid (Fiber p S) := h ⟨op S⟩
+    .of_isGroupoid_fiber p⟩
 
 end CategoryTheory.Functor.Cleavage

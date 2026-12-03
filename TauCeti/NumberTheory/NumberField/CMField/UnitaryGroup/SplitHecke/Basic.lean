@@ -110,16 +110,15 @@ theorem sphericalSubgroup_eq :
     sphericalSubgroup E ι w hw =
       integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι {w, w.conjPlace} := by
   ext g
-  rw [Subgroup.mem_inf, mem_supportedOn_iff]
+  rw [Subgroup.mem_inf]
   constructor
   · rintro ⟨k, hk, rfl⟩
-    refine ⟨(ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).2 hk, fun u hu ↦ ?_⟩
-    obtain ⟨hu, hu'⟩ : u ≠ w ∧ u ≠ w.conjPlace := by simpa [not_or] using hu
-    exact proj_ofSplitPlace_of_ne hw hu hu' k
+    exact ⟨(ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).2 hk,
+      ofSplitPlace_mem_supportedOn hw k⟩
   · rintro ⟨hK, hS⟩
     obtain ⟨h, rfl⟩ : g ∈ Set.range (ofSplitPlace E ι w hw) := by
       rw [range_ofSplitPlace]
-      exact fun u hu hu' ↦ hS u (by simp [hu, hu'])
+      exact fun u hu hu' ↦ mem_supportedOn_iff.1 hS u (by simp [hu, hu'])
     exact (ofSplitPlace_mem_sphericalSubgroup_iff hw).2
       ((ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).1 hK)
 
