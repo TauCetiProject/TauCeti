@@ -26,12 +26,6 @@ open scoped BigOperators
 
 namespace TauCeti
 
-/-- In a finset, the fiber of `grade ℕ` over `i` is the family of `i`-element subsets. -/
-lemma finset_grade_fiber (α : Type*) [Fintype α] (i : ℕ) :
-    ({x : Finset α | grade ℕ x = i} : Finset (Finset α)) = (univ : Finset α).powersetCard i := by
-  ext x
-  rw [mem_filter_univ, mem_powersetCard_univ, Finset.grade_eq]
-
 /-- A finite `ℕ`-graded preorder is Peck of total rank `R` if all grades are at most `R`, some
  element has grade `R`, the rank numbers are symmetric and unimodal, and for each `k ≤ R + 1` a
  family containing no chain of more than `k` elements is at most as large as the `k` largest levels
@@ -55,7 +49,9 @@ structure IsPeck (α : Type*) [Preorder α] [Fintype α] [GradeOrder ℕ α] (R 
 /-- The two-element chain `Finset (Fin 1)` is Peck of total rank `1` under inclusion. -/
 theorem isPeck_finset_fin_one : IsPeck (Finset (Fin 1)) 1 := by
   have hlevel {i : ℕ} (hi : i ≤ 1) : #{x : Finset (Fin 1) | grade ℕ x = i} = 1 := by
-    rw [finset_grade_fiber,  card_powersetCard, card_univ, Fintype.card_fin]
+    have hfiber : ({x : Finset (Fin 1) | grade ℕ x = i} : Finset (Finset (Fin 1))) =
+        (univ : Finset (Fin 1)).powersetCard i := Finset.univ_filter_card_eq (Fin 1) i
+    rw [hfiber, card_powersetCard, card_univ, Fintype.card_fin]
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hi with rfl | rfl
     · exact Nat.choose_zero_right 1
     · exact Nat.choose_one_right 1
