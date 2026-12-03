@@ -86,6 +86,8 @@ quadratic forms with the subgroup preserving both summands.
   rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and `0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`,
   `f.prodMap g` and `g`.
 * `LinearMap.kerProdMapEquiv`: the kernel of `f.prodMap g` is `ker f × ker g`.
+* `LinearMap.kerProdMapEquivOfInjective`: for injective `f`, the kernel of `f.prodMap g` is the
+  kernel of `g`.
 * `LinearMap.finite_ker_prodMap`, `LinearMap.finrank_ker_prodMap`: the kernel of `f.prodMap g` is
   finite when those of `f` and `g` are, with the summed rank.
 * `LinearMap.surjective_coprod_of_comp_left`, `LinearMap.surjective_coprod_of_comp_right`,
@@ -730,6 +732,27 @@ theorem coe_kerProdMapEquiv_apply_snd (x : ker (f.prodMap g)) :
 @[simp]
 theorem coe_kerProdMapEquiv_symm_apply (x : ker f × ker g) :
     ((kerProdMapEquiv f g).symm x : M₁ × M₂) = ((x.1 : M₁), (x.2 : M₂)) :=
+  (rfl)
+
+variable {f} in
+/-- When `f` is injective, the kernel of `f.prodMap g` is the kernel of `g`, through the second
+component, with inverse `x ↦ (0, x)`. -/
+def kerProdMapEquivOfInjective (hf : Function.Injective f) : ker (f.prodMap g) ≃ₗ[R] ker g :=
+  .ofLinearMap (snd R _ _ ∘ₗ (kerProdMapEquiv f g).toLinearMap)
+    ((kerProdMapEquiv f g).symm.toLinearMap ∘ₗ inr R _ _) (by ext; simp)
+    (LinearMap.ext fun x ↦ Subtype.ext (Prod.ext (hf ((map_zero f).trans
+      (congrArg Prod.fst (mem_ker.1 x.property)).symm)) rfl))
+
+variable {f} in
+@[simp]
+theorem coe_kerProdMapEquivOfInjective_apply (hf : Function.Injective f) (x : ker (f.prodMap g)) :
+    (kerProdMapEquivOfInjective g hf x : M₂) = (x : M₁ × M₂).2 :=
+  (rfl)
+
+variable {f} in
+@[simp]
+theorem coe_kerProdMapEquivOfInjective_symm_apply (hf : Function.Injective f) (x : ker g) :
+    ((kerProdMapEquivOfInjective g hf).symm x : M₁ × M₂) = (0, (x : M₂)) :=
   (rfl)
 
 variable {f g} in

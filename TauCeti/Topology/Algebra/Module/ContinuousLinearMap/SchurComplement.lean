@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Tactic.Abel
 
@@ -40,10 +41,17 @@ property of `S`:
   `x₁ = -A⁻¹ B x₂` (`ContinuousLinearEquiv.mem_ker_coprod_prod_coprod_iff`);
 * `y` lies in the range of `M` exactly when `y₂ - C A⁻¹ y₁` lies in the range of `S`
   (`ContinuousLinearEquiv.mem_range_coprod_prod_coprod_iff`);
-* `M` is injective, surjective, or invertible exactly when `S` is
+* `M` is injective, surjective, bijective, or invertible exactly when `S` is
   (`ContinuousLinearEquiv.injective_coprod_prod_coprod_iff`,
   `ContinuousLinearEquiv.surjective_coprod_prod_coprod_iff`,
+  `ContinuousLinearEquiv.bijective_coprod_prod_coprod_iff`,
   `ContinuousLinearEquiv.isInvertible_coprod_prod_coprod_iff`).
+
+In particular the kernel of `M` is that of `S`, through `x ↦ x₂`
+(`ContinuousLinearEquiv.kerCoprodProdCoprodEquiv`), and the cokernel of `M` is that of `S`, through
+`[y] ↦ [y₂ - C A⁻¹ y₁]` (`ContinuousLinearEquiv.cokerCoprodProdCoprodEquiv`). The determinant lines
+of `M` and `S` are compared through these in
+`TauCeti.Analysis.Fredholm.DeterminantLine.SchurComplement`.
 
 Two Schur complements differ by an explicit expression in the differences of their blocks
 (`ContinuousLinearEquiv.schurComplement_sub_schurComplement`), with the difference of the inverses
@@ -167,6 +175,70 @@ theorem surjective_coprod_prod_coprod_iff :
     exact ⟨x₂, by simpa using hx₂⟩
   · intro h y
     exact (mem_range_coprod_prod_coprod_iff A B C D).2 (h _)
+
+/-- A block operator with invertible upper left block `A` is bijective exactly when its Schur
+complement `D - C A⁻¹ B` is. -/
+theorem bijective_coprod_prod_coprod_iff :
+    Function.Bijective (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)) ↔
+      Function.Bijective (A.schurComplement B C D) :=
+  and_congr (injective_coprod_prod_coprod_iff A B C D) (surjective_coprod_prod_coprod_iff A B C D)
+
+/-- The kernel of a block operator with invertible upper left block `A` is the kernel of its Schur
+complement `S = D - C A⁻¹ B`, through the second component `x ↦ x₂`, with inverse
+`x₂ ↦ (-A⁻¹ B x₂, x₂)`. -/
+def kerCoprodProdCoprodEquiv :
+    (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).ker ≃ₗ[R] (A.schurComplement B C D).ker where
+  toFun x := ⟨(x : E₁ × E₂).2, ((mem_ker_coprod_prod_coprod_iff A B C D).1 x.property).2⟩
+  invFun z := ⟨(-A.symm (B z), z), (mem_ker_coprod_prod_coprod_iff A B C D).2 ⟨rfl, z.property⟩⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv x := Subtype.ext (Prod.ext
+    ((mem_ker_coprod_prod_coprod_iff A B C D).1 x.property).1.symm rfl)
+  right_inv _ := rfl
+
+theorem coe_kerCoprodProdCoprodEquiv_apply
+    (x : (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).ker) :
+    (A.kerCoprodProdCoprodEquiv B C D x : E₂) = (x : E₁ × E₂).2 :=
+  (rfl)
+
+theorem coe_kerCoprodProdCoprodEquiv_symm_apply (z : (A.schurComplement B C D).ker) :
+    ((A.kerCoprodProdCoprodEquiv B C D).symm z : E₁ × E₂) = (-A.symm (B z), (z : E₂)) :=
+  (rfl)
+
+/-- The cokernel of a block operator with invertible upper left block `A` is the cokernel of its
+Schur complement `S = D - C A⁻¹ B`, through `[y] ↦ [y₂ - C A⁻¹ y₁]`, with inverse
+`[y₂] ↦ [(0, y₂)]`. -/
+def cokerCoprodProdCoprodEquiv :
+    ((F₁ × F₂) ⧸ (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).range) ≃ₗ[R]
+      F₂ ⧸ (A.schurComplement B C D).range :=
+  .ofLinearMap
+    (Submodule.liftQ _ (Submodule.mkQ _ ∘ₗ
+      (LinearMap.snd R F₁ F₂ -
+        (C : E₁ →ₗ[R] F₂) ∘ₗ (A.symm : F₁ →ₗ[R] E₁) ∘ₗ LinearMap.fst R F₁ F₂))
+      fun y hy ↦ by
+        rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+          Submodule.Quotient.mk_eq_zero]
+        exact (mem_range_coprod_prod_coprod_iff A B C D).1 hy)
+    (Submodule.liftQ _ (Submodule.mkQ _ ∘ₗ LinearMap.inr R F₁ F₂) fun z hz ↦ by
+      rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+        Submodule.Quotient.mk_eq_zero, LinearMap.inr_apply, mem_range_coprod_prod_coprod_iff]
+      simpa using hz)
+    (Submodule.linearMap_qext _ (LinearMap.ext fun z ↦ by
+      simp only [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.liftQ_apply]
+      simp))
+    (Submodule.linearMap_qext _ (LinearMap.ext fun y ↦ by
+      refine (Submodule.Quotient.eq _).2 ((mem_range_coprod_prod_coprod_iff A B C D).2 ?_)
+      simp))
+
+theorem cokerCoprodProdCoprodEquiv_mk (y : F₁ × F₂) :
+    A.cokerCoprodProdCoprodEquiv B C D (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (y.2 - C (A.symm y.1)) :=
+  (rfl)
+
+theorem cokerCoprodProdCoprodEquiv_symm_mk (z : F₂) :
+    (A.cokerCoprodProdCoprodEquiv B C D).symm (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk (0, z) :=
+  (rfl)
 
 section Factorization
 
