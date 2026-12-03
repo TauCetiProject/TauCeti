@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Support
-public import Mathlib.Probability.Distributions.Gaussian.Real
-import Mathlib.LinearAlgebra.Lagrange
-import Mathlib.Probability.Moments.IntegrableExpMul
+public import Mathlib.MeasureTheory.Measure.WithDensity
+import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Measure.Support
-import TauCeti.Probability.Distributions.Gaussian.Support
 
 /-!
 # Orthogonality measures and their monic orthogonal polynomials
@@ -46,9 +47,9 @@ Laguerre and Hermite polynomials are the monic orthogonal polynomials of particu
 ## Main results
 
 * `pairing_self_eq_zero_iff`: for finite moments, `⟨q, q⟩ = 0` iff `q` vanishes on the support.
-* `pairing_self_pos_of_natDegree_lt`: `⟨q, q⟩ > 0` for nonzero `q` with fewer roots than the
-  support has points; `IsOrthogonalityMeasure.pairing_self_pos` is the case of an orthogonality
-  measure.
+* `pairing_self_pos_of_natDegree_lt`: `⟨q, q⟩ > 0` for nonzero `q` whose degree is less than
+  the number of points of the support; `IsOrthogonalityMeasure.pairing_self_pos` is the case of
+  an orthogonality measure.
 * `isOrthogonalityMeasure_iff_pairing_self_pos`: a measure with finite moments is an
   orthogonality measure iff its pairing is positive definite on `ℝ[X]`.
 * `monic_monic`, `natDegree_monic`: `monic μ n` is monic of degree `n`, for every `μ`.
@@ -59,7 +60,6 @@ Laguerre and Hermite polynomials are the monic orthogonal polynomials of particu
 * `isOrthogonalityMeasure_withDensity`: a weight with positive integral and finite moments gives an
   orthogonality measure; `isOrthogonalityMeasure_volume_restrict_Icc` is Lebesgue measure on a
   compact interval.
-* `isOrthogonalityMeasure_gaussianReal`: a nondegenerate Gaussian is an orthogonality measure.
 
 ## References
 
@@ -171,6 +171,14 @@ theorem pairing_eq_zero_of_forall_mem_support (h : ∀ x ∈ μ.support, p.eval 
   filter_upwards [Measure.support_mem_ae] with x hx
   simp [h x hx]
 
+omit hint in
+/-- If the support of `μ` is finite, the nodal polynomial `∏_{y ∈ supp μ} (X - y)` vanishes on the
+support, so it pairs to zero with every polynomial. -/
+theorem pairing_nodal_eq_zero (hfin : μ.support.Finite) (q : ℝ[X]) :
+    pairing μ (Lagrange.nodal hfin.toFinset id) q = 0 :=
+  pairing_eq_zero_of_forall_mem_support
+    (fun _ hx => Lagrange.eval_nodal_at_node (v := id) (hfin.mem_toFinset.2 hx)) q
+
 /-- **Degeneracy of the pairing.** With finite moments, `⟨q, q⟩ = 0` exactly when `q` vanishes on
 the support of `μ`. -/
 theorem pairing_self_eq_zero_iff : pairing μ q q = 0 ↔ ∀ x ∈ μ.support, q.eval x = 0 := by
@@ -216,10 +224,11 @@ theorem natCast_le_encard_support (n : ℕ) : (n : ℕ∞) ≤ μ.support.encard
 theorem integrable_eval (q : ℝ[X]) : Integrable (fun x => q.eval x) μ :=
   TauCeti.integrable_eval_of_forall_integrable_pow (g := id) hμ.integrable_pow q
 
-/-- Every polynomial lies in `L²` of an orthogonality measure. -/
-theorem memLp_eval (q : ℝ[X]) : MemLp (fun x => q.eval x) 2 μ :=
+/-- Every polynomial lies in `Lᵖ` of an orthogonality measure, for every finite exponent `p`; in
+particular in `L²`. -/
+theorem memLp_eval {p : ENNReal} (hp : p ≠ ⊤) (q : ℝ[X]) : MemLp (fun x => q.eval x) p μ :=
   TauCeti.memLp_eval_of_forall_integrable_pow (g := id) (fun x _ _ => norm_pow x _)
-    ENNReal.ofNat_ne_top hμ.integrable_pow q
+    hp hμ.integrable_pow q
 
 /-- **Positive definiteness.** For an orthogonality measure, `⟨q, q⟩ > 0` for every nonzero
 polynomial `q`. -/
@@ -235,10 +244,7 @@ theorem isOrthogonalityMeasure_iff_pairing_self_pos :
       (∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) ∧ ∀ q : ℝ[X], q ≠ 0 → 0 < pairing μ q q := by
   refine ⟨fun hμ => ⟨hμ.integrable_pow, fun q hq => hμ.pairing_self_pos hq⟩,
     fun ⟨hint, hpos⟩ => ⟨hint, fun hfin => ?_⟩⟩
-  -- the product of `X - x` over the finitely many support points vanishes on the support
-  have hPz : ∀ x ∈ μ.support, (Lagrange.nodal hfin.toFinset id).eval x = 0 := fun x hx =>
-    Lagrange.eval_nodal_at_node (v := id) (hfin.mem_toFinset.2 hx)
-  exact (hpos _ Lagrange.nodal_ne_zero).ne' (pairing_eq_zero_of_forall_mem_support hPz _)
+  exact (hpos _ Lagrange.nodal_ne_zero).ne' (pairing_nodal_eq_zero hfin _)
 
 /-! ## The monic orthogonal polynomials -/
 
@@ -292,6 +298,7 @@ private theorem monic_monic_and_natDegree (μ : Measure ℝ) (n : ℕ) :
       rw [natDegree_eq_of_degree_eq (degree_sub_eq_left_of_degree_lt hlt), natDegree_X_pow]⟩
 
 /-- `monic μ n` is monic, for every measure `μ`. -/
+@[simp]
 theorem monic_monic (μ : Measure ℝ) (n : ℕ) : (monic μ n).Monic :=
   (monic_monic_and_natDegree μ n).1
 
@@ -303,7 +310,6 @@ theorem natDegree_monic (μ : Measure ℝ) (n : ℕ) : (monic μ n).natDegree = 
 theorem degree_monic (μ : Measure ℝ) (n : ℕ) : (monic μ n).degree = n := by
   rw [degree_eq_natDegree (monic_monic μ n).ne_zero, natDegree_monic]
 
-@[simp]
 theorem leadingCoeff_monic (μ : Measure ℝ) (n : ℕ) : (monic μ n).leadingCoeff = 1 :=
   monic_monic μ n
 
@@ -391,14 +397,11 @@ theorem eval_monic_eq_zero_of_mem_support {n : ℕ} (hn : μ.support.encard = n)
     (hx : x ∈ μ.support) : (monic μ n).eval x = 0 := by
   -- `monic μ n` is the product of the `X - y` over the support points `y`, by uniqueness
   have hfin := Set.finite_of_encard_eq_coe hn
-  have hPz : ∀ y ∈ μ.support, (Lagrange.nodal hfin.toFinset id).eval y = 0 := fun y hy =>
-    Lagrange.eval_nodal_at_node (v := id) (hfin.mem_toFinset.2 hy)
   have hdeg : (Lagrange.nodal hfin.toFinset id).natDegree = n := by
     rw [Lagrange.natDegree_nodal]
     exact_mod_cast hfin.encard_eq_coe_toFinset_card.symm.trans hn
-  rw [← eq_monic hint hn.ge Lagrange.nodal_monic hdeg fun q _ =>
-    pairing_eq_zero_of_forall_mem_support hPz q]
-  exact hPz x hx
+  rw [← eq_monic hint hn.ge Lagrange.nodal_monic hdeg fun q _ => pairing_nodal_eq_zero hfin q]
+  exact Lagrange.eval_nodal_at_node (v := id) (hfin.mem_toFinset.2 hx)
 
 end Orthogonality
 
@@ -440,15 +443,5 @@ theorem isOrthogonalityMeasure_volume_restrict_Icc {a b : ℝ} (hab : a < b) :
     IsOrthogonalityMeasure (volume.restrict (Set.Icc a b)) := by
   simpa using isOrthogonalityMeasure_withDensity (s := Set.Icc a b) (w := fun _ => 1)
     (by simp [hab]) fun n => (by fun_prop : Continuous fun x : ℝ => |x| ^ n * 1).integrableOn_Icc
-
-open ProbabilityTheory in
-/-- A Gaussian measure of nonzero variance, the orthogonality measure of the Hermite polynomials,
-is an orthogonality measure. -/
-theorem isOrthogonalityMeasure_gaussianReal (m : ℝ) {v : NNReal} (hv : v ≠ 0) :
-    IsOrthogonalityMeasure (gaussianReal m v) where
-  integrable_pow n := integrable_pow_of_mem_interior_integrableExpSet (X := id)
-    (by simp [integrableExpSet_id_gaussianReal]) n
-  support_infinite := by
-    simpa [TauCeti.Probability.support_gaussianReal, hv] using Set.infinite_univ
 
 end TauCeti.OrthogonalPolynomials
