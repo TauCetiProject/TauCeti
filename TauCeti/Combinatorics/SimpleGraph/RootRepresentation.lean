@@ -46,7 +46,7 @@ The definition of root representations and the proof of the eigenvalue bound are
 [lean-ASGT](https://github.com/bjbraams/lean-ASGT).
 -/
 
-@[expose] public section
+public section
 
 open Matrix
 
@@ -58,8 +58,8 @@ variable {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- The entries of `A + 2I` are `2`, `1` and `0` at equal, adjacent and distinct nonadjacent
 pairs. -/
-theorem adjMatrix_add_two_apply (x y : V) :
-    (G.adjMatrix ℝ + 2) x y = if x = y then 2 else if G.Adj x y then 1 else 0 := by
+theorem adjMatrix_add_two_apply (α : Type*) [AddMonoidWithOne α] (x y : V) :
+    (G.adjMatrix α + 2) x y = if x = y then 2 else if G.Adj x y then 1 else 0 := by
   by_cases hxy : x = y
   · subst hxy
     simp [ofNat_apply]
@@ -127,7 +127,13 @@ instance : FunLike (G.RootRepresentation Φ) V (Fin N → ℚ) where
 
 /-- The structure field `toFun` is the coercion to a function. -/
 @[simp]
-theorem toFun_eq_coe (r : G.RootRepresentation Φ) : r.toFun = ⇑r := rfl
+theorem toFun_eq_coe (r : G.RootRepresentation Φ) : r.toFun = ⇑r := (rfl)
+
+/-- Coercing a root representation constructed from explicit vectors returns those vectors. -/
+@[simp]
+theorem coe_mk (f : V → Fin N → ℚ) (hmem : ∀ x, f x ∈ Φ)
+    (hdot : ∀ x y, f x ⬝ᵥ f y = if x = y then 2 else if G.Adj x y then 1 else 0) :
+    ⇑(⟨f, hmem, hdot⟩ : G.RootRepresentation Φ) = f := (rfl)
 
 /-- Two root representations with the same vectors are equal. -/
 @[ext]
@@ -179,7 +185,7 @@ def comap (r : G.RootRepresentation Φ) (f : H ↪g G) : H.RootRepresentation Φ
 
 /-- The vectors of the pullback along `f` are those of the images under `f`. -/
 @[simp]
-theorem coe_comap (r : G.RootRepresentation Φ) (f : H ↪g G) : ⇑(r.comap f) = r ∘ f := rfl
+theorem coe_comap (r : G.RootRepresentation Φ) (f : H ↪g G) : ⇑(r.comap f) = r ∘ f := (rfl)
 
 /-- The restriction of a root representation to an induced subgraph. -/
 abbrev induce (r : G.RootRepresentation Φ) (s : Set V) [DecidableRel (G.induce s).Adj] :
@@ -187,12 +193,21 @@ abbrev induce (r : G.RootRepresentation Φ) (s : Set V) [DecidableRel (G.induce 
   r.comap (Embedding.induce s)
 
 /-- Root representations transport along graph isomorphisms. -/
-@[simps]
 def equivOfIso (e : G ≃g H) : G.RootRepresentation Φ ≃ H.RootRepresentation Φ where
   toFun r := r.comap e.symm.toEmbedding
   invFun r := r.comap e.toEmbedding
   left_inv r := by ext x : 1; simp
   right_inv r := by ext x : 1; simp
+
+/-- Transport along an isomorphism pulls the vectors back along its inverse. -/
+@[simp]
+theorem equivOfIso_apply (e : G ≃g H) (r : G.RootRepresentation Φ) :
+    equivOfIso e r = r.comap e.symm.toEmbedding := (rfl)
+
+/-- Inverse transport pulls the vectors back along the original isomorphism. -/
+@[simp]
+theorem equivOfIso_symm_apply (e : G ≃g H) (r : H.RootRepresentation Φ) :
+    (equivOfIso e).symm r = r.comap e.toEmbedding := (rfl)
 
 /-! ### The eigenvalue bound -/
 
@@ -201,11 +216,12 @@ in `EuclideanSpace ℝ (Fin N)`. -/
 theorem adjMatrix_add_two_eq_gram (r : G.RootRepresentation Φ) :
     G.adjMatrix ℝ + 2 = gram ℝ fun x ↦ WithLp.toLp 2 fun k ↦ (r x k : ℝ) := by
   ext x y
+  rw [gram_apply, EuclideanSpace.inner_toLp_toLp, star_trivial, dotProduct_comm,
+    adjMatrix_add_two_apply]
   have h := congrArg (fun q : ℚ ↦ (q : ℝ)) (r.dotProduct_apply x y)
-  simp only [dotProduct, Rat.cast_sum, Rat.cast_mul] at h
-  rw [gram_apply, EuclideanSpace.inner_toLp_toLp, adjMatrix_add_two_apply]
-  simp only [dotProduct, star_trivial, mul_comm, h]
-  split_ifs <;> simp
+  split_ifs at h ⊢ <;>
+    simpa only [dotProduct, Rat.cast_sum, Rat.cast_mul, Rat.cast_ofNat, Rat.cast_one, Rat.cast_zero]
+      using h.symm
 
 /-- If `G` has a root representation, then `A + 2I` is positive semidefinite. -/
 theorem posSemidef_adjMatrix_add_two (r : G.RootRepresentation Φ) :
