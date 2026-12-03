@@ -129,10 +129,8 @@ theorem nonempty_hom_spaYPreAdicSpace_restrict_spaPadic {q q' : ℚ≥0} (hq : q
   have hq' : q' ≠ 0 := ((pos_iff_ne_zero.mpr hq).trans_le hqq').ne'
   -- the radius `v(ϖ) ^ (1 / r)` of the interval matching the radius bound `r`
   have hρ {r : ℚ≥0} (hr : r ≠ 0) : v (algebraMap O K ϖ) ^ ((r : ℝ)⁻¹) ∈ Set.Ioo 0 1 :=
-    ⟨NNReal.rpow_pos hϖ₀, NNReal.rpow_lt_one hϖ' (inv_pos.mpr (by positivity))⟩
-  have h₁₂ : v (algebraMap O K ϖ) ^ ((q : ℝ)⁻¹) ≤ v (algebraMap O K ϖ) ^ ((q' : ℝ)⁻¹) :=
-    NNReal.rpow_le_rpow_of_exponent_ge hϖ₀ hϖ'.le
-      (inv_anti₀ (by positivity) (by exact_mod_cast hqq'))
+    NNReal.rpow_inv_nnratCast_mem_Ioo ⟨hϖ₀, hϖ'⟩ hr
+  have h₁₂ := NNReal.rpow_inv_nnratCast_le_rpow_inv_nnratCast hϖ'.le hq hqq'
   have := isLocalization_away_windowDenominator (p := p) (ϖ := ϖ) (q' := q')
     (IntervalLocalization p hv hϖ hϖ' (hρ hq) (hρ hq')) hq
   have hden := hasDenominatorPower_windowNumerators (q := q) (q' := q')
@@ -151,17 +149,9 @@ theorem nonempty_hom_spaYPreAdicSpace_restrict_spaPadic {q q' : ℚ≥0} (hq : q
       (spaPreAdicSpace P hI).ofRestrict (isOpenEmbedding_spaYInclusion p ϖ)).base ⊆
         Set.range ((spaPreAdicSpace P hI).ofRestrict hj).base := by
     rintro _ ⟨x, rfl⟩
-    have hx : spaYInclusion p ϖ (f x) ∈ Set.range (spaComapLocHom P ⊤
-        (windowNumerators p ϖ q q') (windowDenominator p ϖ q q') _ hden) := by
-      rw [coe_spaComapLocHom, range_spaComapLoc_windowNumerators P _ hden hq]
-      -- `f x` is a point of `𝒴` only after unfolding `spaYPreAdicSpace`, which `simp` and `rw`
-      -- do not see through, so the inclusion is removed by an explicit congruence
-      exact (congrArg (· ∈ {v | v ∈ spaY p ϖ ∧ IsRadiusLowerBound p ϖ q v ∧
-        IsRadiusUpperBound p ϖ q' v}) (spaYInclusion_apply_val ϖ (f x))).mpr
-          ⟨(f x).property, hfW x⟩
     -- on points the two restrictions are `spaYInclusion ∘ f` and `j`, by `ofRestrict_base`, up to
     -- the unfolding of the carrier of `Spa(𝕎 O, 𝕎 O)` to `spa ⊤` that `rw` does not perform
-    exact hx
+    exact spaYInclusion_mem_range_spaComapLocHom P _ hden hq (hfW x)
   -- `j` is typed into `spa ⊤` rather than into the underlying space of `Spa(𝕎 O, 𝕎 O)`, so the
   -- open-immersion instance of the restriction along it is supplied by hand
   have := PreAdicSpace.IsOpenImmersion.ofRestrict (spaPreAdicSpace P hI) hj
@@ -173,11 +163,6 @@ theorem nonempty_hom_spaYPreAdicSpace_restrict_spaPadic {q q' : ℚ≥0} (hq : q
 /-! ### The structure morphisms of `𝒴` and `𝒳` -/
 
 include hv hϖ hϖ' in
-/-- `𝒴` is sheafy, as `𝒪_𝒴` is a sheaf (`isSheaf_spaYPresheaf`). -/
-private theorem isSheafy_spaYPreAdicSpace : PreAdicSpace.isSheafy (spaYPreAdicSpace P hI) :=
-  ((isAdic_spaYPreAdicSpace_iff P hI).mpr (isSheaf_spaYPresheaf hI hv hϖ hϖ')).isSheafy
-
-include hv hϖ hϖ' in
 /-- **`𝒴` lies over `Spa(ℚ_p, ℤ_p)`**: the period domain `𝒴` has a morphism to `Spa(ℚ_p, ℤ_p)`.
 The windows `W_n = {p ^ (-n) ≤ κ ≤ p ^ n}` cover `𝒴` and lie over `Spa(ℚ_p, ℤ_p)`
 (`nonempty_hom_spaYPreAdicSpace_restrict_spaPadic`), and morphisms from sheafy pre-adic spaces to
@@ -186,7 +171,7 @@ theorem nonempty_hom_spaYPreAdicSpace_spaPadic :
     Nonempty (spaYPreAdicSpace P hI ⟶ PreAdicSpace.spaPadic p) := by
   have hp : (p : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
   have h1 : (1 : ℚ≥0) ≤ p := by exact_mod_cast (Fact.out : p.Prime).one_lt.le
-  refine PreAdicSpace.nonempty_hom_of_iSup_eq_top (isSheafy_spaYPreAdicSpace hv hϖ hϖ')
+  refine PreAdicSpace.nonempty_hom_of_iSup_eq_top (isSheaf_spaYPresheaf hI hv hϖ hϖ')
     (fun n ↦ (spaYWindow ϖ hI n : Opens (spaYPreAdicSpace P hI))) (iSup_spaYWindow hI)
     (fun _ ↦ PreAdicSpace.subsingleton_hom_spaPadic) fun n ↦ ?_
   exact nonempty_hom_spaYPreAdicSpace_restrict_spaPadic hv hϖ hϖ' (zpow_ne_zero _ hp)
@@ -207,7 +192,8 @@ morphism of pre-adic spaces from `𝒳` to `Spa(ℚ_p, ℤ_p)` (`eq_spaXToSpaPad
 noncomputable def spaXToSpaPadic (h : (spaYPresheaf P ϖ).IsSheaf) :
     spaXPreAdicSpace P hI h ⟶ PreAdicSpace.spaPadic p :=
   quotientPreAdicDesc (spaYToSpaPadic hv hϖ hϖ' P hI) h
-    ((PreAdicSpace.subsingleton_hom_spaPadic (isSheafy_spaYPreAdicSpace hv hϖ hϖ')).elim _ _)
+    ((PreAdicSpace.subsingleton_hom_spaPadic (X := spaYPreAdicSpace P hI)
+      (isSheaf_spaYPresheaf hI hv hϖ hϖ')).elim _ _)
 
 variable {P hI}
 
@@ -215,7 +201,8 @@ variable {P hI}
 `Spa(ℚ_p, ℤ_p)` is `spaYToSpaPadic`. -/
 theorem eq_spaYToSpaPadic (f : spaYPreAdicSpace P hI ⟶ PreAdicSpace.spaPadic p) :
     f = spaYToSpaPadic hv hϖ hϖ' P hI :=
-  (PreAdicSpace.subsingleton_hom_spaPadic (isSheafy_spaYPreAdicSpace hv hϖ hϖ')).elim _ _
+  (PreAdicSpace.subsingleton_hom_spaPadic (X := spaYPreAdicSpace P hI)
+    (isSheaf_spaYPresheaf hI hv hϖ hϖ')).elim _ _
 
 /-- **Uniqueness of the structure morphism of `𝒳`**: every morphism of pre-adic spaces from `𝒳` to
 `Spa(ℚ_p, ℤ_p)` is `spaXToSpaPadic`. -/
@@ -247,8 +234,8 @@ theorem existsUnique_spaY_comp_spaPadicToSpaPadicInt_eq
     (f : spaYPreAdicSpace P hI ⟶ PreAdicSpace.spaPadicInt p) :
     ∃! g : spaYPreAdicSpace P hI ⟶ PreAdicSpace.spaPadic p,
       g ≫ PreAdicSpace.spaPadicToSpaPadicInt p = f :=
-  PreAdicSpace.existsUnique_comp_spaPadicToSpaPadicInt_eq (isSheafy_spaYPreAdicSpace hv hϖ hϖ')
-    (spaYToSpaPadic hv hϖ hϖ' P hI) f
+  PreAdicSpace.existsUnique_comp_spaPadicToSpaPadicInt_eq (X := spaYPreAdicSpace P hI)
+    (isSheaf_spaYPresheaf hI hv hϖ hϖ') (spaYToSpaPadic hv hϖ hϖ' P hI) f
 
 include hv hϖ hϖ' in
 /-- **The structure morphism of `𝒳` to `Spa(ℤ_p, ℤ_p)` factors uniquely through `Spa(ℚ_p, ℤ_p)`**:
