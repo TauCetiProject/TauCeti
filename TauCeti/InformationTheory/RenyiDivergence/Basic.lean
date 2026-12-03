@@ -16,7 +16,7 @@ The lemmas `renyiDiv_eq_top_iff` and `renyiDiv_ne_top_iff` characterize when it 
 or finite, respectively. The computation lemmas `renyiDiv_eq_top_of_hellingerIntegral_eq_zero`
 and `renyiDiv_eq_top_of_hellingerIntegral_eq_top` cover the two exceptional values of the integral,
 and `renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top` gives the logarithmic formula otherwise.
-The skew symmetry `renyiDiv_mul_one_sub_eq_mul_swap` follows from
+The skew symmetry `ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub` follows from
 `hellingerIntegral_one_sub`.
 
 ## References
@@ -79,7 +79,7 @@ theorem renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top {α : ℝ} {P Q : Measur
 /-- For `0 < α < 1`, swapping the measures and complementing the order preserves
 the weighted Rényi divergence for arbitrary measures, with weights embedded by
 `ENNReal.ofReal` (cf. van Erven and Harremoës, Proposition 2). -/
-theorem renyiDiv_mul_one_sub_eq_mul_swap {P Q : Measure X} {α : ℝ}
+theorem ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub {P Q : Measure X} {α : ℝ}
     (hα₀ : 0 < α) (hα₁ : α < 1) :
     ENNReal.ofReal (1 - α) * renyiDiv α P Q =
       ENNReal.ofReal α * renyiDiv (1 - α) Q P := by
