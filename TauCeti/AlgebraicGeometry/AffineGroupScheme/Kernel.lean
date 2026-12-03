@@ -42,11 +42,6 @@ noncomputable abbrev kernelObject {G H : AffineGroupSchemeCat S} (f : G ⟶ H) :
 noncomputable abbrev kernelι {G H : AffineGroupSchemeCat S} (f : G ⟶ H) : kernelObject f ⟶ G :=
   ObjectProperty.homMk (kernel.ι f.hom)
 
-/-- The affine kernel inclusion has trivial composite with the original morphism. -/
-@[simp] theorem kernel_condition {G H : AffineGroupSchemeCat S} (f : G ⟶ H) :
-    kernelι f ≫ f = ObjectProperty.homMk 0 :=
-  ObjectProperty.hom_ext _ (kernel.condition f.hom)
-
 /-- An affine morphism with trivial composite through `f` lifts to the affine kernel. -/
 noncomputable def kernelLift {G H L : AffineGroupSchemeCat S} {f : G ⟶ H} (g : L ⟶ G)
     (h : g.hom ≫ f.hom = 0) : L ⟶ kernelObject f :=
@@ -99,8 +94,8 @@ by the kernel Hopf ideal. -/
 noncomputable def kernelQuotientLift {G H : AffineGroupSchemeCat S} (f : G ⟶ H) :=
   liftQuotient (kernelHopfIdeal ((Coord).map f).unop)
     ((Coord).map (AffineGroupSchemeCat.kernelι f)).unop
-    ((comp_eq_zero_iff_kernelHopfIdeal_le f _).mp
-      (congrArg (fun k ↦ k.hom) (kernel_condition f)))
+    ((comp_eq_zero_iff_kernelHopfIdeal_le f _).mp (by
+      simpa only [ObjectProperty.homMk_hom] using kernel.condition f.hom))
 
 /-- The quotient comparison factors the coordinate map of the affine kernel inclusion. -/
 @[reassoc (attr := simp)] theorem kernelQuotientLift_fac
@@ -126,9 +121,10 @@ instance isIso_kernelQuotientLift {G H : AffineGroupSchemeCat S} (f : G ⟶ H) :
   have hk₀ : k.hom ≫ f.hom = 0 := (comp_eq_zero_iff_kernelHopfIdeal_le f k).mpr (by
     rw [hk]
     intro x hx
-    have hxq := (mkQuotient_eq_zero_iff _ J x).mpr (HopfIdeal.mem_toIdeal.mp hx)
-    have hxe : e.inv.unop.hom (q.hom x) = 0 := by rw [hxq, map_zero]
-    exact hxe)
+    have hxq : q.hom x = 0 :=
+      (mkQuotient_eq_zero_iff _ J x).mpr (HopfIdeal.mem_toIdeal.mp hx)
+    simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+      BialgHom.coe_toAlgHom, CommHopfAlgCat.hom_comp, BialgHom.comp_apply, hxq, map_zero])
   let l := AffineGroupSchemeCat.kernelLift k hk₀
   have hl : l ≫ ι = k := AffineGroupSchemeCat.kernelLift_ι k hk₀
   let ψ := ((Coord).map l).unop ≫ e.hom.unop
