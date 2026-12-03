@@ -50,6 +50,7 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
 * `IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_pair`,
   `IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_compl_pair`: `{w, w.conjPlace}` and its
   complement are stable under `conjPlace`.
+* `Set.Finite.union_preimage_conjPlace`: if `S` is finite, then `S ∪ conjPlace ⁻¹' S` is finite.
 * `IsDedekindDomain.HeightOneSpectrum.asIdeal_conjPlace`: the prime ideal of `conj w` is
   `complexConj E • w.asIdeal`.
 * `IsDedekindDomain.HeightOneSpectrum.absNorm_asIdeal_conjPlace`: a finite place and its conjugate
@@ -128,6 +129,11 @@ theorem preimage_conjPlace_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
     conjPlace ⁻¹' ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ =
       ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ := by
   rw [Set.preimage_compl, preimage_conjPlace_pair]
+
+/-- If `S` is a finite set of finite places of a CM field, then `S ∪ conjPlace ⁻¹' S` is finite. -/
+theorem _root_.Set.Finite.union_preimage_conjPlace {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : S.Finite) : (S ∪ conjPlace ⁻¹' S).Finite :=
+  hS.union (hS.preimage (Function.Involutive.injective conjPlace_conjPlace).injOn)
 
 /-- The prime ideal of `conj w` is `complexConj E • w.asIdeal`. -/
 @[simp]
