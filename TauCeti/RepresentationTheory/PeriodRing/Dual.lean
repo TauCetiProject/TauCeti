@@ -49,10 +49,54 @@ theorem baseChangeEvaluation_periodAction (ρ : Representation F G V) (g : G)
   induction x using TensorProduct.inductionOn with
   | tmul b₁ f =>
     induction y using TensorProduct.inductionOn with
-    | tmul b₂ v =>
-      simp [Module.Dual.transpose_apply, smul_mul', smul_algebraMap]
+    | tmul b₂ v => simp [Module.Dual.transpose_apply, smul_mul', smul_algebraMap]
     | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂, smul_add]
   | add _ _ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂, smul_add]
+
+/-- Evaluating `ρ.dual.periodAction B g x` on `z` agrees with `g`-shifting the evaluation of `x`
+on `ρ.periodAction B g⁻¹ z`. -/
+theorem baseChangeEvaluation_periodAction_apply (ρ : Representation F G V) (g : G)
+    (x : B ⊗[F] Module.Dual F V) (z : B ⊗[F] V) :
+    TauCeti.Module.Dual.baseChangeEvaluation (R := F) (A := B) (M := V)
+        (ρ.dual.periodAction B g x) z =
+      g • TauCeti.Module.Dual.baseChangeEvaluation (R := F) (A := B) (M := V)
+        x (ρ.periodAction B g⁻¹ z) := by
+  have h := baseChangeEvaluation_periodAction ρ g x (ρ.periodAction B g⁻¹ z)
+  rwa [← periodAction_mul_apply, mul_inv_cancel, periodAction_one_apply] at h
+
+section Invariants
+
+variable {E : Type*} [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
+
+/-- An element of `B ⊗[F] Module.Dual F V` is `G`-invariant for `ρ.dual` if and only if its
+associated `B`-linear functional `baseChangeEvaluation x` is `G`-equivariant for
+`ρ.periodAction B`. -/
+theorem mem_periodInvariants_dual_iff (ρ : Representation F G V) (x : B ⊗[F] Module.Dual F V) :
+    x ∈ ρ.dual.periodInvariants B E ↔
+      ∀ (g : G) (z : B ⊗[F] V),
+        TauCeti.Module.Dual.baseChangeEvaluation (R := F) (A := B) (M := V) x
+            (ρ.periodAction B g z) =
+          g • TauCeti.Module.Dual.baseChangeEvaluation (R := F) (A := B) (M := V) x z := by
+  constructor
+  · intro hx g z
+    simpa only [ρ.dual.mem_periodInvariants_iff.mp hx g] using
+      baseChangeEvaluation_periodAction ρ g x z
+  · intro hφ
+    refine ρ.dual.mem_periodInvariants_iff.mpr fun g ↦ ?_
+    classical
+    let b := Module.Basis.ofVectorSpace F B
+    let e := (LinearEquiv.rTensor (Module.Dual F V) b.repr).trans
+      (TensorProduct.finsuppScalarLeft F (Module.Dual F V) _)
+    have he (y : B ⊗[F] Module.Dual F V) (i) (v : V) : e y i v =
+        b.repr (TauCeti.Module.Dual.baseChangeEvaluation (R := F) (A := B) (M := V) y
+          (1 ⊗ₜ[F] v)) i := by
+      induction y using TensorProduct.inductionOn with
+      | tmul a f => simp [e, Algebra.algebraMap_eq_smul_one, mul_comm]
+      | add _ _ h₁ h₂ => simp [h₁, h₂]
+    apply e.injective; ext i v
+    rw [he, he, baseChangeEvaluation_periodAction_apply, hφ g⁻¹ (1 ⊗ₜ[F] v), smul_inv_smul]
+
+end Invariants
 
 variable {E : Type*} [Field E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
 
@@ -61,24 +105,15 @@ noncomputable def periodInvariantsDual (ρ : Representation F G V)
     (h : TauCeti.IsRegularPeriodRing F E G B) :
     ρ.dual.periodInvariants B E →ₗ[E] Module.Dual E (ρ.periodInvariants B E) :=
   have := h.isDomain
-  have hmem (x : ρ.dual.periodInvariants B E) (y : ρ.periodInvariants B E) :
-      TauCeti.Module.Dual.baseChangeEvaluation (R := F) (A := B) (M := V) x.val y.val ∈
-        Set.range (algebraMap E B) := by
-    rw [← h.fixedPoints_eq_range_algebraMap]; intro g
-    rw [← baseChangeEvaluation_periodAction ρ g x.val y.val,
-      ρ.dual.mem_periodInvariants_iff.mp x.prop g, ρ.mem_periodInvariants_iff.mp y.prop g]
-  have hs (x y) := (hmem x y).choose_spec
-  have hinj := RingHom.injective (algebraMap E B)
-  LinearMap.mk₂ E (fun x y ↦ (hmem x y).choose)
-    (fun _ _ y ↦ hinj <| by
-      rw [map_add, hs, hs, hs, Submodule.coe_add, map_add, LinearMap.add_apply])
-    (fun e _ y ↦ hinj <| by
-      rw [smul_eq_mul, map_mul, hs, hs, SetLike.val_smul, ← algebraMap_smul B e, map_smul,
-        LinearMap.smul_apply, smul_eq_mul])
-    (fun x _ _ ↦ hinj <| by rw [map_add, hs, hs, hs, Submodule.coe_add, map_add])
-    (fun e x _ ↦ hinj <| by
-      rw [smul_eq_mul, map_mul, hs, hs, SetLike.val_smul, ← algebraMap_smul B e, map_smul,
-        smul_eq_mul])
+  LinearMap.restrictScalarsRange₂
+    (ρ.dual.periodInvariants B E).subtype (ρ.periodInvariants B E).subtype
+    (Algebra.linearMap E B) (algebraMap E B).injective
+    (TauCeti.Module.Dual.baseChangeEvaluation (R := F) (A := B) (M := V)) fun x y ↦ by
+      simp only [LinearMap.mem_range, Algebra.linearMap_apply, Submodule.coe_subtype,
+        ← Set.mem_range, ← h.fixedPoints_eq_range_algebraMap]
+      intro g
+      rw [← baseChangeEvaluation_periodAction ρ g x.val y.val,
+        ρ.dual.mem_periodInvariants_iff.mp x.prop g, ρ.mem_periodInvariants_iff.mp y.prop g]
 
 /-- The image of `periodInvariantsDual h x y` in `B` is the scalar-extended evaluation pairing of
 `x` and `y`. -/
@@ -88,8 +123,11 @@ theorem algebraMap_periodInvariantsDual (ρ : Representation F G V)
     (x : ρ.dual.periodInvariants B E) (y : ρ.periodInvariants B E) :
     algebraMap E B (ρ.periodInvariantsDual h x y) =
       TauCeti.Module.Dual.baseChangeEvaluation (R := F) (A := B) (M := V) x.val y.val :=
-  Exists.choose_spec (p := fun e ↦ algebraMap E B e =
-    TauCeti.Module.Dual.baseChangeEvaluation (R := F) (A := B) (M := V) x.val y.val) _
+  have := h.isDomain
+  LinearMap.restrictScalarsRange₂_apply
+    (ρ.dual.periodInvariants B E).subtype (ρ.periodInvariants B E).subtype
+    (Algebra.linearMap E B) (algebraMap E B).injective
+    (TauCeti.Module.Dual.baseChangeEvaluation (R := F) (A := B) (M := V)) _ x y
 
 /-- For finite-dimensional `B`-admissible `ρ`, `periodInvariantsDual` is bijective. -/
 theorem periodInvariantsDual_bijective [FiniteDimensional F V] (ρ : Representation F G V)
@@ -119,15 +157,10 @@ theorem periodInvariantsDual_bijective [FiniteDimensional F V] (ρ : Representat
         rw [hact]; simp [φ, smul_comm]
       | add _ _ h₁ h₂ => simp [h₁, h₂]
     let x : B ⊗[F] Module.Dual F V := D.symm φ
-    have hx : x ∈ ρ.dual.periodInvariants B E := ρ.dual.mem_periodInvariants_iff.mpr fun g ↦
-      D.injective <| LinearMap.ext fun z ↦ by
-        have hz : z = ρ.periodAction B g (ρ.periodAction B g⁻¹ z) := by
-          rw [← periodAction_mul_apply, mul_inv_cancel, periodAction_one_apply]
-        conv_lhs => rw [hz]
-        simp only [D, TauCeti.Module.Dual.baseChangeEvaluationEquiv_apply,
-          baseChangeEvaluation_periodAction]
-        rw [← TauCeti.Module.Dual.baseChangeEvaluationEquiv_apply, D.apply_symm_apply,
-          ← hφ_act, ← hz]
+    have hx : x ∈ ρ.dual.periodInvariants B E :=
+      (ρ.mem_periodInvariants_dual_iff x).mpr fun g z ↦ by
+        simp only [← TauCeti.Module.Dual.baseChangeEvaluationEquiv_apply, x, D,
+          LinearEquiv.apply_symm_apply, hφ_act]
     exact ⟨⟨x, hx⟩, by
       ext y
       exact RingHom.injective (algebraMap E B) (by
