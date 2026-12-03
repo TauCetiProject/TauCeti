@@ -84,12 +84,12 @@ theorem _root_.FGModuleCat.forget₂_map {R : Type u} [Ring R] {X Y : FGModuleCa
     (f : X ⟶ Y) : (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).map f = f.hom :=
   rfl
 
-/-- The inclusion of finitely generated modules into all modules is additive, over any ring. The
-full-subcategory `HasForget₂` instance defines `forget₂` as the inclusion `P.ι`, so the instance
-of `(ModuleCat.isFG R).ι` transfers by `inferInstanceAs`; Mathlib states it only over a
-commutative ring. -/
+/-- The inclusion of finitely generated modules into all modules is additive, over any ring.
+Mathlib provides this only over a commutative ring. -/
 instance _root_.FGModuleCat.forget₂_additive (R : Type u) [Ring R] :
     (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).Additive :=
+  -- The full-subcategory `HasForget₂` instance defines `forget₂` as the inclusion `P.ι`, so the
+  -- instance of `(ModuleCat.isFG R).ι` transfers by `inferInstanceAs`.
   inferInstanceAs ((ModuleCat.isFG.{v} R).ι.Additive)
 
 /-- The values of a functor to finitely generated modules, regarded as modules, are finitely
