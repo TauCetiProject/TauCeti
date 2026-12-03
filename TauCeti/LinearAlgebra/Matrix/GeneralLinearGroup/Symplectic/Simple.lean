@@ -65,8 +65,9 @@ theorem le_center_of_normal_of_ne_top (hperfect : commutator (GLSymplecticFin m 
     N ≤ Subgroup.center (GLSymplecticFin m K) := by
   by_cases hm : m = 0
   · subst m
+    have : IsEmpty (Fin (0 + 0)) := inferInstanceAs (IsEmpty (Fin 0))
     have : Subsingleton (GLSymplecticFin 0 K) :=
-      ⟨fun x y ↦ Subtype.ext <| Units.ext <| funext fun i ↦ Fin.elim0 i⟩
+      ⟨fun x y ↦ Subtype.ext <| Units.ext <| Subsingleton.elim _ _⟩
     exact (hN (Subsingleton.elim _ _)).elim
   have : NeZero m := ⟨hm⟩
   have : Group.IsPerfect (GLSymplecticFin m K) := ⟨hperfect⟩

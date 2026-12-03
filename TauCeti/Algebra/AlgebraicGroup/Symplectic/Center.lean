@@ -92,15 +92,14 @@ private theorem exists_rootsOfUnityScalarPoints_of_mem_center {R : Type u} [Comm
     (hg : pointsMulEquiv R m (A := A) g ∈ Subgroup.center (GLSymplecticFin m A)) :
     ∃ f, rootsOfUnityScalarPoints m f = g := by
   obtain ⟨c, hc, hc2⟩ := (GLSymplecticFin.mem_center_iff _).mp hg
-  let ζ : rootsOfUnity 2 A :=
-    ⟨Units.mkOfMulEqOne c c (by simpa [sq] using hc2), (mem_rootsOfUnity' 2 _).mpr hc2⟩
+  let ζ := rootsOfUnity.mkOfPowEq c hc2
   refine ⟨(RootsOfUnityGroup.pointsMulEquiv (R := R) (A := A) 2).symm ζ, ?_⟩
   apply (pointsMulEquiv R m (A := A)).injective
   rw [pointsMulEquiv_rootsOfUnityScalarPoints, MulEquiv.apply_symm_apply]
   apply Subtype.ext
   apply Units.ext
   rw [GLSymplecticFin.coe_rootsOfUnityScalar]
-  exact hc.symm
+  simpa only [ζ, rootsOfUnity.coe_mkOfPowEq] using hc.symm
 
 /-- A symplectic point over any commutative value algebra is universally central exactly when
 its matrix belongs to the center of the symplectic group over that algebra. -/
@@ -205,7 +204,7 @@ def rootsOfUnityOfCenterPoint (hm : m ≠ 0)
       (MulEquivClass.apply_mem_center (pointsMulEquiv R m (A := A))
         (HopfAlgebra.center_le_center g.property))
     simpa [c, hd, Matrix.scalar_apply] using hd2
-  ⟨Units.mkOfMulEqOne c c (by simpa [sq] using hc), (mem_rootsOfUnity' 2 _).mpr hc⟩
+  rootsOfUnity.mkOfPowEq c hc
 
 /-- Extraction recovers the root of unity of a scalar central point. -/
 @[simp↓]
@@ -216,7 +215,7 @@ theorem rootsOfUnityOfCenterPoint_rootsOfUnityScalarCenterHom (hm : m ≠ 0)
       RootsOfUnityGroup.pointsMulEquiv 2 f := by
   apply Subtype.ext
   apply Units.ext
-  simp only [rootsOfUnityOfCenterPoint, Units.val_mkOfMulEqOne]
+  simp only [rootsOfUnityOfCenterPoint, rootsOfUnity.coe_mkOfPowEq]
   rw [coe_rootsOfUnityScalarCenterHom_apply, pointsMulEquiv_rootsOfUnityScalarPoints,
     GLSymplecticFin.coe_rootsOfUnityScalar]
   simp [Matrix.scalar_apply]
