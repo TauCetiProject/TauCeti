@@ -12,6 +12,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Kernel.Basic
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 
+import TauCeti.Combinatorics.Optimization.QuadraticBinary.Exp
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
@@ -73,6 +74,14 @@ weights over the hidden layer gives the free energy:
   Recognition **47** (2014), 25–39, eqs. (18)–(25), pp. 10–12.
 * N. Le Roux and Y. Bengio, *Representational power of restricted Boltzmann machines and deep
   belief networks*, Neural Computation **20** (2008), 1631–1649, §1.1.1.
+
+Prior formalization: M. Cipollina, M. Karatarakis and F. Wiedijk, *Formalized Hopfield Networks
+and Boltzmann Machines*, LPAR-26, EPiC Series in Computing **112** (2026), 250–270,
+doi:10.29007/25fj, arXiv:2512.07766, with the Lean 4 repository `mkaratarakis/HNBM`. That
+development treats fully connected Boltzmann machines; its parameter space
+`Θ U = EuclideanSpace ℝ (U × U ⊕ U)` has the shape of `Params ι κ` here, a Euclidean space indexed
+by a sum type of weights and biases. It was not used in writing this file, and it contains neither
+the block conditional laws `hiddenKernel` and `visibleKernel` nor the free energy.
 -/
 
 public section
@@ -188,15 +197,6 @@ theorem energy_eq_sub_sum_bit_mul_visibleField (θ : Params ι κ) (v : ι → B
 
 /-! ### Summing out one layer -/
 
-/-- Summing the exponential of a linear form over all `{0, 1}` configurations factors over the
-units, each contributing `1 + exp (x i)`. -/
-private theorem sum_exp_sum_bit_mul {σ : Type*} [Fintype σ] [DecidableEq σ] (x : σ → ℝ) :
-    ∑ z : σ → Bool, exp (∑ i, bit z i * x i) = ∏ i, (1 + exp (x i)) := by
-  have h := Fintype.prod_sum fun i (b : Bool) ↦ exp ((if b then 1 else 0) * x i)
-  simp only [Fintype.sum_bool, ↓reduceIte, one_mul, Bool.false_eq_true, zero_mul, exp_zero] at h
-  simp_rw [exp_sum, bit_def, ← h]
-  exact Finset.prod_congr rfl fun i _ ↦ add_comm _ _
-
 /-- Summing the Boltzmann weights over the hidden layer: `∑ h, exp (-E(v, h))` is
 `exp (∑ j, b j * v j)` times `∏ i, (1 + exp (hiddenField θ v i))`. -/
 theorem sum_exp_neg_energy_eq_mul_prod_hiddenField [DecidableEq κ] (θ : Params ι κ)
@@ -228,27 +228,6 @@ theorem sum_exp_neg_energy_eq_exp_neg_freeEnergy [DecidableEq κ] (θ : Params �
   ring
 
 /-! ### The conditional laws -/
-
-/-- The Bernoulli law on `Bool` that is `true` with probability `sigmoid x`. -/
-private theorem bernoulliMeasure_sigmoid_real_singleton (x : ℝ) (b : Bool) :
-    (bernoulliMeasure true false (unitInterval.sigmoid x)).real {b} =
-      sigmoid (if b then x else -x) := by
-  cases b <;> simp [unitInterval.sigmoid, sigmoid_neg]
-
-/-- A product of logistic probabilities is a normalised Boltzmann weight:
-`∏ i, sigmoid (±x i) = exp (∑ i, z i * x i) / ∏ i, (1 + exp (x i))`. -/
-private theorem prod_sigmoid_ite {σ : Type*} [Fintype σ] (x : σ → ℝ) (z : σ → Bool) :
-    ∏ i, sigmoid (if z i then x i else -x i) =
-      exp (∑ i, bit z i * x i) / ∏ i, (1 + exp (x i)) := by
-  rw [eq_div_iff (Finset.prod_ne_zero_iff.2 fun i _ ↦ by positivity), ← Finset.prod_mul_distrib,
-    exp_sum]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have : 1 + exp (x i) ≠ 0 := by positivity
-  cases hz : z i
-  · simpa [hz, sigmoid_def] using inv_mul_cancel₀ (add_comm (1 : ℝ) _ ▸ this)
-  · simp only [↓reduceIte, sigmoid_def, bit_of_true hz, one_mul]
-    rw [inv_mul_eq_div, div_eq_iff (by positivity), mul_add, mul_one, ← exp_add, add_neg_cancel,
-      exp_zero, add_comm]
 
 /-- The conditional law of the hidden layer given the visible configuration `v`: the hidden units
 are independent, unit `i` being on with probability `sigmoid (hiddenField θ v i)`. -/
@@ -284,7 +263,8 @@ theorem hiddenKernel_real_singleton (θ : Params ι κ) (v : ι → Bool) (h : �
     (hiddenKernel θ v).real {h} =
       ∏ i, sigmoid (if h i then hiddenField θ v i else -hiddenField θ v i) := by
   simp only [measureReal_def, hiddenKernel_apply, Measure.pi_singleton, ENNReal.toReal_prod]
-  exact Finset.prod_congr rfl fun i _ ↦ bernoulliMeasure_sigmoid_real_singleton _ _
+  exact Finset.prod_congr rfl fun i _ ↦
+    Probability.measureReal_bernoulliMeasure_sigmoid_singleton _ _
 
 /-- Given `h`, the visible configuration `v` has probability
 `∏ j, sigmoid (±visibleField θ h j)`, with sign `+` where `v j` is true. -/
@@ -292,7 +272,8 @@ theorem visibleKernel_real_singleton (θ : Params ι κ) (h : κ → Bool) (v : 
     (visibleKernel θ h).real {v} =
       ∏ j, sigmoid (if v j then visibleField θ h j else -visibleField θ h j) := by
   simp only [measureReal_def, visibleKernel_apply, Measure.pi_singleton, ENNReal.toReal_prod]
-  exact Finset.prod_congr rfl fun j _ ↦ bernoulliMeasure_sigmoid_real_singleton _ _
+  exact Finset.prod_congr rfl fun j _ ↦
+    Probability.measureReal_bernoulliMeasure_sigmoid_singleton _ _
 
 /-- Given `v`, hidden unit `i` is on with probability `sigmoid (hiddenField θ v i)`. -/
 theorem hiddenKernel_real_setOf_eq_true (θ : Params ι κ) (v : ι → Bool) (i : κ) :
@@ -311,17 +292,23 @@ theorem visibleKernel_real_setOf_eq_true (θ : Params ι κ) (h : κ → Bool) (
 theorem hiddenKernel_real_singleton_eq_exp_div [DecidableEq κ] (θ : Params ι κ) (v : ι → Bool)
     (h : κ → Bool) :
     (hiddenKernel θ v).real {h} = exp (-energy θ v h) / ∑ h', exp (-energy θ v h') := by
-  rw [hiddenKernel_real_singleton, prod_sigmoid_ite, sum_exp_neg_energy_eq_mul_prod_hiddenField,
-    energy_eq_sub_sum_bit_mul_hiddenField, neg_sub, sub_neg_eq_add, exp_add,
-    mul_comm (exp _) (exp _), mul_div_mul_left _ _ (exp_pos _).ne']
+  rw [hiddenKernel_real_singleton, prod_sigmoid_ite_eq_exp_div,
+    sum_exp_neg_energy_eq_mul_prod_hiddenField, energy_eq_sub_sum_bit_mul_hiddenField]
+  have : ∏ i, (1 + exp (hiddenField θ v i)) ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun i _ ↦ by positivity
+  rw [neg_sub, sub_neg_eq_add, exp_add]
+  field_simp
 
 /-- The conditional law of the visible layer is the normalised Boltzmann weight with `h` fixed:
 `visibleKernel θ h {v} = exp (-E(v, h)) / ∑ v', exp (-E(v', h))`. -/
 theorem visibleKernel_real_singleton_eq_exp_div [DecidableEq ι] (θ : Params ι κ) (h : κ → Bool)
     (v : ι → Bool) :
     (visibleKernel θ h).real {v} = exp (-energy θ v h) / ∑ v', exp (-energy θ v' h) := by
-  rw [visibleKernel_real_singleton, prod_sigmoid_ite, sum_exp_neg_energy_eq_mul_prod_visibleField,
-    energy_eq_sub_sum_bit_mul_visibleField, neg_sub, sub_neg_eq_add, exp_add,
-    mul_comm (exp _) (exp _), mul_div_mul_left _ _ (exp_pos _).ne']
+  rw [visibleKernel_real_singleton, prod_sigmoid_ite_eq_exp_div,
+    sum_exp_neg_energy_eq_mul_prod_visibleField, energy_eq_sub_sum_bit_mul_visibleField]
+  have : ∏ j, (1 + exp (visibleField θ h j)) ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun j _ ↦ by positivity
+  rw [neg_sub, sub_neg_eq_add, exp_add]
+  field_simp
 
 end TauCeti.RestrictedBoltzmannMachine
