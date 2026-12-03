@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Basic.Real.Basic
+public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 public import TauCeti.Geometry.Neuromanifold.MLP.Basic
 
 /-!
 # Linear threshold functions
 
-`boolVec` embeds Boolean inputs in the real cube. The depth-one `MLPSpec` specialization
+`bit` embeds Boolean inputs in the real cube. The depth-one `MLPSpec` specialization
 `Neuromanifold.neuron` has scalar affine output `Neuromanifold.neuronOutput`.
 `IsLinearThreshold` describes the Boolean functions obtained by testing that output for
 strict positivity, and `IsLinearThreshold.iff_exists_weights` expresses this in terms of
@@ -26,15 +27,6 @@ open scoped BigOperators
 namespace TauCeti
 
 variable {n : ℕ}
-
-/-- Encode a Boolean input as a real vector, mapping `true` to `1` and `false` to `0`. -/
-def boolVec (x : Fin n → Bool) : Fin n → ℝ :=
-  fun i => if x i then 1 else 0
-
-/-- The `i`-th coordinate of `boolVec x` is the indicator of the bit `x i`. -/
-@[simp]
-theorem boolVec_apply (x : Fin n → Bool) (i : Fin n) :
-    boolVec x i = if x i then 1 else 0 := (rfl)
 
 namespace Neuromanifold
 
@@ -51,7 +43,6 @@ def neuronOutput (θ : (neuron n).Parameters) (x : Fin n → ℝ) : ℝ :=
 @[simp]
 theorem neuronOutput_eq_sum (θ : (neuron n).Parameters) (x : Fin n → ℝ) :
     neuronOutput θ x = (∑ j : Fin n, (θ 0).1 (0 : Fin 1) j * x j) + (θ 0).2 (0 : Fin 1) := by
-  unfold neuronOutput
   exact congrFun ((neuron n).realize_depth_one θ x) (0 : Fin 1)
 
 end Neuromanifold
@@ -61,19 +52,13 @@ open Neuromanifold
 /-- A Boolean function is linear threshold if a single neuron returns positive output exactly
 where the function is `true`; output zero is classified as `false`. -/
 def IsLinearThreshold (f : (Fin n → Bool) → Bool) : Prop :=
-  ∃ θ : (neuron n).Parameters, ∀ x, f x = decide (0 < neuronOutput θ (boolVec x))
-
-/-- The linear-threshold predicate is witnessed by neuron parameters with the stated output test. -/
-theorem IsLinearThreshold.iff_exists_parameters (f : (Fin n → Bool) → Bool) :
-    IsLinearThreshold f ↔ ∃ θ : (neuron n).Parameters,
-      ∀ x, f x = decide (0 < neuronOutput θ (boolVec x)) := Iff.rfl
+  ∃ θ : (neuron n).Parameters, ∀ x, f x = decide (0 < neuronOutput θ (bit x))
 
 /-- A Boolean function is linear threshold exactly when it tests a weighted sum of its
-`boolVec` coordinates plus a bias for strict positivity. -/
+`bit` coordinates plus a bias for strict positivity. -/
 theorem IsLinearThreshold.iff_exists_weights (f : (Fin n → Bool) → Bool) :
     IsLinearThreshold f ↔ ∃ (w : Fin n → ℝ) (b : ℝ),
-      ∀ x, f x = decide (0 < (∑ j, w j * boolVec x j) + b) := by
-  rw [IsLinearThreshold.iff_exists_parameters]
+      ∀ x, f x = decide (0 < (∑ j, w j * bit x j) + b) := by
   constructor
   · rintro ⟨θ, hθ⟩
     refine ⟨(θ 0).1 (0 : Fin 1), (θ 0).2 (0 : Fin 1), fun x ↦ ?_⟩
@@ -82,8 +67,8 @@ theorem IsLinearThreshold.iff_exists_weights (f : (Fin n → Bool) → Bool) :
     let θ : (neuron n).Parameters :=
       Fin.cases (Matrix.of (fun _ ↦ w), fun _ ↦ b) (fun i ↦ i.elim0)
     refine ⟨θ, fun x ↦ ?_⟩
-    have houtput : neuronOutput θ (boolVec x) = (∑ j, w j * boolVec x j) + b :=
-      neuronOutput_eq_sum θ (boolVec x)
+    have houtput : neuronOutput θ (bit x) = (∑ j, w j * bit x j) + b :=
+      neuronOutput_eq_sum θ (bit x)
     simpa only [houtput] using h x
 
 end TauCeti
