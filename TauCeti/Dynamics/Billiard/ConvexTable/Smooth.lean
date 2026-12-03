@@ -186,12 +186,8 @@ private theorem hasDerivAt_conj_mul_apply_exitParam_sub (hk : 2 ≤ k) {s δ d :
   have hτ₁ := T.deriv_billiardLift_fst (s := s) hδ
   rw [real_smul] at hchord
   rw [T.billiardLift_fst hδ] at hτ₁ ⊢
-  have hc : conj (exp (δ * I)) * exp (δ * I) = 1 := by
-    rw [← Complex.exp_conj, ← Complex.exp_add, map_mul, conj_ofReal, conj_I]
-    simp
-  have ht : conj (deriv T s) * deriv T s = 1 := by
-    rw [← Complex.normSq_eq_conj_mul_self, Complex.normSq_eq_norm_sq, T.norm_deriv]
-    simp
+  have hc : conj (exp (δ * I)) * exp (δ * I) = 1 := by simp [← exp_conj, ← exp_add]
+  have ht := T.conj_deriv_mul_deriv s
   set L := ‖T (T.exitParam s δ) - T s‖
   set w := exp ((T.billiardLift (s, δ)).2 * I)
   rw [hchord, hτ₁]
@@ -201,15 +197,14 @@ private theorem hasDerivAt_conj_mul_apply_exitParam_sub (hk : 2 ≤ k) {s δ d :
 
 /-- **The derivative of the exit parameter in the base point.** If the table is `C²`, then on
 the open strip `∂s₁/∂s = (κ(s) L − sin δ) / sin δ₁`, where `κ` is the curvature,
-`L = |γ(s₁) − γ(s)|` the length of the chord and `(s₁, δ₁)` the billiard lift of `(s, δ)`.
-
-The exit point satisfies `e(s) × (γ(s₁) − γ(s)) = 0` with `e(s) = exp(iδ) τ(s)`; differentiating
-in `s` with `e' = iκe` (`TauCeti.ConvexTable.deriv_deriv`) and the reflection law
-`τ(s₁) = exp(iδ₁) e` gives `−κL + sin δ₁ ∂s₁/∂s + sin δ = 0`. -/
+`L = |γ(s₁) − γ(s)|` the length of the chord and `(s₁, δ₁)` the billiard lift of `(s, δ)`. -/
 theorem hasDerivAt_exitParam_left (hk : 2 ≤ k) {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     HasDerivAt (fun s' => T.exitParam s' δ)
       ((T.curvature s * ‖T (T.billiardLift (s, δ)).1 - T s‖ - Real.sin δ) /
         Real.sin (T.billiardLift (s, δ)).2) s := by
+  -- The exit point satisfies `e(s) × (γ(s₁) − γ(s)) = 0` with `e(s) = exp(iδ) τ(s)`;
+  -- differentiating in `s` with `e' = iκe` (`deriv_deriv`) and the reflection law
+  -- `τ(s₁) = exp(iδ₁) e` gives `−κL + sin δ₁ ∂s₁/∂s + sin δ = 0`.
   have hd := (T.differentiableAt_exitParam_left (s := s) hk hδ).hasDerivAt
   have hδ₁ := T.billiardLift_snd_mem_Ioo (s := s) hδ
   have hsin₁ := (Real.sin_pos_of_pos_of_lt_pi hδ₁.1 hδ₁.2).ne'
@@ -218,7 +213,7 @@ theorem hasDerivAt_exitParam_left (hk : 2 ≤ k) {s δ : ℝ} (hδ : δ ∈ Ioo 
       (T (T.exitParam s' δ) - T s')).im) = fun _ => (0 : ℝ) := by
     funext s'
     rw [T.apply_exitParam_sub_eq_norm_smul hδ, real_smul, mul_left_comm, im_ofReal_mul,
-      ← coe_orientedLine_fst, Circle.conj_coe_mul_self, one_im, mul_zero]
+      T.conj_exp_mul_deriv_mul_self, one_im, mul_zero]
   have hIm := imCLM.hasFDerivAt.comp_hasDerivAt s
     (T.hasDerivAt_conj_mul_apply_exitParam_sub hk hδ hd)
   simp only [comp_def, imCLM_apply] at hIm
