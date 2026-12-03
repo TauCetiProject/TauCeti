@@ -32,11 +32,11 @@ subspace `W`, with `t` given by a section of the quotient map, `P` restricts to 
 For an endomorphism `K` of `S`, the **Hamiltonian Hessian** of `K`
 (`LinearMap.BilinForm.hamiltonianHessian`) is the bilinear form
 
-`H v w = -ω (K (P v)) (P w)` on `V`,
+`H v w = -ω (K (P v)) (P w)` on `V`.
 
-the polarization of the quadratic Hamiltonian `v ↦ -½ ω (K (P v)) (P v)`. When `ω` is alternating
-and `K` is infinitesimally symplectic, that is skew-adjoint for `ω`, the Hamiltonian Hessian is
-symmetric (`LinearMap.BilinForm.isSymm_hamiltonianHessian`), and it vanishes as soon as one
+When `ω` is alternating and `K` is infinitesimally symplectic, that is skew-adjoint for `ω`, the
+Hamiltonian Hessian is symmetric (`LinearMap.BilinForm.isSymm_hamiltonianHessian`), so it is the
+polarization of the quadratic Hamiltonian `v ↦ -½ ω (K (P v)) (P v)`. It vanishes as soon as one
 argument is killed by `P` (`LinearMap.BilinForm.hamiltonianHessian_apply_eq_zero_of_left`,
 `LinearMap.BilinForm.hamiltonianHessian_apply_eq_zero_of_right`). Its defining property is that
 the composite `t ∘ K ∘ P` represents `-H` through `B`:
@@ -108,10 +108,10 @@ theorem leftAdjoint_flip_apply_eq_mk [FiniteDimensional 𝕜 V] {D : Submodule �
 variable (B t) in
 /-- The **Hamiltonian Hessian** of an endomorphism `K` of the normal data: the bilinear form
 `v, w ↦ -ω (K (P v)) (P w)` on `V`, for the normal projection
-`P = B.flip.leftAdjoint t hω.flip`, determined by `ω y (P v) = B (t y) v`. It is the
-polarization, hence the Hessian, of the quadratic Hamiltonian `v ↦ -½ ω (K (P v)) (P v)`, and it
-is symmetric when `K` is skew-adjoint for an alternating `ω`
-(`LinearMap.BilinForm.isSymm_hamiltonianHessian`). -/
+`P = B.flip.leftAdjoint t hω.flip`, determined by `ω y (P v) = B (t y) v`. When `K` is
+skew-adjoint for an alternating `ω` it is symmetric
+(`LinearMap.BilinForm.isSymm_hamiltonianHessian`), and then it is the polarization, hence the
+Hessian, of the quadratic Hamiltonian `v ↦ -½ ω (K (P v)) (P v)`. -/
 def hamiltonianHessian (hω : ω.Nondegenerate) (K : Module.End 𝕜 S) : LinearMap.BilinForm 𝕜 V :=
   -ω.compl₁₂ (K ∘ₗ B.flip.leftAdjoint t hω.flip) (B.flip.leftAdjoint t hω.flip)
 
