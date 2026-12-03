@@ -14,6 +14,7 @@ import TauCeti.GroupTheory.DoubleCoset.Mass
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.FiniteDimensional
 import TauCeti.RepresentationTheory.Coinduced.FreeLevel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 
@@ -46,7 +47,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 
 /-- An open level with trivial class stabilizers contributes one copy of the coefficient
 space for each rational double coset. -/
-theorem finrank_algebraicModularFormsOfLevel_one_of_free
+theorem finrank_algebraicModularFormsOfLevel_one_of_mackeySubgroup_eq_bot
     (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E ι)))
     [Finite (DoubleCoset.Quotient (V.finiteRationalPoints :
       Set (finiteAdelicUnitaryGroup E ι)) (K : Set _))]
@@ -70,11 +71,8 @@ theorem finrank_algebraicModularFormsOfLevel_one_of_free
   have hsurj := weightSpaceCoindEval_surjective_of_mackeySubgroup_eq_bot (V.coefficientRep ρ)
     V.finiteRationalEmbedding 1 c hemb DoubleCoset.out_eq' (fun q ↦ hfree (c q))
   let e := LinearEquiv.ofBijective eval ⟨hinj, hsurj⟩
-  let : Fintype (DoubleCoset.Quotient (V.finiteRationalEmbedding.range :
-      Set (finiteAdelicUnitaryGroup E ι)) (K : Set _)) :=
-    @Fintype.ofFinite _ (by simpa only [finiteRationalPoints_def] using
-      (inferInstance : Finite (DoubleCoset.Quotient (V.finiteRationalPoints :
-        Set (finiteAdelicUnitaryGroup E ι)) (K : Set _))))
+  let := Fintype.ofFinite (DoubleCoset.Quotient (V.finiteRationalEmbedding.range :
+    Set (finiteAdelicUnitaryGroup E ι)) (K : Set _))
   rw [e.finrank_eq, finrank, rank_fun_eq_lift_mul, Cardinal.toNat_mul, Cardinal.toNat_natCast,
     Cardinal.toNat_lift, Nat.card_eq_fintype_card, ← finrank]
 
@@ -125,16 +123,14 @@ theorem relIndex_mul_finrank_fixedSubmodule_algebraicModularFormsOfLevelCentrali
   have hKJ : K ≤ J := hJ ▸ le_sup_left
   have hJo := Subgroup.isOpen_mono hKJ hK
   have hfreeK (g : finiteAdelicUnitaryGroup E ι) :
-      mackeySubgroup g K V.finiteRationalPoints = ⊥ := by
-    refine le_bot_iff.mp (le_trans (fun u hu ↦ ?_) (hfree g).le)
-    obtain ⟨hΓ, hconj⟩ := mem_mackeySubgroup_iff.mp hu
-    exact mem_mackeySubgroup_iff.mpr ⟨hΓ, hKJ hconj⟩
+      mackeySubgroup g K V.finiteRationalPoints = ⊥ :=
+    eq_bot_mono (mackeySubgroup_mono_left hKJ) (hfree g)
   have := finite_doubleCoset_of_le (Γ := V.finiteRationalPoints) hKJ
   have hdim := (Submodule.equivMapOfInjective _ (Submodule.injective_subtype _)
     (V.algebraicModularFormsOfLevelCentralizerAction ρ (1 : K →* k) z).fixedSubmodule).finrank_eq
   rw [V.map_fixedSubmodule_algebraicModularFormsOfLevelCentralizerAction ρ z, ← hJ] at hdim
-  rw [hdim, V.finrank_algebraicModularFormsOfLevel_one_of_free ρ hJo hfree,
-    V.finrank_algebraicModularFormsOfLevel_one_of_free ρ hK hfreeK, ← mul_assoc]
+  rw [hdim, V.finrank_algebraicModularFormsOfLevel_one_of_mackeySubgroup_eq_bot ρ hJo hfree,
+    V.finrank_algebraicModularFormsOfLevel_one_of_mackeySubgroup_eq_bot ρ hK hfreeK, ← mul_assoc]
   congr 1
   have hmass := orbitMass_eq_relIndex_mul_of_le (α := _ ⧸ V.finiteRationalPoints) hKJ
   rw [orbitMass_eq_natCard_of_mackeySubgroup_eq_bot hfreeK,
