@@ -56,19 +56,18 @@ theorem smashCompatible_includeLeft_comul :
         (Bialgebra.comulAlgHom R H)) := by
   rw [smashCompatible_iff]
   intro h a
+  let r := ℛ R h
   let eval : H →ₗ[R] A := LinearMap.applyₗ a ∘ₗ μ.action.toLinearMap
-  let F : (H ⊗[R] H) ⊗[R] H →ₗ[R] SmashProduct μ ⊗[R] H :=
+  let F : H ⊗[R] (H ⊗[R] H) →ₗ[R] SmashProduct μ ⊗[R] H :=
     TensorProduct.map ((linearEquivTensor μ).symm.toLinearMap ∘ₗ
-      TensorProduct.map eval LinearMap.id) LinearMap.id
-  have hcoassoc :
-      F (comul.rTensor H (comul h)) =
-        F ((TensorProduct.assoc R H H H).symm (comul.lTensor H (comul h))) :=
-    congrArg F (Coalgebra.coassoc_symm_apply h).symm
-  simp only [← (ℛ R _).eq, map_sum, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
-    sum_tmul, tmul_sum, TensorProduct.assoc_symm_tmul, F, eval, TensorProduct.map_tmul,
-    LinearMap.comp_apply,
-    LinearMap.id_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
-    LinearMap.applyₗ_apply_apply, linearEquivTensor_symm_tmul] at hcoassoc
+      TensorProduct.map eval LinearMap.id) LinearMap.id ∘ₗ
+        (TensorProduct.assoc R H H H).symm.toLinearMap
+  have hcoassoc := congrArg F
+    (Coalgebra.sum_tmul_tmul_eq r (fun i => ℛ R (r.left i)) (fun i => ℛ R (r.right i)))
+  simp only [map_sum, F, eval, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    TensorProduct.assoc_symm_tmul, TensorProduct.map_tmul, LinearMap.id_apply,
+    AlgHom.toLinearMap_apply, LinearMap.applyₗ_apply_apply,
+    linearEquivTensor_symm_tmul] at hcoassoc
   simpa only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
     Algebra.TensorProduct.includeLeft_apply, ← (ℛ R _).eq, map_sum,
     Algebra.TensorProduct.map_tmul, AlgHom.id_apply, Finset.sum_mul,
@@ -77,13 +76,13 @@ theorem smashCompatible_includeLeft_comul :
 
 /-- The algebra homomorphism extending the left inclusion of `A` and the
 comultiplication of `H` into `SmashProduct μ ⊗[R] H`. -/
-noncomputable def rightCoactionAlgHom (μ : LeftModuleAlgebra R H A) :
+private noncomputable def rightCoactionAlgHom (μ : LeftModuleAlgebra R H A) :
     SmashProduct μ →ₐ[R] SmashProduct μ ⊗[R] H :=
   lift (μ := μ) _ _ smashCompatible_includeLeft_comul
 
 /-- The algebra homomorphism underlying the right coaction agrees with the transported coaction. -/
-@[simp]
-theorem rightCoactionAlgHom_apply (x : SmashProduct μ) :
+@[local simp]
+private theorem rightCoactionAlgHom_apply (x : SmashProduct μ) :
     rightCoactionAlgHom μ x = (rightCoaction μ).coact x := by
   induction x using SmashProduct.inductionOn with
   | pure a h =>
