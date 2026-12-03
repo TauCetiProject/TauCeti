@@ -195,7 +195,9 @@ def yonedaSubmoduleOrderIso [IsVonNeumannRegularCategory C] :
   right_inv I := _root_.Submodule.ext fun f ↦ by
     rw [mem_yonedaSubmoduleToRightIdeal, mem_yonedaSubmoduleOfRightIdeal X I (Y := op X) f]
     exact ⟨fun h ↦ Category.id_comp f ▸ h (𝟙 X),
-      fun hf g ↦ End.smul_left (r := MulOpposite.op (End.of g)) ▸ I.smul_mem _ hf⟩
+      fun hf g ↦ by
+        have := I.smul_mem (MulOpposite.op (End.of g)) hf
+        rwa [End.smul_left, MulOpposite.unop_op] at this⟩
   map_rel_iff' {S T} := by
     refine ⟨fun h ↦ Submodule.le_def.2 fun _ f hf ↦ mem_of_forall_comp_mem T f fun g ↦ ?_,
       fun h f hf ↦ ?_⟩
