@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
+public import Mathlib.CategoryTheory.Preadditive.Projective.Resolution
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Algebra.Homology.HomotopyCofiber
 public import TauCeti.CategoryTheory.ObjectProperty.Syzygy
@@ -53,10 +54,17 @@ particular they have no higher extensions into objects of injective dimension at
 * `CochainComplex.hasProjectiveDimensionLT_cycles_of_add`: dimension shifting for the projective
   dimension of the cycles along an exact range of projectives.
 * `CochainComplex.isSyzygy_cycles`: the cycles of an exact range of projectives are syzygies.
+* `ChainComplex.hasProjectiveDimensionLT_opcycles_zero_iff`: dimension shifting along the
+  syzygies `K.opcycles k` of a chain complex `K` of projectives exact in positive degrees.
+* `CategoryTheory.ProjectiveResolution.hasProjectiveDimensionLE_iff_projective_opcycles`: an
+  object has projective dimension `≤ n` exactly when the `n`-th syzygy of a projective
+  resolution is projective.
 
 ## References
 
 * C. Weibel, *An Introduction to Homological Algebra*, Section 4.1 (dimension shifting).
+* H. Cartan and S. Eilenberg, *Homological algebra*, Princeton University Press, 1956,
+  Chapter VI, Proposition 2.1, p. 110, for the syzygy characterization of projective dimension.
 -/
 
 public section
@@ -176,3 +184,34 @@ theorem CochainComplex.isSyzygy_cycles {K : CochainComplex C ℤ} (j : ℤ) (d :
       exact hproj (l + 1) (by lia)
     · rw [hj]
       exact hexact (l + 1) (by lia)
+
+/-- **Dimension shifting along syzygies**: let `K` be a chain complex of projective objects which
+is exact in every positive degree. Then its cokernel in degree `0`, `K.opcycles 0`, has projective
+dimension `< i + k + 1` exactly when its `k`-th syzygy `K.opcycles k` has projective dimension
+`< i + 1`, along the short exact sequences `0 ⟶ K.opcycles (l + 1) ⟶ K.X l ⟶ K.opcycles l ⟶ 0`. -/
+theorem ChainComplex.hasProjectiveDimensionLT_opcycles_zero_iff {K : ChainComplex C ℕ}
+    (hproj : ∀ l, Projective (K.X l)) (hexact : ∀ l, K.ExactAt (l + 1)) (i k : ℕ) :
+    HasProjectiveDimensionLT (K.opcycles 0) (i + k + 1) ↔
+      HasProjectiveDimensionLT (K.opcycles k) (i + 1) := by
+  induction k generalizing i with
+  -- `i + 0 + 1` is `i + 1` by definition of addition.
+  | zero => exact Iff.rfl
+  | succ k ih =>
+    have hS := K.shortExact_mk_fromOpcycles_pOpcycles (k + 1) k rfl (hexact k)
+    rw [show i + (k + 1) + 1 = i + 1 + k + 1 by lia, ih (i + 1)]
+    exact hS.hasProjectiveDimensionLT_X₃_iff i (hproj k)
+
+/-- **Syzygy characterization of projective dimension**: for a projective resolution `P` of `X`,
+the object `X` has projective dimension at most `n` exactly when the `n`-th syzygy
+`P.complex.opcycles n` of `P` is projective. -/
+theorem CategoryTheory.ProjectiveResolution.hasProjectiveDimensionLE_iff_projective_opcycles
+    {X : C} (P : ProjectiveResolution X) (n : ℕ) :
+    HasProjectiveDimensionLE X n ↔ Projective (P.complex.opcycles n) := by
+  -- The cokernel of the first differential of `P` is `X`.
+  let e : P.complex.opcycles 0 ≅ X := IsColimit.coconePointUniqueUpToIso
+    (P.complex.opcyclesIsCokernel 1 0 (by simp)) P.isColimitCokernelCofork
+  rw [projective_iff_hasProjectiveDimensionLT_one, ← Nat.zero_add 1,
+    ← ChainComplex.hasProjectiveDimensionLT_opcycles_zero_iff P.projective
+      P.complex_exactAt_succ, Nat.zero_add]
+  exact ⟨fun _ ↦ hasProjectiveDimensionLT_of_iso e.symm (n + 1),
+    fun _ ↦ hasProjectiveDimensionLT_of_iso e (n + 1)⟩
