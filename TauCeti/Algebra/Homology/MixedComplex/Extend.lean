@@ -97,11 +97,6 @@ private lemma extendB_of_neg_left (i j : ℤ) (hi : i < 0) : extendB K BK i j = 
 private lemma extendB_of_neg_right (i j : ℤ) (hj : j < 0) : extendB K BK i j = 0 :=
   B_none_right K BK _ _ (ComplexShape.embeddingDownNatDownInt_r_of_neg hj)
 
-private lemma extend_d_natCast (a b : ℕ) :
-    (K.extend e).d a b = (K.extendXIso e (embeddingDownNatDownInt_f a)).hom ≫ K.d a b ≫
-      (K.extendXIso e (embeddingDownNatDownInt_f b)).inv :=
-  K.extend_d_eq e _ _
-
 private lemma natCast_succ_sub_one (n : ℕ) : ((n + 1 : ℕ) : ℤ) - 1 = n := by
   omega
 
@@ -148,11 +143,13 @@ noncomputable def ofNat (shape_BK : ∀ a b, a + 1 ≠ b → BK a b = 0)
     · rw [(K.isZero_extend_embeddingDownNatDownInt_X hi).eq_of_src
         ((K.extend e).d i (i - 1)) 0,
         extendB_of_neg_left K BK i _ hi, zero_comp, zero_comp, add_zero]
-    rw [← Nat.cast_succ, extendB_natCast, extend_d_natCast]
+    rw [← Nat.cast_succ, extendB_natCast,
+      K.extend_d_eq e (embeddingDownNatDownInt_f _) (embeddingDownNatDownInt_f _)]
     rcases n with _ | m
     · rw [extendB_of_neg_left K BK _ _ (by simp)]
       simp [reassoc_of% BK_d_zero]
-    · rw [natCast_succ_sub_one, extendB_natCast, extend_d_natCast]
+    · rw [natCast_succ_sub_one, extendB_natCast,
+        K.extend_d_eq e (embeddingDownNatDownInt_f _) (embeddingDownNatDownInt_f _)]
       simp only [Category.assoc, Iso.inv_hom_id_assoc, ← Preadditive.comp_add]
       simp only [← Category.assoc, ← Preadditive.add_comp, d_BK_add_BK_d m, zero_comp, comp_zero]
 

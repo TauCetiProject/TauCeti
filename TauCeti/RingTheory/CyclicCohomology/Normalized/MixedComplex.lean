@@ -92,16 +92,25 @@ lemma BFamily_succ_comp_d (n : ℕ) :
   rw [BFamily_succ, (Iso.eq_comp_inv _).mpr (chainComplex_d R A n), ModuleCat.ofHom_comp]
   simp only [Category.assoc, Iso.inv_hom_id_assoc]
 
+/-- The relation `b B + B b = 0` between the normalized Hochschild boundary and Connes'
+operator, in positive degree `n + 1` of the native complex. -/
+lemma d_comp_BFamily_add_BFamily_comp_d (n : ℕ) :
+    (chainComplex R A).d (n + 1) n ≫ BFamily R A n (n + 1) +
+      BFamily R A (n + 1) (n + 1 + 1) ≫ (chainComplex R A).d (n + 1 + 1) (n + 1) = 0 := by
+  simp only [d_comp_BFamily_succ, BFamily_succ_comp_d, ← Preadditive.comp_add,
+    ← Preadditive.add_comp, ← ModuleCat.ofHom_add, add_comm (B R A n ∘ₗ b R A n), b_B_add_B_b,
+    ModuleCat.ofHom_zero, Limits.zero_comp, Limits.comp_zero]
+
+/-- The relation `b B = 0` from degree `0` of the native complex, where the outgoing Hochschild
+boundary vanishes. -/
+lemma BFamily_comp_d_zero : BFamily R A 0 1 ≫ (chainComplex R A).d 1 0 = 0 := by
+  simp [BFamily_succ_comp_d]
+
 /-- **The normalized Hochschild mixed complex**: normalized Hochschild chains with `b` and
 Connes' operator `B`, extended by zero into negative degrees. -/
 noncomputable def mixedComplex : MixedComplex (ModuleCat.{_} R) :=
   MixedComplex.ofNat (chainComplex R A) (BFamily R A) (BFamily_of_ne R A) (BFamily_BFamily R A)
-    (fun a ↦ by
-      rw [d_comp_BFamily_succ, BFamily_succ_comp_d, ← Preadditive.comp_add,
-        ← Preadditive.add_comp, ← ModuleCat.ofHom_add, add_comm (B R A a ∘ₗ b R A a),
-        b_B_add_B_b]
-      simp)
-    (by rw [BFamily_succ_comp_d, b_B_zero]; simp)
+    (d_comp_BFamily_add_BFamily_comp_d R A) (BFamily_comp_d_zero R A)
 
 /-- The underlying `b`-complex of the normalized Hochschild mixed complex is the normalized
 Hochschild complex extended by zero. -/
