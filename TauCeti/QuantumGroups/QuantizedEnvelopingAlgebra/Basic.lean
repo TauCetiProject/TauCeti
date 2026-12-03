@@ -12,6 +12,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.WithoutSerre
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
 
 /-!
@@ -36,6 +37,8 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   alphabet `TauCeti.QuantizedEnvelopingAlgebra.Generator`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e`, `f`, `k`, `simpleK`, `simpleKInv`, `normalizedE`,
   `normalizedF`, `kUnitsHom`: generators, normalized root operators, and toral units.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_succ_mul_f_sub`: the rank-one
+  commutator `[Eᵢ^(m+1), Fᵢ] = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum`, `serreSum_add`: quantum Serre combinations and
   additivity on `q`-commuting families.
 * `TauCeti.QuantizedEnvelopingAlgebra.GeneratorTuple`, `lift`, `liftEquiv`, `hom_ext`, `induction`:
@@ -80,6 +83,12 @@ theorem serreSum_def {A : Type*} [Semiring A] [Algebra K A]
     serreSum D q x i j = ∑ r ∈ range (D.serreLength i j + 1), (-1 : K) ^ r •
       (quantumDividedPower (q ^ D.symmetrizer i) (x i) r * x j *
         quantumDividedPower (q ^ D.symmetrizer i) (x i) (D.serreLength i j - r)) := (rfl)
+
+/-- The quantum Serre combination `serreSum D q x i j` depends only on `x i` and `x j`. -/
+theorem serreSum_congr {A : Type*} [Semiring A] [Algebra K A] (D : CartanDatum ι X Y) (q : K)
+    {x y : ι → A} {i j : ι} (hi : x i = y i) (hj : x j = y j) :
+    serreSum D q x i j = serreSum D q y i j := by
+  simp [serreSum_def, hi, hj]
 
 @[simp] theorem map_serreSum {A B F : Type*} [Semiring A] [Algebra K A] [Semiring B] [Algebra K B]
     [FunLike F A B] [AlgHomClass F K A B] (φ : F)
@@ -555,6 +564,90 @@ theorem e_mul_f_sub_f_mul_e [DecidableEq ι] (i j : ι) :
   split_ifs with hij
   · exact hij ▸ e_mul_f_sub_f_mul_e_self D q i
   · exact e_mul_f_sub_f_mul_e_of_ne D q hij
+
+section RankOne
+
+variable {D q}
+
+/-- Moving `K_y` left past a divided power of `Eᵢ`:
+`Eᵢ^(n) K_y = (q^(-⟨αᵢ, y⟩))^n K_y Eᵢ^(n)`. -/
+theorem quantumDividedPower_e_mul_k (q' : K) (y : Y) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (e D q i) n * k D q y =
+      (q ^ (-D.pairing (D.root i) y)) ^ n • (k D q y * quantumDividedPower q' (e D q i) n) :=
+  quantumDividedPower_mul_of_mul_eq_smul_mul q' (e_mul_k D q y i) n
+
+/-- `Kᵢ Eᵢ^(n) = qᵢ^(2n) Eᵢ^(n) Kᵢ`. -/
+theorem simpleK_mul_quantumDividedPower_e (q' : K) (i : ι) (n : ℕ) :
+    simpleK D q i * quantumDividedPower q' (e D q i) n =
+      ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ n •
+        (quantumDividedPower q' (e D q i) n * simpleK D q i) := by
+  rw [simpleK_def, k_mul_quantumDividedPower_e, zpow_pairing_simpleTorus, D.cartan_apply_self]
+
+/-- `Kᵢ⁻¹ Eᵢ^(n) = qᵢ^(-2n) Eᵢ^(n) Kᵢ⁻¹`. -/
+theorem simpleKInv_mul_quantumDividedPower_e (q' : K) (i : ι) (n : ℕ) :
+    simpleKInv D q i * quantumDividedPower q' (e D q i) n =
+      ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ n •
+        (quantumDividedPower q' (e D q i) n * simpleKInv D q i) := by
+  rw [simpleKInv_def, k_mul_quantumDividedPower_e, map_neg, zpow_neg, zpow_pairing_simpleTorus,
+    D.cartan_apply_self, ← zpow_neg]
+
+/-- `Eᵢ^(n) Kᵢ = qᵢ^(-2n) Kᵢ Eᵢ^(n)`. -/
+theorem quantumDividedPower_e_mul_simpleK (q' : K) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (e D q i) n * simpleK D q i =
+      ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ n •
+        (simpleK D q i * quantumDividedPower q' (e D q i) n) := by
+  rw [simpleK_def, quantumDividedPower_e_mul_k, zpow_neg, zpow_pairing_simpleTorus,
+    D.cartan_apply_self, ← zpow_neg]
+
+/-- `Eᵢ^(n) Kᵢ⁻¹ = qᵢ^(2n) Kᵢ⁻¹ Eᵢ^(n)`. -/
+theorem quantumDividedPower_e_mul_simpleKInv (q' : K) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (e D q i) n * simpleKInv D q i =
+      ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ n •
+        (simpleKInv D q i * quantumDividedPower q' (e D q i) n) := by
+  rw [simpleKInv_def, quantumDividedPower_e_mul_k, map_neg, neg_neg, zpow_pairing_simpleTorus,
+    D.cartan_apply_self]
+
+/-- The rank-one commutator
+`Eᵢ^(m+1) Fᵢ - Fᵢ Eᵢ^(m+1) = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`. -/
+theorem quantumDividedPower_e_succ_mul_f_sub (i : ι) (m : ℕ)
+    (hm : quantumFactorial (q ^ D.symmetrizer i) (m + 1) ≠ 0) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (m + 1) * f D q i -
+        f D q i * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (m + 1) =
+      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
+        (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m *
+          ((q ^ D.symmetrizer i) ^ (m : ℤ) • simpleK D q i -
+            (q ^ D.symmetrizer i) ^ (-(m : ℤ)) • simpleKInv D q i)) := by
+  set qi := q ^ D.symmetrizer i
+  induction m with
+  | zero =>
+    have hq : qi - qi⁻¹ ≠ 0 := sub_inv_ne_zero_of_quantumFactorial_ne_zero one_ne_zero hm
+    simp [quantumDividedPower_one hq, e_mul_f_sub_f_mul_e_self, simpleK_def, simpleKInv_def, qi]
+  | succ m ih =>
+    have h2 : quantumInteger qi ((m + 1 : ℕ) + 1) ≠ 0 := by
+      exact quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hm
+    have hE := mul_quantumDividedPower_self (e D q i) hm
+    have hE' := mul_quantumDividedPower_self (q := qi) (e D q i)
+      (quantumFactorial_ne_zero_of_le (Nat.le_succ _) hm)
+    have hK := simpleK_mul_quantumDividedPower_e (D := D) (q := q) qi i (m + 1)
+    have hK' := simpleKInv_mul_quantumDividedPower_e (D := D) (q := q) qi i (m + 1)
+    have hq1 := sub_inv_ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero _) hm
+    have hc1 := quantumInteger_succ_mul_zpow hq1 m
+    have hc2 := quantumInteger_succ_mul_zpow_neg hq1 m
+    have hcomm : ∀ x y z : QuantizedEnvelopingAlgebra D q,
+        (x * y) * z - z * (x * y) = x * (y * z - z * y) + (x * z - z * x) * y := fun x y z => by
+      simp only [mul_sub, sub_mul, mul_assoc]; abel
+    refine smul_right_injective _ h2 ?_
+    simp only
+    rw [smul_sub, ← smul_mul_assoc, ← mul_smul_comm, ← hE, hcomm, ih
+      (quantumFactorial_ne_zero_of_le (Nat.le_succ _) hm), e_mul_f_sub_f_mul_e_self, mul_smul_comm,
+      ← mul_assoc, hE']
+    simp only [smul_mul_assoc, sub_mul, mul_sub, mul_smul_comm, hK, hK',
+      show q ^ D.symmetrizer i = qi from rfl]
+    linear_combination (norm := module)
+      -hc1 • ((qi - qi⁻¹)⁻¹ • (quantumDividedPower qi (e D q i) (m + 1) * simpleK D q i)) +
+      hc2 • ((qi - qi⁻¹)⁻¹ • (quantumDividedPower qi (e D q i) (m + 1) * simpleKInv D q i))
+
+end RankOne
 
 /-- The positive quantum Serre relation in `QuantizedEnvelopingAlgebra D q` for `i ≠ j`. -/
 theorem serreE_eq_zero {i j : ι} (hij : i ≠ j) : serreSum D q (e D q) i j = 0 := by

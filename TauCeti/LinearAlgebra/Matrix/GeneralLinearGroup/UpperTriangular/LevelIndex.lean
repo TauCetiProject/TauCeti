@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import Mathlib.Data.Rat.Defs
 public import Mathlib.GroupTheory.Index
 import Mathlib.Tactic.Ring

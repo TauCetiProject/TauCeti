@@ -8,9 +8,12 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Boundary.SmallMeanOscillation
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Sobolev
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.LpSeminorm.Absorption
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 
@@ -31,16 +34,17 @@ and vanish on the flat boundary portion, in the sense that `χ u ∈ H¹₀(Ω)`
 compactly supported in `B(y₀, 2R)`. This file proves the `W^{1,p}` estimate up to the flat
 boundary portion, `2 < p < ∞`: if `4 R ≤ r₀` and `u`, `∇u`, `G ∈ Lᵖ(Ω ∩ B_R)`, then
 
-`‖∇u‖_{Lᵖ(Ω ∩ B_{R/2})} ≤ C (‖G‖_{Lᵖ(Ω ∩ B_R)} + R⁻¹ ‖u‖_{Lᵖ(Ω ∩ B_R)}`
-`  + |B_R|^(1/p - 1/2) ‖∇u‖_{L²(Ω ∩ B_R)})`
+`‖∇u‖_{Lᵖ(Ω ∩ B_{R/2})} ≤ C (‖G‖_{Lᵖ(Ω ∩ B_R)} + |B_R|^(1/p - 1/2) ‖∇u‖_{L²(Ω ∩ B_R)})`
 
 (`TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le`), with `C` and the threshold
 `δ` depending only on `n`, `p`, `λ` and `Λ`. It is the boundary counterpart of the interior estimate
-`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_setAverage_le`. After flattening the
+`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_setAverage_le`, of the same form: the
+right-hand side involves no norm of `u` itself, only the `L²` norm of `∇u`, which is what an
+approximation argument for `W^{1,p}` regularity can control. After flattening the
 boundary of a `C¹` domain in charts, it is the local estimate at the boundary from which a global
 `W^{1,p}` estimate for coefficients of vanishing mean oscillation is assembled, in the same way as
-the interior estimate gives the interior one. The membership `∇u ∈ Lᵖ(Ω ∩ B_R)` is an a priori
-assumption.
+the interior estimate gives the interior one. The memberships `u`, `∇u ∈ Lᵖ(Ω ∩ B_R)` are a priori
+assumptions.
 
 Coefficients of vanishing mean oscillation are in general not close to any matrix invariant under
 the reflection in the boundary hyperplane, so the reflection argument used for coefficients close
@@ -67,7 +71,13 @@ arbitrary.
   divergence (`TauCeti.exists_memLp_forall_integral_mul_eq_integral_inner_gradient_of_halfSpace`):
   `h = -div F` with `‖F‖_{Lᵖ} ≲ t |B_t|^(-ε) ‖h‖_{L^q}` for an exponent `q < p`,
   `ε = 1/q - 1/p`. So the half-space estimate bounds `‖∇u‖_{Lᵖ(Ω ∩ B_s)}` by `‖G‖_{Lᵖ}`, the
-  term `(t - s)⁻¹ ‖u‖_{Lᵖ}` and `t/(t - s) |B_t|^(-ε) ‖∇u‖_{L^q(Ω ∩ B_t)}`.
+  term `(t - s)⁻¹ ‖u‖_{Lᵖ(Ω ∩ B_t)}` and `t/(t - s) |B_t|^(-ε) ‖∇u‖_{L^q(Ω ∩ B_t)}`.
+* **Sobolev–Poincaré without a mean.** The extension of `u` by zero vanishes on the lower half of
+  `B_t`, which carries half its volume, so the Sobolev–Poincaré inequality on the ball bounds `u`
+  itself, not only its deviation from its mean:
+  `‖u‖_{Lᵖ(Ω ∩ B_t)} ≲ t |B_t|^(-ε) ‖∇u‖_{L^q(Ω ∩ B_t)}`
+  (`TauCeti.PDE.eLpNorm_value_inter_ball_le_of_inter_ball_subset`). The term `(t - s)⁻¹ ‖u‖_{Lᵖ}` is
+  therefore of the same kind as the last one.
 * **Absorption** (Giaquinta, Lemma V.3.1). Interpolating the `L^q` norm of `∇u` between its `L²`
   and `Lᵖ` norms, the absorption between concentric balls
   (`TauCeti.exists_eLpNorm_ball_half_le_of_forall_eLpNorm_ball_le`), applied to `1_Ω ∇u`,
@@ -183,7 +193,8 @@ section Cutoff
 `H`, and let `u ∈ H¹(Ω)` vanish on the flat boundary portion, in the sense that `χ u` lies
 in `H¹₀(Ω)` for every smooth `χ` compactly supported in `B(y₀, 2R)`. For a cutoff `ζ` supported in
 `B(y₀, t)`, `t ≤ 2R`, the function `ζ u`, extended by zero, lies in `H¹(ℝ^{n+1})`, vanishes off
-`H`, and has weak gradient `ζ ∇u + u ∇ζ` on `Ω ∩ B(y₀, t)` and zero outside. -/
+`H`, has value `ζ u` on `Ω` and zero outside, and has weak gradient `ζ ∇u + u ∇ζ` on
+`Ω ∩ B(y₀, t)` and zero outside. -/
 theorem exists_extendByZero_cutoff_of_inter_ball_subset {Ω H : Opens E} {y₀ : E} {R t : ℝ}
     (hΩH : (Ω : Set E) ∩ ball y₀ t ⊆ H) (ht : t ≤ 2 * R)
     (u : W1p volume Ω 2)
@@ -192,6 +203,7 @@ theorem exists_extendByZero_cutoff_of_inter_ball_subset {Ω H : Opens E} {y₀ :
         W1p.value (v : W1p volume Ω 2) =ᵐ[volume.restrict Ω] fun x => χ x * W1p.value u x)
     {ζ : E → ℝ} (hζ : ContDiff ℝ ∞ ζ) (hζc : HasCompactSupport ζ) (hts : tsupport ζ ⊆ ball y₀ t) :
     ∃ w : W1p volume (⊤ : Opens E) 2, (∀ᵐ x, x ∉ H → W1p.value w x = 0) ∧
+      (∀ᵐ x, W1p.value w x = (Ω : Set E).indicator (fun y => ζ y * W1p.value u y) x) ∧
       ∀ᵐ x, W1p.gradient w x = ((Ω : Set E) ∩ ball y₀ t).indicator
         (fun y => ζ y • W1p.gradient u y + W1p.value u y • ∇ ζ y) x := by
   obtain ⟨M, hM, hζM, hgradM⟩ := (hζ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hζc
@@ -207,7 +219,7 @@ theorem exists_extendByZero_cutoff_of_inter_ball_subset {Ω H : Opens E} {y₀ :
   have hgrad := W1p0.gradient_extendByZeroL_ae (p := 2) (le_top : Ω ≤ ⊤) v
   simp only [Opens.coe_top, Measure.restrict_univ] at hval hgrad
   have hΩm : MeasurableSet (Ω : Set E) := Ω.isOpen.measurableSet
-  refine ⟨W1p0.extendByZeroL le_top v, ?_, ?_⟩
+  refine ⟨W1p0.extendByZeroL le_top v, ?_, ?_, ?_⟩
   · filter_upwards [hval, (ae_restrict_iff' hΩm).1 hv] with x h1 h2 hxH
     rw [h1]
     by_cases hxΩ : x ∈ (Ω : Set E)
@@ -216,6 +228,11 @@ theorem exists_extendByZero_cutoff_of_inter_ball_subset {Ω H : Opens E} {y₀ :
         hxH (hΩH ⟨hxΩ, hts hx⟩)
       rw [hζx, zero_mul]
     · rw [indicator_of_notMem hxΩ]
+  · filter_upwards [hval, (ae_restrict_iff' hΩm).1 hv] with x h1 h2
+    rw [h1]
+    by_cases hxΩ : x ∈ (Ω : Set E)
+    · rw [indicator_of_mem hxΩ, indicator_of_mem hxΩ, h2 hxΩ]
+    · rw [indicator_of_notMem hxΩ, indicator_of_notMem hxΩ]
   · have hgcs := (ae_restrict_iff' hΩm).1
       (W1p.gradient_contDiffSMul_ae (Omega := Ω) hζ hM (fun x _ => hζM x) (fun x _ => hgradM x) u)
     filter_upwards [hgrad, hgcs] with x h1 h2
@@ -228,6 +245,96 @@ theorem exists_extendByZero_cutoff_of_inter_ball_subset {Ω H : Opens E} {y₀ :
         image_eq_zero_of_notMem_tsupport hxt, gradient_of_notMem_tsupport hxt]
       simp
     · rw [indicator_of_notMem hxV, indicator_of_notMem hxΩ]
+
+/-- **The extension by zero across a flat boundary portion.** Let `Ω ∩ B(y₀, 2R)` lie in `H`, and
+let `u ∈ H¹(Ω)` vanish on the flat boundary portion, in the sense that `χ u` lies in `H¹₀(Ω)` for
+every smooth `χ` compactly supported in `B(y₀, 2R)`. For `0 ≤ t < 2R` some `w ∈ H¹(ℝ^{n+1})`
+vanishes off `H` and agrees on `B(y₀, t)` with `u` extended by zero: its value is `1_Ω u` and its
+weak gradient is `1_Ω ∇u` there. -/
+theorem exists_extendByZero_of_inter_ball_subset {Ω H : Opens E} {y₀ : E} {R t : ℝ}
+    (hΩH : (Ω : Set E) ∩ ball y₀ (2 * R) ⊆ H) (ht : 0 ≤ t) (htR : t < 2 * R)
+    (u : W1p volume Ω 2)
+    (hu0 : ∀ χ : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
+      tsupport χ ⊆ ball y₀ (2 * R) → ∃ v : W1p0 volume Ω 2,
+        W1p.value (v : W1p volume Ω 2) =ᵐ[volume.restrict Ω] fun x => χ x * W1p.value u x) :
+    ∃ w : W1p volume (⊤ : Opens E) 2, (∀ᵐ x, x ∉ H → W1p.value w x = 0) ∧
+      W1p.value w =ᵐ[volume.restrict (ball y₀ t)] (Ω : Set E).indicator (W1p.value u) ∧
+      W1p.gradient w =ᵐ[volume.restrict (ball y₀ t)] (Ω : Set E).indicator (W1p.gradient u) := by
+  -- The extension by zero `w` of `χ u` for a cutoff `χ = 1` on `B(y₀, t)`.
+  obtain ⟨c, -, hcut⟩ := exists_forall_contDiff_cutoff_ball («E» := E)
+  obtain ⟨χ, hχ, hχc, -, hχ1, hχts, -⟩ := hcut y₀ ht htR
+  obtain ⟨w, hw0, hwv, hwg⟩ :=
+    exists_extendByZero_cutoff_of_inter_ball_subset hΩH le_rfl u hu0 hχ hχc hχts
+  refine ⟨w, hw0, ?_, ?_⟩
+  · filter_upwards [ae_restrict_of_ae hwv, ae_restrict_mem measurableSet_ball] with x hx hxt
+    rw [hx]
+    by_cases hxΩ : x ∈ (Ω : Set E)
+    · rw [indicator_of_mem hxΩ, indicator_of_mem hxΩ, hχ1 (ball_subset_closedBall hxt),
+        Pi.one_apply, one_mul]
+    · rw [indicator_of_notMem hxΩ, indicator_of_notMem hxΩ]
+  · filter_upwards [ae_restrict_of_ae hwg, ae_restrict_mem measurableSet_ball] with x hx hxt
+    rw [hx]
+    by_cases hxΩ : x ∈ (Ω : Set E)
+    · rw [indicator_of_mem (mem_inter hxΩ (ball_subset_ball htR.le hxt)), indicator_of_mem hxΩ,
+        hχ1 (ball_subset_closedBall hxt), Filter.EventuallyEq.gradient_eq (f := fun _ => 1)
+          (Filter.eventually_of_mem (closedBall_mem_nhds_of_mem hxt) hχ1), gradient_fun_const]
+      simp
+    · rw [indicator_of_notMem fun h => hxΩ (mem_of_mem_inter_left h), indicator_of_notMem hxΩ]
+
+/-- **The Sobolev–Poincaré inequality at a flat boundary portion.** Let `Ω ∩ B(y₀, 2R)` lie in `H`,
+contained in the open half-space `{x | c₀ < ⟪x, ν⟫}` with `y₀` on its boundary hyperplane, and let
+`u ∈ H¹(Ω)` vanish on the flat boundary portion. If `u`, `∇u ∈ Lᵖ(Ω ∩ B(y₀, t))`, `0 < t < 2R`,
+`p < ∞`, then for `q ≤ p` with `δ = 1/q - 1/p < 1/(n + 1)`,
+
+`‖u‖_{Lᵖ(Ω ∩ B(y₀, t))} ≤ 3 K t |B(y₀, t)|^(-δ) ‖∇u‖_{L^q(Ω ∩ B(y₀, t))}`,
+
+with `K = TauCeti.sobolevPoincareConst (n + 1) δ`. No mean is subtracted: the extension of `u` by
+zero vanishes on the lower half of `B(y₀, t)`, which carries half its volume, so the
+Sobolev–Poincaré inequality on the ball controls `u` itself. -/
+theorem eLpNorm_value_inter_ball_le_of_inter_ball_subset {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+    [Fact (1 ≤ q)] (hp : p ≠ ⊤) (hqp : q ≤ p) {δ : ℝ} (hδ : q.toReal⁻¹ - p.toReal⁻¹ = δ)
+    (hδn : δ < (finrank ℝ E : ℝ)⁻¹) {Ω H : Opens E} {ν y₀ : E} {c₀ R t : ℝ} (hν : ν ≠ 0)
+    (hH : ∀ x ∈ H, c₀ < ⟪x, ν⟫_ℝ) (hy₀ : ⟪y₀, ν⟫_ℝ = c₀) (ht : 0 < t) (htR : t < 2 * R)
+    (hΩH : (Ω : Set E) ∩ ball y₀ (2 * R) ⊆ H) (u : W1p volume Ω 2)
+    (hu0 : ∀ χ : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
+      tsupport χ ⊆ ball y₀ (2 * R) → ∃ v : W1p0 volume Ω 2,
+        W1p.value (v : W1p volume Ω 2) =ᵐ[volume.restrict Ω] fun x => χ x * W1p.value u x)
+    (hv : MemLp (W1p.value u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ t)))
+    (hg : MemLp (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ t))) :
+    eLpNorm (W1p.value u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ t)) ≤
+      ENNReal.ofReal (3 * sobolevPoincareConst (finrank ℝ E) δ * t) *
+        volume (ball y₀ t) ^ (-δ) *
+          eLpNorm (W1p.gradient u) q (volume.restrict ((Ω : Set E) ∩ ball y₀ t)) := by
+  have hΩm : MeasurableSet (Ω : Set E) := Ω.isOpen.measurableSet
+  obtain ⟨w, hw0, hwv', hwg'⟩ := exists_extendByZero_of_inter_ball_subset hΩH ht.le htR u hu0
+  have hvw : MemLp (W1p.value w) p (volume.restrict (ball y₀ t)) :=
+    (memLp_indicator_of_memLp_restrict_inter hΩm (by rwa [inter_comm] at hv)).ae_eq hwv'.symm
+  have hgw : MemLp (W1p.gradient w) p (volume.restrict (ball y₀ t)) :=
+    (memLp_indicator_of_memLp_restrict_inter hΩm (by rwa [inter_comm] at hg)).ae_eq hwg'.symm
+  have hSP := W1p.eLpNorm_value_sub_setAverage_le_of_memLp w (subset_univ _) hp hqp hvw hgw hδ hδn
+    ht le_rfl
+  -- `w` vanishes on the lower half `S` of `B(y₀, t)`, which carries half its volume.
+  set S : Set E := {y | ⟪y, ν⟫_ℝ < c₀} ∩ ball y₀ t
+  have hS : MeasurableSet S :=
+    (measurableSet_lt (by fun_prop) measurable_const).inter measurableSet_ball
+  have hμS : volume (ball y₀ t) ≤ 2 * volume S := by
+    rw [Measure.addHaar_setOf_inner_lt_inter_ball volume hν hy₀,
+      ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top]
+  have hw0S : ∀ᵐ x ∂volume.restrict S, W1p.value w x = 0 := by
+    filter_upwards [ae_restrict_of_ae hw0, ae_restrict_mem hS] with x hx hxS
+    exact hx fun hxH => lt_asymm hxS.1 (hH x hxH)
+  have h3 := eLpNorm_restrict_le_three_mul_eLpNorm_sub_const_of_ae_eq_zero (p := p) Fact.out
+    inter_subset_right hμS hw0S (⨍ y in ball y₀ t, W1p.value w y)
+  have hK : ENNReal.ofReal (3 * sobolevPoincareConst (finrank ℝ E) δ * t) =
+      3 * ENNReal.ofReal (sobolevPoincareConst (finrank ℝ E) δ * t) := by
+    rw [mul_assoc, ENNReal.ofReal_mul zero_le_three, ENNReal.ofReal_ofNat]
+  rw [← eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter hΩm,
+    ← eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter hΩm, ← eLpNorm_congr_ae hwv',
+    ← eLpNorm_congr_ae hwg', hK]
+  refine h3.trans ?_
+  rw [mul_assoc, mul_assoc]
+  gcongr
+  exact hSP.trans_eq (mul_assoc _ _ _)
 
 /-- **The weak equation of a cutoff at a flat boundary portion.** Let `Ω` agree with `H` inside
 `B(y₀, t)`, let `u ∈ H¹(Ω)` solve `-div(a ∇u) = -div G` weakly in `Ω` with `a` measurable and
@@ -329,7 +436,7 @@ theorem exists_halfSpace_cutoff {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤
   have hΩt : (Ω : Set E) ∩ ball y₀ t = (H : Set E) ∩ ball y₀ t := by
     simpa only [inter_assoc, inter_eq_right.2 (ball_subset_ball ht)] using
       congrArg (· ∩ ball y₀ t) hΩ
-  obtain ⟨w, hw0, hw⟩ := exists_extendByZero_cutoff_of_inter_ball_subset
+  obtain ⟨w, hw0, -, hw⟩ := exists_extendByZero_cutoff_of_inter_ball_subset
     (inter_eq_inter_iff_right.1 hΩt).2 ht u hu0 hζ hζc hts
   have hgζ := ContDiff.continuous_gradient hζ (by simp)
   have hΩm : MeasurableSet (Ω : Set E) := Ω.isOpen.measurableSet
@@ -372,78 +479,6 @@ end Cutoff
 
 section Step
 
-/-- The arithmetic of the step between concentric half-balls: with `L = c₁ / (t - s)` the gradient
-bound of the cutoff and `R/2 ≤ s < t`, the bound produced by the half-space estimate is at most
-`C ((1 + t/(t - s)) (G_R + R⁻¹ U_R) + t/(t - s) ε X)`. -/
-private theorem step_bound_le {CW CD : ℝ≥0} {GR Gt UR Gq X ε ε' : ℝ≥0∞} {c₁ Lam R s t : ℝ}
-    (hc₁ : 0 ≤ c₁) (hLam : 0 ≤ Lam) (hR : 0 < R) (hs : R / 2 ≤ s) (hst : s < t) (hGt : Gt ≤ GR)
-    (hεε' : ε * ε' = 1) (hGq : Gq ≤ Gt * ε') :
-    (CW : ℝ≥0∞) * (Gt + ENNReal.ofReal (Lam * (c₁ / (t - s))) * UR +
-        CD * ENNReal.ofReal t * ε * (ENNReal.ofReal (c₁ / (t - s)) * Gq +
-          ENNReal.ofReal (Lam * (c₁ / (t - s))) * X)) ≤
-      ((CW * (2 * (1 + (2 * c₁ * Lam).toNNReal + c₁.toNNReal * CD + CD * (c₁ * Lam).toNNReal)) :
-          ℝ≥0) : ℝ≥0∞) *
-        ((1 + ENNReal.ofReal (t / (t - s))) * (GR + ENNReal.ofReal R⁻¹ * UR) +
-          ENNReal.ofReal (t / (t - s)) * ε * X) := by
-  set τ := ENNReal.ofReal (t / (t - s))
-  have ht : 0 < t := by linarith
-  -- `e1` trades the cutoff factor `1/(t - s)` of the lower-order term for `τ = t/(t - s)`, using
-  -- `R/2 ≤ s < t`; `mul_ofReal_mul_ofReal_div_sub_add_le` does the same for the divergence term.
-  have e1 : ENNReal.ofReal (Lam * (c₁ / (t - s))) ≤ ENNReal.ofReal (2 * c₁ * Lam) * τ *
-      ENNReal.ofReal R⁻¹ := by
-    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have h : Lam * (c₁ / (t - s)) = 2 * c₁ * Lam * (t / (t - s)) * R⁻¹ * (R / (2 * t)) := by
-      field_simp
-    rw [h]
-    refine mul_le_of_le_one_right (by positivity) ?_
-    rw [div_le_one (by positivity)]
-    linarith
-  have hD := mul_ofReal_mul_ofReal_div_sub_add_le (C := (CD : ℝ≥0∞)) (X := X) hc₁ hLam ht.le hst
-    hεε' hGq
-  -- `S` collects the constants; each of the four terms is bounded by `S` times a power of `τ`
-  -- times `Γ` or `ε X`, and summing the two `τ Γ` terms costs the final factor `2`.
-  set Γ := GR + ENNReal.ofReal R⁻¹ * UR
-  set S : ℝ≥0∞ := 1 + ENNReal.ofReal (2 * c₁ * Lam) + ENNReal.ofReal c₁ * CD +
-    CD * ENNReal.ofReal (c₁ * Lam)
-  have hS : ((CW * (2 * (1 + (2 * c₁ * Lam).toNNReal + c₁.toNNReal * CD +
-      CD * (c₁ * Lam).toNNReal)) : ℝ≥0) : ℝ≥0∞) = CW * (2 * S) := by
-    simp only [S, ENNReal.coe_mul, ENNReal.coe_add, ENNReal.coe_one, ENNReal.ofNNReal_toNNReal,
-      ENNReal.coe_ofNat]
-  rw [hS]
-  have hGΓ : GR ≤ Γ := le_self_add
-  have hUΓ : ENNReal.ofReal R⁻¹ * UR ≤ Γ := le_add_self
-  calc (CW : ℝ≥0∞) * (Gt + ENNReal.ofReal (Lam * (c₁ / (t - s))) * UR +
-        CD * ENNReal.ofReal t * ε * (ENNReal.ofReal (c₁ / (t - s)) * Gq +
-          ENNReal.ofReal (Lam * (c₁ / (t - s))) * X))
-      ≤ CW * (GR + ENNReal.ofReal (2 * c₁ * Lam) * τ * ENNReal.ofReal R⁻¹ * UR +
-        CD * (ENNReal.ofReal c₁ * τ * Gt + ENNReal.ofReal (c₁ * Lam) * τ * ε * X)) := by
-        gcongr CW * (?_ + ?_ * UR + ?_)
-    _ = CW * (GR + ENNReal.ofReal (2 * c₁ * Lam) * τ * (ENNReal.ofReal R⁻¹ * UR) +
-        CD * ENNReal.ofReal c₁ * τ * Gt + CD * ENNReal.ofReal (c₁ * Lam) * τ * ε * X) := by ring
-    _ ≤ CW * (S * Γ + S * τ * Γ + S * τ * Γ + S * τ * ε * X) := by
-        have h1 : 1 ≤ S := le_self_add.trans (le_self_add.trans le_self_add)
-        have h2 : ENNReal.ofReal (2 * c₁ * Lam) ≤ S :=
-          le_add_self.trans (le_self_add.trans le_self_add)
-        have h3 : CD * ENNReal.ofReal c₁ ≤ S := by
-          rw [mul_comm]; exact le_add_self.trans le_self_add
-        have h4 : CD * ENNReal.ofReal (c₁ * Lam) ≤ S := le_add_self
-        gcongr CW * (?_ + ?_ + ?_ + ?_)
-        · exact hGΓ.trans (le_mul_of_one_le_left' h1)
-        · gcongr
-        · gcongr
-          exact hGt.trans hGΓ
-        · gcongr
-    _ ≤ CW * (2 * S) * ((1 + τ) * Γ + τ * ε * X) := by
-        rw [mul_assoc (CW : ℝ≥0∞)]
-        gcongr
-        calc S * Γ + S * τ * Γ + S * τ * Γ + S * τ * ε * X
-            = S * Γ + 2 * (S * τ * Γ) + S * τ * ε * X := by ring
-          _ ≤ 2 * (S * Γ) + 2 * (S * τ * Γ) + 2 * (S * τ * ε * X) := by
-              have h2 (y : ℝ≥0∞) : y ≤ 2 * y := le_mul_of_one_le_left' one_le_two
-              exact add_le_add (add_le_add (h2 _) le_rfl) (h2 _)
-          _ = 2 * S * ((1 + τ) * Γ + τ * ε * X) := by ring
-
 /-- **The step between concentric half-balls.** Let `2 < p < ∞` and `1 < q ≤ p` with
 `δ = 1/q - 1/p < 1/(n + 1)`. There are `C` and `δ₀ > 0` such that, for coefficients of mean
 oscillation at most `δ₀` below the radius `r₀`, every local weak solution `u` of
@@ -451,8 +486,11 @@ oscillation at most `δ₀` below the radius `r₀`, every local weak solution `
 `Ω ∩ B(y₀, 2R) = H ∩ B(y₀, 2R)`, `y₀` on the boundary hyperplane of `H`, `4 R ≤ r₀` and
 `u`, `∇u`, `G ∈ Lᵖ(Ω ∩ B_R)`, satisfies for `R/2 ≤ s < t ≤ R`, with `g = 1_Ω ∇u`,
 
-`‖g‖_{Lᵖ(B_s)} ≤ C ((1 + t/(t - s)) (‖G‖_{Lᵖ(Ω ∩ B_R)} + R⁻¹ ‖u‖_{Lᵖ(Ω ∩ B_R)}) +`
-`  t/(t - s) |B_t|^(-δ) ‖g‖_{L^q(B_t)})`. -/
+`‖g‖_{Lᵖ(B_s)} ≤ C ((1 + t/(t - s)) ‖G‖_{Lᵖ(Ω ∩ B_R)} + t/(t - s) |B_t|^(-δ) ‖g‖_{L^q(B_t)})`.
+
+The lower-order term `(t - s)⁻¹ ‖u‖_{Lᵖ(Ω ∩ B_t)}` of the cutoff is absorbed into the last term by
+the Sobolev–Poincaré inequality at the flat boundary portion,
+`TauCeti.PDE.eLpNorm_value_inter_ball_le_of_inter_ball_subset`. -/
 private theorem exists_eLpNorm_indicator_gradient_ball_le_step {p q : ℝ≥0∞} [Fact (1 ≤ p)]
     [Fact (1 ≤ q)] (hp : 2 < p) (hp_top : p ≠ ⊤) (hq : 1 < q) (hqp : q ≤ p) {δ : ℝ}
     (hδ : q.toReal⁻¹ - p.toReal⁻¹ = δ) (hδn : δ < (finrank ℝ E : ℝ)⁻¹) (lam Lam : ℝ) :
@@ -480,9 +518,7 @@ private theorem exists_eLpNorm_indicator_gradient_ball_le_step {p q : ℝ≥0∞
             eLpNorm ((Ω : Set E).indicator (W1p.gradient u : E → E)) p
                 (volume.restrict (ball y₀ s)) ≤
               C * ((1 + ENNReal.ofReal (t / (t - s))) *
-                  (eLpNorm G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) +
-                    ENNReal.ofReal R⁻¹ *
-                      eLpNorm (W1p.value u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ R))) +
+                  eLpNorm G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) +
                 ENNReal.ofReal (t / (t - s)) * volume (ball y₀ t) ^ (-δ) *
                   eLpNorm ((Ω : Set E).indicator (W1p.gradient u : E → E)) q
                     (volume.restrict (ball y₀ t))) := by
@@ -492,18 +528,17 @@ private theorem exists_eLpNorm_indicator_gradient_ball_le_step {p q : ℝ≥0∞
   obtain ⟨CD, hD⟩ := exists_memLp_forall_integral_mul_eq_integral_inner_gradient_of_halfSpace
     (μ := (volume : Measure E)) hq hqp hp_top hδ hδn
   obtain ⟨c₁, hc₁, hcut⟩ := exists_forall_contDiff_cutoff_ball («E» := E)
-  refine ⟨CW * (2 * (1 + (2 * c₁ * Lam).toNNReal + c₁.toNNReal * CD + CD * (c₁ * Lam).toNNReal)),
+  set K : ℝ := 3 * sobolevPoincareConst (finrank ℝ E) δ
+  have hK : 0 ≤ K := mul_nonneg zero_le_three (sobolevPoincareConst_nonneg hδn)
+  refine ⟨CW * (1 + c₁.toNNReal * CD + ((c₁ * Lam * K).toNNReal + CD * (c₁ * Lam).toNNReal)),
     δ₀, hδ₀, fun {a r₀} ha hbd hosc {Ω H ν y₀ c₀ R} hν hH hy₀ hRr₀ hΩ u G hu hu0 hv hg hG
       {s t} hs hst htR => ?_⟩
   have hLam : 0 ≤ Lam := (ContinuousLinearMap.opNorm_nonneg _).trans (hbd 0)
-  have hR : 0 < R := by linarith
-  have hs0 : 0 < s := by linarith
-  have ht : 0 < t := by linarith
+  obtain ⟨hs0, ht⟩ : 0 < s ∧ 0 < t := ⟨by linarith, by linarith⟩
   -- A cutoff between `B_s` and `B_t`.
   obtain ⟨ζ, hζ, hζc, hζr, hζ1, htsb, hgrad⟩ := hcut y₀ hs0.le hst
-  have hζabs (x : E) : |ζ x| ≤ 1 := by
-    obtain ⟨h0, h1⟩ := hζr (mem_range_self x)
-    rwa [abs_of_nonneg h0]
+  have hζabs (x : E) : |ζ x| ≤ 1 :=
+    abs_le.2 ⟨by linarith [(hζr (mem_range_self x)).1], (hζr (mem_range_self x)).2⟩
   set V : Set E := (Ω : Set E) ∩ ball y₀ t
   have hle : volume.restrict V ≤ volume.restrict ((Ω : Set E) ∩ ball y₀ R) :=
     Measure.restrict_mono (inter_subset_inter_right _ (ball_subset_ball htR)) le_rfl
@@ -521,37 +556,22 @@ private theorem exists_eLpNorm_indicator_gradient_ball_le_step {p q : ℝ≥0∞
     (V := (Ω : Set E) ∩ ball y₀ t) (by rw [inter_assoc, inter_eq_right.2 (ball_subset_ball hst.le)])
     u hζ1 0 (by simpa only [sub_zero] using hwV)
   -- Hölder's inequality for `G` on `V`, and the norms of `g = 1_Ω ∇u` on balls.
-  have hHol : eLpNorm G q (volume.restrict V) ≤
-      eLpNorm G p (volume.restrict V) * volume (ball y₀ t) ^ δ := by
-    have h := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqp
-      (hG.mono_measure hle).aestronglyMeasurable
-    rw [Measure.restrict_apply_univ, one_div, one_div, hδ] at h
-    -- `δ = 1/q - 1/p ≥ 0` as `q ≤ p`.
-    have hδ0 : 0 ≤ δ := hδ ▸ sub_nonneg.2 (inv_anti₀ (ENNReal.toReal_pos (zero_lt_one.trans hq).ne'
-      (ne_top_of_le_ne_top hp_top hqp)) (ENNReal.toReal_mono hp_top hqp))
-    exact h.trans (by gcongr; exact inter_subset_right)
+  have hHol := hδ ▸ eLpNorm_restrict_le_mul_measure_rpow_of_subset hqp
+    (inter_subset_right : V ⊆ ball y₀ t) (hG.mono_measure hle).aestronglyMeasurable
   have hεε' : volume (ball y₀ t) ^ (-δ) * volume (ball y₀ t) ^ δ = 1 := by
     rw [← ENNReal.rpow_add _ _ (measure_ball_pos volume y₀ ht).ne' measure_ball_lt_top.ne,
       neg_add_cancel, ENNReal.rpow_zero]
-  have hgq : eLpNorm (W1p.gradient u : E → E) q (volume.restrict V) =
-      eLpNorm ((Ω : Set E).indicator (W1p.gradient u : E → E)) q
-        (volume.restrict (ball y₀ t)) :=
-    (eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter Ω.isOpen.measurableSet _ _ _).symm
+  -- The Sobolev–Poincaré inequality at the flat boundary portion bounds the lower-order term.
+  have hSP := eLpNorm_value_inter_ball_le_of_inter_ball_subset hp_top hqp hδ hδn hν
+    (fun x hx => (hH x).1 hx) hy₀ ht (by linarith) (hΩ.subset.trans inter_subset_left) u hu0
+    (hv.mono_measure hle) (hg.mono_measure hle)
+  rw [eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter Ω.isOpen.measurableSet (ball y₀ t) _ q]
   calc eLpNorm ((Ω : Set E).indicator (W1p.gradient u : E → E)) p (volume.restrict (ball y₀ s))
-      ≤ CW * eLpNorm F p volume :=
-        (hlow.trans hmain).trans
-          (mul_le_mul_right (eLpNorm_mono_measure _ Measure.restrict_le_self) _)
-    _ ≤ CW * (eLpNorm G p (volume.restrict V) + ENNReal.ofReal (Lam * (c₁ / (t - s))) *
-          eLpNorm (W1p.value u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) +
-        CD * ENNReal.ofReal t * volume (ball y₀ t) ^ (-δ) *
-          (ENNReal.ofReal (c₁ / (t - s)) * eLpNorm G q (volume.restrict V) +
-            ENNReal.ofReal (Lam * (c₁ / (t - s))) *
-              eLpNorm (W1p.gradient u : E → E) q (volume.restrict V))) := by
-        gcongr
-        exact hFle.trans (by gcongr)
-    _ ≤ _ := by
-        rw [hgq]
-        exact step_bound_le hc₁ hLam hR hs hst (eLpNorm_mono_measure _ hle) hεε' hHol
+      ≤ CW * eLpNorm F p volume := (hlow.trans hmain).trans
+        (mul_le_mul_right (eLpNorm_mono_measure _ Measure.restrict_le_self) _)
+    _ ≤ _ := (mul_le_mul_right hFle _).trans
+        (Internal.mul_add_add_le_mul_one_add_ofReal_div_sub_mul_add_ofReal_div_sub_mul
+          hc₁ hLam hK hs0 hst (eLpNorm_mono_measure _ hle) hεε' hSP hHol)
 
 end Step
 
@@ -568,10 +588,11 @@ boundary hyperplane, and let `Ω` be open with `Ω ∩ B(y₀, 2R) = H ∩ B(y�
 on the flat boundary portion: `χ u ∈ H¹₀(Ω)` for every smooth `χ` compactly supported in
 `B(y₀, 2R)`. If `u`, `∇u` and `G` lie in `Lᵖ(Ω ∩ B(y₀, R))`, then
 
-`‖∇u‖_{Lᵖ(Ω ∩ B(y₀, R/2))} ≤ C (‖G‖_{Lᵖ(Ω ∩ B(y₀, R))} + R⁻¹ ‖u‖_{Lᵖ(Ω ∩ B(y₀, R))}`
-`  + |B(y₀, R)|^(1/p - 1/2) ‖∇u‖_{L²(Ω ∩ B(y₀, R))})`.
+`‖∇u‖_{Lᵖ(Ω ∩ B(y₀, R/2))} ≤`
+`  C (‖G‖_{Lᵖ(Ω ∩ B(y₀, R))} + |B(y₀, R)|^(1/p - 1/2) ‖∇u‖_{L²(Ω ∩ B(y₀, R))})`.
 
-The coefficients need be neither symmetric nor continuous, and no invariance under the reflection
+No norm of `u` itself enters the right-hand side, only that of its gradient in `L²`. The
+coefficients need be neither symmetric nor continuous, and no invariance under the reflection
 in the boundary hyperplane is assumed. Nothing is assumed about the rest of `∂Ω`. This is the
 boundary counterpart of the interior estimate
 `TauCeti.PDE.exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_setAverage_le`. -/
@@ -599,8 +620,6 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le {p : ℝ≥0∞} 
           MemLp G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) →
           eLpNorm (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ (R / 2))) ≤
             C * (eLpNorm G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) +
-              ENNReal.ofReal R⁻¹ *
-                eLpNorm (W1p.value u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) +
               volume (ball y₀ R) ^ (p.toReal⁻¹ - 2⁻¹) *
                 eLpNorm (W1p.gradient u) 2 (volume.restrict ((Ω : Set E) ∩ ball y₀ R))) := by
   have : Fact (1 ≤ p) := ⟨one_le_two.trans hp.le⟩
@@ -626,16 +645,10 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le {p : ℝ≥0∞} 
   have hgR : MemLp ((Ω : Set E).indicator (W1p.gradient u : E → E)) p
       (volume.restrict (ball y₀ R)) :=
     memLp_indicator_of_memLp_restrict_inter hΩm (by rwa [inter_comm] at hg)
-  have hΓ : eLpNorm G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) +
-      ENNReal.ofReal R⁻¹ *
-        eLpNorm (W1p.value u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) ≠ ⊤ :=
-    ENNReal.add_ne_top.2 ⟨hG.eLpNorm_ne_top,
-      ENNReal.mul_ne_top ENNReal.ofReal_ne_top hv.eLpNorm_ne_top⟩
-  have h := habs hR hgR hΓ
+  have h := habs hR hgR hG.eLpNorm_ne_top
     (fun hs hst htR => hstep ha hbd hosc hν hH hy₀ hRr₀ hΩ u G hu hu0 hv hg hG hs hst htR)
-  rw [eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter hΩm,
+  rwa [eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter hΩm,
     eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter hΩm] at h
-  exact h.trans_eq (by rw [add_assoc])
 
 end PDE
 
