@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Moments.CenteredTruncation
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import TauCeti.Analysis.SpecificLimits.NormalizedSum
+import TauCeti.Probability.Moments.TailSum
 
 /-!
 # Partial sums of truncation residuals
@@ -21,7 +22,8 @@ growth of the levels: `(d (k + 1))⁻¹ ≤ A * (r (k + 1) - r k)` from some ind
 
 The argument needs no independence. By that hypothesis the series
 `∑ k, (d k)⁻¹ * E[‖X 0‖; ‖X 0‖ > r k]` is at most `E[‖X 0‖ * (C + A * ‖X 0‖)]`, which is
-finite. Since the residual's mean norm is at most twice the tail integral, the series
+finite (`TauCeti.Probability.summable_inv_mul_integral_indicator_norm`). Since the residual's
+mean norm is at most twice the tail integral, the series
 `∑ k, ‖residual k‖ / d k` converges almost surely, and the partial sums are then `o(d n)` by
 the absolutely convergent case of Kronecker's lemma,
 `TauCeti.tendsto_inv_smul_sum_range_of_summable_norm_div`.
@@ -46,44 +48,7 @@ open scoped Topology NNReal ENNReal
 namespace TauCeti.Probability
 
 variable {Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  [NormedAddCommGroup E]
-
-/-- If `(d (k + 1))⁻¹ ≤ A * (r (k + 1) - r k)` from the index `N` on, with `A ≥ 0` and `d ≥ 0`,
-then the tail integrals `E[‖Y‖; ‖Y‖ > r k]` of a square-integrable `Y`, weighted by
-`(d k)⁻¹`, are summable. -/
-private theorem summable_inv_mul_integral_indicator_norm {Y : Ω → E} (hY : MemLp Y 2 P)
-    {r : ℕ → ℝ≥0} {d : ℕ → ℝ} (hd0 : ∀ k, 0 ≤ d k) {A : ℝ} {N : ℕ} (hA : 0 ≤ A)
-    (hrd : ∀ k ≥ N, (d (k + 1))⁻¹ ≤ A * (r (k + 1) - r k)) :
-    Summable fun k ↦ (d k)⁻¹ * ∫ ω, {y | (r k : ℝ) < ‖Y y‖}.indicator (fun y ↦ ‖Y y‖) ω ∂P := by
-  set g : ℕ → Ω → ℝ := fun k ↦ {y | (r k : ℝ) < ‖Y y‖}.indicator fun y ↦ ‖Y y‖
-  have hY1 : Integrable Y P := hY.integrable one_le_two
-  have hg0 (k : ℕ) (ω : Ω) : 0 ≤ g k ω := Set.indicator_nonneg (fun _ _ ↦ norm_nonneg _) ω
-  have hgint (k : ℕ) : Integrable (g k) P := hY1.norm.indicator₀
-    (nullMeasurableSet_lt aemeasurable_const hY1.norm.aemeasurable)
-  have hginv (k : ℕ) (ω : Ω) : (d k)⁻¹ * g k ω =
-      ‖Y ω‖ * {k | (r k : ℝ) < ‖Y ω‖}.indicator (fun k ↦ (d k)⁻¹) k := by
-    simp only [g, Set.indicator_apply, Set.mem_ofPred_eq]
-    split_ifs <;> ring
-  set H : ℝ := ∑ k ∈ range (N + 1), |(d k)⁻¹|
-  have hbound : Integrable (fun ω ↦ ‖Y ω‖ * (H + A * ‖Y ω‖)) P := by
-    have h2 : Integrable (fun ω ↦ ‖Y ω‖ ^ 2) P := hY.integrable_norm_pow two_ne_zero
-    refine ((hY1.norm.mul_const H).add (h2.const_mul A)).congr (.of_forall fun ω ↦ ?_)
-    simp only [Pi.add_apply]
-    ring
-  refine summable_of_sum_range_le (c := ∫ ω, ‖Y ω‖ * (H + A * ‖Y ω‖) ∂P)
-    (fun k ↦ mul_nonneg (inv_nonneg.mpr (hd0 k)) (integral_nonneg (hg0 k))) fun n ↦ ?_
-  calc ∑ k ∈ range n, (d k)⁻¹ * ∫ ω, g k ω ∂P
-      = ∫ ω, ∑ k ∈ range n, (d k)⁻¹ * g k ω ∂P := by
-        rw [integral_finsetSum _ fun k _ ↦ (hgint k).const_mul _]
-        simp only [integral_const_mul]
-    _ ≤ ∫ ω, ‖Y ω‖ * (H + A * ‖Y ω‖) ∂P := by
-        refine integral_mono_of_nonneg (.of_forall fun ω ↦ sum_nonneg fun k _ ↦
-          mul_nonneg (inv_nonneg.mpr (hd0 k)) (hg0 k ω)) hbound (.of_forall fun ω ↦ ?_)
-        simp only [hginv, ← mul_sum]
-        exact mul_le_mul_of_nonneg_left (TauCeti.sum_range_indicator_lt_le hA hrd
-          (r N).coe_nonneg (norm_nonneg _) n) (norm_nonneg _)
-
-variable [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- The case of a nonnegative scale, which the general statement reduces to. -/
 private theorem ae_tendsto_inv_smul_sum_residual_of_nonneg {X : ℕ → Ω → E}
