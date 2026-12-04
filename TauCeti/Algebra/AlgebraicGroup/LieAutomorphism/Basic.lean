@@ -53,6 +53,11 @@ variable {n : ℕ} (b : Module.Basis (Fin n) R L)
 def bracketMatrix (i : Fin n) : Matrix (Fin n) (Fin n) R :=
   LinearMap.toMatrix b b (LieAlgebra.ad R L (b i))
 
+/-- Entry in row `j` and column `k` of the matrix of left bracket by `b i`. -/
+@[simp] theorem bracketMatrix_apply (i j k : Fin n) :
+    bracketMatrix b i j k = b.repr ⁅b i, b k⁆ j := by
+  simp [bracketMatrix, LinearMap.toMatrix_apply]
+
 variable (A : Type w) [CommRing A] [Algebra R A]
 
 /-- Left bracket with a scalar-extended basis vector has the scalar-extended structure matrix. -/
@@ -61,7 +66,7 @@ theorem toMatrix_ad_baseChange (i : Fin n) :
       (LieAlgebra.ad A (A ⊗[R] L) ((b.baseChange A) i)) =
         (bracketMatrix b i).map (algebraMap R A) := by
   ext j k
-  simp [bracketMatrix, LinearMap.toMatrix_apply, Algebra.smul_def]
+  simp [LinearMap.toMatrix_apply, Algebra.smul_def]
 
 /-- Preserving the structure matrices is equivalent to preserving the Lie bracket. -/
 theorem preserves_toMatrix_iff (f : (A ⊗[R] L) →ₗ[A] (A ⊗[R] L)) :
