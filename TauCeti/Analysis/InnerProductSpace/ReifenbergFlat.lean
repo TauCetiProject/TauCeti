@@ -170,10 +170,11 @@ set with `0 ≤ δ`, every ball `B(z, r)` with `z ∉ Ω` and `0 < r ≤ 2 R` co
 theorem exists_ball_subset_ball_diff_of_notMem (h : Ω.IsReifenbergFlat δ R) (hδ : 0 ≤ δ)
     {z : E} (hz : z ∉ Ω) {r : ℝ} (hr : 0 < r) (hrR : r ≤ 2 * R) :
     ∃ y, ball y ((1 - δ) / 4 * r) ⊆ ball z r \ Ω := by
-  have := TauCeti.exists_ball_subset_inter_ball_of_mem (s := Ωᶜ) (c := (1 - δ) / 2)
+  have := TauCeti.exists_ball_subset_inter_ball_of_mem_closure (s := Ωᶜ) (c := (1 - δ) / 2)
     (by linarith) (fun x hx ρ hρ hρR => by
       rw [frontier_compl] at hx
-      simpa only [sdiff_eq] using h.exists_ball_subset_ball_diff hx hρ hρR) hz hr hrR
+      simpa only [sdiff_eq] using h.exists_ball_subset_ball_diff hx hρ hρR)
+    (subset_closure hz) hr hrR
   rwa [div_div, show (2 : ℝ) * 2 = 4 by norm_num, ← sdiff_eq] at this
 
 /-- **The interior corkscrew condition away from the frontier.** For a `(δ, R)`-Reifenberg flat
@@ -182,8 +183,8 @@ set with `0 ≤ δ`, every ball `B(z, r)` with `z ∈ Ω` and `0 < r ≤ 2 R` co
 theorem exists_ball_subset_inter_ball_of_mem (h : Ω.IsReifenbergFlat δ R) (hδ : 0 ≤ δ)
     {z : E} (hz : z ∈ Ω) {r : ℝ} (hr : 0 < r) (hrR : r ≤ 2 * R) :
     ∃ y, ball y ((1 - δ) / 4 * r) ⊆ ball z r ∩ Ω := by
-  have := TauCeti.exists_ball_subset_inter_ball_of_mem (c := (1 - δ) / 2) (by linarith)
-    (fun x hx ρ hρ hρR => h.exists_ball_subset_inter_ball hx hρ hρR) hz hr hrR
+  have := TauCeti.exists_ball_subset_inter_ball_of_mem_closure (c := (1 - δ) / 2) (by linarith)
+    (fun x hx ρ hρ hρR => h.exists_ball_subset_inter_ball hx hρ hρR) (subset_closure hz) hr hrR
   rwa [div_div, show (2 : ℝ) * 2 = 4 by norm_num] at this
 
 section Measure
