@@ -31,14 +31,10 @@ variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [Measurable
 
 /-- The finite-state Poisson equation `g - P g = h` is solvable exactly when `h` has
 zero integral under the finite invariant measure `π`, provided `1 - P + Π` is invertible.
-This includes unnormalized and zero invariant measures. The identity
-`one_sub_transitionMatrix_mul_fundamentalMatrix` does not cover them: for a one-state identity
-kernel and mass two, `1 - P` is zero but `1 - Π` is not. Instead, the fundamental matrix still
-gives a solution on zero-integral inputs because the stationary correction vanishes there;
-this only requires invariance, not stochasticity.
+This includes unnormalized and zero invariant measures.
 For an irreducible Markov kernel and a nonzero finite measure, invertibility follows from
 `isUnit_one_sub_transitionMatrix_add_stationaryMatrix`. -/
--- Not a simp lemma: the measure `π` cannot be inferred from the solvability proposition.
+-- Not `@[simp]`: the measure `π` cannot be inferred from the solvability proposition.
 theorem exists_sub_transitionMatrix_mulVec_eq_iff (κ : Kernel S S) {π : Measure S}
     [IsFiniteMeasure π] (hπ : κ.Invariant π)
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) {h : S → ℝ} :
@@ -49,10 +45,8 @@ theorem exists_sub_transitionMatrix_mulVec_eq_iff (κ : Kernel S S) {π : Measur
     rw [Matrix.mulVec_sub, Matrix.mulVec_mulVec, hπ.stationaryMatrix_mul_transitionMatrix, sub_self]
   · let A := 1 - κ.transitionMatrix + π.stationaryMatrix
     have hdet : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det _).mp hA
-    have hstat : π.real Set.univ • (π.stationaryMatrix * A⁻¹) = π.stationaryMatrix := by
-      rw [← Matrix.smul_mul, ← Measure.stationaryMatrix_mul_stationaryMatrix]
-      rw [← hπ.stationaryMatrix_mul_one_sub_transitionMatrix_add_stationaryMatrix,
-        Matrix.mul_nonsing_inv_cancel_right _ _ hdet]
+    have hstat : π.real Set.univ • (π.stationaryMatrix * A⁻¹) = π.stationaryMatrix :=
+      hπ.smul_stationaryMatrix_mul_inv hA
     have hgzero : π.stationaryMatrix *ᵥ (A⁻¹ *ᵥ h) = 0 := by
       have hzero : π.real Set.univ • (π.stationaryMatrix *ᵥ (A⁻¹ *ᵥ h)) = 0 := by
         rw [Matrix.mulVec_mulVec, ← Matrix.smul_mulVec, hstat, hhzero]

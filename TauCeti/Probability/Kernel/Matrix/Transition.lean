@@ -6,6 +6,7 @@ Authors: Claude Code
 module
 
 public import TauCeti.Probability.Kernel.Matrix.Invariance
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Probability.Kernel.Invariance
 
@@ -315,6 +316,26 @@ theorem Invariant.stationaryMatrix_mul_one_sub_transitionMatrix_add_stationaryMa
       π.stationaryMatrix * π.stationaryMatrix := by
   rw [mul_add, mul_sub, mul_one, hπ.stationaryMatrix_mul_transitionMatrix]
   rw [sub_self, zero_add]
+
+/-- For a finite invariant measure `π` with `1 - P + Π` invertible, multiplying its inverse on
+the left by `Π` and scaling by the total mass of `π` gives `Π`. -/
+theorem Invariant.smul_stationaryMatrix_mul_inv [DecidableEq S]
+    {κ : Kernel S S} {π : Measure S} [IsFiniteMeasure π] (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
+    π.real Set.univ • (π.stationaryMatrix * (1 - κ.transitionMatrix + π.stationaryMatrix)⁻¹) =
+      π.stationaryMatrix := by
+  rw [← Matrix.smul_mul, ← Measure.stationaryMatrix_mul_stationaryMatrix,
+    ← hπ.stationaryMatrix_mul_one_sub_transitionMatrix_add_stationaryMatrix]
+  exact Matrix.mul_nonsing_inv_cancel_right _ _ ((Matrix.isUnit_iff_isUnit_det _).mp hA)
+
+/-- For an invariant probability measure, `Π (1 - P + Π)⁻¹ = Π` whenever `1 - P + Π`
+is invertible. -/
+theorem Invariant.stationaryMatrix_mul_inv [DecidableEq S]
+    {κ : Kernel S S} {π : Measure S} [IsProbabilityMeasure π] (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
+    π.stationaryMatrix * (1 - κ.transitionMatrix + π.stationaryMatrix)⁻¹ =
+      π.stationaryMatrix := by
+  simpa only [probReal_univ, one_smul] using hπ.smul_stationaryMatrix_mul_inv hA
 
 /-- For a Markov kernel with an invariant probability measure `π`, the powers of `P - Π` are the
 centred powers of `P`: `(P - Π) ^ t = P ^ t - Π` for every `t ≠ 0`. -/

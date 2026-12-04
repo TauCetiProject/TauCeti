@@ -182,11 +182,8 @@ matrix from the left: `Π Z = 0`. -/
 theorem stationaryMatrix_mul_fundamentalMatrix (hπ : κ.Invariant π)
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
     π.stationaryMatrix * κ.fundamentalMatrix π = 0 := by
-  have h := Matrix.mul_nonsing_inv_cancel_right _ π.stationaryMatrix
-    ((Matrix.isUnit_iff_isUnit_det _).mp hA)
-  rw [hπ.stationaryMatrix_mul_one_sub_transitionMatrix_add_stationaryMatrix,
-    Measure.stationaryMatrix_mul_self] at h
-  rw [fundamentalMatrix_def, mul_sub, h, Measure.stationaryMatrix_mul_self, sub_self]
+  rw [fundamentalMatrix_def, mul_sub, hπ.stationaryMatrix_mul_inv hA,
+    Measure.stationaryMatrix_mul_self, sub_self]
 
 /-- The fundamental matrix kills the constant functions; equivalently, its rows sum to `0`. -/
 theorem fundamentalMatrix_mulVec_const [IsMarkovKernel κ]
@@ -213,13 +210,11 @@ theorem one_sub_transitionMatrix_mul_fundamentalMatrix [IsMarkovKernel κ] (hπ 
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
     (1 - κ.transitionMatrix) * κ.fundamentalMatrix π = 1 - π.stationaryMatrix := by
   have hdet := (Matrix.isUnit_iff_isUnit_det _).mp hA
-  have hstatA := Matrix.mul_nonsing_inv_cancel_right _ π.stationaryMatrix hdet
-  rw [hπ.stationaryMatrix_mul_one_sub_transitionMatrix_add_stationaryMatrix,
-    Measure.stationaryMatrix_mul_self] at hstatA
   have hP : 1 - κ.transitionMatrix =
       (1 - κ.transitionMatrix + π.stationaryMatrix) - π.stationaryMatrix := by abel
   rw [hP, fundamentalMatrix_def, sub_mul, mul_sub, mul_sub, Matrix.mul_nonsing_inv _ hdet,
-    one_sub_add_mul_stationaryMatrix, hstatA, Measure.stationaryMatrix_mul_self]
+    one_sub_add_mul_stationaryMatrix, hπ.stationaryMatrix_mul_inv hA,
+    Measure.stationaryMatrix_mul_self]
   abel
 
 /-- For a Markov kernel with a stationary probability `π` such that `1 - P + Π` is invertible,
