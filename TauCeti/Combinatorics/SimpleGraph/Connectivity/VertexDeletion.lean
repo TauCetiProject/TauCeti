@@ -41,8 +41,8 @@ theorem connected_iff_exists_pair_connected_induce_compl_singleton (G : SimpleGr
     let := Fintype.ofFinite V
     obtain ⟨u, v, huv, hu, hv⟩ := hT.exists_ne_and_degree_eq_one
     exact ⟨u, v, huv,
-      (hT.connected.induce_compl_singleton_of_degree_eq_one hu).mono (by tauto),
-      (hT.connected.induce_compl_singleton_of_degree_eq_one hv).mono (by tauto)⟩
+      (hT.connected.induce_compl_singleton_of_degree_eq_one hu).mono (comap_monotone _ hTG),
+      (hT.connected.induce_compl_singleton_of_degree_eq_one hv).mono (comap_monotone _ hTG)⟩
   · rintro ⟨u, v, huv, hu, hv⟩
     have hcard' : 3 ≤ ENat.card V := by simpa [ENat.card_eq_coe_natCard] using hcard
     obtain ⟨w, hwu, hwv⟩ := ENat.exists_ne_ne_of_three_le hcard' u v
