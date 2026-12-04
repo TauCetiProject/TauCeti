@@ -298,14 +298,6 @@ end Substitution
 
 section Discriminant
 
-/-- The discriminant of a binary cubic expressed to exhibit the terms divisible by its
-coefficients `a` and `b`. -/
-theorem discr_eq_coeff_factorization (P : Cubic R) :
-    P.discr = P.a * (P.c * (18 * P.b * P.d - 4 * P.c ^ 2) - P.a * (27 * P.d ^ 2)) +
-      P.b ^ 2 * (P.c ^ 2 - 4 * P.b * P.d) := by
-  simp only [discr]
-  ring
-
 /-- **Covariance of the discriminant.** The discriminant of a binary cubic form is a relative
 invariant of weight two for the twisted action: `disc(g • f) = det(g)² disc(f)`. -/
 @[simp]

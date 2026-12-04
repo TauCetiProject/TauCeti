@@ -72,6 +72,11 @@ integral `GL₂` matrix. -/
 discriminant. No primality assumption on `p` is needed. -/
 theorem mem_davenportHeilbronnSet_of_not_sq_dvd_discr {p : ℕ} {P : Cubic ℤ}
     (h : ¬ (p : ℤ) ^ 2 ∣ P.discr) : P ∈ davenportHeilbronnSet p := by
+  have discr_regroup (Q : Cubic ℤ) :
+      Q.discr = Q.a * (Q.c * (18 * Q.b * Q.d - 4 * Q.c ^ 2) - Q.a * (27 * Q.d ^ 2)) +
+        Q.b ^ 2 * (Q.c ^ 2 - 4 * Q.b * Q.d) := by
+    simp only [Cubic.discr]
+    ring
   rw [mem_davenportHeilbronnSet_iff]
   constructor
   · rintro ⟨ha, hb, hc, _⟩
@@ -79,13 +84,13 @@ theorem mem_davenportHeilbronnSet_of_not_sq_dvd_discr {p : ℕ} {P : Cubic ℤ}
     have htail : (p : ℤ) ∣
         P.c * (18 * P.b * P.d - 4 * P.c ^ 2) - P.a * (27 * P.d ^ 2) :=
       (hc.mul_right _).sub (ha.mul_right _)
-    rw [Cubic.discr_eq_coeff_factorization]
+    rw [discr_regroup P]
     refine dvd_add ?_ ((pow_dvd_pow_of_dvd hb 2).mul_right _)
     rw [pow_two]
     exact mul_dvd_mul ha htail
   · rintro g ⟨ha, hb⟩
     have hQ : (p : ℤ) ^ 2 ∣ (g • P).discr := by
-      rw [Cubic.discr_eq_coeff_factorization]
+      rw [discr_regroup (g • P)]
       exact (ha.mul_right _).add ((pow_dvd_pow_of_dvd hb 2).mul_right _)
     have hdet : IsUnit ((↑(Matrix.GeneralLinearGroup.det g) : ℤ) ^ 2) :=
       (Matrix.GeneralLinearGroup.det g).isUnit.pow 2
