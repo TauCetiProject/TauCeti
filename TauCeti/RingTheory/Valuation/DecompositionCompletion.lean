@@ -15,9 +15,10 @@ public import TauCeti.RingTheory.Valuation.ValuationSubring
 # Places of the algebraic closure induced by embeddings into `ℚ̄_p`
 
 The ring of integers `PadicAlgCl.intQpBar p` of the algebraic closure `ℚ̄_p` of `ℚ_[p]`, and the
-places of an algebraic closure `Ω` of a number field `K` that arise from it: a place of
-`Ω` above a finite place `v` of `K` is exactly the pullback of `intQpBar p` along an
-embedding `Ω →+* ℚ̄_p`, where `p` is the rational prime below `v`. The embedding is
+places of an algebraic closure `Ω` of a number field `K` that arise from it: every
+place of `Ω` above a finite place `v` of `K` is the pullback of `intQpBar p` along an
+embedding `Ω →+* ℚ̄_p` whose restriction to `K` induces `v`, where `p` is the rational
+prime below `v`. The embedding is
 produced in two steps: an embedding of `K` inducing `v` is built from the normal closure
 of `K` in `Ω`, whose Galois group permutes transitively the primes above `p`; it then
 extends to `Ω` by algebraic closedness, and the pullback place is moved onto any
