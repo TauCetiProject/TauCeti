@@ -57,6 +57,8 @@ positively oriented orthonormal frame. The vorticity equation then becomes the s
   `∂ₜω + u·∇ω + ω div u = 0` in the plane.
 * `Orientation.deriv_scalarVorticity_add_fderiv_scalarVorticity_eq_zero`: `∂ₜω + u·∇ω = 0` for
   divergence-free planar velocities.
+* `Orientation.scalarVorticity_rightAngleRotation_gradient`: the stream-function field `J ∇ψ`
+  has scalar vorticity `Δψ`.
 
 ## References
 
@@ -334,19 +336,8 @@ theorem scalarVorticity_eq_inner_sub_inner (u : E → E) (x : E) {e : E} (he : �
 tensor is `Ω = ω J`, with `ω` the scalar vorticity. -/
 theorem vorticity_eq_scalarVorticity_smul (u : E → E) (x : E) :
     vorticity u x = o.scalarVorticity u x • (J : E →L[ℝ] E) := by
-  obtain ⟨e, he⟩ : ∃ e : E, ‖e‖ = 1 :=
-    ⟨_, (o.finOrthonormalBasis two_pos Fact.out).orthonormal.1 0⟩
-  have he0 : e ≠ 0 := by rintro rfl; simp at he
-  rw [o.scalarVorticity_eq_inner_sub_inner u x he]
-  obtain ⟨a, c, h₁⟩ : ∃ a c : ℝ, fderiv ℝ u x e = a • e + c • J e :=
-    ⟨_, _, o.eq_inner_smul_add_inner_smul he _⟩
-  obtain ⟨b, d, h₂⟩ : ∃ b d : ℝ, fderiv ℝ u x (J e) = b • e + d • J e :=
-    ⟨_, _, o.eq_inner_smul_add_inner_smul he _⟩
-  refine ContinuousLinearMap.coe_injective (o.ext_inner_frame he0 ?_)
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
-  simp only [ContinuousLinearMap.coe_coe, inner_vorticity_apply]
-  simp [h₁, h₂, inner_add_left, inner_add_right, inner_smul_left, inner_smul_right, he,
-    real_inner_comm e (J e)]
+  rw [vorticity_eq_fderiv_sub_adjoint, o.sub_adjoint_eq_neg_trace_smul_rightAngleRotation,
+    scalarVorticity_def]
 
 /-- The scalar vorticity vanishes exactly where the gradient is self-adjoint, that is, where the
 vorticity tensor vanishes. -/
@@ -409,5 +400,18 @@ theorem scalarVorticity_rightAngleRotation (x : E) : o.scalarVorticity J x = 2 :
   rw [o.scalarVorticity_eq_inner_sub_inner _ x he, LinearIsometryEquiv.fderiv]
   simp [he]
   norm_num
+
+/-- **The vorticity of a stream-function field is the Laplacian of the stream function.** For a
+function `ψ` on an oriented plane, the scalar vorticity of `J ∇ψ` is `Δψ`. Both sides use Mathlib's
+totalized derivatives, so no regularity of `ψ` is needed. -/
+theorem scalarVorticity_rightAngleRotation_gradient {ψ : E → ℝ} (x : E) :
+    o.scalarVorticity (fun y ↦ J (∇ ψ y)) x = Δ ψ x := by
+  have hderiv : fderiv ℝ (fun y ↦ J (∇ ψ y)) x = (J : E →L[ℝ] E) ∘L fderiv ℝ (∇ ψ) x :=
+    o.rightAngleRotation.comp_fderiv
+  have hJJ : (J : E →L[ℝ] E) ∘L ((J : E →L[ℝ] E) ∘L fderiv ℝ (∇ ψ) x) = -fderiv ℝ (∇ ψ) x := by
+    ext v
+    simp
+  rw [o.scalarVorticity_def, hderiv, hJJ, laplacian_eq_trace_iteratedGradientChain_one]
+  simp
 
 end Orientation

@@ -29,20 +29,22 @@ an ideal `I` of `O` containing `p`, `ω_n` lies in the `(n + 1)`-st power of the
 is not a unit, the maximal ideal of `O⟦X⟧`), so when `O` is `I`-adically Hausdorff, for instance
 when `O` is a complete local ring or, by Krull's intersection theorem, a noetherian local ring and
 `I` its maximal ideal, the principal ideals `(ω_n)` meet in zero. Over a local domain with a prime
-`ϖ`, every `(1 + X) ^ N - 1` with `N ≠ 0` acts injectively on `O⟦X⟧ ⧸ (ϖ ^ m)`.
+`ϖ`, every `(1 + X) ^ N - 1` with `N ≠ 0` acts injectively on `O⟦X⟧ ⧸ (ϖ ^ m)`. The membership of
+`ω_n` in the powers of `I.comap constantCoeff` needs no commutativity: it holds for a left ideal
+`I` of any ring `O`.
 
 The polynomial counterparts, in particular that `(1 + X) ^ pⁿ - 1` is distinguished at every ideal
 containing `p`, are in `TauCeti.RingTheory.Polynomial.Distinguished`.
 
 ## Main results
 
+* `PowerSeries.one_add_X_pow_sub_one_mem_comap_constantCoeff_pow`: `ω_n` lies in the
+  `(n + 1)`-st power of `I.comap constantCoeff`, the ideal of series with constant coefficient in
+  `I`, for an ideal `I` containing `p`; here `O` need not be commutative.
 * `PowerSeries.one_add_X_pow_sub_one_eq_X_pow`: in characteristic `p`, `ω_n = X ^ pⁿ`.
 * `PowerSeries.one_add_X_pow_sub_one_ne_zero`: `(1 + X) ^ N - 1 ≠ 0` for `N ≠ 0`.
 * `PowerSeries.torsionBy_quotient_span_C_pow_one_add_X_pow_sub_one_eq_bot`: for a prime `ϖ` of a
   local domain `O` and `N ≠ 0`, `(1 + X) ^ N - 1` has no nonzero torsion on `O⟦X⟧ ⧸ (ϖ ^ m)`.
-* `PowerSeries.one_add_X_pow_sub_one_mem_comap_constantCoeff_pow`: `ω_n` lies in the
-  `(n + 1)`-st power of `I.comap constantCoeff`, the ideal of series with constant coefficient in
-  `I`, for an ideal `I` containing `p`.
 * `PowerSeries.one_add_X_pow_sub_one_mem_maximalIdeal_pow`: `ω_n` lies in the `(n + 1)`-st power
   of the maximal ideal of `O⟦X⟧` when `p` is not a unit of the local ring `O`.
 * `PowerSeries.iInf_span_one_add_X_pow_sub_one_eq_bot`: if `O` is `I`-adically Hausdorff for an
@@ -55,7 +57,24 @@ open IsLocalRing
 
 namespace PowerSeries
 
-variable {p : ℕ} {O : Type*} [CommRing O]
+variable {p : ℕ} {O : Type*}
+
+section Ring
+
+variable [Ring O]
+
+/-- For a left ideal `I` of a ring `O` containing `p`, the series `ω_n = (1 + X) ^ pⁿ - 1` lies
+in the `(n + 1)`-st power of the ideal `I.comap constantCoeff` of series with constant coefficient
+in `I`. This is `Ideal.pow_pow_sub_pow_pow_mem_pow_succ` for `a = 1 + X` and `b = 1`, which agree
+modulo that ideal. -/
+theorem one_add_X_pow_sub_one_mem_comap_constantCoeff_pow {I : Ideal O} (hI : (p : O) ∈ I)
+    (n : ℕ) : (1 + X : O⟦X⟧) ^ p ^ n - 1 ∈ I.comap constantCoeff ^ (n + 1) := by
+  simpa using Ideal.pow_pow_sub_pow_pow_mem_pow_succ (I := I.comap constantCoeff) (b := 1)
+    (by simpa [Ideal.mem_comap] using hI) (Commute.one_right _) (by simp [Ideal.mem_comap]) n
+
+end Ring
+
+variable [CommRing O]
 
 variable (p O) in
 /-- **`ω_n = X ^ pⁿ` in characteristic `p`.** Over a ring of characteristic `p` the series
@@ -84,15 +103,6 @@ theorem torsionBy_quotient_span_C_pow_one_add_X_pow_sub_one_eq_bot [IsDomain O] 
   refine (TauCeti.Polynomial.monic_one_add_X_pow_sub_one (R := ResidueField O) hN).ne_zero ?_
   rw [← Polynomial.coe_eq_zero_iff]
   simpa using h
-
-/-- For an ideal `I` of `O` containing `p`, the series `ω_n = (1 + X) ^ pⁿ - 1` lies in the
-`(n + 1)`-st power of the ideal `I.comap constantCoeff` of series with constant coefficient in `I`.
-This is `Ideal.pow_pow_sub_pow_pow_mem_pow_succ` for `a = 1 + X` and `b = 1`, which agree modulo
-that ideal. -/
-theorem one_add_X_pow_sub_one_mem_comap_constantCoeff_pow {I : Ideal O} (hI : (p : O) ∈ I)
-    (n : ℕ) : (1 + X : O⟦X⟧) ^ p ^ n - 1 ∈ I.comap constantCoeff ^ (n + 1) := by
-  simpa using Ideal.pow_pow_sub_pow_pow_mem_pow_succ (I := I.comap constantCoeff) (b := 1)
-    (by simpa [Ideal.mem_comap] using hI) (by simp [Ideal.mem_comap]) n
 
 /-- The series `ω_n = (1 + X) ^ pⁿ - 1` lies in the `(n + 1)`-st power of the maximal ideal of
 `O⟦X⟧` when `p` is not a unit of the local ring `O`, since that maximal ideal consists of the
