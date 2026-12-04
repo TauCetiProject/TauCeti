@@ -68,9 +68,7 @@ tower. -/
 @[expose, simps]
 def constQuotientTowerπ : (Functor.const ℕᵒᵖ).obj F.X ⟶ F.quotientTower where
   app n := cokernel.π (F.stepι (op (n.unop : ℤ)))
-  naturality _ _ f :=
-    (Category.id_comp _).trans
-      (F.cokernel_π_quotientDiagram_map (homOfLE (Int.ofNat_le.2 (leOfHom f.unop))).op).symm
+  naturality _ _ f := (Category.id_comp _).trans (F.cokernel_π_quotientTower_map f).symm
 
 /-- The short complex of towers `(n ↦ F^n X) ⟶ X ⟶ (n ↦ X / F^n X)`. -/
 @[expose, simps]
@@ -136,19 +134,12 @@ theorem isComplete_of_isSeparated_of_isZero_towerLimOne (hF : F.IsSeparated)
     (h : IsZero F.stepTower.towerLimOne) : F.IsComplete := by
   have := isIso_towerLimMap_constQuotientTowerπ hF h
   -- The cone of the projections `X ⟶ X / F^n X`, for `n : ℕ`, is a limit cone.
-  let e : F.quotientCone.whisker (Monotone.functor (Nat.mono_cast (α := ℤ))).op ≅
-      F.quotientTower.towerLimCone :=
+  let e : F.quotientTowerCone ≅ F.quotientTower.towerLimCone :=
     Cone.ext ((Functor.towerLimConstIso F.X).symm ≪≫
       asIso (Functor.towerLimMap F.constQuotientTowerπ)) fun ⟨n⟩ ↦ by
-      -- The whiskered cone is a cone over `(Monotone.functor _).op ⋙ F.quotientDiagram` and the
-      -- tower-limit cone one over `F.quotientTower`, which agree only after unfolding
-      -- `quotientTower`; the goal is therefore not type-correct at the transparency of `rw` and
-      -- `simp`, so `change` restates both legs as morphisms of `C`.
-      change cokernel.π (F.stepι (op (n : ℤ))) =
-        ((Functor.towerLimConstIso F.X).inv ≫ Functor.towerLimMap F.constQuotientTowerπ) ≫
-          kernel.ι F.quotientTower.towerDifference ≫ Pi.π _ n
-      rw [Category.assoc, Functor.towerLimMap_ι_π, Functor.towerLimConstIso_inv_ι_π_assoc,
-        constQuotientTowerπ_app]
+      rw [quotientTowerCone_π_app, Iso.trans_hom, Iso.symm_hom, asIso_hom, Category.assoc,
+        Functor.coneOfTowerDifference_π_app, Functor.towerLimMap_ι_π,
+        Functor.towerLimConstIso_inv_ι_π_assoc, constQuotientTowerπ_app]
   have : (Monotone.functor (Nat.mono_cast (α := ℤ))).Final :=
     Nat.mono_cast.final_functor_iff.mpr fun p ↦ ⟨p.toNat, Int.self_le_toNat p⟩
   exact .mk ((Functor.Initial.isLimitWhiskerEquiv _ _)

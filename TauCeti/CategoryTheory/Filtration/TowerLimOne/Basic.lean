@@ -31,7 +31,8 @@ lifts them to `c : ∏ₙ F^n X ⟶ X`. Each `c - σₙ` vanishes in `X / F^n X`
 ## Main declarations
 
 * `CategoryTheory.FilteredObject.stepTower`: the tower `n ↦ F^n X` of a decreasing filtration.
-* `CategoryTheory.FilteredObject.quotientTower`: the tower `n ↦ X / F^n X` of its quotients.
+* `CategoryTheory.FilteredObject.quotientTower`, `CategoryTheory.FilteredObject.quotientTowerCone`:
+  the tower `n ↦ X / F^n X` of its quotients, and the cone of the projections `X ⟶ X / F^n X`.
 * `CategoryTheory.FilteredObject.IsComplete.isSplitEpi_towerDifference_stepTower`,
   `CategoryTheory.FilteredObject.IsComplete.isZero_towerLimOne_stepTower`: for a complete
   filtration, `1 - s` on the step tower is a split epimorphism and `lim¹_n F^n X = 0`.
@@ -105,7 +106,25 @@ lemma quotientTower_obj (F : FilteredObject C ℤᵒᵖ) (n : ℕ) :
 /-- The transitions of the quotient tower are the transitions of the system of quotients. -/
 lemma quotientTower_map (F : FilteredObject C ℤᵒᵖ) {m n : ℕ} (f : op n ⟶ op m) :
     F.quotientTower.map f = F.quotientDiagram.map (homOfLE (Nat.cast_le.2 (leOfHom f.unop))).op :=
-  rfl
+  (rfl)
+
+/-- The projections `X ⟶ X / F^n X` are compatible with the transitions of the quotient tower. -/
+@[reassoc, simp]
+lemma cokernel_π_quotientTower_map (F : FilteredObject C ℤᵒᵖ) {m n : ℕ} (f : op n ⟶ op m) :
+    cokernel.π (F.stepι (op (n : ℤ))) ≫ F.quotientTower.map f =
+      cokernel.π (F.stepι (op (m : ℤ))) :=
+  F.cokernel_π_quotientDiagram_map (homOfLE (Nat.cast_le.2 (leOfHom f.unop))).op
+
+/-- The projections `X ⟶ X / F^n X` (`n : ℕ`), as a cone over the quotient tower: the cone
+`quotientCone` of all projections, restricted to the indices `n ≥ 0`. -/
+abbrev quotientTowerCone (F : FilteredObject C ℤᵒᵖ) : Cone F.quotientTower where
+  pt := F.X
+  π := Functor.whiskerLeft (Monotone.functor (Nat.mono_cast (α := ℤ))).op F.quotientCone.π
+
+/-- The legs of the cone over the quotient tower are the projections `X ⟶ X / F^n X`. -/
+lemma quotientTowerCone_π_app (F : FilteredObject C ℤᵒᵖ) (n : ℕ) :
+    F.quotientTowerCone.π.app (op n) = cokernel.π (F.stepι (op (n : ℤ))) :=
+  (rfl)
 
 end Quotient
 
