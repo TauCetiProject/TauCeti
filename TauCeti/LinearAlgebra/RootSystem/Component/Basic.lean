@@ -99,6 +99,10 @@ abbrev Component : Type _ := P.nonorthogonalGraph.ConnectedComponent
 /-- The irreducible component containing a given root. -/
 abbrev componentOf (i : ι) : P.Component := P.nonorthogonalGraph.connectedComponentMk i
 
+/-- An irreducible component contains a root. -/
+instance nonempty_supp_component (C : P.Component) : Nonempty C.supp :=
+  C.nonempty_supp.to_subtype
+
 /-- The **component space** of an irreducible component: the span of its roots. -/
 def componentSpace (C : P.Component) : Submodule R M := span R (P.root '' C.supp)
 

@@ -52,7 +52,13 @@ symmetric part `S = (A + A†) / 2` of `A`
 `TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_nonneg_le_frontier`). This is
 the hypothesis of Gilbarg–Trudinger, Theorem 9.1. Every `u ∈ W^{2,p}(Ω)` with `p > n` has a `C¹`
 representative by Morrey's embedding, so the drift form applies to the strong solutions of
-`W^{2,p}` Dirichlet problems with bounded drift.
+`W^{2,p}` Dirichlet problems with bounded drift. It also holds for `u ∈ W^{2,n}_loc(Ω)`, with `ū`
+continuous on `closure Ω` and `C¹` in `Ω`
+(`TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_nonneg_le_frontier_of_wkpLoc`),
+which covers strong solutions in `W^{2,p}(Ω)` with `p ≤ n` that interior regularity places in
+`W^{2,q}`, `q > n`, away from the boundary. A bounded drift `b` satisfies the integrability
+hypothesis whenever `A` is uniformly elliptic, since then `det S ≥ λⁿ`
+(`TauCeti.PDE.setLIntegral_ofReal_norm_pow_div_det_ne_top`).
 
 ## The argument
 
@@ -81,7 +87,9 @@ integral of `|det D²u|` over the contact points whose supporting slope has norm
 (`TauCeti.PDE.abs_det_le_negPart_div_finrank_pow_div_det_symmPart`) gives
 `|det D²u| ≤ (r / n)ⁿ |b|ⁿ / det S`, and it gives `0` where `∇u = 0`. Hence
 `|B(0, 1)| ≤ n⁻ⁿ ∫ |b|ⁿ / det S` over the points where `0 < |∇u| ≤ r`. As `r → 0` these sets
-decrease to the empty set, so the right side tends to `0`, which is absurd.
+decrease to the empty set, so the right side tends to `0`, which is absurd. In `W^{2,n}_loc`, the
+superlevel-set reduction above applies to the drift form as well, since `|b|ⁿ / det S` is integrable
+on every subset of `Ω`.
 
 ## References
 
@@ -578,6 +586,66 @@ theorem le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_nonneg_le_frontie
     with y hy hcy hD hG
   rw [hD, hG]
   linarith
+
+/-- **The weak maximum principle for strong subsolutions in `W^{2,n}_loc` with a drift and a
+zeroth-order term** (Gilbarg–Trudinger, Theorem 9.1 with `f = 0`, for
+`u ∈ W^{2,n}_loc(Ω) ∩ C⁰(closure Ω)` with a representative `C¹` in `Ω`). Let `Ω` be a bounded open
+subset of a real inner product space of dimension `n`, let `ū` be continuous on `closure Ω` and
+`C¹` in `Ω`, let `A(x)` be positive definite and `c(x) ≤ 0` for almost every `x ∈ Ω`, and let the
+drift `b` satisfy `∫_Ω |b|ⁿ / det S < ∞` for the symmetric part `S = (A + A†) / 2` of `A`. Suppose
+that every compact `K ⊆ Ω` lies in an open set `V` on which `ū` is the value of some
+`v ∈ W^{2,n}(V)` with `tr (A ∘ D²v) + ⟪b, ∇v⟫ + c v ≥ 0` almost everywhere on `V`. If `ū ≤ m` on
+`frontier Ω` with `m ≥ 0`, then `ū ≤ m` on `Ω`. -/
+theorem le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_nonneg_le_frontier_of_wkpLoc
+    (hΩb : Bornology.IsBounded (Ω : Set F)) (hp : p = finrank ℝ F)
+    (hcont : ContinuousOn ū (closure Ω)) (hdiff : ContDiffOn ℝ 1 ū Ω) {b : F → F} {c : F → ℝ}
+    (hloc : ∀ K ⊆ (Ω : Set F), IsCompact K → ∃ (V : Opens F) (v : Wkp volume V p 2), K ⊆ V ∧
+      (Wkp.value 2 v : F → ℝ) =ᵐ[volume.restrict V] ū ∧
+      ∀ᵐ y ∂volume.restrict (V : Set F),
+        0 ≤ traceCLM ℝ F (A y ∘L Wkp.iteratedGradient 1 v y) +
+          ⟪b y, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 v) y⟫ + c y * Wkp.value 2 v y)
+    (hA : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ, ξ ≠ 0 → 0 < ⟪A x ξ, ξ⟫)
+    (hb : ∫⁻ x in Ω, ENNReal.ofReal (‖b x‖ ^ finrank ℝ F /
+      ((2⁻¹ : ℝ) • (A x + (A x).adjoint)).det) ≠ ∞)
+    (hc : ∀ᵐ x ∂volume.restrict Ω, c x ≤ 0)
+    (hm0 : 0 ≤ m) (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) : ū x ≤ m := by
+  -- Apply the `W^{2,n}` principle to the restriction of `v` to each superlevel set `S`.
+  refine le_of_forall_le_of_frontier_le_of_wkpLoc hΩb hcont hloc
+    (fun S V v m' hm' hSΩ hSV hv hL hSm y hy => ?_) hm hx
+  have hgrad : Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 (Wkp.restrictL hSV 2 v)) =ᵐ[volume.restrict
+      (S : Set F)] Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 v) := by
+    rw [Wkp.lowerOrder_restrictL]
+    exact Wkp.iteratedGradient_restrictL_ae hSV 0 _
+  refine le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_nonneg_le_frontier
+    (hΩb.subset hSΩ) hp (Wkp.restrictL hSV 2 v) (hcont.mono (closure_mono hSΩ))
+    ((Wkp.value_restrictL_ae hSV 2 v).trans (ae_restrict_of_ae_restrict_of_subset hSV hv))
+    (hdiff.mono hSΩ) (ae_restrict_of_ae_restrict_of_subset hSΩ hA)
+    (ne_top_of_le_ne_top hb (lintegral_mono_set hSΩ))
+    (ae_restrict_of_ae_restrict_of_subset hSΩ hc) ?_ (hm0.trans hm') hSm hy
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hSV hL,
+    Wkp.iteratedGradient_restrictL_ae hSV 1 v, hgrad, Wkp.value_restrictL_ae hSV 2 v]
+    with y hy hD hG hval
+  rwa [hD, hG, hval]
+
+omit [BorelSpace F] in
+/-- **Bounded drifts satisfy the integrability hypothesis of the drift maximum principles.** If
+`λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` for every `ξ`, `λ > 0`, and `‖b(x)‖ ≤ β` for almost every `x` in a set `s` of
+finite measure, then `∫_s |b|ⁿ / det S < ∞` for the symmetric part `S = (A + A†) / 2` of `A`, since
+`det S ≥ λⁿ`. -/
+theorem setLIntegral_ofReal_norm_pow_div_det_ne_top {μ : Measure F} {s : Set F} (hs : μ s ≠ ∞)
+    {lam : ℝ} (hlam : 0 < lam) (hell : ∀ᵐ x ∂μ.restrict s, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫)
+    {b : F → F} {β : ℝ} (hbβ : ∀ᵐ x ∂μ.restrict s, ‖b x‖ ≤ β) :
+    ∫⁻ x in s, ENNReal.ofReal (‖b x‖ ^ finrank ℝ F /
+      ((2⁻¹ : ℝ) • (A x + (A x).adjoint)).det) ∂μ ≠ ∞ := by
+  -- `|b|ⁿ / det S ≤ βⁿ / λⁿ` almost everywhere on `s`.
+  refine ne_top_of_le_ne_top ?_ (lintegral_mono_ae (g := fun _ =>
+    ENNReal.ofReal (β ^ finrank ℝ F / lam ^ finrank ℝ F)) ?_)
+  · rw [setLIntegral_const]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hs
+  filter_upwards [hbβ, hell] with x hx hxA
+  have hdet := ContinuousLinearMap.pow_finrank_le_det_two_inv_smul_add_adjoint hlam.le hxA
+  exact ENNReal.ofReal_le_ofReal (div_le_div₀ (pow_nonneg ((norm_nonneg _).trans hx) _)
+    (pow_le_pow_left₀ (norm_nonneg _) hx _) (pow_pos hlam _) hdet)
 
 end Drift
 
