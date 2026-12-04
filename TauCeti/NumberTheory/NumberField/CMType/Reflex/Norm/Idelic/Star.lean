@@ -61,11 +61,12 @@ theorem idelicReflexNorm_mul_idelicReflexNorm_star (Φ : CMType E) (hk : Φ.refl
     Φ.idelicReflexNorm hk a * (star Φ).idelicReflexNorm (reflexField_star Φ ▸ hk) a =
       ideleExtension ℚ E (ideleNormMap ℚ k a) := by
   refine Units.ext ?_
+  -- On `𝔸_ℚ`-points, `N_Φ · N_ιΦ` is `1 ⊗ N(b)` for the preimage `b ∈ k ⊗[ℚ] 𝔸_ℚ` of `a`.
   rw [Units.val_mul, coe_idelicReflexNorm_apply, coe_idelicReflexNorm_apply, ← map_mul,
-    reflexNormBaseChange_mul_reflexNormBaseChange_star, coe_ideleExtension, coe_ideleNormMap,
-    AlgEquiv.ofCommRight_apply, Algebra.TensorProduct.comm_tmul, adeleBaseChangeAlgEquiv_tmul,
-    map_one, mul_one, AlgEquiv.ofCommRight_symm_apply, AlgEquiv.apply_symm_apply,
-    ← adeleNorm_adeleBaseChangeAlgEquiv, AlgEquiv.apply_symm_apply]
+    reflexNormBaseChange_mul_reflexNormBaseChange_star]
+  -- The base change of adeles carries the norm of `b` to the adele norm of `a`.
+  rw [← adeleNorm_adeleBaseChangeAlgEquiv]
+  simp
 
 end CMType
 

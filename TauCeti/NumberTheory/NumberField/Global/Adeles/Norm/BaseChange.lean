@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Basic
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.NormTrace.Pi
+import TauCeti.RingTheory.TensorProduct.Pi
 
 /-!
 # The adele norm is the norm of the base change
@@ -60,11 +61,10 @@ theorem finiteAdeleNorm_finiteAdeleBaseChangeAlgEquiv (s : FiniteAdeleRing (𝓞
   refine Eq.trans ?_ (h.trans (FiniteAdeleRing.proj_apply ..))
   rw [v.norm_eq_prod_norm_adicCompletionSemilocalEquiv (B := 𝓞 L)]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
-  rw [v.coe_adicCompletionSemilocalEquiv]
-  have he : finiteAdeleBaseChangeAlgEquiv K L s = finiteAdeleBaseChangeHom K L s :=
-    AlgHom.congr_fun (finiteAdeleBaseChangeAlgEquiv_toAlgHom K L) s
-  rw [he, finiteAdeleBaseChangeHom_apply]
-  rfl
+  rw [v.coe_adicCompletionSemilocalEquiv, coe_finiteAdeleBaseChangeAlgEquiv,
+    finiteAdeleBaseChangeHom_apply, ← AlgHom.toLinearMap_apply (Algebra.TensorProduct.rTensor L _),
+    Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq,
+    AlgHom.toLinearMap_id]
 
 attribute [local instance] Fintype.ofFinite in
 /-- **The infinite adele norm is the norm of the base change.** For `s ∈ K_∞ ⊗[K] L`, the
@@ -73,6 +73,8 @@ theorem infiniteAdeleNorm_infiniteAdeleBaseChangeAlgEquiv (s : InfiniteAdeleRing
     infiniteAdeleNorm K L (infiniteAdeleBaseChangeAlgEquiv K L s) =
       Algebra.norm (InfiniteAdeleRing K) s := by
   funext v
+  -- `infiniteAdeleBaseChangeEquiv_apply_of_liesOver` computes the components of the continuous
+  -- comparison, which needs module topologies on the tensor products; equip them with these.
   let : TopologicalSpace (InfiniteAdeleRing K ⊗[K] L) := moduleTopology (InfiniteAdeleRing K) _
   have : IsModuleTopology (InfiniteAdeleRing K) (InfiniteAdeleRing K ⊗[K] L) := ⟨rfl⟩
   let : TopologicalSpace (v.Completion ⊗[K] L) := moduleTopology v.Completion _
@@ -85,55 +87,21 @@ theorem infiniteAdeleNorm_infiniteAdeleBaseChangeAlgEquiv (s : InfiniteAdeleRing
     Algebra.norm_pi]
   refine Finset.prod_congr rfl fun w _ ↦ congrArg _ ?_
   rw [← infiniteAdeleBaseChangeEquiv_toAlgEquiv K L, ContinuousAlgEquiv.coe_toAlgEquiv,
-    infiniteAdeleBaseChangeEquiv_apply_of_liesOver K L v s w]
-  rfl
-
-
-omit [NumberField L] in
-/-- The infinite component of `s ∈ 𝔸_K ⊗[K] L`, after distributing the tensor product over the
-product `𝔸_K = K_∞ × 𝔸_{K,f}`, is its base change along the projection `𝔸_K → K_∞`. -/
-private theorem fst_prodLeft (s : AdeleRing (𝓞 K) K ⊗[K] L) :
-    (TensorProduct.prodLeft K K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K) L s).1 =
-      Algebra.TensorProduct.rTensor L
-        (AlgHom.fst K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K)) s := by
-  induction s using TensorProduct.inductionOn with
-  | tmul a x => rfl
-  | add s t hs ht => simp_all
-
-omit [NumberField L] in
-/-- The finite component of `s ∈ 𝔸_K ⊗[K] L`, after distributing the tensor product over the
-product `𝔸_K = K_∞ × 𝔸_{K,f}`, is its base change along the projection `𝔸_K → 𝔸_{K,f}`. -/
-private theorem snd_prodLeft (s : AdeleRing (𝓞 K) K ⊗[K] L) :
-    (TensorProduct.prodLeft K K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K) L s).2 =
-      Algebra.TensorProduct.rTensor L
-        (AlgHom.snd K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K)) s := by
-  induction s using TensorProduct.inductionOn with
-  | tmul a x => rfl
-  | add s t hs ht => simp_all
+    infiniteAdeleBaseChangeEquiv_apply_of_liesOver K L v s w, ContinuousAlgEquiv.coe_toAlgEquiv]
 
 /-- **The adele norm is the norm of the base change.** For `s ∈ 𝔸_K ⊗[K] L`, the adele norm of
 the image of `s` in `𝔸_L` is the norm of `s` over `𝔸_K`. -/
 theorem adeleNorm_adeleBaseChangeAlgEquiv (s : AdeleRing (𝓞 K) K ⊗[K] L) :
     adeleNorm K L (adeleBaseChangeAlgEquiv K L s) = Algebra.norm (AdeleRing (𝓞 K) K) s := by
-  have he : adeleBaseChangeAlgEquiv K L s = adeleBaseChangeHom K L s :=
-    AlgHom.congr_fun (adeleBaseChangeAlgEquiv_toAlgHom K L) s
-  have hfst : (adeleBaseChangeHom K L s).1 = infiniteAdeleBaseChangeAlgEquiv K L
-      (Algebra.TensorProduct.rTensor L
-        (AlgHom.fst K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K)) s) := by
-    rw [adeleBaseChangeHom_fst, fst_prodLeft]
-    exact (AlgHom.congr_fun (infiniteAdeleBaseChangeAlgEquiv_toAlgHom K L) _).symm
-  have hsnd : (adeleBaseChangeHom K L s).2 = finiteAdeleBaseChangeAlgEquiv K L
-      (Algebra.TensorProduct.rTensor L
-        (AlgHom.snd K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K)) s) := by
-    rw [adeleBaseChangeHom_snd, snd_prodLeft]
-    exact (AlgHom.congr_fun (finiteAdeleBaseChangeAlgEquiv_toAlgHom K L) _).symm
-  rw [he]
+  rw [adeleBaseChangeAlgEquiv_apply_prod, ← Algebra.TensorProduct.prodLeft_toLinearEquiv (S := K),
+    AlgEquiv.toLinearEquiv_apply]
   refine Prod.ext ?_ ?_
-  · rw [adeleNorm_fst, hfst, infiniteAdeleNorm_infiniteAdeleBaseChangeAlgEquiv,
-      Algebra.norm_rTensor]
-    rfl
-  · rw [adeleNorm_snd, hsnd, finiteAdeleNorm_finiteAdeleBaseChangeAlgEquiv,
-      Algebra.norm_rTensor]
-    rfl
+  · rw [adeleNorm_fst, infiniteAdeleNorm_infiniteAdeleBaseChangeAlgEquiv,
+      Algebra.TensorProduct.prodLeft_apply_fst, Algebra.norm_rTensor]
+    -- The `simp` lemma `AlgHom.fst_apply` only fires on the `AdeleRing` synonym when instantiated.
+    exact AlgHom.fst_apply (R := K) _
+  · rw [adeleNorm_snd, finiteAdeleNorm_finiteAdeleBaseChangeAlgEquiv,
+      Algebra.TensorProduct.prodLeft_apply_snd, Algebra.norm_rTensor]
+    exact AlgHom.snd_apply (R := K) _
 
 end TauCeti.GlobalNumberFields
