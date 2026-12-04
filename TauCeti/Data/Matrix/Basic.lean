@@ -17,8 +17,6 @@ This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv` and `Subring.m
 
 * `Subring.mem_matrix`: membership in the matrix subring `S.matrix` is entrywise membership.
 * `RingHom.mapMatrix_smul_one`: `f.mapMatrix` sends the scalar matrix `a • 1` to `f a • 1`.
-* `RingHom.map_matrix_inv_mul_eq_self_of_mul_map_eq`: if `R * M.map σ = M` and `R * N.map σ = N`
-  for an invertible matrix `M`, then `σ` fixes `M⁻¹ * N`.
 * `Matrix.map_sub_smul_one`: the entrywise image of `A - c • 1` under a ring homomorphism `φ` is
   `A.map φ - φ c • 1`.
 * `Matrix.map_fst_prodEquiv_symm`, `Matrix.map_snd_prodEquiv_symm`: the components of the matrix
@@ -39,18 +37,6 @@ theorem mapMatrix_smul_one {m α β : Type*} [Fintype m] [DecidableEq m]
     f.mapMatrix (a • (1 : Matrix m m α)) = f a • 1 := by
   rw [f.mapMatrix_apply, Matrix.map_smul' _ _ _ (map_mul f),
     Matrix.map_one _ (map_zero f) (map_one f)]
-
-/-- If `M` is invertible with `R * M.map σ = M` and `R * N.map σ = N`, then `σ` fixes `M⁻¹ * N`. -/
-theorem map_matrix_inv_mul_eq_self_of_mul_map_eq {κ B : Type*} [Fintype κ] [DecidableEq κ]
-    [Semiring B] (σ : B →+* B) {R : Matrix κ κ B} {M : (Matrix κ κ B)ˣ} {N : Matrix κ κ B}
-    (hM : R * M.val.map σ = M.val) (hN : R * N.map σ = N) :
-    (M⁻¹.val * N).map σ = M⁻¹.val * N := by
-  apply M.isUnit.mul_left_cancel
-  calc M.val * (M⁻¹.val * N).map σ
-      = R * (M.val.map σ * (M⁻¹.val * N).map σ) := by rw [← mul_assoc, hM]
-    _ = R * (M.val * (M⁻¹.val * N)).map σ := by rw [← Matrix.map_mul]
-    _ = N := by rw [← mul_assoc, M.mul_inv, one_mul, hN]
-    _ = M.val * (M⁻¹.val * N) := by rw [← mul_assoc, M.mul_inv, one_mul]
 
 end RingHom
 
