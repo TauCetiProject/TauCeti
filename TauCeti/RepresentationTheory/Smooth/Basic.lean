@@ -170,9 +170,10 @@ instance [IsSmooth ρ] : IsSmooth (ρ.torsionByIdeal I) :=
 theorem isSmooth_torsionByIdeal_iff (hI : I ≤ Module.annihilator A V) :
     IsSmooth (ρ.torsionByIdeal I) ↔ IsSmooth ρ := by
   refine ⟨fun _ ↦ ⟨fun v ↦ ?_⟩, fun _ ↦ inferInstance⟩
-  have hv : v ∈ Submodule.torsionBySet A V I :=
-    (Submodule.mem_torsionBySet_iff _ _).2 fun a ↦ Module.mem_annihilator.1 (hI a.property) _
-  rw [← ρ.stabilizer_torsionByIdeal I ⟨v, hv⟩]
+  have htop : Submodule.torsionBySet A V I = ⊤ :=
+    (Module.isTorsionBySet_iff_torsionBySet_eq_top _).1
+      ((Module.isTorsionBySet_iff_subset_annihilator _ _).2 hI)
+  rw [← ρ.stabilizer_torsionByIdeal I ⟨v, htop ▸ Submodule.mem_top⟩]
   exact IsSmooth.isOpen_stabilizer _
 
 end IdealTorsion

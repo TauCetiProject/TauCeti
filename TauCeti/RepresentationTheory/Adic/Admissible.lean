@@ -94,12 +94,6 @@ theorem isAdicallyAdmissible_iff_of_finite (ρ : Representation A G V) (I : Idea
   ⟨fun h n ↦ (h.isAdmissible_quotientSMulTop n).toIsSmooth,
     fun h ↦ ⟨IsAdicComplete.of_finite I V, fun n ↦ have := h n; inferInstance⟩⟩
 
-/-- The reduction modulo an ideal of a smooth representation is smooth. -/
-instance [SeparatelyContinuousMul G] (ρ : Representation A G V) (I : Ideal A) [IsSmooth ρ] :
-    IsSmooth (ρ.quotientSMulTop I) := by
-  rw [quotientSMulTop_def]
-  infer_instance
-
 /-- A smooth representation on a finite module over an `I`-adically complete noetherian ring,
 such as a trivial representation, is `I`-adically admissible. -/
 instance IsAdicallyAdmissible.of_finite [SeparatelyContinuousMul G] (ρ : Representation A G V)
@@ -180,8 +174,8 @@ abbrev of {V : Type w} [AddCommGroup V] [Module A V] (ρ : Representation A G V)
   ⟨Rep.of ρ, h⟩
 
 /-- Reduction modulo the `n`th power of `I`, with its smooth action. -/
-@[simps! obj_obj map_hom]
-noncomputable abbrev reduction (I : Ideal A) (n : ℕ) :
+@[expose, simps! obj_obj map_hom]
+noncomputable def reduction (I : Ideal A) (n : ℕ) :
     AdicallyAdmissibleRep.{w} A G I ⥤ SmoothRep A G where
   obj X := ⟨Rep.of (X.obj.ρ.quotientSMulTop (I ^ n)),
     (X.property.isAdmissible_quotientSMulTop n).toIsSmooth⟩

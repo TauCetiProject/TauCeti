@@ -289,8 +289,10 @@ private noncomputable def invariantsTorsionByIdealEquivInvariants
     invariants ((ρ.torsionByIdeal I).comp K.subtype) ≃ₗ[A] invariants (ρ.comp K.subtype) :=
   LinearEquiv.ofBijective (invariantsTorsionByIdealToInvariants I K)
     ⟨injective_invariantsTorsionByIdealToInvariants I K, fun x ↦ by
-      have hx : (x : V) ∈ torsionBySet A V I :=
-        (mem_torsionBySet_iff _ _).2 fun a ↦ Module.mem_annihilator.1 (hI a.property) _
+      have htop : torsionBySet A V I = ⊤ :=
+        (Module.isTorsionBySet_iff_torsionBySet_eq_top _).1
+          ((Module.isTorsionBySet_iff_subset_annihilator _ _).2 hI)
+      have hx : (x : V) ∈ torsionBySet A V I := htop ▸ mem_top
       refine ⟨⟨⟨x, hx⟩, fun k ↦ Subtype.ext ?_⟩, Subtype.ext ?_⟩
       · simpa using x.property k
       · simp [invariantsTorsionByIdealToInvariants]⟩

@@ -97,7 +97,7 @@ end IntertwiningMap
 /-- The representation induced by `ρ` on the reduction `V ⧸ I • V` of `V` modulo an ideal `I`:
 Mathlib's quotient representation `Representation.quotient` by the `G`-stable submodule
 `I • ⊤`. -/
-noncomputable def quotientSMulTop (ρ : Representation k G V) (I : Ideal k) :
+def quotientSMulTop (ρ : Representation k G V) (I : Ideal k) :
     Representation k G (V ⧸ I • (⊤ : Submodule k V)) :=
   ρ.quotient (I • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top I (ρ g)
 
@@ -162,6 +162,7 @@ theorem quotientSMulTop_id (I : Ideal k) :
   simp
 
 /-- Reduction modulo an ideal is compatible with composition. -/
+@[simp]
 theorem quotientSMulTop_comp {U : Type*} [AddCommGroup U] [Module k U]
     {τ : Representation k G U} (g : IntertwiningMap σ τ) (f : IntertwiningMap ρ σ)
     (I : Ideal k) :
@@ -181,7 +182,10 @@ variable (ρ : Representation k G V) (a b : k)
 noncomputable def quotSMulTopMulLeft :
     (ρ.quotSMulTop b).IntertwiningMap (ρ.quotSMulTop (a * b)) where
   toLinearMap := Submodule.mapQ _ _ (a • LinearMap.id) <| by
-    rintro _ ⟨x, -, rfl⟩
+    intro y hy
+    rw [Submodule.mem_smul_pointwise_iff_exists] at hy
+    obtain ⟨x, -, rfl⟩ := hy
+    rw [Submodule.mem_comap, Submodule.mem_smul_pointwise_iff_exists]
     exact ⟨x, Submodule.mem_top, mul_smul a b x⟩
   isIntertwining' g := by
     ext x
@@ -197,7 +201,10 @@ theorem quotSMulTopMulLeft_apply_mk (x : V) :
 noncomputable def quotSMulTopFactor :
     (ρ.quotSMulTop (a * b)).IntertwiningMap (ρ.quotSMulTop a) where
   toLinearMap := Submodule.factor <| by
-    rintro _ ⟨x, -, rfl⟩
+    intro y hy
+    rw [Submodule.mem_smul_pointwise_iff_exists] at hy
+    obtain ⟨x, -, rfl⟩ := hy
+    rw [Submodule.mem_smul_pointwise_iff_exists]
     exact ⟨b • x, Submodule.mem_top, (mul_smul a b x).symm⟩
   isIntertwining' g := by
     ext x
@@ -227,7 +234,8 @@ theorem exact_quotSMulTopMulLeft_quotSMulTopFactor :
     Function.Exact (ρ.quotSMulTopMulLeft a b) (ρ.quotSMulTopFactor a b) := by
   refine fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
   · induction y using Submodule.Quotient.induction_on with | H v => ?_
-    rw [quotSMulTopFactor_apply_mk, Submodule.Quotient.mk_eq_zero] at hy
+    rw [quotSMulTopFactor_apply_mk, Submodule.Quotient.mk_eq_zero,
+      Submodule.mem_smul_pointwise_iff_exists] at hy
     obtain ⟨w, -, rfl⟩ := hy
     exact ⟨Submodule.Quotient.mk w, rfl⟩
   · rintro ⟨x, rfl⟩
