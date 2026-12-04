@@ -61,7 +61,8 @@ when the limit scale is nonzero (`TauCeti.Complex.tendsto_realChart_add_mul`,
 `w ↦ 0 + 1 w` is the identity there (`TauCeti.Complex.realChart_zero_add_one_mul`).
 Adding or subtracting a real number `c` is adding or subtracting `(c, 0)` in real coordinates
 (`TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero`,
-`TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`), and the point reflection `w ↦ c - w`
+`TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`), so the translation `w ↦ c + w` is
+`z ↦ z + (c, 0)` (`TauCeti.Complex.realChart_ofReal_add`), and the point reflection `w ↦ c - w`
 is `z ↦ (c, 0) - z` (`TauCeti.Complex.equivRealProdCLM_symm_prodMk_zero_sub`). In real
 coordinates, every part `‖w‖ > r` of the plane contains a part `‖w‖ > exp (2πa)` with `a` as
 large as desired (`TauCeti.exists_le_exp_lt_norm_subset`).
@@ -310,6 +311,12 @@ theorem equivRealProdCLM_symm_prodMk_zero_sub (c : ℝ) (z : ℝ × ℝ) :
 theorem equivRealProdCLM_symm_add_prodMk_zero (z : ℝ × ℝ) (c : ℝ) :
     Complex.equivRealProdCLM.symm (z + (c, 0)) = Complex.equivRealProdCLM.symm z + c := by
   apply Complex.ext <;> simp
+
+/-- In real coordinates, the translation `w ↦ c + w` by a real number `c` is adding `(c, 0)`. -/
+theorem realChart_ofReal_add (c : ℝ) (z : ℝ × ℝ) :
+    realChart (fun w ↦ (c : ℂ) + w) z = z + (c, 0) := by
+  apply Complex.equivRealProdCLM.symm.injective
+  rw [equivRealProdCLM_symm_realChart, equivRealProdCLM_symm_add_prodMk_zero, add_comm]
 
 /-- The real chart of a map injective on the image of `s` in `ℂ` is injective on `s`. -/
 theorem injOn_realChart {f : ℂ → ℂ} {s : Set (ℝ × ℝ)}
