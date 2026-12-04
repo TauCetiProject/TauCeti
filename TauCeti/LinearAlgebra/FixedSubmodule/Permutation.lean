@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.GroupTheory.Perm.Cycle.Factors
 import TauCeti.Algebra.BigOperators.Quotient
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
 /-!
 # Fixed vectors of coordinate permutations
