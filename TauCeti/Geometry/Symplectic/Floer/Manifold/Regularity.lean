@@ -158,6 +158,7 @@ theorem contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (ω : SmoothTwoForm I
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- For the zero perturbation the perturbed derivative `du - X_K` is the derivative `du`, so the
 Floer equation with zero perturbation and the structure `J₀` says that `u` is `J₀`-holomorphic. -/
+@[simp]
 theorem perturbedMFDeriv_zero (ω : SmoothTwoForm I M) (u : ℝ × ℝ → M) (z : ℝ × ℝ) :
     ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z = mfderiv 𝓘(ℝ, ℝ × ℝ) I u z :=
   -- The zero vector fields drop out; the two sides then differ only in how the tangent spaces of
