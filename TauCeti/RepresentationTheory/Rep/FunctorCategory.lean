@@ -52,9 +52,8 @@ variable {k : Type u} {G : Type v} [Ring k] [Monoid G]
 abbrev toFunctor (A : Rep.{w} k G) : SingleObj G ⥤ ModuleCat.{w} k where
   obj _ := ModuleCat.of k A
   map g := ModuleCat.ofHom (A.ρ g)
-  map_id _ := by rw [SingleObj.id_as_one, map_one, Module.End.one_eq_id, ModuleCat.ofHom_id]
-  map_comp _ _ := by
-    rw [SingleObj.comp_as_mul, map_mul, Module.End.mul_eq_comp, ModuleCat.ofHom_comp]
+  map_id _ := by ext; simp [SingleObj.id_as_one]
+  map_comp _ _ := by ext; simp [SingleObj.comp_as_mul]
 
 variable (k G)
 

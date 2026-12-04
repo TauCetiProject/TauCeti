@@ -135,6 +135,13 @@ vertex `i` to the vertex `i + 1`. -/
 theorem composableArrowsEquiv_apply {n : ℕ} (σ : ComposableArrows (SingleObj M) n) (i : Fin n) :
     composableArrowsEquiv M n σ i = σ.map' i (i + 1) := (rfl)
 
+/-- The arrow from the vertex `i` to the vertex `i + 1` of the string of arrows in `SingleObj M`
+with tuple `g` is `g i`. -/
+@[simp]
+theorem composableArrowsEquiv_symm_apply_map' {n : ℕ} (g : Fin n → M) (i : Fin n) :
+    ((composableArrowsEquiv M n).symm g).map' i (i + 1) = g i :=
+  ComposableArrows.mkOfObjOfMapSucc_map_succ _ _ i i.isLt
+
 /-- Arrows of a string in `SingleObj M` between equal vertices are equal elements of `M`. -/
 private lemma map_homOfLE_congr {n : ℕ} (σ : ComposableArrows (SingleObj M) n)
     {a b a' b' : Fin (n + 1)} (h : a ≤ b) (h' : a' ≤ b') (ha : a = a') (hb : b = b') :
@@ -154,7 +161,11 @@ private lemma composableArrowsEquiv_δ_apply {n : ℕ} (k : Fin (n + 2))
 @[simp]
 theorem composableArrowsEquiv_δ_zero {n : ℕ} (σ : ComposableArrows (SingleObj M) (n + 1)) :
     composableArrowsEquiv M n ((nerve (SingleObj M)).δ 0 σ) =
-      Fin.tail (composableArrowsEquiv M (n + 1) σ) := (rfl)
+      Fin.tail (composableArrowsEquiv M (n + 1) σ) := by
+  funext i
+  rw [composableArrowsEquiv_δ_apply]
+  simp only [Fin.tail, composableArrowsEquiv_apply]
+  exact map_homOfLE_congr σ _ _ (Fin.succAbove_zero_apply _) (Fin.succAbove_zero_apply _)
 
 /-- Deleting the vertex `j + 1` of a string of arrows in `SingleObj M` composes the arrows `j` and
 `j + 1` meeting there. As `f ≫ g = g * f` in `SingleObj M`, the new arrow is the product of the

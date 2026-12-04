@@ -98,8 +98,11 @@ private def xIso (n : ℕ) :
   hom := toInhomogeneousChains A n
   inv := ofInhomogeneousChains A n
   hom_inv_id := categoryChainComplex_hom_ext fun σ ↦ by
-    rw [ιCategoryChainComplex_toInhomogeneousChains_assoc, lsingle_ofInhomogeneousChains,
-      Category.comp_id, inv_inv, Equiv.symm_apply_apply]
+    -- `simp` cannot rewrite `σ` inside `ιCategoryChainComplex A.toFunctor σ`, whose type depends
+    -- on `σ`, so write `σ` as the string of arrows of an inverted tuple first.
+    obtain ⟨g, rfl⟩ : ∃ g, (SingleObj.composableArrowsEquiv G n).symm g⁻¹ = σ :=
+      ⟨(SingleObj.composableArrowsEquiv G n σ)⁻¹, by simp⟩
+    simp [lsingle_ofInhomogeneousChains, ιCategoryChainComplex_toInhomogeneousChains_assoc]
   inv_hom_id := inhomogeneousChains.ext fun g ↦ by
     simp [lsingle_ofInhomogeneousChains_assoc, ιCategoryChainComplex_toInhomogeneousChains]
 
