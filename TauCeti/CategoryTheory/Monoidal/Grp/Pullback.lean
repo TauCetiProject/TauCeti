@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
-public import TauCeti.CategoryTheory.Comma.Over
+public import TauCeti.CategoryTheory.Comma.Over.Basic
 public import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
 
 /-!

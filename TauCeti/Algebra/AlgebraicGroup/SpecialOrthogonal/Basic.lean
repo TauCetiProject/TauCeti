@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.Algebra.AlgebraicGroup.Orthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Basic
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.Basic
 
 /-!
 # The special orthogonal subgroup scheme of `GLₙ`

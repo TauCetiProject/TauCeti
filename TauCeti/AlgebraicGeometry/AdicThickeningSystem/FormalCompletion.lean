@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.Spf
-public import TauCeti.CategoryTheory.Comma.Over
+public import TauCeti.CategoryTheory.Comma.Over.Basic
 
 /-!
 # The formal completion of a scheme along a closed subscheme

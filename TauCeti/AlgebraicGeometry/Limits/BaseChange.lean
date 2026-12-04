@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
-public import TauCeti.CategoryTheory.Comma.Over
+public import TauCeti.CategoryTheory.Comma.Over.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Cofiltered
 
 /-!

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.Basic
 
 /-!
 # Base change between small étale sites

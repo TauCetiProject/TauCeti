@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.Deformation.InfinitesimalAut.Basic
 
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.Basic
 
 /-!
 # Infinitesimal automorphisms are determined by their restrictions to an open cover

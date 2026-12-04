@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Over
+public import TauCeti.CategoryTheory.Comma.Over.Basic
 
 /-!
 # Restriction along a morphism of bases and comparison of topologies
@@ -58,3 +59,20 @@ lemma sheafPushforwardContinuousIdCompOverMapPullbackIso_inv_app
   (rfl)
 
 end CategoryTheory.GrothendieckTopology
+
+namespace CategoryTheory.Over
+
+open Limits
+
+/-- A covering family over an object of a slice remains covering on the base change. -/
+theorem ofArrows_pullback_map_mem {C : Type*} [Category* C] (J : GrothendieckTopology C)
+    {X S : C} (f : X ⟶ S) [HasPullbacksAlong f]
+    {T : Over S} {ι : Type*} {U : ι → Over S} (g : ∀ i, U i ⟶ T)
+    (h : Sieve.ofArrows (fun i ↦ (U i).left) (fun i ↦ (g i).left) ∈ J T.left) :
+    Sieve.ofArrows (fun i ↦ Limits.pullback (U i).hom f)
+      (fun i ↦ ((Over.pullback f).map (g i)).left) ∈ J (Limits.pullback T.hom f) := by
+  have comparison := Sieve.ofArrows_eq_pullback_of_isPullback (fun i ↦ (g i).left)
+    (fun i ↦ Over.isPullback_pullback_map_left f (g i))
+  exact comparison ▸ J.pullback_stable (Limits.pullback.fst T.hom f) h
+
+end CategoryTheory.Over

@@ -13,7 +13,7 @@ public import TauCeti.CategoryTheory.Sites.DenseSubsite.InducedTopology
 
 import Mathlib.CategoryTheory.MorphismProperty.CommaSites
 import TauCeti.AlgebraicGeometry.Sites.Zariski.FiniteType
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.Basic
 import TauCeti.CategoryTheory.Sites.CoverPreserving
 
 /-!

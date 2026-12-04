@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Basic
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.Basic
 
 /-!
 # Closed immersions of affine group schemes

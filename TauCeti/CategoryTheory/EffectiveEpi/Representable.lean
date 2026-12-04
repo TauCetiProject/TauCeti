@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.EffectiveEpi.Basic
 public import Mathlib.CategoryTheory.Sites.IsSheafFor
-public import TauCeti.CategoryTheory.Comma.Over
+public import TauCeti.CategoryTheory.Comma.Over.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum
 
 /-!
