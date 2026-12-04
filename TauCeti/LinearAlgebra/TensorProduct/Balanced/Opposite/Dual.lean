@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.LeftDual
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite.Basic
 
 /-!
 # Changing the handedness of the ordered tensor pairing

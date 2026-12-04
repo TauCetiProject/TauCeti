@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite.Basic
 import Mathlib.Algebra.Module.Bimodule
 
 /-!
