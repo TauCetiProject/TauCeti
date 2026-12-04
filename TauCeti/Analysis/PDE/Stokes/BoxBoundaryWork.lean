@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Stokes.LocalIdentities
 public import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Box
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
+import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
@@ -295,14 +296,9 @@ theorem boxBoundaryWork_dissipation_nonneg {a b : Fin (n + 1) → ℝ} (hab : a 
     (hp : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 p x)
     (hsol : ∀ x ∈ pi univ (fun i ↦ Ioo (a i) (b i)), IsStokesSolutionAt μ u p f x) :
     0 ≤ boxBoundaryWork a b μ u p u + (∫ x in Icc a b, u x ⬝ᵥ f x) := by
-  rw [boxBoundaryWork_dissipation hab hu hp hsol, ← integral_const_mul]
-  apply integral_nonneg_of_ae
-  refine ae_restrict_Icc_mem_pi_Ioo.mono fun x hx ↦ ?_
-  have htrace : (velocityGradient u x).trace = 0 := (hsol x hx).trace_velocityGradient_eq_zero
-  have hnonneg : 0 ≤ ((newtonianStress μ (p x) (velocityGradient u x))ᵀ *
-      velocityGradient u x).trace :=
-    trace_transpose_newtonianStress_mul_nonneg_of_trace_eq_zero hμ (p x) htrace
-  rwa [trace_transpose_newtonianStress_mul_of_trace_eq_zero μ (p x) htrace] at hnonneg
+  rw [boxBoundaryWork_dissipation hab hu hp hsol]
+  exact mul_nonneg (mul_nonneg zero_le_two hμ)
+    (integral_nonneg fun _ ↦ Matrix.trace_transpose_mul_self_nonneg _)
 
 /-- **Lorentz reciprocity on a box.** The total traction and body-force work of two
 incompressible solutions is symmetric. Both solutions have the same real viscosity. -/
