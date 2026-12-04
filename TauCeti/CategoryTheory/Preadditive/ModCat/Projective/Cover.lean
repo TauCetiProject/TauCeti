@@ -85,7 +85,8 @@ private theorem sSup_coverImages (hM : IsCompactElement (⊤ : Submodule M))
   have hfL := (le_sSup hmem).trans hle
   -- The lift lands in `L`, so the cover of `M ⧸ L` vanishes, while `M ⧸ L ≠ 0`.
   refine (Submodule.isZero_cokernel_ι_iff.not.2 hL.1) (IsZero.of_epi_eq_zero p ?_)
-  rw [← hfp, ← L.lift_ι _ hfL, Category.assoc, cokernel.condition, comp_zero]
+  rw [← hfp]
+  exact Submodule.comp_cokernel_π_eq_zero_of_range_le hfL
 
 /-- **Projective covers from covers of simple quotients.** If the top submodule of `M` is compact,
 for instance if `M` is finitely generated, and every simple quotient `M ⧸ N` of `M` has a
@@ -103,10 +104,9 @@ theorem exists_isEssentialEpi_biproduct_of_isCompactElement_top
     (hp i).isLocalRing_end_of_simple
   -- `V i` is the sum of all the images but the `i`-th one; it is proper by irredundancy.
   let V (i : Fin n) : Submodule M := ⨆ (j) (_ : j ≠ i), U j
-  have hfV {i j : Fin n} (hj : j ≠ i) : f j ≫ cokernel.π (V i).ι = 0 := by
-    have hle : Submodule.range (f j) ≤ V i :=
-      (hrange j).le.trans (le_iSup₂ (f := fun j (_ : j ≠ i) ↦ U j) j hj)
-    rw [← (V i).lift_ι _ hle, Category.assoc, cokernel.condition, comp_zero]
+  have hfV {i j : Fin n} (hj : j ≠ i) : f j ≫ cokernel.π (V i).ι = 0 :=
+    Submodule.comp_cokernel_π_eq_zero_of_range_le
+      ((hrange j).le.trans (le_iSup₂ (f := fun j (_ : j ≠ i) ↦ U j) j hj))
   -- Each lift, followed by the quotient by `V i`, is a projective cover.
   have hcover (i : Fin n) : IsEssentialEpi (f i ≫ cokernel.π (V i).ι) := by
     have := hP i

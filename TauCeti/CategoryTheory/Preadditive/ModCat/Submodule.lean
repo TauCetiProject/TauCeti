@@ -504,6 +504,11 @@ theorem isZero_cokernel_ι_iff {N : Submodule F} : IsZero (cokernel N.ι) ↔ N 
   · have : Epi N.ι := (range_eq_top_iff _).1 (by rw [N.range_ι, hN])
     exact isZero_cokernel_of_epi N.ι
 
+/-- A map into `F` whose range lies in a submodule `N` vanishes in the quotient of `F` by `N`. -/
+theorem comp_cokernel_π_eq_zero_of_range_le {A : ModCat.{w} C} {N : Submodule F} {f : A ⟶ F}
+    (h : range f ≤ N) : f ≫ cokernel.π N.ι = 0 := by
+  rw [← N.lift_ι f h, Category.assoc, cokernel.condition, comp_zero]
+
 /-- **The quotient by a maximal submodule is simple.** -/
 theorem simple_cokernel_ι_of_isCoatom {N : Submodule F} (hN : IsCoatom N) :
     Simple (cokernel N.ι) :=

@@ -91,6 +91,7 @@ theorem isEssentialEpi_biproduct_map {J : Type*} [Finite J] {P T : J → C} [Has
   have := fun j ↦ (hh j).epi
   have : Projective (⨁ P) := Projective.of_isColimit_cofan (biproduct.isColimit P)
   refine (isEssentialEpi_iff_right_minimal _).2 fun u hu ↦ ?_
+  have h0 : (𝟙 (⨁ P) - u) ≫ biproduct.map h = 0 := by simp [Preadditive.sub_comp, hu]
   -- Every component of `𝟙 - u` is killed by the corresponding cover, hence lies in the radical.
   have hrad : 𝟙 (⨁ P) - u ∈ jacobsonRadical (⨁ P) (⨁ P) := by
     rw [← jacobsonRadicalIdeal_hom, (jacobsonRadicalIdeal C).mem_biproduct_iff P P]
@@ -98,10 +99,8 @@ theorem isEssentialEpi_biproduct_map {J : Type*} [Finite J] {P T : J → C} [Has
     rw [jacobsonRadicalIdeal_hom, mem_jacobsonRadical_iff_isIso_id_sub_comp_left]
     intro g
     have hc : (biproduct.ι P i ≫ (𝟙 (⨁ P) - u) ≫ biproduct.π P j) ≫ h j = 0 := by
-      rw [Category.assoc, Category.assoc, ← biproduct.map_π h j, ← Category.assoc (𝟙 _ - u),
-        Preadditive.sub_comp, Category.id_comp, hu, sub_self, zero_comp, comp_zero]
-    exact (hh j).isIso_of_comp_eq (hh j)
-      (by rw [Preadditive.sub_comp, Category.assoc g, hc, comp_zero, sub_zero, Category.id_comp])
+      simp only [Category.assoc, ← biproduct.map_π, reassoc_of% h0, zero_comp, comp_zero]
+    exact (hh j).isIso_of_comp_eq (hh j) (by rw [Preadditive.sub_comp, Category.assoc g, hc]; simp)
   simpa using mem_jacobsonRadical_iff_isIso_id_sub_comp_right.1 hrad (𝟙 _)
 
 end TauCeti
