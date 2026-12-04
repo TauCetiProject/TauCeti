@@ -5,26 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
+-- `Matrix.GeneralLinearGroup.map_upperRightHom`.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+-- `Matrix.GeneralLinearGroup.mem_range_map_iff_det_mem_range`.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 public import Mathlib.RingTheory.PowerSeries.Basic
 
 /-!
-# Power-series deformations that are not conjugate to constant ones
+# A power-series deformation that is not conjugate to a constant one
 
-Checks for the constancy criterion of TauCetiRoadmap's MappingClassGroupsAndCanonicalRepresentations
-§1.3 "Artinian deformations and the constancy criterion", over a nontrivial commutative ring `K`
-(the roadmap's case is `K = ℂ`). A representation `ρ : G →* GL_r(K⟦t⟧)` is *constant* when it
-takes values in the constant matrices `GL_r(K) ⊆ GL_r(K⟦t⟧)`, the image of
-`Matrix.GeneralLinearGroup.map PowerSeries.C`.
+Over a commutative ring `K`, a representation `ρ : G →* GL_r(K⟦t⟧)` is *constant* when it takes
+values in the constant matrices `GL_r(K) ⊆ GL_r(K⟦t⟧)`, the image of
+`Matrix.GeneralLinearGroup.map PowerSeries.C`. These examples accompany the constancy criterion
+of A. Landesman and D. Litt, *Canonical representations of surface groups*, Ann. of Math. 199
+(2024), Proposition 3.2.1, pp. 21–23 (arXiv:2205.15352v4), which gives conditions under which a
+constant-determinant deformation of a representation over `ℂ⟦t⟧` is conjugate to a constant one.
 
-* The hypothesis of the criterion cannot be dropped. For `G = N = ℤ`, the representation
-  `ρ_∞ : n ↦ [[1, t], [0, 1]] ^ n` (`TauCeti.Examples.PowerSeriesDeformation.ρ`) reduces to the
-  trivial representation modulo `t` (`map_constantCoeff_comp_ρ`) and has constant determinant `1`
-  (`det_comp_ρ`), but it is not conjugate over `K⟦t⟧` to a constant representation
-  (`not_exists_conj_mem_range_map_C`): a constant conjugate would reduce to the trivial
-  representation modulo `t`, so it would be trivial, while `[[1, t], [0, 1]] ≠ 1`.
-* In rank one the conclusion holds outright: a representation `G →* GL₁(K⟦t⟧)` with constant
-  determinant is constant (`mem_range_map_C_of_det`), since a `1 × 1` matrix is its determinant.
+* The representation `ρ_∞ : ℤ →* GL₂(K⟦t⟧)`, `n ↦ [[1, t], [0, 1]] ^ n`
+  (`TauCeti.Examples.PowerSeriesDeformation.ρ`), reduces to the trivial representation modulo `t`
+  (`map_constantCoeff_comp_ρ`) and has determinant `1` (`det_comp_ρ`). For nontrivial `K`, no
+  element of `GL₂(K⟦t⟧)` conjugates it into the constant matrices
+  (`not_exists_conj_mem_range_map_C`): a constant conjugate of `[[1, t], [0, 1]]` reduces to the
+  identity modulo `t`, so it is the identity, while `[[1, t], [0, 1]] ≠ 1`.
+* In rank one, if `det (ρ₁ g)` is a constant unit then `ρ₁ g` is a constant matrix, since a
+  `1 × 1` matrix is its determinant. This is the case `f = PowerSeries.C` of
+  `Matrix.GeneralLinearGroup.mem_range_map_iff_det_mem_range`, spelled out below.
 -/
 
 public section
@@ -39,28 +44,26 @@ variable {K : Type*} [CommRing K]
 noncomputable def ρ : Multiplicative ℤ →* GL (Fin 2) K⟦X⟧ :=
   zpowersHom _ (upperRightHom X)
 
+@[simp]
+theorem ρ_apply (n : Multiplicative ℤ) :
+    ρ n = upperRightHom (Multiplicative.toAdd n • (X : K⟦X⟧)) := by
+  rw [ρ, zpowersHom_apply, AddChar.map_zsmul_eq_zpow]
+
+-- Not a simp lemma: `simp` proves it from `ρ_apply`.
 theorem ρ_ofAdd_one : ρ (Multiplicative.ofAdd (1 : ℤ)) = upperRightHom (X : K⟦X⟧) := by
   simp [ρ]
-
-/-- `[[1, t], [0, 1]]` reduces to the identity modulo `t`. -/
-theorem map_constantCoeff_upperRightHom_X :
-    GeneralLinearGroup.map constantCoeff (upperRightHom (X : K⟦X⟧)) = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [GeneralLinearGroup.map]
 
 /-- `ρ_∞` reduces to the trivial representation modulo `t`. -/
 theorem map_constantCoeff_comp_ρ :
     (GeneralLinearGroup.map constantCoeff).comp (ρ : Multiplicative ℤ →* GL (Fin 2) K⟦X⟧) = 1 := by
   ext1
-  simp [ρ, -upperRightHom_apply, map_constantCoeff_upperRightHom_X]
+  simp [-upperRightHom_apply, map_upperRightHom]
 
 /-- `ρ_∞` has constant determinant `1`. -/
 theorem det_comp_ρ :
     GeneralLinearGroup.det.comp (ρ : Multiplicative ℤ →* GL (Fin 2) K⟦X⟧) = 1 := by
-  have hu : GeneralLinearGroup.det (upperRightHom (X : K⟦X⟧)) = 1 :=
-    Units.ext (by simp [det_fin_two])
   ext1
-  simp [ρ, -upperRightHom_apply, hu]
+  simp [Units.ext_iff]
 
 /-- **`ρ_∞` is not conjugate over `K⟦t⟧` to a constant representation.** -/
 theorem not_exists_conj_mem_range_map_C [Nontrivial K] :
@@ -72,25 +75,17 @@ theorem not_exists_conj_mem_range_map_C [Nontrivial K] :
   -- Reducing modulo `t`, the constant matrix `A` is the identity.
   have hA1 : A = 1 := by
     have h := congrArg (GeneralLinearGroup.map (constantCoeff : K⟦X⟧ →+* K)) hA
-    rw [← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp] at h
-    simp only [map_mul, map_inv, map_constantCoeff_upperRightHom_X, mul_one, mul_inv_cancel] at h
-    rwa [show (constantCoeff : K⟦X⟧ →+* K).comp C = RingHom.id K from
-      RingHom.ext constantCoeff_C, GeneralLinearGroup.map_id, MonoidHom.id_apply] at h
+    rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp, constantCoeff_comp_C,
+      GeneralLinearGroup.map_id, MonoidHom.id_apply] at h
+    simpa only [map_mul, map_inv, map_upperRightHom, constantCoeff_X, AddChar.map_zero_eq_one,
+      mul_one, mul_inv_cancel] using h
   rw [hA1, map_one, eq_comm, mul_inv_eq_one, mul_eq_left] at hA
   exact X_ne_zero (injective_upperRightHom (hA.trans (AddChar.map_zero_eq_one _).symm))
 
-/-- **In rank one, constant determinant forces a constant representation.** -/
-theorem mem_range_map_C_of_det {G : Type*} [Monoid G] (ρ₁ : G →* GL (Fin 1) K⟦X⟧) (g : G)
+-- The rank-one case: a constant determinant at `g` makes `ρ₁ g` constant.
+example {G : Type*} [Monoid G] (ρ₁ : G →* GL (Fin 1) K⟦X⟧) (g : G)
     (h : GeneralLinearGroup.det (ρ₁ g) ∈ (Units.map (C : K →+* K⟦X⟧).toMonoidHom).range) :
-    ρ₁ g ∈ (GeneralLinearGroup.map (C : K →+* K⟦X⟧)).range := by
-  obtain ⟨a, ha⟩ := h
-  refine ⟨GeneralLinearGroup.scalar (Fin 1) a, ?_⟩
-  have ha' := congrArg Units.val ha
-  ext i j
-  fin_cases i
-  fin_cases j
-  simp only [MonoidHom.coe_ofClass, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-    GeneralLinearGroup.val_det_apply, det_fin_one] at ha'
-  simp [GeneralLinearGroup.map, ha']
+    ρ₁ g ∈ (GeneralLinearGroup.map (C : K →+* K⟦X⟧)).range :=
+  (mem_range_map_iff_det_mem_range (C : K →+* K⟦X⟧) (ρ₁ g)).2 h
 
 end TauCeti.Examples.PowerSeriesDeformation
