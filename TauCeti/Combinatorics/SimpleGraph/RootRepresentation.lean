@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.GramFactorization
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 
 /-!
@@ -55,15 +56,6 @@ namespace SimpleGraph
 variable {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-! ### The Euclidean representation -/
-
-/-- The entries of `A + 2I` are `2`, `1` and `0` at equal, adjacent and distinct nonadjacent
-pairs. -/
-theorem adjMatrix_add_two_apply (α : Type*) [AddMonoidWithOne α] (x y : V) :
-    (G.adjMatrix α + 2) x y = if x = y then 2 else if G.Adj x y then 1 else 0 := by
-  by_cases hxy : x = y
-  · subst hxy
-    simp [ofNat_apply]
-  · by_cases ha : G.Adj x y <;> simp [hxy, ha, ofNat_apply]
 
 section Euclidean
 
