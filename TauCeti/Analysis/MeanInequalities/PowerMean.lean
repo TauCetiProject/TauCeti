@@ -25,6 +25,10 @@ The strict comparison of positive exponents uses Mathlib's
 `StrictConvexOn.map_sum_lt_iff_of_nonneg` for the strictly convex real-power function.
 The comparison with exponent zero uses Mathlib's
 `Real.geom_mean_lt_arith_mean_weighted_iff_of_nonneg`, the strict weighted AM–GM criterion.
+The limit at `∞` squeezes the mean between `w j ^ r⁻¹ max x` and `(∑ w) ^ r⁻¹ max x`; the
+limit at `-∞` follows through `TauCeti.powerMean_neg`. The squeeze is adapted from
+`tendsto_weighted_sum_rpow_rpow_inv_atTop` in `DLMF/AlgebraicAnalytic/Algebra/Means.lean` of the
+project `lean-DLMF` (https://github.com/bjbraams/lean-DLMF).
 
 ## Main results
 
@@ -32,10 +36,15 @@ The comparison with exponent zero uses Mathlib's
 * `TauCeti.powerMean_lt_powerMean_iff`: the strictness criterion on the support of the weights.
 * `TauCeti.powerMean_eq_powerMean_iff`: equality exactly for constant supported entries.
 * `TauCeti.continuous_powerMean`: continuity across the geometric-mean case.
+* `TauCeti.tendsto_powerMean_atTop`, `TauCeti.tendsto_powerMean_atBot`,
+  `TauCeti.tendsto_powerMean_atTop_atBot`: for positive weights, the power mean of nonnegative
+  entries tends to the largest entry at `∞`, and that of positive entries tends to the smallest
+  entry at `-∞`.
 
 ## References
 
-Hardy, Littlewood and Pólya, *Inequalities*, Theorem 16.
+Hardy, Littlewood and Pólya, *Inequalities*, Theorem 16. NIST Digital Library of Mathematical
+Functions, equations 1.2.23 and 1.2.24, for the limits at `±∞`.
 -/
 
 public section
@@ -397,5 +406,64 @@ theorem continuous_powerMean {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hw1 : �
     apply hcont.congr_of_eventuallyEq
     filter_upwards [eventually_ne_nhds hr] with t ht
     exact powerMean_of_ne_zero w y ht
+
+/-! ### Limits at `±∞` -/
+
+open Filter Topology in
+/-- For positive weights, not necessarily of total mass one, and nonnegative entries, the power
+mean tends to the largest entry as the exponent tends to `∞`. -/
+theorem tendsto_powerMean_atTop [Nonempty ι] {w x : ι → ℝ} (hw : ∀ i, 0 < w i)
+    (hx : ∀ i, 0 ≤ x i) : Tendsto (powerMean w x) atTop (𝓝 (univ.sup' univ_nonempty x)) := by
+  obtain ⟨j, -, hj⟩ := exists_mem_eq_sup' univ_nonempty x
+  set M := univ.sup' univ_nonempty x
+  have hM : 0 ≤ M := hj ▸ hx j
+  have hW : 0 < ∑ i, w i := sum_pos (fun i _ ↦ hw i) univ_nonempty
+  -- Both bounds have the form `c ^ r⁻¹ * M` with `c > 0`, which tends to `M`.
+  have hlim (c : ℝ) (hc : 0 < c) : Tendsto (fun r : ℝ ↦ c ^ r⁻¹ * M) atTop (𝓝 M) := by
+    simpa using ((Real.continuousAt_const_rpow hc.ne').tendsto.comp
+      tendsto_inv_atTop_zero).mul_const M
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hlim _ (hw j)) (hlim _ hW) ?_ ?_ <;>
+    filter_upwards [eventually_gt_atTop 0] with r hr <;>
+    rw [powerMean_of_ne_zero w x hr.ne']
+  · calc w j ^ r⁻¹ * M = (w j * x j ^ r) ^ r⁻¹ := by
+          rw [Real.mul_rpow (hw j).le (Real.rpow_nonneg (hx j) _), Real.rpow_rpow_inv (hx j)
+            hr.ne', hj]
+      _ ≤ _ := Real.rpow_le_rpow (mul_nonneg (hw j).le (Real.rpow_nonneg (hx j) _))
+          (single_le_sum (f := fun i ↦ w i * x i ^ r)
+            (fun i _ ↦ mul_nonneg (hw i).le (Real.rpow_nonneg (hx i) _)) (mem_univ j))
+          (inv_nonneg.2 hr.le)
+  · calc (∑ i, w i * x i ^ r) ^ r⁻¹ ≤ (∑ i, w i * M ^ r) ^ r⁻¹ :=
+          Real.rpow_le_rpow (sum_nonneg fun i _ ↦ mul_nonneg (hw i).le (Real.rpow_nonneg (hx i) _))
+            (sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left
+              (Real.rpow_le_rpow (hx i) (le_sup' x (mem_univ i)) hr.le) (hw i).le)
+            (inv_nonneg.2 hr.le)
+      _ = (∑ i, w i) ^ r⁻¹ * M := by
+          rw [← sum_mul, Real.mul_rpow hW.le (Real.rpow_nonneg hM _), Real.rpow_rpow_inv hM hr.ne']
+
+open Filter Topology in
+/-- For positive weights, not necessarily of total mass one, and positive entries, the power
+mean tends to the smallest entry as the exponent tends to `-∞`. -/
+theorem tendsto_powerMean_atBot [Nonempty ι] {w x : ι → ℝ} (hw : ∀ i, 0 < w i)
+    (hx : ∀ i, 0 < x i) : Tendsto (powerMean w x) atBot (𝓝 (univ.inf' univ_nonempty x)) := by
+  obtain ⟨j, -, hj⟩ := exists_mem_eq_inf' univ_nonempty x
+  -- The largest reciprocal entry is the reciprocal of the smallest entry.
+  have hsup : univ.sup' univ_nonempty (fun i ↦ (x i)⁻¹) = (univ.inf' univ_nonempty x)⁻¹ := by
+    rw [hj]
+    exact le_antisymm (sup'_le _ _ fun i _ ↦ inv_anti₀ (hx j) (hj ▸ inf'_le x (mem_univ i)))
+      (le_sup' (fun i ↦ (x i)⁻¹) (mem_univ j))
+  have h := ((tendsto_powerMean_atTop hw fun i ↦ (inv_pos.2 (hx i)).le).comp
+    tendsto_neg_atBot_atTop).inv₀ (by rw [hsup, hj]; exact inv_ne_zero (hx j).ne')
+  rw [hsup, inv_inv] at h
+  refine h.congr fun r ↦ ?_
+  rw [Function.comp_apply, ← powerMean_neg (fun i ↦ (hw i).le) (fun i _ ↦ (hx i).le), neg_neg]
+
+open Filter Topology in
+/-- For positive weights and positive entries, the power mean tends to the largest entry as the
+exponent tends to `∞` and to the smallest entry as it tends to `-∞`. -/
+theorem tendsto_powerMean_atTop_atBot [Nonempty ι] {w x : ι → ℝ} (hw : ∀ i, 0 < w i)
+    (hx : ∀ i, 0 < x i) :
+    Tendsto (fun r ↦ powerMean w x r) atTop (𝓝 (univ.sup' univ_nonempty x)) ∧
+      Tendsto (fun r ↦ powerMean w x r) atBot (𝓝 (univ.inf' univ_nonempty x)) :=
+  ⟨tendsto_powerMean_atTop hw fun i ↦ (hx i).le, tendsto_powerMean_atBot hw hx⟩
 
 end TauCeti
