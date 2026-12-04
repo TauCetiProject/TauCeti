@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import TauCeti.Data.List.Shuffle
+public import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Iterated integrals on an interval and the shuffle product
@@ -223,8 +224,6 @@ theorem iteratedIntegral_mul (hκ : ∀ c, ContinuousOn (κ c) (uIcc a b)) (u v 
       rw [huIcc] at ht
       simp [κ', projIcc_of_mem _ ht]
   rw [hκ']
-  exact iteratedIntegral_mul_of_continuous (fun c ↦ (hκ c).comp_continuous
-    (continuous_subtypeVal.comp continuous_projIcc)
-    fun t ↦ huIcc.symm ▸ (projIcc _ _ _ t).property) u v
+  exact iteratedIntegral_mul_of_continuous (fun c ↦ (huIcc ▸ hκ c).comp_projIcc inf_le_sup) u v
 
 end TauCeti
