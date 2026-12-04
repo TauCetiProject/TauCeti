@@ -13,7 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
 # Affine kernels and their coordinate Hopf algebras
 
 `AffineGroupSchemeCat.kernelObject` is the group-scheme kernel with its affineness proof.
-`GroupScheme.kernelQuotientLift` identifies its coordinates with the Hopf quotient by
+`AffineGroupSchemeCat.kernelQuotientLift` identifies its coordinates with the Hopf quotient by
 the extended augmentation ideal, using the coordinate anti-equivalence.
 -/
 
@@ -56,12 +56,7 @@ noncomputable def kernelLift {G H L : AffineGroupSchemeCat S} {f : G ⟶ H} (g :
 instance {G H : AffineGroupSchemeCat S} (f : G ⟶ H) : Mono (kernelι f) :=
   (affineGroupSchemeProperty S).ι.mono_of_mono_map (inferInstanceAs (Mono (kernel.ι f.hom)))
 
-end AffineGroupSchemeCat
-
-namespace GroupScheme
-
 open TauCeti.CommHopfAlgCat _root_.CommHopfAlgCat
-open AffineGroupSchemeCat
 
 /-- A composite is trivial precisely when the second coordinate map annihilates the extension of
 the augmentation ideal along the first coordinate map. -/
@@ -127,13 +122,11 @@ instance isIso_kernelQuotientLift {G H : AffineGroupSchemeCat S} (f : G ⟶ H) :
     · rw [IsPullback.isoIsPullback_hom_fst, ← F.map_comp, ← op_comp,
         kernelQuotientLift_fac, Quiver.Hom.op_unop]
     · simp only [comp_zero]
-  let ff := hopfSpec.fullyFaithful (R := S)
-  have he' : (kernelQuotientLift f).op = (ff.preimageIso e).hom :=
-    ff.map_injective (he.trans (ff.map_preimage e.hom).symm)
-  have : IsIso (kernelQuotientLift f).op := by
-    rw [he']
+  have : IsIso (F.map (kernelQuotientLift f).op) := by
+    rw [he]
     infer_instance
+  have := (hopfSpec.fullyFaithful (R := S)).isIso_of_isIso_map (kernelQuotientLift f).op
   exact isIso_of_op (kernelQuotientLift f)
 
-end GroupScheme
+end AffineGroupSchemeCat
 end TauCeti

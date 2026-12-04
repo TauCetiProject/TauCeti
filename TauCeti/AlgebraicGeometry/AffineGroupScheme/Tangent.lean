@@ -40,17 +40,17 @@ noncomputable def differential {G H : AffineGroupSchemeCat S} (f : G ⟶ H)
     (B : Type v) [CommRing B] [Algebra R B] : G.LieAt B →ₗ⁅B⁆ H.LieAt B :=
   derivationCompLieHom ((Coord).map f).unop.hom
 
-/-- `differential` acts by precomposition with the coordinate Hopf algebra map. -/
-@[simp] theorem differential_apply {G H : AffineGroupSchemeCat S} (f : G ⟶ H)
-    {B : Type v} [CommRing B] [Algebra R B] (d : G.LieAt B) :
-    differential f B d = derivationCompLieHom ((Coord).map f).unop.hom d := by rfl
+/-- The differential is the Lie homomorphism induced by the coordinate Hopf algebra map. -/
+theorem differential_eq {G H : AffineGroupSchemeCat S} (f : G ⟶ H)
+    (B : Type v) [CommRing B] [Algebra R B] :
+    differential f B = derivationCompLieHom ((Coord).map f).unop.hom := by rfl
 
 /-- The differential of the identity is the identity Lie homomorphism. -/
 @[simp] theorem differential_id (G : AffineGroupSchemeCat S)
     (B : Type v) [CommRing B] [Algebra R B] :
     differential (𝟙 G) B = LieHom.id := by
   ext d : 1
-  rw [differential_apply, CategoryTheory.Functor.map_id, unop_id]
+  rw [differential_eq, CategoryTheory.Functor.map_id, unop_id]
   exact congrArg (fun h : G.LieAt B →ₗ⁅B⁆ G.LieAt B ↦ h d) derivationCompLieHom_id
 
 /-- Differentiation preserves composition. -/
@@ -58,7 +58,7 @@ noncomputable def differential {G H : AffineGroupSchemeCat S} (f : G ⟶ H)
     (B : Type v) [CommRing B] [Algebra R B] :
     differential (f ≫ g) B = (differential g B).comp (differential f B) := by
   ext d : 1
-  simp only [differential_apply, LieHom.comp_apply, Functor.map_comp, unop_comp,
+  simp only [differential_eq, LieHom.comp_apply, Functor.map_comp, unop_comp,
     CommHopfAlgCat.hom_comp, derivationCompLieHom_comp]
 
 end AffineGroupSchemeCat
