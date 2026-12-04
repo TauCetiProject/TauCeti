@@ -146,7 +146,7 @@ theorem localMass_extDerivWedgeDualCLM_le (ρ : C^∞⟮I, M; ℝ⟯)
     (hc : ∀ x ∈ U, ‖mextDeriv (RoughForm.ofFunction I ρ) x‖ ≤ c) :
     localMass (extDerivWedgeDualCLM ρ T) U ≤ localMass T U * c :=
   localMass_le_mul_of_apply_eq (extDerivWedgeDualCLM_apply ρ T)
-    (TestForm.closure_extDerivWedgeCLM_ne_zero_subset ρ)
+    (TestForm.tsupport_extDerivWedgeCLM_subset ρ)
     (TestForm.norm_formEquiv_extDerivWedgeCLM_le ρ) hc
 
 /-- The mass of `T⌞dρ` is at most `c` times that of `T` when the comass of `dρ` is at most

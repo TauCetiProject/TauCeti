@@ -242,7 +242,7 @@ theorem formEquiv_extDerivWedgeCLM_apply (ρ : C^∞⟮I, M; ℝ⟯) (s : TestFo
     SmoothBundleForm.coe_ofContMDiffSection]
 
 /-- `dρ ∧ s` vanishes wherever `s` does. -/
-theorem closure_extDerivWedgeCLM_ne_zero_subset (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) :
+theorem tsupport_extDerivWedgeCLM_subset (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) :
     closure {x | extDerivWedgeCLM ρ s x ≠ 0} ⊆ closure {x | s x ≠ 0} := by
   refine closure_mono fun x hx hs ↦ hx ?_
   rw [← formEquiv_apply_eq_zero_iff]
