@@ -43,10 +43,10 @@ chart and frame data (`TauCeti.sectionChartSobolevExtension`). Its range consist
 (`mem_range_sectionChartSobolevExtension_iff_of_isFormalAdjoint`, in the namespace
 `TauCeti.IsSectionClassicalElliptic`), so the range of `P_s` and the image of `ker Q` are
 **topological complements** in `H^{s - m}(M; F)`, for every real `s`
-(`TauCeti.IsSectionClassicalElliptic.isTopCompl_range_sectionChartSobolevExtension`), as are any
-finite-dimensional space of smooth sections and the elements orthogonal to it
-(`TauCeti.isTopCompl_map_toSectionChartSobolevSpace`). This is the cokernel counterpart of the
-complement of the kernel of `P_s`
+(`isTopCompl_range_sectionChartSobolevExtension_of_isFormalAdjoint`, in the namespace
+`TauCeti.IsSectionClassicalElliptic`), as are any finite-dimensional space of smooth sections and
+the elements orthogonal to it (`TauCeti.isTopCompl_map_toSectionChartSobolevSpace`). This is the
+cokernel counterpart of the complement of the kernel of `P_s`
 (`TauCeti.IsSectionClassicalElliptic.isTopCompl_ker_sectionChartSobolevExtension`): the cokernel of
 `P_s` is represented by `ker Q` itself, and there is a continuous projection of `H^{s - m}(M; F)`
 onto `ker Q` along the range of `P_s` (`Submodule.projectionL`).
@@ -61,9 +61,9 @@ onto `ker Q` along the range of `P_s` (`Submodule.projectionL`).
 * `isCompl_range_ker_of_isFormalAdjoint` and
   `finrank_ker_eq_finrank_quotient_range_of_isFormalAdjoint`, in the namespace
   `TauCeti.IsSectionClassicalElliptic`: the same for fibre inner products invariant under `i`.
-* `TauCeti.IsSectionClassicalElliptic.isTopCompl_range_sectionChartSobolevExtension`: the range of
-  `P_s` and the smooth kernel of the formal adjoint are topological complements in
-  `H^{s - m}(M; F)`.
+* `isTopCompl_range_sectionChartSobolevExtension_of_isFormalAdjoint`, in the namespace
+  `TauCeti.IsSectionClassicalElliptic`: the range of `P_s` and the smooth kernel of the formal
+  adjoint are topological complements in `H^{s - m}(M; F)`.
 
 ## References
 
@@ -224,7 +224,7 @@ range of `P_s` and the image of the space of smooth solutions of `Q v = 0` are t
 complements in `H^{s - m}(M; F)`. So the cokernel of `P_s` is represented by `ker Q`, and there is
 a continuous projection of `H^{s - m}(M; F)` onto `ker Q` along the range of `P_s`
 (`Submodule.projectionL`). -/
-theorem isTopCompl_range_sectionChartSobolevExtension
+theorem isTopCompl_range_sectionChartSobolevExtension_of_isFormalAdjoint
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) (s : ℝ) :
     (LinearMap.range
