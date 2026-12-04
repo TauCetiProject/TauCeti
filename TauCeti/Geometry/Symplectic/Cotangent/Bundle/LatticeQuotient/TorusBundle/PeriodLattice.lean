@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Localized
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.Basic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.VerticalFlow
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
 
 /-!
 # The period lattice of the torus bundle `T*B/Λ` of a lattice family
@@ -27,8 +28,10 @@ proves that it is the lattice family the bundle was built from:
 
 (`TauCeti.CotangentBundle.TorusBundle.periodLattice_eq`). So `T*B/Λ` is the torus bundle of its
 own period lattice. This is the general form, without a global frame, of
-`TauCeti.CotangentBundle.LatticeQuotient.periodLattice_eq_closure`. Consequently distinct closed
-lattice families have torus bundles which are not symplectomorphic over `B`
+`TauCeti.CotangentBundle.LatticeQuotient.periodLattice_eq_closure`. Since a fibrewise
+symplectomorphism preserves period lattices
+(`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration.periodLattice_eq_of_comp_eq`),
+distinct closed lattice families have torus bundles which are not symplectomorphic over `B`
 (`TauCeti.CotangentBundle.TorusBundle.exists_diffeomorph_iff_eq`).
 
 The proof computes the action of `T*_b B` on the fibre over `b`. On `T*B` the Hamiltonian flow of
@@ -50,6 +53,8 @@ covector `β` at `b` acts on the fibre by `[b, p] ↦ [b, p - β]`
 * `TauCeti.CotangentBundle.TorusBundle.mem_periodLattice_iff`,
   `TauCeti.CotangentBundle.TorusBundle.periodLattice_eq`: the period lattice of `T*B/Λ → B` at `b`
   is `Λ_b`.
+* `TauCeti.CotangentBundle.TorusBundle.exists_diffeomorph_iff_eq`: the torus bundles of two closed
+  lattice families are symplectomorphic over `B` exactly when the families are equal.
 
 ## References
 
@@ -140,6 +145,28 @@ theorem periodLattice_eq (b : B) :
     (isLagrangianTorusFibration_proj hΛ hc).periodLattice
         (isSymplectic_symplecticForm hΛ hc).isClosed b = Λ b :=
   AddSubgroup.ext fun _ ↦ mem_periodLattice_iff hΛ hc b
+
+variable {Λ' : ∀ x : B, AddSubgroup (TangentSpace I x →L[ℝ] ℝ)}
+  (hΛ' : IsSmoothLatticeFamily ι Λ') (hc' : IsClosedLatticeFamily ι Λ')
+
+/-- **Torus bundles classify closed lattice families.** The torus bundles `T*B/Λ` and `T*B/Λ'` of
+two closed lattice families are symplectomorphic over `B` exactly when `Λ = Λ'`: a fibrewise
+symplectomorphism preserves period lattices, and the period lattice of a torus bundle recovers its
+lattice family. -/
+theorem exists_diffeomorph_iff_eq :
+    (∃ Ψ : TorusBundle Λ hΛ ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯
+          TorusBundle Λ' hΛ',
+        (∀ y, proj hΛ' (Ψ y) = proj hΛ y) ∧
+          SmoothForm.mpullback Ψ Ψ.contMDiff (symplecticForm hΛ' hc') = symplecticForm hΛ hc) ↔
+      Λ = Λ' := by
+  refine ⟨fun ⟨Ψ, hΨπ, hΨσ⟩ ↦ funext fun b ↦ (periodLattice_eq hΛ hc b).symm.trans <|
+    (((isLagrangianTorusFibration_proj hΛ hc).periodLattice_eq_of_comp_eq
+      (isSymplectic_symplecticForm hΛ hc).isClosed (isSymplectic_symplecticForm hΛ' hc').isClosed
+      Ψ.contMDiff hΨσ (fun y ↦ (Ψ.isInvertible_mfderiv (x := y) (by simp)).surjective)
+      (funext hΨπ) (isLagrangianTorusFibration_proj hΛ' hc') Ψ.injective.injOn).symm.trans
+        (periodLattice_eq hΛ' hc' b)), ?_⟩
+  rintro rfl
+  exact ⟨Diffeomorph.refl _ _ _, fun _ ↦ rfl, LinearMap.congr_fun SmoothForm.mpullback_id _⟩
 
 end TorusBundle
 

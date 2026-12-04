@@ -32,10 +32,6 @@ the period lattice (`IsLagrangianTorusFibration.periodLattice_eq_of_comp_eq`), a
 lattice of `T*B/Λ` is `Λ` (`TauCeti.CotangentBundle.TorusBundle.periodLattice_eq`), so a model
 `T*B/Λ` of `π` has `Λ = Λ_π` (`IsLagrangianTorusFibration.eq_periodLatticeFamily_of_torusBundle`).
 
-Applied to `π = T*B/Λ'`, this says that closed lattice families are classified by their torus
-bundles: `T*B/Λ` and `T*B/Λ'` are symplectomorphic over `B` exactly when `Λ = Λ'`
-(`TauCeti.CotangentBundle.TorusBundle.exists_diffeomorph_iff_eq`).
-
 ## Main results
 
 * `IsLagrangianTorusFibration.eq_periodLatticeFamily_of_torusBundle`: if `T*B/Λ` is
@@ -43,10 +39,8 @@ bundles: `T*B/Λ` and `T*B/Λ'` are symplectomorphic over `B` exactly when `Λ =
 * `exists_torusBundle_iff_eq_periodLatticeFamily_and_lagrangianClass_eq_zero`, in the namespace
   `IsLagrangianTorusFibration`: `T*B/Λ` is symplectomorphic to `M` over `B` exactly when `Λ` is
   the period lattice of `π` and the Lagrangian class of `π` vanishes.
-* `TauCeti.CotangentBundle.TorusBundle.exists_diffeomorph_iff_eq`: the torus bundles of two closed
-  lattice families are symplectomorphic over `B` exactly when the families are equal.
 
-The declarations about `π` are in the namespace
+The declarations are in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`.
 
 ## References
@@ -115,30 +109,3 @@ theorem exists_torusBundle_iff_eq_periodLatticeFamily_and_lagrangianClass_eq_zer
       ⟨s, hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).1 hL⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
-
-namespace TauCeti.CotangentBundle.TorusBundle
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] {B : Type*}
-  [TopologicalSpace B] [ChartedSpace H B] [IsManifold I ∞ B] [T2Space B] {ι : Type*} [Finite ι]
-  {Λ Λ' : ∀ x : B, AddSubgroup (TangentSpace I x →L[ℝ] ℝ)}
-  (hΛ : IsSmoothLatticeFamily ι Λ) (hc : IsClosedLatticeFamily ι Λ)
-  (hΛ' : IsSmoothLatticeFamily ι Λ') (hc' : IsClosedLatticeFamily ι Λ')
-
-/-- **Torus bundles classify closed lattice families.** The torus bundles `T*B/Λ` and `T*B/Λ'` of
-two closed lattice families are symplectomorphic over `B` exactly when `Λ = Λ'`: the period lattice
-of a torus bundle recovers its lattice family. -/
-theorem exists_diffeomorph_iff_eq :
-    (∃ Ψ : TorusBundle Λ hΛ ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯
-          TorusBundle Λ' hΛ',
-        (∀ y, proj hΛ' (Ψ y) = proj hΛ y) ∧
-          SmoothForm.mpullback Ψ Ψ.contMDiff (symplecticForm hΛ' hc') = symplecticForm hΛ hc) ↔
-      Λ = Λ' := by
-  refine ⟨fun ⟨Ψ, hΨπ, hΨσ⟩ ↦ funext fun b ↦
-    ((isLagrangianTorusFibration_proj hΛ' hc').eq_periodLatticeFamily_of_torusBundle
-      (isSymplectic_symplecticForm hΛ' hc').isClosed hΛ hc hΨπ hΨσ b).trans
-        (periodLattice_eq hΛ' hc' b), ?_⟩
-  rintro rfl
-  exact ⟨Diffeomorph.refl _ _ _, fun _ ↦ rfl, LinearMap.congr_fun SmoothForm.mpullback_id _⟩
-
-end TauCeti.CotangentBundle.TorusBundle
