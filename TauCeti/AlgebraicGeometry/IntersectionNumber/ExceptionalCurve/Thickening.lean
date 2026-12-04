@@ -77,9 +77,10 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind
 variable {X : Scheme.{u}} {I : X.IdealSheafData} (hE : I.IsExceptionalCurveOfFirstKind)
 include hE
 
-/-- Give the exceptional curve the base-field structure induced by its isomorphism with
-`ℙ¹_κ`. Under this isomorphism `𝒪_X(-dE)|_E` corresponds to `𝒪(d)` for every `d`. -/
-private lemma exists_iso_twistingSheaf :
+/-- An exceptional curve is isomorphic over its constant field `κ` to `ℙ¹_κ`, with
+`𝒪_X(-dE)|_E` corresponding to `𝒪(d)` for every `d`. The isomorphism induces the
+`κ`-scheme structure on the exceptional curve. -/
+theorem exists_iso_twistingSheaf :
     ∃ (κ : Type u) (_ : Field κ) (e : projectiveLine κ ≅ I.subscheme)
       (hOver : I.subscheme.Over (Spec (.of κ))),
       letI := hOver
@@ -90,13 +91,26 @@ private lemma exists_iso_twistingSheaf :
   obtain ⟨κ, _, e, he⟩ := hE.exists_iso
   let hOver : I.subscheme.Over (Spec (.of κ)) := ⟨e.inv ≫ (projectiveLine κ ↘ Spec (.of κ))⟩
   have heOver : e.hom.IsOver (Spec (.of κ)) := ⟨e.hom_inv_id_assoc _⟩
+  let f := e.hom ≫ I.subschemeι
+  have hconormal : ((InvertibleSheaf.pullback f).obj
+      hE.isEffectiveCartier.toInvertibleSheaf).eulerDegree κ = 1 :=
+    (projectiveLine.nonempty_iso_twistingSheaf_iff κ _ 1).mp he
+  have hdegree (d : ℕ) : ((InvertibleSheaf.pullback f).obj
+      (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).eulerDegree κ = d := by
+    calc
+      _ = LineBundleClass.eulerDegree κ
+          (LineBundleClass.pullback f (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)
+            ^ d) := by
+        simp only [← LineBundleClass.eulerDegree_mk, ← LineBundleClass.pullback_mk,
+          LineBundleClass.mk_toInvertibleSheaf_pow hE.isEffectiveCartier,
+          LineBundleClass.pullback_pow]
+      _ = d := by
+        simp only [LineBundleClass.eulerDegree_pow_of_isIntegral, LineBundleClass.pullback_mk,
+          LineBundleClass.eulerDegree_mk, hconormal, mul_one]
   refine ⟨κ, inferInstance, e, hOver, heOver, fun d ↦ ?_⟩
-  rw [← InvertibleSheaf.pullback_obj_obj, projectiveLine.nonempty_iso_twistingSheaf_iff,
-    ← LineBundleClass.eulerDegree_mk, ← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk,
-    LineBundleClass.pullback_comp, LineBundleClass.mk_toInvertibleSheaf_pow hE.isEffectiveCartier,
-    LineBundleClass.pullback_pow, LineBundleClass.eulerDegree_pow_of_isIntegral,
-    LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk,
-    (projectiveLine.nonempty_iso_twistingSheaf_iff κ _ 1).mp he, mul_one]
+  rw [← InvertibleSheaf.pullback_obj_obj, projectiveLine.nonempty_iso_twistingSheaf_iff]
+  simpa only [f, ← LineBundleClass.eulerDegree_mk, ← LineBundleClass.pullback_mk,
+    LineBundleClass.pullback_comp] using hdegree d
 
 /-- **The restrictions of `𝒪_X(-dE)` to an exceptional curve have no higher cohomology.** For an
 exceptional curve of the first kind `E ≅ ℙ¹_κ` and `d ≥ 0`, the restriction `𝒪_X(-dE)|_E` is
@@ -154,8 +168,11 @@ theorem subsingleton_cohomology_succ_trivial_thickening (n q : ℕ) :
     -- The middle term of `𝒪_X(-nE)|_E ⟶ 𝒪_{(n+1)E} ⟶ 𝒪_{nE}` has vanishing cohomology since the
     -- outer terms do.
     rw [pow_succ']
-    exact subsingleton_cohomology_X₂ (shortExact_mulSequence I (I ^ n)) (q + 1)
-      (hE.subsingleton_cohomology_succ_mulSequence_X₁ n q) ih
+    have h₃ : Subsingleton (Cohomology (mulSequence I (I ^ n)).X₃ (q + 1)) := by
+      simpa only [mulSequence_X₃] using ih
+    simpa only [mulSequence_X₂] using
+      subsingleton_cohomology_X₂ (shortExact_mulSequence I (I ^ n)) (q + 1)
+        (hE.subsingleton_cohomology_succ_mulSequence_X₁ n q) h₃
 
 /-- Regular functions on `(n + 1)E` restrict surjectively to `nE`: the kernel `𝒪_X(-nE)|_E` of
 the restriction has no first cohomology. -/
@@ -166,7 +183,9 @@ private lemma pushforwardSubschemeMap_pow_succ_app_top_surjective (n : ℕ) :
   -- rewritten by `pow_succ'`.
   have key : ∀ (J : X.IdealSheafData) (_ : J = I * I ^ n) (h : J ≤ I ^ n),
       Function.Surjective ((pushforwardSubschemeMap h).app ⊤) := by
-    rintro _ rfl _
+    rintro _ rfl h
+    have hg : (mulSequence I (I ^ n)).g = pushforwardSubschemeMap h := mulSequence_g I (I ^ n)
+    rw [← hg]
     exact sections_surjective (shortExact_mulSequence I (I ^ n))
       (hE.subsingleton_cohomology_succ_mulSequence_X₁ n 0)
   exact key _ (pow_succ' I n) _
@@ -221,7 +240,8 @@ theorem finrank_cohomology_zero_pullback_pow (d : ℕ) :
     ← e.hom.finrank_cohomology_pullback_of_isIso κ M 0,
     (cohomologyBaseLinearEquivOfIso κ (he d).some 0).finrank_eq,
     projectiveLine.finrank_cohomology_zero_twistingSheaf] at hκ
-  rw [hk, ← hκ, mul_comm, show ((d : ℤ) + 1).toNat = d + 1 by omega]
+  have hcast : ((d : ℤ) + 1).toNat = d + 1 := by omega
+  rw [hk, ← hκ, hcast, mul_comm]
 
 /-- The restriction of `𝒪_X(-dE) ⊗ 𝒪_X(-nE)` to `E` has `(d + n + 1) · dim_k H⁰(E, 𝒪_E)`
 sections. -/
@@ -236,15 +256,6 @@ private lemma finrank_cohomology_zero_pullback_tensorProduct_pow (d n : ℕ) :
     hE.finrank_cohomology_zero_pullback_pow k (d + n)]
 
 variable [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0)]
-
-/-- `dim_k H⁰(E, 𝒪_E)` is positive once finite, `E` being nonempty. -/
-private lemma finrank_cohomology_zero_trivial_pos :
-    0 < finrank k (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) := by
-  have := hE.isIntegral_subscheme
-  have : Nontrivial (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) :=
-    Module.nontrivial_of_finrank_pos (R := Γ(I.subscheme, ⊤))
-      (by rw [finrank_globalSections_cohomology_zero_trivial_eq_one]; exact Nat.one_pos)
-  exact Module.finrank_pos
 
 /-- Finiteness and the dimension formula for the sections on thickenings, proved together by
 induction on the thickening. -/
@@ -264,13 +275,14 @@ private lemma finiteDimensional_and_finrank_cohomology_zero_pullback_pow_thicken
     exact ⟨inferInstance, by simp [Module.finrank_zero_of_subsingleton]⟩
   | succ n ih =>
     have hJ := isEffectiveCartier_pow hE.isEffectiveCartier n
+    have := hE.isIntegral_subscheme
     -- The layer `𝒪_X(-(d + n)E)|_E` has finite-dimensional sections and no first cohomology.
     have hlayer : FiniteDimensional k (Cohomology ((InvertibleSheaf.pullback I.subschemeι).obj
         ((isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf.tensorProduct
           hJ.toInvertibleSheaf)).obj 0) :=
       Module.finite_of_finrank_pos (by
         rw [hE.finrank_cohomology_zero_pullback_tensorProduct_pow k d n]
-        exact Nat.mul_pos (by omega) (hE.finrank_cohomology_zero_trivial_pos k))
+        exact Nat.mul_pos (by omega) (finrank_cohomology_zero_trivial_pos k))
     have hfin := InvertibleSheaf.finiteDimensional_cohomology_pullback_subschemeι_mul k
       (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf I hJ hlayer ih.1
     have hχ := InvertibleSheaf.eulerCharBelow_pullback_subschemeι_mul k
