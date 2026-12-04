@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.AddCircle.Cap
-public import TauCeti.Geometry.Symplectic.Manifold.CurvePairing
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Class
-import TauCeti.Geometry.Symplectic.Manifold.ComassBound
 
 /-!
 # Positive pseudoholomorphic cycles in a symplectic suspension
@@ -62,12 +60,6 @@ the pulled-back class `pr₂^* ψ`.
 
 All declarations are in the namespace `TauCeti.SmoothMappingTorus`.
 
-* `integralTopForm_mpullback_suspensionForm_nonneg`: the `Ω`-area of a pseudoholomorphic surface
-  is nonnegative.
-* `closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm`: on the image of a fundamental
-  class with nonnegative `Ω`-period, periods are integrals.
-* `closedFormHomologyPeriod_suspensionClosedForm_singularHomologyMap_ne_zero`: a nonconstant
-  curve has nonzero `Ω`-period.
 * `closedFormHomologyPeriod_verticalForm_singularCapLinearMap_eq_zero`: `ω_v` has zero period on
   `([ℝ / ℤ] × y) ⌢ pr₂^* ψ`.
 * `integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_of_closedFormHomologyPeriod_sum`: if
@@ -102,111 +94,6 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   {φ : M ≃ₘ⟮I, I⟯ M} {σ : SmoothTwoForm I M} {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ}
   {J : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
     (UnitAddCircle × SmoothMappingTorus φ)}
-
-/-! ### The `Ω`-area of a pseudoholomorphic surface -/
-
-section Area
-
-variable {E' H' C : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace C] [ChartedSpace H' C]
-  [IsManifold I' ∞ C] {o : Manifold.Orientation I' C (Fin 2)}
-  {u : C → UnitAddCircle × SmoothMappingTorus φ} {j : SmoothAlmostComplexStructure I' C}
-
-omit [FiniteDimensional ℝ E] in
-/-- **The `Ω`-area of a pseudoholomorphic surface is nonnegative.** Let `u` be a smooth
-pseudoholomorphic map from a surface `C`, oriented so that the frames `(e, j e)` are positive, into
-`X_φ` with an almost complex structure of block form along the image of `u` whose vertical
-restriction is tamed by `ω_v`. Then `∫_C u^* Ω ≥ 0`, since `Ω` tames `J` along `u`. -/
-theorem integralTopForm_mpullback_suspensionForm_nonneg
-    (hu : ContMDiff I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ u)
-    (ho : ∀ c (b : Module.Basis (Fin 2) ℝ (TangentSpace I' c)), b 1 = j c (b 0) →
-      b.orientation = o.orientationAt c)
-    (hhol : ∀ c, IsPseudoholomorphicAt j J u c)
-    (hS : ∀ c, J (u c) ((Manifold.tangentSpaceProdEquiv (u c)).symm ((1 : ℝ), 0)) =
-      (Manifold.tangentSpaceProdEquiv (u c)).symm ((0 : ℝ), timeVectorField φ (u c).2))
-    (hV : ∀ c, ∀ v ∈ suspensionVerticalSubspace φ (u c),
-      J (u c) v ∈ suspensionVerticalSubspace φ (u c))
-    (htame : ∀ c, ∀ v ∈ suspensionVerticalSubspace φ (u c), v ≠ 0 →
-      0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
-        (fiberForm φ σ hσ)) (u c) v (J (u c) v)) :
-    0 ≤ integralTopForm o (SmoothForm.mpullback u hu (suspensionForm φ σ hσ)).val :=
-  integralTopForm_mpullback_nonneg hu ho hhol fun c v ↦ by
-    rcases eq_or_ne v 0 with rfl | hv
-    · rw [SmoothBundleForm.eval₂_zero_left]
-    · exact (eval₂_suspensionForm_apply_pos (hS c) (hV c) (htame c) hv).le
-
-end Area
-
-/-! ### Periods on the class of a pseudoholomorphic closed surface -/
-
-section Period
-
-variable [SigmaCompactSpace M]
-  {E' H' C : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless] [TopologicalSpace C]
-  [ChartedSpace H' C] [IsManifold I' ∞ C] [T2Space C] [CompactSpace C] [ConnectedSpace C]
-  {o : Manifold.Orientation I' C (Fin 2)} {μ : ((singularChains ℤ).obj (TopCat.of C)).homology 2}
-  {u : C → UnitAddCircle × SmoothMappingTorus φ} {j : SmoothAlmostComplexStructure I' C}
-
-/-- **Periods on a positively oriented pseudoholomorphic closed surface are integrals.** Let `u` be
-a smooth pseudoholomorphic map from a compact connected boundaryless surface `C`, oriented so that
-the frames `(e, j e)` are positive, into `X_φ` with an almost complex structure of block form
-along the image of `u` whose vertical restriction is tamed by `ω_v`. Let `μ` be an integral
-fundamental class of `C` on whose image `u_* μ` the form `Ω` has nonnegative period. Then the period
-of every closed two-form `β` on `u_* μ` is `∫_C u^* β`.
-
-Of the two fundamental classes `±μ` of `C`, one has this property, and for nonconstant `u` exactly
-one (`closedFormHomologyPeriod_suspensionClosedForm_singularHomologyMap_ne_zero`). -/
-theorem closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm (hσc : σ.IsClosed)
-    (hμ : IsFundamentalClass (M := C) (N := ModuleCat.of ℤ ℤ) μ)
-    (hu : ContMDiff I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ u)
-    (ho : ∀ c (b : Module.Basis (Fin 2) ℝ (TangentSpace I' c)), b 1 = j c (b 0) →
-      b.orientation = o.orientationAt c)
-    (hhol : ∀ c, IsPseudoholomorphicAt j J u c)
-    (hS : ∀ c, J (u c) ((Manifold.tangentSpaceProdEquiv (u c)).symm ((1 : ℝ), 0)) =
-      (Manifold.tangentSpaceProdEquiv (u c)).symm ((0 : ℝ), timeVectorField φ (u c).2))
-    (hV : ∀ c, ∀ v ∈ suspensionVerticalSubspace φ (u c),
-      J (u c) v ∈ suspensionVerticalSubspace φ (u c))
-    (htame : ∀ c, ∀ v ∈ suspensionVerticalSubspace φ (u c), v ≠ 0 →
-      0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
-        (fiberForm φ σ hσ)) (u c) v (J (u c) v))
-    (hpos : 0 ≤ closedFormHomologyPeriod (suspensionClosedForm hσ hσc)
-      (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ))
-    (β : closedForms (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ) 2) :
-    closedFormHomologyPeriod β (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ) =
-      integralTopForm o (SmoothForm.mpullback u hu β.val).val :=
-  TauCeti.closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm hμ hu ho hhol
-    (fun c _ hv ↦ by
-      rw [coe_suspensionClosedForm]
-      exact eval₂_suspensionForm_apply_pos (hS c) (hV c) (htame c) hv) hpos β
-
-/-- **The orientation of a nonconstant pseudoholomorphic closed surface is detected by `Ω`.** Under
-the hypotheses of `closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm`, without the
-sign condition, if the differential of `u` does not vanish identically, then `Ω` has nonzero period
-on `u_* μ`. So exactly one of the two fundamental classes `±μ` of `C` has image on which `Ω` has
-positive period. -/
-theorem closedFormHomologyPeriod_suspensionClosedForm_singularHomologyMap_ne_zero
-    (hσc : σ.IsClosed) (hμ : IsFundamentalClass (M := C) (N := ModuleCat.of ℤ ℤ) μ)
-    (hu : ContMDiff I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ u)
-    (ho : ∀ c (b : Module.Basis (Fin 2) ℝ (TangentSpace I' c)), b 1 = j c (b 0) →
-      b.orientation = o.orientationAt c)
-    (hhol : ∀ c, IsPseudoholomorphicAt j J u c)
-    (hS : ∀ c, J (u c) ((Manifold.tangentSpaceProdEquiv (u c)).symm ((1 : ℝ), 0)) =
-      (Manifold.tangentSpaceProdEquiv (u c)).symm ((0 : ℝ), timeVectorField φ (u c).2))
-    (hV : ∀ c, ∀ v ∈ suspensionVerticalSubspace φ (u c),
-      J (u c) v ∈ suspensionVerticalSubspace φ (u c))
-    (htame : ∀ c, ∀ v ∈ suspensionVerticalSubspace φ (u c), v ≠ 0 →
-      0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
-        (fiberForm φ σ hσ)) (u c) v (J (u c) v))
-    {c₀ : C} (hne : mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c₀ ≠ 0) :
-    closedFormHomologyPeriod (suspensionClosedForm hσ hσc)
-      (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ) ≠ 0 :=
-  TauCeti.closedFormHomologyPeriod_singularHomologyMap_ne_zero hμ hu ho hhol
-    (fun c _ hv ↦ by
-      rw [coe_suspensionClosedForm]
-      exact eval₂_suspensionForm_apply_pos (hS c) (hV c) (htame c) hv) hne
-
-end Period
 
 /-! ### The Poincaré dual of a class pulled back from the mapping torus -/
 
@@ -275,7 +162,7 @@ complex structure of block form along their images whose vertical restriction is
 Let `μ i` be classes of the `C i` on whose images the `ω_v`-period is the vertical area
 `∫_(C i) (u i)^* ω_v`, as for the fundamental class of the complex orientation of a closed
 surface, on whose image every period is the integral over the oriented surface
-(`closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm`), and let `m i` be
+(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm`), and let `m i` be
 multiplicities. Suppose that `ω_v` has zero period on the class `∑ m i (u i)_* (μ i)` of the
 cycle, as it does on the cross summand `[S¹_s] × H₁(Y_φ; ℤ)`
 (`closedFormHomologyPeriod_verticalForm_singularHomologyCrossBilinear_eq_zero`) and on the
