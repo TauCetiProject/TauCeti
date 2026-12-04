@@ -50,6 +50,7 @@ form: `ι_T σ_v = 0` for every form `σ` on `M` preserved by `φ`.
 * `TauCeti.SmoothMappingTorus.timeForm_timeVectorField`,
   `TauCeti.SmoothMappingTorus.mfderiv_proj_timeVectorField`: `dt(T) = 1` and `dp(T) = 1`.
 * `TauCeti.SmoothMappingTorus.timeVectorField_ne_zero`: `T` vanishes nowhere.
+* `TauCeti.SmoothMappingTorus.timeVectorField_notMem_ker_mfderiv_proj`: `T` is nowhere vertical.
 * `TauCeti.SmoothMappingTorus.isCompl_span_timeVectorField_ker_mfderiv_proj`: the splitting
   `T Y_φ = ℝ T ⊕ ker dp`.
 * `TauCeti.SmoothMappingTorus.projection_ker_mfderiv_proj_apply`: the projection onto `ker dp`
@@ -209,6 +210,13 @@ theorem timeVectorField_ne_zero (y : SmoothMappingTorus φ) : timeVectorField φ
   rw [← mfderiv_proj_timeVectorField φ y, hT, map_zero]
   -- The zero of the tangent line `TangentSpace 𝓘(ℝ) _` is the real number `0`.
   rfl
+
+/-- The field `T` is nowhere vertical: `T y ∉ ker dp`, since `dp(T) = 1`. -/
+theorem timeVectorField_notMem_ker_mfderiv_proj (y : SmoothMappingTorus φ) :
+    timeVectorField φ y ∉ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker := by
+  intro h
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, mfderiv_proj_timeVectorField] at h
+  exact one_ne_zero (α := ℝ) h
 
 /-- The splitting `T Y_φ = ℝ T ⊕ V` of the tangent space of the mapping torus into the line
 spanned by the field `T` and the vertical tangent space `V = ker dp`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
 import Mathlib.Algebra.Order.Floor.Extended
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
 # Locally finite measures and point measures
@@ -20,8 +21,7 @@ counts. Both carriers inherit their measurable structure from measure evaluation
 ## References
 
 * G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University Press,
-  2018, Definition 6.6 and Corollary 6.5.
-* O. Kallenberg, *Random Measures, Theory and Applications*, Springer, 2017, Lemma 1.6.
+  2018, Definition 6.6.
 -/
 
 public section
@@ -103,12 +103,10 @@ theorem measurable_toLocallyFinite : Measurable (toLocallyFinite (S := S)) :=
   LocallyFiniteMeasure.measurable_iff.2 measurable_toMeasure
 
 instance : Zero (PointMeasure S) :=
-  ⟨⟨⟨0, ⟨fun _ _ ↦ by simp⟩⟩, Measure.isIntegerValued_zero⟩⟩
+  ⟨⟨⟨0, inferInstance⟩, Measure.isIntegerValued_zero⟩⟩
 
 instance : Add (PointMeasure S) :=
-  ⟨fun ξ η ↦ ⟨⟨(ξ : Measure S) + (η : Measure S), ⟨fun _ hK ↦ by
-    rw [add_apply]
-    exact ENNReal.add_lt_top.2 ⟨hK.measure_lt_top, hK.measure_lt_top⟩⟩⟩,
+  ⟨fun ξ η ↦ ⟨⟨(ξ : Measure S) + (η : Measure S), by infer_instance⟩,
     ξ.isIntegerValued.add η.isIntegerValued⟩⟩
 
 /-- The empty point measure has zero underlying measure. -/
@@ -193,11 +191,24 @@ theorem count_add (ξ η : PointMeasure S) (A : Set S) :
     (ξ + η).count A = ξ.count A + η.count A :=
   ENat.toENNReal_inj.1 (by simp [ENat.toENNReal_add])
 
-open Classical in
+/-- Repeated superposition multiplies the count by the same multiplicity. -/
+@[simp]
+theorem count_nsmul (n : ℕ) (ξ : PointMeasure S) (A : Set S) :
+    (n • ξ).count A = n * ξ.count A := by
+  apply ENat.toENNReal_inj.1
+  rw [coe_count, coe_nsmul, ← Nat.cast_smul_eq_nsmul ℝ≥0∞, smul_apply, smul_eq_mul,
+    ENat.toENNReal_mul, ENat.toENNReal_coe, coe_count]
+
+/-- Counts are monotone under inclusion of sets. -/
+theorem count_mono (ξ : PointMeasure S) {A B : Set S} (hAB : A ⊆ B) :
+    ξ.count A ≤ ξ.count B :=
+  ENat.toENNReal_le.1 (by simpa only [coe_count] using measure_mono (μ := (ξ : Measure S)) hAB)
+
 /-- The count of a one-point configuration on a measurable set. -/
 @[simp]
 theorem count_dirac (x : S) {A : Set S} (hA : MeasurableSet A) :
-    (dirac x).count A = if x ∈ A then 1 else 0 := by
+    (dirac x).count A = A.indicator 1 x := by
+  classical
   by_cases hx : x ∈ A <;>
     simp [hx, count_eq_iff, Measure.dirac_apply' _ hA]
 

@@ -11,6 +11,8 @@ import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov
+import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Dirichlet
+import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Extension
 
 /-!
 # The `W^{2,p}` Dirichlet problem for coefficients of vanishing mean oscillation
@@ -23,8 +25,8 @@ Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary
 have principal coefficients `A` that are bounded and of vanishing mean oscillation on `ℝ^{n+1}` and
 uniformly elliptic on a neighbourhood of `closure Ω`, neither symmetric nor continuous in general,
 and lower-order coefficients `b`, `c` that are bounded and measurable with `c ≤ 0`. For an exponent
-`p < ∞` with `n + 1 < p`, and also for `p = n + 1 > 1` when there is no drift (`b = 0`), this file
-proves:
+`p < ∞` with `n + 1 < p`, and also for `1 < p < ∞` with `n + 1 < 2p` when there is no drift
+(`b = 0`), this file proves:
 
 * **The a priori estimate** (in the `TauCeti.PDE` namespace,
   `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_memVMO`): every
@@ -34,14 +36,16 @@ proves:
   for every `f ∈ Lᵖ(Ω)` the problem `L u = f` almost everywhere in `Ω`, `u ∈ W^{1,p}_0(Ω)`, has
   exactly one solution `u ∈ W^{2,p}(Ω)`.
 
-Without drift the two hold for every `p > 1` with `p ≥ n + 1`
+Without drift the two hold for every `p > 1` with `n + 1 < 2p`
 (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_memVMO` and
 `existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_mul_eq_of_memVMO`, in the
-`TauCeti.PDE` namespace); in the plane (`n = 1`) this is the whole range `2 ≤ p < ∞`. On an
-interval (`n = 0`) the two hold for every `1 < p < ∞`, with or without drift.
+`TauCeti.PDE` namespace); in dimension `n + 1 ≤ 2` this is the whole range `1 < p < ∞`, and in
+dimension `n + 1 ≤ 4` it contains `2 < p < ∞`. On an interval (`n = 0`) the two hold for every
+`1 < p < ∞`, with or without drift.
 
 These are Chiarenza–Frasca–Longo's Theorem 4.4 in the range `p > n + 1`, for nonsymmetric
-coefficients with lower-order terms; for continuous `A` they are Gilbarg–Trudinger's Lemma 9.17 and
+coefficients with lower-order terms, and in the range `p > max 1 ((n + 1) / 2)` without drift; for
+continuous `A` they are Gilbarg–Trudinger's Lemma 9.17 and
 Theorem 9.15 (`TauCeti.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq`,
 `TauCeti.existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq`).
 
@@ -54,11 +58,15 @@ Theorem 9.15 (`TauCeti.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inne
   It needs only that `Ω` is a Lipschitz domain and that `A` is elliptic almost everywhere
   (in the `TauCeti` namespace,
   `eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_isLipschitzDomain`).
-  Without drift, `p ≥ n + 1` suffices: Morrey's embedding still makes `u` continuous on
-  `closure Ω` and zero on `∂Ω`, and the weak maximum principle for strong solutions in
-  `W^{2,n+1}` applies (in the `TauCeti` namespace,
-  `eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_isLipschitzDomain`).
-  Neither continuity nor vanishing mean oscillation of `A` is used here.
+  Without drift, `n + 1 < 2p` suffices: Morrey's embedding still makes `u` continuous on
+  `closure Ω` and zero on `∂Ω`, and the weak maximum principle needs `u` in `W^{2,n+1}` only near
+  each compact subset of `Ω`, which the interior regularity for coefficients of vanishing mean
+  oscillation supplies (in the `TauCeti` namespace,
+  `eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_memVMO`). That regularity asks
+  for a coefficient elliptic on all of `ℝ^{n+1}`. The blend `(1 - ψ) I + ψ A`, for a continuous
+  cutoff `0 ≤ ψ ≤ 1` equal to `1` on `closure Ω` with compact support in the set where `A` is
+  elliptic, is one: it agrees with `A` on `Ω` and keeps vanishing mean oscillation
+  (`TauCeti.MemVMO.exists_memVMO_forall_inner_and_eqOn`).
 * **The a priori estimate.** The global estimate `‖u‖ ≤ C (‖L u‖ + ‖u‖_{Lᵖ})`
   (`TauCeti.PDE.exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph`), Rellich–Kondrachov on the
   Lipschitz domain `Ω` and uniqueness remove `‖u‖_{Lᵖ}` by Peetre's argument
@@ -98,10 +106,10 @@ variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
 /-- The a priori estimate for the Dirichlet problem with VMO coefficients, in the range of
-exponents where uniqueness is known: `n + 1 < p`, or `n + 1 ≤ p` without drift. -/
-private theorem exists_norm_le_of_memVMO_of_lt_or_le_of_eq_zero
+exponents where uniqueness is known: `n + 1 < p`, or `n + 1 < 2p` without drift. -/
+private theorem exists_norm_le_of_memVMO_of_lt_or_lt_two_mul_of_eq_zero
     (hp : 1 < p) {b : E → E}
-    (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p ∨ ((n + 1 : ℕ) : ℝ≥0∞) ≤ p ∧ b = 0)
+    (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p ∨ ((n + 1 : ℕ) : ℝ≥0∞) < 2 * p ∧ b = 0)
     (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
@@ -149,11 +157,16 @@ private theorem exists_norm_le_of_memVMO_of_lt_or_le_of_eq_zero
           eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_isLipschitzDomain
             (by simp) (by rwa [finrank_euclideanSpace_fin]) hp_top hΩ hL hlam hell' hbβ hc0 hu0
             heq
-      · -- Without drift, `n + 1 ≤ p` suffices.
-        exact eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_isLipschitzDomain hp_top
-          (by rwa [finrank_euclideanSpace_fin]) hL hΩ
-          (hell'.mono fun x hx ξ hξ => (mul_pos hlam (by positivity)).trans_le (hx ξ)) hc0 hu0
-          (heq.mono fun x hx => by simpa using hx))
+      · -- Without drift, `n + 1 < 2p` suffices, for a coefficient elliptic everywhere that agrees
+        -- with `A` on `closure Ω`.
+        obtain ⟨A', hA', hell'', hA'Λ, hA'A⟩ :=
+          hA.exists_memVMO_forall_inner_and_eqOn hAΛ hΩ.isCompact_closure hW hΩW hell
+        refine eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_memVMO
+          hp hp_top (by rwa [finrank_euclideanSpace_fin]) hL hΩ hA'
+          (lt_min one_pos hlam) hell'' hA'Λ hc hcκ hc0 hu0 ?_
+        filter_upwards [heq, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ
+        rw [hA'A (subset_closure hxΩ)]
+        simpa using hx)
   refine ⟨κ'⁻¹, fun u f hu0 heq => ?_⟩
   have h := hκb u hu0
   rw [(eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae u f).2 heq] at h
@@ -166,7 +179,7 @@ private theorem exists_norm_le_of_memVMO_of_lt_or_le_of_eq_zero
 elliptic with constant `λ > 0` on an open set `W ⊇ closure Ω`; let `b` and `c` be measurable and
 bounded on `Ω`, with `c ≤ 0`. Then there is `C` such that every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`
 solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
-`‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`. Without drift, `n + 1 ≤ p` suffices
+`‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`. Without drift, `n + 1 < 2p` suffices
 (`TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_memVMO`). -/
 theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_memVMO
     (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
@@ -185,13 +198,13 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of
         traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
           ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) →
       ‖u‖ ≤ C * ‖f‖ :=
-  exists_norm_le_of_memVMO_of_lt_or_le_of_eq_zero
+  exists_norm_le_of_memVMO_of_lt_or_lt_two_mul_of_eq_zero
     ((Nat.one_le_cast.2 (Nat.le_add_left 1 n)).trans_lt hpn)
     (Or.inl hpn) hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ hc0
 
 /-- **The a priori estimate for the Dirichlet problem with VMO coefficients and no drift**
-(Gilbarg–Trudinger, Lemma 9.17, for coefficients of vanishing mean oscillation). Let `p > 1` with
-`p ≥ n + 1`, and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary
+(Gilbarg–Trudinger, Lemma 9.17, for coefficients of vanishing mean oscillation). Let `1 < p < ∞`
+with `n + 1 < 2p`, and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary
 (`Set.HasC11GraphBoundary`). Let `A` be a field of endomorphisms of `ℝ^{n+1}` of vanishing mean
 oscillation, neither symmetric nor continuous in general, bounded by `Λ` and elliptic with constant
 `λ > 0` on an open set `W` containing `closure Ω`, and let `c` be measurable with `|c| ≤ κ` and
@@ -199,7 +212,7 @@ oscillation, neither symmetric nor continuous in general, bounded by `Λ` and el
 `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving `tr (A ∘ D²u) + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`
 satisfies `‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`. -/
 theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_memVMO (hp : 1 < p)
-    (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
+    (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < 2 * p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
     (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
@@ -213,7 +226,7 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_memVMO (h
         traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) + c₀ x * value 2 u x = f x) →
       ‖u‖ ≤ C * ‖f‖ := by
   obtain ⟨C, hC⟩ :=
-    exists_norm_le_of_memVMO_of_lt_or_le_of_eq_zero hp
+    exists_norm_le_of_memVMO_of_lt_or_lt_two_mul_of_eq_zero hp
       (Or.inr ⟨hpn, rfl⟩) hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell aestronglyMeasurable_const
       (β := 0) (ae_of_all _ fun _ => by simp) hc hcκ hc0
   exact ⟨C, fun u f hu0 heq => hC u f hu0 (heq.mono fun x hx => by simpa using hx)⟩
@@ -224,7 +237,7 @@ then for each `t ∈ [0, 1]` the operator `(1 - t) T₀ + t T₁`, which is the 
 form with coefficients `(1 - t) I + t A`, `t b` and `t c`, is bounded below on
 `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`. -/
 private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 1 < p) {b : E → E}
-    (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p ∨ ((n + 1 : ℕ) : ℝ≥0∞) ≤ p ∧ b = 0)
+    (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p ∨ ((n + 1 : ℕ) : ℝ≥0∞) < 2 * p ∧ b = 0)
     (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
@@ -247,22 +260,12 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 1 < p) {b : E → E}
   have hAt : MemVMO (fun x => (1 - t) • ContinuousLinearMap.id ℝ E + t • A x) volume :=
     (memVMO_const _).add (hA.const_smul t)
   obtain ⟨C, hC⟩ :=
-    exists_norm_le_of_memVMO_of_lt_or_le_of_eq_zero hp
+    exists_norm_le_of_memVMO_of_lt_or_lt_two_mul_of_eq_zero hp
     (hpn.imp_right fun ⟨hpn, hb0⟩ => ⟨hpn, by
       rw [hb0]
       funext x
       simp⟩) hp_top hΩ hbdry hAt (Λ := max 1 Λ) (fun y => by
-      calc ‖(1 - t) • ContinuousLinearMap.id ℝ E + t • A y‖
-          ≤ (1 - t) * 1 + t * Λ := by
-            refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;>
-              rw [norm_smul, Real.norm_of_nonneg (by linarith [ht.1, ht.2])]
-            · exact mul_le_mul_of_nonneg_left (ContinuousLinearMap.norm_id_le) (by linarith [ht.2])
-            · exact mul_le_mul_of_nonneg_left (hAΛ y) ht.1
-        _ ≤ (1 - t) * max 1 Λ + t * max 1 Λ :=
-            add_le_add (mul_le_mul_of_nonneg_left (by exact_mod_cast le_max_left _ _)
-              (by linarith [ht.2])) (mul_le_mul_of_nonneg_left
-                (by exact_mod_cast le_max_right _ _) ht.1)
-        _ = max 1 Λ := by push_cast; ring)
+      simpa using ContinuousLinearMap.norm_one_sub_smul_id_add_smul_le (hAΛ y) ht)
     hW hΩW (lam := min 1 lam) (lt_min one_pos hlam)
     (fun y hy => ContinuousLinearMap.min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply
       (hell y hy) ht)
@@ -277,10 +280,10 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 1 < p) {b : E → E}
     (ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply hT₀ hT₁ t u)⟩
 
 /-- The Dirichlet problem in `W^{2,p}` for VMO coefficients, in the range of exponents where
-uniqueness is known: `n + 1 < p`, or `n + 1 ≤ p` without drift. -/
-private theorem existsUnique_of_memVMO_of_lt_or_le_of_eq_zero
+uniqueness is known: `n + 1 < p`, or `n + 1 < 2p` without drift. -/
+private theorem existsUnique_of_memVMO_of_lt_or_lt_two_mul_of_eq_zero
     (hp : 1 < p) {b : E → E}
-    (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p ∨ ((n + 1 : ℕ) : ℝ≥0∞) ≤ p ∧ b = 0) (hp_top : p ≠ ⊤)
+    (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p ∨ ((n + 1 : ℕ) : ℝ≥0∞) < 2 * p ∧ b = 0) (hp_top : p ≠ ⊤)
     {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
@@ -330,7 +333,7 @@ oscillation on all of `ℝ^{n+1}`, and elliptic with constant `λ > 0` on an ope
 `W ⊇ closure Ω`; let `b` and `c` be
 measurable and bounded on `Ω`, with `c ≤ 0`. Then for every `f ∈ Lᵖ(Ω)` there is exactly one
 `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω`.
-Without drift, `n + 1 ≤ p` suffices
+Without drift, `n + 1 < 2p` suffices
 (`TauCeti.PDE.existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_mul_eq_of_memVMO`). -/
 theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO
     (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
@@ -348,13 +351,13 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_ad
       ∀ᵐ x ∂volume.restrict (Omega : Set E),
         traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
           ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x :=
-  existsUnique_of_memVMO_of_lt_or_le_of_eq_zero
+  existsUnique_of_memVMO_of_lt_or_lt_two_mul_of_eq_zero
     ((Nat.one_le_cast.2 (Nat.le_add_left 1 n)).trans_lt hpn)
     (Or.inl hpn) hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ hc0 f
 
 /-- **The Dirichlet problem in `W^{2,p}` for VMO coefficients without drift**
-(Chiarenza–Frasca–Longo, Theorem 4.4, for `p > 1` with `p ≥ n + 1`). Let `Ω ⊆ ℝ^{n+1}` be a bounded
-open set with `C^{1,1}` graph boundary (`Set.HasC11GraphBoundary`). Let `A` be a field of
+(Chiarenza–Frasca–Longo, Theorem 4.4, for `1 < p < ∞` with `n + 1 < 2p`). Let `Ω ⊆ ℝ^{n+1}` be
+a bounded open set with `C^{1,1}` graph boundary (`Set.HasC11GraphBoundary`). Let `A` be a field of
 endomorphisms of `ℝ^{n+1}` of vanishing mean oscillation, neither symmetric nor continuous in
 general, bounded by `Λ` and elliptic with constant `λ > 0` on an open set `W` containing
 `closure Ω`, and let `c` be measurable with `|c| ≤ κ` and `c ≤ 0` almost everywhere on `Ω`. Then for
@@ -362,7 +365,7 @@ every `f ∈ Lᵖ(Ω)` there is exactly one `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)
 `tr (A ∘ D²u) + c u = f` almost everywhere on `Ω`. Its norm is bounded by a multiple of `‖f‖`
 (`TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_memVMO`). -/
 theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_mul_eq_of_memVMO
-    (hp : 1 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
+    (hp : 1 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < 2 * p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
     (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
@@ -375,7 +378,7 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_mul_eq_o
       ∀ᵐ x ∂volume.restrict (Omega : Set E),
         traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) + c₀ x * value 2 u x = f x :=
   (existsUnique_congr fun u => and_congr_right fun _ => by simp).1
-    (existsUnique_of_memVMO_of_lt_or_le_of_eq_zero
+    (existsUnique_of_memVMO_of_lt_or_lt_two_mul_of_eq_zero
       hp (Or.inr ⟨hpn, rfl⟩) hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell aestronglyMeasurable_const
       (β := 0) (ae_of_all _ fun _ => by simp) hc hcκ hc0 f)
 

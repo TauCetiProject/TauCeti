@@ -462,6 +462,18 @@ theorem adelePiFourier_apply (f : (ι → 𝔸[K]) → ℂ) (y : ι → 𝔸[K])
       ∫ x, adeleAddChar K (-∑ i, x i * y i) • f x ∂Measure.pi fun _ : ι ↦ adeleSelfDualHaar K := by
   simp only [adelePiFourier, VectorFourier.fourierIntegral, dotProductBilin_apply_apply, dotProduct]
 
+/-- **The integrand of `adelePiFourier` is integrable**: for integrable `F` on `𝔸_K^ι` and
+`w : 𝔸_K^ι`, the function `x ↦ ψ (-∑ᵢ xᵢ wᵢ) F x` is integrable. -/
+theorem integrable_adeleAddChar_smul_of_integrable {F : (ι → 𝔸[K]) → ℂ}
+    (hF : Integrable F (Measure.pi fun _ : ι ↦ adeleSelfDualHaar K)) (w : ι → 𝔸[K]) :
+    Integrable (fun x ↦ adeleAddChar K (-∑ i, x i * w i) • F x)
+      (Measure.pi fun _ : ι ↦ adeleSelfDualHaar K) := by
+  have h := (VectorFourier.fourierIntegral_convergent_iff (μ := Measure.pi fun _ : ι ↦
+    adeleSelfDualHaar K) continuous_adeleAddChar (L := dotProductBilin 𝔸[K] 𝔸[K]) ?_ w).2 hF
+  · simpa only [dotProductBilin_apply_apply, dotProduct] using h
+  · simp only [dotProductBilin_apply_apply, dotProduct]
+    fun_prop
+
 /-- The transform on `𝔸_K^ι` is additive on integrable functions. -/
 theorem adelePiFourier_add {f g : (ι → 𝔸[K]) → ℂ}
     (hf : Integrable f (Measure.pi fun _ : ι ↦ adeleSelfDualHaar K))

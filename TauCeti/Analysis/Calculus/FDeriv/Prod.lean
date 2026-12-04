@@ -107,6 +107,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   second coordinate, with no differentiability assumption.
 * `TauCeti.fderiv_apply_fst`: the first coordinate of the derivative of a map into a product is
   the derivative of its first coordinate.
+* `TauCeti.fderivWithin_fst_apply`, `TauCeti.fderivWithin_snd_apply`: the derivative within a set
+  of a coordinate of a map into a product is that coordinate of its derivative within the set.
 * `TauCeti.fderiv_apply_of_fst_eventuallyEq`: a map of products preserving the first coordinate
   near a point has derivative `v ↦ (v.1, D v)`, with `D` the derivative of its second coordinate.
 * `HasDerivAt.hasFDerivAt_comp_snd`: a function `p ↦ x p.2` of a scalar second variable alone has
@@ -340,6 +342,20 @@ coordinate `x ↦ (f x).1`. -/
 theorem fderiv_apply_fst {f : E → F × G} {L : E →L[𝕜] F} (hf : DifferentiableAt 𝕜 f a)
     (hL : HasFDerivAt (fun x ↦ (f x).1) L a) (v : E) : (fderiv 𝕜 f a v).1 = L v := by
   simp [← hL.fderiv, fderiv.fst hf]
+
+/-- The derivative within `s` of the first coordinate `x ↦ (f x).1` of a map `f : E → F × G` is the
+first coordinate of the derivative of `f` within `s`. -/
+theorem fderivWithin_fst_apply {f : E → F × G} {s : Set E} (hs : UniqueDiffWithinAt 𝕜 s a)
+    (hf : DifferentiableWithinAt 𝕜 f s a) (v : E) :
+    fderivWithin 𝕜 (fun x ↦ (f x).1) s a v = (fderivWithin 𝕜 f s a v).1 := by
+  simp [fderivWithin.fst hs hf]
+
+/-- The derivative within `s` of the second coordinate `x ↦ (f x).2` of a map `f : E → F × G` is
+the second coordinate of the derivative of `f` within `s`. -/
+theorem fderivWithin_snd_apply {f : E → F × G} {s : Set E} (hs : UniqueDiffWithinAt 𝕜 s a)
+    (hf : DifferentiableWithinAt 𝕜 f s a) (v : E) :
+    fderivWithin 𝕜 (fun x ↦ (f x).2) s a v = (fderivWithin 𝕜 f s a v).2 := by
+  simp [fderivWithin.snd hs hf]
 
 /-- The derivative of a map of products that preserves the first coordinate near `x` preserves
 that coordinate. Its second component is the derivative of the second coordinate function. -/

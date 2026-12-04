@@ -106,7 +106,7 @@ public section
 
 namespace TauCeti
 
-open InnerProductSpace Laplacian MeasureTheory Metric Set Filter Topology
+open InnerProductSpace Laplacian _root_.MeasureTheory Metric Set Filter Topology
 open scoped Convolution
 
 /-! ### The Green operator on `L¹` of the ball -/
