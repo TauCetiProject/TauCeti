@@ -21,6 +21,8 @@ bracket term, and the real two-form `⟨ν, F_α⟩` is the exact form `d⟨ν, 
 
 ## Main results
 
+* `TauCeti.Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap`: a coadjoint-fixed `ν`,
+  read on the model space, is invariant under the adjoint action, `ν ∘ Ad(g) = ν`.
 * `TauCeti.Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ`: `⟨ν, F_α⟩ = d⟨ν, α⟩` for a
   coadjoint-fixed `ν` and every `𝔤`-valued one-form `α`.
 
@@ -47,6 +49,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H']
   {I' : ModelWithCorners ℝ E' H'} {M : Type*} [TopologicalSpace M] [ChartedSpace H' M]
   [IsManifold I' 2 M]
+
+/-- A covector `ν` fixed by the coadjoint action, read as a continuous functional on the model
+space, is invariant under the adjoint action: `ν ∘ Ad(g) = ν`. -/
+theorem toContinuousLinearMap_apply_adjointContinuousLinearMap
+    {ν : Module.Dual ℝ (GroupLieAlgebra I G)} (hν : ∀ g : G, coadjointRepresentation ℝ I G g ν = ν)
+    (g : G) (X : E) :
+    (LinearMap.toContinuousLinearMap ν : E →L[ℝ] ℝ) (adjointContinuousLinearMap (I := I) g X) =
+      (LinearMap.toContinuousLinearMap ν : E →L[ℝ] ℝ) X := by
+  -- `g` stabilizes `ν`, and the stabilizer condition reads `ν ∘ Ad(g) = ν`.
+  exact mem_stabilizer_coadjointRepresentation_iff.1 (Representation.mem_stabilizer.2 (hν g)) X
 
 /-- **The curvature pairing with a coadjoint-fixed covector is exact.** Let `β` be the bracket of
 the Lie algebra `𝔤` of `G`, read on the model space, and let `ν ∈ 𝔤*` be fixed by the coadjoint

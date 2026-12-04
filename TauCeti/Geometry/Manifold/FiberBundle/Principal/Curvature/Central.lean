@@ -15,23 +15,22 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
 
 Let `P → B` be a smooth principal `G`-bundle with Lie algebra `𝔤`, and let `ν ∈ 𝔤*` be fixed by the
 coadjoint action, `ν ∘ Ad(g) = ν` for every `g ∈ G`. Such a covector vanishes on `[𝔤, 𝔤]`, so it
-only sees the central part of a `𝔤`-valued form: for a compact group, with its invariant splitting
-`𝔤 = 𝔷 ⊕ [𝔤, 𝔤]`, the coadjoint-fixed covectors are functionals on the centre `𝔷`, and for a
-connected one they are all of them. This file shows that pairing the curvature of a connection
-with `ν` gives a closed two-form on the base whose de Rham class depends only on the bundle. For a
-connected group these classes, over all `ν`, are the components of the class of the central
-curvature in `H²(B; 𝔷)`. For a disconnected group the component group acts on `𝔷`, possibly
-nontrivially, and the central curvature has a class with coefficients in the flat bundle
-`P ×_Ad 𝔷`; only its components along the coadjoint-fixed covectors are treated here.
+is a functional on `𝔤/[𝔤, 𝔤]` and sees a `𝔤`-valued form only modulo brackets. This file shows
+that pairing the curvature of a connection with `ν` gives a closed two-form on the base whose de
+Rham class depends only on the bundle.
 
-**Pairings of tensorial forms descend.** A tensorial form `η` of type `Ad` on the total space
-(`TauCeti.PrincipalBundle.IsAdTensorialForm`) is horizontal and satisfies `R_g^* η = Ad(g⁻¹) ∘ η`,
-so the real form `⟨ν, η⟩` is horizontal and invariant under the action. It is therefore basic for
-the bundle projection `π` (`TauCeti.PrincipalBundle.IsAdTensorialForm.isBasic_mapCoeff`), and it is
-the pullback of a unique form `⟨ν, η⟩_B` on the base
-(`TauCeti.PrincipalBundle.IsAdTensorialForm.descendedPairing`,
-`TauCeti.PrincipalBundle.IsAdTensorialForm.eq_descendedPairing_iff`). No connectedness of `G` is
-needed: `ν` is fixed by the whole group, so the pairing is invariant under every component.
+The name *central* comes from the case `𝔤 = 𝔷 ⊕ [𝔤, 𝔤]`, with `𝔷` the centre, which holds for
+instance for a compact group with its invariant splitting. There `𝔤/[𝔤, 𝔤] = 𝔷`, so `ν` only sees
+the central part of a form, and for a compact connected group every functional on `𝔷` extended by
+zero on `[𝔤, 𝔤]` is coadjoint-fixed: the classes over all `ν` are then the components of the class
+of the central curvature in `H²(B; 𝔷)`. In general `𝔤/[𝔤, 𝔤]` need not be `𝔷`: for the Heisenberg
+group `𝔷 = [𝔤, 𝔤]`, so every coadjoint-fixed `ν` vanishes on the centre. For a disconnected group
+the component group may act nontrivially, and only the components along coadjoint-fixed covectors
+are treated here.
+
+The pairing of a tensorial form `η` with `ν` descends to the base as the form `⟨ν, η⟩_B`
+(`TauCeti.PrincipalBundle.IsAdTensorialForm.descendedPairing`, for the `Ad`-invariant map
+`L = ν`); no connectedness of `G` is needed.
 
 **The central curvature form.** The curvature `F_A` of a connection form `A` is tensorial, so it
 gives the two-form `c_ν(A) = ⟨ν, F_A⟩_B` on the base, with `π^* c_ν(A) = ⟨ν, F_A⟩`
@@ -46,9 +45,10 @@ does not make `c_ν(A)` exact; but it makes `c_ν(A)` closed
 
 `c_ν(A + a) = c_ν(A) + d ⟨ν, a⟩_B`
 
-(`TauCeti.PrincipalBundle.IsConnectionForm.curvaturePairing_add`): the central parts of the
-curvatures differ by the exterior derivative of the central part of `a`, which, unlike `⟨ν, A⟩`, is
-a form on the base. Hence the de Rham class `[c_ν(A)] ∈ H²(B)` is the same for all connection forms
+(`TauCeti.PrincipalBundle.IsConnectionForm.curvaturePairing_add`): the pairings of the curvatures
+with `ν` differ by the exterior derivative of the pairing `⟨ν, a⟩_B` of `a` with `ν`, which, unlike
+`⟨ν, A⟩`, is a form on the base. Hence the de Rham class `[c_ν(A)] ∈ H²(B)` is the same for all
+connection forms
 (`TauCeti.PrincipalBundle.IsConnectionForm.deRhamCohomology_mk_curvaturePairing_eq`), so it is an
 invariant of the principal bundle. A flat connection, `F_A = 0`, has `c_ν(A) = 0`, so if some
 connection is flat then the class of every connection vanishes
@@ -62,15 +62,11 @@ gauge group and whether or not `G` is connected.
 
 ## Main definitions
 
-* `TauCeti.PrincipalBundle.IsAdTensorialForm.descendedPairing`: the form `⟨ν, η⟩_B` on the base
-  whose pullback is the pairing of a tensorial form `η` with a coadjoint-fixed `ν`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.curvaturePairing`: the central curvature form
   `c_ν(A) = ⟨ν, F_A⟩_B`.
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.IsAdTensorialForm.isBasic_mapCoeff`: the pairing of a tensorial form
-  with a coadjoint-fixed covector is basic.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isClosed_curvaturePairing`: `c_ν(A)` is closed.
 * `TauCeti.PrincipalBundle.IsConnectionForm.curvaturePairing_add`:
   `c_ν(A + a) = c_ν(A) + d ⟨ν, a⟩_B`.
@@ -97,9 +93,9 @@ public section
 
 noncomputable section
 
-open Bundle Function Manifold MulOpposite Set
+open Bundle Function Manifold Set
 open scoped ContDiff Manifold
-open TauCeti.ManifoldTotalSpace (proj proj_smul)
+open TauCeti.ManifoldTotalSpace (proj)
 
 namespace TauCeti.PrincipalBundle
 
@@ -117,82 +113,6 @@ variable {B G : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {ν : Module.Dual ℝ (GroupLieAlgebra IG G)}
 
-/-! ### Pairings of tensorial forms with coadjoint-fixed covectors -/
-
-namespace IsAdTensorialForm
-
-variable {k : ℕ} {η η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k}
-
-/-- **Central pairings of tensorial forms are basic.** For a tensorial form `η` of type `Ad` and a
-covector `ν` fixed by the coadjoint action, the real form `⟨ν, η⟩` is horizontal and invariant
-under the action, so it is basic for the bundle projection. -/
-theorem isBasic_mapCoeff (hη : IsAdTensorialForm η)
-    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ IG G g ν = ν) :
-    RoughForm.IsBasic (V := ℝ) IB (proj G P)
-      (SmoothForm.mapCoeff (F := EG) (LinearMap.toContinuousLinearMap ν) η).val := by
-  refine RoughForm.isBasic_of_mpullback_eq (σ := fun g : G ↦ fun x ↦ op g • x)
-    (ManifoldTotalSpace.contMDiff_proj 1 G P IB IG |>.mdifferentiable one_ne_zero)
-    (fun g ↦ (contMDiff_const_smul (op g)).mdifferentiable one_ne_zero)
-    (fun g ↦ funext (proj_smul (op g)))
-    (fun x y h ↦ .inr (exists_op_smul_eq_of_proj_eq h))
-    (fun x v j hj ↦ ?_) fun g ↦ ?_
-  · rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
-      hη.apply_eq_zero_of_mfderiv_proj_eq_zero v hj, map_zero]
-  · refine funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
-    rw [mpullback_apply, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
-      RoughForm.mapCoeff_apply, hη.apply_mfderiv_op_smul]
-    -- `ν` is fixed by the coadjoint action of `g`, which reads `ν ∘ Ad(g⁻¹)`.
-    exact (Lie.coadjointRepresentation_apply g ν (η.val x v)).symm.trans
-      (LinearMap.congr_fun (hν g) (η.val x v))
-
-variable [IB.Boundaryless] [IG.Boundaryless]
-
-/-- The **central pairing** `⟨ν, η⟩_B` of a tensorial form `η` of type `Ad` with a covector `ν`
-fixed by the coadjoint action: the unique form on the base whose pullback along the bundle
-projection is `⟨ν, η⟩` (`TauCeti.PrincipalBundle.IsAdTensorialForm.eq_descendedPairing_iff`). -/
-def descendedPairing (hη : IsAdTensorialForm η)
-    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ IG G g ν = ν) : SmoothForm IB B ℝ k :=
-  SmoothForm.descendedForm (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG)
-    (ManifoldTotalSpace.proj_surjective G P) _ (hη.isBasic_mapCoeff hν)
-
-variable {hν : ∀ g : G, Lie.coadjointRepresentation ℝ IG G g ν = ν}
-
-/-- The central pairing of a tensorial form pulls back to `⟨ν, η⟩` on the total space. -/
-@[simp]
-theorem mpullback_proj_descendedPairing (hη : IsAdTensorialForm η) :
-    SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
-        (hη.descendedPairing hν) =
-      SmoothForm.mapCoeff (F := EG) (LinearMap.toContinuousLinearMap ν) η :=
-  SmoothForm.mpullback_descendedForm
-
-/-- The central pairing of a tensorial form `η` is the unique form on the base pulling back to
-`⟨ν, η⟩`. -/
-theorem eq_descendedPairing_iff (hη : IsAdTensorialForm η) {β : SmoothForm IB B ℝ k} :
-    β = hη.descendedPairing hν ↔
-      SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) β =
-        SmoothForm.mapCoeff (F := EG) (LinearMap.toContinuousLinearMap ν) η :=
-  SmoothForm.eq_descendedForm_iff
-
-/-- The central pairing of a tensorial form, evaluated on images of tangent vectors of the total
-space under the derivative of the projection, is `⟨ν, η⟩`. -/
-theorem descendedPairing_apply_mfderiv (hη : IsAdTensorialForm η) (x : ManifoldTotalSpace G P)
-    (v : Fin k → TangentSpace (IB.prod IG) x) :
-    (hη.descendedPairing hν).val (proj G P x) (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) =
-      ν (η.val x v) := by
-  rw [descendedPairing, SmoothForm.descendedForm_apply_mfderiv, SmoothForm.coe_mapCoeff,
-    RoughForm.mapCoeff_apply]
-  -- `ν` read as a continuous functional on the model space `EG`.
-  rfl
-
-/-- The central pairing is additive in the tensorial form. -/
-theorem descendedPairing_add (hη : IsAdTensorialForm η) (hη' : IsAdTensorialForm η') :
-    (hη.add hη').descendedPairing hν = hη.descendedPairing hν + hη'.descendedPairing hν := by
-  symm
-  rw [eq_descendedPairing_iff, map_add, mpullback_proj_descendedPairing,
-    mpullback_proj_descendedPairing, map_add]
-
-end IsAdTensorialForm
-
 /-! ### The central curvature form -/
 
 namespace IsConnectionForm
@@ -209,7 +129,8 @@ bracket of the Lie algebra, read on the model space. -/
 def curvaturePairing (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hA : IsConnectionForm A) (hν : ∀ g : G, Lie.coadjointRepresentation ℝ IG G g ν = ν) :
     SmoothForm IB B ℝ 2 :=
-  (hA.isAdTensorialForm_gaugeCurvature hβ).descendedPairing hν
+  (hA.isAdTensorialForm_gaugeCurvature hβ).descendedPairing
+    (Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap hν)
 
 variable {hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆}
   {hν : ∀ g : G, Lie.coadjointRepresentation ℝ IG G g ν = ν}
@@ -259,12 +180,13 @@ theorem isClosed_curvaturePairing (hA : IsConnectionForm A) :
   exact mextDerivₗ_mem_closedForms _ 1 _
 
 /-- **Change of connection.** For a connection form `A` and a tensorial one-form `a`, the central
-curvature forms of `A + a` and `A` differ by the exterior derivative of the central pairing of `a`:
-`c_ν(A + a) = c_ν(A) + d ⟨ν, a⟩_B`. -/
+curvature forms of `A + a` and `A` differ by the exterior derivative of the pairing `⟨ν, a⟩_B` of
+`a` with `ν`: `c_ν(A + a) = c_ν(A) + d ⟨ν, a⟩_B`. -/
 theorem curvaturePairing_add {a : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
     (hA : IsConnectionForm A) (ha : IsAdTensorialForm a) :
     (hA.add_isAdTensorialForm ha).curvaturePairing hβ hν =
-      hA.curvaturePairing hβ hν + mextDerivₗ IB 1 (ha.descendedPairing hν) := by
+      hA.curvaturePairing hβ hν + mextDerivₗ IB 1
+        (ha.descendedPairing (Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap hν)) := by
   symm
   rw [eq_curvaturePairing_iff, map_add, mpullback_proj_curvaturePairing_eq_mextDerivₗ,
     ← SmoothForm.mextDerivₗ_mpullback, IsAdTensorialForm.mpullback_proj_descendedPairing,
@@ -272,16 +194,15 @@ theorem curvaturePairing_add {a : SmoothForm (IB.prod IG) (ManifoldTotalSpace G 
   exact (Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ hβ hν (A + a)).symm
 
 /-- **Two connections.** The central curvature forms of two connection forms `A` and `A'` differ
-by the exterior derivative of the central pairing of the tensorial one-form `A - A'`:
+by the exterior derivative of the pairing with `ν` of the tensorial one-form `A - A'`:
 `c_ν(A) = c_ν(A') + d ⟨ν, A - A'⟩_B`. -/
 theorem curvaturePairing_eq_add_mextDerivₗ (hA : IsConnectionForm A) (hA' : IsConnectionForm A') :
     hA.curvaturePairing hβ hν = hA'.curvaturePairing hβ hν +
-      mextDerivₗ IB 1 ((hA.isAdTensorialForm_sub hA').descendedPairing hν) := by
-  symm
-  rw [eq_curvaturePairing_iff, map_add, mpullback_proj_curvaturePairing_eq_mextDerivₗ,
-    ← SmoothForm.mextDerivₗ_mpullback, IsAdTensorialForm.mpullback_proj_descendedPairing,
-    ← map_add, ← map_add, add_sub_cancel]
-  exact (Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ hβ hν A).symm
+      mextDerivₗ IB 1 ((hA.isAdTensorialForm_sub hA').descendedPairing
+        (Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap hν)) := by
+  -- `A = A' + (A - A')`, and `curvaturePairing` does not depend on the proof of being a connection.
+  simpa only [add_sub_cancel] using
+    curvaturePairing_add (hβ := hβ) (hν := hν) hA' (hA.isAdTensorialForm_sub hA')
 
 /-- **The central curvature class does not depend on the connection.** Any two connection forms
 `A` and `A'` have cohomologous central curvature forms, `[c_ν(A)] = [c_ν(A')]` in `H²(B)`: the
@@ -325,9 +246,8 @@ theorem curvaturePairing_mpullback_gaugeMap (hA : IsConnectionForm A)
   rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, SmoothForm.coe_mapCoeff,
     SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, RoughForm.mapCoeff_apply,
     hA.gaugeCurvature_mpullback_gaugeMap_apply hβ (contMDiff_of_mem_gaugeGroup hu)]
-  -- `ν` is fixed by the coadjoint action of `u(x)`, which reads `ν ∘ Ad(u(x)⁻¹)`.
-  exact (Lie.coadjointRepresentation_apply (u x) ν _).symm.trans
-    (LinearMap.congr_fun (hν (u x)) ((gaugeCurvature β A).val x ![v, w]))
+  exact Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap hν (u x)⁻¹
+    ((gaugeCurvature β A).val x ![v, w])
 
 end IsConnectionForm
 
