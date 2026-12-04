@@ -11,10 +11,11 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
-import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Integral.LogarithmicGrowth
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.Separation.Hausdorff
 
 /-!
@@ -27,23 +28,24 @@ measure is proportional to the weight
 This is the law of Anderson–Guionnet–Zeitouni, (2.6.1), whose potential is `β V / 2` in the
 normalization used here. For `V x = x² / 2` it is the Hermite beta ensemble
 `TauCeti.Probability.hermiteBetaEnsemble` (`TauCeti.Probability.betaGas_sq_div_two`), which
-Anderson–Guionnet–Zeitouni, Theorem 2.5.2, identify with the unordered eigenvalue law of the GOE
-and GUE at `β = 1, 2`. In their
-Theorem 2.6.1 the empirical measure of the gas satisfies a large deviation principle whose rate is
-the logarithmic energy `TauCeti.Probability.logarithmicEnergy` of the same potential `V`, shifted
-by its minimum; neither identification is proved in this file.
+Anderson–Guionnet–Zeitouni, Theorem 2.5.2, rescaled by `√n`, identify at `β = 1, 2` with the
+unordered eigenvalue law of the GOE and GUE whose off-diagonal entries have variance `1 / n`. In
+their Theorem 2.6.1 the empirical measure of the gas satisfies a large deviation principle whose
+rate is `β / 2` times the logarithmic energy `TauCeti.Probability.logarithmicEnergy` of the same
+potential `V` minus its minimum value; neither identification is proved in this file.
 
 The partition function is finite under a logarithmic growth condition on the potential. Since
 `|x - y| ≤ (1 + |x|) (1 + |y|)` and every index lies in `n - 1` pairs, the weight is at most a
 product of the one-coordinate factors `exp (-(β n / 2) V y) (1 + |y|) ^ (β (n - 1))`. If
 `V y ≥ c log |y|` outside a compact set, such a factor decays like
 `|y| ^ (-(β n c / 2 - β (n - 1)))`, which is integrable for every `n` once `c ≥ 2` and
-`β c > 2`. In the condition of Anderson–Guionnet–Zeitouni, (2.6.2), `β c / 2` exceeds some
-`β' > 1` with `β' ≥ β`, which gives both. For `V x = x² / 2` it holds for every `c`. The weight
-is positive at every configuration without collisions, and these form a nonempty open set, so
-the partition function of an integrable weight is positive. Dividing by it gives a probability
-density invariant under permutations of the particles. For one particle the gas is the law with
-density proportional to `exp (-β V / 2)`.
+`β c > 2` (`TauCeti.integrable_exp_neg_mul_mul_one_add_abs_rpow`). In the condition of
+Anderson–Guionnet–Zeitouni, (2.6.2), `β c / 2` exceeds some `β' > 1` with `β' ≥ β`, which gives
+both. For `V x = x² / 2` it holds for every `c`. The weight is positive at every configuration
+without collisions, and these form a nonempty open set, so the partition function of an integrable
+weight is positive. Dividing by it gives a probability density invariant under permutations of
+the particles. For one particle the gas is the law with density proportional to
+`exp (-β V / 2)`.
 
 ## Main definitions
 
@@ -185,55 +187,8 @@ theorem betaGasWeight_le_prod (V : ℝ → ℝ) (hβ : 0 ≤ β) (n : ℕ) (x : 
           Finset.mul_sum, exp_sum, ← Finset.prod_mul_distrib]
         refine Finset.prod_congr rfl fun i _ ↦ ?_
         have hi := i.pos
-        rw [Finset.prod_const, Finset.card_compl, Finset.card_singleton, Fintype.card_fin,
-          ← Real.rpow_natCast, ← Real.rpow_mul (by positivity), Nat.cast_sub (by omega),
-          Nat.cast_one]
-
-/-- A one-coordinate factor `exp (-a V y) (1 + |y|) ^ b` is integrable when `V y ≥ c log |y|`
-outside a compact set and `a c - b > 1`. -/
-private theorem integrable_exp_neg_mul_mul_one_add_abs_rpow (hV : LowerSemicontinuous V)
-    {a b c : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c) (habc : b + 1 < a * c)
-    (hVc : ∀ᶠ x in cocompact ℝ, c ≤ V x / Real.log |x|) :
-    Integrable (fun y ↦ rexp (-a * V y) * (1 + |y|) ^ b) := by
-  -- the potential minus `c log (1 + |y|)`, scaled by `a`, is bounded below
-  set h : ℝ → ℝ := fun y ↦ a * V y - a * c * Real.log (1 + |y|) with hh
-  have hlog : Continuous fun y : ℝ ↦ Real.log (1 + |y|) :=
-    (continuous_const.add continuous_abs).log fun y ↦ (by positivity : (0 : ℝ) < 1 + |y|).ne'
-  have hlsc : LowerSemicontinuous h :=
-    ((continuous_const_mul a).comp_lowerSemicontinuous hV (monotone_mul_left_of_nonneg ha)).add
-      (continuous_const.mul hlog).neg.lowerSemicontinuous
-  have habs : Tendsto (fun x : ℝ ↦ |x|) (cocompact ℝ) atTop :=
-    (tendsto_norm_cocompact_atTop (E := ℝ)).congr Real.norm_eq_abs
-  obtain ⟨K, hK, hKc⟩ := mem_cocompact.mp (hVc.and (habs.eventually_gt_atTop 1))
-  obtain ⟨m, hm⟩ := (hlsc.lowerSemicontinuousOn K).bddBelow_of_isCompact hK
-  have hbound (y : ℝ) : min m (-(a * c * Real.log 2)) ≤ h y := by
-    by_cases hy : y ∈ K
-    · exact (min_le_left _ _).trans (hm ⟨y, hy, rfl⟩)
-    obtain ⟨hyV, hy1⟩ := hKc hy
-    refine (min_le_right _ _).trans ?_
-    have hy0 : 0 < |y| := by linarith
-    -- outside `K`, `c log (1 + |y|) ≤ c (log 2 + log |y|) ≤ c log 2 + V y`
-    have hcV : c * Real.log |y| ≤ V y := (le_div_iff₀ (Real.log_pos hy1)).mp hyV
-    have h2 : Real.log (1 + |y|) ≤ Real.log 2 + Real.log |y| := by
-      rw [← Real.log_mul two_ne_zero hy0.ne']
-      exact Real.log_le_log (by positivity) (by linarith)
-    have := mul_le_mul_of_nonneg_left h2 hc
-    simp only [hh]
-    nlinarith [mul_le_mul_of_nonneg_left this ha]
-  set M := min m (-(a * c * Real.log 2))
-  refine Integrable.mono' ((integrable_one_add_norm (E := ℝ) (μ := volume)
-      (r := a * c - b) (by simp; linarith)).const_mul (rexp (-M)))
-    ((((hV.measurable.const_mul (-a)).exp).mul (by fun_prop)).aestronglyMeasurable)
-    (Eventually.of_forall fun y ↦ ?_)
-  have hy : 0 < 1 + |y| := by positivity
-  rw [Real.norm_of_nonneg (by positivity), Real.norm_eq_abs]
-  -- `exp (-a V y) = exp (-h y) (1 + |y|) ^ (-a c)`
-  have hsplit : rexp (-a * V y) = rexp (-h y) * (1 + |y|) ^ (-(a * c)) := by
-    rw [Real.rpow_def_of_pos hy, ← exp_add, hh]
-    ring_nf
-  rw [hsplit, mul_assoc, ← Real.rpow_add hy, show -(a * c) + b = -(a * c - b) by ring]
-  gcongr
-  linarith [hbound y]
+        simp [Finset.card_compl, ← Real.rpow_natCast,
+          ← Real.rpow_mul (by positivity : 0 ≤ 1 + |x i|), Nat.cast_sub (by omega : 1 ≤ n)]
 
 /-- **The beta gas weight is integrable under logarithmic growth** of the potential: if `V` is
 lower semicontinuous and `V x ≥ c log |x|` outside a compact set, with `c ≥ 2` and `β c > 2`,
@@ -256,10 +211,8 @@ theorem integrable_betaGasWeight (hV : LowerSemicontinuous V) {c : ℝ} (hc : 2 
 satisfies the growth condition of `TauCeti.Probability.integrable_betaGasWeight` for every `c`. -/
 theorem tendsto_sq_div_two_div_log_abs :
     Tendsto (fun x : ℝ ↦ x ^ 2 / 2 / Real.log |x|) (cocompact ℝ) atTop := by
-  have habs : Tendsto (fun x : ℝ ↦ |x|) (cocompact ℝ) atTop :=
-    (tendsto_norm_cocompact_atTop (E := ℝ)).congr Real.norm_eq_abs
-  refine tendsto_atTop_mono' _ ?_ (habs.atTop_div_const two_pos)
-  filter_upwards [habs.eventually_gt_atTop 1] with x hx
+  refine tendsto_atTop_mono' _ ?_ (tendsto_abs_cocompact_atTop.atTop_div_const two_pos)
+  filter_upwards [tendsto_abs_cocompact_atTop.eventually_gt_atTop 1] with x hx
   have hlog := Real.log_pos hx
   -- `0 < log |x| ≤ |x|`, so `x² / (2 log |x|) ≥ |x| / 2`
   have hle : Real.log |x| ≤ |x| := (Real.log_le_sub_one_of_pos (by linarith)).trans (by linarith)
@@ -282,7 +235,7 @@ theorem betaGasPartition_pos (h : Integrable (betaGasWeight V β n)) :
     0 < betaGasPartition V β n := by
   rw [betaGasPartition_def, integral_pos_iff_support_of_nonneg (betaGasWeight_nonneg V β n) h]
   -- the configurations without collisions form a nonempty open set where the weight is positive
-  refine ((TauCeti.isOpen_setOf_injective (ι := Fin n) (Y := ℝ)).measure_pos volume
+  refine ((TauCeti.isOpen_setOfPred_injective (ι := Fin n) (Y := ℝ)).measure_pos volume
     ⟨fun i ↦ (i : ℝ), fun i j h ↦ Fin.ext (Nat.cast_injective h)⟩).trans_le
     (measure_mono fun x hx ↦ (betaGasWeight_pos hx).ne')
 

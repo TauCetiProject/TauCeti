@@ -40,7 +40,7 @@ neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluatin
   as `y → b`, then `g b = f a` for maps into a Hausdorff space continuous at `a` and `b`.
 * `TauCeti.isOpen_forall_ne_fun`: `{ x : X | ∀ i, f x ≠ g x i }` is open for continuous maps into
   a Hausdorff space and finitely many indices.
-* `TauCeti.isOpen_setOf_injective`: the injective maps from a finite type into a Hausdorff space
+* `TauCeti.isOpen_setOfPred_injective`: the injective maps from a finite type into a Hausdorff space
   form an open set of the product.
 * `TauCeti.exists_mem_nhds_eventually_subset_setOf_forall_ne`: if `f x` avoids the limits `c₀ i`
   of finitely many converging values `cₙ i`, a neighbourhood of `x` eventually avoids the `cₙ i`.
@@ -98,7 +98,7 @@ theorem isOpen_forall_ne_fun {X Y ι : Type*} [TopologicalSpace X] [TopologicalS
 
 /-- The injective maps from a finite type into a Hausdorff space, the configurations of finitely
 many points without collisions, form an open subset of the product. -/
-theorem isOpen_setOf_injective {ι Y : Type*} [TopologicalSpace Y] [T2Space Y] [Finite ι] :
+theorem isOpen_setOfPred_injective {ι Y : Type*} [TopologicalSpace Y] [T2Space Y] [Finite ι] :
     IsOpen {f : ι → Y | Function.Injective f} := by
   have : {f : ι → Y | Function.Injective f} = ⋂ i, ⋂ j, {f : ι → Y | f i = f j → i = j} := by
     ext f
