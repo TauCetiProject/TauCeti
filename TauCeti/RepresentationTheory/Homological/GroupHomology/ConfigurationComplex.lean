@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Homology.ChainComplex.Exact
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
 import TauCeti.Algebra.BigOperators.AlternatingSum
+import TauCeti.RepresentationTheory.Rep.HomologicalComplex
 
 /-!
 # The complex of ordered configurations
@@ -452,6 +453,7 @@ variable (k G X) in
 /-- The complex of ordered configurations is exact in degree `n + 1` when `n + 2 < |X|`. -/
 theorem configurationComplex_exactAt {n : ℕ} (hn : (n + 2 : ℕ∞) < ENat.card X) :
     (configurationComplex k G X).ExactAt (n + 1) :=
+  -- `configurationComplex` unfolds to `ChainComplex.of` of the alternating sums of faces
   ChainComplex.of_exactAt_succ _ _
     (fun n ↦ configurationDifferential_comp_configurationDifferential k G X (n + 1)) n <|
       (Rep.exact_iff_function_exact _).2 <|
@@ -487,16 +489,6 @@ abbrev augmentedConfigurationComplex : ChainComplex (Rep k G) ℕ :=
   (configurationComplex k G X).augment (permutationAugmentation k G (Fin 1 ↪ X))
     (configurationComplex_d_comp_permutationAugmentation k G X)
 
-variable {k G} in
-/-- A complex of representations is exact in degree `n + 1` if and only if the linear maps
-underlying its differentials into and out of that degree are exact. -/
-private theorem exactAt_succ_iff_function_exact (K : ChainComplex (Rep k G) ℕ) (n : ℕ) :
-    K.ExactAt (n + 1) ↔ Function.Exact (K.d (n + 2) (n + 1)).hom (K.d (n + 1) n).hom := by
-  rw [HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp),
-    Rep.exact_iff_function_exact]
-  simp only [HomologicalComplex.shortComplexFunctor'_obj_f,
-    HomologicalComplex.shortComplexFunctor'_obj_g]
-
 /-- In degree `1`, exactness of the augmented complex is exactness at `k[Fin 1 ↪ X]` of the
 alternating sum of faces and the augmentation. -/
 private theorem augmentedConfigurationComplex_exactAt_one_iff :
@@ -504,8 +496,9 @@ private theorem augmentedConfigurationComplex_exactAt_one_iff :
       Function.Exact (configurationDifferential k G X 1).hom
         (permutationAugmentation k G (Fin 1 ↪ X)).hom := by
   have w := configurationComplex_d_comp_permutationAugmentation k G X
-  rw [exactAt_succ_iff_function_exact, ChainComplex.augment_d_succ_succ _ _ w 1 0,
-    ChainComplex.augment_d_one_zero _ _ w, configurationComplex_d]
+  rw [HomologicalComplex.rep_exactAt_iff_function_exact _ 2 1 0 (by simp) (by simp),
+    ChainComplex.augment_d_succ_succ _ _ w 1 0, ChainComplex.augment_d_one_zero _ _ w,
+    configurationComplex_d]
   -- the terms of the two sides agree by `ChainComplex.augment_X_succ` and
   -- `configurationComplex_X`, which hold by `rfl`
   exact Iff.rfl
@@ -516,7 +509,9 @@ private theorem augmentedConfigurationComplex_exactAt_add_two_iff {n : ℕ} :
     (augmentedConfigurationComplex k G X).ExactAt (n + 2) ↔
       (configurationComplex k G X).ExactAt (n + 1) := by
   have w := configurationComplex_d_comp_permutationAugmentation k G X
-  rw [exactAt_succ_iff_function_exact _ (n + 1), exactAt_succ_iff_function_exact _ n,
+  rw [HomologicalComplex.rep_exactAt_iff_function_exact _ (n + 3) (n + 2) (n + 1) (by simp)
+      (by simp),
+    HomologicalComplex.rep_exactAt_iff_function_exact _ (n + 2) (n + 1) n (by simp) (by simp),
     ChainComplex.augment_d_succ_succ _ _ w (n + 2) (n + 1),
     ChainComplex.augment_d_succ_succ _ _ w (n + 1) n]
   -- the terms of the two sides agree by `ChainComplex.augment_X_succ`, which holds by `rfl`
