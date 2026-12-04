@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import TauCeti.Topology.OpenPartialHomeomorph.Composition
 
 /-!
 # Cutting a function off in a chart
@@ -36,15 +35,6 @@ space to a manifold.
   derivative of the bump.
 * `ContDiffBump.fderiv_mul_comp_extChartAt_symm_eq_zero`: its derivative vanishes outside the
   closed support ball of the bump.
-* `OpenPartialHomeomorph.eq_indicator_comp_of_support_subset`: a function supported in the source of
-  a chart `e`, which is `g` read in `e`, is `g ∘ e` on the source and `0` off it;
-  `OpenPartialHomeomorph.eventuallyEq_comp_of_eqOn_comp_symm`: a function agreeing with `g` in the
-  chart on an open set agrees with `g ∘ e` near the points that `e` maps there.
-* `OpenPartialHomeomorph.tsupport_indicator_comp_mono` and
-  `OpenPartialHomeomorph.hasCompactSupport_indicator_comp`: the closed support of `g` read in `e`
-  and extended by zero shrinks with the support of `g`, and is compact when `g` has compact support
-  in the chart target and the extension's closed support lies in the source, with no separation
-  axiom.
 * `OpenPartialHomeomorph.contMDiff_indicator_comp_extend_of_tsupport_subset`: for a chart `e` of
   the maximal atlas, a `C^n` function on the model space, read in the chart and extended by zero
   outside the chart source, is `C^n` when its support closes up inside the chart source.
@@ -139,58 +129,6 @@ theorem fderiv_mul_comp_extChartAt_symm_eq_zero {y : E}
 end ContDiffBump
 
 namespace OpenPartialHomeomorph
-
-section Indicator
-
-open Filter Topology
-
-variable {M H β : Type*} [TopologicalSpace M] [TopologicalSpace H] [Zero β]
-  {e : OpenPartialHomeomorph M H}
-
-/-- A function `u` supported in the source of `e`, which is `g` read in `e` on the target, is
-`g ∘ e` on the source and `0` off it. -/
-theorem eq_indicator_comp_of_support_subset {u : M → β} {g : H → β} (hu : support u ⊆ e.source)
-    (hug : ∀ z ∈ e.target, u (e.symm z) = g z) : u = e.source.indicator (g ∘ e) := by
-  ext x
-  by_cases hx : x ∈ e.source
-  · rw [indicator_of_mem hx, comp_apply, ← hug _ (e.map_source hx), e.left_inv hx]
-  · rw [indicator_of_notMem hx]
-    exact notMem_support.1 fun h ↦ hx (hu h)
-
-/-- If `u` read in `e` agrees with `g` on an open set `V`, then `u` agrees with `g ∘ e` near every
-point of the source that `e` maps into `V`. -/
-theorem eventuallyEq_comp_of_eqOn_comp_symm {α : Type*} {u : M → α} {g : H → α} {V : Set H}
-    (hV : IsOpen V) (hug : EqOn (u ∘ e.symm) g V) {x : M} (hx : x ∈ e.source) (hxV : e x ∈ V) :
-    u =ᶠ[𝓝 x] g ∘ e := by
-  have h : u ∘ e.symm =ᶠ[𝓝 (e x)] g := eventually_of_mem (hV.mem_nhds hxV) hug
-  exact (e.eventuallyEq_comp_symm_comp hx).trans (h.comp_tendsto (e.continuousAt hx))
-
-/-- If the support of `g` lies in that of `g'`, then the closed support of `g` read in `e` and
-extended by `0` lies in that of `g'` read in `e` and extended by `0`. -/
-theorem tsupport_indicator_comp_mono {γ : Type*} [Zero γ] {g : H → β} {g' : H → γ}
-    (h : support g ⊆ support g') :
-    tsupport (e.source.indicator (g ∘ e)) ⊆ tsupport (e.source.indicator (g' ∘ e)) := by
-  refine closure_mono fun x hx ↦ ?_
-  have hxs : x ∈ e.source := by_contra fun h' ↦ hx (indicator_of_notMem h' _)
-  rw [mem_support, indicator_of_mem hxs] at hx ⊢
-  exact h hx
-
-/-- `g` read in `e` and extended by `0` has compact support when `g` has compact support inside the
-target of `e` and the closed support of the extension lies in the source of `e`. No separation axiom
-is needed, unlike for `tsupport_indicator_comp_extend_subset`. -/
-theorem hasCompactSupport_indicator_comp {g : H → β} (hg : HasCompactSupport g)
-    (hgt : tsupport g ⊆ e.target) (hs : tsupport (e.source.indicator (g ∘ e)) ⊆ e.source) :
-    HasCompactSupport (e.source.indicator (g ∘ e)) := by
-  refine (hg.isCompact.image_of_continuousOn (e.continuousOn_symm.mono hgt)).of_isClosed_subset
-    (isClosed_tsupport _) fun x hx ↦ ⟨e x, ?_, e.left_inv (hs hx)⟩
-  -- Off the closed support of `g`, the extension vanishes near `x`.
-  by_contra h
-  refine notMem_tsupport_iff_eventuallyEq.2 ?_ hx
-  filter_upwards [e.open_source.mem_nhds (hs hx),
-    e.continuousAt (hs hx) ((isClosed_tsupport g).isOpen_compl.mem_nhds h)] with y hy hyg
-  rw [indicator_of_mem hy, comp_apply, image_eq_zero_of_notMem_tsupport hyg, Pi.zero_apply]
-
-end Indicator
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
