@@ -87,14 +87,11 @@ theorem isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_intersectio
     rw [hE.intersectionNumber_self k, e.hom.finrank_cohomology_trivial_of_isIso k 0,
       projectiveLine.finrank_cohomology_zero_trivial, Nat.cast_one]
   · -- A curve of genus zero over `k` is `ℙ¹_k`, and the degree over `k` is the degree on `ℙ¹_k`.
-    obtain ⟨e, he⟩ := finrank_cohomology_one_trivial_eq_zero_iff_exists_iso_projectiveLine.mp hg
-    have : e.inv.IsOver (Spec (.of k)) :=
-      ⟨by rw [← comp_over e.hom (Spec (.of k)), e.inv_hom_id_assoc]⟩
+    obtain ⟨e, _⟩ := finrank_cohomology_one_trivial_eq_zero_iff_exists_iso_projectiveLine.mp hg
     refine isExceptionalCurveOfFirstKind_iff_intersectionNumber.mpr ⟨hI, k, inferInstance,
       e.symm, ?_⟩
-    rw [LineBundleClass.intersectionNumber_def, Iso.symm_hom, ← LineBundleClass.pullback_comp,
-      LineBundleClass.eulerDegree_pullback_of_isIso e.inv (comp_over e.inv _),
-      ← LineBundleClass.intersectionNumber_def, hdeg]
+    rw [Iso.symm_hom, LineBundleClass.intersectionNumber_comp_of_isIso e.inv (comp_over e.inv _),
+      hdeg]
 
 /-- **Numerical recognition of exceptional curves on a projective scheme.** Over an algebraically
 closed field `k`, an effective Cartier divisor `E` on a projective `k`-scheme `X` that is a curve
