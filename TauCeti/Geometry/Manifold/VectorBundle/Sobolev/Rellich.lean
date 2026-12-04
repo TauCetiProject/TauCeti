@@ -66,7 +66,7 @@ inclusion at the exponent `q` suffices (`TauCeti.SobolevSection.exists_isCompact
 Each further order `r` first applies one Sobolev embedding and then the case `r - 1`. In dimension
 one every loss `r ≥ 1` is at least critical, and compactness into every finite `q` comes instead
 from the critical embedding into `W^{k,∞}(V)`
-(`TauCeti.SobolevSection.exists_isCompactOperator_of_finrank_le_of_ne_top`).
+(`TauCeti.SobolevSection.exists_isCompactOperator_of_finrank_le_of_ne_zero`).
 
 ## Main results
 
@@ -263,7 +263,7 @@ omit [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)
 /-- **Lowering the source exponent.** For `1 ≤ p' ≤ p`, a compact operator
 `W^{j,p'}(V) → W^{k,q}(V)` with prescribed chart data gives a compact operator
 `W^{j,p}(V) → W^{k,q}(V)` with the same chart data, by first lowering the exponent of the source. -/
-theorem exists_isCompactOperator_of_ofExponentLE {p' : ℝ≥0∞} [Fact (1 ≤ p')]
+theorem exists_isCompactOperator_of_le_of_exists {p' : ℝ≥0∞} [Fact (1 ≤ p')]
     {j : ℕ} (hp' : p' ≤ p)
     (h : ∃ T : SobolevSection A μ p' j →L[ℝ] SobolevSection A μ q k, IsCompactOperator T ∧
       ∀ w i, A.sectionChartData.chartValueL μ q k i (T w) =ᵐ[μ.restrict (A.image i)]
@@ -275,7 +275,7 @@ theorem exists_isCompactOperator_of_ofExponentLE {p' : ℝ≥0∞} [Fact (1 ≤ 
   refine ⟨T.comp (A.sectionChartData.ofExponentLEL μ j hp'), hT.comp_clm _, fun w i ↦ ?_⟩
   rw [ContinuousLinearMap.comp_apply]
   refine (hTc _ i).trans (.of_eq ?_)
-  rw [SectionChartData.chartValueL_ofExponentLEL, Lp.coeFn_ofExponentLEL]
+  rw [SectionChartData.coeFn_chartValueL_ofExponentLEL]
 
 omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
 /-- **Compactness by interpolation of exponents.** Let `1 ≤ p ≤ q < s ≤ ∞` and let `S` be a bounded
@@ -303,7 +303,7 @@ theorem exists_isCompactOperator_of_le [T2Space M] (hqp : q ≤ p) :
     ∃ T : SobolevSection A μ p (k + 1) →L[ℝ] SobolevSection A μ q k, IsCompactOperator T ∧
       ∀ w i, A.sectionChartData.chartValueL μ q k i (T w) =ᵐ[μ.restrict (A.image i)]
         A.sectionChartData.chartValueL μ p (k + 1) i w :=
-  exists_isCompactOperator_of_ofExponentLE A μ k hqp
+  exists_isCompactOperator_of_le_of_exists A μ k hqp
     ⟨A.sectionChartData.lowerOrderL μ q k, isCompactOperator_lowerOrderL A μ q k,
       fun w i ↦ .of_eq (by rw [SectionChartData.chartValueL_coe_lowerOrderL])⟩
 
@@ -322,14 +322,13 @@ private theorem exists_isCompactOperator_of_inv_add_eq_of_lt [T2Space M] {s : �
   have hlow : (A.sectionChartData.ofExponentLEL μ k (hpq.le.trans hqs.le)).comp S =
       A.sectionChartData.lowerOrderL μ p k :=
     ContinuousLinearMap.ext fun w ↦ SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ by
-      rw [ContinuousLinearMap.comp_apply, SectionChartData.chartValueL_ofExponentLEL,
-        Lp.coeFn_ofExponentLEL, SectionChartData.chartValueL_coe_lowerOrderL]
+      rw [ContinuousLinearMap.comp_apply, SectionChartData.coeFn_chartValueL_ofExponentLEL,
+        SectionChartData.chartValueL_coe_lowerOrderL]
       exact hS w i
   refine ⟨(A.sectionChartData.ofExponentLEL μ k hqs.le).comp S,
     isCompactOperator_ofExponentLEL_comp_of_lt A μ k S hpq.le hqs
       (by rw [hlow]; exact isCompactOperator_lowerOrderL A μ p k), fun w i ↦ ?_⟩
-  rw [ContinuousLinearMap.comp_apply, SectionChartData.chartValueL_ofExponentLEL,
-    Lp.coeFn_ofExponentLEL]
+  rw [ContinuousLinearMap.comp_apply, SectionChartData.coeFn_chartValueL_ofExponentLEL]
   exact hS w i
 
 /-- **The Rellich–Kondrachov theorem for Sobolev sections.** On a compact manifold without boundary
@@ -356,7 +355,7 @@ theorem exists_isCompactOperator_of_inv_lt_inv_add [T2Space M] (hn : 1 < finrank
     obtain ⟨t, hpt, ht₁, hνt, htq⟩ :=
       ENNReal.exists_le_lt_lt_add (ENNReal.inv_le_one.2 Fact.out) hν hq₀ (by simpa using hpq)
     have : Fact (1 ≤ t⁻¹) := ⟨ENNReal.one_le_inv.2 ht₁⟩
-    refine exists_isCompactOperator_of_ofExponentLE A μ k (ENNReal.inv_le_iff_inv_le.1 hpt) ?_
+    refine exists_isCompactOperator_of_le_of_exists A μ k (ENNReal.inv_le_iff_inv_le.1 hpt) ?_
     rcases le_or_gt q t⁻¹ with hqt | htq'
     · exact exists_isCompactOperator_of_le A μ k hqt
     · refine exists_isCompactOperator_of_inv_add_eq_of_lt A μ k
@@ -377,7 +376,7 @@ theorem exists_isCompactOperator_of_inv_lt_inv_add [T2Space M] (hn : 1 < finrank
     obtain ⟨T, hT, hTc⟩ := ih (p := (t - ν)⁻¹) (by
       rw [inv_inv]
       exact ENNReal.sub_lt_of_lt_add hνt.le htq)
-    refine exists_isCompactOperator_of_ofExponentLE A μ k (ENNReal.inv_le_iff_inv_le.1 hpt)
+    refine exists_isCompactOperator_of_le_of_exists A μ k (ENNReal.inv_le_iff_inv_le.1 hpt)
       ⟨T.comp S, hT.comp_clm S, fun w i ↦ (hTc (S w) i).trans (hS w i)⟩
 
 /-- **Rellich–Kondrachov compactness above the dimension.** On a compact manifold without boundary

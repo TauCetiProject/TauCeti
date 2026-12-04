@@ -20,7 +20,7 @@ of positive dimension and a nonzero fibre it is not compact
 (`TauCeti.SobolevSection.not_isCompactOperator_top`). This file proves that it becomes compact as
 soon as the target exponent is finite: for `k ≥ n`, `k ≥ 1`, `1 ≤ p ≤ ∞` and `1 ≤ q < ∞` there is
 a compact operator `W^{k+l,p}(V) → W^{l,q}(V)` keeping the chart data
-(`TauCeti.SobolevSection.exists_isCompactOperator_of_finrank_le_of_ne_top`; Adams–Fournier,
+(`TauCeti.SobolevSection.exists_isCompactOperator_of_finrank_le_of_ne_zero`; Adams–Fournier,
 Theorem 6.3, Part I, the case `mp = n`).
 
 The proof lowers `p` to `1` and interpolates. The Rellich inclusion
@@ -38,7 +38,7 @@ compactness of `W^{l+k,p}(V) → W^{l,q}(V)` for every `p` and every finite `q`.
 
 ## Main results
 
-* `TauCeti.SobolevSection.exists_isCompactOperator_of_finrank_le_of_ne_top`: for `n ≤ k`,
+* `TauCeti.SobolevSection.exists_isCompactOperator_of_finrank_le_of_ne_zero`: for `n ≤ k`,
   `k ≠ 0` and `q < ∞`, the embedding `W^{k+l,p}(V) → W^{l,q}(V)` is compact.
 
 ## References
@@ -73,16 +73,16 @@ without boundary of dimension `n`, given by a finite bundle atlas of a Hausdorff
 `k ≥ 1` with `n ≤ k`, `1 ≤ p ≤ ∞` and `1 ≤ q < ∞`. Then for every order `l` there is a compact
 operator `W^{k+l,p}(V) → W^{l,q}(V)` keeping the chart data.
 
-For a nonempty base of positive dimension `n = k` and a nonzero fibre, no operator into
-`W^{l,∞}(V)` keeping the chart data is compact (`TauCeti.SobolevSection.not_isCompactOperator_top`):
-the finite target exponent is needed. -/
-theorem exists_isCompactOperator_of_finrank_le_of_ne_top (hk : finrank ℝ E ≤ k) (hk₀ : k ≠ 0)
+For a nonempty base of positive dimension `n = k` and a nonzero fibre, no operator
+`W^{n+l,1}(V) → W^{l,∞}(V)` keeping the chart data is compact
+(`TauCeti.SobolevSection.not_isCompactOperator_top`): the finite target exponent is needed. -/
+theorem exists_isCompactOperator_of_finrank_le_of_ne_zero (hk : finrank ℝ E ≤ k) (hk₀ : k ≠ 0)
     (hq : q ≠ ⊤) (l : ℕ) :
     ∃ T : SobolevSection A volume p (k + l) →L[ℝ] SobolevSection A volume q l,
       IsCompactOperator T ∧
       ∀ w i, A.sectionChartData.chartValueL volume q l i (T w) =ᵐ[volume.restrict (A.image i)]
         A.sectionChartData.chartValueL volume p (k + l) i w := by
-  refine exists_isCompactOperator_of_ofExponentLE A volume l (Fact.out : (1 : ℝ≥0∞) ≤ p) ?_
+  refine exists_isCompactOperator_of_le_of_exists A volume l (Fact.out : (1 : ℝ≥0∞) ≤ p) ?_
   -- The bounded critical embedding into `W^{l,∞}(V)`.
   obtain ⟨S, hS⟩ := exists_continuousLinearMap_top_of_finrank_le (A := A) hk l
   -- Write the source order as `l + (d + 1)`, the order of the compact Rellich inclusion.
@@ -93,14 +93,13 @@ theorem exists_isCompactOperator_of_finrank_le_of_ne_top (hk : finrank ℝ E ≤
   have hlow : (A.sectionChartData.ofExponentLEL volume l le_top).comp S =
       A.sectionChartData.lowerOrdersL volume 1 l (d + 1) :=
     ContinuousLinearMap.ext fun w ↦ SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ by
-      rw [ContinuousLinearMap.comp_apply, SectionChartData.chartValueL_ofExponentLEL,
-        SectionChartData.chartValueL_lowerOrdersL, Lp.coeFn_ofExponentLEL]
+      rw [ContinuousLinearMap.comp_apply, SectionChartData.coeFn_chartValueL_ofExponentLEL,
+        SectionChartData.chartValueL_lowerOrdersL]
       exact hS w i
   refine ⟨(A.sectionChartData.ofExponentLEL volume l le_top).comp S,
     isCompactOperator_ofExponentLEL_comp_of_lt A volume l S Fact.out hq.lt_top
       (by rw [hlow]; exact isCompactOperator_lowerOrdersL A volume 1 l d), fun w i ↦ ?_⟩
-  rw [ContinuousLinearMap.comp_apply, SectionChartData.chartValueL_ofExponentLEL,
-    Lp.coeFn_ofExponentLEL]
+  rw [ContinuousLinearMap.comp_apply, SectionChartData.coeFn_chartValueL_ofExponentLEL]
   exact hS w i
 
 end SobolevSection
