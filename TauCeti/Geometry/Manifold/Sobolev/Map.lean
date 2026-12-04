@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
-import Mathlib.Geometry.Manifold.ContMDiff.Basic
 
 /-!
 # Sobolev maps between manifolds
@@ -21,10 +20,10 @@ target of the preferred chart at `x` that `f` maps into the source of the prefer
 nothing (`TauCeti.coe_chartDomain_of_continuous`), and it contains the chart image of `x`. The
 class involves no metric, and no measure on `N`: `N` may be modelled on any real normed space.
 
-`C¹` maps are members for every exponent (`ContMDiff.isSobolevMap`); in particular the identity
-and constant maps are. The class decreases in the exponent.
-
-This is the definition of `SobolevMapsBetweenManifolds` §4.2.
+For a finite-dimensional source model with Haar `volume` and a complete target model, `C¹` maps
+between `C¹` manifolds are members for every exponent (`ContMDiff.isSobolevMap`), and the identity
+and constant maps are members for every exponent. When `volume` is finite on compacts, the class
+decreases in the exponent (`TauCeti.IsSobolevMap.mono_exponent`).
 
 ## References
 
@@ -120,15 +119,16 @@ theorem _root_.ContMDiff.isSobolevMap [FiniteDimensional ℝ E] [BorelSpace E]
 
 /-- The identity of a manifold is a Sobolev map for every exponent. -/
 theorem isSobolevMap_id [FiniteDimensional ℝ E] [BorelSpace E]
-    [(volume : Measure E).IsAddHaarMeasure] [CompleteSpace E] [IsManifold I 1 M] :
+    [(volume : Measure E).IsAddHaarMeasure] [CompleteSpace E] :
     IsSobolevMap I I p (id : M → M) :=
-  ContMDiff.isSobolevMap contMDiff_id
+  ⟨continuous_id, fun x ↦ ContDiffOn.memW1pLoc
+    (((contDiffOn_id (s := (extChartAt I x).target)).congr fun _ hy ↦
+      (extChartAt I x).right_inv hy).mono (chartDomain_subset.trans inter_subset_left))⟩
 
 /-- Constant maps are Sobolev maps for every exponent. -/
 theorem isSobolevMap_const [FiniteDimensional ℝ E] [BorelSpace E]
-    [(volume : Measure E).IsAddHaarMeasure] [CompleteSpace E'] [IsManifold I 1 M]
-    [IsManifold J 1 N] (c : N) :
+    [(volume : Measure E).IsAddHaarMeasure] [CompleteSpace E'] (c : N) :
     IsSobolevMap I J p (fun _ : M ↦ c) :=
-  ContMDiff.isSobolevMap contMDiff_const
+  ⟨continuous_const, fun _ ↦ memW1pLoc_const (extChartAt J c c)⟩
 
 end TauCeti
