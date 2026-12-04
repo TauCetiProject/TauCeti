@@ -275,20 +275,21 @@ theorem exists_norm_holderSection_ofContMDiffSection_apply_le
           · exact le_max_left _ _
           · exact hCs i k u
       _ = _ := by simp_rw [← Finset.sum_mul]
-  refine norm_le_of_forall_norm_component_le _ (by positivity) fun j ↦ ?_
-  have hCtj := hCt0 j
+  refine norm_le_of_forall_norm_component_le _
+    (mul_nonneg (mul_nonneg hCt' (mul_nonneg (le_max_right _ _) hCs')) (norm_nonneg _))
+    fun j ↦ ?_
   calc _ ≤ Ct j * ∑ l, ‖SchwartzMap.toBesovSpaceCLM ℂ β (b + α) ∞ ∞ (r j l)‖ := hCt j (P u)
     _ ≤ Ct j * ∑ j', ∑ l, ‖SchwartzMap.toBesovSpaceCLM ℂ β (a + α - m) ∞ ∞ (r j' l)‖ := by
-        gcongr
+        refine mul_le_mul_of_nonneg_left ?_ (hCt0 j)
         -- The Hölder–Zygmund norms decrease with the order.
         refine (Finset.sum_le_sum fun l _ ↦ ?_).trans (Finset.single_le_sum
           (f := fun j' ↦ ∑ l, ‖SchwartzMap.toBesovSpaceCLM ℂ β (a + α - m) ∞ ∞ (r j' l)‖)
           (fun _ _ ↦ by positivity) (Finset.mem_univ j))
         rw [← SchwartzMap.inclusion_toBesovSpaceCLM hle le_rfl]
         exact BesovSpace.norm_inclusion_le _ _ _
-    _ ≤ (∑ j, Ct j) * (max C₀ 0 * ((∑ i, ∑ k, Cs i k) * ‖w‖)) := by
-        gcongr
-        exact Finset.single_le_sum (fun j _ ↦ hCt0 j) (Finset.mem_univ j)
+    _ ≤ (∑ j, Ct j) * (max C₀ 0 * ((∑ i, ∑ k, Cs i k) * ‖w‖)) :=
+        mul_le_mul (Finset.single_le_sum (fun j _ ↦ hCt0 j) (Finset.mem_univ j)) hS
+          (by positivity) hCt'
     _ = _ := by ring
 
 /-! ### Pseudodifferential operators on the little Hölder spaces -/
@@ -333,8 +334,7 @@ theorem norm_littleHolderSectionPseudodifferentialCLM_apply_le
     (hC : ∀ u, ‖ofContMDiffSection B (k := b) (by simp) hα1.le (P u)‖ ≤
       C * ‖ofContMDiffSection A (k := a) (by simp) hα1.le u‖) (w : littleHolder A a α) :
     ‖littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hm w‖ ≤ C * ‖w‖ :=
-  norm_littleHolderExtension_apply_le (T := P.restrictScalars ℝ) hα1.le hα1.le
-    (exists_norm_holderSection_ofContMDiffSection_apply_le hP A B hα0 hα1 hm) hC w
+  norm_littleHolderExtension_apply_le (T := P.restrictScalars ℝ) hα1.le hα1.le hC w
 
 /-- **Uniqueness.** A continuous operator `h^{a,α}(E) → h^{b,α}(F)` agreeing with `P` on smooth
 sections is the operator of `P`. -/

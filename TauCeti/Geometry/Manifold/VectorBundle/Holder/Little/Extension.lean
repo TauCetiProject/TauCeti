@@ -111,17 +111,19 @@ theorem littleHolderExtension_ofContMDiffSection (hα : α ≤ 1) (hα' : α' �
     (denseRange_ofContMDiffSection_codRestrict_littleHolder hα) s)
 
 /-- **The extension preserves the estimate.** If `‖T s‖_{C^{k',α'}} ≤ C ‖s‖_{C^{k,α}}` on smooth
-sections, then the extension of `T` satisfies the same bound on `h^{k,α}(V)`. -/
-theorem norm_littleHolderExtension_apply_le (hα : α ≤ 1) (hα' : α' ≤ 1)
-    (hT : ∃ C, ∀ s, ‖ofContMDiffSection A' (k := k') (by simp) hα' (T s)‖ ≤
-      C * ‖ofContMDiffSection A (k := k) (by simp) hα s‖) {C : ℝ}
+sections, then the extension of `T` satisfies the same bound on `h^{k,α}(V)`. By proof
+irrelevance this applies to the extension built from any proof of the estimate. -/
+theorem norm_littleHolderExtension_apply_le (hα : α ≤ 1) (hα' : α' ≤ 1) {C : ℝ}
     (hC : ∀ s, ‖ofContMDiffSection A' (k := k') (by simp) hα' (T s)‖ ≤
       C * ‖ofContMDiffSection A (k := k) (by simp) hα s‖) (w : littleHolder A k α) :
-    ‖littleHolderExtension A A' k k' hα hα' T hT w‖ ≤ C * ‖w‖ := by
+    ‖littleHolderExtension A A' k k' hα hα' T ⟨C, hC⟩ w‖ ≤ C * ‖w‖ := by
+  suffices ∀ hT, ‖littleHolderExtension A A' k k' hα hα' T hT w‖ ≤ C * ‖w‖ from this _
+  intro hT
   have h := LinearMap.norm_extendOfBound_apply_le (E := littleHolder A k α)
     (F := littleHolder A' k' α') (((ofContMDiffSection A' (by simp) hα').codRestrict _
       (ofContMDiffSection_mem_littleHolder hα')) ∘ₗ T) _ C hC
     (denseRange_ofContMDiffSection_codRestrict_littleHolder hα) w
+  -- The extension is built from a chosen bound, which need not be `C` itself.
   rwa [← LinearMap.extendOfBound_eq_of_bound _ _ hT.choose C hT.choose_spec hC] at h
 
 /-- **Uniqueness of the extension.** A continuous operator `h^{k,α}(V) → h^{k',α'}(V')` agreeing
