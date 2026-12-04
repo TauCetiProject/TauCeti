@@ -248,6 +248,29 @@ theorem gradientForm_eq_integral {φ : 𝓓((⊤ : Opens E), E)} {φ' : Solenoid
     with x hx
   rw [hx]
 
+/-- The functional `v ↦ ∫ ⟪∇u, ∇v⟫` of the gradient form has norm at most `d ‖∇u‖_{L²}` on
+`H¹_σ(E)`, where `d` is the dimension of `E` and `∇u` is measured with pointwise operator norms. -/
+theorem norm_gradientForm_apply_le (u : SolenoidalW1p E 2 μ) :
+    ‖gradientForm μ u‖ ≤ Module.finrank ℝ E * ‖weakFDerivL E 2 μ u‖ := by
+  -- Instance search for the normed structure of this space of bilinear maps fails, so it is given
+  -- here.
+  let _ : NormedAddCommGroup ((E →L[ℝ] E) →L[ℝ] ℝ) := ContinuousLinearMap.toNormedAddCommGroup
+  let _ : NormedSpace ℝ ((E →L[ℝ] E) →L[ℝ] ℝ) := ContinuousLinearMap.toNormedSpace
+  -- Pointwise, `|⟪A, B⟫_HS| ≤ d ‖A‖ ‖B‖`, so Hölder's inequality gives the bound.
+  have hB : ‖hilbertSchmidtInnerSL (W := E) (V := E)‖ ≤ Module.finrank ℝ E :=
+    opNorm_le_bound₂ _ (Nat.cast_nonneg _) fun A B ↦ by
+      simpa only [hilbertSchmidtInnerSL_apply, hilbertSchmidtInnerL_apply, Real.norm_eq_abs] using
+        abs_hilbertSchmidtInner_le_finrank_mul_norm_mul_norm A B
+  refine opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  have h := (hilbertSchmidtInnerSL (W := E) (V := E)).norm_lpPairing_apply_apply_le (μ := μ)
+    (p := 2) (q := 2) (weakFDerivL E 2 μ u) (weakFDerivL E 2 μ v)
+  simp only [lpPairing_eq_integral, hilbertSchmidtInnerSL_apply, hilbertSchmidtInnerL_apply] at h
+  rw [gradientForm_apply_apply, mul_assoc]
+  refine h.trans ?_
+  rw [mul_assoc]
+  gcongr
+  exact norm_weakFDerivL_apply_le v
+
 /-- **Gårding's inequality** for the gradient form: `ν ‖v‖²_{H¹} - ν ‖v‖²_{L²} ≤ ν ‖∇v‖²_{L²}`. The
 norm of `H¹_σ(E)` measures `∇v` in operator norm, which is at most the Hilbert–Schmidt norm. -/
 theorem mul_norm_sq_sub_le_smul_gradientForm {ν : ℝ} (hν : 0 ≤ ν) (v : SolenoidalW1p E 2 μ) :
@@ -291,6 +314,15 @@ theorem gelfandDual_toLpL_solenoidalProjection_apply (f : Lp E 2 μ) (v : Soleno
     (toLpL E 2 μ).gelfandDual (solenoidalProjection μ f) v = ⟪f, toLpL E 2 μ v⟫_ℝ := by
   rw [gelfandDual_apply, solenoidalProjection_def,
     Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right]
+
+/-- The functional on `H¹_σ(E)` given by the Leray projection `ℙf` of `f ∈ L²(μ; E)` has norm at
+most `‖f‖_{L²}`. -/
+theorem norm_gelfandDual_toLpL_solenoidalProjection_le (f : Lp E 2 μ) :
+    ‖(toLpL E 2 μ).gelfandDual (solenoidalProjection μ f)‖ ≤ ‖f‖ :=
+  opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
+    rw [gelfandDual_toLpL_solenoidalProjection_apply, Real.norm_eq_abs]
+    exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left
+      (by simpa using (toLpL E 2 μ).le_of_opNorm_le norm_toLpL_le v) (norm_nonneg _))
 
 end SolenoidalW1p
 

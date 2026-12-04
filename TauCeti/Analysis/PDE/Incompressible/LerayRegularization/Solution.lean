@@ -51,6 +51,8 @@ because `ρ ⋆ u` is bounded. For `ρ = 0` the equations are the linear Stokes 
 * `TauCeti.exists_isLerayRegularizedSolution`: **existence** on a bounded interval `[a, b]`, for
   every initial value `u₀ ∈ L²_σ(E)`, with a representative `w` continuous on `[a, b]` with values
   in `L²_σ(E)` and `w a = u₀`.
+* `TauCeti.IsLerayRegularizedSolution.hasWeakLineDerivOn_gelfandDual`: the time derivative
+  `ℙf - ℙ ((ρ ⋆ u) · ∇) u - ν A u` in the dual of `H¹_σ(E)`.
 * `TauCeti.IsLerayRegularizedSolution.eqOn_and_ae_eq`: **uniqueness** among weak solutions with a
   continuous representative.
 * `TauCeti.IsLerayRegularizedSolution.norm_sq_add_two_mul_integral_eq`: the **energy equality**.
@@ -141,9 +143,11 @@ theorem congr_ae (h : IsLerayRegularizedSolution ν ρ f a b u₁)
     refine ((h.hasWeakLineDerivOn v).congr_ae ?_).congr_ae_deriv ?_ <;>
       filter_upwards [hu] with t ht <;> rw [ht]
 
-/-- In the Gelfand triple, a weak solution has the time derivative
-`ℙf - ℙ ((ρ ⋆ u) · ∇) u - ν A u`. -/
-private theorem hasWeakLineDerivOn_gelfandDual (h : IsLerayRegularizedSolution ν ρ f a b u)
+/-- **The time derivative of a regularized solution.** If `f ∈ L²(a, b; L²)`, then a weak solution
+`u`, as a function with values in the dual of `H¹_σ(E)` through the Gelfand triple, has the weak
+time derivative `ℙf - ℙ ((ρ ⋆ u) · ∇) u - ν A u` on `(a, b)`, where `A` is the gradient form
+`TauCeti.SolenoidalW1p.gradientForm`. -/
+theorem hasWeakLineDerivOn_gelfandDual (h : IsLerayRegularizedSolution ν ρ f a b u)
     (hf : MemLp f 2 (volume.restrict (Ioo a b))) :
     HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
       (fun t ↦ (toLpL E 2 μ).gelfandDual (toLpL E 2 μ (u t)))
