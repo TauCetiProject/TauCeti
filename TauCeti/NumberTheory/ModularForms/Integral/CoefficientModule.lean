@@ -95,8 +95,7 @@ private theorem exists_fg_qExpansion_coeff_mem_of_two_le
       map_add' t u := by simp only [AddMemClass.coe_add, LinearMap.add_apply, map_add]
       map_smul' z t := by simp }
   let M : Submodule ℤ ℂ := ⨆ d, LinearMap.range (φ d)
-  have hM : M.FG := Submodule.fg_iSup _ fun d ↦
-    LinearMap.range_eq_map (φ d) ▸ Module.Finite.fg_top.map (φ d)
+  have hM : M.FG := Submodule.fg_iSup _ fun d ↦ Submodule.fg_range (φ d)
   refine ⟨M, hM, fun n ↦ ?_⟩
   have hfirst (t : heckeTCuspPrimeAlgebra N k) (d : (ZMod N)ˣ) : φ d t ∈ M :=
     (le_iSup (fun e ↦ LinearMap.range (φ e)) d) ⟨t, rfl⟩
@@ -115,24 +114,23 @@ private theorem exists_fg_qExpansion_coeff_mem (f : CuspForm ((Gamma1 N).map (ma
     rfl
   obtain ⟨M, hM, hcoeff⟩ :=
     exists_fg_qExpansion_coeff_mem_of_two_le (f.mulModularForm E) (by omega)
+  let P : PowerSeries ℤ := 1 + 240 * TauCeti.divisorSumSeries 3
+  have hP : PowerSeries.constantCoeff P = (1 : ℤˣ) := by simp [P]
+  have hinv : qExpansion 1 (f.mulModularForm E) *
+      PowerSeries.map (Int.castRingHom ℂ) (P.invOfUnit 1) = qExpansion 1 f := by
+    rw [hE, TauCeti.ModularForm.qExpansion_E₄_eq, mul_assoc, ← map_mul,
+      PowerSeries.mul_invOfUnit P 1 hP, map_one, mul_one]
   refine ⟨M, hM, fun n ↦ ?_⟩
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    have h := hcoeff n
-    rw [hE, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-      Finset.sum_range_succ, Nat.sub_self, EisensteinSeries.E_qExpansion_coeff_zero _ ⟨2, rfl⟩,
-      mul_one] at h
-    refine (add_mem_cancel_left (M.sum_mem fun i hi ↦ ?_)).mp h
-    obtain ⟨z, hz⟩ := TauCeti.ModularForm.exists_E₄_qExpansion_coeff_eq_intCast (n - i)
-    rw [hz, mul_comm, ← zsmul_eq_mul]
-    exact M.smul_mem z (ih i (Finset.mem_range.mp hi))
+  rw [← hinv, PowerSeries.coeff_mul]
+  refine M.sum_mem fun p _ ↦ ?_
+  rw [PowerSeries.coeff_map, Int.coe_castRingHom, mul_comm, ← zsmul_eq_mul]
+  exact M.smul_mem _ (hcoeff _)
 
 /-- The integer span of the Fourier coefficients of a cusp form on `Γ₁(N)` is finitely
 generated in every weight. -/
 theorem fg_span_range_qExpansion_coeff (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     (Submodule.span ℤ (Set.range fun n : ℕ ↦ (qExpansion 1 f).coeff n)).FG := by
   obtain ⟨M, hM, hcoeff⟩ := exists_fg_qExpansion_coeff_mem f
-  exact isNoetherian_submodule.mp (isNoetherian_of_fg_of_noetherian M hM) _ <|
-    Submodule.span_le.mpr (Set.range_subset_iff.mpr hcoeff)
+  exact hM.of_le (Submodule.span_le.mpr (Set.range_subset_iff.mpr hcoeff))
 
 end CuspForm
