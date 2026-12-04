@@ -176,12 +176,47 @@ theorem isBorelMatrix_one {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommR
     (o : ι → α) : IsBorelMatrix o (1 : Matrix ι ι S) :=
   ⟨Matrix.blockTriangular_one, by simp⟩
 
+/-- A Borel matrix is block triangular for its ranking. -/
+theorem IsBorelMatrix.blockTriangular {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommRing S]
+    [Preorder α] {b : Matrix ι ι S} {o : ι → α} (hb : b.IsBorelMatrix o) :
+    b.BlockTriangular o :=
+  (isBorelMatrix_iff.mp hb).1
+
+/-- A Borel matrix has unit determinant. -/
+theorem IsBorelMatrix.isUnit_det {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommRing S]
+    [Preorder α] {b : Matrix ι ι S} {o : ι → α} (hb : b.IsBorelMatrix o) : IsUnit b.det :=
+  (isBorelMatrix_iff.mp hb).2
+
 /-- Borel matrices for a linearly ordered ranking are closed under multiplication:
 block triangularity and a unit determinant are both multiplicative. -/
 theorem IsBorelMatrix.mul {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommRing S]
     [LinearOrder α] {b c : Matrix ι ι S} {o : ι → α}
     (hb : b.IsBorelMatrix o) (hc : c.IsBorelMatrix o) : (b * c).IsBorelMatrix o :=
-  ⟨hb.1.mul hc.1, by rw [Matrix.det_mul]; exact hb.2.mul hc.2⟩
+  ⟨hb.blockTriangular.mul hc.blockTriangular, by
+    rw [Matrix.det_mul]; exact hb.isUnit_det.mul hc.isUnit_det⟩
+
+/-- Over a field, a Borel matrix for an injective ranking has nonzero diagonal entries:
+the determinant is the product of the diagonal entries (the ranking's fibres are
+singletons), and a Borel determinant is a unit, hence nonzero. This is the bridge from
+`Matrix.IsBorelMatrix` to the `hd` hypothesis of
+`Matrix.BlockTriangular.principalMinorProd_eq_diagChar`. -/
+theorem IsBorelMatrix.apply_self_ne_zero {ι α S : Type*} [Fintype ι] [DecidableEq ι] [Field S]
+    [LinearOrder α] {b : Matrix ι ι S} {o : ι → α} (hb : b.IsBorelMatrix o)
+    (ho : Function.Injective o) (a : ι) : b a a ≠ 0 := by
+  have hdet : b.det = ∏ i, b i i := by
+    rw [hb.blockTriangular.det, Finset.prod_image]
+    · apply Finset.prod_congr rfl
+      intro i _
+      have hU : Unique {x // o x = o i} :=
+        ⟨⟨i, rfl⟩, fun ⟨j, hj⟩ ↦ Subtype.ext (ho hj)⟩
+      rw [Matrix.det_unique, (hU.uniq (⟨i, rfl⟩ : {x // o x = o i})).symm]
+      simp only [Matrix.toSquareBlock, Matrix.submatrix_apply]
+    · intro x _ y _ hxy
+      exact ho hxy
+  intro ha
+  apply hb.isUnit_det.ne_zero
+  rw [hdet]
+  exact Finset.prod_eq_zero (Finset.mem_univ a) ha
 
 /-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
 minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/

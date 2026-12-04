@@ -180,26 +180,25 @@ theorem mem_blockDiagonalSubalgebra_iff_apply_eq_zero {ε : ι → ℤˣ} {x : M
   · intro h i j hij
     have hentry := congrFun (congrFun h i) j
     rw [signMatrix_eq_diagonal, Matrix.mul_diagonal, Matrix.diagonal_mul] at hentry
+    have key : ∀ y : ℂ, -y = y → y = 0 := by
+      intro y hy
+      have h4 : y + y = 0 := by
+        have h5 : -y + y = 0 := neg_add_cancel y
+        rwa [hy] at h5
+      have h6 : (2 : ℂ) * y = 0 := by rw [two_mul]; exact h4
+      exact (mul_eq_zero.mp h6).resolve_left (by norm_num)
     rcases Int.units_eq_one_or (ε i) with hi | hi <;> rcases Int.units_eq_one_or (ε j) with hj | hj
     · exact absurd (hi.trans hj.symm) hij
     · have h1 : ((ε i : ℤ) : ℂ) = 1 := by rw [hi]; simp
       have h2 : ((ε j : ℤ) : ℂ) = -1 := by rw [hj]; simp
       rw [h1, h2] at hentry
       simp only [mul_neg, mul_one, one_mul] at hentry
-      have h4 : x i j + x i j = 0 := by
-        have h5 : -(x i j) + x i j = 0 := neg_add_cancel (x i j)
-        rwa [hentry] at h5
-      have h6 : (2 : ℂ) * x i j = 0 := by rw [two_mul]; exact h4
-      exact (mul_eq_zero.mp h6).resolve_left (by norm_num)
+      exact key _ hentry
     · have h1 : ((ε i : ℤ) : ℂ) = -1 := by rw [hi]; simp
       have h2 : ((ε j : ℤ) : ℂ) = 1 := by rw [hj]; simp
       rw [h1, h2] at hentry
       simp only [mul_one, neg_mul, one_mul] at hentry
-      have h4 : x i j + x i j = 0 := by
-        have h5 : -(x i j) + x i j = 0 := neg_add_cancel (x i j)
-        rwa [hentry.symm] at h5
-      have h6 : (2 : ℂ) * x i j = 0 := by rw [two_mul]; exact h4
-      exact (mul_eq_zero.mp h6).resolve_left (by norm_num)
+      exact key _ hentry.symm
     · exact absurd (hi.trans hj.symm) hij
   · intro h
     ext i j
@@ -234,32 +233,26 @@ theorem star_diagonal_mul_signMatrix_mul_diagonal (ε : ι → ℤˣ) (t : ι �
   rw [mul_assoc, mul_left_comm, hstar, mul_one]
 
 /-- The **diagonal torus**: for a tuple `t` of complex numbers of modulus one, the diagonal
-matrix `diag t` as an element of the unitary group `U(ε)`. It preserves the form `diag ε`
-because conjugation acts on each diagonal entry by its inverse. -/
-def diagTorus (ε : ι → ℤˣ) (t : ι → Circle) :
-    unitaryGroup ε :=
-  Matrix.unitaryGroupOf.ofMatrix isUnit_signMatrix
+matrix `diag t` as an element of the unitary group `U(ε)`, as a monoid homomorphism in `t`.
+It preserves the form `diag ε` because conjugation acts on each diagonal entry by its
+inverse. -/
+def diagTorus (ε : ι → ℤˣ) : (ι → Circle) →* unitaryGroup ε where
+  toFun t := Matrix.unitaryGroupOf.ofMatrix isUnit_signMatrix
     (Matrix.diagonal fun i ↦ (t i : ℂ)) (star_diagonal_mul_signMatrix_mul_diagonal ε t)
+  map_one' := by
+    ext
+    simp [Matrix.unitaryGroupOf.val_ofMatrix]
+  map_mul' := by
+    intro s t
+    apply Matrix.unitaryGroupOf.ext
+    simp only [Matrix.unitaryGroupOf.val_ofMatrix, Subgroup.coe_mul, Units.val_mul,
+      Matrix.diagonal_mul_diagonal, Pi.mul_apply, Circle.coe_mul]
 
 /-- The matrix underlying `TauCeti.Fock.diagTorus ε t` is `diag t`. -/
 @[simp]
 theorem diagTorus_val (ε : ι → ℤˣ) (t : ι → Circle) :
     ((diagTorus ε t : GL ι ℂ) : Matrix ι ι ℂ) = Matrix.diagonal fun i ↦ (t i : ℂ) :=
   Matrix.unitaryGroupOf.val_ofMatrix _ _ _
-
-/-- The diagonal torus sends the constant tuple `1` to the identity. -/
-@[simp]
-theorem diagTorus_one (ε : ι → ℤˣ) : diagTorus ε 1 = 1 := by
-  ext
-  simp [diagTorus_val]
-
-/-- The diagonal torus respects the multiplication of circle tuples. -/
-@[simp]
-theorem diagTorus_mul (ε : ι → ℤˣ) (s t : ι → Circle) :
-    diagTorus ε (s * t) = diagTorus ε s * diagTorus ε t := by
-  apply Matrix.unitaryGroupOf.ext
-  simp only [diagTorus_val, Subgroup.coe_mul, Units.val_mul, Matrix.diagonal_mul_diagonal,
-    Pi.mul_apply, Circle.coe_mul]
 
 omit [DecidableEq ι] in
 theorem star_dotProduct_signMatrix_mulVec [DecidableEq ι] (x y : ι → ℂ) :

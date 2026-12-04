@@ -148,7 +148,7 @@ theorem isHolOfWeight_iff {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → �
 /-- The zero function is holomorphic of every weight, with extension `F' = 0`, for every
 second sign vector `ε'`. -/
 @[simp]
-theorem isHolOfWeight_zero (ε : n → ℤˣ) (o : n → ℤ) (u : Φ → n → ℤ) (ε' : n → ℤˣ := 1) :
+theorem isHolOfWeight_zero (ε : n → ℤˣ) (o : n → ℤ) (u : Φ → n → ℤ) {ε' : n → ℤˣ} :
     IsHolOfWeight ε o u (0 : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ) ε' := by
   refine ⟨0, fun h b _ _ ↦ ⟨?_, ?_⟩⟩
   · exact analyticAt_const
@@ -158,7 +158,7 @@ theorem isHolOfWeight_zero (ε : n → ℤˣ) (o : n → ℤ) (u : Φ → n → 
 `F' = 1`: the transformation factor is `Matrix.diagChar 0 b = 1`. This holds for every
 second sign vector `ε'`. -/
 @[simp]
-theorem isHolOfWeight_const_one (ε : n → ℤˣ) (o : n → ℤ) (ε' : n → ℤˣ := 1) :
+theorem isHolOfWeight_const_one (ε : n → ℤˣ) (o : n → ℤ) {ε' : n → ℤˣ} :
     IsHolOfWeight ε o (0 : Φ → n → ℤ) (fun _ ↦ (1 : ℂ)) ε' := by
   refine ⟨fun _ ↦ 1, fun h b _ _ ↦ ⟨?_, ?_⟩⟩
   · exact analyticAt_const
@@ -181,9 +181,14 @@ example (k : ℕ) :
           (ContinuousLinearMap.proj (0 : Fin 1) :
             (Fin 1 → Matrix (Fin 1) (Fin 1) ℂ) →L[ℂ] Matrix (Fin 1) (Fin 1) ℂ))
     -- The composed projection `e` unfolds definitionally through the `ContinuousLinearMap`
-    -- composition and projection evaluations to the entry map `z ↦ z 0 0 0` (checked by `_he`),
-    -- which is what makes the final `exact` typecheck.
-    have _he : ∀ z, e z = z 0 0 0 := fun _ ↦ rfl
+    -- composition and projection evaluations to the entry map `z ↦ z 0 0 0`: `he` states
+    -- that unfolding (it is proved by `rfl`), and `hfun` rewrites the goal's entry power
+    -- into the `e`-power with it, so the closing `exact` does not rely on the unfolding
+    -- silently.
+    have he : ∀ z, e z = z 0 0 0 := fun _ ↦ rfl
+    have hfun : (fun z ↦ (z 0 0 0) ^ k) = (fun z ↦ (e z) ^ k) :=
+      funext fun z ↦ by rw [← he z]
+    rw [hfun]
     exact (e.analyticAt _).pow k
   · simp only [Matrix.mul_apply, Fin.sum_univ_one, Matrix.diagChar_def, Fin.prod_univ_one,
       zpow_natCast, mul_pow]
