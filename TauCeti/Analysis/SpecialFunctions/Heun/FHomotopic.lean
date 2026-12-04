@@ -40,8 +40,11 @@ of the product differ.
 * `TauCeti.heunEps_fHomotopic_zero`, `TauCeti.heunEps_fHomotopic_one`,
   `TauCeti.heunEps_fHomotopic_a`: the fifth parameter of the transformed equations.
 * `TauCeti.heunFHomotopicZero`, `TauCeti.heunFHomotopicOne`, `TauCeti.heunFHomotopicA`: the
-  parameter changes are commuting involutions, and `TauCeti.injective_heunFHomotopicComp` shows
-  that their eight composites are pairwise distinct.
+  parameter changes are commuting involutions; `TauCeti.heun_fHomotopicZero_iff`,
+  `TauCeti.heun_fHomotopicOne_iff` and `TauCeti.heun_fHomotopicA_iff` restate the three
+  transformations through them.
+* `TauCeti.heunFHomotopicComp_comp` composes the eight composites by componentwise exclusive or,
+  and `TauCeti.injective_heunFHomotopicComp` shows that they are pairwise distinct.
 
 ## References
 
@@ -250,6 +253,44 @@ theorem heunFHomotopicA_apply (q α β γ δ : ℂ) :
         δ) :=
   (rfl)
 
+/-- The F-homotopic transformation at `0` in terms of its parameter change: on an open set `U`
+in the slit plane avoiding `1` and `a`, `z ^ (1 - γ) w(z)` solves Heun's equation with
+`(a, q; α, β, γ, δ)` if and only if `w` solves it with the parameters
+`TauCeti.heunFHomotopicZero a (q, α, β, γ, δ)`. -/
+theorem heun_fHomotopicZero_iff (hU : IsOpen U) (h₁ : 1 ∉ U) (ha : a ∉ U)
+    (hU' : U ⊆ slitPlane) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ z ^ (1 - γ) * w z) U ↔
+      IsHeunSolutionOn a (heunFHomotopicZero a (q, α, β, γ, δ)).1
+        (heunFHomotopicZero a (q, α, β, γ, δ)).2.1 (heunFHomotopicZero a (q, α, β, γ, δ)).2.2.1
+        (heunFHomotopicZero a (q, α, β, γ, δ)).2.2.2.1
+        (heunFHomotopicZero a (q, α, β, γ, δ)).2.2.2.2 w U :=
+  heun_fHomotopic_zero hU h₁ ha hU'
+
+/-- The F-homotopic transformation at `1` in terms of its parameter change: on an open set `U`
+avoiding `0` and `a` on which `z - 1` lies in the slit plane, `(z - 1) ^ (1 - δ) w(z)` solves
+Heun's equation with `(a, q; α, β, γ, δ)` if and only if `w` solves it with the parameters
+`TauCeti.heunFHomotopicOne a (q, α, β, γ, δ)`. -/
+theorem heun_fHomotopicOne_iff (hU : IsOpen U) (h₀ : 0 ∉ U) (ha : a ∉ U)
+    (hU' : ∀ z ∈ U, z - 1 ∈ slitPlane) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ (z - 1) ^ (1 - δ) * w z) U ↔
+      IsHeunSolutionOn a (heunFHomotopicOne a (q, α, β, γ, δ)).1
+        (heunFHomotopicOne a (q, α, β, γ, δ)).2.1 (heunFHomotopicOne a (q, α, β, γ, δ)).2.2.1
+        (heunFHomotopicOne a (q, α, β, γ, δ)).2.2.2.1
+        (heunFHomotopicOne a (q, α, β, γ, δ)).2.2.2.2 w U :=
+  heun_fHomotopic_one hU h₀ ha hU'
+
+/-- The F-homotopic transformation at `a` in terms of its parameter change: on an open set `U`
+avoiding `0` and `1` on which `z - a` lies in the slit plane, `(z - a) ^ (1 - ε) w(z)` solves
+Heun's equation with `(a, q; α, β, γ, δ)` if and only if `w` solves it with the parameters
+`TauCeti.heunFHomotopicA (q, α, β, γ, δ)`. -/
+theorem heun_fHomotopicA_iff (hU : IsOpen U) (h₀ : 0 ∉ U) (h₁ : 1 ∉ U)
+    (hU' : ∀ z ∈ U, z - a ∈ slitPlane) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ (z - a) ^ (1 - heunEps α β γ δ) * w z) U ↔
+      IsHeunSolutionOn a (heunFHomotopicA (q, α, β, γ, δ)).1
+        (heunFHomotopicA (q, α, β, γ, δ)).2.1 (heunFHomotopicA (q, α, β, γ, δ)).2.2.1
+        (heunFHomotopicA (q, α, β, γ, δ)).2.2.2.1 (heunFHomotopicA (q, α, β, γ, δ)).2.2.2.2 w U :=
+  heun_fHomotopic_a hU h₀ h₁ hU'
+
 /-- The F-homotopic parameter change at `0` is an involution. -/
 theorem heunFHomotopicZero_involutive (a : ℂ) : Function.Involutive (heunFHomotopicZero a) := by
   rintro ⟨q, α, β, γ, δ⟩
@@ -307,6 +348,24 @@ theorem heunFHomotopicOne_comp_heunFHomotopicA (a : ℂ) :
   simp only [Function.comp_apply, heunFHomotopicOne_apply, heunFHomotopicA_apply, heunEps]
   ext <;> simp only <;> ring
 
+/-- Pointwise form of `TauCeti.heunFHomotopicZero_comp_heunFHomotopicOne`, oriented so that the
+change at `0` is applied last. -/
+theorem heunFHomotopicOne_heunFHomotopicZero (a : ℂ) (p : ℂ × ℂ × ℂ × ℂ × ℂ) :
+    heunFHomotopicOne a (heunFHomotopicZero a p) = heunFHomotopicZero a (heunFHomotopicOne a p) :=
+  (congrFun (heunFHomotopicZero_comp_heunFHomotopicOne a) p).symm
+
+/-- Pointwise form of `TauCeti.heunFHomotopicZero_comp_heunFHomotopicA`, oriented so that the
+change at `0` is applied last. -/
+theorem heunFHomotopicA_heunFHomotopicZero (a : ℂ) (p : ℂ × ℂ × ℂ × ℂ × ℂ) :
+    heunFHomotopicA (heunFHomotopicZero a p) = heunFHomotopicZero a (heunFHomotopicA p) :=
+  (congrFun (heunFHomotopicZero_comp_heunFHomotopicA a) p).symm
+
+/-- Pointwise form of `TauCeti.heunFHomotopicOne_comp_heunFHomotopicA`, oriented so that the
+change at `a` is applied first. -/
+theorem heunFHomotopicA_heunFHomotopicOne (a : ℂ) (p : ℂ × ℂ × ℂ × ℂ × ℂ) :
+    heunFHomotopicA (heunFHomotopicOne a p) = heunFHomotopicOne a (heunFHomotopicA p) :=
+  (congrFun (heunFHomotopicOne_comp_heunFHomotopicA a) p).symm
+
 /-- The composite of the F-homotopic parameter changes selected by `(b₀, b₁, b_a)`: the change
 at `0` if `b₀`, at `1` if `b₁` and at `a` if `b_a`. -/
 def heunFHomotopicComp (a : ℂ) (b : Bool × Bool × Bool) :
@@ -320,6 +379,32 @@ theorem heunFHomotopicComp_def (a : ℂ) (b : Bool × Bool × Bool) :
       (if b.1 then heunFHomotopicZero a else id) ∘ (if b.2.1 then heunFHomotopicOne a else id) ∘
         (if b.2.2 then heunFHomotopicA else id) :=
   (rfl)
+
+/-- The composite selected by `(false, false, false)` is the identity. -/
+@[simp]
+theorem heunFHomotopicComp_false (a : ℂ) : heunFHomotopicComp a (false, false, false) = id :=
+  (rfl)
+
+/-- Composition law of the F-homotopic parameter changes: composing the composites selected by
+`b` and `c` gives the composite selected by their componentwise exclusive or. -/
+@[simp]
+theorem heunFHomotopicComp_apply_heunFHomotopicComp (a : ℂ) (b c : Bool × Bool × Bool)
+    (p : ℂ × ℂ × ℂ × ℂ × ℂ) :
+    heunFHomotopicComp a b (heunFHomotopicComp a c p) =
+      heunFHomotopicComp a (xor b.1 c.1, xor b.2.1 c.2.1, xor b.2.2 c.2.2) p := by
+  obtain ⟨b₀, b₁, b₂⟩ := b
+  obtain ⟨c₀, c₁, c₂⟩ := c
+  -- The pointwise commutation lemmas sort every composite into the order
+  -- (change at `0`) ∘ (change at `1`) ∘ (change at `a`), where the involution lemmas cancel pairs.
+  cases b₀ <;> cases b₁ <;> cases b₂ <;> cases c₀ <;> cases c₁ <;> cases c₂ <;>
+    simp [heunFHomotopicComp_def, heunFHomotopicOne_heunFHomotopicZero,
+      heunFHomotopicA_heunFHomotopicZero, heunFHomotopicA_heunFHomotopicOne]
+
+/-- Composition law of the F-homotopic parameter changes, as functions. -/
+theorem heunFHomotopicComp_comp (a : ℂ) (b c : Bool × Bool × Bool) :
+    heunFHomotopicComp a b ∘ heunFHomotopicComp a c =
+      heunFHomotopicComp a (xor b.1 c.1, xor b.2.1 c.2.1, xor b.2.2 c.2.2) :=
+  funext (heunFHomotopicComp_apply_heunFHomotopicComp a b c)
 
 /-- The eight composites of the F-homotopic parameter changes are pairwise distinct: since the
 three changes are commuting involutions, they generate an elementary abelian group of order `8`
