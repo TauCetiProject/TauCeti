@@ -144,15 +144,6 @@ theorem toSpec_specQuotientι (hJ : IsAdic J) :
   -- The right side is the composite of `A → A ⧸ J` and `(Scheme.ΓSpecIso _).inv`, applied to `a`.
   exact sectionsHom_specQuotientι_apply hJ a
 
-/-- Composing with the thickening `Spec (A ⧸ J) ⟶ Spf A` corresponds, on underlying morphisms of
-schemes, to composing with the closed immersion `Spec (A ⧸ J) ⟶ Spec A`. Simp proves this from
-`toSpec_ofScheme_map_comp` and `toSpec_specQuotientι`. -/
-@[reassoc]
-theorem toSpec_ofScheme_map_comp_specQuotientι (hJ : IsAdic J) (g : W ⟶ Spec (.of (A ⧸ J))) :
-    toSpec (ofScheme.map g ≫ specQuotientι hJ) =
-      g ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk J)) := by
-  rw [toSpec_ofScheme_map_comp, toSpec_specQuotientι]
-
 /-- A morphism `f : W ⟶ Spf A` from a scheme factors as `g` followed by the thickening
 `Spec (A ⧸ J) ⟶ Spf A` exactly when `g` followed by the closed immersion `Spec (A ⧸ J) ⟶ Spec A` is
 `toSpec f`. -/
@@ -160,7 +151,7 @@ theorem ofScheme_map_comp_specQuotientι_eq_iff (hJ : IsAdic J) (g : W ⟶ Spec 
     (f : ofScheme.obj W ⟶ ofSpf A) :
     ofScheme.map g ≫ specQuotientι hJ = f ↔
       g ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk J)) = toSpec f := by
-  rw [← toSpec_ofScheme_map_comp_specQuotientι hJ]
+  rw [← toSpec_specQuotientι hJ, ← toSpec_ofScheme_map_comp]
   exact toSpec_injective.eq_iff.symm
 
 /-- A morphism `f : W ⟶ Spf A` from a scheme factors through the thickening
