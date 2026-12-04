@@ -168,26 +168,33 @@ theorem card_le [Fintype V] [DecidableEq V] [Fintype ι] [DecidableRel G.Adj]
   omega
 
 /-- **The quadratic identity of a biclique partition of the complete graph.** Twice the sum over
-the bicliques of the product of the sums of `x` over the two sides is the sum of the products
-`x u * x v` over the ordered pairs of distinct vertices, that is,
-`(∑ v, x v) ^ 2 - ∑ v, x v ^ 2`. -/
-theorem two_mul_sum_mul_sum_of_top [Fintype V] [Fintype ι]
-    (h : (⊤ : SimpleGraph V).IsBicliquePartition X Y) {R : Type*} [CommRing R] (x : V → R) :
-    2 * ∑ k, (∑ u ∈ X k, x u) * ∑ v ∈ Y k, x v = (∑ v, x v) ^ 2 - ∑ v, x v ^ 2 := by
+the bicliques of the product of the sums of `x` over the two sides, together with the sum of the
+squares `x v ^ 2`, is the square of the sum of `x`. -/
+theorem two_mul_sum_mul_sum_add_sum_sq_of_top [Fintype V] [Fintype ι]
+    (h : (⊤ : SimpleGraph V).IsBicliquePartition X Y) {R : Type*} [CommSemiring R] (x : V → R) :
+    2 * ∑ k, (∑ u ∈ X k, x u) * ∑ v ∈ Y k, x v + ∑ v, x v ^ 2 = (∑ v, x v) ^ 2 := by
   classical
-  have hrow (u : V) : ∑ v, (if u = v then 0 else 1) * x v = ∑ v, x v - x u := by
-    simp [ite_mul, Finset.sum_ite, Finset.filter_ne, Finset.sum_erase_eq_sub]
-  rw [← h.dotProduct_mulVec_adjMatrix_self, adjMatrix_top]
-  simp only [dotProduct, mulVec, of_apply, hrow, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul,
-    pow_two]
+  calc 2 * ∑ k, (∑ u ∈ X k, x u) * ∑ v ∈ Y k, x v + ∑ v, x v ^ 2
+    _ = x ⬝ᵥ x + x ⬝ᵥ (⊤ : SimpleGraph V).adjMatrix R *ᵥ x := by
+      rw [h.dotProduct_mulVec_adjMatrix_self, add_comm]
+      simp [dotProduct, pow_two]
+    _ = x ⬝ᵥ (1 + (⊤ : SimpleGraph V).adjMatrix R) *ᵥ x := by
+      rw [add_mulVec, one_mulVec, dotProduct_add]
+    -- The identity plus the adjacency matrix of the complete graph is the all-ones matrix.
+    _ = x ⬝ᵥ (of 1 : Matrix V V R) *ᵥ x := by
+      rw [← (⊤ : SimpleGraph V).one_add_adjMatrix_add_compl_adjMatrix_eq_of_one R,
+        compl_adjMatrix_completeGraph, add_zero]
+    _ = (∑ v, x v) ^ 2 := by
+      simp [dotProduct, mulVec, ← Finset.sum_mul, pow_two]
 
 /-- **The Graham–Pollak theorem.** A partition of the edges of the complete graph on `n` vertices
-into complete bipartite graphs has at least `n - 1` parts. This is Tverberg's proof: with fewer
-parts, the linear conditions `∑ v ∈ Y k, x v = 0` and `∑ v, x v = 0` would have a nonzero real
-solution `x`, for which the quadratic identity gives `∑ v, x v ^ 2 = 0`. -/
+into complete bipartite graphs has at least `n - 1` parts. -/
 theorem card_le_card_add_one_of_top [Fintype V] [Fintype ι]
     (h : (⊤ : SimpleGraph V).IsBicliquePartition X Y) :
     Fintype.card V ≤ Fintype.card ι + 1 := by
+  -- Tverberg's proof: with fewer parts, the linear conditions `∑ v ∈ Y k, x v = 0` and
+  -- `∑ v, x v = 0` have a nonzero real solution `x`, for which the quadratic identity gives
+  -- `∑ v, x v ^ 2 = 0`.
   by_contra! hlt
   -- The linear map recording the sums over the second sides and the total sum.
   let L : (V → ℝ) →ₗ[ℝ] (ι → ℝ) × ℝ :=
@@ -199,7 +206,8 @@ theorem card_le_card_add_one_of_top [Fintype V] [Fintype ι]
   have hY (k : ι) : ∑ v ∈ Y k, x v = 0 := by
     simpa [L] using congrFun (congrArg Prod.fst (LinearMap.mem_ker.mp hxL)) k
   have hsum : ∑ v, x v = 0 := by simpa [L] using congrArg Prod.snd (LinearMap.mem_ker.mp hxL)
-  have hsq : ∑ v, x v ^ 2 = 0 := by simpa [hY, hsum] using h.two_mul_sum_mul_sum_of_top x
+  have hsq : ∑ v, x v ^ 2 = 0 := by
+    simpa [hY, hsum] using h.two_mul_sum_mul_sum_add_sum_sq_of_top x
   exact hx0 (funext fun v ↦ (sum_sq_eq_zero_iff _ _).mp hsq v (mem_univ v))
 
 end IsBicliquePartition
@@ -218,6 +226,11 @@ partition of the complete graph, `isBicliqueDecomposition_iff_isBicliquePartitio
 def IsBicliqueDecomposition (X Y : Fin m → Finset V) : Prop :=
   (∀ k, Disjoint (X k) (Y k)) ∧
     ∀ u v : V, u ≠ v → ∃! k, (u ∈ X k ∧ v ∈ Y k) ∨ (v ∈ X k ∧ u ∈ Y k)
+
+theorem isBicliqueDecomposition_def :
+    IsBicliqueDecomposition X Y ↔ (∀ k, Disjoint (X k) (Y k)) ∧
+      ∀ u v : V, u ≠ v → ∃! k, (u ∈ X k ∧ v ∈ Y k) ∨ (v ∈ X k ∧ u ∈ Y k) :=
+  Iff.rfl
 
 theorem isBicliqueDecomposition_iff_isBicliquePartition_top :
     IsBicliqueDecomposition X Y ↔ (⊤ : SimpleGraph V).IsBicliquePartition X Y :=
