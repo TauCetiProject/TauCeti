@@ -109,7 +109,7 @@ lemma BFamily_comp_d_zero : BFamily R A 0 1 ≫ (chainComplex R A).d 1 0 = 0 := 
 /-- **The normalized Hochschild mixed complex**: normalized Hochschild chains with `b` and
 Connes' operator `B`, extended by zero into negative degrees. -/
 noncomputable def mixedComplex : MixedComplex (ModuleCat.{_} R) :=
-  MixedComplex.ofNat (chainComplex R A) (BFamily R A) (BFamily_of_ne R A) (BFamily_BFamily R A)
+  MixedComplex.extendNat (chainComplex R A) (BFamily R A) (BFamily_of_ne R A) (BFamily_BFamily R A)
     (d_comp_BFamily_add_BFamily_comp_d R A) (BFamily_comp_d_zero R A)
 
 /-- The underlying `b`-complex of the normalized Hochschild mixed complex is the normalized
@@ -118,7 +118,7 @@ Hochschild complex extended by zero. -/
 lemma mixedComplex_complex :
     (mixedComplex R A).complex =
       (chainComplex R A).extend ComplexShape.embeddingDownNatDownInt :=
-  MixedComplex.ofNat_complex ..
+  MixedComplex.extendNat_complex ..
 
 open ComplexShape in
 /-- In natural degrees, the operator `B` of the normalized Hochschild mixed complex is Connes'
@@ -130,7 +130,7 @@ lemma mixedComplex_B (n : ℕ) :
         (chainComplexXIso R A (n + 1)).inv ≫
         ((chainComplex R A).extendXIso _ (embeddingDownNatDownInt_f (n + 1))).inv := by
   dsimp only [mixedComplex]
-  rw [MixedComplex.ofNat_B_natCast, BFamily_succ, Category.assoc, Category.assoc]
+  rw [MixedComplex.extendNat_B_natCast, BFamily_succ, Category.assoc, Category.assoc]
 
 end normalizedHochschildChains
 
