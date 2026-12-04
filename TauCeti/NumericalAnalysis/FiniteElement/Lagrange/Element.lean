@@ -39,6 +39,15 @@ functions. At `k = 0` the single multi-index vanishes outside every face, but it
 origin, so the hypothesis is not a geometric condition on the face; it then forces the shape
 function to vanish.
 
+For positive degree, Lagrange interpolation commutes with injective affine maps of a
+finite-dimensional `EuclideanSpace ℝ ι`: the nodes of the image simplex are the images of the
+nodes (`Affine.Simplex.node_map`), and polynomial functions of degree at most `k` are preserved
+and reflected by precomposition with an injective affine self-map
+(`TauCeti.comp_affineMap_mem_polynomialsDegLE_iff_of_injective`). This is the affine equivalence
+that transfers interpolation estimates from a reference simplex to every simplex. At degree zero
+the single node is the origin for every simplex and the statement fails, for instance for a
+translation.
+
 ## Main definitions
 
 * `Affine.Simplex.lagrangeElement K k`: the Lagrange element of degree `k` on `K`.
@@ -56,13 +65,16 @@ function to vanish.
 * `Affine.Simplex.eqOn_zero_of_face`: a polynomial function of degree at most `k` vanishing at
   the nodes whose multi-index vanishes outside a face vanishes on the affine span of that face;
   for `0 < k` these are the nodes lying on that face.
+* `Affine.Simplex.isLagrangeInterpolant_map_iff`: for `0 < k` and an injective affine map `A`,
+  `q` interpolates `f` on `K.map A hA` iff `q ∘ A` interpolates `f ∘ A` on `K`.
 
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
   2021: Proposition 7.12 (unisolvence) and Lemma 7.13 (face unisolvence).
 * S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*, 3rd ed.,
-  Springer, 2008: Section 3.1 and Lemma 3.1.10.
+  Springer, 2008: Section 3.1 and Lemma 3.1.10; Section 3.4 and (3.4.4) (affine equivalence of
+  Lagrange interpolation).
 * P. G. Ciarlet, *The Finite Element Method for Elliptic Problems*, North-Holland, 1978,
   Section 2.2, where the Lagrange basis functions of the degree-`k` simplex are written as
   products of affine functions of the barycentric coordinates.
@@ -320,5 +332,20 @@ theorem eqOn_convexHull_of_eqOn_nodes [Finite ι] (hk : 0 < k)
   simpa only [Pi.sub_apply, Pi.zero_apply, sub_eq_zero] using h
 
 end Basis
+
+section AffineEquivalence
+
+/-- **Affine equivalence of Lagrange interpolation**: for a positive degree `k` and an injective
+affine map `A` of `EuclideanSpace ℝ ι` with `ι` finite, `q` is a Lagrange interpolant of degree `k`
+of `f` on the image simplex `K.map A hA` iff `q ∘ A` is a Lagrange interpolant of degree `k` of
+`f ∘ A` on `K`. -/
+theorem isLagrangeInterpolant_map_iff [Finite ι] (hk : 0 < k)
+    (A : EuclideanSpace ℝ ι →ᵃ[ℝ] EuclideanSpace ℝ ι) (hA : Function.Injective A)
+    (f q : EuclideanSpace ℝ ι → ℝ) :
+    (K.map A hA).IsLagrangeInterpolant k f q ↔ K.IsLagrangeInterpolant k (f ∘ A) (q ∘ A) := by
+  simp only [isLagrangeInterpolant_iff, K.node_map hk, Function.comp_apply,
+    comp_affineMap_mem_polynomialsDegLE_iff_of_injective hA]
+
+end AffineEquivalence
 
 end Affine.Simplex
