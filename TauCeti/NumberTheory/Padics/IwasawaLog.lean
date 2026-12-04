@@ -53,6 +53,9 @@ from `log_p` only through its value at `p`.
 
 ## Main results
 
+* `TauCeti.map_pow_of_map_mul`, `map_zpow_of_map_mul` and `map_inv_of_map_mul`: a function that
+  is additive on nonzero products and vanishes at `1` turns powers and inverses of nonzero elements
+  into multiples and negatives.
 * `TauCeti.IsIwasawaLog.map_pow`, `map_zpow`, `map_inv`, `map_div`, `map_prod`, `map_neg` and
   `eq_zero_of_pow_eq_one`: an Iwasawa logarithm is a homomorphism from `Kˣ` to `K` that vanishes
   on the roots of unity and is even.
@@ -144,7 +147,7 @@ variable {K : Type*} [NormedField K] {ℓ : K → K}
 
 /-- A function that is additive on nonzero products and vanishes at `1` turns powers of nonzero
 elements into multiples. -/
-private theorem map_pow_of_map_mul (hmul : ∀ {x y : K}, x ≠ 0 → y ≠ 0 → ℓ (x * y) = ℓ x + ℓ y)
+theorem map_pow_of_map_mul (hmul : ∀ {x y : K}, x ≠ 0 → y ≠ 0 → ℓ (x * y) = ℓ x + ℓ y)
     (hone : ℓ 1 = 0) {x : K} (hx : x ≠ 0) (n : ℕ) : ℓ (x ^ n) = n * ℓ x := by
   induction n with
   | zero => simp [hone]
@@ -153,13 +156,17 @@ private theorem map_pow_of_map_mul (hmul : ∀ {x y : K}, x ≠ 0 → y ≠ 0 �
     push_cast
     ring
 
-private theorem map_inv_of_map_mul (hmul : ∀ {x y : K}, x ≠ 0 → y ≠ 0 → ℓ (x * y) = ℓ x + ℓ y)
+/-- A function that is additive on nonzero products and vanishes at `1` turns inverses of nonzero
+elements into negatives. -/
+theorem map_inv_of_map_mul (hmul : ∀ {x y : K}, x ≠ 0 → y ≠ 0 → ℓ (x * y) = ℓ x + ℓ y)
     (hone : ℓ 1 = 0) {x : K} (hx : x ≠ 0) : ℓ x⁻¹ = -ℓ x := by
   have h := hmul hx (inv_ne_zero hx)
   rw [mul_inv_cancel₀ hx, hone] at h
   linear_combination -h
 
-private theorem map_zpow_of_map_mul (hmul : ∀ {x y : K}, x ≠ 0 → y ≠ 0 → ℓ (x * y) = ℓ x + ℓ y)
+/-- A function that is additive on nonzero products and vanishes at `1` turns integer powers of
+nonzero elements into multiples. -/
+theorem map_zpow_of_map_mul (hmul : ∀ {x y : K}, x ≠ 0 → y ≠ 0 → ℓ (x * y) = ℓ x + ℓ y)
     (hone : ℓ 1 = 0) {x : K} (hx : x ≠ 0) (n : ℤ) : ℓ (x ^ n) = n * ℓ x := by
   rcases n.eq_nat_or_neg with ⟨n, rfl | rfl⟩
   · rw [zpow_natCast, map_pow_of_map_mul hmul hone hx]
@@ -282,17 +289,7 @@ end IsIwasawaLog
 
 section Construction
 
-/-- A normed field over `ℚ_[p]` has characteristic zero. -/
-private theorem charZero_of_normedAlgebra (p : ℕ) [Fact p.Prime] {K : Type*} [NormedField K]
-    [NormedAlgebra ℚ_[p] K] : CharZero K :=
-  charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
-
-/-- In a normed field over `ℚ_[p]`, the prime `p` is nonzero. -/
-private theorem natCast_p_ne_zero : (p : K) ≠ 0 := by
-  have : CharZero K := charZero_of_normedAlgebra p
-  exact Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
 
 /-- The norm relation `‖x‖ ^ N = ‖p‖ ^ m` of an admissible pair `(N, m)`. -/
 private theorem norm_pow_eq_of_admissible {x : K} {N : ℕ} {m : ℤ}
@@ -329,7 +326,7 @@ give the same value `N⁻¹ log (x ^ N p ^ (-m)) = N'⁻¹ log (x ^ N' p ^ (-m')
 private theorem inv_natCast_mul_log_eq {x : K} {N N' : ℕ} {m m' : ℤ} (hN : 0 < N) (hN' : 0 < N')
     (h : ‖x ^ N * (p : K) ^ (-m) - 1‖ < 1) (h' : ‖x ^ N' * (p : K) ^ (-m') - 1‖ < 1) :
     (N : K)⁻¹ * log (x ^ N * (p : K) ^ (-m)) = (N' : K)⁻¹ * log (x ^ N' * (p : K) ^ (-m')) := by
-  have : CharZero K := charZero_of_normedAlgebra p
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
   have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   -- Both principal units have the same power `x ^ (N N') p ^ (-m N')`.
   have hpow : (x ^ N * (p : K) ^ (-m)) ^ N' = (x ^ N' * (p : K) ^ (-m')) ^ N := by
@@ -373,7 +370,7 @@ theorem isIwasawaLog_localIwasawaLog (hK : HasIwasawaDecomposition p K) :
   map_p := localIwasawaLog_natCast_p
   map_one_add {z} hz := localIwasawaLog_of_norm_sub_one_lt_one (by rwa [add_sub_cancel_left])
   map_mul {x y} hx hy := by
-    have : CharZero K := charZero_of_normedAlgebra p
+    have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
     have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
     obtain ⟨N, hN, m, h⟩ := hasIwasawaDecomposition_iff.mp hK x hx
     obtain ⟨N', hN', m', h'⟩ := hasIwasawaDecomposition_iff.mp hK y hy
@@ -399,7 +396,7 @@ theorem isIwasawaLog_localIwasawaLog (hK : HasIwasawaDecomposition p K) :
 the Iwasawa decomposition. -/
 theorem existsUnique_isIwasawaLog (hK : HasIwasawaDecomposition p K) :
     ∃! L : K → K, IsIwasawaLog p L :=
-  have : CharZero K := charZero_of_normedAlgebra p
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
   ⟨localIwasawaLog p K, isIwasawaLog_localIwasawaLog hK,
     fun _ hL ↦ (isIwasawaLog_localIwasawaLog hK).eq_of_hasIwasawaDecomposition hK hL⟩
 
