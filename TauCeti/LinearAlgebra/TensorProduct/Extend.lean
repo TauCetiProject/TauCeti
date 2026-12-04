@@ -90,8 +90,7 @@ private theorem smulCommClass_of_tower {R S K N : Type*} [CommSemiring R] [CommS
     [Algebra R S] [CommSemiring K] [Algebra S K] [AddCommMonoid N] [Module R N] [Module S N]
     [Module K N] [IsScalarTower R S N] [IsScalarTower S K N] : SMulCommClass R K N where
   smul_comm r k n := by
-    rw [← algebraMap_smul S r, ← algebraMap_smul K (algebraMap R S r), smul_smul, mul_comm,
-      mul_smul, algebraMap_smul, algebraMap_smul]
+    simpa only [algebraMap_smul] using smul_comm (algebraMap S K (algebraMap R S r)) k n
 
 section Field
 
