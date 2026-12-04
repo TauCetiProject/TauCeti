@@ -296,6 +296,10 @@ theorem morseCochainRestriction_zero_comp_morseBoundary
     manifoldMorseIndex 𝓘(ℝ, E) f p = 0} →₀ ZMod 2) ↦ ULift.ext ?_)
   rw [morseCochainRestriction_hom_apply, LinearMap.comp_apply,
     h.morseBoundary_mapDomain_eq_zero_of_index_zero hf c, map_zero]
+  -- The zero on the right is the zero of the cochain group `(morseCochainComplex hf).X 0`, which
+  -- is only definitionally the zero of the `ModuleCat` hom-set `ModuleCat.Hom _ (ULift (ZMod 2))`.
+  -- So `ModuleCat.hom_zero` does not fire syntactically (nor does `simp`), and unfolding through
+  -- the hom-set and `ULift` wrappers by `rfl` is needed to close `0 = (0.hom c).down`.
   rfl
 
 /-- **Extension by zero and the coboundary.** The extension by zero of the coboundary `δa = a ∘ ∂`
