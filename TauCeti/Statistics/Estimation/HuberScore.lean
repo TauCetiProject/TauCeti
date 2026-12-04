@@ -50,8 +50,8 @@ theorem huberScore_of_abs_le {k x : ℝ} (h : |x| ≤ k) : huberScore k x = x :=
 theorem huberScore_of_le_neg {k x : ℝ} (h : x ≤ -k) : huberScore k x = -k :=
   max_eq_left (min_le_of_right_le h)
 
-/-- The Huber score is `k` at and above `k`. -/
-theorem huberScore_of_le {k x : ℝ} (hk : 0 ≤ k) (h : k ≤ x) : huberScore k x = k := by
+/-- For `k ≥ 0`, the Huber score is `k` at and above `k`. -/
+theorem huberScore_of_ge {k x : ℝ} (hk : 0 ≤ k) (h : k ≤ x) : huberScore k x = k := by
   rw [huberScore_def, min_eq_left h, max_eq_right (by linarith)]
 
 /-- The Huber score is bounded by the clipping constant. -/
@@ -81,7 +81,7 @@ theorem sub_huberScore_mul_huberScore_sub_nonneg {k y : ℝ} (hy : |y| ≤ k) (x
   rcases le_total x k with h' | h'
   · rw [huberScore_of_abs_le (abs_le.2 ⟨h, h'⟩)]
     simp
-  · rw [huberScore_of_le hk h']
+  · rw [huberScore_of_ge hk h']
     exact mul_nonneg_of_nonpos_of_nonpos (by linarith) (by linarith)
 
 end TauCeti

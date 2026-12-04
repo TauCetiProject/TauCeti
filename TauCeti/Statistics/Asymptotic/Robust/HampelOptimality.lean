@@ -20,10 +20,10 @@ import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 Let `Φ` be the standard Gaussian law, `k ≥ 0`, `ψₖ` the Huber score and `a = 2Φ(k) - 1`. Among
 scores `φ` with `∫ x φ(x) dΦ(x) = 1` and `|φ| ≤ k / a`, the normalized Huber score `ψₖ / a`
-minimizes `∫ φ² dΦ`, and every minimizer agrees with it `Φ`-almost everywhere. Equivalently,
-`ψₖ` minimizes the asymptotic variance among location M-estimators with gross-error sensitivity at
-most `k / a` at the normal model (van der Vaart, *Asymptotic Statistics*, Example 5.29,
-pp. 59–60).
+minimizes `∫ φ² dΦ`, and every minimizer agrees with it `Φ`-almost everywhere. The statistical
+interpretation (not formalized here) is that `ψₖ` minimizes the asymptotic variance among location
+M-estimators with gross-error sensitivity at most `k / a` at the normal model (van der Vaart,
+*Asymptotic Statistics*, Example 5.29, pp. 59–60).
 
 The proof minimizes the Lagrangian `φ² - 2 x φ / a` pointwise under the constraint
 `|φ| ≤ k / a`: its minimizer is `ψₖ / a`, the nearest point of `[-k / a, k / a]` to `x / a`, and
@@ -56,18 +56,14 @@ theorem integral_mul_huberScore_gaussianReal {k : ℝ} (hk : 0 ≤ k) :
     ∫ x, x * huberScore k x ∂gaussianReal 0 1 = 2 * cdf (gaussianReal 0 1) k - 1 := by
   have hsplit (x : ℝ) : x * huberScore k x =
       x ^ 2 - x * max (x - k) 0 - (-x) * max (-x - k) 0 := by
-    rw [huberScore_def]
     rcases le_total x (-k) with h | h
-    · rw [min_eq_right (by linarith), max_eq_left h, max_eq_right (by linarith),
-        max_eq_left (by linarith)]
-      ring
+    · rw [huberScore_of_le_neg h]
+      simp only [max_def]; split_ifs <;> nlinarith
     rcases le_total x k with h' | h'
-    · rw [min_eq_right h', max_eq_right h, max_eq_right (by linarith),
-        max_eq_right (by linarith)]
-      ring
-    · rw [min_eq_left h', max_eq_right (by linarith), max_eq_left (by linarith),
-        max_eq_right (by linarith)]
-      ring
+    · rw [huberScore_of_abs_le (abs_le.2 ⟨h, h'⟩)]
+      simp only [max_def]; split_ifs <;> nlinarith
+    · rw [huberScore_of_ge hk h']
+      simp only [max_def]; split_ifs <;> nlinarith
   have h2 := TauCeti.integrable_pow_gaussianReal 0 1 2
   have hA := Probability.integrable_mul_max_sub_gaussianReal 0 1 k
   have hmap : (gaussianReal 0 1).map (fun x ↦ -x) = gaussianReal 0 1 := by
