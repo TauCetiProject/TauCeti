@@ -50,4 +50,9 @@ theorem not_fg_maximalIdeal : ¬ (maximalIdeal 𝓞_ℂ_[p]).FG := by
   let e : 𝓞_ℂ_[p] ≃+* _ := RingEquiv.subringCongr h
   exact map_ringEquiv_maximalIdeal e ▸ hfg.map e.toRingHom
 
+
+/-- The prime `p` is not a unit in the ring of integers `𝓞_ℂ_[p]`. -/
+instance : Fact ¬IsUnit (p : 𝓞_ℂ_[p]) :=
+  ⟨(IsLocalRing.mem_maximalIdeal _).mp (natCast_mem_maximalIdeal p)⟩
+
 end TauCeti.PadicComplexInt
