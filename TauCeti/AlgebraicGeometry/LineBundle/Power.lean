@@ -46,6 +46,8 @@ Ported from `roed-math/TauCeti-w2-fresh`, branch
   power in `InvertibleSheaf X`.
 * `TauCeti.AlgebraicGeometry.LineBundle.powerFunctor`: tensor powers as a functor on the core
   of invertible sheaves.
+* `TauCeti.AlgebraicGeometry.LineBundle.pullbackCompPowerFunctorIso`: the tensor-power functors
+  commute with pullback of line bundles.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_tensorPow`: the class of `L^{⊗n}` is the `n`-th
   power of the class of `L` in the Picard group.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.nonempty_tensorPow_obj_iso`: tensor powers of
@@ -61,6 +63,8 @@ Ported from `roed-math/TauCeti-w2-fresh`, branch
   pullback. `InvertibleSheaf.pullbackId_app_tensorPow` and
   `InvertibleSheaf.pullbackComp_app_tensorPow_trans_mapTensorPowIso` are the same statements as
   equalities of isomorphisms.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.mapTensorPowIso_trivial_trans_tensorPowTrivialIso`:
+  pullback carries `tensorPowTrivialIso Y n` to `tensorPowTrivialIso X n`.
 
 ## References
 
@@ -106,6 +110,33 @@ lemma powerFunctor_map_iso (n : ℕ) {M N : Core (InvertibleSheaf X)} (e : M ⟶
   apply (conj_eqToHom_iff_heq' ..).mpr
   · simpa only [TauCeti.tensorPowMapIso_hom, Functor.pi', Functor.id_map, Functor.id_obj] using
       ((𝟭 (InvertibleSheaf X)).tensorPow_map_const e.iso.hom n).symm
+
+/-- Pullback of line bundles commutes with the tensor-power functors on the cores, by the
+specified comparison `(f^*M)^{⊗n} ≅ f^*(M^{⊗n})`, the inverse of
+`(InvertibleSheaf.pullback f).mapTensorPowIso M n`. -/
+def pullbackCompPowerFunctorIso (f : X ⟶ Y) (n : ℕ) :
+    (InvertibleSheaf.pullback f).core ⋙ powerFunctor X n ≅
+      powerFunctor Y n ⋙ (InvertibleSheaf.pullback f).core :=
+  NatIso.ofComponents
+    (fun M ↦ Core.isoMk ((InvertibleSheaf.pullback f).mapTensorPowIso M.of n).symm) (by
+      intro M N e
+      apply CoreHom.ext
+      rw [coreCategory_comp_iso, Functor.comp_map, powerFunctor_map_iso]
+      -- Both functors act on arrows by `Functor.mapIso`.
+      exact ((InvertibleSheaf.pullback f).mapTensorPowIso_symm_naturality e.iso n).trans
+        (congrArg (_ ≪≫ (InvertibleSheaf.pullback f).mapIso ·) (powerFunctor_map_iso n e).symm))
+
+@[simp]
+lemma pullbackCompPowerFunctorIso_hom_app_iso (f : X ⟶ Y) (n : ℕ)
+    (M : Core (InvertibleSheaf Y)) :
+    ((pullbackCompPowerFunctorIso f n).hom.app M).iso =
+      ((InvertibleSheaf.pullback f).mapTensorPowIso M.of n).symm := (rfl)
+
+@[simp]
+lemma pullbackCompPowerFunctorIso_inv_app_iso (f : X ⟶ Y) (n : ℕ)
+    (M : Core (InvertibleSheaf Y)) :
+    ((pullbackCompPowerFunctorIso f n).inv.app M).iso =
+      (InvertibleSheaf.pullback f).mapTensorPowIso M.of n := (rfl)
 
 end
 
@@ -167,6 +198,13 @@ lemma mk_tensorPow (L : InvertibleSheaf X) (n : ℕ) : mk (TauCeti.tensorPow L n
   induction n with
   | zero => exact mk_tensorUnit X
   | succ n ih => simp [ih, pow_succ, mul_comm]
+
+/-- The class of the tensor power `L^{⊗n}` formed in `X.Modules` is the `n`-th power of the class
+of `L`. -/
+@[simp]
+lemma mk_objTensorPow (L : InvertibleSheaf X) (n : ℕ) : mk (L.objTensorPow n) = mk L ^ n := by
+  rw [← mk_tensorPow, mk_eq_mk_iff]
+  exact ⟨(SheafOfModules.isInvertible X).ι.mapIso (L.objTensorPowIso n)⟩
 
 end LineBundleClass
 
@@ -235,6 +273,22 @@ theorem pullbackComp_app_tensorPow_trans_mapTensorPowIso (f : X ⟶ Y) (g : Y �
         (pullback f).mapTensorPowIso ((pullback g).obj L) n ≪≫
           TauCeti.tensorPowMapIso ((pullbackComp f g).app L) n := by
   rw [NatIso.app_tensorPow_trans_mapTensorPowIso, Functor.mapTensorPowIso_comp, Iso.trans_assoc]
+
+/-- Pullback carries the trivialization `𝒪_Y^{⊗n} ≅ 𝒪_Y` to the trivialization
+`𝒪_X^{⊗n} ≅ 𝒪_X`, after the comparisons `f^*(𝒪_Y^{⊗n}) ≅ (f^*𝒪_Y)^{⊗n}` and `f^*𝒪_Y ≅ 𝒪_X`. -/
+theorem mapTensorPowIso_trivial_trans_tensorPowTrivialIso (f : X ⟶ Y) (n : ℕ) :
+    (pullback f).mapTensorPowIso (trivial Y) n ≪≫
+        TauCeti.tensorPowMapIso (pullbackTrivialIso f) n ≪≫ tensorPowTrivialIso X n =
+      (pullback f).mapIso (tensorPowTrivialIso Y n) ≪≫ pullbackTrivialIso f := by
+  have h := congrArg Iso.hom ((pullback f).mapTensorPowIso_unit_trans_tensorPowUnitIso n)
+  have N := (pullback f).mapTensorPowIso_hom_naturality (trivialIsoTensorUnit Y).hom n
+  simp only [Iso.trans_hom, TauCeti.tensorPowMapIso_hom, Functor.mapIso_hom, Iso.symm_hom,
+    Functor.Monoidal.εIso_inv] at h
+  have I := (TauCeti.tensorPowMapIso (trivialIsoTensorUnit X) n).inv_hom_id
+  simp only [TauCeti.tensorPowMapIso_hom, TauCeti.tensorPowMapIso_inv] at I
+  apply Iso.ext
+  simp [tensorPowTrivialIso_def, pullbackTrivialIso_def, reassoc_of% I, ← reassoc_of% N,
+    reassoc_of% h]
 
 end InvertibleSheaf
 

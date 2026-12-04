@@ -46,6 +46,8 @@ stability theorem (P. D. Lax,
   star.
 * `TauCeti.posSemidef_const_one` and `TauCeti.posSemidef_const_of_nonneg`: constant matrices.
 * `TauCeti.posSemidef_iff_finite_sum`: the quadratic-form characterization.
+* `Matrix.PosSemidef.sum_entries_nonneg`: the sum of all entries of a finite positive-semidefinite
+  matrix is nonnegative.
 * `TauCeti.posSemidef_schur_finset_prod` and `Matrix.PosSemidef.hadamard_pow`: finite Schur
   products and Schur powers.
 * `TauCeti.posSemidef_prod_union`: the matrix `(i, j) ↦ ∏_{a ∈ L i ∪ L j} w a` for weights in
@@ -252,6 +254,13 @@ theorem Matrix.PosSemidef.hadamard_pow {α 𝕜 : Type*} [RCLike 𝕜] {K : α �
       exact heq ▸ ih.hadamard hK
 
 namespace Matrix.PosSemidef
+
+/-- The sum of all entries of a finite positive-semidefinite matrix `M` is nonnegative,
+by evaluating its quadratic form at the all-ones vector. -/
+theorem sum_entries_nonneg {n R : Type*} [Fintype n] [Ring R] [PartialOrder R] [StarRing R]
+    {M : Matrix n n R} (hM : M.PosSemidef) : 0 ≤ ∑ i, ∑ j, M i j := by
+  simpa only [dotProduct, mulVec, Pi.star_apply, star_one, mul_one, one_mul] using
+    hM.dotProduct_mulVec_nonneg (fun _ ↦ 1)
 
 section PrincipalBlocks
 

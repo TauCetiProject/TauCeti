@@ -59,6 +59,8 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
 * `ProbabilityTheory.Kernel.Invariant.sum_sum_mul_measureReal_right` and
   `ProbabilityTheory.Kernel.sum_sum_mul_measureReal_left`: weighted sums over the transitions
   of an invariant measure and of a Markov kernel.
+* `ProbabilityTheory.Kernel.isReversible_iff_map_swap_compProd_eq`: detailed balance as
+  symmetry of the two-time law under exchanging coordinates.
 * `ProbabilityTheory.Kernel.isReversible_iff_on_disjoint`: detailed balance can be checked on
   disjoint measurable sets.
 * `ProbabilityTheory.Kernel.Invariant.compProd_prod_compl_comm`: for an invariant finite measure
@@ -136,6 +138,16 @@ theorem invariant_iff_of_apply_eq_smul_dirac_add_smul {κ η : Kernel α α} {a 
     _ ↔ (κ ∘ₘ μ) s = μ s := by
         rw [ENNReal.add_right_inj (ENNReal.mul_ne_top ha (measure_ne_top μ s)),
           ENNReal.mul_right_inj hb hb']
+
+/-- Detailed balance for a finite kernel is equivalent to symmetry of its two-time law.
+No standard Borel or measurable-singleton assumption is needed. -/
+theorem isReversible_iff_map_swap_compProd_eq {κ : Kernel α α} [IsFiniteKernel κ]
+    {π : Measure α} [IsFiniteMeasure π] :
+    κ.IsReversible π ↔ (π ⊗ₘ κ).map Prod.swap = π ⊗ₘ κ := by
+  rw [IsReversible, Measure.ext_prod_iff]
+  refine forall₂_congr fun A B => forall₂_congr fun hA hB => ?_
+  rw [Measure.map_apply measurable_swap (hA.prod hB), Set.preimage_swap_prod,
+    Measure.compProd_apply_prod hB hA, Measure.compProd_apply_prod hA hB, eq_comm]
 
 /-- A kernel is reversible if and only if it satisfies detailed balance between disjoint
 measurable sets. This criterion applies to any reference measure. -/

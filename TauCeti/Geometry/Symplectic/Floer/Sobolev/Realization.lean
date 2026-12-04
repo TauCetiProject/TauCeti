@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Operator.Restrict
+import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
@@ -79,7 +80,10 @@ treated in `TauCeti.Geometry.Symplectic.Floer.Continuation.SobolevRealization`.
   closed range (`TauCeti.SymplecticForm.isClosed_range_floerSobolevOperator_of_cylindrical`). For a
   Floer trajectory these are `TauCeti.SymplecticForm.finiteDimensional_ker_floerSobolevOperator`
   and `TauCeti.SymplecticForm.isClosed_range_floerSobolevOperator`. All of these are the case
-  `c = 0` of the weighted results below.
+  `c = 0` of the weighted results below. Along such a `u`, a `C²` section `ξ` of period one in
+  `t` that solves `D_u ξ = 0` pointwise and is square integrable on the strip is the value of an
+  element of the kernel
+  (`TauCeti.SymplecticForm.exists_mem_ker_floerSobolevOperator_valueL_eq_of_floerJetCoeff_eq_zero`).
 * For the stationary cylinder operator `D = ∂s + J_t (∂t - S_t)` at a nondegenerate orbit, the
   spectral gap estimate
   `TauCeti.Floer.exists_setIntegral_le_mul_setIntegral_stationaryCylinderOperator` bounds every
@@ -1138,6 +1142,61 @@ theorem finiteDimensional_ker_floerSobolevOperator (ω : SymplecticForm V) {H : 
   ω.finiteDimensional_ker_floerSobolevOperator_of_cylindrical
     (Floer.isCylindricalNearEnds_comp_snd hJ hH (R := 0) u) hu hJu hX hH hxm hndm hJ hJxm huxm
     hδm hX hH hxp hndp hJ hJxp huxp hδp
+
+/-- **A square-integrable classical solution of the linearized equation lies in the Sobolev
+kernel.** Let `u` be a `C¹` map between nondegenerate one-periodic orbits `xm` and `xp` of
+`K = H_t dt`, under the hypotheses of the semi-Fredholm estimate
+`TauCeti.SymplecticForm.exists_hasSemiFredholmEstimate_floerJetCoeff`. If a `C²` section `ξ` of
+period one in `t` solves the linearized equation `D_u ξ = 0` pointwise and is square integrable on
+the strip, it is the value of an element of the kernel of the realization
+`D_u : W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)`. -/
+theorem exists_mem_ker_floerSobolevOperator_valueL_eq_of_floerJetCoeff_eq_zero
+    (ω : SymplecticForm V) {H : ℝ → V → ℝ}
+    {K : ℝ≥0} (hX : LipschitzWith K (ω.timeDependentHamiltonianSuspension H))
+    (hH : ContDiff ℝ 2 (Function.uncurry H)) {xm xp : ℝ → V}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (H t) (xm t)) t)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hX 0 1) (xm 0))
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (H t) (xp t)) t)
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hX 0 1) (xp 0))
+    {J : ℝ → V → AlmostComplexStructure V}
+    (hJ : ContDiff ℝ 1 fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJxm : ∀ t, ω.Compatible (J t (xm t))) (hJxp : ∀ t, ω.Compatible (J t (xp t)))
+    {u : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u) (hJu : ∀ z, ω.Compatible (J z.2 (u z)))
+    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
+    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
+    (hδm : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u (s, t)) 0 atBot (Icc 0 1))
+    (hδp : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u (s, t)) 0 atTop
+        (Icc 0 1))
+    {ξ : ℝ × ℝ → V} (hξd : ContDiff ℝ 2 ξ) (hξper : ∀ s t, ξ (s, t + 1) = ξ (s, t))
+    (hD0 : ∀ z, ω.floerJetCoeff (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun w ↦ H w.2) u z (jet ξ z) = 0)
+    (hξ : MemLp ξ 2 stripMeasure) :
+    ∃ x ∈ (ω.floerSobolevOperator 2 (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun w ↦ H w.2) u).ker,
+      valueL 2 x = hξ.toLp ξ := by
+  obtain ⟨C, T, hest⟩ := exists_hasSemiFredholmEstimate_floerJetCoeff ω hX hH hxm hndm hxp hndp
+    hJ hJxm hJxp hu hJu huxm huxp hδm hδp
+  have hM := ω.memLp_floerJetCoeff hH hJ hu huxm huxp hδm hδp
+  have hD : MemLp (fun z ↦ ω.floerJetCoeff (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun w ↦ H w.2) u z (jet ξ z)) 2 stripMeasure := by
+    simp only [hD0, MemLp.zero']
+  have hj := memLp_jet_of_hasSemiFredholmEstimate hM hest hξd hξper hξ hD
+  have hmem := toLp_jet_mem_W1p ENNReal.ofNat_ne_top hξd hξper hj
+  refine ⟨⟨_, hmem⟩, ?_, ?_⟩
+  · -- `D_u` sends the jet of `ξ` to the class of `D_u ξ = 0`.
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, floerSobolevOperator_def,
+      ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
+    refine Lp.ext ?_
+    filter_upwards [coeFn_jetOperator hM (hj.toLp _), hj.coeFn_toLp,
+      Lp.coeFn_zero V 2 stripMeasure] with z h₁ h₂ h₃
+    rw [h₁, h₂, h₃]
+    exact hD0 z
+  · -- The value of the jet of `ξ` is `ξ`.
+    refine Lp.ext ((coeFn_valueL _).trans ?_)
+    filter_upwards [hj.coeFn_toLp, hξ.coeFn_toLp] with z h₁ h₂
+    simp only [h₁, h₂, StripSobolev.jet_apply]
 
 /-- **The linearized Floer operator along a Floer trajectory has closed range on `W^{1,2}`.**
 Under the hypotheses of

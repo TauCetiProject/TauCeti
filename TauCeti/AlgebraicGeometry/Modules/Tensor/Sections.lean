@@ -217,31 +217,45 @@ theorem restrictFunctor_μ_app_tmulRight {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenI
 
 /-! ### Bijectivity over a basis section -/
 
+/-- Tensor a module sheaf with a global section of another module sheaf. -/
+def tensorWithSection (s : Γ(L, ⊤)) : F ⟶ F ⊗ L :=
+  (ρ_ F).inv ≫ F ◁ L.unitHomEquivTop.symm s
+
+/-- Tensoring with a section is the inverse right unitor followed by whiskering. -/
+theorem tensorWithSection_def (s : Γ(L, ⊤)) :
+    tensorWithSection F s = (ρ_ F).inv ≫ F ◁ L.unitHomEquivTop.symm s :=
+  (rfl)
+
+/-- On sections, tensoring with a global section tensors with its restriction to the open. -/
+@[simp]
+theorem tensorWithSection_app_apply (s : Γ(L, ⊤)) (U : X.Opens) (t : Γ(F, U)) :
+    (tensorWithSection F s).app U t = tmulRight F (L.presheaf.map U.leTop.op s) t := by
+  simp only [tensorWithSection_def, Hom.comp_app, ConcreteCategory.comp_apply,
+    rightUnitor_inv_app_eq_tmulRight]
+  refine (whiskerLeft_app_tmulRight F (L.unitHomEquivTop.symm s) _ t).trans ?_
+  exact congrArg (fun e ↦ tmulRight F e t)
+    ((L.unitHomEquivTop_symm_val_app s U 1).trans (one_smul _ _))
+
 /-- If a global section `s` is a basis of `L` on every open, then tensoring with `s` is bijective
 on the sections over every open. -/
 private theorem bijective_tmulRight_map_of_forall_bijective (s : Γ(L, ⊤))
     (hs : ∀ W : X.Opens, Function.Bijective fun r : Γ(X, W) ↦ r • L.presheaf.map W.leTop.op s)
     (W : X.Opens) : Function.Bijective (tmulRight F (L.presheaf.map W.leTop.op s)) := by
-  let σ : 𝟙_ X.Modules ⟶ L := L.unitHomEquiv.symm (L.sectionsEquivTop.symm s)
-  have : IsIso σ :=
-    TauCeti.SheafOfModules.isIso_unitHomEquiv_symm (L.sectionsEquivTop.symm s) fun W ↦ by
-      rw [PresheafOfModules.sections.eval, sectionsEquivTop_symm_val]
-      exact hs W.unop
-  -- The isomorphism `F ≅ F ⊗ 𝒪_X ≅ F ⊗ L` acts on sections as `t ↦ t ⊗ s`.
-  let φ : F ⟶ F ⊗ L := (ρ_ F).inv ≫ F ◁ σ
-  have hφ (t : Γ(F, W)) : φ.app W t = tmulRight F (L.presheaf.map W.leTop.op s) t := by
-    simp only [φ, Hom.comp_app, ConcreteCategory.comp_apply, rightUnitor_inv_app_eq_tmulRight]
-    refine (whiskerLeft_app_tmulRight F σ _ t).trans ?_
-    have h1 : σ.app W (1 : Γ(X, W)) = L.presheaf.map W.leTop.op s := by
-      have := TauCeti.SheafOfModules.unitHomEquiv_symm_val_app (L.sectionsEquivTop.symm s) (op W)
-        (1 : Γ(X, W))
-      rw [PresheafOfModules.sections.eval, sectionsEquivTop_symm_val] at this
-      exact this.trans (one_smul (X.ringCatSheaf.obj.obj (op W)) _)
-    rw [h1]
-  have hb := ConcreteCategory.bijective_of_isIso (φ.app W)
+  let σ : 𝟙_ X.Modules ⟶ L := L.unitHomEquivTop.symm s
+  have : IsIso σ := by
+    refine Hom.isIso_iff_isIso_app.mpr fun V ↦ ?_
+    rw [ConcreteCategory.isIso_iff_bijective]
+    have hEval : (fun r : Γ(X, V) ↦ σ.app V r) =
+        fun r ↦ r • L.presheaf.map V.leTop.op s :=
+      funext (L.unitHomEquivTop_symm_val_app s V)
+    exact (congrArg Function.Bijective hEval).mpr (hs V)
+  have : IsIso (tensorWithSection F s) := by
+    rw [tensorWithSection_def]
+    exact IsIso.comp_isIso' (ρ_ F).isIso_inv (MonoidalCategory.whiskerLeft_isIso F σ)
+  have hb := ConcreteCategory.bijective_of_isIso ((tensorWithSection F s).app W)
   convert hb using 1
   ext t
-  exact (hφ t).symm
+  exact (tensorWithSection_app_apply F s W t).symm
 
 /-- **Tensoring with a basis section is bijective.** If `e` is a basis of `L` over `U`, that is,
 on every open `W ≤ U` every section of `L` is a unique regular multiple of the restriction of
