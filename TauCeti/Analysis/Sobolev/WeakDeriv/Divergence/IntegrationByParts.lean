@@ -27,6 +27,8 @@ functions `ψ` with weak derivative `Dψ`, where the pairing `⟪u, ∇ψ⟫` re
   support condition is replaced by integrability of `Dψ (u)`, `ψ g` and `ψ u`.
 * `TauCeti.IsSolenoidalOn.integral_fderiv_apply_eq_zero`: gradients of `C¹` functions are
   orthogonal to continuous compactly supported solenoidal fields.
+* `TestFunction.integral_inner_gradient_eq_zero_of_mem_solenoidalSubmodule`: in particular, to
+  solenoidal test fields.
 
 The first statement mollifies `ψ` into test functions
 (`TauCeti.HasWeakFDerivOn.exists_seq_testFunction_convolution_normed`) and passes to the limit in
@@ -46,7 +48,7 @@ public section
 namespace TauCeti
 
 open MeasureTheory Set TopologicalSpace Filter
-open scoped ENNReal Gradient InnerProductSpace Topology Convolution ContDiff
+open scoped ENNReal Gradient InnerProductSpace Topology Convolution ContDiff Distributions
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
@@ -246,5 +248,15 @@ theorem IsSolenoidalOn.integral_fderiv_apply_eq_zero (hu : IsSolenoidalOn μ ⊤
     (by simp)
     ((hψ.continuous.smul huc).integrable_of_hasCompactSupport hus.smul_left)
   simpa using h
+
+/-- **Gradients are orthogonal to solenoidal test fields**: `∫ ⟪∇ψ, φ⟫ = 0` for every `C¹`
+function `ψ` and every solenoidal test field `φ`. This is how a pressure gradient drops out of the
+momentum equation tested against `φ`. -/
+theorem _root_.TestFunction.integral_inner_gradient_eq_zero_of_mem_solenoidalSubmodule
+    {φ : 𝓓((⊤ : Opens E), E)} (hφ : φ ∈ TestFunction.solenoidalSubmodule (⊤ : Opens E))
+    (hψ : ContDiff ℝ 1 ψ) : ∫ x, ⟪∇ ψ x, φ x⟫_ℝ ∂μ = 0 := by
+  simp_rw [← InnerProductSpace.toDual_apply_apply, toDual_gradient]
+  exact ((TestFunction.mem_solenoidalSubmodule_iff_isSolenoidalOn (μ := μ)).1 hφ)
+    |>.integral_fderiv_apply_eq_zero φ.continuous φ.hasCompactSupport hψ
 
 end TauCeti

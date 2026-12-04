@@ -76,58 +76,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)} {u' : ℝ → Lp E 2 (volume : Measure E)}
   {U : ℝ → E → E} {P : ℝ → E → ℝ}
 
-section Pairings
-
-variable (hd : finrank ℝ E ∈ Icc 2 4) {φ : 𝓓((⊤ : Opens E), E)}
-  {φ' : SolenoidalW1p E 2 (volume : Measure E)}
-  (h₂ : weakFDerivL E 2 volume φ' =
-    TestFunction.ambientToLp ℝ 2 volume (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
-  (v : SolenoidalW1p E 2 (volume : Measure E))
-include h₂
-
-/-- The viscous term `∫ ⟪∇v, ∇φ⟫` of the weak formulation is the gradient form. -/
-private theorem gradientForm_eq_integral :
-    gradientForm volume v φ' =
-      ∫ x, (weakFDerivL E 2 volume v x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x) := by
-  rw [gradientForm_apply_apply, h₂]
-  refine integral_congr_ae ?_
-  filter_upwards [TestFunction.coeFn_ambientToLp_fderivCLM (p := 2) (ν := volume) (k := ⊤) le_top
-    φ] with x hx
-  rw [hx]
-
-/-- The convective term `∫ ⟪v, (v·∇)φ⟫` of the weak formulation is the convective form
-`b(v, φ, v)`. -/
-private theorem convectiveForm_eq_integral :
-    convectiveForm E hd (subtypeₗᵢ E 2 volume v) (subtypeₗᵢ E 2 volume φ')
-        (subtypeₗᵢ E 2 volume v) =
-      ∫ x, ⟪(toLpL E 2 volume v : Lp E 2 (volume : Measure E)) x,
-        fderiv ℝ (φ : E → E) x ((toLpL E 2 volume v : Lp E 2 (volume : Measure E)) x)⟫_ℝ := by
-  have hφ' : ⇑(WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 volume φ')) =
-      ⇑(weakFDerivL E 2 volume φ') := by
-    rw [weakFDerivL_apply, WeakDerivStep.coeFn_topWeakFDerivL]
-  have hv : ⇑(WeakDerivStep.prev _ (subtypeₗᵢ E 2 volume v)) =
-      ⇑(toLpL E 2 volume v : Lp E 2 (volume : Measure E)) := by
-    rw [coe_toLpL_apply, WeakDerivStep.coeFn_topBaseL, ContinuousLinearMap.id_apply]
-  rw [convectiveForm_apply, hφ', hv, h₂]
-  refine integral_congr_ae ?_
-  filter_upwards [TestFunction.coeFn_ambientToLp_fderivCLM (p := 2) (ν := volume) (k := ⊤) le_top
-    φ] with x hx
-  rw [hx, real_inner_comm]
-
-end Pairings
-
 section Representative
 
 variable {w : SolenoidalW1p E 2 (volume : Measure E)} {W : E → E} (hW : ContDiff ℝ 2 W)
   (hw : (toLpL E 2 volume w : E → E) =ᵐ[volume] W) (φ : 𝓓((⊤ : Opens E), E))
 include hW hw
-
-/-- The weak derivative of a field of `H¹_σ(E)` represented by a `C²` field `W` is `∇W`. -/
-private theorem weakFDerivL_ae_eq_fderiv :
-    (weakFDerivL E 2 volume w : E → E →L[ℝ] E) =ᵐ[volume] fderiv ℝ W := by
-  have h := (hasWeakFDerivOn w).ae_eq ((hW.of_le one_le_two).contDiffOn.hasWeakFDerivOn_fderiv
-    |>.congr_ae (ae_restrict_of_ae hw.symm) (Ω := ⊤))
-  rwa [Opens.coe_top, Measure.restrict_univ] at h
 
 /-- Green's first identity for a field of `H¹_σ(E)` represented by a `C²` field `W`:
 `∫ ⟪ΔW, φ⟫ = -∫ ⟪∇w, ∇φ⟫`. -/
@@ -136,7 +89,8 @@ private theorem integral_inner_laplacian_eq :
       -∫ x, (weakFDerivL E 2 volume w x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x) := by
   have e : ∫ x, (weakFDerivL E 2 volume w x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x) =
       ∫ x, (fderiv ℝ W x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x) :=
-    integral_congr_ae ((weakFDerivL_ae_eq_fderiv hW hw).mono fun x hx ↦ by simp only [hx])
+    integral_congr_ae ((weakFDerivL_ae_eq_fderiv (hW.of_le one_le_two) hw).mono fun x hx ↦ by
+      simp only [hx])
   rw [e, (hW.contDiffOn (s := ((⊤ : Opens E) : Set E))
       ).integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_laplacian (μ := volume) φ,
     neg_neg]
@@ -149,27 +103,17 @@ private theorem integral_inner_fderiv_apply_eq (hd : finrank ℝ E ∈ Icc 2 4) 
         fderiv ℝ (φ : E → E) x ((toLpL E 2 volume w : Lp E 2 (volume : Measure E)) x)⟫_ℝ := by
   have hsol : IsSolenoidalOn volume ⊤ W :=
     (mem_solenoidalLp_iff.1 (toLpL E 2 volume w).property).congr_ae (ae_restrict_of_ae hw)
-  have hprev : ⇑(WeakDerivStep.prev _ (subtypeₗᵢ E 2 volume w)) =
-      ⇑(toLpL E 2 volume w : Lp E 2 (volume : Measure E)) := by
-    rw [coe_toLpL_apply, WeakDerivStep.coeFn_topBaseL, ContinuousLinearMap.id_apply]
   have h4 : MemLp W 4 volume := by
     have := WeakDerivStep.memLp_prev_four hd (subtypeₗᵢ E 2 volume w)
-    rw [hprev] at this
+    rw [coeFn_prev_subtypeₗᵢ] at this
     exact this.ae_eq hw
   rw [hsol.integral_inner_apply_eq_neg_integral_inner_fderiv_apply
     (hW.of_le one_le_two).contDiffOn.hasWeakFDerivOn_fderiv h4 h4
-    ((Lp.memLp (weakFDerivL E 2 volume w)).ae_eq (weakFDerivL_ae_eq_fderiv hW hw)) φ]
+    ((Lp.memLp (weakFDerivL E 2 volume w)).ae_eq
+      (weakFDerivL_ae_eq_fderiv (hW.of_le one_le_two) hw)) φ]
   exact congrArg Neg.neg (integral_congr_ae (hw.mono fun x hx ↦ by simp only [hx]))
 
 end Representative
-
-/-- The pressure drops out of the momentum equation tested against a solenoidal test field. -/
-private theorem integral_inner_gradient_eq_zero {p : E → ℝ} (hp : ContDiff ℝ 1 p)
-    {φ : 𝓓((⊤ : Opens E), E)} (hφ : φ ∈ TestFunction.solenoidalSubmodule (⊤ : Opens E)) :
-    ∫ x, ⟪∇ p x, φ x⟫_ℝ = 0 := by
-  simp_rw [← InnerProductSpace.toDual_apply_apply, toDual_gradient]
-  exact ((TestFunction.mem_solenoidalSubmodule_iff_isSolenoidalOn (μ := volume)).1 hφ)
-    |>.integral_fderiv_apply_eq_zero φ.continuous φ.hasCompactSupport hp
 
 variable (hd : finrank ℝ E ∈ Icc 2 4)
   (hu' : ∀ t ∈ Ioo a b,
@@ -222,7 +166,7 @@ private theorem integral_inner_deriv_eq {t : ℝ} (ht : t ∈ Ioo a b) {φ : �
     _ = _ := by
         rw [integral_inner_laplacian_eq hUt (hUu t ht) φ,
           integral_inner_fderiv_apply_eq hUt (hUu t ht) φ hd,
-          integral_inner_gradient_eq_zero (hP t ht) hφ]
+          TestFunction.integral_inner_gradient_eq_zero_of_mem_solenoidalSubmodule hφ (hP t ht)]
         ring
 
 /-- **The energy identity at a fixed time.** Testing the equation against the solution itself
@@ -353,9 +297,7 @@ private theorem hasWeakLineDerivOn_integral_inner (hu : ContinuousOn u (Icc a b)
   -- The test field `φ` is an element `φ'` of `H¹_σ(E)`.
   obtain ⟨φ', -, h₂⟩ := exists_toLpL_eq_and_weakFDerivL_eq (p := 2) (μ := (volume : Measure E))
     (ambientToLp_mem_solenoidalLp_iff.2 hφ)
-    (((φ.contDiff.of_le (by simp)).contDiffOn.hasWeakFDerivOn_fderiv).congr_ae
-      (ae_restrict_of_ae (TestFunction.coeFn_ambientToLp φ).symm) |>.congr_ae_deriv
-      (ae_restrict_of_ae (TestFunction.coeFn_ambientToLp_fderivCLM (k := ⊤) le_top φ).symm))
+    (TestFunction.hasWeakFDerivOn_ambientToLp (k := ⊤) le_top φ)
   set aφ := TestFunction.ambientToLp ℝ 2 (volume : Measure E) φ
   -- In terms of `L²` pairings and the forms on `H¹_σ(E)`, the right side is continuous in time up
   -- to the force term.
