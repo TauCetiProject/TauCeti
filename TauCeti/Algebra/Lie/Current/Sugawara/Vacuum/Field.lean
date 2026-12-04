@@ -6,7 +6,7 @@ Authors: Leonardo Rastelli, Fedor K. Popov, jcguu95
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.NormalOrder.Field
+public import TauCeti.Algebra.Lie.Current.Sugawara.Field
 public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Basic
 public import TauCeti.Algebra.Lie.Current.Vacuum.VertexAlgebra
 public import TauCeti.Algebra.Lie.Killing.Basic
@@ -14,16 +14,16 @@ public import TauCeti.Algebra.Lie.Killing.Basic
 /-!
 # The vertex field of the quadratic Sugawara state
 
-The quadratic state's vertex field contracts the normally ordered current fields
-against the canonical Killing Casimir tensor. This is the state-field bridge required before
-the existing completed-enveloping Sugawara operators can supply a conformal structure.
+For the affine vacuum vertex algebra, the field of the quadratic Sugawara state
+is the Killing-Casimir contraction of normally ordered current fields. Its
+coefficient [[n+1]] acts by the completed Sugawara mode S_n, so these completed
+operators are coefficients of a vertex-algebra field.
 
-The proof follows the field-identification step of Popov and Rastelli's
-`Y_omega_eq_sugawara` in `VOA/Examples/HeisenbergConformal.lean`, at
-faedf8eb9e3fe275d3ac09e645aac694e496e965. The destination already supplies the general
-Killing-dual-basis quadratic state and current reconstruction, so the rank-one
-polynomial calculation is replaced by their canonical state-field product theorem.
-No normalized conformal structure or noncritical-level result is claimed here.
+## References
+
+* F. K. Popov and L. Rastelli, VOA formalization,
+  VOA/Examples/HeisenbergConformal.lean, Y_omega_eq_sugawara,
+  faedf8eb9e3fe275d3ac09e645aac694e496e965.
 -/
 
 public section
@@ -66,20 +66,12 @@ theorem vacuumFormalVertexAxioms_field_sugawaraVacuum :
   simpa only [ncoeff_currentField, envelopingAction_apply, mul_smul] using h
 
 /-- The reconstructed quadratic field acts by the existing completed Sugawara modes. -/
-theorem vacuumFormalVertexAxioms_field_sugawaraVacuum_ncoeff_apply
+theorem ncoeff_vacuumFormalVertexAxioms_field_sugawaraVacuum_apply_eq_limSmul
     (n : ℤ) (v : V) :
     (((vacuumFormalVertexAxioms Φ hΦ hΦs a).field
       (sugawaraVacuum Φ hΦ hΦs a))[[n + 1]]) v =
         ModuleTower.limSmul hV (sugawaraMode Φ hΦ hΦs a n) v := by
-  let b := Module.finBasis K L
-  rw [vacuumFormalVertexAxioms_field_sugawaraVacuum Φ hΦ hΦs a,
-    casimir_killingForm_eq_sum b, map_sum]
-  simp only [TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, normalOrderₗ_apply]
-  simp only [map_sum, Finset.sum_apply, LinearMap.sum_apply]
-  obtain ⟨N, hv⟩ := smoothModules_iff.1 hV v
-  rw [limSmul_sugawaraMode hV b n hv]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simpa only using normalOrder_currentField_ncoeff_eq_sum Φ hΦ hΦs a hV
-    n (b i) (killingDualBasis b i) hv
+  rw [vacuumFormalVertexAxioms_field_sugawaraVacuum Φ hΦ hΦs a]
+  exact ncoeff_normalOrder_currentField_casimir_apply_eq_limSmul Φ hΦ hΦs a hV n v
 
 end TauCeti.CurrentAlgebra
