@@ -124,6 +124,12 @@ lemma eventually_eq_zero_nhdsNE [TopologicalSpace X] [T1Space X] (D : WeilDiviso
 noncomputable def ofPoint (x : X) : WeilDivisor X :=
   Finsupp.single x 1
 
+/-- The Abel sum of the point divisor `ofPoint x` is `x`. -/
+@[simp]
+lemma linearCombination_ofPoint [AddCommGroup X] (x : X) :
+    Finsupp.linearCombination ℤ (id : X → X) (ofPoint x) = x := by
+  rw [ofPoint, Finsupp.linearCombination_single, id_eq, one_zsmul]
+
 @[simp]
 lemma coeff_ofPoint_self (x : X) : coeff (ofPoint x) x = 1 :=
   Finsupp.single_eq_same
@@ -528,6 +534,12 @@ lemma support_pointDifference_subset [DecidableEq X] (x y : X) :
 @[simp]
 lemma degree_pointDifference (x y : X) : degree (pointDifference x y) = 0 := by
   simp [pointDifference]
+
+/-- The Abel sum of `pointDifference x y` is the group difference `x - y`. -/
+@[simp]
+lemma linearCombination_pointDifference [AddCommGroup X] (x y : X) :
+    Finsupp.linearCombination ℤ (id : X → X) (pointDifference x y) = x - y := by
+  rw [pointDifference, map_sub, linearCombination_ofPoint, linearCombination_ofPoint]
 
 @[simp]
 lemma weightedDegree_pointDifference (w : X → ℤ) (x y : X) :
