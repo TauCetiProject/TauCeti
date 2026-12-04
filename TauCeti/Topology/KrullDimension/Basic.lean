@@ -95,6 +95,18 @@ theorem topologicalKrullDim_eq_iSup_of_isOpenEmbedding {X ι : Type*} [Topologic
   exact le_iSup_of_le i (q.map _
     (IrreducibleCloseds.orderIsoOfIsOpenEmbedding (f i) (hf i)).symm.strictMono).length_le_krullDim
 
+/-- The dimension of a subset covered by open embeddings is the supremum of the dimensions
+of its inverse images in their domains. The embeddings need only cover the given subset. -/
+theorem topologicalKrullDim_eq_iSup_preimage_of_isOpenEmbedding {X ι : Type*}
+    [TopologicalSpace X] {Y : ι → Type*} [∀ i, TopologicalSpace (Y i)]
+    (Z : Set X) (f : ∀ i, Y i → X) (hf : ∀ i, IsOpenEmbedding (f i))
+    (hcover : ∀ x ∈ Z, ∃ i, x ∈ Set.range (f i)) :
+    topologicalKrullDim Z = ⨆ i, topologicalKrullDim ((f i) ⁻¹' Z) := by
+  apply topologicalKrullDim_eq_iSup_of_isOpenEmbedding (fun i ↦ Z.restrictPreimage (f i))
+    (fun i ↦ (hf i).restrictPreimage Z)
+  intro x
+  simpa only [Set.range_restrictPreimage, Set.mem_preimage] using hcover x x.property
+
 attribute [local instance] specializationOrder in
 /-- On a T₀ topological space all of whose points have codimension at most one for the
 specialization order, a point of codimension one is closed. -/

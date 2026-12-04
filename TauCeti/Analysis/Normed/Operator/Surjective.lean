@@ -19,7 +19,9 @@ identity is surjective, by the contraction mapping principle; the next two resul
 
 Surjectivity onto a finite-dimensional space is stable under small perturbations in the operator
 norm: the surjective maps form an open subset of the space of continuous linear maps. The source
-is an arbitrary seminormed space over a complete nontrivially normed field.
+is an arbitrary seminormed space over a complete nontrivially normed field. Between Banach spaces
+the surjective maps form an open subset as well, since a surjection has a bounded nonlinear right
+inverse by the open mapping theorem.
 
 Surjectivity onto a complete normed group is stable under perturbations that are small relative
 to the map itself. If `Q` is a surjective linear map from a module `D` over any semiring into a
@@ -40,6 +42,8 @@ locus of such maps inside `E →L[𝕜] F`, not of any one of them.
   surjective.
 * `TauCeti.isOpen_setOf_surjective`: surjectivity onto a finite-dimensional space is an open
   condition on continuous linear maps.
+* `TauCeti.isOpen_setOf_surjective_of_completeSpace`: surjectivity between Banach spaces is an
+  open condition on continuous linear maps.
 * `LinearMap.surjective_add_of_norm_le`: a surjective linear map into a complete normed group
   stays surjective under a perturbation bounded by `θ < 1` times the map.
 * `ContinuousLinearMap.surjective_of_norm_sub_lt_inv_rightInverse`: a perturbation smaller than
@@ -327,3 +331,24 @@ theorem range_comp_sub_smulRight_sup_span_eq_top {G : Type*} [AddCommGroup G] [M
   simp [map_sub]
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- **Surjectivity between Banach spaces is an open condition** on continuous linear maps: an
+operator within the reciprocal bound of a nonlinear right inverse of a surjection `A`
+(`ContinuousLinearMap.nonlinearRightInverseOfSurjective`) is onto. No complement to the kernel
+of `A` is needed. Unlike `TauCeti.isOpen_setOf_surjective`, the target need not be
+finite-dimensional, but both spaces must be complete. -/
+theorem isOpen_setOf_surjective_of_completeSpace :
+    IsOpen {A : E →L[𝕜] F | Surjective A} := by
+  refine Metric.isOpen_iff.2 fun A (hA : Surjective A) ↦ ?_
+  have hR := A.nonlinearRightInverseOfSurjective_nnNorm_pos (A.range_eq_top_of_surjective hA)
+  refine ⟨_, inv_pos.2 (NNReal.coe_pos.2 hR), fun B hB ↦ ?_⟩
+  rw [Metric.mem_ball, dist_eq_norm] at hB
+  exact A.surjective_of_norm_sub_lt_inv_rightInverse B _ hB
+
+end TauCeti
