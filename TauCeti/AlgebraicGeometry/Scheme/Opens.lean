@@ -20,6 +20,9 @@ This file records general-purpose facts about open subsets of schemes.
 
 * `TauCeti.AlgebraicGeometry.Scheme.instNonemptyTop` states that the whole space is a nonempty open
   subset of any nonempty scheme.
+* `AlgebraicGeometry.Scheme.Opens.preirreducibleSpace` and
+  `AlgebraicGeometry.Scheme.Opens.irreducibleSpace`: an open subscheme of a preirreducible scheme
+  is preirreducible, and a nonempty open subscheme of an irreducible scheme is irreducible.
 * `AlgebraicGeometry.IsAffineOpen.presheaf_map_fromSpec_appIso_hom` identifies restriction of
   structure-sheaf sections along the affine chart `Spec Γ(X, U)`.
 * `AlgebraicGeometry.Scheme.Hom.disjoint_preimage` and
@@ -31,6 +34,8 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.Hom.isAffineOpen_finset_inf_preimage`: along an affine morphism, the
   inverse images of a family of opens with affine nonempty finite intersections, such as the covers
   used to compute cohomology by Čech complexes, again have affine nonempty finite intersections.
+* `AlgebraicGeometry.Scheme.Opens.isAffineOpen_ι_preimage_iff`: the inverse image of `V` in an
+  open subscheme `U` is affine exactly when `V ⊓ U` is.
 * `AlgebraicGeometry.Scheme.Hom.iSup_affineOpens_le_preimage_eq_top`: the affine opens of `X`
   which a morphism `X ⟶ Y` maps into an affine open of `Y` cover `X`.
 * `AlgebraicGeometry.Scheme.toSpecΓ_morphismRestrict_comp_basicOpenIsoSpecAway_hom`:
@@ -177,6 +182,13 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.iSup_affineOpens_le_preimage_eq_top 
   obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
     X.isBasis_affineOpens.exists_subset_of_mem_open hxU (f ⁻¹ᵁ U).is_open'
   exact Opens.mem_iSup.2 ⟨⟨⟨V, hV⟩, ⟨U, hU⟩, hVU⟩, hxV⟩
+
+/-- The inverse image of an open `V` under the inclusion of an open `U` is affine exactly when the
+intersection `V ⊓ U` is. -/
+lemma _root_.AlgebraicGeometry.Scheme.Opens.isAffineOpen_ι_preimage_iff (U V : X.Opens) :
+    IsAffineOpen (U.ι ⁻¹ᵁ V) ↔ IsAffineOpen (V ⊓ U) := by
+  rw [← U.ι.isAffineOpen_iff_of_isOpenImmersion, Scheme.Hom.image_preimage_eq_opensRange_inf,
+    Scheme.Opens.opensRange_ι, inf_comm]
 
 /-- An affine open in a scheme with affine diagonal has affine inclusion. -/
 lemma _root_.AlgebraicGeometry.IsAffineOpen.isAffineHom_ι (hU : IsAffineOpen U)
@@ -612,6 +624,16 @@ universe u
 namespace AlgebraicGeometry
 
 open CategoryTheory
+
+/-- An open subscheme of a preirreducible scheme is preirreducible. -/
+instance Scheme.Opens.preirreducibleSpace {X : Scheme.{u}} [PreirreducibleSpace X] (U : X.Opens) :
+    PreirreducibleSpace U :=
+  U.ι.isOpenEmbedding.preirreducibleSpace
+
+/-- A nonempty open subscheme of an irreducible scheme is irreducible. -/
+instance Scheme.Opens.irreducibleSpace {X : Scheme.{u}} [IrreducibleSpace X] (U : X.Opens)
+    [Nonempty U] : IrreducibleSpace U :=
+  U.ι.isOpenEmbedding.irreducibleSpace
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 

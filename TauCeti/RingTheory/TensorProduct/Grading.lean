@@ -178,7 +178,7 @@ theorem mul_mem_tensorGradedPart
     intro m
     rw [Submodule.mul_iSup, iSup_le_iff]
     intro n
-    refine (Submodule.map₂_tmul_mul_le _ _ _ _).trans (Submodule.map₂_le.2 fun a ha b hb ↦ ?_)
+    refine (Submodule.map₂_mk_mul_map₂_mk _ _ _ _).le.trans (Submodule.map₂_le.2 fun a ha b hb ↦ ?_)
     refine tmul_mem_tensorGradedPart_of_zpow (m + n) ?_ ?_
     · -- The central factor `l_Aⁿ` commutes past `g.1`.
       have hc : Commute g.1 (lA ^ n) :=

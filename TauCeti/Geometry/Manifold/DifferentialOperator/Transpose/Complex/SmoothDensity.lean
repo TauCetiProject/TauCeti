@@ -75,7 +75,7 @@ private theorem forall_integral_apply_eq_of_forall_ofReal
   have huh {u : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯} (hu : HasCompactSupport u) :
       Integrable (fun x ↦ (u x : ℂ) * h x) μ := by
     simpa using ContMDiffMap.integrable_mul_of_hasCompactSupport (μ := μ)
-      (f := ContMDiffMap.ofReal u) (g := h) (.inl ((ContMDiffMap.hasCompactSupport_ofReal u).2 hu))
+      (f := ContMDiffMap.ofReal u) (g := h) (.inl (ContMDiffMap.hasCompactSupport_ofReal.2 hu))
   have hsplit : D g = D (ContMDiffMap.ofReal g.re) + Complex.I • D (ContMDiffMap.ofReal g.im) := by
     conv_lhs => rw [← ContMDiffMap.ofReal_re_add_I_smul_im g]
     rw [map_add, map_smul]

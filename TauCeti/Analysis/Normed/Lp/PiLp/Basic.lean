@@ -22,10 +22,12 @@ of multiples of one vector (for `p ≠ 0`), and the invariance of the norm under
 `p ≥ 1`, a linear combination `∑ i, s i • v i` with the coordinates of `s` as coefficients has
 norm at most `‖s‖ * ∑ i, ‖v i‖`. For constant fibres and `p = 2`, a difference `v i - v j` of two
 coordinates has norm at most `√2 * ‖v‖` (`PiLp.norm_sub_le_sqrt_two_mul_norm`), so
-`v ↦ v i - v j` is `√2`-Lipschitz (`PiLp.lipschitzWith_apply_sub_apply`). For `p ≥ 1`, a real
-family with a positive coordinate has positive `Lᵖ` norm (`PiLp.norm_toLp_pos`), and for
-`1 ≤ q < ∞` rescaling a positive family `c` to `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it
-from `ℓ^q` to `ℓ^p` without changing its norm (`PiLp.norm_toLp_mul_div_rpow`).
+`v ↦ v i - v j` is `√2`-Lipschitz (`PiLp.lipschitzWith_apply_sub_apply`). A vector with a
+coordinate of positive norm has positive `Lᵖ` norm for every `p`
+(`PiLp.norm_pos_of_norm_apply_pos`), and for
+`0 < q < ∞` and `p ≠ 0`, rescaling a nonnegative family `c` to
+`(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it from `ℓ^q` to `ℓ^p` without changing its norm
+(`PiLp.norm_toLp_mul_div_rpow`).
 
 For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance. In the other direction, the `L²`
 distance is at most the square root of the number of coordinates times the sup distance.
@@ -133,6 +135,20 @@ protected theorem norm_nonneg' [∀ i, SeminormedAddGroup (E i)] (x : PiLp p E) 
     exact Real.iSup_nonneg fun i ↦ norm_nonneg _
   · rw [norm_eq_sum hp]
     exact Real.rpow_nonneg (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _) _
+
+/-- A vector with a coordinate of positive norm has positive `Lᵖ` norm, for every exponent `p`. -/
+theorem norm_pos_of_norm_apply_pos [∀ i, SeminormedAddGroup (E i)] {x : PiLp p E} {i : ι}
+    (hi : 0 < ‖x i‖) : 0 < ‖x‖ := by
+  rcases p.trichotomy with rfl | rfl | hp
+  · rw [norm_eq_card]
+    exact Nat.cast_pos.2 (Finset.card_pos.2 ⟨i, by simpa using hi.ne'⟩)
+  · rw [norm_eq_ciSup]
+    exact hi.trans_le (le_ciSup (Set.finite_range fun j ↦ ‖x j‖).bddAbove i)
+  · rw [norm_eq_sum hp]
+    exact Real.rpow_pos_of_pos (lt_of_lt_of_le
+      (Real.rpow_pos_of_pos hi _)
+      (Finset.single_le_sum (f := fun j ↦ ‖x j‖ ^ p.toReal) (fun j _ ↦ by positivity)
+        (Finset.mem_univ i))) _
 
 /-- If every coordinate of a vector in `PiLp p E` has norm zero, then the `Lᵖ` norm is zero,
 for every exponent including `p < 1`. -/
@@ -298,31 +314,35 @@ theorem norm_le_mul_of_forall_norm_le_mul [Fact (1 ≤ p)]
     rw [hy, mul_zero]
     simpa using norm_mono (y := (0 : PiLp p E)) fun i ↦ by simpa [hy0] using h i
 
-/-- A real family with a positive coordinate has positive `Lᵖ` norm. -/
-theorem norm_toLp_pos [Fact (1 ≤ p)] {c : ι → ℝ} {i : ι} (hi : 0 < c i) : 0 < ‖WithLp.toLp p c‖ :=
-  hi.trans_le ((Real.le_norm_self _).trans (norm_apply_le (WithLp.toLp p c) i))
-
-/-- Rescaling a positive family `c` with `N = ‖c‖_{ℓ^q}`, `1 ≤ q < ∞`, to
+/-- Rescaling a nonnegative family `c` with `N = ‖c‖_{ℓ^q}`, `0 < q < ∞`, to
 `(N (c i / N) ^ (q / p))_i` preserves its norm in `ℓ^p` for every `p ≠ 0`. -/
-theorem norm_toLp_mul_div_rpow [Nonempty ι] {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : q ≠ ∞) (hp : p ≠ 0)
-    {c : ι → ℝ} (hc : ∀ i, 0 < c i) :
+theorem norm_toLp_mul_div_rpow {q : ℝ≥0∞} (hq₀ : q ≠ 0) (hq : q ≠ ∞) (hp : p ≠ 0)
+    {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i) :
     ‖WithLp.toLp p fun i ↦ ‖WithLp.toLp q c‖ * (c i / ‖WithLp.toLp q c‖) ^ (q.toReal / p.toReal)‖
       = ‖WithLp.toLp q c‖ := by
+  by_cases hc₀ : ∀ i, c i = 0
+  · have hN : ‖WithLp.toLp q c‖ = 0 :=
+      norm_eq_zero_of_forall_norm_eq_zero (fun i ↦ by simp [hc₀ i])
+    simp only [hN, zero_mul]
+    exact norm_eq_zero_of_forall_norm_eq_zero (fun i ↦ by simp)
+  obtain ⟨i, hi⟩ := not_forall.mp hc₀
+  have : Nonempty ι := ⟨i⟩
   set N := ‖WithLp.toLp q c‖
-  have hN : 0 < N := norm_toLp_pos (hc (Classical.arbitrary ι))
+  have hN : 0 < N := norm_pos_of_norm_apply_pos (x := WithLp.toLp q c)
+    (norm_pos_iff.2 hi)
   rcases eq_or_ne p ∞ with rfl | hp'
   · simp [abs_of_pos hN]
   have hp₀ := ENNReal.toReal_pos hp hp'
   -- `∑ᵢ (c i / N) ^ q = 1`
   have hsum : ∑ i, (c i / N) ^ q.toReal = 1 := by
-    have h := norm_rpow_eq_sum ((ENNReal.toReal_pos_iff_ne_top q).2 hq) (WithLp.toLp q c)
-    simp only [Real.norm_eq_abs, abs_of_pos (hc _)] at h
-    simp_rw [Real.div_rpow (hc _).le hN.le, ← Finset.sum_div, ← h]
+    have h := norm_rpow_eq_sum (ENNReal.toReal_pos hq₀ hq) (WithLp.toLp q c)
+    simp only [Real.norm_eq_abs, abs_of_nonneg (hc _)] at h
+    simp_rw [Real.div_rpow (hc _) hN.le, ← Finset.sum_div, ← h]
     exact div_self (by positivity)
   rw [← Real.rpow_left_inj (PiLp.norm_nonneg' _) hN.le hp₀.ne', norm_rpow_eq_sum hp₀]
   have hterm (i : ι) : ‖(WithLp.toLp p fun i ↦ N * (c i / N) ^ (q.toReal / p.toReal)) i‖ ^
       p.toReal = N ^ p.toReal * (c i / N) ^ q.toReal := by
-    have hb : 0 ≤ c i / N := (div_pos (hc i) hN).le
+    have hb : 0 ≤ c i / N := div_nonneg (hc i) hN.le
     rw [toLp_apply, Real.norm_of_nonneg (by positivity), Real.mul_rpow hN.le (by positivity),
       ← Real.rpow_mul hb, div_mul_cancel₀ _ hp₀.ne']
   simp_rw [hterm, ← Finset.mul_sum, hsum, mul_one]

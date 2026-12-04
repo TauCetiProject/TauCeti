@@ -686,7 +686,7 @@ private theorem isPairingTranspose_transposeOp :
       (subset_univ _)
   set g : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ := ContMDiffMap.ofReal ⟨χ, hχ⟩
   have hg (y : M) : g y = χ y := ContMDiffMap.ofReal_apply _ y
-  have hgc : HasCompactSupport g := (ContMDiffMap.hasCompactSupport_ofReal (n := ∞) ⟨χ, hχ⟩).2 hχc
+  have hgc : HasCompactSupport g := ContMDiffMap.hasCompactSupport_ofReal.2 hχc
   have hgu : IsCompact (g • u).tsupport :=
     ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra hgc u
   calc ∫ x, βF x (P u x) (v x) ∂μ = ∫ x, βF x (P (g • u) x) (v x) ∂μ := by

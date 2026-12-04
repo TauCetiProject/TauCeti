@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -72,6 +73,47 @@ noncomputable def matDx
     (j : Fin n) (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) (a b : Fin N) :
     matDx M j t x a b = fderiv ℝ (fun y ↦ M t y a b) x (EuclideanSpace.single j 1) := by
   rw [matDx, Matrix.of_apply]
+
+/-- The entrywise time derivative of a matrix coefficient that is differentiable at `(t, x)` is its
+derivative there applied to `(1, 0)`. -/
+theorem matDt_eq_fderiv_apply
+    {M : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ} {t : ℝ}
+    {x : EuclideanSpace ℝ (Fin n)}
+    (hM : DifferentiableAt ℝ (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (M p.1 p.2)) (t, x)) :
+    matDt M t x =
+      of (fderiv ℝ (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (M p.1 p.2)) (t, x) (1, 0)) := by
+  have h := TauCeti.hasDerivAt_slice_left hM
+  ext a b
+  rw [matDt_apply, of_apply]
+  exact (hasDerivAt_pi.1 (hasDerivAt_pi.1 h a) b).deriv
+
+/-- The entrywise derivative in spatial coordinate `j` of a matrix coefficient that is
+differentiable at `(t, x)` is its derivative there applied to `(0, eⱼ)`. -/
+theorem matDx_eq_fderiv_apply
+    {M : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ} {t : ℝ}
+    {x : EuclideanSpace ℝ (Fin n)}
+    (hM : DifferentiableAt ℝ (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (M p.1 p.2)) (t, x))
+    (j : Fin n) :
+    matDx M j t x =
+      of (fderiv ℝ (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (M p.1 p.2)) (t, x)
+        (0, EuclideanSpace.single j 1)) := by
+  ext a b
+  have h := hasFDerivAt_pi'.1 (hasFDerivAt_pi'.1 hM.hasFDerivAt_slice_snd a) b
+  simp only [of_symm_apply] at h
+  rw [matDx_apply, h.fderiv]
+  simp
+
+/-- The time derivative of a constant matrix coefficient vanishes. -/
+@[simp] theorem matDt_const (M : Matrix (Fin N) (Fin N) ℝ) (t : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : matDt (fun _ _ ↦ M) t x = 0 := by
+  ext a b
+  simp
+
+/-- The spatial derivatives of a constant matrix coefficient vanish. -/
+@[simp] theorem matDx_const (M : Matrix (Fin N) (Fin N) ℝ) (j : Fin n) (t : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : matDx (fun _ _ ↦ M) j t x = 0 := by
+  ext a b
+  simp
 
 /-- Coefficients of a first-order linear system for `N` unknowns in `n` spatial dimensions. -/
 @[ext] structure LinearSystem (n N : ℕ) where
@@ -151,6 +193,16 @@ theorem LinearSystem.isPropagationSpeed_iff (S : LinearSystem n N) (c : ℝ) :
           |ξ ⬝ᵥ ((∑ j : Fin n, direction j • S.A j t x) *ᵥ ξ)| ≤
             c * (ξ ⬝ᵥ (S.A0 t x *ᵥ ξ)) :=
   Iff.rfl
+
+/-- A speed `c` bounds the spatial part of the symbol from below:
+`0 ≤ c ⟪A⁰ξ, ξ⟫ + Σⱼ wⱼ ⟪Aʲξ, ξ⟫` for every direction `‖w‖ ≤ 1`. -/
+theorem LinearSystem.IsPropagationSpeed.dotProduct_add_sum_nonneg {S : LinearSystem n N} {c : ℝ}
+    (hc : S.IsPropagationSpeed c) (t : ℝ) (x : EuclideanSpace ℝ (Fin n))
+    {w : EuclideanSpace ℝ (Fin n)} (hw : ‖w‖ ≤ 1) (ξ : Fin N → ℝ) :
+    0 ≤ c * (ξ ⬝ᵥ (S.A0 t x *ᵥ ξ)) + ∑ j, w j * (ξ ⬝ᵥ (S.A j t x *ᵥ ξ)) := by
+  have h := ((S.isPropagationSpeed_iff c).1 hc).2 t x w hw ξ
+  simp only [sum_mulVec, smul_mulVec, dotProduct_sum, dotProduct_smul, smul_eq_mul] at h
+  linarith [neg_abs_le (∑ j, w j * (ξ ⬝ᵥ (S.A j t x *ᵥ ξ)))]
 
 /-- A classical solution with source `F` has joint `C¹` regularity on the closed slab and
 satisfies the equation pointwise on the open slab. -/

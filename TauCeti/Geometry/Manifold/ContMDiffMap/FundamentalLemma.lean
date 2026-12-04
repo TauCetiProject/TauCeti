@@ -55,7 +55,7 @@ theorem apply_eq_zero_of_forall_integral_mul_eq_zero
       (hh.locallyIntegrable.locallyIntegrableOn U) fun φ hφ hφc hφU ↦ by
         -- The anonymous constructor `⟨φ, hφ⟩` elaborates as a subtype, so the `ofReal` lemmas are
         -- instantiated explicitly rather than found by `simp`.
-        have hg := H (ofReal ⟨φ, hφ⟩) ((hasCompactSupport_ofReal (n := ∞) ⟨φ, hφ⟩).2 hφc)
+        have hg := H (ofReal ⟨φ, hφ⟩) (hasCompactSupport_ofReal (f := ⟨φ, hφ⟩).2 hφc)
           ((tsupport_ofReal (n := ∞) ⟨φ, hφ⟩).trans_subset hφU)
         simpa [Complex.real_smul, ofReal_apply (n := ∞) ⟨φ, hφ⟩] using hg
   exact Measure.eqOn_open_of_ae_eq ((ae_restrict_iff' hU.measurableSet).2 hae) hU

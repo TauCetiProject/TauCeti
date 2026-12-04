@@ -16,8 +16,10 @@ The values on `1` and `I` determine a continuous real-linear map on every comple
 somewhere is nonzero at `I` (`ContinuousLinearMap.apply_I_ne_zero_of_apply_one_eq_zero`).
 A real-linear map is the sum of its values at `1` and `I` weighted by the real and imaginary
 parts (`ContinuousLinearMap.eq_reCLM_smulRight_add_imCLM_smulRight`, and for families
-`ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM`). A complex antilinear one is
-determined by its value at `1`: it is `w ↦ conj w • L 1`, the image of `L 1` under
+`ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM`), so the coefficients of a
+continuous family `x ↦ re ⬝ P x + im ⬝ Q x` are continuous
+(`Continuous.continuous_coeffs_of_eq_reCLM_smulRight_add_imCLM_smulRight`). A complex antilinear
+one is determined by its value at `1`: it is `w ↦ conj w • L 1`, the image of `L 1` under
 `ContinuousLinearMap.antilinearOfOneL`
 (`ContinuousLinearMap.antilinearOfOneL_apply_eq_of_antilinear`).
 For a real bilinear map `B` on `ℂ` with `B 1 I = B I 1`, the trace `B a a + B (I a) (I a)` over the
@@ -112,6 +114,17 @@ theorem fun_eq_smulRightL_reCLM_add_smulRightL_imCLM {X V : Type*} [SeminormedAd
   conv_lhs => rw [(D x).eq_reCLM_smulRight_add_imCLM_smulRight]
   ext z
   simp
+
+/-- **The coefficients of a continuous family `P dx + Q dy` are continuous.** If a continuous
+family of real-linear maps out of `ℂ` is `x ↦ re ⬝ P x + im ⬝ Q x`, then `P` and `Q` are
+continuous: they are its values at `1` and `I`. -/
+theorem _root_.Continuous.continuous_coeffs_of_eq_reCLM_smulRight_add_imCLM_smulRight
+    {X V : Type*} [TopologicalSpace X] [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+    {D : X → ℂ →L[ℝ] V} (hD : Continuous D) {P Q : X → V}
+    (h : ∀ x, D x = Complex.reCLM.smulRight (P x) + Complex.imCLM.smulRight (Q x)) :
+    Continuous P ∧ Continuous Q :=
+  ⟨((apply ℝ V (1 : ℂ)).continuous.comp hD).congr fun x ↦ by simp [h x],
+    ((apply ℝ V Complex.I).continuous.comp hD).congr fun x ↦ by simp [h x]⟩
 
 /-- For a real bilinear map `B` on `ℂ` with `B 1 I = B I 1`, the trace over the orthogonal pair
 `a, I a` is `‖a‖²` times the trace over `1, I`. -/

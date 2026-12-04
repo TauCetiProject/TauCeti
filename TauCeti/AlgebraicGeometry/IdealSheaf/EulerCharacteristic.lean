@@ -320,15 +320,15 @@ theorem finiteDimensional_cohomology_tensor_sheaf_iff :
   -- by `tensorLeft_obj`, which holds by `rfl`.
   refine ⟨fun h i hi ↦ ?_, fun h i hi ↦ ?_⟩ <;> obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
   · have : FiniteDimensional k (Cohomology (tensorSequence I E).X₁ 0) := h 0 hi
-    exact (h₂ 0).mp (finiteDimensional_cohomology_X₂ k X hS 0)
+    exact (h₂ 0).mp (finite_cohomology_X₂ k X hS 0)
   · have : FiniteDimensional k (Cohomology (tensorSequence I E).X₁ 1) := h 1 hi
-    exact (h₂ 1).mp (finiteDimensional_cohomology_X₂ k X hS 1)
+    exact (h₂ 1).mp (finite_cohomology_X₂ k X hS 1)
   · -- `H⁰(E ⊗ I)` is a subspace of `H⁰(E)`.
     have : FiniteDimensional k (Cohomology (tensorSequence I E).X₂ 0) := (h₂ 0).mpr (h 0 hi)
     have := hS.mono_f
-    exact finiteDimensional_cohomology_zero_of_mono k X (tensorSequence I E).f
+    exact finite_cohomology_zero_of_mono k (tensorSequence I E).f
   · have : FiniteDimensional k (Cohomology (tensorSequence I E).X₂ 1) := (h₂ 1).mpr (h 1 hi)
-    exact finiteDimensional_cohomology_X₁ k X hS 0 1 rfl
+    exact finite_cohomology_X₁ k X hS 0 1 rfl
 
 variable {E} in
 include k in
@@ -487,9 +487,9 @@ private lemma finiteDimensional_cohomology_tensorMayerVietoris_X₁ {i : ℕ} (h
   obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
   · have := hS.mono_f
     have := h₂ 0 (by omega)
-    exact finiteDimensional_cohomology_zero_of_mono k X (tensorMayerVietoris E I J).f
+    exact finite_cohomology_zero_of_mono k (tensorMayerVietoris E I J).f
   · have := h₂ 1 (by omega)
-    exact finiteDimensional_cohomology_X₁ k X hS 0 1 rfl
+    exact finite_cohomology_X₁ k X hS 0 1 rfl
 
 include hI hJ in
 /-- **Finiteness of cohomology on a union.** If the closed subschemes `V(I)` and `V(J)` meet in a

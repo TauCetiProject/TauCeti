@@ -560,6 +560,14 @@ instance mono_chainComplexOnι (hlow : ∀ C D, p C → ¬p D → B.pushforward 
   mono_of_mono_f _ fun k ↦ (ModuleCat.mono_iff_injective _).2
     (Submodule.inclusion_injective (B.restrict_totalDegree_le_totalDegree p hp k))
 
+/-- If every component is in `p`, the inclusion of the Bott complex of `p` is an isomorphism. -/
+theorem isIso_chainComplexOnι_of_forall (hall : ∀ C, p C) :
+    IsIso (B.chainComplexOnι p hp hboundary hpushforward fun _ D _ hD ↦ absurd (hall D) hD) := by
+  have hS (k : ℤ) : (B.restrict p hp).totalDegree (restrictGrading p S) k = B.totalDegree S k :=
+    Submodule.ext fun _ ↦ by simp [mem_totalDegree_iff, restrictGrading_of_pos S (hall _)]
+  exact @Hom.isIso_of_components _ _ _ _ _ _ _ _ fun k ↦ (ConcreteCategory.isIso_iff_bijective _).2
+    ⟨Submodule.inclusion_injective (hS k).le, fun x ↦ ⟨⟨x.val, (hS k).ge x.property⟩, rfl⟩⟩
+
 /-- The inclusions of a lower part of a lower set and of the lower set into the Bott complex
 compose to the inclusion of the lower part. -/
 @[reassoc (attr := simp)]
@@ -977,18 +985,11 @@ theorem filtration_eq_bot {q : ℤ} (hq : ∀ C, a q < v C) :
 /-- Above all critical values, the critical-value filtration is everything. -/
 theorem filtration_eq_top {q : ℤ} (hq : ∀ C, v C ≤ a q) :
     B.filtration v hv hboundary hpushforward a q = ⊤ := by
-  have hS : ∀ k, (B.restrict (fun C ↦ v C ∈ Iic (a q))
-      (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv (Iic (a q)))).totalDegree
-        (restrictGrading (fun C ↦ v C ∈ Iic (a q)) S) k = B.totalDegree S k := fun k ↦ by
-    ext x
-    simp only [mem_totalDegree_iff, restrict_rank]
-    exact forall_congr' fun C ↦ by
-      rw [restrictGrading_of_pos (p := fun C ↦ v C ∈ Iic (a q)) S (mem_Iic.2 (hq C))]
-  have : ∀ k, IsIso ((B.filtrationι v hv hboundary hpushforward (a q)).f k) := fun k ↦
-    (ConcreteCategory.isIso_iff_bijective _).2 ⟨Submodule.inclusion_injective (hS _).le,
-      fun x ↦ ⟨⟨x.val, (hS _).ge x.property⟩, rfl⟩⟩
-  have := Hom.isIso_of_components (B.filtrationι v hv hboundary hpushforward (a q))
-  exact Subobject.mk_eq_top_of_isIso _
+  have := B.isIso_chainComplexOnι_of_forall _
+    (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv (Iic (a q))) hboundary hpushforward
+    fun C ↦ mem_Iic.2 (hq C)
+  exact Subobject.mk_eq_top_of_isIso -- `filtrationι_def`: `filtrationι` is this image of the iso
+    (f := (ComplexShape.embeddingUpIntDownInt.restrictionFunctor (ModuleCat R)).map _)
 
 /-- **Two stages with the same components agree.** If no critical component has value in
 `Ioc (a i) (a j)`, the stages `a i ≤ a j` of the critical-value filtration are equal. -/

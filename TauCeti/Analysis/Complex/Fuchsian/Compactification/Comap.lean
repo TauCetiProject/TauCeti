@@ -112,7 +112,7 @@ an inclusion `Δ ≤ Γ` of discrete subgroups of `PSL(2, ℝ)`, as a homomorphi
 `F ↦ F ∘ compactifiedQuotientMap h`. -/
 def compactifiedQuotientComap [DiscreteTopology Δ] [DiscreteTopology Γ] (h : Δ ≤ Γ) :
     MeromorphicFunction Γ.CompactifiedQuotient →ₐ[ℂ] MeromorphicFunction Δ.CompactifiedQuotient :=
-  MeromorphicFunction.comapₐ (compactifiedQuotientMap h)
+  MeromorphicFunction.comap (compactifiedQuotientMap h)
     (CompactifiedQuotient.mdifferentiable_compactifiedQuotientMap h)
     (exists_compactifiedQuotientMap_ne h)
 
@@ -123,19 +123,17 @@ variable [DiscreteTopology Δ] [DiscreteTopology Γ] (h : Δ ≤ Γ)
 theorem compactifiedQuotientComap_apply (F : MeromorphicFunction Γ.CompactifiedQuotient)
     (x : Δ.CompactifiedQuotient) :
     compactifiedQuotientComap h F x = F (compactifiedQuotientMap h x) := by
-  rw [compactifiedQuotientComap, MeromorphicFunction.comapₐ_apply,
-    MeromorphicFunction.comap_apply]
+  rw [compactifiedQuotientComap, MeromorphicFunction.comap_apply]
 
 /-- The finite part of the pullback of `F` is the finite part of `F` at the image point. -/
 @[simp]
 theorem finitePart_compactifiedQuotientComap (F : MeromorphicFunction Γ.CompactifiedQuotient) :
     (compactifiedQuotientComap h F).finitePart = F.finitePart ∘ compactifiedQuotientMap h := by
-  rw [compactifiedQuotientComap, MeromorphicFunction.comapₐ_apply,
-    MeromorphicFunction.finitePart_comap]
+  rw [compactifiedQuotientComap, MeromorphicFunction.finitePart_comap]
 
 /-- **The pullback is a field embedding.** -/
 theorem compactifiedQuotientComap_injective : Function.Injective (compactifiedQuotientComap h) :=
-  MeromorphicFunction.comapₐ_injective _ _ _
+  MeromorphicFunction.comap_injective _ _ _
 
 /-- Pulling back along the identity inclusion does nothing. -/
 @[simp]

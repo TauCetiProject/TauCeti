@@ -15,7 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
 Defines the entropy `Ent_μ(g) = ∫ g log g dμ - (∫ g dμ) log (∫ g dμ)`.
 Entropy is nonnegative for an a.e. nonnegative function under a probability measure, assuming
-integrability of the function and its `x log x` transform. The file also gives formulas for
+integrability of the function and its `x log x` transform, and by strict convexity of `x log x`
+it vanishes exactly for functions that are a.e. constant. The file also gives formulas for
 constants, Dirac measures, and scaling the measure.
 Logarithmic Sobolev inequalities control the entropy of the square of a test function by its
 gradient energy.
@@ -119,6 +120,21 @@ theorem entropy_nonneg {α : Type*} [MeasurableSpace α] (μ : Measure α)
     isClosed_Ici hg hgi hlog
   rw [entropy_def]
   linarith
+
+/-- **Equality case of entropy nonnegativity.** Under a probability measure, the entropy of an
+a.e. nonnegative function `g` with `g` and `g log g` integrable vanishes exactly when `g` is
+almost everywhere equal to its mean. -/
+theorem entropy_eq_zero_iff {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    [IsProbabilityMeasure μ] {g : α → ℝ} (hg : 0 ≤ᵐ[μ] g)
+    (hgi : Integrable g μ) (hlog : Integrable (fun x ↦ g x * Real.log (g x)) μ) :
+    entropy μ g = 0 ↔ g =ᵐ[μ] fun _ ↦ ∫ x, g x ∂μ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [entropy_congr_ae μ h, entropy_const_of_isProbabilityMeasure]⟩
+  rcases Real.strictConvexOn_mul_log.ae_eq_const_or_map_average_lt
+      Real.continuous_mul_log.continuousOn isClosed_Ici hg hgi hlog with hconst | hlt
+  · simpa [average_eq_integral, Function.const_def] using hconst
+  · simp only [average_eq_integral] at hlt
+    rw [entropy_def] at h
+    linarith
 
 /-- Entropy is preserved by transporting both the measure and function through a measurable
 embedding. -/
