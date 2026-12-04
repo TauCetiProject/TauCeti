@@ -25,8 +25,10 @@ For a submodule `K` admitting an orthogonal projection, `Submodule.coe_reflectio
 reflection across `K`, as a bounded operator, as `2 P_K - 1`, and a linear isometry fixing `K`
 pointwise commutes with that reflection (`Submodule.reflection_apply_of_eqOn`).
 Reflecting either of two points gives the same distance (`Submodule.norm_sub_reflection`).
-Equal-norm vectors with the same inner product against a fixed vector are related by a linear
-isometry fixing that vector (`TauCeti.exists_linearIsometryEquiv_apply_eq_self_and_apply_eq`).
+Equal-norm vectors are related by a linear isometry
+(`TauCeti.exists_linearIsometryEquiv_apply_eq_of_norm_eq`), and when they share the same inner
+product against a fixed vector the isometry can be chosen to fix that vector
+(`TauCeti.exists_linearIsometryEquiv_apply_eq_self_and_apply_eq`).
 This fixed-vector isometry theorem is adapted from Giada Franz's local formalization and builds on
 `Submodule.reflection_sub_of_inner_comm` and `Submodule.orthogonalDecomposition`. Two vectors of
 the same norm with a real inner product are exchanged by the reflection in the hyperplane
@@ -319,6 +321,30 @@ theorem exists_det_eq_neg_one [Nontrivial E] [FiniteDimensional 𝕜 E] :
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
   exact ⟨(𝕜 ∙ v)ᗮ.reflection, linearEquiv_det_reflection_orthogonal_singleton hv⟩
 
+variable (𝕜) in
+/-- Equal-norm vectors in an inner product space over `ℝ` or `ℂ` are related by a linear isometry
+equivalence: multiplying `v` by a unit scalar makes its inner product with `w` real, and
+reflecting in the hyperplane orthogonal to the difference sends it to `w`. -/
+theorem exists_linearIsometryEquiv_apply_eq_of_norm_eq {v w : E} (hnorm : ‖v‖ = ‖w‖) :
+    ∃ e : E ≃ₗᵢ[𝕜] E, e v = w := by
+  -- Choose a unit scalar `α` making the inner product of `α • v` with `w` real.
+  obtain ⟨α, hα⟩ : ∃ α : unitary 𝕜,
+      starRingEnd 𝕜 (α : 𝕜) * ⟪v, w⟫_𝕜 = (α : 𝕜) * starRingEnd 𝕜 ⟪v, w⟫_𝕜 := by
+    by_cases ha : ⟪v, w⟫_𝕜 = 0
+    · exact ⟨1, by simp [ha]⟩
+    have hn : (‖⟪v, w⟫_𝕜‖ : 𝕜) ≠ 0 := by simpa using ha
+    have hu : star (⟪v, w⟫_𝕜 / ‖⟪v, w⟫_𝕜‖) * (⟪v, w⟫_𝕜 / ‖⟪v, w⟫_𝕜‖) = 1 := by
+      rw [RCLike.star_def, map_div₀, RCLike.conj_ofReal, div_mul_div_comm, RCLike.conj_mul]
+      field_simp
+    refine ⟨⟨_, Unitary.mem_iff_star_mul_self.2 hu⟩, ?_⟩
+    simp only [map_div₀, RCLike.conj_ofReal]
+    ring
+  refine ⟨α • (𝕜 ∙ ((α : 𝕜) • v - w))ᗮ.reflection, ?_⟩
+  rw [LinearIsometryEquiv.smul_apply, ← map_smul]
+  refine Submodule.reflection_sub_of_inner_comm
+    (by rw [norm_smul, CStarRing.norm_coe_unitary, one_mul, hnorm]) ?_
+  rw [inner_smul_left, inner_smul_right, hα, ← inner_conj_symm w v]
+
 /-- Equal-norm vectors with the same inner product against `x` are related by an ambient
 linear isometry fixing `x`. -/
 theorem exists_linearIsometryEquiv_apply_eq_self_and_apply_eq (x v w : E)
@@ -334,24 +360,7 @@ theorem exists_linearIsometryEquiv_apply_eq_self_and_apply_eq (x v w : E)
     have hw := K.norm_sq_eq_add_norm_sq_projection w
     rw [hnorm, hproj] at hv
     exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (by linarith)
-  -- Choose a unit scalar `α` making the inner product of `α • v'` with `w'` real.
-  obtain ⟨α, hα⟩ : ∃ α : unitary 𝕜,
-      starRingEnd 𝕜 (α : 𝕜) * ⟪v', w'⟫_𝕜 = (α : 𝕜) * starRingEnd 𝕜 ⟪v', w'⟫_𝕜 := by
-    by_cases ha : ⟪v', w'⟫_𝕜 = 0
-    · exact ⟨1, by simp [ha]⟩
-    have hn : (‖⟪v', w'⟫_𝕜‖ : 𝕜) ≠ 0 := by simpa using ha
-    have hu : star (⟪v', w'⟫_𝕜 / ‖⟪v', w'⟫_𝕜‖) * (⟪v', w'⟫_𝕜 / ‖⟪v', w'⟫_𝕜‖) = 1 := by
-      rw [RCLike.star_def, map_div₀, RCLike.conj_ofReal, div_mul_div_comm, RCLike.conj_mul]
-      field_simp
-    refine ⟨⟨_, Unitary.mem_iff_star_mul_self.2 hu⟩, ?_⟩
-    simp only [map_div₀, RCLike.conj_ofReal]
-    ring
-  let e₀ : Kᗮ ≃ₗᵢ[𝕜] Kᗮ := α • (𝕜 ∙ ((α : 𝕜) • v' - w'))ᗮ.reflection
-  have he₀ : e₀ v' = w' := by
-    rw [LinearIsometryEquiv.smul_apply, ← map_smul]
-    refine Submodule.reflection_sub_of_inner_comm
-      (by rw [norm_smul, CStarRing.norm_coe_unitary, one_mul, hnorm']) ?_
-    rw [inner_smul_left, inner_smul_right, hα, ← inner_conj_symm w' v']
+  obtain ⟨e₀, he₀⟩ := exists_linearIsometryEquiv_apply_eq_of_norm_eq 𝕜 hnorm'
   refine ⟨K.orthogonalDecomposition.trans
     (((LinearIsometryEquiv.refl 𝕜 K).withLpProdCongr 2 e₀).trans
       K.orthogonalDecomposition.symm), ?_, ?_⟩

@@ -256,13 +256,12 @@ section InnerProduct
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
 /-- The linear isometry group of an inner product space over `ℝ` or `ℂ` acts transitively on its
-unit sphere, as the `x = 0` case of
-`TauCeti.exists_linearIsometryEquiv_apply_eq_self_and_apply_eq`. -/
+unit sphere, by `TauCeti.exists_linearIsometryEquiv_apply_eq_of_norm_eq`. -/
 instance isPretransitive_unitSphere :
     MulAction.IsPretransitive (E ≃ₗᵢ[𝕜] E) (sphere (0 : E) 1) where
   exists_smul_eq x y := by
-    obtain ⟨e, -, he⟩ := TauCeti.exists_linearIsometryEquiv_apply_eq_self_and_apply_eq (𝕜 := 𝕜)
-      (0 : E) (x : E) (y : E) (by simp) (by simp)
+    obtain ⟨e, he⟩ := TauCeti.exists_linearIsometryEquiv_apply_eq_of_norm_eq 𝕜
+      ((norm_eq_of_mem_sphere x).trans (norm_eq_of_mem_sphere y).symm)
     exact ⟨e, Subtype.ext he⟩
 
 end InnerProduct
