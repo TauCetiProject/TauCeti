@@ -164,30 +164,23 @@ private theorem pullback_map_mul (g h : G) (s : ∀ x, E (f x)) (y : N) :
     Φ (g * h) (f y) (fiberCast (R := 𝕜) (hf (g * h)⁻¹ y) (s ((g * h)⁻¹ • y))) =
       Φ g (f y) (fiberCast (R := 𝕜) (hf g⁻¹ y)
         (Φ h (f (g⁻¹ • y)) (fiberCast (R := 𝕜) (hf h⁻¹ (g⁻¹ • y)) (s (h⁻¹ • g⁻¹ • y))))) := by
-  classical
-  -- Extend the vector `s (h⁻¹ • g⁻¹ • y)`, read over `h⁻¹ • g⁻¹ • f y`, to a section `t` of `E`,
-  -- and use the composition law for `t`.
+  -- Read the innermost vector in the fibre of `E` over `h⁻¹ • g⁻¹ • f y`, where the fibre map of
+  -- `h` over `f (g⁻¹ • y)` becomes the fibre map of `h` over the equal point `g⁻¹ • f y`.
   have hz : f (h⁻¹ • g⁻¹ • y) = h⁻¹ • g⁻¹ • f y := by rw [hf, hf]
-  set u' : E (h⁻¹ • g⁻¹ • f y) := fiberCast (R := 𝕜) hz (s (h⁻¹ • g⁻¹ • y)) with hu'
-  let t : ∀ x, E x := Function.update (fun _ ↦ 0) (h⁻¹ • g⁻¹ • f y) u'
-  have ht : t (h⁻¹ • g⁻¹ • f y) = u' := by simp [t]
-  have key {a b : M} {v : E a} {v' : E b} (hv : TotalSpace.mk' F a v = TotalSpace.mk' F b v')
-      (hb : t b = v') : t a = v := by
-    cases hv
-    exact hb
-  -- The value of `t` at `(g * h)⁻¹ • f y` is the vector moved by `g * h`.
-  have ht' :
-      t ((g * h)⁻¹ • f y) = fiberCast (R := 𝕜) (hf (g * h)⁻¹ y) (s ((g * h)⁻¹ • y)) := by
-    refine key ?_ ht
-    rw [mk_fiberCast, hu', mk_fiberCast]
-    exact congrArg (fun z ↦ TotalSpace.mk' F (f z) (s z)) (by rw [mul_inv_rev, mul_smul])
-  rw [← ht', Φ.map_mul, ht]
-  congr 1
-  -- The fibre maps of `h` over the equal points `g⁻¹ • f y` and `f (g⁻¹ • y)` agree.
+  have hh : fiberCast (R := 𝕜) (hf g⁻¹ y) (Φ h (f (g⁻¹ • y))
+      (fiberCast (R := 𝕜) (hf h⁻¹ (g⁻¹ • y)) (s (h⁻¹ • g⁻¹ • y)))) =
+        Φ h (g⁻¹ • f y) (fiberCast (R := 𝕜) hz (s (h⁻¹ • g⁻¹ • y))) := by
+    refine (TotalSpace.mk_inj (F := F)).1 ?_
+    rw [mk_fiberCast]
+    refine Φ.totalSpaceMk_apply_congr h (hf g⁻¹ y) ?_
+    rw [mk_fiberCast, mk_fiberCast]
+  rw [hh, ← ContinuousLinearEquiv.eq_symm_apply]
+  -- Compare both sides as points of the total space of `E` over `(g * h)⁻¹ • f y`, using the
+  -- cocycle law for the inverse fibre maps.
   refine (TotalSpace.mk_inj (F := F)).1 ?_
-  rw [mk_fiberCast]
-  refine Φ.totalSpaceMk_apply_congr h (hf g⁻¹ y).symm ?_
-  rw [hu', mk_fiberCast, mk_fiberCast]
+  rw [Φ.totalSpaceMk_symm_mul, ContinuousLinearEquiv.symm_apply_apply,
+    ContinuousLinearEquiv.symm_apply_apply, mk_fiberCast, mk_fiberCast]
+  exact congrArg (fun z ↦ TotalSpace.mk' F (f z) (s z)) (by rw [mul_inv_rev, mul_smul])
 
 /-- **The pullback of a `G`-vector bundle along an equivariant map.** An action of `G` on `E → M`
 and a map `f : N → M` intertwining the action of `G` on `N`, which is continuous, with the action on
