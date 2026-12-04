@@ -147,8 +147,10 @@ theorem exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasi
   obtain ⟨K₀, hw0⟩ := ((holderOnWith_one.2 hwL).isBounded_image hΩ).exists_norm_le
   obtain ⟨v₀, huv₀, hv₀⟩ := hDG (u := u) (g := g) (G := w) (K₀ := K₀.toNNReal) (K₁ := K₁)
     (F := fun x => -G x) hAΩ hAm hAc (hf.mono_exponent hrq) (hGtop.neg.mono_exponent le_top)
-    hug (energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner hAΩ hAm hAc
-      (hGtop.mono_exponent le_top) (hf.mono_exponent hq2) hu) hgw hwL
+    hug (fun φ => by
+      simpa only [sub_zero] using energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner
+        hAΩ hAm hAc (c := 0) (by simpa only [sub_zero] using hGtop.mono_exponent le_top)
+        (hf.mono_exponent hq2) hu φ) hgw hwL
     fun x hx => (hw0 _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _)
   obtain ⟨v₁, hv₁₀, hv₁⟩ := hv₀.exists_eqOn_holderOnWith_closure hγ₀
   exact ⟨γ₀, _, v₁, hγ₀, huv₀.trans (ae_restrict_of_forall_mem Ω.isOpen.measurableSet

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Quasilinear.Existence
 public import TauCeti.Analysis.PDE.Regularity.Boundary.GeneralData
-import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
 import TauCeti.Analysis.Sobolev.FiniteMeasure
@@ -51,13 +50,6 @@ exponent `r ≤ q` (`Set.IsLipschitzDomain.exists_le_and_ae_eq_and_holderOnWith_
 weak solution tested against test functions solves the equation against all of `H¹₀(Ω)`, in the
 form the estimate uses
 (`TauCeti.PDE.energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner`).
-
-Only the values of `A(x, s)` for `s` in the range `[-M, M]` of a solution matter. Truncating the
-coefficient to `A(x, max (-M) (min M s))` keeps its ellipticity, Hölder and Lipschitz constants on
-that range and makes them hold for every `s`
-(`TauCeti.PDE.uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min`), and when
-`|u| ≤ M` it does not change the equation
-(`TauCeti.PDE.energyFormH1_max_neg_min_eq_of_ae_abs_le`).
 
 ## The argument
 
@@ -298,10 +290,12 @@ theorem caratheodory_of_holderOnWith {n : ℕ} {Ω : Opens (EuclideanSpace ℝ (
     (Icc_mem_nhds (by linarith [neg_abs_le s]) (by linarith [le_abs_self s]))
 
 /-- **The weak form against `H¹₀(Ω)`.** Let `A(x, s)` be a Carathéodory coefficient on `Ω` with
-every `A(·, s)` uniformly elliptic with constants `λ, Λ`, and let `G, f ∈ L²(Ω)`. If `u ∈ H¹(Ω)`
-solves `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` against test functions, then it solves it against every
-`φ ∈ H¹₀(Ω)`, in the form `∫_Ω ⟨A(x, u) ∇u, ∇φ⟩ = ∫_Ω f φ - ∫_Ω ⟨-G, ∇φ⟩` of the global Hölder
-estimate `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`. -/
+every `A(·, s)` uniformly elliptic with constants `λ, Λ`, let `f ∈ L²(Ω)`, and let `c` be a constant
+with `G - c ∈ L²(Ω)`. If `u ∈ H¹(Ω)` solves `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` against test
+functions, then it solves it against every `φ ∈ H¹₀(Ω)` with `G` replaced by `G - c`, in the form
+`∫_Ω ⟨A(x, u) ∇u, ∇φ⟩ = ∫_Ω f φ - ∫_Ω ⟨-(G - c), ∇φ⟩` of the global Hölder estimate
+`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`: constants have zero
+divergence. -/
 theorem energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner {ι : Type*}
     [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
     {Ω : Opens (EuclideanSpace ℝ ι)} {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {lam Lam : ℝ}
@@ -309,14 +303,15 @@ theorem energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner {ι : 
     (hAm : ∀ s, AEStronglyMeasurable (fun x => A x s) (mu.restrict Ω))
     (hAc : ∀ᵐ x ∂mu.restrict Ω, Continuous (A x)) {u : W1p mu Ω 2}
     {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {f : EuclideanSpace ℝ ι → ℝ}
-    (hG : MemLp G 2 (mu.restrict Ω)) (hf : MemLp f 2 (mu.restrict Ω))
+    {c : EuclideanSpace ℝ ι} (hGc : MemLp (fun x => G x - c) 2 (mu.restrict Ω))
+    (hf : MemLp f 2 (mu.restrict Ω))
     (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u
         (W1p.ofTestFunctionₗ mu Ω 2 φ) =
       ∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫ ∂mu + ∫ x in Ω, f x * φ x ∂mu)
     (φ : W1p0 mu Ω 2) :
     energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u (φ : W1p mu Ω 2) =
       ∫ x in Ω, f x * W1p.value (φ : W1p mu Ω 2) x ∂mu -
-        ∫ x in Ω, ⟪-G x, W1p.gradient (φ : W1p mu Ω 2) x⟫ ∂mu := by
+        ∫ x in Ω, ⟪-(G x - c), W1p.gradient (φ : W1p mu Ω 2) x⟫ ∂mu := by
   -- The coefficient frozen at `u` is bounded and measurable.
   have hell := UniformlyEllipticOn.apply_of_forall hA (W1p.value u)
   have ha : MemLp (fun x => energyIntegrand (A x (W1p.value u x)) 0 0) ⊤ (mu.restrict Ω) :=
@@ -325,42 +320,15 @@ theorem energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner {ι : 
         (hAc.mono fun _ hx => hx.continuousAt)) aestronglyMeasurable_const
       aestronglyMeasurable_const (fun _ hx η ξ => hell.upper_bound hx η ξ) (beta := 0)
       (fun _ _ => by simp) (gamma := 0) (fun _ _ => by simp)
-  simpa only [W1p.restrictL_self] using
-    forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner le_rfl ha hu hG hf φ
-
-/-! ### Truncating the coefficient outside a bounded range -/
-
-/-- **Truncating the coefficient.** If `A(x, s)` is, for `s ∈ [-M, M]`, uniformly elliptic with
-constants `λ, Λ` on `S`, `α`-Hölder in `x ∈ S` with constant `K_x` and `L`-Lipschitz in
-`s ∈ [-M, M]`, then the truncated coefficient `A(x, max (-M) (min M s))` has these properties for
-every `s`, and is `L`-Lipschitz in `s` on the whole line. -/
-theorem uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min {ι : Type*}
-    [Fintype ι] [DecidableEq ι] {S : Set (EuclideanSpace ℝ ι)}
-    {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ}
-    {lam Lam M : ℝ} {α Kx L : ℝ≥0} (hM : 0 ≤ M)
-    (hA : ∀ s ∈ Icc (-M) M, UniformlyEllipticOn S (fun x => A x s) lam Lam)
-    (hAx : ∀ s ∈ Icc (-M) M, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s)) S)
-    (hAs : ∀ x ∈ S, LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M)) :
-    (∀ s, UniformlyEllipticOn S (fun x => A x (max (-M) (min M s))) lam Lam) ∧
-      (∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x (max (-M) (min M s)))) S) ∧
-      ∀ x ∈ S, LipschitzWith L fun s => matrixBilinearForm (A x (max (-M) (min M s))) :=
-  ⟨fun s => hA _ (projIcc (-M) M (neg_le_self hM) s).property,
-    fun s => hAx _ (projIcc (-M) M (neg_le_self hM) s).property,
-    fun x hx => by
-      simpa [Function.comp_def, coe_projIcc] using (lipschitzOnWith_iff_restrict.1 (hAs x hx)).comp
-        (LipschitzWith.projIcc (neg_le_self hM))⟩
-
-/-- If `|u| ≤ M` almost everywhere on `Ω`, the energy form of the coefficient `A(x, u)` frozen at
-`u` is unchanged when `A` is truncated to `A(x, max (-M) (min M u))`: a weak solution with one of
-these coefficients is a weak solution with the other. -/
-theorem energyFormH1_max_neg_min_eq_of_ae_abs_le {ι : Type*} [Fintype ι]
-    {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure] {Ω : Opens (EuclideanSpace ℝ ι)}
-    {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {u : W1p mu Ω 2} {M : ℝ}
-    (huM : ∀ᵐ x ∂mu.restrict Ω, |W1p.value u x| ≤ M) (b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
-    (c : EuclideanSpace ℝ ι → ℝ) (v : W1p mu Ω 2) :
-    energyFormH1 (fun x => A x (max (-M) (min M (W1p.value u x)))) b c u v =
-      energyFormH1 (fun x => A x (W1p.value u x)) b c u v :=
-  energyFormH1_congr_ae (huM.mono fun x hx => by rw [max_neg_min_eq_self_of_abs_le hx]) .rfl .rfl
-    u v
+  have h := forall_energyFormH1_restrictL_eq_inner_add_inner le_rfl ha hu hGc hf φ
+  rw [W1p.restrictL_self] at h
+  rw [h, L2.inner_def, L2.inner_def, sub_eq_add_neg, ← integral_neg, add_comm]
+  congr 1
+  · refine integral_congr_ae ?_
+    filter_upwards [hf.coeFn_toLp] with x hx
+    rw [hx, RCLike.inner_apply, conj_trivial, mul_comm]
+  · refine integral_congr_ae ?_
+    filter_upwards [hGc.coeFn_toLp] with x hx
+    rw [hx, inner_neg_left, neg_neg]
 
 end TauCeti.PDE

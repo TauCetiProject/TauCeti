@@ -12,7 +12,6 @@ import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
-import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
@@ -45,8 +44,8 @@ boundary charts, `n`, `α`, `β`, `q`, `λ`, `Λ`, `M`, `K_x`, `L` and `D`, and 
 So only the constants of `A` on the range of the solution enter, as in the qualitative theorem
 `TauCeti.PDE.exists_holderOnWith_gradient_closure_of_forall_energyFormH1_quasilinear_eq`, which
 this makes quantitative for zero boundary values. No bound on `G` itself is needed, only on its
-Hölder constant: adding a constant to `G` does not change the equation, since the gradient of an
-`H¹₀(Ω)` function has integral zero (`TauCeti.W1p0.setIntegral_inner_gradient_eq_zero`). The
+Hölder constant: adding a constant to `G` does not change the equation, since constants have zero
+divergence (`TauCeti.PDE.energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner`). The
 bound `M` on `u` is an input of the estimate; in the classical theory it is supplied separately, by
 a maximum principle.
 
@@ -101,48 +100,6 @@ variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 
 /-! ### De Giorgi up to the boundary, with constants -/
-
-/-- **Shifting the divergence datum by a constant.** On a bounded open set, let `A(x, s)` be
-uniformly elliptic, measurable in `x` and continuous in `s`, and let `G` be essentially bounded.
-The weak equation `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` tested against test functions holds against all
-of `H¹₀(Ω)` with `G` replaced by `G - c`, for any constant vector `c`: the gradient of an `H¹₀(Ω)`
-function has integral zero. -/
-private theorem energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_inner_sub_const
-    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
-    {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
-    (hA : ∀ s, UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun x => A x s)
-      lam Lam)
-    (hAm : ∀ s, AEStronglyMeasurable (fun x => A x s) (volume.restrict Ω))
-    (hAc : ∀ᵐ x ∂volume.restrict Ω, Continuous (A x))
-    {u : W1p volume Ω 2} {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hG : MemLp G ⊤ (volume.restrict Ω))
-    (hf : MemLp f 2 (volume.restrict Ω))
-    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u
-        (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) + ∫ x in Ω, f x * φ x)
-    (c : EuclideanSpace ℝ (Fin (n + 1))) (φ : W1p0 volume Ω 2) :
-    energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u (φ : W1p volume Ω 2) =
-      ∫ x in Ω, f x * W1p.value (φ : W1p volume Ω 2) x ∂volume -
-        ∫ x in Ω, ⟪-(G x - c), W1p.gradient (φ : W1p volume Ω 2) x⟫_ℝ ∂volume := by
-  have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  rw [energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner hA hAm hAc
-    (hG.mono_exponent le_top) hf hu φ]
-  congr 1
-  have hG2 : MemLp (fun x => -G x) 2 (volume.restrict Ω) := (hG.mono_exponent le_top).neg
-  have h1 : Integrable (fun x => ⟪-G x, W1p.gradient (φ : W1p volume Ω 2) x⟫_ℝ)
-      (volume.restrict Ω) :=
-    (L2.integrable_inner hG2.toLp (W1p.gradient (φ : W1p volume Ω 2))).congr
-      (hG2.coeFn_toLp.mono fun x hx => by dsimp only at hx ⊢; rw [hx])
-  have h2 : Integrable (fun x => ⟪c, W1p.gradient (φ : W1p volume Ω 2) x⟫_ℝ)
-      (volume.restrict Ω) :=
-    ((Lp.memLp (W1p.gradient (φ : W1p volume Ω 2))).integrable one_le_two).const_inner c
-  have h0 : ∫ x in Ω, ⟪c, W1p.gradient (φ : W1p volume Ω 2) x⟫_ℝ = 0 := by
-    simpa only [real_inner_comm] using W1p0.setIntegral_inner_gradient_eq_zero hΩ φ c
-  rw [← add_zero (∫ x in Ω, ⟪-G x, _⟫_ℝ), ← h0, ← integral_add h1 h2]
-  refine integral_congr_ae (ae_of_all _ fun x => ?_)
-  dsimp only
-  rw [← inner_add_left, neg_add_eq_sub, neg_sub]
 
 /-- **De Giorgi up to the boundary, with constants.** On a bounded Lipschitz domain `Ω ⊆ ℝⁿ⁺¹`,
 for `n + 1 < q`, `λ, Λ` and a bound `D` on the data, there are an exponent `γ₀ ∈ (0, 1]` and a
@@ -199,8 +156,8 @@ private theorem exists_holderOnWith_value_of_quasilinear_eq
   obtain ⟨v, huv, hv⟩ := hDG (u := u) (g := 0) (G := fun _ => 0) (K₀ := 0) (K₁ := 0)
     (F := fun x => -(G x - c)) hAΩ hAm hAc (hf.mono_exponent hrq) (hFtop.mono_exponent le_top)
     (by rw [sub_zero]; exact u.property)
-    (energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_inner_sub_const hΩ hAΩ hAm hAc
-      hGtop (hf.mono_exponent hq) hu c)
+    (energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner hAΩ hAm hAc
+      ((hGtop.sub (memLp_const c)).mono_exponent le_top) (hf.mono_exponent hq) hu)
     (by rw [W1p.value_zero]; exact Lp.coeFn_zero _ _ _) (LipschitzWith.const 0).lipschitzOnWith
     (fun _ _ => by simp)
   refine ⟨v, huv, hv.mono_const (Real.toNNReal_le_toNNReal ?_)⟩
