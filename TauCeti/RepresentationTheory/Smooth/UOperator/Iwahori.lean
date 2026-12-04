@@ -134,10 +134,11 @@ theorem uOperator_comm_iwahori (ρ : Representation R (GL m K) V) [IsSmooth ρ]
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
     ρ.uOperator _ hI s (ρ.uOperator _ hI t v) = ρ.uOperator _ hI t (ρ.uOperator _ hI s v) := by
-  have h1 := congrArg (fun f ↦ (f ⟨v, hv⟩ : V)) (map_mul (ρ.iwahoriUOperatorHom hI) s t)
-  have h2 := congrArg (fun f ↦ (f ⟨v, hv⟩ : V)) (map_mul (ρ.iwahoriUOperatorHom hI) t s)
-  simp only [mul_apply_eq_comp, coe_iwahoriUOperatorHom_apply] at h1 h2
-  rw [← h1, (Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid_mul_comm s t, h2]
+  have hcomm : Commute (ρ.iwahoriUOperatorHom hI s) (ρ.iwahoriUOperatorHom hI t) :=
+    Commute.map ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid_mul_comm s t)
+      (ρ.iwahoriUOperatorHom hI)
+  simpa only [mul_apply_eq_comp, coe_iwahoriUOperatorHom_apply] using
+    congrArg (fun f ↦ (f ⟨v, hv⟩ : V)) hcomm.eq
 
 /-- For a smooth `R`-linear representation `ρ` of `GL_m(K)` such that the pro-`p` Iwahori
 subgroup `I₁` is compact with pro-order invertible in `R`, and dominant diagonal matrices `t`, `t'`

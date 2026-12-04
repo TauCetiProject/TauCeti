@@ -84,7 +84,7 @@ theorem dominantDiagSubmonoid_mul_comm {R Γ₀ : Type*} [CommRing R]
   obtain ⟨ds, -, hds⟩ := v.mem_dominantDiagSubmonoid_iff.mp s.property
   obtain ⟨dt, -, hdt⟩ := v.mem_dominantDiagSubmonoid_iff.mp t.property
   exact Subtype.ext <| by
-    rw [Submonoid.coe_mul, Submonoid.coe_mul, ← hds, ← hdt, ← map_mul, ← map_mul, mul_comm]
+    simpa only [Submonoid.coe_mul, ← hds, ← hdt] using ((Commute.all ds dt).map diagGL).eq
 
 end Valuation
 

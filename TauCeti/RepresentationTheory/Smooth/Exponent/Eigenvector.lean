@@ -62,18 +62,25 @@ theorem IsExponent.exists_uOperator_eigenvector_of_subrepresentation
     {x : V} (hxW : x ∈ W₀) (hx_ne : ℓ x ≠ 0) :
     ∃ y ∈ W₀, y ≠ 0 ∧ y ∈ invariants (ρ.comp C.subtype) ∧
       ∀ t : T, ρ.uOperator C hC t y = ξ t • y := by
+  let S : Submodule K (invariants (ρ.comp C.subtype)) :=
+    W₀.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype))
+  have hmem : ∀ v : invariants (ρ.comp C.subtype), v ∈ S ↔ (v : V) ∈ W₀ := fun v ↦ by
+    simp only [S, Submodule.submoduleOf, Submodule.mem_comap, Submodule.coe_subtype,
+      Subrepresentation.mem_toSubmodule]
   obtain ⟨y, hyS, hy_ne, hy_eig⟩ := hℓ.exists_invariantsUOperator_eigenvector
-    (S := W₀.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype)))
-    (fun t v hv ↦ by
-      simpa only [Submodule.submoduleOf, Submodule.mem_comap, Submodule.coe_subtype,
-        coe_invariantsUOperator_apply, Subrepresentation.mem_toSubmodule] using
-        ρ.uOperator_apply_mem_subrepresentation C hC W₀ t hv)
+    (S := S)
+    (fun t v hv ↦ (hmem _).mpr <| by
+      rw [coe_invariantsUOperator_apply]
+      exact ρ.uOperator_apply_mem_subrepresentation C hC W₀ t ((hmem v).mp hv))
     (fun s t v hv ↦ Subtype.ext <| by
-      simp only [coe_invariantsUOperator_apply]; exact hcomm s t v.val hv v.property)
+      simp only [coe_invariantsUOperator_apply]
+      exact hcomm s t v.val ((hmem v).mp hv) v.property)
     ⟨⟨_, smoothAverage_apply_mem_invariants (ρ.comp C.subtype) hC x⟩,
-      smoothAverage_apply_mem (ρ.comp C.subtype) hC (W₀.res C.subtype) hxW,
+      (hmem _).mpr <| Subrepresentation.mem_res.mp <|
+        smoothAverage_apply_mem (ρ.comp C.subtype) hC (W₀.res C.subtype)
+          (Subrepresentation.mem_res.mpr hxW),
       by rwa [hℓ.map_smoothAverage]⟩
-  exact ⟨y.val, hyS, fun h0 ↦ hy_ne (Subtype.ext h0), y.property, fun t ↦ by
+  exact ⟨y.val, (hmem y).mp hyS, fun h0 ↦ hy_ne (Subtype.ext h0), y.property, fun t ↦ by
     simpa only [coe_invariantsUOperator_apply, SetLike.val_smul] using
       congrArg Subtype.val (hy_eig t)⟩
 
