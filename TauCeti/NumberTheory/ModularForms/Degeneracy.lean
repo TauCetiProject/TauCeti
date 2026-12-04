@@ -68,9 +68,11 @@ results go up only.
   the algebraic properties (`levelRaise_one_apply`, `ModularForm.levelRaise_one`,
   `levelRaise_levelRaise`, `levelRaise_injective`, `finrank_map_levelRaiseₗ`) all follow.
 * `ModularForm.levelRaise_zero`, `ModularForm.levelRaise_add`, `ModularForm.levelRaise_smul` and
-  their cusp-form counterparts: `V_d` is linear. The first two need no `HasDetOne` hypothesis on
-  the source group, which `levelRaiseₗ` needs. Like `ModularForm.levelRaise_one`, they are stated
-  in the root namespaces, so that dot notation on a form resolves.
+  their cusp-form counterparts: `V_d` is linear. They need no `HasDetOne` hypothesis on the source
+  group, which `levelRaiseₗ` needs: `levelRaise_smul` takes any scalar action on the forms that
+  acts pointwise, as `restrictₗ` does, so it covers real scalars at any level and `ℂ` when the
+  source group has determinant one. Like `ModularForm.levelRaise_one`, they are stated in the root
+  namespaces, so that dot notation on a form resolves.
 * `TauCeti.slash_mapGL_eq_smul_of_unitsMap_eq`: a `T`-periodic function whose level-raise carries a
   nebentypus trivial on the kernel of `(ZMod N)ˣ → (ZMod (N/l))ˣ` transforms under each
   `γ' ∈ Γ₀(N / l)` by the character value at any unit lying over the label of `γ'`.
@@ -291,8 +293,10 @@ lemma _root_.ModularForm.levelRaise_add [𝒢'.HasDetOne] [NeZero d]
   ext τ; simp
 
 @[simp]
-lemma _root_.ModularForm.levelRaise_smul [𝒢.HasDetOne] [𝒢'.HasDetOne] [NeZero d]
-    (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (c : ℂ) (f : ModularForm 𝒢 k) :
+lemma _root_.ModularForm.levelRaise_smul {α : Type*} [SMul α ℂ] [SMul α (ModularForm 𝒢 k)]
+    [SMul α (ModularForm 𝒢' k)] [IsSMulApply α (ModularForm 𝒢 k)] [IsSMulApply α (ModularForm 𝒢' k)]
+    [𝒢'.HasDetOne] [NeZero d] (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (c : α)
+    (f : ModularForm 𝒢 k) :
     levelRaise d h (c • f) = c • levelRaise d h f := by
   ext τ; simp
 
@@ -424,8 +428,10 @@ lemma _root_.CuspForm.levelRaise_add [𝒢'.HasDetOne] [NeZero d]
   ext τ; simp
 
 @[simp]
-lemma _root_.CuspForm.levelRaise_smul [𝒢.HasDetOne] [𝒢'.HasDetOne] [NeZero d]
-    (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (c : ℂ) (f : CuspForm 𝒢 k) :
+lemma _root_.CuspForm.levelRaise_smul {α : Type*} [SMul α ℂ] [SMul α (CuspForm 𝒢 k)]
+    [SMul α (CuspForm 𝒢' k)] [IsSMulApply α (CuspForm 𝒢 k)] [IsSMulApply α (CuspForm 𝒢' k)]
+    [𝒢'.HasDetOne] [NeZero d] (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (c : α)
+    (f : CuspForm 𝒢 k) :
     levelRaise d h (c • f) = c • levelRaise d h f := by
   ext τ; simp
 
