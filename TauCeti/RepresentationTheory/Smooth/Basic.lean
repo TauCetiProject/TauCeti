@@ -117,14 +117,6 @@ is open in `G`. -/
 class IsSmooth : Prop where
   isOpen_stabilizer (v : V) : IsOpen (ρ.stabilizer v : Set G)
 
-/-- The trivial representation of any topological group is smooth. -/
-instance isSmooth_trivial : (trivial A G V).IsSmooth where
-  isOpen_stabilizer v := by
-    have h : (trivial A G V).stabilizer v = ⊤ :=
-      eq_top_iff.mpr fun g _ ↦ mem_stabilizer.2 (trivial_apply ..)
-    rw [h, Subgroup.coe_top]
-    exact isOpen_univ
-
 /-- A representation with an injective intertwining map to a smooth representation is smooth;
 in particular smoothness passes to subrepresentations. -/
 theorem IsSmooth.of_injective [IsSmooth σ] (f : ρ.IntertwiningMap σ)
