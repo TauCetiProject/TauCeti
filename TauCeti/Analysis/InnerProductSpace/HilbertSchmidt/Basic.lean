@@ -93,6 +93,8 @@ These are the norm estimates behind the Hilbert–Schmidt class of operators: it
   `ContinuousLinearMap.hilbertSchmidtNorm_comp_le_left_of_finiteDimensional` and
   `ContinuousLinearMap.hilbertSchmidtNorm_comp_le_right_of_finiteDimensional`: the triangle and
   one-sided ideal inequalities with no finiteness hypothesis, on a finite-dimensional source.
+* `ContinuousLinearMap.sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm`: on a finite-dimensional
+  source, `‖T‖_HS² ≤ d ‖T‖²` with `d` the dimension of the source.
 
 ## References
 
@@ -510,6 +512,15 @@ theorem hilbertSchmidtNorm_comp_le_left_of_finiteDimensional [FiniteDimensional 
     (A ∘L T).hilbertSchmidtNorm ≤ ‖A‖ * T.hilbertSchmidtNorm := by
   obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
   exact hilbertSchmidtNorm_comp_le_left A T b (T.hilbertSchmidtEnergy_ne_top b)
+
+/-- On a finite-dimensional source, the Hilbert–Schmidt norm is controlled by the operator norm:
+`‖T‖_HS² ≤ d ‖T‖²`, where `d` is the dimension of the source. -/
+theorem sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm [FiniteDimensional 𝕜 E] (T : E →L[𝕜] F) :
+    T.hilbertSchmidtNorm ^ 2 ≤ Module.finrank 𝕜 E * ‖T‖ ^ 2 := by
+  have h := T.hilbertSchmidtNorm_comp_le_left_of_finiteDimensional (ContinuousLinearMap.id 𝕜 E)
+  rw [T.comp_id, hilbertSchmidtNorm_id] at h
+  refine (pow_le_pow_left₀ T.hilbertSchmidtNorm_nonneg h 2).trans_eq ?_
+  rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), mul_comm]
 
 section CompleteTarget
 

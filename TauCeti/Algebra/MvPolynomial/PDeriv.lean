@@ -195,6 +195,16 @@ theorem derivation_apply_eq_sum_vars {M : Type*} [AddCommMonoid M] [Module R M]
   rw [← hD']
   exact derivation_eq_of_forall_mem_vars fun j hj ↦ by simp [hD', pderiv_X, Pi.single_apply, hj]
 
+/-- For finitely many variables, every `R`-linear derivation `D` on `MvPolynomial σ R` expands
+over all variables: `D p = ∑ i, pderiv i p • D (X i)`. -/
+theorem derivation_apply_eq_sum [Fintype σ] {M : Type*} [AddCommMonoid M] [Module R M]
+    [Module (MvPolynomial σ R) M] [IsScalarTower R (MvPolynomial σ R) M]
+    (D : Derivation R (MvPolynomial σ R) M) (p : MvPolynomial σ R) :
+    D p = ∑ i, pderiv i p • D (X i) := by
+  rw [derivation_apply_eq_sum_vars]
+  exact Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ by
+    rw [pderiv_eq_zero_of_notMem_vars hi, zero_smul]
+
 /-- Partial differentiation lowers the total degree by at least one. -/
 theorem totalDegree_pderiv_le (i : σ) (p : MvPolynomial σ R) :
     (pderiv i p).totalDegree ≤ p.totalDegree - 1 := by

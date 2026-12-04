@@ -128,7 +128,7 @@ theorem sphereCircleHeight_sphereCircleReflection (huv : ⟪v, (u : E)⟫_ℝ = 
   rw [sphereCircleHeight_apply, sphereCircleHeight_apply, coe_sphereCircleReflection_apply_fst,
     coe_sphereCircleReflection_apply_snd, Complex.conj_re]
   congr 1
-  conv_lhs => rw [← reflection_orthogonal_singleton_eq_self_of_inner_eq_zero huv]
+  conv_lhs => rw [← reflection_orthogonal_singleton_eq_self_iff.2 huv]
   rw [LinearIsometryEquiv.inner_map_map]
 
 /-- A space of dimension `2 + 1` is finite-dimensional, so its unit sphere is compact. -/
@@ -171,7 +171,7 @@ theorem isFixedPt_sphereCircleReflection_of_mem_criticalPoints (huv : ⟪v, (u :
     (hx : x ∈ criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε)) :
     IsFixedPt (sphereCircleReflection v) x := by
   obtain ⟨hp, hw⟩ := (mem_criticalPoints_sphereCircleHeight_iff u hε x).1 hx
-  have hu := reflection_orthogonal_singleton_eq_self_of_inner_eq_zero huv
+  have hu := reflection_orthogonal_singleton_eq_self_iff.2 huv
   refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
   · rw [coe_sphereCircleReflection_apply_fst]
     rcases hp with hp | hp <;> rw [hp]
@@ -438,7 +438,7 @@ theorem isEmpty_vectorBundleOrientation_negativeNormalSpace_sphereCircleCritical
     (det_mfderiv_unitSphereEquiv_neg (by
       rw [← LinearEquiv.coe_det, linearEquiv_det_reflection_orthogonal_singleton hv]
       exact neg_one_lt_zero)
-      (by simpa using reflection_orthogonal_singleton_eq_self_of_inner_eq_zero huv))
+      (by simpa using reflection_orthogonal_singleton_eq_self_iff.2 huv))
     (criticalHessian_sphereCircleHeight_inl_neg p ε)
 
 end NegativeNormal

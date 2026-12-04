@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Charpoly
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Split
 import Mathlib.LinearAlgebra.TensorProduct.Basis
@@ -45,6 +46,8 @@ follows from the tensor product of eigenbases.
 
 ## Main results
 
+* `TauCeti.rootsOfUnityLift_neg_one`: `-1` lifts to `-1` when it is an `m`-th root of unity other
+  than `1`.
 * `TauCeti.sum_map_rootsOfUnityLift_nthRoots_one`: the lifts of the `d`-th roots of unity of `k`
   sum to `1` if `d = 1` and to `0` otherwise, for `d ∣ m`.
 * `TauCeti.sum_map_rootsOfUnityLift_roots_charpoly_eq_zero_of_conj_smul`: a finite-order operator
@@ -53,7 +56,8 @@ follows from the tensor product of eigenbases.
   `Representation.brauerCharacter_trivial`: so is the value of the trivial representation at every
   `p`-regular element.
 * `Representation.Equiv.brauerCharacter_eq`, `Representation.brauerCharacter_conj`: invariance
-  under isomorphism and conjugation.
+  under isomorphism and conjugation; `Representation.brauerCharacter_mem_classFunction` restates
+  the latter as membership in `TauCeti.ClassFunction`.
 * `Representation.brauerCharacter_eq_subrepresentation_add_quotient`: additivity on an invariant
   subspace and its quotient; `Representation.brauerCharacter_prod` on direct sums.
 * `Representation.brauerCharacter_dual`: the Brauer character of the dual is `g ↦ φ(g⁻¹)`.
@@ -139,6 +143,19 @@ namespace TauCeti
 
 variable {k L : Type*} [Field k] [CommRing L] [IsDomain L] {m : ℕ} [NeZero m]
   (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
+
+/-- **`-1` lifts to `-1`.** If `-1 ≠ 1` is an `m`-th root of unity of `k` (so `m` is even and the
+characteristic is not `2`), its lift to the domain `L` squares to `1` and is not `1`, so it is
+`-1`. -/
+theorem rootsOfUnityLift_neg_one (hk : (-1 : k) ≠ 1) (hm : (-1 : k) ^ m = 1) :
+    rootsOfUnityLift τ (-1 : k) = -1 := by
+  have hsq : rootsOfUnityLift τ (-1 : k) * rootsOfUnityLift τ (-1 : k) = 1 := by
+    rw [← rootsOfUnityLift_mul τ hm hm, neg_one_mul, neg_neg, rootsOfUnityLift_one]
+  refine (mul_self_eq_one_iff.1 hsq).resolve_left fun h ↦ hk ?_
+  rw [rootsOfUnityLift_of_pow_eq_one τ hm] at h
+  have h' : rootsOfUnity.mkOfPowEq (-1 : k) hm = 1 :=
+    τ.injective (by rw [map_one]; exact Subtype.ext (Units.ext (by simpa using h)))
+  simpa using congrArg (fun ζ : rootsOfUnity m k ↦ ((ζ : kˣ) : k)) h'
 
 /-- **The lifts of the `d`-th roots of unity sum to `0` unless `d = 1`.** If `k` contains a
 primitive `m`-th root of unity and `d ∣ m`, the roots of `X ^ d - 1` in `k` are the powers of a
@@ -412,6 +429,10 @@ theorem brauerCharacter_conj (g h : G) :
     ρ.brauerCharacter p τ (g * h * g⁻¹) = ρ.brauerCharacter p τ h := by
   have ho : orderOf (g * h * g⁻¹) = orderOf h := ((SemiconjBy.conj_mk g h).orderOf_eq g).symm
   simp only [brauerCharacter, ho, charpoly_apply_conj]
+
+/-- The Brauer character is a class function. -/
+theorem brauerCharacter_mem_classFunction : ρ.brauerCharacter p τ ∈ ClassFunction L G :=
+  ClassFunction.mem_iff.mpr fun g h ↦ ρ.brauerCharacter_conj p τ h g
 
 /-- **Duals.** The Brauer character of the contragredient representation is `g ↦ φ(g⁻¹)`. -/
 @[simp]
