@@ -276,12 +276,13 @@ private theorem isClosedImmersion_liftRestrict_lift_id_id_of_completeAffinoidOpe
 /-- **The diagonal of a morphism locally of weakly finite type is a locally closed immersion**
 (Zavyalov, Lemma B.7.3). Let `IsPullback p q f f` be a fibre product square of a morphism
 `f : X ⟶ S` of adic spaces locally of weakly finite type, with `X` locally stably sheafy. Then the
-diagonal `X ⟶ Z` is a closed immersion into the open union of the chart products
-`p⁻¹(U) ∩ q⁻¹(U) ≅ Spa((B, B⁺) ⊗̂_A (B, B⁺))`, over charts `U ≅ Spa(B, B⁺)` of `f` with `B` stably
-sheafy. -/
+diagonal `X ⟶ Z` is a locally closed immersion, that is, a closed immersion into some open subspace
+of `Z`. -/
 theorem isLocallyClosedImmersion_lift_id_id (hs : IsPullback p q f f)
     (hf : LocallyOfWeaklyFiniteType f) (hX : X.IsLocallyStablySheafy) :
     PreAdicSpace.IsLocallyClosedImmersion (hs.lift (𝟙 X) (𝟙 X) rfl).hom := by
+  -- the open is the union of the chart products `p⁻¹(U) ∩ q⁻¹(U)` over charts `U ≅ Spa(B, B⁺)`
+  -- of `f` with `B` stably sheafy
   refine PreAdicSpace.isLocallyClosedImmersion_of_forall_exists_restrictPreimage fun x ↦ ?_
   obtain ⟨CX, CS, φ, hx, hφ, hB, hsq⟩ := hf.exists_completeAffinoidOpen_isStablySheafyRing hX x
   exact ⟨_, le_map_lift_id_id hs _ hx, (isClosedImmersion_restrictPreimage_lift_id_id_iff hs _).mpr

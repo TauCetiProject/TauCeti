@@ -30,6 +30,8 @@ locally closed immersions arise from chart-wise descriptions.
 
 * `TauCeti.PreAdicSpace.isLocallyClosedImmersion_iff_exists_comp`: locally closed immersions are
   the composites of a closed immersion followed by an open immersion.
+* `TauCeti.PreAdicSpace.IsLocallyClosedImmersion.respectsIso`: being a locally closed immersion is
+  invariant under isomorphisms.
 * `TauCeti.PreAdicSpace.IsClosedImmersion.isLocallyClosedImmersion`: closed immersions are locally
   closed immersions.
 * `TauCeti.PreAdicSpace.IsLocallyClosedImmersion.isEmbedding`,
@@ -83,6 +85,17 @@ theorem isLocallyClosedImmersion_iff_exists_comp (f : X ⟶ Y) : IsLocallyClosed
     (by rw [Category.assoc, IsOpenImmersion.isoRestrictOfRangeEq_hom_ofRestrict])]
   exact (MorphismProperty.cancel_right_of_respectsIso _ i _).mpr hi
 
+/-- Being a locally closed immersion is invariant under isomorphisms of the source and of the
+target. -/
+instance IsLocallyClosedImmersion.respectsIso :
+    MorphismProperty.RespectsIso (@IsLocallyClosedImmersion.{u}) := by
+  refine MorphismProperty.RespectsIso.mk _ (fun e f hf ↦ ?_) (fun e f hf ↦ ?_) <;>
+    obtain ⟨U, i, j, hi, hj, rfl⟩ := (isLocallyClosedImmersion_iff_exists_comp _).mp hf
+  · exact (isLocallyClosedImmersion_iff_exists_comp _).mpr ⟨U, e.hom ≫ i, j,
+      (MorphismProperty.cancel_left_of_respectsIso _ e.hom i).mpr hi, hj, Category.assoc _ _ _⟩
+  · exact (isLocallyClosedImmersion_iff_exists_comp _).mpr
+      ⟨U, i, j ≫ e.hom, hi, inferInstance, (Category.assoc _ _ _).symm⟩
+
 /-- **Closed immersions are locally closed immersions.** -/
 theorem IsClosedImmersion.isLocallyClosedImmersion {f : X ⟶ Y} (hf : IsClosedImmersion f) :
     IsLocallyClosedImmersion f :=
@@ -133,23 +146,12 @@ theorem isLocallyClosedImmersion_of_forall_exists_restrictPreimage {f : X ⟶ Y}
     (@IsClosedImmersion.{u}) (f.restrictPreimage (V x))
     (X.ofRestrict ((Opens.map f.base).obj (V x)).isOpenEmbedding)
     ((Y.ofRestrict (V x).isOpenEmbedding).liftToRestrict hrange) ?_ ?_ ?_).mpr (hV x)
-  · ext y
-    refine ⟨?_, fun hy ↦ ?_⟩
-    · rintro ⟨z, rfl⟩
-      rw [Hom.liftToRestrict_base_apply]
-      exact z.property
-    · obtain ⟨w, hw⟩ : ∃ w : Y.restrict (V x).isOpenEmbedding,
-          (Y.ofRestrict (V x).isOpenEmbedding).base w = (Y.ofRestrict O.isOpenEmbedding).base y :=
-        ⟨⟨_, Opens.mem_map.mp hy⟩, rfl⟩
-      refine ⟨w, (Y.ofRestrict O.isOpenEmbedding).isOpenEmbedding.injective ?_⟩
-      rw [← comp_base_apply, Hom.liftToRestrict_ofRestrict, hw]
-  · ext z
-    refine ⟨?_, fun hz ↦ ?_⟩
-    · rintro ⟨z, rfl⟩
-      rw [Set.mem_preimage, Hom.liftToRestrict_base_apply]
-      exact z.property
-    · rw [Set.mem_preimage, Hom.liftToRestrict_base_apply] at hz
-      exact ⟨⟨z, hz⟩, rfl⟩
+  -- the base of `ofRestrict` is the inclusion of the open (`ofRestrict_base`, by `rfl`)
+  · rw [Hom.range_liftToRestrict]
+    exact congrArg _ (Opens.set_range_inclusion' (V x))
+  · rw [Opens.map_coe, ← Set.preimage_comp, ← TopCat.coe_comp, ← comp_base,
+      Hom.liftToRestrict_ofRestrict]
+    exact Opens.set_range_inclusion' _
   · rw [← cancel_mono (Y.ofRestrict O.isOpenEmbedding), Category.assoc, Category.assoc,
       Hom.liftToRestrict_ofRestrict, Hom.liftToRestrict_ofRestrict, Hom.restrictPreimage_ofRestrict]
 
