@@ -41,6 +41,7 @@ variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [Measure
   [BorelSpace X] [FlatPositionSpace d X]
 
 /-- **Contact scattering preserves total momentum**: `P(σ_M V) = P(V)`. -/
+@[simp]
 theorem totalMomentum_contactScatter (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
     totalMomentum (fun i ↦ (contactScatter d ε Z i).2) = totalMomentum fun i ↦ (Z i).2 := by
   by_cases hM : IsContactMatching ε Z
@@ -50,6 +51,7 @@ theorem totalMomentum_contactScatter (ε : ℝ) (Z : Fin N → X × EuclideanSpa
   · simp only [contactScatter_snd_of_not_isContactMatching hM]
 
 /-- **Contact scattering preserves the sum of the squared speeds.** -/
+@[simp]
 theorem sum_norm_sq_contactScatter (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
     ∑ i, ‖(contactScatter d ε Z i).2‖ ^ 2 = ∑ i, ‖(Z i).2‖ ^ 2 := by
   by_cases hM : IsContactMatching ε Z
@@ -60,6 +62,7 @@ theorem sum_norm_sq_contactScatter (ε : ℝ) (Z : Fin N → X × EuclideanSpace
   · simp only [contactScatter_snd_of_not_isContactMatching hM]
 
 /-- **Contact scattering preserves kinetic energy**: `H(σ_M V) = H(V)`. -/
+@[simp]
 theorem kineticEnergy_contactScatter (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
     kineticEnergy (fun i ↦ (contactScatter d ε Z i).2) = kineticEnergy fun i ↦ (Z i).2 := by
   rw [kineticEnergy_def, kineticEnergy_def, sum_norm_sq_contactScatter]
@@ -72,15 +75,11 @@ theorem sum_norm_sq_contactScatter_le_iff (ε R : ℝ) (Z : Fin N → X × Eucli
 /-- **The reversal reverses total momentum**: `P(−σ_M V) = −P(V)`. -/
 theorem totalMomentum_reversal (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
     totalMomentum (fun i ↦ (reversal d ε Z i).2) = -totalMomentum fun i ↦ (Z i).2 := by
-  simp only [reversal_snd]
-  rw [show (fun i ↦ -(contactScatter d ε Z i).2) = -fun i ↦ (contactScatter d ε Z i).2 from rfl,
-    totalMomentum_neg, totalMomentum_contactScatter]
+  simp only [reversal_snd, ← Pi.neg_def, totalMomentum_neg, totalMomentum_contactScatter]
 
 /-- **The reversal preserves kinetic energy**: `H(−σ_M V) = H(V)`. -/
 theorem kineticEnergy_reversal (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
     kineticEnergy (fun i ↦ (reversal d ε Z i).2) = kineticEnergy fun i ↦ (Z i).2 := by
-  simp only [reversal_snd]
-  rw [show (fun i ↦ -(contactScatter d ε Z i).2) = -fun i ↦ (contactScatter d ε Z i).2 from rfl,
-    kineticEnergy_neg, kineticEnergy_contactScatter]
+  simp only [reversal_snd, ← Pi.neg_def, kineticEnergy_neg, kineticEnergy_contactScatter]
 
 end TauCeti.HardSphere

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Invariants
-public import TauCeti.Examples.Dynamics.HardSphere.ContactScatter
+public import TauCeti.Examples.Dynamics.HardSphere.Contact.Scatter
 
 /-!
 # Examples: momentum and energy under contact scattering and reversal
