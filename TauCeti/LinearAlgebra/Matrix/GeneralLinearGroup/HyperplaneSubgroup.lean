@@ -84,6 +84,13 @@ theorem mem_hyperplaneFixingSubgroup_iff {R r : Type*} [Ring R] [Fintype r] [Dec
     s ∈ hyperplaneFixingSubgroup l ↔ ∃ v : r → R, (s : Matrix r r R) = 1 + vecMulVec v l :=
   Iff.rfl
 
+/-- Membership in `hyperplaneFixingSubgroup l` is decidable over a finite ring with decidable
+equality. -/
+instance instDecidablePredMemHyperplaneFixingSubgroup {R r : Type*} [Ring R] [Fintype R]
+    [DecidableEq R] [Fintype r] [DecidableEq r] (l : r → R) :
+    DecidablePred (· ∈ hyperplaneFixingSubgroup l) := fun _ ↦
+  decidable_of_iff' _ mem_hyperplaneFixingSubgroup_iff
+
 /-- Every element of `hyperplaneFixingSubgroup l` fixes the hyperplane `{x | l ⬝ᵥ x = 0}`
 pointwise. -/
 theorem mulVec_eq_self_of_mem_hyperplaneFixingSubgroup {R r : Type*} [Ring R] [Fintype r]
