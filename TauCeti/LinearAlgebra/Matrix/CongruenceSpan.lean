@@ -16,7 +16,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Operations
 # Matrix Congruence Spans
 
 Given a matrix `M : Matrix d d B` and an ideal `I : Ideal B` over an `S`-algebra `B`, we define
-`TauCeti.Matrix.natCongruentSet S M I` as the set of vectors `y : d → S` whose image
+`Matrix.natCongruentSet S M I` as the set of vectors `y : d → S` whose image
 `M *ᵥ (algebraMap S B ∘ y)` is congruent modulo `I` to a vector with entries in `ℕ`. Whenever an
 invertible matrix `V : (Matrix d d R)ˣ` and its inverse have `c`-multiples approximated modulo `I`
 by matrices over `S`, every `c ^ 2 • x` lies in
@@ -26,15 +26,15 @@ radius estimates for Frobenius matrices over formal power series (specialized in
 
 ## Main definitions
 
-* `TauCeti.Matrix.natCongruentSet`, `TauCeti.Matrix.mem_natCongruentSet`: vectors `y : d → S` with
+* `Matrix.natCongruentSet`, `Matrix.mem_natCongruentSet`: vectors `y : d → S` with
   `M *ᵥ (algebraMap S B ∘ y)` congruent modulo `I` to a vector in `ℕ ^ d`.
 
 ## Main results
 
-* `TauCeti.Matrix.mulVec_mem_span_natCongruentSet_of_mul_eq_natCast`: if
+* `Matrix.mulVec_mem_span_natCongruentSet_of_mul_eq_natCast`: if
   `M.map (Ideal.Quotient.mk I) * M'.map ((Ideal.Quotient.mk I).comp (algebraMap S B)) = (r : ℕ)`,
   then `M' *ᵥ y` lies in `Submodule.span S (natCongruentSet S M I)`.
-* `TauCeti.Matrix.sq_nsmul_mem_span_natCongruentSet`: `c ^ 2 • x` lies in the `S`-span of
+* `Matrix.sq_nsmul_mem_span_natCongruentSet`: `c ^ 2 • x` lies in the `S`-span of
   `natCongruentSet S (V.val.map ev) I` when `c • ev` of `V` and `V⁻¹` are approximated in `S`.
 
 ## References
@@ -49,9 +49,7 @@ radius estimates for Frobenius matrices over formal power series (specialized in
 
 public section
 
-open Matrix
-
-namespace TauCeti.Matrix
+namespace Matrix
 
 /-- Vectors `y : d → S` for which `M *ᵥ (algebraMap S B ∘ y)` is congruent modulo `I : Ideal B` to
 a vector with entries in `ℕ`. -/
@@ -131,4 +129,4 @@ theorem sq_nsmul_mem_span_natCongruentSet {S R B : Type*} [CommRing S] [Semiring
     (mulVec_mem_span_natCongruentSet_of_mul_eq_natCast (V.val.map ev) I _ 0 hMM' x)
     (mulVec_mem_span_natCongruentSet_of_mul_eq_natCast (V.val.map ev) I M c hM (M' *ᵥ x))
 
-end TauCeti.Matrix
+end Matrix

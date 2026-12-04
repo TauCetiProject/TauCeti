@@ -14,7 +14,7 @@ import Mathlib.Tactic.LinearCombination
 
 Combines denominator-clearing power-series truncation
 (`TauCeti.PowerSeries.exists_pow_mul_eval_eq_add_pow_mul`) with matrix congruence spanning
-(`TauCeti.Matrix.sq_nsmul_mem_span_natCongruentSet`) for invertible matrices over `S⟦X⟧` evaluated
+(`Matrix.sq_nsmul_mem_span_natCongruentSet`) for invertible matrices over `S⟦X⟧` evaluated
 along `ev : S⟦X⟧ →ₐ[S] B` with `algebraMap S B z = (q : B) * ev X`.
 
 ## Main results
@@ -22,7 +22,7 @@ along `ev : S⟦X⟧ →ₐ[S] B` with `algebraMap S B z = (q : B) * ev X`.
 * `TauCeti.PowerSeries.pow_nsmul_mem_span_natCongruentSet_of_eval`: for `V : (Matrix d d S⟦X⟧)ˣ`
   evaluated along `ev : S⟦X⟧ →ₐ[S] B` with `algebraMap S B z = (q : B) * ev X`, if every `D`-th
   tail `z ^ D * ev G` is congruent modulo `I` to an element of `S`, then `q ^ (2 * D) • x` lies in
-  `Submodule.span S (TauCeti.Matrix.natCongruentSet S (V.val.map ev) I)`.
+  `Submodule.span S (Matrix.natCongruentSet S (V.val.map ev) I)`.
 
 ## References
 
@@ -40,18 +40,18 @@ open Matrix PowerSeries
 
 namespace TauCeti.PowerSeries
 
-/-- Specialization of `TauCeti.Matrix.sq_nsmul_mem_span_natCongruentSet` to
+/-- Specialization of `Matrix.sq_nsmul_mem_span_natCongruentSet` to
 `V : (Matrix d d S⟦X⟧)ˣ` evaluated along `ev : S⟦X⟧ →ₐ[S] B` with
 `algebraMap S B z = (q : B) * ev X`: if every `D`-th tail `z ^ D * ev G` is congruent modulo `I`
 to an element of `S`, then `q ^ (2 * D) • x` lies in
-`Submodule.span S (TauCeti.Matrix.natCongruentSet S (V.val.map ev) I)`. -/
+`Submodule.span S (Matrix.natCongruentSet S (V.val.map ev) I)`. -/
 theorem pow_nsmul_mem_span_natCongruentSet_of_eval {S B : Type*} [CommRing S] [CommRing B]
     [Algebra S B] {d : Type*} [Fintype d] [DecidableEq d]
     (ev : S⟦X⟧ →ₐ[S] B) (I : Ideal B) {z : S} {q D : ℕ}
     (hX : algebraMap S B z = (q : B) * ev X) (V : (Matrix d d S⟦X⟧)ˣ)
     (htail : ∀ G : S⟦X⟧, ∃ a : S, algebraMap S B a - algebraMap S B z ^ D * ev G ∈ I)
     (x : d → S) :
-    q ^ (2 * D) • x ∈ Submodule.span S (TauCeti.Matrix.natCongruentSet S (V.val.map ev) I) := by
+    q ^ (2 * D) • x ∈ Submodule.span S (Matrix.natCongruentSet S (V.val.map ev) I) := by
   have happrox (G : S⟦X⟧) : ∃ s : S, algebraMap S B s - (q ^ D) • ev G ∈ I := by
     have hX' : algebraMap S B z = algebraMap S B (q : S) * ev X := by simpa using hX
     obtain ⟨s, G', hs⟩ := exists_pow_mul_eval_eq_add_pow_mul hX' D G
@@ -64,7 +64,7 @@ theorem pow_nsmul_mem_span_natCongruentSet_of_eval {S B : Type*} [CommRing S] [C
       rw [map_add, nsmul_eq_mul, Nat.cast_pow]; linear_combination -hs'
     rwa [heq]
   rw [pow_mul']
-  exact TauCeti.Matrix.sq_nsmul_mem_span_natCongruentSet ev I V
+  exact Matrix.sq_nsmul_mem_span_natCongruentSet ev I V
     (fun i j ↦ happrox _) (fun i j ↦ happrox _) x
 
 end TauCeti.PowerSeries
