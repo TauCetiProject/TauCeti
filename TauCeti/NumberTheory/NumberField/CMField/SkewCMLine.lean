@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.NumberField.CMField.FractionalIdeal
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.RingTheory.FractionalIdeal.Basic
 
 /-!
@@ -72,6 +73,14 @@ open _root_.NumberField.IsCMField
 
 variable {K : Type*} [Field K] [NumberField K] [IsCMField K]
 
+/-- The ideal equation of a skew CM line fails when the ideal or the scalar is zero, since the
+inverse different is nonzero. -/
+private theorem spanSingleton_mul_mul_conjugateFractionalIdeal_ne_dual_one
+    {B : FractionalIdeal (𝓞 K)⁰ K} {δ : K} (h : B = 0 ∨ δ = 0) :
+    spanSingleton (𝓞 K)⁰ δ * B * conjugateFractionalIdeal K B ≠ dual ℤ ℚ 1 := by
+  have h1 : dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K) ≠ 0 := dual_ne_zero ℤ ℚ one_ne_zero
+  rcases h with rfl | rfl <;> simpa using h1.symm
+
 /-- The form `b(x, y) = δ x conj y` on a fractional ideal `B` of a CM field is perfect with values
 in the inverse different `𝔡⁻¹ = dual ℤ ℚ 1`, in the sense that `B` is exactly the set of `x` with
 `δ x conj y ∈ 𝔡⁻¹` for all `y ∈ B`, if and only if `(δ) B conj B = 𝔡⁻¹`. -/
@@ -82,15 +91,15 @@ theorem spanSingleton_mul_mul_conjugateFractionalIdeal_eq_dual_one_iff
         ∀ y ∈ B, δ * x * complexConj K y ∈ dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
   by_cases hB : B = 0
   · subst hB
-    refine iff_of_false (by simpa using (dual_ne_zero ℤ ℚ (I := 1) one_ne_zero).symm) fun h ↦
-      one_ne_zero ((mem_zero_iff _).1 ((h 1).2 fun y hy ↦ ?_))
+    refine iff_of_false (spanSingleton_mul_mul_conjugateFractionalIdeal_ne_dual_one (.inl rfl))
+      fun h ↦ one_ne_zero ((mem_zero_iff _).1 ((h 1).2 fun y hy ↦ ?_))
     rw [(mem_zero_iff _).1 hy, map_zero, mul_zero]
     exact zero_mem _
   by_cases hδ : δ = 0
   · subst hδ
     obtain ⟨x, hx⟩ := exists_notMem_of_not_isField (RingOfIntegers.not_isField K) B
-    refine iff_of_false (by simpa using (dual_ne_zero ℤ ℚ (I := 1) one_ne_zero).symm) fun h ↦
-      hx ((h x).2 fun y _ ↦ ?_)
+    refine iff_of_false (spanSingleton_mul_mul_conjugateFractionalIdeal_ne_dual_one (.inr rfl))
+      fun h ↦ hx ((h x).2 fun y _ ↦ ?_)
     rw [zero_mul, zero_mul]
     exact zero_mem _
   have hC : spanSingleton (𝓞 K)⁰ δ * conjugateFractionalIdeal K B ≠ 0 :=
@@ -126,16 +135,14 @@ namespace IsSkewCMLine
 variable {Φ : Set (K →+* ℂ)} {B : FractionalIdeal (𝓞 K)⁰ K} {δ : K}
 
 /-- The fractional ideal of a skew CM line is nonzero. -/
-theorem ne_zero (h : IsSkewCMLine Φ B δ) : B ≠ 0 := by
-  rintro rfl
-  exact dual_ne_zero ℤ ℚ (I := (1 : FractionalIdeal (𝓞 K)⁰ K)) one_ne_zero
-    (by simpa using h.spanSingleton_mul_mul_eq_dual.symm)
+theorem ne_zero (h : IsSkewCMLine Φ B δ) : B ≠ 0 := fun hB ↦
+  spanSingleton_mul_mul_conjugateFractionalIdeal_ne_dual_one (.inl hB)
+    h.spanSingleton_mul_mul_eq_dual
 
 /-- The scalar of a skew CM line is nonzero. -/
-theorem scalar_ne_zero (h : IsSkewCMLine Φ B δ) : δ ≠ 0 := by
-  rintro rfl
-  exact dual_ne_zero ℤ ℚ (I := (1 : FractionalIdeal (𝓞 K)⁰ K)) one_ne_zero
-    (by simpa using h.spanSingleton_mul_mul_eq_dual.symm)
+theorem scalar_ne_zero (h : IsSkewCMLine Φ B δ) : δ ≠ 0 := fun hδ ↦
+  spanSingleton_mul_mul_conjugateFractionalIdeal_ne_dual_one (.inr hδ)
+    h.spanSingleton_mul_mul_eq_dual
 
 /-- The form of a skew CM line is perfect: `B` is exactly the set of `x` with `δ x conj y ∈ 𝔡⁻¹`
 for all `y ∈ B`. -/
@@ -149,14 +156,12 @@ theorem eq_setOf_im_pos (h : IsSkewCMLine Φ B δ) : Φ = {τ : K →+* ℂ | 0 
   Set.ext h.mem_iff_im_pos
 
 /-- At every complex embedding, the scalar of a skew CM line is purely imaginary. -/
-theorem re_eq_zero (h : IsSkewCMLine Φ B δ) (τ : K →+* ℂ) : (τ δ).re = 0 := by
-  have h' := congr_arg Complex.re (complexEmbedding_complexConj K τ δ)
-  rw [h.complexConj_eq_neg, map_neg, Complex.neg_re, Complex.conj_re] at h'
-  linarith
+theorem re_eq_zero (h : IsSkewCMLine Φ B δ) (τ : K →+* ℂ) : (τ δ).re = 0 :=
+  re_complexEmbedding_eq_zero_of_complexConj_eq_neg h.complexConj_eq_neg τ
 
 /-- At every complex embedding, the scalar of a skew CM line has nonzero imaginary part. -/
-theorem im_ne_zero (h : IsSkewCMLine Φ B δ) (τ : K →+* ℂ) : (τ δ).im ≠ 0 := fun him ↦
-  (map_ne_zero τ).2 h.scalar_ne_zero (Complex.ext (h.re_eq_zero τ) him)
+theorem im_ne_zero (h : IsSkewCMLine Φ B δ) (τ : K →+* ℂ) : (τ δ).im ≠ 0 :=
+  im_complexEmbedding_ne_zero_of_complexConj_eq_neg h.complexConj_eq_neg h.scalar_ne_zero τ
 
 /-- The type of a skew CM line, as a CM type: it contains exactly one embedding from each
 conjugate pair. -/
@@ -171,6 +176,11 @@ def toCMType (h : IsSkewCMLine Φ B δ) : CMType K where
 @[simp]
 theorem coe_toCMType (h : IsSkewCMLine Φ B δ) : (h.toCMType : Set (K →+* ℂ)) = Φ :=
   (rfl)
+
+/-- An embedding lies in the CM type of a skew CM line exactly when it lies in its type. -/
+@[simp]
+theorem mem_toCMType (h : IsSkewCMLine Φ B δ) {τ : K →+* ℂ} : τ ∈ h.toCMType ↔ τ ∈ Φ :=
+  Iff.rfl
 
 /-- **Tensoring with a Hermitian line.** Let `t ∈ K` be fixed by conjugation and `X` a fractional
 ideal with `(t) X conj X = 𝓞 K`, so that `(x, y) ↦ t x conj y` is a perfect Hermitian form on
@@ -188,11 +198,7 @@ theorem mul (h : IsSkewCMLine Φ B δ) {t : K} (ht : complexConj K t = t)
     have ht0 : t ≠ 0 := by
       rintro rfl
       simp at hX
-    have him : (τ t).im = 0 := by
-      have h' := congr_arg Complex.im (complexEmbedding_complexConj K τ t)
-      rw [ht, Complex.conj_im] at h'
-      linarith
-    have hre : (τ t).re ≠ 0 := fun hre ↦ (map_ne_zero τ).2 ht0 (Complex.ext hre him)
+    have hre := re_complexEmbedding_ne_zero_of_complexConj_eq ht ht0 τ
     rw [Set.mem_ofPred_eq, h.mem_iff_im_pos, map_mul, Complex.mul_im, h.re_eq_zero, zero_mul,
       zero_add, mul_pos_iff]
     rcases (h.im_ne_zero τ).lt_or_gt with h₁ | h₁ <;> rcases hre.lt_or_gt with h₂ | h₂ <;>
