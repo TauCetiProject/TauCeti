@@ -49,6 +49,8 @@ spatial support, and they are the pieces that are patched together on manifolds.
   `TauCeti.Symbol.spatialDeriv_kernelCutoff` and `TauCeti.Symbol.frequencyDeriv_kernelCutoff`;
   it keeps compact spatial support (`TauCeti.Symbol.HasCompactSpatialSupport.kernelCutoff`).
 * `TauCeti.Symbol.quantizeSchwartzValue_kernelCutoff`: `Op(c) u (x) = Op(b)(χ(x - ·) u)(x)`.
+  The weight `χ(x - ·)` is the Schwartz function `TauCeti.Symbol.kernelCutoffWeight χ x`, with
+  Fourier transform `𝐞(-⟪x, t⟫) 𝓕χ(-t)` (`TauCeti.Symbol.fourier_kernelCutoffWeight_apply`).
 * `TauCeti.Symbol.quantizeSchwartzValue_kernelCutoff_congr`: `Op(c) u (x)` only depends on `u`
   on the set of `y` with `χ(x - y) ≠ 0`.
 * `TauCeti.Symbol.quantizeSchwartzValue_kernelCutoff_smulLeft`: the kernel cutoff of `φ b`
@@ -568,6 +570,25 @@ private theorem integrable_cutoffConvolutionIntegrand (u : 𝓢(CoordinateSpace 
     gcongr
     exact (𝓕 χ).norm_le_seminorm ℂ _
 
+/-- The weight `y ↦ χ(x - y)` of the kernel cutoff at the output point `x`, the reflection of `χ`
+translated by `x`: the kernel of `Op(c)` is `χ(x - y) K_b(x, y)`. -/
+def kernelCutoffWeight (x : CoordinateSpace n) : 𝓢(CoordinateSpace n, ℂ) :=
+  SchwartzMap.compSubConstCLM ℂ x
+    (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
+      (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv χ)
+
+@[simp]
+theorem kernelCutoffWeight_apply (x y : CoordinateSpace n) :
+    kernelCutoffWeight χ x y = χ (x - y) := by
+  simp [kernelCutoffWeight, neg_sub]
+
+/-- The Fourier transform of the weight `χ(x - ·)` is `𝐞(-⟪x, t⟫) 𝓕χ(-t)`. -/
+theorem fourier_kernelCutoffWeight_apply (x t : CoordinateSpace n) :
+    𝓕 (kernelCutoffWeight χ x) t = (𝐞 (-⟪x, t⟫) : ℂ) * 𝓕 χ (-t) := by
+  rw [kernelCutoffWeight, SchwartzMap.fourier_compSubConstCLM_apply,
+    SchwartzMap.fourier_compCLMOfContinuousLinearEquiv_apply, LinearIsometryEquiv.coe_neg,
+    Circle.smul_def, smul_eq_mul]
+
 variable [CompleteSpace V] [CompleteSpace W]
 
 /-- **The quantization of the kernel cutoff.** For a Schwartz function `u`,
@@ -584,28 +605,20 @@ theorem quantizeSchwartzValue_kernelCutoff (b : Symbol n V W m) (u : 𝓢(Coordi
     𝓕 χ (η - ζ) • b.coefficient (x, (2 * π) • ζ) (𝓕 u η) with hHdef
   have hH : Integrable (fun q : CoordinateSpace n × CoordinateSpace n ↦ H q.1 q.2)
       (volume.prod volume) := integrable_cutoffQuantizeIntegrand χ b u x
-  -- The Schwartz function `y ↦ χ(x - y)` and its Fourier transform `𝐞(-⟪x, t⟫) 𝓕χ(-t)`.
-  set ρ : 𝓢(CoordinateSpace n, ℂ) := SchwartzMap.compSubConstCLM ℂ x
-    (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
-      (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv χ) with hρ
-  have hfρ (t : CoordinateSpace n) : 𝓕 ρ t = (𝐞 (-⟪x, t⟫) : ℂ) * 𝓕 χ (-t) := by
-    rw [hρ, SchwartzMap.fourier_compSubConstCLM_apply,
-      SchwartzMap.fourier_compCLMOfContinuousLinearEquiv_apply, LinearIsometryEquiv.coe_neg,
-      Circle.smul_def, smul_eq_mul]
   -- Insert the convolution formula for `𝓕(χ(x - ·) u)` and change variables to `η = ζ - t`.
   have hR : quantizeSchwartzValue b.coefficient
       (SchwartzMap.smulLeftCLM V (fun y ↦ χ (x - y)) u) x = ∫ ζ, ∫ η, H ζ η := by
     rw [quantizeSchwartzValue_def]
     refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
     have hsl : SchwartzMap.smulLeftCLM V (fun y ↦ χ (x - y)) u =
-        SchwartzMap.smulLeftCLM V (ρ : CoordinateSpace n → ℂ) u := by
+        SchwartzMap.smulLeftCLM V (kernelCutoffWeight χ x : CoordinateSpace n → ℂ) u := by
       congr
       ext y
-      simp [ρ]
+      simp
     beta_reduce
     rw [hsl, SchwartzMap.fourier_smulLeftCLM_apply,
-      ← integral_sub_left_eq_self (fun t ↦ 𝓕 ρ t • 𝓕 u (ζ - t)) volume ζ]
-    simp only [hfρ, sub_sub_cancel, neg_sub]
+      ← integral_sub_left_eq_self (fun t ↦ 𝓕 (kernelCutoffWeight χ x) t • 𝓕 u (ζ - t)) volume ζ]
+    simp only [fourier_kernelCutoffWeight_apply, sub_sub_cancel, neg_sub]
     rw [← ContinuousLinearMap.integral_comp_comm _ (integrable_cutoffConvolutionIntegrand χ u x ζ),
       Circle.smul_def, ← integral_smul]
     refine integral_congr_ae (.of_forall fun η ↦ ?_)

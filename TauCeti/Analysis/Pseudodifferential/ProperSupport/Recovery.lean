@@ -76,34 +76,26 @@ theorem exp_smul_quantizeSchwartzValue_kernelCutoff (b : Symbol n V W m)
     Complex.exp (-(⟪x, ξ⟫ * Complex.I)) •
         quantizeSchwartzValue (kernelCutoff χ b).coefficient u x =
       (kernelCutoff χ b).coefficient (x, ξ) v := by
-  -- The Schwartz function `ρ = χ(x - ·)` and its Fourier transform `𝐞(-⟪x, t⟫) 𝓕χ(-t)`.
-  set ρ : 𝓢(CoordinateSpace n, ℂ) := SchwartzMap.compSubConstCLM ℂ x
-    (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
-      (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv χ) with hρ
-  have hρx (y : CoordinateSpace n) : ρ y = χ (x - y) := by
-    simp [ρ, neg_sub]
-  have hfρ (t : CoordinateSpace n) : 𝓕 ρ t = (𝐞 (-⟪x, t⟫) : ℂ) * 𝓕 χ (-t) := by
-    rw [hρ, SchwartzMap.fourier_compSubConstCLM_apply,
-      SchwartzMap.fourier_compCLMOfContinuousLinearEquiv_apply, LinearIsometryEquiv.coe_neg,
-      Circle.smul_def, smul_eq_mul]
-  -- The truncated input `χ(x - ·) u` is the cut-off exponential of `ρ` at scale `1`.
-  have hcut : SchwartzMap.smulLeftCLM V (fun y ↦ χ (x - y)) u = ρ.cutoffExponential 1 ξ v := by
+  -- The truncated input `χ(x - ·) u` is the cut-off exponential of the weight `χ(x - ·)` at
+  -- scale `1`.
+  have hcut : SchwartzMap.smulLeftCLM V (fun y ↦ χ (x - y)) u =
+      (kernelCutoffWeight χ x).cutoffExponential 1 ξ v := by
     ext y
     have hχx : (fun y ↦ χ (x - y)).HasTemperateGrowth := χ.hasTemperateGrowth.comp (by fun_prop)
-    rw [SchwartzMap.smulLeftCLM_apply_apply hχx, SchwartzMap.cutoffExponential_apply ρ one_ne_zero,
-      one_smul, hρx]
+    rw [SchwartzMap.smulLeftCLM_apply_apply hχx,
+      SchwartzMap.cutoffExponential_apply _ one_ne_zero, one_smul, kernelCutoffWeight_apply]
     by_cases hy : χ (x - y) = 0
     · simp [hy]
     · rw [hu y hy, smul_smul, mul_comm]
   rw [quantizeSchwartzValue_kernelCutoff, hcut,
-    exp_smul_quantizeSchwartzValue_cutoffExponential _ ρ one_ne_zero,
+    exp_smul_quantizeSchwartzValue_cutoffExponential _ _ one_ne_zero,
     coefficient_kernelCutoff_apply]
   conv_rhs => rw [← integral_neg_eq_self]
   refine integral_congr_ae (.of_forall fun η ↦ ?_)
   have hphase : (𝐞 ⟪η, x⟫ : ℂ) * 𝐞 (-⟪x, η⟫) = 1 := by
     simp [← Circle.coe_mul, ← AddChar.map_add_eq_mul, real_inner_comm]
-  simp only [one_smul, mul_one, hfρ, map_smul, Circle.smul_def, smul_smul, ← mul_assoc, hphase,
-    one_mul, smul_neg, sub_neg_eq_add]
+  simp only [one_smul, mul_one, fourier_kernelCutoffWeight_apply, map_smul, Circle.smul_def,
+    smul_smul, ← mul_assoc, hphase, one_mul, smul_neg, sub_neg_eq_add]
 
 /-- **Recovery modulo smoothing for a kernel cutoff.** If `χ = 1` near `0`, testing the kernel
 cutoff `c` of `b` on exponentials recovers `b` up to a smoothing symbol: there is a smoothing
