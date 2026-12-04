@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
+import TauCeti.Topology.Algebra.Affine.Subspace
 
 /-!
 # Homogenization of continuous affine maps
@@ -114,5 +115,22 @@ theorem homogenize_apply_of_ne_zero
     simpa only [vadd_eq_add, add_zero, map_smul,
       ContinuousAffineMap.coe_contLinear] using g.map_vadd 0 (t⁻¹ • x)
   rw [heval, homogenize_apply, smul_add, smul_inv_smul₀ ht]
+
+open scoped Topology in
+/-- The nonvanishing set of a nonzero continuous affine map over a division ring with `0` not
+isolated is dense. -/
+theorem dense_setOf_ne_zero {𝕜 E F : Type*} [DivisionRing 𝕜] [TopologicalSpace 𝕜]
+    [Filter.NeBot (𝓝[≠] (0 : 𝕜))] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [ContinuousAdd E] [ContinuousSMul 𝕜 E] [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+    {g : E →ᴬ[𝕜] F} (hg : g ≠ 0) : Dense {x : E | g x ≠ 0} := by
+  have : Filter.NeBot (𝓝[{ x : 𝕜 | IsUnit x }] (0 : 𝕜)) := by
+    convert ‹Filter.NeBot (𝓝[≠] (0 : 𝕜))› using 2
+    ext x
+    exact isUnit_iff_ne_zero
+  let S : AffineSubspace 𝕜 E := (affineSpan 𝕜 {(0 : F)}).comap g.toAffineMap
+  have hmem (x : E) : x ∈ S ↔ g x = 0 := AffineSubspace.mem_affineSpan_singleton 𝕜 F
+  have hS : S ≠ ⊤ := fun h => hg <| ext fun x => (hmem x).mp (h ▸ trivial)
+  have hset : (S : Set E)ᶜ = {x : E | g x ≠ 0} := Set.ext fun x => (hmem x).not
+  simpa only [hset] using S.dense_compl_of_ne_top hS
 
 end ContinuousAffineMap
