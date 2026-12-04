@@ -26,6 +26,12 @@ public import Mathlib.Algebra.Group.Commute.Defs
   multiplying three `{1, t}` indicators produces `if Xor p (Xor q r) then t else 1`.
 * `TauCeti.eq_of_eq_neg_of_ne_of_eq_one_or_neg_one`: if `a` and `c` are distinct elements of
   `{1, -1}` and `b = -a`, then `b = c`.
+* `TauCeti.conj_mul_eq_inv_of_mul_self_eq_one` and `TauCeti.semiconjBy_mul_inv_of_mul_self_eq_one`:
+  the first of two involutions inverts their product by conjugation.
+* `TauCeti.semiconjBy_mul_zpow_neg_of_mul_self_eq_one`: the same involution semiconjugates
+  every integer power of the product to its negative power.
+* `TauCeti.mul_zpow_conj_of_mul_self_eq_one`: conjugating the first involution by the negative
+  `j`-th power of the product multiplies it on the right by the `(2 * j)`-th power.
 * `Commute.apply_right_of_conj`: if `g` commutes with `h` and a map `T` takes `g * h * g⁻¹` to
   `g * T h * g⁻¹`, then `g` commutes with `T h`. So a map that commutes with conjugation maps
   every centralizer to itself.
@@ -62,6 +68,46 @@ theorem ite_inv_of_mul_self {G : Type*} [Group G] {t : G} (ht : t * t = 1) (p : 
   split_ifs
   · exact inv_eq_of_mul_eq_one_right ht
   · exact inv_one
+
+/-- If `a * a = 1` and `b * b = 1`, conjugating `a * b` by the self-inverse `a`
+gives `(a * b)⁻¹`. -/
+theorem conj_mul_eq_inv_of_mul_self_eq_one {M : Type*} [DivisionMonoid M] {a b : M}
+    (ha : a * a = 1) (hb : b * b = 1) :
+    a * (a * b) * a = (a * b)⁻¹ := by
+  simp only [mul_inv_rev, inv_eq_of_mul_eq_one_right hb, inv_eq_of_mul_eq_one_right ha,
+    ← mul_assoc, ha, one_mul]
+
+/-- The first of two involutions semiconjugates their product to its inverse. -/
+theorem semiconjBy_mul_inv_of_mul_self_eq_one {M : Type*} [DivisionMonoid M] {a b : M}
+    (ha : a * a = 1) (hb : b * b = 1) :
+    SemiconjBy a (a * b) (a * b)⁻¹ := by
+  calc
+    a * (a * b) = a * (a * b) * a * a := by rw [mul_assoc (a * (a * b)), ha, mul_one]
+    _ = (a * b)⁻¹ * a := by rw [conj_mul_eq_inv_of_mul_self_eq_one ha hb]
+
+/-- The first of two involutions semiconjugates each integer power of their product
+to the corresponding negative power. -/
+theorem semiconjBy_mul_zpow_neg_of_mul_self_eq_one {M : Type*} [DivisionMonoid M] {a b : M}
+    (ha : a * a = 1) (hb : b * b = 1) (j : ℤ) :
+    SemiconjBy a ((a * b) ^ j) ((a * b) ^ (-j)) := by
+  rw [← inv_zpow']
+  cases j with
+  | ofNat n =>
+    simpa only [Int.ofNat_eq_natCast, zpow_natCast] using
+      (semiconjBy_mul_inv_of_mul_self_eq_one ha hb).pow_right n
+  | negSucc n =>
+    have hinv : SemiconjBy a (a * b)⁻¹ (a * b) := by
+      rw [SemiconjBy, mul_inv_rev, inv_eq_of_mul_eq_one_right ha, inv_eq_of_mul_eq_one_right hb,
+        mul_assoc]
+    simpa only [zpow_negSucc, inv_pow, inv_inv] using hinv.pow_right (n + 1)
+
+/-- For two involutions `a` and `b`, conjugating `a` by `(a * b) ^ (-j)` gives
+`a * (a * b) ^ (2 * j)`. -/
+theorem mul_zpow_conj_of_mul_self_eq_one {M : Type*} [DivisionMonoid M] {a b : M}
+    (ha : a * a = 1) (hb : b * b = 1) (j : ℤ) :
+    (a * b) ^ (-j) * a * (a * b) ^ j = a * (a * b) ^ (2 * j) := by
+  rw [(semiconjBy_mul_zpow_neg_of_mul_self_eq_one ha hb j).eq.symm, mul_assoc,
+    zpow_mul', zpow_two]
 
 /-- When `t * t = 1`, the product of `if p then t else 1` and `if q then t else 1` is
 `if Xor p q then t else 1`. -/

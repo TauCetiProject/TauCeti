@@ -137,8 +137,7 @@ private theorem smul_comp_smul_mem_sectionSmoothing_of_hasCompactSupport
     exact tsupport_mul_subset_right
   convert hoff f g' hf hg'c (hfg.mono_right hg') using 1
   ext s x
-  simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.id_apply,
-    ContMDiffSection.smul_apply_of_normedAlgebra]
+  rw [smul_comp_comp_smul_apply, smul_comp_comp_smul_apply]
   by_cases hx : x ∈ tsupport f
   · -- `g s - g' s = (1 - θ) g s` vanishes near `K'`, so `P` sends it to `0` on `tsupport f`.
     have h0 := hPK' (g • s - g' • s) (hθ.mono fun y hy ↦ by
