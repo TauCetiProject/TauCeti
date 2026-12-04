@@ -31,7 +31,7 @@ component group is trivial
 group by the closed-subgroup theorem, it is locally path connected
 (`ClosedSubgroup.instLocallyPathConnectedSpace`), so `G⁰` is open (`isOpen_connectedComponent`)
 and by compactness the component group `TauCeti.SatoTate.componentGroup G = G / G⁰` is finite
-(`ClosedSubgroup.instFiniteQuotientConnectedComponentOfOne`). Its order
+(`Subgroup.finite_quotient_connectedComponentOfOne`). Its order
 `TauCeti.SatoTate.numComponents G` is positive, is `1` exactly when `G` is connected, and is the
 order of `G` when `G` is finite. The normalized Haar measure of `G⁰` is `c` times the restriction
 of the normalized Haar measure of `G`, pulled back to `G⁰`.
@@ -75,7 +75,7 @@ abbrev identityComponent : Subgroup G.toSubgroup :=
   Subgroup.connectedComponentOfOne G.toSubgroup
 
 /-- The component group `G / G⁰` of a closed subgroup `G` of `U(d)`, the group of its connected
-components. It is finite (`ClosedSubgroup.instFiniteQuotientConnectedComponentOfOne`). -/
+components. It is finite (`Subgroup.finite_quotient_connectedComponentOfOne`). -/
 abbrev componentGroup : Type := G.toSubgroup ⧸ identityComponent G
 
 /-- The number `c = [G : G⁰]` of connected components of a closed subgroup `G` of `U(d)`, the order
