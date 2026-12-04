@@ -19,10 +19,10 @@ For a light profinite set `S`, maps `nullSeq R ⊗ R[S] ⟶ M` are the same as s
 Under this identification, precomposition with the null shift is restriction along successor in
 the first coordinate, and the parameter is restricted by precomposition in the second coordinate.
 
-Consequently a light condensed module is solid exactly when, for every such family `b`, the
-difference equation `x n - x (n + 1) = b n` has exactly one solution `x` among the families of
-null sequences. This is the null-sequence criterion of Rodríguez Camargo, *Notes on Solid
-Geometry*, Definition 3.2.1, written out in sections.
+This identification is used in `TauCeti.Condensed.Light.Solid.Basic` to restate solidity as
+unique summability of families of null sequences (`isLightSolid_iff_existsUnique`), the
+null-sequence criterion of Rodríguez Camargo, *Notes on Solid Geometry*, Definition 3.2.1,
+written out in sections.
 -/
 
 public section
@@ -124,37 +124,48 @@ noncomputable def nullSeqTensorFreeHomEquiv (S : LightProfinite.{u}) (M : LightC
 variable {R}
 
 /-- The family represented by a map is the section of the map after the quotient. -/
-private lemma nullSeqTensorFreeHomEquiv_apply_coe {S : LightProfinite.{u}} {M : LightCondMod R}
+private lemma nullSeqTensorFreeHomEquiv_apply_val {S : LightProfinite.{u}} {M : LightCondMod R}
     (g : nullSeq R ⊗ (free R).obj S.toCondensed ⟶ M) :
     (nullSeqTensorFreeHomEquiv R S M g : M.obj.obj (op _)) =
       (liftedSequence ⊗ S).freeModuleHomEquiv (nullSeqQuotient R S ≫ g) := (rfl)
 
 /-- Precomposition with the null shift restricts the family along successor. -/
-lemma nullSeqTensorFreeHomEquiv_nullShift {S : LightProfinite.{u}} {M : LightCondMod R}
+@[simp↓] -- A pre-lemma, like `reducedLightFreeHomEquiv_comp_val`.
+lemma nullSeqTensorFreeHomEquiv_nullShift_val {S : LightProfinite.{u}} {M : LightCondMod R}
     (g : nullSeq R ⊗ (free R).obj S.toCondensed ⟶ M) :
     (nullSeqTensorFreeHomEquiv R S M (nullShift R ▷ _ ≫ g) : M.obj.obj (op _)) =
       M.obj.map (natShift ▷ S).op (nullSeqTensorFreeHomEquiv R S M g) := by
-  rw [nullSeqTensorFreeHomEquiv_apply_coe, nullSeqTensorFreeHomEquiv_apply_coe,
+  rw [nullSeqTensorFreeHomEquiv_apply_val, nullSeqTensorFreeHomEquiv_apply_val,
     nullSeqQuotient_comp_nullShift_assoc,
     LightProfinite.freeModuleHomEquiv_comp]
 
 /-- Restricting the parameter restricts the family in the second coordinate. -/
-lemma nullSeqTensorFreeHomEquiv_whiskerLeft {S T : LightProfinite.{u}} {M : LightCondMod R}
+@[simp↓] -- A pre-lemma, like `reducedLightFreeHomEquiv_comp_val`.
+lemma nullSeqTensorFreeHomEquiv_whiskerLeft_val {S T : LightProfinite.{u}} {M : LightCondMod R}
     (f : S ⟶ T) (g : nullSeq R ⊗ (free R).obj T.toCondensed ⟶ M) :
     (nullSeqTensorFreeHomEquiv R S M
         (nullSeq R ◁ (free R).map (lightProfiniteToLightCondSet.map f) ≫ g) :
         M.obj.obj (op _)) =
       M.obj.map (liftedSequence ◁ f).op (nullSeqTensorFreeHomEquiv R T M g) := by
-  rw [nullSeqTensorFreeHomEquiv_apply_coe, nullSeqTensorFreeHomEquiv_apply_coe,
+  rw [nullSeqTensorFreeHomEquiv_apply_val, nullSeqTensorFreeHomEquiv_apply_val,
     nullSeqQuotient_comp_whiskerLeft_assoc,
     LightProfinite.freeModuleHomEquiv_comp]
 
 /-- Postcomposition applies the coefficient map to the family. -/
-lemma nullSeqTensorFreeHomEquiv_postcomp {S : LightProfinite.{u}} {M N : LightCondMod R}
+-- Not `@[simp]`: `op_tensorObj` rewrites the type of the left-hand side, so `simpNF` rejects it.
+lemma nullSeqTensorFreeHomEquiv_postcomp_val {S : LightProfinite.{u}} {M N : LightCondMod R}
     (g : nullSeq R ⊗ (free R).obj S.toCondensed ⟶ M) (f : M ⟶ N) :
     (nullSeqTensorFreeHomEquiv R S N (g ≫ f) : N.obj.obj (op _)) =
       f.hom.app _ (nullSeqTensorFreeHomEquiv R S M g : M.obj.obj (op (liftedSequence ⊗ S))) := by
-  rw [nullSeqTensorFreeHomEquiv_apply_coe, nullSeqTensorFreeHomEquiv_apply_coe, ← assoc,
+  rw [nullSeqTensorFreeHomEquiv_apply_val, nullSeqTensorFreeHomEquiv_apply_val, ← assoc,
     LightProfinite.freeModuleHomEquiv_postcomp]
+
+/-- Restriction to infinity does not see the successor. -/
+lemma map_inftyPoint_map_natShift {S : LightProfinite.{u}} {M : LightCondMod R}
+    (x : M.obj.obj (op (liftedSequence ⊗ S))) :
+    M.obj.map (inftyPoint ▷ S).op (M.obj.map (natShift ▷ S).op x) =
+      M.obj.map (inftyPoint ▷ S).op x := by
+  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, ← comp_whiskerRight,
+    inftyPoint_comp_natShift]
 
 end TauCeti

@@ -158,22 +158,6 @@ private lemma map_map_apply {S T U : LightProfinite.{u}} (f : S ⟶ T) (g : T �
     (x : M.obj.obj (op U)) : M.obj.map f.op (M.obj.map g.op x) = M.obj.map (f ≫ g).op x := by
   rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply]
 
-/-- Restriction to infinity does not see the successor. -/
-private lemma map_inftyPoint_map_natShift {S : LightProfinite.{u}}
-    (x : M.obj.obj (op (liftedSequence ⊗ S))) :
-    M.obj.map (inftyPoint ▷ S).op (M.obj.map (natShift ▷ S).op x) =
-      M.obj.map (inftyPoint ▷ S).op x := by
-  rw [map_map_apply, ← comp_whiskerRight, inftyPoint_comp_natShift]
-
-/-- In a solid module, families of null sequences are determined by their differences. -/
-private lemma eq_of_sub_map_natShift_eq (hM : IsLightSolid M) {S : LightProfinite.{u}}
-    {x y : M.obj.obj (op (liftedSequence ⊗ S))} (hx : M.obj.map (inftyPoint ▷ S).op x = 0)
-    (hy : M.obj.map (inftyPoint ▷ S).op y = 0)
-    (h : x - M.obj.map (natShift ▷ S).op x = y - M.obj.map (natShift ▷ S).op y) : x = y := by
-  obtain ⟨z, -, hz⟩ := (isLightSolid_iff_existsUnique M).mp hM S
-    (y - M.obj.map (natShift ▷ S).op y) (by rw [map_sub, map_inftyPoint_map_natShift, hy, sub_zero])
-  exact (hz x ⟨hx, h⟩).trans (hz y ⟨hy, rfl⟩).symm
-
 /-- Restriction along the projection `* × * × S ⟶ S` is injective, since it has a section. -/
 private lemma eq_zero_of_map_snd_snd {S : LightProfinite.{u}} {x : M.obj.obj (op S)}
     (h : M.obj.map (snd _ _ ≫ snd _ _ : LightProfinite.of PUnit.{u + 1} ⊗
@@ -190,6 +174,27 @@ section Vanishing
 
 variable {R : Type u} [CommRing R] {E : Type u} [AddCommGroup E] [Module R E] [TopologicalSpace E]
   [IsTopologicalAddGroup E] [ContinuousConstSMul R E] [Module ℝ E] [ContinuousSMul ℝ E]
+
+omit [Module ℝ E] [ContinuousSMul ℝ E] in
+/-- Sections of `lightCondModOfTop R E` on a triple product agree if they agree at every point. -/
+private lemma lightCondModOfTop_sections_ext₃ {A B C : LightProfinite.{u}}
+    {x y : (lightCondModOfTop R E).obj.obj (op (A ⊗ (B ⊗ C)))}
+    (h : ∀ a b c, lightCondModOfTopSectionsEquiv R E _ x (prodMk a (prodMk b c)) =
+      lightCondModOfTopSectionsEquiv R E _ y (prodMk a (prodMk b c))) : x = y := by
+  apply (lightCondModOfTopSectionsEquiv R E _).injective
+  refine ContinuousMap.ext fun p ↦ ?_
+  induction p using prodMk_induction with | h a p
+  induction p using prodMk_induction with | h b c
+  exact h a b c
+
+/-- Morphisms out of a triple product of light profinite sets agree if they agree at every
+point. -/
+private lemma hom_ext₃ {A B C X : LightProfinite.{u}} {f g : A ⊗ (B ⊗ C) ⟶ X}
+    (h : ∀ a b c, f (prodMk a (prodMk b c)) = g (prodMk a (prodMk b c))) : f = g := by
+  refine ConcreteCategory.hom_ext _ _ fun p ↦ ?_
+  induction p using prodMk_induction with | h a p
+  induction p using prodMk_induction with | h b c
+  exact h a b c
 
 /-- The family `(n, m, s) ↦ F n m • v s` of double null sequences in `E`. -/
 private noncomputable def doubleNullSection (F : ℕ → ℕ → ℝ)
@@ -221,12 +226,16 @@ private lemma doubleNullSection_apply (F : ℕ → ℕ → ℝ)
 private noncomputable def pointZero : LightProfinite.of PUnit.{u + 1} ⟶ liftedSequence.{u} :=
   CompHausLike.const _ (sequencePoint 0)
 
+private lemma pointZero_apply (a : LightProfinite.of PUnit.{u + 1}) :
+    pointZero.{u} a = sequencePoint 0 := by
+  rfl
+
 /-- Restriction of a double family to its first row, keeping the second coordinate as the
 null-sequence coordinate: `(m, *, s) ↦ (0, m, s)`. -/
 private noncomputable def firstRow (S : LightProfinite.{u}) :
     liftedSequence.{u} ⊗ (LightProfinite.of PUnit.{u + 1} ⊗ S) ⟶
       liftedSequence.{u} ⊗ (liftedSequence.{u} ⊗ S) :=
-  lift (CompHausLike.const _ (sequencePoint 0)) (lift (fst _ _) (snd _ _ ≫ snd _ _))
+  lift (snd _ _ ≫ fst _ _ ≫ pointZero) (lift (fst _ _) (snd _ _ ≫ snd _ _))
 
 variable (F : ℕ → ℕ → ℝ)
   (hF : ∀ n m, |F n m| ≤ ((n : ℝ) + 1)⁻¹ ∧ |F n m| ≤ ((m : ℝ) + 1)⁻¹) {S : LightProfinite.{u}}
@@ -236,10 +245,7 @@ variable (F : ℕ → ℕ → ℝ)
 private lemma doubleNullSection_map_inftyPoint :
     (lightCondModOfTop R E).obj.map (inftyPoint ▷ (liftedSequence ⊗ S)).op
       (doubleNullSection (R := R) F hF v) = 0 := by
-  apply (lightCondModOfTopSectionsEquiv R E _).injective
-  refine ContinuousMap.ext fun p ↦ ?_
-  induction p using prodMk_induction with | h a p
-  induction p using prodMk_induction with | h m s
+  refine lightCondModOfTop_sections_ext₃ fun a m s ↦ ?_
   rw [lightCondModOfTopSectionsEquiv_map_apply, whiskerRight_prodMk, inftyPoint_apply,
     doubleNullSection_apply, map_zero, ContinuousMap.zero_apply]
   simp [nullExt]
@@ -248,23 +254,16 @@ private lemma doubleNullSection_map_inftyPoint :
 private lemma doubleNullSection_map_whiskerLeft_inftyPoint :
     (lightCondModOfTop R E).obj.map (liftedSequence ◁ (inftyPoint ▷ S)).op
       (doubleNullSection (R := R) F hF v) = 0 := by
-  apply (lightCondModOfTopSectionsEquiv R E _).injective
-  refine ContinuousMap.ext fun p ↦ ?_
-  induction p using prodMk_induction with | h n p
-  induction p using prodMk_induction with | h a s
+  refine lightCondModOfTop_sections_ext₃ fun n a s ↦ ?_
   rw [lightCondModOfTopSectionsEquiv_map_apply, whiskerLeft_prodMk, whiskerRight_prodMk,
     inftyPoint_apply, doubleNullSection_apply, map_zero, ContinuousMap.zero_apply]
   induction n using liftedSequence_cases <;> simp [nullExt]
 
-private lemma pointZero_apply (a : LightProfinite.of PUnit.{u + 1}) :
-    pointZero.{u} a = sequencePoint 0 := by
-  rfl
-
 private lemma firstRow_prodMk (m : liftedSequence.{u}) (a : LightProfinite.of PUnit.{u + 1})
     (s : S) : firstRow S (prodMk m (prodMk a s)) = prodMk (sequencePoint 0) (prodMk m s) := by
   rw [firstRow, LightProfinite.lift_apply, LightProfinite.lift_apply, fst_prodMk,
-    ConcreteCategory.comp_apply, snd_prodMk, snd_prodMk]
-  rfl
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    snd_prodMk, snd_prodMk, fst_prodMk, pointZero_apply]
 
 variable (S) in
 /-- The double family `blockCoeff • v`. -/
@@ -283,10 +282,7 @@ private lemma blockSection_sub_map_natShift :
         (liftedSequence ◁ (natShift ▷ S)).op (blockSection (R := R) S v) =
       tailSection (R := R) v - (lightCondModOfTop R E).obj.map
         (natShift ▷ (liftedSequence ⊗ S)).op (tailSection (R := R) v) := by
-  apply (lightCondModOfTopSectionsEquiv R E _).injective
-  refine ContinuousMap.ext fun p ↦ ?_
-  induction p using prodMk_induction with | h n p
-  induction p using prodMk_induction with | h m s
+  refine lightCondModOfTop_sections_ext₃ fun n m s ↦ ?_
   simp only [map_sub, ContinuousMap.sub_apply, lightCondModOfTopSectionsEquiv_map_apply,
     whiskerLeft_prodMk, whiskerRight_prodMk]
   induction n using liftedSequence_cases <;> induction m using liftedSequence_cases <;>
@@ -298,10 +294,7 @@ private lemma blockSection_sub_map_natShift :
 /-- The first row of `tailSection` vanishes. -/
 private lemma tailSection_map_firstRow :
     (lightCondModOfTop R E).obj.map (firstRow S).op (tailSection (R := R) v) = 0 := by
-  apply (lightCondModOfTopSectionsEquiv R E _).injective
-  refine ContinuousMap.ext fun p ↦ ?_
-  induction p using prodMk_induction with | h m p
-  induction p using prodMk_induction with | h a s
+  refine lightCondModOfTop_sections_ext₃ fun m a s ↦ ?_
   rw [lightCondModOfTopSectionsEquiv_map_apply, firstRow_prodMk, tailSection,
     doubleNullSection_apply, map_zero, ContinuousMap.zero_apply]
   induction m using liftedSequence_cases <;> simp [nullExt, tailCoeff]
@@ -319,10 +312,7 @@ private lemma blockSection_map_pointZero :
           (blockSection (R := R) S v)) =
         (lightCondModOfTop R E).obj.map (snd _ _ ≫ snd _ _).op
           ((lightCondModOfTopSectionsEquiv R E S).symm v) := by
-  refine ⟨?_, ?_, ?_⟩ <;> apply (lightCondModOfTopSectionsEquiv R E _).injective <;>
-    refine ContinuousMap.ext fun p ↦ ?_ <;>
-    induction p using prodMk_induction with | h n p <;>
-    induction p using prodMk_induction with | h a s
+  refine ⟨?_, ?_, ?_⟩ <;> refine lightCondModOfTop_sections_ext₃ fun n a s ↦ ?_
   · rw [lightCondModOfTopSectionsEquiv_map_apply, lightCondModOfTopSectionsEquiv_map_apply,
       whiskerRight_prodMk, whiskerLeft_prodMk, whiskerRight_prodMk, pointZero_apply, map_zero,
       ContinuousMap.zero_apply]
@@ -345,9 +335,7 @@ private lemma blockSection_map_pointZero :
 private lemma inftyPoint_whiskerRight_comp_firstRow :
     inftyPoint ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S) ≫ firstRow S =
       pointZero ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S) ≫ liftedSequence ◁ (inftyPoint ▷ S) := by
-  refine ConcreteCategory.hom_ext _ _ fun p ↦ ?_
-  induction p using prodMk_induction with | h a p
-  induction p using prodMk_induction with | h b s
+  refine hom_ext₃ fun a b s ↦ ?_
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, whiskerRight_prodMk,
     firstRow_prodMk, whiskerRight_prodMk, whiskerLeft_prodMk, whiskerRight_prodMk,
     pointZero_apply]
@@ -356,9 +344,7 @@ private lemma inftyPoint_whiskerRight_comp_firstRow :
 private lemma natShift_whiskerRight_comp_firstRow :
     natShift ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S) ≫ firstRow S =
       firstRow S ≫ liftedSequence ◁ (natShift ▷ S) := by
-  refine ConcreteCategory.hom_ext _ _ fun p ↦ ?_
-  induction p using prodMk_induction with | h m p
-  induction p using prodMk_induction with | h a s
+  refine hom_ext₃ fun m a s ↦ ?_
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, whiskerRight_prodMk,
     firstRow_prodMk, firstRow_prodMk, whiskerLeft_prodMk, whiskerRight_prodMk]
 
@@ -366,9 +352,7 @@ private lemma natShift_whiskerRight_comp_firstRow :
 private lemma pointZero_whiskerRight_comp_firstRow :
     pointZero ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S) ≫ firstRow S =
       pointZero ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S) ≫ liftedSequence ◁ (pointZero ▷ S) := by
-  refine ConcreteCategory.hom_ext _ _ fun p ↦ ?_
-  induction p using prodMk_induction with | h a p
-  induction p using prodMk_induction with | h b s
+  refine hom_ext₃ fun a b s ↦ ?_
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, whiskerRight_prodMk,
     firstRow_prodMk, whiskerLeft_prodMk, whiskerRight_prodMk, pointZero_apply]
 
@@ -383,7 +367,7 @@ private lemma hom_app_eq_zero {M : LightCondMod R} (hM : IsLightSolid M)
   -- Its difference in `m` is the image of `tailSection`.
   have h₁ : X - M.obj.map (liftedSequence ◁ (natShift ▷ S)).op X =
       f.hom.app _ (tailSection v) := by
-    refine eq_of_sub_map_natShift_eq hM ?_ ?_ ?_
+    refine hM.eq_of_sub_map_natShift_eq ?_ ?_ ?_
     · rw [map_sub, hX₀, map_map_apply, ← whisker_exchange, ← map_map_apply, hX₀, map_zero,
         sub_zero]
     · rw [← hom_naturality_apply, doubleNullSection_map_inftyPoint, map_zero]
@@ -396,13 +380,13 @@ private lemma hom_app_eq_zero {M : LightCondMod R} (hM : IsLightSolid M)
             blockSection_sub_map_natShift]
   -- At `m = ∞` the sum vanishes.
   have h₂ : M.obj.map (liftedSequence ◁ (inftyPoint ▷ S)).op X = 0 := by
-    refine eq_of_sub_map_natShift_eq hM ?_ (map_zero _) ?_
+    refine hM.eq_of_sub_map_natShift_eq ?_ (map_zero _) ?_
     · rw [map_map_apply, ← whisker_exchange, ← map_map_apply, hX₀, map_zero]
     · rw [map_zero, sub_zero, map_map_apply, ← whisker_exchange, ← map_map_apply, ← map_sub, hX,
         ← hom_naturality_apply, doubleNullSection_map_whiskerLeft_inftyPoint, map_zero]
   -- The first row is a null sequence in `m` fixed by the shift, hence zero.
   have h₃ : M.obj.map (firstRow S).op X = 0 := by
-    refine eq_of_sub_map_natShift_eq hM ?_ (map_zero _) ?_
+    refine hM.eq_of_sub_map_natShift_eq ?_ (map_zero _) ?_
     · rw [map_map_apply, inftyPoint_whiskerRight_comp_firstRow, ← map_map_apply, h₂, map_zero]
     · rw [map_zero, sub_zero, map_map_apply, natShift_whiskerRight_comp_firstRow,
         ← map_map_apply, ← map_sub, h₁, ← hom_naturality_apply, tailSection_map_firstRow, map_zero]
@@ -410,7 +394,7 @@ private lemma hom_app_eq_zero {M : LightCondMod R} (hM : IsLightSolid M)
   have h₄ : M.obj.map (liftedSequence ◁ (pointZero ▷ S)).op X =
       f.hom.app _ ((lightCondModOfTop R E).obj.map (liftedSequence ◁ (pointZero ▷ S)).op
         (blockSection S v)) := by
-    refine eq_of_sub_map_natShift_eq hM ?_ ?_ ?_
+    refine hM.eq_of_sub_map_natShift_eq ?_ ?_ ?_
     · rw [map_map_apply, ← whisker_exchange, ← map_map_apply, hX₀, map_zero]
     · rw [← hom_naturality_apply, (blockSection_map_pointZero v).2.1, map_zero]
     · rw [map_map_apply, ← whisker_exchange, ← map_map_apply, ← map_sub, hX,

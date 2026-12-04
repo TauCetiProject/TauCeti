@@ -147,7 +147,7 @@ theorem isLightSolid_iff_existsUnique (M : LightCondMod R) :
   -- The comparison turns the difference of maps into the difference of sections.
   have he (g : nullSeq R ⊗ (free R).obj S.toCondensed ⟶ M) :
       (e (g - nullShift R ▷ _ ≫ g)).val = (e g).val - M.obj.map (natShift ▷ S).op (e g).val := by
-    rw [map_sub, AddSubgroup.coe_sub, nullSeqTensorFreeHomEquiv_nullShift]
+    rw [map_sub, AddSubgroup.coe_sub, nullSeqTensorFreeHomEquiv_nullShift_val]
   have hker (x : M.obj.obj (Opposite.op (liftedSequence ⊗ S))) :
       x ∈ (M.obj.map (inftyPoint ▷ S).op).hom.toAddMonoidHom.ker ↔
         M.obj.map (inftyPoint ▷ S).op x = 0 := AddMonoidHom.mem_ker
@@ -172,6 +172,15 @@ theorem isLightSolid_iff_existsUnique (M : LightCondMod R) :
       refine ⟨e.symm ⟨x, (hker x).mpr hx⟩, e.injective (Subtype.ext ?_)⟩
       beta_reduce
       rw [he, AddEquiv.apply_symm_apply, hxc]
+
+/-- In a solid module, families of null sequences are determined by their differences. -/
+lemma IsLightSolid.eq_of_sub_map_natShift_eq {M : LightCondMod R} (hM : IsLightSolid M)
+    {S : LightProfinite.{u}} {x y : M.obj.obj (Opposite.op (liftedSequence ⊗ S))}
+    (hx : M.obj.map (inftyPoint ▷ S).op x = 0) (hy : M.obj.map (inftyPoint ▷ S).op y = 0)
+    (h : x - M.obj.map (natShift ▷ S).op x = y - M.obj.map (natShift ▷ S).op y) : x = y := by
+  obtain ⟨z, -, hz⟩ := (isLightSolid_iff_existsUnique M).mp hM S
+    (y - M.obj.map (natShift ▷ S).op y) (by rw [map_sub, map_inftyPoint_map_natShift, hy, sub_zero])
+  exact (hz x ⟨hx, h⟩).trans (hz y ⟨hy, rfl⟩).symm
 
 /-- Uncurrying turns postcomposition with the internal null-sequence difference into
 precomposition with one minus the whiskered null shift. -/
