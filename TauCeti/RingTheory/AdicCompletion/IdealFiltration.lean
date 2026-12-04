@@ -55,8 +55,11 @@ theorem Submodule.eq_pow_smul_top_of_sup_succ_of_adicCompletion (I : Ideal R)
   -- Keep the remainder in a deeper filtration term at each step.
   let r : (j : ℕ) → J (n + j) :=
     Nat.rec ⟨x, hx⟩ fun j y ↦ next j y
+  -- `r (j + 1)` unfolds to `next j (r j)`, since `n + (j + 1)` reduces to `n + j + 1`.
+  have hr_succ (j : ℕ) : (r (j + 1)).val = (next j (r j)).val := rfl
   have hdiff (j : ℕ) : (r j).val - (r (j + 1)).val ∈ I ^ (n + j) • (⊤ : Submodule R M) := by
-    simpa only [r] using hnext j (r j)
+    rw [hr_succ]
+    exact hnext j (r j)
   let c := AdicCauchySequence.mk (I := I) (M := M) (fun j ↦ (r j).val) fun j ↦ by
     rw [SModEq.sub_mem]
     exact Submodule.smul_mono_left (Ideal.pow_le_pow_right (Nat.le_add_left j n)) (hdiff j)
@@ -93,5 +96,6 @@ theorem Ideal.eq_pow_of_sup_succ_of_adicCompletion (I : Ideal R) (J : ℕ → Id
   refine Submodule.eq_pow_smul_top_of_sup_succ_of_adicCompletion I J
     (fun j ↦ by rw [hpow, hstep]) (fun a ha ↦ hsep a fun j ↦ ?_) n
   obtain ⟨x, hx, heq⟩ := ha j
-  rw [← factor_eval_eq_evalₐ I a (hpow j).le, ← heq, Submodule.factor_mk]
+  rw [← factor_eval_eq_evalₐ I a (hpow j).le, ← heq, Submodule.factor_mk,
+    Submodule.mkQ_apply, Ideal.Quotient.mk_eq_mk]
   exact Ideal.mem_map_of_mem _ hx
