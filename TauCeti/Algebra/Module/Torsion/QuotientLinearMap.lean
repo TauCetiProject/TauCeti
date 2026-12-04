@@ -149,8 +149,8 @@ end QuotientModule
 section NoncommQuotientModule
 
 variable {R : Type*} [Ring R] (I : Ideal R) [I.IsTwoSided]
-  (M N : Type*) [AddCommGroup M] [Module R M] [Module (R ⧸ I) M] [IsScalarTower R (R ⧸ I) M]
-  [AddCommGroup N] [Module R N] [Module (R ⧸ I) N] [IsScalarTower R (R ⧸ I) N]
+  (M N : Type*) [AddCommMonoid M] [Module R M] [Module (R ⧸ I) M] [IsScalarTower R (R ⧸ I) M]
+  [AddCommMonoid N] [Module R N] [Module (R ⧸ I) N] [IsScalarTower R (R ⧸ I) N]
 
 variable {I M} in
 /-- On an `R ⧸ I`-module, `Ideal.Quotient.mk I a` acts as `a`. -/
