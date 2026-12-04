@@ -8,8 +8,8 @@ module
 public import TauCeti.InformationTheory.Coding.Matrix
 public import TauCeti.InformationTheory.Hamming.Ball
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.GroupTheory.Index
 import TauCeti.InformationTheory.Hamming
+import TauCeti.LinearAlgebra.Matrix.VecMulFiber
 
 /-!
 # The Gilbert–Varshamov bounds
@@ -24,7 +24,8 @@ step is the sphere-covering bound.
 
 Over a finite field with `q` elements, if `(q^k - 1) · V_q(n, r) < q^n`, some linear code of
 dimension `k` has all its nonzero words of weight more than `r`. For a fixed nonzero message `m`,
-the word `m ᵥ* G` is equidistributed as `G` runs over the `k × n` matrices, so at most
+the word `m ᵥ* G` is equidistributed as `G` runs over the `k × n` matrices
+(`Matrix.card_filter_vecMul_mem`), so at most
 `(q^k - 1) q^((k - 1) n) V_q(n, r)` matrices send some nonzero message to a word of weight at
 most `r`. That is fewer than all `q^(k n)` matrices, and any other matrix generates a code as
 required.
@@ -36,8 +37,6 @@ required.
 * `TauCeti.exists_card_mul_hammingBallVolume_ge`: the Gilbert–Varshamov bound. For every `r` there
   is a code `C` whose distinct words are at distance more than `r` and with
   `q^n ≤ |C| · V_q(n, r)`.
-* `TauCeti.card_filter_vecMul_mem`: for a nonzero `m : κ → F` and a set `s` of words, exactly
-  `q^((|κ| - 1) n) |s|` matrices `G` give `m ᵥ* G ∈ s`.
 * `TauCeti.exists_linearCode_finrank_eq`: the Gilbert–Varshamov bound for linear codes. Over a
   finite field with `q` elements, if `(q^k - 1) · V_q(n, r) < q^n`, some linear code of dimension
   `k` has all its nonzero words of weight more than `r`.
@@ -102,44 +101,6 @@ open Matrix
 
 variable {F : Type*} [Field F] [DecidableEq F]
 
-/-- For a nonzero `m : κ → F`, the words `m ᵥ* G` with `G` running over the matrices `κ × ι`
-are equidistributed: for every set `s` of words, exactly `q^((|κ| - 1) n) |s|` matrices `G` give
-`m ᵥ* G ∈ s`, where `F` has `q` elements and `ι` has `n`. -/
-theorem card_filter_vecMul_mem {κ : Type*} [Fintype κ] [DecidableEq κ] [DecidableEq ι]
-    [Fintype F] {m : κ → F} (hm : m ≠ 0) (s : Finset (ι → F)) :
-    #{G : Matrix κ ι F | m ᵥ* G ∈ s} =
-      Fintype.card F ^ ((Fintype.card κ - 1) * Fintype.card ι) * #s := by
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 hm
-  rw [Pi.zero_apply] at hj
-  let φ : Matrix κ ι F →+ (ι → F) := AddMonoidHom.mk' (fun G ↦ m ᵥ* G) fun A B ↦ vecMul_add A B m
-  -- `φ` is onto: put `(m j)⁻¹ • y` in row `j` and zero elsewhere.
-  have hsurj (y : ι → F) : y ∈ Set.range φ := by
-    refine ⟨of fun i c ↦ if i = j then (m j)⁻¹ * y c else 0, funext fun c ↦ ?_⟩
-    simp [φ, vecMul, dotProduct, mul_ite, mul_inv_cancel_left₀ hj]
-  -- So all fibres of `φ` have the size `c` of its kernel.
-  set c := #{G : Matrix κ ι F | φ G = 0}
-  have hfib (y : ι → F) : #{G : Matrix κ ι F | φ G = y} = c :=
-    AddMonoidHom.card_fiber_eq_of_mem_range φ (hsurj y) (hsurj 0)
-  have hsum (t : Finset (ι → F)) : #{G : Matrix κ ι F | φ G ∈ t} = #t * c := by
-    rw [← sum_card_fiberwise_eq_card_filter, sum_congr rfl fun y _ ↦ hfib y, sum_const,
-      smul_eq_mul]
-  -- Counting all matrices fibrewise gives `q^(|κ| n) = q^n c`.
-  have hκ : 1 ≤ Fintype.card κ := Fintype.card_pos_iff.2 ⟨j⟩
-  have hc : Fintype.card F ^ Fintype.card ι * c =
-      Fintype.card F ^ Fintype.card ι *
-        Fintype.card F ^ ((Fintype.card κ - 1) * Fintype.card ι) := by
-    have := hsum univ
-    simp only [mem_univ, filter_true, card_univ, Fintype.card_congr of.symm,
-      Fintype.card_fun] at this
-    rw [← this, ← pow_mul, ← pow_add]
-    congr 1
-    obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le' hκ
-    rw [ht, Nat.add_sub_cancel]
-    ring
-  have hc' := Nat.eq_of_mul_eq_mul_left (pow_pos Fintype.card_pos _) hc
-  rw [← hc', mul_comm, ← hsum]
-  simp [φ]
-
 /-- **The Gilbert–Varshamov bound for linear codes.** Over a finite field with `q` elements, if
 `(q^k - 1) · V_q(n, r) < q^n`, then some linear code of length `n` and dimension `k` has all its
 nonzero words of weight more than `r`. -/
@@ -160,9 +121,8 @@ theorem exists_linearCode_finrank_eq [Finite F] {k r : ℕ}
   have hbad : #bad < #(univ : Finset (Matrix (Fin k) ι F)) := by
     have hle : #bad ≤ (q ^ k - 1) * (q ^ ((k - 1) * Fintype.card ι) * V) := by
       refine card_biUnion_le.trans ?_
-      rw [sum_congr rfl fun m hm ↦ card_filter_vecMul_mem (ne_of_mem_erase hm) ball, hball,
-        sum_const, card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fun,
-        Fintype.card_fin, smul_eq_mul]
+      rw [sum_congr rfl fun m hm ↦ card_filter_vecMul_mem (ne_of_mem_erase hm) ball]
+      simp [hball, card_erase_of_mem, q]
     refine hle.trans_lt ?_
     simp only [card_univ, Fintype.card_congr of.symm, Fintype.card_fun, Fintype.card_fin]
     rcases Nat.eq_zero_or_pos k with rfl | hk
@@ -172,11 +132,7 @@ theorem exists_linearCode_finrank_eq [Finite F] {k r : ℕ}
       _ < q ^ Fintype.card ι * q ^ ((k - 1) * Fintype.card ι) :=
         Nat.mul_lt_mul_of_pos_right h (pow_pos Fintype.card_pos _)
       _ = (q ^ Fintype.card ι) ^ k := by
-        rw [← pow_mul, ← pow_add]
-        congr 1
-        obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le' hk
-        rw [Nat.add_sub_cancel]
-        ring
+        rw [Nat.sub_one_mul, pow_mul_pow_sub _ (Nat.le_mul_of_pos_left _ hk), mul_comm, pow_mul]
   obtain ⟨G, -, hG⟩ := exists_mem_notMem_of_card_lt_card hbad
   -- Every nonzero message is sent to a word of weight more than `r`.
   have hwt {m : Fin k → F} (hm : m ≠ 0) : r < hammingNorm (m ᵥ* G) := by
