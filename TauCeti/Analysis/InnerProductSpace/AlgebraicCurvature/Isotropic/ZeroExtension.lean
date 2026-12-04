@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Isotropic.ComplexSectional
-public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.ODE
+public import Mathlib.Analysis.InnerProductSpace.ProdL2
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
@@ -21,16 +21,12 @@ along the projection `WithLp.fstL 2 ℝ V U`, for any `U` of dimension at least 
 nonnegative complex sectional curvature; the other evaluates the zero extension on a frame of
 `V × U` built from an orthonormal four-frame of `V` and two orthonormal vectors of `U`.
 
-The reaction `Q` commutes with zero extension
-(`TauCeti.FourTensor.reactionTensor_compContinuousLinearMap_fstL`), so invariance of nonnegative
-isotropic curvature under the ODE `R' = Q(R)` on `V × U` gives invariance of PIC2 on `V`.
-
 ## Main results
 
+* `TauCeti.FourTensor.isPIC2FourFrame_of_isPICFourFrame_compContinuousLinearMap_fstL`: if the zero
+  extension has nonnegative isotropic curvature, then `r` satisfies PIC2.
 * `TauCeti.FourTensor.isPICFourFrame_compContinuousLinearMap_fstL_iff`: PIC2 is nonnegative
   isotropic curvature of the zero extension.
-* `TauCeti.FourTensor.isReactionInvariant_isPIC2FourFrame_of_isReactionInvariant_isPICFourFrame`:
-  PIC preservation by the reaction ODE gives PIC2 preservation.
 
 ## References
 
@@ -96,33 +92,6 @@ theorem isPICFourFrame_compContinuousLinearMap_fstL_iff {r : FourTensor V}
     IsPICFourFrame (r.compContinuousLinearMap fun _ ↦ WithLp.fstL 2 ℝ V U) ↔ IsPIC2FourFrame r :=
   ⟨isPIC2FourFrame_of_isPICFourFrame_compContinuousLinearMap_fstL hU,
     fun h ↦ (h.compContinuousLinearMap hr hn _).isPICFourFrame⟩
-
-/-- **PIC preservation gives PIC2 preservation.** The reaction `Q` commutes with zero extension,
-so if the algebraic curvature tensors with nonnegative isotropic curvature on `V × U` are
-invariant under `R' = Q(R)`, for `U` of dimension at least two, then so are the algebraic curvature
-tensors satisfying PIC2 on `V`, in dimension at least four. -/
-theorem isReactionInvariant_isPIC2FourFrame_of_isReactionInvariant_isPICFourFrame
-    [FiniteDimensional ℝ V] [FiniteDimensional ℝ U] (hn : 4 ≤ Module.finrank ℝ V)
-    (hU : 2 ≤ Module.finrank ℝ U)
-    (h : IsReactionInvariant
-      {q : FourTensor (WithLp 2 (V × U)) | IsAlgebraicCurvature q ∧ IsPICFourFrame q}) :
-    IsReactionInvariant {r : FourTensor V | IsAlgebraicCurvature r ∧ IsPIC2FourFrame r} := by
-  refine isReactionInvariant_iff.2 fun R a b hR hR' ha ↦ ?_
-  set L : FourTensor V →L[ℝ] FourTensor (WithLp 2 (V × U)) :=
-    ContinuousMultilinearMap.compContinuousLinearMapL fun _ ↦ WithLp.fstL 2 ℝ V U
-  have hL (r : FourTensor V) : L r = r.compContinuousLinearMap fun _ ↦ WithLp.fstL 2 ℝ V U :=
-    ContinuousMultilinearMap.compContinuousLinearMapL_apply _ r
-  -- The zero extension of a solution is a solution on `V × U`.
-  have hmaps := h.mapsTo (R := fun t ↦ L (R t)) (L.continuous.comp_continuousOn hR)
-    (fun t ht ↦ by
-      have := L.hasFDerivAt.comp_hasDerivWithinAt t (hR' t ht)
-      rwa [hL, ← reactionTensor_compContinuousLinearMap_fstL, ← hL] at this)
-    ⟨hL _ ▸ ha.1.compContinuousLinearMap _,
-      hL _ ▸ (isPICFourFrame_compContinuousLinearMap_fstL_iff ha.1 hn hU).2 ha.2⟩
-  have halg := isReactionInvariant_algebraicCurvatureSubmodule.mapsTo hR hR'
-    (mem_algebraicCurvatureSubmodule.2 ha.1)
-  exact fun t ht ↦ ⟨mem_algebraicCurvatureSubmodule.1 (halg ht),
-    isPIC2FourFrame_of_isPICFourFrame_compContinuousLinearMap_fstL hU (hL _ ▸ (hmaps ht).2)⟩
 
 end ZeroExtension
 

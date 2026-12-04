@@ -314,28 +314,20 @@ private theorem complexify_comp_perm {r : FourTensor V} {σ : Equiv.Perm (Fin 4)
     exact (hreal (![u, v, z, w] ∘ σ)).trans (by simp [h])
   simpa [Function.comp_def] using DFunLike.congr_fun key m
 
-private theorem vec_comp_swap_zero_one {X : Type*} (a b c d : X) :
-    ![a, b, c, d] ∘ Equiv.swap (0 : Fin 4) 1 = ![b, a, c, d] := by
-  funext i; fin_cases i <;> rfl
-
-private theorem vec_comp_swap_pairs {X : Type*} (a b c d : X) :
-    ![a, b, c, d] ∘ ⇑(Equiv.swap (0 : Fin 4) 2 * Equiv.swap (1 : Fin 4) 3) = ![c, d, a, b] := by
-  funext i; fin_cases i <;> rfl
-
 private theorem complexify_swap_first {r : FourTensor V}
     (h : ∀ u v z w, r ![u, v, z, w] = -r ![v, u, z, w]) (p q s t : Complexification V) :
     r.complexify ![p, q, s, t] = -r.complexify ![q, p, s, t] := by
   have := complexify_comp_perm (c := -1) (fun u v z w ↦ by
-    rw [vec_comp_swap_zero_one, h v u z w]; ring) ![q, p, s, t]
-  rw [vec_comp_swap_zero_one] at this
+    rw [Matrix.cons_cons_comp_swap_zero_one, h v u z w]; ring) ![q, p, s, t]
+  rw [Matrix.cons_cons_comp_swap_zero_one] at this
   simpa using this
 
 private theorem complexify_swap_pairs {r : FourTensor V}
     (h : ∀ u v z w, r ![u, v, z, w] = r ![z, w, u, v]) (p q s t : Complexification V) :
     r.complexify ![p, q, s, t] = r.complexify ![s, t, p, q] := by
   have := complexify_comp_perm (c := 1) (fun u v z w ↦ by
-    rw [vec_comp_swap_pairs, h z w u v]; ring) ![s, t, p, q]
-  rw [vec_comp_swap_pairs] at this
+    rw [Matrix.vec4_comp_swap_pairs, h z w u v]; ring) ![s, t, p, q]
+  rw [Matrix.vec4_comp_swap_pairs] at this
   simpa using this
 
 /-- In its first two slots, `r_ℂ` is alternating, so it only sees the determinant of a change of

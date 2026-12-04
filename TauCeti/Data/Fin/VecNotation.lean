@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Pi
+public import Mathlib.Algebra.Group.End
 public import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fin.Tuple.Reflection
 import Mathlib.Tactic.FinCases
@@ -22,6 +23,11 @@ Replacing the entry in slot `i` of a four-tuple `![a₀, a₁, a₂, a₃]` by `
 with `p` in slot `i` (`Matrix.update_vec4_zero` to `Matrix.update_vec4_three`). This is the form
 in which a multilinear map in four arguments is used as a linear map in a single slot.
 
+Precomposing a four-tuple with the permutation exchanging the pairs of slots `(0, 1)` and `(2, 3)`
+exchanges its first two entries with its last two (`Matrix.vec4_comp_swap_pairs`), complementing
+Mathlib's `Matrix.cons_cons_comp_swap_zero_one`. This is the form in which a slot symmetry of a
+multilinear map in four arguments is stated as `f (m ∘ σ) = c • f m`.
+
 ## Main results
 
 * `Matrix.comp_vec2`: `f ∘ ![a₀, a₁] = ![f a₀, f a₁]`.
@@ -29,6 +35,7 @@ in which a multilinear map in four arguments is used as a linear map in a single
   up to scalar rescaling.
 * `Matrix.update_vec4_zero`, `Matrix.update_vec4_one`, `Matrix.update_vec4_two`,
   `Matrix.update_vec4_three`: `Function.update ![a₀, a₁, a₂, a₃] i p` for each slot `i`.
+* `Matrix.vec4_comp_swap_pairs`: a four-tuple precomposed with `Equiv.swap 0 2 * Equiv.swap 1 3`.
 -/
 
 public section
@@ -64,6 +71,19 @@ theorem update_vec4_three : Function.update ![a₀, a₁, a₂, a₃] 3 p = ![a�
   ext i; fin_cases i <;> simp
 
 end Update
+
+section Swap
+
+variable {α : Type*} (a₀ a₁ a₂ a₃ : α)
+
+/-- Precomposing a four-tuple with the permutation exchanging the slot pairs `(0, 1)` and `(2, 3)`
+exchanges the first two entries with the last two. -/
+theorem vec4_comp_swap_pairs :
+    ![a₀, a₁, a₂, a₃] ∘ ⇑(Equiv.swap (0 : Fin 4) 2 * Equiv.swap (1 : Fin 4) 3) =
+      ![a₂, a₃, a₀, a₁] := by
+  ext i; fin_cases i <;> rfl
+
+end Swap
 
 end Matrix
 

@@ -134,6 +134,14 @@ private theorem bilinSq_ofReal_smul (t : ℝ) (ξ : Complexification V) :
   simp [bilinSq, norm_smul, mul_pow]
   ring
 
+/-- The coefficient map `q ↦ q₁ z + q₂ w` of the complex plane spanned by `z` and `w`. -/
+private def coeffMap (z w : Complexification V) : ℂ × ℂ →ₗ[ℂ] Complexification V :=
+  (LinearMap.toSpanSingleton ℂ _ z).coprod (LinearMap.toSpanSingleton ℂ _ w)
+
+private theorem coeffMap_apply (z w : Complexification V) (q : ℂ × ℂ) :
+    coeffMap z w q = q.1 • z + q.2 • w := by
+  simp [coeffMap]
+
 /-- **First variation at a maximum.** If `ξ` maximizes the ratio of `bilinSq` to the squared
 Hermitian norm `‖ξ‖² = ‖ξ.re‖² + ‖ξ.im‖²` on the real line through it in direction `η`, with
 maximal value `M`, then the polarization of `M ‖·‖² - bilinSq` vanishes on `(ξ, η)`. -/
@@ -159,12 +167,12 @@ private theorem polar_eq_zero {M : ℝ} {ξ η : Complexification V}
 `z, w`, the ratio of `bilinSq` to the squared Hermitian norm attains its maximum `M` at some
 `p₁ z + p₂ w`. -/
 private theorem exists_bilinSq_eq_mul_norm_sq (z w : Complexification V)
-    (hind : ∀ q : ℂ × ℂ, q.1 • z + q.2 • w = 0 → q = 0) :
-    ∃ p : ℂ × ℂ, 0 < ‖toLp 2 (p.1 • z + p.2 • w)‖ ^ 2 ∧ ∃ M : ℝ,
-      bilinSq (p.1 • z + p.2 • w) = M * ‖toLp 2 (p.1 • z + p.2 • w)‖ ^ 2 ∧
-      ∀ q : ℂ × ℂ, bilinSq (q.1 • z + q.2 • w) ≤ M * ‖toLp 2 (q.1 • z + q.2 • w)‖ ^ 2 := by
-  set v : ℂ × ℂ → Complexification V := fun q ↦ q.1 • z + q.2 • w with hv_def
-  have hv : Continuous v := by fun_prop
+    (hind : ∀ q : ℂ × ℂ, coeffMap z w q = 0 → q = 0) :
+    ∃ p : ℂ × ℂ, 0 < ‖toLp 2 (coeffMap z w p)‖ ^ 2 ∧ ∃ M : ℝ,
+      bilinSq (coeffMap z w p) = M * ‖toLp 2 (coeffMap z w p)‖ ^ 2 ∧
+      ∀ q : ℂ × ℂ, bilinSq (coeffMap z w q) ≤ M * ‖toLp 2 (coeffMap z w q)‖ ^ 2 := by
+  set v := coeffMap z w
+  have hv : Continuous v := v.continuous_of_finiteDimensional
   have hre : Continuous fun q ↦ (v q).re := by
     convert (Complexification.reCLM V).continuous.comp hv using 1
     funext q
@@ -190,10 +198,8 @@ private theorem exists_bilinSq_eq_mul_norm_sq (z w : Complexification V)
   set c : ℝ := ‖q‖⁻¹
   have hcq : (c : ℂ) • q ∈ Metric.sphere (0 : ℂ × ℂ) 1 := by
     simp [norm_smul, c, hq]
-  have hvq : v ((c : ℂ) • q) = (c : ℂ) • v q := by
-    simp only [hv_def, Prod.smul_fst, Prod.smul_snd, smul_add, smul_smul, smul_eq_mul]
   have hmax := isMaxOn_iff.1 hp _ hcq
-  rw [hvq, bilinSq_ofReal_smul, toLp_smul, norm_smul, mul_pow, Complex.norm_real,
+  rw [map_smul, bilinSq_ofReal_smul, toLp_smul, norm_smul, mul_pow, Complex.norm_real,
     Real.norm_eq_abs, sq_abs, mul_div_mul_left _ _ (by positivity)] at hmax
   exact (div_le_iff₀ (hpos q hq)).1 hmax
 
@@ -262,52 +268,56 @@ with `‖ζ.im‖ ≤ ‖ζ.re‖` and `‖η.im‖ ≤ ‖η.re‖`; for `r` sa
 phase of `η` is then normalized. -/
 private theorem exists_det_ne_zero_isotropicExpression_nonneg {r : FourTensor V}
     (h : IsPIC2FourFrame r) (hn : 4 ≤ Module.finrank ℝ V) (z w : Complexification V)
-    (hind : ∀ q : ℂ × ℂ, q.1 • z + q.2 • w = 0 → q = 0) :
+    (hind : ∀ q : ℂ × ℂ, coeffMap z w q = 0 → q = 0) :
     ∃ p q : ℂ × ℂ, p.1 * q.2 - p.2 * q.1 ≠ 0 ∧
-      0 ≤ isotropicExpression r ![(p.1 • z + p.2 • w).re, (p.1 • z + p.2 • w).im,
-        (q.1 • z + q.2 • w).re, (q.1 • z + q.2 • w).im] := by
+      0 ≤ isotropicExpression r ![(coeffMap z w p).re, (coeffMap z w p).im,
+        (coeffMap z w q).re, (coeffMap z w q).im] := by
   obtain ⟨p, hpos, M, heq, hle⟩ := exists_bilinSq_eq_mul_norm_sq z w hind
-  set v : ℂ × ℂ → Complexification V := fun q ↦ q.1 • z + q.2 • w with hv_def
-  replace hpos : 0 < ‖toLp 2 (v p)‖ ^ 2 := hpos
-  replace heq : bilinSq (v p) = M * ‖toLp 2 (v p)‖ ^ 2 := heq
-  replace hle : ∀ q, bilinSq (v q) ≤ M * ‖toLp 2 (v q)‖ ^ 2 := hle
-  have hv_add (q : ℂ × ℂ) (c : ℂ) : v (p + c • q) = v p + c • v q := by
-    simp only [hv_def, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, add_smul,
-      smul_add, smul_eq_mul, mul_smul]
-    abel
-  have hv_smul (c : ℂ) (q : ℂ × ℂ) : v (c • q) = c • v q := by
-    simp only [hv_def, Prod.smul_fst, Prod.smul_snd, smul_add, smul_eq_mul, mul_smul]
-  have hv_sub (q : ℂ × ℂ) (c : ℂ) : v (q - c • p) = v q - c • v p := by
-    simp only [hv_def, Prod.fst_sub, Prod.snd_sub, Prod.smul_fst, Prod.smul_snd, sub_smul,
-      smul_add, smul_eq_mul, mul_smul]
-    abel
+  set v := coeffMap z w
   have hpolar (q : ℂ × ℂ) :
       (M - 1) * ⟪(v p).re, (v q).re⟫_ℝ + (M + 1) * ⟪(v p).im, (v q).im⟫_ℝ = 0 :=
-    polar_eq_zero heq fun t ↦ hv_add q t ▸ hle _
+    polar_eq_zero heq fun t ↦ by simpa only [map_add, map_smul] using hle (p + (t : ℂ) • q)
   -- `ζ = v p` is phase-normalized.
-  obtain ⟨hxy, hyx⟩ := inner_re_im_eq_zero_of_isMax hpos heq (hv_smul _ p ▸ hle (Complex.I • p))
-    (hv_smul _ p ▸ hpolar (Complex.I • p))
+  obtain ⟨hxy, hyx⟩ := inner_re_im_eq_zero_of_isMax hpos heq
+    (by simpa only [map_smul] using hle (Complex.I • p))
+    (by simpa only [map_smul] using hpolar (Complex.I • p))
   -- `η₁ = v q₁` is Hermitian-orthogonal to `ζ`, hence orthogonal to it in real terms.
   set q₀ : ℂ × ℂ := (-conj p.2, conj p.1)
   set c : ℂ := ⟪toLp 2 (v p), toLp 2 (v q₀)⟫_ℂ / (‖toLp 2 (v p)‖ : ℂ) ^ 2
   set q₁ : ℂ × ℂ := q₀ - c • p
   have horth : ⟪toLp 2 (v p), toLp 2 (v q₁)⟫_ℂ = 0 := by
-    rw [hv_sub, toLp_sub, toLp_smul, inner_eq_zero_symm]
+    rw [map_sub, map_smul, toLp_sub, toLp_smul, inner_eq_zero_symm]
     exact inner_sub_div_norm_sq_smul_self_eq_zero _ _
   obtain ⟨hxu, hxv, hyu, hyv⟩ := inner_eq_zero_of_polar horth (hpolar q₁)
-    (hv_smul _ q₁ ▸ hpolar (Complex.I • q₁))
+    (by simpa only [map_smul] using hpolar (Complex.I • q₁))
   -- Normalizing the phase of `η₁` gives the second vector.
   obtain ⟨ω, hω, huv, hvu⟩ := Complexification.exists_norm_eq_one_inner_smul_re_smul_im_eq_zero
     (v q₁)
-  have hp : p ≠ 0 := by rintro rfl; simp [hv_def] at hpos
+  have hp : p ≠ 0 := by rintro rfl; simp at hpos
   refine ⟨p, ω • q₁, det_smul_sub_smul_ne_zero hp c (norm_ne_zero_iff.1 (hω ▸ one_ne_zero)), ?_⟩
-  have key : 0 ≤ isotropicExpression r ![(v p).re, (v p).im, (v (ω • q₁)).re,
-      (v (ω • q₁)).im] := by
-    rw [hv_smul]
-    refine h.isotropicExpression_nonneg_of_inner_eq_zero hn hxy huv ?_ ?_ ?_ ?_ hyx hvu <;>
-      simp [inner_sub_right, inner_add_right, inner_smul_right, hxu, hxv, hyu, hyv]
-  -- `v` is a local definition, so `key` is the goal
-  exact key
+  rw [map_smul]
+  refine h.isotropicExpression_nonneg_of_inner_eq_zero hn hxy huv ?_ ?_ ?_ ?_ hyx hvu <;>
+    simp [inner_sub_right, inner_add_right, inner_smul_right, hxu, hxv, hyu, hyv]
+
+/-- A nontrivial linear relation `q₁ z + q₂ w = 0` makes the isotropic expression of
+`(z.re, z.im, w.re, w.im)` vanish. -/
+private theorem IsAlgebraicCurvature.isotropicExpression_eq_zero_of_coeffMap_eq_zero
+    {r : FourTensor V} (hr : IsAlgebraicCurvature r) {z w : Complexification V} {q : ℂ × ℂ}
+    (hq : coeffMap z w q = 0) (hq0 : q ≠ 0) :
+    isotropicExpression r ![z.re, z.im, w.re, w.im] = 0 := by
+  rw [coeffMap_apply] at hq
+  -- Change basis from `(z, w)` to `(q₁ z + q₂ w, w)` or `(z, q₁ z + q₂ w)`, with determinant
+  -- `q₁` or `q₂`; the new tuple has two zero entries.
+  rcases ne_or_eq q.1 0 with h1 | h1
+  · have := hr.isotropicExpression_smul_add_smul q.1 q.2 0 1 z w
+    simp only [hq, Complexification.zero_re, Complexification.zero_im, zero_smul, one_smul,
+      zero_add, mul_one, mul_zero, sub_zero, isotropicExpression_vec_zero_zero_left] at this
+    exact (mul_eq_zero.1 this.symm).resolve_left (Complex.normSq_pos.2 h1).ne'
+  · have h2 : q.2 ≠ 0 := fun h2 ↦ hq0 (Prod.ext h1 h2)
+    have := hr.isotropicExpression_smul_add_smul 1 0 q.1 q.2 z w
+    simp only [hq, Complexification.zero_re, Complexification.zero_im, zero_smul, one_smul,
+      add_zero, one_mul, zero_mul, sub_zero, isotropicExpression_vec_zero_zero_right] at this
+    exact (mul_eq_zero.1 this.symm).resolve_left (Complex.normSq_pos.2 h2).ne'
 
 /-- **PIC2 implies nonnegative complex sectional curvature.** In dimension at least four, an
 algebraic curvature tensor satisfying PIC2 has `r_ℂ(ζ, η, conj ζ, conj η) ≥ 0` for all complex
@@ -320,25 +330,14 @@ theorem IsPIC2FourFrame.isotropicExpression_nonneg {r : FourTensor V}
   set w : Complexification V := ⟨f 2, f 3⟩
   have hf : f = ![z.re, z.im, w.re, w.im] := by ext i; fin_cases i <;> rfl
   rw [hf]
-  by_cases hind : ∀ q : ℂ × ℂ, q.1 • z + q.2 • w = 0 → q = 0
+  by_cases hind : ∀ q : ℂ × ℂ, coeffMap z w q = 0 → q = 0
   · obtain ⟨p, q, hdet, hnn⟩ := exists_det_ne_zero_isotropicExpression_nonneg h hn z w hind
-    rw [hr.isotropicExpression_smul_add_smul] at hnn
+    rw [coeffMap_apply, coeffMap_apply, hr.isotropicExpression_smul_add_smul] at hnn
     exact (mul_nonneg_iff_of_pos_left (Complex.normSq_pos.2 hdet)).1 hnn
   -- A linear relation between `z` and `w` makes the expression vanish.
   simp only [not_forall, exists_prop] at hind
   obtain ⟨q, hq, hq0⟩ := hind
-  rcases ne_or_eq q.1 0 with h1 | h1
-  · have := hr.isotropicExpression_smul_add_smul q.1 q.2 0 1 z w
-    rw [hq] at this
-    simp only [Complexification.zero_re, Complexification.zero_im, zero_smul, one_smul, zero_add,
-      mul_one, mul_zero, sub_zero, isotropicExpression_vec_zero_zero_left] at this
-    exact (mul_eq_zero.1 this.symm).resolve_left (Complex.normSq_pos.2 h1).ne' ▸ le_rfl
-  · have h2 : q.2 ≠ 0 := fun h2 ↦ hq0 (Prod.ext h1 h2)
-    have := hr.isotropicExpression_smul_add_smul 1 0 q.1 q.2 z w
-    rw [hq] at this
-    simp only [Complexification.zero_re, Complexification.zero_im, zero_smul, one_smul, add_zero,
-      one_mul, zero_mul, sub_zero, isotropicExpression_vec_zero_zero_right] at this
-    exact (mul_eq_zero.1 this.symm).resolve_left (Complex.normSq_pos.2 h2).ne' ▸ le_rfl
+  exact (hr.isotropicExpression_eq_zero_of_coeffMap_eq_zero hq hq0).ge
 
 /-- If the isotropic expression of `r` is nonnegative on every four-tuple of vectors, then `r`
 satisfies PIC2. -/
