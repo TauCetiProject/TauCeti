@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
 public import TauCeti.Data.EReal.Operations
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.Data.EReal.Quantale
 
 /-!
@@ -87,7 +88,11 @@ the seminorm topology, since the inner product is continuous in each variable.
   product pairing is continuous in each argument.
 
 * `TauCeti.legendreTransformToReal_le_iff` and `TauCeti.inner_le_add_legendreTransformToReal` —
-  the upper-bound characterization and the Fenchel–Young inequality at finite conjugate values.
+  the upper-bound characterization and the Fenchel–Young inequality at finite conjugate values;
+* `TauCeti.legendreTransformToReal_antitone`, `TauCeti.legendreTransformToReal_smul`, and
+  `TauCeti.legendreTransformToReal_translate` — order reversal, nonnegative scaling, and input
+  translation for the real transform, using the corresponding extended-real conjugates.
+  Scaling by zero uses the surjectivity of nonzero real linear functionals.
 
 ## Implementation notes
 
@@ -361,6 +366,67 @@ theorem neg_apply_zero_le_legendreTransformToReal {q : G}
     (hq : fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
     -H 0 ≤ legendreTransformToReal H q := by
   simpa using sub_le_iff_le_add'.2 (inner_le_add_legendreTransformToReal hq 0)
+
+/-- At a finite conjugate value of `H`, increasing `H` pointwise decreases its real Legendre
+transform at `q`. -/
+theorem legendreTransformToReal_antitone {K : G → ℝ} (hHK : H ≤ K) {q : G}
+    (hq : fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
+    legendreTransformToReal K q ≤ legendreTransformToReal H q := by
+  have hle : fenchelConjugate (innerₗ G) (fun p ↦ (K p : EReal)) q ≤
+      fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q :=
+    fenchelConjugate_antitone (innerₗ G) (fun p ↦ EReal.coe_le_coe_iff.mpr (hHK p)) q
+  exact EReal.coe_le_coe_iff.mp
+    (by rwa [coe_legendreTransformToReal (ne_top_of_le_ne_top hq hle),
+      coe_legendreTransformToReal hq])
+
+/-- Multiplying `H` by a nonnegative `c` scales its real Legendre transform by `c` and rescales
+its argument by `c⁻¹`. No finiteness hypothesis is required: the real representative sends
+infinite conjugate values to zero. -/
+theorem legendreTransformToReal_smul {c : ℝ} (hc : 0 ≤ c) (q : G) :
+    legendreTransformToReal (fun p ↦ c * H p) q =
+      c * legendreTransformToReal H (c⁻¹ • q) := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simp only [zero_mul, legendreTransformToReal_apply, EReal.coe_zero, fenchelConjugate_apply,
+      sub_zero, ← LinearMap.flip_apply (innerₗ G)]
+    by_cases h : (innerₗ G).flip q = 0
+    · rw [h]
+      simp only [LinearMap.zero_apply, EReal.coe_zero, iSup_const, EReal.toReal_zero]
+    · have hsurj : Function.Surjective ((innerₗ G).flip q) := LinearMap.surjective h
+      rw [hsurj.iSup_comp (fun r : ℝ ↦ (r : EReal))]
+      have htop : (⨆ r : ℝ, (r : EReal)) = ⊤ := by
+        refine (EReal.eq_top_iff_forall_lt _).2 fun r ↦ ?_
+        obtain ⟨s, hrs⟩ := exists_gt r
+        exact (EReal.coe_lt_coe_iff.mpr hrs).trans_le (le_iSup (fun t : ℝ ↦ (t : EReal)) s)
+      rw [htop, EReal.toReal_top]
+  have hscale : fenchelConjugate (innerₗ G) (fun p ↦ ((c * H p : ℝ) : EReal)) q =
+      (c : EReal) * fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) (c⁻¹ • q) := by
+    simp only [fenchelConjugate_apply, innerₗ_apply_apply, ← EReal.coe_sub,
+      EReal.mul_iSup (EReal.coe_pos.mpr hc) (EReal.coe_ne_top c)]
+    refine iSup_congr fun p ↦ ?_
+    have hinner : c * ⟪p, c⁻¹ • q⟫_ℝ = ⟪p, q⟫_ℝ := by
+      rw [real_inner_smul_right, ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
+    rw [← EReal.coe_mul, mul_sub, hinner]
+  rw [legendreTransformToReal_apply, hscale, EReal.toReal_mul, EReal.toReal_coe,
+    ← legendreTransformToReal_apply]
+
+/-- Translating the input of `H` by `-a` adds `⟪a, q⟫_ℝ` to its real Legendre transform at `q`,
+provided the original conjugate is finite there. -/
+theorem legendreTransformToReal_translate (a : G) {q : G}
+    (hq : fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
+    legendreTransformToReal (fun p ↦ H (p - a)) q =
+      legendreTransformToReal H q + ⟪a, q⟫_ℝ := by
+  have htranslate : fenchelConjugate (innerₗ G) (fun p ↦ (H (p - a) : EReal)) q =
+      fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q + (⟪a, q⟫_ℝ : EReal) := by
+    simp only [fenchelConjugate_apply, innerₗ_apply_apply, AddQuantale.iSup_add_distrib]
+    symm
+    refine (Equiv.addRight a).iSup_congr fun p ↦ ?_
+    simp only [Equiv.coe_addRight, add_sub_cancel_right, inner_add_left, ← EReal.coe_sub,
+      ← EReal.coe_add, add_sub_right_comm]
+  have hbot : fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q ≠ ⊥ :=
+    fenchelConjugate_ne_bot (innerₗ G) (x := 0) (EReal.coe_ne_top (H 0)) q
+  rw [legendreTransformToReal_apply, htranslate,
+    EReal.toReal_add hq hbot (EReal.coe_ne_top _) (EReal.coe_ne_bot _),
+    EReal.toReal_coe, ← legendreTransformToReal_apply]
 
 end InnerProduct
 
