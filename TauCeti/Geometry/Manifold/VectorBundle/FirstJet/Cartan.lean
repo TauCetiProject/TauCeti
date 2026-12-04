@@ -248,8 +248,7 @@ theorem mvfderiv_trivializationAt_snd_fst_apply {b₀ : M}
       mvfderiv I g b v.1 :=
     (mvfderiv_comp_apply (g := g) (f := π (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) j hg hproj
       v).trans (by rw [Bundle.mfderiv_proj_apply])
-  have hej : (e j).2 = j.snd :=
-    (trivializationAt_apply_snd I F b j).trans (coordChange_self_apply hb _)
+  have hej : (e j).2 = j.snd := trivializationAt_self_apply_snd I F j
   rw [hev.mvfderiv_eq, mvfderiv_comp_apply_of_differentiableAt
     (isBoundedBilinearMap_apply.differentiableAt _) (hgπ.prodMk_space he₁),
     isBoundedBilinearMap_apply.fderiv, IsBoundedBilinearMap.deriv_apply,
