@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Exact.Basic
-public import TauCeti.AlgebraicGeometry.CartierDivisor.Excision
+public import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Units
 import TauCeti.AlgebraicGeometry.Scheme.Regular
 
@@ -36,7 +36,8 @@ statement `AlgebraicGeometry.Scheme.unitDivisor_eq_zero_iff`. Exactness at the b
 is algebraic Hartogs' principle: a rational function whose divisor is supported on the boundary
 has neither zeros nor poles on `U`, so it is a unit on `U` (`TauCeti.AlgebraicGeometry.Scheme`'s
 `exists_unit_germToFunctionField_eq_of_ord_eq_zero_of_isIntegrallyClosed`).
-Exactness at `Pic(X)` and surjectivity onto `Pic(U)` are the open-immersion excision results
+Exactness at `Pic(X)` and surjectivity onto `Pic(U)` follow from the open-immersion excision
+results
 `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_eq_one_iff_mem_closure_of_isOpenImmersion` and
 `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_surjective_of_isOpenImmersion`.
 
@@ -48,22 +49,21 @@ Exactness at `Pic(X)` and surjectivity onto `Pic(U)` are the open-immersion exci
 * `AlgebraicGeometry.Scheme.exact_units_unitBoundaryDivisor`: exactness at `Γ(U, 𝒪_X)ˣ`.
 * `AlgebraicGeometry.Scheme.exact_unitBoundaryDivisor_weilToLineBundleClassHom`: exactness at
   `⊕ᵢ ℤ·[Dᵢ]`.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.exact_weilToLineBundleClassHom_pullbackHom`:
-  exactness at `Pic(X)`.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.quotientRangeWeilToLineBundleClassHomEquiv`:
-  `Pic(X) / ⟨[D₁], …, [D_r]⟩ ≃ Pic(U)`.
+
+Exactness at `Pic(X)` and the quotient form `Pic(X) / ⟨[D₁], …, [D_r]⟩ ≃ Pic(U)` are
+`TauCeti.AlgebraicGeometry.LineBundleClass.exact_weilToLineBundleClassHom_pullbackHom` and
+`TauCeti.AlgebraicGeometry.LineBundleClass.quotientRangeWeilToLineBundleClassHomEquiv` in
+`TauCeti.AlgebraicGeometry.CartierDivisor.Excision`.
 
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, Proposition 6.5.
 * W. Fulton, *Intersection Theory*, Proposition 1.8.
 * [The Stacks Project, Tag 02RX](https://stacks.math.columbia.edu/tag/02RX) (Lemma 42.19.3).
-* The exactness at the boundary divisors and at `Pic(X)` is adapted from
+* The exactness at the boundary divisors is adapted from
   [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
   `QPainleve/AlgebraicGeometry/CartierDivisor/Excision.lean`
-  (`exact_weilToLineBundleClassHom_of_complement`,
-  `surjective_weilToLineBundleClassHom_of_complement` and
-  `quotientPrimeDivisorSpanComplEquiv`).
+  (`exact_weilToLineBundleClassHom_of_complement`).
 -/
 
 public section
@@ -191,79 +191,3 @@ theorem exact_unitBoundaryDivisor_weilToLineBundleClassHom
 end
 
 end AlgebraicGeometry.Scheme
-
-namespace TauCeti.AlgebraicGeometry.LineBundleClass
-
-open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
-open TauCeti.AlgebraicGeometry.Scheme.CartierDivisor
-
-noncomputable section
-
-variable {X : Scheme.{u}} [IsIntegral X] [IsNoetherian X]
-  [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] {U : X.Opens} {ι : Type*}
-  {D : ι → CodimensionOnePoint X}
-
-/-- **Exactness at `Pic(X)`.** If the codimension-one points outside `U` are the `Dᵢ`, then a line
-bundle on `X` becomes trivial on `U` exactly when it is `𝒪_X(Σᵢ aᵢ Dᵢ)` for some integers `aᵢ`. -/
-theorem exact_weilToLineBundleClassHom_pullbackHom
-    (hU : ∀ x : CodimensionOnePoint X, (x : X) ∉ U ↔ x ∈ Set.range D) :
-    Function.Exact ((weilToLineBundleClassHom X).comp (WeilDivisor.pushforward D))
-      (pullbackHom U.ι).toAdditive := by
-  intro b
-  rw [MonoidHom.toAdditive_apply_apply, pullbackHom_apply, ← ofMul_one,
-    Additive.ofMul.apply_eq_iff_eq, pullback_eq_one_iff_mem_closure_of_isOpenImmersion,
-    Scheme.Opens.range_ι]
-  constructor
-  · intro hb
-    refine Subgroup.closure_induction
-      (p := fun c _ ↦ ∃ a, (weilToLineBundleClassHom X).comp (WeilDivisor.pushforward D) a =
-        Additive.ofMul c) ?_ ⟨0, by simp⟩ ?_ ?_ hb
-    · rintro _ ⟨η, hη, rfl⟩
-      obtain ⟨i, rfl⟩ := (hU η).mp hη
-      exact ⟨WeilDivisor.ofPoint i, by
-        rw [AddMonoidHom.comp_apply, WeilDivisor.pushforward_ofPoint,
-          weilToLineBundleClassHom_ofPoint]⟩
-    · rintro _ _ _ _ ⟨a₁, ha₁⟩ ⟨a₂, ha₂⟩
-      exact ⟨a₁ + a₂, by rw [map_add, ha₁, ha₂, ofMul_mul]⟩
-    · rintro _ _ ⟨a, ha⟩
-      exact ⟨-a, by rw [map_neg, ha, ofMul_inv]⟩
-  · rintro ⟨a, rfl⟩
-    induction a using Finsupp.induction_linear with
-    | zero => simp
-    | add a₁ a₂ h₁ h₂ => rw [map_add, toMul_add]; exact mul_mem h₁ h₂
-    | single i n =>
-      rw [WeilDivisor.single_eq_zsmul_ofPoint, map_zsmul, toMul_zsmul, AddMonoidHom.comp_apply,
-        WeilDivisor.pushforward_ofPoint, weilToLineBundleClassHom_ofPoint, toMul_ofMul]
-      refine zpow_mem (Subgroup.subset_closure ?_) n
-      exact ⟨D i, (hU (D i)).mpr ⟨i, rfl⟩, rfl⟩
-
-/-- **Picard excision as a quotient.** If the codimension-one points outside `U` are the `Dᵢ`,
-restriction to `U` identifies `Pic(X)` modulo the classes of the prime divisors `Dᵢ` with
-`Pic(U)`. -/
-def quotientRangeWeilToLineBundleClassHomEquiv
-    (hU : ∀ x : CodimensionOnePoint X, (x : X) ∉ U ↔ x ∈ Set.range D) :
-    Additive (LineBundleClass X) ⧸
-        ((weilToLineBundleClassHom X).comp (WeilDivisor.pushforward D)).range ≃+
-      Additive (LineBundleClass U) :=
-  (QuotientAddGroup.quotientAddEquivOfEq
-      (exact_weilToLineBundleClassHom_pullbackHom hU).addMonoidHom_ker_eq.symm).trans
-    (QuotientAddGroup.quotientKerEquivOfSurjective _ fun b ↦ by
-      obtain ⟨a, ha⟩ := pullback_surjective_of_isOpenImmersion U.ι b.toMul
-      exact ⟨Additive.ofMul a, by
-        rw [MonoidHom.toAdditive_apply_apply, toMul_ofMul, pullbackHom_apply, ha, ofMul_toMul]⟩)
-
-/-- The excision equivalence sends the class of a line bundle on `X` to its restriction to `U`. -/
-@[simp]
-theorem quotientRangeWeilToLineBundleClassHomEquiv_mk
-    (hU : ∀ x : CodimensionOnePoint X, (x : X) ∉ U ↔ x ∈ Set.range D) (a : LineBundleClass X) :
-    quotientRangeWeilToLineBundleClassHomEquiv hU (QuotientAddGroup.mk (Additive.ofMul a)) =
-      Additive.ofMul (pullback U.ι a) := by
-  rw [quotientRangeWeilToLineBundleClassHomEquiv, AddEquiv.trans_apply,
-    QuotientAddGroup.quotientAddEquivOfEq_mk, ← pullbackHom_apply, ← toMul_ofMul a,
-    ← MonoidHom.toAdditive_apply_apply, ofMul_toMul]
-  -- `quotientKerEquivOfSurjective` is `kerLift` on representatives.
-  exact QuotientAddGroup.kerLift_mk (pullbackHom U.ι).toAdditive (Additive.ofMul a)
-
-end
-
-end TauCeti.AlgebraicGeometry.LineBundleClass
