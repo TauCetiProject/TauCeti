@@ -150,14 +150,11 @@ theorem IsExponent.apply_unitDiag_eq_or_map_permutationGL_inv_eq_zero [NoZeroSMu
     (d : m → (Valued.v (R := K)).valuationSubringˣ) (σ : Equiv.Perm m) :
     ξ ((Valued.v (R := K)).valuationSubring.unitDiag d) = τ (d ∘ ⇑σ⁻¹) ∨
       ℓ (ρ (permutationGL σ⁻¹) x) = 0 := by
-  let 𝒪 := (Valued.v (R := K)).valuationSubring
-  refine hℓ.apply_eq_or_map_apply_eq_zero_of_conj_mem (t := 𝒪.unitDiag d) (g := permutationGL σ⁻¹)
-    (s := (𝒪.unitDiag (d ∘ ⇑σ⁻¹) : GL m K)) (fun c hc ↦ by
-      rw [ValuationSubring.unitDiag_coe]
-      exact ((diagGL_mem_normalizer_map_iwahoriOne_iff (A := 𝒪)).mpr
-        (fun _ _ ↦ by simp) c).mp hc) ?_ (hτ _)
-  simpa [ValuationSubring.unitDiag_coe] using
-    diagGL_mul_permutationGL (k := K) σ⁻¹ (fun i ↦ Units.map (algebraMap 𝒪 K) (d i))
+  have h : (ξ ((Valued.v (R := K)).valuationSubring.unitDiag d) - τ (d ∘ ⇑σ⁻¹)) •
+      ℓ (ρ (permutationGL σ⁻¹) x) = 0 := by
+    rw [sub_smul, sub_eq_zero]
+    exact hℓ.smul_map_permutationGL_inv_eq hτ d σ
+  exact (eq_zero_or_eq_zero_of_smul_eq_zero h).imp_left sub_eq_zero.mp
 
 /-- Single-coordinate specialization of
 `Representation.IsExponent.apply_unitDiag_eq_or_map_permutationGL_inv_eq_zero`. -/
