@@ -79,7 +79,8 @@ theorem _root_.DifferentiableOn.circleLaurentCoeff_natCast_eq_iteratedDeriv [Com
     ← (hg.hasFPowerSeriesOnBall (by exact_mod_cast hR)).factorial_smul 1 n,
     ← Nat.cast_smul_eq_nsmul ℂ, smul_smul,
     inv_mul_cancel₀ (by exact_mod_cast n.factorial_ne_zero), one_smul]
-  rfl
+  -- The coefficient `p.coeff n` is `p n` evaluated at the constant vector `1`.
+  simp only [FormalMultilinearSeries.apply_eq_pow_smul_coeff, one_pow, one_smul]
 
 /-- Coefficient extraction depends only on the values on the integrating circle. -/
 theorem circleLaurentCoeff_congr {f g : ℂ → E} {c : ℂ} {R : ℝ} (hR : 0 ≤ R)

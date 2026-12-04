@@ -292,9 +292,9 @@ theorem classicalResidueTheorem_nullHomologous {E : Type*} [NormedAddCommGroup E
 
 end Cycle
 
-/-- **The classical residue theorem for an arbitrary null-homologous cycle.** Let `U` be open,
-`S` a finite set and `f`, with values in a complex normed space, differentiable on `U ∖ S`, and let
-`γ` be a closed absolutely continuous curve in `U`, **null-homologous** in `U`, that **avoids** `S`.
+/-- **The classical residue theorem for a null-homologous closed curve.** Let `U` be open, `S` a
+finite set and `f`, with values in a complex normed space, differentiable on `U ∖ S`, and let `γ` be
+a closed absolutely continuous curve in `U`, **null-homologous** in `U`, that **avoids** `S`.
 Then
 
 `∫ t in a..b, γ' t • f (γ t) = 2πi · ∑_{s ∈ S} n_s(γ) · Res_s f`,

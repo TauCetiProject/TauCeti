@@ -15,9 +15,10 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 /-!
 # Shifting the line of Mellin inversion (DLMF 2.5.6)
 
-Let `G` be continuous on the closed strip `d ≤ Re z ≤ c` except at finitely many poles in the open
-strip, complex differentiable on the open strip off the poles, integrable on both boundary lines,
-and with `G(σ + iT) → 0` as `|T| → ∞` uniformly for `σ ∈ [d, c]`. Then, for `x > 0`,
+Let `G` be continuous on the closed strip `d ≤ Re z ≤ c` except at finitely many points of the open
+strip, complex differentiable on the open strip off those points, integrable on both boundary lines,
+and with `G(σ + iT) → 0` as `|T| → ∞` uniformly for `σ ∈ [d, c]`. The excluded points are isolated
+singularities of `G` of any kind: removable, poles or essential. Then, for `x ≥ 0`,
 
 `(2πi)⁻¹ ∫_{(c)} x^{-z} G(z) dz = ∑ Res(x^{-z} G(z)) + (2πi)⁻¹ ∫_{(d)} x^{-z} G(z) dz`,
 
@@ -44,7 +45,7 @@ namespace TauCeti
 /-- **DLMF 2.5.6: shifting the line of Mellin inversion.** Let `G` be continuous on the closed
 strip `d ≤ Re z ≤ c` except at a finite set `P` of points of the open strip, complex differentiable
 on the open strip `d < Re z < c` off `P`, integrable on both lines, and with `G(σ + iT) → 0` as
-`|T| → ∞` uniformly for `σ ∈ [d, c]`. Then for `x > 0`,
+`|T| → ∞` uniformly for `σ ∈ [d, c]`. Then for `x ≥ 0`,
 `mellinInv c G x = ∑_{p ∈ P} Res(x^{-·} G, p) + mellinInv d G x`. -/
 theorem mellinInv_eq_sum_residue_add {G : ℂ → ℂ} {c d x : ℝ} (hdc : d ≤ c) (hx : 0 ≤ x)
     (P : Finset ℂ) (hP : ∀ p ∈ P, d < p.re ∧ p.re < c)

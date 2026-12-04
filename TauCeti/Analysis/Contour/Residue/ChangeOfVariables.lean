@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Contour.Residue.LogDeriv
 import Mathlib.Analysis.Complex.OpenMapping
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Comp
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.StarConvex
 import TauCeti.Analysis.Normed.Module.Connected
@@ -216,30 +217,6 @@ private theorem residue_comp_mul_deriv_eq_mul_of_closedBall {f φ : ℂ → ℂ}
     hpull f, hres, Finset.sum_singleton, hwind,
     inv_smul_smul₀ Complex.two_pi_I_ne_zero, smul_eq_mul]
 
-/-- If `φ` is analytic at `z` with `φ' z ≠ 0` and the pull-back `(f ∘ φ) · φ'` is differentiable
-at `z`, then `f` is differentiable at `φ z`: near `φ z`, `f` is the pull-back composed with the
-local inverse `ψ` of `φ`, divided by `φ' ∘ ψ`. -/
-private theorem differentiableAt_of_differentiableAt_comp_mul_deriv {f φ : ℂ → ℂ} {z : ℂ}
-    (hφ : AnalyticAt ℂ φ z) (hφ' : deriv φ z ≠ 0)
-    (hf : DifferentiableAt ℂ (fun z ↦ f (φ z) * deriv φ z) z) : DifferentiableAt ℂ f (φ z) := by
-  set ψ := hφ.hasStrictDerivAt.localInverse _ _ _ hφ'
-  have hψ : AnalyticAt ℂ ψ (φ z) := hφ.analyticAt_localInverse hφ'
-  have hψz : ψ (φ z) = z := HasStrictFDerivAt.localInverse_apply_image ..
-  have hright : ∀ᶠ w in 𝓝 (φ z), φ (ψ w) = w := HasStrictDerivAt.eventually_right_inverse ..
-  have hfψ : DifferentiableAt ℂ (fun z ↦ f (φ z) * deriv φ z) (ψ (φ z)) := by rwa [hψz]
-  have hdψ : DifferentiableAt ℂ (deriv φ) (ψ (φ z)) := by
-    rw [hψz]
-    exact hφ.deriv.differentiableAt
-  have hψ' : deriv φ (ψ (φ z)) ≠ 0 := by rwa [hψz]
-  have hne : ∀ᶠ w in 𝓝 (φ z), deriv φ (ψ w) ≠ 0 :=
-    (hdψ.continuousAt.comp hψ.continuousAt).eventually_ne hψ'
-  -- Near `φ z`, `f` is the pull-back along `ψ` divided by `φ' ∘ ψ`.
-  have heq : f =ᶠ[𝓝 (φ z)] fun w ↦ f (φ (ψ w)) * deriv φ (ψ w) / deriv φ (ψ w) := by
-    filter_upwards [hright, hne] with w hw hw'
-    rw [mul_div_cancel_right₀ _ hw', hw]
-  exact ((hfψ.comp (φ z) hψ.differentiableAt).div (hdψ.comp (φ z) hψ.differentiableAt)
-    hψ').congr_of_eventuallyEq heq
-
 /-- If `φ` is analytic and not constant near `p`, and `f` is not differentiable on any punctured
 neighbourhood of `φ p`, then the residue of `(f ∘ φ) · φ'` at `p` is `0`: either `φ' = 0` near `p`,
 or `(f ∘ φ) · φ'` is not differentiable on any punctured neighbourhood of `p`, since `φ` maps every
@@ -268,7 +245,11 @@ private theorem residue_comp_mul_deriv_eq_zero {f φ : ℂ → ℂ} {p : ℂ} (h
     with w ⟨z, hz, hzw⟩ hw
   subst hzw
   obtain ⟨⟨h₁, h₂⟩, h₃⟩ := hz fun h ↦ hw (congrArg φ h)
-  exact differentiableAt_of_differentiableAt_comp_mul_deriv h₁ h₂ h₃
+  -- `φ` is a local biholomorphism at `z`, and `f ∘ φ` is the pull-back divided by `φ'` near `z`.
+  refine (h₁.hasStrictDerivAt.hasStrictFDerivAt_equiv h₂).differentiableAt_comp_iff.1 ?_
+  refine (h₃.div h₁.deriv.differentiableAt h₂).congr_of_eventuallyEq ?_
+  filter_upwards [h₁.deriv.continuousAt.eventually_ne h₂] with w hw
+  exact (mul_div_cancel_right₀ _ hw).symm
 
 /-- **Change of variables for residues along a branched map.** If `φ` is analytic at `p`, then for
 every `f : ℂ → ℂ` the residue of `(f ∘ φ) · φ'` at `p` is the residue of `f` at `φ p` multiplied by

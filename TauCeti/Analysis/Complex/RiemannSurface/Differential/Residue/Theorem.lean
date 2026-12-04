@@ -6,16 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Basic
-import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.RealForm
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Integral
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Complex.Integration
-import TauCeti.Geometry.Manifold.ExtChartAt
-import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 
 /-!
@@ -184,19 +181,6 @@ private theorem eq_indicator_comp_chartAt {θ : ContDiffBump (chartAt ℂ p p)} 
       (chartAt ℂ p).left_inv hx]
   · rw [indicator_of_notMem hx, image_eq_zero_of_notMem_tsupport fun h ↦ hx (hθXs h)]
 
-/-- A function read in the chart at `p` as a smooth function `g`, and `0` off the chart's source,
-is smooth if its support closes up inside the source. -/
-private theorem contMDiff_indicator_comp_chartAt {g : ℂ → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g)
-    (hs : tsupport ((chartAt ℂ p).source.indicator (g ∘ chartAt ℂ p)) ⊆ (chartAt ℂ p).source) :
-    ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) (⊤ : ℕ∞) ((chartAt ℂ p).source.indicator (g ∘ chartAt ℂ p)) := by
-  have : IsManifold 𝓘(ℝ, ℂ) (⊤ : ℕ∞) X := IsManifold.restrictScalars_of_ne_zero _ one_ne_zero ‹_›
-  refine contMDiff_of_tsupport fun x hx ↦ ?_
-  have hx' : x ∈ (chartAt ℂ p).source := hs hx
-  refine ContMDiffAt.congr_of_eventuallyEq
-    (hg.contDiffAt.contMDiffAt.comp _ (contMDiffAt_extChartAt' hx')) ?_
-  filter_upwards [(chartAt ℂ p).open_source.mem_nhds hx'] with y hy
-  simp [indicator_of_mem hy]
-
 omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- A function `θX` whose support closes up inside the source of the chart at `p`, and which is the
 bump `θ` read in that chart, has compact support if the closed disc of radius `θ.rOut` lies in the
@@ -318,9 +302,11 @@ private theorem integralTopForm_smul_mapCoeff_mextDeriv_eq_of_contMDiff (L : ℂ
   have : IsManifold 𝓘(ℝ, ℂ) (⊤ : ℕ∞) X := IsManifold.restrictScalars_of_ne_zero _ one_ne_zero ‹_›
   -- On the chart's source, which contains its support, `θX` is `θ` read in the chart at `p`.
   have hθX : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) (⊤ : ℕ∞) θX := by
-    have h := eq_indicator_comp_chartAt hθXs hθXθ
-    rw [h] at hθXs ⊢
-    exact contMDiff_indicator_comp_chartAt θ.contDiff hθXs
+    have h := (chartAt ℂ p).contMDiff_indicator_comp_extend_of_tsupport_subset (I := 𝓘(ℝ, ℂ))
+      (n := (⊤ : ℕ∞)) (chart_mem_maximalAtlas p) θ.contDiff
+    rw [OpenPartialHomeomorph.extend_modelWithCornersSelf, OpenPartialHomeomorph.coe_toPartialEquiv,
+      ← eq_indicator_comp_chartAt hθXs hθXθ] at h
+    exact h hθXs
   have hR : 0 < R := θ.rOut_pos.trans_le hθR
   have hα : IsSmoothForm 𝓘(ℝ, ℂ) (⊤ : ℕ∞) fun x ↦ ψ x • ω.toRoughForm x :=
     isSmoothForm_smul_toRoughForm hψ hψω
@@ -372,15 +358,20 @@ private theorem exists_contMDiff_eq_one_sub {χ θ : ContDiffBump (chartAt ℂ p
   let ζ : ContDiffBump (chartAt ℂ p p) :=
     ⟨r, (r + θ.rOut) / 2, χ.rOut_pos.trans hχr, by linarith⟩
   have hζ : ζ.rOut < θ.rOut := by
-    change (r + θ.rOut) / 2 < θ.rOut
+    dsimp only [ζ]
     linarith
   have hψ's := tsupport_indicator_comp_chartAt_subset hθXs hθXθ
     (g := fun z ↦ (1 - χ z) * ζ z) fun z hz ↦ by
       have hzζ : z ∈ support ζ := right_ne_zero_of_mul hz
       rw [ζ.support_eq] at hzζ
       exact ball_subset_ball hζ.le hzζ
-  refine ⟨_, contMDiff_indicator_comp_chartAt ((contDiff_const.sub χ.contDiff).mul ζ.contDiff)
-    hψ's, fun x hx ↦ ?_, fun z hz ↦ ?_⟩
+  have : IsManifold 𝓘(ℝ, ℂ) (⊤ : ℕ∞) X := IsManifold.restrictScalars_of_ne_zero _ one_ne_zero ‹_›
+  have hψ' := (chartAt ℂ p).contMDiff_indicator_comp_extend_of_tsupport_subset (I := 𝓘(ℝ, ℂ))
+    (n := (⊤ : ℕ∞)) (w := fun z ↦ (1 - χ z) * ζ z) (chart_mem_maximalAtlas p)
+    ((contDiff_const.sub χ.contDiff).mul ζ.contDiff)
+  rw [OpenPartialHomeomorph.extend_modelWithCornersSelf,
+    OpenPartialHomeomorph.coe_toPartialEquiv] at hψ'
+  refine ⟨_, hψ' hψ's, fun x hx ↦ ?_, fun z hz ↦ ?_⟩
   · -- `ψ'` vanishes off the closed disc of radius `ζ.rOut` and near `p`.
     have hxs := hψ's hx
     refine hhol x hxs (by_contra fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hx) fun hxp ↦ ?_

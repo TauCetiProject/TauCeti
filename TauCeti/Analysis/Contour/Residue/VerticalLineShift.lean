@@ -11,9 +11,9 @@ import TauCeti.Analysis.Contour.Residue.Rectangle
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
-# Shifting a vertical line of integration past poles
+# Shifting a vertical line of integration past isolated singularities
 
-Let `F` be continuous on the closed strip `d ≤ Re t ≤ c` except at a finite set `P` of poles
+Let `F` be continuous on the closed strip `d ≤ Re t ≤ c` except at a finite set `P` of points
 inside the open strip, complex differentiable on the open strip `d < Re t < c` off `P`, integrable
 on both boundary lines, and such that the horizontal connectors `∫_d^c F(x + iT) dx` tend to `0`
 as `T → ±∞`. Then
@@ -23,9 +23,9 @@ as `T → ±∞`. Then
 This is the line shift behind DLMF 2.5.6–2.5.7 and behind the evaluation of Mellin–Barnes
 integrals by residues. The proof applies Tau Ceti's rectangle residue theorem
 `TauCeti.Contour.rectangle_boundary_integral_eq_residues` to `[d, c] × [-T, T]`, which winds once
-around every pole, and lets `T → ∞`. The line integrals use `dy`, so the factor `i` of `dt = i dy`
-cancels against the `2πi` of the residue theorem. The horizontal connectors vanish when the
-integrand decays uniformly on the strip (`TauCeti.Contour.tendsto_intervalIntegral_horizontal`).
+around every point of `P`, and lets `T → ∞`. The line integrals use `dy`, so the factor `i` of
+`dt = i dy` cancels against the `2πi` of the residue theorem. The horizontal connectors vanish when
+the integrand decays uniformly on the strip (`TauCeti.Contour.tendsto_intervalIntegral_horizontal`).
 
 ## Main results
 

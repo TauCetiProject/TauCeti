@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 public import TauCeti.Analysis.Complex.Laurent.Basic
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # The residue at an isolated singularity
@@ -36,7 +37,9 @@ follows `MeasureTheory.integral`, which is likewise `0` for an incomplete codoma
 
 * `TauCeti.Contour.residue_eq_circleLaurentCoeff`, `TauCeti.Contour.residue_eq_circleIntegral` —
   the residue is `(2πi)⁻¹ ∮_{|z − z₀| = r} f z dz` for every `r > 0` such that `f` is
-  differentiable on the punctured closed disc of radius `r` about `z₀`.
+  differentiable on the punctured closed disc of radius `r` about `z₀`;
+  `TauCeti.Contour.eventually_residue_eq_circleLaurentCoeff` — hence, where `f` is differentiable on
+  a punctured neighbourhood of `z₀`, it is the Laurent coefficient of every small enough circle.
 * `TauCeti.Contour.residue_eq_of_eventuallyEq_zpow_smul` — the value at a pole, from any
   presentation `f =ᶠ[𝓝[≠] z₀] (· − z₀) ^ n • g` with `g` analytic and `n ≤ −1`; the exponent `n`
   need not be the meromorphic order of `f`.
@@ -129,6 +132,17 @@ theorem residue_eq_circleIntegral {f : ℂ → E} {z₀ : ℂ} {r : ℝ} (hr : 0
   rw [residue_eq_circleLaurentCoeff hr hf, circleLaurentCoeff_def]
   simp
 
+/-- **The residue is the Laurent coefficient of every small circle.** If `f` is differentiable on a
+punctured neighbourhood of `z₀`, then `residue f z₀ = circleLaurentCoeff f z₀ r (-1)` for every
+small enough `r > 0`. -/
+theorem eventually_residue_eq_circleLaurentCoeff {f : ℂ → E} {z₀ : ℂ}
+    (hf : ∀ᶠ z in 𝓝[≠] z₀, DifferentiableAt ℂ f z) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), residue f z₀ = circleLaurentCoeff f z₀ r (-1) := by
+  obtain ⟨R, hR, hfR⟩ := (nhdsWithin_hasBasis nhds_basis_closedBall _).eventually_iff.1 hf
+  filter_upwards [Ioc_mem_nhdsGT hR] with r hr
+  exact residue_eq_circleLaurentCoeff hr.1 fun z hz ↦
+    (hfR ⟨closedBall_subset_closedBall hr.2 hz.1, hz.2⟩).differentiableWithinAt
+
 /-- Where `f` is not differentiable on any punctured neighbourhood of `z₀`, its residue is `0` by
 definition. -/
 @[simp]
@@ -159,24 +173,21 @@ meromorphic order of `f`: `g` may vanish at `z₀`, and only when its vanishing 
 theorem residue_eq_of_eventuallyEq_zpow_smul [CompleteSpace E] {f g : ℂ → E} {z₀ : ℂ} {n : ℤ}
     (hn : n ≤ -1) (hg : AnalyticAt ℂ g z₀) (hfg : f =ᶠ[𝓝[≠] z₀] fun z ↦ (z - z₀) ^ n • g z) :
     residue f z₀ = ((-1 - n).toNat.factorial : ℂ)⁻¹ • iteratedDeriv (-1 - n).toNat g z₀ := by
-  -- A punctured closed disc on which `f` is the presentation and `g` is differentiable.
-  obtain ⟨R, hR, hgR⟩ := hg.exists_ball_analyticOnNhd
-  obtain ⟨r, hr, hfr⟩ := (nhdsWithin_hasBasis nhds_basis_closedBall _).eventually_iff.1 hfg
-  have hρ : 0 < min r (R / 2) := lt_min hr (half_pos hR)
-  have hgρ : DifferentiableOn ℂ g (closedBall z₀ (min r (R / 2))) := fun z hz ↦
-    (hgR z (mem_ball.2 ((mem_closedBall.1 hz).trans_lt
-      ((min_le_right _ _).trans_lt (half_lt_self hR))))).differentiableAt.differentiableWithinAt
-  have heq : EqOn f (fun z ↦ (z - z₀) ^ n • g z) (closedBall z₀ (min r (R / 2)) \ {z₀}) :=
-    fun z hz ↦ hfr ⟨closedBall_subset_closedBall (min_le_left _ _) hz.1, hz.2⟩
-  have hf : DifferentiableOn ℂ f (closedBall z₀ (min r (R / 2)) \ {z₀}) :=
-    DifferentiableOn.congr (fun z hz ↦ ((((differentiableAt_id.sub_const z₀).zpow
-      (Or.inl (sub_ne_zero.2 hz.2))).differentiableWithinAt).smul
-        ((hgρ z hz.1).mono sdiff_subset))) heq
+  -- Off `z₀`, `f` agrees near each point with the presentation, which is differentiable there.
+  have hf : ∀ᶠ z in 𝓝[≠] z₀, DifferentiableAt ℂ f z := by
+    filter_upwards [eventually_nhdsNE_eventually_nhds_iff.mpr hfg, self_mem_nhdsWithin,
+      hg.eventually_analyticAt.filter_mono nhdsWithin_le_nhds] with z hfz hz hgz
+    exact (((differentiableAt_id.sub_const z₀).zpow (Or.inl (sub_ne_zero.2 hz))).smul
+      hgz.differentiableAt).congr_of_eventuallyEq hfz
+  -- A small circle on which `f` is the presentation, bounding a disc on which `g` is analytic.
+  have h := (eventually_residue_eq_circleLaurentCoeff hf).and <|
+    (eventually_sphere_subset hfg).and <|
+      (eventually_closedBall_subset hg.eventually_analyticAt).filter_mono nhdsWithin_le_nhds
+  obtain ⟨r, ⟨hres, hsph, hgr⟩, hr⟩ := (h.and self_mem_nhdsWithin).exists
   obtain ⟨m, hm⟩ : ∃ m : ℕ, -1 - n = m := ⟨(-1 - n).toNat, (Int.toNat_of_nonneg (by omega)).symm⟩
-  rw [residue_eq_circleLaurentCoeff hρ hf, circleLaurentCoeff_congr hρ.le
-    (fun z hz ↦ heq ⟨sphere_subset_closedBall hz, ne_of_mem_sphere hz hρ.ne'⟩),
-    circleLaurentCoeff_sub_zpow_smul_apply, hm, Int.toNat_natCast,
-    hgρ.circleLaurentCoeff_natCast_eq_iteratedDeriv hρ]
+  rw [hres, circleLaurentCoeff_congr hr.le hsph, circleLaurentCoeff_sub_zpow_smul_apply, hm,
+    Int.toNat_natCast, DifferentiableOn.circleLaurentCoeff_natCast_eq_iteratedDeriv
+      (fun z hz ↦ (AnalyticAt.differentiableAt (hgr hz)).differentiableWithinAt) hr]
 
 /-- The residue vanishes where `f` is analytic. -/
 @[simp]
@@ -203,12 +214,11 @@ theorem residue_congr_nhdsNE {f g : ℂ → E} {z₀ : ℂ} (h : f =ᶠ[𝓝[≠
     ⟨fun hf ↦ (hf.and hloc).mono fun _ hz ↦ hz.1.congr_of_eventuallyEq hz.2.symm,
       fun hg ↦ (hg.and hloc).mono fun _ hz ↦ hz.1.congr_of_eventuallyEq hz.2⟩
   by_cases hf : ∀ᶠ z in 𝓝[≠] z₀, DifferentiableAt ℂ f z
-  · obtain ⟨r, hr, hr'⟩ :=
-      (nhdsWithin_hasBasis nhds_basis_closedBall _).eventually_iff.1 ((hf.and (hdiff.1 hf)).and h)
-    rw [residue_eq_circleLaurentCoeff hr fun z hz ↦ (hr' hz).1.1.differentiableWithinAt,
-      residue_eq_circleLaurentCoeff hr fun z hz ↦ (hr' hz).1.2.differentiableWithinAt]
-    exact circleLaurentCoeff_congr hr.le
-      (fun z hz ↦ (hr' ⟨sphere_subset_closedBall hz, ne_of_mem_sphere hz hr.ne'⟩).2) _
+  · have h' := (eventually_residue_eq_circleLaurentCoeff hf).and <|
+      (eventually_residue_eq_circleLaurentCoeff (hdiff.1 hf)).and (eventually_sphere_subset h)
+    obtain ⟨r, ⟨hfr, hgr, hsph⟩, hr⟩ := (h'.and self_mem_nhdsWithin).exists
+    rw [hfr, hgr]
+    exact circleLaurentCoeff_congr hr.le hsph _
   · rw [residue_of_not_eventually_differentiableAt hf,
       residue_of_not_eventually_differentiableAt (hdiff.not.1 hf)]
 
@@ -266,17 +276,15 @@ No completeness hypothesis is needed: for an incomplete `E` every residue is the
 theorem residue_add {f g : ℂ → E} {z₀ : ℂ} (hf : ∀ᶠ z in 𝓝[≠] z₀, DifferentiableAt ℂ f z)
     (hg : ∀ᶠ z in 𝓝[≠] z₀, DifferentiableAt ℂ g z) :
     residue (f + g) z₀ = residue f z₀ + residue g z₀ := by
-  obtain ⟨r, hr, hfg⟩ := (nhdsWithin_hasBasis nhds_basis_closedBall _).eventually_iff.1 (hf.and hg)
-  have hfr : DifferentiableOn ℂ f (closedBall z₀ r \ {z₀}) :=
-    fun z hz ↦ (hfg hz).1.differentiableWithinAt
-  have hgr : DifferentiableOn ℂ g (closedBall z₀ r \ {z₀}) :=
-    fun z hz ↦ (hfg hz).2.differentiableWithinAt
-  have hsph : sphere z₀ r ⊆ closedBall z₀ r \ {z₀} :=
-    fun z hz ↦ ⟨sphere_subset_closedBall hz, ne_of_mem_sphere hz hr.ne'⟩
-  rw [residue_eq_circleLaurentCoeff hr (hfr.add hgr), residue_eq_circleLaurentCoeff hr hfr,
-    residue_eq_circleLaurentCoeff hr hgr]
-  exact circleLaurentCoeff_add ((hfr.continuousOn.mono hsph).circleIntegrable hr.le)
-    ((hgr.continuousOn.mono hsph).circleIntegrable hr.le) (-1)
+  have hfg := hf.and hg
+  have h := (eventually_residue_eq_circleLaurentCoeff (f := f + g)
+    (hfg.mono fun _ h ↦ h.1.add h.2)).and <| (eventually_residue_eq_circleLaurentCoeff hf).and <|
+      (eventually_residue_eq_circleLaurentCoeff hg).and (eventually_sphere_subset hfg)
+  obtain ⟨r, ⟨hfgr, hfr, hgr, hsph⟩, hr⟩ := (h.and self_mem_nhdsWithin).exists
+  rw [hfgr, hfr, hgr]
+  exact circleLaurentCoeff_add
+    (ContinuousOn.circleIntegrable hr.le fun z hz ↦ (hsph hz).1.continuousAt.continuousWithinAt)
+    (ContinuousOn.circleIntegrable hr.le fun z hz ↦ (hsph hz).2.continuousAt.continuousWithinAt) _
 
 /-- **Scaling of the residue.** The residue commutes with scalar multiplication.
 
@@ -290,10 +298,9 @@ theorem residue_const_smul {f : ℂ → E} {z₀ : ℂ} (c : ℂ) :
   · rw [zero_smul, zero_smul]
     exact residue_eq_zero_of_analyticAt analyticAt_const
   by_cases hf : ∀ᶠ z in 𝓝[≠] z₀, DifferentiableAt ℂ f z
-  · obtain ⟨r, hr, hfr⟩ := (nhdsWithin_hasBasis nhds_basis_closedBall _).eventually_iff.1 hf
-    have hfr : DifferentiableOn ℂ f (closedBall z₀ r \ {z₀}) :=
-      fun z hz ↦ (hfr hz).differentiableWithinAt
-    rw [residue_eq_circleLaurentCoeff hr (hfr.const_smul c), residue_eq_circleLaurentCoeff hr hfr]
+  · obtain ⟨r, hcf, hfr⟩ := ((eventually_residue_eq_circleLaurentCoeff (f := c • f)
+      (hf.mono fun _ h ↦ h.const_smul c)).and (eventually_residue_eq_circleLaurentCoeff hf)).exists
+    rw [hcf, hfr]
     exact circleLaurentCoeff_smul c f z₀ r (-1)
   · have hcf : ¬ ∀ᶠ z in 𝓝[≠] z₀, DifferentiableAt ℂ (c • f) z := fun h ↦ hf (h.mono fun z hz ↦ by
       simpa [smul_smul, inv_mul_cancel₀ hc] using hz.const_smul c⁻¹)
