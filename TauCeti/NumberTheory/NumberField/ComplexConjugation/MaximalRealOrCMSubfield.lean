@@ -69,6 +69,8 @@ on the restriction of `τ` to `E_K`, and satisfies `2 • m(τ) = w` when `K` ha
   `TauCeti.NumberField.maximalRealOrCMSubfield_eq_maximalRealSubfield_of_odd`: `E_K = K⁺` in odd
   degree.
 * `TauCeti.NumberField.isCMField_maximalRealOrCMSubfield_of_isCMField`: `E_K` is CM when `K` is.
+* `NumberField.IsCMField.of_isIntermediateField`: an intermediate field of a CM field
+  algebraic over `ℚ` is CM if its base is totally complex.
 * `TauCeti.NumberField.map_maximalRealOrCMSubfield`: `E_K` is preserved by isomorphisms of fields
   algebraic over `ℚ`.
 * `TauCeti.NumberField.exists_mem_topologicalClosure_cmSubgroup_iff_eqOn_maximalRealOrCMSubfield`:
@@ -614,3 +616,20 @@ theorem two_nsmul_eq_of_forall_not_isCMField [AddRightCancelMonoid A]
 end ArtinWeil
 
 end TauCeti.NumberField
+
+/-- An intermediate field `E` of a CM extension `L/K` algebraic over `ℚ` is CM if `K`
+is totally complex. See Milne, *Complex Multiplication*, Chapter I, Remark 1.6. -/
+theorem IntermediateField.isCMField_of_isTotallyComplex {K L : Type*} [Field K] [Field L]
+    [CharZero L] [Algebra.IsAlgebraic ℚ L] [Algebra K L] [IsTotallyComplex K] [IsCMField L]
+    (E : IntermediateField K L) : IsCMField E := by
+  have htop : TauCeti.NumberField.maximalRealOrCMSubfield L = ⊤ :=
+    TauCeti.NumberField.maximalRealOrCMSubfield_eq_top_iff.mpr (Or.inr inferInstance)
+  have hle : E.toSubfield ≤ TauCeti.NumberField.maximalRealOrCMSubfield L := by
+    rw [htop]
+    exact le_top
+  have hE : IsTotallyReal E ∨ IsCMField E :=
+    TauCeti.NumberField.le_maximalRealOrCMSubfield_iff.mp hle
+  have : IsTotallyComplex E := isTotallyComplex_of_algebra K E
+  have : Nonempty (E →+* ℂ) :=
+    ⟨(IsAlgClosed.lift : L →ₐ[ℚ] ℂ).toRingHom.comp E.subtype⟩
+  exact hE.resolve_left IsTotallyComplex.not_isTotallyReal
