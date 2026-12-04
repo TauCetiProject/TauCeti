@@ -216,8 +216,7 @@ theorem monicProportion_two_eq_one_sub_one_div_div_pow {p : ℕ+} (hp : Odd (p :
       ((p : ℕ) ^ j ∣ (D : ZMod M).val ∧ (D : ZMod M) ≠ 0) := by
     rw [ZMod.dvd_val_intCast_iff (pow_dvd_pow _ (j.le_add_right 1)), Ne,
       ZMod.intCast_zmod_eq_zero_iff_dvd]
-    push_cast [M]
-    rfl
+    simp only [M, Nat.cast_pow]
   -- These residues are the `p - 1` multiples `k p ^ j` with `0 < k < p`.
   have hcount : Nat.card {d : ZMod M // (p : ℕ) ^ j ∣ d.val ∧ d ≠ 0} = (p : ℕ) - 1 := by
     have hq : 0 < (p : ℕ) ^ j := by positivity
