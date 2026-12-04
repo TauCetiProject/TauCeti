@@ -20,7 +20,7 @@ Its Lebesgue–Stieltjes measure is the **diagonal measure** `μ_ξ` of `E`
 
 * `μ_ξ((a, b]) = ‖E(b) ξ‖² - ‖E(a) ξ‖²` (`TauCeti.SpectralFamily.diag_Ioc`),
 * `μ_ξ((-∞, t]) = ‖E(t) ξ‖²` (`TauCeti.SpectralFamily.diag_Iic`),
-* total mass `‖ξ‖²` (`TauCeti.SpectralFamily.diag_univ`).
+* total mass `‖ξ‖²` (`TauCeti.SpectralFamily.diag_univ`, `TauCeti.SpectralFamily.diag_real_univ`).
 
 For the spectral family `E(t) = P((-∞, t])` of a projection-valued measure `P` on `ℝ`
 (`TauCeti.ProjValMeasure.spectralFamily`) these are the diagonal measures of `P`
@@ -87,15 +87,21 @@ theorem diag_Ioc (ξ : H) (a b : ℝ) :
 
 /-- `μ_ξ((-∞, t]) = ‖E(t) ξ‖²`. -/
 @[simp]
-theorem diag_Iic (ξ : H) (t : ℝ) : E.diag ξ (Iic t) = ENNReal.ofReal (‖E t ξ‖ ^ 2) := by
+theorem diag_Iic (ξ : H) (t : ℝ) : E.diag ξ (Iic t) = ‖E t ξ‖ₑ ^ 2 := by
   rw [diag_def, (E.stieltjes ξ).measure_Iic (E.tendsto_stieltjes_atBot ξ), stieltjes_apply,
-    sub_zero]
+    sub_zero, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+/-- The total mass of the diagonal measure `μ_ξ` as a real number is `‖ξ‖²`. -/
+@[simp]
+theorem diag_real_univ (ξ : H) : (E.diag ξ).real univ = ‖ξ‖ ^ 2 := by
+  rw [measureReal_def, diag_def, (E.stieltjes ξ).measure_univ (E.tendsto_stieltjes_atBot ξ)
+    (E.tendsto_stieltjes_atTop ξ), sub_zero, ENNReal.toReal_ofReal (sq_nonneg _)]
 
 /-- The diagonal measure `μ_ξ` has total mass `‖ξ‖²`. -/
 @[simp]
-theorem diag_univ (ξ : H) : E.diag ξ univ = ENNReal.ofReal (‖ξ‖ ^ 2) := by
+theorem diag_univ (ξ : H) : E.diag ξ univ = ‖ξ‖ₑ ^ 2 := by
   rw [diag_def, (E.stieltjes ξ).measure_univ (E.tendsto_stieltjes_atBot ξ)
-    (E.tendsto_stieltjes_atTop ξ), sub_zero]
+    (E.tendsto_stieltjes_atTop ξ), sub_zero, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
 instance instIsFiniteMeasureDiag (ξ : H) : IsFiniteMeasure (E.diag ξ) :=
   ⟨by simp⟩
@@ -111,8 +117,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 @[simp]
 theorem diag_spectralFamily (ξ : H) : P.spectralFamily.diag ξ = P.diag ξ := by
   refine Measure.ext_of_Iic _ _ fun t ↦ ?_
-  rw [SpectralFamily.diag_Iic, norm_sq_spectralFamily_apply,
-    ENNReal.ofReal_toReal (measure_ne_top _ _)]
+  rw [SpectralFamily.diag_Iic, spectralFamily_apply, P.enorm_sq_proj_apply]
 
 end ProjValMeasure
 
