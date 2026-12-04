@@ -7,11 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.Zero
 public import TauCeti.AlgebraicGeometry.Curves.Normalization
-public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 import TauCeti.AlgebraicGeometry.Curves.Degree.Normalization
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Picard
 import TauCeti.AlgebraicGeometry.LineBundle.Effective
-import TauCeti.AlgebraicGeometry.Normalization.Finite
+import TauCeti.AlgebraicGeometry.Curves.Genus.Normalization
 
 /-!
 # Genus-zero curves with a line bundle of degree one
@@ -56,19 +55,16 @@ theorem exists_iso_projectiveLine_of_genus_eq_zero_of_eulerDegree_eq_one
       exact zero_ne_one ha
   have hg₀ : X.genus k = 0 := (Scheme.genus_def k X).trans hg
   let ν := (X.fromSpecStalk (genericPoint X)).fromNormalization
-  let Y := (X.fromSpecStalk (genericPoint X)).normalization
-  let : Y.Over (Spec (.of k)) := ⟨ν ≫ X ↘ Spec (.of k)⟩
-  have : ν.IsOver (Spec (.of k)) := ⟨rfl⟩
-  have : IsFinite ν := isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType
-    (X ↘ Spec (.of k))
-  have : Y.IsCurveOver k := IsCurveOver.isCurveOver_normalization k
+  have : (X.fromSpecStalk (genericPoint X)).normalization.IsCurveOver k :=
+    IsCurveOver.isCurveOver_normalization k
   have hy : (a.pullback ν).eulerDegree k = 1 := by
     rw [LineBundleClass.eulerDegree_pullback_fromNormalization, ha]
   have hconst := (LineBundleClass.bijective_baseRingToGlobalSections_of_eulerDegree_eq_one
     (LineBundleClass.pullback ν a) hy).surjective
-  have hle : Y.genus k ≤ X.genus k := genus_le_of_isModification k ν
-  have : IsRegular X := (IsCurveOver.isRegular_iff_genus_eq_genus_normalization k hconst).mpr
-    (hg₀.trans (Nat.eq_zero_of_le_zero (hle.trans_eq hg₀)).symm)
+  have : IsRegular X := by
+    by_contra h
+    exact Nat.not_lt_zero _
+      (hg₀ ▸ X.normalizationGenus_lt_genus_of_not_isRegular_of_surjective k hconst h)
   have : IsNoetherian X := IsCurveOver.isNoetherian k X
   have (x : CodimensionOnePoint X) : IsDiscreteValuationRing (X.presheaf.stalk (x : X)) :=
     CodimensionOnePoint.isDiscreteValuationRing_stalk x

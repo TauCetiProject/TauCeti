@@ -5,29 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
-import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
 import TauCeti.AlgebraicGeometry.Curves.Genus.DegreeOne
+import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 
 /-!
 # Numerical recognition of exceptional curves
 
 An exceptional curve of the first kind `E` is, by definition, an effective Cartier divisor
 isomorphic to a projective line `ℙ¹_κ` on which the normal bundle `𝒪_X(E)|_E` is `𝒪(-1)`
-(`AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind`). Over an algebraically
-closed field `k` this can be read off from two numbers: an effective Cartier divisor `E` that is a
-curve over `k` is exceptional of the first kind exactly when it has arithmetic genus zero,
-`dim_k H¹(E, 𝒪_E) = 0`, and self-intersection `E · E = -1`. Over any base field `k`, the criterion
-is `H¹(E, 𝒪_E) = 0` and `E · E = -dim_k H⁰(E, 𝒪_E)`. The conormal bundle then has degree one
-over the constant field `Γ(E, 𝒪_E)`, so the genus-zero curve is a projective line over that field.
+(`AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind`). Over any base field `k`
+this can be read off from numerical invariants: an integral effective Cartier divisor `E`, proper
+of dimension at most one over `k`, is exceptional of the first kind exactly when
+`H¹(E, 𝒪_E) = 0` and `E · E = -dim_k H⁰(E, 𝒪_E)`. The conormal bundle then has degree one over
+the constant field `Γ(E, 𝒪_E)`, so the genus-zero curve is a projective line over that field.
+Over an algebraically closed field `k` the criterion for a curve over `k` becomes arithmetic
+genus zero, `dim_k H¹(E, 𝒪_E) = 0`, and self-intersection `E · E = -1`.
 
-The self-intersection is the degree `deg_k 𝒪_X(E)|_E` of the normal bundle. On a projective
-scheme over `k` it is also the square of the class of `𝒪_X(E)` under the surface intersection
-pairing `TauCeti.AlgebraicGeometry.Chow.classIntersectionNumber`.
+The self-intersection is the degree `deg_k 𝒪_X(E)|_E` of the normal bundle. Its comparison with
+the surface intersection pairing of a projective scheme is in
+`TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Numerical.Projective`.
 
 ## Main results
 
@@ -38,9 +37,6 @@ In the namespace `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier`:
 * `isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_intersectionNumber`: over an
   algebraically closed field, an effective Cartier divisor that is a curve is exceptional of the
   first kind if and only if it has genus zero and normal bundle of degree `-1`.
-* `isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_classIntersectionNumber`: the
-  same, with the self-intersection computed by the surface intersection pairing of a projective
-  scheme.
 
 In the namespace `AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind`:
 
@@ -51,6 +47,9 @@ In the namespace `AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFi
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Theorem V.5.7 (Castelnuovo) and
   Example IV.1.3.5.
+* [The Stacks Project, Lemma 55.11.5 (Tag 0CA6)](https://stacks.math.columbia.edu/tag/0CA6),
+  whose proof recognizes a component of genus zero and self-intersection minus its weight as an
+  exceptional curve of the first kind.
 * Adapted from [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
   `QPainleve/AlgebraicGeometry/IntersectionNumber/ExceptionalCurve/Numerical.lean`.
 -/
@@ -70,7 +69,11 @@ namespace IsEffectiveCartier
 
 /-- An integral effective Cartier divisor, proper of dimension at most one over a field `k`,
 is exceptional of the first kind exactly when its first structure-sheaf cohomology vanishes
-and its self-intersection is minus the degree of its constant field over `k`. -/
+and its self-intersection is minus the degree of its constant field over `k`. The converse
+direction is the argument for `(-1)`-indices in the proof of
+[Stacks, Lemma 55.11.5 (Tag 0CA6)](https://stacks.math.columbia.edu/tag/0CA6): the conormal
+bundle has degree one over the constant field, so the genus-zero curve is a projective line
+over that field. -/
 theorem isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_selfIntersection
     {k : Type u} [Field k] {X : Scheme.{u}} {I : X.IdealSheafData}
     [I.subscheme.Over (Spec (.of k))] [IsIntegral I.subscheme]
@@ -132,30 +135,12 @@ theorem isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_intersectio
       finrank k (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 1) = 0 ∧
         LineBundleClass.intersectionNumber k I.subschemeι
           (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ = -1 := by
-  have hconst : Function.Surjective (baseRingToGlobalSections k I.subscheme) := by
-    rw [funext (baseRingToGlobalSections_apply k _)]
-    exact (appTop_bijective_of_isAlgClosed_of_isReduced_of_connectedSpace _ k).surjective.comp
-      (Scheme.ΓSpecIso (.of k)).symm.commRingCatIsoToRingEquiv.surjective
+  have hconst :=
+    (bijective_baseRingToGlobalSections_of_isAlgClosed_of_isReduced_of_connectedSpace
+      I.subscheme k).surjective
   rw [hI.isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_selfIntersection
       (k := k) (IsCurveOver.topologicalKrullDim_eq_one k).le,
     finrank_cohomology_zero_trivial_eq_one_of_surjective k hconst, Nat.cast_one]
-
-/-- **Numerical recognition of exceptional curves on a projective scheme.** Over an algebraically
-closed field `k`, an effective Cartier divisor `E` on a projective `k`-scheme `X` that is a curve
-over `k` is an exceptional curve of the first kind if and only if it has genus zero,
-`dim_k H¹(E, 𝒪_E) = 0`, and the class of `𝒪_X(E)` has square `-1` under the surface intersection
-pairing. -/
-theorem isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_classIntersectionNumber
-    [X.Over (Spec (.of k))] [X.IsProjectiveOver k] [I.subscheme.IsCurveOver k]
-    (hI : I.IsEffectiveCartier) :
-    I.IsExceptionalCurveOfFirstKind ↔
-      finrank k (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 1) = 0 ∧
-        Chow.classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
-          (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ = -1 := by
-  have : IsIntegral I.subscheme := IsCurveOver.toIsIntegral (k := k)
-  rw [Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf k I hI
-    (IsCurveOver.topologicalKrullDim_eq_one k).le]
-  exact hI.isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_intersectionNumber
 
 end IsEffectiveCartier
 

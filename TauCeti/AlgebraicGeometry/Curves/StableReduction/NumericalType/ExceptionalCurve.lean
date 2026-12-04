@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.NumericalType.Minimal
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.NumericalType.RegularModel
-public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Numerical
-import TauCeti.AlgebraicGeometry.SpecialFiber.Dimension
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Numerical.Basic
 
 /-!
 # Exceptional components and numerical `(-1)`-indices
@@ -27,6 +26,8 @@ This connects the possible exceptional-curve contractions of a regular model wit
 * [The Stacks Project, Section 55.9](https://stacks.math.columbia.edu/tag/0C5Y), for the
   numerical type of a regular model, and
   [Tag 0C76](https://stacks.math.columbia.edu/tag/0C76) for `(-1)`-indices.
+* [The Stacks Project, Lemma 55.11.5 (Tag 0CA6)](https://stacks.math.columbia.edu/tag/0CA6),
+  comparing minimal models with minimal numerical types componentwise.
 * Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 9.3.1.
 -/
 
@@ -52,7 +53,8 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
 
 /-- A special-fibre component of a regular model, with its reduced structure, is an
 exceptional curve of the first kind exactly when its numerical index has genus zero and
-self-intersection minus its weight. -/
+self-intersection minus its weight. This is the componentwise criterion in the proof of
+[Stacks, Lemma 55.11.5 (Tag 0CA6)](https://stacks.math.columbia.edu/tag/0CA6). -/
 theorem isMinusOneIndex_specialFiberNumericalType_iff
     (i : (toBase.specialFiberNumericalType hX hη hC hπ hconn).Component) :
     (toBase.specialFiberNumericalType hX hη hC hπ hconn).IsMinusOneIndex i ↔

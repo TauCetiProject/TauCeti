@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.ConstantField
 public import TauCeti.AlgebraicGeometry.Cohomology.FieldTower
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
+import TauCeti.AlgebraicGeometry.Cohomology.Genus
 
 /-!
 # The Euler-characteristic degree of a line bundle
@@ -242,24 +243,18 @@ theorem LineBundleClass.finrank_cohomology_zero_trivial_dvd_eulerDegree (hX : Is
 
 variable {k} in
 /-- A degree-one line-bundle class on an integral scheme universally closed over a field forces
-all global functions to be constant. -/
+all global functions to be constant: the degree `[Γ(X, 𝒪_X) : k]` of the constant field divides
+the degree one. This is the first step of implication (7) in the proof of
+[Stacks, Proposition 53.10.4 (Tag 0C6U)](https://stacks.math.columbia.edu/tag/0C6U). -/
 theorem LineBundleClass.bijective_baseRingToGlobalSections_of_eulerDegree_eq_one
     [IsIntegral X] [UniversallyClosed (X ↘ Spec (.of k))] (a : LineBundleClass X)
     (ha : a.eulerDegree k = 1) :
     Function.Bijective (Scheme.Modules.baseRingToGlobalSections k X) := by
-  let M : X.Modules := SheafOfModules.unit X.ringCatSheaf
-  let : Module k (Scheme.Modules.Cohomology M 0) := Scheme.Modules.cohomologyBaseModule k X M 0
-  let : Algebra k Γ(X, ⊤) := (Scheme.Modules.baseRingToGlobalSections k X).toAlgebra
   have hdvd := LineBundleClass.finrank_cohomology_zero_trivial_dvd_eulerDegree k
     (isField_of_universallyClosed k (X ↘ Spec (.of k))) a
   rw [ha] at hdvd
-  have hrank := Int.eq_one_of_dvd_one (Nat.cast_nonneg _) hdvd
-  apply Algebra.finrank_eq_one_iff_bijective_algebraMap.mp
-  -- The global sections of the unit module are the global functions with their base action.
-  change finrank k Γ(M, ⊤) = 1
-  rw [← (Scheme.Modules.cohomologyZeroBaseLinearEquiv k X M).finrank_eq,
-    ← (Scheme.Modules.trivialCohomologyBaseLinearEquiv k X 0).finrank_eq]
-  exact_mod_cast hrank
+  refine (finrank_cohomology_zero_trivial_eq_one_iff_bijective k).mp ?_
+  exact_mod_cast Int.eq_one_of_dvd_one (Nat.cast_nonneg _) hdvd
 
 variable (κ : Type u) [Field κ] [X.Over (Spec (.of κ))]
 

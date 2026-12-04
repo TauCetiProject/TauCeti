@@ -5,25 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Minimal.Basic
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.NumericalType
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.NumericalType.ExceptionalCurve
 
 /-!
-# Relative minimality of regular models
+# Relative minimality and minimal numerical types
 
-A model is relatively minimal when none of the reduced irreducible components of its special fibre
-is an exceptional curve of the first kind. For a regular proper model with a numerical type, this
-is equivalent to numerical minimality, which allows the numerical classification and torsion
+For a regular proper model with a numerical type, relative minimality is equivalent to numerical
+minimality: a reduced component of the special fibre is an exceptional curve of the first kind
+exactly when its index is a `(-1)`-index. This allows the numerical classification and torsion
 bounds for minimal types to be applied to the model.
 
-See [Stacks Project, Definition 55.8.4](https://stacks.math.columbia.edu/tag/0C2V).
+## References
+
+* [The Stacks Project, Lemma 55.11.5 (Tag 0CA6)](https://stacks.math.columbia.edu/tag/0CA6):
+  a regular proper model is minimal exactly when its numerical type is minimal.
 -/
 
 public section
 
-open CategoryTheory AlgebraicGeometry IsLocalRing Order
+open AlgebraicGeometry IsLocalRing Order
 open TauCeti.AlgebraicGeometry
-open AlgebraicGeometry.Scheme.IdealSheafData (vanishingIdeal)
 
 universe u
 
@@ -33,24 +36,11 @@ variable {R K : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   [Field K] [Algebra R K] [IsFractionRing R K] {C : Scheme.{u}} {toK : C ⟶ Spec (.of K)}
   (M : Model R K C toK)
 
-/-- A regular model is relatively minimal when no reduced component of its special fibre is an
-exceptional curve of the first kind. -/
-def IsRelativelyMinimal : Prop :=
-  ∀ x : CodimensionOnePoint M.total, M.toBase x = closedPoint R →
-    ¬ (vanishingIdeal ⟨closure {(x : M.total)}, isClosed_closure⟩).IsExceptionalCurveOfFirstKind
-
-/-- Relative minimality means that the reduced closures of all vertical codimension-one points
-fail the exceptional-curve criterion. -/
-theorem isRelativelyMinimal_iff :
-    M.IsRelativelyMinimal ↔ ∀ x : CodimensionOnePoint M.total, M.toBase x = closedPoint R →
-      ¬ (vanishingIdeal
-        ⟨closure {(x : M.total)}, isClosed_closure⟩).IsExceptionalCurveOfFirstKind :=
-  Iff.rfl
-
 attribute [local instance] Model.isNoetherian_total
 
 /-- A proper regular model with a numerical type is relatively minimal exactly when that type
-has no `(-1)`-index. -/
+has no `(-1)`-index. This is
+[Stacks, Lemma 55.11.5 (Tag 0CA6)](https://stacks.math.columbia.edu/tag/0CA6). -/
 theorem isRelativelyMinimal_iff_numericalType_isMinimal [M.IsProper] [IsIntegral M.total]
     [TauCeti.AlgebraicGeometry.IsRegular M.total] [ConnectedSpace (specialFiber R M.toBase).left]
     (hX : ∀ x : M.total, coheight x ≤ 2)
