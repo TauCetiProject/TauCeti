@@ -133,7 +133,7 @@ theorem toDistr_fourierOperatorMultiplierCLM_eq_lp_of_toDistr_eq {u : H^{s}(E, F
       (by rw [h, toDistr_toLpₗᵢ_zero_symm_apply]),
     ← toDistr_toLpₗᵢ_zero_symm_apply]
   congr 1
-  simp only [fourierOperatorMultiplierCLM_eq_iff, toLpₗᵢ_symm_apply_eq_ofLp, toLp_ofLp]
+  simp [fourierOperatorMultiplierCLM_eq_iff]
 
 /-- For `s ≥ 0`, the multiplier commutes with the inclusion `Hˢ ⊆ L²`. -/
 theorem inclusionLp_fourierOperatorMultiplierCLM (hs : 0 ≤ s) (u : H^{s}(E, F)) :
@@ -154,8 +154,7 @@ theorem toDistr_fourierOperatorMultiplierCLM_eq_besselPotential {u : H^{s}(E, F)
   have hT : fourierOperatorMultiplierCLM (s - r) m
       ((toLpₗᵢ E F (s - r) 2).symm (toLpₗᵢ E F s 2 u)) =
         (toLpₗᵢ E G (s - r) 2).symm (toLpₗᵢ E G s 2 (fourierOperatorMultiplierCLM s m u)) := by
-    simp only [fourierOperatorMultiplierCLM_eq_iff, toLpₗᵢ_symm_apply_eq_ofLp, toLp_ofLp,
-      toLpₗᵢ_apply, toLp_fourierOperatorMultiplierCLM]
+    simp [fourierOperatorMultiplierCLM_eq_iff]
   rw [← toDistr_fourierOperatorMultiplierCLM_eq_of_toDistr_eq m hw, hT,
     toDistr_toLpₗᵢ_symm_toLpₗᵢ, sub_sub_cancel]
 

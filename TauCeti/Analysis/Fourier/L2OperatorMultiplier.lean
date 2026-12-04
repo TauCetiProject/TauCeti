@@ -59,6 +59,7 @@ def fourierOperatorMultiplierCLM (m : Lp (F →L[ℂ] G) ∞ (volume : Measure E
 variable (m : Lp (F →L[ℂ] G) ∞ (volume : Measure E)) (f : Lp F 2 (volume : Measure E))
 
 /-- On the Fourier side, the multiplier with symbol `m` is the pointwise multiplication by `m`. -/
+@[simp]
 theorem fourier_fourierOperatorMultiplierCLM :
     𝓕 (fourierOperatorMultiplierCLM m f) = operatorMultiplication 2 m (𝓕 f) :=
   fourier_fourierInv_eq _
