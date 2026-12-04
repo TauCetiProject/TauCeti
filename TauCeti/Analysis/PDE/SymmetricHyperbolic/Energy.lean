@@ -8,13 +8,13 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Matrix.ContDiff
 
@@ -283,36 +283,18 @@ theorem LinearSystem.IsClassicalSolution.hasDerivAt_integral_dotProduct_A0
     (hR : ∀ s ∈ Icc 0 T, ∀ x, R < ‖x‖ → u s x = 0) :
     HasDerivAt (fun s ↦ ∫ x, u s x ⬝ᵥ (S.A0 s x *ᵥ u s x))
       (∫ x, (u t x ⬝ᵥ (S.energyMatrix t x *ᵥ u t x) + 2 * (u t x ⬝ᵥ F t x))) t := by
-  have hT : 0 < T := ht.1.trans ht.2
-  -- A bound for the derivative of the energy density on the compact set `[0, T] × B(0, R)`,
-  -- outside which it vanishes, dominates the derivatives at all times of `[0, T]`.
-  obtain ⟨C, hC⟩ := (isCompact_Icc.prod (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin n)) R)
-    ).exists_bound_of_continuousOn ((continuousOn_energyDensityDeriv hu hT hA0).mono
-      (prod_mono subset_rfl (subset_univ _)))
-  have hbound (s : ℝ) (hs : s ∈ Icc 0 T) (x : EuclideanSpace ℝ (Fin n)) :
-      ‖energyDensityDeriv S u T s x‖ ≤ (closedBall 0 R).indicator (fun _ ↦ C) x := by
-    by_cases hx : x ∈ closedBall 0 R
-    · rw [indicator_of_mem hx]
-      exact hC (s, x) ⟨hs, hx⟩
-    · rw [indicator_of_notMem hx, energyDensityDeriv_eq_zero hs hR hx, norm_zero]
   have hcont (s : ℝ) (hs : s ∈ Ioo 0 T) :
       Continuous fun x ↦ u s x ⬝ᵥ (S.A0 s x *ᵥ u s x) :=
     have hus := (hu.contDiff_space hs).continuous
     hus.dotProduct (((continuous_A0 hA0.continuous).comp
       (continuous_const.prodMk continuous_id)).matrix_mulVec hus)
-  have hmain := hasDerivAt_integral_of_dominated_loc_of_deriv_le (Ioo_mem_nhds ht.1 ht.2)
-    (F := fun s x ↦ u s x ⬝ᵥ (S.A0 s x *ᵥ u s x)) (F' := energyDensityDeriv S u T)
-    (Filter.eventually_of_mem (Ioo_mem_nhds ht.1 ht.2) fun s hs ↦ (hcont s hs).aestronglyMeasurable)
-    ((hcont t ht).integrable_of_hasCompactSupport
-      (HasCompactSupport.intro (isCompact_closedBall 0 R) fun x hx ↦ by
-        simp [hR t (Ioo_subset_Icc_self ht) x (by simpa using hx)]))
-    (integrable_energyDensityDeriv hu hT hA0 hR (Ioo_subset_Icc_self ht)).aestronglyMeasurable
-    (Filter.Eventually.of_forall fun x s hs ↦ hbound s (Ioo_subset_Icc_self hs) x)
-    ((integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator
-      measurableSet_closedBall)
-    (Filter.Eventually.of_forall fun x s hs ↦ hasDerivAt_energyDensity hu hs hA0 x)
   rw [integral_energyMatrix_eq hu ht hA0 hA hS0 hS hR]
-  exact hmain.2
+  exact hasDerivAt_integral_of_compact_support (Ioo_mem_nhds ht.1 ht.2)
+    (isCompact_closedBall 0 R) hcont
+    ((continuousOn_energyDensityDeriv hu (ht.1.trans ht.2) hA0).mono
+      (prod_mono Ioo_subset_Icc_self subset_rfl))
+    (fun s hs x ↦ hasDerivAt_energyDensity hu hs hA0 x)
+    fun s hs x hx ↦ by simp [hR s (Ioo_subset_Icc_self hs) x (by simpa using hx)]
 
 /-- **The integrated energy identity.** For a classical solution `u` on `[0, T]` vanishing
 outside the closed ball of radius `R` at every time of `[0, T]`, with `A⁰` jointly `C¹`, and with
