@@ -131,13 +131,10 @@ private theorem shiftPropagator_apply_apply
     (hS : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) (c : ℝ) (t : unitInterval) (u v : F) :
     imInnerSymplecticForm F (shiftPropagator S c t u) (shiftPropagator S c t v) =
       imInnerSymplecticForm F u v := by
-  have hB (u w : F) : (imInnerSymplecticForm F).toBilinForm.toContinuousBilinearMap u w =
-      imInnerSymplecticForm F u w :=
-    LinearMap.toContinuousBilinearMap_apply _ _ _
-  simpa only [shiftPropagator_apply, hB] using
-    apply_dysonSeriesLeft_apply_dysonSeriesLeft (continuous_shift S c)
-    (imInnerSymplecticForm F).toBilinForm.toContinuousBilinearMap
-    (fun r u w ↦ by simpa only [hB] using shift_skew hS c r u w) t u v
+  simpa only [shiftPropagator_apply] using apply_dysonSeriesLeft_sub_smul_apply
+    (J := fun _ ↦ AlmostComplexStructure.ofComplexModule F) (AddCircle.continuous_comp_coe S)
+    continuous_const (fun _ ↦ imInnerSymplecticForm_compatible.invariant)
+    (fun r u w ↦ by simpa using hS r u w) c t u v
 
 /-- The Conley–Zehnder index of the propagator of `ζ' = (S_t - c J₀) ζ` on `[0, 1]`. -/
 private def shiftConleyZehnderIndex (S : C(AddCircle (1 : ℝ), F →L[ℝ] F))

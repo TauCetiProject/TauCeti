@@ -40,8 +40,10 @@ index of a Floer cylinder between nondegenerate orbits is computed from. Let
 `Ψ_μ = TauCeti.dysonSeriesLeft (S μ)` be the propagator of `ζ' = S μ t ζ`, a path of linear
 symplectic maps from the identity, with return map `Ψ_μ(1)`.
 
-This file proves Robbin and Salamon's identification of the spectral flow of these operators with
-the Conley–Zehnder index of their propagators.
+This file proves Robbin and Salamon's regular-crossing formula for these operators, and identifies
+their spectral flow with the Conley–Zehnder index of the path of return maps, for `C¹` families
+whose crossings are regular. The difference `CZ(Ψ_b) - CZ(Ψ_a)` of the propagators, for every
+continuous family, is in `TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ContinuousPath`.
 
 * **Crossings are fixed vectors of the return maps.** The kernel of `A_μ` is the space of periodic
   solutions of `ζ' = S μ t ζ`, identified with the fixed vectors of `Ψ_μ(1)` by evaluation at `0`
@@ -76,8 +78,8 @@ the Conley–Zehnder index of their propagators.
 For the weight shifts `S μ = S - μ J₀`, whose asymptotic operators are `A - μ ι`, the crossing
 forms of the return maps are positive definite
 (`TauCeti.Floer.posDef_crossingForm_dysonSeriesLeft_sub_smul`), so every crossing is regular and
-both sides count the eigenvalues of `A` crossed. The formula here is the general statement for a
-`C¹` path of loops with regular crossings.
+both sides count the eigenvalues of `A` crossed. The formula here applies to every `C¹` path of
+loops with regular crossings.
 
 ## Main results
 
