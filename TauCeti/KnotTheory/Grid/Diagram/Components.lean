@@ -344,10 +344,8 @@ theorem exists_bijOn_componentOfColumn :
 components. -/
 theorem card_eq_componentCount_of_bijOn {S : Finset (Fin n)}
     (hS : Set.BijOn G.componentOfColumn S Set.univ) : S.card = G.componentCount := by
-  classical
-  rw [← G.card_components, ← Finset.card_image_of_injOn hS.injOn, ← Finset.card_univ]
-  congr 1
-  rw [← Finset.coe_inj, Finset.coe_image, hS.image_eq, Finset.coe_univ]
+  rw [← G.card_components, ← Finset.card_univ]
+  exact Set.BijOn.finsetCard_eq _ (by rwa [Finset.coe_univ])
 
 /-- If the columns `S` meet every link component, every column lies on the component of a column
 of `S`. -/
