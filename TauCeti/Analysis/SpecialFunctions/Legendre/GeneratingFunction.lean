@@ -78,25 +78,27 @@ private theorem mk_legP_ode (z : ℂ) :
           ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)) =
       (PowerSeries.C z - PowerSeries.X) * PowerSeries.mk fun n =>
           ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
-  have h0 := legP_succ_succ 0 z
-  rw [legP_zero, legP_one] at h0
+  have h0 : 2 * ((shiftedLegendre 2).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) =
+      3 * z ^ 2 - 1 := by
+    convert legP_succ_succ 0 z using 1 <;> simp
+    ring
   set P : ℕ → ℂ := fun n => ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)
-  rw [show (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) *
+  -- Put each power of X on the left so coefficient extraction uses the shift lemmas.
+  have hdistrib : (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) *
       PowerSeries.derivative (PowerSeries.mk P) = PowerSeries.derivative (PowerSeries.mk P) -
         PowerSeries.C (2 * z) * (PowerSeries.X * PowerSeries.derivative (PowerSeries.mk P)) +
-        PowerSeries.X * (PowerSeries.X * PowerSeries.derivative (PowerSeries.mk P)) by ring,
-    sub_mul, mul_comm (PowerSeries.C z)]
+        PowerSeries.X * (PowerSeries.X * PowerSeries.derivative (PowerSeries.mk P)) := by ring
+  rw [hdistrib, sub_mul, mul_comm (PowerSeries.C z)]
   ext n
   rcases n with _ | _ | n
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_zero_X_mul,
       PowerSeries.coeff_derivative, PowerSeries.coeff_mk, PowerSeries.coeff_mul_C]
-    simp only [P, legP_zero, legP_one z]
+    simp [P]
     ring
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
       PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_derivative, PowerSeries.coeff_mk,
       PowerSeries.coeff_mul_C]
-    simp only [P, legP_zero, legP_one z]
-    push_cast at h0 ⊢
+    simp [P]
     linear_combination h0
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
       PowerSeries.coeff_derivative, PowerSeries.coeff_mk, PowerSeries.coeff_mul_C]
@@ -118,14 +120,15 @@ theorem mk_legP_sq_mul_eq_one (z : ℂ) :
         (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) =
           -PowerSeries.C (2 * z) + 2 * PowerSeries.X := by
       simp [two_mul]
-    rw [Derivation.leibniz, PowerSeries.derivative_pow, hQ, Derivation.map_one_eq_zero,
-      smul_eq_mul, smul_eq_mul, Nat.add_one_sub_one 1, pow_one, Nat.cast_ofNat,
-      show PowerSeries.C (2 * z) = 2 * PowerSeries.C z by rw [map_mul, map_ofNat]]
+    have hC : PowerSeries.C (2 * z) = 2 * PowerSeries.C z := by rw [map_mul, map_ofNat]
+    rw [Derivation.leibniz, PowerSeries.derivative_pow, hQ]
+    simp only [Derivation.map_one_eq_zero, hC, smul_eq_mul, Nat.add_one_sub_one, pow_one,
+      Nat.cast_ofNat]
     have h := mk_legP_ode z
-    rw [show PowerSeries.C (2 * z) = 2 * PowerSeries.C z by rw [map_mul, map_ofNat]] at h
+    rw [hC] at h
     linear_combination (2 * G) * h
   · simp [G, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, pow_two, PowerSeries.coeff_mul,
-      legP_zero]
+      shiftedLegendre_zero]
 
 /-- The formal generating function of the Legendre polynomials at `z` is the product of the
 binomial series of `(1 - ζ₁X)^{-1/2}` and `(1 - ζ₂X)^{-1/2}` when `ζ₁ + ζ₂ = 2z` and `ζ₁ζ₂ = 1`. -/
@@ -134,39 +137,37 @@ private theorem rescale_binomialSeries_mul_eq_mk_legP {z ζ₁ ζ₂ : ℂ} (hs 
     PowerSeries.rescale (-ζ₁) (PowerSeries.binomialSeries ℂ (-1 / 2 : ℂ)) *
         PowerSeries.rescale (-ζ₂) (PowerSeries.binomialSeries ℂ (-1 / 2 : ℂ)) =
       PowerSeries.mk fun n => ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
-  set B : ℂ → PowerSeries ℂ := fun ζ =>
-    PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ (-1 / 2 : ℂ))
-  -- `(1 + X) B² = 1` for the binomial series `B` of `(1 + X)^{-1/2}`, rescaled by `X ↦ -ζX`
-  have hB (ζ : ℂ) : (1 - PowerSeries.C ζ * PowerSeries.X) * B ζ ^ 2 = 1 := by
-    have h : (1 + PowerSeries.X) * PowerSeries.binomialSeries ℂ (-1 / 2 : ℂ) ^ 2 = 1 := by
-      rw [← PowerSeries.binomialSeries_one (R := ℂ), pow_two, ← PowerSeries.binomialSeries_add,
-        ← PowerSeries.binomialSeries_add]
-      norm_num
-    have := congrArg (PowerSeries.rescale (-ζ)) h
-    rwa [map_mul, map_add, map_one, map_pow, PowerSeries.rescale_X, map_neg, neg_mul,
-      ← sub_eq_add_neg] at this
-  have hc (ζ : ℂ) : PowerSeries.constantCoeff (B ζ) = 1 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_rescale,
-      PowerSeries.binomialSeries_coeff, Ring.choose_zero_right, pow_zero, one_smul, one_mul]
+  have hB (ζ : ℂ) :
+      PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ (-1 / 2 : ℂ)) =
+        (1 - PowerSeries.C ζ * PowerSeries.X).binomialPow (-1 / 2 : ℂ) := by
+    rw [← PowerSeries.binomialPow_one_add_X,
+      PowerSeries.rescale_binomialPow (by simp)]
+    simp [sub_eq_add_neg]
   have hQ : 1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2 =
       (1 - PowerSeries.C ζ₁ * PowerSeries.X) * (1 - PowerSeries.C ζ₂ * PowerSeries.X) := by
     rw [← hs, map_add]
     have : PowerSeries.C ζ₁ * PowerSeries.C ζ₂ = (1 : PowerSeries ℂ) := by
       rw [← map_mul, hp, map_one]
     linear_combination -(PowerSeries.X ^ 2 : PowerSeries ℂ) * this
-  have hQ0 : (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2 : PowerSeries ℂ) ≠ 0 :=
-    fun h0 => by simpa using congrArg PowerSeries.constantCoeff h0
-  -- both sides are square roots of `(1 - 2zX + X²)⁻¹` with constant coefficient `1`
-  have hsq : (B ζ₁ * B ζ₂) ^ 2 = (PowerSeries.mk fun n =>
-      ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)) ^ 2 := by
-    refine mul_left_cancel₀ hQ0 ?_
-    rw [mk_legP_sq_mul_eq_one, hQ]
-    linear_combination (hB ζ₂) * ((1 - PowerSeries.C ζ₁ * PowerSeries.X) * B ζ₁ ^ 2) + hB ζ₁
-  refine (sq_eq_sq_iff_eq_or_eq_neg.1 hsq).resolve_right fun hneg => ?_
-  have h0 := congrArg PowerSeries.constantCoeff hneg
-  rw [map_mul, hc, hc, map_neg, ← PowerSeries.coeff_zero_eq_constantCoeff_apply,
-    PowerSeries.coeff_mk, legP_zero] at h0
-  norm_num at h0
+  rw [hB, hB, ← PowerSeries.binomialPow_mul (by simp) (by simp), ← hQ]
+  set Q := 1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2
+  set G := PowerSeries.mk fun n =>
+    ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)
+  have hQ0 : PowerSeries.constantCoeff Q = 1 := by simp [Q]
+  have hG0 : PowerSeries.constantCoeff G = 1 := by
+    simp [G, ← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+  -- Squaring is injective on series with constant coefficient one.
+  apply (PowerSeries.binomialPow_left_inj
+    (PowerSeries.constantCoeff_binomialPow hQ0 _) hG0 (Units.mk0 (2 : ℂ) (by norm_num))).mp
+  simp only [Units.val_mk0]
+  rw [PowerSeries.binomialPow_ofNat (PowerSeries.constantCoeff_binomialPow hQ0 _) 2,
+    PowerSeries.binomialPow_ofNat hG0 2]
+  have hQne : Q ≠ 0 := by
+    intro h
+    simp [h] at hQ0
+  refine mul_right_cancel₀ hQne ?_
+  rw [PowerSeries.pow_binomialPow_mul_eq_one hQ0 (by norm_num : 2 • (-1 / 2 : ℂ) = -1)]
+  exact ((mul_comm _ _).trans (mk_legP_sq_mul_eq_one z)).symm
 
 /-- The generating function of the Legendre polynomials in the product form: if
 `ζ₁ + ζ₂ = 2z`, `ζ₁ζ₂ = 1` and `|hζ₁|, |hζ₂| < 1`, then `∑ₙ Pₙ(z) hⁿ = (1 - 2zh + h²)^{-1/2}`. -/
@@ -194,6 +195,12 @@ private theorem hasSum_legP_mul_pow_of_add_of_mul {z ζ₁ ζ₂ h : ℂ} (hs : 
   rw [← Finset.mem_antidiagonal.1 hkl, pow_add]
   ring
 
+/-- The two roots associated to a Legendre argument have product and norm product one. -/
+private theorem legP_roots_mul_and_norm {z w : ℂ} (hw : w ^ 2 = z ^ 2 - 1) :
+    (z + w) * (z - w) = 1 ∧ ‖z + w‖ * ‖z - w‖ = 1 := by
+  have hp : (z + w) * (z - w) = 1 := by linear_combination -hw
+  exact ⟨hp, by rw [← norm_mul, hp, norm_one]⟩
+
 /-- **The generating function of the Legendre polynomials** (DLMF 14.7.19, and its complex form
 of DLMF §14.21(iii)): for every `z : ℂ`, every square root `w` of `z² - 1` and
 `|h| < min (|z + w|, |z - w|)`, `∑ₙ Pₙ(z) hⁿ = (1 - 2zh + h²)^{-1/2}`, with the principal power. -/
@@ -201,16 +208,13 @@ theorem hasSum_legP_mul_pow {z w h : ℂ} (hw : w ^ 2 = z ^ 2 - 1) (h₁ : ‖h�
     (h₂ : ‖h‖ < ‖z - w‖) :
     HasSum (fun n : ℕ => ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) * h ^ n)
       ((1 - 2 * z * h + h ^ 2) ^ (-1 / 2 : ℂ)) := by
-  have hp : (z + w) * (z - w) = 1 := by linear_combination -hw
+  obtain ⟨hp, hnorm⟩ := legP_roots_mul_and_norm hw
   -- `|z ± w| = |z ∓ w|⁻¹`, so `|h (z ± w)| < 1`
-  have hnorm : ‖z + w‖ * ‖z - w‖ = 1 := by rw [← norm_mul, hp, norm_one]
   refine hasSum_legP_mul_pow_of_add_of_mul (by ring) hp ?_ ?_
-  · rw [norm_mul]
-    calc ‖h‖ * ‖z + w‖ < ‖z - w‖ * ‖z + w‖ := by gcongr; exact (norm_nonneg h).trans_lt h₁
-      _ = 1 := by rw [mul_comm, hnorm]
-  · rw [norm_mul]
-    calc ‖h‖ * ‖z - w‖ < ‖z + w‖ * ‖z - w‖ := by gcongr; exact (norm_nonneg h).trans_lt h₂
-      _ = 1 := hnorm
+  · rwa [norm_mul, eq_inv_of_mul_eq_one_left hnorm,
+      mul_inv_lt_iff₀ (norm_pos_iff.2 (right_ne_zero_of_mul_eq_one hp)), one_mul]
+  · rwa [norm_mul, eq_inv_of_mul_eq_one_right hnorm,
+      mul_inv_lt_iff₀ (norm_pos_iff.2 (left_ne_zero_of_mul_eq_one hp)), one_mul]
 
 /-- The two Legendre roots have unit norm on the real interval `[-1, 1]`. -/
 private theorem legP_roots_of_abs_le_one {x : ℝ} (hx : 0 ≤ 1 - x ^ 2) :
@@ -275,8 +279,7 @@ theorem hasSum_legP_mul_inv_pow_succ {z w h : ℂ} (hw : w ^ 2 = z ^ 2 - 1) (h�
     HasSum (fun n : ℕ =>
         ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) * (h ^ (n + 1))⁻¹)
       (h⁻¹ * (1 - 2 * z * h⁻¹ + h⁻¹ ^ 2) ^ (-1 / 2 : ℂ)) := by
-  have hp : (z + w) * (z - w) = 1 := by linear_combination -hw
-  have hnorm : ‖z + w‖ * ‖z - w‖ = 1 := by rw [← norm_mul, hp, norm_one]
+  obtain ⟨hp, hnorm⟩ := legP_roots_mul_and_norm hw
   have hpos₁ : 0 < ‖z + w‖ := norm_pos_iff.2 (left_ne_zero_of_mul_eq_one hp)
   have hpos₂ : 0 < ‖z - w‖ := norm_pos_iff.2 (right_ne_zero_of_mul_eq_one hp)
   -- `|h⁻¹| < |z ∓ w|⁻¹ = |z ± w|`
