@@ -178,15 +178,13 @@ theorem classMap_map {A' E' : Type*} {G' : Type u} [CommGroup A'] [Group E'] [Gr
     (hright : S'.rightHom.comp φ = β.comp S.rightHom)
     (ψ : Rep.trivial k G k ⟶ Rep.res β (Rep.trivial k G' k)) (x : H2 (Rep.trivial k G k)) :
     S'.classMap k hS' (map β ψ 2 x) = ψ.hom 1 • α (S.classMap k hS x) := by
-  have hφ (u : G) : S'.rightHom (φ (S.surjInvRightHom u)) = β u := by
-    rw [← MonoidHom.comp_apply, hright, MonoidHom.comp_apply, Section.rightHom_section]
-  have hd (u : G) :
-      ∃ a, S'.inl a = φ (S.surjInvRightHom u) * (S'.surjInvRightHom (β u))⁻¹ := by
-    rw [← MonoidHom.mem_range, S'.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv,
-      hφ, Section.rightHom_section, mul_inv_cancel]
+  have hd (u : G) : ∃ a, φ (S.surjInvRightHom u) = S'.inl a * S'.surjInvRightHom (β u) := by
+    obtain ⟨a, ha⟩ : φ (S.surjInvRightHom u) * (S'.surjInvRightHom (β u))⁻¹ ∈ S'.inl.range := by
+      rw [S'.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv,
+        S.surjInvRightHom.rightHom_map_section φ β hright, Section.rightHom_section,
+        mul_inv_cancel]
+    exact ⟨a, by rw [ha, inv_mul_cancel_right]⟩
   choose d hd using hd
-  have hc (a : A') (e : E') : e * S'.inl a = S'.inl a * e :=
-    Subgroup.mem_center_iff.mp (hS' ⟨a, rfl⟩) e
   -- the factor sets of `S` and `S'` correspond up to the coboundary of `d`
   have key (g h : G) : α (Additive.ofMul (factorSetFun S.surjInvRightHom (g, h))) =
       Additive.ofMul (d g) + Additive.ofMul (d h) +
@@ -194,20 +192,16 @@ theorem classMap_map {A' E' : Type*} {G' : Type u} [CommGroup A'] [Group E'] [Gr
           Additive.ofMul (d (g * h)) := by
     apply Additive.toMul.injective
     apply S'.inl_injective
-    have hτ (u : G) : φ (S.surjInvRightHom u) = S'.inl (d u) * S'.surjInvRightHom (β u) := by
-      rw [hd, inv_mul_cancel_right]
-    rw [← hinl, inl_factorSetFun, map_mul φ, map_mul φ, map_inv φ, hτ, hτ, hτ, map_mul β,
-      toMul_sub, toMul_add, toMul_add, toMul_ofMul, toMul_ofMul, toMul_ofMul, toMul_ofMul,
-      map_div, map_mul S'.inl, map_mul S'.inl, inl_factorSetFun, mul_assoc (S'.inl (d g)),
-      ← mul_assoc (S'.surjInvRightHom (β g)), hc (d h) (S'.surjInvRightHom (β g)), div_eq_mul_inv]
-    group
+    rw [← hinl,
+      S.surjInvRightHom.map_inl_factorSetFun_of_le_center S'.surjInvRightHom hS' φ β d hd]
+    simp only [toMul_sub, toMul_add, toMul_ofMul]
   have hchain : S'.evalFactorSet k S'.surjInvRightHom ∘ₗ (chainsMap₂ β ψ).hom =
       ψ.hom 1 • (α ∘ₗ S.evalFactorSet k S.surjInvRightHom -
         linearCombination k (fun g ↦ Additive.ofMul (d g)) ∘ₗ (d₂₁ (Rep.trivial k G k)).hom) := by
     refine lhom_ext fun ⟨g, h⟩ n ↦ ?_
     have hψ : ψ.hom.toLinearMap n = n * ψ.hom 1 := by
-      rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
-      rfl
+      rw [Representation.IntertwiningMap.toLinearMap_apply, ← smul_eq_mul, ← map_smul,
+        smul_eq_mul, mul_one]
     simp only [LinearMap.comp_apply, ModuleCat.hom_ofHom, lmapDomain_apply, mapDomain_single,
       Prod.map_apply, mapRange.linearMap_apply, mapRange_single, LinearMap.smul_apply,
       LinearMap.sub_apply]
@@ -218,8 +212,8 @@ theorem classMap_map {A' E' : Type*} {G' : Type u} [CommGroup A'] [Group E'] [Gr
   refine H2_induction_on x fun z ↦ ?_
   rw [H2π_comp_map_apply, S'.classMap_H2π hS' S'.surjInvRightHom,
     S.classMap_H2π hS S.surjInvRightHom, coe_mapCycles₂]
-  have := LinearMap.congr_fun hchain z
-  simpa [LinearMap.mem_ker.1 z.property] using this
+  rw [← LinearMap.comp_apply, hchain, LinearMap.smul_apply, LinearMap.sub_apply,
+    LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mem_ker.1 z.property, map_zero, sub_zero]
 
 variable (k) in
 /-- A split central extension has zero class map: a splitting is a section with trivial factor

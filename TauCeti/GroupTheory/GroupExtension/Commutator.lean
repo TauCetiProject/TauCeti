@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupExtension.Basic
 import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.GroupExtension.Basic
 
 /-!
 # Commutators of lifts in a group extension
@@ -92,11 +93,6 @@ theorem liftCommutator_eq_one_iff_commute (hS : S.inl.range ≤ Subgroup.center 
     S.liftCommutator h = 1 ↔ Commute X Y := by
   rw [S.liftCommutator_eq_iff hS h hX hY, map_one, commutatorElement_eq_one_iff_commute]
 
-/-- In a central extension, conjugation fixes the image of a lift commutator. -/
-theorem conj_inl_liftCommutator (hS : S.inl.range ≤ Subgroup.center E) (h : Commute x y)
-    (e : E) : e * S.inl (S.liftCommutator h) * e⁻¹ = S.inl (S.liftCommutator h) :=
-  mul_inv_eq_of_eq_mul (Subgroup.mem_center_iff.mp (hS ⟨_, rfl⟩) e)
-
 /-- `κ_E(y, x) = κ_E(x, y)⁻¹`. -/
 theorem liftCommutator_symm (h : Commute x y) :
     S.liftCommutator h.symm = (S.liftCommutator h)⁻¹ := by
@@ -133,7 +129,7 @@ theorem liftCommutator_mul_left (hS : S.inl.range ≤ Subgroup.center E) (hxz : 
   rw [S.inl_liftCommutator hS _ (X := S.surjInvRightHom x * S.surjInvRightHom y)
       (by simp) (S.surjInvRightHom.rightHom_section z), commutatorElement_mul_left_eq_conj_mul,
     ← S.inl_liftCommutator_surjInvRightHom hyz, ← S.inl_liftCommutator_surjInvRightHom hxz,
-    S.conj_inl_liftCommutator hS, map_mul]
+    conj_inl_of_le_center hS, map_mul]
   exact (Subgroup.mem_center_iff.mp (hS ⟨_, rfl⟩) _).symm
 
 /-- In a central extension, `κ_E(x, y z) = κ_E(x, y) κ_E(x, z)`. -/
@@ -145,7 +141,7 @@ theorem liftCommutator_mul_right (hS : S.inl.range ≤ Subgroup.center E) (hxy :
       (Y := S.surjInvRightHom y * S.surjInvRightHom z) (by simp),
     commutatorElement_mul_right_eq_mul_conj, ← S.inl_liftCommutator_surjInvRightHom hxy,
     ← S.inl_liftCommutator_surjInvRightHom hxz, mul_assoc _ (S.surjInvRightHom y),
-    mul_assoc (S.inl _), S.conj_inl_liftCommutator hS, map_mul]
+    mul_assoc (S.inl _), conj_inl_of_le_center hS, map_mul]
 
 /-- In a split central extension every lift commutator is trivial: the values of a splitting at
 commuting elements are commuting lifts. -/
@@ -162,9 +158,8 @@ theorem map_liftCommutator {A' E' G' : Type*} [Group A'] [Group E'] [Group G']
     (α : A →* A') (β : G →* G') (hinl : φ.comp S.inl = S'.inl.comp α)
     (hright : S'.rightHom.comp φ = β.comp S.rightHom) (h : Commute x y) :
     S'.liftCommutator (h.map β) = α (S.liftCommutator h) := by
-  have hφ (z : G) : S'.rightHom (φ (S.surjInvRightHom z)) = β z := by
-    rw [← MonoidHom.comp_apply, hright, MonoidHom.comp_apply, Section.rightHom_section]
-  rw [S'.liftCommutator_eq_iff hS' _ (hφ x) (hφ y), ← MonoidHom.comp_apply S'.inl, ← hinl,
+  rw [S'.liftCommutator_eq_iff hS' _ (S.surjInvRightHom.rightHom_map_section φ β hright x)
+      (S.surjInvRightHom.rightHom_map_section φ β hright y), ← MonoidHom.comp_apply S'.inl, ← hinl,
     MonoidHom.comp_apply, inl_liftCommutator_surjInvRightHom, map_commutatorElement]
 
 end GroupExtension

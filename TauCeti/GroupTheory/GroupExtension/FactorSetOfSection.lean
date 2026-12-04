@@ -71,6 +71,8 @@ bookkeeping (`TauCeti.GroupExtension.factorSetFun`, `TauCeti.GroupExtension.norm
   product built from `α`, using its canonical section, returns `α`.
 * `TauCeti.GroupExtension.isMulCoboundary₂_div`: two normalized sections give factor sets that
   differ by a multiplicative `2`-coboundary.
+* `GroupExtension.Section.map_inl_factorSetFun_of_le_center`: a map of extensions into a central
+  extension carries the factor set of a section to that of a target section, up to a coboundary.
 
 ## References
 
@@ -431,6 +433,28 @@ theorem _root_.GroupExtension.Section.factorSetFun_div_factorSetFun_of_le_center
         TauCeti.trivialMulDistribMulAction_smul) g h
 
 end CentralCoboundary
+
+section MapCentral
+
+variable [Group M] {S : GroupExtension M E G} {M' E' G' : Type*} [Group M'] [Group E'] [Group G']
+  {S' : GroupExtension M' E' G'}
+
+/-- **Pushing a section along a map of extensions into a central extension changes its factor set
+by a coboundary.** Let `φ : E →* E'` induce `β : G →* G'` on the quotients, and write
+`φ (σ g) = d(g) σ'(β g)` with `d(g) ∈ M'` for sections `σ` of `S` and `σ'` of `S'`. If `S'` is
+central, then `φ` sends the factor `f(g, h)` of `σ` to `d(g) d(h) f'(β g, β h) d(gh)⁻¹`, where `f'`
+is the factor set of `σ'`. -/
+theorem _root_.GroupExtension.Section.map_inl_factorSetFun_of_le_center (σ : S.Section)
+    (σ' : S'.Section) (hS' : S'.inl.range ≤ Subgroup.center E') (φ : E →* E') (β : G →* G')
+    (d : G → M') (hσ : ∀ g, φ (σ g) = S'.inl (d g) * σ' (β g)) (g h : G) :
+    φ (S.inl (factorSetFun σ (g, h))) =
+      S'.inl (d g * d h * factorSetFun σ' (β g, β h) / d (g * h)) := by
+  have hc : Commute (σ' (β g)) (S'.inl (d h)) :=
+    Subgroup.mem_center_iff.mp (hS' ⟨d h, rfl⟩) (σ' (β g))
+  simp only [inl_factorSetFun, map_mul, map_inv, hσ, div_eq_mul_inv, mul_inv_rev, mul_assoc,
+    hc.left_comm]
+
+end MapCentral
 
 section EvalFactorSet
 
