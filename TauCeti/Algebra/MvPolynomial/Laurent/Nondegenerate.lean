@@ -24,9 +24,10 @@ exposed face `σ` of `Δ(φ)` not containing the origin, the Euler derivatives
 torus. Points of the torus are families of units of the coefficient ring, so over an algebraically
 closed field this is the nondegeneracy condition of Kouchnirenko and of Adolphson–Sperber; over
 another ring one first extends scalars. The faces of a polytope are exactly its exposed faces.
-Nondegeneracy is the hypothesis under which the twisted de Rham complex of the torus with
-differential `d + dφ ∧` has cohomology only in the top degree, of dimension `n! · vol Δ(φ)` when
-`Δ(φ)` is full dimensional.
+Together with `dim Δ(φ) = n`, nondegeneracy is the hypothesis under which the twisted de Rham
+complex of the torus with differential `d + dφ ∧` has cohomology only in the top degree, of
+dimension `n! · vol Δ(φ)` (Adolphson–Sperber). Without full dimension this fails: `φ = 0` is
+nondegenerate, and its twisted complex is the de Rham complex of the torus.
 
 A nonempty exposed face `σ` of `Δ(φ)` not containing `0` is cut out by a continuous linear
 functional `l` which equals some `c > 0` on `σ` and is at most `c` on `Δ(φ)`
@@ -156,6 +157,7 @@ theorem facePolynomial_empty : facePolynomial φ ∅ = 0 :=
 theorem facePolynomial_zero : facePolynomial (0 : LaurentRing R K) σ = 0 :=
   facePolynomial_eq_zero_iff.2 fun _ hm ↦ absurd hm (by simp)
 
+@[simp]
 theorem facePolynomial_add :
     facePolynomial (φ + ψ) σ = facePolynomial φ σ + facePolynomial ψ σ := by
   ext m
@@ -200,13 +202,10 @@ theorem exists_mem_support_latticePoint_mem_of_isExposed
     hσ.eq_setOf_apply_eq_of_zero_notMem hne (zero_mem_newtonPolytope φ) h0
   by_contra! h
   obtain ⟨x, hx, hxc⟩ := hne
-  rw [newtonPolytope_def] at hx
   -- otherwise `l < c` on `0` and on every exponent, hence on their convex hull `Δ(φ)`
-  refine (convexHull_min ?_ (convex_halfSpace_lt l.toLinearMap.isLinear c) hx).ne hxc
-  rintro _ (rfl | ⟨m, hm, rfl⟩)
-  · simpa using hc
-  · exact lt_of_le_of_ne (hle _ (latticePoint_mem_newtonPolytope hm))
-      fun h' ↦ h m hm ⟨latticePoint_mem_newtonPolytope hm, h'⟩
+  refine (newtonPolytope_subset_of_convex (convex_halfSpace_lt l.toLinearMap.isLinear c)
+    (by simpa using hc) (fun m hm ↦ lt_of_le_of_ne (hle _ (latticePoint_mem_newtonPolytope hm))
+      fun h' ↦ h m hm ⟨latticePoint_mem_newtonPolytope hm, h'⟩) hx).ne hxc
 
 /-- The face polynomial of a nonempty exposed face of the Newton polytope not containing the
 origin is nonzero. -/
@@ -274,7 +273,13 @@ variable [CommRing R]
 `σ` of the Newton polytope `Δ(φ)` not containing the origin, the Euler derivatives
 `θ_1 φ_σ, …, θ_n φ_σ` of the face polynomial have no common zero on the torus, whose points are the
 families of units of `R`. The whole polytope, exposed by the zero functional, contains the origin
-and is excluded, and so is the empty face. -/
+and is excluded, and so is the empty face.
+
+Only points with coordinates in `R` itself are tested, so this is the classical notion of
+Kouchnirenko and Adolphson–Sperber only over an algebraically closed field such as `ℂ`; over
+another ring, apply it after extending scalars. For example `(x² + y²)²` is nondegenerate over
+`ℝ`, since on its edge `θ_x φ_σ = 4x²(x² + y²)` has no zero on the real torus, but over `ℂ` both
+Euler derivatives vanish at `(1, i)`. -/
 def IsNewtonNondegenerate (φ : LaurentRing R K) : Prop :=
   ∀ σ : Set (K → ℝ), IsExposed ℝ (newtonPolytope φ) σ → σ.Nonempty → (0 : K → ℝ) ∉ σ →
     ¬ ∃ z : K → Rˣ, ∀ j, aeval z (eulerDerivation j (facePolynomial φ σ)) = 0
@@ -305,12 +310,6 @@ origin, so it has no face to test. -/
 theorem isNewtonNondegenerate_zero : IsNewtonNondegenerate (0 : LaurentRing R K) :=
   fun _ hσ hne h0 _ ↦ by
     simpa using exists_mem_support_latticePoint_mem_of_isExposed hσ hne h0
-
-/-- Evaluating a monomial at a point of the torus gives zero exactly when its coefficient is
-zero. -/
-private theorem aeval_single_eq_zero_iff (z : K → Rˣ) (m : K →₀ ℤ) (r : R) :
-    aeval z (single m r : LaurentRing R K) = 0 ↔ r = 0 := by
-  rw [aeval_single, smul_eq_mul, Units.mul_left_eq_zero]
 
 /-- **Nondegeneracy of a monomial.** The monomial `r x^m` with `r ≠ 0` is nondegenerate exactly
 when `m = 0`, in which case its Newton polytope is the origin, or some `m_j r` is nonzero. For
@@ -344,7 +343,7 @@ theorem isNewtonNondegenerate_single_iff {m : K →₀ ℤ} {r : R} (hr : r ≠ 
     obtain ⟨hmσ, hf⟩ := hface σ hσ hne h0
     obtain rfl | ⟨j, hj⟩ := h
     · exact h0 (by simpa using hmσ)
-    · exact hj ((aeval_single_eq_zero_iff z m _).1 (by simpa [hf] using hz j))
+    · exact hj (by simpa [hf] using hz j)
 
 /-- A variable `x_i` is nondegenerate. -/
 theorem isNewtonNondegenerate_X (i : K) : IsNewtonNondegenerate (X i : LaurentRing R K) := by
@@ -405,10 +404,12 @@ theorem isNewtonNondegenerate_sum_X_add_inv [Fintype K] :
   rw [hφ, eulerDerivation_facePolynomial, eulerDerivation_sum_X_add_inv, facePolynomial_add,
     facePolynomial_single, facePolynomial_single] at hθ
   obtain rfl | rfl := hj
-  · rw [ite_eq_left hmσ, ite_eq_right hopp, add_zero, aeval_single_eq_zero_iff] at hθ
+  · rw [ite_eq_left hmσ, ite_eq_right hopp, add_zero, aeval_single_eq_zero_iff,
+      Algebra.algebraMap_self, RingHom.id_apply] at hθ
     exact one_ne_zero hθ
   · rw [neg_neg] at hopp
-    rw [ite_eq_right hopp, ite_eq_left hmσ, zero_add, aeval_single_eq_zero_iff, neg_eq_zero] at hθ
+    rw [ite_eq_right hopp, ite_eq_left hmσ, zero_add, aeval_single_eq_zero_iff,
+      Algebra.algebraMap_self, RingHom.id_apply, neg_eq_zero] at hθ
     exact one_ne_zero hθ
 
 /-- Every exponent of `(x + y)²` has coordinate sum `2`. -/
@@ -453,13 +454,9 @@ theorem not_isNewtonNondegenerate_X_add_X_sq [Nontrivial R] :
     ContinuousLinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) 1
   have hsupp (m : Fin 2 →₀ ℤ) (hm : m ∈ φ.coeff.support) : l (latticePoint m) = 2 :=
     latticePoint_add_of_mem_support_X_add_X_sq hm
-  have hle : ∀ x ∈ newtonPolytope φ, l x ≤ 2 := by
-    intro x hx
-    rw [newtonPolytope_def] at hx
-    refine convexHull_min ?_ (convex_halfSpace_le l.toLinearMap.isLinear 2) hx
-    rintro _ (rfl | ⟨m, hm, rfl⟩)
-    · simp
-    · exact (hsupp m hm).le
+  have hle : ∀ x ∈ newtonPolytope φ, l x ≤ 2 :=
+    newtonPolytope_subset_of_convex (convex_halfSpace_le l.toLinearMap.isLinear 2) (by simp)
+      fun m hm ↦ (hsupp m hm).le
   set σ : Set (Fin 2 → ℝ) := {x ∈ newtonPolytope φ | l x = 2} with hσ
   -- every exponent of `φ` lies on the edge `σ`, so `φ_σ = φ`
   have hsub (m : Fin 2 →₀ ℤ) (hm : m ∈ φ.coeff.support) : latticePoint m ∈ σ := by

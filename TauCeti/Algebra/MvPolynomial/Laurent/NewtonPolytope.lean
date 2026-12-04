@@ -143,6 +143,13 @@ theorem latticePoint_mem_newtonPolytope {φ : LaurentRing R K} {m : K →₀ ℤ
     (hm : m ∈ φ.coeff.support) : latticePoint m ∈ newtonPolytope φ :=
   subset_convexHull ℝ _ (Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hm))
 
+/-- The Newton polytope lies in every convex set containing the origin and every exponent
+of `φ`. -/
+theorem newtonPolytope_subset_of_convex {φ : LaurentRing R K} {s : Set (K → ℝ)}
+    (hs : Convex ℝ s) (h0 : 0 ∈ s) (h : ∀ m ∈ φ.coeff.support, latticePoint m ∈ s) :
+    newtonPolytope φ ⊆ s :=
+  convexHull_min (Set.insert_subset_iff.2 ⟨h0, Set.image_subset_iff.2 fun m hm ↦ h m hm⟩) hs
+
 theorem isCompact_newtonPolytope (φ : LaurentRing R K) : IsCompact (newtonPolytope φ) :=
   ((φ.coeff.support.finite_toSet.image _).insert 0).isCompact_convexHull ℝ
 
