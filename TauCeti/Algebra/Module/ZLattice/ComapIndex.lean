@@ -221,53 +221,42 @@ private theorem comapEquiv_apply (hinj : Function.Injective f) (x : ZLattice.com
   rw [comapEquiv, Equiv.subtypeEquiv_apply, Subtype.coe_mk, LinearEquiv.coe_toEquiv,
     LinearEquiv.coe_ofInjectiveEndo]
 
+private noncomputable def cosetEquiv (hf : ∀ l ∈ L, f l ∈ L) :
+    L × (ZLattice.comap K L f ⧸ L.submoduleOf (ZLattice.comap K L f)) ≃ ZLattice.comap K L f where
+  toFun p := p.2.out + ⟨p.1, (mem_comap K L f).mpr (hf _ p.1.property)⟩
+  invFun x :=
+    let q : ZLattice.comap K L f ⧸ L.submoduleOf (ZLattice.comap K L f) :=
+      Submodule.Quotient.mk x
+    (⟨(x : E) - q.out, by
+      have h : x - q.out ∈ L.submoduleOf (ZLattice.comap K L f) :=
+        (Submodule.Quotient.eq _).mp (Quotient.out_eq q).symm
+      simpa [Submodule.submoduleOf] using h⟩, q)
+  left_inv := by
+    rintro ⟨m, z⟩
+    have hq : Submodule.Quotient.mk (p := L.submoduleOf (ZLattice.comap K L f))
+        (z.out + ⟨m, (mem_comap K L f).mpr (hf _ m.property)⟩) = z := by
+      rw [Submodule.Quotient.mk_add, Submodule.Quotient.mk_out,
+        (Submodule.Quotient.mk_eq_zero _).mpr (by simp [Submodule.submoduleOf]), add_zero]
+    refine Prod.ext (Subtype.ext ?_) hq
+    dsimp only
+    rw [hq]
+    simp
+  right_inv x := Subtype.ext <| by
+    simp
+
 /-- **Product decomposition of `L` along `f⁻¹ L ⧸ L`.** For an injective linear endomorphism `f` of
 a finite-dimensional `K`-vector space `E` with `f L ⊆ L`, sending `(m, z)` to `f (z.out + m)`
 gives an equivalence `L × (f⁻¹ L ⧸ L) ≃ L`. -/
 noncomputable def comapProdEquiv (hf : ∀ l ∈ L, f l ∈ L) (hinj : Function.Injective f) :
     L × (ZLattice.comap K L f ⧸ L.submoduleOf (ZLattice.comap K L f)) ≃ L :=
-  let M := ZLattice.comap K L f
-  let eL : L ≃ (L.submoduleOf M).toAddSubgroup :=
-    (L.submoduleOfEquivOfLe fun l hl ↦ (mem_comap K L f).mpr (hf l hl)).toEquiv.symm
-  let eQ : (M ⧸ L.submoduleOf M) ≃ M ⧸ (L.submoduleOf M).toAddSubgroup := Equiv.refl _
-  ((Equiv.prodComm _ _).trans (eQ.prodCongr eL)).trans
-    ((AddSubgroup.addGroupEquivQuotientProdAddSubgroup
-      (s := (L.submoduleOf M).toAddSubgroup)).symm.trans (comapEquiv K L f hinj))
+  (cosetEquiv K L f hf).trans (comapEquiv K L f hinj)
 
 /-- Evaluation of `ZLattice.comapProdEquiv`: `(m, z) ↦ f (z.out + m)`. -/
 @[simp]
 theorem comapProdEquiv_apply (hf : ∀ l ∈ L, f l ∈ L) (hinj : Function.Injective f)
     (m : L) (z : ZLattice.comap K L f ⧸ L.submoduleOf (ZLattice.comap K L f)) :
     (comapProdEquiv K L f hf hinj (m, z) : E) = f ((z.out : E) + m) := by
-  let M := ZLattice.comap K L f
-  have hcoset (N : AddSubgroup M) (q : M ⧸ N) (s : N) :
-      (AddSubgroup.addGroupEquivQuotientProdAddSubgroup (s := N)).symm (q, s) = q.out + s := by
-    simp only [AddSubgroup.addGroupEquivQuotientProdAddSubgroup, Trans.trans,
-      Equiv.symm_trans_apply, Equiv.sigmaEquivProd_symm_apply, Equiv.sigmaCongrRight_symm,
-      Equiv.sigmaCongrRight_apply, Equiv.symm_symm, Equiv.sigmaFiberEquiv_apply]
-    have hval : ∀ {p₁ p₂ p₃ : M → Prop}, (∀ a, p₁ a ↔ p₂ a) → (∀ a, p₂ a ↔ p₃ a) →
-        ∀ (h₁ : (Subtype p₁ ≃ Subtype p₃) = (Subtype p₁ ≃ Subtype p₂))
-          (h₂ : (Subtype p₁ ≃ Subtype p₂) = (Subtype p₁ ≃ Subtype p₁)) (y : Subtype p₃),
-        ((h₁.mpr (h₂.mpr (Equiv.refl _))).symm y : M) = y := by
-      intro p₁ p₂ p₃ h12 h23
-      obtain rfl : p₁ = p₂ := funext fun a ↦ propext (h12 a)
-      obtain rfl : p₁ = p₃ := funext fun a ↦ propext (h23 a)
-      intro _ _ y; rfl
-    simp only [id_eq]
-    refine (hval (fun a ↦ ?_) (fun a ↦ ?_) _ _ _).trans ?_
-    · simp [Quotient.out_eq]
-    · dsimp only; rw [← QuotientAddGroup.eq_class_eq_leftCoset]
-    · simp [AddSubgroup.leftCosetEquivAddSubgroup]
-  let z' : M ⧸ (L.submoduleOf M).toAddSubgroup := z
-  simp only [comapProdEquiv, Equiv.trans_apply, comapEquiv_apply, Equiv.prodComm_apply,
-    Prod.swap_prod_mk]
-  -- `M ⧸ L.submoduleOf M` is definitionally `M ⧸ (L.submoduleOf M).toAddSubgroup`.
-  change f (((AddSubgroup.addGroupEquivQuotientProdAddSubgroup
-      (s := (L.submoduleOf M).toAddSubgroup)).symm
-      (z', (L.submoduleOfEquivOfLe fun l hl ↦ (mem_comap K L f).mpr (hf l hl)).toEquiv.symm m) :
-    M) : E) = f ((z'.out : E) + m)
-  rw [hcoset]
-  simp [Submodule.submoduleOfEquivOfLe]
+  simp [comapProdEquiv, comapEquiv_apply, cosetEquiv]
 
 end ProdEquiv
 

@@ -156,7 +156,7 @@ theorem poincareKernel_map_add (a : R) (x : V) {l : V} (hl : l ∈ L) :
     congr 2
     rw [h.riemannForm_apply_map, h.riemannForm_apply_map, star_star]
     simp only [← mul_apply_eq_comp, ← map_mul]
-    rw [show a * (β * star a) = star a * (β * a) by ring]
+    congr 3; ring
   have hB (u : V) : B (F (star a) l) (F (star a) u) = B (F a l) (F a u) := by
     rw [h.apply_map, star_star, h.apply_map]
     simp only [← mul_apply_eq_comp, ← map_mul, mul_comm (star a) a]
@@ -237,9 +237,7 @@ theorem hasSum_poincareKernel_map [FiniteDimensional ℂ V] [DiscreteTopology L]
       -pairingHom F B w w (κ * β * κ) + pairingHom F B w w (κ * κ) -
         pairingHom F B w w (κ * c) := by
     rw [← map_neg, ← map_add, ← map_sub]; congr 1; simp only [κ]; ring
-  have h2 : pairingHom F B x w (c * κ) = pairingHom F B x w (κ * c) := by rw [mul_comm c κ]
-  have h3 : pairingHom F B x x (c * κ) = pairingHom F B x x (κ * c) := by rw [mul_comm c κ]
-  rw [h1, h2, h3, mul_assoc κ β κ]
+  rw [h1, mul_comm c κ, mul_assoc κ β κ]
   ring
 
 end TauCeti.IsHermitianAction
