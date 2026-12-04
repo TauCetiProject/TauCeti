@@ -47,15 +47,7 @@ theorem exists_smul_mem_range_of_rank_eq {R M N : Type*} [CommRing R] [IsDomain 
   have h_quot : Module.rank R (N ⧸ LinearMap.range f) = 0 := by
     have hadd := Submodule.rank_quotient_add_rank (LinearMap.range f)
     rw [h] at hadd
-    obtain ⟨m, hm⟩ := Cardinal.lt_aleph0.mp h_lt
-    have h_le : Module.rank R (N ⧸ LinearMap.range f) ≤ Module.rank R N :=
-      le_trans le_self_add hadd.le
-    obtain ⟨q, hq⟩ := Cardinal.lt_aleph0.mp (h_le.trans_lt h_lt)
-    rw [hq, hm] at hadd
-    have hqm : q = 0 := by
-      have : q + m = m := by exact_mod_cast hadd
-      omega
-    rw [hq, hqm, Nat.cast_zero]
+    exact Cardinal.eq_of_add_eq_add_right (hadd.trans (zero_add _).symm) h_lt
   obtain ⟨t, ht, hmem⟩ := rank_eq_zero_iff.mp h_quot ((LinearMap.range f).mkQ n)
   rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hmem
   exact ⟨t, ht, hmem⟩
