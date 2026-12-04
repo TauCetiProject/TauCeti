@@ -66,7 +66,9 @@ Navier–Stokes equations in the Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H�
   time of `b(u(t), v(t), ·)`.
 * `TauCeti.SolenoidalW1p.convectiveFormL`: the convective term `B(u, v) = ℙ (u · ∇) v` from
   `H¹_σ(E) × H¹_σ(E)` to `(H¹_σ(E))*`, with the cancellation `B(u, v) v = 0`
-  (`TauCeti.SolenoidalW1p.convectiveFormL_apply_apply_self`), the bound
+  (`TauCeti.SolenoidalW1p.convectiveFormL_apply_apply_self`), the bounds
+  `|B(u, v) w| ≤ C² ‖u‖₂ ^ (1 - d / 4) ‖∇u‖₂ ^ (d / 4) ‖∇v‖₂ ‖w‖₂ ^ (1 - d / 4) ‖∇w‖₂ ^ (d / 4)`
+  (`TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_apply_apply_le`) and
   `‖B(u, u)‖ ≤ C² ‖u‖₂ ^ (2 - d / 2) ‖∇u‖₂ ^ (d / 2)`
   (`TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_self_le`), and integrability in time
   (`TauCeti.SolenoidalW1p.memLp_convectiveFormL_comp`).
@@ -351,6 +353,22 @@ theorem convectiveFormL_apply_apply_eq_neg :
 theorem convectiveFormL_apply_apply_self : convectiveFormL hd u v v = 0 :=
   convectiveForm_apply_self_eq_zero_of_isSolenoidalOn hd _
     (mem_solenoidalW1pSubmodule_iff_isSolenoidalOn.1 u.subtypeₗᵢ_mem)
+
+/-- **The bound on the convective term on `H¹_σ`**, in dimension `d ∈ {2, 3, 4}`:
+`|B(u, v) w| ≤ C² ‖u‖₂ ^ (1 - d / 4) ‖∇u‖₂ ^ (d / 4) ‖∇v‖₂ ‖w‖₂ ^ (1 - d / 4) ‖∇w‖₂ ^ (d / 4)`
+with `C = TauCeti.ladyzhenskayaConst d`, which is `1` for `d = 2`. Here `‖∇u‖₂` is the `L²` norm
+of the pointwise operator norm of `∇u`, which is at most its Hilbert–Schmidt norm. -/
+theorem norm_convectiveFormL_apply_apply_apply_le :
+    ‖convectiveFormL hd u v w‖ ≤ ladyzhenskayaConst (finrank ℝ E) ^ 2 *
+      (‖toLpL E 2 volume u‖ ^ (1 - finrank ℝ E / 4 : ℝ) *
+        ‖weakFDerivL E 2 volume u‖ ^ (finrank ℝ E / 4 : ℝ)) *
+      ‖weakFDerivL E 2 volume v‖ *
+      (‖toLpL E 2 volume w‖ ^ (1 - finrank ℝ E / 4 : ℝ) *
+        ‖weakFDerivL E 2 volume w‖ ^ (finrank ℝ E / 4 : ℝ)) := by
+  simp only [← Submodule.norm_coe, coe_toLpL_apply, WeakDerivStep.norm_topBaseL, weakFDerivL_apply,
+    WeakDerivStep.norm_topWeakFDerivL, convectiveFormL_apply_apply, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap]
+  exact norm_convectiveForm_apply_le_mul_rpow hd _ _ _
 
 /-- **The bound on the convective term in `(H¹_σ)*`**, in dimension `d ∈ {2, 3, 4}`:
 `‖B(u, u)‖ ≤ C² ‖u‖₂ ^ (2 - d / 2) ‖∇u‖₂ ^ (d / 2)` with `C = TauCeti.ladyzhenskayaConst d`. The
