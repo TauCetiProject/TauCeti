@@ -13,7 +13,7 @@ import Mathlib.Tactic.LinearCombination
 # Algebraic ratio descent for integral elements
 
 Unit reflection and constant-term proportionality for elements integral over a base field `K ⊆ R`
-inside a faithful `R`-algebra field `L`.
+inside a faithful `R`-algebra integral domain `L`.
 
 ## Main results
 
@@ -29,7 +29,7 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/PadicHodge/Crystalline/FixedRatios.lean` (`isUnit_of_isIntegral_eq_mul`,
 `mul_wittFq_eq_of_pow_mul_eq`, and `exists_wittFq_mul_eq_of_eq_mul`), generalized to arbitrary
-commutative rings and fields.
+commutative rings and integral domains.
 -/
 
 public section
@@ -38,7 +38,7 @@ namespace IsIntegral
 
 section IntegralRatio
 
-variable {K R L : Type*} [Field K] [CommRing R] [Field L]
+variable {K R L : Type*} [Field K] [CommRing R] [CommRing L] [IsDomain L]
   [Algebra K R] [Algebra R L] [Algebra K L] [IsScalarTower K R L] [FaithfulSMul R L]
 
 /-- If a nonzero element `x` integral over a field `K ⊆ R` factors as `algebraMap R L z * v`
@@ -46,11 +46,16 @@ with `z : R` and `v : L` integral over `R`, then `z` is a unit of `R`. -/
 theorem isUnit_of_isIntegral_eq_mul {x v : L} {z : R}
     (hx : IsIntegral K x) (hx₀ : x ≠ 0) (hv : IsIntegral R v)
     (hx_eq : x = algebraMap R L z * v) : IsUnit z := by
+  let S : Subalgebra K L := (integralClosure R L).restrictScalars K
+  have hxS : IsIntegral K (⟨x, hx.tower_top⟩ : S) :=
+    (isIntegral_algHom_iff S.val Subtype.val_injective).mp hx
+  obtain ⟨u, hu⟩ := (hxS.isUnit (mt (congrArg Subtype.val) hx₀)).exists_left_inv
   have : FaithfulSMul R (integralClosure R L) := .tower_bot R _ L
   refine .of_map (algebraMap R (integralClosure R L)) z
-    (.of_mul_eq_one ⟨x⁻¹ * v, hx.inv.tower_top.mul hv⟩ (Subtype.ext ?_))
+    (.of_mul_eq_one ⟨u.val * v, u.property.mul hv⟩ (Subtype.ext ?_))
   simp only [Subalgebra.coe_mul, Subalgebra.coe_algebraMap, OneMemClass.coe_one]
-  rw [mul_comm x⁻¹ v, ← mul_assoc, ← hx_eq, mul_inv_cancel₀ hx₀]
+  rw [mul_left_comm, ← hx_eq]
+  simpa using congrArg Subtype.val hu
 
 /-- If `γ₀ = a * γ₁` in `L` and `p * γₗ = wₗ + z * uₗ` (`l = 0, 1`), with `a, w₀, w₁` integral
 over `K ⊆ R` and `z` not a unit of `R`, then `a * w₁ = w₀`. -/

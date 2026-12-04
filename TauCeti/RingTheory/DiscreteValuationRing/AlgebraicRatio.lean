@@ -107,7 +107,7 @@ namespace Irreducible
 /-- Over a DVR `W` with uniformizer `ϖ`, if `b = α * b'` and `α * w₁ = w₀` in a faithful
 `B`-algebra `L` with `w₁ ≠ 0`, then `ϖ ^ r • b = w • b'` for some `r : ℕ` and `w : W`. -/
 theorem exists_pow_smul_eq_smul_of_mul_eq {W B L : Type*}
-    [CommRing W] [IsDomain W] [IsDiscreteValuationRing W] [CommSemiring B] [CommSemiring L]
+    [CommRing W] [IsDomain W] [IsDiscreteValuationRing W] [CommSemiring B] [Semiring L]
     [Algebra W B] [Algebra B L] [Algebra W L] [IsScalarTower W B L] [FaithfulSMul B L]
     {ϖ : W} (hϖ : Irreducible ϖ) {b b' : B} {α : L} {w₀ w₁ : W}
     (hw₁ : w₁ ≠ 0) (hab : algebraMap B L b = α * algebraMap B L b')
