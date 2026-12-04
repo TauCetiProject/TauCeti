@@ -70,6 +70,15 @@ def adjoinBot : AugmentedSimplexCategory ⥤ BotPreserving where
 theorem _root_.AugmentedSimplexCategory.adjoinBot_obj (X : AugmentedSimplexCategory) :
     adjoinBot.obj X = BotPreserving.mk X.card := (rfl)
 
+/-- Adjoining a bottom vertex bijects augmented ordinals with nonempty pointed ordinals. -/
+theorem adjoinBot_obj_bijective : Function.Bijective adjoinBot.obj := by
+  refine Function.bijective_iff_has_inverse.mpr
+    ⟨fun Z : BotPreserving ↦ ofCard Z.obj.len, ?_, ?_⟩
+  · intro X
+    simpa only [adjoinBot_obj] using ofCard_card X
+  · rintro ⟨⟨n⟩⟩
+    exact congrArg BotPreserving.mk (card_ofCard n)
+
 @[simp]
 theorem adjoinBot_map_succ {X Y : AugmentedSimplexCategory} (f : X ⟶ Y)
     (i : Fin X.card) :
