@@ -290,7 +290,7 @@ theorem mfderiv_totalSpaceMk {s : ∀ x, V x} {b : B}
     -- The fibre coordinate is valued in `F`, where `mfderiv` and `mvfderiv` agree.
     have key : (mfderiv IB 𝓘(𝕜, F) c b : EB →L[𝕜] F) = mvfderiv IB c b :=
       ContinuousLinearMap.ext fun u ↦ (mvfderiv_apply_eq_mfderiv_apply c b u).symm
-    exact ((mdifferentiableAt_totalSpace _ _).1 hs).2.hasMFDerivAt.congr_mfderiv key
+    exact ((mdifferentiableAt_totalSpace_iff _ _).1 hs).2.hasMFDerivAt.congr_mfderiv key
 
 /-- In the preferred charts at `b` and at `s b`, the tangent space of the graph of a section `s`,
 differentiable at `b`, is the graph of the derivative at `b` of its fibre coordinate in the
