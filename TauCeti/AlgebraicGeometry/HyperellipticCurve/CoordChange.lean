@@ -277,9 +277,7 @@ variable {R S : Type*} [CommRing R] [CommRing S] {g : ℕ}
 
 /-- The model `(u² (F - t² - H t), u (2t + H))` with `F = f ∘_{2g+2} M`, `H = h ∘_{g+1} M`, for an
 arbitrary matrix `M`, scalar `u` and polynomial `t` of degree at most `g + 1`. The action of a
-change of coordinates `(M, e, t)` is this model with `u = e⁻¹` (`CoordChange.smul_eq_transform`);
-allowing arbitrary `M` and `u` lets the transformation law of the discriminant be specialised from
-the polynomial ring over `ℤ`. -/
+change of coordinates `(M, e, t)` is this model with `u = e⁻¹` (`CoordChange.smul_eq_transform`). -/
 noncomputable def transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
     (ht : t.natDegree ≤ g + 1) (W : Model R g) : Model R g where
   f := C u ^ 2 * (W.f.homogSubst (2 * g + 2) M - t ^ 2 - W.h.homogSubst (g + 1) M * t)
@@ -350,8 +348,7 @@ private abbrev UnivRing (g : ℕ) : Type :=
 
 /-- **The transformation law of the discriminant for `transform`.** For an arbitrary matrix `M`,
 scalar `u` and shear `t`, `Δ(W.transform M u t ht) = u^{4(2g+1)} det(M)^{(2g+1)(2g+2)} Δ(W)`, in
-every characteristic. It is specialised from the ring of universal coefficients, a domain of
-characteristic zero. -/
+every characteristic. -/
 theorem Δ_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
     (ht : t.natDegree ≤ g + 1) (W : Model R g) :
     (W.transform M u t ht).Δ =
@@ -479,7 +476,7 @@ theorem isUnit_Δ_smul_iff (γ : CoordChange R g) (W : Model R g) :
 /-! ### Changes of coordinates fixing every model -/
 
 /-- The scalar triples `(λ, λ ^ (g + 1), 0)` act trivially on every model, so the action of
-`CoordChange R g` on models is not faithful. -/
+`CoordChange R g` on models is not faithful as soon as `R` has a unit `λ ≠ 1`. -/
 @[simp]
 theorem scalar_smul (l : Rˣ) (W : Model R g) : (scalar l : CoordChange R g) • W = W := by
   have hl : C (((l ^ (g + 1))⁻¹ : Rˣ) : R) * C (l : R) ^ (g + 1) = 1 := by
