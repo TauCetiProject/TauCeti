@@ -78,11 +78,6 @@ theorem mem_range_map_algebraMap_iff_map_eq_self (hσ : ∀ τ, τ ∈ Subgroup.
   ext i
   simpa using AlgEquiv.apply_eq_self_of_mem_zpowers (hσ τ) (by simpa using congrArg (coeff · i) h)
 
-/-- The `n`-th coordinate of `Vⁿ z` is the zeroth coordinate of `z`. -/
-private theorem iterate_verschiebung_coeff_self {R : Type*} [CommRing R] (z : WittVector p R)
-    (n : ℕ) : (verschiebung^[n] z).coeff n = z.coeff 0 := by
-  simpa using iterate_verschiebung_coeff z n 0
-
 /-- If `σ` generates `Gal(L/K)` and the Witt trace of `x` vanishes below index `n`, then `x`
 agrees with `σ y - y` below index `n` for some `y`. -/
 private theorem exists_coeff_sub_map_sub_eq_zero (hσ : ∀ τ, τ ∈ Subgroup.zpowers σ)
@@ -101,7 +96,7 @@ private theorem exists_coeff_sub_map_sub_eq_zero (hσ : ∀ τ, τ ∈ Subgroup.
         rw [hw_def, map_sub, map_sub, galoisTrace_map, sub_self, sub_zero]
       have h := hx n n.lt_add_one
       rw [← htr, hw] at h
-      simpa [iterate_verschiebung_coeff_self, coeff_zero_galoisTrace] using h
+      simpa [coeff_zero_galoisTrace] using h
     obtain ⟨u, hu⟩ := (TauCeti.exists_apply_sub_eq_iff_trace_eq_zero hσ).2 hz
     refine ⟨y + verschiebung^[n] (teichmuller p u), fun i hi ↦ ?_⟩
     have hnew : x - (map (σ : L →+* L) (y + verschiebung^[n] (teichmuller p u)) -
