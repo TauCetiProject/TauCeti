@@ -206,6 +206,16 @@ theorem coe_youngPermutationModuleBasis (q : Rˣ) (μ : YoungDiagram) (t : RowSt
   rw [youngPermutationModuleBasis_eq_cosetBasis, coe_youngPermutationModuleCosetBasis,
     RowStandardTableau.minimalCosetRepEquiv_apply_coe]
 
+/-- Reversal of the Dipper–James basis vector `T_(d(t)) x_μ` is
+`x_μ T_(d(t)⁻¹)`. -/
+@[simp↓]
+theorem reverse_youngPermutationModuleBasis (q : Rˣ) (μ : YoungDiagram)
+    (t : RowStandardTableau μ) :
+    reverse q (youngPermutationModuleBasis (R := R) q μ t : TypeAHeckeAlgebra R q μ.card) =
+      youngRowSymmetrizer q (shapePartition μ) *
+        Tw q (permCoxeterSystem μ.card) (YoungTableau.rowYoungConjugator t.toTableau)⁻¹ := by
+  rw [coe_youngPermutationModuleBasis, reverse_mul, reverse_Tw, reverse_youngRowSymmetrizer]
+
 /-- **Dipper–James / Mathas Lemma 3.4 (same-row case):** if strands `i` and `i + 1` lie in the same
 row of `t`, then `T q i` scales `m_t` by `q`. -/
 theorem T_smul_youngPermutationModuleBasis_of_rowIndex_eq (q : Rˣ) {μ : YoungDiagram}

@@ -172,7 +172,7 @@ theorem reverse_Tw {W : Type*} [Group W] (cs : CoxeterSystem M W) (w : W) :
 
 /-- Reversal inverts the group element indexing each PBW coordinate. -/
 @[simp↓]
-theorem basisTw_repr_reverse {W : Type*} [Group W] (cs : CoxeterSystem M W)
+theorem _root_.CoxeterSystem.basisTw_repr_reverse {W : Type*} [Group W] (cs : CoxeterSystem M W)
     (x : M.HeckeAlgebra c) (w : W) :
     (basisTw c cs).repr (reverse M c x) w = (basisTw c cs).repr x w⁻¹ := by
   have h := Module.Basis.repr_map_eq_of_map_basis

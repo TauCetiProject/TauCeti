@@ -238,7 +238,7 @@ theorem _root_.YoungDiagram.levelParabolicSet_rowIndex_rowSuperstandard (μ : Yo
   have h : rowIndex (StandardYoungTableau.rowSuperstandard μ).toTableau =
       Fin.val ∘ youngBlock (shapePartition μ) :=
     funext (YoungTableau.rowIndex_rowSuperstandard μ)
-  rw [h]
+  rw [h, youngParabolicSet]
   exact levelParabolicSet_comp Fin.val_injective _
 
 /-- Relabelling between standard tableaux preserves the order of labels in each source row,
