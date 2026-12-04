@@ -36,13 +36,13 @@ example : swap (0 : Fin 3) 1 ∈ zStar 2 (Perm (Fin 3)) := by
     rw [Perm.mem_alternatingGroup]
     simp [Perm.sign_mul, Perm.sign_inv, mul_comm (Perm.sign g)]
 
--- `Z*(D₈)` is the centre of `D₈`.
-example : zStar 2 (DihedralGroup 4) = Subgroup.center (DihedralGroup 4) :=
-  IsPGroup.zStar_eq_center (IsPGroup.of_card (n := 3) (by rw [DihedralGroup.nat_card]; rfl))
-
--- The reflection `sr 0` of `D₈` does not lie in `Z*(D₈)`, while the rotation `r 2` does.
-example : DihedralGroup.sr 0 ∉ zStar 2 (DihedralGroup 4) ∧
+-- `Z*(D₈)` is the centre of `D₈`, since `D₈` is a `2`-group. So the reflection `sr 0` does not lie
+-- in `Z*(D₈)`, while the rotation `r 2` does.
+example : zStar 2 (DihedralGroup 4) = Subgroup.center (DihedralGroup 4) ∧
+    DihedralGroup.sr 0 ∉ zStar 2 (DihedralGroup 4) ∧
     DihedralGroup.r 2 ∈ zStar 2 (DihedralGroup 4) := by
-  rw [IsPGroup.zStar_eq_center (IsPGroup.of_card (n := 3) (by rw [DihedralGroup.nat_card]; rfl)),
-    Subgroup.mem_center_iff, Subgroup.mem_center_iff]
+  have h := (IsPGroup.of_card (p := 2) (G := DihedralGroup 4) (n := 3)
+    (by rw [DihedralGroup.nat_card]; rfl)).zStar_eq_center
+  refine ⟨h, ?_⟩
+  rw [h, Subgroup.mem_center_iff, Subgroup.mem_center_iff]
   decide
