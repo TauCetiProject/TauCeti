@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Classical
 public import TauCeti.Algebra.Lie.Symplectic.Transvection
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -56,7 +57,7 @@ private theorem rankOne_mem_of_pairing_ne_zero [NeZero (2 : K)] (hB : B.IsAlt)
     by
       apply Subtype.ext
       rw [LieSubalgebra.coe_bracket, LieSubalgebra.coe_bracket]
-      exact B.lie_smulRight_flip_lie_smulRight_flip hB u X.val
+      exact (B.flip u).lie_smulRight_lie_smulRight u (hB.self_eq_zero u) X.val
   rw [heq] at hm
   exact (I.toSubmodule.smul_mem_iff (mul_ne_zero (neg_ne_zero.mpr (NeZero.ne _)) hu)).mp hm
 
@@ -77,11 +78,11 @@ private theorem eq_top_of_rankOne_mem [FiniteDimensional K V] (hB : B.IsAlt)
     rintro _ ⟨v, rfl⟩
     exact ⟨rankOne hB v, hall v, rfl⟩
   let p := (skewAdjointLieSubalgebra B).toSubmodule
-  -- The underlying submodule of the skew-adjoint Lie subalgebra is the skew-adjoint
-  -- submodule itself. Name it on both sides to apply the subtype image formula.
-  change p ≤ I.toSubmodule.map p.subtype at hspan
   have htop : (⊤ : Submodule K p).map p.subtype ≤ I.toSubmodule.map p.subtype := by
-    rwa [p.map_subtype_top]
+    calc
+      (⊤ : Submodule K p).map p.subtype = p := p.map_subtype_top
+      _ = B.skewAdjointSubmodule := skewAdjointLieSubalgebra_toSubmodule B
+      _ ≤ _ := hspan
   exact top_unique ((Submodule.map_le_map_iff_of_injective
     p.injective_subtype _ _).mp htop : ⊤ ≤ I.toSubmodule)
 

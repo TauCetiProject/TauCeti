@@ -138,10 +138,6 @@ def stdSymplecticBilinForm :
     LinearMap.BilinForm k ((Fin n ⊕ Fin n) → k) :=
   Matrix.toBilin' (Matrix.J (Fin n) k)
 
-/-- The standard symplectic form is the bilinear form associated to the matrix `J`. -/
-theorem stdSymplecticBilinForm_def :
-    stdSymplecticBilinForm k n = Matrix.toBilin' (Matrix.J (Fin n) k) := (rfl)
-
 /-- The standard symplectic form is `vᵀ J w`. -/
 @[simp]
 theorem stdSymplecticBilinForm_apply (v w : (Fin n ⊕ Fin n) → k) :
@@ -166,9 +162,8 @@ theorem stdSymplecticBilinForm_one_right (w : (Fin n ⊕ Fin n) → k) :
   simp
 
 /-- The standard form of the symplectic representation is alternating. -/
-theorem isAlt_stdSymplecticBilinForm : (stdSymplecticBilinForm k n).IsAlt := by
-  rw [stdSymplecticBilinForm_def]
-  exact Matrix.isAlt_toBilin'_J (Fin n) k
+theorem isAlt_stdSymplecticBilinForm : (stdSymplecticBilinForm k n).IsAlt :=
+  Matrix.isAlt_toBilin'_J (Fin n) k
 
 /-- The standard symplectic form is nondegenerate. -/
 theorem stdSymplecticBilinForm_nondegenerate : (stdSymplecticBilinForm k n).Nondegenerate := by

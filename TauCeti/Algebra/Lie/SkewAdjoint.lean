@@ -187,6 +187,13 @@ theorem mem_skewAdjointMatricesLieSubalgebra_iff_transposeConj_eq_neg {R : Type 
 
 end TauCeti
 
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- The underlying submodule of the skew-adjoint Lie subalgebra consists of the
+skew-adjoint endomorphisms. -/
+theorem skewAdjointLieSubalgebra_toSubmodule {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] (B : LinearMap.BilinForm R M) :
+    (skewAdjointLieSubalgebra B).toSubmodule = B.skewAdjointSubmodule := (rfl)
+
 /-- A skew-adjoint endomorphism moves across its bilinear form with a sign change:
 `B (A u) w = -B u (A w)`. -/
 theorem skewAdjointLieSubalgebra.apply_left {R M : Type*} [CommRing R] [AddCommGroup M]

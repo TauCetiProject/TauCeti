@@ -244,9 +244,11 @@ theorem lie_smulRight_lie_smulRight (f : M →ₗ[R] R) (u : M)
   let N := f.smulRight u
   have hs : N * N = 0 := f.smulRight_mul_self_of_apply_eq_zero u hu
   have he : ⁅N, ⁅N, X⁆⁆ = -(N * X * N + N * X * N) := by
-    simp only [LieRing.of_associative_ring_bracket, mul_sub, sub_mul, ← mul_assoc N N X,
-      mul_assoc X N N, hs, zero_mul, mul_zero, zero_sub, sub_zero, ← mul_assoc N X N]
-    abel
+    calc
+      ⁅N, ⁅N, X⁆⁆ = (N * N) * X - (N * X * N + N * X * N) + X * (N * N) := by
+        simp only [LieRing.of_associative_ring_bracket]
+        noncomm_ring
+      _ = _ := by simp [hs]
   rw [he]
   ext x
   simp only [N, LinearMap.neg_apply, LinearMap.add_apply, mul_apply_eq_comp, smulRight_apply,

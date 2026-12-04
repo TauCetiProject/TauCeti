@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.OfAssociative
+public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
-public import TauCeti.LinearAlgebra.Transvection
+public import Mathlib.LinearAlgebra.Transvection.Basic
 
 import Mathlib.Algebra.Lie.Semisimple.Basic
 import Mathlib.Order.Minimal
@@ -49,6 +49,7 @@ for `v ∈ V` span the skew-adjoint endomorphisms
   `LinearMap.transvection (c • B.flip δ) δ` is `1 + c • N(δ)`.
 * `LinearMap.BilinForm.smulRight_flip_mem_skewAdjointSubmodule`: `N(δ)` is skew-adjoint.
 * `LinearMap.smulRight_mul_self_of_apply_eq_zero`: `N(δ) * N(δ) = 0`.
+* `LinearMap.BilinForm.smulRight_flip_mul_self`: `N(δ) * N(δ) = 0`.
 * `LinearMap.BilinForm.smulRight_flip_smul`: `N(t • δ) = (t * t) • N(δ)`.
 * `LinearMap.BilinForm.smulRight_flip_add`: `N(a + b)` is `N(a) + N(b)` plus the polarization
   `x ↦ B x b • a + B x a • b`.
@@ -90,8 +91,9 @@ theorem transvection_smul_flip_eq_one_add (c : R) (δ : M) :
 
 /-- For an alternating form `B`, the endomorphism `x ↦ B x δ • δ` squares to zero. -/
 theorem smulRight_flip_mul_self (hB : B.IsAlt) (δ : M) :
-    (B.flip δ).smulRight δ * (B.flip δ).smulRight δ = 0 :=
-  (B.flip δ).smulRight_mul_self_of_apply_eq_zero δ (hB.self_eq_zero δ)
+    (B.flip δ).smulRight δ * (B.flip δ).smulRight δ = 0 := by
+  ext x
+  simp [hB.self_eq_zero δ]
 
 /-- The endomorphism `x ↦ B x δ • δ` is homogeneous of degree two in `δ`. -/
 theorem smulRight_flip_smul (t : R) (δ : M) :
@@ -130,14 +132,6 @@ theorem lie_smulRight_flip (hB : B.IsAlt) (a b : M) :
   ext x
   simp [LieRing.of_associative_ring_bracket, ← hB.neg_eq b a, smul_smul, mul_comm, sub_eq_add_neg]
 
-/-- The alternating-form specialization of the double bracket for a square-zero operator
-`x ↦ B x u • u`. -/
-theorem lie_smulRight_flip_lie_smulRight_flip (B : BilinForm R M) (hB : B.IsAlt)
-    (u : M) (X : Module.End R M) :
-    ⁅(B.flip u).smulRight u, ⁅(B.flip u).smulRight u, X⁆⁆ =
-      (-(2 : R) * B (X u) u) • (B.flip u).smulRight u :=
-  (B.flip u).lie_smulRight_lie_smulRight u (hB.self_eq_zero u) X
-
 /-- Over a reduced commutative ring, the skew-adjoint Lie algebra of a nonzero alternating
 form is nonabelian. -/
 theorem IsAlt.not_isLieAbelian_skewAdjointLieSubalgebra [IsReduced R]
@@ -150,7 +144,8 @@ theorem IsAlt.not_isLieAbelian_skewAdjointLieSubalgebra [IsReduced R]
   intro hab
   have h := congrArg Subtype.val (hab.trivial (N u) (N v))
   rw [LieSubalgebra.coe_bracket] at h
-  have he : ⁅(B.flip u).smulRight u, (B.flip v).smulRight v⁆ = 0 := h
+  have he : ⁅(B.flip u).smulRight u, (B.flip v).smulRight v⁆ = 0 := by
+    simpa only [N, ZeroMemClass.coe_zero] using h
   rw [lie_smulRight_flip hB] at he
   have huv0 := congrArg (fun A : Module.End R M ↦ B (A u) v) he
   have hc : B v u = -B u v := (hB.neg_eq _ _).symm
