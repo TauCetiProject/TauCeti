@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.J
+import Mathlib.Analysis.Fourier.AddCircle
 import TauCeti.Data.Int.SubNatNatFiber
 
 /-!
@@ -33,6 +34,9 @@ for all complex `z` and `θ`. At `θ = 0` the first gives `1 = J₀(z) + 2 ∑_{
 
 * `Complex.hasSum_besselJ_generating`: the generating function (DLMF 10.12.1).
 * `Complex.summable_norm_besselJ_int`: `∑_{m ∈ ℤ} ‖J_m(z)‖ < ∞`.
+* `Complex.hasSum_besselJ_addition`: Neumann’s addition theorem (DLMF 10.23.2), expressing
+  `J_n(x + y)` for complex `x` and `y` as a sum over all integer orders, obtained by multiplying
+  the generating series and extracting coefficients with `AddCircle.fourierCoeff`.
 * `Complex.hasSum_exp_mul_I_mul_besselJ`, `Complex.hasSum_I_zpow_mul_exp_mul_I_mul_besselJ`: the
   exponential Jacobi–Anger expansions.
 * `Complex.hasSum_cos_mul_besselJ_even`, `Complex.hasSum_sin_mul_besselJ_odd`: DLMF 10.12.2.
@@ -117,6 +121,46 @@ theorem hasSum_besselJ_generating (z : ℂ) {t : ℂ} (ht : t ≠ 0) :
 /-- The Bessel functions of integer order are absolutely summable: `∑_{m ∈ ℤ} ‖J_m(z)‖ < ∞`. -/
 theorem summable_norm_besselJ_int (z : ℂ) : Summable fun m : ℤ => ‖besselJ m z‖ :=
   summable_norm_iff.2 (by simpa using (hasSum_besselJ_generating z one_ne_zero).summable)
+
+/-- Neumann’s addition theorem (DLMF 10.23.2): `J_n(x + y)` is the sum of
+`J_{n-k}(x) J_k(y)` over all integer orders `k`. -/
+theorem hasSum_besselJ_addition (x y : ℂ) (n : ℤ) :
+    HasSum (fun k : ℤ => besselJ (↑(n - k) : ℂ) x * besselJ k y) (besselJ n (x + y)) := by
+  let : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
+  let e := Equiv.prodCongrLeft fun k : ℤ => (Equiv.addRight k).symm
+  let c (m : ℤ) := ∑' k : ℤ, besselJ (↑(m - k) : ℂ) x * besselJ k y
+  let F (z : ℂ) (u : AddCircle (1 : ℝ)) :=
+    cexp (z / 2 * ((AddCircle.toCircle u : ℂ) - (AddCircle.toCircle u : ℂ)⁻¹))
+  have hs : Summable (fun p : ℤ × ℤ => besselJ (↑(p.1 - p.2) : ℂ) x * besselJ p.2 y) :=
+    e.summable_iff.mpr (summable_mul_of_summable_norm
+      (summable_norm_besselJ_int x) (summable_norm_besselJ_int y))
+  have hg (z : ℂ) (u : AddCircle (1 : ℝ)) :
+      HasSum (fun m : ℤ => AddCircle.fourier m u * besselJ m z) (F z u) := by
+    simpa only [AddCircle.fourier_apply, AddCircle.toCircle_zsmul, Circle.coe_zpow, F] using
+      hasSum_besselJ_generating z (Circle.coe_ne_zero (AddCircle.toCircle u))
+  have hc (u : AddCircle (1 : ℝ)) :
+      HasSum (fun m : ℤ => AddCircle.fourier m u • c m) (F (x + y) u) := by
+    have hmul := (hg x u).mul (hg y u) (summable_mul_of_summable_norm
+      (hg x u).summable.norm (hg y u).summable.norm)
+    have hF : F x u * F y u = F (x + y) u := by
+      simp only [F, add_div, add_mul, exp_add]
+    have hshear : HasSum (fun p : ℤ × ℤ => AddCircle.fourier p.1 u *
+        (besselJ (↑(p.1 - p.2) : ℂ) x * besselJ p.2 y)) (F (x + y) u) := by
+      refine (e.hasSum_iff.mpr (hF ▸ hmul)).congr_fun fun p => ?_
+      have hchar : AddCircle.fourier p.1 u =
+          AddCircle.fourier (p.1 - p.2) u * AddCircle.fourier p.2 u := by
+        rw [← AddCircle.fourier_add, sub_add_cancel]
+      have he : e p = (p.1 - p.2, p.2) := by
+        rw [Equiv.prodCongrLeft_apply]
+        simp only [Equiv.addRight_symm_apply, sub_eq_add_neg]
+      simp only [Function.comp_apply, he, hchar]
+      ring
+    exact hshear.prod_fiberwise fun m => (hs.prod_factor m).hasSum.mul_left _
+  have heq : AddCircle.fourierCoeff (F (x + y)) = (fun m : ℤ => besselJ m (x + y)) :=
+    AddCircle.fourierCoeff_eq_of_hasSum fun u => by simpa only [smul_eq_mul] using hg (x + y) u
+  have hn : c n = besselJ n (x + y) :=
+    congrFun ((AddCircle.fourierCoeff_eq_of_hasSum hc).symm.trans heq) n
+  exact hn ▸ (hs.prod_factor n).hasSum
 
 /-- The Jacobi–Anger expansion in `sin θ`: for all complex `z` and `θ`,
 `e^{iz sin θ} = ∑_{m ∈ ℤ} e^{imθ} J_m(z)`. -/
