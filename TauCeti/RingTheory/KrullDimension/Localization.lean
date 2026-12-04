@@ -49,7 +49,7 @@ theorem ringKrullDim_quotient_map_algebraMap_le {A S : Type*} [CommRing A] [Comm
   -- `g` composed with the quotient map of `A` is the quotient map of `S` composed with `A → S`
   have hg : g.comp (Ideal.Quotient.mk I) =
       (Ideal.Quotient.mk (I.map (algebraMap A S))).comp (algebraMap A S) :=
-    RingHom.ext fun _ ↦ rfl
+    Ideal.quotientMap_comp_mk Ideal.le_comap_map
   refine Order.krullDim_le_of_strictMono (PrimeSpectrum.comap g)
     (Monotone.strictMono_of_injective (fun P Q h ↦ Ideal.comap_mono h) fun P Q h ↦ ?_)
   have h' := congrArg (PrimeSpectrum.comap (Ideal.Quotient.mk I)) h

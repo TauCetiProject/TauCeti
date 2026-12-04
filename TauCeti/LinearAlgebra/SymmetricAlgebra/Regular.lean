@@ -85,6 +85,10 @@ theorem isRegular_of_ringKrullDim_quotient_add_length_le
   set S := Localization.AtPrime m
   -- the images of `rs` form a regular sequence in the Cohen–Macaulay local ring at the origin
   have hS : IsRegular S (rs.map (algebraMap _ S)) := by
+    -- the local ring at the origin has dimension `dim V`
+    have hdimS : ringKrullDim S = ((Module.finrank K V : ℕ∞) : WithBot ℕ∞) := by
+      rw [IsLocalization.AtPrime.ringKrullDim_eq_height m S,
+        Ideal.height_symmetricAlgebra_eq_finrank_of_isMaximal]
     have hcm : Module.IsCohenMacaulay S S :=
       TauCeti.Ring.IsCohenMacaulay.isCohenMacaulay_localization m
     have hmem : ∀ r ∈ rs.map (algebraMap _ S), r ∈ IsLocalRing.maximalIdeal S := by
@@ -94,8 +98,7 @@ theorem isRegular_of_ringKrullDim_quotient_add_length_le
     refine (hcm.isRegular_iff_supportDim_add_length_eq_supportDim _ hmem).2 (le_antisymm ?_
       (Module.supportDim_le_supportDim_quotient_add_length _ hmem))
     rw [← Ideal.map_ofList, smul_eq_mul, Ideal.mul_top, Module.supportDim_quotient_eq_ringKrullDim,
-      Module.supportDim_self_eq_ringKrullDim, IsLocalization.AtPrime.ringKrullDim_eq_height m S,
-      Ideal.height_symmetricAlgebra_eq_finrank_of_isMaximal, List.length_map]
+      Module.supportDim_self_eq_ringKrullDim, hdimS, List.length_map]
     refine le_trans ?_ hdim
     gcongr
     exact ringKrullDim_quotient_map_algebraMap_le m.primeCompl _
