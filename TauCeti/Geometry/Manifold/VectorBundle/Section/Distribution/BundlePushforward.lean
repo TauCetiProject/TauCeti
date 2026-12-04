@@ -516,8 +516,7 @@ theorem dsupport_precompCompactConvergenceCLM_compTestCLM_subset (g : C^∞⟮J,
   have h : ⇑((compTestCLM g f).precompCompactConvergenceCLM W T) = ⇑T ∘ ⇑(compTestCLM g f) :=
     funext fun s ↦ ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ T s
   rw [h]
-  refine dsupport_comp_subset_dsupport ⇑T fun s ↦ closure_mono fun x hx ↦ ?_
-  exact mt (fun h ↦ (compTestCLM_apply g f s x).trans h) hx
+  exact dsupport_comp_subset_dsupport ⇑T fun s ↦ (congrArg closure (support_compTestCLM g f s)).le
 
 
 omit [FiniteDimensional ℝ E] [T2Space X] in

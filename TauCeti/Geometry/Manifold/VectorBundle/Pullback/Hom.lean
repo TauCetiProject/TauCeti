@@ -30,9 +30,7 @@ iterated pullback `f*(g*W)` are those of the pullback `(g ∘ f)*W` along the co
 (`Bundle.Pullback.compEquiv`). Both identifications are smooth sections of the corresponding Hom
 bundles (`Bundle.Pullback.contMDiff_idEquiv`, `Bundle.Pullback.contMDiff_compEquiv`), so they act
 on distributional sections: this is how the pullback of distributional sections is compared along
-the identity and along composites. The same identifications of fibres are smooth maps of total
-spaces, from `V` to `id*V` and from `(g ∘ f)*W` to `f*(g*W)`
-(`Bundle.Pullback.contMDiff_totalSpaceMk_id`, `Bundle.Pullback.contMDiff_totalSpaceMk_comp`).
+the identity and along composites.
 -/
 
 public noncomputable section
@@ -224,17 +222,6 @@ theorem contMDiff_idEquiv [FiniteDimensional ℝ E'] [IsManifold J ∞ Y] [T2Spa
   exact (contMDiff_iff (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯))
     ContMDiffMap.id.contMDiff).2 ⟨contMDiff_id, hσ⟩
 
-omit [FiniteDimensional ℝ F] [∀ y, Module ℝ (V y)] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V J] in
-/-- The map of total spaces from `V` to its pullback `id*V` along the identity of `Y`, the identity
-on every fibre `V y = (id*V) y`, is smooth. -/
-theorem contMDiff_totalSpaceMk_id :
-    ContMDiff (J.prod 𝓘(ℝ, F)) (J.prod 𝓘(ℝ, F)) ∞ fun p : TotalSpace F V ↦
-      TotalSpace.mk' F (E := (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
-        p.proj p.snd :=
-  (contMDiff_iff (E := V) (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯))
-    contMDiff_id).2 ⟨contMDiff_proj V, contMDiff_id⟩
-
 variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
   {K : ModelWithCorners ℝ E'' H''} [TopologicalSpace Z] [ChartedSpace H'' Z]
   {W : Z → Type*} [TopologicalSpace (TotalSpace F W)]
@@ -286,23 +273,6 @@ theorem contMDiff_compEquiv [FiniteDimensional ℝ E] [T2Space X]
   have h₂ := ((contMDiff_iff (ContinuousMap.ofClass g) g.contMDiff).1 h₁).2
   exact (contMDiff_iff (ContinuousMap.ofClass (g.comp f)) (g.comp f).contMDiff).2
     ⟨contMDiff_id, h₂⟩
-
-omit [IsManifold I ∞ X] [FiniteDimensional ℝ F] [∀ z, Module ℝ (W z)] [VectorBundle ℝ F W]
-  [ContMDiffVectorBundle ∞ F W K] in
-/-- The map of total spaces from the pullback `(g ∘ f)*W` along a composite to the iterated
-pullback `f*(g*W)`, the identity on every fibre `W (g (f x))`, is smooth. -/
-theorem contMDiff_totalSpaceMk_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯) :
-    ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) ∞
-      fun p : TotalSpace F ((ContinuousMap.ofClass (g.comp f)) *ᵖ W) ↦
-        TotalSpace.mk' F (E := (ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ W))
-          p.proj p.snd := by
-  refine (contMDiff_iff (E := (ContinuousMap.ofClass g) *ᵖ W)
-    (ContinuousMap.ofClass f) f.contMDiff).2 ⟨contMDiff_proj _, ?_⟩
-  -- Read in `g*W`, the map is `p ↦ (f p.proj, p.snd)`, and read in `W` it is the canonical map
-  -- of `(g ∘ f)*W` to `W`.
-  exact (contMDiff_iff (E := W) (ContinuousMap.ofClass g) g.contMDiff).2
-    ⟨f.contMDiff.comp (contMDiff_proj _), contMDiff_lift (E := W)
-      (ContinuousMap.ofClass (g.comp f)) (g.comp f).contMDiff⟩
 
 end Dual
 
