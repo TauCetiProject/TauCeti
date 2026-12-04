@@ -38,9 +38,9 @@ and Ladyzhenskaya's inequality give such a bound for `u ∈ H¹_σ(E)`,
 `‖ℙ ((ρ ⋆ u) · ∇) u‖ ≤ ‖ρ‖₁ C² ‖u‖₂ ^ (2 - d / 2) ‖∇u‖₂ ^ (d / 2)`,
 
 and, for a family `u(t)` in the energy class `L^∞(L²) ∩ L²(H¹_σ)`, a bound on
-`ℙ ((ρ ⋆ u) · ∇) u` in `L^{4/d}((H¹_σ)*)` by the energy norms. This is the bound on the time
-derivatives of the regularized solutions, uniform in the mollifier, that the compactness argument
-needs.
+`ℙ ((ρ ⋆ u) · ∇) u` in `L^{4/d}((H¹_σ)*)` by the energy norms. This bounds the convective part of
+the time derivatives of the regularized solutions, uniformly in the mollifier, as the compactness
+argument needs.
 
 The regularized convective term is the convective functional
 `TauCeti.SolenoidalW1p.convectiveL μ (ρ ⋆ u) w` of the bounded field `ρ ⋆ u`, the weak form
@@ -131,14 +131,11 @@ theorem norm_lerayVelocityL_apply_le (ρ : Lp ℝ 2 μ) (u : Lp E 2 μ) :
 theorem eLpNorm_lerayVelocityL_apply_le (ρ : Lp ℝ 2 μ) (u : Lp E 2 μ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm (lerayVelocityL ρ u) p μ ≤ eLpNorm ρ 1 μ * eLpNorm u p μ := by
   have : μ.IsNegInvariant := Measure.isNegInvariant_of_isAddRightInvariant μ
-  have hL : ‖(lsmul ℝ ℝ : ℝ →L[ℝ] E →L[ℝ] E)‖ₑ ≤ 1 := by
-    rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_one.2 opNorm_lsmul_le
   rw [eLpNorm_congr_ae (coeFn_lerayVelocityL ρ u)]
   refine (eLpNorm_convolution_le_of_inv_add_inv_eq _ le_rfl hp (by rw [inv_one])
     (Lp.aestronglyMeasurable ρ) (Lp.aestronglyMeasurable u)).trans ?_
   rw [mul_assoc]
-  exact mul_le_of_le_one_left' hL
+  exact mul_le_of_le_one_left' opENorm_lsmul_le
 
 /-- The mollification `ρ ⋆ u` of `u ∈ L²_σ(E)` is a bounded solenoidal field. -/
 theorem lerayVelocityL_mem_solenoidalLp (ρ : Lp ℝ 2 μ) {u : Lp E 2 μ}
@@ -241,26 +238,6 @@ section Uniform
 variable (hd : finrank ℝ E ∈ Icc 2 4) {ρ : Lp ℝ 2 (volume : Measure E)}
 include hd
 
-/-- A field of `H¹_σ(E)` is represented almost everywhere by its class in `L⁴`. -/
-private theorem coeFn_toLpL_ae_eq_toLpFourL (v : SolenoidalW1p E 2 volume) :
-    ⇑(toLpL E 2 volume v : Lp E 2 volume) =ᵐ[volume]
-      ⇑(WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume v)) := by
-  rw [coe_toLpL_apply, WeakDerivStep.coeFn_topBaseL, ContinuousLinearMap.id_apply]
-  exact (WeakDerivStep.coeFn_toLpFourL hd _).symm
-
-omit hd in
-/-- The `L²` norm of a field of `H¹_σ(E)`, read in `H¹(E, E)`. -/
-private theorem norm_prev_subtypeₗᵢ (v : SolenoidalW1p E 2 volume) :
-    ‖WeakDerivStep.prev _ (subtypeₗᵢ E 2 volume v)‖ = ‖toLpL E 2 volume v‖ := by
-  rw [← Submodule.norm_coe, coe_toLpL_apply, WeakDerivStep.norm_topBaseL,
-    ContinuousLinearMap.id_apply]
-
-omit hd in
-/-- The `L²` norm of the weak derivative of a field of `H¹_σ(E)`, read in `H¹(E, E)`. -/
-private theorem norm_weakFDeriv_subtypeₗᵢ (v : SolenoidalW1p E 2 volume) :
-    ‖WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 volume v)‖ = ‖weakFDerivL E 2 volume v‖ := by
-  rw [weakFDerivL_apply, WeakDerivStep.norm_topWeakFDerivL]
-
 /-- **Leray's regularized convective term on `H¹_σ`**, in dimension `d ∈ {2, 3, 4}`: for `ρ ∈ L¹`
 and `u, w ∈ H¹_σ(E)`, `‖ℙ ((ρ ⋆ u) · ∇) w‖ ≤ ‖ρ‖₁ ‖u‖₄ ‖w‖₄`, where `‖·‖₄` is the norm of the
 embedding `TauCeti.WeakDerivStep.toLpFourL` of `H¹` into `L⁴`. -/
@@ -362,8 +339,9 @@ theorem eLpNorm_lerayConvectiveL_comp_le (hρ : MemLp ρ 1 volume) (hu : AEStron
 /-- **Leray's regularized nonlinearity of a field in the energy class**, in dimension
 `d ∈ {2, 3, 4}`: for `ρ ∈ L¹` and an almost everywhere strongly measurable family `u(t)` in
 `H¹_σ(E)` that lies in `L^∞(L²)` with gradient in `L²(L²)`, the family
-`ℙ ((ρ ⋆ u(t)) · ∇) u(t)` lies in `L^{4/d}((H¹_σ)*)`. Its norm there is bounded uniformly in `ρ`
-by `TauCeti.SolenoidalW1p.eLpNorm_lerayConvectiveL_comp_le`. -/
+`ℙ ((ρ ⋆ u(t)) · ∇) u(t)` lies in `L^{4/d}((H¹_σ)*)`. Its norm there is bounded in terms of `‖ρ‖₁`
+and the energy norms, hence uniformly over kernels of bounded `L¹` norm such as mollifiers, by
+`TauCeti.SolenoidalW1p.eLpNorm_lerayConvectiveL_comp_le`. -/
 theorem memLp_lerayConvectiveL_comp (hρ : MemLp ρ 1 volume) (hu : AEStronglyMeasurable u ν)
     (hu2 : MemLp (fun t ↦ toLpL E 2 volume (u t)) ∞ ν)
     (hU : MemLp (fun t ↦ weakFDerivL E 2 volume (u t)) 2 ν) :
