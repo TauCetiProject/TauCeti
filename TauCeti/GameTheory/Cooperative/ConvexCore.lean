@@ -39,7 +39,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {v : Finset ι → ℝ}
 
 /-- For a convex worth function, any coalition receives at least its worth minus the empty
 worth from every marginal vector. No normalization is required. -/
-theorem le_sum_marginalVector_of_isSubmodular_neg (hv : IsSubmodular (-v))
+theorem sub_le_sum_marginalVector_of_isSubmodular_neg (hv : IsSubmodular (-v))
     (σ : ι ≃ Fin (Fintype.card ι)) (T : Finset ι) :
     v T - v ∅ ≤ ∑ i ∈ T, marginalVector v σ i := by
   induction T using Finset.strongInductionOn with
@@ -65,12 +65,13 @@ theorem le_sum_marginalVector_of_isSubmodular_neg (hv : IsSubmodular (-v))
     rw [insert_erase ha] at hbound
     linarith
 
-/-- Every marginal vector of a convex game belongs to its core. -/
+/-- Every marginal vector of a convex game whose empty coalition has worth zero belongs to
+its core. -/
 theorem marginalVector_mem_core_of_isSubmodular_neg (hv : IsSubmodular (-v))
     (hzero : v ∅ = 0) (σ : ι ≃ Fin (Fintype.card ι)) : marginalVector v σ ∈ core v := by
   refine mem_core.mpr ⟨?_, fun T ↦ ?_⟩
   · simp [sum_marginalVector, hzero]
-  · simpa [hzero] using le_sum_marginalVector_of_isSubmodular_neg hv σ T
+  · simpa [hzero] using sub_le_sum_marginalVector_of_isSubmodular_neg hv σ T
 
 -- Sorting by the four regions makes the three coalitions in the supermodular inequality
 -- into prefixes of one order, so their marginal sums are simultaneously tight.
@@ -87,36 +88,21 @@ private theorem exists_marginalVector_tight (hzero : v ∅ = 0) (S T : Finset ι
     exact (Fintype.equivFin ι).injective (congrArg (fun z ↦ (ofLex z).2) h)
   let : LinearOrder ι := LinearOrder.lift' f hf
   let e : ι ≃o Fin (Fintype.card ι) := (Fintype.orderIsoFinOfCardEq ι rfl).symm
+  -- The lifted order compares the images under `f`.
+  have hle (a b : ι) : a ≤ b ↔ f a ≤ f b := Iff.rfl
   have hkey {a b : ι} (hab : a ≤ b) : key a ≤ key b :=
-    Prod.Lex.monotone_fst (f a) (f b) hab
-  have hp (U : Finset ι) (hU : ∀ a b : ι, a ≤ b → b ∈ U → a ∈ U) :
-      orderPrefix e.toEquiv U.card = U := by
-    have he := U.image_orderIso_eq_filter_lt e hU
-    ext i
-    have hi := congrArg (fun V ↦ e i ∈ V) he
-    simpa using hi.symm
-  have hI : orderPrefix e.toEquiv (S ∩ T).card = S ∩ T := hp _ (by
-    intro a b hab hb
-    have h := hkey hab
-    simp only [key, hb, ite_true] at h
-    split_ifs at h <;> grind)
-  have hS : orderPrefix e.toEquiv S.card = S := hp _ (by
-    intro a b hab hb
-    have h := hkey hab
-    simp only [key] at h
-    split_ifs at h <;> grind)
-  have hU : orderPrefix e.toEquiv (S ∪ T).card = S ∪ T := hp _ (by
-    intro a b hab hb
-    have h := hkey hab
-    simp only [key] at h
-    split_ifs at h <;> grind)
-  refine ⟨e.toEquiv, ?_, ?_, ?_⟩
-  · simpa only [hI, hzero, sub_zero] using
-      sum_orderPrefix_marginalVector v e.toEquiv (S ∩ T).card
-  · simpa only [hS, hzero, sub_zero] using
-      sum_orderPrefix_marginalVector v e.toEquiv S.card
-  · simpa only [hU, hzero, sub_zero] using
-      sum_orderPrefix_marginalVector v e.toEquiv (S ∪ T).card
+    Prod.Lex.monotone_fst (f a) (f b) ((hle a b).mp hab)
+  have htight (U : Finset ι) (n : ℕ) (hU : ∀ i, i ∈ U ↔ key i ≤ n) :
+      (∑ i ∈ U, marginalVector v e.toEquiv i) = v U := by
+    have hclosed : IsLowerSet (U : Set ι) := by
+      intro b a hab hb
+      exact (hU a).mpr ((hkey hab).trans ((hU b).mp hb))
+    simpa only [hzero, sub_zero] using sum_marginalVector_of_isLowerSet v e U hclosed
+  refine ⟨e.toEquiv, htight (S ∩ T) 0 ?_, htight S 1 ?_, htight (S ∪ T) 2 ?_⟩
+  all_goals
+    intro i
+    simp only [key]
+    split_ifs <;> simp_all
 
 /-- A normalized worth function is convex exactly when every marginal vector is in its core
 (Shapley's theorem and Ichiishi's converse). -/

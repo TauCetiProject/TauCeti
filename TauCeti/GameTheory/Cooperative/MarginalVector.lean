@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Order.UpperLower.Basic
+import TauCeti.Data.Fintype.Sort
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Tactic.Ring
 
@@ -88,6 +90,15 @@ theorem card_orderPrefix (σ : ι ≃ Fin (Fintype.card ι)) (k : ℕ) :
       card_equiv σ (by simp)
     _ = min k (Fintype.card ι) := by rw [Fin.card_filter_val_lt, min_comm]
 
+/-- A down-closed coalition is the prefix of its own cardinality under an order isomorphism. -/
+theorem _root_.Finset.orderPrefix_card_eq_self [LinearOrder ι] (U : Finset ι)
+    (e : ι ≃o Fin (Fintype.card ι)) (hU : IsLowerSet (U : Set ι)) :
+    orderPrefix e.toEquiv U.card = U := by
+  have he := U.image_orderIso_eq_filter_lt e (fun _ _ hab hb ↦ hU hab hb)
+  ext i
+  have hi := congrArg (fun V ↦ e i ∈ V) he
+  simpa using hi.symm
+
 /-- The predecessors of a player in an order, excluding that player. -/
 def predecessors (σ : ι ≃ Fin (Fintype.card ι)) (i : ι) : Finset ι :=
   orderPrefix σ (σ i).val
@@ -152,6 +163,14 @@ theorem sum_orderPrefix_marginalVector (v : Finset ι → ℝ)
     · have hk : Fintype.card ι ≤ k := by omega
       simpa only [orderPrefix_eq_univ σ hk,
         orderPrefix_eq_univ σ (Nat.le_succ_of_le hk)] using ih
+
+/-- Marginal payoffs telescope over any down-closed coalition under an order isomorphism,
+without normalizing the empty worth. -/
+theorem sum_marginalVector_of_isLowerSet [LinearOrder ι] (v : Finset ι → ℝ)
+    (e : ι ≃o Fin (Fintype.card ι)) (U : Finset ι) (hU : IsLowerSet (U : Set ι)) :
+    ∑ i ∈ U, marginalVector v e.toEquiv i = v U - v ∅ := by
+  simpa only [U.orderPrefix_card_eq_self e hU] using
+    sum_orderPrefix_marginalVector v e.toEquiv U.card
 
 /-- The sum of the marginal vector is the grand worth minus the empty worth. -/
 theorem sum_marginalVector (v : Finset ι → ℝ) (σ : ι ≃ Fin (Fintype.card ι)) :
