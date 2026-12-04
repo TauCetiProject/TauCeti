@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.AddCircle.Cap
 public import TauCeti.Geometry.Symplectic.Manifold.CurvePairing
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Class
+import TauCeti.Geometry.Symplectic.Manifold.ComassBound
 
 /-!
 # Positive pseudoholomorphic cycles in a symplectic suspension
@@ -31,7 +32,9 @@ closed orbit `γ` of the suspension flow, which it covers with positive degree.
 **Orientations.** For a closed connected surface `C` with an integral fundamental class `μ`, the
 period of a closed two-form `β` on `u_* μ` is `± ∫_C u^* β`, with one sign for all `β`
 (`TauCeti.exists_closedFormHomologyPeriod_singularHomologyMap_eq_mul_integralTopForm`). The sign
-is detected by `Ω`, which tames `J` along `u`
+is detected by any closed form taming `J` along `u`
+(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm`,
+`TauCeti.closedFormHomologyPeriod_singularHomologyMap_ne_zero`), and `Ω` is such a form
 (`TauCeti.SmoothMappingTorus.eval₂_suspensionForm_apply_pos`): the `Ω`-area of `u` is
 nonnegative, and positive unless `u` has zero differential. So a nonconstant `u` has nonzero
 `Ω`-period, and on the image of the fundamental class `μ` with nonnegative `Ω`-period every
@@ -171,24 +174,11 @@ theorem closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm (hσc : 
       (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ))
     (β : closedForms (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ) 2) :
     closedFormHomologyPeriod β (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ) =
-      integralTopForm o (SmoothForm.mpullback u hu β.val).val := by
-  obtain ⟨s, hs, hper⟩ := exists_closedFormHomologyPeriod_singularHomologyMap_eq_mul_integralTopForm
-    (by rw [← o.card_eq, Fintype.card_fin]) o hμ hu
-  rw [hper, SmoothForm.coe_mpullback]
-  rcases hs with rfl | rfl
-  · rw [Int.cast_one, one_mul]
-  -- With the sign `-1`, the nonnegative `Ω`-area vanishes, so `u` has zero differential.
-  rw [hper, coe_suspensionClosedForm, ← SmoothForm.coe_mpullback u hu, Int.cast_neg, Int.cast_one,
-    neg_one_mul, neg_nonneg] at hpos
-  have hzero := mfderiv_eq_zero_of_integralTopForm_mpullback_eq_zero hu ho hhol
-    (fun c _ hv ↦ eval₂_suspensionForm_apply_pos (hS c) (hV c) (htame c) hv)
-    (hpos.antisymm (integralTopForm_mpullback_suspensionForm_nonneg hu ho hhol hS hV htame))
-  -- A map with vanishing differential pulls every form back to zero.
-  have h0 : SmoothForm.mpullback u hu β.val = 0 := SmoothBundleForm.ext_eval₂ fun c e e' ↦ by
-    rw [SmoothForm.eval₂_mpullback, hzero c]
-    simp
-  rw [← SmoothForm.coe_mpullback u hu β.val, h0, ZeroMemClass.coe_zero, integralTopForm_zero,
-    mul_zero]
+      integralTopForm o (SmoothForm.mpullback u hu β.val).val :=
+  TauCeti.closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm hμ hu ho hhol
+    (fun c _ hv ↦ by
+      rw [coe_suspensionClosedForm]
+      exact eval₂_suspensionForm_apply_pos (hS c) (hV c) (htame c) hv) hpos β
 
 /-- **The orientation of a nonconstant pseudoholomorphic closed surface is detected by `Ω`.** Under
 the hypotheses of `closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm`, without the
@@ -210,14 +200,11 @@ theorem closedFormHomologyPeriod_suspensionClosedForm_singularHomologyMap_ne_zer
         (fiberForm φ σ hσ)) (u c) v (J (u c) v))
     {c₀ : C} (hne : mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c₀ ≠ 0) :
     closedFormHomologyPeriod (suspensionClosedForm hσ hσc)
-      (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ) ≠ 0 := by
-  obtain ⟨s, hs, hper⟩ := exists_closedFormHomologyPeriod_singularHomologyMap_eq_mul_integralTopForm
-    (by rw [← o.card_eq, Fintype.card_fin]) o hμ hu
-  rw [hper, coe_suspensionClosedForm, ← SmoothForm.coe_mpullback u hu]
-  refine mul_ne_zero (by rcases hs with rfl | rfl <;> norm_num) fun h ↦ hne ?_
-  -- A curve of zero `Ω`-area has vanishing differential, since `Ω` tames `J` along it.
-  exact mfderiv_eq_zero_of_integralTopForm_mpullback_eq_zero hu ho hhol
-    (fun c _ hv ↦ eval₂_suspensionForm_apply_pos (hS c) (hV c) (htame c) hv) h c₀
+      (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ) ≠ 0 :=
+  TauCeti.closedFormHomologyPeriod_singularHomologyMap_ne_zero hμ hu ho hhol
+    (fun c _ hv ↦ by
+      rw [coe_suspensionClosedForm]
+      exact eval₂_suspensionForm_apply_pos (hS c) (hV c) (htame c) hv) hne
 
 end Period
 
@@ -285,8 +272,9 @@ variable [SigmaCompactSpace M]
 horizontal.** Let `u i : C i → X_φ`, for `i` in a finite type, be smooth pseudoholomorphic maps from
 surfaces, each oriented so that the frames `(e, j e)` are positive, into `X_φ` with an almost
 complex structure of block form along their images whose vertical restriction is tamed by `ω_v`.
-Let `μ i` be classes of the `C i` on whose images every period is the integral over the oriented
-surface, as for the fundamental class of the complex orientation of a closed surface
+Let `μ i` be classes of the `C i` on whose images the `ω_v`-period is the vertical area
+`∫_(C i) (u i)^* ω_v`, as for the fundamental class of the complex orientation of a closed
+surface, on whose image every period is the integral over the oriented surface
 (`closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm`), and let `m i` be
 multiplicities. Suppose that `ω_v` has zero period on the class `∑ m i (u i)_* (μ i)` of the
 cycle, as it does on the cross summand `[S¹_s] × H₁(Y_φ; ℤ)`
@@ -307,10 +295,10 @@ theorem integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_of_closedFormH
     (htame : ∀ i c, ∀ v ∈ suspensionVerticalSubspace φ (u i c), v ≠ 0 →
       0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
         (fiberForm φ σ hσ)) (u i c) v (J (u i c) v))
-    (hper : ∀ i (β : closedForms (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-        (UnitAddCircle × SmoothMappingTorus φ) 2),
-      closedFormHomologyPeriod β (ContinuousMap.singularHomologyMap ℤ 2 ⟨u i, (hu i).continuous⟩
-        (μ i)) = integralTopForm (o i) (SmoothForm.mpullback (u i) (hu i) β.val).val)
+    (hper : ∀ i, closedFormHomologyPeriod (verticalForm hσ hσc)
+      (ContinuousMap.singularHomologyMap ℤ 2 ⟨u i, (hu i).continuous⟩ (μ i)) =
+        integralTopForm (o i) (SmoothForm.mpullback (u i) (hu i)
+          (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ))).val)
     (hvert : closedFormHomologyPeriod (verticalForm hσ hσc)
       (∑ i, m i • ContinuousMap.singularHomologyMap ℤ 2 ⟨u i, (hu i).continuous⟩ (μ i)) = 0)
     {i : ι} (hi : m i ≠ 0) :
@@ -319,7 +307,7 @@ theorem integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_of_closedFormH
   -- The `ω_v`-period of each component is its vertical area, which is nonnegative.
   have hnn (i : ι) := integralTopForm_mpullback_mpullback_snd_fiberForm_nonneg (hu i) (ho i)
     (hhol i) (hS i) (hV i) (htame i)
-  simp only [map_sum, map_nsmul, hper, coe_verticalForm, nsmul_eq_mul] at hvert
+  simp only [map_sum, map_nsmul, hper, nsmul_eq_mul] at hvert
   have hi' := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ mul_nonneg (Nat.cast_nonneg _)
     (hnn i)).1 hvert i (Finset.mem_univ i)
   exact (mul_eq_zero.1 hi').resolve_left (Nat.cast_ne_zero.2 hi)
@@ -344,10 +332,10 @@ theorem range_eq_range_orbitTorus_of_closedFormHomologyPeriod_sum [I.Boundaryles
     (htame : ∀ i c, ∀ v ∈ suspensionVerticalSubspace φ (u i c), v ≠ 0 →
       0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
         (fiberForm φ σ hσ)) (u i c) v (J (u i c) v))
-    (hper : ∀ i (β : closedForms (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-        (UnitAddCircle × SmoothMappingTorus φ) 2),
-      closedFormHomologyPeriod β (ContinuousMap.singularHomologyMap ℤ 2 ⟨u i, (hu i).continuous⟩
-        (μ i)) = integralTopForm (o i) (SmoothForm.mpullback (u i) (hu i) β.val).val)
+    (hper : ∀ i, closedFormHomologyPeriod (verticalForm hσ hσc)
+      (ContinuousMap.singularHomologyMap ℤ 2 ⟨u i, (hu i).continuous⟩ (μ i)) =
+        integralTopForm (o i) (SmoothForm.mpullback (u i) (hu i)
+          (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ))).val)
     (hvert : closedFormHomologyPeriod (verticalForm hσ hσc)
       (∑ i, m i • ContinuousMap.singularHomologyMap ℤ 2 ⟨u i, (hu i).continuous⟩ (μ i)) = 0)
     {i : ι} (hi : m i ≠ 0) {c₀ : C i}
@@ -393,10 +381,10 @@ theorem exists_degree_pos_orbitTorus_comp_eq_of_closedFormHomologyPeriod_sum
     (htame : ∀ i c, ∀ v ∈ suspensionVerticalSubspace φ (u i c), v ≠ 0 →
       0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
         (fiberForm φ σ hσ)) (u i c) v (J (u i c) v))
-    (hper : ∀ i (β : closedForms (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-        (UnitAddCircle × SmoothMappingTorus φ) 2),
-      closedFormHomologyPeriod β (ContinuousMap.singularHomologyMap ℤ 2 ⟨u i, (hu i).continuous⟩
-        (μ i)) = integralTopForm (o i) (SmoothForm.mpullback (u i) (hu i) β.val).val)
+    (hper : ∀ i, closedFormHomologyPeriod (verticalForm hσ hσc)
+      (ContinuousMap.singularHomologyMap ℤ 2 ⟨u i, (hu i).continuous⟩ (μ i)) =
+        integralTopForm (o i) (SmoothForm.mpullback (u i) (hu i)
+          (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ))).val)
     (hvert : closedFormHomologyPeriod (verticalForm hσ hσc)
       (∑ i, m i • ContinuousMap.singularHomologyMap ℤ 2 ⟨u i, (hu i).continuous⟩ (μ i)) = 0)
     {i : ι} (hi : m i ≠ 0) {c₀ : C i}
