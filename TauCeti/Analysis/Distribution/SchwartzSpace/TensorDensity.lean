@@ -33,6 +33,8 @@ determined by its values on the tensor products.
   `𝓢(ι → E, ℂ)`.
 * `SchwartzMap.ext_prodSMul`: a continuous linear map on `𝓢(D × E, ℂ)` is determined by its
   values on tensor products.
+* `SchwartzMap.compCLMOfContinuousLinearEquiv_surjective`: composition with a continuous linear
+  equivalence is surjective on Schwartz spaces. The change-of-variables steps use it.
 
 ## References
 
@@ -49,6 +51,21 @@ open Set Function TopologicalSpace
 open scoped SchwartzMap Distributions
 
 namespace SchwartzMap
+
+section ChangeOfVariables
+
+variable {𝕜 D E F : Type*} [RCLike 𝕜] [NormedAddCommGroup D] [NormedSpace ℝ D]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [NormedSpace 𝕜 F]
+
+variable (𝕜) in
+/-- Composition with a continuous linear equivalence `g : D ≃L[ℝ] E` maps `𝓢(E, F)` onto
+`𝓢(D, F)`: a Schwartz function `f` on `D` is the image of `f ∘ g.symm`. -/
+theorem compCLMOfContinuousLinearEquiv_surjective (g : D ≃L[ℝ] E) :
+    Surjective (compCLMOfContinuousLinearEquiv 𝕜 g : 𝓢(E, F) →L[𝕜] 𝓢(D, F)) :=
+  fun f ↦ ⟨compCLMOfContinuousLinearEquiv 𝕜 g.symm f, by ext; simp⟩
+
+end ChangeOfVariables
 
 variable {D E : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [FiniteDimensional ℝ D]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -141,10 +158,8 @@ theorem dense_span_range_piProd (ι : Type*) [Fintype ι] :
   · intro α β e h _
     have : Fintype α := Fintype.ofEquiv β e.symm
     set g := (ContinuousLinearEquiv.piCongrLeft ℝ (fun _ ↦ E) e).symm
-    have hg : Surjective (compCLMOfContinuousLinearEquiv (F := ℂ) ℂ g : 𝓢(α → E, ℂ) →ₗ[ℂ] _) :=
-      fun f ↦ ⟨compCLMOfContinuousLinearEquiv ℂ g.symm f, by ext; simp⟩
-    refine (hg.denseRange.dense_span_range_comp (ContinuousLinearMap.continuous _) h).mono
-      (Submodule.span_mono ?_)
+    refine ((compCLMOfContinuousLinearEquiv_surjective ℂ g (F := ℂ)).denseRange
+      |>.dense_span_range_comp (ContinuousLinearMap.continuous _) h).mono (Submodule.span_mono ?_)
     rintro _ ⟨φ, rfl⟩
     refine ⟨φ ∘ e.symm, ?_⟩
     ext u
@@ -162,15 +177,12 @@ theorem dense_span_range_piProd (ι : Type*) [Fintype ι] :
   · intro α _ h inst
     obtain rfl := Subsingleton.elim inst instFintypeOption
     set g := ContinuousLinearEquiv.piOptionEquivProd ℝ (M := fun _ : Option α ↦ E)
-    have hg : Surjective
-        (compCLMOfContinuousLinearEquiv (F := ℂ) ℂ g : 𝓢(E × (α → E), ℂ) →ₗ[ℂ] _) :=
-      fun f ↦ ⟨compCLMOfContinuousLinearEquiv ℂ g.symm f, by ext; simp⟩
     have hU : Dense (Submodule.span ℂ (range (id : 𝓢(E, ℂ) → 𝓢(E, ℂ))) : Set 𝓢(E, ℂ)) := by
       simp [dense_univ]
     have hv := dense_span_image2_prodSMul hU h
     rw [image2_range] at hv
-    refine (hg.denseRange.dense_span_range_comp (ContinuousLinearMap.continuous _) hv).mono
-      (Submodule.span_mono ?_)
+    refine ((compCLMOfContinuousLinearEquiv_surjective ℂ g (F := ℂ)).denseRange
+      |>.dense_span_range_comp (ContinuousLinearMap.continuous _) hv).mono (Submodule.span_mono ?_)
     rintro _ ⟨⟨ψ, φ⟩, rfl⟩
     refine ⟨fun o ↦ o.elim ψ φ, ?_⟩
     ext u
