@@ -22,7 +22,9 @@ import Mathlib.Tactic.Ring
 
 Inversion preserves local `C^{n,α}` regularity for every finite order `n` and `α ≤ 1`.
 Operator families may take values in maps over a normed real algebra, for example complex-linear
-maps differentiated over the reals. Invertibility is required only at the base point.
+maps differentiated over the reals. The estimate within a set assumes the family is invertible at
+every point of the set; the estimates on a neighbourhood of a base point require invertibility only
+at that point.
 
 The basic estimate works within a bounded convex set with unique derivatives, which need not be
 open: if the inverse family is `C^n` and bounded there, two bilinear Leibniz estimates applied to

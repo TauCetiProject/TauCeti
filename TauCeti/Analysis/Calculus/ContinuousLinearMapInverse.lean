@@ -247,32 +247,6 @@ theorem ContDiff.clm_inverse [CompleteSpace G] (hf : ContDiff 𝕜 n f)
     ContDiff 𝕜 n (fun y => (f y).inverse) :=
   contDiff_iff_contDiffAt.2 fun y => hf.contDiffAt.clm_inverse (hinv y)
 
-/-- The derivative of an inverse family of continuous linear maps, assuming the family is
-invertible at the base point and the inverse family is differentiable there:
-`D(f⁻¹)(v) = -f⁻¹ (f' v) f⁻¹`. -/
-theorem HasFDerivAt.clm_inverse {f' : E →L[𝕜] G →L[𝕜'] H} (hf : HasFDerivAt f f' x)
-    (hx : (f x).IsInvertible) (hinvx : DifferentiableAt 𝕜 (fun y => (f y).inverse) x) :
-    HasFDerivAt (fun y => (f y).inverse)
-      (-(((ContinuousLinearMap.compL 𝕜' H H G).bilinearRestrictScalars 𝕜 (f x).inverse).comp
-        ((((ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜).flip
-          (f x).inverse).comp f'))) x := by
-  let B : (G →L[𝕜'] H) →L[𝕜] (H →L[𝕜'] G) →L[𝕜] (H →L[𝕜'] H) :=
-    (ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜
-  have hev : (fun y => B (f y) (f y).inverse) =ᶠ[𝓝 x] fun _ => ContinuousLinearMap.id 𝕜' H := by
-    filter_upwards [hx.eventually_of_tendsto_inverse hinvx.continuousAt] with y hy
-    exact hy.self_comp_inverse
-  convert hinvx.hasFDerivAt using 1
-  ext1 v
-  have h0 := congrArg (fun L => L v) (hev.fderiv_eq (𝕜 := 𝕜))
-  rw [B.fderiv_of_bilinear hf.differentiableAt hinvx, hf.fderiv] at h0
-  have h1 : (f x).comp (fderiv 𝕜 (fun y => (f y).inverse) x v) =
-      -((f' v).comp (f x).inverse) :=
-    eq_neg_of_add_eq_zero_left (by simpa [B] using h0)
-  calc _ = -((f x).inverse.comp ((f' v).comp (f x).inverse)) := by simp
-    _ = ((f x).inverse.comp (f x)).comp (fderiv 𝕜 (fun y => (f y).inverse) x v) := by
-        rw [ContinuousLinearMap.comp_assoc, h1, ContinuousLinearMap.comp_neg]
-    _ = _ := by rw [hx.inverse_comp_self, ContinuousLinearMap.id_comp]
-
 /-- The derivative within a set with unique derivatives of an inverse family of continuous linear
 maps, assuming the family is invertible at the base point and the inverse family is differentiable
 within the set there: `D(f⁻¹)(v) = -f⁻¹ (f' v) f⁻¹`. -/
@@ -301,6 +275,18 @@ theorem HasFDerivWithinAt.clm_inverse {f' : E →L[𝕜] G →L[𝕜'] H}
     _ = ((f x).inverse.comp (f x)).comp (fderivWithin 𝕜 (fun y => (f y).inverse) s x v) := by
         rw [ContinuousLinearMap.comp_assoc, h1, ContinuousLinearMap.comp_neg]
     _ = _ := by rw [hx.inverse_comp_self, ContinuousLinearMap.id_comp]
+
+/-- The derivative of an inverse family of continuous linear maps, assuming the family is
+invertible at the base point and the inverse family is differentiable there:
+`D(f⁻¹)(v) = -f⁻¹ (f' v) f⁻¹`. -/
+theorem HasFDerivAt.clm_inverse {f' : E →L[𝕜] G →L[𝕜'] H} (hf : HasFDerivAt f f' x)
+    (hx : (f x).IsInvertible) (hinvx : DifferentiableAt 𝕜 (fun y => (f y).inverse) x) :
+    HasFDerivAt (fun y => (f y).inverse)
+      (-(((ContinuousLinearMap.compL 𝕜' H H G).bilinearRestrictScalars 𝕜 (f x).inverse).comp
+        ((((ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜).flip
+          (f x).inverse).comp f'))) x :=
+  hasFDerivWithinAt_univ.1 ((hasFDerivWithinAt_univ.2 hf).clm_inverse uniqueDiffWithinAt_univ hx
+    hinvx.differentiableWithinAt)
 
 /-- The derivative within a set with unique derivatives of an inverse family of continuous linear
 maps along a direction `v`, where the family is invertible at the base point and the inverse family

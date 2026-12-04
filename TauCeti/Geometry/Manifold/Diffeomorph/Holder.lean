@@ -27,10 +27,10 @@ defined there.
 For `1 ≤ k` and `α ≤ 1`, the inverse of a `C^k` diffeomorphism that is `C^{k,α}` is `C^{k,α}`
 (`Diffeomorph.contMDiffHolder_symm`, pointwise `Diffeomorph.contMDiffHolderAt_symm`), so such a
 diffeomorphism is a `C^{k,α}` diffeomorphism (`TauCeti.HolderDiffeomorph.ofContMDiffHolder`). In the
-preferred charts the representatives of `f` and `f⁻¹` are mutually inverse between relative balls of
-the models, and the Euclidean estimate
-`ContDiffOn.exists_holderOnWith_iteratedFDerivWithin_of_invOn` applies within these sets, at
-boundary and corner points alike.
+preferred charts the representatives of `f` and `f⁻¹` are mutually inverse between a relative ball
+`t` of `Set.range J` and its preimage inside a relative ball of `Set.range I`, and the Euclidean
+estimate `ContDiffOn.exists_holderOnWith_iteratedFDerivWithin_of_invOn` applies within these sets,
+at boundary and corner points alike.
 
 Every `C^n` diffeomorphism with `k + 1 ≤ n` (for instance a smooth one) is a
 `C^{k,α}` diffeomorphism for `α ≤ 1` (`Diffeomorph.toHolderDiffeomorph`). Under `Fact (1 ≤ k)`
