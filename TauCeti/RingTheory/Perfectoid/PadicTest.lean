@@ -50,6 +50,9 @@ functorial in the test (`TauCeti.PadicTest.genericFunctor`).
   `New.Variety.PadicTest`, `New.Variety.PadicTest.tilt`, `New.Variety.PadicTest.algFunctor`);
   Apache 2.0, Copyright 2026 Anthropic, PBC. The definitions of a cell and of a `p`-adic test
   are adapted from there, with the base `O_C` generalized to a commutative ring `R`.
+* `grh-lean`, https://github.com/lsernau/grh-lean, `src/Lib/PadicComparison/HodgeTate/GenericFibre`
+  (declaration `New.Variety.PadicTest.GenericRing`); Apache 2.0, Copyright 2026 Anthropic, PBC.
+  The generic ring `S[1/p]` of a test is adapted from there.
 -/
 
 public section
@@ -203,44 +206,37 @@ noncomputable instance : Algebra (PreTilt R p) c.TiltRing :=
 /-- The algebra map from the tilt of the base to the tilt of the ring of a test is the tilt
 of the structure map: this is the definition of the `Algebra (PreTilt R p) c.TiltRing`
 instance above. -/
+@[simp]
 theorem algebraMap_tiltRing :
     algebraMap (PreTilt R p) c.TiltRing = PreTilt.map p c.structureMap :=
-  rfl
+  (rfl)
 
-/-- The tilt of an `R`-algebra map of tests, as an algebra map over the tilt of the base. -/
+/-- The tilt of an `R`-algebra map of tests, as an algebra map over the tilt of the base:
+the case of tests of `PreTilt.mapAlgHom`. -/
 noncomputable def tiltAlgHom {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdRing) :
-    c.TiltRing →ₐ[PreTilt R p] d.TiltRing where
-  __ := PreTilt.map p f.toRingHom
-  commutes' x := by
-    have h2 : f.toRingHom.comp c.structureMap = d.structureMap := by
-      rw [← algebraMap_prodRing, ← algebraMap_prodRing (c := d)]
-      exact f.comp_algebraMap
-    -- Restate the goal in terms of `algebraMap` (the coercion of `tiltAlgHom` to a ring
-    -- hom is definitionally `PreTilt.map p f.toRingHom`) so that both algebra structures
-    -- can be rewritten with `algebraMap_tiltRing`.
-    change (PreTilt.map p f.toRingHom) ((algebraMap (PreTilt R p) c.TiltRing) x) =
-      (algebraMap (PreTilt R p) d.TiltRing) x
-    rw [algebraMap_tiltRing, algebraMap_tiltRing (c := d), ← RingHom.comp_apply,
-      ← PreTilt.map_comp, h2]
+    c.TiltRing →ₐ[PreTilt R p] d.TiltRing :=
+  PreTilt.mapAlgHom c.algebraMap_tiltRing d.algebraMap_tiltRing f
 
 /-- The underlying ring map of the tilt of a map of tests is the tilt of its underlying
 ring map. -/
 @[simp]
-theorem tiltAlgHom_coe {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdRing) :
+theorem coe_tiltAlgHom {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdRing) :
     (tiltAlgHom (c := c) f : c.TiltRing →+* d.TiltRing) = PreTilt.map p f.toRingHom :=
-  (rfl)
+  PreTilt.coe_mapAlgHom _ _ f
 
 /-- The tilt of the identity map of a test is the identity algebra map. -/
+@[simp]
 theorem tiltAlgHom_id :
     tiltAlgHom (c := c) (AlgHom.id R c.ProdRing) = AlgHom.id (PreTilt R p) c.TiltRing :=
-  AlgHom.ext fun x ↦ DFunLike.congr_fun (PreTilt.map_id p (A := c.ProdRing)) x
+  PreTilt.mapAlgHom_id _
 
 /-- The tilt of a composite of maps of tests is the composite of the tilts. -/
-theorem tiltAlgHom_comp {d e : PadicTest p R} (f : c ⟶ d) (g : d ⟶ e) :
-    tiltAlgHom (c := c) (f ≫ g) =
-      (tiltAlgHom (c := d) g).comp (tiltAlgHom (c := c) f) := by
-  rw [comp_def]
-  exact AlgHom.ext fun x ↦ DFunLike.congr_fun (PreTilt.map_comp p _ _) x
+@[simp]
+theorem tiltAlgHom_comp {d e : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdRing)
+    (g : d.ProdRing →ₐ[R] e.ProdRing) :
+    tiltAlgHom (c := c) (g.comp f) =
+      (tiltAlgHom (c := d) g).comp (tiltAlgHom (c := c) f) :=
+  PreTilt.mapAlgHom_comp _ _ _ g f
 
 /-- The functor from `p`-adic tests to commutative algebras over the tilt of the base,
 sending a test `S` to its tilt `S♭`. -/
@@ -249,7 +245,7 @@ noncomputable def tilt : PadicTest p R ⥤ CommAlgCat (PreTilt R p) where
   obj c := CommAlgCat.of (PreTilt R p) c.TiltRing
   map {X _Y} f := CommAlgCat.ofHom (tiltAlgHom (c := X) f)
   map_id X := CommAlgCat.hom_ext (by rw [id_def]; exact tiltAlgHom_id (c := X))
-  map_comp f g := CommAlgCat.hom_ext (tiltAlgHom_comp (c := _) f g)
+  map_comp f g := CommAlgCat.hom_ext (by rw [comp_def]; exact tiltAlgHom_comp (c := _) f g)
 
 @[simp]
 theorem tilt_obj : tilt.obj c = CommAlgCat.of (PreTilt R p) c.TiltRing :=
@@ -333,9 +329,9 @@ theorem genericRingMap_algebraMap {d : PadicTest p R} (f : c.ProdRing →ₐ[R] 
 
 omit [Fact ¬IsUnit (p : R)] in
 /-- The map of generic rings induced by the identity map of a test is the identity. -/
+@[simp]
 theorem genericRingMap_id :
-    genericRingMap (c := c) (𝟙 c) = AlgHom.id R c.GenericRing := by
-  rw [id_def]
+    genericRingMap (c := c) (AlgHom.id R c.ProdRing) = AlgHom.id R c.GenericRing := by
   refine AlgHom.toRingHom_injective <|
     IsLocalization.ringHom_ext (Submonoid.powers (p : c.ProdRing)) <| RingHom.ext fun x ↦ ?_
   simp only [RingHom.comp_apply, RingHom.coe_coe, genericRingMap_algebraMap, AlgHom.id_apply]
@@ -343,10 +339,11 @@ theorem genericRingMap_id :
 omit [Fact ¬IsUnit (p : R)] in
 /-- The map of generic rings induced by a composite of maps of tests is the composite of
 the induced maps. -/
-theorem genericRingMap_comp {d e : PadicTest p R} (f : c ⟶ d) (g : d ⟶ e) :
-    genericRingMap (c := c) (f ≫ g) =
+@[simp]
+theorem genericRingMap_comp {d e : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdRing)
+    (g : d.ProdRing →ₐ[R] e.ProdRing) :
+    genericRingMap (c := c) (g.comp f) =
       (genericRingMap (c := d) g).comp (genericRingMap (c := c) f) := by
-  rw [comp_def]
   refine AlgHom.toRingHom_injective <|
     IsLocalization.ringHom_ext (Submonoid.powers (p : c.ProdRing)) <| RingHom.ext fun x ↦ ?_
   simp only [RingHom.comp_apply, RingHom.coe_coe, genericRingMap_algebraMap, AlgHom.comp_apply]
@@ -358,8 +355,8 @@ test to its generic ring `S[1/p]` and a map of tests to the induced map of local
 noncomputable def genericFunctor : PadicTest p R ⥤ CommAlgCat R where
   obj c := CommAlgCat.of R c.GenericRing
   map {X _Y} f := CommAlgCat.ofHom (genericRingMap (c := X) f)
-  map_id X := CommAlgCat.hom_ext (genericRingMap_id (c := X))
-  map_comp f g := CommAlgCat.hom_ext (genericRingMap_comp (c := _) f g)
+  map_id X := CommAlgCat.hom_ext (by rw [id_def]; exact genericRingMap_id (c := X))
+  map_comp f g := CommAlgCat.hom_ext (by rw [comp_def]; exact genericRingMap_comp (c := _) f g)
 
 omit [Fact ¬IsUnit (p : R)] in
 @[simp]
