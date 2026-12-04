@@ -69,15 +69,17 @@ noncomputable def scalarExtensionForgetIso (Φ : C ⥤ ModuleCat.{w} S) (V : Typ
 theorem scalarExtensionForgetIso_hom_app_tmul (Φ : C ⥤ ModuleCat.{w} S) (V : Type w) [CommRing V]
     [Algebra S V] (c : C) (v : V) (y : Φ.obj c) :
     (scalarExtensionForgetIso Φ V).hom.app c (v ⊗ₜ[S, algebraMap S V] y) = v ⊗ₜ[S] y := by
+  -- `rfl` unfolds the associator, whiskering, and `curriedTensor.mapIso`; `simp` cannot rewrite
+  -- inside `isoWhiskerRight` because `restrictScalars ⋙ forget₂ = forget₂` is only defeq.
   have h1 :
       (scalarExtensionForgetIso Φ V).hom.app c (v ⊗ₜ[S, algebraMap S V] y) =
         ((ModuleCat.restrictScalarsAlgebraMapIso (R := S) (S := V) V).hom ▷ Φ.obj c)
           ((ModuleCat.extendScalarsCompRestrictScalarsIso (algebraMap S V)).hom.app (Φ.obj c)
             (v ⊗ₜ[S, algebraMap S V] y)) := rfl
   rw [h1, ModuleCat.extendScalarsCompRestrictScalarsIso_hom_app_tmul]
-  exact (LinearMap.rTensor_tmul (Φ.obj c)
-      (ModuleCat.restrictScalarsAlgebraMapIso (R := S) (S := V) V).hom.hom y v).trans
-    (congrArg (· ⊗ₜ[S] y) (ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := S) (S := V) V v))
+  rw [ModuleCat.MonoidalCategory.whiskerRight_apply
+      (ModuleCat.restrictScalarsAlgebraMapIso (R := S) (S := V) V).hom (Φ.obj c) v y,
+    ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := S) (S := V) V v]
 
 /-- Natural isomorphism cancelling the intermediate base change `V`:
 `M ⊗[V] (Φ.scalarExtension V) ≅ M ⊗[S] Φ` as abelian-group functors, sending
@@ -103,16 +105,17 @@ theorem cancelBaseChangeCoeff_hom_app_tmul (Φ : C ⥤ ModuleCat.{w} S) (V : Typ
     (c : C) (m : M) (v : V) (y : Φ.obj c) :
     (cancelBaseChangeCoeff Φ V M).hom.app c (m ⊗ₜ[V] (v ⊗ₜ[S, algebraMap S V] y)) =
       (v • m) ⊗ₜ[S] y := by
+  -- `rfl` unfolds the nested associators, whiskering, and `curriedTensor.mapIso`; `simp` cannot
+  -- rewrite inside `isoWhiskerRight` because `restrictScalars ⋙ forget₂ = forget₂` is only defeq.
   have h1 :
       (cancelBaseChangeCoeff Φ V M).hom.app c (m ⊗ₜ[V] (v ⊗ₜ[S, algebraMap S V] y)) =
         ((ModuleCat.restrictScalarsAlgebraMapIso (R := S) (S := V) M).hom ▷ Φ.obj c)
           ((ModuleCat.extendScalarsCompTensorLeftIso (algebraMap S V) (ModuleCat.of V M)).hom.app
             (Φ.obj c) (m ⊗ₜ[V] (v ⊗ₜ[S, algebraMap S V] y))) := rfl
   rw [h1, ModuleCat.extendScalarsCompTensorLeftIso_hom_app_tmul]
-  exact (LinearMap.rTensor_tmul (Φ.obj c)
-      (ModuleCat.restrictScalarsAlgebraMapIso (R := S) (S := V) M).hom.hom y (v • m)).trans
-    (congrArg (· ⊗ₜ[S] y)
-      (ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := S) (S := V) M (v • m)))
+  rw [ModuleCat.MonoidalCategory.whiskerRight_apply
+      (ModuleCat.restrictScalarsAlgebraMapIso (R := S) (S := V) M).hom (Φ.obj c) (v • m) y,
+    ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := S) (S := V) M (v • m)]
 
 /-- Tensoring on the left with `m : M` followed by cancelling `V` agrees with pushing forward along
 `v ↦ v • m : V →ₗ[S] M`. -/
@@ -122,32 +125,26 @@ theorem tensorLeftMk_comp_cancelBaseChangeCoeff (Φ : C ⥤ ModuleCat.{w} S) (V 
     tensorLeftMk m (Φ.scalarExtension V) ≫ (cancelBaseChangeCoeff Φ V M).hom =
       (scalarExtensionForgetIso Φ V).hom ≫
         tensorCoeffMap Φ ((LinearMap.toSpanSingleton V M m).restrictScalars S) := by
-  refine NatTrans.ext (funext fun c ↦ AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun w ↦ ?_)
-  let f : (ModuleCat.restrictScalars (algebraMap S V)).obj (ModuleCat.of V V) ⊗[S] Φ.obj c →+
-      M ⊗[S] Φ.obj c :=
-    ((tensorLeftMk m (Φ.scalarExtension V) ≫ (cancelBaseChangeCoeff Φ V M).hom).app c).hom
-  let g : (ModuleCat.restrictScalars (algebraMap S V)).obj (ModuleCat.of V V) ⊗[S] Φ.obj c →+
-      M ⊗[S] Φ.obj c :=
-    (((scalarExtensionForgetIso Φ V).hom ≫
-      tensorCoeffMap Φ ((LinearMap.toSpanSingleton V M m).restrictScalars S)).app c).hom
-  have h : ∀ z, f z = g z := fun z ↦
-    TensorProduct.inductionOn z (fun v y ↦ by
-      let v' : V := v
-      have h1 : (cancelBaseChangeCoeff Φ V M).hom.app c
-          ((tensorLeftMk m (Φ.scalarExtension V)).app c (v' ⊗ₜ[S, algebraMap S V] y)) =
-          (v' • m) ⊗ₜ[S] y :=
-        (congrArg ((cancelBaseChangeCoeff Φ V M).hom.app c)
-          (tensorLeftMk_app_apply m (Φ.scalarExtension V) c (v' ⊗ₜ[S, algebraMap S V] y))).trans
-          (cancelBaseChangeCoeff_hom_app_tmul Φ V M c m v' y)
-      have h2 : (tensorCoeffMap Φ ((LinearMap.toSpanSingleton V M m).restrictScalars S)).app c
-          ((scalarExtensionForgetIso Φ V).hom.app c (v' ⊗ₜ[S, algebraMap S V] y)) =
-          (v' • m) ⊗ₜ[S] y :=
-        (congrArg ((tensorCoeffMap Φ ((LinearMap.toSpanSingleton V M m).restrictScalars S)).app c)
-          (scalarExtensionForgetIso_hom_app_tmul Φ V c v' y)).trans
-          (tensorCoeffMap_app_tmul Φ ((LinearMap.toSpanSingleton V M m).restrictScalars S) c v' y)
-      exact h1.trans h2.symm)
-      fun w₁ w₂ h₁ h₂ ↦ by rw [f.map_add, g.map_add, h₁, h₂]
-  exact h w
+  ext c z
+  have htmul (v : V) (y : Φ.obj c) :
+      (cancelBaseChangeCoeff Φ V M).hom.app c
+        ((tensorLeftMk m (Φ.scalarExtension V)).app c (v ⊗ₜ[S, algebraMap S V] y)) =
+      (tensorCoeffMap Φ ((LinearMap.toSpanSingleton V M m).restrictScalars S)).app c
+        ((scalarExtensionForgetIso Φ V).hom.app c (v ⊗ₜ[S, algebraMap S V] y)) := by
+    refine (congrArg _ (tensorLeftMk_app_apply m (Φ.scalarExtension V) c _)).trans ?_
+    rw [cancelBaseChangeCoeff_hom_app_tmul, scalarExtensionForgetIso_hom_app_tmul,
+      tensorCoeffMap_app_tmul]
+    rfl
+  -- Induct on pure tensors of `V ⊗[S, algebraMap S V] Φ.obj c`.
+  refine TensorProduct.inductionOn
+    (M := (ModuleCat.restrictScalars (algebraMap S V)).obj (ModuleCat.of V V))
+    (motive := fun z ↦
+      ((tensorLeftMk m (Φ.scalarExtension V) ≫ (cancelBaseChangeCoeff Φ V M).hom).app c).hom z =
+      (((scalarExtensionForgetIso Φ V).hom ≫
+        tensorCoeffMap Φ ((LinearMap.toSpanSingleton V M m).restrictScalars S)).app c).hom z)
+    z (fun v y ↦ htmul v y) (fun w₁ w₂ h₁ h₂ ↦
+      (AddMonoidHom.map_add _ w₁ w₂).trans
+        ((congrArg₂ (· + ·) h₁ h₂).trans (AddMonoidHom.map_add _ w₁ w₂).symm))
 
 section Ext
 
