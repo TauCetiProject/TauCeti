@@ -56,6 +56,7 @@ theorem ordinalInterpretation_map_negative_eq_intervalBot (r : minus ⟶ minus) 
   simp only [minusOrdinal_obj_loopPow, cut_obj, card_ofCard]
   cases n with
   | zero =>
+    -- rw does not identify the empty quiver path with the categorical identity.
     erw [Quiver.Path.loopPow_zero, ordinalInterpretation.map_id]
     exact EndpointGluing.intervalBot_zero.symm
   | succ n =>
@@ -73,9 +74,10 @@ theorem botOrdinal_obj_comp_negative (p : plus ⟶ minus) (r : minus ⟶ minus) 
     botOrdinal.obj (p ≫ r) =
       EndpointGluing.intervalBot.obj (cut.obj (minusOrdinal.obj r), botOrdinal.obj p) := by
   rw [botOrdinal_obj, ordinalInterpretation.map_comp]
-  -- Cat evaluation sees the concrete ordinal categories through the named endpoints.
+  -- rw does not unfold the named endpoints to identify their Cat homs with functors.
   erw [Cat.Hom.comp_obj, ordinalInterpretation_map_negative_eq_intervalBot]
-  rfl
+  simp only [Functor.comp_obj, Functor.prod'_obj, Functor.const_obj_obj,
+    Functor.id_obj, ← botOrdinal_obj]
 
 /-- Right whiskering a mixed cell by any negative endopath glues its ordinal
 map to the identity of that path's interval. Empty negative paths are allowed. -/
