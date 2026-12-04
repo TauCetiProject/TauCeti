@@ -22,14 +22,12 @@ coefficients `Q : F → (F →L[ℝ] F)` that are small in `C¹` on the ball of 
 Lipschitz continuously on `Q` and `ξ`. This file shows that they depend smoothly on both. For a
 family of coefficients `Q p` depending on a parameter `p` in a Banach space, with
 `(p, x) ↦ Q p x` Lipschitz and of class `C^(n+2)` with bounded derivatives of orders
-`2, …, n + 2`, the discs and their derivatives on the closed unit disc, as `1/2`-Hölder fields,
-are `C^n` in `(p, ξ)` wherever `‖ξ‖ < 1` and the coefficients are small
-(`TauCeti.exists_pos_forall_contDiffAt_beltramiDisc`). This is meant to give the smooth dependence
-of the normal discs of an almost complex structure on the base point and the first jet, which the
-disc foliations of the large-parameter analysis of the Seiberg–Witten equations need; that still
-requires cutting off the Beltrami coefficients read at the base points, to meet the hypotheses
-here, and transferring the result through the rescaling of
-`TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Rescaling`.
+`2, …, n + 2` and `n ≠ 0`, the discs and their derivatives on the closed unit disc, as
+`1/2`-Hölder fields, are `C^n` in `(p, ξ)` wherever `‖ξ‖ < 1` and the coefficients are small
+(`TauCeti.exists_pos_forall_contDiffAt_beltramiDisc`). Through the rescaling of
+`TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Rescaling`, this is meant to give the smooth
+dependence of the normal discs of an almost complex structure on the base point and the first jet,
+which the disc foliations of the large-parameter analysis of the Seiberg–Witten equations need.
 
 The disc is `u(w) = w ξ + T h(w) - T h(0) - w ∂ₛ(T h)(0)`, with `T` the Cauchy transform, and its
 source `h` is the unique fixed point, in a ball of `1/2`-Hölder sources supported in the unit
@@ -51,9 +49,9 @@ bounded linear images of the first jet and the source.
 
 ## Main results
 
-* `TauCeti.exists_pos_forall_contDiffAt_beltramiDisc`: for a `C^(n+2)` family of small
-  coefficients `Q p`, the Beltrami discs `u_{Q p, ξ}` and their derivatives on the unit disc are
-  `C^n` in `(p, ξ)` as `1/2`-Hölder fields, for `‖ξ‖ < 1`.
+* `TauCeti.exists_pos_forall_contDiffAt_beltramiDisc`: for `n ≠ 0` and a `C^(n+2)` family of
+  small coefficients `Q p`, the Beltrami discs `u_{Q p, ξ}` and their derivatives on the unit disc
+  are `C^n` in `(p, ξ)` as `1/2`-Hölder fields, for `‖ξ‖ < 1`.
 
 ## References
 
@@ -75,29 +73,13 @@ universe u
 variable {F P : Type u} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   [NormedAddCommGroup P] [NormedSpace ℝ P]
 
-/-- On the unit disc the disc of a source is bounded by `‖ξ‖ + 2 ‖D‖ ‖f‖`. -/
-private theorem norm_discMap_le_add (ξ : F) (f : Source F) {z : ℂ}
-    (hz : z ∈ closedBall (0 : ℂ) 1) : ‖discMap ξ ⇑f.val z‖ ≤ ‖ξ‖ + 2 * ‖derivOp F‖ * ‖f‖ := by
-  have h := norm_discMap_sub_le ξ f hz centre.property
-  rw [coe_centre, discMap_zero, sub_zero, sub_zero] at h
-  rw [mem_closedBall, dist_zero_right] at hz
-  exact h.trans (mul_le_of_le_one_right (by positivity) hz)
-
 /-- The disc of a source, restricted to the unit disc, as a `1/2`-Hölder field. -/
 private def discHolder (ξ : F) (f : Source F) :
     HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F :=
-  have hH := holderWith_of_norm_le (φ := fun z : closedBall (0 : ℂ) 1 ↦ discMap ξ ⇑f.val z)
-    (fun z ↦ norm_discMap_le_add ξ f z.property)
-    (fun z w ↦ norm_discMap_sub_le ξ f z.property w.property)
-  HolderSpace.ofBoundedContinuousFunction
-    (BoundedContinuousFunction.ofNormedAddCommGroup _ (hH.continuous (inv_pos.2 two_pos)) _
-      (fun z ↦ norm_discMap_le_add ξ f z.property))
-    (by rw [BoundedContinuousFunction.coe_ofNormedAddCommGroup]; exact ⟨_, hH⟩)
-
-private theorem discHolder_apply (ξ : F) (f : Source F) (z : closedBall (0 : ℂ) 1) :
-    discHolder ξ f z = discMap ξ ⇑f.val z := by
-  rw [discHolder, HolderSpace.ofBoundedContinuousFunction_apply,
-    BoundedContinuousFunction.coe_ofNormedAddCommGroup]
+  HolderSpace.ofHolderOnWith (f := discMap ξ ⇑f.val) (inv_pos.2 two_pos) isBounded_closedBall
+    (HolderWith.restrict_iff.1 (holderWith_of_norm_le
+      (fun z ↦ norm_discMap_le_add ξ f z.property)
+      (fun z w ↦ norm_discMap_sub_le ξ f z.property w.property)))
 
 omit [FiniteDimensional ℂ F] in
 /-- A source has compact support. -/
@@ -131,28 +113,30 @@ private def discHolderL : F × Source F →L[ℝ] HolderSpace (2⁻¹ : ℝ≥0)
   LinearMap.mkContinuous
     { toFun q := discHolder q.1 q.2
       map_add' q q' := HolderSpace.ext fun z ↦ by
-        simp only [Prod.fst_add, Prod.snd_add, HolderSpace.add_apply, discHolder_apply,
-          discMap_add]
+        simp only [Prod.fst_add, Prod.snd_add, HolderSpace.add_apply, discHolder,
+          HolderSpace.ofHolderOnWith_apply, discMap_add]
       map_smul' c q := HolderSpace.ext fun z ↦ by
-        simp only [Prod.smul_fst, Prod.smul_snd, HolderSpace.smul_apply, discHolder_apply,
-          discMap_smul, RingHom.id_apply] }
+        simp only [Prod.smul_fst, Prod.smul_snd, HolderSpace.smul_apply, discHolder,
+          HolderSpace.ofHolderOnWith_apply, discMap_smul, RingHom.id_apply] }
     (4 * (1 + 2 * ‖derivOp F‖)) fun q ↦ by
       have hD := (derivOp F).opNorm_nonneg
       have h := norm_le_of_lipschitz (discHolder q.1 q.2)
         (L := ‖q.1‖ + 2 * ‖derivOp F‖ * ‖q.2‖) (M := ‖q.1‖ + 2 * ‖derivOp F‖ * ‖q.2‖)
         (by positivity) (by positivity)
-        (fun z ↦ (discHolder_apply q.1 q.2 z).symm ▸ norm_discMap_le_add q.1 q.2 z.property)
+        (fun z ↦ by
+          simpa only [discHolder, HolderSpace.ofHolderOnWith_apply] using
+            norm_discMap_le_add q.1 q.2 z.property)
         (fun z w ↦ by
-          rw [discHolder_apply, discHolder_apply]
-          exact norm_discMap_sub_le q.1 q.2 z.property w.property)
+          simpa only [discHolder, HolderSpace.ofHolderOnWith_apply] using
+            norm_discMap_sub_le q.1 q.2 z.property w.property)
       have h1 := mul_le_mul_of_nonneg_left (norm_snd_le q) hD
       simp only [LinearMap.coe_mk, AddHom.coe_mk]
       nlinarith [norm_fst_le q, norm_snd_le q]
 
 private theorem discHolderL_apply (q : F × Source F) (z : closedBall (0 : ℂ) 1) :
     discHolderL F q z = discMap q.1 ⇑q.2.val z := by
-  rw [discHolderL, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
-    discHolder_apply]
+  rw [discHolderL, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk, discHolder,
+    HolderSpace.ofHolderOnWith_apply]
 
 variable (F) in
 /-- The derivative `z ↦ Du(z)` of the disc of a source on the unit disc, as a bounded linear map

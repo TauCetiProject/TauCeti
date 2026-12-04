@@ -428,14 +428,19 @@ private theorem norm_discMap_sub_discMap_le (ξ : F) (f g : Source F) {z : ℂ}
   rw [mem_closedBall, dist_zero_right] at hz
   exact h.trans (mul_le_of_le_one_right (by positivity) hz)
 
-/-- A small source gives a disc of norm at most `2` on the unit disc. -/
-private theorem norm_discMap_le {ξ : F} (hξ : ‖ξ‖ ≤ 1) {f : Source F}
-    (hf : 2 * ‖derivOp F‖ * ‖f‖ ≤ 1) {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) 1) :
-    ‖discMap ξ ⇑f.val z‖ ≤ 2 := by
+/-- On the unit disc the disc of a source is bounded by `‖ξ‖ + 2 ‖D‖ ‖f‖`. -/
+private theorem norm_discMap_le_add (ξ : F) (f : Source F) {z : ℂ}
+    (hz : z ∈ closedBall (0 : ℂ) 1) : ‖discMap ξ ⇑f.val z‖ ≤ ‖ξ‖ + 2 * ‖derivOp F‖ * ‖f‖ := by
   have h := norm_discMap_sub_le ξ f hz centre.property
   rw [coe_centre, discMap_zero, sub_zero, sub_zero] at h
   rw [mem_closedBall, dist_zero_right] at hz
-  exact h.trans (by nlinarith [norm_nonneg z])
+  exact h.trans (mul_le_of_le_one_right (by positivity) hz)
+
+/-- A small source gives a disc of norm at most `2` on the unit disc. -/
+private theorem norm_discMap_le {ξ : F} (hξ : ‖ξ‖ ≤ 1) {f : Source F}
+    (hf : 2 * ‖derivOp F‖ * ‖f‖ ≤ 1) {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) 1) :
+    ‖discMap ξ ⇑f.val z‖ ≤ 2 :=
+  (norm_discMap_le_add ξ f hz).trans (by linarith)
 
 end DiscBounds
 
