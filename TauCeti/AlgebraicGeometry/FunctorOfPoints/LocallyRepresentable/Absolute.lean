@@ -39,7 +39,9 @@ open TauCeti.CommAlgCat
 /-- A Zariski sheaf on `CommRingCat.{u}ᵒᵖ` is an absolute FOP scheme when its transport to
 `ULift ℤ`-algebras is a FOP scheme. -/
 def IsLocallyRepresentableAbsolute : ObjectProperty (Sheaf zariskiTopologyAbsolute.{u} (Type u)) :=
-  fun F ↦ IsLocallyRepresentable (sheafEquivalenceAbsolute.inverse.obj F).obj
+  ObjectProperty.inverseImage
+    (fun F : Sheaf (zariskiTopology (ULift.{u} ℤ)) (Type u) ↦ IsLocallyRepresentable F.obj)
+    sheafEquivalenceAbsolute.inverse
 
 /-- An absolute Zariski sheaf is a FOP scheme when its precomposition with
 `CommAlgCat (ULift ℤ) ≌ CommRingCat` is a FOP scheme over `ULift ℤ`. -/
@@ -53,16 +55,16 @@ lemma isLocallyRepresentableAbsolute_iff (F : Sheaf zariskiTopologyAbsolute.{u} 
 abbrev LocallyRepresentableAbsolute :=
   ObjectProperty.FullSubcategory IsLocallyRepresentableAbsolute.{u}
 
-instance : IsLocallyRepresentableAbsolute.{u}.IsClosedUnderIsomorphisms where
-  of_iso e h := h.of_iso ((sheafToPresheaf _ _).mapIso (sheafEquivalenceAbsolute.inverse.mapIso e))
+instance : IsLocallyRepresentableAbsolute.{u}.IsClosedUnderIsomorphisms :=
+  inferInstanceAs (ObjectProperty.inverseImage _ _).IsClosedUnderIsomorphisms
 
 /-- FOP schemes over `ULift ℤ` are equivalent to absolute FOP schemes. -/
 noncomputable def locallyRepresentableEquivalenceAbsolute :
     LocallyRepresentable (ULift.{u} ℤ) ≌ LocallyRepresentableAbsolute.{u} :=
   sheafEquivalenceAbsolute.congrFullSubcategory <| by
     ext F
-    exact ⟨fun h ↦ h.of_iso ((sheafToPresheaf _ _).mapIso
-      (sheafEquivalenceAbsolute.unitIso.app F).symm), fun h ↦ h.of_iso
-      ((sheafToPresheaf _ _).mapIso (sheafEquivalenceAbsolute.unitIso.app F))⟩
+    exact (ObjectProperty.prop_iff_of_iso
+      (fun F : Sheaf (zariskiTopology (ULift.{u} ℤ)) (Type u) ↦ IsLocallyRepresentable F.obj)
+      (sheafEquivalenceAbsolute.unitIso.app F)).symm
 
 end TauCeti.FunctorOfPoints

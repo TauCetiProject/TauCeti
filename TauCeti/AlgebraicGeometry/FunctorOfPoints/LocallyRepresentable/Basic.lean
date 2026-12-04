@@ -92,6 +92,10 @@ abbrev LocallyRepresentable :=
   ObjectProperty.FullSubcategory fun F : Sheaf (zariskiTopology R) (Type u) =>
     IsLocallyRepresentable F.obj
 
+instance : ObjectProperty.IsClosedUnderIsomorphisms
+    (fun F : Sheaf (zariskiTopology R) (Type u) ↦ IsLocallyRepresentable F.obj) where
+  of_iso e h := h.of_iso ((sheafToPresheaf _ _).mapIso e)
+
 namespace LocallyRepresentable
 
 /-- The FOP scheme with underlying presheaf `F`. -/
