@@ -24,6 +24,7 @@ termwise; the algebra half already entered in `derivationComp`, which needs
 
 * `TauCeti.derivationComp_bracket`: the differential preserves the bracket.
 * `TauCeti.derivationCompLieHom`: the differential as a morphism of Lie algebras.
+* `BialgEquiv.derivationCompLieEquiv`: the differential of a bialgebra equivalence.
 * `TauCeti.derivationCompLieHom_injective_of_surjective`: the differential of a surjective
   bialgebra morphism is injective.
 * `TauCeti.derivationCompLieHom_bijective_of_surjective_of_finrank_eq`: a surjective
@@ -175,6 +176,31 @@ theorem derivationCompLieHom_comp {A'' : Type*} [CommRing A''] [Bialgebra R A'']
   ext d
   simp only [derivationCompLieHom_apply, LieHom.comp_apply, derivationComp_comp,
     LinearMap.coe_comp, Function.comp_apply]
+
+/-- Precomposition by the inverse of `e` is a left inverse to precomposition by `e`
+on counit-valued derivations. -/
+theorem _root_.BialgEquiv.derivationCompLieHom_leftInverse (e : A' ≃ₐc[R] A) :
+    Function.LeftInverse (derivationCompLieHom (B := B) e.symm.toBialgHom)
+      (derivationCompLieHom (B := B) e.toBialgHom) := by
+  intro x
+  rw [← LieHom.comp_apply, ← derivationCompLieHom_comp, BialgEquiv.comp_symm,
+    derivationCompLieHom_id, LieHom.id_apply]
+
+/-- Precomposition by a bialgebra equivalence induces a Lie equivalence on counit-valued
+derivations, with inverse given by precomposition by the inverse bialgebra equivalence. -/
+noncomputable def _root_.BialgEquiv.derivationCompLieEquiv (e : A' ≃ₐc[R] A) :
+    Derivation R A (Bialgebra.CounitAlgebra R A B) ≃ₗ⁅B⁆
+      Derivation R A' (Bialgebra.CounitAlgebra R A' B) where
+  toFun := derivationCompLieHom (B := B) e.toBialgHom
+  invFun := derivationCompLieHom (B := B) e.symm.toBialgHom
+  left_inv := e.derivationCompLieHom_leftInverse
+  right_inv := e.symm.derivationCompLieHom_leftInverse
+  __ := derivationCompLieHom (B := B) e.toBialgHom
+
+/-- The forward map of `BialgEquiv.derivationCompLieEquiv` precomposes by the bialgebra map. -/
+@[simp] theorem _root_.BialgEquiv.derivationCompLieEquiv_apply (e : A' ≃ₐc[R] A)
+    (x : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    e.derivationCompLieEquiv x = derivationCompLieHom e.toBialgHom x := by rfl
 
 end LieHom
 

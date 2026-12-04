@@ -41,25 +41,12 @@ without a smoothness hypothesis (Milne, *Algebraic Groups*, 10.14). -/
 noncomputable def kernelLieEquiv {G H : AffineGroupSchemeCat S} (f : G ⟶ H)
     (B : Type v) [CommRing B] [Algebra R B] :
     (kernelObject f).LieAt B ≃ₗ⁅B⁆ LieHom.ker (differential f B) :=
-  let φ := kernelQuotientLift f
-  let d := derivationCompLieHom (B := B) φ.hom
-  let dInv := derivationCompLieHom (B := B) (inv φ).hom
-  let e : _ ≃ₗ⁅B⁆ _ :=
-    { toFun := d
-      invFun := dInv
-      left_inv := fun x ↦ by
-        -- Combine the two pullbacks into pullback along the identity.
-        rw [← LieHom.comp_apply, ← derivationCompLieHom_comp, ← CommHopfAlgCat.hom_comp,
-          IsIso.inv_hom_id, hom_id_eq_bialgHom_id, derivationCompLieHom_id, LieHom.id_apply]
-      right_inv := fun x ↦ by
-        -- The opposite composite also pulls back along the identity.
-        rw [← LieHom.comp_apply, ← derivationCompLieHom_comp, ← CommHopfAlgCat.hom_comp,
-          IsIso.hom_inv_id, hom_id_eq_bialgHom_id, derivationCompLieHom_id, LieHom.id_apply]
-      __ := d }
-  let k := CommHopfAlgCat.kernelLieEquiv (B := B) ((Coord).map f).unop
-  have hd : differential f B = derivationCompLieHom ((Coord).map f).unop.hom := by
-    ext x : 1
-    exact differential_apply f x
+  let i := (forget₂ (CommHopfAlgCat R) (CommBialgCat R)).mapIso (asIso (kernelQuotientLift f))
+  let e := (CommBialgCat.bialgEquivOfIso i).derivationCompLieEquiv (B := B)
+  let φ := ((Coord).map f).unop
+  let k := CommHopfAlgCat.kernelLieEquiv (B := B) φ
+  have hd : differential f B = derivationCompLieHom φ.hom :=
+    LieHom.ext (differential_apply f)
   let c := LieEquiv.ofEq _ (LieHom.ker (differential f B)).toLieSubalgebra (by rw [hd])
   (e.trans k).trans c
 
@@ -70,12 +57,13 @@ precomposition with the quotient comparison. -/
     (↑(kernelLieEquiv f B x) : G.LieAt B) =
       ↑(CommHopfAlgCat.kernelLieEquiv (B := B) ((Coord).map f).unop
         (derivationCompLieHom (kernelQuotientLift f).hom x)) := by
-  dsimp only [kernelLieEquiv]
-  refine (congrArg Subtype.val (LieEquiv.trans_apply _ _ x)).trans ?_
-  refine (LieEquiv.ofEq_apply _ _ _ _).trans ?_
-  exact congrArg (fun y : (derivationCompLieHom (B := B) ((Coord).map f).unop.hom).ker ↦
-    (y : G.LieAt B)) (LieEquiv.trans_apply _ _ x)
-
+  let i := (forget₂ (CommHopfAlgCat R) (CommBialgCat R)).mapIso (asIso (kernelQuotientLift f))
+  let k := CommHopfAlgCat.kernelLieEquiv (B := B) ((Coord).map f).unop
+  -- The final transport preserves the underlying value definitionally.
+  change (↑(k ((CommBialgCat.bialgEquivOfIso i).derivationCompLieEquiv x)) : G.LieAt B) = _
+  rw [BialgEquiv.derivationCompLieEquiv_apply]
+  -- The forward bialgebra map of the comparison is definitionally `(kernelQuotientLift f).hom`.
+  rfl
 /-- The comparison `kernelLieEquiv` commutes with the inclusion into the source Lie algebra. -/
 @[simp] theorem lie_kernel_inclusion_eq_ker_differential {G H : AffineGroupSchemeCat S}
     (f : G ⟶ H) (B : Type v) [CommRing B] [Algebra R B] :
