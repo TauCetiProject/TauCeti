@@ -118,6 +118,11 @@ theorem kuhnVertex_injective {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Per
   apply Fin.ext
   omega
 
+/-- Two staircase vertices of the same chain are equal exactly when their indices agree. -/
+@[simp] theorem kuhnVertex_inj {n : ℕ} {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
+    {s t : Fin (n + 1)} : kuhnVertex v σ s = kuhnVertex v σ t ↔ s = t :=
+  (kuhnVertex_injective v σ).eq_iff
+
 end TopologicalCombinatorics
 
 end TauCeti
