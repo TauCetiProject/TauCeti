@@ -309,9 +309,7 @@ theorem eq_quotientMk_comp_of_isMIntegralCurve (hn : 1 ≤ n) {γ : ℝ → 𝕋
   let := shearedTorusRiemannianBundle hh ha hpos hhp hap
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, ℝ × ℝ) 1 (ℝ × ℝ)
       (fun y : 𝕋 ↦ TangentSpace 𝓘(ℝ, ℝ × ℝ) y) :=
-    ⟨(shearedTorusRiemannianMetric hh ha hpos hhp hap).inner,
-      (shearedTorusRiemannianMetric hh ha hpos hhp hap).contMDiff.of_le hn,
-      (shearedTorusRiemannianMetric hh ha hpos hhp hap).inner_eq⟩
+    IsContMDiffRiemannianBundle.of_le (n := n) hn
   exact isMIntegralCurve_eq_of_contMDiff (t₀ := 0) (fun _ ↦ BoundarylessManifold.isInteriorPoint)
     (contMDiff_neg_mgradient_one contMDiff_angleTorusHeight) hγ
     (isMIntegralCurve_quotientMk_comp_of_hasDerivAt_shearedTorusField hh ha hpos hhp hap hγ') h0
