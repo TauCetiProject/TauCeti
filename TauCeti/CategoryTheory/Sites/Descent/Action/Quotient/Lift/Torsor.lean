@@ -83,10 +83,9 @@ theorem coversTop_liftPresheaf (a : (actionQuotient G X J).obj (.mk (op T))) :
   intro V f hf
   rw [Sieve.overEquiv_symm_iff] at hf
   obtain ⟨l⟩ := h f.left hf
-  -- `V` is isomorphic to `Over.mk (f.left ≫ U.hom)` by an arrow whose underlying map is `𝟙`.
-  let k : V ⟶ Over.mk (f.left ≫ U.hom) :=
-    Over.homMk (𝟙 _) ((Category.id_comp _).trans (Over.w f))
-  exact ⟨⟨V, ⟨(liftPresheaf J a).map k.op l⟩⟩, ⟨𝟙 V⟩⟩
+  -- `V` is isomorphic to `Over.mk (f.left ≫ U.hom)` by `Over.mapMkIso`, whose underlying map is
+  -- `𝟙`.
+  exact ⟨⟨V, ⟨(liftPresheaf J a).map (Over.mapMkIso f.left (Over.w f)).inv.op l⟩⟩, ⟨𝟙 V⟩⟩
 
 /-- **The torsor of lifts.** The sheaf of lifts of an object `a` of `[X/G]` over `T` along the
 projection `π : X ⟶ [X/G]` is a torsor under the sheaf of points `G_T` of `G` on the slice over
@@ -117,7 +116,11 @@ def liftTorsorToPoints (a : (actionQuotient G X J).obj (.mk (op T))) :
         ext l
         exact congrArg ULift.up (Lift.map_x _ _) }
 
-/-- The map from the torsor of lifts to the points of `X` sends a lift to its map to `X`. -/
+/-- The map from the torsor of lifts to the points of `X` sends a lift to its map to `X`.
+
+A section `l` of `(liftTorsor J a).sheaf` over `U` is by definition a lift of the restriction of
+`a` to `U` (`liftTorsor_sheaf`, `liftSheaf_obj`, `liftPresheaf_obj`, all `rfl`); the `show` in
+the statement exhibits it as a `Lift` so that its field `x` applies. -/
 @[simp]
 theorem uliftYonedaOverObjEquiv_liftTorsorToPoints_hom_app
     (a : (actionQuotient G X J).obj (.mk (op T))) (U : (Over T)ᵒᵖ)
@@ -171,6 +174,10 @@ def liftTorsorMap {a b : (actionQuotient G X J).obj (.mk (op T))} (e : a ≅ b) 
           exact (liftPresheaf_map_liftMap J e f l).symm } }
   map_smul _ _ _ := Lift.map_smul _ _ _
 
+/-- The morphism of torsors induced by `e` transports a lift along the restriction of `e` to `U`.
+
+As in `uliftYonedaOverObjEquiv_liftTorsorToPoints_hom_app`, the `show` exhibits the section `l`
+of `(liftTorsor J a).sheaf` as the `Lift` it is by definition, so that `Lift.map` applies. -/
 @[simp]
 theorem liftTorsorMap_hom_hom_app {a b : (actionQuotient G X J).obj (.mk (op T))} (e : a ≅ b)
     (U : (Over T)ᵒᵖ) (l : (liftTorsor J a).sheaf.obj.obj U) :

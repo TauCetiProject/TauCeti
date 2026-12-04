@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Lift.Presheaf
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.IsStack
 
@@ -189,19 +190,15 @@ theorem isSheaf_liftPresheaf (a : (actionQuotient G X J).obj (.mk (op T))) :
     (congrArg (Lift.map _) (hL g hg)).trans ((Lift.map_map _ _ _).trans
       ((Lift.map_congr (Iso.self_symm_id _) _).trans (Lift.map_refl _)))
   refine ⟨L, fun V f hf ↦ ?_, fun L' hL' ↦ ?_⟩
-  · -- `f` factors through `Over.homMk f.left : Over.mk (f.left ≫ U.hom) ⟶ U` by an isomorphism
-    -- `k` over `T` whose underlying arrow is the identity.
-    let k' : Over.mk (f.left ≫ U.hom) ⟶ V :=
-      Over.homMk (𝟙 _) ((Category.id_comp _).trans (Over.w f).symm)
-    have hg : R f.left := (Sieve.overEquiv_iff S f.left).2 (by
-      convert S.downward_closed hf k' using 1
-      ext
-      simp [k'])
-    let k : V ⟶ Over.mk (f.left ≫ U.hom) :=
-      Over.homMk (𝟙 _) ((Category.id_comp _).trans (Over.w f))
+  · -- `f` factors through `Over.homMk f.left : Over.mk (f.left ≫ U.hom) ⟶ U` by the isomorphism
+    -- `Over.mapMkIso f.left (Over.w f)` over `T`, whose underlying arrow is the identity.
+    let k : V ⟶ Over.mk (f.left ≫ U.hom) := (Over.mapMkIso f.left (Over.w f)).inv
     have hfk : f = k ≫ Over.homMk f.left := by
       ext
       simp [k]
+    have hg : R f.left := (Sieve.overEquiv_iff S f.left).2 (by
+      rw [(Iso.inv_comp_eq _).1 hfk.symm]
+      exact S.downward_closed hf _)
     calc (liftPresheaf J a).map f.op L
         = (liftPresheaf J a).map k.op
             ((liftPresheaf J a).map (Over.homMk f.left : Over.mk (f.left ≫ U.hom) ⟶ U).op L) :=
