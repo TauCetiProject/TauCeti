@@ -30,8 +30,10 @@ This file provides the purely algebraic core of this formalism, independent of c
   `TauCeti.symmetricEulerFactor_append`, `TauCeti.symmetricEulerFactor_inv`,
   `TauCeti.symmetricEulerFactor_zpow_units`, `TauCeti.symmetricEulerFactor_perm`, and
   `TauCeti.map_symmetricEulerFactor`.
-* `TauCeti.StickelbergerSystem`: the abstract norm-compatible family of monoid-algebra elements,
-  with the multi-place norm relation `TauCeti.StickelbergerSystem.evalMonoidAlgebra_element_union`,
+* `TauCeti.StickelbergerSystem`: the abstract norm-compatible family of monoid-algebra elements
+  for a base element `g₀` at which the twisting character is nontrivial, with
+  `TauCeti.StickelbergerSystem.twistChar_ne_one`, the multi-place norm relation
+  `TauCeti.StickelbergerSystem.evalMonoidAlgebra_element_union`,
   its empty-base specialization `TauCeti.StickelbergerSystem.evalMonoidAlgebra_element_of_isAux`,
   and `TauCeti.StickelbergerSystem.evalMonoidAlgebra_one_element_mem_range`.
 
@@ -175,15 +177,16 @@ section Stickelberger
 /-- An abstract Stickelberger system over an index type `ι` of places, a monoid `G`, a coefficient
 semiring `O` mapping into a field `K`, a family of targets `C Q` with lifts `lift Q : C Q → G`, an
 auxiliary-set predicate `IsAux`, a character-modulus predicate `HasModulus`, place parameters
-`q : ι → K`, and a Frobenius predicate `IsFrob`. -/
+`q : ι → K`, a Frobenius predicate `IsFrob`, and a base element `g₀ : G` at which the twisting
+character is nontrivial. -/
 structure StickelbergerSystem (O : Type*) {ι G K : Type*} [DecidableEq ι] [CommSemiring O]
     [Field K] [Algebra O K] [Monoid G] (C : Finset ι → Type*) (lift : ∀ Q : Finset ι, C Q → G)
     (IsAux : Finset ι → Prop) (HasModulus : Finset ι → (G →* K) → Prop)
-    (q : ι → K) (IsFrob : ι → G → Prop) where
+    (q : ι → K) (IsFrob : ι → G → Prop) (g₀ : G) where
   /-- The twisting character `ϑ : G →* Kˣ`. -/
   twistChar : G →* Kˣ
-  /-- The twisting character is nontrivial. -/
-  twistChar_ne_one : twistChar ≠ 1
+  /-- The twisting character is nontrivial at the base element `g₀`. -/
+  twistChar_apply_ne_one : twistChar g₀ ≠ 1
   /-- The list of integer exponents entering the symmetric Euler factors. -/
   exponents : List ℤ
   /-- The monoid-algebra element `Θ_Q ∈ MonoidAlgebra O (C Q)` attached to each finite set `Q`. -/
@@ -204,11 +207,15 @@ namespace StickelbergerSystem
 variable {O ι G K : Type*} [DecidableEq ι] [CommSemiring O] [Field K] [Algebra O K] [Monoid G]
   {C : Finset ι → Type*} {lift : ∀ Q : Finset ι, C Q → G}
   {IsAux : Finset ι → Prop} {HasModulus : Finset ι → (G →* K) → Prop}
-  {q : ι → K} {IsFrob : ι → G → Prop}
+  {q : ι → K} {IsFrob : ι → G → Prop} {g₀ : G}
+
+/-- The twisting character of a Stickelberger system is nontrivial. -/
+theorem twistChar_ne_one (Y : StickelbergerSystem O C lift IsAux HasModulus q IsFrob g₀) :
+    Y.twistChar ≠ 1 := fun h ↦ Y.twistChar_apply_ne_one (by simp [h])
 
 /-- The trivial-character evaluation of `Y.element Q` lies in the image of `algebraMap O K`. -/
 theorem evalMonoidAlgebra_one_element_mem_range
-    (Y : StickelbergerSystem O C lift IsAux HasModulus q IsFrob) (Q : Finset ι) :
+    (Y : StickelbergerSystem O C lift IsAux HasModulus q IsFrob g₀) (Q : Finset ι) :
     evalMonoidAlgebra (lift Q) (1 : G →* K) (Y.element Q) ∈ Set.range (algebraMap O K) :=
   evalMonoidAlgebra_const_one_mem_range (lift Q) (Y.element Q)
 
@@ -216,7 +223,7 @@ theorem evalMonoidAlgebra_one_element_mem_range
 upward-closed, inserting a finite set `I` disjoint from `Q` with `IsAux (Q ∪ I)` multiplies the
 evaluation at `ψ` by the product of the symmetric Euler factors over `I`. -/
 theorem evalMonoidAlgebra_element_union
-    (Y : StickelbergerSystem O C lift IsAux HasModulus q IsFrob)
+    (Y : StickelbergerSystem O C lift IsAux HasModulus q IsFrob g₀)
     {Q I : Finset ι} {ψ : G →* K}
     (hAux_anti : ∀ {A B : Finset ι}, A ⊆ B → IsAux B → IsAux A)
     (hMod_mono : ∀ {A B : Finset ι}, A ⊆ B → HasModulus A ψ → HasModulus B ψ)
@@ -240,7 +247,7 @@ theorem evalMonoidAlgebra_element_union
 a character `ψ` of modulus `∅`, evaluating `Y.element I` at `ψ` multiplies the `∅`-evaluation by
 the product of the symmetric Euler factors over `I`. -/
 theorem evalMonoidAlgebra_element_of_isAux
-    (Y : StickelbergerSystem O C lift IsAux HasModulus q IsFrob)
+    (Y : StickelbergerSystem O C lift IsAux HasModulus q IsFrob g₀)
     {I : Finset ι} {ψ : G →* K}
     (hAux_anti : ∀ {A B : Finset ι}, A ⊆ B → IsAux B → IsAux A)
     (hMod_mono : ∀ {A B : Finset ι}, A ⊆ B → HasModulus A ψ → HasModulus B ψ)
