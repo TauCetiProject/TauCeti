@@ -38,6 +38,34 @@ def gluedStringScale [Monoid A] [Star A] (s k : ℕ) (N a : Aˣ) (i : Fin s) : A
   (a : A) ^ (s - i.val) * star (↑a⁻¹ : A) ^ (i.val + 1) *
     (if 2 * i.val < k then 1 else (↑N⁻¹ : A))
 
+/-- The scale is the product of the two powers of `a` and its starred inverse, with a
+cutoff-dependent level factor. -/
+theorem gluedStringScale_def [Monoid A] [Star A] (s k : ℕ) (N a : Aˣ) (i : Fin s) :
+    gluedStringScale s k N a i =
+      (a : A) ^ (s - i.val) * star (↑a⁻¹ : A) ^ (i.val + 1) *
+        (if 2 * i.val < k then 1 else (↑N⁻¹ : A)) := (rfl)
+
+/-- Below the cutoff the scale has no inverse level factor. -/
+@[simp] theorem gluedStringScale_of_lt [Monoid A] [Star A] (s k : ℕ) (N a : Aˣ)
+    (i : Fin s) (h : 2 * i.val < k) :
+    gluedStringScale s k N a i = (a : A) ^ (s - i.val) * star (↑a⁻¹ : A) ^ (i.val + 1) := by
+  simp [gluedStringScale_def, h]
+
+/-- At or above the cutoff the scale includes the inverse level factor. -/
+@[simp] theorem gluedStringScale_of_le [Monoid A] [Star A] (s k : ℕ) (N a : Aˣ)
+    (i : Fin s) (h : k ≤ 2 * i.val) :
+    gluedStringScale s k N a i =
+      (a : A) ^ (s - i.val) * star (↑a⁻¹ : A) ^ (i.val + 1) * (↑N⁻¹ : A) := by
+  simp [gluedStringScale_def, not_lt.mpr h]
+
+/-- The scale is a unit precisely when the starred inverse of `a` is a unit; in particular,
+this holds for a multiplicative star. -/
+@[simp] theorem isUnit_gluedStringScale_iff [Monoid A] [Star A] (s k : ℕ) (N a : Aˣ)
+    (i : Fin s) : IsUnit (gluedStringScale s k N a i) ↔ IsUnit (star (↑a⁻¹ : A)) := by
+  rw [gluedStringScale_def, ← Units.val_pow_eq_pow_val]
+  split <;> simp only [mul_one, Units.isUnit_mul_units, Units.isUnit_units_mul,
+    isUnit_pow_succ_iff]
+
 variable [CommRing A] [Star A] (R : Type*) [CommSemiring R] [Algebra R A]
 
 /-- The `R`-span of the string powers scaled by `gluedStringScale`. Its vectors have zero
