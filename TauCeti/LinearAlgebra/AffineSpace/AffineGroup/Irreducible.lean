@@ -36,11 +36,11 @@ preprimitive on one point.
 * `Subgroup.isSimpleOrder_subrepresentation_of_isPreprimitive_comap_linearHom`: for a nonzero
   module `V`, if the affine automorphisms with linear part in `H` are preprimitive, then `H` is
   irreducible on `V`.
-* `Subgroup.isPreprimitive_comap_linearHom_iff_isSimpleOrder_subrepresentation`: when every
-  element of `K` is the image of an integer, the affine automorphisms with linear part in `H` are
-  preprimitive if and only if `V` is zero or `H` is irreducible on `V`.
-* `Subgroup.isPreprimitive_comap_linearHom_iff_isIrreducible_zmod`: the case of the field
-  `ZMod p`, for a prime `p`.
+* `Subgroup.isPreprimitive_comap_linearHom_iff_subsingleton_or_isSimpleOrder_subrepresentation`:
+  when every element of `K` is the image of an integer, the affine automorphisms with linear part
+  in `H` are preprimitive if and only if `V` is zero or `H` is irreducible on `V`.
+* `Subgroup.isPreprimitive_comap_linearHom_iff_subsingleton_or_isIrreducible_zmod`: the case of
+  the field `ZMod p`, for a prime `p`.
 
 ## References
 
@@ -85,7 +85,7 @@ automorphisms of `V`. The group of affine automorphisms of `P` with linear part 
 preprimitive on `P` (Mathlib's `MulAction.IsPreprimitive`, which holds for an action on at most one
 point) if and only if `V` is zero or `H` is irreducible on `V`: the representation of `H` on `V`
 has exactly two subrepresentations. -/
-theorem isPreprimitive_comap_linearHom_iff_isSimpleOrder_subrepresentation
+theorem isPreprimitive_comap_linearHom_iff_subsingleton_or_isSimpleOrder_subrepresentation
     (hK : Function.Surjective (Int.cast : ℤ → K)) :
     IsPreprimitive (H.comap (linearHom : (P ≃ᵃ[K] P) →* V ≃ₗ[K] V)) P ↔
       Subsingleton V ∨
@@ -122,10 +122,11 @@ and `H` a group of linear automorphisms of `V`. The group of affine automorphism
 linear part in `H` is preprimitive on `P` (Mathlib's `MulAction.IsPreprimitive`, which holds for an
 action on at most one point) if and only if `V` is zero or the representation of `H` on `V` is
 irreducible. -/
-theorem isPreprimitive_comap_linearHom_iff_isIrreducible_zmod {p : ℕ} [Fact p.Prime]
-    [Module (ZMod p) V] {H : Subgroup (V ≃ₗ[ZMod p] V)} :
+theorem isPreprimitive_comap_linearHom_iff_subsingleton_or_isIrreducible_zmod {p : ℕ}
+    [Fact p.Prime] [Module (ZMod p) V] {H : Subgroup (V ≃ₗ[ZMod p] V)} :
     IsPreprimitive (H.comap (linearHom : (P ≃ᵃ[ZMod p] P) →* V ≃ₗ[ZMod p] V)) P ↔
       Subsingleton V ∨ (Representation.ofDistribMulAction (ZMod p) H V).IsIrreducible :=
-  isPreprimitive_comap_linearHom_iff_isSimpleOrder_subrepresentation ZMod.intCast_surjective
+  isPreprimitive_comap_linearHom_iff_subsingleton_or_isSimpleOrder_subrepresentation
+    ZMod.intCast_surjective
 
 end Subgroup

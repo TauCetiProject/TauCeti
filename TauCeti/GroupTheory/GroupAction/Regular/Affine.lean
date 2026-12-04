@@ -86,6 +86,10 @@ irreducible, in the second it is transitive on the nonzero vectors.
   the universe of the type, an action by affine maps in which `N` is the group of all
   translations; over a general ring `K`, over `ZMod p`, and over `ℤ`.
 
+* `Subgroup.natCard_eq_natCard_pow_finrank_of_regular`,
+  `Subgroup.natCard_eq_pow_finrank_zmod_of_regular`: when `Additive N` is a finite module over a
+  division ring `K`, the number of points is `Nat.card K ^ d` for `d` its dimension; over `ZMod p`
+  it is `p ^ d`.
 * `Subgroup.exists_mulEquiv_comap_linearHom_of_normal_of_isMulCommutative`: a group acting
   faithfully and quasi-primitively with a finite nontrivial commutative normal subgroup `N` is, in
   the coordinates above, the group of all affine maps of a vector space over `ZMod p`, for a prime
@@ -366,7 +370,27 @@ end Subgroup
 
 namespace Subgroup
 
-variable {G Ω : Type*} [Group G] [MulAction G Ω] [FaithfulSMul G Ω] (N : Subgroup G) [N.Normal]
+variable {G Ω : Type*} [Group G] [MulAction G Ω] (N : Subgroup G)
+
+/-- Let `N` be a commutative subgroup of `G` acting regularly on `Ω`, with `Additive N` a finite
+module over a division ring `K`. Then `Ω` has `Nat.card K ^ d` points, for `d` the dimension of
+`Additive N` over `K`. -/
+theorem natCard_eq_natCard_pow_finrank_of_regular (K : Type*) [DivisionRing K]
+    [IsMulCommutative N] [Module K (Additive N)] [Module.Finite K (Additive N)]
+    [IsPretransitive N Ω] [IsCancelSMul N Ω] (a : Ω) :
+    Nat.card Ω = Nat.card K ^ Module.finrank K (Additive N) := by
+  rw [← Module.natCard_eq_pow_finrank (K := K) (V := Additive N)]
+  exact Nat.card_congr ((regularEquiv N a).symm.trans ofMul)
+
+/-- Let `N` be a finite commutative subgroup of `G` acting regularly on `Ω`, with `Additive N` a
+vector space over `ZMod p` for a prime `p`. Then `Ω` has `p ^ d` points, for `d` the dimension of
+`Additive N` over `ZMod p`. -/
+theorem natCard_eq_pow_finrank_zmod_of_regular (p : ℕ) [Fact p.Prime] [IsMulCommutative N]
+    [Finite N] [Module (ZMod p) (Additive N)] [IsPretransitive N Ω] [IsCancelSMul N Ω] (a : Ω) :
+    Nat.card Ω = p ^ Module.finrank (ZMod p) (Additive N) := by
+  rw [N.natCard_eq_natCard_pow_finrank_of_regular (ZMod p) a, Nat.card_zmod]
+
+variable [FaithfulSMul G Ω] [N.Normal]
 
 /-- Let `G` act faithfully and quasi-primitively on `Ω` (Mathlib's
 `MulAction.IsQuasiPreprimitive`, which every primitive action satisfies), and let `N` be a finite
@@ -398,13 +422,12 @@ theorem exists_mulEquiv_comap_linearHom_of_normal_of_isMulCommutative [IsQuasiPr
   have : Module (ZMod (Monoid.exponent N)) (Additive N) :=
     AddCommGroup.zmodModule fun v ↦ congrArg ofMul (Monoid.pow_exponent_eq_one v.toMul)
   have : Nontrivial (Additive N) := (nontrivial_iff_ne_bot N).mpr hN
-  refine ⟨Monoid.exponent N, inferInstance, inferInstance, _,
+  exact ⟨Monoid.exponent N, inferInstance, inferInstance, _,
     (regularEquiv N a).symm.trans ofMul, regularAffineMulEquiv (ZMod (Monoid.exponent N)) N a,
-    fun g x ↦ (regularAffineHom_apply_regularEquiv_symm _ N a g x).symm, ?_, ?_⟩
-  · exact isSimpleOrder_subrepresentation_of_isPreprimitive_comap_linearHom
-      (isPreprimitive_regularAffineHom_iff.mpr hG)
-  · rw [Nat.card_congr ((regularEquiv N a).symm.trans ofMul),
-      Module.natCard_eq_pow_finrank (K := ZMod (Monoid.exponent N)), Nat.card_zmod]
+    fun g x ↦ (regularAffineHom_apply_regularEquiv_symm _ N a g x).symm,
+    isSimpleOrder_subrepresentation_of_isPreprimitive_comap_linearHom
+      (isPreprimitive_regularAffineHom_iff.mpr hG),
+    N.natCard_eq_pow_finrank_zmod_of_regular _ a⟩
 
 /-- Let `G` act faithfully and 2-transitively on a finite nonempty type `Ω`, and let `N` be a
 normal subgroup of `G` acting regularly on `Ω`. Then `N` is commutative, and there are a prime `p`
@@ -429,12 +452,11 @@ theorem exists_mulEquiv_comap_linearHom_of_regular_normal [IsPretransitive N Ω]
   have : Fact p.Prime := ⟨hp⟩
   have : Module (ZMod p) (Additive N) :=
     AddCommGroup.zmodModule fun v ↦ congrArg ofMul (hpN v.toMul)
-  refine ⟨inferInstance, p, inferInstance, inferInstance, _,
+  exact ⟨inferInstance, p, inferInstance, inferInstance, _,
     (regularEquiv N a).symm.trans ofMul, regularAffineMulEquiv (ZMod p) N a,
-    fun g x ↦ (regularAffineHom_apply_regularEquiv_symm _ N a g x).symm, ?_, ?_⟩
-  · exact isMultiplyPretransitive_two_comap_linearHom_iff.mp
-      ((isMultiplyPretransitive_regularAffineHom_iff 2).mpr inferInstance)
-  · rw [Nat.card_congr ((regularEquiv N a).symm.trans ofMul),
-      Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod]
+    fun g x ↦ (regularAffineHom_apply_regularEquiv_symm _ N a g x).symm,
+    isMultiplyPretransitive_two_comap_linearHom_iff.mp
+      ((isMultiplyPretransitive_regularAffineHom_iff 2).mpr inferInstance),
+    N.natCard_eq_pow_finrank_zmod_of_regular p a⟩
 
 end Subgroup
