@@ -91,10 +91,7 @@ theorem mem_vetoPlayers_weightedVotingGame_iff (q : ℝ) {p : ι → ℝ}
     (hp : ∀ i, 0 ≤ p i) (i : ι) :
     i ∈ vetoPlayers (weightedVotingGame q p) ↔ (∑ j, p j) - p i < q := by
   classical
-  have herase : ∑ j ∈ univ.erase i, p j = (∑ j, p j) - p i := by
-    have h := sum_erase_add univ p (mem_univ i)
-    linarith
-  rw [← herase, mem_vetoPlayers]
+  rw [← Finset.sum_erase_eq_sub (mem_univ i), mem_vetoPlayers]
   constructor
   · intro hi
     by_contra hq
