@@ -19,6 +19,8 @@ has weight n + 1. These weights differ from ordinary symmetric-algebra degree.
 The canonical polynomial coordinates give an internal graded algebra on the
 existing Fock carrier. Each weight piece is finite when the basis index type
 is finite; neither nondegeneracy nor a bilinear form is required.
+The public image formula and linear equivalence expose the transport to
+weighted homogeneous polynomials without unfolding the weight-piece definition.
 
 For H = R and its singleton basis, reindexing recovers the original natural-index
 coordinates and the ranks 1, 1, 2, 3, 5 in weights zero through four. The exponent
@@ -51,11 +53,25 @@ theorem mem_weightPiece (b : Module.Basis ι R H) {w : ℕ}
   rw [weightPiece, Submodule.mem_comap, MvPolynomial.mem_weightedHomogeneousSubmodule]
   simp only [AlgEquiv.toLinearMap_apply]
 
+/-- A creation-weight piece is the image of the corresponding weighted polynomial piece
+under the inverse coordinate equivalence. -/
+theorem weightPiece_eq_map (b : Module.Basis ι R H) (w : ℕ) :
+    weightPiece b w =
+      (MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w).map
+        (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm.toLinearMap := by
+  rw [weightPiece, Submodule.comap_equiv_eq_map_symm]
+
+/-- Polynomial coordinates restrict to a linear equivalence on every creation-weight piece. -/
+def weightPieceEquiv (b : Module.Basis ι R H) (w : ℕ) :
+    weightPiece b w ≃ₗ[R]
+      MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w :=
+  (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).toLinearEquiv.ofSubmodule'
+    (MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w)
+
 /-- Creation-weight pieces form an internal direct sum, for any basis index type. -/
 theorem isInternal_weightPiece (b : Module.Basis ι R H) :
     DirectSum.IsInternal (weightPiece b) := by
-  unfold weightPiece
-  simp_rw [Submodule.comap_equiv_eq_map_symm]
+  simp_rw [weightPiece_eq_map]
   exact MvPolynomial.WeightedHomogeneousSubmodule.isInternal_map
     (fun p : Σ _ : ℕ, ι => p.1 + 1)
     (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm
@@ -66,8 +82,7 @@ instance (b : Module.Basis ι R H) : DirectSum.Decomposition (weightPiece b) :=
 
 /-- Multiplication of Fock states adds their creation weights. -/
 instance (b : Module.Basis ι R H) : SetLike.GradedMonoid (weightPiece b) := by
-  unfold weightPiece
-  simp_rw [Submodule.comap_equiv_eq_map_symm]
+  simp_rw [weightPiece_eq_map]
   exact MvPolynomial.WeightedHomogeneousSubmodule.gradedMonoid_map
     (fun p : Σ _ : ℕ, ι => p.1 + 1)
     (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm
@@ -88,9 +103,6 @@ theorem ι_single_basis_mem_weightPiece (b : Module.Basis ι R H) (n : ℕ) (i :
 instance [Finite ι] (b : Module.Basis ι R H) (w : ℕ) :
     Module.Finite R (weightPiece b w) := by
   classical
-  let c := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
-  let e := c.toLinearEquiv.ofSubmodule'
-      (MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w)
   have hs : {p : Σ _ : ℕ, ι | p.1 + 1 ≤ w}.Finite :=
     (Set.finite_range fun q : Fin w × ι => (⟨q.1.val, q.2⟩ : Σ _ : ℕ, ι)).subset
       fun p hp => ⟨(⟨p.1, Nat.lt_of_succ_le hp⟩, p.2), by cases p; rfl⟩
@@ -98,18 +110,15 @@ instance [Finite ι] (b : Module.Basis ι R H) (w : ℕ) :
       (MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w) :=
     Module.Finite.of_fg (MvPolynomial.weightedHomogeneousSubmodule_fg_of_finite_le
       (fun p : Σ _ : ℕ, ι => p.1 + 1) (fun p => Nat.succ_ne_zero p.1) w hs)
-  unfold weightPiece
-  exact Module.Finite.of_surjective e.symm.toLinearMap e.symm.surjective
+  exact Module.Finite.of_surjective (weightPieceEquiv b w).symm.toLinearMap
+    (weightPieceEquiv b w).symm.surjective
 
 /-- The rank of a creation-weight piece counts finite exponent vectors of that weight. -/
 theorem finrank_weightPiece [Nontrivial R] (b : Module.Basis ι R H) (w : ℕ) :
     Module.finrank R (weightPiece b w) =
       Nat.card ↥{d : (Σ _ : ℕ, ι) →₀ ℕ | Finsupp.weight (fun p => p.1 + 1) d = w} := by
-  let c := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
-  let e := c.toLinearEquiv.ofSubmodule'
-      (MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w)
-  unfold weightPiece
-  rw [e.finrank_eq, MvPolynomial.weightedHomogeneousSubmodule_eq_finsupp_supported]
+  rw [(weightPieceEquiv b w).finrank_eq,
+    MvPolynomial.weightedHomogeneousSubmodule_eq_finsupp_supported]
   exact Module.finrank_eq_nat_card_basis (MvPolynomial.basisRestrictSupport R
     {d : (Σ _ : ℕ, ι) →₀ ℕ | Finsupp.weight (fun p => p.1 + 1) d = w})
 
