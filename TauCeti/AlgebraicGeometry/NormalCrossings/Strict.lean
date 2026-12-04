@@ -40,7 +40,8 @@ empty (`SNCData.IsTransverse.support_eq_bot_of_comp_eq`).
   effective Cartier divisor, and `IdealSheafData.IsStrictNormalCrossings.isEffectiveCartier`: so
   is a strict normal crossings divisor.
 * `AlgebraicGeometry.Scheme.SNCData.IsTransverse.isStrictNormalCrossings_prod`: the product of any
-  subfamily of the components of a strict normal crossings divisor is again one.
+  subfamily of a transverse datum is a strict normal crossings divisor whenever `X` is regular
+  along it.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isStrictNormalCrossings_top`: the empty divisor is
   strict normal crossings.
 
@@ -404,16 +405,14 @@ namespace SNCData
 
 variable {X : Scheme.{u}}
 
-/-- **Subfamilies of strict normal crossings divisors.** If `X` is regular along the divisor of a
-transverse datum, then the product of any subfamily of its components is a strict normal
-crossings divisor. -/
+/-- **Subfamilies of strict normal crossings divisors.** The product of any subfamily `K` of a
+transverse datum is a strict normal crossings divisor, provided `X` is regular along that
+sub-product. -/
 theorem IsTransverse.isStrictNormalCrossings_prod {C : X.SNCData} (hC : C.IsTransverse)
-    (hreg : ∀ x ∈ C.divisor.support, IsRegularLocalRing (X.presheaf.stalk x)) (K : Finset C.ι) :
-    (∏ i ∈ K, C.comp i).IsStrictNormalCrossings := by
-  refine ⟨C.restrict K, (C.divisor_restrict K).symm, fun x hx ↦ hreg x ?_, hC.restrict K⟩
-  classical
-  rw [divisor, ← Finset.prod_mul_prod_compl K, IdealSheafData.support_mul]
-  exact (le_sup_left : (∏ i ∈ K, C.comp i).support ≤ _) hx
+    (K : Finset C.ι)
+    (hreg : ∀ x ∈ (∏ i ∈ K, C.comp i).support, IsRegularLocalRing (X.presheaf.stalk x)) :
+    (∏ i ∈ K, C.comp i).IsStrictNormalCrossings :=
+  ⟨C.restrict K, (C.divisor_restrict K).symm, hreg, hC.restrict K⟩
 
 end SNCData
 
