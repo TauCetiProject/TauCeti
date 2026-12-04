@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -36,13 +38,24 @@ integer orders.
 * `Complex.besselI_int_neg`: `I_n(−z) = (−1)ⁿ I_n(z)` for `n ∈ ℤ` (DLMF 10.34.1);
 * `Complex.two_mul_self_mul_besselI`, `Complex.hasDerivAt_besselI`,
   `Complex.besselI_sub_one_add_besselI_add_one`: the recurrences DLMF 10.29.1–10.29.2;
+* `Complex.hasDerivAt_cpow_mul_besselI`, `Complex.hasDerivAt_cpow_neg_mul_besselI`: the
+  derivatives of `z^ν I_ν(z)` and `z^{−ν} I_ν(z)` (DLMF 10.29.4 with `k = 1`);
 * `Complex.besselI_ode`: the modified Bessel equation DLMF 10.25.1,
-  `z² I_ν′′ + z I_ν′ − (z² + ν²) I_ν = 0` on the slit plane, for every complex `ν`.
+  `z² I_ν′′ + z I_ν′ − (z² + ν²) I_ν = 0` on the slit plane, for every complex `ν`;
+* `Complex.besselI_eq_exp_mul_besselJ_I_mul`, `Complex.besselI_eq_exp_mul_besselJ_neg_I_mul`:
+  `I_ν(z) = e^{∓νπi/2} J_ν(z e^{±πi/2})` (DLMF 10.27.6), for those `z` for which `z e^{±πi/2}` has
+  principal argument `arg z ± π / 2`;
+* `Real.besselI_eq_re_besselI`: at every real `x`, `Real.besselI ν x` is the real part of
+  `Complex.besselI ν x`.
 
 ## References
 
 * NIST Digital Library of Mathematical Functions, §§10.25, 10.27, 10.29,
   <https://dlmf.nist.gov/10.25>.
+* N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
+  Physics*, Wiley, 1996, (9.25)–(9.31) and (9.34)–(9.36).
+* G. E. Andrews, R. Askey and R. Roy, *Special Functions*, Cambridge University Press, 1999,
+  (4.12.1)–(4.12.3).
 
 The definition and the statements follow the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), files `DLMF/Bessel/Basic/Definitions.lean` (`besselI`),
@@ -57,7 +70,7 @@ public section
 noncomputable section
 
 open Filter
-open scoped Topology Nat
+open scoped Topology Nat Real
 
 namespace Complex
 
@@ -237,4 +250,56 @@ theorem besselI_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
   field_simp
   ring
 
+/-- The derivative of `z^ν I_ν(z)` on the slit plane is `z^ν I_{ν−1}(z)` (DLMF 10.29.4 with
+`k = 1`). -/
+theorem hasDerivAt_cpow_mul_besselI (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun w => w ^ ν * besselI ν w) (z ^ ν * besselI (ν - 1) z) z := by
+  have hz0 := slitPlane_ne_zero hz
+  refine (((hasDerivAt_id' z).cpow_const (c := ν) hz).mul (hasDerivAt_besselI' ν hz)).congr_deriv
+    ?_
+  rw [cpow_sub _ _ hz0, cpow_one]
+  field_simp
+  ring
+
+/-- The derivative of `z^{−ν} I_ν(z)` on the slit plane is `z^{−ν} I_{ν+1}(z)` (DLMF 10.29.4 with
+`k = 1`). -/
+theorem hasDerivAt_cpow_neg_mul_besselI (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun w => w ^ (-ν) * besselI ν w) (z ^ (-ν) * besselI (ν + 1) z) z := by
+  have hz0 := slitPlane_ne_zero hz
+  refine (((hasDerivAt_id' z).cpow_const (c := -ν) hz).mul (hasDerivAt_besselI ν hz)).congr_deriv
+    ?_
+  rw [cpow_sub _ _ hz0, cpow_one]
+  field_simp
+  ring
+
+/-- DLMF 10.27.6 with the upper signs: `I_ν(z) = e^{−νπi/2} J_ν(i z)` whenever `arg z ≤ π / 2`, so
+that `i z` has the principal argument `arg z + π / 2`. -/
+theorem besselI_eq_exp_mul_besselJ_I_mul (ν : ℂ) {z : ℂ} (hz : arg z ≤ π / 2) :
+    besselI ν z = exp (-(ν * π * I / 2)) * besselJ ν (I * z) := by
+  have harg : arg I + arg (z / 2) ∈ Set.Ioc (-π) π := by
+    rw [arg_I, arg_div_ofNat]
+    constructor <;> linarith [neg_pi_lt_arg z, Real.pi_pos]
+  have hJ : besselJ ν (I * z) = (I * (z / 2)) ^ ν * regularizedHGFun 0 {ν + 1} ((z / 2) ^ 2) := by
+    simp only [besselJ_def, mul_div_assoc, mul_pow, I_sq, neg_one_mul, neg_neg]
+  rw [hJ, mul_cpow harg, I_cpow, besselI_def]
+  simp [← mul_assoc, ← exp_add]
+
+/-- DLMF 10.27.6 with the lower signs: `I_ν(z) = e^{νπi/2} J_ν(−i z)` whenever `−π / 2 < arg z`, so
+that `−i z` has the principal argument `arg z − π / 2`. -/
+theorem besselI_eq_exp_mul_besselJ_neg_I_mul (ν : ℂ) {z : ℂ} (hz : -(π / 2) < arg z) :
+    besselI ν z = exp (ν * π * I / 2) * besselJ ν (-I * z) := by
+  have harg : arg (-I) + arg (z / 2) ∈ Set.Ioc (-π) π := by
+    rw [arg_neg_I, arg_div_ofNat]
+    constructor <;> linarith [arg_le_pi z, Real.pi_pos]
+  have hJ : besselJ ν (-I * z) =
+      (-I * (z / 2)) ^ ν * regularizedHGFun 0 {ν + 1} ((z / 2) ^ 2) := by
+    simp only [besselJ_def, mul_div_assoc, mul_pow, neg_sq, I_sq, neg_one_mul, neg_neg]
+  rw [hJ, mul_cpow harg, neg_I_cpow, besselI_def]
+  simp [← mul_assoc, ← exp_add]
+
 end Complex
+
+/-- At every real order `ν` and real argument `x`, `Real.besselI ν x` is the real part of
+`Complex.besselI ν x`. -/
+theorem Real.besselI_eq_re_besselI (ν x : ℝ) : Real.besselI ν x = (Complex.besselI ν x).re := by
+  rw [Real.besselI_def, Complex.besselI_def]
