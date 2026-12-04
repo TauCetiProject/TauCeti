@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
@@ -19,6 +20,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 public import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
+import TauCeti.Analysis.InnerProductSpace.Trace.Inverse
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
@@ -27,7 +29,7 @@ import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
-import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.IsManifold.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
@@ -797,6 +799,12 @@ theorem laplaceBeltrami_add {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
     laplaceBeltrami I (f + g) x = laplaceBeltrami I f x + laplaceBeltrami I g x :=
   laplaceBeltrami_add_of_contMDiffAt I (hf x) (hg x)
 
+/-- Adding a constant leaves the Laplace–Beltrami operator unchanged. -/
+@[simp]
+theorem laplaceBeltrami_add_const (a : M → ℝ) (c : ℝ) (x : M) :
+    laplaceBeltrami I (fun y ↦ a y + c) x = laplaceBeltrami I a x := by
+  simp only [laplaceBeltrami_def, mgradient_add_const]
+
 /-- The Laplacian product rule uses only local `C²` regularity of both factors. -/
 theorem laplaceBeltrami_mul_of_contMDiffAt {f g : M → ℝ} {x : M}
     (hf : ContMDiffAt I 𝓘(ℝ) 2 f x)
@@ -1018,8 +1026,7 @@ theorem laplaceBeltrami_sq_le_finrank_mul_sum_hessian_sq
     laplaceBeltrami I f x ^ 2 ≤ (Module.finrank ℝ E : ℝ) *
       ∑ i, ∑ j, hessian I f x (b i) (b j) ^ 2 := by
   classical
-  have hcard : Fintype.card ι = Module.finrank ℝ E := by
-    rw [← Module.finrank_eq_card_basis b.toBasis, finrank_tangentSpace]
+  have hcard := b.toBasis.card_eq_finrank_tangentSpace_model
   have hcs := sq_sum_le_card_mul_sum_sq (s := Finset.univ)
     (f := fun i ↦ hessian I f x (b i) (b i))
   rw [Finset.card_univ, hcard] at hcs
@@ -1335,5 +1342,29 @@ theorem laplaceBeltrami_eq_laplacian_of_eq
   rw [laplaceBeltrami_eq_laplacian
     (contDiff_norm_sq ℝ (E := F) (n := 2)) x]
   exact TauCeti.laplacian_norm_sq x
+
+section InverseMetric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+
+/-- Raising one Hessian index with the inverse metric gives an endomorphism whose
+trace is the Laplace–Beltrami operator of that metric. -/
+theorem laplaceBeltrami_eq_traceCLM_inverse_comp_hessianForm
+    (r : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)) (a : M → ℝ) (x : M) :
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨r.toRiemannianMetric⟩
+    laplaceBeltrami I a x =
+      traceCLM ℝ E ((r.toNondegenerateMetric x).inverse ∘L I.hessianForm a x) := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨r.toRiemannianMetric⟩
+  let G : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ := r.toNondegenerateMetric x
+  have hG (u v : TangentSpace I x) : G u v = inner ℝ u v := r.toNondegenerateMetric_apply x u v
+  -- Transport the contraction to the fibre so the trace theorem uses its inner product.
+  change laplaceBeltrami I a x =
+    traceCLM ℝ (TangentSpace I x) (G.inverse ∘L I.hessianForm a x)
+  rw [I.laplaceBeltrami_eq_metricTrace_hessianForm]
+  exact (G.traceCLM_inverse_comp_eq_metricTrace hG (I.hessianForm a x)).symm
+
+end InverseMetric
 
 end TauCeti.Manifold

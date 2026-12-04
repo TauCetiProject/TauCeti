@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 
 /-!
@@ -67,5 +68,24 @@ theorem _root_.ContinuousLinearMap.traceCLM_inverse_comp_self_eq_sum_sq
   rw [← b.sum_sq_inner_left]
   simp only [A, LinearMap.BilinForm.inner_bilinFormToEnd_left,
     ContinuousLinearMap.toBilinForm_apply]
+
+/-- The trace of the product of two raised-index forms is their coefficient
+pairing in any orthonormal basis when the first form is symmetric. -/
+theorem _root_.ContinuousLinearMap.traceCLM_inverse_comp_comp_inverse_comp_eq_sum_mul
+    (g : F →L[ℝ] F →L[ℝ] ℝ) (hg : ∀ v w, g v w = inner ℝ v w)
+    (A : F →L[ℝ] F →L[ℝ] ℝ) (hA : ∀ v w, A v w = A w v)
+    (B : F →L[ℝ] F →L[ℝ] ℝ) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ F) :
+    traceCLM ℝ F (g.inverse ∘L (A ∘L (g.inverse ∘L B))) =
+      ∑ i, ∑ j, A (b i) (b j) * B (b i) (b j) := by
+  have hinv : g.IsInvertible :=
+    InnerProductSpace.isInvertible_of_apply_apply_eq_mul_inner (c := 1) one_ne_zero
+      (by simpa only [one_mul] using hg)
+  rw [g.traceCLM_inverse_comp_eq_metricTrace hg, LinearMap.BilinMap.metricTrace_eq_sum _ b]
+  simp only [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.comp_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← b.sum_repr' (g.inverse (B (b i)))]
+  simp only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [real_inner_comm, ← hg, hinv.self_apply_inverse, mul_comm, hA (b j) (b i)]
 
 end TauCeti

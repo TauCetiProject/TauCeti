@@ -143,6 +143,25 @@ theorem _root_.LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap
     (B : LinearMap.BilinForm 𝕜 V) : B.toContinuousBilinearMap.toBilinForm = B :=
   rfl
 
+/-- Evaluating a scalar multiple of the continuous realization of a bilinear form. -/
+theorem _root_.LinearMap.BilinForm.smul_toContinuousBilinearMap_apply
+    {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousSMul 𝕜 V] [FiniteDimensional 𝕜 V] [T2Space V]
+    (B : LinearMap.BilinForm 𝕜 V) (c : 𝕜) (u v : V) :
+    (c • B.toContinuousBilinearMap) u v = c * B u v := by
+  simp only [smul_apply, LinearMap.toContinuousBilinearMap_apply, smul_eq_mul]
+
+/-- The underlying bilinear map of the continuous realization of a finite-dimensional
+bilinear form is the original form. -/
+@[simp] theorem _root_.LinearMap.BilinForm.toLinearMap₁₂_toContinuousBilinearMap
+    {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousSMul 𝕜 V] [FiniteDimensional 𝕜 V] [T2Space V]
+    (B : LinearMap.BilinForm 𝕜 V) :
+    ContinuousLinearMap.toLinearMap₁₂ B.toContinuousBilinearMap = B := by
+  simpa only [ContinuousLinearMap.toBilinForm] using B.toBilinForm_toContinuousBilinearMap
+
 section
 
 variable {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
