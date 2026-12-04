@@ -29,20 +29,8 @@ They are not constant, so the conclusion of the disc-pair theorem fails
 (`OnePoint.not_forall_exists_forall_eq_of_disc_pair`), and therefore `ω_FS` is not weakly exact
 (`OnePoint.not_isWeaklyExact_fubiniStudyForm`).
 
-The affine hemisphere, extended to the whole plane, is the plane `w(s, t) = s + it` in the
-Riemann sphere. Its derivative is the identification of `ℝ × ℝ` with `ℂ`
-(`OnePoint.mfderiv_coe_comp_equivRealProdCLM_symm`), so its area density `ω_FS(∂ₛw, ∂ₜw)` is the
-Fubini–Study density `1 / (π (1 + |z|²)²)`, which is integrable with total integral `1`
-(`OnePoint.integral_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm`), the total area of the
-sphere.
-
 ## Main results
 
-* `OnePoint.mfderiv_coe_comp_equivRealProdCLM_symm`: the plane `s + it` in the Riemann sphere has
-  the identification `ℝ × ℝ ≃ ℂ` as derivative.
-* `OnePoint.integrable_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm`,
-  `OnePoint.integral_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm`: its area density is
-  integrable, with integral `1`.
 * `OnePoint.not_forall_exists_forall_eq_of_disc_pair`: the disc-pair theorem fails for the
   Fubini–Study form and the complex structure of the Riemann sphere.
 * `OnePoint.not_isWeaklyExact_fubiniStudyForm`: the Fubini–Study form is not weakly exact.
@@ -60,64 +48,12 @@ public section
 noncomputable section
 
 open Complex hiding cos sin
-open MeasureTheory TauCeti
+open TauCeti
 open Real (cos sin)
 open scoped Real
 open scoped Manifold TauCeti.ComplexManifold
 
 namespace OnePoint
-
-/-! ### The plane `s + it` -/
-
-/-- **The derivative of the plane `s + it`.** The plane `w(s, t) = s + it` in the Riemann sphere,
-the inclusion of the affine chart read on `ℝ × ℝ`, has the identification `ℝ × ℝ ≃ ℂ` of the
-coordinates as derivative at every point. -/
-theorem mfderiv_coe_comp_equivRealProdCLM_symm (z : ℝ × ℝ) :
-    mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (fun y ↦ ((equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z =
-      (equivRealProdCLM.symm : (ℝ × ℝ) →L[ℝ] ℂ) :=
-  ((hasMFDerivAt_coe _).comp z (equivRealProdCLM.symm : (ℝ × ℝ) →L[ℝ] ℂ).hasMFDerivAt).mfderiv
-
-/-- The area density `ω_FS(∂ₛw, ∂ₜw)` of the plane `w(s, t) = s + it` in the Riemann sphere is the
-Fubini–Study density `1 / (π (1 + |s + it|²)²)`. -/
-private theorem eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm (z : ℝ × ℝ) :
-    SmoothBundleForm.eval₂ fubiniStudyForm ((equivRealProdCLM.symm z : ℂ) : OnePoint ℂ)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (fun y ↦ ((equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z
-          stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (fun y ↦ ((equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z
-          stdComplexLineImag) =
-      fubiniStudyDensity (equivRealProdCLM.symm z) := by
-  have h (v : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ)
-      (fun y ↦ ((equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z v = equivRealProdCLM.symm v := by
-    -- The tangent spaces are the model spaces, so this is the application of the derivative.
-    rw [mfderiv_coe_comp_equivRealProdCLM_symm]
-    rfl
-  rw [h, h, equivRealProdCLM_symm_stdComplexLineReal, equivRealProdCLM_symm_stdComplexLineImag,
-    eval₂_fubiniStudyForm_coe]
-  simp
-
-/-- **The plane `s + it` has finite Fubini–Study area.** The area density `ω_FS(∂ₛw, ∂ₜw)` of the
-plane `w(s, t) = s + it` in the Riemann sphere is integrable over the plane. -/
-theorem integrable_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm :
-    Integrable fun z : ℝ × ℝ ↦ SmoothBundleForm.eval₂ fubiniStudyForm
-      ((equivRealProdCLM.symm z : ℂ) : OnePoint ℂ)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (fun y ↦ ((equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z
-        stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (fun y ↦ ((equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z
-        stdComplexLineImag) := by
-  simp_rw [eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm]
-  exact integrable_fubiniStudyDensity_equivRealProdCLM_symm
-
-/-- **The plane `s + it` has Fubini–Study area `1`.** The area `∫ ω_FS(∂ₛw, ∂ₜw)` of the plane
-`w(s, t) = s + it` in the Riemann sphere is `1`, the total area of the sphere. -/
-theorem integral_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm :
-    ∫ z : ℝ × ℝ, SmoothBundleForm.eval₂ fubiniStudyForm
-      ((equivRealProdCLM.symm z : ℂ) : OnePoint ℂ)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (fun y ↦ ((equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z
-        stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (fun y ↦ ((equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z
-        stdComplexLineImag) = 1 := by
-  simp_rw [eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm]
-  exact integral_fubiniStudyDensity_equivRealProdCLM_symm
 
 /-! ### The two hemispheres of the identity sphere -/
 
