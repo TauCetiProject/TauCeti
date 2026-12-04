@@ -72,6 +72,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   are nonzero.
 * `MvPolynomial.derivation_apply_eq_sum_vars`: every derivation `D` on `MvPolynomial σ R` satisfies
   `D p = ∑ i ∈ p.vars, pderiv i p • D (X i)`.
+* `MvPolynomial.X_mul_pderiv_prod_X_pow`: the Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial
+  `∏ₖ Xₖ ^ βₖ` by `βⱼ`.
 * `MvPolynomial.totalDegree_iterate_pderiv_le`: the `k`-th iterated partial derivative has total
   degree at most `totalDegree p - k`.
 * `MvPolynomial.degreeOf_iterate_pderiv_le`: the `k`-th iterated partial derivative along `Xᵢ` has
@@ -206,6 +208,18 @@ theorem derivation_apply_eq_sum [Fintype σ] {M : Type*} [AddCommMonoid M] [Modu
   rw [derivation_apply_eq_sum_vars]
   exact Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ by
     rw [pderiv_eq_zero_of_notMem_vars hi, zero_smul]
+
+/-- The Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial `∏ₖ Xₖ ^ βₖ` by its degree `βⱼ` in
+`Xⱼ`. -/
+theorem X_mul_pderiv_prod_X_pow [Fintype σ] (β : σ → ℕ) (j : σ) :
+    X j * pderiv j (∏ k, X k ^ β k : MvPolynomial σ R) =
+      (β j : MvPolynomial σ R) * ∏ k, X k ^ β k := by
+  have hm : (∏ k, X k ^ β k : MvPolynomial σ R) =
+      monomial (Finsupp.equivFunOnFinite.symm β) 1 := by
+    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ (by simp)]
+    simp
+  rw [hm, X_mul_pderiv_monomial, nsmul_eq_mul]
+  simp
 
 /-- Partial differentiation lowers the total degree by at least one. -/
 theorem totalDegree_pderiv_le (i : σ) (p : MvPolynomial σ R) :
