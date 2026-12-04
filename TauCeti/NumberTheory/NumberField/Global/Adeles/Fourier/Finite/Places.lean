@@ -74,6 +74,13 @@ def adicCompletionSelfDualFourier (v : HeightOneSpectrum (𝓞 K)) (f : v.adicCo
     v.adicCompletion K → ℂ :=
   Fourier.fourierIntegral (adicCompletionAddChar K v) (adicCompletionAddChar K v).selfDualMeasure f
 
+theorem adicCompletionSelfDualFourier_eq_fourierIntegral (v : HeightOneSpectrum (𝓞 K))
+    (f : v.adicCompletion K → ℂ) :
+    adicCompletionSelfDualFourier K v f =
+      Fourier.fourierIntegral (adicCompletionAddChar K v)
+        (adicCompletionAddChar K v).selfDualMeasure f :=
+  (rfl)
+
 theorem adicCompletionSelfDualFourier_apply (v : HeightOneSpectrum (𝓞 K))
     (f : v.adicCompletion K → ℂ) (y : v.adicCompletion K) :
     adicCompletionSelfDualFourier K v f y =
