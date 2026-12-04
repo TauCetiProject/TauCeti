@@ -68,9 +68,7 @@ with measurable singletons.
 * `TauCeti.eq_graphPlan_of_absolutelyContinuous` — a plan absolutely continuous with respect to
   the graph plan of `T` is itself a graph plan of `T`;
 * `TauCeti.isCoupling_smul_graphPlan_add_graphPlan` — the average of two graph plans over `μ`
-  couples `μ` and the average of the two pushforwards, and
-  `TauCeti.ae_smul_graphPlan_add_graphPlan_iff` reduces its almost-everywhere statements to those
-  of the two graph plans;
+  couples `μ` and the average of the two pushforwards;
 * `TauCeti.smul_graphPlan_add_graphPlan_ne_graphPlan` — the average of the graph plans of two maps
   that differ on a set of positive measure is not a graph plan;
 * `TauCeti.comp_ae_eq_id_of_map_swap_graphPlan_eq` — when the coordinate swap of the graph plan
@@ -423,15 +421,6 @@ theorem eq_graphPlan_of_absolutelyContinuous (hT : AEMeasurable T μ)
   exact eq_graphPlan_of_ae_snd_eq (hT.mono_ac hfst) (h.ae_le (ae_snd_eq_graphPlan hT))
 
 omit [MeasurableEq Y] in
-/-- A property holds almost everywhere for the average of two graph plans exactly when it holds
-almost everywhere for each of them. -/
-theorem ae_smul_graphPlan_add_graphPlan_iff {T₁ T₂ : X → Y} {P : X × Y → Prop} :
-    (∀ᵐ z ∂(2⁻¹ : ℝ≥0∞) • (graphPlan T₁ μ + graphPlan T₂ μ), P z) ↔
-      (∀ᵐ z ∂graphPlan T₁ μ, P z) ∧ ∀ᵐ z ∂graphPlan T₂ μ, P z := by
-  rw [Measure.ae_ennreal_smul_measure_iff (ENNReal.inv_ne_zero.2 ENNReal.ofNat_ne_top),
-    ae_add_measure_iff]
-
-omit [MeasurableEq Y] in
 /-- The average of the graph plans of two a.e. measurable maps couples `μ` and the average of the
 two pushforwards of `μ`. -/
 theorem isCoupling_smul_graphPlan_add_graphPlan {T₁ T₂ : X → Y} (hT₁ : AEMeasurable T₁ μ)
@@ -466,7 +455,8 @@ theorem smul_graphPlan_add_graphPlan_ne_graphPlan [MeasurableSingletonClass X] {
     exact h aemeasurable_dirac
   -- Both graph plans are carried by the graph of `T`, so `T₁ = T = T₂` almost everywhere.
   have hae := hT ▸ ae_snd_eq_graphPlan hTm
-  rw [ae_smul_graphPlan_add_graphPlan_iff] at hae
+  rw [Measure.ae_ennreal_smul_measure_iff (ENNReal.inv_ne_zero.2 ENNReal.ofNat_ne_top),
+    ae_add_measure_iff] at hae
   have h₁₂ : T₁ =ᵐ[μ] T₂ :=
     ((ae_snd_eq_graphPlan_iff hT₁).1 hae.1).trans ((ae_snd_eq_graphPlan_iff hT₂).1 hae.2).symm
   exact hA (measure_mono_null (fun x hx => hne x hx) (ae_iff.1 h₁₂))

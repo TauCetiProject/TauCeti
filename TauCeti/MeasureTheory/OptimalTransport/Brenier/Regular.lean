@@ -180,7 +180,8 @@ private theorem isOptimalCoupling_smul_graphPlan_add_graphPlan [IsFiniteMeasure 
     (hwL.continuous.isClosed_setOf_forall_add_inner_le.inter
       (isClosed_le (continuous_norm.comp continuous_snd) continuous_const)).measurableSet
   have hπC : ∀ᵐ z ∂π, z ∈ C := by
-    refine ae_smul_graphPlan_add_graphPlan_iff.2
+    refine ((Measure.ae_ennreal_smul_measure_iff
+      (ENNReal.inv_ne_zero.2 ENNReal.ofNat_ne_top)).trans ae_add_measure_iff).2
       ⟨(ae_graphPlan_iff hT₁.aemeasurable hC).2 (ae_of_all _ fun x => ?_),
         (ae_graphPlan_iff hT₂.aemeasurable hC).2 (ae_of_all _ fun x => ?_)⟩
     · exact ⟨hT₁w x, hwL.norm_le_of_forall_add_inner_le (hT₁w x)⟩
