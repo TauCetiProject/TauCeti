@@ -26,7 +26,7 @@ submonoid `M : Submonoid R`, the saturation `saturation M P` consists of all `x 
 * `Submodule.mem_saturation_iff`: `x ∈ saturation M P ↔ ∃ r ∈ M, r • x ∈ P`.
 * `Submodule.isClosed_saturation_iff`: the closed submodules of `saturation M` are those closed
   under cancelling scalar multiplication by elements of `M`.
-* `Submodule.saturation_mono_right`: monotonicity in `M`.
+* `Submodule.saturation_mono_left`: monotonicity in `M`.
 * `Submodule.saturation_bot_submonoid`, `Submodule.bot_saturation`,
   `Submodule.comap_saturation`: interaction with `⊥`, `torsion'`, and `Submodule.comap`.
 * `Submodule.mem_saturation_of_smul_mem`: if `r ∣ s` with `s ∈ M` and `r • x ∈ saturation M P`,
@@ -99,7 +99,7 @@ theorem isClosed_saturation_iff {Q : Submodule R X} {M : Submonoid R} :
     (saturation M).IsClosed Q ↔ ∀ r ∈ M, ∀ x : X, r • x ∈ Q → x ∈ Q :=
   Iff.rfl
 
-theorem saturation_mono_right (P : Submodule R X) {M N : Submonoid R} (h : M ≤ N) :
+theorem saturation_mono_left (P : Submodule R X) {M N : Submonoid R} (h : M ≤ N) :
     saturation M P ≤ saturation N P :=
   fun _ ⟨r, hr, hrx⟩ ↦ ⟨r, h hr, hrx⟩
 
