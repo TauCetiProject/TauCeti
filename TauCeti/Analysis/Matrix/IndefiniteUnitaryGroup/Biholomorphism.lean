@@ -7,13 +7,11 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Projective
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Complex.CartanUniqueness
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # The biholomorphisms of the unit ball are the maps of `PU(1, n)`
@@ -21,10 +19,11 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 Let `B` be the open unit ball of `EuclideanSpace ℂ q`. Every `g` in the indefinite unitary group
 `U(1, q)` acts on `B` by the fractional linear map `ballMap g w = (c + D w) / (a + bᵀ w)`, whose
 denominator does not vanish on the closed ball; so `ballMap g` is holomorphic there
-(`Matrix.GeneralLinearGroup.differentiableOn_ballMap_closedBall`) and is a biholomorphism of `B`
-with inverse `ballMap g⁻¹`. This file proves the converse: **every biholomorphism of `B` is the map
-of an element of `U(1, q)`, unique up to a unit scalar**, so that `PU(1, q)`, the quotient of
-`U(1, q)` by its centre, is the group of biholomorphisms of `B`.
+(`Matrix.GeneralLinearGroup.differentiableOn_ballMap_closedBall`) and is a biholomorphism of
+`B` with inverse `ballMap g⁻¹` (`Matrix.GeneralLinearGroup.invOn_ballMap_ball`). This file proves
+the converse: **every biholomorphism of `B` is the map of an element of `U(1, q)`, unique up to a
+unit scalar**, so that `PU(1, q)`, the quotient of `U(1, q)` by its centre, is the group of
+biholomorphisms of `B`.
 
 The proof follows H. Cartan. Given a biholomorphism `f` of `B`, transitivity of `U(1, q)` on `B`
 (`TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_zero_eq`) gives `h` with
@@ -43,10 +42,7 @@ action (`TauCeti.Matrix.indefiniteUnitaryGroup.ker_ballHomeomorph`).
   differentiable wherever its denominator does not vanish.
 * `Matrix.GeneralLinearGroup.differentiableOn_ballMap_closedBall`: for `g ∈ U(1, q)`, it is
   differentiable on the closed unit ball.
-* `TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_eq_linearIsometryEquiv`: every unitary
-  linear map of `EuclideanSpace 𝕜 q` is the fractional linear map of an element of `U(1, q)`.
-* `TauCeti.Matrix.indefiniteUnitaryGroup.eqOn_ballMap_ball_iff`: two elements of `U(1, q)` act in
-  the same way on the open ball exactly when they have the same image in `PU(1, q)`.
+* `Matrix.GeneralLinearGroup.differentiableOn_ballMap_ball`: the same on the open unit ball.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.exists_eqOn_ballMap_of_invOn`: every biholomorphism of
   the open unit ball of `EuclideanSpace ℂ q` agrees on it with the map of an element of `U(1, q)`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.biholomorphic_ball_iff`: **`PU(1, q)` is the
@@ -108,39 +104,16 @@ theorem differentiableOn_ballMap_closedBall (hg : g ∈ indefiniteUnitaryGroup (
   (differentiableAt_ballMap
     (ballMapDenom_ne_zero hg (mem_closedBall_zero_iff.mp hw))).differentiableWithinAt
 
+/-- An element of `U(1, q)` acts on the open unit ball by a differentiable map. -/
+theorem differentiableOn_ballMap_ball (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :
+    DifferentiableOn 𝕜 (ballMap g) (ball 0 1) :=
+  (differentiableOn_ballMap_closedBall hg).mono ball_subset_closedBall
+
 end Matrix.GeneralLinearGroup
 
 namespace TauCeti.Matrix.indefiniteUnitaryGroup
 
 open Matrix.GeneralLinearGroup
-
-section RCLike
-
-variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
-
-/-- **Unitary maps are fractional linear maps.** A unitary linear map `L` of `EuclideanSpace 𝕜 q`
-is the fractional linear map of the block-diagonal element `diag(1, A)` of `U(1, q)`, where `A` is
-the unitary matrix of `L`. -/
-theorem exists_ballMap_eq_linearIsometryEquiv
-    (L : EuclideanSpace 𝕜 q ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 q) :
-    ∃ g : indefiniteUnitaryGroup (Fin 1) q 𝕜, ballMap (g : GL (Fin 1 ⊕ q) 𝕜) = L := by
-  refine ⟨fromBlocksHom (Fin 1) q 𝕜 (1, UnitaryGroup.toLinearIsometryEquiv.symm L),
-    funext fun w => ?_⟩
-  rw [ballMap_fromBlocksHom]
-  simp
-
-/-- **Two elements of `U(1, q)` act in the same way on the ball exactly when they have the same
-image in `PU(1, q)`**, that is, when they differ by a unit scalar. -/
-theorem eqOn_ballMap_ball_iff {g h : indefiniteUnitaryGroup (Fin 1) q 𝕜} :
-    EqOn (ballMap (g : GL (Fin 1 ⊕ q) 𝕜)) (ballMap (h : GL (Fin 1 ⊕ q) 𝕜)) (ball 0 1) ↔
-      (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) = h := by
-  rw [QuotientGroup.eq, ← ker_ballHomeomorph, MonoidHom.mem_ker, map_mul, map_inv,
-    inv_mul_eq_one]
-  refine ⟨fun H => Homeomorph.ext fun w => Subtype.ext ?_, fun H w hw => ?_⟩
-  · simpa using H w.property
-  · simpa using congrArg Subtype.val (DFunLike.congr_fun H ⟨w, hw⟩)
-
-end RCLike
 
 variable {q : Type*} [Fintype q] [DecidableEq q]
 
@@ -153,34 +126,25 @@ theorem exists_eqOn_ballMap_of_invOn {f f' : EuclideanSpace ℂ q → EuclideanS
     (hinv : InvOn f' f (ball 0 1) (ball 0 1)) :
     ∃ g : indefiniteUnitaryGroup (Fin 1) q ℂ,
       EqOn f (ballMap (g : GL (Fin 1 ⊕ q) ℂ)) (ball 0 1) := by
-  have hle {w : EuclideanSpace ℂ q} (hw : w ∈ ball 0 1) : ‖w‖ ≤ 1 :=
-    (mem_ball_zero_iff.mp hw).le
   -- Move `f 0` back to the origin by an element `h` of `U(1, q)`.
   obtain ⟨h, hh⟩ := exists_ballMap_zero_eq (mem_ball_zero_iff.mp (hfB (mem_ball_self one_pos)))
   have hG : (h : GL (Fin 1 ⊕ q) ℂ) ∈ indefiniteUnitaryGroup (Fin 1) q ℂ := h.property
-  have hGd := (differentiableOn_ballMap_closedBall hG).mono ball_subset_closedBall
-  have hGd' := (differentiableOn_ballMap_closedBall (inv_mem hG)).mono ball_subset_closedBall
+  have hI := invOn_ballMap_ball hG
   -- `φ = ballMap h⁻¹ ∘ f` is a biholomorphism of the ball fixing `0`, with inverse
   -- `ψ = f' ∘ ballMap h`.
-  have hinvφ : InvOn (f' ∘ ballMap (h : GL (Fin 1 ⊕ q) ℂ))
-      (ballMap (h : GL (Fin 1 ⊕ q) ℂ)⁻¹ ∘ f) (ball 0 1) (ball 0 1) := by
-    refine ⟨fun w hw => ?_, fun w hw => ?_⟩
-    · rw [Function.comp_apply, Function.comp_apply, ballMap_ballMap_inv_of_mem hG (hle (hfB hw)),
-        hinv.1 hw]
-    · rw [Function.comp_apply, Function.comp_apply, hinv.2 (mapsTo_ballMap_ball hG hw),
-        ballMap_inv_ballMap_of_mem hG (hle hw)]
   have hφ0 : (ballMap (h : GL (Fin 1 ⊕ q) ℂ)⁻¹ ∘ f) 0 = 0 := by
-    rw [Function.comp_apply, ← hh, ballMap_inv_ballMap_of_mem hG (by simp)]
+    rw [Function.comp_apply, ← hh, hI.1 (mem_ball_self one_pos)]
   -- By Cartan's linearity theorem `φ` is a unitary linear map `L`, the map of some `k ∈ U(1, q)`.
-  obtain ⟨L, hL⟩ := ((hGd'.comp hf hfB).analyticOnNhd_of_finiteDimensional isOpen_ball)
-    |>.exists_linearIsometryEquiv_eqOn_ball
-      ((hf'.comp hGd (mapsTo_ballMap_ball hG)).analyticOnNhd_of_finiteDimensional isOpen_ball)
-      ((mapsTo_ballMap_ball (inv_mem hG)).comp hfB) (hf'B.comp (mapsTo_ballMap_ball hG)) hinvφ
-      hφ0
+  obtain ⟨L, hL⟩ := (((differentiableOn_ballMap_ball (inv_mem hG)).comp hf hfB)
+    |>.analyticOnNhd_of_finiteDimensional isOpen_ball).exists_linearIsometryEquiv_eqOn_ball
+      ((hf'.comp (differentiableOn_ballMap_ball hG) (mapsTo_ballMap_ball hG))
+        |>.analyticOnNhd_of_finiteDimensional isOpen_ball)
+      ((mapsTo_ballMap_ball (inv_mem hG)).comp hfB) (hf'B.comp (mapsTo_ballMap_ball hG))
+      (hinv.comp hI.symm hfB (mapsTo_ballMap_ball hG)) hφ0
   obtain ⟨k, hk⟩ := exists_ballMap_eq_linearIsometryEquiv L
   refine ⟨h * k, fun w hw => ?_⟩
-  rw [Subgroup.coe_mul, ballMap_mul_of_mem k.property (hle hw), hk, ← hL hw, Function.comp_apply,
-    ballMap_ballMap_inv_of_mem hG (hle (hfB hw))]
+  rw [Subgroup.coe_mul, ballMap_mul_of_mem k.property (mem_ball_zero_iff.mp hw).le, hk, ← hL hw,
+    Function.comp_apply, hI.2 (hfB hw)]
 
 /-- **`PU(1, q)` is the biholomorphism group of the ball.** A map `f` of `EuclideanSpace ℂ q`
 restricts to a biholomorphism of the open unit ball `B` (it maps `B` into `B`, is complex
@@ -201,15 +165,11 @@ theorem biholomorphic_ball_iff (f : EuclideanSpace ℂ q → EuclideanSpace ℂ 
     rintro γ ⟨g', rfl, hg'⟩
     exact eqOn_ballMap_ball_iff.mp (hg'.symm.trans hg)
   · rintro ⟨-, ⟨g, -, hg⟩, -⟩
-    have hle {w : EuclideanSpace ℂ q} (hw : w ∈ ball 0 1) : ‖w‖ ≤ 1 :=
-      (mem_ball_zero_iff.mp hw).le
-    refine ⟨fun w hw => hg hw ▸ mapsTo_ballMap_ball g.property hw,
-      ((differentiableOn_ballMap_closedBall g.property).mono ball_subset_closedBall).congr hg,
+    have hI := invOn_ballMap_ball g.property
+    exact ⟨fun w hw => hg hw ▸ mapsTo_ballMap_ball g.property hw,
+      (differentiableOn_ballMap_ball g.property).congr hg,
       ballMap (g : GL (Fin 1 ⊕ q) ℂ)⁻¹, mapsTo_ballMap_ball (inv_mem g.property),
-      (differentiableOn_ballMap_closedBall (inv_mem g.property)).mono ball_subset_closedBall,
-      fun w hw => ?_, fun w hw => ?_⟩
-    · rw [hg hw, ballMap_inv_ballMap_of_mem g.property (hle hw)]
-    · rw [hg (mapsTo_ballMap_ball (inv_mem g.property) hw),
-        ballMap_ballMap_inv_of_mem g.property (hle hw)]
+      differentiableOn_ballMap_ball (inv_mem g.property), hI.1.congr_right hg.symm,
+      hI.2.congr_right (mapsTo_ballMap_ball (inv_mem g.property)) hg.symm⟩
 
 end TauCeti.Matrix.indefiniteUnitaryGroup
