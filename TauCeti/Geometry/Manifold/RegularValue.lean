@@ -440,6 +440,21 @@ theorem IsRegularPoint.finrank_ker_mfderiv_add_finrank (h : IsRegularPoint I J f
   rw [LinearMap.range_eq_top.2 h, finrank_top, finrank_tangentSpace, finrank_tangentSpace] at this
   rw [← this, add_comm]
 
+/-- At a regular point the target is at most as large as the source: `dim N ≤ dim M`. Thus a
+nonempty regular fibre has the dimension `dim M - dim N` without truncation of the natural-number
+subtraction. -/
+theorem IsRegularPoint.finrank_le (h : IsRegularPoint I J f x) :
+    Module.finrank 𝕜 E' ≤ Module.finrank 𝕜 E := by
+  have := h.finrank_ker_mfderiv_add_finrank
+  omega
+
+/-- At a regular point the kernel of the derivative has dimension `dim M - dim N`, the
+subtraction being exact by `TauCeti.IsRegularPoint.finrank_le`. -/
+theorem IsRegularPoint.finrank_ker_mfderiv (h : IsRegularPoint I J f x) :
+    Module.finrank 𝕜 ((mfderiv I J f x).ker) = Module.finrank 𝕜 E - Module.finrank 𝕜 E' := by
+  have := h.finrank_ker_mfderiv_add_finrank
+  omega
+
 /-- **The tangent space of a regular level.** Let `g : P → M` map into the level `f ⁻¹' {y}` near
 `p`, with injective derivative at `p`, from a manifold of the dimension of the level. If `g p` is a
 regular point of `f`, the tangent image of `g` at `p` is the kernel of the derivative of `f`. -/
