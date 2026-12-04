@@ -20,10 +20,11 @@ The full symbol of a left quantization is recovered by testing on exponentials:
 A properly supported operator only sees its input near the output point, so it acts on the
 exponential itself, and the formula holds exactly:
 
-* for the kernel cutoff `c` of a symbol `b` by any Schwartz `χ`, the operator with kernel
+* for the kernel cutoff `c` of a symbol `b` by a Schwartz `χ`, the operator with kernel
   `χ(x - y) K_b(x, y)`, the identity `exp(-i ⟪x, ξ⟫) Op(c) u (x) = c(x, ξ) v` holds for every
-  Schwartz `u` equal to `e_ξ v` where `χ(x - ·) ≠ 0`, with no support condition on `χ`
-  (`TauCeti.Symbol.exp_smul_quantizeSchwartzValue_kernelCutoff`);
+  Schwartz `u` equal to `e_ξ v` where `χ(x - ·) ≠ 0`
+  (`TauCeti.Symbol.exp_smul_quantizeSchwartzValue_kernelCutoff`); for compactly supported `χ`
+  such inputs `u` exist, and no further condition on `χ` is needed;
 * as a consequence, if the kernel of `Op(a)` is supported within distance `R` of the diagonal,
   then `exp(-i ⟪x, ξ⟫) Op(a) u (x) = a(x, ξ) v` for every Schwartz `u` equal to `e_ξ v` on the ball
   of radius `R` about `x` (`TauCeti.Symbol.HasNearDiagonalKernel.exp_smul_quantizeSchwartzValue`).
@@ -31,8 +32,8 @@ exponential itself, and the formula holds exactly:
 The kernel cutoff is the **proper-support truncation** of `Op(b)`: for compactly supported `χ`
 equal to `1` near `0`, it is a properly supported operator differing from `Op(b)` by a smoothing
 operator. Testing the truncated operator on exponentials therefore does not return `b` itself, but
-`b` up to a smoothing symbol: `exp(-i ⟪x, ξ⟫) Op(c) u (x) = b(x, ξ) v + s(x, ξ) v` with `s = c - b`
-of order `-∞`
+`b` up to a smoothing symbol: there is a symbol `s` of order `-∞` (in the proof, `s = c - b`) with
+`exp(-i ⟪x, ξ⟫) Op(c) u (x) = b(x, ξ) v + s(x, ξ) v`
 (`TauCeti.Symbol.exists_isSmoothing_forall_exp_smul_quantizeSchwartzValue_kernelCutoff_eq`).
 
 ## References
@@ -66,7 +67,9 @@ variable (χ : 𝓢(CoordinateSpace n, ℂ))
 `χ`, the symbol whose quantization has the kernel `χ(x - y) K_b(x, y)`. If the Schwartz function
 `u` equals the exponential `y ↦ exp(i ⟪y, ξ⟫) v` wherever `χ(x - y) ≠ 0`, then
 
-`exp(-i ⟪x, ξ⟫) Op(c) u (x) = c(x, ξ) v`. -/
+`exp(-i ⟪x, ξ⟫) Op(c) u (x) = c(x, ξ) v`.
+
+Such inputs `u` exist when `χ` has compact support. -/
 theorem exp_smul_quantizeSchwartzValue_kernelCutoff (b : Symbol n V W m)
     {x ξ : CoordinateSpace n} {v : V} {u : 𝓢(CoordinateSpace n, V)}
     (hu : ∀ y, χ (x - y) ≠ 0 → u y = Complex.exp (⟪y, ξ⟫ * Complex.I) • v) :
@@ -102,13 +105,17 @@ theorem exp_smul_quantizeSchwartzValue_kernelCutoff (b : Symbol n V W m)
   simp only [one_smul, mul_one, hfρ, map_smul, Circle.smul_def, smul_smul, ← mul_assoc, hphase,
     one_mul, smul_neg, sub_neg_eq_add]
 
-/-- **Recovery modulo smoothing for the proper-support truncation.** If `χ = 1` near `0`, testing
-the kernel cutoff `c` of `b` on exponentials recovers `b` up to a smoothing symbol `s`: whenever
-the Schwartz function `u` equals `y ↦ exp(i ⟪y, ξ⟫) v` at the points `y` with `χ(x - y) ≠ 0`,
+/-- **Recovery modulo smoothing for a kernel cutoff.** If `χ = 1` near `0`, testing the kernel
+cutoff `c` of `b` on exponentials recovers `b` up to a smoothing symbol: there is a smoothing
+symbol `s` such that, whenever the Schwartz function `u` equals `y ↦ exp(i ⟪y, ξ⟫) v` at the
+points `y` with `χ(x - y) ≠ 0`,
 
 `exp(-i ⟪x, ξ⟫) Op(c) u (x) = b(x, ξ) v + s(x, ξ) v`.
 
-The smoothing symbol `s = c - b` does not depend on `x`, `ξ`, `v` or `u`. -/
+The same `s` serves for all `x`, `ξ`, `v` and `u`; the proof takes `s = c - b`. The statement has
+content when `χ` also has compact support, so that `c` is the proper-support truncation of `Op(b)`
+and such inputs `u` exist: if `{y | χ(x - y) ≠ 0}` is unbounded, a Schwartz `u` can only satisfy
+the hypothesis for `v = 0`. -/
 theorem exists_isSmoothing_forall_exp_smul_quantizeSchwartzValue_kernelCutoff_eq
     (hχ : ⇑χ =ᶠ[𝓝 0] 1) (b : Symbol n V W m) :
     ∃ s : Symbol n V W m, s.IsSmoothing ∧
