@@ -203,6 +203,17 @@ theorem spectralSequenceReorientIso_hom :
           (B.chainComplexReorientIso_hom_f_apply ε hboundary hpushforward) _) :=
   spectralSequenceIso_hom ..
 
+/-- The inverse of the isomorphism of critical-value spectral sequences induced by a change of
+orientations is the morphism induced by the inverse of the orientation-change isomorphism of Bott
+complexes. -/
+@[simp]
+theorem spectralSequenceReorientIso_inv :
+    (B.spectralSequenceReorientIso ε hboundary hpushforward hv ha).inv =
+      spectralSequenceMap _ hv (B.chainComplexReorientIso ε hboundary hpushforward).inv ha ha
+        (fun _ ↦ mapsSublevel_of_f_apply_eq_smul (fun _ ↦ rfl)
+          (B.chainComplexReorientIso_inv_f_apply ε hboundary hpushforward) _) :=
+  spectralSequenceIso_inv ..
+
 end SpectralSequence
 
 end BottChainData

@@ -34,10 +34,10 @@ under this change.
   (`TauCeti.BottChainData.morseBundleIndexSpectralSequenceReorientIso`).
 * **Naturality.** Under the identifications of the first page with the base Morse chains with
   coefficients, the isomorphism of spectral sequences is the change of gauge
-  (`TauCeti.BottChainData.morseBundleIndexFirstPageXIso_hom_reorient`), and under the
+  (`TauCeti.BottChainData.morseBundleIndexFirstPageXIso_hom_naturality_reorient`), and under the
   identifications of the second page with the base Morse homology with coefficients it is the map
   in homology of the change of gauge
-  (`TauCeti.BottChainData.morseBundleIndexPageThreeXIso_hom_reorient`).
+  (`TauCeti.BottChainData.morseBundleIndexPageThreeXIso_hom_naturality_reorient`).
 
 ## Main definitions
 
@@ -51,9 +51,9 @@ under this change.
 
 * `TauCeti.BottChainData.reorient_morseBundle`: reversing orientations multiplies the transports
   by `ε C ε D`.
-* `TauCeti.BottChainData.morseBundleIndexFirstPageXIso_hom_reorient`: naturality of the first
-  page.
-* `TauCeti.BottChainData.morseBundleIndexPageThreeXIso_hom_reorient`: naturality of
+* `TauCeti.BottChainData.morseBundleIndexFirstPageXIso_hom_naturality_reorient`: naturality of
+  the first page.
+* `TauCeti.BottChainData.morseBundleIndexPageThreeXIso_hom_naturality_reorient`: naturality of
   `E²_(l, m) = H_l(B; L_m)`.
 
 ## References
@@ -104,8 +104,9 @@ theorem sum_units_smul_comp_units_smul_eq_zero [Fintype ι]
     ∑ E, ((ε E * ε D) • transport E D) ∘ₗ ((ε C * ε E) • transport C E) = 0 := by
   have h (E : ι) : ((ε E * ε D) • transport E D) ∘ₗ ((ε C * ε E) • transport C E) =
       (ε C * ε D) • (transport E D ∘ₗ transport C E) := by
-    rw [LinearMap.smul_comp, LinearMap.comp_smul, smul_smul, mul_comm (ε E * ε D), mul_assoc,
-      ← mul_assoc (ε E), Int.units_mul_self, one_mul]
+    rw [LinearMap.smul_comp, LinearMap.comp_smul, smul_smul]
+    -- the sign of the intermediate critical point appears twice
+    exact congrArg (· • _) (by simp [mul_comm, mul_left_comm])
   rw [Finset.sum_congr rfl fun E _ ↦ h E, ← Finset.smul_sum, hcomp, smul_zero]
 
 /-- The gauged transports `ε C ε D T C D` keep the degree of a chain when the transports `T` do. -/
@@ -168,8 +169,7 @@ noncomputable def morseBundleCoefficientComplexReorientIso (m : ℤ) :
       rw [morseBundleCoefficientComplex_d_apply, Finset.smul_sum]
       refine Finset.sum_congr rfl fun C _ ↦ ?_
       -- the sign of the source critical point appears twice
-      rw [LinearMap.smul_apply, LinearMap.map_smul_of_tower, smul_smul, mul_comm (ε C), mul_assoc,
-        Int.units_mul_self, mul_one])
+      simp [smul_smul, mul_comm, mul_left_comm])
 
 /-- The change of gauge multiplies the chain on each critical point `C` by the sign `ε C`. -/
 @[simp]
@@ -178,6 +178,18 @@ theorem morseBundleCoefficientComplexReorientIso_hom_f_apply (m l : ℤ)
     (((morseBundleCoefficientComplexReorientIso ε S htransport htS hcomp m).hom.f l).hom x).val =
       fun C ↦ ε C • x.val C :=
   (rfl)
+
+/-- The inverse of the change of gauge also multiplies the chain on each critical point `C` by the
+sign `ε C`. -/
+@[simp]
+theorem morseBundleCoefficientComplexReorientIso_inv_f_apply (m l : ℤ)
+    (x : (morseBundleCoefficientComplex rank S (fun C D ↦ (ε C * ε D) • transport C D)
+      (rank_eq_add_one_of_units_smul_ne_zero ε htransport) (units_smul_mem ε htS)
+      (sum_units_smul_comp_units_smul_eq_zero ε hcomp) m).X l) :
+    (((morseBundleCoefficientComplexReorientIso ε S htransport htS hcomp m).inv.f l).hom x).val =
+      fun C ↦ ε C • x.val C :=
+  -- The inverse components multiply by `(ε C)⁻¹ = ε C`, by definition.
+  funext fun C ↦ congrArg (· • x.val C) (Int.units_inv_eq_self (ε C))
 
 end CoefficientComplex
 
@@ -300,6 +312,21 @@ theorem morseBundleIndexSpectralSequenceReorientIso_hom :
             hcomp ε hbS htS) _) :=
   spectralSequenceIso_hom ..
 
+/-- The inverse of the isomorphism of index spectral sequences induced by the change of
+orientations is the morphism induced by the inverse of the change of orientations of the Bott
+complexes. -/
+@[simp]
+theorem morseBundleIndexSpectralSequenceReorientIso_inv :
+    (morseBundleIndexSpectralSequenceReorientIso rank n boundary hboundary transport htransport
+        hchain hcomp ε hbS htS).inv =
+      spectralSequenceMap _ _
+        (morseBundleReorientIso rank n boundary hboundary transport htransport hchain hcomp ε hbS
+          htS).inv Int.cast_mono Int.cast_mono
+        (fun _ ↦ mapsSublevel_of_f_apply_eq_smul (fun _ ↦ by simp)
+          (morseBundleReorientIso_inv_f_apply rank n boundary hboundary transport htransport hchain
+            hcomp ε hbS htS) _) :=
+  spectralSequenceIso_inv ..
+
 variable (hB : ∀ C, boundary C = 0)
 
 /-- **The change of orientations on the first page.** For fibre chains with zero boundary, under
@@ -308,7 +335,7 @@ chains (`TauCeti.BottChainData.morseBundleIndexFirstPageXIso`), the isomorphism 
 sequences induced by the change of orientations is the change of gauge
 (`TauCeti.morseBundleCoefficientComplexReorientIso`). -/
 @[reassoc]
-theorem morseBundleIndexFirstPageXIso_hom_reorient (pq : ℤ × ℤ) (k l m : ℤ)
+theorem morseBundleIndexFirstPageXIso_hom_naturality_reorient (pq : ℤ × ℤ) (k l m : ℤ)
     (hk : pq.1 + pq.2 = -k) (hl : pq.2 + 1 = l) (hm : l + m = k) :
     ((morseBundleIndexSpectralSequenceReorientIso rank n boundary hboundary transport htransport
         hchain hcomp ε hbS htS).hom.hom 2).f pq ≫
@@ -340,7 +367,7 @@ sequences with the base Morse homology with coefficients in the fibre chains
 sequences induced by the change of orientations is the map in homology of the change of gauge
 (`TauCeti.morseBundleCoefficientComplexReorientIso`). -/
 @[reassoc]
-theorem morseBundleIndexPageThreeXIso_hom_reorient (pq : ℤ × ℤ) (k l m : ℤ)
+theorem morseBundleIndexPageThreeXIso_hom_naturality_reorient (pq : ℤ × ℤ) (k l m : ℤ)
     (hk : pq.1 + pq.2 = -k) (hl : pq.2 + 1 = l) (hm : l + m = k) :
     ((morseBundleIndexSpectralSequenceReorientIso rank n boundary hboundary transport htransport
         hchain hcomp ε hbS htS).hom.hom 3).f pq ≫
@@ -360,15 +387,18 @@ theorem morseBundleIndexPageThreeXIso_hom_reorient (pq : ℤ × ℤ) (k l m : �
       ((morseBundleIndexSpectralSequence rank n boundary hboundary transport htransport hchain
         hcomp hbS htS).iso 2 3 pq).hom)]
   -- On such a class the morphism of the second pages is induced by that of the first pages.
-  rw [Category.assoc, ← SpectralSequence.Hom.comm_assoc _ 2 3, homologyπ_naturality_assoc,
-    homologyπ_comp_iso_hom_comp_morseBundleIndexPageThreeXIso_hom, Category.assoc,
+  simp only [Category.assoc]
+  rw [← SpectralSequence.Hom.comm_assoc _ 2 3]
+  simp only [homologyπ_naturality_assoc, homologyπ_naturality,
+    homologyπ_comp_iso_hom_comp_morseBundleIndexPageThreeXIso_hom,
     reassoc_of% (homologyπ_comp_iso_hom_comp_morseBundleIndexPageThreeXIso_hom rank n boundary
-      hboundary transport htransport hchain hcomp hbS htS hB pq k l m hk hl hm),
-    homologyπ_naturality, ← Category.assoc, ← Category.assoc]
+      hboundary transport htransport hchain hcomp hbS htS hB pq k l m hk hl hm)]
+  -- Both sides are now classes of cycles of the base Morse complexes with coefficients.
+  simp only [← Category.assoc]
   congr 1
   rw [← cancel_mono (iCycles _ l)]
   simp only [Category.assoc, liftCycles_i, cyclesMap_i, cyclesMap_i_assoc, liftCycles_i_assoc,
-    morseBundleIndexFirstPageXIso_hom_reorient]
+    morseBundleIndexFirstPageXIso_hom_naturality_reorient]
 
 end Reorient
 
