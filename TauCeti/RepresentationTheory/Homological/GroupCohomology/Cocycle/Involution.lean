@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
-public import TauCeti.Algebra.Group.Pi.Lemmas
 
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
