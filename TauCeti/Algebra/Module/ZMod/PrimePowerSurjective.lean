@@ -47,6 +47,15 @@ nilpotent induction on `p ^ k`), weakening `[Group A]` to `[AddZeroClass A]` (an
 linear-independence corollary.
 -/
 
+private theorem natCast_dvd_sub_of_cast_eq {p ν : ℕ} (hν : 0 < ν) [NeZero (p ^ ν)]
+    {a b : ZMod (p ^ ν)} (h : (a.cast : ZMod p) = b.cast) :
+    (p : ZMod (p ^ ν)) ∣ a - b := by
+  have h0 : (((a - b).val : ℕ) : ZMod p) = 0 := by
+    rw [← ZMod.cast_eq_val, ← ZMod.castHom_apply (h := dvd_pow_self p hν.ne'), map_sub,
+      ZMod.castHom_apply, ZMod.castHom_apply, h, sub_self]
+  have hdvd : p ∣ (a - b).val := (ZMod.natCast_eq_zero_iff _ _).mp h0
+  simpa [ZMod.natCast_zmod_val] using Nat.cast_dvd_cast (α := ZMod (p ^ ν)) hdvd
+
 public section
 
 /-- An additive submonoid `S` of `ι → ZMod (p ^ ν)` that surjects onto `ι → ZMod p` under
@@ -69,14 +78,7 @@ theorem AddSubmonoid.eq_top_of_surjective_cast {p ν : ℕ} {ι : Type*}
   have : NeZero (p ^ ν) := ⟨pow_ne_zero ν hp.ne'⟩
   have hstep (v : ι → ZMod (p ^ ν)) : ∃ w ∈ S, ∃ t : ι → ZMod (p ^ ν), v = w + p • t := by
     obtain ⟨⟨w, hw⟩, hvw⟩ := hsurj fun i ↦ (v i).cast
-    have h_dvd (i : ι) : (p : ZMod (p ^ ν)) ∣ v i - w i := by
-      have hcast : ((w i).val : ZMod p) = ((v i).val : ZMod p) := by
-        have hi := congrFun hvw i
-        dsimp only at hi
-        rwa [ZMod.cast_eq_val, ZMod.cast_eq_val] at hi
-      simpa [ZMod.natCast_zmod_val] using
-        map_dvd (Int.castRingHom (ZMod (p ^ ν))) ((ZMod.natCast_eq_natCast_iff _ _ p).1 hcast).dvd
-    choose t ht using h_dvd
+    choose t ht using fun i ↦ natCast_dvd_sub_of_cast_eq hν (congrFun hvw i).symm
     refine ⟨w, hw, t, funext fun i ↦ ?_⟩
     simp [nsmul_eq_mul, ← ht i]
   have hind (k : ℕ) (v : ι → ZMod (p ^ ν)) :
@@ -121,17 +123,17 @@ theorem LinearIndependent.surjective_pi_of_cast {p ν : ℕ} [Fact p.Prime] {A �
   let g : A →+ ι → ZMod p := AddMonoidHom.pi fun i ↦ red.comp (ψ i)
   have hg (a : A) : g a = fun i ↦ ((ψ i a).cast : ZMod p) :=
     funext fun i ↦ by simp [g, red, ZMod.castHom_apply]
-  let M : Submodule (ZMod p) (ι → ZMod p) :=
-    { AddMonoidHom.mrange g with
-      smul_mem' := fun c x hx ↦ by
-        have hc : c • x = c.val • x := by ext i; simp [nsmul_eq_mul]
-        rw [hc]
-        exact (AddMonoidHom.mrange g).nsmul_mem hx c.val }
-  have hspan : (⊤ : Submodule (ZMod p) (ι → ZMod p)) ≤ M := by
-    rw [← span_flip_eq_top_iff_linearIndependent.2 h, Submodule.span_le]
-    rintro _ ⟨a, rfl⟩
-    exact (Submodule.mem_mk _).mpr (AddMonoidHom.mem_mrange.mpr ⟨a, hg a⟩)
   intro v
-  obtain ⟨a, ha⟩ := AddMonoidHom.mem_mrange.mp <|
-    (Submodule.mem_mk _).mp (hspan (Submodule.mem_top (x := v)))
+  have hv : v ∈ Submodule.span (ZMod p) (Set.range (flip fun i a ↦ ((ψ i a).cast : ZMod p))) := by
+    rw [span_flip_eq_top_iff_linearIndependent.2 h]
+    exact Submodule.mem_top
+  have hm : v ∈ AddMonoidHom.mrange g := by
+    refine Submodule.span_induction (fun _ hx ↦ ?_) (AddMonoidHom.mrange g).zero_mem
+      (fun _ _ _ _ hx hy ↦ (AddMonoidHom.mrange g).add_mem hx hy) (fun c x _ hx ↦ ?_) hv
+    · rcases hx with ⟨a, rfl⟩
+      exact AddMonoidHom.mem_mrange.mpr ⟨a, hg a⟩
+    · have hc : c • x = c.val • x := by ext i; simp [nsmul_eq_mul]
+      rw [hc]
+      exact (AddMonoidHom.mrange g).nsmul_mem hx c.val
+  obtain ⟨a, ha⟩ := AddMonoidHom.mem_mrange.mp hm
   exact ⟨a, by simpa only [f, AddMonoidHom.pi_apply, hg] using ha⟩
