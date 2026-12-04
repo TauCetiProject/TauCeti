@@ -16,6 +16,9 @@ A `CongruenceWeight` supplies one unit-interval-valued factor at each place. Its
 is the Euler product along the localization maps. The predicates `ConvergesTo`,
 `IsLocallyConstantAE`, and `IsAcceptable` express pointwise convergence, local constancy
 off closed null sets, and eventual triviality off prescribed bad loci, respectively.
+The constructors `CongruenceWeight.mul` and `CongruenceWeight.one` multiply factors
+pointwise and supply constant-one factors. The proofs `CongruenceWeight.IsAcceptable.mul`
+and `CongruenceWeight.isAcceptable_one` show that these constructions preserve acceptability.
 
 The construction `LocalConditions.indicatorWeight` turns allowed local subsets into local
 factors. The conventions follow Bhargava and Shankar, *Binary quartic forms having bounded
@@ -100,6 +103,38 @@ theorem weight_mem_Icc (i : ι) : w.weight i ∈ I := by
 theorem convergesTo_mem_Icc {φ : ι → ℝ} (h : w.ConvergesTo φ) (i : ι) : φ i ∈ I := by
   rw [← w.weight_eq_of_convergesTo h i]
   exact w.weight_mem_Icc i
+
+/-- Multiply two weights by multiplying their factors at each place. -/
+noncomputable def mul (v : CongruenceWeight loc) : CongruenceWeight loc where
+  factor p x := w.factor p x * v.factor p x
+
+/-- The factor of `mul` is the product of the two factors. -/
+@[simp] theorem factor_mul (v : CongruenceWeight loc) (p : P) (x : X p) :
+    (w.mul v).factor p x = w.factor p x * v.factor p x := (rfl)
+
+/-- The weight whose local factors are all `1`. -/
+noncomputable def one (loc : (p : P) → ι → X p) : CongruenceWeight loc where
+  factor _ _ := 1
+
+/-- The factor of `one` at each local point is `1`. -/
+@[simp] theorem factor_one (p : P) (x : X p) : (one loc).factor p x = 1 := (rfl)
+
+/-- Products of weights acceptable relative to the same bad loci are acceptable. -/
+theorem IsAcceptable.mul {w v : CongruenceWeight loc} {B : (p : P) → Set (X p)}
+    (hw : w.IsAcceptable B) (hv : v.IsAcceptable B) : (w.mul v).IsAcceptable B := by
+  have hwEvent : ∀ᶠ p in cofinite, ∀ x ∉ B p, w.factor p x = 1 :=
+    (w.isAcceptable_iff B).mp hw
+  have hvEvent : ∀ᶠ p in cofinite, ∀ x ∉ B p, v.factor p x = 1 :=
+    (v.isAcceptable_iff B).mp hv
+  refine ((w.mul v).isAcceptable_iff B).mpr ((hwEvent.and hvEvent).mono ?_)
+  intro p hp x hx
+  have hwp : w.factor p x = 1 := hp.1 x hx
+  have hvp : v.factor p x = 1 := hp.2 x hx
+  rw [factor_mul, hwp, hvp, one_mul]
+
+/-- The constant-one weight is acceptable relative to any bad loci. -/
+@[simp] theorem isAcceptable_one (B : (p : P) → Set (X p)) : (one loc).IsAcceptable B :=
+  ((one loc).isAcceptable_iff B).mpr (Eventually.of_forall fun p x _ ↦ factor_one p x)
 
 end CongruenceWeight
 
