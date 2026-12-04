@@ -55,10 +55,12 @@ As involutivity is local, it pulls back along local diffeomorphisms
 `TauCeti.IsInvolutiveDistribution.comap_mfderiv_of_isLocalDiffeomorph`) and descends along them
 (`TauCeti.IsInvolutiveDistributionOn.of_comap_mfderiv_of_isLocalDiffeomorph`,
 `TauCeti.IsInvolutiveDistribution.of_comap_mfderiv_of_isLocalDiffeomorph`, for a surjective one).
-In particular the restriction of an involutive distribution to an open subset is involutive
-(`TauCeti.IsInvolutiveDistribution.comap_mfderiv_subtypeVal`), and the restriction to `U` is
-involutive exactly when the distribution is involutive on `U`
-(`TauCeti.isInvolutiveDistribution_comap_mfderiv_subtypeVal_iff`).
+In particular the restriction of an involutive distribution to an open subset, its pullback along
+the inclusion, is involutive (`TauCeti.IsInvolutiveDistribution.comap_mfderiv_subtypeVal`), and so
+is its pointwise restriction `x ↦ D x` (`TauCeti.IsInvolutiveDistribution.comp_subtypeVal`). Either
+form of the restriction to `U` is involutive exactly when the distribution is involutive on `U`
+(`TauCeti.isInvolutiveDistribution_comap_mfderiv_subtypeVal_iff`,
+`TauCeti.isInvolutiveDistribution_comp_subtypeVal_iff`).
 
 The distributions remain families of tangent subspaces, and their pullback is expressed by
 `Submodule.comap` along the differential. Pulling back a `C^m` frame through a `C^n`
@@ -640,7 +642,8 @@ theorem IsInvolutiveDistribution.of_comap_mfderiv_of_isLocalDiffeomorph {f : M �
 /-- **Restriction of an involutive distribution to an open subset.** For an open subset `U` of
 `M`, the pullback `x ↦ (dι_x)⁻¹ (D x)` of an involutive distribution `D` along the inclusion
 `ι : U → M` is involutive. As `dι_x` is the identity of the common tangent space
-(`Submodule.comap_mfderiv_subtype_val`), it is the restriction `x ↦ D x` of `D` to `U`. -/
+(`Submodule.comap_mfderiv_subtype_val`), it is the restriction `x ↦ D x` of `D` to `U`
+(`TauCeti.IsInvolutiveDistribution.comp_subtypeVal`). -/
 theorem IsInvolutiveDistribution.comap_mfderiv_subtypeVal (hD : IsInvolutiveDistribution I D)
     (U : TopologicalSpace.Opens M) :
     IsInvolutiveDistribution I
@@ -659,6 +662,20 @@ theorem isInvolutiveDistribution_comap_mfderiv_subtypeVal_iff (U : TopologicalSp
       le_rfl).mono fun x hx ↦ ⟨⟨x, hx⟩, mem_univ _, rfl⟩
   · exact (h.comap_mfderiv_of_isLocalDiffeomorph isLocalDiffeomorph_subtype_val le_rfl).mono
       fun x _ ↦ x.property
+
+/-- **Restriction of an involutive distribution to an open subset, pointwise form.** For an open
+subset `U` of `M`, the restriction `x ↦ D x` of an involutive distribution `D` to `U` is involutive.
+It reads `D x` in the tangent space of `U`, which is that of `M` by definition of `TangentSpace`. -/
+theorem IsInvolutiveDistribution.comp_subtypeVal (hD : IsInvolutiveDistribution I D)
+    (U : TopologicalSpace.Opens M) : IsInvolutiveDistribution I (fun x : U ↦ D x) := by
+  simpa only [Submodule.comap_mfderiv_subtype_val] using hD.comap_mfderiv_subtypeVal U
+
+/-- The restriction `x ↦ D x` of a distribution `D` to an open subset `U` is involutive exactly when
+`D` is involutive on `U`. -/
+theorem isInvolutiveDistribution_comp_subtypeVal_iff (U : TopologicalSpace.Opens M) :
+    IsInvolutiveDistribution I (fun x : U ↦ D x) ↔ IsInvolutiveDistributionOn I D U := by
+  simpa only [Submodule.comap_mfderiv_subtype_val] using
+    isInvolutiveDistribution_comap_mfderiv_subtypeVal_iff (D := D) U
 
 end Involutive
 
