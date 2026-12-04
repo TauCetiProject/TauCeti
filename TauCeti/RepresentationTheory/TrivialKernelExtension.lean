@@ -473,8 +473,12 @@ lemma forget_obj_mkId :
 
 /-- The extension `𝟙 M` has zero kernel. -/
 @[simp]
-lemma mkId_ker : ker (mkId H M).toTrivialKernelExtension = ⊥ :=
-  (Submodule.eq_bot_iff _).2 fun v hv ↦ (Rep.id_apply M v).symm.trans hv
+lemma mkId_ker : ker (mkId H M).toTrivialKernelExtension = ⊥ := by
+  refine (Submodule.eq_bot_iff _).2 fun v hv ↦ ?_
+  rw [mem_ker, mkId_hom] at hv
+  -- `hv : (𝟙 M).hom v = 0` with `v : (mkId H M).left`; `simp` cannot apply `Rep.id_apply` to it
+  -- because the type of `v` is not syntactically `M`, so we use the lemma by unification.
+  exact (Rep.id_apply M v).symm.trans hv
 
 instance : Subsingleton (ker (mkId H M).toTrivialKernelExtension) := by
   rw [mkId_ker]
