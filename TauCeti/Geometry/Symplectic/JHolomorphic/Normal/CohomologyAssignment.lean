@@ -57,13 +57,13 @@ a smooth almost complex structure).
   previous item.
 * **Vertical discs.** The disc `z ↦ (y₀, c + r z)` in the fibre over `y₀` has zero charge the
   number of roots `a ∈ R(y₀)`, with multiplicity, in the open disc of centre `c` and radius `r`
-  (`TauCeti.zeroCharge_rootPolynomialMap_eq_card_filter`). When that disc contains all of them,
+  (`TauCeti.zeroCharge_rootPolynomialMap_eq_card_filter`, from the root count
+  `ContinuousMap.zeroCharge_eq_card_filter_norm_sub_lt`). When that disc contains all of them,
   its integer is `m`: the multigraph has degree `m` over the base
   (`TauCeti.PositiveCohomologyAssignment.charge_rootMultigraph_eq_of_forall_norm_sub_lt`).
 
-The local charges of the assignment at the isolated points of a disc are the local intersection
-multiplicities of the disc with the branches of the multigraph, counted with the multiplicities of
-the roots, and the general theory of positive cohomology assignments applies to them
+The general theory of positive cohomology assignments applies to this one: for instance, when
+`σ⁻¹(Z)` is finite, the integer of `σ` is the sum of its local charges at the points of `σ⁻¹(Z)`
 (`TauCeti.PositiveCohomologyAssignment.charge_eq_sum_localCharge`).
 
 ## Main definitions
@@ -141,97 +141,14 @@ theorem preimage_rootPolynomialMap_zero :
 
 /-! ### Vertical discs -/
 
-/-- The polynomial `z ↦ ∏_{a ∈ S} (c + r z - a)` on the unit disc: the root polynomial of a
-multiset `S` read along the disc of centre `c` and radius `r` in a fibre. -/
-private def fibrePolynomial (c : ℂ) (r : ℝ) (S : Multiset ℂ) : C(𝔻, ℂ) where
-  toFun z := (S.map fun a ↦ c + r * (z : ℂ) - a).prod
-  continuous_toFun := continuous_multiset_prod _ fun _ _ ↦ by fun_prop
-
-/-- The zeros of the fibre polynomial on the unit disc form a finite, hence compact, set. -/
-private theorem isCompact_preimage_fibrePolynomial_zero (c : ℂ) {r : ℝ} (hr : 0 < r)
-    (S : Multiset ℂ) :
-    IsCompact (ContinuousMap.id 𝔻 ⁻¹' (fibrePolynomial c r S ⁻¹' {0})) := by
-  refine Set.Finite.isCompact (((S.map fun a ↦ (a - c) / r).toFinset.finite_toSet.preimage
-    Complex.UnitDisc.coe_injective.injOn).subset fun z hz ↦ ?_)
-  obtain ⟨a, ha, hz⟩ : ∃ a ∈ S, c + r * (z : ℂ) - a = 0 := by
-    simpa [fibrePolynomial, Multiset.prod_eq_zero_iff] using hz
-  have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr.ne'
-  simp only [mem_preimage, Finset.mem_coe, Multiset.mem_toFinset, Multiset.mem_map]
-  exact ⟨a, ha, by field_simp; linear_combination -hz⟩
-
-/-- The zero charge of one factor `z ↦ c + r z - a` along the unit disc is `1` when `a` lies in
-the open disc of centre `c` and radius `r`, and `0` otherwise. -/
-private theorem zeroCharge_fibrePolynomial_singleton (c a : ℂ) {r : ℝ} (hr : 0 < r) :
-    (fibrePolynomial c r {a}).zeroCharge (ContinuousMap.id 𝔻) = if ‖a - c‖ < r then 1 else 0 := by
-  have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr.ne'
-  have happ (z : 𝔻) : fibrePolynomial c r {a} z = c + r * (z : ℂ) - a := by
-    simp [fibrePolynomial]
-  split_ifs with ha
-  · -- The only zero is `z₀ = (a - c) / r`, a simple zero of the affine function.
-    have hz₀ : ‖(a - c) / r‖ < 1 := by
-      rwa [norm_div, Complex.norm_real, Real.norm_of_nonneg hr.le, div_lt_one hr]
-    set z₀ : 𝔻 := Complex.UnitDisc.mk _ hz₀
-    have hs (z : 𝔻) :
-        fibrePolynomial c r {a} (ContinuousMap.id 𝔻 z) = 0 ↔ z ∈ ({z₀} : Finset 𝔻) := by
-      rw [ContinuousMap.id_apply, happ, Finset.mem_singleton, ← Complex.UnitDisc.coe_inj,
-        Complex.UnitDisc.coe_mk]
-      constructor <;> intro h
-      · field_simp
-        linear_combination h
-      · rw [h]
-        field_simp
-        ring
-    rw [ContinuousMap.zeroCharge_eq_sum_analyticOrderNatAt (φ := fun w ↦ c + r * w - a)
-      (fun z ↦ (happ z).symm) (by fun_prop) _ hs, Finset.sum_singleton]
-    have h1 : analyticOrderAt (fun w : ℂ ↦ c + r * w - a) z₀ = 1 := by
-      refine AnalyticAt.analyticOrderAt_eq_one_of_zero_deriv_ne_zero (by fun_prop) ?_ ?_
-      · rw [Complex.UnitDisc.coe_mk]
-        field_simp
-        ring
-      · have hd : HasDerivAt (fun w : ℂ ↦ c + r * w - a) r (z₀ : ℂ) := by
-          simpa using ((hasDerivAt_id (z₀ : ℂ)).const_mul (r : ℂ)).const_add c |>.sub_const a
-        rwa [hd.deriv]
-    simp [analyticOrderNatAt, h1]
-  · refine ContinuousMap.zeroCharge_eq_zero_of_forall_ne_zero fun z hz ↦ ha ?_
-    rw [ContinuousMap.id_apply, happ] at hz
-    have hac : a - c = r * (z : ℂ) := by linear_combination -hz
-    rw [hac, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.le]
-    exact mul_lt_of_lt_one_right hr z.norm_lt_one
-
-/-- The zero charge of `z ↦ ∏_{a ∈ S} (c + r z - a)` along the unit disc is the number of points
-of `S`, with multiplicity, in the open disc of centre `c` and radius `r`. -/
-private theorem zeroCharge_fibrePolynomial (c : ℂ) {r : ℝ} (hr : 0 < r) (S : Multiset ℂ) :
-    (fibrePolynomial c r S).zeroCharge (ContinuousMap.id 𝔻) =
-      Multiset.card (S.filter fun a ↦ ‖a - c‖ < r) := by
-  induction S using Multiset.induction_on with
-  | empty =>
-    have h0 : fibrePolynomial c r 0 = 1 := by
-      ext
-      simp [fibrePolynomial]
-    simp [h0]
-  | cons a S ih =>
-    have hmul :
-        fibrePolynomial c r (a ::ₘ S) = fibrePolynomial c r {a} * fibrePolynomial c r S := by
-      ext z
-      simp [fibrePolynomial]
-    rw [hmul, ContinuousMap.zeroCharge_mul (isCompact_preimage_fibrePolynomial_zero c hr _)
-      (isCompact_preimage_fibrePolynomial_zero c hr _), ih,
-      zeroCharge_fibrePolynomial_singleton c a hr, Multiset.filter_cons]
-    split_ifs <;> simp [add_comm]
-
 /-- **The zero charges of vertical discs.** Let `σ` be the disc `z ↦ (y₀, c + r z)` of radius
 `r > 0` in the fibre over `y₀ ∈ U`. Its zero charge for the root polynomial is the number of roots
 `a ∈ R(y₀)`, counted with multiplicity, in the open disc of centre `c` and radius `r`. -/
 theorem zeroCharge_rootPolynomialMap_eq_card_filter {y₀ c : ℂ} {r : ℝ} (hr : 0 < r)
     {σ : C(𝔻, Opens.comap (ContinuousMap.fst : C(ℂ × ℂ, ℂ)) U)}
     (hσ : ∀ z : 𝔻, (σ z : ℂ × ℂ) = (y₀, c + r * (z : ℂ))) :
-    (rootPolynomialMap hb hR).zeroCharge σ = Multiset.card ((R y₀).filter fun a ↦ ‖a - c‖ < r) := by
-  have hcomp : (rootPolynomialMap hb hR).comp σ =
-      (fibrePolynomial c r (R y₀)).comp (ContinuousMap.id 𝔻) := by
-    ext z
-    simp [fibrePolynomial, hσ]
-  rw [← ContinuousMap.id_zeroCharge_comp, hcomp, ContinuousMap.id_zeroCharge_comp,
-    zeroCharge_fibrePolynomial c hr]
+    (rootPolynomialMap hb hR).zeroCharge σ = Multiset.card ((R y₀).filter fun a ↦ ‖a - c‖ < r) :=
+  ContinuousMap.zeroCharge_eq_card_filter_norm_sub_lt hr fun z ↦ by simp [hσ]
 
 end RootPolynomial
 
@@ -267,13 +184,11 @@ theorem zeroCharge_rootPolynomialMap_pos (hν : ContDiff ℝ ∞ fun y ↦ ν y 
     exact h
   have huU : MapsTo (fun t ↦ (u t : ℂ × ℂ).1) (ball 0 1) U := fun t _ ↦ (u t).property
   -- Smooth coefficients are Lipschitz, hence Hölder, on compact sets, so the disc is `C¹`.
-  have hhold {f : ℂ → ℂ} (hf : ContDiff ℝ ∞ f) (K : Set ℂ) (hK : IsCompact K) :
-      ∃ C, HolderOnWith C 1 f K := by
-    obtain ⟨C, hC⟩ := ((hf.of_le (by simp)).locallyLipschitz (𝕂 := ℝ)).locallyLipschitzOn
-      |>.exists_lipschitzOnWith_of_compact hK
-    exact ⟨C, hC.holderOnWith⟩
   have huC := hhol'.contDiffOn_one_of_normalModelStructure one_pos
-    (fun K _ hK ↦ hhold hν K hK) (fun K _ hK ↦ hhold hμ K hK) isOpen_ball huU
+    (fun K _ hK ↦ ((hν.of_le (by simp)).locallyLipschitz (𝕂 := ℝ)).locallyLipschitzOn
+      |>.exists_holderOnWith_of_isCompact le_rfl hK (subset_univ K))
+    (fun K _ hK ↦ ((hμ.of_le (by simp)).locallyLipschitz (𝕂 := ℝ)).locallyLipschitzOn
+      |>.exists_holderOnWith_of_isCompact le_rfl hK (subset_univ K)) isOpen_ball huU
   -- A conjugate-linear form `L` on `ℂ` is `L 1 • conj`, so the forms are continuous.
   have hform {L : ℂ → ℂ →L⋆[ℂ] ℂ} (hL : ContDiff ℝ ∞ fun y ↦ L y 1) : ContinuousOn L U := by
     have hL' : L = fun y ↦ L y 1 • ((starL ℂ : ℂ ≃L⋆[ℂ] ℂ) : ℂ →L⋆[ℂ] ℂ) := by
