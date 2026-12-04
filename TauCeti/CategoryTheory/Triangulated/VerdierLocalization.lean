@@ -58,6 +58,8 @@ consequences for Verdier quotients:
   only if it kills `P`.
 * `CategoryTheory.ObjectProperty.TrWLocalization.isZero_obj_iff`: the kernel of the Verdier
   localization at a thick triangulated subcategory `P` is `P`.
+* `CategoryTheory.ObjectProperty.isZero_localizedFunctor_trWLocalizerMorphismOfLE_obj_iff`: for
+  `P ≤ Q` with `Q` thick triangulated, the kernel of the comparison functor is `Q`.
 * `CategoryTheory.ObjectProperty.TrWLocalization.map_eq_zero_iff_factorsThrough`: a morphism
   vanishes in the Verdier localization at a triangulated subcategory `P` if and only if it factors
   through an object of `P`.
@@ -236,6 +238,17 @@ noncomputable def trWLocalizerMorphismOfLEFac (h : P ≤ Q) {D₁ D₂ : Type*} 
   Localization.fac _ ((trWLocalizerMorphismOfLE h).inverts L₂) L₁ ≪≫
     Functor.isoWhiskerRight (eqToIso (trWLocalizerMorphismOfLE_functor h)) L₂ ≪≫
     Functor.leftUnitor L₂
+
+/-- **The kernel of the comparison functor.** For `P ≤ Q` with `Q` a thick triangulated
+subcategory of a triangulated category, the comparison functor between the localizations at
+`P.trW` and `Q.trW` sends the image of `X` to zero exactly when `X` belongs to `Q`. -/
+theorem isZero_localizedFunctor_trWLocalizerMorphismOfLE_obj_iff [IsTriangulated C]
+    [Q.IsTriangulated] [Q.IsStableUnderRetracts] (h : P ≤ Q) {D₁ D₂ : Type*} [Category* D₁]
+    [Category* D₂] (L₁ : C ⥤ D₁) [L₁.IsLocalization P.trW] (L₂ : C ⥤ D₂)
+    [L₂.IsLocalization Q.trW] [HasZeroMorphisms D₂] [L₂.PreservesZeroMorphisms] (X : C) :
+    IsZero (((trWLocalizerMorphismOfLE h).localizedFunctor L₁ L₂).obj (L₁.obj X)) ↔ Q X :=
+  ((trWLocalizerMorphismOfLEFac h L₁ L₂).app X).isZero_iff.trans
+    (TrWLocalization.isZero_obj_iff Q L₂ X)
 
 end ObjectProperty
 

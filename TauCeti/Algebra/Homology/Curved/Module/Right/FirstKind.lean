@@ -288,10 +288,8 @@ variable {R h}
 derived category consists exactly of the acyclic objects. -/
 @[simp] theorem isZero_toDerived_obj_Q_obj_iff
     (X : DGHomotopyCategory R (CurvedDGRightModuleCat.{u, u, u} h)) :
-    IsZero ((toDerived R h).obj ((Q R h).obj X)) ↔ acyclic R h X := by
-  have e := (toDerivedFactors R h).app X
-  exact ⟨fun hX ↦ (DerivedCategory.isZero_Q_obj_iff X).1 (hX.of_iso e.symm),
-    fun hX ↦ ((DerivedCategory.isZero_Q_obj_iff X).2 hX).of_iso e⟩
+    IsZero ((toDerived R h).obj ((Q R h).obj X)) ↔ acyclic R h X :=
+  ObjectProperty.isZero_localizedFunctor_trWLocalizerMorphismOfLE_obj_iff _ _ _ X
 
 end AbsoluteDerivedCategory
 
