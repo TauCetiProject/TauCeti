@@ -17,9 +17,12 @@ Let `f : ℝⁿ → ℝᴺ` be `C^r`, vanish outside the box `‖x‖_∞ ≤ R`
 most `r` bounded by `M`. For `0 < h ≤ 1` the restriction `f ∘ gridPoint h` of `f` to the lattice of
 mesh `h` is a finitely supported state, and its discrete norm of order `r`,
 `E_r = Σ_{|α| ≤ r} ‖D₊^α (f ∘ gridPoint h)‖_h`, is bounded independently of `h`
-(`higherGridNorm_ofSupportFinite_comp_gridPoint_le`):
+(`higherGridNorm_ofSupportFinite_comp_gridPoint_le_of_le_one`):
 
-    E_r(f ∘ gridPoint h) ≤ #{α : |α| ≤ r} √((2R + 2r + 3)ⁿ N M²).
+    E_r(f ∘ gridPoint h) ≤ #{α : |α| ≤ r} √((2R + 2r + 1)ⁿ N M²).
+
+For an arbitrary mesh `h > 0` the same argument gives the bound with `2R + (2r + 1) h` in place of
+`2R + 2r + 1` (`higherGridNorm_ofSupportFinite_comp_gridPoint_le`).
 
 This bounds the initial and source terms `E_r(u⁰)` and `E_r(F^m)` of the uniform bounds for
 Friedrichs' scheme. The proof combines the pointwise bound on difference quotients of restrictions
@@ -39,17 +42,16 @@ namespace TauCeti.SymmetricHyperbolic.LatticeGrid
 
 variable {n N : ℕ}
 
-/-- **Mesh-independent bound for restrictions.** Let `0 < h ≤ 1` and `R ≥ 0`. If
-`f : ℝⁿ → ℝᴺ` is `C^r`, vanishes outside the box `‖x‖_∞ ≤ R`, and
-`‖iteratedFDeriv ℝ k f x‖ ≤ M` for all `k ≤ r` and all `x`, then the discrete norm of order `r`
-of its restriction to the lattice of mesh `h` satisfies
-`E_r(f ∘ gridPoint h) ≤ #{α : |α| ≤ r} √((2R + 2r + 3)ⁿ N M²)`. -/
+/-- **Bound for restrictions.** Let `0 < h` and `R ≥ 0`. If `f : ℝⁿ → ℝᴺ` is `C^r`, vanishes
+outside the box `‖x‖_∞ ≤ R`, and `‖iteratedFDeriv ℝ k f x‖ ≤ M` for all `k ≤ r` and all `x`, then
+the discrete norm of order `r` of its restriction to the lattice of mesh `h` satisfies
+`E_r(f ∘ gridPoint h) ≤ #{α : |α| ≤ r} √((2R + (2r + 1) h)ⁿ N M²)`. -/
 theorem higherGridNorm_ofSupportFinite_comp_gridPoint_le {h R M : ℝ} (hh : 0 < h)
-    (hh1 : h ≤ 1) (hR : 0 ≤ R) {r : ℕ} {f : EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
+    (hR : 0 ≤ R) {r : ℕ} {f : EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
     (hf : ∀ x, f x ≠ 0 → ∀ i, |x i| ≤ R) (hfr : ContDiff ℝ r f)
     (hM : ∀ k ≤ r, ∀ x, ‖iteratedFDeriv ℝ k f x‖ ≤ M) :
     higherGridNorm h r (Finsupp.ofSupportFinite _ (finite_support_comp_gridPoint hh hf)) ≤
-      (multiIndicesLE (Fin n) r).card * √((2 * R + 2 * r + 3) ^ n * (N * M ^ 2)) := by
+      (multiIndicesLE (Fin n) r).card * √((2 * R + (2 * r + 1) * h) ^ n * (N * M ^ 2)) := by
   set v := Finsupp.ofSupportFinite _ (finite_support_comp_gridPoint hh hf)
   set J : ℤ := ⌊R / h⌋
   have hJ : 0 ≤ J := by positivity
@@ -77,6 +79,21 @@ theorem higherGridNorm_ofSupportFinite_comp_gridPoint_le {h R M : ℝ} (hh : 0 <
   refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity) ?_ n) (by positivity)
   have hs0 : (0 : ℝ) ≤ ((∑ l, (α l : ℤ) : ℤ) : ℝ) := by positivity
   push_cast at hsumR hs0 ⊢
+  nlinarith
+
+/-- **Mesh-independent bound for restrictions.** Let `0 < h ≤ 1` and `R ≥ 0`. If
+`f : ℝⁿ → ℝᴺ` is `C^r`, vanishes outside the box `‖x‖_∞ ≤ R`, and
+`‖iteratedFDeriv ℝ k f x‖ ≤ M` for all `k ≤ r` and all `x`, then the discrete norm of order `r`
+of its restriction to the lattice of mesh `h` satisfies
+`E_r(f ∘ gridPoint h) ≤ #{α : |α| ≤ r} √((2R + 2r + 1)ⁿ N M²)`. -/
+theorem higherGridNorm_ofSupportFinite_comp_gridPoint_le_of_le_one {h R M : ℝ} (hh : 0 < h)
+    (hh1 : h ≤ 1) (hR : 0 ≤ R) {r : ℕ} {f : EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
+    (hf : ∀ x, f x ≠ 0 → ∀ i, |x i| ≤ R) (hfr : ContDiff ℝ r f)
+    (hM : ∀ k ≤ r, ∀ x, ‖iteratedFDeriv ℝ k f x‖ ≤ M) :
+    higherGridNorm h r (Finsupp.ofSupportFinite _ (finite_support_comp_gridPoint hh hf)) ≤
+      (multiIndicesLE (Fin n) r).card * √((2 * R + 2 * r + 1) ^ n * (N * M ^ 2)) := by
+  refine (higherGridNorm_ofSupportFinite_comp_gridPoint_le hh hR hf hfr hM).trans ?_
+  gcongr _ * √(?_ ^ n * _)
   nlinarith
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid
