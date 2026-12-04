@@ -7,11 +7,11 @@ module
 
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.NumberTheory.HyperKloosterman.OrthogonalSum
-import Mathlib.Algebra.CharP.Two
 import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.Algebra.CharP.Two
 import TauCeti.NumberTheory.AddCharacter.Binary
+import TauCeti.NumberTheory.AddCharacter.LiftTrace
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 
 /-!
@@ -40,11 +40,16 @@ F-isocrystal in characteristic two.
 
 The proof of Carlitz's identity is elementary. Write `Kl₂(ψ, a)²` as the sum over pairs of units
 of `ψ (x + y + a (x + y) / (x y))` and extend it to all pairs `(x, y)` of elements of `F`, with
-`0⁻¹ = 0`. Substituting `y = x + s` and then `x = s z` for `s ≠ 0` turns the summand into
-`ψ (s + a / (s (z² + z)))`, since `x (x + s) = s² (z² + z)` in characteristic two. The fiber of
+`0⁻¹ = 0`; the pairs with a zero entry contribute `-1`, so the extended sum is `Kl₂(ψ, a)² - 1`.
+Substituting `y = x + s` and then `x = s z` for `s ≠ 0` turns the summand into
+`ψ (s + a / (s (z² + z)))`, since `x (x + s) = s² (z² + z)` in characteristic two; the terms with
+`s = 0` are all `ψ 0 = 1` and add up to `q`. The fiber of
 `z ↦ z² + z` over `w` has `1 + ψ w` elements (`TauCeti.FiniteField.sum_comp_sq_add_self`), so the
 sum over `z` becomes a sum over `w` weighted by `1 + ψ w`; the weight `1` contributes nothing, and
-the weight `ψ w` gives the sum `∑_{s, w} ψ (w + s + a / (s w))`, which is `Kl₃(ψ, a)`.
+the weight `ψ w` gives the sum `∑_{s, w} ψ (w + s + a / (s w))` over `s ∈ Fˣ` and `w ∈ F`. Its
+terms with `w = 0` add up to `∑_{s ∈ Fˣ} ψ s = -1` and the others to `Kl₃(ψ, a)`, so it is
+`Kl₃(ψ, a) - 1`. The two boundary contributions `-1` cancel, leaving
+`Kl₂(ψ, a)² - 1 = q + Kl₃(ψ, a) - 1`.
 
 ## Main statements
 
@@ -142,9 +147,9 @@ theorem sq_hyperKloosterman_two_sub_card_eq_hyperKloosterman_three (hψ₀ : ψ�
   have := Fintype.ofFinite F
   have := charP_two_of_algebra_zmod_two F
   set ψ := ψ₀.compAddMonoidHom (Algebra.trace (ZMod 2) F).toAddMonoidHom with hψ_def
-  have hψ : ψ ≠ 1 := fun h ↦ hψ₀ <| AddChar.ext _ _ fun y ↦ by
-    obtain ⟨x, rfl⟩ := Algebra.trace_surjective (ZMod 2) F y
-    simpa [hψ_def] using DFunLike.congr_fun h x
+  have hψ : ψ ≠ 1 := by
+    have hlift : ψ = ψ₀.liftTrace F := AddChar.ext _ _ fun x ↦ by simp [hψ_def]
+    exact hlift ▸ AddChar.liftTrace_eq_one_iff.not.mpr hψ₀
   have hψ_apply (w : F) : ψ w = ψ₀ (Algebra.trace (ZMod 2) F w) := by simp [hψ_def]
   -- the sum over the fiber of `z ↦ z² + z` over `w` is weighted by `1 + ψ w`; the weight `1`
   -- gives `ψ s ∑_w ψ (a / (s w)) = 0`

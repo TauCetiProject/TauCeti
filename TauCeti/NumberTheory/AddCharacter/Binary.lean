@@ -7,9 +7,7 @@ module
 
 public import TauCeti.NumberTheory.AddCharacter.FiniteField
 import TauCeti.Algebra.CharP.Two
-import TauCeti.Algebra.Group.AddChar.Basic
-import TauCeti.GroupTheory.Coset.Fiber
-import TauCeti.RingTheory.Finite.ArtinSchreier
+import TauCeti.FieldTheory.Finite.ArtinSchreier
 
 /-!
 # Artin–Schreier fibers and the binary additive character
@@ -47,29 +45,12 @@ character `ψ₀` of `ZMod 2` with values in a domain, the equation `t ^ 2 + t =
 otherwise. -/
 theorem natCard_sq_add_self_eq_one_add_apply_trace (hψ₀ : ψ₀ ≠ 1) (s : F) :
     (Nat.card {t : F // t ^ 2 + t = s} : K) = 1 + ψ₀ (Algebra.trace (ZMod 2) F s) := by
-  classical
   have := charP_two_of_algebra_zmod_two F
-  let T : F →+ F := (frobenius F 2).toAddMonoidHom + AddMonoidHom.id F
-  have hT (t : F) : T t = t ^ 2 + t := by simp [T, frobenius_def]
-  have hk : Nat.card T.ker = 2 := by
-    rw [← AddSubgroup.index_range]
-    exact index_range_frobenius_two_add_id F
-  have hm : s ∈ Set.range T ↔ Algebra.trace (ZMod 2) F s = 0 := by
-    simp only [Set.mem_range, hT]
-    exact exists_sq_add_self_eq_iff_trace_eq_zero
-  simp_rw [← hT]
-  rw [T.natCard_fiber_eq_ite, hk]
-  by_cases h : s ∈ Set.range T
-  · norm_num [h, hm.mp h]
-  · -- the trace of `s` is the nonzero element `1` of `ZMod 2`, where `ψ₀` takes the value `-1`
-    have htr : Algebra.trace (ZMod 2) F s = 1 := by
-      generalize Algebra.trace (ZMod 2) F s = x at hm
-      fin_cases x
-      · exact absurd (hm.mpr rfl) h
-      · rfl
-    have hsq : ψ₀ 1 ^ 2 = 1 := AddChar.pow_char_eq_one 2 ψ₀ 1
-    simp [h, htr,
-      (sq_eq_one_iff.mp hsq).resolve_left ((AddChar.zmod_char_ne_one_iff 2 ψ₀).mp hψ₀)]
+  -- the relative Artin–Schreier map over `ZMod 2` is `t ↦ t ^ 2 - t = t ^ 2 + t`, and the sum
+  -- over `ZMod 2 = {0, 1}` is `ψ₀ 0 + ψ₀ (Tr s)`
+  have huniv : (Finset.univ : Finset (ZMod 2)) = {0, 1} := rfl
+  simpa [CharTwo.sub_eq_add, ZMod.card, huniv] using
+    natCard_pow_card_sub_eq_sum_addChar (E := F) hψ₀ s
 
 /-- **Summation over Artin–Schreier fibers.** Over a finite field `F` of characteristic two, for a
 nontrivial character `ψ₀` of `ZMod 2` with values in a domain and any `f : F → K`,
