@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.OptionalSampling
 
 /-!
@@ -35,8 +36,9 @@ an upper bound for the expected reward of every admissible stopping time.
   everywhere up to the horizon. Together with the two previous results, the envelope is the least
   supermartingale dominating the reward up to the horizon.
 * `TauCeti.condExp_stoppedValue_le_snellEnvelope`: under the supermartingale hypotheses, the
-  conditional expectation of the reward at a stopping time in `[n, N]`, given `𝓕 n`, is bounded
-  above by the envelope at `n`, by `MeasureTheory.Supermartingale.condExp_stoppedValue_ae_le`.
+  conditional expectation of the reward at a stopping time almost surely in `[n, N]`, given
+  `𝓕 n`, is bounded above by the envelope at `n`, by
+  `MeasureTheory.Supermartingale.condExp_stoppedValue_ae_le`.
 
 The envelope is extended beyond the horizon by the constant process `Z N`, so that it is a process
 indexed by all of `ℕ`, as Mathlib's supermartingales are.
@@ -131,18 +133,6 @@ theorem stronglyAdapted_snellEnvelope (hZ : ∀ n ≤ N, StronglyMeasurable[𝓕
   · rw [snellEnvelope_of_le h]
     exact (hZ N le_rfl).mono (𝓕.mono h)
 
-/-- A strongly adapted, integrable process on a σ-finite filtration over `ℕ` is a supermartingale
-if each one-step conditional expectation is almost everywhere bounded by the current value. -/
-theorem supermartingale_of_condExp_succ_ae_le [SigmaFiniteFiltration μ 𝓕] {U : ℕ → Ω → ℝ}
-    (hadp : StronglyAdapted 𝓕 U) (hU : ∀ k, Integrable (U k) μ)
-    (hsucc : ∀ k, μ[U (k + 1) | 𝓕 k] ≤ᵐ[μ] U k) : Supermartingale U 𝓕 μ := by
-  refine ⟨hadp, fun i j hij => ?_, hU⟩
-  induction j, hij using Nat.le_induction with
-  | base => rw [condExp_of_stronglyMeasurable (𝓕.le i) (hadp i) (hU i)]
-  | succ k hik ih =>
-    exact (𝓕.condExp_condExp (U (k + 1)) hik).symm.le.trans
-      ((condExp_mono integrable_condExp (hU k) (hsucc k)).trans ih)
-
 /-- **The Snell envelope is a supermartingale.** If `Z n` is `𝓕 n`-strongly measurable and
 integrable for every `n` up to the horizon and `𝓕` is σ-finite for `μ`, the Snell envelope of `Z`
 is a supermartingale. -/
@@ -159,7 +149,7 @@ theorem supermartingale_snellEnvelope [SigmaFiniteFiltration μ 𝓕]
       have hnext : U (k + 1) = Z N := snellEnvelope_of_le (h.trans k.le_succ)
       rw [hnow, hnext,
         condExp_of_stronglyMeasurable (𝓕.le k) ((hZ N le_rfl).mono (𝓕.mono h)) (hint N le_rfl)]
-  exact supermartingale_of_condExp_succ_ae_le hadp hU hsucc
+  exact supermartingale_nat_of_condExp_succ_le hadp hU hsucc
 
 /-- **Minimality of the Snell envelope.** If `Z n` is integrable for every `n` up to the horizon,
 every supermartingale that dominates `Z` almost everywhere up to the horizon dominates the Snell
@@ -178,29 +168,30 @@ theorem snellEnvelope_le_of_supermartingale {V : ℕ → Ω → ℝ}
     exact sup_le hZω hcondω
   · simpa using hZV N le_rfl
 
-/-- For a stopping time `τ` taking values in `[n, N]`, the conditional expected stopped reward
-given `𝓕 n` is bounded above almost surely by the Snell envelope at `n`. The reward is assumed
+/-- For a stopping time `τ` taking values almost surely in `[n, N]`, the conditional expected
+stopped reward given `𝓕 n` is almost surely at most the Snell envelope at `n`. The reward is assumed
 strongly adapted and integrable up to `N`, and the filtration is σ-finite for `μ`.
 See Bingham, *M3A22 Mathematical Finance*, Lecture 13, §7. -/
 theorem condExp_stoppedValue_le_snellEnvelope [SigmaFiniteFiltration μ 𝓕]
     (hZ : ∀ k ≤ N, StronglyMeasurable[𝓕 k] (Z k)) (hint : ∀ k ≤ N, Integrable (Z k) μ)
     {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime 𝓕 τ)
-    (hn : ∀ᵐ ω ∂μ, (n : WithTop ℕ) ≤ τ ω) (hN : ∀ ω, τ ω ≤ (N : WithTop ℕ)) :
+    (hn : ∀ᵐ ω ∂μ, (n : WithTop ℕ) ≤ τ ω) (hN : ∀ᵐ ω ∂μ, τ ω ≤ (N : WithTop ℕ)) :
     μ[stoppedValue Z τ | 𝓕 n] ≤ᵐ[μ] snellEnvelope μ 𝓕 Z N n := by
   let U := snellEnvelope μ 𝓕 Z N
   have hU : Supermartingale U 𝓕 μ := supermartingale_snellEnvelope hZ hint
   have hsample : μ[stoppedValue U τ | 𝓕 n] ≤ᵐ[μ] U n :=
-    hU.condExp_stoppedValue_ae_le hτ hn (ae_of_all _ hN)
-  have htime (ω : Ω) : (τ ω).untopA ≤ N := WithTop.untopA_le (hN ω)
+    hU.condExp_stoppedValue_ae_le hτ hn hN
   have hreward : Integrable (stoppedValue Z τ) μ := by
-    have htruncate : stoppedValue (fun k => Z (min k N)) τ = stoppedValue Z τ :=
-      funext fun ω => congrArg (fun k => Z k ω) (min_eq_left (htime ω))
-    rw [← htruncate]
-    exact integrable_stoppedValue ℕ hτ (fun k => hint _ (min_le_right k N)) hN
-  have hle : stoppedValue Z τ ≤ᵐ[μ] stoppedValue U τ :=
-    ae_of_all _ fun ω => le_snellEnvelope (htime ω) ω
-  have henv : Integrable (stoppedValue U τ) μ :=
-    integrable_stoppedValue ℕ hτ hU.integrable hN
+    refine (integrable_stoppedProcess hτ (u := fun k ↦ Z (min k N))
+      (fun k ↦ hint _ (min_le_right k N)) N).congr ?_
+    filter_upwards [hN] with ω hω
+    rw [stoppedProcess_eq_of_ge (i := N) hω, stoppedValue]
+    exact congrArg (fun k ↦ Z k ω) (min_eq_left (WithTop.untopA_le hω))
+  have hle : stoppedValue Z τ ≤ᵐ[μ] stoppedValue U τ := by
+    filter_upwards [hN] with ω hω using le_snellEnvelope (WithTop.untopA_le hω) ω
+  have henv : Integrable (stoppedValue U τ) μ := by
+    refine (integrable_stoppedProcess hτ hU.integrable N).congr ?_
+    filter_upwards [hN] with ω hω using stoppedProcess_eq_of_ge hω
   exact (condExp_mono hreward henv hle).trans hsample
 
 end TauCeti
