@@ -30,9 +30,9 @@ coefficient ring may have zero divisors and arbitrary characteristic.
 
 public section
 
-open Module Finset
+open Module Finset MvPolynomial
 
-namespace MvPolynomial
+namespace TauCeti
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
@@ -253,4 +253,4 @@ theorem finrank_symmetricSubalgebra_adjoin_X [Nontrivial R] (a : Fin n) :
       (Algebra.adjoin (symmetricSubalgebra (Fin n) R) {(X a : MvPolynomial (Fin n) R)}) = n := by
   rw [(symmetricVariablePowerBasis R a).finrank, symmetricVariablePowerBasis_dim]
 
-end MvPolynomial
+end TauCeti
