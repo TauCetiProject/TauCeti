@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.LittlewoodOfford.ControlledSecondMoment
-import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 
 /-!
 # The x-norm of a complex number
@@ -91,6 +90,7 @@ theorem xNorm_sq_eq_integral (ν : Measure ℂ) (w : ℂ) :
 theorem xNorm_zero (ν : Measure ℂ) : xNorm ν 0 = 0 := by
   simp [xNorm_def]
 
+/-- The x-norm is symmetric: `‖-w‖ₓ = ‖w‖ₓ` (Tao–Vu, Lemma 5.3(i)). -/
 @[simp]
 theorem xNorm_neg (ν : Measure ℂ) (w : ℂ) : xNorm ν (-w) = xNorm ν w := by
   simp only [xNorm_def, neg_mul, neg_re, AddCircle.coe_neg, norm_neg]
@@ -124,6 +124,7 @@ private theorem integrable_norm_coe_re_mul_sub_sq [IsFiniteMeasure ν] (w : ℂ)
       rw [Real.norm_of_nonneg (sq_nonneg _)]
       exact norm_coe_re_mul_sub_sq_le w p)
 
+/-- For a probability measure the x-norm is at most `1 / 2` (Tao–Vu, Lemma 5.3(i)). -/
 theorem xNorm_le_half (ν : Measure ℂ) [IsProbabilityMeasure ν] (w : ℂ) : xNorm ν w ≤ 1 / 2 := by
   rw [xNorm_def, Real.sqrt_le_left (by norm_num)]
   calc ∫ p, ‖((w * (p.1 - p.2)).re : UnitAddCircle)‖ ^ 2 ∂(ν.prod ν)
@@ -154,15 +155,10 @@ theorem norm_charFun_sq_le_one_sub_mul_xNorm_sq (ν : Measure ℂ) [IsProbabilit
     (w : ℂ) : ‖charFun ν (2 * Real.pi * conj w)‖ ^ 2 ≤ 1 - 8 * xNorm ν w ^ 2 := by
   set t : ℂ := 2 * Real.pi * conj w
   set ρ := (ν.prod ν).map fun p : ℂ × ℂ ↦ p.1 - p.2
-  -- `f(w)` is the real part of the characteristic function of the law `ρ` of `x₁ - x₂`, that is
-  -- the integral of `cos ⟪x₁ - x₂, t⟫ = cos (2 π Re(w (x₁ - x₂)))`.
-  have h1 : ‖charFun ν t‖ ^ 2 = (charFun ρ t).re := by
-    rw [charFun_map_sub_prod, mul_conj, ofReal_re, normSq_eq_norm_sq]
-  have h2 : (charFun ρ t).re = ∫ y, Real.cos ⟪y, t⟫ ∂ρ := by
-    have hre := integral_re (integrable_exp_inner_mul_I (μ := ρ) t)
-    simp only [RCLike.re_to_complex, exp_ofReal_mul_I_re] at hre
-    rw [charFun_apply, hre]
-  have h3 : ∫ y, Real.cos ⟪y, t⟫ ∂ρ =
+  -- `f(w)` is the integral against the law `ρ` of `x₁ - x₂` of
+  -- `cos ⟪x₁ - x₂, t⟫ = cos (2 π Re(w (x₁ - x₂)))`.
+  have h1 : ‖charFun ν t‖ ^ 2 = ∫ y, Real.cos ⟪y, t⟫ ∂ρ := norm_charFun_sq_eq_integral_cos_inner t
+  have h2 : ∫ y, Real.cos ⟪y, t⟫ ∂ρ =
       ∫ p, Real.cos (2 * Real.pi * (w * (p.1 - p.2)).re) ∂(ν.prod ν) := by
     rw [integral_map (by fun_prop) (by fun_prop)]
     congr 1 with p
@@ -173,7 +169,7 @@ theorem norm_charFun_sq_le_one_sub_mul_xNorm_sq (ν : Measure ℂ) [IsProbabilit
       (ν.prod ν) :=
     Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun _ ↦ by
       simpa using Real.abs_cos_le_one _)
-  rw [h1, h2, h3, xNorm_sq_eq_integral]
+  rw [h1, h2, xNorm_sq_eq_integral]
   calc ∫ p, Real.cos (2 * Real.pi * (w * (p.1 - p.2)).re) ∂(ν.prod ν)
       ≤ ∫ p, (1 - 8 * ‖((w * (p.1 - p.2)).re : UnitAddCircle)‖ ^ 2) ∂(ν.prod ν) :=
         integral_mono hcos ((integrable_const 1).sub

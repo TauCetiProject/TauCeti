@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.Probability.HasLaw
+import TauCeti.Probability.Moments.Complex
 
 /-!
 # Controlled second moments of complex random variables
@@ -40,13 +41,12 @@ least singular value bound to variables with controlled second moment.
 * `TauCeti.Probability.exists_hasControlledSecondMoment_map_mul`: if a probability measure `ν`
   on `ℂ` has finite second moment and is not a point mass, then for some `θ : ℝ` and some `κ`,
   the law of `exp(i θ) x` has `κ`-controlled second moment.
-* `TauCeti.Probability.integral_re_mul_sub_sq`: for a finite measure `ρ` on `ℂ` with finite second
-  moment and mean `m`, the integral of `Re(z x - w)²` splits into the centred part
-  `(‖z‖² ∫ ‖x - m‖² + Re(z² ∫ (x - m)²)) / 2` and `ρ(ℂ) Re(z m - w)²`.
+* `TauCeti.Probability.setIntegral_closedBall_re_mul_sub_sq_mono`: the truncated integral
+  `E[Re(z x - w)² 1_{|x| ≤ r}]` grows with the radius `r`.
 * `TauCeti.Probability.HasControlledSecondMoment.inv_pow_three_le_measureReal_closedBall`: a
   law with `κ`-controlled second moment gives the disc `|x| ≤ κ` mass at least `κ⁻³`.
-* `TauCeti.Probability.HasControlledSecondMoment.mono`: a finite law with `κ`-controlled second
-  moment has `κ'`-controlled second moment for every `κ' ≥ κ`.
+* `TauCeti.Probability.HasControlledSecondMoment.mono`: a law that is finite on compact sets and
+  has `κ`-controlled second moment has `κ'`-controlled second moment for every `κ' ≥ κ`.
 
 ## Implementation notes
 
@@ -82,6 +82,15 @@ structure HasControlledSecondMoment (ν : Measure ℂ) (κ : ℝ) : Prop where
   sq_re_div_le_setIntegral (z w : ℂ) :
     z.re ^ 2 / κ ≤ ∫ x in closedBall 0 κ, (z * x - w).re ^ 2 ∂ν
 
+/-- The truncated integral `E[Re(z x - w)² 1_{|x| ≤ r}]` of Definition 2.2 grows with the radius
+`r`. -/
+theorem setIntegral_closedBall_re_mul_sub_sq_mono {ν : Measure ℂ} [IsFiniteMeasureOnCompacts ν]
+    (z w : ℂ) {r r' : ℝ} (hr : r ≤ r') :
+    ∫ x in closedBall 0 r, (z * x - w).re ^ 2 ∂ν ≤ ∫ x in closedBall 0 r', (z * x - w).re ^ 2 ∂ν :=
+  setIntegral_mono_set
+    ((Continuous.continuousOn (by fun_prop)).integrableOn_compact (isCompact_closedBall 0 r'))
+    (ae_of_all _ fun _ ↦ sq_nonneg _) (closedBall_subset_closedBall hr).eventuallySubset
+
 namespace HasControlledSecondMoment
 
 variable {ν : Measure ℂ} {κ : ℝ}
@@ -91,18 +100,15 @@ theorem pos (h : HasControlledSecondMoment ν κ) : 0 < κ :=
   zero_lt_one.trans_le h.one_le
 
 /-- A larger constant also controls the second moment. -/
-theorem mono [IsFiniteMeasure ν] (h : HasControlledSecondMoment ν κ) {κ' : ℝ} (hκ : κ ≤ κ') :
-    HasControlledSecondMoment ν κ' where
+theorem mono [IsFiniteMeasureOnCompacts ν] (h : HasControlledSecondMoment ν κ) {κ' : ℝ}
+    (hκ : κ ≤ κ') : HasControlledSecondMoment ν κ' where
   one_le := h.one_le.trans hκ
   lintegral_enorm_sq_le := h.lintegral_enorm_sq_le.trans (ENNReal.ofReal_le_ofReal hκ)
   sq_re_div_le_setIntegral z w :=
     calc z.re ^ 2 / κ' ≤ z.re ^ 2 / κ := div_le_div_of_nonneg_left (sq_nonneg _) h.pos hκ
       _ ≤ ∫ x in closedBall 0 κ, (z * x - w).re ^ 2 ∂ν := h.sq_re_div_le_setIntegral z w
       _ ≤ ∫ x in closedBall 0 κ', (z * x - w).re ^ 2 ∂ν :=
-        setIntegral_mono_set
-          ((Continuous.continuousOn (by fun_prop)).integrableOn_compact (isCompact_closedBall 0 κ'))
-          (ae_of_all _ fun _ ↦ sq_nonneg _)
-          (closedBall_subset_closedBall hκ).eventuallySubset
+        setIntegral_closedBall_re_mul_sub_sq_mono z w hκ
 
 /-- A law with `κ`-controlled second moment gives the disc `|x| ≤ κ` mass at least `κ⁻³`. -/
 theorem inv_pow_three_le_measureReal_closedBall [IsFiniteMeasure ν]
@@ -124,52 +130,6 @@ theorem inv_pow_three_le_measureReal_closedBall [IsFiniteMeasure ν]
     _ = ν.real (closedBall 0 κ) := by field_simp
 
 end HasControlledSecondMoment
-
-/-- For a finite measure `ρ` on `ℂ` with finite second moment and mean `m = ⨍ x ∂ρ`, the integral
-of `Re(z x - w)²` is the centred part `(‖z‖² ∫ ‖x - m‖² + Re(z² ∫ (x - m)²)) / 2` plus
-`ρ(ℂ) Re(z m - w)²`. -/
-theorem integral_re_mul_sub_sq {ρ : Measure ℂ} [IsFiniteMeasure ρ] (hρ : MemLp id 2 ρ)
-    (z w : ℂ) :
-    ∫ x, (z * x - w).re ^ 2 ∂ρ =
-      (‖z‖ ^ 2 * ∫ x, ‖x - ⨍ y, y ∂ρ‖ ^ 2 ∂ρ + (z ^ 2 * ∫ x, (x - ⨍ y, y ∂ρ) ^ 2 ∂ρ).re) / 2 +
-        ρ.real univ * (z * ⨍ y, y ∂ρ - w).re ^ 2 := by
-  set m := ⨍ y, y ∂ρ
-  have h1 : Integrable (fun x : ℂ ↦ z * (x - m)) ρ :=
-    ((hρ.integrable one_le_two).sub (integrable_const m)).const_mul z
-  have h2 : Integrable (fun x : ℂ ↦ ‖x - m‖ ^ 2) ρ :=
-    (memLp_two_iff_integrable_sq_norm (by fun_prop)).1 (hρ.sub (memLp_const m))
-  have h2' : Integrable (fun x : ℂ ↦ z ^ 2 * (x - m) ^ 2) ρ :=
-    (h2.mono' (by fun_prop) (ae_of_all _ fun x ↦ by simp [norm_pow])).const_mul _
-  have h1re : Integrable (fun x : ℂ ↦ (z * (x - m)).re) ρ := by simpa using h1.re
-  have h2re : Integrable (fun x : ℂ ↦ (z ^ 2 * (x - m) ^ 2).re) ρ := by simpa using h2'.re
-  -- The centred variable has mean zero.
-  have hmean : ∫ x, (z * (x - m)).re ∂ρ = 0 := by
-    have := integral_re h1
-    simp only [RCLike.re_to_complex] at this
-    have h0 : ∫ x, x - m ∂ρ = 0 := integral_sub_average ρ id
-    rw [this, integral_const_mul, h0, mul_zero, zero_re]
-  -- Pointwise, `Re(z x - w)²` splits through `z x - w = z (x - m) + (z m - w)`.
-  have hpt : ∀ x : ℂ, (z * x - w).re ^ 2 =
-      (‖z‖ ^ 2 * ‖x - m‖ ^ 2 + (z ^ 2 * (x - m) ^ 2).re) / 2 +
-        (2 * (z * m - w).re * (z * (x - m)).re + (z * m - w).re ^ 2) := fun x ↦ by
-    rw [Complex.sq_norm, Complex.sq_norm]
-    simp only [normSq_apply, mul_re, mul_im, sub_re, sub_im, sq]
-    ring
-  -- Integrate the two parts separately.
-  have hA : ∫ x, (‖z‖ ^ 2 * ‖x - m‖ ^ 2 + (z ^ 2 * (x - m) ^ 2).re) / 2 ∂ρ =
-      (‖z‖ ^ 2 * ∫ x, ‖x - m‖ ^ 2 ∂ρ + (z ^ 2 * ∫ x, (x - m) ^ 2 ∂ρ).re) / 2 := by
-    have hre := integral_re h2'
-    simp only [RCLike.re_to_complex, integral_const_mul] at hre
-    rw [integral_div, integral_add (h2.const_mul _) h2re, integral_const_mul, hre]
-  have hB : ∫ x, (2 * (z * m - w).re * (z * (x - m)).re + (z * m - w).re ^ 2) ∂ρ =
-      ρ.real univ * (z * m - w).re ^ 2 := by
-    rw [integral_add (h1re.const_mul _) (integrable_const _), integral_const_mul, hmean]
-    simp
-  have i1 : Integrable (fun x ↦ (‖z‖ ^ 2 * ‖x - m‖ ^ 2 + (z ^ 2 * (x - m) ^ 2).re) / 2) ρ :=
-    ((h2.const_mul _).add h2re).div_const _
-  have i2 : Integrable (fun x ↦ 2 * (z * m - w).re * (z * (x - m)).re + (z * m - w).re ^ 2) ρ :=
-    (h1re.const_mul _).add (integrable_const _)
-  rw [integral_congr_ae (ae_of_all ρ hpt), integral_add i1 i2, hA, hB]
 
 /-- A probability measure on `ℂ` that is not a point mass is not almost surely constant on some
 closed disc about `0`. -/
@@ -284,10 +244,7 @@ theorem exists_hasControlledSecondMoment_map_mul {ν : Measure ℂ} [IsProbabili
           rw [div_le_div_iff₀ (by positivity) two_pos]
           nlinarith [sq_nonneg z.re]
       _ ≤ ∫ x in closedBall 0 r, (z * (u * x) - w).re ^ 2 ∂ν := hθ z w
-      _ ≤ ∫ x in closedBall 0 κ, (z * (u * x) - w).re ^ 2 ∂ν :=
-          setIntegral_mono_set
-            ((Continuous.continuousOn (by fun_prop)).integrableOn_compact
-              (isCompact_closedBall 0 κ))
-            (ae_of_all _ fun _ ↦ sq_nonneg _) (closedBall_subset_closedBall hκr).eventuallySubset
+      _ ≤ ∫ x in closedBall 0 κ, (z * (u * x) - w).re ^ 2 ∂ν := by
+          simpa only [mul_assoc] using setIntegral_closedBall_re_mul_sub_sq_mono (z * u) w hκr
 
 end TauCeti.Probability
