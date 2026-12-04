@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Thickening
+import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -142,6 +143,14 @@ segment from `x + a • e` to `x + b • e`, the function grows by `(b - a) • 
 A function on a preconnected subset of `ℝ` whose derivative within the set vanishes is constant
 there (`IsPreconnected.eq_of_hasDerivWithinAt_zero`). A function `𝕜 → G`, `𝕜 = ℝ` or `𝕜 = ℂ`,
 with zero derivative at every point is constant (`TauCeti.is_const_of_hasDerivAt_zero`).
+
+## Derivatives bounded away from zero
+
+A function on a convex subset of `ℝ` whose derivative is at least `C > 0` in absolute value
+increases with slope at least `C` throughout, or decreases with slope at least `C` throughout
+(`Convex.mul_sub_le_image_sub_or_of_le_abs_deriv`); by Darboux's theorem no continuity of the
+derivative is needed. A continuous function on `[a, b]` with slope at least `μ` is at least
+`μ |x - c|` in absolute value for some `c ∈ [a, b]` (`ContinuousOn.exists_mul_abs_sub_le_abs`).
 
 ## Open-intersected convex sets
 
@@ -778,6 +787,53 @@ theorem eq_of_hasDerivWithinAt_zero (hs : IsPreconnected s)
   simpa [sub_eq_zero, eq_comm] using h
 
 end IsPreconnected
+
+section SlopeBound
+
+/-- A function continuous on a convex set `D ⊆ ℝ` and differentiable on its interior, whose
+derivative is at least `C > 0` in absolute value there, increases with slope at least `C` on all of
+`D` or decreases with slope at least `C` on all of `D`. By Darboux's theorem the derivative cannot
+change sign. -/
+theorem Convex.mul_sub_le_image_sub_or_of_le_abs_deriv {D : Set ℝ} (hD : Convex ℝ D)
+    {f : ℝ → ℝ} (hf : ContinuousOn f D) (hf' : DifferentiableOn ℝ f (interior D)) {C : ℝ}
+    (hC : 0 < C) (hf'_ge : ∀ x ∈ interior D, C ≤ |deriv f x|) :
+    (∀ x ∈ D, ∀ y ∈ D, x ≤ y → C * (y - x) ≤ f y - f x) ∨
+      ∀ x ∈ D, ∀ y ∈ D, x ≤ y → C * (y - x) ≤ f x - f y := by
+  have hd : ∀ x ∈ interior D, HasDerivWithinAt f (deriv f x) (interior D) x := fun x hx ↦
+    (hf'.differentiableAt (isOpen_interior.mem_nhds hx)).hasDerivAt.hasDerivWithinAt
+  rcases hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne hD.interior hd (m := 0)
+    fun x hx h ↦ (hf'_ge x hx).not_gt (by rwa [h, abs_zero]) with hneg | hpos
+  · refine .inr fun x hx y hy hxy ↦ ?_
+    have := hD.image_sub_le_mul_sub_of_deriv_le hf hf' (C := -C)
+      (fun z hz ↦ le_neg_of_le_neg ((hf'_ge z hz).trans_eq (abs_of_neg (hneg z hz)))) x hx y hy hxy
+    linarith
+  · exact .inl (hD.mul_sub_le_image_sub_of_le_deriv hf hf' fun z hz ↦
+      (hf'_ge z hz).trans_eq (abs_of_pos (hpos z hz)))
+
+/-- A continuous function on `[a, b]` with slope at least `μ` has a point `c ∈ [a, b]` with
+`μ |x - c| ≤ |u x|` throughout `[a, b]`: its zero if it has one, else an endpoint. -/
+theorem ContinuousOn.exists_mul_abs_sub_le_abs {u : ℝ → ℝ} {a b μ : ℝ}
+    (hu : ContinuousOn u (Icc a b)) (hab : a ≤ b)
+    (hinc : ∀ x ∈ Icc a b, ∀ y ∈ Icc a b, x ≤ y → μ * (y - x) ≤ u y - u x) :
+    ∃ c ∈ Icc a b, ∀ x ∈ Icc a b, μ * |x - c| ≤ |u x| := by
+  by_cases ha : 0 ≤ u a
+  · refine ⟨a, left_mem_Icc.2 hab, fun x hx ↦ ?_⟩
+    rw [abs_of_nonneg (sub_nonneg.2 hx.1)]
+    linarith [hinc a (left_mem_Icc.2 hab) x hx hx.1, le_abs_self (u x)]
+  by_cases hb : u b ≤ 0
+  · refine ⟨b, right_mem_Icc.2 hab, fun x hx ↦ ?_⟩
+    rw [abs_of_nonpos (sub_nonpos.2 hx.2)]
+    linarith [hinc x hx b (right_mem_Icc.2 hab) hx.2, neg_abs_le (u x)]
+  rw [not_le] at ha hb
+  obtain ⟨c, hc, hc0⟩ := intermediate_value_Icc hab hu ⟨ha.le, hb.le⟩
+  refine ⟨c, hc, fun x hx ↦ ?_⟩
+  rcases le_total c x with hcx | hxc
+  · rw [abs_of_nonneg (sub_nonneg.2 hcx)]
+    linarith [hinc c hc x hx hcx, le_abs_self (u x)]
+  · rw [abs_of_nonpos (sub_nonpos.2 hxc)]
+    linarith [hinc x hx c hc hxc, neg_abs_le (u x)]
+
+end SlopeBound
 
 namespace Convex
 

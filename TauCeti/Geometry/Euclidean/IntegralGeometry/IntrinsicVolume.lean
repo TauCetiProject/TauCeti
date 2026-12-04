@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Body
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Geometry.Euclidean.Volume.UnitBall
@@ -41,9 +40,8 @@ volume, without Steiner's formula:
   `TauCeti.intrinsicVolume_image_affineIsometryEquiv`: the Steiner polynomial and every `V_j` are
   invariant under affine isometries, for every set;
 * `TauCeti.intrinsicVolume_ball`: `V_j(B^d) = (d choose j) ω_d / ω_(d - j)`;
-* `TauCeti.IsConvexValuation`, `TauCeti.IsHausdorffContinuous`, `TauCeti.IsMotionInvariant`:
-  additivity on convex bodies, continuity for the Hausdorff metric, and invariance under proper
-  rigid motions;
+* `TauCeti.IsConvexValuation`, `TauCeti.IsMotionInvariant`: additivity on convex bodies and
+  invariance under proper rigid motions;
 * `TauCeti.isConvexValuation_intrinsicVolume`, `TauCeti.isMotionInvariant_intrinsicVolume`:
   every intrinsic volume is an additive, motion-invariant functional on convex bodies;
 * `TauCeti.intrinsicVolume_union_add_inter`: every `V_j` is additive,
@@ -289,11 +287,6 @@ def IsConvexValuation [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] (φ :
   ∀ K M, IsCompact K → Convex ℝ K → IsCompact M → Convex ℝ M → Convex ℝ (K ∪ M) →
     φ (K ∪ M) + φ (K ∩ M) = φ K + φ M
 
-/-- A functional `φ` on sets is *continuous for the Hausdorff metric* if its restriction to the
-nonempty compact convex sets, Mathlib's `ConvexBody`, is continuous. -/
-def IsHausdorffContinuous [SeminormedAddCommGroup E] [NormedSpace ℝ E] (φ : Set E → ℝ) : Prop :=
-  Continuous fun K : ConvexBody E ↦ φ (K : Set E)
-
 /-- A functional `φ` on sets is *invariant under proper rigid motions* on convex bodies if
 `φ (f '' K) = φ K` for every compact convex `K` and every affine isometry `f` whose linear part
 has determinant `1`. -/
@@ -305,11 +298,6 @@ theorem isConvexValuation_def [AddCommGroup E] [Module ℝ E] [TopologicalSpace 
     {φ : Set E → ℝ} :
     IsConvexValuation φ ↔ ∀ K M, IsCompact K → Convex ℝ K → IsCompact M → Convex ℝ M →
       Convex ℝ (K ∪ M) → φ (K ∪ M) + φ (K ∩ M) = φ K + φ M :=
-  Iff.rfl
-
-theorem isHausdorffContinuous_def [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    {φ : Set E → ℝ} :
-    IsHausdorffContinuous φ ↔ Continuous fun K : ConvexBody E ↦ φ (K : Set E) :=
   Iff.rfl
 
 theorem isMotionInvariant_def [SeminormedAddCommGroup E] [NormedSpace ℝ E] {φ : Set E → ℝ} :

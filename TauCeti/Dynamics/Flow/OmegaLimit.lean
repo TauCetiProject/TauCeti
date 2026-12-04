@@ -28,6 +28,11 @@ into every open neighbourhood of `Inv(P)` (`Flow.eventually_mapsTo_of_isCompact_
 
 Both convergence results use the cluster-point characterizations in `TauCeti.Topology.MapClusterPt`.
 
+* `Flow.isConnected_omegaLimit_of_hasBasis`: the ω-limit set of an eventually compactly confined
+  orbit in a Hausdorff space is connected along a nontrivial time filter with a preconnected basis.
+* `Flow.image_omegaLimit_eq_of_eventually_mem`: a time map is onto the limit set of an eventually
+  compactly confined orbit when translation by that time preserves the time filter.
+
 * `Flow.isClosed_setOf_forall_apply_mem`: the maximal invariant subset of a closed set is closed.
 * `Flow.isInvariant_setOf_forall_apply_mem`, `Flow.setOf_forall_apply_mem_subset`: the maximal
   invariant subset of `P` is invariant and contained in `P`.
@@ -54,6 +59,31 @@ theorem TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto {τ α β : Type*}
 
 namespace Flow
 
+/-- If left translation by `t` preserves the time filter, then the time-`t` map takes the
+limit set of an eventually compactly confined orbit in a Hausdorff space onto itself.
+The two filter inequalities express preservation of the filter in each direction. -/
+theorem image_omegaLimit_eq_of_eventually_mem {τ X : Type*} [TopologicalSpace τ]
+    [AddZero τ] [TopologicalSpace X] [T2Space X] (φ : Flow τ X)
+    {f : Filter τ} {x : X} {K : Set X} {t : τ} (hK : IsCompact K)
+    (hx : ∀ᶠ s in f, φ s x ∈ K) (hinv : Tendsto (t + ·) f f) (hsurj : f ≤ map (t + ·) f) :
+    φ t '' omegaLimit f φ {x} = omegaLimit f φ {x} := by
+  let u : τ → X := fun s ↦ φ s x
+  have hc := φ.continuous_toFun t
+  have hcomp : φ t ∘ u = u ∘ (t + ·) := funext fun s ↦ (φ.map_add t s x).symm
+  have htranslate (y : X) :
+      MapClusterPt y f (φ t ∘ u) ↔ MapClusterPt y (map (t + ·) f) u := by
+    rw [hcomp, mapClusterPt_comp]
+  ext y
+  rw [mem_omegaLimit_singleton_iff_mapClusterPt]
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    rw [mem_omegaLimit_singleton_iff_mapClusterPt] at hz
+    exact ((htranslate _).mp (hz.continuousAt_comp hc.continuousAt)).mono hinv
+  · intro hy
+    have hy' := (htranslate y).mpr (hy.mono hsurj)
+    obtain ⟨z, _, hz, rfl⟩ := hK.exists_mapClusterPt_of_comp hx hc.continuousOn hy'
+    exact ⟨z, (mem_omegaLimit_singleton_iff_mapClusterPt f φ x z).mpr hz, rfl⟩
+
 /-- If the trajectory of `x` converges to `p` along the nontrivial filter `f` in a Hausdorff
 space, then `p` is fixed by the time map at `t` whenever left translation by `t` tends to
 `f` along `f`. -/
@@ -67,6 +97,24 @@ theorem isFixedPt_of_tendsto_of_tendsto_add {τ X : Type*}
     simp only [ϕ.map_add]
     exact h.mapClusterPt.continuousAt_comp hc
   exact h.mapClusterPt_iff_eq.mp (hshift.of_comp ht)
+
+/-- The `omegaLimit` of an orbit in a Hausdorff phase space is connected if the nontrivial time
+filter has a preconnected basis and the orbit is eventually contained in a compact set.
+For compactly confined forward orbits in Euclidean space, see Teschl,
+*Ordinary Differential Equations and Dynamical Systems*, AMS Graduate Studies in Mathematics 140,
+2012, Lemma 6.6. -/
+theorem isConnected_omegaLimit_of_hasBasis {τ X ι : Type*} [TopologicalSpace τ]
+    [AddZero τ] [TopologicalSpace X] [T2Space X] (φ : Flow τ X) {f : Filter τ} [NeBot f]
+    {p : ι → Prop} {s : ι → Set τ} {x : X} {K : Set X}
+    (hb : f.HasBasis p s) (hp : ∀ i, p i → IsPreconnected (s i))
+    (hK : IsCompact K) (h : ∀ᶠ t in f, φ t x ∈ K) :
+    IsConnected (omegaLimit f φ {x}) := by
+  have horbit : Continuous (fun t ↦ φ t x) := φ.continuous continuous_id continuous_const
+  have heq : omegaLimit f φ {x} = {y | MapClusterPt y f fun t ↦ φ t x} := by
+    ext y
+    exact mem_omegaLimit_singleton_iff_mapClusterPt (f := f) (ϕ := φ) x y
+  rw [heq]
+  exact hb.isConnected_setOf_mapClusterPt hp (fun _ _ ↦ horbit.continuousOn) hK h
 
 variable {τ : Type*} [TopologicalSpace τ] [AddMonoid τ] {α : Type*} [TopologicalSpace α]
   {ϕ : Flow τ α} {f : Filter τ} {P s : Set α}
