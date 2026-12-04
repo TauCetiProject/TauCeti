@@ -80,13 +80,8 @@ theorem pottsPartition_eq_fkPartition [Fintype V(G)] [Fintype E(G)] (q : ℕ) (v
   have hprod (σ : V(G) → Fin q) :
       (∏ e ∈ A, w σ e) =
         if P σ then ∏ e ∈ A, v e else 0 := by
-    by_cases h : P σ
-    · rw [ite_eq_left h]
-      exact Finset.prod_congr rfl fun e he ↦ ite_eq_left (h e he)
-    · rw [ite_eq_right h]
-      obtain ⟨e, he⟩ := not_forall.mp h
-      obtain ⟨heA, hne⟩ := not_imp.mp he
-      exact Finset.prod_eq_zero (Finset.mem_coe.mp heA) (ite_eq_right hne)
+    simp only [w, P, Finset.prod_ite_zero, Finset.mem_coe]
+    split_ifs <;> rfl
   simp_rw [hprod]
   have : Finite V(G.restrict (Subtype.val '' (A : Set E(G)))) :=
     by rw [vertexSet_restrict]; infer_instance
