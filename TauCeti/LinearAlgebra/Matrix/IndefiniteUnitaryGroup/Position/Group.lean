@@ -19,8 +19,11 @@ inversion `g⁻¹ - 1` (`g : GL n K`), and defines the **position group**
 
 For a position `(v, i₀)` of `U(J')` in `U(J)`, `TauCeti.positionGroup J v` is the group of the
 position over which periods of discrete-series matrix coefficients are integrated: for every `g`
-in this subgroup, `g - 1` lowers the flag of `v`, so the trace and phase identities of
-`TauCeti/LinearAlgebra/Matrix/IndefiniteUnitaryGroup/Position/Basic.lean` apply to `g - 1`.
+in this subgroup, `g - 1` lowers the flag of `v` (and when `J` is invertible, its form adjoint is
+`g⁻¹ - 1`, which also lowers the flag by `TauCeti.LowersFlag.inv_sub_one`), supplying the
+flag-lowering hypotheses of `TauCeti.IsUnitaryPosition.trace_eq` and
+`TauCeti.IsStationaryPosition.trace_mul_sub_trace_mul_eq` once an induced matrix `Y'` satisfying
+`TauCeti.InducesModFlag v i₀ (g - 1) Y'` is provided.
 
 ## Main definitions and results
 
