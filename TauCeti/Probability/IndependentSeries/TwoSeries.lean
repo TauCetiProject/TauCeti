@@ -106,8 +106,6 @@ theorem ae_exists_tendsto_partialSum_of_summable_variance (X : ℕ → Ω → �
   filter_upwards [ae_exists_tendsto_sum_sub_integral_of_summable_variance X hind hL2 hvar]
     with ω ⟨l, hl⟩
   refine ⟨l + m, (hl.add hm).congr fun n ↦ ?_⟩
-  -- The centred terms are `X` minus the constant sequence of means.
-  rw [show (fun i ω ↦ X i ω - μ[X i]) = X - fun i _ ↦ μ[X i] from rfl, partialSum_sub]
-  simp only [Pi.sub_apply, partialSum_apply, sub_add_cancel]
+  simp only [partialSum_apply, Finset.sum_sub_distrib, sub_add_cancel]
 
 end TauCeti.Probability
