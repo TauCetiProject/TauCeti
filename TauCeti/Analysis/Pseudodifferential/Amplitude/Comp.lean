@@ -77,6 +77,9 @@ family over a one-point parameter space.
   vanishes for input positions outside a compact set.
 * `TauCeti.Symbol.compAmplitudeFamily`: the amplitudes `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` of
   a family depending smoothly on a parameter `p`.
+* `TauCeti.Symbol.compAmplitudeFamily_eq_compAmplitude`,
+  `TauCeti.Symbol.hasProperInputSupport_compAmplitudeFamily`: each member is the amplitude
+  `TauCeti.Symbol.compAmplitude` of the data at `p`, so it has proper input support.
 * `TauCeti.Symbol.exists_bound_compAmplitudeFamily`,
   `TauCeti.Symbol.continuous_iteratedFDeriv_coefficient_compAmplitudeFamily`,
   `TauCeti.Symbol.coefficient_compAmplitudeFamily_eq_zero_of_notMem`: their estimates are uniform
@@ -524,6 +527,24 @@ theorem coefficient_compAmplitudeFamily (p : P)
       g ((q.1, q.2.1), p) • b.coefficient (κ (q.1, p), M ((q.1, q.2.1), p) q.2.2) :=
   (rfl)
 
+/-- For each parameter `p`, the family member is the amplitude
+`TauCeti.Symbol.compAmplitude` of the data `κ(·, p)`, `M(·, p)` and `g(·, p)`. -/
+theorem compAmplitudeFamily_eq_compAmplitude (p : P) :
+    b.compAmplitudeFamily hκ hM hg hgc hgM p =
+      b.compAmplitude (κ := fun x ↦ κ (x, p)) (M := fun w ↦ M (w, p))
+        (g := fun w ↦ g (w, p)) (hκ.comp (contDiff_prodMk_left p))
+        (hM.comp (contDiff_prodMk_left p)) (hg.comp (contDiff_prodMk_left p))
+        (hgc.comp_prodMk_left p) fun _ hw ↦
+          hgM _ (tsupport_comp_subset_preimage (f := fun w ↦ (w, p)) g (by fun_prop) hw) :=
+  (rfl)
+
+/-- Each amplitude `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` of the family has proper input
+support. -/
+theorem hasProperInputSupport_compAmplitudeFamily (p : P) :
+    (b.compAmplitudeFamily hκ hM hg hgc hgM p).HasProperInputSupport := by
+  rw [compAmplitudeFamily_eq_compAmplitude]
+  exact b.hasProperInputSupport_compAmplitude _ _ _ _ _
+
 /-- **Uniform estimates.** The amplitudes `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` satisfy the
 amplitude estimates of order `m` with constants independent of the parameter `p`, and of the
 positions. -/
@@ -550,6 +571,10 @@ theorem continuous_iteratedFDeriv_coefficient_compAmplitudeFamily (k : ℕ) :
       ((hM.comp (by fun_prop)).clm_apply (by fun_prop))))
   have h := (hF.contDiffOn (s := Set.univ)).continuousOn_iteratedFDeriv_partial isOpen_univ
     (k := k) (by exact_mod_cast le_top)
+  have e : ∀ p, (b.compAmplitudeFamily hκ hM hg hgc hgM p).coefficient = fun q ↦
+      g ((q.1, q.2.1), p) • b.coefficient (κ (q.1, p), M ((q.1, q.2.1), p) q.2.2) :=
+    fun p ↦ funext (coefficient_compAmplitudeFamily b hκ hM hg hgc hgM p)
+  simp only [e]
   exact (continuousOn_univ.1 h).comp continuous_swap
 
 /-- The amplitudes `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` vanish for all `p` at positions
