@@ -124,11 +124,9 @@ instance isVacuum_adelicVacuum (s : n → ℤˣ) :
       (W.vacuumMeasure n) (W.adelicVacuum n) :=
   by
   classical
-  have hμ : finiteVectorMeasure (𝓞 E) E n (piIntegralAdeles (𝓞 E) E n) = 1 := by
-    rw [coe_piIntegralAdeles]
-    exact finiteVectorMeasure_integral (𝓞 E) E n
   rw [W.vacuumMeasure_def]
-  exact (W.adelicOrthogonalSum s).isVacuum Fock.isVacuum_gaussian (W.isVacuum_finiteVacuum hμ)
+  exact (W.adelicOrthogonalSum s).isVacuum Fock.isVacuum_gaussian
+    W.isVacuum_finiteVectorMeasure
 
 /-! ### The space of data -/
 
@@ -217,6 +215,34 @@ def projReal (s : n → ℤˣ) : W.spaceOfData s →L[ℂ] W.spaceOfData s := by
   classical
   exact (W.realIntegrated s) ReproducingModel.vacuum
 
+/-- Restricting the Heisenberg representation of the space of data to the real summand
+of the orthogonal-sum splitting acts along the real vectors: the restriction at a real
+coordinate `y` is the Heisenberg operator at `realVec y`. -/
+@[simp]
+theorem restrictLeft_adelicOrthogonalSum_apply (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
+    (y : InfinitePlace E × n → ℂ) (f : W.spaceOfData s) :
+    ((W.dataHeisenbergRep s).restrictLeft (W.adelicOrthogonalSum s)) y f =
+      W.dataHeisenbergRep s (W.realVec y) f := by
+  rw [HeisenbergDatum.Representation.restrictLeft_apply, adelicOrthogonalSum_equiv,
+    coordEquiv_apply, finCoord_apply, smul_zero, ← realVec_apply]
+
+/-- Restricting the Heisenberg representation of the reproducing model of the space of
+data to the real summand of the orthogonal-sum splitting acts along the real vectors:
+the restriction at a real coordinate `y` is the Heisenberg operator at `realVec y`. This
+is the form of `TauCeti.WeilData.restrictLeft_adelicOrthogonalSum_apply` for the
+reproducing model's own Heisenberg representation, the representation the orthogonal
+sum's restriction API is stated for. -/
+@[simp]
+theorem heisenbergRep_restrictLeft_adelicOrthogonalSum_apply (s : n → ℤˣ)
+    [DecidableEq (InfinitePlace E)] (y : InfinitePlace E × n → ℂ) (f : W.spaceOfData s) :
+    (ReproducingModel.heisenbergRep.restrictLeft (W.adelicOrthogonalSum s)) y f =
+      W.dataHeisenbergRep s (W.realVec y) f := by
+  ext x
+  have h := W.restrictLeft_adelicOrthogonalSum_apply s y f
+  rw [HeisenbergDatum.Representation.restrictLeft_apply] at h
+  rw [HeisenbergDatum.Representation.restrictLeft_apply,
+    ReproducingModel.heisenbergRep_apply, ← W.dataHeisenbergRep_apply, h]
+
 /-- The real insertion is the integral of the Heisenberg translates along the real vectors:
 `(v ⊗ f) = ∫ y, v(y) · ϱ(realVec y) f dμ_∞(y)`. -/
 theorem realIntegrated_apply (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
@@ -229,8 +255,21 @@ theorem realIntegrated_apply (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
   rw [realIntegrated, HeisenbergDatum.Representation.integrated_apply]
   congr 1
   ext y
-  rw [HeisenbergDatum.Representation.restrictLeft_apply]
-  rw [adelicOrthogonalSum_equiv, coordEquiv_apply, realVec_apply, finCoord_apply, smul_zero]
+  rw [W.restrictLeft_adelicOrthogonalSum_apply]
+
+/-- The real insertion is the integrated action, along the real summand of the
+orthogonal-sum splitting, of the reproducing model's Heisenberg representation:
+`v ⊗ f = ∫ v(y) · ϱ (φ (y, 0)) f dμ_∞(y)`. -/
+theorem realIntegrated_eq_restrictLeft_integrated (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
+    (v : ReproducingModel (Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) s))
+      (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n)))
+    (f : W.spaceOfData s) :
+    W.realIntegrated s v f =
+      (ReproducingModel.heisenbergRep.restrictLeft (W.adelicOrthogonalSum s)).integrated
+        (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n)) v f := by
+  rw [W.realIntegrated_apply, HeisenbergDatum.Representation.integrated_apply]
+  exact integral_congr_ae (.of_forall fun y ↦ by
+    simp only [W.heisenbergRep_restrictLeft_adelicOrthogonalSum_apply])
 
 /-- The real projection is the real insertion of the Gaussian vacuum of the Fock space of the
 real coordinates: `pr_∞ f = e_∞ ⊗ f`. -/

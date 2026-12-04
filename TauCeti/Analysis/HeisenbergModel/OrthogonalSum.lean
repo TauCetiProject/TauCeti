@@ -45,7 +45,8 @@ vacuum, is their orthogonal sum along the identity.
   `TauCeti.HeisenbergDatum.OrthogonalSum.tmul_vacuum`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.heisenbergRep_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.weilRep_tmul`,
-  `TauCeti.HeisenbergDatum.OrthogonalSum.restriction_apply`,
+  `TauCeti.HeisenbergDatum.OrthogonalSum.exists_restriction`: the tensor product.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.restriction_apply`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.integrated_eq_tmul_restriction`: the restriction
   to the second summand.
 
@@ -339,6 +340,7 @@ def restriction : ReproducingModel β μ e →L[ℂ] ReproducingModel β₂ μ�
 
 /-- The restriction of a model vector to the second summand is evaluation along the second
 summand: `(r u) b = u (φ (0, b))`. -/
+@[simp]
 theorem restriction_apply (u : ReproducingModel β μ e) (b : W₂) :
     S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u b = u (S.equiv (0, b)) :=
   S.exists_restriction.choose_spec.1 u b

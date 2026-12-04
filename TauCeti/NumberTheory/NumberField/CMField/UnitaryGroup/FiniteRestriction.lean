@@ -72,43 +72,6 @@ theorem finiteRestriction_apply (s : n → ℤˣ) (f : W.spaceOfData s)
   rw [adelicOrthogonalSum_equiv] at h
   exact h
 
-/-- Restricting the Heisenberg representation of the space of data to the real summand
-of the orthogonal-sum splitting acts along the real vectors: the restriction at a real
-coordinate `y` is the Heisenberg operator at `realVec y`. -/
-@[simp]
-theorem restrictLeft_adelicOrthogonalSum_apply (s : n → ℤˣ)
-    (y : InfinitePlace E × n → ℂ) (f : W.spaceOfData s) :
-    ((W.dataHeisenbergRep s).restrictLeft (W.adelicOrthogonalSum s)) y f =
-      W.dataHeisenbergRep s (W.realVec y) f := by
-  rw [HeisenbergDatum.Representation.restrictLeft_apply, adelicOrthogonalSum_equiv,
-    coordEquiv_apply, finCoord_apply, smul_zero, ← realVec_apply]
-
-/-- Restricting the Heisenberg representation of the reproducing model of the space of
-data to the real summand of the orthogonal-sum splitting acts along the real vectors:
-the restriction at a real coordinate `y` is the Heisenberg operator at `realVec y`. This
-is the form of `TauCeti.WeilData.restrictLeft_adelicOrthogonalSum_apply` for the
-reproducing model's own Heisenberg representation, the representation the orthogonal
-sum's restriction API is stated for. -/
-theorem heisenbergRep_restrictLeft_adelicOrthogonalSum_apply (s : n → ℤˣ)
-    (y : InfinitePlace E × n → ℂ) (f : W.spaceOfData s) :
-    (ReproducingModel.heisenbergRep.restrictLeft (W.adelicOrthogonalSum s)) y f =
-      W.dataHeisenbergRep s (W.realVec y) f := by
-  ext x
-  rw [HeisenbergDatum.Representation.restrictLeft_apply, W.dataHeisenbergRep_apply,
-    ReproducingModel.heisenbergRep_apply, adelicOrthogonalSum_equiv, coordEquiv_apply,
-    finCoord_apply, smul_zero, ← realVec_apply]
-
-/-- The real insertion is the integrated action, along the real summand of the
-orthogonal-sum splitting, of the reproducing model's Heisenberg representation:
-`v ⊗ f = ∫ v(y) · ϱ (φ (y, 0)) f dμ_∞(y)`. -/
-theorem realIntegrated_eq_restrictLeft_integrated (s : n → ℤˣ)
-    (v : FockSpace (blockSign (InfinitePlace E) s)) (f : W.spaceOfData s) :
-    W.realIntegrated s v f =
-      (ReproducingModel.heisenbergRep.restrictLeft (W.adelicOrthogonalSum s)).integrated
-        (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n)) v f := by
-  rw [W.realIntegrated_apply, HeisenbergDatum.Representation.integrated_apply]
-  exact integral_congr_ae (.of_forall fun y ↦ by
-    simp only [W.heisenbergRep_restrictLeft_adelicOrthogonalSum_apply])
 
 /-- The integrated real representation of a datum is the tensor product of the Fock
 vector with the finite restriction of the datum. -/
@@ -151,7 +114,7 @@ theorem map_realIntegrated_eq_integral_realVec (s : n → ℤˣ)
   exact h
 
 /-- The inner product of two integrated data factors through the vacuum projection:
-`⟪∫v f, ∫w f'⟫ = ⟪v, w⟫ · ⟪P f, P f'⟫`. -/
+`⟪v ⊗ f, w ⊗ f'⟫ = ⟪v, w⟫ · ⟪pr_∞ f, pr_∞ f'⟫`. -/
 theorem innerSL_realIntegrated (s : n → ℤˣ)
     (v w : FockSpace (blockSign (InfinitePlace E) s))
     (f f' : W.spaceOfData s) :
