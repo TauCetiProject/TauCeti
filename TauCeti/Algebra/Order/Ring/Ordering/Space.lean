@@ -311,7 +311,8 @@ variable (P : OrderingSpace F)
 
 theorem linearOrder_le_iff {a b : F} :
     letI := P.linearOrder
-    a ≤ b ↔ b - a ∈ P.cone := Iff.rfl
+    a ≤ b ↔ b - a ∈ P.cone :=
+  PartialOrder.ofAddSubmonoid_le_iff
 
 theorem linearOrder_nonneg_iff {a : F} :
     letI := P.linearOrder
@@ -347,7 +348,7 @@ def ofLinearOrder [LinearOrder F] [IsOrderedRing F] : OrderingSpace F where
     exact hpre.isOrdering_of_isSpanning hs
 
 @[simp] theorem mem_ofLinearOrder_cone [LinearOrder F] [IsOrderedRing F] {a : F} :
-    a ∈ (ofLinearOrder F).cone ↔ 0 ≤ a := Iff.rfl
+    a ∈ (ofLinearOrder F).cone ↔ 0 ≤ a := Subsemiring.mem_nonneg
 
 /-- The cone order of `ofLinearOrder F` is the given linear order. -/
 @[simp] theorem linearOrder_ofLinearOrder [o : LinearOrder F] [IsOrderedRing F] :
