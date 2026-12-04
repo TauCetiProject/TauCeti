@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.Basic
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
 import Mathlib.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
 import TauCeti.Analysis.Sobolev.BesselPotential.Conjugation
 import TauCeti.Analysis.Sobolev.Wkp.Classical
