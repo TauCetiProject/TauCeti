@@ -81,6 +81,20 @@ theorem exitParam_zero (s : ℝ) : T.exitParam s 0 = s := by
 theorem exitParam_pi (s : ℝ) : T.exitParam s Real.pi = s + ℓ := by
   simp [exitParam_def]
 
+/-- The exit parameter commutes with the deck translation `s ↦ s + ℓ`. -/
+@[simp]
+theorem exitParam_add_period (s δ : ℝ) : T.exitParam (s + ℓ) δ = T.exitParam s δ + ℓ := by
+  simpa [exitParam_def] using
+    T.toStrictConvexBilliardTable.closedNextParam_add_period s (Real.cos δ)
+
+/-- The exit parameter commutes with the deck translations `s ↦ s + mℓ`, `m ∈ ℤ`. -/
+theorem exitParam_add_zsmul (s δ : ℝ) (m : ℤ) :
+    T.exitParam (s + m • ℓ) δ = T.exitParam s δ + m • ℓ := by
+  have h : Periodic (fun s => T.exitParam s δ - s) ℓ := fun s => by
+    simp only [exitParam_add_period]
+    ring
+  linarith [(h.zsmul m) s]
+
 /-- The exit parameter lies strictly between `s` and `s + ℓ`. -/
 theorem exitParam_mem_Ioo {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     T.exitParam s δ ∈ Ioo s (s + ℓ) := by

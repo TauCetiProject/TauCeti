@@ -239,8 +239,7 @@ theorem proj_deck (p : VectorBundleOrientationCover F E ι) : (deck p).proj = p.
 
 /-- The deck involution, as a continuous map, lies over the base. -/
 theorem proj_comp_deck :
-    proj ∘ ⇑(deck (F := F) (E := E) (ι := ι) :
-      C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι)) = proj :=
+    proj ∘ ⇑(deck (F := F) (E := E) (ι := ι)).toContinuousMap = proj :=
   funext proj_deck
 
 /-- The deck involution, restricted to the fibre over `b`, negates the orientation. -/
@@ -248,16 +247,14 @@ theorem proj_comp_deck :
 -- involution as a `ContinuousMap`, the form `IsCoveringMap.fiberMap_monodromy` consumes, and `simp`
 -- rewrites that coercion to the `Homeomorph` one, so `simpNF` rejects the annotation.
 theorem fiberMap_deck_mk {b : B} (o : Orientation ℝ (E b) ι) :
-    Function.fiberMap ⇑(deck (F := F) (E := E) (ι := ι) :
-        C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι))
+    Function.fiberMap ⇑(deck (F := F) (E := E) (ι := ι)).toContinuousMap
       proj_comp_deck b ⟨⟨b, o⟩, rfl⟩ = ⟨⟨b, -o⟩, rfl⟩ :=
   Subtype.ext (by simp [deck_apply])
 
 /-- The deck involution, read on the fibre over `b`, is the negation of orientations. -/
 theorem fiberEquiv_fiberMap_deck {b : B}
     (p : (proj : VectorBundleOrientationCover F E ι → B) ⁻¹' {b}) :
-    fiberEquiv F E ι b (Function.fiberMap ⇑(deck (F := F) (E := E) (ι := ι) :
-        C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι))
+    fiberEquiv F E ι b (Function.fiberMap ⇑(deck (F := F) (E := E) (ι := ι)).toContinuousMap
       proj_comp_deck b p) = -fiberEquiv F E ι b p := by
   obtain ⟨o, rfl⟩ := (fiberEquiv F E ι b).symm.surjective p
   rw [fiberEquiv_symm_apply, fiberMap_deck_mk, fiberEquiv_mk, fiberEquiv_mk]

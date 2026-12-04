@@ -77,6 +77,10 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
   integrates to zero against every Schwartz function vanishes.
 * `SchwartzMap.closure_range_toLp_eq`: the closure of the Schwartz functions in `Lᵖ` is the
   topological closure of the range of `SchwartzMap.toLpCLM`, a closed subspace.
+* `SchwartzMap.bijective_of_apply_apply`: a map of Schwartz space whose square is composition
+  with a continuous linear automorphism is bijective, and
+  `SchwartzMap.continuousLinearEquivOfApplyApply`: such a continuous linear map is a continuous
+  linear equivalence.
 * `HasCompactSupport.toSchwartzMap_toLp`: the `Lᵖ` class of a smooth compactly supported function
   is the same whether built through `HasCompactSupport.toSchwartzMap` or from `MemLp`.
 -/
@@ -359,6 +363,19 @@ theorem coe_postcompCLM (f : 𝓢(E, F)) (L : F →L[𝕜] G) : ⇑(f.postcompCL
   ext x
   rw [postcompCLM_apply, Function.comp_apply]
 
+/-- Postcomposition with the identity map is the identity of Schwartz space. -/
+@[simp]
+theorem postcompCLM_id (f : 𝓢(E, F)) : postcompCLM (ContinuousLinearMap.id 𝕜 F) f = f := by
+  ext x
+  rw [postcompCLM_apply, ContinuousLinearMap.id_apply]
+
+/-- Pulling back along the identity equivalence is the identity of Schwartz space. -/
+@[simp]
+theorem compCLMOfContinuousLinearEquiv_refl (f : 𝓢(E, F)) :
+    compCLMOfContinuousLinearEquiv 𝕜 (ContinuousLinearEquiv.refl ℝ E) f = f := by
+  ext x
+  rw [compCLMOfContinuousLinearEquiv_apply, Function.comp_apply, ContinuousLinearEquiv.refl_apply]
+
 /-- **Postcomposition with a linear isometry preserves the Schwartz seminorms.** The iterated
 derivatives of `L ∘ f` are those of `f` followed by `L`, with the same norms. -/
 theorem seminorm_postcompCLM_linearIsometry (L : F →ₗᵢ[𝕜] G) (f : 𝓢(E, F)) (k n : ℕ) :
@@ -556,6 +573,59 @@ theorem integrable_smul_apply (K : 𝓢(E, 𝕜)) {n : ℕ} (A : E [×n]→L[ℝ
       simpa using A.le_opNorm (fun _ ↦ y))
 
 end Polynomial
+
+/-- A map `T` of Schwartz space whose square `T ∘ T` is composition with a continuous linear
+automorphism `ρ` of the domain is bijective. -/
+theorem bijective_of_apply_apply {W Y : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [NormedAddCommGroup Y] [NormedSpace ℂ Y] {T : 𝓢(W, Y) → 𝓢(W, Y)} (ρ : W ≃L[ℝ] W)
+    (h : ∀ f, T (T f) = compCLMOfContinuousLinearEquiv ℂ ρ f) : Function.Bijective T := by
+  refine ⟨fun f g hfg ↦ ?_, fun g ↦ ⟨T (compCLMOfContinuousLinearEquiv ℂ ρ.symm g), ?_⟩⟩
+  · have hT := congrArg T hfg
+    rw [h, h] at hT
+    ext x
+    simpa using congrArg (fun φ : 𝓢(W, Y) ↦ φ (ρ.symm x)) hT
+  · rw [h]
+    ext x
+    simp
+
+/-- A continuous linear map `T` of Schwartz space whose square `T ∘ T` is composition with some
+continuous linear automorphism `ρ` of the domain, as a continuous linear equivalence. Its inverse
+is `f ↦ T f ∘ ρ⁻¹` (`continuousLinearEquivOfApplyApply_symm_apply`). -/
+noncomputable def continuousLinearEquivOfApplyApply {W Y : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] [NormedAddCommGroup Y] [NormedSpace ℂ Y] (T : 𝓢(W, Y) →L[ℂ] 𝓢(W, Y))
+    (h : ∃ ρ : W ≃L[ℝ] W, ∀ f, T (T f) = compCLMOfContinuousLinearEquiv ℂ ρ f) :
+    𝓢(W, Y) ≃L[ℂ] 𝓢(W, Y) :=
+  .ofContinuousLinearMap T (compCLMOfContinuousLinearEquiv ℂ h.choose.symm ∘L T)
+    (ContinuousLinearMap.ext fun f ↦ (bijective_of_apply_apply _ h.choose_spec).1 <| by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
+      rw [h.choose_spec]
+      ext x
+      simp)
+    (ContinuousLinearMap.ext fun f ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
+      rw [h.choose_spec]
+      ext x
+      simp)
+
+/-- `continuousLinearEquivOfApplyApply T h` is `T`. -/
+@[simp]
+theorem coe_continuousLinearEquivOfApplyApply {W Y : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] [NormedAddCommGroup Y] [NormedSpace ℂ Y] (T : 𝓢(W, Y) →L[ℂ] 𝓢(W, Y))
+    (h : ∃ ρ : W ≃L[ℝ] W, ∀ f, T (T f) = compCLMOfContinuousLinearEquiv ℂ ρ f) :
+    ⇑(continuousLinearEquivOfApplyApply T h) = T :=
+  (rfl)
+
+/-- The inverse of `continuousLinearEquivOfApplyApply T h` is `f ↦ T f ∘ ρ⁻¹`, for any `ρ` with
+`T ∘ T = (· ∘ ρ)`. -/
+theorem continuousLinearEquivOfApplyApply_symm_apply {W Y : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] [NormedAddCommGroup Y] [NormedSpace ℂ Y] (T : 𝓢(W, Y) →L[ℂ] 𝓢(W, Y))
+    (ρ : W ≃L[ℝ] W) (hρ : ∀ f, T (T f) = compCLMOfContinuousLinearEquiv ℂ ρ f) (f : 𝓢(W, Y)) :
+    (continuousLinearEquivOfApplyApply T ⟨ρ, hρ⟩).symm f =
+      compCLMOfContinuousLinearEquiv ℂ ρ.symm (T f) := by
+  obtain ⟨g, rfl⟩ := (continuousLinearEquivOfApplyApply T ⟨ρ, hρ⟩).surjective f
+  rw [ContinuousLinearEquiv.symm_apply_apply, coe_continuousLinearEquivOfApplyApply, hρ]
+  ext x
+  simp
 
 end SchwartzMap
 

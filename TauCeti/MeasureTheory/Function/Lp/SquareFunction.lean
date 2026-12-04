@@ -30,10 +30,20 @@ square function inequality for `g` bound this by `L C ‖S f‖_p ‖g‖_q`.
 This is the duality step of the Littlewood–Paley theorem, used both for Fourier multipliers on
 `ℝᵈ` and for the periodic blocks on the torus.
 
+At `p = ∞` the reverse inequality can fail. If pieces `gᵢ` have partial sums growing linearly in
+`L^∞`, while each `Bⱼ gᵢ` vanishes off a window `s i` of bounded size, the windows are disjoint and
+`‖Bⱼ gᵢ‖_∞` is bounded, then the square function of `∑_{i < N} gᵢ` only grows like `√N`, and no
+constant `C` gives `‖f‖_∞ ≤ C ‖S f‖_∞`. For Littlewood–Paley blocks such pieces are a lacunary
+sum of functions peaking at one point.
+
 ## Main results
 
 * `TauCeti.enorm_inner_sum_le_mul_lintegral_tsum_enorm_sq_rpow`: the pairing bound.
 * `TauCeti.eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow`: the reverse square function inequality.
+* `TauCeti.eLpNorm_top_tsum_enorm_sq_rpow_sum_le`: the `L^∞` bound for the square function of a
+  sum of lacunary pieces.
+* `TauCeti.not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_sq_rpow`: lacunary pieces defeat
+  the reverse inequality at `p = ∞`.
 
 ## References
 
@@ -133,5 +143,110 @@ theorem eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow [DecidableEq ι] [Countable ι
         gcongr
         exact hHolder.trans (by gcongr; exact (hC g).trans (by gcongr))
     _ = L * C * eLpNorm (S f) p μ := by ring
+
+/-! ### Failure of the reverse inequality at `p = ∞` for lacunary data -/
+
+section Lacunary
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- The square function of a sum of lacunary pieces `∑_{i < N} gᵢ` is bounded by
+`(N M)^{1/2} b` in `L^∞`, when each piece only has nonzero `Bⱼ gᵢ` for `j` in a window `s i` of at
+most `M` indices, the windows are disjoint, and `‖Bⱼ gᵢ‖_∞ ≤ b` there: at almost every point
+at most `N M` terms of the square sum are nonzero, each of size at most `b`. -/
+theorem eLpNorm_top_tsum_enorm_sq_rpow_sum_le [Countable ι] (B : ι → Lp E 2 μ →L[𝕜] Lp E 2 μ)
+    (g : ℕ → Lp E 2 μ) (s : ℕ → Finset ι) {M : ℕ} {b : ℝ≥0∞} (hsM : ∀ i, (s i).card ≤ M)
+    (hs : Pairwise fun i i' ↦ Disjoint (s i) (s i'))
+    (hB : ∀ i, ∀ j ∈ s i, eLpNorm (B j (g i)) ∞ μ ≤ b)
+    (hB₀ : ∀ i j, j ∉ s i → B j (g i) = 0) (N : ℕ) :
+    eLpNorm (fun x ↦ (∑' j, ‖B j (∑ i ∈ Finset.range N, g i) x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) ∞ μ ≤
+      (N * M * b ^ 2) ^ (2⁻¹ : ℝ) := by
+  classical
+  set T := (Finset.range N).biUnion s
+  -- Each block of the sum is one block of one piece, or zero off the windows.
+  have hj : ∀ j, ∀ᵐ x ∂μ, ‖B j (∑ i ∈ Finset.range N, g i) x‖ₑ ≤ if j ∈ T then b else 0 := by
+    intro j
+    by_cases hjT : j ∈ T
+    · obtain ⟨i₀, hi₀, hji₀⟩ := Finset.mem_biUnion.1 hjT
+      have hsum : B j (∑ i ∈ Finset.range N, g i) = B j (g i₀) := by
+        rw [map_sum, Finset.sum_eq_single i₀ (fun i _ hne ↦ hB₀ i j fun hji ↦
+          Finset.disjoint_left.1 (hs hne) hji hji₀) (fun h ↦ absurd hi₀ h)]
+      simp only [hsum, hjT, ↓reduceIte]
+      exact ae_le_eLpNormEssSup.mono fun x hx ↦
+        hx.trans (eLpNormEssSup_le_eLpNorm_top.trans (hB i₀ j hji₀))
+    · have hsum : B j (∑ i ∈ Finset.range N, g i) = 0 := by
+        rw [map_sum]
+        exact Finset.sum_eq_zero fun i hi ↦
+          hB₀ i j fun hji ↦ hjT (Finset.mem_biUnion.2 ⟨i, hi, hji⟩)
+      simp only [hsum, hjT, ↓reduceIte, nonpos_iff_eq_zero, eNorm_eq_zero]
+      exact Lp.coeFn_zero E 2 μ
+  have hT : (T.card : ℝ≥0∞) ≤ N * M := by
+    exact_mod_cast (Finset.card_biUnion_le_card_mul _ s M fun i _ ↦ hsM i).trans_eq
+      (by rw [Finset.card_range])
+  have hmeas : AEStronglyMeasurable
+      (fun x ↦ (∑' j, ‖B j (∑ i ∈ Finset.range N, g i) x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) μ :=
+    ((AEMeasurable.tsum fun j ↦
+      (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _).aestronglyMeasurable
+  rw [eLpNorm_exponent_top hmeas]
+  refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
+  filter_upwards [ae_all_iff.2 hj] with x hx
+  rw [eNorm_eq_self]
+  gcongr
+  calc ∑' j, ‖B j (∑ i ∈ Finset.range N, g i) x‖ₑ ^ 2
+      ≤ ∑' j, (if j ∈ T then b else 0) ^ 2 := tsum_le_tsum fun j ↦ by gcongr; exact hx j
+    _ = ∑ j ∈ T, b ^ 2 := by
+        rw [tsum_eq_sum (s := T) fun j hj ↦ by simp [hj]]
+        exact Finset.sum_congr rfl fun j hj ↦ by simp [hj]
+    _ ≤ N * M * b ^ 2 := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+        gcongr
+
+/-- **Lacunary data defeat the reverse square function inequality at `p = ∞`.** Let `Bⱼ` be
+bounded operators on `L²(μ, E)` and let `gᵢ ∈ L²`, `i ∈ ℕ`, be pieces such that
+
+* the partial sums grow linearly in `L^∞`: `N c ≤ ‖∑_{i < N} gᵢ‖_∞` with `c > 0`;
+* `Bⱼ gᵢ = 0` unless `j` lies in a window `s i` of at most `M` indices, the windows being
+  pairwise disjoint;
+* `‖Bⱼ gᵢ‖_∞ ≤ b < ∞` for `j ∈ s i`.
+
+Then no constant `C` satisfies `‖f‖_∞ ≤ C ‖S f‖_∞` for all `f ∈ L²`, where
+`S f = (∑ⱼ ‖Bⱼ f‖²)^{1/2}`: the square function of `∑_{i < N} gᵢ` only grows like `√N`
+(`TauCeti.eLpNorm_top_tsum_enorm_sq_rpow_sum_le`). For Littlewood–Paley blocks the pieces are
+functions of comparable size whose frequencies lie in well-separated dyadic shells and which all
+peak at one point, as in a lacunary Fourier series. -/
+theorem not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_sq_rpow [Countable ι]
+    (B : ι → Lp E 2 μ →L[𝕜] Lp E 2 μ) (g : ℕ → Lp E 2 μ) (s : ℕ → Finset ι) {M : ℕ}
+    {c : ℝ≥0} (hc : 0 < c) {b : ℝ≥0∞} (hb : b ≠ ∞) (hsM : ∀ i, (s i).card ≤ M)
+    (hs : Pairwise fun i i' ↦ Disjoint (s i) (s i'))
+    (hg : ∀ N : ℕ, N * (c : ℝ≥0∞) ≤ eLpNorm (∑ i ∈ Finset.range N, g i : Lp E 2 μ) ∞ μ)
+    (hB : ∀ i, ∀ j ∈ s i, eLpNorm (B j (g i)) ∞ μ ≤ b)
+    (hB₀ : ∀ i j, j ∉ s i → B j (g i) = 0) :
+    ¬ ∃ C : ℝ≥0, ∀ f : Lp E 2 μ,
+      eLpNorm f ∞ μ ≤ C * eLpNorm (fun x ↦ (∑' j, ‖B j f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) ∞ μ := by
+  rintro ⟨C, hC⟩
+  lift b to ℝ≥0 using hb
+  -- For every `N`, `N c ≤ C (N M b²)^{1/2}`, which fails for large `N`.
+  have key : ∀ N : ℕ, (N : ℝ) * c ≤ C * ((N : ℝ) * M * b ^ 2) ^ (2⁻¹ : ℝ) := by
+    intro N
+    have h := (hg N).trans ((hC _).trans (mul_le_mul_of_nonneg_left
+      (eLpNorm_top_tsum_enorm_sq_rpow_sum_le B g s hsM hs hB hB₀ N) zero_le))
+    have h2 : ((N * c : ℝ≥0) : ℝ≥0∞) ≤ ((C * (N * M * b ^ 2) ^ (2⁻¹ : ℝ) : ℝ≥0) : ℝ≥0∞) := by
+      rw [ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ (by norm_num)]
+      push_cast
+      exact h
+    exact_mod_cast NNReal.coe_le_coe.2 (ENNReal.coe_le_coe.1 h2)
+  obtain ⟨N, hN⟩ := exists_nat_gt ((C : ℝ) ^ 2 * M * b ^ 2 / (c : ℝ) ^ 2)
+  have hN0 : (0 : ℝ) < N := lt_of_le_of_lt (by positivity) hN
+  have hk := key N
+  have hsq : ((N : ℝ) * c) ^ 2 ≤ (C : ℝ) ^ 2 * (N * M * b ^ 2) := by
+    calc ((N : ℝ) * c) ^ 2 ≤ (C * ((N : ℝ) * M * b ^ 2) ^ (2⁻¹ : ℝ)) ^ 2 := by
+          gcongr
+      _ = (C : ℝ) ^ 2 * (N * M * b ^ 2) := by
+          rw [mul_pow, ← Real.rpow_natCast (_ ^ (2⁻¹ : ℝ)), ← Real.rpow_mul (by positivity)]
+          norm_num
+  rw [div_lt_iff₀ (by positivity)] at hN
+  nlinarith
+
+end Lacunary
 
 end TauCeti

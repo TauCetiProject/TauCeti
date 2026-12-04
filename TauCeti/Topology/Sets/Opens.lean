@@ -23,6 +23,9 @@ indexed by.
 
 ## Main results
 
+* `TopologicalSpace.Opens.infLELeftContinuousMap` and
+  `TopologicalSpace.Opens.infLERightContinuousMap`: the bundled continuous inclusions of an
+  open intersection into its two open sets.
 * `TopologicalSpace.IsTopologicalBasis.isBasis_opens` : a basis presented as a family of sets
   yields one presented as a family of `Opens`.
 * `TopologicalSpace.Opens.isClosed_setOf_not_exists` : the points with no open neighbourhood
@@ -52,6 +55,7 @@ indexed by.
   open set has a neighbourhood inside it which is a finite union of basis members.
 * `IsCompact.preimage_val_of_pairwise_disjoint` : a compact set covered by open sets meeting it in
   pairwise disjoint sets has compact preimage in each of them.
+* `TopologicalSpace.Opens.IsBasis.insert_bot` : adjoining `⊥` to a basis gives a basis.
 -/
 
 public section
@@ -74,6 +78,14 @@ end TopologicalSpace.IsTopologicalBasis
 namespace TopologicalSpace.Opens
 
 variable {X : Type*} [TopologicalSpace X]
+
+/-- The inclusion of an open intersection into its first open set. -/
+abbrev infLELeftContinuousMap (U V : Opens X) : C(↥(U ⊓ V), U) :=
+  ContinuousMap.inclusion Set.inter_subset_left
+
+/-- The inclusion of an open intersection into its second open set. -/
+abbrev infLERightContinuousMap (U V : Opens X) : C(↥(U ⊓ V), V) :=
+  ContinuousMap.inclusion Set.inter_subset_right
 
 /-- The interior of the underlying set of an open set is that open set. -/
 @[simp]
@@ -206,6 +218,11 @@ theorem exists_finset_sup_le_of_isCompact (hB : Opens.IsBasis B) {K : Set X}
       obtain ⟨W, _, rfl⟩ := Finset.mem_image.mp hV
       exact W.property.2
 
+/-- Adjoining `⊥` to a basis of opens gives a basis. -/
+theorem insert_bot (hB : Opens.IsBasis B) : Opens.IsBasis (insert ⊥ B) := by
+  rw [Opens.IsBasis, Set.image_insert_eq, Opens.coe_bot]
+  exact hB.insert_empty
+
 end TopologicalSpace.Opens.IsBasis
 
 open Set in
@@ -215,18 +232,8 @@ theorem IsCompact.preimage_val_of_pairwise_disjoint {X ι : Type*} [TopologicalS
     {U : ι → TopologicalSpace.Opens X} {A : Set X} (hA : IsCompact A)
     (hU : Pairwise fun i k ↦ Disjoint (A ∩ U i) (A ∩ U k)) (hAU : A ⊆ ⋃ i, (U i : Set X))
     (i : ι) : IsCompact ((Subtype.val : U i → X) ⁻¹' A) := by
-  -- `A` lies in `U i` together with the open union of the other `U k`, which misses `A ∩ U i`.
-  refine (U i).isOpenEmbedding'.isInducing.isCompact_preimage_of_subset_union
-    (V := ⋃ (k : ι) (_ : k ≠ i), (U k : Set X))
-    (isOpen_iUnion fun k ↦ isOpen_iUnion fun _ ↦ (U k).isOpen) hA (fun x hx ↦ ?_) ?_
-  · obtain ⟨k, hxk⟩ := mem_iUnion.1 (hAU hx)
-    rw [Subtype.range_val]
-    by_cases hki : k = i
-    · exact .inl (hki ▸ hxk)
-    · exact .inr (mem_iUnion₂.2 ⟨k, hki, hxk⟩)
-  · rw [Subtype.range_val]
-    refine disjoint_left.2 fun x hx hxV ↦ ?_
-    obtain ⟨k, hki, hxk⟩ := mem_iUnion₂.1 hxV
-    exact disjoint_left.1 (hU hki) ⟨hx.1, hxk⟩ hx
+  rw [← preimage_inter_range, Subtype.range_val]
+  exact (U i).isOpenEmbedding'.isInducing.isCompact_preimage'
+    (hA.inter_of_subset_iUnion (fun k ↦ (U k).isOpen) hU hAU i) (by simp)
 
 end

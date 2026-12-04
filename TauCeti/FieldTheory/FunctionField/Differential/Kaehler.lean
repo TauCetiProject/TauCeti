@@ -46,6 +46,8 @@ differentials are free of rank one on `d X`, and `F/k(x)` is separable, hence fo
 
 * `TauCeti.finrank_kaehlerDifferential_eq_one_of_separating`: `dim_F Ω[F⁄k] = 1`.
 * `TauCeti.kaehlerBasisOfSeparating`: `d x` is a basis of `Ω[F⁄k]`.
+* `TauCeti.kaehlerBasisOfSeparating_coord_change`: changing from `d x` to `d y` multiplies
+  the coordinate of a differential by `dx/dy`.
 * `TauCeti.derivativeOfSeparating`: differentiation `y ↦ dy/dx` with respect to `x`, as a
   `k`-derivation of `F`, with `TauCeti.derivativeOfSeparating_smul_D` the identity
   `d y = (dy/dx) · dx` and `TauCeti.eq_derivativeOfSeparating` its uniqueness.
@@ -155,6 +157,21 @@ theorem derivativeOfSeparating_smul_D (y : F) :
 theorem kaehlerBasisOfSeparating_repr_D (y : F) :
     (kaehlerBasisOfSeparating hx).repr (D k F y) () = derivativeOfSeparating hx y := by
   simp [derivativeOfSeparating]
+
+/-- The coordinate of a differential in the basis `d y` is its coordinate in the basis
+`d x` times `dx/dy`. -/
+theorem kaehlerBasisOfSeparating_coord_change {y : F} [Algebra.IsSeparable k⟮y⟯ F]
+    (hy : Transcendental k y) (η : Ω[F⁄k]) :
+    (kaehlerBasisOfSeparating hy).coord () η =
+      (kaehlerBasisOfSeparating hx).coord () η * derivativeOfSeparating hy x := by
+  have hη : (kaehlerBasisOfSeparating hx).coord () η • D k F x = η := by
+    simpa only [Fintype.sum_unique, kaehlerBasisOfSeparating_apply, Basis.coord_apply] using
+      (kaehlerBasisOfSeparating hx).sum_repr η
+  calc
+    _ = (kaehlerBasisOfSeparating hy).coord ()
+        ((kaehlerBasisOfSeparating hx).coord () η • D k F x) := congrArg _ hη.symm
+    _ = _ := by
+      simp only [map_smul, Basis.coord_apply, kaehlerBasisOfSeparating_repr_D, smul_eq_mul]
 
 /-- `dy/dx` is the only scalar taking `d x` to `d y`. -/
 theorem eq_derivativeOfSeparating (y c : F) (hc : c • D k F x = D k F y) :

@@ -325,6 +325,13 @@ theorem not_horizontallyRepresentable_of_isEmpty_hom {a b : O} (p : Edge (pathCa
     [IsEmpty (@Quiver.Hom O H a b)] : ¬ D.HorizontallyRepresentable :=
   fun hD ↦ isEmptyElim (hD.exists_iso p).choose
 
+/-- If there is a horizontal path from `a` to `b` but no horizontal generator from `a` to `b`,
+then `D` has no horizontal representation. -/
+theorem isEmpty_horizontalRepresentation_of_isEmpty_hom {a b : O}
+    (p : Edge (pathCategory O H) a b) [IsEmpty (@Quiver.Hom O H a b)] :
+    IsEmpty D.HorizontalRepresentation :=
+  ⟨fun R ↦ D.not_horizontallyRepresentable_of_isEmpty_hom p R.horizontallyRepresentable⟩
+
 end StrictDoubleCategory
 
 open StrictDoubleCategory

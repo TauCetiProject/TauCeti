@@ -23,8 +23,10 @@ which the coordinate isomorphisms have norm at most one. For a second derivative
 norm of the Hessian by the sum of the absolute values of its matrix entries.
 The linear case, `‖L‖ ≤ ∑ i, ‖L (b i)‖`, is
 `ContinuousLinearMap.opNorm_le_sum_norm_apply_orthonormalBasis`; for a first derivative it bounds
-the norm of the gradient by the sum of the absolute values of the partial derivatives. Its square
-form `‖L‖² ≤ ∑ i, ‖L (b i)‖²`
+the norm of the gradient by the sum of the absolute values of the partial derivatives. If `G` also
+has an orthonormal basis `c`, then `‖L‖ ≤ ∑ i, ∑ j, ‖⟪c j, L (b i)⟫‖`, the sum of the norms of the
+matrix entries (`ContinuousLinearMap.opNorm_le_sum_sum_norm_inner_orthonormalBasis`). The square
+form `‖L‖² ≤ ∑ i, ‖L (b i)‖²` of the linear case
 (`ContinuousLinearMap.opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis`) bounds the squared operator
 norm by the sum of the squared norms of the values on the basis (the squared Hilbert–Schmidt norm
 when `G` is an inner product space), and hence the norm of a matrix by its columns in square mean,
@@ -60,6 +62,17 @@ theorem opNorm_le_sum_norm_apply_orthonormalBasis (L : E →L[𝕜] G) (b : Orth
   rw [map_smul, norm_smul, mul_comm]
   gcongr
   exact (PiLp.norm_apply_le (b.repr x) i).trans_eq (b.repr.norm_map x)
+
+/-- The operator norm of a continuous linear map between inner product spaces is at most the sum
+of the norms of its matrix entries in orthonormal bases. -/
+theorem opNorm_le_sum_sum_norm_inner_orthonormalBasis {F κ : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] [Fintype κ] (L : E →L[𝕜] F) (b : OrthonormalBasis ι 𝕜 E)
+    (c : OrthonormalBasis κ 𝕜 F) : ‖L‖ ≤ ∑ i, ∑ j, ‖inner 𝕜 (c j) (L (b i))‖ := by
+  refine (L.opNorm_le_sum_norm_apply_orthonormalBasis b).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [← innerSL_apply_norm 𝕜]
+  refine ((innerSL 𝕜 (L (b i))).opNorm_le_sum_norm_apply_orthonormalBasis c).trans_eq
+    (Finset.sum_congr rfl fun j _ => ?_)
+  rw [innerSL_apply_apply, norm_inner_symm]
 
 /-- The squared operator norm of a continuous linear map on an inner product space is at most the
 sum of the squared norms of its values on the vectors of an orthonormal basis. When the codomain

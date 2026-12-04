@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.LagrangianSection
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Section
 public import TauCeti.Geometry.Manifold.DifferentialForm.Poincare
 
 /-!
@@ -116,13 +116,11 @@ theorem exists_eventually_eval₂_mfderiv_sectionMapGraph_eq_zero (hsm : ContMDi
     (SmoothForm.mpullback s hsm σ).isSmoothForm
     (Eventually.of_forall fun b ↦ congrFun ((SmoothForm.isClosed_def _).1 (hσc.mpullback s hsm)) b)
   let α : SmoothForm J B ℝ 1 := ⟨ψ, hψ.mem_smoothBundleForms⟩
-  refine ⟨α, Filter.mem_of_superset hU fun b hb v w ↦ ?_⟩
-  rw [← SmoothForm.eval₂_mpullback _ (h.contMDiff_sectionMapGraph hσc hs hsm α),
-    h.mpullback_sectionMapGraph hσc hs hsm α]
-  -- `(s^* σ - dα)` vanishes at `b` because `dα = dψ = s^* σ` there.
-  rw [SmoothBundleForm.eval₂_sub, sub_eq_zero, SmoothBundleForm.eval₂_apply,
-    SmoothBundleForm.eval₂_apply, mextDerivₗ_apply]
-  exact congrArg (· ![v, w]) (hdψ b hb).symm
+  -- `dα = dψ = s^* σ` near `b₀`.
+  refine ⟨α, Filter.mem_of_superset hU fun b hb v w ↦
+    h.eval₂_mfderiv_sectionMapGraph_eq_zero hσc hs hsm α ?_ v w⟩
+  rw [mextDerivₗ_apply]
+  exact hdψ b hb
 
 /-! ### Gluing local lifts -/
 

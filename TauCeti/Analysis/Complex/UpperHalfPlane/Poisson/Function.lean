@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Poisson
+public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
@@ -39,6 +40,8 @@ times the density of the Poisson measure:
 
 * `TauCeti.upperHalfPlanePoissonIntegralFun`: the Poisson integral `P[h]` of a complex function.
 * `TauCeti.upperHalfPlanePoissonIntegralFun_const`: `P[c] = c` on the upper half-plane.
+* `TauCeti.lpPairing_upperHalfPlanePoissonKernel`: on `L^p` with `1 ≤ p`, `P[h](z)` is the Hölder
+  pairing of `h` with the Poisson kernel, so it is a continuous linear functional of `h`.
 * `TauCeti.enorm_upperHalfPlanePoissonIntegralFun_le`: `P[h]` is dominated by the Poisson integral
   of the measure `|h| dx`.
 * `TauCeti.integrable_upperHalfPlanePoissonKernel_smul`: for `h ∈ L¹(Π)` the integrand of `P[h]` is
@@ -102,6 +105,20 @@ theorem upperHalfPlanePoissonIntegralFun_congr_ae {h g : ℝ → ℂ} (hhg : h =
     upperHalfPlanePoissonIntegralFun h z = upperHalfPlanePoissonIntegralFun g z := by
   rw [upperHalfPlanePoissonIntegralFun_def, upperHalfPlanePoissonIntegralFun_def]
   exact integral_congr_ae (hhg.mono fun x hx ↦ congrArg _ hx)
+
+/-- On `L^p` with `1 ≤ p`, the Poisson integral at a point of the upper half-plane is the Hölder
+pairing with the Poisson kernel in the conjugate space `L^q`. In particular `h ↦ P[h](z)` is a
+continuous linear functional on `L^p`. -/
+theorem lpPairing_upperHalfPlanePoissonKernel {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    [q.HolderConjugate p] {z : ℂ} (hz : 0 < z.im) (h : Lp ℂ p (volume : Measure ℝ)) :
+    (ContinuousLinearMap.mul ℂ ℂ).lpPairing volume q p
+        ((memLp_upperHalfPlanePoissonKernel_ofReal hz Fact.out).toLp _) h =
+      upperHalfPlanePoissonIntegralFun h z := by
+  rw [ContinuousLinearMap.lpPairing_eq_integral, upperHalfPlanePoissonIntegralFun_def]
+  refine integral_congr_ae ?_
+  filter_upwards [(memLp_upperHalfPlanePoissonKernel_ofReal hz (q := q) Fact.out).coeFn_toLp]
+    with x hx
+  rw [ContinuousLinearMap.mul_apply', hx, Complex.real_smul]
 
 /-- **The Poisson integral reproduces constants**: `P[c](z) = c` on the upper half-plane. -/
 theorem upperHalfPlanePoissonIntegralFun_const (c : ℂ) {z : ℂ} (hz : 0 < z.im) :

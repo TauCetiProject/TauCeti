@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import TauCeti.RingTheory.DeltaRing.Basic
-public import TauCeti.RingTheory.Ideal.Span
+public import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Frames

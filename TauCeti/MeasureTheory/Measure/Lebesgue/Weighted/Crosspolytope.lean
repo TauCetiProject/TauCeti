@@ -75,7 +75,9 @@ theorem addHaar_weighted_crosspolytope {ι E : Type*} [Fintype ι] [NormedAddCom
   -- In the coordinates of `b`, the cross-polytope is the preimage of the `ℓ¹` ball under the
   -- diagonal map of the weights.
   set D := Matrix.toLin' (Matrix.diagonal a)
-  have hD : LinearMap.det D = ∏ i, a i := by rw [LinearMap.det_toLin', Matrix.det_diagonal]
+  have hD : LinearMap.det D = ∏ i, a i := by
+    change LinearMap.det (Matrix.toLin' (Matrix.diagonal a)) = _
+    rw [Matrix.toLin'_apply', Matrix.det_mulVecLin, Matrix.det_diagonal]
   have hy (y : ι → ℝ) (i : ι) : b.repr (b.equivFun.symm y) i = y i := by
     rw [← b.equivFun_apply, LinearEquiv.apply_symm_apply]
   have hC : b.equivFun '' {x : E | ∑ i, a i * |b.repr x i| ≤ 1} = D ⁻¹' TauCeti.l1Ball ι := by

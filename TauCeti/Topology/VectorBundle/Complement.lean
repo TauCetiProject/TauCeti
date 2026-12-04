@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.VectorBundle.Constructions
+public import TauCeti.LinearAlgebra.Prod
+public import TauCeti.Topology.FiberBundle.Prod
+public import TauCeti.Topology.FiberBundle.TotalSpace
 public import TauCeti.Topology.VectorBundle.IdempotentRange
 public import TauCeti.Topology.VectorBundle.Hom
 public import TauCeti.Analysis.InnerProductSpace.RangeProjection
@@ -27,6 +30,10 @@ ambient trivial bundle, linearly on each fibre. No norm or metric on the origina
 fibres is required. This applies to compact-base finite trivial embeddings after
 transporting their ambient coordinate space to `EuclideanSpace`; no compactness
 is needed once the embedding is supplied.
+
+Once two splittings are given, `bundleComplementStableHomeomorph` exchanges
+the complements by reassociating and permuting the summands. The continuity
+of the exchange is provided by `Continuous.whitneySum_exchange`.
 
 This is the orthogonal-complement construction in Hatcher, *Vector Bundles and
 K-Theory*, Proposition 1.4, and Atiyah, *K-Theory*, Chapter I, §1.4.
@@ -260,5 +267,74 @@ theorem bundleComplementHomeomorph_symm_apply (q : B × V) :
   rfl
 
 end Splitting
+
+section StableComplement
+
+variable {X R FE FA FC FV FW : Type*}
+  {D A C V' W : X → Type*}
+  [TopologicalSpace (TotalSpace FE D)] [TopologicalSpace (TotalSpace FA A)]
+  [TopologicalSpace (TotalSpace FC C)] [TopologicalSpace (TotalSpace FV V')]
+  [TopologicalSpace (TotalSpace FW W)]
+
+variable [Semiring R]
+  [∀ x, AddCommMonoid (D x)] [∀ x, Module R (D x)]
+  [∀ x, AddCommMonoid (A x)] [∀ x, Module R (A x)]
+  [∀ x, AddCommMonoid (C x)] [∀ x, Module R (C x)]
+  [∀ x, AddCommMonoid (V' x)] [∀ x, Module R (V' x)]
+  [∀ x, AddCommMonoid (W x)] [∀ x, Module R (W x)]
+
+variable
+    (hA : TotalSpace (FE × FA) (D ×ᵇ A) ≃ₜ TotalSpace FV V')
+    (hC : TotalSpace (FE × FC) (D ×ᵇ C) ≃ₜ TotalSpace FW W)
+    {eA : ∀ x, (D x × A x) ≃ₗ[R] V' x} {eC : ∀ x, (D x × C x) ≃ₗ[R] W x}
+    (hA_apply : ∀ x v, hA ⟨x, v⟩ = ⟨x, eA x v⟩)
+    (hC_apply : ∀ x v, hC ⟨x, v⟩ = ⟨x, eC x v⟩)
+
+/-- If `D ⊕ A ≃ V'` and `D ⊕ C ≃ W` by bundle isomorphisms, then `A ⊕ W ≃ C ⊕ V'`
+by a homeomorphism linear on fibres. Taking `V'` and `W` trivial gives stable independence of
+the two complements, without compactness or rank assumptions once the splittings are given. -/
+def bundleComplementStableHomeomorph :
+    TotalSpace (FA × FW) (A ×ᵇ W) ≃ₜ TotalSpace (FC × FV) (C ×ᵇ V') :=
+  let h₁ := hA.continuous_totalSpaceMap_of_apply (e := fun x ↦ (eA x).toEquiv) hA_apply
+  let h₂ := hC.continuous_totalSpaceMap_of_apply (e := fun x ↦ (eC x).toEquiv) hC_apply
+  { toFun := fun p ↦ ⟨p.proj, (eA p.proj).complementExchange (eC p.proj) p.snd⟩
+    invFun := fun p ↦ ⟨p.proj, (eC p.proj).complementExchange (eA p.proj) p.snd⟩
+    left_inv := fun ⟨x, v⟩ ↦ congrArg (TotalSpace.mk x) (by
+      simpa only [LinearEquiv.complementExchange_symm] using
+        ((eA x).complementExchange (eC x)).symm_apply_apply v)
+    right_inv := fun ⟨x, v⟩ ↦ congrArg (TotalSpace.mk x) (by
+      simpa only [LinearEquiv.complementExchange_symm] using
+        ((eC x).complementExchange (eA x)).symm_apply_apply v)
+    continuous_toFun := by
+      simpa only [LinearEquiv.complementExchange_apply] using
+        h₁.1.whitneySum_exchange (f := fun x ↦ eA x) (g := fun x ↦ (eC x).symm) h₂.2
+    continuous_invFun := by
+      simpa only [LinearEquiv.complementExchange_apply] using
+        h₂.1.whitneySum_exchange (f := fun x ↦ eC x) (g := fun x ↦ (eA x).symm) h₁.2 }
+
+/-- The stable complement homeomorphism fixes the base point and acts by
+`LinearEquiv.complementExchange` on its fibre. -/
+@[simp]
+theorem bundleComplementStableHomeomorph_apply
+    (p : TotalSpace (FA × FW) (A ×ᵇ W)) :
+    bundleComplementStableHomeomorph hA hC hA_apply hC_apply p =
+      ⟨p.proj, (eA p.proj).complementExchange (eC p.proj) p.snd⟩ := by rfl
+
+/-- The inverse stable complement homeomorphism fixes the base point and applies the linear
+exchange with the splittings swapped. -/
+@[simp↓]
+theorem bundleComplementStableHomeomorph_symm_apply
+    (p : TotalSpace (FC × FV) (C ×ᵇ V')) :
+    (bundleComplementStableHomeomorph hA hC hA_apply hC_apply).symm p =
+      ⟨p.proj, (eC p.proj).complementExchange (eA p.proj) p.snd⟩ := by rfl
+
+/-- Reversing the stable complement homeomorphism swaps the two splittings. -/
+@[simp]
+theorem bundleComplementStableHomeomorph_symm :
+    (bundleComplementStableHomeomorph hA hC hA_apply hC_apply).symm =
+      bundleComplementStableHomeomorph hC hA hC_apply hA_apply := by
+  exact Homeomorph.ext fun _ ↦ rfl
+
+end StableComplement
 
 end TauCeti

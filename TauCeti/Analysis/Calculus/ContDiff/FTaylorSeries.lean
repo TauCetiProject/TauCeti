@@ -15,12 +15,22 @@ public import TauCeti.Analysis.Calculus.UniformLimitsDeriv
 /-!
 # Taylor derivative series: transport, limits, and gluing
 
-For `HasFTaylorSeriesUpTo n f q`, if `f` takes values in a closed subspace,
-then the Taylor coefficients `q x m` take values there at every order `m ≤ n`. The proof uses
-the closed-subspace derivative criterion at each successive order.
+`HasFTaylorSeriesUpToOn.apply_mem_of_mapsTo`: for a Taylor derivative series `q` of `f` up to
+order `n` on a set `s` of unique differentiability, if `f` maps `s` into a closed subspace, then
+the coefficients `q x m` take values there at every `x ∈ s` and every order `m ≤ n`. The proof
+uses the closed-subspace derivative criterion at each successive order; on a set of unique
+differentiability the tangent cone densely spans the domain, so derivatives within the set stay
+in the subspace.
 
-A linear isometry lifts a Taylor derivative series when its coefficients lie in the
-isometry’s range; this lifting does not require the range to be closed.
+`LinearIsometry.exists_hasFTaylorSeriesUpToOn_of_comp`: a Taylor derivative series of `i ∘ f` up
+to order `n` on a set `s` lifts through a linear isometry `i` to one of `f` on `s` when its
+coefficients of orders `m ≤ n` at points of `s` lie in the range of `i`; this lifting does not
+require the range to be closed.
+
+These set versions adapt the arguments of the global results
+`HasFTaylorSeriesUpTo.apply_mem_of_range_subset` and
+`LinearIsometry.exists_hasFTaylorSeriesUpTo_of_comp`, which are their specializations to
+`Set.univ`.
 
 Over a real or complex normed field, locally uniform limits of the coefficients of Taylor
 derivative series are again Taylor derivative series, provided the underlying functions converge
@@ -52,11 +62,14 @@ variable {𝕜 D F : Type*} [NontriviallyNormedField 𝕜]
   {n : WithTop ℕ∞} {f : D → F} {q : D → FormalMultilinearSeries 𝕜 D F}
   {S : Submodule 𝕜 F}
 
-/-- For a Taylor derivative series up to order `n` of a function valued in a closed subspace,
-the coefficients of every order `m ≤ n` take values in that subspace. -/
-theorem HasFTaylorSeriesUpTo.apply_mem_of_range_subset
-    (hq : HasFTaylorSeriesUpTo n f q) (hS : IsClosed (S : Set F))
-    (hf : range f ⊆ S) (m : ℕ) (hm : m ≤ n) (x : D) (v : Fin m → D) : q x m v ∈ S := by
+/-- Let `q` be a Taylor derivative series up to order `n` of `f` on a set `s` of unique
+differentiability, and let `f` map `s` into a closed subspace. Then at every point `x ∈ s`, the
+coefficients of every order `m ≤ n` take values in that subspace. -/
+theorem HasFTaylorSeriesUpToOn.apply_mem_of_mapsTo
+    {s : Set D} (hq : HasFTaylorSeriesUpToOn n f q s) (hs : UniqueDiffOn 𝕜 s)
+    (hS : IsClosed (S : Set F))
+    (hf : MapsTo f s S) (m : ℕ) (hm : m ≤ n) {x : D} (hx : x ∈ s)
+    (v : Fin m → D) : q x m v ∈ S := by
   let R (m : ℕ) : Submodule 𝕜 (D [×m]→L[𝕜] F) :=
     { carrier := {a | ∀ v, a v ∈ S}
       zero_mem' := fun _ ↦ S.zero_mem
@@ -69,15 +82,29 @@ theorem HasFTaylorSeriesUpTo.apply_mem_of_range_subset
     exact isClosed_iInter fun v ↦ hS.preimage (continuous_eval_const v)
   induction m generalizing x with
   | zero =>
-    rw [hq.zero_eq']
-    exact hf ⟨x, rfl⟩
+    rw [hq.zero_eq' hx]
+    exact hf hx
   | succ m ih =>
     have hmn : (m : WithTop ℕ∞) < n := lt_of_lt_of_le (by exact_mod_cast Nat.lt_succ_self m) hm
-    have hv := (hq.fderiv m hmn x).apply_mem_of_eventually_sub_mem (hR m)
-      (Eventually.of_forall fun y ↦ (R m).sub_mem
-        (ih (le_of_lt hmn) y) (ih (le_of_lt hmn) x)) (v 0)
-    simpa only [ContinuousMultilinearMap.curryLeft_apply, Fin.cons_self_tail]
+    let A := (q x (m + 1)).curryLeft
+    let P := (R m).comap A.toLinearMap
+    have hP : IsClosed (P : Set D) := (hR m).preimage A.continuous
+    have hcone : tangentConeAt 𝕜 s x ⊆ P := fun u hu ↦
+      (hq.fderivWithin m hmn x hx).apply_mem_of_eventually_sub_mem (hR m)
+        (eventually_mem_nhdsWithin.mono fun y hy ↦ (R m).sub_mem
+          (ih (le_of_lt hmn) hy) (ih (le_of_lt hmn) hx)) hu
+    have hv : A (v 0) ∈ R m :=
+      closure_minimal (Submodule.span_le.mpr hcone) hP ((hs x hx).dense_tangentConeAt _)
+    simpa only [A, ContinuousMultilinearMap.curryLeft_apply, Fin.cons_self_tail]
       using hv (Fin.tail v)
+
+/-- For a Taylor derivative series up to order `n` of a function valued in a closed subspace,
+the coefficients of every order `m ≤ n` take values in that subspace. -/
+theorem HasFTaylorSeriesUpTo.apply_mem_of_range_subset
+    (hq : HasFTaylorSeriesUpTo n f q) (hS : IsClosed (S : Set F))
+    (hf : range f ⊆ S) (m : ℕ) (hm : m ≤ n) (x : D) (v : Fin m → D) : q x m v ∈ S :=
+  (hasFTaylorSeriesUpToOn_univ_iff.2 hq).apply_mem_of_mapsTo uniqueDiffOn_univ hS
+    (fun y _ ↦ hf ⟨y, rfl⟩) m hm (mem_univ x) v
 
 /-- **Uniform limits of Taylor series on locally convex sets.** On a set each of whose points has
 a convex neighbourhood within the set, locally uniform limits of Taylor derivative series are
@@ -212,6 +239,58 @@ noncomputable section
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
+/-- A Taylor derivative series of `i ∘ f` up to order `n` on a set `s` lifts through the linear
+isometry `i` to a Taylor derivative series of `f` up to order `n` on `s`, when its coefficients of
+orders `m ≤ n` at points of `s` lie in the range of `i`. -/
+theorem LinearIsometry.exists_hasFTaylorSeriesUpToOn_of_comp (i : E →ₗᵢ[𝕜] F)
+    {s : Set D} {f : D → E} {n : WithTop ℕ∞} {q : D → FormalMultilinearSeries 𝕜 D F}
+    (hq : HasFTaylorSeriesUpToOn n (i ∘ f) q s)
+    (hQ : ∀ m : ℕ, m ≤ n → ∀ x ∈ s, ∀ v, q x m v ∈ i.toLinearMap.range) :
+    ∃ p : D → FormalMultilinearSeries 𝕜 D E, HasFTaylorSeriesUpToOn n f p s := by
+  classical
+  -- Postcomposition by an isometry is itself isometric, and hence is an embedding.
+  let J (m : ℕ) : (D [×m]→L[𝕜] E) →ₗᵢ[𝕜] (D [×m]→L[𝕜] F) :=
+    { toLinearMap := (ContinuousLinearMap.compContinuousMultilinearMapL
+        𝕜 (fun _ : Fin m ↦ D) E F i.toContinuousLinearMap).toLinearMap
+      norm_map' := i.norm_compContinuousMultilinearMap }
+  let p : D → FormalMultilinearSeries 𝕜 D E := fun x m ↦
+    if h : (m : WithTop ℕ∞) ≤ n ∧ x ∈ s then
+      i.equivRange.symm.toContinuousLinearEquiv.toContinuousLinearMap.compContinuousMultilinearMap
+        ((q x m).codRestrict i.toLinearMap.range (hQ m h.1 x h.2))
+    else 0
+  have hJp (m : ℕ) (hm : (m : WithTop ℕ∞) ≤ n) :
+      EqOn (J m ∘ (p · m)) (q · m) s := by
+    intro x hx
+    ext v
+    -- Evaluation of postcomposition applies the isometry to the evaluated coefficient.
+    change i (p x m v) = q x m v
+    have h : (m : WithTop ℕ∞) ≤ n ∧ x ∈ s := ⟨hm, hx⟩
+    simp only [p, dite_eq_left h, ContinuousLinearMap.compContinuousMultilinearMap_coe,
+      Function.comp_apply]
+    exact congrArg Subtype.val (i.equivRange.apply_symm_apply ⟨q x m v, hQ m hm x hx v⟩)
+  have hc (m : ℕ) (hm : (m : WithTop ℕ∞) ≤ n) : ContinuousOn (p · m) s :=
+    (J m).isEmbedding.isInducing.continuousOn_iff.2 ((hq.cont m hm).congr (hJp m hm))
+  refine ⟨p, ⟨?_, ?_, hc⟩⟩
+  · intro x hx
+    apply i.injective
+    rw [ContinuousMultilinearMap.curry0_apply]
+    -- At order zero the same postcomposition can be read before evaluating the empty tuple.
+    change (J 0 (p x 0)) 0 = (i ∘ f) x
+    calc
+      _ = q x 0 0 := DFunLike.congr_fun (hJp 0 (by simp) hx) 0
+      _ = _ := by rw [← ContinuousMultilinearMap.curry0_apply, hq.zero_eq x hx]
+  · intro m hm x hx
+    have hs : ((m + 1 : ℕ) : WithTop ℕ∞) ≤ n := ENat.add_one_natCast_le_withTop_of_lt hm
+    have hd : (J m).toContinuousLinearMap.comp (p x (m + 1)).curryLeft =
+        (q x (m + 1)).curryLeft := by
+      ext v w
+      exact DFunLike.congr_fun (hJp (m + 1) hs hx) (Fin.cons v w)
+    exact HasFDerivWithinAt.of_comp_of_isEmbedding (t := Set.univ)
+      (by rw [nhdsWithin_univ]; exact hc m (le_of_lt hm) x hx)
+      (J m).toContinuousLinearMap.hasFDerivAt.hasFDerivWithinAt (J m).isEmbedding
+      (by simpa only [hd] using hq.fderivWithin m hm x hx)
+      (eventually_mem_nhdsWithin.mono fun _ hy ↦ hJp m (le_of_lt hm) hy) hx
+
 /-- A Taylor derivative series of `i ∘ f` lifts through the linear isometry `i` when its
 coefficients of orders `m ≤ n` lie in the range of `i`. No closed-range assumption is needed. -/
 theorem LinearIsometry.exists_hasFTaylorSeriesUpTo_of_comp (i : E →ₗᵢ[𝕜] F)
@@ -219,53 +298,9 @@ theorem LinearIsometry.exists_hasFTaylorSeriesUpTo_of_comp (i : E →ₗᵢ[𝕜
     (hq : HasFTaylorSeriesUpTo n (i ∘ f) q)
     (hQ : ∀ m : ℕ, m ≤ n → ∀ x v, q x m v ∈ i.toLinearMap.range) :
     ∃ p : D → FormalMultilinearSeries 𝕜 D E, HasFTaylorSeriesUpTo n f p := by
-  classical
-  -- Lift each coefficient through the range equivalence. Isometric postcomposition
-  -- then reflects the continuity and derivative relations required by the series.
-  let J (m : ℕ) : (D [×m]→L[𝕜] E) →ₗᵢ[𝕜] (D [×m]→L[𝕜] F) :=
-    { toLinearMap := (ContinuousLinearMap.compContinuousMultilinearMapL
-        𝕜 (fun _ : Fin m ↦ D) E F i.toContinuousLinearMap).toLinearMap
-      norm_map' := i.norm_compContinuousMultilinearMap }
-  let p : D → FormalMultilinearSeries 𝕜 D E := fun x m ↦
-    if hm : (m : WithTop ℕ∞) ≤ n then
-      i.equivRange.symm.toContinuousLinearEquiv.toContinuousLinearMap.compContinuousMultilinearMap
-        ((q x m).codRestrict i.toLinearMap.range (hQ m hm x))
-    else 0
-  have hJp (m : ℕ) (hm : (m : WithTop ℕ∞) ≤ n) (x : D) : J m (p x m) = q x m := by
-    ext v
-    -- J is postcomposition by i, so its evaluation is definitionally i (p x m v).
-    -- Exposing this expression lets the range-equivalence cancellation below apply.
-    change i (p x m v) = q x m v
-    simp only [p, dite_eq_left hm, ContinuousLinearMap.compContinuousMultilinearMap_coe,
-      Function.comp_apply]
-    exact congrArg Subtype.val (i.equivRange.apply_symm_apply ⟨q x m v, hQ m hm x v⟩)
-  refine ⟨p, ?_⟩
-  constructor
-  · intro x
-    apply i.injective
-    rw [ContinuousMultilinearMap.curry0_apply]
-    -- Postcomposition by i at the unique zero-arity tuple is evaluation of J 0.
-    -- This definitional conversion puts the goal in the form established by hJp.
-    change J 0 (p x 0) 0 = i (f x)
-    rw [hJp 0 (by simp)]
-    exact hq.zero_eq x
-  · intro m hm x
-    have hm' : (m : WithTop ℕ∞) ≤ n := le_of_lt hm
-    have hs : ((m + 1 : ℕ) : WithTop ℕ∞) ≤ n := ENat.add_one_natCast_le_withTop_of_lt hm
-    have hc : Continuous (fun y ↦ p y m) :=
-      (J m).comp_continuous_iff.mp
-        (by simpa only [Function.comp_def, hJp m hm'] using hq.cont m hm')
-    have hd : (J m).toContinuousLinearMap.comp (p x (m + 1)).curryLeft =
-        (q x (m + 1)).curryLeft := by
-      ext v w
-      exact congrArg (fun a : D [×(m + 1)]→L[𝕜] F ↦ a (Fin.cons v w)) (hJp (m + 1) hs x)
-    exact HasFDerivAt.of_comp_of_isEmbedding hc.continuousAt
-      (J m).toContinuousLinearMap.hasFDerivAt (J m).isEmbedding
-      (by simpa only [hd] using hq.fderiv m hm x)
-      (Eventually.of_forall fun y ↦ hJp m hm' y)
-  · intro m hm
-    exact (J m).comp_continuous_iff.mp
-      (by simpa only [Function.comp_def, hJp m hm] using hq.cont m hm)
+  obtain ⟨p, hp⟩ := i.exists_hasFTaylorSeriesUpToOn_of_comp
+    (hasFTaylorSeriesUpToOn_univ_iff.2 hq) (fun m hm x _ v ↦ hQ m hm x v)
+  exact ⟨p, hasFTaylorSeriesUpToOn_univ_iff.1 hp⟩
 
 section ClosedCoverOperations
 

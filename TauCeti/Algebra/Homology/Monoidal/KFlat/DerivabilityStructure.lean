@@ -18,15 +18,15 @@ file defines the object property `CochainComplex.kFlat C` and full subcategory
 `CochainComplex.KFlat.quasiIso C` of quasi-isomorphisms between K-flat complexes and the inclusion
 localizer morphism `CochainComplex.KFlat.localizerMorphism C`.
 
-Suppose countable coproducts and sequential colimits in `C` are exact and commute with tensoring on
-the right, and `C` carries a functor `E : C ⥤ C` and a natural transformation `p : E ⟶ 𝟭 C` such
-that every `p.app X` is an epimorphism and every `E.obj X` is flat. Then the functorial
-cell-attachment resolution `CochainComplex.kFlatResolutionFunctor E p` from
-`TauCeti.Algebra.Homology.Monoidal.KFlat.Resolution` lands in `CochainComplex.KFlat C`, and every
-component of `CochainComplex.kFlatResolutionNatTrans E p` is a quasi-isomorphism. Consequently,
-`CochainComplex.KFlat.localizerMorphism C` admits left resolutions of arrows, induces an equivalence
-on localized categories, has connected left-resolution categories, and forms a left derivability
-structure.
+Suppose sequential colimits in `C` are exact, sequential colimits and countable coproducts in `C`
+commute with tensoring on the right, and `C` carries a functor `E : C ⥤ C` and a natural
+transformation `p : E ⟶ 𝟭 C` such that every `p.app X` is an epimorphism and every `E.obj X` is
+flat. Then the functorial cell-attachment resolution `CochainComplex.kFlatResolutionFunctor E p`
+from `TauCeti.Algebra.Homology.Monoidal.KFlat.Resolution` lands in `CochainComplex.KFlat C`, and
+every component of `CochainComplex.kFlatResolutionNatTrans E p` is a quasi-isomorphism.
+Consequently, `CochainComplex.KFlat.localizerMorphism C` admits left resolutions of arrows, induces
+an equivalence on localized categories, has connected left-resolution categories, and forms a left
+derivability structure.
 
 ## Main definitions
 
@@ -40,10 +40,10 @@ structure.
 * `CochainComplex.KFlat.hasLeftResolutions_arrow_localizerMorphism`,
   `CochainComplex.KFlat.isLocalizedEquivalence_localizerMorphism`,
   `CochainComplex.KFlat.isConnected_leftResolution_localizerMorphism`,
-  `CochainComplex.KFlat.isLeftDerivabilityStructure_localizerMorphism`: when countable coproducts
-  and sequential colimits in `C` are exact and commute with tensoring on the right and `C` admits a
-  functorial flat epimorphic cover `(E, p)`, `CochainComplex.KFlat.localizerMorphism C` is a left
-  derivability structure.
+  `CochainComplex.KFlat.isLeftDerivabilityStructure_localizerMorphism`: when sequential
+  colimits in `C` are exact, sequential colimits and countable coproducts commute with tensoring on
+  the right, and `C` admits a functorial flat epimorphic cover `(E, p)`,
+  `CochainComplex.KFlat.localizerMorphism C` is a left derivability structure.
 * `CochainComplex.exists_quasiIso_isKFlat_of_hasLeftResolutions`: when the K-flat localizer
   morphism has left resolutions, every cochain complex receives a quasi-isomorphism from a K-flat
   complex.
@@ -164,7 +164,7 @@ variable {C}
 variable (E : C ⥤ C) (p : E ⟶ 𝟭 C)
   [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C]
   [∀ X : C, PreservesColimitsOfShape ℕ (tensorRight X)]
-  [HasColimitsOfShape (Discrete ℤ) C] [HasExactColimitsOfShape (Discrete ℤ) C]
+  [HasColimitsOfShape (Discrete ℤ) C]
   [∀ X : C, PreservesColimitsOfShape (Discrete ℤ) (tensorRight X)]
   [∀ X : C, Epi (p.app X)]
   [∀ X : C, PreservesFiniteLimits (tensorLeft (E.obj X))]
@@ -177,18 +177,19 @@ private def liftedResolutionFunctor : CochainComplex C ℤ ⥤ KFlat C :=
 
 include E p
 
-/-- When countable coproducts and sequential colimits in `C` are exact and commute with tensoring on
-the right and `(E, p)` is a functorial flat epimorphic cover, the K-flat localizer morphism admits
-left resolutions in the category of arrows. -/
+/-- When sequential colimits in `C` are exact, sequential colimits and countable coproducts commute
+with tensoring on the right, and `(E, p)` is a functorial flat epimorphic cover, the K-flat
+localizer morphism admits left resolutions in the category of arrows. -/
 theorem hasLeftResolutions_arrow_localizerMorphism :
     (localizerMorphism C).arrow.HasLeftResolutions :=
   (localizerMorphism C).hasLeftResolutions_arrow_of_functorial_resolutions
     (ρ := liftedResolutionFunctor E p) (kFlatResolutionNatTrans E p)
     fun K ↦ (HomologicalComplex.mem_quasiIso_iff _).2 (quasiIso_kFlatResolutionNatTrans_app E p K)
 
-/-- When countable coproducts and sequential colimits in `C` are exact and commute with tensoring on
-the right and `(E, p)` is a functorial flat epimorphic cover, the inclusion of K-flat complexes
-induces an equivalence on localized categories with respect to quasi-isomorphisms. -/
+/-- When sequential colimits in `C` are exact, sequential colimits and countable coproducts commute
+with tensoring on the right, and `(E, p)` is a functorial flat epimorphic cover, the inclusion of
+K-flat complexes induces an equivalence on localized categories with respect to
+quasi-isomorphisms. -/
 theorem isLocalizedEquivalence_localizerMorphism :
     (localizerMorphism C).IsLocalizedEquivalence :=
   (localizerMorphism C).isLocalizedEquivalence_of_functorial_left_resolutions
@@ -196,9 +197,9 @@ theorem isLocalizedEquivalence_localizerMorphism :
     (fun K ↦ (HomologicalComplex.mem_quasiIso_iff _).2
       (quasiIso_kFlatResolutionNatTrans_app E p K)) rfl
 
-/-- When countable coproducts and sequential colimits in `C` are exact and commute with tensoring on
-the right and `(E, p)` is a functorial flat epimorphic cover, the category of K-flat left
-resolutions of every cochain complex `K` is connected. -/
+/-- When sequential colimits in `C` are exact, sequential colimits and countable coproducts commute
+with tensoring on the right, and `(E, p)` is a functorial flat epimorphic cover, the category of
+K-flat left resolutions of every cochain complex `K` is connected. -/
 theorem isConnected_leftResolution_localizerMorphism (K : CochainComplex C ℤ) :
     IsConnected ((localizerMorphism C).LeftResolution K) :=
   (localizerMorphism C).isConnected_leftResolution_of_functorial_resolutions
@@ -206,9 +207,10 @@ theorem isConnected_leftResolution_localizerMorphism (K : CochainComplex C ℤ) 
     (fun L ↦ (HomologicalComplex.mem_quasiIso_iff _).2
       (quasiIso_kFlatResolutionNatTrans_app E p L)) K
 
-/-- **The K-flat left derivability structure.** When countable coproducts and sequential colimits in
-`C` are exact and commute with tensoring on the right and `(E, p)` is a functorial flat epimorphic
-cover, `CochainComplex.KFlat.localizerMorphism C` is a left derivability structure. -/
+/-- **The K-flat left derivability structure.** When sequential colimits in `C` are exact,
+sequential colimits and countable coproducts commute with tensoring on the right, and `(E, p)` is a
+functorial flat epimorphic cover, `CochainComplex.KFlat.localizerMorphism C` is a left derivability
+structure. -/
 theorem isLeftDerivabilityStructure_localizerMorphism :
     (localizerMorphism C).IsLeftDerivabilityStructure :=
   (localizerMorphism C).isLeftDerivabilityStructure_of_functorial_resolutions

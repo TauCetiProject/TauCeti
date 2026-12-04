@@ -56,15 +56,20 @@ bubbling points are bounds near each of their points
 
 The structures `J_L` are taken cylindrical beyond some height `T₀` on each end of `S`, with end
 structures independent of `L`. On the capped end this forces `J_L` to be constant near `1`, as the
-structures of the family are near the pole of the inserted plane. The bubbles at the points of
-`Z`, the regularity of the limit, the Floer cylinders breaking off along the two ends and the
-long-neck end `L → ∞` are not treated here.
+structures of the family are near the pole of the inserted plane. For smooth solutions the limit
+is a `C¹` solution for the limit neck length off `Z`
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Regularity`). The bubbles at
+the points of `Z`, the Floer cylinders breaking off along the two ends and the long-neck end
+`L → ∞` are not treated here.
 
 ## Main results
 
 * `exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_capping_ne_zero`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`: compactness off finitely many bubbling points on the
   whole capped plane `ℂ ∖ {0}` for the capping family in a closed manifold.
+* `integrableOn_and_setIntegral_floerEnergyDensity_capping_le`, in the same namespace: the energy
+  of a solution of the capping family over every measurable part of the capped plane is at most its
+  change of capped action plus the curvature allowance.
 
 ## References
 
@@ -116,28 +121,28 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {Hb : Puncture → ℝ → M → ℝ} {e : M → F}
 
 omit [I.Boundaryless] in
-/-- Over a compact window of neck lengths and a compact part of the capped plane, the pushforwards
-through `e` of the Hamiltonian vector fields of the components of the capping family are
-bounded. -/
-private theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_capping_le
+/-- Over a compact set of neck lengths `L > 4` and points of the capped plane `S₀ = ℂ ∖ {0}`, the
+pushforwards through `e` of the Hamiltonian vector fields of the components of the capping family
+are bounded. -/
+theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_capping_le
     (hω : ω.IsNondegenerate) (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r))) {C : Set ℝ}
-    {D : Set (ℝ × ℝ)} (hC : IsCompact C) (hC₄ : C ⊆ Ioi 4) (hD : IsCompact D)
-    (hD₀ : ∀ z ∈ D, equivRealProdCLM.symm z ≠ 0) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
-    ∃ B, ∀ L ∈ C, ∀ z ∈ D, ∀ x,
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r)))
+    {D : Set (ℝ × (ℝ × ℝ))} (hD : IsCompact D)
+    (hD₀ : D ⊆ Ioi 4 ×ˢ {z | equivRealProdCLM.symm z ≠ 0}) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ B, ∀ q ∈ D, ∀ x,
       ‖mvfderiv I e x (ω.hamiltonianVectorField (fun y ↦ plumbedPerturbation
-        (Pi.single inf (Hb one)) Hb one L (equivRealProdCLM.symm z) y 1) x)‖ ≤ B ∧
+        (Pi.single inf (Hb one)) Hb one q.1 (equivRealProdCLM.symm q.2) y 1) x)‖ ≤ B ∧
       ‖mvfderiv I e x (ω.hamiltonianVectorField (fun y ↦ plumbedPerturbation
-        (Pi.single inf (Hb one)) Hb one L (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ B := by
-  have hB (w : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact
-    (hC.prod hD) he (f := fun (p : ℝ × (ℝ × ℝ)) y ↦
+        (Pi.single inf (Hb one)) Hb one q.1 (equivRealProdCLM.symm q.2) y Complex.I) x)‖ ≤ B := by
+  have hB (w : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he
+    (f := fun (p : ℝ × (ℝ × ℝ)) y ↦
       plumbedPerturbation (Pi.single inf (Hb one)) Hb one p.1 (equivRealProdCLM.symm p.2) y w)
     fun p hp x ↦ (contMDiffAt_uncurry_plumbedPerturbation_single_inf_apply (q := one) (by simp)
-      hHb hHbs w (hC₄ hp.1) (eq_endCenter_one_or_of_ne_zero (hD₀ _ hp.2)) x).of_le (by norm_num)
+      hHb hHbs w (hD₀ hp).1 (eq_endCenter_one_or_of_ne_zero (hD₀ hp).2) x).of_le (by norm_num)
   obtain ⟨Bs, hBs⟩ := hB 1
   obtain ⟨Bt, hBt⟩ := hB Complex.I
-  exact ⟨max Bs Bt, fun L hL z hz x ↦ ⟨(hBs (L, z) ⟨hL, hz⟩ x).trans (le_max_left _ _),
-    (hBt (L, z) ⟨hL, hz⟩ x).trans (le_max_right _ _)⟩⟩
+  exact ⟨max Bs Bt, fun q hq x ↦ ⟨(hBs q hq x).trans (le_max_left _ _),
+    (hBt q hq x).trans (le_max_right _ _)⟩⟩
 
 /-- **On the pair of pants.** With the Hamiltonian of the capped end set to `0`, the capping
 family is cylindrical on the three ends of `S = ℂ ∖ {0, 1}` beyond a height that serves every neck
@@ -214,8 +219,10 @@ private theorem exists_pos_forall_subseq_off_finset_thricePuncturedSphereReal_ca
       (prod_mono inter_subset_right subset_rfl))
     (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK Complex.I) α).mono
       (prod_mono inter_subset_right subset_rfl))
-    hJt hJc (fun D hD hDS ↦ exists_forall_norm_mvfderiv_hamiltonianVectorField_capping_le hω hHb
-      hHbs hC hC₄ hD (fun z hz ↦ (mem_thricePuncturedSphereReal_iff.1 (hDS hz)).1) he)
+    hJt hJc (fun D hD hDS ↦ (exists_forall_norm_mvfderiv_hamiltonianVectorField_capping_le hω hHb
+      hHbs (hC.prod hD)
+      (Set.prod_mono hC₄ fun _ hz ↦ (mem_thricePuncturedSphereReal_iff.1 (hDS hz)).1) he).imp
+        fun _ h L hL z hz ↦ h (L, z) ⟨hL, hz⟩)
     (T₀ := max T₀ b)
     (fun L hL q w x hw ↦ plumbedPerturbation_single_inf_eq_smul_endAngularForm (by simp)
       ((by norm_num : (2 : ℝ) < 4).trans (hC₄ hL)) q ((hb hL).trans ((le_max_right _ _).trans hw))
@@ -228,9 +235,11 @@ private theorem exists_pos_forall_subseq_off_finset_thricePuncturedSphereReal_ca
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The energy over the parts of the capped plane.** For a solution `u` of the capping family of
 neck length `L > 4` whose change of capped action is at most `A`, under the hypotheses of the
-capping-family energy bound, the energy density is integrable over every measurable part `Ω` of
-the capped plane, with integral at most `A + Bb 1 + ∑ r, Bb r`. -/
-private theorem integrableOn_and_setIntegral_floerEnergyDensity_capping_le
+capping-family energy bound
+(`IsNondegenerate.setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_le` in the namespace
+`TauCeti.SmoothTwoForm`), the energy density is integrable over every measurable part `Ω` of the
+capped plane, with integral at most `A + Bb 1 + ∑ r, Bb r`. -/
+theorem integrableOn_and_setIntegral_floerEnergyDensity_capping_le
     (hω : ω.IsNondegenerate) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) {L : ℝ} (hL : 4 < L)
     {Bb : Puncture → ℝ} (hBb : ∀ r t x, |Hb r t x| ≤ Bb r) {u : ℝ × ℝ → M}
@@ -371,12 +380,13 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_capping_ne_zero
       (fun D hD hDS ↦ hJc D hD fun z hz ↦ hSS₀ (hDS hz)) hJe he he_inj
   obtain ⟨κ, hκ, hκD⟩ := hJc _ hD₀ hD₀₀
   obtain ⟨B', hB'⟩ :=
-    exists_forall_norm_mvfderiv_hamiltonianVectorField_capping_le hω hHb hHbs hC hC₄ hD₀ hD₀₀ he
+    exists_forall_norm_mvfderiv_hamiltonianVectorField_capping_le hω hHb hHbs (hC.prod hD₀)
+      (Set.prod_mono hC₄ fun _ hz ↦ hD₀₀ hz) he
   obtain ⟨δ₂, hδ₂, hdisc⟩ :=
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_capping hHb hHbs
       hBb hW hC hC₄ hD₀ hD₀₀ ((prod_mono subset_rfl hD₀₀).trans hCW) hJ hJt
       (fun x ↦ (he x).mdifferentiableAt one_ne_zero) he_inj hκ hκD
-      (fun L hL z hz x ↦ (hB' L hL z hz x).1) fun L hL z hz x ↦ (hB' L hL z hz x).2
+      (fun L hL z hz x ↦ (hB' (L, z) ⟨hL, hz⟩ x).1) fun L hL z hz x ↦ (hB' (L, z) ⟨hL, hz⟩ x).2
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun L u x₀ x_inf A hLC hu hfl hx₀ hx_inf hE hAr hR hA ↦ ?_⟩
   -- The Floer energy over every measurable part of `S₀` is integrable and at most
   -- `A + Bb 1 + ∑ r, Bb r`.

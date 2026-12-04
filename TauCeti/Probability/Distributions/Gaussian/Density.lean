@@ -34,6 +34,11 @@ square root
 of the covariance, which contributes the Jacobian `√(det S)` and turns the isotropic quadratic
 form into the one of `S⁻¹`.
 
+The real-valued density is continuous in the observation
+(`continuous_multivariateGaussianPDFReal`). For a positive covariance determinant the shifted
+and scaled density has a positive lower bound on each ball
+(`exists_pos_le_multivariateGaussianPDFReal_of_norm_le`).
+
 ## Main definitions
 
 * `TauCeti.Probability.multivariateGaussianPDFReal` — the real-valued density;
@@ -63,7 +68,10 @@ form into the one of `S⁻¹`.
   and the identification of `MeasureTheory.pdf`;
 * `TauCeti.Probability.rnDeriv_multivariateGaussian` — the Radon–Nikodym derivative;
 * `TauCeti.Probability.multivariateGaussian_absolutelyContinuous` — absolute continuity with
-  respect to Lebesgue measure;
+  respect to Lebesgue measure, and `TauCeti.Probability.multivariateGaussian_absolutelyContinuous'`
+  for the converse;
+* `TauCeti.Probability.multivariateGaussian_absolutelyContinuous_multivariateGaussian` — hence
+  any two such laws are absolutely continuous with respect to each other;
 * `TauCeti.Probability.ae_ne_zero_multivariateGaussian` — hence, in positive dimension, the law is
   almost surely nonzero;
 * `TauCeti.Probability.mutuallySingular_multivariateGaussian_volume` — singularity at every
@@ -133,6 +141,32 @@ theorem multivariateGaussianPDFReal_pos (hdet : 0 < S.det) (m : EuclideanSpace �
   rw [multivariateGaussianPDFReal]
   positivity
 
+/-- The real-valued Gaussian density is continuous in the observation for every mean and
+covariance parameter. -/
+@[fun_prop]
+theorem continuous_multivariateGaussianPDFReal (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
+    Continuous (multivariateGaussianPDFReal m S) := by
+  rw [multivariateGaussianPDFReal_def]
+  have hlin := S⁻¹.toEuclideanLin.continuous_of_finiteDimensional
+  fun_prop
+
+/-- The Gaussian likelihood at `y` is bounded below by a positive constant on a ball of
+data points when the covariance determinant is positive. -/
+theorem exists_pos_le_multivariateGaussianPDFReal_of_norm_le
+    (hdet : 0 < S.det) (c R : ℝ) (m y : EuclideanSpace ℝ ι) :
+    ∃ ε > 0, ∀ x : EuclideanSpace ℝ ι, ‖x‖ ≤ R →
+      ε ≤ multivariateGaussianPDFReal m S (y - c • x) := by
+  let p (x : EuclideanSpace ℝ ι) := multivariateGaussianPDFReal m S (y - c • x)
+  have harg : Continuous (fun x : EuclideanSpace ℝ ι ↦ y - c • x) := by fun_prop
+  obtain ⟨a, _, ha⟩ :=
+    (isCompact_closedBall (0 : EuclideanSpace ℝ ι) (max R 0)).exists_isMinOn
+      (Metric.nonempty_closedBall.mpr (le_max_right R 0))
+      ((continuous_multivariateGaussianPDFReal m S).comp harg).continuousOn
+  refine ⟨p a, multivariateGaussianPDFReal_pos hdet _ _, ?_⟩
+  intro x hx
+  exact isMinOn_iff.mp ha x
+    (by simpa only [Metric.mem_closedBall, dist_zero_right] using hx.trans (le_max_left R 0))
+
 /-- The real-valued density is nonnegative at every covariance parameter. At a negative
 determinant the real power `S.det ^ (-1/2)` vanishes, so the density is `0` there. -/
 theorem multivariateGaussianPDFReal_nonneg (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ)
@@ -174,9 +208,8 @@ theorem toReal_multivariateGaussianPDF (m : EuclideanSpace ℝ ι) (S : Matrix �
 /-- The real-valued density is measurable. -/
 @[fun_prop]
 theorem measurable_multivariateGaussianPDFReal (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
-    Measurable (multivariateGaussianPDFReal m S) := by
-  unfold multivariateGaussianPDFReal
-  fun_prop
+    Measurable (multivariateGaussianPDFReal m S) :=
+  (continuous_multivariateGaussianPDFReal m S).measurable
 
 /-- The `ℝ≥0∞`-valued density is measurable. -/
 @[fun_prop]
@@ -393,6 +426,22 @@ theorem multivariateGaussian_absolutelyContinuous (hS : S.PosDef) (m : Euclidean
     multivariateGaussian m S ≪ volume := by
   rw [multivariateGaussian_eq_withDensity hS]
   exact withDensity_absolutelyContinuous _ _
+
+/-- Lebesgue measure is absolutely continuous with respect to a nondegenerate multivariate Gaussian
+law, whose density is positive everywhere. -/
+theorem multivariateGaussian_absolutelyContinuous' (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    volume ≪ multivariateGaussian m S := by
+  rw [multivariateGaussian_eq_withDensity hS]
+  exact withDensity_absolutelyContinuous' (measurable_multivariateGaussianPDF m S).aemeasurable
+    (.of_forall fun x ↦ (multivariateGaussianPDF_pos hS.det_pos m x).ne')
+
+/-- Two nondegenerate multivariate Gaussian laws are absolutely continuous with respect to each
+other. -/
+theorem multivariateGaussian_absolutelyContinuous_multivariateGaussian {S' : Matrix ι ι ℝ}
+    (hS : S.PosDef) (hS' : S'.PosDef) (m m' : EuclideanSpace ℝ ι) :
+    multivariateGaussian m S ≪ multivariateGaussian m' S' :=
+  (multivariateGaussian_absolutelyContinuous hS m).trans
+    (multivariateGaussian_absolutelyContinuous' hS' m')
 
 /-- In positive dimension, a multivariate Gaussian vector with positive-definite covariance is
 almost surely nonzero. -/

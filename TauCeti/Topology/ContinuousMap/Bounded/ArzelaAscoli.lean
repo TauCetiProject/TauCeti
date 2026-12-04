@@ -31,6 +31,15 @@ Montel's theorem.
 In sequential form, a sequence of functions on a compact set `S` with a common modulus of
 continuity, whose values on `S` are uniformly close to compact sets, has a subsequence that is
 uniformly Cauchy on `S` (`IsCompact.exists_subseq_uniformCauchySeqOn_of_continuity_modulus`).
+
+On a domain that is only totally bounded, such as a bounded open set of a finite-dimensional space,
+a uniformly equicontinuous set of bounded continuous functions with values in a totally bounded set
+is totally bounded for the supremum distance (`TauCeti.totallyBounded_of_uniformEquicontinuous`).
+
+On a domain that is not compact, a set of bounded continuous functions vanishing outside a fixed
+compact set `K`, with values on `K` in a compact set and equicontinuous on `K`, is totally bounded
+(`IsCompact.totallyBounded_of_equicontinuousOn`). This gives the relative compactness of bounded
+sets of smooth functions supported in a fixed compact set.
 -/
 
 public section
@@ -130,3 +139,80 @@ theorem IsCompact.isCompactOperator_of_equicontinuousOn {K : Set α} (hK : IsCom
   refine ⟨_, hQ.image (continuous_compContinuous σ),
     Filter.mem_of_superset (Filter.inter_mem hV hRQ) fun f hf => ⟨_, hf.right, ext fun z => ?_⟩⟩
   simp [p, hf.left, hT, σ]
+
+namespace TauCeti
+
+/-- **Arzelà–Ascoli on a totally bounded space.** Let `X` be a totally bounded pseudometric space.
+A set of bounded continuous functions `X → Y` that is uniformly equicontinuous and takes its values
+in a totally bounded set is totally bounded for the supremum distance. Compactness of `X` is not
+needed once equicontinuity is uniform: the values on a finite `δ`-dense set, rounded to a finite
+net of the values, determine a function of the set up to a small error. -/
+theorem totallyBounded_of_uniformEquicontinuous {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] (hX : TotallyBounded (univ : Set X)) {s : Set Y} (hs : TotallyBounded s)
+    {A : Set (X →ᵇ Y)} (hAs : ∀ f ∈ A, ∀ x, f x ∈ s)
+    (hA : UniformEquicontinuous fun f : A ↦ ((f : X →ᵇ Y) : X → Y)) : TotallyBounded A := by
+  classical
+  refine Metric.totallyBounded_of_finite_discretization fun ε hε ↦ ?_
+  have hε' : 0 < ε / 8 := by positivity
+  obtain ⟨δ, hδ, hA⟩ := Metric.uniformEquicontinuous_iff.1 hA _ hε'
+  obtain ⟨tX, -, htXfin, htX⟩ := Metric.finite_approx_of_totallyBounded hX δ hδ
+  obtain ⟨tY, -, htYfin, htY⟩ := Metric.finite_approx_of_totallyBounded hs _ hε'
+  have := htXfin.fintype
+  have := htYfin.fintype
+  -- Round each value in `s` to a point of the finite net `tY`.
+  choose r hrt hr using fun y : s ↦ mem_iUnion₂.1 (htY y.property)
+  -- A function of `A` is recorded by the rounded values at the points of the finite net `tX`.
+  set R : A → X → Y := fun f a ↦ r ⟨f.val a, hAs f.val f.property a⟩
+  have hR : ∀ f : A, ∀ a, dist (f.val a) (R f a) < ε / 8 := fun f a ↦ Metric.mem_ball.1 (hr _)
+  refine ⟨tX → tY, inferInstance, fun f a ↦ ⟨R f a, hrt _⟩, fun f g hfg ↦ ?_⟩
+  refine ((BoundedContinuousFunction.dist_le (by positivity : 0 ≤ ε / 2)).2 fun x ↦ ?_).trans_lt
+    (by linarith)
+  obtain ⟨a, ha, hxa⟩ := mem_iUnion₂.1 (htX (mem_univ x))
+  have hf : dist (f.val x) (f.val a) < ε / 8 := hA x a (Metric.mem_ball.1 hxa) f
+  have hg : dist (g.val x) (g.val a) < ε / 8 := hA x a (Metric.mem_ball.1 hxa) g
+  have hfg : R f a = R g a := congrArg Subtype.val (congrFun hfg ⟨a, ha⟩)
+  have hfr := hR f a
+  have hgr := hR g a
+  rw [hfg] at hfr
+  have h₁ := dist_triangle4 (f.val x) (f.val a) (R g a) (g.val x)
+  have h₂ := dist_triangle_left (R g a) (g.val x) (g.val a)
+  linarith [dist_comm (g.val a) (g.val x)]
+
+end TauCeti
+
+/-- **Arzelà–Ascoli for functions vanishing outside a compact set.** A set of bounded continuous
+functions which vanish outside a fixed compact set `K`, take their values on `K` in a fixed compact
+set and are equicontinuous on `K` is totally bounded for the supremum distance: restriction to `K`
+preserves the distance between such functions. -/
+theorem IsCompact.totallyBounded_of_equicontinuousOn [T2Space F] [Zero F] {K : Set α}
+    (hK : IsCompact K) {A : Set (α →ᵇ F)} (hA0 : ∀ f ∈ A, ∀ x ∉ K, f x = 0) {Q : Set F}
+    (hQ : IsCompact Q) (hAQ : ∀ f ∈ A, ∀ x ∈ K, f x ∈ Q)
+    (hA : EquicontinuousOn ((↑) : A → α → F) K) : TotallyBounded A := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  let ρ : A → (K →ᵇ F) := fun f ↦ (f : α →ᵇ F).domRestrict K
+  -- Restriction to `K` preserves distances, since the functions vanish outside `K`.
+  have hρ : Isometry ρ := by
+    refine Isometry.of_dist_eq fun f g ↦ le_antisymm ?_ ?_
+    · refine (dist_le dist_nonneg).2 fun x ↦ ?_
+      simpa only [ρ, BoundedContinuousFunction.domRestrict_apply, Subtype.dist_eq] using
+        dist_coe_le_dist (x : α)
+    · refine (dist_le dist_nonneg).2 fun x ↦ ?_
+      by_cases hx : x ∈ K
+      · simpa only [ρ, BoundedContinuousFunction.domRestrict_apply] using
+          dist_coe_le_dist (f := ρ f) (g := ρ g) ⟨x, hx⟩
+      · rw [hA0 f f.property x hx, hA0 g g.property x hx, dist_self]
+        exact dist_nonneg
+  -- The restrictions to `K` have compact closure by the Arzelà–Ascoli theorem.
+  have hequi : Equicontinuous ((↑) : range ρ → K → F) := by
+    have h := ((equicontinuous_restrict_iff _).2 hA).comp (rangeSplitting ρ)
+    convert h using 2 with g
+    ext x
+    rw [← apply_rangeSplitting ρ g]
+    simp only [ρ, BoundedContinuousFunction.domRestrict_apply, Function.comp_apply,
+      Set.domRestrict_apply]
+  have hc : IsCompact (closure (range ρ)) :=
+    arzela_ascoli Q hQ (range ρ) (by rintro _ x ⟨f, rfl⟩; exact hAQ f f.property x x.property) hequi
+  have huniv : TotallyBounded (univ : Set A) := by
+    simpa using totallyBounded_preimage hρ.isUniformInducing
+      (hc.totallyBounded.subset subset_closure)
+  simpa using huniv.image uniformContinuous_subtypeVal

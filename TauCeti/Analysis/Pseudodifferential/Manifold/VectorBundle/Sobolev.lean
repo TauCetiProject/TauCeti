@@ -12,6 +12,8 @@ public import TauCeti.Analysis.Pseudodifferential.UniformSobolev
 public import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Sobolev.BesselPotential.LocalizedChangeOfVariables
 
 /-!
@@ -116,9 +118,13 @@ changes of variables are bounded on `H^s`
 * `isCompactOperator_sectionChartSobolevExtension_of_mem`: the extension is compact for
   `q < s - m`.
 * `sectionChartSobolevExtension_comp_of_mem`: extensions compose.
-* `sectionChartSobolevExtension_add_of_mem`, `sectionChartSobolevExtension_sub_of_mem` and
-  `sectionChartSobolevExtension_sum_of_mem`: extensions of sums and differences are the sums and
-  differences of the extensions.
+* `sectionChartSobolevExtension_add_of_mem`, `sectionChartSobolevExtension_sub_of_mem`,
+  `sectionChartSobolevExtension_smul_of_mem` and `sectionChartSobolevExtension_sum_of_mem`: the
+  extension is linear in the operator.
+* `continuous_sectionChartSobolevExtension_sum_smul` and
+  `continuous_inverse_sectionChartSobolevExtension_sum_smul`: along a continuous
+  finite-dimensional family `∑ₖ fₖ(y) Aₖ` of operators, the extensions and, when they are
+  bijective, their inverses depend continuously on the parameter in operator norm.
 * `exists_norm_chartReading_cutoffFrameCoeff_le` and `exists_norm_sectionChartReading_smul_le`:
   frame coefficients `H^s(M; E) → H^s(M)` and multiplication by a smooth section
   `H^q(M) → H^q(M; F)` are bounded.
@@ -625,39 +631,74 @@ theorem sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem {s
       (piMap_inclusion_sectionChartReading he' φ t' χ hχ b' hq)
       (exists_norm_sectionChartReading_apply_le hP hψ hρψ hqs')]
 
-/-- **Extensions of sums.** The extension to `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, of the sum of
-two classical pseudodifferential operators of order `m` between bundles is the sum of their
-extensions. -/
-theorem sectionChartSobolevExtension_add_of_mem
-    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hq : q ≤ s - m) :
-    sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (P + Q) s q =
-      sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q +
-        sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' Q s q :=
-  LinearMap.rangeClosureExtension_add (exists_norm_sectionChartReading_apply_le hP hψ hρψ hq)
-    (exists_norm_sectionChartReading_apply_le hQ hψ hρψ hq)
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **The extension of the identity.** The extension of the identity of `Γ(E)` to
+`H^s(M; E) → H^s(M; E)` is the identity. -/
+theorem sectionChartSobolevExtension_id_self :
+    sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b LinearMap.id s s = 1 :=
+  LinearMap.rangeClosureExtension_id_self
 
-/-- **Extensions of differences.** The extension to `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, of the
-difference of two classical pseudodifferential operators of order `m` between bundles is the
-difference of their extensions. -/
-theorem sectionChartSobolevExtension_sub_of_mem
-    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+/-- **The extension of the identity is the inclusion.** For `q ≤ s`, the extension of the identity
+of `Γ(E)` to `H^s(M; E) → H^q(M; E)` is the inclusion `H^s(M; E) ⊆ H^q(M; E)`. -/
+theorem sectionChartSobolevExtension_id_eq_sectionChartSobolevInclusion
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hqs : q ≤ s) :
+    sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b LinearMap.id s q =
+      sectionChartSobolevInclusion he ψ t ρ hρ b hqs := by
+  have h := sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem
+    (t := t) (hρ := hρ) (b := b) (he' := he) (φ := ψ) (t' := t) (hχ := hρ) (b' := b) (s := q)
+    (s' := s) (q := q) (q' := q)
+    id_mem_sectionClassicalPseudodifferentialOperators hψ hρψ hqs le_rfl (by simp) (by simpa)
+  rw [sectionChartSobolevExtension_id_self, sectionChartSobolevInclusion_self,
+    ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp, ContinuousLinearMap.id_comp] at h
+  exact h.symm
+
+/-- **Extensions of sums.** The extension to `H^s(M; E) → H^q(M; F)` of the sum of classical
+pseudodifferential operators `P, R : Γ(E) → Γ(F)` of orders `m` and `m'`, with `q ≤ s - m` and
+`q ≤ s - m'`, is the sum of their extensions. -/
+theorem sectionChartSobolevExtension_add_of_mem
+    {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m' : ℝ}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m')
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hq : q ≤ s - m)
+    (hq' : q ≤ s - m') :
+    sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (P + R) s q =
+      sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q +
+        sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' R s q :=
+  LinearMap.rangeClosureExtension_add (exists_norm_sectionChartReading_apply_le hP hψ hρψ hq)
+    (exists_norm_sectionChartReading_apply_le hR hψ hρψ hq')
+
+/-- **Extensions of differences.** The extension to `H^s(M; E) → H^q(M; F)` of the difference of
+classical pseudodifferential operators `P, R : Γ(E) → Γ(F)` of orders `m` and `m'`, with
+`q ≤ s - m` and `q ≤ s - m'`, is the difference of their extensions. -/
+theorem sectionChartSobolevExtension_sub_of_mem
+    {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m')
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hq : q ≤ s - m)
+    (hq' : q ≤ s - m') :
+    sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (P - R) s q =
+      sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q -
+        sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' R s q :=
+  LinearMap.rangeClosureExtension_sub (exists_norm_sectionChartReading_apply_le hP hψ hρψ hq)
+    (exists_norm_sectionChartReading_apply_le hR hψ hρψ hq')
+
+/-- **Extensions of scalar multiples.** The extension to `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, of
+a complex multiple `a P` of a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`
+is `a` times the extension of `P`. -/
+theorem sectionChartSobolevExtension_smul_of_mem (a : ℂ)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hq : q ≤ s - m) :
-    sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (P - Q) s q =
-      sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q -
-        sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' Q s q :=
-  LinearMap.rangeClosureExtension_sub (exists_norm_sectionChartReading_apply_le hP hψ hρψ hq)
-    (exists_norm_sectionChartReading_apply_le hQ hψ hρψ hq)
+    sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (a • P) s q =
+      a • sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q :=
+  LinearMap.rangeClosureExtension_smul a (exists_norm_sectionChartReading_apply_le hP hψ hρψ hq)
 
 /-- **Extensions of finite sums.** The extension to `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, of a
-finite sum of classical pseudodifferential operators of order `m` between bundles is the sum of
-their extensions. -/
+finite sum of classical pseudodifferential operators `Γ(E) → Γ(F)` of order `m` is the sum of their
+extensions. -/
 theorem sectionChartSobolevExtension_sum_of_mem {α : Type*} (S : Finset α)
     {A : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hA : ∀ k ∈ S, A k ∈ sectionClassicalPseudodifferentialOperators m)
@@ -669,6 +710,47 @@ theorem sectionChartSobolevExtension_sum_of_mem {α : Type*} (S : Finset α)
     rw [sum_apply, LinearMap.sum_apply, map_sum]
     exact Finset.sum_congr rfl fun k hk ↦
       sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (hA k hk) hψ hρψ hq u
+
+/-- **Extensions of continuous families.** For classical pseudodifferential operators
+`A₁, …, A_N : Γ(E) → Γ(F)` of order `m` and continuous complex functions `f₁, …, f_N` on a
+topological space `Y`, the extension of `∑ₖ fₖ(y) Aₖ` to `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`,
+depends continuously on `y` in operator norm. -/
+theorem continuous_sectionChartSobolevExtension_sum_smul {Y N : Type*} [TopologicalSpace Y]
+    [Fintype N]
+    {A : N → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hA : ∀ k, A k ∈ sectionClassicalPseudodifferentialOperators m) {f : N → Y → ℂ}
+    (hf : ∀ k, Continuous (f k)) (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hq : q ≤ s - m) :
+    Continuous fun y ↦
+      sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (∑ k, f k y • A k) s q := by
+  -- The extension of `∑ₖ fₖ(y) Aₖ` is `∑ₖ fₖ(y) • (extension of Aₖ)`.
+  have hext (y : Y) : sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b'
+      (∑ k, f k y • A k) s q =
+        ∑ k, f k y • sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (A k) s q := by
+    rw [sectionChartSobolevExtension_sum_of_mem _
+      (fun k _ ↦ Submodule.smul_mem _ _ (hA k)) hψ hρψ hq]
+    exact Finset.sum_congr rfl fun k _ ↦ sectionChartSobolevExtension_smul_of_mem _ (hA k) hψ hρψ hq
+  simp_rw [hext]
+  fun_prop
+
+/-- **Inverses along continuous families.** For classical pseudodifferential operators
+`A₁, …, A_N : Γ(E) → Γ(F)` of order `m` and continuous complex functions `f₁, …, f_N` on a
+topological space `Y`, suppose that the extension of `∑ₖ fₖ(y) Aₖ` to `H^s(M; E) → H^q(M; F)`,
+`q ≤ s - m`, is bijective for every `y`. Then its inverse `H^q(M; F) → H^s(M; E)` depends
+continuously on `y` in operator norm. -/
+theorem continuous_inverse_sectionChartSobolevExtension_sum_smul {Y N : Type*}
+    [TopologicalSpace Y] [Fintype N]
+    {A : N → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hA : ∀ k, A k ∈ sectionClassicalPseudodifferentialOperators m) {f : N → Y → ℂ}
+    (hf : ∀ k, Continuous (f k)) (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hq : q ≤ s - m)
+    (hbij : ∀ y, Function.Bijective
+      (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (∑ k, f k y • A k) s q)) :
+    Continuous fun y ↦
+      (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (∑ k, f k y • A k) s
+        q).inverse :=
+  (continuous_sectionChartSobolevExtension_sum_smul hA hf hψ hρψ hq).clm_inverse
+    fun y ↦ ContinuousLinearMap.isInvertible_iff_bijective.2 (hbij y)
 
 section FrameCoefficients
 

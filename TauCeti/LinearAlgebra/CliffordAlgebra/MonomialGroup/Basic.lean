@@ -101,6 +101,8 @@ of `G` trivial on `ε`, each for exactly one `t`.
 
 * `CliffordAlgebra.mem_monomialGroup_iff`: **the normal form**: a unit lies in the group exactly
   when its value is `e_s` or `-e_s` for some finite index set `s`.
+  Its two directions are `CliffordAlgebra.exists_val_eq_basis_or_of_mem_monomialGroup` and
+  `CliffordAlgebra.mem_monomialGroup_of_val_eq_basis_or`.
 * `CliffordAlgebra.mem_center_monomialGroup_iff`: a signed basis monomial is central exactly when
   it can be written as `±e_s` with `s` empty or `s` the full odd-cardinality index set (over a
   trivial ring the support is not unique, and every element is central).
@@ -630,64 +632,78 @@ section NormalForm
 
 variable [Invertible (2 : R)] [LinearOrder I] {b : Module.Basis I R M}
 
+/-- Every element of the group of signed monomials is a signed basis monomial: for an orthogonal
+basis whose generators square to `±1`, a unit in `CliffordAlgebra.monomialGroup Q b` has value
+`e_s` or `-e_s` for a finite index set `s`. -/
+theorem exists_val_eq_basis_or_of_mem_monomialGroup (hb : (QuadraticMap.associated Q).IsOrthoᵢ b)
+    (hQ : ∀ i, Q (b i) = 1 ∨ Q (b i) = -1) {u : (CliffordAlgebra Q)ˣ} (hu : u ∈ monomialGroup Q b) :
+    ∃ s, (u : CliffordAlgebra Q) = basis Q b s ∨ (u : CliffordAlgebra Q) = -basis Q b s := by
+  -- The signed monomials contain the generators and are closed under products and inverses.
+  induction hu using Subgroup.closure_induction with
+  | mem u hu =>
+    rcases hu with hu | ⟨i, hu⟩
+    · exact ⟨∅, Or.inr (by rw [hu, basis_empty])⟩
+    · exact ⟨{i}, Or.inl (by rw [hu, basis_singleton])⟩
+  | one => exact ⟨∅, Or.inl (by rw [Units.val_one, basis_empty])⟩
+  | mul u v _ _ hu hv =>
+    obtain ⟨s, hs⟩ := hu
+    obtain ⟨t, ht⟩ := hv
+    rw [Units.val_mul]
+    exact ⟨s ∆ t, mul_eq_or_of_eq_basis_or hb hQ hs ht⟩
+  | inv u _ hu =>
+    obtain ⟨s, hs⟩ := hu
+    refine ⟨s, ?_⟩
+    -- `u * u = ±1`, so `u⁻¹ = ±u`.
+    have huu : (u : CliffordAlgebra Q) * u = 1 ∨ (u : CliffordAlgebra Q) * u = -1 := by
+      rcases hs with hs | hs <;> simpa only [hs, neg_mul_neg] using basis_mul_self_eq_or hb hQ s
+    rcases huu with h | h
+    · rw [Units.inv_eq_of_mul_eq_one_right h]
+      exact hs
+    · have hneg : (u : CliffordAlgebra Q) * -u = 1 := by rw [mul_neg, h, neg_neg]
+      rw [Units.inv_eq_of_mul_eq_one_right hneg]
+      rcases hs with hs | hs <;> rw [hs] <;> simp
+
+/-- Every signed basis monomial lies in the group of signed monomials: for an orthogonal basis,
+a unit with value `e_s` or `-e_s` lies in `CliffordAlgebra.monomialGroup Q b` when the generators
+indexed by `s` square to units. -/
+theorem mem_monomialGroup_of_val_eq_basis_or (hb : (QuadraticMap.associated Q).IsOrthoᵢ b)
+    {s : Finset I} (hQ : ∀ i ∈ s, IsUnit (Q (b i))) {u : (CliffordAlgebra Q)ˣ}
+    (hs : (u : CliffordAlgebra Q) = basis Q b s ∨ (u : CliffordAlgebra Q) = -basis Q b s) :
+    u ∈ monomialGroup Q b := by
+  -- The generators are peeled off one at a time, starting from the least index.
+  induction s using Finset.induction_on_min generalizing u with
+  | empty =>
+    rw [basis_empty] at hs
+    rcases hs with hs | hs
+    · rw [Units.val_eq_one.mp hs]
+      exact one_mem _
+    · exact Subgroup.subset_closure (Or.inl hs)
+  | insert a s ha ih =>
+    -- The generator of `a` squares to the unit `Q (b a)`, so it is a unit.
+    let : Invertible (Q (b a)) := (hQ a (Finset.mem_insert_self a s)).invertible
+    let := invertibleιOfInvertible Q (b a)
+    let g := unitOfInvertible (ι Q (b a))
+    have hg : g ∈ monomialGroup Q b := mem_monomialGroup_of_val_eq_ι b rfl
+    have hgu : g⁻¹ * u ∈ monomialGroup Q b := by
+      refine ih (fun i hi ↦ hQ i (Finset.mem_insert_of_mem hi)) ?_
+      rw [basis_insert_of_forall_lt hb ha] at hs
+      -- Mathlib's `unitOfInvertible` has value `ι Q (b a)` and inverse `⅟(ι Q (b a))`.
+      simp only [g, unitOfInvertible, Units.inv_mk, Units.val_mul]
+      rcases hs with hs | hs
+      · exact Or.inl (by rw [hs, invOf_mul_cancel_left])
+      · exact Or.inr (by rw [hs, mul_neg, invOf_mul_cancel_left])
+    simpa using mul_mem hg hgu
+
 /-- **The normal form of the group of signed monomials**: for an orthogonal basis whose generators
 square to `±1`, a unit lies in `CliffordAlgebra.monomialGroup Q b` exactly when its value is
 `e_s` or `-e_s` for a finite index set `s`. -/
 theorem mem_monomialGroup_iff (hb : (QuadraticMap.associated Q).IsOrthoᵢ b)
     (hQ : ∀ i, Q (b i) = 1 ∨ Q (b i) = -1) {u : (CliffordAlgebra Q)ˣ} :
     u ∈ monomialGroup Q b ↔
-      ∃ s, (u : CliffordAlgebra Q) = basis Q b s ∨ (u : CliffordAlgebra Q) = -basis Q b s := by
-  constructor
-  · -- The signed monomials contain the generators and are closed under products and inverses.
-    intro hu
-    induction hu using Subgroup.closure_induction with
-    | mem u hu =>
-      rcases hu with hu | ⟨i, hu⟩
-      · exact ⟨∅, Or.inr (by rw [hu, basis_empty])⟩
-      · exact ⟨{i}, Or.inl (by rw [hu, basis_singleton])⟩
-    | one => exact ⟨∅, Or.inl (by rw [Units.val_one, basis_empty])⟩
-    | mul u v _ _ hu hv =>
-      obtain ⟨s, hs⟩ := hu
-      obtain ⟨t, ht⟩ := hv
-      rw [Units.val_mul]
-      exact ⟨s ∆ t, mul_eq_or_of_eq_basis_or hb hQ hs ht⟩
-    | inv u _ hu =>
-      obtain ⟨s, hs⟩ := hu
-      refine ⟨s, ?_⟩
-      -- `u * u = ±1`, so `u⁻¹ = ±u`.
-      have huu : (u : CliffordAlgebra Q) * u = 1 ∨ (u : CliffordAlgebra Q) * u = -1 := by
-        rcases hs with hs | hs <;> simpa only [hs, neg_mul_neg] using basis_mul_self_eq_or hb hQ s
-      rcases huu with h | h
-      · rw [Units.inv_eq_of_mul_eq_one_right h]
-        exact hs
-      · have hneg : (u : CliffordAlgebra Q) * -u = 1 := by rw [mul_neg, h, neg_neg]
-        rw [Units.inv_eq_of_mul_eq_one_right hneg]
-        rcases hs with hs | hs <;> rw [hs] <;> simp
-  · -- Peel off the generators one at a time, starting from the least index.
-    rintro ⟨s, hs⟩
-    induction s using Finset.induction_on_min generalizing u with
-    | empty =>
-      rw [basis_empty] at hs
-      rcases hs with hs | hs
-      · rw [Units.val_eq_one.mp hs]
-        exact one_mem _
-      · exact Subgroup.subset_closure (Or.inl hs)
-    | insert a s ha ih =>
-      -- The generator of `a` squares to `Q (b a) = ±1`, so it is a unit.
-      have hsq : Q (b a) * Q (b a) = 1 := by rcases hQ a with h | h <;> rw [h] <;> norm_num
-      let : Invertible (Q (b a)) := ⟨Q (b a), hsq, hsq⟩
-      let := invertibleιOfInvertible Q (b a)
-      let g := unitOfInvertible (ι Q (b a))
-      have hg : g ∈ monomialGroup Q b := mem_monomialGroup_of_val_eq_ι b rfl
-      have hgu : g⁻¹ * u ∈ monomialGroup Q b := by
-        refine ih ?_
-        rw [basis_insert_of_forall_lt hb ha] at hs
-        -- Mathlib's `unitOfInvertible` has value `ι Q (b a)` and inverse `⅟(ι Q (b a))`.
-        simp only [g, unitOfInvertible, Units.inv_mk, Units.val_mul]
-        rcases hs with hs | hs
-        · exact Or.inl (by rw [hs, invOf_mul_cancel_left])
-        · exact Or.inr (by rw [hs, mul_neg, invOf_mul_cancel_left])
-      simpa using mul_mem hg hgu
+      ∃ s, (u : CliffordAlgebra Q) = basis Q b s ∨ (u : CliffordAlgebra Q) = -basis Q b s :=
+  ⟨exists_val_eq_basis_or_of_mem_monomialGroup hb hQ,
+    fun ⟨_, hs⟩ ↦
+      mem_monomialGroup_of_val_eq_basis_or hb (fun i _ ↦ isUnit_of_eq_one_or_neg_one b hQ i) hs⟩
 
 /-- For an orthogonal basis whose generators square to `±1`, every basis vector `e_s` is the value
 of an element of the group of signed monomials. -/

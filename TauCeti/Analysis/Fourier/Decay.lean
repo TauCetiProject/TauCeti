@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 
+import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
@@ -58,6 +60,11 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
   frequency is the Fourier transform `𝓕 f ((2π)⁻¹ ξ)`.
 * `TauCeti.integrable_exp_neg_inner_smul`: multiplying an integrable function by the phase
   `exp(-i ⟪v, ξ⟫)` keeps it integrable.
+* `TauCeti.norm_exp_neg_inner_mul_I` and `TauCeti.hasLineDerivAt_exp_neg_inner_mul_I`: the phase
+  `exp(-i ⟪v, ξ⟫)` has norm `1`, and its derivative along `w` is `-i ⟪w, ξ⟫ exp(-i ⟪v, ξ⟫)`.
+* `TauCeti.integral_exp_smul_eq_of_hasLineDerivAt`: integration by parts against the phase, if
+  `g'` is the derivative of `g` along `w`, then
+  `∫ exp(-i ⟪v, ξ⟫) g' v dv = i ⟪w, ξ⟫ ∫ exp(-i ⟪v, ξ⟫) g v dv`.
 * `TauCeti.exists_abs_pow_mul_norm_fourierCoeff_le`: if `f : AddCircle T → ℂ` is `C^k` as a
   periodic function on `ℝ`, then `|n| ^ k * ‖fourierCoeff f n‖ ≤ C` for some `C`.
 * `TauCeti.summable_fourierCoeff_of_contDiff`: a `C²` function on the circle has summable Fourier
@@ -255,6 +262,55 @@ theorem integrable_exp_neg_inner_smul (hf : Integrable f) (ξ : V) :
     Complex.exp (-(⟪v, ξ⟫ * Complex.I))).aestronglyMeasurable.smul hf.aestronglyMeasurable)
     (ae_of_all _ fun v ↦ by simp [norm_smul, Complex.norm_exp])
 
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+open scoped RealInnerProductSpace in
+/-- The phase factor `exp(-i ⟪v, ξ⟫)` has norm `1`. -/
+theorem norm_exp_neg_inner_mul_I (v ξ : V) : ‖Complex.exp (-(⟪v, ξ⟫ * Complex.I))‖ = 1 := by
+  rw [Complex.norm_exp]
+  simp
+
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+open scoped RealInnerProductSpace in
+/-- The phase `v ↦ exp(-i ⟪v, ξ⟫)` has derivative `-i ⟪w, ξ⟫ exp(-i ⟪v, ξ⟫)` along `w`. -/
+theorem hasLineDerivAt_exp_neg_inner_mul_I (v ξ w : V) :
+    HasLineDerivAt ℝ (fun v : V ↦ Complex.exp (-(⟪v, ξ⟫ * Complex.I)))
+      (-(⟪w, ξ⟫ * Complex.I) * Complex.exp (-(⟪v, ξ⟫ * Complex.I))) v w := by
+  have h : HasDerivAt (fun t : ℝ ↦ -((⟪v, ξ⟫ : ℂ) * Complex.I) + (t : ℂ) * -(⟪w, ξ⟫ * Complex.I))
+      (-(⟪w, ξ⟫ * Complex.I)) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).ofReal_comp.mul_const (-((⟪w, ξ⟫ : ℂ) * Complex.I))
+      ).const_add (-((⟪v, ξ⟫ : ℂ) * Complex.I))
+  have hfun : (fun t : ℝ ↦ Complex.exp (-(⟪v + t • w, ξ⟫ * Complex.I))) =
+      fun t : ℝ ↦ Complex.exp (-((⟪v, ξ⟫ : ℂ) * Complex.I) + (t : ℂ) * -(⟪w, ξ⟫ * Complex.I)) := by
+    ext t
+    rw [inner_add_left, real_inner_smul_left]
+    push_cast
+    ring_nf
+  rw [HasLineDerivAt, hfun]
+  convert h.cexp using 1
+  simp [mul_comm]
+
+open MeasureTheory in
+open scoped RealInnerProductSpace in
+/-- **Integration by parts against the phase.** If `g'` is the derivative of `g` along `w`, and
+`g` and `g'` are integrable, then
+`∫ exp(-i ⟪v, ξ⟫) g'(v) dv = i ⟪w, ξ⟫ ∫ exp(-i ⟪v, ξ⟫) g(v) dv`. -/
+theorem integral_exp_smul_eq_of_hasLineDerivAt {g g' : V → E} {w : V} (hg : Integrable g)
+    (hg' : Integrable g') (hgd : ∀ v, HasLineDerivAt ℝ g (g' v) v w) (ξ : V) :
+    ∫ v, Complex.exp (-(⟪v, ξ⟫ * Complex.I)) • g' v =
+      (⟪w, ξ⟫ * Complex.I) • ∫ v, Complex.exp (-(⟪v, ξ⟫ * Complex.I)) • g v := by
+  have h := integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable
+    (B := ContinuousLinearMap.lsmul ℝ ℂ) (μ := volume)
+    (f := fun v : V ↦ Complex.exp (-(⟪v, ξ⟫ * Complex.I)))
+    (f' := fun v ↦ -(⟪w, ξ⟫ * Complex.I) * Complex.exp (-(⟪v, ξ⟫ * Complex.I)))
+    (g := g) (g' := g')
+    (by simpa only [ContinuousLinearMap.lsmul_apply, mul_smul, Pi.smul_def] using
+      (integrable_exp_neg_inner_smul hg ξ).smul (-(⟪w, ξ⟫ * Complex.I) : ℂ))
+    (by simpa only [ContinuousLinearMap.lsmul_apply] using integrable_exp_neg_inner_smul hg' ξ)
+    (by simpa only [ContinuousLinearMap.lsmul_apply] using integrable_exp_neg_inner_smul hg ξ)
+    (fun v _ ↦ hasLineDerivAt_exp_neg_inner_mul_I v ξ w) (fun v _ ↦ hgd v)
+  simp only [ContinuousLinearMap.lsmul_apply, mul_smul, integral_smul] at h
+  rw [h, neg_smul, neg_neg]
+
 section Circle
 
 open Complex
@@ -267,7 +323,7 @@ variable {T : ℝ} [hT : Fact (0 < T)]
 bounded. -/
 theorem exists_abs_pow_mul_norm_fourierCoeff_le {f : AddCircle T → ℂ} {k : ℕ}
     (hf : ContDiff ℝ k fun x : ℝ ↦ f x) :
-    ∃ C, ∀ n : ℤ, |(n : ℝ)| ^ k * ‖fourierCoeff f n‖ ≤ C := by
+    ∃ C, ∀ n : ℤ, |(n : ℝ)| ^ k * ‖AddCircle.fourierCoeff f n‖ ≤ C := by
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 0 + T)).exists_bound_of_continuousOn
     (hf.continuous_iteratedDeriv k le_rfl).continuousOn
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 ⟨le_rfl, by linarith [hT.out]⟩)
@@ -289,14 +345,15 @@ theorem exists_abs_pow_mul_norm_fourierCoeff_le {f : AddCircle T → ℂ} {k : �
     have hT0 : 0 < T ^ k := pow_pos hT.out k
     rw [div_pow]
     calc |(n : ℝ)| ^ k * _ = T ^ k / (2 * π) ^ k *
-        ((2 * π) ^ k * |(n : ℝ)| ^ k / T ^ k * ‖fourierCoeffOn _ (fun x : ℝ ↦ f x) n‖) := by
+        ((2 * π) ^ k * |(n : ℝ)| ^ k / T ^ k * ‖AddCircle.fourierCoeffOn _ (fun x : ℝ ↦ f x) n‖) :=
+            by
           field_simp
       _ ≤ T ^ k / (2 * π) ^ k * M := by gcongr
 
 /-- **A `C²` function on the circle has summable Fourier coefficients**, since they are
 `O(n⁻²)` (`exists_abs_pow_mul_norm_fourierCoeff_le`). -/
 theorem summable_fourierCoeff_of_contDiff {f : AddCircle T → ℂ}
-    (hf : ContDiff ℝ 2 fun x : ℝ ↦ f x) : Summable (fourierCoeff f) := by
+    (hf : ContDiff ℝ 2 fun x : ℝ ↦ f x) : Summable (AddCircle.fourierCoeff f) := by
   obtain ⟨C, hC⟩ := exists_abs_pow_mul_norm_fourierCoeff_le hf
   refine ((Real.summable_one_div_int_pow.mpr one_lt_two).mul_left C).of_norm_bounded_eventually ?_
   filter_upwards [Filter.eventually_cofinite_ne 0] with n hn
@@ -367,7 +424,7 @@ theorem norm_fourierCoeff_le_of_differentiableOn_strip {f : AddCircle T → ℂ}
     {δ M : ℝ} (hδ : 0 ≤ δ) (hfg : ∀ x : ℝ, f x = g x)
     (hper : ∀ z : ℂ, |z.im| ≤ δ → g (z + T) = g z)
     (hg : DifferentiableOn ℂ g {z | |z.im| ≤ δ}) (hM : ∀ z : ℂ, |z.im| ≤ δ → ‖g z‖ ≤ M)
-    (n : ℤ) : ‖fourierCoeff f n‖ ≤ M * Real.exp (-(2 * π * |(n : ℝ)| * δ / T)) := by
+    (n : ℤ) : ‖AddCircle.fourierCoeff f n‖ ≤ M * Real.exp (-(2 * π * |(n : ℝ)| * δ / T)) := by
   have hT0 : 0 < T := hT.out
   -- The contour of the coefficient integral is shifted to the horizontal line `Im z = y`, on the
   -- side of the real axis where the Fourier monomial `e^{-2πinz/T}` is small.
@@ -392,12 +449,12 @@ theorem norm_fourierCoeff_le_of_differentiableOn_strip {f : AddCircle T → ℂ}
     rw [hh, norm_mul, norm_exp, hre, mul_comm]
     exact mul_le_mul_of_nonneg_right (hM _ (by simp [hyδ])) (Real.exp_pos _).le
   -- The coefficient is `T⁻¹ ∫₀ᵀ h`, which is now bounded by the shifted integral.
-  rw [fourierCoeff_eq_fourierCoeffOn 0, fourierCoeffOn_eq_integral]
-  have hint : ∫ x in (0 : ℝ)..0 + T, fourier (-n) (x : AddCircle (0 + T - 0)) • f x =
+  rw [fourierCoeff_eq_fourierCoeffOn 0, AddCircle.fourierCoeffOn_eq_integral]
+  have hint : ∫ x in (0 : ℝ)..0 + T, AddCircle.fourier (-n) (x : AddCircle (0 + T - 0)) • f x =
       ∫ x in (0 : ℝ)..T, h x := by
     rw [zero_add]
     refine intervalIntegral.integral_congr fun x _ ↦ ?_
-    rw [fourier_coe_apply, hfg, smul_eq_mul, hh]
+    rw [AddCircle.fourier_coe_apply, hfg, smul_eq_mul, hh]
     congr 2
     push_cast
     ring
@@ -422,7 +479,8 @@ local instance decayTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 class `C²`, its Fourier coefficients on `[0, 2π]` are summable. -/
 theorem summable_fourierCoeffOn_circleMap_of_contDiff {φ : ℂ → ℂ}
     (hφ : ContDiff ℝ 2 fun θ ↦ φ (circleMap 0 1 θ)) :
-    Summable fun n : ℤ ↦ fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n := by
+    Summable fun n : ℤ ↦ AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n
+        := by
   convert summable_fourierCoeff_of_contDiff (f := fun x : AddCircle (2 * π) ↦ φ (toCircle x))
     (by simpa [coe_toCircle_coe_eq_circleMap] using hφ) using 1
   exact (funext (fourierCoeff_comp_toCircle φ)).symm

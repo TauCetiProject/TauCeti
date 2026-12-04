@@ -33,13 +33,15 @@ formula and expresses `#σ_K(n)` as the finite sum of `krasnerCount K n j` whene
 ## Main definitions
 
 * `TauCeti.krasnerCount K n j`: Krasner's box expression for the cardinality of
-  `{E ∈ σ_K(n) | E.wildExponent = j}`.
+  `{E ∈ σ_K(n) | E.wildExponent = j}`. It and its evaluation lemmas assume only that `𝒪[K]` is a
+  discrete valuation ring (as `TauCeti.eisensteinBox` does); the count theorems below assume that
+  `K` is a nonarchimedean local field.
 
 ## Main results
 
 * `TauCeti.krasnerCount_eq_zero_iff`, `TauCeti.krasnerCount_zero_left`,
   `TauCeti.krasnerCount_one_left`, `TauCeti.krasnerCount_of_not_dvd`: vanishing and tame
-  evaluation of `krasnerCount`.
+  evaluation of `krasnerCount` (the vanishing criterion assumes a finite residue field).
 * `TauCeti.ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_eq_mul_measure`,
   `TauCeti.ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_mul_pow`: measure and
   cleared-denominator stratum count identities.
@@ -69,8 +71,9 @@ open scoped IntermediateField ENNReal NNReal
 
 namespace TauCeti
 
-variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K]
+section DiscreteValuationRing
+
+variable {K : Type*} [Field K] [ValuativeRel K] [IsDiscreteValuationRing 𝒪[K]]
 
 open Classical in
 variable (K) in
@@ -109,9 +112,10 @@ theorem krasnerCount_of_not_isOreAdmissible {n j : ℕ} (h : ¬ IsOreAdmissible 
     krasnerCount K n j = 0 := by
   rw [krasnerCount, ite_eq_right h]
 
-/-- `krasnerCount K n j` vanishes if and only if `(n, j)` is not Ore-admissible over `𝒪[K]`. -/
+/-- For a finite residue field `𝓀[K]`, `krasnerCount K n j` vanishes if and only if `(n, j)` is not
+Ore-admissible over `𝒪[K]`. -/
 @[simp]
-theorem krasnerCount_eq_zero_iff {n j : ℕ} :
+theorem krasnerCount_eq_zero_iff [Finite 𝓀[K]] {n j : ℕ} :
     krasnerCount K n j = 0 ↔ ¬ IsOreAdmissible 𝒪[K] n j := by
   by_cases hadm : IsOreAdmissible 𝒪[K] n j
   · rw [iff_false_right (not_not.mpr hadm), krasnerCount_of_isOreAdmissible hadm]
@@ -149,6 +153,13 @@ theorem krasnerCount_of_not_dvd {n j : ℕ} (hp : ¬ ringChar 𝓀[K] ∣ n) :
     simp [Nat.card_Ico]
   · simp [hj, krasnerCount_of_not_isOreAdmissible
       (mt (isOreAdmissible_iff_eq_zero_of_not_dvd (R := 𝒪[K]) hp).mp hj)]
+
+end DiscreteValuationRing
+
+section LocalField
+
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K]
 
 /-- Core integral identity on `eisensteinBox K n j`: the `encard` of the stratum
 `{E ∈ σ_K(n) | E.wildExponent = j}` times `q ^ (-(n + j)) (1 - q⁻¹)` equals
@@ -306,5 +317,7 @@ theorem natCast_ncard_totallyRamifiedOfDegree_eq_sum_krasnerCount {n : ℕ} (hnK
   rw [ncard_totallyRamifiedOfDegree_eq_sum hnK, Nat.cast_sum]
   exact Finset.sum_congr rfl fun j _ ↦
     natCast_ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_eq_krasnerCount (K := K) n j
+
+end LocalField
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Derivative of the integral of `exp (u + t v)`
@@ -60,39 +61,11 @@ theorem hasDerivAt_integral_exp_add_mul {u v : X → ℝ} {t₀ : ℝ}
     simp only [Pi.sub_apply]
     field_simp
     ring
-  -- On `|t - t₀| < δ`, the bound `|v| ≤ δ⁻¹ exp (δ |v|)` gives
-  -- `|v e^(u + t v)| ≤ δ⁻¹ e^(u + t₀ v + 2 δ |v|)`,
-  -- which is at most `δ⁻¹ (e^(u + (t₀ + 2δ) v) + e^(u + (t₀ - 2δ) v))`.
   have hbound (x : X) (t : ℝ) (ht : t ∈ Metric.ball t₀ δ) :
       ‖v x * Real.exp (u x + t * v x)‖ ≤
         δ⁻¹ * (Real.exp (u x + (t₀ + 2 * δ) * v x) + Real.exp (u x + (t₀ - 2 * δ) * v x)) := by
-    have ht' : |t - t₀| ≤ δ := (Real.dist_eq t t₀ ▸ Metric.mem_ball.1 ht).le
-    have hv1 : |v x| ≤ δ⁻¹ * Real.exp (δ * |v x|) := by
-      rw [le_inv_mul_iff₀ hδ0]
-      linarith [Real.add_one_le_exp (δ * |v x|)]
-    have htv : t * v x ≤ t₀ * v x + δ * |v x| := by
-      have : (t - t₀) * v x ≤ δ * |v x| := by
-        calc (t - t₀) * v x ≤ |(t - t₀) * v x| := le_abs_self _
-          _ = |t - t₀| * |v x| := abs_mul _ _
-          _ ≤ δ * |v x| := by gcongr
-      linarith
-    rw [Real.norm_eq_abs, abs_mul, Real.abs_exp]
-    calc |v x| * Real.exp (u x + t * v x)
-        ≤ δ⁻¹ * Real.exp (δ * |v x|) * Real.exp (u x + t * v x) := by gcongr
-      _ = δ⁻¹ * Real.exp (u x + t * v x + δ * |v x|) := by
-        rw [mul_assoc, ← Real.exp_add]; ring_nf
-      _ ≤ δ⁻¹ * Real.exp (u x + t₀ * v x + 2 * δ * |v x|) := by
-        gcongr δ⁻¹ * Real.exp ?_
-        linarith
-      _ ≤ _ := by
-        gcongr
-        rcases le_total 0 (v x) with h | h
-        · rw [abs_of_nonneg h,
-            show u x + t₀ * v x + 2 * δ * v x = u x + (t₀ + 2 * δ) * v x by ring]
-          exact le_add_of_nonneg_right (Real.exp_pos _).le
-        · rw [abs_of_nonpos h,
-            show u x + t₀ * v x + 2 * δ * -v x = u x + (t₀ - 2 * δ) * v x by ring]
-          exact le_add_of_nonneg_left (Real.exp_pos _).le
+    rw [Real.norm_eq_abs]
+    exact TauCeti.abs_mul_exp_add_mul_le hδ0 (Real.dist_eq t t₀ ▸ Metric.mem_ball.1 ht).le
   have hderiv (x : X) (t : ℝ) :
       HasDerivAt (fun t ↦ Real.exp (u x + t * v x)) (v x * Real.exp (u x + t * v x)) t := by
     have := (((hasDerivAt_id' t).mul_const (v x)).const_add (u x)).exp

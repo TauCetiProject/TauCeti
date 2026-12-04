@@ -19,8 +19,12 @@ characterizes surjectivity of `f₁.coprod (-f₂)`, `(x, y) ↦ f₁ x - f₂ y
 transversality condition for two maps with a common target. Extending a map by the zero map on a
 second factor only sees the first component (`ContinuousLinearMap.coprod_zero_right`), so a right
 inverse `g` of `f` pads to the right inverse `x ↦ (g x, 0)` of the extended map
-(`ContinuousLinearMap.coprod_zero_comp_prod_zero`). Since the first projection is surjective, the
-extended map vanishes only when `f` does (`ContinuousLinearMap.comp_fst_eq_zero_iff`).
+(`ContinuousLinearMap.coprod_zero_comp_prod_zero`), and conversely the first component of a
+right inverse of the extended map is a right inverse of `f`
+(`ContinuousLinearMap.coprod_zero_comp`). Since the first projection is surjective, the
+extended map vanishes only when `f` does (`ContinuousLinearMap.comp_fst_eq_zero_iff`). Like
+addition (Mathlib's `ContinuousLinearMap.coprod_add`), subtraction of coproducts is componentwise
+(`ContinuousLinearMap.coprod_sub`).
 
 ## Main results
 
@@ -29,9 +33,11 @@ extended map vanishes only when `f` does (`ContinuousLinearMap.comp_fst_eq_zero_
 * `ContinuousLinearMap.surjective_coprod_neg_iff`: `Function.Surjective (f₁.coprod (-f₂))` is
   equivalent to `f₁.range ⊔ f₂.range = ⊤`.
 * `ContinuousLinearMap.coprod_zero_right`: `f.coprod 0 = f.comp (fst R M₁ M₂)`.
+* `ContinuousLinearMap.coprod_zero_comp`: `(f.coprod 0).comp Q = f.comp ((fst R M₁ M₂).comp Q)`.
 * `ContinuousLinearMap.coprod_zero_comp_prod_zero`: `(f.coprod 0).comp (g.prod 0) = f.comp g`.
 * `ContinuousLinearMap.comp_fst_eq_zero_iff`: a map vanishes once its pullback along the first
   projection does, `f.comp (fst R M₁ M₂) = 0 ↔ f = 0`.
+* `ContinuousLinearMap.coprod_sub`: `(f₁ - g₁).coprod (f₂ - g₂) = f₁.coprod f₂ - g₁.coprod g₂`.
 -/
 
 public section
@@ -58,12 +64,20 @@ theorem coprod_zero_right (f : M₁ →L[R] M) :
     f.coprod (0 : M₂ →L[R] M) = f.comp (fst R M₁ M₂) := by
   ext <;> simp
 
+/-- Precomposing the coproduct of `f` with the zero map by `Q` gives `f` precomposed by the first
+component of `Q`. In particular a right inverse `Q` of `f.coprod 0` gives the right inverse
+`x ↦ (Q x).1` of `f`. -/
+theorem coprod_zero_comp {N : Type*} [TopologicalSpace N] [AddCommMonoid N] [Module R N]
+    (f : M₁ →L[R] M) (Q : N →L[R] M₁ × M₂) :
+    (f.coprod (0 : M₂ →L[R] M)).comp Q = f.comp ((fst R M₁ M₂).comp Q) := by
+  rw [coprod_zero_right, comp_assoc]
+
 /-- Precomposing the coproduct of `f` with the zero map by `x ↦ (g x, 0)` gives `f ∘ g`. In
 particular a right inverse `g` of `f` gives the right inverse `x ↦ (g x, 0)` of `f.coprod 0`. -/
 theorem coprod_zero_comp_prod_zero {N : Type*} [TopologicalSpace N] [AddCommMonoid N]
     [Module R N] (f : M₁ →L[R] M) (g : N →L[R] M₁) :
     (f.coprod (0 : M₂ →L[R] M)).comp (g.prod 0) = f.comp g := by
-  rw [coprod_zero_right, comp_assoc, fst_comp_prod]
+  rw [coprod_zero_comp, fst_comp_prod]
 
 end Semiring
 
@@ -97,5 +111,20 @@ theorem surjective_coprod_neg_iff (f₁ : M₁ →L[R] M) (f₂ : M₂ →L[R] M
   exact LinearMap.surjective_coprod_neg_iff _ _
 
 end Ring
+
+section Sub
+
+variable {R M M₁ M₂ : Type*} [Ring R]
+  [TopologicalSpace M] [TopologicalSpace M₁] [TopologicalSpace M₂]
+  [AddCommGroup M] [Module R M] [IsTopologicalAddGroup M]
+  [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+
+/-- The coproduct of differences is the difference of the coproducts. -/
+@[simp]
+theorem coprod_sub (f₁ g₁ : M₁ →L[R] M) (f₂ g₂ : M₂ →L[R] M) :
+    (f₁ - g₁).coprod (f₂ - g₂) = f₁.coprod f₂ - g₁.coprod g₂ := by
+  ext <;> simp
+
+end Sub
 
 end ContinuousLinearMap

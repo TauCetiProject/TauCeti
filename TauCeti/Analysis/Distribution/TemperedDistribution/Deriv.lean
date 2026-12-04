@@ -32,6 +32,8 @@ iterated directional derivatives are those of the Schwartz function.
   `(∂^m δ_x) f = (-1) ^ n D^n f(x) (m ∘ rev)`.
 * `TemperedDistribution.lineDerivOp_comm`: `∂_v ∂_w f = ∂_w ∂_v f`.
 * `TemperedDistribution.laplacian_eq_lineDerivOp_one_I`: `Δ f = ∂₁² f + ∂₂² f` on `ℂ`.
+* `TemperedDistribution.laplacian_eq_sum_lineDerivOp_sub_of_sum_lineDerivOp_eq_zero`:
+  `Δ Tⱼ = ∑ₖ ∂ₖ (∂ₖ Tⱼ - ∂ⱼ Tₖ)` for the components of a divergence-free field.
 * `TemperedDistribution.lineDerivOp_toTemperedDistributionCLM_postcompCLM`:
   `∂_v (L ∘ f) = L ∘ ∂_v f` for a Schwartz function `f` viewed as a tempered distribution.
 * `TemperedDistribution.iteratedLineDerivOp_toTemperedDistributionCLM_eq`: iterated directional
@@ -99,6 +101,19 @@ distribution `f` on `ℂ`, where `∂₁` and `∂₂` differentiate along `1` a
 theorem laplacian_eq_lineDerivOp_one_I (f : 𝓢'(ℂ, F)) :
     Δ f = ∂_{(1 : ℂ)} (∂_{(1 : ℂ)} f) + ∂_{Complex.I} (∂_{Complex.I} f) := by
   simp [laplacian_eq_sum Complex.orthonormalBasisOneI, Fin.sum_univ_two]
+
+/-- **The Laplacian of a divergence-free field is the divergence of its vorticity.** If the
+components `Tᵢ` of a field in an orthonormal basis `b` satisfy `∑ᵢ ∂_{bᵢ} Tᵢ = 0`, then
+`Δ Tⱼ = ∑ₖ ∂_{bₖ} (∂_{bₖ} Tⱼ - ∂_{bⱼ} Tₖ)`. -/
+theorem laplacian_eq_sum_lineDerivOp_sub_of_sum_lineDerivOp_eq_zero {E ι : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) {T : ι → 𝓢'(E, F)} (hT : ∑ i, ∂_{b i} (T i) = 0) (j : ι) :
+    Δ (T j) = ∑ k, ∂_{b k} (∂_{b k} (T j) - ∂_{b j} (T k)) := by
+  have h : ∑ k, ∂_{b k} (∂_{b j} (T k)) = 0 := by
+    simp_rw [lineDerivOp_comm _ _ (b j), ← LineDeriv.lineDerivOp_sum, hT,
+      LineDeriv.lineDerivOp_zero]
+  simp_rw [sub_eq_add_neg, LineDeriv.lineDerivOp_add, LineDeriv.lineDerivOp_neg,
+    Finset.sum_add_distrib, Finset.sum_neg_distrib, h, neg_zero, add_zero, laplacian_eq_sum b]
 
 variable [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [FiniteDimensional ℝ E]
   {μ : Measure E} [μ.IsAddHaarMeasure] {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]

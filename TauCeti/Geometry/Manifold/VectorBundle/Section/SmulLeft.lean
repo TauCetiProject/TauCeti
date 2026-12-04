@@ -37,9 +37,16 @@ how regularity properties of `f T` are read off from those of `T` chart by chart
 
 * `TauCeti.BundleTest.smulLeftCLM`: multiplication of bundle tests by a smooth function, and
   `TauCeti.BundleTest.sum_smulLeftCLM_eq_self`: a test is the sum of its products with finitely
-  many functions whose sum is one on its support.
+  many functions whose sum is one on its support, and
+  `TauCeti.BundleTest.smulLeftCLM_eq_self_of_forall_ne_zero`: a function equal to one wherever a
+  test does not vanish fixes it, and
+  `TauCeti.BundleTest.smulLeftCLM_comp_comp_smulLeftCLM_eq_zero_of_disjoint`: a local operator cut
+  off by functions with disjoint supports is zero.
 * `TauCeti.BundleTest.smulLeftDualCLM`: the product `f T` of a functional on bundle tests with a
   smooth function, and `TauCeti.BundleTest.smulLeftDualCLM_delta`: `f δ_x ℓ = f(x) δ_x ℓ`.
+* `Bundle.Trivialization.smulLeftCLM_chartTestCLM`,
+  `Bundle.Trivialization.smulLeftCLM_chartTestCLM_congr`: multiplication of chart extensions of
+  test functions.
 * `Bundle.Trivialization.restrictCLM_chartDistributionCLM_smulLeftDualCLM`,
   `Bundle.Trivialization.exists_forall_restrictCLM_chartDistributionCLM_smulLeftDualCLM`: the local
   representative of `f T`.
@@ -112,6 +119,15 @@ theorem smulLeftCLM_smulLeftCLM (f g : C^∞⟮I, M; ℝ⟯) (s : BundleTest I F
   ext x
   simp [smul_smul]
 
+/-- Multiplying a bundle test by a function equal to `1` wherever the test does not vanish does
+nothing. -/
+theorem smulLeftCLM_eq_self_of_forall_ne_zero {f : C^∞⟮I, M; ℝ⟯} {s : BundleTest I F V}
+    (hs : ∀ x, s x ≠ 0 → f x = 1) : smulLeftCLM f s = s := by
+  ext x
+  by_cases hx : s x = 0
+  · simp [hx]
+  · simp [hs x hx]
+
 /-- Multiplication by a sum of functions is the sum of the multiplications. -/
 theorem smulLeftCLM_add (f g : C^∞⟮I, M; ℝ⟯) :
     smulLeftCLM (f + g) = (smulLeftCLM f + smulLeftCLM g : BundleTest I F V →L[ℝ] _) := by
@@ -128,6 +144,34 @@ theorem sum_smulLeftCLM_eq_self {κ : Type*} (t : Finset κ) {χ : κ → C^∞�
   by_cases hx : x ∈ closure {x | s x ≠ 0}
   · simp_rw [smulLeftCLM_apply, ← Finset.sum_smul, hs x hx, one_smul]
   · simp [Bundle.apply_eq_zero_of_notMem_closure hx]
+
+section Local
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {U : M → Type*} [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)]
+  [∀ x, TopologicalSpace (U x)] [TopologicalSpace (TotalSpace G U)]
+  [FiberBundle G U] [VectorBundle ℝ G U] [ContMDiffVectorBundle ∞ G U I]
+
+open Filter Topology in
+/-- **A local operator cut off to disjoint supports is zero.** If `A` is local, as differential
+operators are, so that `A s` vanishes at every point near which `s` vanishes, and `f` and `g` have
+disjoint supports, then `f A g = 0`. -/
+theorem smulLeftCLM_comp_comp_smulLeftCLM_eq_zero_of_disjoint
+    {A : BundleTest I G U →L[ℝ] BundleTest I F V}
+    (hloc : ∀ (s : BundleTest I G U) (x : M), (∀ᶠ y in 𝓝 x, s y = 0) → A s x = 0)
+    {f g : C^∞⟮I, M; ℝ⟯} (hfg : Disjoint (tsupport f) (tsupport g)) :
+    smulLeftCLM f ∘L A ∘L smulLeftCLM g = 0 := by
+  refine ContinuousLinearMap.ext fun s ↦ BundleTest.ext fun x ↦ ?_
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, smulLeftCLM_apply,
+    _root_.zero_apply, BundleTest.zero_apply]
+  by_cases hx : x ∈ tsupport f
+  · refine (congrArg _ (hloc _ x ?_)).trans (smul_zero _)
+    filter_upwards [(_root_.isClosed_tsupport _).isOpen_compl.mem_nhds
+      (hfg.notMem_of_mem_left hx)] with y hy
+    simp [image_eq_zero_of_notMem_tsupport hy]
+  · simp [image_eq_zero_of_notMem_tsupport hx]
+
+end Local
 
 /-! ### Multiplication of functionals -/
 
@@ -222,6 +266,19 @@ theorem smulLeftCLM_chartTestCLM (f : C^∞⟮I, M; ℝ⟯) (φ : 𝓓(⟨c.targ
     by_cases hφ : φ (c x) = 0
     · simp [hφ]
     · rw [hgφ hφ, comp_apply, c.left_inv hx]
+  · simp [chartTestCLM_apply_of_notMem _ _ _ _ _ hx]
+
+/-- Multiplied by a smooth function `f`, the chart extensions of two test functions on the chart
+target agree if the test functions agree on the image of the support of `f`. -/
+theorem smulLeftCLM_chartTestCLM_congr (f : C^∞⟮I, M; ℝ⟯)
+    {φ₁ φ₂ : 𝓓(⟨c.target, c.open_target⟩, F)} (h : ∀ x ∈ support f, φ₁ (c x) = φ₂ (c x)) :
+    smulLeftCLM f (t.chartTestCLM c hc hct φ₁) = smulLeftCLM f (t.chartTestCLM c hc hct φ₂) := by
+  ext x
+  rw [smulLeftCLM_apply, smulLeftCLM_apply]
+  by_cases hx : x ∈ c.source
+  · by_cases hfx : f x = 0
+    · simp [hfx]
+    rw [chartTestCLM_apply_of_mem _ _ _ _ _ hx, chartTestCLM_apply_of_mem _ _ _ _ _ hx, h x hfx]
   · simp [chartTestCLM_apply_of_notMem _ _ _ _ _ hx]
 
 variable [FiniteDimensional ℝ F] {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]

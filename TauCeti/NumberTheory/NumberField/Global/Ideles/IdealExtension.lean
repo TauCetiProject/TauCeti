@@ -12,7 +12,9 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IdealExtension
 /-!
 # Ideal classes of extended ideles
 
-Extension of ideles induces the usual extension of ideal classes. In particular, the
+`toFractionalIdeal_ideleExtension` lifts the finite-idele comparison
+`FiniteAdeleRing.toFractionalIdeal_unitsMap_finiteAdeleExtension` to global ideles.
+By `oneEquivClassGroup_rayClassQuotient_ideleClassExtension`, the
 trivial-modulus ray-class quotient commutes with extension of scalars. Thus an idelic
 principalization statement can be read as triviality of the extension map on ideal classes,
 without choosing representatives or rebuilding the class-group map.
@@ -29,7 +31,21 @@ open scoped nonZeroDivisors
 
 namespace TauCeti.GlobalNumberFields
 
-variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- The fractional ideal of the finite part of `ideleExtension K L x` is the extension
+of the fractional ideal of the finite part of `x`, as units under multiplication. -/
+theorem toFractionalIdeal_ideleExtension (L : Type*) [Field L] [NumberField L] [Algebra K L]
+    (x : IdeleGroup (𝓞 K) K) :
+    FiniteAdeleRing.toFractionalIdeal (IdeleGroup.toFiniteIdele (𝓞 L) L (ideleExtension K L x)) =
+      Units.map (FractionalIdeal.extendedHom L (𝓞 L) :
+        FractionalIdeal (𝓞 K)⁰ K →+* FractionalIdeal (𝓞 L)⁰ L).toMonoidHom
+        (FiniteAdeleRing.toFractionalIdeal (IdeleGroup.toFiniteIdele (𝓞 K) K x)) := by
+  rw [toFiniteIdele_ideleExtension]
+  exact FiniteAdeleRing.toFractionalIdeal_unitsMap_finiteAdeleExtension
+    (IdeleGroup.toFiniteIdele (𝓞 K) K x)
+
+variable {L : Type*} [Field L] [NumberField L] [Algebra K L]
 
 /-- **Extension of idele classes induces extension of ideal classes.** The quotient on either
 side is the trivial-modulus ray-class quotient, identified with the ordinary class group. -/

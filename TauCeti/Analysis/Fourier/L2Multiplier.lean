@@ -11,11 +11,13 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 public import TauCeti.MeasureTheory.Function.Lp.Convolution
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
+public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.Analysis.Convolution.Young
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
-import TauCeti.MeasureTheory.Function.Lp.Multiplication
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -62,6 +64,8 @@ defined, it agrees with Mathlib's multipliers.
   tempered distribution, on every `f ∈ L²`.
 * `SchwartzMap.toLp_eq_fourierMultiplierCLM_of_fourier_eq_smul`: for any bounded symbol `m`, a
   Schwartz function `g` with `𝓕 g = m • 𝓕 f` is `T_m f` in `L²`.
+* `MeasureTheory.Lp.coeFn_fourier_translateLp`: on the Fourier side, translation by `h` is
+  multiplication by `exp(2πi ⟪h, ξ⟫)`.
 * `SchwartzMap.coeFn_fourierMultiplierCLM_toLp`: for a Schwartz symbol `σ`, `T_σ` is
   convolution with the Schwartz kernel `𝓕⁻ σ`, that is `T_σ f x = ∫ 𝓕⁻ σ (x - y) • f y` for
   almost every `x`. On Schwartz functions this is `SchwartzMap.fourierMultiplierCLM_eq_convolution`.
@@ -86,6 +90,14 @@ defined, it agrees with Mathlib's multipliers.
   differentiates them applied to `f` with `P f = h ∈ L²`.
 * `MeasureTheory.Lp.fourierMultiplierCLM_dilateLp`: `T_m D_r = D_r T_{m (r⁻¹ • ·)}` for the
   normalized dilation `D_r` of `L²`: conjugating a multiplier by a dilation dilates its symbol.
+* `MeasureTheory.Lp.hasSum_norm_fourierMultiplierCLM_sq`: Plancherel's identity for a family of
+  multipliers, `∑ᵢ ‖T_{m i} f‖₂² = ∫ S ξ ‖𝓕 f ξ‖² dξ` when the squared moduli of the symbols sum
+  to a bounded `S`, with the bounds
+  `MeasureTheory.Lp.mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq` (from `c ≤ S`) and
+  `MeasureTheory.Lp.tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq` (from `S ≤ C`).
+* `MeasureTheory.Lp.le_of_forall_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq` and
+  `MeasureTheory.Lp.le_of_forall_tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq`: a lower or
+  upper constant valid for every `f ∈ L²` is bounded by `S` at its points of continuity.
 
 ## Kernels of multipliers
 
@@ -327,6 +339,32 @@ theorem _root_.SchwartzMap.toLp_eq_fourierMultiplierCLM_of_fourier_eq_smul {f g 
   filter_upwards [(𝓕 g).coeFn_toLp 2, coeFn_lpSMul (r := 2) m ((𝓕 f).toLp 2), hm,
     (𝓕 f).coeFn_toLp 2] with ξ h₁ h₂ h₃ h₄
   rw [h₁, h₂, Pi.smul_apply', h₃, h₄, h]
+
+/-- **Translation is modulation on the Fourier side.** For `f ∈ L²`, the `L²` Fourier transform of
+the translate `f (· + h)` is almost everywhere `ξ ↦ exp(2πi ⟪h, ξ⟫) • 𝓕 f ξ`. -/
+theorem coeFn_fourier_translateLp (h : E) (f : Lp F 2 (volume : Measure E)) :
+    ⇑(𝓕 (volume.translateLp 2 h f) : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ (𝐞 (inner ℝ h ξ) : ℂ) • (𝓕 f : Lp F 2 (volume : Measure E)) ξ := by
+  have hm : MemLp (fun ξ : E ↦ (𝐞 (inner ℝ h ξ) : ℂ)) ∞ volume :=
+    memLp_top_of_bound (by fun_prop) 1 (.of_forall fun ξ ↦ by simp)
+  suffices volume.translateLp 2 h f = fourierMultiplierCLM F (hm.toLp _) f by
+    rw [this]
+    exact coeFn_fourier_fourierMultiplierCLM_toLp f hm
+  -- Both operators are continuous, so it is enough to compare them on Schwartz functions.
+  refine DenseRange.induction_on
+    (SchwartzMap.denseRange_toLpCLM (p := 2) ENNReal.ofNat_ne_top) f ?_ fun f ↦ ?_
+  · exact isClosed_eq (volume.translateLp 2 h).continuous
+      (fourierMultiplierCLM F (hm.toLp _)).continuous
+  have hf := SchwartzMap.toLp_eq_fourierMultiplierCLM_of_fourier_eq_smul _ (f := f)
+    (g := f.compSubConstCLM ℂ (-h)) hm.coeFn_toLp fun ξ ↦ by
+      rw [SchwartzMap.fourier_compSubConstCLM_apply, inner_neg_left, neg_neg, Circle.smul_def]
+  rw [SchwartzMap.toLpCLM_apply, ← hf]
+  apply Lp.ext
+  filter_upwards [Measure.coeFn_translateLp (mu := (volume : Measure E)) h (f.toLp 2),
+    (f.compSubConstCLM ℂ (-h)).coeFn_toLp 2,
+    (measurePreserving_add_right volume h).quasiMeasurePreserving.ae (f.coeFn_toLp 2 volume)]
+    with x h₁ h₂ h₃
+  rw [h₁, h₂, Function.comp_apply, h₃, SchwartzMap.compSubConstCLM_apply, sub_neg_eq_add]
 
 /-- For a bounded symbol `g` of temperate growth, the `L²` multiplier agrees with the multiplier
 `TemperedDistribution.fourierMultiplierCLM F g` on tempered distributions: for every `f ∈ L²`,
@@ -624,6 +662,187 @@ theorem hasDerivAt_fourierMultiplierCLM_toLp_apply {m : ℝ → E → ℂ}
     simp only [slope_def_module] at this
     rw [hξ, smul_smul, mul_comm]
     exact this
+
+/-! ### Sums of squared norms of multipliers
+
+By Plancherel's theorem, `‖T_m f‖₂² = ∫ ‖m ξ‖² ‖𝓕 f ξ‖² dξ`. So for symbols `ψ i` whose squared
+moduli sum to a bounded function `S`, the squared norms `‖T_{ψ i} f‖₂²` sum to
+`∫ S ξ ‖𝓕 f ξ‖² dξ`. A lower bound `c ≤ S` or an upper bound `S ≤ C` almost everywhere gives
+`c ‖f‖₂² ≤ ∑ᵢ ‖T_{ψ i} f‖₂²` or `∑ᵢ ‖T_{ψ i} f‖₂² ≤ C ‖f‖₂²`. Conversely, either inequality for
+all `f` forces `c ≤ S ξ₀` or `S ξ₀ ≤ C` at every point `ξ₀` where `S` is continuous, by testing it
+on a datum whose Fourier transform is the indicator of a small ball around `ξ₀`. So where `S` is
+continuous and attains its bounds, these are the best constants. -/
+
+section SumSq
+
+variable {ι : Type*} {ψ : ι → E → ℂ} {S : E → ℝ} {C : ℝ} {m : ι → Lp ℂ ∞ (volume : Measure E)}
+
+/-- **Plancherel's identity for a multiplier.** For a bounded symbol `m` almost everywhere equal
+to a function `ψ`, `‖T_m f‖₂² = ∫ ‖ψ ξ‖² ‖𝓕 f ξ‖² dξ`. -/
+theorem norm_fourierMultiplierCLM_sq_eq_integral {ψ : E → ℂ} {m : Lp ℂ ∞ (volume : Measure E)}
+    (hm : m =ᵐ[volume] ψ) (f : Lp F 2 (volume : Measure E)) :
+    ‖fourierMultiplierCLM F m f‖ ^ 2 =
+      ∫ ξ, ‖ψ ξ‖ ^ 2 * ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ ^ 2 := by
+  rw [← norm_fourier_eq, fourier_fourierMultiplierCLM, Lp.norm_sq_eq_integral_of_ae_eq
+    (g := fun ξ ↦ ψ ξ • (𝓕 f : Lp F 2 (volume : Measure E)) ξ)]
+  · simp only [norm_smul, mul_pow]
+  · filter_upwards [coeFn_lpSMul (r := 2) m (𝓕 f), hm] with ξ h₁ h₂
+    rw [h₁, Pi.smul_apply', h₂]
+
+/-- A function `S` that is almost everywhere the sum of the squared moduli of symbols is almost
+everywhere strongly measurable, as a limit of finite sums. -/
+private theorem aestronglyMeasurable_of_ae_hasSum [Countable ι] (hm : ∀ i, m i =ᵐ[volume] ψ i)
+    (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ)) :
+    AEStronglyMeasurable S volume :=
+  aestronglyMeasurable_of_tendsto_ae (SummationFilter.unconditional ι).filter
+    (f := fun s ξ ↦ ∑ i ∈ s, ‖ψ i ξ‖ ^ 2)
+    (fun s ↦ Finset.aestronglyMeasurable_fun_sum s fun i _ ↦
+      ((Lp.aestronglyMeasurable (m i)).congr (hm i)).norm.pow 2) hS
+
+omit [InnerProductSpace ℂ F] [CompleteSpace F] in
+/-- If `S ≥ 0` is almost everywhere a sum of squared moduli bounded by `C`, then
+`S ‖g ·‖²` is integrable for every `g ∈ L²`. -/
+private theorem integrable_mul_norm_sq [Countable ι] (hm : ∀ i, m i =ᵐ[volume] ψ i)
+    (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
+    (hSC : ∀ᵐ ξ ∂(volume : Measure E), S ξ ≤ C) (g : Lp F 2 (volume : Measure E)) :
+    Integrable (fun ξ ↦ S ξ * ‖g ξ‖ ^ 2) volume := by
+  have hg := (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable g)).1 (Lp.memLp g)
+  refine (hg.const_mul C).mono'
+    ((aestronglyMeasurable_of_ae_hasSum hm hS).mul
+      ((Lp.aestronglyMeasurable g).norm.pow 2)) ?_
+  filter_upwards [hS, hSC] with ξ h₁ h₂
+  rw [norm_mul, Real.norm_of_nonneg (h₁.nonneg fun _ ↦ by positivity), norm_pow, norm_norm]
+  gcongr
+
+/-- By Plancherel's theorem, a multiple `c ‖f‖₂²` of the squared norm of `f ∈ L²` is the integral
+of `c ‖𝓕 f ξ‖²`. -/
+private theorem mul_norm_sq_eq_integral (c : ℝ) (f : Lp F 2 (volume : Measure E)) :
+    c * ‖f‖ ^ 2 = ∫ ξ, c * ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ ^ 2 := by
+  rw [← norm_fourier_eq f, ← Lp.integral_norm_sq_eq_norm_sq, integral_const_mul]
+
+/-- **Plancherel's identity for a family of multipliers.** Let the bounded symbols `m i`, indexed
+by a countable type, be almost everywhere equal to functions `ψ i` whose squared moduli sum to
+`S ξ ≤ C` at almost every `ξ`. Then for every `f ∈ L²`,
+
+`∑ᵢ ‖T_{m i} f‖₂² = ∫ S ξ ‖𝓕 f ξ‖² dξ`. -/
+theorem hasSum_norm_fourierMultiplierCLM_sq [Countable ι] (hm : ∀ i, m i =ᵐ[volume] ψ i)
+    (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
+    (hSC : ∀ᵐ ξ ∂(volume : Measure E), S ξ ≤ C) (f : Lp F 2 (volume : Measure E)) :
+    HasSum (fun i ↦ ‖fourierMultiplierCLM F (m i) f‖ ^ 2)
+      (∫ ξ, S ξ * ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ ^ 2) := by
+  simp only [norm_fourierMultiplierCLM_sq_eq_integral (hm _) f]
+  refine hasSum_integral_of_dominated_convergence
+    (fun i ξ ↦ ‖ψ i ξ‖ ^ 2 * ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ ^ 2)
+    (fun i ↦ (((Lp.aestronglyMeasurable (m i)).congr (hm i)).norm.pow 2).mul
+      ((Lp.aestronglyMeasurable _).norm.pow 2))
+    (fun i ↦ .of_forall fun ξ ↦ (Real.norm_of_nonneg (by positivity)).le)
+    (hS.mono fun ξ h ↦ h.summable.mul_right _) ?_ (hS.mono fun ξ h ↦ h.mul_right _)
+  refine (integrable_mul_norm_sq hm hS hSC (𝓕 f)).congr ?_
+  filter_upwards [hS] with ξ h
+  rw [tsum_mul_right, h.tsum_eq]
+
+/-- A lower bound `c ≤ S` on the sum `S` of the squared moduli of the symbols gives the lower
+bound `c ‖f‖₂² ≤ ∑ᵢ ‖T_{m i} f‖₂²`. -/
+theorem mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq [Countable ι]
+    (hm : ∀ i, m i =ᵐ[volume] ψ i)
+    (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
+    (hSC : ∀ᵐ ξ ∂(volume : Measure E), S ξ ≤ C) {c : ℝ}
+    (hcS : ∀ᵐ ξ ∂(volume : Measure E), c ≤ S ξ) (f : Lp F 2 (volume : Measure E)) :
+    c * ‖f‖ ^ 2 ≤ ∑' i, ‖fourierMultiplierCLM F (m i) f‖ ^ 2 := by
+  rw [(hasSum_norm_fourierMultiplierCLM_sq hm hS hSC f).tsum_eq, mul_norm_sq_eq_integral]
+  have hf := (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable (𝓕 f))).1 (Lp.memLp _)
+  refine integral_mono_ae (hf.const_mul c) (integrable_mul_norm_sq hm hS hSC _) ?_
+  filter_upwards [hcS] with ξ h
+  gcongr
+
+/-- An upper bound `S ≤ C` on the sum `S` of the squared moduli of the symbols gives the upper
+bound `∑ᵢ ‖T_{m i} f‖₂² ≤ C ‖f‖₂²`. -/
+theorem tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq [Countable ι]
+    (hm : ∀ i, m i =ᵐ[volume] ψ i)
+    (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
+    (hSC : ∀ᵐ ξ ∂(volume : Measure E), S ξ ≤ C) (f : Lp F 2 (volume : Measure E)) :
+    ∑' i, ‖fourierMultiplierCLM F (m i) f‖ ^ 2 ≤ C * ‖f‖ ^ 2 := by
+  rw [(hasSum_norm_fourierMultiplierCLM_sq hm hS hSC f).tsum_eq, mul_norm_sq_eq_integral]
+  have hf := (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable (𝓕 f))).1 (Lp.memLp _)
+  refine integral_mono_ae (integrable_mul_norm_sq hm hS hSC _) (hf.const_mul C) ?_
+  filter_upwards [hSC] with ξ h
+  gcongr
+
+/-- **Concentration at a point of continuity.** If the sum `S` of the squared moduli of the
+symbols is continuous at `ξ₀`, then for every `ε > 0` some nonzero `f ∈ L²` has
+`|∑ᵢ ‖T_{m i} f‖₂² - S ξ₀ ‖f‖₂²| ≤ ε ‖f‖₂²`: its Fourier transform is the indicator of a ball
+around `ξ₀` on which `S` stays within `ε` of `S ξ₀`. -/
+theorem exists_ne_zero_abs_tsum_norm_fourierMultiplierCLM_sq_sub_le [Countable ι]
+    [Nontrivial F] (hm : ∀ i, m i =ᵐ[volume] ψ i)
+    (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
+    (hSC : ∀ᵐ ξ ∂(volume : Measure E), S ξ ≤ C) {ξ₀ : E} (hcont : ContinuousAt S ξ₀) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ f : Lp F 2 (volume : Measure E), f ≠ 0 ∧
+      |∑' i, ‖fourierMultiplierCLM F (m i) f‖ ^ 2 - S ξ₀ * ‖f‖ ^ 2| ≤ ε * ‖f‖ ^ 2 := by
+  obtain ⟨δ, hδ, hSδ⟩ := Metric.continuousAt_iff.1 hcont ε hε
+  obtain ⟨v, hv⟩ := exists_ne (0 : F)
+  set g : Lp F 2 (volume : Measure E) :=
+    indicatorConstLp 2 Metric.isOpen_ball.measurableSet
+      (measure_ball_lt_top (x := ξ₀) (r := δ)).ne v
+  refine ⟨𝓕⁻ g, fun h ↦ ?_, ?_⟩
+  · have hg : g = 0 := by
+      have h' := congrArg 𝓕 h
+      rw [fourier_fourierInv_eq] at h'
+      exact h'.trans fourier_zero
+    exact (TauCeti.indicatorConstLp_eq_zero_iff.1 hg).elim
+      (Metric.measure_ball_pos volume ξ₀ hδ).ne' hv
+  have hg := (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable g)).1 (Lp.memLp g)
+  rw [(hasSum_norm_fourierMultiplierCLM_sq hm hS hSC _).tsum_eq, mul_norm_sq_eq_integral (S ξ₀),
+    mul_norm_sq_eq_integral ε, fourier_fourierInv_eq]
+  rw [← integral_sub (integrable_mul_norm_sq hm hS hSC g) (hg.const_mul _), ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le (hg.const_mul ε) ?_
+  filter_upwards [indicatorConstLp_coeFn (p := 2) (μ := (volume : Measure E))
+    (hs := Metric.isOpen_ball.measurableSet) (hμs := (measure_ball_lt_top (x := ξ₀) (r := δ)).ne)
+    (c := v)] with ξ hξ
+  rw [← sub_mul, norm_mul, norm_pow, norm_norm]
+  by_cases hB : ξ ∈ Metric.ball ξ₀ δ
+  · gcongr
+    exact (hSδ hB).le
+  · have h0 : (g : E → F) ξ = 0 := hξ.trans (Set.indicator_of_notMem hB _)
+    simp [h0]
+
+/-- **The lower constant is at most `S` at its points of continuity.** If
+`c ‖f‖₂² ≤ ∑ᵢ ‖T_{m i} f‖₂²` for every `f ∈ L²`, then `c ≤ S ξ₀` at every point `ξ₀` where the sum
+`S` of the squared moduli of the symbols is continuous. -/
+theorem le_of_forall_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq [Countable ι]
+    [Nontrivial F] (hm : ∀ i, m i =ᵐ[volume] ψ i)
+    (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
+    (hSC : ∀ᵐ ξ ∂(volume : Measure E), S ξ ≤ C) {ξ₀ : E} (hcont : ContinuousAt S ξ₀) {c : ℝ}
+    (hc : ∀ f : Lp F 2 (volume : Measure E),
+      c * ‖f‖ ^ 2 ≤ ∑' i, ‖fourierMultiplierCLM F (m i) f‖ ^ 2) :
+    c ≤ S ξ₀ := by
+  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+  obtain ⟨f, hf, hfε⟩ :=
+    exists_ne_zero_abs_tsum_norm_fourierMultiplierCLM_sq_sub_le (F := F) hm hS hSC hcont hε
+  have hpos : 0 < ‖f‖ ^ 2 := by positivity
+  refine le_of_mul_le_mul_right ?_ hpos
+  rw [add_mul]
+  linarith [hc f, (abs_le.1 hfε).2]
+
+/-- **The upper constant is at least `S` at its points of continuity.** If
+`∑ᵢ ‖T_{m i} f‖₂² ≤ C' ‖f‖₂²` for every `f ∈ L²`, then `S ξ₀ ≤ C'` at every point `ξ₀` where the
+sum `S` of the squared moduli of the symbols is continuous. -/
+theorem le_of_forall_tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq [Countable ι]
+    [Nontrivial F] (hm : ∀ i, m i =ᵐ[volume] ψ i)
+    (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
+    (hSC : ∀ᵐ ξ ∂(volume : Measure E), S ξ ≤ C) {ξ₀ : E} (hcont : ContinuousAt S ξ₀) {C' : ℝ}
+    (hC' : ∀ f : Lp F 2 (volume : Measure E),
+      ∑' i, ‖fourierMultiplierCLM F (m i) f‖ ^ 2 ≤ C' * ‖f‖ ^ 2) :
+    S ξ₀ ≤ C' := by
+  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+  obtain ⟨f, hf, hfε⟩ :=
+    exists_ne_zero_abs_tsum_norm_fourierMultiplierCLM_sq_sub_le (F := F) hm hS hSC hcont hε
+  have hpos : 0 < ‖f‖ ^ 2 := by positivity
+  refine le_of_mul_le_mul_right ?_ hpos
+  rw [add_mul]
+  linarith [hC' f, (abs_le.1 hfε).1]
+
+end SumSq
 
 /-! ### Dilations -/
 

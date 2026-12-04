@@ -56,7 +56,9 @@ For any orientation `o` of `ℂ` used on both sides, these give the outer distor
   `Orientation.innerDistortion_wirtingerPartsCLM_of_le`);
 * for `k < 1`, `q_O(A) ≤ (1 + k) / (1 - k)` exactly when `|b| ≤ k |a|`
   (`Orientation.outerDistortion_wirtingerPartsCLM_le_iff`): the Beltrami coefficient `b / a` of a
-  `K`-quasiconformal planar map has modulus at most `k = (K - 1) / (K + 1)`.
+  `K`-quasiconformal planar map has modulus at most `k = (K - 1) / (K + 1)`. In terms of the
+  determinant, `|b| ≤ k |a|` gives `‖A‖² ≤ (1 + k) / (1 - k) · det A`
+  (`TauCeti.norm_wirtingerPartsCLM_sq_le_mul_det`).
 
 ## References
 
@@ -314,6 +316,23 @@ end Orientation
 namespace TauCeti
 
 attribute [local instance] Complex.finrank_real_complex_fact
+
+/-- **The Beltrami bound gives the distortion inequality.** For `k < 1`, if the Wirtinger parts
+of `A z = z a + conj z b` satisfy `|b| ≤ k |a|`, then `‖A‖² ≤ (1 + k) / (1 - k) · det A`. -/
+theorem norm_wirtingerPartsCLM_sq_le_mul_det {k : ℝ} (hk : k < 1) {a b : ℂ}
+    (h : ‖b‖ ≤ k * ‖a‖) :
+    ‖wirtingerPartsCLM a b‖ ^ 2 ≤ (1 + k) / (1 - k) * (wirtingerPartsCLM a b).det := by
+  rcases lt_or_ge k 0 with hk₀ | hk₀
+  · -- A negative bound forces `a = b = 0`, where both sides vanish.
+    have ha : a = 0 := norm_eq_zero.1 (by nlinarith [norm_nonneg a, norm_nonneg b])
+    have hb : b = 0 := norm_eq_zero.1 (by nlinarith [norm_nonneg a, norm_nonneg b])
+    rw [norm_wirtingerPartsCLM, ContinuousLinearMap.det, det_wirtingerPartsCLM, ha, hb]
+    simp
+  have hK : 0 ≤ (1 + k) / (1 - k) := div_nonneg (by linarith) (by linarith)
+  have h' := (Complex.orientation.outerDistortion_le_ofReal_iff Complex.orientation two_pos hK).1
+    ((Complex.orientation.outerDistortion_wirtingerPartsCLM_le_iff hk a b).2 h)
+  rw [Orientation.orientedJacobian_self, LinearMap.toContinuousLinearMap_coe] at h'
+  exact h'
 
 /-! ### Checks -/
 

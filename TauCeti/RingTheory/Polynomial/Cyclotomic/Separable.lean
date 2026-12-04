@@ -25,7 +25,9 @@ equivalent:
 * `ζ ^ n = 1` and `ζ ^ d - 1` is a unit for every proper divisor `d` of `n`
   (`Polynomial.isRoot_cyclotomic_iff_isUnit_pow_sub_one`);
 * `ζ ^ n = 1` and the image of `ζ` in `R ⧸ p` is a primitive `n`th root of unity for every prime
-  ideal `p` (`Polynomial.isRoot_cyclotomic_iff_forall_isPrimitiveRoot`).
+  ideal `p` (`Polynomial.isRoot_cyclotomic_iff_forall_isPrimitiveRoot`); more generally, the image
+  of a root of `Φ_n` under any ring homomorphism into a domain in which `n ≠ 0` is a primitive
+  `n`th root of unity (`Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic`).
 
 The condition `ζ ^ n = 1` cannot be dropped from the last item: over `ℚ[ε]/(ε²)` the element
 `1 + ε` is a primitive first root of unity modulo the only prime ideal, but is not a root of
@@ -96,6 +98,14 @@ theorem isRoot_cyclotomic_iff_isUnit_pow_sub_one (hn : IsUnit (n : R)) {ζ : R} 
     simpa using eval_dvd (x := ζ)
       (X_pow_sub_one_dvd_prod_cyclotomic R (Nat.pos_of_ne_zero hn₀) hd'.1 hd'.2.ne)
 
+/-- If `ζ : R` is a root of `Φ_n` and `ψ : R →+* S` maps into an integral domain `S` in which
+`(n : S) ≠ 0`, then `ψ ζ` is a primitive `n`-th root of unity. -/
+theorem isPrimitiveRoot_map_of_isRoot_cyclotomic {S : Type*} [CommRing S] [IsDomain S]
+    [NeZero (n : S)] {ζ : R} (hζ : (cyclotomic n R).IsRoot ζ) (ψ : R →+* S) :
+    IsPrimitiveRoot (ψ ζ) n := by
+  rw [← isRoot_cyclotomic_iff, ← map_cyclotomic n ψ]
+  exact hζ.map (f := ψ)
+
 /-- **Roots of `Φ_n` are the fibrewise primitive roots of unity.** If `n` is a unit in `R`, then
 `ζ` is a root of `Φ_n` if and only if `ζ ^ n = 1` and the image of `ζ` in `R ⧸ p` is a primitive
 `n`th root of unity for every prime ideal `p` of `R`. -/
@@ -105,10 +115,8 @@ theorem isRoot_cyclotomic_iff_forall_isPrimitiveRoot (hn : IsUnit (n : R)) {ζ :
   rw [isRoot_cyclotomic_iff_isUnit_pow_sub_one hn]
   refine and_congr_right fun h₁ ↦ ⟨fun h p hp ↦ ?_, fun h d hd ↦ ?_⟩
   · have : NeZero (n : R ⧸ p) := ⟨by simpa using (hn.map (Ideal.Quotient.mk p)).ne_zero⟩
-    refine isRoot_cyclotomic_iff.mp ?_
-    rw [← map_cyclotomic n (Ideal.Quotient.mk p)]
-    exact IsRoot.map (Ideal.Quotient.mk p)
-      ((isRoot_cyclotomic_iff_isUnit_pow_sub_one hn).mpr ⟨h₁, h⟩)
+    exact isPrimitiveRoot_map_of_isRoot_cyclotomic
+      ((isRoot_cyclotomic_iff_isUnit_pow_sub_one hn).mpr ⟨h₁, h⟩) _
   · -- Otherwise `ζ ^ d = 1` modulo some maximal ideal, contradicting primitivity there.
     by_contra hu
     obtain ⟨m, hm, hmem⟩ := exists_max_ideal_of_mem_nonunits hu

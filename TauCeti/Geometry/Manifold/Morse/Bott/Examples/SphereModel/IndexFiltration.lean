@@ -68,8 +68,9 @@ Unlike the critical-value filtration, the band of rank `0` contains two componen
 
 So the survivor in total degree `2` is the fundamental class of `C₃` for the critical-value
 filtration and the south pole `S` for the index filtration, the two ends of the generating cycle
-`[C₃] + S` of `H₂` (`TauCeti.BottChainData.fourComponentSphereCycleTwo`). The identification of
-the two induced filtrations on the homology is not formalized here.
+`[C₃] + S` of `H₂` (`TauCeti.BottChainData.fourComponentSphereCycleTwo`). The two induced
+filtrations of the homology are compared in
+`TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereModel.HomologyFiltration`.
 
 ## Main definitions
 

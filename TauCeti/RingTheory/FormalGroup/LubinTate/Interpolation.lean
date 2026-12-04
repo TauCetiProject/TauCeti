@@ -58,6 +58,8 @@ series follow from the corresponding identities of linear forms.
 ## Main definitions
 
 * `TauCeti.IsLubinTateSeries π q f`: `f` is a Lubin–Tate series for `π` and `q`.
+* `TauCeti.IsLubinTatePolynomial π q f`: `f` is a monic polynomial which is a Lubin–Tate series
+  for `π` and `q`.
 * `TauCeti.IsLubinTateInterpolant f g a H`: `H` solves the interpolation problem for `f`, `g` and
   the linear form `a`.
 * `TauCeti.IsLubinTateSeries.interpolant`: the solution of the interpolation problem.
@@ -66,6 +68,8 @@ series follow from the corresponding identities of linear forms.
 
 * `TauCeti.isLubinTateSeries_C_mul_X_add_X_pow`: `π X + X ^ q` is a Lubin–Tate series when `π` is
   in the maximal ideal and `q ≥ 2`.
+* `TauCeti.IsLubinTatePolynomial.map`: mapping coefficients along a local ring homomorphism
+  sending `π` to `π′` preserves the Lubin–Tate condition with the same `q`.
 * `TauCeti.eq_of_lubinTate_functional_equation`: two solutions of `f(H) = H(g(X))` with the same
   linear part are equal, when `f` and `g` have linear coefficient `π` and every `π - πʳ`, `r ≥ 2`,
   is a left-regular element.
@@ -144,6 +148,64 @@ theorem IsLubinTateSeries.map {O' : Type*} [CommRing O'] [IsLocalRing O'] (φ : 
   refine ⟨?_, by rw [coeff_map, hg.coeff_one], hq ▸ hred hg⟩
   rw [PowerSeries.constantCoeff_map, hg.constantCoeff_eq_zero, map_zero]
 
+/-- A *Lubin–Tate polynomial* for `π` and `q`: a monic polynomial which, as a power series, is a
+Lubin–Tate series for `π` and `q`. Its constant coefficient is `0`, its linear coefficient is
+`π`, its reduction modulo the maximal ideal is `X ^ q`, and so its degree is `q`
+(LT65, §1, condition (1)). -/
+structure IsLubinTatePolynomial (π : O) (q : ℕ) (f : Polynomial O) : Prop where
+  /-- A Lubin–Tate polynomial is monic. -/
+  monic : f.Monic
+  /-- As a power series, a Lubin–Tate polynomial is a Lubin–Tate series. -/
+  isLubinTateSeries : IsLubinTateSeries π q (f : O⟦X⟧)
+
+namespace IsLubinTatePolynomial
+
+variable {π : O} {q : ℕ} {f : Polynomial O}
+
+theorem coeff_zero (hf : IsLubinTatePolynomial π q f) : f.coeff 0 = 0 := by
+  simpa using hf.isLubinTateSeries.constantCoeff_eq_zero
+
+theorem coeff_one (hf : IsLubinTatePolynomial π q f) : f.coeff 1 = π := by
+  simpa using hf.isLubinTateSeries.coeff_one
+
+theorem map_residue (hf : IsLubinTatePolynomial π q f) :
+    f.map (residue O) = Polynomial.X ^ q := by
+  apply Polynomial.coe_injective
+  rw [Polynomial.polynomial_map_coe, hf.isLubinTateSeries.map_residue, Polynomial.coe_pow,
+    Polynomial.coe_X]
+
+theorem natDegree_eq (hf : IsLubinTatePolynomial π q f) : f.natDegree = q := by
+  rw [← hf.monic.natDegree_map (residue O), hf.map_residue, Polynomial.natDegree_X_pow]
+
+/-- A monic polynomial with zero constant coefficient, linear coefficient `π` and reduction
+`X ^ q` is a Lubin–Tate polynomial. -/
+theorem of_coeff (hmonic : f.Monic) (h₀ : f.coeff 0 = 0) (h₁ : f.coeff 1 = π)
+    (hred : f.map (residue O) = Polynomial.X ^ q) : IsLubinTatePolynomial π q f where
+  monic := hmonic
+  isLubinTateSeries :=
+    ⟨by simpa using h₀, by simpa using h₁, by
+      rw [← Polynomial.polynomial_map_coe, hred, Polynomial.coe_pow, Polynomial.coe_X]⟩
+
+/-- Mapping the coefficients of a Lubin–Tate polynomial along a local ring homomorphism `e` that
+sends `π` to `π′` preserves the Lubin–Tate condition with the same exponent `q`. -/
+theorem map (hf : IsLubinTatePolynomial π q f) {O' : Type*} [CommRing O']
+    [IsLocalRing O'] (e : O →+* O') [IsLocalHom e] {π' : O'} (hπ : e π = π') :
+    IsLubinTatePolynomial π' q (f.map e) := by
+  have h₀ : (f.map e).coeff 0 = 0 := by
+    rw [Polynomial.coeff_map, hf.coeff_zero, map_zero]
+  have h₁ : (f.map e).coeff 1 = π' := by
+    rw [Polynomial.coeff_map, hf.coeff_one]
+    exact hπ
+  have hred : (f.map e).map (residue O') = Polynomial.X ^ q := by
+    calc
+      (f.map e).map (residue O') =
+          (f.map (residue O)).map (ResidueField.map e) := by
+        simp only [Polynomial.map_map, ResidueField.map_comp_residue]
+      _ = Polynomial.X ^ q := by rw [hf.map_residue, Polynomial.map_pow, Polynomial.map_X]
+  exact of_coeff (hf.monic.map e) h₀ h₁ hred
+
+end IsLubinTatePolynomial
+
 end Series
 
 section Interpolation
@@ -170,7 +232,7 @@ private theorem coeff_defect_sub_defect (f : R⟦X⟧) {g : R⟦X⟧} (hg₀ : c
   have hg := coeff_subst_subst_X_of_le_order (S := R) hg₀ he
   rw [MvPowerSeries.subst_sub (PowerSeries.hasSubst_subst_X hg₀), Algebra.algebraMap_self,
     RingHom.id_apply] at hg
-  rw [Fintype.sum_unique, coeff_coeToMvPowerSeries, ← subst_def, ← subst_def] at hf
+  rw [Fintype.sum_unique, coeff_coeToMvPowerSeries, smul_eq_mul, ← subst_def, ← subst_def] at hf
   rw [defect, defect, sub_sub_sub_comm, map_sub, hf, hg, sub_mul]
 
 /-- Modulo the maximal ideal the defect vanishes: there both `f(H)` and `H(g(X))` reduce to the

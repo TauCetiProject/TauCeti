@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
+public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.AlgebraicTopology.Singular.Fibration.FiberInclusion
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Sphere.Basic
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
@@ -66,6 +67,11 @@ The ring structure `H^*(SU(3); ℤ) = Λ(x₃, x₅)` needs products and is not 
   `k ∉ {0, 3}`.
 * `TauCeti.isZero_singularHomology_specialUnitaryGroup_three`: `Hₖ(SU(3); R) = 0` for
   `k ∉ {0, 3, 5, 8}`.
+* `TauCeti.bettiNumber_specialUnitaryGroup_two`: the Betti numbers of `SU(2)` are those of `S³`.
+* `TauCeti.bettiNumber_specialUnitarySphereMap_fiber`: every fibre of `SU(1 + n) → S^(2n+1)` has
+  the Betti numbers of `SU(n)`.
+* `TauCeti.bettiNumber_specialUnitaryGroup_three`: the Betti numbers of `SU(3)` are `1` in the
+  degrees `0`, `3`, `5`, `8` and `0` otherwise.
 
 ## References
 
@@ -253,5 +259,38 @@ def singularHomologySpecialUnitaryGroupThreeIso {k : ℕ} (hk : k = 0 ∨ k = 3 
       (by omega : k = k - 5 + 5)) ≪≫
       singularHomologySpecialUnitaryGroupThreeAddFiveIso R (k - 5) ≪≫
       singularHomologySpecialUnitaryGroupTwoIso (ModuleCat.of R R) (by omega)
+
+/-- **The Betti numbers of `SU(2)`.** Over a ring with the strong rank condition, `SU(2) ≅ S³` has
+Betti number `1` in the degrees `0` and `3` and `0` in every other degree. -/
+theorem bettiNumber_specialUnitaryGroup_two [StrongRankCondition R] (k : ℕ) :
+    bettiNumber R (specialUnitaryGroup (Fin 2) ℂ) k =
+      (if k = 3 then 1 else 0) + if k = 0 then 1 else 0 :=
+  (specialUnitaryGroupTwoHomeomorphSphere.toHomotopyEquiv.bettiNumber_eq R k).trans
+    (bettiNumber_sphere R finrank_quaternion k)
+
+/-- **The fibres of `SU(1 + n) → S^(2n+1)` have the Betti numbers of `SU(n)`.** For `n ≥ 1`,
+every fibre of `A ↦ A e₀` is homeomorphic to `SU(n)` through a local trivialization, so it has the
+same Betti numbers, with coefficients in any ring. -/
+theorem bettiNumber_specialUnitarySphereMap_fiber {𝕜 : Type} [RCLike 𝕜] {n : ℕ} [NeZero n]
+    (p : sphere (0 : EuclideanSpace 𝕜 (Fin (1 + n))) 1) (k : ℕ) :
+    bettiNumber R {A // specialUnitarySphereMap n A = p} k =
+      bettiNumber R (specialUnitaryGroup (Fin n) 𝕜) k := by
+  obtain ⟨e, he⟩ := exists_trivialization_specialUnitarySphereMap p
+  exact (e.preimageSingletonHomeomorph he).toHomotopyEquiv.bettiNumber_eq R k
+
+/-- **The Betti numbers of `SU(3)`.** Over a ring with the strong rank condition, `SU(3)` has
+Betti number `1` in the degrees `0`, `3`, `5` and `8` and `0` in every other degree: its Poincaré
+polynomial is `(1 + t³)(1 + t⁵)`. -/
+theorem bettiNumber_specialUnitaryGroup_three [StrongRankCondition R] (k : ℕ) :
+    bettiNumber R (specialUnitaryGroup (Fin 3) ℂ) k =
+      if k = 0 ∨ k = 3 ∨ k = 5 ∨ k = 8 then 1 else 0 := by
+  rw [bettiNumber_def]
+  split_ifs with hk
+  · rw [(singularHomologySpecialUnitaryGroupThreeIso R hk).toLinearEquiv.finrank_eq]
+    exact finrank_self R
+  · push Not at hk
+    have := ModuleCat.isZero_iff_subsingleton.1
+      (isZero_singularHomology_specialUnitaryGroup_three R hk.1 hk.2.1 hk.2.2.1 hk.2.2.2)
+    exact finrank_zero_of_subsingleton
 
 end TauCeti

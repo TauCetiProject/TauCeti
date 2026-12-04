@@ -65,9 +65,7 @@ variable (p : ℕ) {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGro
 `a g₀ g₁ = a 1 (g₀⁻¹ g₁)`. -/
 theorem homogeneousCochains_trivialFp_one_apply_eq (a : (homogeneousCochains (trivialFp p G)).X 1)
     (g₀ g₁ : G) : a.val g₀ g₁ = a.val 1 (g₀⁻¹ * g₁) := by
-  have h := congrArg (fun F : C(G, C(G, (trivialFp p G).V)) ↦ F g₀ g₁) (a.property g₀)
-  simpa only [ContRepresentation.coind₁_apply_apply, trivialFp_ρ_apply_apply, inv_mul_cancel]
-    using h.symm
+  rw [homogeneousCochains.apply_eq_ρ_apply_one, trivialFp_ρ_apply_apply]
 
 /-! ### The cocycle of a character -/
 

@@ -99,7 +99,7 @@ private theorem globalSectionsHopfSpecIso_hom_toRingHom :
     CommRingCat.ofHom (RingHomClass.toRingHom (globalSectionsHopfSpecIso R H).hom.hom) =
       (Scheme.ΓSpecIso (CommRingCat.of H)).hom := by
   apply Spec.map_injective
-  erw [← Scheme.isoSpec_Spec_hom]
+  rw [← Scheme.isoSpec_Spec_hom]
   -- The forgetful functor and `hopfSpec` have the same underlying ring map;
   -- this projection of the definition is not exposed by a public Mathlib lemma.
   exact hopfSpec_map_globalSectionsHopfSpecIso_hom R H
@@ -120,16 +120,15 @@ private theorem globalSectionsHopfSpecIso_inv_toRingHom :
 @[simp]
 theorem globalSectionsHopfSpecIso_hom_apply (x : Γ(Spec (CommRingCat.of H), ⊤)) :
     (globalSectionsHopfSpecIso R H).hom x =
-      (Scheme.ΓSpecIso (CommRingCat.of H)).hom x := by
-  exact congrArg (fun f : Γ(Spec (CommRingCat.of H), ⊤) ⟶ CommRingCat.of H ↦ f x)
-    (globalSectionsHopfSpecIso_hom_toRingHom R H)
+      (Scheme.ΓSpecIso (CommRingCat.of H)).hom x :=
+  ConcreteCategory.congr_hom (globalSectionsHopfSpecIso_hom_toRingHom R H) x
 
 /-- The inverse Hopf-algebra comparison evaluates by the inverse global-sections map. -/
 @[simp]
 theorem globalSectionsHopfSpecIso_inv_apply (x : H) :
     (globalSectionsHopfSpecIso R H).inv x =
-      (Scheme.ΓSpecIso (CommRingCat.of H)).inv x := by
-  exact congrArg (fun f : CommRingCat.of H ⟶ Γ(Spec (CommRingCat.of H), ⊤) ↦ f x)
-    (globalSectionsHopfSpecIso_inv_toRingHom R H)
+      (Scheme.ΓSpecIso (CommRingCat.of H)).inv x :=
+  -- Elaborate before unifying with the goal: unifying the applied morphisms first times out.
+  (ConcreteCategory.congr_hom (globalSectionsHopfSpecIso_inv_toRingHom R H) x :)
 
 end CommRingCat

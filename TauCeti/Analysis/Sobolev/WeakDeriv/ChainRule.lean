@@ -10,27 +10,31 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Sobolev.Mollification.Interior
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.UniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
-# The weak chain rule for continuous maps
+# The weak chain rule
 
 Let `u` be continuous on an open set `Ω` of a finite-dimensional space, with weak derivative `Du`
 and values in a Banach space, and let `g` be `C¹` on an open set containing the image of `u`.
 Then `g ∘ u` has weak derivative `x ↦ Dg(u x) ∘ Du x` on `Ω`. No integrability exponent enters:
 `Du` is only locally integrable, and continuity of `u` makes `Dg ∘ u` locally bounded. The
 domain-dependent form `x ↦ g(x, u x)` follows by composing with the graph map `x ↦ (x, u x)`.
+The same formula holds with no continuity of `u` when `g` is `C¹` and globally Lipschitz.
 
-Continuity of `u` is a hypothesis. Without it the statement fails in general: in the plane, the
-function `u = -log |z|` has the locally integrable weak derivative `-z / |z|²` near `0`, but for
-`g = exp (2 ·)` the composition `g ∘ u = |z|⁻²` is not even locally integrable there. Continuity
-also matters for the `W^{1,p}` form: for `p = 4/3` the function `u = |z|^{-2/5}` lies in
-`W^{1,4/3}` near `0`, but `u²` does not, since its derivative has size `|z|^{-9/5}` and
-`(9/5)(4/3) > 2`.
+One of the two hypotheses, continuity of `u` or a global Lipschitz bound on `g`, is needed. When
+neither holds the statement fails in general: in the plane, the function `u = -log |z|` has the
+locally integrable weak derivative `-z / |z|²` near `0`, but for `g = exp (2 ·)` the composition
+`g ∘ u = |z|⁻²` is not even locally integrable there. Continuity also matters for the `W^{1,p}`
+form: for `p = 4/3` the function `u = |z|^{-2/5}` lies in `W^{1,4/3}` near `0`, but `u²` does
+not, since its derivative has size `|z|^{-9/5}` and `(9/5)(4/3) > 2`.
 
 ## Proof
 
@@ -43,10 +47,17 @@ Since `u '' closure V` is compact, uniform convergence carries `g` and `Dg` alon
 (`TendstoUniformlyOn.tendsto_setLIntegral_enorm_clm_comp_sub`). The weak derivatives pass to that
 limit, and locality of weak derivatives returns the statement to `Ω`.
 
+For a discontinuous `u` and a Lipschitz `g`, the mollifications converge to `u` only in `L¹(V)`,
+and almost everywhere along a subsequence. The values `g(uₙ)` still converge in `L¹(V)` by the
+Lipschitz bound, and the derivatives `Dg(uₙ) ∘ Duₙ` by dominated convergence, with `Dg` bounded
+and continuous.
+
 ## Main declarations
 
 * `TauCeti.HasWeakFDerivOn.contDiffOn_comp`: the weak chain rule for continuous `u`.
 * `TauCeti.HasWeakFDerivOn.contDiff_comp`: the same for globally `C¹` maps `g`.
+* `TauCeti.HasWeakFDerivOn.contDiff_comp_of_lipschitzWith`: the weak chain rule for a `C¹`,
+  globally Lipschitz `g` and an arbitrary weakly differentiable `u`.
 * `TauCeti.HasWeakFDerivOn.contDiffOn_comp_graph`: the weak chain rule for `x ↦ g(x, u x)`.
 * `TauCeti.HasWeakFDerivOn.sq`: the check `D(u²) = 2u Du` for continuous real `u`.
 
@@ -55,6 +66,8 @@ limit, and locality of weak derivatives returns the statement to `Ω`.
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
   Appendix B.1 (composition in local Sobolev spaces).
 * L. C. Evans, *Partial Differential Equations*, Chapter 5, §5.3.1.
+* D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
+  Lemma 7.5 (the chain rule for `C¹` maps with bounded derivative).
 -/
 
 public section
@@ -74,16 +87,16 @@ variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {Ω : Opens E} {u : E → F} {Du : E → E →L[ℝ] F} {g : F → G} {W : Set F}
 
 /-- **Smooth approximation on a relatively compact subset.** On an open set `V` with compact
-closure in `Ω`, a continuous `u` with weak derivative `Du` is the uniform limit on `closure V` of
-continuous maps `uₙ` that are differentiable on `V` with continuous derivatives `Duₙ` converging
-to `Du` in `L¹(V)`. The maps are mollifications of the zero extension of `u` from a neighbourhood
-of `closure V`. -/
+closure in `Ω`, a map `u` with weak derivative `Du` is the limit in `L¹(V)` of continuous maps `uₙ`
+that are differentiable on `V` with continuous derivatives `Duₙ` converging to `Du` in `L¹(V)`.
+If `u` is continuous on `Ω`, the convergence `uₙ → u` is uniform on `closure V`. The maps are
+mollifications of the zero extension of `u` from a neighbourhood of `closure V`. -/
 private theorem exists_smooth_approx_of_isCompact_closure (hu : HasWeakFDerivOn μ Ω u Du)
-    (huc : ContinuousOn u Ω) (V : Opens E) (hVc : IsCompact (closure (V : Set E)))
-    (hVΩ : closure (V : Set E) ⊆ Ω) :
+    (V : Opens E) (hVc : IsCompact (closure (V : Set E))) (hVΩ : closure (V : Set E) ⊆ Ω) :
     ∃ (un : ℕ → E → F) (Dn : ℕ → E → E →L[ℝ] F), (∀ n, Continuous (un n)) ∧
       (∀ n, Continuous (Dn n)) ∧ (∀ n, ∀ x ∈ (V : Set E), HasFDerivAt (un n) (Dn n x) x) ∧
-      TendstoUniformlyOn un u atTop (closure (V : Set E)) ∧
+      (ContinuousOn u Ω → TendstoUniformlyOn un u atTop (closure (V : Set E))) ∧
+      Tendsto (fun n => ∫⁻ x in V, ‖un n x - u x‖ₑ ∂μ) atTop (𝓝 0) ∧
       Tendsto (fun n => ∫⁻ x in V, ‖Dn n x - Du x‖ₑ ∂μ) atTop (𝓝 0) := by
   have : CompleteSpace F := hu.completeSpace
   set S := closure (V : Set E)
@@ -116,7 +129,7 @@ private theorem exists_smooth_approx_of_isCompact_closure (hu : HasWeakFDerivOn 
     fun n => (φ n).hasCompactSupport_normed.continuous_convolution_left _ (φ n).continuous_normed
       huext.locallyIntegrable,
     fun n => (φ n).hasCompactSupport_normed.continuous_convolution_left _ (φ n).continuous_normed
-      hDext.locallyIntegrable, fun n x hx => ?_, ?_, ?_⟩
+      hDext.locallyIntegrable, fun n x hx => ?_, fun huc => ?_, ?_, ?_⟩
   · -- The classical derivative of a mollification is the mollified weak derivative.
     have h := (hu.mono (hΩ'K.trans hδΩ)).hasFDerivAt_indicator_convolution_normed (p := 1)
       (q := 1) (memLp_one_iff_integrable.2 (huK.mono_set hΩ'K))
@@ -131,18 +144,13 @@ private theorem exists_smooth_approx_of_isCompact_closure (hu : HasWeakFDerivOn 
       simpa only [uext, indicator_of_mem hx, indicator_of_mem hy] using
         h x (hΩ'K hx) y (hΩ'K hy) hxy
     refine (ContDiffBump.tendstoUniformlyOn_normed_convolution
-      hφ hδ hUC huext.aestronglyMeasurable).congr_right
-      fun x hx => ?_
+      hφ hδ hUC huext.aestronglyMeasurable).congr_right fun x hx => ?_
     simp only [uext, indicator_of_mem (hSΩ' hx)]
-  · -- `L¹(V)` convergence of the derivatives.
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (tendsto_setLIntegral_enorm_normed_convolution_sub hφ
-        hDext.locallyIntegrable hVc) (fun _ => zero_le) fun n => ?_
-    calc ∫⁻ x in V, ‖((φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] Dext) x - Du x‖ₑ ∂μ
-        = ∫⁻ x in V, ‖((φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] Dext) x - Dext x‖ₑ ∂μ :=
-          setLIntegral_congr_fun V.isOpen.measurableSet fun x hx => by
-            simp only [Dext, indicator_of_mem (hSΩ' (subset_closure hx))]
-      _ ≤ _ := lintegral_mono_set subset_closure
+  · -- `L¹(V)` convergence of the values and of the derivatives.
+    exact tendsto_setLIntegral_enorm_normed_convolution_indicator_sub hφ huext.locallyIntegrable
+      hVc hSΩ'
+  · exact tendsto_setLIntegral_enorm_normed_convolution_indicator_sub hφ hDext.locallyIntegrable
+      hVc hSΩ'
 
 variable [CompleteSpace G]
 
@@ -171,32 +179,25 @@ private theorem hasWeakFDerivOn_comp_of_isCompact_closure
     HasWeakFDerivOn μ V (fun x => g (u x)) fun x => (fderiv ℝ g (u x)).comp (Du x) := by
   set S := closure (V : Set E)
   have hVS : (V : Set E) ⊆ S := subset_closure
-  obtain ⟨un, Dn, hun, hDn, hderiv, huu, hDD⟩ :=
-    exists_smooth_approx_of_isCompact_closure hu huc V hVc hVΩ
+  obtain ⟨un, Dn, hun, hDn, hderiv, huu, -, hDD⟩ :=
+    exists_smooth_approx_of_isCompact_closure hu V hVc hVΩ
+  replace huu := huu huc
   have hDuS : IntegrableOn Du S μ :=
     hu.locallyIntegrableOn_deriv.integrableOn_compact_subset hVΩ hVc
   have hgc : ContinuousOn g W := hg.continuousOn
   have hDgc : ContinuousOn (fderiv ℝ g) W := hg.continuousOn_fderiv_of_isOpen hW le_rfl
-  have huSW : u '' S ⊆ W := (huW.mono_left hVΩ).image_subset
-  have huS : IsCompact (u '' S) := hVc.image_of_continuousOn (huc.mono hVΩ)
   have hDguS : ContinuousOn (fun x => fderiv ℝ g (u x)) S := hDgc.comp (huc.mono hVΩ)
     (huW.mono_left hVΩ)
   -- Eventually the approximations take values in `W` on `V`.
-  obtain ⟨η, hη, hηW⟩ := huS.exists_thickening_subset_open hW huSW
-  obtain ⟨N, hN⟩ := eventually_atTop.1 <| (Metric.tendstoUniformlyOn_iff.1 huu η hη).mono
-    fun n hn x (hx : x ∈ (V : Set E)) => hηW <| mem_thickening_iff.2
-      ⟨u x, mem_image_of_mem u (hVS hx), by rw [dist_comm]; exact hn x (hVS hx)⟩
+  obtain ⟨N, hN⟩ := eventually_atTop.1 <|
+    huu.eventually_mapsTo_of_isOpen hVc (huc.mono hVΩ) hW (huW.mono_left hVΩ)
   have happrox (n : ℕ) := hasWeakFDerivOn_comp_of_hasFDerivAt (μ := μ) (hun (n + N))
-    (hDn (n + N)) (hderiv (n + N)) hW hg (hN (n + N) (Nat.le_add_left N n))
+    (hDn (n + N)) (hderiv (n + N)) hW hg fun x hx => hN (n + N) (Nat.le_add_left N n) (hVS hx)
   -- `Dg ∘ u` is bounded on `S`, and `Dg(u) ∘ Du` is integrable there.
   obtain ⟨C, hC⟩ := hVc.exists_bound_of_continuousOn hDguS
   have hWint : IntegrableOn (fun x => (fderiv ℝ g (u x)).comp (Du x)) V μ :=
     IntegrableOn.mono_set (memLp_one_iff_integrable.1 <| (memLp_one_iff_integrable.2 hDuS)
       |>.clm_comp_of_continuousOn hDguS hVc isClosed_closure.measurableSet subset_rfl) hVS
-  have hgAt : ∀ y ∈ u '' S, ContinuousAt g y := fun y hy =>
-    hgc.continuousAt (hW.mem_nhds (huSW hy))
-  have hDgAt : ∀ y ∈ u '' S, ContinuousAt (fderiv ℝ g) y := fun y hy =>
-    hDgc.continuousAt (hW.mem_nhds (huSW hy))
   refine hasWeakFDerivOn_of_tendsto_lintegral_enorm_sub (l := atTop)
     ((hgc.comp (huc.mono (hVS.trans hVΩ)) (huW.mono_left (hVS.trans hVΩ))).locallyIntegrableOn
       V.isOpen.measurableSet)
@@ -205,11 +206,13 @@ private theorem hasWeakFDerivOn_comp_of_isCompact_closure
     happrox ?_ ?_
   · refine (tendsto_add_atTop_iff_nat
       (f := fun n => ∫⁻ x in V, ‖g (un n x) - g (u x)‖ₑ ∂μ) N).2 ?_
-    exact ((huS.comp_tendstoUniformlyOn hgAt huu).mono hVS).tendsto_setLIntegral_enorm_sub
+    exact ((hVc.comp_tendstoUniformlyOn_of_continuousOn (huc.mono hVΩ) hW hgc
+      (huW.mono_left hVΩ) huu).mono hVS).tendsto_setLIntegral_enorm_sub
       ((measure_mono hVS).trans_lt hVc.measure_lt_top).ne
   · refine (tendsto_add_atTop_iff_nat (f := fun n => ∫⁻ x in V,
       ‖(fderiv ℝ g (un n x)).comp (Dn n x) - (fderiv ℝ g (u x)).comp (Du x)‖ₑ ∂μ) N).2 ?_
-    have hDgu := (huS.comp_tendstoUniformlyOn hDgAt huu).mono hVS
+    have hDgu := (hVc.comp_tendstoUniformlyOn_of_continuousOn (huc.mono hVΩ) hW hDgc
+      (huW.mono_left hVΩ) huu).mono hVS
     refine hDgu.tendsto_setLIntegral_enorm_clm_comp_sub V.isOpen.measurableSet (C := C.toNNReal)
       (fun x hx => ?_) (fun n => (hDn n).aestronglyMeasurable)
       (hDuS.mono_set hVS).aestronglyMeasurable hDD (hDuS.mono_set hVS).hasFiniteIntegral.ne
@@ -232,6 +235,61 @@ theorem HasWeakFDerivOn.contDiff_comp (hu : HasWeakFDerivOn μ Ω u Du)
     (huc : ContinuousOn u Ω) (hg : ContDiff ℝ 1 g) :
     HasWeakFDerivOn μ Ω (fun x => g (u x)) fun x => (fderiv ℝ g (u x)).comp (Du x) :=
   hu.contDiffOn_comp huc isOpen_univ hg.contDiffOn (mapsTo_univ _ _)
+
+/-- The weak chain rule for globally Lipschitz `C¹` maps on an open set with compact closure
+inside the domain. -/
+private theorem hasWeakFDerivOn_comp_of_lipschitzWith_of_isCompact_closure
+    (hu : HasWeakFDerivOn μ Ω u Du) (hg : ContDiff ℝ 1 g) {K : ℝ≥0} (hgK : LipschitzWith K g)
+    (V : Opens E) (hVc : IsCompact (closure (V : Set E))) (hVΩ : closure (V : Set E) ⊆ Ω) :
+    HasWeakFDerivOn μ V (fun x => g (u x)) fun x => (fderiv ℝ g (u x)).comp (Du x) := by
+  have hVμ : μ V ≠ ∞ := ((measure_mono subset_closure).trans_lt hVc.measure_lt_top).ne
+  obtain ⟨un, Dn, hun, hDn, hderiv, -, huL, hDL⟩ :=
+    exists_smooth_approx_of_isCompact_closure hu V hVc hVΩ
+  have huV : IntegrableOn u V μ :=
+    (hu.locallyIntegrableOn.integrableOn_compact_subset hVΩ hVc).mono_set subset_closure
+  have hDuV : IntegrableOn Du V μ :=
+    (hu.locallyIntegrableOn_deriv.integrableOn_compact_subset hVΩ hVc).mono_set subset_closure
+  -- A subsequence of the approximations converges almost everywhere on `V`.
+  obtain ⟨ns, hns, hae⟩ := exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub
+    (fun n => (hun n).aestronglyMeasurable) huV.aestronglyMeasurable huL
+  have : IsFiniteMeasure (μ.restrict V) := isFiniteMeasure_restrict.2 hVμ
+  have happrox (k : ℕ) := hasWeakFDerivOn_comp_of_hasFDerivAt (μ := μ) (hun (ns k)) (hDn (ns k))
+    (hderiv (ns k)) isOpen_univ hg.contDiffOn fun _ _ => mem_univ _
+  -- `g ∘ u` and `Dg(u) ∘ Du` are integrable on `V`.
+  have hgu : IntegrableOn (fun x => g (u x)) V μ := memLp_one_iff_integrable.1 <|
+    hgK.comp_memLp_of_isFiniteMeasure (memLp_one_iff_integrable.2 huV)
+  have hWint : IntegrableOn (fun x => (fderiv ℝ g (u x)).comp (Du x)) V μ :=
+    Integrable.mono' (hDuV.norm.const_mul K)
+      ((ContinuousLinearMap.compL ℝ E F G).continuous₂.comp_aestronglyMeasurable₂
+        ((hg.continuous_fderiv one_ne_zero).comp_aestronglyMeasurable huV.aestronglyMeasurable)
+        hDuV.aestronglyMeasurable)
+      (.of_forall fun x => (ContinuousLinearMap.opNorm_comp_le _ _).trans
+        (mul_le_mul_of_nonneg_right (norm_fderiv_le_of_lipschitz ℝ hgK) (norm_nonneg _)))
+  refine hasWeakFDerivOn_of_tendsto_lintegral_enorm_sub (l := atTop) hgu.locallyIntegrableOn
+    (fun v => IntegrableOn.locallyIntegrableOn
+      ((ContinuousLinearMap.apply ℝ G v).integrable_comp hWint))
+    happrox ?_ ?_
+  · -- The values converge in `L¹(V)`, since `g` is `K`-Lipschitz.
+    exact hgK.tendsto_lintegral_enorm_comp_sub (huL.comp hns.tendsto_atTop)
+  · -- The derivatives converge in `L¹(V)`: `Dg` is continuous and bounded by `K`.
+    have hDg : Continuous (fderiv ℝ g) := hg.continuous_fderiv one_ne_zero
+    refine tendsto_lintegral_enorm_clm_comp_sub (M := K)
+      (fun k => hDg.comp_aestronglyMeasurable (hun (ns k)).aestronglyMeasurable)
+      hDuV.aestronglyMeasurable (fun k => .of_forall fun x => ?_)
+      (hae.mono fun x hx => (hDg.tendsto (u x)).comp hx) hDuV.hasFiniteIntegral.ne
+      (hDL.comp hns.tendsto_atTop)
+    rw [← NNReal.coe_le_coe, coe_nnNorm]
+    exact norm_fderiv_le_of_lipschitz ℝ hgK
+
+/-- **The weak chain rule for Lipschitz `C¹` maps.** If `u` has weak derivative `Du` on `Ω` and
+`g` is `C¹` and globally Lipschitz, then `g ∘ u` has weak derivative `x ↦ Dg(u x) ∘ Du x` on `Ω`.
+No continuity or integrability exponent is assumed of `u`: the Lipschitz bound makes `g ∘ u`
+and `Dg(u) ∘ Du` locally integrable. -/
+theorem HasWeakFDerivOn.contDiff_comp_of_lipschitzWith (hu : HasWeakFDerivOn μ Ω u Du)
+    (hg : ContDiff ℝ 1 g) {K : ℝ≥0} (hgK : LipschitzWith K g) :
+    HasWeakFDerivOn μ Ω (fun x => g (u x)) fun x => (fderiv ℝ g (u x)).comp (Du x) :=
+  hasWeakFDerivOn_iff_forall_isCompact_closure.2 fun V hVc hVΩ =>
+    hasWeakFDerivOn_comp_of_lipschitzWith_of_isCompact_closure hu hg hgK V hVc hVΩ
 
 end Core
 

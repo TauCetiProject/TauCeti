@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Gibbs.Dimer.Lozenge
+public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
 /-!

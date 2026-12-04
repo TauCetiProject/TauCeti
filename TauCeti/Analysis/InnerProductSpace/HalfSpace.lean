@@ -31,6 +31,10 @@ half-space `{x | ⟪x, ‖ν‖⁻¹ • ν⟫ < c / ‖ν‖}` of a unit vector
 normal `ν` raises the height `⟪·, ν⟫` by `c` (`TauCeti.real_inner_add_smul_self_of_norm_eq_one`),
 and translating `{x | ⟪x, ν⟫ < s}` by any `v` gives `{x | ⟪x, ν⟫ < s + ⟪v, ν⟫}`
 (`TauCeti.vadd_setOf_inner_lt`).
+Being strictly closer to `p` than to `q` is the strict half-space
+`{x | ⟪x - c, q - p⟫ < (‖q - c‖² - ‖p - c‖²) / 2}` for any basepoint `c`
+(`TauCeti.norm_sub_lt_norm_sub_iff_inner_sub_lt`), with right-hand side `0` when `c` is
+equidistant from `p` and `q` (`TauCeti.norm_sub_lt_norm_sub_iff_inner_sub_neg`).
 If a set `Ω` agrees with the half-space `{x | c < ⟪x, ν⟫}` on a ball and `ν ≠ 0`, every point
 of the hyperplane `{x | ⟪x, ν⟫ = c}` in that ball is a limit of points outside `closure Ω`
 (`TauCeti.mem_closure_compl_closure_of_inter_ball_eq`).
@@ -182,6 +186,25 @@ theorem setOf_inner_eq_eq_smul_inv_norm {E : Type*} [NormedAddCommGroup E]
   ext x
   simp only [Set.mem_ofPred_eq, real_inner_smul_right, inv_mul_eq_div]
   exact (div_left_inj₀ (norm_ne_zero_iff.2 hν)).symm
+
+/-- Comparing distances from two points is equivalent to a strict affine bisector inequality,
+written relative to an arbitrary basepoint. -/
+theorem norm_sub_lt_norm_sub_iff_inner_sub_lt {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {x p q c : E} :
+    ‖x - p‖ < ‖x - q‖ ↔ ⟪x - c, q - p⟫_ℝ < (‖q - c‖ ^ 2 - ‖p - c‖ ^ 2) / 2 := by
+  have hp : x - p = (x - c) - (p - c) := by abel
+  have hq : x - q = (x - c) - (q - c) := by abel
+  have hqp : q - p = (q - c) - (p - c) := by abel
+  rw [hp, hq, hqp, ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sub_sq_real (x - c),
+    norm_sub_sq_real (x - c), inner_sub_right (x - c) (q - c)]
+  constructor <;> intro h <;> linarith
+
+/-- Relative to a point `c` equidistant from `p` and `q`, being strictly closer to `p` than to
+`q` is the strict half-space `{x | ⟪x - c, q - p⟫ < 0}`. -/
+theorem norm_sub_lt_norm_sub_iff_inner_sub_neg {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {x p q c : E} (h : ‖p - c‖ = ‖q - c‖) :
+    ‖x - p‖ < ‖x - q‖ ↔ ⟪x - c, q - p⟫_ℝ < 0 := by
+  rw [norm_sub_lt_norm_sub_iff_inner_sub_lt (c := c), h, sub_self, zero_div]
 
 open Filter Topology in
 /-- A point `z` of the hyperplane `⟪z, ν⟫ = c₀` inside `ball y₀ r` is a limit of points outside

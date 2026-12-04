@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Morita.Matrix
 public import TauCeti.Algebra.Category.ModuleCat.Generator
-public import TauCeti.RingTheory.DominantDimension
+public import TauCeti.RingTheory.DominantDimension.Basic
 
 /-!
 # Morita invariance of the dominant dimension
@@ -31,7 +31,6 @@ of the rings is needed, and the equivalence need not be linear.
   of `Γ`.
 * `CategoryTheory.Equivalence.dominantDimension_eq`: rings with equivalent module categories have
   the same dominant dimension.
-* `RingEquiv.dominantDimension_eq`: isomorphic rings have the same dominant dimension.
 * `IsMoritaEquivalent.dominantDimension_eq`: **Morita equivalent algebras have the same dominant
   dimension.**
 * `TauCeti.dominantDimension_matrix`: a matrix ring has the dominant dimension of its coefficients.
@@ -76,11 +75,6 @@ theorem _root_.CategoryTheory.Equivalence.dominantDimension_eq {A : Type u} [Rin
   ((dominantDimension_eq_dominantDimension_of A).trans
     (e.functor.dominantDimension_obj (ModuleCat.of A A)).symm).trans
     (ModuleCat.dominantDimension_eq_of_isGenerator _)
-
-/-- **Isomorphic rings have the same dominant dimension.** -/
-theorem _root_.RingEquiv.dominantDimension_eq {A B : Type u} [Ring A] [Ring B] (e : A ≃+* B) :
-    dominantDimension A = dominantDimension B :=
-  (ModuleCat.restrictScalarsEquivalenceOfRingEquiv e).dominantDimension_eq.symm
 
 /-- **Morita equivalent algebras have the same dominant dimension.** -/
 theorem _root_.IsMoritaEquivalent.dominantDimension_eq {R : Type*} [CommSemiring R] {A B : Type u}

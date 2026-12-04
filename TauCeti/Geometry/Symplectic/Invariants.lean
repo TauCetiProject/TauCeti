@@ -10,6 +10,10 @@ public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.Geometry.Symplectic.AlmostComplex.Invariants
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.PolarCompatible
+public import TauCeti.RepresentationTheory.Coinvariants.Semisimple
+
+import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Fixed vectors of symplectic representations
@@ -37,6 +41,15 @@ symplectic, because a vector `v ∈ L ∩ L^ω` has `ω (v, J v) = 0`
 (`TauCeti.SymplecticForm.Tames.isSymplectic_of_mem_invtSubmodule`,
 `TauCeti.SymplecticForm.Tames.isSymplectic_invariants`).
 
+Compactness can also be replaced by semisimplicity of the representation. The coinvariant kernel,
+spanned by the vectors `ρ g v - v`, is `ω`-orthogonal to `E^G`
+(`TauCeti.SymplecticForm.coinvariantsKer_le_orthogonal_invariants`), and a semisimple
+representation is spanned by its fixed vectors and its coinvariant kernel. So every stable subspace
+`W` splits as `W = W^G + (W ∩ (E^G)^ω)`
+(`TauCeti.SymplecticForm.inf_invariants_sup_inf_orthogonal_invariants_eq`), and for `W = E` this
+shows that `E^G` is symplectic
+(`TauCeti.SymplecticForm.isSymplectic_invariants_of_isSemisimpleRepresentation`).
+
 Compactness can instead be replaced by an invariant inner product. If an arbitrary group acts on a
 finite-dimensional real inner product space by linear isometries preserving `ω`, the polar
 normalization `TauCeti.SymplecticForm.polarComplexStructure` of `ω` is such a `J`, so the fixed
@@ -54,6 +67,11 @@ vectors again form a symplectic subspace
   maps complex linear for an almost complex structure `J` tamed by `ω` form a symplectic subspace.
 * `TauCeti.SymplecticForm.isSymplectic_invariants_of_inner`: the fixed vectors of a
   representation by linear isometries preserving `ω` form a symplectic subspace.
+* `TauCeti.SymplecticForm.inf_invariants_sup_inf_orthogonal_invariants_eq`: for a semisimple
+  representation preserving `ω`, a stable subspace is the sum of its fixed vectors and of its
+  vectors `ω`-orthogonal to all fixed vectors.
+* `TauCeti.SymplecticForm.isSymplectic_invariants_of_isSemisimpleRepresentation`: the fixed vectors
+  of a semisimple representation preserving `ω` form a symplectic subspace.
 * `TauCeti.SymplecticForm.apply_mem_orthogonal`: the symplectic complement of a subspace stable
   under a group preserving `ω` is stable too.
 * `TauCeti.SymplecticForm.apply_mem_orthogonal_range`: in particular so is the symplectic
@@ -175,6 +193,69 @@ theorem IsSymplectic.invariants_normalSubrepresentation
     congrArg Subtype.val ((Representation.mem_invariants _ v).1 hv g)
 
 end Normal
+
+/-! ### Semisimple representations -/
+
+section Semisimple
+
+variable {G : Type*} [Group G] {ρ : Representation ℝ G V}
+
+/-- For a representation preserving `ω`, every vector `ρ g v - v` is `ω`-orthogonal to the fixed
+vectors: the coinvariant kernel lies in the symplectic complement of the invariants. -/
+theorem coinvariantsKer_le_orthogonal_invariants (hρ : ∀ g u v, ω (ρ g u) (ρ g v) = ω u v) :
+    Representation.Coinvariants.ker ρ ≤ ω.orthogonal ρ.invariants := by
+  refine Submodule.span_le.2 ?_
+  rintro _ ⟨⟨g, v⟩, rfl⟩
+  refine mem_orthogonal_iff.2 fun u hu ↦ ?_
+  have h := hρ g u v
+  rw [(Representation.mem_invariants ρ u).1 hu g] at h
+  simp only [map_sub, h, sub_self]
+
+variable [ρ.IsSemisimpleRepresentation]
+
+/-- **A stable subspace splits along the fixed vectors.** For a semisimple representation `ρ`
+preserving `ω`, every stable subspace `W` is the sum of its fixed vectors and of its vectors
+`ω`-orthogonal to all fixed vectors: `W = W^G + (W ∩ (V^G)^ω)`. -/
+theorem inf_invariants_sup_inf_orthogonal_invariants_eq (hρ : ∀ g u v, ω (ρ g u) (ρ g v) = ω u v)
+    {W : Submodule ℝ V} (hW : ∀ g, ∀ w ∈ W, ρ g w ∈ W) :
+    W ⊓ ρ.invariants ⊔ W ⊓ ω.orthogonal ρ.invariants = W := by
+  refine le_antisymm (sup_le inf_le_left inf_le_left) fun w hw ↦ ?_
+  let SW : Subrepresentation ρ := ⟨W, fun g _ hw ↦ hW g _ hw⟩
+  have : SW.toRepresentation.IsSemisimpleRepresentation :=
+    SW.subtype.isSemisimpleRepresentation_of_injective SW.subtype_injective
+  have hw' : (⟨w, hw⟩ : W) ∈ SW.toRepresentation.invariants ⊔
+      Representation.Coinvariants.ker SW.toRepresentation := by
+    rw [Representation.invariants_sup_coinvariantsKer_eq_top]
+    exact Submodule.mem_top
+  -- The coinvariant kernel of the restriction lies in that of `ρ`.
+  have hker : ∀ b ∈ Representation.Coinvariants.ker SW.toRepresentation,
+      (b : V) ∈ Representation.Coinvariants.ker ρ := fun b hb ↦
+    Representation.coinvariantsKer_map_le SW.toRepresentation id W.subtype
+      (fun g w ↦ SW.coe_toRepresentation_apply g w) (Submodule.mem_map_of_mem hb)
+  obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 hw'
+  refine Submodule.mem_sup.2 ⟨a, ⟨a.property, fun g ↦ ?_⟩, b,
+    ⟨b.property, coinvariantsKer_le_orthogonal_invariants hρ (hker b hb)⟩,
+    congrArg Subtype.val hab⟩
+  exact (SW.coe_toRepresentation_apply g a).symm.trans
+    (congrArg Subtype.val ((Representation.mem_invariants _ a).1 ha g))
+
+/-- **The fixed vectors of a semisimple symplectic representation form a symplectic subspace.**
+For a semisimple representation `ρ` of a group `G` preserving `ω`, the subspace `V^G` of fixed
+vectors is symplectic. Continuous representations of compact groups on finite-dimensional spaces
+are semisimple, the case of `TauCeti.SymplecticForm.isSymplectic_invariants`. -/
+theorem isSymplectic_invariants_of_isSemisimpleRepresentation
+    (hρ : ∀ g u v, ω (ρ g u) (ρ g v) = ω u v) : ω.IsSymplectic ρ.invariants := by
+  have htop := inf_invariants_sup_inf_orthogonal_invariants_eq hρ (W := ⊤) fun _ _ _ ↦ trivial
+  simp only [top_inf_eq] at htop
+  rw [isSymplectic_iff_disjoint, Submodule.disjoint_def]
+  intro v hv hv'
+  -- `v` is `ω`-orthogonal to `V^G` and to `(V^G)^ω`, which together span `V`.
+  have h : v ∈ ω.orthogonal (ρ.invariants ⊔ ω.orthogonal ρ.invariants) :=
+    (ω.orthogonal_sup _ _).ge ⟨hv', le_orthogonal_orthogonal hv⟩
+  rw [htop, orthogonal_top] at h
+  exact (Submodule.mem_bot ℝ).1 h
+
+end Semisimple
 
 /-! ### Compact groups -/
 

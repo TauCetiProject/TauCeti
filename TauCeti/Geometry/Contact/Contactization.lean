@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Lagrangian.Exact
 import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Contact.Volume
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.Immersion.Differential
 
@@ -137,7 +137,7 @@ theorem contactization_apply (θ : SmoothForm I W ℝ 1) (p : W × ℝ)
     θ.contactization.val p ![v] =
       NormedSpace.fromTangentSpace p.2 (Manifold.tangentSpaceProdEquiv p v).2 -
         θ.val p.1 ![(Manifold.tangentSpaceProdEquiv p v).1] := by
-  simp only [contactization, Submodule.coe_sub, Pi.sub_apply, ContinuousAlternatingMap.sub_apply,
+  simp only [contactization, Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply,
     mpullback_apply, mfderiv_fst, mfderiv_snd, realLineCoordForm_apply,
     Matrix.vec_single_eq_const, Manifold.tangentSpaceProdEquiv_apply,
     NormedSpace.fromTangentSpace_apply]
@@ -196,6 +196,20 @@ theorem mpullback_prodMk_contactization {E' H' L : Type*} [NormedAddCommGroup E'
   rw [contactization, map_sub, ← LinearMap.comp_apply, ← LinearMap.comp_apply,
     ← mpullback_comp, ← mpullback_comp, Submodule.coe_sub, coe_mpullback]
   simp only [hfst, hsnd, SmoothForm.mpullback_realLineCoordForm]
+
+/-- For a smooth map `h : W → W'`, the map `h × id` of the contactizations pulls the
+contactization form `dz - θ'` of a one-form `θ'` on `W'` back to the contactization form
+`dz - h^* θ'`. -/
+theorem mpullback_prodMap_contactization {E' H' W' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace W']
+    [ChartedSpace H' W'] [IsManifold I' ∞ W'] {h : W → W'} (hh : ContMDiff I I' ∞ h)
+    (θ' : SmoothForm I' W' ℝ 1) :
+    mpullback (Prod.map h id) (hh.prodMap contMDiff_id) θ'.contactization =
+      (mpullback h hh θ').contactization := by
+  -- The map `h × id` fixes the coordinate `z` and covers `h`.
+  rw [contactization_def, contactization_def, map_sub, mpullback_mpullback, mpullback_mpullback,
+    mpullback_mpullback]
+  simp only [Prod.map_fst', Prod.map_snd', Function.id_comp]
 
 /-- The tangent vector `(v, θ_w(v))` at `(w, z)` lies in the kernel of the contactization form. -/
 private theorem contactization_apply_graph (θ : SmoothForm I W ℝ 1) (p : W × ℝ)

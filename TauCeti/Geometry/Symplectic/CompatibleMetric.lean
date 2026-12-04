@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 import Mathlib.Analysis.Normed.Operator.Bilinear
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The metric of a compatible pair
@@ -51,6 +53,9 @@ against exactly this metric.
 * `TauCeti.SymplecticForm.inner_apply_left_eq_of_apply_apply_eq_inner` and
   `TauCeti.SymplecticForm.inner_apply_left_eq_neg_of_apply_apply_eq_inner`: for that inner
   product, `⟪J v, w⟫ = ω(v, w)` and `J` is skew-adjoint.
+* `TauCeti.SymplecticForm.inner_apply_left_eq_neg_of_apply_eq_inner` and
+  `TauCeti.SymplecticForm.isInvertible_of_apply_eq_inner`: if `ω(v, w) = ⟪J v, w⟫` for an
+  operator `J`, then `J` is skew-adjoint, and invertible in finite dimension.
 * `TauCeti.AlmostComplexStructure.symplecticForm`: the symplectic form `ω(v, w) = ⟪J v, w⟫` of an
   orthogonal almost complex structure `J` on a real inner product space, compatible with `J`
   (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`) with the inner product as its
@@ -297,6 +302,18 @@ theorem inner_apply_left_eq_neg_of_apply_apply_eq_inner (hg : ∀ v w, ω v (J w
     (v w : V) : ⟪J v, w⟫ = -⟪v, J w⟫ := by
   rw [inner_apply_left_eq_of_apply_apply_eq_inner hg, real_inner_comm,
     inner_apply_left_eq_of_apply_apply_eq_inner hg, ω.neg_eq]
+
+/-- If `ω(v, w) = ⟪J v, w⟫` for a map `J`, then `J` is skew-adjoint: `⟪J v, w⟫ = -⟪v, J w⟫`. -/
+theorem inner_apply_left_eq_neg_of_apply_eq_inner {J : V → V} (hω : ∀ v w, ω v w = ⟪J v, w⟫)
+    (v w : V) : ⟪J v, w⟫ = -⟪v, J w⟫ := by
+  rw [← hω, ← ω.neg_eq, hω, real_inner_comm]
+
+/-- If `ω(v, w) = ⟪J v, w⟫` for a continuous linear map `J` of a finite-dimensional space, then `J`
+is invertible, since `ω` is nondegenerate. -/
+theorem isInvertible_of_apply_eq_inner [T2Space V] [FiniteDimensional ℝ V] {J : V →L[ℝ] V}
+    (hω : ∀ v w, ω v w = ⟪J v, w⟫) : J.IsInvertible :=
+  (J.isInvertible_iff_injective_of_finrank_eq rfl).2 <| (injective_iff_map_eq_zero J).2
+    fun v hv ↦ ω.separatingLeft v fun w ↦ by simp [hω, hv]
 
 end InnerProductSpace
 

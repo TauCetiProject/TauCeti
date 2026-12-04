@@ -125,7 +125,7 @@ def cliffordReverseDualComplexVolumeEigenspaceEquiv {μ : ℂ} (hμ : μ = 1 ∨
       Dual ℂ ((ρ (complexVolume Q o)).eigenspace ((-1) ^ (n / 2) * μ)) :=
   (LinearEquiv.ofEq _ _ (eigenspace_cliffordReverseDual_complexVolume ρ o hQ hμ)).trans
     (Submodule.dualAnnihilatorEquivOfIsCompl _ _ (isCompl_eigenspace_complexVolume_neg ρ o hQ
-      (TauCeti.neg_one_pow_mul_eq_or hμ (n / 2))))
+      ((TauCeti.neg_one_pow_mul_eq_or_iff (n / 2)).2 hμ)))
 
 /-- The identification `AlgHom.cliffordReverseDualComplexVolumeEigenspaceEquiv` restricts a
 functional. -/

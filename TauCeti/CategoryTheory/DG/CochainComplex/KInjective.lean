@@ -88,6 +88,11 @@ abbrev KInjectiveDGCategory :=
 
 namespace KInjectiveDGCategory
 
+variable {C} in
+/-- The underlying complex of an object of the K-injective DG category is K-injective. -/
+instance isKInjective_obj (K : KInjectiveDGCategory C) : K.obj.IsKInjective :=
+  K.property
+
 variable [Linear R C]
 
 /-- A chain map between K-injective complexes gives a closed degree-zero morphism in their
@@ -99,6 +104,24 @@ theorem ofHom_mem_dgCycles {K L : CochainComplex C ℤ} [K.IsKInjective]
   apply (mem_dgCycles R).2
   rw [DGFullSubcategory.dgDifferential_eq, dgDifferential_linearHomComplex]
   exact CochainComplex.HomComplex.δ_ofHom f
+
+/-- The class in `H⁰` of a composite of chain maps between K-injective complexes is the composite
+of their classes. -/
+theorem homOf_ofHom_comp {K L M : CochainComplex C ℤ} [K.IsKInjective] [L.IsKInjective]
+    [M.IsKInjective] (f : K ⟶ L) (g : L ⟶ M) :
+    DGHomotopyCategory.homOf R _ (ofHom_mem_dgCycles R C (f ≫ g)) =
+      DGHomotopyCategory.homOf R _ (ofHom_mem_dgCycles R C f) ≫
+        DGHomotopyCategory.homOf R _ (ofHom_mem_dgCycles R C g) := by
+  rw [DGHomotopyCategory.homOf_comp]
+  refine DGHomotopyCategory.homOf_congr R _ _ ?_
+  rw [dgCompZero_def, DGFullSubcategory.dgComp_eq, ← dgCompZero_def, dgCompZero_ofHom]
+
+/-- The class in `H⁰` of the identity chain map of a K-injective complex is the identity. -/
+theorem homOf_ofHom_id (K : CochainComplex C ℤ) [K.IsKInjective] :
+    DGHomotopyCategory.homOf R _ (ofHom_mem_dgCycles R C (𝟙 K)) =
+      𝟙 (DGHomotopyCategory.of R (⟨K, ‹_›⟩ : KInjectiveDGCategory C)) := by
+  refine (DGHomotopyCategory.homOf_congr R _ _ ?_).trans (DGHomotopyCategory.homOf_dgId R _)
+  rw [DGFullSubcategory.dgId_eq, dgId_linearHomComplex]
 
 variable [HasDerivedCategory.{w} C]
 
@@ -158,8 +181,6 @@ instance : (toDerivedCategory R C).Faithful where
   map_injective {X Y} f g h := by
     have := (DGFullSubcategory.isQuasiFullyFaithful_inclusion (R := R)
       (P := fun K : CochainComplex C ℤ ↦ K.IsKInjective)).faithful_mapDGHomotopyCategory
-    have : (DGHomotopyCategory.underlying R Y).obj.IsKInjective :=
-      (DGHomotopyCategory.underlying R Y).property
     rw [toDerivedCategory_map, toDerivedCategory_map] at h
     have h' := congrArg (homotopyCategoryToDGHomotopyCategory R C).map
       ((CochainComplex.IsKInjective.Qh_map_bijective _ _).injective h)
@@ -169,8 +190,6 @@ instance : (toDerivedCategory R C).Full where
   map_surjective {X Y} g := by
     have := (DGFullSubcategory.isQuasiFullyFaithful_inclusion (R := R)
       (P := fun K : CochainComplex C ℤ ↦ K.IsKInjective)).full_mapDGHomotopyCategory
-    have : (DGHomotopyCategory.underlying R Y).obj.IsKInjective :=
-      (DGHomotopyCategory.underlying R Y).property
     obtain ⟨h, rfl⟩ := (CochainComplex.IsKInjective.Qh_map_bijective _ _).surjective g
     obtain ⟨f, hf⟩ := (DGFullSubcategory.inclusion (R := R)).mapDGHomotopyCategory.map_surjective
       (eqToHom (DGFullSubcategory.homotopyCategoryToDGHomotopyCategory_obj_eq R X).symm ≫

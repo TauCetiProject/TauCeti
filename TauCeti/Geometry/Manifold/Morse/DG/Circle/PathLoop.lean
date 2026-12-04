@@ -57,6 +57,8 @@ The lemmas in the namespace `TauCeti.IsAdaptedPseudoGradient` are abbreviated ab
 
 ## Main definitions
 
+* `TauCeti.circleCosArcCollapseShift`: the displacement of the collapse of the upper half-circle,
+  `max 0 (2 (φ - π)) - φ` on `[0, 2π)`.
 * `TauCeti.circleCosArcCollapse`: the collapse of the upper half-circle, a self-map of the circle
   homotopic to the identity relative to `0` that sends both critical points of the cosine to `0`.
 
@@ -68,9 +70,11 @@ The lemmas in the namespace `TauCeti.IsAdaptedPseudoGradient` are abbreviated ab
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_sub_single`: through a
+* `loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_one_add_single`: through a
   collapse of the upper half-circle, the degree-zero entry of the Barraud–Cornea cocycle of the
-  cosine is `(1 - t) r`; `..._eq_single_add_single_of_charTwo` is its form `1 + t` modulo two.
+  cosine is `r₊ + t r₋`, for the coefficients `r₊` and `r₋` of the two trajectories.
+* `loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_sub_single`: it is `(1 - t) r`
+  for opposite coefficients; `..._eq_single_add_single_of_charTwo` is its form `1 + t` modulo two.
 * `exists_twistedDifferential_eq_circleCos_of_homotopicRel`: the DG Morse complex of the circle
   with coefficients in the chains on its Moore loops has the homology of a point;
   `..._of_charTwo` is its form modulo two.
@@ -97,7 +101,7 @@ local instance morseDGCirclePathLoopTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_
 /-- The displacement of the collapse of the upper half-circle, `max 0 (2 (φ - π)) - φ` on the
 fundamental domain `[0, 2π)`. It vanishes at both ends of the domain, so it is continuous on the
 circle. -/
-private noncomputable def circleCosArcCollapseShift : C(AddCircle (2 * π), ℝ) :=
+noncomputable def circleCosArcCollapseShift : C(AddCircle (2 * π), ℝ) :=
   ⟨AddCircle.liftIco (2 * π) 0 fun φ ↦ max 0 (2 * (φ - π)) - φ,
     AddCircle.liftIco_zero_continuous
       (by
@@ -105,12 +109,16 @@ private noncomputable def circleCosArcCollapseShift : C(AddCircle (2 * π), ℝ)
         ring)
       (by fun_prop)⟩
 
-private theorem circleCosArcCollapseShift_coe {φ : ℝ} (hφ : φ ∈ Ico 0 (2 * π)) :
+/-- The displacement of the collapse of the upper half-circle is `max 0 (2 (φ - π)) - φ` at the
+angle `φ ∈ [0, 2π)`. -/
+theorem circleCosArcCollapseShift_coe {φ : ℝ} (hφ : φ ∈ Ico 0 (2 * π)) :
     circleCosArcCollapseShift φ = max 0 (2 * (φ - π)) - φ := by
   simp only [circleCosArcCollapseShift, ContinuousMap.coe_mk]
   exact AddCircle.liftIco_zero_coe_apply hφ
 
-private theorem circleCosArcCollapseShift_zero : circleCosArcCollapseShift 0 = 0 := by
+/-- The displacement of the collapse of the upper half-circle vanishes at `0`. -/
+@[simp]
+theorem circleCosArcCollapseShift_zero : circleCosArcCollapseShift 0 = 0 := by
   have h := circleCosArcCollapseShift_coe ⟨le_rfl, Real.two_pi_pos⟩
   rwa [AddCircle.coe_zero, max_eq_left (by linarith [Real.pi_pos]), sub_zero] at h
 
@@ -124,6 +132,12 @@ quotient with the circle, and it is homotopic to the identity relative to `0`
 noncomputable def circleCosArcCollapse : C(AddCircle (2 * π), AddCircle (2 * π)) :=
   ⟨fun x ↦ x + (circleCosArcCollapseShift x : AddCircle (2 * π)),
     continuous_id.add ((AddCircle.continuous_mk' _).comp circleCosArcCollapseShift.continuous)⟩
+
+/-- The collapse of the upper half-circle moves each point by its displacement
+`TauCeti.circleCosArcCollapseShift`. -/
+theorem circleCosArcCollapse_apply (x : AddCircle (2 * π)) :
+    circleCosArcCollapse x = x + (circleCosArcCollapseShift x : AddCircle (2 * π)) :=
+  (rfl)
 
 /-- The collapse of the upper half-circle is at the angle `max 0 (2 (φ - π))` at the angle
 `φ ∈ [0, 2π)`. -/
@@ -190,6 +204,30 @@ private theorem mapOfEq_fundamentalGroupHom_circleCosLoop :
 
 include hθ' in
 /-- **Through a collapse of the upper half-circle, the Barraud–Cornea cocycle of the cosine is
+`r₊ + t r₋`.** Let `θ` be a self-map of the circle homotopic to the identity relative to `0` and
+sending the upper half-circle `[0, π]` to `0`, such as `TauCeti.circleCosArcCollapse`. Then the
+image in the group ring `R[π₁(S¹, 0)]` of the entry of the Barraud–Cornea cocycle at `(0, π)` is
+`r₊ + t r₋`, where `r₊` and `r₋` are the coefficients in `S` of the trajectories through the upper
+and the lower half-circle and `t` is the class of the loop once around the circle: the
+trajectories evaluate to loops of classes `1` and `t`. -/
+theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_one_add_single
+    (harc : ∀ φ ∈ Icc 0 π, θ (φ : AddCircle (2 * π)) = 0) :
+    loopChainToGroupAlgebra (AddCircle (2 * π)) 0 R
+        ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).m circleCosMaxCrit
+          circleCosMinCrit) =
+      single 1 (NormalizedCubicalChain.zeroEquiv _ R
+          (S.chain circleCosMaxCrit circleCosMinCrit 0) (hX.circleCosTrajectory c 1)) +
+        single (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop)
+          (NormalizedCubicalChain.zeroEquiv _ R
+            (S.chain circleCosMaxCrit circleCosMinCrit 0) (hX.circleCosTrajectory c (-1))) := by
+  have h0 : θ 0 = 0 := hθ circleCosMaxCrit
+  have hupper := fundamentalGroupHom_circleCosHalfLoop_one_eq_one θ h0 (hθ circleCosMinCrit) harc
+  rw [hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_add_single hdense hθ hc
+      S, fundamentalGroupHom_circleCosHalfLoop_neg_one θ h0 (hθ circleCosMinCrit), hupper, mul_one,
+    FundamentalGroup.mapOfEq_apply_eq_self_of_homotopicRel h0 (mem_singleton _) hθ']
+
+include hθ' in
+/-- **Through a collapse of the upper half-circle, the Barraud–Cornea cocycle of the cosine is
 `(1 - t) r`.** Let `θ` be a self-map of the circle homotopic to the identity relative to `0` and
 sending the upper half-circle `[0, π]` to `0`, such as `TauCeti.circleCosArcCollapse`, and let `S`
 give the trajectories from the maximum to the minimum through the upper and the lower half-circle
@@ -208,11 +246,8 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_sub_s
         ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).m circleCosMaxCrit
           circleCosMinCrit) =
       single 1 r - single (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop) r := by
-  have hg := fundamentalGroupHom_circleCosHalfLoop_one_eq_one θ (hθ circleCosMaxCrit)
-    (hθ circleCosMinCrit) harc
-  rw [hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_one_sub_mul hdense hθ hc S
-      hS₁ hS₂, mapOfEq_fundamentalGroupHom_circleCosLoop hθ hθ', hg, sub_mul, one_mul,
-    single_mul_single, mul_one, one_mul]
+  rw [hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_one_add_single hdense hθ
+    hc S hθ' harc, hS₁, hS₂, single_neg, ← sub_eq_add_neg]
 
 include hθ' in
 /-- **Through a collapse of the upper half-circle, the Barraud–Cornea cocycle of the cosine is

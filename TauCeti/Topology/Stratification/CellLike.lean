@@ -10,7 +10,9 @@ public import Mathlib.Topology.Order.UpperLowerSetTopology
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Data.Set.Restrict
 import TauCeti.Geometry.Manifold.Boundary.Charts
+import TauCeti.Geometry.Manifold.Boundary.Corner
 import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
+import TauCeti.Order.Interval.Set.Prod
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
@@ -51,6 +53,16 @@ that reads a subset `P` as `Y × G`, for a manifold with boundary `(Y, B)` in `F
 `P` as a manifold with boundary times `G`
 (`TauCeti.IsManifoldBoundaryPair.exists_openPartialHomeomorph_prod`); this is how the local product
 models of a cell-like stratified implicit atlas restrict to its closed strata.
+
+Products of manifolds with boundary are manifolds with boundary: `(Y₁ × Y₂, B₁ × Y₂ ∪ Y₁ × B₂)`
+has dimension `n₁ + n₂` (`TauCeti.IsManifoldBoundaryPair.prod`), the corner `B₁ × B₂` being
+smoothed into a half-space by `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph`. Hence
+the product `σ₁ × σ₂` of stratifications by `S₁` and `S₂` is a stratification by the product poset
+`S₁ × S₂` (`TauCeti.IsStratification.prodMap`), whose closed stratum of `(s₁, s₂)` is the product
+of the closed strata and whose open-boundary stratum is `X₁^<s₁ × X₂^≤s₂ ∪ X₁^≤s₁ × X₂^<s₂`; it is
+cell-like for the dimensions `dim₁ s₁ + dim₂ s₂` when both factors are
+(`TauCeti.IsCellLikeOn.prodMap`, `TauCeti.IsCellLike.prodMap`). This is the corner structure of
+products of compactified moduli spaces, such as the square `[0, 1]²` with its vertices and edges.
 
 The interval `[0, 1]` stratified by its two endpoints and its interior, with dimensions `0`, `0`
 and `1`, is cell-like (`TauCeti.isCellLike_unitIntervalStratum`). The strata are indexed by the
@@ -347,6 +359,87 @@ theorem IsCellLike.restrictPreimage {dim : S → ℤ} (h : IsCellLike σ dim) (h
 end RestrictPreimage
 
 end CellLike
+
+/-! ### Products -/
+
+section Prod
+
+variable {X₁ X₂ : Type*} [TopologicalSpace X₁] [TopologicalSpace X₂]
+
+open OpenPartialHomeomorph in
+/-- **Products of manifolds with boundary.** If `(Y₁, B₁)` is a topological manifold with
+boundary of dimension `n₁` in `X₁` and `(Y₂, B₂)` one of dimension `n₂` in `X₂`, then
+`(Y₁ × Y₂, B₁ × Y₂ ∪ Y₁ × B₂)` is a topological manifold with boundary of dimension `n₁ + n₂` in
+`X₁ × X₂`. At a point of the corner `B₁ × B₂` the two half-space charts combine into a half-space
+chart by `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph`, which carries the union of
+the two boundary faces onto the boundary hyperplane. -/
+theorem IsManifoldBoundaryPair.prod {Y₁ B₁ : Set X₁} {Y₂ B₂ : Set X₂} {n₁ n₂ : ℤ}
+    (h₁ : IsManifoldBoundaryPair Y₁ B₁ n₁) (h₂ : IsManifoldBoundaryPair Y₂ B₂ n₂) :
+    IsManifoldBoundaryPair (Y₁ ×ˢ Y₂) (B₁ ×ˢ Y₂ ∪ Y₁ ×ˢ B₂) (n₁ + n₂) := by
+  refine ⟨union_subset (prod_mono h₁.1 subset_rfl) (prod_mono subset_rfl h₂.1), fun y hy ↦ ?_⟩
+  rcases h₁.2 y.1 hy.1 with ⟨m₁, hm₁, c₁, hc₁, hB₁⟩ | ⟨m₁, hm₁, c₁, hc₁, hB₁⟩ <;>
+  rcases h₂.2 y.2 hy.2 with ⟨m₂, hm₂, c₂, hc₂, hB₂⟩ | ⟨m₂, hm₂, c₂, hc₂, hB₂⟩
+  · -- Two Euclidean charts: the product chart misses the boundary.
+    refine Or.inl ⟨m₁ + m₂, by push_cast; omega,
+      (c₁.subtypeProd c₂).transHomeomorph
+        (EuclideanSpace.finAddEquivProd.symm.toHomeomorph : _ ≃ₜ EuclideanSpace ℝ (Fin (m₁ + m₂))),
+      by simp [hc₁, hc₂], fun z hz hzB ↦ ?_⟩
+    obtain ⟨hz₁, hz₂⟩ := (mem_subtypeProd_source c₁ c₂).1 hz
+    rcases hzB with ⟨hzB, -⟩ | ⟨-, hzB⟩
+    exacts [hB₁ _ hz₁ hzB, hB₂ _ hz₂ hzB]
+  · -- A Euclidean chart and a half-space chart: the boundary is that of the second factor.
+    refine Or.inr ⟨m₁ + m₂, by push_cast; omega,
+      (c₁.subtypeProd c₂).transHomeomorph (euclideanSpaceProdEuclideanHalfSpaceHomeomorph m₁ m₂),
+      by simp [hc₁, hc₂], fun z hz ↦ ?_⟩
+    obtain ⟨hz₁, hz₂⟩ := (mem_subtypeProd_source c₁ c₂).1 hz
+    simp [euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply_zero, ← hB₂ _ hz₂, hB₁ _ hz₁,
+      z.property.1, z.property.2]
+  · -- A half-space chart and a Euclidean chart: the boundary is that of the first factor.
+    refine Or.inr ⟨m₁ + m₂, by push_cast; omega,
+      (c₁.subtypeProd c₂).transHomeomorph (euclideanHalfSpaceProdEuclideanSpaceHomeomorph m₁ m₂),
+      by simp [hc₁, hc₂], fun z hz ↦ ?_⟩
+    obtain ⟨hz₁, hz₂⟩ := (mem_subtypeProd_source c₁ c₂).1 hz
+    simp [euclideanHalfSpaceProdEuclideanSpaceHomeomorph_apply_zero, ← hB₁ _ hz₁, hB₂ _ hz₂,
+      z.property.1, z.property.2]
+  · -- Two half-space charts: the corner is smoothed, and the boundary is the union of the faces.
+    refine Or.inr ⟨m₁ + m₂ + 1, by push_cast; omega,
+      (c₁.subtypeProd c₂).transHomeomorph
+        (euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph m₁ m₂),
+      by simp [hc₁, hc₂], fun z hz ↦ ?_⟩
+    obtain ⟨hz₁, hz₂⟩ := (mem_subtypeProd_source c₁ c₂).1 hz
+    simp [← hB₁ _ hz₁, ← hB₂ _ hz₂, z.property.1, z.property.2]
+
+variable {S₁ S₂ : Type*} [Preorder S₁] [Preorder S₂] {σ₁ : X₁ → S₁} {σ₂ : X₂ → S₂}
+
+/-- The product of stratifications `σ₁` of `X₁` by `S₁` and `σ₂` of `X₂` by `S₂` is a
+stratification of `X₁ × X₂` by `S₁ × S₂`: its closed stratum of `(s₁, s₂)` is
+`X₁^≤s₁ × X₂^≤s₂`. -/
+theorem IsStratification.prodMap (h₁ : IsStratification σ₁) (h₂ : IsStratification σ₂) :
+    IsStratification (Prod.map σ₁ σ₂) := fun s ↦ by
+  rw [Iic_prod_eq, preimage_prod_map_prod]
+  exact (h₁ s.1).prod (h₂ s.2)
+
+/-- **Products of cell-like stratifications.** If `σ₁` is cell-like on `U₁` for `dim₁` and `σ₂`
+is cell-like on `U₂` for `dim₂`, then the product stratification of `X₁ × X₂` by `S₁ × S₂` is
+cell-like on `U₁ × U₂` for the dimensions `dim₁ s₁ + dim₂ s₂`: the closed stratum of `(s₁, s₂)`
+is the product of the closed strata, with boundary the union of the products of each closed
+stratum with the boundary of the other. -/
+theorem IsCellLikeOn.prodMap {U₁ : Set X₁} {U₂ : Set X₂} {dim₁ : S₁ → ℤ} {dim₂ : S₂ → ℤ}
+    (h₁ : IsCellLikeOn σ₁ U₁ dim₁) (h₂ : IsCellLikeOn σ₂ U₂ dim₂) :
+    IsCellLikeOn (Prod.map σ₁ σ₂) (U₁ ×ˢ U₂) fun s ↦ dim₁ s.1 + dim₂ s.2 := fun s ↦ by
+  simp only [Iic_prod_eq, Iio_prod_eq, preimage_union, preimage_prod_map_prod,
+    inter_union_distrib_left, prod_inter_prod]
+  exact (h₁ s.1).prod (h₂ s.2)
+
+/-- **Products of cell-like stratifications.** The product of cell-like stratifications `σ₁` of
+`X₁` and `σ₂` of `X₂` is a cell-like stratification of `X₁ × X₂` by `S₁ × S₂`, for the dimensions
+`dim₁ s₁ + dim₂ s₂`. -/
+theorem IsCellLike.prodMap {dim₁ : S₁ → ℤ} {dim₂ : S₂ → ℤ} (h₁ : IsCellLike σ₁ dim₁)
+    (h₂ : IsCellLike σ₂ dim₂) : IsCellLike (Prod.map σ₁ σ₂) fun s ↦ dim₁ s.1 + dim₂ s.2 :=
+  ⟨h₁.isStratification.prodMap h₂.isStratification, by
+    simpa using h₁.isCellLikeOn_univ.prodMap h₂.isCellLikeOn_univ⟩
+
+end Prod
 
 /-! ### The interval -/
 

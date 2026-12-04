@@ -361,6 +361,18 @@ lemma overMapCompPresheafHomIso_hom_app_homAct {V : C} (q : V ⟶ U) (T : (Over 
   exact (congrArg (· ≫ _) (b.comp_homAct _ p a)).trans (b.homAct_comp_hom _
     ((Cat.Hom.toNatIso (F.mapComp' q.op.toLoc T.unop.hom.op.toLoc _)).app y) a)
 
+/-- The inverse slice comparison of Hom presheaves respects the coefficient action. -/
+lemma overMapCompPresheafHomIso_inv_app_homAct {V : C} (f : V ⟶ U) (T : (Over V)ᵒᵖ)
+    (a : Multiplicative (A.obj.obj (op T.unop.left)))
+    (p : (F.presheafHom ((F.map f.op.toLoc).toFunctor.obj x)
+      ((F.map f.op.toLoc).toFunctor.obj y)).obj T) :
+    (F.overMapCompPresheafHomIso x y f).inv.app T (b.homAct p a) =
+      b.homAct ((F.overMapCompPresheafHomIso x y f).inv.app T p) a := by
+  apply (ConcreteCategory.bijective_of_isIso
+    ((F.overMapCompPresheafHomIso x y f).hom.app T)).1
+  rw [b.overMapCompPresheafHomIso_hom_app_homAct]
+  simp only [Iso.inv_hom_id_app_apply]
+
 end Hom
 
 section HomPrincipal

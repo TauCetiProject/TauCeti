@@ -121,6 +121,17 @@ theorem levelAction_apply (u : J) (f : G → M) (g : G) :
     levelAction ρ u f g = ρ (op u⁻¹) (f (g * u)) :=
   (rfl)
 
+variable (ρ) in
+/-- Weighted translation for restricted coefficients agrees with translation by the included
+subgroup element for the original coefficients. -/
+@[simp]
+theorem levelAction_comp_inclusion_apply {J' : Subgroup G} (h : J' ≤ J) (u : J') (f : G → M) :
+    levelAction (ρ.comp (MonoidHom.op (Subgroup.inclusion h))) u f =
+      levelAction ρ (Subgroup.inclusion h u) f := by
+  funext g
+  simp only [levelAction_apply, MonoidHom.comp_apply, MonoidHom.op_apply_apply,
+    Function.comp_apply, unop_op, map_inv, Subgroup.coe_inclusion]
+
 /-- A function is fixed by `u` under `levelAction ρ` exactly when `f (g * u) = f g ∣ u`. -/
 theorem levelAction_apply_eq_self_iff {f : G → M} (u : J) :
     levelAction ρ u f = f ↔ ∀ g, f (g * u) = ρ (op u) (f g) := by
@@ -148,6 +159,15 @@ action: `f (g * u) = f g ∣ u`. -/
 theorem levelForms_apply_mul_right (f : ρ.levelForms Γ) (u : J) (g : G) :
     (f : G → M) (g * u) = ρ (op u) ((f : G → M) g) :=
   f.property.2 u g
+
+/-- A level form is determined by its values at a set of representatives of `Γ \ G / J`. -/
+theorem levelForms_ext {f f' : ρ.levelForms Γ}
+    (c : DoubleCoset.Quotient (Γ : Set G) J → G) (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q)
+    (h : ∀ q, (f : G → M) (c q) = (f' : G → M) (c q)) : f = f' := by
+  ext g
+  obtain ⟨γ, hγ, u, hu, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk Γ J g))
+  rw [hg, levelForms_apply_mul_right f ⟨u, hu⟩, levelForms_apply_mul_right f' ⟨u, hu⟩,
+    levelForms_apply_mul_left f hγ, levelForms_apply_mul_left f' hγ, h]
 
 end Carrier
 
@@ -273,13 +293,6 @@ theorem levelFormsEquivPi_symm_apply
     (q : DoubleCoset.Quotient (Γ : Set G) J) {γ : G} (hγ : γ ∈ Γ) (u : J) :
     ((levelFormsEquivPi ρ Γ c hc).symm m : G → M) (γ * c q * u) = ρ (op u) (m q) :=
   ofPi_eq c hc m hγ u rfl
-
-include hc in
-/-- A level form is determined by its values at a set of representatives of `Γ \ G / J`. -/
-theorem levelForms_ext {f f' : ρ.levelForms Γ}
-    (h : ∀ q, (f : G → M) (c q) = (f' : G → M) (c q)) :
-    f = f' :=
-  (levelFormsEquivPi ρ Γ c hc).injective (funext fun q ↦ Subtype.ext (h q))
 
 end Evaluation
 

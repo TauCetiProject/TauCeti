@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.Fibration
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
 public import TauCeti.Topology.VectorBundle.Lattice
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive
 import TauCeti.Geometry.Manifold.Topology
@@ -42,6 +42,9 @@ Transport follows differentials of functions which are periods: if `dg_b ∈ Λ_
 action coordinates, whose period lattice is spanned over `ℤ` at every point by the differentials of
 `C¹` functions on all of `B`, has trivial linear monodromy
 (`IsLagrangianTorusFibration.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv`).
+Likewise, action coordinates on a set `U` of the base, whose differentials span the period lattice
+at every point of `U`, make the linear monodromy of every loop in `U` trivial
+(`latticeMonodromyHom_fromPath_eq_one_of_periodLattice_eq_closure_mvfderiv`).
 So nontrivial linear monodromy is an obstruction to global action coordinates.
 
 Conversely, over a connected base, trivial linear monodromy gives a global frame of the period
@@ -135,6 +138,25 @@ theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv {ι : Ty
   latticeMonodromyHom_eq_one hL
     (fun i ↦ ((zero_add (1 : WithTop ℕ∞)).symm ▸ hg i :
       ContMDiff J 𝓘(ℝ) (0 + 1) (g i)).contMDiff_totalSpaceMk_mvfderiv.continuous) hΛ x
+
+/-- **Local action coordinates force trivial monodromy around the loops where they are
+defined.** If the period lattice of a regular Lagrangian torus fibration is spanned over `ℤ`, at
+every point of a set `U` of the base, by the differentials of finitely many functions which are
+`C¹` at every point of `U`, such as `2π` times action coordinates on `U`, then the linear monodromy
+of every loop in `U` is trivial. -/
+theorem latticeMonodromyHom_fromPath_eq_one_of_periodLattice_eq_closure_mvfderiv {ι : Type*}
+    [Finite ι]
+    (hL : IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
+      (h.periodLattice hσc)))
+    {g : ι → B → ℝ} (hg : ∀ i, ∀ b ∈ U, ContMDiffAt J 𝓘(ℝ) 1 (g i) b)
+    (hΛ : ∀ b ∈ U, h.periodLattice hσc b =
+      AddSubgroup.closure (range fun i ↦ mvfderiv J (g i) b))
+    {x : B} (γ : Path x x) (hγ : ∀ t, γ t ∈ U) :
+    latticeMonodromyHom hL x (FundamentalGroup.fromPath (.mk γ)) = 1 :=
+  latticeMonodromyHom_fromPath_eq_one_of_continuousOn hL
+    (fun i b hb ↦ ((zero_add (1 : WithTop ℕ∞)).symm ▸ hg i b hb :
+      ContMDiffAt J 𝓘(ℝ) (0 + 1) (g i) b).contMDiffAt_totalSpaceMk_mvfderiv.continuousAt
+      |>.continuousWithinAt) hΛ γ hγ
 
 /-- **Continuous sections of periods are locally exact.** A continuous covector field `s` on the
 base of a regular Lagrangian torus fibration whose values are periods is, near every point, the

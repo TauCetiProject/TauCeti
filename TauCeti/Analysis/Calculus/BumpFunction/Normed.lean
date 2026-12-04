@@ -51,6 +51,10 @@ infinity, since its integral is one over a ball of vanishing measure.
   tend to infinity at their centre.
 * `ContDiffBump.setIntegral_normed`: for a locally finite measure `μ` positive on nonempty open
   sets, integrating `f.normed μ` over any superset of `Metric.closedBall c f.rOut` yields `1`.
+* `ContDiffBump.integral_abs_normed_add_mul_le`,
+  `ContDiffBump.abs_integral_normed_add_mul_sub_one_le`: perturbing `f.normed μ` (for `f` centred
+  at `0`) by a continuous linear form `ℓ` to `(1 + ℓ) * f.normed μ` changes its integral by at most
+  `‖ℓ‖ * f.rOut` and keeps the integral of its absolute value at most `1 + ‖ℓ‖ * f.rOut`.
 * `ContDiffBump.setIntegral_normed_halfSpace`: integrating `f.normed μ` (for `f` centered at `0`)
   over the closed half-space `{y : E | 0 ≤ L y}` defined by any nonzero `L : E →L[ℝ] ℝ` yields
   `1 / 2`.
@@ -181,6 +185,51 @@ theorem setIntegral_normed {c : E} (f : ContDiffBump c) (μ : Measure E)
     image_eq_zero_of_notMem_tsupport (by rw [f.tsupport_normed_eq]; exact fun h ↦ hys (hs h))]
   exact f.integral_normed
 
+/-- On the support of the normalized bump `f.normed μ` centred at `0`, a continuous linear form
+`ℓ` is bounded by `‖ℓ‖ * f.rOut`, so `|ℓ y * f.normed μ y| ≤ ‖ℓ‖ * f.rOut * f.normed μ y`. -/
+theorem abs_mul_normed_le (f : ContDiffBump (0 : E)) (μ : Measure E) [IsLocallyFiniteMeasure μ]
+    [μ.IsOpenPosMeasure] (ℓ : E →L[ℝ] ℝ) (y : E) :
+    |ℓ y * f.normed μ y| ≤ ‖ℓ‖ * f.rOut * f.normed μ y := by
+  by_cases hy : f.normed μ y = 0
+  · simp [hy]
+  have hy' : ‖y‖ ≤ f.rOut := (mem_ball_zero_iff.1 ((f.support_normed_eq (μ := μ)).subset hy)).le
+  have hℓ := ℓ.le_opNorm y
+  rw [Real.norm_eq_abs] at hℓ
+  rw [abs_mul, abs_of_nonneg (f.nonneg_normed y)]
+  exact mul_le_mul_of_nonneg_right (hℓ.trans (mul_le_mul_of_nonneg_left hy' (norm_nonneg ℓ)))
+    (f.nonneg_normed y)
+
+/-- For a continuous linear form `ℓ` and the normalized bump `ρ = f.normed μ` centred at `0`,
+`∫ |ρ + ℓ ρ| ≤ 1 + ‖ℓ‖ * f.rOut`. -/
+theorem integral_abs_normed_add_mul_le (f : ContDiffBump (0 : E)) (μ : Measure E)
+    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (ℓ : E →L[ℝ] ℝ) :
+    ∫ y, |f.normed μ y + ℓ y * f.normed μ y| ∂μ ≤ 1 + ‖ℓ‖ * f.rOut := by
+  have hρ : Integrable (f.normed μ) μ := f.integrable_normed
+  calc ∫ y, |f.normed μ y + ℓ y * f.normed μ y| ∂μ
+      ≤ ∫ y, (f.normed μ y + ‖ℓ‖ * f.rOut * f.normed μ y) ∂μ :=
+        integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ abs_nonneg _)
+          (hρ.add (hρ.const_mul _)) (Eventually.of_forall fun y ↦ (abs_add_le _ _).trans (by
+            rw [abs_of_nonneg (f.nonneg_normed y)]
+            exact add_le_add le_rfl (f.abs_mul_normed_le μ ℓ y)))
+    _ = 1 + ‖ℓ‖ * f.rOut := by
+      rw [integral_add hρ (hρ.const_mul _), integral_const_mul, f.integral_normed, mul_one]
+
+/-- For a continuous linear form `ℓ` and the normalized bump `ρ = f.normed μ` centred at `0`,
+`|∫ (ρ + ℓ ρ) - 1| ≤ ‖ℓ‖ * f.rOut`. -/
+theorem abs_integral_normed_add_mul_sub_one_le (f : ContDiffBump (0 : E)) (μ : Measure E)
+    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (ℓ : E →L[ℝ] ℝ) :
+    |(∫ y, (f.normed μ y + ℓ y * f.normed μ y) ∂μ) - 1| ≤ ‖ℓ‖ * f.rOut := by
+  have hρ : Integrable (f.normed μ) μ := f.integrable_normed
+  have hint : Integrable (fun y ↦ ℓ y * f.normed μ y) μ :=
+    (ℓ.continuous.mul f.continuous_normed).integrable_of_hasCompactSupport
+      f.hasCompactSupport_normed.mul_left
+  rw [integral_add hρ hint, f.integral_normed, add_sub_cancel_left]
+  calc |∫ y, ℓ y * f.normed μ y ∂μ| ≤ ∫ y, |ℓ y * f.normed μ y| ∂μ := abs_integral_le_integral_abs
+    _ ≤ ∫ y, ‖ℓ‖ * f.rOut * f.normed μ y ∂μ := integral_mono_of_nonneg
+        (Eventually.of_forall fun _ ↦ abs_nonneg _) (hρ.const_mul _)
+        (Eventually.of_forall (f.abs_mul_normed_le μ ℓ))
+    _ = ‖ℓ‖ * f.rOut := by rw [integral_const_mul, f.integral_normed, mul_one]
+
 section AddHaar
 
 /-- Integrating `f.normed μ` (for any smooth bump `f` centered at `0`) over the closed half-space
@@ -190,8 +239,8 @@ theorem setIntegral_normed_halfSpace (f : ContDiffBump (0 : E)) (μ : Measure E)
     {L : E →L[ℝ] ℝ} (hL : L ≠ 0) :
     ∫ y in {y : E | 0 ≤ L y}, f.normed μ y ∂μ = (1 : ℝ) / 2 := by
   simpa [f.integral_normed, one_div] using
-    MeasureTheory.setIntegral_halfSpace_of_even (μ := μ) f.integrable_normed
-      (fun y ↦ f.normed_neg y) hL
+    MeasureTheory.setIntegral_halfSpace_of_even (μ := μ) (φ := f.normed μ)
+      (.of_forall fun y ↦ f.normed_neg y) hL
 
 /-- Explicit `O(f.rOut ^ (-finrank ℝ E))` pointwise bound on `f.normed μ` with respect to an
 additive Haar measure `μ` whenever `f.rOut ≤ K * f.rIn`. -/

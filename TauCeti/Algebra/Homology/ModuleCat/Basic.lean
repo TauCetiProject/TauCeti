@@ -34,7 +34,8 @@ killed by the differential to degree `c.next i` is killed by every differential 
 `K.X n` killed by the differential is a cycle, `HomologicalComplex.moduleCatCyclesMk`.  This
 constructor directly returns an element of `K.cycles n` for modules over a ring in any universe,
 whereas Mathlib's `HomologicalComplex.cyclesMk` returns an element of
-`(forget₂ C Ab).obj (K.cycles n)`.
+`(forget₂ C Ab).obj (K.cycles n)`. In degree zero of a chain complex, every element is a cycle
+through `ChainComplex.cycles₀Iso` (`ChainComplex.moduleCat_iCycles_cycles₀Iso_inv_apply`).
 A chain map that is a monomorphism in degree `j` reflects the vanishing of the differential into
 degree `j` (`HomologicalComplex.d_apply_eq_zero_of_d_f_apply_eq_zero`).
 A linear map into `K.X n` whose values are cycles induces a class map into the homology,
@@ -65,7 +66,9 @@ differential, the kernel and the homology form an exact sequence
 the outgoing differential is injective (`HomologicalComplex.isZero_homology_of_injective_d`), and
 it is linearly equivalent to the target of any surjective linear map on that kernel which vanishes
 exactly on the image of the incoming differential
-(`HomologicalComplex.homologyLinearEquivOfSurjective`).
+(`HomologicalComplex.homologyLinearEquivOfSurjective`). For instance, when no differential enters
+and the outgoing one vanishes exactly on the antidiagonal `{(a, -a)}` of a term `M × M`, the
+homology is `M` (`HomologicalComplex.homologyLinearEquivOfAddEqZero`).
 Given concrete cocycle and coboundary submodules identified with the terms of a cochain complex,
 `HomologicalComplex.moduleCatCohomologyClassOfIso` specializes this class map to the cocycles,
 with its surjectivity and its kernel described by the coboundaries.  When the differential is a
@@ -105,6 +108,9 @@ pair (`HomologicalComplex.Hom.exact_comapBoundaryMap_boundaryMap`).  A family of
 that is locally nilpotent on the degree-`n` term is locally nilpotent on the degree-`n` homology
 (`HomologicalComplex.iSup_wordKer_homologyMap_eq_top`), since the homology is a quotient of the
 cycles, a submodule of the term.
+For a chain map `φ : L ⟶ K` injective in degree `c.next n`, the class of a cycle `z` of `K`
+comes from `L` exactly when `z` differs from an element of the image of `φ` by a boundary
+(`HomologicalComplex.moduleCat_homologyπ_mem_range_homologyMap_iff`).
 
 For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` of complexes of modules, the maps are degreewise
 injective, exact and surjective (`CategoryTheory.ShortComplex.ShortExact.moduleCat_injective_f_f`,
@@ -621,6 +627,36 @@ theorem homologyLinearEquivOfSurjective_moduleCatKerHomologyClass
   rw [homologyLinearEquivOfSurjective, LinearEquiv.trans_apply, LinearEquiv.trans_apply, h,
     Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
 
+variable {M : Type*} [AddCommGroup M] [Module R M] (e : K.X n ≃ₗ[R] M × M)
+  (he : ∀ x, K.d n m x = 0 ↔ (e x).1 + (e x).2 = 0) (h₀ : K.d p n = 0)
+
+/-- **Homology of an antidiagonal.** If the linear equivalence `e : K.X n ≃ₗ[R] M × M` carries the
+kernel of the outgoing differential `K.d n m` onto the antidiagonal `{(a, -a)}` and the incoming
+differential `K.d p n` vanishes, then the homology in degree `n` is `M`, by the equivalence
+sending the class of `z` to the first coordinate of `e z`
+(`HomologicalComplex.homologyLinearEquivOfAddEqZero_moduleCatKerHomologyClass`). -/
+noncomputable def homologyLinearEquivOfAddEqZero : K.homology n ≃ₗ[R] M :=
+  K.homologyLinearEquivOfSurjective hm hp
+    (LinearMap.fst R M M ∘ₗ e.toLinearMap ∘ₗ Submodule.subtype _)
+    (fun a ↦ ⟨⟨e.symm (a, -a), LinearMap.mem_ker.2 ((he _).2 (by simp))⟩, by simp⟩)
+    (fun z ↦ by
+      rw [h₀, ModuleCat.hom_zero, LinearMap.range_zero, Submodule.mem_bot]
+      have hz := (he z).1 (LinearMap.mem_ker.1 z.property)
+      refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
+        LinearMap.fst_apply] at h
+      rw [← e.map_eq_zero_iff]
+      exact Prod.ext h (by simpa [h] using hz))
+
+/-- The equivalence `HomologicalComplex.homologyLinearEquivOfAddEqZero` sends the homology class
+of `z` to the first coordinate of `e z`. -/
+@[simp]
+theorem homologyLinearEquivOfAddEqZero_moduleCatKerHomologyClass
+    (z : LinearMap.ker (K.d n m).hom) :
+    K.homologyLinearEquivOfAddEqZero hm hp e he h₀ (K.moduleCatKerHomologyClass hm z) =
+      (e z).1 :=
+  K.homologyLinearEquivOfSurjective_moduleCatKerHomologyClass hm hp _ _ _ z
+
 end KerHomologyClass
 
 section CochainPresentation
@@ -840,6 +876,33 @@ theorem exists_homologyMap_eq_zero_of_injective {κ : Type*}
     _ = (φ j).f n ((L j).iCycles n (cyclesMap (ψ j hj) n z)) := by
       rw [moduleCat_iCycles_cyclesMap_apply, ← ModuleCat.comp_apply ((ψ j hj).f n), ← comp_f, hψ]
 
+variable {K n} in
+/-- **Homology classes coming from a subcomplex.** Let `φ : L ⟶ K` be a chain map of complexes of
+modules that is injective in degree `c.next n`. The class of a degree-`n` cycle `z` of `K` comes
+from `L` exactly when `z` differs by a boundary `K.d m n v`, with `m = c.prev n`, from an element
+of the image of `φ`. -/
+theorem moduleCat_homologyπ_mem_range_homologyMap_iff {L : HomologicalComplex (ModuleCat R) c}
+    (φ : L ⟶ K) (hφ : Function.Injective (φ.f (c.next n))) {m : ι} (hm : c.prev n = m)
+    (z : K.cycles n) :
+    K.homologyπ n z ∈ LinearMap.range (homologyMap φ n).hom ↔
+      ∃ v : K.X m, K.iCycles n z - K.d m n v ∈ LinearMap.range (φ.f n).hom := by
+  refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨v, x, hx⟩ ↦ ?_⟩
+  · obtain ⟨y, rfl⟩ := L.moduleCat_homologyπ_surjective n y
+    rw [← ModuleCat.comp_apply, homologyπ_naturality, ModuleCat.comp_apply, eq_comm,
+      K.moduleCat_homologyπ_eq_iff hm] at hy
+    obtain ⟨v, hv⟩ := hy
+    exact ⟨v, L.iCycles n y, by rw [hv, sub_sub_cancel, moduleCat_iCycles_cyclesMap_apply]⟩
+  · -- The preimage `x` is a cycle, since its image is one and `φ` is injective in degree
+    -- `c.next n`.
+    have hdx : L.d n (c.next n) x = 0 := hφ <| by
+      rw [map_zero, ← Hom.comm_apply, hx, map_sub, moduleCat_d_iCycles_apply, d_comp_d_apply,
+        sub_zero]
+    refine ⟨L.homologyπ n (L.moduleCatCyclesMk x _ rfl hdx), ?_⟩
+    rw [← ModuleCat.comp_apply, homologyπ_naturality, ModuleCat.comp_apply]
+    refine moduleCat_homologyπ_eq_of_iCycles_sub_eq_d K (-v) ?_
+    rw [moduleCat_iCycles_cyclesMap_apply, iCycles_moduleCatCyclesMk, hx, map_neg]
+    abel
+
 variable {K} in
 /-- A chain map of complexes of modules sends the class of a cycle to the class of its image. -/
 lemma homologyMap_homologyπ_moduleCatCyclesMk {L : HomologicalComplex (ModuleCat R) c}
@@ -917,7 +980,8 @@ theorem range_d_eq_map_of_linearEquiv {j k j' k' : ι} (eⱼ : C.X j ≃ₗ[R] D
     LinearMap.range (D.d k' j').hom =
       (LinearMap.range (C.d k j).hom).map (eⱼ : C.X j →ₗ[R] D.X j') := by
   ext y
-  simp only [LinearMap.mem_range, Submodule.mem_map, exists_exists_eq_and, LinearEquiv.coe_coe]
+  simp only [LinearMap.mem_range, Submodule.mem_map, exists_exists_eq_and,
+      LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨z, rfl⟩
     obtain ⟨x, rfl⟩ := eₖ.surjective z
@@ -955,7 +1019,7 @@ theorem ker_d_eq_map_of_linearEquiv {j k j' k' : ι} (eⱼ : C.X j ≃ₗ[R] D.X
   ext y
   obtain ⟨x, rfl⟩ := eⱼ.surjective y
   rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, LinearMap.mem_ker,
-    LinearMap.mem_ker, h, hu.smul_eq_zero, LinearEquiv.coe_coe, eⱼ.symm_apply_apply,
+    LinearMap.mem_ker, h, hu.smul_eq_zero, LinearEquiv.coe_toLinearMap, eⱼ.symm_apply_apply,
     eₖ.map_eq_zero_iff]
 
 /-- Linear equivalences `e_i`, `e_j`, `e_k` intertwining, up to units, the differentials of `C`
@@ -1039,6 +1103,17 @@ lemma homologyEquivOfDEqZero_homologyπ (hij : K.d i j = 0) (hjk : K.d j k = 0)
 end HomologyOfDEqZero
 
 end HomologicalComplex
+
+namespace ChainComplex
+
+/-- The identification `cycles₀Iso` of the degree-zero cycles of a chain complex of modules with
+its degree-zero term is inverse to the inclusion of the cycles, on elements. -/
+@[simp]
+lemma moduleCat_iCycles_cycles₀Iso_inv_apply {R : Type*} [Ring R]
+    (K : ChainComplex (ModuleCat R) ℕ) (a : K.X 0) : (K.iCycles 0).hom (K.cycles₀Iso.inv a) = a :=
+  ConcreteCategory.congr_hom (K.iCyclesIso_inv_hom_id 0 0 (by simp) (by simp)) a
+
+end ChainComplex
 
 namespace CategoryTheory.ShortComplex.ShortExact
 

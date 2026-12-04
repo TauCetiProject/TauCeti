@@ -61,6 +61,8 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
 * `topologicalKrullDimAt_eq_iSup_toNat_trdeg_residueField`: `dim_x X` is the supremum of
   `trdeg_k κ(ξ)` over the generic points `ξ` of the irreducible components through `x`.
 * `coheight_add_height_eq_topologicalKrullDim`: for `X` irreducible, `codim x + dim {x}⁻ = dim X`.
+* `exists_coheight_height`: on an irreducible scheme of finite dimension `n`, every point has
+  finite codimension `c` and finite height `d` with `c + d = n`.
 * `AlgebraicGeometry.Scheme.Hom.height_apply_eq_of_isClosedMap_of_generalizingMap`:
   a closed generalizing morphism to an irreducible target preserves heights if the source has
   dimension at most that of the target.
@@ -70,6 +72,8 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
 * `height_apply_of_isOpenImmersion`: an open immersion into `X` preserves the height of points.
 * `trdeg_residueField_lt_aleph0`: every residue field `κ(x)` has finite transcendence degree
   over `k`.
+* `isAlgebraic_residueField_of_isClosed`: the residue field at a closed point is algebraic over
+  `k`.
 * `trdeg_residueField_eq_add_of_over`: for a scheme `F` over a field `K` whose structure
   morphism to `Spec k` factors through `Spec K ⟶ Spec k`,
   `trdeg_k κ(z) = trdeg_k K + trdeg_K κ(z)`.
@@ -211,6 +215,21 @@ theorem coheight_add_height_eq_topologicalKrullDim [IrreducibleSpace X] (x : X) 
     (Homeomorph.Set.univ X).isHomeomorph.topologicalKrullDim_eq, ringKrullDim_stalk_eq_coheight,
     ← height_eq_topologicalKrullDim_closure_singleton] at hx
   exact hx.symm
+
+include k in
+/-- On an irreducible scheme of dimension `n` locally of finite type over a field, every point
+has finite codimension `c` and finite closure dimension `d` with `c + d = n`. -/
+theorem exists_coheight_height [IrreducibleSpace X] {n : ℕ}
+    (hn : topologicalKrullDim X = n) (x : X) :
+    ∃ c d : ℕ, Order.coheight x = c ∧ Order.height x = d ∧ c + d = n := by
+  have h' := coheight_add_height_eq_topologicalKrullDim k x
+  rw [hn] at h'
+  have h : Order.coheight x + Order.height x = n := by exact_mod_cast h'
+  have hc : Order.coheight x ≠ ⊤ := fun hc ↦ by simp [hc] at h
+  have hd : Order.height x ≠ ⊤ := fun hd ↦ by simp [hd] at h
+  lift Order.coheight x to ℕ using hc with c hc
+  lift Order.height x to ℕ using hd with d hd
+  exact ⟨c, d, rfl, rfl, by exact_mod_cast h⟩
 
 attribute [local instance] specializationOrder in
 /-- A closed generalizing morphism to an irreducible scheme locally of finite type over a field
@@ -401,6 +420,17 @@ theorem trdeg_residueField_lt_aleph0 [LocallyOfFiniteType (X ↘ Spec (.of k))] 
   have : Algebra.EssFiniteType k y.asIdeal.ResidueField := .comp k R _
   exact trdeg_lt_aleph0 k _
 
+/-- On a scheme locally of finite type over a field `k`, the residue field `κ(x)` at a closed
+point `x` is algebraic over `k`: its transcendence degree is the height of `x`, which is zero. -/
+theorem isAlgebraic_residueField_of_isClosed [LocallyOfFiniteType (X ↘ Spec (.of k))] {x : X}
+    (hx : IsClosed {x}) : Algebra.IsAlgebraic k (X.residueField x) := by
+  have hmin : IsMin x := fun y (hy : x ⤳ y) ↦ (Set.mem_singleton_iff.mp (hy.mem_closed hx rfl)).ge
+  have h0 := height_eq_toNat_trdeg_residueField k x
+  rw [Order.height_eq_zero.mpr hmin] at h0
+  refine trdeg_eq_zero_iff.mp ?_
+  rw [← Cardinal.cast_toNat_of_lt_aleph0 (trdeg_residueField_lt_aleph0 k x)]
+  exact_mod_cast h0.symm
+
 end ResidueFieldTrdeg
 
 /-- **Additivity of transcendence degrees of residue fields.** Let `F` be a scheme over fields
@@ -431,6 +461,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.trdeg_residueField_eq_of_isIso_resid
     Algebra.trdeg k (X.residueField x) = Algebra.trdeg k (Y.residueField (f x)) := by
   let e : Y.residueField (f x) ≃+* X.residueField x :=
     (asIso (f.residueFieldMap x)).commRingCatIsoToRingEquiv
-  exact (AlgEquiv.ofRingEquiv (f := e) fun c ↦ f.residueFieldMap_algebraMap k x c).trdeg_eq.symm
+  exact (AlgEquiv.ofCommutes (e := e) fun c ↦ f.residueFieldMap_algebraMap k x c).trdeg_eq.symm
 
 end TauCeti.AlgebraicGeometry

@@ -18,6 +18,10 @@ sign itself is bounded by one in absolute value (`Real.abs_sign_le_one`), as are
 (`Real.abs_sign_pow_le_one`), with absolute value one away from zero (`Real.abs_sign_of_ne_zero`),
 and `|r| sign r = r` (`Real.abs_mul_sign`).
 
+The subgradients of `λ |·|` (for `λ ≥ 0`) are computed by
+`Real.forall_mul_sub_le_mul_abs_sub_abs_iff`: at `a ≠ 0` the only one is `λ sign a`, and at `0`
+they form the interval `[-λ, λ]` (`Real.forall_mul_le_mul_abs_iff`).
+
 For `|x| < c`, the sign of `x` is the count `⌊x / c⌋ + ⌈x / c⌉`
 (`TauCeti.floor_add_ceil_div_eq_sign_of_abs_lt`).
 -/
@@ -50,6 +54,51 @@ theorem abs_mul_sign (r : ℝ) : |r| * sign r = r := by
     ring
   · simp
   · rw [abs_of_pos h, sign_of_pos h, mul_one]
+
+/-- The bound `d t ≤ λ |t|` holds for every real `t` iff `|d| ≤ λ`: the subgradients of `λ |·|`
+at `0` form the interval `[-λ, λ]`. -/
+theorem forall_mul_le_mul_abs_iff {d lam : ℝ} :
+    (∀ t : ℝ, d * t ≤ lam * |t|) ↔ |d| ≤ lam := by
+  refine ⟨fun H ↦ abs_le.2 ⟨?_, by simpa using H 1⟩, fun h t ↦ ?_⟩
+  · have h1 := H (-1)
+    simp only [mul_neg, mul_one, abs_neg, abs_one] at h1
+    linarith
+  · calc d * t ≤ |d| * |t| := (le_abs_self _).trans (abs_mul d t).le
+      _ ≤ lam * |t| := by gcongr
+
+/-- For `λ ≥ 0`, the subgradients of `λ |·|` at `a`: the inequality `d (t - a) ≤ λ (|t| - |a|)`
+holds for every real `t` iff `d = λ sign a` when `a ≠ 0` and `|d| ≤ λ` when `a = 0`. -/
+theorem forall_mul_sub_le_mul_abs_sub_abs_iff {a d lam : ℝ} (hlam : 0 ≤ lam) :
+    (∀ t : ℝ, d * (t - a) ≤ lam * (|t| - |a|)) ↔
+      (a ≠ 0 → d = lam * Real.sign a) ∧ (a = 0 → |d| ≤ lam) := by
+  constructor
+  · intro H
+    refine ⟨fun ha ↦ ?_, fun ha ↦ ?_⟩
+    · -- Test with `t = 0` and `t = 2a`.
+      have h0 := H 0
+      have h2 := H (2 * a)
+      rw [abs_mul, abs_two] at h2
+      rcases ha.lt_or_gt with ha' | ha'
+      · rw [abs_of_neg ha'] at h0 h2
+        have hda : (d + lam) * a = 0 := by simp only [abs_zero] at h0; linarith
+        rw [Real.sign_of_neg ha']
+        linarith [(mul_eq_zero.1 hda).resolve_right ha]
+      · rw [abs_of_pos ha'] at h0 h2
+        have hda : (d - lam) * a = 0 := by simp only [abs_zero] at h0; linarith
+        rw [Real.sign_of_pos ha']
+        linarith [(mul_eq_zero.1 hda).resolve_right ha]
+    · subst ha
+      exact forall_mul_le_mul_abs_iff.1 fun t ↦ by simpa using H t
+  · rintro ⟨h1, h2⟩ t
+    rcases eq_or_ne a 0 with rfl | ha
+    · rw [sub_zero, abs_zero, sub_zero]
+      exact forall_mul_le_mul_abs_iff.2 (h2 rfl) t
+    · rw [h1 ha]
+      rcases ha.lt_or_gt with ha' | ha'
+      · rw [Real.sign_of_neg ha', abs_of_neg ha']
+        nlinarith [neg_abs_le t]
+      · rw [Real.sign_of_pos ha', abs_of_pos ha']
+        nlinarith [le_abs_self t]
 
 /-- For `a < b`, half the difference `sign (b - t) - sign (a - t)` is the indicator of `(a, b)`
 with half weight at the endpoints `a` and `b`. -/

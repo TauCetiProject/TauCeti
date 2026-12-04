@@ -102,7 +102,7 @@ private theorem sq_mul_sobolev_le_smul_fst {ξ : ℝ × ℝ → E} {β β' : ℝ
         ‖fderiv ℝ (fun w ↦ β w.1 • ξ w) z stdComplexLineImag‖ ^ 2 + ‖β z.1 • ξ z‖ ^ 2) +
         2 * m ^ 2 * ‖ξ z‖ ^ 2 := by
   have hs := fderiv_smul_fst_apply_stdComplexLineReal hβ hξ
-  have ht := fderiv_smul_fst_apply_stdComplexLineImag hβ.differentiableAt hξ
+  have ht := fderiv_smul_fst_apply_stdComplexLineImag (ξ := ξ) hβ.differentiableAt
   set b := β z.1
   set b' := β' z.1
   set ds := ‖fderiv ℝ ξ z stdComplexLineReal‖

@@ -112,15 +112,12 @@ theorem IsLocallyOrientable.prod {𝒜₁ : ImplicitAtlas Γ₁ E₁ ρ₁ T₁ 
   obtain ⟨n₂, hn₂, φ₂, hx₂⟩ := 𝒜₂.exists_openPartialHomeomorph_of_mem_regLocus hx.2
   -- The expected dimensions add.
   obtain rfl : n = n₁ + n₂ := by
-    have hsum : ∑ α ∈ I, (Module.finrank ℝ (Sum.elim E₁ E₂ α) : ℤ) =
-        ∑ a ∈ I.toLeft, (Module.finrank ℝ (E₁ a) : ℤ) +
-          ∑ b ∈ I.toRight, (Module.finrank ℝ (E₂ b) : ℤ) :=
-      Finset.sum_sum_eq_sum_toLeft_add_sum_toRight _ _
+    have := sum_finrank_sumElim (E₁ := E₁) (E₂ := E₂) I
     omega
   -- The action of `g` is the product of the actions of its two parts.
-  have hmap : ((prodAct act₁ act₂ I g : _ ≃ₜ _) : C(_, _)) =
-      (act₁ I.toLeft (e g).1 : C(T₁ I.toLeft, T₁ I.toLeft)).prodMap
-        (act₂ I.toRight (e g).2 : C(T₂ I.toRight, T₂ I.toRight)) :=
+  have hmap : (prodAct act₁ act₂ I g).toContinuousMap =
+      (act₁ I.toLeft (e g).1).toContinuousMap.prodMap
+        (act₂ I.toRight (e g).2).toContinuousMap :=
     ContinuousMap.ext fun p ↦ prodAct_apply act₁ act₂ I g p
   -- The sign of the determinant of `g` is the product of the signs of its two parts.
   have hdet := (congrArg (fun r : ℝ ↦ ((SignType.sign r : SignType) : ℤ))

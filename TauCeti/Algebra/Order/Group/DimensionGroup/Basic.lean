@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+public import Mathlib.Algebra.Group.Submonoid.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 public import Mathlib.Algebra.Order.Pi
 public import Mathlib.Order.Directed
 import Mathlib.Tactic.Abel
+import TauCeti.Algebra.Order.Monoid.Submonoid
 
 /-!
 # Riesz interpolation, unperforation and dimension groups
@@ -37,6 +39,8 @@ to manipulate positive elements.
 * `TauCeti.hasRieszInterpolation_iff_refinement`: both are equivalent to Riesz refinement of
   equal sums of two positive elements.
 * `TauCeti.HasRieszInterpolation.exists_decomposition_sum`: decomposition below a finite sum.
+* `TauCeti.HasRieszInterpolation.mem_addSubmonoidClosure_of_nonneg_of_le`: under Riesz
+  interpolation, the additive submonoid closure of a hereditary nonnegative set is hereditary.
 * `TauCeti.IsUnperforated.hasUniqueDiv`: an unperforated group is torsion-free.
 * `TauCeti.IsDimensionGroup.of_linearOrder`, `TauCeti.IsDimensionGroup.pi`: linearly ordered
   groups and their products, in particular the simplicial groups `ℤʳ`, are dimension groups.
@@ -159,6 +163,41 @@ theorem exists_decomposition_sum [PartialOrder G] [IsOrderedAddMonoid G]
       · rw [Function.update_of_ne (ne_of_mem_of_not_mem hi hj)]
         exact hf i hi
     · rw [Finset.sum_cons, Finset.sum_update_of_notMem hj, Function.update_self, hfs]
+
+/-- Under Riesz interpolation, if `S` is a hereditary set of nonnegative elements containing `0`,
+then any nonnegative element below an element of `AddSubmonoid.closure S` lies in
+`AddSubmonoid.closure S`. -/
+theorem mem_addSubmonoidClosure_of_nonneg_of_le_of_zero_mem [Preorder G] [IsOrderedAddMonoid G]
+    (h : HasRieszInterpolation G) {S : Set G} (h0 : (0 : G) ∈ S)
+    (hnonneg : ∀ ⦃s⦄, s ∈ S → 0 ≤ s) (hher : ∀ ⦃g s⦄, 0 ≤ g → g ≤ s → s ∈ S → g ∈ S)
+    {g x : G} (hg : 0 ≤ g) (hgx : g ≤ x) (hx : x ∈ AddSubmonoid.closure S) :
+    g ∈ AddSubmonoid.closure S := by
+  induction hx using AddSubmonoid.closure_induction generalizing g with
+  | mem s hs => exact AddSubmonoid.subset_closure (hher hg hgx hs)
+  | zero => exact AddSubmonoid.subset_closure (hher hg hgx h0)
+  | add x y hx hy ihx ihy =>
+    obtain ⟨g₁, g₂, hg₁, hg₁x, hg₂, hg₂y, rfl⟩ := h.exists_decomposition
+      (AddSubmonoid.nonneg_of_mem_closure hnonneg hx)
+      (AddSubmonoid.nonneg_of_mem_closure hnonneg hy) hg hgx
+    exact add_mem (ihx hg₁ hg₁x) (ihy hg₂ hg₂y)
+
+/-- Under Riesz interpolation in a partially ordered abelian group, if `S` is a hereditary set of
+nonnegative elements, then any nonnegative element below an element of `AddSubmonoid.closure S`
+lies in `AddSubmonoid.closure S`. -/
+theorem mem_addSubmonoidClosure_of_nonneg_of_le [PartialOrder G] [IsOrderedAddMonoid G]
+    (h : HasRieszInterpolation G) {S : Set G}
+    (hnonneg : ∀ ⦃s⦄, s ∈ S → 0 ≤ s) (hher : ∀ ⦃g s⦄, 0 ≤ g → g ≤ s → s ∈ S → g ∈ S)
+    {g x : G} (hg : 0 ≤ g) (hgx : g ≤ x) (hx : x ∈ AddSubmonoid.closure S) :
+    g ∈ AddSubmonoid.closure S := by
+  rw [← AddSubmonoid.closure_insert_zero] at hx ⊢
+  refine h.mem_addSubmonoidClosure_of_nonneg_of_le_of_zero_mem (Set.mem_insert 0 S)
+    ?_ ?_ hg hgx hx
+  · rintro _ (rfl | hs)
+    · exact le_rfl
+    · exact hnonneg hs
+  · rintro _ _ hg' hgs (rfl | hs)
+    · exact Or.inl (le_antisymm hgs hg')
+    · exact Or.inr (hher hg' hgs hs)
 
 end OrderedGroup
 

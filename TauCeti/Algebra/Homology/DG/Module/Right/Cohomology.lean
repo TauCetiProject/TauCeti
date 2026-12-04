@@ -57,6 +57,8 @@ This development adapts the left-module construction in
   sum of its homogeneous pieces.
 * `TauCeti.IsDGRightModule.cohomologyAction_apply_mem_cohomologyGrading`: the action of `H(A)` on
   `H(M)` adds degrees.
+* `TauCeti.IsDGRightModule.mem_range_of_cohomologyGrading_eq_bot`: a homogeneous cycle of a degree
+  in which the cohomology vanishes is a boundary.
 
 ## References
 
@@ -268,7 +270,7 @@ theorem coe_decompose_cyclesDeg (hM : IsDGRightModule h ℳ dM) (p : ℤ)
       (decompose ℳ (z : M) p : M) := by
   simpa only [LinearMap.coe_restrictScalars, Submodule.coe_subtype] using
     DirectSum.map_decompose_restrict ℳ hM.cyclesDeg
-      ((hM.cycles.subtype).restrictScalars R) (fun _ _ => hM.mem_cyclesDeg) p z
+      ((hM.cycles.subtype).restrictScalars R) (fun _ _ => hM.mem_cyclesDeg.mp) p z
 
 /-- The cycles of a differential graded right module are a graded right module over the graded
 algebra of cycles. -/
@@ -321,6 +323,27 @@ theorem cohomologyAction_mk (hM : IsDGRightModule h ℳ dM) (z : h.cycles) (x : 
     (hM.cohomologyAction (Ideal.Quotient.mk h.boundaries.asIdeal z)).unop x = op z • x :=
   (rfl)
 
+/-- The class of a cycle `w` of `ℳ`, acted on by the class of a cycle `z` of `A`, is the class of
+`w · z`. -/
+theorem cohomologyAction_mk_quotientMk (hM : IsDGRightModule h ℳ dM) (z : h.cycles)
+    (w : hM.cycles) :
+    (hM.cohomologyAction (Ideal.Quotient.mk h.boundaries.asIdeal z)).unop
+        (Submodule.Quotient.mk w) =
+      Submodule.Quotient.mk (op z • w) := by
+  rw [cohomologyAction_mk, ← Submodule.Quotient.mk_smul]
+
+/-- A sum of classes of cycles `w i` of `ℳ`, each acted on by the class of a cycle `a i` of `A`, is
+the class of the sum of the `w i · a i`. -/
+theorem sum_cohomologyAction_mk_quotientMk (hM : IsDGRightModule h ℳ dM) {κ : Type*}
+    (s : Finset κ) (a : κ → A) (ha : ∀ i, a i ∈ h.cycles) (w : κ → M) (hw : ∀ i, w i ∈ hM.cycles) :
+    ∑ i ∈ s, (hM.cohomologyAction (Ideal.Quotient.mk h.boundaries.asIdeal ⟨a i, ha i⟩)).unop
+        (Submodule.Quotient.mk ⟨w i, hw i⟩) =
+      Submodule.Quotient.mk ⟨∑ i ∈ s, op (a i) • w i,
+        Submodule.sum_mem _ fun i _ ↦ hM.cycles.smul_mem (op ⟨a i, ha i⟩) (hw i)⟩ := by
+  simp only [cohomologyAction_mk_quotientMk]
+  simp only [← Submodule.mkQ_apply, ← map_sum]
+  exact congrArg _ (Subtype.ext (by simp [IsDGAlgebra.cycles_op_smul_def]))
+
 end Action
 
 section CohomologyGrading
@@ -350,6 +373,13 @@ theorem quotientMk_mem_cohomologyGrading (hM : IsDGRightModule h ℳ dM) {p : �
     {z : hM.cycles} (hz : (z : M) ∈ ℳ p) :
     (Submodule.Quotient.mk z : hM.Cohomology) ∈ hM.cohomologyGrading p :=
   hM.mem_cohomologyGrading.mpr ⟨z, hz, rfl⟩
+
+/-- A homogeneous cycle of a degree in which the cohomology vanishes is a boundary. -/
+theorem mem_range_of_cohomologyGrading_eq_bot (hM : IsDGRightModule h ℳ dM) {p : ℤ}
+    (hp : hM.cohomologyGrading p = ⊥) {x : M} (hx : x ∈ ℳ p) (hdx : dM x = 0) :
+    x ∈ LinearMap.range dM := by
+  have := hM.quotientMk_mem_cohomologyGrading (z := ⟨x, hM.mem_cycles.2 hdx⟩) hx
+  rwa [hp, Submodule.mem_bot, hM.quotientMk_eq_zero_iff, hM.mem_boundaries] at this
 
 /-- **Module cohomology is graded**: it is the internal direct sum of its homogeneous pieces. -/
 theorem isInternal_cohomologyGrading (hM : IsDGRightModule h ℳ dM) :

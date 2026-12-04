@@ -49,6 +49,11 @@ along field and completion isomorphisms.
   annihilates `f a` on the left and right for any multiplicative map `f`.
 * `MulHom.unitize`: the unitization `a ↦ f a + (1 - f 1)` of a multiplicative map from a monoid
   to a ring, which is a monoid homomorphism.
+* `NonUnitalRingHom.unitsMap`: the induced group homomorphism `Kˣ →* Rˣ` (`Units.map
+  f.toMulHom.unitize`) sending `u ↦ f u + (1 - f 1)` (equal to `1 + f (u - 1)` when `K` is a ring),
+  with evaluation (`val_unitsMap`, `val_unitsMap_inv`, `val_unitsMap_eq_one_add_sub`),
+  functoriality (`unitsMap_id`, `unitsMap_comp`), unital compatibility
+  (`RingHom.unitsMap_toNonUnitalRingHom`), and injectivity (`unitsMap_injective`).
 * `TauCeti.val_inv_add_map_val_inv`: for a ring endomorphism `σ` of a commutative semiring,
   `z⁻¹ + σ z⁻¹ = (z + σ z) * (z⁻¹ * σ z⁻¹)` for every unit `z`.
 * `Set.MapsTo.natCast_pow_mul_apply_mem`: if a ring homomorphism `f` maps `A` into `B`, then
@@ -61,6 +66,14 @@ along field and completion isomorphisms.
 * `RingHom.isDomain_of_forall_map_pow_mul_map_pow_eq_one`: a nontrivial ring admitting two
   homomorphisms into a nontrivial commutative semiring satisfying `g x ^ d * g' x ^ n = 1`
   (`d ≠ 0 ∨ n ≠ 0`) on nonzero elements is a domain.
+
+## Provenance
+
+`NonUnitalRingHom.unitsMap` is adapted from `New.unitsMapNonUnital` in
+`grh/src/Lib/General/Measure/HaarModulus.lean`
+(https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Measure/HaarModulus.lean)
+of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to semiring sources and
+expressed via `MulHom.unitize`.
 -/
 
 public section
@@ -167,6 +180,80 @@ theorem unitize_apply (f : M →ₙ* R) (a : M) : f.unitize a = f a + (1 - f 1) 
 
 end MulHom
 
+namespace NonUnitalRingHom
+
+section Semiring
+
+variable {K R S : Type*} [Semiring K] [Ring R] [Ring S]
+
+/-- For a non-unital ring homomorphism `f : K →ₙ+* R` from a semiring to a ring, the induced group
+homomorphism `Kˣ →* Rˣ` obtained from `MulHom.unitize`, sending `u` to `f u + (1 - f 1)`. -/
+def unitsMap (f : K →ₙ+* R) : Kˣ →* Rˣ :=
+  Units.map f.toMulHom.unitize
+
+/-- The underlying ring element of `f.unitsMap u` is `f u + (1 - f 1)`. -/
+@[simp]
+theorem val_unitsMap (f : K →ₙ+* R) (u : Kˣ) :
+    ((f.unitsMap u : Rˣ) : R) = f (u : K) + (1 - f 1) := by
+  rw [unitsMap, Units.coe_map, MulHom.unitize_apply, NonUnitalRingHom.coe_toMulHom]
+
+/-- The underlying ring element of `(f.unitsMap u)⁻¹` is `f ↑u⁻¹ + (1 - f 1)`. -/
+@[simp]
+theorem val_unitsMap_inv (f : K →ₙ+* R) (u : Kˣ) :
+    (((f.unitsMap u)⁻¹ : Rˣ) : R) = f ((u⁻¹ : Kˣ) : K) + (1 - f 1) := by
+  rw [← map_inv, val_unitsMap]
+
+/-- The induced maps on units compose in the same order as the non-unital ring homomorphisms. -/
+@[simp]
+theorem unitsMap_comp (g : R →ₙ+* S) (f : K →ₙ+* R) :
+    (g.comp f).unitsMap = g.unitsMap.comp f.unitsMap := by
+  rw [unitsMap, unitsMap, unitsMap, ← Units.map_comp]
+  congr 1
+  ext x
+  simp only [MonoidHom.comp_apply, MulHom.unitize_apply, NonUnitalRingHom.coe_toMulHom,
+    NonUnitalRingHom.comp_apply, map_add, map_sub]
+  abel
+
+/-- Injectivity of `f` implies injectivity of the induced homomorphism `f.unitsMap` on units. -/
+theorem unitsMap_injective {f : K →ₙ+* R} (hf : Function.Injective f) :
+    Function.Injective f.unitsMap := by
+  rw [unitsMap]
+  refine Units.map_injective ?_
+  intro x y hxy
+  simp only [MulHom.unitize_apply, NonUnitalRingHom.coe_toMulHom, add_left_inj] at hxy
+  exact hf hxy
+
+end Semiring
+
+section Ring
+
+variable {K R : Type*} [Ring K] [Ring R]
+
+/-- When `K` is a ring, the underlying ring element of `f.unitsMap u` equals `1 + f (u - 1)`. -/
+theorem val_unitsMap_eq_one_add_sub (f : K →ₙ+* R) (u : Kˣ) :
+    ((f.unitsMap u : Rˣ) : R) = 1 + f ((u : K) - 1) := by
+  rw [val_unitsMap, map_sub]
+  abel
+
+/-- When `K` is a ring, the underlying ring element of `(f.unitsMap u)⁻¹` equals
+`1 + f (↑u⁻¹ - 1)`. -/
+theorem val_unitsMap_inv_eq_one_add_sub (f : K →ₙ+* R) (u : Kˣ) :
+    (((f.unitsMap u)⁻¹ : Rˣ) : R) = 1 + f (((u⁻¹ : Kˣ) : K) - 1) := by
+  rw [← map_inv, val_unitsMap_eq_one_add_sub]
+
+/-- The identity non-unital ring homomorphism induces the identity homomorphism on units. -/
+@[simp]
+theorem unitsMap_id : (NonUnitalRingHom.id K).unitsMap = MonoidHom.id Kˣ := by
+  rw [unitsMap, ← Units.map_id]
+  congr 1
+  ext x
+  simp only [MulHom.unitize_apply, NonUnitalRingHom.coe_toMulHom, NonUnitalRingHom.id_apply,
+    sub_self, add_zero, MonoidHom.id_apply]
+
+end Ring
+
+end NonUnitalRingHom
+
 namespace RingEquiv
 
 -- Not `@[simp]`: the left-hand side is headed by `Exists`, which would index under a wildcard key.
@@ -184,6 +271,16 @@ theorem exists_eq_sq_sub_mul_sq_map_iff {R S : Type*} [Ring R] [Ring S] (e : R �
 end RingEquiv
 
 namespace RingHom
+
+/-- For a unital ring homomorphism `f : K →+* R` from a semiring to a ring, `unitsMap` on
+`f.toNonUnitalRingHom` agrees with `Units.map f.toMonoidHom`. -/
+@[simp]
+theorem unitsMap_toNonUnitalRingHom {K R : Type*} [Semiring K] [Ring R] (f : K →+* R) :
+    f.toNonUnitalRingHom.unitsMap = Units.map f.toMonoidHom := by
+  rw [NonUnitalRingHom.unitsMap]
+  congr 1
+  ext x
+  simp [MulHom.unitize_apply]
 
 /-- Viewing a composite ring homomorphism as a monoid homomorphism gives the composite of the
 converted monoid homomorphisms. -/

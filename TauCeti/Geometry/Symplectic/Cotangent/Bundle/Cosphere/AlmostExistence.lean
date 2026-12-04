@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.EulerField
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.GeodesicSpray
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Flat
 public import TauCeti.Geometry.Symplectic.Liouville.ClosedCharacteristic
 
 /-!
@@ -43,6 +44,14 @@ nonconstant closed geodesic of `M` contractible in `M`
 existence near `S*M` gives one
 (`exists_isGeodesicCurve_of_hasContractibleAlmostExistence_kineticEnergy`).
 
+Conversely, if `M` is covered by a Euclidean space through a covering map which is a local
+Riemannian isometry, as a flat torus or a flat Klein bottle is, its contractible closed geodesics
+are constant (`TauCeti.Manifold.IsGeodesicCurve.apply_eq_apply_zero_of_nullhomotopic`). So no
+level of `K` carries a contractible closed characteristic
+(`not_hasContractibleClosedCharacteristic_kineticEnergy_of_isCoveringMap`), and, since every
+nonzero value of `K` is regular, no level of `K` has the contractible almost existence property
+(`not_hasContractibleAlmostExistence_kineticEnergy_of_isCoveringMap`).
+
 ## Main results
 
 In the namespace `TauCeti.CotangentBundle`:
@@ -57,6 +66,10 @@ In the namespace `TauCeti.CotangentBundle`:
   in `M`.
 * `exists_isGeodesicCurve_of_hasContractibleAlmostExistence_kineticEnergy`: almost existence near
   the cosphere bundle gives a contractible closed geodesic.
+* `not_hasContractibleClosedCharacteristic_kineticEnergy_of_isCoveringMap`,
+  `not_hasContractibleAlmostExistence_kineticEnergy_of_isCoveringMap`: for a manifold covered by a
+  Euclidean space through a local isometry, no level of `K` carries a contractible closed
+  characteristic or has the contractible almost existence property.
 
 ## References
 
@@ -189,6 +202,42 @@ theorem exists_isGeodesicCurve_of_hasContractibleAlmostExistence_kineticEnergy {
       (∃ t, γ t ≠ γ 0) ∧ ∃ g : C(AddCircle T, M), g.Nullhomotopic ∧ ∀ t : ℝ, g t = γ t :=
   exists_isGeodesicCurve_of_hasContractibleClosedCharacteristic_kineticEnergy
     (hasContractibleClosedCharacteristic_kineticEnergy_of_hasContractibleAlmostExistence hc h hc)
+
+/-! ### Manifolds covered by a Euclidean space -/
+
+section EuclideanCover
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+
+omit [T2Space M] in
+/-- **No contractible closed characteristics for a manifold covered by a Euclidean space.** If a
+surjective covering map `q : F → M` from a finite-dimensional real inner product space is a local
+Riemannian isometry, no level of the kinetic energy carries a closed characteristic contractible in
+a subset `W` of `T*M`: its projection would be a nonconstant closed geodesic contractible in `M`. -/
+theorem not_hasContractibleClosedCharacteristic_kineticEnergy_of_isCoveringMap {q : F → M}
+    (hq : IsLocalRiemannianIsometry 𝓘(ℝ, F) I q) (hcover : IsCoveringMap q)
+    (hsurj : Surjective q) (W : Set (CotangentBundle I M)) (c : ℝ) :
+    ¬(symplecticForm I M).HasContractibleClosedCharacteristic W (kineticEnergy I M) c := by
+  intro h
+  obtain ⟨T, γ, hT, hγ, -, ⟨t, ht⟩, g, hg, hgγ⟩ :=
+    exists_isGeodesicCurve_of_hasContractibleClosedCharacteristic_kineticEnergy
+      (h.mono (subset_univ W))
+  exact ht (hγ.apply_eq_apply_zero_of_nullhomotopic hq hcover hsurj hT.ne' hg hgγ t)
+
+omit [T2Space M] in
+/-- **No contractible almost existence for a manifold covered by a Euclidean space.** If a
+surjective covering map `q : F → M` from a finite-dimensional real inner product space is a local
+Riemannian isometry, no level of the kinetic energy has the contractible almost existence property
+in any subset `W` of `T*M`; in particular the unit cosphere bundle `S*M = {K = 1/2}` does not. -/
+theorem not_hasContractibleAlmostExistence_kineticEnergy_of_isCoveringMap {q : F → M}
+    (hq : IsLocalRiemannianIsometry 𝓘(ℝ, F) I q) (hcover : IsCoveringMap q)
+    (hsurj : Surjective q) (W : Set (CotangentBundle I M)) (c : ℝ) :
+    ¬(symplecticForm I M).HasContractibleAlmostExistence W (kineticEnergy I M) c :=
+  SmoothTwoForm.not_hasContractibleAlmostExistence_of_ae <|
+    (MeasureTheory.volume.ae_ne 0).mono fun _ hc' ↦ ⟨isRegularValue_kineticEnergy hc',
+      not_hasContractibleClosedCharacteristic_kineticEnergy_of_isCoveringMap hq hcover hsurj W _⟩
+
+end EuclideanCover
 
 end CotangentBundle
 

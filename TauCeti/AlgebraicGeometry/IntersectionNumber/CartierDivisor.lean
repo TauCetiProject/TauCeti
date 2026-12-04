@@ -334,7 +334,7 @@ def qCartierIntersectionNumber : qCartierSubmodule X →ₗ[ℚ] ℚ :=
 @[simp]
 theorem qCartierIntersectionNumber_qCartierEquiv (E : ℚ ⊗[ℤ] CartierDivisor X) :
     qCartierIntersectionNumber k ι (qCartierEquiv X E) = baseChangeIntersectionNumber ℚ k ι E := by
-  rw [qCartierIntersectionNumber, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [qCartierIntersectionNumber, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
 
 /-- **The pairing of a `ℚ`-Cartier Weil divisor.** If `r D` is the Weil divisor of a Cartier

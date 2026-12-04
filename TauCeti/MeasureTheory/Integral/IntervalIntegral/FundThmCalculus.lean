@@ -35,12 +35,15 @@ Finally, the primitive `u ↦ ∫ t in a..u, f t` of a function continuous on `[
 a constant plus this primitive on `(a, b)`.
 Within `[a, b]`, the primitive `σ ↦ ∫ r in t₀..σ, A r` of a function `A` continuous on `[a, b]`,
 based at any `t₀ ∈ [a, b]`, has derivative `A τ` within `[a, b]` at every `τ ∈ [a, b]`.
+Integrating once more, if `g` is a primitive of `v ↦ v • f v` within `[a, x]` for `f`
+continuous there, the repeated integral `∫_a^x ∫_a^v f` is `x • ∫_a^x f - g x + g a`.
 
 ## Main declarations
 
 * `TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le_of_nonneg`
 * `TauCeti.intervalIntegral.tendsto_sub_inv_smul_integral_nhdsGT`
 * `TauCeti.intervalIntegral.hasDerivWithinAt_integral`
+* `TauCeti.intervalIntegral.integral_integral_eq_smul_integral_sub_add`
 * `ContinuousOn.integral_hasDerivAt_of_mem_Ioo`
 * `ContinuousOn.hasDerivAt_of_eq_add_integral`
 * `TauCeti.hasDerivAt_of_periodic_of_sub_eq_integral`
@@ -92,6 +95,28 @@ theorem hasDerivWithinAt_integral {X : Type*} [NormedAddCommGroup X] [NormedSpac
   exact _root_.intervalIntegral.integral_hasDerivWithinAt_right
     (hA.mono (uIcc_subset_Icc ht₀ hτ)).intervalIntegrable
     (hA.stronglyMeasurableAtFilter_nhdsWithin measurableSet_Icc τ) (hA τ hτ)
+
+/-- **Repeated integration on an interval.** If `f` is continuous on `[a, x]` and `g` is a
+primitive of `v ↦ v • f v` within `[a, x]`, then
+`∫_a^x ∫_a^v f(t) dt dv = x • ∫_a^x f - g x + g a`. -/
+theorem integral_integral_eq_smul_integral_sub_add {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f g : ℝ → E} {a x : ℝ} (hf : ContinuousOn f [[a, x]])
+    (hg : ∀ v ∈ [[a, x]], HasDerivWithinAt g (v • f v) [[a, x]] v) :
+    ∫ v in a..x, ∫ t in a..v, f t = x • (∫ t in a..x, f t) - g x + g a := by
+  -- `v ↦ ∫_a^v f` has derivative `f v` within `[a, x]`
+  have hF (v : ℝ) (hv : v ∈ [[a, x]]) :
+      HasDerivWithinAt (fun v ↦ ∫ t in a..v, f t) (f v) [[a, x]] v :=
+    hasDerivWithinAt_integral hf left_mem_uIcc hv
+  -- so `v ↦ v • ∫_a^v f - g v` has derivative `∫_a^v f` within `[a, x]`
+  have hH (v : ℝ) (hv : v ∈ [[a, x]]) :
+      HasDerivWithinAt (fun v ↦ v • (∫ t in a..v, f t) - g v) (∫ t in a..v, f t) [[a, x]] v :=
+    (((hasDerivWithinAt_id v _).smul (hF v hv)).sub (hg v hv)).congr_deriv (by simp)
+  rw [_root_.intervalIntegral.integral_eq_sub_of_hasDeriv_right
+    (fun v hv ↦ (hH v hv).continuousWithinAt)
+    (fun v hv ↦ ((hH v (Ioo_subset_Icc_self hv)).hasDerivAt
+      (Icc_mem_nhds hv.1 hv.2)).hasDerivWithinAt)
+    (ContinuousOn.intervalIntegrable fun v hv ↦ (hF v hv).continuousWithinAt)]
+  simp only [_root_.intervalIntegral.integral_same, smul_zero, zero_sub, sub_neg_eq_add]
 
 end intervalIntegral
 

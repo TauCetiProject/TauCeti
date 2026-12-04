@@ -63,8 +63,8 @@ theorem isNConnected_fromBlocksOne :
     refine ⟨fun _ ↦ ⟨1, PathConnectedSpace.joined _ _⟩, fun k hk ↦ absurd hk k.not_lt_zero,
       fun k hk B y ↦ ?_⟩
     obtain rfl : k = 0 := Nat.le_zero.1 hk
-    have := (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (fromBlocksOne ℝ r 0 B)).1
-      inferInstance
+    have := (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0)
+      (fromBlocksOne ℝ r 0 B)).1 inferInstance
     exact ⟨Classical.arbitrary _, Subsingleton.elim _ _⟩
   | succ n =>
     rw [Nat.add_sub_cancel]

@@ -408,6 +408,18 @@ theorem diracScatteringMatrix_congr_ae {q' : ℝ → ℂ} (h : ∀ᵐ u, u ∈ �
   filter_upwards [h] with u hu hmem
   simp [diracScatteringCoeff_def, hu hmem]
 
+/-- Finite transmission depends only on the almost-everywhere potential between the endpoints. -/
+theorem diracScatteringA_congr_ae {q' : ℝ → ℂ}
+    (h : ∀ᵐ u, u ∈ Ι 0 t → q u = q' u) (z : ℂ) :
+    diracScatteringA q t z = diracScatteringA q' t z := by
+  simp only [diracScatteringA_def, diracScatteringMatrix_congr_ae h z]
+
+/-- The finite scattering numerator depends only on the almost-everywhere potential. -/
+theorem diracScatteringB_congr_ae {q' : ℝ → ℂ}
+    (h : ∀ᵐ u, u ∈ Ι 0 t → q u = q' u) (z : ℂ) :
+    diracScatteringB q t z = diracScatteringB q' t z := by
+  simp only [diracScatteringB_def, diracScatteringMatrix_congr_ae h z]
+
 /-- **Truncation.** The scattering matrix of `q` up to time `t ≥ 0` is that of the truncation
 `1_{[0, t]} q`, which is locally integrable on `[0, ∞)` when `q` is integrable on `[0, t]`. -/
 theorem diracScatteringMatrix_indicator (ht : 0 ≤ t) (z : ℂ) :
@@ -415,29 +427,18 @@ theorem diracScatteringMatrix_indicator (ht : 0 ≤ t) (z : ℂ) :
   diracScatteringMatrix_congr_ae (ae_of_all _ fun _ hu ↦ indicator_of_mem
     (Ioc_subset_Icc_self (uIoc_of_le ht ▸ hu)) q) z
 
-/-- The reflection formulas for the top row, for a potential locally integrable on `[0, ∞)`. -/
-private theorem diracScatteringMatrix_apply_zero_of_locallyIntegrableOn
-    (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t) (z : ℂ) :
+/-- The reflection formulas for the top row, for a potential integrable on `[0, t]` with
+`t ≥ 0`. -/
+private theorem diracScatteringMatrix_apply_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
+    (z : ℂ) :
     diracScatteringMatrix q t z 0 0 = conj (diracScatteringA q t (conj z)) ∧
       diracScatteringMatrix q t z 0 1 = conj (diracScatteringB q t (conj z)) := by
-  have hqt : IntegrableOn q (uIcc 0 t) := by
-    rw [uIcc_of_le ht]
-    exact hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+  have hqt : IntegrableOn q (uIcc 0 t) := uIcc_of_le ht ▸ hq
   rw [diracScatteringA_def, diracScatteringB_def,
     diracScatteringMatrix_eq_mul_diracFundamentalMatrix_mul hqt,
     diracScatteringMatrix_eq_mul_diracFundamentalMatrix_mul hqt, diracFundamentalMatrix_conj hq ht]
   constructor <;>
     simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.vecMul, dotProduct, ← exp_conj, map_ofNat]
-
-/-- The reflection formulas for the top row, for a potential integrable on `[0, t]`. -/
-private theorem diracScatteringMatrix_apply_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
-    (z : ℂ) :
-    diracScatteringMatrix q t z 0 0 = conj (diracScatteringA q t (conj z)) ∧
-      diracScatteringMatrix q t z 0 1 = conj (diracScatteringB q t (conj z)) := by
-  have hq' : LocallyIntegrableOn ((Icc 0 t).indicator q) (Ici 0) :=
-    ((integrable_indicator_iff measurableSet_Icc).2 hq).locallyIntegrable.locallyIntegrableOn _
-  simpa only [diracScatteringA_def, diracScatteringB_def, diracScatteringMatrix_indicator ht] using
-    diracScatteringMatrix_apply_zero_of_locallyIntegrableOn hq' ht z
 
 /-- The upper left entry of the scattering matrix is `a#(t, z) = conj a(t, conj z)`, for `q`
 integrable on `[0, t]` with `t ≥ 0`. -/

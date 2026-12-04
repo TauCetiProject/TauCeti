@@ -93,15 +93,6 @@ private theorem tripleMatrix_mulVec_one_one (P Q R : Fin 2 → ℂ) :
     tripleMatrix P Q R *ᵥ ![1, 1] = (of ![R, P]).det • Q := by
   ext i; fin_cases i <;> simp [tripleMatrix, det_fin_two] <;> ring
 
-/-- The ordered triple `(0, 1, ∞)` of distinct points of the Riemann sphere, as a point of
-`OnePoint.distinctTriples ℂ`. -/
-private def zeroOneInfty : distinctTriples ℂ :=
-  ⟨zeroOneInftyTriple ℂ, mem_distinctTriples.2 (zeroOneInftyTriple ℂ).property⟩
-
-private theorem coe_zeroOneInfty :
-    (zeroOneInfty : Fin 3 → OnePoint ℂ) = ![((0 : ℂ) : OnePoint ℂ), ((1 : ℂ) : OnePoint ℂ), ∞] :=
-  coe_zeroOneInftyTriple
-
 /-- For homogeneous coordinates `P`, `Q`, `R` of an ordered triple `q` of distinct points, the
 class of any matrix of `SL(2, ℂ)` proportional to the matrix with columns `det(Q, P) R` and
 `det(R, Q) P` is the Möbius transformation carrying `0`, `1`, `∞` to `q`. -/
@@ -111,7 +102,7 @@ private theorem pslHomeomorphDistinctTriples_symm_eq_of_coe_eq_smul
     (hQq : equivProjectivization ℂ (q.val 1) = .mk ℂ Q hQ)
     (hRq : equivProjectivization ℂ (q.val 2) = .mk ℂ R hR) (A : SL(2, ℂ)) {a : ℂ}
     (hA : (A : Matrix (Fin 2) (Fin 2) ℂ) = a • tripleMatrix P Q R) :
-    (pslHomeomorphDistinctTriples zeroOneInfty).symm q = A := by
+    (pslHomeomorphDistinctTriples (zeroOneInftyDistinctTriples ℂ)).symm q = A := by
   have h₀ : (A : PSL(2, ℂ)) • ((0 : ℂ) : OnePoint ℂ) = q.val 0 :=
     (equivProjectivization ℂ).injective ((equivProjectivization_pslMk_smul_eq_mk A _ hP
       (equivProjectivization_apply_coe ℂ 0) (a := a * (of ![R, Q]).det)
@@ -124,7 +115,7 @@ private theorem pslHomeomorphDistinctTriples_symm_eq_of_coe_eq_smul
     (equivProjectivization ℂ).injective ((equivProjectivization_pslMk_smul_eq_mk A _ hR
       (equivProjectivization_apply_infinity ℂ) (a := a * (of ![Q, P]).det)
       (by rw [hA, smul_mulVec, tripleMatrix_mulVec_one_zero, smul_smul])).trans hRq.symm)
-  rw [pslHomeomorphDistinctTriples_symm_eq_iff, coe_zeroOneInfty]
+  rw [pslHomeomorphDistinctTriples_symm_eq_iff, coe_zeroOneInftyDistinctTriples]
   intro i
   fin_cases i
   exacts [h₀, h₁, h₂]
@@ -165,8 +156,9 @@ theorem contMDiffAt_pslHomeomorphDistinctTriples_symm {p : M → Fin 3 → OnePo
   -- It suffices to treat the base triple `(0, 1, ∞)`, since changing the base triple multiplies
   -- on the right by a fixed element.
   suffices h : ContMDiffAt I 𝓘(ℂ, SpecialLinearGroup.Model (Fin 2) ℂ) n
-      (fun x ↦ (pslHomeomorphDistinctTriples zeroOneInfty).symm ⟨p x, hp x⟩) x₀ by
-    simp_rw [pslHomeomorphDistinctTriples_symm_eq_mul_inv b zeroOneInfty]
+      (fun x ↦ (pslHomeomorphDistinctTriples (zeroOneInftyDistinctTriples ℂ)).symm
+        ⟨p x, hp x⟩) x₀ by
+    simp_rw [pslHomeomorphDistinctTriples_symm_eq_mul_inv b (zeroOneInftyDistinctTriples ℂ)]
     exact h.mul contMDiffAt_const
   -- Homogeneous coordinates `P`, `Q`, `R` of the three points, `C^n` at `x₀`.
   obtain ⟨P, hP, hPev⟩ := exists_contMDiffAt_eventually_equivProjectivization_eq_mk (hpx 0)
@@ -209,7 +201,8 @@ theorem contMDiffAt_pslHomeomorphDistinctTriples_symm {p : M → Fin 3 → OnePo
   have hL : ContMDiffAt I 𝓘(ℂ, SpecialLinearGroup.Model (Fin 2) ℂ) n L x₀ :=
     SpecialLinearGroup.contMDiffAt_iff.2 (hB.congr_of_eventuallyEq (hev.mono fun _ ↦ hLB))
   -- Near `x₀`, the class of `L x` is the transformation carrying `0`, `1`, `∞` to `p x`.
-  have hkey : (fun x ↦ (pslHomeomorphDistinctTriples zeroOneInfty).symm ⟨p x, hp x⟩)
+  have hkey :
+      (fun x ↦ (pslHomeomorphDistinctTriples (zeroOneInftyDistinctTriples ℂ)).symm ⟨p x, hp x⟩)
       =ᶠ[𝓝 x₀] fun x ↦ ((L x : SL(2, ℂ)) : PSL(2, ℂ)) := by
     filter_upwards [hPev, hQev, hRev, hev] with x ⟨_, hPx⟩ ⟨_, hQx⟩ ⟨_, hRx⟩ hx
     exact pslHomeomorphDistinctTriples_symm_eq_of_coe_eq_smul ⟨p x, hp x⟩ hPx hQx hRx (L x)

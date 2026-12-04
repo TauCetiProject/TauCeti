@@ -159,7 +159,7 @@ theorem tsupport_mpullback_eq_preimage (φ : RoughForm I' Y F k) {f : X → Y} (
     (congrArg (fun ω ↦ ω (fun i ↦ e.symm (v i))) h₀)
   simp only [← he, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply] at h
   -- Both sides evaluate the zero form of the dependent fibre, which is `0` by definition; the
-  -- fibre types obstruct rewriting with `ContinuousAlternatingMap.coe_zero`.
+  -- fibre types obstruct rewriting with `FunLike.coe_zero`.
   exact h.trans rfl
 
 section Indicator

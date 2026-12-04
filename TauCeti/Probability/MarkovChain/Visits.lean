@@ -272,10 +272,7 @@ theorem lintegral_encard_setOf_succ_eq_markovChainLaw (y : α) :
   have hpre : shift α ⁻¹' {x | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤} =
       {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} := by
     ext x
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq, ne_eq, hittingAfter_eq_top_iff, not_forall,
-      shift_apply, Set.mem_singleton_iff, not_not, exists_prop]
-    exact ⟨fun ⟨n, _, hn⟩ => ⟨n + 1, by omega, hn⟩,
-      fun ⟨n, hn, hx⟩ => ⟨n - 1, Nat.zero_le _, by rwa [Nat.sub_add_cancel hn]⟩⟩
+    simp [hittingAfter_coord_succ {y} 0 x]
   -- The statement for a finite initial measure, used at Dirac starts below.
   have key : ∀ (ν : Measure α) [IsFiniteMeasure ν],
       ∫⁻ x, ({n | x (n + 1) = y}.encard : ℝ≥0∞) ∂markovChainLaw ν κ =

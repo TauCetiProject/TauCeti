@@ -213,7 +213,7 @@ theorem le_packingNumber_hamming {m : ℕ} (hm : 8 ≤ m) :
     have hsepS : Metric.IsSeparated ((m : ℝ≥0) / 8 : ℝ≥0) S := by
       rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
       have h := hsep hx hy fun h ↦ hxy (congrArg _ h)
-      rw [edist_nndist, Hamming.nndist_eq_hammingDist, ENNReal.coe_lt_coe,
+      rw [eDist_nnDist, Hamming.nnDist_eq_hammingDist, ENNReal.coe_lt_coe,
         div_lt_iff₀ (by norm_num)]
       exact_mod_cast (by omega : m < hammingDist x y * 8)
     rw [Nat.sub_add_cancel hpos, ← hS]

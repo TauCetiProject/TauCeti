@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 public import TauCeti.Analysis.PDE.EnergyForm.Poincare
 public import TauCeti.Analysis.Sobolev.FiniteMeasure
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space.Pairing
 import TauCeti.MeasureTheory.Function.Lp.Duality
@@ -140,6 +141,9 @@ the constructed one, so it is available before, and independently of, uniqueness
 * `TauCeti.PDE.UniformlyEllipticOn.exists_forall_energyFormH1_eq_divergence_of_measure_ne_top`:
   a weak solution in `H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼv) = ∂ᵢHⁱ`, `H ∈ L²(Ω; ℝⁿ)`, on a domain of finite
   measure.
+* `TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_ball`: existence and
+  uniqueness for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = ℓ`, `c ≥ 0`, on a ball `B(x₀, ρ)` with `2βρ ≤ λ`,
+  for every `ℓ ∈ H⁻¹`.
 * `TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_setIntegral_of_memLp`:
   existence and uniqueness for `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f`, `c ≥ 0`, on a domain of finite measure
   with data `f ∈ Lʳ(Ω)`, `r > max 1 (2n/(n+2))`, which need not be square integrable.
@@ -437,14 +441,10 @@ theorem norm_le_of_isWeakSolutionDirichlet (hC : 0 < C)
     (hlower : ∀ w : W1p0 mu Omega 2,
       C * ‖w‖ ^ 2 ≤ energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2))
     {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p0 mu Omega 2}
-    (hu : IsWeakSolutionDirichlet a b c f u) : ‖u‖ ≤ ‖f‖ / C := by
-  have hkey : C * ‖u‖ ^ 2 ≤ ‖f‖ * ‖u‖ :=
-    ((hlower u).trans_eq (hu u)).trans ((le_abs_self _).trans (norm_dirichletForcing_apply_le f u))
-  rcases eq_or_lt_of_le (norm_nonneg u) with hzero | hpos
-  · rw [← hzero]
-    exact div_nonneg (norm_nonneg f) hC.le
-  · rw [le_div_iff₀ hC]
-    nlinarith [hkey, hpos]
+    (hu : IsWeakSolutionDirichlet a b c f u) : ‖u‖ ≤ ‖f‖ / C :=
+  le_div_of_mul_sq_le_mul hC (norm_nonneg f) (norm_nonneg u)
+    (((hlower u).trans_eq (hu u)).trans
+      ((le_abs_self _).trans (norm_dirichletForcing_apply_le f u)))
 
 /-- **The energy estimate without coercivity.** Let `a` be uniformly elliptic with lower constant
 `λ`, and let `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere on `Ω`, with no sign condition on `c`.
@@ -1000,6 +1000,43 @@ theorem UniformlyEllipticOn.exists_forall_energyFormH1_eq_divergence_of_measure_
     (gamma := 0) ha aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => le_rfl) hOmega
     (divergenceForcing (hH.toLp H))
   exact ⟨v, fun w => (hv w).trans (divergenceForcing_toLp_apply hH w)⟩
+
+open Metric in
+/-- **The Dirichlet problem with a small drift on a ball.** Let `a` be measurable and uniformly
+elliptic on `B = B(x₀, ρ)` with constants `λ, Λ`, let `b` be measurable with `‖b‖ ≤ β` on `B` and
+`2βρ ≤ λ`, and let `c` be measurable, bounded and nonnegative on `B`. For every `ℓ ∈ H⁻¹(B)`
+there is exactly one `w ∈ H¹₀(B)` with `a(w, v) = ℓ v` for every `v ∈ H¹₀(B)`, the weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw + c w = ℓ` in `B`, `w = 0` on `∂B`.
+
+The Poincaré inequality `‖v‖_{L²} ≤ ρ ‖∇v‖_{L²}` on `H¹₀(B)`
+(`TauCeti.W1p.norm_value_le_mul_norm_gradient_of_eq_ball`) makes the drift small, so the energy form
+is coercive on `H¹₀(B)`
+(`TauCeti.PDE.UniformlyEllipticOn.mul_norm_sq_le_energyFormH1_self_of_poincare`), and this is
+Lax--Milgram. For example `ℓ` may be `v ↦ ∫_B f v` for `f ∈ Lʳ(B)`
+(`TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`) or the divergence-form datum
+`TauCeti.PDE.divergenceForcing F`. -/
+theorem UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_ball [DecidableEq ι] [Nonempty ι]
+    {lam Lam beta gamma : ℝ} {x₀ : EuclideanSpace ℝ ι} {ρ : ℝ}
+    (h : UniformlyEllipticOn (ball x₀ ρ) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict (ball x₀ ρ)))
+    (hb : AEStronglyMeasurable b (mu.restrict (ball x₀ ρ)))
+    (hc : AEStronglyMeasurable c (mu.restrict (ball x₀ ρ)))
+    (hb_bound : ∀ x ∈ ball x₀ ρ, ‖b x‖ ≤ beta) (hc_bound : ∀ x ∈ ball x₀ ρ, ‖c x‖ ≤ gamma)
+    (hc_nonneg : ∀ x ∈ ball x₀ ρ, 0 ≤ c x) (hsmall : 2 * beta * ρ ≤ lam) (hρ : 0 < ρ)
+    (ℓ : StrongDual ℝ (W1p0 mu ⟨ball x₀ ρ, isOpen_ball⟩ 2)) :
+    ∃! w : W1p0 mu ⟨ball x₀ ρ, isOpen_ball⟩ 2, ∀ v : W1p0 mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
+      energyFormH1 a b c (w : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2)
+        (v : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2) = ℓ v := by
+  have hbeta : 0 ≤ beta := (norm_nonneg _).trans (hb_bound x₀ (mem_ball_self hρ))
+  have hcoeff := memLp_energyIntegrand_of_bounds (Omega := ⟨ball x₀ ρ, isOpen_ball⟩)
+    h.upper_nonneg ha hb hc (fun x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound
+  have hcoer : IsCoercive (energyFormH1L0 hcoeff) :=
+    isCoercive_energyFormH1L0 hcoeff
+      (energyFormH1_poincare_constant_pos hbeta hρ.le (by linarith [h.pos])) fun w =>
+        h.mul_norm_sq_le_energyFormH1_self_of_poincare (Omega := ⟨ball x₀ ρ, isOpen_ball⟩) ha hb
+          hc hb_bound hc_bound hc_nonneg
+          (W1p.norm_value_le_mul_norm_gradient_of_eq_ball hρ rfl w.property)
+  simpa only [energyFormH1L0_apply] using hcoer.existsUnique_forall_eq ℓ
 
 /-- **Weak solvability of the Dirichlet problem with `Lʳ` data.** Let `n ≥ 1` be the dimension
 and let `r > 1` with `n (2 - r) < 2 r`, that is `r > 2n/(n + 2)`. On a domain `Ω` of finite

@@ -80,6 +80,8 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   convolution of an `L^∞` function with an integrable kernel.
 * `MeasureTheory.convolution_eq_zero_of_not_completeSpace`: without completeness of the target
   every convolution is the zero function.
+* `MeasureTheory.ConvolutionExistsAt.distrib_sub`,
+  `MeasureTheory.ConvolutionExists.distrib_sub`: `f ⋆ (g - g') = f ⋆ g - f ⋆ g'`.
 * `MeasureTheory.convolution_assoc_of_integrable_of_ae_norm_le`: pointwise associativity along
   compatible bilinear maps for two integrable fields and an essentially bounded function.
 * `ContinuousLinearMap.convolution_lsmul_comp_comm`: `ρ ⋆ (L ∘ f) = L (ρ ⋆ f)`.
@@ -137,6 +139,27 @@ theorem convolution_eq_zero_of_not_completeSpace (hF : ¬ CompleteSpace F) :
   funext fun x => by simp [convolution_def, integral_of_not_completeSpace hF]
 
 end NotCompleteSpace
+
+section Sub
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [NormedSpace 𝕜 F] [Sub G] [MeasurableSpace G] {μ : Measure G} {L : E →L[𝕜] E' →L[𝕜] F}
+  {g' : G → E'}
+
+/-- Convolution distributes over subtraction in the second factor, at a point where both
+convolutions exist. -/
+theorem ConvolutionExistsAt.distrib_sub {x : G} (hfg : ConvolutionExistsAt f g x L μ)
+    (hfg' : ConvolutionExistsAt f g' x L μ) :
+    (f ⋆[L, μ] (g - g')) x = (f ⋆[L, μ] g) x - (f ⋆[L, μ] g') x := by
+  simp only [convolution_def, (L _).map_sub, Pi.sub_apply, integral_sub hfg hfg']
+
+/-- Convolution distributes over subtraction in the second factor. -/
+theorem ConvolutionExists.distrib_sub (hfg : ConvolutionExists f g L μ)
+    (hfg' : ConvolutionExists f g' L μ) : f ⋆[L, μ] (g - g') = f ⋆[L, μ] g - f ⋆[L, μ] g' :=
+  funext fun x ↦ (hfg x).distrib_sub (hfg' x)
+
+end Sub
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.RingedSpace.PresheafedSpace
 import Mathlib.Topology.Category.TopCat.EpiMono
-import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Morphisms of presheafed spaces determined by sections
@@ -100,7 +100,7 @@ theorem appLE_map {X Y : PresheafedSpace.{v, u, w} C} (f : X ⟶ Y) {U : Opens Y
     (e : V ≤ (Opens.map f.base).obj U) (i : op V ⟶ op V') :
     f.appLE U V e ≫ X.presheaf.map i = f.appLE U V' (i.unop.le.trans e) :=
   (Category.assoc _ _ _).trans <|
-    congrArg (f.c.app (op U) ≫ ·) (TopCat.Presheaf.map_comp_map_eq X.presheaf _ i _)
+    congrArg (f.c.app (op U) ≫ ·) (Functor.map_comp_map_eq X.presheaf _ i _)
 
 @[reassoc (attr := simp)]
 theorem map_appLE {X Y : PresheafedSpace.{v, u, w} C} (f : X ⟶ Y) {U U' : Opens Y} {V : Opens X}
@@ -108,7 +108,7 @@ theorem map_appLE {X Y : PresheafedSpace.{v, u, w} C} (f : X ⟶ Y) {U U' : Open
     Y.presheaf.map i ≫ f.appLE U V e =
       f.appLE U' V (e.trans ((Opens.map f.base).map i.unop).le) := by
   rw [appLE, ← Category.assoc, f.c.naturality i, Category.assoc]
-  exact congrArg (f.c.app (op U') ≫ ·) (TopCat.Presheaf.map_comp_map_eq X.presheaf _ _ _)
+  exact congrArg (f.c.app (op U') ≫ ·) (Functor.map_comp_map_eq X.presheaf _ _ _)
 
 theorem app_eq_appLE {X Y : PresheafedSpace.{v, u, w} C} (f : X ⟶ Y) (U : Opens Y) :
     (f.c.app (op U) : Y.presheaf.obj (op U) ⟶ X.presheaf.obj (op ((Opens.map f.base).obj U))) =
@@ -125,7 +125,7 @@ theorem id_appLE (X : PresheafedSpace.{v, u, w} C) {U V : Opens X}
     (e : V ≤ (Opens.map (𝟙 X : X ⟶ X).base).obj U) :
     (𝟙 X : X ⟶ X).appLE U V e = X.presheaf.map (homOfLE e).op := by
   rw [appLE, id_c_app]
-  exact TopCat.Presheaf.map_comp_map_eq X.presheaf _ _ _
+  exact Functor.map_comp_map_eq X.presheaf _ _ _
 
 @[reassoc]
 theorem appLE_comp_appLE {X Y Z : PresheafedSpace.{v, u, w} C} (f : X ⟶ Y) (g : Y ⟶ Z)
@@ -139,7 +139,7 @@ theorem appLE_comp_appLE {X Y Z : PresheafedSpace.{v, u, w} C} (f : X ⟶ Y) (g 
   refine (congrArg (g.c.app (op U) ≫ ·) ?_).trans (Category.assoc _ _ _).symm
   rw [← Category.assoc, f.c.naturality]
   exact (Category.assoc _ _ _).trans <|
-    congrArg (f.c.app _ ≫ ·) (TopCat.Presheaf.map_comp_map_eq X.presheaf _ _ _)
+    congrArg (f.c.app _ ≫ ·) (Functor.map_comp_map_eq X.presheaf _ _ _)
 
 @[simp, reassoc]
 theorem comp_appLE {X Y Z : PresheafedSpace.{v, u, w} C} (f : X ⟶ Y) (g : Y ⟶ Z)

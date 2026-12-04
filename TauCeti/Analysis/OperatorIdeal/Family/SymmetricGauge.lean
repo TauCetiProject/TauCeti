@@ -51,6 +51,8 @@ operator-norm family: it is the `p = ∞` endpoint of the Schatten scale.
 * `TauCeti.SymmetricGauge.operatorIdealFamily_supGauge`: the family induced by the supremum
   gauge is the operator-norm family.
 * `TauCeti.SymmetricGauge.opGauge_smul`: `Φ(c T) = ‖c‖ Φ(T)`.
+* `TauCeti.SymmetricGauge.opGauge_le_of_singularValue_le`: if `aₙ(S) ≤ c aₙ(T)` for every `n`,
+  then `Φ(S) ≤ c Φ(T)`.
 * `TauCeti.SymmetricGauge.opGauge_comp_comp_le`: `Φ(A T B) ≤ ‖A‖ Φ(T) ‖B‖`.
 * `TauCeti.SymmetricGauge.opGauge_comp_comp_le_self`: `Φ(A T B) ≤ Φ(T)` for contractions `A`, `B`.
 * `TauCeti.SymmetricGauge.opGauge_le_of_forall_kyFanGauge_le`: Ky Fan domination implies
@@ -129,15 +131,19 @@ theorem opGauge_zero : Φ.opGauge (0 : E →L[𝕜] F) = 0 := by
 theorem opGauge_neg (T : E →L[𝕜] F) : Φ.opGauge (-T) = Φ.opGauge T := by
   simpa using Φ.opGauge_smul (-1 : 𝕜) T
 
+/-- **Monotonicity in the approximation numbers.** If `aₙ(S) ≤ c aₙ(T)` for every `n`, then
+`Φ(S) ≤ c Φ(T)`. The two maps may act between different spaces. -/
+theorem opGauge_le_of_singularValue_le {S : G →L[𝕜] H} {T : E →L[𝕜] F} {c : ℝ≥0}
+    (h : ∀ n, S.singularValue n ≤ c * T.singularValue n) : Φ.opGauge S ≤ c * Φ.opGauge T := by
+  rw [opGauge_def, opGauge_def, ← extend_smul]
+  exact Φ.extend_mono fun n ↦ by simpa using ENNReal.coe_le_coe.2 (h n)
+
 /-- The induced gauge satisfies the two-sided ideal inequality `Φ(A T B) ≤ ‖A‖ Φ(T) ‖B‖`. -/
 theorem opGauge_comp_comp_le (A : G →L[𝕜] H) (T : F →L[𝕜] G) (B : E →L[𝕜] F) :
-    Φ.opGauge (A ∘L T ∘L B) ≤ ‖A‖ₑ * Φ.opGauge T * ‖B‖ₑ :=
-  calc Φ.opGauge (A ∘L T ∘L B)
-      ≤ Φ.extend ((‖A‖ₑ * ‖B‖ₑ) • fun n ↦ (T.singularValue n : ℝ≥0∞)) :=
-        Φ.extend_mono fun n ↦ by
-          simpa [eNorm_eq_nnNorm, mul_right_comm] using
-            ENNReal.coe_le_coe.2 (singularValue_comp_comp_le A T B n)
-    _ = ‖A‖ₑ * Φ.opGauge T * ‖B‖ₑ := by rw [extend_smul, opGauge_def, mul_right_comm]
+    Φ.opGauge (A ∘L T ∘L B) ≤ ‖A‖ₑ * Φ.opGauge T * ‖B‖ₑ := by
+  have := Φ.opGauge_le_of_singularValue_le (c := ‖A‖₊ * ‖B‖₊) fun n ↦
+    (singularValue_comp_comp_le A T B n).trans_eq (mul_right_comm _ _ _)
+  rwa [ENNReal.coe_mul, mul_right_comm, ← eNorm_eq_nnNorm, ← eNorm_eq_nnNorm] at this
 
 /-- Composition on both sides by contractions does not increase the induced gauge. -/
 theorem opGauge_comp_comp_le_self {A : G →L[𝕜] H} (hA : ‖A‖ ≤ 1) (T : F →L[𝕜] G)

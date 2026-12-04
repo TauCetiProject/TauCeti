@@ -45,6 +45,8 @@ flipping is componentwise. For a single form `B` on `M` it gives the orthogonal-
 * `LinearMap.BilinForm.nondegenerate_prod_iff`: the product form is nondegenerate exactly when
   both factors are.
 * `LinearMap.BilinForm.instIsPerfPairProd`: a product of perfect pairings is a perfect pairing.
+* `LinearMap.BilinForm.eq_prodMap_of_transpose`: the transpose of a left-separating product form
+  is the product of the transposes of the factors.
 * `LinearMap.BilinForm.pi`: the orthogonal sum of a finite family of forms on a product module.
 * `LinearMap.BilinForm.pi_apply_single_left`, `LinearMap.BilinForm.pi_apply_single_right`: a
   vector supported in one factor pairs through the form of that factor.
@@ -165,6 +167,19 @@ instance instIsPerfPairProd {B : LinearMap.BilinForm R M} {C : LinearMap.BilinFo
     [B.IsPerfPair] [C.IsPerfPair] : (B.prod C).IsPerfPair :=
   inferInstanceAs (B.compl₁₂ (LinearMap.fst R M N) (LinearMap.fst R M N) +
     C.compl₁₂ (LinearMap.snd R M N) (LinearMap.snd R M N)).IsPerfPair
+
+/-- **The transpose of an orthogonal sum preserves both summands**: if `τ₁`, `τ₂` are transposes
+of `B₁`, `B₂` (`B₁ (τ₁ x) y = B₁ y x`), the transpose of the left-separating form `B₁.prod B₂` is
+`Prod.map τ₁ τ₂`. -/
+theorem eq_prodMap_of_transpose {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {B₁ : LinearMap.BilinForm R M} {B₂ : LinearMap.BilinForm R N}
+    (hB : (B₁.prod B₂).SeparatingLeft) {τ : M × N → M × N} {τ₁ : M → M} {τ₂ : N → N}
+    (hτ : ∀ x y, B₁.prod B₂ (τ x) y = B₁.prod B₂ y x) (hτ₁ : ∀ x y, B₁ (τ₁ x) y = B₁ y x)
+    (hτ₂ : ∀ x y, B₂ (τ₂ x) y = B₂ y x) : τ = Prod.map τ₁ τ₂ := by
+  funext x
+  refine sub_eq_zero.1 (hB _ fun y ↦ ?_)
+  rw [LinearMap.map_sub₂, hτ, sub_eq_zero]
+  simp [hτ₁, hτ₂]
 
 section Pi
 

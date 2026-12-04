@@ -74,9 +74,8 @@ variable (k : Type*) [Field k] [IsAlgClosed k]
 /-- Relative to a chosen pivotal structure `P`, pivotal structures are parametrized by the
 characters of the universal grading group. -/
 def characterEquiv (P : PivotalCategory C) :
-    PivotalCategory C ≃ (universalGradingGroup C →* kˣ) := by
-  letI : Nonempty (PivotalCategory C) := ⟨P⟩
-  exact (Equiv.smulConst P).symm.trans (monoidalAutCharacterEquiv (hfin := hfin) k).toEquiv
+    PivotalCategory C ≃ (universalGradingGroup C →* kˣ) :=
+  equivOfMulEquiv (monoidalAutCharacterEquiv (hfin := hfin) k) P
 
 /-- The character of `Q` relative to `P` is that of the automorphism `Q /ₛ P`. -/
 @[simp]
@@ -95,8 +94,7 @@ theorem characterEquiv_symm_apply (P : PivotalCategory C)
 /-- Any two pivotal structures differ by exactly one universal grading character. -/
 theorem existsUnique_character_smul_eq (P Q : PivotalCategory C) :
     ∃! χ : universalGradingGroup C →* kˣ, characterMonoidalAut k χ • P = Q := by
-  simpa only [characterEquiv_symm_apply] using
-    (characterEquiv (hfin := hfin) k P).symm.bijective.existsUnique Q
+  simpa using existsUnique_smul_eq (monoidalAutCharacterEquiv (hfin := hfin) k) P Q
 
 end Classification
 

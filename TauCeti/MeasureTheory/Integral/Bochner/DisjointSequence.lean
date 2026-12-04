@@ -128,12 +128,11 @@ private theorem lt_norm_setIntegral_iUnion_comp {f : α → E} (hf : Integrable 
   obtain ⟨hDeq, hd₁, hd₂⟩ := TauCeti.iUnion_eq_union_of_pairwise_disjoint hBσ k
   have hT'm : MeasurableSet (⋃ i, ⋃ (_ : k < i), B (σ i)) :=
     .iUnion fun i ↦ .iUnion fun _ ↦ hBm _
-  have hHb : ‖∫ x in ⋃ i ∈ Finset.range k, B (σ i), f x ∂μ‖ < ε / 3 := by
+  have hHb : ‖∫ x in ⋃ i < k, B (σ i), f x ∂μ‖ < ε / 3 := by
     have hsub : (Finset.range k).image σ ⊆ Finset.range N := fun m hm ↦ by
       obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hm
       exact Finset.mem_range.2 (hN i (Finset.mem_range.1 hi))
-    have hhead' := hhead _ hsub
-    rwa [Finset.set_biUnion_finset_image] at hhead'
+    simpa only [Finset.set_biUnion_finset_image, Finset.mem_range] using hhead _ hsub
   have hT'b : ‖∫ x in ⋃ i, ⋃ (_ : k < i), B (σ i), f x ∂μ‖ < ε / 3 := by
     have hsub : (⋃ i, ⋃ (_ : k < i), B (σ i)) ⊆ ⋃ m ≥ L, B m := by
       simp only [iUnion_subset_iff]

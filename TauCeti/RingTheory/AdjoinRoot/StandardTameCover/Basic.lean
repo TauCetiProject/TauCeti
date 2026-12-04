@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.FieldTheory.IsSepClosed
+public import TauCeti.RingTheory.AdjoinRoot.RootChart.Basic
 import Mathlib.FieldTheory.Separable
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.Etale.Pi
@@ -71,8 +72,6 @@ residue field as `A`; to use the residue-field API, first install
 * `TauCeti.standardTameCoverAwayAlgEquiv`, `TauCeti.standardTameCoverPiAwayAlgEquiv`: the
   localization of a standard cover (or a finite product of standard covers) away from `f` is the
   corresponding cover (or product of covers) of `A_f` along the image of `f`.
-* `TauCeti.standardTameCoverAlgHomOfDvd`: for `e ∣ e'`, the map `A[x]/(x^e − f) → A[x]/(x^e' − f)`
-  sending `x` to `x ^ (e' / e)`.
 * `TauCeti.standardTameCoverAut`: the action `x ↦ ζ x` of the `e`-th roots of unity of `A` on
   `A[x]/(x^e − f)`.
 * `TauCeti.standardTameCoverAlgEquivOfMulPowEq`: for a unit `u` with `u ^ e * g = f`, scaling
@@ -406,31 +405,6 @@ section Maps
 
 variable (f : A) {e e' : ℕ}
 
-/-- For `e ∣ e'`, the `A`-algebra map `A[x]/(x^e − f) → A[x]/(x^e' − f)` sending `x` to
-`x ^ (e' / e)`. -/
-noncomputable def standardTameCoverAlgHomOfDvd (h : e ∣ e') :
-    standardTameCover A f e →ₐ[A] standardTameCover A f e' :=
-  (AdjoinRoot.algHomEquiv _ _).symm ⟨AdjoinRoot.root _ ^ (e' / e), by
-    simp [← pow_mul, Nat.div_mul_cancel h]⟩
-
-/-- The map `standardTameCoverAlgHomOfDvd` sends the root `x` to `x ^ (e' / e)`. -/
-@[simp]
-theorem standardTameCoverAlgHomOfDvd_root (h : e ∣ e') :
-    standardTameCoverAlgHomOfDvd f h (AdjoinRoot.root _) = AdjoinRoot.root _ ^ (e' / e) :=
-  AdjoinRoot.algHomEquiv_symm_apply_root _
-
-/-- The map `standardTameCoverAlgHomOfDvd` of `e ∣ e` is the identity. -/
-@[simp]
-theorem standardTameCoverAlgHomOfDvd_refl [NeZero e] :
-    standardTameCoverAlgHomOfDvd f (dvd_refl e) = AlgHom.id A _ :=
-  AdjoinRoot.algHom_ext (by simp [Nat.div_self (Nat.pos_of_neZero e)])
-
-/-- The maps `standardTameCoverAlgHomOfDvd` are compatible with composition. -/
-theorem standardTameCoverAlgHomOfDvd_comp {e'' : ℕ} (h₁ : e ∣ e') (h₂ : e' ∣ e'') :
-    (standardTameCoverAlgHomOfDvd f h₂).comp (standardTameCoverAlgHomOfDvd f h₁) =
-      standardTameCoverAlgHomOfDvd f (h₁.trans h₂) :=
-  AdjoinRoot.algHom_ext (by simp [← pow_mul, Nat.div_mul_div h₂ h₁])
-
 /-- The `A`-algebra endomorphism `x ↦ ζ x` of `A[x]/(x^e − f)`, for an `e`-th root of unity `ζ`
 of `A`. -/
 private noncomputable def standardTameCoverMulAlgHom (ζ : rootsOfUnity e A) :
@@ -478,11 +452,11 @@ theorem standardTameCoverAut_root (ζ : rootsOfUnity e A) :
 
 /-- For `e ∣ e'`, the map `x ↦ x ^ (e' / e)` intertwines the action of an `e'`-th root of unity
 `ζ` with that of the `e`-th root of unity `ζ ^ (e' / e)`. -/
-theorem standardTameCoverAut_comp_standardTameCoverAlgHomOfDvd (h : e ∣ e')
+theorem standardTameCoverAut_comp_rootChartTransition (h : e ∣ e')
     (ζ : rootsOfUnity e' A) (ξ : rootsOfUnity e A) (hξ : (ξ : Aˣ) = ζ ^ (e' / e)) :
     (standardTameCoverAut f ζ : standardTameCover A f e' →ₐ[A] _).comp
-        (standardTameCoverAlgHomOfDvd f h) =
-      (standardTameCoverAlgHomOfDvd f h).comp (standardTameCoverAut f ξ) :=
+        (rootChartTransition A f h) =
+      (rootChartTransition A f h).comp (standardTameCoverAut f ξ) :=
   AdjoinRoot.algHom_ext (by simp [mul_pow, hξ, -AdjoinRoot.algebraMap_eq])
 
 /-- If `u` is a unit of `R` with `u ^ e * g = f`, scaling the root by `u` identifies

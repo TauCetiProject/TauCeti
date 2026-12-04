@@ -54,7 +54,10 @@ is periodic in `t` when `u₁` and `u₂` are, and its integral is the sum of th
 `u₂` (`TauCeti.rectangleIntegral_rectangleTrans`). This is how a cap of a loop is glued to a
 cylinder ending at the loop, and how two caps of the same loop are glued into a sphere, whose
 integral is the difference of the integrals of the two caps
-(`TauCeti.rectangleIntegral_rectangleTrans_comp_prodMap_one_sub`).
+(`TauCeti.rectangleIntegral_rectangleTrans_comp_prodMap_one_sub`). The same holds for the line
+integrals of a continuous one-form along the curves `s ↦ rectangleTrans u₁ u₂ (s, t)` crossing the
+concatenation (`TauCeti.pathIntegral_rectangleTrans`,
+`TauCeti.pathIntegral_rectangleTrans_comp_prodMap_one_sub`).
 
 Two maps `u₁ u₂ : ℝ × ℝ → M` with `u₁(·, 1) = u₂(·, 0)` and `u₂(·, 1) = u₁(·, 0)` are placed
 side by side in their loopwise concatenation `TauCeti.loopwiseTrans u₁ u₂`, which for each `s`
@@ -124,6 +127,9 @@ even when it vanishes on spheres: for `f = id` on a torus, the loop of seamed pa
 * `TauCeti.rectangleIntegral_rectangleTrans`: the integral over a concatenation.
 * `TauCeti.rectangleIntegral_rectangleTrans_comp_prodMap_one_sub`: the integral over two maps
   glued along their common start.
+* `TauCeti.pathIntegral_rectangleTrans`,
+  `TauCeti.pathIntegral_rectangleTrans_comp_prodMap_one_sub`: the same for line integrals of
+  one-forms along the curves crossing a concatenation in the first coordinate.
 * `TauCeti.loopwiseTrans_congr`, `TauCeti.loopwiseTrans_mem`, `TauCeti.apply_loopwiseTrans`: a
   loopwise concatenation only depends on its maps over `t ∈ [0, 1]`, lies in every set containing
   their values there, and commutes with composition.
@@ -516,6 +522,54 @@ theorem rectangleIntegral_rectangleTrans_comp_prodMap_one_sub [IsManifold I 1 M]
     hu.comp ((contDiff_const.sub contDiff_id).prodMap contDiff_id).contMDiff
   rw [rectangleIntegral_rectangleTrans hφ hu' hv (fun t ↦ by simpa using h t),
     rectangleIntegral_comp_prodMap_one_sub hφ hu, neg_add_eq_sub]
+
+/-- **The line integral across a concatenation.** For a continuous one-form and two `C¹` maps `u₁`
+and `u₂` with `u₁ (1, ·) = u₂ (0, ·)`, the line integral over `[0, 1]` along the curve
+`s ↦ rectangleTrans u₁ u₂ (s, t)` crossing their concatenation is the sum of the line integrals
+along `s ↦ u₁ (s, t)` and `s ↦ u₂ (s, t)`. -/
+theorem pathIntegral_rectangleTrans [IsManifold I 1 M] {φ : RoughForm I M F 1}
+    (hφ : IsSmoothForm I 0 φ) {u₁ u₂ : ℝ × ℝ → M} (hu₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u₁)
+    (hu₂ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u₂) (h : ∀ t, u₁ (1, t) = u₂ (0, t)) (t : ℝ) :
+    pathIntegral φ (fun s ↦ rectangleTrans u₁ u₂ (s, t)) 0 1 =
+      pathIntegral φ (fun s ↦ u₁ (s, t)) 0 1 + pathIntegral φ (fun s ↦ u₂ (s, t)) 0 1 := by
+  -- Reparametrizing the curve `s ↦ u (s, t)` by the smooth transition, which runs from `0` to `1`
+  -- over `[0, 1]`, keeps it `C¹` and does not change its line integral.
+  have hc {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {σ : ℝ → ℝ}
+      (hσ : ContDiff ℝ 1 σ) : ContMDiff 𝓘(ℝ, ℝ) I 1 fun s ↦ u (σ s, t) :=
+    hu.comp (hσ.prodMk contDiff_const).contMDiff
+  have hβ {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) :
+      pathIntegral φ (fun s ↦ u (Real.smoothTransition s, t)) 0 1 =
+        pathIntegral φ (fun s ↦ u (s, t)) 0 1 := by
+    have h := pathIntegral_comp_of_contDiff hφ (hc hu contDiff_id)
+      Real.smoothTransition.contDiff 0 1
+    simpa only [Function.comp_def, id, Real.smoothTransition.zero, Real.smoothTransition.one]
+      using h
+  rw [← hβ hu₁, ← hβ hu₂]
+  exact pathIntegral_curveConcat hφ (hc hu₁ Real.smoothTransition.contDiff)
+    (hc hu₂ Real.smoothTransition.contDiff)
+    (fun s hs ↦ by rw [Real.smoothTransition.one_of_one_le hs, h])
+    fun s hs ↦ by rw [Real.smoothTransition.zero_of_nonpos hs]
+
+/-- **The line integral across two maps glued along their common start.** For a continuous
+one-form and two `C¹` maps `u` and `v` with `u (0, ·) = v (0, ·)`, the line integral over `[0, 1]`
+along the curve `s ↦ rectangleTrans (u ∘ Prod.map (1 - ·) id) v (s, t)`, which runs backwards along
+`s ↦ u (s, t)` and then forwards along `s ↦ v (s, t)`, is the line integral along the second curve
+minus the line integral along the first. -/
+theorem pathIntegral_rectangleTrans_comp_prodMap_one_sub [IsManifold I 1 M]
+    {φ : RoughForm I M F 1} (hφ : IsSmoothForm I 0 φ) {u v : ℝ × ℝ → M}
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v)
+    (h : ∀ t, u (0, t) = v (0, t)) (t : ℝ) :
+    pathIntegral φ (fun s ↦ rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) v (s, t)) 0 1 =
+      pathIntegral φ (fun s ↦ v (s, t)) 0 1 - pathIntegral φ (fun s ↦ u (s, t)) 0 1 := by
+  have hu' : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ Prod.map (fun s ↦ 1 - s) id) :=
+    hu.comp ((contDiff_const.sub contDiff_id).prodMap contDiff_id).contMDiff
+  -- Running backwards along `s ↦ u (s, t)` negates its line integral.
+  have hrev := pathIntegral_comp_sub_left (γ := fun s ↦ u (s, t)) hφ
+    (hu.comp (contDiff_id.prodMk contDiff_const).contMDiff) 1 0 1
+  simp only [sub_self, sub_zero] at hrev
+  rw [pathIntegral_rectangleTrans hφ hu' hv (fun t ↦ by simpa using h t)]
+  simp only [Function.comp_apply, Prod.map_apply, id_eq]
+  rw [hrev, neg_add_eq_sub]
 
 /-! ### Concatenation along the second coordinate -/
 

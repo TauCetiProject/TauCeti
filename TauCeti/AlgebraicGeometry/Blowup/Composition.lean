@@ -389,7 +389,7 @@ private theorem comap_affineBlowupι_pow_mul_eq {a : R} (ha : a ∈ I)
   have hI : ((ofIdealTop (I.map (Scheme.ΓSpecIso (.of R)).inv.hom)).comap
       (Proj.toSpecCoeff (grade I))).comap (affineBlowupι (Localization.Away a) ha) =
       ofIdealTop ((Ideal.span {algebraMap R B a}).map (Scheme.ΓSpecIso B).inv.hom) := by
-    rw [← comap_comp, toSpecCoeff_reesAlgebra, comap_affineBlowupι_eq_ofIdealTop,
+    rw [← affineBlowupExceptionalIdeal_def, comap_affineBlowupι_affineBlowupExceptionalIdeal,
       Ideal.map_span, Set.image_singleton]
   rw [comap_mul, comap_pow, hI, hJ, ← ofIdealTop_pow, ← ofIdealTop_mul, ← Ideal.map_pow,
     ← Ideal.map_mul, Ideal.span_singleton_pow]

@@ -74,9 +74,9 @@ effective fpqc (and fppf) descent of sections and morphisms of schemes.
 
 public section
 
-namespace TauCeti
-
 open CategoryTheory Limits
+
+namespace TauCeti
 
 universe v u
 

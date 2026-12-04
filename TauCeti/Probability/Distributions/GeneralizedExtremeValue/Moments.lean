@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.GeneralizedExtremeValue.Basic
 public import TauCeti.Probability.Distributions.Gumbel.Moments
 import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.HasLaw
 
 /-!
 # Moments of the generalized extreme-value distribution
@@ -17,6 +18,8 @@ In particular, all natural moments exist at nonpositive shape, whereas positive 
 sharp polynomial-tail threshold. At nonzero shape, the raw moments are finite binomial sums
 of Gamma values, and the mean and variance have their usual Gamma-function formulas.
 The zero-shape case inherits the Gumbel moments, including every finite absolute moment.
+The corresponding `ProbabilityTheory.HasLaw` results transfer the sharp criteria and formulas
+to random variables with a generalized extreme-value law.
 
 ## References
 
@@ -167,3 +170,74 @@ theorem variance_id_generalizedExtremeValueMeasure (hs : 0 < s) (hξ : ξ ≠ 0)
   ring
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {m s ξ : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- A generalized extreme-value random variable belongs to `Lᵖ` exactly below its sharp tail
+threshold. This includes order zero and shape zero. -/
+theorem memLp_generalizedExtremeValueMeasure_iff
+    (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P) (hs : 0 < s) (p : ℝ≥0) :
+    MemLp X p P ↔ (p : ℝ) * ξ < 1 := by
+  rw [← TauCeti.Probability.memLp_id_generalizedExtremeValueMeasure_iff hs m ξ p,
+    ← hX.map_eq, memLp_map_measure_iff aestronglyMeasurable_id hX.aemeasurable,
+    Function.id_comp]
+
+/-- A natural absolute moment of a generalized extreme-value random variable is finite exactly
+below the sharp tail threshold. -/
+theorem integrable_pow_abs_generalizedExtremeValueMeasure_iff
+    (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P) (hs : 0 < s) (n : ℕ) :
+    Integrable (fun ω ↦ |X ω| ^ n) P ↔ (n : ℝ) * ξ < 1 := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ |x| ^ n) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_pow_abs_generalizedExtremeValueMeasure_iff hs m ξ n)
+
+/-- A natural raw moment of a generalized extreme-value random variable is finite exactly below
+the sharp tail threshold. -/
+theorem integrable_pow_generalizedExtremeValueMeasure_iff
+    (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P) (hs : 0 < s) (n : ℕ) :
+    Integrable (fun ω ↦ X ω ^ n) P ↔ (n : ℝ) * ξ < 1 := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ x ^ n) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_pow_generalizedExtremeValueMeasure_iff hs m ξ n)
+
+/-- The natural raw moments of a nonzero-shape generalized extreme-value random variable. -/
+theorem integral_pow_generalizedExtremeValueMeasure
+    (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P) (hs : 0 < s) (hξ : ξ ≠ 0)
+    (n : ℕ) (hn : (n : ℝ) * ξ < 1) :
+    ∫ ω, X ω ^ n ∂P =
+      ∑ k ∈ Finset.range (n + 1), (n.choose k : ℝ) * (m - s / ξ) ^ (n - k) *
+        (s / ξ) ^ k * Real.Gamma (1 - (k : ℝ) * ξ) := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ n), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_pow_generalizedExtremeValueMeasure hs hξ m n hn]
+
+/-- A generalized extreme-value random variable is integrable exactly when its shape is less
+than one. -/
+theorem integrable_generalizedExtremeValueMeasure_iff
+    (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P) (hs : 0 < s) :
+    Integrable X P ↔ ξ < 1 := by
+  simpa only [pow_one, Nat.cast_one, one_mul] using
+    hX.integrable_pow_generalizedExtremeValueMeasure_iff hs 1
+
+/-- The expectation of a nonzero-shape generalized extreme-value random variable. -/
+theorem integral_generalizedExtremeValueMeasure
+    (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P) (hs : 0 < s) (hξ : ξ ≠ 0)
+    (hξ₁ : ξ < 1) :
+    ∫ ω, X ω ∂P = m + s * (Real.Gamma (1 - ξ) - 1) / ξ := by
+  rw [hX.integral_eq,
+    TauCeti.Probability.integral_id_generalizedExtremeValueMeasure hs hξ hξ₁]
+
+/-- The variance of a nonzero-shape generalized extreme-value random variable with a finite
+second moment. -/
+theorem variance_generalizedExtremeValueMeasure
+    (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P) (hs : 0 < s) (hξ : ξ ≠ 0)
+    (hξ₂ : ξ < (2 : ℝ)⁻¹) :
+    variance X P =
+      s ^ 2 * (Real.Gamma (1 - 2 * ξ) - Real.Gamma (1 - ξ) ^ 2) / ξ ^ 2 := by
+  rw [hX.variance_eq,
+    TauCeti.Probability.variance_id_generalizedExtremeValueMeasure hs hξ hξ₂]
+
+end ProbabilityTheory.HasLaw

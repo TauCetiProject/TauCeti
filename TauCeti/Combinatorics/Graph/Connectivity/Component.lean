@@ -634,6 +634,24 @@ theorem ConnectedComponent.mapOfLE_eq_iff (hHG : H ≤ G) {C : H.ConnectedCompon
     obtain ⟨x, hx⟩ := C.property.nonempty
     exact ConnectedComponent.eq_of_mem_of_mem (C.mem_vertexSet_mapOfLE hHG hx) (h hx)
 
+/-- A component containing a vertex of a subgraph lies in the range of the component map along
+the subgraph inclusion. -/
+theorem ConnectedComponent.exists_mapOfLE_eq_of_mem (hHG : H ≤ G)
+    {C : G.ConnectedComponent} {x : α} (hxC : x ∈ V(C.val)) (hxH : x ∈ V(H)) :
+    ∃ D, ConnectedComponent.mapOfLE hHG D = C := by
+  refine ⟨H.connectedComponentOf x hxH, ?_⟩
+  rw [ConnectedComponent.mapOfLE_connectedComponentOf]
+  exact ConnectedComponent.eq_of_mem_of_mem
+    (mem_vertexSet_connectedComponentOf_self (hHG.vertexSet_mono hxH)) hxC
+
+/-- Mapping components along a spanning-subgraph inclusion is surjective. -/
+theorem ConnectedComponent.mapOfLE_surjective (hHG : H ≤s G) :
+    Function.Surjective (ConnectedComponent.mapOfLE hHG.le) := by
+  intro C
+  obtain ⟨x, hxC⟩ := C.property.nonempty
+  exact C.exists_mapOfLE_eq_of_mem hHG.le hxC
+    (hHG.vertexSet_eq.symm ▸ C.property.le.vertexSet_mono hxC)
+
 /-- If deleting a finite set of vertices leaves finitely many connected components, then the
 original graph also has finitely many connected components. -/
 theorem finite_connectedComponent_of_finite_deleteVerts (S : Set α) [Finite S]
@@ -654,11 +672,8 @@ theorem finite_connectedComponent_of_finite_deleteVerts (S : Set α) [Finite S]
     exact ConnectedComponent.eq_of_mem_of_mem
       (mem_vertexSet_connectedComponentOf_self hxG) hxC
   · have hx : x ∈ V(G.deleteVerts S) := by simp [hxG, hxS]
-    refine ⟨Sum.inr ((G.deleteVerts S).connectedComponentOf x hx), ?_⟩
-    simp only [f]
-    rw [ConnectedComponent.mapOfLE_connectedComponentOf]
-    exact ConnectedComponent.eq_of_mem_of_mem
-      (mem_vertexSet_connectedComponentOf_self hxG) hxC
+    obtain ⟨D, hD⟩ := C.exists_mapOfLE_eq_of_mem deleteVerts_le hxC hx
+    exact ⟨Sum.inr D, hD⟩
 
 /-! ### Basic examples -/
 

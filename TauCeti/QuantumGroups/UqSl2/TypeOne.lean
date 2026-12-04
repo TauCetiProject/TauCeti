@@ -338,7 +338,7 @@ theorem IsTypeOne.exists_linearEquiv_dfinsupp_ladderModule (hq : IsGenericQuantu
     refine h.eq_one_of_injective hq (e.symm.toLinearMap ∘ₗ
       DFinsupp.lsingle (R := UqSl2 q) (M := fun i => LadderModule q (m i) (ε i)) i)
       fun x y hxy => ?_
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       DFinsupp.lsingle_apply, EmbeddingLike.apply_eq_iff_eq] at hxy
     exact DFinsupp.single_injective (β := fun i => LadderModule q (m i) (ε i)) hxy
   obtain rfl : ε = fun _ => 1 := funext hε

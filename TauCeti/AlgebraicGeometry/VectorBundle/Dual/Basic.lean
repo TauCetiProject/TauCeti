@@ -75,6 +75,33 @@ theorem dual_obj (E : FiniteLocallyFreeSheaf X) :
     (dual E).obj = (ihom E.obj).obj (𝟙_ X.Modules) :=
   (rfl)
 
+/-! Instance search sees through the abbreviation `dual E` to the internal Hom, so the instances
+for the underlying sheaf of a finite locally free sheaf do not apply to `(dual E).obj`; they are
+restated for it here. -/
+
+/-- The dual of a finite locally free sheaf is locally free. -/
+instance (E : FiniteLocallyFreeSheaf X) : (dual E).obj.IsLocallyFree :=
+  (dual E).property.1
+
+/-- The dual of a finite locally free sheaf is of finite presentation. -/
+instance (E : FiniteLocallyFreeSheaf X) : (dual E).obj.IsFinitePresentation :=
+  (dual E).property.2
+
+/-- The dual of a finite locally free sheaf is of finite type. -/
+instance (E : FiniteLocallyFreeSheaf X) : (dual E).obj.IsFiniteType :=
+  -- As for any finite locally free sheaf, the underlying object is rebound with the type of
+  -- sheaves of modules so that finite type follows from finite presentation.
+  let F : _root_.SheafOfModules X.ringCatSheaf := (dual E).obj
+  inferInstanceAs F.IsFiniteType
+
+/-- The dual of a finite locally free sheaf is quasi-coherent. -/
+instance (E : FiniteLocallyFreeSheaf X) : (dual E).obj.IsQuasicoherent :=
+  -- As for any finite locally free sheaf, the underlying object is rebound with the type of
+  -- sheaves of modules so that quasi-coherence follows from local freeness.
+  let F : _root_.SheafOfModules X.ringCatSheaf := (dual E).obj
+  have : F.IsLocallyFree := (dual E).property.1
+  inferInstanceAs F.IsQuasicoherent
+
 /-- In the category of sheaves of modules, the underlying sheaf of a finite locally free sheaf
 `E` has left dual `𝓗om(E, 𝒪_X)`. The evaluation is the evaluation of the internal Hom, and the
 coevaluation is the preimage of the identity of `E` under the invertible dual-tensor comparison. -/

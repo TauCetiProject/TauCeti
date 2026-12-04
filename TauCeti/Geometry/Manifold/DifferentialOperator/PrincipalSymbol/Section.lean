@@ -229,6 +229,14 @@ theorem sectionPrincipalSymbol_smul_covector (hx : I.IsInteriorPoint x) {m : ℕ
   rw [sectionPrincipalSymbol_def, sectionPrincipalSymbol_def, h]
   exact smul_comm _ _ _
 
+/-- The principal symbol of an operator of positive order vanishes at the zero covector. -/
+@[simp]
+theorem sectionPrincipalSymbol_zero_covector (hx : I.IsInteriorPoint x) {m : ℕ}
+    (hm : m ≠ 0)
+    (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
+    sectionPrincipalSymbol I hx P 0 = 0 := by
+  simpa [zero_pow hm] using sectionPrincipalSymbol_smul_covector hx P 0 0
+
 /-- The principal symbol of an operator of order at most one is additive in the covector. -/
 theorem sectionPrincipalSymbol_add_covector (hx : I.IsInteriorPoint x)
     (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ 1)

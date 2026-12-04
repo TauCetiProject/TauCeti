@@ -46,6 +46,9 @@ When `H` is separable with dense sequence `d : ℕ → H`, the strong* evaluatio
   `TauCeti.StrongUnitary.isEmbedding_toWOT`: strong and weak operator topologies agree on unitaries.
 * `TauCeti.StrongUnitary.tendsto_iff_forall_tendsto_of_dense`: strong convergence of unitaries is
   tested on any dense subset of `H`.
+* `TauCeti.StrongUnitary.continuous_iff_forall_continuous_inner_of_dense_span`: continuity into
+  `StrongUnitary 𝕜 H` is tested on matrix coefficients `⟪ζ, f x η⟫_𝕜` with `ζ` in a set whose span
+  is dense.
 * `TauCeti.StrongUnitary.unitaryEquivStrongUnitary` and
   `TauCeti.StrongUnitary.circleEquivStrongUnitary`: topological group isomorphisms identifying the
   one-dimensional strong unitary group `StrongUnitary 𝕜 𝕜` with `unitary 𝕜` and `StrongUnitary ℂ ℂ`
@@ -392,6 +395,19 @@ theorem continuous_iff_forall_continuous_inner {X : Type*} [TopologicalSpace X]
     Continuous f ↔ ∀ ξ η, Continuous fun x => ⟪ξ, f x η⟫_𝕜 := by
   simp_rw [continuous_iff_continuousAt, ContinuousAt, tendsto_iff_forall_inner_tendsto]
   exact ⟨fun h ξ η x => h x ξ η, fun h x ξ η => h ξ η x⟩
+
+/-- Continuity into `StrongUnitary 𝕜 H` is equivalent to continuity of the matrix coefficients
+`x ↦ ⟪ζ, f x η⟫_𝕜` for `ζ` in any set `S` whose span is dense in `H`. -/
+theorem continuous_iff_forall_continuous_inner_of_dense_span {X : Type*} [TopologicalSpace X]
+    {S : Set H} (hS : Dense (Submodule.span 𝕜 S : Set H)) {f : X → StrongUnitary 𝕜 H} :
+    Continuous f ↔ ∀ ζ ∈ S, ∀ η, Continuous fun x => ⟪ζ, f x η⟫_𝕜 := by
+  refine ⟨fun h ζ _ η => continuous_iff_forall_continuous_inner.1 h ζ η, fun h => ?_⟩
+  refine continuous_iff_forall_continuous_inner.2 fun ξ η =>
+    ContinuousLinearMap.continuous_apply_of_dense_span
+      (f := fun x => innerSLFlip 𝕜 (f x η)) (C := ‖η‖) hS (fun x => ?_) (fun ζ hζ => h ζ hζ η) ξ
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg η) fun ζ => ?_
+  rw [innerSLFlip_apply_apply, mul_comm, ← SemilinearIsometryClass.norm_map (f x) η]
+  exact norm_inner_le_norm ζ (f x η)
 
 /-- Inclusion of `StrongUnitary 𝕜 H` into `H →WOT[𝕜] H` (the weak operator topology). -/
 def toWOT (u : StrongUnitary 𝕜 H) : H →WOT[𝕜] H :=

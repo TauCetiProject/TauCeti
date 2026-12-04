@@ -14,8 +14,10 @@ import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fin.StrictMono
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.Update
-import TauCeti.LinearAlgebra.Multilinear.CompSplit
+import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Multilinear.ContractNth
+import TauCeti.LinearAlgebra.Multilinear.Family
+import TauCeti.LinearAlgebra.Pi.Prod
 
 /-!
 # Ungraded `A∞` right modules over a differential algebra
@@ -130,6 +132,10 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
   upper-triangular matrices, paths from `X` to `Y` see the off-diagonal block exactly once.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_prod_apply`: the matrix module of `Y × X` is
   the matrix module over `X` of the matrix module of `Y`.
+* `TauCeti.UngradedAInfinityRightModule.twistedDifferential_prod_apply`,
+  `TauCeti.UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply` and
+  `TauCeti.UngradedAInfinityRightModule.twistedDifferential_reindex_apply`: twisted differentials
+  of matrix modules over a product, in both directions, and along a bijection of the indices.
 * `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_act`: a unit acting on the output
   of an operation multiplies its last input.
 * `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_twistedDifferential` and
@@ -253,6 +259,27 @@ theorem ungradedStasheffMul_succ_apply (n : ℕ) (a : Fin (n + 1) → A) (m : M)
       ∑ l : Fin n, act n (Fin.contractNth l.castSucc (· * ·) a) m :=
   LinearMap.sum_apply _ _ _
 
+/-- Evaluated at a module input `m`, the differential terms of `act` are the differential terms
+of any family `g` that agrees with `act` evaluated at `m`. -/
+theorem ungradedStasheffDiff_apply_eq_of_apply_eq
+    (g : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) N) {m : M}
+    (hg : ∀ k a, act k a m = g k a) (d : A →ₗ[R] A) (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffDiff act d n a m = ungradedStasheffDiff g d n a := by
+  rw [ungradedStasheffDiff_apply, ungradedStasheffDiff_def]
+  simp only [hg]
+
+/-- Evaluated at a module input `m`, the product terms of `act` are the product terms of any
+family `g` that agrees with `act` evaluated at `m`. -/
+theorem ungradedStasheffMul_apply_eq_of_apply_eq
+    (g : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) N) {m : M}
+    (hg : ∀ k a, act k a m = g k a) (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffMul act n a m = ungradedStasheffMul g n a := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ]
+    simp only [hg]
+
 end StasheffTermsApply
 
 /-! ### The relations as multilinear maps -/
@@ -260,7 +287,6 @@ end StasheffTermsApply
 section StasheffMultilinear
 
 variable (act : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M))
-  (d : A →ₗ[R] A)
 
 /-- The **composite terms** of the `A∞` relation of length `n`,
 `∑_{i + j = n} m_{j+1}(m_{i+1}(·, a₁, …, aᵢ), aᵢ₊₁, …, aₙ)`, as a multilinear map in the algebra
@@ -275,20 +301,32 @@ theorem ungradedStasheffCompMultilinear_apply (n : ℕ) (a : Fin n → A) (m : M
   simp only [ungradedStasheffCompMultilinear, _root_.sum_apply, LinearMap.sum_apply,
     MultilinearMap.compSplit_apply, ungradedStasheffComp_def]
 
+end StasheffMultilinear
+
+/-! The differential and product terms are multilinear for a family with values in any module
+`V`: in `M →ₗ[R] N` for the relations of a morphism (`TauCeti.UngradedAInfinityRightModuleHom`),
+and in matrices for the structure relations of a type `DA` bimodule (`TauCeti.TypeDAStructure`). -/
+
+section StasheffTermsMultilinear
+
+variable {V : Type*} [AddCommGroup V] [Module R V]
+  (act : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) V)
+  (d : A →ₗ[R] A)
+
 /-- The **differential terms** of the `A∞` relation of length `n`,
 `∑_l m_{n+1}(·, a₁, …, d aₗ, …, aₙ)`, as a multilinear map in the algebra inputs
 (`TauCeti.ungradedStasheffDiffMultilinear_apply`). -/
 noncomputable def ungradedStasheffDiffMultilinear (n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M) :=
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) V :=
   ∑ l : Fin n, (act n).compLinearMap (Function.update (fun _ => LinearMap.id) l d)
 
 @[simp]
-theorem ungradedStasheffDiffMultilinear_apply (n : ℕ) (a : Fin n → A) (m : M) :
-    ungradedStasheffDiffMultilinear act d n a m = ungradedStasheffDiff act d n a m := by
-  simp only [ungradedStasheffDiffMultilinear, _root_.sum_apply, LinearMap.sum_apply,
+theorem ungradedStasheffDiffMultilinear_apply (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffDiffMultilinear act d n a = ungradedStasheffDiff act d n a := by
+  simp only [ungradedStasheffDiffMultilinear, _root_.sum_apply,
     MultilinearMap.compLinearMap_apply, ungradedStasheffDiff_def]
   refine Finset.sum_congr rfl fun l _ => ?_
-  congr 2
+  congr 1
   funext i
   by_cases h : i = l
   · subst h; simp
@@ -298,20 +336,18 @@ theorem ungradedStasheffDiffMultilinear_apply (n : ℕ) (a : Fin n → A) (m : M
 `∑_l m_n(·, a₁, …, aₗ aₗ₊₁, …, aₙ)`, as a multilinear map in the algebra inputs
 (`TauCeti.ungradedStasheffMulMultilinear_apply`). -/
 noncomputable def ungradedStasheffMulMultilinear : (n : ℕ) →
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M)
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) V
   | 0 => 0
   | n + 1 => ∑ l : Fin n, (act n).compContractNth l
 
 @[simp]
-theorem ungradedStasheffMulMultilinear_apply (n : ℕ) (a : Fin n → A) (m : M) :
-    ungradedStasheffMulMultilinear act n a m = ungradedStasheffMul act n a m := by
+theorem ungradedStasheffMulMultilinear_apply (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffMulMultilinear act n a = ungradedStasheffMul act n a := by
   cases n with
   | zero => simp [ungradedStasheffMulMultilinear]
-  | succ n =>
-    simp [ungradedStasheffMulMultilinear, ungradedStasheffMul_succ, _root_.sum_apply,
-      LinearMap.sum_apply]
+  | succ n => simp [ungradedStasheffMulMultilinear, ungradedStasheffMul_succ, _root_.sum_apply]
 
-end StasheffMultilinear
+end StasheffTermsMultilinear
 
 /-- An **ungraded `A∞` right module** over the algebra `A` with differential `d`. The operation
 `act n` is `m_{n+1} : M ⊗ A^{⊗ n} → M`, multilinear in the algebra inputs and linear in the module
@@ -366,6 +402,18 @@ theorem twistedDifferential_eq_sum {β : A} {K : ℕ}
   refine finsum_eq_sum_of_support_subset _ fun n hn => ?_
   rw [Function.mem_support] at hn
   simpa using not_le.mp (mt (h n) hn)
+
+/-- **Transporting twisted differentials along a linear equivalence.** If a linear equivalence
+`e : M ≃ₗ[R] M'` carries each operation `m_{n+1}(·, β, …, β)` of `Mm` to the operation
+`m_{n+1}(·, β', …, β')` of a module `Mm'`, possibly over another algebra, then it carries the
+twisted differential `∂^β` to `∂^{β'}`. The sums correspond term by term, finite or not. -/
+theorem twistedDifferential_eq_arrowCongr {A' M' : Type*} [Ring A'] [Algebra R A']
+    [AddCommGroup M'] [Module R M'] {d' : A' →ₗ[R] A'} (Mm' : UngradedAInfinityRightModule d' M')
+    (e : M ≃ₗ[R] M') {β : A} {β' : A'}
+    (h : ∀ n, (Mm'.act n fun _ => β') = LinearEquiv.arrowCongr e e (Mm.act n fun _ => β)) :
+    Mm'.twistedDifferential β' = LinearEquiv.arrowCongr e e (Mm.twistedDifferential β) := by
+  simp only [twistedDifferential_def, h]
+  exact ((LinearEquiv.arrowCongr e e).toAddEquiv.map_finsum _).symm
 
 /-- The `A∞` relations of length at most `N` along a constant tuple `β`, over a ring of
 characteristic two, summed: the differential terms of length `n` and the product terms of length
@@ -508,12 +556,6 @@ theorem act_one_act_zero [CharP R 2] {e : A} (he : d e = 0) (a : Fin 0 → A) (m
   obtain rfl : a = fun _ => e := Subsingleton.elim _ _
   exact (add_eq_zero_iff_eq_of_charTwo R).mp h
 
-/-- Operations of equal arity agree on tuples that agree after the cast of indices. -/
-private theorem act_congr {j k : ℕ} (h : j = k) {u : Fin j → A} {v : Fin k → A}
-    (huv : ∀ l, u l = v (Fin.cast h l)) (m : M) : Mm.act j u m = Mm.act k v m := by
-  subst h
-  rw [show u = v from funext huv]
-
 /-- **The action of a unit on the output of an operation.** For a strictly unital module over a
 ring of characteristic two, with `d (ι s) = 0`,
 `m₂(m_{n+2}(m, a₁, …, aₙ₊₁), ι s) = m_{n+2}(m, a₁, …, aₙ₊₁ ι s)`. This is the relation of length
@@ -531,12 +573,14 @@ theorem IsStrictlyUnital.act_one_act [CharP R 2] (hMm : Mm.IsStrictlyUnital ι) 
   have hcomp : ungradedStasheffComp Mm.act (n + 2) b m =
       Mm.act 1 (fun _ => ι s) (Mm.act (n + 1) a m) := by
     rw [ungradedStasheffComp, Finset.sum_eq_single (⟨n + 1, by omega⟩ : Fin (n + 3))]
-    · rw [act_congr (h := (by simp : n + 2 - ((⟨n + 1, by omega⟩ : Fin (n + 3)) : ℕ) = 1))
-          (v := fun _ => ι s) (fun l => by
+    · rw [multilinearFamily_congr Mm.act
+          (h := (by simp : n + 2 - ((⟨n + 1, by omega⟩ : Fin (n + 3)) : ℕ) = 1))
+          (a := fun _ => ι s) (fun l => by
             have hl := l.isLt
             simp only [Fin.val_mk] at hl
             rw [← hbl]; congr 1; ext; simp; omega),
-        act_congr (h := (rfl : ((⟨n + 1, by omega⟩ : Fin (n + 3)) : ℕ) = n + 1)) (v := a)
+        multilinearFamily_congr Mm.act
+          (h := (rfl : ((⟨n + 1, by omega⟩ : Fin (n + 3)) : ℕ) = n + 1)) (a := a)
           (fun l => by rw [← hbc]; rfl)]
     · intro k _ hk
       have hk' : (k : ℕ) ≠ n + 1 := fun h => hk (Fin.ext h)
@@ -1026,6 +1070,72 @@ theorem matrixAct_prod_apply {n : ℕ} (F : Fin n → Matrix (Y × X) (Y × X) A
     simp [Equiv.arrowProdEquivProdArrow, hv, Prod.ext_iff]
   · refine Finset.sum_eq_zero fun u _ => ?_
     simp [Equiv.arrowProdEquivProdArrow, hv, Prod.ext_iff]
+
+/-- **Twisted differentials of the matrix module of a product.** The differential of the matrix
+module of `Y × X` twisted by a matrix `Γ` on `Y × X` is the differential of the matrix module over
+`X` of the matrix module of `Y`, twisted by `Γ` read as a matrix on `X` with entries matrices on
+`Y`. The operations of the two modules correspond (`matrixAct_prod_apply`), so their sums do too,
+finite or not. -/
+theorem twistedDifferential_prod_apply (Γ : Matrix (Y × X) (Y × X) A) (φ : Y × X → M) (y : Y)
+    (z : X) :
+    (Mm.matrix (Y × X)).twistedDifferential Γ φ (y, z) =
+      ((Mm.matrix Y).matrix X).twistedDifferential
+        (Matrix.of fun x x' => Γ.submatrix (·, x) (·, x')) (fun x y => φ (y, x)) z y := by
+  -- The identification of the row vectors, `φ ↦ fun x y => φ (y, x)`.
+  let e := LinearEquiv.curryProdComm R M X Y
+  have he (ψ : Y × X → M) : e ψ = fun x y => ψ (y, x) := LinearEquiv.curryProdComm_apply ψ
+  have he' (ψ : X → Y → M) : e.symm ψ = fun p => ψ p.2 p.1 :=
+    LinearEquiv.curryProdComm_symm_apply ψ
+  have hact (n : ℕ) : (((Mm.matrix Y).matrix X).act n fun _ =>
+      Matrix.of fun x x' => Γ.submatrix (·, x) (·, x')) =
+      LinearEquiv.arrowCongr e e ((Mm.matrix (Y × X)).act n fun _ => Γ) := by
+    refine LinearMap.ext fun ψ => funext fun x => funext fun y => ?_
+    rw [LinearEquiv.arrowCongr_apply, he, matrix_act, matrix_act]
+    simp only [matrixAct_prod_apply, he']
+  rw [(Mm.matrix (Y × X)).twistedDifferential_eq_arrowCongr _ e hact,
+    LinearEquiv.arrowCongr_apply, ← he, LinearEquiv.symm_apply_apply, he]
+
+/-- **Twisted differentials of iterated matrix modules.** The differential of the matrix module
+over `X` of the matrix module of `Y`, twisted by a matrix `Γ` on `X` with entries matrices on `Y`,
+is the differential of the matrix module of `Y × X` twisted by `Γ` read as a matrix on `Y × X`.
+This is `twistedDifferential_prod_apply` read backwards. -/
+theorem twistedDifferential_matrix_matrix_apply (Γ : Matrix X X (Matrix Y Y A)) (φ : X → Y → M)
+    (z : X) (y : Y) :
+    ((Mm.matrix Y).matrix X).twistedDifferential Γ φ z y =
+      (Mm.matrix (Y × X)).twistedDifferential (Matrix.of fun p q => Γ p.2 q.2 p.1 q.1)
+        (fun p => φ p.2 p.1) (y, z) := by
+  -- Re-currying the uncurried matrix returns `Γ`; the row vector returns `φ` by eta.
+  have hΓ : (Matrix.of fun x x' => (Matrix.of fun (p q : Y × X) => Γ p.2 q.2 p.1 q.1).submatrix
+      (·, x) (·, x')) = Γ := by
+    ext x x' a b
+    simp
+  rw [twistedDifferential_prod_apply, hΓ]
+
+/-- **Twisted differentials of matrix modules along a bijection of the indices.** Relabelling the
+indices of the matrix module by a bijection `e : X ≃ X'` carries the differential twisted by `Γ`
+to the differential twisted by the relabelled matrix: a path in `X'` is the image of a path in
+`X`. -/
+theorem twistedDifferential_reindex_apply {X' : Type*} [Fintype X'] [DecidableEq X'] (e : X ≃ X')
+    (Γ : Matrix X X A) (φ : X → M) (z : X) :
+    (Mm.matrix X').twistedDifferential (Matrix.reindex e e Γ) (φ ∘ e.symm) (e z) =
+      (Mm.matrix X).twistedDifferential Γ φ z := by
+  -- The identification of the row vectors, `φ ↦ φ ∘ e.symm`.
+  let f : (X → M) ≃ₗ[R] X' → M := LinearEquiv.funCongrLeft R M e.symm
+  have hf (ψ : X → M) : f ψ = ψ ∘ e.symm := by
+    ext
+    simp [f]
+  have hf' (ψ : X' → M) : f.symm ψ = ψ ∘ e := by
+    ext
+    simp [f]
+  have hact (n : ℕ) : ((Mm.matrix X').act n fun _ => Matrix.reindex e e Γ) =
+      LinearEquiv.arrowCongr f f ((Mm.matrix X).act n fun _ => Γ) := by
+    refine LinearMap.ext fun ψ => funext fun z' => ?_
+    obtain ⟨z, rfl⟩ := e.surjective z'
+    rw [LinearEquiv.arrowCongr_apply, hf, Function.comp_apply, e.symm_apply_apply, matrix_act,
+      matrix_act, Mm.matrixAct_apply_of_injective e.injective _ (fun _ => Γ) (fun _ a b => by
+        simp) (fun _ a _ ha => absurd (e.surjective a) ha), hf']
+  rw [(Mm.matrix X).twistedDifferential_eq_arrowCongr _ f hact, LinearEquiv.arrowCongr_apply,
+    ← hf, LinearEquiv.symm_apply_apply, hf, Function.comp_apply, e.symm_apply_apply]
 
 end Block
 

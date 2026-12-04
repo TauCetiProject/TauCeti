@@ -107,15 +107,16 @@ theorem exists_section_principalUnits {k : ℕ} (hk : 0 < k) (hk₂ : p = 2 → 
   -- `l ↦ q ^ l`, computed in the pro-`p` group `closedZpowers q`, then included back
   let ψ := j.comp (hQ.padicPowHom ⟨q, mem_closedZpowers q⟩)
   -- the exponent of `q ^ l` is `w ^ l`: both sides are continuous in `l` and agree at `1`
-  have hexp : (exponentHom hF e hr).comp ψ = ι.comp ρ :=
+  have hexp : (exponentHom hF e hr).comp ψ = ι.comp ρ.toContinuousMonoidHom :=
     continuousMonoidHom_ext_multiplicative_padicInt (by
-      simp only [ContinuousMonoidHom.comp_toFun, ψ, ContinuousMonoidHom.coe_coe,
+      simp only [ContinuousMonoidHom.comp_toFun, ψ,
+        ContinuousMulEquiv.coe_toContinuousMonoidHom,
         IsProP.padicPowHom_ofAdd_one, hj, hι, ρ, principalUnitsEquiv_ofAdd_one, exponentHom_apply,
         hq])
-  refine ⟨ψ.comp ρ.symm, fun v ↦ ?_⟩
+  refine ⟨ψ.comp ρ.symm.toContinuousMonoidHom, fun v ↦ ?_⟩
   have h := DFunLike.congr_fun hexp (ρ.symm v)
-  simp only [ContinuousMonoidHom.comp_toFun, exponentHom_apply, ContinuousMonoidHom.coe_coe,
-    ContinuousMulEquiv.apply_symm_apply, hι] at h
-  exact h
+  simp only [ContinuousMonoidHom.comp_toFun, exponentHom_apply,
+    ContinuousMulEquiv.coe_toContinuousMonoidHom, ContinuousMulEquiv.apply_symm_apply, hι] at h
+  simpa only [ContinuousMonoidHom.comp_toFun, ContinuousMulEquiv.coe_toContinuousMonoidHom] using h
 
 end TauCeti.Peripheral

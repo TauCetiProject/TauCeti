@@ -33,7 +33,7 @@ supported smooth `u`, exactly when the coefficient vanishes at every position ou
 (`TauCeti.tsupport_quantizeSchwartzValue_subset_iff`). This is a statement about the position
 support of the full symbol. It differs from compact support in the input variable, and from
 proper support of the kernel: the identity, whose symbol is `1`, preserves the support of every
-input but has output support in no closed proper subset
+input but has output support in no proper subset
 (`TauCeti.exists_not_tsupport_quantizeSchwartzValue_id_subset`).
 
 ## Main results
@@ -141,16 +141,17 @@ theorem tsupport_quantizeSchwartzValue_subset_iff {K : Set E} (hK : IsClosed K)
   · refine Function.support_subset_iff'.2 fun x hx ↦ ?_
     rw [quantizeSchwartzValue_congr_left (b := 0) (h x hx), quantizeSchwartzValue_zero_left]
 
-/-- The identity, the quantization of the constant symbol `1`, has output support in no closed
-proper subset `K`, although it preserves the support of every input. -/
+/-- The identity, the quantization of the constant symbol `1`, has output support in no proper
+subset `K`, although it preserves the support of every input. -/
 theorem exists_not_tsupport_quantizeSchwartzValue_id_subset [Nontrivial V] {K : Set E}
-    (hK : IsClosed K) (hKne : K ≠ Set.univ) :
+    (hKne : K ≠ Set.univ) :
     ∃ u : 𝓢(E, V), HasCompactSupport u ∧
       ¬tsupport (quantizeSchwartzValue (fun _ ↦ ContinuousLinearMap.id ℂ V) u) ⊆ K := by
   by_contra! h
   obtain ⟨x, hx⟩ := (Set.ne_univ_iff_exists_notMem K).1 hKne
-  have hid := (tsupport_quantizeSchwartzValue_subset_iff hK (fun _ _ ↦ continuous_const)
-    (fun _ _ ↦ ⟨1, 0, fun _ ↦ by simp⟩)).1 h x hx 0
+  have hid := eq_zero_of_forall_quantizeSchwartzValue_eq_zero (x := x) continuous_const
+    (C := 1) (m := 0) (fun _ ↦ by simp)
+    (fun u hu ↦ image_eq_zero_of_notMem_tsupport fun hxu ↦ hx (h u hu hxu)) 0
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   exact hv (by simpa using congr($hid v))
 

@@ -18,6 +18,7 @@ import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Sphere
 import TauCeti.Geometry.Symplectic.CompatibleMetric
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 
@@ -393,34 +394,15 @@ theorem isMIntegralCurve_reebVectorField_sphereContactForm_iff
     have hint := isMIntegralCurveOn_iff_isIntegralCurveOn.1 hmap
     exact J.eq_cos_smul_add_sin_smul_of_hasDerivAt (γ := fun t ↦ (γ t : E))
       fun t ↦ hasDerivWithinAt_univ.1 (hint t trivial)
-  · -- The great circle is smooth on the sphere, and its velocity is the Reeb field since the
-    -- differential of the inclusion is injective.
-    intro hγ t
+  · -- The great circle is a curve on the sphere whose ambient velocity is the Reeb field.
+    intro hγ
     set c : ℝ → E := fun t ↦ Real.cos (2 * t) • (γ 0 : E) + Real.sin (2 * t) • J (γ 0 : E)
-    have hc : ContDiff ℝ 1 c := by fun_prop
     have hmem (t : ℝ) : c t ∈ sphere (0 : E) 1 :=
       cos_smul_add_sin_smul_mem_sphere hg (γ 0).property _
-    have hγc : γ = Set.codRestrict c (sphere (0 : E) 1) hmem := funext fun t ↦ Subtype.ext (hγ t)
-    have hγd : MDifferentiableAt 𝓘(ℝ) (𝓡 n) γ t := by
-      rw [hγc]
-      exact (hc.contMDiff.codRestrict_sphere hmem).mdifferentiableAt one_ne_zero
-    -- The velocity of the ambient curve is `2 J γ`.
-    have hv : mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) (γ t)
-        (mfderiv 𝓘(ℝ) (𝓡 n) γ t (1 : ℝ)) = (2 : ℝ) • J (γ t : E) := by
-      have h1 := (hcoe (γ t)).comp t hγd.hasMFDerivAt
-      rw [show ((↑) : sphere (0 : E) 1 → E) ∘ γ = c from funext hγ] at h1
-      have h2 : HasMFDerivAt 𝓘(ℝ) 𝓘(ℝ, E) c t _ :=
-        (J.hasDerivAt_cos_smul_add_sin_smul 2 (γ 0 : E) t).hasFDerivAt.hasMFDerivAt
-      -- Evaluating both derivatives of `c` at `1`; `change` unfolds the `TangentSpace` synonyms.
-      have h := DFunLike.congr_fun (h1.mfderiv.symm.trans h2.mfderiv) (1 : ℝ)
-      change _ = (1 : ℝ) • (2 : ℝ) • J (c t) at h
-      rwa [one_smul, ← show (γ t : E) = c t from hγ t] at h
-    refine hγd.hasMFDerivAt.congr_mfderiv (ContinuousLinearMap.ext_ring ?_)
-    refine Eq.trans ?_ (one_smul ℝ _).symm
-    -- Compare the velocities after pushing them forward along the injective inclusion.
-    refine injective_mvfderiv_subtypeVal_sphere (n := n) (γ t) ?_
-    rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
-    exact hv.trans (hR (γ t)).symm
+    rw [show γ = Set.codRestrict c (sphere (0 : E) 1) hmem from funext fun t ↦ Subtype.ext (hγ t)]
+    refine isMIntegralCurve_codRestrict_sphere (by fun_prop) hmem fun t ↦ ?_
+    rw [ω.mvfderiv_reebVectorField_sphereContactForm hg]
+    exact J.hasDerivAt_cos_smul_add_sin_smul 2 (γ 0 : E) t
 
 /-- **The periods of a Reeb orbit of the unit sphere.** If the inner product of `E` is the metric
 `ω(·, J ·)`, every integral curve of the Reeb vector field of the contact form `λ|S` has period `T`

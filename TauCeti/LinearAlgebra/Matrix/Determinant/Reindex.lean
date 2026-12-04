@@ -19,6 +19,8 @@ determinant only changes sign, and the inverse, read back as a matrix with rows 
 
 ## Main statements
 
+* `Matrix.det_submatrix_id_symm_eq_sum`: the Leibniz expansion of the determinant as a signed sum
+  over the bijections of the row index onto the column index.
 * `Matrix.det_submatrix_id_symm_eq_sign_mul_det`: the determinants for two bijections `e`, `e'`
   differ by the sign of the permutation `e ∘ e'⁻¹` of `m`.
 * `Matrix.inv_submatrix_id_symm_submatrix`: the matrix `(A.submatrix id e.symm)⁻¹.submatrix e id`,
@@ -30,6 +32,17 @@ public section
 namespace Matrix
 
 variable {m n R : Type*} [Fintype m] [DecidableEq m] [CommRing R]
+
+/-- **The Leibniz expansion along bijections.** The determinant of a matrix squared along a
+bijection `e` of its column index onto its row index is the sum, over the bijections `ρ` of the
+row index onto the column index, of `∏ᵢ A i (ρ i)` times the sign of the permutation `e ∘ ρ` of the
+rows. -/
+theorem det_submatrix_id_symm_eq_sum [Fintype n] [DecidableEq n] (A : Matrix m n R) (e : n ≃ m) :
+    (A.submatrix id e.symm).det =
+      ∑ ρ : m ≃ n, (Equiv.Perm.sign (ρ.trans e) : R) * ∏ i, A i (ρ i) := by
+  rw [← det_transpose, det_apply']
+  refine Fintype.sum_equiv (Equiv.equivCongr (Equiv.refl m) e.symm) _ _ fun τ => ?_
+  simp [Equiv.trans_assoc]
 
 /-- The determinants of a matrix squared along two bijections `e`, `e'` of its column index onto
 its row index differ by the sign of the permutation `e ∘ e'⁻¹` of the rows. -/

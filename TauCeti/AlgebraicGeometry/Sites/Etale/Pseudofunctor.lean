@@ -58,8 +58,9 @@ postcomposition with `g'` agrees with postcomposition with `j` followed by base 
   `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChange_comp_id`: pseudofunctorial coherence of
   `smallEtaleBaseChangeComp` and `smallEtaleBaseChangeId`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCommSq_symm`,
-  `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCommSq_id_hom_app`, and
-  `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCommSq_paste`: compatibility of
+  `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCommSq_id_hom_app`,
+  `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCommSq_paste`, and
+  `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChangeCommSq_vert_comp_hom_app`: compatibility of
   `smallEtaleBaseChangeCommSq` with transposition, identity squares, and pasting.
 
 ## References
@@ -378,6 +379,27 @@ theorem smallEtaleBaseChangeCommSq_paste {X'' X' X Y'' Y' Y : Scheme.{u}}
       pullback.fst v (g' ≫ g) =
     s₁₂ ≫ pullback.fst (pullback.snd v (g' ≫ g)) f'' ≫ pullback.fst v (g' ≫ g)
   simp [hs₁₂, reassoc_of% hm₂, hci, reassoc_of% hs₂, reassoc_of% hm₁, hs₁, reassoc_of% hc₁]
+
+/-- For the vertical pasting of two commutative squares (`X'' ⟶ X' ⟶ X` over
+`Y'' ⟶ Y' ⟶ Y`), the forward component of `smallEtaleBaseChangeCommSq` factors through those of
+the two smaller squares and the composition comparisons `smallEtaleBaseChangeComp`. This is the
+transposed, inverted form of `smallEtaleBaseChangeCommSq_paste`. -/
+theorem smallEtaleBaseChangeCommSq_vert_comp_hom_app {X'' X' X Y'' Y' Y : Scheme.{u}}
+    {gX' : X'' ⟶ X'} {gX : X' ⟶ X} {f'' : X'' ⟶ Y''} {f' : X' ⟶ Y'} {f : X ⟶ Y}
+    {g' : Y'' ⟶ Y'} {g : Y' ⟶ Y} (w₁ : f' ≫ g = gX ≫ f) (w₂ : f'' ≫ g' = gX' ≫ f')
+    (V : Y.Etale) :
+    (smallEtaleBaseChangeCommSq ((CommSq.mk w₂).vert_comp (CommSq.mk w₁)).w).hom.app V =
+      f''.smallEtaleBaseChange.map ((g'.smallEtaleBaseChangeComp g).hom.app V) ≫
+        (smallEtaleBaseChangeCommSq w₂).hom.app (g.smallEtaleBaseChange.obj V) ≫
+        gX'.smallEtaleBaseChange.map ((smallEtaleBaseChangeCommSq w₁).hom.app V) ≫
+        (gX'.smallEtaleBaseChangeComp gX).inv.app (f.smallEtaleBaseChange.obj V) := by
+  rw [← smallEtaleBaseChangeCommSq_symm w₁.symm, ← smallEtaleBaseChangeCommSq_symm w₂.symm,
+    ← smallEtaleBaseChangeCommSq_symm (((CommSq.mk w₂).vert_comp (CommSq.mk w₁)).w.symm)]
+  simp only [Iso.symm_hom]
+  rw [← Iso.app_inv]
+  apply Iso.inv_ext
+  rw [Iso.app_hom, ← smallEtaleBaseChangeCommSq_paste w₁.symm w₂.symm V]
+  simp [← Functor.map_comp_assoc]
 
 /-- Base-change comparison across the canonical pullback square of `f : X ⟶ Y` and `g : Y' ⟶ Y`:
 pulling an étale `Y`-scheme back along `f` and then `pullback.fst f g` is canonically isomorphic to

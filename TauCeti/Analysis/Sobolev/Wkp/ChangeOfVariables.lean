@@ -74,6 +74,8 @@ via `TauCeti.Wkp.ofExponentLEL`, passing `q → ∞` with
   `IsChangeOfVariables.of_leftInvOn`.
 * `TauCeti.Wkp.compL`, `TauCeti.Wkp.compLEquiv`: bounded precomposition and diffeomorphism
   invariance on `W^{k,p}` for `1 ≤ p ≤ ∞`.
+* `TauCeti.Wkp.exists_value_ae_eq_comp_of_isCompact_closure`: a Sobolev representative pulls
+  back along a sufficiently smooth change of variables on a relatively compact patch.
 * `TauCeti.Wkp.IsChangeOfVariables.ofReal_pow_mul_eLpNorm_iteratedFDeriv_comp_le`: the Faà di
   Bruno bound in `Lᵖ` for derivatives of `f ∘ Φ` measured in units of a length scale `h`.
 * `TauCeti.Wkp.compOfLeftInvOnL`, `TauCeti.Wkp.exists_norm_comp_le`: precomposition and uniform
@@ -286,7 +288,7 @@ theorem affineIsometryEquiv_comp_comp {F : Type*} [NormedAddCommGroup F] [InnerP
       ext y
       simp only [ContinuousLinearMap.toLinearMap_comp, LinearMap.coe_comp,
         ContinuousLinearMap.coe_coe, Function.comp_apply, LinearIsometryEquiv.toLinearEquiv_symm,
-        LinearIsometryEquiv.toLinearEquiv_trans, LinearEquiv.symm_symm, LinearEquiv.coe_coe,
+        LinearIsometryEquiv.toLinearEquiv_trans, LinearEquiv.symm_symm, LinearEquiv.coe_toLinearMap,
         LinearIsometryEquiv.coe_symm_toLinearEquiv, LinearIsometryEquiv.coe_toLinearEquiv,
         LinearEquiv.trans_apply, LinearIsometryEquiv.symm_apply_apply, hA, hB, w]
     have hw : |LinearMap.det (w.toLinearEquiv : E →ₗ[ℝ] E)| = 1 := by
@@ -331,6 +333,17 @@ theorem exists_of_isCompact_closure {n : WithTop ℕ∞} {Ω : Set E}
       norm_iteratedFDeriv_le := fun i _ hik x hx ↦ hL i hik x (subset_closure hx)
       pos := hc
       le_abs_det := fun x hx ↦ hcdet x (subset_closure hx) }⟩
+
+/-- A homeomorphism of class `Cⁿ` with differentiable inverse is a change of variables
+of every order `k ≤ n` on any patch with compact closure, provided `1 ≤ n`. -/
+theorem exists_of_contDiff_homeomorph {e : E ≃ₜ E} {n : WithTop ℕ∞}
+    (he : ContDiff ℝ n e) (he' : Differentiable ℝ e.symm) (hk : k ≤ n) (hn : 1 ≤ n)
+    (hUc : IsCompact (closure (U : Set E))) (hUV : MapsTo e U V) :
+    ∃ L c, IsChangeOfVariables k U V e L c :=
+  exists_of_isCompact_closure isOpen_univ he.contDiffOn hk hn e.injective.injOn
+    (fun _ _ ↦ e.symm.toEquiv.det_fderiv_symm_ne_zero he'.differentiableAt
+      (he.differentiable (ne_of_gt (zero_lt_one.trans_le hn))).differentiableAt)
+    hUc (subset_univ _) hUV
 
 /-- The identity map is a change of variables of every order from `U` to itself, with constants
 `1` and `1`. -/
@@ -1007,6 +1020,20 @@ theorem compL_eq_iff (h : IsChangeOfVariables k U V Φ L c) (u : Wkp mu V p k)
     compL h u = w ↔ (value k w : E → ℝ) =ᵐ[mu.restrict U] fun x => value k u (Φ x) :=
   ⟨fun hw => hw ▸ value_compL_ae h u,
     fun hw => ext k (Lp.ext ((value_compL_ae h u).trans hw.symm))⟩
+
+/-- Pulling a Sobolev representative back along an injective `Cⁿ` map preserves its order `k`
+on a relatively compact patch, provided `k ≤ n`, `1 ≤ n` and the Jacobian determinant does not
+vanish on the patch closure. -/
+theorem exists_value_ae_eq_comp_of_isCompact_closure {n : WithTop ℕ∞} {S : Set E}
+    (hS : IsOpen S) (hΦ : ContDiffOn ℝ n Φ S) (hk : k ≤ n) (hn : 1 ≤ n) (hinj : InjOn Φ U)
+    (hdet : ∀ x ∈ closure (U : Set E), (fderiv ℝ Φ x).det ≠ 0)
+    (hUc : IsCompact (closure (U : Set E))) (hUS : closure (U : Set E) ⊆ S)
+    (hUV : MapsTo Φ U V) {f : E → ℝ} {w : Wkp mu V p k}
+    (hw : value k w =ᵐ[mu.restrict V] f) :
+    ∃ w' : Wkp mu U p k, value k w' =ᵐ[mu.restrict U] f ∘ Φ := by
+  obtain ⟨L, c, h⟩ := IsChangeOfVariables.exists_of_isCompact_closure
+    hS hΦ hk hn hinj hdet hUc hUS hUV
+  exact ⟨compL h w, (value_compL_ae h w).trans (h.ae_comp hw)⟩
 
 /-- `compL h` increases norms by at most the factor `compLBound p k L c`. -/
 theorem norm_compL_le (h : IsChangeOfVariables k U V Φ L c) (u : Wkp mu V p k) :

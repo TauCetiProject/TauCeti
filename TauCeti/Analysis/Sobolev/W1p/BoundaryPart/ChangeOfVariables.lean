@@ -117,7 +117,7 @@ private theorem map_mem_w1pVanishingOnSubmodule_of_compOfIsProperMap {D D' : Typ
     (hT : ∀ φ : 𝓓((⊤ : Opens D'), ℝ),
       T (W1p.restrictL (le_top : V ≤ ⊤) (W1p.ofTestFunctionₗ nu ⊤ p φ)) =
         W1p.restrictL (le_top : U ≤ ⊤)
-          (W1p.ofTestFunctionₗ mu ⊤ p (φ.compOfIsProperMap hΦc hΦp (subset_univ _))))
+          (W1p.ofTestFunctionₗ mu ⊤ p (φ.compOfIsProperMap hΦc.contDiffOn hΦp (subset_univ _))))
     {Γ : Set D'} {u : W1p nu V p} (hu : u ∈ w1pVanishingOnSubmodule nu V p Γ) :
     T u ∈ w1pVanishingOnSubmodule mu U p (Φ ⁻¹' Γ) := by
   refine w1pVanishingOnSubmodule_subset_of_isClosed
@@ -125,8 +125,9 @@ private theorem map_mem_w1pVanishingOnSubmodule_of_compOfIsProperMap {D D' : Typ
     (fun φ hφ => ?_) hu
   rw [mem_preimage, hT]
   exact W1p.restrictL_ofTestFunctionₗ_mem_w1pVanishingOnSubmodule
-    (((hφ.preimage Φ).mono_left (φ.tsupport_compOfIsProperMap_subset hΦc hΦp _)).mono_right
-      (hΦp.continuous.closure_preimage_subset Γ))
+    (((hφ.preimage Φ).mono_left
+      (φ.tsupport_compOfIsProperMap_subset hΦc.contDiffOn hΦp _)).mono_right
+        (hΦp.continuous.closure_preimage_subset Γ))
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
@@ -154,7 +155,7 @@ theorem W1p.compL_mem_w1pVanishingOnSubmodule (hΦc : ContDiff ℝ ∞ Φ) (hΦp
       (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : V ≤ ⊤) φ),
     W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : U ≤ ⊤) _]
     with x h1 h2 h3
-  rw [h1, h2, h3, TestFunction.compOfIsProperMap_apply]
+  rw [h1, h2, h3, TestFunction.compOfIsProperMap_apply, Function.comp_apply]
 
 /-- **Invariance of `W^{1,p}_Γ` under changes of variables.** Let `p < ∞`. If `Φ` and `Ψ` are
 smooth and proper, `Φ` maps `U` injectively into `V`, `Ψ` maps `V` into `U`, both have bounded
@@ -280,7 +281,7 @@ theorem W1p.compMeasurePreservingL_mem_w1pVanishingOnSubmodule (hΦc : ContDiff 
       (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := nu) (p := p) (le_top : V ≤ ⊤) φ),
     W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : U ≤ ⊤) _]
     with x h1 h2 h3
-  rw [h1, h2, h3, TestFunction.compOfIsProperMap_apply]
+  rw [h1, h2, h3, TestFunction.compOfIsProperMap_apply, Function.comp_apply]
 
 /-- **Lipschitz measure-preserving changes of variables preserve vanishing on a boundary part.**
 Let `1 ≤ p < ∞`, let `Φ` be locally Lipschitz, proper and measure-preserving, and let

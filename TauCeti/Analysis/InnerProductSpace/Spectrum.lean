@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.CourantFischer
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
 # Spectral decompositions of self-adjoint operators
@@ -61,6 +62,9 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
   specialization of the preceding result.
 * `ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero`: for an injective compact
   symmetric operator, every vector of that basis has a nonzero eigenvalue.
+* `ContinuousLinearMap.exists_hilbertBasis_apply_eq_smul_of_isCompactOperator`: an operator
+  `B : W → H` with a right inverse that is compact and symmetric into `H` has a Hilbert basis of
+  `H` of eigenvectors, with eigenvalues bounded away from `0`.
 * `ContinuousLinearMap.hasSum_smul_repr_of_apply_eq_smul`: an operator diagonal in a Hilbert
   basis is the sum of its eigencomponents, the spectral expansion such a basis is for.
 * `LinearMap.IsSymmetric.inner_sub_apply_of_apply_eq_smul_of_apply_eq_smul`: the cross term of
@@ -205,6 +209,39 @@ theorem exists_hilbertBasis_forall_hasEigenvector_ne_zero (hT : IsCompactOperato
     hT'.orthogonalFamily_eigenspaces
     (ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot hT hT') hker
 
+/-- **An operator with a compact symmetric inverse has an orthonormal basis of eigenvectors.**
+Let `B : W →L[ℝ] H` have a right inverse `R`, and let `j : W →L[ℝ] H` be injective with `j ∘ R`
+compact and symmetric, as for an elliptic operator `B` on a Sobolev space `W` with compact
+inclusion `j` into `H`. Then `H` has a Hilbert basis `b` with `b i = j (x i)` and
+`B (x i) = λ i • b i`, for real eigenvalues with `c ≤ |λ i|` for a constant `c > 0`: an
+eigenvector `y` of `j ∘ R` for `μ ≠ 0` is the image of `x = μ⁻¹ R y`, and `|μ| ≤ ‖j ∘ R‖`. -/
+theorem exists_hilbertBasis_apply_eq_smul_of_isCompactOperator {W H : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [CompleteSpace H] (B j : W →L[ℝ] H) (R : H →L[ℝ] W) (hBR : ∀ y, B (R y) = y)
+    (hj : Function.Injective j) (hc : IsCompactOperator (j ∘L R))
+    (hs : ((j ∘L R : H →L[ℝ] H) : H →ₗ[ℝ] H).IsSymmetric) :
+    ∃ (s : Set H) (b : HilbertBasis s ℝ H) (x : s → W) (lam : s → ℝ) (c : ℝ), 0 < c ∧
+      ∀ i, j (x i) = b i ∧ c ≤ |lam i| ∧ B (x i) = lam i • b i := by
+  set K : H →L[ℝ] H := j ∘L R with hK
+  have hKi : LinearMap.ker (K : H →ₗ[ℝ] H) = ⊥ := by
+    refine LinearMap.ker_eq_bot'.2 fun y hy ↦ ?_
+    rw [← hBR y, show R y = 0 from hj (by simpa [hK] using hy), map_zero]
+  obtain ⟨s, b, nu, hb, hnu0, hev⟩ := exists_hilbertBasis_forall_hasEigenvector_ne_zero hc hs hKi
+  refine ⟨s, b, fun i ↦ (nu i)⁻¹ • R i, fun i ↦ (nu i)⁻¹, (‖K‖ + 1)⁻¹, by positivity,
+    fun i ↦ ⟨?_, ?_, ?_⟩⟩
+  · have h : K i = nu i • (i : H) := (hev i).apply_eq_smul
+    rw [hK, ContinuousLinearMap.comp_apply] at h
+    rw [hb, map_smul, h, smul_smul, inv_mul_cancel₀ (hnu0 i), one_smul]
+  · have h : K i = nu i • (i : H) := (hev i).apply_eq_smul
+    have hn : ‖(i : H)‖ = 1 := by
+      rw [← hb]
+      exact b.orthonormal.1 i
+    have hle : |nu i| ≤ ‖K‖ := by
+      simpa [h, norm_smul, hn] using K.le_opNorm i
+    rw [abs_inv]
+    exact inv_anti₀ (abs_pos.2 (hnu0 i)) (by linarith)
+  · rw [map_smul, hBR, hb]
+
 omit [CompleteSpace E] in
 /-- **The spectral expansion of an operator diagonal in a Hilbert basis.**  Applying `T` term by
 term to the expansion of `y` writes `T y` as the sum of its eigencomponents; combined with
@@ -337,16 +374,8 @@ theorem disjoint_eigenvectorSpan (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 
 @[simp]
 theorem finrank_eigenvectorSpan (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n)
     (s : Set (Fin n)) :
-    Module.finrank 𝕜 (hT.eigenvectorSpan hn s) = s.ncard := by
-  classical
-  rw [eigenvectorSpan, ← OrthonormalBasis.coe_toBasis, finrank_span_set_eq_card
-    ((hT.eigenvectorBasis hn).toBasis.linearIndependent.linearIndepOn _ |>.id_image)]
-  calc
-    ((hT.eigenvectorBasis hn).toBasis '' s).toFinset.card =
-        ((hT.eigenvectorBasis hn).toBasis '' s).ncard :=
-      (Set.ncard_eq_toFinset_card' _).symm
-    _ = s.ncard :=
-      Set.ncard_image_of_injective s (hT.eigenvectorBasis hn).toBasis.injective
+    Module.finrank 𝕜 (hT.eigenvectorSpan hn s) = s.ncard :=
+  (hT.eigenvectorBasis hn).orthonormal.linearIndependent.finrank_span_image s
 
 /-- A symmetric operator preserves each of its eigenvector spans. -/
 theorem map_eigenvectorSpan_le (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n)

@@ -9,9 +9,9 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.Topology.Semicontinuity.Defs
--- `TauCeti.MeasureTheory.Integral.Marcinkiewicz.Basic` is imported privately: its operator-level
--- interpolation API is used only to prove the strong maximal inequalities below.
-import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Basic
+-- `TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint` is imported privately: its
+-- operator-level interpolation API is used only to prove the strong maximal inequalities below.
+import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 -- `Mathlib.MeasureTheory.Constructions.BorelSpace.Order` is imported privately: it is used only
 -- for `LowerSemicontinuous.measurable`, inside the proof of `TauCeti.measurable_maximalFunction`.
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
@@ -35,6 +35,10 @@ import TauCeti.MeasureTheory.Integral.Average
 -- `TauCeti.Analysis.Normed.Module.Ball` is imported privately: it supplies
 -- `TauCeti.preimage_smul_ball_smul_norm` inside the proof of the dilation invariance.
 import TauCeti.Analysis.Normed.Module.Ball
+-- `TauCeti.MeasureTheory.Covering.DensityTheorem` is imported privately: Lebesgue's
+-- differentiation theorem along balls, `IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball`, is
+-- used only inside the proof of `TauCeti.ae_enorm_le_maximalFunction`.
+import TauCeti.MeasureTheory.Covering.DensityTheorem
 
 /-!
 # The Hardy–Littlewood maximal function
@@ -139,6 +143,8 @@ and letting the truncations increase to `F` gives the bound for `∫⁻ F ^ q`.
 * `TauCeti.maximalFunction_comp_add_right`, `TauCeti.maximalFunction_comp_smul`: `M` commutes with
   translations and, for an additive Haar measure, with dilations, so the constants of the maximal
   inequalities cannot depend on position or scale.
+* `TauCeti.ae_enorm_le_maximalFunction`: `‖f‖ₑ ≤ M f` almost everywhere, by Lebesgue's
+  differentiation theorem.
 * `TauCeti.ae_enorm_eq_zero_of_maximalFunction_eq_zero`: `M f` vanishes nowhere unless `f = 0`
   almost everywhere.
 * `TauCeti.lowerSemicontinuous_maximalFunction`, `TauCeti.measurable_maximalFunction`: the
@@ -880,6 +886,29 @@ theorem ae_enorm_eq_zero_of_maximalFunction_eq_zero {f : E → F}
     le_antisymm (hx₀ ▸ setLAverage_le_maximalFunction μ f x₀ hn) bot_le
   rw [setLAverage_eq, ENNReal.div_eq_zero_iff] at hav
   exact (lintegral_eq_zero_iff' hf.restrict).1 (hav.resolve_right measure_ball_lt_top.ne)
+
+/-- **The maximal function dominates the function**: `‖f x‖ₑ ≤ M f x` for almost every `x`. By
+Lebesgue's differentiation theorem, at almost every `x` the averages of `‖f‖ₑ` over the balls
+centred at `x` tend to `‖f x‖ₑ`, and each of them is at most `M f x`. No integrability of `f` is
+needed. -/
+theorem ae_enorm_le_maximalFunction {f : E → F} (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) :
+    ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ maximalFunction μ f x := by
+  -- Lebesgue's differentiation theorem is applied to the truncations `min ‖f‖ₑ k`: they are
+  -- bounded by `k`, so their integrals are finite near every point.
+  have htrunc (k : ℕ) : ∀ᵐ x ∂μ, min ‖f x‖ₑ k ≤ maximalFunction μ f x := by
+    have := μ.isLocallyFiniteMeasure_smul (ENNReal.natCast_ne_top k)
+    have : IsLocallyFiniteMeasure (μ.withDensity fun y => min ‖f y‖ₑ k) :=
+      Measure.isLocallyFiniteMeasure_of_le
+        ((withDensity_mono (.of_forall fun _ => min_le_right _ _)).trans (withDensity_const _).le)
+    filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ
+      (f := fun y => min ‖f y‖ₑ k) (hf.min aemeasurable_const)] with x hx
+    refine le_of_tendsto hx (eventually_nhdsWithin_of_forall fun r (hr : 0 < r) => ?_)
+    exact (setLAverage_mono_ae _ (.of_forall fun _ => min_le_left _ _)).trans
+      (setLAverage_le_maximalFunction μ f x hr)
+  filter_upwards [ae_all_iff.2 htrunc] with x hx
+  by_contra! hlt
+  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hlt.ne_top
+  exact (lt_min hlt hk).not_ge (hx k)
 
 section Weighted
 

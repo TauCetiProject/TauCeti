@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.IteratedFDeriv.Mixed
 public import TauCeti.Analysis.Sobolev.Semiclassical.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
@@ -99,6 +100,12 @@ The algebra estimate is the uniform one of the isotropic semiclassical norms,
 `TauCeti.semiclassicalSobolevNorm_clm_apply_le_of_le_left` at scale one, applied to the normally
 dilated fields.
 
+**Isometries.** A linear isometry carrying the normal subspace `V` onto `W` carries the mixed norm
+along `V` to that along `W` (`Submodule.mixedSemiclassicalSobolevNorm_comp_linearIsometryEquiv`),
+so a tube may be read in any orthonormal coordinates adapted to it. When every direction is normal,
+`V = ⊤`, the mixed norm is the isotropic semiclassical norm
+(`Submodule.mixedSemiclassicalSobolevNorm_top`).
+
 The norms assume that `E` is finite-dimensional and `V` has an orthogonal projection. A product
 tube model `base × fibre` is the case `E = WithLp 2 (base × fibre)` with `V` the fibre; the inner
 product space is needed for the Sobolev embedding, which the sup norm of a plain product does not
@@ -110,6 +117,10 @@ carry.
 
 ## Main results
 
+* `Submodule.mixedSemiclassicalSobolevNorm_comp_linearIsometryEquiv`: invariance under linear
+  isometries carrying one normal subspace onto another.
+* `Submodule.mixedSemiclassicalSobolevNorm_top`: along the whole space the mixed norm is the
+  isotropic semiclassical norm.
 * `Submodule.lpNorm_comp_normalDilation`: the change of variables under the normal dilation.
 * `Submodule.mixedSemiclassicalSobolevNorm_add_le`: the triangle inequality for the mixed norm.
 * `Submodule.mixedSemiclassicalSobolevNorm_eq_comp_normalDilation`: the mixed norm at scale `h` is
@@ -311,6 +322,48 @@ theorem mixedSemiclassicalSobolevNorm_comp_sub (j : ℕ) (h : ℝ) (f : E → F)
       V.mixedSemiclassicalSobolevNorm j h f := by
   simp only [mixedSemiclassicalSobolevNorm, mixedIteratedFDeriv_comp_sub, lpNorm_comp_sub_right]
 
+/-- **Invariance of the mixed norm under linear isometries.** For a linear isometry equivalence
+`L : E ≃ₗᵢ[ℝ] E'` carrying the normal subspace `V` onto `W`, `‖f ∘ L‖_{j,h,V} = ‖f‖_{j,h,W}`. -/
+theorem mixedSemiclassicalSobolevNorm_comp_linearIsometryEquiv {E' : Type*} [NormedAddCommGroup E']
+    [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E'] [MeasurableSpace E'] [BorelSpace E']
+    (L : E ≃ₗᵢ[ℝ] E') {W : Submodule ℝ E'} (hW : V.map (L.toLinearEquiv : E →ₗ[ℝ] E') = W)
+    (j : ℕ) (h : ℝ) (f : E' → F) :
+    V.mixedSemiclassicalSobolevNorm j h (f ∘ L) = W.mixedSemiclassicalSobolevNorm j h f := by
+  subst hW
+  have hL : MeasurePreserving L := L.measurePreserving
+  have hme : MeasurableEmbedding L := L.toHomeomorph.measurableEmbedding
+  have hl (n a : ℕ) : lpNorm (V.mixedIteratedFDeriv n a (f ∘ L)) 2 volume =
+      lpNorm ((V.map (L.toLinearEquiv : E →ₗ[ℝ] E')).mixedIteratedFDeriv n a f) 2 volume := by
+    set G := (V.map (L.toLinearEquiv : E →ₗ[ℝ] E')).mixedIteratedFDeriv n a f
+    -- Reading a multilinear map through `L` in every slot is an isometric embedding `Φ`.
+    set Φ : ContinuousMultilinearMap ℝ (fun _ : Fin n ↦ E') F →
+        ContinuousMultilinearMap ℝ (fun _ : Fin n ↦ E) F :=
+      fun g ↦ g.compContinuousLinearMap fun _ ↦ (L : E →L[ℝ] E')
+    have hΦ : Isometry Φ := AddMonoidHomClass.isometry_of_norm
+      (ContinuousMultilinearMap.compContinuousLinearMapL fun _ ↦ (L : E →L[ℝ] E')) fun g ↦
+        ContinuousMultilinearMap.norm_compContinuous_linearIsometryEquiv g fun _ ↦ L
+    have hG : V.mixedIteratedFDeriv n a (f ∘ L) = fun x ↦ Φ (G (L x)) :=
+      funext fun x ↦ V.mixedIteratedFDeriv_comp_right L n a f x
+    rw [← toReal_eLpNorm, ← toReal_eLpNorm, hG,
+      hΦ.eLpNorm_comp_of_map_zero (by ext; simp [Φ]) fun x ↦ G (L x),
+      ← Function.comp_def G L, ← hme.eLpNorm_map_measure, hL.map_eq]
+  simp only [mixedSemiclassicalSobolevNorm_def, hl, LinearEquiv.finrank_map_eq]
+
+/-- **The mixed norm along the whole space is the isotropic semiclassical norm.** When every
+direction is normal, `‖f‖_{j,h,⊤} = ‖f‖_{j,h}` (`TauCeti.semiclassicalSobolevNorm`). -/
+@[simp]
+theorem mixedSemiclassicalSobolevNorm_top (j : ℕ) (h : ℝ) (f : E → F) :
+    (⊤ : Submodule ℝ E).mixedSemiclassicalSobolevNorm j h f =
+      TauCeti.semiclassicalSobolevNorm j h f := by
+  rw [mixedSemiclassicalSobolevNorm_def, TauCeti.semiclassicalSobolevNorm_def, finrank_top]
+  congr 1
+  refine sum_congr rfl fun n _ ↦ ?_
+  rw [sum_range_succ', sum_eq_zero fun a ha ↦ ?_, zero_add]
+  · simp [funext (mixedIteratedFDeriv_top_zero n f)]
+  · rcases Nat.eq_zero_or_pos n with rfl | hn
+    · simp at ha
+    · simp [funext (mixedIteratedFDeriv_top_eq_zero_of_pos hn a.succ_pos f)]
+
 /-- **Change of variables under the normal dilation.** Composing with the normal dilation by
 `h > 0` multiplies `Lᵖ` norms against an additive Haar measure by `h^(-dim V / p)`. The exponent
 is `-dim V / p.toReal`, which is `0` at `p = 0` and `p = ∞`, where the factor is thus `1`. -/
@@ -318,20 +371,11 @@ theorem lpNorm_comp_normalDilation {G : Type*} [NormedAddCommGroup G] [μ.IsAddH
     (u : E → G) {h : ℝ} (hh : 0 < h) :
     lpNorm (u ∘ V.normalDilation h) p μ =
       h ^ (-(finrank ℝ V : ℝ) / p.toReal) * lpNorm u p μ := by
-  have hc := Measure.eLpNorm_comp_continuousLinearEquiv μ u (V.normalDilationEquiv hh.ne') p
-  have hdet : LinearMap.det ((V.normalDilationEquiv hh.ne' : E ≃ₗ[ℝ] E) : E →ₗ[ℝ] E) =
-      h ^ finrank ℝ V := by
-    rw [← V.det_normalDilation h]
-    congr 1
-    ext x
-    simp
   have hval : |(h ^ finrank ℝ V)⁻¹| ^ (1 / p).toReal = h ^ (-(finrank ℝ V : ℝ) / p.toReal) := by
     rw [abs_of_pos (by positivity), ← Real.rpow_natCast, ← Real.rpow_neg hh.le,
       ← Real.rpow_mul hh.le, one_div, ENNReal.toReal_inv, div_eq_mul_inv]
-  rw [← toReal_eLpNorm, ← toReal_eLpNorm]
-  rw [hdet] at hc
-  rw [← V.coeFn_normalDilationEquiv hh.ne', hc,
-    ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (abs_nonneg _), hval]
+  rw [← V.coeFn_normalDilationEquiv hh.ne', Measure.lpNorm_comp_continuousLinearEquiv,
+    V.det_normalDilationEquiv hh.ne', hval]
 
 /-- **Integrability of the mixed derivatives under the normal dilation.** For `t ≠ 0` and an
 additive Haar measure, the mixed derivative of order `(a, n - a)` of `f ∘ normalDilation V t` is in

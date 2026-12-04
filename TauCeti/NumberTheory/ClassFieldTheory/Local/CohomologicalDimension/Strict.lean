@@ -152,6 +152,10 @@ private theorem exists_pow_nsmul_H2_eq_zero (hℓ : IsUnit (ℓ : K))
   let _ := algebraicExtensionValuativeRel K E
   let _ := algebraicExtensionNormedFieldTopology K E
   have := finiteExtension_isNonarchimedeanLocalField K E
+  -- Instance search for these two times out here, first trying the `IntermediateField` instance
+  -- `Algebra E X` from `Algebra (SeparableClosure K) X`, so provide the canonical ones directly.
+  let : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra'
+  let : Module E (SeparableClosure E) := Algebra.toModule
   have hℓE : IsUnit (ℓ : E) := map_natCast (algebraMap K E) ℓ ▸ hℓ.map (algebraMap K E)
   have hfin := finite_pPowerRootsOfUnity (p := ℓ) hℓE.ne_zero
   obtain ⟨m, hm⟩ := localRootOfUnityOrder_isPow ℓ E hfin

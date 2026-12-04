@@ -84,11 +84,12 @@ extension restricted to `(a,b]`. Right continuity within the horizon is needed f
 increment formulas, not its definition. -/
 def vectorMeasureIcc (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ b) :
     VectorMeasure α E :=
-  (hf.IccExtend hab).vectorMeasure.restrict (Ioc a b)
+  ((TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf).vectorMeasure.restrict (Ioc a b)
 
 /-- Unfolding formula for the finite-horizon derivative measure. -/
 theorem vectorMeasureIcc_def (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ b) :
-    hf.vectorMeasureIcc hab = (hf.IccExtend hab).vectorMeasure.restrict (Ioc a b) :=
+    hf.vectorMeasureIcc hab =
+      ((TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf).vectorMeasure.restrict (Ioc a b) :=
   (rfl)
 
 /-- On subintervals of the horizon a right-continuous BV path has its usual Stieltjes increments. -/
@@ -97,9 +98,10 @@ theorem vectorMeasureIcc_Ioc (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ 
     (hfc : ContinuousWithinAt f (Icc c b) c) (hfd : ContinuousWithinAt f (Icc d b) d)
     (hc : c ∈ Icc a b) (hd : d ∈ Icc a b) (hcd : c ≤ d) :
     hf.vectorMeasureIcc hab (Ioc c d) = f d - f c := by
+  have hF := (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf
   rw [vectorMeasureIcc_def,
     VectorMeasure.restrict_eq_self _ measurableSet_Ioc measurableSet_Ioc
-      (Ioc_subset_Ioc hc.1 hd.2), (hf.IccExtend hab).vectorMeasure_Ioc hcd,
+      (Ioc_subset_Ioc hc.1 hd.2), hF.vectorMeasure_Ioc hcd,
     (TauCeti.continuousWithinAt_IccExtend_Ici hab (fun _ ↦ hfd)).rightLim_eq,
     (TauCeti.continuousWithinAt_IccExtend_Ici hab (fun _ ↦ hfc)).rightLim_eq,
     IccExtend_of_mem hab _ hd, IccExtend_of_mem hab _ hc]
@@ -119,6 +121,7 @@ legitimate because a left neighborhood of this time lies inside the horizon. -/
 theorem vectorMeasureIcc_singleton (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ b)
     (hfr : ContinuousWithinAt f (Icc x b) x) (hx : x ∈ Ioc a b) :
     hf.vectorMeasureIcc hab {x} = f x - f.leftLim x := by
+  have hF := (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf
   have heq : Set.IccExtend hab (f ∘ Subtype.val) =ᶠ[𝓝[<] x] f := by
     filter_upwards [self_mem_nhdsWithin,
       nhdsWithin_le_nhds (Ioi_mem_nhds hx.1)] with y hy hya
@@ -127,10 +130,10 @@ theorem vectorMeasureIcc_singleton (hf : BoundedVariationOn f (Icc a b)) (hab : 
     rw [← mem_closure_iff_nhdsWithin_neBot, closure_Iio' ⟨a, hx.1⟩]
     exact self_mem_Iic
   have hlim : (Set.IccExtend hab (f ∘ Subtype.val)).leftLim x = f.leftLim x :=
-    (leftLim_eq_of_tendsto (((hf.IccExtend hab).tendsto_leftLim x).congr' heq)).symm
+    (leftLim_eq_of_tendsto ((hF.tendsto_leftLim x).congr' heq)).symm
   rw [vectorMeasureIcc_def,
     VectorMeasure.restrict_eq_self _ measurableSet_Ioc (measurableSet_singleton x)
-      (singleton_subset_iff.mpr hx), (hf.IccExtend hab).vectorMeasure_singleton,
+      (singleton_subset_iff.mpr hx), hF.vectorMeasure_singleton,
     (TauCeti.continuousWithinAt_IccExtend_Ici hab (fun _ ↦ hfr)).rightLim_eq, hlim,
     IccExtend_of_mem hab _ ⟨hx.1.le, hx.2⟩]
   rfl
@@ -262,7 +265,7 @@ theorem stronglyMeasurable_vectorMeasureIcc_apply {Ω : Type*} [MeasurableSpace 
       VectorMeasure.restrict_apply _ measurableSet_Ioc hs]
     exact stronglyMeasurable_vectorMeasure_apply
       (fun t => hX (projIcc a b hab t) (projIcc a b hab t).property)
-      (fun ω => (hv ω).IccExtend hab) (s ∩ Ioc a b)
+      (fun ω => (TauCeti.boundedVariationOn_IccExtend_iff hab).2 (hv ω)) (s ∩ Ioc a b)
   · simp only [VectorMeasure.not_measurable _ hs]
     exact stronglyMeasurable_const
 

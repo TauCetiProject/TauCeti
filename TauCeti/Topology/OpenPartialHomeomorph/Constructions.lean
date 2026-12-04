@@ -37,6 +37,9 @@ Finite products of open partial homeomorphisms commute with inverses and composi
 * `OpenPartialHomeomorph.subtypeFst` restricts an open partial homeomorphism with values in a
   product `Y × W` to the subtype it reads as `t × W`, for a subset `t` of the first factor.
 
+* `OpenPartialHomeomorph.subtypeProd` combines open partial homeomorphisms of subspaces `s` of `X`
+  and `t` of `Y` into one of the subspace `s ×ˢ t` of `X × Y`.
+
 ## References
 
 This construction abstracts the concrete subtype charts in the following Tau Ceti formalizations:
@@ -264,6 +267,47 @@ theorem subtypeFst_trans_prod_refl_apply {y : s} (hy : (y : X) ∈ e.source) :
 
 end SubtypeFst
 
+section SubtypeProd
+
+variable {M N : Type*} [TopologicalSpace M] [TopologicalSpace N] {s : Set X} {t : Set Y}
+  (e : OpenPartialHomeomorph s M) (f : OpenPartialHomeomorph t N)
+
+/-- Open partial homeomorphisms `e` of a subspace `s` of `X` and `f` of a subspace `t` of `Y`
+combine into an open partial homeomorphism of the subspace `s ×ˢ t` of `X × Y` with values in
+`M × N`, reading the two coordinates of a point through `e` and `f`. -/
+def subtypeProd : OpenPartialHomeomorph (s ×ˢ t : Set (X × Y)) (M × N) :=
+  (Homeomorph.Set.prod s t).toOpenPartialHomeomorph.trans (e.prod f)
+
+/-- A point of `s ×ˢ t` lies in the source of `subtypeProd` when its coordinates lie in the sources
+of the two factors. -/
+@[simp]
+theorem mem_subtypeProd_source {y : (s ×ˢ t : Set (X × Y))} :
+    y ∈ (e.subtypeProd f).source ↔
+      (⟨y.val.1, y.property.1⟩ : s) ∈ e.source ∧ (⟨y.val.2, y.property.2⟩ : t) ∈ f.source := by
+  -- `Homeomorph.Set.prod_apply` is stated on a subtype that `simp` does not unify with `s ×ˢ t`,
+  -- so it is instantiated at `y`.
+  simp [subtypeProd, Homeomorph.Set.prod_apply s t y]
+
+/-- `subtypeProd` reads the two coordinates of a point of `s ×ˢ t` through `e` and `f`. -/
+@[simp]
+theorem subtypeProd_apply (y : (s ×ˢ t : Set (X × Y))) :
+    e.subtypeProd f y = (e ⟨y.val.1, y.property.1⟩, f ⟨y.val.2, y.property.2⟩) := by
+  simp [subtypeProd, Homeomorph.Set.prod_apply s t y]
+
+/-- The target of `subtypeProd` is the product of the targets of the two factors. -/
+@[simp]
+theorem subtypeProd_target : (e.subtypeProd f).target = e.target ×ˢ f.target := by
+  simp [subtypeProd]
+
+/-- The inverse of `subtypeProd` reads the two coordinates of a point of `M × N` through the
+inverses of `e` and `f`. -/
+@[simp]
+theorem coe_subtypeProd_symm_apply (z : M × N) :
+    ((e.subtypeProd f).symm z : X × Y) = ((e.symm z.1 : X), (f.symm z.2 : Y)) := by
+  simp [subtypeProd]
+
+end SubtypeProd
+
 section Pi
 
 variable {ι : Type*} [Finite ι] {X Y Z : ι → Type*} [∀ i, TopologicalSpace (X i)]
@@ -336,6 +380,13 @@ theorem slice_apply (x : X) : e.slice he s x = (e (s, x)).2 := by
 @[simp]
 theorem slice_symm_apply (y : Y) : (e.slice he s).symm y = (e.symm (s, y)).2 := by
   rfl
+
+/-- As a function, the slice is the second component of `e` along `x ↦ (s, x)`. -/
+theorem coe_slice : (e.slice he s : X → Y) = fun x ↦ (e (s, x)).2 := (rfl)
+
+/-- As a function, the inverse of the slice is the second component of `e⁻¹` along
+`y ↦ (s, y)`. -/
+theorem coe_slice_symm : ((e.slice he s).symm : Y → X) = fun y ↦ (e.symm (s, y)).2 := (rfl)
 
 /-- The source of the slice is the slice of the source. -/
 @[simp]

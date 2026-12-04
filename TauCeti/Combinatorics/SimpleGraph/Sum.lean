@@ -5,12 +5,15 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Subgraph
 public import Mathlib.Combinatorics.SimpleGraph.Sum
+
+import TauCeti.Combinatorics.SimpleGraph.Subgraph
 
 /-!
 # Disjoint sums of graphs
 
-Four gaps in Mathlib's `SimpleGraph.sum` API.
+Five gaps in Mathlib's `SimpleGraph.sum` API.
 
 `SimpleGraph.sum` has no `DecidableRel` instance in Mathlib. Consequently, even when adjacency in
 both summands is decidable, `(G ⊕g H).edgeFinset` is not expressible without supplying an
@@ -31,6 +34,10 @@ no evaluation lemmas. `SimpleGraph.coe_edgeSetSumEquiv_symm_inl` and
 its image under the corresponding inclusion, which is how a product over the edges of `G ⊕g H`
 splits into products over the edges of `G` and of `H`.
 
+Nor does Mathlib describe the subgraphs of a disjoint sum: `SimpleGraph.subgraphSumEquiv` says they
+are the pairs of subgraphs of `G` and `H`, and `SimpleGraph.ncard_edgeSet_subgraphSumEquiv_symm`
+that the edge counts of such a pair add up.
+
 ## Main results
 
 * `TauCeti.instDecidableRelSumAdj` — adjacency in a disjoint sum is decidable;
@@ -38,7 +45,9 @@ splits into products over the edges of `G` and of `H`.
   summands;
 * `TauCeti.sum_bot_bot` — a disjoint sum of edgeless graphs is edgeless;
 * `SimpleGraph.coe_edgeSetSumEquiv_symm_inl`, `SimpleGraph.coe_edgeSetSumEquiv_symm_inr` — the
-  edges of the two summands sit in the disjoint sum through the two inclusions.
+  edges of the two summands sit in the disjoint sum through the two inclusions;
+* `SimpleGraph.subgraphSumEquiv`, `SimpleGraph.ncard_edgeSet_subgraphSumEquiv_symm` — subgraphs of
+  `G ⊕g H` are pairs of subgraphs of `G` and `H`, and their edge counts add.
 -/
 
 public section
@@ -97,3 +106,51 @@ theorem _root_.SimpleGraph.coe_edgeSetSumEquiv_symm_inr (e : H.edgeSet) :
   rfl
 
 end TauCeti
+
+namespace SimpleGraph
+
+variable {V W : Type*}
+
+/-- Subgraphs of the disjoint sum `G ⊕g H` correspond to pairs of subgraphs of `G` and `H`: a
+subgraph is sent to its preimages along the two inclusions, and a pair to the union of its
+images. -/
+@[expose, simps]
+def subgraphSumEquiv (G : SimpleGraph V) (H : SimpleGraph W) :
+    (G ⊕g H).Subgraph ≃ G.Subgraph × H.Subgraph where
+  toFun M := (M.comap Embedding.sumInl.toHom, M.comap Embedding.sumInr.toHom)
+  invFun A := A.1.map Embedding.sumInl.toHom ⊔ A.2.map Embedding.sumInr.toHom
+  left_inv M := by
+    ext x
+    · cases x <;> simp
+    · rename_i y
+      have := @M.adj_sub x y
+      cases x <;> cases y <;> simp_all [Relation.Map]
+  right_inv A := by
+    obtain ⟨A, B⟩ := A
+    ext x
+    · simp
+    · simpa [Relation.Map] using @A.adj_sub x
+    · simp
+    · simpa [Relation.Map] using @B.adj_sub x
+
+/-- The number of edges of the subgraph of `G ⊕g H` assembled from subgraphs `A` of `G` and `B` of
+`H` with finitely many edges is the sum of their numbers of edges. -/
+theorem ncard_edgeSet_subgraphSumEquiv_symm {G : SimpleGraph V} {H : SimpleGraph W}
+    {A : G.Subgraph} {B : H.Subgraph} (hA : A.edgeSet.Finite) (hB : B.edgeSet.Finite) :
+    ((G.subgraphSumEquiv H).symm (A, B)).edgeSet.ncard = A.edgeSet.ncard + B.edgeSet.ncard := by
+  have hA' : (A.map (Embedding.sumInl (H := H)).toHom).edgeSet.Finite := by
+    rw [Subgraph.edgeSet_map]
+    exact hA.image _
+  have hB' : (B.map (Embedding.sumInr (G := G)).toHom).edgeSet.Finite := by
+    rw [Subgraph.edgeSet_map]
+    exact hB.image _
+  rw [subgraphSumEquiv_symm_apply, Subgraph.edgeSet_sup, Set.ncard_union_eq ?_ hA' hB',
+    Subgraph.ncard_edgeSet_map _ _ Sum.inl_injective.injOn,
+    Subgraph.ncard_edgeSet_map _ _ Sum.inr_injective.injOn]
+  rw [Subgraph.edgeSet_map, Subgraph.edgeSet_map, Set.disjoint_left]
+  rintro _ ⟨e, -, rfl⟩ ⟨f, -, h⟩
+  induction e using Sym2.ind
+  induction f using Sym2.ind
+  simp at h
+
+end SimpleGraph

@@ -23,6 +23,8 @@ one.
 
 * `ContIntertwiningMap.toIntertwiningMap_apply`: the algebraic intertwiner underlying a
   continuous one has the same values.
+* `ContIntertwiningMap.comp_apply`: a composite of continuous intertwiners is evaluated
+  pointwise.
 * `ContRepresentation.intertwiningMapEquiv`: continuous intertwiners are linearly equivalent to
   algebraic intertwiners.
 * `ContRepresentation.equivOfEquiv`: an equivalence of the underlying algebraic representations of
@@ -56,6 +58,14 @@ continuity does not change the map. -/
 @[simp]
 theorem toIntertwiningMap_apply (f : ContIntertwiningMap π ρ) (v : V) :
     f.toIntertwiningMap v = f v :=
+  (rfl)
+
+/-- Evaluation of a composite of continuous intertwining maps. -/
+@[simp]
+theorem comp_apply {U : Type*} [AddCommGroup U] [Module R U] [TopologicalSpace U]
+    [IsTopologicalAddGroup U] {τ : ContRepresentation R G U} (f : ContIntertwiningMap ρ τ)
+    (g : ContIntertwiningMap π ρ) (v : V) :
+    f.comp g v = f (g v) :=
   (rfl)
 
 end ContIntertwiningMap

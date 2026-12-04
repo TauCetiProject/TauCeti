@@ -153,12 +153,12 @@ private theorem detLineCoprodEquiv_prodMap (h : Function.Surjective (D₁.coprod
     (TauCeti.detLineTensorDualProdEquiv 𝕜 _ _ _ _ (x ⊗ₜ x'))
   rotate_left
   · refine LinearMap.ext fun v ↦ Subtype.ext ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ContinuousLinearMap.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ContinuousLinearMap.coe_coe,
       kerCoprodHom_apply, LinearMap.prodMap_apply]
     exact Prod.ext ((heA v).trans (by simp)) (by simp [Prod.mk_zero_zero])
   · exact LinearMap.ext fun v ↦ by simp
   · refine LinearMap.ext fun ⟨l, l'⟩ ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.prodMap_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.prodMap_apply,
       parameterToCoker_apply]
     exact (heD (D₂ l) (D₂' l')).symm
   have hprod := TauCeti.detLineFourTermEquiv_prodMap (kerCoprodHom_injective D₁ D₂)

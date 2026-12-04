@@ -41,7 +41,8 @@ of complex projective space are built.
   as coordinates of `[Fin.insertNth j 1 z]`.
 * `Projectivization.affineChart_symm_zero`: the centre of the chart of `i` is the coordinate point
   `[eᵢ]`, which lies in no other standard affine open
-  (`Projectivization.mk_single_mem_affineOpen_iff`).
+  (`Projectivization.mk_single_mem_affineOpen_iff`); a point is `[eᵢ]` exactly when its other
+  homogeneous coordinates vanish (`Projectivization.mk_eq_mk_single_iff`).
 * `Projectivization.affineChart_symm_trans_source` and
   `Projectivization.affineChart_symm_trans_apply`: the domain and formula of the transition maps.
 * `Projectivization.affineChart_symm_trans_eq_inv_of_ne`: on the projective line, the change
@@ -108,6 +109,21 @@ theorem mk_single_mem_affineOpen_iff (k i : ι) :
     mk K (Pi.single k 1) (by simp) ∈ affineOpen i ↔ i = k := by
   rw [mk_mem_affineOpen_iff]
   by_cases h : i = k <;> simp [h]
+
+/-- A point of projective space is the coordinate point `[eₖ]` exactly when all of its homogeneous
+coordinates other than the `k`-th vanish. -/
+theorem mk_eq_mk_single_iff (k : ι) (v : ι → K) (hv : v ≠ 0) :
+    mk K v hv = mk K (Pi.single k 1) (by simp) ↔ ∀ i ≠ k, v i = 0 := by
+  rw [mk_eq_mk_iff']
+  constructor
+  · rintro ⟨a, rfl⟩ i hi
+    simp [Pi.single_eq_of_ne hi]
+  · intro h
+    refine ⟨v k, funext fun i ↦ ?_⟩
+    by_cases hi : i = k
+    · subst hi
+      simp
+    · simp [Pi.single_eq_of_ne hi, h i hi]
 
 /-- Distinct standard basis vectors span distinct coordinate points of projective space. -/
 theorem mk_single_injective :

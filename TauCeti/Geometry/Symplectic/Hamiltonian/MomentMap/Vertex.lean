@@ -34,7 +34,8 @@ for weights `α₁, …, αₙ ∈ 𝔤*`.
 
 * **The weights at a fixed point form a basis of `𝔤*`.** If `ξ` is killed by every weight, then
   `ξ_M` vanishes on the whole chart. Since the action is effective, its isotropy algebras are
-  trivial on a dense set (`TauCeti.Lie.dense_setOf_isotropy_eq_bot`), so `ξ = 0`. Hence the
+  trivial on a dense set (`TauCeti.Lie.dense_setOf_isotropy_eq_bot`), so `ξ = 0`
+  (`MonoidHom.groupLieAlgebraMap_eq_zero_of_forall_weight_eq_zero`). Hence the
   `n = dim G` weights span `𝔤*` and are linearly independent
   (`TauCeti.bijective_pi_of_mfderiv_eq`).
 * **Fixed points are isolated.** At a point of the chart other than `p`, some coordinate `zₖ` is
@@ -151,13 +152,10 @@ theorem bijective_pi_of_mfderiv_eq {n : ℕ} {α : Fin n → StrongDual ℝ E}
   have hA (ξ : GroupLieAlgebra I G) (k : Fin n) : A ξ k = α k ξ := rfl
   have hinj : Function.Injective A := by
     refine (injective_iff_map_eq_zero A).2 fun ξ hξ ↦ ?_
-    obtain ⟨y, hy, hyfree⟩ := (Lie.dense_setOf_isotropy_eq_bot (I := I) (I' := I') (G := G)
-      (M := M)).inter_open_nonempty chart.source chart.open_source ⟨x, hx⟩
-    have hmem : ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy y :=
-      (mem_isotropy_fundamental_iff_of_mfderiv_eq hy (hgen y hy ξ)).2 fun k _ ↦ by
+    have h := (MonoidHom.id G).groupLieAlgebraMap_eq_zero_of_forall_weight_eq_zero
+      mdifferentiableAt_id (fun _ _ ↦ rfl) hgen ⟨x, hx⟩ (η := ξ) fun k ↦ by
         rw [← hA, hξ, Pi.zero_apply]
-    rw [mem_ofPred_eq.mp hyfree] at hmem
-    exact (LieSubalgebra.mem_bot ξ).1 hmem
+    rwa [MonoidHom.groupLieAlgebraMap_id, ContinuousLinearMap.id_apply] at h
   refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
   rwa [Module.finrank_fin_fun]
 

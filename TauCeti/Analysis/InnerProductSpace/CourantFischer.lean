@@ -26,6 +26,10 @@ form domination and Weyl's perturbation bound.
   diagonal expansion of the Rayleigh form in an eigenbasis.
 * `LinearMap.sq_norm_apply_eq_sum_of_eigenbasis`:
   diagonal expansion of `‖T x‖²` in an eigenbasis.
+* `LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis` and
+  `LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis'`: on the span of eigenvectors whose
+  eigenvalues are at most (at least) `c`, the Rayleigh form attains `c` only on eigenvectors
+  for `c`.
 * `LinearMap.IsSymmetric.exists_unit_vector_re_inner_le_eigenvalue` and
   `LinearMap.IsSymmetric.exists_submodule_forall_unit_eigenvalue_le_re_inner`:
   the two min–max directions.
@@ -133,6 +137,43 @@ theorem LinearMap.re_inner_le_of_eigenbasis
   by_cases hp : i ∈ s
   · exact mul_le_mul_of_nonneg_right (hc i hp) (sq_nonneg _)
   · rw [w.repr_eq_zero_of_mem_spanIndices hx hp]; simp
+
+/-- **Equality on an eigenvector span.** If `x` lies in the span of the eigenvectors selected by
+`s`, all of whose eigenvalues are at most `c`, and its Rayleigh form attains the bound,
+`re ⟪S x, x⟫ = c ‖x‖²`, then `x` is an eigenvector for `c` (or zero): `S x = c • x`. -/
+theorem LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis
+    (S : E →ₗ[𝕜] E) (w : OrthonormalBasis (Fin n) 𝕜 E) {μ : Fin n → ℝ}
+    (hw : ∀ i, S (w i) = (μ i : 𝕜) • w i) {s : Set (Fin n)} {c : ℝ}
+    (hc : ∀ i ∈ s, μ i ≤ c) {x : E} (hx : x ∈ w.spanIndices s)
+    (hSx : RCLike.re ⟪S x, x⟫_𝕜 = c * ‖x‖ ^ 2) : S x = (c : 𝕜) • x := by
+  -- The gap `c ‖x‖² - re ⟪S x, x⟫` is the sum of the nonnegative terms `(c - μᵢ) ‖xᵢ‖²`.
+  have hnonneg : ∀ i ∈ Finset.univ, 0 ≤ (c - μ i) * ‖w.repr x i‖ ^ 2 := fun i _ ↦ by
+    by_cases hi : i ∈ s
+    · exact mul_nonneg (sub_nonneg.mpr (hc i hi)) (sq_nonneg _)
+    · simp [w.repr_eq_zero_of_mem_spanIndices hx hi]
+  have hsum : ∑ i, (c - μ i) * ‖w.repr x i‖ ^ 2 = 0 := by
+    simp only [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum, sum_sq_norm_repr_eq_sq_norm,
+      ← re_inner_apply_self_eq_sum_of_eigenbasis S w hw x, hSx, sub_self]
+  refine w.repr.injective (PiLp.ext fun i ↦ ?_)
+  rw [w.repr_apply_of_eigenbasis S (μ := fun i ↦ (μ i : 𝕜)) hw, map_smul, PiLp.smul_apply,
+    smul_eq_mul]
+  rcases mul_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hsum i
+    (Finset.mem_univ i)) with h | h
+  · rw [sub_eq_zero.mp h]
+  · rw [norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp h), mul_zero, mul_zero]
+
+/-- Dual of `LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis`: if `x` lies in the span of
+eigenvectors whose eigenvalues are at least `c` and `re ⟪S x, x⟫ = c ‖x‖²`, then
+`S x = c • x`. -/
+theorem LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis'
+    (S : E →ₗ[𝕜] E) (w : OrthonormalBasis (Fin n) 𝕜 E) {μ : Fin n → ℝ}
+    (hw : ∀ i, S (w i) = (μ i : 𝕜) • w i) {s : Set (Fin n)} {c : ℝ}
+    (hc : ∀ i ∈ s, c ≤ μ i) {x : E} (hx : x ∈ w.spanIndices s)
+    (hSx : RCLike.re ⟪S x, x⟫_𝕜 = c * ‖x‖ ^ 2) : S x = (c : 𝕜) • x := by
+  have h := (-S).apply_eq_smul_of_re_inner_eq_of_eigenbasis w (μ := -μ)
+    (fun i ↦ by simp [hw]) (c := -c) (fun i hi ↦ neg_le_neg (hc i hi)) hx
+    (by simp [inner_neg_left, hSx])
+  simpa using h
 
 namespace LinearMap.IsSymmetric
 

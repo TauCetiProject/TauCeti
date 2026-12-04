@@ -43,6 +43,11 @@ The isomorphism is linear over `A_inf(A) = W(A♭)`, which acts on `A♭` throug
 coordinate and on `A` through `θ` (`PreTilt.torsionByEquiv_coeff_zero_smul`): `p` kills `A[π]`, and
 `θ(w) ≡ (w₀)♯` modulo `p` (`WittVector.natCast_dvd_fontaineTheta_sub_untilt`).
 
+If `A♭` is a domain, the sharp map detects zero. If `x♯ = 0`, then `p♭ ∣ x`. If `p♭ = 0` this
+gives `x = 0`. Otherwise `p♭` is a nonzerodivisor of `A♭`, so `A` is `p`-torsion-free; writing
+`x = p♭ y` gives `y♯ = 0`, so every power of `p♭` divides `x`, and `x = 0` because `A♭` is
+`p♭`-adically separated.
+
 ## Main definitions
 
 * `PreTilt.torsionByEquiv`: for `t♯` associated to `π` and `π ∣ p`, the sharp map
@@ -56,6 +61,9 @@ coordinate and on `A` through `θ` (`PreTilt.torsionByEquiv_coeff_zero_smul`): `
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.isSMulRegular_iff_isSMulRegular_of_associated`: for
   `t♯` associated to `π` with `π ∣ p`, `A♭` is `t`-torsion-free if and only if `A` is
   `π`-torsion-free.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.untilt_eq_zero_iff`,
+  `TauCeti.Perfectoid.IsIntegralPerfectoid.untilt_ne_zero_iff`: if `A♭` is a domain, the sharp map
+  detects zero.
 
 ## References
 
@@ -283,5 +291,47 @@ theorem isSMulRegular_iff_isSMulRegular_of_associated {t : PreTilt A p} {π : A}
   rw [isSMulRegular_iff_torsionBy_eq_bot, isSMulRegular_iff_torsionBy_eq_bot,
     ← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
   exact (PreTilt.torsionByEquiv ht hπ).subsingleton_congr
+
+section Domain
+
+variable [IsDomain (PreTilt A p)]
+
+/-- **The sharp map detects zero when the tilt is a domain.** If the tilt of an integral
+perfectoid ring `A` is a domain, then `x♯ = 0` only for `x = 0`. `PreTilt.untilt_eq_zero_iff`
+makes the same assertion for reduced `A`. -/
+@[simp]
+theorem untilt_eq_zero_iff {x : PreTilt A p} : x.untilt = 0 ↔ x = 0 := by
+  refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ PreTilt.untilt_zero⟩
+  obtain ⟨g, -, hg⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
+  have ht := associated_untilt_coeff_zero hg
+  set t := g.coeff 0
+  have hdvd {y : PreTilt A p} (hy : y.untilt = 0) : t ∣ y :=
+    (dvd_iff_untilt_dvd ht.dvd).mpr (hy ▸ dvd_zero _)
+  rcases eq_or_ne t 0 with h0 | h0
+  · simpa [h0] using hdvd hx
+  -- `A` is `p`-torsion-free, so every power of `p♭` divides `x`.
+  have hreg : IsSMulRegular A (p : A) :=
+    (isSMulRegular_iff_isSMulRegular_of_associated ht dvd_rfl).mp
+      (IsSMulRegular.of_ne_zero h0)
+  have hpow (n : ℕ) : ∀ y : PreTilt A p, y.untilt = 0 → t ^ n ∣ y := by
+    induction n with
+    | zero => exact fun _ _ ↦ pow_zero t ▸ one_dvd _
+    | succ n ih =>
+      intro y hy
+      obtain ⟨z, rfl⟩ := hdvd hy
+      obtain ⟨v, hv⟩ := ht
+      have hz : z.untilt = 0 := hreg.right_eq_zero_of_smul <| by
+        rw [smul_eq_mul, ← hv, mul_right_comm, ← map_mul, hy, zero_mul]
+      rw [pow_succ']
+      exact mul_dvd_mul_left t (ih z hz)
+  have := isAdicComplete_span_coeff_zero hg
+  exact IsHausdorff.eq_zero_of_forall_pow_dvd t fun n ↦ hpow n x hx
+
+/-- If the tilt of an integral perfectoid ring `A` is a domain, then `x♯ ≠ 0` if and only if
+`x ≠ 0`. -/
+theorem untilt_ne_zero_iff {x : PreTilt A p} : x.untilt ≠ 0 ↔ x ≠ 0 :=
+  untilt_eq_zero_iff.not
+
+end Domain
 
 end TauCeti.Perfectoid.IsIntegralPerfectoid

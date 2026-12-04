@@ -80,7 +80,7 @@ theorem gradedExtZeroForgetEquiv_of (X Y : GradedModuleCat.{uA} 𝒜) [Module.Fi
         (ModuleCat.ofHom (homShiftPowEquiv 𝒜 X Y j (Ext.linearEquiv₀ (R := k) e)).hom) := by
   classical
   simp only [gradedExtZeroForgetEquiv, LinearEquiv.trans_apply, DirectSum.coe_congrLinearEquiv,
-    DirectSum.lmap_of, LinearEquiv.coe_coe, homShiftDirectSumEquiv_of]
+    DirectSum.lmap_of, LinearEquiv.coe_toLinearMap, homShiftDirectSumEquiv_of]
   rfl
 
 end TauCeti.GradedModuleCat

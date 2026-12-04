@@ -199,7 +199,8 @@ theorem teichmuller_sub_teichmuller_mem_span_p_teichmuller_pow {ϖ a b : R} {k :
     mem_span_p_teichmuller_iff.mpr ⟨e.symm c, by
       rw [← hroot, ← constantCoeff_apply, map_sub, constantCoeff_apply, constantCoeff_apply,
         teichmuller_coeff_zero, teichmuller_coeff_zero]⟩
-  have hpow := Ideal.pow_pow_sub_pow_pow_mem_pow_succ (n := p) (subset_span (by simp)) hmem k
+  have hpow := Ideal.pow_pow_sub_pow_pow_mem_pow_succ (n := p) (subset_span (by simp))
+    (Commute.all _ _) hmem k
   -- The `p ^ k`-th powers of the `p ^ k`-th roots are `a` and `b` again.
   have hpk (x : R) : e.symm x ^ p ^ k = x := by
     rw [← iterateFrobeniusEquiv_def, e.apply_symm_apply]
@@ -246,6 +247,15 @@ theorem eq_span_singleton_of_coeff_zero_dvd (c : 𝕎 R) {I : Ideal (𝕎 R)} (h
     exact neg_mem (Submodule.smul_mem_smul (mem_span_singleton_self _) trivial)
   obtain ⟨b, hb⟩ := surjective_of_mkQ_comp_surjective hsurj ⟨x, hx⟩
   exact mem_span_singleton'.mpr ⟨b, congrArg Subtype.val hb⟩
+
+/-- Over a perfect ring `R` of characteristic `p`, a `p`-saturated ideal of `W(R)` whose
+elements all have zeroth Witt coordinate `0` is `⊥`. -/
+theorem eq_bot_of_coeff_zero_eq_zero {I : Ideal (𝕎 R)}
+    (hsat : ∀ x, (p : 𝕎 R) * x ∈ I → x ∈ I) (hzero : ∀ x ∈ I, x.coeff 0 = 0) :
+    I = ⊥ := by
+  have h := eq_span_singleton_of_coeff_zero_dvd (p := p) (0 : 𝕎 R) (zero_mem I) hsat
+    fun x hx ↦ by rw [zero_coeff, hzero x hx]
+  rw [h, span_singleton_eq_bot]
 
 /-- If `R` is perfect of characteristic `p` and `ϖ`-adically precomplete, then `𝕎 R` is
 precomplete for the `(p, [ϖ])`-adic filtration. -/

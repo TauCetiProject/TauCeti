@@ -84,6 +84,8 @@ a point; it is not a further hypothesis of the theorem but a consequence for its
   products and powers of topological closures of ideals lie inside the closures of products and
   powers, so in a `T₁` topological ring the closure of a nilpotent ideal has the same nilpotency
   exponent.
+* `Ideal.isClosed_span_singleton_of_compactSpace`: in a compact Hausdorff topological semiring with
+  continuous multiplication, every principal left ideal `Ideal.span {d}` is closed.
 * `RingEquiv.isOpen_map_ideal`: a ring equivalence whose inverse is continuous maps open ideals
   to open ideals.
 
@@ -360,6 +362,17 @@ theorem Ideal.closure_pow_eq_bot [T1Space R] {I : Ideal R} {n : ℕ} (hI : I ^ n
   le_bot_iff.mp ((I.closure_pow_le n).trans (by rw [hI, Ideal.closure_bot]))
 
 end ClosureMul
+
+/-- **Every principal left ideal of a compact Hausdorff semiring with continuous multiplication
+is closed.** -/
+theorem Ideal.isClosed_span_singleton_of_compactSpace {R : Type*} [Semiring R]
+    [TopologicalSpace R] [CompactSpace R] [T2Space R] [ContinuousMul R] (d : R) :
+    IsClosed (Ideal.span {d} : Set R) := by
+  have hset : (Ideal.span {d} : Set R) = (fun r : R ↦ r * d) '' Set.univ := by
+    ext y
+    simp [Submodule.mem_span_singleton]
+  rw [hset]
+  exact (isCompact_univ.image (continuous_mul_const d)).isClosed
 
 namespace RingEquiv
 

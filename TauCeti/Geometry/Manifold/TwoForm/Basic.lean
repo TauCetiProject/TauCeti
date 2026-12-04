@@ -67,7 +67,7 @@ theorem const_apply {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
       B (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w) := by
   rw [SmoothBundleForm.eval₂_apply]
   rw [const_eq, SmoothForm.const_apply]
-  simp only [ContinuousAlternatingMap.smul_apply]
+  simp only [smul_apply]
   rw [ContinuousAlternatingMap.alternatizeBilinCLM_apply]
   have hAlt : LinearMap.IsAlt B.toBilinForm := fun z ↦ by
     simpa only [ContinuousLinearMap.toBilinForm_apply] using hB z

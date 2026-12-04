@@ -64,6 +64,15 @@ theorem fundamentalGroupHom_apply (γ : MooreLoopSpace X x) :
         (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ.toPath)) :=
   (rfl)
 
+/-- A Moore loop whose fixed-interval reparametrization stays at the base point has class `1`. -/
+theorem fundamentalGroupHom_eq_one_of_toPath_eq {γ : MooreLoopSpace X x}
+    (h : ∀ s, γ.toPath s = x) : fundamentalGroupHom x γ = 1 := by
+  have h' : γ.toPath = (1 : MooreLoopSpace X x).toPath := by
+    rw [toPath_one]
+    ext s
+    exact h s
+  rw [fundamentalGroupHom_apply, h', ← fundamentalGroupHom_apply, map_one]
+
 /-- A loop on the unit interval, read as a Moore loop, has the inverse of its class as
 multiplicative class. -/
 theorem fundamentalGroupHom_toMooreLoop (γ : Path x x) :

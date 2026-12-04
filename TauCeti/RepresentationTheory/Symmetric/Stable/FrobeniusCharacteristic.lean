@@ -133,7 +133,7 @@ theorem stableSymmetricProj_stableFrobeniusCharacteristic {d : ℕ} (h : n ≤ d
   have key : stableSymmetricProj ℂ n d ∘ₗ (stableFrobeniusCharacteristic n).toLinearMap =
       (frobeniusCharacteristic (Fin d) n (by simpa using h)).toLinearMap :=
     (spechtCharacterBasis n).ext fun μ => Subtype.ext <| by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, spechtCharacterBasis_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, spechtCharacterBasis_apply,
         stableFrobeniusCharacteristic_spechtCharacter, coe_stableSymmetricProj_stableSchur,
         frobeniusCharacteristic_spechtCharacter]
   exact congr($key f)

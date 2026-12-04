@@ -25,18 +25,22 @@ order, is: a symmetric rational matrix is congruent over `ℚ` to a diagonal one
 an invertible matrix and the positivity of diagonal entries both survive the cast.
 
 The file also records the standard way of certifying a rational matrix as positive definite: write
-it as `Bᴴ * B` for an explicit `B`, and check that it is invertible. One general fact about
-`Matrix.PosDef` over any ring is recorded alongside, since Mathlib does not state it: a matrix on
-an empty index type is positive definite, which is what the rank-zero members of the classical
-Cartan families need. So is the `1 × 1` criterion: such a matrix over a nontrivial star-ordered
-ring without zero divisors is positive definite exactly when its single entry is positive. So is
-the positive definiteness of `1 + A Aᴴ` over a star-ordered ring with a proper star, such as `ℝ`.
-On at most two indices over a linearly ordered ring with trivial star, a symmetric
-matrix is positive definite if its diagonal entries and order-two principal minors are positive.
+it as `Bᴴ * B` for an explicit `B`, and check that it is invertible. Two general facts about
+`Matrix.PosDef` are recorded alongside, since Mathlib does not state them: over any ring, a matrix
+on an empty index type is positive definite, which is what the rank-zero members of the classical
+Cartan families need; and over an ordered star ring, a block-diagonal matrix is positive definite
+exactly when its blocks are. So is the `1 × 1` criterion: such a matrix over a nontrivial
+star-ordered ring without zero divisors is positive definite exactly when its single entry is
+positive. So is the positive definiteness of `1 + A Aᴴ` over a star-ordered ring with a proper
+star, such as `ℝ`. On at most two indices over a linearly ordered ring with trivial star, a
+symmetric matrix is positive definite if its diagonal entries and order-two principal minors are
+positive.
 
 ## Main results
 
 * `Matrix.PosDef.of_isEmpty`: a matrix on an empty index type is positive definite.
+* `Matrix.posDef_blockDiagonal_iff`: a block-diagonal matrix is positive definite exactly when
+  its blocks are.
 * `Matrix.posDef_fin_one_iff`: a `1 × 1` matrix is positive definite exactly when its single
   entry is positive.
 * `Matrix.IsSymm.posDef_of_card_le_two`: positive diagonal entries and order-two principal
@@ -47,6 +51,10 @@ matrix is positive definite if its diagonal entries and order-two principal mino
   definite simultaneously.
 * `Matrix.IsHermitian.posDef_one_add_mul_self`: `1 + A²` is positive definite for Hermitian `A`
   over such a ring.
+* `Matrix.PosDef.one_of_star_mul_self_pos` and
+  `Matrix.PosDef.conjTranspose_mul_self_of_star_mul_self_pos`: `1`, and `Aᴴ * A` for an injective
+  `A`, are positive definite over a star ring with a translation-invariant order in which
+  `star x * x > 0` for `x ≠ 0`, not necessarily the star order.
 * `TauCeti.Matrix.posDef_map_intCast`: an integer matrix that is positive definite over `ℤ` is
   positive definite over `ℚ`.
 * `TauCeti.Matrix.posDef_map_intCast_iff`: positive definiteness over `ℤ` and over `ℚ` agree.
@@ -134,6 +142,33 @@ theorem _root_.Matrix.PosDef.of_isEmpty {R : Type*} [Ring R] [PartialOrder R] [S
   ⟨_root_.Matrix.ext fun i _ ↦ isEmptyElim i,
     fun _ hx ↦ (hx (Finsupp.ext fun i ↦ isEmptyElim i)).elim⟩
 
+/-- **A block-diagonal matrix is positive definite exactly when each of its blocks is.** -/
+theorem _root_.Matrix.posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [PartialOrder R]
+    [StarRing R] [IsOrderedAddMonoid R] [Finite m] [Finite o] [DecidableEq o]
+    {M : o → _root_.Matrix m m R} :
+    (_root_.Matrix.blockDiagonal M).PosDef ↔ ∀ k, (M k).PosDef := by
+  have := Fintype.ofFinite m
+  have := Fintype.ofFinite o
+  refine ⟨fun h k ↦ ?_, fun hM ↦ ?_⟩
+  · have hk : (_root_.Matrix.blockDiagonal M).submatrix (·, k) (·, k) = M k := by
+      ext
+      simp [_root_.Matrix.blockDiagonal_apply]
+    exact hk ▸ h.submatrix fun _ _ h ↦ (Prod.ext_iff.1 h).1
+  -- The quadratic form is the sum of the quadratic forms of the blocks.
+  rw [_root_.Matrix.posDef_iff_dotProduct_mulVec]
+  refine ⟨_root_.Matrix.isHermitian_blockDiagonal_iff.2 fun k ↦ (hM k).isHermitian,
+    fun x hx ↦ ?_⟩
+  have hsum : star x ⬝ᵥ (_root_.Matrix.blockDiagonal M *ᵥ x) =
+      ∑ k, star (fun i ↦ x (i, k)) ⬝ᵥ (M k *ᵥ fun i ↦ x (i, k)) := by
+    simp only [dotProduct, Pi.star_apply, _root_.Matrix.mulVec,
+      _root_.Matrix.blockDiagonal_apply, ite_mul, zero_mul, Fintype.sum_prod_type,
+      Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.mul_sum]
+    exact Finset.sum_comm
+  obtain ⟨⟨i, k⟩, hik⟩ := Function.ne_iff.1 hx
+  rw [hsum]
+  exact Finset.sum_pos' (fun l _ ↦ (hM l).posSemidef.dotProduct_mulVec_nonneg _)
+    ⟨k, Finset.mem_univ _, (hM k).dotProduct_mulVec_pos (Function.ne_iff.2 ⟨i, hik⟩)⟩
+
 /-- **`1 + A Aᴴ` is positive definite** for every matrix `A` over a star-ordered ring with a
 proper star, such as `ℝ` or `ℂ`: it is the identity plus the positive semidefinite `A Aᴴ`. -/
 theorem _root_.Matrix.posDef_one_add_mul_conjTranspose {m R : Type*} [Ring R] [PartialOrder R]
@@ -147,6 +182,34 @@ theorem _root_.Matrix.IsHermitian.posDef_one_add_mul_self {R : Type*} [Ring R] [
     [StarRing R] [StarOrderedRing R] [IsProperStar R] [Fintype n] [DecidableEq n]
     {A : _root_.Matrix n n R} (hA : A.IsHermitian) : (1 + A * A).PosDef := by
   simpa only [hA.eq] using _root_.Matrix.posDef_one_add_mul_conjTranspose A
+
+/-- **The identity matrix is positive definite** over a star ring with a translation-invariant
+partial order in which `star x * x` is positive for every nonzero `x`. Unlike in
+`Matrix.PosDef.one`, the order need not be the star order: `ℤ[X]` with the trivial star, ordered by
+the sign of the leading coefficient, is an example. -/
+theorem _root_.Matrix.PosDef.one_of_star_mul_self_pos {R : Type*} [Ring R] [PartialOrder R]
+    [StarRing R] [IsOrderedAddMonoid R] [DecidableEq n]
+    (h : ∀ x : R, x ≠ 0 → 0 < star x * x) : (1 : _root_.Matrix n n R).PosDef := by
+  refine _root_.Matrix.posDef_iff_submatrix_finset.mpr fun s ↦ ?_
+  rw [_root_.Matrix.submatrix_one _ Subtype.coe_injective]
+  refine _root_.Matrix.PosDef.of_dotProduct_mulVec_pos _root_.Matrix.isHermitian_one
+    fun v hv ↦ ?_
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hv
+  rw [_root_.Matrix.one_mulVec]
+  refine Finset.sum_pos' (fun j _ ↦ ?_) ⟨i, Finset.mem_univ i, h _ hi⟩
+  obtain hj | hj := eq_or_ne (v j) 0
+  · simp [hj]
+  · exact (h _ hj).le
+
+/-- **`Aᴴ * A` is positive definite for an injective `A`** over a star ring with a
+translation-invariant partial order in which `star x * x` is positive for every nonzero `x`. This
+generalizes `Matrix.PosDef.conjTranspose_mul_self`, whose order is the star order. -/
+theorem _root_.Matrix.PosDef.conjTranspose_mul_self_of_star_mul_self_pos {m R : Type*} [Ring R]
+    [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R] [Fintype m] [Fintype n]
+    (h : ∀ x : R, x ≠ 0 → 0 < star x * x) (A : _root_.Matrix m n R)
+    (hA : Function.Injective A.mulVec) : (Aᴴ * A).PosDef := by
+  classical
+  simpa using (_root_.Matrix.PosDef.one_of_star_mul_self_pos h).conjTranspose_mul_mul_same hA
 
 /-- A `1 × 1` matrix over a nontrivial star-ordered ring without zero divisors, such as `ℝ` or
 `ℂ`, is positive definite exactly when its single entry is positive. -/

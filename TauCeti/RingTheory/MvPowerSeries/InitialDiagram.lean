@@ -12,7 +12,7 @@ public import Mathlib.Order.UpperLower.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Order
 public import TauCeti.Data.Finsupp.Diagram
 public import TauCeti.RingTheory.MvPowerSeries.Basic
-public import TauCeti.RingTheory.MvPowerSeries.Ideal
+public import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
 import Mathlib.RingTheory.MvPowerSeries.Inverse
 
 /-!

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.Topology.JacobsonSpace
+import TauCeti.RingTheory.FiniteType.ULift
 
 /-!
 # Closed points in the image of a finite-type morphism
@@ -24,7 +25,8 @@ source, `Scheme.Hom.exists_finite_affine_charts` gives a finite family of such c
 morphism `Spec B ⟶ Spec k` of a `k`-algebra `B` is locally of finite type exactly when `B` is of
 finite type over `k` (`LocallyOfFiniteType.Spec_algebraMap_iff`, a case of
 `LocallyOfFiniteType.SpecMap_iff` for any ring map), and it is registered as an instance in the
-finite-type case (`LocallyOfFiniteType.Spec_algebraMap`).
+finite-type case (`LocallyOfFiniteType.Spec_algebraMap`), also after lifting both rings to a higher
+universe (`LocallyOfFiniteType.SpecMap_ulift_algebraMap`).
 
 This complements Mathlib's `Scheme.Hom.closedPoints_subset_preimage_closedPoints` with the
 lifting direction, needed to compare rational and topological orbit images.
@@ -40,7 +42,7 @@ open CategoryTheory Topology
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-universe u
+universe u v
 
 section Chart
 
@@ -65,6 +67,35 @@ theorem finiteType_ΓSpecIso_inv_comp_appLE {U : X.Opens} (hU : IsAffineOpen U) 
   (f.finiteType_appLE (isAffineOpen_top _) hU le_top).comp
     (.of_surjective _ (Scheme.ΓSpecIso A).symm.commRingCatIsoToRingEquiv.surjective)
 
+/-- On an affine open of a scheme locally of finite type over `R`, finitely many regular
+functions generate the coordinate ring over the restricted coefficient map. -/
+theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_polynomial_generators
+    {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U) {R : Type u} [CommRing R]
+    (c : R →+* Γ(X, ⊤))
+    [LocallyOfFiniteType (X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom c))] :
+    ∃ (K : Type u) (_ : Finite K) (g : K → Γ(X, U)),
+      Function.Surjective (MvPolynomial.eval₂Hom
+        ((X.presheaf.map (homOfLE le_top).op).hom.comp c) g) := by
+  let φ : R →+* Γ(X, U) := (X.presheaf.map (homOfLE le_top).op).hom.comp c
+  have hφ : φ.FiniteType := by
+    have h := (X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom c)).finiteType_ΓSpecIso_inv_comp_appLE hU
+    convert h using 1
+    ext r
+    simp [φ, Scheme.Hom.appLE]
+  let : Algebra R Γ(X, U) := φ.toAlgebra
+  have : Algebra.FiniteType R Γ(X, U) := hφ
+  obtain ⟨K, hK, g, hg⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial'.mp this
+  let : Fintype K := hK
+  refine ⟨K, inferInstance, fun k ↦ g (MvPolynomial.X k), ?_⟩
+  have heq : g.toRingHom = MvPolynomial.eval₂Hom φ (fun k ↦ g (MvPolynomial.X k)) := by
+    simpa only [AlgHom.toRingHom_eq_coe, MvPolynomial.coe_aeval_eq_eval₂Hom,
+      RingHom.algebraMap_toAlgebra, Function.comp_def] using
+      congrArg AlgHom.toRingHom (MvPolynomial.aeval_unique g)
+  -- The scalar action is induced by the restricted coefficient homomorphism `φ`.
+  change Function.Surjective (MvPolynomial.eval₂Hom φ (fun k ↦ g (MvPolynomial.X k)))
+  rw [← heq]
+  exact hg
+
 /-- The morphism `Spec S ⟶ Spec R` induced by a ring map `f : R ⟶ S` is locally of finite type
 if and only if `f` is of finite type. -/
 @[simp]
@@ -88,6 +119,14 @@ instance _root_.AlgebraicGeometry.LocallyOfFiniteType.Spec_algebraMap {k B : Typ
     [CommRing k] [CommRing B] [Algebra k B] [Algebra.FiniteType k B] :
     LocallyOfFiniteType (Spec.algebraMap k B) :=
   LocallyOfFiniteType.Spec_algebraMap_iff.mpr inferInstance
+
+/-- The morphism `Spec (ULift B) ⟶ Spec (ULift k)` induced by the structure map of a `k`-algebra
+`B` of finite type, lifted to a higher universe, is locally of finite type. -/
+instance _root_.AlgebraicGeometry.LocallyOfFiniteType.SpecMap_ulift_algebraMap {k B : Type v}
+    [CommRing k] [CommRing B] [Algebra k B] [Algebra.FiniteType k B] :
+    LocallyOfFiniteType (Spec.map (CommRingCat.ofHom (algebraMap k B).ulift.{u, u})) :=
+  (LocallyOfFiniteType.SpecMap_iff _).mpr
+    (RingHom.FiniteType.ulift (RingHom.finiteType_algebraMap.mpr inferInstance))
 
 /-- A quasi-compact scheme locally of finite type over `K` is covered by finitely many open
 charts `Spec (A i)`, each `A i` a finitely generated `K`-algebra compatibly with the structure

@@ -114,8 +114,8 @@ All in the `ContDiffBump` namespace, with `φ` the bump function defining the cu
   `exists_eLpNorm_eLpNorm_waveSinPropagator_littlewoodPaley_le_of_halfWavePropagator`: a
   mixed-norm estimate for `W₊(t) Pⱼ` along any time exponent `q ≥ 1` gives those for
   `cos(tD) Pⱼ` and `D⁻¹ sin(tD) Pⱼ`.
-* `exists_eLpNorm_top_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_littlewoodPaley_le`: the
-  retarded estimate at the pairs `(∞, r)`.
+* `exists_eLpNorm_top_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_littlewoodPaley_le_of_sharp`:
+  the retarded estimate at the pairs `(∞, r)`, with `q₁ > 2` or at the endpoint.
 * `exists_eLpNorm_halfWavePropagator_littlewoodPaley_le`,
   `exists_eLpNorm_waveCosPropagator_littlewoodPaley_le` and
   `exists_eLpNorm_waveSinPropagator_littlewoodPaley_le`: the estimates for `W₊(t) Pⱼ`,
@@ -1404,15 +1404,17 @@ pairs `(∞, r)`** in mixed norm. Let `E` have dimension `n`, let `Pⱼ` be the 
 multiplier with the Littlewood–Paley cutoff `ψⱼ` built from `φ` as symbol, let `2 ≤ r ≤ ∞` and
 let `γ = n / 2 - n / r`. Let `(q₁, r₁)` be wave-admissible with `2 ≤ q₁ ≤ ∞` and `2 ≤ r₁`, with
 Hölder conjugates `p₁` and `r₁'`, where `q₁ = 2` only if `1 + (n - 1) / r₁ = (n - 1) / 2` in
-dimension `n ≥ 4`, and put `γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that for every
-`j ∈ ℤ` and every forcing term `F : ℝ → L²(E)` that is integrable in time,
+dimension `n ≥ 4`; the other pairs `(2, r₁)` follow by Bernstein's inequality in
+`ContDiffBump.exists_eLpNorm_top_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_littlewoodPaley_le`.
+Put `γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that for every `j` and every integrable `F`,
 
 `‖∫_{s < t} D⁻¹ sin((t - s)D) Pⱼ Pⱼ F(s) ds‖_{L^∞_t L^r_x}`
 `  ≤ C 2^{j(γ + γ₁ - 1)} ‖F‖_{L^{p₁}_t L^{r₁'}_x}`.
 
 In dimension `n ≥ 2` the bound `2 ≤ r₁` follows from wave-admissibility
 (`TauCeti.two_le_of_waveAdmissible`); in dimension `1` every `r₁` is admissible with `q₁ = ∞`. -/
-theorem exists_eLpNorm_top_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_littlewoodPaley_le
+theorem
+    exists_eLpNorm_top_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_littlewoodPaley_le_of_sharp
     {r : ℝ≥0∞} (hr : 2 ≤ r) {p₁ q₁ r₁ r₁' : ℝ≥0∞} [p₁.HolderConjugate q₁]
     [r₁'.HolderConjugate r₁] (hq₁ : 2 ≤ q₁) (hr₁ : 2 ≤ r₁)
     (hqr₁ : 2 * (q₁⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal ≤
