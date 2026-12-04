@@ -609,7 +609,7 @@ theorem hatCoefficient_trefoil_zero_two :
 bigons `B_w` and `B_z`, and the periodic Alexander values vanish. -/
 theorem not_isOfFinAddOrder_knotMeridian_trefoil :
     ¬IsOfFinAddOrder ((trefoil ![1, 2]).knotMeridian 0 1) := by
-  rw [isOfFinAddOrder_knotMeridian_iff (by decide), periodicAlexanderValues_trefoil, not_not]
+  rw [isOfFinAddOrder_knotMeridian_iff (by simp), periodicAlexanderValues_trefoil, not_not]
 
 /-- The bigon `B_z` from `x₀` to `x₂` has multiplicity one at `z` and zero at `w`, so the class of
 `x₀` and `x₂` in the knot complement is the meridian. -/
@@ -618,7 +618,7 @@ theorem knotEpsilon_trefoil_zero_two :
       (trefoil ![1, 2]).knotMeridian 0 1 := by
   have h : (Pi.single 2 1 : Fin 3 → ℤ) ((trefoil ![1, 2]).basepoint 1) -
       (Pi.single 2 1 : Fin 3 → ℤ) ((trefoil ![1, 2]).basepoint 0) = 1 := by
-    decide
+    simp [trefoil_basepoint]
   rw [isDomainBetween_trefoil_single_two.knotEpsilon_eq, h, one_smul]
 
 /-- **The class in the knot complement separates generators of the trefoil.** The generators `x₀`

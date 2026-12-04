@@ -41,8 +41,8 @@ from `x` to `y`, and `ε(x, y) = A(x, y) μ` in terms of the relative Alexander 
 `x` and `y` are joined by a domain. The meridian spans the kernel of the map to
 `CurveHomology`, matching the exact sequence `ℤ μ → H₁(Y ∖ K) → H₁(Y) → 0`, and when `w` and `z`
 lie in different regions its multiples `k μ` vanish exactly for the periodic Alexander values
-`k`. So the meridian has infinite order exactly when the relative Alexander grading is an
-integer.
+`k`. So the meridian has infinite order exactly when the periodic Alexander values vanish, that
+is, when the relative Alexander grading is independent of the chosen domain.
 
 ## Main definitions
 
@@ -315,17 +315,29 @@ theorem zsmul_knotMeridian_eq_zero_iff (hwz : H.basepoint w ≠ H.basepoint z) {
   refine mem_periodicAlexanderValues_iff.mpr ⟨_, hD.1, hD.2, ?_⟩
   simp [hw, hz, Ne.symm hwz]
 
+/-- Multiples of the meridian whose coefficients differ by a periodic Alexander value agree. -/
+theorem zsmul_knotMeridian_eq_zsmul_of_sub_mem {k l : ℤ}
+    (hkl : k - l ∈ H.periodicAlexanderValues w z) :
+    k • H.knotMeridian w z = l • H.knotMeridian w z := by
+  rw [← sub_eq_zero, sub_eq_add_neg, ← sub_zsmul]
+  exact zsmul_knotMeridian_eq_zero_of_mem_periodicAlexanderValues hkl
+
+/-- When `w` and `z` lie in different regions, two multiples `k μ` and `l μ` of the meridian agree
+exactly when `k - l` is a periodic Alexander value. -/
+theorem zsmul_knotMeridian_eq_zsmul_iff (hwz : H.basepoint w ≠ H.basepoint z) {k l : ℤ} :
+    k • H.knotMeridian w z = l • H.knotMeridian w z ↔ k - l ∈ H.periodicAlexanderValues w z := by
+  rw [← sub_eq_zero, sub_eq_add_neg, ← sub_zsmul, zsmul_knotMeridian_eq_zero_iff hwz]
+
 /-- When `w` and `z` lie in different regions, the meridian has finite order exactly when the
 periodic Alexander values do not vanish, that is, exactly when the relative Alexander grading is
-not an integer. -/
+only determined modulo a nonzero subgroup of `ℤ` and depends on the chosen domain. -/
 theorem isOfFinAddOrder_knotMeridian_iff (hwz : H.basepoint w ≠ H.basepoint z) :
     IsOfFinAddOrder (H.knotMeridian w z) ↔ H.periodicAlexanderValues w z ≠ ⊥ := by
   rw [← not_iff_not, ← injective_zsmul_iff_not_isOfFinAddOrder, not_not]
   refine ⟨fun h => (AddSubgroup.eq_bot_iff_forall _).mpr fun k hk => h ?_, fun h k l hkl => ?_⟩
   · simpa using (zsmul_knotMeridian_eq_zero_iff hwz).mpr hk
-  · beta_reduce at hkl
-    rw [← sub_eq_zero, ← AddSubgroup.mem_bot, ← h, ← zsmul_knotMeridian_eq_zero_iff hwz,
-      sub_zsmul, hkl, add_neg_cancel]
+  · rw [← sub_eq_zero, ← AddSubgroup.mem_bot, ← h]
+    exact (zsmul_knotMeridian_eq_zsmul_iff hwz).mp hkl
 
 end Meridian
 
@@ -401,10 +413,9 @@ domain joins `x` to `y`, that is, when `ε(x, y)` vanishes in `CurveHomology`,
 theorem knotEpsilon_eq_relativeAlexanderGrading_smul (h : H.epsilon x y = 0) :
     H.knotEpsilon w z x y = H.relativeAlexanderGrading w z x y • H.knotMeridian w z := by
   obtain ⟨D, hD⟩ := epsilon_eq_zero_iff.mp h
-  rw [hD.knotEpsilon_eq, ← sub_eq_zero, sub_eq_add_neg, ← sub_zsmul]
-  exact zsmul_knotMeridian_eq_zero_of_mem_periodicAlexanderValues <| neg_mem_iff.mp <| by
-    simpa only [neg_sub] using
-      QuotientAddGroup.eq_iff_sub_mem.mp (hD.coe_relativeAlexanderGrading_eq (w := w) (z := z))
+  rw [hD.knotEpsilon_eq]
+  exact zsmul_knotMeridian_eq_zsmul_of_sub_mem <|
+    QuotientAddGroup.eq_iff_sub_mem.mp (hD.coe_relativeAlexanderGrading_eq (w := w) (z := z)).symm
 
 /-- When `w` and `z` lie in different regions and the periodic Alexander values vanish, a class
 `ε(x, y) = k μ` determines the relative Alexander grading `A(x, y) = k`. Such generators are
@@ -416,8 +427,8 @@ theorem relativeAlexanderGrading_eq_of_knotEpsilon_eq (hwz : H.basepoint w ≠ H
   have h : H.epsilon x y = 0 := by
     rw [← KnotCurveHomology.toCurveHomology_knotEpsilon (w := w) (z := z), hk, map_zsmul,
       KnotCurveHomology.toCurveHomology_knotMeridian, smul_zero]
-  rw [knotEpsilon_eq_relativeAlexanderGrading_smul h, ← sub_eq_zero, sub_eq_add_neg, ← sub_zsmul,
-    zsmul_knotMeridian_eq_zero_iff hwz, hA, AddSubgroup.mem_bot, sub_eq_zero] at hk
+  rw [knotEpsilon_eq_relativeAlexanderGrading_smul h, zsmul_knotMeridian_eq_zsmul_iff hwz, hA,
+    AddSubgroup.mem_bot, sub_eq_zero] at hk
   exact hk
 
 section Hat
