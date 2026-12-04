@@ -894,7 +894,8 @@ theorem mfderiv_section_apply {s : Π x : M, V x} {x : M} (hs : MDiffAt (T% s) x
     (u : TangentSpace I x) :
     mfderiv I (I.prod 𝓘(𝕜, F)) (T% s) x u = ((u, (jet I F s x).2 u) : E × F) := by
   rw [TauCeti.Manifold.mfderiv_totalSpaceMk hs, jet_snd_eq_mvfderiv]
-  rfl
+  -- `prod_apply` gives `(id u, _)`; `id u` is `u` by definition (`ContinuousLinearMap.id_apply`).
+  exact ContinuousLinearMap.prod_apply _ _ u
 
 /-- The value of a first jet, the fibre of the projection `J¹V → V`. -/
 def value (x : M) : FirstJetBundle I F V x →L[𝕜] V x :=
