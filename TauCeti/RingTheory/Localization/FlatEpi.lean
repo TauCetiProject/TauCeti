@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Localization.Isomorphism
 import Mathlib.Algebra.Category.Ring.EqualizerPushout
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Principal neighbourhoods for flat ring epimorphisms
@@ -52,18 +53,16 @@ theorem exists_bijective_awayMap_of_flat_epi {R S : Type u} [CommRing R] [CommRi
     IsLocalization.map _ (RingHom.id S) (M := M.map f) (T := q.primeCompl) (by
       intro x hx
       obtain ⟨y, hy, rfl⟩ := hx
-      exact hy)
+      simpa only [Submonoid.mem_comap, RingHom.id_apply, Ideal.mem_primeCompl_iff, Ideal.mem_comap]
+        using (Ideal.mem_primeCompl_iff (P := q.comap f)).mp hy)
   have hk : k.comp g = h := by
     apply IsLocalization.ringHom_ext M
     ext x
     simp only [RingHom.comp_apply, g, k, IsLocalization.map_eq, RingHom.id_apply]
     exact (Localization.localRingHom_to_map p q f rfl x).symm
-  have hff : g.FaithfullyFlat := by
-    refine FaithfullyFlat.iff_flat_and_comap_surjective.mpr ⟨hg, fun x ↦ ?_⟩
-    obtain ⟨y, hy⟩ := (FaithfullyFlat.iff_flat_and_comap_surjective.mp hh).2 x
-    refine ⟨PrimeSpectrum.comap k y, ?_⟩
-    have hy₂ : PrimeSpectrum.comap (k.comp g) y = x := hk.symm ▸ hy
-    exact hy₂
+  have hff : g.FaithfullyFlat :=
+    FaithfullyFlat.of_flat_of_comap_comp_surjective (g := k) hg
+      (hk.symm ▸ (FaithfullyFlat.iff_flat_and_comap_surjective.mp hh).2)
   have H := CommRingCat.isPushout_of_isLocalization f g
     (IsLocalization.map_comp M.le_comap_map) M
   have : Epi (CommRingCat.ofHom g) := H.epi_inr_of_epi
