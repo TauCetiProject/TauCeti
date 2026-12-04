@@ -41,6 +41,9 @@ identity then also holds on the Zariski closure of the image `(ρ, s)(G_F)` in a
   lift above a set of places of density one gives vanishing on `G_F`.
 * `TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_frobenius`: the same from unramifiedness on
   `Pl` and vanishing at one Frobenius lift above each place of `Pl`.
+* `TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_frobenius_of_mem_zariskiClosure`: over a
+  field `K`, the identity `P_A(B) = 0` holds on the Zariski closure, for equations over a subfield
+  `k`, of the image `{([ρ(g)], [s(g)]) : g ∈ G_F}` in bases `bM`, `bN`.
 
 ## References
 
