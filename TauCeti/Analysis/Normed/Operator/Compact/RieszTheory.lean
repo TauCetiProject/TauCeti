@@ -30,6 +30,12 @@ operators to a statement about Fredholm operators. On a general normed space a F
 also needs `A` to be a strict map, which uses the lower bound
 `IsCompactOperator.exists_pos_mul_norm_le_of_disjoint_ker` below.
 
+The stabilising range chain also gives Riesz's theorem
+`IsCompactOperator.surjective_one_sub_of_injective`: injectivity of `1 - K` implies surjectivity,
+without completeness assumptions. Over `ℝ` or `ℂ`, `IsCompactOperator.exists_sub_add_eq` gives
+Kress's finite-rank modification, using a Hahn–Banach projection onto `ker (1 - K)`; this result
+requires `RCLike 𝕜`.
+
 The kernel argument is `IsCompactOperator.finiteDimensional_eigenspace` at the eigenvalue `1`,
 and holds on any Hausdorff topological vector space. The closed-range argument uses the
 sequential criterion `ContinuousLinearMap.isClosed_range_of_exists_subseq_tendsto` from
@@ -73,12 +79,14 @@ consequence `IsCompactOperator.exists_dist_lt_of_norm_le`.
   finite dimensional.
 * `IsCompactOperator.surjective_one_sub_of_injective`: Riesz's theorem, an injective `1 - K` is
   surjective.
-* `IsCompactOperator.exists_sub_add_eq`: over `ℝ` or `ℂ`, a finite-rank modification of `1 - K`
-  through a linear map vanishing on `range (1 - K)` and injective on `ker (1 - K)` is surjective.
+* `IsCompactOperator.exists_sub_add_eq`: over `ℝ` or `ℂ`, given a linear map `β` vanishing on
+  `range (1 - K)` with a linear right inverse `ρ` and a linear map `ι` injective on
+  `ker (1 - K)`, every `b` is `x - K x + ρ (ι φ)` for some `x` and `φ ∈ ker (1 - K)`.
 
 The argument is the classical Riesz theory of compact operators; see, for example, Conway,
 *A Course in Functional Analysis*, Chapter VI, Section 5, or Rudin, *Functional Analysis*,
-Chapter 4.
+Chapter 4. The finite-rank modification follows R. Kress, *Linear Integral Equations*, 3rd ed.,
+Springer, 2014, proof of Theorem 4.15, pp. 53–55.
 -/
 
 public section
