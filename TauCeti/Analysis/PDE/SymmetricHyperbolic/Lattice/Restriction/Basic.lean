@@ -21,8 +21,9 @@ The grid point of mesh `h` at the lattice index `j : Fin n → ℤ` is `x_j = h 
 outside the box `‖x‖_∞ ≤ R`, its restriction is finitely supported for `h > 0`
 (`finite_support_comp_gridPoint`), and for `R ≥ 0` its discrete squared norm is at most
 `(2R + h)ⁿ sup_x |f x|²` (`gridNormSq_ofSupportFinite_comp_gridPoint_le`): the restriction is
-supported in the lattice box `|jᵢ| ≤ ⌊R/h⌋`, which has `(2⌊R/h⌋ + 1)ⁿ` points, and
-`h (2⌊R/h⌋ + 1) ≤ 2R + h`. For `0 < h ≤ 1` and `R ≥ 0` this gives the bound
+supported in the lattice box `|jᵢ| ≤ ⌊R/h⌋`, and `h (2⌊R/h⌋ + 1) ≤ 2R + h`. The box count is
+`gridNormSq_le_of_abs_le`: a state vanishing outside the box `|jᵢ| ≤ J` with `|v j|² ≤ M` has
+discrete squared norm at most `(h (2J + 1))ⁿ M`. For `0 < h ≤ 1` and `R ≥ 0` this gives the bound
 `(2R + 2)ⁿ sup_x |f x|²`, uniform in the mesh
 (`gridNormSq_ofSupportFinite_comp_gridPoint_le_two_mul_add_two`), and the discrete norm is at
 most `√((2R + 2)ⁿ sup_x |f x|²)` (`gridNorm_ofSupportFinite_comp_gridPoint_le_sqrt`). The support
@@ -131,20 +132,30 @@ theorem abs_le_floor_of_mem_support_ofSupportFinite_comp_gridPoint {h R : ℝ} (
   rw [Finsupp.mem_support_iff, Finsupp.ofSupportFinite_coe] at hj
   exact abs_le_floor_of_abs_gridPoint_apply_le hh (hf _ hj i)
 
-/-- The lattice box `|jᵢ| ≤ ⌊R/h⌋` has `(2⌊R/h⌋ + 1)ⁿ` points, and `hⁿ` times this count is at
-most `(2R + h)ⁿ`. -/
-private theorem pow_mul_card_latticeBox_le {h R : ℝ} (hh : 0 < h) (hR : 0 ≤ R) :
-    h ^ n * (latticeBox n h R).card ≤ (2 * R + h) ^ n := by
-  have hK : 0 ≤ ⌊R / h⌋ + 1 + ⌊R / h⌋ := by
-    have := Int.floor_nonneg.2 (div_nonneg hR hh.le)
-    omega
-  have hcard : ((latticeBox n h R).card : ℤ) = (⌊R / h⌋ + 1 + ⌊R / h⌋) ^ n := by
-    simp [latticeBox, Fintype.card_piFinset, Int.card_Icc, Int.toNat_of_nonneg hK]
-  rw [← Int.cast_natCast, hcard, Int.cast_pow, ← mul_pow]
-  refine pow_le_pow_left₀ (by positivity) ?_ n
-  have : h * ⌊R / h⌋ ≤ R := by rw [← le_div_iff₀' hh]; exact Int.floor_le _
-  push_cast
-  linarith
+/-- **Box bound.** For `h ≥ 0` and `J ≥ 0`, a state vanishing outside the lattice box `|jᵢ| ≤ J`
+with `|v j|² ≤ M` everywhere has discrete squared norm at most `(h (2J + 1))ⁿ M`. -/
+theorem gridNormSq_le_of_abs_le {h M : ℝ} (hh : 0 ≤ h) {J : ℤ} (hJ : 0 ≤ J) {v : State n N}
+    (hv : ∀ j ∈ v.support, ∀ i, |j i| ≤ J) (hM : ∀ j, v j ⬝ᵥ v j ≤ M) :
+    gridNormSq h v ≤ (h * (2 * J + 1)) ^ n * M := by
+  set B : Finset (Fin n → ℤ) := Fintype.piFinset fun _ ↦ Finset.Icc (-J) J
+  have hsub : v.support ⊆ B := fun j hj ↦
+    Fintype.mem_piFinset.2 fun i ↦ Finset.mem_Icc.2 (abs_le.1 (hv j hj i))
+  have hcard : ((B.card : ℤ) : ℝ) = (2 * J + 1) ^ n := by
+    have hK : 0 ≤ J + 1 + J := by omega
+    have : (B.card : ℤ) = (J + 1 + J) ^ n := by
+      simp [B, Fintype.card_piFinset, Int.card_Icc, Int.toNat_of_nonneg hK]
+    rw [this]
+    push_cast
+    ring
+  rw [gridNormSq_eq_sum_of_subset h v hsub]
+  calc h ^ n * ∑ j ∈ B, v j ⬝ᵥ v j ≤ h ^ n * (B.card * M) := by
+        gcongr
+        rw [← nsmul_eq_mul]
+        exact Finset.sum_le_card_nsmul _ _ _ fun j _ ↦ hM j
+    _ = (h * (2 * J + 1)) ^ n * M := by
+        rw [mul_pow, ← hcard]
+        push_cast
+        ring
 
 /-- **Restriction bound.** For `h > 0` and `R ≥ 0`, if `f` vanishes outside the box
 `‖x‖_∞ ≤ R` and `|f x|² ≤ M` everywhere, the restriction of `f` to the grid has discrete squared
@@ -154,20 +165,15 @@ theorem gridNormSq_ofSupportFinite_comp_gridPoint_le {h R M : ℝ} (hh : 0 < h) 
     (hM : ∀ x, f x ⬝ᵥ f x ≤ M) :
     gridNormSq h (Finsupp.ofSupportFinite _ (finite_support_comp_gridPoint hh hf)) ≤
       (2 * R + h) ^ n * M := by
-  set v := Finsupp.ofSupportFinite _ (finite_support_comp_gridPoint hh hf) with hv
+  have hJ : 0 ≤ ⌊R / h⌋ := Int.floor_nonneg.2 (div_nonneg hR hh.le)
   have hM0 : 0 ≤ M := (dotProduct_self_nonneg _).trans (hM 0)
-  have hsub : v.support ⊆ latticeBox n h R := fun j hj ↦
-    mem_latticeBox (abs_le_floor_of_mem_support_ofSupportFinite_comp_gridPoint hh hf j hj)
-  rw [gridNormSq_eq_sum_of_subset h _ hsub]
-  calc h ^ n * ∑ j ∈ latticeBox n h R, v j ⬝ᵥ v j
-      ≤ h ^ n * ((latticeBox n h R).card * M) := by
-        gcongr
-        rw [← nsmul_eq_mul]
-        exact Finset.sum_le_card_nsmul _ _ _ fun j _ ↦ by
-          rw [hv, Finsupp.ofSupportFinite_coe]
-          exact hM _
-    _ = (h ^ n * (latticeBox n h R).card) * M := by ring
-    _ ≤ (2 * R + h) ^ n * M := by gcongr; exact pow_mul_card_latticeBox_le hh hR
+  refine (gridNormSq_le_of_abs_le (M := M) hh.le hJ
+    (abs_le_floor_of_mem_support_ofSupportFinite_comp_gridPoint hh hf) fun j ↦ ?_).trans ?_
+  · rw [Finsupp.ofSupportFinite_coe]
+    exact hM _
+  · have : h * ⌊R / h⌋ ≤ R := by rw [← le_div_iff₀' hh]; exact Int.floor_le _
+    gcongr
+    linarith
 
 /-- **Restriction bound** for `0 < h ≤ 1` and `R ≥ 0`: if `f` vanishes outside the box
 `‖x‖_∞ ≤ R` and `|f x|² ≤ M` everywhere, the restriction of `f` to the grid has discrete squared
