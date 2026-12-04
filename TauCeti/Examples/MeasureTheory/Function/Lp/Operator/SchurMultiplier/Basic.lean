@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Matrix
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Basic
 
 /-!
@@ -18,9 +17,9 @@ These examples check the Schur multiplier `S_M(A) = T_{M · k_A}` of
   multiplies the matrix entries entrywise: `⟪δ_i, S_M(A) δ_j⟫ = M(i, j) ⟪δ_i, A δ_j⟫`, so
   `S_M([[a, b], [c, d]]) = [[a, 2b], [3c, 4d]]`. Its norm on `S₂` is `‖M‖_∞ = 4`, attained at the
   matrix unit `E₁₁`: `S_M(E₁₁) = 4 E₁₁`.
-* **The diagonal symbol.** When `μ` has no atoms, the indicator `1_{x = y}` of the diagonal is
-  `0` almost everywhere, so its Schur multiplier is `0`: a pointwise definition on the diagonal
-  would act on no Hilbert–Schmidt operator.
+* **The diagonal symbol.** When `ν` vanishes on singletons, the indicator `1_{x = y}` of the
+  diagonal is `0` almost everywhere, so its Schur multiplier is `0`: a pointwise definition on the
+  diagonal would act on no Hilbert–Schmidt operator.
 * **The zero measure.** For `μ = 0`, `S_M = 0` and `‖M‖_∞ = 0`.
 -/
 
@@ -35,35 +34,11 @@ namespace TauCeti.Examples.SchurMultiplier
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-! ### Counting measure on a finite index set -/
-
-section Count
-
-variable {ι : Type*} [MeasurableSpace ι] [MeasurableSingletonClass ι] [Countable ι]
-
-/-- **Schur multipliers act entrywise on matrices.** For counting measure,
-`⟪δ_i, S_M(A) δ_j⟫ = M(i, j) ⟪δ_i, A δ_j⟫`. -/
-theorem inner_countHilbertBasis_schurMultiplier
-    (M : Lp 𝕜 ∞ ((Measure.count : Measure ι).prod (Measure.count : Measure ι)))
-    (A : SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.count : Measure ι))
-      (Lp 𝕜 2 (Measure.count : Measure ι))) (i j : ι) :
-    ⟪L2.countHilbertBasis 𝕜 ι i,
-        (schurMultiplier M A).toContinuousLinearMap (L2.countHilbertBasis 𝕜 ι j)⟫_𝕜 =
-      M (i, j) * ⟪L2.countHilbertBasis 𝕜 ι i,
-        A.toContinuousLinearMap (L2.countHilbertBasis 𝕜 ι j)⟫_𝕜 := by
-  rw [← SchattenClass.kernel_apply_eq_inner, ← SchattenClass.kernel_apply_eq_inner]
-  exact ae_iff_of_countable.1 (SchattenClass.kernel_schurMultiplier_ae M A) (i, j) (by simp)
-
-end Count
-
 /-- The symbol `M = [[1, 2], [3, 4]]` on `Fin 2 × Fin 2`: `M(i, j) = 2 i + j + 1`. -/
 def symbol : Fin 2 × Fin 2 → 𝕜 := fun z ↦ ((2 * (z.1 : ℕ) + (z.2 : ℕ) + 1 : ℕ) : 𝕜)
 
-theorem enorm_natCast (n : ℕ) : ‖(n : 𝕜)‖ₑ = n := by
-  rw [← ofReal_norm, RCLike.norm_natCast, ENNReal.ofReal_natCast]
-
-theorem iSup_enorm_symbol : ⨆ z : Fin 2 × Fin 2, ‖symbol (𝕜 := 𝕜) z‖ₑ = 4 := by
-  simp only [symbol, enorm_natCast]
+theorem iSup_eNorm_symbol : ⨆ z : Fin 2 × Fin 2, ‖symbol (𝕜 := 𝕜) z‖ₑ = 4 := by
+  simp only [symbol, ← ofReal_norm, RCLike.norm_natCast, ENNReal.ofReal_natCast]
   refine le_antisymm (iSup_le fun z ↦ ?_) (le_iSup_of_le (1, 1) ?_)
   · fin_cases z <;> norm_num
   · norm_num
@@ -93,13 +68,13 @@ theorem inner_countHilbertBasis_schurMultiplier_symbolLp
           (L2.countHilbertBasis 𝕜 (Fin 2) j)⟫_𝕜 =
       ((2 * (i : ℕ) + (j : ℕ) + 1 : ℕ) : 𝕜) * ⟪L2.countHilbertBasis 𝕜 (Fin 2) i,
         A.toContinuousLinearMap (L2.countHilbertBasis 𝕜 (Fin 2) j)⟫_𝕜 := by
-  rw [inner_countHilbertBasis_schurMultiplier, symbolLp_apply]
+  rw [SchattenClass.inner_countHilbertBasis_schurMultiplier, symbolLp_apply]
   rfl
 
 /-- `‖M‖_∞ = 4` for `M = [[1, 2], [3, 4]]`. -/
 theorem norm_symbolLp : ‖symbolLp 𝕜‖ = 4 := by
   rw [symbolLp, Lp.norm_toLp, eLpNorm_exponent_top,
-    eLpNormEssSup_eq_iSup (fun z ↦ by simp), iSup_enorm_symbol]
+    eLpNormEssSup_eq_iSup (fun z ↦ by simp), iSup_eNorm_symbol]
   · simp
   · exact (measurable_of_countable _).aestronglyMeasurable
 
@@ -115,28 +90,28 @@ def matrixUnitOneOne :
   kernelUnitary 𝕜 _ _
     (indicatorConstLp 2 (measurableSet_singleton ((1 : Fin 2), (1 : Fin 2))) (by simp) 1)
 
+/-- The kernel of `E₁₁` is the indicator `1_{(1, 1)}`. -/
+@[simp]
+theorem kernel_matrixUnitOneOne :
+    SchattenClass.kernel (matrixUnitOneOne (𝕜 := 𝕜)) =
+      indicatorConstLp 2 (measurableSet_singleton ((1 : Fin 2), (1 : Fin 2))) (by simp) 1 := by
+  rw [matrixUnitOneOne, ← kernelUnitary_symm_apply, LinearIsometryEquiv.symm_apply_apply]
+
 /-- **Check: the norm `4` is attained at `E₁₁`**: `S_M(E₁₁) = 4 E₁₁`. -/
 theorem schurMultiplier_symbolLp_matrixUnitOneOne :
     schurMultiplier (symbolLp 𝕜) matrixUnitOneOne = (4 : 𝕜) • matrixUnitOneOne := by
   refine SchattenClass.kernel_injective (Lp.ext ?_)
   rw [SchattenClass.kernel_smul]
   refine ae_iff_of_countable.2 fun z _ ↦ ?_
-  have h₁ := ae_iff_of_countable.1 (SchattenClass.kernel_schurMultiplier_ae (symbolLp 𝕜)
-    (matrixUnitOneOne (𝕜 := 𝕜))) z (by simp)
-  have h₂ := ae_iff_of_countable.1 (Lp.coeFn_smul (4 : 𝕜)
-    (SchattenClass.kernel (matrixUnitOneOne (𝕜 := 𝕜)))) z (by simp)
-  have h₃ := ae_iff_of_countable.1 (indicatorConstLp_coeFn (p := 2)
-    (μ := (Measure.count : Measure (Fin 2)).prod (Measure.count : Measure (Fin 2)))
-    (hs := measurableSet_singleton ((1 : Fin 2), (1 : Fin 2))) (hμs := by simp)
-    (c := (1 : 𝕜))) z (by simp)
-  simp only [matrixUnitOneOne, kernelUnitary_apply, SchattenClass.kernel_integralOperatorL2S2]
-    at h₁ h₂ ⊢
-  rw [h₁, h₂, symbolLp_apply, Pi.smul_apply, smul_eq_mul]
-  simp only [h₃]
+  rw [ae_iff_of_countable.1 (SchattenClass.kernel_schurMultiplier_ae _ _) z (by simp),
+    ae_iff_of_countable.1 (Lp.coeFn_smul _ _) z (by simp), Pi.smul_apply, smul_eq_mul]
+  beta_reduce
+  rw [kernel_matrixUnitOneOne, ae_iff_of_countable.1 indicatorConstLp_coeFn z (by simp),
+    symbolLp_apply]
   by_cases hz : z = (1, 1)
   · subst hz
     simp [symbol]
-  · simp [Set.indicator_of_notMem (show z ∉ ({(1, 1)} : Set (Fin 2 × Fin 2)) from hz)]
+  · simp [hz]
 
 /-! ### The diagonal symbol -/
 

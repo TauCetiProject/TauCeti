@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
-public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Unitary
+public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Matrix
 
 /-!
 # Schur multipliers on Hilbert–Schmidt operators
@@ -28,6 +28,8 @@ properties of multiplication operators transfer.
   Since the symbol is a class in `L^∞`, `S_M` depends only on the almost-everywhere class of `M`.
 * For the Hilbert–Schmidt pairing `⟪A, B⟫ = Tr (A† B)`, the adjoint of `S_M` is `S_{star M}`:
   `Tr ((S_M A)† B) = Tr (A† S_{star M} B)`.
+* For counting measures `S_M` acts entrywise on matrices:
+  `⟪δ_i, S_M(A) δ_j⟫ = M(i, j) ⟪δ_i, A δ_j⟫`.
 
 ## Main declarations
 
@@ -41,6 +43,17 @@ properties of multiplication operators transfer.
   `TauCeti.schurMultiplier_injective`.
 * `TauCeti.trace_adjoint_schurMultiplier_comp`: the adjoint of `S_M` for the Hilbert–Schmidt
   pairing is `S_{star M}`.
+* `TauCeti.SchattenClass.inner_countHilbertBasis_schurMultiplier`: `S_M` acts entrywise on
+  matrices for counting measures.
+
+## References
+
+* V. Lafforgue and M. de la Salle, *Noncommutative Lp-spaces without the completely bounded
+  approximation property*, Duke Math. J. **160** (2011), 71–116, for Schur multipliers on `S₂`
+  defined through kernels and `‖S_M‖ = ‖M‖_∞`.
+* J. M. Conde-Alonso, A. M. González-Pérez, J. Parcet and E. Tablate, *Schur multipliers in
+  Schatten–von Neumann classes*, Ann. of Math. (2) **198** (2023), 1229–1260, for Schur
+  multipliers on `S₂` and their algebra.
 -/
 
 public section
@@ -55,12 +68,6 @@ namespace TauCeti
 variable {α β 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
   {μ : Measure α} {ν : Measure β} [SigmaFinite μ] [SigmaFinite ν]
 
-variable (𝕜 μ ν) in
-/-- The kernel unitary `L²(μ ⊗ ν) ≃ S₂(L²(ν), L²(μ))` as a continuous linear equivalence. -/
-abbrev kernelContinuousLinearEquiv :
-    Lp 𝕜 2 (μ.prod ν) ≃L[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) :=
-  (kernelUnitary 𝕜 μ ν).toContinuousLinearEquiv
-
 variable (μ ν) in
 /-- **Schur multipliers as an algebra homomorphism.** The symbol `M ∈ L^∞(μ ⊗ ν)` acts on
 `S₂(L²(ν), L²(μ))` by `S_M(A) = T_{M · k_A}`: the multiplication operator by `M` on `L²(μ ⊗ ν)`,
@@ -68,7 +75,7 @@ transported along the kernel unitary. -/
 def schurMultiplierAlgHom :
     Lp 𝕜 ∞ (μ.prod ν) →ₐ[𝕜]
       (SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) →L[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) :=
-  (kernelContinuousLinearEquiv 𝕜 μ ν).conjContinuousAlgEquiv.toAlgHom.comp
+  (kernelUnitary 𝕜 μ ν).toContinuousLinearEquiv.conjContinuousAlgEquiv.toAlgHom.comp
     (multiplicationStarAlgHom (μ.prod ν) 𝕜).toAlgHom
 
 /-- The **Schur multiplier** `S_M` with symbol `M ∈ L^∞(μ ⊗ ν)`: the bounded operator on
@@ -77,6 +84,7 @@ def schurMultiplier (M : Lp 𝕜 ∞ (μ.prod ν)) :
     SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) →L[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) :=
   schurMultiplierAlgHom μ ν M
 
+@[simp]
 theorem schurMultiplierAlgHom_apply (M : Lp 𝕜 ∞ (μ.prod ν)) :
     schurMultiplierAlgHom μ ν M = schurMultiplier M :=
   (rfl)
@@ -86,7 +94,7 @@ theorem schurMultiplier_apply (M : Lp 𝕜 ∞ (μ.prod ν))
     (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) :
     schurMultiplier M A =
       kernelUnitary 𝕜 μ ν (multiplicationOperator M (SchattenClass.kernel A)) := by
-  simp [schurMultiplier, schurMultiplierAlgHom]
+  simp [← schurMultiplierAlgHom_apply, schurMultiplierAlgHom]
 
 /-- `S_M` is the multiplication operator by `M` on `L²(μ ⊗ ν)`, conjugated by the kernel
 unitary. -/
@@ -134,10 +142,8 @@ theorem norm_schurMultiplier (M : Lp 𝕜 ∞ (μ.prod ν)) : ‖schurMultiplier
 
 /-- `M ↦ S_M` is an isometry from `L^∞(μ ⊗ ν)` into the bounded operators on `S₂`. -/
 theorem isometry_schurMultiplier :
-    Isometry (schurMultiplier : Lp 𝕜 ∞ (μ.prod ν) → _) := by
-  refine Isometry.of_dist_eq fun M N ↦ ?_
-  rw [_root_.dist_eq_norm, _root_.dist_eq_norm, ← schurMultiplierAlgHom_apply,
-    ← schurMultiplierAlgHom_apply, ← map_sub, schurMultiplierAlgHom_apply, norm_schurMultiplier]
+    Isometry (schurMultiplier : Lp 𝕜 ∞ (μ.prod ν) → _) :=
+  AddMonoidHomClass.isometry_of_norm (schurMultiplierAlgHom μ ν) norm_schurMultiplier
 
 /-- `M ↦ S_M` is injective on classes in `L^∞(μ ⊗ ν)`. -/
 theorem schurMultiplier_injective :
@@ -166,6 +172,18 @@ theorem schurMultiplier_zero :
 theorem schurMultiplier_add (M N : Lp 𝕜 ∞ (μ.prod ν)) :
     schurMultiplier (M + N) = schurMultiplier M + schurMultiplier N :=
   map_add (schurMultiplierAlgHom μ ν) M N
+
+/-- `S_{-M} = -S_M`. -/
+@[simp]
+theorem schurMultiplier_neg (M : Lp 𝕜 ∞ (μ.prod ν)) :
+    schurMultiplier (-M) = -schurMultiplier M :=
+  map_neg (schurMultiplierAlgHom μ ν) M
+
+/-- `S_{M - N} = S_M - S_N`. -/
+@[simp]
+theorem schurMultiplier_sub (M N : Lp 𝕜 ∞ (μ.prod ν)) :
+    schurMultiplier (M - N) = schurMultiplier M - schurMultiplier N :=
+  map_sub (schurMultiplierAlgHom μ ν) M N
 
 /-- `S_{cM} = c S_M`. -/
 @[simp]
@@ -196,5 +214,20 @@ theorem trace_adjoint_schurMultiplier_comp (M : Lp 𝕜 ∞ (μ.prod ν))
       (ContinuousLinearMap.adjoint A.toContinuousLinearMap ∘L
         (schurMultiplier (star M) B).toContinuousLinearMap).trace := by
   rw [← SchattenClass.inner_kernel, ← SchattenClass.inner_kernel, inner_kernel_schurMultiplier]
+
+/-- **Schur multipliers act entrywise on matrices.** For counting measures,
+`⟪δ_i, S_M(A) δ_j⟫ = M(i, j) ⟪δ_i, A δ_j⟫`. -/
+theorem SchattenClass.inner_countHilbertBasis_schurMultiplier {ι κ : Type*} [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [Countable ι] [MeasurableSpace κ] [MeasurableSingletonClass κ]
+    [Countable κ]
+    (M : Lp 𝕜 ∞ ((Measure.count : Measure ι).prod (Measure.count : Measure κ)))
+    (A : SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.count : Measure κ))
+      (Lp 𝕜 2 (Measure.count : Measure ι))) (i : ι) (j : κ) :
+    ⟪L2.countHilbertBasis 𝕜 ι i,
+        (schurMultiplier M A).toContinuousLinearMap (L2.countHilbertBasis 𝕜 κ j)⟫_𝕜 =
+      M (i, j) * ⟪L2.countHilbertBasis 𝕜 ι i,
+        A.toContinuousLinearMap (L2.countHilbertBasis 𝕜 κ j)⟫_𝕜 := by
+  rw [← kernel_apply_eq_inner, ← kernel_apply_eq_inner]
+  exact ae_iff_of_countable.1 (kernel_schurMultiplier_ae M A) (i, j) (by simp)
 
 end TauCeti
