@@ -9,8 +9,8 @@ public import TauCeti.Analysis.PDE.Vortex.Divisor.Normalized
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.RealChart
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Laplacian
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.PDE.Vortex.FramedGauge.SmoothDivisor
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
-import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 
 /-!
 # Smooth dependence of the gauge Laplacian and its inverse on the field
@@ -135,45 +135,6 @@ theorem contDiff_realSobolevGaugeLaplacian (hk : 1 ≤ k) :
 
 /-! ### Comparison with the gauge Laplacian of a field -/
 
-/-- **Green's identity for the gauge Laplacian.** For a `C²` function `g` and a smooth compactly
-supported `φ`, `∫ g · d₀* d₀ φ = ∫ (-Δg + (p² + q²) g) φ` at any continuous field. -/
-private theorem integral_mul_gaugeAdjoint_gaugeDirection_eq {x : ℂ → EuclideanSpace ℝ (Fin 4)}
-    (hx : Continuous x) {g φ : ℂ → ℝ} (hg : ContDiff ℝ 2 g) (hφ : ContDiff ℝ ∞ φ)
-    (hc : HasCompactSupport φ) :
-    ∫ z, g z * gaugeAdjoint x (gaugeDirection x φ) z =
-      ∫ z, (-Δ g z + (x z 2 ^ 2 + x z 3 ^ 2) * g z) * φ z := by
-  have hφ2 : ContDiff ℝ 2 φ := hφ.of_le (by simp)
-  have hV : Continuous fun z ↦ (x z 2 ^ 2 + x z 3 ^ 2) * g z :=
-    ((((EuclideanSpace.proj 2).continuous.comp hx).pow 2).add
-      (((EuclideanSpace.proj 3).continuous.comp hx).pow 2)).mul hg.continuous
-  have hint₁ : Integrable fun z ↦ Δ φ z * g z :=
-    (hφ2.continuous_laplacian.mul hg.continuous).integrable_of_hasCompactSupport
-      hc.laplacian.mul_right
-  have hint₂ : Integrable fun z ↦ φ z * Δ g z :=
-    (hφ.continuous.mul hg.continuous_laplacian).integrable_of_hasCompactSupport hc.mul_right
-  have hint₃ : Integrable fun z ↦ (x z 2 ^ 2 + x z 3 ^ 2) * g z * φ z :=
-    (hV.mul hφ.continuous).integrable_of_hasCompactSupport hc.mul_left
-  -- Green's second identity moves the Laplacian from `φ` to `g`.
-  have hgreen : ∫ z, Δ φ z * g z = ∫ z, φ z * Δ g z := by
-    let ψ : TestFunction (⊤ : TopologicalSpace.Opens ℂ) ℝ ⊤ :=
-      ⟨φ, hφ.of_le (by simp), hc, Set.subset_univ _⟩
-    have h := hg.contDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian (μ := volume) ψ
-    simp only [smul_eq_mul] at h
-    exact h
-  rw [integral_mul_gaugeAdjoint_gaugeDirection hφ2]
-  calc ∫ z, g z * (-Δ φ z + (x z 2 ^ 2 + x z 3 ^ 2) * φ z)
-      = ∫ z, ((x z 2 ^ 2 + x z 3 ^ 2) * g z * φ z - Δ φ z * g z) :=
-        integral_congr_ae (Filter.Eventually.of_forall fun z ↦ by
-          dsimp only
-          ring)
-    _ = (∫ z, (x z 2 ^ 2 + x z 3 ^ 2) * g z * φ z) - ∫ z, Δ φ z * g z := integral_sub hint₃ hint₁
-    _ = (∫ z, (x z 2 ^ 2 + x z 3 ^ 2) * g z * φ z) - ∫ z, φ z * Δ g z := by rw [hgreen]
-    _ = ∫ z, ((x z 2 ^ 2 + x z 3 ^ 2) * g z * φ z - φ z * Δ g z) := (integral_sub hint₃ hint₂).symm
-    _ = ∫ z, (-Δ g z + (x z 2 ^ 2 + x z 3 ^ 2) * g z) * φ z :=
-        integral_congr_ae (Filter.Eventually.of_forall fun z ↦ by
-          dsimp only
-          ring)
-
 /-- **The real gauge Laplacian is `realGaugeLaplacian`.** For `k ≥ 2`, at the real coordinates
 of a field `x` of `A_m^(k+1)`, the gauge Laplacian in the real chart is the gauge Laplacian
 `d₀* d₀ = -Δ + (p² + q²)` of `x` from the real elements of `H^(k+2)(ℂ)` onto those of
@@ -221,8 +182,8 @@ theorem realSobolevGaugeLaplacian_realSubRef (hk : 2 ≤ k)
   symm
   rw [ContinuousLinearEquiv.coe_coe, realGaugeLaplacian_eq_iff (by omega) (by omega) hk]
   intro φ hφ hc
-  rw [hL]
-  exact integral_mul_gaugeAdjoint_gaugeDirection_eq x.continuous hg hφ hc
+  rw [hL, integral_mul_gaugeAdjoint_gaugeDirection (hφ.of_le (by simp))]
+  exact integral_mul_neg_laplacian_add_mul_eq_integral_neg_laplacian_add_mul_mul hg φ hφ hc
 
 /-! ### Families of fields -/
 
@@ -268,13 +229,8 @@ theorem contDiff_realGaugeLaplacian_symm_normalizedVortex (hm : 0 < m) (f : Cont
           exact (SobolevFieldSpace.normalizedVortex hm f _ c).mem_framedFieldSpace)
         (SobolevFieldSpace.normalizedVortex hm f ((k : ℝ) + 1) c).continuous).symm :
           realSubmodule ℂ (k.cast_nonneg : (0 : ℝ) ≤ k) →L[ℝ]
-          realSubmodule ℂ (Nat.cast_nonneg (k + 2) : (0 : ℝ) ≤ ((k + 2 : ℕ) : ℝ))) := by
-  refine contDiff_realGaugeLaplacian_symm hk ?_
-  have h := (realPartPi ℂ (k.cast_add_one_pos (α := ℝ)).le (ι := Fin 4)).contDiff.comp
-    (SobolevFieldSpace.contDiff_subRef_normalizedVortex hm f (k.cast_add_one_pos (α := ℝ)).le)
-  convert h using 1
-  funext c
-  ext j : 1
-  rw [SobolevFieldSpace.realSubRef_eq_realPartCLM_subRef, Function.comp_apply, realPartPi_apply]
+          realSubmodule ℂ (Nat.cast_nonneg (k + 2) : (0 : ℝ) ≤ ((k + 2 : ℕ) : ℝ))) :=
+  contDiff_realGaugeLaplacian_symm hk
+    (SobolevFieldSpace.contDiff_realSubRef_normalizedVortex hm f _)
 
 end TauCeti.Vortex
