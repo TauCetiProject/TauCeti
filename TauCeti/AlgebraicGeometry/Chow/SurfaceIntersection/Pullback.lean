@@ -13,9 +13,13 @@ public import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Pullback
 # The surface intersection pairing under pullback along a point blowup
 
 The surface intersection number `L · M = χ(𝒪) − χ(L⁻¹) − χ(M⁻¹) + χ(L⁻¹ ⊗ M⁻¹)` is built from
-Euler characteristics of line bundles. A morphism `f : X ⟶ Y` over a field with `𝒪_Y ≅ f_* 𝒪_X`
-and vanishing positive higher direct images of `𝒪_X` preserves these Euler characteristics, so
-pulling back along `f` preserves the intersection pairing: `f^*L · f^*M = L · M`.
+the truncated Euler characteristics `χ = Σ_{i<3} (−1)ⁱ dim_k Hⁱ` of line bundles, that is
+`Scheme.Modules.eulerCharBelow k _ _ 3`. These are defined on arbitrary schemes over a field; they
+agree with the ordinary Euler characteristics only when the cohomology groups are
+finite-dimensional and vanish in degrees `≥ 3`, for instance on a proper scheme of dimension at most
+two. A morphism `f : X ⟶ Y` over a field with `𝒪_Y ≅ f_* 𝒪_X` and vanishing positive higher direct
+images of `𝒪_X` preserves these truncated Euler characteristics, so pulling back along `f`
+preserves the intersection pairing: `f^*L · f^*M = L · M`. No finiteness hypothesis is needed.
 
 The blowup `π : X' ⟶ X` of a locally Noetherian scheme at a closed point whose local ring is
 regular of dimension two is such a morphism. Hence the pullback `π^*` along the blowup of a

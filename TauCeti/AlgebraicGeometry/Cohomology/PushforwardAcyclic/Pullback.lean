@@ -19,8 +19,10 @@ of `Y`, so that `𝒪_Y ≅ f_* 𝒪_X`, and whose positive higher direct images
 the projection formula, a finite locally free sheaf `E` on `Y` is then the direct image of its
 pullback, and `f^*E` has no positive higher direct images either. The Leray comparison for acyclic
 direct images then identifies `Hⁿ(Y, E)` with `Hⁿ(X, f^*E)` in every degree. In particular `f`
-preserves the Euler characteristics of line bundles. Blowups of regular surfaces at closed points
-are the motivating examples.
+preserves the truncated Euler characteristics `Σ_{i<n} (−1)ⁱ dim Hⁱ` of line bundles for every
+`n`; these are the ordinary Euler characteristics when the cohomology is finite-dimensional and
+vanishes in degrees `≥ n`. Blowups of regular surfaces at closed points are the motivating
+examples.
 
 ## Main results
 
