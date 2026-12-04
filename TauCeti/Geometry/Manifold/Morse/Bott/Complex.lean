@@ -678,70 +678,17 @@ theorem chainComplex_X
 
 end Grading
 
-/-! ### Isomorphisms of Bott chain complexes -/
-
-section IsoOfLinearEquiv
-
-universe v
-
-variable {R : Type*} [Ring R] {M M' : ι → Type v} [∀ C, AddCommGroup (M C)] [∀ C, Module R (M C)]
-  [∀ C, AddCommGroup (M' C)] [∀ C, Module R (M' C)]
-  (B : BottChainData R ι M) (B' : BottChainData R ι M') {S : ∀ C, ℤ → Submodule R (M C)}
-  {S' : ∀ C, ℤ → Submodule R (M' C)}
-  (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
-  (hpushforward : ∀ C D j, ∀ x ∈ S C j,
-    B.pushforward C D x ∈ S D (j + bottDegreeShift B.rank C D))
-  (hboundary' : ∀ C j, ∀ x ∈ S' C j, B'.boundary C x ∈ S' C (j - 1))
-  (hpushforward' : ∀ C D j, ∀ x ∈ S' C j,
-    B'.pushforward C D x ∈ S' D (j + bottDegreeShift B'.rank C D))
-  (e : (∀ C, M C) ≃ₗ[R] ∀ C, M' C)
-  (he : ∀ k, (B.totalDegree S k).map (e : (∀ C, M C) →ₗ[R] ∀ C, M' C) = B'.totalDegree S' k)
-  (hd : ∀ x, B'.differential (e x) = e (B.differential x))
-
-/-- **An isomorphism of Bott chain complexes from a change of chains**: a linear equivalence `e`
-of the chains that maps the total-degree pieces of `B` onto those of `B'` and intertwines the two
-Bott differentials is an isomorphism from the Bott chain complex of `B` to that of `B'`. -/
-noncomputable def chainComplexIsoOfLinearEquiv :
-    B.chainComplex hboundary hpushforward ≅ B'.chainComplex hboundary' hpushforward' :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun k ↦ ((e.ofSubmodules _ _ (he k)).toModuleIso :
-      (B.chainComplex hboundary hpushforward).X k ≅ _)) <| by
-    rintro _ k rfl
-    ext x : 2
-    refine Subtype.ext ?_
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
-    -- The terms of `chainComplex` are the total-degree pieces only by definition, so the
-    -- differentials are evaluated through `chainComplex_d_apply` on the underlying chains, on
-    -- which the restriction of `e` is `e`.
-    exact (B'.chainComplex_d_apply hboundary' hpushforward' k _).trans
-      ((hd x.val).trans (congrArg e (B.chainComplex_d_apply hboundary hpushforward k x).symm))
-
-/-- The isomorphism of Bott chain complexes is `e` on chains. -/
-@[simp]
-theorem chainComplexIsoOfLinearEquiv_hom_f_apply (k : ℤ) (x : B.totalDegree S k) :
-    (((B.chainComplexIsoOfLinearEquiv B' hboundary hpushforward hboundary' hpushforward' e he
-        hd).hom.f k).hom x : B'.totalDegree S' k).val = e x.val :=
-  (rfl)
-
-/-- The inverse of the isomorphism of Bott chain complexes is `e.symm` on chains. -/
-@[simp]
-theorem chainComplexIsoOfLinearEquiv_inv_f_apply (k : ℤ) (x : B'.totalDegree S' k) :
-    (((B.chainComplexIsoOfLinearEquiv B' hboundary hpushforward hboundary' hpushforward' e he
-        hd).inv.f k).hom x : B.totalDegree S k).val = e.symm x.val :=
-  (rfl)
-
-end IsoOfLinearEquiv
-
 /-! ### Chain maps and homotopies of Bott chain complexes -/
 
 section Hom
 
-universe v
+universe u v
 
-variable {R : Type*} [Ring R] {M M' M'' : ι → Type v} [∀ C, AddCommGroup (M C)]
+variable {ι ι' ι'' : Type u} [Fintype ι] [Fintype ι'] [Fintype ι''] {R : Type*} [Ring R]
+  {M : ι → Type v} {M' : ι' → Type v} {M'' : ι'' → Type v} [∀ C, AddCommGroup (M C)]
   [∀ C, Module R (M C)] [∀ C, AddCommGroup (M' C)] [∀ C, Module R (M' C)]
   [∀ C, AddCommGroup (M'' C)] [∀ C, Module R (M'' C)]
-  (B : BottChainData R ι M) (B' : BottChainData R ι M') (B'' : BottChainData R ι M'')
+  (B : BottChainData R ι M) (B' : BottChainData R ι' M') (B'' : BottChainData R ι'' M'')
   {S : ∀ C, ℤ → Submodule R (M C)} {S' : ∀ C, ℤ → Submodule R (M' C)}
   {S'' : ∀ C, ℤ → Submodule R (M'' C)}
   (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
@@ -864,9 +811,83 @@ noncomputable def chainComplexHomotopy :
     (Homotopy.nullHomotopy' (B.chainComplexHomotopyComponent B' hboundary hpushforward hboundary'
       hpushforward' h hh))
 
+/-- The homotopy from total degree `i` to total degree `j = i + 1` is `h` on chains. -/
+theorem chainComplexHomotopy_hom_apply {i j : ℤ} (hij : i + 1 = j)
+    (x : (B.chainComplex hboundary hpushforward).X i) :
+    ((((B.chainComplexHomotopy B' hboundary hpushforward hboundary' hpushforward' h hg hdg hh
+        hfg).hom i j).hom x : B'.totalDegree S' j)).val = h (x : B.totalDegree S i).val := by
+  have hhom : (B.chainComplexHomotopy B' hboundary hpushforward hboundary' hpushforward' h hg hdg
+      hh hfg).hom i j =
+      B.chainComplexHomotopyComponent B' hboundary hpushforward hboundary' hpushforward' h hh i j
+        hij := by
+    simp only [chainComplexHomotopy, Homotopy.equivSubZero, Equiv.coe_fn_symm_mk,
+      Homotopy.trans_hom, Homotopy.ofEq_hom, Homotopy.nullHomotopy'_hom, Pi.zero_apply,
+      ComplexShape.down_Rel, hij, ↓reduceDIte, zero_add]
+  rw [hhom]
+  exact LinearMap.coe_restrict_apply (fun _ hx ↦ hij ▸ hh i _ hx) x
+
 end Homotopy
 
 end Hom
+
+/-! ### Isomorphisms of Bott chain complexes -/
+
+section IsoOfLinearEquiv
+
+universe v
+
+variable {R : Type*} [Ring R] {M M' : ι → Type v} [∀ C, AddCommGroup (M C)] [∀ C, Module R (M C)]
+  [∀ C, AddCommGroup (M' C)] [∀ C, Module R (M' C)]
+  (B : BottChainData R ι M) (B' : BottChainData R ι M') {S : ∀ C, ℤ → Submodule R (M C)}
+  {S' : ∀ C, ℤ → Submodule R (M' C)}
+  (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
+  (hpushforward : ∀ C D j, ∀ x ∈ S C j,
+    B.pushforward C D x ∈ S D (j + bottDegreeShift B.rank C D))
+  (hboundary' : ∀ C j, ∀ x ∈ S' C j, B'.boundary C x ∈ S' C (j - 1))
+  (hpushforward' : ∀ C D j, ∀ x ∈ S' C j,
+    B'.pushforward C D x ∈ S' D (j + bottDegreeShift B'.rank C D))
+  (e : (∀ C, M C) ≃ₗ[R] ∀ C, M' C)
+  (he : ∀ k, (B.totalDegree S k).map (e : (∀ C, M C) →ₗ[R] ∀ C, M' C) = B'.totalDegree S' k)
+  (hd : ∀ x, B'.differential (e x) = e (B.differential x))
+
+/-- **An isomorphism of Bott chain complexes from a change of chains**: a linear equivalence `e`
+of the chains that maps the total-degree pieces of `B` onto those of `B'` and intertwines the two
+Bott differentials is an isomorphism from the Bott chain complex of `B` to that of `B'`. -/
+noncomputable def chainComplexIsoOfLinearEquiv :
+    B.chainComplex hboundary hpushforward ≅ B'.chainComplex hboundary' hpushforward' where
+  hom := B.chainComplexHom B' hboundary hpushforward hboundary' hpushforward' e
+    (fun k x hx ↦ he k ▸ Submodule.mem_map_of_mem hx) hd
+  inv := B'.chainComplexHom B hboundary' hpushforward' hboundary hpushforward e.symm
+    (fun k x hx ↦ by
+      rw [← he k, Submodule.map_equiv_eq_comap_symm] at hx
+      exact hx)
+    (fun x ↦ e.injective (by
+      simp only [LinearEquiv.coe_toLinearMap]
+      rw [← hd, e.apply_symm_apply, e.apply_symm_apply]))
+  hom_inv_id := by
+    rw [chainComplexHom_comp_chainComplexHom]
+    ext k x : 3
+    exact Subtype.ext (e.symm_apply_apply x.val)
+  inv_hom_id := by
+    rw [chainComplexHom_comp_chainComplexHom]
+    ext k x : 3
+    exact Subtype.ext (e.apply_symm_apply x.val)
+
+/-- The isomorphism of Bott chain complexes is `e` on chains. -/
+@[simp]
+theorem chainComplexIsoOfLinearEquiv_hom_f_apply (k : ℤ) (x : B.totalDegree S k) :
+    (((B.chainComplexIsoOfLinearEquiv B' hboundary hpushforward hboundary' hpushforward' e he
+        hd).hom.f k).hom x : B'.totalDegree S' k).val = e x.val :=
+  (rfl)
+
+/-- The inverse of the isomorphism of Bott chain complexes is `e.symm` on chains. -/
+@[simp]
+theorem chainComplexIsoOfLinearEquiv_inv_f_apply (k : ℤ) (x : B'.totalDegree S' k) :
+    (((B.chainComplexIsoOfLinearEquiv B' hboundary hpushforward hboundary' hpushforward' e he
+        hd).inv.f k).hom x : B.totalDegree S k).val = e.symm x.val :=
+  (rfl)
+
+end IsoOfLinearEquiv
 
 /-! ### Reversing the orientations of the negative-normal lines -/
 

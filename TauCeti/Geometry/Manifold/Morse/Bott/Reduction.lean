@@ -625,32 +625,30 @@ include hv hpushforward hincl hhomotopy in
 theorem reduction_incl_mem_totalDegree {k : ℤ} {y : ∀ C, N C}
     (hy : y ∈ (B.transfer c).totalDegree T k) :
     (B.reduction c v hv).incl y ∈ B.totalDegree S k := by
-  have hi : (B.diagonalContraction c).incl y ∈ B.totalDegree S k := by
-    simpa using (B.isHomogeneous_diagonalContraction_incl c hincl).map_mem hy
-  rw [reduction_incl, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.comp_apply]
-  refine sub_mem hi ?_
-  simpa using (B.isHomogeneous_diagonalContraction_homotopy c hhomotopy).map_mem
-    ((B.isHomogeneous_perturbationSeries c v hv hpushforward hhomotopy).map_mem hi)
+  rw [reduction, LinearSpecialContraction.copy_incl]
+  simpa only [add_zero] using ((B.diagonalContraction c).isHomogeneous_perturb_incl
+    (B.isHomogeneous_diagonalContraction_incl c hincl)
+    (by simpa only [neg_neg] using B.isHomogeneous_diagonalContraction_homotopy c hhomotopy)
+    (B.isHomogeneous_perturbationSeries c v hv hpushforward hhomotopy) _ _).map_mem hy
 
 include hv hpushforward hproj hhomotopy in
 /-- The projection of the reduction preserves the total degree. -/
 theorem reduction_proj_mem_totalDegree {k : ℤ} {x : ∀ C, M C} (hx : x ∈ B.totalDegree S k) :
     (B.reduction c v hv).proj x ∈ (B.transfer c).totalDegree T k := by
-  have hp := B.isHomogeneous_diagonalContraction_proj c hproj
-  rw [reduction_proj, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.comp_apply]
-  refine sub_mem (by simpa using hp.map_mem hx) ?_
-  simpa using hp.map_mem ((B.isHomogeneous_perturbationSeries c v hv hpushforward hhomotopy).map_mem
-    ((B.isHomogeneous_diagonalContraction_homotopy c hhomotopy).map_mem hx))
+  rw [reduction, LinearSpecialContraction.copy_proj]
+  simpa only [add_zero] using ((B.diagonalContraction c).isHomogeneous_perturb_proj
+    (B.isHomogeneous_diagonalContraction_proj c hproj)
+    (by simpa only [neg_neg] using B.isHomogeneous_diagonalContraction_homotopy c hhomotopy)
+    (B.isHomogeneous_perturbationSeries c v hv hpushforward hhomotopy) _ _).map_mem hx
 
 include hv hpushforward hhomotopy in
 /-- The homotopy of the reduction raises the total degree by one. -/
 theorem reduction_homotopy_mem_totalDegree {k : ℤ} {x : ∀ C, M C} (hx : x ∈ B.totalDegree S k) :
     (B.reduction c v hv).homotopy x ∈ B.totalDegree S (k + 1) := by
-  have hh := B.isHomogeneous_diagonalContraction_homotopy c hhomotopy
-  rw [reduction_homotopy, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.comp_apply]
-  refine sub_mem (hh.map_mem hx) ?_
-  simpa using hh.map_mem ((B.isHomogeneous_perturbationSeries c v hv hpushforward hhomotopy).map_mem
-    (hh.map_mem hx))
+  rw [reduction, LinearSpecialContraction.copy_homotopy]
+  simpa only [neg_neg] using ((B.diagonalContraction c).isHomogeneous_perturb_homotopy
+    (by simpa only [neg_neg] using B.isHomogeneous_diagonalContraction_homotopy c hhomotopy)
+    (B.isHomogeneous_perturbationSeries c v hv hpushforward hhomotopy) _ _).map_mem hx
 
 end TauCeti.BottChainData
 

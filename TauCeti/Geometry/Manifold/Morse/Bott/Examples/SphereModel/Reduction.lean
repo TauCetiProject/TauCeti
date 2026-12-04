@@ -191,7 +191,9 @@ noncomputable def fourComponentSphereReductionHomotopyEquiv :
       (fun k ↦ by
         ext x
         simp [mem_totalDegree_iff, hrank])
-      (fun x ↦ by rw [B.transfer_eq_fourComponentSphere c hrank hdim hreceive hemit hcomp]; rfl) ≪≫
+      (fun x ↦ by
+        rw [B.transfer_eq_fourComponentSphere c hrank hdim hreceive hemit hcomp,
+          LinearEquiv.refl_apply, LinearEquiv.refl_apply]) ≪≫
     eqToIso (fourComponentSphereComplex_def (R := R)).symm
 
 /-- **`H₂ = R` for the Bott chain complex of the four-component sphere**, through its homotopy
