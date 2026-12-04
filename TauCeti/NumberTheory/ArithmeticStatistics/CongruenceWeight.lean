@@ -16,6 +16,11 @@ A `CongruenceWeight` supplies one unit-interval-valued factor at each place. Its
 is the Euler product along the localization maps. The predicates `ConvergesTo`,
 `IsLocallyConstantAE`, and `IsAcceptable` express pointwise convergence, local constancy
 off closed null sets, and eventual triviality off prescribed bad loci, respectively.
+Congruence weights form a commutative monoid by pointwise multiplication of their factors.
+`CongruenceWeight.ConvergesTo.mul` multiplies the limits of convergent weights, and
+`CongruenceWeight.weight_one` computes the Euler product of the unit weight.
+`CongruenceWeight.IsAcceptable.mul` and `CongruenceWeight.isAcceptable_one` give closure
+of acceptability under these operations.
 
 The construction `LocalConditions.indicatorWeight` turns allowed local subsets into local
 factors. The conventions follow Bhargava and Shankar, *Binary quartic forms having bounded
@@ -100,6 +105,54 @@ theorem weight_mem_Icc (i : ι) : w.weight i ∈ I := by
 theorem convergesTo_mem_Icc {φ : ι → ℝ} (h : w.ConvergesTo φ) (i : ι) : φ i ∈ I := by
   rw [← w.weight_eq_of_convergesTo h i]
   exact w.weight_mem_Icc i
+
+/-- Multiplication of congruence weights is pointwise on the local factors. -/
+noncomputable instance : Mul (CongruenceWeight loc) :=
+  ⟨fun w v ↦ ⟨w.factor * v.factor⟩⟩
+
+/-- The factor of a product is the product of the factors. -/
+@[simp] theorem factor_mul (v : CongruenceWeight loc) (p : P) (x : X p) :
+    (w * v).factor p x = w.factor p x * v.factor p x := (rfl)
+
+/-- The unit weight has all local factors equal to `1`. -/
+noncomputable instance : One (CongruenceWeight loc) :=
+  ⟨⟨1⟩⟩
+
+/-- The factor of the unit weight at each local point is `1`. -/
+@[simp] theorem factor_one (p : P) (x : X p) :
+    (1 : CongruenceWeight loc).factor p x = 1 := (rfl)
+
+/-- Congruence weights form a commutative monoid under pointwise multiplication of factors. -/
+noncomputable instance : CommMonoid (CongruenceWeight loc) :=
+  letI : Pow (CongruenceWeight loc) ℕ := ⟨fun w n ↦ ⟨w.factor ^ n⟩⟩
+  Function.Injective.commMonoid factor (fun _ _ h ↦ CongruenceWeight.ext h)
+    rfl (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+
+/-- The product of two convergent weights converges to the pointwise product of their limits. -/
+theorem ConvergesTo.mul {w v : CongruenceWeight loc} {φ ψ : ι → ℝ}
+    (hw : w.ConvergesTo φ) (hv : v.ConvergesTo ψ) : (w * v).ConvergesTo (φ * ψ) := by
+  intro i
+  simpa only [factor_mul, Set.Icc.coe_mul, Pi.mul_apply] using (hw i).mul (hv i)
+
+/-- The unit weight converges to the constant function `1`. -/
+theorem convergesTo_one : (1 : CongruenceWeight loc).ConvergesTo 1 := by
+  intro i
+  simpa only [factor_one, Set.Icc.coe_one, Pi.one_apply] using
+    (hasProd_one : HasProd (fun _ : P ↦ (1 : ℝ)) 1)
+
+/-- The Euler product of the unit weight is the constant function `1`. -/
+@[simp] theorem weight_one : (1 : CongruenceWeight loc).weight = 1 :=
+  funext fun i ↦ (1 : CongruenceWeight loc).weight_eq_of_convergesTo convergesTo_one i
+
+/-- Products of weights acceptable relative to the same bad loci are acceptable. -/
+theorem IsAcceptable.mul {w v : CongruenceWeight loc} {B : (p : P) → Set (X p)}
+    (hw : w.IsAcceptable B) (hv : v.IsAcceptable B) : (w * v).IsAcceptable B :=
+  (hw.and hv).mono fun p hp x hx ↦ by rw [factor_mul, hp.1 x hx, hp.2 x hx, one_mul]
+
+/-- The unit weight is acceptable relative to any bad loci. -/
+@[simp] theorem isAcceptable_one (B : (p : P) → Set (X p)) :
+    (1 : CongruenceWeight loc).IsAcceptable B :=
+  Eventually.of_forall fun p x _ ↦ factor_one p x
 
 end CongruenceWeight
 
