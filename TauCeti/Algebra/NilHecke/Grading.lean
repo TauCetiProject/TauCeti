@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.NilHecke.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
+import TauCeti.Algebra.DirectSum.Supported
+
 /-!
 # The integer grading of the nilHecke algebra
 
@@ -67,13 +69,45 @@ instance : SetLike.GradedMonoid (gradedPiece R n) :=
 
 variable {R n}
 
+/-- A dot-crossing word lies in the piece indexed by its total generator degree. -/
+theorem word_mem_gradedPiece {k : ℤ} {l : List (Fin n ⊕ Fin (n - 1))}
+    (hl : (l.map (generatorDegree n)).sum = k) :
+    (l.map (Sum.elim (x (R := R)) d)).prod ∈ gradedPiece R n k :=
+  TauCeti.GradedAlgebra.prod_mem_wordSpan_of_eq hl
+
+/-- A submodule contains the degree-`k` piece exactly when it contains every word of degree `k`.
+-/
+theorem gradedPiece_le_iff (k : ℤ) (p : Submodule R (NilHeckeAlgebra R n)) :
+    gradedPiece R n k ≤ p ↔
+      ∀ l : List (Fin n ⊕ Fin (n - 1)), (l.map (generatorDegree n)).sum = k →
+        (l.map (Sum.elim x d)).prod ∈ p :=
+  TauCeti.GradedAlgebra.wordSpan_le_iff k p
+
+/-- Structural induction on a homogeneous piece from words of the prescribed degree under
+zero, addition, and scalar multiplication. -/
+@[elab_as_elim]
+theorem gradedPiece_induction {k : ℤ} {a : NilHeckeAlgebra R n}
+    {P : (a : NilHeckeAlgebra R n) → a ∈ gradedPiece R n k → Prop}
+    (ha : a ∈ gradedPiece R n k)
+    (word : ∀ l : List (Fin n ⊕ Fin (n - 1)), (hl : (l.map (generatorDegree n)).sum = k) →
+      P (l.map (Sum.elim x d)).prod (word_mem_gradedPiece hl))
+    (zero : P 0 (Submodule.zero_mem _))
+    (add : ∀ a b ha hb, P a ha → P b hb → P (a + b) (Submodule.add_mem _ ha hb))
+    (smul : ∀ (r : R) a ha, P a ha → P (r • a) (Submodule.smul_mem _ r ha)) : P a ha :=
+  TauCeti.GradedAlgebra.wordSpan_induction ha word zero add smul
+
+/-- Every presentation generator is homogeneous of its assigned degree. -/
+theorem generator_mem_gradedPiece (s : Fin n ⊕ Fin (n - 1)) :
+    Sum.elim (x (R := R)) d s ∈ gradedPiece R n (generatorDegree n s) :=
+  TauCeti.GradedAlgebra.mem_wordSpan_self (Sum.elim x d) (generatorDegree n) s
+
 /-- Every dot is homogeneous of degree `2`. -/
 theorem x_mem_gradedPiece (i : Fin n) : x (R := R) i ∈ gradedPiece R n 2 :=
-  TauCeti.GradedAlgebra.mem_wordSpan_self (Sum.elim x d) (generatorDegree n) (.inl i)
+  generator_mem_gradedPiece (.inl i)
 
 /-- Every crossing is homogeneous of degree `-2`. -/
 theorem d_mem_gradedPiece (r : Fin (n - 1)) : d (R := R) r ∈ gradedPiece R n (-2) :=
-  TauCeti.GradedAlgebra.mem_wordSpan_self (Sum.elim x d) (generatorDegree n) (.inr r)
+  generator_mem_gradedPiece (.inr r)
 
 private def gradedX (i : Fin n) : ⨁ k, gradedPiece R n k :=
   DirectSum.of (fun k ↦ gradedPiece R n k) 2 ⟨x i, x_mem_gradedPiece i⟩
@@ -82,42 +116,27 @@ private def gradedD (r : Fin (n - 1)) : ⨁ k, gradedPiece R n k :=
   DirectSum.of (fun k ↦ gradedPiece R n k) (-2) ⟨d r, d_mem_gradedPiece r⟩
 
 private theorem gradedRelations :
-    Relations (gradedX (R := R) (n := n)) gradedD where
-  dots i j := by
-    simp only [commute_iff_eq, gradedX, DirectSum.of_mul_of]
-    congr 1
-    exact Subtype.ext (commute_x i j).eq
-  square r := by
-    simp only [gradedD, DirectSum.of_mul_of]
-    rw [← map_zero (DirectSum.of (fun k ↦ gradedPiece R n k) ((-2 : ℤ) + -2))]
-    congr 1
-    exact Subtype.ext (d_mul_self r)
-  distant h := by
-    simp only [commute_iff_eq, gradedD, DirectSum.of_mul_of]
-    congr 1
-    exact Subtype.ext (commute_d (.inl h)).eq
-  braid h := by
-    simp only [gradedD, DirectSum.of_mul_of]
-    congr 1
-    exact Subtype.ext (d_braid (.inl h))
-  commute_d_x r i h₀ h₁ := by
-    simp only [commute_iff_eq, gradedD, gradedX, DirectSum.of_mul_of]
-    congr 1
-    exact Subtype.ext (commute_d_x r i h₀ h₁).eq
-  x_mul_d r := by
-    simp only [gradedX, gradedD, DirectSum.of_mul_of]
+    Relations (gradedX (R := R) (n := n)) gradedD := by
+  constructor
+  all_goals
+    intros
+    simp only [commute_iff_eq, gradedX, gradedD, DirectSum.of_mul_of,
+      Int.reduceAdd, Int.reduceNeg]
+  case' square =>
+    rw [← map_zero (DirectSum.of (fun k ↦ gradedPiece R n k) (-4))]
+  case' x_mul_d | d_mul_x =>
     rw [← DirectSum.of_zero_one (A := fun k ↦ gradedPiece R n k)]
-    simp only [Int.reduceAdd, Int.reduceNeg]
     rw [← map_add (DirectSum.of (fun k ↦ gradedPiece R n k) 0)]
+  all_goals
     congr 1
-    exact Subtype.ext (x_mul_d r)
-  d_mul_x r := by
-    simp only [gradedX, gradedD, DirectSum.of_mul_of]
-    rw [← DirectSum.of_zero_one (A := fun k ↦ gradedPiece R n k)]
-    simp only [Int.reduceAdd, Int.reduceNeg]
-    rw [← map_add (DirectSum.of (fun k ↦ gradedPiece R n k) 0)]
-    congr 1
-    exact Subtype.ext (d_mul_x r)
+    apply Subtype.ext
+  case dots i j => exact (commute_x i j).eq
+  case square r => exact d_mul_self r
+  case distant r s h => exact (commute_d (.inl h)).eq
+  case braid r s h => exact d_braid (.inl h)
+  case commute_d_x r i h₀ h₁ => exact (commute_d_x r i h₀ h₁).eq
+  case x_mul_d r => exact x_mul_d r
+  case d_mul_x r => exact d_mul_x r
 
 private def decomposeAlgHom : NilHeckeAlgebra R n →ₐ[R] ⨁ k, gradedPiece R n k :=
   lift gradedX gradedD gradedRelations
@@ -150,6 +169,15 @@ theorem isInternal_gradedPiece : DirectSum.IsInternal (gradedPiece R n) := by
 /-- The word spans form a genuine integer grading of the presented nilHecke algebra. -/
 instance instGradedAlgebra : GradedAlgebra (gradedPiece R n) :=
   isInternal_gradedPiece.gradedAlgebra
+
+/-- An element is homogeneous of degree `k` exactly when all components of other degrees vanish.
+-/
+theorem mem_gradedPiece_iff {k : ℤ} {a : NilHeckeAlgebra R n} :
+    a ∈ gradedPiece R n k ↔
+      ∀ j, j ≠ k → (DirectSum.decompose (gradedPiece R n) a j : NilHeckeAlgebra R n) = 0 := by
+  have hsup : gradedPiece R n k = ⨆ j : ({k} : Set ℤ), gradedPiece R n j := by simp
+  rw [hsup, TauCeti.DirectSum.mem_iSup_iff_decompose_eq_zero (gradedPiece R n) {k}]
+  simp [Set.mem_singleton_iff]
 
 /-- The homogeneous decomposition of a dot has only its degree-`2` summand. -/
 @[simp]
