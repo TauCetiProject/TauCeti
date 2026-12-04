@@ -19,12 +19,14 @@ the hypothesis `θ` on `S`. It is Mathlib's exponentially tilted measure
 `π.tilted fun θ ↦ -(β * empiricalRisk ℓ S θ)`.
 
 The *Catoni objective* of a posterior `ρ` is `r(ρ) + KL(ρ‖π) / β`, the empirical risk averaged over
-`ρ` penalised by the relative entropy to the prior. For a loss with values in `[0, 1]` and `β > 0`,
-the Gibbs posterior is its unique minimiser among the posteriors of finite relative entropy, with
-minimum `-log (∫ exp (-β r) dπ) / β`. This is the Gibbs variational identity
-`TauCeti.toReal_klDiv_tilted_right`, which writes `β` times the objective at `ρ` as
-`KL(ρ‖G) - log ∫ exp (-β r) dπ`, read through the vanishing of the relative entropy `KL(ρ‖G)` only
-at `ρ = G`.
+`ρ` penalised by the relative entropy to the prior. The relative entropy enters through `toReal`,
+so the penalty is `0` when `KL(ρ‖π) = ∞`: the objective has its intended meaning only for
+posteriors of finite relative entropy, which is why the minimisation results range over that set.
+For a loss with values in `[0, 1]` and `β > 0`, the Gibbs posterior is its unique minimiser
+among the posteriors of finite relative entropy, with minimum `-log (∫ exp (-β r) dπ) / β`. This
+is the Gibbs variational identity `TauCeti.toReal_klDiv_tilted_right`, which writes `β` times the
+objective at `ρ` as `KL(ρ‖G) - log ∫ exp (-β r) dπ`, read through the vanishing of the relative
+entropy `KL(ρ‖G)` only at `ρ = G`.
 
 Together with Catoni's bounds on the risk and on the empirical risk at confidence `δ / 2`, this
 gives an oracle inequality: with probability at least `1 − δ`, the risk of the Gibbs posterior
@@ -98,7 +100,9 @@ instance (ℓ : Θ → Z → ℝ) (π : Measure Θ) (β : ℝ) (S : Fin n → Z)
 
 /-- The Catoni objective of the posterior `ρ`: its average empirical risk on the sample `S`
 penalised by its relative entropy to the prior `π` at inverse temperature `β`,
-`∫ empiricalRisk ℓ S θ dρ(θ) + KL(ρ‖π) / β`. -/
+`∫ empiricalRisk ℓ S θ dρ(θ) + (klDiv ρ π).toReal / β`. This is the intended objective only when
+`klDiv ρ π ≠ ∞` and `β ≠ 0`; otherwise, under Lean's conventions for `ENNReal.toReal` and
+division by `0`, the penalty is `0`. -/
 noncomputable def catoniObjective (ℓ : Θ → Z → ℝ) (π : Measure Θ) (β : ℝ) (S : Fin n → Z)
     (ρ : Measure Θ) : ℝ :=
   ∫ θ, empiricalRisk ℓ S θ ∂ρ + (klDiv ρ π).toReal / β
@@ -109,17 +113,6 @@ theorem catoniObjective_def (ℓ : Θ → Z → ℝ) (π : Measure Θ) (β : ℝ
     catoniObjective ℓ π β S ρ = ∫ θ, empiricalRisk ℓ S θ ∂ρ + (klDiv ρ π).toReal / β := (rfl)
 
 variable [MeasurableSpace Z]
-
-/-- For a jointly measurable loss with values in `[0, 1]`, the empirical risk on a fixed sample is
-integrable against every finite measure on hypotheses. -/
-private lemma integrable_empiricalRisk_of_mem_Icc (hℓ : Measurable (uncurry ℓ))
-    (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1) (ρ : Measure Θ) [IsFiniteMeasure ρ] :
-    Integrable (empiricalRisk ℓ S) ρ :=
-  .of_bound ((measurable_empiricalRisk hℓ).comp measurable_prodMk_right).aestronglyMeasurable 1
-    (ae_of_all _ fun θ ↦ by
-      rw [Real.norm_eq_abs, abs_le]
-      exact ⟨by linarith [empiricalRisk_nonneg (fun z ↦ (hb θ z).1) S],
-        empiricalRisk_le_one (fun z ↦ (hb θ z).2) S⟩)
 
 /-- For a jointly measurable loss with values in `[0, 1]`, the Gibbs weight
 `exp (-β r(θ, S))` is integrable against every finite prior. -/
@@ -149,7 +142,8 @@ theorem klDiv_gibbsPosterior_right_ne_top [IsFiniteMeasure π] (hℓ : Measurabl
     (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1) (β : ℝ) (S : Fin n → Z) {ρ : Measure Θ} [IsFiniteMeasure ρ]
     (hρ : klDiv ρ π ≠ ∞) :
     klDiv ρ (gibbsPosterior ℓ π β S) ≠ ∞ :=
-  klDiv_tilted_right_ne_top ((integrable_empiricalRisk_of_mem_Icc hℓ hb ρ).const_mul β).neg
+  klDiv_tilted_right_ne_top ((integrable_empiricalRisk_of_norm_le (ρ := ρ) hℓ
+      (fun θ z ↦ (Real.norm_of_nonneg (hb θ z).1).trans_le (hb θ z).2) S).const_mul β).neg
     (integrable_exp_neg_mul_empiricalRisk hℓ hb β S) hρ
 
 /-- For a jointly measurable loss with values in `[0, 1]` and a σ-finite prior `π`, the Gibbs
@@ -158,7 +152,8 @@ theorem klDiv_gibbsPosterior_left_ne_top [SigmaFinite π] (hℓ : Measurable (un
     (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1) (β : ℝ) (S : Fin n → Z) :
     klDiv (gibbsPosterior ℓ π β S) π ≠ ∞ :=
   klDiv_tilted_left_ne_top
-    ((integrable_empiricalRisk_of_mem_Icc hℓ hb (gibbsPosterior ℓ π β S)).const_mul β).neg
+    ((integrable_empiricalRisk_of_norm_le (ρ := gibbsPosterior ℓ π β S) hℓ
+      (fun θ z ↦ (Real.norm_of_nonneg (hb θ z).1).trans_le (hb θ z).2) S).const_mul β).neg
 
 /-- **The Gibbs variational identity for the Gibbs posterior.** For a jointly measurable loss with
 values in `[0, 1]` and a probability prior `π`, every probability measure `ρ` of finite relative
@@ -171,7 +166,8 @@ theorem mul_integral_empiricalRisk_add_toReal_klDiv [IsProbabilityMeasure π]
       (klDiv ρ (gibbsPosterior ℓ π β S)).toReal -
         log (∫ θ, exp (-(β * empiricalRisk ℓ S θ)) ∂π) := by
   rw [gibbsPosterior_def, toReal_klDiv_tilted_right (f := fun θ ↦ -(β * empiricalRisk ℓ S θ))
-    ((integrable_empiricalRisk_of_mem_Icc hℓ hb ρ).const_mul β).neg
+    ((integrable_empiricalRisk_of_norm_le (ρ := ρ) hℓ
+      (fun θ z ↦ (Real.norm_of_nonneg (hb θ z).1).trans_le (hb θ z).2) S).const_mul β).neg
     (integrable_exp_neg_mul_empiricalRisk hℓ hb β S) hρ, integral_neg, integral_const_mul]
   ring
 
