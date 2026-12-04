@@ -10,10 +10,8 @@ public import Mathlib.Data.Fintype.Perm
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.RingTheory.Flat.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Pi
-import Mathlib.LinearAlgebra.TensorProduct.Vanishing
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
-import TauCeti.LinearAlgebra.PiTensorProduct.Fin
+import TauCeti.LinearAlgebra.TensorPower.Flat
 
 /-!
 # Further results on exterior powers
@@ -420,18 +418,6 @@ theorem pairingDual_ιMulti_apply [AddCommGroup M] [Module R M] {n : ℕ}
       TensorPower.multilinearMapToDual R M n g (toTensorPower R M n x) := by
   simp [pairingDual, alternatingMapToDual]
 
-private theorem map_finSnocEquiv {A B : Type*} [AddCommGroup A] [Module R A]
-    [AddCommGroup B] [Module R B] (n : ℕ) (h : A →ₗ[R] B) (z : (⨂[R]^n A) ⊗[R] A) :
-    PiTensorProduct.map (fun _ : Fin (n + 1) ↦ h)
-        (PiTensorProduct.finSnocEquiv R (fun _ : Fin (n + 1) ↦ A) z) =
-      PiTensorProduct.finSnocEquiv R (fun _ : Fin (n + 1) ↦ B)
-        (TensorProduct.map (PiTensorProduct.map (fun _ : Fin n ↦ h)) h z) := by
-  induction z using TensorProduct.inductionOn with
-  | tmul x a =>
-    simpa only [← PiTensorProduct.finSnoc_apply, TensorProduct.map_tmul] using
-      PiTensorProduct.map_finSnoc R (fun _ : Fin (n + 1) ↦ h) a x
-  | add x y hx hy => simp only [map_add, hx, hy]
-
 private theorem toTensorPower_injective_fin {k n : ℕ} :
     Function.Injective (toTensorPower R (Fin k → R) n) := by
   intro x y h
@@ -440,119 +426,29 @@ private theorem toTensorPower_injective_fin {k n : ℕ} :
   rw [basis_repr_apply, basis_repr_apply]
   simp only [ιMultiDual, ιMulti_family, pairingDual_ιMulti_apply, h]
 
-section Flat
-
-variable [AddCommGroup M] [Module R M]
-
-private theorem exists_factorization_piTensorProduct_family {n : ℕ}
-    (hstep : ∀ {k : ℕ} (f : (Fin k → R) →ₗ[R] M) (t : ⨂[R]^n (Fin k → R)),
-      PiTensorProduct.map (fun _ ↦ f) t = 0 →
-      ∃ (l : ℕ) (g : (Fin k → R) →ₗ[R] (Fin l → R)) (f' : (Fin l → R) →ₗ[R] M),
-        f' ∘ₗ g = f ∧ PiTensorProduct.map (fun _ ↦ g) t = 0)
-    {k l : ℕ} (f : (Fin k → R) →ₗ[R] M) (t : Fin l → ⨂[R]^n (Fin k → R))
-    (ht : ∀ j, PiTensorProduct.map (fun _ ↦ f) (t j) = 0) :
-    ∃ (m : ℕ) (g : (Fin k → R) →ₗ[R] (Fin m → R)) (f' : (Fin m → R) →ₗ[R] M),
-      f' ∘ₗ g = f ∧ ∀ j, PiTensorProduct.map (fun _ ↦ g) (t j) = 0 := by
-  induction l generalizing k with
-  | zero => exact ⟨k, LinearMap.id, f, LinearMap.comp_id _, fun j ↦ Fin.elim0 j⟩
-  | succ l ih =>
-    obtain ⟨m₁, g₁, f₁, hf₁, ht₁⟩ := ih f (fun j ↦ t j.castSucc) (fun j ↦ ht j.castSucc)
-    have hlast : PiTensorProduct.map (fun _ : Fin n ↦ f₁)
-        (PiTensorProduct.map (fun _ : Fin n ↦ g₁) (t (Fin.last l))) = 0 := by
-      rw [← LinearMap.comp_apply, ← PiTensorProduct.map_comp]
-      simpa only [hf₁] using ht (Fin.last l)
-    obtain ⟨m₂, g₂, f₂, hf₂, ht₂⟩ := hstep f₁ _ hlast
-    refine ⟨m₂, g₂ ∘ₗ g₁, f₂, by rw [← LinearMap.comp_assoc, hf₂, hf₁], Fin.lastCases ?_ fun j ↦ ?_⟩
-    · rw [PiTensorProduct.map_comp, LinearMap.comp_apply, ht₂]
-    · rw [PiTensorProduct.map_comp, LinearMap.comp_apply, ht₁ j, map_zero]
-
-private theorem exists_factorization_piTensorProduct_map_succ [Module.Flat R M] {n : ℕ}
-    (ih : ∀ {k : ℕ} (f : (Fin k → R) →ₗ[R] M) (t : ⨂[R]^n (Fin k → R)),
-      PiTensorProduct.map (fun _ ↦ f) t = 0 →
-      ∃ (l : ℕ) (g : (Fin k → R) →ₗ[R] (Fin l → R)) (f' : (Fin l → R) →ₗ[R] M),
-        f' ∘ₗ g = f ∧ PiTensorProduct.map (fun _ ↦ g) t = 0)
-    {k : ℕ} (f : (Fin k → R) →ₗ[R] M) (t : ⨂[R]^(n + 1) (Fin k → R))
-    (ht : PiTensorProduct.map (fun _ ↦ f) t = 0) :
-    ∃ (m : ℕ) (g : (Fin k → R) →ₗ[R] (Fin m → R)) (f' : (Fin m → R) →ₗ[R] M),
-      f' ∘ₗ g = f ∧ PiTensorProduct.map (fun _ ↦ g) t = 0 := by
-  let eF := PiTensorProduct.finSnocEquiv R (fun _ : Fin (n + 1) ↦ Fin k → R)
-  let eM := PiTensorProduct.finSnocEquiv R (fun _ : Fin (n + 1) ↦ M)
-  let s : Fin k → ⨂[R]^n (Fin k → R) := TensorProduct.piScalarRight R R _ (Fin k) (eF.symm t)
-  have ht_eq : t = eF (∑ i : Fin k, s i ⊗ₜ[R] Pi.single i (1 : R)) := by
-    apply eF.symm.injective
-    apply (TensorProduct.piScalarRight R R _ (Fin k)).injective
-    ext i
-    simp [s, Pi.single_apply]
-  have hsum : ∑ i : Fin k,
-      PiTensorProduct.map (fun _ : Fin n ↦ f) (s i) ⊗ₜ[R] f (Pi.single i (1 : R)) = 0 := by
-    apply eM.injective
-    rw [map_zero, ← ht, ht_eq, map_finSnocEquiv, map_sum]
-    simp [eM, TensorProduct.map_tmul]
-  obtain ⟨l, a, y, hay, has⟩ :=
-    TensorProduct.vanishesTrivially_of_sum_tmul_eq_zero_of_rTensor_injective R
-      (Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective) hsum
-  let g₁ : (Fin k → R) →ₗ[R] (Fin l → R) := Fintype.linearCombination R a
-  let f₁ : (Fin l → R) →ₗ[R] M := Fintype.linearCombination R y
-  have hf₁ : f₁ ∘ₗ g₁ = f := by
-    refine (Pi.basisFun R (Fin k)).ext fun i ↦ ?_
-    simp [g₁, f₁, Fintype.linearCombination_apply, hay i]
-  let u : Fin l → ⨂[R]^n (Fin l → R) :=
-    fun j ↦ PiTensorProduct.map (fun _ : Fin n ↦ g₁) (∑ i : Fin k, a i j • s i)
-  have hu : ∀ j, PiTensorProduct.map (fun _ : Fin n ↦ f₁) (u j) = 0 := fun j ↦ by
-    simp only [u, ← LinearMap.comp_apply, ← PiTensorProduct.map_comp, hf₁, map_sum, map_smul, has j]
-  obtain ⟨m, g₂, f₂, hf₂, hg₂⟩ := exists_factorization_piTensorProduct_family ih f₁ u hu
-  refine ⟨m, g₂ ∘ₗ g₁, f₂, by rw [← LinearMap.comp_assoc, hf₂, hf₁], ?_⟩
-  rw [PiTensorProduct.map_comp, LinearMap.comp_apply, ht_eq, map_finSnocEquiv, map_finSnocEquiv]
-  have h1 : TensorProduct.map (PiTensorProduct.map (fun _ : Fin n ↦ g₁)) g₁
-      (∑ i : Fin k, s i ⊗ₜ[R] Pi.single i (1 : R)) =
-      ∑ j : Fin l, u j ⊗ₜ[R] Pi.single j (1 : R) := by
-    simp only [map_sum, TensorProduct.map_tmul, g₁, Fintype.linearCombination_apply_single,
-      one_smul]
-    conv_lhs =>
-      arg 2; ext i
-      rw [pi_eq_sum_univ' (a i), TensorProduct.tmul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [u, g₁, map_sum, map_smul, TensorProduct.smul_tmul, TensorProduct.sum_tmul]
-  rw [h1, map_sum]
-  simp [TensorProduct.map_tmul, hg₂]
-
-private theorem exists_factorization_piTensorProduct_map [Module.Flat R M] :
-    ∀ {n k : ℕ} (f : (Fin k → R) →ₗ[R] M) (t : ⨂[R]^n (Fin k → R)),
-      PiTensorProduct.map (fun _ ↦ f) t = 0 →
-      ∃ (l : ℕ) (g : (Fin k → R) →ₗ[R] (Fin l → R)) (f' : (Fin l → R) →ₗ[R] M),
-        f' ∘ₗ g = f ∧ PiTensorProduct.map (fun _ ↦ g) t = 0
-  | 0, k, f, t, ht => by
-    obtain ⟨r, rfl⟩ := (PiTensorProduct.isEmptyEquiv (Fin 0)).symm.surjective t
-    have hr : r = 0 := by
-      have h0 := congrArg (PiTensorProduct.isEmptyEquiv (Fin 0)) ht
-      simpa [PiTensorProduct.isEmptyEquiv_symm_apply, map_smul, PiTensorProduct.map_tprod,
-        Subsingleton.elim (f ∘ _) Fin.elim0] using h0
-    exact ⟨k, LinearMap.id, f, LinearMap.comp_id _, by simp [hr]⟩
-  | n + 1, k, f, t, ht =>
-    exists_factorization_piTensorProduct_map_succ
-      (fun f' t' ht' ↦ exists_factorization_piTensorProduct_map f' t' ht') f t ht
-
 /-- Antisymmetrization embeds every exterior power of a flat module into its tensor power, over
 any commutative ring, without requiring the factorial to be invertible. -/
-theorem toTensorPower_injective_of_flat [Module.Flat R M] {n : ℕ} :
+theorem toTensorPower_injective_of_flat [AddCommGroup M] [Module R M] [Module.Flat R M] {n : ℕ} :
     Function.Injective (toTensorPower R M n) := by
   rw [injective_iff_map_eq_zero]
   intro x hx
   obtain ⟨W, _, xW, rfl⟩ := exists_finite_mem_range_map x
   obtain ⟨k, g, hg⟩ := Module.Finite.exists_fin' R W
   obtain ⟨x₀, rfl⟩ := map_surjective (n := n) hg xW
-  set f : (Fin k → R) →ₗ[R] M := W.subtype ∘ₗ g with hf
+  set f : (Fin k → R) →ₗ[R] M := W.subtype ∘ₗ g
   have hfx : PiTensorProduct.map (fun _ : Fin n ↦ f) (toTensorPower R (Fin k → R) n x₀) = 0 := by
-    rw [← LinearMap.comp_apply, ← toTensorPower_comp_map, LinearMap.comp_apply, map_comp,
-      LinearMap.comp_apply, hx]
-  obtain ⟨l, a, f', hf', ha⟩ := exists_factorization_piTensorProduct_map f _ hfx
+    have hcomp := LinearMap.congr_fun (toTensorPower_comp_map n f) x₀
+    simp only [LinearMap.comp_apply, f, map_comp] at hcomp
+    rw [← hcomp, hx]
+  obtain ⟨l, a, f', hf', ha⟩ :=
+    Module.Flat.exists_factorization_of_tensorPower_map_eq_zero f _ hfx
   have ha0 : map n a x₀ = 0 := toTensorPower_injective_fin <| by
-    rw [← LinearMap.comp_apply, toTensorPower_comp_map, LinearMap.comp_apply, ha, map_zero]
-  rw [← LinearMap.comp_apply, ← map_comp, ← hf, ← hf', map_comp, LinearMap.comp_apply, ha0,
-    map_zero]
-
-end Flat
+    have hcomp := LinearMap.congr_fun (toTensorPower_comp_map n a) x₀
+    simp only [LinearMap.comp_apply, ha] at hcomp
+    rw [hcomp, map_zero]
+  have hmap := LinearMap.congr_fun (map_comp (n := n) a f') x₀
+  simp only [LinearMap.comp_apply, hf', f, map_comp, ha0, map_zero] at hmap
+  exact hmap
 
 end Antisymmetrization
 
