@@ -70,7 +70,7 @@ noncomputable abbrev freeProfiniteGroup (X : Type u) : ProfiniteGrp.{u} :=
 
 namespace freeProfiniteGroup
 
-variable {X Y : Type u}
+variable {X Y Z : Type u}
 
 /-- The canonical homomorphism from the discrete free group on `X` to the free profinite group
 on `X`. It is Mathlib's unit `ProfiniteGrp.ProfiniteCompletion.eta` at `FreeGroup X`, read as a
@@ -209,6 +209,18 @@ theorem map_of (u : X → Y) (x : X) : map u (of x) = of (u x) := by
   have h := congrArg (fun h : X ⟶ _ => h x) (adj.unit.naturality (TypeCat.ofHom u))
   rw [map_def, ← adj_unit_app_apply, ← adj_unit_app_apply]
   exact h.symm
+
+/-- `map` sends the identity to the identity: `Functor.map_id` for `functor`. -/
+@[simp]
+theorem map_id : map (id : X → X) = ContinuousMonoidHom.id (freeProfiniteGroup X) := by
+  rw [map_def]
+  exact congrArg ProfiniteGrp.Hom.hom (functor.map_id X)
+
+/-- `map` is functorial in the generating type: `Functor.map_comp` for `functor`. -/
+@[simp]
+theorem map_comp (u : X → Y) (v : Y → Z) : map (v ∘ u) = (map v).comp (map u) := by
+  rw [map_def, map_def, map_def]
+  exact congrArg ProfiniteGrp.Hom.hom (functor.map_comp (TypeCat.ofHom u) (TypeCat.ofHom v))
 
 /-- `map u` is the lift of the generators composed with `u`. -/
 theorem map_eq_lift (u : X → Y) : map u = lift (of ∘ u) :=
