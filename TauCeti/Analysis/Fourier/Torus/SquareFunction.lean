@@ -15,7 +15,6 @@ import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.MeasureTheory.Function.Lp.SquareFunction
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # The Littlewood–Paley square function theorem on the torus
@@ -499,18 +498,6 @@ private theorem littlewoodPaleyBlock_sum_range {L : ℕ}
     · exact hL j k hk _
   rw [← mul_assoc, ← Complex.ofReal_mul, h, Complex.ofReal_zero, zero_mul]
 
-/-- A square function `(∑ⱼ |Fⱼ|²)^{1/2}` is the increasing limit of its truncations to the
-indices `j < J`. -/
-private theorem eLpNorm_tsum_eq_iSup (p : ℝ≥0∞) {F : ℕ → UnitAddTorus d → ℂ}
-    (hF : ∀ j, AEStronglyMeasurable (F j) volume) :
-    eLpNorm (fun z ↦ (∑' j, ‖F j z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume =
-      ⨆ J, eLpNorm (fun z ↦ (∑ j ∈ Finset.range J, ‖F j z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
-  simp_rw [ENNReal.tsum_eq_iSup_nat, ENNReal.iSup_rpow_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)]
-  refine eLpNorm_iSup_eq_iSup_eLpNorm (fun J ↦ ?_) (.of_forall fun z a b hab ↦ ?_)
-  · exact (Finset.aemeasurable_fun_sum _ fun j _ ↦ (hF j).eNorm.pow_const 2).pow_const _
-  · exact ENNReal.rpow_le_rpow (Finset.sum_le_sum_of_subset (Finset.range_subset_range.2 hab))
-      (by norm_num)
-
 /-- **The Littlewood–Paley square function inequality on the torus.** Let `φ` be a smooth bump
 function on `ℝᵈ`, let `Δⱼ` be the periodic Littlewood–Paley blocks on `L²(𝕋ᵈ)`, the Fourier
 multipliers with the pieces `ψⱼ` of the inhomogeneous partition built from `φ` sampled on `ℤᵈ`, and
@@ -537,7 +524,7 @@ theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow_le {p : ℝ≥0�
     exact ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg (by simp)
   refine ⟨K.toNNReal, fun f ↦ ?_⟩
   rw [ENNReal.coe_toNNReal hK,
-    eLpNorm_tsum_eq_iSup p fun j ↦ Lp.aestronglyMeasurable (littlewoodPaleyBlock φ j f)]
+    eLpNorm_tsum_enorm_sq_rpow_eq_iSup fun j ↦ Lp.aestronglyMeasurable _]
   refine iSup_le fun J ↦ ?_
   -- Replace `f` by its low-pass truncation `g`, a trigonometric polynomial with the same blocks
   -- `Δⱼ`, `j < J`.
@@ -730,7 +717,7 @@ theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le (hp : 1 < p)
     have h := ENNReal.ofReal_le_ofReal (hC₁ p j u)
     rwa [ENNReal.ofReal_mul hC₁0, ofReal_norm, ofReal_norm, Lp.eNorm_def] at h
   refine ⟨C, fun f ↦ ?_⟩
-  rw [eLpNorm_tsum_eq_iSup p fun j ↦ Lp.aestronglyMeasurable _, ← Lp.eNorm_def]
+  rw [eLpNorm_tsum_enorm_sq_rpow_eq_iSup fun j ↦ Lp.aestronglyMeasurable _, ← Lp.eNorm_def]
   refine iSup_le fun J ↦ ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
   -- Approximate `f` by `g`, which is also a function `g₂ ∈ L²(𝕋ᵈ)`, closely enough for the error
   -- `(C + J C₁) ‖f - g‖_p` to be at most `ε`.

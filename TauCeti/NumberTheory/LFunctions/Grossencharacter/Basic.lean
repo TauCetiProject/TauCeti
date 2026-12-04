@@ -362,6 +362,15 @@ theorem lFunctionC_def (χ : Grossencharacter K 𝔪) :
       LSeries (normCoeff K χ.unitaryWeight.toIdealArithmeticFunction) (s - χ.idealShift) :=
   (rfl)
 
+/-- Read the L-function in the unshifted coordinate, where the coefficients are those of the
+unitary ideal weight. -/
+theorem lFunctionC_add_idealShift (χ : Grossencharacter K 𝔪) (s : ℂ) :
+    χ.lFunctionC (s + χ.idealShift) =
+      meromorphicContinuation 1
+        (LSeries (normCoeff K χ.unitaryWeight.toIdealArithmeticFunction)) s := by
+  rw [χ.lFunctionC_def, meromorphicContinuation_comp_sub_ofReal]
+  simp only [add_sub_cancel_right]
+
 /-- The presented L-function is in meromorphic normal form on the plane. -/
 theorem meromorphicNFOn_lFunctionC (χ : Grossencharacter K 𝔪) :
     MeromorphicNFOn χ.lFunctionC univ :=
