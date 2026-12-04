@@ -197,14 +197,8 @@ theorem hasSum_ordinaryHypergeometric_sq (a b : 𝕂) (hab : ∀ k : ℕ, (k : �
   have hFx : F.evalAt x = ₂F₁ a b (a + b + 1 / 2) x :=
     (hasSum_evalAt_of_summable_norm hF).unique <| by
       simpa only [hFdef, coeff_mk] using hasSum_ordinaryHypergeometric a b (a + b + 1 / 2) hx
-  -- the terms of the Cauchy square of the series at `x`
-  have hterm (n : ℕ) : coeff n (F ^ 2) • x ^ n =
-      ∑ p ∈ Finset.antidiagonal n, (coeff p.1 F • x ^ p.1) * (coeff p.2 F • x ^ p.2) := by
-    rw [sq, coeff_mul, Finset.sum_smul]
-    refine Finset.sum_congr rfl fun p hp ↦ ?_
-    rw [← Finset.mem_antidiagonal.mp hp, pow_add, smul_mul_smul_comm]
   have hF2 : Summable fun n ↦ ‖coeff n (F ^ 2) • x ^ n‖ := by
-    simpa only [hterm] using summable_norm_sum_mul_antidiagonal_of_summable_norm hF hF
+    simpa only [sq] using summable_norm_coeff_mul_smul_pow hF hF
   have h := hasSum_evalAt_of_summable_norm hF2
   rw [sq, evalAt_mul_of_summable_norm hF hF, hFx, ← sq, hFdef,
     mk_ordinaryHypergeometricCoefficient_sq a b hab] at h

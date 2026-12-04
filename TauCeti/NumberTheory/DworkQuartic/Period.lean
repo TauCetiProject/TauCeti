@@ -64,6 +64,9 @@ open scoped Nat
 They are the multinomial coefficients `(4n choose n, n, n, n)`. -/
 def quarticA (n : ℕ) : ℚ := (4 * n)! / (n ! : ℚ) ^ 4
 
+/-- The closed form `Aₙ = (4n)! / (n!)⁴` of the coefficients of the holomorphic period. -/
+theorem quarticA_def (n : ℕ) : quarticA n = (4 * n)! / (n ! : ℚ) ^ 4 := (rfl)
+
 /-- `A₀ = 1`. -/
 @[simp]
 theorem quarticA_zero : quarticA 0 = 1 := by
@@ -115,6 +118,9 @@ coordinate `z = (4t)⁻⁴`. The series converges absolutely for `‖256 z‖ �
 (`TauCeti.hasSum_quarticW0`). For `‖256 z‖ > 1` the series diverges and `w₀` takes the junk value
 of `tsum`. -/
 noncomputable def quarticW0 (z : ℂ) : ℂ := ∑' n : ℕ, (quarticA n : ℂ) * z ^ n
+
+/-- The defining series `w₀(z) = ∑' n, Aₙ zⁿ` of the holomorphic period, at every `z`. -/
+theorem quarticW0_def (z : ℂ) : quarticW0 z = ∑' n : ℕ, (quarticA n : ℂ) * z ^ n := (rfl)
 
 /-- `w₀(0) = A₀ = 1`. -/
 @[simp]
