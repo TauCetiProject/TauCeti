@@ -51,6 +51,8 @@ ring.
 
 ## Main results
 
+* `ENat.card_subtype_natCast_lt`: the naturals strictly below `k : ℕ∞` have extended
+  cardinality `k`.
 * `Finite.eq_or_eq_of_card_le_two`: two distinct elements exhaust a finite type of
   cardinality at most two.
 * `Fintype.sum_eq_add_of_natCard_le_two`: so a sum over such a type is the sum of the values at
@@ -164,6 +166,18 @@ theorem Coprime.subsingleton_of_infinite {α β : Type*} [Infinite α]
 end Nat
 
 namespace TauCeti
+
+/-- The extended cardinality of the natural numbers strictly below `k` is `k`. -/
+theorem _root_.ENat.card_subtype_natCast_lt (k : ℕ∞) :
+    ENat.card {n : ℕ // (n : ℕ∞) < k} = k := by
+  induction k using ENat.recTopCoe with
+  | top =>
+    rw [ENat.card_congr (Equiv.subtypeUnivEquiv ENat.natCast_lt_top),
+      ENat.card_eq_top_of_infinite]
+  | coe k =>
+    let e : {n : ℕ // (n : ℕ∞) < (k : ℕ∞)} ≃ Fin k :=
+      (Equiv.subtypeEquivRight fun _ ↦ ENat.natCast_lt_natCast).trans Fin.equivSubtype.symm
+    rw [ENat.card_congr e, ENat.card_eq_coe_fintype_card, Fintype.card_fin]
 
 /-- Countable types with equal extended natural cardinalities admit an equivalence. -/
 theorem nonempty_equiv_of_enatCard_eq {α β : Type*} [Countable α] [Countable β]

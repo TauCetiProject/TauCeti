@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Floor.Extended
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Atomic decomposition of integer-valued measures
@@ -23,6 +25,7 @@ with its positive-mass singletons. Finite restrictions then show that a σ-finit
 integer-valued measure has no diffuse remainder. We use the existing atomic/diffuse
 measure decomposition and expand each finite natural singleton mass into occurrences.
 No topology or local finiteness is required in the standard Borel reconstruction theorem.
+The occurrences can be indexed by the initial segment of the naturals of length the total mass.
 
 ## References
 
@@ -127,6 +130,28 @@ theorem IsIntegerValued.eq_sum_dirac [StandardBorelSpace X] [SigmaFinite μ]
       obtain ⟨n, hn⟩ := hμ.exists_eq_natCast (measurableSet_singleton (x : X))
         measure_singleton_lt_top
       simp [hn, smul_apply, smul_eq_mul]
+
+/-- Reconstruct a σ-finite integer-valued measure by Dirac occurrences indexed by the
+naturals strictly below its total mass. Zero mass gives an empty index type, and infinite
+mass gives an occurrence for every natural number. -/
+theorem IsIntegerValued.exists_eq_sum_dirac_lt_floor [StandardBorelSpace X] [SigmaFinite μ]
+    (hμ : μ.IsIntegerValued) :
+    ∃ x : {n : ℕ // (n : ℕ∞) < ENat.floor (μ univ)} → X,
+      μ = Measure.sum fun i ↦ dirac (x i) := by
+  have := μ.countable_positiveSingletons.to_subtype
+  let ι := Σ x : μ.positiveSingletons, Fin ⌊(μ {(x : X)}).toNNReal⌋₊
+  let f : ι → X := fun p ↦ (p.1 : X)
+  have hsum : μ = Measure.sum (fun i ↦ dirac (f i)) := hμ.eq_sum_dirac
+  have hmass : μ univ = ENat.card ι := calc
+    μ univ = ∑' _ : ι, (1 : ℝ≥0∞) := by
+      conv_lhs => rw [hsum]
+      simp [Measure.sum_apply _ MeasurableSet.univ]
+    _ = ENat.card ι := ENNReal.tsum_one
+  have hcard : ENat.floor (μ univ) = ENat.card ι := by
+    rw [hmass, ENat.floor_natCast]
+  obtain ⟨e⟩ := TauCeti.nonempty_equiv_of_enatCard_eq
+    ((ENat.card_subtype_natCast_lt _).trans hcard)
+  exact ⟨f ∘ e, hsum.trans (Measure.sum_comp_equiv e _).symm⟩
 
 /-- A σ-finite integer-valued measure on a standard Borel space is a sum of a sequence
 of Dirac occurrences. Missing indices contribute zero and repeated locations retain
