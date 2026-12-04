@@ -133,15 +133,13 @@ theorem mooreMeridian_apply_ne_basepoint {x : X} (hx : x ≠ x₀) {t : ℝ≥0}
     (h₁ : t < u x) : (mooreMeridian u hu x).toMoorePath t ≠ basepoint := by
   have hpos : 0 < t / u x := div_pos h₀ (h₀.trans h₁)
   have hlt : t / u x < 1 := (div_lt_one (h₀.trans h₁)).2 h₁
-  have hmem : ((t / u x : ℝ≥0) : ℝ) ∈ Set.Icc 0 1 := ⟨(t / u x).property, mod_cast hlt.le⟩
+  have hmem : ((t / u x : ℝ≥0) : ℝ) ∈ Set.Icc 0 1 := ⟨(t / u x).coe_nonneg, mod_cast hlt.le⟩
   rw [mooreMeridian_apply, Ne, mk_eq_basepoint_iff, mem_reducedSuspensionLocus,
     Set.projIcc_of_mem _ hmem]
   rintro (h | h | h)
   · exact hx h
-  · have h' : ((t / u x : ℝ≥0) : ℝ) = 0 := congrArg Subtype.val h
-    exact hpos.ne' (mod_cast h')
-  · have h' : ((t / u x : ℝ≥0) : ℝ) = 1 := congrArg Subtype.val h
-    exact hlt.ne (mod_cast h')
+  · exact hpos.ne' (NNReal.coe_eq_zero.1 (Set.Icc.coe_eq_zero.2 h))
+  · exact hlt.ne (NNReal.coe_eq_one.1 (Set.Icc.coe_eq_one.2 h))
 
 /-- Normalized to the unit interval, the Moore meridian through `x` is the meridian through `x`,
 whatever the length `u x`. -/
