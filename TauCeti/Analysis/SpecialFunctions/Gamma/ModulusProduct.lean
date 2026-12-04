@@ -10,7 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Log.Summable
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import TauCeti.Basic.Complex.Basic
-import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
@@ -206,14 +205,6 @@ theorem norm_Gamma_one_add_mul_I_sq {y : ℝ} (hy : y ≠ 0) :
     Real.norm_Gamma_mul_I_sq y, norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs, sq_abs]
   field_simp
 
-/-- The Gamma recurrence along the vertical lines through positive natural numbers. -/
-theorem Gamma_natCast_succ_add_one_add_mul_I (ℓ : ℕ) (η : ℝ) :
-    Gamma (((ℓ + 1 : ℕ) : ℂ) + 1 + η * I) =
-      ((ℓ : ℂ) + 1 + η * I) * Gamma ((ℓ : ℂ) + 1 + η * I) := by
-  -- Align the cast successor with the argument of the Gamma recurrence.
-  rw [show ((ℓ + 1 : ℕ) : ℂ) + 1 + η * I = ((ℓ : ℂ) + 1 + η * I) + 1 by push_cast; ring]
-  exact Gamma_add_one _ (fun h => by simpa [h] using re_natCast_add_one_add_mul_I_pos ℓ η)
-
 /-- `|Γ(ℓ + 1 + iη)|² = |Γ(1 + iη)|² ∏_{k=1}^{ℓ} (η² + k²)`. -/
 theorem norm_Gamma_natCast_add_one_add_mul_I_sq (ℓ : ℕ) (η : ℝ) :
     ‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ ^ 2 =
@@ -226,8 +217,9 @@ theorem norm_Gamma_natCast_add_one_add_mul_I_sq (ℓ : ℕ) (η : ℝ) :
       rw [ascPochhammer_succ_eval, norm_mul, mul_pow, ih,
         Finset.prod_Icc_succ_top (by omega)]
       congr 1
+      rw [Complex.sq_norm]
       simpa [add_comm, add_left_comm, add_assoc] using
-        norm_natCast_add_one_add_mul_I_sq n η
+        Complex.normSq_add_mul_I ((n : ℝ) + 1) η
   have hz (k : ℕ) : (1 + η * I : ℂ) ≠ -(k : ℂ) := by
     intro h
     have : (1 : ℝ) = -(k : ℝ) := by simpa using congrArg re h

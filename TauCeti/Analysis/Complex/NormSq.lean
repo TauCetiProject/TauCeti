@@ -22,7 +22,6 @@ radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`).
 ## Main results
 
 * `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
-* `Complex.norm_natCast_add_one_add_mul_I_sq`: the squared norm of `n + 1 + iη`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
 * `Complex.normSq_sub_ofReal_sub_normSq_sub_ofReal`: the radical-line identity.
 * `Complex.norm_sq_add_I_mul_div_sqrt_two`: the squared norm of a normalized complex pair.
@@ -44,12 +43,6 @@ radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`).
 public section
 
 namespace Complex
-
-/-- The squared norm of a positive shifted natural number plus a purely imaginary number. -/
-theorem norm_natCast_add_one_add_mul_I_sq (n : ℕ) (η : ℝ) :
-    ‖(n : ℂ) + 1 + η * I‖ ^ 2 = ((n : ℝ) + 1) ^ 2 + η ^ 2 := by
-  rw [Complex.sq_norm]
-  simp [normSq_apply, sq]
 
 /-- The squared norm of a complex number with real part `x` and imaginary part `y`, divided by
 `√2`, is `(x ^ 2 + y ^ 2) / 2`. -/
