@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.GroupTheory.PGroup
 public import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
 import TauCeti.Data.Multiset.Sort
+import TauCeti.Data.ZMod.PiReverse
 
 /-!
 # Partition classes of finite abelian `p`-groups
@@ -121,35 +122,25 @@ theorem subsingleton_toGroup_iff {p : ℕ} (hp : 1 < p) {A : FinAbPGroupClass} :
   rw [← Finite.card_le_one_iff_subsingleton, card_toGroup, eq_zero_iff, ← pow_zero p,
     Nat.pow_le_pow_iff_right hp, Nat.le_zero]
 
-/-- Reversing the order of the factors: `∏ ZMod (p ^ dᵢ)` over a list `d` is the product of the
-cyclic groups `ZMod (p ^ dᵢ)` over the reversed list. -/
-private def addEquivReverse (p : ℕ) (d : List ℕ) :
-    ((i : Fin d.length) → ZMod (p ^ d[i])) ≃+
-      ((j : Fin (d.reverse.map (p ^ ·)).length) → ZMod (d.reverse.map (p ^ ·))[j]) :=
-  let σ : Fin (d.reverse.map (p ^ ·)).length ≃ Fin d.length :=
-    (finCongr (by simp)).trans Fin.revPerm
-  have hσ (j : Fin (d.reverse.map (p ^ ·)).length) :
-      (d.reverse.map (p ^ ·))[j] = p ^ d[σ j] := by
-    have hj : (j : ℕ) < d.length := by simpa using j.isLt
-    simp only [List.getElem_map, List.getElem_reverse, σ, Equiv.trans_apply, finCongr_apply,
-      Fin.revPerm_apply, Fin.getElem_fin, Fin.val_rev, Fin.val_cast]
-    congr 2
-    omega
-  (RingEquiv.piCongrLeft (fun i ↦ ZMod (p ^ d[i])) σ).toAddEquiv.symm.trans
-    (AddEquiv.piCongrRight fun j ↦ (ZMod.ringEquivCongr (hσ j)).toAddEquiv.symm)
-
 /-- For `p > 1`, the invariant factors of the representative of `(n, λ)` are the powers
 `p ^ λᵢ`, the parts of `λ` listed in increasing order. -/
 theorem invariantFactors_toGroup {p : ℕ} [NeZero p] (hp : p ≠ 1) (A : FinAbPGroupClass) :
     AddCommGroup.invariantFactors (toGroup p A) = A.2.parts.sort.map (p ^ ·) := by
   have hp' : 1 < p := by have := NeZero.ne p; omega
   rw [← Multiset.reverse_sort_ge]
-  refine AddCommGroup.invariantFactors_eq_iff.2 ⟨?_, ?_, ⟨addEquivReverse p _⟩⟩
+  refine AddCommGroup.invariantFactors_eq_iff.2 ⟨?_, ?_, ⟨?_⟩⟩
   · exact List.pairwise_map.2 ((List.pairwise_reverse.2 (Multiset.pairwise_sort _ _)).imp
       fun h ↦ pow_dvd_pow p h)
   · simp only [List.mem_map, List.mem_reverse, Multiset.mem_sort, forall_exists_index, and_imp]
     rintro _ e he rfl
     exact Nat.one_lt_pow (A.2.parts_pos he).ne' hp'
+  · -- Reindex the factors along `List.map (p ^ ·)`, then reverse their order.
+    set d := A.2.parts.sort (· ≥ ·)
+    rw [List.map_reverse]
+    refine AddEquiv.trans ?_ (ZMod.piReverseRingEquiv (d.map (p ^ ·))).toAddEquiv
+    exact (RingEquiv.piCongrLeft (fun i ↦ ZMod (p ^ d[i]))
+      (finCongr (List.length_map _))).symm.toAddEquiv.trans
+        (AddEquiv.piCongrRight fun j ↦ (ZMod.ringEquivCongr (by simp)).toAddEquiv)
 
 /-- The representative of `(n, λ)` has exactly `p ^ ∑ᵢ min k λᵢ` elements killed by `p ^ k`. -/
 theorem card_torsionBy_pow {p : ℕ} [NeZero p] (A : FinAbPGroupClass) (k : ℕ) :
