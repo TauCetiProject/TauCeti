@@ -568,6 +568,15 @@ theorem exists_pos_add_smul_notMem_closedBall (z x : E) {v : E} (hv : ‖v‖ �
   rw [hsub, norm_smul, Real.norm_of_nonneg hT_pos.le, hnorm, norm_sub_rev x z] at htri
   linarith [le_max_left R 0]
 
+/-- **A ray along a vector of nonzero norm leaves every bounded set**: a sufficiently large positive
+ray parameter pushes `z` outside `s`. -/
+theorem _root_.Bornology.IsBounded.exists_pos_add_smul_notMem {s : Set E}
+    (hs : Bornology.IsBounded s) (z : E) {v : E} (hv : ‖v‖ ≠ 0) :
+    ∃ T : ℝ, 0 < T ∧ z + T • v ∉ s := by
+  obtain ⟨R, hR⟩ := hs.subset_closedBall 0
+  obtain ⟨T, hT, hTR⟩ := exists_pos_add_smul_notMem_closedBall z 0 hv R
+  exact ⟨T, hT, fun h ↦ hTR (hR h)⟩
+
 end Escape
 
 section Midpoint
