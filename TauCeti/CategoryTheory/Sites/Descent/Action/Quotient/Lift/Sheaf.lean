@@ -23,8 +23,8 @@ prestack `[X/G]` (Mathlib's `Pseudofunctor.IsPrestack`, through
 `Pseudofunctor.IsPrestack.exists_map_eq`); the glued morphism is an isomorphism because the
 fibres of `[X/G]` are groupoids. Together with the action of `G` on the lifts
 (`liftPresheaf_bijective_smul_prod`, `exists_covering_nonempty_liftPresheaf`) this is the
-torsor property of `π` (Stacks, Lemma 78.22.2 (04M9) for the groupoid of the action); packaging
-it as a torsor under the sheaf of points of `G` on the slice is not done here.
+torsor property of `π` (Stacks, Lemma 78.22.2 (04M9) for the groupoid of the action);
+`Lift/Torsor.lean` packages it as a torsor under the sheaf of points of `G` on the slice.
 
 ## Main definitions and results
 
