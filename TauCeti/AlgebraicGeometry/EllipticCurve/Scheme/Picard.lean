@@ -37,22 +37,21 @@ namespace WeierstrassCurve
 variable {K : Type u} [Field K] (W : WeierstrassCurve K) [W.IsElliptic]
 
 open scoped Classical in
-/-- The Weierstrass point equivalence agrees with the scheme Abel–Jacobi bijection: both
-assign to a point the class of its divisor minus the origin divisor. -/
-theorem Affine.Point.degreeOneEquivPicZero_projModelDegreeOnePoint (P : W.toAffine.Point) :
-    SchemeWeilDivisor.degreeOneEquivPicZero K W.residueDegree_projModelZeroPoint
-      (isIntegrallyClosedIn_functionField_of_geometricallyIntegral)
-      W.genus_projModel (W.projModelDegreeOnePoint P) = W.pointAddEquivPicZero P := by
+/-- The scheme Abel–Jacobi class of a Weierstrass point is its image under
+`pointAddEquivPicZero`: both subtract the divisor of the origin. -/
+@[simp]
+theorem Affine.Point.abelJacobiPicZero_projModelDegreeOnePoint (P : W.toAffine.Point) :
+    SchemeWeilDivisor.abelJacobiPicZero K W.residueDegree_projModelZeroPoint
+      (W.projModelDegreeOnePoint P).val = W.pointAddEquivPicZero P := by
   cases P with
   | zero =>
-    have hO : W.projModelDegreeOnePoint .zero =
-        ⟨W.projModelZeroPoint, W.residueDegree_projModelZeroPoint⟩ :=
-      Subtype.ext W.coe_projModelDegreeOnePoint_zero
-    rw [hO, SchemeWeilDivisor.degreeOneEquivPicZero_base]
+    rw [W.coe_projModelDegreeOnePoint_zero, SchemeWeilDivisor.abelJacobiPicZero_base]
     exact W.pointAddEquivPicZero.map_zero.symm
   | some x y h =>
     apply Subtype.ext
-    rw [SchemeWeilDivisor.coe_degreeOneEquivPicZero_apply, W.coe_pointAddEquivPicZero_some h]
+    rw [SchemeWeilDivisor.coe_abelJacobiPicZero_of_residueDegree_eq_one K
+      W.residueDegree_projModelZeroPoint (W.projModelDegreeOnePoint (.some x y h)).property,
+      W.coe_pointAddEquivPicZero_some h]
     have hO := W.projModelCodimensionOnePointEquivPlace.symm_apply_eq.mpr
       (W.projModelCodimensionOnePointEquivPlace_projModelZeroPoint).symm
     rw [W.coe_projModelDegreeOnePoint_some, pointDifference, hO]
@@ -69,8 +68,10 @@ def projModelPicardAddEquiv : Additive (LineBundleClass W.projModel) ≃+ ℤ ×
 @[simp]
 theorem fst_projModelPicardAddEquiv_apply (c : LineBundleClass W.projModel) :
     (W.projModelPicardAddEquiv (Additive.ofMul c)).1 = LineBundleClass.eulerDegree K c := by
-  exact SchemeWeilDivisor.snd_lineBundleClassAddEquivPicZeroProdInt_apply K
-    W.residueDegree_projModelZeroPoint c
+  rw [projModelPicardAddEquiv]
+  simp only [AddEquiv.trans_apply, AddEquiv.prodCongr_apply,
+    AddEquiv.coe_prodComm, Prod.swap, AddEquiv.refl_apply,
+    SchemeWeilDivisor.snd_lineBundleClassAddEquivPicZeroProdInt_apply]
 
 open scoped Classical in
 /-- The second coordinate is the point corresponding to the degree-zero part of the class,
@@ -80,28 +81,27 @@ theorem snd_projModelPicardAddEquiv_apply (c : LineBundleClass W.projModel) :
     (W.projModelPicardAddEquiv (Additive.ofMul c)).2 =
       W.pointAddEquivPicZero.symm ((SchemeWeilDivisor.lineBundleClassAddEquivPicZeroProdInt K
         W.residueDegree_projModelZeroPoint (Additive.ofMul c)).1) := by
-  rfl
+  rw [projModelPicardAddEquiv]
+  simp only [AddEquiv.trans_apply, AddEquiv.prodCongr_apply,
+    AddEquiv.coe_prodComm, Prod.swap]
 
 open scoped Classical in
 /-- The line bundle of a Weierstrass point `P` has coordinates `(1, P)` in the degree
 splitting at the origin. -/
 @[simp]
-theorem projModelPicardAddEquiv_toLineBundleClass_ofPoint (P : W.toAffine.Point) :
+theorem Affine.Point.projModelPicardAddEquiv_toLineBundleClass_ofPoint (P : W.toAffine.Point) :
     W.projModelPicardAddEquiv (Additive.ofMul (SchemeWeilDivisor.toLineBundleClass Fact.out
       (ofPoint (W.projModelDegreeOnePoint P).val))) = (1, P) := by
   have hx := (W.projModelDegreeOnePoint P).property
-  have hAJ := P.degreeOneEquivPicZero_projModelDegreeOnePoint
-  rw [SchemeWeilDivisor.degreeOneEquivPicZero_apply] at hAJ
   apply Prod.ext
   · rw [W.fst_projModelPicardAddEquiv_apply,
       ← SchemeWeilDivisor.snd_lineBundleClassAddEquivPicZeroProdInt_apply
         K W.residueDegree_projModelZeroPoint,
       SchemeWeilDivisor.lineBundleClassAddEquivPicZeroProdInt_toLineBundleClass_ofPoint, hx,
        Nat.cast_one]
-  · rw [W.snd_projModelPicardAddEquiv_apply,
-      SchemeWeilDivisor.lineBundleClassAddEquivPicZeroProdInt_toLineBundleClass_ofPoint]
-    exact (congrArg W.pointAddEquivPicZero.symm hAJ).trans
-      (W.pointAddEquivPicZero.symm_apply_apply P)
+  · simp only [W.snd_projModelPicardAddEquiv_apply,
+      SchemeWeilDivisor.lineBundleClassAddEquivPicZeroProdInt_toLineBundleClass_ofPoint,
+      P.abelJacobiPicZero_projModelDegreeOnePoint, AddEquiv.symm_apply_apply]
 
 open scoped Classical in
 /-- The inverse Picard splitting adds the specified multiple of the origin line bundle to
@@ -112,8 +112,10 @@ theorem projModelPicardAddEquiv_symm_apply (n : ℤ) (P : W.toAffine.Point) :
       (W.pointAddEquivPicZero P : Additive (LineBundleClass W.projModel)) +
         n • Additive.ofMul (SchemeWeilDivisor.toLineBundleClass Fact.out
           (ofPoint W.projModelZeroPoint)) := by
-  rw [← SchemeWeilDivisor.lineBundleClassAddEquivPicZeroProdInt_symm_apply K
-    W.residueDegree_projModelZeroPoint (W.pointAddEquivPicZero P) n]
-  rfl
+  rw [projModelPicardAddEquiv]
+  simp only [AddEquiv.symm_trans_apply, AddEquiv.coe_prodComm_symm,
+    Prod.swap, AddEquiv.prodCongr_symm, AddEquiv.prodCongr_apply, AddEquiv.symm_symm,
+    AddEquiv.refl_symm, AddEquiv.refl_apply,
+    SchemeWeilDivisor.lineBundleClassAddEquivPicZeroProdInt_symm_apply]
 
 end WeierstrassCurve

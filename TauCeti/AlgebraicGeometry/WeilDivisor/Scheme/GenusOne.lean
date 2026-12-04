@@ -186,32 +186,29 @@ private lemma picZero_eq_iff_linearlyEquivalent
     d = e ↔ (WeilDivisor.OrderSystem.ofScheme X).LinearlyEquivalent D E := by
   rw [Subtype.ext_iff, hd, he, Additive.ofMul.injective.eq_iff, toLineBundleClass_eq_iff]
 
-variable (hk : IsIntegrallyClosedIn k X.functionField) (hg : X.genus k = 1)
-include hk hg
-
-/-- In genus one, distinct points of residue degree one have distinct Abel–Jacobi classes. -/
-private lemma injective_abelJacobiPicZero :
+/-- On a proper curve of positive genus, distinct points of residue degree one have distinct
+classes under `abelJacobiPicZero`. -/
+lemma abelJacobiPicZero_injective (hg : 0 < X.genus k) :
     Function.Injective fun x : {x : CodimensionOnePoint X //
       (X ↘ Spec (.of k)).residueDegree x = 1} ↦ abelJacobiPicZero k hx₀ x.val := by
   intro x y hxy
-  have hlin := (picZero_eq_iff_linearlyEquivalent k
-    (coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ x.property)
-    (coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ y.property)).mp hxy
-  have hdiff : WeilDivisor.pointDifference x.val x₀ - WeilDivisor.pointDifference y.val x₀ =
-      WeilDivisor.ofPoint x.val - WeilDivisor.ofPoint y.val := by
-    simp only [WeilDivisor.pointDifference]
-    abel
-  rw [WeilDivisor.OrderSystem.linearlyEquivalent_iff, hdiff,
-    ← WeilDivisor.OrderSystem.linearlyEquivalent_iff] at hlin
-  exact Subtype.ext (eq_of_linearlyEquivalent_ofPoint_of_genus_pos k hk (by omega) x.property hlin)
+  have hk := X.isIntegrallyClosedIn_functionField_of_residueDegree_eq_one (k := k) hx₀
+  apply injective_toLineBundleClass_pointDifference k hk hg x₀
+  apply Additive.ofMul.injective
+  rw [← coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ x.property,
+    ← coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ y.property]
+  exact congrArg Subtype.val hxy
 
+variable (hg : X.genus k = 1)
+include hg
 /-- In genus one, every degree-zero divisor class is the Abel–Jacobi class of a point of residue
 degree one: if `D` has degree zero, then `D + x₀` is linearly equivalent to a point `x`, so that
 `D ∼ x - x₀`. -/
-private lemma surjective_abelJacobiPicZero :
+lemma abelJacobiPicZero_surjective :
     Function.Surjective fun x : {x : CodimensionOnePoint X //
       (X ↘ Spec (.of k)).residueDegree x = 1} ↦ abelJacobiPicZero k hx₀ x.val := by
   intro d
+  have hk := X.isIntegrallyClosedIn_functionField_of_residueDegree_eq_one (k := k) hx₀
   obtain ⟨D, hD⟩ := toLineBundleClass_surjective hX.out
     (d : Additive (LineBundleClass X)).toMul
   have hdeg : relativeDegree (X ↘ Spec (.of k)) D = 0 := by
@@ -233,8 +230,8 @@ private lemma surjective_abelJacobiPicZero :
   exact hlin.symm
 
 /-- **The points of residue degree one of a curve of genus one form `Pic⁰`.** On a proper integral
-curve of genus one over `k` whose codimension-one local rings are discrete valuation rings, with
-`k` integrally closed in `k(X)` and a base point `x₀` of residue degree one, the Abel–Jacobi map
+curve of genus one over `k` with discrete valuation rings in codimension one and a base point
+`x₀` of residue degree one, the Abel–Jacobi map
 `x ↦ [𝒪_X(x - x₀)]` is a bijection from the codimension-one points of residue degree one onto
 `Pic⁰ X`. -/
 def degreeOneEquivPicZero :
@@ -242,27 +239,26 @@ def degreeOneEquivPicZero :
       LineBundleClass.picZero k X :=
   have h : Function.Bijective (fun x : {x : CodimensionOnePoint X //
       (X ↘ Spec (.of k)).residueDegree x = 1} ↦ abelJacobiPicZero k hx₀ x.val) :=
-    ⟨injective_abelJacobiPicZero k hx₀ hk hg, surjective_abelJacobiPicZero k hx₀ hk hg⟩
+    ⟨abelJacobiPicZero_injective k hx₀ (by omega), abelJacobiPicZero_surjective k hx₀ hg⟩
   Equiv.ofBijective _ h
 
 /-- The genus-one bijection evaluates to the Abel–Jacobi class. -/
 @[simp]
 theorem degreeOneEquivPicZero_apply
     (x : {x : CodimensionOnePoint X // (X ↘ Spec (.of k)).residueDegree x = 1}) :
-    degreeOneEquivPicZero k hx₀ hk hg x = abelJacobiPicZero k hx₀ x.val := by
-  unfold degreeOneEquivPicZero
+    degreeOneEquivPicZero k hx₀ hg x = abelJacobiPicZero k hx₀ x.val := by
   rfl
 
 /-- The class attached to a point `x` by `degreeOneEquivPicZero` is the class of
 the line bundle `𝒪_X(x - x₀)`. -/
 theorem coe_degreeOneEquivPicZero_apply
     (x : {x : CodimensionOnePoint X // (X ↘ Spec (.of k)).residueDegree x = 1}) :
-    (degreeOneEquivPicZero k hx₀ hk hg x : Additive (LineBundleClass X)) =
+    (degreeOneEquivPicZero k hx₀ hg x : Additive (LineBundleClass X)) =
       Additive.ofMul (toLineBundleClass hX.out (WeilDivisor.pointDifference x.val x₀)) := by
   rw [degreeOneEquivPicZero_apply, coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ x.property]
 
 /-- The base point goes to zero in `Pic⁰ X`. -/
-theorem degreeOneEquivPicZero_base : degreeOneEquivPicZero k hx₀ hk hg ⟨x₀, hx₀⟩ = 0 := by
+theorem degreeOneEquivPicZero_base : degreeOneEquivPicZero k hx₀ hg ⟨x₀, hx₀⟩ = 0 := by
   rw [degreeOneEquivPicZero_apply, abelJacobiPicZero_base]
 
 /-- **The group law of `Pic⁰ X` on the points of residue degree one.** The classes of `x` and `y`
@@ -270,15 +266,15 @@ add up to the class of `z` exactly when the divisors `x + y` and `z + x₀` are 
 equivalent. -/
 theorem degreeOneEquivPicZero_add_eq_iff
     (x y z : {x : CodimensionOnePoint X // (X ↘ Spec (.of k)).residueDegree x = 1}) :
-    degreeOneEquivPicZero k hx₀ hk hg x + degreeOneEquivPicZero k hx₀ hk hg y =
-        degreeOneEquivPicZero k hx₀ hk hg z ↔
+    degreeOneEquivPicZero k hx₀ hg x + degreeOneEquivPicZero k hx₀ hg y =
+        degreeOneEquivPicZero k hx₀ hg z ↔
       (WeilDivisor.OrderSystem.ofScheme X).LinearlyEquivalent
         (WeilDivisor.ofPoint x.val + WeilDivisor.ofPoint y.val)
         (WeilDivisor.ofPoint z.val + WeilDivisor.ofPoint x₀) := by
   rw [picZero_eq_iff_linearlyEquivalent k (by
     rw [AddMemClass.coe_add, coe_degreeOneEquivPicZero_apply, coe_degreeOneEquivPicZero_apply,
       ← ofMul_mul, ← toLineBundleClass_add])
-    (coe_degreeOneEquivPicZero_apply k hx₀ hk hg z),
+    (coe_degreeOneEquivPicZero_apply k hx₀ hg z),
     WeilDivisor.OrderSystem.linearlyEquivalent_iff,
     WeilDivisor.OrderSystem.linearlyEquivalent_iff]
   have hdiff : WeilDivisor.pointDifference x.val x₀ + WeilDivisor.pointDifference y.val x₀ -

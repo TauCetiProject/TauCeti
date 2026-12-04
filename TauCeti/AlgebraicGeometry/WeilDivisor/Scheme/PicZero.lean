@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import TauCeti.Algebra.Group.Prod
 public import TauCeti.AlgebraicGeometry.WeilDivisor.AbelJacobi.DegreeSplitting
 public import TauCeti.AlgebraicGeometry.WeilDivisor.PicZeroQuotient
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
@@ -261,12 +262,10 @@ lemma snd_lineBundleClassAddEquivPicZeroProdInt_apply (c : LineBundleClass X) :
     (lineBundleClassAddEquivPicZeroProdInt k hx₀ (Additive.ofMul c)).2 =
       LineBundleClass.eulerDegree k c := by
   obtain ⟨d, rfl⟩ := classGroupToLineBundleClass_surjective hX.out c
-  rw [← classGroupAddEquivLineBundleClass_apply]
-  simp only [lineBundleClassAddEquivPicZeroProdInt, AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
-    AddEquiv.prodCongr, AddEquiv.coe_mk, Equiv.prodCongr_apply, Prod.map_snd,
+  rw [← classGroupAddEquivLineBundleClass_apply, lineBundleClassAddEquivPicZeroProdInt]
+  simp only [AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
+    AddEquiv.prodCongr_apply, AddEquiv.refl_apply,
     OrderSystem.classGroupAddEquivPicZeroProdInt_apply, eulerDegree_classGroupToLineBundleClass]
-  -- The second factor is the underlying identity equivalence on `ℤ`.
-  rfl
 
 /-- The first coordinate removes the Euler degree times the line-bundle class of the base point. -/
 @[simp]
@@ -278,14 +277,9 @@ lemma coe_fst_lineBundleClassAddEquivPicZeroProdInt_apply (c : LineBundleClass X
   obtain ⟨d, rfl⟩ := classGroupToLineBundleClass_surjective hX.out c
   rw [← classGroupAddEquivLineBundleClass_apply, lineBundleClassAddEquivPicZeroProdInt,
     AddEquiv.trans_apply, AddEquiv.symm_apply_apply]
-  simp only [AddEquiv.trans_apply, AddEquiv.prodCongr, AddEquiv.coe_mk, Equiv.prodCongr_apply,
-    Prod.map_fst]
-  -- Refold the additive equivalence application after expanding `prodCongr`.
-  change (classGroupPicZeroAddEquivPicZero k X _ : Additive (LineBundleClass X)) = _
-  rw [OrderSystem.classGroupAddEquivPicZeroProdInt_apply,
-    coe_classGroupPicZeroAddEquivPicZero_apply]
-  dsimp only
-  simp only [OrderSystem.degreeCorrection_apply, map_sub, map_zsmul,
+  simp only [AddEquiv.trans_apply, AddEquiv.prodCongr_apply,
+    OrderSystem.classGroupAddEquivPicZeroProdInt_apply, coe_classGroupPicZeroAddEquivPicZero_apply,
+    OrderSystem.degreeCorrection_apply, map_sub, map_zsmul,
     classGroupAddEquivLineBundleClass_apply, classGroupToLineBundleClass_divisorClass,
     eulerDegree_classGroupToLineBundleClass]
 
@@ -296,16 +290,12 @@ lemma lineBundleClassAddEquivPicZeroProdInt_symm_apply
     (lineBundleClassAddEquivPicZeroProdInt k hx₀).symm (b, n) =
       (b : Additive (LineBundleClass X)) + n • Additive.ofMul
         (toLineBundleClass hX.out (ofPoint x₀)) := by
-  let e := lineBundleClassAddEquivPicZeroProdInt k hx₀
-  let c := (e.symm (b, n)).toMul
-  have h : e (Additive.ofMul c) = (b, n) := e.apply_symm_apply _
-  have h₁ := congrArg (fun p : LineBundleClass.picZero k X × ℤ ↦
-    (p.1 : Additive (LineBundleClass X))) h
-  have h₂ := congrArg Prod.snd h
-  simp only [e, coe_fst_lineBundleClassAddEquivPicZeroProdInt_apply] at h₁
-  simp only [e, snd_lineBundleClassAddEquivPicZeroProdInt_apply] at h₂
-  rw [h₂] at h₁
-  exact sub_eq_iff_eq_add.mp h₁
+  rw [lineBundleClassAddEquivPicZeroProdInt]
+  simp only [AddEquiv.symm_trans_apply, AddEquiv.symm_symm,
+    AddEquiv.prodCongr_symm, AddEquiv.prodCongr_apply, AddEquiv.refl_symm, AddEquiv.refl_apply,
+    OrderSystem.classGroupAddEquivPicZeroProdInt_symm_apply, map_add, map_zsmul,
+    coe_classGroupPicZeroAddEquivPicZero_symm_apply, AddEquiv.apply_symm_apply,
+    classGroupAddEquivLineBundleClass_apply, classGroupToLineBundleClass_divisorClass]
 
 /-- The Abel–Jacobi class in `Pic⁰(X)` subtracts the residue degree times the base point. -/
 def abelJacobiPicZero (x : CodimensionOnePoint X) : LineBundleClass.picZero k X :=
@@ -343,13 +333,11 @@ lemma lineBundleClassAddEquivPicZeroProdInt_toLineBundleClass_ofPoint (x : Codim
     lineBundleClassAddEquivPicZeroProdInt k hx₀ (Additive.ofMul
       (toLineBundleClass hX.out (ofPoint x))) =
       (abelJacobiPicZero k hx₀ x, ((X ↘ Spec (.of k)).residueDegree x : ℤ)) := by
-  rw [← classGroupToLineBundleClass_divisorClass, ← classGroupAddEquivLineBundleClass_apply]
-  simp only [lineBundleClassAddEquivPicZeroProdInt, AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
-    OrderSystem.classGroupAddEquivPicZeroProdInt_divisorClass_ofPoint, AddEquiv.prodCongr,
-    AddEquiv.coe_mk, Equiv.prodCongr_apply, Prod.map_apply,
-    abelJacobiPicZero]
-  -- The underlying equivalences act by the Picard comparison and the identity on `ℤ`.
-  rfl
+  rw [← classGroupToLineBundleClass_divisorClass, ← classGroupAddEquivLineBundleClass_apply,
+    lineBundleClassAddEquivPicZeroProdInt]
+  simp only [AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
+    OrderSystem.classGroupAddEquivPicZeroProdInt_divisorClass_ofPoint, AddEquiv.prodCongr_apply,
+    AddEquiv.refl_apply, abelJacobiPicZero]
 
 end
 
