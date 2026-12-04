@@ -239,6 +239,15 @@ theorem alternant_fin_val_eq_vandermonde (n : ℕ) :
     alternant (Fin n) R (fun j => (j : ℕ)) = ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i) :=
   Matrix.det_vandermonde (X : Fin n → MvPolynomial (Fin n) R)
 
+/-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign. -/
+theorem alternant_rev_fin_val_eq_sign_smul (n : ℕ) :
+    alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      Perm.sign (Fin.revPerm : Perm (Fin n)) • alternant (Fin n) R (fun i => i.val) := by
+  rw [← alternant_comp_perm]
+  apply congrArg (alternant (Fin n) R)
+  funext i
+  simp only [Function.comp_apply, Fin.revPerm_apply]
+
 /-- The descending-staircase alternant is the Vandermonde product with differences
 `X i - X j` for `i < j`. -/
 theorem alternant_rev_fin_val_eq_vandermonde (n : ℕ) :
@@ -246,8 +255,7 @@ theorem alternant_rev_fin_val_eq_vandermonde (n : ℕ) :
       ∏ i : Fin n, ∏ j ∈ Ioi i, (X i - X j) := by
   have he : alternant (Fin n) R (fun i => (Fin.rev i).val) =
       rename Fin.revPerm (alternant (Fin n) R (fun i => i.val)) := by
-    rw [rename_alternant, ← alternant_comp_perm]
-    rfl
+    rw [alternant_rev_fin_val_eq_sign_smul, rename_alternant]
   rw [he, alternant_fin_val_eq_vandermonde]
   simp only [map_prod, map_sub, rename_X, Fin.revPerm_apply]
   rw [← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp),

@@ -34,23 +34,23 @@ open TauCeti Finset Equiv
 
 namespace MvPolynomial
 
-variable {R : Type*} [CommRing R] {n : ℕ}
+variable {R : Type*} [CommRing R] {n : ℕ} {σ : Type*} [Fintype σ] [DecidableEq σ]
 
 /-- The signed sum of all variable permutations of a polynomial. -/
-noncomputable def antisymmetrization (n : ℕ) (R : Type*) [CommRing R] :
-    MvPolynomial (Fin n) R →ₗ[R] MvPolynomial (Fin n) R where
-  toFun p := ∑ w : Perm (Fin n), Perm.sign w • rename w p
+noncomputable def _root_.TauCeti.antisymmetrization (σ : Type*) [Fintype σ] [DecidableEq σ]
+    (R : Type*) [CommRing R] : MvPolynomial σ R →ₗ[R] MvPolynomial σ R where
+  toFun p := ∑ w : Perm σ, Perm.sign w • rename w p
   map_add' p q := by simp [smul_add, sum_add_distrib]
   map_smul' r p := by simp [smul_sum, smul_comm r]
 
 /-- The defining signed-permutation formula for antisymmetrization. -/
-theorem antisymmetrization_apply (p : MvPolynomial (Fin n) R) :
-    antisymmetrization n R p = ∑ w : Perm (Fin n), Perm.sign w • rename w p :=
+theorem antisymmetrization_apply (p : MvPolynomial σ R) :
+    antisymmetrization σ R p = ∑ w : Perm σ, Perm.sign w • rename w p :=
   (rfl)
 
 /-- Antisymmetrization takes a monomial to its coefficient times the corresponding alternant. -/
-theorem antisymmetrization_monomial (d : Fin n →₀ ℕ) (r : R) :
-    antisymmetrization n R (monomial d r) = C r * alternant (Fin n) R d := by
+theorem antisymmetrization_monomial (d : σ →₀ ℕ) (r : R) :
+    antisymmetrization σ R (monomial d r) = C r * alternant σ R d := by
   rw [antisymmetrization_apply, alternant_eq_sum, mul_sum]
   apply sum_congr rfl
   intro w _
@@ -59,17 +59,28 @@ theorem antisymmetrization_monomial (d : Fin n →₀ ℕ) (r : R) :
 
 /-- Permuting the output of antisymmetrization multiplies it by the permutation's sign. -/
 @[simp]
-theorem rename_antisymmetrization (w : Perm (Fin n))
-    (p : MvPolynomial (Fin n) R) :
-    rename w (antisymmetrization n R p) =
-      Perm.sign w • antisymmetrization n R p := by
+theorem rename_antisymmetrization (w : Perm σ)
+    (p : MvPolynomial σ R) :
+    rename w (antisymmetrization σ R p) =
+      Perm.sign w • antisymmetrization σ R p := by
   induction p using MvPolynomial.induction_on' with
   | monomial d r => simp [antisymmetrization_monomial, mul_smul_comm]
   | add p q hp hq => simp [hp, hq, smul_add]
 
+/-- Permuting the input of antisymmetrization multiplies it by the permutation's sign. -/
+@[simp]
+theorem antisymmetrization_rename (p : MvPolynomial σ R) (w : Perm σ) :
+    antisymmetrization σ R (rename w p) = Perm.sign w • antisymmetrization σ R p := by
+  rw [antisymmetrization_apply, antisymmetrization_apply]
+  rw [← Equiv.sum_comp (Equiv.mulRight w⁻¹) (fun v : Perm σ =>
+    Perm.sign v • rename v (rename w p))]
+  simp only [Equiv.coe_mulRight, rename_rename, ← Perm.coe_mul, inv_mul_cancel_right,
+    Perm.sign_mul, Perm.sign_inv, mul_smul, smul_sum]
+  exact sum_congr rfl fun v _ => smul_comm _ _ _
+
 /-- The Vandermonde product divides antisymmetrization even when `2` is a zero divisor. -/
 theorem vandermonde_dvd_antisymmetrization (p : MvPolynomial (Fin n) R) :
-    (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i)) ∣ antisymmetrization n R p := by
+    (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i)) ∣ antisymmetrization (Fin n) R p := by
   induction p using MvPolynomial.induction_on' with
   | monomial d r =>
     rw [antisymmetrization_monomial]
@@ -83,20 +94,11 @@ theorem vandermonde_dvd_antisymmetrization (p : MvPolynomial (Fin n) R) :
     simp [Function.update_of_ne hij.ne]
   | add p q hp hq => simpa using dvd_add hp hq
 
-private theorem isRegular_staircaseAlternant :
-    IsRegular (alternant (Fin n) R (fun i => (Fin.rev i).val)) := by
-  rw [alternant_rev_fin_val_eq_vandermonde]
-  exact IsRegular.prod fun _ _ => IsRegular.prod fun _ hj =>
-    TauCeti.isRegular_X_sub_X (mem_Ioi.mp hj).ne
-
 private theorem staircaseAlternant_dvd (p : MvPolynomial (Fin n) R) :
-    alternant (Fin n) R (fun i => (Fin.rev i).val) ∣ antisymmetrization n R p := by
+    alternant (Fin n) R (fun i => (Fin.rev i).val) ∣ antisymmetrization (Fin n) R p := by
   have h := vandermonde_dvd_antisymmetrization p
   rw [← alternant_fin_val_eq_vandermonde] at h
-  have he : alternant (Fin n) R (fun i => (Fin.rev i).val) =
-      Perm.sign Fin.revPerm • alternant (Fin n) R (fun i => i.val) :=
-    alternant_comp_perm Fin.revPerm _
-  rw [he]
+  rw [alternant_rev_fin_val_eq_sign_smul]
   obtain ⟨q, hq⟩ := h
   refine ⟨(Perm.sign (Fin.revPerm : Perm (Fin n)))⁻¹ • q, ?_⟩
   rw [smul_mul_smul_comm, mul_inv_cancel, one_smul]
@@ -104,17 +106,17 @@ private theorem staircaseAlternant_dvd (p : MvPolynomial (Fin n) R) :
 
 /-- The polynomial symmetrizer: antisymmetrization divided exactly by the alternant of the
 descending staircase. Its denominator is regular, so this quotient is unique. -/
-noncomputable def symmetrizer (n : ℕ) (R : Type*) [CommRing R] :
+noncomputable def _root_.TauCeti.symmetrizer (n : ℕ) (R : Type*) [CommRing R] :
     MvPolynomial (Fin n) R →ₗ[R] MvPolynomial (Fin n) R where
   toFun p := (staircaseAlternant_dvd p).choose
   map_add' p q := by
-    apply (isRegular_staircaseAlternant (R := R) (n := n)).left
+    apply (isRegular_alternant_rev_fin_val (R := R) (n := n)).left
     dsimp only
     rw [mul_add, ← (staircaseAlternant_dvd (p + q)).choose_spec,
       ← (staircaseAlternant_dvd p).choose_spec, ← (staircaseAlternant_dvd q).choose_spec,
       map_add]
   map_smul' r p := by
-    apply (isRegular_staircaseAlternant (R := R) (n := n)).left
+    apply (isRegular_alternant_rev_fin_val (R := R) (n := n)).left
     dsimp only
     rw [mul_smul_comm, ← (staircaseAlternant_dvd (r • p)).choose_spec,
       ← (staircaseAlternant_dvd p).choose_spec, map_smul, RingHom.id_apply]
@@ -122,23 +124,30 @@ noncomputable def symmetrizer (n : ℕ) (R : Type*) [CommRing R] :
 /-- Exact division characterizes the polynomial symmetrizer. -/
 theorem alternant_mul_symmetrizer (p : MvPolynomial (Fin n) R) :
     alternant (Fin n) R (fun i => (Fin.rev i).val) * symmetrizer n R p =
-      antisymmetrization n R p :=
+      antisymmetrization (Fin n) R p :=
   (staircaseAlternant_dvd p).choose_spec.symm
 
 /-- A polynomial is the symmetrizer's value exactly when it solves the exact-division equation. -/
 theorem symmetrizer_eq_iff {p q : MvPolynomial (Fin n) R} :
     symmetrizer n R p = q ↔
       alternant (Fin n) R (fun i => (Fin.rev i).val) * q =
-        antisymmetrization n R p := by
+        antisymmetrization (Fin n) R p := by
   rw [← alternant_mul_symmetrizer p,
-    (isRegular_staircaseAlternant (R := R) (n := n)).left.eq_iff, eq_comm]
+    (isRegular_alternant_rev_fin_val (R := R) (n := n)).left.eq_iff, eq_comm]
+
+/-- Permuting the input of the symmetrizer multiplies it by the permutation's sign. -/
+@[simp]
+theorem symmetrizer_rename (p : MvPolynomial (Fin n) R) (w : Perm (Fin n)) :
+    symmetrizer n R (rename w p) = Perm.sign w • symmetrizer n R p := by
+  apply symmetrizer_eq_iff.mpr
+  rw [mul_smul_comm, alternant_mul_symmetrizer, antisymmetrization_rename]
 
 /-- The polynomial symmetrizer has symmetric values. -/
 @[simp]
 theorem isSymmetric_symmetrizer (p : MvPolynomial (Fin n) R) :
     (symmetrizer n R p).IsSymmetric := by
   intro w
-  apply (isRegular_staircaseAlternant (R := R) (n := n)).left
+  apply (isRegular_alternant_rev_fin_val (R := R) (n := n)).left
   have h := congrArg (rename w) (alternant_mul_symmetrizer p)
   rw [map_mul, rename_alternant, rename_antisymmetrization,
     smul_mul_assoc] at h
@@ -146,9 +155,9 @@ theorem isSymmetric_symmetrizer (p : MvPolynomial (Fin n) R) :
   exact smul_left_cancel (Perm.sign w) h
 
 /-- Antisymmetrization is linear with respect to symmetric polynomial factors. -/
-theorem antisymmetrization_mul_of_isSymmetric {a : MvPolynomial (Fin n) R}
-    (ha : a.IsSymmetric) (p : MvPolynomial (Fin n) R) :
-    antisymmetrization n R (a * p) = a * antisymmetrization n R p := by
+theorem antisymmetrization_mul_of_isSymmetric {a : MvPolynomial σ R}
+    (ha : a.IsSymmetric) (p : MvPolynomial σ R) :
+    antisymmetrization σ R (a * p) = a * antisymmetrization σ R p := by
   simp only [antisymmetrization_apply, map_mul, mul_sum, mul_smul_comm]
   exact sum_congr rfl fun w _ => by rw [ha w]
 
@@ -176,7 +185,7 @@ theorem symmetrizer_mul_staircase {a : MvPolynomial (Fin n) R}
   rw [symmetrizer_mul_of_isSymmetric ha, symmetrizer_staircase, mul_one]
 
 /-- The symmetrizer as a map to symmetric polynomials, linear over their own ring. -/
-noncomputable def symmetrizerLinear (n : ℕ) (R : Type*) [CommRing R] :
+noncomputable def _root_.TauCeti.symmetrizerLinear (n : ℕ) (R : Type*) [CommRing R] :
     MvPolynomial (Fin n) R →ₗ[symmetricSubalgebra (Fin n) R] symmetricSubalgebra (Fin n) R where
   toFun p := ⟨symmetrizer n R p, isSymmetric_symmetrizer p⟩
   map_add' p q := Subtype.ext (map_add _ p q)
@@ -191,7 +200,8 @@ theorem coe_symmetrizerLinear (p : MvPolynomial (Fin n) R) :
   (rfl)
 
 /-- The symmetrizer surjects onto symmetric polynomials over every commutative coefficient ring. -/
-theorem symmetrizerLinear_surjective : Function.Surjective (symmetrizerLinear n R) := by
+theorem _root_.TauCeti.symmetrizerLinear_surjective :
+    Function.Surjective (symmetrizerLinear n R) := by
   intro a
   exact ⟨a.val * ∏ i : Fin n, X i ^ (n - (i.val + 1)),
     Subtype.ext (symmetrizer_mul_staircase a.property)⟩
@@ -209,8 +219,8 @@ theorem exists_symmetrizer_eq_iff {p : MvPolynomial (Fin n) R} :
 /-- Antisymmetrization commutes with change of the coefficient ring. -/
 @[simp]
 theorem map_antisymmetrization {S : Type*} [CommRing S] (f : R →+* S)
-    (p : MvPolynomial (Fin n) R) :
-    map f (antisymmetrization n R p) = antisymmetrization n S (map f p) := by
+    (p : MvPolynomial σ R) :
+    map f (antisymmetrization σ R p) = antisymmetrization σ S (map f p) := by
   simp [antisymmetrization_apply, map_rename]
 
 /-- The polynomial symmetrizer commutes with change of the coefficient ring. -/
