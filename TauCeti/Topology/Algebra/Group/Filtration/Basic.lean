@@ -121,7 +121,7 @@ theorem coe_upperLimit (u : ℝ) : (F.upperLimit u : Set G) = closure (⋃ v > u
   have h : Antitone (fun v : Set.Ioi u ↦ F v) := fun _ _ hle ↦ F.antitone hle
   rw [upperLimit, Subgroup.topologicalClosure_coe, Subgroup.coe_iSup_of_directed h.directed_le,
     Set.iUnion_subtype]
-  rfl
+  simp only [Set.mem_Ioi]
 
 /-- The right limit is closed. -/
 theorem isClosed_upperLimit (u : ℝ) : IsClosed (F.upperLimit u : Set G) :=
