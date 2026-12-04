@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Cone.MappingCylinder.Basic
 public import TauCeti.Analysis.CStarAlgebra.Homotopy.KTheory
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Exact
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Exact
+import TauCeti.Algebra.Exact.Basic
 
 /-!
 # Exactness of the mapping-cone sequences in `K`-theory
@@ -37,17 +38,6 @@ under which evaluation at `0` becomes `φ` (`TauCeti.CStarMappingCylinder.fstHom
 -/
 
 public section
-
-/-- If `f = e ∘ g` and `h' = h ∘ e` with `e` surjective, then exactness of `g, h'` (`range g =
-ker h'`) gives exactness of `f, h`. -/
-@[to_additive /-- If `f = e ∘ g` and `h' = h ∘ e` with `e` surjective, then exactness of `g, h'`
-(`range g = ker h'`) gives exactness of `f, h`. -/]
-private theorem MonoidHom.range_eq_ker_of_comp_eq {G H K L : Type*} [Group G] [Group H] [Group K]
-    [Group L] {f : G →* K} {g : G →* H} {e : H →* K} {h : K →* L} {h' : H →* L}
-    (hf : f = e.comp g) (hh : h' = h.comp e) (hg : g.range = h'.ker)
-    (he : Function.Surjective e) : f.range = h.ker := by
-  rw [hf, MonoidHom.range_comp, hg, hh, ← MonoidHom.comap_ker,
-    Subgroup.map_comap_eq_self_of_surjective he]
 
 namespace TauCeti
 
