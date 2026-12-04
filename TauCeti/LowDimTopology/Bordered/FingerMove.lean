@@ -194,12 +194,10 @@ def fingerMoveNodeEquiv : (Point ⊕ Fin 2) ⊕ Arc ≃ (Point ⊕ Arc) ⊕ Fin 
 def fingerMoveNode : Point ⊕ Arc → (Point ⊕ Fin 2) ⊕ Arc :=
   Sum.map Sum.inl id
 
-@[simp]
 theorem fingerMoveNode_inl (q : Point) :
     (fingerMoveNode (.inl q) : (Point ⊕ Fin 2) ⊕ Arc) = .inl (.inl q) :=
   (rfl)
 
-@[simp]
 theorem fingerMoveNode_inr (a : Arc) :
     (fingerMoveNode (.inr a) : (Point ⊕ Fin 2) ⊕ Arc) = .inr a :=
   (rfl)
