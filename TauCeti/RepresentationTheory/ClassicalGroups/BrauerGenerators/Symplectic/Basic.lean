@@ -361,7 +361,7 @@ theorem symplecticCap_comp_symplecticFlip :
   simp only [LinearMap.compMultilinearMap_apply, LinearMap.coe_comp, Function.comp_apply,
     symplecticFlip_tprod, symplecticCap_tprod, Matrix.cons_val_zero, Matrix.cons_val_one,
     LinearMap.neg_apply]
-  exact ((Matrix.isAlt_toBilin'_J (Fin n) k).neg_eq (v 0) (v 1)).symm
+  exact ((isAlt_stdSymplecticBilinForm k n).neg_eq (v 0) (v 1)).symm
 
 /-- The crossing fixes the cup: the two sign changes cancel. -/
 theorem symplecticCrossing_comp_symplecticCup :

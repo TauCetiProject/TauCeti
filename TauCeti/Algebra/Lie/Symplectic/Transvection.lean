@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.OfAssociative
+public import TauCeti.Algebra.Lie.OfAssociative
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
-public import Mathlib.LinearAlgebra.Transvection.Basic
+public import TauCeti.LinearAlgebra.Transvection
 
 import Mathlib.Algebra.Lie.Semisimple.Basic
 import Mathlib.Order.Minimal
@@ -88,17 +88,6 @@ theorem transvection_smul_flip_eq_one_add (c : R) (δ : M) :
   ext x
   simp [LinearMap.transvection.apply, smul_smul]
 
-/-- The operator `x ↦ f x • u` squares to zero whenever `f u = 0`. -/
-theorem _root_.LinearMap.smulRight_mul_self_of_apply_eq_zero (f : M →ₗ[R] R) (u : M)
-    (hu : f u = 0) : f.smulRight u * f.smulRight u = 0 := by
-  ext x
-  simp [hu]
-
-/-- For an alternating form `B`, the endomorphism `x ↦ B x δ • δ` squares to zero. -/
-theorem smulRight_flip_mul_self (hB : B.IsAlt) (δ : M) :
-    (B.flip δ).smulRight δ * (B.flip δ).smulRight δ = 0 :=
-  (B.flip δ).smulRight_mul_self_of_apply_eq_zero δ (hB.self_eq_zero δ)
-
 /-- The endomorphism `x ↦ B x δ • δ` is homogeneous of degree two in `δ`. -/
 theorem smulRight_flip_smul (t : R) (δ : M) :
     (B.flip (t • δ)).smulRight (t • δ) = (t * t) • (B.flip δ).smulRight δ := by
@@ -135,23 +124,6 @@ theorem lie_smulRight_flip (hB : B.IsAlt) (a b : M) :
       B b a • ((B.flip b).smulRight a + (B.flip a).smulRight b) := by
   ext x
   simp [LieRing.of_associative_ring_bracket, ← hB.neg_eq b a, smul_smul, mul_comm, sub_eq_add_neg]
-
-/-- For `N : x ↦ f x • u` with `f u = 0`, the bracket `⁅N, ⁅N, X⁆⁆` equals
-`(-2 * f (X u)) • N`. -/
-theorem _root_.LinearMap.lie_smulRight_lie_smulRight (f : M →ₗ[R] R) (u : M)
-    (hu : f u = 0) (X : Module.End R M) :
-    ⁅f.smulRight u, ⁅f.smulRight u, X⁆⁆ = (-(2 : R) * f (X u)) • f.smulRight u := by
-  let N := f.smulRight u
-  have hs : N * N = 0 := f.smulRight_mul_self_of_apply_eq_zero u hu
-  have he : ⁅N, ⁅N, X⁆⁆ = -(N * X * N + N * X * N) := by
-    simp only [LieRing.of_associative_ring_bracket, mul_sub, sub_mul, ← mul_assoc N N X,
-      mul_assoc X N N, hs, zero_mul, mul_zero, zero_sub, sub_zero, ← mul_assoc N X N]
-    abel
-  rw [he]
-  ext x
-  simp only [N, LinearMap.neg_apply, LinearMap.add_apply, mul_apply_eq_comp, smulRight_apply,
-    map_smul, LinearMap.smul_apply]
-  module
 
 /-- The alternating-form specialization of the double bracket for a square-zero operator
 `x ↦ B x u • u`. -/

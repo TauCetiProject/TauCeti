@@ -77,6 +77,8 @@ private theorem eq_top_of_rankOne_mem [FiniteDimensional K V] (hB : B.IsAlt)
     rintro _ ⟨v, rfl⟩
     exact ⟨rankOne hB v, hall v, rfl⟩
   let p := (skewAdjointLieSubalgebra B).toSubmodule
+  -- The underlying submodule of the skew-adjoint Lie subalgebra is the skew-adjoint
+  -- submodule itself. Name it on both sides to apply the subtype image formula.
   change p ≤ I.toSubmodule.map p.subtype at hspan
   have htop : (⊤ : Submodule K p).map p.subtype ≤ I.toSubmodule.map p.subtype := by
     rwa [p.map_subtype_top]

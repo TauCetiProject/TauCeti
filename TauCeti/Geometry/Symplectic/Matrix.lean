@@ -57,7 +57,7 @@ Gram matrix Mathlib's canonical skew-symmetric matrix `J = Matrix.J (Fin n) ℝ`
 `∑ i, dpᵢ ∧ dqᵢ` for `qᵢ = inl i` and `pᵢ = inr i` (`TauCeti.stdSumSymplecticForm_apply_eq_sum`). -/
 def stdSumSymplecticForm : SymplecticForm (Fin n ⊕ Fin n → ℝ) where
   toBilinForm := stdSymplecticBilinForm ℝ n
-  isAlt := Matrix.isAlt_toBilin'_J (Fin n) ℝ
+  isAlt := isAlt_stdSymplecticBilinForm ℝ n
   nondegenerate := stdSymplecticBilinForm_nondegenerate ℝ n
 
 variable {n}
