@@ -44,10 +44,10 @@ When the restriction of `B` to `V₂` is nondegenerate:
   `𝓕₂ (𝓕₂ f) (x₁ + x₂) = f (x₁ - x₂)` when `B` is symmetric on `V₂`.
 
 If `B` is nondegenerate and the decomposition is `B`-orthogonal, `B (V₁, V₂) = B (V₂, V₁) = 0`, then
-composing the partial transforms in the `V₂` and in the `V₁` directions gives the full transform
-`f̂` for `ψ (B_𝔸 (·, ·))` and the self-dual measure of `V_𝔸`
-(`adeleTensorPartialFourier_symm_adeleTensorPartialFourier`), so the two partial transforms commute
-(`adeleTensorPartialFourier_symm_adeleTensorPartialFourier_comm`).
+for `f` integrable for the self-dual measure of `V_𝔸`, composing the partial transforms in the `V₂`
+and in the `V₁` directions gives the full transform `f̂` for `ψ (B_𝔸 (·, ·))` and the self-dual
+measure of `V_𝔸` (`adeleTensorPartialFourier_symm_adeleTensorPartialFourier`), so the two partial
+transforms commute on such `f` (`adeleTensorPartialFourier_symm_adeleTensorPartialFourier_comm`).
 
 ## Main definitions
 
@@ -67,9 +67,10 @@ composing the partial transforms in the `V₂` and in the `V₁` directions give
   `TauCeti.GlobalNumberFields.adeleTensorPartialFourier_adeleTensorPartialFourier_of_isSymm`:
   partial Fourier inversion.
 * `TauCeti.GlobalNumberFields.adeleTensorPartialFourier_symm_adeleTensorPartialFourier`: for a
-  `B`-orthogonal decomposition, `𝓕₁ ∘ 𝓕₂` is the Fourier transform on `V_𝔸`, and
+  nondegenerate `B`, a `B`-orthogonal decomposition and integrable `f`, `𝓕₁ (𝓕₂ f)` is the Fourier
+  transform of `f` on `V_𝔸`, and
   `TauCeti.GlobalNumberFields.adeleTensorPartialFourier_symm_adeleTensorPartialFourier_comm`:
-  `𝓕₁ ∘ 𝓕₂ = 𝓕₂ ∘ 𝓕₁`.
+  `𝓕₁ (𝓕₂ f) = 𝓕₂ (𝓕₁ f)` for integrable `f`.
 
 ## References
 

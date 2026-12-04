@@ -23,6 +23,10 @@ points of `p_A` and `q_A` with coordinates `a` and `z`.
 
 ## Main results
 
+* `Submodule.baseChange_projectionOnto_baseChange_subtype`,
+  `Submodule.baseChange_projectionOnto_baseChange_subtype_eq_zero`: the base change of the
+  projection onto `p` along `q` is the identity on `p_A` and zero on `q_A` (simp lemmas, the base
+  changes of Mathlib's `projectionOnto_apply_left` and `projectionOnto_apply_right`).
 * `Submodule.baseChange_projectionOnto_baseChange_subtype_add_eq_left`,
   `Submodule.baseChange_projectionOnto_baseChange_subtype_add_eq_right`: the two projections of
   `M_A` on a sum of points of `p_A` and `q_A`.
@@ -41,28 +45,35 @@ variable {R A M : Type*} [CommRing R] [Semiring A] [Algebra R A] [AddCommGroup M
 
 namespace Submodule
 
-/-- The base change of the projection onto `p` along `q` is the identity on `p_A` and zero on
-`q_A`. -/
+/-- The base change of the projection onto `p` along `q` is the identity on `p_A`. -/
+@[simp]
+theorem baseChange_projectionOnto_baseChange_subtype (h : IsCompl p q) (a : A ⊗[R] p) :
+    (p.projectionOnto q h).baseChange A (p.subtype.baseChange A a) = a := by
+  rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, projectionOnto_comp_subtype,
+    LinearMap.baseChange_id, LinearMap.id_apply]
+
+/-- The base change of the projection onto `p` along `q` is zero on `q_A`. -/
+@[simp]
+theorem baseChange_projectionOnto_baseChange_subtype_eq_zero (h : IsCompl p q) (z : A ⊗[R] q) :
+    (p.projectionOnto q h).baseChange A (q.subtype.baseChange A z) = 0 := by
+  rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, projectionOnto_comp_subtype_eq_zero,
+    LinearMap.baseChange_zero, LinearMap.zero_apply]
+
+/-- The base change of the projection onto `p` along `q` sends `a + z`, with `a ∈ p_A` and
+`z ∈ q_A`, to `a`. -/
 theorem baseChange_projectionOnto_baseChange_subtype_add_eq_left (h : IsCompl p q)
     (a : A ⊗[R] p) (z : A ⊗[R] q) :
     (p.projectionOnto q h).baseChange A (p.subtype.baseChange A a + q.subtype.baseChange A z) =
       a := by
-  have h₁ := LinearMap.congr_fun
-    (congrArg (LinearMap.baseChange A) (projectionOnto_comp_subtype h)) a
-  have h₂ := LinearMap.congr_fun
-    (congrArg (LinearMap.baseChange A) (projectionOnto_comp_subtype_eq_zero h)) z
-  rw [LinearMap.baseChange_comp, LinearMap.baseChange_id, LinearMap.comp_apply] at h₁
-  rw [LinearMap.baseChange_comp, LinearMap.baseChange_zero, LinearMap.comp_apply] at h₂
-  rw [map_add, h₁, h₂, LinearMap.id_apply, LinearMap.zero_apply, add_zero]
+  simp
 
-/-- The base change of the projection onto `q` along `p` is zero on `p_A` and the identity on
-`q_A`. -/
+/-- The base change of the projection onto `q` along `p` sends `a + z`, with `a ∈ p_A` and
+`z ∈ q_A`, to `z`. -/
 theorem baseChange_projectionOnto_baseChange_subtype_add_eq_right (h : IsCompl p q)
     (a : A ⊗[R] p) (z : A ⊗[R] q) :
     (q.projectionOnto p h.symm).baseChange A
       (p.subtype.baseChange A a + q.subtype.baseChange A z) = z := by
-  rw [add_comm]
-  exact baseChange_projectionOnto_baseChange_subtype_add_eq_left h.symm z a
+  simp
 
 /-- Every point of `M_A` is the sum of its projections to `p_A` along `q_A` and to `q_A` along
 `p_A`. -/
