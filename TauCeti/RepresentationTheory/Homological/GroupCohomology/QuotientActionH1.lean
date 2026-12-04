@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
+
 /-!
 # The action of `G ⧸ N` on `H¹(N, A)`
 
@@ -38,7 +40,7 @@ extension `1 → N → G → G ⧸ N → 1`.
   `G` are invariant under `G ⧸ N`.
 -/
 
-@[expose] public noncomputable section
+public noncomputable section
 
 universe u
 
@@ -62,7 +64,7 @@ def conjH1Coeff (g : G) :
 
 @[simp]
 theorem conjH1Coeff_hom_apply (g : G) (a : A) : (conjH1Coeff N A g).hom a = A.ρ g a :=
-  rfl
+  (rfl)
 
 /-- The action of `g ∈ G` on `H¹(N, A)` for a normal subgroup `N`: the map induced by the
 conjugation `n ↦ g⁻¹ n g` of `N` and the action of `g` on coefficients. -/
@@ -71,6 +73,7 @@ def conjH1 (g : G) : H1 (res N.subtype A) ⟶ H1 (res N.subtype A) :=
 
 variable {N A} in
 /-- On the class of a cocycle `f`, `g ∈ G` acts by `n ↦ g • f(g⁻¹ n g)`. -/
+@[simp]
 theorem conjH1_H1π_apply (g : G) (f : cocycles₁ (res N.subtype A)) :
     conjH1 N A g (H1π _ f) = H1π _ (mapCocycles₁ (MulAut.conjNormal g⁻¹).toMonoidHom
       (conjH1Coeff N A g) f) :=
@@ -80,68 +83,49 @@ variable {N A} in
 theorem mapCocycles₁_conjH1Coeff_apply (g : G) (f : cocycles₁ (res N.subtype A)) (n : N) :
     mapCocycles₁ (MulAut.conjNormal g⁻¹).toMonoidHom (conjH1Coeff N A g) f n =
       A.ρ g (f (MulAut.conjNormal g⁻¹ n)) :=
-  rfl
-
-/-- For a cocycle `F` on `G` and `g ∈ G`, the translate `x ↦ g • F(g⁻¹ x g)` differs from `F` by
-the coboundary of `F(g)`. -/
-private theorem conj_cocycle_sub {A : Rep k G} (F : G → A)
-    (hF : ∀ x y : G, F (x * y) = A.ρ x (F y) + F x) (g x : G) :
-    A.ρ g (F (g⁻¹ * x * g)) - F x = A.ρ x (F g) - F g := by
-  have h1 := hF (g⁻¹ * x) g
-  have h2 := hF g⁻¹ x
-  have h3 := hF g g⁻¹
-  rw [mul_inv_cancel] at h3
-  have h0 : F 1 = 0 := by simpa using hF 1 1
-  rw [h0] at h3
-  rw [h1, h2, map_add, map_add, ← LinearMap.comp_apply, ← Module.End.mul_eq_comp, ← map_mul,
-    ← LinearMap.comp_apply, ← Module.End.mul_eq_comp, ← map_mul, mul_inv_cancel_left,
-    mul_inv_cancel, map_one, Module.End.one_eq_id, LinearMap.id_apply]
-  rw [eq_neg_of_add_eq_zero_left h3.symm]
-  abel
+  (rfl)
 
 /-- Elements of `N` act trivially on `H¹(N, A)`. -/
 theorem conjH1_of_mem {g : G} (hg : g ∈ N) : conjH1 N A g = 𝟙 _ := by
   ext1
   refine LinearMap.ext fun c ↦ ?_
-  obtain ⟨f, rfl⟩ := (ModuleCat.epi_iff_surjective (H1π (res N.subtype A))).1 inferInstance c
+  induction c using H1_induction_on with | h f => ?_
   rw [ModuleCat.id_apply, conjH1_H1π_apply, H1π_eq_iff]
   refine ⟨f ⟨g, hg⟩, funext fun n ↦ ?_⟩
-  change _ = A.ρ g (f (MulAut.conjNormal g⁻¹ n)) - f n
-  have key := conj_cocycle_sub (A := res N.subtype A) (G := N) (fun m ↦ f m)
-    (fun x y ↦ (mem_cocycles₁_iff f).1 f.property x y) ⟨g, hg⟩ n
+  rw [d₀₁_hom_apply, Pi.sub_apply, mapCocycles₁_conjH1Coeff_apply]
+  let : SMul N A := ⟨fun x a ↦ A.ρ x a⟩
+  have key := smul_apply_inv_mul_mul_of_isCocycle₁ (cocycles₁_map_mul f) ⟨g, hg⟩ n
   have hconj : MulAut.conjNormal g⁻¹ n = (⟨g, hg⟩ : N)⁻¹ * n * ⟨g, hg⟩ := by
     ext; simp
   rw [hconj]
-  exact key.symm
+  exact (sub_eq_iff_eq_add.2 key).symm
 
 /-- The representation of `G` on `H¹(N, A)` by conjugation, for a normal subgroup `N`. -/
 def conjH1Representation : Representation k G (H1 (res N.subtype A)) where
   toFun g := (conjH1 N A g).hom
   map_one' := by
-    rw [conjH1_of_mem N A N.one_mem]
-    rfl
+    rw [conjH1_of_mem N A N.one_mem, ModuleCat.hom_id, Module.End.one_eq_id]
   map_mul' g h := by
     refine LinearMap.ext fun c ↦ ?_
-    obtain ⟨f, rfl⟩ := (ModuleCat.epi_iff_surjective (H1π (res N.subtype A))).1 inferInstance c
-    change conjH1 N A (g * h) (H1π _ f) = conjH1 N A g (conjH1 N A h (H1π _ f))
-    rw [conjH1_H1π_apply, conjH1_H1π_apply, conjH1_H1π_apply]
+    induction c using H1_induction_on with | h f => ?_
+    rw [mul_apply_eq_comp, conjH1_H1π_apply, conjH1_H1π_apply, conjH1_H1π_apply]
     refine congrArg _ (cocycles₁_ext fun n ↦ ?_)
-    change A.ρ (g * h) (f (MulAut.conjNormal (g * h)⁻¹ n)) =
-      A.ρ g (A.ρ h (f (MulAut.conjNormal h⁻¹ (MulAut.conjNormal g⁻¹ n))))
+    rw [mapCocycles₁_conjH1Coeff_apply, mapCocycles₁_conjH1Coeff_apply,
+      mapCocycles₁_conjH1Coeff_apply]
     have hn : MulAut.conjNormal (g * h)⁻¹ n = MulAut.conjNormal h⁻¹ (MulAut.conjNormal g⁻¹ n) := by
       ext
       simp [mul_assoc]
-    rw [hn, map_mul, Module.End.mul_eq_comp, LinearMap.comp_apply]
+    rw [hn, map_mul, mul_apply_eq_comp]
 
+@[simp]
 theorem conjH1Representation_apply (g : G) :
     conjH1Representation N A g = (conjH1 N A g).hom :=
-  rfl
+  (rfl)
 
 /-- Elements of `N` act trivially on `H¹(N, A)`. -/
 theorem conjH1Representation_apply_of_mem {g : G} (hg : g ∈ N) :
     conjH1Representation N A g = 1 := by
-  rw [conjH1Representation_apply, conjH1_of_mem N A hg]
-  rfl
+  rw [conjH1Representation_apply, conjH1_of_mem N A hg, ModuleCat.hom_id, Module.End.one_eq_id]
 
 /-- The representation of `G ⧸ N` on `H¹(N, A)` by conjugation. -/
 def quotientH1Representation : Representation k (G ⧸ N) (H1 (res N.subtype A)) :=
@@ -151,7 +135,7 @@ def quotientH1Representation : Representation k (G ⧸ N) (H1 (res N.subtype A))
 @[simp]
 theorem quotientH1Representation_mk (g : G) :
     quotientH1Representation N A (g : G ⧸ N) = conjH1Representation N A g :=
-  rfl
+  (rfl)
 
 /-- `H¹(N, A)` as a representation of `G ⧸ N`. -/
 abbrev quotientH1Rep : Rep k (G ⧸ N) :=
@@ -161,15 +145,17 @@ abbrev quotientH1Rep : Rep k (G ⧸ N) :=
 theorem quotientH1Representation_mk_apply_res (g : G) (x : H1 A) :
     quotientH1Representation N A (g : G ⧸ N) (map N.subtype (𝟙 _) 1 x) =
       map N.subtype (𝟙 _) 1 x := by
-  obtain ⟨F, rfl⟩ := (ModuleCat.epi_iff_surjective (H1π A)).1 inferInstance x
-  rw [quotientH1Representation_mk, conjH1Representation_apply]
-  change conjH1 N A g (map N.subtype (𝟙 _) 1 (H1π _ F)) = _
-  rw [H1π_comp_map_apply, conjH1_H1π_apply, H1π_eq_iff]
+  induction x using H1_induction_on with | h F => ?_
+  rw [quotientH1Representation_mk, conjH1Representation_apply, H1π_comp_map_apply,
+    conjH1_H1π_apply, H1π_eq_iff]
   refine ⟨F g, funext fun n ↦ ?_⟩
+  rw [d₀₁_hom_apply, Pi.sub_apply, mapCocycles₁_conjH1Coeff_apply]
+  -- The restriction `mapCocycles₁ N.subtype (𝟙 _) F` evaluates to `F` by definition; Mathlib
+  -- states no evaluation lemma for `mapCocycles₁`, so unfold it with `change`.
   change A.ρ n (F g) - F g = A.ρ g (F (MulAut.conjNormal g⁻¹ n)) - F n
-  have key := conj_cocycle_sub (fun x ↦ F x) (fun x y ↦ (mem_cocycles₁_iff F).1 F.property x y)
-    g n
+  let : SMul G A := ⟨fun x a ↦ A.ρ x a⟩
+  have key := smul_apply_inv_mul_mul_of_isCocycle₁ (cocycles₁_map_mul F) g n
   rw [MulAut.conjNormal_apply, inv_inv]
-  exact key.symm
+  exact (sub_eq_iff_eq_add.2 key).symm
 
 end TauCeti.groupCohomology
