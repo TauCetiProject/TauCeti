@@ -48,11 +48,22 @@ variable {J : Type*} [Category* J] (K : J ⥤ Module F)
 
 /-- Base change of the diagram of values of `K` at `x` along `φ` is the diagram of values at
 `F(φ) x`. -/
-@[expose, simps!]
 noncomputable def diagramBaseChange {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
     (x : F.obj (op (op A))) :
     (K ⋙ evalAt x) ⋙ ModuleCat.extendScalars (φ.hom : A →+* B) ≅ K ⋙ evalAt (F.map φ.op.op x) :=
   NatIso.ofComponents (fun j ↦ (K.obj j).baseChange φ x) fun f ↦ (K.map f).naturality φ x
+
+omit [∀ A : CommAlgCat.{u} R, HasColimitsOfShape J (ModuleCat.{u} A)] in
+@[simp]
+lemma diagramBaseChange_hom_app {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (x : F.obj (op (op A)))
+    (j : J) : (diagramBaseChange K φ x).hom.app j = ((K.obj j).baseChange φ x).hom :=
+  (rfl)
+
+omit [∀ A : CommAlgCat.{u} R, HasColimitsOfShape J (ModuleCat.{u} A)] in
+@[simp]
+lemma diagramBaseChange_inv_app {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (x : F.obj (op (op A)))
+    (j : J) : (diagramBaseChange K φ x).inv.app j = ((K.obj j).baseChange φ x).inv :=
+  (rfl)
 
 private lemma ι_eqToHom {A : CommAlgCat.{u} R} {x y : F.obj (op (op A))} (h : x = y) (j : J)
     (h' : colimit (K ⋙ evalAt x) = colimit (K ⋙ evalAt y)) :
@@ -116,6 +127,8 @@ noncomputable def colimitObj : Module F where
     rfl
 
 /-- The cocone of a diagram of modules over `F` with vertex its pointwise colimit. -/
+-- The body is exposed: the components of its legs, `colimit.ι`, can only be stated after
+-- unfolding the vertex `(colimitCocone K).pt` to `colimitObj K`.
 @[expose, simps]
 noncomputable def colimitCocone : Cocone K where
   pt := colimitObj K
@@ -125,7 +138,6 @@ noncomputable def colimitCocone : Cocone K where
         (colimit.w (K ⋙ evalAt x) f).trans (Category.comp_id _).symm }
 
 /-- The morphism from the pointwise colimit to the vertex of a cocone. -/
-@[expose, simps]
 noncomputable def colimitDesc (s : Cocone K) : colimitObj K ⟶ s.pt :=
   ⟨fun x ↦ colimit.desc (K ⋙ evalAt x) ((evalAt x).mapCocone s), fun φ x ↦ by
     apply (isColimitOfPreserves (ModuleCat.extendScalars _) (colimit.isColimit _)).hom_ext
@@ -135,6 +147,11 @@ noncomputable def colimitDesc (s : Cocone K) : colimitObj K ⟶ s.pt :=
       ← Functor.map_comp_assoc,
       colimit.ι_desc]
     exact (s.ι.app j).naturality φ x⟩
+
+@[simp]
+lemma colimitDesc_app (s : Cocone K) {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
+    (colimitDesc K s).app x = colimit.desc (K ⋙ evalAt x) ((evalAt x).mapCocone s) :=
+  (rfl)
 
 /-- The pointwise colimit cocone is a colimit cocone. -/
 noncomputable def isColimitColimitCocone : IsColimit (colimitCocone K) where
