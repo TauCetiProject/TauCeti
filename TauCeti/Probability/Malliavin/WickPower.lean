@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Malliavin.Isonormal
+public import Mathlib.Analysis.Normed.Group.Defs
 public import TauCeti.RingTheory.Polynomial.Hermite.Heat
 
 /-!
@@ -21,8 +21,6 @@ and `wickPower_of_norm_eq_zero` gives the pointwise value at zero norm.
 public section
 
 noncomputable section
-
-open MeasureTheory ProbabilityTheory
 
 namespace TauCeti
 
