@@ -8,6 +8,11 @@ module
 public import TauCeti.Dynamics.Billiard.ConvexTable.ChordLength
 public import TauCeti.Dynamics.Billiard.ConvexTable.Exit
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Dynamics.Billiard.ConvexTable.Smooth
+import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Exactness of the billiard ball map of a convex table
@@ -23,7 +28,9 @@ of `cos δ₁ ds₁ − cos δ ds`:
   for every table of class `C¹`;
 * `∂_s (L(s, F₁(s, δ))) = cos δ₁ ∂_s F₁ − cos δ` whenever `F₁(·, δ)` is differentiable at `s`
   (`TauCeti.ConvexTable.hasDerivAt_chordLength_exitParam_left`). For a table of class `C²` it is
-  differentiable there by `TauCeti.ConvexTable.contDiffOn_billiardLift`.
+  differentiable there by `TauCeti.ConvexTable.contDiffOn_billiardLift`;
+* The determinant formula `det DF(s, δ) = sin δ / sin δ₁` for a table of class `C²`
+  (`TauCeti.ConvexTable.det_fderiv_billiardLift`) holds on the strip `0 < δ < π`.
 
 Here `F₁(s, δ)` is the exit parameter `TauCeti.ConvexTable.exitParam s δ`, which is the first
 coordinate of the lift on the strip `0 < δ < π` (`TauCeti.ConvexTable.billiardLift_fst`): the
@@ -101,6 +108,47 @@ theorem hasDerivAt_chordLength_exitParam_left {s δ d : ℝ} (hδ : δ ∈ Ioo 0
     Real.cos δ • ContinuousLinearMap.fst ℝ ℝ ℝ) (1, d) =
       Real.cos (T.billiardLift (s, δ)).2 * d - Real.cos δ by simp] at h
   exact h
+
+/-- On the strip `0 < δ < π` the Jacobian of the billiard lift of a `C²` table
+is `sin δ / sin δ₁`, where `δ₁` is the outgoing angle (Bialy–Mironov, Section 2). -/
+theorem det_fderiv_billiardLift (hk : 2 ≤ k) {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    (fderiv ℝ T.billiardLift (s, δ)).det = Real.sin δ / Real.sin (T.billiardLift (s, δ)).2 := by
+  set x : ℝ × ℝ := (s, δ)
+  have hx : univ ×ˢ Ioo 0 Real.pi ∈ 𝓝 x :=
+    (isOpen_univ.prod isOpen_Ioo).mem_nhds ⟨mem_univ _, hδ⟩
+  let G (q : ℝ × ℝ) := (q.1, (T.billiardLift q).1)
+  let L (q : ℝ × ℝ) := T.chordLength q.1 q.2
+  set D := fderiv ℝ T.billiardLift x
+  have hk₂ : (1 + 1 : WithTop ℕ∞) ≤ (k : WithTop ℕ∞) := by
+    rw [one_add_one_eq_two]
+    exact WithTop.coe_le_coe.mpr hk
+  have hF := T.contDiffOn_billiardLift (n := 1) hk₂
+  have hD := ((hF.contDiffAt hx).differentiableAt one_ne_zero).hasFDerivAt
+  have hL : ContDiffAt ℝ (1 + 1) L (G x) :=
+    (T.contDiffOn_chordLength.of_le hk₂).contDiffAt <|
+      (isOpen_setOf_mem_Ioo_add ℓ).mem_nhds (T.billiardLift_fst_mem_Ioo hδ)
+  set H := fderiv ℝ (fderiv ℝ L) (G x)
+  have hH : HasFDerivAt (fderiv ℝ L) H (G x) :=
+    (hL.fderiv_right_succ.differentiableAt one_ne_zero).hasFDerivAt
+  have hEq : (fun q => fderiv ℝ L (G q)) =ᶠ[𝓝 x] fun q =>
+      Real.cos (T.billiardLift q).2 • ContinuousLinearMap.snd ℝ ℝ ℝ -
+        Real.cos q.2 • ContinuousLinearMap.fst ℝ ℝ ℝ := by
+    filter_upwards [hx] with q hq
+    exact (T.hasFDerivAt_chordLength_billiardLift hq.2).fderiv
+  have hChain := (hH.comp x (hasFDerivAt_fst.prodMk hD.fst)).congr_of_eventuallyEq hEq.symm
+  have hCos := (hD.snd.cos.smul_const (ContinuousLinearMap.snd ℝ ℝ ℝ)).sub
+    (hasFDerivAt_snd.cos.smul_const (ContinuousLinearMap.fst ℝ ℝ ℝ))
+  have hEval (v w : ℝ × ℝ) : H (v.1, (D v).1) w =
+      (-Real.sin (T.billiardLift x).2 * (D v).2) * w.2 + Real.sin δ * v.2 * w.1 := by
+    have h := congr($(hChain.unique hCos) v w)
+    simpa [sub_eq_add_neg, mul_assoc] using h
+  -- Compare the Hessian on the two images under the derivative of the chord graph.
+  have h₁ := hEval (1, 0) (0, (D (0, 1)).1)
+  have h₂ := hEval (0, 1) (1, (D (1, 0)).1)
+  rw [(hL.isSymmSndFDerivAt (by simp [one_add_one_eq_two])).eq _ _] at h₁
+  rw [ContinuousLinearMap.det, LinearMap.det_finTwoProd,
+    eq_div_iff (Real.sin_pos_of_mem_Ioo (T.billiardLift_snd_mem_Ioo (s := s) hδ)).ne']
+  linear_combination h₂ - h₁
 
 end ConvexTable
 
