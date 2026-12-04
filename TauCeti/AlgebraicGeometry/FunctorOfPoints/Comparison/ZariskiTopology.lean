@@ -57,14 +57,6 @@ theorem algSpec_map_principalLocalizationMap_op_left (A : CommAlgCat.{u} R) (g :
   ext a
   exact principalLocalizationMap_apply A g a
 
-/-- The range of `Spec A[1/g] ⟶ Spec A` is the basic open set `D(g)`. -/
-theorem range_algSpec_map_principalLocalizationMap_op_left (A : CommAlgCat.{u} R) (g : A) :
-    Set.range ((algSpec (CommRingCat.of R)).map (principalLocalizationMap A g).op).left =
-      (PrimeSpectrum.basicOpen g : Set (PrimeSpectrum A)) := by
-  rw [algSpec_map_principalLocalizationMap_op_left]
-  -- The underlying map of `Spec.map φ` is `PrimeSpectrum.comap φ` by definition.
-  exact PrimeSpectrum.localization_away_comap_range (Localization.Away g) g
-
 end CommAlgCat
 
 namespace TauCeti.CommAlgCat
@@ -145,7 +137,10 @@ theorem mem_zariskiTopology_of_functorPushforward_algSpec_mem {A : CommAlgCat.{u
     ((mem_iff_overEquiv_functorPushforward_algSpec S (principalLocalizationMap A g).op).2 ?_)))
   rw [← IsOpenImmersion.lift_fac (𝒰.f (𝒰.idx x))
     ((algSpec (CommRingCat.of R)).map (principalLocalizationMap A g).op).left
-    ((range_algSpec_map_principalLocalizationMap_op_left A g).trans_subset hgU)]
+    (by
+      rw [algSpec_map_principalLocalizationMap_op_left]
+      exact ((Scheme.Hom.coe_opensRange _).symm.trans (congrArg SetLike.coe
+        (Scheme.Hom.opensRange_localizationAway (R := CommRingCat.of A) g))).trans_subset hgU)]
   exact Sieve.downward_closed _ (by apply h𝒰; exact Presieve.ofArrows.mk _) _
 
 variable (R) in
