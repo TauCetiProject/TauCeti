@@ -139,12 +139,6 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologica
   {i₀ : N₀ → M} {f₀ : N₀ → ℝ} {c₀ : ℝ → N₀} {i₁ : N₁ → M} {f₁ : N₁ → ℝ} {c₁ : ℝ → N₁}
   {x₀ x₁ : ℝ → M} {p₀ q₀ : N₀} {p₁ q₁ : N₁}
 
-omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] in
-/-- The paths `u(s, ·)` of a `C²` map are `C¹`. -/
-private theorem contMDiff_path (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u) (s : ℝ) :
-    ContMDiff 𝓘(ℝ, ℝ) I 1 fun t ↦ u (s, t) :=
-  (hu.of_le one_le_two).comp (contDiff_const.prodMk contDiff_id).contMDiff
-
 omit [FiniteDimensional ℝ E] in
 /-- The actions `A_{H(s, ·)}(u(s, ·))` of the paths of a `C²` map converge to `A_{H'}(x)` along
 a filter `l` on which `H(s, ·) = H'` eventually, when the paths converge in `C¹` to `x` and the
@@ -168,7 +162,9 @@ private theorem tendsto_lagrangianPathAction_of_eventually_eq (hf₀ : ContMDiff
     rw [this]
     exact hH.continuous.comp ((continuous_const.prodMk continuous_fst).prodMk continuous_snd)
   refine (tendsto_lagrangianPathAction (α.isSmoothForm.of_le (by simp)) hf₀.continuous
-    hf₁.continuous hcont (.of_forall (contMDiff_path hu)) hlim hc₀ hc₁).congr' ?_
+    hf₁.continuous hcont
+    (.of_forall fun _ ↦ (hu.of_le one_le_two).comp (contDiff_const.prodMk contDiff_id).contMDiff)
+    hlim hc₀ hc₁).congr' ?_
   filter_upwards [hH'] with s hs
   simp [hs]
 
@@ -349,9 +345,11 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_lagrangianPathAction_sub
   hω.lintegral_floerEnergyDensity_eq_of_tendsto_lagrangianPathAction hα hH hu hi₀ hf₀ hL₀ hc₀ hi₁
     hf₁ hL₁ hc₁ hu₀ hu₁ J hJ hfloer
     (tendsto_lagrangianPathAction (α.isSmoothForm.of_le (by simp)) hf₀.continuous hf₁.continuous
-      hH.continuous (.of_forall (contMDiff_path hu)) hlim₀ hp₀ hp₁)
+      hH.continuous (.of_forall fun _ ↦
+        (hu.of_le one_le_two).comp (contDiff_const.prodMk contDiff_id).contMDiff) hlim₀ hp₀ hp₁)
     (tendsto_lagrangianPathAction (α.isSmoothForm.of_le (by simp)) hf₀.continuous hf₁.continuous
-      hH.continuous (.of_forall (contMDiff_path hu)) hlim₁ hq₀ hq₁)
+      hH.continuous (.of_forall fun _ ↦
+        (hu.of_le one_le_two).comp (contDiff_const.prodMk contDiff_id).contMDiff) hlim₁ hq₀ hq₁)
 
 /-- **The action decreases along a Floer strip between its asymptotic paths.** Under the
 hypotheses of `IsNondegenerate.lintegral_floerEnergyDensity_eq_lagrangianPathAction_sub`, the
