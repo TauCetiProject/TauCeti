@@ -48,10 +48,9 @@ The motivating instance is a degree-`2` field extension `E/F`, where this embeds
 ## Main results
 
 * `TauCeti.unitsLeftMulMatrix_injective`: the embedding is injective.
-* `TauCeti.toMatrix_algEquiv_mul_leftMulMatrix`, `TauCeti.conj_unitsLeftMulMatrix`: an algebra
-  isomorphism `S ≃ₐ[R] T` conjugates the embedding of `Sˣ` into that of `Tˣ`, by its matrix.
-* `Matrix.GeneralLinearGroup.conj_eq_of_mul_eq`: `g` conjugates `x` to `y` in `GL ι R` once
-  `g * x = y * g` holds between the matrices.
+* `TauCeti.toMatrix_algEquiv_mul_leftMulMatrix`, `TauCeti.unitsLeftMulMatrix_algEquiv`: an
+  algebra isomorphism `S ≃ₐ[R] T` conjugates the embedding of `Sˣ` into that of `Tˣ`, by its
+  matrix.
 * `TauCeti.val_det_unitsLeftMulMatrix`: its determinant is `Algebra.norm R`.
 * `TauCeti.trace_unitsLeftMulMatrix`: its trace is `Algebra.trace R S`.
 
@@ -102,12 +101,6 @@ theorem unitsLeftMulMatrix_map_algebraMap (r : Rˣ) :
   rw [coe_unitsLeftMulMatrix, Units.coe_map, MonoidHom.coe_ofClass,
     Algebra.leftMulMatrix_algebraMap, Matrix.GeneralLinearGroup.coe_scalar]
 
-/-- An element `g` of `GL ι R` conjugates `x` to `y` as soon as `g * x = y * g` holds between the
-underlying matrices. -/
-theorem _root_.Matrix.GeneralLinearGroup.conj_eq_of_mul_eq {g x y : GL ι R}
-    (h : (g : Matrix ι ι R) * x = y * g) : MulAut.conj g x = y :=
-  (MulAut.conj_apply g x).trans (mul_inv_eq_iff_eq_mul.mpr (SemiconjBy.units_of_val h))
-
 variable {T : Type*} [Semiring T] [Algebra R T] (bT : Module.Basis ι R T)
 
 /-- The matrix of an algebra isomorphism `e : S ≃ₐ[R] T`, in bases `b` and `bT`, intertwines left
@@ -120,14 +113,16 @@ theorem toMatrix_algEquiv_mul_leftMulMatrix (e : S ≃ₐ[R] T) (x : S) :
   congr 1
   exact LinearMap.ext fun y ↦ by simp
 
-/-- Conjugating by the matrix of an algebra isomorphism `e : S ≃ₐ[R] T`, in bases `b` and `bT`,
-carries left multiplication by a unit `u` to left multiplication by its image under `e`. -/
-theorem conj_unitsLeftMulMatrix (e : S ≃ₐ[R] T) {g : GL ι R}
+/-- Conjugating by the matrix `g` of an algebra isomorphism `e : S ≃ₐ[R] T`, in bases `b` and
+`bT`, carries left multiplication by a unit `u` to left multiplication by its image under `e`. -/
+theorem unitsLeftMulMatrix_algEquiv (e : S ≃ₐ[R] T) {g : GL ι R}
     (hg : (g : Matrix ι ι R) = LinearMap.toMatrix b bT e.toLinearMap) (u : Sˣ) :
-    MulAut.conj g (unitsLeftMulMatrix b u) = unitsLeftMulMatrix bT (Units.map (e : S →* T) u) := by
-  refine Matrix.GeneralLinearGroup.conj_eq_of_mul_eq ?_
-  rw [coe_unitsLeftMulMatrix, coe_unitsLeftMulMatrix, Units.coe_map, MonoidHom.coe_ofClass, hg]
-  exact toMatrix_algEquiv_mul_leftMulMatrix b bT e u
+    unitsLeftMulMatrix bT (Units.map (e : S →* T) u) = g * unitsLeftMulMatrix b u * g⁻¹ := by
+  rw [eq_mul_inv_iff_mul_eq]
+  ext : 1
+  rw [Units.val_mul, Units.val_mul, coe_unitsLeftMulMatrix, coe_unitsLeftMulMatrix, Units.coe_map,
+    MonoidHom.coe_ofClass, hg]
+  exact (toMatrix_algEquiv_mul_leftMulMatrix b bT e u).symm
 
 end Semiring
 

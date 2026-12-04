@@ -57,8 +57,7 @@ of the dual-density bundle at the centre of chart `i`. -/
 theorem closure_dom_subset_baseSetChart_source (i : Fin A.n) :
     closure (A.dom i) ⊆ (baseSetChart (F →L[ℝ] ℝ) 𝓘(ℝ, E)
       (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)).source := fun x hx ↦ by
-  rw [baseSetChart_source, hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
-    Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
+  rw [baseSetChart_source, hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt]
   exact ⟨A.closure_dom_subset_source i hx, A.closure_dom_subset_baseSet i hx,
     A.closure_dom_subset_source i hx⟩
 

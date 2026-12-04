@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
 /-!
@@ -60,8 +61,8 @@ public section
 
 noncomputable section
 
-open Bundle Manifold VectorField
-open scoped ContDiff Manifold
+open Bundle FiberBundle Manifold VectorField
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold
 
@@ -87,6 +88,27 @@ theorem tangentSpaceProdEquiv_prodVectorField (X : Π x : M, TangentSpace I x)
     tangentSpaceProdEquiv p (prodVectorField X Y p) = (X p.1, Y p.2) := by
   rw [tangentSpaceProdEquiv_apply]
   rfl
+
+/-- Near `p`, the extension of a product tangent vector is the product of the two
+factor extensions. -/
+theorem extend_eventuallyEq_prodVectorField [IsManifold I 1 M] [IsManifold J 1 N]
+    (p : M × N) (v : E × E') :
+    FiberBundle.extend (E × E') (E := TangentSpace (I.prod J)) (x := p) v =ᶠ[𝓝 p]
+      prodVectorField (FiberBundle.extend E (E := TangentSpace I) (x := p.1) v.1)
+        (FiberBundle.extend E' (E := TangentSpace J) (x := p.2) v.2) := by
+  filter_upwards [(chartAt (ModelProd H H') p).open_source.mem_nhds (mem_chart_source _ _)]
+    with q hq
+  obtain ⟨hb₁, hb₂⟩ := mem_baseSet_trivializationAt_factors (I := I) (J := J) hq
+  have hb : q ∈ (trivializationAt (E × E') (TangentSpace (I.prod J)) p).baseSet := by
+    rwa [TangentBundle.trivializationAt_baseSet]
+  apply (tangentSpaceProdEquiv q).injective
+  simp only [tangentSpaceProdEquiv_prodVectorField]
+  rw [congrFun (extend_eq_trivializationAt_symm (I := I.prod J) (x := p) v) q,
+    congrFun (extend_eq_trivializationAt_symm (I := I) (x := p.1) v.1) q.1,
+    congrFun (extend_eq_trivializationAt_symm (I := J) (x := p.2) v.2) q.2]
+  simpa only [Trivialization.symmL_apply _ hb, Trivialization.symmL_apply _ hb₁,
+    Trivialization.symmL_apply _ hb₂] using
+    tangentSpaceProdEquiv_symmL_trivializationAt (I := I) (J := J) hq v
 
 /-- The first component of a product field is the value of its first factor. -/
 @[simp]

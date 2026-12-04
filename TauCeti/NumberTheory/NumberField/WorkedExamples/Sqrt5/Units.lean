@@ -7,8 +7,8 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Units.Regulator
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt5.RealPlace
+import TauCeti.NumberTheory.NumberField.Units.Basic
 import TauCeti.NumberTheory.NumberField.Units.Elimination.GoldenRatio
-import TauCeti.NumberTheory.NumberField.Units.Torsion
 
 /-!
 # The fundamental unit and the regulator of `ℚ(√5)`

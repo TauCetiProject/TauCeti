@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Covering.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Topology.Constructions.Pi
 public import TauCeti.Topology.Sym.Disjoint
 import TauCeti.Topology.Covering.Graph
 
@@ -33,7 +34,10 @@ points it has to be normalized.
   (`Sym.exists_isOpen_continuousOn_ofFn_eq`). They are the inverse of the open embedding of a
   product of pairwise disjoint neighbourhoods of the points of `s₀`
   (`Sym.isOpenEmbedding_ofFn_map`). In particular the reduced tuples form an open set
-  (`Sym.isOpen_setOf_nodup`).
+  (`Sym.isOpen_setOf_nodup`), `TauCeti.nodupSymOpens α n`. The quotient map
+  `(z₁, …, zₙ) ↦ {z₁, …, zₙ}` restricts to a surjection `TauCeti.ofFnNodup` onto it from the
+  tuples of pairwise distinct points, whose fibres are the permutation orbits
+  (`TauCeti.ofFnNodup_eq_ofFnNodup_iff`).
 * **The incidence correspondence is closed** in `Y × α` for continuous `v`
   (`Sym.isClosed_setOf_snd_mem`).
 * **Covering.** For continuous `v`, the projection from the incidence correspondence to `Y` is
@@ -174,3 +178,54 @@ theorem natCard_preimage_fst_mem {Y : Type*} {v : Y → Sym α n} {y : Y}
     Nat.card_eq_fintype_card, Fintype.card_coe, Multiset.toFinset_card_of_nodup hy, Sym.card_coe]
 
 end Sym
+
+/-! ### The quotient map from tuples of distinct points to reduced unordered tuples -/
+
+namespace TauCeti
+
+open Function TopologicalSpace
+
+variable {α : Type*} [TopologicalSpace α] [T2Space α] {n : ℕ}
+
+variable (α n) in
+/-- The open set of unordered tuples `{z₁, …, zₙ}` of `α` without repeated points: the complement
+of the diagonals in the symmetric power. -/
+def nodupSymOpens : Opens (Sym α n) :=
+  ⟨{s | (s : Multiset α).Nodup}, Sym.isOpen_setOf_nodup⟩
+
+/-- An unordered tuple lies in `nodupSymOpens α n` exactly when it has no repeated points. -/
+@[simp]
+theorem mem_nodupSymOpens {s : Sym α n} : s ∈ nodupSymOpens α n ↔ (s : Multiset α).Nodup :=
+  Iff.rfl
+
+variable (α n) in
+/-- The underlying set of `nodupSymOpens α n` is the set of unordered tuples without repeated
+points. -/
+@[simp]
+theorem coe_nodupSymOpens :
+    (nodupSymOpens α n : Set (Sym α n)) = {s : Sym α n | (s : Multiset α).Nodup} :=
+  (rfl)
+
+/-- The quotient map `(z₁, …, zₙ) ↦ {z₁, …, zₙ}` from tuples of pairwise distinct points to
+unordered tuples without repeated points. -/
+def ofFnNodup (p : injectiveTupleOpens α n) : nodupSymOpens α n :=
+  ⟨Sym.ofFn p, Sym.nodup_coe_ofFn_iff.2 (mem_injectiveTupleOpens.1 p.property)⟩
+
+/-- The quotient map `ofFnNodup` forgets the order of the points. -/
+@[simp]
+theorem coe_ofFnNodup (p : injectiveTupleOpens α n) : (ofFnNodup p : Sym α n) = Sym.ofFn p :=
+  (rfl)
+
+/-- Every unordered tuple without repeated points is the image of a tuple of distinct points. -/
+theorem surjective_ofFnNodup : Surjective (ofFnNodup (α := α) (n := n)) := by
+  rintro ⟨s, hs⟩
+  obtain ⟨p, rfl⟩ := Sym.ofFn_surjective s
+  exact ⟨⟨p, mem_injectiveTupleOpens.2 (Sym.nodup_coe_ofFn_iff.1 hs)⟩, rfl⟩
+
+/-- Two tuples of distinct points have the same image under `ofFnNodup` exactly when they differ
+by a permutation of the factors. -/
+theorem ofFnNodup_eq_ofFnNodup_iff {p q : injectiveTupleOpens α n} :
+    ofFnNodup p = ofFnNodup q ↔ ∃ e : Equiv.Perm (Fin n), (p : Fin n → α) ∘ e = q := by
+  rw [← Sym.ofFn_eq_ofFn_iff, ← coe_ofFnNodup, ← coe_ofFnNodup, Subtype.coe_inj]
+
+end TauCeti
