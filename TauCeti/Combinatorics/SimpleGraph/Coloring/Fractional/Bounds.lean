@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
-public import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional
+public import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
@@ -52,13 +52,13 @@ vertices with independence number `α`, `n ≤ α Σ_s w s`: every vertex is cov
 least `1`, and every set of nonzero weight is a coclique, with at most `α` vertices. -/
 theorem IsFractionalColoring.card_le_indepNum_mul_sum (hw : G.IsFractionalColoring w) :
     (Fintype.card V : ℝ) ≤ G.indepNum * ∑ s, w s := by
-  calc (Fintype.card V : ℝ) = ∑ _ : V, (1 : ℝ) := by simp
-    _ ≤ ∑ x : V, ∑ s with x ∈ s, w s := sum_le_sum fun x _ ↦ hw.one_le_sum x
-    _ = ∑ s : Finset V, (#s : ℝ) * w s := by
-      simp only [sum_filter]
-      rw [sum_comm]
-      refine sum_congr rfl fun s _ ↦ ?_
-      rw [← sum_filter, filter_mem_eq_inter, univ_inter, sum_const, nsmul_eq_mul]
+  have hcover := (isFractionalColoring_iff_isFractionalCover.1 hw).1
+  have hunion : (univ : Finset (Finset V)).biUnion id = univ :=
+    eq_univ_of_forall fun x ↦ mem_biUnion.2 ⟨{x}, mem_univ _, mem_singleton_self x⟩
+  calc
+    (Fintype.card V : ℝ) ≤ ∑ s : Finset V, (#s : ℝ) * w s := by
+      simpa [hunion] using hcover.sum_le_sum_mul (y := fun _ ↦ 1) (c := fun s ↦ (#s : ℝ))
+        (fun _ _ ↦ zero_le_one) (fun _ ↦ by simp)
     _ ≤ ∑ s : Finset V, (G.indepNum : ℝ) * w s := by
       refine sum_le_sum fun s _ ↦ ?_
       rcases eq_or_ne (w s) 0 with hs | hs
