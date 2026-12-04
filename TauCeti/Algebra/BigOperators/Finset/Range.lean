@@ -47,8 +47,6 @@ as those of noncrossing partitions, into sums over `Finset.range`.
   factorization of finite generating sums.
 * `sum_range_triangle`: summing over pairs `(c, p - c)` with `c ≤ p < K` equals the square
   `range K × range K` when the family vanishes off the triangle.
-* `sum_range_triangle_two_mul_add_one`: summing over pairs `(c, p - c)` with `c ≤ p ≤ 2 K`
-  equals the square `range K × range K` when the family vanishes off that square.
 * `Finset.sum_range_sum_range_tsub_eq_sum_ite`: the two orderings of a sum over the triples
   `k + i + j = r`, as in the collection of the terms of a product of two expansions with a third
   index.
@@ -56,6 +54,8 @@ as those of noncrossing partitions, into sums over `Finset.range`.
   triangle `k ≤ s ≤ n`, writing the outer index as `s = k + j`.
 * `sum_range_add_antidiagonal_of_support`: a sum over antidiagonals below `k + l` equals
   the rectangle `range k × range l` when the summand vanishes outside that rectangle.
+* `sum_range_triangle_two_mul_add_one`: summing over pairs `(c, p - c)` with `c ≤ p ≤ 2 K`
+  equals the square `range K × range K` when the family vanishes off that square.
 * `sum_range_pow_mul_mul_sum_range_pow_mul_of_pow_eq_zero`: the product of two sums truncated
   at a vanishing power `eᵏ = 0` is the truncation of their Cauchy product.
 * `sum_sum_range_eq_of_eq_zero_right`: enlarging both ranges of a double sum that vanishes outside
@@ -477,20 +477,6 @@ theorem sum_range_triangle {N : Type*} [AddCommMonoid N] (K : ℕ) (g : ℕ → 
     simp only [mem_range, not_lt] at hq
     exact hg c q (by omega)
 
-/-- Summing a two-variable family over the pairs `(c, p - c)` with `c ≤ p ≤ 2 K` is the same as
-summing it over the square `range K × range K`, when the family vanishes as soon as one of its
-arguments is at least `K`. -/
-theorem sum_range_triangle_two_mul_add_one {N : Type*} [AddCommMonoid N] (K : ℕ)
-    (g : ℕ → ℕ → N) (hg₁ : ∀ c q, K ≤ c → g c q = 0) (hg₂ : ∀ c q, K ≤ q → g c q = 0) :
-    ∑ p ∈ range (2 * K + 1), ∑ c ∈ range (p + 1), g c (p - c) =
-      ∑ c ∈ range K, ∑ q ∈ range K, g c q := by
-  rw [sum_range_triangle _ g fun c q _ => (le_or_gt K c).elim (hg₁ c q) fun _ => hg₂ c q (by omega)]
-  calc _ = ∑ c ∈ range (2 * K + 1), ∑ q ∈ range K, g c q :=
-        sum_congr rfl fun c _ => (sum_subset (range_subset_range.mpr (by omega)) fun q _ hq =>
-          hg₂ c q (by simpa using hq)).symm
-    _ = _ := (sum_subset (range_subset_range.mpr (by omega)) fun c _ hc =>
-          sum_eq_zero fun q _ => hg₁ c q (by simpa using hc)).symm
-
 /-- A sum over all antidiagonals below `k + l` equals the sum over the rectangle
 `range k × range l`, provided the summand vanishes whenever the first coordinate is at least
 `k` or the second coordinate is at least `l`. -/
@@ -505,6 +491,19 @@ theorem sum_range_add_antidiagonal_of_support
     sum_eq_zero fun j _ ↦ hf i j (.inl (by simpa using hi))]
   exact sum_congr rfl fun i _ ↦ (sum_subset (range_subset_range.2 (Nat.le_add_left l k))
     fun j _ hj ↦ hf i j (.inr (by simpa using hj))).symm
+
+/-- Summing a two-variable family over the pairs `(c, p - c)` with `c ≤ p ≤ 2 K` is the same as
+summing it over the square `range K × range K`, when the family vanishes as soon as one of its
+arguments is at least `K`. -/
+theorem sum_range_triangle_two_mul_add_one {N : Type*} [AddCommMonoid N] (K : ℕ)
+    (g : ℕ → ℕ → N) (hg₁ : ∀ c q, K ≤ c → g c q = 0) (hg₂ : ∀ c q, K ≤ q → g c q = 0) :
+    ∑ p ∈ range (2 * K + 1), ∑ c ∈ range (p + 1), g c (p - c) =
+      ∑ c ∈ range K, ∑ q ∈ range K, g c q := by
+  have hlast : ∑ c ∈ range (K + K + 1), g c (K + K - c) = 0 :=
+    sum_eq_zero fun c _ => (le_or_gt K c).elim (hg₁ c _) fun _ => hg₂ c _ (by omega)
+  rw [sum_range_succ, two_mul, hlast, add_zero, ← sum_range_add_antidiagonal_of_support K K
+    (fun ij => g ij.1 ij.2) fun c q h => h.elim (hg₁ c q) (hg₂ c q)]
+  simp_rw [Nat.sum_antidiagonal_eq_sum_range_succ g]
 
 /-- Multiplying two sums `∑_{i < k} eⁱ uᵢ` and `∑_{j < k} eʲ vⱼ` truncated at a power `eᵏ = 0`
 gives the truncation of their Cauchy product, since the terms of total degree at least `k`

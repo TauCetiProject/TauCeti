@@ -401,8 +401,7 @@ private theorem stasheffDiff_op (n : ℕ) (c : Fin n → Bᵐᵒᵖ) (m : M) :
   congr 2
   funext t
   simp only [Function.update_apply, Fin.rev_eq_iff, Fin.rev_rev, LinearEquiv.conj_apply_apply,
-    coe_opLinearEquiv_symm, coe_opLinearEquiv]
-  split_ifs <;> rfl
+    coe_opLinearEquiv_symm, coe_opLinearEquiv, apply_ite unop, unop_op]
 
 /-- The product terms of the relations of a right module over `Bᵐᵒᵖ` are those of a left module
 over `B` on the reversed tuple. -/
