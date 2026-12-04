@@ -61,8 +61,8 @@ private theorem exists_linearEquiv_eval [NeZero (2 : K)] (hB : B.IsAlt) (hC : C.
       ← lie_transvectionGenerator_eq_zero_iff hC hd]
     have hh : f ⁅X, transvectionGenerator hB e⁆ = f 0 ↔ ⁅X, transvectionGenerator hB e⁆ = 0 :=
       f.injective.eq_iff
-    rw [f.map_lie, hED, lie_smul, map_zero, smul_eq_zero, or_iff_right hc] at hh
-    exact hh.symm
+    simpa only [LieEquiv.map_lie, hED, lie_smul, map_zero, smul_eq_zero, or_iff_right hc]
+      using hh.symm
   refine ⟨((p.quotKerEquivOfSurjective hp).symm.trans
     (Submodule.quotEquivOfEq _ _ hker)).trans (q.quotKerEquivOfSurjective hq), fun X ↦ ?_⟩
   -- Fold the two evaluations back to p and q so the quotient-equivalence evaluation lemma applies.
@@ -85,8 +85,9 @@ private theorem map_generator_eq_of_pairing_ne_zero [NeZero (2 : K)] (hB : B.IsA
     have hm := h (v - w) (by simpa only [map_sub, hv, zero_sub, neg_ne_zero] using hw)
     have H := congrArg F (transvectionGenerator_add_sub hB v w)
     simp only [map_add, map_smul, hp, hm, h w hw, map_sub] at H
-    rw [← smul_add, transvectionGenerator_add_sub, smul_add, smul_comm c (2 : K),
-      smul_comm c (2 : K)] at H
+    have hpar := congrArg (c • ·) (transvectionGenerator_add_sub hC (A v) (A w))
+    simp only [smul_add, smul_comm c (2 : K)] at hpar
+    rw [hpar] at H
     exact (smul_right_injective _ (NeZero.ne (2 : K))) (add_right_cancel H.symm)
   · exact h v hv
 
@@ -116,9 +117,7 @@ private theorem map_generator_off_hyperplane [NeZero (2 : K)] (hB : B.IsAlt) (hC
       (LinearMap.congr_fun (hsq a v) d)
   have h : f ⁅X, ⁅X, transvectionGenerator hB e⁆⁆ =
       f ((2 : K) • transvectionGenerator hB (X.val e)) := congrArg f hs
-  rw [f.map_lie, f.map_lie, hED, lie_smul, lie_smul,
-    ht,
-    hfd, hXe, map_smul, smul_comm c (2 : K)] at h
+  simp only [LieEquiv.map_lie, hED, lie_smul, ht, hfd, hXe, map_smul, smul_comm c (2 : K)] at h
   exact (smul_right_injective _ (NeZero.ne (2 : K))) h.symm
 
 private theorem intertwines_of_map_transvectionGenerator [NeZero (2 : K)]
@@ -142,8 +141,7 @@ private theorem intertwines_of_map_transvectionGenerator [NeZero (2 : K)]
   have h : f ⁅X, transvectionGenerator hB v⁆ =
       f (transvectionGenerator hB _ - transvectionGenerator hB v - transvectionGenerator hB _) :=
     congrArg f hh
-  rw [f.map_lie, hN, map_sub, map_sub, hN, hN, hN, map_add] at h
-  rw [lie_smul, ← smul_sub, ← smul_sub] at h
+  simp only [LieEquiv.map_lie, map_sub, hN, map_add, lie_smul, ← smul_sub] at h
   have hh' := (smul_right_injective _ hc) h
   have he := congrArg (fun Z : skewAdjointLieSubalgebra C ↦ (Z : Module.End K W)) hh'
   simp only [AddSubgroupClass.coe_sub, LieSubalgebra.coe_bracket, coe_transvectionGenerator] at he
@@ -159,7 +157,7 @@ private theorem form_ne_zero_of_lieEquiv [Nontrivial V]
   let I : skewAdjointLieSubalgebra (0 : BilinForm K V) :=
     ⟨1, (mem_skewAdjointSubmodule _).mpr (by intro x y; simp)⟩
   have hcentral (Y : skewAdjointLieSubalgebra (0 : BilinForm K V)) : ⁅I, Y⁆ = 0 :=
-    Subtype.ext (sub_eq_zero.mpr ((one_mul Y.val).trans (mul_one Y.val).symm))
+    Subtype.ext <| by simp [LieSubalgebra.coe_bracket, LieRing.of_associative_ring_bracket, I]
   have hcentral' (Z : skewAdjointLieSubalgebra C) : ⁅f I, Z⁆ = 0 := by
     obtain ⟨Y, rfl⟩ := f.surjective Z
     exact (f.map_lie I Y).symm.trans ((congrArg f (hcentral Y)).trans f.map_zero)
