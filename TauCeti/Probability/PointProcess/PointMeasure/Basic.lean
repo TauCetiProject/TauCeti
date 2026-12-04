@@ -5,18 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.GiryMonad
+public import Mathlib.Topology.Instances.ENat
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
+public import TauCeti.MeasureTheory.Measure.LocallyFiniteMeasure.Basic
 import Mathlib.Algebra.Order.Floor.Extended
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
-# Locally finite measures and point measures
+# Point measures
 
 A point measure is an integer-valued measure finite on compact sets. Its count on a set
 is the mass expressed as an extended natural, so compact windows have finite counts
 even when the total count is infinite. Simplicity is a separate condition on singleton
-counts. Both carriers inherit their measurable structure from measure evaluation.
+counts. Point measures inherit their measurable structure from measure evaluation.
 
 ## References
 
@@ -26,20 +27,12 @@ counts. Both carriers inherit their measurable structure from measure evaluation
 
 public section
 
-open MeasureTheory Set
-open scoped ENNReal
+open Function MeasureTheory Set
+open scoped BigOperators ENNReal
 
 namespace TauCeti
 
-/-- A measure finite on compact sets. On a locally compact space this is locally finite. -/
-@[ext]
-structure LocallyFiniteMeasure (S : Type*) [TopologicalSpace S] [MeasurableSpace S] where
-  /-- The underlying measure. -/
-  toMeasure : Measure S
-  /-- Compact sets have finite mass. -/
-  finiteOnCompacts : IsFiniteMeasureOnCompacts toMeasure
-
-/-- A locally finite measure with integer-valued masses, allowing multiplicities. -/
+/-- A measure finite on compact sets with integer-valued masses, allowing multiplicities. -/
 @[ext]
 structure PointMeasure (S : Type*) [TopologicalSpace S] [MeasurableSpace S] where
   /-- The underlying measure bundled with its finiteness on compact sets. -/
@@ -48,28 +41,6 @@ structure PointMeasure (S : Type*) [TopologicalSpace S] [MeasurableSpace S] wher
   isIntegerValued : toLocallyFinite.toMeasure.IsIntegerValued
 
 variable {S : Type*} [TopologicalSpace S] [MeasurableSpace S]
-
-namespace LocallyFiniteMeasure
-
-instance : CoeOut (LocallyFiniteMeasure S) (Measure S) := ⟨toMeasure⟩
-
-instance (μ : LocallyFiniteMeasure S) : IsFiniteMeasureOnCompacts (μ : Measure S) :=
-  μ.finiteOnCompacts
-
-instance : MeasurableSpace (LocallyFiniteMeasure S) :=
-  MeasurableSpace.comap toMeasure inferInstance
-
-/-- Measurability of a family of locally finite measures is tested on its underlying measures. -/
-theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → LocallyFiniteMeasure S} :
-    Measurable N ↔ Measurable fun ω ↦ (N ω : Measure S) :=
-  measurable_comap_iff
-
-/-- Forgetting finiteness on compact sets is measurable. -/
-@[fun_prop]
-theorem measurable_toMeasure : Measurable (fun μ : LocallyFiniteMeasure S ↦ (μ : Measure S)) :=
-  comap_measurable toMeasure
-
-end LocallyFiniteMeasure
 
 namespace PointMeasure
 
@@ -127,13 +98,28 @@ instance : AddCommMonoid (PointMeasure S) where
   nsmul_zero _ := rfl
   nsmul_succ _ _ := rfl
 
+/-- Forgetting the point measure structure preserves zero and superposition. -/
+def toMeasureAddMonoidHom : PointMeasure S →+ Measure S where
+  toFun := (↑)
+  map_zero' := coe_zero
+  map_add' := coe_add
+
+/-- The additive forgetful map evaluates to the underlying measure. -/
+@[simp]
+theorem toMeasureAddMonoidHom_apply (ξ : PointMeasure S) :
+    toMeasureAddMonoidHom ξ = (ξ : Measure S) := (rfl)
+
 /-- Repeated superposition multiplies the underlying measure by the same multiplicity. -/
 @[simp]
 theorem coe_nsmul (n : ℕ) (ξ : PointMeasure S) :
-    ((n • ξ : PointMeasure S) : Measure S) = n • (ξ : Measure S) := by
-  induction n with
-  | zero => simp
-  | succ n ih => simp [succ_nsmul, ih]
+    ((n • ξ : PointMeasure S) : Measure S) = n • (ξ : Measure S) :=
+  map_nsmul toMeasureAddMonoidHom n ξ
+
+/-- The underlying measure of a finite superposition is the sum of the underlying measures. -/
+@[simp]
+theorem coe_finsetSum {ι : Type*} (s : Finset ι) (ξ : ι → PointMeasure S) :
+    ((∑ i ∈ s, ξ i : PointMeasure S) : Measure S) = ∑ i ∈ s, (ξ i : Measure S) :=
+  map_sum toMeasureAddMonoidHom ξ s
 
 /-- A single occurrence at a point. -/
 noncomputable def dirac (x : S) : PointMeasure S :=
@@ -194,10 +180,32 @@ theorem count_add (ξ η : PointMeasure S) (A : Set S) :
 /-- Repeated superposition multiplies the count by the same multiplicity. -/
 @[simp]
 theorem count_nsmul (n : ℕ) (ξ : PointMeasure S) (A : Set S) :
-    (n • ξ).count A = n * ξ.count A := by
+    (n • ξ).count A = n * ξ.count A :=
+  ENat.toENNReal_inj.1 (by simp [ENat.toENNReal_mul, ← Nat.cast_smul_eq_nsmul ℝ≥0∞])
+
+/-- A finite superposition counts the sum of the occurrences in its summands. -/
+@[simp]
+theorem count_finsetSum {ι : Type*} (s : Finset ι) (ξ : ι → PointMeasure S) (A : Set S) :
+    (∑ i ∈ s, ξ i).count A = ∑ i ∈ s, (ξ i).count A := by
   apply ENat.toENNReal_inj.1
-  rw [coe_count, coe_nsmul, ← Nat.cast_smul_eq_nsmul ℝ≥0∞, smul_apply, smul_eq_mul,
-    ENat.toENNReal_mul, ENat.toENNReal_coe, coe_count]
+  simpa only [coe_count, coe_finsetSum, sum_apply, ENat.toENNRealRingHom_apply] using
+    (map_sum ENat.toENNRealRingHom (fun i ↦ (ξ i).count A) s).symm
+
+/-- The count on a disjoint union is additive when the second set is measurable. -/
+theorem count_union (ξ : PointMeasure S) {A B : Set S} (hAB : Disjoint A B) (hB : MeasurableSet B) :
+    ξ.count (A ∪ B) = ξ.count A + ξ.count B := by
+  apply ENat.toENNReal_inj.1
+  simpa only [coe_count, ENat.toENNReal_add] using measure_union (μ := (ξ : Measure S)) hAB hB
+
+/-- The count on a countable union of pairwise disjoint measurable sets is the sum of the counts. -/
+theorem count_iUnion (ξ : PointMeasure S) {ι : Type*} [Countable ι] {A : ι → Set S}
+    (hdisj : Pairwise (Disjoint on A)) (hA : ∀ i, MeasurableSet (A i)) :
+    ξ.count (⋃ i, A i) = ∑' i, ξ.count (A i) := by
+  apply ENat.toENNReal_inj.1
+  simp only [coe_count, measure_iUnion hdisj hA, tsum_eq_iSup_sum, ENat.toENNReal_iSup]
+  congr with s
+  simpa only [ENat.toENNRealRingHom_apply, coe_count] using
+    (map_sum ENat.toENNRealRingHom (fun i ↦ ξ.count (A i)) s).symm
 
 /-- Counts are monotone under inclusion of sets. -/
 theorem count_mono (ξ : PointMeasure S) {A B : Set S} (hAB : A ⊆ B) :
