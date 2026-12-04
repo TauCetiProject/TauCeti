@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Topology
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 public import TauCeti.Topology.UnitInterval
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 import TauCeti.Topology.Homotopy.DeformationRetract
 import TauCeti.Topology.Homotopy.Homotopic.Rel
 
@@ -326,7 +326,7 @@ def tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i) (h₀ : σ.Compatib
   let Ψ := (Homeomorph.subtype (p := σ.Tames) (.refl _) fun _ ↦ hσ.tames_iff).trans
     (toContMDiffSubtypeHomeomorph e U hU _)
   let F := ContMDiffAlmostComplexStructure.tameCayleyContraction e U hU hσ (J₀.toContMDiff ⊤)
-    hcover (by simpa using hσ.compatible_iff.mp h₀)
+    hcover (hσ.compatible_toContMDiff h₀ ⊤)
   (((F.precomp Ψ.toContinuousMap).compContinuousMap Ψ.symm.toContinuousMap).cast
     (g₀ := .id _) (g₁ := .const _ (⟨J₀, h₀.tames⟩ : {J // σ.Tames J}))
     (ContinuousMap.ext Ψ.symm_apply_apply)
@@ -343,8 +343,7 @@ theorem toContMDiff_tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i) (h�
     let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
     (tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, J)).val.toContMDiff ⊤ =
       (ContMDiffAlmostComplexStructure.tameCayleyContraction e U hU hσ (J₀.toContMDiff ⊤) hcover
-        ((congrArg (fun A ↦ ∀ x, (hσ.symplecticFormAt x).Compatible (A x))
-          (toContMDiff_almostComplexStructureAt J₀ ⊤)).mpr (hσ.compatible_iff.mp h₀))
+        (hσ.compatible_toContMDiff h₀ ⊤)
         (t, toContMDiffSubtypeHomeomorph e U hU _ ⟨J.val, hσ.tames_iff.mp J.property⟩)).val := by
   intro _ _
   rw [tameCayleyContraction]
@@ -367,14 +366,11 @@ theorem cayley_almostComplexStructureAt_tameCayleyContraction (hcover : ∀ x, �
         (J₀.almostComplexStructureAt x).cayley (J.val.almostComplexStructureAt x) := by
   intro _
   let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
-  have h₀' : ∀ x, (hσ.symplecticFormAt x).Compatible
-      ((J₀.toContMDiff ⊤).almostComplexStructureAt x) := by
-    simpa using hσ.compatible_iff.mp h₀
   set K := toContMDiffSubtypeHomeomorph e U hU (fun x ↦ (hσ.symplecticFormAt x).Tames)
     ⟨J.val, hσ.tames_iff.mp J.property⟩
   have hK : K.val = J.val.toContMDiff ⊤ := coe_toContMDiffSubtypeHomeomorph_apply e U hU _ _
   have h := ContMDiffAlmostComplexStructure.cayley_almostComplexStructureAt_tameCayleyContraction
-    e U hU hσ hcover h₀' t K x
+    e U hU hσ hcover (hσ.compatible_toContMDiff h₀ ⊤) t K x
   rw [← toContMDiff_tameCayleyContraction e U hU hσ hcover h₀ t J, hK] at h
   simpa only [toContMDiff_almostComplexStructureAt] using h
 
