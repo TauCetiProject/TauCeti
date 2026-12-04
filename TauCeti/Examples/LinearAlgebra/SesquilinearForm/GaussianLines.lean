@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
+public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Dual
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
 
@@ -18,7 +19,13 @@ hermitian line `E` with the form `star x * a * y` (`TauCeti.SignedHermitianSpace
 
 * `x ↦ (1 + i) x` is an isometry from `⟨2⟩` onto `⟨1⟩`, and its inverse `x ↦ (1 + i)⁻¹ x` is an
   isometry from `⟨1⟩` onto `⟨2⟩`;
-* hence `⟨1⟩ ⊥ ⟨2⟩ ≅ ⟨1⟩ ⊥ ⟨1⟩`, and Witt cancellation recovers `⟨2⟩ ≅ ⟨1⟩` from it.
+* hence `⟨1⟩ ⊥ ⟨2⟩ ≅ ⟨1⟩ ⊥ ⟨1⟩`, and Witt cancellation recovers `⟨2⟩ ≅ ⟨1⟩` from it;
+* the trace forms `a N(x + iy) = a x² + a y²` of `⟨1⟩` and `⟨2⟩`, namely `x² + y²` and
+  `2x² + 2y²`, are equivalent over `ℚ`, by the same multiplication by `1 + i`:
+  `(x + iy)(1 + i) = (x - y) + i(x + y)` and `(x - y)² + (x + y)² = 2x² + 2y²`.
+
+The last two items are the positive half of the `ℚ(i)/ℚ` Check of Jacobson's theorem: isometric
+hermitian lines have equivalent trace forms.
 -/
 
 public section
@@ -88,5 +95,28 @@ example : Equivalent (lineQ 2 two_ne_zero) (lineQ 1 one_ne_zero) :=
     rw [starRingEnd_apply, QuadraticAlgebra.im_star, QuadraticAlgebra.im_omega] at this
     norm_num at this⟩
     equivalent_prod_two_prod_one
+
+/-- Multiplication by `1 + i` in the coordinates `x + iy ↦ (x, y)`: the map
+`(x, y) ↦ (x - y, x + y)`, an isometry from `2x² + 2y²` to `x² + y²`. -/
+def isometryEquivWeightedSumSquaresTwoOne :
+    (QuadraticMap.weightedSumSquares ℚ ![(2 : ℚ), 2]).IsometryEquiv
+      (QuadraticMap.weightedSumSquares ℚ ![(1 : ℚ), 1]) where
+  toFun v := ![v 0 - v 1, v 0 + v 1]
+  invFun w := ![(w 0 + w 1) / 2, (w 1 - w 0) / 2]
+  map_add' v w := by ext i; fin_cases i <;> simp <;> ring
+  map_smul' c v := by ext i; fin_cases i <;> simp <;> ring
+  left_inv v := by ext i; fin_cases i <;> simp
+  right_inv w := by ext i; fin_cases i <;> simp <;> ring
+  map_app' v := by
+    simp only [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_two, Matrix.cons_val_zero,
+      Matrix.cons_val_one, smul_eq_mul]
+    ring
+
+/-- **The trace forms of `⟨1⟩` and `⟨2⟩` over `ℚ(i)` are equivalent**: `x² + y²` and
+`2x² + 2y²` are equivalent quadratic forms over `ℚ`. -/
+theorem equivalent_weightedSumSquares_one_two :
+    (QuadraticMap.weightedSumSquares ℚ ![(1 : ℚ), 1]).Equivalent
+      (QuadraticMap.weightedSumSquares ℚ ![(2 : ℚ), 2]) :=
+  ⟨isometryEquivWeightedSumSquaresTwoOne.symm⟩
 
 end TauCeti.GaussianHermitianLineExamples
