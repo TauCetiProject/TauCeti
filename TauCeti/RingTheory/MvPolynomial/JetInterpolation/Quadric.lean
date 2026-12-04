@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.JetInterpolation
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.Data.Set.Infinite
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
@@ -181,6 +182,13 @@ section Field
 
 variable [Field k]
 
+/-- The polynomials of total degree at most two in `card σ` variables form a space of dimension
+`(card σ + 2).choose 2`. -/
+private theorem finrank_restrictTotalDegree_two [Fintype σ] :
+    Module.finrank k (restrictTotalDegree σ k 2) = (Fintype.card σ + 2).choose 2 := by
+  rw [finrank_restrictTotalDegree, Nat.add_comm 2 (Fintype.card σ)]
+  exact Nat.choose_symm_add
+
 /-- The rank of the first-jet matrix in degree two of the origin and the basis vectors `eⱼ`,
 `j ∈ S`, is the number `(card σ + 2).choose 2` of monomials of degree at most two minus the number
 `(card Sᶜ).multichoose 2` of quadratic monomials in the variables outside `S`. -/
@@ -196,9 +204,7 @@ theorem rank_firstJetMatrix_originAndBasisVectors [Fintype σ] [DecidableEq σ] 
       Sᶜ.ncard.multichoose 2 := by
     rw [ker_firstJetMap_originAndBasisVectors, (Submodule.comapSubtypeEquivOfLe hle).finrank_eq,
       finrank_restrictSupport, Nat.card_coe_set_eq, Finsupp.ncard_setOf_support_subset_degree_eq]
-  have hdom : Module.finrank k (restrictTotalDegree σ k 2) = (Fintype.card σ + 2).choose 2 := by
-    rw [finrank_restrictTotalDegree, Nat.add_comm 2 (Fintype.card σ)]
-    exact Nat.choose_symm_add
+  have hdom := finrank_restrictTotalDegree_two (k := k) (σ := σ)
   have h := (firstJetMap (originAndBasisVectors k S) 2).finrank_range_add_finrank_ker
   rw [rank_firstJetMatrix_eq_finrank_range]
   omega
@@ -213,13 +219,10 @@ theorem exists_injective_firstJetMap_two_injective [Infinite k] [Fintype ι] [Fi
   set C := originAndBasisVectors k (Set.univ : Set σ)
   -- Further distinct points outside the finitely many points of `C`.
   have hinf : (Set.range C)ᶜ.Infinite := (Set.finite_range C).infinite_compl
-  let g : Fin (Fintype.card ι - (Fintype.card σ + 1)) → σ → k :=
-    fun n ↦ (Set.Infinite.natEmbedding _ hinf n).val
-  have hg : Function.Injective g := fun a b h ↦
-    Fin.ext ((Set.Infinite.natEmbedding _ hinf).injective (Subtype.ext h))
+  obtain ⟨g, hg, hgC⟩ :=
+    (Set.forall_exists_injective_iff_infinite _).2 hinf (Fintype.card ι - (Fintype.card σ + 1))
   have hP : Function.Injective (Sum.elim C g) :=
-    (originAndBasisVectors_injective k _).sumElim hg fun a b h ↦
-      (Set.Infinite.natEmbedding _ hinf b).property ⟨a, h⟩
+    (originAndBasisVectors_injective k _).sumElim hg fun a b h ↦ hgC b ⟨a, h⟩
   let e : ι ≃ Option (Set.univ : Set σ) ⊕ Fin (Fintype.card ι - (Fintype.card σ + 1)) :=
     Fintype.equivOfCardEq <| by simp; omega
   refine ⟨Sum.elim C g ∘ e, hP.comp e.injective, ?_⟩
@@ -265,10 +268,9 @@ theorem exists_injective_rank_firstJetMatrix_two_eq [Infinite k] [Fintype ι] [F
   · obtain ⟨P, hP, hinj⟩ := exists_injective_firstJetMap_two_injective (k := k) hι.le
     refine ⟨P, hP, ?_⟩
     rw [rank_firstJetMatrix_eq_finrank_range, LinearMap.finrank_range_of_inj hinj,
-      finrank_restrictTotalDegree, min_eq_right hι.le,
+      finrank_restrictTotalDegree_two, min_eq_right hι.le,
       Nat.choose_eq_zero_of_lt (by omega : Fintype.card σ + 2 - (Fintype.card σ + 1) < 2),
-      Nat.sub_zero, Nat.add_comm 2 (Fintype.card σ)]
-    exact Nat.choose_symm_add
+      Nat.sub_zero]
 
 end Field
 
