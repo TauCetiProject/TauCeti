@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Basic
 public import TauCeti.Geometry.Manifold.DeRham.IntegralLattice
 public import TauCeti.Geometry.Manifold.Riemannian.CoulombGauge
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
-import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 
 /-!
 # The decomposition of the group of smooth circle-valued maps
@@ -46,7 +45,8 @@ of `b` by a multiple of it. The de Rham class of `-i dlog u`
 (`ContMDiffMap.circleLogDerivClass`) vanishes on the identity component, the maps `exp (i f)`
 (`ContMDiffMap.circleLogDerivClass_circleExp`), and is `2π` times the integral class with the
 periods of `u` (`TauCeti.deRhamCohomology.homologyPeriod_circleLogDerivClass`): the large gauge
-transformations translate the harmonic part of a connection by the lattice `2π H¹(M; ℤ)`. The
+transformations translate the harmonic part of a connection by the lattice `2π H¹(M; ℤ)`
+(`TauCeti.range_circleLogDerivClassHom`). The
 generators `uⱼ` translate it by `2π θⱼ` for the integral basis `θⱼ`
 (`TauCeti.circleLogDerivClass_eq_of_circlePeriodHom_eq`). Consequently every class of `H¹_dR(M)`
 is carried by a product of the generators into the half-open parallelotope `2π [0, 1)^b` of this
@@ -104,20 +104,6 @@ namespace TauCeti
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-
-/-! ### Smooth logarithms of the constant map `1` -/
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- On a preconnected manifold, `exp (i f) = 1` for a smooth real function `f` vanishing at one
-point only when `f = 0`: the function `f` takes values in `2πℤ`, so it is locally constant. -/
-theorem _root_.ContMDiffMap.eq_zero_of_circleExp_eq_one [PreconnectedSpace M] {f : C^∞⟮I, M; ℝ⟯}
-    (hf : f.circleExp = 1) {x₀ : M} (hx₀ : f x₀ = 0) : f = 0 := by
-  have hd := congrArg ContMDiffMap.circleLogDeriv hf
-  rw [ContMDiffMap.circleLogDeriv_circleExp, ContMDiffMap.circleLogDeriv_one,
-    ← mem_closedForms_iff_mextDerivₗ_eq_zero, mem_closedForms_zero_iff] at hd
-  simp only [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply] at hd
-  ext x
-  rw [hd.apply_eq_of_preconnectedSpace x x₀, hx₀, ContMDiffMap.coe_zero, Pi.zero_apply]
 
 open deRhamCohomology
 
