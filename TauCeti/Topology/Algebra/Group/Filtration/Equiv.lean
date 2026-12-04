@@ -16,7 +16,8 @@ step onto the step at the same index. For upper ramification filtrations, the ch
 set distinguishes preservation of inertia from preservation of the positive-index steps.
 
 The filtered isomorphisms are closed under composition and inversion. Inner automorphisms
-preserve every index because the steps are normal.
+preserve every index because the steps are normal. The automorphisms preserving a filtration
+on the chosen indices form the subgroup `TauCeti.filteredAut`.
 
 ## References
 
@@ -90,6 +91,20 @@ theorem isFiltered_of_conj [SeparatelyContinuousMul G] (g : G) :
     ContinuousAut.toMulEquiv_conj g
   rw [hconj]
   exact Subgroup.Normal.map_conj_eq (F u) g
+
+open scoped Pointwise in
+/-- The subgroup of continuous automorphisms preserving the filtration at each index in `S`. -/
+def filteredAut (F : GroupFiltration G) (S : Set ℝ) : Subgroup (ContinuousAut G) :=
+  ⨅ u : S, MulAction.stabilizer (ContinuousAut G) (F u)
+
+open scoped Pointwise in
+/-- Membership in `filteredAut F S` is the filteredness condition for an automorphism. -/
+@[simp]
+theorem mem_filteredAut {e : ContinuousAut G} : e ∈ filteredAut F S ↔ IsFiltered F F S e := by
+  have haction : MulDistribMulAction.toMonoidEnd (ContinuousAut G) G e =
+      e.toMulEquiv.toMonoidHom := MonoidHom.ext fun x ↦ ContinuousAut.smul_def G e x
+  simp only [filteredAut, Subgroup.mem_iInf, MulAction.mem_stabilizer_iff,
+    Subgroup.pointwise_smul_def, haction, Subtype.forall, IsFiltered]
 
 /-- Continuous group isomorphisms filtered on the specified set of indices. -/
 abbrev FilteredEquiv (F : GroupFiltration G) (F' : GroupFiltration H) (S : Set ℝ) :=

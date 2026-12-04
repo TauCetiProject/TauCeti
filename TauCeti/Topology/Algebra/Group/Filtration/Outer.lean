@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.Filtration.Equiv
-import Mathlib.Algebra.Group.TransferInstance
+import Mathlib.Algebra.Group.MinimalAxioms
 
 /-!
 # Outer filtered isomorphisms
@@ -14,8 +14,9 @@ import Mathlib.Algebra.Group.TransferInstance
 Outer filtered isomorphisms are filtered isomorphisms modulo postcomposition with an
 inner automorphism of the codomain. Composition and inversion descend to outer classes.
 For a filtration compared with itself, the outer classes form a group, with multiplication
-given by composition as in `TauCeti.ContinuousAut`. This is the quotient of the subgroup
-of filtration-preserving continuous automorphisms by the inner automorphisms.
+given by composition as in `TauCeti.ContinuousAut`. The equivalence
+`TauCeti.FilteredOut.continuousOutMulEquiv` identifies this group with the image of
+`TauCeti.filteredAut` in `TauCeti.ContinuousOut`.
 
 The quotient is the orbit quotient of the action of the target group by postcomposition with
 `TauCeti.ContinuousAut.conj`. A map out of the quotient can be defined on filtered isomorphisms
@@ -151,45 +152,99 @@ theorem symm_symm (a : FilteredOut F F' S) : a.symm.symm = a := by
   obtain ⟨e, rfl⟩ := mk_surjective a
   simp
 
-private abbrev filteredAut (F : GroupFiltration G) (S : Set ℝ) : Subgroup (ContinuousAut G) where
-  carrier := {e | IsFiltered F F S e}
-  one_mem' := IsFiltered.refl
-  mul_mem' he hf := hf.trans he
-  inv_mem' he := he.symm
+private def toOuterImage : FilteredOut F F S → (filteredAut F S).map ContinuousOut.mk :=
+  lift (fun e ↦ ContinuousOut.mk.subgroupMap (filteredAut F S)
+    ⟨e.val, mem_filteredAut.mpr e.property⟩) fun e g ↦ by
+      apply Subtype.ext
+      -- Rewrite the quotient representatives after dropping the dependent membership proofs.
+      change ContinuousOut.mk (e.trans (FilteredEquiv.conj F S g)).val = ContinuousOut.mk e.val
+      have hconj : ContinuousOut.mk (ContinuousAut.conj g) = 1 := ContinuousOut.mk_conj g
+      rw [FilteredEquiv.coe_trans, FilteredEquiv.coe_conj, ← ContinuousAut.mul_def,
+        map_mul, hconj, one_mul]
 
-private def quotientEquiv : FilteredOut F F S ≃
-    filteredAut F S ⧸ (ContinuousAut.conj : G →* ContinuousAut G).range.subgroupOf
-      (filteredAut F S) := by
-  refine Quotient.congrRight fun e f ↦ ?_
-  let a : filteredAut F S := e
-  let b : filteredAut F S := f
-  rw [orbitRel_iff, QuotientGroup.leftRel_apply (x := a) (y := b), ← QuotientGroup.eq,
-    QuotientGroup.eq_iff_div_mem, Subgroup.mem_subgroupOf, Subgroup.coe_div, MonoidHom.mem_range]
-  refine exists_congr fun g ↦ Subtype.ext_iff.trans ?_
-  rw [FilteredEquiv.coe_trans, FilteredEquiv.coe_conj, ← ContinuousAut.mul_def,
-    eq_div_iff_mul_eq']
+private theorem coe_toOuterImage_mk (e : FilteredEquiv F F S) :
+    (toOuterImage (mk e) : ContinuousOut G) = ContinuousOut.mk e.val := rfl
+
+private theorem toOuterImage_injective :
+    Function.Injective (toOuterImage (F := F) (S := S)) := by
+  intro a b hab
+  obtain ⟨e, rfl⟩ := mk_surjective a
+  obtain ⟨f, rfl⟩ := mk_surjective b
+  have hclasses : ContinuousOut.mk f.val = ContinuousOut.mk e.val := by
+    simpa only [coe_toOuterImage_mk] using (congrArg Subtype.val hab).symm
+  obtain ⟨g, hg⟩ := MonoidHom.mem_range.mp (QuotientGroup.eq_iff_div_mem.mp hclasses)
+  refine mk_eq_mk_iff.mpr ⟨g, Subtype.ext ?_⟩
+  rw [FilteredEquiv.coe_trans, FilteredEquiv.coe_conj, ← ContinuousAut.mul_def]
+  exact eq_div_iff_mul_eq'.mp hg
+
+private theorem toOuterImage_trans (a b : FilteredOut F F S) :
+    toOuterImage (a.trans b) = toOuterImage b * toOuterImage a := by
+  obtain ⟨e, rfl⟩ := mk_surjective a
+  obtain ⟨f, rfl⟩ := mk_surjective b
+  apply Subtype.ext
+  simp only [mk_trans_mk, Subgroup.coe_mul, coe_toOuterImage_mk, FilteredEquiv.coe_trans,
+    ← ContinuousAut.mul_def, map_mul]
+
+private theorem toOuterImage_symm (a : FilteredOut F F S) :
+    toOuterImage a.symm = (toOuterImage a)⁻¹ := by
+  obtain ⟨e, rfl⟩ := mk_surjective a
+  apply Subtype.ext
+  simp only [symm_mk, Subgroup.coe_inv, coe_toOuterImage_mk, FilteredEquiv.coe_symm,
+    ← ContinuousAut.inv_def, map_inv]
+
+private theorem toOuterImage_refl : toOuterImage (mk (FilteredEquiv.refl F S)) = 1 := by
+  apply Subtype.ext
+  simp only [Subgroup.coe_one, coe_toOuterImage_mk, FilteredEquiv.coe_refl,
+    ← ContinuousAut.one_def, map_one]
 
 /-- Outer filtered automorphisms form a group under composition. -/
 @[no_expose]
-instance : Group (FilteredOut F F S) := Equiv.group quotientEquiv
+instance : Group (FilteredOut F F S) := by
+  letI : One (FilteredOut F F S) := ⟨mk (FilteredEquiv.refl F S)⟩
+  letI : Mul (FilteredOut F F S) := ⟨fun a b ↦ b.trans a⟩
+  letI : Inv (FilteredOut F F S) := ⟨symm⟩
+  -- Unfold the local operations to apply the descent lemmas and use the laws in the image.
+  refine Group.ofLeftAxioms (fun a b c ↦ toOuterImage_injective ?_)
+    (fun a ↦ toOuterImage_injective ?_) (fun a ↦ toOuterImage_injective ?_)
+  · change toOuterImage (c.trans (b.trans a)) = toOuterImage ((c.trans b).trans a)
+    simp only [toOuterImage_trans, mul_assoc]
+  · change toOuterImage (a.trans (mk (FilteredEquiv.refl F S))) = toOuterImage a
+    simp only [toOuterImage_trans, toOuterImage_refl, one_mul]
+  · change toOuterImage (a.trans a.symm) = toOuterImage (mk (FilteredEquiv.refl F S))
+    simp only [toOuterImage_trans, toOuterImage_symm, toOuterImage_refl, inv_mul_cancel]
 
--- The quotient equivalence leaves representatives unchanged in both directions, so the
--- transferred operations reduce on representatives to those of the filtered subgroup.
+/-- The group of outer filtered automorphisms is the image of the filtration-preserving
+automorphisms in `ContinuousOut G`. -/
+noncomputable def continuousOutMulEquiv :
+    FilteredOut F F S ≃* (filteredAut F S).map ContinuousOut.mk := by
+  refine MulEquiv.ofBijective (f := (⟨toOuterImage, fun a b ↦ toOuterImage_trans b a⟩ :
+    FilteredOut F F S →ₙ* (filteredAut F S).map ContinuousOut.mk))
+    ⟨toOuterImage_injective, ?_⟩
+  intro x
+  obtain ⟨e, he, h⟩ := Subgroup.mem_map.mp x.property
+  refine ⟨mk ⟨e, mem_filteredAut.mp he⟩, Subtype.ext ?_⟩
+  exact (coe_toOuterImage_mk _).trans h
+
+/-- The image in `ContinuousOut G` is the outer class of the same representative. -/
+@[simp]
+theorem continuousOutMulEquiv_mk (e : FilteredEquiv F F S) :
+    (continuousOutMulEquiv (mk e) : ContinuousOut G) = ContinuousOut.mk e.val :=
+  coe_toOuterImage_mk e
 
 /-- The group identity is the class of the identity filtered isomorphism. -/
 @[simp]
 theorem mk_refl : mk (FilteredEquiv.refl F S) = 1 :=
-  congrArg mk (Subtype.ext FilteredEquiv.coe_refl)
+  (rfl)
 
 /-- Multiplication composes representatives in the order of function composition. -/
 @[simp]
 theorem mk_mul_mk (e f : FilteredEquiv F F S) : mk e * mk f = mk (f.trans e) :=
-  congrArg mk (Subtype.ext (FilteredEquiv.coe_trans f e).symm)
+  mk_trans_mk f e
 
 /-- Group inversion inverts the representative. -/
 @[simp]
 theorem inv_mk (e : FilteredEquiv F F S) : (mk e)⁻¹ = mk e.symm :=
-  congrArg mk (Subtype.ext (FilteredEquiv.coe_symm e).symm)
+  symm_mk e
 
 omit [SeparatelyContinuousMul G] in
 /-- Composing with the identity on the target leaves an outer class unchanged. -/
