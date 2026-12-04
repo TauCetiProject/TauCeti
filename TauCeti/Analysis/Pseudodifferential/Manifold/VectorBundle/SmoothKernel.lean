@@ -35,11 +35,13 @@ finite-dimensional model fibre this is smoothness of the matrix `t'ₓ ∘ K(x, 
 
 This file shows that the integral operators with smooth compactly supported kernels are operators
 of order `-∞` between the bundles (`TauCeti.sectionSmoothingPseudodifferentialOperators`), and
-that on a compact manifold every operator of order `-∞` between bundles with finite-dimensional
-fibres is of this form, as in Hörmander (III, §18.1). These are the bundle versions of
-`TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral` and
-`TauCeti.exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators`
-for operators on functions. Integral operators with smooth kernels are the remainders of the
+that conversely every operator of order `-∞` between bundles with finite-dimensional fibres, once
+localized by compactly supported cutoffs, is of this form, on any manifold of positive dimension,
+as in Hörmander (III, §18.1). On a compact manifold the cutoffs can be `1`. These are the bundle
+versions of `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral`,
+`TauCeti.exists_contMDiff_forall_mul_apply_mul_eq_integral_of_hasCompactSupport` and
+`TauCeti.mem_smoothingPseudodifferentialOperators_iff_forall_exists_apply_eq_integral` for
+operators on functions. Integral operators with smooth kernels are the remainders of the
 pseudodifferential calculus between bundles, and the finite-rank operators of elliptic theory, such
 as the projections onto spans of finitely many smooth sections, can be written in this form.
 
@@ -56,18 +58,31 @@ as the projections onto spans of finitely many smooth sections, can be written i
   integral operators with smooth compactly supported kernels, hence of order `-∞` on `M`, and an
   operator between bundles has order `-∞` exactly when it is properly supported and all its
   entries do (`TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry`).
-* `TauCeti.exists_forall_apply_eq_integral_of_mem_sectionSmoothingPseudodifferentialOperators`:
-  **conversely, on a compact manifold of positive dimension, an operator of order `-∞` has a smooth
-  kernel**, for a measure with smooth nonvanishing chart densities. Finitely many cut-off frames
-  `ψᵢ tᵢ⁻¹ bⱼ` of `E` and `ψ'ₖ t'ₖ⁻¹ b'ₗ` of `F`, with coefficients `ρᵢ bⱼ*(tᵢ ·)` and
-  `ρ'ₖ b'ₗ*(t'ₖ ·)`, expand every section
-  (`IsCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply`). The entries of `P`
-  in these frames have order `-∞`, so they have smooth kernels `kᵢⱼₖₗ` by the scalar theorem, and
+* `TauCeti.exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport`: **conversely, an
+  operator `P` of order `-∞` between compactly supported smooth cutoffs `f` and `g` has a smooth
+  compactly supported kernel**, on a manifold of positive dimension that need not be compact, for a
+  measure, finite on compact sets, with smooth nonvanishing chart densities. Finitely many cut-off
+  frames `ψᵢ tᵢ⁻¹ bⱼ` of `E` and `ψ'ₖ t'ₖ⁻¹ b'ₗ` of `F`, with coefficients `ρᵢ bⱼ*(tᵢ ·)` and
+  `ρ'ₖ b'ₗ*(t'ₖ ·)`, expand the sections of `E` on the support of `g` and those of `F` on the
+  support of `f` (`IsCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply`). The
+  entries `Qᵢⱼₖₗ` of `P` in these frames have order `-∞`, so `u ↦ f · Qᵢⱼₖₗ (g u)` has a smooth
+  compactly supported kernel `kᵢⱼₖₗ` by the scalar theorem, and
   `K(x, y) = ∑ ρᵢ(y) ψ'ₖ(x) kᵢⱼₖₗ(x, y) bⱼ*(tᵢ ·) t'ₖ⁻¹ b'ₗ`. Each term is smooth in any pair of
   trivializations, because the coordinate changes are smooth on the overlaps of the base sets and
   the cutoffs vanish off them.
+* `TauCeti.exists_forall_apply_eq_integral_of_mem_sectionSmoothingPseudodifferentialOperators`:
+  on a compact manifold of positive dimension, an operator of order `-∞` has a smooth kernel; the
+  case `f = g = 1` of the previous statement.
+* `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_forall_exists_apply_eq_integral`:
+  the operators of order `-∞` between bundles are exactly the properly supported operators `P` all
+  of whose localizations `s ↦ f · P (g s)`, by compactly supported smooth functions `f` and `g`,
+  have smooth compactly supported kernels. The converse direction holds entrywise: the entries of
+  `s ↦ f · P (g s)` are the localizations of the entries of `P`
+  (`TauCeti.sectionEntry_smul_comp_smul`), and order `-∞` on functions is decided by such
+  localizations (`TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_hasCompactSupport`).
 * `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_exists_forall_apply_eq_integral`:
-  the two directions together, on a compact manifold.
+  on a compact manifold, the operators of order `-∞` are the integral operators with smooth
+  kernels.
 
 ## References
 
@@ -222,7 +237,7 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_integ
     (hasCompactSupport_entryKernel t ψ v t' χ ℓ hC hKC)
     (sectionEntry_apply_eq_integral t ψ hψ v t' χ hχ ℓ hP)
 
-/-! ### Operators of order `-∞` on a compact manifold have smooth kernels -/
+/-! ### Operators of order `-∞` have smooth kernels -/
 
 section Kernel
 
@@ -325,30 +340,45 @@ private theorem contMDiffOn_frameKernel
     fun p _ ↦ ?_
   simp only [frameKernel_apply, map_sum, map_smul, LinearMap.coe_toContinuousLinearMap']
 
+omit [T2Space M] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [∀ x, Module ℝ (F x)]
+  [VectorBundle ℝ W F] [MeasurableSpace M] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- The kernel assembled from compactly supported scalar kernels vanishes off a compact set. -/
+private theorem exists_isCompact_frameKernel_eq_zero
+    (hkc : ∀ i j k l, HasCompactSupport (kk i j k l)) :
+    ∃ C : Set (M × M), IsCompact C ∧
+      ∀ x y, (x, y) ∉ C → frameKernel (E := E) (F := F) c ρ c' ψ' kk x y = 0 := by
+  refine ⟨⋃ (i) (j) (k) (l), tsupport (kk i j k l),
+    isCompact_iUnion fun i ↦ isCompact_iUnion fun j ↦ isCompact_iUnion fun k ↦
+      isCompact_iUnion fun l ↦ hkc i j k l, fun x y hxy ↦ ContinuousLinearMap.ext fun e ↦ ?_⟩
+  -- Off the union of the supports, every scalar kernel vanishes at `(x, y)`.
+  simp only [mem_iUnion, not_exists] at hxy
+  simp [frameKernel_apply, image_eq_zero_of_notMem_tsupport (hxy _ _ _ _)]
+
 omit [T2Space M] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
 include hρ in
-/-- The integral of the kernel assembled from smooth scalar kernels against a smooth section `s`,
-paired with a functional `φ`, splits into the integrals of the scalar kernels against the cut-off
-frame coefficients of `s`. -/
-private theorem integral_frameKernel [CompactSpace M] [OpensMeasurableSpace M]
-    [IsFiniteMeasureOnCompacts μ]
+/-- The integral of the kernel assembled from smooth compactly supported scalar kernels against a
+smooth section `s`, paired with a functional `φ`, splits into the integrals of the scalar kernels
+against the cut-off frame coefficients of `s`. -/
+private theorem integral_frameKernel [OpensMeasurableSpace M] [IsFiniteMeasureOnCompacts μ]
     (hkk : ∀ i j k l,
       ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ (kk i j k l))
+    (hkc : ∀ i j k l, HasCompactSupport (kk i j k l))
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) (φ : F x →L[ℂ] ℂ) :
     ∫ y, φ (frameKernel c ρ c' ψ' kk x y (s y)) ∂μ = ∑ k, ∑ l, ∑ i, ∑ j,
       ∫ y, kk i j k l (x, y) * (trivializationAt V E (c i)).cutoffFrameCoeff (ρ i) (hρ i)
         ((Module.finBasis ℂ V).coord j).toContinuousLinearMap s y *
         ((ψ' k x : ℂ) * φ ((trivializationAt W F (c' k)).symmL ℂ x (Module.finBasis ℂ W l)))
         ∂μ := by
-  -- Each term is continuous, hence integrable on the compact manifold.
+  -- Each term is continuous and compactly supported, hence integrable.
   have hint (i : ι) (j : Fin (Module.finrank ℂ V)) (k : κ) (l : Fin (Module.finrank ℂ W))
       (z : ℂ) : Integrable (fun y ↦ kk i j k l (x, y) *
         (trivializationAt V E (c i)).cutoffFrameCoeff (ρ i) (hρ i)
           ((Module.finBasis ℂ V).coord j).toContinuousLinearMap s y * z) μ :=
     ((((hkk i j k l).continuous.comp (continuous_const.prodMk continuous_id)).mul
       (ContMDiffMap.contMDiff _).continuous).mul continuous_const).integrable_of_hasCompactSupport
-        (HasCompactSupport.of_compactSpace _)
+        ((hkc i j k l).comp_prodMk_right x).mul_right.mul_right
   have h (y : M) : φ (frameKernel c ρ c' ψ' kk x y (s y)) =
       ∑ k, ∑ l, ∑ i, ∑ j, kk i j k l (x, y) *
         (trivializationAt V E (c i)).cutoffFrameCoeff (ρ i) (hρ i)
@@ -371,6 +401,83 @@ private theorem integral_frameKernel [CompactSpace M] [OpensMeasurableSpace M]
   exact Finset.sum_congr rfl fun i _ ↦ integral_finsetSum _ fun j _ ↦ hint i j k l _
 
 end FrameKernel
+
+/-- **An operator of order `-∞` between bundles, between compactly supported cutoffs, has a smooth
+kernel.** Let `M` be a manifold modelled on `ℝⁿ`, `n ≠ 0`, not necessarily compact, let `E` and
+`F` have finite-dimensional fibres, and let `μ` be a measure on `M`, finite on compact sets, with a
+smooth nonvanishing density in every chart. If `P : Γ(E) → Γ(F)` has order `-∞` and `f`, `g` are
+compactly supported smooth functions, then `s ↦ f · P (g s)` is the integral operator of a kernel
+`K(x, y) : E_y → F_x` which vanishes off a compact subset of `M × M` and is smooth in
+trivializations: `φ (f(x) P (g s) (x)) = ∫ φ (K(x, y) (s y)) dμ(y)` for every smooth section `s`
+and every continuous linear functional `φ` on `F_x`, and `(x, y) ↦ t'ₓ (K(x, y) (t_y⁻¹ v))` is
+smooth on the product of the base sets of trivializations `t` of `E` and `t'` of `F` in their
+atlases. -/
+theorem exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NeZero n] [OpensMeasurableSpace M]
+    [IsFiniteMeasureOnCompacts μ] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+    (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
+      e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
+        ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧ (∀ y ∈ e.target, ρ y ≠ 0) ∧
+          ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e.source →
+            ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y))
+    (hP : P ∈ sectionSmoothingPseudodifferentialOperators)
+    {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f)
+    (hg : HasCompactSupport g) :
+    ∃ K : ∀ x y : M, E y →L[ℂ] F x,
+      (∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+        (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+          ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+            (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+            (t'.baseSet ×ˢ t.baseSet)) ∧
+        (∃ C : Set (M × M), IsCompact C ∧ ∀ x y, (x, y) ∉ C → K x y = 0) ∧
+          ∀ s x (φ : F x →L[ℂ] ℂ), φ (f x • P (g • s) x) = ∫ y, φ (K x y (s y)) ∂μ := by
+  -- Finitely many cut-off frames expand the sections of `E` on the support of `g`, and those of
+  -- `F` on the support of `f`.
+  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hE⟩ :=
+    hg.isCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
+      (I := 𝓘(ℝ, CoordinateSpace n)) (F := E) (Module.finBasis ℂ V)
+  obtain ⟨κ, _, c', ρ', ψ', hρ', hψ', hF⟩ :=
+    hf.isCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
+      (I := 𝓘(ℝ, CoordinateSpace n)) (F := F) (Module.finBasis ℂ W)
+  -- The entries of `P` in these frames have order `-∞`, so between `f` and `g` they have smooth
+  -- compactly supported kernels.
+  have hQ := (mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry.1 hP).2
+  choose kk hkk hkkc hkkP using fun i j k l ↦
+    exists_contMDiff_forall_mul_apply_mul_eq_integral_of_hasCompactSupport hμ
+      (hQ (trivializationAt V E (c i)) (ψ i) (hψ i) (Module.finBasis ℂ V j)
+        (trivializationAt W F (c' k)) (ρ' k) (hρ' k)
+        ((Module.finBasis ℂ W).coord l).toContinuousLinearMap) hf hg
+  refine ⟨frameKernel c ρ c' ψ' kk, contMDiffOn_frameKernel c ρ hρ c' ψ' hψ' kk hkk,
+    exists_isCompact_frameKernel_eq_zero c ρ c' ψ' kk hkkc, fun s x φ ↦ ?_⟩
+  rw [integral_frameKernel c ρ hρ c' ψ' kk hkk hkkc]
+  simp only [integral_mul_const, ← hkkP]
+  -- Both sides carry the factor `f(x)`; at a point of the support of `f`, expand `P (g s)` in the
+  -- frames of `F`, and `g s` in those of `E`.
+  rw [map_smul, smul_eq_mul]
+  by_cases hx : x ∈ tsupport f
+  swap
+  · simp [image_eq_zero_of_notMem_tsupport hx]
+  have hs : g • s = ∑ i, ∑ j, (g * (trivializationAt V E (c i)).cutoffFrameCoeff (ρ i) (hρ i)
+      ((Module.finBasis ℂ V).coord j).toContinuousLinearMap s) •
+        (trivializationAt V E (c i)).cutoffFrameSection (ψ i) (hψ i) (Module.finBasis ℂ V j) := by
+    ext y
+    by_cases hy : y ∈ tsupport g
+    · conv_lhs => rw [← hE (g • s) y hy]
+      simp only [Bundle.Trivialization.cutoffFrameCoeff_smul_of_normedAlgebra]
+    · simp [image_eq_zero_of_notMem_tsupport hy]
+  have hPs := hF (P (g • s)) x hx
+  simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
+    ContMDiffSection.smul_apply_of_normedAlgebra] at hPs
+  rw [← hPs, map_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [map_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [map_smul, smul_eq_mul, Bundle.Trivialization.apply_cutoffFrameSection]
+  conv_lhs => rw [hs]
+  simp only [map_sum, ContMDiffMap.coe_sum, Finset.sum_apply, Finset.sum_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← sectionEntry_apply_eq_cutoffFrameCoeff]
+  ring
 
 /-- **Operators of order `-∞` between bundles on a compact manifold have smooth kernels.** Let `M`
 be compact of positive dimension, let `E` and `F` have finite-dimensional fibres, and let `μ` be a
@@ -395,41 +502,51 @@ theorem exists_forall_apply_eq_integral_of_mem_sectionSmoothingPseudodifferentia
             (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
             (t'.baseSet ×ˢ t.baseSet)) ∧
         ∀ s x (φ : F x →L[ℂ] ℂ), φ (P s x) = ∫ y, φ (K x y (s y)) ∂μ := by
-  -- Finitely many cut-off frames expand the sections of `E` and of `F` on all of `M`.
-  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hE⟩ :=
-    (isCompact_univ (X := M)).exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
-      (I := 𝓘(ℝ, CoordinateSpace n)) (F := E) (Module.finBasis ℂ V)
-  obtain ⟨κ, _, c', ρ', ψ', hρ', hψ', hF⟩ :=
-    (isCompact_univ (X := M)).exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
-      (I := 𝓘(ℝ, CoordinateSpace n)) (F := F) (Module.finBasis ℂ W)
-  -- The entries of `P` in these frames have order `-∞`, so they have smooth kernels.
-  have hQ := (mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry.1 hP).2
-  choose kk hkk hkkP using fun i j k l ↦
-    exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators hμ
-      (hQ (trivializationAt V E (c i)) (ψ i) (hψ i) (Module.finBasis ℂ V j)
-        (trivializationAt W F (c' k)) (ρ' k) (hρ' k)
-        ((Module.finBasis ℂ W).coord l).toContinuousLinearMap)
-  refine ⟨frameKernel c ρ c' ψ' kk, contMDiffOn_frameKernel c ρ hρ c' ψ' hψ' kk hkk,
-    fun s x φ ↦ ?_⟩
-  rw [integral_frameKernel c ρ hρ c' ψ' kk hkk]
-  -- Expand `P s` in the frames of `F`, and `s` in those of `E` inside its coefficients.
-  have hs : s = ∑ i, ∑ j, (trivializationAt V E (c i)).cutoffFrameCoeff (ρ i) (hρ i)
-      ((Module.finBasis ℂ V).coord j).toContinuousLinearMap s •
-        (trivializationAt V E (c i)).cutoffFrameSection (ψ i) (hψ i) (Module.finBasis ℂ V j) := by
-    ext y
-    exact (hE s y (mem_univ y)).symm
-  have hPs := hF (P s) x (mem_univ x)
-  simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
-    ContMDiffSection.smul_apply_of_normedAlgebra] at hPs
-  rw [← hPs, map_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [map_smul, smul_eq_mul, Bundle.Trivialization.apply_cutoffFrameSection, mul_comm]
-  conv_lhs => rw [hs]
-  simp only [map_sum, ContMDiffMap.coe_sum, Finset.sum_apply, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← sectionEntry_apply_eq_cutoffFrameCoeff, hkkP, mul_comm, ← integral_mul_const]
+  -- On a compact manifold the cutoffs can be `1`.
+  obtain ⟨K, hK, -, hKs⟩ := exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport hμ hP
+    (f := 1) (g := 1) (.of_compactSpace _) (.of_compactSpace _)
+  exact ⟨K, hK, fun s x φ ↦ by simpa using hKs s x φ⟩
+
+/-- **The operators of order `-∞` between bundles are the properly supported operators with smooth
+kernels.** Let `M` be a manifold modelled on `ℝⁿ`, `n ≠ 0`, not necessarily compact, let `E` and
+`F` have finite-dimensional fibres, and let `μ` be a measure on `M`, finite on compact sets, with a
+smooth nonvanishing density in every chart. An operator `P : Γ(E) → Γ(F)` has order `-∞` exactly
+when it is properly supported and, for all compactly supported smooth functions `f` and `g`, the
+operator `s ↦ f · P (g s)` is the integral operator of a kernel `K(x, y) : E_y → F_x` which
+vanishes off a compact subset of `M × M` and is smooth in trivializations. -/
+theorem mem_sectionSmoothingPseudodifferentialOperators_iff_forall_exists_apply_eq_integral
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NeZero n] [OpensMeasurableSpace M]
+    [IsFiniteMeasureOnCompacts μ] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+    (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
+      e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
+        ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧ (∀ y ∈ e.target, ρ y ≠ 0) ∧
+          ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e.source →
+            ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y)) :
+    P ∈ sectionSmoothingPseudodifferentialOperators ↔ IsSectionProperlySupported P ∧
+      ∀ f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport f →
+        HasCompactSupport g → ∃ K : ∀ x y : M, E y →L[ℂ] F x,
+          (∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+            (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+              ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+                (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+                (t'.baseSet ×ˢ t.baseSet)) ∧
+            (∃ C : Set (M × M), IsCompact C ∧ ∀ x y, (x, y) ∉ C → K x y = 0) ∧
+              ∀ s x (φ : F x →L[ℂ] ℂ), φ (f x • P (g • s) x) = ∫ y, φ (K x y (s y)) ∂μ := by
+  refine ⟨fun hP ↦ ⟨(mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry.1 hP).1,
+      fun f g hf hg ↦ exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport hμ hP hf hg⟩,
+    fun ⟨hP, h⟩ ↦ mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry.2
+      ⟨hP, fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_⟩⟩
+  -- Each entry is properly supported, and its localizations `f Q g` are the entries of
+  -- `s ↦ f · P (g s)`, an integral operator with a smooth compactly supported kernel.
+  refine mem_smoothingPseudodifferentialOperators_of_forall_hasCompactSupport
+    (hP.sectionEntry t ψ hψ v t' χ hχ ℓ) fun f g hf hg ↦ ?_
+  obtain ⟨K, hK, hKc, hKs⟩ := h f g hf hg
+  rw [← sectionEntry_smul_comp_smul]
+  refine (mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry.1
+    (mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_integral
+      (fun e he ↦ (hμ e he).imp fun _ h ↦ ⟨h.1, h.2.2⟩) hK hKc fun s x φ ↦ ?_)).2
+    t ψ hψ v t' χ hχ ℓ
+  simpa using hKs s x φ
 
 /-- **On a compact manifold, the operators of order `-∞` between bundles are the integral operators
 with smooth kernels.** Let `M` be compact of positive dimension, let `E` and `F` have

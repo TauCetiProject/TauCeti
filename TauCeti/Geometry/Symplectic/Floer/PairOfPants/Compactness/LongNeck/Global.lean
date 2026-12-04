@@ -56,8 +56,11 @@ namespace `TauCeti.SmoothTwoForm`).
 For smooth solutions the limit is a Floer pair of pants on `S` off the bubbling points, and the
 convergence holds in `C¹` there, by the `C¹` form of the compactness theorem on exhausting domains
 (`IsNondegenerate.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete` in the namespace
-`TauCeti.SmoothTwoForm`). Once its energy is shown to be finite, such a limit is the input of the
-theorems on the convergence of the ends of a Floer pair of pants to periodic orbits.
+`TauCeti.SmoothTwoForm`). Its energy for the pair-of-pants data is finite, at most
+`A + 2 (B₀ + B₁ + B_∞)`, by the energy conclusion of that theorem. Finite energy, together with
+the Floer equation off the bubbling points, are hypotheses of the theorems on the convergence of the
+ends of a Floer pair of pants to periodic orbits; those theorems need a solution on the whole of
+`S`, so they apply to the limit only once the bubbling points are removed.
 
 The threshold of the window theorems depends on the window, so this exhaustion argument does not
 show that the set of bubbling points is finite. A second argument does
@@ -100,13 +103,14 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   pants off a set of bubbling points meeting every compact subset of `S` in finitely many points.
 * `exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_cappedComparison_longNeck`: for
   smooth solutions, the limit is moreover `C¹` and solves the Floer equation of the pair-of-pants
-  data off the bubbling points, and the convergence holds in `C¹`.
+  data off the bubbling points, with energy at most `A + 2 (B₀ + B₁ + B_∞)`, and the convergence
+  holds in `C¹`.
 * `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_pairOfPants`:
   the same compactness off finitely many bubbling points, at most `(A + 2 (B₀ + B₁ + B_∞)) / δ` of
   them for a threshold `δ > 0` depending only on the data.
 
-The energy of the limit is not computed. The three PSS planes, the bubbles at the bubbling points
-and the Floer cylinders that break off along the three necks are not treated here.
+The three PSS planes, the bubbles at the bubbling points and the Floer cylinders that break off
+along the three necks are not treated here.
 
 ## References
 
@@ -489,7 +493,10 @@ with all the conclusions of that theorem and moreover:
   source of the chart;
 * `v` solves on `S \ Z` the Floer equation of the pair-of-pants perturbation
   `TauCeti.Floer.pairOfPantsPerturbation H` for the pair-of-pants structure
-  `TauCeti.SmoothTwoForm.Compatible.pairOfPantsAlmostComplex h₀ J hJ`. -/
+  `TauCeti.SmoothTwoForm.Compatible.pairOfPantsAlmostComplex h₀ J hJ`;
+* `v` has finite energy for the pair-of-pants data: its energy density is integrable on `S \ Z`,
+  with energy there at most `A + 2 (B₀ + B₁ + B_∞)`, the bound on the energies of the solutions
+  over the truncations on which they are Floer pairs of pants. -/
 theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_cappedComparison_longNeck
     (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀) (hJ : ∀ q t, ω.Tames (J q t))
     (hJp : ∀ q, Periodic (J q) 1)
@@ -550,16 +557,24 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_cappedCompar
       (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
         (fderiv ℝ (extChartAt I α ∘ v)) atTop
         ((thricePuncturedSphereReal \ Z) ∩ v ⁻¹' (extChartAt I α).source)) ∧
-      ∀ y, ∀ hy : y ∈ thricePuncturedSphereReal \ Z, IsComplexLinearMap
+      (∀ y, ∀ hy : y ∈ thricePuncturedSphereReal \ Z, IsComplexLinearMap
         (AlmostComplexStructure.product ℝ) ((h₀.pairOfPantsAlmostComplex J hJ
           ⟨equivRealProdCLM.symm y, hy.1⟩).almostComplexStructureAt (v y))
         (ω.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
-          v y).toLinearMap := by
+          v y).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) v)
+        (thricePuncturedSphereReal \ Z) ∧
+      ∫ y in thricePuncturedSphereReal \ Z, ω.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) v y ≤
+          A + 2 * ∑ q, B q := by
   obtain ⟨J', hJ', hJ'C, hJ't, hJ'c, hU, hUS, hUC, hsfl, hsint, hsE⟩ :=
     exists_exhaustion_pairOfPants hω h₀ hJ hJp hJs hH (fun q ↦ (hHs q).of_le (by norm_num)) hB hJc
       hR2 hR (fun k ↦ (hu k).of_le (by norm_cast)) hfl hint hcurv harea
-  obtain ⟨φ, Z, v, hφ, hZS, hZC, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl⟩ :=
+  obtain ⟨φ, Z, v, hφ, hZS, hZC, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hen⟩ :=
     hω.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete he he_inj
       isOpen_thricePuncturedSphereReal hJ'C
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs 1)
@@ -568,7 +583,7 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_cappedCompar
   obtain ⟨hconc', hbd'⟩ :=
     concentration_and_bound_cappedComparison hω h₀ hR2 hR hfl hint hφ hconc hbd
   exact ⟨φ, Z, v, hφ, hZS, hZC, hconc', hbd', hvC1, hlim, hpt, hdconv,
-    fun y hy ↦ hJ' y hy.1 ▸ hvfl y hy⟩
+    fun y hy ↦ hJ' y hy.1 ▸ hvfl y hy, hen⟩
 
 /-! ### The windows of the pair of pants -/
 

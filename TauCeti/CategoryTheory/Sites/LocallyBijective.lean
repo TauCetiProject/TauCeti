@@ -35,7 +35,9 @@ or locally surjective (`CategoryTheory.Presheaf.isLocallyInjective_whiskerRight_
 `CategoryTheory.Presheaf.isLocallySurjective_whiskerRight_uliftFunctor_iff`).
 For coefficients in any universe at least as large as the site, sheafification inverts precisely
 the locally bijective morphisms
-(`CategoryTheory.GrothendieckTopology.wEqualsLocallyBijective_type_max`).
+(`CategoryTheory.GrothendieckTopology.wEqualsLocallyBijective_type_max`); in every universe, it
+inverts the locally bijective morphisms
+(`CategoryTheory.GrothendieckTopology.W_of_isLocallyBijective_type`).
 -/
 
 public section
@@ -150,5 +152,24 @@ site, the morphisms that sheafification inverts are the locally bijective ones. 
 instance wEqualsLocallyBijective_type_max : J.WEqualsLocallyBijective (Type (max w v u)) :=
   have : EssentiallySmall.{max w v u} C := essentiallySmallSelf.{w} C
   .ofEssentiallySmall J
+
+/-- A locally bijective morphism of presheaves of types is inverted by sheafification. Unlike
+`GrothendieckTopology.W_of_isLocallyBijective`, this needs no comparison between the universe of the
+presheaves and that of the site: it is checked after lifting universes. -/
+lemma W_of_isLocallyBijective_type {P Q : Cᵒᵖ ⥤ Type w} (f : P ⟶ Q)
+    [Presheaf.IsLocallyInjective J f] [Presheaf.IsLocallySurjective J f] : J.W f := by
+  intro Z hZ
+  let L := (Functor.whiskeringRight Cᵒᵖ _ _).obj uliftFunctor.{max v u, w}
+  have hL : L.FullyFaithful := fullyFaithfulULiftFunctor.whiskeringRight Cᵒᵖ
+  have : Presheaf.IsLocallyInjective J (L.map f) :=
+    (Presheaf.isLocallyInjective_whiskerRight_uliftFunctor_iff J f).2 inferInstance
+  have : Presheaf.IsLocallySurjective J (L.map f) :=
+    (Presheaf.isLocallySurjective_whiskerRight_uliftFunctor_iff J f).2 inferInstance
+  have h := J.W_of_isLocallyBijective (L.map f) (L.obj Z)
+    (HasSheafCompose.isSheaf (F := uliftFunctor.{max v u, w}) Z hZ)
+  rw [← Function.Bijective.of_comp_iff' (hL.homEquiv (X := P) (Y := Z)).bijective]
+  convert h.comp (hL.homEquiv (X := Q) (Y := Z)).bijective using 1
+  ext1 g
+  exact L.map_comp f g
 
 end CategoryTheory.GrothendieckTopology
