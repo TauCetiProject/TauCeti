@@ -16,7 +16,7 @@ absolute Galois group `Gal(Ω/K)` of a fixed algebraic closure `Ω` of a number 
 A finite place of `Ω` is read here as its valuation subring `A` of `Ω`, and this file sets up
 the vocabulary of such places for a general acting group `Γ`:
 
-* the *decomposition group* `A.decompGroup Γ` of `A`, the stabiliser of `A` in `Γ`;
+* the *decomposition group* `A.decompositionGroup Γ` of `A`, the stabiliser of `A` in `Γ`;
 * the predicate `A.IsFrob q σ`, saying that `σ` is a *Frobenius element for `q` at `A`*:
   `σ` lies in the decomposition group and `σ(x) - x ^ q` lies in the maximal ideal
   `A.nonunits` of `A` for every `x ∈ A`;
@@ -28,12 +28,26 @@ The calculus of Frobenius elements is proved: conjugation
 elements for the same `q` differ by inertia
 (`ValuationSubring.IsFrob.inv_mul_mem_inertiaGroup`). In particular the inertia group is
 normal in the decomposition group
-(`ValuationSubring.inertiaGroup.conj_mem_of_mem_decompGroup`).
+(`ValuationSubring.inertiaGroup.conj_mem_of_mem_decompositionGroup`), in fact a normal
+subgroup of it
+(`ValuationSubring.normal_inertiaGroup_subgroupOf_decompositionGroup`), and both
+groups conjugate under translation of the place
+(`ValuationSubring.decompositionGroup_smul`,
+`ValuationSubring.inertiaGroup_smul`).
 
 Mathlib's `ValuationSubring.decompositionSubgroup` and `ValuationSubring.inertiaSubgroup`
 are stated only for the automorphism group `L ≃ₐ[K] L` of a single field extension; the
 present definitions are the form read at a fixed algebraic closure, where `Γ` is an
 arbitrary (for instance profinite) group acting on `Ω`.
+
+Tau Ceti's absolute-value API (`TauCeti/Analysis/AbsoluteValue/Frobenius.lean` and
+`TauCeti/Analysis/AbsoluteValue/Inertia.lean`) proves the analogous calculus for the
+congruence `w (σ • x - x ^ q) < 1` attached to a single nonarchimedean absolute value
+`w`, relative to the centre of `w`; the bridge lemma
+`AbsoluteValue.forall_mem_valuationSubring_smul_sub_pow_mem_nonunits_iff` translates
+the congruence condition between the two forms when `A = w.valuationSubring`. The
+present file is the valuation-subring form for an arbitrary `A` and an arbitrary
+acting group `Γ`, with the decomposition-group membership carried throughout.
 
 ## Provenance
 
@@ -55,26 +69,33 @@ variable {Ω : Type*} [Field Ω] (Γ : Type*) [Group Γ] [MulSemiringAction Γ �
 
 /-- **The decomposition group of a place of `Ω`.** For a valuation subring `A` of `Ω`
 (the valuation subring of a finite place of a fixed algebraic closure `Ω`) and a group
-`Γ` acting on `Ω` by ring automorphisms, `A.decompGroup Γ` is the stabiliser of `A`
+`Γ` acting on `Ω` by ring automorphisms, `A.decompositionGroup Γ` is the stabiliser of `A`
 in `Γ`. -/
-def decompGroup : Subgroup Γ :=
+def decompositionGroup : Subgroup Γ :=
   MulAction.stabilizer Γ A
 
 @[simp]
-theorem mem_decompGroup_iff {σ : Γ} : σ ∈ A.decompGroup Γ ↔ σ • A = A :=
+theorem mem_decompositionGroup_iff {σ : Γ} : σ ∈ A.decompositionGroup Γ ↔ σ • A = A :=
   MulAction.mem_stabilizer_iff
 
 /-- An element of the decomposition group preserves the valuation subring. -/
-theorem smul_mem_of_mem_decompGroup {σ : Γ} (hσ : σ ∈ A.decompGroup Γ) {x : Ω}
+theorem smul_mem_of_mem_decompositionGroup {σ : Γ} (hσ : σ ∈ A.decompositionGroup Γ) {x : Ω}
     (hx : x ∈ A) : σ • x ∈ A := by
   have h := A.smul_mem_pointwise_smul σ x hx
-  rwa [(A.mem_decompGroup_iff Γ).mp hσ] at h
+  rwa [(A.mem_decompositionGroup_iff Γ).mp hσ] at h
 
 /-- An element of the decomposition group preserves the maximal ideal of `A`. -/
-theorem smul_mem_nonunits_of_mem_decompGroup {σ : Γ} (hσ : σ ∈ A.decompGroup Γ)
+theorem smul_mem_nonunits_of_mem_decompositionGroup {σ : Γ} (hσ : σ ∈ A.decompositionGroup Γ)
     {y : Ω} (hy : y ∈ A.nonunits) : σ • y ∈ A.nonunits := by
   have h := (smul_mem_nonunits_pointwise_smul_iff (g := σ)).mpr hy
-  rwa [(A.mem_decompGroup_iff Γ).mp hσ] at h
+  rwa [(A.mem_decompositionGroup_iff Γ).mp hσ] at h
+
+/-- **Conjugation of decomposition groups.** The decomposition group of the translated
+place `g • A` is the conjugate of the decomposition group of `A` by `g`. -/
+theorem decompositionGroup_smul (g : Γ) :
+    (g • A).decompositionGroup Γ
+      = (A.decompositionGroup Γ).map (MulAut.conj g).toMonoidHom :=
+  MulAction.stabilizer_smul_eq_stabilizer_map_conj g A
 
 /-- **Frobenius elements at a place of `Ω`.** An element `σ` of `Γ` is a *Frobenius
 element for `q` at `A`* if `σ` lies in the decomposition group of `A` and
@@ -82,23 +103,23 @@ element for `q` at `A`* if `σ` lies in the decomposition group of `A` and
 An *arithmetic Frobenius* at `A` over a place `v` of the base field is a Frobenius
 element for `q = q_v`, the cardinality of the residue field of `v`. -/
 def IsFrob (q : ℕ) (σ : Γ) : Prop :=
-  σ ∈ A.decompGroup Γ ∧ ∀ x : Ω, x ∈ A → σ • x - x ^ q ∈ A.nonunits
+  σ ∈ A.decompositionGroup Γ ∧ ∀ x : Ω, x ∈ A → σ • x - x ^ q ∈ A.nonunits
 
 /-- Unfolding lemma for `IsFrob`: membership in the decomposition group together with the
 congruence `σ • x ≡ x ^ q` modulo the maximal ideal on `A`. -/
 theorem isFrob_iff {q : ℕ} {σ : Γ} :
-    A.IsFrob Γ q σ ↔ σ ∈ A.decompGroup Γ ∧ ∀ x : Ω, x ∈ A → σ • x - x ^ q ∈ A.nonunits :=
+    A.IsFrob Γ q σ ↔ σ ∈ A.decompositionGroup Γ ∧ ∀ x : Ω, x ∈ A → σ • x - x ^ q ∈ A.nonunits :=
   Iff.rfl
 
 /-- **Introduction rule for Frobenius elements.** An element of the decomposition
 group whose translates differ from the `q`-th powers by elements of the maximal ideal
 is a Frobenius element for `q`. -/
-theorem IsFrob.intro {q : ℕ} {σ : Γ} (hσ : σ ∈ A.decompGroup Γ)
+theorem IsFrob.intro {q : ℕ} {σ : Γ} (hσ : σ ∈ A.decompositionGroup Γ)
     (h : ∀ x : Ω, x ∈ A → σ • x - x ^ q ∈ A.nonunits) : A.IsFrob Γ q σ :=
   ⟨hσ, h⟩
 
-theorem IsFrob.mem_decompGroup {q : ℕ} {σ : Γ} (h : A.IsFrob Γ q σ) :
-    σ ∈ A.decompGroup Γ :=
+theorem IsFrob.mem_decompositionGroup {q : ℕ} {σ : Γ} (h : A.IsFrob Γ q σ) :
+    σ ∈ A.decompositionGroup Γ :=
   h.1
 
 theorem IsFrob.sub_pow_mem_nonunits {q : ℕ} {σ : Γ} (h : A.IsFrob Γ q σ) {x : Ω}
@@ -110,7 +131,7 @@ maximal ideal: it is `(σ • x - x ^ q)` times an element of `A`, by the geomet
 identity. -/
 private theorem IsFrob.sub_pow_pow_mem_nonunits {q q' : ℕ} {σ : Γ} (h : A.IsFrob Γ q σ)
     {x : Ω} (hx : x ∈ A) : (σ • x) ^ q' - (x ^ q) ^ q' ∈ A.nonunits := by
-  have hxσ : σ • x ∈ A := A.smul_mem_of_mem_decompGroup Γ h.1 hx
+  have hxσ : σ • x ∈ A := A.smul_mem_of_mem_decompositionGroup Γ h.1 hx
   have htA : (∑ i ∈ Finset.range q', (σ • x) ^ i * (x ^ q) ^ (q' - 1 - i)) ∈ A :=
     sum_mem fun i _ => mul_mem A _ _ (pow_mem hxσ i) (pow_mem (pow_mem hx q) _)
   have hgeo : (σ • x) ^ q' - (x ^ q) ^ q'
@@ -118,17 +139,17 @@ private theorem IsFrob.sub_pow_pow_mem_nonunits {q q' : ℕ} {σ : Γ} (h : A.Is
         * (σ • x - x ^ q) :=
     (geom_sum₂_mul (σ • x) (x ^ q) q').symm
   rw [hgeo]
-  exact A.mem_nonunits_mul_left htA (h.2 x hx)
+  exact A.mul_mem_nonunits_left htA (h.2 x hx)
 
 /-- **Conjugation of Frobenius elements.** If `σ` is a Frobenius element for `q` at `A`,
 then `g * σ * g⁻¹` is a Frobenius element for `q` at the translated place `g • A`. -/
 theorem IsFrob.conj {q : ℕ} {σ : Γ} (h : A.IsFrob Γ q σ) (g : Γ) :
     (g • A).IsFrob Γ q (g * σ * g⁻¹) := by
   refine ⟨?_, fun x hx => ?_⟩
-  · rw [mem_decompGroup_iff]
+  · rw [mem_decompositionGroup_iff]
     calc (g * σ * g⁻¹) • (g • A) = g • (σ • A) := by
           rw [mul_smul, mul_smul, inv_smul_smul]
-      _ = g • A := by rw [(A.mem_decompGroup_iff Γ).mp h.1]
+      _ = g • A := by rw [(A.mem_decompositionGroup_iff Γ).mp h.1]
   · obtain ⟨y, hy, rfl⟩ := (ValuationSubring.mem_smul_pointwise_iff_exists g x A).mp hx
     have e1 : (g * σ * g⁻¹) • (g • y) = g • (σ • y) := by
       rw [mul_smul, mul_smul, inv_smul_smul]
@@ -147,7 +168,7 @@ theorem IsFrob.mul {q q' : ℕ} {σ τ : Γ} (hσ : A.IsFrob Γ q σ) (hτ : A.I
     exact (sub_add_sub_cancel _ _ _).symm
   rw [key]
   exact A.nonunits.add_mem
-    (A.smul_mem_nonunits_of_mem_decompGroup Γ hσ.1 (hτ.2 x hx))
+    (A.smul_mem_nonunits_of_mem_decompositionGroup Γ hσ.1 (hτ.2 x hx))
     (ValuationSubring.IsFrob.sub_pow_pow_mem_nonunits Γ A hσ hx)
 
 /-- **The product law, converse form.** Given `σ` a Frobenius element for `q` at `A`,
@@ -157,7 +178,7 @@ theorem IsFrob.mul_iff {q q' : ℕ} {σ τ : Γ} (hσ : A.IsFrob Γ q σ) :
     A.IsFrob Γ (q * q') (σ * τ) ↔ A.IsFrob Γ q' τ := by
   constructor
   · intro h
-    have hτd : τ ∈ A.decompGroup Γ := by
+    have hτd : τ ∈ A.decompositionGroup Γ := by
       have e : τ = σ⁻¹ * (σ * τ) := (inv_mul_cancel_left σ τ).symm
       rw [e]
       exact Subgroup.mul_mem _ (Subgroup.inv_mem _ hσ.1) h.1
@@ -173,7 +194,7 @@ theorem IsFrob.mul_iff {q q' : ℕ} {σ τ : Γ} (hσ : A.IsFrob Γ q σ) :
     have h2 : τ • x - x ^ q' = σ⁻¹ • (σ • (τ • x - x ^ q')) := by
       rw [inv_smul_smul]
     rw [h2]
-    exact A.smul_mem_nonunits_of_mem_decompGroup Γ (Subgroup.inv_mem _ hσ.1) h1
+    exact A.smul_mem_nonunits_of_mem_decompositionGroup Γ (Subgroup.inv_mem _ hσ.1) h1
   · intro h
     exact ValuationSubring.IsFrob.mul Γ A hσ h
 
@@ -193,7 +214,7 @@ def inertiaGroup : Subgroup Γ where
   inv_mem' := fun {σ} hσ => by
     refine ⟨Subgroup.inv_mem _ hσ.1, fun x hx => ?_⟩
     have hy : σ⁻¹ • x ∈ A :=
-      A.smul_mem_of_mem_decompGroup Γ (Subgroup.inv_mem _ hσ.1) hx
+      A.smul_mem_of_mem_decompositionGroup Γ (Subgroup.inv_mem _ hσ.1) hx
     have h := hσ.2 (σ⁻¹ • x) hy
     rw [smul_inv_smul, pow_one] at h
     rw [pow_one, ← neg_sub]
@@ -204,7 +225,7 @@ theorem mem_inertiaGroup_iff {σ : Γ} : σ ∈ A.inertiaGroup Γ ↔ A.IsFrob �
   Iff.rfl
 
 /-- The inertia group is contained in the decomposition group. -/
-theorem inertiaGroup_le_decompGroup : A.inertiaGroup Γ ≤ A.decompGroup Γ :=
+theorem inertiaGroup_le_decompositionGroup : A.inertiaGroup Γ ≤ A.decompositionGroup Γ :=
   fun _σ hσ => ((A.mem_inertiaGroup_iff Γ).mp hσ).1
 
 /-- Two Frobenius elements for the same `q` at `A` differ by an element of the inertia
@@ -222,11 +243,40 @@ theorem IsFrob.inv_mul_mem_inertiaGroup {q : ℕ} {σ τ : Γ} (hσ : A.IsFrob �
 /-- **The inertia group is normal in the decomposition group.** Conjugating an element
 of the inertia group of `A` by an element of the decomposition group of `A` stays in
 the inertia group. -/
-theorem inertiaGroup.conj_mem_of_mem_decompGroup {σ g : Γ}
-    (hσ : σ ∈ A.inertiaGroup Γ) (hg : g ∈ A.decompGroup Γ) :
+theorem inertiaGroup.conj_mem_of_mem_decompositionGroup {σ g : Γ}
+    (hσ : σ ∈ A.inertiaGroup Γ) (hg : g ∈ A.decompositionGroup Γ) :
     g * σ * g⁻¹ ∈ A.inertiaGroup Γ := by
   rw [A.mem_inertiaGroup_iff Γ] at hσ ⊢
   have h := ValuationSubring.IsFrob.conj Γ A hσ g
-  rwa [(A.mem_decompGroup_iff Γ).mp hg] at h
+  rwa [(A.mem_decompositionGroup_iff Γ).mp hg] at h
+
+/-- **The inertia group is a normal subgroup of the decomposition group.** -/
+instance normal_inertiaGroup_subgroupOf_decompositionGroup :
+    ((A.inertiaGroup Γ).subgroupOf (A.decompositionGroup Γ)).Normal :=
+  (Subgroup.normal_subgroupOf_iff (A.inertiaGroup_le_decompositionGroup Γ)).mpr
+    fun _ _ hσ hg =>
+      ValuationSubring.inertiaGroup.conj_mem_of_mem_decompositionGroup Γ A hσ hg
+
+/-- **Conjugation of inertia groups.** The inertia group of the translated place
+`g • A` is the conjugate of the inertia group of `A` by `g`. -/
+theorem inertiaGroup_smul (g : Γ) :
+    (g • A).inertiaGroup Γ
+      = (A.inertiaGroup Γ).map (MulAut.conj g).toMonoidHom := by
+  ext σ
+  rw [mem_inertiaGroup_iff, Subgroup.mem_map]
+  constructor
+  · intro h
+    refine ⟨g⁻¹ * σ * g, ?_, ?_⟩
+    · rw [mem_inertiaGroup_iff]
+      have h' := ValuationSubring.IsFrob.conj Γ (g • A) h g⁻¹
+      simpa only [inv_smul_smul, inv_inv] using h'
+    · simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+      group
+  · rintro ⟨τ, hτ, hστ⟩
+    simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at hστ
+    have hσ : σ = g * τ * g⁻¹ := hστ.symm
+    rw [mem_inertiaGroup_iff] at hτ
+    rw [hσ]
+    exact ValuationSubring.IsFrob.conj Γ A hτ g
 
 end ValuationSubring
