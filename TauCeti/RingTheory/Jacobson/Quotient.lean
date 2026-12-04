@@ -9,16 +9,26 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.SimpleModule.Basic
-import Mathlib.RingTheory.Jacobson.Semiprimary
+public import Mathlib.RingTheory.Jacobson.Semiprimary
 
 /-!
 # Equivalences and dimension of Jacobson radical quotients
 
-A ring equivalence descends to the quotients by the Jacobson radicals. When an algebra is
-isomorphic to a semisimple algebra, its radical quotient has the dimension of that algebra.
+A ring equivalence preserves the Jacobson radical, descends to the quotients by the Jacobson
+radicals, and so carries semiprimary rings to semiprimary rings. When an algebra is isomorphic to
+a semisimple algebra, its radical quotient has the dimension of that algebra.
 -/
 
 public section
+
+/-- A ring equivalence preserves membership in the Jacobson radical. -/
+@[simp]
+theorem RingEquiv.apply_mem_jacobson_iff {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S) {x : R} :
+    e x ∈ Ring.jacobson S ↔ x ∈ Ring.jacobson R := by
+  -- `Ring.jacobson R` is `Module.jacobson R R`, and membership in a comap is membership of the
+  -- image.
+  exact SetLike.ext_iff.mp
+    (Module.comap_jacobson_of_bijective (f := (e : R →+* S).toSemilinearMap) e.bijective) x
 
 /-- A ring equivalence descends to an equivalence of the quotients by the Jacobson radicals. -/
 def RingEquiv.quotientJacobsonCongr {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S) :
@@ -32,6 +42,28 @@ theorem RingEquiv.quotientJacobsonCongr_mk {R S : Type*} [Ring R] [Ring S]
     (e : R ≃+* S) (r : R) :
     e.quotientJacobsonCongr (Ideal.Quotient.mk _ r) = Ideal.Quotient.mk _ (e r) :=
   Ideal.quotientEquiv_mk _ _ e _ r
+
+/-- **Semiprimarity transfers along a ring equivalence.** -/
+theorem RingEquiv.isSemiprimaryRing {R S : Type*} [Ring R] [Ring S] [IsSemiprimaryRing R]
+    (e : R ≃+* S) : IsSemiprimaryRing S where
+  isSemisimpleRing := e.quotientJacobsonCongr.isSemisimpleRing
+  isNilpotent := by
+    -- `e.symm` carries each power of the radical of `S` into the same power of that of `R`.
+    have key (n : ℕ) (y : S) (hy : y ∈ Ring.jacobson S ^ n) : e.symm y ∈ Ring.jacobson R ^ n := by
+      induction n generalizing y with
+      | zero => rw [Submodule.pow_zero, Ideal.one_eq_top]; exact Submodule.mem_top
+      | succ n ih =>
+        rw [Submodule.pow_succ] at hy
+        refine Submodule.mul_induction_on hy (fun a ha b hb => ?_) (fun a b ha hb => ?_)
+        · rw [map_mul, Submodule.pow_succ]
+          exact Ideal.mul_mem_mul (ih a ha) (e.symm.apply_mem_jacobson_iff.mpr hb)
+        · rw [map_add]
+          exact add_mem ha hb
+    obtain ⟨n, hn⟩ := IsSemiprimaryRing.isNilpotent (R := R)
+    refine ⟨n, eq_bot_iff.mpr fun y hy => ?_⟩
+    have hy' := key n y hy
+    rw [hn, Submodule.zero_eq_bot, Submodule.mem_bot, map_eq_zero_iff _ e.symm.injective] at hy'
+    exact (Submodule.mem_bot S).mpr hy'
 
 /-- If an algebra is isomorphic to a semisimple algebra, its quotient by the Jacobson radical
 has the same dimension over the base as the semisimple algebra. -/

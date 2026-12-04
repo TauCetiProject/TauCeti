@@ -139,9 +139,9 @@ theorem coe_decompose_smul_of_mem (hd : d ≠ 0)
     rw [mul_smul, ← algebraMap_eq, algebraMap_smul]
   have hmem : ∀ l : ℕ, a.coeff l • (X ^ l : k[X]) • x ∈ G.piece (p - l * d) :=
     fun l ↦ Submodule.smul_mem _ _ (X_pow_smul_mem_piece hX l hx)
-  conv_lhs => rw [a.as_sum_support_C_mul_X_pow, Finset.sum_smul, DirectSum.decompose_sum]
+  conv_lhs => rw [a.as_sum_support_C_mul_X_pow, Finset.sum_smul, DirectSum.coe_decompose_sum]
   simp only [hterm]
-  rw [DFinsupp.finsetSum_apply, Submodule.coe_sum, Finset.sum_eq_single n]
+  rw [Finset.sum_eq_single n]
   · exact DirectSum.decompose_of_mem_same _ (hmem n)
   · intro l _ hl
     refine DirectSum.decompose_of_mem_ne _ (hmem l) fun h ↦ hl ?_
@@ -183,9 +183,9 @@ theorem coe_decompose_smul_of_support_le (hd : d ≠ 0)
   have hterm (n : ℕ) : (C (a.coeff n) * X ^ n) • x =
       a.coeff n • (X ^ n : k[X]) • x := by
     rw [mul_smul, ← algebraMap_eq, algebraMap_smul]
-  conv_lhs => rw [a.as_sum_support_C_mul_X_pow, Finset.sum_smul, DirectSum.decompose_sum]
+  conv_lhs => rw [a.as_sum_support_C_mul_X_pow, Finset.sum_smul, DirectSum.coe_decompose_sum]
   simp only [hterm, DirectSum.decompose_smul]
-  rw [DFinsupp.finsetSum_apply, Submodule.coe_sum, Finset.sum_eq_single 0]
+  rw [Finset.sum_eq_single 0]
   · simp [DirectSum.smul_apply]
   · intro n _ hn
     rw [DirectSum.smul_apply, SetLike.val_smul, coe_decompose_X_pow_smul hX, hx]
