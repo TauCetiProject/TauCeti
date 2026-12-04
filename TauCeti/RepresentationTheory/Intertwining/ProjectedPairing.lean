@@ -38,8 +38,7 @@ theorem inner_normalizedProjectedTranslate {𝕜 G V U : Type*} [RCLike 𝕜] [G
   have hproj (w : V) : ⟪(v : V), p w⟫_𝕜 = ⟪(v : V), w⟫_𝕜 := by
     simpa only [hv, p.toLinearMap_apply] using (hp.isSymmetric (v : V) w).symm
   have htranslate : ⟪(v : V), ρ g (P s)⟫_𝕜 = ⟪ρ g⁻¹ (v : V), P s⟫_𝕜 := by
-    simpa only [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-      using hg (ρ g⁻¹ (v : V)) (P s)
+    simpa only [Representation.self_inv_apply] using hg (ρ g⁻¹ (v : V)) (P s)
   rw [Submodule.coe_inner, coe_normalizedProjectedTranslate_apply, inner_smul_right,
     hproj, htranslate]
 
