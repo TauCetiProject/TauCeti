@@ -152,6 +152,14 @@ theorem norm_lerayConvectiveL_apply_apply_le (ρ : Lp ℝ 2 μ)
   gcongr
   exact norm_lerayVelocityL_apply_le ρ u
 
+/-- For the kernel `ρ = 0` the mollified velocity vanishes, and with it the regularized convective
+term. -/
+@[simp]
+theorem lerayConvectiveL_zero : lerayConvectiveL (E := E) (0 : Lp ℝ 2 μ) = 0 := by
+  ext u w : 2
+  rw [zero_apply, zero_apply, ← norm_le_zero_iff]
+  exact (norm_lerayConvectiveL_apply_apply_le 0 u w).trans_eq (by simp)
+
 /-- **Leray's regularized nonlinearity is Lipschitz on bounded sets:** on the ball of radius `r` in
 `L²_σ(E)`, `u ↦ ℙ ((ρ ⋆ u) · ∇) u` is Lipschitz with constant `2 r ‖ρ‖₂`. -/
 theorem lipschitzOnWith_lerayConvectiveL_apply_self (ρ : Lp ℝ 2 μ) (r : ℝ≥0) :
