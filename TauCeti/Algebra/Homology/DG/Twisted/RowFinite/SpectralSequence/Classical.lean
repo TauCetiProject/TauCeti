@@ -191,11 +191,9 @@ theorem indexCohomologyD_single_eq_sum (q : ℤ) (x : {x : P // ind x = q + 1})
         (indexCohomologyEntry hM hm k (x := x.val) (y := y.val)
           (by rw [x.property, y.property]) c) := by
   rw [indexCohomologyD_single]
-  refine Finset.sum_subset (fun y hy ↦ ?_) fun y _ hy ↦ ?_
-  · by_contra hyT
-    exact m.mem_indexRowSupport_iff.1 hy (hT y hyT)
-  · rw [indexCohomologyEntry_eq_zero hM hm k _ (m.m_eq_zero_of_notMem_indexRowSupport hy),
-      LinearMap.zero_apply, Finsupp.single_zero]
+  refine Finset.sum_subset (m.indexRowSupport_subset hT) fun y _ hy ↦ ?_
+  rw [indexCohomologyEntry_eq_zero hM hm k _ (m.m_eq_zero_of_notMem_indexRowSupport hy),
+    LinearMap.zero_apply, Finsupp.single_zero]
 
 /-- The component at `y` of the classical differential on a family supported at one generator `x`
 is the action of the entry `m x y`. -/
