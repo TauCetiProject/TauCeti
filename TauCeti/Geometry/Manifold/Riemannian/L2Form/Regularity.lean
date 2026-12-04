@@ -271,6 +271,13 @@ private theorem integrableOn_chartPairing {K : Set (CoordinateSpace n)} (hK : Is
     TestFunction.postcompCLM_apply, Function.comp_apply,
     ContinuousLinearMap.toSpanSingleton_apply, hy1, one_smul]
 
+include hc hct hμ hw hw0 in
+/-- The chart reading of the pairing with `u` is locally integrable on the chart target. -/
+private theorem locallyIntegrableOn_chartPairing (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) :
+    LocallyIntegrableOn (chartPairing u t c w v) c.target volume :=
+  (locallyIntegrableOn_iff c.open_target.isLocallyClosed).2 fun _ hKt hK ↦
+    integrableOn_chartPairing u hc hct hμ hw hw0 hK hKt v
+
 include hμ hw hw0 in
 /-- The pairing with the extension of a scalar test function `ψ` times `v` is the distribution of
 the chart reading of the pairing along `v`, evaluated at `ψ`. -/
@@ -280,10 +287,8 @@ private theorem testPairingₗ_chartTestCLM_postcompCLM_eq_integralAgainstBilinC
         (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) ψ)) =
       TestFunction.integralAgainstBilinCLM (ContinuousLinearMap.lsmul ℝ ℝ) volume
         (chartPairing u t c w v) ψ := by
-  have hloc : LocallyIntegrableOn (chartPairing u t c w v) c.target volume :=
-    (locallyIntegrableOn_iff c.open_target.isLocallyClosed).2 fun K hKt hK ↦
-      integrableOn_chartPairing u hc hct hμ hw hw0 hK hKt v
-  rw [TestFunction.integralAgainstBilinCLM_eq_integral hloc,
+  rw [TestFunction.integralAgainstBilinCLM_eq_integral
+      (locallyIntegrableOn_chartPairing u hc hct hμ hw hw0 v),
     testPairingₗ_chartTestCLM_postcompCLM u hc hct hμ hw hw0,
     ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := c.target)
       (f := fun y ↦ ContinuousLinearMap.lsmul ℝ ℝ (ψ y) (chartPairing u t c w v y)) fun y hy ↦ by
@@ -429,9 +434,7 @@ private theorem chartComponent_testPairing (v : CoordinateSpace n [⋀^Fin k]→
     t.chartComponent c hc hct (testPairing u) v =
       Distribution.ofFun ⟨c.target, c.open_target⟩ (fun y ↦ (chartPairing u t c w v y : ℂ))
         volume ⊤ := by
-  have hP : LocallyIntegrableOn (chartPairing u t c w v) c.target volume :=
-    (locallyIntegrableOn_iff c.open_target.isLocallyClosed).2 fun K hKt hK ↦
-      integrableOn_chartPairing u hc hct hμ hw hw0 hK hKt v
+  have hP := locallyIntegrableOn_chartPairing u hc hct hμ hw hw0 v
   have hPC : LocallyIntegrableOn (fun y ↦ (chartPairing u t c w v y : ℂ)) c.target volume :=
     Complex.ofRealCLM.locallyIntegrableOn_comp hP
   ext φ
@@ -458,9 +461,8 @@ private theorem exists_contDiffOn_ae_eq_chartPairing (v : CoordinateSpace n [⋀
   let Ω' : TopologicalSpace.Opens (CoordinateSpace n) := ⟨U ∩ c.target, hUt⟩
   have hΩ' : Ω' ≤ ⟨c.target, c.open_target⟩ := inter_subset_right
   have hP : LocallyIntegrableOn (fun y ↦ (chartPairing u t c w v y : ℂ)) c.target volume :=
-    Complex.ofRealCLM.locallyIntegrableOn_comp <|
-      (locallyIntegrableOn_iff c.open_target.isLocallyClosed).2 fun K hKt hK ↦
-        integrableOn_chartPairing u hc hct hμ hw hw0 hK hKt v
+    Complex.ofRealCLM.locallyIntegrableOn_comp
+      (locallyIntegrableOn_chartPairing u hc hct hμ hw hw0 v)
   have hf' : LocallyIntegrableOn f Ω' volume :=
     (hf.continuousOn.mono inter_subset_left).locallyIntegrableOn hUt.measurableSet
   -- On `U ∩ c.target`, the component of the pairing is the regular distribution of `f`.
@@ -581,10 +583,9 @@ omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] 
 include hcs hct hw0 in
 /-- Inverting the weighted Gram form is smooth on the chart target. -/
 private theorem contDiffOn_inverse_chartGram (hwc : ContDiffOn ℝ ∞ w c.target) :
-    ContDiffOn ℝ ∞ (fun y ↦ (chartGram t c w y).inverse) c.target := fun y hy ↦ by
-  obtain ⟨e, he⟩ := isInvertible_chartGram hct hw0 hy
-  exact ((he ▸ contDiffAt_map_inverse e).comp y ((contDiffOn_chartGram hcs hct hwc).contDiffAt
-    (c.open_target.mem_nhds hy))).contDiffWithinAt
+    ContDiffOn ℝ ∞ (fun y ↦ (chartGram t c w y).inverse) c.target := fun y hy ↦
+  ((isInvertible_chartGram hct hw0 hy).contDiffAt_map_inverse.comp y
+    ((contDiffOn_chartGram hcs hct hwc).contDiffAt (c.open_target.mem_nhds hy))).contDiffWithinAt
 
 omit [T2Space M] in
 include hct hw0 in
