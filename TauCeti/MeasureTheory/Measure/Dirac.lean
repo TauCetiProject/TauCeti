@@ -73,11 +73,15 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   by a finite set of pairs `(i, k)`, `k` being the multiplicity of the value `u i`.
 * `TauCeti.finiteBoltzmannMeasure_const`, `TauCeti.finiteBoltzmannMeasure_const_eq_uniformOn` —
   for a nonzero constant weight the finite Boltzmann measure is the uniform measure on `S`.
+* `TauCeti.finiteBoltzmannMeasure_const_mul` — scaling the weight by a nonzero constant does not
+  change the finite Boltzmann measure.
 * `TauCeti.isProbabilityMeasure_finiteBoltzmannMeasure`,
   `TauCeti.finiteBoltzmannMeasure_singleton`, `TauCeti.finiteBoltzmannMeasure_compl_eq_zero` —
   for a weight nonnegative on `S` with positive sum the finite Boltzmann measure is a probability
   measure; it gives `ω ∈ S` the mass `ENNReal.ofReal (f ω / Σ_{ω' ∈ S} f ω')` and is carried
   by `S`.
+* `Multiset.measure_apply_sum_map_dirac` — the mass of a set counts the multiset entries it
+  contains, with multiplicity.
 * `Multiset.measureReal_univ_sum_map_dirac`, `Multiset.sum_map_dirac_apply_eq_zero` — the
   counting measure `∑_{x ∈ s} δₓ` of a multiset `s` is finite, has mass `card s` and vanishes on
   measurable sets avoiding `s`.
@@ -190,6 +194,19 @@ instance isFiniteMeasure_sum_map_dirac (s : Multiset X) :
   induction s using Multiset.induction_on with
   | empty => simp only [map_zero, sum_zero]; infer_instance
   | cons a s ih => simp only [map_cons, sum_cons]; infer_instance
+
+/-- The counting measure of a multiset gives a set the number of entries it contains,
+with multiplicity. -/
+theorem measure_apply_sum_map_dirac [MeasurableSingletonClass X] (t : Multiset X) (s : Set X)
+    [DecidablePred (· ∈ s)] :
+    (t.map Measure.dirac).sum s = (t.filter (· ∈ s)).card := by
+  induction t using Multiset.induction_on with
+  | empty => simp
+  | cons a t ih =>
+    rw [map_cons, sum_cons, add_apply, Measure.dirac_apply, ih]
+    by_cases ha : a ∈ s
+    · simp [ha, Nat.cast_add, add_comm]
+    · simp [ha]
 
 /-- The total mass of the counting measure of a multiset is its cardinality. -/
 @[simp]
@@ -361,6 +378,12 @@ theorem finiteBoltzmannMeasure_const {S : Set α} (hS : S.Finite) {c : ℝ} (hc 
   refine Finset.sum_congr rfl fun ω hω => ?_
   rw [Finset.sum_const, nsmul_eq_mul, div_mul_cancel_right₀ hc,
     ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 (Finset.card_pos.2 ⟨ω, hω⟩)), ENNReal.ofReal_natCast]
+
+/-- **The finite Boltzmann measure is unchanged when the weight is scaled** by a nonzero constant,
+which cancels between each mass and the normalising sum. -/
+theorem finiteBoltzmannMeasure_const_mul {S : Set α} (hS : S.Finite) (f : α → ℝ) {c : ℝ}
+    (hc : c ≠ 0) : finiteBoltzmannMeasure hS (fun ω => c * f ω) = finiteBoltzmannMeasure hS f := by
+  simp_rw [finiteBoltzmannMeasure_def, ← Finset.mul_sum, mul_div_mul_left _ _ hc]
 
 /-- The mass of a measurable set `A` under the finite Boltzmann measure is the sum of the masses
 of the points of `S` in `A`. See `TauCeti.finiteBoltzmannMeasure_apply` for any set `A` when

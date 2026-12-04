@@ -8,7 +8,8 @@ module
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import Mathlib.NumberTheory.Modular
-import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.Complex.Periodic
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaTwo
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
@@ -141,7 +142,7 @@ theorem modularLambda_eq_mul_tprod {τ : ℂ} (hτ : 0 < τ.im) :
     ring
   have hP : ∏' n : ℕ, (1 + cexp (2 * π * I * τ) ^ (n + 1)) =
       ∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 2)) := by
-    simp only [UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq, ← pow_mul, mul_add, mul_one]
+    simp only [Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq, ← pow_mul, mul_add, mul_one]
   have h : modularLambda τ = 16 * (cexp (-(π * I * τ / 24)) * cexp (π * I * τ / 12) ^ 2) ^ 8 *
       (∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 1))) ^ 8 *
         (∏' n : ℕ, (1 + cexp (2 * π * I * τ) ^ (n + 1))) ^ 16 := by
@@ -157,7 +158,7 @@ theorem modularLambda_eq_mul_tprod_div_tprod {τ : ℂ} (hτ : 0 < τ.im) :
         ∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1))) ^ 8 := by
   rw [modularLambda_eq_mul_tprod hτ]
   set q := cexp (π * I * τ)
-  have hq : ‖q‖ < 1 := UpperHalfPlane.norm_exp_pi_I_lt_one hτ
+  have hq : ‖q‖ < 1 := TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ
   have hE : ∏' n : ℕ, (1 + q ^ (2 * n + 2)) = ∏' n : ℕ, (1 + (q ^ 2) ^ (n + 1)) := by
     simp only [← pow_mul, mul_add, mul_one]
   -- Euler's identity, with `∏_{n ≥ 1} (1 + qⁿ)` split into its odd and even factors.

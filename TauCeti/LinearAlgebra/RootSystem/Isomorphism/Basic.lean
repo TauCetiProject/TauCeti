@@ -42,6 +42,7 @@ positive roots, maximal root height (when the root sets are nonempty), and the h
   Cartan-matrix-preserving bijection of simple roots, without `[IsRootSystem]` or equal base rings,
   together with `rootCoefficients_indexEquivOfCartanMatrixEq`, `indexEquivOfCartanMatrixEq_symm`,
   `rootSpanMem_indexEquivOfCartanMatrixEq`, `indexEquivOfCartanMatrixEq_apply_support`,
+  `indexEquivOfCartanMatrixEq_mem_support_iff`,
   `height_indexEquivOfCartanMatrixEq`, `isPos_indexEquivOfCartanMatrixEq_iff`,
   `image_indexEquivOfCartanMatrixEq_posRoots`, `height_highestRoot_eq_of_cartanMatrixEq`, and
   `indexEquivOfCartanMatrixEq_highestRoot`.
@@ -167,6 +168,19 @@ theorem indexEquivOfCartanMatrixEq_apply_support
   rw [rootCoefficients_indexEquivOfCartanMatrixEq, b.rootCoefficients_coe i,
     b₂.rootCoefficients_coe (e i)]
   ext u; simp [Pi.single_apply, e.symm_apply_eq]
+
+/-- `RootPairing.Base.indexEquivOfCartanMatrixEq` preserves and reflects simplicity of roots. -/
+@[simp]
+theorem indexEquivOfCartanMatrixEq_mem_support_iff
+    (b : P.Base) (b₂ : P₂.Base) (e : b.support ≃ b₂.support)
+    (he : ∀ i j, b₂.cartanMatrix (e i) (e j) = b.cartanMatrix i j) (i : ι) :
+    b.indexEquivOfCartanMatrixEq b₂ e he i ∈ b₂.support ↔ i ∈ b.support := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hi := b.indexEquivOfCartanMatrixEq_apply_support b₂ e he (e.symm ⟨_, h⟩)
+    rw [Equiv.apply_symm_apply] at hi
+    exact (b.indexEquivOfCartanMatrixEq b₂ e he).injective hi ▸ (e.symm ⟨_, h⟩).property
+  · rw [b.indexEquivOfCartanMatrixEq_apply_support b₂ e he ⟨i, h⟩]
+    exact (e ⟨i, h⟩).property
 
 /-- `RootPairing.Base.indexEquivOfCartanMatrixEq` preserves root heights. -/
 @[simp]

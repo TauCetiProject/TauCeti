@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Torus.Basic
-public import TauCeti.LinearAlgebra.Matrix.Determinant.BlockPermutation
+public import TauCeti.LinearAlgebra.Matrix.Determinant.Block.Permutation
 import Mathlib.LinearAlgebra.Determinant
 
 /-!

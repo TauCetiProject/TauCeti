@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import Mathlib.RingTheory.AdicCompletion.Topology
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.Henselian.Basic
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The ring of integers of a single adic completion
@@ -70,6 +71,8 @@ Everything here concerns one completion. The comparison of two completions along
   namespace) states that `R` maps onto the residue field of `𝒪_v`;
   `residue_algebraMap_adicCompletionIntegers_eq_iff` (in the same namespace) states that two
   elements of `R` have the same reduction exactly when their difference lies in `v`.
+* `IsDedekindDomain.HeightOneSpectrum.residue_mul_eq_residue_mul_iff`: for `ϖ` of valuation
+  `exp (-1)`, the residues of `ϖ t` and `ϖ t′` agree exactly when `t - t′ ∈ 𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm`: the
   residue field of `𝒪_v` has as many elements as the absolute norm of `v`.
 * `IsDedekindDomain.HeightOneSpectrum.charP_residueField_adicCompletionIntegers`: when `v`
@@ -107,6 +110,10 @@ and for `residueFieldEquivAdicCompletionIntegers` and the approximation modulo t
 behind it, which `exists_valued_sub_le` generalizes to every power of the maximal ideal.
 The source states the contraction with `Ideal.comap` of an `algebraMap`; Mathlib spells that
 `Ideal.under`, which is used here.
+
+`residue_mul_eq_residue_mul_iff` follows `New.SiegelWeil.polarResidue_eq_iff` in
+`src/Lib/SiegelWeil/NeighbourLattices.lean` of `grh-lean` (https://github.com/lsernau/grh-lean,
+commit `72fead102f663d5c7a407964a13dc0cf9d977207`; Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -652,6 +659,21 @@ theorem residue_algebraMap_adicCompletionIntegers_eq_iff {x y : R} :
       x - y ∈ v.asIdeal := by
   rw [← v.under_maximalIdeal_adicCompletionIntegers (K := K), Ideal.under_def, Ideal.mem_comap,
     map_sub, ← IsLocalRing.residue_eq_zero_iff, map_sub, sub_eq_zero]
+
+variable {v} in
+/-- For `ϖ ∈ K_v` of valuation `exp (-1)` and `t, t' ∈ K_v` with `ϖ t, ϖ t'` integral, the
+residues of `ϖ t` and `ϖ t'` agree exactly when `t - t'` is integral. -/
+theorem residue_mul_eq_residue_mul_iff {ϖ t t' : v.adicCompletion K}
+    (hϖ : Valued.v ϖ = exp (-1 : ℤ)) (ht : ϖ * t ∈ v.adicCompletionIntegers K)
+    (ht' : ϖ * t' ∈ v.adicCompletionIntegers K) :
+    IsLocalRing.residue (v.adicCompletionIntegers K) ⟨ϖ * t, ht⟩ =
+        IsLocalRing.residue (v.adicCompletionIntegers K) ⟨ϖ * t', ht'⟩ ↔
+      t - t' ∈ v.adicCompletionIntegers K := by
+  refine (Valuation.residue_eq_residue_iff_sub_lt_one Valued.v).trans ?_
+  have h : Valued.v (ϖ * t - ϖ * t') = (exp (1 : ℤ))⁻¹ * Valued.v (t - t') := by
+    rw [← mul_sub, Valuation.map_mul, hϖ, inv_exp]
+  rw [h, inv_mul_lt_iff₀ exp_pos, mul_one, mem_adicCompletionIntegers]
+  simpa using lt_mul_exp_iff_le (x := Valued.v (t - t')) one_ne_zero
 
 end SingleCompletion
 

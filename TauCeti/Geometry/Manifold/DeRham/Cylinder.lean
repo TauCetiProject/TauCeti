@@ -235,7 +235,7 @@ variable [T1Space N]
 theorem injective_map_prodMk (x₀ : N) :
     Function.Injective (map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
       (contMDiff_id.prodMk contMDiff_const)
-      (isProperMap_prodMk_right x₀) 1) := by
+      ((isClosed_singleton (x := x₀)).isProperMap_prodMk_right) 1) := by
   refine (injective_iff_map_eq_zero _).mpr fun c hc ↦ ?_
   obtain ⟨α, rfl⟩ := mk_surjective _ 1 c
   rw [map_mk, mk_eq_zero_iff, compactlySupportedClosedForms.coe_mpullback] at hc
@@ -250,7 +250,7 @@ theorem map_prodMk_map_fst [IsManifold I 2 N] (x₀ : N) {k : ℕ}
     (c : compactlySupportedDeRhamCohomology 𝓘(ℝ) ℝ k) :
     map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
         (contMDiff_id.prodMk contMDiff_const)
-        (isProperMap_prodMk_right x₀) k
+        ((isClosed_singleton (x := x₀)).isProperMap_prodMk_right) k
       (map (I := 𝓘(ℝ).prod I) (I' := 𝓘(ℝ)) (Prod.fst : ℝ × N → ℝ) contMDiff_fst
         isProperMap_fst_of_compactSpace k c) = c := by
   rw [← LinearMap.comp_apply, ← map_comp]
@@ -266,7 +266,7 @@ theorem map_fst_map_prodMk (x₀ : N)
         isProperMap_fst_of_compactSpace 1
       (map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
         (contMDiff_id.prodMk contMDiff_const)
-        (isProperMap_prodMk_right x₀) 1 c) = c :=
+        ((isClosed_singleton (x := x₀)).isProperMap_prodMk_right) 1 c) = c :=
   injective_map_prodMk x₀ (map_prodMk_map_fst x₀ _)
 
 /-- **`H¹_c` of a cylinder is `H¹_c` of the line.** For a compact connected manifold `N` and
@@ -274,7 +274,7 @@ theorem map_fst_map_prodMk (x₀ : N)
 theorem bijective_map_prodMk (x₀ : N) :
     Function.Bijective (map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
       (contMDiff_id.prodMk contMDiff_const)
-      (isProperMap_prodMk_right x₀) 1) :=
+      ((isClosed_singleton (x := x₀)).isProperMap_prodMk_right) 1) :=
   ⟨injective_map_prodMk x₀, fun c ↦ ⟨_, map_prodMk_map_fst x₀ c⟩⟩
 
 /-- **`H¹_c` of a cylinder is `H¹_c` of the line.** For a compact connected nonempty manifold `N`,
@@ -284,7 +284,7 @@ theorem bijective_map_fst [Nonempty N] :
       isProperMap_fst_of_compactSpace 1) := by
   obtain ⟨x₀⟩ := ‹Nonempty N›
   exact ⟨fun c d h ↦ by simpa using congrArg (map _ (contMDiff_id.prodMk contMDiff_const)
-      (isProperMap_prodMk_right x₀) 1) h,
+      ((isClosed_singleton (x := x₀)).isProperMap_prodMk_right) 1) h,
     fun c ↦ ⟨_, map_fst_map_prodMk x₀ c⟩⟩
 
 /-- Pullback along a line of the cylinder `ℝ × N` does not depend on the line: on `H¹_c(ℝ × N)`
@@ -292,9 +292,9 @@ both are inverse to pullback along the projection. -/
 theorem map_prodMk_eq_map_prodMk (x₀ x₁ : N) :
     map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
         (contMDiff_id.prodMk contMDiff_const)
-        (isProperMap_prodMk_right x₀) 1 =
+        ((isClosed_singleton (x := x₀)).isProperMap_prodMk_right) 1 =
       map (fun r : ℝ ↦ (r, x₁)) (contMDiff_id.prodMk contMDiff_const)
-        (isProperMap_prodMk_right x₁) 1 := by
+        ((isClosed_singleton (x := x₁)).isProperMap_prodMk_right) 1 := by
   refine LinearMap.ext fun c ↦ ?_
   conv_lhs => rw [← map_fst_map_prodMk x₁ c]
   exact map_prodMk_map_fst x₀ _

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.FormalGroup.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
@@ -14,10 +15,13 @@ public import TauCeti.RingTheory.MvPowerSeries.Rename
 formal group law over a commutative ring. The axioms use `MvPowerSeries.subst`
 for composition and `MvPowerSeries.rename` to place the inner laws in the
 appropriate variable blocks for associativity. Use `FormalLieGroup.hasSubst_law` and
-`FormalLieGroup.law_assoc'` to compose laws, and `FormalLieGroup.coeff_single_inl_law` and
+`FormalLieGroup.law_assoc'` to compose laws, `FormalLieGroup.law_law_law_comm'` to interchange
+two pairs of inputs, and `FormalLieGroup.coeff_single_inl_law` and
 `FormalLieGroup.coeff_single_inr_law` to read off the linear part `X + Y`.
 
-The substituted laws extend the one-dimensional API in Mathlib:
+The comparison `FormalGroup.toFormalLieGroup` turns a commutative Mathlib `FormalGroup`
+into a formal Lie group of dimension one, and `FormalGroup.toFormalLieGroup_law_subst` computes
+substitution in its coordinate law. The substituted laws extend the one-dimensional API:
 `FormalGroup.comm'`, `FormalGroup.assoc'`, `FormalGroup.zero_add`, and `FormalGroup.add_zero`.
 
 ## References
@@ -56,7 +60,95 @@ attribute [simp] FormalLieGroup.law_comm
 
 namespace FormalLieGroup
 
-variable {R : Type*} [CommRing R] {σ : Type*} (F : FormalLieGroup R)
+variable {R : Type*} [CommRing R]
+
+private theorem subst_rename_formalGroup (F : FormalGroup R)
+    {τ : Type*} {g : Fin 1 ⊕ Fin 1 → MvPowerSeries τ R} (hg : HasSubst g) :
+    (rename (finSumFinEquiv : Fin 1 ⊕ Fin 1 ≃ Fin 2).symm F.toPowerSeries).subst g =
+      F.toPowerSeries.subst ![g (Sum.inl 0), g (Sum.inr 0)] := by
+  rw [subst_rename _ _ hg]
+  congr 1
+  funext j
+  fin_cases j <;> rfl
+
+private theorem rename_formalGroup_eq_subst (F : FormalGroup R)
+    {τ : Type} (k : Fin 1 ⊕ Fin 1 → τ) :
+    rename k (rename (finSumFinEquiv : Fin 1 ⊕ Fin 1 ≃ Fin 2).symm F.toPowerSeries) =
+      F.toPowerSeries.subst ![X (k (Sum.inl 0)), X (k (Sum.inr 0))] := by
+  rw [rename_eq_subst]
+  exact subst_rename_formalGroup F (HasSubst.X_comp k)
+
+private theorem hasSubst_rename_formalGroup (F : FormalGroup R) :
+    HasSubst (fun _ : Fin 1 ↦
+      rename (finSumFinEquiv : Fin 1 ⊕ Fin 1 ≃ Fin 2).symm F.toPowerSeries) :=
+  hasSubst_of_constantCoeff_zero fun _ ↦ (constantCoeff_rename _ _).trans F.zero_constantCoeff
+
+/-- The dimension-one formal Lie group of a commutative formal group law `F`,
+with its two variables placed in the left and right input blocks (Stix, §10.2.2). -/
+noncomputable def _root_.FormalGroup.toFormalLieGroup (F : FormalGroup R) [F.IsComm] :
+    FormalLieGroup R where
+  dimension := 1
+  law _ := rename (finSumFinEquiv : Fin 1 ⊕ Fin 1 ≃ Fin 2).symm F.toPowerSeries
+  law_zero_left i := by
+    have hi : i = 0 := Subsingleton.elim _ _
+    subst i
+    rw [subst_rename_formalGroup F (HasSubst.zero.sumElim HasSubst.X)]
+    simpa only [Sum.elim_inl, Sum.elim_inr] using F.zero_add (PowerSeries.HasSubst.X 0)
+  law_assoc _ := by
+    have hleft := ((hasSubst_rename_formalGroup F).rename
+      (Sum.elim Sum.inl (Sum.inr ∘ Sum.inl))).sumElim
+        (HasSubst.X_comp (Sum.inr ∘ Sum.inr : Fin 1 → Fin 1 ⊕ (Fin 1 ⊕ Fin 1)))
+    have hright := (HasSubst.X_comp (Sum.inl : Fin 1 → Fin 1 ⊕ (Fin 1 ⊕ Fin 1))).sumElim
+      ((hasSubst_rename_formalGroup F).rename Sum.inr)
+    rw [subst_rename_formalGroup F hleft, subst_rename_formalGroup F hright]
+    simp only [Sum.elim_inl, Sum.elim_inr, Function.comp_apply, rename_formalGroup_eq_subst]
+    exact F.assoc' (PowerSeries.HasSubst.X _) (PowerSeries.HasSubst.X _) (PowerSeries.HasSubst.X _)
+  law_comm _ := by
+    rw [subst_rename_formalGroup F (HasSubst.X_comp Sum.swap)]
+    simpa only [Function.comp_apply, Sum.swap_inl, Sum.swap_inr, rename_id, AlgHom.id_apply] using
+      (F.comm' (f := X (Sum.inr (0 : Fin 1))) (g := X (Sum.inl (0 : Fin 1)))
+        (PowerSeries.HasSubst.X _) (PowerSeries.HasSubst.X _)).trans
+        (rename_formalGroup_eq_subst F id).symm
+
+/-- The formal Lie group built from a commutative formal group law has dimension `1`. -/
+@[simp]
+theorem _root_.FormalGroup.toFormalLieGroup_dimension (F : FormalGroup R) [F.IsComm] :
+    F.toFormalLieGroup.dimension = 1 := by
+  rw [FormalGroup.toFormalLieGroup]
+
+/-- The sole coordinate law of `toFormalLieGroup F` is the relabelled series of `F`.
+The two singleton variable blocks are identified using `toFormalLieGroup_dimension`. -/
+@[simp]
+theorem _root_.FormalGroup.toFormalLieGroup_law (F : FormalGroup R) [F.IsComm]
+    (i : Fin F.toFormalLieGroup.dimension) :
+    F.toFormalLieGroup.law i =
+      rename ((finSumFinEquiv : Fin 1 ⊕ Fin 1 ≃ Fin 2).symm.trans
+        (Equiv.sumCongr (finCongr F.toFormalLieGroup_dimension.symm)
+          (finCongr F.toFormalLieGroup_dimension.symm))) F.toPowerSeries := by
+  have hcast : finCongr F.toFormalLieGroup_dimension.symm = Equiv.refl (Fin 1) :=
+    finCongr_refl _
+  have he : (finSumFinEquiv : Fin 1 ⊕ Fin 1 ≃ Fin 2).symm.trans
+      (Equiv.sumCongr (finCongr F.toFormalLieGroup_dimension.symm)
+        (finCongr F.toFormalLieGroup_dimension.symm)) = finSumFinEquiv.symm := by
+    calc
+      _ = finSumFinEquiv.symm.trans (Equiv.sumCongr (Equiv.refl _) (Equiv.refl _)) :=
+        congrArg₂ (fun e f ↦ finSumFinEquiv.symm.trans (Equiv.sumCongr e f)) hcast hcast
+      _ = _ := by rw [Equiv.sumCongr_refl, Equiv.trans_refl]
+  -- The law on the left is the renamed series by definition.
+  exact congrArg (fun e : Fin 2 ≃ Fin 1 ⊕ Fin 1 ↦ rename e F.toPowerSeries) he.symm
+
+/-- Substituting into the law of `toFormalLieGroup F` evaluates `F` at the two singleton
+block values. The family `g` must be admissible for substitution. -/
+@[simp↓]
+theorem _root_.FormalGroup.toFormalLieGroup_law_subst (F : FormalGroup R) [F.IsComm]
+    (i : Fin F.toFormalLieGroup.dimension) {τ : Type*}
+    {g : Fin F.toFormalLieGroup.dimension ⊕ Fin F.toFormalLieGroup.dimension → MvPowerSeries τ R}
+    (hg : HasSubst g) :
+    (F.toFormalLieGroup.law i).subst g =
+      F.toPowerSeries.subst ![g (Sum.inl ⟨0, by simp⟩), g (Sum.inr ⟨0, by simp⟩)] :=
+  subst_rename_formalGroup F hg
+
+variable {σ : Type*} (F : FormalLieGroup R)
 
 /-- Commutativity of the coordinate law at any two substitutable families. -/
 theorem law_comm' {f g : Fin F.dimension → MvPowerSeries σ R}
@@ -166,6 +258,32 @@ theorem law_assoc' {f g h : Fin F.dimension → MvPowerSeries σ R}
   have hassoc : (F.law i).subst left = (F.law i).subst right := F.law_assoc i
   simpa only [subst_comp_subst_apply hl ha, subst_comp_subst_apply hr ha, hleft, hright]
     using congrArg (subst a) hassoc
+
+/-- The interchange identity for `F.law` on four inputs satisfying `HasSubst`. -/
+theorem law_law_law_comm' {f g h k : Fin F.dimension → MvPowerSeries σ R}
+    (hf : HasSubst f) (hg : HasSubst g) (hh : HasSubst h) (hk : HasSubst k)
+    (i : Fin F.dimension) :
+    (F.law i).subst (Sum.elim (fun j ↦ (F.law j).subst (Sum.elim f g))
+      (fun j ↦ (F.law j).subst (Sum.elim h k))) =
+    (F.law i).subst (Sum.elim (fun j ↦ (F.law j).subst (Sum.elim f h))
+      (fun j ↦ (F.law j).subst (Sum.elim g k))) := by
+  let op (a b : Fin F.dimension → MvPowerSeries σ R) j :=
+    (F.law j).subst (Sum.elim a b)
+  have hs {a b : Fin F.dimension → MvPowerSeries σ R} (ha : HasSubst a) (hb : HasSubst b) :
+      HasSubst (op a b) := by
+    simpa only [op, substAlgHom_apply] using F.hasSubst_law.comp (ha.sumElim hb)
+  have hassoc {a b c : Fin F.dimension → MvPowerSeries σ R}
+      (ha : HasSubst a) (hb : HasSubst b) (hc : HasSubst c) :
+      op (op a b) c = op a (op b c) :=
+    funext (F.law_assoc' ha hb hc)
+  have hcomm : op g h = op h g := funext (F.law_comm' hh hg)
+  calc
+    op (op f g) (op h k) i = op f (op g (op h k)) i :=
+      F.law_assoc' hf hg (hs hh hk) i
+    _ = op f (op (op g h) k) i := by rw [← hassoc hg hh hk]
+    _ = op f (op (op h g) k) i := by rw [hcomm]
+    _ = op f (op h (op g k)) i := by rw [hassoc hh hg hk]
+    _ = op (op f h) (op g k) i := (F.law_assoc' hf hh (hs hg hk) i).symm
 
 end FormalLieGroup
 

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.SetToL1.L1
 public import TauCeti.MeasureTheory.Measure.MeasureAlgebraHom
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
+import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 
 /-!
@@ -50,6 +51,12 @@ isomorphism, for instance one between a separable atomless probability measure a
 of the unit interval, transports `L¹` functions, their set integrals and their essential bounds,
 although it need not come from a map of points.
 
+On a finite measure space every essentially bounded function is integrable, and its transport is
+essentially bounded with the same bound. This gives the linear isometry
+`TauCeti.IsMeasureAlgebraHom.transportLinfty 𝕜 hθ : L∞(μ; X) →ₗᵢ[𝕜] L∞(ν; X)`, again sending
+`𝟙_s x` to `𝟙_{θ s} x` and integrals over `s` to integrals over `θ s`
+(`TauCeti.IsMeasureAlgebraHom.setIntegral_transportLinfty`).
+
 ## Main declarations
 
 * `TauCeti.IsMeasureAlgebraHom.transportL1`: the linear isometry of `L¹` spaces induced by a
@@ -60,6 +67,8 @@ although it need not come from a map of points.
   `TauCeti.IsMeasureAlgebraHom.integral_transportL1` and
   `TauCeti.IsMeasureAlgebraHom.setIntegral_transportL1`: preservation of integrals.
 * `TauCeti.IsMeasureAlgebraHom.eLpNorm_top_transportL1`: preservation of essential bounds.
+* `TauCeti.IsMeasureAlgebraHom.transportLinfty`: the linear isometry of `L∞` spaces induced by a
+  measure-preserving homomorphism of measure algebras out of a finite measure.
 
 ## References
 
@@ -381,6 +390,80 @@ theorem transportL1Equiv_symm_apply {η : Set T → Set S} (hη : IsMeasureAlgeb
   exact (hθ.transportL1_transportL1 hη hηθ _).symm
 
 end Equiv
+
+section Linfty
+
+/-- The transport of an integrable function is essentially bounded exactly when the function
+is. -/
+theorem memLp_top_transportL1_iff (f : Lp X 1 μ) :
+    MemLp (hθ.transportL1 𝕜 f) ∞ ν ↔ MemLp f ∞ μ := by
+  rw [memLp_iff, memLp_iff, hθ.eLpNorm_top_transportL1]
+
+variable [IsFiniteMeasure μ]
+
+private theorem memLp_top_transportL1_ofExponentLEL (g : Lp X ∞ μ) :
+    MemLp (hθ.transportL1 𝕜 (Lp.ofExponentLEL 𝕜 X le_top g)) ∞ ν :=
+  (hθ.memLp_top_transportL1_iff _).2 (by simpa using Lp.memLp g)
+
+variable (𝕜) in
+/-- The underlying map of `TauCeti.IsMeasureAlgebraHom.transportLinfty`. -/
+private noncomputable def transportLinftyFun (g : Lp X ∞ μ) : Lp X ∞ ν :=
+  (hθ.memLp_top_transportL1_ofExponentLEL (𝕜 := 𝕜) g).toLp _
+
+private theorem coeFn_transportLinftyFun (g : Lp X ∞ μ) :
+    (hθ.transportLinftyFun 𝕜 g : T → X) =ᵐ[ν]
+      hθ.transportL1 𝕜 (Lp.ofExponentLEL 𝕜 X le_top g) :=
+  MemLp.coeFn_toLp _
+
+private theorem norm_transportLinftyFun (g : Lp X ∞ μ) : ‖hθ.transportLinftyFun 𝕜 g‖ = ‖g‖ := by
+  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (hθ.coeFn_transportLinftyFun g),
+    hθ.eLpNorm_top_transportL1, Lp.coeFn_ofExponentLEL]
+
+variable (𝕜) in
+/-- **Transport of `L∞` along a homomorphism of measure algebras.** For a finite measure `μ`, a
+map `θ` representing a measure-preserving homomorphism of measure algebras from `μ` to `ν`
+induces a linear isometry `L∞(μ; X) → L∞(ν; X)`: an essentially bounded function is integrable,
+and its `L¹` transport is essentially bounded with the same bound. It sends the indicator class
+`𝟙_s x` to `𝟙_{θ s} x`. -/
+noncomputable def transportLinfty : Lp X ∞ μ →ₗᵢ[𝕜] Lp X ∞ ν where
+  toFun := hθ.transportLinftyFun 𝕜
+  map_add' g h := Lp.ext <| (hθ.coeFn_transportLinftyFun (g + h)).trans <| by
+    rw [map_add, map_add]
+    exact (Lp.coeFn_add _ _).trans (((hθ.coeFn_transportLinftyFun g).add
+      (hθ.coeFn_transportLinftyFun h)).symm.trans (Lp.coeFn_add _ _).symm)
+  map_smul' c g := Lp.ext <| (hθ.coeFn_transportLinftyFun (c • g)).trans <| by
+    rw [map_smul, map_smul, RingHom.id_apply]
+    exact (Lp.coeFn_smul _ _).trans (((hθ.coeFn_transportLinftyFun g).const_smul c).symm.trans
+      (Lp.coeFn_smul _ _).symm)
+  norm_map' := hθ.norm_transportLinftyFun
+
+/-- The transport of `g ∈ L∞(μ; X)` is almost everywhere the `L¹` transport of any integrable
+class almost everywhere equal to `g`. -/
+theorem coeFn_transportLinfty {g : Lp X ∞ μ} {f : Lp X 1 μ} (hfg : (f : S → X) =ᵐ[μ] g) :
+    (hθ.transportLinfty 𝕜 g : T → X) =ᵐ[ν] hθ.transportL1 𝕜 f := by
+  rw [← Lp.ext (by simpa using hfg.symm : (Lp.ofExponentLEL 𝕜 X le_top g : S → X) =ᵐ[μ] f)]
+  exact hθ.coeFn_transportLinftyFun g
+
+/-- The transport sends `𝟙_s x` to `𝟙_{θ s} x`. -/
+@[simp]
+theorem transportLinfty_indicatorConstLp {s : Set S} (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
+    (x : X) :
+    hθ.transportLinfty 𝕜 (indicatorConstLp ∞ hs hμs x) =
+      indicatorConstLp ∞ (hθ.measurableSet hs hμs) (hθ.measure_ne_top hs hμs) x := by
+  refine Lp.ext ?_
+  refine (hθ.coeFn_transportLinfty (f := indicatorConstLp 1 hs hμs x)
+    (indicatorConstLp_coeFn.trans indicatorConstLp_coeFn.symm)).trans ?_
+  rw [transportL1_indicatorConstLp]
+  exact indicatorConstLp_coeFn.trans indicatorConstLp_coeFn.symm
+
+/-- The transport sends integrals over a set `s` of finite measure to integrals over `θ s`. -/
+theorem setIntegral_transportLinfty {s : Set S} (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
+    (g : Lp X ∞ μ) : ∫ t in θ s, hθ.transportLinfty 𝕜 g t ∂ν = ∫ a in s, g a ∂μ := by
+  rw [integral_congr_ae (ae_restrict_of_ae (hθ.coeFn_transportLinfty
+    (Lp.coeFn_ofExponentLEL (𝕜 := 𝕜) le_top g).eventuallyEq)), hθ.setIntegral_transportL1 hs hμs,
+    Lp.coeFn_ofExponentLEL]
+
+end Linfty
 
 end IsMeasureAlgebraHom
 

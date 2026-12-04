@@ -95,6 +95,8 @@ open set `U` and mapping it into an open set `V`, with an inverse `Ψ` different
   `det Dφ⁻¹(y) · det Dφ(φ⁻¹ y) = 1`, so `det Dφ⁻¹(y) ≠ 0` (`Equiv.det_fderiv_symm_ne_zero`).
 * `ContinuousLinearEquiv.image_vanishingFDeriv_comp`: precomposition by a continuous linear
   equivalence preserves the image of the vanishing-derivative locus.
+* `ContinuousLinearEquiv.det_fderiv_symm_comp_comp`: conjugation by a continuous linear
+  equivalence preserves the Jacobian determinant, `det D(e⁻¹ ∘ Φ ∘ e)(x) = det DΦ(e x)`.
 
 Precomposition by a continuous linear equivalence preserves the image of the vanishing-derivative
 locus, with no differentiability premise. This follows the totalized derivative calculation in
@@ -505,6 +507,16 @@ theorem ContinuousLinearEquiv.image_vanishingFDeriv_comp {𝕜 : Type*}
     rw [e.comp_right_fderiv] at hzero
     have := congrArg (fun L : E →L[𝕜] G ↦ L (e.symm v)) hzero
     simpa using this
+
+/-- Conjugating a map by a continuous linear equivalence `e` does not change its Jacobian
+determinant: the derivative of `e⁻¹ ∘ Φ ∘ e` at `x` is the derivative of `Φ` at `e x` conjugated
+by `e`. No differentiability hypothesis is needed. -/
+theorem ContinuousLinearEquiv.det_fderiv_symm_comp_comp {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (e : E ≃L[𝕜] F) (Φ : F → F) (x : E) :
+    (fderiv 𝕜 (e.symm ∘ Φ ∘ e) x).det = (fderiv 𝕜 Φ (e x)).det := by
+  rw [e.symm.comp_fderiv, e.comp_right_fderiv]
+  exact LinearMap.det_conj (fderiv 𝕜 Φ (e x) : F →ₗ[𝕜] F) e.symm.toLinearEquiv
 
 /-- **A compact part of a fibre of regular points is finite.** If every point of `s ∩ f⁻¹(y)` is a
 point where `f` has an antilipschitz derivative, for instance an invertible derivative between
