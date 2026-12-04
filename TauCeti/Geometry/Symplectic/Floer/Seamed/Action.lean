@@ -66,7 +66,10 @@ recapping law
 `A(g +ᵥ e) = A(e) - I_ω(g)`,
 
 that is, it is an equivariant potential for the Novikov valuation `ν = -I_ω` of the period group.
-That every point of a fibre is the point of a smooth reference cylinder is not treated here.
+That every point of a fibre is the point of a smooth reference cylinder is shown in
+`TauCeti/Geometry/Symplectic/Floer/Seamed/Smoothing.lean`
+(`TauCeti.Floer.IsSmoothReferenceCylinder.exists_toTorusClassCover_eq`,
+`TauCeti.Floer.IsSmoothReferenceCylinder.exists_toReferenceCylinderCover_eq`).
 
 For a symplectic vector field `X_t` that need not be Hamiltonian, the Hamiltonian term gives way to
 a flux term. Let `θ_t` be a family of closed one-forms, jointly `C¹` in the time and the point, such

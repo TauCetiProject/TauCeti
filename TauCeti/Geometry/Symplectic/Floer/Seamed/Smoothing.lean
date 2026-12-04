@@ -16,8 +16,10 @@ finite-dimensional space, given as a homeomorphism which is smooth with a smooth
 `γ`, `γ₀` be `ψ`-seamed paths with smooth seamed extensions `g g₀ : ℝ → M`,
 `g (t + 1) = ψ (g t)`, as the generators of the Floer complex of a symplectomorphism are. The action
 of `γ` on the covers of the path component `C` of `γ₀` is defined through smooth reference
-cylinders from `γ` to `γ₀` (`TauCeti.Floer.IsSmoothReferenceCylinder`), and the fibre over `γ` of
-each cover consists of homotopy classes of paths of seamed paths from `γ₀` to `γ`.
+cylinders from `γ` to `γ₀` (`TauCeti.Floer.IsSmoothReferenceCylinder`). The fibre over `γ` of
+the universal cover consists of homotopy classes of paths of seamed paths from `γ₀` to `γ`; the
+fibres of the torus-class and reference-cylinder covers consist of such classes taken modulo the
+loops at `γ₀` in the cover's subgroup of `π₁(C, γ₀)`.
 
 This file shows that every such class is the class of a smooth reference cylinder. Every path of
 seamed paths from `γ` to `γ₀` is homotopic to the path of seamed paths of a smooth reference
