@@ -113,13 +113,10 @@ theorem monomial_mem_of_coordinate_mem {I : Type*}
     (hneg : ∀ i, a i < 0 → (((M.monomial (Finsupp.single i 1))⁻¹ : Bˣ) : B) ∈ A) :
     (M.monomial a : B) ∈ A := by
   classical
-  revert hpos hneg
   induction a using Finsupp.induction with
   | zero =>
-    intros
     simpa only [BasedChart.monomial_zero, Units.val_one] using A.one_mem
   | single_add i n a hi _ ih =>
-    intro hpos hneg
     have hzero : a i = 0 := Finsupp.notMem_support_iff.mp hi
     have hsingle : (Finsupp.single i n + a) i = n := by simp [hzero]
     have hoff (j : I) (hj : a j ≠ 0) : (Finsupp.single i n + a) j = a j := by

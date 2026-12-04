@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
 public import TauCeti.Algebra.Cluster.Seed.Exchange
+public import Mathlib.Algebra.Prime.Defs
 
-import TauCeti.RingTheory.Localization.Subalgebra.PrimeIntersection
+import TauCeti.Algebra.Ring.Subsemiring.Basic
 
 /-!
 # Laurent membership for local seed exchanges
@@ -19,6 +20,15 @@ frozen inverses. After a second exchange in a different direction, the inverse n
 step is still one of the initial chart's mutable inverses. A repeated direction recovers the
 initial coordinates by involutivity. For an arbitrary element of the mutated chart, a power of
 the new coordinate clears every occurrence of its inverse into the initial chart.
+Two such clearings put the intersection of two adjacent charts inside the initial chart if
+the first exchange element is prime there and does not divide the second.
+
+## Main results
+
+* `IsMutation.exists_mul_exchangeElement_pow_mem_chartAlgebra` clears denominators after one
+  mutation.
+* `chartAlgebra_inf_le_of_prime_exchangeElement` gives the prime-factor case of the local
+  intersection criterion.
 
 ## References
 
@@ -49,10 +59,10 @@ theorem exchangeElement_mem_of_coordinate_mem (s : Seed c row u B) (k : K)
   intro i hi
   suffices i = row k by simpa only [this] using hinv
   by_contra hne
-  rw [s.state.exchangeExponent_apply_of_ne k l hne, posPart_def, negPart_def] at hi
+  rw [s.state.exchangeExponent_apply_of_ne k l hne] at hi
   exact (not_lt_of_ge (add_nonneg
-    (mul_nonneg (Int.natCast_nonneg _) (le_max_right _ _))
-    (mul_nonneg (Int.natCast_nonneg _) (le_max_right _ _)))) hi
+    (mul_nonneg (Int.natCast_nonneg _) (posPart_nonneg _))
+    (mul_nonneg (Int.natCast_nonneg _) (negPart_nonneg _)))) hi
 
 /-- An exchange uses no frozen inverses, and hence belongs to every chart algebra of the
 original seed. -/
@@ -75,9 +85,8 @@ theorem IsMutation.coordinate_mem_chartAlgebra (h : s.IsMutation k t)
   · rw [h.coordinate_eq_of_ne i hi]
     exact s.coordinate_mem_chartAlgebra S i
 
-/-- The exchange element after one mutation still lies in the original chart algebra. For a
-different direction the required inverse did not change. For the same direction the second
-exchange recovers the original coordinate. -/
+/-- After one mutation, every exchange element lies in the original chart algebra with any
+choice of frozen inverses. -/
 theorem IsMutation.exchangeElement_mem_chartAlgebra (h : s.IsMutation k t)
     (S : Set {i : I // i ∉ Set.range row}) (j : K) :
     t.exchangeElement j ∈ s.chartAlgebra S := by
@@ -121,14 +130,11 @@ theorem IsMutation.exists_mul_exchangeElement_pow_mem_chartAlgebra (h : s.IsMuta
     simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hi
     omega
   rw [h.coordinate_eq_of_ne i hik]
-  by_cases hm : i ∈ Set.range row
-  · obtain ⟨j, rfl⟩ := hm
-    exact s.inv_mutable_mem_chartAlgebra S j
-  · apply s.inv_frozen_mem_chartAlgebra S ⟨i, hm⟩
-    by_contra hS
-    have hnonneg := (mem_chartExponents S).1 (hp ha) i hm hS
-    simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne hik, add_zero] at hi
-    exact (not_lt_of_ge hnonneg) hi
+  refine s.inv_coordinate_mem_chartAlgebra S fun hm ↦ ?_
+  by_contra hS
+  have hnonneg := (mem_chartExponents S).1 (hp ha) i hm hS
+  simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne hik, add_zero] at hi
+  exact (not_lt_of_ge hnonneg) hi
 
 omit [Semiring B] [Algebra R B] in
 /-- The intersection of two adjacent charts is contained in the initial chart if the first
@@ -144,7 +150,7 @@ theorem chartAlgebra_inf_le_of_prime_exchangeElement {D : Type*} [CommSemiring D
   obtain ⟨ht, hv⟩ := Algebra.mem_inf.mp hx
   obtain ⟨n, hnmem⟩ := hk.exists_mul_exchangeElement_pow_mem_chartAlgebra S ht
   obtain ⟨m, hmmem⟩ := hj.exists_mul_exchangeElement_pow_mem_chartAlgebra S hv
-  exact (s.chartAlgebra S).mem_of_mul_prime_pow_mem_of_mul_mem hp
+  exact (s.chartAlgebra S).toSubsemiring.mem_of_mul_prime_pow_mem_of_mul_mem hp
     (hk.isUnit_exchangeElement.isRegular.right) (fun hd ↦ hn (hp.dvd_of_dvd_pow hd)) hnmem hmmem
 
 end TauCeti.Seed

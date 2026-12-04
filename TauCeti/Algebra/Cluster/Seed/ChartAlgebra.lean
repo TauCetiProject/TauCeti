@@ -69,6 +69,17 @@ theorem inv_frozen_mem_chartAlgebra (s : Seed c row u B)
     (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ s.chartAlgebra S :=
   Algebra.subset_adjoin (Or.inr ⟨j.val, Or.inr ⟨j, hj, rfl⟩, rfl⟩)
 
+/-- A coordinate inverse belongs to the chart if its index, when frozen, is selected. -/
+theorem inv_coordinate_mem_chartAlgebra (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {i : I}
+    (hi : ∀ h : i ∉ Set.range row, ⟨i, h⟩ ∈ S) :
+    (((s.chart.monomial (Finsupp.single i 1))⁻¹ : Bˣ) : B) ∈ s.chartAlgebra S := by
+  classical
+  by_cases hm : i ∈ Set.range row
+  · obtain ⟨k, rfl⟩ := hm
+    exact s.inv_mutable_mem_chartAlgebra S k
+  · exact s.inv_frozen_mem_chartAlgebra S ⟨i, hm⟩ (hi hm)
+
 /-- The generators characterize the chart algebra by its universal property. -/
 theorem chartAlgebra_le_iff (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (A : Subalgebra R B) :
@@ -141,14 +152,10 @@ coordinates selected for inversion. -/
 theorem monomial_mem_chartAlgebra (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) {a : I →₀ ℤ}
     (ha : ∀ i (hi : i ∉ Set.range row), a i < 0 → ⟨i, hi⟩ ∈ S) :
-    (s.chart.monomial a : B) ∈ s.chartAlgebra S := by
-  classical
-  refine s.chart.monomial_mem_of_coordinate_mem s.isAlt _
-    (fun i _ ↦ s.coordinate_mem_chartAlgebra S i) fun i h ↦ ?_
-  by_cases hi : i ∈ Set.range row
-  · obtain ⟨k, rfl⟩ := hi
-    exact s.inv_mutable_mem_chartAlgebra S k
-  · exact s.inv_frozen_mem_chartAlgebra S ⟨i, hi⟩ (ha i hi h)
+    (s.chart.monomial a : B) ∈ s.chartAlgebra S :=
+  s.chart.monomial_mem_of_coordinate_mem s.isAlt _
+    (fun i _ ↦ s.coordinate_mem_chartAlgebra S i)
+    (fun i h ↦ s.inv_coordinate_mem_chartAlgebra S fun hi ↦ ha i hi h)
 
 /-- The monomial exponents of a chart with selected frozen inverses: negative coordinates
 are allowed at mutable indices and at the selected frozen indices. -/
@@ -172,23 +179,21 @@ theorem chartAlgebra_eq_subalgebra (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) :
     s.chartAlgebra S = s.chart.subalgebra (chartExponents row S) := by
   classical
-  have hinv (j : I) (hj : j ∈ Set.range row ∪ Subtype.val '' S) :
+  have hinv (j : I) (hj : ∀ h : j ∉ Set.range row, ⟨j, h⟩ ∈ S) :
       (((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) : B) ∈
         s.chart.subalgebra (chartExponents row S) := by
     rw [s.chart.monomial_inv s.isAlt]
     refine s.chart.monomial_mem_subalgebra ((mem_chartExponents S).2 fun i hi hS ↦ ?_)
     have hne : i ≠ j := by
       rintro rfl
-      rcases hj with hj | ⟨q, hq, rfl⟩
-      · exact hi hj
-      · exact hS hq
+      exact hS (hj hi)
     simp [Finsupp.single_eq_of_ne hne]
   refine le_antisymm ((s.chartAlgebra_le_iff S _).2 ⟨?_, ?_, ?_⟩) ?_
   · intro j
     refine s.chart.monomial_mem_subalgebra ((mem_chartExponents S).2 fun i _ _ ↦ ?_)
     by_cases h : i = j <;> simp [h]
-  · exact fun k ↦ hinv (row k) (Or.inl ⟨k, rfl⟩)
-  · exact fun j hj ↦ hinv j (Or.inr ⟨j, hj, rfl⟩)
+  · exact fun k ↦ hinv (row k) fun h ↦ (h ⟨k, rfl⟩).elim
+  · exact fun j hj ↦ hinv j fun _ ↦ hj
   · rw [s.chart.subalgebra_eq_adjoin]
     refine Algebra.adjoin_le ?_
     rintro _ ⟨a, ha, rfl⟩

@@ -152,14 +152,6 @@ theorem IsMutation.exchangeElement_eq_of_matrix_row_eq_zero (h : s.IsMutation k 
     h.monomial_eq_of_apply_eq_zero]
   simp [s.state.exchangeExponent_apply_of_ne j l hrow, hβ]
 
-/-- In two consecutive mutations at distinct non-interacting directions, the second mutation
-gives the same new coordinate as an exchange at that direction in the original seed. -/
-theorem IsMutation.second_coordinate_eq_of_matrix_row_eq_zero (h : s.IsMutation k t)
-    {j : K} {v : Seed c row u B} (h' : t.IsMutation j v) (hj : j ≠ k)
-    (h0 : s.state.exchange.matrix (row k) j = 0) :
-    (v.chart.monomial (Finsupp.single (row j) 1) : B) = s.exchangeElement j :=
-  h'.coordinate_eq.trans (h.exchangeElement_eq_of_matrix_row_eq_zero hj h0)
-
 private noncomputable def dividedVector (s : Seed c row u B) (k : K) : I →₀ ℤ :=
   Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k)
 
