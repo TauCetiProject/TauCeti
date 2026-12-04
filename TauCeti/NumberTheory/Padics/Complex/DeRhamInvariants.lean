@@ -83,8 +83,7 @@ private theorem smul_algebraMap_ι_eq_of_mem_fixedField {p : ℕ} [Fact p.Prime]
     (ι : PadicAlgCl p →+* R) (hι_smul : ∀ (g : Γ) (a : PadicAlgCl p), g • ι a = ι (j g a))
     {a : PadicAlgCl p} (ha : a ∈ IntermediateField.fixedField j.range) (g : Γ) :
     g • algebraMap R K (ι a) = algebraMap R K (ι a) := by
-  rw [hmap, hι_smul]
-  exact congrArg (fun z ↦ algebraMap R K (ι z)) (ha ⟨j g, g, rfl⟩)
+  rw [hmap, hι_smul, (IntermediateField.mem_fixedField_iff _ _).mp ha (j g) ⟨g, rfl⟩]
 
 private noncomputable def cyclotomicUnit {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
     (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : Rˣ :=

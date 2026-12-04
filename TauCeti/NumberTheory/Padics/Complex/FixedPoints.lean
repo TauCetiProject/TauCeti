@@ -130,12 +130,11 @@ theorem exists_mem_fixedField_of_forall_smul_eq
     ∃ a ∈ IntermediateField.fixedField H, ((a : PadicAlgCl p) : ℂ_[p]) = x := by
   obtain ⟨a, rfl⟩ := mem_range_coe_iff_eventually_smul_eq.mpr
     (Filter.mem_of_superset hH fun σ hσ ↦ hx σ hσ)
-  refine ⟨a, fun σ ↦ UniformSpace.Completion.coe_injective (α := PadicAlgCl p) ?_, rfl⟩
-  calc ((σ • a : PadicAlgCl p) : ℂ_[p])
-      = (((σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) a : PadicAlgCl p) : ℂ_[p]) := by
-        rw [Subgroup.smul_def, AlgEquiv.smul_def]
-    _ = (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) • ((a : PadicAlgCl p) : ℂ_[p]) :=
-      (UniformSpace.Completion.algEquiv_smul_coe σ.val a).symm
-    _ = ((a : PadicAlgCl p) : ℂ_[p]) := hx σ σ.property
+  refine ⟨a, (IntermediateField.mem_fixedField_iff _ _).mpr fun σ hσ ↦
+    UniformSpace.Completion.coe_injective (α := PadicAlgCl p) ?_, rfl⟩
+  calc ((σ a : PadicAlgCl p) : ℂ_[p])
+      = σ • ((a : PadicAlgCl p) : ℂ_[p]) :=
+        (UniformSpace.Completion.algEquiv_smul_coe σ a).symm
+    _ = ((a : PadicAlgCl p) : ℂ_[p]) := hx σ hσ
 
 end PadicComplex
