@@ -93,12 +93,15 @@ private theorem mk_legP_ode (z : ℂ) :
           ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)) =
       (PowerSeries.C z - PowerSeries.X) * PowerSeries.mk fun n =>
           ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
+  have hP0 : ((shiftedLegendre 0).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = 1 := by
+    simp
+  have hP1 : ((shiftedLegendre 1).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = z := by
+    simp
+    ring
   have h0 : 2 * ((shiftedLegendre 2).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) =
       3 * z ^ 2 - 1 := by
     have h := legP_succ_succ 0 z
-    simp only [Nat.cast_zero, zero_add, mul_zero, shiftedLegendre_one, Polynomial.map_sub,
-      Polynomial.map_one, Polynomial.map_mul, Polynomial.map_ofNat, map_X, eval_sub, eval_one,
-      eval_mul, eval_ofNat, eval_X, shiftedLegendre_zero, mul_one] at h
+    simp only [Nat.cast_zero, zero_add, mul_zero, hP0, hP1, mul_one] at h
     linear_combination h
   set P : ℕ → ℂ := fun n => ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)
   -- Put each power of X on the left so coefficient extraction uses the shift lemmas.
@@ -111,16 +114,11 @@ private theorem mk_legP_ode (z : ℂ) :
   rcases n with _ | _ | n
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_zero_X_mul,
       PowerSeries.coeff_derivative, PowerSeries.coeff_mk, PowerSeries.coeff_mul_C]
-    simp only [P, zero_add, shiftedLegendre_one, Polynomial.map_sub, Polynomial.map_one,
-      Polynomial.map_mul, Polynomial.map_ofNat, map_X, eval_sub, eval_one, eval_mul, eval_ofNat,
-      eval_X, Nat.cast_zero, mul_one, mul_zero, sub_zero, add_zero, shiftedLegendre_zero, one_mul]
-    ring
+    simp only [P, zero_add, hP0, hP1, Nat.cast_zero, mul_one, mul_zero, sub_zero, add_zero, one_mul]
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
       PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_derivative, PowerSeries.coeff_mk,
       PowerSeries.coeff_mul_C]
-    simp only [P, zero_add, Nat.reduceAdd, Nat.cast_one, shiftedLegendre_one, Polynomial.map_sub,
-      Polynomial.map_one, Polynomial.map_mul, Polynomial.map_ofNat, map_X, eval_sub, eval_one,
-      eval_mul, eval_ofNat, eval_X, Nat.cast_zero, mul_one, add_zero, shiftedLegendre_zero]
+    simp only [P, zero_add, Nat.reduceAdd, Nat.cast_one, hP0, hP1, Nat.cast_zero, mul_one, add_zero]
     linear_combination h0
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
       PowerSeries.coeff_derivative, PowerSeries.coeff_mk, PowerSeries.coeff_mul_C]
