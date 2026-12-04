@@ -19,16 +19,16 @@ Mathlib's circulant graph is the additive Cayley graph. On a product group, the 
 
 ## Main results
 
-* `TauCeti.mulCayley_adj_mul_right_iff`: right multiplication preserves adjacency when the
+* `TauCeti.mulCayley_adj_mul_iff_left`: right multiplication preserves adjacency when the
   connection set is closed under conjugation.
 * `TauCeti.circulantGraph_eq_addCayley`: circulant graphs are additive Cayley graphs.
 * `TauCeti.mulCayley_prod_eq_boxProd`: the Cayley graph of a product group with respect to
   `S₁ × {1} ∪ {1} × S₂` is the box product of the Cayley graphs.
 
 The normal Cayley graph and product identities have additive forms
-(`TauCeti.addCayley_adj_add_right_iff`, `TauCeti.addCayley_prod_eq_boxProd`).
+(`TauCeti.addCayley_adj_add_iff_left`, `TauCeti.addCayley_prod_eq_boxProd`).
 
-The proofs of `mulCayley_adj_mul_right_iff` and `circulantGraph_eq_addCayley` are adapted from
+The proofs of `mulCayley_adj_mul_iff_left` and `circulantGraph_eq_addCayley` are adapted from
 `ASGT/GraphSymmetryAndCayleyGraphs/Cayley.lean` of lean-ASGT
 (https://github.com/bjbraams/lean-ASGT).
 
@@ -50,13 +50,13 @@ variable {Γ : Type*} [Group Γ]
 multiplication by every `g` is an automorphism of the Cayley graph `mulCayley S`. -/
 @[to_additive /-- When the connection set `S` is closed under conjugation, right addition of
 every `g` is an automorphism of the additive Cayley graph `addCayley S`. -/]
-theorem mulCayley_adj_mul_right_iff {S : Set Γ} (hconj : ∀ g, ∀ s ∈ S, g * s * g⁻¹ ∈ S)
+theorem mulCayley_adj_mul_iff_left {S : Set Γ} (hconj : ∀ g, ∀ s ∈ S, g * s * g⁻¹ ∈ S)
     (g x y : Γ) : (mulCayley S).Adj (x * g) (y * g) ↔ (mulCayley S).Adj x y := by
   have hmem (t : Γ) : g⁻¹ * t * g ∈ S ↔ t ∈ S :=
     ⟨fun h ↦ by simpa [mul_assoc] using hconj g _ h, fun h ↦ by simpa using hconj g⁻¹ t h⟩
   have e1 : (x * g)⁻¹ * (y * g) = g⁻¹ * (x⁻¹ * y) * g := by simp [mul_assoc]
   have e2 : (y * g)⁻¹ * (x * g) = g⁻¹ * (y⁻¹ * x) * g := by simp [mul_assoc]
-  rw [mulCayley_adj, mulCayley_adj, e1, e2, hmem, hmem, ne_eq, mul_left_inj]
+  simp only [mulCayley_adj, e1, e2, hmem, ne_eq, mul_left_inj]
 
 /-- **Circulant graphs** are the additive Cayley graphs of commutative groups:
 `circulantGraph s = addCayley s`. -/

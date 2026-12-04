@@ -128,7 +128,8 @@ theorem nonempty_iso_mulCayley_of_regular {V : Type*} (G : SimpleGraph V) [MulAc
     rw [mem_cayleySet_iff, ← hiff g, smul_smul, mul_inv_cancel_left]
   refine ⟨?_, fun h1 ↦ by simp at h1, ?_⟩
   · ext g
-    rw [Set.mem_inv, mem_cayleySet_iff, mem_cayleySet_iff, ← hiff g, smul_inv_smul, adj_comm]
+    simp only [Set.mem_inv, mem_cayleySet_iff]
+    simpa only [smul_inv_smul, adj_comm] using (hiff g (g⁻¹ • v) v).symm
   have hbij : Function.Bijective fun g : Γ ↦ g • v :=
     ⟨fun g h hgh ↦ IsCancelSMul.right_cancel g h v hgh, fun x ↦ MulAction.exists_smul_eq Γ v x⟩
   refine ⟨⟨Equiv.ofBijective _ hbij, fun {g h} ↦ ?_⟩, fun g ↦ Equiv.ofBijective_apply _ hbij g⟩
@@ -154,19 +155,25 @@ theorem exists_iso_mulCayley_iff {V : Type u} [Nonempty V] (G : SimpleGraph V) :
     rw [mulLeftHom_apply] at hg
     refine ⟨⟨f g, MonoidHom.mem_range.2 ⟨g, rfl⟩⟩,
       (hf g x).trans (by rw [hg, RelIso.apply_symm_apply]), ?_⟩
-    rintro ⟨-, t, rfl⟩ ht
+    rintro ⟨_, ht'⟩ ht
+    obtain ⟨t, rfl⟩ := MonoidHom.mem_range.1 ht'
     refine Subtype.ext (congrArg f (huniq t ?_))
     apply e.injective
     rw [mulLeftHom_apply, ← hf]
     exact ht.trans (e.apply_symm_apply y).symm
   · rintro ⟨H, hH⟩
-    have : MulAction.IsPretransitive H V := ⟨fun x y ↦ (hH x y).exists⟩
+    have hsmul (h : H) (x : V) : h • x = (h : G ≃g G) x := by
+      simp only [Subgroup.smul_def, RelIso.smul_def]
+    have : MulAction.IsPretransitive H V :=
+      ⟨fun x y ↦ by simpa only [hsmul] using (hH x y).exists⟩
     have : IsCancelSMul H V :=
-      { left_cancel' := fun h x y hxy ↦ (h : G ≃g G).injective hxy
-        right_cancel' := fun g h x hgh ↦ (hH x ((h : G ≃g G) x)).unique hgh rfl }
+      { left_cancel' := fun h x y hxy ↦
+          (h : G ≃g G).injective (by simpa only [hsmul] using hxy)
+        right_cancel' := fun g h x hgh ↦
+          (hH x ((h : G ≃g G) x)).unique (by simpa only [hsmul] using hgh) rfl }
     obtain ⟨v⟩ := ‹Nonempty V›
     obtain ⟨-, -, e, -⟩ := nonempty_iso_mulCayley_of_regular (Γ := H) G
-      (fun h _ _ hxy ↦ (h : G ≃g G).map_adj_iff.2 hxy) v
+      (fun h _ _ hxy ↦ by simpa only [hsmul] using (h : G ≃g G).map_adj_iff.2 hxy) v
     exact ⟨H, inferInstance, cayleySet H G v, ⟨e⟩⟩
 
 end SimpleGraph
