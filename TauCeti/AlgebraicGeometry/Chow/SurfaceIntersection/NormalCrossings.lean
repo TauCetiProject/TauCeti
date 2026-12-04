@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Boundary
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Strata
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProperIntersection
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
+import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 
 /-!
 # Intersection weights of a strict normal crossings boundary
@@ -44,7 +45,7 @@ local notation "I(" q ")" => vanishingIdeal (Closeds.mk (closure {(q : X)}) isCl
 section Pair
 
 variable [IsLocallyNoetherian X] [∀ x : X, IsDomain (X.presheaf.stalk x)]
-  (p : C.ι ↪ CodimensionOnePoint X)
+  (p : C.ι → CodimensionOnePoint X)
 
 /-- Each crossing of two distinct prime components of a strict normal crossings datum on a
 projective surface contributes its residue degree to their intersection number. -/
@@ -54,9 +55,14 @@ theorem primeIntersectionMatrix_eq_finsum_residueDegree_of_isTransverse
     primeIntersectionMatrix k p i j =
       ∑ᶠ x ∈ closure {(p i : X)} ∩ closure {(p j : X)},
         ((X ↘ Spec (.of k)).residueDegree x : ℤ) := by
+  have hpij : p i ≠ p j := fun h ↦ by
+    have hbot := hC.support_eq_bot_of_comp_eq hij (by rw [hi, hj, h])
+    have hmem : (p i : X) ∈ ((C.comp i).support : Set X) := by
+      simpa only [hi, coe_support_vanishingIdeal, Closeds.coe_mk] using subset_closure rfl
+    simp [hbot] at hmem
   have hI := isEffectiveCartier_vanishingIdeal_closure_singleton (p i).property
   have hJ := isEffectiveCartier_vanishingIdeal_closure_singleton (p j).property
-  have hIJ := hI.comap_subschemeι_vanishingIdeal_closure_singleton_of_ne (p.injective.ne hij.symm)
+  have hIJ := hI.comap_subschemeι_vanishingIdeal_closure_singleton_of_ne hpij.symm
   rw [primeIntersectionMatrix_apply, LineBundleClass.primeDivisorClass_def,
     LineBundleClass.primeDivisorClass_def,
     classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal
@@ -72,23 +78,51 @@ theorem primeIntersectionMatrix_eq_ncard_of_isTransverse [IsAlgClosed k]
     {i j : C.ι} (hij : i ≠ j) (hi : C.comp i = I(p i)) (hj : C.comp j = I(p j)) :
     primeIntersectionMatrix k p i j =
       ((closure {(p i : X)} ∩ closure {(p j : X)}).ncard : ℤ) := by
-  have hI := isEffectiveCartier_vanishingIdeal_closure_singleton (p i).property
-  have hJ := isEffectiveCartier_vanishingIdeal_closure_singleton (p j).property
-  have hIJ := hI.comap_subschemeι_vanishingIdeal_closure_singleton_of_ne (p.injective.ne hij.symm)
-  rw [primeIntersectionMatrix_apply, LineBundleClass.primeDivisorClass_def,
-    LineBundleClass.primeDivisorClass_def,
-    classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_ncard_of_stalkIdeal_sup_eq_maximalIdeal
-      k hI hJ (hJ.topologicalKrullDim_subscheme_le (d := 1) (by simpa using hdim)) hIJ]
-  · simp only [support_sup, Closeds.coe_inf, coe_support_vanishingIdeal, Closeds.coe_mk]
-  · intro x
-    simpa only [hi, hj] using hC.stalkIdeal_sup_eq_maximalIdeal hdim hij (x := x)
+  rw [primeIntersectionMatrix_eq_finsum_residueDegree_of_isTransverse k p hdim hC hij hi hj]
+  refine (X ↘ Spec (.of k)).finsum_mem_natCast_residueDegree_eq_ncard fun x hx ↦
+    hC.isClosed_singleton_of_mem_support_sup hdim hij ?_
+  simpa only [hi, hj, support_sup, ← SetLike.mem_coe, Closeds.coe_inf,
+    coe_support_vanishingIdeal, Closeds.coe_mk] using hx
 
 end Pair
 
 open scoped Classical in
 /-- If a divisor meets each of its components with intersection number zero, the self-intersection
-of a component multiplied by its coefficient is minus the weighted sum of its crossings with
-the other components. -/
+of a component multiplied by its coefficient is minus the residue-degree-weighted sum of its
+crossings with the other components. -/
+theorem primeIntersectionMatrix_apply_self_mul_eq_neg_sum_finsum_residueDegree [IsIntegral X]
+    [IsNoetherian X]
+    (hdim : topologicalKrullDim X ≤ 2) (hC : C.IsTransverse) {Y : SchemeWeilDivisor X}
+    (e : C.ι ≃ Y.support) (hp : ∀ i, C.comp i = I((e i).val))
+    (hY : Scheme.CartierDivisor.weilToLineBundleClassHom X Y ∈
+      (classIntersectionForm k hdim).orthogonal (boundaryLattice Y)) (i : C.ι) :
+    primeIntersectionMatrix k (fun j ↦ (e j).val) i i * Y (e i).val =
+      - ∑ j ∈ Finset.univ.erase i,
+        (∑ᶠ x ∈ closure {((e i).val : X)} ∩ closure {((e j).val : X)},
+          ((X ↘ Spec (.of k)).residueDegree x : ℤ)) * Y (e j).val := by
+  classical
+  have hrow := congrFun (primeIntersectionMatrix_mulVec_eq_zero k hdim hY) (e i)
+  simp only [Matrix.mulVec, dotProduct, Pi.zero_apply] at hrow
+  have hsum : ∑ j : C.ι,
+      primeIntersectionMatrix k (fun j ↦ (e j).val) i j * Y (e j).val = 0 := by
+    refine (Fintype.sum_equiv e _ _ fun j ↦ ?_).trans hrow
+    simp only [primeIntersectionMatrix_apply]
+  have hoff : ∑ j ∈ Finset.univ.erase i,
+      primeIntersectionMatrix k (fun j ↦ (e j).val) i j * Y (e j).val =
+      ∑ j ∈ Finset.univ.erase i,
+        (∑ᶠ x ∈ closure {((e i).val : X)} ∩ closure {((e j).val : X)},
+          ((X ↘ Spec (.of k)).residueDegree x : ℤ)) * Y (e j).val := by
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    have h := primeIntersectionMatrix_eq_finsum_residueDegree_of_isTransverse k
+      (fun j ↦ (e j).val) hdim hC (Finset.ne_of_mem_erase hj).symm (hp i) (hp j)
+    exact congrArg (· * Y (e j).val) h
+  rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i), hoff] at hsum
+  exact eq_neg_of_add_eq_zero_right hsum
+
+open scoped Classical in
+/-- Over an algebraically closed field, if a divisor meets each of its components with
+intersection number zero, the self-intersection of a component multiplied by its coefficient is
+minus the crossing-number-weighted sum with the other components. -/
 theorem primeIntersectionMatrix_apply_self_mul_eq_neg_sum_ncard [IsAlgClosed k] [IsIntegral X]
     [IsNoetherian X]
     (hdim : topologicalKrullDim X ≤ 2) (hC : C.IsTransverse) {Y : SchemeWeilDivisor X}
@@ -98,22 +132,13 @@ theorem primeIntersectionMatrix_apply_self_mul_eq_neg_sum_ncard [IsAlgClosed k] 
     primeIntersectionMatrix k (fun j ↦ (e j).val) i i * Y (e i).val =
       - ∑ j ∈ Finset.univ.erase i,
         ((closure {((e i).val : X)} ∩ closure {((e j).val : X)}).ncard : ℤ) * Y (e j).val := by
-  classical
-  let p : C.ι ↪ CodimensionOnePoint X := ⟨fun j ↦ (e j).val, Subtype.val_injective.comp e.injective⟩
-  have hrow := congrFun (primeIntersectionMatrix_mulVec_eq_zero k hdim hY) (e i)
-  simp only [Matrix.mulVec, dotProduct, Pi.zero_apply] at hrow
-  have hsum : ∑ j : C.ι, primeIntersectionMatrix k p i j * Y (p j) = 0 := by
-    refine (Fintype.sum_equiv e _ _ fun j ↦ ?_).trans hrow
-    simp only [primeIntersectionMatrix_apply, p, Function.Embedding.coeFn_mk]
-  have hoff : ∑ j ∈ Finset.univ.erase i, primeIntersectionMatrix k p i j * Y (p j) =
-      ∑ j ∈ Finset.univ.erase i,
-        ((closure {((e i).val : X)} ∩ closure {((e j).val : X)}).ncard : ℤ) * Y (e j).val := by
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have h := primeIntersectionMatrix_eq_ncard_of_isTransverse k p hdim hC
-      (Finset.ne_of_mem_erase hj).symm (hp i) (hp j)
-    exact congrArg (· * Y (p j)) h
-  rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i), hoff] at hsum
-  simpa only [primeIntersectionMatrix_apply, p, Function.Embedding.coeFn_mk] using
-    eq_neg_of_add_eq_zero_right hsum
+  rw [primeIntersectionMatrix_apply_self_mul_eq_neg_sum_finsum_residueDegree k hdim hC e hp hY i]
+  congr 1
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  have hij := (Finset.ne_of_mem_erase hj).symm
+  rw [← primeIntersectionMatrix_eq_finsum_residueDegree_of_isTransverse k
+    (fun j ↦ (e j).val) hdim hC hij (hp i) (hp j),
+    primeIntersectionMatrix_eq_ncard_of_isTransverse k
+      (fun j ↦ (e j).val) hdim hC hij (hp i) (hp j)]
 
 end TauCeti.AlgebraicGeometry.Chow

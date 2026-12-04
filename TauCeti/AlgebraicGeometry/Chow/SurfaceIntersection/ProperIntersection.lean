@@ -9,12 +9,11 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Excision
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
-import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
-import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 
 /-!
 # Local lengths of proper intersections on surfaces
@@ -186,22 +185,12 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_ncard_of_stalkIdeal_
     rw [← map, map_comap_of_isClosedImmersion, J.ker_subschemeι]
   have hrange : Set.range ι = ((I ⊔ J).support : Set X) := by
     rw [← hker, Scheme.Hom.support_ker, ι.isClosedEmbedding.isClosed_range.closure_eq]
-  let f := X ↘ Spec (.of k)
-  have : CompactSpace Z.subscheme := QuasiCompact.compactSpace_of_compactSpace (ι ≫ f)
-  have : Finite Z.subscheme := finite_of_compact_of_discrete
-  have hs : ((I ⊔ J).support : Set X).Finite := hrange ▸ Set.finite_range ι
   rw [classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal
-    k hI hJ hJdim hIJ h, finsum_mem_eq_finite_toFinset_sum _ hs, Set.ncard_eq_toFinset_card _ hs]
-  trans ∑ _ ∈ hs.toFinset, (1 : ℤ)
-  · refine Finset.sum_congr rfl fun x hx ↦ ?_
-    obtain ⟨z, rfl⟩ := hrange.ge (hs.mem_toFinset.mp hx)
-    have hz : IsClosed ({ι z} : Set X) := by
-      rw [← Set.image_singleton]
-      exact ι.isClosedMap _ (isClosed_discrete _)
-    have he := residueDegree_eq_one_of_section
-      (pointOfClosedPoint_comp f (ι z) hz) (default : Spec (.of k))
-    simpa only [pointOfClosedPoint_apply, Nat.cast_one] using congrArg (Nat.cast : ℕ → ℤ) he
-  · simp
+    k hI hJ hJdim hIJ h]
+  refine (X ↘ Spec (.of k)).finsum_mem_natCast_residueDegree_eq_ncard fun x hx ↦ ?_
+  obtain ⟨z, rfl⟩ := hrange.ge hx
+  rw [← Set.image_singleton]
+  exact ι.isClosedMap _ (isClosed_discrete _)
 
 /-- Properly meeting effective Cartier divisors on a projective scheme over a field, one of
 dimension at most one, have positive intersection number exactly when they meet. -/
