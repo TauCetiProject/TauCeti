@@ -276,8 +276,7 @@ theorem exists_norm_holderSection_ofContMDiffSection_apply_le
           · exact hCs i k u
       _ = _ := by simp_rw [← Finset.sum_mul]
   refine norm_le_of_forall_norm_component_le _
-    (mul_nonneg (mul_nonneg hCt' (mul_nonneg (le_max_right _ _) hCs')) (norm_nonneg _))
-    fun j ↦ ?_
+    (mul_nonneg (mul_nonneg hCt' (mul_nonneg (le_max_right _ _) hCs')) (norm_nonneg _)) fun j ↦ ?_
   calc _ ≤ Ct j * ∑ l, ‖SchwartzMap.toBesovSpaceCLM ℂ β (b + α) ∞ ∞ (r j l)‖ := hCt j (P u)
     _ ≤ Ct j * ∑ j', ∑ l, ‖SchwartzMap.toBesovSpaceCLM ℂ β (a + α - m) ∞ ∞ (r j' l)‖ := by
         refine mul_le_mul_of_nonneg_left ?_ (hCt0 j)
