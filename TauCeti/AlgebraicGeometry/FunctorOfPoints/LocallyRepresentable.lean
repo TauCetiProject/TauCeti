@@ -34,7 +34,7 @@ Zariski-jointly surjective family of open subfunctors, each of which is represen
 * `IsLocallyRepresentable.of_iso`: being a FOP scheme is invariant under isomorphism.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Opposite TauCeti.CommAlgCat
 
@@ -109,7 +109,7 @@ def mk (F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u) (hF : IsLocallyRepresenta
 @[simp]
 lemma mk_obj_obj (F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u) (hF : IsLocallyRepresentable F) :
     (mk F hF).obj.obj = F :=
-  rfl
+  (rfl)
 
 /-- The underlying presheaf of a FOP scheme is locally representable. -/
 lemma isLocallyRepresentable (X : LocallyRepresentable R) : IsLocallyRepresentable X.obj.obj :=
@@ -130,16 +130,33 @@ instance : (toPresheaf R).Full := (fullyFaithfulToPresheaf R).full
 instance : (toPresheaf R).Faithful := (fullyFaithfulToPresheaf R).faithful
 
 variable (R) in
-/-- The affine FOP schemes: an `R`-algebra `A` gives the FOP scheme `h_A`. -/
-def affine : (CommAlgCat.{u} R)ᵒᵖ ⥤ LocallyRepresentable R :=
+/-- The affine FOP schemes: an `R`-algebra `A` gives the FOP scheme `h_A`. Exposed so that its
+underlying presheaf and its action on morphisms are definitionally the Yoneda embedding. -/
+@[expose] def affine : (CommAlgCat.{u} R)ᵒᵖ ⥤ LocallyRepresentable R :=
   ObjectProperty.lift _ (zariskiTopology R).yoneda fun A ↦
     isLocallyRepresentable_of_isRepresentable (yoneda.obj A)
+
+/-- The underlying presheaf of the affine FOP scheme of `A` is `h_A`. -/
+@[simp]
+lemma affine_obj_obj_obj (A : (CommAlgCat.{u} R)ᵒᵖ) : ((affine R).obj A).obj.obj = yoneda.obj A :=
+  (rfl)
+
+/-- On morphisms, the affine FOP schemes act as the Yoneda embedding. -/
+@[simp]
+lemma toPresheaf_map_affine_map {A B : (CommAlgCat.{u} R)ᵒᵖ} (f : A ⟶ B) :
+    (toPresheaf R).map ((affine R).map f) = yoneda.map f :=
+  (rfl)
+
+variable (R) in
+/-- The underlying presheaves of the affine FOP schemes are the representable functors. -/
+def affineCompToPresheafIso : affine R ⋙ toPresheaf R ≅ yoneda :=
+  Iso.refl _
 
 variable (R) in
 /-- The affine FOP schemes form a fully faithful functor. -/
 def fullyFaithfulAffine : (affine R).FullyFaithful :=
   .ofCompFaithful (G := toPresheaf R) <| Functor.FullyFaithful.ofIso Yoneda.fullyFaithful
-    (Iso.refl _)
+    (affineCompToPresheafIso R).symm
 
 instance : (affine R).Full := (fullyFaithfulAffine R).full
 
