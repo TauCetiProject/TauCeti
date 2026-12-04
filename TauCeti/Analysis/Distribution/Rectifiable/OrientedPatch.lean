@@ -12,16 +12,12 @@ public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.NormDet
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Alternating
-import TauCeti.Analysis.Normed.Module.RelativeApproximation
-import TauCeti.Geometry.Euclidean.Volume.Density
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Bilipschitz
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
-import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.SpecialFunctions.FrameSign
 import TauCeti.MeasureTheory.Function.SpecialFunctions.GramSchmidt
-import TauCeti.MeasureTheory.Measure.ChangeOfVariables
 
 /-!
 # Signed multiplicities in bi-Lipschitz current charts
@@ -29,6 +25,12 @@ import TauCeti.MeasureTheory.Measure.ChangeOfVariables
 An orthonormal tangent frame and the orientation of a bi-Lipschitz chart differ by a measurable
 sign. The signed parameter multiplicity gives the action of the original current restricted to the
 chart on every test form, including charts with a merely measurable parameter domain.
+
+Every integer-rectifiable current is the sum, on test forms, of signed integrals over pairwise
+disjoint bi-Lipschitz charts with images in its distributional support
+(`Distribution.IsIntegerRectifiable.exists_hasSum_bilipschitz_patch_integrals`). Integrating the
+absolute multiplicities against the chart Jacobians recovers its mass. These formulas supply the
+parameter integrals needed to prove integrality of cone fillings.
 
 ## References
 
@@ -48,77 +50,11 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 local notation "D" => EuclideanSpace ℝ (Fin k)
 
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
-private theorem ae_on_bilipschitz_patch {B : Set D} {f : D → V} {L : ℝ≥0}
-    (hB : MeasurableSet B) (hi : AntilipschitzWith L (B.domRestrict f)) {P : V → Prop}
-    (hP : ∀ᵐ y ∂μHE[k], y ∈ f '' B → P y) : ∀ᵐ u ∂volume.restrict B, P (f u) := by
-  apply (ae_restrict_iff' hB).2
-  rw [ae_iff]
-  let S := {u ∈ B | ¬P (f u)}
-  have hS : μHE[k] (f '' S) = 0 := measure_mono_null (by
-    rintro _ ⟨u, hu, rfl⟩ h
-    exact hu.2 (h (mem_image_of_mem f hu.1))) (ae_iff.mp hP)
-  have h := volume_le_mul_euclideanHausdorffMeasure_image_of_antilipschitzWith hi
-    (show S ⊆ B from sep_subset _ _)
-  have hvol : volume S = 0 := by
-    simpa only [finrank_euclideanSpace_fin, hS, mul_zero, nonpos_iff_eq_zero] using h
-  exact measure_mono_null (fun u hu ↦ by simpa [S, Classical.not_imp] using hu) hvol
-
-private theorem integral_image_patch (B : Set D) {f : D → V} {K : ℝ≥0}
-    (hB : MeasurableSet B) (hf : LipschitzWith K f) (hinj : InjOn f B) (w : V → ℝ) :
-    ∫ y in f '' B, w y ∂μHE[k] =
-      ∫ u in B, (fderiv ℝ f u).normDet * w (f u) := by
-  have he := hf.continuous.continuousOn.measurableEmbedding hB hinj
-  have hmap := Measure.map_withDensity_eq_restrict_image volume (μHE[finrank ℝ D]) hB he.measurable
-    (fun s hs hsub ↦ (hf.lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image
-      hs (hinj.mono hsub)).symm)
-  simpa only [finrank_euclideanSpace_fin, ENNReal.toReal_ofReal (LinearMap.normDet_nonneg _),
-    smul_eq_mul] using setIntegral_image_eq_of_map_withDensity hB he
-      (measurable_normDet_fderiv f).ennreal_ofReal.aemeasurable
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top) hmap w
-
-private theorem ae_range_eq_of_densityZeroOutsideCones
-    {B : Set D} {f : D → V} (hB : MeasurableSet B) {Q : V → Submodule ℝ V} {P : V → Prop}
-    (htan : ∀ᵐ y ∂μHE[k], y ∈ f '' B → P y → DensityZeroOutsideCones k (f '' B) y (Q y)) :
-    ∀ᵐ u ∂volume.restrict B, (fderiv ℝ f u).normDet ≠ 0 → P (f u) →
-      finrank ℝ (Q (f u)) ≤ k → Q (f u) = (fderiv ℝ f u).range := by
-  let G := {u | DifferentiableAt ℝ f u ∧ (fderiv ℝ f u).normDet ≠ 0}
-  have hG : MeasurableSet G := measurableSet_setOf_differentiableAt_normDet_ne_zero f
-  obtain ⟨C, A, hC, -, hcov, hinj, happ⟩ :=
-    exists_partition_linear_approximation_of_hasFDerivWithinAt (hB.inter hG)
-      (fun u hu ↦ hu.2.1.hasFDerivAt.hasFDerivWithinAt)
-      (fun u hu ↦ ((fderiv ℝ f u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp hu.2.2)
-      (δ := 2⁻¹) (by norm_num)
-  have hc (i : ℕ) : ∀ᵐ u ∂volume, u ∈ C i → P (f u) → finrank ℝ (Q (f u)) ≤ k →
-      Q (f u) = (fderiv ℝ f u).range := by
-    obtain ⟨L, hi⟩ := exists_antilipschitzWith_domRestrict_of_approx (hinj i)
-      (by norm_num) (happ i)
-    have hsub : C i ⊆ B ∩ G := hcov ▸ subset_iUnion C i
-    have hc' := ae_on_bilipschitz_patch (hC i) hi (htan.mono fun y hy h ↦
-      hy (image_mono (hsub.trans inter_subset_left) h))
-    apply (ae_restrict_iff' (hC i)).1
-    filter_upwards [ae_restrict_mem (hC i), hc', Besicovitch.ae_tendsto_measure_inter_div volume
-      (C i)] with u hu hy hd hp hdim
-    have huG := (hsub hu).2
-    exact huG.1.hasFDerivAt.hasFDerivWithinAt.eq_range_of_densityZeroOutsideCones
-      (((fderiv ℝ f u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp huG.2) hi
-      (image_mono (hsub.trans inter_subset_left))
-      (by simpa only [Measure.addHaar_closedBall_center] using hd)
-      (by simpa only [finrank_euclideanSpace_fin] using hdim)
-      (by simpa only [finrank_euclideanSpace_fin] using hy hp)
-  filter_upwards [ae_restrict_mem hB, ae_restrict_of_ae (ae_all_iff.2 hc)] with u hu h hJ
-  have hd : DifferentiableAt ℝ f u := by
-    by_contra hn
-    cases k with
-    | zero => exact hn (hasFDerivAt_of_subsingleton f u (𝕜 := ℝ)).differentiableAt
-    | succ k => simp [fderiv_zero_of_not_differentiableAt hn, LinearMap.normDet_zero] at hJ
-  obtain ⟨i, hi⟩ := mem_iUnion.mp (hcov.symm.subset ⟨hu, hd, hJ⟩)
-  exact h i hi
-
-/-- On a measurable parameter domain, evaluation on an orthonormal tangent frame agrees, up to a
-measurable integer sign in the multiplicity, with evaluation on the derivative of the
-parametrization. The identity holds simultaneously for all alternating forms at almost every
-parameter. -/
+/-- On a measurable parameter domain, the Jacobian times the multiplicity-weighted evaluation on
+an orthonormal tangent frame equals a measurable integer multiplicity `m` times evaluation on the
+derivative of the parametrization, with `|m| = |θ ∘ f|`. The tangent-cone hypothesis requires
+density zero outside cones about the span of the frame wherever the multiplicity is nonzero.
+The identity holds simultaneously for all alternating forms at almost every parameter. -/
 theorem exists_integer_multiplicity_pullback_of_tangent_frame
     {θ : V → ℤ} {τ : V → Fin k → V} {B : Set D} {f : D → V}
     (hθ : Measurable (θ ∘ f)) (hτ : Measurable (τ ∘ f)) (hB : MeasurableSet B)
@@ -129,17 +65,16 @@ theorem exists_integer_multiplicity_pullback_of_tangent_frame
       ∀ᵐ u ∂volume.restrict B, ∀ ω : V [⋀^Fin k]→L[ℝ] ℝ,
         (fderiv ℝ f u).normDet * ((θ (f u) : ℝ) * ω (τ (f u))) =
           (m u : ℝ) * ω (fderiv ℝ f u ∘ EuclideanSpace.basisFun (Fin k) ℝ) := by
-  let b := EuclideanSpace.basisFun (Fin k) ℝ
+  set b := EuclideanSpace.basisFun (Fin k) ℝ
   let e (u : D) := gramSchmidtNormed ℝ ((fderiv ℝ f u) ∘ b)
   have hem (i : Fin k) : Measurable fun u ↦ e u i :=
     Measurable.gramSchmidtNormed (fun j ↦ measurable_fderiv_apply_const ℝ f (b j)) i
   have he : Measurable e := Measurable.of_eval hem
   let m (u : D) := frameSign (e u) (τ (f u)) * θ (f u)
   refine ⟨m, (he.frameSign hτ).mul hθ, fun u ↦ by simp [m, abs_mul, abs_frameSign], ?_⟩
-  filter_upwards [ae_range_eq_of_densityZeroOutsideCones hB htan, hτo] with u hu hτu ω
+  filter_upwards [ae_eq_range_fderiv_of_densityZeroOutsideCones hB htan, hτo] with u hu hτu ω
   have hω : ω ((fderiv ℝ f u) ∘ b) = (fderiv ℝ f u).normDet * ω (e u) :=
     ω.apply_comp_orthonormalBasis_eq_normDet_mul_gramSchmidtNormed (fderiv ℝ f u).toLinearMap b
-  change _ = (m u : ℝ) * ω ((fderiv ℝ f u) ∘ b)
   rw [hω]
   by_cases hz : θ (f u) = 0
   · have hm : m u = 0 := by simp [m, hz]
@@ -163,6 +98,20 @@ theorem exists_integer_multiplicity_pullback_of_tangent_frame
     simpa [zsmul_eq_mul] using ω.toAlternatingMap.map_eq_frameSign_smul_of_mem_span heo ho hspan
   rw [hpair]
   simp [m, mul_comm, mul_assoc, mul_left_comm]
+
+private theorem integral_image_eq_signed_pullback
+    {θ : V → ℤ} {τ : V → Fin k → V} {B : Set D} {f : D → V} {m : D → ℤ} {K : ℝ≥0}
+    (hB : MeasurableSet B) (hf : LipschitzWith K f) (hi : InjOn f B)
+    (hmω : ∀ᵐ u ∂volume.restrict B, ∀ ω : V [⋀^Fin k]→L[ℝ] ℝ,
+      (fderiv ℝ f u).normDet * ((θ (f u) : ℝ) * ω (τ (f u))) =
+        (m u : ℝ) * ω (fderiv ℝ f u ∘ EuclideanSpace.basisFun (Fin k) ℝ))
+    (ω : V → V [⋀^Fin k]→L[ℝ] ℝ) :
+    ∫ y in f '' B, (θ y : ℝ) * ω y (τ y) ∂μHE[k] =
+      ∫ u in B, (m u : ℝ) * ω (f u) (fderiv ℝ f u ∘ EuclideanSpace.basisFun (Fin k) ℝ) := by
+  have harea := hf.integral_image_eq_integral_normDet_fderiv_smul hB hi
+    (fun y ↦ (θ y : ℝ) * ω y (τ y))
+  simp only [finrank_euclideanSpace_fin, smul_eq_mul] at harea
+  exact harea.trans (integral_congr_ae (hmω.mono fun u hu ↦ hu (ω (f u))))
 
 /-- The restriction of a frame current to an injective Lipschitz patch acts by integration over the
 parameter domain against its signed integer multiplicity. -/
@@ -195,28 +144,7 @@ theorem exists_integer_multiplicity_massRestrict_frameCurrent_patch
       rw [← integral_indicator hA]
       apply integral_congr_ae
       exact .of_forall fun y ↦ by by_cases hy : y ∈ f '' B <;> simp [hy]
-    _ = _ := (integral_image_patch B hB hf hi (fun y ↦ (θ y : ℝ) * ω y (τ y))).trans
-      (integral_congr_ae (hmω.mono fun u hu ↦ hu (ω (f u))))
-
-/-- The multiplicity of a frame current vanishes almost everywhere on the part of its open
-domain outside the distributional support. -/
-theorem ae_eq_zero_off_dsupport_frameCurrent
-    {Ω : Opens V} {n : ℕ∞} {θ : V → ℝ} {τ : V → Fin k → V}
-    (hθi : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
-    (hτo : ∀ y, θ y ≠ 0 → Orthonormal ℝ (τ y)) :
-    ∀ᵐ y ∂μHE[k], y ∈ Ω →
-      y ∉ dsupport (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) → θ y = 0 := by
-  let T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ := frameCurrent θ τ
-  have hz := (localMass_eq_zero_iff_isVanishingOn T (dsupport T)ᶜ).2
-    (isVanishingOn_compl_dsupport T)
-  rw [localMass_frameCurrent hθi hτ hτo isClosed_dsupport.isOpen_compl] at hz
-  have hm := (hθi.mono_set (show (dsupport T)ᶜ ∩ (Ω : Set V) ⊆ Ω from inter_subset_right)
-    ).aestronglyMeasurable.aemeasurable.eNorm
-  have hzero := (lintegral_eq_zero_iff' hm).1 hz
-  change ∀ᵐ y ∂μHE[k].restrict ((dsupport T)ᶜ ∩ (Ω : Set V)), ‖θ y‖ₑ = 0 at hzero
-  rw [ae_restrict_iff'
-    (isClosed_dsupport.measurableSet.compl.inter Ω.isOpen.measurableSet)] at hzero
-  exact hzero.mono fun y hy hyΩ hys ↦ eNorm_eq_zero.mp (hy ⟨hys, hyΩ⟩)
+    _ = _ := integral_image_eq_signed_pullback hB hf hi hmω ω
 
 private theorem lintegral_eq_tsum_bilipschitz_patch_jacobian
     {Ω : Opens V} {θ : V → ℤ}
@@ -310,8 +238,7 @@ theorem IsIntegerRectifiable.exists_hasSum_bilipschitz_patch_integrals
   rw [← hwhole]
   refine hs.congr_fun fun i ↦ ?_
   symm
-  exact (integral_image_patch (B i) (hB i) (hf i).1
-    (injOn_iff_injective.mpr (hf i).2.injective) v).trans
-      (integral_congr_ae ((hmω i).mono fun u hu ↦ hu (ω (f i u))))
+  exact integral_image_eq_signed_pullback (hB i) (hf i).1
+    (injOn_iff_injective.mpr (hf i).2.injective) (hmω i) ω
 
 end Distribution
