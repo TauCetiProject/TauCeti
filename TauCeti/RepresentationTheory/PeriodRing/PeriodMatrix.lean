@@ -21,7 +21,8 @@ matrices of crystalline lattices: fixed-element lifting (`exists_mem_subsemiring
 `exists_transition_matrix_inv_of_mul_map_eq`, `exists_transition_matrix_of_isRegularPeriodRing`),
 Frobenius-twist invariance (`mul_map_map_eq_of_commute`), height product
 (`mul_eq_pow_smul_one_of_map_eq_pow_smul`), Galois scaling (`smul_mul_map_eq_of_map_eq_pow_smul`),
-and the Frobenius matrix `U.map φA = v ^ a • (U * F)` (`exists_frob_transition_of_map_eq_pow_smul`).
+and the Frobenius transition matrix `U.map φA = v ^ a • (U * F)`
+(`exists_map_eq_pow_smul_mul_of_map_eq_pow_smul`).
 
 ## Provenance
 
@@ -43,26 +44,21 @@ variable {κ A B : Type*} [Semiring A] [Semiring B]
 /-- If `ι u * ι p = 1` with `u ∈ S` and `ι p ^ m * b = ι w` with `w ∈ S`, then `b` lifts to `S`. -/
 theorem exists_mem_subsemiring_of_pow_mul_eq (ι : A →+* B) {S : Subsemiring A}
     {p u w : A} {b : B} {m : ℕ} (hu : u ∈ S) (hw : w ∈ S)
-    (hup : ι u * ι p = 1) (hb : ι p ^ m * b = ι w) : ∃ s ∈ S, ι s = b := by
-  have hpow : ∀ n : ℕ, ι u ^ n * ι p ^ n = 1 := fun n ↦ by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ, pow_succ', mul_assoc, ← mul_assoc (ι u), hup, one_mul, ih]
-  exact ⟨u ^ m * w, S.mul_mem (S.pow_mem hu m) hw, by
-    rw [map_mul, map_pow, ← hb, ← mul_assoc, hpow m, one_mul]⟩
+    (hup : ι u * ι p = 1) (hb : ι p ^ m * b = ι w) : ∃ s ∈ S, ι s = b :=
+  ⟨u ^ m * w, S.mul_mem (S.pow_mem hu m) hw, by
+    rw [map_mul, map_pow, ← hb, ← mul_assoc, pow_mul_pow_eq_one m hup, one_mul]⟩
 
-/-- If `M, N` satisfy `R * M.map σ = M` and `R * N.map σ = N`, then `σ` fixes `M⁻¹ * N`. -/
+/-- If `M` is invertible with `R * M.map σ = M` and `R * N.map σ = N`, then `σ` fixes `M⁻¹ * N`. -/
 theorem map_inv_mul_eq_self_of_mul_map_eq [Fintype κ] [DecidableEq κ] (σ : B →+* B)
-    {R : Matrix κ κ B} {M N : (Matrix κ κ B)ˣ}
-    (hM : R * M.val.map σ = M.val) (hN : R * N.val.map σ = N.val) :
-    (M⁻¹.val * N.val).map σ = M⁻¹.val * N.val := by
-  have hmap : (M.val * (M⁻¹.val * N.val)).map σ = _ := Matrix.ext (σ.map_matrix_mul _ _)
+    {R : Matrix κ κ B} {M : (Matrix κ κ B)ˣ} {N : Matrix κ κ B}
+    (hM : R * M.val.map σ = M.val) (hN : R * N.map σ = N) :
+    (M⁻¹.val * N).map σ = M⁻¹.val * N := by
   apply M.isUnit.mul_left_cancel
-  calc M.val * (M⁻¹.val * N.val).map σ
-      = R * (M.val.map σ * (M⁻¹.val * N.val).map σ) := by rw [← mul_assoc, hM]
-    _ = R * (M.val * (M⁻¹.val * N.val)).map σ := by rw [← hmap]
-    _ = N.val := by rw [← mul_assoc, M.mul_inv, one_mul, hN]
-    _ = M.val * (M⁻¹.val * N.val) := by rw [← mul_assoc, M.mul_inv, one_mul]
+  calc M.val * (M⁻¹.val * N).map σ
+      = R * (M.val.map σ * (M⁻¹.val * N).map σ) := by rw [← mul_assoc, hM]
+    _ = R * (M.val * (M⁻¹.val * N)).map σ := by rw [← Matrix.map_mul]
+    _ = N := by rw [← mul_assoc, M.mul_inv, one_mul, hN]
+    _ = M.val * (M⁻¹.val * N) := by rw [← mul_assoc, M.mul_inv, one_mul]
 
 /-- If `M, N` satisfy `R g * M.map (σ g) = M` and `R g * N.map (σ g) = N`, and `σ`-fixed elements
 lift to `S ⊆ A` along injective `ι`, then `M⁻¹ * N` and `N⁻¹ * M` lift to mutual inverses over
@@ -81,13 +77,8 @@ theorem exists_transition_matrix_inv_of_mul_map_eq [Fintype κ] [DecidableEq κ]
   have hXm : (Matrix.of X).map ι = M⁻¹.val * N.val := Matrix.ext hX
   have hX'm : (Matrix.of X').map ι = N⁻¹.val * M.val := Matrix.ext hX'
   refine ⟨Matrix.of X, Matrix.of X', hX_mem, hX'_mem, hXm, hX'm, Matrix.map_injective hι ?_,
-    Matrix.map_injective hι ?_⟩
-  · have hm : (Matrix.of X' * Matrix.of X).map ι = _ := Matrix.ext (ι.map_matrix_mul _ _)
-    dsimp only; rw [hm, hX'm, hXm, mul_assoc, ← mul_assoc M.val, M.mul_inv, one_mul, N.inv_mul,
-      Matrix.map_one ι (map_zero ι) (map_one ι)]
-  · have hm : (Matrix.of X * Matrix.of X').map ι = _ := Matrix.ext (ι.map_matrix_mul _ _)
-    dsimp only; rw [hm, hXm, hX'm, mul_assoc, ← mul_assoc N.val, N.mul_inv, one_mul, M.inv_mul,
-      Matrix.map_one ι (map_zero ι) (map_one ι)]
+    Matrix.map_injective hι ?_⟩ <;>
+    simp [Matrix.map_mul, hXm, hX'm, mul_assoc]
 
 /-- Over a regular period ring `B` for `G` with invariant field `E`, the transition matrix
 `M⁻¹ * N` between two solutions of `R g * g(M) = M` lifts to an invertible matrix over `E`. -/
@@ -110,9 +101,9 @@ theorem exists_transition_matrix_of_isRegularPeriodRing [Fintype κ] [DecidableE
 theorem mul_map_map_eq_of_commute [Fintype κ] {φ σ : B →+* B} {R M : Matrix κ κ B}
     (hcomm : ∀ b, φ (σ b) = σ (φ b)) (hR : R.map φ = R) (hM : R * M.map σ = M) :
     R * (M.map φ).map σ = M.map φ := by
-  have hm : (R * M.map σ).map φ = _ := Matrix.ext (φ.map_matrix_mul _ _)
   have h := congrArg (Matrix.map · φ) hM
-  rw [hm, hR] at h; simpa only [Matrix.map_map, Function.comp_def, hcomm] using h
+  rw [Matrix.map_mul, hR] at h
+  simpa only [Matrix.map_map, Function.comp_def, hcomm] using h
 
 end Semiring
 
@@ -126,9 +117,8 @@ theorem mul_eq_pow_smul_one_of_map_eq_pow_smul [DecidableEq κ] {ι : A →+* B}
     (hι : Function.Injective ι) {c : A} {a b : ℕ} {M : (Matrix κ κ B)ˣ} {U U' : Matrix κ κ A}
     (hU : U.map ι = ι c ^ a • M.val) (hU' : U'.map ι = ι c ^ b • M⁻¹.val) :
     U * U' = c ^ (a + b) • (1 : Matrix κ κ A) := by
-  have hm : (U * U').map ι = U.map ι * U'.map ι := Matrix.ext (ι.map_matrix_mul U U')
   apply Matrix.map_injective hι; dsimp only
-  rw [hm, hU, hU', smul_mul_smul, ← pow_add, M.mul_inv]
+  rw [Matrix.map_mul, hU, hU', smul_mul_smul, ← pow_add, M.mul_inv]
   ext i j; by_cases hij : i = j <;> simp [hij]
 
 /-- If `U` lifts `c ^ a • M` along injective `ι`, `gA` and `g` are compatible,
@@ -138,18 +128,17 @@ theorem smul_mul_map_eq_of_map_eq_pow_smul {ι : A →+* B} (hι : Function.Inje
     {c r : A} (hcr : g (ι c) * ι r = ι c) {a : ℕ} {R_A U : Matrix κ κ A} {M : Matrix κ κ B}
     (hU : U.map ι = ι c ^ a • M) (hM : R_A.map ι * M.map g = M) :
     (r ^ a • R_A) * U.map gA = U := by
-  have hm : ((r ^ a • R_A) * U.map gA).map ι = _ := Matrix.ext (ι.map_matrix_mul _ _)
   have hUg : (U.map gA).map ι = g (ι c) ^ a • M.map g := by
     ext i j; simpa [hcomp] using congrArg g (congrFun (congrFun hU i) j)
   have hR : (r ^ a • R_A).map ι = ι r ^ a • R_A.map ι := by ext i j; simp
   apply Matrix.map_injective hι; dsimp only
-  rw [hm, hR, hUg, smul_mul_smul, ← mul_pow, mul_comm (ι r), hcr, hM, hU]
+  rw [Matrix.map_mul, hR, hUg, smul_mul_smul, ← mul_pow, mul_comm (ι r), hcr, hM, hU]
 
 /-- If `U` lifts `(e * τ) ^ a • M`, `φ(ι τ) = ι(e * τ * v)`, `φA e ∈ S` has inverse `w ∈ S`, and
-`X, X'` over `S` are mutual inverses with `X.map ι = M⁻¹ * φ(M)`, then `F = (φA e) ^ a • X` and
-`F' = w ^ a • X'` lie over `S`, satisfy `F' * F = F * F' = 1`, and give
-`U.map φA = v ^ a • (U * F)`. -/
-theorem exists_frob_transition_of_map_eq_pow_smul [DecidableEq κ] {ι : A →+* B}
+`X, X'` over `S` are mutual inverses with `X.map ι = M⁻¹ * φ(M)`, then the Frobenius transition
+matrices `F = (φA e) ^ a • X` and `F' = w ^ a • X'` lie over `S`, satisfy `F' * F = F * F' = 1`,
+and give `U.map φA = v ^ a • (U * F)`. -/
+theorem exists_map_eq_pow_smul_mul_of_map_eq_pow_smul [DecidableEq κ] {ι : A →+* B}
     (hι : Function.Injective ι) {φA : A →+* A} {φ : B →+* B}
     (hcomp : ∀ x, ι (φA x) = φ (ι x)) {S : Subsemiring A} {e τ v w : A} {a : ℕ}
     {M : (Matrix κ κ B)ˣ} {U : Matrix κ κ A} (hU : U.map ι = ι (e * τ) ^ a • M.val)
@@ -168,8 +157,7 @@ theorem exists_frob_transition_of_map_eq_pow_smul [DecidableEq κ] {ι : A →+*
   have hF : (φA e ^ a • X).map ι = φ (ι e) ^ a • (M⁻¹.val * M.val.map φ) := by
     ext i j; simpa [hcomp] using congrArg (φ (ι e) ^ a * ·) (congrFun (congrFun hX i) j)
   have hmul : (U * (φA e ^ a • X)).map ι = (ι (e * τ) * φ (ι e)) ^ a • M.val.map φ := by
-    have h1 : (U * (φA e ^ a • X)).map ι = _ := Matrix.ext (ι.map_matrix_mul _ _)
-    rw [h1, hU, hF, smul_mul_smul, ← mul_pow, ← mul_assoc, M.mul_inv, one_mul]
+    rw [Matrix.map_mul, hU, hF, smul_mul_smul, ← mul_pow, ← mul_assoc, M.mul_inv, one_mul]
   dsimp only; rw [hUφ]; ext i j
   have he := congrFun (congrFun hmul i) j
   simp only [Matrix.map_apply, Matrix.smul_apply, smul_eq_mul, map_mul, map_pow] at he ⊢
