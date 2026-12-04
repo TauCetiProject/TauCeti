@@ -188,6 +188,7 @@ theorem LieEquiv.toLieAlgCatIso_toLieEquiv {L K : Type u} [LieRing L] [LieAlgebr
   exact congrFun (LieEquiv.coe_toLieHom e) x
 
 /-- Composition of Lie equivalences commutes with passage to categorical isomorphisms. -/
+@[simp]
 theorem LieEquiv.toLieAlgCatIso_trans {L K M : Type u} [LieRing L] [LieAlgebra R L]
     [LieRing K] [LieAlgebra R K] [LieRing M] [LieAlgebra R M]
     (e : L ≃ₗ⁅R⁆ K) (f : K ≃ₗ⁅R⁆ M) :
