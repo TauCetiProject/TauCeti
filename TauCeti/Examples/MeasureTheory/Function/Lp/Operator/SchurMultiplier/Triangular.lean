@@ -8,13 +8,14 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # Examples: the triangular truncation of the constant kernel on `[0, 1]`
 
 On `[0, 1]` (Lebesgue measure restricted to `[0, 1]`) let `A = T_1` be the integral operator of
-the constant kernel `1`, and let `M = 1_{x < y}` be the indicator of the upper triangle. The Schur
-multiplier `S_M` truncates the kernel of `A` to the triangle:
+the constant kernel `1`, and let `M = 1_{x < y}` be the indicator of the strict upper triangle.
+The Schur multiplier `S_M` truncates the kernel of `A` to the triangle:
 
 * `k_{S_M(A)} = 1_{x < y}` almost everywhere
   (`kernel_schurMultiplierOperator_triangleSymbol_constKernelOperator_ae`);
@@ -38,24 +39,30 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 /-- Lebesgue measure on `[0, 1]`. -/
 abbrev unitIntervalMeasure : Measure ℝ := volume.restrict (Icc (0 : ℝ) 1)
 
-/-- The upper triangle `{(x, y) | x < y}`. -/
-def upperTriangle : Set (ℝ × ℝ) := {p | p.1 < p.2}
+/-- The strict upper triangle `{(x, y) | x < y}`. -/
+def strictUpperTriangle : Set (ℝ × ℝ) := {p | p.1 < p.2}
 
 @[simp]
-theorem mem_upperTriangle {p : ℝ × ℝ} : p ∈ upperTriangle ↔ p.1 < p.2 := Iff.rfl
+theorem mem_strictUpperTriangle {p : ℝ × ℝ} : p ∈ strictUpperTriangle ↔ p.1 < p.2 := Iff.rfl
 
-theorem measurableSet_upperTriangle : MeasurableSet upperTriangle :=
+theorem measurableSet_strictUpperTriangle : MeasurableSet strictUpperTriangle :=
   measurableSet_lt measurable_fst measurable_snd
+
+/-- The slice of the strict upper triangle at `x` is `(x, ∞)`. -/
+theorem preimage_mk_strictUpperTriangle (x : ℝ) : Prod.mk x ⁻¹' strictUpperTriangle = Ioi x := by
+  ext
+  simp
 
 variable (𝕜) in
 /-- The triangular-truncation symbol `M = 1_{x < y}` in `L^∞([0, 1]²)`. -/
 def triangleSymbol : Lp 𝕜 ∞ (unitIntervalMeasure.prod unitIntervalMeasure) :=
-  linftyIndicator _ 𝕜 upperTriangle measurableSet_upperTriangle
+  linftyIndicator _ 𝕜 strictUpperTriangle measurableSet_strictUpperTriangle
 
 /-- The symbol `M` is almost everywhere the indicator `1_{x < y}`. -/
 theorem coeFn_triangleSymbol :
-    triangleSymbol 𝕜 =ᵐ[unitIntervalMeasure.prod unitIntervalMeasure] upperTriangle.indicator 1 :=
-  coeFn_linftyIndicator measurableSet_upperTriangle
+    triangleSymbol 𝕜
+      =ᵐ[unitIntervalMeasure.prod unitIntervalMeasure] strictUpperTriangle.indicator 1 :=
+  coeFn_linftyIndicator measurableSet_strictUpperTriangle
 
 variable (𝕜) in
 /-- The constant kernel `1` in `L²([0, 1]²)`. -/
@@ -79,20 +86,10 @@ theorem kernel_constKernelOperator :
     SchattenClass.kernel (constKernelOperator 𝕜) = constKernel 𝕜 := by
   rw [constKernelOperator, ← kernelUnitary_symm_apply, LinearIsometryEquiv.symm_apply_apply]
 
-/-- For `0 ≤ x`, the part of `(x, ∞)` inside `[0, 1]` is `(x, 1]`. -/
-private theorem Ioi_inter_Icc_zero_one {x : ℝ} (hx : 0 ≤ x) : Ioi x ∩ Icc 0 1 = Ioc x 1 := by
-  ext y
-  simp only [mem_inter_iff, mem_Ioi, mem_Icc, mem_Ioc]
-  constructor
-  · rintro ⟨hxy, -, hy1⟩
-    exact ⟨hxy, hy1⟩
-  · rintro ⟨hxy, hy1⟩
-    exact ⟨hxy, hx.trans hxy.le, hy1⟩
-
 /-- **The truncated kernel.** `k_{S_M(T_1)} = 1_{x < y}` almost everywhere. -/
 theorem kernel_schurMultiplierOperator_triangleSymbol_constKernelOperator_ae :
     SchattenClass.kernel (schurMultiplierOperator (triangleSymbol 𝕜) (constKernelOperator 𝕜))
-      =ᵐ[unitIntervalMeasure.prod unitIntervalMeasure] upperTriangle.indicator 1 := by
+      =ᵐ[unitIntervalMeasure.prod unitIntervalMeasure] strictUpperTriangle.indicator 1 := by
   filter_upwards [SchattenClass.kernel_schurMultiplierOperator_ae (triangleSymbol 𝕜)
       (constKernelOperator 𝕜), coeFn_triangleSymbol (𝕜 := 𝕜), coeFn_constKernel (𝕜 := 𝕜)]
     with z hz hM h1
@@ -120,18 +117,19 @@ theorem coeFn_schurMultiplierOperator_triangleSymbol_constKernelOperator
         by_cases hxy : x < y <;> simp [hxy]
     _ = ∫ y in Ioc x 1, g y := by
         rw [integral_indicator measurableSet_Ioi, Measure.restrict_restrict measurableSet_Ioi,
-          Ioi_inter_Icc_zero_one hx01.1]
+          Ioi_inter_Icc_of_le hx01.1]
 
-/-- The upper triangle of `[0, 1]²` has area `1/2`. -/
-theorem prod_upperTriangle :
-    (unitIntervalMeasure.prod unitIntervalMeasure) upperTriangle = ENNReal.ofReal (1 / 2) := by
-  rw [Measure.prod_apply measurableSet_upperTriangle]
+/-- The strict upper triangle of `[0, 1]²` has area `1/2`. -/
+theorem prod_apply_strictUpperTriangle :
+    (unitIntervalMeasure.prod unitIntervalMeasure) strictUpperTriangle
+      = ENNReal.ofReal (1 / 2) := by
+  rw [Measure.prod_apply measurableSet_strictUpperTriangle]
   have hslice : ∀ x ∈ Icc (0 : ℝ) 1,
-      unitIntervalMeasure (Prod.mk x ⁻¹' upperTriangle) = ENNReal.ofReal (1 - x) := by
+      unitIntervalMeasure (Prod.mk x ⁻¹' strictUpperTriangle) = ENNReal.ofReal (1 - x) := by
     intro x hx
-    rw [Measure.restrict_apply (measurableSet_upperTriangle.preimage measurable_prodMk_left),
-      show Prod.mk x ⁻¹' upperTriangle = Ioi x from rfl, Ioi_inter_Icc_zero_one hx.1,
-      Real.volume_Ioc]
+    rw [Measure.restrict_apply
+        (measurableSet_strictUpperTriangle.preimage measurable_prodMk_left),
+      preimage_mk_strictUpperTriangle, Ioi_inter_Icc_of_le hx.1, Real.volume_Ioc]
   rw [setLIntegral_congr_fun measurableSet_Icc hslice,
     ← ofReal_integral_eq_lintegral_ofReal]
   · congr 1
@@ -146,15 +144,17 @@ theorem prod_upperTriangle :
 /-- **The Hilbert–Schmidt norm of the truncation**: `‖S_M(T_1)‖₂² = ∫∫ 1_{x < y} = 1/2`. -/
 theorem norm_schurMultiplierOperator_triangleSymbol_constKernelOperator_sq :
     ‖schurMultiplierOperator (triangleSymbol 𝕜) (constKernelOperator 𝕜)‖ ^ 2 = 1 / 2 := by
-  have hfin : (unitIntervalMeasure.prod unitIntervalMeasure) upperTriangle ≠ ∞ := by
-    rw [prod_upperTriangle]
+  have hfin : (unitIntervalMeasure.prod unitIntervalMeasure) strictUpperTriangle ≠ ∞ := by
+    rw [prod_apply_strictUpperTriangle]
     exact ENNReal.ofReal_ne_top
   have hk : SchattenClass.kernel (schurMultiplierOperator (triangleSymbol 𝕜)
-      (constKernelOperator 𝕜)) = indicatorConstLp 2 measurableSet_upperTriangle hfin (1 : 𝕜) :=
+      (constKernelOperator 𝕜))
+        = indicatorConstLp 2 measurableSet_strictUpperTriangle hfin (1 : 𝕜) :=
     Lp.ext (kernel_schurMultiplierOperator_triangleSymbol_constKernelOperator_ae.trans
       (indicatorConstLp_coeFn).symm)
   rw [← SchattenClass.norm_kernel, hk, norm_indicatorConstLp (by norm_num) (by norm_num)]
-  simp only [Measure.real, prod_upperTriangle, norm_one, one_mul, ENNReal.toReal_ofNat]
+  simp only [Measure.real, prod_apply_strictUpperTriangle, norm_one, one_mul,
+    ENNReal.toReal_ofNat]
   rw [ENNReal.toReal_ofReal (by norm_num), ← Real.sqrt_eq_rpow, Real.sq_sqrt (by norm_num)]
 
 end TauCeti.Examples.SchurMultiplier
