@@ -48,7 +48,7 @@ theorem eval₂_comp_C_mul_X {S : Type*} [Semiring S] {f : R →+* S} {β : S} {
   induction Q using Polynomial.induction_on' with
   | add p q hp hq => simp only [add_comp, eval₂_add, hp, hq]
   | monomial n a =>
-    rw [monomial_comp_C_mul_X, eval₂_monomial, eval₂_monomial, map_mul, map_pow, hcomm.mul_pow,
-      mul_assoc]
+    rw [monomial_comp_C_mul_X]
+    simp [hcomm.mul_pow, mul_assoc]
 
 end Polynomial

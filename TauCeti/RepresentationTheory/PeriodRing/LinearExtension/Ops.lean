@@ -21,10 +21,8 @@ properties of `ρ.periodLinearExt B E hbij` applied to `ρ.periodInvariantsEnd B
   operators `φ ⊗ f` corresponds to multiplication of their `B`-linear extensions.
 * `Representation.periodLinearExt_twist`: under a character twist witnessed by a period unit
   `u : Bˣ` with `φ (u⁻¹ : Bˣ) = c * (u⁻¹ : Bˣ)`, the `B`-linear extension scales by `c`.
-* `Representation.commute_baseChange_periodLinearExt` and
-  `Representation.commute_baseChange_lsmul_periodLinearExt`: the base change of a `G`-equivariant
-  endomorphism (in particular, left scalar multiplication `Algebra.lsmul F F V a`) commuting with
-  `f` commutes with the `B`-linear extension of `φ ⊗ f`.
+* `Representation.commute_baseChange_periodLinearExt`: the base change of a `G`-equivariant
+  endomorphism commuting with `f` commutes with the `B`-linear extension of `φ ⊗ f`.
 * `LinearMap.liftBaseChange_comp_periodLinearExt`: the `B`-bilinear scalar extension of a
   `G`-equivariant bilinear map intertwining `f₁, f₂, f₃` intertwines their `B`-linear extensions.
 
@@ -135,23 +133,6 @@ theorem commute_baseChange_periodLinearExt (ρ : Representation F G V)
   simp only [periodInvariantsEnd_apply_coe]
   rw [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_map, LinearMap.map_lTensor,
     ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, hcomm.eq]
-
-/-- If `ρ` and `f` commute with left multiplication by `a : R`, then
-`(Algebra.lsmul F F V a).baseChange B` commutes with the `B`-linear extension of `φ ⊗ f`. -/
-theorem commute_baseChange_lsmul_periodLinearExt {R : Type*} [CommSemiring R] [Algebra F R]
-    [Module R V] [IsScalarTower F R V] (ρ : Representation F G V)
-    (hbij : Function.Bijective (ρ.periodComparison B E)) (φ : B →ₐ[F] B) (f : Module.End F V)
-    (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B e)
-    (hmem : ∀ x ∈ ρ.periodInvariants B E,
-      TensorProduct.map φ.toLinearMap f x ∈ ρ.periodInvariants B E)
-    (a : R) (hρa : ∀ g (v : V), ρ g (a • v) = a • ρ g v) (hfa : ∀ (v : V), f (a • v) = a • f v) :
-    Commute ((Algebra.lsmul F F V a).baseChange B)
-      (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) := by
-  let g : ρ.IntertwiningMap ρ :=
-    { toLinearMap := Algebra.lsmul F F V a
-      isIntertwining' := fun x ↦ LinearMap.ext fun v ↦ (hρa x v).symm }
-  exact commute_baseChange_periodLinearExt (B := B) (E := E) ρ hbij φ f g hφE hmem
-    (LinearMap.ext fun v ↦ (hfa v).symm)
 
 end Representation
 
