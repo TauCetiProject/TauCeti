@@ -68,7 +68,7 @@ conjugates the subgroup into the unitary matrices.
 public section
 
 open Matrix Pointwise
-open scoped MatrixOrder
+open scoped MatrixOrder ComplexOrder
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
