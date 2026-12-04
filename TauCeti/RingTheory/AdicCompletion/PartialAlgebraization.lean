@@ -96,7 +96,7 @@ structure PartialAlgebraization (A : Type u) [CommRing A] [IsLocalRing A]
   [noetherianB : IsNoetherianRing B]
   [completeB : IsAdicComplete (maximalIdeal B) B]
   /-- The base has smaller Krull dimension than `A`. -/
-  lowerDimension : ringKrullDim B < ringKrullDim A
+  ringKrullDim_lt : ringKrullDim B < ringKrullDim A
   /-- The finite type model over the base. -/
   C : Type u
   [ringC : CommRing C]
@@ -106,7 +106,7 @@ structure PartialAlgebraization (A : Type u) [CommRing A] [IsLocalRing A]
   n : Ideal C
   [maximalN : n.IsMaximal]
   /-- The point `n` lies over the closed point of the base. -/
-  liesOver : n.comap (algebraMap B C) = maximalIdeal B
+  comap_algebraMap_eq : n.comap (algebraMap B C) = maximalIdeal B
   /-- The identification of `A` with the completion of the local ring of the model at `n`. -/
   completionEquiv :
     AdicCompletion (maximalIdeal (Localization.AtPrime n)) (Localization.AtPrime n) ≃+* A
@@ -207,6 +207,9 @@ variable {κ : Type w} (s : κ → Finset ι)
 @[simp] theorem finsetInf_modelIdeals (k : κ) :
     (P.finsetInf s).modelIdeals k = (s k).inf P.modelIdeals := (rfl)
 
+/-- `finsetInf` keeps the map from the local model to `A`. -/
+@[simp] theorem finsetInf_toCompletion : (P.finsetInf s).toCompletion = P.toCompletion := (rfl)
+
 end finsetInf
 
 /-- Transport a presentation along a ring isomorphism `e : A ≃+* A'`, carrying each ideal to its
@@ -215,7 +218,7 @@ image under `e`, with the same base and model. -/
     [IsNoetherianRing A'] [IsAdicComplete (maximalIdeal A') A'] (e : A ≃+* A') :
     PartialAlgebraization A' fun i ↦ (I i).map e where
   __ := P
-  lowerDimension := (ringKrullDim_eq_of_ringEquiv e).symm ▸ P.lowerDimension
+  ringKrullDim_lt := (ringKrullDim_eq_of_ringEquiv e).symm ▸ P.ringKrullDim_lt
   completionEquiv := P.completionEquiv.trans e
   ideals_eq i := by
     rw [RingEquiv.toRingHom_trans', RingHom.comp_assoc, ← Ideal.map_map, P.ideals_eq i,
@@ -242,12 +245,16 @@ variable {A' : Type u} [CommRing A'] [IsLocalRing A'] [IsNoetherianRing A']
 /-- `ofRingEquiv` keeps the model ideals. -/
 @[simp] theorem ofRingEquiv_modelIdeals : (P.ofRingEquiv e).modelIdeals = P.modelIdeals := (rfl)
 
+/-- `ofRingEquiv e` composes the map from the local model to `A` with `e`. -/
+@[simp] theorem ofRingEquiv_toCompletion :
+    (P.ofRingEquiv e).toCompletion = (e : A →+* A').comp P.toCompletion := (rfl)
+
 end ofRingEquiv
 
 /-- The ring of a partial algebraization has positive Krull dimension: the base is a nonzero
 ring, so its dimension is nonnegative. -/
 theorem ringKrullDim_pos (P : PartialAlgebraization A I) : 0 < ringKrullDim A :=
-  ringKrullDim_nonneg_of_nontrivial.trans_lt P.lowerDimension
+  ringKrullDim_nonneg_of_nontrivial.trans_lt P.ringKrullDim_lt
 
 /-- A partial algebraization witnesses partial algebraizability. -/
 theorem isPartiallyAlgebraizable (P : PartialAlgebraization A I) : IsPartiallyAlgebraizable A I :=
@@ -309,18 +316,18 @@ theorem isPartiallyAlgebraizable_map_algebraMap_mvPowerSeries [Nonempty σ] {ι 
     IsPartiallyAlgebraizable (MvPowerSeries σ k)
       fun i ↦ (J i).map (algebraMap (MvPolynomial σ k) (MvPowerSeries σ k)) := by
   refine ⟨{ B := k
-            lowerDimension := by
+            ringKrullDim_lt := by
               rw [ringKrullDim_eq_zero_of_field]
               exact MvPowerSeries.ringKrullDim_pos k σ
             C := MvPolynomial σ k
             n := MvPolynomial.idealOfVars σ k
-            liesOver := ?_
-            completionEquiv := adicCompletionLocalizationEquivMvPowerSeries k σ
+            comap_algebraMap_eq := ?_
+            completionEquiv := (adicCompletionLocalizationEquivMvPowerSeries k σ).toRingEquiv
             modelIdeals i := (J i).map (algebraMap _ _)
             ideals_eq i := ?_ }⟩
   · ext x
     simp [← MvPolynomial.ker_constantCoeff, MvPolynomial.algebraMap_eq]
-  · have h : ((adicCompletionLocalizationEquivMvPowerSeries k σ).toRingHom.comp
+  · have h : ((adicCompletionLocalizationEquivMvPowerSeries k σ).toRingEquiv.toRingHom.comp
         (algebraMap (Localization.AtPrime (MvPolynomial.idealOfVars σ k)) _)).comp
           (algebraMap _ _) = algebraMap (MvPolynomial σ k) (MvPowerSeries σ k) :=
       RingHom.ext (adicCompletionLocalizationEquivMvPowerSeries_algebraMap k σ)

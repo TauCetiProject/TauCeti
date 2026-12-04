@@ -180,12 +180,13 @@ namespace TauCeti
 variable (k σ : Type*) [Field k] [Finite σ]
 
 /-- The completion of the local ring of the polynomial ring `k[X_i]` at the origin is the formal
-power-series ring `k⟦X_i⟧`. -/
+power-series ring `k⟦X_i⟧`, as `k[X_i]`-algebras. -/
 noncomputable def adicCompletionLocalizationEquivMvPowerSeries :
     AdicCompletion (IsLocalRing.maximalIdeal (Localization.AtPrime (MvPolynomial.idealOfVars σ k)))
-      (Localization.AtPrime (MvPolynomial.idealOfVars σ k)) ≃+* MvPowerSeries σ k :=
-  (AdicCompletion.equivMaximalIdealOfAtPrime _ _).symm.toRingEquiv.trans
-    (MvPowerSeries.toAdicCompletionAlgEquiv σ k).symm.toRingEquiv
+      (Localization.AtPrime (MvPolynomial.idealOfVars σ k)) ≃ₐ[MvPolynomial σ k]
+      MvPowerSeries σ k :=
+  (AdicCompletion.equivMaximalIdealOfAtPrime _ _).symm.trans
+    (MvPowerSeries.toAdicCompletionAlgEquiv σ k).symm
 
 /-- The isomorphism `adicCompletionLocalizationEquivMvPowerSeries` restricts on polynomials to
 their inclusion into power series. -/
@@ -194,10 +195,6 @@ theorem adicCompletionLocalizationEquivMvPowerSeries_algebraMap (p : MvPolynomia
     adicCompletionLocalizationEquivMvPowerSeries k σ
         (algebraMap _ _ (algebraMap _ (Localization.AtPrime (MvPolynomial.idealOfVars σ k)) p)) =
       algebraMap (MvPolynomial σ k) (MvPowerSeries σ k) p := by
-  -- Invert both isomorphisms; each fixes (the images of) polynomials.
-  simp only [adicCompletionLocalizationEquivMvPowerSeries, RingEquiv.trans_apply,
-    AlgEquiv.coe_toRingEquiv]
-  rw [AlgEquiv.symm_apply_eq, AlgEquiv.symm_apply_eq, AlgEquiv.commutes]
-  simp [AdicCompletion.algebraMap_apply]
+  rw [← IsScalarTower.algebraMap_apply, AlgEquiv.commutes]
 
 end TauCeti
