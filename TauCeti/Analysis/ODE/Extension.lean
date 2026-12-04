@@ -42,7 +42,9 @@ The same holds at a finite left endpoint `a`, by reversing time.
 * `TauCeti.ode_exists_gt_of_mapClusterPt`: the extension criterion at a finite right endpoint,
   and `TauCeti.ode_exists_lt_of_mapClusterPt` at a finite left endpoint.
 * `TauCeti.ode_hasDerivAt_comp_neg` and `TauCeti.ode_lipschitzOnWith_neg`: reversing time turns
-  a solution, and the Lipschitz bound in the state, into those of `z' t = -V (-t, z t)`.
+  a solution, and the Lipschitz bound in the state, into those of `z' t = -V (-t, z t)`;
+  `TauCeti.ode_isOpen_neg` and `TauCeti.ode_continuousOn_neg` carry openness of `U` and
+  continuity of `V` on it over to the reflected set `{(t, x) | (-t, x) ∈ U}`.
 * `TauCeti.ode_exists_gt_of_frequently_mem` and `TauCeti.ode_exists_lt_of_frequently_mem`:
   a solution returning to a compact set of states near the endpoint extends past it.
 * `TauCeti.ode_eventually_prodMk_notMem_nhdsLT` and `TauCeti.ode_eventually_prodMk_notMem_nhdsGT`:
@@ -140,6 +142,20 @@ theorem ode_lipschitzOnWith_neg {t : ℝ} {x : E}
   exact ⟨K, (fun p : ℝ × E ↦ (-p.1, p.2)) ⁻¹' s,
     (by fun_prop : Continuous fun p : ℝ × E ↦ (-p.1, p.2)).continuousAt.preimage_mem_nhds hs,
     fun r ↦ (hK (-r)).neg⟩
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- **Time reversal of the domain.** The reflected set `{(t, x) | (-t, x) ∈ U}` of an open set
+`U` is open. -/
+theorem ode_isOpen_neg (hU : IsOpen U) : IsOpen {p : ℝ × E | (-p.1, p.2) ∈ U} :=
+  hU.preimage (by fun_prop)
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- **Time reversal of continuity.** If `V` is continuous on `U`, then the time-reversed field
+`(t, x) ↦ -V (-t, x)` is continuous on the reflected set `{(t, x) | (-t, x) ∈ U}`. -/
+theorem ode_continuousOn_neg (hVc : ContinuousOn V U) :
+    ContinuousOn (fun p : ℝ × E ↦ -V (-p.1, p.2)) {p | (-p.1, p.2) ∈ U} :=
+  (hVc.comp (by fun_prop : Continuous fun p : ℝ × E ↦ (-p.1, p.2)).continuousOn
+    fun _ hp ↦ hp).neg
 
 /-- **The finite-endpoint extension criterion at the left endpoint.** Let `γ` solve
 `γ' t = V (t, γ t)` on `Ioo a b` and accumulate at `y` as `t → a⁺`. If `V` is continuous near

@@ -165,18 +165,6 @@ private theorem hasDerivAt_neg_and_mem
   fun s hs ↦ ⟨ode_hasDerivAt_comp_neg (fun u hu ↦ (hz u hu).1) s hs,
     (hz (-s) ⟨by linarith [hs.2], by linarith [hs.1]⟩).2⟩
 
-omit [NormedSpace ℝ E] in
-/-- The reflected set `{(t, x) | (-t, x) ∈ U}` of an open set is open. -/
-private theorem isOpen_neg_domain (hU : IsOpen U) : IsOpen {p : ℝ × E | (-p.1, p.2) ∈ U} :=
-  hU.preimage (by fun_prop)
-
-omit [NormedSpace ℝ E] in
-/-- The time-reversed field of a field continuous on `U` is continuous on the reflected set. -/
-private theorem continuousOn_neg_field (hVc : ContinuousOn V U) :
-    ContinuousOn (fun p : ℝ × E ↦ -V (-p.1, p.2)) {p | (-p.1, p.2) ∈ U} :=
-  (hVc.comp (by fun_prop : Continuous fun p : ℝ × E ↦ (-p.1, p.2)).continuousOn
-    fun _ hp ↦ hp).neg
-
 private theorem neg_odeMaximalInterval_subset :
     -odeMaximalInterval V U t₀ x₀ ⊆
       odeMaximalInterval (fun p ↦ -V (-p.1, p.2)) {p | (-p.1, p.2) ∈ U} (-t₀) x₀ := by
@@ -387,7 +375,7 @@ theorem not_mapClusterPt_nhdsGT_odeMaximalSolution
   rw [← isLUB_neg', neg_odeMaximalInterval] at ha
   refine not_mapClusterPt_nhdsLT_odeMaximalSolution (V := fun p ↦ -V (-p.1, p.2))
     (U := {p | (-p.1, p.2) ∈ U}) (fun _ hp ↦ ode_lipschitzOnWith_neg (hVL _ hp))
-    (isOpen_neg_domain hU) (continuousOn_neg_field hVc) ha (y := y)
+    (ode_isOpen_neg hU) (ode_continuousOn_neg hVc) ha (y := y)
     (by simpa using hy) ?_
   refine MapClusterPt.of_comp (φ := Neg.neg) (p := 𝓝[>] a)
     (by simpa using tendsto_neg_nhdsGT_neg (a := -a)) ?_
@@ -440,7 +428,7 @@ theorem mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ioc (h₀ : (t₀, x₀) �
   rw [← Set.neg_mem_neg, neg_odeMaximalInterval]
   refine mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ico (V := fun p ↦ -V (-p.1, p.2))
     (U := {p | (-p.1, p.2) ∈ U}) (fun _ hp ↦ ode_lipschitzOnWith_neg (hVL _ hp))
-    (isOpen_neg_domain hU) (continuousOn_neg_field hVc) (by simpa using h₀) (neg_le_neg ha)
+    (ode_isOpen_neg hU) (ode_continuousOn_neg hVc) (by simpa using h₀) (neg_le_neg ha)
     (hC.image hσ) ?_ ?_
   · rintro _ ⟨p, hp, rfl⟩
     simpa using hCU hp
