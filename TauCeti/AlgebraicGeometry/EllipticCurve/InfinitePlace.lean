@@ -31,8 +31,10 @@ by the real embedding and then extending coefficients along `algebraMap ℝ ℂ`
 theorem map_embedding_of_isReal {K : Type*} [Field K] (W : WeierstrassCurve K)
     {v : InfinitePlace K} (hv : v.IsReal) :
     W.map v.embedding = (W.map (v.embedding_of_isReal hv)).map (algebraMap ℝ ℂ) := by
-  have h : (algebraMap ℝ ℂ).comp (v.embedding_of_isReal hv) = v.embedding :=
-    RingHom.ext (v.embedding_of_isReal_apply hv)
+  have h : (algebraMap ℝ ℂ).comp (v.embedding_of_isReal hv) = v.embedding := by
+    apply RingHom.ext
+    intro x
+    simpa only [RingHom.comp_apply, Complex.coe_algebraMap] using v.embedding_of_isReal_apply hv x
   rw [map_map, h]
 
 end WeierstrassCurve
