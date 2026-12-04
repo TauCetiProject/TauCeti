@@ -275,11 +275,7 @@ theorem map_comp_barTwistingCochainEquiv_symm {E : Type uE} [NonUnitalRing E] [M
   -- `ψ` preserves degrees, so it commutes with the Koszul twists.
   have hψ : (ψ : D →ₗ[R] E) ∘ₗ (InternalGrading.ofDecomposition 𝒟).koszulTwist 1 =
       (InternalGrading.ofDecomposition ℰ).koszulTwist 1 ∘ₗ (ψ : D →ₗ[R] E) :=
-    LinearMap.ext fun a ↦ (LinearMap.IsHomogeneous.koszulTwist_apply_zero
-      (G := InternalGrading.ofDecomposition 𝒟) (H := InternalGrading.ofDecomposition ℰ)
-      (f := (ψ : D →ₗ[R] E)) (LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ by
-        rw [InternalGrading.ofDecomposition_piece] at hx ⊢
-        simpa only [add_zero, LinearMap.coe_ofClass] using GradedFunLike.map_mem ψ hx) 1 a).symm
+    LinearMap.ext (ψ.map_koszulTwist 1)
   simp only [barTwistingCochainEquiv_symm_apply, hΔ.map_comp_cofreeLift, ← LinearMap.comp_assoc,
     hψ]
 
