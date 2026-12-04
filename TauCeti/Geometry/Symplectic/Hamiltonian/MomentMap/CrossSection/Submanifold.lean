@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Coadjoint.Height
+public import TauCeti.Geometry.Manifold.RegularValue.Level.Open
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Basic
-public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Submanifold
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Basic
 
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
