@@ -226,9 +226,52 @@ theorem twistCounitIso_inv_hom_apply (X : WeilDeligneCat.{u} E W deg q) (x : X) 
   isoMk_inv_hom_apply (X := (twist χ hχ).obj ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])).obj X))
     (Y := X) (LinearEquiv.refl E X) _ _ x
 
--- The coherence proofs chain the evaluation lemmas with `Eq.trans` rather than `simp`: they are
--- stated on the normalised objects, while the goals mention `(𝟭 _).obj X` and
--- `(twist _ ⋙ twist _).obj X`, whose carriers are not reducibly the same.
+
+section Coherence
+
+variable {X Y : WeilDeligneCat.{u} E W deg q}
+
+/-! The following evaluation lemmas are stated on the objects `(𝟭 _).obj X` and
+`(twist _ ⋙ twist _).obj X` that occur in the coherence obligations of `twistEquivalence`. They
+are not simp lemmas, as their left-hand sides are not in simp normal form. -/
+
+omit [SeparatelyContinuousMul W] in
+theorem id_map_hom_apply (f : X ⟶ Y) (x : ((𝟭 (WeilDeligneCat.{u} E W deg q)).obj X)) :
+    Hom.hom (X := (𝟭 _).obj X) (Y := (𝟭 _).obj Y) ((𝟭 _).map f) x = f.hom x :=
+  (rfl)
+
+theorem twist_comp_twist_inv_map_hom_apply (f : X ⟶ Y)
+    (x : ((twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).obj X)) :
+    Hom.hom (X := (twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).obj X)
+      (Y := (twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).obj Y)
+      ((twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).map f) x = f.hom x :=
+  (twist_map_hom_apply χ⁻¹ _ ((twist χ hχ).map f) x).trans (twist_map_hom_apply χ hχ f x)
+
+theorem twist_inv_comp_twist_map_hom_apply (f : X ⟶ Y)
+    (x : (((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj X)) :
+    Hom.hom (X := ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj X)
+      (Y := ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj Y)
+      (((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).map f) x = f.hom x :=
+  (twist_map_hom_apply χ hχ ((twist χ⁻¹ _).map f) x).trans (twist_map_hom_apply χ⁻¹ _ f x)
+
+theorem twistUnitIso_hom_hom_apply' (X : WeilDeligneCat.{u} E W deg q)
+    (x : ((𝟭 (WeilDeligneCat.{u} E W deg q)).obj X)) :
+    Hom.hom (X := (𝟭 _).obj X) (Y := (twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).obj X)
+      (twistUnitIso χ hχ X).hom x = x :=
+  twistUnitIso_hom_hom_apply χ hχ X x
+
+theorem twistCounitIso_hom_hom_apply' (X : WeilDeligneCat.{u} E W deg q)
+    (x : (((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj X)) :
+    Hom.hom (X := ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj X) (Y := (𝟭 _).obj X)
+      (twistCounitIso χ hχ X).hom x = x :=
+  twistCounitIso_hom_hom_apply χ hχ X x
+
+end Coherence
+
+-- The coherence proofs rewrite with the evaluation lemmas of the `Coherence` section, stated on
+-- the objects `(𝟭 _).obj X` and `(twist _ ⋙ twist _).obj X` occurring in the goals. Each rewrite
+-- changes the type of the evaluated vector, so the final step, where a lemma would have to match
+-- across such a change, is an `exact` with a named lemma.
 /-- **Twisting is an auto-equivalence**: the twist by `χ` has inverse the twist by `χ⁻¹`, and
 the unit and counit act as the identity on underlying spaces. -/
 -- `@[expose]`: the evaluation lemmas for its unit and counit below are stated on the objects
@@ -237,24 +280,20 @@ the unit and counit act as the identity on underlying spaces. -/
 def twistEquivalence : WeilDeligneCat.{u} E W deg q ≌ WeilDeligneCat.{u} E W deg q where
   functor := twist χ hχ
   inverse := (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))
-  unitIso := NatIso.ofComponents (twistUnitIso χ hχ) fun {X Y} f ↦
+  unitIso := NatIso.ofComponents (twistUnitIso χ hχ) fun f ↦
     ConcreteCategory.hom_ext _ _ fun x ↦ by
-      simp only [CategoryTheory.comp_apply]
-      exact (twistUnitIso_hom_hom_apply χ hχ Y _).trans
-        ((twist_map_hom_apply _ _ _ _).trans ((twist_map_hom_apply χ hχ f _).trans
-          (congrArg f.hom (twistUnitIso_hom_hom_apply χ hχ X x)))).symm
-  counitIso := NatIso.ofComponents (twistCounitIso χ hχ) fun {X Y} f ↦
+      rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, twist_comp_twist_inv_map_hom_apply,
+        id_map_hom_apply, twistUnitIso_hom_hom_apply', twistUnitIso_hom_hom_apply']
+  counitIso := NatIso.ofComponents (twistCounitIso χ hχ) fun f ↦
     ConcreteCategory.hom_ext _ _ fun x ↦ by
-      simp only [CategoryTheory.comp_apply]
-      exact ((twistCounitIso_hom_hom_apply χ hχ Y _).trans
-        ((twist_map_hom_apply χ hχ ((twist χ⁻¹ _).map f) _).trans
-        (twist_map_hom_apply _ _ f _))).trans
-        (congrArg f.hom (twistCounitIso_hom_hom_apply χ hχ X x)).symm
+      rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, twistCounitIso_hom_hom_apply',
+        twistCounitIso_hom_hom_apply', twist_inv_comp_twist_map_hom_apply]
+      exact (id_map_hom_apply f x).symm
   functor_unitIso_comp X := ConcreteCategory.hom_ext _ _ fun x ↦ by
-    simp only [CategoryTheory.comp_apply, CategoryTheory.id_apply]
-    exact (twistCounitIso_hom_hom_apply χ hχ ((twist χ hχ).obj X) _).trans
-      ((twist_map_hom_apply χ hχ (twistUnitIso χ hχ X).hom _).trans
-        (twistUnitIso_hom_hom_apply χ hχ X x))
+    simp only [CategoryTheory.comp_apply, CategoryTheory.id_apply, NatIso.ofComponents_hom_app]
+    rw [twistCounitIso_hom_hom_apply']
+    exact (twist_map_hom_apply χ hχ (twistUnitIso χ hχ X).hom x).trans
+      (twistUnitIso_hom_hom_apply χ hχ X x)
 
 @[simp]
 theorem twistEquivalence_functor :

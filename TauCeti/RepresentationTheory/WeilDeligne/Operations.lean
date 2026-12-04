@@ -227,6 +227,18 @@ theorem Hom.coprod_unique (h : Hom (D₁.prod D₁') D₃) :
     (h.comp (Hom.inl D₁ D₁')).coprod (h.comp (Hom.inr D₁ D₁')) = h :=
   Hom.ext (LinearMap.ext fun x ↦ by simp [← map_add])
 
+/-- Precomposing a pairing precomposes both components. -/
+theorem Hom.prod_comp {V₄ : Type*} [AddCommGroup V₄] [Module E V₄]
+    {D₄ : WeilDeligneParameter E W V₄ deg q} (f : Hom D₃ D₁) (g : Hom D₃ D₁') (h : Hom D₄ D₃) :
+    (f.prod g).comp h = (f.comp h).prod (g.comp h) :=
+  Hom.ext (LinearMap.ext fun _ ↦ by simp)
+
+/-- Postcomposing a copairing postcomposes both components. -/
+theorem Hom.comp_coprod {V₄ : Type*} [AddCommGroup V₄] [Module E V₄]
+    {D₄ : WeilDeligneParameter E W V₄ deg q} (f : Hom D₁ D₃) (g : Hom D₁' D₃) (h : Hom D₃ D₄) :
+    h.comp (f.coprod g) = (h.comp f).coprod (h.comp g) :=
+  Hom.ext (LinearMap.ext fun _ ↦ by simp)
+
 /-- The direct sum of two isomorphisms of parameters. -/
 def Iso.prodCongr (f : Iso D₁ D₂) (g : Iso D₁' D₂') : Iso (D₁.prod D₁') (D₂.prod D₂') :=
   Iso.ofBijective (f.toHom.prodMap g.toHom) (by
