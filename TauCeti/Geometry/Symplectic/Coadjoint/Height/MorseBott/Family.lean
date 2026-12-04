@@ -305,10 +305,14 @@ theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_finsum
 /-- **On a full flag manifold every critical orbit of a height has the same Euler characteristic.**
 Let `T` be a maximal torus of a compact connected Lie group `G`, `B` an invariant form with trivial
 left radical, and `μ`, `X` in the Lie algebra `𝔱` of `T`, such that the coadjoint stabilizer of
-`B (e μ)` is `T`, so that its orbit `O` is the full flag manifold `G ⧸ T`. Then the critical orbits
-`Z_G(X) · [n_w]` of the height `f_X` are homeomorphic to each other, and for each of them
+`B (e μ)` is `T`, so that its orbit `O` is the full flag manifold `G ⧸ T`. Then for each critical
+orbit `Z_G(X) · [n_w]` of the height `f_X`
 
-`χ(O) = |W_X \ W / W_μ| · χ(Z_G(X) · [n_w])`. -/
+`χ(O) = |W_X \ W / W_μ| · χ(Z_G(X) · [n_w])`.
+
+The terms of the sum formula `eulerChar_quotient_stabilizer_coadjointRepresentation_eq_finsum` are
+equal because the critical orbits are homeomorphic to each other
+(`nonempty_homeomorph_doubleCosetQuotientEquivOrbitCriticalPoints`). -/
 theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_natCard_mul
     {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
