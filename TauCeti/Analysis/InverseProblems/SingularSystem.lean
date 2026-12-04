@@ -137,13 +137,9 @@ theorem adjoint_apply_eq_zero_iff (h : IsSingularSystem K σ e g) {y : Y} :
 theorem ker_eq_orthogonal_span (h : IsSingularSystem K σ e g) :
     LinearMap.ker (K : X →ₗ[𝕜] Y) = (Submodule.span 𝕜 (Set.range e))ᗮ := by
   ext x
-  rw [LinearMap.mem_ker, coe_coe, h.apply_eq_zero_iff, Submodule.mem_orthogonal]
-  refine ⟨fun hx u hu ↦ ?_, fun hx i ↦ hx _ (Submodule.subset_span ⟨i, rfl⟩)⟩
-  induction hu using Submodule.span_induction with
-  | mem _ hv => obtain ⟨i, rfl⟩ := hv; exact hx i
-  | zero => exact inner_zero_left _
-  | add _ _ _ _ h₁ h₂ => rw [inner_add_left, h₁, h₂, add_zero]
-  | smul a _ _ h₁ => rw [inner_smul_left, h₁, mul_zero]
+  rw [LinearMap.mem_ker, coe_coe, h.apply_eq_zero_iff, ← Submodule.span_singleton_le_iff_mem,
+    ← Submodule.isOrtho_iff_le, Submodule.isOrtho_comm, Submodule.isOrtho_span]
+  simp
 
 /-- The sum of a convergent series along the right singular vectors is orthogonal to the kernel
 of `K`. -/
@@ -174,8 +170,7 @@ theorem hasSum_smul_g (h : IsSingularSystem K σ e g) (x : X) :
 /-- The norm of `K x` in singular coordinates: `‖K x‖² = ∑ σᵢ² |⟪eᵢ, x⟫|²`. -/
 theorem hasSum_norm_apply_sq (h : IsSingularSystem K σ e g) (x : X) :
     HasSum (fun i ↦ σ i ^ 2 * ‖⟪e i, x⟫_𝕜‖ ^ 2) (‖K x‖ ^ 2) := by
-  simpa only [norm_mul, RCLike.norm_ofReal, abs_of_pos (h.pos _), mul_pow] using
-    h.orthonormal_g.hasSum_norm_sq_of_hasSum (h.hasSum_smul_g x)
+  simpa [mul_pow] using h.orthonormal_g.hasSum_norm_sq_of_hasSum (h.hasSum_smul_g x)
 
 /-- Every `x` orthogonal to the kernel of `K` is the sum of its expansion `∑ ⟪eᵢ, x⟫ eᵢ` along the
 right singular vectors. -/
@@ -245,8 +240,7 @@ theorem exists_hasSum_picard (h : IsSingularSystem K σ e g) {y : Y}
   set c : ι → 𝕜 := fun i ↦ (σ i : 𝕜)⁻¹ * ⟪g i, y⟫_𝕜 with hc
   have hcs : Summable fun i ↦ ‖c i‖ ^ 2 := by
     refine hs.congr fun i ↦ ?_
-    rw [hc, norm_mul, norm_inv, RCLike.norm_ofReal, abs_of_pos (h.pos i), mul_pow, inv_pow,
-      inv_mul_eq_div]
+    simp [hc, mul_pow, div_eq_inv_mul]
   obtain ⟨x, hx⟩ := h.orthonormal_e.exists_hasSum_of_summable_norm_sq hcs
   set v := y - K x
   have hv : adjoint K v = 0 := h.adjoint_apply_eq_zero_iff.mpr fun i ↦ by
@@ -270,12 +264,11 @@ theorem exists_eq_image_iff_picard (h : IsSingularSystem K σ e g) (y : Y) :
   have hfwd : (∃ x, K x = y) → y ∈ (LinearMap.ker (adjoint K : Y →ₗ[𝕜] X))ᗮ ∧
       Summable fun i ↦ ‖⟪g i, y⟫_𝕜‖ ^ 2 / σ i ^ 2 := by
     rintro ⟨x, rfl⟩
-    refine ⟨(Submodule.mem_orthogonal _ _).mpr fun v hv ↦ ?_, ?_⟩
-    · rw [LinearMap.mem_ker, coe_coe] at hv
-      rw [← adjoint_inner_left, hv, inner_zero_left]
-    · refine (h.orthonormal_e.inner_products_summable x).congr fun i ↦ ?_
-      rw [h.inner_g_apply, norm_mul, RCLike.norm_ofReal, abs_of_pos (h.pos i), mul_pow,
-        mul_div_cancel_left₀ _ (pow_ne_zero 2 (h.pos i).ne')]
+    refine ⟨?_, (h.orthonormal_e.inner_products_summable x).congr fun i ↦ ?_⟩
+    · -- `(ker K*)ᗮ = (range K)ᗮᗮ` contains the range of `K`.
+      have hx := Submodule.le_orthogonal_orthogonal K.range ⟨x, rfl⟩
+      rwa [orthogonal_range] at hx
+    · simp [h.inner_g_apply, mul_pow, (h.pos i).ne']
   refine ⟨⟨hfwd, fun hy ↦ ?_⟩, fun hy ↦ h.exists_hasSum_picard (hfwd hy).1 (hfwd hy).2⟩
   obtain ⟨x, -, hx, -⟩ := h.exists_hasSum_picard hy.1 hy.2
   exact ⟨x, hx⟩
