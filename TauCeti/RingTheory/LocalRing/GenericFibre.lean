@@ -54,12 +54,12 @@ finite over `O`, and Nakayama's lemma over the precomplete ring `O`
 
 * `TauCeti.finite_quotient_of_forall_lt_mem`: a quotient of `A` by a prime `q` not containing `x`,
   such that every prime strictly containing `q` contains `x`, is finite over `O`.
-* `Ideal.finite_quotient_under_of_isMaximal`: for a maximal ideal `𝔪` of the generic fibre,
-  `A ⧸ (𝔪 ∩ A)` is finite over `O`.
-* `Ideal.isIntegral_algebraMap_quotient_of_isMaximal`: the image of `A` in the residue field
-  `C ⧸ 𝔪` is integral over `O`.
-* `Ideal.finite_quotient_of_isMaximal`: the residue field `C ⧸ 𝔪` is finite over every
-  `O`-algebra `K` in which `ϖ` is a unit and over which `C` is an algebra compatibly.
+* `Ideal.finite_quotient_under_of_isMaximal_of_isLocalization_away`: for a maximal ideal `𝔪` of
+  the generic fibre, `A ⧸ (𝔪 ∩ A)` is finite over `O`.
+* `Ideal.isIntegral_algebraMap_quotient_of_isMaximal_of_isLocalization_away`: the image of `A` in
+  the residue field `C ⧸ 𝔪` is integral over `O`.
+* `Ideal.finite_quotient_of_isMaximal_of_isLocalization_away`: the residue field `C ⧸ 𝔪` is finite
+  over every `O`-algebra `K` in which `ϖ` is a unit and over which `C` is an algebra compatibly.
 * `TauCeti.exists_isMaximal_under_eq_ker`: conversely, for a field `K` which is a localization of
   `O` inverting `ϖ`, such as its fraction field, the kernel of an `O`-algebra map from `A` to a
   field algebraic over `K` is `𝔪 ∩ A` for a maximal ideal `𝔪` of `C`.
@@ -125,8 +125,8 @@ variable {C : Type*} [CommRing C] [Algebra A C] [IsLocalization.Away (algebraMap
 its maximal ideal, with residue field finite over `O`, and let `ϖ` lie in the maximal ideal of `O`.
 For every maximal ideal `𝔪` of the generic fibre `C = A[1/ϖ]`, the quotient `A ⧸ (𝔪 ∩ A)` is
 finite over `O`. -/
-theorem _root_.Ideal.finite_quotient_under_of_isMaximal (hϖ : ϖ ∈ maximalIdeal O) :
-    Module.Finite O (A ⧸ 𝔪.under A) := by
+theorem _root_.Ideal.finite_quotient_under_of_isMaximal_of_isLocalization_away
+    (hϖ : ϖ ∈ maximalIdeal O) : Module.Finite O (A ⧸ 𝔪.under A) := by
   refine finite_quotient_of_forall_lt_mem hϖ (fun h ↦ ‹𝔪.IsMaximal›.ne_top ?_)
     fun Q _ h ↦ IsLocalization.Away.mem_of_under_lt _ h
   rw [Ideal.under_def, Ideal.mem_comap] at h
@@ -134,25 +134,26 @@ theorem _root_.Ideal.finite_quotient_under_of_isMaximal (hϖ : ϖ ∈ maximalIde
 
 variable [Algebra O C] [IsScalarTower O A C]
 
-/-- In the setting of `Ideal.finite_quotient_under_of_isMaximal`, the image of every element of
-`A` in the residue field `C ⧸ 𝔪` of a closed point of the generic fibre is integral over `O`: the
-point `A → C ⧸ 𝔪` lands in the integral closure of `O`. -/
-theorem _root_.Ideal.isIntegral_algebraMap_quotient_of_isMaximal (hϖ : ϖ ∈ maximalIdeal O) (a : A) :
-    IsIntegral O (algebraMap A (C ⧸ 𝔪) a) := by
-  have := 𝔪.finite_quotient_under_of_isMaximal (A := A) hϖ
+/-- In the setting of `Ideal.finite_quotient_under_of_isMaximal_of_isLocalization_away`, the image
+of every element of `A` in the residue field `C ⧸ 𝔪` of a closed point of the generic fibre is
+integral over `O`: the point `A → C ⧸ 𝔪` lands in the integral closure of `O`. -/
+theorem _root_.Ideal.isIntegral_algebraMap_quotient_of_isMaximal_of_isLocalization_away
+    (hϖ : ϖ ∈ maximalIdeal O) (a : A) : IsIntegral O (algebraMap A (C ⧸ 𝔪) a) := by
+  have := 𝔪.finite_quotient_under_of_isMaximal_of_isLocalization_away (A := A) hϖ
   rw [IsScalarTower.algebraMap_apply A (A ⧸ 𝔪.under A) (C ⧸ 𝔪)]
   exact (Algebra.IsIntegral.isIntegral _).algebraMap
 
 variable (A) in
 include A in
-/-- In the setting of `Ideal.finite_quotient_under_of_isMaximal`, the residue field `C ⧸ 𝔪` of a
-closed point of the generic fibre `C = A[1/ϖ]` is finite over every `O`-algebra `K` in which `ϖ`
-is a unit and over which `C` is an algebra compatibly with `O`, for instance the fraction field of
-a discrete valuation ring `O` with uniformizer `ϖ`, when `C = K ⊗[O] A`. -/
-theorem _root_.Ideal.finite_quotient_of_isMaximal (hϖ : ϖ ∈ maximalIdeal O) {K : Type*} [CommRing K]
-    [Algebra O K] [Algebra K C] [IsScalarTower O K C] (hK : IsUnit (algebraMap O K ϖ)) :
-    Module.Finite K (C ⧸ 𝔪) := by
-  have := 𝔪.finite_quotient_under_of_isMaximal (A := A) hϖ
+/-- In the setting of `Ideal.finite_quotient_under_of_isMaximal_of_isLocalization_away`, the
+residue field `C ⧸ 𝔪` of a closed point of the generic fibre `C = A[1/ϖ]` is finite over every
+`O`-algebra `K` in which `ϖ` is a unit and over which `C` is an algebra compatibly with `O`, for
+instance the fraction field of a discrete valuation ring `O` with uniformizer `ϖ`, when
+`C = K ⊗[O] A`. -/
+theorem _root_.Ideal.finite_quotient_of_isMaximal_of_isLocalization_away (hϖ : ϖ ∈ maximalIdeal O)
+    {K : Type*} [CommRing K] [Algebra O K] [Algebra K C] [IsScalarTower O K C]
+    (hK : IsUnit (algebraMap O K ϖ)) : Module.Finite K (C ⧸ 𝔪) := by
+  have := 𝔪.finite_quotient_under_of_isMaximal_of_isLocalization_away (A := A) hϖ
   -- The `K`-span of the image of `A ⧸ (𝔪 ∩ A)` is everything, as `C` is generated by `A` and
   -- the inverse of `ϖ`.
   let f := (IsScalarTower.toAlgHom O (A ⧸ 𝔪.under A) (C ⧸ 𝔪)).toLinearMap
