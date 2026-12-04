@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Count
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
 # Brook's lemma and uniqueness of a law given its full conditionals
@@ -50,7 +51,8 @@ satisfies the positivity condition.
   Statist. Soc. Ser. B* 36 (1974), 192–236.
 
 The proofs follow `MSSS/Lattice/MarkovField.lean` of https://github.com/bjbraams/lean-MSSS
-(`brook_factorization`, `eq_of_fullConditional_eq`), recast for densities with values in `ℝ≥0∞`.
+(`brook_factorization`, `eq_of_fullConditional_eq`), recast for `ℝ≥0`-valued densities, with
+normalizers and full conditionals in `ℝ≥0∞`.
 -/
 
 public section
@@ -155,25 +157,6 @@ theorem brook_factorization_of_satisfiesPositivity {n : ℕ} {E : Fin n → Type
   rw [← siteNormalizer_update (y i)]
   exact siteNormalizer_count_ne_zero (hmid i)
 
-/-- Two densities with `π' x * π y = π x * π' y` for every `x`, where `π y ≠ 0`, and with the
-same nonzero finite integral against a measure `μ`, are equal. -/
-theorem eq_of_forall_mul_eq_mul_of_lintegral_eq {α : Type*} [MeasurableSpace α]
-    (μ : Measure α) {π π' : α → ℝ≥0} {y : α}
-    (hy : π y ≠ 0) (hprop : ∀ x, π' x * π y = π x * π' y)
-    (hmass : ∫⁻ x, (π x : ℝ≥0∞) ∂μ = ∫⁻ x, (π' x : ℝ≥0∞) ∂μ)
-    (hmass₀ : ∫⁻ x, (π x : ℝ≥0∞) ∂μ ≠ 0) (hmass₁ : ∫⁻ x, (π x : ℝ≥0∞) ∂μ ≠ ∞) : π = π' := by
-  set c : ℝ≥0 := π' y / π y
-  have hc (x : α) : π' x = c * π x := by
-    rw [div_mul_eq_mul_div, eq_div_iff hy, hprop, mul_comm]
-  have hint : ∫⁻ x, (π' x : ℝ≥0∞) ∂μ = c * ∫⁻ x, (π x : ℝ≥0∞) ∂μ := by
-    simp only [hc, ENNReal.coe_mul]
-    exact lintegral_const_mul' _ _ ENNReal.coe_ne_top
-  have hc1 : (c : ℝ≥0∞) = 1 := by
-    refine (ENNReal.mul_left_inj hmass₀ hmass₁).mp ?_
-    rw [one_mul, ← hint, ← hmass]
-  funext x
-  rw [hc x, ENNReal.coe_eq_one.mp hc1, one_mul]
-
 section Uniqueness
 
 variable {S : Type*} [DecidableEq S] {E : S → Type*} [∀ i, MeasurableSpace (E i)]
@@ -218,7 +201,7 @@ theorem eq_of_fullConditional_eq [Fintype S] (ρ : ∀ i, Measure (E i)) {π π'
     (h : ∀ i x, fullConditional ρ π i x = fullConditional ρ π' i x) : π = π' := by
   rcases isEmpty_or_nonempty (∀ i, E i) with hE | ⟨⟨y⟩⟩
   · exact funext fun x ↦ isEmptyElim x
-  exact eq_of_forall_mul_eq_mul_of_lintegral_eq _ (hπ y)
+  exact eq_of_forall_mul_eq_mul_of_lintegral_eq (hπ y)
     (fun x ↦ mul_eq_mul_of_fullConditional_eq_piecewise (fun _ ↦ hπ _) (fun _ i ↦ hZ i _) h)
     hmass hmass₀ hmass₁
 
@@ -254,7 +237,7 @@ theorem eq_of_fullConditional_eq_of_satisfiesPositivity [Finite S]
         by_cases hj : j ∈ A <;> simp [hj]
     exact mul_eq_mul_of_fullConditional_eq_piecewise hpath
       (fun A _ ↦ ⟨siteNormalizer_count_ne_zero (hpath A), siteNormalizer_count_ne_top hfin⟩) h
-  refine eq_of_forall_mul_eq_mul_of_lintegral_eq Measure.count hy hprop ?_ ?_ ?_
+  refine eq_of_forall_mul_eq_mul_of_lintegral_eq (μ := Measure.count) hy hprop ?_ ?_ ?_
   · rwa [lintegral_count, lintegral_count]
   · rw [lintegral_count]
     exact ((ENNReal.coe_ne_zero.mpr hy).bot_lt.trans_le

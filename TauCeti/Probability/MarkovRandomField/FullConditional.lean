@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Integral.Lebesgue.Dirac
 
 /-!
 # Full conditionals and the positivity condition
@@ -120,11 +121,15 @@ theorem siteNormalizer_count_ne_zero [∀ i, MeasurableSingletonClass (E i)] (hx
     le_tsum (fun z : E i ↦ (π (Function.update x i z) : ℝ≥0∞)) (x i)
 
 /-- With counting measures and finite total mass every normalizer is finite. -/
-theorem siteNormalizer_count_ne_top [∀ i, MeasurableSingletonClass (E i)]
-    (hfin : ∑' y, (π y : ℝ≥0∞) ≠ ∞) : siteNormalizer (fun _ ↦ Measure.count) π i x ≠ ∞ := by
-  rw [siteNormalizer_count]
-  exact ne_top_of_le_ne_top hfin (tsum_comp_le_tsum_of_injective
-    (Function.update_injective x i) fun y ↦ (π y : ℝ≥0∞))
+theorem siteNormalizer_count_ne_top (hfin : ∑' y, (π y : ℝ≥0∞) ≠ ∞) :
+    siteNormalizer (fun _ ↦ Measure.count) π i x ≠ ∞ := by
+  -- without measurable singletons the normalizer is still at most the sum over the fibre
+  have hle : siteNormalizer (fun _ ↦ Measure.count) π i x ≤
+      ∑' z : E i, (π (Function.update x i z) : ℝ≥0∞) := by
+    rw [siteNormalizer_def, Measure.count, lintegral_sum_measure]
+    exact tsum_le_tsum fun z ↦ lintegral_dirac_le z _
+  exact ne_top_of_le_ne_top hfin (hle.trans (tsum_comp_le_tsum_of_injective
+    (Function.update_injective x i) fun y ↦ (π y : ℝ≥0∞)))
 
 /-- Where the normalizer is nonzero and finite, the ratio of two values of the full conditional
 is the ratio of the densities: the normalizer cancels. -/
@@ -252,12 +257,16 @@ theorem marginalMass_ne_zero {x : ∀ i, E i} (hx : π x ≠ 0) (i : S) :
     marginalMass π i (x i) ≠ 0 :=
   ((ENNReal.coe_ne_zero.mpr hx).bot_lt.trans_le (coe_le_marginalMass x i)).ne'
 
+/-- The marginal mass `π(x_i = a)` vanishes exactly when every configuration `x` with
+`x i = a` has mass zero. -/
+theorem marginalMass_eq_zero_iff {i : S} {a : E i} :
+    marginalMass π i a = 0 ↔ ∀ x : ∀ i, E i, x i = a → π x = 0 := by
+  simp [marginalMass_def]
+
 /-- A configuration with a coordinate of zero marginal mass has mass zero. -/
 theorem eq_zero_of_marginalMass_eq_zero {x : ∀ i, E i} {i : S}
-    (hx : marginalMass π i (x i) = 0) : π x = 0 := by
-  have := coe_le_marginalMass (π := π) x i
-  rw [hx, nonpos_iff_eq_zero, ENNReal.coe_eq_zero] at this
-  exact this
+    (hx : marginalMass π i (x i) = 0) : π x = 0 :=
+  marginalMass_eq_zero_iff.1 hx x rfl
 
 /-- Under the positivity condition, a configuration whose coordinates are each taken from a
 configuration of positive mass has positive mass. -/
