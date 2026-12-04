@@ -117,12 +117,9 @@ theorem exists_isProperMap_eventuallyEq_preimage_eq {φ : C(𝔻, 𝔻)} {x : �
     simp only [mem_preimage, mem_singleton_iff, θ, ContinuousMap.coe_mk, Function.comp_apply,
       Homeomorph.symm_apply_eq, ← hfk, hg, k.injective.eq_iff]
   refine ⟨θ, hθp, hθφ, hfib, fun o ↦ ?_⟩
-  have hθfin : (θ ⁻¹' {φ x}).Finite := hfib ▸ finite_singleton x
-  have hθfin' : hθfin.toFinset = {x} := by
-    ext
-    simp [hfib]
-  rw [o.degree_eq_sum_localIndex o Complex.finrank_real_complex Complex.finrank_real_complex hθp
-    hθfin, hθfin', Finset.sum_singleton]
+  rw [← o.localDegree_eq_degree o Complex.finrank_real_complex Complex.finrank_real_complex hθp
+    (φ x), o.localDegree_eq_localIndex o Complex.finrank_real_complex Complex.finrank_real_complex
+    θ hfib]
   exact o.localIndex_congr o Complex.finrank_real_complex hθφ
 
 end TauCeti.Complex.UnitDisc
