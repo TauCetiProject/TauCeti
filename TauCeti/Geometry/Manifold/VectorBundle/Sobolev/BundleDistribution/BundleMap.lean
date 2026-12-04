@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.Banach
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundleMap
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp
 
 /-!
@@ -45,11 +45,12 @@ test (`TauCeti.SquareChartPartition.continuous_besselPotentialToDistribution_app
 graph theorem applies (`LinearMap.continuous_of_injective_comp_eq`), as for the identification of
 the spaces of two partitions (`TauCeti.SquareChartPartition.besselPotentialSpaceCongr`).
 
-A fibre metric and a smooth positive density identify `V` with its dual density bundle
-`V →L |Λ|` by a smooth bundle isomorphism. Its transpose identifies the distributional sections of
-`V`, the functionals on the tests of `V →L |Λ|`, with the functionals on the tests of `V`, which
-are the distributional sections of `V* ⊗ |Λ|`. Through `besselPotentialMapDualEquiv` this
-transports the bilinear density duality `H^{-s,q}(V* ⊗ |Λ|) ≃ (H^{s,p}(V))*`
+This file does not build an identification of `V` with its dual density bundle `V →L |Λ|`. Given
+such a smooth bundle isomorphism, for instance one built from a fibre metric and a smooth positive
+density, its transpose would identify the distributional sections of `V`, the functionals on the
+tests of `V →L |Λ|`, with the functionals on the tests of `V`, which are the distributional
+sections of `V* ⊗ |Λ|`. Through `besselPotentialMapDualEquiv` it would then transport the bilinear
+density duality `H^{-s,q}(V* ⊗ |Λ|) ≃ (H^{s,p}(V))*`
 (`TauCeti.FiniteBundleAtlas.besselPotentialDualEquiv`) to a duality between `H^{-s,q}(V)` and
 `H^{s,p}(V)`.
 
@@ -202,8 +203,7 @@ functionals on the tests of `V₂` to functionals on the tests of `V₁`. It is 
 `H^{s,p} → H^{s,p}` from the Bessel-potential space of a square chart partition `A` of `V₂` to that
 of a square chart partition `B` of `V₁`: an element goes to the element representing the transpose
 of the functional it represents
-(`TauCeti.SquareChartPartition.besselPotentialToDistribution_besselPotentialMapDual`). Continuity
-comes from the closed graph theorem. -/
+(`TauCeti.SquareChartPartition.besselPotentialToDistribution_besselPotentialMapDual`). -/
 def besselPotentialMapDual (s : ℝ) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     A.besselPotentialSpace s p →L[ℝ] B.besselPotentialSpace s p :=
   ⟨A.besselPotentialMapDualLinearMap B hϕ s hp hp_top,
