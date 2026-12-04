@@ -9,14 +9,15 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import TauCeti.GroupTheory.SemidirectProduct.TwistedRoot
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
 # Norm homomorphisms on semidirect products
 
 Let a finite group `Q` act on a group `N` via `φ : Q →* MulAut N`, and let `ν : N →* A` be a monoid
 homomorphism into a commutative monoid `A`. The **norm homomorphism**
-`SemidirectProduct.normHom φ ν : N ⋊[φ] Q →* A` sends `s` to `∏ τ : Q, ν (φ τ s.left)`.
+`MonoidHom.normHom φ ν : N ⋊[φ] Q →* A` sends `s` to `∏ τ : Q, ν (φ τ s.left)`.
 
 Because the twist by `a.right` in `(a * b).left = a.left * φ a.right b.left` permutes `Q`,
 `normHom φ ν` is a monoid homomorphism. When `σ : Q` generates `Q` (`Subgroup.zpowers σ = ⊤`), the
@@ -26,18 +27,15 @@ descends on the coset of `σ` (`MonoidHom.DescendsOnCoset`) to `ν` restricted t
 
 ## Main results
 
-* `SemidirectProduct.normHom`: the norm homomorphism `s ↦ ∏ τ : Q, ν (φ τ s.left)`.
-* `SemidirectProduct.normHom_apply`, `SemidirectProduct.normHom_inl`,
-  `SemidirectProduct.normHom_inr`, `SemidirectProduct.normHom_eq_pow_card`: evaluation formulas.
-* `SemidirectProduct.comp_normHom`, `SemidirectProduct.normHom_one`,
-  `SemidirectProduct.normHom_mul`: functoriality and pointwise multiplicativity in `ν`.
-* `SemidirectProduct.map_left_pow`:
-  `ν (s ^ k).left = ∏ i ∈ Finset.range k, ν ((φ s.right ^ i) s.left)`.
-* `SemidirectProduct.normHom_eq_map_left_pow_orderOf`: when `Subgroup.zpowers σ = ⊤` and
-  `s.right = σ`, `normHom φ ν s = ν (s ^ orderOf σ).left`.
-* `SemidirectProduct.descendsOnCoset_normHom` and
-  `SemidirectProduct.normHom_inl_mul_inr_of_isTwistedRoot`: coset descent to `N^σ` and evaluation
-  on twisted roots `inl (ρ γ) * inr σ`.
+* `MonoidHom.normHom`: the norm homomorphism `s ↦ ∏ τ : Q, ν (φ τ s.left)`.
+* `MonoidHom.normHom_apply`, `MonoidHom.normHom_inl`, `MonoidHom.normHom_inr`,
+  `MonoidHom.normHom_eq_pow_card`: evaluation formulas.
+* `MonoidHom.comp_normHom`, `MonoidHom.normHom_one`, `MonoidHom.normHom_mul`: functoriality and
+  pointwise multiplicativity in `ν`.
+* `MonoidHom.normHom_eq_map_left_pow_orderOf`: when `Subgroup.zpowers σ = ⊤` and `s.right = σ`,
+  `normHom φ ν s = ν (s ^ orderOf σ).left`.
+* `MonoidHom.descendsOnCoset_normHom` and `MonoidHom.normHom_inl_mul_inr_of_isTwistedRoot`:
+  coset descent to `N^σ` and evaluation on twisted roots `inl (ρ γ) * inr σ`.
 
 ## References
 
@@ -51,9 +49,9 @@ descends on the coset of `σ` (`MonoidHom.DescendsOnCoset`) to `ν` restricted t
 
 public section
 
-namespace SemidirectProduct
+namespace MonoidHom
 
-section Basic
+open SemidirectProduct
 
 variable {N Q A : Type*} [Group N] [Group Q] [Fintype Q] [CommMonoid A]
 
@@ -69,23 +67,22 @@ def normHom (φ : Q →* MulAut N) (ν : N →* A) : N ⋊[φ] Q →* A where
     rw [← Equiv.prod_comp (Equiv.mulRight a.right) fun τ : Q ↦ ν (φ τ b.left)]
     simp [map_mul]
 
-/-- Evaluation of `SemidirectProduct.normHom` at `s : N ⋊[φ] Q`. -/
+/-- Evaluation of `MonoidHom.normHom` at `s : N ⋊[φ] Q`. -/
 @[simp]
 theorem normHom_apply (φ : Q →* MulAut N) (ν : N →* A) (s : N ⋊[φ] Q) :
     normHom φ ν s = ∏ τ : Q, ν (φ τ s.left) := by rfl
 
-/-- On `inl x`, `SemidirectProduct.normHom` is the product of `ν` over the `Q`-orbit of `x`. -/
+/-- On `inl x`, `MonoidHom.normHom` is the product of `ν` over the `Q`-orbit of `x`. -/
 @[simp]
 theorem normHom_inl (φ : Q →* MulAut N) (ν : N →* A) (x : N) :
-    normHom φ ν (inl x) = ∏ τ : Q, ν (φ τ x) := by rfl
+    normHom φ ν (SemidirectProduct.inl x) = ∏ τ : Q, ν (φ τ x) := by rfl
 
-/-- `SemidirectProduct.normHom` is trivial on the acting group `Q`. -/
+/-- `MonoidHom.normHom` is trivial on the acting group `Q`. -/
 @[simp]
 theorem normHom_inr (φ : Q →* MulAut N) (ν : N →* A) (q : Q) :
-    normHom φ ν (inr q) = 1 := by simp [normHom_apply]
+    normHom φ ν (SemidirectProduct.inr q) = 1 := by simp [normHom_apply]
 
-/-- Post-composition with a monoid homomorphism `f : A →* B` commutes with
-`SemidirectProduct.normHom`. -/
+/-- Post-composition with a monoid homomorphism `f : A →* B` commutes with `MonoidHom.normHom`. -/
 theorem comp_normHom {B : Type*} [CommMonoid B] (φ : Q →* MulAut N) (ν : N →* A) (f : A →* B) :
     f.comp (normHom φ ν) = normHom φ (f.comp ν) := by ext s; simp [map_prod]
 
@@ -93,63 +90,42 @@ theorem comp_normHom {B : Type*} [CommMonoid B] (φ : Q →* MulAut N) (ν : N �
 @[simp]
 theorem normHom_one (φ : Q →* MulAut N) : normHom φ (1 : N →* A) = 1 := by ext s; simp
 
-/-- `SemidirectProduct.normHom` is multiplicative in `ν`. -/
+/-- `MonoidHom.normHom` is multiplicative in `ν`. -/
 @[simp]
 theorem normHom_mul (φ : Q →* MulAut N) (ν₁ ν₂ : N →* A) :
     normHom φ (ν₁ * ν₂) = normHom φ ν₁ * normHom φ ν₂ := by ext s; simp [Finset.prod_mul_distrib]
 
-/-- If `ν` is invariant under the `Q`-action `φ`, then `normHom φ ν s = ν s.left ^ |Q|`. -/
-theorem normHom_eq_pow_card (φ : Q →* MulAut N) (ν : N →* A)
-    (hν : ∀ (τ : Q) (x : N), ν (φ τ x) = ν x) (s : N ⋊[φ] Q) :
+/-- If `ν` is constant on the `Q`-orbit of `s.left`, then `normHom φ ν s = ν s.left ^ |Q|`. -/
+theorem normHom_eq_pow_card (φ : Q →* MulAut N) (ν : N →* A) (s : N ⋊[φ] Q)
+    (hν : ∀ τ : Q, ν (φ τ s.left) = ν s.left) :
     normHom φ ν s = ν s.left ^ Fintype.card Q := by simp [hν]
-
-end Basic
-
-section Descent
-
-variable {N Q A : Type*} [Group N] [Group Q] [CommMonoid A]
-
-/-- For any `s : N ⋊[φ] Q` and `k : ℕ`, applying a homomorphism `ν : N →* A` into a commutative
-monoid to `(s ^ k).left` gives the product of `ν ((φ s.right ^ i) s.left)` for `0 ≤ i < k`. -/
-theorem map_left_pow {φ : Q →* MulAut N} (ν : N →* A) (s : N ⋊[φ] Q) (k : ℕ) :
-    ν (s ^ k).left = ∏ i ∈ Finset.range k, ν ((φ s.right ^ i) s.left) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hright : (s ^ k).right = s.right ^ k := map_pow rightHom s k
-    rw [pow_succ, mul_left, map_mul, ih, Finset.prod_range_succ, hright, map_pow]
 
 /-- If `σ : Q` generates the finite group `Q` and `s` lies over `σ`, then `normHom φ ν s` equals
 `ν (s ^ orderOf σ).left`. -/
-theorem normHom_eq_map_left_pow_orderOf [Fintype Q] {φ : Q →* MulAut N} (ν : N →* A) {σ : Q}
+theorem normHom_eq_map_left_pow_orderOf {φ : Q →* MulAut N} (ν : N →* A) {σ : Q}
     (hσ : Subgroup.zpowers σ = ⊤) {s : N ⋊[φ] Q} (hs : s.right = σ) :
     normHom φ ν s = ν (s ^ orderOf σ).left := by
-  classical
   have hgen : ∀ τ : Q, τ ∈ Subgroup.zpowers σ := fun τ ↦ hσ.symm ▸ Subgroup.mem_top τ
-  rw [normHom_apply, map_left_pow, hs, ← IsCyclic.image_range_orderOf hgen,
-    Finset.prod_image (fun i hi j hj hij ↦
-      pow_injOn_Iio_orderOf (Finset.mem_range.mp hi) (Finset.mem_range.mp hj) hij)]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [map_pow]
+  rw [normHom_apply, map_left_pow ν, hs]
+  simpa only [map_pow] using
+    (TauCeti.prod_range_orderOf_eq_prod σ hgen (fun τ ↦ ν (φ τ s.left))).symm
 
 /-- If `σ : Q` generates the finite group `Q`, then `normHom φ ν` descends on the coset of `σ` to
 the restriction of `ν` to the fixed subgroup `N^σ`. -/
-theorem descendsOnCoset_normHom [Fintype Q] {φ : Q →* MulAut N} (ν : N →* A) {σ : Q}
+theorem descendsOnCoset_normHom {φ : Q →* MulAut N} (ν : N →* A) {σ : Q}
     (hσ : Subgroup.zpowers σ = ⊤) :
     φ.DescendsOnCoset σ (normHom φ ν) (fun γ ↦ ν γ.val) := by
-  rw [MonoidHom.descendsOnCoset_iff_forall]
+  rw [descendsOnCoset_iff_forall]
   intro s γ hs hγ
   rw [normHom_eq_map_left_pow_orderOf ν hσ hs, hγ, left_inl]
 
 /-- If `σ : Q` generates the finite group `Q` and `ρ` is a twisted root function for `σ`, then
 `normHom φ ν` evaluates at the root `inl (ρ γ) * inr σ` to `ν γ`. -/
-theorem normHom_inl_mul_inr_of_isTwistedRoot [Fintype Q] {φ : Q →* MulAut N} (ν : N →* A) {σ : Q}
+theorem normHom_inl_mul_inr_of_isTwistedRoot {φ : Q →* MulAut N} (ν : N →* A) {σ : Q}
     (hσ : Subgroup.zpowers σ = ⊤) {ρ : TauCeti.fixedSubgroup (φ σ).toMonoidHom → N}
     (hρ : φ.IsTwistedRoot σ ρ) (γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom) :
-    normHom φ ν (inl (ρ γ) * inr σ) = ν γ :=
-  MonoidHom.descendsOnCoset_iff_forall.mp (descendsOnCoset_normHom ν hσ) _ γ (by simp)
+    normHom φ ν (SemidirectProduct.inl (ρ γ) * SemidirectProduct.inr σ) = ν γ :=
+  descendsOnCoset_iff_forall.mp (descendsOnCoset_normHom ν hσ) _ γ (by simp)
     (hρ.inl_mul_inr_pow_orderOf γ)
 
-end Descent
-
-end SemidirectProduct
+end MonoidHom
