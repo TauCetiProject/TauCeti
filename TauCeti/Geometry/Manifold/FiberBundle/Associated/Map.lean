@@ -110,16 +110,10 @@ theorem ContMDiffWithinAt.associatedBundleMap (φ : V →[G] W)
       (fun x ↦ TotalSpace.mk' V (b x) (v x)) s x₀) :
     ContMDiffWithinAt IM (IB.prod 𝓘(𝕜, W)) n
       (fun x ↦ TotalSpace.mk' W (b x) (AssociatedBundle.map φ (v x))) s x₀ := by
-  have hsrc := (ManifoldTotalSpace.contMDiff_homeomorph n V
-    (AssociatedBundle G P V) IB).contMDiffAt.comp_contMDiffWithinAt x₀ hv
-  have hmap := ContMDiffWithinAt.associatedBundleTotalSpaceMap
-    (y := fun x ↦ TotalSpace.mk' V (b x) (v x)) φ hφ hsrc
-  have hout := (ManifoldTotalSpace.contMDiff_homeomorph_symm n W
-    (AssociatedBundle G P W) IB).contMDiffAt.comp_contMDiffWithinAt x₀ hmap
-  convert hout using 2 with x
-  obtain ⟨p, w, hw⟩ := AssociatedBundle.exists_mk (v x)
-  simp only [← hw, Function.comp_apply, Homeomorph.symm_apply_apply,
-    AssociatedBundle.totalSpaceMap_mk, AssociatedBundle.map_mk]
+  rw [contMDiffWithinAt_totalSpace_iff, ← ManifoldTotalSpace.contMDiffWithinAt_iff] at hv ⊢
+  simpa only [AssociatedBundle.totalSpaceMap_mk'] using
+    (ContMDiffWithinAt.associatedBundleTotalSpaceMap
+      (y := fun x ↦ TotalSpace.mk' V (b x) (v x)) φ hφ hv)
 
 /-- Applying a smooth equivariant fibre map preserves smoothness of a family at a point. -/
 theorem ContMDiffAt.associatedBundleMap (φ : V →[G] W)

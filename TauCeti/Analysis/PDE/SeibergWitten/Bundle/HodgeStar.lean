@@ -212,12 +212,10 @@ theorem selfDualTwoFormBundleInclusion_mk (s : SpinCStructure F E 4)
 /-- The inclusion of the self-dual two-form fibre is injective. -/
 theorem selfDualTwoFormBundleInclusion_injective (s : SpinCStructure F E 4) (x : X) :
     Function.Injective (s.selfDualTwoFormBundleInclusion o hQ b (x := x)) := by
-  intro a b hab
-  obtain ⟨p, v, rfl⟩ := AssociatedBundle.exists_mk a
-  obtain ⟨w, rfl⟩ := (AssociatedBundle.mk_bijective p).surjective b
-  simp only [selfDualTwoFormBundleInclusion_mk] at hab
-  exact congrArg (AssociatedBundle.mk SpinC p)
-    (Subtype.ext ((AssociatedBundle.mk_bijective p).injective hab))
+  rw [selfDualTwoFormBundleInclusion,
+    AssociatedBundle.coe_continuousLinearMap (G := SpinC) (P := s.P)
+      (selfDualTwoFormModel o hQ b).subtypeL (fun _ _ ↦ rfl) x]
+  exact AssociatedBundle.map_injective _ Subtype.val_injective x
 
 variable (o hQ b) in
 /-- **The Hodge star on the bundle of two-vectors** `Λ²_s x → Λ²_s x` of a `Spinᶜ` structure of
