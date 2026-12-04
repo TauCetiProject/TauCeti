@@ -36,8 +36,7 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
   the trace of `Q` is twice the edge count.
 * `SimpleGraph.card_signlessLapSpectrum`: the spectrum has one entry per vertex.
 * `SimpleGraph.mem_signlessLapSpectrum_iff`: its support is the real matrix spectrum.
-* `SimpleGraph.sum_signlessLapSpectrum`: its sum is twice the edge count, by
-  `Matrix.trace_eq_sum_roots_charpoly_of_splits` and the trace formula for `Q`.
+* `SimpleGraph.sum_signlessLapSpectrum`: its sum is twice the edge count.
 * `SimpleGraph.signlessLapMatrix_apply_self`, `SimpleGraph.signlessLapMatrix_apply_of_ne`: the
   entries of `Q`.
 * `SimpleGraph.isSymm_signlessLapMatrix`, `SimpleGraph.isHermitian_signlessLapMatrix`: `Q` is
@@ -82,7 +81,7 @@ theorem signlessLapMatrix_def (R : Type*) [AddMonoidWithOne R] :
     G.signlessLapMatrix R = G.degMatrix R + G.adjMatrix R :=
   (rfl)
 
-/-- The trace of the signless Laplacian is twice the edge count, by the degree-sum identity. -/
+/-- The trace of the signless Laplacian is twice the number of edges of `G`. -/
 theorem trace_signlessLapMatrix_eq_twice_card_edges (R : Type*) [NonAssocSemiring R] :
     (G.signlessLapMatrix R).trace = 2 * (G.edgeFinset.card : R) := by
   calc
