@@ -17,7 +17,9 @@ matrix is the propagator of the constant coefficient `K`
 (`TauCeti.toEuclideanCLM_diracFundamentalMatrix_const`). Since `K² = |c|² - z²`
 (`TauCeti.diracCoeff_mul_self`), for `κ ≠ 0` with `κ² = |c|² - z²` the fundamental matrix is
 `M_c(t, z) = cosh(tκ) + (sinh(tκ) / κ) K` (`TauCeti.diracFundamentalMatrix_const`), and for
-`z² = |c|²` it is `1 + t K` (`TauCeti.diracFundamentalMatrix_const_of_sq_eq`).
+`z² = |c|²` it is `1 + t K` (`TauCeti.diracFundamentalMatrix_const_of_sq_eq`). At `z = 0` and
+`κ = |c|` this is `M_c(t, 0) = cosh(t|c|) + (sinh(t|c|) / |c|) K` with
+`K = [[Re c, -Im c], [-Im c, -Re c]]` (`TauCeti.diracFundamentalMatrix_const_zero`).
 -/
 
 public section
@@ -54,5 +56,18 @@ theorem diracFundamentalMatrix_const_of_sq_eq (c z : ℂ) (hz : z ^ 2 = (‖c‖
   rw [toEuclideanCLM_diracFundamentalMatrix_const, propagator_const_eq_one_add_of_sq_eq_zero
     (by rw [← map_mul, diracCoeff_mul_self, hz, sub_self, zero_smul, map_zero]), sub_zero]
   simp only [map_add, map_smul, map_one, RCLike.ofReal_eq_complex_ofReal]
+
+/-- **A constant potential at `z = 0`.** For a constant `c`,
+`M_c(t, 0) = cosh(t|c|) + (sinh(t|c|)/|c|) Ω Q_c`, with
+`Ω Q_c = [[Re c, -Im c], [-Im c, -Re c]]`; for `c = 0` both sides are `1`. -/
+theorem diracFundamentalMatrix_const_zero (c : ℂ) (t : ℝ) :
+    diracFundamentalMatrix (fun _ ↦ c) t 0 =
+      (Real.cosh (t * ‖c‖) : ℂ) • 1 + ((Real.sinh (t * ‖c‖) / ‖c‖ : ℝ) : ℂ) •
+        !![(c.re : ℂ), -(c.im : ℂ); -(c.im : ℂ), -(c.re : ℂ)] := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp [← Pi.zero_def, diracFundamentalMatrix_zero_potential, ← Matrix.one_fin_two]
+  rw [diracFundamentalMatrix_const c 0 (κ := ‖c‖) (Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hc))
+    (by ring), diracCoeff_const_zero]
+  norm_cast
 
 end TauCeti

@@ -23,8 +23,11 @@ of basis and the gauge of the scattering matrix gives the scattering matrix
 * `b(t, z) = e^{itz} c sinh(tκ) / κ`,
 * `ρ(t, z) = c sinh(tκ) / (κ cosh(tκ) - iz sinh(tκ))`.
 
-At `z = 0` and `κ = |c|` these give `TauCeti.diracScatteringA_const_zero` and
-`TauCeti.diracScatteringB_const_zero`.
+At `z = 0` and `κ = |c|` the scattering matrix is
+`cosh(t|c|) + (sinh(t|c|) / |c|) [[0, conj c], [c, 0]]`
+(`TauCeti.diracScatteringMatrix_const_zero`), so `a(t, 0) = cosh(t|c|)` and
+`b(t, 0) = (c / |c|) sinh(t|c|)`
+(`TauCeti.diracScatteringA_const_zero`, `TauCeti.diracScatteringB_const_zero`).
 -/
 
 public section
@@ -88,5 +91,31 @@ theorem diracScatteringRho_const (c z : ℂ) {κ : ℂ} (hκ : κ ≠ 0)
   rw [diracScatteringRho_def, diracScatteringA_const c z hκ hκ2, diracScatteringB_const c z hκ hκ2,
     mul_assoc, mul_div_mul_left _ _ (exp_ne_zero _)]
   field_simp
+
+/-- **Constant potentials at `z = 0`.** For the constant potential `q = c`, the scattering matrix
+at `z = 0` is `G(t, 0) = cosh(t|c|) + (sinh(t|c|) / |c|) [[0, conj c], [c, 0]]`. -/
+theorem diracScatteringMatrix_const_zero (c : ℂ) (t : ℝ) :
+    diracScatteringMatrix (fun _ ↦ c) t 0 =
+      (Real.cosh (t * ‖c‖) : ℂ) • 1 + (Real.sinh (t * ‖c‖) / ‖c‖ : ℂ) • !![0, conj c; c, 0] := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp [← Pi.zero_def]
+  rw [diracScatteringMatrix_const c 0 (κ := ‖c‖) (ofReal_ne_zero.2 (norm_ne_zero_iff.2 hc))
+    (by ring)]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- **Constant potentials at `z = 0`.** For the constant potential `q = c`, `a(t, 0) = cosh(t|c|)`.
+-/
+theorem diracScatteringA_const_zero (c : ℂ) (t : ℝ) :
+    diracScatteringA (fun _ ↦ c) t 0 = Real.cosh (t * ‖c‖) := by
+  rw [diracScatteringA_def, diracScatteringMatrix_const_zero]
+  simp
+
+/-- **Constant potentials at `z = 0`.** For the constant potential `q = c`,
+`b(t, 0) = (c / |c|) sinh(t|c|)`. -/
+theorem diracScatteringB_const_zero (c : ℂ) (t : ℝ) :
+    diracScatteringB (fun _ ↦ c) t 0 = c / ‖c‖ * Real.sinh (t * ‖c‖) := by
+  rw [diracScatteringB_def, diracScatteringMatrix_const_zero]
+  simp [div_mul_comm]
 
 end TauCeti

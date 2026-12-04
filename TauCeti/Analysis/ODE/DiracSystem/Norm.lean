@@ -20,10 +20,9 @@ bounded by the same exponential (`TauCeti.norm_diracFundamentalMatrix_apply_le`)
 
 The bound is attained for a constant potential `q = c` at `z = 0`. There the coefficient is the
 constant matrix `K = Ω Q_c = [[Re c, -Im c], [-Im c, -Re c]]`, with `K² = |c|²`, and
-`M_c(t, 0) = cosh(t|c|) + (sinh(t|c|)/|c|) K` (`TauCeti.diracFundamentalMatrix_const_zero`,
-the case `z = 0`, `κ = |c|` of `TauCeti.diracFundamentalMatrix_const`). An eigenvector of `K` for
-the eigenvalue `|c|` is multiplied by `e^{t|c|}`, so `‖M_c(t, 0)‖ = e^{t|c|}`
-(`TauCeti.norm_toEuclideanCLM_diracFundamentalMatrix_const_zero`).
+`M_c(t, 0) = cosh(t|c|) + (sinh(t|c|)/|c|) K` (`TauCeti.diracFundamentalMatrix_const_zero`).
+An eigenvector of `K` for the eigenvalue `|c|` is multiplied by `e^{t|c|}`, so
+`‖M_c(t, 0)‖ = e^{t|c|}` (`TauCeti.norm_toEuclideanCLM_diracFundamentalMatrix_const_zero`).
 
 ## References
 
@@ -66,19 +65,6 @@ theorem norm_diracFundamentalMatrix_apply_le (hq : IntegrableOn q (Icc 0 t)) (ht
     ‖diracFundamentalMatrix q t z i j‖ ≤ Real.exp (t * ‖z‖ + ∫ s in (0 : ℝ)..t, ‖q s‖) :=
   ((norm_apply_le_l2_opNorm _ i j).trans_eq (cstar_norm_def _)).trans
     (norm_toEuclideanCLM_diracFundamentalMatrix_le hq ht z)
-
-/-- **A constant potential at `z = 0`.** For a constant `c`,
-`M_c(t, 0) = cosh(t|c|) + (sinh(t|c|)/|c|) Ω Q_c`, with
-`Ω Q_c = [[Re c, -Im c], [-Im c, -Re c]]`; for `c = 0` both sides are `1`. -/
-theorem diracFundamentalMatrix_const_zero (c : ℂ) (t : ℝ) :
-    diracFundamentalMatrix (fun _ ↦ c) t 0 =
-      (Real.cosh (t * ‖c‖) : ℂ) • 1 + ((Real.sinh (t * ‖c‖) / ‖c‖ : ℝ) : ℂ) •
-        !![(c.re : ℂ), -(c.im : ℂ); -(c.im : ℂ), -(c.re : ℂ)] := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp [← Pi.zero_def, diracFundamentalMatrix_zero_potential, ← Matrix.one_fin_two]
-  rw [diracFundamentalMatrix_const c 0 (κ := ‖c‖) (Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hc))
-    (by ring), diracCoeff_const_zero]
-  norm_cast
 
 /-- An eigenvector of `Ω Q_c` for the eigenvalue `|c|`. -/
 private theorem exists_mulVec_eq_norm_smul (c : ℂ) :

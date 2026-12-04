@@ -9,11 +9,10 @@ public import TauCeti.Analysis.ODE.DiracSystem.Scattering
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
 import TauCeti.Analysis.ODE.DiracSystem.RealPotential
 import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
-import TauCeti.Analysis.ODE.DiracSystem.Scattering.Constant
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
-# The scattering functions of real and constant potentials
+# The scattering functions of real potentials
 
 For a potential `q : ℝ → ℂ` and its scattering functions `a = (G_q)₂₂`, `b = (G_q)₂₁`
 (`TauCeti.diracScatteringA`, `TauCeti.diracScatteringB`):
@@ -33,11 +32,7 @@ For a potential `q : ℝ → ℂ` and its scattering functions `a = (G_q)₂₂`
   (`TauCeti.re_diracScatteringA_I_mul_pos`);
 * `TauCeti.diracScatteringA_spectralParam_zero_of_im_eq_zero`,
   `TauCeti.diracScatteringB_spectralParam_zero_of_im_eq_zero`: at `z = 0`, for a real potential,
-  `a(t, 0) = cosh F(t)` and `b(t, 0) = sinh F(t)` with `F(t) = ∫₀ᵗ Re q`;
-* `TauCeti.diracScatteringMatrix_const_zero`: for a constant potential `q = c` the scattering
-  matrix at `z = 0` is `cosh(t|c|) + (sinh(t|c|) / |c|) [[0, conj c], [c, 0]]`, so
-  `a(t, 0) = cosh(t|c|)` and `b(t, 0) = (c / |c|) sinh(t|c|)`
-  (`TauCeti.diracScatteringA_const_zero`, `TauCeti.diracScatteringB_const_zero`).
+  `a(t, 0) = cosh F(t)` and `b(t, 0) = sinh F(t)` with `F(t) = ∫₀ᵗ Re q`.
 
 ## Implementation notes
 
@@ -45,8 +40,7 @@ The conjugate-potential symmetries come from the dictionary `a = e^{itz} (E + i 
 `b = e^{itz} (E - i E~) / 2` with the Hermite–Biehler functions and from their conjugate-potential
 symmetries (`TauCeti.diracHermiteBiehler_neg_conj_of_eqOn_conj`,
 `TauCeti.diracHermiteBiehlerDirichlet_neg_conj_of_eqOn_conj`), applied to the truncation
-`1_{[0, t]} q` (`TauCeti.diracScatteringMatrix_indicator`). The constant potential at `z = 0` is
-the case `κ = |c|` of `TauCeti.diracScatteringMatrix_const`.
+`1_{[0, t]} q` (`TauCeti.diracScatteringMatrix_indicator`).
 
 ## References
 
@@ -206,31 +200,5 @@ theorem re_diracScatteringA_I_mul_pos (hq : IntegrableOn q (Icc 0 t))
   have hne := diracScatteringA_ne_zero_of_im_nonneg hq ht
     (z := I * s) (by simpa using hs.1)
   exact hne (Complex.ext (by exact hg) (by exact him))
-
-/-- **Constant potentials at `z = 0`.** For the constant potential `q = c`, the scattering matrix
-at `z = 0` is `G(t, 0) = cosh(t|c|) + (sinh(t|c|) / |c|) [[0, conj c], [c, 0]]`. -/
-theorem diracScatteringMatrix_const_zero (c : ℂ) (t : ℝ) :
-    diracScatteringMatrix (fun _ ↦ c) t 0 =
-      (Real.cosh (t * ‖c‖) : ℂ) • 1 + (Real.sinh (t * ‖c‖) / ‖c‖ : ℂ) • !![0, conj c; c, 0] := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp [← Pi.zero_def]
-  rw [diracScatteringMatrix_const c 0 (κ := ‖c‖) (ofReal_ne_zero.2 (norm_ne_zero_iff.2 hc))
-    (by ring)]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
-
-/-- **Constant potentials at `z = 0`.** For the constant potential `q = c`, `a(t, 0) = cosh(t|c|)`.
--/
-theorem diracScatteringA_const_zero (c : ℂ) (t : ℝ) :
-    diracScatteringA (fun _ ↦ c) t 0 = Real.cosh (t * ‖c‖) := by
-  rw [diracScatteringA_def, diracScatteringMatrix_const_zero]
-  simp
-
-/-- **Constant potentials at `z = 0`.** For the constant potential `q = c`,
-`b(t, 0) = (c / |c|) sinh(t|c|)`. -/
-theorem diracScatteringB_const_zero (c : ℂ) (t : ℝ) :
-    diracScatteringB (fun _ ↦ c) t 0 = c / ‖c‖ * Real.sinh (t * ‖c‖) := by
-  rw [diracScatteringB_def, diracScatteringMatrix_const_zero]
-  simp [div_mul_comm]
 
 end TauCeti

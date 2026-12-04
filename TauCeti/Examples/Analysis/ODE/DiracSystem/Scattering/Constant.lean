@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Constant
-import TauCeti.Analysis.ODE.DiracSystem.Scattering.RealPotential.Basic
 
 /-!
 # Checks: the reflection coefficient of a constant potential on `[0, T]`
