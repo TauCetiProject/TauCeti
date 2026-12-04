@@ -37,7 +37,7 @@ module, with its evaluation, to the dual of the base change.
 ## Main definitions
 
 * `TauCeti.FrobeniusModuleCat.extendScalars f h`: base change along `f` with `h : f ∘ σ = σ' ∘ f`,
-  a functor `FrobeniusModuleCat σ ⥤ FrobeniusModuleCat σ'`, with a `Functor.Monoidal` instance.
+  a functor `FrobeniusModuleCat σ ⥤ FrobeniusModuleCat σ'`, with a `Functor.Braided` instance.
 * `TauCeti.FrobeniusModuleCat.extendScalarsCompForgetIso`: base change lifts extension of scalars.
 * `TauCeti.FrobeniusModuleCat.extendScalarsId` and `TauCeti.FrobeniusModuleCat.extendScalarsComp`:
   base change along the identity and along a composite.
@@ -450,6 +450,14 @@ theorem extendScalars_δ_hom_f :
       Functor.OplaxMonoidal.δ (ModuleCat.extendScalars f) M.carrier N.carrier :=
   isoMkOfFrobenius_inv_hom_f _ _
 
+/-- Scalar extension of linearized Frobenius modules is braided (symmetric) monoidal. -/
+noncomputable instance : (extendScalars f h).Braided where
+  braided M N := hom_ext <| by
+    have hb := Functor.LaxBraided.braided (F := ModuleCat.extendScalars f)
+      (X := M.carrier) (Y := N.carrier)
+    simp only [comp_hom_f, extendScalars_μ_hom_f, extendScalars_map_hom_f, braiding_hom_hom_f]
+    exact hb
+
 end Monoidal
 
 section Dual
@@ -465,5 +473,10 @@ instance (M : FrobeniusModuleCat σ) [Module.Projective S M.carrier] :
   ModuleCat.projective_extendScalars_obj f M.carrier
 
 end Dual
+
+/-- The base change of a free module is free. -/
+instance (M : FrobeniusModuleCat σ) [Module.Free S M.carrier] :
+    Module.Free S' ((extendScalars f h).obj M).carrier :=
+  ModuleCat.free_extendScalars_obj f M.carrier
 
 end TauCeti.FrobeniusModuleCat
