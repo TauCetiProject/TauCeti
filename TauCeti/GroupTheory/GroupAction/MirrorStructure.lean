@@ -218,8 +218,13 @@ no topology is put on it here. -/
   Quotient M.setoid
 
 /-- The point `[g, x]` of the unfolding: the point `x` in the copy labelled `g`. -/
-@[expose] def point (g : G) (x : Q) : M.Unfolding :=
+def point (g : G) (x : Q) : M.Unfolding :=
   Quotient.mk M.setoid (g, x)
+
+/-- The class of a pair in the quotient by `M.setoid` is the point it names. -/
+@[simp]
+theorem mk_eq_point (a : G × Q) : Quotient.mk M.setoid a = M.point a.1 a.2 :=
+  (rfl)
 
 @[simp]
 theorem point_eq_point_iff {g h : G} {x y : Q} :
