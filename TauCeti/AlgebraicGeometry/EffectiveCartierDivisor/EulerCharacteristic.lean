@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpectrum
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
 
 /-!
@@ -20,8 +21,10 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
 For an effective Cartier divisor `D = V(I)` on a projective scheme and a line bundle `L`, the
 twisted ideal sequence `0 → L ⊗ I → L → i_* (L|D) → 0` computes the Euler characteristic of
 `L|D` as the difference between those of `L` and `L ⊗ I`. Grothendieck vanishing on `D`
-allows truncation above its dimension. Alternatively, vanishing of `Hⁿ(X, L ⊗ I)` allows
-truncation at `n`; for `n = 1` this computes `dim H⁰(D, L|D)`.
+allows truncation above its dimension; for the structure sheaf of a divisor on a scheme of
+dimension at most `n + 1` this gives `χ(D, 𝒪_D) = χ(𝒪_X) - χ(𝒪_X(-D))`. Alternatively,
+vanishing of `Hⁿ(X, L ⊗ I)` allows truncation at `n`; for `n = 1` this computes
+`dim H⁰(D, L|D)`.
 
 ## References
 
@@ -73,6 +76,20 @@ theorem eulerCharBelow_sub_eulerCharBelow_mul_mk (hI : I.IsEffectiveCartier) {n 
     LineBundleClass.eulerCharBelow_mk, eulerCharBelow_congr k e (n + 1)]
   rw [InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] at h
   exact h
+
+/-- **The Euler characteristic of the structure sheaf of a divisor.** For an effective Cartier
+divisor `D = V(I)` on a projective scheme over a field of dimension at most `n + 1`, the Euler
+characteristic of `𝒪_D` is `χ(𝒪_X) - χ(𝒪_X(-D))`, the ideal class being that of `𝒪_X(-D)`. -/
+theorem eulerCharBelow_one_subscheme (hI : I.IsEffectiveCartier) {n : ℕ}
+    (hdim : topologicalKrullDim X ≤ (n + 1 : ℕ)) :
+    LineBundleClass.eulerCharBelow k (1 : LineBundleClass I.subscheme) (n + 1) =
+      LineBundleClass.eulerCharBelow k (1 : LineBundleClass X) (n + 2) -
+        LineBundleClass.eulerCharBelow k (LineBundleClass.mk hI.toInvertibleSheaf) (n + 2) := by
+  have hC : topologicalKrullDim I.subscheme < (n + 1 : ℕ) :=
+    (hI.topologicalKrullDim_subscheme_le (d := n) hdim).trans_lt
+      (WithBot.coe_lt_coe.mpr (ENat.natCast_lt_natCast.mpr n.lt_succ_self))
+  have h := hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k hC 1
+  rwa [one_mul, LineBundleClass.pullback_one, eq_comm] at h
 
 /-- **Euler characteristics along an effective Cartier divisor, ambient vanishing.** For an
 effective Cartier divisor `D = V(I)` on a projective scheme over a field and line bundles `L` and

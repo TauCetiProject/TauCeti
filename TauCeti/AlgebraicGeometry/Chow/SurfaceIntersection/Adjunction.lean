@@ -9,10 +9,8 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.EulerCharacteri
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProjectivePlane
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 
@@ -85,19 +83,6 @@ section Surface
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
   {I : X.IdealSheafData}
 
-/-- On a projective scheme of dimension at most two, the Euler characteristic of the structure
-sheaf of an effective Cartier divisor `C = V(I)` is `χ(𝒪_X) - χ(𝒪_X(-C))`, the ideal class being
-that of `𝒪_X(-C)`. -/
-private theorem eulerCharBelow_one_subscheme (hdim : topologicalKrullDim X ≤ 2)
-    (hI : I.IsEffectiveCartier) :
-    LineBundleClass.eulerCharBelow k (1 : LineBundleClass I.subscheme) 2 =
-      LineBundleClass.eulerCharBelow k (1 : LineBundleClass X) 3 -
-        LineBundleClass.eulerCharBelow k (LineBundleClass.mk hI.toInvertibleSheaf) 3 := by
-  have hC : topologicalKrullDim I.subscheme < (2 : ℕ) :=
-    (hI.topologicalKrullDim_subscheme_le (d := 1) hdim).trans_lt (by decide)
-  have h := hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k hC 1
-  rwa [one_mul, LineBundleClass.pullback_one, eq_comm] at h
-
 variable [IsIntegral X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 
 /-- **Adjunction without the canonical class.** Let `C = V(I)` be an effective Cartier divisor on
@@ -113,7 +98,8 @@ theorem two_mul_eulerCharBelow_subscheme (hdim : topologicalKrullDim X ≤ 2)
           (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ := by
   set J := LineBundleClass.mk hI.toInvertibleSheaf
   have h := two_mul_eulerCharBelow k hdim J
-  rw [eulerCharBelow_one_subscheme k hdim hI, classIntersectionNumber_inv_inv k hdim,
+  rw [hI.eulerCharBelow_one_subscheme k (n := 1) (by exact_mod_cast hdim),
+    classIntersectionNumber_inv_inv k hdim,
     ofMul_inv, map_neg]
   linarith
 
@@ -178,7 +164,7 @@ theorem two_mul_eulerCharBelow_subscheme_projectivePlane (hV : finrank k V = 3)
   have h₀ := two_mul_eulerCharBelow_zpow_twistingSheaf_one hV 0
   have hd' := two_mul_eulerCharBelow_zpow_twistingSheaf_one hV (-d)
   rw [zpow_zero] at h₀
-  rw [eulerCharBelow_one_subscheme k hdim hI, hd]
+  rw [hI.eulerCharBelow_one_subscheme k (n := 1) (by exact_mod_cast hdim), hd]
   linear_combination h₀ - hd'
 
 /-- **A plane curve has constant global functions.** Let `C = V(I)` be an effective Cartier divisor
