@@ -208,9 +208,7 @@ theorem sq_dvd_eval_cyclotomic_prime_pow_comp_X_add_one_sub {R : Type*} [Ring R]
         (Commute.one_right ((1 + t) ^ p ^ k)).dvd_sub_pow_of_dvd_sub hk 1
     exact hk1.trans (dvd_pow_sub_one_of_dvd (Nat.pow_dvd_pow p hkn))
   have heval_pow (m : ℕ) : ((1 + X : R[X]) ^ m).eval t = (1 + t) ^ m := by
-    induction m with
-    | zero => simp
-    | succ m ih => simp [pow_succ, mul_add, eval_mul_X, ih]
+    simpa [aeval_def, eval₂_eq_eval_map] using map_pow (aeval (R := ℤ) t) (1 + X) m
   have hsum : ((cyclotomic (p ^ (n + 1)) R).comp (X + 1)).eval t - p =
       ∑ i ∈ range p, (((1 + t) ^ p ^ n) ^ i - 1) := by
     rw [cyclotomic_prime_pow_comp_X_add_one_eq_sum, eval_finsetSum]
