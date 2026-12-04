@@ -15,8 +15,10 @@ public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 Let `p : E' ⟶ E` be an epimorphism of quasi-coherent `𝒪_X`-modules on a scheme `X` and `k` a
 natural number. This file constructs the morphism of relative Grassmannians
 `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianComap p k : G(k, E) ⟶ G(k, E')` over `X` and
-proves that it is a closed immersion. On points it composes a rank-`k` quotient of `E` with `p`,
-that is, it takes inverse images of kernels along `p`.
+proves that it is a closed immersion. Over each affine open `U`, on points it sends a rank-`k`
+quotient of `Γ(E, U)` to its composite with the sections of `p`, that is, it takes the kernel to
+its inverse image along `Γ(E', U) → Γ(E, U)`
+(`Module.Grassmannian.toSchemeHom_comp_grassmannianComap`).
 
 Over an affine open `U` of `X`, the map on sections `Γ(E', U) → Γ(E, U)` is surjective
 (`AlgebraicGeometry.Scheme.Modules.Hom.app_surjective_of_epi_of_isAffineOpen`), so it induces the
@@ -149,9 +151,9 @@ private noncomputable def grassmannianComapCocone : Cocone (grassmannianFunctor 
 
 /-- **The relative Grassmannian along a surjection.** An epimorphism `p : E' ⟶ E` of
 quasi-coherent `𝒪_X`-modules induces a morphism of relative Grassmannians `G(k, E) ⟶ G(k, E')`
-over `X` (`AlgebraicGeometry.Scheme.Modules.Hom.grassmannianComap_toBase`), which composes a
-rank-`k` quotient of `E` with `p`. Over each affine open `U` it is the closed immersion induced by
-the surjection `Γ(E', U) → Γ(E, U)`
+over `X` (`AlgebraicGeometry.Scheme.Modules.Hom.grassmannianComap_toBase`). Over each affine
+open `U` it is the closed immersion induced by the surjection `Γ(E', U) → Γ(E, U)`, which sends a
+quotient of `Γ(E, U)` to its composite with the sections of `p`
 (`AlgebraicGeometry.Scheme.Modules.Hom.grassmannianι_grassmannianComap`), and it is a closed
 immersion (`AlgebraicGeometry.Scheme.Modules.Hom.isClosedImmersion_grassmannianComap`). -/
 noncomputable def grassmannianComap : grassmannian E k ⟶ grassmannian E' k :=
@@ -171,22 +173,11 @@ theorem grassmannianι_grassmannianComap (U : X.affineOpens) :
   erw [grassmannianCocone_ι_app] at h
   exact (cancel_epi (eqToHom (grassmannianFunctor_obj E k U))).mp h
 
-/-- Two morphisms out of the relative Grassmannian agree as soon as they agree on the parts over
-all affine opens. -/
-private lemma grassmannian_hom_ext {Y : Scheme.{u}} {f g : grassmannian E k ⟶ Y}
-    (h : ∀ U : X.affineOpens, grassmannianι E k U ≫ f = grassmannianι E k U ≫ g) :
-    f = g := by
-  have := (isColimitGrassmannianCocone E k).hom_ext
-    (f := eqToHom (grassmannianCocone_pt E k) ≫ f)
-    (f' := eqToHom (grassmannianCocone_pt E k) ≫ g)
-    fun U ↦ by simp [grassmannianCocone_ι_app, h U]
-  rwa [cancel_epi] at this
-
 /-- The morphism of relative Grassmannians induced by `p` lies over `X`. -/
 @[reassoc (attr := simp)]
 theorem grassmannianComap_toBase :
     p.grassmannianComap k ≫ grassmannianToBase E' k = grassmannianToBase E k :=
-  grassmannian_hom_ext k fun U ↦ by
+  grassmannian_hom_ext fun U ↦ by
     rw [grassmannianι_grassmannianComap_assoc, grassmannianι_toBase, grassmannianι_toBase,
       LinearMap.grassmannianComap_toSpec_assoc]
 
@@ -205,24 +196,12 @@ theorem isPullback_grassmannianComap (U : X.affineOpens) :
   exact IsPullback.of_right H (grassmannianι_grassmannianComap p k U).symm
     (isPullback_grassmannianι E' k U)
 
-/-- The parts of the relative Grassmannian over the affine opens cover it. -/
-private lemma iSup_opensRange_grassmannianι :
-    ⨆ U : X.affineOpens, (grassmannianι E k U).opensRange = ⊤ := by
-  refine eq_top_iff.mpr fun x _ ↦ ?_
-  obtain ⟨U, hU⟩ := TopologicalSpace.Opens.mem_iSup.mp
-    ((iSup_affineOpens_eq_top X).ge (Set.mem_univ (grassmannianToBase E k x)))
-  obtain ⟨z, -, hz⟩ := Scheme.Pullback.exists_preimage_pullback (f := U.val.ι)
-    (g := grassmannianToBase E k) ⟨_, hU⟩ x rfl
-  refine TopologicalSpace.Opens.mem_iSup.mpr
-    ⟨U, (isPullback_grassmannianι E k U).isoPullback.inv z, ?_⟩
-  rw [← Scheme.Hom.comp_apply, IsPullback.isoPullback_inv_snd, hz]
-
 /-- **The relative Grassmannian along a surjection is a closed immersion.** For an
 epimorphism `p : E' ⟶ E` of quasi-coherent `𝒪_X`-modules, `G(k, E) ⟶ G(k, E')` is a closed
 immersion: over the part of `G(k, E')` over each affine open it is the closed immersion of
 Grassmannians of sections. -/
 instance isClosedImmersion_grassmannianComap : IsClosedImmersion (p.grassmannianComap k) := by
-  refine IsZariskiLocalAtTarget.of_iSup_eq_top _ (iSup_opensRange_grassmannianι (E := E') k)
+  refine IsZariskiLocalAtTarget.of_iSup_eq_top _ (iSup_opensRange_grassmannianι_eq_top E' k)
     fun U ↦ ?_
   have h := (isPullback_grassmannianComap p k U).flip
   refine (MorphismProperty.arrow_mk_iso_iff @IsClosedImmersion
@@ -233,7 +212,7 @@ instance isClosedImmersion_grassmannianComap : IsClosedImmersion (p.grassmannian
 /-- The identity of `E` induces the identity of its relative Grassmannian. -/
 @[simp]
 theorem grassmannianComap_id : grassmannianComap (𝟙 E) k = 𝟙 _ :=
-  grassmannian_hom_ext k fun U ↦ by
+  grassmannian_hom_ext fun U ↦ by
     simp only [grassmannianι_grassmannianComap, appₗ_id, LinearMap.grassmannianComap_id,
       Category.id_comp, Category.comp_id]
 
@@ -242,7 +221,7 @@ theorem grassmannianComap_id : grassmannianComap (𝟙 E) k = 𝟙 _ :=
 @[reassoc (attr := simp)]
 theorem grassmannianComap_comp {E'' : X.Modules} [E''.IsQuasicoherent] (p' : E'' ⟶ E')
     [Epi p'] : p.grassmannianComap k ≫ p'.grassmannianComap k = (p' ≫ p).grassmannianComap k :=
-  grassmannian_hom_ext k fun U ↦ by
+  grassmannian_hom_ext fun U ↦ by
     simp only [grassmannianι_grassmannianComap_assoc, grassmannianι_grassmannianComap,
       LinearMap.grassmannianComap_comp_assoc, appₗ_comp]
 

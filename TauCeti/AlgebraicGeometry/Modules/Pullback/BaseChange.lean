@@ -943,9 +943,7 @@ theorem isBaseChange_app_pullbackSectionsLE_of_isIso {N : Y.Modules}
       map_smul' r s := ((g.pullbackSectionsLE M U V hVU).map_smulₛₗ r s).trans
         (congrArg (· • _) (hA r).symm) }
   let e : Γ((pullback g).obj M, V) ≃ₗ[Γ(Y, V)] Γ(N, V) :=
-    LinearEquiv.ofBijective
-      { toFun := α.app V, map_add' := map_add _, map_smul' := α.app_smul }
-      (ConcreteCategory.bijective_of_isIso (α.app V))
+    LinearEquiv.ofBijective (α.appₗ V) (ConcreteCategory.bijective_of_isIso (α.app V))
   exact (IsBaseChange.iff_of_equiv_comm (.refl _ _) e (LinearMap.ext hφ)).mp
     (g.isBaseChange_pullbackSectionsLE M hU hV hVU hA ψ fun _ ↦ rfl)
 

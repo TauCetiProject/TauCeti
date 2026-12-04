@@ -177,9 +177,7 @@ of `I * J` form the ideal `I(V) J(V)`, the range of multiplication `I(V) ⊗ J(V
 private lemma tensorPresheafHom_app_surjective {V : X.Opens} (hV : IsAffineOpen V) :
     Function.Surjective ((tensorPresheafHom I J).app (op V)) := by
   -- The inclusion `K ⟶ 𝒪_X` identifies the sections of `K` over `V` with the ideal `K(V)`.
-  let ι (K : X.IdealSheafData) : Γ(K.sheaf, V) →ₗ[Γ(X, V)] Γ(X, V) :=
-    { toFun := Scheme.Modules.Hom.app K.sheafι V, map_add' := map_add _,
-      map_smul' := Scheme.Modules.Hom.app_smul K.sheafι }
+  let ι (K : X.IdealSheafData) : Γ(K.sheaf, V) →ₗ[Γ(X, V)] Γ(X, V) := K.sheafι.appₗ V
   let e (K : X.IdealSheafData) : Γ(K.sheaf, V) ≃ₗ[Γ(X, V)] K.ideal ⟨V, hV⟩ :=
     (LinearEquiv.ofInjective (ι K) (K.sheafι_app_injective V)).trans
       (LinearEquiv.ofEq _ _ (SetLike.coe_injective

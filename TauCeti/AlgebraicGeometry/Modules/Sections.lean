@@ -97,7 +97,8 @@ lemma sectionsRestrictionLinear_apply (M : X.Modules) {U V : X.Opens}
 
 /-- The map on sections over an open `U` of a morphism `φ : M ⟶ N` of `𝒪_X`-modules, as a
 `Γ(X, U)`-linear map `Γ(M, U) → Γ(N, U)`. -/
-def Hom.appₗ {M N : X.Modules} (φ : M ⟶ N) (U : X.Opens) : Γ(M, U) →ₗ[Γ(X, U)] Γ(N, U) where
+@[expose] def Hom.appₗ {M N : X.Modules} (φ : M ⟶ N) (U : X.Opens) :
+    Γ(M, U) →ₗ[Γ(X, U)] Γ(N, U) where
   toFun := φ.app U
   map_add' := map_add _
   map_smul' := φ.app_smul

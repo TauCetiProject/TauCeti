@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 public import TauCeti.AlgebraicGeometry.WeilDivisor.LinearSystem.Basic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Picard
 public import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # Riemann–Roch spaces on a proper curve
@@ -271,9 +272,7 @@ theorem finiteDimensional_globalSections_sheaf (hX : ∀ y : X, coheight y ≤ 1
       (isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one hX y.property)
   -- The inclusion `𝒪_X(D) ⟶ 𝒦_X` identifies global sections of `𝒪_X(D)` with `sections D ⊤`.
   let ι : Γ(sheaf D, ⊤) →ₗ[Γ(X, ⊤)] Γ(Scheme.rationalFunctions X, ⊤) :=
-    { toFun := (sheafι D).app ⊤
-      map_add' := map_add _
-      map_smul' := Scheme.Modules.Hom.app_smul _ }
+    Scheme.Modules.Hom.appₗ (sheafι D) ⊤
   have hrange : LinearMap.range ι = sections D ⊤ :=
     SetLike.coe_injective (by rw [LinearMap.coe_range]; exact range_sheafι_app D ⊤)
   have : Module.Finite Γ(X, ⊤) (LinearMap.range ι) :=
