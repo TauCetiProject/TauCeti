@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Determinant
+public import TauCeti.AlgebraicTopology.Cohomology.AddCircle.CupPairing
 public import TauCeti.AlgebraicTopology.Cohomology.InsertionForm
 public import TauCeti.AlgebraicTopology.Singular.MappingTorus.CircleProduct
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Chamber

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.AddCircle
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.FundamentalClass
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
@@ -39,9 +38,6 @@ with unit coefficients, it is the cup pairing `TopCat.singularCupPairing` agains
 fundamental class `f_*[N]_ℤ` (`TauCeti.HomologicalOrientation.intFundamentalClass`)
 (`TauCeti.HomologicalOrientation.cupPairing_apply_eq_singularCupPairing`), the model in which
 cup pairings of products, such as those of `(ℝ / pℤ) × Y` against `[ℝ / pℤ] × y`, are computed.
-In particular, for a compact oriented four-manifold `f : N → (ℝ / pℤ) × Y` with
-`f_*[N]_ℤ = [ℝ / pℤ] × y` for some `y ∈ H₃(Y; ℤ)`, the cup pairing on `H²` is even
-(`TauCeti.HomologicalOrientation.even_cupPairing_self_addCircleProd`).
 
 On a closed oriented four-manifold, the first Chern class `l = c₁(L)` of the determinant line of a
 `Spinᶜ` structure is characteristic for the intersection form. For degree-one classes `a` and `b`
@@ -60,8 +56,6 @@ wall-crossing formula for `b₂⁺ = 1`.
 * `TauCeti.HomologicalOrientation.isSymm_cupPairing`: the cup pairing is symmetric in even degree.
 * `TauCeti.HomologicalOrientation.cupPairing_apply_eq_singularCupPairing`: the cup pairing is the
   cup pairing with unit coefficients against `f_*[N]_ℤ`.
-* `TauCeti.HomologicalOrientation.even_cupPairing_self_addCircleProd`: against a class
-  `f_*[N]_ℤ = [ℝ / pℤ] × y`, the cup pairing of `(ℝ / pℤ) × Y` on `H²` is even.
 * `TauCeti.HomologicalOrientation.cupPairing_integralCup_self_eq_zero`:
   `⟨(a ⌣ c) ⌣ (a ⌣ c), f_*[N]⟩ = 0` for `a` of odd degree.
 * `TauCeti.HomologicalOrientation.two_dvd_cupPairing_integralCup`: a characteristic class `w`
@@ -145,26 +139,6 @@ theorem cupPairing_apply_eq_singularCupPairing (f : C(N, X)) (k : ℕ) (h : k + 
         ((TopCat.of X).integralCohomologyEquiv k y) := by
   rw [cupPairing_apply, evalFundamentalClass_eq_singularKronecker_integralCohomologyEquiv,
     TopCat.integralCohomologyEquiv_integralCup, TopCat.singularCupPairing_apply]
-
-/- Cohomology and homology with unit coefficients are taken with the `ℤ`-linear structure
-`ModuleCat.instLinear` of a category of modules, as in `TopCat.singularCupPairing`. -/
-attribute [local instance 1100] ModuleCat.instLinear in
-/-- **The cup pairing of `(ℝ / pℤ) × Y` is even.** For a compact oriented four-manifold
-`f : N → (ℝ / pℤ) × Y` with `f_*[N]_ℤ = [ℝ / pℤ] × y` for a class `y ∈ H₃(Y; ℤ)`, every class
-`x ∈ H²((ℝ / pℤ) × Y; ℤ)` has even square `⟨x ⌣ x, f_*[N]⟩`. -/
-theorem even_cupPairing_self_addCircleProd (o : HomologicalOrientation N E 4)
-    (hn : Module.finrank ℝ E = 4) {p : ℝ} [Fact (0 < p)] {Y : TopCat.{0}}
-    (f : C(N, ((TopCat.of (AddCircle p) ⊗ Y : TopCat.{0}) : Type)))
-    (y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 3).obj (𝟙_ (ModuleCat.{0} ℤ))).obj Y)
-    (hf : (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).obj (𝟙_ (ModuleCat.{0} ℤ))).map
-        (TopCat.ofHom f)).hom (o.intFundamentalClass hn) =
-      TopCat.singularHomologyCrossBilinear ℤ (TopCat.of (AddCircle p)) Y 1 3 4 rfl
-        (AddCircle.fundamentalClass p) y)
-    (x : (TopCat.of (AddCircle p) ⊗ Y).integralCohomology 2) :
-    Even (o.cupPairing hn f 2 rfl x x) := by
-  rw [cupPairing_apply_eq_singularCupPairing,
-    hf.trans (TopCat.singularHomologyCrossBilinear_apply ℤ _ _ 1 3 4 rfl _ _)]
-  exact TopCat.even_singularCupPairing_self_addCircle_singularHomologyCross _ _
 
 /-- The cup pairing is symmetric in even degree, since `y ⌣ x = (-1)^(k k) x ⌣ y`. -/
 theorem isSymm_cupPairing (f : C(N, X)) {k : ℕ} (hk : Even k) (h : k + k = n) :
