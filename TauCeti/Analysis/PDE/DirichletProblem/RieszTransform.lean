@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.Fourier
 public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Lp
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
-import TauCeti.Analysis.Sobolev.D1p0.Restriction
+import TauCeti.Analysis.Sobolev.D1p0.LerayProjection
 
 /-!
 # The Laplacian with a divergence datum on the whole space
@@ -47,7 +47,8 @@ the Leray projection, which rests on the `Lᵖ` bounds for the Riesz transforms
 (`TauCeti.exists_eLpNorm_rieszTransform_le`). This is the identity-coefficient case of the
 `W^{1,p}` estimates for coefficients of vanishing mean oscillation.
 
-Two facts relate `D^{1,p}_0(E)` to the kernel of `ℙ`, the closure in `Lᵖ` of the test gradients:
+Two facts from `TauCeti.Analysis.Sobolev.D1p0.LerayProjection` relate `D^{1,p}_0(E)` to the kernel
+of `ℙ`, the closure in `Lᵖ` of the test gradients:
 `TauCeti.lerayProjectionLp_eq_zero_of_ae_eq_d1p0` (`ℙ` annihilates `D^{1,p}_0(E)`) and
 `TauCeti.ker_lerayProjectionLp_le_comap_d1p0Submodule` (the kernel lies in `D^{1,p}_0(E)`).
 
@@ -83,8 +84,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
-/-! ### `D^{1,p}_0(E)` and the kernel of the Leray projection -/
-
 /-- On the whole space the restricted measure is `volume` itself. -/
 private theorem volume_restrict_top :
     (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume := by
@@ -94,48 +93,6 @@ private theorem volume_restrict_top :
 private theorem memLp_coe_d1p0 (u : D1p0 (volume : Measure E) ⊤ p) :
     MemLp (u : Lp E p (volume.restrict ((⊤ : Opens E) : Set E))) p volume :=
   (Lp.memLp _).mono_measure volume_restrict_top.ge
-
-/-- **The Leray projection annihilates `D^{1,p}_0(E)`.** Every element of the homogeneous Sobolev
-space `D^{1,p}_0(E)` is a weak gradient on the whole space, so for `1 < p < ∞` the Leray projection
-on `Lᵖ(E; E)` sends its gradient field to `0`. -/
-theorem lerayProjectionLp_eq_zero_of_ae_eq_d1p0 (hp₁ : 1 < p) (hp : p ≠ ∞)
-    (u : D1p0 (volume : Measure E) ⊤ p) {w : Lp E p (volume : Measure E)}
-    (hw : w =ᵐ[volume] (u : Lp E p (volume.restrict ((⊤ : Opens E) : Set E)))) :
-    lerayProjectionLp hp₁ hp w = 0 := by
-  obtain ⟨π, hπ⟩ := D1p0.exists_hasWeakFDerivOn u
-  refine HasWeakFDerivOn.lerayProjectionLp_eq_zero hp₁ hp (hπ.congr_ae_deriv ?_)
-  filter_upwards [ae_restrict_of_ae hw] with x hx
-  rw [hx]
-
-/-- **The closure of the test gradients in `Lᵖ` lies in `D^{1,p}_0(E)`.** For `1 < p < ∞`, the
-kernel of the Leray projection on `Lᵖ(E; E)`, which is the closure of the test gradients
-(`TauCeti.ker_lerayProjectionLp`), lands in `D^{1,p}_0(E)` once moved to
-`Lᵖ(volume.restrict ⊤; E)`, where that space lives. For `p = 2` the kernel is
-`TauCeti.wassersteinTangentSpace` and this is
-`TauCeti.wassersteinTangentSpace_le_comap_d1p0Submodule`. -/
-theorem ker_lerayProjectionLp_le_comap_d1p0Submodule (hp₁ : 1 < p) (hp : p ≠ ∞) :
-    (lerayProjectionLp (E := E) hp₁ hp).ker ≤
-      (d1p0Submodule (volume : Measure E) ⊤ p).toSubmodule.comap
-        (LpToLpRestrictCLM E E ℝ (volume : Measure E) p ((⊤ : Opens E) : Set E)).toLinearMap := by
-  set ρ := LpToLpRestrictCLM E E ℝ (volume : Measure E) p ((⊤ : Opens E) : Set E)
-  rw [ker_lerayProjectionLp]
-  refine Submodule.topologicalClosure_minimal _ ?_
-    ((d1p0Submodule (volume : Measure E) ⊤ p).isClosed.preimage ρ.continuous)
-  rintro _ ⟨φ, rfl⟩
-  have heq : ρ (TestFunction.ambientToLp ℝ p volume (TestFunction.gradientCLM φ)) =
-      (D1p0.ofTestFunctionₗ (volume : Measure E) ⊤ p φ :
-        Lp E p (volume.restrict ((⊤ : Opens E) : Set E))) := by
-    rw [D1p0.coe_ofTestFunctionₗ]
-    refine Lp.ext ?_
-    filter_upwards [LpToLpRestrictCLM_coeFn ℝ ((⊤ : Opens E) : Set E)
-        (TestFunction.ambientToLp ℝ p volume (TestFunction.gradientCLM φ)),
-      ae_restrict_of_ae (TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := p) (ν := volume)
-        (TestFunction.gradientCLM φ)),
-      gradientTestFunctionLp_apply_ae (mu := volume) p φ] with x h₁ h₂ h₃
-    rw [h₁, h₂, h₃, TestFunction.gradientCLM_apply]
-  rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe,
-    ContinuousLinearMap.comp_apply, heq]
-  exact (D1p0.ofTestFunctionₗ (volume : Measure E) ⊤ p φ).property
 
 namespace PDE
 
