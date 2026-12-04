@@ -97,17 +97,6 @@ private theorem toMatrix_cartanBasis_apply (T : sp l ℝ →ₗ[ℝ] sp l ℝ)
     LinearMap.BilinForm.repr_apply_eq_apply_basis toMatrix₂_cartanBasis,
     twistedKillingForm_cartanInvolution_apply]
 
-/-- The iterates of `ad X` on `sp l ℝ` are the iterated commutators with `X` in the matrices. -/
-private theorem coe_ad_pow_apply (X Y : sp l ℝ) (n : ℕ) :
-    (((LieAlgebra.ad ℝ (sp l ℝ) X ^ n) Y : sp l ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) =
-      (fun Z : Matrix (l ⊕ l) (l ⊕ l) ℝ ↦ (X : Matrix (l ⊕ l) (l ⊕ l) ℝ) * Z - Z * X)^[n]
-        (Y : Matrix (l ⊕ l) (l ⊕ l) ℝ) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', mul_apply_eq_comp, LieAlgebra.ad_apply, LieSubalgebra.coe_bracket,
-      Ring.lie_def, ih, Function.iterate_succ_apply']
-
 /-- **`Ad (exp X) = exp (ad X)`**: if a symplectic matrix `A` is the exponential `exp X` of
 `X ∈ sp(2n, ℝ)`, then the matrix of `Ad(A)` is the exponential of the matrix of `ad X`, in the
 Cartan-orthonormal basis of `sp l ℝ`. -/
@@ -134,12 +123,12 @@ theorem coe_adjointMatrix_eq_exp_adMatrix {A : GLSymplectic l ℝ} {X : sp l ℝ
     convert h using 1
     · funext n
       rw [Function.comp_apply, map_smul, Matrix.smul_apply, adMatrix_apply,
-        LinearMap.toMatrix_pow, toMatrix_cartanBasis_apply, coe_ad_pow_apply]
+        LinearMap.toMatrix_pow, toMatrix_cartanBasis_apply, LieSubalgebra.coe_ad_pow]
       simp only [g, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.mulRight_apply,
         traceLinearMap_apply, smul_eq_mul]
-      congr! 5
       open scoped Matrix.Norms.Operator in
-      exact funext fun Z ↦ (Lie.continuousCommutator_apply ℝ _ Z).symm
+      rw [← Lie.continuousCommutator_toLinearMap, FunLike.coe_pow_eq_iterate,
+        ContinuousLinearMap.coe_coe]
     · rw [coe_adjointMatrix, toMatrix_cartanBasis_apply, LinearEquiv.coe_toLinearMap,
         coe_adjointAction_apply, hA, hinv]
       simp only [g, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.mulRight_apply,
