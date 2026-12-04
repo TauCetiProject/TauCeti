@@ -51,12 +51,11 @@ three summands by
 * `A (ν v) = ν' (S [ν v])`, the section of `W'^ω → W'^ω ⧸ W'` applied to `S`.
 
 It maps `W^ω` into `W'^ω` and induces `S` on symplectic normal spaces
-(`TauCeti.SymplecticForm.Tames.mk_isotropicExtension`). For compatible complex structures, `A`
-multiplies the symplectic forms by `c`, `ω'(A u, A v) = c ω(u, v)`
-(`TauCeti.SymplecticForm.Compatible.apply_isotropicExtension`), and it is a linear isomorphism
-when `c ≠ 0` and `S` is bijective
-(`TauCeti.SymplecticForm.Compatible.bijective_isotropicExtension`). The existence of such an
-extension is Witt's theorem with prescribed normal data
+(`TauCeti.SymplecticForm.Tames.mk_isotropicExtension`), and it is a linear isomorphism when
+`c ≠ 0` and `S` is bijective (`TauCeti.SymplecticForm.Tames.bijective_isotropicExtension`). For
+compatible complex structures, `A` multiplies the symplectic forms by `c`,
+`ω'(A u, A v) = c ω(u, v)` (`TauCeti.SymplecticForm.Compatible.apply_isotropicExtension`). The
+existence of such an extension is Witt's theorem with prescribed normal data
 (`LinearMap.IsAlt.exists_linearEquiv_extend_symplecticNormal`); the point here is the formula.
 Here `A` is an explicit composite of `ω`, `J`, `ι`, `ι'`, `f`, `S` and the inverses of the Gram
 maps.
@@ -87,8 +86,8 @@ controlled from one point to the next.
 * `TauCeti.SymplecticForm.Compatible.apply_isotropicExtension`: `ω'(A u, A v) = c ω(u, v)`.
 * `TauCeti.SymplecticForm.Tames.mk_isotropicExtension`: `A` induces `S` on symplectic normal
   spaces.
-* `TauCeti.SymplecticForm.Compatible.bijective_isotropicExtension`: `A` is bijective when `c ≠ 0`
-  and `S` is.
+* `TauCeti.SymplecticForm.Tames.bijective_isotropicExtension`: `A` is bijective when `c ≠ 0` and
+  `S` is.
 
 ## References
 
@@ -168,6 +167,7 @@ theorem gramEquiv_projCoeff (v : V) (b : E) :
   simp [projCoeff]
 
 /-- The defining property of `τ`: `g(ι b, ι (τ v)) = g(ι b, v)` for all `b`. -/
+@[simp]
 theorem apply_projCoeff (v : V) (b : E) :
     ω (ι b) (J (ι (hJ.projCoeff hι v))) = ω (ι b) (J v) := by
   rw [← gramEquiv_apply hJ hι, gramEquiv_projCoeff]
@@ -316,6 +316,7 @@ theorem mk_normalLift (x : LinearMap.SymplecticNormal ω.toBilinForm (LinearMap.
     abel
 
 /-- The normal lift is isometric for the form induced on the symplectic normal space. -/
+@[simp]
 theorem apply_normalLift (x y : LinearMap.SymplecticNormal ω.toBilinForm (LinearMap.range ι)) :
     ω (hJ.normalLift hι hιω x) (hJ.normalLift hι hιω y) =
       ω.isRefl.symplecticNormalForm _ x y := by
@@ -390,6 +391,7 @@ theorem gramTransport_apply (a : E) :
   (rfl)
 
 /-- The defining property of the Gram transport. -/
+@[simp]
 theorem apply_gramTransport (a b : E) :
     ω' (ι' (f b)) (J' (ι' (gramTransport hJ hJ' hι hι' f c a))) = c * ω (ι b) (J (ι a)) := by
   rw [← gramEquiv_apply hJ' hι', gramTransport]
@@ -480,6 +482,46 @@ theorem mk_isotropicExtension (u : (LinearMap.range ι).orthogonalBilin ω.toBil
   rw [isotropicExtension_apply, projCoeff_apply_J_of_mem hJ hι u.property,
     normalClass_apply_of_mem hJ hι hιω u.property]
   simp
+
+/-- **The isotropic extension is a linear isomorphism** when `c ≠ 0` and `S` is bijective: it
+maps the three summands `W`, `J W` and the normal summand bijectively onto the corresponding
+summands of `V'`. -/
+theorem bijective_isotropicExtension (hc : c ≠ 0) (hSb : Bijective S) :
+    Bijective (isotropicExtension hJ hJ' hι hι' f c hιω hιω' S) := by
+  have hMi : Injective (gramTransport hJ hJ' hι hι' f c) := by
+    refine (injective_iff_map_eq_zero _).2 fun a ha ↦ (hJ.gramEquiv hι).injective ?_
+    ext b
+    have h := apply_gramTransport hJ hJ' hι hι' f c a b
+    rw [ha] at h
+    simpa [hc] using h.symm
+  have hM : Bijective (gramTransport hJ hJ' hι hι' f c) :=
+    ⟨hMi, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank f.finrank_eq).1 hMi⟩
+  have hτ (v : V) :
+      hJ'.projCoeff hι' (isotropicExtension hJ hJ' hι hι' f c hιω hιω' S v) =
+        f (hJ.projCoeff hι v) := by
+    simp [isotropicExtension_apply, projCoeff_apply_J hJ' hι' hιω']
+  have hJτ (v : V) :
+      hJ'.projCoeff hι' (J' (isotropicExtension hJ hJ' hι hι' f c hιω hιω' S v)) =
+        gramTransport hJ hJ' hι hι' f c (hJ.projCoeff hι (J v)) := by
+    simp [isotropicExtension_apply, J'.apply_apply, projCoeff_apply_J hJ' hι' hιω',
+      projCoeff_apply_J_of_mem hJ' hι' (hJ'.normalLift hι' hιω' _).property]
+  have hν (v : V) :
+      hJ'.normalClass hι' hιω' (isotropicExtension hJ hJ' hι hι' f c hιω hιω' S v) =
+        S (hJ.normalClass hι hιω v) := by
+    simp [isotropicExtension_apply, normalClass_apply_self hJ' hι' hιω',
+      normalClass_apply_J hJ' hι' hιω']
+  refine ⟨(injective_iff_map_eq_zero _).2 fun v hv ↦ ?_, fun v' ↦ ?_⟩
+  · have h₁ : hJ.projCoeff hι v = 0 := f.injective (by rw [← hτ, hv, map_zero, map_zero])
+    have h₂ : hJ.projCoeff hι (J v) = 0 := hMi (by rw [← hJτ, hv, map_zero, map_zero, map_zero])
+    have h₃ : hJ.normalClass hι hιω v = 0 := hSb.1 (by rw [← hν, hv, map_zero, map_zero])
+    rw [← hJ.sub_add_normalPart_eq_self hι v, ← normalLift_normalClass hJ hι hιω, h₁, h₂, h₃]
+    simp
+  · obtain ⟨a, ha⟩ := hM.2 (hJ'.projCoeff hι' (J' v'))
+    obtain ⟨x, hx⟩ := hSb.2 (hJ'.normalClass hι' hιω' v')
+    refine ⟨ι (f.symm (hJ'.projCoeff hι' v')) - J (ι a) + hJ.normalLift hι hιω x, ?_⟩
+    rw [map_add, map_sub, isotropicExtension_apply_self, isotropicExtension_apply_J,
+      isotropicExtension_normalLift, ha, hx, f.apply_symm_apply, normalLift_normalClass,
+      sub_add_normalPart_eq_self]
 
 end Extension
 
@@ -587,23 +629,6 @@ theorem apply_isotropicExtension
     ← Tames.normalLift_normalClass hJ.tames hι hιω v]
   simp only [Tames.apply_gramTransport, Tames.apply_normalLift, hS]
   ring
-
-/-- **The isotropic extension is a linear isomorphism** when `c ≠ 0` and `S` is bijective and
-multiplies the induced forms by `c`. -/
-theorem bijective_isotropicExtension [FiniteDimensional ℝ V] [FiniteDimensional ℝ V']
-    (hc : c ≠ 0) (hSb : Bijective S)
-    (hS : ∀ x y, ω'.isRefl.symplecticNormalForm _ (S x) (S y) =
-      c * ω.isRefl.symplecticNormalForm _ x y) :
-    Bijective (Tames.isotropicExtension hJ.tames hJ'.tames hι hι' f c hιω hιω' S) := by
-  have hinj : Injective (Tames.isotropicExtension hJ.tames hJ'.tames hι hι' f c hιω hιω' S) := by
-    refine (injective_iff_map_eq_zero _).2 fun u hu ↦ ω.separatingLeft u fun v ↦ ?_
-    have h := hJ.apply_isotropicExtension hJ' hι hι' hιω hιω' f hS u v
-    simp only [hu, map_zero, LinearMap.zero_apply] at h
-    exact (mul_eq_zero.1 h.symm).resolve_left hc
-  refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
-  rw [← finrank_symplecticNormal_range_add_two_mul_finrank hι hιω,
-    ← finrank_symplecticNormal_range_add_two_mul_finrank hι' hιω',
-    (LinearEquiv.ofBijective S hSb).finrank_eq, f.finrank_eq]
 
 end Extension
 
