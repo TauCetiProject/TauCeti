@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import Mathlib.RingTheory.AdicCompletion.Basic
 import TauCeti.LinearAlgebra.Basis.Semilinear
@@ -18,23 +16,14 @@ import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Twist
 import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
 
 /-!
-# Rank, coboundary torsion, and inertia vanishing of crystalline cocycles
+# Finiteness, coboundary torsion, and cyclotomic vanishing for Hodge–Tate cocycle modules
 
-This file establishes the rank count, finite generation, coboundary torsion, and inertia vanishing
-for period-trivialized `1`-cocycles of `p`-adic representations (the Bloch–Kato rank theorem for
-crystalline cocycles `Z_f(T)`).
+This file establishes `ℤ_[p]`-freeness and finiteness of finite-rank submodules of `Γ → T`,
+together with coboundary injectivity, coboundary torsion, and cyclotomic-twist vanishing for
+Hodge–Tate representations without jump `0`.
 
 ## Main results
 
-* `PadicComplex.rank_eq_of_le_of_torsion`: submodules `A ≤ B` over an integral domain with torsion
-  quotient `B ⧸ A` have equal rank.
-* `PadicComplex.rank_comap_eq_rank_comap_add_ker`: for injective `incl : N →ₗ[R] P` and
-  `D : M →ₗ[R] P`, `rank (incl.range.comap D) = rank (D.range.comap incl) + rank D.ker`.
-* `PadicComplex.rank_comap_fundamental_eq`: for a surjective fundamental map
-  `Φ : M →ₗ[R] M × (E ⧸ Q)` and a filtered inclusion `w : (ι → K) →ₗ[R] E` with
-  `w a ∈ Q ↔ ∀ i, k i < 0 → a i = 0`, computes `rank ((Z.prod (Q.mkQ ∘ₗ w).range).comap Φ)`.
-* `PadicComplex.rank_cocycles_eq_of_fundamental`: cancels the finite-rank invariant kernel `D.ker`
-  to obtain `rank (D.range.comap incl) = rank Φ.ker + rank ({i // k i < 0} → K)`.
 * `PadicComplex.free_finite_finrank_eq_of_rank_eq`: over `ℤ_[p]`, a submodule `Z` of `Γ → T` (for
   free `T` with a compatible `R`-module structure) of finite `ℤ_[p]`-rank `m` is free and
   finite over `ℤ_[p]`, finite over `R`, and satisfies `finrank ℤ_[p] Z = m`.
@@ -44,23 +33,14 @@ crystalline cocycles `Z_f(T)`).
   modulo coboundaries.
 * `PadicComplex.apply_eq_zero_of_cyclotomic_ne_zero`: when `Γ` acts via `χ ^ (-a)` with `a ≠ 0`
   and `finrank R Z = finrank R T`, every `c ∈ Z` vanishes at every `s` with `ρ s = 1`.
-* `PadicComplex.eq_zero_of_period_inertia` and `PadicComplex.eq_zero_of_forall_dual_period_inertia`:
-  for trivial action (`a = 0`), vanishing at inertia elements from a lift `p ^ n * y - x = r ∈ ℚ_p`
-  with trivial residue action `π (s • x) = π x`.
-
-## References
-
-* S. Bloch and K. Kato, *L-functions and Tamagawa numbers of motives*, in *The Grothendieck
-  Festschrift*, Vol. I, Progr. Math. **86** (1990), Corollary 3.8.4.
 
 ## Provenance
 
 Adapted and generalized from `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/PadicHodge/BlochKato.lean`
-(`New.Period.rank_eq_of_le_of_torsion`, `New.Period.rank_comap_coboundary_eq`,
-`New.Period.rank_comap_frob_sub_prod_eq`, `New.Period.crysCocycles.finrank_eq`,
-`New.Period.crysCocycles.fg`, `New.Period.IsPotentiallyCrystalline.exists_coboundary_eq_smul`,
+(`New.Period.crysCocycles.finite_and_finrank_eq_of_rank_eq`,
+`New.Period.IsPotentiallyCrystalline.exists_coboundary_eq_smul`,
 `New.Period.crysCocycles.apply_eq_zero_of_cyclotomicGp`).
 -/
 
@@ -70,78 +50,6 @@ open Filter Module Submodule LinearMap Function
 open scoped Topology
 
 namespace PadicComplex
-
-section RankCount
-
-universe u
-variable {R : Type*} {M N P E K ι : Type u} [CommRing R] [IsDomain R]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  [AddCommGroup P] [Module R P] [AddCommGroup E] [Module R E]
-  [AddCommGroup K] [Module R K]
-
-/-- If `A ≤ B` are submodules over an integral domain `R` and every element of `B` has a nonzero
-`R`-multiple in `A`, then `A` and `B` have the same rank. -/
-theorem rank_eq_of_le_of_torsion {A B : Submodule R M} (hAB : A ≤ B)
-    (h_tors : ∀ y ∈ B, ∃ t ≠ (0 : R), t • y ∈ A) :
-    Module.rank R A = Module.rank R B := by
-  have h_quot : Module.rank R (B ⧸ A.submoduleOf B) = 0 :=
-    rank_eq_zero_iff.mpr <| (mkQ_surjective _).forall.mpr fun ⟨y, hy⟩ ↦
-      (h_tors y hy).imp fun t ⟨ht, h_mem⟩ ↦ ⟨ht, (ker_mkQ _).ge h_mem⟩
-  simp [← (A.submoduleOf B).rank_quotient_add_rank, h_quot, (submoduleOfEquivOfLe hAB).rank_eq]
-
-/-- For an injective `R`-linear map `incl : N →ₗ[R] P` and `D : M →ₗ[R] P`, the preimage of
-`incl.range` under `D` has rank `rank (D.range.comap incl) + rank D.ker`. -/
-theorem rank_comap_eq_rank_comap_add_ker {incl : N →ₗ[R] P} (hincl : Injective incl)
-    (D : M →ₗ[R] P) :
-    Module.rank R (incl.range.comap D) =
-      Module.rank R (D.range.comap incl) + Module.rank R D.ker := by
-  rw [D.rank_comap, inf_comm D.range incl.range, ← D.range.map_comap_eq, rank_map_eq hincl]
-
-/-- Fundamental-exact-sequence rank formula: if `Φ : M →ₗ[R] M × (E ⧸ Q)` is surjective and
-`w : (ι → K) →ₗ[R] E` satisfies `w a ∈ Q ↔ ∀ i, k i < 0 → a i = 0`, then for any submodule
-`Z ≤ M`, the preimage of `Z × (Q.mkQ ∘ₗ w).range` under `Φ` has rank
-`rank Z + rank ({i // k i < 0} → K) + rank Φ.ker`. -/
-theorem rank_comap_fundamental_eq {Q : Submodule R E} {Φ : M →ₗ[R] M × (E ⧸ Q)}
-    (hΦ : Surjective Φ) {w : (ι → K) →ₗ[R] E} {k : ι → ℤ}
-    (hw : ∀ a : ι → K, w a ∈ Q ↔ ∀ i : ι, k i < 0 → a i = 0) (Z : Submodule R M) :
-    Module.rank R ((Z.prod (Q.mkQ ∘ₗ w).range).comap Φ) =
-      Module.rank R Z + Module.rank R ({i // k i < 0} → K) + Module.rank R Φ.ker := by
-  let neg : Z × (ι → K) →ₗ[R] Z × ({i // k i < 0} → K) :=
-    LinearMap.id.prodMap (funLeft R K Subtype.val)
-  have h_ker : (Z.subtype.prodMap (Q.mkQ ∘ₗ w)).ker = neg.ker := by
-    ext ⟨z, a⟩
-    simp only [neg, LinearMap.mem_ker, prodMap_apply, Prod.mk_eq_zero, LinearMap.id_apply,
-      coe_subtype, ZeroMemClass.coe_eq_zero, LinearMap.comp_apply, mkQ_apply,
-      Submodule.Quotient.mk_eq_zero, funLeft_apply, funext_iff, Pi.zero_apply, Subtype.forall]
-    exact and_congr_right fun _ ↦ hw a
-  have h_neg_surj : Surjective neg :=
-    surjective_id.prodMap (funLeft_surjective_of_injective R K Subtype.val Subtype.val_injective)
-  have h_prod : Module.rank R (Z.prod (Q.mkQ ∘ₗ w).range) =
-      Module.rank R (Z × ({i // k i < 0} → K)) := by
-    rw [← (neg.quotKerEquivOfSurjective h_neg_surj).rank_eq, ← h_ker,
-      (quotKerEquivRange _).rank_eq, range_prodMap, Z.range_subtype]
-  rw [Φ.rank_comap, range_eq_top.mpr hΦ, top_inf_eq, h_prod,
-    rank_eq_of_surjective fst_surjective, ker_fst, rank_range_of_injective _ inr_injective]
-
-/-- Combining the coboundary-side and fundamental-sequence-side rank counts: if
-`incl.range.comap D ≤ (D.ker.prod (Q.mkQ ∘ₗ w).range).comap Φ` with torsion quotient and
-`rank D.ker < ℵ₀`, then `rank (D.range.comap incl) = rank Φ.ker + rank ({i // k i < 0} → K)`. -/
-theorem rank_cocycles_eq_of_fundamental {incl : N →ₗ[R] P} (hincl : Injective incl)
-    {D : M →ₗ[R] P} {Q : Submodule R E} {Φ : M →ₗ[R] M × (E ⧸ Q)} (hΦ : Surjective Φ)
-    {w : (ι → K) →ₗ[R] E} {k : ι → ℤ}
-    (hw : ∀ a : ι → K, w a ∈ Q ↔ ∀ i : ι, k i < 0 → a i = 0)
-    (hAB : incl.range.comap D ≤ (D.ker.prod (Q.mkQ ∘ₗ w).range).comap Φ)
-    (h_tors : ∀ y ∈ (D.ker.prod (Q.mkQ ∘ₗ w).range).comap Φ,
-      ∃ t ≠ (0 : R), t • y ∈ incl.range.comap D)
-    (hfin : Module.rank R D.ker < Cardinal.aleph0) :
-    Module.rank R (D.range.comap incl) =
-      Module.rank R Φ.ker + Module.rank R ({i // k i < 0} → K) := by
-  refine Cardinal.eq_of_add_eq_add_right ?_ hfin
-  rw [← rank_comap_eq_rank_comap_add_ker hincl D, rank_eq_of_le_of_torsion hAB h_tors,
-    rank_comap_fundamental_eq hΦ hw D.ker]
-  ring
-
-end RankCount
 
 section PadicFinite
 
@@ -301,63 +209,5 @@ theorem apply_eq_zero_of_cyclotomic_ne_zero (hj : Set.range j ∈ 𝓝 1) (hγ :
   exact (smul_eq_zero.mp hs).resolve_left ht
 
 end CoboundaryTorsion
-
-section InertiaVanishing
-
-variable {p : ℕ} [Fact p.Prime] {G A B W : Type*} [Monoid G] [CommRing A] [Algebra ℤ_[p] A]
-  [CommRing B] [Algebra ℚ_[p] B] [Algebra ℤ_[p] B]
-  [Algebra A B] [IsScalarTower ℤ_[p] A B] [CommRing W]
-  [SMul G A] [MulSemiringAction G B] [SMulCommClass G ℚ_[p] B]
-
-/-- Trivial-action (`a = 0`) inertia vanishing for scalar cocycle values: if `t : ℤ_[p]` satisfies
-`algebraMap ℤ_[p] B t + y = s • y`, `p ^ n * y - x = algebraMap ℚ_[p] B r` with `x : A`,
-`r : ℚ_[p]`, and a residue map `π : A →+* W` injective on `ℤ_[p]` fixes `s • x`, then `t = 0`. -/
-theorem eq_zero_of_period_inertia {s : G} (hAB : Injective (algebraMap A B))
-    (hs_alg : ∀ x : A, algebraMap A B (s • x) = s • algebraMap A B x)
-    (π : A →+* W) (hπ_inj : ∀ t : ℤ_[p], π (algebraMap ℤ_[p] A t) = 0 → t = 0)
-    {t : ℤ_[p]} {y : B} {x : A} {r : ℚ_[p]} {n : ℕ}
-    (hy : algebraMap ℤ_[p] B t + y = s • y)
-    (hr : algebraMap ℚ_[p] B r = (p : B) ^ n * y - algebraMap A B x)
-    (hπ_s : π (s • x) = π x) :
-    t = 0 := by
-  have h_r_fix : s • ((p : B) ^ n * y - algebraMap A B x) = (p : B) ^ n * y - algebraMap A B x := by
-    rw [← hr, smul_algebraMap]
-  have hp_fix : s • ((p : B) ^ n) = (p : B) ^ n := by
-    rw [← map_natCast (algebraMap ℚ_[p] B), ← map_pow, smul_algebraMap]
-  rw [smul_sub, smul_mul', hp_fix, ← hy, mul_add] at h_r_fix
-  have h_eq : algebraMap A B (algebraMap ℤ_[p] A ((p : ℤ_[p]) ^ n * t) + x) =
-      algebraMap A B (s • x) := by
-    rw [map_add, ← IsScalarTower.algebraMap_apply ℤ_[p] A B, map_mul, map_pow, map_natCast,
-      hs_alg]
-    linear_combination h_r_fix
-  have h_move : algebraMap ℤ_[p] A ((p : ℤ_[p]) ^ n * t) + x = s • x := hAB h_eq
-  have h_res : π (algebraMap ℤ_[p] A ((p : ℤ_[p]) ^ n * t)) = 0 := by
-    have := (congrArg π h_move).trans hπ_s
-    rw [map_add] at this
-    exact add_right_cancel (this.trans (zero_add (π x)).symm)
-  have h_mul : (p : ℤ_[p]) ^ n * t = 0 := hπ_inj _ h_res
-  have hp_ne : (p : ℤ_[p]) ^ n ≠ 0 := pow_ne_zero n (by exact_mod_cast (Fact.out : p.Prime).ne_zero)
-  exact (mul_eq_zero.mp h_mul).resolve_left hp_ne
-
-/-- Testing against dual functionals: on a free `ℤ_[p]`-module `T`, if every linear form
-`l : Module.Dual ℤ_[p] T` satisfies the inertia period-lift condition for `l v`, then `v = 0`. -/
-theorem eq_zero_of_forall_dual_period_inertia {T : Type*} [AddCommGroup T] [Module ℤ_[p] T]
-    [Module.Free ℤ_[p] T] {s : G}
-    (hAB : Injective (algebraMap A B))
-    (hs_alg : ∀ x : A, algebraMap A B (s • x) = s • algebraMap A B x)
-    (π : A →+* W) (hπ_inj : ∀ t : ℤ_[p], π (algebraMap ℤ_[p] A t) = 0 → t = 0)
-    {v : T}
-    (hv : ∀ l : Module.Dual ℤ_[p] T,
-      ∃ (y : B) (x : A) (r : ℚ_[p]) (n : ℕ),
-        algebraMap ℤ_[p] B (l v) + y = s • y ∧
-        algebraMap ℚ_[p] B r = (p : B) ^ n * y - algebraMap A B x ∧
-        π (s • x) = π x) :
-    v = 0 := by
-  let e := Module.Free.chooseBasis ℤ_[p] T
-  refine e.ext_elem fun i ↦ ?_
-  obtain ⟨y, x, r, n, hy, hr, hπ⟩ := hv (e.coord i)
-  simpa [e.coord_apply] using eq_zero_of_period_inertia hAB hs_alg π hπ_inj hy hr hπ
-
-end InertiaVanishing
 
 end PadicComplex
