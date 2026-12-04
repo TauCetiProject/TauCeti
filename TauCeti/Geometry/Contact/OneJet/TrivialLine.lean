@@ -111,6 +111,13 @@ private def trivialLineProdDiffeomorph :
       ⟨(contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)).comp contMDiff_fst w,
         contMDiff_snd w⟩, contMDiff_fst w⟩
 
+omit [FiniteDimensional ℝ E] in
+private theorem trivialLineProdDiffeomorph_apply
+    (w : TotalSpace (ℝ × (E →L[ℝ] ℝ))
+      (Trivial M ℝ ×ᵇ fun x ↦ TangentSpace I x →L[ℝ] Trivial M ℝ x)) :
+    trivialLineProdDiffeomorph w = (⟨w.proj, w.snd.2⟩, w.snd.1) :=
+  rfl
+
 /-- The splitting `J¹(M × ℝ) ≃ T*M × ℝ`, `(q, z, A) ↦ (q, A, z)`, of the flat connection `d`. -/
 private def trivialLineFlatDiffeomorph :
     TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ (Trivial M ℝ))
@@ -128,8 +135,7 @@ private theorem trivialLineFlatDiffeomorph_apply
   simp only [trivialLineFlatDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
     connectionDiffeomorph_apply, value_trivial,
     covariantDerivative_trivial (CovariantDerivative.trivial ℝ).isCovariantDerivativeOn
-      (mem_univ _)]
-  rfl
+      (mem_univ _), trivialLineProdDiffeomorph_apply]
 
 /-! ### The splitting of the connection `d + a` -/
 
@@ -186,7 +192,7 @@ theorem trivialLineDiffeomorph_apply_eq_connectionEquiv (a : SmoothForm I M ℝ 
   rw [connectionEquiv_add_one_form_trivial_apply
     (CovariantDerivative.trivial ℝ).isCovariantDerivativeOn (mem_univ _),
     trivialLineDiffeomorph_apply]
-  rfl
+  simp only [ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply]
 
 /-- **First jets of functions go to covariant one-jets.** The splitting of `d + a` sends the
 first jet at `q` of a function `σ` to `(q, dσ_q + σ q a_q, σ q)`. -/
@@ -219,27 +225,19 @@ private theorem mvfderiv_snd_fst_apply
     mvfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
       (fun z : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ (Trivial M ℝ)) ↦ z.snd.1) j v =
         v.2.1 := by
-  set e := trivializationAt (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ (Trivial M ℝ)) j.proj
   -- The value coordinate of a first jet in the trivialization of `J¹(M × ℝ)` at `j.proj` is the
-  -- coordinate change of `M × ℝ` applied to its value, that is its value.
-  have hcc (x y b : M) (c : ℝ) :
-      (trivializationAt ℝ (Trivial M ℝ) x).coordChangeL ℝ (trivializationAt ℝ (Trivial M ℝ) y) b c =
-        c := by
-    simp only [Trivial.fiberBundle_trivializationAt']
-    rw [Trivialization.coordChangeL_apply (R := ℝ) _ _ ⟨mem_univ _, mem_univ _⟩]
-    simp
+  -- coordinate change of `M × ℝ` applied to its value, and that coordinate change is the identity.
   have hval : (fun z : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ (Trivial M ℝ)) ↦
-      z.snd.1) = fun z ↦ (e z).2.1 := funext fun z ↦
-    ((congrArg Prod.fst (trivializationAt_apply_snd I ℝ j.proj z)).trans
+      z.snd.1) = fun z ↦
+        (trivializationAt (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ (Trivial M ℝ)) j.proj z).2.1 :=
+    funext fun z ↦ ((congrArg Prod.fst (trivializationAt_apply_snd I ℝ j.proj z)).trans
       ((congrArg Prod.fst (coordChange_apply I ℝ (Trivial M ℝ) z.proj j.proj z.proj z.snd)).trans
-        (hcc _ _ _ _))).symm
-  have he : MDifferentiableAt (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))
-      (fun z ↦ (e z).2) j :=
-    (Bundle.TotalSpace.contMDiffAt_trivializationAt_snd (n := 1) j).mdifferentiableAt one_ne_zero
-  rw [hval, he.mvfderiv_fst_apply, mvfderiv_apply_eq_mfderiv_apply,
-    Bundle.TotalSpace.mfderiv_trivializationAt_snd]
-  exact congrArg Prod.fst
-    (congrFun (ContinuousLinearMap.coe_snd' (R := ℝ) (M₁ := E) (M₂ := ℝ × (E →L[ℝ] ℝ))) v)
+        (DFunLike.congr_fun (Trivial.trivialization.coordChangeL M ℝ z.proj) z.snd.1))).symm
+  rw [hval, mvfderiv_trivializationAt_snd_fst_apply (mem_baseSet_self ℝ (Trivial M ℝ) j.proj) v]
+  simp only [Trivial.fiberBundle_trivializationAt', Trivial.trivialization.coordChangeL,
+    ContinuousLinearEquiv.refl_apply, mvfderiv_const]
+  -- The derivative of the constant coordinate change is the zero map, whose value is `0`.
+  exact add_zero _
 
 /-- **The flat splitting pulls `dz - λ` back to the Cartan form.** -/
 private theorem mpullback_trivialLineFlatDiffeomorph_apply
@@ -288,6 +286,9 @@ private theorem mpullback_trivialLineFlatDiffeomorph_apply
   simp only [Manifold.tangentSpaceProdEquiv_apply, Matrix.cons_val_fin_one,
     NormedSpace.fromTangentSpace_apply]
   rw [h₁, h₂, trivialLineFlatDiffeomorph_apply]
+  -- The covector of `Φ j` is the derivative `j.snd.2` of `j`. The two sides then differ only in
+  -- the type of the covector: `CotangentBundle I M` stores it as a map on `TangentSpace I j.proj`,
+  -- the first-jet bundle as a map on `E`, and `TangentSpace I j.proj` is `E` by definition.
   rfl
 
 /-- The splitting of `d + a` and the one-jet form `θ_a` give the same form on `J¹(M × ℝ)` for
