@@ -196,6 +196,15 @@ theorem coeff_gradedDimensionSeries (h : HasLaurentSeriesSupport R V) (d : ℤ) 
     (gradedDimensionSeries R V h).coeff d = Module.finrank R (V d) := by
   simp only [gradedDimensionSeries, HahnSeries.coeff_ofSuppBddBelow]
 
+/-- A lower bound on nonzero homogeneous pieces bounds the order of graded dimension. -/
+theorem le_orderTop_gradedDimensionSeries (h : HasLaurentSeriesSupport R V) {b : ℤ}
+    (hb : ∀ d < b, Subsingleton (V d)) :
+    (b : WithTop ℤ) ≤ (gradedDimensionSeries R V h).orderTop := by
+  rw [HahnSeries.le_orderTop_iff_forall]
+  intro d hd
+  let _ := hb d (WithTop.coe_lt_coe.mp hd)
+  simp [Module.finrank_zero_of_subsingleton]
+
 /-- Degreewise linear equivalences preserve Laurent-series graded dimension. -/
 theorem gradedDimensionSeries_equiv (h : HasLaurentSeriesSupport R V)
     (e : ∀ d, V d ≃ₗ[R] W d) :
@@ -273,16 +282,8 @@ theorem gradedDimensionSeries_tensorProduct (hV : HasLaurentSeriesSupport R V)
   let _ : ∀ d, Module.Finite R (W d) := hW.finite
   let _ : ∀ d, Module.Free R (W d) := hW.free
   obtain ⟨b, c, hb, hc, hz⟩ := HasLaurentSeriesSupport.exists_tensorProduct_bounds hV hW
-  have hv : (b : WithTop ℤ) ≤ (gradedDimensionSeries R V hV).orderTop := by
-    rw [HahnSeries.le_orderTop_iff_forall]
-    intro p hp
-    let _ := hb p (WithTop.coe_lt_coe.mp hp)
-    simp [Module.finrank_zero_of_subsingleton]
-  have hw : (c : WithTop ℤ) ≤ (gradedDimensionSeries R W hW).orderTop := by
-    rw [HahnSeries.le_orderTop_iff_forall]
-    intro p hp
-    let _ := hc p (WithTop.coe_lt_coe.mp hp)
-    simp [Module.finrank_zero_of_subsingleton]
+  have hv := le_orderTop_gradedDimensionSeries hV hb
+  have hw := le_orderTop_gradedDimensionSeries hW hc
   ext d
   rw [coeff_gradedDimensionSeries, finrank_directSum_eq_sum _ (Finset.Icc b (d - c)) (hz d),
     Nat.cast_sum, _root_.LaurentSeries.coeff_mul_eq_sum hv hw]
