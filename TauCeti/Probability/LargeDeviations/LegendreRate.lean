@@ -124,6 +124,11 @@ theorem coe_legendreRate_le_iff {Λ : E → EReal} {x : E} {a : EReal} :
     (legendreRate Λ x : EReal) ≤ a ↔ 0 ≤ a ∧ ∀ t, (⟪t, x⟫ : EReal) - Λ t ≤ a := by
   simp only [coe_legendreRate_eq_max, max_le_iff, fenchelConjugate_le_iff, innerₗ_apply_apply]
 
+/-- The Legendre transform at `x` bounds `⟪t, x⟫ - Λ t` from above, for every `t`. -/
+theorem sub_le_coe_legendreRate (Λ : E → EReal) (t x : E) :
+    (⟪t, x⟫ : EReal) - Λ t ≤ legendreRate Λ x :=
+  (coe_legendreRate_le_iff.1 le_rfl).2 t
+
 /-- An upper bound `α` on the Legendre transform at `x` is an upper bound on `⟪t, x⟫ - Λ t` for
 every `t`. -/
 theorem legendreRate_le_iff {Λ : E → EReal} {x : E} {α : ℝ≥0∞} :
@@ -158,11 +163,9 @@ theorem convex_epigraph_legendreRate (Λ : E → EReal) :
 theorem inner_le_add_of_legendreRate_le {Λ : E → EReal} {t x : E} {r : ℝ} (hΛ : Λ t ≤ r)
     {α : ℝ≥0∞} (hα : α ≠ ∞) (hx : legendreRate Λ x ≤ α) : ⟪t, x⟫ ≤ r + α.toReal := by
   have h : ((⟪t, x⟫ - r : ℝ) : EReal) ≤ (α.toReal : EReal) :=
-    calc ((⟪t, x⟫ - r : ℝ) : EReal) = (innerₗ E t x : EReal) - r := by
-          rw [innerₗ_apply_apply, EReal.coe_sub]
-      _ ≤ (innerₗ E t x : EReal) - Λ t := EReal.sub_le_sub le_rfl hΛ
-      _ ≤ fenchelConjugate (innerₗ E) Λ x := sub_le_fenchelConjugate _ _ _ _
-      _ ≤ legendreRate Λ x := by rw [coe_legendreRate_eq_max]; exact le_max_right _ _
+    calc ((⟪t, x⟫ - r : ℝ) : EReal) = (⟪t, x⟫ : EReal) - r := by rw [EReal.coe_sub]
+      _ ≤ (⟪t, x⟫ : EReal) - Λ t := EReal.sub_le_sub le_rfl hΛ
+      _ ≤ legendreRate Λ x := sub_le_coe_legendreRate Λ t x
       _ ≤ (α.toReal : EReal) := by
           rw [EReal.coe_ennreal_toReal hα]; exact EReal.coe_ennreal_le_coe_ennreal_iff.2 hx
   have := EReal.coe_le_coe_iff.1 h
