@@ -44,8 +44,10 @@ dominant morphism in `TauCeti.AlgebraicGeometry.Morphisms.Dominant`:
   restriction to `Spec K(X)` factors through `Spec K(Y)` is dominant.
 * `AlgebraicGeometry.Scheme.RationalMap.SpecMap_functionFieldMap_fromSpecStalk` and
   `AlgebraicGeometry.Scheme.RationalMap.eq_functionFieldMap_iff`: the characterization of `f^*`,
-  and `AlgebraicGeometry.Scheme.RationalMap.eq_of_functionFieldMap_eq`: a dominant rational map
-  from an integral scheme is determined by `f^*`.
+  `AlgebraicGeometry.Scheme.RationalMap.eq_of_functionFieldMap_eq`: a dominant rational map from
+  an integral scheme is determined by `f^*`, and
+  `AlgebraicGeometry.Scheme.RationalMap.eq_of_comp_eq`: left cancellation for dominant rational
+  maps into an integral scheme.
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap_toRationalMap`: for a dominant morphism, `f^*`
   is the pullback of rational functions along the morphism.
 * `AlgebraicGeometry.Scheme.RationalMap.functionFieldMap_id` and
@@ -233,6 +235,53 @@ theorem RationalMap.eq_of_functionFieldMap_eq [IsIntegral X] [IrreducibleSpace Y
     [f.IsDominant] [g.IsDominant] (h : f.functionFieldMap = g.functionFieldMap) : f = g :=
   eq_of_fromFunctionField_eq f g <| by
     rw [← SpecMap_functionFieldMap_fromSpecStalk, h, SpecMap_functionFieldMap_fromSpecStalk]
+
+/-- **Left cancellation for dominant rational maps**: if `f : X ⤏ Y` is a dominant rational map
+from an irreducible scheme to an integral scheme, then `g₁ ∘ f = g₂ ∘ f` implies `g₁ = g₂`. -/
+theorem RationalMap.eq_of_comp_eq [IrreducibleSpace X] [IsIntegral Y] (f : X ⤏ Y)
+    [f.IsDominant] {g₁ g₂ : Y ⤏ Z} (h : f.comp g₁ = f.comp g₂) : g₁ = g₂ := by
+  refine eq_of_fromFunctionField_eq g₁ g₂ ?_
+  have hff : Spec.map f.functionFieldMap ≫ g₁.fromFunctionField =
+      Spec.map f.functionFieldMap ≫ g₂.fromFunctionField := by
+    rw [← fromFunctionField_comp, ← fromFunctionField_comp, h]
+  let x₀ : Spec X.functionField := closedPoint X.functionField
+  let y₀ : Spec Y.functionField := closedPoint Y.functionField
+  have hsub : ∀ y : Spec Y.functionField, y = y₀ := fun y ↦ by
+    have := y.isPrime
+    have := y₀.isPrime
+    exact PrimeSpectrum.ext <| (Ideal.eq_bot_of_prime y.asIdeal).trans
+      (Ideal.eq_bot_of_prime y₀.asIdeal).symm
+  have hz : g₁.fromFunctionField y₀ = g₂.fromFunctionField y₀ := by
+    rw [← hsub ((Spec.map f.functionFieldMap) x₀), ← Hom.comp_apply, hff, Hom.comp_apply]
+  let i := Z.affineCover.idx (g₁.fromFunctionField y₀)
+  let j := Z.affineCover.f i
+  have hrange₁ : Set.range g₁.fromFunctionField ⊆ Set.range j := by
+    rintro _ ⟨y, rfl⟩
+    rw [hsub y]
+    exact Z.affineCover.covers _
+  have hrange₂ : Set.range g₂.fromFunctionField ⊆ Set.range j := by
+    rintro _ ⟨y, rfl⟩
+    rw [hsub y, ← hz]
+    exact Z.affineCover.covers _
+  let a₁ := IsOpenImmersion.lift j g₁.fromFunctionField hrange₁
+  let a₂ := IsOpenImmersion.lift j g₂.fromFunctionField hrange₂
+  suffices a₁ = a₂ by
+    rw [← IsOpenImmersion.lift_fac j g₁.fromFunctionField hrange₁,
+      ← IsOpenImmersion.lift_fac j g₂.fromFunctionField hrange₂]
+    exact congrArg (· ≫ j) this
+  have ha : Spec.map f.functionFieldMap ≫ a₁ = Spec.map f.functionFieldMap ≫ a₂ :=
+    (cancel_mono j).1 <| by
+      simpa only [Category.assoc, a₁, a₂, IsOpenImmersion.lift_fac] using hff
+  suffices a₁.appTop = a₂.appTop by
+    rw [← cancel_mono (Z.affineCover.X i).toSpecΓ, Scheme.toSpecΓ_naturality,
+      Scheme.toSpecΓ_naturality, this]
+  rw [← cancel_mono (Scheme.ΓSpecIso Y.functionField).hom]
+  refine CommRingCat.hom_ext <| RingHom.ext fun r ↦ f.functionFieldMap.hom.injective ?_
+  have happ : (a₁.appTop ≫ (Scheme.ΓSpecIso Y.functionField).hom) ≫ f.functionFieldMap =
+      (a₂.appTop ≫ (Scheme.ΓSpecIso Y.functionField).hom) ≫ f.functionFieldMap := by
+    rw [Category.assoc, Category.assoc, ← Scheme.ΓSpecIso_naturality,
+      ← Scheme.Hom.comp_appTop_assoc, ha, Scheme.Hom.comp_appTop_assoc]
+  exact congr($happ r)
 
 /-- **One-sided inverses are two-sided.** If `g ∘ f = id` for dominant rational maps
 `f : X ⤏ Y` and `g : Y ⤏ X` of integral schemes, then `f ∘ g = id`: `f^*` is bijective with

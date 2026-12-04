@@ -390,22 +390,9 @@ theorem topologicalKrullDim_graph {K : Type u} [Field K]
     [LocallyOfFiniteType sX] [LocallyOfFiniteType sY] :
     topologicalKrullDim (graph f) = topologicalKrullDim X := by
   obtain ⟨g, _, rfl⟩ := f.exists_partialMap_over sX sY
-  have : IsIntegral X := isIntegral_of_irreducibleSpace_of_isReduced X
-  let t := toGraphClosure sX sY g.domain g.hom (g.over sX sY)
-  have hopen : Topology.IsOpenEmbedding t :=
-    ⟨t.isEmbedding, by
-      simpa [coborder, t.denseRange.closure_eq, ← Set.compl_eq_univ_sdiff]
-        using t.isLocallyClosed_range.isOpen_coborder⟩
-  calc topologicalKrullDim (graph g.toRationalMap)
-      = topologicalKrullDim (graphClosure sX sY g.domain g.hom (g.over sX sY)) :=
-        IsHomeomorph.topologicalKrullDim_eq _
-          (graphIsoGraphClosure g.toRationalMap sX sY g rfl).hom.homeomorph.isHomeomorph
-    _ = topologicalKrullDim g.domain :=
-        (topologicalKrullDim_eq_of_isOpenEmbedding_of_locallyOfFiniteType
-          (graphClosureFst sX sY g.domain g.hom (g.over sX sY) ≫ sX) hopen).symm
-    _ = topologicalKrullDim X :=
-        topologicalKrullDim_eq_of_isOpenEmbedding_of_locallyOfFiniteType sX
-          g.domain.ι.isOpenEmbedding
+  rw [← topologicalKrullDim_graphClosure (g.over sX sY)]
+  exact IsHomeomorph.topologicalKrullDim_eq _
+    (graphIsoGraphClosure g.toRationalMap sX sY g rfl).hom.homeomorph.isHomeomorph
 
 end Projections
 
