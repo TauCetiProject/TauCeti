@@ -315,13 +315,17 @@ theorem colimitPageXAbutmentGradedCocone_ι_app (r : ℤ) (hr : 3 ≤ r) (pq : �
   (rfl)
 
 /-- **The late pages of the colimit spectral sequence are the direct limits of the graded pieces
-of the abutments** (BDHO, Theorem 3.49(ii), under a chain-level form of its condition (A)).
+of the abutments** (the stage-wise part of BDHO, Theorem 3.49(ii), under chain-level bounds
+stronger than its condition (A)).
 Suppose that the coefficients are concentrated in cohomological degrees `≤ 0` and that the
 generators of all the twisted complexes of the system have index greater than `a`. Then on every
 page `r ≥ 3` with `q - r + 2 ≤ a` and `2 ≤ p + 2q + r`, the term at `(p, q)` of the colimit of
 `indexSpectralSequenceFunctor` is the colimit over `ι` of the graded pieces
 `F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtrations of the cohomology of the twisted complexes of
-the system, through the cocone `colimitPageXAbutmentGradedCocone`. -/
+the system, through the cocone `colimitPageXAbutmentGradedCocone`.
+
+This does not identify that colimit with the graded pieces of a filtration on the direct limit of
+the cohomology, which is what convergence to the direct limit in Theorem 3.49(ii) requires. -/
 noncomputable def isColimitColimitPageXAbutmentGradedCocone (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
     (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
     IsColimit (S.colimitPageXAbutmentGradedCocone hM h𝒜 hℳ ha r hr pq hra hrb) :=
