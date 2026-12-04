@@ -5,26 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Galois.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Orthogonal.Basis
 import TauCeti.FieldTheory.Finite.InvolutionNorm
 
 /-!
 # Hermitian spaces over finite fields
 
-For a quadratic extension of finite fields `E/F` with its nontrivial automorphism `σ`, every
-element fixed by `σ` is a norm `σ z * z` (`TauCeti.FiniteField.exists_apply_mul_self_eq`, as `σ` is
-an involution by `Algebra.IsQuadraticExtension.algEquiv_mul_self`). Over a field whose involution is
-not the identity, this makes every finite-dimensional hermitian space have an orthonormal basis
-(`TauCeti.SignedHermitianSpace.exists_basis_form_eq_ite`). So over `𝔽_{q²}/𝔽_q` every
-hermitian space of dimension `n` is isometric to the standard one `∑ σ (xᵢ) yᵢ`.
+Let `σ` be an involution of a finite field `E` that is not the identity. Every element fixed by
+`σ` is a norm `σ z * z` (`TauCeti.FiniteField.exists_apply_mul_self_eq`), so every
+finite-dimensional hermitian space has an orthonormal basis
+(`TauCeti.SignedHermitianSpace.exists_basis_form_eq_ite`) and is isometric to the standard one
+`∑ σ (xᵢ) yᵢ`. For a quadratic extension of finite fields `𝔽_{q²}/𝔽_q`, the nontrivial
+automorphism is such an involution: the instance `Algebra.IsQuadraticExtension.ringHomInvPair`
+supplies `RingHomInvPair σ σ`.
 
 ## Main statements
 
-* `TauCeti.SignedHermitianSpace.exists_basis_form_eq_ite_of_finite`: over a quadratic extension
-  of finite fields, every finite-dimensional hermitian space has an orthonormal basis.
-* `TauCeti.SignedHermitianSpace.equivalent_standard_of_finite`: over a quadratic extension of
-  finite fields, every finite-dimensional hermitian space is isometric to the standard one.
+* `TauCeti.SignedHermitianSpace.exists_basis_form_eq_ite_of_finite`: over a finite field with a
+  nontrivial involution, every finite-dimensional hermitian space has an orthonormal basis.
+* `TauCeti.SignedHermitianSpace.equivalent_standard_of_finite`: over a finite field with a
+  nontrivial involution, every finite-dimensional hermitian space is isometric to the standard one.
 -/
 
 public section
@@ -33,29 +33,24 @@ open Module
 
 namespace TauCeti.SignedHermitianSpace
 
-variable {F E V : Type*} [Field F] [Field E] [Algebra F E] [Finite E]
-  [Algebra.IsQuadraticExtension F E] {σ : E ≃ₐ[F] E} [AddCommGroup V] [Module E V]
-  [FiniteDimensional E V] (H : SignedHermitianSpace E V (σ : E →+* E) 1)
+variable {E V : Type*} [Field E] [Finite E] {σ : E →+* E} [RingHomInvPair σ σ] [AddCommGroup V]
+  [Module E V] [FiniteDimensional E V] (H : SignedHermitianSpace E V σ 1)
 
-/-- **Hermitian spaces over finite fields have orthonormal bases.** For a quadratic extension of
-finite fields `E/F` with its nontrivial automorphism `σ`, every finite-dimensional hermitian space
-has an orthonormal basis. -/
-theorem exists_basis_form_eq_ite_of_finite (hσ : σ ≠ 1) :
+/-- **Hermitian spaces over finite fields have orthonormal bases.** For an involution `σ` of a
+finite field `E` that is not the identity, every finite-dimensional hermitian space has an
+orthonormal basis. -/
+theorem exists_basis_form_eq_ite_of_finite (hσ : ∃ z, σ z ≠ z) :
     ∃ b : Basis (Fin (finrank E V)) E V,
-      ∀ i j, H.form (b i) (b j) = if i = j then 1 else 0 := by
-  obtain ⟨z, hz⟩ : ∃ z, σ z ≠ z := by
-    by_contra! h
-    exact hσ (AlgEquiv.ext h)
-  have hσσ (w : E) : σ (σ w) = w := by
-    rw [← AlgEquiv.mul_apply, Algebra.IsQuadraticExtension.algEquiv_mul_self, AlgEquiv.one_apply]
-  exact H.exists_basis_form_eq_ite ⟨z, hz⟩ fun a ha ↦
-    FiniteField.exists_apply_mul_self_eq (τ := (σ : E →+* E)) hσσ hz ha
+      ∀ i j, H.form (b i) (b j) = if i = j then 1 else 0 :=
+  have ⟨_, hz⟩ := hσ
+  H.exists_basis_form_eq_ite hσ fun _ ha ↦
+    FiniteField.exists_apply_mul_self_eq (fun _ ↦ RingHomInvPair.comp_apply_eq₂) hz ha
 
-/-- **Classification of hermitian spaces over finite fields.** For a quadratic extension of finite
-fields `E/F` with its nontrivial automorphism `σ`, every finite-dimensional hermitian space is
-isometric to the standard space `∑ σ (xᵢ) yᵢ` of the same dimension. -/
-theorem equivalent_standard_of_finite (hσ : σ ≠ 1) :
-    Equivalent H (standard (σ : E →+* E) (Fin (finrank E V))) := by
+/-- **Classification of hermitian spaces over finite fields.** For an involution `σ` of a finite
+field `E` that is not the identity, every finite-dimensional hermitian space is isometric to the
+standard space `∑ σ (xᵢ) yᵢ` of the same dimension. -/
+theorem equivalent_standard_of_finite (hσ : ∃ z, σ z ≠ z) :
+    Equivalent H (standard σ (Fin (finrank E V))) := by
   obtain ⟨b, hb⟩ := H.exists_basis_form_eq_ite_of_finite hσ
   exact (H.isometryEquivStandard b hb).equivalent
 

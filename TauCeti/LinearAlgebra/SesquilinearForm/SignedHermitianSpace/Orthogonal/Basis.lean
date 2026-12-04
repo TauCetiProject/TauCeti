@@ -155,7 +155,7 @@ theorem exists_basis_form_eq_ite [FiniteDimensional K V] (hσ : ∃ z, σ z ≠ 
   split_ifs with h
   · subst h
     rw [← mul_assoc, hz, inv_mul_cancel₀ (hb₀ i)]
-  · rw [show H.form (b i) (b j) = 0 from hb h, mul_zero, mul_zero]
+  · rw [LinearMap.isOrthoᵢ_def.mp hb i j h, mul_zero, mul_zero]
 
 /-- Over a field whose involution `σ` is not the identity, if every element fixed by `σ` is a norm
 `σ z * z`, then every finite-dimensional hermitian space is isometric to the standard space of the
