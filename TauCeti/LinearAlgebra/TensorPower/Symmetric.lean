@@ -9,6 +9,9 @@ public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic
 public import TauCeti.LinearAlgebra.TensorPower.Basic
+public import TauCeti.LinearAlgebra.TensorSquare
+
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Symmetric tensors
@@ -24,7 +27,8 @@ latter are Mathlib's symmetric power `Sym[R]^n M`, a quotient of `⨂[R]^n M`. T
 integrally: for `M = ℤ e ⊕ ℤ f`, the symmetric tensors of degree `2` are spanned by `e ⊗ e`,
 `e ⊗ f + f ⊗ e` and `f ⊗ f`, whose images in `Sym[ℤ]^2 M` do not span the class of `e ⊗ f`.
 For the binary tensor product `M ⊗[R] M`, the tensors fixed by the flip are
-`TauCeti.symmetricTensors`.
+`TauCeti.symmetricTensors`. In degree two, `TensorPower.symmetricTensorsTwoEquiv` identifies the two
+invariant submodules by restricting the inverse of `TauCeti.tensorProductEquivTensorSquare`.
 
 For a basis `b` of `M`, the coordinates of a tensor in the product basis `b ⊗ ⋯ ⊗ b` are indexed
 by words `w : Fin n → κ`, and a tensor is symmetric exactly when its coordinates are invariant under
@@ -158,6 +162,48 @@ theorem symmetricTensorsOneEquiv_apply (t : symmetricTensors R M 1) :
 theorem coe_symmetricTensorsOneEquiv_symm_apply (m : M) :
     ((symmetricTensorsOneEquiv R M).symm m : ⨂[R]^1 M) = tprod R fun _ ↦ m :=
   TauCeti.TensorPower.oneEquiv_symm_apply R M m
+
+/-- Viewed in the second tensor power, a binary tensor is invariant under all permutations
+exactly when the binary flip fixes it. This is not a simp lemma because
+`TensorPower.mem_symmetricTensors` already simplifies its left-hand side. -/
+theorem tensorProductEquivTensorSquare_mem_symmetricTensors_iff {z : M ⊗[R] M} :
+    TauCeti.tensorProductEquivTensorSquare R M z ∈ symmetricTensors R M 2 ↔
+      z ∈ TauCeti.symmetricTensors R M := by
+  let e := TauCeti.tensorProductEquivTensorSquare R M
+  rw [mem_symmetricTensors, TauCeti.mem_symmetricTensors]
+  have hswap : TauCeti.tensorSwap R M (e z) = e z ↔ TensorProduct.comm R M M z = z := by
+    rw [← TauCeti.tensorProductEquivTensorSquare_comm, e.injective.eq_iff]
+  constructor
+  · intro h
+    exact hswap.mp (by simpa only [reindex_swap_fin_two] using h (Equiv.swap 0 1))
+  · intro h σ
+    rcases σ.eq_one_or_swap_fin_two with rfl | rfl
+    · simp only [Equiv.Perm.one_def, reindex_refl, LinearEquiv.refl_apply]
+    · rw [reindex_swap_fin_two]
+      exact hswap.mpr h
+
+variable (R M) in
+/-- In degree two, the symmetric tensors are the tensors fixed by the binary flip, via
+`TauCeti.tensorProductEquivTensorSquare` (Roby, *Lois polynômes*, III §5). -/
+noncomputable def symmetricTensorsTwoEquiv :
+    symmetricTensors R M 2 ≃ₗ[R] TauCeti.symmetricTensors R M :=
+  (TauCeti.tensorProductEquivTensorSquare R M).symm.ofSubmodules _ _
+    (Submodule.ext fun z ↦ (Submodule.mem_map_equiv _).trans
+      (tensorProductEquivTensorSquare_mem_symmetricTensors_iff (z := z)))
+
+/-- The comparison in degree two forgets the `Fin 2` indexing of the tensor factors. -/
+@[simp]
+theorem coe_symmetricTensorsTwoEquiv_apply (t : symmetricTensors R M 2) :
+    (symmetricTensorsTwoEquiv R M t : M ⊗[R] M) =
+      (TauCeti.tensorProductEquivTensorSquare R M).symm (t : ⨂[R]^2 M) := by
+  rw [symmetricTensorsTwoEquiv, LinearEquiv.ofSubmodules_apply]
+
+/-- The inverse comparison sends a flip-fixed tensor to the corresponding `Fin 2` tensor. -/
+@[simp]
+theorem coe_symmetricTensorsTwoEquiv_symm_apply (t : TauCeti.symmetricTensors R M) :
+    ((symmetricTensorsTwoEquiv R M).symm t : ⨂[R]^2 M) =
+      TauCeti.tensorProductEquivTensorSquare R M (t : M ⊗[R] M) := by
+  rw [symmetricTensorsTwoEquiv, LinearEquiv.ofSubmodules_symm_apply, LinearEquiv.symm_symm]
 
 /-! ### Functoriality -/
 

@@ -88,19 +88,22 @@ public section
 
 open scoped TensorProduct
 
-universe v w
-
-variable (R : Type) (M : Type v)
+universe u v w
 
 namespace TauCeti
 
 section Swap
 
-variable [CommSemiring R] [AddCommMonoid M] [Module R M]
+variable (R : Type u) (M : Type v) [CommSemiring R] [AddCommMonoid M] [Module R M]
 
 /-- The swap of the two factors of a tensor square, `x ⊗ₜ y ↦ y ⊗ₜ x`. -/
 noncomputable def tensorSwap : (⨂[R]^2 M) ≃ₗ[R] ⨂[R]^2 M :=
   PiTensorProduct.reindex R (fun _ : Fin 2 ↦ M) (Equiv.swap 0 1)
+
+/-- Reindexing a second tensor power by the nonidentity permutation of `Fin 2` swaps its factors. -/
+theorem _root_.PiTensorProduct.reindex_swap_fin_two :
+    PiTensorProduct.reindex R (fun _ : Fin 2 ↦ M) (Equiv.swap 0 1) = tensorSwap R M := by
+  rw [tensorSwap]
 
 /-- The swap reads a pure tensor in the other order. -/
 @[simp]
@@ -188,6 +191,8 @@ theorem tensorProductEquivTensorSquare_comp_map {N : Type w} [AddCommMonoid N] [
 end Swap
 
 end TauCeti
+
+variable (R : Type) (M : Type v)
 
 namespace exteriorPower
 
