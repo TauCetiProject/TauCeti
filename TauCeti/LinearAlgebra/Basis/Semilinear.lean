@@ -147,6 +147,17 @@ theorem semilinearMapEquivFun_symm_apply (v : ι → M') (x : M) :
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_smulₛₗ, semilinearMapEquivFun_symm_apply_basis]
 
+/-- Evaluating the inverse of `Module.Basis.semilinearMapEquivFun` on a single-entry tuple
+`Pi.single i m'` scales `m'` by `σ (b.repr x i)`. -/
+@[simp]
+theorem semilinearMapEquivFun_symm_single_apply [DecidableEq ι] (i : ι) (m' : M') (x : M) :
+    (b.semilinearMapEquivFun K σ).symm (Pi.single i m') x = σ (b.repr x i) • m' := by
+  rw [semilinearMapEquivFun_symm_apply, Finsupp.sum_eq_single i]
+  · simp
+  · intro j _ hji
+    simp [Pi.single_eq_of_ne hji]
+  · simp
+
 end SemilinearMapEquivFun
 
 section CommRing
