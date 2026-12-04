@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GameTheory.Regret.Basic
-import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
 
 /-!
 # Regret matching
 
 `TauCeti.regretMatchingStrategy` normalizes the positive parts of cumulative regrets, with a
 uniform fallback. `TauCeti.regretMatchingRegret` accumulates the instantaneous regrets of these
-plays. `TauCeti.regretMatchingStrategy_mem_simplex` verifies that the strategy is a probability
-vector, and `TauCeti.regret_eq_regretMatchingRegret` identifies the recursive state with
-`TauCeti.regret`.
+plays. `TauCeti.regretMatchingStrategy_of_forall_nonpos` gives uniform play when no regret is
+positive. `TauCeti.regretMatchingStrategy_mem_simplex` verifies that the strategy is a
+probability vector, and `TauCeti.regret_eq_regretMatchingRegret` identifies the recursive state
+with `TauCeti.regret`.
 
 ## References
 
@@ -51,6 +51,13 @@ theorem regretMatchingStrategy_apply_of_nonpos (R : ι → ℝ)
     regretMatchingStrategy R a = 1 / Fintype.card ι := by
   exact congrFun (ite_eq_right (not_lt.mpr h)) a
 
+/-- When every regret is nonpositive, `regretMatchingStrategy R` assigns equal weight to all
+actions. -/
+@[simp]
+theorem regretMatchingStrategy_of_forall_nonpos {R : ι → ℝ} (h : ∀ a, R a ≤ 0) :
+    regretMatchingStrategy R = fun _ ↦ 1 / (Fintype.card ι : ℝ) :=
+  ite_eq_right (not_lt.mpr (sum_nonpos fun a _ ↦ max_le (h a) le_rfl))
+
 /-- The cumulative regret vector against `u` starts at zero and, after round `t`, adds the payoff
 of each action minus the expected payoff under the strategy for the current regret vector. -/
 noncomputable def regretMatchingRegret (u : ℕ → ι → ℝ) : ℕ → ι → ℝ
@@ -78,10 +85,8 @@ theorem regretMatchingStrategy_mem_simplex [Nonempty ι] (R : ι → ℝ) :
   by_cases h : 0 < ∑ a, max (R a) 0
   · rw [regretMatchingStrategy, ite_eq_left h]
     exact normalizeWeights_mem_simplex (fun a ↦ le_max_right (R a) 0) h.ne'
-  · rw [simplex_def]
-    refine ⟨Convexity.StdSimplex.barycenter, funext fun a ↦ ?_⟩
-    simp only [Convexity.StdSimplex.weights_barycenter_apply,
-      regretMatchingStrategy_apply_of_nonpos R (le_of_not_gt h), one_div]
+  · rw [regretMatchingStrategy, ite_eq_right h]
+    simpa only [one_div] using const_inv_card_mem_simplex
 
 /-- The regret after `T` rounds of playing regret matching against `u`, evaluated at action `a`,
 is the recursively accumulated regret at that action. -/
