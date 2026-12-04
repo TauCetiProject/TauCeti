@@ -31,7 +31,8 @@ changes neither output nor cost. Hence on an input with pairwise different value
 on the ranking `(Tuple.sort x).symm` of that input, which gives item `i` the number of items with a
 smaller value as its rank (`Tuple.val_sort_symm_apply`). Composing with a strictly antitone map, in
 particular reversing a ranking, amounts to swapping the two items at every node
-(`CompTree.reverse`).
+(`CompTree.reverse`). The operations `CompTree.map` and `CompTree.bind` relabel leaves and
+compose trees, respectively.
 
 ## Main definitions
 
@@ -149,6 +150,83 @@ theorem cost_le_depth (t : CompTree n α) (x : Fin n → β) : t.cost x ≤ t.de
   | node i j l r ihl ihr =>
     simp only [cost_node, depth_node]
     split_ifs <;> omega
+
+/-! ### Relabelling and composition -/
+
+/-- Relabel every leaf using `f`, leaving the comparisons unchanged. -/
+def map {δ : Type*} (f : α → δ) : CompTree n α → CompTree n δ
+  | leaf a => leaf (f a)
+  | node i j l r => node i j (l.map f) (r.map f)
+
+@[simp]
+theorem map_leaf {δ : Type*} (f : α → δ) (a : α) : (leaf a : CompTree n α).map f =
+    leaf (f a) := (rfl)
+
+@[simp]
+theorem map_node {δ : Type*} (f : α → δ) (i j : Fin n) (l r : CompTree n α) :
+    (node i j l r).map f = node i j (l.map f) (r.map f) := (rfl)
+
+/-- Relabelling applies `f` to the output. -/
+@[simp]
+theorem eval_map {δ : Type*} (f : α → δ) (t : CompTree n α) (x : Fin n → β) :
+    (t.map f).eval x = f (t.eval x) := by
+  induction t with
+  | leaf a => simp
+  | node i j l r ihl ihr => simp [ihl, ihr]; split_ifs <;> rfl
+
+/-- Relabelling does not change the number of comparisons made. -/
+@[simp]
+theorem cost_map {δ : Type*} (f : α → δ) (t : CompTree n α) (x : Fin n → β) :
+    (t.map f).cost x = t.cost x := by
+  induction t with
+  | leaf a => simp
+  | node i j l r ihl ihr => simp [ihl, ihr]
+
+/-- Relabelling does not change the depth. -/
+@[simp]
+theorem depth_map {δ : Type*} (f : α → δ) (t : CompTree n α) : (t.map f).depth = t.depth := by
+  induction t with
+  | leaf a => simp
+  | node i j l r ihl ihr => simp [ihl, ihr]
+
+/-- Replace each leaf labelled `a` with the tree `f a`. -/
+def bind {δ : Type*} : CompTree n α → (α → CompTree n δ) → CompTree n δ
+  | leaf a, f => f a
+  | node i j l r, f => node i j (l.bind f) (r.bind f)
+
+@[simp]
+theorem bind_leaf {δ : Type*} (a : α) (f : α → CompTree n δ) :
+    (leaf a : CompTree n α).bind f = f a := (rfl)
+
+@[simp]
+theorem bind_node {δ : Type*} (i j : Fin n) (l r : CompTree n α)
+    (f : α → CompTree n δ) :
+    (node i j l r).bind f = node i j (l.bind f) (r.bind f) := (rfl)
+
+/-- Composition first evaluates `t` and then the tree selected by its output. -/
+@[simp]
+theorem eval_bind {δ : Type*} (t : CompTree n α) (f : α → CompTree n δ) (x : Fin n → β) :
+    (t.bind f).eval x = (f (t.eval x)).eval x := by
+  induction t with
+  | leaf a => simp
+  | node i j l r ihl ihr => simp [ihl, ihr]; split_ifs <;> rfl
+
+/-- The cost of composition is the sum of the costs of the two evaluations. -/
+@[simp]
+theorem cost_bind {δ : Type*} (t : CompTree n α) (f : α → CompTree n δ) (x : Fin n → β) :
+    (t.bind f).cost x = t.cost x + (f (t.eval x)).cost x := by
+  induction t with
+  | leaf a => simp
+  | node i j l r ihl ihr =>
+    simp only [bind_node, cost_node, eval_node, ihl, ihr]
+    split_ifs <;> omega
+
+/-- If every continuation has depth at most `d`, composition adds at most `d` to the depth. -/
+theorem depth_bind_le {δ : Type*} (t : CompTree n α) (f : α → CompTree n δ) {d : ℕ}
+    (hf : ∀ a, (f a).depth ≤ d) : (t.bind f).depth ≤ t.depth + d := by
+  induction t with
+  | leaf a => simpa using hf a
+  | node i j l r ihl ihr => simp only [bind_node, depth_node]; omega
 
 /-! ### Invariance under order-preserving and order-reversing maps -/
 
