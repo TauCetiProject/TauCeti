@@ -20,8 +20,7 @@ of the graded quiver Hecke algebra.
 
 Deleting coefficients of the wrong weight gives a homogeneous parameter family. Its parameter
 polynomial is exactly the component of the original polynomial at the prescribed leading weight;
-this construction commutes with coefficient change. For filtered parameters it retains precisely
-the terms of top weight.
+this construction commutes with coefficient change.
 
 ## References
 
@@ -49,63 +48,18 @@ def IsHomogeneous : Prop :=
     (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j ≠
       A.symmetrizer i * edgeDegree A i j → P.s i j h p q = 0
 
-/-- Homogeneous parameters give weighted homogeneous quadratic-relation polynomials.
-The variable weights are the dot degrees `2dᵢ,2dⱼ`. -/
-theorem IsHomogeneous.Q {P : Parameters A k} (hP : P.IsHomogeneous) (i j : I) :
-    (P.Q i j).IsWeightedHomogeneous ![2 * A.symmetrizer i, 2 * A.symmetrizer j]
-      (2 * (A.symmetrizer i * edgeDegree A i j)) := by
-  classical
-  by_cases hij : i = j
-  · subst j
-    simpa using isWeightedHomogeneous_zero k
-      (![2 * A.symmetrizer i, 2 * A.symmetrizer i])
-      (2 * (A.symmetrizer i * edgeDegree A i i))
-  by_cases hz : A.cartan i j = 0
-  · simp only [Q_of_cartan_eq_zero P hij hz, (edgeDegree_eq_zero_iff A hij).mpr hz,
-      mul_zero]
-    exact isWeightedHomogeneous_C _ _
-  rw [Q_of_cartan_ne_zero P hij hz]
-  have hx₀ := isWeightedHomogeneous_X k
-    (![2 * A.symmetrizer i, 2 * A.symmetrizer j]) 0
-  have hx₁ := isWeightedHomogeneous_X k
-    (![2 * A.symmetrizer i, 2 * A.symmetrizer j]) 1
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hx₀ hx₁
-  apply IsWeightedHomogeneous.add
-  · apply IsWeightedHomogeneous.add
-    · convert (hx₀.pow (edgeDegree A i j)).C_mul
-        (P.t i j hij : k) using 1
-      simp [Nat.mul_comm, Nat.mul_left_comm]
-    · apply IsWeightedHomogeneous.sum
-      intro p _
-      apply IsWeightedHomogeneous.sum
-      intro q _
-      by_cases hw : (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j =
-          A.symmetrizer i * edgeDegree A i j
-      · convert ((hx₀.pow (p : ℕ)).C_mul
-          (P.s i j hij p q)).mul (hx₁.pow (q : ℕ)) using 1
-        simp only [nsmul_eq_mul]
-        nlinarith [hw]
-      · simp only [hP i j hij p q hw, map_zero, zero_mul]
-        exact isWeightedHomogeneous_zero _ _ _
-  · convert (hx₁.pow (edgeDegree A j i)).C_mul
-      (P.t j i (Ne.symm hij) : k) using 1
-    simp only [nsmul_eq_mul]
-    nlinarith [symmetrizer_mul_edgeDegree A i j]
+/-- Homogeneity is exactly the vanishing of lower coefficients of the wrong weight. -/
+theorem isHomogeneous_iff : P.IsHomogeneous ↔
+    ∀ i j (h : i ≠ j) (p : Fin (edgeDegree A i j)) (q : Fin (edgeDegree A j i)),
+      (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j ≠
+        A.symmetrizer i * edgeDegree A i j → P.s i j h p q = 0 := Iff.rfl
 
-/-- The polynomial homogeneity criterion is exact, including over rings with zero divisors. -/
-theorem isHomogeneous_iff_Q : P.IsHomogeneous ↔ ∀ i j,
-    (P.Q i j).IsWeightedHomogeneous ![2 * A.symmetrizer i, 2 * A.symmetrizer j]
-      (2 * (A.symmetrizer i * edgeDegree A i j)) := by
-  refine ⟨fun h => h.Q, fun h i j hij p q hpq => ?_⟩
-  have he := (h i j).coeff_eq_zero
-    (Finsupp.single 0 (p : ℕ) + Finsupp.single 1 (q : ℕ))
-  rw [P.coeff_Q_lower hij p q] at he
-  apply he
-  simp only [map_add, Finsupp.weight_single, Matrix.cons_val_zero, Matrix.cons_val_one,
-    nsmul_eq_mul]
-  intro hw
-  apply hpq
-  nlinarith [hw]
+/-- A homogeneous family's lower coefficients vanish away from the leading weight. -/
+theorem IsHomogeneous.s_eq_zero {P : Parameters A k} (hP : P.IsHomogeneous)
+    (i j : I) (h : i ≠ j) (p : Fin (edgeDegree A i j)) (q : Fin (edgeDegree A j i))
+    (hw : (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j ≠
+      A.symmetrizer i * edgeDegree A i j) : P.s i j h p q = 0 :=
+  hP i j h p q hw
 
 /-- Homogeneity is preserved by every change of coefficient ring. -/
 theorem IsHomogeneous.map {P : Parameters A k} (hP : P.IsHomogeneous) (f : k →+* k') :
@@ -187,20 +141,21 @@ private theorem homogeneousPart_lowerTerm (i j : I) (hij : i ≠ j)
   by_cases hw : (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j =
       A.symmetrizer i * edgeDegree A i j
   · have hd : (p : ℕ) * (2 * A.symmetrizer i) + (q : ℕ) * (2 * A.symmetrizer j) =
-        2 * (A.symmetrizer i * edgeDegree A i j) := by nlinarith [hw]
+        2 * (A.symmetrizer i * edgeDegree A i j) := by
+      simpa only [mul_left_comm (p : ℕ) 2, mul_left_comm (q : ℕ) 2, ← mul_add,
+        Nat.mul_left_cancel_iff (by decide : 0 < 2)] using hw
     rw [hd] at hm
     simp only [mul_assoc, weightedHomogeneousComponent_C_mul, homogeneousPart_s,
       ite_eq_left hw, hm.weightedHomogeneousComponent_same]
   · have hd : 2 * (A.symmetrizer i * edgeDegree A i j) ≠
         (p : ℕ) * (2 * A.symmetrizer i) + (q : ℕ) * (2 * A.symmetrizer j) := by
-      intro he
-      apply hw
-      nlinarith [he]
+      simpa only [mul_left_comm (p : ℕ) 2, mul_left_comm (q : ℕ) 2, ← mul_add,
+        Nat.mul_left_cancel_iff (by decide : 0 < 2), ne_eq, eq_comm] using hw
     simp only [mul_assoc, weightedHomogeneousComponent_C_mul, homogeneousPart_s,
       ite_eq_right hw, map_zero, zero_mul, hm.weightedHomogeneousComponent_ne _ hd, mul_zero]
 
 /-- Deleting coefficients of the wrong weight selects exactly the component at the
-prescribed leading weight, even when the original family is not filtered. -/
+prescribed leading weight, with no bound on the weights of the lower coefficients. -/
 @[simp]
 theorem Q_homogeneousPart (i j : I) :
     P.homogeneousPart.Q i j =
@@ -229,6 +184,28 @@ theorem Q_homogeneousPart (i j : I) :
   simp_rw [homogeneousPart_lowerTerm]
   simp only [weightedHomogeneousComponent_C_mul, hx₀.weightedHomogeneousComponent_same,
     hx₁.weightedHomogeneousComponent_same, homogeneousPart_t]
+
+/-- Homogeneous parameters give weighted homogeneous quadratic-relation polynomials.
+The variable weights are the dot degrees `2dᵢ,2dⱼ`. -/
+theorem IsHomogeneous.Q {P : Parameters A k} (hP : P.IsHomogeneous) (i j : I) :
+    (P.Q i j).IsWeightedHomogeneous ![2 * A.symmetrizer i, 2 * A.symmetrizer j]
+      (2 * (A.symmetrizer i * edgeDegree A i j)) := by
+  rw [← (P.homogeneousPart_eq_self_iff).mpr hP, Q_homogeneousPart]
+  exact weightedHomogeneousComponent_isWeightedHomogeneous _ _
+
+/-- The polynomial homogeneity criterion is exact, including over rings with zero divisors. -/
+theorem isHomogeneous_iff_isWeightedHomogeneous_Q : P.IsHomogeneous ↔ ∀ i j,
+    (P.Q i j).IsWeightedHomogeneous ![2 * A.symmetrizer i, 2 * A.symmetrizer j]
+      (2 * (A.symmetrizer i * edgeDegree A i j)) := by
+  refine ⟨fun h => h.Q, fun h i j hij p q hpq => ?_⟩
+  have he := (h i j).coeff_eq_zero
+    (Finsupp.single 0 (p : ℕ) + Finsupp.single 1 (q : ℕ))
+  rw [P.coeff_Q_lower hij p q] at he
+  apply he
+  simp only [map_add, Finsupp.weight_single, Matrix.cons_val_zero, Matrix.cons_val_one,
+    nsmul_eq_mul, Nat.cast_id]
+  simpa only [mul_left_comm (p : ℕ) 2, mul_left_comm (q : ℕ) 2, ← mul_add,
+    Nat.mul_left_cancel_iff (by decide : 0 < 2), ne_eq] using hpq
 
 end Parameters
 
