@@ -144,29 +144,15 @@ theorem reesMul_sheafι (i j : ℕ) :
   have h := I.reesMul_sheafιUnit i j
   rwa [sheafιUnit_def, sheafιUnit_def, sheafιUnit_def] at h
 
-/-- A multiplication compatible with maps to the structure sheaf sends pure tensors of sections
-to products of their underlying regular functions. -/
-private lemma app_μ_tmul_of_comp_eq {M N P : X.Modules} {μ : M ⊗ N ⟶ P}
-    {f : M ⟶ 𝟙_ X.Modules} {g : N ⟶ 𝟙_ X.Modules} {k : P ⟶ 𝟙_ X.Modules}
-    (h : μ ≫ k = (f ⊗ₘ g) ≫ (λ_ (𝟙_ X.Modules)).hom) (U : X.Opens)
-    (s : Γ(M, U)) (t : Γ(N, U)) :
-    k.app U (μ.app U (Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) M N (s ⊗ₜ t))) =
-      (· * · : Γ(X, U) → Γ(X, U) → Γ(X, U)) (f.app U s) (g.app U t) := by
-  have hcomp := ConcreteCategory.congr_hom (congrArg (Scheme.Modules.Hom.app · U) h)
-    (Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) M N (s ⊗ₜ t))
-  have hμ := ConcreteCategory.congr_hom
-    (Functor.LaxMonoidal.μ_natural (Scheme.Modules.sectionsFunctor U) f g) (s ⊗ₜ t)
-  exact hcomp.trans ((congrArg ((λ_ (𝟙_ X.Modules)).hom.app U) hμ.symm).trans
-    (Scheme.leftUnitor_hom_app_μ_tmul U _ _))
-
 /-- On sections over any open, Rees multiplication sends a pure tensor to the product of the
 underlying regular functions in the structure sheaf. -/
 lemma sheafι_app_reesMul_μ_tmul {m n : ℕ} (U : X.Opens) (s : Γ((I ^ m).sheaf, U))
     (t : Γ((I ^ n).sheaf, U)) :
     (I ^ (m + n)).sheafι.app U ((I.reesMul m n).app U
       (Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) _ _ (s ⊗ₜ t))) =
+        -- The product is taken in `Γ(X, U)`, as in `Scheme.app_μ_tmul_eq_mul_of_comp_eq`.
         (· * · : Γ(X, U) → Γ(X, U) → Γ(X, U)) ((I ^ m).sheafι.app U s) ((I ^ n).sheafι.app U t) :=
-  app_μ_tmul_of_comp_eq (I.reesMul_sheafι m n) U s t
+  Scheme.app_μ_tmul_eq_mul_of_comp_eq (I.reesMul_sheafι m n) U s t
 
 /-- The unit `𝒪_X ⟶ I⁰` of the Rees algebra of `I`: every regular function is a section of
 `I⁰ = 𝒪_X`. -/
@@ -332,7 +318,7 @@ private lemma reesSec_gMul {i j : ℕ} (x : Γ(I.reesAlgebra.obj.X i, U))
     I.reesSec U (i + j) (GradedMonoid.GMul.mul (A := fun n ↦ Γ(I.reesAlgebra.obj.X n, U)) x y) =
       I.reesSec U i x * I.reesSec U j y := by
   rw [CommMon.sections_gMul_def]
-  exact app_μ_tmul_of_comp_eq (I.reesι_mul i j) U x y
+  exact Scheme.app_μ_tmul_eq_mul_of_comp_eq (I.reesι_mul i j) U x y
 
 /-- The inclusion `I⁰ ⟶ 𝒪_X` sends the structure map of the graded ring of sections of the Rees
 algebra to the identity of `Γ(X, U)`. -/

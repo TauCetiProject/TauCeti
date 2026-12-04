@@ -61,8 +61,10 @@ private lemma pullbackSections_sheaf_eq_zero_iff_of_isAffineOpen (U : X.affineOp
   have hp : e (q s) = i.pullbackSections J.sheaf U.val s :=
     i.pullbackSectionsEquiv_one_tmul J.sheaf U.property (U.property.preimage i) s
   have hq : q s = 0 ↔ s ∈ LinearMap.ker q := LinearMap.mem_ker.symm
-  refine ((congrArg (· = 0) hp.symm).to_iff.trans (map_eq_zero_iff e e.injective)).trans
-    (hq.trans ?_)
+  rw [← hp]
+  -- `e` is typed on the `ModuleCat.extendScalars` presentation of the tensor product, while `q`
+  -- lands in `TensorProduct`, so `rw` cannot match the next two steps; they are chained instead.
+  refine (map_eq_zero_iff e e.injective).trans (hq.trans ?_)
   -- Transport the affine tensor-product kernel through the inclusion into the ring of functions.
   have hf_app : f s = J.sheafι.app U.val s := J.coe_sheafSectionsEquiv_apply U.val s
   have hqker : LinearMap.ker q = I.ideal U • ⊤ :=
@@ -74,8 +76,11 @@ private lemma pullbackSections_sheaf_eq_zero_iff_of_isAffineOpen (U : X.affineOp
     _ ↔ _ := by
       have hprod : (I * J).sections U.val = I.ideal U * J.ideal U :=
         ((I * J).sections_eq_ideal U).trans (congrFun (ideal_mul (I := I) (J := J)) U)
-      rw [Submodule.map_smul'', Submodule.map_top, hrange, Ideal.smul_eq_mul]
-      exact (congrArg (fun K : Ideal R ↦ f s ∈ K) hprod.symm).to_iff
+      rw [Submodule.map_smul'', Submodule.map_top, hrange, Ideal.smul_eq_mul, hprod]
+      -- Both sides now say `f s ∈ I.ideal U * J.ideal U`. They differ only in the carrier of the
+      -- membership, `Γ(X, U)` on the left and the unit-module sections
+      -- `Γ(SheafOfModules.unit X.ringCatSheaf, U)` on the right, which unfold to the same ring.
+      exact Iff.rfl
 
 private lemma sheafHomOfLE_mul_comp_unit :
     (I * J).sheafHomOfLE (mul_le_of_le_one_left bot_le le_top) ≫
@@ -96,7 +101,7 @@ private lemma sheafHomOfLE_mul_comp_unit :
   exact (I * J).sheafι_app_mem V _
 
 /-- The restriction sequence `IJ ⟶ J ⟶ i_* i^* J` for `i : V(I) ⟶ X`. -/
-@[expose] def restrictionSequence : ShortComplex X.Modules :=
+@[expose, simps] def restrictionSequence : ShortComplex X.Modules :=
   ShortComplex.mk ((I * J).sheafHomOfLE (mul_le_of_le_one_left bot_le le_top))
     ((pullbackPushforwardAdjunction I.subschemeι).unit.app J.sheaf)
     (by exact I.sheafHomOfLE_mul_comp_unit J)
@@ -106,11 +111,6 @@ private lemma sheafHomOfLE_mul_comp_unit :
 theorem restrictionSequence_f_sheafι :
     (I.restrictionSequence J).f ≫ J.sheafι = (I * J).sheafι :=
   (I * J).sheafHomOfLE_sheafι _
-
-/-- The second arrow in the restriction sequence is the pullback–pushforward adjunction unit. -/
-theorem restrictionSequence_g :
-    (I.restrictionSequence J).g =
-      (pullbackPushforwardAdjunction I.subschemeι).unit.app J.sheaf := (rfl)
 
 /-- The restriction sequence of the ideal module `J` on `V(I)` is short exact. -/
 theorem shortExact_restrictionSequence : (I.restrictionSequence J).ShortExact := by
@@ -125,9 +125,10 @@ theorem shortExact_restrictionSequence : (I.restrictionSequence J).ShortExact :=
       (I.subschemeι.pullbackSections_apply J.sheaf U s).trans hs
     exact ((I * J).mem_range_sheafHomOfLE_app_iff _ U s).mpr
       ((I.pullbackSections_sheaf_eq_zero_iff_of_isAffineOpen J ⟨U, hU⟩ s).mp hz)
-  · unfold restrictionSequence
-    exact mono_of_mono_fac ((I * J).sheafHomOfLE_sheafι (J := J) _)
-  · unfold restrictionSequence
+  · -- `f` is the inclusion `IJ ⟶ J`, mono because its composite with `J ⟶ 𝒪_X` is. The term is
+    -- elaborated on `(I * J).sheaf` itself, where instance search finds `Mono (I * J).sheafι`.
+    exact (mono_of_mono_fac ((I * J).sheafHomOfLE_sheafι (J := J) _) :)
+  · rw [restrictionSequence_g]
     apply Scheme.Modules.Hom.epi_of_surjective_on_affineOpens
     intro U hU
     let i := I.subschemeι
@@ -148,8 +149,8 @@ theorem pullbackSections_sheaf_eq_zero_iff {U : X.Opens} (s : Γ(J.sheaf, U)) :
   have h := I.shortExact_restrictionSequence J
   have hU := h.exact.map_of_mono_of_preservesKernel (sectionsFunctor U) h.mono_f inferInstance
   have hex := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hU
-  exact ((congrArg (· = 0) (I.subschemeι.pullbackSections_apply J.sheaf U s)).to_iff.trans
-    (hex s)).trans ((I * J).mem_range_sheafHomOfLE_app_iff _ U s)
+  rw [I.subschemeι.pullbackSections_apply J.sheaf U s]
+  exact (hex s).trans ((I * J).mem_range_sheafHomOfLE_app_iff _ U s)
 
 /-- Sections of the restriction of `J` to `V(I)` lift to global sections of `J` when the product
 ideal sheaf `IJ` has vanishing first cohomology. -/

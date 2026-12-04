@@ -290,6 +290,7 @@ lemma sheafHomOfLE_sheafι {J : X.IdealSheafData} (h : I ≤ J) :
   SheafOfModules.Submodule.homOfLE_ι _
 
 /-- Including a section into a larger ideal sheaf preserves its underlying regular function. -/
+@[simp]
 lemma sheafι_app_sheafHomOfLE_app {J : X.IdealSheafData} (h : I ≤ J) (U : X.Opens)
     (s : Γ(I.sheaf, U)) :
     Scheme.Modules.Hom.app J.sheafι U (Scheme.Modules.Hom.app (I.sheafHomOfLE h) U s) =

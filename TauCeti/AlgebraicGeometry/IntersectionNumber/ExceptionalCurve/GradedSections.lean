@@ -111,9 +111,8 @@ ambient ideal, sections of every positive conormal power lift to the respective 
 theorem surjective_pullbackSections_pow_succ
     (hlift : Function.Surjective (I.subschemeι.pullbackSections I.sheaf ⊤)) (j : ℕ) :
     Function.Surjective (I.subschemeι.pullbackSections (I ^ (j + 1)).sheaf ⊤) := by
-  have h₁ : Function.Surjective (I.subschemeι.pullbackSections (I ^ 1).sheaf ⊤) :=
-    (congrArg (fun J : X.IdealSheafData ↦
-      Function.Surjective (I.subschemeι.pullbackSections J.sheaf ⊤)) (pow_one I)).mpr hlift
+  have h₁ : Function.Surjective (I.subschemeι.pullbackSections (I ^ 1).sheaf ⊤) := by
+    rwa [pow_one]
   induction j with
   | zero => exact h₁
   | succ j ih =>
@@ -122,28 +121,34 @@ theorem surjective_pullbackSections_pow_succ
     obtain ⟨t, _, he⟩ := exists_section_of_conormalMul ih h₁ w
     exact ⟨t, he.trans hw⟩
 
+/-- The one-step case `k = j + 1` of `sections_pow_sup_sections_pow`, from which the general
+case follows by induction on `k`. -/
+private lemma sections_pow_sup_sections_pow_succ
+    (hlift : Function.Surjective (I.subschemeι.pullbackSections I.sheaf ⊤)) (j : ℕ) :
+    (I.sections ⊤) ^ j ⊔ (I ^ (j + 1)).sections ⊤ = (I ^ j).sections ⊤ := by
+  induction j with
+  | zero => simp [one_eq_top]
+  | succ j ih =>
+    cases j with
+    | zero => simpa only [Nat.zero_add, pow_one] using
+        sup_eq_left.mpr (sections_mono (I.pow_le_pow_right (Nat.le_succ 1)) ⊤)
+    | succ j =>
+      have hliftPow := hE.surjective_pullbackSections_pow_succ hlift
+      have hmul := hE.sections_mul_sup_sections_pow_succ (j + 1) 1 (hliftPow j) (hliftPow 0)
+      rw [pow_one] at hmul
+      have hle : (I ^ (j + 1 + 1)).sections ⊤ * I.sections ⊤ ≤
+          (I ^ (j + 1 + 1 + 1)).sections ⊤ := by
+        rw [pow_succ I (j + 1 + 1)]
+        exact Ideal.mul_le.mpr fun _ hs _ ht ↦ mul_mem_sections_mul hs ht
+      rw [← hmul, ← ih, Ideal.sup_mul, sup_assoc, sup_eq_right.mpr hle, ← pow_succ]
+
 /-- The powers of the ideal of global functions vanishing on an exceptional curve generate the
 vanishing filtration modulo every later layer, if conormal sections lift to the ambient ideal.
 The equality for `k ≥ n` compares the two ideals after restriction to the `k`-th thickening. -/
 theorem sections_pow_sup_sections_pow {n k : ℕ} (hnk : n ≤ k)
     (hlift : Function.Surjective (I.subschemeι.pullbackSections I.sheaf ⊤)) :
     (I.sections ⊤) ^ n ⊔ (I ^ k).sections ⊤ = (I ^ n).sections ⊤ := by
-  have adj (j : ℕ) : (I.sections ⊤) ^ j ⊔ (I ^ (j + 1)).sections ⊤ = (I ^ j).sections ⊤ := by
-    induction j with
-    | zero => simp [one_eq_top]
-    | succ j ih =>
-      cases j with
-      | zero => simpa only [Nat.zero_add, pow_one] using
-          sup_eq_left.mpr (sections_mono (I.pow_le_pow_right (Nat.le_succ 1)) ⊤)
-      | succ j =>
-        have hliftPow := hE.surjective_pullbackSections_pow_succ hlift
-        have hmul := hE.sections_mul_sup_sections_pow_succ (j + 1) 1 (hliftPow j) (hliftPow 0)
-        rw [pow_one] at hmul
-        have hle : (I ^ (j + 1 + 1)).sections ⊤ * I.sections ⊤ ≤
-            (I ^ (j + 1 + 1 + 1)).sections ⊤ := by
-          rw [pow_succ I (j + 1 + 1)]
-          exact Ideal.mul_le.mpr fun _ hs _ ht ↦ mul_mem_sections_mul hs ht
-        rw [← hmul, ← ih, Ideal.sup_mul, sup_assoc, sup_eq_right.mpr hle, ← pow_succ]
+  have adj := hE.sections_pow_sup_sections_pow_succ hlift
   induction k, hnk using Nat.le_induction with
   | base => exact sup_eq_right.mpr (le_sup_left.trans_eq (adj n))
   | succ k hnk ih =>
