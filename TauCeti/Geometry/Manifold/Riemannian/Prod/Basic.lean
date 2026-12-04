@@ -291,4 +291,36 @@ theorem tangentSpaceProdLinearIsometryEquiv_symm_apply (p : M × N)
     (tangentSpaceProdLinearIsometryEquiv p).symm v = (tangentSpaceProdEquiv p).symm v.ofLp :=
   (rfl)
 
+/-- The first component of a product tangent vector has norm at most its product norm. -/
+theorem norm_tangentSpaceProdEquiv_fst_le (p : M × N) (v : TangentSpace (I.prod J) p) :
+    ‖(tangentSpaceProdEquiv p v).1‖ ≤ ‖v‖ := by
+  have h := WithLp.norm_fst_le _ (tangentSpaceProdLinearIsometryEquiv p v)
+  rw [LinearIsometryEquiv.norm_map] at h
+  simpa only [tangentSpaceProdLinearIsometryEquiv_apply, WithLp.toLp_fst] using h
+
+/-- The second component of a product tangent vector has norm at most its product norm. -/
+theorem norm_tangentSpaceProdEquiv_snd_le (p : M × N) (v : TangentSpace (I.prod J) p) :
+    ‖(tangentSpaceProdEquiv p v).2‖ ≤ ‖v‖ := by
+  have h := WithLp.norm_snd_le _ (tangentSpaceProdLinearIsometryEquiv p v)
+  rw [LinearIsometryEquiv.norm_map] at h
+  simpa only [tangentSpaceProdLinearIsometryEquiv_apply, WithLp.toLp_snd] using h
+
+/-- Inserting a vector into the first factor preserves its norm. -/
+@[simp↓]
+theorem norm_tangentSpaceProdEquiv_symm_mk_zero (p : M × N) (v : TangentSpace I p.1) :
+    ‖(tangentSpaceProdEquiv (I := I) (J := J) p).symm (v, 0)‖ = ‖v‖ := by
+  simpa only [tangentSpaceProdLinearIsometryEquiv_symm_apply, WithLp.ofLp_toLp,
+    WithLp.norm_toLp_fst] using
+    (tangentSpaceProdLinearIsometryEquiv (I := I) (J := J) p).symm.norm_map
+      (WithLp.toLp 2 (v, 0))
+
+/-- Inserting a vector into the second factor preserves its norm. -/
+@[simp↓]
+theorem norm_tangentSpaceProdEquiv_symm_zero_mk (p : M × N) (v : TangentSpace J p.2) :
+    ‖(tangentSpaceProdEquiv (I := I) (J := J) p).symm (0, v)‖ = ‖v‖ := by
+  simpa only [tangentSpaceProdLinearIsometryEquiv_symm_apply, WithLp.ofLp_toLp,
+    WithLp.norm_toLp_snd] using
+    (tangentSpaceProdLinearIsometryEquiv (I := I) (J := J) p).symm.norm_map
+      (WithLp.toLp 2 (0, v))
+
 end TauCeti.Manifold

@@ -14,14 +14,9 @@ A ring automorphism of a field restricts to its ring of integers, because it pre
 integrality. This file records how that restricted action relates to the ambient one: the
 structure map `𝓞 K → K` is equivariant, carrying `σ • z` to `σ` applied to the image of `z`.
 It also records that restriction to a normal subfield commutes with the map between the two
-rings of integers.
-
-For a tower `F / K` of fields it also records that any group acting on `F` by ring automorphisms
-that fix `K` pointwise, such as `Gal(F/K)`, acts on `𝓞 F` commuting with the `𝓞 K`-scalar action:
-such an automorphism fixes the image of `𝓞 K`. Mathlib supplies the corresponding
-`SMulCommClass` only over the base `ℤ` (`integralClosure`'s own instance, with `ℤ` the ring `𝓞 F`
-is integral over), which is what a Frobenius over `ℚ` needs; a *relative* Frobenius over a
-general base `K` needs this one.
+rings of integers, and that `Gal(F/K)` acts on the units of `𝓞 F`. That this action commutes
+with the `𝓞 K`-scalar action on `F` and on `𝓞 F` is Mathlib's, from
+`Mathlib.NumberTheory.NumberField.Basic`.
 
 `𝓞 K` is the integral closure of `ℤ`, and any ring automorphism of `K` preserves `ℤ`-integrality,
 so the base ring `R` over which `σ` is linear is irrelevant to both statement and proof; it is a
@@ -38,10 +33,6 @@ recorded once here rather than reconstructed at each use site.
 * `NumberField.algebraMap_smul_eq_apply`: `algebraMap (𝓞 K) K (σ • z) = σ (algebraMap (𝓞 K) K z)`.
 * `NumberField.algebraMap_restrictNormal_smul`: mapping the action of a restricted automorphism
   into the top ring of integers gives the action of the original automorphism.
-* `NumberField.smulCommClass_ringOfIntegers`: a group acting on `F` and commuting with the
-  `K`-action commutes with the `𝓞 K`-action on `F`.
-* `NumberField.RingOfIntegers.smulCommClass`: a group acting on `F` and commuting with the
-  `K`-action, such as `Gal(F/K)`, acts on `𝓞 F` commuting with the `𝓞 K`-action.
 * `NumberField.RingOfIntegers.unitsMulDistribMulAction`: `Gal(F/K)` acts on the units
   `(𝓞 F)ˣ`.
 * `AlgEquiv.mapAlgEquiv_symm_autCongr_smul`: restriction to rings of integers intertwines
@@ -86,31 +77,6 @@ theorem algebraMap_restrictNormal_smul (σ : L ≃ₐ[K] L) (x : 𝓞 M) :
     IsScalarTower.algebraMap_apply (𝓞 M) M L]
 
 variable {F : Type*} [Field F] [Algebra K F]
-
-/-- A group acting on `F` by ring automorphisms that commute with the `K`-action, such as
-`Gal(F/K)`, commutes with the `𝓞 K`-action on `F`. -/
-instance smulCommClass_ringOfIntegers {G : Type*} [Group G] [MulSemiringAction G F]
-    [SMulCommClass G K F] : SMulCommClass G (𝓞 K) F where
-  smul_comm g r x := by
-    rw [← algebraMap_smul K r x, ← algebraMap_smul K r (g • x), smul_comm]
-
-/-- **A `K`-linear action on `F` restricts to `𝓞 F` commuting with the `𝓞 K`-action.** A group
-acting on `F` by ring automorphisms that commute with the `K`-action, such as `Gal(F/K)`, fixes
-`K` pointwise, so it fixes the image of `𝓞 K` in `F` and therefore commutes with multiplication
-by it.
-
-This is the relative form of Mathlib's `SMulCommClass G R (integralClosure R K)`, which for
-`𝓞 F = integralClosure ℤ F` gives only the base ring `ℤ`. Neither field has to be a number
-field. -/
-instance RingOfIntegers.smulCommClass {G : Type*} [Group G] [MulSemiringAction G F]
-    [SMulCommClass G K F] : SMulCommClass G (𝓞 K) (𝓞 F) where
-  smul_comm g r x := by
-    ext
-    -- Expand both scalar actions into multiplication and push `g` through the product; the
-    -- remaining factor is the image of `𝓞 K`, which is routed through `K`, fixed by `g`.
-    simp only [Algebra.smul_def, map_mul, algebraMap.smul', smul_mul',
-      ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 F) F, IsScalarTower.algebraMap_apply (𝓞 K) K F,
-      smul_algebraMap]
 
 variable (K F) in
 /-- **The Galois action on the units of `𝓞 F`.** An automorphism of `F` over `K` acts on `𝓞 F`

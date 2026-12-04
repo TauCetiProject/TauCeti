@@ -25,10 +25,11 @@ upper half-plane the principal square root lies in the open first quadrant
 square root of absolute value one, `Complex.exists_sq_eq_and_star_mul_self_eq_one`.
 
 The real square root of a positive real, cast to `ℂ`, is nonzero, and that of a nonnegative
-real `x` squares to `x` (`Complex.sq_ofReal_sqrt`), so its inverse squares to `x⁻¹`
-(`Complex.inv_ofReal_sqrt_mul_self`). Together with `1 + i ≠ 0` (`Complex.one_add_I_ne_zero`),
-these at `x = 2` are the arithmetic facts behind `e^{π i / 4} = (1 + i) / √2`. It also follows
-that `i√x` squares to `-x` (`Complex.I_mul_ofReal_sqrt_sq`).
+real `x` squares to `x` (`Complex.sq_ofReal_sqrt`, and `Complex.sq_ofReal_sqrt_three` at
+`x = 3`), so its inverse squares to `x⁻¹` (`Complex.inv_ofReal_sqrt_mul_self`). Together with
+`1 + i ≠ 0` (`Complex.one_add_I_ne_zero`), these at `x = 2` are the arithmetic facts behind
+`e^{π i / 4} = (1 + i) / √2`. It also follows that `i√x` squares to `-x`
+(`Complex.I_mul_ofReal_sqrt_sq`).
 -/
 
 public section
@@ -203,6 +204,10 @@ theorem ofReal_sqrt_ne_zero {x : ℝ} (hx : 0 < x) : (√x : ℂ) ≠ 0 := by
 `(√x : ℂ) ^ 2 = x`. -/
 theorem sq_ofReal_sqrt {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) ^ 2 = x := by
   exact_mod_cast Real.sq_sqrt hx
+
+/-- `(√3)² = 3` in `ℂ`. -/
+theorem sq_ofReal_sqrt_three : (√3 : ℂ) ^ 2 = 3 := by
+  rw [sq_ofReal_sqrt (by norm_num), ofReal_ofNat]
 
 /-- The inverse of the real square root of a nonnegative real `x`, cast to `ℂ`, times itself is
 `x⁻¹`. -/

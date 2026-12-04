@@ -59,7 +59,7 @@ theorem isRadical_topologicallyNilpotentIdeal : (topologicallyNilpotentIdeal A).
   apply (Ideal.isRadical_iff_pow_one_lt 2 (by decide)).mpr
   intro a ha
   rw [mem_topologicallyNilpotentIdeal] at ha ⊢
-  exact IsTopologicallyNilpotent.of_pow (by decide : 2 ≠ 0) ha
+  exact (isTopologicallyNilpotent_pow_iff two_ne_zero).mp ha
 
 /-- The canonical reduction `A° / A°°` of a nonarchimedean topological ring. -/
 abbrev CanonicalReduction := powerBoundedSubring A ⧸ topologicallyNilpotentIdeal A

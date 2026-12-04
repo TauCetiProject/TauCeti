@@ -499,13 +499,10 @@ theorem exists_norm_iteratedFDeriv_heatCauchyPotential_le (β : ℝ≥0) {m : �
       ∀ {τ : ℝ}, 0 < τ → ∀ x,
         ‖iteratedFDeriv ℝ m (heatCauchyPotential g τ) x‖ ≤ C * H * τ ^ (((β : ℝ) - m) / 2) := by
   obtain ⟨C, hC₀, hC⟩ :=
-    exists_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_le (E := E) m β.coe_nonneg
-  refine ⟨C, hC₀.le, fun {g M H} hM hH {τ} hτ x => ?_⟩
+    exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith (E := E) (F := F) hm β
+  refine ⟨C, hC₀, fun {g M H} hM hH {τ} hτ x => ?_⟩
   rw [heatCauchyPotential_eq_convolution_fun g hτ]
-  calc _ ≤ H * ∫ z, ‖iteratedFDeriv ℝ m (heatKernel τ : E → ℝ) z‖ * ‖z‖ ^ (β : ℝ) :=
-        norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith hτ hM hH hm x
-    _ ≤ H * (C * τ ^ (((β : ℝ) - m) / 2)) := by gcongr; exact hC τ hτ
-    _ = _ := by ring
+  exact hC hM hH hτ x
 
 /-- **The Laplacian of the Cauchy potential of Hölder data.** There is a constant `C ≥ 0`,
 depending only on `α` and the dimension, with the following property. If `g` is
@@ -517,18 +514,11 @@ theorem exists_norm_laplacian_heatCauchyPotential_le :
     ∃ C ≥ 0, ∀ {g : E → F} {M : ℝ} {H : ℝ≥0}, (∀ᵐ y, ‖g y‖ ≤ M) →
       HolderWith H α g → ∀ {t : ℝ}, 0 < t → ∀ x : E,
         ‖Δ (heatCauchyPotential g t) x‖ ≤ C * H * t ^ ((α : ℝ) / 2 - 1) := by
-  obtain ⟨C₂, hC₂₀, hC₂⟩ := exists_norm_iteratedFDeriv_heatCauchyPotential_le (E := E) (F := F) α
-    two_ne_zero
-  set n : ℝ := (Module.finrank ℝ E : ℝ)
-  have hn : 0 ≤ n := Nat.cast_nonneg _
-  refine ⟨n * C₂, by positivity, fun {g M H} hM hH {t} ht x => ?_⟩
-  have hexp : ((α : ℝ) - (2 : ℕ)) / 2 = α / 2 - 1 := by push_cast; ring
-  calc ‖Δ (heatCauchyPotential g t) x‖
-      ≤ n * ‖iteratedFDeriv ℝ 2 (heatCauchyPotential g t) x‖ :=
-        norm_laplacian_le_norm_iteratedFDeriv_two _ x
-    _ ≤ n * (C₂ * H * t ^ ((α : ℝ) / 2 - 1)) := by
-        rw [← hexp]; exact mul_le_mul_of_nonneg_left (hC₂ hM hH ht x) hn
-    _ = n * C₂ * H * t ^ ((α : ℝ) / 2 - 1) := by ring
+  obtain ⟨C, hC₀, hC⟩ := exists_norm_laplacian_heatKernel_convolution_le (E := E) (F := F) (α := α)
+  refine ⟨C, hC₀, fun {g M H} hM hH {t} ht x => ?_⟩
+  rw [heatCauchyPotential_eq_convolution_fun g ht]
+  convert hC hM hH ht x using 3
+  ring
 
 /-- **The time-Lipschitz bound of the Cauchy potential at positive times.** If `g` is essentially
 bounded, `0 ≤ β ≤ 1` and the norm of the Laplacian of `u(r, ·)` at `x` is at most `D r^(β - 1)`

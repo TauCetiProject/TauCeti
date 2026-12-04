@@ -27,6 +27,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.InvLog
+import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -39,10 +40,10 @@ On the disc `ball 0 4 ⊆ ℂ` let
 (`TauCeti.logLogInterior`). With `r = ‖z‖ ∈ (0, 4)` the inner logarithm is positive, so on the
 punctured disc `u` is smooth (`TauCeti.contDiffOn_logLogInterior`,
 `TauCeti.hasFDerivAt_logLogInterior`) and its gradient has size `1 / (r log (4 / r))`
-(`TauCeti.norm_fderiv_logLogInterior`). In polar coordinates both `u²` and `‖∇u‖²` have
-integrable radial profiles on `(0, R)` for every `R < 4`, so `u` and its classical derivative are
-square integrable on `ball 0 R` (`TauCeti.memLp_logLogInterior`,
-`TauCeti.memLp_fderiv_logLogInterior`).
+(`TauCeti.norm_fderiv_logLogInterior`). In polar coordinates `‖∇u‖²` and every power of `u` have
+integrable radial profiles on `(0, R)` for every `R < 4`, so the classical derivative is square
+integrable on `ball 0 R` (`TauCeti.memLp_fderiv_logLogInterior`), and `u` lies in `Lᵖ(ball 0 R)`
+for every finite `p` (`TauCeti.memLp_logLogInterior`).
 
 The classical derivative is also the weak derivative across the singularity at the origin
 (`TauCeti.hasWeakFDerivOn_logLogInterior`). Near the origin `u = log v` for
@@ -56,20 +57,23 @@ every subset of `ball 1 4` for `p ≤ 2` (`TauCeti.memWkpLoc_logLogTraceExample`
 
 On the other hand `u(z) → ∞` as `z → 0` (`TauCeti.tendsto_logLogInterior`), so no function equal
 to `u` almost everywhere near the origin is continuous at the origin
-(`TauCeti.not_continuousAt_of_ae_eq_logLogInterior`). Cutting `u` off with a bump function and
-translating it, every planar set `U` with nonempty interior carries, for `p ≤ 2`, a member of the
-local class `W^{1,p}` of `U` with no continuous representative on `U`
-(`TauCeti.exists_memWkpLoc_one_forall_ae_eq_not_continuousOn`). For `p > 2` and `U` open there is
-always one, by Morrey's inequality `TauCeti.MemWkpLoc.continuousOn_preciseRepresentative`. So
-continuity of `W^{1,p}_loc` functions, needed to define Sobolev maps into a manifold through
-charts, requires `p > 2`.
+(`TauCeti.not_continuousAt_of_ae_eq_logLogInterior`). So `u` is the borderline example of the
+Sobolev embedding in the plane: it lies in `W^{1,2}` and in every finite `Lᵖ`, as the
+embedding predicts, but not in `L^∞` (`TauCeti.not_memLp_top_of_ae_eq_log_log`).
+
+Cutting `u` off with a bump function and translating it, every planar set `U` with nonempty
+interior carries, for `p ≤ 2`, a member of the local class `W^{1,p}` of `U` with no continuous
+representative on `U` (`TauCeti.exists_memWkpLoc_one_forall_ae_eq_not_continuousOn`). For `p > 2`
+and `U` open there is always one, by Morrey's inequality
+`TauCeti.MemWkpLoc.continuousOn_preciseRepresentative`. So continuity of `W^{1,p}_loc` functions,
+needed to define Sobolev maps into a manifold through charts, requires `p > 2`.
 
 ## Implementation notes
 
 The radial calculus is shared with `TauCeti.logLogTraceExample`, the same profile placed at a
 boundary point of the unit disc: `Real.hasDerivAt_log_log_const_div`,
-`Real.tendsto_log_log_const_div_nhdsNE_zero`, `TauCeti.integrableOn_mul_log_log_const_div_sq` and
-`TauCeti.integrableOn_mul_inv_mul_log_const_div_sq`, all with `c = 4`.
+`Real.tendsto_log_log_const_div_nhdsNE_zero`, `TauCeti.integrableOn_mul_log_log_const_div_pow`
+and `TauCeti.integrableOn_mul_inv_mul_log_const_div_sq`, all with `c = 4`.
 
 ## References
 
@@ -204,13 +208,18 @@ end LogLogInterior
 
 open LogLogInterior
 
-/-- The function `u(z) = log log (4 / ‖z‖)` is square integrable on the disc `ball 0 R` for every
-`R < 4`. -/
-theorem memLp_logLogInterior {R : ℝ} (hR : R < 4) :
-    MemLp logLogInterior 2 (volume.restrict (ball (0 : ℂ) R)) := by
-  refine (memLp_two_iff_integrable_sq measurable_logLogInterior.aestronglyMeasurable).2 ?_
-  refine (integrableOn_fun_norm_addHaar volume (f := fun r => Real.log (Real.log (4 / r)) ^ 2)).2 ?_
-  simpa [Complex.finrank_real_complex] using integrableOn_mul_log_log_const_div_sq hR
+/-- **`log log (4 / ‖z‖)` lies in every finite `Lᵖ`.** The function `u(z) = log log (4 / ‖z‖)`,
+although not essentially bounded near the origin, lies in `Lᵖ` of the disc `ball 0 R` for every
+`R < 4` and every finite exponent `p`. -/
+theorem memLp_logLogInterior {R : ℝ} (hR : R < 4) {p : ℝ≥0∞} (hp : p ≠ (∞ : ℝ≥0∞)) :
+    MemLp logLogInterior p (volume.restrict (ball (0 : ℂ) R)) := by
+  -- Every power `u ^ k` is integrable on the disc, by its radial profile.
+  have hint (k : ℕ) :
+      Integrable (fun z : ℂ => logLogInterior z ^ k) (volume.restrict (ball (0 : ℂ) R)) := by
+    refine (integrableOn_fun_norm_addHaar volume
+      (f := fun r => Real.log (Real.log (4 / r)) ^ k)).2 ?_
+    simpa [Complex.finrank_real_complex] using integrableOn_mul_log_log_const_div_pow k hR
+  simpa using memLp_pow_of_forall_integrable_pow (fun x _ _ => norm_pow x _) hp hint 1
 
 /-- The classical derivative of `u(z) = log log (4 / ‖z‖)` is square integrable on the disc
 `ball 0 R` for every `R < 4`, although it is unbounded near the origin. -/
@@ -248,7 +257,7 @@ theorem memWkpLoc_logLogInterior {p : ℝ≥0∞} {U : Set ℂ} (hp : p ≤ 2)
     (hU : U ⊆ ball (0 : ℂ) 4) : MemWkpLoc p U 1 logLogInterior := by
   have h2 : MemWkpLoc 2 (ball (0 : ℂ) 4) 1 logLogInterior :=
     (memWkpLoc_succ_iff_of_isOpen (Ω := ⟨ball (0 : ℂ) 4, isOpen_ball⟩)).2
-      ⟨memLpLoc_ball_iff.2 fun _ hR => memLp_logLogInterior hR, _,
+      ⟨memLpLoc_ball_iff.2 fun _ hR => memLp_logLogInterior hR ENNReal.ofNat_ne_top, _,
         hasWeakFDerivOn_logLogInterior,
         memWkpLoc_zero_iff.2 (memLpLoc_ball_iff.2 fun _ hR => memLp_fderiv_logLogInterior hR)⟩
   exact (h2.mono_exponent hp).mono hU

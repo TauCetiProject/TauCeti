@@ -21,9 +21,10 @@ of `b`, which is the orbit-stabiliser theorem. When the action is transitive tha
 equivariance -- Mathlib's `MulAction.ofQuotientStabilizer_smul` -- that makes it an isomorphism of
 `G`-sets rather than a bare bijection.
 
-It also records one closure property of pretransitivity, `TauCeti.isPretransitive_prod_left`,
-which needs no group and no action laws and so comes first, before any of the above structure is
-assumed.
+It also records closure properties of pretransitivity that need no action laws and so come
+first, before any of the above structure is assumed: `TauCeti.isPretransitive_prod_left`, and the
+passage from a subobject of the acting type to a larger one (`MulAction.IsPretransitive.of_le`)
+and to the copy `V.subgroupOf U` of a subgroup `V ≤ U` (`Subgroup.isPretransitive_subgroupOf`).
 
 ## Main definitions
 
@@ -48,6 +49,9 @@ assumed.
 * `TauCeti.isCancelSMul_of_smulCommClass_of_isPretransitive`: of two commuting actions, one
   transitive and the other faithful, the faithful one is free.
 * `TauCeti.isPretransitive_prod_left`: a product with a subsingleton stays pretransitive.
+* `MulAction.IsPretransitive.of_le`, `Subgroup.isPretransitive_subgroupOf`: a subobject containing
+  a transitive subobject is transitive, and a transitive subgroup `V ≤ U` is transitive as the
+  subgroup `V.subgroupOf U` of `U`.
 * `TauCeti.isPretransitive_of_prime_natCard_of_smul_ne`: an action on a set with a prime number
   `p` of points is transitive as soon as some element `g` moves a point fixed by `g ^ p`.
 * `MonoidHom.isPretransitive_range_iff`: the image of a permutation representation is
@@ -86,6 +90,21 @@ theorem isPretransitive_prod_left [IsPretransitive G X] [Subsingleton Y] :
   ⟨fun p q => (exists_smul_eq G p.1 q.1).imp fun _ hg => Prod.fst_injective hg⟩
 
 end SMul
+
+/-- Transitivity ascends to larger subobjects: if `H ≤ K` are subobjects of `G` (submonoids or
+subgroups, for instance) and `H` acts transitively, then so does `K`. Freeness descends instead,
+by `IsCancelSMul.of_le`. -/
+theorem _root_.MulAction.IsPretransitive.of_le {G X S : Type*} [SMul G X] [SetLike S G] [LE S]
+    [IsMemLE S G] {H K : S} (h : H ≤ K) [IsPretransitive H X] : IsPretransitive K X :=
+  -- Both subobjects act through the action of `G` on the underlying element.
+  .of_smul_eq (M := H) (fun g ↦ ⟨g, IsMemLE.le_iff_mem_imp_mem.mp h g.property⟩) (rfl)
+
+/-- If a subgroup `V` of `G` acts transitively on `X` through a scalar action of `G` and `V` is
+contained in a subgroup `U`, then `V.subgroupOf U`, the copy of `V` in `U`, acts transitively. -/
+theorem _root_.Subgroup.isPretransitive_subgroupOf {G X : Type*} [Group G] [SMul G X]
+    {U V : Subgroup G} (h : V ≤ U) [IsPretransitive V X] : IsPretransitive (V.subgroupOf U) X :=
+  -- Both subgroups act through the action of `G` on the underlying element.
+  .of_smul_eq (M := V) (Subgroup.subgroupOfEquivOfLe h).symm (rfl)
 
 /-- Of two commuting actions on `α`, one transitive and the other faithful, the faithful one is
 free: two scalars agreeing at one point agree at each of its translates by the transitive action,

@@ -111,7 +111,7 @@ instance singleObj [IsVonNeumannRegularRing A] : IsVonNeumannRegularCategory (Si
 @[simp] theorem jacobson_eq_bot [IsVonNeumannRegularRing A] : Ring.jacobson A = ⊥ := by
   refine eq_bot_iff.mpr fun a ha ↦ (Submodule.mem_bot A).mpr ?_
   have hr :=
-    (mem_jacobsonRadical_singleObj_iff (X := SingleObj.star A) (Y := SingleObj.star A)).mpr ha
+    (mem_jacobsonRadical_singleObj_iff (X := SingleObj.star A) (Y := SingleObj.star A) a).mpr ha
   rwa [IsVonNeumannRegularCategory.jacobsonRadical_eq_bot, AddSubgroup.mem_bot] at hr
 
 end IsVonNeumannRegularRing
