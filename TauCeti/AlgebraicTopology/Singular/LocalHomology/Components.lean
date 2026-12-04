@@ -21,7 +21,7 @@ classes of the other pieces vanish, and the class of `s i` is a generator by exc
 coefficients in a ring `K` whose only unit is `1`, such as `ZMod 2`, the fundamental class of a
 compact manifold is unique, so it is this sum, and the image of the fundamental class under a map
 `f` is the sum of the images of the fundamental classes of the pieces
-(`TauCeti.IsFundamentalClass.singularHomologyFunctor_map_eq_sum`).
+(`TauCeti.IsFundamentalClass.singularHomologyFunctor_map_apply_eq_sum`).
 
 The singular homology of `M` is the direct sum of that of the pieces
 (`TauCeti.isColimitCofanSingularHomologyOpens`), so a map out of `Hₖ(M)` vanishes when it vanishes
@@ -52,8 +52,8 @@ zero.
 
 * `TauCeti.isFundamentalClass_sum_singularHomologyFunctor_map_subtypeVal`: the fundamental classes
   of the pieces of a finite disjoint open partition sum to a fundamental class.
-* `TauCeti.IsFundamentalClass.singularHomologyFunctor_map_eq_sum`: with coefficients whose only
-  unit is `1`, `f_*[M]` is the sum of the images of the fundamental classes of the pieces.
+* `TauCeti.IsFundamentalClass.singularHomologyFunctor_map_apply_eq_sum`: with coefficients whose
+  only unit is `1`, `f_*[M]` is the sum of the images of the fundamental classes of the pieces.
 * `TauCeti.singularHomologyFunctor_map_eq_zero_iff_forall_connectedComponents`: a map induces zero
   on top homology exactly when it kills the fundamental class of every connected component.
 * `TauCeti.singularHomologyFunctor_map_ne_zero_iff_exists_connectedComponents`: over `ZMod 2`, a
@@ -150,7 +150,7 @@ variable {K : Type w} [Ring K] [IsDedekindFiniteMonoid K] [Subsingleton Kˣ]
 finitely many pairwise disjoint open subsets `s i`, with coefficients in a ring `K` whose only unit
 is `1`, such as `ZMod 2`. The image under a map `f` of the fundamental class of `M` is the sum of
 the images under `f` of the fundamental classes of the pieces. -/
-theorem IsFundamentalClass.singularHomologyFunctor_map_eq_sum [CompactSpace M]
+theorem IsFundamentalClass.singularHomologyFunctor_map_apply_eq_sum [CompactSpace M]
     (hn : finrank ℝ E = n) {ι : Type*} [Fintype ι] {s : ι → Set M} (hso : ∀ i, IsOpen (s i))
     (hs : Pairwise (Disjoint on s)) (hM : ⋃ i, s i = univ)
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of K K) n : ModuleCat.{w} K)}
@@ -326,7 +326,7 @@ theorem IsFundamentalClass.singularHomologyFunctor_map_sumElim_id_id_apply_eq_ze
   -- Refold the goal through the local abbreviations `G` and `fold`, so that the rewrites by
   -- `hterm` below match syntactically.
   change (G.map (TopCat.ofHom fold)).hom μ = 0
-  rw [hμ.singularHomologyFunctor_map_eq_sum hE (fun b ↦ (hg b).isOpen_range) hs hU
+  rw [hμ.singularHomologyFunctor_map_apply_eq_sum hE (fun b ↦ (hg b).isOpen_range) hs hU
     (fun b ↦ hν.map_homeomorph (e b)), Fintype.sum_bool, hterm, hterm]
   exact ZModModule.add_self ν
 
