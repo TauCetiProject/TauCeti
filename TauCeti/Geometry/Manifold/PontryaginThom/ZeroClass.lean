@@ -180,14 +180,8 @@ theorem singularCap_singularCohomologyπ_singularCohomologyMap_ofSubsetMap (h : 
     (TopPair.singularCohomologyMap (R := R) (k := k) (M := 𝟙_ (ModuleCat.{w} k))
       (onePointThomPairIncl V) (p + 1))).2 γ
   rw [h.singularCohomologyMap_ofSubsetMap_onePointThomPairIncl g hg₀ hg,
-    ← h.singularCap_pontryaginThomCollapse u o x z hz]
-  have hπ := ConcreteCategory.congr_hom (TopPair.singularCohomologyπ_naturality (R := R) (k := k)
-    (M := 𝟙_ (ModuleCat.{w} k)) h.pontryaginThomCollapsePairMap (p + 1)) u
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    h.pontryaginThomCollapsePairMap_fst] at hπ
-  -- After the rewrite the two sides agree only up to unfolding, so `rw` cannot close the goal.
-  rw [← hπ]
-  rfl
+    h.singularCohomologyπ_singularCohomologyMap_pontryaginThomCollapsePairMap]
+  exact h.singularCap_pontryaginThomCollapse u o x z hz
 
 end Cap
 
