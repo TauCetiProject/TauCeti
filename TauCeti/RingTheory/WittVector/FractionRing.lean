@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.Isocrystal
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
 /-!
 # Frobenius on the fraction field of the Witt vectors
@@ -46,6 +48,7 @@ variable (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] [IsDomain k] [CharP k
 
 omit [IsDomain k] in
 /-- The Frobenius `φ(p, k)` of `K(p, k)` extends the Frobenius of the Witt vectors `W(k)`. -/
+@[simp]
 theorem frobenius_algebraMap (a : WittVector p k) :
     φ(p, k) (algebraMap (WittVector p k) K(p, k) a) =
       algebraMap (WittVector p k) K(p, k) (WittVector.frobenius a) := by
@@ -100,38 +103,16 @@ open IsDedekindDomain.HeightOneSpectrum
 
 variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p] [PerfectRing k p]
 
-/-- The height-one prime `IsDiscreteValuationRing.maximalIdeal W(k)` defining the valuation is the
-maximal ideal of the local ring `W(k)`; this holds by definition of the former. -/
-private theorem maximalIdeal_asIdeal :
-    (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).asIdeal =
-      IsLocalRing.maximalIdeal (WittVector p k) :=
-  rfl
-
-/-- The Witt vector Frobenius preserves the valuation of `W(k)`, read in `K(p, k)`. -/
-private theorem valuation_algebraMap_frobenius (a : WittVector p k) :
-    (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)
-        (algebraMap (WittVector p k) K(p, k) (WittVector.frobenius a)) =
-      (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)
-        (algebraMap (WittVector p k) K(p, k) a) := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp
-  obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible ha
-    (WittVector.irreducible p)
-  have hu (w : WittVector p k) (hw : IsUnit w) :
-      (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)
-        (algebraMap (WittVector p k) K(p, k) w) = 1 := by
-    rw [valuation_of_algebraMap, intValuation_eq_one_iff, maximalIdeal_asIdeal]
-    exact IsLocalRing.notMem_maximalIdeal.2 hw
-  simp only [map_mul, map_pow, map_natCast, hu _ u.isUnit, hu _ (u.isUnit.map _)]
-
 /-- For a perfect field `k`, the Frobenius `φ(p, k)` preserves the valuation of `K(p, k)` attached
 to the discrete valuation ring `W(k)`. -/
+@[simp]
 theorem valuation_frobenius (x : K(p, k)) :
     (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k) (φ(p, k) x) =
-      (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k) x := by
-  obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := WittVector p k) x
-  rw [map_div₀, map_div₀, map_div₀, frobenius_algebraMap, frobenius_algebraMap,
-    valuation_algebraMap_frobenius, valuation_algebraMap_frobenius]
+      (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k) x :=
+  -- `φ(p, k)` is the fraction-field extension of the ring automorphism `frobeniusEquiv p k`,
+  -- which maps the maximal ideal of the local ring `W(k)` to itself.
+  valuation_ringEquivOfRingEquiv (frobeniusEquiv p k)
+    (IsLocalRing.map_ringEquiv_maximalIdeal (frobeniusEquiv p k)).symm x
 
 /-- For a perfect field `k`, `p` is a uniformizer of the valuation of `K(p, k)` attached to the
 discrete valuation ring `W(k)`. -/
@@ -142,7 +123,8 @@ theorem isUniformizer_natCast :
   have hv : (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)
       (p : K(p, k)) = WithZero.exp (-1) := by
     rw [← map_natCast (algebraMap (WittVector p k) K(p, k)), valuation_of_algebraMap,
-      intValuation_singleton _ hp.ne_zero ((maximalIdeal_asIdeal p k).trans hp.maximalIdeal_eq)]
+      intValuation_singleton _ hp.ne_zero
+        ((TauCeti.IsDiscreteValuationRing.asIdeal_maximalIdeal _).trans hp.maximalIdeal_eq)]
   rw [Valuation.IsUniformizer.iff,
     Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_mem_range ⟨_, hv⟩, Units.val_mk0, hv]
 

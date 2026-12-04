@@ -55,6 +55,7 @@ discrete valuation:
   `TauCeti.IsNewtonVector`.
 * `LinearMap.HasNewtonSlopes.of_linearEquiv`: Newton slopes are invariant under isomorphisms of
   semilinear maps, such as `σ`-conjugation of the matrix of `Φ`.
+* `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
 
 For instance the standard block `D(s, r)` has the constant Newton slopes `s / r`
 (`TauCeti.hasNewtonSlopes_standardBlockFrobenius`), and over the fraction field of the Witt
@@ -100,6 +101,22 @@ theorem HasNewtonSlopes.of_linearEquiv {Φ : V →ₛₗ[σ] V} {Ψ : W →ₛ�
   obtain ⟨e, r, a, hr, ha, he⟩ := h
   refine ⟨e.map f, r, a, hr, ha, fun i => ?_⟩
   rw [Basis.map_apply, ← (Semiconj.iterate_right hf r) (e i), he, map_smul]
+
+/-- Newton slopes can be reindexed: if `s` is a tuple of Newton slopes of `Φ`, then so is
+`s ∘ ε` for any equivalence `ε` of index types, for instance one sorting the slopes. -/
+theorem HasNewtonSlopes.comp_equiv {Φ : V →ₛₗ[σ] V} {π : L} {s : ι → ℚ}
+    (h : Φ.HasNewtonSlopes π s) (ε : κ ≃ ι) : Φ.HasNewtonSlopes π (s ∘ ε) := by
+  obtain ⟨e, r, a, hr, ha, he⟩ := h
+  exact ⟨e.reindex ε.symm, r, a ∘ ε, hr, fun i => ha (ε i), fun i => by simp [he]⟩
+
+/-- Reindexing a tuple along an equivalence of index types does not change whether it is a tuple
+of Newton slopes. -/
+theorem hasNewtonSlopes_comp_equiv_iff {Φ : V →ₛₗ[σ] V} {π : L} {s : ι → ℚ} (ε : κ ≃ ι) :
+    Φ.HasNewtonSlopes π (s ∘ ε) ↔ Φ.HasNewtonSlopes π s :=
+  ⟨fun h => by
+    simpa only [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] using
+      h.comp_equiv ε.symm,
+    fun h => h.comp_equiv ε⟩
 
 section Coordinates
 
