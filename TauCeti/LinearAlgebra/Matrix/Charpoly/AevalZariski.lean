@@ -106,6 +106,9 @@ theorem charpolyEvalPoly_map_aeval {K : Type*} [CommRing K] [Algebra R K] (A : M
     simp [φ]
   have h : (algebraMap K (Matrix n n K)).comp φ = φ.mapMatrix.comp (algebraMap _ _) :=
     RingHom.ext fun c ↦ by simp [algebraMap_eq_diagonal, diagonal_map]
+  -- The first two rewrites present entrywise evaluation as the ring hom `φ.mapMatrix`, the form
+  -- in which `map_aeval_eq_aeval_map` moves it inside `aeval`; `charpoly_map` then moves it inside
+  -- `charpoly`, and `hA`, `hB` identify the evaluated generic matrices.
   rw [← RingHom.coe_coe, ← RingHom.mapMatrix_apply, charpolyEvalPoly, map_aeval_eq_aeval_map h,
     ← charpoly_map, RingHom.mapMatrix_apply, hA, hB]
 
@@ -159,10 +162,7 @@ theorem aeval_charpoly_eq_zero_of_mem_zariskiClosure (k : Type*) [Field k] [Alge
     (S := Set.range fun g ↦ (LinearMap.toMatrix bM bM (ρ g), LinearMap.toMatrix bN bN (s g)))
     ?_ (by rwa [← Set.range_comp])
   rintro _ ⟨g, rfl⟩
-  dsimp only
-  have hN : LinearMap.toMatrix bN bN (s g) = LinearMap.toMatrixAlgEquiv bN (s g) := by
-    ext
-    simp [LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
-  rw [LinearMap.charpoly_toMatrix, hN, aeval_algEquiv, AlgHom.comp_apply, hρs g, map_zero]
+  simpa [LinearMap.toMatrixAlgEquiv, hρs g] using
+    aeval_algHom_apply (LinearMap.toMatrixAlgEquiv bN) (s g) (ρ g).charpoly
 
 end Representation
