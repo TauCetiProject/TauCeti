@@ -1050,9 +1050,9 @@ variable {ι : Type*} {Ks Kt : ℝ × ℝ → M → ℝ}
 
 /-- **The energy identity on a rectangle reaching the cylindrical ends.** Let `ω` be a
 nondegenerate two-form on a finite-dimensional manifold and `K = K_s ds + K_t dt` a `C¹`
-perturbation with `K_t = H₀` for `s ≤ -c` and `K_t = H₁` for `s ≥ c`. Let `u` be a `C¹` map along
-whose two edges the `ds` components agree, `K_s(s, 1)(u(s, 1)) = K_s(s, 0)(u(s, 0))`, and let
-`a ≤ b` with `a ≤ -c` and `c ≤ b`. Then
+perturbation with `K_t = H₀` for `s ≤ c₀` and `K_t = H₁` for `s ≥ c₁`, and let `a ≤ b` with
+`a ≤ c₀` and `c₁ ≤ b`. Let `u` be a `C¹` map along whose two edges the `ds` components agree over
+`[a, b]`, `K_s(s, 1)(u(s, 1)) = K_s(s, 0)(u(s, 0))`. Then
 
 `∫ E = ∫ u^*ω + ∫₀¹ H₁(t, u(b, t)) dt - ∫₀¹ H₀(t, u(a, t)) dt - ∫ R_K(u)`
 
@@ -1061,10 +1061,11 @@ loops at `s = b` and `s = a` are the Hamiltonian terms of `H₁` and `H₀`. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_Icc_prod (hω : ω.IsNondegenerate)
     (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
     (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt))
-    {H₀ H₁ : ℝ → M → ℝ} {c : ℝ}
-    (hK₀ : ∀ z : ℝ × ℝ, z.1 ≤ -c → Kt z = H₀ z.2) (hK₁ : ∀ z : ℝ × ℝ, c ≤ z.1 → Kt z = H₁ z.2)
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hKsu : ∀ s, Ks (s, 1) (u (s, 1)) = Ks (s, 0) (u (s, 0)))
-    {a b : ℝ} (hab : a ≤ b) (ha : a ≤ -c) (hb : c ≤ b) :
+    {H₀ H₁ : ℝ → M → ℝ} {c₀ c₁ : ℝ}
+    (hK₀ : ∀ z : ℝ × ℝ, z.1 ≤ c₀ → Kt z = H₀ z.2) (hK₁ : ∀ z : ℝ × ℝ, c₁ ≤ z.1 → Kt z = H₁ z.2)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {a b : ℝ}
+    (hKsu : ∀ s ∈ Icc a b, Ks (s, 1) (u (s, 1)) = Ks (s, 0) (u (s, 0)))
+    (hab : a ≤ b) (ha : a ≤ c₀) (hb : c₁ ≤ b) :
     ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity Ks Kt u z =
       (∫ z in Icc a b ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω (u z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
@@ -1087,8 +1088,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_Icc_prod (hω : ω.IsNondege
   rw [h]
   -- The `ds` terms along the edges `t = 0` and `t = 1` cancel, and the `dt` terms along
   -- `s = b` and `s = a` are those of `H₁` and `H₀`.
-  have hs : ∫ s in a..b, Ks (s, 1) (u (s, 1)) = ∫ s in a..b, Ks (s, 0) (u (s, 0)) := by
-    simp only [hKsu]
+  have hs : ∫ s in a..b, Ks (s, 1) (u (s, 1)) = ∫ s in a..b, Ks (s, 0) (u (s, 0)) :=
+    intervalIntegral.integral_congr fun s hs ↦ hKsu s (uIcc_of_le hab ▸ hs)
   have hbt : ∫ t in (0 : ℝ)..1, Kt (b, t) (u (b, t)) = ∫ t in (0 : ℝ)..1, H₁ t (u (b, t)) :=
     intervalIntegral.integral_congr fun t _ ↦ by simp only [hK₁ (b, t) hb]
   have hat : ∫ t in (0 : ℝ)..1, Kt (a, t) (u (a, t)) = ∫ t in (0 : ℝ)..1, H₀ t (u (a, t)) :=
@@ -1147,7 +1148,7 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_univ_prod (hω : ω.IsNo
   -- the bounds of the Hamiltonian terms.
   filter_upwards [eventually_ge_atTop ⌈|c|⌉₊] with n hn
   have hcn : |c| ≤ n := (Nat.le_ceil _).trans (Nat.cast_le.2 hn)
-  rw [hω.integral_floerEnergyDensity_Icc_prod hKs hKt hK₀ hK₁ hu hKsu
+  rw [hω.integral_floerEnergyDensity_Icc_prod hKs hKt hK₀ hK₁ hu (fun s _ ↦ hKsu s)
     (by linarith [abs_nonneg c]) (by linarith [le_abs_self c]) (by linarith [le_abs_self c])]
   linarith [abs_le.1 (hint hA n), abs_le.1 (hint hR n), abs_le.1 (hloop hB₁ n),
     abs_le.1 (hloop hB₀ (-n))]
@@ -1217,7 +1218,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_univ_prod (hω : ω.IsNondeg
         (∫ t in 0..1, H₁ t (u (b i, t))) - (∫ t in 0..1, H₀ t (u (a i, t))) -
         ∫ z in Icc (a i) (b i) ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) := by
     filter_upwards [ha.eventually_le_atBot (-|c|), hb.eventually_ge_atTop |c|] with i hai hbi
-    exact hω.integral_floerEnergyDensity_Icc_prod hKs hKt hK₀ hK₁ hu hKsu
+    exact hω.integral_floerEnergyDensity_Icc_prod hKs hKt hK₀ hK₁ hu (fun s _ ↦ hKsu s)
       (by linarith [abs_nonneg c]) (hai.trans (neg_le_neg (le_abs_self c)))
       ((le_abs_self c).trans hbi)
   -- Both sides are limits of the two sides of the rectangle identity.

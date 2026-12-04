@@ -103,18 +103,16 @@ for the capped action `A_H(γ, D) = ∫ D^*ω + ∫₀¹ H(t, γ(t)) dt` (`TauCe
 (`IsNondegenerate.integral_floerEnergyDensity_cappedCylinderComponent_eq_cappedLoopAction_sub`).
 Hence for a Floer solution with tamed almost complex structures,
 `A_{H_∞}(γ_a, D) ≤ A_{H_0}(γ_b, D ⋆ u) + B_1 + (B_0 + B_1 + B_∞)`
-(`IsNondegenerate.cappedLoopAction_le_add_add_sum_of_cappedCylinderComponent`). These
-identities assume that the energy density and the curvature along `u` are integrable over the
-rectangle.
+(`IsNondegenerate.cappedLoopAction_le_add_add_sum_of_cappedCylinderComponent`).
 
 Over the whole cylinder, for a `C¹` map `u`, `1`-periodic in `t`, whose loops `u(a i, ·)` and
 `u(b i, ·)` converge pointwise to loops `x_inf` and `x₀` along some `a i → -∞` and `b i → ∞`, and
-whose energy, area and curvature densities are integrable over `ℝ × [0, 1]`,
+whose energy and area densities are integrable over `ℝ × [0, 1]`,
 
 `∫ E = ∫ u^*ω + ∫₀¹ H_0(t, x₀(t)) dt - ∫₀¹ H_∞(t, x_inf(t)) dt - ∫ R_K(u)`
 
 (`IsNondegenerate.integral_floerEnergyDensity_cappedCylinderComponent_univ_prod`), and for a Floer
-solution with tamed almost complex structures
+solution with tamed almost complex structures, whose energy density is then integrable,
 `∫₀¹ H_∞(t, x_inf(t)) dt ≤ ∫ u^*ω + ∫₀¹ H_0(t, x₀(t)) dt + B_1 + (B_0 + B_1 + B_∞)`
 (`IsNondegenerate.intervalIntegral_le_add_add_sum_of_cappedCylinderComponent`).
 This is the manifold counterpart of the bound on limiting actions for a vector space target.
@@ -502,21 +500,17 @@ variable [FiniteDimensional ℝ E]
 /-- **The energy identity of the capped cylinder**, for a manifold target. Let `ω` be a
 nondegenerate two-form on a finite-dimensional manifold `M`, `Hb` period-one `C¹` Hamiltonians
 on `M` and `L > 4`, and let `u` be `C¹` with `u(s, 1) = u(s, 0)` for `s ∈ [a, b]`. If `a ≤ -3`
-and `2 ≤ b`, and the energy density and the curvature along `u` are integrable over the rectangle,
-then the Floer energy of `u` over `[a, b] × [0, 1]` for the capped datum on the cylinder is the
-symplectic area of `u` over the rectangle, plus the Hamiltonian term of the input loop at `s = b`
-for `Hb 0`, minus that of the output loop at `s = a` for `Hb ∞`, minus the integrated curvature:
+and `2 ≤ b`, then the Floer energy of `u` over `[a, b] × [0, 1]` for the capped datum on the
+cylinder is the symplectic area of `u` over the rectangle, plus the Hamiltonian term of the input
+loop at `s = b` for `Hb 0`, minus that of the output loop at `s = a` for `Hb ∞`, minus the
+integrated curvature:
 
 `∫ E = ∫ u^*ω + ∫₀¹ Hb 0 (t, u(b, t)) dt - ∫₀¹ Hb ∞ (t, u(a, t)) dt - ∫ R_K(u)`. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_cappedCylinderComponent
     (hω : ω.IsNondegenerate) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) (hL : 4 < L)
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (ha : a ≤ -3) (hb : 2 ≤ b)
-    (hper : ∀ s ∈ Icc a b, u (s, 1) = u (s, 0))
-    (hE : IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
-      (cappedCylinderComponent Hb L Complex.I) u) (Icc a b ×ˢ Icc 0 1))
-    (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature (cappedCylinderComponent Hb L 1)
-      (cappedCylinderComponent Hb L Complex.I) z (u z)) (Icc a b ×ˢ Icc 0 1)) :
+    (hper : ∀ s ∈ Icc a b, u (s, 1) = u (s, 0)) :
     ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
         (cappedCylinderComponent Hb L Complex.I) u z =
       rectangleIntegral ω.val u (a, 0) (b, 1) + (∫ t in 0..1, Hb zero t (u (b, t))) -
@@ -525,33 +519,18 @@ theorem IsNondegenerate.integral_floerEnergyDensity_cappedCylinderComponent
           (cappedCylinderComponent Hb L Complex.I) z (u z) := by
   have hab : a ≤ b := by linarith
   have hL₂ : 2 ≤ L := by linarith
-  have hR' : Icc a b ×ˢ Icc (0 : ℝ) 1 = Icc (a, 0) (b, 1) := Icc_prod_Icc _ _ _ _
-  have hab' : ((a, 0) : ℝ × ℝ) ≤ (b, 1) := Prod.mk_le_mk.2 ⟨hab, zero_le_one⟩
   have hω₀ : IsSmoothForm I 0 ω.val := ω.isSmoothForm.of_le (by simp)
-  rw [hR'] at hE hR ⊢
-  rw [hω.integral_floerEnergyDensity isOpen_univ hu.contMDiffOn
-    (contMDiff_cappedCylinderComponent hHb hHbs hL 1).contMDiffOn
-    (contMDiff_cappedCylinderComponent hHb hHbs hL Complex.I).contMDiffOn hab' (subset_univ _)
-    hE hR, ← hω₀.setIntegral_eq_rectangleIntegral hu hab']
-  -- The `ds` terms along the circles `t = 0` and `t = 1` cancel by periodicity.
-  have hs : ∫ s in a..b, cappedCylinderComponent Hb L 1 (s, 1) (u (s, 1)) =
-      ∫ s in a..b, cappedCylinderComponent Hb L 1 (s, 0) (u (s, 0)) := by
-    refine intervalIntegral.integral_congr fun s hs ↦ ?_
-    rw [uIcc_of_le hab] at hs
-    rw [hper s hs]
-    simpa using congrFun (periodic_cappedCylinderComponent Hb L 1 s 0) (u (s, 0))
-  -- The `dt` terms along the circles `s = b` and `s = a` are those of `Hb 0` and `Hb ∞`.
-  have hb' : ∫ t in (0 : ℝ)..1, cappedCylinderComponent Hb L Complex.I (b, t) (u (b, t)) =
-      ∫ t in (0 : ℝ)..1, Hb zero t (u (b, t)) :=
-    intervalIntegral.integral_congr fun t _ ↦ by
-      simp [cappedCylinderComponent_of_two_le (hHb zero) hL₂ (z := (b, t)) hb]
-  have ha' : ∫ t in (0 : ℝ)..1, cappedCylinderComponent Hb L Complex.I (a, t) (u (a, t)) =
-      ∫ t in (0 : ℝ)..1, Hb inf t (u (a, t)) :=
-    intervalIntegral.integral_congr fun t _ ↦ by
-      simp [cappedCylinderComponent_of_le_neg_three (hHb inf) hL₂ (z := (a, t)) ha]
-  rw [hs, hb', ha']
+  rw [hω.integral_floerEnergyDensity_Icc_prod (contMDiff_cappedCylinderComponent hHb hHbs hL 1)
+    (contMDiff_cappedCylinderComponent hHb hHbs hL Complex.I) (H₀ := Hb inf) (H₁ := Hb zero)
+    (fun z hz ↦ funext fun x ↦ by
+      simp [cappedCylinderComponent_of_le_neg_three (hHb inf) hL₂ hz])
+    (fun z hz ↦ funext fun x ↦ by simp [cappedCylinderComponent_of_two_le (hHb zero) hL₂ hz]) hu
+    (fun s hs ↦ by
+      rw [hper s hs]
+      simpa using congrFun (periodic_cappedCylinderComponent Hb L 1 s 0) (u (s, 0)))
+    hab ha hb, ← hω₀.setIntegral_eq_rectangleIntegral hu (Prod.mk_le_mk.2 ⟨hab, zero_le_one⟩),
+    ← Icc_prod_Icc]
   simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal_eq, stdComplexLineImag_eq]
-  ring
 
 /-- **The energy of the capped cylinder in terms of capped actions**, for a manifold target.
 Under the hypotheses of
@@ -570,11 +549,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_cappedCylinderComponent_eq_c
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) (hL : 4 < L)
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u) (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
     (ha : a ≤ -3) (hb : 2 ≤ b) {D : ℝ × ℝ → M} {x : M}
-    (hD : IsLoopCylinder I D (fun _ ↦ x) fun t ↦ u (a, t))
-    (hE : IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
-      (cappedCylinderComponent Hb L Complex.I) u) (Icc a b ×ˢ Icc 0 1))
-    (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature (cappedCylinderComponent Hb L 1)
-      (cappedCylinderComponent Hb L Complex.I) z (u z)) (Icc a b ×ˢ Icc 0 1)) :
+    (hD : IsLoopCylinder I D (fun _ ↦ x) fun t ↦ u (a, t)) :
     ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
         (cappedCylinderComponent Hb L Complex.I) u z =
       cappedLoopAction ω.val (Hb zero) (fun t ↦ u (b, t))
@@ -586,7 +561,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_cappedCylinderComponent_eq_c
   have h := cappedLoopAction_rectangleTrans_sub_cappedLoopAction hω₀ (Hb zero) hD
     (isLoopCylinder_comp_prodMap hu hper a b)
   rw [hω.integral_floerEnergyDensity_cappedCylinderComponent hHb hHbs hL (hu.of_le one_le_two) ha
-    hb (fun s _ ↦ by simpa using hper (s, 0)) hE hR,
+    hb (fun s _ ↦ by simpa using hper (s, 0)),
     ← rectangleIntegral_comp_prodMap_affine hω₀ (hu.of_le one_le_two) a b 0 1]
   rw [cappedLoopAction_def, cappedLoopAction_def] at h ⊢
   linarith
@@ -602,11 +577,7 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_cappedCylinderComponent_
     (hBb : ∀ r t x, |Hb r t x| ≤ Bb r)
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u) (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
     (ha : a ≤ -3) (hb : 2 ≤ b) {D : ℝ × ℝ → M} {x : M}
-    (hD : IsLoopCylinder I D (fun _ ↦ x) fun t ↦ u (a, t))
-    (hE : IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
-      (cappedCylinderComponent Hb L Complex.I) u) (Icc a b ×ˢ Icc 0 1))
-    (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature (cappedCylinderComponent Hb L 1)
-      (cappedCylinderComponent Hb L Complex.I) z (u z)) (Icc a b ×ˢ Icc 0 1)) :
+    (hD : IsLoopCylinder I D (fun _ ↦ x) fun t ↦ u (a, t)) :
     |(∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
         (cappedCylinderComponent Hb L Complex.I) u z) -
       (cappedLoopAction ω.val (Hb zero) (fun t ↦ u (b, t))
@@ -614,7 +585,7 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_cappedCylinderComponent_
         cappedLoopAction ω.val (Hb inf) (fun t ↦ u (a, t)) D)| ≤ Bb one + ∑ r, Bb r := by
   have hsub (x y z : ℝ) : x - y - z - (x - y) = -z := by ring
   rw [hω.integral_floerEnergyDensity_cappedCylinderComponent_eq_cappedLoopAction_sub hHb hHbs hL
-    hu hper ha hb hD hE hR, hsub, abs_neg]
+    hu hper ha hb hD, hsub, abs_neg]
   exact ω.abs_setIntegral_hamiltonianCurvature_cappedCylinderComponent_le hHb hHbs hL hBb u
     (prod_mono (subset_univ _) subset_rfl)
 
@@ -639,11 +610,7 @@ theorem IsNondegenerate.cappedLoopAction_le_add_add_sum_of_cappedCylinderCompone
     (hJ : ∀ z ∈ Icc a b ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
     (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J z) (ω.perturbedMFDeriv (cappedCylinderComponent Hb L 1)
-        (cappedCylinderComponent Hb L Complex.I) u z).toLinearMap)
-    (hE : IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
-      (cappedCylinderComponent Hb L Complex.I) u) (Icc a b ×ˢ Icc 0 1))
-    (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature (cappedCylinderComponent Hb L 1)
-      (cappedCylinderComponent Hb L Complex.I) z (u z)) (Icc a b ×ˢ Icc 0 1)) :
+        (cappedCylinderComponent Hb L Complex.I) u z).toLinearMap) :
     cappedLoopAction ω.val (Hb inf) (fun t ↦ u (a, t)) D ≤
       cappedLoopAction ω.val (Hb zero) (fun t ↦ u (b, t))
           (rectangleTrans D (u ∘ Prod.map (fun σ ↦ a + (b - a) * σ) id)) +
@@ -651,136 +618,8 @@ theorem IsNondegenerate.cappedLoopAction_le_add_add_sum_of_cappedCylinderCompone
   have hE₀ := setIntegral_nonneg (μ := volume) (measurableSet_Icc.prod measurableSet_Icc)
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   have h := (abs_le.1 (hω.abs_integral_floerEnergyDensity_cappedCylinderComponent_sub_le hHb hHbs
-    hL hBb hu hper ha hb hD hE hR)).2
+    hL hBb hu hper ha hb hD)).2
   linarith
-
-/-- **The energy identity of the capped cylinder over the whole cylinder**, for a manifold target.
-Let `ω` be a nondegenerate two-form on a finite-dimensional manifold, `Hb` bounded period-one `C¹`
-Hamiltonians and `L > 4`, and let `u` be a `C¹` map with `u(s, 1) = u(s, 0)`, whose energy density,
-symplectic area density and curvature for the capped datum are integrable over the strip
-`ℝ × [0, 1]`. If along a countably generated filter `a i → -∞` and `b i → ∞`, and the loops
-`u(a i, ·)` and `u(b i, ·)` converge pointwise to loops `x_inf` and `x₀`, then
-
-`∫ E = ∫ u^*ω + ∫₀¹ Hb 0 (t, x₀(t)) dt - ∫₀¹ Hb ∞ (t, x_inf(t)) dt - ∫ R_K(u)`
-
-over the strip: the input loop `x₀` is asymptotic to the end at `0` and the output loop `x_inf`
-to the end at `∞`. -/
-theorem IsNondegenerate.integral_floerEnergyDensity_cappedCylinderComponent_univ_prod
-    {ι : Type*} (hω : ω.IsNondegenerate) (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) (hL : 4 < L)
-    (hBb : ∀ r t x, |Hb r t x| ≤ Bb r) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
-    (hper : ∀ s, u (s, 1) = u (s, 0)) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
-    {a b : ι → ℝ} (ha : Tendsto a l atBot) (hb : Tendsto b l atTop) {x_inf x₀ : ℝ → M}
-    (hx_inf : ∀ t, Tendsto (fun i ↦ u (a i, t)) l (𝓝 (x_inf t)))
-    (hx₀ : ∀ t, Tendsto (fun i ↦ u (b i, t)) l (𝓝 (x₀ t)))
-    (hE : IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
-      (cappedCylinderComponent Hb L Complex.I) u) (univ ×ˢ Icc 0 1))
-    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) (univ ×ˢ Icc 0 1))
-    (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature (cappedCylinderComponent Hb L 1)
-      (cappedCylinderComponent Hb L Complex.I) z (u z)) (univ ×ˢ Icc 0 1)) :
-    ∫ z in univ ×ˢ Icc 0 1, ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
-        (cappedCylinderComponent Hb L Complex.I) u z =
-      (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω (u z)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        (∫ t in 0..1, Hb zero t (x₀ t)) - (∫ t in 0..1, Hb inf t (x_inf t)) -
-        ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature (cappedCylinderComponent Hb L 1)
-          (cappedCylinderComponent Hb L Complex.I) z (u z) := by
-  have hL₂ : 2 ≤ L := by linarith
-  refine hω.integral_floerEnergyDensity_univ_prod (c := 3)
-    (contMDiff_cappedCylinderComponent hHb hHbs hL 1)
-    (contMDiff_cappedCylinderComponent hHb hHbs hL Complex.I)
-    (fun z hz ↦ funext fun x ↦ ?_) (fun z hz ↦ funext fun x ↦ ?_)
-    (fun t _ ↦ hBb inf t) (fun t _ ↦ hBb zero t) hu
-    (fun s ↦ by
-      rw [hper s]
-      simpa using congrFun (periodic_cappedCylinderComponent Hb L 1 s 0) (u (s, 0)))
-    ha hb hx_inf hx₀ hE hA hR
-  · simp [cappedCylinderComponent_of_le_neg_three (hHb inf) hL₂ hz]
-  · simp [cappedCylinderComponent_of_two_le (hHb zero) hL₂ (by linarith : 2 ≤ z.1)]
-
-/-- **The action bound of the capped cylinder at its asymptotic loops**, for a manifold target.
-Under the hypotheses of
-`IsNondegenerate.integral_floerEnergyDensity_cappedCylinderComponent_univ_prod`, if `u` solves the
-Floer equation on the strip `ℝ × [0, 1]` for almost complex structures `J z` on `T_{u z} M` tamed
-by `ω`, then
-
-`∫₀¹ Hb ∞ (t, x_inf(t)) dt ≤ ∫ u^*ω + ∫₀¹ Hb 0 (t, x₀(t)) dt + Bb 1 + ∑ r, Bb r`.
-
-For a disc `D` bounding the output loop `x_inf`, this bounds the capped action of the output by
-that of the input capped by `D` glued to `u`, up to the same constant at every neck length: the
-action filtration shift of the capping family between asymptotic orbits. -/
-theorem IsNondegenerate.intervalIntegral_le_add_add_sum_of_cappedCylinderComponent
-    {ι : Type*} (hω : ω.IsNondegenerate) (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) (hL : 4 < L)
-    (hBb : ∀ r t x, |Hb r t x| ≤ Bb r) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
-    (hper : ∀ s, u (s, 1) = u (s, 0)) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
-    {a b : ι → ℝ} (ha : Tendsto a l atBot) (hb : Tendsto b l atTop) {x_inf x₀ : ℝ → M}
-    (hx_inf : ∀ t, Tendsto (fun i ↦ u (a i, t)) l (𝓝 (x_inf t)))
-    (hx₀ : ∀ t, Tendsto (fun i ↦ u (b i, t)) l (𝓝 (x₀ t)))
-    (hE : IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
-      (cappedCylinderComponent Hb L Complex.I) u) (univ ×ˢ Icc 0 1))
-    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) (univ ×ˢ Icc 0 1))
-    (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature (cappedCylinderComponent Hb L 1)
-      (cappedCylinderComponent Hb L Complex.I) z (u z)) (univ ×ˢ Icc 0 1))
-    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
-    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
-    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, IsComplexLinearMap
-      (AlmostComplexStructure.product ℝ) (J z)
-      (ω.perturbedMFDeriv (cappedCylinderComponent Hb L 1)
-        (cappedCylinderComponent Hb L Complex.I) u z).toLinearMap) :
-    ∫ t in 0..1, Hb inf t (x_inf t) ≤
-      (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω (u z)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        (∫ t in 0..1, Hb zero t (x₀ t)) + Bb one + ∑ r, Bb r := by
-  have hpos := setIntegral_nonneg (μ := volume) (MeasurableSet.univ.prod measurableSet_Icc)
-    fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
-  rw [hω.integral_floerEnergyDensity_cappedCylinderComponent_univ_prod hHb hHbs hL hBb hu hper ha
-    hb hx_inf hx₀ hE hA hR] at hpos
-  linarith [(abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_cappedCylinderComponent_le hHb hHbs
-    hL hBb u subset_rfl)).1]
-
-/-- **The energy bound of the capped cylinder over the whole cylinder**, for a manifold target.
-Under the hypotheses of
-`IsNondegenerate.integral_floerEnergyDensity_cappedCylinderComponent_univ_prod`, the Floer energy of
-`u` over the strip `ℝ × [0, 1]` is at most
-
-`∫ u^*ω + ∫₀¹ Hb 0 (t, x₀(t)) dt - ∫₀¹ Hb ∞ (t, x_inf(t)) dt + Bb 1 + ∑ r, Bb r`.
-
-For a disc `D` bounding the output loop `x_inf`, the first three terms are the capped action of the
-input `x₀`, capped by `D` glued to `u`, minus that of the output capped by `D`. So the energy is
-bounded by the change of capped action, up to the same constant at every neck length. -/
-theorem IsNondegenerate.integral_floerEnergyDensity_cappedCylinderComponent_univ_prod_le
-    {ι : Type*} (hω : ω.IsNondegenerate) (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) (hL : 4 < L)
-    (hBb : ∀ r t x, |Hb r t x| ≤ Bb r) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
-    (hper : ∀ s, u (s, 1) = u (s, 0)) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
-    {a b : ι → ℝ} (ha : Tendsto a l atBot) (hb : Tendsto b l atTop) {x_inf x₀ : ℝ → M}
-    (hx_inf : ∀ t, Tendsto (fun i ↦ u (a i, t)) l (𝓝 (x_inf t)))
-    (hx₀ : ∀ t, Tendsto (fun i ↦ u (b i, t)) l (𝓝 (x₀ t)))
-    (hE : IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
-      (cappedCylinderComponent Hb L Complex.I) u) (univ ×ˢ Icc 0 1))
-    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) (univ ×ˢ Icc 0 1))
-    (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature (cappedCylinderComponent Hb L 1)
-      (cappedCylinderComponent Hb L Complex.I) z (u z)) (univ ×ˢ Icc 0 1)) :
-    ∫ z in univ ×ˢ Icc 0 1, ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
-        (cappedCylinderComponent Hb L Complex.I) u z ≤
-      (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω (u z)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        (∫ t in 0..1, Hb zero t (x₀ t)) - (∫ t in 0..1, Hb inf t (x_inf t)) +
-        Bb one + ∑ r, Bb r := by
-  rw [hω.integral_floerEnergyDensity_cappedCylinderComponent_univ_prod hHb hHbs hL hBb hu hper ha
-    hb hx_inf hx₀ hE hA hR]
-  linarith [(abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_cappedCylinderComponent_le hHb hHbs
-    hL hBb u subset_rfl)).1]
 
 /-- **The curvature of the capped cylinder is integrable**, for a manifold target. For a
 nondegenerate two-form on a finite-dimensional manifold, period-one `C¹` Hamiltonians `Hb` and
@@ -849,6 +688,128 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_cappedCylinderComponent
     he hA (hω.integrableOn_hamiltonianCurvature_cappedCylinderComponent hHb hHbs hL hu.continuous)
   · simp [cappedCylinderComponent_of_le_neg_three (hHb inf) hL₂ hz]
   · simp [cappedCylinderComponent_of_two_le (hHb zero) hL₂ (by linarith : 2 ≤ z.1)]
+
+/-- **The energy identity of the capped cylinder over the whole cylinder**, for a manifold target.
+Let `ω` be a nondegenerate two-form on a finite-dimensional manifold, `Hb` bounded period-one `C¹`
+Hamiltonians and `L > 4`, and let `u` be a `C¹` map with `u(s, 1) = u(s, 0)`, whose energy
+density and symplectic area density for the capped datum are integrable over the strip
+`ℝ × [0, 1]`. If along a countably generated filter `a i → -∞` and `b i → ∞`, and the loops
+`u(a i, ·)` and `u(b i, ·)` converge pointwise to loops `x_inf` and `x₀`, then
+
+`∫ E = ∫ u^*ω + ∫₀¹ Hb 0 (t, x₀(t)) dt - ∫₀¹ Hb ∞ (t, x_inf(t)) dt - ∫ R_K(u)`
+
+over the strip: the input loop `x₀` is asymptotic to the end at `0` and the output loop `x_inf`
+to the end at `∞`. -/
+theorem IsNondegenerate.integral_floerEnergyDensity_cappedCylinderComponent_univ_prod
+    {ι : Type*} (hω : ω.IsNondegenerate) (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) (hL : 4 < L)
+    (hBb : ∀ r t x, |Hb r t x| ≤ Bb r) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hper : ∀ s, u (s, 1) = u (s, 0)) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {a b : ι → ℝ} (ha : Tendsto a l atBot) (hb : Tendsto b l atTop) {x_inf x₀ : ℝ → M}
+    (hx_inf : ∀ t, Tendsto (fun i ↦ u (a i, t)) l (𝓝 (x_inf t)))
+    (hx₀ : ∀ t, Tendsto (fun i ↦ u (b i, t)) l (𝓝 (x₀ t)))
+    (hE : IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
+      (cappedCylinderComponent Hb L Complex.I) u) (univ ×ˢ Icc 0 1))
+    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) (univ ×ˢ Icc 0 1)) :
+    ∫ z in univ ×ˢ Icc 0 1, ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
+        (cappedCylinderComponent Hb L Complex.I) u z =
+      (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω (u z)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+        (∫ t in 0..1, Hb zero t (x₀ t)) - (∫ t in 0..1, Hb inf t (x_inf t)) -
+        ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature (cappedCylinderComponent Hb L 1)
+          (cappedCylinderComponent Hb L Complex.I) z (u z) := by
+  have hL₂ : 2 ≤ L := by linarith
+  refine hω.integral_floerEnergyDensity_univ_prod (c := 3)
+    (contMDiff_cappedCylinderComponent hHb hHbs hL 1)
+    (contMDiff_cappedCylinderComponent hHb hHbs hL Complex.I)
+    (fun z hz ↦ funext fun x ↦ ?_) (fun z hz ↦ funext fun x ↦ ?_)
+    (fun t _ ↦ hBb inf t) (fun t _ ↦ hBb zero t) hu
+    (fun s ↦ by
+      rw [hper s]
+      simpa using congrFun (periodic_cappedCylinderComponent Hb L 1 s 0) (u (s, 0)))
+    ha hb hx_inf hx₀ hE hA
+    (hω.integrableOn_hamiltonianCurvature_cappedCylinderComponent hHb hHbs hL hu.continuous)
+  · simp [cappedCylinderComponent_of_le_neg_three (hHb inf) hL₂ hz]
+  · simp [cappedCylinderComponent_of_two_le (hHb zero) hL₂ (by linarith : 2 ≤ z.1)]
+
+/-- **The action bound of the capped cylinder at its asymptotic loops**, for a manifold target.
+Under the hypotheses of
+`IsNondegenerate.integral_floerEnergyDensity_cappedCylinderComponent_univ_prod`, if `u` solves the
+Floer equation on the strip `ℝ × [0, 1]` for almost complex structures `J z` on `T_{u z} M` tamed
+by `ω`, then, without assuming that its energy density is integrable,
+
+`∫₀¹ Hb ∞ (t, x_inf(t)) dt ≤ ∫ u^*ω + ∫₀¹ Hb 0 (t, x₀(t)) dt + Bb 1 + ∑ r, Bb r`.
+
+For a disc `D` bounding the output loop `x_inf`, this bounds the capped action of the output by
+that of the input capped by `D` glued to `u`, up to the same constant at every neck length: the
+action filtration shift of the capping family between asymptotic orbits. -/
+theorem IsNondegenerate.intervalIntegral_le_add_add_sum_of_cappedCylinderComponent
+    {ι : Type*} (hω : ω.IsNondegenerate) (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) (hL : 4 < L)
+    (hBb : ∀ r t x, |Hb r t x| ≤ Bb r) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hper : ∀ s, u (s, 1) = u (s, 0)) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {a b : ι → ℝ} (ha : Tendsto a l atBot) (hb : Tendsto b l atTop) {x_inf x₀ : ℝ → M}
+    (hx_inf : ∀ t, Tendsto (fun i ↦ u (a i, t)) l (𝓝 (x_inf t)))
+    (hx₀ : ∀ t, Tendsto (fun i ↦ u (b i, t)) l (𝓝 (x₀ t)))
+    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) (univ ×ˢ Icc 0 1))
+    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, IsComplexLinearMap
+      (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedMFDeriv (cappedCylinderComponent Hb L 1)
+        (cappedCylinderComponent Hb L Complex.I) u z).toLinearMap) :
+    ∫ t in 0..1, Hb inf t (x_inf t) ≤
+      (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω (u z)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+        (∫ t in 0..1, Hb zero t (x₀ t)) + Bb one + ∑ r, Bb r := by
+  have hpos := setIntegral_nonneg (μ := volume) (MeasurableSet.univ.prod measurableSet_Icc)
+    fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
+  rw [hω.integral_floerEnergyDensity_cappedCylinderComponent_univ_prod hHb hHbs hL hBb hu hper ha
+    hb hx_inf hx₀ (hω.integrableOn_floerEnergyDensity_cappedCylinderComponent hHb hHbs hL hBb hu
+      hper (fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)) hA) hA] at hpos
+  linarith [(abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_cappedCylinderComponent_le hHb hHbs
+    hL hBb u subset_rfl)).1]
+
+/-- **The energy bound of the capped cylinder over the whole cylinder**, for a manifold target.
+Under the hypotheses of
+`IsNondegenerate.integral_floerEnergyDensity_cappedCylinderComponent_univ_prod`, the Floer energy of
+`u` over the strip `ℝ × [0, 1]` is at most
+
+`∫ u^*ω + ∫₀¹ Hb 0 (t, x₀(t)) dt - ∫₀¹ Hb ∞ (t, x_inf(t)) dt + Bb 1 + ∑ r, Bb r`.
+
+For a disc `D` bounding the output loop `x_inf`, the first three terms are the capped action of the
+input `x₀`, capped by `D` glued to `u`, minus that of the output capped by `D`. So the energy is
+bounded by the change of capped action, up to the same constant at every neck length. -/
+theorem IsNondegenerate.integral_floerEnergyDensity_cappedCylinderComponent_univ_prod_le
+    {ι : Type*} (hω : ω.IsNondegenerate) (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) (hL : 4 < L)
+    (hBb : ∀ r t x, |Hb r t x| ≤ Bb r) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hper : ∀ s, u (s, 1) = u (s, 0)) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {a b : ι → ℝ} (ha : Tendsto a l atBot) (hb : Tendsto b l atTop) {x_inf x₀ : ℝ → M}
+    (hx_inf : ∀ t, Tendsto (fun i ↦ u (a i, t)) l (𝓝 (x_inf t)))
+    (hx₀ : ∀ t, Tendsto (fun i ↦ u (b i, t)) l (𝓝 (x₀ t)))
+    (hE : IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
+      (cappedCylinderComponent Hb L Complex.I) u) (univ ×ˢ Icc 0 1))
+    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) (univ ×ˢ Icc 0 1)) :
+    ∫ z in univ ×ˢ Icc 0 1, ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
+        (cappedCylinderComponent Hb L Complex.I) u z ≤
+      (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω (u z)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+        (∫ t in 0..1, Hb zero t (x₀ t)) - (∫ t in 0..1, Hb inf t (x_inf t)) +
+        Bb one + ∑ r, Bb r := by
+  rw [hω.integral_floerEnergyDensity_cappedCylinderComponent_univ_prod hHb hHbs hL hBb hu hper ha
+    hb hx_inf hx₀ hE hA]
+  linarith [(abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_cappedCylinderComponent_le hHb hHbs
+    hL hBb u subset_rfl)).1]
 
 omit [FiniteDimensional ℝ E] in
 /-- **The energy density of the capping family in the coordinates of the end at `0`**, for a
@@ -1089,7 +1050,6 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_plumbedPerturbation_singl
     (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) tendsto_natCast_atTop_atTop
     (fun t ↦ (hx_inf t).comp (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop))
     (fun t ↦ (hx₀ t).comp tendsto_natCast_atTop_atTop) hE hA
-    (hω.integrableOn_hamiltonianCurvature_cappedCylinderComponent hHb hHbs hL hu'.continuous)
 
 end TauCeti.SmoothTwoForm
 
