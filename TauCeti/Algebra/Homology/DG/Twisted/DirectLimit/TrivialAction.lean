@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Basic
 public import TauCeti.Algebra.Homology.DG.Twisted.TrivialAction
+import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.CategoryTheory.Functor.ProZero
 
@@ -97,14 +98,6 @@ matrix. -/
 private theorem continuationMap_ring_apply (ν : P → Q → R) (c : P → R) (y : Q) :
     continuationMap R R ν c y = ∑ x, c x * ν x y := by
   simp [continuationMap_apply]
-
-omit [Fintype Q] in
-/-- Reassociating a product of a row, a matrix and a column, `Matrix.dotProduct_mulVec` written
-with sums. -/
-private theorem sum_sum_mul_mul_eq {S : Type*} [Fintype S] (a : P → R) (b : P → S → R)
-    (c : S → R) : ∑ w, (∑ z, a z * b z w) * c w = ∑ z, a z * ∑ w, b z w * c w := by
-  simp only [Finset.sum_mul, Finset.mul_sum, mul_assoc]
-  exact Finset.sum_comm
 
 /-! ### Null-homotopies built row by row -/
 
