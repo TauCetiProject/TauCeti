@@ -26,9 +26,9 @@ the function `∏ᶠ u, (· - u) ^ d u`. This file adds four facts about it:
 
 It also bounds the partial-fraction sums `∑ᶠ u, d u / (z - u)` occurring in these formulas:
 
-* `TauCeti.norm_finsum_div_sub_sub_div_sub_le`: for nonnegative complex exponents, the sum
-  differs from its term at one point by at most the total multiplicity over the distance to the
-  others.
+* `TauCeti.norm_finsum_div_sub_sub_div_sub_le`: for nonnegative integer multiplicities indexed
+  by complex points, the sum differs from its term at one point by at most the total
+  multiplicity over the distance to the others.
 -/
 
 public section
