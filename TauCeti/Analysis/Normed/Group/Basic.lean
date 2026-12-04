@@ -24,6 +24,9 @@ extended-norm bound, and `‖x‖ₑ < ENNReal.ofReal r` exactly when `‖x‖ <
 `b`, a bound `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a‖²` by `2 / c * r + 2 ‖b‖²`. The
 reciprocal transform `(1 + ‖x - a‖²)⁻¹` of a squared distance is at most `1`.
 
+A bound `α ‖u_h - v‖ ≤ c + K ‖u - v‖` with `α > 0` gives a bound on `‖u - u_h‖`
+by the triangle inequality (`TauCeti.norm_sub_le_of_mul_norm_sub_le`).
+
 An unbounded set stays unbounded after removing a closed ball, since a closed ball is bounded.
 
 A bound on the norms of a set with two distinct points is positive, since one of the points is
@@ -139,6 +142,20 @@ theorem exists_nnreal_norm_le_of_norm_le {α β : Type*} [SeminormedAddGroup α]
     ∃ C : ℝ≥0, ∀ x, ‖f x‖ ≤ C * ‖x‖ :=
   ⟨⟨max L 0, le_max_right L 0⟩, fun x ↦
     (hf x).trans (mul_le_mul_of_nonneg_right (le_max_left L 0) (norm_nonneg x))⟩
+
+/-- A bound `α ‖u_h - v‖ ≤ c + K ‖u - v‖` with `α > 0` gives
+`‖u - u_h‖ ≤ (1 + K / α) ‖u - v‖ + c / α` by the triangle inequality. -/
+theorem norm_sub_le_of_mul_norm_sub_le {V : Type*} [SeminormedAddCommGroup V]
+    {α c K : ℝ} (hα : 0 < α) {u uh v : V}
+    (h : α * ‖uh - v‖ ≤ c + K * ‖u - v‖) :
+    ‖u - uh‖ ≤ (1 + K / α) * ‖u - v‖ + c / α := by
+  have h' : ‖uh - v‖ ≤ K / α * ‖u - v‖ + c / α := by
+    rw [div_mul_eq_mul_div, ← add_div, le_div_iff₀' hα]
+    linarith
+  calc ‖u - uh‖ ≤ ‖u - v‖ + ‖uh - v‖ := by
+        rw [norm_sub_rev uh]; exact norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ ‖u - v‖ + (K / α * ‖u - v‖ + c / α) := by gcongr
+    _ = (1 + K / α) * ‖u - v‖ + c / α := by ring
 
 /-- **Squared triangle inequality.** The squared distance from `a` to `b` is at most twice the sum
 of the squared distances from `a` and from `b` to an intermediate point `c`. -/

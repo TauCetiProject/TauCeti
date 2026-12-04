@@ -1425,7 +1425,7 @@ theorem eq_zero_of_isIdempotentElem_of_trace_eq_zero {n K : Type*} [Fintype n] [
     (htr : Matrix.trace (ofMatrix.symm P) = 0) : P = 0 := by
   apply ofMatrix.symm.injective
   rw [ofMatrix_symm_zero]
-  refine Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero ?_ htr
+  refine (Matrix.IsIdempotentElem.trace_eq_zero_iff ?_).mp htr
   rw [IsIdempotentElem, ← ofMatrix_symm_mul, hP.eq]
 
 end CStarMatrix
