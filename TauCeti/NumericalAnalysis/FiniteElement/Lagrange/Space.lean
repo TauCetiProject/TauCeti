@@ -19,8 +19,10 @@ is uniquely determined, even at degree zero, since the cells have nonempty topol
 
 For positive degree the global degrees of freedom are evaluations at the union of all local
 Lagrange nodes. The local interpolants of common nodal data agree on cell intersections by
-face unisolvence and conformity. Consequently evaluation at the global nodes is a linear
-equivalence, giving a nodal basis and a dimension formula.
+face unisolvence and conformity. Consequently the global Lagrange element, the Ciarlet element
+with the Lagrange space as shape functions and evaluations at the global nodes as degrees of
+freedom, is unisolvent. Its nodal equivalence, nodal basis and interpolation operator are those
+of `TauCeti.CiarletElement`, and the dimension of the space is the number of global nodes.
 
 ## References
 
@@ -210,47 +212,61 @@ theorem exists_mem_lagrangeSpace_of_compatible
     ∃ f : M.lagrangeSpace k, ∀ i, EqOn (f : EuclideanSpace ℝ (Fin d) → ℝ)
       (q i : EuclideanSpace ℝ (Fin d) → ℝ) (M.cell i).closedInterior := by
   classical
-  let f (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
-    if hx : x ∈ M.domain then
-      (q (M.mem_domain.mp hx).choose : EuclideanSpace ℝ (Fin d) → ℝ) x else 0
+  let g := iUnionLift (fun i ↦ (M.cell i).closedInterior)
+    (fun i x ↦ (q i : EuclideanSpace ℝ (Fin d) → ℝ) x) (fun i j x hi hj ↦ h i j ⟨hi, hj⟩)
+    M.domain M.domain_eq_iUnion.subset
+  let f := Function.extend (Subtype.val : M.domain → EuclideanSpace ℝ (Fin d)) g 0
   have heq : ∀ i, EqOn f (q i : EuclideanSpace ℝ (Fin d) → ℝ) (M.cell i).closedInterior := by
     intro i x hx
-    have hd := M.closedInterior_subset_domain i hx
-    simp only [f, dite_eq_left hd]
-    exact h _ i ⟨(M.mem_domain.mp hd).choose_spec, hx⟩
+    exact (Subtype.val_injective.extend_apply g 0 ⟨x, M.closedInterior_subset_domain i hx⟩).trans
+      (iUnionLift_of_mem _ hx)
   have hf : f ∈ M.lagrangeSpace k :=
-    (M.mem_lagrangeSpace_iff).mpr ⟨fun x hx ↦ by
-      rw [mem_compl_iff] at hx
-      simp only [f, dite_eq_right hx, Pi.zero_apply], fun i ↦
-      ⟨q i, (q i).property, heq i⟩⟩
+    (M.mem_lagrangeSpace_iff).mpr ⟨fun x hx ↦ Function.extend_apply'
+      _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property), fun i ↦ ⟨q i, (q i).property, heq i⟩⟩
   exact ⟨⟨f, hf⟩, heq⟩
 
-/-- Evaluation at the global nodes as a linear map. -/
-def evalGlobalNodes : M.lagrangeSpace k →ₗ[ℝ] (M.globalNodes k → ℝ) :=
-  LinearMap.pi fun x ↦ (LinearMap.proj x.val).comp (M.lagrangeSpace k).subtype
+/-- The global Lagrange element of degree `k` on the mesh: the Lagrange space as shape functions
+and evaluations at the global nodes as degrees of freedom, defined on every function. -/
+def lagrangeGlobalElement :
+    CiarletElement ℝ (EuclideanSpace ℝ (Fin d) → ℝ) (M.globalNodes k) where
+  P := M.lagrangeSpace k
+  D := ⊤
+  P_le_D := le_top
+  dof x := (LinearMap.proj x.val).comp (⊤ : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ)).subtype
 
 @[simp]
-theorem evalGlobalNodes_apply (f : M.lagrangeSpace k) (x : M.globalNodes k) :
-    M.evalGlobalNodes k f x = (f : EuclideanSpace ℝ (Fin d) → ℝ) x := by
-  simp [evalGlobalNodes]
+theorem lagrangeGlobalElement_P : (M.lagrangeGlobalElement k).P = M.lagrangeSpace k :=
+  (rfl)
+
+@[simp]
+theorem lagrangeGlobalElement_D : (M.lagrangeGlobalElement k).D = ⊤ :=
+  (rfl)
+
+/-- The degrees of freedom of the global Lagrange element are the evaluations at the global
+nodes. -/
+@[simp]
+theorem lagrangeGlobalElement_dof_apply (x : M.globalNodes k) (f : (M.lagrangeGlobalElement k).D) :
+    (M.lagrangeGlobalElement k).dof x f = (f : EuclideanSpace ℝ (Fin d) → ℝ) x :=
+  (rfl)
 
 /-- For positive degree, a Lagrange function is determined by its global nodal values. -/
-theorem evalGlobalNodes_injective (hk : 0 < k) :
-    Function.Injective (M.evalGlobalNodes k) := by
-  intro f g h
-  apply M.pi_cellPolynomial_injective k
-  funext i
-  simp only [LinearMap.pi_apply]
-  apply Subtype.ext
-  apply (M.cell i).eq_of_forall_node_eq ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)
-    (M.cellPolynomial k i f).property (M.cellPolynomial k i g).property
-  intro α
-  have hx := (M.cell i).node_mem_closedInterior hk α
-  have hn : (M.cell i).node k α ∈ M.globalNodes k :=
-    M.range_node_subset_globalNodes k i (mem_range_self α)
-  have hval := congrFun h ⟨_, hn⟩
-  simpa only [evalGlobalNodes_apply, M.eqOn_cellPolynomial k f i hx,
-    M.eqOn_cellPolynomial k g i hx] using hval
+theorem lagrangeGlobalElement_evalDof_injective (hk : 0 < k) :
+    Function.Injective (M.lagrangeGlobalElement k).evalDof := by
+  rintro ⟨f, hf⟩ ⟨g, hg⟩ h
+  rw [lagrangeGlobalElement_P] at hf hg
+  have hfg := M.pi_cellPolynomial_injective k (a₁ := ⟨f, hf⟩) (a₂ := ⟨g, hg⟩) <| funext fun i ↦ by
+    simp only [LinearMap.pi_apply]
+    apply Subtype.ext
+    apply (M.cell i).eq_of_forall_node_eq
+      ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)
+      (M.cellPolynomial k i _).property (M.cellPolynomial k i _).property
+    intro α
+    have hx := (M.cell i).node_mem_closedInterior hk α
+    have hn : (M.cell i).node k α ∈ M.globalNodes k :=
+      M.range_node_subset_globalNodes k i (mem_range_self α)
+    rw [← M.eqOn_cellPolynomial k _ i hx, ← M.eqOn_cellPolynomial k _ i hx]
+    simpa using congrFun h ⟨_, hn⟩
+  exact Subtype.ext (congrArg Subtype.val hfg)
 
 /-- At positive degree, the local interpolants of a common function agree on every closed-cell
 intersection. -/
@@ -272,8 +288,8 @@ theorem eqOn_inter_of_isLagrangeInterpolant (hk : 0 < k)
 
 /-- At positive degree, every assignment of global nodal values is attained by a Lagrange
 function. -/
-theorem evalGlobalNodes_surjective (hk : 0 < k) :
-    Function.Surjective (M.evalGlobalNodes k) := by
+theorem lagrangeGlobalElement_evalDof_surjective (hk : 0 < k) :
+    Function.Surjective (M.lagrangeGlobalElement k).evalDof := by
   classical
   intro c
   let f := Function.extend (Subtype.val : M.globalNodes k → EuclideanSpace ℝ (Fin d)) c 0
@@ -287,69 +303,46 @@ theorem evalGlobalNodes_surjective (hk : 0 < k) :
     simpa only [q, Subtype.coe_mk] using (hlocal i).exists.choose_spec
   obtain ⟨u, hu⟩ := M.exists_mem_lagrangeSpace_of_compatible k q fun i j ↦
     M.eqOn_inter_of_isLagrangeInterpolant k hk (hq i) (hq j)
-  refine ⟨u, funext fun x ↦ ?_⟩
+  refine ⟨⟨u, (M.lagrangeGlobalElement_P k).symm ▸ u.property⟩, funext fun x ↦ ?_⟩
   obtain ⟨i, α, hα⟩ := (M.mem_globalNodes k).mp x.property
   have hv := hu i ((M.cell i).node_mem_closedInterior hk α)
   have hnode := ((Affine.Simplex.isLagrangeInterpolant_iff _).mp (hq i)).2 α
   rw [hα] at hv hnode
-  rw [evalGlobalNodes_apply, hv, hnode]
-  exact Subtype.val_injective.extend_apply _ _ x
+  simp [hv, hnode, f]
 
-/-- **Global unisolvence:** for positive degree, evaluation at the global nodes is bijective. -/
-theorem evalGlobalNodes_bijective (hk : 0 < k) :
-    Function.Bijective (M.evalGlobalNodes k) :=
-  ⟨M.evalGlobalNodes_injective k hk, M.evalGlobalNodes_surjective k hk⟩
-
-/-- The nodal coordinate equivalence of the global Lagrange space at positive degree. -/
-def evalGlobalNodesEquiv (hk : 0 < k) : M.lagrangeSpace k ≃ₗ[ℝ] (M.globalNodes k → ℝ) :=
-  LinearEquiv.ofBijective (M.evalGlobalNodes k) (M.evalGlobalNodes_bijective k hk)
-
-/-- The nodal coordinate equivalence evaluates a function at the node. -/
-@[simp]
-theorem evalGlobalNodesEquiv_apply (hk : 0 < k) (f : M.lagrangeSpace k) (x : M.globalNodes k) :
-    M.evalGlobalNodesEquiv k hk f x = (f : EuclideanSpace ℝ (Fin d) → ℝ) x := by
-  simp [evalGlobalNodesEquiv]
-
-/-- The inverse nodal coordinate equivalence interpolates the prescribed values. -/
-@[simp]
-theorem evalGlobalNodesEquiv_symm_apply (hk : 0 < k) (c : M.globalNodes k → ℝ)
-    (x : M.globalNodes k) :
-    ((M.evalGlobalNodesEquiv k hk).symm c : EuclideanSpace ℝ (Fin d) → ℝ) x = c x := by
-  rw [← M.evalGlobalNodesEquiv_apply k hk, LinearEquiv.apply_symm_apply]
+/-- **Global unisolvence:** for positive degree, evaluation at the global nodes is bijective, so
+the global Lagrange element is unisolvent. -/
+theorem isUnisolvent_lagrangeGlobalElement (hk : 0 < k) :
+    (M.lagrangeGlobalElement k).IsUnisolvent :=
+  (CiarletElement.isUnisolvent_iff_bijective _).mpr ⟨M.lagrangeGlobalElement_evalDof_injective k hk,
+    M.lagrangeGlobalElement_evalDof_surjective k hk⟩
 
 /-- The cell polynomial of the global interpolant of a function, for positive degree,
 is its local Lagrange interpolant on that cell. -/
 theorem isLagrangeInterpolant_cellPolynomial (hk : 0 < k)
     (f : EuclideanSpace ℝ (Fin d) → ℝ) (i : Fin M.numCells) :
     (M.cell i).IsLagrangeInterpolant k f
-      (M.cellPolynomial k i ((M.evalGlobalNodesEquiv k hk).symm
-        (fun x ↦ f x)) : EuclideanSpace ℝ (Fin d) → ℝ) := by
+      (M.cellPolynomial k i (Submodule.inclusion (M.lagrangeGlobalElement_P k).le
+        ((M.lagrangeGlobalElement k).localInterpolant (M.isUnisolvent_lagrangeGlobalElement k hk)
+          ⟨f, by simp⟩)) : EuclideanSpace ℝ (Fin d) → ℝ) := by
   rw [Affine.Simplex.isLagrangeInterpolant_iff]
   refine ⟨Submodule.coe_mem _, fun α ↦ ?_⟩
   have hx := (M.cell i).node_mem_closedInterior hk α
   have hn : (M.cell i).node k α ∈ M.globalNodes k :=
     M.range_node_subset_globalNodes k i (mem_range_self α)
   rw [← M.eqOn_cellPolynomial k _ i hx]
-  exact M.evalGlobalNodesEquiv_symm_apply k hk (fun x ↦ f x) ⟨_, hn⟩
+  simpa only [lagrangeGlobalElement_dof_apply, Submodule.coe_inclusion] using
+    (M.lagrangeGlobalElement k).dof_localInterpolant
+      (M.isUnisolvent_lagrangeGlobalElement k hk) ⟨f, by simp⟩ ⟨_, hn⟩
 
 /-- At positive degree the dimension of the global Lagrange space is the number of distinct
 global nodes. -/
 theorem finrank_lagrangeSpace (hk : 0 < k) :
     finrank ℝ (M.lagrangeSpace k) = Nat.card (M.globalNodes k) := by
   let := Fintype.ofFinite (M.globalNodes k)
-  rw [(M.evalGlobalNodesEquiv k hk).finrank_eq, Module.finrank_fintype_fun_eq_card,
-    Nat.card_eq_fintype_card]
-
-/-- The global nodal basis of the positive-degree Lagrange space. -/
-def lagrangeBasis (hk : 0 < k) : Basis (M.globalNodes k) ℝ (M.lagrangeSpace k) :=
-  Basis.ofEquivFun (M.evalGlobalNodesEquiv k hk)
-
-/-- The global Lagrange basis functions have Kronecker delta values at the global nodes. -/
-@[simp]
-theorem lagrangeBasis_apply_node (hk : 0 < k) [DecidableEq (M.globalNodes k)]
-    (x y : M.globalNodes k) : (M.lagrangeBasis k hk x : EuclideanSpace ℝ (Fin d) → ℝ) y =
-      (Pi.single x (1 : ℝ) : M.globalNodes k → ℝ) y := by
-  simp [lagrangeBasis, Basis.coe_ofEquivFun]
+  rw [← lagrangeGlobalElement_P,
+    (CiarletElement.dofEquiv (M.isUnisolvent_lagrangeGlobalElement k hk)).finrank_eq,
+    Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
 
 end SimplicialMesh
 
