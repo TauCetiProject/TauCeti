@@ -25,7 +25,7 @@ module, so nondegeneracy cannot be dropped.
 * `TauCeti.InteriorTensor.leftUnitor`: `b ⊗ y ↦ φ b y` on the algebraic tensor product, with
   `innerForm_eq_inner_leftUnitor`.
 * `TauCeti.InteriorTensorProduct.leftUnitor φ hφ : CStarModuleUnitary A (B ⊗_B F) F` for a
-  nondegenerate action, with `leftUnitor_tmul`.
+  nondegenerate action, with `leftUnitor_ofTensor` and `leftUnitor_tmul`.
 * `TauCeti.InteriorTensorProduct.subsingleton_zero`: for the zero action, `B ⊗_B F` is zero.
 
 ## References
@@ -49,8 +49,8 @@ namespace InteriorTensor
 /-- The map `b ⊗ y ↦ φ b y` from the algebraic tensor product `B ⊗[ℂ] F` to `F`. -/
 noncomputable def leftUnitor (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) : B ⊗[ℂ] F →ₗ[ℂ] F :=
   TensorProduct.lift <| LinearMap.mk₂ ℂ (fun b y => φ b y)
-    (fun b₁ b₂ y => by rw [map_add]; rfl)
-    (fun c b y => by rw [map_smul]; rfl)
+    (fun b₁ b₂ y => by rw [map_add, add_apply])
+    (fun c b y => by rw [map_smul, smul_apply])
     (fun b y₁ y₂ => map_add (φ b) y₁ y₂)
     (fun c b y => map_smul (φ b) c y)
 
@@ -71,8 +71,8 @@ theorem innerForm_eq_inner_leftUnitor (φ : B →⋆ₙₐ[ℂ] AdjointableMap A
     | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂, CStarModule.inner_add_right]
     | tmul b' y' =>
       rw [innerForm_tmul_tmul, leftUnitor_tmul, leftUnitor_tmul,
-        ← AdjointableMap.adjoint_inner_right, CStarModule.unop_inner_mulOpposite, map_mul,
-        map_star, AdjointableMap.star_eq_adjoint, AdjointableMap.mul_def, AdjointableMap.comp_apply]
+        AdjointableMap.inner_map_apply_left]
+      simp [AdjointableMap.mul_def, CStarModule.unop_inner_mulOpposite]
 
 end InteriorTensor
 
@@ -140,12 +140,18 @@ noncomputable def leftUnitor
   CStarModuleUnitary.ofSurjective (leftUnitorCLM φ) (leftUnitorCLM_surjective φ hφ)
     (inner_leftUnitorCLM φ)
 
+/-- On the algebraic tensor product, the left unit unitary is `InteriorTensor.leftUnitor`. -/
+@[simp] theorem leftUnitor_ofTensor
+    (hφ : (Submodule.span ℂ (Set.range fun p : B × F => φ p.1 p.2)).topologicalClosure = ⊤)
+    (t : B ⊗[ℂ] F) :
+    leftUnitor φ hφ (ofTensor B φ t) = InteriorTensor.leftUnitor φ t := by
+  rw [leftUnitor, CStarModuleUnitary.ofSurjective_apply, leftUnitorCLM_ofTensor]
+
 @[simp] theorem leftUnitor_tmul
     (hφ : (Submodule.span ℂ (Set.range fun p : B × F => φ p.1 p.2)).topologicalClosure = ⊤)
     (b : B) (y : F) :
     leftUnitor φ hφ (tmul B φ b y) = φ b y := by
-  rw [leftUnitor, CStarModuleUnitary.ofSurjective_apply, ← ofTensor_tmul,
-    leftUnitorCLM_ofTensor, InteriorTensor.leftUnitor_tmul]
+  rw [← ofTensor_tmul, leftUnitor_ofTensor, InteriorTensor.leftUnitor_tmul]
 
 omit [CompleteSpace F] in
 /-- For the zero action, `B ⊗_B F` is the zero module: every inner product of elementary tensors
