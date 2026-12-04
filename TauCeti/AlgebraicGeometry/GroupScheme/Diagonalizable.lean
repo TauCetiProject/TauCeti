@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Basic
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
-public import TauCeti.AlgebraicGeometry.GroupScheme.Surjective
+public import TauCeti.AlgebraicGeometry.GroupScheme.Surjective.Basic
 public import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.RingTheory.Noetherian.ULift
