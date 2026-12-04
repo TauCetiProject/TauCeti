@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Basic
 
 import Mathlib.Analysis.Calculus.TangentCone.Real
+import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Submodule
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
@@ -132,13 +133,12 @@ theorem exists_hasDerivWithinAt_clm_apply_add_of_injOn [FiniteDimensional ℝ S]
   have hd := (hu.differentiableOn t ht).hasFDerivWithinAt
   have hpdu : HasDerivWithinAt (p ∘ u) (p (derivWithin u (Ici 0) t)) (Ici 0) t :=
     (p.comp_hasFDerivWithinAt hd).hasDerivWithinAt
-  have hdu := ((ι.comp e).hasFDerivAt.comp_hasDerivWithinAt t hpdu).congr
-    (fun s hs ↦ congrArg ι (hfix s hs).symm) (congrArg ι (hfix t ht).symm)
-  have hιdu : HasDerivWithinAt (ι ∘ u) (ι (derivWithin u (Ici 0) t)) (Ici 0) t :=
-    (ι.comp_hasFDerivWithinAt hd).hasDerivWithinAt
-  have htDiff := uniqueDiffOn_Ici _ t ht
+  have hdu : HasDerivWithinAt u (e (p (derivWithin u (Ici 0) t))) (Ici 0) t := by
+    simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply_one]
+      using ((e.comp_hasFDerivWithinAt hpdu.hasFDerivWithinAt).congr
+        (fun s hs ↦ (hfix s hs).symm) (hfix t ht).symm).hasDerivWithinAt
   have hvel : ι (e (p (derivWithin u (Ici 0) t))) = ι (derivWithin u (Ici 0) t) :=
-    (hdu.derivWithin htDiff).symm.trans (hιdu.derivWithin htDiff)
+    (hdu.clm_apply_derivWithin_eq ι (uniqueDiffOn_Ici _ t ht)).symm
   have heq : ∀ v : S, ⟪ι (e (p (derivWithin u (Ici 0) t))), ι (e v)⟫_ℝ +
       A (u t) (e v) = j.gelfandDual (f t) v := by
     intro v
@@ -207,14 +207,12 @@ theorem exists_isSemidiscreteSolution_uniqueOn [FiniteDimensional ℝ S] (hι : 
   have huExt : IsSemidiscreteSolution ι A S fExt (e ∘ c) := by
     refine isSemidiscreteSolution_iff.2 ⟨fun t _ ↦ hmem t, hdiff.differentiableOn, ?_⟩
     intro t ht v hv
-    have hdp : HasDerivWithinAt (ι ∘ (e ∘ c)) (ι (derivWithin (e ∘ c) (Ici 0) t)) (Ici 0) t :=
-      (ι.comp_hasFDerivWithinAt
-        ((hdiff t).differentiableWithinAt (s := Ici 0)).hasFDerivWithinAt).hasDerivWithinAt
-    have hdc := (j.hasFDerivAt.comp_hasDerivAt t
-      (hc₁.differentiable one_ne_zero t).hasDerivAt).hasDerivWithinAt (s := Ici 0)
+    have hdc : HasDerivWithinAt (e ∘ c) (e (deriv c t)) (Ici 0) t := by
+      simpa only [ContinuousLinearMap.comp_apply, fderiv_apply_one_eq_deriv] using
+        (e.comp_hasFDerivWithinAt
+          (hc₁.differentiable one_ne_zero t).hasFDerivAt.hasFDerivWithinAt).hasDerivWithinAt
     have hvel : ι (derivWithin (e ∘ c) (Ici 0) t) = ι (e (deriv c t)) :=
-      (hdp.derivWithin (uniqueDiffOn_Ici _ t ht)).symm.trans
-        (hdc.derivWithin (uniqueDiffOn_Ici _ t ht))
+      hdc.clm_apply_derivWithin_eq ι (uniqueDiffOn_Ici _ t ht)
     rw [hvel]
     simpa only [hload t, ContinuousLinearMap.gelfandDual_apply, j,
       ContinuousLinearMap.comp_apply, Function.comp_apply, e, Submodule.subtypeL_apply] using
