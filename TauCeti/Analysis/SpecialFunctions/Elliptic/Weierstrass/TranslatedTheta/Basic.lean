@@ -14,6 +14,8 @@ import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
 # The translated theta function of a plane lattice
 
 Translate reduced sigma by a point `t` outside the lattice and normalize its value at zero.
+So the twisted translate of reduced sigma by `t` is the translated theta function times its
+value `c₀` at zero (`PeriodPair.twistedTranslate_reducedSigma_eq_smul_translatedTheta`).
 Its zeros are simple and lie on the coset `-t + Λ`. At a nonzero half-period this theta
 function is even. For a dilation preserving the lattice and the marked class, the quotient
 of the dilated theta function by its `q`-th power has a pole of order exactly `q - 1` on
@@ -65,6 +67,19 @@ theorem translatedTheta_def (t z : ℂ) :
 /-- Outside the lattice, normalization makes the value at zero one. -/
 @[simp] theorem translatedTheta_zero (ht : t ∉ L.lattice) : L.translatedTheta t 0 = 1 := by
   simp [L.translatedTheta_def, mt L.reducedSigma_eq_zero_iff.mp ht]
+
+/-- **`T_t σ = c₀ θ`.** For `t ∉ Λ`, the twisted translate of `σ` by `t` is the translated theta
+function times `c₀ = (T_t σ) (0)`. -/
+theorem twistedTranslate_reducedSigma_eq_smul_translatedTheta (ht : t ∉ L.lattice) :
+    (ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma =
+      (ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0 •
+        L.translatedTheta t := by
+  have h0 : (ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0 ≠ 0 := by
+    intro h
+    simpa [translatedTheta, h] using L.translatedTheta_zero ht
+  ext z
+  simp only [Pi.smul_apply, smul_eq_mul, translatedTheta]
+  field_simp
 
 /-- For a nonperiod translate, the zero set is the shifted lattice. -/
 @[simp] theorem translatedTheta_eq_zero_iff (ht : t ∉ L.lattice) {z : ℂ} :
