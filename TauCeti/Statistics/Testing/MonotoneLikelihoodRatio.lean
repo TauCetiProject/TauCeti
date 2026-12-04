@@ -21,13 +21,9 @@ Statistics*, Def. 4.51, p. 239, Thm. 4.56, pp. 240–241, and Thm. 4.68, p. 244;
 
 ## Main results
 
-* `TauCeti.integral_sub_mul_integral_le_of_monotone_likelihood_ratio`: the Neyman–Pearson
-  inequality of a threshold test, for two laws whose density ratio is a nondecreasing function of
-  `T`, and every boundary weight `γ`.
 * `TauCeti.integral_le_integral_thresholdTest_of_monotone_likelihood_ratio` and
   `TauCeti.integral_thresholdTest_le_of_monotone_likelihood_ratio`: the two Neyman–Pearson
-  comparisons of a threshold test with an arbitrary test, for every boundary weight `γ` and
-  without measurability of the threshold test (otherwise its integrals take the junk value `0`).
+  comparisons of a statistical threshold test with an arbitrary statistical test.
 * `TauCeti.isUniformlyMostPowerfulTest_of_monotone_likelihood_ratio`: the **Karlin–Rubin
   theorem**: the threshold test of size `α` at `θ₀` is uniformly most powerful of level `α` for
   `θ ≤ θ₀` against `θ > θ₀`, and its power function is nondecreasing.
@@ -57,40 +53,20 @@ variable {X S : Type*} [MeasurableSpace X]
 
 variable [LinearOrder S]
 
-/-- **The Neyman–Pearson inequality of a threshold test.** Let `Pa`, `Pb` be finite measures with
-densities `fa`, `fb` with respect to `μ`, with `fa` positive and `fb / fa = r ∘ T` for a
-nondecreasing `r`, `μ`-almost everywhere, and let `k = max (r c) 0`. For every boundary weight
-`γ` for which the threshold test is almost everywhere strongly measurable and every test `ψ`,
-`∫ ψ dPb - k ∫ ψ dPa ≤ ∫ φ dPb - k ∫ φ dPa`, where `φ = thresholdTest T c γ`. -/
-theorem integral_sub_mul_integral_le_of_monotone_likelihood_ratio
+/-- **The Neyman–Pearson step of the Karlin–Rubin theorem.** Let `Pa`, `Pb` be finite measures
+with densities `fa`, `fb` with respect to `μ`, with `fa` positive and `fb / fa = r ∘ T` for a
+nondecreasing `r`, `μ`-almost everywhere. Then a statistical threshold test in `T` is at least as
+powerful under `Pb` as every test whose integral under `Pa` does not exceed its own. -/
+theorem integral_le_integral_thresholdTest_of_monotone_likelihood_ratio
     {μ Pa Pb : Measure X} [IsFiniteMeasure Pa] [IsFiniteMeasure Pb] {fa fb : X → ℝ}
     (ha : HasDensity Pa μ fa) (hb : HasDensity Pb μ fb) (hpos : ∀ᵐ x ∂μ, 0 < fa x)
     {T : X → S} {r : S → ℝ} (hr : Monotone r) (hratio : ∀ᵐ x ∂μ, fb x / fa x = r (T x))
-    {c : S} {γ : ℝ} (hφ : AEStronglyMeasurable (thresholdTest T c γ) μ) {ψ : X → ℝ}
-    (hψ : IsStatisticalTest ψ) :
-    ∫ x, ψ x ∂Pb - max (r c) 0 * ∫ x, ψ x ∂Pa ≤
-      ∫ x, thresholdTest T c γ x ∂Pb - max (r c) 0 * ∫ x, thresholdTest T c γ x ∂Pa := by
-  set φ := thresholdTest T c γ with hφ_def
-  have hbd (x : X) : ‖φ x‖ ≤ max 1 |γ| := by
-    rcases lt_trichotomy (T x) c with h | h | h <;> simp [hφ_def, h]
-  have hφi {P : Measure X} [IsFiniteMeasure P] (hP : P ≪ μ) : Integrable φ P :=
-    .of_bound (hφ.mono_ac hP) _ (ae_of_all _ hbd)
-  -- both differences of integrals are integrals of `(φ - ψ) * f` against `μ`
-  have hdiff {P : Measure X} [IsFiniteMeasure P] {f : X → ℝ} (h : HasDensity P μ f) :
-      ∫ x, φ x ∂P - ∫ x, ψ x ∂P = ∫ x, (φ x - ψ x) * f x ∂μ := by
-    rw [← integral_sub (hφi h.absolutelyContinuous) (hψ.integrable P), h.integral_mul_eq]
-  have hint {P : Measure X} [IsFiniteMeasure P] {f : X → ℝ} (h : HasDensity P μ f) :
-      Integrable (fun x ↦ (φ x - ψ x) * f x) μ := by
-    simpa only [smul_eq_mul, mul_comm, Pi.sub_apply] using
-      h.integrable_iff.1 ((hφi h.absolutelyContinuous).sub (hψ.integrable P))
-  rw [← sub_nonneg, show ∀ a b c d k : ℝ, c - k * d - (a - k * b) = (c - a) - k * (d - b) by
-    intros; ring, hdiff ha, hdiff hb, ← integral_const_mul, ← integral_sub (hint hb)
-    ((hint ha).const_mul _)]
-  refine integral_nonneg_of_ae ?_
+    {c : S} {γ : ℝ} (hφ : IsStatisticalTest (thresholdTest T c γ))
+    {ψ : X → ℝ} (hψ : IsStatisticalTest ψ)
+    (hle : ∫ x, ψ x ∂Pa ≤ ∫ x, thresholdTest T c γ x ∂Pa) :
+    ∫ x, ψ x ∂Pb ≤ ∫ x, thresholdTest T c γ x ∂Pb := by
+  refine integral_le_of_neyman_pearson Pa Pb μ ha hb (k := max (r c) 0) hφ hψ ?_ hle
   filter_upwards [hpos, hratio, hb.ae_nonneg] with x hx hrx hbx
-  rw [Pi.zero_apply, show (φ x - ψ x) * fb x - max (r c) 0 * ((φ x - ψ x) * fa x) =
-    (φ x - ψ x) * (fb x - max (r c) 0 * fa x) by ring]
-  apply sub_mul_sub_nonneg_of_lt_imp (hψ.nonneg x) (hψ.le_one x)
   constructor
   · intro h
     have h₁ : max (r c) 0 < r (T x) := by rwa [← hrx, lt_div_iff₀ hx]
@@ -100,85 +76,39 @@ theorem integral_sub_mul_integral_le_of_monotone_likelihood_ratio
     have h₀ : 0 ≤ r (T x) := hrx ▸ div_nonneg hbx hx.le
     exact thresholdTest_of_gt (hr.reflect_lt ((lt_max_iff.mp h₁).resolve_right (not_lt_of_ge h₀))) γ
 
-/-- A threshold test that is not almost everywhere strongly measurable with respect to `μ` is
-nonnegative `Pb`-almost everywhere when `Pb` has density `fb` with respect to `μ`, and `fa`
-is positive `μ`-almost everywhere with `fb / fa = r ∘ T` for a nondecreasing `r`,
-`μ`-almost everywhere, and
-the test is almost everywhere strongly measurable with respect to `Pb`. -/
-private theorem ae_nonneg_thresholdTest_of_not_aestronglyMeasurable {μ Pb : Measure X}
-    {fa fb : X → ℝ} (hb : HasDensity Pb μ fb) (hpos : ∀ᵐ x ∂μ, 0 < fa x) {T : X → S}
-    {r : S → ℝ} (hr : Monotone r) (hratio : ∀ᵐ x ∂μ, fb x / fa x = r (T x)) {c : S} {γ : ℝ}
-    (hφ : ¬AEStronglyMeasurable (thresholdTest T c γ) μ)
-    (hφb : AEStronglyMeasurable (thresholdTest T c γ) Pb) :
-    0 ≤ᵐ[Pb] thresholdTest T c γ := by
-  rcases le_or_gt (r c) 0 with hrc | hrc
-  · -- every observation of positive density exceeds the threshold
-    filter_upwards [hb.ae_pos, hb.absolutelyContinuous hpos, hb.absolutelyContinuous hratio]
-      with x hbx hx hrx
-    rw [thresholdTest_of_lt (hr.reflect_lt (hrc.trans_lt (hrx ▸ div_pos hbx hx))) γ]
-    exact zero_le_one
-  · -- the test vanishes where `fb = 0`, so it is `μ`-measurable: a contradiction
-    refine absurd ⟨{x | 0 < fb x}.indicator (hφb.mk _),
-      hφb.stronglyMeasurable_mk.indicator (measurableSet_lt measurable_const hb.measurable),
-      ?_⟩ hφ
-    have hmk : ∀ᵐ x ∂μ, 0 < fb x → thresholdTest T c γ x = hφb.mk _ x := by
-      rw [ae_iff]
-      convert hb.measure_apply_eq_zero_iff.1 (ae_iff.1 hφb.ae_eq_mk) using 2
-      ext x
-      simp
-    filter_upwards [hmk, hratio, hb.ae_nonneg] with x hx hrx (hbx : 0 ≤ fb x)
-    rcases hbx.lt_or_eq with hbx | hbx
-    · simp [indicator_of_mem (show x ∈ {x | 0 < fb x} from hbx), hx hbx]
-    · rw [← hbx, zero_div] at hrx
-      simp [← hbx, thresholdTest_of_gt (hr.reflect_lt (hrx ▸ hrc)) γ]
-
-/-- **The Neyman–Pearson step of the Karlin–Rubin theorem.** Let `Pa`, `Pb` be finite measures
-with densities `fa`, `fb` with respect to `μ`, with `fa` positive and `fb / fa = r ∘ T` for a
-nondecreasing `r`, `μ`-almost everywhere. Then the threshold test in `T` is at least as powerful
-under `Pb` as every test whose integral under `Pa` does not exceed its own. -/
-theorem integral_le_integral_thresholdTest_of_monotone_likelihood_ratio
-    {μ Pa Pb : Measure X} [IsFiniteMeasure Pa] [IsFiniteMeasure Pb] {fa fb : X → ℝ}
-    (ha : HasDensity Pa μ fa) (hb : HasDensity Pb μ fb) (hpos : ∀ᵐ x ∂μ, 0 < fa x)
-    {T : X → S} {r : S → ℝ} (hr : Monotone r) (hratio : ∀ᵐ x ∂μ, fb x / fa x = r (T x))
-    {c : S} {γ : ℝ} {ψ : X → ℝ} (hψ : IsStatisticalTest ψ)
-    (hle : ∫ x, ψ x ∂Pa ≤ ∫ x, thresholdTest T c γ x ∂Pa) :
-    ∫ x, ψ x ∂Pb ≤ ∫ x, thresholdTest T c γ x ∂Pb := by
-  by_cases hφ : AEStronglyMeasurable (thresholdTest T c γ) μ
-  · have key := integral_sub_mul_integral_le_of_monotone_likelihood_ratio ha hb hpos hr hratio
-      hφ hψ
-    nlinarith [mul_le_mul_of_nonneg_left hle (le_max_right (r c) 0)]
-  · -- the integral under `Pa` is the junk value `0`, so `ψ` vanishes
-    rw [integral_non_aestronglyMeasurable fun h ↦
-      hφ (h.mono_ac (ha.absolutelyContinuous_of_ae_pos hpos))] at hle
-    rw [ha.integral_eq_zero_of_integral_eq_zero hpos hb.absolutelyContinuous
-      (ae_of_all _ hψ.nonneg) (hψ.integrable _) (le_antisymm hle (integral_nonneg hψ.nonneg))]
-    by_cases hφb : AEStronglyMeasurable (thresholdTest T c γ) Pb
-    · exact integral_nonneg_of_ae
-        (ae_nonneg_thresholdTest_of_not_aestronglyMeasurable hb hpos hr hratio hφ hφb)
-    · rw [integral_non_aestronglyMeasurable hφb]
-
 /-- **The reversed Neyman–Pearson step of the Karlin–Rubin theorem.** Let `Pa`, `Pb` be finite
 measures with densities `fa`, `fb` with respect to `μ`, both positive, with `fb / fa = r ∘ T` for
-a nondecreasing `r`, `μ`-almost everywhere. A threshold test in `T` whose integral under `Pb` is
-at most that of a test `ψ` also has integral at most that of `ψ` under `Pa`. -/
+a nondecreasing `r`, `μ`-almost everywhere. A statistical threshold test in `T` whose integral
+under `Pb` is at most that of a test `ψ` also has integral at most that of `ψ` under `Pa`. -/
 theorem integral_thresholdTest_le_of_monotone_likelihood_ratio
     {μ Pa Pb : Measure X} [IsFiniteMeasure Pa] [IsFiniteMeasure Pb] {fa fb : X → ℝ}
     (ha : HasDensity Pa μ fa) (hb : HasDensity Pb μ fb) (hposa : ∀ᵐ x ∂μ, 0 < fa x)
     (hposb : ∀ᵐ x ∂μ, 0 < fb x) {T : X → S} {r : S → ℝ} (hr : Monotone r)
-    (hratio : ∀ᵐ x ∂μ, fb x / fa x = r (T x)) {c : S} {γ : ℝ} {ψ : X → ℝ}
-    (hψ : IsStatisticalTest ψ) (hle : ∫ x, thresholdTest T c γ x ∂Pb ≤ ∫ x, ψ x ∂Pb) :
+    (hratio : ∀ᵐ x ∂μ, fb x / fa x = r (T x)) {c : S} {γ : ℝ}
+    (hφ : IsStatisticalTest (thresholdTest T c γ)) {ψ : X → ℝ} (hψ : IsStatisticalTest ψ)
+    (hle : ∫ x, thresholdTest T c γ x ∂Pb ≤ ∫ x, ψ x ∂Pb) :
     ∫ x, thresholdTest T c γ x ∂Pa ≤ ∫ x, ψ x ∂Pa := by
   rcases lt_or_ge 0 (r c) with hrc | hrc
-  · by_cases hφ : AEStronglyMeasurable (thresholdTest T c γ) μ
-    · have key := integral_sub_mul_integral_le_of_monotone_likelihood_ratio ha hb hposa hr
-        hratio hφ hψ
-      rw [max_eq_left hrc.le] at key
-      by_contra! h
-      nlinarith [mul_lt_mul_of_pos_left h hrc]
-    · -- the integral under `Pa` is the junk value `0`
-      rw [integral_non_aestronglyMeasurable fun h ↦
-        hφ (h.mono_ac (ha.absolutelyContinuous_of_ae_pos hposa))]
-      exact integral_nonneg hψ.nonneg
+  · have key : ∫ x, ψ x * -fa x ∂μ ≤ ∫ x, thresholdTest T c γ x * -fa x ∂μ := by
+      refine integral_le_of_generalized_neyman_pearson μ (fun x ↦ -fa x) (fun _ : Unit ↦ fb)
+        (fun _ ↦ -(r c)⁻¹) ha.integrable.neg (fun _ ↦ hb.integrable) _ _ hφ hψ ?_ ?_
+      · simp only [Finset.univ_unique, Finset.sum_singleton]
+        filter_upwards [hposa, hratio] with x hx hrx
+        constructor
+        · intro h
+          have hm := mul_lt_mul_of_pos_left h hrc
+          simp only [mul_neg, ← mul_assoc, mul_inv_cancel₀ hrc.ne'] at hm
+          have h₁ : r c < r (T x) := by rw [← hrx, lt_div_iff₀ hx]; linarith
+          exact thresholdTest_of_lt (hr.reflect_lt h₁) γ
+        · intro h
+          have hm := mul_lt_mul_of_pos_left h hrc
+          simp only [mul_neg, ← mul_assoc, mul_inv_cancel₀ hrc.ne'] at hm
+          have h₁ : r (T x) < r c := by rw [← hrx, div_lt_iff₀ hx]; linarith
+          exact thresholdTest_of_gt (hr.reflect_lt h₁) γ
+      · simp only [Finset.univ_unique, Finset.sum_singleton, ← hb.integral_mul_eq]
+        exact mul_le_mul_of_nonpos_left hle (neg_nonpos.mpr (inv_nonneg.mpr hrc.le))
+    simp only [mul_neg, integral_neg, ← ha.integral_mul_eq] at key
+    linarith
   · -- every observation exceeds the threshold, so the threshold test is `1` almost everywhere
     have hall : ∀ᵐ x ∂μ, thresholdTest T c γ x = 1 := by
       filter_upwards [hposa, hposb, hratio] with x hxa hxb hrx
@@ -188,14 +118,12 @@ theorem integral_thresholdTest_le_of_monotone_likelihood_ratio
       rw [integral_congr_ae (hP.ae_le hall)]
       simp
     rw [hone Pb hb.absolutelyContinuous] at hle
-    have h₀ : ∫ x, (1 - ψ x) ∂Pb = 0 := le_antisymm
-      (by rw [hψ.integral_one_sub]; linarith)
-      (integral_nonneg fun x ↦ sub_nonneg.2 (hψ.le_one x))
-    have h₁ := hb.integral_eq_zero_of_integral_eq_zero hposb ha.absolutelyContinuous
-      (ae_of_all _ fun x ↦ sub_nonneg.2 (hψ.le_one x)) (hψ.one_sub.integrable Pb) h₀
-    rw [hψ.integral_one_sub] at h₁
-    rw [hone Pa ha.absolutelyContinuous]
-    linarith
+    have hupper : ∫ x, ψ x ∂Pb ≤ Pb.real univ := by
+      simpa using (integral_mono (hψ.integrable Pb) (integrable_const 1) hψ.le_one)
+    rw [hone Pa ha.absolutelyContinuous,
+      hb.integral_eq_measureReal_univ_of_integral_eq hposb ha.absolutelyContinuous
+        (ae_of_all _ hψ.le_one) (hψ.integrable Pb)
+        (le_antisymm hupper hle)]
 
 /-! ### The Karlin–Rubin theorem and essential completeness -/
 
@@ -223,7 +151,7 @@ theorem isUniformlyMostPowerfulTest_of_monotone_likelihood_ratio [TopologicalSpa
     obtain ⟨r, hr, hratio⟩ := hmlr a b hab
     rw [testPower_def, testPower_def] at hle ⊢
     exact integral_le_integral_thresholdTest_of_monotone_likelihood_ratio (hf a) (hf b)
-      (hpos a) hr hratio hψ hle
+      (hpos a) hr hratio hφ hψ hle
   -- the power is nondecreasing: compare with the constant test of the same size at `a`
   have hmono : Monotone (testPower P (thresholdTest T c γ)) := fun a b hab ↦ by
     rcases hab.lt_or_eq with hab | rfl
@@ -263,23 +191,18 @@ theorem exists_thresholdTest_testPower_comparison (P : Θ → Measure X) (μ : M
       refine ⟨c, γ, hγ, fun θ hθ ↦ ?_, by rw [hreal, hsize], fun θ hθ ↦ ?_⟩ <;> rw [hreal]
       · obtain ⟨r, hr, hratio⟩ := hmlr θ θ₀ hθ
         exact integral_thresholdTest_le_of_monotone_likelihood_ratio (hf θ) (hf θ₀) (hpos θ)
-          (hpos θ₀) hr hratio hψ hsize.le
+          (hpos θ₀) hr hratio (isStatisticalTest_thresholdTest hT c hγ) hψ hsize.le
       · obtain ⟨r, hr, hratio⟩ := hmlr θ₀ θ hθ
         exact integral_le_integral_thresholdTest_of_monotone_likelihood_ratio (hf θ₀) (hf θ)
-          (hpos θ₀) hr hratio hψ hsize.ge
+          (hpos θ₀) hr hratio (isStatisticalTest_thresholdTest hT c hγ) hψ hsize.ge
     · -- size one: always reject; `1 - ψ` vanishes under `P θ₀`, hence under every `P θ`
       have h1 (θ : Θ) : ∫ x, thresholdTest (fun x ↦ (T x : EReal)) ⊥ 0 x ∂P θ = 1 := by
         simp [EReal.bot_lt_coe]
       refine ⟨⊥, 0, h01, fun θ _ ↦ ?_, by rw [h1, hb₁],
         fun θ _ ↦ by rw [h1]; exact (hψ.integral_mem_Icc _).2⟩
-      have h₀ := (hf θ₀).integral_eq_zero_of_integral_eq_zero (hpos θ₀)
-        (hf θ).absolutelyContinuous (ae_of_all _ fun x ↦ sub_nonneg.2 (hψ.le_one x))
-        (hψ.one_sub.integrable _)
-        (by simp [hψ.integral_one_sub, hb₁])
-      rw [h1]
-      have hcomp := hψ.integral_one_sub (P θ)
-      simp only [probReal_univ] at hcomp
-      linarith
+      rw [h1, (hf θ₀).integral_eq_measureReal_univ_of_integral_eq (hpos θ₀)
+        (hf θ).absolutelyContinuous (ae_of_all _ hψ.le_one) (hψ.integrable _) (by simpa using hb₁),
+        probReal_univ]
   · -- size zero: never reject; `ψ` vanishes under `P θ₀`, hence under every `P θ`
     have h0 (θ : Θ) : ∫ x, thresholdTest (fun x ↦ (T x : EReal)) ⊤ 0 x ∂P θ = 0 := by
       simp

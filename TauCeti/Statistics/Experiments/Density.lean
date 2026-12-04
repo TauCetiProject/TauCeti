@@ -48,6 +48,9 @@ multiply to a density of the product measure.
   `TauCeti.HasDensity.integral_eq_zero_of_integral_eq_zero`: a nonnegative function with zero
   integral against a positive density vanishes almost everywhere for the reference measure,
   and has zero integral against every absolutely continuous measure.
+* `TauCeti.HasDensity.integral_eq_measureReal_univ_of_integral_eq`: an integrable function
+  bounded above by `1` with full mass under a positive density has full mass under every
+  absolutely continuous measure.
 * `TauCeti.HasDensity.measure_apply_eq_zero_iff`: a set is `P`-null iff its intersection with
   `{x | 0 < f x}` is `μ`-null.
 * `TauCeti.HasDensity.measure_apply`, `TauCeti.HasDensity.measureReal_apply`,
@@ -255,6 +258,20 @@ theorem integral_eq_zero_of_integral_eq_zero {P Q μ : Measure X} {f g : X → �
     (h : HasDensity P μ f) (hpos : ∀ᵐ x ∂μ, 0 < f x) (hQ : Q ≪ μ) (hg : 0 ≤ᵐ[μ] g)
     (hgi : Integrable g P) (h0 : ∫ x, g x ∂P = 0) : ∫ x, g x ∂Q = 0 := by
   rw [integral_congr_ae (hQ.ae_le (h.ae_eq_zero_of_integral_eq_zero hpos hg hgi h0))]
+  simp
+
+/-- An integrable function bounded above by `1` almost everywhere that has full mass under a
+law with a positive density has full mass under every measure absolutely continuous with respect
+to the reference measure. -/
+theorem integral_eq_measureReal_univ_of_integral_eq {P Q μ : Measure X} [IsFiniteMeasure P]
+    {f g : X → ℝ} (h : HasDensity P μ f) (hpos : ∀ᵐ x ∂μ, 0 < f x) (hQ : Q ≪ μ)
+    (hg : g ≤ᵐ[μ] 1) (hgi : Integrable g P) (h0 : ∫ x, g x ∂P = P.real Set.univ) :
+    ∫ x, g x ∂Q = Q.real Set.univ := by
+  have hcomp : (fun x ↦ 1 - g x) =ᵐ[μ] 0 :=
+    h.ae_eq_zero_of_integral_eq_zero hpos (hg.mono fun _ hx ↦ sub_nonneg.2 hx)
+      ((integrable_const 1).sub hgi) (by rw [integral_sub (integrable_const 1) hgi]; simp [h0])
+  have hone : g =ᵐ[μ] fun _ ↦ 1 := hcomp.mono fun _ hx ↦ by simpa using (sub_eq_zero.mp hx).symm
+  rw [integral_congr_ae (hQ.ae_le hone)]
   simp
 
 /-- The density of a finite measure is integrable. -/
