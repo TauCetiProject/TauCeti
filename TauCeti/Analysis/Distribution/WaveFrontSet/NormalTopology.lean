@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Compact
 import TauCeti.Analysis.Distribution.TestFunction.Montel
 import TauCeti.Analysis.LocallyConvex.Bounded
 import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
+import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 
 /-!
 # Distributions with wave front set in a cone and their normal topology
@@ -64,6 +65,8 @@ an open cover of `Ω` are, since a seminorm `‖T‖_{φ,V,N}` is bounded by the
 * `TauCeti.WaveFrontSpace Ω Γ`: the space `𝓓'_Γ(Ω)` with the normal topology.
 * `TauCeti.WaveFrontSpace.seminorm`: the seminorm `‖T‖_{φ,V,N}`, the best constant in the
   decay estimate (`TauCeti.WaveFrontSpace.seminorm_le_iff`).
+* `TauCeti.WaveFrontSpace.instContinuousSMulComplex`: `𝓓'_Γ(Ω)` is a complex topological vector
+  space.
 * `TauCeti.WaveFrontSpace.tendsto_nhds_iff`,
   `TauCeti.WaveFrontSpace.tendsto_nhds_of_eventually_seminorm_le`,
   `TauCeti.WaveFrontSpace.continuous_iff`, `TauCeti.WaveFrontSpace.continuous_of_le`,
@@ -552,6 +555,21 @@ instance : ContinuousConstSMul ℂ (WaveFrontSpace Ω Γ) where
     ⟨(continuous_toDistribution.const_smul c).congr fun u ↦ (map_smul toDistribution c u).symm,
       fun i ↦ by
       simpa only [map_smul_eq_mul] using (continuous_seminorm i).const_mul ‖c‖⟩
+
+/-- `𝓓'_Γ(Ω)` is a complex topological vector space: multiplication by scalars is jointly
+continuous, since it is so on `𝓓'(Ω)` (`CompactConvergenceCLM.instContinuousSMul`) and each
+seminorm satisfies `‖c • u‖_{φ,V,N} = ‖c‖ ‖u‖_{φ,V,N}`. -/
+instance instContinuousSMulComplex : ContinuousSMul ℂ (WaveFrontSpace Ω Γ) where
+  continuous_smul := continuous_iff.2
+    ⟨(continuous_fst.smul (continuous_toDistribution.comp continuous_snd)).congr
+        fun p ↦ (map_smul toDistribution p.1 p.2).symm,
+      fun i ↦ by
+      simp only [map_smul_eq_mul]
+      exact continuous_fst.norm.mul ((continuous_seminorm i).comp continuous_snd)⟩
+
+/-- `𝓓'_Γ(Ω)` is a real topological vector space, by restriction of the complex scalars. -/
+instance instContinuousSMulReal : ContinuousSMul ℝ (WaveFrontSpace Ω Γ) :=
+  IsScalarTower.continuousSMul ℂ
 
 /-- A linear map into `𝓓'_Γ(Ω)` whose composite with the inclusion into `𝓓'(Ω)` is continuous,
 and each of whose seminorms `‖A ·‖_{φ,V,N}` is bounded by a continuous seminorm, is continuous. -/
