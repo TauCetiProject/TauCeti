@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.Order.PartialSups
 import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.AdicCompletion.Map
@@ -50,6 +51,7 @@ separated and has rank `< ℵ₀` over `S`, then `M` is finite and free
   `TauCeti.AdicBasis.coord_b_ne`: linear independence and Kronecker-delta identities for an
   `AdicBasis`.
 * `TauCeti.AdicBasis.coord_sub_mem_pow`, `TauCeti.AdicBasis.eventually_sub_sum_mem`,
+  `TauCeti.AdicBasis.exists_monotone_coord_support`,
   `TauCeti.AdicBasis.mem_of_coord`, `TauCeti.AdicBasis.eq_zero_of_forall_coord_eq_zero`,
   `TauCeti.AdicBasis.eq_of_forall_coord_eq`, `TauCeti.AdicBasis.eq_coord_of_apply_b`,
   `TauCeti.AdicBasis.ext`, `TauCeti.AdicBasis.toBasis`: approximation, submodule membership, point
@@ -65,7 +67,9 @@ separated and has rank `< ℵ₀` over `S`, then `M` is finite and free
 Adapted from `New.Lift.AdicBasis`, `New.Lift.exists_adicBasis`,
 `New.free_finite_of_rank_le`, `New.Lift.AdicBasis.coord_sub_mem_pow`,
 `New.Lift.AdicBasis.eventually_sub_sum_mem`, `New.Lift.AdicBasis.mem_of_coord`, and
-`New.Lift.AdicBasis.eq_zero_of_coord` in `src/Lib/General/Algebra/AdicCompletion.lean` of
+`New.Lift.AdicBasis.eq_zero_of_coord` in `src/Lib/General/Algebra/AdicCompletion.lean`, and
+`New.Period.exists_monotone_coord_support` in
+`src/Lib/PadicHodge/Limit/CrystallineLimit.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
 Anthropic, PBC).
 
@@ -147,6 +151,28 @@ theorem eventually_sub_sum_mem (y : A) (n : ℕ) :
     simp [linearCombination_apply_of_mem_supported _ hF, sub_smul]
   rw [hdiff]
   exact sum_mem fun i _ ↦ smul_mem_smul (c.coord_sub_mem_pow hf i) mem_top
+
+/-- For a sequence of finite families `b k` in a module with an `I`-adic topological basis `c`,
+there are increasing finite sets `F k` of basis indices such that every `b k i` is approximated
+modulo `I ^ k • A` by its coordinate sum over `F k`, and every coordinate outside `F k` lies in
+`I ^ k`. -/
+theorem exists_monotone_coord_support {κ : ℕ → Type*} [∀ k, Finite (κ k)]
+    (b : ∀ k : ℕ, κ k → A) :
+    ∃ F : ℕ → Finset ι, Monotone F ∧
+      (∀ (k : ℕ) (i : κ k),
+        b k i - ∑ s ∈ F k, c.coord s (b k i) • c.b s ∈ I ^ k • (⊤ : Submodule S A)) ∧
+      ∀ (k : ℕ) (i : κ k) (s : ι), s ∉ F k → c.coord s (b k i) ∈ I ^ k := by
+  classical
+  choose F hF using fun k : ℕ ↦
+    (Filter.eventually_all.mpr fun i : κ k ↦
+      c.eventually_sub_sum_mem (b k i) k).exists_forall_of_atTop
+  refine ⟨partialSups F, (partialSups F).mono, fun k ↦ hF k _ (le_partialSups F k), ?_⟩
+  intro k i s hs
+  have h_approx : b k i - Finsupp.linearCombination S c.b
+      (∑ s' ∈ partialSups F k, Finsupp.single s' (c.coord s' (b k i))) ∈
+        I ^ k • (⊤ : Submodule S A) := by
+    simpa only [map_sum, Finsupp.linearCombination_single] using hF k _ (le_partialSups F k) i
+  simpa [Finsupp.single_apply, hs] using c.coord_sub_mem_pow h_approx s
 
 /-- A submodule `P` containing `I ^ n • A` contains `y` as soon as it contains every coordinate
 term `c.coord i y • c.b i`. -/
