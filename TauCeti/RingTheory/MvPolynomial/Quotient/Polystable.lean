@@ -62,7 +62,8 @@ root stage is `S/(g)`, and let `h = ∑_{i < n} (∏ X_j) ^ i ϖ ^ (n - 1 - i)`,
   construction
   (`TauCeti.MatrixFactorization.isGorensteinProjective_restrictScalars_quotientMap`).
 * On polynomials the projection trace is `f ↦ cartier R n ρ (h f)` with `ρ = (n - 1, …, n - 1)`.
-  The top-offset Cartier pairing over `expand n` is perfect (`MvPolynomial.cartier_cartierDual_mul`,
+  The top-offset Cartier pairing over `expand n` is perfect
+  (`TauCeti.MvPolynomial.exists_eq_cartier_mul`,
   `MvPolynomial.mem_map_expand_of_forall_cartier_mul_mem`), and cancelling the
   non-zero-divisors `g` and `h` transports this to the quotients.
 
@@ -188,7 +189,8 @@ private theorem cartier_cofactor_mul (f : P) :
     simp only [Finsupp.coe_equivFunOnFinite_symm]
     omega
   rw [prod_X_pow_eq_monomial_equivFunOnFinite_symm, hexp, ← map_pow, mul_assoc, C_mul',
-    mul_smul_comm, map_smul, cartier_monomial_tsub_mul _ hle]
+    mul_smul_comm]
+  simp [cartier_monomial_tsub_mul _ hle]
 
 private theorem polyTrace_expand_mul (a f : P) :
     polyTrace n ϖ (expand n a * f) = a * polyTrace n ϖ f := by
@@ -234,9 +236,7 @@ noncomputable def projectionTrace :
     obtain ⟨b, rfl⟩ := (toRootStage n ϖ).surjective x
     obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
     obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective b
-    rw [smul_toRootStage, rootMap_mk, ← map_mul, AddEquiv.symm_apply_apply,
-      AddEquiv.symm_apply_apply, quotTrace_mk, quotTrace_mk, polyTrace_expand_mul, map_mul,
-      RingHom.id_apply, smul_eq_mul]
+    simp [← map_mul, quotTrace_mk, polyTrace_expand_mul]
 
 /-- On a polynomial representative the projection trace sums the Cartier components at the
 diagonal offsets `(k, …, k)`, `k < n`, weighted by `ϖ ^ k`. -/
@@ -263,9 +263,8 @@ theorem projectionTrace_toRootStage_mk_monomial [Nonempty σ] (d : σ →₀ ℕ
       (π (ϖ ^ n)) (monomial d (ϖ ^ k * c)) := by
   classical
   have hdiag (j : ℕ) : (Finsupp.equivFunOnFinite.symm fun _ : σ ↦ k) =
-      (Finsupp.equivFunOnFinite.symm fun _ : σ ↦ j) ↔ k = j := by
-    obtain ⟨i⟩ := ‹Nonempty σ›
-    refine ⟨fun h ↦ by simpa using DFunLike.congr_fun h i, fun h ↦ h ▸ rfl⟩
+      (Finsupp.equivFunOnFinite.symm fun _ : σ ↦ j) ↔ k = j :=
+    Finsupp.equivFunOnFinite.symm.injective.eq_iff.trans Function.const_inj
   rw [projectionTrace_toRootStage_mk, Finset.sum_eq_single_of_mem k (Finset.mem_range.2 hk)]
   · rw [MvPolynomial.cartier_monomial_nsmul_add (fun _ ↦ by simpa using hk)
       (fun _ ↦ by simpa using hk), ite_eq_left rfl, smul_monomial, smul_eq_mul]
@@ -338,37 +337,12 @@ theorem projectionPairing_flip :
   rw [LinearMap.flip_apply, projectionPairing_toRootStage, projectionPairing_toRootStage,
     mul_comm]
 
-/-- Every linear functional on the root stage is the top-offset Cartier pairing with some
-polynomial, on polynomial representatives. -/
-private theorem exists_cartier_representer
-    (φ : RootStage σ n ϖ →ₗ[PolystableBlock R σ (ϖ ^ n)] PolystableBlock R σ (ϖ ^ n)) :
-    ∃ F : P, ∀ g : P, (π (ϖ ^ n)) (cartier R n ρ (F * g)) = φ (toRootStage n ϖ ((π ϖ) g)) := by
-  classical
-  choose a ha using fun β : σ →₀ Fin n ↦ Ideal.Quotient.mk_surjective
-    (φ (toRootStage n ϖ ((π ϖ) (monomial (β.mapRange Fin.val (Fin.val_zero n)) 1))))
-  refine ⟨MvPolynomial.cartierDual n a, fun g ↦ ?_⟩
-  rw [cartier_cartierDual_mul, finsum_eq_sum_of_fintype]
-  conv_rhs => rw [← sum_monomial_mul_expand_cartier (n := n) g]
-  simp only [map_sum, map_mul, ha]
-  refine Finset.sum_congr rfl fun β _ ↦ ?_
-  -- Each Cartier coordinate acts on the root stage through the root map.
-  rw [mul_comm ((π ϖ) _), ← rootMap_mk, ← smul_toRootStage, LinearMap.map_smul, smul_eq_mul]
-
 variable [Nonempty σ]
-
-private theorem prod_X_sub_C_mem_nonZeroDivisors (c : R) : (Φ c) ∈ nonZeroDivisors P := by
-  rw [← pow_one (∏ i : σ, (X i : P)), prod_X_pow_eq_monomial_equivFunOnFinite_symm]
-  refine monomial_one_sub_C_mem_nonZeroDivisors (fun h ↦ ?_) c
-  obtain ⟨i⟩ := ‹Nonempty σ›
-  simpa using DFunLike.congr_fun h i
 
 private theorem cofactor_mem_nonZeroDivisors : cofactor n ϖ ∈ nonZeroDivisors P := by
   have h : cofactor n ϖ * (Φ ϖ) ∈ nonZeroDivisors P := by
-    rw [cofactor_mul, expand_eq_pow_sub_pow, prod_X_pow_eq_monomial_equivFunOnFinite_symm,
-      ← map_pow]
-    refine monomial_one_sub_C_mem_nonZeroDivisors (fun h ↦ ?_) _
-    obtain ⟨i⟩ := ‹Nonempty σ›
-    simpa [NeZero.ne n] using DFunLike.congr_fun h i
+    rw [cofactor_mul, expand_eq_pow_sub_pow, ← map_pow]
+    exact prod_X_pow_sub_C_mem_nonZeroDivisors (NeZero.ne n) _
   exact (mul_mem_nonZeroDivisors.1 h).1
 
 private theorem projectionPairing_injective :
@@ -393,7 +367,14 @@ private theorem projectionPairing_injective :
 private theorem projectionPairing_surjective :
     Function.Surjective (projectionPairing (σ := σ) n ϖ) := by
   intro φ
-  obtain ⟨F, hF⟩ := exists_cartier_representer n ϖ φ
+  -- On polynomial representatives `φ` is linear along `expand n`, which acts through the root map.
+  obtain ⟨F, hF⟩ := MvPolynomial.exists_eq_cartier_mul (n := n) Ideal.Quotient.mk_surjective
+    ((φ.toAddMonoidHom.comp (toRootStage n ϖ).toAddMonoidHom).comp (π ϖ).toAddMonoidHom)
+    fun a g ↦ by
+      change φ (toRootStage n ϖ ((π ϖ) (expand n a * g))) = _ * φ (toRootStage n ϖ ((π ϖ) g))
+      rw [map_mul, ← rootMap_mk, ← smul_toRootStage, LinearMap.map_smul, smul_eq_mul]
+  replace hF (g : P) : (π (ϖ ^ n)) (cartier R n ρ (F * g)) = φ (toRootStage n ϖ ((π ϖ) g)) :=
+    (hF g).symm
   -- The functional kills `g`, so every top-offset Cartier test of `F g` lies in `(w)`, and
   -- `F g` lies in `(h g)`.
   have hmem : F * (Φ ϖ) ∈ Ideal.span {cofactor n ϖ * (Φ ϖ)} := by
@@ -403,7 +384,7 @@ private theorem projectionPairing_surjective :
       Ideal.Quotient.mk_singleton_self, zero_mul, map_zero, map_zero]
   obtain ⟨u, hu⟩ := Ideal.mem_span_singleton'.1 hmem
   have hFu : F = cofactor n ϖ * u :=
-    (isRegular_iff_mem_nonZeroDivisors.2 (prod_X_sub_C_mem_nonZeroDivisors ϖ)).right
+    (isRegular_iff_mem_nonZeroDivisors.2 (prod_X_sub_C_mem_nonZeroDivisors (σ := σ) ϖ)).right
       (show F * (Φ ϖ) = cofactor n ϖ * u * (Φ ϖ) by rw [← hu]; ring)
   refine ⟨toRootStage n ϖ ((π ϖ) u), LinearMap.ext fun x ↦ ?_⟩
   obtain ⟨b, rfl⟩ := (toRootStage n ϖ).surjective x
@@ -433,6 +414,10 @@ parameter `ϖ ^ n`, it is Gorenstein-projective. -/
 theorem isGorensteinProjective_rootStage :
     IsGorensteinProjective (PolystableBlock R σ (ϖ ^ n))
       (ModuleCat.of (PolystableBlock R σ (ϖ ^ n)) (RootStage σ n ϖ)) := by
+  -- Regard `P` as a `P`-algebra through `expand n`. These local instances intentionally shadow
+  -- `Algebra.id` and `Semiring.toModule` for the rest of the proof, so that every instance argument
+  -- of `isGorensteinProjective_restrictScalars_quotientMap` below, and `algebraMap P P` in `hle`,
+  -- refer to `expand n`; the identity structure is never used here.
   let alg : Algebra P P := (expand n : P →ₐ[R] P).toRingHom.toAlgebra
   let : Module P P := alg.toModule
   have : Finite (σ →₀ Fin n) := Finite.of_equiv _ Finsupp.equivFunOnFinite.symm

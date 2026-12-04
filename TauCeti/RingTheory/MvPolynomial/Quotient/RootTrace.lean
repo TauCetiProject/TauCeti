@@ -306,25 +306,6 @@ theorem projectionPairing_flip (m : ℕ) :
   obtain ⟨b, rfl⟩ := (toRoot m).surjective y
   rw [LinearMap.flip_apply, projectionPairing_toRoot, projectionPairing_toRoot, mul_comm a b]
 
-private theorem exists_cartier_top_representer (m : ℕ)
-    (φ : Stage m →ₗ[A] A) :
-    ∃ f : P, ∀ g : P,
-      π (cartier (ZMod p) (p ^ m) (Finsupp.equivFunOnFinite.symm (fun _ : σ ↦ p ^ m - 1))
-        (f * g)) = φ (toRoot m (π g)) := by
-  classical
-  let q := p ^ m
-  choose a ha using fun β : σ →₀ Fin q ↦
-    let d := β.mapRange Fin.val (Fin.val_zero q)
-    Ideal.Quotient.mk_surjective (φ (toRoot m (π (monomial d 1))))
-  refine ⟨TauCeti.MvPolynomial.cartierDual q a, fun g ↦ ?_⟩
-  rw [cartier_cartierDual_mul, finsum_eq_sum_of_fintype]
-  conv_rhs => rw [← sum_monomial_mul_expand_cartier (n := q) g]
-  simp only [map_sum, map_mul, ha]
-  apply Finset.sum_congr rfl
-  intro β _
-  conv_rhs => rw [mk_expand, mul_comm, ← smul_toRoot,
-    LinearMap.map_smul, smul_eq_mul]
-
 private theorem projectionPairing_toRoot_mk (m : ℕ) (f g : P) :
       projectionPairing m (toRoot m (π f)) (toRoot m (π g)) =
       π (cartier (ZMod p) (p ^ m) (topExp (p ^ m)) (t ^ (p ^ m - 1) * (f * g))) := by
@@ -357,7 +338,15 @@ private theorem projectionPairing_surjective (m : ℕ) :
     Function.Surjective (projectionPairing (p := p) (σ := σ) m) := by
   intro φ
   let q := p ^ m
-  obtain ⟨f, hf⟩ := exists_cartier_top_representer m φ
+  -- On polynomial representatives `φ` is linear along `expand (p ^ m)`, acting through `π`.
+  obtain ⟨f, hf⟩ := MvPolynomial.exists_eq_cartier_mul (n := p ^ m) Ideal.Quotient.mk_surjective
+    ((φ.toAddMonoidHom.comp (toRoot m).toAddMonoidHom).comp (π : P →+* A).toAddMonoidHom)
+    fun a g ↦ by
+      change φ (toRoot m (π (expand (p ^ m) a * g))) = π a * φ (toRoot m (π g))
+      rw [map_mul, mk_expand, ← smul_toRoot, LinearMap.map_smul, smul_eq_mul]
+  replace hf (g : P) : π (cartier (ZMod p) (p ^ m)
+      (Finsupp.equivFunOnFinite.symm (fun _ : σ ↦ p ^ m - 1)) (f * g)) = φ (toRoot m (π g)) :=
+    (hf g).symm
   -- The functional kills the hypersurface relation, so its representative lies in (t ^ (q - 1)).
   have hz : t ^ q ∣ t * f := by
     apply MvPolynomial.pow_prod_X_dvd_of_cartier_top_mul
