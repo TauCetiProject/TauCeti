@@ -48,12 +48,13 @@ product well defined. No basis enters the definition, so the product does not de
   series of degrees `i` and `j`, in the sense of `TauCeti.NovikovSeries.gradeByCoeff`, has the
   degree `m` with `i + j + n = m + n'`
   (`TauCeti.NovikovSeries.trilinearProduct_mem_gradeByCoeff`). For the Poincaré pairing of a
-  closed manifold of dimension `2n`, the degree axiom `deg Ω_A = 2n + 2 c₁(A)` and
+  closed manifold of dimension `2d`, with `n = n' = 2d`, the degree axiom `δ A = 2 c₁(A)` and
   `deg q^A = 2 c₁(A)`, this says `deg (a ⋆ b) = deg a + deg b`.
 * **Bilinearity over the Novikov ring.** Over a commutative exponent monoid the product is
   bilinear for the action of `Λ = NovikovSeries R H N`
   (`TauCeti.NovikovSeries.trilinearProduct_smul_left`,
-  `TauCeti.NovikovSeries.trilinearProduct_smul_right`).
+  `TauCeti.NovikovSeries.trilinearProduct_smul_right`), and bundles into the `Λ`-bilinear map
+  `TauCeti.NovikovSeries.trilinearProductₗ`.
 * **Commutativity.** If exchanging the factors of every product `⋆_A` costs a sign `ε` on the
   coefficients of two series, then so does exchanging the series
   (`TauCeti.NovikovSeries.trilinearProduct_apply_eq_smul`). For the Koszul sign of a correlator on
@@ -70,6 +71,8 @@ product well defined. No basis enters the definition, so the product does not de
 
 * `TauCeti.NovikovSeries.trilinearProduct Ω p`: the product of Novikov series of a Novikov series
   of trilinear forms `Ω` through a perfect pairing `p`.
+* `TauCeti.NovikovSeries.trilinearProductₗ Ω p`: the same product as a bilinear map over the
+  Novikov ring.
 
 ## Main results
 
@@ -299,6 +302,31 @@ theorem trilinearProduct_smul_right (c : NovikovSeries R H N) (a : NovikovSeries
     Ω.trilinearProduct p a (c • b) = c • Ω.trilinearProduct p a b := by
   rw [trilinearProduct_apply, trilinearProduct_apply, convolutionₗ_smul_right]
 
+/-- **The product as a bilinear map over the Novikov ring.** Over a commutative exponent monoid,
+`TauCeti.NovikovSeries.trilinearProduct` is bilinear for the action of `Λ = NovikovSeries R H N`
+on series with coefficients in a module (`TauCeti.NovikovSeries.module`). -/
+def trilinearProductₗ :
+    letI := module R V N
+    letI := module R W N
+    letI := module R M N
+    NovikovSeries V H N →ₗ[NovikovSeries R H N] NovikovSeries W H N →ₗ[NovikovSeries R H N]
+      NovikovSeries M H N :=
+  letI := module R V N
+  letI := module R W N
+  letI := module R M N
+  LinearMap.mk₂ _ (fun a b => Ω.trilinearProduct p a b)
+    (fun a a' b => by rw [map_add, LinearMap.add_apply]) (Ω.trilinearProduct_smul_left p)
+    (fun a b b' => map_add _ b b') (Ω.trilinearProduct_smul_right p)
+
+/-- The bilinear map over the Novikov ring is the product of Novikov series. -/
+@[simp]
+theorem trilinearProductₗ_apply (a : NovikovSeries V H N) (b : NovikovSeries W H N) :
+    letI := module R V N
+    letI := module R W N
+    letI := module R M N
+    Ω.trilinearProductₗ p a b = Ω.trilinearProduct p a b :=
+  (rfl)
+
 end AddCommMonoid
 
 section Commutativity
@@ -360,19 +388,6 @@ section Unit
 
 variable [AddZeroClass H] {N : H →+ ℝ} (p : M →ₗ[R] P →ₗ[R] R) [p.IsPerfPair]
 
-/-- Only the class `0` contributes to a sum over the pairs of support exponents of `Ω` and `v`
-adding up to `h`, when the summand vanishes off the class `0`, and at `(0, h)` as soon as this is
-not a pair of support exponents. -/
-private theorem sum_finite_setOf_add_eq_eq {X Y Z : Type*} [Zero X] [Zero Y] [AddCommMonoid Z]
-    (Ω : NovikovSeries X H N) (v : NovikovSeries Y H N) (h : H) {f : H × H → Z}
-    (hf : ∀ q : H × H, q.1 ≠ 0 → f q = 0) (hf₀ : Ω.coeff 0 = 0 ∨ v.coeff h = 0 → f (0, h) = 0) :
-    ∑ q ∈ (finite_setOf_add_eq Ω v h).toFinset, f q = f (0, h) := by
-  refine sum_eq_single (0, h) (fun q hqs hq => hf q fun hA => hq (Prod.ext hA ?_)) fun hq => hf₀ ?_
-  · simpa [hA] using ((Set.Finite.mem_toFinset _).1 hqs).1
-  · rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, zero_add, not_and, not_and_or, not_not,
-      not_not] at hq
-    exact hq rfl
-
 /-- **The right unit.** If `u` satisfies the fundamental class axiom in the second slot,
 `Ω_0(a, u, c) = p(a, c)` and `Ω_A(a, u, c) = 0` for `A ≠ 0`, then the constant series `u` is a
 right unit: `a ⋆ u = a`. -/
@@ -382,7 +397,7 @@ theorem trilinearProduct_apply_eq_self_right
     (a : NovikovSeries M H N) :
     Ω.trilinearProduct p a (single 0 u) = a := by
   ext h
-  rw [coeff_trilinearProduct_single_zero_right, sum_finite_setOf_add_eq_eq Ω a h
+  rw [coeff_trilinearProduct_single_zero_right, sum_finite_setOf_add_eq_eq_single Ω a h
     (fun q hq => ?_) fun h₀ => ?_, p.trilinearProduct_apply_eq_self_right _ hu₀]
   · -- the classes `A ≠ 0` do not contribute
     refine ((p.eq_trilinearProduct_apply_iff).2 fun c => ?_).symm
@@ -398,7 +413,7 @@ theorem trilinearProduct_apply_eq_self_left
     (b : NovikovSeries M H N) :
     Ω.trilinearProduct p (single 0 u) b = b := by
   ext h
-  rw [coeff_trilinearProduct_single_zero_left, sum_finite_setOf_add_eq_eq Ω b h
+  rw [coeff_trilinearProduct_single_zero_left, sum_finite_setOf_add_eq_eq_single Ω b h
     (fun q hq => ?_) fun h₀ => ?_, p.trilinearProduct_apply_eq_self_left _ hu₀]
   · -- the classes `A ≠ 0` do not contribute
     refine ((p.eq_trilinearProduct_apply_iff).2 fun c => ?_).symm
