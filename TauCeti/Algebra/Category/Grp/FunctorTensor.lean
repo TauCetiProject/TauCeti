@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.Grp.TensorProduct
 public import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.TorsionFree
@@ -278,5 +279,59 @@ lemma objectwiseTensor.shortExact_map_obj {S : ShortComplex (C ⥤ AddCommGrpCat
   exact LinearMap.lTensor_injective_of_exact_of_flat (S.g.app c).hom.toIntLinearMap
     (hsurj c) (S.f.app c).hom.toIntLinearMap
     ((AddCommGrpCat.mono_iff_injective _).mp (hSc c).mono_f) (hex c) (K.obj c)
+
+
+/-- Evaluating the flipped objectwise tensor product `((objectwiseTensor C).flip.obj N).obj M`
+agrees with `((objectwiseTensor C).obj M).obj N`. -/
+@[simp]
+lemma objectwiseTensor.flip_obj_obj (M N : C ⥤ AddCommGrpCat.{w}) :
+    ((objectwiseTensor C).flip.obj N).obj M = ((objectwiseTensor C).obj M).obj N :=
+  rfl
+
+/-- Restricting `((objectwiseTensor C).flip.obj N).obj M` along `φ : C' ⥤ C` agrees with
+`((objectwiseTensor C').flip.obj (φ ⋙ N)).obj (φ ⋙ M)`. -/
+@[simp]
+lemma objectwiseTensor.whiskeringLeft_flip_obj_obj {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
+    (M N : C ⥤ AddCommGrpCat.{w}) :
+    ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).obj
+        (((objectwiseTensor C).flip.obj N).obj M) =
+      ((objectwiseTensor C').flip.obj (φ ⋙ N)).obj (φ ⋙ M) :=
+  rfl
+
+/-- Flip-form evaluation of a short exact sequence pulled back along `φ : C' ⥤ C` and tensored with
+an arbitrary functor `S : C' ⥤ AddCommGrpCat` agrees with mapping the pulled-back complex by
+`(objectwiseTensor C').obj S`. -/
+lemma objectwiseTensor.map_flip_evaluation_eq {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
+    (T : ShortComplex (C ⥤ AddCommGrpCat.{w})) (S : C' ⥤ AddCommGrpCat.{w}) :
+    (ShortComplex.mk
+        ((objectwiseTensor C').flip.map (φ.whiskerLeft T.f))
+        ((objectwiseTensor C').flip.map (φ.whiskerLeft T.g))
+        (by
+          rw [← Functor.map_comp, ← Functor.whiskerLeft_comp, T.zero]
+          exact (((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ ⋙
+            (objectwiseTensor C').flip).map_zero _ _))).map ((evaluation _ _).obj S) =
+      (T.map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).map
+        ((objectwiseTensor C').obj S) :=
+  rfl
+
+/-- Pulling back a short exact sequence `T` with flat-valued quotient along `φ : C' ⥤ C` and
+applying `(objectwiseTensor C').flip` evaluated at any `S : C' ⥤ AddCommGrpCat` preserves short
+exactness. -/
+lemma objectwiseTensor.shortExact_map_flip_evaluation {C' : Type u'} [Category.{v'} C']
+    (φ : C' ⥤ C) {T : ShortComplex (C ⥤ AddCommGrpCat.{w})} (hT : T.ShortExact) [T.X₃.HasFlatValues]
+    (S : C' ⥤ AddCommGrpCat.{w}) :
+    ((ShortComplex.mk
+        ((objectwiseTensor C').flip.map (φ.whiskerLeft T.f))
+        ((objectwiseTensor C').flip.map (φ.whiskerLeft T.g))
+        (by
+          rw [← Functor.map_comp, ← Functor.whiskerLeft_comp, T.zero]
+          exact (((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ ⋙
+            (objectwiseTensor C').flip).map_zero _ _))).map
+      ((evaluation _ _).obj S)).ShortExact := by
+  rw [objectwiseTensor.map_flip_evaluation_eq]
+  have : (T.map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).X₃.HasFlatValues :=
+    inferInstanceAs (φ ⋙ T.X₃).HasFlatValues
+  exact objectwiseTensor.shortExact_map_obj
+    (hT.map_of_exact ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)) S
 
 end CategoryTheory

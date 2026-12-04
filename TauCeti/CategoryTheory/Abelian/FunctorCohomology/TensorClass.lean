@@ -15,11 +15,12 @@ import TauCeti.CategoryTheory.Abelian.FunctorCohomology.FlatPresentation
 /-!
 # Tensoring degree-two Ext classes between flat-valued functors
 
-Given flat-valued functors `N, K : C ⥤ AddCommGrpCat` and `ξ ∈ Ext²(N, K)`, this file extends the
-operation `(φ, S) ↦ S ⊗ φ^* ξ` from flat-valued `S` to arbitrary `S : D ⥤ AddCommGrpCat` by
-resolving `N` twice with `CategoryTheory.Abelian.exists_flat_projective_shortExact` and commuting
-arbitrary `TotalExt` classes past the two extension classes via
-`CategoryTheory.Abelian.TotalExt.comp_degreeTwo_comm`.
+Given flat-valued functors `N, K : C ⥤ AddCommGrpCat`, this file proves that every degree-two class
+`ξ ∈ Ext²(N, K)` extends to a family of classes in `Ext²(S ⊗ φ^* N, S ⊗ φ^* K)` for arbitrary
+`φ : D ⥤ C` and arbitrary `S : D ⥤ AddCommGrpCat`, compatible with `TotalExt` classes,
+exact-functor tensoring on flat-valued `S`, and restriction
+(`CategoryTheory.Abelian.exists_isTensorClass`). This allows tensoring degree-two classes, such as
+a first Chern class, with arbitrary (not necessarily flat-valued) coefficient functors.
 
 ## Main definitions and results
 
@@ -27,10 +28,15 @@ arbitrary `TotalExt` classes past the two extension classes via
 * `CategoryTheory.Abelian.IsTensorClass`, `IsTensorClass.totalExt_eq_of_flat`,
   `IsTensorClass.totalExt_restrict`: compatibility with `TotalExt` classes, exact-functor tensoring
   on flat-valued `S`, and restriction along `ψ : E ⥤ D`.
-* `CategoryTheory.Abelian.Ext.mapExactFunctor_extClass_comp_comp_mk₀`: exact-functor functoriality
-  for a degree-two composite of two extension classes and a degree-zero morphism.
 * `CategoryTheory.Abelian.exists_isTensorClass`: existence of a tensor-class family for every
   `ξ ∈ Ext²(N, K)` between flat-valued functors.
+
+## Implementation notes
+
+`exists_isTensorClass` resolves `N` twice by flat projective functors using
+`CategoryTheory.Abelian.exists_flat_projective_shortExact`, factors `ξ` through the two extension
+classes and a degree-zero morphism, and commutes arbitrary `TotalExt` classes past the resulting
+short exact sequences via `CategoryTheory.Abelian.TotalExt.comp_degreeTwo_comm`.
 
 ## Provenance
 
@@ -98,7 +104,11 @@ theorem IsTensorClass.totalExt_eq_of_flat (hh : IsTensorClass ξ h)
       TotalExt.map ((objectwiseTensor D).obj S)
         (TotalExt.map ((Functor.whiskeringLeft D C AddCommGrpCat.{w}).obj φ)
           (DirectSum.of _ 2 ξ)) := by
-  rw [TotalExt.map_of, TotalExt.map_of, hh.eq_of_flat]; rfl
+  rw [TotalExt.map_of, TotalExt.map_of, hh.eq_of_flat]
+  -- `((objectwiseTensor D).flip.obj (φ ⋙ _)).obj S` and
+  -- `((objectwiseTensor D).obj S).obj (((whiskeringLeft D C _).obj φ).obj _)` are definitionally
+  -- equal (see `objectwiseTensor.flip_obj_obj`), so the `DirectSum.of` indices match by `rfl`.
+  rfl
 
 /-- Total-`Ext` form of `IsTensorClass.restrict`. -/
 theorem IsTensorClass.totalExt_restrict (hh : IsTensorClass ξ h)
@@ -108,24 +118,13 @@ theorem IsTensorClass.totalExt_restrict (hh : IsTensorClass ξ h)
     TotalExt.map ((Functor.whiskeringLeft E D AddCommGrpCat.{w}).obj ψ)
         (DirectSum.of _ 2 (h D φ S)) =
       DirectSum.of _ 2 (h E (ψ ⋙ φ) (ψ ⋙ S)) := by
-  rw [TotalExt.map_of, hh.restrict]; rfl
+  rw [TotalExt.map_of, hh.restrict]
+  -- `((whiskeringLeft E D _).obj ψ).obj (((objectwiseTensor D).flip.obj (φ ⋙ _)).obj S)` is
+  -- definitionally `((objectwiseTensor E).flip.obj ((ψ ⋙ φ) ⋙ _)).obj (ψ ⋙ S)`
+  -- (see `objectwiseTensor.whiskeringLeft_flip_obj_obj`), so the `DirectSum.of` indices match.
+  rfl
 
 end TotalExt
-
-/-- Mapping a degree-two `Ext` class factored as two extension classes and a degree-zero morphism
-along an exact functor. -/
-theorem Ext.mapExactFunctor_extClass_comp_comp_mk₀
-    {𝒜 : Type u} [Category.{v} 𝒜] [Abelian 𝒜] [HasExt.{t} 𝒜]
-    {ℬ : Type*} [Category* ℬ] [Abelian ℬ] [HasExt.{w} ℬ]
-    (Φ : 𝒜 ⥤ ℬ) [Φ.Additive] [PreservesFiniteLimits Φ] [PreservesFiniteColimits Φ]
-    {A₀ A₁ A₂ A₃ A₄ B₀ : 𝒜} {f₁ : A₂ ⟶ A₃} {g₁ : A₃ ⟶ A₄} {z₁ : f₁ ≫ g₁ = 0}
-    {f₂ : A₀ ⟶ A₁} {g₂ : A₁ ⟶ A₂} {z₂ : f₂ ≫ g₂ = 0}
-    (h₁ : (ShortComplex.mk f₁ g₁ z₁).ShortExact)
-    (h₂ : (ShortComplex.mk f₂ g₂ z₂).ShortExact) (u : A₀ ⟶ B₀) :
-    (h₁.extClass.comp (h₂.extClass.comp (Ext.mk₀ u) (add_zero 1)) rfl).mapExactFunctor Φ =
-      (h₁.map_of_exact Φ).extClass.comp
-        ((h₂.map_of_exact Φ).extClass.comp (Ext.mk₀ (Φ.map u)) (add_zero 1)) rfl := by
-  simp only [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass, Ext.mapExactFunctor_mk₀]
 
 /-- Every degree-two class `ξ ∈ Ext²(N, K)` between flat-valued functors
 `N, K : C ⥤ AddCommGrpCat` admits a `TensorClassFamily` satisfying `IsTensorClass`. -/
@@ -140,38 +139,26 @@ theorem exists_isTensorClass {C : Type u} [Category.{v} C]
   obtain ⟨u, hu⟩ := TauCeti.homBoundary_surjective ℤ hS₂ K η
   have hξ : hS₁.extClass.comp (hS₂.extClass.comp (Ext.mk₀ u) (add_zero 1)) rfl = ξ := by
     rw [← TauCeti.homBoundary_apply ℤ hS₂ K u, hu]; exact hη
-  have hS_tensor {D : Type u} [Category.{v} D] (φ : D ⥤ C)
-      {T : ShortComplex (C ⥤ AddCommGrpCat.{max u v w})} (hT : T.ShortExact) [T.X₃.HasFlatValues]
-      (S : D ⥤ AddCommGrpCat.{max u v w}) :
-      ((ShortComplex.mk
-          ((objectwiseTensor D).flip.map
-            (((Functor.whiskeringLeft D C AddCommGrpCat.{max u v w}).obj φ).map T.f))
-          ((objectwiseTensor D).flip.map
-            (((Functor.whiskeringLeft D C AddCommGrpCat.{max u v w}).obj φ).map T.g))
-          (by rw [← Functor.map_comp, ← Functor.map_comp, T.zero, Functor.map_zero,
-            Functor.map_zero])).map
-        ((evaluation _ _).obj S)).ShortExact := by
-    have : (T.map ((Functor.whiskeringLeft D C _).obj φ)).X₃.HasFlatValues :=
-      inferInstanceAs (φ ⋙ T.X₃).HasFlatValues
-    exact objectwiseTensor.shortExact_map_obj
-      (hT.map_of_exact ((Functor.whiskeringLeft D C AddCommGrpCat.{max u v w}).obj φ)) S
   refine ⟨fun D _ _ φ S ↦
-      (hS_tensor φ hS₁ S).extClass.comp
-        ((hS_tensor φ hS₂ S).extClass.comp
+      (objectwiseTensor.shortExact_map_flip_evaluation φ hS₁ S).extClass.comp
+        ((objectwiseTensor.shortExact_map_flip_evaluation φ hS₂ S).extClass.comp
           (Ext.mk₀ (((objectwiseTensor D).flip.map (φ.whiskerLeft u)).app S)) (add_zero 1)) rfl,
     { comm := ?_, eq_of_flat := ?_, restrict := ?_ }⟩
   · intro D _ _ _ φ S S' y
-    exact TotalExt.comp_degreeTwo_comm (hS_tensor φ hS₁) (hS_tensor φ hS₂)
+    exact TotalExt.comp_degreeTwo_comm
+      (objectwiseTensor.shortExact_map_flip_evaluation φ hS₁)
+      (objectwiseTensor.shortExact_map_flip_evaluation φ hS₂)
       ((objectwiseTensor D).flip.map (φ.whiskerLeft u)) y
   · intro D _ _ φ S _
-    rw [← hξ,
-      Ext.mapExactFunctor_extClass_comp_comp_mk₀
-        ((Functor.whiskeringLeft D C AddCommGrpCat.{max u v w}).obj φ) hS₁ hS₂ u,
-      Ext.mapExactFunctor_extClass_comp_comp_mk₀ ((objectwiseTensor D).obj S)]
+    rw [← hξ]
+    simp only [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass, Ext.mapExactFunctor_mk₀]
+    -- The flip-form evaluated complexes agree with the doubly mapped complexes
+    -- ((objectwiseTensor D).obj S)` by `objectwiseTensor.map_flip_evaluation_eq`.
     rfl
   · intro D _ _ φ S E _ _ ψ
-    exact Ext.mapExactFunctor_extClass_comp_comp_mk₀
-      ((Functor.whiskeringLeft E D AddCommGrpCat.{max u v w}).obj ψ)
-      (hS_tensor φ hS₁ S) (hS_tensor φ hS₂ S) _
+    simp only [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass, Ext.mapExactFunctor_mk₀]
+    -- Restricting along `ψ` is definitionally associative with `φ` (`ψ ⋙ φ ⋙ _ = (ψ ⋙ φ) ⋙ _`)
+    -- and commutes with `objectwiseTensor` (`objectwiseTensor.whiskeringLeft_flip_obj_obj`).
+    rfl
 
 end CategoryTheory.Abelian
