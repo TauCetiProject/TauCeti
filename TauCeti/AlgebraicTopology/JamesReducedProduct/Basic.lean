@@ -88,6 +88,10 @@ or connectivity hypothesis:
   reduced words.
 * `TauCeti.JamesReducedProduct.mk_mem_image_univ_pi`: a word of length at most `n` with letters in
   a set containing the basepoint has the reduced word of a word of length `n` with letters there.
+* `TauCeti.JamesReducedProduct.monotone_image_mk_univ_pi_insert`,
+  `TauCeti.JamesReducedProduct.iUnion_image_mk_univ_pi_insert`: for an increasing sequence of sets
+  `A n` covering `X`, the reduced words of length at most `n` with letters in `A n` increase and
+  cover `J X`.
 * `TauCeti.JamesReducedProduct.mk_eq_one_iff`: a word has the empty reduced word exactly when all
   its letters are the basepoint.
 * `TauCeti.JamesReducedProduct.mk_cons_eq_mk_cons_iff`: two words have the same reduced word
@@ -376,6 +380,37 @@ theorem mk_mem_image_univ_pi {s : Set X} (hs : x₀ ∈ s) {m n : ℕ} (hmn : m 
     obtain ⟨j, hj : v j = u i⟩ := (mem_toList_freeMonoidEquiv_mk v ⟨u i, hi⟩).1
       (hu ▸ (mem_toList_freeMonoidEquiv_mk u ⟨u i, hi⟩).2 ⟨i, rfl⟩)
     exact hj ▸ hv j
+
+/-- For an increasing sequence of sets `A n`, a word of length `m` with letters in `A N` has the
+reduced word of a word of length `max N m` with letters in `A (max N m)` or the basepoint. -/
+theorem mk_mem_image_univ_pi_insert_of_forall_mem {A : ℕ → Set X} (hA : Monotone A) {N m : ℕ}
+    {v : Fin m → X} (hv : ∀ i, v i ∈ A N) : (mk v : JamesReducedProduct X x₀) ∈
+      mk '' univ.pi fun _ : Fin (max N m) => insert x₀ (A (max N m)) :=
+  mk_mem_image_univ_pi (mem_insert _ _) (le_max_right N m) fun i =>
+    mem_insert_of_mem _ (hA (le_max_left N m) (hv i))
+
+/-- For an increasing sequence of sets `A n`, the reduced words of length at most `n` with letters
+in `A n` increase with `n`. -/
+theorem monotone_image_mk_univ_pi_insert {A : ℕ → Set X} (hA : Monotone A) :
+    Monotone fun n =>
+      (mk '' univ.pi fun _ : Fin n => insert x₀ (A n) : Set (JamesReducedProduct X x₀)) :=
+  monotone_nat_of_le_succ fun n => by
+    rintro _ ⟨v, hv, rfl⟩
+    exact mk_mem_image_univ_pi (mem_insert _ _) n.le_succ fun i =>
+      insert_subset_insert (hA n.le_succ) (hv i (mem_univ i))
+
+/-- If `X` is the union of an increasing sequence of sets `A n`, every reduced word has length at
+most `n` and letters in `A n` for some `n`. -/
+theorem iUnion_image_mk_univ_pi_insert {A : ℕ → Set X} (hA : Monotone A) (hAX : ⋃ n, A n = univ) :
+    ⋃ n, (mk '' univ.pi fun _ : Fin n => insert x₀ (A n) : Set (JamesReducedProduct X x₀)) =
+      univ := by
+  refine eq_univ_of_forall fun w => ?_
+  obtain ⟨m, v, rfl⟩ := exists_mk_eq w
+  -- The finitely many letters of `v` lie in some `A N`.
+  choose n hn using fun i => mem_iUnion.1 (hAX ▸ mem_univ (v i))
+  obtain ⟨N, hN⟩ := (finite_range n).bddAbove
+  exact mem_iUnion.2 ⟨_, mk_mem_image_univ_pi_insert_of_forall_mem hA fun i =>
+    hA (hN (mem_range_self i)) (hn i)⟩
 
 /-- Two words none of whose letters is the basepoint have the same reduced word only if they are
 equal. -/
