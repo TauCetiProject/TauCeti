@@ -135,7 +135,7 @@ theorem mem_zStar_iff_centralizer_sup_eq_top [Finite G] [Fact p.Prime] {t : G}
     -- `O_{p'}(G)`-conjugate `n⁻¹ t n` of `t`, and then `n g` centralizes `t`.
     have hx : IsPGroup p (zpowers (g * t * g⁻¹)) := by
       have := ht.map (MulAut.conj g).toMonoidHom
-      rwa [MonoidHom.map_zpowers] at this
+      rwa [MonoidHom.map_zpowers, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at this
     obtain ⟨n, hn, hnx⟩ := exists_mem_conj_eq_of_mul_inv_mem
       (not_dvd_card_piCore_compl_singleton Fact.out) ht hx
       (mem_zStar_iff.mp h g)
