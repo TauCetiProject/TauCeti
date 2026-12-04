@@ -5,8 +5,10 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Algebra.Field.Basic
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Data.Set.Function
 import Mathlib.Tactic.Field
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -14,7 +16,10 @@ import Mathlib.Tactic.Ring
 
 The scalar cubic `cubicMap` models the matrix Newton–Schulz orthogonalization step on
 singular values. The identities `one_sub_cubicMap` and `one_sub_cubicMap_one_sub`
-exhibit the quadratic error factor near the fixed point `1`.
+exhibit the quadratic error factor near the fixed point `1`. The one-step interval
+invariance `cubicMap_mapsTo_Icc` and defect bound `one_sub_cubicMap_mem_Icc` yield
+`cubicMap_iterate_mem_Icc` and `one_sub_cubicMap_iterate_succ_mem_Icc`.
+The exact defect recursion is `one_sub_cubicMap_iterate_succ`.
 
 ## References
 
@@ -61,5 +66,53 @@ theorem one_sub_cubicMap_one_sub {K : Type*} [Field K] [NeZero (2 : K)] (e : K) 
     1 - cubicMap (1 - e) = e ^ 2 * (3 - e) / 2 := by
   rw [one_sub_cubicMap]
   ring
+
+open scoped Function
+
+/-- The scalar Newton–Schulz step `cubicMap` maps `[0, 1]` into itself. -/
+theorem cubicMap_mapsTo_Icc {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] :
+    Set.MapsTo cubicMap (Set.Icc (0 : K) 1) (Set.Icc 0 1) := by
+  intro t ht
+  have ht₀ : 0 ≤ t := ht.1
+  have ht₂ : t ^ 2 ≤ 1 := pow_le_one₀ ht₀ ht.2
+  have hc : 0 ≤ 3 - t ^ 2 := sub_nonneg.mpr (ht₂.trans (by norm_num))
+  refine ⟨?_, ?_⟩
+  · rw [cubicMap_def]
+    positivity
+  · apply sub_nonneg.mp
+    rw [one_sub_cubicMap]
+    positivity
+
+/-- Every iterate of `cubicMap` starting in `[0, 1]` stays in that interval. -/
+theorem cubicMap_iterate_mem_Icc {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
+    {s : K} (hs : s ∈ Set.Icc (0 : K) 1) (k : ℕ) :
+    (cubicMap^[k]) s ∈ Set.Icc (0 : K) 1 :=
+  cubicMap_mapsTo_Icc.iterate k hs
+
+/-- If the current error is `e`, the error after one more iterate of `cubicMap` is
+`e ^ 2 * (3 - e) / 2`. -/
+theorem one_sub_cubicMap_iterate_succ {K : Type*} [Field K] [NeZero (2 : K)] (s : K) (k : ℕ) :
+    1 - (cubicMap^[k + 1]) s = (1 - (cubicMap^[k]) s) ^ 2 * (3 - (1 - (cubicMap^[k]) s)) / 2 := by
+  simp only [Function.iterate_succ_apply', ← one_sub_cubicMap_one_sub, sub_sub_cancel]
+
+/-- On `[0, 1]`, the defect after one application of `cubicMap` is nonnegative
+and at most `3 / 2` times the square of the current defect. -/
+theorem one_sub_cubicMap_mem_Icc {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
+    {t : K} (ht : t ∈ Set.Icc (0 : K) 1) :
+    1 - cubicMap t ∈ Set.Icc 0 (3 / 2 * (1 - t) ^ 2) := by
+  refine ⟨sub_nonneg.mpr (cubicMap_mapsTo_Icc ht).2, ?_⟩
+  rw [one_sub_cubicMap]
+  calc
+    _ ≤ (1 - t) ^ 2 * (2 + 1) / 2 := by gcongr; exact ht.2
+    _ = _ := by ring
+
+/-- Starting in `[0, 1]`, the next defect is nonnegative and at most
+`3 / 2` times the square of the current defect. -/
+theorem one_sub_cubicMap_iterate_succ_mem_Icc {K : Type*}
+    [Field K] [LinearOrder K] [IsOrderedRing K]
+    {s : K} (hs : s ∈ Set.Icc (0 : K) 1) (k : ℕ) :
+    1 - (cubicMap^[k + 1]) s ∈ Set.Icc 0 (3 / 2 * (1 - (cubicMap^[k]) s) ^ 2) := by
+  rw [Function.iterate_succ_apply']
+  exact one_sub_cubicMap_mem_Icc (cubicMap_iterate_mem_Icc hs k)
 
 end TauCeti.SpectralSteepestDescent

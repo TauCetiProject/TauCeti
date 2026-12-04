@@ -417,9 +417,9 @@ def divisorBundleHomeomorph : FlatLineSym ψ m ≃ₜ DivisorBundle ψ m where
     obtain ⟨⟨z, d⟩, rfl⟩ := Quotient.mk_surjective x
     rw [AddActionHom.orbitRelQuotientMap_mk, AddActionHom.orbitRelQuotientMap_mk]
     exact congrArg (Quotient.mk _) (Prod.ext rfl (funext (Sym.esymm_ofEsymm d)))
-  continuous_toFun := AddActionHom.continuous_orbitRelQuotientMap <|
+  continuous_toFun := AddActionHom.continuous_orbitRelQuotientMap _ <|
     continuous_fst.prodMk (continuous_pi fun j ↦ (Sym.continuous_esymm _).comp continuous_snd)
-  continuous_invFun := AddActionHom.continuous_orbitRelQuotientMap <|
+  continuous_invFun := AddActionHom.continuous_orbitRelQuotientMap _ <|
     continuous_fst.prodMk (Sym.continuous_ofEsymm.comp continuous_snd)
 
 @[simp]
