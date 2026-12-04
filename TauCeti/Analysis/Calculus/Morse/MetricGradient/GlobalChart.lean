@@ -292,7 +292,8 @@ theorem exists_unstableSet_chart_neg_metricGradient_hasFDerivAt_id
     fun w hwV hwq ↦ ?_
   rw [SetLike.mem_coe, hqP _ hwq, LinearMap.coe_range, ContinuousLinearMap.coe_coe, ← hset]
   rw [hqs] at hwq
-  have hQw : ‖w - x - P (w - x)‖ ≤ ρ := (mem_ball_zero_iff.1 hwq).le
+  have hQw : ‖w - x - P (w - x)‖ ≤ ρ := by
+    simpa [hQ, sub_apply, ContinuousLinearMap.id_apply] using (mem_ball_zero_iff.1 hwq).le
   -- Near `x`, a point of the unstable set is one whose backward orbit stays in the ball of radius
   -- `r`.
   refine ⟨fun hw ↦ ⟨⟨_, isIntegralCurveOn_flowOfLipschitz_sub hV w _, by simp,

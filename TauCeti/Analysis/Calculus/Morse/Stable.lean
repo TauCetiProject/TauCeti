@@ -35,10 +35,11 @@ unstable sets.  An energy barrier confines trajectories: if `‖∇ f‖ ≥ c` 
 a trajectory converging to `x` cannot cross the annulus unless it starts at least `c` times the
 width of the annulus above `f x`.  This is what makes the stable set agree, near a nondegenerate
 critical point, with the set of trajectories confined to a small ball, and hence what makes it an
-embedded submanifold (`TauCeti.Analysis.Calculus.Morse.GlobalChart`).  The barrier only uses that
-`f` decreases along the trajectories at a rate proportional to their speed on the annulus, so it
-holds for the flow of any vector field `V` with `c ‖V‖ ≤ -df(V)` there, such as the gradient of a
-variable metric (`TauCeti.Analysis.Calculus.Morse.MetricGradient.GlobalChart`).
+embedded submanifold (`TauCeti.Analysis.Calculus.Morse.GlobalChart`).  The barrier uses that `f`
+is nonincreasing along the whole orbit and decreases at a rate proportional to the speed on the
+annulus, so it holds for the flow of any vector field `V` with `df(V) ≤ 0` along the orbit and
+`c ‖V‖ ≤ -df(V)` on the annulus, such as the gradient of a variable metric
+(`TauCeti.Analysis.Calculus.Morse.MetricGradient.GlobalChart`).
 
 ## Main declarations
 
