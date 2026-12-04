@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
-import TauCeti.Algebra.Category.CommAlgCat.MorphismProperty
+import TauCeti.Algebra.Category.CommAlgCat.Basic
 import TauCeti.Algebra.Category.Ring.Pushout
 import TauCeti.CategoryTheory.Sites.Sieves.OfArrows
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
