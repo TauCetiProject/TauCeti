@@ -294,12 +294,12 @@ only edge is `s(c, d)`: some permutation of the vertices carries `a, b` to `c, d
 theorem nonempty_iso_of_edgeSet_eq_singleton {a b c d : V} (hab : a ≠ b) (hcd : c ≠ d)
     (hG : G.edgeSet = {s(a, b)}) (hH : H.edgeSet = {s(c, d)}) : Nonempty (G ≃g H) := by
   -- The symmetric group acts `2`-transitively, so some `σ` carries `a, b` to `c, d`.
-  obtain ⟨σ, hσa, hσb⟩ : ∃ σ : Equiv.Perm V, σ a = c ∧ σ b = d := by
+  obtain ⟨σ, rfl, rfl⟩ : ∃ σ : Equiv.Perm V, σ a = c ∧ σ b = d := by
     simpa only [Equiv.Perm.smul_def] using
       MulAction.is_two_pretransitive_iff.1 (Equiv.Perm.isMultiplyPretransitive V 2) hab hcd
+  -- `Sym2.map σ` is injective, so `s(σ x, σ y) = s(σ a, σ b)` exactly when `s(x, y) = s(a, b)`.
   refine ⟨⟨σ, fun {x y} => ?_⟩⟩
-  rw [← mem_edgeSet, ← mem_edgeSet, hG, hH, Set.mem_singleton_iff, Set.mem_singleton_iff,
-    ← hσa, ← hσb, ← Sym2.map_mk, ← Sym2.map_mk, (Sym2.map.injective σ.injective).eq_iff]
+  simp [← mem_edgeSet, hG, hH, ← Sym2.map_mk, (Sym2.map.injective σ.injective).eq_iff]
 
 /-- Any two graphs on the same vertex type with exactly one edge each are isomorphic. -/
 theorem nonempty_iso_of_ncard_edgeSet_eq_one (hG : G.edgeSet.ncard = 1)

@@ -118,22 +118,15 @@ theorem IsEdgeHypomorphic.rfl : G.IsEdgeHypomorphic G :=
 
 @[symm]
 theorem IsEdgeHypomorphic.symm (h : G.IsEdgeHypomorphic H) : H.IsEdgeHypomorphic G := by
-  classical
   obtain ⟨θ, hθ, hiso⟩ := h
-  let ψ : Sym2 V → Sym2 V := fun e' =>
-    if he' : e' ∈ H.edgeSet then (hθ.equiv _).symm ⟨e', he'⟩ else e'
-  have hψ (e' : Sym2 V) (he' : e' ∈ H.edgeSet) :
-      ψ e' ∈ G.edgeSet ∧ θ (ψ e') = e' := by
-    simp only [ψ, he', ↓reduceDIte]
-    exact ⟨Subtype.prop _, congrArg Subtype.val ((hθ.equiv _).apply_symm_apply ⟨e', he'⟩)⟩
-  refine ⟨ψ, ?_, fun e' he' => ?_⟩
-  · refine ⟨fun e' he' => (hψ e' he').1, fun a ha b hb hab => ?_, fun e he => ?_⟩
-    · rw [← (hψ a ha).2, ← (hψ b hb).2, hab]
-    · refine ⟨θ e, hθ.mapsTo he, hθ.injOn (hψ _ (hθ.mapsTo he)).1 he (hψ _ (hθ.mapsTo he)).2⟩
-  · obtain ⟨hmem, hθψ⟩ := hψ e' he'
-    obtain ⟨i⟩ := hiso _ hmem
-    rw [hθψ] at i
-    exact ⟨i.symm⟩
+  cases isEmpty_or_nonempty (Sym2 V)
+  · exact ⟨θ, by simp [Set.eq_empty_of_isEmpty], fun e => isEmptyElim e⟩
+  -- Otherwise `Function.invFunOn θ G.edgeSet` inverts `θ` from the edges of `H` to those of `G`.
+  have hinv := hθ.invOn_invFunOn
+  refine ⟨Function.invFunOn θ G.edgeSet, hθ.symm hinv.symm, fun e' he' => ?_⟩
+  obtain ⟨i⟩ := hiso _ ((hθ.symm hinv.symm).mapsTo he')
+  rw [hinv.2 he'] at i
+  exact ⟨i.symm⟩
 
 theorem isEdgeHypomorphic_comm : G.IsEdgeHypomorphic H ↔ H.IsEdgeHypomorphic G :=
   ⟨IsEdgeHypomorphic.symm, IsEdgeHypomorphic.symm⟩
@@ -155,8 +148,7 @@ theorem Iso.isEdgeHypomorphic (i : G ≃g H) : G.IsEdgeHypomorphic H := by
     (Sym2.map.injective i.injective).injOn, fun e he => ⟨Sym2.map i.symm e,
       i.symm.map_mem_edgeSet_iff.2 he, by simp [Sym2.map_map]⟩⟩, fun e _ => ⟨⟨i.toEquiv, ?_⟩⟩⟩
   intro a b
-  simp only [deleteEdges_adj, Set.mem_singleton_iff, RelIso.coe_fn_toEquiv, i.map_adj_iff]
-  rw [← Sym2.map_mk, (Sym2.map.injective i.injective).eq_iff]
+  simp [i.map_adj_iff, ← Sym2.map_mk, (Sym2.map.injective i.injective).eq_iff]
 
 /-- A graph is edge-hypomorphic to an edge-reconstructible graph `G` exactly when it is isomorphic
 to `G`. -/
