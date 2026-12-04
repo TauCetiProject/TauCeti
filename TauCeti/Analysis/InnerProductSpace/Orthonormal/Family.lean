@@ -225,6 +225,26 @@ theorem det_inner_eq_one_or_eq_neg_one {F : Type*} [NormedAddCommGroup F] [Inner
 
 end Orthonormal
 
+namespace OrthonormalBasis
+
+variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [Fintype ι]
+
+/-- The sum of squared norms of the projections of an orthonormal basis onto a line is one. -/
+theorem sum_norm_starProjection_singleton_sq (b : OrthonormalBasis ι 𝕜 E)
+    {u : E} (hu : u ≠ 0) :
+    ∑ i, ‖(𝕜 ∙ u).starProjection (b i)‖ ^ 2 = 1 := by
+  have hnorm := norm_ne_zero_iff.mpr hu
+  calc
+    _ = (∑ i, ‖⟪b i, u⟫_𝕜‖ ^ 2) / ‖u‖ ^ 2 := by
+      rw [Finset.sum_div]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      simp [Submodule.starProjection_singleton, norm_smul, norm_div, norm_inner_symm u]
+      field_simp
+    _ = 1 := by rw [b.sum_sq_norm_inner_right, div_self (pow_ne_zero 2 hnorm)]
+
+end OrthonormalBasis
+
 namespace TauCeti
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
