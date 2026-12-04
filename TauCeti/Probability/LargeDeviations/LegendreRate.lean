@@ -56,8 +56,8 @@ vanishes at the mean, by Jensen's inequality.
 * `MeasureTheory.Measure.lowerSemicontinuous_legendreRate_logMGF`,
   `MeasureTheory.Measure.isGoodRateFunction_legendreRate_logMGF`: these facts for the Cramér rate
   `legendreRate ν.logMGF`.
-* `MeasureTheory.Measure.logMGF_lt_top_iff`, `MeasureTheory.Measure.logMGF_eq_cgf`: `ν.logMGF t`
-  is finite exactly when `exp ⟪t, ·⟫` is integrable, and is then Mathlib's real `cgf`.
+* `MeasureTheory.Measure.logMGF_lt_top_iff`, `MeasureTheory.Measure.logMGF_eq_cgf`: `ν.logMGF t < ⊤`
+  exactly when `exp ⟪t, ·⟫` is integrable; for a nonzero measure it is then Mathlib's real `cgf`.
 * `MeasureTheory.Measure.inner_integral_le_logMGF`,
   `MeasureTheory.Measure.legendreRate_logMGF_integral`: Jensen's inequality
   `⟪t, m⟫ ≤ ν.logMGF t` at the mean `m` of an integrable probability law, so that its Cramér
@@ -263,8 +263,8 @@ theorem logMGF_ne_bot [NeZero ν] (t : E) : ν.logMGF t ≠ ⊥ := by
     exact (Real.exp_pos _).not_ge hx
   exact NeZero.ne ν (ae_eq_bot.1 (Filter.eventually_false_iff_eq_bot.1 hfalse))
 
-/-- The logarithmic moment generating function is finite at `t` exactly when `exp ⟪t, ·⟫` is
-integrable. -/
+/-- The logarithmic moment generating function is less than `⊤` at `t` exactly when
+`exp ⟪t, ·⟫` is integrable. -/
 theorem logMGF_lt_top_iff {t : E} :
     ν.logMGF t < ⊤ ↔ Integrable (fun x ↦ Real.exp ⟪t, x⟫) ν := by
   rw [Integrable, and_iff_right (by fun_prop),
@@ -411,14 +411,15 @@ theorem sampleMeanLaw_zero (ν : Measure E) : ν.sampleMeanLaw 0 = ν := by
 
 variable [OpensMeasurableSpace E] [MeasurableAdd₂ E] [MeasurableConstSMul ℝ E]
 
-/-- The logarithmic moment generating function of a sample mean at `(n + 1) • t` is
-`n + 1` times that of one observation, including infinite exponential moments. -/
-@[simp]
-theorem logMGF_sampleMeanLaw_smul (ν : Measure E) [IsProbabilityMeasure ν] (n : ℕ) (t : E) :
-    (ν.sampleMeanLaw n).logMGF ((n + 1 : ℝ) • t) = (n + 1 : ℕ) * ν.logMGF t := by
+/-- The exponential moment of a sample mean at `(n + 1) • t` is the `(n + 1)`-st power
+of that of one observation, including infinite exponential moments. -/
+theorem lintegral_exp_inner_sampleMeanLaw_smul (ν : Measure E) [IsProbabilityMeasure ν]
+    (n : ℕ) (t : E) :
+    ∫⁻ x, ENNReal.ofReal (Real.exp ⟪(n + 1 : ℝ) • t, x⟫) ∂ν.sampleMeanLaw n =
+      (∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ∂ν) ^ (n + 1) := by
   rw [← Nat.cast_add_one]
   have hmeas : Measurable fun x : E ↦ ENNReal.ofReal (Real.exp ⟪t, x⟫) := by fun_prop
-  rw [logMGF_def, sampleMeanLaw_def, lintegral_map (by fun_prop) (by fun_prop)]
+  rw [sampleMeanLaw_def, lintegral_map (by fun_prop) (by fun_prop)]
   have hprod (x : Fin (n + 1) → E) :
       ENNReal.ofReal (Real.exp ⟪((n + 1 : ℕ) : ℝ) • t,
         ((n + 1 : ℕ) : ℝ)⁻¹ • ∑ i, x i⟫) = ∏ i, ENNReal.ofReal (Real.exp ⟪t, x i⟫) := by
@@ -429,7 +430,14 @@ theorem logMGF_sampleMeanLaw_smul (ν : Measure E) [IsProbabilityMeasure ν] (n 
   rw [ProbabilityTheory.lintegral_prod_eq_prod_lintegral_of_indepFun _ _
     (ProbabilityTheory.iIndepFun_pi fun _ ↦ hmeas.aemeasurable) (fun _ ↦ by fun_prop)]
   simp only [fun i ↦ (measurePreserving_eval (fun _ : Fin (n + 1) ↦ ν) i).lintegral_comp
-    hmeas, Finset.prod_const, Finset.card_univ, Fintype.card_fin, ENNReal.log_pow, logMGF_def]
+    hmeas, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+
+/-- The logarithmic moment generating function of a sample mean at `(n + 1) • t` is
+`n + 1` times that of one observation, including infinite exponential moments. -/
+@[simp]
+theorem logMGF_sampleMeanLaw_smul (ν : Measure E) [IsProbabilityMeasure ν] (n : ℕ) (t : E) :
+    (ν.sampleMeanLaw n).logMGF ((n + 1 : ℝ) • t) = (n + 1 : ℕ) * ν.logMGF t := by
+  rw [logMGF_def, lintegral_exp_inner_sampleMeanLaw_smul, ENNReal.log_pow, logMGF_def]
 
 end SampleMean
 

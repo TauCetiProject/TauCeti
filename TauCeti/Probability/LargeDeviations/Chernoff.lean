@@ -58,9 +58,8 @@ theorem sampleMeanLaw_Ici_mul_le (ν : Measure ℝ) [IsProbabilityMeasure ν] {t
     _ ≤ ∫⁻ y, ENNReal.ofReal (Real.exp ⟪((n + 1 : ℕ) : ℝ) • t, y⟫) ∂ν.sampleMeanLaw n :=
         mul_meas_ge_le_lintegral₀ (by fun_prop) ε
     _ = (∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν) ^ (n + 1) := by
-        apply ENNReal.log_injective
-        rw [← logMGF_def, Nat.cast_add_one, logMGF_sampleMeanLaw_smul, ENNReal.log_pow]
-        simp [logMGF_def, RCLike.inner_apply, mul_comm]
+        simpa [Nat.cast_add_one, RCLike.inner_apply, mul_comm] using
+          lintegral_exp_inner_sampleMeanLaw_smul ν n t
 
 /-- **Chernoff's bound at a fixed slope.** If `t ≥ 0` and `ν.logMGF t ≤ r`, then the mean `M_n`
 of `n + 1` independent observations from `ν` satisfies `log P(M_n ≥ x) ≤ (n + 1) (r - t x)`. -/
