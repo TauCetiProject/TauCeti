@@ -480,8 +480,6 @@ theorem hasWeakLineDerivOn_gelfandDual (hd : finrank ℝ E ∈ Icc 2 4)
       (fun t ↦ (toLpL E 2 volume).gelfandDual (toLpL E 2 volume (u t)))
       (fun t ↦ -(ν • gradientForm volume) (u t) - convectiveFormL hd (u t) (u t) +
         (toLpL E 2 volume).gelfandDual (solenoidalProjection volume (f t))) 1 := by
-  have : IsFiniteMeasure (volume.restrict (Ioo a b)) :=
-    isFiniteMeasure_restrict.2 measure_Ioo_lt_top.ne
   have h4 : (1 : ℝ≥0∞) ≤ 4 / finrank ℝ E := by
     rw [ENNReal.le_div_iff_mul_le (by simp) (by simp), one_mul]
     exact_mod_cast hd.2
@@ -520,8 +518,6 @@ theorem memLp_neg_smul_gradientForm_sub_convectiveFormL_add_gelfandDual
     MemLp (fun t ↦ -(ν • gradientForm volume) (u t) - convectiveFormL hd (u t) (u t) +
       (toLpL E 2 volume).gelfandDual (solenoidalProjection volume (f t))) (4 / finrank ℝ E)
       (volume.restrict (Ioo a b)) := by
-  have : IsFiniteMeasure (volume.restrict (Ioo a b)) :=
-    isFiniteMeasure_restrict.2 measure_Ioo_lt_top.ne
   -- On a bounded interval, `L²` is contained in `L^{4/d}`, since `4 / d ≤ 2`, so the viscous term
   -- lies in `L^{4/d}`.
   have h2 : 4 / (finrank ℝ E : ℝ≥0∞) ≤ 2 :=

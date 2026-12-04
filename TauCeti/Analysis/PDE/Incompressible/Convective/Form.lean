@@ -352,19 +352,6 @@ theorem norm_convectiveFormL_apply_self_le :
       (subtypeₗᵢ E 2 volume).norm_toContinuousLinearMap_le)
   exact h₂.trans h
 
-/-- The field of `v ∈ H¹_σ(E)`, as a class for the restriction of the volume to `⊤`. -/
-private theorem castLpₗᵢ_symm_toLpL :
-    (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top (volume : Measure E))).symm
-      (toLpL E 2 volume v : Lp E 2 volume) = WeakDerivStep.prev _ (subtypeₗᵢ E 2 volume v) := by
-  rw [coe_toLpL_apply, WeakDerivStep.topBaseL_apply, LinearIsometryEquiv.symm_apply_apply,
-    ContinuousLinearMap.id_apply]
-
-/-- The weak derivative of `v ∈ H¹_σ(E)`, as a class for the restriction of the volume to `⊤`. -/
-private theorem castLpₗᵢ_symm_weakFDerivL :
-    (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top (volume : Measure E))).symm
-      (weakFDerivL E 2 volume v) = WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 volume v) := by
-  rw [weakFDerivL_apply, WeakDerivStep.topWeakFDerivL_apply, LinearIsometryEquiv.symm_apply_apply]
-
 variable {α : Type*} [MeasurableSpace α] {ν : Measure α}
   {u : α → SolenoidalW1p E 2 (volume : Measure E)}
 
