@@ -320,20 +320,24 @@ theorem coe_cyclicDistanceCutRepeatFirstIterate_apply (k : ℕ) {δ : Fin (n + 1
 /-- The cut-offs `j ↦ δ (j - k)` of the tuples of the distance cut with cut-offs `δ` with their
 first vertex repeated `k` more times: the image of that cut under
 `TauCeti.cyclicDistanceCutRepeatFirstIterate k` lies in the distance cut with these cut-offs. -/
-@[expose]
 def repeatFirstCutoff (k : ℕ) (δ : Fin (n + 1) → ℝ) : Fin (n + k + 1) → ℝ :=
   fun j ↦ δ ⟨j - k, by omega⟩
+
+@[simp]
+theorem repeatFirstCutoff_apply (k : ℕ) (δ : Fin (n + 1) → ℝ) (j : Fin (n + k + 1)) :
+    repeatFirstCutoff k δ j = δ ⟨j - k, by omega⟩ :=
+  (rfl)
 
 /-- The repeated cut-offs bound the tuples repeating the first vertex: the hypothesis of
 `TauCeti.cyclicDistanceCutRepeatFirstIterate k` for the cut-offs `TauCeti.repeatFirstCutoff k δ`. -/
 theorem le_repeatFirstCutoff (k : ℕ) (δ : Fin (n + 1) → ℝ) (j : Fin (n + k + 1)) :
     δ ⟨j - k, by omega⟩ ≤ repeatFirstCutoff k δ j :=
-  le_rfl
+  (repeatFirstCutoff_apply k δ j).ge
 
 /-- Cut-offs below `r` stay below `r` with their first cut-off repeated. -/
 theorem repeatFirstCutoff_lt (k : ℕ) {δ : Fin (n + 1) → ℝ} {r : ℝ} (h : ∀ i, δ i < r)
     (j : Fin (n + k + 1)) : repeatFirstCutoff k δ j < r :=
-  h _
+  (repeatFirstCutoff_apply k δ j).trans_lt (h _)
 
 /-- Repeating the first vertex keeps the first vertex. -/
 theorem coe_cyclicDistanceCutRepeatFirstIterate_apply_zero (k : ℕ) {δ : Fin (n + 1) → ℝ}
