@@ -152,6 +152,12 @@ theorem mapDart_symm {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H) (d :
     f.mapDart d.symm = (f.mapDart d).symm := by
   ext <;> simp
 
+/-- Mapping the dart from a vertex to a neighbor gives the dart to the mapped neighbor. -/
+theorem mapDart_dartOfNeighborSet {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
+    (v : V) (w : G.neighborSet v) :
+    f.mapDart (G.dartOfNeighborSet v w) = H.dartOfNeighborSet (f v) (f.mapNeighborSet v w) :=
+  (rfl)
+
 /-- The identity homomorphism fixes every dart. -/
 theorem mapDart_id {G : SimpleGraph V} (d : G.Dart) : (Hom.id : G →g G).mapDart d = d :=
   (rfl)
