@@ -43,6 +43,8 @@ for `y ∈ W₀` with `y.v = 0` the lower vector entry of `x * y = 0` reads `-x.
   nullity.
 * `TauCeti.Octonion.IsNullSubspace.finrank_le_two`: over a field, a null subspace has dimension at
   most two.
+* `TauCeti.Octonion.exists_isNullSubspace_finrank_eq_two`: over a nontrivial commutative ring,
+  the Zorn model contains a null subspace of `Module.finrank` two.
 
 ## References
 
@@ -258,23 +260,26 @@ example : IsNullSubspace (R ∙ (⟨0, 0, Pi.single 0 1, 0⟩ : Octonion R)) := 
   rw [isNullSubspace_span_singleton_iff]
   simp [norm_def]
 
-/-- The bound `IsNullSubspace.finrank_le_two` is attained: the upper vector matrix of `e₀` and the
-lower vector matrix of `e₁` span a two-dimensional null subspace. -/
-example {K : Type*} [Field K] :
-    let x : Octonion K := ⟨0, 0, Pi.single 0 1, 0⟩
-    let y : Octonion K := ⟨0, 0, 0, Pi.single 1 1⟩
-    IsNullSubspace (Submodule.span K {x, y}) ∧ Module.finrank K (Submodule.span K {x, y}) = 2 := by
-  intro x y
-  refine ⟨isNullSubspace_span_iff.2 ⟨?_, ?_⟩, ?_⟩
-  · simp [Set.insert_subset_iff, x, y]
-  · simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-    rintro _ _ (rfl | rfl) (rfl | rfl) <;>
-      refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [x, y, cross_apply]
-  · rw [← range_cons_cons_empty x y ![], finrank_span_eq_card, Fintype.card_fin]
+/-- The split octonions over any nontrivial commutative ring have a null subspace of
+`Module.finrank` two: the span of the upper vector matrix of `e₀` and the lower vector matrix of
+`e₁`. In particular, over a field the bound `IsNullSubspace.finrank_le_two` is attained. -/
+theorem exists_isNullSubspace_finrank_eq_two [Nontrivial R] :
+    ∃ W : Submodule R (Octonion R), IsNullSubspace W ∧ Module.finrank R W = 2 := by
+  let x : Octonion R := ⟨0, 0, Pi.single 0 1, 0⟩
+  let y : Octonion R := ⟨0, 0, 0, Pi.single 1 1⟩
+  have hnull : IsNullSubspace (Submodule.span R {x, y}) := by
+    refine isNullSubspace_span_iff.2 ⟨?_, ?_⟩
+    · simp [Set.insert_subset_iff, x, y]
+    · simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+      rintro _ _ (rfl | rfl) (rfl | rfl) <;>
+        simp [Octonion.ext_iff, x, y, cross_self]
+  have hind : LinearIndependent R ![x, y] := by
     refine LinearIndependent.pair_iff.2 fun s t hst => ?_
-    have hv := congrFun (congrArg Octonion.v hst) 0
-    have hw := congrFun (congrArg Octonion.w hst) 1
+    have hv := congrArg (fun z : Octonion R => z.v 0) hst
+    have hw := congrArg (fun z : Octonion R => z.w 1) hst
     exact ⟨by simpa [x, y] using hv, by simpa [x, y] using hw⟩
+  refine ⟨Submodule.span R {x, y}, hnull, ?_⟩
+  rw [← range_cons_cons_empty x y ![], finrank_span_eq_card hind, Fintype.card_fin]
 
 /-- The line through `1` is not null, over every nontrivial ring: `1` has norm `1`. In
 characteristic `2` it does lie in the imaginary octonions. -/
