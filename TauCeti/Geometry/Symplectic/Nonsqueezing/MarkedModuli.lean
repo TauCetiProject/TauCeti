@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.ContinuousSMul
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.ProductCurve
-public import TauCeti.Geometry.Symplectic.Manifold.Sphere.RulingModuli
+public import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Moduli
 public import TauCeti.Geometry.Symplectic.Nonsqueezing.ProductCurve
 public import TauCeti.Topology.ContinuousMap.UnparametrizedMap
 import Mathlib.Analysis.Complex.Polynomial.Basic
