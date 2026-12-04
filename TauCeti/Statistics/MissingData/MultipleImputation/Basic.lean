@@ -55,6 +55,7 @@ Write `B_∞ = Var_ν(z ↦ mean(κ z))` for the variance of the completed-data 
 
 ## Main results
 
+* `TauCeti.integral_miMean_vector`: the mean identity for an integrable normed-space estimand.
 * `TauCeti.integral_miMean`, `TauCeti.integral_miWithin`, `TauCeti.integral_miBetween`: the
   expectations of `θ_MI`, `V_W` and `B` over independent imputations.
 * `TauCeti.variance_miMean`: the variance of `θ_MI`.

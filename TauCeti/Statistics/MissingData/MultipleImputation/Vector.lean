@@ -8,9 +8,9 @@ module
 public import TauCeti.Probability.Moments.Covariance
 public import TauCeti.Statistics.MissingData.MultipleImputation.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
+import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Moments.Mixture
-import TauCeti.Probability.Moments.SampleMean
 
 /-!
 # Rubin's combining rules for a vector estimand
@@ -27,7 +27,6 @@ and polarization gives the full covariance forms.
 
 ## Main results
 
-* `TauCeti.integral_miMean_vector`: the mean identity for an integrable normed-space estimand.
 * `TauCeti.integral_rubinTotalVariance_inner`: the combining rules along one direction.
 * `TauCeti.integral_rubinTotalVariance_bilin`: the combining rules for the covariance forms.
 * `TauCeti.integral_rubinTotalVariance_vector`: the combining rules for an estimand in
@@ -35,9 +34,7 @@ and polarization gives the full covariance forms.
   unbiased for the posterior mean, and both Rubin's total covariance matrix and the matrix
   `(θ - θ_MI)(θ - θ_MI)ᵀ` have mean `Cov(θ | Y_obs) + D⁻¹ B_∞`.
 
-Instead of running the mixture step coordinatewise through
-`ProbabilityTheory.Kernel.covariance_comp`, the directional reduction reuses the scalar theorem,
-so the mixture step is `ProbabilityTheory.Kernel.variance_comp` applied to `⟪w, θ⟫`.
+The mixture step is `ProbabilityTheory.Kernel.variance_comp` applied to `⟪w, θ⟫`.
 
 ## References
 
