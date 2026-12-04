@@ -118,8 +118,10 @@ it: the coordinates of a fixed point are fixed, so they lie in `K`. -/
 theorem mem_range_baseChange_iff_fixed (P : (W⁄L).toAffine.Point) :
     P ∈ Set.range (Affine.Point.baseChange (W' := W) K L) ↔
       ∀ σ : L ≃ₐ[K] L, Affine.Point.map σ.toAlgHom P = P := by
-  have mem (x : L) : x ∈ Set.range (Algebra.ofId K L) ↔ ∀ σ : L ≃ₐ[K] L, σ x = x :=
-    InfiniteGalois.mem_range_algebraMap_iff_fixed x
+  -- `Point.baseChange` maps along `Algebra.ofId K L`; rewrite it to `algebraMap K L`.
+  have mem (x : L) : x ∈ Set.range (Algebra.ofId K L) ↔ ∀ σ : L ≃ₐ[K] L, σ x = x := by
+    simpa only [Set.mem_range, Algebra.ofId_apply] using
+      InfiniteGalois.mem_range_algebraMap_iff_fixed x
   simp only [Set.mem_range, exists_map_eq_iff, map_eq_self_iff, mem, forall_and,
     AlgEquiv.coe_toAlgHom]
 

@@ -16,6 +16,8 @@ public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 public import Mathlib.GroupTheory.SpecificGroups.KleinFour
 -- Proof-only: finiteness of the torsion of an elliptic curve.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.KernelCard
+-- Proof-only: Galois descent for points, applied to the separable closure.
+import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisDescent
 
 -- Non-public: the nonvanishing of `m` in `Kˢ` is used only inside proofs.
 import TauCeti.Algebra.Algebra.NatCast
@@ -476,30 +478,17 @@ theorem smul_baseTorsionCoeff {m : ℕ} (σ : AbsoluteGaloisGroup K)
 theorem baseTorsionCoeff_injective (m : ℕ) : Function.Injective (W.baseTorsionCoeff m) :=
   fun _ _ h => Subtype.ext (W.basePointCoeff_injective (congrArg Subtype.val h))
 
-/-- **A point of `E(Kˢ)` fixed by the whole Galois group comes from `E(K)`.** This is the
-fixed-field theorem `InfiniteGalois.mem_range_algebraMap_iff_fixed` for the separable closure,
-applied to the two coordinates of the point. -/
+/-- **A point of `E(Kˢ)` fixed by the whole Galois group comes from `E(K)`.** This is Galois
+descent for points, `WeierstrassCurve.Affine.Point.mem_range_baseChange_iff_fixed`, for the
+separable closure. -/
 theorem mem_H0_pointCoeff_iff {P : W.PointCoeff} :
     P ∈ H0 (AbsoluteGaloisGroup K) W.PointCoeff ↔
       ∃ Q : W.toAffine.Point, W.basePointCoeff Q = P := by
   classical
-  rw [FixedPoints.mem_addSubgroup]
-  refine ⟨fun hP => ?_, fun ⟨Q, hQ⟩ σ => hQ ▸ W.smul_basePointCoeff σ Q⟩
   obtain ⟨P, rfl⟩ := W.pointCoeffEquiv.surjective P
-  rcases P with _ | ⟨x, y, h⟩
-  · exact ⟨0, by rw [map_zero, ← Affine.Point.zero_def, map_zero]⟩
-  · -- Both coordinates are fixed by `G_K`, so they come from `K`.
-    have hfix : ∀ σ : AbsoluteGaloisGroup K, σ x = x ∧ σ y = y := fun σ => by
-      have h := hP σ
-      rw [smul_pointCoeffEquiv, Affine.Point.map_some] at h
-      simpa only [Affine.Point.some.injEq, AlgEquiv.coe_toAlgHom] using
-        W.pointCoeffEquiv.injective h
-    obtain ⟨x₀, rfl⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed x).2 fun σ => (hfix σ).1
-    obtain ⟨y₀, rfl⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed y).2 fun σ => (hfix σ).2
-    have h₀ : W.toAffine.Nonsingular x₀ y₀ :=
-      (W.toAffine.baseChange_nonsingular (Algebra.ofId K (SeparableClosure K)).injective
-        x₀ y₀).1 h
-    exact ⟨.some x₀ y₀ h₀, by rw [basePointCoeff_some]⟩
+  simp only [FixedPoints.mem_addSubgroup, smul_pointCoeffEquiv, W.pointCoeffEquiv.injective.eq_iff,
+    ← Affine.Point.mem_range_baseChange_iff_fixed, Set.mem_range]
+  exact (Affine.Point.equivBaseChangeSelf W.toAffine).surjective.exists
 
 /-- **A point of `E(Kˢ)[m]` fixed by the whole Galois group comes from `E(K)[m]`**, the torsion
 counterpart of `WeierstrassCurve.mem_H0_pointCoeff_iff`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisDescent
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 
 /-!
 # The Galois trace and average of a point
@@ -61,17 +62,10 @@ variable {R : Type*} [CommRing R] (K L : Type*) [Field K] [Field L] [Algebra R K
   [Algebra K L] [IsScalarTower R K L] [DecidableEq L] {W : WeierstrassCurve R}
   [FiniteDimensional K L]
 
-omit [FiniteDimensional K L] in
-/-- Acting by `σ` and then by `τ` on a point is acting by `τ * σ`. -/
-private theorem map_map_toAlgHom (τ σ : L ≃ₐ[K] L) (P : (W⁄L).toAffine.Point) :
-    map τ.toAlgHom (map σ.toAlgHom P) = map (τ * σ).toAlgHom P := by
-  rw [map_map]
-  exact congrArg (map · P) (AlgHom.ext fun x ↦ (AlgEquiv.mul_apply τ σ x).symm)
-
 /-- An automorphism of `L/K` permutes the Galois conjugates of a point, so it fixes their sum. -/
 private theorem map_sum_map (τ : L ≃ₐ[K] L) (P : (W⁄L).toAffine.Point) :
     map τ.toAlgHom (∑ σ : L ≃ₐ[K] L, map σ.toAlgHom P) = ∑ σ : L ≃ₐ[K] L, map σ.toAlgHom P := by
-  simp_rw [map_sum, map_map_toAlgHom]
+  simp_rw [map_sum, map_map_algEquiv]
   exact Fintype.sum_equiv (Equiv.mulLeft τ) _ _ fun σ ↦ rfl
 
 variable [DecidableEq K] [IsGalois K L]
@@ -107,7 +101,7 @@ theorem trace_eq_iff {P : (W⁄L).toAffine.Point} {Q : (W⁄K).toAffine.Point} :
 theorem trace_map (σ : L ≃ₐ[K] L) (P : (W⁄L).toAffine.Point) :
     trace K L (map σ.toAlgHom P) = trace K L P := by
   rw [trace_eq_iff, baseChange_trace]
-  simp_rw [map_map_toAlgHom]
+  simp_rw [map_map_algEquiv]
   exact (Fintype.sum_equiv (Equiv.mulRight σ) _ _ fun τ ↦ rfl).symm
 
 /-- **The trace of a point of `W(K)` is `[L : K]` times the point**: each of the `[L : K]` Galois
