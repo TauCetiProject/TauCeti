@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Bounds
-public import TauCeti.Geometry.RicciFlow.Noncollapsing
+public import TauCeti.Geometry.RicciFlow.Noncollapsing.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Curvature.PointPicking
 
 /-!

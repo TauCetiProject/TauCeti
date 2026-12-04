@@ -76,6 +76,43 @@ namespace AlgebraicGeometry
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
+/-- The inverse-image open maps by an open immersion when the restriction over the
+target open is an isomorphism. -/
+instance Scheme.Hom.isOpenImmersion_preimage_ι_comp (U : Y.Opens)
+    [IsIso (f ∣_ U)] : IsOpenImmersion ((f ⁻¹ᵁ U).ι ≫ f) := by
+  rw [← morphismRestrict_ι]
+  infer_instance
+
+/-- If the restriction over an open is an isomorphism, the image of its inverse-image open
+is the whole open. -/
+theorem Scheme.Hom.opensRange_preimage_ι_comp (U : Y.Opens)
+    [IsIso (f ∣_ U)] :
+    ((f ⁻¹ᵁ U).ι ≫ f).opensRange = U := by
+  apply SetLike.coe_injective
+  rw [Scheme.Hom.coe_opensRange, ← morphismRestrict_ι, ← Scheme.Hom.coe_opensRange,
+    Scheme.Hom.opensRange_comp_of_isIso, Scheme.Opens.opensRange_ι]
+
+/-- Over an open `U` where `f` is an isomorphism, the part of a source open `D`
+lying over `U` is the full preimage of some open contained in `U`. -/
+theorem Scheme.Hom.exists_le_and_preimage_eq_inf_of_isIso_morphismRestrict
+    (U : Y.Opens) (D : X.Opens) [IsIso (f ∣_ U)] :
+    ∃ V : Y.Opens, V ≤ U ∧ f ⁻¹ᵁ V = (f ⁻¹ᵁ U) ⊓ D := by
+  let a := (f ⁻¹ᵁ U).ι
+  let V := (a ≫ f) ''ᵁ (a ⁻¹ᵁ D)
+  have hVU : V ≤ U :=
+    ((a ≫ f).image_le_opensRange _).trans (f.opensRange_preimage_ι_comp U).le
+  refine ⟨V, hVU, ?_⟩
+  -- Both preimages lie in the range of the inverse-image open's inclusion.
+  calc
+    f ⁻¹ᵁ V = a ''ᵁ (a ⁻¹ᵁ f ⁻¹ᵁ V) := by
+      rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
+        inf_eq_right.mpr (f.preimage_mono hVU)]
+    _ = a ''ᵁ (a ⁻¹ᵁ D) := by
+      rw [← Scheme.Hom.comp_preimage]
+      dsimp only [V]
+      rw [Scheme.Hom.preimage_image_eq]
+    _ = _ := by rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
+
 /-- For opens `V ≤ U` of the target, restricting `f` over `U` and then over the preimage of `V`
 is isomorphic to restricting `f` over `V`. -/
 noncomputable def morphismRestrictRestrictOfLE {U V : Y.Opens} (hVU : V ≤ U) :
