@@ -34,34 +34,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {ι : Type*} [Fintype ι]
-
-/-- The permutation of coordinates `z ↦ z ∘ σ⁻¹` by a permutation `σ` of the labels, as a linear
-isometry equivalence of the simplex tangent space `simplexTangent ι`. -/
-def permSimplexTangent (σ : Equiv.Perm ι) : simplexTangent ι ≃ₗᵢ[ℝ] simplexTangent ι where
-  toFun z := ⟨LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ z, by
-    rw [mem_simplexTangent, ← mem_simplexTangent.1 z.property]
-    simp only [LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
-    exact Equiv.sum_comp σ.symm (z : EuclideanSpace ℝ ι)⟩
-  invFun z := ⟨LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ.symm z, by
-    rw [mem_simplexTangent, ← mem_simplexTangent.1 z.property]
-    simp only [LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply,
-      Equiv.symm_symm]
-    exact Equiv.sum_comp σ (z : EuclideanSpace ℝ ι)⟩
-  map_add' z w := Subtype.ext (map_add _ _ _)
-  map_smul' c z := Subtype.ext (map_smul _ _ _)
-  left_inv z := Subtype.ext <| by
-    simp only [← LinearIsometryEquiv.piLpCongrLeft_symm, LinearIsometryEquiv.symm_apply_apply]
-  right_inv z := Subtype.ext <| by
-    simp only [← LinearIsometryEquiv.piLpCongrLeft_symm, LinearIsometryEquiv.apply_symm_apply]
-  norm_map' z := (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ).norm_map (z : EuclideanSpace ℝ ι)
-
-/-- The coordinates of the permuted vector: `(σ · z)_k = z_{σ⁻¹ k}`. -/
-@[simp]
-theorem permSimplexTangent_apply (σ : Equiv.Perm ι) (z : simplexTangent ι) (k : ι) :
-    (permSimplexTangent σ z).val k = z.val (σ.symm k) :=
-  (rfl)
-
 /-- A permutation `σ` of the labels carries the model cell `Ω^m_i` onto `Ω^m_{σ(i)}`. -/
 theorem preimage_permSimplexTangent_modelCell {q : ℕ} (σ : Equiv.Perm (Fin q)) (i : Fin q) :
     permSimplexTangent σ ⁻¹' modelCell q (σ i) = modelCell q i := by
@@ -75,8 +47,7 @@ theorem preimage_permSimplexTangent_modelCell {q : ℕ} (σ : Equiv.Perm (Fin q)
 
 /-- **The model cells at the origin have Gaussian measure `1/q`.** For `2 ≤ q`, every model cell
 `Ω^m_i` has measure `1/q` for the standard Gaussian measure `e^{−W} · volume` of
-`simplexTangent (Fin q)`: the cells are exchanged by the permutations of the coordinates, which
-preserve the Gaussian weight, and they cover the tangent space up to a null set. -/
+`simplexTangent (Fin q)`. -/
 theorem weightedMeasure_modelCell {q : ℕ} (hq : 2 ≤ q) (i : Fin q) :
     weightedMeasure (gaussianWeight (simplexTangent (Fin q))) (modelCell q i) = (q : ℝ≥0∞)⁻¹ := by
   have hmeas (j : Fin q) : MeasurableSet (modelCell q j) := by

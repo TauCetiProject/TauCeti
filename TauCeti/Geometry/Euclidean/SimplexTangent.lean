@@ -13,7 +13,8 @@ public import TauCeti.InformationTheory.Coding.Elementary.Basic
 
 For a finite index type `ι`, the tangent space of the probability simplex on `ι` is the kernel
 of the coordinate sum, with the Euclidean structure induced from the coordinate space. Its
-vectors are those of `TauCeti.singleParityCheckCode ℝ ι`.
+vectors are those of `TauCeti.singleParityCheckCode ℝ ι`. A permutation `σ` of `ι` permutes the
+coordinates of this space by a linear isometry equivalence (`TauCeti.permSimplexTangent σ`).
 -/
 
 public noncomputable section
@@ -39,5 +40,45 @@ theorem finrank_simplexTangent :
     finrank ℝ (simplexTangent ι) = Fintype.card ι - 1 := by
   rw [simplexTangent, Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq,
     finrank_singleParityCheckCode]
+
+variable {ι}
+
+/-- Permuting the coordinates preserves the sum-zero hyperplane. -/
+private theorem piLpCongrLeft_mem_simplexTangent (τ : Equiv.Perm ι) {z : EuclideanSpace ℝ ι}
+    (hz : z ∈ simplexTangent ι) :
+    LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ τ z ∈ simplexTangent ι := by
+  rw [mem_simplexTangent, ← mem_simplexTangent.1 hz]
+  simp only [LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
+  exact Equiv.sum_comp τ.symm z.ofLp
+
+/-- The permutation of coordinates `z ↦ z ∘ σ⁻¹` by a permutation `σ` of the labels, as a linear
+isometry equivalence of the simplex tangent space `simplexTangent ι`. -/
+def permSimplexTangent (σ : Equiv.Perm ι) : simplexTangent ι ≃ₗᵢ[ℝ] simplexTangent ι where
+  toFun z := ⟨LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ z,
+    piLpCongrLeft_mem_simplexTangent σ z.property⟩
+  invFun z := ⟨LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ.symm z,
+    piLpCongrLeft_mem_simplexTangent σ.symm z.property⟩
+  map_add' z w := Subtype.ext (map_add _ _ _)
+  map_smul' c z := Subtype.ext (map_smul _ _ _)
+  left_inv z := Subtype.ext <| by
+    simp only [← LinearIsometryEquiv.piLpCongrLeft_symm, LinearIsometryEquiv.symm_apply_apply]
+  right_inv z := Subtype.ext <| by
+    simp only [← LinearIsometryEquiv.piLpCongrLeft_symm, LinearIsometryEquiv.apply_symm_apply]
+  norm_map' z := (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ).norm_map (z : EuclideanSpace ℝ ι)
+
+/-- The coordinates of the permuted vector: `(σ · z)_k = z_{σ⁻¹ k}`. -/
+@[simp]
+theorem permSimplexTangent_apply (σ : Equiv.Perm ι) (z : simplexTangent ι) (k : ι) :
+    (permSimplexTangent σ z).val k = z.val (σ.symm k) := by
+  change LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ (z : EuclideanSpace ℝ ι) k = _
+  simp [Equiv.piCongrLeft'_apply]
+
+/-- The inverse of the permutation isometry of `σ` is the permutation isometry of `σ⁻¹`. -/
+@[simp]
+theorem permSimplexTangent_symm (σ : Equiv.Perm ι) :
+    (permSimplexTangent σ).symm = permSimplexTangent σ.symm :=
+  LinearIsometryEquiv.ext fun z => (permSimplexTangent σ).injective <| by
+    ext k
+    simp
 
 end TauCeti
