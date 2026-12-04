@@ -12,7 +12,6 @@ import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
 import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
-import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -345,8 +344,11 @@ theorem uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min {ι :
     (∀ s, UniformlyEllipticOn S (fun x => A x (max (-M) (min M s))) lam Lam) ∧
       (∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x (max (-M) (min M s)))) S) ∧
       ∀ x ∈ S, LipschitzWith L fun s => matrixBilinearForm (A x (max (-M) (min M s))) :=
-  ⟨fun s => hA _ (max_neg_min_mem_Icc hM s), fun s => hAx _ (max_neg_min_mem_Icc hM s),
-    fun x hx => (hAs x hx).lipschitzWith_comp_max_min (neg_le_self hM)⟩
+  ⟨fun s => hA _ (projIcc (-M) M (neg_le_self hM) s).property,
+    fun s => hAx _ (projIcc (-M) M (neg_le_self hM) s).property,
+    fun x hx => by
+      simpa [Function.comp_def, coe_projIcc] using (lipschitzOnWith_iff_restrict.1 (hAs x hx)).comp
+        (LipschitzWith.projIcc (neg_le_self hM))⟩
 
 /-- If `|u| ≤ M` almost everywhere on `Ω`, the energy form of the coefficient `A(x, u)` frozen at
 `u` is unchanged when `A` is truncated to `A(x, max (-M) (min M u))`: a weak solution with one of
