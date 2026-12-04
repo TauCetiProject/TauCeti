@@ -54,6 +54,7 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
   `LaurentPolynomial.mapDomainAlgHom_mulRight_comp_toAlgHom`: the substitution `T ↦ Tⁿ` sends
   `Tᵐ` to `T^{mn}` and fixes constants.
 * `TauCeti.laurentEval_unique`: an algebra map out of `R[T;T⁻¹]` is determined by its value at `T`.
+* `TauCeti.laurentEval_toLaurent`: evaluation at `u` extends evaluation of polynomials at `u`.
 * `AlgHom.apply_laurentPolynomial_C` and `AlgHom.apply_laurentPolynomial_T_of_apply_T_one`: an
   algebra map out of `R[T;T⁻¹]` sends a constant `C x` to `algebraMap R A x`, and, if it sends
   `T 1` to a unit `u`, sends `T n` to `u ^ n` (`AlgHom.apply_laurentPolynomial_T_neg_one` is the
@@ -212,6 +213,18 @@ theorem laurentEval_unique (u : Aˣ) (f : R[T;T⁻¹] →ₐ[R] A) (hf : f (T 1)
     MonoidHom.ext_mint <| by
       rw [AddMonoidAlgebra.lift_symm_apply, AddMonoidAlgebra.lift_symm_apply]
       exact hf.trans (laurentEval_T_one u).symm
+
+/-- Evaluation at `u` extends evaluation of polynomials at `u`. -/
+@[simp]
+theorem laurentEval_comp_toLaurentAlg (u : Aˣ) :
+    (laurentEval u).comp Polynomial.toLaurentAlg = Polynomial.aeval (R := R) (u : A) :=
+  Polynomial.algHom_ext <| by simp
+
+/-- Evaluation at `u` extends evaluation of polynomials at `u`. -/
+@[simp]
+theorem laurentEval_toLaurent (u : Aˣ) (p : Polynomial R) :
+    laurentEval u p.toLaurent = Polynomial.aeval (u : A) p := by
+  rw [← Polynomial.toLaurentAlg_apply, ← AlgHom.comp_apply, laurentEval_comp_toLaurentAlg]
 
 /-- An `R`-algebra map out of `R[T;T⁻¹]` sends a constant `C x` to `algebraMap R A x`. -/
 @[simp]

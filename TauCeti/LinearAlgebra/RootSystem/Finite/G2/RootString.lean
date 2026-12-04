@@ -34,6 +34,8 @@ root pairing may be reducible or non-reduced, and its roots need not span.
   strings through `α` and `β` in each other's direction both have ascending coefficient at least
   two, then `β - α` is a root, so the pair extends backwards to the short–long configuration; the
   resulting descending string lengths.
+* `RootPairing.chainBotCoeff_add_chainTopCoeff_le_two_of_root_add_root_notMem_range_root`: a double
+  chain outside these two configurations lies in a string of at most three roots.
 * `RootPairing.root_add_root_notMem_range_root_and_ne_zero_of_g2_short_pair`: if `α + β`, `2α + β`
   and `α + 2β` are roots, the seven root sums of that configuration which are neither roots nor
   zero.
@@ -256,6 +258,27 @@ theorem root_sub_mem_range_root_of_two_le_chainTopCoeff_of_two_le_chainTopCoeff_
   simp only [mem_insert_iff, mem_singleton_iff, Prod.mk.injEq] at hpair
   have hneg : P.pairingIn ℤ α β = -2 ∧ P.pairingIn ℤ β α = -2 := by omega
   exact hw (by rw [coxeterWeightIn, hneg.1, hneg.2]; norm_num)
+
+/-- A double chain `β, α + β, 2α + β` such that neither `3α + β` nor `α + 2β` is a root has
+at most three roots in its whole string: its descending and ascending coefficients sum to at most
+two. The two exclusions rule out the two positions of the chain in a string of type G₂. -/
+theorem chainBotCoeff_add_chainTopCoeff_le_two_of_root_add_root_notMem_range_root
+    (hγ : P.root γ = P.root α + P.root β) (hδ : P.root δ = P.root α + P.root γ)
+    (hαδ : P.root α + P.root δ ∉ range P.root) (hβγ : P.root β + P.root γ ∉ range P.root) :
+    P.chainBotCoeff α β + P.chainTopCoeff α β ≤ 2 := by
+  have hli := P.linearIndependent_of_root_eq_add_of_root_eq_add hγ hδ
+  have htop : ¬ 3 ≤ P.chainTopCoeff α β := by
+    rw [← P.root_add_nsmul_mem_range_iff_le_chainTopCoeff hli]
+    convert hαδ using 2
+    rw [hδ, hγ]
+    module
+  have hbot : P.chainBotCoeff α β = 0 := by
+    refine P.chainBotCoeff_eq_zero_iff.mpr (.inr ?_)
+    rintro ⟨η, hη⟩
+    have hβ : P.root β = P.root α + P.root η := by rw [hη]; abel
+    exact hβγ (add_comm (P.root γ) _ ▸ root_add_root_mem_range_root_of_three_le_chainTopCoeff
+      (P.three_le_chainTopCoeff_of_root_eq_add hβ hγ hδ) hβ hγ)
+  omega
 
 /-- Descending string lengths for `(α, β)`, `(α, α + β)` and `(α + β, β)`, when both strings
 through `α` and `β` have ascending coefficient at least two. -/
