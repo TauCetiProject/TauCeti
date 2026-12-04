@@ -30,7 +30,7 @@ open Finset
 
 namespace TauCeti
 
-variable {ι R : Type*} [Fintype ι] [Nonempty ι] [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+variable {ι R : Type*} [Fintype ι] [Nonempty ι] [Ring R] [LinearOrder R] [IsOrderedRing R]
 
 /-- **Total variation bound.** If `p` and `q` have the same total, every subset carries at most
 `c` more `p`-mass than `q`-mass, and the values of `f` differ by at most `D`, then
