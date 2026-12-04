@@ -27,18 +27,20 @@ steps are the lazy symmetrization `x(μ) = (x₁ - x₂) I_{μ/2}`: the differen
 copies of `x`, kept with probability `μ / 2` and replaced by `0` otherwise
 (`TauCeti.Probability.lazySymmetrization`).
 
-The concentration probability has a Fourier representation as a Gaussian average of a product
-over the steps, each factor `1 - μ/2 + μ/2 ‖charFun ν (2 π conj vᵢ ξ)‖²` lying in `[0, 1]`
-(`TauCeti.Probability.concentrationProb_eq_integral`). It controls the small ball probability:
-`p_{r,x}(v) ≤ exp(π r²) P_1(v)` (`TauCeti.Probability.smallBallProb_le_ofReal_exp_mul`), and it
-can only decrease when steps are added (`TauCeti.Probability.concentrationProb_le_comp`). It does
-not depend on the order of the weights, it decreases as `μ` grows, and lowering `μ` to `μ / k`
-while repeating every weight `k` times does not decrease it: `P_μ(v) ≤ P_{μ/k}(v^k)`. By
-Hölder's inequality, `P_μ(v w_1 ⋯ w_m)` is at most the geometric mean of the `P_μ(v w_i^m)`, so
-it is at most one of them. These are the analytic inputs of the inverse Littlewood–Offord theorem
-of Tao and Vu, which describes the weight vectors with a large small ball probability and gives
-the polynomial lower bound for the least singular value of `M + N`, with `M` deterministic of
-polynomial norm and `N` a matrix of i.i.d. entries of finite nonzero variance.
+For `μ ≤ 2` the concentration probability has a Fourier representation as a Gaussian average of
+a product over the steps, each factor `1 - μ/2 + μ/2 ‖charFun ν (2 π conj vᵢ ξ)‖²` lying in
+`[0, 1]` (`TauCeti.Probability.concentrationProb_eq_integral`). It controls the small ball
+probability: `p_{r,x}(v) ≤ exp(π r²) P_1(v)`
+(`TauCeti.Probability.smallBallProb_le_ofReal_exp_mul`). For every `μ` it does not depend on the
+order of the weights. For `μ ≤ 2` it can only decrease when steps are added
+(`TauCeti.Probability.concentrationProb_le_comp`), it decreases as `μ` grows, and lowering `μ` to
+`μ / k` while repeating every weight `k` times does not decrease it: `P_μ(v) ≤ P_{μ/k}(v^k)`.
+By Hölder's inequality, again for `μ ≤ 2`, `P_μ(v w_1 ⋯ w_m)` is at most the geometric mean of
+the `P_μ(v w_i^m)`, so it is at most one of them. These are the analytic inputs of the inverse
+Littlewood–Offord theorem of Tao and Vu, which describes the weight vectors with a large small
+ball probability and gives the polynomial lower bound for the least singular value of `M + N`,
+with `M` deterministic of polynomial norm and `N` a matrix of i.i.d. entries of finite nonzero
+variance.
 
 ## Main definitions
 
@@ -262,6 +264,14 @@ private theorem integrable_prod_factor_mul (ν : Measure ℂ) [IsProbabilityMeas
   rw [Real.norm_of_nonneg h.1]
   exact h.2
 
+/-- The integrand of the Fourier representation is nonnegative when `μ ≤ 2`. -/
+private theorem prod_factor_mul_nonneg (ν : Measure ℂ) {μ : ℝ≥0} (hμ : μ ≤ 2) (v : ι → ℂ)
+    (ξ : ℂ) : 0 ≤ (∏ i, (1 - μ / 2 + μ / 2 * ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2)) *
+      rexp (-π * ‖ξ‖ ^ 2) := by
+  have hμ' : (μ : ℝ) / 2 ≤ 1 := (div_le_one two_pos).2 (by exact_mod_cast hμ)
+  exact mul_nonneg (Finset.prod_nonneg fun i _ ↦ add_nonneg (sub_nonneg.2 hμ') (by positivity))
+    (exp_pos _).le
+
 /-- **Fourier representation of the concentration probability.** For `μ ≤ 2`,
 `P_μ(v) = ∫ ∏ᵢ (1 - μ/2 + μ/2 ‖charFun ν (2 π conj vᵢ ξ)‖²) exp (-π |ξ|²) dξ`. -/
 theorem concentrationProb_eq_integral (ν : Measure ℂ) [IsProbabilityMeasure ν] {μ : ℝ≥0}
@@ -279,6 +289,18 @@ theorem concentrationProb_eq_integral (ν : Measure ℂ) [IsProbabilityMeasure �
   simp_rw [charFun_weightedSumLaw_two_pi_smul, charFun_lazySymmetrization ν hμ]
   push_cast
   ring
+
+/-- A pointwise comparison of the products of factors in the Fourier representations of `P_{μ₁}(v)`
+and `P_{μ₂}(w)` gives `P_{μ₁}(v) ≤ P_{μ₂}(w)`, for `μ₁, μ₂ ≤ 2`. -/
+private theorem concentrationProb_le_of_prod_factor_le (ν : Measure ℂ) [IsProbabilityMeasure ν]
+    {μ₁ μ₂ : ℝ≥0} (hμ₁ : μ₁ ≤ 2) (hμ₂ : μ₂ ≤ 2) (v : ι → ℂ) (w : κ → ℂ)
+    (h : ∀ ξ, ∏ i, (1 - μ₁ / 2 + μ₁ / 2 * ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2) ≤
+      ∏ j, (1 - μ₂ / 2 + μ₂ / 2 * ‖charFun ν (2 * π * conj (w j) * ξ)‖ ^ 2)) :
+    concentrationProb ν μ₁ v ≤ concentrationProb ν μ₂ w := by
+  rw [concentrationProb_eq_integral ν hμ₁, concentrationProb_eq_integral ν hμ₂]
+  exact integral_mono_of_nonneg (ae_of_all _ (prod_factor_mul_nonneg ν hμ₁ v))
+    (integrable_prod_factor_mul ν hμ₂ w)
+    (ae_of_all _ fun ξ ↦ mul_le_mul_of_nonneg_right (h ξ) (exp_pos _).le)
 
 /-- **Concentration probability bounds small ball probability.** The small ball probability of
 the random walk with weights `v` and steps of law `ν` at radius `r` is at most
@@ -307,11 +329,7 @@ theorem concentrationProb_le_comp (ν : Measure ℂ) [IsProbabilityMeasure ν] {
     (hμ : μ ≤ 2) (v : κ → ℂ) (e : ι ↪ κ) :
     concentrationProb ν μ v ≤ concentrationProb ν μ (v ∘ e) := by
   classical
-  rw [concentrationProb_eq_integral ν hμ, concentrationProb_eq_integral ν hμ]
-  refine integral_mono_of_nonneg
-    (ae_of_all _ fun ξ ↦ mul_nonneg (prod_factor_mem_Icc ν hμ v _ ξ).1 (exp_pos _).le)
-    (integrable_prod_factor_mul ν hμ (v ∘ e)) (ae_of_all _ fun ξ ↦ ?_)
-  refine mul_le_mul_of_nonneg_right ?_ (exp_pos _).le
+  refine concentrationProb_le_of_prod_factor_le ν hμ hμ v (v ∘ e) fun ξ ↦ ?_
   rw [← Finset.prod_mul_prod_compl (Finset.univ.map e), Finset.prod_map]
   exact mul_le_of_le_one_right (prod_factor_mem_Icc ν hμ (v ∘ e) _ ξ).1
     (prod_factor_mem_Icc ν hμ v _ ξ).2
@@ -330,13 +348,8 @@ theorem antitoneOn_concentrationProb (ν : Measure ℂ) [IsProbabilityMeasure ν
     AntitoneOn (concentrationProb ν · v) (Set.Iic 2) := by
   intro μ₁ hμ₁ μ₂ hμ₂ h
   rw [Set.mem_Iic] at hμ₁ hμ₂
-  dsimp only
-  rw [concentrationProb_eq_integral ν hμ₁, concentrationProb_eq_integral ν hμ₂]
-  refine integral_mono_of_nonneg
-    (ae_of_all _ fun ξ ↦ mul_nonneg (prod_factor_mem_Icc ν hμ₂ v _ ξ).1 (exp_pos _).le)
-    (integrable_prod_factor_mul ν hμ₁ v) (ae_of_all _ fun ξ ↦ ?_)
-  refine mul_le_mul_of_nonneg_right
-    (Finset.prod_le_prod₀ (fun i _ ↦ (factor_mem_Icc ν hμ₂ _).1) fun i _ ↦ ?_) (exp_pos _).le
+  refine concentrationProb_le_of_prod_factor_le ν hμ₂ hμ₁ v v fun ξ ↦
+    Finset.prod_le_prod₀ (fun i _ ↦ (factor_mem_Icc ν hμ₂ _).1) fun i _ ↦ ?_
   have h1 : ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2 ≤ 1 :=
     pow_le_one₀ (norm_nonneg _) (norm_charFun_le_one _)
   have h' : (μ₁ : ℝ) ≤ μ₂ := NNReal.coe_le_coe.2 h
@@ -352,10 +365,7 @@ theorem concentrationProb_le_div_card_comp_snd (ν : Measure ℂ) [IsProbability
     rcases (Fintype.card κ).eq_zero_or_pos with hk | hk
     · simp [hk]
     · exact (div_le_self zero_le (by exact_mod_cast hk)).trans hμ
-  rw [concentrationProb_eq_integral ν hμ, concentrationProb_eq_integral ν hμk]
-  refine integral_mono_of_nonneg
-    (ae_of_all _ fun ξ ↦ mul_nonneg (prod_factor_mem_Icc ν hμ v _ ξ).1 (exp_pos _).le)
-    (integrable_prod_factor_mul ν hμk _) (ae_of_all _ fun ξ ↦ ?_)
+  refine concentrationProb_le_of_prod_factor_le ν hμ hμk v _ fun ξ ↦ ?_
   -- Each factor is Bernoulli's inequality `1 - t ≤ (1 - t / k) ^ k` for `t = μ / 2 (1 - f)`.
   have hfactor {f : ℝ} (hf0 : 0 ≤ f) (hf1 : f ≤ 1) (k : ℕ) :
       1 - μ / 2 + μ / 2 * f ≤ (1 - μ / k / 2 + μ / k / 2 * f) ^ k := by
@@ -370,7 +380,6 @@ theorem concentrationProb_le_div_card_comp_snd (ν : Measure ℂ) [IsProbability
       _ ≤ (1 + -(μ / k / 2 * (1 - f))) ^ k :=
         one_add_mul_le_pow (by nlinarith [mul_nonneg hq0 hf0]) k
       _ = (1 - μ / k / 2 + μ / k / 2 * f) ^ k := by ring
-  refine mul_le_mul_of_nonneg_right ?_ (exp_pos _).le
   simp only [Fintype.prod_prod_type_right, Function.comp_apply, Finset.prod_const,
     Finset.card_univ, NNReal.coe_div, NNReal.coe_natCast]
   exact Finset.prod_le_prod₀ (fun i _ ↦ (factor_mem_Icc ν hμ _).1) fun i _ ↦
@@ -383,8 +392,7 @@ private theorem ofReal_concentrationProb_eq_lintegral (ν : Measure ℂ) [IsProb
       ((∏ i, (1 - μ / 2 + μ / 2 * ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2)) *
         rexp (-π * ‖ξ‖ ^ 2)) := by
   rw [concentrationProb_eq_integral ν hμ, ofReal_integral_eq_lintegral_ofReal
-    (integrable_prod_factor_mul ν hμ v)
-    (ae_of_all _ fun ξ ↦ mul_nonneg (prod_factor_mem_Icc ν hμ v _ ξ).1 (exp_pos _).le)]
+    (integrable_prod_factor_mul ν hμ v) (ae_of_all _ (prod_factor_mul_nonneg ν hμ v))]
 
 /-- **Hölder's inequality for concentration probabilities.** Let `μ ≤ 2`, let `v` be a weight
 vector and let `w i`, for `i` in a finite type `τ` of cardinality `m`, be weight vectors. Then
