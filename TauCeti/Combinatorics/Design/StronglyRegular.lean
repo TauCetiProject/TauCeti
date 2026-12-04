@@ -111,7 +111,7 @@ theorem IsTwoDesign.exists_isSRGWith_blockGraph [Fintype P] [Fintype L] [Decidab
       ext l l'
       simpa [blockGraph_adj] using fun hne ↦ (hq l l' hne).elim id id
     refine ⟨Fintype.card L - 1, Fintype.card L - 2, 0, ?_⟩
-    convert SimpleGraph.IsSRGWith.top (V := L) (μ := 0)
+    simpa only [htop] using SimpleGraph.IsSRGWith.top (V := L) (μ := 0)
   set N := incMatrix ℚ inc
   set M := Nᵀ * N
   set A := (blockGraph inc x).adjMatrix ℚ
@@ -210,10 +210,8 @@ theorem IsSRGWith.isSymmetricDesign_eq_or_adj (h : G.IsSRGWith n k ℓ (ℓ + 2)
     rintro rfl
     obtain ⟨v⟩ : Nonempty V := by rw [← Fintype.card_pos_iff, h.card]; omega
     have hv := h.regular.degree_eq v
-    have hv' := complete_graph_degree (V := V) v
-    simp only [← card_neighborSet_eq_degree, ← Nat.card_eq_fintype_card] at hv hv'
-    simp only [completeGraph_eq_top] at hv'
-    have hn : Nat.card V = n := by rw [Nat.card_eq_fintype_card, h.card]
+    have hv' := (degree_eq_card_sub_one (G := (⊤ : SimpleGraph V)) v).2 (by simp)
+    rw [h.card] at hv'
     omega
   have hk : 1 ≤ k := by
     have := h.lt_of_ne_bot (h.ne_bot (by omega) htop)
