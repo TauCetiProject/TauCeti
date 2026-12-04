@@ -6,22 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
 # Small cospectral pairs: the six-vertex example
 
-We define `SimpleGraph.cospectralSixFst` and `SimpleGraph.cospectralSixSnd`, the graphs from
-Biggs, *Algebraic Graph Theory*, §2f, p. 12. Using
-`Mathlib.Combinatorics.SimpleGraph.Finite`, we compute their degree multisets and use them
-to rule out a graph isomorphism.
+Biggs, *Algebraic Graph Theory*, §2f, p. 12, gives `SimpleGraph.cospectralSixFst` and
+`SimpleGraph.cospectralSixSnd` as a pair of connected, cospectral, non-isomorphic graphs on six
+vertices. Using `Mathlib.Combinatorics.SimpleGraph.Finite`, we compute their degree multisets and
+use `SimpleGraph.Iso.map_degree_univ` to prove non-isomorphism. The equality of their
+characteristic polynomials is not proved here.
 -/
 
 public section
 
 namespace SimpleGraph
 
-/-- The first graph of Biggs's six-vertex pair: vertex `0` is joined to all other vertices,
-with two additional edges `1–2` and `3–4`. -/
+/-- The first graph of Biggs's six-vertex cospectral pair: vertex `0` is joined to every other
+vertex, with two additional edges `1–2` and `3–4`. -/
 def cospectralSixFst : SimpleGraph (Fin 6) :=
   fromRel fun u v ↦ u = 0 ∨ (u = 1 ∧ v = 2) ∨ (u = 3 ∧ v = 4)
 
@@ -38,7 +40,7 @@ theorem cospectralSixFst_adj_iff {u v : Fin 6} :
 instance : DecidableRel cospectralSixFst.Adj := fun _ _ ↦
   decidable_of_iff' _ cospectralSixFst_adj_iff
 
-/-- The second graph of Biggs's six-vertex pair: the complete graph on `0, 1, 2, 3`
+/-- The second graph of Biggs's six-vertex cospectral pair: the complete graph on `0, 1, 2, 3`
 without the edge `2–3`, with pendant edges `2–4` and `3–5`. -/
 def cospectralSixSnd : SimpleGraph (Fin 6) :=
   fromRel fun u v ↦
@@ -69,19 +71,12 @@ theorem cospectralSixSnd_degree_sequence :
       ({3, 3, 3, 3, 1, 1} : Multiset ℕ) := by
   decide
 
-/-- The two six-vertex graphs are not isomorphic: only `cospectralSixFst` has a vertex
-of degree `5`. -/
-theorem not_iso_cospectralSixFst_cospectralSixSnd :
+/-- The two six-vertex graphs are not isomorphic because their degree multisets differ. -/
+theorem not_nonempty_iso_cospectralSixFst_cospectralSixSnd :
     ¬ Nonempty (cospectralSixFst ≃g cospectralSixSnd) := by
   rintro ⟨e⟩
-  have hfst : 5 ∈ (Finset.univ.val : Multiset (Fin 6)).map (fun v ↦ cospectralSixFst.degree v) := by
-    rw [cospectralSixFst_degree_sequence]
-    decide
-  obtain ⟨v, _, hv⟩ := Multiset.mem_map.mp hfst
-  have hdegree : cospectralSixSnd.degree (e v) = 5 := (e.degree_eq v).trans hv
-  have hsnd : 5 ∈ (Finset.univ.val : Multiset (Fin 6)).map (fun v ↦ cospectralSixSnd.degree v) :=
-    Multiset.mem_map.mpr ⟨e v, by simp only [Finset.mem_val, Finset.mem_univ], hdegree⟩
-  rw [cospectralSixSnd_degree_sequence] at hsnd
-  exact (by decide : 5 ∉ ({3, 3, 3, 3, 1, 1} : Multiset ℕ)) hsnd
+  have h := e.map_degree_univ
+  rw [cospectralSixSnd_degree_sequence, cospectralSixFst_degree_sequence] at h
+  exact (by decide : ({3, 3, 3, 3, 1, 1} : Multiset ℕ) ≠ {5, 2, 2, 2, 2, 1}) h
 
 end SimpleGraph
