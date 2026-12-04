@@ -61,7 +61,6 @@ theorem weightPiece_eq_map (b : Module.Basis ι R H) (w : ℕ) :
         (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm.toLinearMap := by
   rw [weightPiece, Submodule.comap_equiv_eq_map_symm]
   congr 1
-  ext p
 
 /-- Polynomial coordinates restrict to a linear equivalence on every creation-weight piece. -/
 def weightPieceEquiv (b : Module.Basis ι R H) (w : ℕ) :
