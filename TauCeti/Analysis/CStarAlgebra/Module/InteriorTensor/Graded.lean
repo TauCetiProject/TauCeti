@@ -19,7 +19,7 @@ Hilbert `A`-module graded by `S_F`, and let the left action `φ : B →⋆ₙₐ
 `S_F (φ b y) = φ (γ_B b) (S_F y)`. Then `S_E ⊗ S_F` grades the interior tensor product `E ⊗_B F`
 over `(A, γ_A)`: it is an involution with `(S_E ⊗ S_F) (a • z) = γ_A a • (S_E ⊗ S_F) z` and
 `⟪(S_E ⊗ S_F) z, (S_E ⊗ S_F) w⟫_A = γ_A ⟪z, w⟫_A`. This is the grading of the graded interior
-tensor product used for the change of coefficients of Kasparov cycles (OperatorKTheory K5.1–K5.2).
+tensor product used for the change of coefficients of Kasparov cycles.
 Elementary tensors of homogeneous vectors are homogeneous, of the sum of the degrees.
 
 ## Main declarations
@@ -104,11 +104,11 @@ private theorem norm_ofTensor_gradingMap (hφ : ∀ b y, SF (φ b y) = φ (γB b
   rw [CStarModule.norm_eq_sqrt_norm_inner_self (A := A),
     CStarModule.norm_eq_sqrt_norm_inner_self (A := A) (x := ofTensor E φ t),
     inner_ofTensor_ofTensor, inner_ofTensor_ofTensor, innerForm_gradingMap_gradingMap SE SF hφ,
-    ← StarGrading.coe_toStarAlgEquiv, StarAlgEquiv.norm_map]
+    StarAlgEquiv.norm_map]
 
 /-- `S_E ⊗ S_F` from the algebraic interior tensor product `Pre E φ` to `E ⊗_B F`, an isometry
 for the seminorm of `Pre E φ`. -/
-noncomputable def preGrading (hφ : ∀ b y, SF (φ b y) = φ (γB b) (SF y)) :
+private noncomputable def preGrading (hφ : ∀ b y, SF (φ b y) = φ (γB b) (SF y)) :
     Pre E φ →L[ℂ] InteriorTensorProduct E φ :=
   (ofTensor E φ ∘ₗ gradingMap SE SF ∘ₗ (Pre.linearEquivTensor E φ).toLinearMap).mkContinuous 1
     fun p ↦ by
@@ -133,9 +133,11 @@ noncomputable def grading (hφ : ∀ b y, SF (φ b y) = φ (γB b) (SF y)) :
     have := CStarModule.continuousConstSMul A (InteriorTensorProduct E φ)
     induction z using induction_on with
     | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-    | h t => simp [-Pre.ofTensor_coeff_smul, gradingMap_coeffAction]
+    | h t =>
+      rw [ContinuousLinearMap.coe_coe, smul_ofTensor, liftCLM_ofTensor, liftCLM_ofTensor,
+        preGrading_ofTensor, preGrading_ofTensor, gradingMap_coeffAction, smul_ofTensor]
   inner_map_map' z w := by
-    have hγ : Continuous γA := (StarAlgEquiv.isometry γA.toStarAlgEquiv).continuous
+    have hγ : Continuous γA := (StarAlgEquiv.isometry γA).continuous
     induction z using induction_on with
     | hp => exact isClosed_eq (by fun_prop) (hγ.comp (by fun_prop))
     | h t =>
@@ -148,7 +150,7 @@ variable (hφ : ∀ b y, SF (φ b y) = φ (γB b) (SF y))
 
 @[simp] theorem grading_ofTensor (t : E ⊗[ℂ] F) :
     grading SE SF hφ (ofTensor E φ t) = ofTensor E φ (gradingMap SE SF t) := by
-  simp [grading, preGrading]
+  simp [grading]
 
 /-- On elementary tensors the grading is `x ⊗ y ↦ S_E x ⊗ S_F y`. -/
 @[simp] theorem grading_tmul (x : E) (y : F) :
