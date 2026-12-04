@@ -84,4 +84,13 @@ theorem finrank_globalSections_cohomology_zero_trivial_eq_one {X : Scheme.{u}} [
   have : Nontrivial Γ(X, ⊤) := X.component_nontrivial ⊤
   exact Module.finrank_self Γ(X, ⊤)
 
+/-- On a nonempty scheme over a field `k`, finite-dimensional `H⁰(X, 𝒪_X)` has positive
+dimension over `k`. -/
+theorem finrank_cohomology_zero_trivial_pos (k : Type u) [Field k] {X : Scheme.{u}} [Nonempty X]
+    [X.Over (Spec (.of k))] [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial X).obj 0)] :
+    0 < Module.finrank k (Cohomology (InvertibleSheaf.trivial X).obj 0) := by
+  have : Nontrivial (Cohomology (InvertibleSheaf.trivial X).obj 0) :=
+    Module.nontrivial_of_finrank_pos (R := Γ(X, ⊤)) (by simp)
+  exact Module.finrank_pos
+
 end AlgebraicGeometry.Scheme.Modules

@@ -71,7 +71,8 @@ finitely many points of `π(B)`, a Riemann surface for which `π` is holomorphic
   (`TauCeti.CoincidentBranchQuotient.isPseudoholomorphicAt_curve`,
   `TauCeti.CoincidentBranchQuotient.isPseudoholomorphicOn_curve`,
   `TauCeti.CoincidentBranchQuotient.isPseudoholomorphic_curve_comp_subtypeVal`). Its extension
-  across the points of `π(B)` is not treated here.
+  across the points of `π(B)`, where `v` is smooth and pseudoholomorphic as well, is in
+  `TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Pseudoholomorphic`.
 
 The holomorphy of `e ∘ π` is needed at every point of `π⁻¹(e.source)`, not only near one point of
 each fibre. Holomorphy of `e ∘ π` on an open set `D ⊆ S` extends to the saturation `π⁻¹(π(D))`

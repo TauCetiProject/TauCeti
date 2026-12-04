@@ -6,9 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AdicCompletion.Finite
+public import TauCeti.RingTheory.AdicCompletion.AlgHom
+import TauCeti.RingTheory.AdicCompletion.Extended
 
 /-!
-# Completeness of a quotient by a regular element
+# Adic completion and quotients
+
+Over a Noetherian ring, adic completion commutes with taking a quotient by an ideal.
+`AdicCompletion.quotientEquiv` identifies the completion of the quotient with the quotient
+of the completed ring by the extended ideal. This uses Mathlib's exactness of Noetherian
+adic completion, `AdicCompletion.map_exact`.
+
+## Completeness of a quotient by a regular element
 
 Let `R` be a ring which is `I`-adically complete and separated, and let `ξ ∈ R` be a
 nonzerodivisor modulo every power of `I`: whenever `ξ x ∈ Iⁿ`, also `x ∈ Iⁿ`. Then the quotient
@@ -25,11 +34,18 @@ Teichmüller representative of a pseudouniformiser.
 
 ## Main results
 
+* `AdicCompletion.mapₐ_ofId_quotient_surjective`: the map on completions induced by a quotient
+  is surjective.
+* `AdicCompletion.ker_mapₐ_ofId_quotient`: its kernel over a Noetherian ring is the extended ideal.
+* `AdicCompletion.quotientEquiv`: comparison of the two ways to complete a quotient
+  of a Noetherian ring.
+
 * `IsHausdorff.quotient_span_singleton`: `R ⧸ (ξ)` is `I`-adically separated.
 * `IsAdicComplete.quotient_span_singleton`: `R ⧸ (ξ)` is `I`-adically complete.
 
 ## References
 
+* The Stacks Project, Lemma 10.97.1 (Tag 00MA), for exactness of Noetherian completion.
 * P. Scholze, *Étale cohomology of diamonds*, proof of Lemma 3.14, where completeness of
   `W(R⁺) ⧸ (ξ)` is used.
 -/
@@ -86,3 +102,81 @@ theorem IsAdicComplete.quotient_span_singleton [IsAdicComplete I R]
     have := IsPrecomplete.of_finite I (R ⧸ span {ξ})
     rwa [← IsPrecomplete.map_algebraMap_iff (S := R ⧸ span {ξ}),
       Ideal.Quotient.algebraMap_eq] at this
+
+namespace AdicCompletion
+
+open Ideal
+
+variable {A : Type*} [CommRing A] (I J : Ideal A)
+
+local notation "completionMap" =>
+  mapₐ (I := I) (I' := I.map (algebraMap A (A ⧸ J))) (Algebra.ofId A (A ⧸ J))
+    (fun _ hx ↦ Ideal.mem_comap.mpr (Ideal.mem_map_of_mem (algebraMap A (A ⧸ J)) hx))
+
+/-- The map of completions induced by a quotient map is surjective. -/
+theorem mapₐ_ofId_quotient_surjective :
+    Function.Surjective completionMap := by
+  intro y
+  obtain ⟨x, hx⟩ := map_surjective I
+    (f := Algebra.linearMap A (A ⧸ J)) Ideal.Quotient.mk_surjective
+    ((mapAlgebraMapLinearEquiv I (A ⧸ J) (A ⧸ J)).symm y)
+  exact ⟨x, by rw [← mapAlgebraMapLinearEquiv_map_algebraLinearMap, hx,
+    LinearEquiv.apply_symm_apply]⟩
+
+/-- Over a Noetherian ring, the kernel of the map on completions induced by a quotient
+is the extension of the defining ideal to the completed ring. -/
+theorem ker_mapₐ_ofId_quotient [IsNoetherianRing A] :
+    RingHom.ker completionMap =
+      J.map (algebraMap A (AdicCompletion I A)) := by
+  let K := J.map (algebraMap A (AdicCompletion I A))
+  have hex := map_exact (I := I) J.injective_subtype (LinearMap.exact_subtype_mkQ J)
+    J.mkQ_surjective
+  have hrange (y : AdicCompletion I J) : map I J.subtype y ∈ K := by
+    obtain ⟨t, rfl⟩ := ofTensorProduct_surjective_of_finite I J y
+    induction t using TensorProduct.inductionOn with
+    | tmul r j =>
+      rw [ofTensorProduct_tmul, map_smul, map_of]
+      have hj := Ideal.mem_map_of_mem (algebraMap A (AdicCompletion I A)) j.property
+      rw [AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply] at hj
+      exact K.mul_mem_left r hj
+    | add s t hs ht => simpa only [map_add] using K.add_mem hs ht
+  apply le_antisymm
+  · intro x hx
+    rw [RingHom.mem_ker] at hx
+    rw [← mapAlgebraMapLinearEquiv_map_algebraLinearMap, map_eq_zero_iff _
+      (mapAlgebraMapLinearEquiv I (A ⧸ J) (A ⧸ J)).injective] at hx
+    obtain ⟨y, rfl⟩ := (hex x).mp hx
+    exact hrange y
+  · rw [Ideal.map_le_iff_le_comap]
+    intro x hx
+    rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.commutes]
+    have hq : algebraMap A (A ⧸ J) x = 0 := by
+      simpa only [Ideal.Quotient.algebraMap_eq] using Ideal.Quotient.eq_zero_iff_mem.mpr hx
+    simp only [AdicCompletion.algebraMap_apply, hq, _root_.map_zero]
+
+/-- Completing a quotient of a Noetherian ring is equivalent to quotienting the completed
+ring by the extended ideal. -/
+noncomputable def quotientEquiv [IsNoetherianRing A] :
+    (AdicCompletion I A ⧸ J.map (algebraMap A (AdicCompletion I A))) ≃ₐ[A]
+      AdicCompletion (I.map (Ideal.Quotient.mk J)) (A ⧸ J) :=
+  (Ideal.quotientEquivAlgOfEq A (ker_mapₐ_ofId_quotient I J).symm).trans
+    (Ideal.quotientKerAlgEquivOfSurjective (mapₐ_ofId_quotient_surjective I J))
+
+/-- The quotient-completion equivalence sends the image of an element of the completed ring
+to its image under the completion of the quotient map. -/
+@[simp]
+theorem quotientEquiv_mk [IsNoetherianRing A] (x : AdicCompletion I A) :
+    quotientEquiv I J (Ideal.Quotient.mk _ x) =
+      completionMap x := by
+  simp [quotientEquiv]
+
+/-- The comparison takes the completed image of a representative to the completed image
+of its quotient class. -/
+theorem quotientEquiv_mk_of [IsNoetherianRing A] (x : A) :
+    quotientEquiv I J (Ideal.Quotient.mk _ (of I A x)) = of _ _ (Ideal.Quotient.mk J x) := by
+  have hx : algebraMap A (A ⧸ J) x = Ideal.Quotient.mk J x :=
+    RingHom.congr_fun (Ideal.Quotient.algebraMap_eq J) x
+  rw [quotientEquiv_mk, mapₐ_of, Algebra.ofId_apply]
+  exact congrArg (of (I.map (Ideal.Quotient.mk J)) (A ⧸ J)) hx
+
+end AdicCompletion

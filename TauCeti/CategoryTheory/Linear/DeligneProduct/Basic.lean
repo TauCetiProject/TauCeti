@@ -709,7 +709,7 @@ theorem deligneProduct (hS : IsSplitSimpleFamily k S) (hT : IsSplitSimpleFamily 
         (Mat_.embedding _).mapEndAlgHom k _ ∘
           algebraMap k (End (⟨S p.1, T p.2⟩ : LinearTensor k C D)) :=
       funext fun r ↦ (((Mat_.embedding _).mapEndAlgHom k _).commutes r).symm
-    have key := ((Mat_.embedding _).mapEndAlgHom_bijective k _
+    have key := (((Mat_.embedding _).mapEndAlgHom_bijective_iff k _).2
       ⟨(Mat_.embedding _).map_injective, (Mat_.embedding _).map_surjective⟩).comp
         (LinearTensor.bijective_algebraMap_mk (hS.bijective_algebraMap p.1)
           (hT.bijective_algebraMap p.2))

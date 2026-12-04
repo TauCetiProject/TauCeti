@@ -28,7 +28,7 @@ spans part of the kernel of the Laplacian `L`, `a(G)` is the least value of the 
 * `SimpleGraph.exists_dotProduct_mulVec_le_algebraicConnectivity_mul`: for `n ≥ 2` some nonzero
   `x` with `∑ v, x v = 0` has `xᵀLx ≤ a(G) · xᵀx`.
 
-From this variational form follow two theorems of Fiedler.
+From this variational form follow three theorems of Fiedler.
 
 * `SimpleGraph.algebraicConnectivity_add_le_sup`: for edge-disjoint graphs `G` and `H` on the same
   vertices, `a(G) + a(H) ≤ a(G ⊔ H)`.
@@ -36,12 +36,19 @@ From this variational form follow two theorems of Fiedler.
   vertex set `D` is not connected (for instance empty), then `a(G) ≤ |D|`. The test vector is
   `|C₂|` on a component `C₁` of that subgraph, `-|C₁|` on the rest `C₂` of the complement, and
   `0` on `D`; only the edges at `D` contribute to its quadratic form.
+* `SimpleGraph.algebraicConnectivity_le_card_mul_degree_div`: on `n` vertices,
+  `a(G) ≤ n d(v) / (n - 1)` for every vertex `v`, and so
+  `SimpleGraph.algebraicConnectivity_le_card_mul_minDegree_div`: `a(G) ≤ n δ / (n - 1)` for the
+  minimum degree `δ`. The test vector is `e_v - 𝟙 / n`, with quadratic form `d(v)` and squared
+  norm `(n - 1) / n`.
 
 ## References
 
 * M. Fiedler, *Algebraic connectivity of graphs*, Czechoslovak Math. J. 23 (1973), 298–305.
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012),
   Propositions 1.7.1 and 1.7.2.
+* D. Cvetković, P. Rowlinson and S. Simić, *An Introduction to the Theory of Graph Spectra*,
+  LMS Student Texts 75, Cambridge University Press, 2010, Remarks 7.1.4.
 -/
 
 public section
@@ -243,5 +250,47 @@ theorem algebraicConnectivity_le_card (D : Finset V)
   have hpos : 0 < x ⬝ᵥ x := by simpa using dotProduct_star_self_pos_iff.mpr hx0
   have hlow := G.algebraicConnectivity_mul_dotProduct_self_le hsum
   exact le_of_mul_le_mul_right (hlow.trans hquad) hpos
+
+
+/-- **Fiedler's degree bound for the algebraic connectivity.** For every vertex `v` of a graph on
+`n` vertices, `a(G) ≤ n d(v) / (n - 1)`. On fewer than two vertices both sides are `0`. -/
+theorem algebraicConnectivity_le_card_mul_degree_div (v : V) :
+    G.algebraicConnectivity ≤ Fintype.card V * G.degree v / (Fintype.card V - 1 : ℝ) := by
+  by_cases hn : 2 ≤ Fintype.card V
+  swap
+  · have h1 : Fintype.card V = 1 := by have := Fintype.card_pos_iff.2 ⟨v⟩; omega
+    simp [G.algebraicConnectivity_of_lt_two (by omega), h1]
+  set n : ℝ := (Fintype.card V : ℝ) with hn_def
+  have hn1 : 1 < n := by rw [hn_def]; exact_mod_cast hn
+  have hn0 : 0 < n := by linarith
+  -- The test vector `x = e_v - 𝟙 / n` is orthogonal to `𝟙`, with `xᵀx = (n - 1) / n` and
+  -- `xᵀLx = e_vᵀLe_v = L v v = d(v)`.
+  let x : V → ℝ := Pi.single v 1 - n⁻¹ • 1
+  have hsum : ∑ w, x w = 0 := by simp [x, sum_sub_distrib, ← hn_def, hn0.ne']
+  have hxx : x ⬝ᵥ x = (n - 1) / n := by
+    simp [x, dotProduct_sub, ← hn_def]
+    field_simp
+    ring
+  have hLx : x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) = G.degree v := by
+    -- `L 𝟙 = 0` and `𝟙 ⬝ᵥ L y = 0` leave `e_vᵀLe_v`, the diagonal entry `L v v`.
+    have hmul : G.lapMatrix ℝ *ᵥ x = G.lapMatrix ℝ *ᵥ Pi.single v 1 := by
+      simp [x, mulVec_sub, mulVec_smul, G.lapMatrix_mulVec_one_eq_zero ℝ]
+    rw [hmul, sub_dotProduct, smul_dotProduct, G.one_dotProduct_mulVec_lapMatrix]
+    simp [lapMatrix, degMatrix]
+  have h := G.algebraicConnectivity_mul_dotProduct_self_le hsum
+  rw [hxx, hLx] at h
+  rw [le_div_iff₀ (by linarith)]
+  rw [mul_div_assoc', div_le_iff₀ hn0] at h
+  linarith
+
+/-- **Fiedler's minimum-degree bound for the algebraic connectivity.** On `n` vertices with
+minimum degree `δ`, `a(G) ≤ n δ / (n - 1)`. On fewer than two vertices both sides are `0`. -/
+theorem algebraicConnectivity_le_card_mul_minDegree_div :
+    G.algebraicConnectivity ≤ Fintype.card V * G.minDegree / (Fintype.card V - 1 : ℝ) := by
+  cases isEmpty_or_nonempty V
+  · simp [G.algebraicConnectivity_of_lt_two (by simp)]
+  · obtain ⟨v, hv⟩ := G.exists_minimal_degree_vertex
+    rw [hv]
+    exact G.algebraicConnectivity_le_card_mul_degree_div v
 
 end SimpleGraph

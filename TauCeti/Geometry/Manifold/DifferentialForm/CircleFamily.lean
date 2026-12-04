@@ -178,7 +178,7 @@ theorem not_isClosed_timeForm : ¬ timeForm.IsClosed := by
     simp [g]
   have hangle : angle ∘ g = Prod.snd :=
     funext fun w ↦ congrArg Prod.snd ((normalization ∞).apply_symm_apply w)
-  rw [mpullback_zero, mpullback_wedge, mpullback_mextDeriv_ofFunction hg
+  rw [map_zero, mpullback_wedge, mpullback_mextDeriv_ofFunction hg
       (contMDiff_periodReal (n := 1).mdifferentiable one_ne_zero), hp, angleForm,
     SmoothForm.coe_mpullback, ← mpullback_comp hg (contMDiff_angle.mdifferentiable (by simp)),
     hangle] at h0
@@ -335,7 +335,7 @@ theorem mpullback_representative_totalForm :
         (mextDeriv (RoughForm.ofFunction (𝓘(ℝ).prod 𝓘(ℝ))
           fun z : PositivePeriod × ℝ ↦ z.2)) := by
   have hQ := (contMDiff_representative (n := ∞)).mdifferentiable (by simp)
-  rw [coe_totalForm, mpullback_wedge, mpullback_mextDeriv_ofFunction hQ
+  rw [coe_totalForm, mpullback_wedge (k := 1) (l := 1), mpullback_mextDeriv_ofFunction hQ
     (contMDiff_periodReal (n := 1).mdifferentiable one_ne_zero), mpullback_representative_timeForm,
     period_comp_representative]
   funext z
