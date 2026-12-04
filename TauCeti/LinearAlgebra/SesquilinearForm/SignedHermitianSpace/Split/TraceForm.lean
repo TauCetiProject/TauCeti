@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Trace.Defs
-public import TauCeti.Algebra.Ring.Prod
+public import TauCeti.Algebra.Algebra.Prod
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.SkewHermitian
 
 /-!

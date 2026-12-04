@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Split.TraceForm
+import TauCeti.Algebra.Ring.Prod
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Dual
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.LinearFirst
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Split.Coordinates
