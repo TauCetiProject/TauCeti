@@ -45,7 +45,7 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
 * `Matrix.principalMinorProd g w`: the product of principal minors of weight `w`.
 * `Matrix.diagChar w b`: the diagonal character of a weight, `∏ a, b a a ^ w a`; by
   `Matrix.BlockTriangular.principalMinorProd_eq_prod_zpow` it is the value of `m_w` on a matrix
-  triangular for an injective ranking.
+  triangular for an injective ranking with nonzero diagonal entries.
 
 ## Main results
 
@@ -72,8 +72,8 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   253–311.
 * The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
-  (Apache 2.0): the definition here follows `New.weightMinors` in
-  `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`.
+  (Apache 2.0): the definition here follows `New.weightMinors`, and `Matrix.diagChar`
+  follows `New.diagChar`, in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`.
 -/
 
 public section
@@ -279,5 +279,17 @@ theorem diagChar_zero (b : Matrix ι ι L) : diagChar (0 : ι → ℤ) b = 1 := 
   simp [diagChar]
 
 end DiagChar
+
+/-- The diagonal character of the identity matrix is `1`. -/
+@[simp]
+theorem diagChar_one (w : ι → ℤ) : diagChar w (1 : Matrix ι ι K) = 1 := by
+  simp [diagChar]
+
+/-- On a block triangular matrix with nonzero diagonal entries, the product of principal
+minors of weight `w` is the diagonal character `Matrix.diagChar w b`. -/
+theorem BlockTriangular.principalMinorProd_eq_diagChar {α : Type*} [LinearOrder α]
+    {b : Matrix ι ι K} {o : ι → α} (hb : b.BlockTriangular o) (ho : Function.Injective o)
+    (hd : ∀ a, b a a ≠ 0) (w : ι → ℤ) : b.principalMinorProd w = diagChar w b :=
+  hb.principalMinorProd_eq_prod_zpow ho hd w
 
 end Matrix

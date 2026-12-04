@@ -155,7 +155,10 @@ theorem BlockTriangular.principalMinor_eq_prod_diag {ι S α : Type*} [Decidable
 triangular for `o` (`b i j = 0` whenever `o j < o i`) and invertible, as witnessed by
 its determinant being a unit, `IsUnit b.det` (over a field, this is `b.det ≠ 0`).
 For injective `o` these are the invertible upper triangular matrices in the
-order given by `o`. -/
+order given by `o`.
+
+Ported from `New.IsBorelMatrix` in grh-lean @ 72fead1,
+`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean` (Apache 2.0). -/
 def IsBorelMatrix {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommRing S] [Preorder α]
     (o : ι → α) (b : Matrix ι ι S) : Prop :=
   b.BlockTriangular o ∧ IsUnit b.det
@@ -172,6 +175,13 @@ theorem isBorelMatrix_one {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommR
     [Preorder α]
     (o : ι → α) : IsBorelMatrix o (1 : Matrix ι ι S) :=
   ⟨Matrix.blockTriangular_one, by simp⟩
+
+/-- Borel matrices for a linearly ordered ranking are closed under multiplication:
+block triangularity and a unit determinant are both multiplicative. -/
+theorem IsBorelMatrix.mul {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommRing S]
+    [LinearOrder α] {b c : Matrix ι ι S} {o : ι → α}
+    (hb : b.IsBorelMatrix o) (hc : c.IsBorelMatrix o) : (b * c).IsBorelMatrix o :=
+  ⟨hb.1.mul hc.1, by rw [Matrix.det_mul]; exact hb.2.mul hc.2⟩
 
 /-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
 minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/

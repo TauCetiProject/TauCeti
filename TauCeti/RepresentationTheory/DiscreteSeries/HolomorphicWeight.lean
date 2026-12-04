@@ -35,7 +35,7 @@ holomorphic-weight layer of the holomorphic discrete series of `U(ε)`:
 The layer's basic constructions live with their canonical topics: the diagonal character
 `Matrix.diagChar` beside `Matrix.principalMinorProd`, the Borel matrices
 `Matrix.IsBorelMatrix` with the triangular matrices, and the block diagonal algebra
-`TauCeti.Fock.blockDiagAlg` and the diagonal torus `TauCeti.Fock.diagTorus` beside
+`TauCeti.Fock.blockDiagonalSubalgebra` and the diagonal torus `TauCeti.Fock.diagTorus` beside
 `TauCeti.Fock.unitaryGroup` in the Fock model.
 
 The companion dominance notion, `TauCeti.IsKDominant ε o w` (a weight does not increase along
@@ -119,15 +119,15 @@ some function `F'` of tuples of matrices is analytic at every product `h * b`, w
 and analyticity are required for every such pair `(h, b)` satisfying the side condition that
 both `h τ` and `b τ` lie in the block diagonal algebra of the second sign vector `ε'`. The
 analyticity is `AnalyticAt` at the single point `z = h * b` for each pair. For the default
-`ε' = 1` the side condition is vacuous, since `TauCeti.Fock.blockDiagAlg 1 = ⊤`
-(`TauCeti.Fock.blockDiagAlg_one`). -/
+`ε' = 1` the side condition is vacuous, since `TauCeti.Fock.blockDiagonalSubalgebra 1 = ⊤`
+(`TauCeti.Fock.blockDiagonalSubalgebra_one`). -/
 def IsHolOfWeight (ε : n → ℤˣ) (o : n → ℤ) (u : Φ → n → ℤ)
     (F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ) (ε' : n → ℤˣ := 1) : Prop :=
   ∃ F' : (Φ → Matrix n n ℂ) → ℂ,
     ∀ (h : Φ → TauCeti.Fock.unitaryGroup ε) (b : Φ → Matrix n n ℂ),
       (∀ τ : Φ, Matrix.IsBorelMatrix o (b τ)) →
-      (∀ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagAlg ε' ∧
-        b τ ∈ TauCeti.Fock.blockDiagAlg ε') →
+      (∀ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' ∧
+        b τ ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') →
       let z : Φ → Matrix n n ℂ := fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) * b τ
       AnalyticAt ℂ F' z ∧ F' z = (∏ τ : Φ, Matrix.diagChar (u τ) (b τ)) * F h
 
@@ -139,8 +139,8 @@ theorem isHolOfWeight_iff {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → �
       ∃ F' : (Φ → Matrix n n ℂ) → ℂ,
         ∀ (h : Φ → TauCeti.Fock.unitaryGroup ε) (b : Φ → Matrix n n ℂ),
           (∀ τ : Φ, Matrix.IsBorelMatrix o (b τ)) →
-          (∀ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagAlg ε' ∧
-            b τ ∈ TauCeti.Fock.blockDiagAlg ε') →
+          (∀ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' ∧
+            b τ ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') →
           let z : Φ → Matrix n n ℂ := fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) * b τ
           AnalyticAt ℂ F' z ∧ F' z = (∏ τ : Φ, Matrix.diagChar (u τ) (b τ)) * F h :=
   Iff.rfl
@@ -164,27 +164,26 @@ theorem isHolOfWeight_const_one (ε : n → ℤˣ) (o : n → ℤ) (ε' : n → 
   · exact analyticAt_const
   · simp
 
-/-- A non-degenerate witness: on the one-element index type, with `ε = 1`, the single
+/- A non-degenerate witness: on the one-element index type, with `ε = 1`, the single
 diagonal entry of `h`, raised to the power `k`, is holomorphic of the constant weight
 `fun _ _ ↦ (k : ℤ)`. The extension is the same entry power on tuples of matrices, and the
 transformation factor is genuinely exercised: `Matrix.diagChar (fun _ ↦ (k : ℤ)) b =
 (b 0 0) ^ k`, which is not `1` for general Borel `b`. -/
-theorem isHolOfWeight_finOne_entry_pow (k : ℕ) :
+example (k : ℕ) :
     IsHolOfWeight (n := Fin 1) (Φ := Fin 1) (1 : Fin 1 → ℤˣ) (0 : Fin 1 → ℤ)
       (fun _ _ ↦ (k : ℤ))
       (fun h ↦ (((h 0 : GL (Fin 1) ℂ) : Matrix (Fin 1) (Fin 1) ℂ) 0 0) ^ k) := by
   refine ⟨fun z ↦ (z 0 0 0) ^ k, fun h b _ _ ↦ ⟨?_, ?_⟩⟩
-  · let e1 : (Fin 1 → Matrix (Fin 1) (Fin 1) ℂ) →L[ℂ] Matrix (Fin 1) (Fin 1) ℂ :=
-      ContinuousLinearMap.proj 0
-    let e2 : Matrix (Fin 1) (Fin 1) ℂ →L[ℂ] (Fin 1 → ℂ) :=
-      ContinuousLinearMap.proj 0
-    let e3 : (Fin 1 → ℂ) →L[ℂ] ℂ :=
-      ContinuousLinearMap.proj 0
-    let e : (Fin 1 → Matrix (Fin 1) (Fin 1) ℂ) →L[ℂ] ℂ := e3.comp (e2.comp e1)
+  · let e : (Fin 1 → Matrix (Fin 1) (Fin 1) ℂ) →L[ℂ] ℂ :=
+      (ContinuousLinearMap.proj (0 : Fin 1) : (Fin 1 → ℂ) →L[ℂ] ℂ).comp
+        ((ContinuousLinearMap.proj (0 : Fin 1) :
+            Matrix (Fin 1) (Fin 1) ℂ →L[ℂ] (Fin 1 → ℂ)).comp
+          (ContinuousLinearMap.proj (0 : Fin 1) :
+            (Fin 1 → Matrix (Fin 1) (Fin 1) ℂ) →L[ℂ] Matrix (Fin 1) (Fin 1) ℂ))
     exact (e.analyticAt _).pow k
-  · dsimp only
-    rw [Fin.prod_univ_one, Matrix.diagChar_def, Fin.prod_univ_one, zpow_natCast,
-      Matrix.mul_apply, Fin.sum_univ_one, mul_pow, mul_comm]
+  · simp only [Matrix.mul_apply, Fin.sum_univ_one, Matrix.diagChar_def, Fin.prod_univ_one,
+      zpow_natCast, mul_pow]
+    exact mul_comm _ _
 
 /-- For a sign vector `ε`, a weight `w` and a matrix `b`, the quotient
 `m_{w + c}(b) / m_c(b)` of products of principal minors `m = Matrix.principalMinorProd`,
