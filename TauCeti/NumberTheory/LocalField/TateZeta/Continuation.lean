@@ -272,14 +272,13 @@ theorem exists_differentiable_eqOn_mul_gammaFactor_of_unramified (hψ : Continuo
 
 /-- **Meromorphic continuation of the local zeta integral.** For a locally constant compactly
 supported `f`, `s ↦ z(s, ω; f)` agrees on its half-plane of convergence `re s + r > 0` with a
-meromorphic function on `ℂ`. The proof takes the entire continuation for ramified `ω`
-(`exists_differentiable_eqOn_localZetaIntegral_of_ramified`), and for unramified `ω` an entire
-function plus a multiple of `L(s, ω) = (1 - ω(ϖ) q ^ (-s))⁻¹`
-(`exists_differentiable_localZetaIntegral_eq_add`). -/
+meromorphic function on `ℂ`. -/
 theorem exists_meromorphic_eqOn_localZetaIntegral (ν : Measure Kˣ) [ν.IsHaarMeasure]
     (ω : Kˣ →ₜ* ℂˣ) {f : K → ℂ} (hf : IsLocallyConstant f) (hfc : HasCompactSupport f) :
     ∃ Z : ℂ → ℂ, Meromorphic Z ∧
       EqOn (𝔷[ν] ω f) Z {s | 0 < s.re + characterExponent K ω} := by
+  -- For unramified `ω` the continuation is an entire function plus a multiple of
+  -- `L(s, ω) = (1 - ω(ϖ) q ^ (-s))⁻¹`; for ramified `ω` it is entire.
   by_cases hω : unitFiltration K 0 ≤ ω.ker
   · obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer K
     obtain ⟨P, hP, hfP⟩ := exists_differentiable_localZetaIntegral_eq_add ν ω hf hfc
