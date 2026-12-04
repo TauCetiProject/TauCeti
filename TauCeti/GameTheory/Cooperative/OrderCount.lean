@@ -62,8 +62,7 @@ private lemma count_playerBlock (S : Finset ι) {i : ι} (hi : i ∉ S) (c : Fin
     simp [h]
   have hsum := Function.sum_occCount_eq_card (playerBlock S i)
     (T := univ) (fun _ ↦ mem_univ _)
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero,
-    add_zero, Nat.card_eq_fintype_card] at hsum
+  simp only [Fin.sum_univ_three, Nat.card_eq_fintype_card] at hsum
   fin_cases c <;> grind
 
 omit [DecidableEq ι] in
@@ -92,8 +91,7 @@ private lemma count_positionBlock {S : Finset ι} {i : ι} (hi : i ∉ S) (c : F
     simp [h]
   have hsum := Function.sum_occCount_eq_card (positionBlock (ι := ι) S.card)
     (T := univ) (fun _ ↦ mem_univ _)
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero,
-    add_zero, Nat.card_eq_fintype_card, Fintype.card_fin] at hsum
+  simp only [Fin.sum_univ_three, Nat.card_eq_fintype_card, Fintype.card_fin] at hsum
   fin_cases c <;> grind
 
 private lemma predecessors_eq_iff_blocks (S : Finset ι) {i : ι} (hi : i ∉ S)
@@ -152,6 +150,6 @@ theorem card_orders_predecessors (S : Finset ι) {i : ι} (hi : i ∉ S) :
   dsimp only [u] at hcount
   simp_rw [← Function.occCount_eq_count_map_univ, count_playerBlock S hi] at hcount
   rw [Nat.card_congr (Equiv.subtypeEquivRight (predecessors_eq_iff_blocks S hi))]
-  simpa [u, v, Fin.prod_univ_succ] using hcount
+  simpa [u, v, Fin.prod_univ_three] using hcount
 
 end Finset
