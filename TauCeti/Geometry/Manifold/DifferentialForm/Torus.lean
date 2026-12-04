@@ -383,11 +383,7 @@ theorem torusVolumeForm_fin_two_apply (p : Fin 2 → ℝ) [∀ i, Fact (0 < p i)
 /-- On a two-torus the volume form is the wedge `dt₀ ∧ dt₁` of the two coordinate time forms. -/
 theorem wedge_torusTimeForm_zero_one (p : Fin 2 → ℝ) [∀ i, Fact (0 < p i)] :
     RoughForm.wedge (torusTimeForm p 0).val (torusTimeForm p 1).val = (torusVolumeForm p).val := by
-  funext x
-  ext v
-  have hv : v = ![v 0, v 1] := funext fun i ↦ by fin_cases i <;> rfl
-  rw [hv, RoughForm.wedge_apply_one_one, torusVolumeForm_fin_two_apply]
-  simp [torusTimeForm_apply]
+  rw [torusVolumeForm_def, SmoothForm.coe_wedgeFamily, RoughForm.wedgeFamily_two]
 
 /-- The volume form of the torus has constant coefficients in the product charts: at every point
 it is the same alternating map of `Fin n → ℝ` as at `0`. -/

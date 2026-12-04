@@ -17,12 +17,13 @@ the curvature moment map of the gauge action (`TauCeti.atiyahBottMoment`). The z
 moment map is the space of flat connections, the closed `1`-forms, and its quotient by the gauge
 group is the moduli space `H¹_dR(M) / 2π H¹(M; ℤ)` of flat `U(1)`-connections
 (`TauCeti.flatCircleModuliEquiv`). Its tangent space at every point is `H¹_dR(M)`, and this file
-constructs the symplectic form that Ω induces on it, as symplectic reduction prescribes.
+constructs the alternating bilinear form that Ω induces on it, as symplectic reduction prescribes.
 
 * **The gauge directions are Ω-orthogonal to the flat level.** The infinitesimal gauge
   transformations `ξ_a = -dξ` satisfy `Ω(ξ_a, b) = 0` for every flat direction `b`
   (`TauCeti.atiyahBottForm_circleGaugeGenerator_eq_zero`): by the moment map equation
-  `Ω(ξ_a, b) = ∫_M ξ db`, which vanishes when `db = 0`.
+  `Ω(ξ_a, b) = ∫_M ξ db`, which vanishes when `db = 0`. Among the flat directions they are
+  exactly the exact forms (`TauCeti.exists_circleGaugeGenerator_eq_iff`).
 * **The reduced form.** Ω restricted to the closed forms descends to the bilinear form
 
   `Ω_red([a], [b]) = ∫_M a ∧ b`
@@ -33,9 +34,15 @@ constructs the symplectic form that Ω induces on it, as symplectic reduction pr
   (`TauCeti.deRhamCohomology.eq_atiyahBottForm_iff`), and it is alternating. In particular
   `Ω(a, b) = 0` whenever `a` is exact and `b` closed. Since Ω does not depend on the base
   connection, this one bilinear form is the reduced form at every point of the moduli space.
+  Through the comparison map `H¹_c(M) → H¹_dR(M)` it is the Poincaré pairing
+  (`TauCeti.deRhamCohomology.atiyahBottForm_toDeRhamCohomology`).
+* **The null directions.** Whenever the reduced form is nondegenerate, the null directions of Ω
+  on the flat level are exactly the gauge directions
+  (`TauCeti.forall_atiyahBottForm_eq_zero_iff`), as in regular symplectic reduction.
 
-Nondegeneracy of the reduced form is Poincaré duality in degree one. For the torus it is proved,
-with the explicit formula in holonomy coordinates, in
+Nondegeneracy of the reduced form for a general closed surface, Poincaré duality in degree one,
+is not proved here, so this file does not show that the reduced form is symplectic. For the torus
+nondegeneracy is proved, with the explicit formula in holonomy coordinates, in
 `TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Torus`.
 
 ## Main definitions
@@ -46,10 +53,16 @@ with the explicit formula in holonomy coordinates, in
 
 * `TauCeti.atiyahBottForm_circleGaugeGenerator_eq_zero`: gauge directions are Ω-orthogonal to the
   flat connections.
+* `TauCeti.exists_circleGaugeGenerator_eq_iff`: a flat direction is a gauge direction exactly
+  when its de Rham class vanishes.
 * `TauCeti.deRhamCohomology.atiyahBottForm_mk`: `Ω_red([a], [b]) = Ω(a, b)` for flat `a`, `b`.
 * `TauCeti.deRhamCohomology.eq_atiyahBottForm_iff`: the reduced form is the only bilinear form on
   `H¹_dR(M)` with this property.
 * `TauCeti.deRhamCohomology.atiyahBottForm_isAlt`: the reduced form is alternating.
+* `TauCeti.deRhamCohomology.atiyahBottForm_toDeRhamCohomology`: the reduced form is the Poincaré
+  pairing.
+* `TauCeti.forall_atiyahBottForm_eq_zero_iff`: if the reduced form is nondegenerate, the kernel of
+  Ω on the flat level is the gauge directions.
 
 ## References
 
@@ -80,6 +93,18 @@ theorem atiyahBottForm_circleGaugeGenerator_eq_zero (ξ : C^∞⟮I, M; ℝ⟯) 
   rw [atiyahBottForm_circleGaugeGenerator,
     (atiyahBottMoment_eq_zero_iff o).2 ((mem_closedForms_iff_mextDerivₗ_eq_zero I b).1 hb),
     LinearMap.zero_apply]
+
+omit [FiniteDimensional ℝ E] [CompactSpace M] [BoundarylessManifold I M] [T2Space M] in
+/-- **The gauge directions among the flat directions are the exact forms.** A closed `1`-form `a`
+is an infinitesimal gauge transformation `ξ_a = -dξ` exactly when its de Rham class vanishes. -/
+theorem exists_circleGaugeGenerator_eq_iff (a : closedForms I M 1) :
+    (∃ ξ : C^∞⟮I, M; ℝ⟯, ξ.circleGaugeGenerator = a.val) ↔ deRhamCohomology.mk I 1 a = 0 := by
+  rw [deRhamCohomology.mk_eq_zero_iff, exactForms_succ, LinearMap.mem_range]
+  refine ⟨fun ⟨ξ, hξ⟩ ↦ ⟨-SmoothForm.ofFunction ξ, by
+    rw [map_neg, ← hξ, ContMDiffMap.circleGaugeGenerator_def]⟩, fun ⟨ψ, hψ⟩ ↦ ?_⟩
+  -- `a = dψ` for a smooth function `ψ`, so `a = ξ_a` for `ξ = -ψ`.
+  refine ⟨show C^∞⟮I, M; ℝ⟯ from ⟨_, (-ψ).contMDiff_apply_zero⟩, ?_⟩
+  rw [ContMDiffMap.circleGaugeGenerator_def, ← SmoothForm.eq_ofFunction, map_neg, neg_neg, hψ]
 
 namespace deRhamCohomology
 
@@ -121,6 +146,33 @@ theorem atiyahBottForm_isAlt : (atiyahBottForm o).IsAlt := fun x ↦ by
   rw [atiyahBottForm_mk]
   exact TauCeti.atiyahBottForm_isAlt o a.val
 
+/-- **The reduced form is the Poincaré pairing.** On a closed surface every closed form is
+compactly supported, and the reduced Atiyah–Bott form of a class `x` and the image of a compactly
+supported class `y` under the comparison map `H¹_c(M) → H¹_dR(M)`, which is bijective here
+(`TauCeti.compactlySupportedDeRhamCohomology.toDeRhamCohomology_bijective`), is the Poincaré
+pairing `TauCeti.poincarePairing` of `x` and `y`. -/
+theorem atiyahBottForm_toDeRhamCohomology (x : deRhamCohomology I M 1)
+    (y : compactlySupportedDeRhamCohomology I M 1) :
+    atiyahBottForm o x (compactlySupportedDeRhamCohomology.toDeRhamCohomology I M 1 y) =
+      poincarePairing I M o x y := by
+  obtain ⟨a, rfl⟩ := mk_surjective I 1 x
+  obtain ⟨b, rfl⟩ := compactlySupportedDeRhamCohomology.mk_surjective I 1 y
+  rw [compactlySupportedDeRhamCohomology.toDeRhamCohomology_mk, atiyahBottForm_mk,
+    poincarePairing_mk, TauCeti.atiyahBottForm_apply]
+
 end deRhamCohomology
+
+/-- **The kernel of Ω on the flat level is the gauge directions**, whenever the reduced form is
+nondegenerate: a flat direction `a` is Ω-orthogonal to every flat direction exactly when it is an
+infinitesimal gauge transformation `ξ_a = -dξ`, a tangent vector of the gauge orbit. -/
+theorem forall_atiyahBottForm_eq_zero_iff (h : (deRhamCohomology.atiyahBottForm o).Nondegenerate)
+    (a : closedForms I M 1) :
+    (∀ b : closedForms I M 1, atiyahBottForm o a.val b.val = 0) ↔
+      ∃ ξ : C^∞⟮I, M; ℝ⟯, ξ.circleGaugeGenerator = a.val := by
+  rw [exists_circleGaugeGenerator_eq_iff]
+  refine ⟨fun hb ↦ h.1 _ fun y ↦ ?_, fun ha b ↦ ?_⟩
+  · obtain ⟨b, rfl⟩ := deRhamCohomology.mk_surjective I 1 y
+    rw [deRhamCohomology.atiyahBottForm_mk, hb b]
+  · rw [← deRhamCohomology.atiyahBottForm_mk, ha, map_zero, LinearMap.zero_apply]
 
 end TauCeti

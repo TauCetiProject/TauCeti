@@ -205,8 +205,8 @@ theorem deRhamCohomology.atiyahBottForm_torus_nondegenerate :
   have h₀ := hx ((deRhamCohomology.torusPeriodEquiv p).symm (Pi.single 1 1))
   have h₁ := hx ((deRhamCohomology.torusPeriodEquiv p).symm (Pi.single 0 1))
   simp only [deRhamCohomology.atiyahBottForm_torus_apply, LinearEquiv.apply_symm_apply] at h₀ h₁
-  simp only [Pi.single_apply, Fin.one_eq_zero_iff, OfNat.ofNat_ne_one, ite_false, ite_true,
-    mul_zero, mul_one, sub_zero, zero_sub, neg_eq_zero, Fin.zero_eq_one_iff] at h₀ h₁
+  simp only [Pi.single_eq_same, Pi.single_eq_of_ne zero_ne_one, Pi.single_eq_of_ne one_ne_zero,
+    mul_one, mul_zero, sub_zero, zero_sub, neg_eq_zero] at h₀ h₁
   rw [← (deRhamCohomology.torusPeriodEquiv p).map_eq_zero_iff]
   funext i
   fin_cases i
@@ -221,24 +221,8 @@ theorem forall_atiyahBottForm_torus_eq_zero_iff
     (∀ b : closedForms (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i)) 1,
         atiyahBottForm (torusOrientation p) a.val b.val = 0) ↔
       ∃ ξ : C^∞⟮ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ), ∀ i, AddCircle (p i); ℝ⟯,
-        ξ.circleGaugeGenerator = a.val := by
-  refine ⟨fun h ↦ ?_, fun ⟨ξ, hξ⟩ b ↦
-    hξ ▸ atiyahBottForm_circleGaugeGenerator_eq_zero _ ξ b.property⟩
-  -- The class of `a` pairs trivially with every class, so it vanishes and `a = df`.
-  have ha : deRhamCohomology.mk _ 1 a = 0 :=
-    (deRhamCohomology.atiyahBottForm_torus_nondegenerate p).1 _ fun y ↦ by
-      obtain ⟨b, rfl⟩ := deRhamCohomology.mk_surjective _ 1 y
-      rw [deRhamCohomology.atiyahBottForm_mk, h b]
-  rw [deRhamCohomology.mk_eq_zero_iff, exactForms_succ, LinearMap.mem_range] at ha
-  obtain ⟨ψ, hψ⟩ := ha
-  -- `a = dψ` for a smooth function `ψ`, so `a = ξ_a` for `ξ = -ψ`.
-  let ξ : C^∞⟮ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ), ∀ i, AddCircle (p i); ℝ⟯ :=
-    ⟨fun y ↦ -ψ.val y 0, ψ.contMDiff_apply_zero.neg⟩
-  have hξ : SmoothForm.ofFunction ξ = -ψ :=
-    Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
-      rw [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, Subsingleton.elim v 0]
-      simp [ξ]
-  exact ⟨ξ, by rw [ContMDiffMap.circleGaugeGenerator_def, hξ, map_neg, neg_neg, hψ]⟩
+        ξ.circleGaugeGenerator = a.val :=
+  forall_atiyahBottForm_eq_zero_iff _ (deRhamCohomology.atiyahBottForm_torus_nondegenerate p) a
 
 end Form
 
