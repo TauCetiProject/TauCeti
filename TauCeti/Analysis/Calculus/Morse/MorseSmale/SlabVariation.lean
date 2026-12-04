@@ -40,8 +40,8 @@ for all parameters outside a nowhere dense set.
   of a trajectory from a point at level `t ≤ t₁` to a point at level `t ≥ t₂` takes the value
   `(t₁ + t₂) / 2` by the intermediate value theorem, and there the derivative of `F` in the time
   direction is `-C t (1 - t²) + ∂ₜ f < 0`
-  (`TauCeti.exists_snd_mem_Ioo_of_tendsto`,
-  `TauCeti.gradient_continuationPotential_comp_ofLp_ne_zero`), so the gradient does not vanish.
+  (`TauCeti.gradient_continuationPotential_comp_ofLp_ne_zero`), so the gradient does not vanish
+  (`TauCeti.exists_slab_mem_nhds_and_gradient_continuationPotential_comp_ofLp_ne_zero`).
 * **Surjectivity.** Potential variations localized near a regular point of a trajectory make the
   universal linearization onto (`TauCeti.range_trajectoryOperator_sup_potentialVariations_eq_top`);
   applied at the crossing point with the slab as localizing set this gives
@@ -56,6 +56,7 @@ for all parameters outside a nowhere dense set.
   `f + ∑ cᵢ hᵢ` satisfies the slab condition whenever every `|cᵢ| ≤ ε`
   (`IsCompact.exists_pos_forall_fderiv_add_apply_lt`,
   `TauCeti.exists_pos_forall_fderiv_add_sum_apply_lt`,
+  `TauCeti.exists_pos_forall_fderiv_add_sum_slab_lt`,
   `TauCeti.exists_slab_potentialVariations_range_trajectoryOperator_sup_span_eq_top`). This keeps
   the perturbed family of paths inside the space of admissible continuation data.
 * **Local parametric transversality.** The linearized operator along a continuation trajectory
@@ -124,14 +125,18 @@ theorem gradient_continuationPotential_comp_ofLp_ne_zero {z : WithLp 2 (E × ℝ
     WithLp.prodContinuousLinearEquiv_apply, zero_apply] at this
   exact hneg.ne this
 
-omit [CompleteSpace E] in
-/-- **A continuation trajectory crosses the free slab.** A continuous path in the `L²` product
-`WithLp 2 (E × ℝ)` from a point at level `t ≤ t₁` at `-∞` to a point at level `t ≥ t₂` at `+∞`,
-with `t₁ < t₂`, passes through the open slab `t₁ < t < t₂`. -/
-theorem exists_snd_mem_Ioo_of_tendsto {γ : ℝ → WithLp 2 (E × ℝ)} (hγ : Continuous γ)
+/-- **A continuation trajectory crosses the free slab at a regular point.** Let `t₁ < t₂`, let `f`
+be differentiable with `∂ₜ f < C t (1 - t²)` on the free slab `t₁ < t < t₂`, and let `γ` be a
+continuous path in the `L²` product `WithLp 2 (E × ℝ)` from a point at level `t ≤ t₁` at `-∞` to a
+point at level `t ≥ t₂` at `+∞`. Then `γ` passes through the open free slab at a point `γ s₀` where
+the gradient of the continuation potential does not vanish. -/
+theorem exists_slab_mem_nhds_and_gradient_continuationPotential_comp_ofLp_ne_zero
+    (hf : Differentiable ℝ f) {γ : ℝ → WithLp 2 (E × ℝ)} (hγ : Continuous γ)
     {a b : WithLp 2 (E × ℝ)} (hbot : Tendsto γ atBot (𝓝 a)) (htop : Tendsto γ atTop (𝓝 b))
-    {t₁ t₂ : ℝ} (hat : a.snd ≤ t₁) (ht : t₁ < t₂) (htb : t₂ ≤ b.snd) :
-    ∃ s, (γ s).snd ∈ Ioo t₁ t₂ := by
+    {t₁ t₂ : ℝ} (hat : a.snd ≤ t₁) (ht : t₁ < t₂) (htb : t₂ ≤ b.snd)
+    (hlt : ∀ z : E × ℝ, z.2 ∈ Ioo t₁ t₂ → fderiv ℝ f z (0, 1) < C * z.2 * (1 - z.2 ^ 2)) :
+    ∃ s₀, {z : WithLp 2 (E × ℝ) | z.snd ∈ Ioo t₁ t₂} ∈ 𝓝 (γ s₀) ∧
+      ∇ (continuationPotential C f ∘ WithLp.ofLp) (γ s₀) ≠ 0 := by
   -- The time component of `γ` takes the value `(t₁ + t₂) / 2` by the intermediate value theorem.
   have hsnd : Continuous fun z : WithLp 2 (E × ℝ) ↦ z.snd := (WithLp.sndL 2 ℝ E ℝ).continuous
   obtain ⟨s₀, hmid⟩ : (t₁ + t₂) / 2 ∈ range fun s ↦ (γ s).snd :=
@@ -140,10 +145,35 @@ theorem exists_snd_mem_Ioo_of_tendsto {γ : ℝ → WithLp 2 (E × ℝ)} (hγ : 
         (eventually_lt_nhds (show a.snd < (t₁ + t₂) / 2 by linarith))).exists.imp fun _ h ↦ h.le)
       ((((hsnd.tendsto b).comp htop).eventually
         (eventually_gt_nhds (show (t₁ + t₂) / 2 < b.snd by linarith))).exists.imp fun _ h ↦ h.le)
-  refine ⟨s₀, ?_⟩
-  simp only at hmid
-  rw [hmid]
-  constructor <;> linarith
+  have hs₀ : (γ s₀).snd ∈ Ioo t₁ t₂ := by
+    simp only at hmid
+    rw [hmid]
+    constructor <;> linarith
+  exact ⟨s₀, (isOpen_Ioo.preimage hsnd).mem_nhds hs₀,
+    gradient_continuationPotential_comp_ofLp_ne_zero (hf _)
+      (by simpa using hlt (γ s₀).ofLp (by simpa using hs₀))⟩
+
+omit [CompleteSpace E] in
+/-- **Small slab variations keep the slab condition.** Let `f` be `C¹` with
+`∂ₜ f < C t (1 - t²)` on a set `S` containing the free slab `t₁ < t < t₂`, and let `h₁, …, hₘ` be
+compactly supported `C¹` functions on the `L²` product `WithLp 2 (E × ℝ)` supported in the free
+slab. There is `ε > 0` such that the path `f + ∑ cᵢ hᵢ` still satisfies the slab condition on `S`
+whenever every `|cᵢ| ≤ ε`. -/
+theorem exists_pos_forall_fderiv_add_sum_slab_lt (hf : ContDiff ℝ 1 f) {t₁ t₂ : ℝ}
+    {S : Set (E × ℝ)} (hS : ∀ z : E × ℝ, z.2 ∈ Ioo t₁ t₂ → z ∈ S)
+    (hlt : ∀ z ∈ S, fderiv ℝ f z (0, 1) < C * z.2 * (1 - z.2 ^ 2)) {m : ℕ}
+    {h : Fin m → WithLp 2 (E × ℝ) → ℝ} (hh : ∀ i, ContDiff ℝ 1 (h i))
+    (hc : ∀ i, HasCompactSupport (h i)) (hsupp : ∀ i, tsupport (h i) ⊆ {z | z.snd ∈ Ioo t₁ t₂}) :
+    ∃ ε > 0, ∀ c : Fin m → ℝ, (∀ i, |c i| ≤ ε) → ∀ z ∈ S,
+      fderiv ℝ (f + fun z ↦ ∑ i, c i * h i (WithLp.toLp 2 z)) z (0, 1) <
+        C * z.2 * (1 - z.2 ^ 2) := by
+  -- The variations read on `E × ℝ` are compactly supported in the free slab.
+  set e := WithLp.prodContinuousLinearEquiv 2 ℝ E ℝ
+  exact exists_pos_forall_fderiv_add_sum_apply_lt hf (φ := fun z ↦ C * z.2 * (1 - z.2 ^ 2))
+    (by fun_prop) hlt (h := fun i z ↦ h i (WithLp.toLp 2 z))
+    (fun i ↦ (hh i).comp WithLp.contDiff_toLp) (fun i ↦ (hc i).comp_homeomorph e.symm.toHomeomorph)
+    fun i z hz ↦ hS _ (by
+      simpa [e] using hsupp i (tsupport_comp_subset_preimage (h i) e.symm.continuous hz))
 
 /-! ### Surjectivity of the universal linearization -/
 
@@ -171,13 +201,10 @@ theorem range_trajectoryOperator_sup_potentialVariations_slab_eq_top {n : ℕ∞
     (hlt : ∀ z : E × ℝ, z.2 ∈ Ioo t₁ t₂ → fderiv ℝ f z (0, 1) < C * z.2 * (1 - z.2 ^ 2)) :
     (WeakDerivStep.trajectoryOperator (p := 2) AL).range ⊔
       potentialVariations γ n {z | z.snd ∈ Ioo t₁ t₂} = ⊤ := by
-  obtain ⟨s₀, hs₀⟩ := exists_snd_mem_Ioo_of_tendsto hγ.continuous hbot htop hat ht htb
-  have hcrit : ∇ (continuationPotential C f ∘ WithLp.ofLp) (γ s₀) ≠ 0 :=
-    gradient_continuationPotential_comp_ofLp_ne_zero (hf.differentiable
-      (by exact_mod_cast (zero_lt_two.trans_le hn).ne') _)
-      (by simpa using hlt (γ s₀).ofLp (by simpa using hs₀))
-  have hU : {z : WithLp 2 (E × ℝ) | z.snd ∈ Ioo t₁ t₂} ∈ 𝓝 (γ s₀) :=
-    (isOpen_Ioo.preimage (WithLp.sndL 2 ℝ E ℝ).continuous).mem_nhds hs₀
+  obtain ⟨s₀, hU, hcrit⟩ :=
+    exists_slab_mem_nhds_and_gradient_continuationPotential_comp_ofLp_ne_zero
+      (hf.differentiable (by exact_mod_cast (zero_lt_two.trans_le hn).ne')) hγ.continuous hbot
+      htop hat ht htb hlt
   exact range_trajectoryOperator_sup_potentialVariations_eq_top
     (hf.continuationPotential.comp WithLp.contDiff_ofLp) hn hγ ha hb hbot htop hAL hU hcrit
 
@@ -235,15 +262,8 @@ theorem exists_slab_potentialVariations_range_trajectoryOperator_sup_span_eq_top
   have hg : range g = t :=
     (EquivLike.range_comp (Subtype.val : t → _) t.equivFin.symm).trans Subtype.range_coe
   choose h hh using fun i ↦ htG (t.equivFin.symm i).property
-  -- The variations read on `E × ℝ` are compactly supported in the free slab.
-  set e := WithLp.prodContinuousLinearEquiv 2 ℝ E ℝ
-  obtain ⟨ε, hε, hsmall⟩ := exists_pos_forall_fderiv_add_sum_apply_lt (hf.of_le hn1)
-    (φ := fun z ↦ C * z.2 * (1 - z.2 ^ 2)) (by fun_prop) hlt
-    (h := fun i z ↦ h i (WithLp.toLp 2 z))
-    (fun i ↦ ((hh i).1.of_le hn1).comp WithLp.contDiff_toLp)
-    (fun i ↦ (hh i).2.1.comp_homeomorph e.symm.toHomeomorph)
-    fun i z hz ↦ hS _ (by
-      simpa [e] using (hh i).2.2.1 (tsupport_comp_subset_preimage (h i) e.symm.continuous hz))
+  obtain ⟨ε, hε, hsmall⟩ := exists_pos_forall_fderiv_add_sum_slab_lt (hf.of_le hn1) hS hlt
+    (fun i ↦ (hh i).1.of_le hn1) (fun i ↦ (hh i).2.1) fun i ↦ (hh i).2.2.1
   exact ⟨t.card, h, g, hh, hg ▸ hspan, ε, hε, hsmall⟩
 
 /-! ### Local parametric transversality -/
@@ -299,25 +319,17 @@ theorem exists_slab_potentialVariations_isNowhereDense_forall_surjective_traject
             Surjective (WeakDerivStep.trajectoryOperator (p := 2) A) := by
   have hn1 : (1 : WithTop ℕ∞) ≤ k + 2 := by exact_mod_cast le_add_self
   -- The trajectory crosses the free slab at a regular point of the continuation potential.
-  obtain ⟨s₀, hs₀⟩ := exists_snd_mem_Ioo_of_tendsto hγ.continuous hbot htop hat ht htb
-  have hcrit : ∇ (continuationPotential C f ∘ WithLp.ofLp) (γ s₀) ≠ 0 :=
-    gradient_continuationPotential_comp_ofLp_ne_zero
-      ((hf.of_le hn1).differentiable one_ne_zero _) (hlt _ (hS _ hs₀))
-  have hU : {z : WithLp 2 (E × ℝ) | z.snd ∈ Ioo t₁ t₂} ∈ 𝓝 (γ s₀) :=
-    (isOpen_Ioo.preimage (WithLp.sndL 2 ℝ E ℝ).continuous).mem_nhds hs₀
+  obtain ⟨s₀, hU, hcrit⟩ :=
+    exists_slab_mem_nhds_and_gradient_continuationPotential_comp_ofLp_ne_zero
+      ((hf.of_le hn1).differentiable one_ne_zero) hγ.continuous hbot htop hat ht htb
+      fun z hz ↦ hlt z (hS z hz)
   -- Local transversality under potential variations localized in the free slab.
   obtain ⟨m, h, hh, Q, hQ, B, hB, hQB⟩ :=
     hγ.exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator_perturb
       (hf.continuationPotential.comp WithLp.contDiff_ofLp) ha hb hbot htop hk hU hcrit
   -- Small multiples of these variations keep the slab condition.
-  set e := WithLp.prodContinuousLinearEquiv 2 ℝ E ℝ
-  obtain ⟨ε, hε, hsmall⟩ := exists_pos_forall_fderiv_add_sum_apply_lt (hf.of_le hn1)
-    (φ := fun z ↦ C * z.2 * (1 - z.2 ^ 2)) (by fun_prop) hlt
-    (h := fun i z ↦ h i (WithLp.toLp 2 z))
-    (fun i ↦ ((hh i).1.of_le hn1).comp WithLp.contDiff_toLp)
-    (fun i ↦ (hh i).2.1.comp_homeomorph e.symm.toHomeomorph)
-    fun i z hz ↦ hS _ (by
-      simpa [e] using (hh i).2.2.1 (tsupport_comp_subset_preimage (h i) e.symm.continuous hz))
+  obtain ⟨ε, hε, hsmall⟩ := exists_pos_forall_fderiv_add_sum_slab_lt (hf.of_le hn1) hS hlt
+    (fun i ↦ (hh i).1.of_le hn1) (fun i ↦ (hh i).2.1) fun i ↦ (hh i).2.2.1
   -- The perturbed potential is the continuation potential of the perturbed path.
   have hF (c : Fin m → ℝ) : continuationPotential C (f + fun z ↦ ∑ i, c i * h i (WithLp.toLp 2 z))
       ∘ WithLp.ofLp = perturb (continuationPotential C f ∘ WithLp.ofLp) h (WithLp.toLp 2 c) := by
