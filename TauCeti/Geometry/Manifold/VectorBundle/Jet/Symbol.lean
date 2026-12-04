@@ -222,26 +222,17 @@ theorem trivializationAt_ofTop {x₀ y : M} (hy : y ∈ FirstJetBundle.baseSet (
     (A : ContinuousMultilinearMap 𝕜 (fun _ : Fin r ↦ TangentSpace I y) (V y)) :
     (trivializationAt (SymmetricJet 𝕜 E F r) (JetBundle I F V r) x₀ ⟨y, ofTop I F V r y A⟩).2 =
       SymmetricJet.ofTop 𝕜 E F r (ContinuousMultilinearMap.inCoordinates E F x₀ y x₀ y A) := by
-  have hyy := mem_baseSet_trivializationAt F V y
-  have hy₀ := ((FirstJetBundle.mem_baseSet_iff F V).1 hy).1
-  -- Changing the trivialization of `V` from `y` to `x₀` after reading in the one at `y` is
-  -- reading in the one at `x₀`.
-  have hL (w : V y) : (trivializationAt F V y).coordChangeL 𝕜 (trivializationAt F V x₀) y
-      ((trivializationAt F V y).continuousLinearMapAt 𝕜 y w) =
-        (trivializationAt F V x₀).continuousLinearMapAt 𝕜 y w := by
-    rw [Trivialization.coordChangeL_apply _ _ ⟨hyy, hy₀⟩,
-      Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ hyy,
-      Trivialization.symm_apply_apply_mk _ hyy,
-      Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ hy₀]
   rw [trivializationAt_apply_snd, ofTop_apply,
     coordChange_ofTop (FirstJetBundle.mem_baseSet_self (H := H) F V y) hy,
-    ContinuousMultilinearMap.inCoordinates,
+    ← ContinuousMultilinearMap.coordChangeL_comp_inCoordinates E F A
+      (mem_baseSet_trivializationAt F V y) ((FirstJetBundle.mem_baseSet_iff F V).1 hy).1]
+  -- Both sides read `A` in the trivialization of `V` at `y`, and the tangent coordinate change is
+  -- the inverse of the trivialization of `TM` at `x₀`; they agree up to unfolding
+  -- `TangentSpace I y` to `E`.
+  simp only [ContinuousMultilinearMap.inCoordinates,
     TangentBundle.symmL_trivializationAt_eq_core ((FirstJetBundle.mem_baseSet_iff F V).1 hy).2,
     tangentBundleCore_coordChange_achart, I.range_eq_univ, fderivWithin_univ]
-  -- Both sides apply `A` to the same tangent vectors and differ only in the trivialization of `V`.
-  congr 1
-  ext v
-  exact hL _
+  rfl
 
 /-- **The inclusion of the top-order jets is smooth**: `ofTop` is a `C^n` map from the total space
 of the bundle of continuous multilinear maps `TM × ⋯ × TM → V` to the total space of `JᵣV`, for
