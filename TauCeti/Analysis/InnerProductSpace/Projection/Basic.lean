@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.Projection
 
 /-!
@@ -805,8 +806,7 @@ theorem commute_starProjection_orthogonal_iff {U : Submodule 𝕜 E} [U.HasOrtho
 theorem apply_mem_of_commute_starProjection {U : Submodule 𝕜 E} [U.HasOrthogonalProjection]
     {y : E →L[𝕜] E} (hy : Commute U.starProjection y) {x : E} (hx : x ∈ U) :
     y x ∈ U := by
-  rw [← U.starProjection_eq_self_iff, ← _root_.mul_apply_eq_comp, hy.eq,
-    _root_.mul_apply_eq_comp, U.starProjection_eq_self_iff.2 hx]
+  rw [← U.starProjection_eq_self_iff, hy.apply_apply, U.starProjection_eq_self_iff.2 hx]
 
 end Commute
 

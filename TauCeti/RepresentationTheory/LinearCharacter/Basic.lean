@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Character
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Simple.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # One-dimensional representations from linear characters
@@ -329,8 +330,8 @@ theorem exists_character_eq_of_commute [Field k] [IsAlgClosed k] [Group G] (W : 
     ∃ χ : G →* kˣ, W.character = fun g => (χ g : k) := by
   have hW := FDRep.isIrreducible_of_simple W
   have : Nontrivial W := hW.nontrivial
-  choose c hc using fun g => hW.exists_forall_apply_eq_smul (W.ρ g) fun h v => by
-    rw [← mul_apply_eq_comp, (hcomm g h).eq, mul_apply_eq_comp]
+  choose c hc using fun g => hW.exists_forall_apply_eq_smul (W.ρ g) fun h v =>
+    (hcomm g h).apply_apply v
   obtain ⟨v, hv⟩ := exists_ne (0 : W)
   -- The line through `v` is stable, hence everything: `W` is one-dimensional.
   have hev : ∀ g, ∃ a : k, W.ρ g v = a • v := fun g => ⟨c g, hc g v⟩
