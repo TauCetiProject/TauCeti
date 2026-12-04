@@ -125,8 +125,8 @@ form. -/
 theorem mapCoeff_liftForm :
     SmoothForm.mapCoeff (e : EK →L[ℝ] EG × EH) (liftForm hf e A A') =
       SmoothForm.mpullback f hf (prodForm A A') := by
-  rw [liftForm, ← LinearMap.comp_apply, ← SmoothForm.mapCoeff_comp,
-    ContinuousLinearEquiv.coe_comp_coe_symm, SmoothForm.mapCoeff_id, LinearMap.id_apply]
+  rw [liftForm, SmoothForm.mapCoeff_mapCoeff, ContinuousLinearEquiv.coe_comp_coe_symm,
+    SmoothForm.mapCoeff_id, LinearMap.id_apply]
 
 /-- **Forms from the base pull back to forms from the base.** If `f` covers the identity of `B`
 and a smooth map `g` from the fibre product to a manifold `M` covers the identity of `B` through
@@ -163,8 +163,7 @@ theorem liftForm_add_mpullback_proj_left
     (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) (fun y ↦ by
       simp only [ManifoldTotalSpace.proj, ManifoldTotalSpace.homeomorph_symm_fiberwiseMap]) b
   rw [liftForm, liftForm, prodForm_add_left, map_add, map_add, SmoothForm.mpullback_mapCoeff, key,
-    ← LinearMap.comp_apply (SmoothForm.mapCoeff (e.symm : EG × EH →L[ℝ] EK))
-      (SmoothForm.mapCoeff (ContinuousLinearMap.inl ℝ EG EH)), ← SmoothForm.mapCoeff_comp]
+    SmoothForm.mapCoeff_mapCoeff]
 
 /-- **Changing the second connection by a form from the base.** If `f` covers the identity of
 `B`, then replacing `A'` by `A' + π_Q^* a` for an `EH`-valued one-form `a` on `B` adds to the lift
@@ -182,8 +181,7 @@ theorem liftForm_add_mpullback_proj_right
     (ManifoldTotalSpace.contMDiff_proj ∞ H Q IB IH) (fun y ↦ by
       simp only [ManifoldTotalSpace.proj, ManifoldTotalSpace.homeomorph_symm_fiberwiseMap]) a
   rw [liftForm, liftForm, prodForm_add_right, map_add, map_add, SmoothForm.mpullback_mapCoeff, key,
-    ← LinearMap.comp_apply (SmoothForm.mapCoeff (e.symm : EG × EH →L[ℝ] EK))
-      (SmoothForm.mapCoeff (ContinuousLinearMap.inr ℝ EG EH)), ← SmoothForm.mapCoeff_comp]
+    SmoothForm.mapCoeff_mapCoeff]
 
 end FiberProd
 

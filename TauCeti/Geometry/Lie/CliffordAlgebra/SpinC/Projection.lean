@@ -242,10 +242,7 @@ theorem realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_of
         ((ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC v) =
       (0, (2 : ℝ) • v) := by
   have hι : MDifferentiableAt (𝓡 1) IC (ofCircle (realCliffordForm n 0) hQ) 1 :=
-    funext (ofCircleContinuousMonoidHom_apply (realCliffordForm n 0) hQ) ▸
-      (TauCeti.Lie.contMDiff_of_continuous_monoidHom (I := 𝓡 1) (I' := IC)
-        (ofCircleContinuousMonoidHom _ hQ) (ofCircleContinuousMonoidHom _ hQ).continuous 1)
-        |>.mdifferentiableAt (by simp)
+    (contMDiff_realOfCircle n hQ 1).mdifferentiableAt (by simp)
   have hφ : MDifferentiableAt IC IT (realToSpecialOrthogonalProdDetSmoothRange n hQ :
       G →* SpecialOrthogonalUnitsRange(n) × Circle) 1 :=
     (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1).mdifferentiableAt
