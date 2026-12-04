@@ -30,7 +30,7 @@ variable (G : OrientedGraphWithLegs)
 
 /-- A nonzero endpoint difference can occur only on a non-loop edge incident to a vertex
 in the support of the given function, with missing endpoints evaluated at zero. -/
-theorem support_sub_subset_incident {M : Type*} [AddGroup M]
+private theorem support_sub_subset_incident {M : Type*} [AddGroup M]
     (c : G.Vertex → M) :
     Function.support (fun e ↦ (G.tgt? e).elim 0 c - (G.src? e).elim 0 c) ⊆
       ⋃ v ∈ Function.support c,
@@ -55,15 +55,20 @@ noncomputable def compactlySupportedCoboundary (h : G.LocallyFiniteNonLoop) :
   let d : (G.Vertex →₀ M) →ₗ[R] (G.Edge → M) :=
     LinearMap.pi (fun e ↦ (G.tgt? e).finsuppLapply) -
       LinearMap.pi (fun e ↦ (G.src? e).finsuppLapply)
-  let i : (G.Edge →₀ M) →ₗ[R] (G.Edge → M) := Finsupp.lcoeFun
-  have hr (c : G.Vertex →₀ M) : d c ∈ i.range := by
-    have hs : (Function.support (d c)).Finite := by
-      simp only [d, LinearMap.sub_apply, Pi.sub_def, LinearMap.pi_apply, Option.finsuppLapply_apply]
-      exact (c.hasFiniteSupport.biUnion fun v _ ↦ (G.LocallyFiniteNonLoop_iff.mp h) v).subset
-        (G.support_sub_subset_incident c)
-    exact ⟨Finsupp.ofSupportFinite (d c) hs, rfl⟩
-  have hi : Function.Injective i := fun _ _ heq ↦ DFunLike.coe_injective heq
-  (LinearEquiv.ofInjective i hi).symm.toLinearMap ∘ₗ d.codRestrict i.range hr
+  have hs (c : G.Vertex →₀ M) : (Function.support (d c)).Finite := by
+    simp only [d, LinearMap.sub_apply, Pi.sub_def, LinearMap.pi_apply, Option.finsuppLapply_apply]
+    exact (c.hasFiniteSupport.biUnion fun v _ ↦ (G.locallyFiniteNonLoop_iff.mp h) v).subset
+      (G.support_sub_subset_incident c)
+  { toFun := fun c ↦ Finsupp.ofSupportFinite (d c) (hs c)
+    map_add' := by
+      intro c c'
+      ext e
+      simp only [Finsupp.ofSupportFinite_coe, Finsupp.add_apply, map_add, Pi.add_apply]
+    map_smul' := by
+      intro a c
+      ext e
+      simp only [Finsupp.ofSupportFinite_coe, Finsupp.smul_apply, map_smul, Pi.smul_apply,
+        RingHom.id_apply] }
 
 variable (h : G.LocallyFiniteNonLoop)
 
@@ -72,11 +77,10 @@ variable (h : G.LocallyFiniteNonLoop)
 theorem compactlySupportedCoboundary_apply (c : G.Vertex →₀ M) (e : G.Edge) :
     G.compactlySupportedCoboundary R M h c e =
       (G.tgt? e).elim 0 c - (G.src? e).elim 0 c := by
-  rw [← Finsupp.lcoeFun_apply (R := R) (G.compactlySupportedCoboundary R M h c)]
-  rw [compactlySupportedCoboundary, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  refine (congrFun (LinearEquiv.ofInjective_symm_apply _ _) e).trans ?_
-  refine (congrFun (LinearMap.codRestrict_apply _ _ _) e).trans ?_
-  simp only [LinearMap.sub_apply, Pi.sub_apply, LinearMap.pi_apply, Option.finsuppLapply_apply]
+  rw [compactlySupportedCoboundary]
+  simp only [LinearMap.coe_mk, AddHom.coe_mk,
+    Finsupp.ofSupportFinite_coe, LinearMap.sub_apply, Pi.sub_apply, LinearMap.pi_apply,
+    Option.finsuppLapply_apply]
 
 /-- Degree-zero compactly supported cohomology `H0c` is the kernel of the coboundary. -/
 noncomputable abbrev H0c := (G.compactlySupportedCoboundary R M h).ker
@@ -100,12 +104,12 @@ theorem mem_H0c_iff {c : G.Vertex →₀ M} :
   rw [ker]
   constructor
   · intro hc
-    exact ⟨fun e ↦ by simpa only [tgt?_compact, src?_compact, Option.elim_some] using hc e,
+    exact ⟨fun e ↦ by
+      simpa only [G.tgt?_of_mem e.property, G.src?_of_mem e.property, Option.elim_some] using hc e,
       fun e ↦ (leg e).mp (hc e)⟩
   · rintro ⟨hc, hl⟩ e
     by_cases he : e ∈ G.compactEdges
-    · simpa only [tgt?_compact G ⟨e, he⟩, src?_compact G ⟨e, he⟩, Option.elim_some] using
-        hc ⟨e, he⟩
+    · simpa only [G.tgt?_of_mem he, G.src?_of_mem he, Option.elim_some] using hc ⟨e, he⟩
     · exact (leg ⟨e, he⟩).mpr (hl ⟨e, he⟩)
 
 /-- A finitely supported edge cochain is in the range of the coboundary exactly when it is

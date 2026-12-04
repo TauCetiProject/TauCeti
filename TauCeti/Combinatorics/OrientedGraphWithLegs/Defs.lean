@@ -59,33 +59,45 @@ variable (G : OrientedGraphWithLegs)
 
 /-- On a relatively compact edge, `src?` gives the origin. -/
 @[simp]
-theorem src?_compact (e : G.compactEdges) : G.src? e = some (G.src e) := by
-  rw [src?, dite_eq_left e.property]
+theorem src?_of_mem {e : G.Edge} (h : e ∈ G.compactEdges) : G.src? e = some (G.src ⟨e, h⟩) := by
+  rw [src?, dite_eq_left h]
 
 /-- On a relatively compact edge, `tgt?` gives the end. -/
 @[simp]
-theorem tgt?_compact (e : G.compactEdges) : G.tgt? e = some (G.tgt e) := by
-  rw [tgt?, dite_eq_left e.property]
+theorem tgt?_of_mem {e : G.Edge} (h : e ∈ G.compactEdges) : G.tgt? e = some (G.tgt ⟨e, h⟩) := by
+  rw [tgt?, dite_eq_left h]
 
 /-- On a leg, `src?` gives the marked vertex only if it is an origin. -/
 @[simp]
-theorem src?_leg (e : (↑G.compactEdgesᶜ : Type _)) :
-    G.src? e = (G.legEndpoint e).elim some (fun _ ↦ none) := by
-  rw [src?, dite_eq_right e.property]
+theorem src?_of_notMem {e : G.Edge} (h : e ∉ G.compactEdges) :
+    G.src? e = (G.legEndpoint ⟨e, h⟩).elim some (fun _ ↦ none) := by
+  rw [src?, dite_eq_right h]
 
 /-- On a leg, `tgt?` gives the marked vertex only if it is an end. -/
 @[simp]
+theorem tgt?_of_notMem {e : G.Edge} (h : e ∉ G.compactEdges) :
+    G.tgt? e = (G.legEndpoint ⟨e, h⟩).elim (fun _ ↦ none) some := by
+  rw [tgt?, dite_eq_right h]
+
+/-- For a leg subtype element, `src?` returns the marked origin, if present. -/
+@[simp]
+theorem src?_leg (e : (↑G.compactEdgesᶜ : Type _)) :
+    G.src? e = (G.legEndpoint e).elim some (fun _ ↦ none) :=
+  G.src?_of_notMem e.property
+
+/-- For a leg subtype element, `tgt?` returns the marked end, if present. -/
+@[simp]
 theorem tgt?_leg (e : (↑G.compactEdgesᶜ : Type _)) :
-    G.tgt? e = (G.legEndpoint e).elim (fun _ ↦ none) some := by
-  rw [tgt?, dite_eq_right e.property]
+    G.tgt? e = (G.legEndpoint e).elim (fun _ ↦ none) some :=
+  G.tgt?_of_notMem e.property
 
 /-- Each vertex meets finitely many non-loop edges, including legs. -/
 def LocallyFiniteNonLoop : Prop :=
   ∀ v, {e | G.src? e ≠ G.tgt? e ∧ (G.src? e = some v ∨ G.tgt? e = some v)}.Finite
 
-/-- Non-loop local finiteness means finite incidence at every vertex, ignoring loops. -/
-@[simp]
-theorem LocallyFiniteNonLoop_iff :
+/-- Non-loop local finiteness means finite incidence at every vertex, ignoring loops.
+This is not a simp lemma: routine simplification should preserve the named predicate. -/
+theorem locallyFiniteNonLoop_iff :
     G.LocallyFiniteNonLoop ↔
       ∀ v, {e | G.src? e ≠ G.tgt? e ∧ (G.src? e = some v ∨ G.tgt? e = some v)}.Finite :=
   Iff.rfl
