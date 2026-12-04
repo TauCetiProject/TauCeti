@@ -1088,7 +1088,7 @@ theorem map_ofHom_subtype_invariants_injective :
     Function.Injective (F.map (ModuleCat.ofHom σ.invariants.subtype)).hom := by
   -- The inclusion has the retraction given by the averaging projection.
   let π : ModuleCat.of A M ⟶ ModuleCat.of A σ.invariants :=
-    ModuleCat.ofHom (σ.averageMap.codRestrict σ.invariants σ.averageMap_invariant)
+    ModuleCat.ofHom σ.isProj_averageMap.codRestrict
   have h : ModuleCat.ofHom σ.invariants.subtype ≫ π = 𝟙 _ := by
     ext m
     exact σ.averageMap_id m m.property
@@ -1110,7 +1110,7 @@ theorem invariants_mapRepresentation :
   -- The averaging projection factors as `π ≫ ι` through the invariants, and is the group sum
   -- `σ.norm` followed by multiplication `u` by `⅟#G`.
   let π : ModuleCat.of A M ⟶ ModuleCat.of A σ.invariants :=
-    ModuleCat.ofHom (σ.averageMap.codRestrict σ.invariants σ.averageMap_invariant)
+    ModuleCat.ofHom σ.isProj_averageMap.codRestrict
   let ι : ModuleCat.of A σ.invariants ⟶ ModuleCat.of A M := ModuleCat.ofHom σ.invariants.subtype
   let u : ModuleCat.of A M ⟶ ModuleCat.of A M :=
     ModuleCat.ofHom (⅟(Fintype.card G : A) • LinearMap.id)
@@ -1120,7 +1120,7 @@ theorem invariants_mapRepresentation :
   have havg : ModuleCat.ofHom σ.norm ≫ u = π ≫ ι := by
     ext m
     simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.coe_comp, Function.comp_apply,
-      u, π, ι, Submodule.subtype_apply, LinearMap.codRestrict_apply, σ.averageMap_apply,
+      u, π, ι, Submodule.subtype_apply, LinearMap.IsProj.codRestrict_apply, σ.averageMap_apply,
       LinearMap.smul_apply, LinearMap.id_apply, Representation.norm, LinearMap.sum_apply]
   have hnorm : ModuleCat.ofHom σ.norm = ∑ g : G, ModuleCat.ofHom (σ g) := by
     ext m

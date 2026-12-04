@@ -87,40 +87,31 @@ variable {V : Type*} [AddCommGroup V] [Module R V]
 
 section Comparison
 
-/-- The averaging projection onto the invariants, as a linear map with values in them. -/
-private noncomputable def averageInvariants [Fintype G] [Invertible (Fintype.card G : R)]
-    (ρ : Representation R G V) : V →ₗ[R] ρ.invariants :=
-  ρ.averageMap.codRestrict ρ.invariants ρ.averageMap_invariant
-
-private theorem averageInvariants_comp_subtype [Fintype G] [Invertible (Fintype.card G : R)]
-    (ρ : Representation R G V) : ρ.averageInvariants ∘ₗ ρ.invariants.subtype = LinearMap.id :=
-  LinearMap.ext fun v ↦ Subtype.ext (ρ.averageMap_id v v.property)
-
-private theorem subtype_comp_averageInvariants [Fintype G] [Invertible (Fintype.card G : R)]
-    (ρ : Representation R G V) : ρ.invariants.subtype ∘ₗ ρ.averageInvariants = ρ.averageMap :=
-  LinearMap.subtype_comp_codRestrict _ _ _
-
 variable [Finite G]
 
 /-- **Invariants commute with every scalar extension when `|G|` is invertible.** The comparison
-map `A ⊗_R V^G → (A ⊗_R V)^G` is bijective for every commutative `R`-algebra `A`, flat or not:
-the averaging projection splits the inclusion `V^G ⊆ V` and commutes with scalar extension. -/
+map `A ⊗_R V^G → (A ⊗_R V)^G` is bijective for every commutative `R`-algebra `A`, flat or not. -/
 theorem invariantsBaseChangeMap_bijective_of_isUnit (hG : IsUnit (Nat.card G : R))
     (ρ : Representation R G V) : Function.Bijective (ρ.invariantsBaseChangeMap (A := A)) := by
   let _ := Fintype.ofFinite G
   rw [Nat.card_eq_fintype_card] at hG
   let _ : Invertible (Fintype.card G : R) := hG.invertible
   let _ : Invertible (Fintype.card G : A) := (hG.natCast_of_algebra (L := A)).invertible
-  -- The scalar extension of the averaging projection is a retraction of the comparison map.
+  -- The averaging projection onto `V^G` retracts the inclusion, so its scalar extension is a
+  -- retraction of the comparison map.
+  let π := ρ.isProj_averageMap.codRestrict
+  have hπ : π ∘ₗ ρ.invariants.subtype = LinearMap.id :=
+    LinearMap.ext ρ.isProj_averageMap.codRestrict_apply_cod
   have hret (x : A ⊗[R] ρ.invariants) :
-      ρ.averageInvariants.lTensor A (ρ.invariantsBaseChangeMap x : A ⊗[R] V) = x := by
-    rw [coe_invariantsBaseChangeMap, ← LinearMap.lTensor_comp_apply,
-      averageInvariants_comp_subtype, LinearMap.lTensor_id, LinearMap.id_apply]
+      π.lTensor A (ρ.invariantsBaseChangeMap x : A ⊗[R] V) = x := by
+    rw [coe_invariantsBaseChangeMap, ← LinearMap.lTensor_comp_apply, hπ, LinearMap.lTensor_id,
+      LinearMap.id_apply]
   refine ⟨fun x y h ↦ by rw [← hret x, ← hret y, h], fun y ↦
-    ⟨ρ.averageInvariants.lTensor A (y : A ⊗[R] V), Subtype.ext ?_⟩⟩
+    ⟨π.lTensor A (y : A ⊗[R] V), Subtype.ext ?_⟩⟩
   -- An invariant vector is its own average, and averaging factors through `A ⊗_R V^G`.
-  rw [coe_invariantsBaseChangeMap, ← LinearMap.lTensor_comp_apply, subtype_comp_averageInvariants,
-    ← LinearMap.baseChange_eq_lTensor, ← averageMap_baseChange]
+  rw [coe_invariantsBaseChangeMap, ← LinearMap.lTensor_comp_apply,
+    ρ.isProj_averageMap.subtype_comp_codRestrict, ← LinearMap.baseChange_eq_lTensor,
+    ← averageMap_baseChange]
   exact (baseChange A ρ).averageMap_id _ y.property
 
 /-- When `|G|` is invertible in `R`, scalar extension to any commutative `R`-algebra commutes with
@@ -232,15 +223,13 @@ theorem finrank_intertwiningMap_baseChange_of_isUnit [Nontrivial A]
 local ring in which `|G|` is invertible, let `ρ` be a finite free representation whose scalar
 extension to some algebraically closed field `K` is irreducible. Then its scalar extension to
 every field `k` is irreducible. When `K` is an algebraic closure of the fraction field of a local
-domain, this applies to `k` the residue field and every extension of it.
-
-Equivariant endomorphisms form a line over `K` by Schur's lemma, hence over `k`
-(`Representation.finrank_intertwiningMap_baseChange_of_isUnit`), and `k ⊗_R V` is semisimple by
-Maschke's theorem. -/
+domain, this applies to `k` the residue field and every extension of it. -/
 theorem isIrreducible_baseChange_of_isUnit (hG : IsUnit (Nat.card G : R))
     (ρ : Representation R G V) {K : Type*} [Field K] [IsAlgClosed K] [Algebra R K]
     [(baseChange K ρ).IsIrreducible] (k : Type*) [Field k] [Algebra R k] :
     (baseChange k ρ).IsIrreducible := by
+  -- By Maschke's theorem `k ⊗_R V` is semisimple, so it suffices that its equivariant
+  -- endomorphisms form a line, as they do over `K` by Schur's lemma.
   have : NeZero (Nat.card G : k) := ⟨hG.natCast_ne_zero_of_algebra⟩
   refine isIrreducible_of_finrank_intertwiningMap_self_eq_one ?_
   rw [finrank_intertwiningMap_baseChange_of_isUnit hG,

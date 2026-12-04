@@ -106,13 +106,14 @@ theorem finite_free_of_isCompl {R M : Type*} [CommRing R] [IsLocalRing R]
   exact ⟨inferInstance, Module.free_of_flat_of_isLocalRing⟩
 
 /-- **A complemented submodule of full rank is everything**, over a local ring: if `T` has a
-complement `T'` in a finite flat module `M` and `T` has the rank of `M`, then `T = M`. Both
-`T` and `T'` are finite free, and `T'` has rank zero. Without the complement this fails: over a
-discrete valuation ring with uniformizer `ϖ`, the submodule `ϖ M` has the rank of `M`. -/
+complement `T'` in a finite flat module `M` and `T` has the rank of `M`, then `T = M`. Without
+the complement this fails: over a discrete valuation ring with uniformizer `ϖ`, the submodule
+`ϖ M` has the rank of `M`. -/
 theorem eq_top_of_isCompl_of_finrank_eq {R M : Type*} [CommRing R] [IsLocalRing R]
     [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M]
     {T T' : Submodule R M} (hcompl : IsCompl T T') (h : Module.finrank R T = Module.finrank R M) :
     T = ⊤ := by
+  -- Both `T` and `T'` are finite free, and `T'` has rank zero.
   obtain ⟨_, _⟩ := T.finite_free_of_isCompl hcompl
   obtain ⟨_, _⟩ := T'.finite_free_of_isCompl hcompl.symm
   have hT' : Module.finrank R T' = 0 := by
