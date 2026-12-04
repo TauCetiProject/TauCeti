@@ -61,6 +61,11 @@ def quadraticField : Subfield K := frobeniusFixedSubfield K p (k * 2)
 theorem quadraticField_def : d.quadraticField = frobeniusFixedSubfield K p (k * 2) :=
   (rfl)
 
+/-- An element lies in the quadratic coefficient field exactly when its `q²`-th power is itself. -/
+@[simp]
+theorem mem_quadraticField_iff {a : K} : a ∈ d.quadraticField ↔ a ^ p ^ (k * 2) = a := by
+  rw [quadraticField_def, mem_frobeniusFixedSubfield]
+
 /-- The quadratic coefficient field has `q²` elements. -/
 theorem card_quadraticField : Nat.card ↥d.quadraticField = d.val.fieldOrder ^ 2 := by
   rw [quadraticField_def, card_frobeniusFixedSubfield K p (k * 2)
@@ -68,9 +73,10 @@ theorem card_quadraticField : Nat.card ↥d.quadraticField = d.val.fieldOrder ^ 
     ← d.val.fieldOrder_eq_characteristic_pow]
 
 /-- The coefficient field of the finite spin model is finite. -/
-theorem finite_quadraticField : Finite ↥d.quadraticField :=
-  Nat.finite_of_card_ne_zero (d.card_quadraticField.trans_ne
-    (pow_ne_zero _ d.val.fieldOrder_pos.ne'))
+instance finite_quadraticField : Finite ↥d.quadraticField := by
+  rw [quadraticField_def]
+  exact finite_frobeniusFixedSubfield K p (k * 2)
+    (mul_ne_zero d.val.fieldExponent_pos.ne' two_ne_zero)
 
 /-- The graph automorphism composed with the `q`-power Frobenius over the quadratic field. -/
 def quadraticSteinberg : points n hn ↥d.quadraticField →* points n hn ↥d.quadraticField :=
@@ -84,58 +90,55 @@ theorem quadraticSteinberg_def :
   (rfl)
 
 /-- Extension of coefficients from the quadratic field to the algebraic closure. -/
-abbrev quadraticInclusion :
+def quadraticInclusion :
     points n hn ↥d.quadraticField →* d.toTypeDDiagramLieIndex.AmbientGroup :=
   (pointsPresentation n hn ↥d.quadraticField).map (pointsPresentation n hn K)
     d.quadraticField.subtype
 
+/-- The coefficient inclusion is the point map induced by the quadratic subfield embedding. -/
+theorem quadraticInclusion_def :
+    d.quadraticInclusion =
+      (pointsPresentation n hn ↥d.quadraticField).map (pointsPresentation n hn K)
+        d.quadraticField.subtype :=
+  (rfl)
+
 /-- Extending coefficients commutes with the two versions of the Steinberg map. -/
 theorem quadraticInclusion_comp_steinberg :
     d.quadraticInclusion.comp d.quadraticSteinberg = d.steinberg.comp d.quadraticInclusion := by
-  rw [quadraticInclusion, quadraticSteinberg_def, steinberg_def, graphAut_def,
-    ← MonoidHom.comp_assoc, TypeDSpinCarrier.map_comp_graphAutPoints,
-    MonoidHom.comp_assoc, MonoidHom.comp_assoc]
-  congr 1
-  rw [TypeDDiagramLieIndex.frobenius_def, TypeDSpinCarrier.frobenius_eq_map,
-    TypeDSpinCarrier.frobenius_eq_map, ← GeneralLinear.IntegralPointsPresentation.map_comp,
-    ← GeneralLinear.IntegralPointsPresentation.map_comp,
-    RingHom.iterateFrobenius_comm]
+  rw [quadraticInclusion_def, quadraticSteinberg_def, steinberg_def, graphAut_def,
+    TypeDDiagramLieIndex.frobenius_def, ← MonoidHom.comp_assoc,
+    TypeDSpinCarrier.map_comp_graphAutPoints]
+  simp only [MonoidHom.comp_assoc,
+    TypeDSpinCarrier.map_comp_frobenius n hn p k ↥d.quadraticField d.quadraticField.subtype]
 
-private theorem quadraticInclusion_injective : Function.Injective d.quadraticInclusion :=
-  GeneralLinear.IntegralPointsPresentation.map_injective _ _ d.quadraticField.subtype_injective
+private theorem quadraticInclusion_injective : Function.Injective d.quadraticInclusion := by
+  rw [quadraticInclusion_def]
+  exact GeneralLinear.IntegralPointsPresentation.map_injective _ _
+    d.quadraticField.subtype_injective
 
 private theorem range_quadraticInclusion :
     d.quadraticInclusion.range = fixedSubgroup (d.steinberg.comp d.steinberg) := by
-  rw [steinberg_comp_self]
-  let e := TypeDSpinCarrier.pointsMulEquivFixedSubgroupFrobenius n hn p (k * 2) K
-  suffices he : ∃ e : points n hn ↥d.quadraticField ≃*
-      fixedSubgroup (TypeDSpinCarrier.frobenius n hn p (k * 2) K),
-        ∀ x, (e x : d.toTypeDDiagramLieIndex.AmbientGroup) = d.quadraticInclusion x by
-    obtain ⟨e, he⟩ := he
-    ext g
-    constructor
-    · rintro ⟨x, rfl⟩
-      rw [← he x]
-      exact (e x).property
-    · intro hg
-      exact ⟨e.symm ⟨g, hg⟩, by rw [← he, MulEquiv.apply_symm_apply]⟩
-  -- The untwisted comparison is expressed on the underlying subring. Pass through
-  -- that subring explicitly to reuse the comparison with the subfield's carrier.
-  change ∃ e : points n hn ↥d.quadraticField.toSubring ≃*
-      fixedSubgroup (TypeDSpinCarrier.frobenius n hn p (k * 2) K),
-        ∀ x, (e x : d.toTypeDDiagramLieIndex.AmbientGroup) =
-          (pointsPresentation n hn ↥d.quadraticField.toSubring).map
-            (pointsPresentation n hn K) d.quadraticField.toSubring.subtype x
-  rw [quadraticField_def, toSubring_frobeniusFixedSubfield]
-  exact ⟨e, TypeDSpinCarrier.coe_pointsMulEquivFixedSubgroupFrobenius_eq_map n hn p (k * 2) K⟩
+  rw [quadraticInclusion_def, steinberg_comp_self, quadraticField_def]
+  have hrange : ((pointsPresentation n hn ↥(frobeniusFixedSubring K p (k * 2))).map
+      (pointsPresentation n hn K) (frobeniusFixedSubring K p (k * 2)).subtype).range =
+        fixedSubgroup (TypeDSpinCarrier.frobenius n hn p (k * 2) K) := by
+    let e := TypeDSpinCarrier.pointsMulEquivFixedSubgroupFrobenius n hn p (k * 2) K
+    have hcomp : (fixedSubgroup (TypeDSpinCarrier.frobenius n hn p (k * 2) K)).subtype.comp
+        e.toMonoidHom = (pointsPresentation n hn ↥(frobeniusFixedSubring K p (k * 2))).map
+          (pointsPresentation n hn K) (frobeniusFixedSubring K p (k * 2)).subtype :=
+      MonoidHom.ext (TypeDSpinCarrier.coe_pointsMulEquivFixedSubgroupFrobenius_eq_map n hn p
+        (k * 2) K)
+    rw [← hcomp, ← MonoidHom.map_range, MonoidHom.range_eq_top.mpr e.surjective,
+      Subgroup.map_top, Subgroup.range_subtype]
+  rw [← toSubring_frobeniusFixedSubfield K p (k * 2),
+    Subfield.toSubring_subtype_eq_subtype] at hrange
+  exact hrange
 
 private theorem map_quadraticFixedPoints :
     (fixedSubgroup d.quadraticSteinberg).map d.quadraticInclusion = fixedSubgroup d.steinberg := by
   rw [d.quadraticInclusion.map_fixedSubgroup_of_injective d.quadraticInclusion_comp_steinberg
     d.quadraticInclusion_injective, range_quadraticInclusion, inf_eq_right]
-  intro x hx
-  rw [mem_fixedSubgroup] at hx ⊢
-  rw [MonoidHom.comp_apply, hx, hx]
+  exact (inf_idem _).ge.trans (fixedSubgroup_inf_fixedSubgroup_le_fixedSubgroup_comp _ _)
 
 /-- Coefficient inclusion identifies the fixed group over the quadratic field with the fixed
 group in the algebraic closure. -/
@@ -145,18 +148,19 @@ def quadraticFixedPointsEquiv : fixedSubgroup d.quadraticSteinberg ≃* d.FixedP
       (MulEquiv.subgroupCongr d.map_quadraticFixedPoints)
 
 @[simp]
-theorem quadraticFixedPointsEquiv_coe_apply (g : fixedSubgroup d.quadraticSteinberg) :
+theorem coe_quadraticFixedPointsEquiv_apply (g : fixedSubgroup d.quadraticSteinberg) :
     (d.quadraticFixedPointsEquiv g : d.toTypeDDiagramLieIndex.AmbientGroup) =
       d.quadraticInclusion (g : points n hn ↥d.quadraticField) := by
   rw [quadraticFixedPointsEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     Subgroup.coe_equivMapOfInjective_apply]
 
 /-- Coefficient inclusion recovers the original point from its finite-field representative. -/
-theorem quadraticFixedPointsEquiv_inclusion_symm_apply (g : d.FixedPoints) :
+@[simp]
+theorem quadraticInclusion_quadraticFixedPointsEquiv_symm_apply (g : d.FixedPoints) :
     d.quadraticInclusion ((d.quadraticFixedPointsEquiv.symm g :
       fixedSubgroup d.quadraticSteinberg) : points n hn ↥d.quadraticField) =
       (g : d.toTypeDDiagramLieIndex.AmbientGroup) := by
-  rw [← quadraticFixedPointsEquiv_coe_apply, MulEquiv.apply_symm_apply]
+  rw [← coe_quadraticFixedPointsEquiv_apply, MulEquiv.apply_symm_apply]
 
 /-- At each matrix entry the fixed-point equivalence is the subfield inclusion. -/
 theorem quadraticFixedPointsEquiv_entry (g : fixedSubgroup d.quadraticSteinberg)
@@ -168,7 +172,7 @@ theorem quadraticFixedPointsEquiv_entry (g : fixedSubgroup d.quadraticSteinberg)
         (((g : points n hn ↥d.quadraticField) :
           Matrix.GeneralLinearGroup (Fin (TypeDSpinCarrier.dimension n)) ↥d.quadraticField).val
           i j) := by
-  rw [quadraticFixedPointsEquiv_coe_apply]
+  rw [coe_quadraticFixedPointsEquiv_apply, quadraticInclusion_def]
   exact GeneralLinear.IntegralPointsPresentation.coe_map_apply _ _ _ _ _ _
 
 /-- The derived central quotient can be computed on the Steinberg fixed group over the quadratic
