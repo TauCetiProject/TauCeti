@@ -11,7 +11,9 @@ public import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
 
 /-!
 # The distance matrix of a tree
@@ -32,9 +34,12 @@ positive and `n - 1` negative eigenvalues, and its determinant is the Graham–P
 
 * `SimpleGraph.isHermitian_distMatrix`: `Δ` is symmetric; `SimpleGraph.distMatrix_apply_self`,
   `SimpleGraph.trace_distMatrix`: its diagonal and trace vanish.
+* `SimpleGraph.distMatrix_eq_zero_of_subsingleton`: `Δ = 0` on at most one vertex.
 * `SimpleGraph.IsTree.sum_treeDegreeVec`: `𝟙ᵀ τ = 2` for a tree.
 * `SimpleGraph.IsTree.lapMatrix_mul_distMatrix`: `L Δ = τ 𝟙ᵀ - 2 I`.
 * `SimpleGraph.IsTree.distMatrix_mulVec_treeDegreeVec`: `Δ τ = (n - 1) 𝟙`.
+* `SimpleGraph.IsTree.distMatrix_mul_eq_one`, `SimpleGraph.IsTree.isUnit_distMatrix`: for
+  `n ≥ 2`, `Δ` is invertible with right inverse `-½ L + τ τᵀ / (2 (n - 1))`.
 * `SimpleGraph.IsTree.inv_distMatrix`: the Graham–Lovász inverse.
 * `SimpleGraph.IsTree.det_distMatrix`: the Graham–Pollak determinant.
 * `SimpleGraph.IsTree.inertia_distMatrix`: one positive and `n - 1` negative eigenvalues, for
@@ -92,6 +97,12 @@ omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
 theorem distMatrix_apply_self (x : V) : G.distMatrix x x = 0 := by
   simp
 
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+/-- On a vertex type with at most one element the distance matrix vanishes. -/
+theorem distMatrix_eq_zero_of_subsingleton [Subsingleton V] : G.distMatrix = 0 := by
+  ext i j
+  simp [Subsingleton.elim i j]
+
 omit [DecidableEq V] [DecidableRel G.Adj] in
 /-- The distance matrix has trace `0`. -/
 theorem trace_distMatrix : G.distMatrix.trace = 0 := by
@@ -112,9 +123,8 @@ theorem IsTree.lapMatrix_mul_distMatrix (hG : G.IsTree) :
     G.lapMatrix ℝ * G.distMatrix =
       vecMulVec G.treeDegreeVec 1 - (2 : ℝ) • (1 : Matrix V V ℝ) := by
   ext x r
-  -- The entry `(x, r)` of `L Δ` is the entry `x` of `L` applied to column `r` of `Δ`.
-  change (G.lapMatrix ℝ *ᵥ fun y ↦ (G.dist y r : ℝ)) x = _
-  rw [G.lapMatrix_mulVec_apply']
+  rw [mul_apply', ← mulVec, G.lapMatrix_mulVec_apply']
+  simp only [distMatrix_apply]
   have hswap (y : V) : G.dist y r = G.dist r y := dist_comm
   simp_rw [hswap]
   have hterm (y : V) (hy : y ∈ G.neighborFinset x) :
@@ -186,7 +196,9 @@ theorem IsTree.distMatrix_mulVec_treeDegreeVec (hG : G.IsTree) :
     sum_sub_distrib, ← sum_mul]
   linarith
 
-private theorem distMatrix_mul_inverseFormula (hG : G.IsTree) (h : 2 ≤ Fintype.card V) :
+/-- For a finite tree on `n ≥ 2` vertices, `Δ (-½ L + τ τᵀ / (2 (n - 1))) = 1`: the
+Graham–Lovász matrix is a right inverse of the distance matrix. -/
+theorem IsTree.distMatrix_mul_eq_one (hG : G.IsTree) (h : 2 ≤ Fintype.card V) :
     G.distMatrix * (-(1 / 2 : ℝ) • G.lapMatrix ℝ +
       (1 / (2 * ((Fintype.card V : ℝ) - 1))) • vecMulVec G.treeDegreeVec G.treeDegreeVec) = 1 := by
   have hm : (0 : ℝ) < Fintype.card V - 1 := sub_pos.2 (by exact_mod_cast h)
@@ -212,49 +224,19 @@ theorem IsTree.inv_distMatrix (hG : G.IsTree) :
   obtain h | h := Nat.lt_or_ge (Fintype.card V) 2
   · have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.1 (by omega)
     have hn : Fintype.card V = 1 := by have := Fintype.card_pos_iff.2 hG.connected.nonempty; omega
-    have hD : G.distMatrix = 0 := by
-      ext i j
-      simp [Subsingleton.elim i j]
     have hL : G.lapMatrix ℝ = 0 := by
       ext i j
       simp [lapMatrix, degMatrix, Subsingleton.elim i j, degree]
-    simp [hD, hL, hn]
-  exact Matrix.inv_eq_right_inv (distMatrix_mul_inverseFormula G hG h)
+    simp [G.distMatrix_eq_zero_of_subsingleton, hL, hn]
+  exact Matrix.inv_eq_right_inv (IsTree.distMatrix_mul_eq_one G hG h)
 
-/-- If the inverse `A` of a real symmetric matrix `D` satisfies `uᵀ A u ≤ 0` for every `u`
-orthogonal to a vector `τ`, then `D` has at most one positive eigenvalue, counted with
-multiplicity: any two indices of positive eigenvalues coincide. -/
-theorem _root_.Matrix.IsHermitian.eq_of_eigenvalues_pos {n : Type*} [Fintype n] [DecidableEq n]
-    {D A : Matrix n n ℝ} (hD : D.IsHermitian) (hAD : A * D = 1) {τ : n → ℝ}
-    (hA : ∀ u, τ ⬝ᵥ u = 0 → u ⬝ᵥ (A *ᵥ u) ≤ 0) {i j : n} (hi : 0 < hD.eigenvalues i)
-    (hj : 0 < hD.eigenvalues j) : i = j := by
-  let v (k : n) : n → ℝ := hD.eigenvectorBasis k
-  have hv (k : n) (hk : 0 < hD.eigenvalues k) : A *ᵥ v k = (hD.eigenvalues k)⁻¹ • v k := by
-    rw [eq_inv_smul_iff₀ hk.ne', ← mulVec_smul, ← hD.mulVec_eigenvectorBasis k, mulVec_mulVec, hAD,
-      one_mulVec]
-  have hord (k l : n) : v k ⬝ᵥ v l = if k = l then 1 else 0 := by
-    rw [dotProduct_comm]
-    simpa only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, v] using
-      (orthonormal_iff_ite.mp hD.eigenvectorBasis.orthonormal k l)
-  have hτv (k : n) (hk : 0 < hD.eigenvalues k) : τ ⬝ᵥ v k ≠ 0 := fun hzero ↦ by
-    have hnonpos := hA (v k) hzero
-    rw [hv k hk, dotProduct_smul, smul_eq_mul, hord k k] at hnonpos
-    simp only [↓reduceIte, mul_one] at hnonpos
-    exact (inv_pos.2 hk).not_ge hnonpos
-  by_contra hij
-  set a := τ ⬝ᵥ v j
-  set b := -(τ ⬝ᵥ v i)
-  have ho : τ ⬝ᵥ (a • v i + b • v j) = 0 := by
-    simp only [dotProduct_add, dotProduct_smul, smul_eq_mul, a, b]
-    ring
-  have henergy : (a • v i + b • v j) ⬝ᵥ (A *ᵥ (a • v i + b • v j)) =
-      (hD.eigenvalues i)⁻¹ * a ^ 2 + (hD.eigenvalues j)⁻¹ * b ^ 2 := by
-    simp only [mulVec_add, mulVec_smul, hv i hi, hv j hj, dotProduct_add, add_dotProduct,
-      dotProduct_smul, smul_dotProduct, smul_eq_mul, hord, hij, Ne.symm hij, ↓reduceIte]
-    ring
-  have hp := mul_pos (inv_pos.2 hi) (sq_pos_of_ne_zero (hτv j hj))
-  have hq := mul_nonneg (inv_nonneg.2 hj.le) (sq_nonneg b)
-  exact (add_pos_of_pos_of_nonneg hp hq).not_ge (henergy ▸ hA _ ho)
+omit [DecidableRel G.Adj] in
+/-- For a finite tree on at least two vertices the distance matrix is invertible. -/
+theorem IsTree.isUnit_distMatrix (hG : G.IsTree) (h : 2 ≤ Fintype.card V) :
+    IsUnit G.distMatrix := by
+  classical
+  exact (isUnit_iff_isUnit_det _).2
+    (isUnit_det_of_right_inverse (IsTree.distMatrix_mul_eq_one G hG h))
 
 omit [DecidableRel G.Adj] in
 /-- **The inertia of the distance matrix.** For a finite tree on `n ≥ 2` vertices, `Δ` has one
@@ -264,21 +246,37 @@ theorem IsTree.inertia_distMatrix (hG : G.IsTree) (h : 2 ≤ Fintype.card V) :
       #{i | (G.isHermitian_distMatrix).eigenvalues i < 0} = Fintype.card V - 1 := by
   classical
   set hD := G.isHermitian_distMatrix
-  have hDA := distMatrix_mul_inverseFormula G hG h
+  set A := -(1 / 2 : ℝ) • G.lapMatrix ℝ +
+    (1 / (2 * ((Fintype.card V : ℝ) - 1))) • vecMulVec G.treeDegreeVec G.treeDegreeVec
+  have hDA : G.distMatrix * A = 1 := IsTree.distMatrix_mul_eq_one G hG h
   have hμ (i : V) : hD.eigenvalues i ≠ 0 := fun hi ↦ by
     have hd := hD.det_eq_prod_eigenvalues
     rw [prod_eq_zero (mem_univ i) (by simp [hi])] at hd
     exact det_ne_zero_of_right_inverse hDA hd
-  have hQ (u : V → ℝ) (hu : G.treeDegreeVec ⬝ᵥ u = 0) :
-      u ⬝ᵥ ((-(1 / 2 : ℝ) • G.lapMatrix ℝ + (1 / (2 * ((Fintype.card V : ℝ) - 1))) •
-        vecMulVec G.treeDegreeVec G.treeDegreeVec) *ᵥ u) ≤ 0 := by
+  have hQ (u : V → ℝ) (hu : G.treeDegreeVec ⬝ᵥ u = 0) : u ⬝ᵥ (A *ᵥ u) ≤ 0 := by
     have hP : 0 ≤ u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) := by
       simpa only [star_trivial] using (G.posSemidef_lapMatrix ℝ).dotProduct_mulVec_nonneg u
     rw [add_mulVec, smul_mulVec, smul_mulVec, vecMulVec_mulVec, hu, MulOpposite.op_zero,
       zero_smul, smul_zero, add_zero, dotProduct_smul, smul_eq_mul]
     exact mul_nonpos_of_nonpos_of_nonneg (by norm_num) hP
-  have huniq {i j : V} (hi : 0 < hD.eigenvalues i) (hj : 0 < hD.eigenvalues j) : i = j :=
-    hD.eq_of_eigenvalues_pos (mul_eq_one_comm.1 hDA) hQ hi hj
+  -- The form of `Δ` is nonpositive on the image `W` of the hyperplane `τ ⬝ᵥ u = 0` under the
+  -- right inverse `A` of `Δ`, and `W` has dimension `n - 1`.
+  let K := LinearMap.ker (dotProductBilin ℝ ℝ G.treeDegreeVec)
+  have hinj : Function.Injective A.mulVecLin := fun u w huw ↦ by
+    simpa [mulVecLin_apply, mulVec_mulVec, hDA] using congrArg (G.distMatrix *ᵥ ·) huw
+  have hτ : dotProductBilin ℝ ℝ G.treeDegreeVec ≠ 0 := fun h0 ↦ by
+    have h1 := LinearMap.congr_fun h0 (1 : V → ℝ)
+    rw [dotProductBilin_apply_apply, dotProduct_one, hG.sum_treeDegreeVec] at h1
+    norm_num at h1
+  have hK : Module.finrank ℝ K + 1 = Fintype.card V := by
+    rw [Module.Dual.finrank_ker_add_one_of_ne_zero hτ, Module.finrank_fintype_fun_eq_card]
+  have hW : ∀ v ∈ K.map A.mulVecLin,
+      RCLike.re (star v ⬝ᵥ G.distMatrix *ᵥ v) ≤ 0 := by
+    rintro _ ⟨u, hu, rfl⟩
+    simpa [mulVecLin_apply, mulVec_mulVec, hDA, dotProduct_comm u] using hQ u hu
+  have hle := hD.card_pos_eigenvalues_add_finrank_le hW
+  rw [LinearEquiv.finrank_eq (Submodule.equivMapOfInjective _ hinj K).symm,
+    Fintype.card_subtype] at hle
   have htr : ∑ i, hD.eigenvalues i = 0 := by
     have h := hD.trace_eq_sum_eigenvalues
     rw [trace_distMatrix] at h
@@ -287,19 +285,17 @@ theorem IsTree.inertia_distMatrix (hG : G.IsTree) (h : 2 ≤ Fintype.card V) :
     by_contra! hnone
     have : Nonempty V := hG.connected.nonempty
     exact (sum_neg (fun i _ ↦ lt_of_le_of_ne (hnone i) (hμ i)) univ_nonempty).ne htr
-  have hpos : ({j | 0 < hD.eigenvalues j} : Finset V) = {i} := by
-    ext j
-    simp only [mem_filter, mem_univ, true_and, mem_singleton]
-    exact ⟨fun hj ↦ huniq hj hi, fun he ↦ he ▸ hi⟩
-  refine ⟨by rw [hpos, card_singleton], ?_⟩
+  have hpos : #{j | 0 < hD.eigenvalues j} = 1 :=
+    le_antisymm (by omega) (card_pos.2 ⟨i, by simpa using hi⟩)
+  refine ⟨hpos, ?_⟩
   have hneg : filter (fun j ↦ ¬ 0 < hD.eigenvalues j) univ =
       filter (fun j ↦ hD.eigenvalues j < 0) univ :=
     filter_congr fun j _ ↦ ⟨fun hle ↦ lt_of_le_of_ne (not_lt.1 hle) (hμ j), fun h ↦ not_lt.2 h.le⟩
   have hc := card_filter_add_card_filter_not (s := (univ : Finset V)) (fun j ↦ 0 < hD.eigenvalues j)
-  rw [hpos, hneg, card_singleton, card_univ] at hc
+  rw [hpos, hneg, card_univ] at hc
   omega
 
-private theorem det_distMatrix_eq_det_border (hG : G.Preconnected) {x y : V} (hxy : G.Adj x y)
+private theorem det_distMatrix_eq_det_border (hG : G.Preconnected) {x : V}
     (hx : G.degree x = 1) :
     G.distMatrix.det =
       (fromBlocks (Matrix.of fun _ _ : {z : V // z = x} ↦ (-2 : ℝ))
@@ -308,9 +304,7 @@ private theorem det_distMatrix_eq_det_border (hG : G.Preconnected) {x y : V} (hx
   let U := ({x}ᶜ : Set V)
   let H := G.induce U
   let D := G.distMatrix
-  have hx' : ∀ z, G.Adj x z → z = y := by
-    obtain ⟨y', -, hy'⟩ := degree_eq_one_iff_existsUnique_adj.1 hx
-    exact fun z hz ↦ (hy' z hz).trans (hy' y hxy).symm
+  obtain ⟨y, hxy, hx'⟩ := degree_eq_one_iff_existsUnique_adj.1 hx
   -- a shortest path avoids the leaf `x`, so removing it keeps the distances
   have hval (a b : U) : G.dist a.val b.val = H.dist a b := by
     obtain ⟨p, hp, hlen⟩ := (hG a.val b.val).exists_path_of_dist
@@ -365,17 +359,14 @@ private theorem det_border_distMatrix_of_card_eq_one {S : Type u} [Fintype S] [D
   let P : Matrix S S ℝ := Matrix.of fun _ _ ↦ -2
   have hP : P.det = -2 := by rw [det_unique]; rfl
   let : Invertible P := invertibleOfIsUnitDet P (isUnit_iff_ne_zero.mpr (by rw [hP]; norm_num))
-  have hd : G.distMatrix = 0 := by
-    ext i j
-    rw [Subsingleton.elim j i]
-    simp [distMatrix_apply]
   have hQ : (replicateCol S (1 : V → ℝ)) * P⁻¹ * replicateRow S (1 : V → ℝ) =
       Matrix.of fun _ _ : V ↦ -(1 / 2 : ℝ) := by
     ext i j
     simp [Matrix.mul_apply, P, inv_subsingleton, Ring.inverse_eq_inv', diagonal_unique]
   -- Name the corner block `P` to use its inverse.
   change (fromBlocks P _ _ _).det = -1
-  rw [det_fromBlocks₁₁, invOf_eq_nonsing_inv, hP, hQ, hd, det_unique]
+  rw [det_fromBlocks₁₁, invOf_eq_nonsing_inv, hP, hQ, G.distMatrix_eq_zero_of_subsingleton,
+    det_unique]
   norm_num
 
 omit [DecidableRel G.Adj] in
@@ -388,7 +379,7 @@ private theorem det_border_distMatrix_of_two_le_card {S : Type u} [Fintype S] [D
   let D := G.distMatrix
   let m : ℝ := Fintype.card V - 1
   have hm : 0 < m := sub_pos.mpr (by exact_mod_cast (show 1 < Fintype.card V from hV))
-  have hu := isUnit_det_of_right_inverse (distMatrix_mul_inverseFormula G hG hV)
+  have hu := isUnit_det_of_right_inverse (IsTree.distMatrix_mul_eq_one G hG hV)
   let : Invertible D := invertibleOfIsUnitDet D hu
   have hsum : ∑ i, G.treeDegreeVec i = 2 := hG.sum_treeDegreeVec
   have hDτ : D *ᵥ G.treeDegreeVec = m • (1 : V → ℝ) := by
@@ -441,14 +432,9 @@ theorem IsTree.det_distMatrix (hG : G.IsTree) :
     have hpos : 0 < n := hcard ▸ Fintype.card_pos
     by_cases hn : n = 1
     · have : Subsingleton W := Fintype.card_le_one_iff_subsingleton.mp (by omega)
-      have hD : H.distMatrix = 0 := by
-        ext i j
-        rw [Subsingleton.elim j i]
-        simp [distMatrix_apply]
-      simp [hD, hn]
+      simp [H.distMatrix_eq_zero_of_subsingleton, hn]
     have : Nontrivial W := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
     obtain ⟨x, hx⟩ := ht.exists_vert_degree_one_of_nontrivial
-    obtain ⟨y, hxy, -⟩ := degree_eq_one_iff_existsUnique_adj.mp hx
     let U := ({x}ᶜ : Set W)
     let S := {z : W // z = x}
     let H' := H.induce U
@@ -465,7 +451,7 @@ theorem IsTree.det_distMatrix (hG : G.IsTree) :
     have hborder : H.distMatrix.det =
         (fromBlocks (Matrix.of fun _ _ : S ↦ (-2 : ℝ))
           (replicateRow S 1) (replicateCol S 1) H'.distMatrix).det :=
-      det_distMatrix_eq_det_border H ht.connected.preconnected hxy hx
+      det_distMatrix_eq_det_border H ht.connected.preconnected hx
     rw [hborder]
     by_cases hm : m = 1
     · rw [det_border_distMatrix_of_card_eq_one H' hm, show n = 2 by omega]
