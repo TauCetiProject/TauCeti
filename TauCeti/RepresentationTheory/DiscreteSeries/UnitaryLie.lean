@@ -37,10 +37,8 @@ foundation layer for the holomorphic discrete series of the unitary group `U(J)`
 * `TauCeti.smoothMatrixFunctions` and `TauCeti.smoothUnitaryFunctions`: the smooth
   `V`-valued functions on the matrix space, and their restrictions to `U(J)`.
 * `TauCeti.rightDerivMatrix` and `TauCeti.rightDeriv`: the action of `𝔤𝔩_n(ℂ)` on these
-  function spaces by right derivatives, as a bare Lie homomorphism
-  `Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ _`, in the style of the representation parameters of
-  `TauCeti/RepresentationTheory/DiscreteSeries/CasimirBound.lean`, where a representation
-  is passed as a bare Lie homomorphism rather than as a bundled module structure.
+  function spaces by right derivatives, as a Lie homomorphism
+  `Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ _`.
 * `LieHom.onRange`: the Lie homomorphism induced on the range of a linear map whose
   kernel is stable under the action, used to descend `rightDerivMatrix` to `rightDeriv`.
 
@@ -51,13 +49,11 @@ and `New.unitaryLiePart`, `New.eq_unitaryLiePart_add_I_smul`,
 `New.smoothMatrixFunctions`, `New.rightDerivMatrix`, `New.rightDeriv`
 (`src/Lib/DiscreteSeries/FlenstedJensen/RightDerivatives.lean`)
 of `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
-with two formulation changes forced by the TauCeti substrate. First, the group is
-`Matrix.unitaryGroupOf J` for a general Gram matrix `J`, not the sign-matrix group
-`U (signMatrix ε)` of the source, and the Hermitian-involution hypotheses on `J` are
-passed as hypotheses, since TauCeti has no `IsHermitianInvolution` class. Second, the
-source bundles the action as a `GlModule` structure; here the action is a bare Lie
-homomorphism, the house pattern for representation parameters in this library, so no
-`GlModule` structure is introduced.
+with two formulation changes. First, the group is `Matrix.unitaryGroupOf J` for a
+general Gram matrix `J`, not the sign-matrix group `U (signMatrix ε)` of the source,
+and the Hermitian-involution hypotheses on `J` are passed as hypotheses. Second, in
+place of the source's bundled `GlModule` structure, the action is a bare Lie
+homomorphism.
 -/
 
 public section
@@ -72,7 +68,7 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 /-- The Lie homomorphism induced on the range of a linear map `ι` whose kernel is stable
 under the action: `X` sends `ι x` to `ι (ρ X x)`. -/
 @[irreducible]
-noncomputable def LieHom.onRange {𝕜 : Type*} [Field 𝕜] {L : Type*} [LieRing L] [LieAlgebra 𝕜 L]
+noncomputable def LieHom.onRange {𝕜 : Type*} [CommRing 𝕜] {L : Type*} [LieRing L] [LieAlgebra 𝕜 L]
     {M : Type*} [AddCommGroup M] [Module 𝕜 M] {N : Type*} [AddCommGroup N] [Module 𝕜 N]
     (ρ : L →ₗ⁅𝕜⁆ Module.End 𝕜 M) (ι : M →ₗ[𝕜] N)
     (h_ker : ∀ X : L, ι.ker ≤ ι.ker.comap (ρ X)) :
@@ -96,7 +92,7 @@ noncomputable def LieHom.onRange {𝕜 : Type*} [Field 𝕜] {L : Type*} [LieRin
 
 /-- The homomorphism induced on the range, applied to an element in the range: it is the
 restriction of the original action. -/
-theorem LieHom.onRange_apply {𝕜 : Type*} [Field 𝕜] {L : Type*} [LieRing L] [LieAlgebra 𝕜 L]
+theorem LieHom.onRange_apply {𝕜 : Type*} [CommRing 𝕜] {L : Type*} [LieRing L] [LieAlgebra 𝕜 L]
     {M : Type*} [AddCommGroup M] [Module 𝕜 M] {N : Type*} [AddCommGroup N] [Module 𝕜 N]
     (ρ : L →ₗ⁅𝕜⁆ Module.End 𝕜 M) (ι : M →ₗ[𝕜] N)
     (h_ker : ∀ X : L, ι.ker ≤ ι.ker.comap (ρ X)) (X : L) (x : M) :
@@ -182,6 +178,11 @@ noncomputable def unitaryLiePart (hJ : Jᴴ = J) (hJJ : J * J = 1) (X : Matrix n
     rw [Matrix.smul_mul, Matrix.mul_smul, e2, e3]
     module⟩
 
+/-- The matrix underlying the unitary part of `X` is `(X - J * Xᴴ * J) / 2`. -/
+theorem coe_unitaryLiePart (hJ : Jᴴ = J) (hJJ : J * J = 1) (X : Matrix n n ℂ) :
+    (unitaryLiePart hJ hJJ X : Matrix n n ℂ) = (2⁻¹ : ℝ) • (X - J * Xᴴ * J) :=
+  rfl
+
 /-- The complexification splitting: every complex matrix is the sum of its unitary part
 and `i` times the unitary part of `-i • X`. -/
 theorem eq_unitaryLiePart_add_I_smul (hJ : Jᴴ = J) (hJJ : J * J = 1) (X : Matrix n n ℂ) :
@@ -216,6 +217,7 @@ theorem unitaryLiePart_of_mem (hJ : Jᴴ = J) (hJJ : J * J = 1) {X : Matrix n n 
   have hX' : Xᴴ * J = -(J * X) := eq_neg_of_add_eq_zero_left (mem_unitaryLie_iff.1 hX)
   have hJX : J * Xᴴ * J = -X := by
     rw [Matrix.mul_assoc, hX', Matrix.mul_neg, ← Matrix.mul_assoc, hJJ, Matrix.one_mul]
+  -- Unfold the coercion: the underlying matrix is the defining formula.
   change (2⁻¹ : ℝ) • (X - J * Xᴴ * J) = X
   rw [hJX]
   module
@@ -227,11 +229,13 @@ noncomputable def expU (hJu : IsUnit J) (X : unitaryLie J) : Matrix.unitaryGroup
     have hX : (X : Matrix n n ℂ)ᴴ * J + J * (X : Matrix n n ℂ) = 0 :=
       mem_unitaryLie_iff.1 X.property
     have h : SemiconjBy J (X : Matrix n n ℂ) (-(X : Matrix n n ℂ)ᴴ) := by
+      -- `SemiconjBy` unfolds to this commutation relation.
       change J * (X : Matrix n n ℂ) = -(X : Matrix n n ℂ)ᴴ * J
       rw [neg_mul]
       exact eq_neg_of_add_eq_zero_right hX
     have key := h.exp_neg_mul_mul_exp_eq_self
     rw [neg_neg] at key
+    -- Restate `key` with the exponential of `Xᴴ`, so `Matrix.exp_conjTranspose` applies.
     have key2 : NormedSpace.exp ((X : Matrix n n ℂ)ᴴ) * J
         * NormedSpace.exp (X : Matrix n n ℂ) = J := key
     rw [Matrix.exp_conjTranspose] at key2
@@ -266,6 +270,7 @@ theorem hasDerivAt_expU (hJu : IsUnit J) (Y : unitaryLie J) (g : Matrix.unitaryG
       ((g : Matrix.unitaryGroupOf J).val.val
         * (NormedSpace.exp (t • (Y : Matrix n n ℂ)) * (Y : Matrix n n ℂ))) t :=
     HasDerivAt.const_mul _ (hasDerivAt_exp_smul_const (Y : Matrix n n ℂ) t)
+  -- Rewrite the curve using `coe_expU`; its derivative is `key`.
   rw [show (fun s : ℝ ↦ (g * expU hJu (s • Y)).val.val)
       = (fun s : ℝ ↦ (g : Matrix.unitaryGroupOf J).val.val
         * NormedSpace.exp (s • (Y : Matrix n n ℂ))) from funext hfun, hfun t,
@@ -284,6 +289,13 @@ def smoothMatrixFunctions (n : Type*) [Fintype n] [DecidableEq n] (V : Type*)
   add_mem' hf hg := ContDiff.add (𝕜 := ℝ) (n := ∞) hf hg
   zero_mem' := (contDiff_const : ContDiff ℝ ∞ (0 : Matrix n n ℂ → V))
   smul_mem' c _ hf := ContDiff.const_smul (𝕜 := ℝ) (n := ∞) c hf
+
+/-- A function on matrices lies in `smoothMatrixFunctions n V` if and only if it is
+smooth. -/
+@[simp]
+theorem smoothMatrixFunctions.mem_iff {f : Matrix n n ℂ → V} :
+    f ∈ smoothMatrixFunctions n V ↔ ContDiff ℝ ∞ f :=
+  Iff.rfl
 
 /-- A smooth function on matrices is differentiable. -/
 theorem smoothMatrixFunctions.differentiable_coe (f : smoothMatrixFunctions n V) :
@@ -308,20 +320,31 @@ noncomputable def smoothMatrixFunctions.mulRightDeriv (Y : Matrix n n ℂ) :
           ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).flip Y).contDiff)⟩
   map_add' f g := by
     ext x
+    -- The coercion of a sum of smooth functions is the pointwise sum.
     change (fderiv ℝ (f.val + g.val) x) (x * Y)
         = (fderiv ℝ f.val x) (x * Y) + (fderiv ℝ g.val x) (x * Y)
     exact DFunLike.congr_fun (fderiv_add (smoothMatrixFunctions.differentiable_coe f x)
       (smoothMatrixFunctions.differentiable_coe g x)) (x * Y)
   map_smul' c f := by
     ext x
+    -- The coercion of a scalar multiple is the pointwise scalar multiple.
     change (fderiv ℝ (c • f.val) x) (x * Y) = c • (fderiv ℝ f.val x) (x * Y)
     exact DFunLike.congr_fun
       (fderiv_const_smul (smoothMatrixFunctions.differentiable_coe f x) c) (x * Y)
+
+/-- The right derivative of a smooth function `f` along `Y`, evaluated at the matrix
+`x`, is the derivative of `f` at `x` in the direction `x * Y`. -/
+theorem smoothMatrixFunctions.mulRightDeriv_apply (Y : Matrix n n ℂ)
+    (f : smoothMatrixFunctions n V) (x : Matrix n n ℂ) :
+    (smoothMatrixFunctions.mulRightDeriv Y f).val x = fderiv ℝ f.val x (x * Y) :=
+  congrArg (fderiv ℝ f.val x)
+    ((ContinuousLinearMap.flip_apply _ _ _).trans (ContinuousLinearMap.mul_apply' _ _ _ _))
 
 /-- The unitary part of a sum of matrices is the sum of the unitary parts. -/
 theorem unitaryLiePart_add (hJ : Jᴴ = J) (hJJ : J * J = 1) (X Y : Matrix n n ℂ) :
     ((unitaryLiePart hJ hJJ (X + Y) : unitaryLie J) : Matrix n n ℂ)
       = (unitaryLiePart hJ hJJ X : Matrix n n ℂ) + (unitaryLiePart hJ hJJ Y : Matrix n n ℂ) := by
+  -- Unfold the coercion: the underlying matrix is the defining formula.
   change (2⁻¹ : ℝ) • ((X + Y) - J * (X + Y)ᴴ * J)
       = (2⁻¹ : ℝ) • (X - J * Xᴴ * J) + (2⁻¹ : ℝ) • (Y - J * Yᴴ * J)
   simp only [conjTranspose_add, Matrix.mul_add, Matrix.add_mul]
@@ -348,6 +371,7 @@ theorem unitaryLiePart_add_I_smul_of_mem (hJ : Jᴴ = J) (hJJ : J * J = 1)
     simp
   have hJB' : J * (-Complex.I • Bᴴ) * J = Complex.I • B := by
     rw [Matrix.mul_smul, Matrix.smul_mul, hJB, neg_smul, smul_neg, neg_neg]
+  -- Unfold the coercion: the underlying matrix is the defining formula.
   change (2⁻¹ : ℝ) • ((A + Complex.I • B) - J * (A + Complex.I • B)ᴴ * J) = A
   rw [conjTranspose_add, hIB, Matrix.mul_add, Matrix.add_mul, hJA, hJB']
   module
@@ -387,10 +411,12 @@ theorem smoothMatrixFunctions.mulRightDeriv_apply_commutator (P Q : Matrix n n �
         exact ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).flip P).hasFDerivAt.fderiv
       rw [hf]
       exact (ContinuousLinearMap.flip_apply _ _ _).trans (ContinuousLinearMap.mul_apply' _ _ _ _)
+    -- The map `y ↦ y * Q` is the continuous linear map `flip Q`, by definition.
     change fderiv ℝ (fun y : Matrix n n ℂ ↦ y * Q) x (x * P)
         - fderiv ℝ (fun y : Matrix n n ℂ ↦ y * P) x (x * Q) = x * (P * Q - Q * P)
     rw [h1, h2, Matrix.mul_sub, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
   rw [e3] at key
+  -- Unfold the `mulRightDeriv` applications via their defining formula.
   change fderiv ℝ (fun y ↦ fderiv ℝ f.val y (y * Q)) x (x * P)
       = fderiv ℝ (fun y ↦ fderiv ℝ f.val y (y * P)) x (x * Q)
         + (fderiv ℝ f.val x) (x * (P * Q - Q * P))
@@ -494,6 +520,7 @@ noncomputable def rightDerivMatrix (hJ : Jᴴ = J) (hJJ : J * J = 1) :
         (unitaryLiePart hJ hJJ (-Complex.I • X))
   map_add' X Y := by
     ext f x
+    -- Unfold `rightDerivMatrix` and the unitary-part coercion in the direction.
     change (fderiv ℝ f.val x (x * (unitaryLiePart hJ hJJ (X + Y) : Matrix n n ℂ))
         + Complex.I • fderiv ℝ f.val x (x * (unitaryLiePart hJ hJJ (-Complex.I • (X + Y)) :
             Matrix n n ℂ)))
@@ -508,6 +535,7 @@ noncomputable def rightDerivMatrix (hJ : Jᴴ = J) (hJJ : J * J = 1) :
     abel
   map_smul' := fun ⟨a, b⟩ X ↦ by
     ext f x
+    -- Unfold `rightDerivMatrix` and the unitary-part coercion in the direction.
     change (fderiv ℝ f.val x (x * (unitaryLiePart hJ hJJ ((⟨a, b⟩ : ℂ) • X) : Matrix n n ℂ))
         + Complex.I • fderiv ℝ f.val x
             (x * (unitaryLiePart hJ hJJ (-Complex.I • ((⟨a, b⟩ : ℂ) • X)) : Matrix n n ℂ)))
@@ -538,6 +566,7 @@ noncomputable def rightDerivMatrix (hJ : Jᴴ = J) (hJJ : J * J = 1) :
               (unitaryLiePart hJ hJJ Y : Matrix n n ℂ)⁆ :=
       unitaryLiePart_smul_I_lie hJ hJJ X Y
     ext f x
+    -- Unfold `rightDerivMatrix` and the unitary-part coercion in the direction.
     change (fderiv ℝ f.val x (x * (unitaryLiePart hJ hJJ ⁅X, Y⁆ : Matrix n n ℂ))
         + Complex.I • fderiv ℝ f.val x
             (x * (unitaryLiePart hJ hJJ (-Complex.I • ⁅X, Y⁆) : Matrix n n ℂ)))
@@ -613,6 +642,7 @@ theorem smoothMatrixFunctions.restrictUnitary_rightDerivMatrix_eq_zero (hJ : J�
       (.of_forall fun t ↦ congrFun hf (g * expU hJu (t • Y))))
   have h1 := h_real (unitaryLiePart hJ hJJ X)
   have h2 := h_real (unitaryLiePart hJ hJJ (-Complex.I • X))
+  -- The value of the restriction at `g` is the value at the underlying matrix.
   change (rightDerivMatrix hJ hJJ X f).val g.val.val = 0
   rw [rightDerivMatrix_apply_apply, h1, h2, smul_zero, add_zero]
 
