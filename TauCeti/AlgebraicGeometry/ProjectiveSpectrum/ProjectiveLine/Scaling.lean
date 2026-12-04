@@ -203,8 +203,8 @@ lemma infinitySection_comp_scalingBy (t : Rˣ) :
 lemma scalingBy_hom_injective : Function.Injective fun t : Rˣ ↦ (scalingBy R t).hom := by
   intro s t h
   have h' := polynomialPoint_comp_scalingBy R (RingHom.id R) 1 s
-  rw [show (scalingBy R s).hom = (scalingBy R t).hom from h,
-    polynomialPoint_comp_scalingBy] at h'
+  beta_reduce at h
+  rw [h, polynomialPoint_comp_scalingBy] at h'
   exact Units.ext (by simpa using (polynomialPoint_injective R _ 1 h').symm)
 
 /-- Scaling by a unit other than `1` is not the identity: it moves the point `[1 : 1]`. -/
