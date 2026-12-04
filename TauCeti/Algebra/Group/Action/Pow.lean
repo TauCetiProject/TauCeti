@@ -190,8 +190,16 @@ theorem apply_inv_prod_ofFn_smul {G H S U V : Type*} [Group G] [Group H] [MulAct
     have hexp : e (Fin.last (k + 1)) - e 1 - k + -(1 - (e 1 - e 0)) =
         e (Fin.last (k + 1)) - e 0 - (k + 1 : ℕ) := by
       omega
-    rw [List.ofFn_succ (f := h), List.prod_cons, mul_inv_rev, mul_smul, ih', h0, smul_smul,
-      hcollect, hexp, List.ofFn_succ (f := g), List.prod_cons, mul_inv_rev]
+    calc π ((List.ofFn h).prod⁻¹ • s) (u (Fin.last (k + 1)))
+      _ = π ((List.ofFn fun t ↦ h t.succ).prod⁻¹ • (h 0)⁻¹ • s) (u (Fin.last (k + 1))) := by
+        simp only [List.ofFn_succ, List.prod_cons, mul_inv_rev, mul_smul]
+      _ = ((List.ofFn fun t ↦ g t.succ).prod⁻¹ * lG ^ (e (Fin.last (k + 1)) - e 1 - k) *
+            (lG ^ (-(1 - (e 1 - e 0))) * (g 0)⁻¹)) • π s (u 0) := by
+        rw [ih', h0, smul_smul]
+      _ = ((List.ofFn g).prod⁻¹ * lG ^ (e (Fin.last (k + 1)) - e 0 - (k + 1 : ℕ))) •
+            π s (u 0) := by
+        rw [hcollect, hexp]
+        simp only [List.ofFn_succ, List.prod_cons, mul_inv_rev]
 
 /-- **A balanced map along a path of translates in its second argument.** Let `π : U → W → V` be
 balanced, `π (u · g) w = π u (g • w)`, equivariant for right actions of `K` on `W` and `V`, and
@@ -226,8 +234,15 @@ theorem apply_prod_ofFn_smul {G H K U W V : Type*} [Group G] [Group H] [Group K]
     have hexp : (k : ℤ) - (e (Fin.last (k + 1)) - e 1) + (1 - (e 1 - e 0)) =
         ((k + 1 : ℕ) : ℤ) - (e (Fin.last (k + 1)) - e 0) := by
       omega
-    rw [List.ofFn_succ (f := h), List.prod_cons, mul_smul, ← hπG, ih', h0, hcomm, smul_smul,
-      smul_smul, ← zpow_add, hexp, List.ofFn_succ (f := c), List.prod_cons, op_mul]
+    calc π u ((List.ofFn h).prod • w (Fin.last (k + 1)))
+      _ = π (op (h 0) • u) ((List.ofFn fun t ↦ h t.succ).prod • w (Fin.last (k + 1))) := by
+        simp only [List.ofFn_succ, List.prod_cons, mul_smul, hπG]
+      _ = lH ^ ((k : ℤ) - (e (Fin.last (k + 1)) - e 1)) • op (List.ofFn fun t ↦ c t.succ).prod •
+            lH ^ (1 - (e 1 - e 0)) • op (c 0) • π u (w 0) := by
+        rw [ih', h0]
+      _ = lH ^ (((k + 1 : ℕ) : ℤ) - (e (Fin.last (k + 1)) - e 0)) • op (List.ofFn c).prod •
+            π u (w 0) := by
+        simp only [hcomm, smul_smul, ← zpow_add, hexp, List.ofFn_succ, List.prod_cons, op_mul]
 
 end BalancedPath
 

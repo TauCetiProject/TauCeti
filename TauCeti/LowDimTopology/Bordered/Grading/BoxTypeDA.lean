@@ -188,8 +188,7 @@ theorem IsGraded.typeABoxModule [CharP R 2] (hP : P.IsGraded Ag Bg gr lB)
         π (lB ^ ((k : ℤ) - 1) • s) (gr (y 0)) := by
     have := apply_inv_prod_ofFn_smul (fun g ↦ (Subgroup.mem_center_iff.mp lA.property g).symm)
       hπB hπA hπl h _ (fun t ↦ (x t : ℤ)) (fun t ↦ gr (y t)) hh (lB ^ ((k : ℤ) - 1) • s)
-    rwa [List.prod_ofFn_prod_ofFn_blocks g x hstep hx.1 hx.2, hx.1, hx.2, hz, Fin.val_last,
-      Fin.val_zero, Nat.cast_zero, sub_zero] at this
+    simpa [List.prod_ofFn_prod_ofFn_blocks g x hstep hx.1 hx.2, hx.1, hx.2, hz] using this
   -- The operation `m_{k+1}` contributes `l_B^{1-k}`, which `π` turns into `l_A^{k-1}`.
   have hop : π (lB ^ ((k : ℤ) - 1) • s) (gr (y 0)) = (lA : GA) ^ ((k : ℤ) - 1) • v := by
     rw [hπB, ← zpow_neg, apply_zpow_smul (hπl s), inv_zpow', neg_neg, hs]
@@ -239,11 +238,12 @@ theorem IsGraded.boxTypeDA (hP : P.IsGraded Ag Bg gr lB)
   -- Only the nondecreasing paths, which cut `c₁, …, cₙ` into blocks, contribute.
   by_cases hmono : Monotone x
   swap
-  · obtain ⟨t, ht⟩ : ∃ t : Fin k, x t.succ < x t.castSucc := by
-      by_contra! h
-      exact hmono (Fin.monotone_iff_le_succ.mpr h)
-    rw [(P.coeff k).map_coord_zero t (by rw [Q.blockMatrix_apply_of_lt c ht, Matrix.zero_apply]),
-      Matrix.zero_apply]
+  · have h0 := Q.apply_blockMatrix_eq_zero_of_not_monotone c
+      ((Matrix.entryLinearMap R B p.1 q.1).compMultilinearMap ((P.coeff k).compLinearMap
+        fun t ↦ Matrix.entryLinearMap R A (w t.castSucc) (w t.succ))) hmono
+    simp only [LinearMap.compMultilinearMap_apply, MultilinearMap.compLinearMap_apply,
+      Matrix.entryLinearMap_apply] at h0
+    rw [h0]
     exact zero_mem _
   have hstep (t : Fin k) : x t.castSucc ≤ x t.succ := Fin.monotone_iff_le_succ.mp hmono t
   -- By multilinearity it suffices to treat homogeneous entries of the degrees allowed by the
@@ -260,8 +260,8 @@ theorem IsGraded.boxTypeDA (hP : P.IsGraded Ag Bg gr lB)
       lB ^ ((k : ℤ) - n) • op (List.ofFn g).prod • π (gr p.1) (grQ p.2) := by
     have := apply_prod_ofFn_smul hπA hπC hπl hlC h _ (fun t ↦ (x t : ℤ)) (fun t ↦ grQ (w t)) hh
       (gr p.1)
-    rwa [List.prod_ofFn_prod_ofFn_blocks g x hstep hx.1 hx.2.1, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2,
-      Fin.val_last, Fin.val_zero, Nat.cast_zero, sub_zero] at this
+    simpa [List.prod_ofFn_prod_ofFn_blocks g x hstep hx.1 hx.2.1, hx.1, hx.2.1, hx.2.2.1,
+      hx.2.2.2] using this
   -- The operation `δ¹_{k+1}` of `P` contributes `l_B^{1-k}`.
   rw [← hπB, hβ, hπB, hπA, hpath, smul_smul, ← zpow_add, sub_add_sub_cancel]
 
