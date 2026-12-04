@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RingTheory.Perfectoid.Chart
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.PadicInt
-import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.WittVector.FiniteField
 import TauCeti.RingTheory.WittVector.Units
 
@@ -48,7 +47,7 @@ Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to arbitrary `p`-adicall
 
 public section
 
-open Ideal Polynomial _root_.WittVector
+open Ideal _root_.WittVector
 
 namespace TauCeti.Perfectoid.Chart
 
@@ -105,7 +104,7 @@ theorem thetaConst_injective [IsDomain (PreTilt A p)] {f : ℕ} (hf : f ≠ 0)
     (hp : ¬IsNilpotent (p : A)) : Function.Injective (thetaConst p A f) := by
   let _ : Field 𝔽_[A, p, f] := (isField_frobeniusFixedSubring (PreTilt A p) p hf).toField
   have _ : PerfectRing 𝔽_[A, p, f] p := perfectRing_frobeniusFixedSubring (PreTilt A p) p f hf
-  exact (thetaConst p A f).injective_of_not_isNilpotent hp
+  exact WittVector.injective_of_not_isNilpotent_natCast (thetaConst p A f) hp
 
 /-- Every element of `Λ = W(𝔽_{p^f})` maps under `j ∘ θ|_Λ` into the image of `ι : K →+* L`
 when `K` is algebraically closed, `L` is a domain, and `ι` and `j ∘ θ|_Λ` agree on `ℤ_p`. -/
@@ -114,17 +113,9 @@ theorem exists_thetaConst_lift [IsDomain (PreTilt A p)] {f : ℕ} (hf : f ≠ 0)
     (ψ : ℤ_[p] →+* K)
     (hψ : ι.comp ψ = (j.comp (thetaConst p A f)).comp (TauCeti.WittVector.padicIntHom p _))
     (c : 𝕎 𝔽_[A, p, f]) : ∃ y : K, ι y = j (thetaConst p A f c) := by
-  let _ : Algebra ℤ_[p] (𝕎 𝔽_[A, p, f]) := (TauCeti.WittVector.padicIntHom p _).toAlgebra
   have _ := finite_frobeniusFixedSubring (PreTilt A p) p f hf
   have _ := perfectRing_frobeniusFixedSubring (PreTilt A p) p f hf
-  have _ := TauCeti.WittVector.instFinitePadicInt p 𝔽_[A, p, f]
-  obtain ⟨P, hP_monic, hP_eval⟩ := Algebra.IsIntegral.isIntegral (R := ℤ_[p]) c
-  have hP_eval' : eval₂ (TauCeti.WittVector.padicIntHom p _) c P = 0 := by
-    simpa [Polynomial.aeval_def, RingHom.algebraMap_toAlgebra] using hP_eval
-  have hzero : ((P.map ψ).map ι).IsRoot (j (thetaConst p A f c)) := by
-    rw [IsRoot.def, Polynomial.map_map, hψ, ← Polynomial.map_map, eval_map, eval₂_map]
-    exact (Polynomial.hom_eval₂ P _ (j.comp (thetaConst p A f)) c).symm.trans (by simp [hP_eval'])
-  exact Splits.mem_range_of_isRoot (IsAlgClosed.splits (P.map ψ)) (hP_monic.map ψ).ne_zero hzero
+  exact TauCeti.WittVector.exists_lift_of_comp_padicIntHom p ι (j.comp (thetaConst p A f)) ψ hψ c
 
 section Lift
 
@@ -134,17 +125,18 @@ include h
 
 /-- The unique ring homomorphism `Λ →+* K` lifting `j ∘ thetaConst p A f : Λ →+* L` across `ι`. -/
 noncomputable def thetaConstLift : 𝕎 𝔽_[A, p, f] →+* K :=
-  let liftFn c := (h c).choose
-  have hspec c : ι (liftFn c) = j (thetaConst p A f c) := (h c).choose_spec
-  { toFun := liftFn, map_one' := ι.injective (by simp [hspec])
-    map_mul' _ _ := ι.injective (by simp [hspec]), map_zero' := ι.injective (by simp [hspec])
-    map_add' _ _ := ι.injective (by simp [hspec]) }
+  let e := RingEquiv.ofBijective ι.rangeRestrict
+    ⟨fun _ _ hxy ↦ ι.injective (congrArg Subtype.val hxy), ι.rangeRestrict_surjective⟩
+  e.symm.toRingHom.comp ((j.comp (thetaConst p A f)).codRestrict ι.range h)
 
 /-- Pointwise defining property of `thetaConstLift`: `ι (thetaConstLift ι j h c) = j (θ|_Λ c)`. -/
 @[simp]
 theorem thetaConstLift_spec (c : 𝕎 𝔽_[A, p, f]) :
-    ι (thetaConstLift ι j h c) = j (thetaConst p A f c) :=
-  (h c).choose_spec
+    ι (thetaConstLift ι j h c) = j (thetaConst p A f c) := by
+  let e := RingEquiv.ofBijective ι.rangeRestrict
+    ⟨fun _ _ hxy ↦ ι.injective (congrArg Subtype.val hxy), ι.rangeRestrict_surjective⟩
+  exact congrArg Subtype.val
+    (e.apply_symm_apply ((j.comp (thetaConst p A f)).codRestrict ι.range h c))
 
 /-- Bundled lifting property of `thetaConstLift`: `ι ∘ thetaConstLift ι j h = j ∘ θ|_Λ`. -/
 @[simp]
@@ -161,9 +153,11 @@ theorem eq_thetaConstLift (φ : 𝕎 𝔽_[A, p, f] →+* K)
 /-- The lifted map `thetaConstLift : Λ →+* K` is injective whenever `K` has characteristic zero. -/
 theorem thetaConstLift_injective [IsDomain (PreTilt A p)] (hf : f ≠ 0) [CharZero K] :
     Function.Injective (thetaConstLift ι j h) := by
+  let φ := thetaConstLift ι j h
   let _ : Field 𝔽_[A, p, f] := (isField_frobeniusFixedSubring (PreTilt A p) p hf).toField
   have _ : PerfectRing 𝔽_[A, p, f] p := perfectRing_frobeniusFixedSubring (PreTilt A p) p f hf
-  exact (thetaConstLift ι j h).injective_of_not_isNilpotent (by simp [(Fact.out : p.Prime).ne_zero])
+  exact WittVector.injective_of_not_isNilpotent_natCast φ
+    fun hnil ↦ (Fact.out : p.Prime).ne_zero (Nat.cast_eq_zero.mp hnil.eq_zero)
 
 /-- Compatible endomorphisms `g, σ, τ` fix `c ∈ Λ` in `A_inf` iff `g` fixes `thetaConstLift c`. -/
 theorem map_map_subtype_eq_iff_map_thetaConstLift_eq [IsDomain (PreTilt A p)] (hf : f ≠ 0)
@@ -178,10 +172,11 @@ theorem map_map_subtype_eq_iff_map_thetaConstLift_eq [IsDomain (PreTilt A p)] (h
       WittVector.map 𝔽_[A, p, f].subtype (WittVector.map res c) := by
     rw [← RingHom.comp_apply, ← WittVector.map_comp, ← RingHom.comp_apply, ← WittVector.map_comp]
     exact congrArg (fun φ ↦ WittVector.map φ c) (RingHom.ext fun x ↦ by simp [res])
+  have hnat : j (thetaConst p A f (WittVector.map res c)) = σ (j (thetaConst p A f c)) := by
+    rw [thetaConst_apply, ← hsub, WittVector.theta_natural, ← hj, thetaConst_apply]
   have hlift : thetaConstLift ι j h (WittVector.map res c) =
       g (thetaConstLift ι j h c) := ι.injective <| by
-    rw [thetaConstLift_spec, ← hι, thetaConstLift_spec, hj, thetaConst_apply, ← hsub,
-      WittVector.theta_natural, thetaConst_apply]
+    rw [thetaConstLift_spec, ← hι, thetaConstLift_spec, hnat]
   rw [hsub, (WittVector.map_injective (p := p) _ Subtype.val_injective).eq_iff, ← hlift,
     (thetaConstLift_injective ι j h hf).eq_iff]
 

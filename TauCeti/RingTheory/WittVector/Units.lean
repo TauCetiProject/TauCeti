@@ -61,7 +61,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   of `𝕎 R` iff `R` is reduced.
 * `WittVector.associated_p_pow_iff`: over a perfect ring, `x` is `p ^ n` times a unit iff
   `x₀ = ⋯ = x_{n-1} = 0` and `xₙ` is a unit.
-* `RingHom.injective_of_not_isNilpotent`: for a perfect field `k` of characteristic `p`, any ring
+* `WittVector.injective_of_not_isNilpotent_natCast`: for a perfect field `k` of characteristic
+  `p`, any ring
   homomorphism `φ : 𝕎 k →+* K` is injective when `(p : K)` is not nilpotent.
 * `WittVector.prime_p_iff_isDomain`: over a perfect ring, `p` is a prime element of `𝕎 R` iff `R`
   is a domain.
@@ -262,20 +263,16 @@ theorem associated_p_pow_iff [PerfectRing R p] {x : 𝕎 R} {n : ℕ} :
     exact associated_mul_unit_right ((p : 𝕎 R) ^ n) y hn
 
 /-- Over a perfect field `k` of characteristic `p`, any ring homomorphism `φ : 𝕎 k →+* K` into a
-ring where `(p : K)` is not nilpotent is injective: every nonzero `w : 𝕎 k` is `p ^ n` times a
-unit. -/
-theorem _root_.RingHom.injective_of_not_isNilpotent {k K : Type*} [Field k] [CharP k p]
+ring where `(p : K)` is not nilpotent is injective: every nonzero `w : 𝕎 k` is `p ^ m` times a
+unit (`WittVector.exists_eq_pow_p_mul'`). -/
+theorem injective_of_not_isNilpotent_natCast {k K : Type*} [Field k] [CharP k p]
     [PerfectRing k p] [CommRing K] (φ : 𝕎 k →+* K) (hp : ¬IsNilpotent (p : K)) :
     Function.Injective φ := by
   refine (injective_iff_map_eq_zero _).mpr fun w hw ↦ by_contra fun hw0 ↦ ?_
-  have hex : ∃ n, w.coeff n ≠ 0 := by_contra fun h ↦ by
-    push Not at h; exact hw0 (WittVector.ext fun n ↦ by simpa using h n)
-  classical
-  obtain ⟨u, hu⟩ := (associated_p_pow_iff (p := p)).mpr
-    ⟨fun m hm ↦ not_not.mp (Nat.find_min hex hm), (Nat.find_spec hex).isUnit⟩
-  have hmul : (p : K) ^ Nat.find hex * φ u = 0 := by
-    simpa [map_mul, map_pow, map_natCast] using (congrArg φ hu).trans hw
-  exact hp ⟨Nat.find hex, by simpa [mul_assoc, ← map_mul] using congrArg (· * φ (u⁻¹ : _)) hmul⟩
+  obtain ⟨m, u, rfl⟩ := WittVector.exists_eq_pow_p_mul' w hw0
+  have hmul : (p : K) ^ m * φ u = 0 := by
+    simpa [map_mul, map_pow, map_natCast] using hw
+  exact hp ⟨m, by simpa [mul_assoc, ← map_mul] using congrArg (· * φ (u⁻¹ : (𝕎 k)ˣ)) hmul⟩
 
 /-- Over a perfect ring of characteristic `p`, `p` is a prime element of `𝕎 R` exactly when `R` is
 a domain: the quotient `𝕎 R ⧸ (p)` is `R` (`WittVector.quotientPEquiv`). -/

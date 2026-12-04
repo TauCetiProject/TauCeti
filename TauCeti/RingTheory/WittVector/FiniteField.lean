@@ -5,16 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.WittVector.Complete
+public import TauCeti.RingTheory.WittVector.PadicInt
 import Mathlib.LinearAlgebra.FreeModule.PID
+import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.RingTheory.RootsOfUnity.Basic
 import TauCeti.NumberTheory.Padics.FreeModuleReduction
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Perfect.Basic
-import TauCeti.RingTheory.WittVector.PadicInt
 import TauCeti.RingTheory.WittVector.Quotient
 import TauCeti.RingTheory.WittVector.Units
 
@@ -47,6 +49,8 @@ roots, and there are at most `q - 1` roots.
   free by Mathlib's instance `Module.free_of_finite_type_torsion_free'`.
 * `TauCeti.WittVector.natCard_eq_pow_finrank_padicInt`: `#k = p ^ rank_{ℤ_p} 𝕎 k`.
 * `TauCeti.WittVector.finrank_padicInt_eq_of_natCard_eq`: if `#k = p ^ a`, the rank is `a`.
+* `TauCeti.WittVector.exists_lift_of_comp_padicIntHom`: any ring map `χ : 𝕎 k →+* L` into a domain
+  compatible on `ℤ_p` with `ι : K →+* L` (for algebraically closed `K`) takes values in `ι.range`.
 * `RingHom.pow_natCard_sub_one_eq_one_iff_exists_teichmuller`: for a finite field `k` and a ring
   homomorphism `φ` from `𝕎 k` to a domain, `y ^ (#k - 1) = 1` if and only if `y` is `φ [x]` for a
   unit `x` of `k`.
@@ -116,6 +120,25 @@ theorem finrank_padicInt_eq_of_natCard_eq {a : ℕ} (h : Nat.card k = p ^ a) :
     ((natCard_eq_pow_finrank_padicInt p k).symm.trans h)
 
 end Rank
+
+/-- Every element of `𝕎 k` (for a finite perfect ring `k` of characteristic `p`) maps under
+`χ : 𝕎 k →+* L` into the image of `ι : K →+* L` when `K` is algebraically closed, `L` is a domain,
+and `ι` and `χ` agree on `ℤ_p`. -/
+theorem exists_lift_of_comp_padicIntHom {k K L : Type*} [CommRing k] [Finite k] [CharP k p]
+    [PerfectRing k p] [Field K] [IsAlgClosed K] [CommRing L] [IsDomain L] (ι : K →+* L)
+    (χ : 𝕎 k →+* L) (ψ : ℤ_[p] →+* K) (hψ : ι.comp ψ = χ.comp (padicIntHom p k)) (c : 𝕎 k) :
+    ∃ y : K, ι y = χ c := by
+  let _ : Algebra ℤ_[p] (𝕎 k) := (padicIntHom p k).toAlgebra
+  have _ := instFinitePadicInt p k
+  obtain ⟨P, hP_monic, hP_eval⟩ := Algebra.IsIntegral.isIntegral (R := ℤ_[p]) c
+  have hP_eval' : P.eval₂ (padicIntHom p k) c = 0 := by
+    simpa [Polynomial.aeval_def, RingHom.algebraMap_toAlgebra] using hP_eval
+  have hzero : ((P.map ψ).map ι).IsRoot (χ c) := by
+    rw [Polynomial.IsRoot.def, Polynomial.map_map, hψ, ← Polynomial.map_map, Polynomial.eval_map,
+      Polynomial.eval₂_map]
+    exact (Polynomial.hom_eval₂ P _ χ c).symm.trans (by simp [hP_eval'])
+  exact Polynomial.Splits.mem_range_of_isRoot (IsAlgClosed.splits (P.map ψ))
+    (hP_monic.map ψ).ne_zero hzero
 
 end TauCeti.WittVector
 
