@@ -204,7 +204,7 @@ theorem algHomEquivDeterminant_symm_apply_ground_gamma (D : Determinant A R d) (
 
 /-- In degree one, the algebra map `Z_A(R, 1) → B` classifying an algebra map `f : R → B`,
 composed with the universal law, is the law of `f`. -/
-theorem algHomEquiv_symm_algHomEquiv_comp_gamma (f : R →ₐ[A] B) :
+private theorem algHomEquiv_symm_algHomEquiv_comp_gamma (f : R →ₐ[A] B) :
     ((algHomEquiv A R 1 B).symm
         (PolynomialLaw.algHomEquiv A R B f)).toLinearMap.toPolynomialLaw.comp (gamma A R 1) =
       f.toLinearMap.toPolynomialLaw := by
@@ -212,7 +212,7 @@ theorem algHomEquiv_symm_algHomEquiv_comp_gamma (f : R →ₐ[A] B) :
 
 /-- The algebra map `R^ab → Z_A(R, 1)` induced by `x ↦ γ_1(x)`, composed with the quotient map
 `R → R^ab`, is the universal law of `Z_A(R, 1)`. -/
-theorem commRelAlgHomEquiv_symm_toAlgHom_comp_mkAlgHom :
+private theorem commRelAlgHomEquiv_symm_toAlgHom_comp_mkAlgHom :
     ((commRelAlgHomEquiv R A _).symm (isHomogeneousOfDegree_gamma.toAlgHom
         isMultiplicative_gamma)).toLinearMap.toPolynomialLaw.comp
       (RingQuot.mkAlgHom A (commRel R)).toLinearMap.toPolynomialLaw = gamma A R 1 := by
