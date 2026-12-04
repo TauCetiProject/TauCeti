@@ -170,11 +170,14 @@ private theorem measurableSet_beyond (q : Puncture) (R : ℝ) :
     MeasurableSet {z : ℝ × ℝ | R ≤ (positiveEndCoord q z).1} :=
   measurableSet_le measurable_const (measurable_positiveEndCoord q).fst
 
-/-- The slowly varying cutoff `β_R(s) = ψ(2 s / R - 1)`, `0` below `R / 2` and `1` beyond `R`. -/
-private theorem contDiff_slowCutoff (R : ℝ) : ContDiff ℝ 2 fun s ↦ neckCutoff (2 / R) (s - R) :=
+/-- The slowly varying cutoff `β_R(s) = ψ(2 s / R - 1)`, `0` below `R / 2` and `1` beyond `R`,
+is `C²`. -/
+theorem contDiff_slowCutoff (R : ℝ) : ContDiff ℝ 2 fun s ↦ neckCutoff (2 / R) (s - R) :=
   (contDiff_neckCutoff _).comp (contDiff_id.sub contDiff_const)
 
-private theorem abs_deriv_slowCutoff_le {R L : ℝ} (hR : 0 < R)
+/-- The derivative of the slowly varying cutoff `β_R(s) = ψ(2 s / R - 1)` is at most `2 L / R`,
+for a bound `L` of the derivative of the smooth transition `ψ`. -/
+theorem abs_deriv_slowCutoff_le {R L : ℝ} (hR : 0 < R)
     (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) (s : ℝ) :
     |deriv (fun s ↦ neckCutoff (2 / R) (s - R)) s| ≤ 2 / R * L := by
   rw [deriv_comp_sub_const]
@@ -327,11 +330,16 @@ private theorem norm_indicatorMultiplication_compl_jetOperator_sub_le {q : Punct
   · rw [indicator_of_notMem hz, norm_zero]
     positivity
 
-/-- Where the slow cutoff is nonzero, the coefficient field of `D'` read along the end chart is
-within `δ (τ + 1) + 2 ε₀` of the translated cylinder field: beyond `R` by hypothesis, and between
-`R / 2` and `R` because there `M'` is within `δ` of `M`, whose reading is within `ε₀` of the
-common limit `G`, as is the translated cylinder field. -/
-private theorem ae_norm_comp_endTransferCoeff_sub_le {q : Puncture}
+/-- **The glued coefficient field near the translated cylinder field.** Let the coefficient field
+`M` of the pair of pants, read along the end chart of `q`, be within `ε₀` of `G` beyond the height
+`T₁`, and the cylinder field `N` within `ε₀` of `G` below `T₂`. Let `M'` be within `δ` of `M` below
+the height `R` and, read along the end chart, within `δ` of the translate `N(s - 2R, t)` beyond
+`R`. Then where the slow cutoff `β_R(s) = ψ(2 s / R - 1)` is nonzero, the coefficient field of `D'`
+read along the end chart with the far-end cutoff is within `δ (τ + 1) + 2 ε₀` of the translated
+cylinder field: beyond `R` by hypothesis, and between `R / 2` and `R` because there `M'` is within
+`δ` of `M`, whose reading is within `ε₀` of the common limit `G`, as is the translated cylinder
+field. -/
+theorem ae_norm_comp_endTransferCoeff_sub_le {q : Puncture}
     {M M' : ℝ × ℝ → V × V × V →L[ℝ] W} {N : ℝ × ℝ → V × V × V →L[ℝ] W}
     {G : ℝ → V × V × V →L[ℝ] W} {R δ ε₀ τ T₁ T₂ : ℝ} (hR : 4 ≤ R) (hRT₁ : 2 * T₁ ≤ R)
     (hRT₂ : -T₂ ≤ R) (hδ : 0 ≤ δ) (hτ : ∀ ζ, ‖endTransferCoeff (V := V) q (endCutoff q 1) ζ‖ ≤ τ)

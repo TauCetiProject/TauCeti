@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.Cutoff
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
 import TauCeti.Analysis.Normed.Operator.Prod
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Reading sections of the pair of pants along an end chart
@@ -219,6 +220,28 @@ theorem memLp_endRestrictCoeff (q : Puncture) :
           (positiveEndChartScale_pos q ζ).ne').aestronglyMeasurable).smul_const _)
   exact memLp_top_of_bound hmeas 3 (ae_of_all _ (norm_endRestrictCoeff_le q))
 
+/-- **The transfer inverts the restriction on jets.** The jet coefficient of the transfer along the
+end chart with the cutoff `1` (`TauCeti.Floer.endTransferCoeff`) is a left inverse of the
+coefficient field of the restriction: a conformal jet read along the chart and transferred back is
+the jet itself. -/
+theorem endTransferCoeff_one_comp_endRestrictCoeff (q : Puncture) (ζ : ℝ × ℝ) :
+    (endTransferCoeff (V := V) q (fun _ ↦ 1) ζ).comp (endRestrictCoeff q ζ) =
+      ContinuousLinearMap.id ℝ (V × V × V) := by
+  have hab := sq_positiveEndChartScale_eq_sq_add_sq q ζ
+  have hr : positiveEndChartScale q ζ ≠ 0 := (positiveEndChartScale_pos q ζ).ne'
+  have hs : positiveEndChartScale q ζ * √(cylindricalWeight (positiveEndChart q ζ)) ≠ 0 :=
+    (lt_of_lt_of_le (by positivity) (two_mul_pi_le_positiveEndChartScale_mul_sqrt q ζ)).ne'
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [ContinuousLinearMap.comp_apply, endTransferCoeff_apply, endRestrictCoeff_apply,
+    ContinuousLinearMap.id_apply]
+  simp only [fderiv_const_apply, zero_apply, mul_zero, zero_smul, zero_add, mul_one]
+  refine Prod.ext ?_ (Prod.ext ?_ ?_)
+  · rw [smul_smul, mul_inv_cancel₀ hs, one_smul]
+  · simp only [smul_add, smul_smul]
+    match_scalars <;> field_simp <;> linarith
+  · simp only [smul_add, smul_smul]
+    match_scalars <;> field_simp <;> linarith
+
 end Coeff
 
 /-! ### Test sections read along an end chart -/
@@ -249,6 +272,26 @@ end TestSection
 /-! ### The restriction -/
 
 section Restriction
+
+/-- **First-order operators read along an end chart.** The value of a first-order operator on `S`
+with an essentially bounded coefficient field `M` on conformal jets, read along the positive end
+chart of `q` (`(TauCeti.Floer.positiveEndChartLp q).symm`), is the first-order operator on the
+strip with the coefficient field `M ∘ φ'_q` applied to the jet read along the chart. -/
+theorem positiveEndChartLp_symm_jetOperator {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    (q : Puncture) {M : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
+    (f : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) :
+    (positiveEndChartLp q).symm (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M f) =
+      jetOperator 2 StripSobolev.stripMeasure (fun ζ ↦ M (positiveEndChart q ζ))
+        ((positiveEndChartLp q).symm f) := by
+  have hMφ : MemLp (fun ζ ↦ M (positiveEndChart q ζ)) ∞ StripSobolev.stripMeasure :=
+    hM.comp_quasiMeasurePreserving_top (quasiMeasurePreserving_positiveEndChart q)
+  refine Lp.ext ?_
+  filter_upwards [coeFn_positiveEndChartLp_symm q
+      (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M f),
+    coeFn_jetOperator hMφ ((positiveEndChartLp q).symm f), coeFn_positiveEndChartLp_symm q f,
+    (quasiMeasurePreserving_positiveEndChart q).ae (coeFn_jetOperator hM f)] with ζ h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄, map_smul]
 
 /-- The **restriction along an end chart**: an `L²` jet on `S` is read in the positive end chart
 of `q` and multiplied by the conformal scale (`(TauCeti.Floer.positiveEndChartLp q).symm`), then
