@@ -36,11 +36,10 @@ a radial integral against `ρ dρ` over `(0, √c)` into half an integral over `
 (`MeasureTheory.setLIntegral_Ioo_comp_sub_mul_div`). These are the radial steps of computing areas
 in polar coordinates.
 
-The substitutions `x = t²` and `t = cos θ` on `[0, 1]` are also provided for functions into any
-real normed space by `intervalIntegral.integral_zero_one_eq_integral_mul_comp_sq` and
-`intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos`. These two substitutions are
-adapted from `integral_unit_eq_integral_sq` and `integral_unit_eq_integral_cos` in
-`DLMF/Struve/Poisson.lean` of lean-DLMF (<https://github.com/bjbraams/lean-DLMF>).
+The substitution `t = cos θ` on `[0, 1]` is also provided for functions into any real normed
+space by `intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos`. It is adapted from
+`integral_unit_eq_integral_cos` in `DLMF/Struve/Poisson.lean` of lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>).
 -/
 
 public section
@@ -154,16 +153,6 @@ theorem integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero (ht : t₁ ≤ t₂)
       exact (h₁.trans h₂).le
   rw [integral_of_le hab, integral_Ioc_eq_integral_Ioo, ← himage,
     integral_image_eq_integral_abs_deriv_smul_of_ne_zero (convex_Ioo t₁ t₂) hf' hf'0 g]
-
-/-- The substitution `x = t²` on `[0, 1]`: `∫₀¹ g(x) dx = ∫₀¹ 2t g(t²) dt`. -/
-theorem integral_zero_one_eq_integral_mul_comp_sq (g : ℝ → F) :
-    ∫ x in (0 : ℝ)..1, g x = ∫ t in (0 : ℝ)..1, (2 * t) • g (t ^ 2) := by
-  have h := integral_deriv_smul_comp_of_deriv_nonneg (f := fun t : ℝ => t ^ 2)
-    (f' := fun t => 2 * t) (g := g) (a := 0) (b := 1) (by fun_prop)
-    (fun t _ => by simpa using hasDerivAt_pow 2 t)
-    (fun t ht => by simp only [min_eq_left zero_le_one] at ht; linarith [ht.1])
-  rw [zero_pow (by decide : (2 : ℕ) ≠ 0), one_pow] at h
-  exact h.symm
 
 /-- The substitution `t = cos θ` on `[0, 1]`: `∫₀¹ g(t) dt = ∫₀^{π/2} sin θ g(cos θ) dθ`. -/
 theorem integral_zero_one_eq_integral_sin_smul_comp_cos (g : ℝ → F) :

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Function.Jacobian.OneDim
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerSeries
 
 /-!
@@ -23,7 +24,8 @@ and its moments are Beta integrals:
 These are the integrals behind Poisson's integrals for Bessel-type functions (with
 `s = ν − 1/2`), which are computed by integrating a power series term by term.
 
-This file uses the substitutions `x = t²` and `t = cos θ` from
+This file uses the substitution `x = t²` from
+`TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts` and `t = cos θ` from
 `TauCeti.MeasureTheory.Function.Jacobian.OneDim`.
 
 ## Main results
@@ -77,11 +79,11 @@ theorem integral_one_sub_sq_cpow_mul_pow {s : ℂ} (hs : -1 < s.re) (m : ℕ) :
     simp only [div_ofNat_re, add_re, natCast_re, one_re]
     positivity
   have hv : 0 < (s + 1).re := by simp only [add_re, one_re]; linarith
+  have hsq := TauCeti.intervalIntegral.integral_comp_sq_mul le_rfl zero_le_one
+    (fun x : ℝ => (x : ℂ) ^ ((m + 1) / 2 - 1 : ℂ) * (1 - (x : ℂ)) ^ (s + 1 - 1))
+  rw [zero_pow two_ne_zero, one_pow] at hsq
   rw [mul_comm (2 : ℂ), ← div_div, ← betaIntegral_eq_Gamma_mul_div _ _ hu hv,
-    betaIntegral,
-    intervalIntegral.integral_zero_one_eq_integral_mul_comp_sq
-      (fun x : ℝ => (x : ℂ) ^ ((m + 1) / 2 - 1 : ℂ) * (1 - (x : ℂ)) ^ (s + 1 - 1)),
-    ← intervalIntegral.integral_div]
+    betaIntegral, ← hsq, ← intervalIntegral.integral_div]
   refine intervalIntegral.integral_congr_Ioo_of_le zero_le_one fun t ht => ?_
   have hw : (t : ℂ) * ((t ^ 2 : ℝ) : ℂ) ^ ((m + 1) / 2 - 1 : ℂ) = (t : ℂ) ^ m := by
     rw [ofReal_mul_ofReal_sq_cpow ht.1, show 2 * (((m : ℂ) + 1) / 2 - 1) + 1 = m by ring,
