@@ -44,11 +44,10 @@ example (i : Fin 2) :
 
 /-- The transposition of the first two labels exchanges the first two model cells. -/
 example : permSimplexTangent (Equiv.swap (0 : Fin 3) 1) ⁻¹' modelCell 3 1 = modelCell 3 0 := by
-  simpa using preimage_permSimplexTangent_modelCell (Equiv.swap (0 : Fin 3) 1) 0
+  simp
 
 /-- The transposition of the first two labels fixes the third model cell. -/
 example : permSimplexTangent (Equiv.swap (0 : Fin 3) 1) ⁻¹' modelCell 3 2 = modelCell 3 2 := by
-  have h : Equiv.swap (0 : Fin 3) 1 2 = 2 := by decide
-  simpa only [h] using preimage_permSimplexTangent_modelCell (Equiv.swap (0 : Fin 3) 1) 2
+  simp [Equiv.swap_apply_of_ne_of_ne]
 
 end TauCeti.Examples.GaussianModelCellMeasure

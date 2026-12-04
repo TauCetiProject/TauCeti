@@ -34,9 +34,12 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- A permutation `σ` of the labels carries the model cell `Ω^m_i` onto `Ω^m_{σ(i)}`. -/
-theorem preimage_permSimplexTangent_modelCell {q : ℕ} (σ : Equiv.Perm (Fin q)) (i : Fin q) :
-    permSimplexTangent σ ⁻¹' modelCell q (σ i) = modelCell q i := by
+/-- A permutation `σ` of the labels carries the model cell `Ω^m_{σ⁻¹(j)}` onto `Ω^m_j`. -/
+@[simp]
+theorem preimage_permSimplexTangent_modelCell {q : ℕ} (σ : Equiv.Perm (Fin q)) (j : Fin q) :
+    permSimplexTangent σ ⁻¹' modelCell q j = modelCell q (σ.symm j) := by
+  obtain ⟨i, rfl⟩ := σ.surjective j
+  rw [Equiv.symm_apply_apply]
   ext z
   simp only [mem_preimage, mem_modelCell, permSimplexTangent_apply, Equiv.symm_apply_apply]
   constructor
@@ -62,7 +65,7 @@ theorem weightedMeasure_modelCell {q : ℕ} (hq : 2 ≤ q) (i : Fin q) :
       (f := fun z => ENNReal.ofReal (Real.exp (-gaussianWeight (simplexTangent (Fin q)) z)))
       continuous_exp_neg_gaussianWeight.measurable.ennreal_ofReal
     simp only [LinearIsometryEquiv.gaussianWeight_apply,
-      preimage_permSimplexTangent_modelCell] at he
+      preimage_permSimplexTangent_modelCell, Equiv.symm_apply_apply] at he
     rw [weightedMeasure_def, withDensity_apply _ hm, withDensity_apply _ (hmeas j), he]
   have hall (j : Fin q) :
       weightedMeasure (gaussianWeight (simplexTangent (Fin q))) (modelCell q j) =
