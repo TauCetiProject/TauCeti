@@ -23,8 +23,11 @@ elliptic complexes, their Laplacians and their Hodge decomposition is developed
 
 * `d_ℂ` is a classical pseudodifferential operator of order `1`
   (`TauCeti.complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators`),
-  since `d` is a differential operator of order at most one, and `d_ℂ ∘ d_ℂ = 0`
-  (`TauCeti.complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection`).
+  since it is a complex differential operator of order at most one
+  (`TauCeti.complexifyLinearMap_mextDerivSection_mem_differentialOperators_one`), and
+  `d_ℂ ∘ d_ℂ = 0`
+  (`TauCeti.complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection`,
+  `TauCeti.complexifyLinearMap_mextDerivSection_complexifyLinearMap_mextDerivSection`).
 * Its principal symbol at a covector `ξ ∈ T_x*M`, in the Fourier convention where `∂ⱼ` has symbol
   `i ξⱼ`, is `i ξ ∧ ·`: on `z ⊗ α` it is `i z ⊗ (ξ ∧ α)`
   (`TauCeti.sectionClassicalPrincipalSymbol_complexifyLinearMap_mextDerivSection_tmul`).
@@ -59,14 +62,25 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
+omit [T2Space M] in
+variable (M k) in
+/-- **The complexified exterior derivative is a complex differential operator of order at most
+`1`** between the complexified form bundles `ℂ ⊗ Λᵏ T*M` and `ℂ ⊗ Λᵏ⁺¹ T*M`, since the real
+exterior derivative is one (`TauCeti.mextDerivSection_mem_differentialOperators_one`). -/
+theorem complexifyLinearMap_mextDerivSection_mem_differentialOperators_one :
+    complexifyLinearMap (mextDerivSection I₀ M k) ∈
+      differentialOperators ℂ C^∞⟮I₀, M; 𝓘(ℝ, ℂ), ℂ⟯ _ _ 1 :=
+  complexifyLinearMap_mem_differentialOperators
+    (mextDerivSection_mem_differentialOperators_one I₀ M k)
+
 variable (M k) in
 /-- **The complexified exterior derivative is a classical pseudodifferential operator of order
 `1`** between the complexified form bundles `ℂ ⊗ Λᵏ T*M` and `ℂ ⊗ Λᵏ⁺¹ T*M`. -/
 theorem complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators :
     complexifyLinearMap (mextDerivSection I₀ M k) ∈
       sectionClassicalPseudodifferentialOperators 1 := by
-  simpa using complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators
-    (mextDerivSection_mem_differentialOperators_one I₀ M k)
+  simpa using mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
+    (complexifyLinearMap_mextDerivSection_mem_differentialOperators_one M k)
 
 omit [T2Space M] in
 variable (M k) in
@@ -77,10 +91,22 @@ theorem complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivS
       complexifyLinearMap (mextDerivSection I₀ M k) = 0 := by
   rw [← complexifyLinearMap_comp, mextDerivSection_comp_mextDerivSection, map_zero]
 
+omit [T2Space M] in
+/-- `d_ℂ (d_ℂ s) = 0` for every smooth complex-valued form `s`. -/
+@[simp]
+theorem complexifyLinearMap_mextDerivSection_complexifyLinearMap_mextDerivSection
+    (s : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)⟯) :
+    complexifyLinearMap (mextDerivSection I₀ M (k + 1))
+      (complexifyLinearMap (mextDerivSection I₀ M k) s) = 0 :=
+  LinearMap.congr_fun
+    (complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection M k) s
+
 /-- **The principal symbol of the complexified exterior derivative** at a covector `ξ ∈ T_x*M`, in
 the Fourier convention, sends `z ⊗ α` to `i z ⊗ (ξ ∧ α)`, where `ξ ∧ α` is the geometric principal
 symbol of the real exterior derivative (`TauCeti.sectionPrincipalSymbol_mextDerivSection_apply`).
 -/
+@[simp]
 theorem sectionClassicalPrincipalSymbol_complexifyLinearMap_mextDerivSection_tmul (x : M)
     (ξ : TangentSpace I₀ x →L[ℝ] ℝ) (z : ℂ)
     (α : TangentSpace I₀ x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) :
@@ -89,8 +115,7 @@ theorem sectionClassicalPrincipalSymbol_complexifyLinearMap_mextDerivSection_tmu
       (Complex.I * z) ⊗ₜ[ℝ] sectionPrincipalSymbol I₀ BoundarylessManifold.isInteriorPoint
         ⟨mextDerivSection I₀ M k, mextDerivSection_mem_differentialOperators_one I₀ M k⟩ ξ α := by
   rw [sectionClassicalPrincipalSymbol_eq_I_smul_baseChange_of_intertwining
-    (complexifyLinearMap_mem_differentialOperators
-      (mextDerivSection_mem_differentialOperators_one I₀ M k))
+    (complexifyLinearMap_mextDerivSection_mem_differentialOperators_one M k)
     (D := ⟨mextDerivSection I₀ M k, mextDerivSection_mem_differentialOperators_one I₀ M k⟩)
     (complexifyLinearMap_oneTmulLinearMap _) x ξ]
   simp [TensorProduct.smul_tmul']
@@ -107,10 +132,8 @@ theorem exact_sectionClassicalPrincipalSymbol_complexifyLinearMap_mextDerivSecti
       (sectionClassicalPrincipalSymbol 1 (complexifyLinearMap (mextDerivSection I₀ M (k + 1))) x
         ξ) :=
   (exact_sectionClassicalPrincipalSymbol_iff_of_complexification_intertwining
-    (complexifyLinearMap_mem_differentialOperators
-      (mextDerivSection_mem_differentialOperators_one I₀ M k))
-    (complexifyLinearMap_mem_differentialOperators
-      (mextDerivSection_mem_differentialOperators_one I₀ M (k + 1)))
+    (complexifyLinearMap_mextDerivSection_mem_differentialOperators_one M k)
+    (complexifyLinearMap_mextDerivSection_mem_differentialOperators_one M (k + 1))
     (D := ⟨mextDerivSection I₀ M k, mextDerivSection_mem_differentialOperators_one I₀ M k⟩)
     (D' := ⟨mextDerivSection I₀ M (k + 1),
       mextDerivSection_mem_differentialOperators_one I₀ M (k + 1)⟩)
@@ -124,8 +147,7 @@ covectors, while on a curve its symbol at `ξ` is multiplication by `i ξ`. -/
 theorem isSectionClassicalEllipticAt_complexifyLinearMap_mextDerivSection_zero_iff (x : M) :
     IsSectionClassicalEllipticAt 1 (complexifyLinearMap (mextDerivSection I₀ M 0)) x ↔ n ≤ 1 := by
   rw [isSectionClassicalEllipticAt_iff_of_complexification_intertwining
-      (complexifyLinearMap_mem_differentialOperators
-        (mextDerivSection_mem_differentialOperators_one I₀ M 0))
+      (complexifyLinearMap_mextDerivSection_mem_differentialOperators_one M 0)
       (D := ⟨mextDerivSection I₀ M 0, mextDerivSection_mem_differentialOperators_one I₀ M 0⟩)
       (complexifyLinearMap_oneTmulLinearMap _) x,
     isSectionEllipticAt_mextDerivSection_zero_iff BoundarylessManifold.isInteriorPoint,
