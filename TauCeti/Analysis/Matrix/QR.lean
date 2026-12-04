@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.Cholesky.Basic
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.Analysis.Matrix.Triangular
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Cholesky.Equiv
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -135,14 +136,12 @@ theorem exists_isReducedQR {m n : ℕ} (A : Matrix (Fin m) (Fin n) 𝕜) (hnm : 
   · have hQQ : Qᴴ * Q = 1 := Unitary.star_mul_self_of_mem hQ
     rw [conjTranspose_submatrix, ← submatrix_mul _ _ _ id _ Function.bijective_id, hQQ,
       submatrix_one _ (Fin.castLE_injective hnm)]
-  · refine Matrix.ext fun i j ↦ ?_
-    simp only [Matrix.mul_apply, submatrix_apply, id_eq]
-    refine (Fintype.sum_of_injective c (Fin.castLE_injective hnm) _ _ (fun k hk ↦ ?_)
-      fun _ ↦ rfl).symm
-    have hk' : n ≤ k.val := by
-      by_contra h
-      exact hk ⟨⟨k, by omega⟩, rfl⟩
-    rw [hR k j (j.isLt.trans_le hk'), mul_zero]
+  · simpa only [submatrix_id_id] using
+      submatrix_mul_of_injective_right Q R id c id (Fin.castLE_injective hnm) (fun k j hkj ↦ by
+        have hk : k.val < n := by
+          by_contra hk
+          exact hkj (hR k j (j.isLt.trans_le (Nat.le_of_not_gt hk)))
+        exact ⟨⟨k.val, hk⟩, rfl⟩)
 
 section Reduced
 
