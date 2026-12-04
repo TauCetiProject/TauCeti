@@ -30,9 +30,9 @@ provides: the statements pass to measurable modifications.
 
 ## Main results
 
-* `TauCeti.Probability.ae_exists_tendsto_sum_sub_integral_of_summable_variance`: for independent
-  square-integrable `X i` with `∑ Var(X i) < ∞`, the series `∑ (X i - E X i)` converges almost
-  surely.
+* `TauCeti.Probability.ae_exists_tendsto_partialSum_sub_integral_of_summable_variance`: for
+  independent square-integrable `X i` with `∑ Var(X i) < ∞`, the series `∑ (X i - E X i)`
+  converges almost surely.
 * `TauCeti.Probability.ae_exists_tendsto_partialSum_of_summable_variance`: the two-series
   theorem; if moreover `∑ E X i` converges, then `∑ X i` converges almost surely.
 
@@ -52,7 +52,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
 /-- The centred two-series theorem for strongly measurable summands, which carry a natural
 filtration. -/
-private theorem ae_exists_tendsto_sum_sub_integral_of_stronglyMeasurable (X : ℕ → Ω → ℝ)
+private theorem ae_exists_tendsto_partialSum_sub_integral_of_stronglyMeasurable (X : ℕ → Ω → ℝ)
     (hX : ∀ i, StronglyMeasurable (X i)) (hind : iIndepFun X μ) (hL2 : ∀ i, MemLp (X i) 2 μ)
     (hvar : Summable fun i ↦ variance (X i) μ) :
     ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ partialSum (fun i ω ↦ X i ω - μ[X i]) n ω) atTop (𝓝 l) := by
@@ -80,7 +80,7 @@ private theorem ae_exists_tendsto_sum_sub_integral_of_stronglyMeasurable (X : �
 /-- **Kolmogorov's two-series theorem, centred form.** If independent square-integrable real
 random variables have a finite series of variances, the series of their centred values
 `∑ (X i - E X i)` converges almost surely. -/
-theorem ae_exists_tendsto_sum_sub_integral_of_summable_variance (X : ℕ → Ω → ℝ)
+theorem ae_exists_tendsto_partialSum_sub_integral_of_summable_variance (X : ℕ → Ω → ℝ)
     (hind : iIndepFun X μ) (hL2 : ∀ i, MemLp (X i) 2 μ)
     (hvar : Summable fun i ↦ variance (X i) μ) :
     ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ partialSum (fun i ω ↦ X i ω - μ[X i]) n ω) atTop (𝓝 l) := by
@@ -88,7 +88,7 @@ theorem ae_exists_tendsto_sum_sub_integral_of_summable_variance (X : ℕ → Ω 
   let X' : ℕ → Ω → ℝ := fun i ↦ (hL2 i).aestronglyMeasurable.mk (X i)
   have hXX' (i : ℕ) : X i =ᵐ[μ] X' i := (hL2 i).aestronglyMeasurable.ae_eq_mk
   have hmean (i : ℕ) : μ[X i] = μ[X' i] := integral_congr_ae (hXX' i)
-  filter_upwards [ae_exists_tendsto_sum_sub_integral_of_stronglyMeasurable X'
+  filter_upwards [ae_exists_tendsto_partialSum_sub_integral_of_stronglyMeasurable X'
       (fun i ↦ (hL2 i).aestronglyMeasurable.stronglyMeasurable_mk) (hind.congr hXX')
       (fun i ↦ (hL2 i).ae_eq (hXX' i)) (by simpa only [variance_congr (hXX' _)] using hvar),
     ae_all_iff.2 hXX'] with ω ⟨l, hl⟩ hω
@@ -103,7 +103,7 @@ theorem ae_exists_tendsto_partialSum_of_summable_variance (X : ℕ → Ω → �
     (hvar : Summable fun i ↦ variance (X i) μ) :
     ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ partialSum X n ω) atTop (𝓝 l) := by
   obtain ⟨m, hm⟩ := hmean
-  filter_upwards [ae_exists_tendsto_sum_sub_integral_of_summable_variance X hind hL2 hvar]
+  filter_upwards [ae_exists_tendsto_partialSum_sub_integral_of_summable_variance X hind hL2 hvar]
     with ω ⟨l, hl⟩
   refine ⟨l + m, (hl.add hm).congr fun n ↦ ?_⟩
   simp only [partialSum_apply, Finset.sum_sub_distrib, sub_add_cancel]
