@@ -143,8 +143,8 @@ lemma affine_obj_obj_obj (A : (CommAlgCat.{u} R)ᵒᵖ) : ((affine R).obj A).obj
 
 /-- On morphisms, the affine FOP schemes act as the Yoneda embedding. -/
 @[simp]
-lemma toPresheaf_map_affine_map {A B : (CommAlgCat.{u} R)ᵒᵖ} (f : A ⟶ B) :
-    (toPresheaf R).map ((affine R).map f) = yoneda.map f :=
+lemma affine_map_hom_hom {A B : (CommAlgCat.{u} R)ᵒᵖ} (f : A ⟶ B) :
+    ((affine R).map f).hom.hom = yoneda.map f :=
   (rfl)
 
 variable (R) in
