@@ -72,8 +72,9 @@ split, as all short exact sequences of finitely generated projective modules do.
 
 * `TauCeti.RelativeK0.of_tripleBiprod` and `TauCeti.RelativeK0.of_trans`: the defining
   relations, with their consequences `TauCeti.RelativeK0.of_refl` (`(P, id, P) = 0`),
-  `TauCeti.RelativeK0.of_symm` (`(Q, α⁻¹, P) = -(P, α, Q)`) and `TauCeti.RelativeK0.of_mapIso`
-  (`(P, T γ, Q) = 0` for every isomorphism `γ : P ≅ Q`).
+  `TauCeti.RelativeK0.of_symm` (`(Q, α⁻¹, P) = -(P, α, Q)`), `TauCeti.RelativeK0.of_mapIso`
+  (`(P, T γ, Q) = 0` for every isomorphism `γ : P ≅ Q`) and `TauCeti.RelativeK0.of_conjugate`
+  (`(Q, σ β σ⁻¹, Q) = (P, β, P)` for every isomorphism `σ : T P ≅ T Q`).
 * `TauCeti.RelativeK0.exists_eq_of`: every element of `K₀(T)` is the class of a single triple.
 * `TauCeti.RelativeK0.of_trans_commutatorElement_trans`: commutators of automorphisms have
   trivial class.
@@ -393,6 +394,14 @@ theorem of_symm {P Q : C} (α : T.obj P ≅ T.obj Q) :
 theorem of_mapIso {P Q : C} (γ : P ≅ Q) : (of ⟨P, Q, T.mapIso γ⟩ : RelativeK0 T) = 0 := by
   rw [of_congr (mkIso (x := ⟨P, Q, T.mapIso γ⟩) (y := ⟨Q, Q, Iso.refl _⟩) γ (Iso.refl Q)),
     of_refl]
+
+/-- Conjugating the automorphism `β` of a triple `(P, β, P)` by an isomorphism `σ : T P ≅ T Q`
+does not change its class, even when `σ` is not the image of an isomorphism of `C`. -/
+@[simp]
+theorem of_conjugate {P Q : C} (σ : T.obj P ≅ T.obj Q) (β : T.obj P ≅ T.obj P) :
+    (of ⟨Q, Q, σ.symm ≪≫ β ≪≫ σ⟩ : RelativeK0 T) = of ⟨P, P, β⟩ := by
+  rw [of_trans, of_trans, of_symm]
+  abel
 
 /-- The classes of triples generate the relative group. -/
 theorem closure_range_of : AddSubgroup.closure (Set.range (of : T ⊡ T → RelativeK0 T)) = ⊤ :=
