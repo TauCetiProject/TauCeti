@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
-public import TauCeti.Algebra.Category.CommAlgCat.AwayRegular
+public import TauCeti.Algebra.Category.CommAlgCat.Away.Regular
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.RingTheory.Regular.PrimePair
 import Mathlib.Algebra.MvPolynomial.Division

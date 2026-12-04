@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Regular.RegularSequence
-public import TauCeti.Algebra.Category.CommAlgCat.Away
+public import TauCeti.Algebra.Category.CommAlgCat.Away.Basic
 import TauCeti.Algebra.Category.CommAlgCat.Basic
 import TauCeti.RingTheory.Regular.RegularSequence
 
@@ -21,9 +21,6 @@ For a weakly regular sequence `[f, g]` on a commutative `R`-algebra `A`, morphis
 ## Main declarations
 
 * `CommAlgCat.injective_principalLocalizationMap`: `A ⟶ A[1/f]` is injective when `f` is regular.
-* `CommAlgCat.awayToAwayRight_toRingHom`, `CommAlgCat.awayToAwayLeft_toRingHom`: the overlap maps
-  `A[1/f] ⟶ A[1/(f g)]` and `A[1/g] ⟶ A[1/(f g)]` are Mathlib's
-  `IsLocalization.Away.awayToAwayRight` and `IsLocalization.Away.awayToAwayLeft`.
 * `CommAlgCat.existsUnique_comp_principalLocalizationMap_eq_of_isWeaklyRegular`: the gluing.
 -/
 
@@ -44,22 +41,6 @@ theorem injective_principalLocalizationMap {f : A} (hf : IsSMulRegular A f) :
     IsLocalization.map_eq_zero_iff (Submonoid.powers f)] at hab
   obtain ⟨⟨_, n, rfl⟩, hn⟩ := hab
   exact sub_eq_zero.1 ((hf.pow n).right_eq_zero_of_smul (by rwa [smul_eq_mul]))
-
-/-- The overlap map `A[1/f] ⟶ A[1/(f g)]` is `IsLocalization.Away.awayToAwayRight`. -/
-theorem awayToAwayRight_toRingHom (f g : A) :
-    (awayToAwayRight f g).hom.toRingHom =
-      IsLocalization.Away.awayToAwayRight f g (P := Localization.Away (f * g)) :=
-  IsLocalization.ringHom_ext (Submonoid.powers f) <| RingHom.ext fun a ↦ by
-    rw [RingHom.comp_apply, RingHom.comp_apply, IsLocalization.Away.awayToAwayRight_eq]
-    exact awayToAwayRight_algebraMap f g a
-
-/-- The overlap map `A[1/g] ⟶ A[1/(f g)]` is `IsLocalization.Away.awayToAwayLeft`. -/
-theorem awayToAwayLeft_toRingHom (f g : A) :
-    (awayToAwayLeft g f).hom.toRingHom =
-      IsLocalization.Away.awayToAwayLeft g f (P := Localization.Away (f * g)) :=
-  IsLocalization.ringHom_ext (Submonoid.powers g) <| RingHom.ext fun a ↦ by
-    rw [RingHom.comp_apply, RingHom.comp_apply, IsLocalization.Away.awayToAwayLeft_eq]
-    exact awayToAwayLeft_algebraMap g f a
 
 /-- For a weakly regular sequence `[f, g]` on `A`, morphisms `α : C ⟶ A[1/f]` and
 `β : C ⟶ A[1/g]` that agree in `A[1/(f g)]` glue to a unique morphism `γ : C ⟶ A`. -/

@@ -27,6 +27,8 @@ For a commutative `R`-algebra `A` and `f : A`, this file packages the localizati
 * `CommAlgCat.awayToAwayRight`, `CommAlgCat.awayToAwayLeft`: the maps `A[1/f] ⟶ A[1/(f g)]` and
   `A[1/g] ⟶ A[1/(f g)]`, forming a pushout square
   (`CommAlgCat.isPushout_awayToAwayRight_awayToAwayLeft`).
+  They are Mathlib's `IsLocalization.Away.awayToAwayRight` and `IsLocalization.Away.awayToAwayLeft`
+  (`CommAlgCat.awayToAwayRight_toRingHom`, `CommAlgCat.awayToAwayLeft_toRingHom`).
 * `TauCeti.CommAlgCat.existsUnique_comp_principalLocalizationMap_eq`: algebra maps into the
   localizations `A[1/fᵢ]` at a family generating the unit ideal that agree on the overlaps glue to
   a unique algebra map into `A`.
@@ -193,6 +195,22 @@ theorem awayToAwayLeft_algebraMap {A : CommAlgCat.{u} R} (f g a : A) :
     awayToAwayLeft f g (algebraMap A (Localization.Away f) a) =
       algebraMap A (Localization.Away (g * f)) a :=
   awayLift_algebraMap _ _ _ a
+
+/-- The overlap map `A[1/f] ⟶ A[1/(f g)]` is `IsLocalization.Away.awayToAwayRight`. -/
+theorem awayToAwayRight_toRingHom {A : CommAlgCat.{u} R} (f g : A) :
+    (awayToAwayRight f g).hom.toRingHom =
+      IsLocalization.Away.awayToAwayRight f g (P := Localization.Away (f * g)) :=
+  IsLocalization.ringHom_ext (Submonoid.powers f) <| RingHom.ext fun a ↦ by
+    rw [RingHom.comp_apply, RingHom.comp_apply, IsLocalization.Away.awayToAwayRight_eq]
+    exact awayToAwayRight_algebraMap f g a
+
+/-- The overlap map `A[1/g] ⟶ A[1/(f g)]` is `IsLocalization.Away.awayToAwayLeft`. -/
+theorem awayToAwayLeft_toRingHom {A : CommAlgCat.{u} R} (f g : A) :
+    (awayToAwayLeft g f).hom.toRingHom =
+      IsLocalization.Away.awayToAwayLeft g f (P := Localization.Away (f * g)) :=
+  IsLocalization.ringHom_ext (Submonoid.powers g) <| RingHom.ext fun a ↦ by
+    rw [RingHom.comp_apply, RingHom.comp_apply, IsLocalization.Away.awayToAwayLeft_eq]
+    exact awayToAwayLeft_algebraMap g f a
 
 /-- The square formed by the localizations of `A` at `f`, at `g` and at `f g` is a pushout of
 commutative `R`-algebras. -/
