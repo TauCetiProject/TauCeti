@@ -32,6 +32,10 @@ sup-norm closed ball of radius `R` (the polydisc `{ω | ∀ i, ‖ω i‖ ≤ R}
 
 * `Matrix.unitaryGroupOf.sphereKernel`: the s-finite kernel `ℝ → Measure (κ → ℂ)` of scaled sphere
   measures.
+* `Matrix.unitaryGroupOf.sphereKernel_ae_sum_norm_sq_eq`: for `0 ≤ r`, `sphereKernel μ k r` is
+  concentrated on the sphere `{ω | ∑ i, ‖ω i‖ ^ 2 = r}`.
+* `Matrix.unitaryGroupOf.sphereKernel_of_nonpos`: for `1 < Fintype.card κ`, the kernel vanishes at
+  every `r ≤ 0`.
 * `Matrix.unitaryGroupOf.lintegral_sphereKernel`: formula for integrating an a.e. measurable
   function against `sphereKernel μ k r`.
 * `Matrix.unitaryGroupOf.continuous_lintegral_sphereKernel`: continuity in `r` of
@@ -152,6 +156,32 @@ private theorem sphereKernel_of_not_sFinite (μ : Measure (unitaryGroupOf (1 : M
   rw [sphereKernel, Kernel.withDensity_apply _ (measurable_uncurry_sphereDensity κ _),
     Kernel.prod_of_not_isSFiniteKernel_right _ (by rwa [Kernel.isSFiniteKernel_const])]
   simp
+
+/-- **Fibre support of `sphereKernel`.** For `0 ≤ r`, the measure `sphereKernel μ k r` is
+concentrated on the sphere `{ω | ∑ i, ‖ω i‖ ^ 2 = r}` of squared radius `r` in `κ → ℂ`. -/
+theorem sphereKernel_ae_sum_norm_sq_eq (μ : Measure (unitaryGroupOf (1 : Matrix κ κ ℂ))) (k : κ)
+    {r : ℝ} (hr : 0 ≤ r) : ∀ᵐ ω ∂sphereKernel μ k r, ∑ i, ‖ω i‖ ^ 2 = r := by
+  by_cases hμ : SFinite μ; swap
+  · simp [sphereKernel_of_not_sFinite μ k hμ]
+  by_cases hm : Measurable fun p : ℝ × unitaryGroupOf (1 : Matrix κ κ ℂ) ↦ spherePoint k p.1 p.2
+  · have hS : MeasurableSet {ω : κ → ℂ | ∑ i, ‖ω i‖ ^ 2 = r} :=
+      (isClosed_eq (by fun_prop) continuous_const).measurableSet
+    rw [sphereKernel_apply_of_measurable μ k hm r]
+    refine Measure.ae_smul_measure ?_ _
+    exact (ae_map_iff (measurable_spherePoint_fibre hm r).aemeasurable hS).2
+      (ae_of_all _ fun h ↦ sum_norm_sq_spherePoint k hr h)
+  · simp [sphereKernel_of_not_measurable μ k hm]
+
+/-- For `1 < Fintype.card κ`, the kernel `sphereKernel μ k` vanishes at every nonpositive squared
+radius. -/
+theorem sphereKernel_of_nonpos (μ : Measure (unitaryGroupOf (1 : Matrix κ κ ℂ))) (k : κ)
+    (hκ : 1 < Fintype.card κ) {r : ℝ} (hr : r ≤ 0) : sphereKernel μ k r = 0 := by
+  by_cases hμ : SFinite μ; swap
+  · exact sphereKernel_of_not_sFinite μ k hμ r
+  by_cases hm : Measurable fun p : ℝ × unitaryGroupOf (1 : Matrix κ κ ℂ) ↦ spherePoint k p.1 p.2
+  · rw [sphereKernel_apply_of_measurable μ k hm r, sphereDensityReal, max_eq_right hr,
+      zero_pow (Nat.sub_ne_zero_of_lt hκ), mul_zero, zero_div, ENNReal.ofReal_zero, zero_smul]
+  · exact sphereKernel_of_not_measurable μ k hm r
 
 /-- For any finite measure `μ` on `U(κ)` and any continuous `f : (κ → ℂ) → ℝ≥0`, the lower integral
 of `f` against `sphereKernel μ k r` depends continuously on `r : ℝ`. -/
