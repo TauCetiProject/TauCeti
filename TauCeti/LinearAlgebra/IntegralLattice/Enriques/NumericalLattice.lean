@@ -199,12 +199,7 @@ private theorem two_mul_mul_eichlerIsometry_one (w : typeE₈RootLattice)
     2 * x.1 1 * (eichlerIsometry w x).1 1 = enriquesNumericalLattice.form x x +
       typeE₈RootLattice.form (x.2 - x.1 1 • w) (x.2 - x.1 1 • w) := by
   rw [eichlerIsometry, Isometry.trans_apply, hyperbolicSwap_apply, eichlerTransvection_apply]
-  simp only [coe_enriquesHyperbolicVector, enriquesNumericalLattice_form_apply, coe_form_apply,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one, Prod.fst_sub, Prod.fst_add, Prod.smul_mk,
-    Pi.sub_apply, Pi.smul_apply, Pi.zero_apply, smul_zero, add_zero, smul_eq_mul,
-    Pi.single_eq_same, ne_eq, one_ne_zero, not_false_eq_true, Pi.single_eq_of_ne, map_zero, map_neg,
-    map_sub, map_smul, LinearMap.neg_apply, LinearMap.sub_apply, LinearMap.smul_apply,
-    typeE₈RootLattice.isSymm.eq (w : Fin 8 → ℚ) x.2]
+  simp [enriquesNumericalLattice_form_apply, typeE₈RootLattice.isSymm.eq (w : Fin 8 → ℚ) x.2]
   ring
 
 /-- One step of the descent: if `d` has `q`-coordinate `b > 0` and `d² < 2b`, then for a suitable
