@@ -58,8 +58,9 @@ the bounds are trivial; the content is for laws of finite nonzero variance.
   `(n + 1)^(-B)`, then almost surely, for every `ε > 0` there is `a > 0` such that the integral
   of `-log` over `(0, a)` against the singular-value measure of `A n` is eventually at most `ε`.
 * `ae_log_tail_zero_singularValueMeasure_addInvSqrtCardSmulEntries_of_measureReal_le`, in the
-  same namespace: the same conclusion when `v > 0` and the probability that the least singular value of `A n` is
-  less than `(n + 1)^(-B)` is eventually at most `b n` for a summable sequence `b`.
+  same namespace: the same conclusion when `v > 0` and the probability that the least singular
+  value of `A n` is less than `(n + 1)^(-B)` is eventually at most `b n` for a summable
+  sequence `b`.
 
 ## Implementation notes
 
