@@ -54,7 +54,7 @@ namespace Matrix
 /-- Columns `j ∈ s` of `Q : Matrix Y E O` that have dual rows in `R : Matrix E Y O` after applying
 `φ : O →+* k` (`φ ((R * Q) i j) = δᵢⱼ` on `s × s`) map to `k`-linearly independent vectors. -/
 theorem linearIndependent_map_col_of_dual_rows {O k Y E : Type*} [NonAssocSemiring O]
-    [CommSemiring k] [Fintype Y] (φ : O →+* k) (Q : Matrix Y E O) (R : Matrix E Y O) {s : Finset E}
+    [CommSemiring k] [Fintype Y] (Q : Matrix Y E O) (R : Matrix E Y O) (φ : O →+* k) {s : Finset E}
     (h_diag : ∀ i ∈ s, φ ((R * Q) i i) = 1)
     (h_off : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → φ ((R * Q) i j) = 0) :
     LinearIndependent k fun (j : s) (y : Y) ↦ φ (Q y j) :=
@@ -69,7 +69,7 @@ theorem linearIndependent_map_col_of_dual_rows {O k Y E : Type*} [NonAssocSemiri
 each `x`-block `i ↦ φ (Q (x, i) j)` lies in a subspace `S ≤ (I → k)`, then
 `#s ≤ Fintype.card X * Module.finrank k S`. -/
 theorem card_le_mul_finrank_of_dual_rows {O k X I E : Type*} [NonAssocSemiring O] [Field k]
-    [Fintype X] [Fintype I] (φ : O →+* k) (Q : Matrix (X × I) E O) (R : Matrix E (X × I) O)
+    [Fintype X] [Fintype I] (Q : Matrix (X × I) E O) (R : Matrix E (X × I) O) (φ : O →+* k)
     {s : Finset E} {S : Submodule k (I → k)}
     (h_diag : ∀ i ∈ s, φ ((R * Q) i i) = 1)
     (h_off : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → φ ((R * Q) i j) = 0)
@@ -82,7 +82,7 @@ theorem card_le_mul_finrank_of_dual_rows {O k X I E : Type*} [NonAssocSemiring O
     funext j ⟨x, i⟩
     simp [f, v]
   have h_indep : LinearIndependent k v :=
-    (hfv ▸ linearIndependent_map_col_of_dual_rows φ Q R h_diag h_off).of_comp f
+    (hfv ▸ Q.linearIndependent_map_col_of_dual_rows R φ h_diag h_off).of_comp f
   simpa [Module.finrank_pi_fintype] using h_indep.fintype_card_le_finrank
 
 /-- If `Q` has left inverse `R`, `U ∈ GL (X × I) O` has columns `j ∈ J` annihilated by `R`, and
@@ -90,7 +90,7 @@ every `x`-block of the columns of `Q` and of those columns of `U` maps under `φ
 `S ≤ (I → k)`, then `Fintype.card E + #J ≤ Fintype.card X * Module.finrank k S`. -/
 theorem card_add_card_le_mul_finrank_of_left_inv {O k X I E : Type*} [Semiring O] [Field k]
     [Fintype X] [Fintype I] [DecidableEq X] [DecidableEq I] [Fintype E] [DecidableEq E]
-    (φ : O →+* k) {Q : Matrix (X × I) E O} {R : Matrix E (X × I) O} {U : GL (X × I) O}
+    (Q : Matrix (X × I) E O) (φ : O →+* k) {R : Matrix E (X × I) O} {U : GL (X × I) O}
     {J : Finset (X × I)} {S : Submodule k (I → k)} (hR : R * Q = 1)
     (h_ker : ∀ j ∈ J, R *ᵥ U.val.col j = 0)
     (hQ : ∀ (j : E) (x : X), (fun i : I ↦ φ (Q (x, i) j)) ∈ S)
@@ -115,8 +115,8 @@ theorem card_add_card_le_mul_finrank_of_left_inv {O k X I E : Type*} [Semiring O
     rw [Matrix.mul_apply]
     exact Finset.sum_eq_zero fun e _ ↦ by rw [hRU e hj, mul_zero]
   rw [← card_univ, ← card_disjSum]
-  refine card_le_mul_finrank_of_dual_rows (RingHom.id k) (Q'.fromCols U')
-    (R'.fromRows (Uinv' - Uinv' * Q' * R')) ?_ ?_ ?_
+  refine (Q'.fromCols U').card_le_mul_finrank_of_dual_rows
+    (R'.fromRows (Uinv' - Uinv' * Q' * R')) (RingHom.id k) ?_ ?_ ?_
   · rw [h_blocks]
     rintro (i | i) hi
     · simp
