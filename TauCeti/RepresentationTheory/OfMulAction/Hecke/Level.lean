@@ -142,17 +142,6 @@ theorem smul_def (h : (HeckeAlgebraLevel G U A)ᵐᵒᵖ) (v : invariants (ρ.co
 instance : IsScalarTower A (HeckeAlgebraLevel G U A)ᵐᵒᵖ (invariants (ρ.comp U.subtype)) :=
   ⟨fun c h v ↦ by simp [smul_def]⟩
 
-/-- **The right action is natural**: an intertwining map `f : V → W` commutes, on `U`-invariants,
-with the right action of `H(G, U; A)`. -/
-theorem invariantsMap_res_smul {W : Type*} [AddCommGroup W] [Module A W]
-    {σ : Representation A G W} (f : ρ.IntertwiningMap σ) (h : (HeckeAlgebraLevel G U A)ᵐᵒᵖ)
-    (v : invariants (ρ.comp U.subtype)) :
-    (f.res U.subtype).invariantsMap (h • v) = h • (f.res U.subtype).invariantsMap v := by
-  induction h using MulOpposite.rec' with | h h => ?_
-  refine Subtype.ext ?_
-  simp only [smul_def, IntertwiningMap.coe_invariantsMap_apply, coe_rightAction_apply]
-  simp [map_finsuppSum, f.isIntertwining]
-
 variable {ρ} (U) in
 /-- The `H(G, U; A)`-linear map `V^U → W^U` induced by an intertwining map `f : V → W`. -/
 def invariantsMap {W : Type*} [AddCommGroup W] [Module A W] {σ : Representation A G W}
@@ -161,7 +150,13 @@ def invariantsMap {W : Type*} [AddCommGroup W] [Module A W] {σ : Representation
     where
   toFun := (f.res U.subtype).invariantsMap
   map_add' := map_add _
-  map_smul' := invariantsMap_res_smul ρ f
+  map_smul' h v := by
+    -- The right action is natural: `f` commutes with it on `U`-invariants.
+    induction h using MulOpposite.rec' with | h h => ?_
+    refine Subtype.ext ?_
+    simp only [RingHom.id_apply, smul_def, IntertwiningMap.coe_invariantsMap_apply,
+      coe_rightAction_apply]
+    simp [map_finsuppSum, f.isIntertwining]
 
 variable {ρ} in
 /-- `invariantsMap U f` is `f` on underlying vectors. -/
