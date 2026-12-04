@@ -16,7 +16,8 @@ import all TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Ba
 When `G` acts trivially on `A`, a continuous cocycle `f : G → A` satisfies
 `f (g * h) = f g * f h`, so cocycles are continuous homomorphisms, and the cohomology relation
 `f' g = a⁻¹ * f g * a` is conjugacy by `A`. Hence `H¹(G, A)` is the set of continuous
-homomorphisms `G → A` modulo conjugation by `A`.
+homomorphisms `G → A` modulo conjugation by `A`, and for commutative `A` the set of continuous
+homomorphisms `G → A`.
 
 ## Main definitions
 
@@ -25,6 +26,8 @@ homomorphisms `G → A` modulo conjugation by `A`.
 * `TauCeti.NonabelianH1.conjSetoid`: conjugacy of continuous homomorphisms `G → A`.
 * `TauCeti.NonabelianH1.equivOfTrivial`: for the trivial action, `H¹(G, A)` is the set of
   continuous homomorphisms modulo conjugacy.
+* `TauCeti.NonabelianH1.quotientConjSetoidEquiv`: for commutative `A`, conjugacy is equality, so
+  this quotient is the set of continuous homomorphisms.
 
 ## References
 
@@ -98,6 +101,26 @@ theorem equivOfTrivial_mk (h : ∀ (g : G) (a : A), g • a = a) (f : Cocycle G 
 theorem equivOfTrivial_symm_mk (h : ∀ (g : G) (a : A), g • a = a) (φ : G →ₜ* A) :
     (equivOfTrivial h).symm (Quotient.mk _ φ) = mk ((Cocycle.equivOfTrivial h).symm φ) :=
   (rfl)
+
+section Comm
+
+variable {G A : Type*} [Group G] [TopologicalSpace G] [CommGroup A] [TopologicalSpace A]
+
+/-- For a commutative coefficient group, conjugate homomorphisms are equal, so the quotient by
+conjugacy is the set of continuous homomorphisms itself. -/
+def quotientConjSetoidEquiv : Quotient (conjSetoid G A) ≃ (G →ₜ* A) where
+  toFun := Quotient.lift id fun φ φ' ⟨a, ha⟩ ↦ ContinuousMonoidHom.ext fun g ↦ by
+    rw [id, id, ha, mul_comm a⁻¹, inv_mul_cancel_right]
+  invFun := Quotient.mk _
+  left_inv := Quotient.ind fun _ ↦ rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem quotientConjSetoidEquiv_mk (φ : G →ₜ* A) :
+    quotientConjSetoidEquiv (Quotient.mk _ φ) = φ :=
+  (rfl)
+
+end Comm
 
 end NonabelianH1
 
