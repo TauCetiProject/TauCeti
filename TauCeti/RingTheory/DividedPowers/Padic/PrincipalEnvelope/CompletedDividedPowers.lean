@@ -113,6 +113,24 @@ noncomputable def closedXiIdeal : Ideal Dhat := ((periodPDEnvelope.xiIdeal p A �
 theorem closedXiIdeal_def :
     closedXiIdeal p A ξ = ((periodPDEnvelope.xiIdeal p A ξ).map ι).closure := (rfl)
 
+/-- The distinguished ideal in the completion is closed. -/
+theorem isClosed_closedXiIdeal : IsClosed (closedXiIdeal p A ξ : Set Dhat) := by
+  rw [closedXiIdeal_def, Ideal.coe_closure]
+  exact isClosed_closure
+
+/-- The canonical map sends the original distinguished ideal into its closure. -/
+@[simp]
+theorem algebraMap_mem_closedXiIdeal_of_mem {x : D}
+    (hx : x ∈ periodPDEnvelope.xiIdeal p A ξ) : ι x ∈ closedXiIdeal p A ξ := by
+  rw [closedXiIdeal_def]
+  exact subset_closure (Ideal.mem_map_of_mem ι hx)
+
+/-- The image of `ξ` belongs to the closed distinguished ideal. -/
+@[simp]
+theorem algebraMap_mem_closedXiIdeal : algebraMap A Dhat ξ ∈ closedXiIdeal p A ξ := by
+  rw [IsScalarTower.algebraMap_apply A D Dhat]
+  exact algebraMap_mem_closedXiIdeal_of_mem p A ξ (periodPDEnvelope.algebraMap_mem_xiIdeal p A ξ)
+
 /-- The closed distinguished ideal is stable under the completed divided powers. -/
 theorem isSubDPIdeal_closedXiIdeal :
     (dividedPowers p A ξ).IsSubDPIdeal (closedXiIdeal p A ξ) := by
@@ -121,6 +139,10 @@ theorem isSubDPIdeal_closedXiIdeal :
     (periodPDEnvelope.isSubDPIdeal_xiIdeal p A ξ)
   exact h.closure (isClosed_pdIdeal p A ξ) fun n ↦
     continuousOn_iff_continuous_domRestrict.mpr (continuous_dividedPowers_dpow p A ξ n)
+
+/-- The closed distinguished ideal is contained in the completed divided-power ideal. -/
+theorem closedXiIdeal_le_pdIdeal : closedXiIdeal p A ξ ≤ pdIdeal p A ξ :=
+  (isSubDPIdeal_closedXiIdeal p A ξ).isSubideal
 
 /-- The divided powers on the closed distinguished ideal of the completed envelope. -/
 noncomputable def closedXiIdealDividedPowers : DividedPowers (closedXiIdeal p A ξ) := by
@@ -139,10 +161,7 @@ theorem closedXiIdealDividedPowers_dpow_algebraMap_of_mem {x : D}
     (hx : x ∈ periodPDEnvelope.xiIdeal p A ξ) (n : ℕ) :
     (closedXiIdealDividedPowers p A ξ).dpow n (ι x) =
       ι ((periodPDEnvelope.xiIdealDividedPowers p A ξ).dpow n x) := by
-  have hmem : ι x ∈ closedXiIdeal p A ξ := by
-    rw [closedXiIdeal_def]
-    exact subset_closure (Ideal.mem_map_of_mem ι hx)
-  rw [closedXiIdealDividedPowers_dpow p A ξ hmem,
+  rw [closedXiIdealDividedPowers_dpow p A ξ (algebraMap_mem_closedXiIdeal_of_mem p A ξ hx),
     dividedPowers_dpow_algebraMap_of_mem p A ξ (periodPDEnvelope.xiIdeal_le_pdIdeal p A ξ hx),
     periodPDEnvelope.xiIdealDividedPowers_dpow p A ξ n hx]
 
