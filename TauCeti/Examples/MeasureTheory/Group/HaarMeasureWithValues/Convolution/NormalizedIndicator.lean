@@ -112,9 +112,7 @@ example [Nontrivial A] (h1 : μ (pt 1) = 1) :
     refine toCompactlySupported_injective μ (Subtype.ext (LocallyConstant.ext fun x ↦ ?_))
     rw [toCompactlySupported_mul]
     simp only [HaarMeasureWithValues.convolution_apply_of_discrete, δ_apply, h1, one_smul]
-    rw [Fintype.sum_eq_add 1 s (by decide) fun y hy ↦ by
-      fin_cases y
-      exacts [(hy.1 rfl).elim, (hy.2 rfl).elim]]
+    rw [Fintype.sum_eq_add 1 s (by decide) fun y hy ↦ by fin_cases y <;> simp_all +decide]
     fin_cases x <;> simp +decide
   refine ⟨(apply_pt μ s).trans h1, hsq, fun h ↦ ?_⟩
   have := congrArg (fun f : HeckeAlgebra μ ↦
