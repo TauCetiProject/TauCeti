@@ -73,6 +73,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 * `TauCeti.cpow_sum` -- a principal power of a finite sum splits into a product for a nonzero
   complex base.
 * `TauCeti.ofReal_exp_cpow` -- a principal power of a positive real exponential is an exponential.
+* `TauCeti.exp_cpow_of_im_eq_zero` -- the same for `exp z` with `z` a complex number of zero
+  imaginary part.
 * `TauCeti.ofReal_exp_cpow_smul` -- its action on a vector is the real scalar `exp (a x)`.
 * `TauCeti.ofReal_cpow_mul_ofReal_inv_cpow` -- the powers `x ^ c` and `x⁻¹ ^ c` of a positive real
   cancel.
@@ -257,6 +259,13 @@ logarithm of `Real.exp t` is `t`. -/
 theorem ofReal_exp_cpow (t : ℝ) (s : ℂ) : ((Real.exp t : ℝ) : ℂ) ^ s = exp (t * s) := by
   rw [cpow_def_of_ne_zero (ofReal_ne_zero.2 (Real.exp_pos t).ne'),
     ← ofReal_log (Real.exp_pos t).le, Real.log_exp]
+
+/-- A principal complex power of `exp z` with `z` real is the exponential of the product: the
+principal logarithm of `exp z` is `z`. -/
+theorem exp_cpow_of_im_eq_zero {z : ℂ} (hz : z.im = 0) (s : ℂ) :
+    exp z ^ s = exp (s * z) := by
+  obtain ⟨x, rfl⟩ : ∃ x : ℝ, (x : ℂ) = z := ⟨z.re, Complex.ext (by simp) (by simp [hz])⟩
+  rw [← ofReal_exp, ofReal_exp_cpow, mul_comm]
 
 /-- A complex power of `exp x` with real exponent `a` acts on a vector as the real scalar
 `exp (a x)`. -/

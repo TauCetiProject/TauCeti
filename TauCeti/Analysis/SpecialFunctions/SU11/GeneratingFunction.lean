@@ -120,13 +120,6 @@ theorem hasSum_boostMatrixElement_fourier (τ : ℂ) (n t θ : ℝ) :
 
 /-! ### Row sums -/
 
-/-- A power of the exponential of a real number `z` is the exponential of the product: the
-principal logarithm of `exp z` is `z`. -/
-private theorem exp_cpow_of_im_eq_zero {z : ℂ} (hz : z.im = 0) (s : ℂ) :
-    exp z ^ s = exp (s * z) := by
-  obtain ⟨x, rfl⟩ : ∃ x : ℝ, (x : ℂ) = z := ⟨z.re, Complex.ext (by simp) (by simp [hz])⟩
-  rw [← ofReal_exp, ofReal_exp_cpow, mul_comm]
-
 /-- **Row sum.** `Σ_k 𝔓^τ_{n+k,n}(cosh t) = e^{τt}`, the case `θ = 0` of the generating
 function. -/
 theorem hasSum_boostMatrixElement_row (τ : ℂ) (n t : ℝ) :
