@@ -34,8 +34,9 @@ function, is a finite sum over the support of the weights, and it cancels agains
 A product over a finset is compared with the `finprod` of a finitely supported family whose
 factors off the finset are all at least `1`, or all at most `1`. A `finsum` whose terms are fixed by
 multiplication by an element is fixed by it. Over a ring with no zero divisors, a product of two
-`finsum`s is the `finsum` over pairs of the products of their terms. Finally, left multiplication
-by a left-regular element commutes with `finsum` even when the support is infinite.
+`finsum`s is the `finsum` over pairs of the products of their terms. A product over an open
+interval `(p, r)` with finitely many nontrivial factors splits at any `q ∈ (p, r)`. Finally, left
+multiplication by a left-regular element commutes with `finsum` even when the support is infinite.
 
 ## Main results
 
@@ -59,6 +60,8 @@ by a left-regular element commutes with `finsum` even when the support is infini
   `g` over `t`.
 * `TauCeti.finprod_mul_eq_right_of_finprod_eq_one`: multiplying by a finitely supported family
   with product `1` preserves a product, without any finiteness assumption on the other factor.
+* `TauCeti.finprod_mem_Ioo_eq_mul` and `TauCeti.finsum_mem_Ioo_eq_add`: a product over an open
+  interval splits at an interior point, when only finitely many factors differ from `1`.
 * `TauCeti.finprod_comm`: the two iterated products of a family of two variables agree when the
   family has finite multiplicative support jointly in both variables.
 * `TauCeti.finprod_mem_eq_prod_filter_of_mulSupport_subset`: a product over `s` of a family
@@ -477,6 +480,30 @@ theorem finsum_mul_finsum (f : ι → R) (g : κ → R) :
   · rw [finsum_of_infinite_support hg, mul_zero]
 
 end ProdMul
+
+section Interval
+
+/-- A product over an open interval `(p, r)` splits at a point `q` of it into the products over
+`(p, q)` and `(q, r)` and the factor at `q`, when only finitely many factors on `(p, r)` differ
+from `1`. -/
+@[to_additive /-- A sum over an open interval `(p, r)` splits at a point `q` of it into the sums
+over `(p, q)` and `(q, r)` and the term at `q`, when only finitely many terms on `(p, r)` are
+nonzero. -/]
+theorem finprod_mem_Ioo_eq_mul {ι : Type*} [LinearOrder ι] {f : ι → M} {p q r : ι} (hpq : p < q)
+    (hqr : q < r) (hf : (Set.Ioo p r ∩ Function.mulSupport f).Finite) :
+    ∏ᶠ t ∈ Set.Ioo p r, f t = (∏ᶠ t ∈ Set.Ioo p q, f t) * (f q * ∏ᶠ t ∈ Set.Ioo q r, f t) := by
+  have h₁ : (Set.Ioo p q ∩ Function.mulSupport f).Finite :=
+    hf.subset (Set.inter_subset_inter_left _ (Set.Ioo_subset_Ioo_right hqr.le))
+  have h₂ : (Set.Ioo q r ∩ Function.mulSupport f).Finite :=
+    hf.subset (Set.inter_subset_inter_left _ (Set.Ioo_subset_Ioo_left hpq.le))
+  rw [← Set.Ioo_union_Ico_eq_Ioo hpq hqr.le, ← Set.insert_left_Ioo hqr,
+    finprod_mem_union' (Set.disjoint_left.2 fun t ht ht' ↦ ?_) h₁
+      ((h₂.insert q).subset fun t ⟨ht, htf⟩ ↦ ht.imp id fun ht ↦ ⟨ht, htf⟩),
+    finprod_mem_insert' _ (by simp) h₂]
+  rcases ht' with rfl | ht'
+  exacts [lt_irrefl _ ht.2, lt_asymm ht.2 ht'.1]
+
+end Interval
 
 end TauCeti
 
