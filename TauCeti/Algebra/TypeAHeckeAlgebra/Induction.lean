@@ -19,10 +19,11 @@ The four generator formulas compute this action on elementary coordinate vectors
 the adjacent cosets mix through the Hecke quadratic relation, while all other cosets
 carry a generator action on `M`.
 
-These are integral induction matrices, valid for arbitrary coefficient rings and modules,
-including at roots of unity. They allow maps out of an induced module to be computed on
-the right coset vectors without choosing a semisimple decomposition. The stages are the
-images of the finite Hecke algebras under their canonical embeddings.
+These are integral induction matrices, valid over any commutative coefficient ring with unit
+parameter `q` and arbitrary inducing modules, including at roots of unity. They allow maps out
+of an induced module to be computed on the right coset vectors without choosing a semisimple
+decomposition. The stages are the images of the finite Hecke algebras under their canonical
+embeddings.
 
 ## References
 
@@ -61,13 +62,13 @@ theorem stageInductionEquiv_tmul_apply (x : stage R q (n + 1)) (v : M) (m : Fin 
       (cosetEquivRight R q n).symm x m • v := by
   simp [stageInductionEquiv]
 
-/-- A tensor with a right coset representative has just one nonzero coordinate. -/
+/-- A tensor with a right coset representative has coordinate `v` at `m` and zero elsewhere. -/
 @[simp]
 theorem stageInductionEquiv_basis_tmul (m : Fin (n + 1)) (v : M) :
     stageInductionEquiv M
       (BalancedTensorProduct.tmul R (stage R q n) (cosetRightBasis n m) v) = Pi.single m v := by
-  ext j
-  simp [stageInductionEquiv, Finsupp.single_apply, Pi.single_apply, eq_comm]
+  simp only [stageInductionEquiv, LinearEquiv.trans_apply,
+    Module.Basis.balancedTensorProductEquiv_basis_tmul, Finsupp.linearEquivFunOnFinite_single]
 
 /-- The inverse inserts the ascending coset representative in the first tensor factor. -/
 @[simp]
@@ -123,63 +124,38 @@ theorem stageInductionEquiv_basis_mul_tmul (m : Fin (n + 1)) (b : stage R q n) (
     (BalancedTensorProduct.balance R (stage R q n) b (cosetRightBasis n m) v)
   simpa only [rightStageModule_smul, unop_op, stageInductionEquiv_basis_tmul] using h
 
-/-- Below the two adjacent cosets, `Tᵢ` acts on the same coordinate through `Tᵢ` on `M`. -/
+/-- For `m > i + 1`, `Tᵢ` acts on the same coordinate through `Tᵢ` on `M`. -/
 @[simp]
 theorem stageInductionRep_T_single_of_add_one_lt (i : Fin n) (m : Fin (n + 1))
     (h : i.val + 1 < m.val) (v : M) :
     stageInductionRep M ⟨T q i, T_mem_stage (by omega)⟩ (Pi.single m v) =
       Pi.single m ((⟨T q i, T_mem_stage (by omega)⟩ : stage R q n) • v) := by
-  have hp : (⟨T q i, T_mem_stage (by omega)⟩ : stage R q (n + 1)) * cosetRightBasis n m =
-      cosetRightBasis n m * Subalgebra.inclusion (stage_mono n.le_succ)
-        ⟨T q i, T_mem_stage (by omega)⟩ := by
-    apply Subtype.ext
-    simpa only [Subalgebra.coe_mul, Subalgebra.coe_inclusion, coe_cosetRightBasis,
-      reverse_mul, reverse_T] using
-      congrArg (reverse q) (cosetRep_mul_T_of_add_one_lt (q := q) (n := n) h)
-  rw [stageInductionRep_single, hp, stageInductionEquiv_basis_mul_tmul]
+  rw [stageInductionRep_single, T_mul_cosetRightBasis_of_add_one_lt i m h,
+    stageInductionEquiv_basis_mul_tmul]
 
 /-- `Tᵢ` sends the `(i + 1)`-st coset vector to the `i`-th coset vector. -/
 @[simp]
 theorem stageInductionRep_T_single_succ (i : Fin n) (v : M) :
     stageInductionRep M ⟨T q i, T_mem_stage (by omega)⟩ (Pi.single i.succ v) =
       Pi.single i.castSucc v := by
-  have hp : (⟨T q i, T_mem_stage (by omega)⟩ : stage R q (n + 1)) *
-      cosetRightBasis n i.succ = cosetRightBasis n i.castSucc := by
-    apply Subtype.ext
-    simpa only [Subalgebra.coe_mul, coe_cosetRightBasis, Fin.val_succ, Fin.val_castSucc,
-      reverse_mul, reverse_T] using
-      congrArg (reverse q) (cosetRep_succ_mul_T (q := q) i.isLt)
-  rw [stageInductionRep_single, hp, stageInductionEquiv_basis_tmul]
+  rw [stageInductionRep_single, T_mul_cosetRightBasis_succ, stageInductionEquiv_basis_tmul]
 
 /-- The quadratic relation gives the diagonal coefficient `q - q⁻¹` and the next coset vector. -/
 @[simp]
 theorem stageInductionRep_T_single_self (i : Fin n) (v : M) :
     stageInductionRep M ⟨T q i, T_mem_stage (by omega)⟩ (Pi.single i.castSucc v) =
       ((q : R) - ↑q⁻¹) • (Pi.single i.castSucc v : Fin (n + 1) → M) + Pi.single i.succ v := by
-  have hp : (⟨T q i, T_mem_stage (by omega)⟩ : stage R q (n + 1)) *
-      cosetRightBasis n i.castSucc =
-      ((q : R) - ↑q⁻¹) • cosetRightBasis n i.castSucc + cosetRightBasis n i.succ := by
-    apply Subtype.ext
-    simpa only [Subalgebra.coe_mul, Subalgebra.coe_add, Subalgebra.coe_smul,
-      coe_cosetRightBasis, Fin.val_succ, Fin.val_castSucc, reverse_mul, reverse_T,
-      map_add, map_smul] using congrArg (reverse q) (cosetRep_mul_T_self (q := q) i.isLt)
-  rw [stageInductionRep_single, hp, BalancedTensorProduct.add_tmul,
+  rw [stageInductionRep_single, T_mul_cosetRightBasis_self, BalancedTensorProduct.add_tmul,
     BalancedTensorProduct.smul_tmul, map_add, map_smul,
     stageInductionEquiv_basis_tmul, stageInductionEquiv_basis_tmul]
 
-/-- Above the two adjacent cosets, `T_(j+1)` acts in place through `Tⱼ` on `M`. -/
+/-- For `m < i`, `Tᵢ` acts in place through `T_(i-1)` on `M`. -/
 @[simp]
-theorem stageInductionRep_T_single_of_le (j : ℕ) (hj : j + 1 < n) (m : Fin (n + 1))
-    (hm : m.val ≤ j) (v : M) :
-    stageInductionRep M ⟨T q (j + 1), T_mem_stage (by omega)⟩ (Pi.single m v) =
-      Pi.single m ((⟨T q j, T_mem_stage (by omega)⟩ : stage R q n) • v) := by
-  have hp : (⟨T q (j + 1), T_mem_stage (by omega)⟩ : stage R q (n + 1)) * cosetRightBasis n m =
-      cosetRightBasis n m * Subalgebra.inclusion (stage_mono n.le_succ)
-        ⟨T q j, T_mem_stage (by omega)⟩ := by
-    apply Subtype.ext
-    simpa only [Subalgebra.coe_mul, Subalgebra.coe_inclusion, coe_cosetRightBasis,
-      reverse_mul, reverse_T] using
-      congrArg (reverse q) (cosetRep_mul_T_succ (q := q) hm (by omega : j + 2 ≤ n))
-  rw [stageInductionRep_single, hp, stageInductionEquiv_basis_mul_tmul]
+theorem stageInductionRep_T_single_of_lt (i : Fin n) (m : Fin (n + 1))
+    (h : m.val < i.val) (v : M) :
+    stageInductionRep M ⟨T q i, T_mem_stage (by omega)⟩ (Pi.single m v) =
+      Pi.single m ((⟨T q (i.val - 1), T_mem_stage (by omega)⟩ : stage R q n) • v) := by
+  rw [stageInductionRep_single, T_mul_cosetRightBasis_of_lt i m h,
+    stageInductionEquiv_basis_mul_tmul]
 
 end TauCeti.InfiniteTypeAHeckeAlgebra
