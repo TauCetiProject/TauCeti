@@ -51,8 +51,7 @@ theorem phi_succ (k : ℕ) (X : A) :
       ∫ θ in (0 : ℝ)..1, (θ ^ k / (k.factorial : ℝ)) • exp ((1 - θ) • X) := by simp only [phi]
 
 /-- At a successor index, `phi` at zero is the reciprocal factorial. -/
-@[simp] theorem phi_succ_zero (k : ℕ) :
-    phi (k + 1) (0 : ℝ) = ((k + 1).factorial : ℝ)⁻¹ := by
+@[simp] theorem phi_succ_zero (k : ℕ) : phi (k + 1) (0 : ℝ) = ((k + 1).factorial : ℝ)⁻¹ := by
   rw [phi_succ]
   simp only [smul_eq_mul, mul_zero, NormedSpace.exp_zero, mul_one]
   rw [intervalIntegral.integral_div, integral_pow]
