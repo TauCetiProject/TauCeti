@@ -11,7 +11,7 @@ public import TauCeti.Probability.Kernel.Posterior
 /-!
 # Reversibility and posterior kernels
 
-A Markov kernel is reversible for a finite measure `π`
+On a nonempty standard Borel space, a Markov kernel is reversible for a finite measure `π`
 exactly when it preserves `π` and its posterior under `π` agrees with it almost everywhere.
 The almost-everywhere qualification allows arbitrary posterior values at states of zero mass.
 
