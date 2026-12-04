@@ -71,6 +71,18 @@ private theorem quotientCoyoneda_zero {X : (jacobsonRadicalIdeal C).Quotient} (Y
       (0 : X ⟶ (jacobsonRadicalIdeal C).quotientFunctor.obj Y) :=
   rfl
 
+/-- An endomorphism `a` of `X` in `C ⧸ J(C)` spans the zero submodule of `quotientCoyoneda X`
+exactly when it is zero. -/
+private theorem spanSingleton_asHom_eq_bot_iff {X : (jacobsonRadicalIdeal C).Quotient}
+    {a : End X} :
+    ModCat.Submodule.spanSingleton (F := quotientCoyoneda X) (X := op (op X.as)) a.asHom = ⊥ ↔
+      a = 0 := by
+  refine ModCat.Submodule.spanSingleton_eq_bot.trans ⟨fun h0 ↦ End.ext ?_, fun h0 ↦ ?_⟩
+  · rw [End.zero_asHom]
+    exact h0.trans (quotientCoyoneda_zero _)
+  · rw [h0, End.zero_asHom]
+    exact (quotientCoyoneda_zero _).symm
+
 /-- Submodules of `quotientCoyoneda X` are closed under composition on the right. -/
 private theorem comp_mem {X : (jacobsonRadicalIdeal C).Quotient}
     (A : ModCat.Submodule (quotientCoyoneda X)) {Y Z : C}
@@ -155,8 +167,8 @@ private theorem isSimpleModule_span_of_isAtom {X : (jacobsonRadicalIdeal C).Quot
     (hfA : f ∈ A.carrier (op (op X.as))) (hf0 : f ≠ 0) :
     IsSimpleModule (End X) (Submodule.span (End X) {End.of f}) := by
   rw [isSimpleModule_iff_isAtom]
-  refine ⟨fun h0 ↦ hf0 ((End.ext_iff.1 (Submodule.span_singleton_eq_bot.1 h0)).trans
-      (End.zero_asHom X)), fun N hN ↦ by_contra fun hN0 ↦ ?_⟩
+  refine ⟨fun h0 ↦ hf0 (by simpa using congrArg End.asHom (Submodule.span_singleton_eq_bot.1 h0)),
+    fun N hN ↦ by_contra fun hN0 ↦ ?_⟩
   obtain ⟨t, htN, ht0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN0
   obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 (hN.le htN)
   have hr : (r • End.of f).asHom = f ≫ r.asHom := by rw [smul_eq_mul, End.mul_asHom]
@@ -164,10 +176,8 @@ private theorem isSimpleModule_span_of_isAtom {X : (jacobsonRadicalIdeal C).Quot
   have ht : f ≫ r.asHom ∈ A.carrier (op (op X.as)) := comp_mem (Z := X.as) A hfA r.asHom
   have hsp : ModCat.Submodule.spanSingleton (F := quotientCoyoneda X) (X := op (op X.as))
       (f ≫ r.asHom) = A :=
-    (hA.le_iff.1 (ModCat.Submodule.spanSingleton_le_iff.2 ht)).resolve_left fun h0 ↦ ht0 <|
-      End.ext <| by
-        rw [hr, End.zero_asHom]
-        exact (ModCat.Submodule.spanSingleton_eq_bot.1 h0).trans (quotientCoyoneda_zero _)
+    (hA.le_iff.1 (ModCat.Submodule.spanSingleton_le_iff.2 ht)).resolve_left fun h0 ↦
+      ht0 (spanSingleton_asHom_eq_bot_iff.1 (by rwa [hr]))
   obtain ⟨g, hg⟩ := ModCat.Submodule.mem_spanSingleton.1 (hsp ▸ hfA)
   rw [quotientCoyoneda_map_apply] at hg
   refine hN.not_ge ((Submodule.span_singleton_le_iff_mem _ _).2 ?_)
@@ -188,9 +198,7 @@ private theorem exists_isSimpleModule_span_corner
       IsSimpleModule (End X) (Submodule.span (End X) {f}) := by
   have hT : ModCat.Submodule.spanSingleton (F := quotientCoyoneda X) (X := op (op X.as))
       e.asHom ≠ ⊥ :=
-    fun h0 ↦ he0 <| End.ext <| by
-      rw [End.zero_asHom]
-      exact (ModCat.Submodule.spanSingleton_eq_bot.1 h0).trans (quotientCoyoneda_zero _)
+    mt spanSingleton_asHom_eq_bot_iff.1 he0
   have := ModCat.Submodule.isAtomic_of_forall_exists_simple (F := quotientCoyoneda X) h
   obtain ⟨A, hA, hAT⟩ := (eq_bot_or_exists_atom_le _).resolve_left hT
   obtain ⟨f, hfA, hff, hf0⟩ := exists_idempotent_mem_of_isAtom hA
@@ -208,7 +216,7 @@ private theorem exists_isSimpleModule_span_corner
   · rw [IsIdempotentElem, mul_assoc, ← mul_assoc (End.of f), hFe, hFF]
   · have h1 : End.of f * (e * End.of f) = End.of f := by rw [← mul_assoc, hFe, hFF]
     rw [h0, mul_zero] at h1
-    exact (End.ext_iff.1 h1).symm.trans (End.zero_asHom X)
+    simpa using congrArg End.asHom h1.symm
   · have hspan : Submodule.span (End X) {e * End.of f} = Submodule.span (End X) {End.of f} := by
       refine le_antisymm ((Submodule.span_singleton_le_iff_mem _ _).2
         (Submodule.smul_mem _ e (Submodule.mem_span_singleton_self _)))

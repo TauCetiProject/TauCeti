@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.SimpleModule.Basic
 
+import TauCeti.RingTheory.Idempotents.Lifting
+
 /-!
 # Semisimple rings from simple left ideals in corners
 
@@ -17,7 +19,7 @@ has a nonzero idempotent `f` in the corner `e S e` generating a simple left idea
 `S` is a semisimple ring.
 
 Indeed, starting from `e = 1`, peel off such an `f`, lift it along `φ` to an idempotent of `R`
-in the corresponding corner (`exists_isIdempotentElem_mul_eq_zero_of_ker_isNilpotent`), and
+in the corresponding corner (`exists_isIdempotentElem_corner_of_ker_isNilpotent`), and
 continue with `e - f`. The left ideals peeled off so far, together with `S e`, span `S`. The
 lifted idempotents are orthogonal, so the process stops, and then the finitely many simple left
 ideals span `S`. Taking `φ` to be the identity gives the statement for `S` alone. This is the
@@ -45,7 +47,7 @@ theorem OrthogonalIdempotents.of_succ_eq_sub {s f : ℕ → R} (hf : ∀ n, IsId
         rw [← hl (n + k + 1), ← mul_assoc, ih.1, zero_mul]
       have h₂ : f (n + k + 1) * f n = 0 := by
         rw [← hr (n + k + 1), mul_assoc, ih.2, mul_zero]
-      rw [show n + (k + 1) + 1 = n + k + 1 + 1 from rfl, hsucc, mul_sub, sub_mul, ih.1, ih.2, h₁,
+      rw [← add_assoc n k 1, hsucc, mul_sub, sub_mul, ih.1, ih.2, h₁,
         h₂, sub_zero]
       exact ⟨rfl, rfl⟩
   refine ⟨hf, fun n m hnm ↦ ?_⟩
@@ -54,20 +56,6 @@ theorem OrthogonalIdempotents.of_succ_eq_sub {s f : ℕ → R} (hf : ∀ n, IsId
     rw [← hl (n + k + 1), ← mul_assoc, (hlater n k).1, zero_mul]
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hlt
     rw [← hr (m + k + 1), mul_assoc, (hlater m k).2, mul_zero]
-
-/-- Idempotents in corners lift along ring homomorphisms with nil kernel: if `e : R` is
-idempotent and `f` is an idempotent in the image of `φ` with `φ e * f = f = f * φ e`, then `f`
-lifts to an idempotent `f'` of `R` with `e * f' = f' = f' * e`. -/
-theorem exists_isIdempotentElem_corner_of_ker_isNilpotent (φ : R →+* S)
-    (hker : ∀ x ∈ RingHom.ker φ, IsNilpotent x) {e : R} (he : IsIdempotentElem e) {f : S}
-    (hf : f ∈ φ.range) (hf' : IsIdempotentElem f) (hef : φ e * f = f) (hfe : f * φ e = f) :
-    ∃ f' : R, IsIdempotentElem f' ∧ φ f' = f ∧ e * f' = f' ∧ f' * e = f' := by
-  obtain ⟨f', hf'', rfl, h₁, h₂⟩ := exists_isIdempotentElem_mul_eq_zero_of_ker_isNilpotent φ hker
-    f hf hf' (1 - e) he.one_sub (by rw [map_sub, map_one, mul_sub, mul_one, hfe, sub_self])
-    (by rw [map_sub, map_one, sub_mul, one_mul, hef, sub_self])
-  refine ⟨f', hf'', rfl, ?_, ?_⟩
-  · rwa [sub_mul, one_mul, sub_eq_zero, eq_comm] at h₂
-  · rwa [mul_sub, mul_one, sub_eq_zero, eq_comm] at h₁
 
 /-- Let `φ : R →+* S` be surjective with nil kernel, and suppose that `R` has no infinite family of
 nonzero orthogonal idempotents. If every nonzero idempotent `e` of `S` has a nonzero idempotent
