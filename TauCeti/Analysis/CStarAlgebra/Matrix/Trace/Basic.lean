@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Matrix.Frobenius
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
+import TauCeti.Analysis.CStarAlgebra.Matrix.LinearMap
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
@@ -98,13 +99,16 @@ cardinality of `n`, as a positive continuous linear functional: the unique traci
 `k ≥ 1`, and `0` for `k = 0`. In `M_2`, `tr_2(1) = 1` and `tr_2(e₁₁) = 1/2`. -/
 def normalizedTrace : CStarMatrix n n ℂ →P[ℂ] ℂ :=
   PositiveLinearMap.toPositiveContinuousLinearMap <| .mk₀
-    ((Fintype.card n : ℂ)⁻¹ • Matrix.traceLinearMap n ℂ ℂ ∘ₗ ofMatrixₗ.symm.toLinearMap)
-    fun _ hx ↦ mul_nonneg (by simp) (nonneg_iff_posSemidef.mp hx).trace_nonneg
+    ((Fintype.card n : ℂ)⁻¹ • traceLinearMap n ℂ ℂ)
+    fun _ hx ↦ by
+      rw [LinearMap.smul_apply, traceLinearMap_apply, smul_eq_mul]
+      exact mul_nonneg (by simp) (nonneg_iff_posSemidef.mp hx).trace_nonneg
 
 /-- Unfolding lemma for `normalizedTrace`. -/
 theorem normalizedTrace_def (x : CStarMatrix n n ℂ) :
-    normalizedTrace x = (Fintype.card n : ℂ)⁻¹ * (ofMatrix.symm x).trace :=
-  (rfl)
+    normalizedTrace x = (Fintype.card n : ℂ)⁻¹ * (ofMatrix.symm x).trace := by
+  change ((Fintype.card n : ℂ)⁻¹ • traceLinearMap n ℂ ℂ) x = _
+  rw [LinearMap.smul_apply, traceLinearMap_apply, smul_eq_mul]
 
 /-- The normalized trace is the averaged sum of the diagonal entries. -/
 theorem normalizedTrace_eq_sum (x : CStarMatrix n n ℂ) :
