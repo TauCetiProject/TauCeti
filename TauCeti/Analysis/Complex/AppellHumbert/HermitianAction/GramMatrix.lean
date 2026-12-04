@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction
+public import TauCeti.Analysis.Matrix.Accretive
 
 /-!
 # Gram matrices of a Hermitian action
@@ -25,6 +26,13 @@ and let `b : Basis ι ℂ V` be a `ℂ`-basis of `V`. For each `a : R`, the Gram
 * `TauCeti.IsHermitianAction.gramMatrix_mul`:
   `gramMatrix F B b (a₁ * a₂) = gramMatrix F B b a₁ * LinearMap.toMatrix b b (F a₂)`.
 * `TauCeti.IsHermitianAction.conj_det_star_eq_det`: `conj (det (F (star c))) = det (F c)`.
+* `TauCeti.IsHermitianAction.conj_det_gramMatrix_sub_star_pow_four`: the fourth power of
+  `det (gramMatrix F B b (c - star c))` is real.
+* `TauCeti.IsHermitianAction.det_neg_gramMatrix_mul`: determinant factorization of
+  `-gramMatrix F B b ((c - star c) * c)`.
+* `TauCeti.IsHermitianAction.isStrictlyAccretive_neg_gramMatrix`:
+  `-gramMatrix F B b ((c - star c) * c)` is strictly accretive whenever `c` commutes with
+  `star c` and `F (c - star c)` is injective.
 
 ## Provenance
 
@@ -158,6 +166,57 @@ theorem conj_det_star_eq_det (c : R) :
   have hdet := congrArg Matrix.det (h.gramMatrix_conjTranspose b (star c))
   rw [star_star, hG (star c), hG c] at hdet
   simpa [Matrix.det_mul, hconj1, mul_comm, (h.posDef_gramMatrix_one b).det_pos.ne'] using hdet
+
+/-- Since `gramMatrix F B b (c - star c)` is skew-Hermitian, the fourth power of its determinant
+is fixed by complex conjugation. -/
+theorem conj_det_gramMatrix_sub_star_pow_four {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Basis ι ℂ V) (c : R) :
+    conj (gramMatrix F B b (c - star c)).det ^ 4 = (gramMatrix F B b (c - star c)).det ^ 4 := by
+  have hstar : star (c - star c) = -(c - star c) := by simp
+  have hskew : (gramMatrix F B b (c - star c))ᴴ = -gramMatrix F B b (c - star c) := by
+    rw [h.gramMatrix_conjTranspose, hstar, gramMatrix_neg]
+  have hpow : (gramMatrix F B b (c - star c))ᴴ ^ 4 = gramMatrix F B b (c - star c) ^ 4 := by
+    rw [hskew, Even.neg_pow (by decide)]
+  simpa only [Matrix.det_pow, Matrix.det_conjTranspose, RCLike.star_def] using
+    congrArg Matrix.det hpow
+
+/-- Determinant factorization of `-gramMatrix F B b ((c - star c) * c)`. -/
+theorem det_neg_gramMatrix_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Basis ι ℂ V) (c : R) :
+    (-gramMatrix F B b ((c - star c) * c)).det =
+      (-1 : ℂ) ^ Fintype.card ι * (gramMatrix F B b (c - star c)).det *
+        conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V)) := by
+  have : FiniteDimensional ℂ V := Module.Finite.of_basis b
+  rw [Matrix.det_neg, gramMatrix_mul, Matrix.det_mul, LinearMap.det_toMatrix,
+    h.conj_det_star_eq_det, mul_assoc]
+
+/-- Whenever `c` commutes with `star c` and `F (c - star c)` is injective, the matrix
+`-gramMatrix F B b ((c - star c) * c)` is strictly accretive. -/
+theorem isStrictlyAccretive_neg_gramMatrix {ι : Type*} [Finite ι]
+    (b : Basis ι ℂ V) (c : R) (hcomm : Commute c (star c))
+    (hκ : Function.Injective (F (c - star c))) :
+    (-gramMatrix F B b ((c - star c) * c)).IsStrictlyAccretive := by
+  let _ : Fintype ι := Fintype.ofFinite ι
+  set κ := c - star c
+  rw [Matrix.isStrictlyAccretive_iff_posDef]
+  refine Matrix.PosDef.of_dotProduct_mulVec_pos (Matrix.isHermitian_add_transpose_self _)
+    fun x hx ↦ ?_
+  have hstarκ : star κ = -κ := by simp [κ]
+  have hcommκ : star c * κ = κ * star c := by
+    simp only [κ, mul_sub, sub_mul, hcomm.eq]
+  have hquad : star x ⬝ᵥ (-gramMatrix F B b (κ * c) + (-gramMatrix F B b (κ * c))ᴴ) *ᵥ x =
+      B (F κ (b.equivFun.symm x)) (F κ (b.equivFun.symm x)) := by
+    have hnegH : (-gramMatrix F B b (κ * c))ᴴ = gramMatrix F B b (κ * star c) := by
+      rw [Matrix.conjTranspose_neg, h.gramMatrix_conjTranspose, star_mul, hstarκ, mul_neg, hcommκ,
+        gramMatrix_neg, neg_neg]
+    have hring : -(κ * c) + κ * star c = star κ * κ := by
+      rw [hstarκ, neg_mul, mul_sub, sub_eq_add_neg, neg_add, neg_neg, add_comm]
+    rw [Matrix.add_mulVec, dotProduct_add, hnegH, Matrix.neg_mulVec, dotProduct_neg,
+      h.star_dotProduct_mulVec_gramMatrix, h.star_dotProduct_mulVec_gramMatrix,
+      h.apply_map, ← mul_apply_eq_comp, ← map_mul, ← hring]
+    simp only [map_add, add_apply, map_neg, neg_apply]
+  rw [hquad]
+  exact h.apply_self_pos fun h0 ↦ hx (b.equivFun.symm.injective (hκ (by simpa using h0)))
 
 end Hermitian
 
