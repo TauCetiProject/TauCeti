@@ -66,7 +66,7 @@ lemma mem_weilRestrictionSubfunctor_obj_iff {F : (CommAlgCat.{u} B)ᵒᵖᵒᵖ 
 
 /-- The units of `B ⊗[A] A` are those of `B`, through `B ⊗[A] A ≅ B`. -/
 noncomputable def weilRestrictionUnitsBasePointsEquiv :
-    (weilRestrictionSubfunctor A B (unitsSubfunctor B)).toFunctor.obj
+    (weilRestrictionSubfunctor A B (unitsSubfunctor B)).obj
         (op (op (CommAlgCat.of A A))) ≃ Bˣ where
   toFun x := (((mem_unitsSubfunctor_iff _).1
     ((mem_weilRestrictionSubfunctor_obj_iff _ _).1 x.property)).map
@@ -81,7 +81,7 @@ noncomputable def weilRestrictionUnitsBasePointsEquiv :
 of `x` under `B ⊗[A] A ≅ B`. -/
 @[simp]
 lemma coe_weilRestrictionUnitsBasePointsEquiv_apply
-    (x : (weilRestrictionSubfunctor A B (unitsSubfunctor B)).toFunctor.obj
+    (x : (weilRestrictionSubfunctor A B (unitsSubfunctor B)).obj
       (op (op (CommAlgCat.of A A)))) :
     (weilRestrictionUnitsBasePointsEquiv A B x : B) = Algebra.TensorProduct.rid A B B x.val :=
   IsUnit.unit_spec _
