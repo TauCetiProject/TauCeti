@@ -28,12 +28,12 @@ namespace TauCeti.SymmetricHyperbolic.Examples
 
 variable {n N : ℕ}
 
-/-- **Speed `0`.** If the spatial coefficients are symmetric and `0` is a propagation speed, then
-every spatial coefficient vanishes. -/
-theorem eq_zero_of_isPropagationSpeed_zero {S : LinearSystem n N}
-    (hsymm : ∀ j t x, (S.A j t x).IsSymm) (h0 : S.IsPropagationSpeed 0) (j : Fin n) (t : ℝ)
-    (x : EuclideanSpace ℝ (Fin n)) : S.A j t x = 0 := by
-  refine ((isHermitian_iff_isSymm.2 (hsymm j t x)).forall_star_dotProduct_mulVec_self_eq_zero_iff
+/-- **Speed `0`.** If `0` is a propagation speed, then every symmetric spatial coefficient
+vanishes. -/
+theorem eq_zero_of_isPropagationSpeed_zero {S : LinearSystem n N} {j : Fin n} {t : ℝ}
+    {x : EuclideanSpace ℝ (Fin n)} (hsymm : (S.A j t x).IsSymm) (h0 : S.IsPropagationSpeed 0) :
+    S.A j t x = 0 := by
+  refine ((isHermitian_iff_isSymm.2 hsymm).forall_star_dotProduct_mulVec_self_eq_zero_iff
     (𝕜 := ℝ)).1 fun ξ ↦ ?_
   have key := ((S.isPropagationSpeed_iff 0).1 h0).2 t x (EuclideanSpace.single j 1)
     (by simp) ξ

@@ -16,8 +16,8 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 /-!
 # The weight of the local energy on a propagation cone
 
-The local energy argument for finite propagation speed (SymmetricHyperbolicSystems §2.2) uses, for
-a speed `c`, a radius `R`, a centre `x₀` and a regularization `ε ≠ 0`, the weight
+The local energy argument for finite propagation speed uses, for a speed `c`, a radius `R`, a
+centre `x₀` and a regularization `ε ≠ 0`, the weight
 
     φ(t, x) = ψ(ρ_ε(x) + c t),   ψ(s) = smoothTransition (R − s),
 
@@ -26,8 +26,9 @@ where `ρ_ε(x) = √(ε² + ‖x − x₀‖²)` is `TauCeti.smoothRadius ε x�
 
 * `contDiff_coneWeight`: `φ` is smooth jointly in `(t, x)`;
 * `coneWeight_nonneg`, `coneWeight_le_one`, `coneWeight_pos_iff` (`φ > 0` exactly where
-  `ρ_ε(x) + c t < R`) and `coneWeight_eq_zero_of_le` (`φ = 0` where `R ≤ ‖x − x₀‖ + c t`, so for
-  `c t ≥ 0` the weight vanishes outside the ball `B(x₀, R)`);
+  `ρ_ε(x) + c t < R`) and `coneWeight_eq_zero_of_le` (`φ = 0` where `R ≤ ‖x − x₀‖ + c t`);
+* `support_coneWeight_subset` and `hasCompactSupport_coneWeight`: at each time `t` the weight is
+  supported in the ball `B(x₀, R − c t)`, hence has compact support on a proper space;
 * `hasDerivAt_coneWeight_time` and `hasFDerivAt_coneWeight_space`: `∂ₜφ = ψ'(ρ_ε + c t) c` and
   `∇φ = ψ'(ρ_ε + c t) ∇ρ_ε`, with `ψ' ≤ 0`;
 * `LinearSystem.IsPropagationSpeed.coneWeight_flux_nonpos`, the **sign of the flux term**: if `c`
@@ -36,8 +37,8 @@ where `ρ_ε(x) = √(ε² + ‖x − x₀‖²)` is `TauCeti.smoothRadius ε x�
   `‖∇ρ_ε‖ < 1` and the speed bounds `|Σⱼ wⱼ⟪Aʲξ, ξ⟫|` by `c⟪A⁰ξ, ξ⟫` for `‖w‖ ≤ 1`
   (`LinearSystem.IsPropagationSpeed.dotProduct_add_sum_nonneg`).
 
-This is the first integrand of the derivative of the local energy `E(t) = ∫ φ⟪A⁰u, u⟫ dx` in
-the roadmap's proof route.
+This is the flux term in the derivative of the local energy `E(t) = ∫ φ⟪A⁰u, u⟫ dx` used to
+prove finite propagation speed.
 -/
 
 public section
@@ -51,7 +52,7 @@ namespace TauCeti.SymmetricHyperbolic
 
 section Weight
 
-variable {E : Type*} [NormedAddCommGroup E]
+variable {E : Type*} [SeminormedAddCommGroup E]
 
 /-- The weight `φ(t, x) = smoothTransition (R − ρ_ε(x) − c t)` of the local energy on the cone
 `ρ_ε(x) + c t < R`, where `ρ_ε(x) = √(ε² + ‖x − x₀‖²)`. -/
@@ -87,12 +88,37 @@ vanishes outside the ball `B(x₀, R)`. -/
 theorem coneWeight_eq_zero_of_le {t : ℝ} {x : E} (h : R ≤ ‖x - x₀‖ + c * t) :
     coneWeight ε c R x₀ t x = 0 := by
   rw [coneWeight_def, Real.smoothTransition.zero_iff_nonpos]
-  have : ‖x - x₀‖ ≤ smoothRadius ε x₀ x := by
-    rw [smoothRadius_def]
-    exact Real.le_sqrt_of_sq_le (le_add_of_nonneg_left (sq_nonneg ε))
-  linarith
+  linarith [norm_sub_le_smoothRadius ε x₀ x]
 
-variable [InnerProductSpace ℝ E]
+/-- At time `t` the weight is supported in the ball `B(x₀, R − c t)`. -/
+theorem support_coneWeight_subset (t : ℝ) :
+    Function.support (coneWeight ε c R x₀ t) ⊆ Metric.ball x₀ (R - c * t) := by
+  intro x hx
+  rw [Metric.mem_ball, dist_eq_norm]
+  by_contra h
+  exact hx (coneWeight_eq_zero_of_le (by linarith))
+
+/-- On a proper space the weight has compact support in `x` at each time `t`. -/
+theorem hasCompactSupport_coneWeight [ProperSpace E] (t : ℝ) :
+    HasCompactSupport (coneWeight ε c R x₀ t) :=
+  HasCompactSupport.intro (isCompact_closedBall x₀ (R - c * t)) fun _ hx ↦
+    Function.notMem_support.1 fun h ↦ hx (Metric.ball_subset_closedBall
+      (support_coneWeight_subset t h))
+
+/-- **The time derivative of the weight**, `∂ₜφ = −c θ'(R − ρ_ε − c t)` with
+`θ = smoothTransition`, that is `ψ'(ρ_ε + c t) c` for `ψ(s) = θ(R − s)`. -/
+theorem hasDerivAt_coneWeight_time (t : ℝ) (x : E) :
+    HasDerivAt (fun s ↦ coneWeight ε c R x₀ s x)
+      (-(deriv Real.smoothTransition (R - smoothRadius ε x₀ x - c * t)) * c) t := by
+  have hin : HasDerivAt (fun s ↦ R - smoothRadius ε x₀ x - c * s) (-c) t := by
+    simpa using ((hasDerivAt_id t).const_mul c).const_sub (R - smoothRadius ε x₀ x)
+  simpa only [coneWeight_def, mul_neg, neg_mul] using hin.smoothTransition
+
+end Weight
+
+section InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ε c R : ℝ} {x₀ : E}
 
 /-- The weight is smooth jointly in `(t, x)`. -/
 theorem contDiff_coneWeight (hε : ε ≠ 0) {k : ℕ∞} :
@@ -100,23 +126,6 @@ theorem contDiff_coneWeight (hε : ε ≠ 0) {k : ℕ∞} :
   simp only [coneWeight_def]
   exact Real.smoothTransition.contDiff.comp ((contDiff_const.sub
     ((contDiff_smoothRadius hε x₀).comp contDiff_snd)).sub (contDiff_const.mul contDiff_fst))
-
-omit [InnerProductSpace ℝ E] in
-/-- **The time derivative of the weight**, `∂ₜφ = −c θ'(R − ρ_ε − c t)` with
-`θ = smoothTransition`, that is `ψ'(ρ_ε + c t) c` for `ψ(s) = θ(R − s)`. -/
-theorem hasDerivAt_coneWeight_time (t : ℝ) (x : E) :
-    HasDerivAt (fun s ↦ coneWeight ε c R x₀ s x)
-      (-(deriv Real.smoothTransition (R - smoothRadius ε x₀ x - c * t)) * c) t := by
-  have hfun : (fun s ↦ coneWeight ε c R x₀ s x) =
-      Real.smoothTransition ∘ fun s ↦ R - smoothRadius ε x₀ x - c * s :=
-    funext fun s ↦ coneWeight_def ε c R x₀ s x
-  have hin : HasDerivAt (fun s ↦ R - smoothRadius ε x₀ x - c * s) (-c) t := by
-    simpa using ((hasDerivAt_id t).const_mul c).const_sub (R - smoothRadius ε x₀ x)
-  have := (Real.smoothTransition.contDiff (n := 1)).differentiable one_ne_zero
-    (R - smoothRadius ε x₀ x - c * t) |>.hasDerivAt.comp t hin
-  rw [hfun]
-  convert this using 1
-  ring
 
 /-- **The spatial derivative of the weight**, `∇φ = −θ'(R − ρ_ε − c t) ∇ρ_ε`, that is
 `ψ'(ρ_ε + c t) ∇ρ_ε`, with `∇ρ_ε = ρ_ε⁻¹ (x − x₀)`. -/
@@ -127,30 +136,15 @@ theorem hasFDerivAt_coneWeight_space (hε : ε ≠ 0) (t : ℝ) (x : E) :
   have hin : HasFDerivAt (fun y ↦ R - smoothRadius ε x₀ y - c * t)
       (-((smoothRadius ε x₀ x)⁻¹ • innerSL ℝ (x - x₀))) x := by
     simpa using ((hasFDerivAt_smoothRadius hε x₀ x).const_sub R).sub_const (c * t)
-  have := ((Real.smoothTransition.contDiff (n := 1)).differentiable one_ne_zero
-    (R - smoothRadius ε x₀ x - c * t)).hasDerivAt.comp_hasFDerivAt x hin
+  have := hin.smoothTransition
   rw [smul_neg, ← neg_smul] at this
-  have hfun : coneWeight ε c R x₀ t =
-      Real.smoothTransition ∘ fun y ↦ R - smoothRadius ε x₀ y - c * t :=
-    funext fun y ↦ coneWeight_def ε c R x₀ t y
-  rw [hfun]
   exact this
 
-end Weight
+end InnerProductSpace
 
 /-! ### The sign of the flux term -/
 
 variable {n N : ℕ}
-
-/-- A speed `c` bounds the spatial part of the symbol from below:
-`0 ≤ c ⟪A⁰ξ, ξ⟫ + Σⱼ wⱼ ⟪Aʲξ, ξ⟫` for every direction `‖w‖ ≤ 1`. -/
-theorem LinearSystem.IsPropagationSpeed.dotProduct_add_sum_nonneg {S : LinearSystem n N} {c : ℝ}
-    (hc : S.IsPropagationSpeed c) (t : ℝ) (x : EuclideanSpace ℝ (Fin n))
-    {w : EuclideanSpace ℝ (Fin n)} (hw : ‖w‖ ≤ 1) (ξ : Fin N → ℝ) :
-    0 ≤ c * (ξ ⬝ᵥ (S.A0 t x *ᵥ ξ)) + ∑ j, w j * (ξ ⬝ᵥ (S.A j t x *ᵥ ξ)) := by
-  have h := ((S.isPropagationSpeed_iff c).1 hc).2 t x w hw ξ
-  simp only [sum_mulVec, smul_mulVec, dotProduct_sum, dotProduct_smul, smul_eq_mul] at h
-  linarith [neg_abs_le (∑ j, w j * (ξ ⬝ᵥ (S.A j t x *ᵥ ξ)))]
 
 /-- **The sign of the flux term.** If `c` is a speed of the system and `ε ≠ 0`, the derivatives of
 the weight `φ = coneWeight ε c R x₀` satisfy
