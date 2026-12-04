@@ -143,8 +143,7 @@ theorem W1p.exists_eLpNorm_value_le_mul_eLpNorm_gradient_add_mul_of_isLipschitzD
     _ = _ := by
         rw [ENNReal.ofReal_add (mul_nonneg hε.le ENNReal.toReal_nonneg)
           (mul_nonneg hC ENNReal.toReal_nonneg), ENNReal.ofReal_mul hε.le,
-          ENNReal.ofReal_toReal hX, ENNReal.ofReal_mul hC, ENNReal.ofReal_toReal hW]
-        -- `ENNReal.ofReal C` is `C.toNNReal` by definition.
-        rfl
+          ENNReal.ofReal_toReal hX, ENNReal.ofReal_mul hC, ENNReal.ofReal_toReal hW,
+          ENNReal.ofNNReal_toNNReal]
 
 end TauCeti
