@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
 
 /-!
@@ -124,16 +125,6 @@ private theorem coe_toNNReal_variances_of_norm_le {v : ℝ≥0} {σ : ℂ} (hσ 
     (((v + ‖σ‖) / 2).toNNReal : ℝ) = (v + ‖σ‖) / 2 ∧
       (((v - ‖σ‖) / 2).toNNReal : ℝ) = (v - ‖σ‖) / 2 :=
   ⟨Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ (by linarith)⟩
-
-/-- The integral of `f + g i` for integrable real functions `f` and `g` is
-`∫ f + (∫ g) i`. -/
-private theorem integral_ofReal_add_ofReal_mul_I {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {f g : α → ℝ} (hf : Integrable f μ) (hg : Integrable g μ) :
-    ∫ x, ((f x : ℂ) + (g x : ℂ) * I) ∂μ = (∫ x, f x ∂μ : ℝ) + (∫ x, g x ∂μ : ℝ) * I := by
-  have hf' : Integrable (fun x ↦ (f x : ℂ)) μ := hf.ofReal
-  have hg' : Integrable (fun x ↦ (g x : ℂ) * I) μ := hg.ofReal.mul_const I
-  rw [integral_add hf' hg']
-  simp [integral_mul_const, integral_complex_ofReal]
 
 /-- A complex Gaussian with prescribed pseudo-variance is centred. -/
 @[simp]

@@ -32,6 +32,10 @@ composed with a linear change of coordinates.
 The Bochner integral of an integrable function taking values almost everywhere in a closed
 submodule `K` belongs to `K` (`MeasureTheory.integral_mem_of_isClosed`), proved by passing the
 quotient projection `K.mkQL` under the integral.
+
+For integrable real functions `f` and `g`, the integral of the complex function `f + g i` is
+`∫ f + (∫ g) i` (`TauCeti.integral_ofReal_add_ofReal_mul_I`). Mathlib's `integral_re_add_im`
+gives the same splitting starting from a complex-valued function.
 -/
 
 public section
@@ -118,3 +122,18 @@ theorem integral_mem_of_isClosed {E 𝕜 : Type*} [RCLike 𝕜] [NormedAddCommGr
   exact (hmk_eq_zero (f a)).2 ha
 
 end MeasureTheory
+
+namespace TauCeti
+
+/-- The integral of `f + g i` for integrable real functions `f` and `g` is
+`∫ f + (∫ g) i`. -/
+theorem integral_ofReal_add_ofReal_mul_I {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f g : α → ℝ} (hf : Integrable f μ) (hg : Integrable g μ) :
+    ∫ x, ((f x : ℂ) + (g x : ℂ) * Complex.I) ∂μ =
+      (∫ x, f x ∂μ : ℝ) + (∫ x, g x ∂μ : ℝ) * Complex.I := by
+  have hf' : Integrable (fun x ↦ (f x : ℂ)) μ := hf.ofReal
+  have hg' : Integrable (fun x ↦ (g x : ℂ) * Complex.I) μ := hg.ofReal.mul_const Complex.I
+  rw [integral_add hf' hg']
+  simp [integral_mul_const, integral_complex_ofReal]
+
+end TauCeti
