@@ -73,20 +73,6 @@ variable {C : Type*} [Category* C] [Abelian C] (X : SpectralObject C EInt)
 
 local notation "E₂" => coreE₂Cohomological
 
-/-- **The terminal cycles are the infinite cycles under a bottom vanishing.** Let `n = p + q`. If
-`H^{n+1}(⊥ ≤ i)` vanishes for an integer `i ≤ q`, the terminal cycles at `(p, q)` are the
-greatest lower bound of the cycle tower, which reaches them from the page `q - i + 2` on. -/
-theorem isGLB_terminalCycles_of_isZero (pq : ℤ × ℤ) {i : ℤ} (hi : i ≤ pq.2)
-    (h : IsZero ((X.H (pq.1 + pq.2 + 1)).obj
-      (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ (i : EInt)))))) :
-    IsGLB (Set.range fun r : {r : ℤ // 2 ≤ r} ↦
-      (X.spectralSequence E₂).cyclesSubobject pq r.val r.property) (X.terminalCycles pq) := by
-  refine ⟨?_, fun Z hZ ↦ ?_⟩
-  · rintro _ ⟨r, rfl⟩
-    exact X.terminalCycles_le_cyclesSubobject pq r.val r.property
-  · rw [← X.cyclesSubobject_eq_terminalCycles_of_vanishing_at pq hi le_rfl h]
-    exact hZ ⟨⟨pq.2 - i + 2, by lia⟩, rfl⟩
-
 variable [HasColimitsOfShape ℕ C]
 
 /-- A spectral object `X` indexed by `EInt` has a **classical convergence bound** `a` in degree

@@ -20,10 +20,12 @@ towers even if neither tower stabilizes.
 
 The file also proves when the towers reach these bounds at a position `(p, q)`, where
 `n = p + q`. If `H^{n+1}(⊥ ≤ i)` vanishes for an integer `i ≤ q`, the cycles equal the terminal
-cycles from page `q - i + 2` on. If `H^n(i' ≤ j) ⟶ H^n(i' ≤ ⊤)` is a monomorphism for some
-`i' ≤ q`, for instance `i' = ⊥`, and an integer `j ≥ q + 1`, the boundaries equal the terminal
-boundaries from page `j - q + 1` on. Together these give the page `max (q - i + 2) (j - q + 1)`
-from which the spectral sequence stabilises at `(p, q)` (`stabilisesAt_of_vanishing_of_mono`).
+cycles from page `q - i + 2` on, so the terminal cycles are the greatest lower bound of the cycle
+tower (`isGLB_terminalCycles_of_isZero`). If `H^n(i' ≤ j) ⟶ H^n(i' ≤ ⊤)` is a monomorphism
+for some `i' ≤ q`, for instance `i' = ⊥`, and an integer `j ≥ q + 1`, the boundaries equal the
+terminal boundaries from page `j - q + 1` on. Together these give the page
+`max (q - i + 2) (j - q + 1)` from which the spectral sequence stabilises at `(p, q)`
+(`stabilisesAt_of_vanishing_of_mono`).
 
 A morphism `φ : X ⟶ Y` of spectral objects maps the terminal presentation of `X.EInfty q n` to
 that of `Y.EInfty q n` through the morphism of initial pages, over `EMap φ`
@@ -189,6 +191,20 @@ theorem cyclesSubobject_eq_terminalCycles_of_vanishing_at (pq : ℤ × ℤ) {i r
   have he : pq.2 - (pq.2 - i + 2) + 2 = i := by omega
   exact h.of_iso ((X.H _).mapIso (ComposableArrows.isoMk₁ (Iso.refl _)
     (eqToIso (congrArg (fun j : ℤ ↦ (j : EInt)) he)) (Subsingleton.elim _ _)))
+
+/-- **The terminal cycles are the infinite cycles under a bottom vanishing.** Let `n = p + q`. If
+`H^{n+1}(⊥ ≤ i)` vanishes for an integer `i ≤ q`, the terminal cycles at `(p, q)` are the
+greatest lower bound of the cycle tower, which reaches them from the page `q - i + 2` on. -/
+theorem isGLB_terminalCycles_of_isZero (pq : ℤ × ℤ) {i : ℤ} (hi : i ≤ pq.2)
+    (h : IsZero ((X.H (pq.1 + pq.2 + 1)).obj
+      (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ (i : EInt)))))) :
+    IsGLB (Set.range fun r : {r : ℤ // 2 ≤ r} ↦
+      (X.spectralSequence E₂).cyclesSubobject pq r.val r.property) (X.terminalCycles pq) := by
+  refine ⟨?_, fun Z hZ ↦ ?_⟩
+  · rintro _ ⟨r, rfl⟩
+    exact X.terminalCycles_le_cyclesSubobject pq r.val r.property
+  · rw [← X.cyclesSubobject_eq_terminalCycles_of_vanishing_at pq hi le_rfl h]
+    exact hZ ⟨⟨pq.2 - i + 2, by lia⟩, rfl⟩
 
 /-- **Boundary-side stabilization.** If `H^n(i ≤ j) ⟶ H^n(i ≤ ⊤)` is a monomorphism for some
 `i ≤ q` and an integer `j ≥ q + 1`, where `n = p + q`, then the boundaries `B_r(p, q)` are the
