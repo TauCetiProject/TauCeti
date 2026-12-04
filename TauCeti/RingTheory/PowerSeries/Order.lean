@@ -7,7 +7,8 @@ module
 
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.PowerSeries.Order
--- Proof-only: the multivariate order-Cauchy limit.
+-- Proof-only: truncation split and multivariate order-Cauchy limit.
+import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.MvPowerSeries.Order
 
 /-!
@@ -145,28 +146,18 @@ theorem order_map_le_order_map_apply {S : Type*} [Semiring S] {φ : R →+* S}
     (hX : φ (constantCoeff (σ X)) = 0) (f : R⟦X⟧) :
     (map φ f).order ≤ (map φ (σ f)).order := by
   refine ENat.forall_natCast_le_iff_le.mp fun m hm ↦ ?_
-  let P : R⟦X⟧ := ∑ i ∈ Finset.range m, C (coeff i f) * X ^ i
-  let G : R⟦X⟧ := mk fun k ↦ coeff (k + m) f
-  have hf : f = P + X ^ m * G := by
-    ext j
-    simp only [P, G, map_add, map_sum, coeff_C_mul_X_pow, Finset.sum_ite_eq, Finset.mem_range,
-      coeff_X_pow_mul', coeff_mk]
-    by_cases hj : j < m
-    · simp [hj, not_le.mpr hj]
-    · have hmj : m ≤ j := not_lt.mp hj
-      simp [hj, hmj, Nat.sub_add_cancel hmj]
-  have hP : map φ (σ P) = 0 := by
-    simp only [P, map_sum, map_mul, map_pow]
+  have hP : map φ (σ (f.trunc m : R⟦X⟧)) = 0 := by
+    rw [← Polynomial.eval₂_C_X_eq_coe, eval₂_trunc_eq_sum_range]
+    simp only [map_sum, map_mul, map_pow]
     refine Finset.sum_eq_zero fun i hi ↦ ?_
     have hi' : φ (coeff i f) = 0 := by
       simpa [coeff_map] using coeff_of_lt_order i
         ((Nat.cast_lt.mpr (Finset.mem_range.mp hi)).trans_le hm)
     simp [hC _ hi']
-  have hσf : map φ (σ f) = map φ (σ X) ^ m * map φ (σ G) := by
-    rw [hf, map_add, map_add, hP, zero_add, map_mul, map_mul, map_pow, map_pow]
   have hX' : constantCoeff (map φ (σ X)) = 0 := by
     rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply, hX]
-  rw [hσf]
+  rw [f.eq_X_pow_mul_shift_add_trunc m, map_add, map_add, hP, add_zero, map_mul, map_mul,
+    map_pow, map_pow]
   exact (le_order_pow_of_constantCoeff_eq_zero m hX').trans
     (le_self_add.trans (le_order_mul _ _))
 
