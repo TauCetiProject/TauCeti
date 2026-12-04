@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Elements
 public import Mathlib.CategoryTheory.FiberedCategory.BasedCategory
 public import Mathlib.CategoryTheory.Comma.Over.Basic
+public import TauCeti.CategoryTheory.FiberedCategory.BasedCategory
 public import TauCeti.CategoryTheory.FiberedCategory.FiberedInGroupoids
 
 /-!
@@ -51,7 +52,7 @@ For a representable presheaf `yoneda.obj U`, the category fibred in sets is `Ove
 
 public section
 
-universe w v u v₂ u₂ v₃ u₃
+universe w v u
 
 open CategoryTheory Opposite
 
@@ -199,13 +200,6 @@ lemma fiberπOpEquiv_eq_map_of_isHomLift {V U : C} {a b : F.Elementsᵒᵖ}
   simpa using ψ.unop.map_val.symm
 
 end Functor.Elements
-
-/-- A based functor is determined by its underlying functor. -/
-lemma BasedFunctor.toFunctor_injective {𝒳 : BasedCategory.{v₂, u₂} C}
-    {𝒴 : BasedCategory.{v₃, u₃} C} :
-    Function.Injective (BasedFunctor.toFunctor (𝒳 := 𝒳) (𝒴 := 𝒴)) := by
-  rintro ⟨F, _⟩ ⟨G, _⟩ (rfl : F = G)
-  rfl
 
 namespace NatTrans
 
