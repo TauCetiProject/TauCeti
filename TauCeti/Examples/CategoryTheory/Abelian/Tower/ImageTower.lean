@@ -42,7 +42,9 @@ theorem isIso_constTower_map (n : ℕ) : IsIso (constTower.map (homOfLE (Nat.le_
 theorem boardman_constTower :
     IsZero constTower.boardmanQ.towerLimOne ∧ IsZero constTower.towerLimOne ∧
       IsZero constTower.boardmanRQ.towerLim :=
-  ⟨Functor.isZero_towerLimOne_boardmanQ_of_isIso isIso_constTower_map,
+  ⟨Functor.isZero_towerLimOne_boardmanQ_of_isSplitEpi fun n ↦
+      have := isIso_constTower_map n
+      inferInstance,
     Functor.isZero_towerLimOne_const _,
     Functor.isZero_towerLim_boardmanRQ_of_epi fun n ↦
       have := isIso_constTower_map n

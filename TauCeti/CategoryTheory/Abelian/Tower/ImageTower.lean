@@ -40,9 +40,12 @@ We prove:
 * if the transitions of `A` are epimorphisms, the image towers have isomorphisms as transitions, so
   `RQ^s = 0` (`CategoryTheory.Functor.isZero_boardmanRQ_obj_of_epi`) and `lim_s RQ^s = 0`
   (`CategoryTheory.Functor.isZero_towerLim_boardmanRQ_of_epi`);
-* if the transitions of `A` are isomorphisms, the transitions of `Q` are isomorphisms
-  (`CategoryTheory.Functor.isIso_boardmanQ_map_of_isIso`), so `lim¹_s Q^s = 0`
-  (`CategoryTheory.Functor.isZero_towerLimOne_boardmanQ_of_isIso`).
+* if the transitions of `A` are epimorphisms, every `Im^r A^s` is all of `A^s`, so `Q ≅ A`
+  (`CategoryTheory.Functor.boardmanQIsoOfEpi`) and `lim¹_s Q^s ≅ lim¹_s A^s`
+  (`CategoryTheory.Functor.boardmanQTowerLimOneIsoOfEpi`). Hence the transitions of `Q` are
+  isomorphisms if those of `A` are (`CategoryTheory.Functor.isIso_boardmanQ_map_of_isIso`), and
+  `lim¹_s Q^s = 0` if they are split epimorphisms
+  (`CategoryTheory.Functor.isZero_towerLimOne_boardmanQ_of_isSplitEpi`).
 
 In a replete category, if the transitions `Q^{s+1} ⟶ Q^s` are epimorphisms, every projection
 `lim_s Q^s ⟶ Q^s` is an epimorphism (Helle–Rognes, Lemma 3.15 (c)): this is
@@ -152,11 +155,13 @@ lemma boardmanRQ_obj (s : ℕ) : A.boardmanRQ.obj (op s) = (A.imageTower s).towe
   rfl
 
 /-- The transition `Q^{s+1} ⟶ Q^s` is induced by the morphism of image towers. -/
+@[simp]
 lemma boardmanQ_map_succ (s : ℕ) :
     A.boardmanQ.map (homOfLE (Nat.le_succ s)).op = towerLimMap (A.imageTowerMap s) :=
   ofOpSequence_map_homOfLE_succ _ _
 
 /-- The transition `RQ^{s+1} ⟶ RQ^s` is induced by the morphism of image towers. -/
+@[simp]
 lemma boardmanRQ_map_succ (s : ℕ) :
     A.boardmanRQ.map (homOfLE (Nat.le_succ s)).op = towerLimOneMap (A.imageTowerMap s) :=
   ofOpSequence_map_homOfLE_succ _ _
@@ -218,37 +223,91 @@ theorem IsProZero.isZero_towerLim_boardmanRQ (hA : A.IsProZero) : IsZero A.board
   (isProZero_of_isZero (Functor.isZero _ fun s ↦ hA.isZero_boardmanRQ_obj s.unop)).isZero_towerLim
 
 omit [HasCountableProducts C] in
-/-- If the transitions of `A` are isomorphisms, so are the morphisms of image towers
-`Im^r A^{s+1} ⟶ Im^r A^s`: both images are everything, and `i` is an isomorphism. -/
-theorem isIso_imageTowerMap_of_isIso (hA : ∀ n, IsIso (A.map (homOfLE (Nat.le_succ n)).op))
-    (s : ℕ) : IsIso (A.imageTowerMap s) := by
-  have harrow (s r : ℕ) : IsIso (A.towerImage s r).arrow :=
-    have := epi_map_homOfLE_op (F := A) (fun n ↦ inferInstance) (Nat.le_add_right s r)
-    (Subobject.isIso_arrow_iff_eq_top _).2 ((imageSubobject_eq_top_iff_epi _).2 inferInstance)
-  have (r : ℕᵒᵖ) : IsIso ((A.imageTowerMap s).app r) := by
-    have := harrow s r.unop
-    have := harrow (s + 1) r.unop
-    have := hA s
-    have : IsIso (A.imageTowerMapApp s r.unop ≫ (A.towerImage s r.unop).arrow) := by
-      rw [imageTowerMapApp_arrow]
-      infer_instance
-    exact IsIso.of_isIso_comp_right (A.imageTowerMapApp s r.unop) (A.towerImage s r.unop).arrow
-  exact NatIso.isIso_of_isIso_app _
+/-- If the transitions of `A` are epimorphisms, every image `Im^r A^s` is all of `A^s`: the
+inclusion `Im^r A^s ⟶ A^s` is an isomorphism, since `i^r` is an epimorphism. -/
+theorem isIso_towerImage_arrow_of_epi (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op))
+    (s r : ℕ) : IsIso (A.towerImage s r).arrow :=
+  have := epi_map_homOfLE_op hA (Nat.le_add_right s r)
+  (Subobject.isIso_arrow_iff_eq_top _).2 ((imageSubobject_eq_top_iff_epi _).2 inferInstance)
+
+omit [HasCountableProducts C] in
+/-- If the transitions of `A` are epimorphisms, the image tower `r ↦ Im^r A^s` is isomorphic to
+the constant tower on `A^s`, by the inclusions `Im^r A^s ⟶ A^s`. -/
+def imageTowerIsoConstOfEpi (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) (s : ℕ) :
+    A.imageTower s ≅ (Functor.const ℕᵒᵖ).obj (A.obj (op s)) :=
+  NatIso.ofComponents
+    (fun r ↦ @asIso _ _ _ _ (A.towerImage s r.unop).arrow
+      (isIso_towerImage_arrow_of_epi hA s r.unop))
+    fun _ ↦ (Subobject.ofLE_arrow _).trans (Category.comp_id _).symm
+
+omit [HasCountableProducts C] in
+/-- The components of `imageTowerIsoConstOfEpi` are the inclusions `Im^r A^s ⟶ A^s`. -/
+@[simp]
+lemma imageTowerIsoConstOfEpi_hom_app (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op))
+    (s : ℕ) (r : ℕᵒᵖ) :
+    (A.imageTowerIsoConstOfEpi hA s).hom.app r = (A.towerImage s r.unop).arrow := by
+  rfl
+
+omit [HasCountableProducts C] in
+/-- Under the isomorphisms with the constant towers, the morphism of image towers induced by `i` is
+`i` itself. -/
+@[reassoc]
+lemma imageTowerMap_comp_imageTowerIsoConstOfEpi_hom
+    (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) (s : ℕ) :
+    A.imageTowerMap s ≫ (A.imageTowerIsoConstOfEpi hA s).hom =
+      (A.imageTowerIsoConstOfEpi hA (s + 1)).hom ≫
+        (Functor.const ℕᵒᵖ).map (A.map (homOfLE (Nat.le_succ s)).op) := by
+  ext r
+  simp only [NatTrans.comp_app, imageTowerMap_app, imageTowerIsoConstOfEpi_hom_app,
+    Functor.const_map_app]
+  exact A.imageTowerMapApp_arrow s r.unop
+
+/-- If the transitions of `A` are epimorphisms, then `Q^s = lim_r Im^r A^s ≅ A^s`: the image tower
+at `s` is isomorphic to the constant tower on `A^s`. -/
+def boardmanQObjIsoOfEpi (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) (s : ℕ) :
+    A.boardmanQ.obj (op s) ≅ A.obj (op s) :=
+  show (A.imageTower s).towerLim ≅ _ from
+  { hom := towerLimMap (A.imageTowerIsoConstOfEpi hA s).hom
+    inv := towerLimMap (A.imageTowerIsoConstOfEpi hA s).inv
+    hom_inv_id := by rw [← towerLimMap_comp, Iso.hom_inv_id, towerLimMap_id]
+    inv_hom_id := by rw [← towerLimMap_comp, Iso.inv_hom_id, towerLimMap_id] } ≪≫
+    towerLimConstIso _
+
+/-- If the transitions of `A` are epimorphisms, Boardman's tower `Q` is isomorphic to `A`. -/
+def boardmanQIsoOfEpi (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) : A.boardmanQ ≅ A :=
+  NatIso.ofComponents (fun s ↦ boardmanQObjIsoOfEpi hA s.unop) fun f ↦
+    (NatTrans.ofOpSequence (F := A.boardmanQ) (G := A)
+      (fun s ↦ (boardmanQObjIsoOfEpi hA s).hom) fun s ↦ by
+        have key : towerLimMap (A.imageTowerMap s) ≫
+            towerLimMap (A.imageTowerIsoConstOfEpi hA s).hom ≫ (towerLimConstIso _).hom =
+            (towerLimMap (A.imageTowerIsoConstOfEpi hA (s + 1)).hom ≫
+              (towerLimConstIso _).hom) ≫ A.map (homOfLE (Nat.le_succ s)).op := by
+          rw [← towerLimMap_comp_assoc, imageTowerMap_comp_imageTowerIsoConstOfEpi_hom,
+            towerLimMap_comp_assoc, Category.assoc, towerLimConstIso_hom _ 0,
+            towerLimConstIso_hom _ 0]
+          congr 1
+          simp [towerLimMap]
+        rw [boardmanQ_map_succ]
+        exact key).naturality f
+
+/-- If the transitions of `A` are epimorphisms, then `lim¹_s Q^s ≅ lim¹_s A^s`. -/
+def boardmanQTowerLimOneIsoOfEpi (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) :
+    A.boardmanQ.towerLimOne ≅ A.towerLimOne where
+  hom := towerLimOneMap (boardmanQIsoOfEpi hA).hom
+  inv := towerLimOneMap (boardmanQIsoOfEpi hA).inv
+  hom_inv_id := by simp [← towerLimOneMap_comp]
+  inv_hom_id := by simp [← towerLimOneMap_comp]
 
 /-- If the transitions of `A` are isomorphisms, so are the transitions `Q^{s+1} ⟶ Q^s`. -/
 theorem isIso_boardmanQ_map_of_isIso (hA : ∀ n, IsIso (A.map (homOfLE (Nat.le_succ n)).op))
     (s : ℕ) : IsIso (A.boardmanQ.map (homOfLE (Nat.le_succ s)).op) := by
-  have := isIso_imageTowerMap_of_isIso hA s
-  rw [boardmanQ_map_succ]
-  exact ⟨towerLimMap (CategoryTheory.inv (A.imageTowerMap s)), by simp [← towerLimMap_comp],
-    by simp [← towerLimMap_comp]⟩
+  rw [← NatIso.naturality_2 (boardmanQIsoOfEpi fun n ↦ inferInstance)]
+  infer_instance
 
-/-- If the transitions of `A` are isomorphisms, then `lim¹_s Q^s = 0`. -/
-theorem isZero_towerLimOne_boardmanQ_of_isIso
-    (hA : ∀ n, IsIso (A.map (homOfLE (Nat.le_succ n)).op)) : IsZero A.boardmanQ.towerLimOne :=
-  isZero_towerLimOne_of_isSplitEpi fun s ↦
-    have := isIso_boardmanQ_map_of_isIso hA s
-    inferInstance
+/-- If the transitions of `A` are split epimorphisms, then `lim¹_s Q^s = 0`. -/
+theorem isZero_towerLimOne_boardmanQ_of_isSplitEpi
+    (hA : ∀ n, IsSplitEpi (A.map (homOfLE (Nat.le_succ n)).op)) : IsZero A.boardmanQ.towerLimOne :=
+  (isZero_towerLimOne_of_isSplitEpi hA).of_iso (boardmanQTowerLimOneIsoOfEpi fun _ ↦ inferInstance)
 
 /-- If the transitions of `A` are epimorphisms, then `lim_s RQ^s = 0`. -/
 theorem isZero_towerLim_boardmanRQ_of_epi
