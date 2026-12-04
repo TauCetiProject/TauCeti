@@ -202,14 +202,14 @@ variable {L : Type*} [Field L] [Algebra K L] [Algebra L Ω] [IsScalarTower K L �
   {u : HeightOneSpectrum (𝓞 L)}
 
 /-- The map of `𝓞 K` into `Ω` factors through `𝓞 L`: an integer of `K`, read in `Ω`
-directly, agrees with its image in `𝓞 L` read in `Ω`. The `change` step is the
-definitional identification of the coercion `𝓞 K → 𝓞 L → L` with the algebra map
-`𝓞 K → L` supplied by the scalar tower. -/
+directly, agrees with its image in `𝓞 L` read in `Ω`. -/
 theorem algebraMap_ringOfIntegers_under (b : 𝓞 K) :
     algebraMap (𝓞 K) Ω b = algebraMap (𝓞 L) Ω (algebraMap (𝓞 K) (𝓞 L) b) := by
   have key (y : 𝓞 L) : algebraMap (𝓞 L) Ω y = algebraMap L Ω (y : L) :=
     IsScalarTower.algebraMap_apply (𝓞 L) L Ω y
   rw [key]
+  -- The `change` is the definitional identification of the coercion `𝓞 K → 𝓞 L → L`
+  -- with the algebra map `𝓞 K → L` supplied by the scalar tower.
   change algebraMap (𝓞 K) Ω b =
     algebraMap L Ω (algebraMap (𝓞 L) L (algebraMap (𝓞 K) (𝓞 L) b))
   rw [← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L]
