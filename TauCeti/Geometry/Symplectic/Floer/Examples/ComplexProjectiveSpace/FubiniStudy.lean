@@ -150,116 +150,6 @@ open NovikovSeries PeriodGroup ComplexProjectiveSpace
 
 namespace SphericalPeriodGroup
 
-/-- **The generator of the period group of `CPⁿ⁺¹` has Fubini–Study area `1`.** Not a simp lemma:
-simp already rewrites its left-hand side by `SphericalPeriodGroup.area_projectiveSpaceGenerator`,
-and then evaluates it by
-`ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_pi2MulEquivInt_symm_ofAdd_one`. -/
-theorem area_projectiveSpaceGenerator_fubiniStudyForm : PeriodGroup.area _ _ ℓ = 1 := by
-  rw [projectiveSpaceGenerator_eq_ofHomotopyGroup_lineSquare, area_ofHomotopyGroup]
-  exact homologySphereIntegralHom_fubiniStudyForm_hurewiczIntHom_lineSquare
-
-/-- **The generator of the period group of `CPⁿ⁺¹` has first Chern number `n + 2`.** Not a simp
-lemma: simp already rewrites its left-hand side by
-`SphericalPeriodGroup.chern_projectiveSpaceGenerator`, and then evaluates it by
-`ComplexProjectiveSpace.firstChernHom_fubiniStudyForm_apply_pi2MulEquivInt_symm_ofAdd_one`. -/
-theorem chern_projectiveSpaceGenerator_fubiniStudyForm : PeriodGroup.chern _ _ ℓ = n + 2 := by
-  rw [projectiveSpaceGenerator_eq_ofHomotopyGroup_lineSquare, chern_ofHomotopyGroup]
-  exact homologyFirstChernHom_fubiniStudyForm_hurewiczIntHom_lineSquare
-
-/-- **The generator of the period group of `CPⁿ⁺¹` has degree `2 (n + 2)`**, twice its first
-Chern number: the Laurent variable `e^(-ℓ)` has raw degree `-2 (n + 2)`. -/
-theorem degree_projectiveSpaceGenerator_fubiniStudyForm :
-    PeriodGroup.degree _ _ ℓ = 2 * (n + 2) := by
-  rw [degree_apply, chern_projectiveSpaceGenerator_fubiniStudyForm]
-
-/-- The generator of the period group of `CPⁿ⁺¹` has positive first Chern number. -/
-theorem chern_projectiveSpaceGenerator_fubiniStudyForm_pos : 0 < PeriodGroup.chern _ _ ℓ := by
-  rw [chern_projectiveSpaceGenerator_fubiniStudyForm]
-  positivity
-
-end SphericalPeriodGroup
-
-end Floer
-
-namespace ComplexProjectiveSpace
-
-open Floer Floer.SphericalPeriodGroup
-
-/-- **`CPⁿ⁺¹` is spherically monotone with constant `1 / (n + 2)`.** For the Fubini–Study form,
-the symplectic area of every class of `H₂(CPⁿ⁺¹; ℤ)` is its first Chern number divided by
-`n + 2`. -/
-theorem homologySphereIntegralHom_fubiniStudyForm_eq_inv_mul
-    (A : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-      (TopCat.of (ComplexProjectiveSpace (n + 1)))) :
-    ω_FS A = (n + 2 : ℝ)⁻¹ * c₁_FS A := by
-  have h := area_eq_mul_chern_projectiveSpace (affineUnitVector 1 0) (Nat.add_one_ne_zero n)
-    chern_projectiveSpaceGenerator_fubiniStudyForm_pos.ne' ⟨A, by simp⟩
-  rw [area_projectiveSpaceGenerator_fubiniStudyForm, chern_projectiveSpaceGenerator_fubiniStudyForm]
-    at h
-  simpa using h
-
-end ComplexProjectiveSpace
-
-namespace Floer
-
-open NovikovSeries PeriodGroup ComplexProjectiveSpace
-
-namespace SphericalPeriodGroup
-
-/-- **On the period group of `CPⁿ⁺¹`, area is the first Chern number divided by `n + 2`**, for the
-Fubini–Study form and its first Chern number. -/
-theorem area_eq_inv_mul_chern_projectiveSpace_fubiniStudyForm
-    (γ : SphericalPeriodGroup ω_FS c₁_FS) :
-    PeriodGroup.area _ _ γ = (n + 2 : ℝ)⁻¹ * PeriodGroup.chern _ _ γ :=
-  PeriodGroup.area_eq_mul_chern (ω := AddMonoidHom.comp ω_FS (sphericalClasses _ 1).subtype)
-    (c := AddMonoidHom.comp c₁_FS (sphericalClasses _ 1).subtype)
-    (fun s ↦ homologySphereIntegralHom_fubiniStudyForm_eq_inv_mul (n := n) s) γ
-
-/-- **On the period group of `CPⁿ⁺¹`, the first Chern number is injective**, for the Fubini–Study
-form: a class of the period group is determined by its first Chern number. -/
-theorem chern_injective_projectiveSpace_fubiniStudyForm :
-    Function.Injective (PeriodGroup.chern _ _ : SphericalPeriodGroup ω_FS c₁_FS →+ ℤ) :=
-  PeriodGroup.chern_injective_of_area_eq_mul_chern
-    fun s ↦ homologySphereIntegralHom_fubiniStudyForm_eq_inv_mul (n := n) s
-
-/-- **On the period group of `CPⁿ⁺¹`, area is injective**, for the Fubini–Study form: a class of
-the period group is determined by its area. -/
-theorem area_injective_projectiveSpace_fubiniStudyForm :
-    Function.Injective (PeriodGroup.area _ _ : SphericalPeriodGroup ω_FS c₁_FS →+ ℝ) :=
-  PeriodGroup.area_injective_of_area_eq_mul_chern
-    (fun s ↦ homologySphereIntegralHom_fubiniStudyForm_eq_inv_mul (n := n) s) (by positivity)
-
-/-- **The class of a line in the period group.** The Hurewicz class of the coordinate line of
-`CPⁿ⁺¹` is sent to the generator `ℓ`. Not a simp lemma: simp already rewrites its left-hand side
-by `SphericalPeriodGroup.ofSingularHomology_hurewiczIntHom`. -/
-theorem ofSingularHomology_hurewiczIntHom_lineSquare :
-    ofSingularHomology ω_FS c₁_FS (sphericalClasses_eq_top_of_simplyConnectedSpace _) lineH₂ =
-      ℓ := by
-  rw [ofSingularHomology_hurewiczIntHom, projectiveSpaceGenerator_eq_ofHomotopyGroup_lineSquare]
-
-/-- On `CPⁿ⁺¹`, every spherical class of vanishing first Chern number has vanishing Fubini–Study
-area, the hypothesis of the integer coordinates `TauCeti.Floer.PeriodGroup.chernEquivInt`. -/
-theorem ker_chern_le_ker_area_projectiveSpace_fubiniStudyForm :
-    (AddMonoidHom.comp c₁_FS (sphericalClasses (ComplexProjectiveSpace (n + 1)) 1).subtype).ker ≤
-      (AddMonoidHom.comp ω_FS (sphericalClasses (ComplexProjectiveSpace (n + 1)) 1).subtype).ker :=
-  ker_le_ker_of_area_eq_mul_chern
-    fun s ↦ homologySphereIntegralHom_fubiniStudyForm_eq_inv_mul (n := n) s
-
-/-- On `CPⁿ⁺¹` the first Chern number does not vanish on spherical classes. -/
-theorem chern_ne_zero_projectiveSpace_fubiniStudyForm :
-    AddMonoidHom.comp c₁_FS (sphericalClasses (ComplexProjectiveSpace (n + 1)) 1).subtype ≠ 0 :=
-  fun h ↦ chern_projectiveSpaceGenerator_fubiniStudyForm_pos.ne' <| by
-    rw [projectiveSpaceGenerator_eq_ofHomotopyGroup_lineSquare, chern_ofHomotopyGroup]
-    exact DFunLike.congr_fun h ⟨_, hurewiczIntHom_mem_sphericalClasses _ _⟩
-
-/-- **The class of a line is the positive Chern generator** of the period group of `CPⁿ⁺¹`: its
-integer coordinate is `1`, so `Γ = ℤ ℓ` and the minimal Chern number is `n + 2`. -/
-theorem chernEquivInt_projectiveSpaceGenerator_fubiniStudyForm :
-    chernEquivInt ker_chern_le_ker_area_projectiveSpace_fubiniStudyForm
-      chern_ne_zero_projectiveSpace_fubiniStudyForm ℓ = 1 :=
-  chernEquivInt_projectiveSpaceGenerator _ _ _ _
-    chern_projectiveSpaceGenerator_fubiniStudyForm_pos
-
 section FirstChernHom
 
 /-! ### Any area class, with the Fubini–Study first Chern number
@@ -319,6 +209,117 @@ theorem exists_degree_eq_iff_projectiveSpace_of_firstChernHom (m : ℤ) :
       rw [map_zsmul, hℓ, smul_eq_mul, mul_comm]⟩
 
 end FirstChernHom
+
+/-- **The generator of the period group of `CPⁿ⁺¹` has Fubini–Study area `1`.** Not a simp lemma:
+simp already rewrites its left-hand side by `SphericalPeriodGroup.area_projectiveSpaceGenerator`,
+and then evaluates it by
+`ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_pi2MulEquivInt_symm_ofAdd_one`. -/
+theorem area_projectiveSpaceGenerator_fubiniStudyForm : PeriodGroup.area _ _ ℓ = 1 := by
+  rw [projectiveSpaceGenerator_eq_ofHomotopyGroup_lineSquare, area_ofHomotopyGroup]
+  exact homologySphereIntegralHom_fubiniStudyForm_hurewiczIntHom_lineSquare
+
+/-- **The generator of the period group of `CPⁿ⁺¹` has first Chern number `n + 2`.** Not a simp
+lemma: simp already rewrites its left-hand side by
+`SphericalPeriodGroup.chern_projectiveSpaceGenerator`, and then evaluates it by
+`ComplexProjectiveSpace.firstChernHom_fubiniStudyForm_apply_pi2MulEquivInt_symm_ofAdd_one`. -/
+theorem chern_projectiveSpaceGenerator_fubiniStudyForm : PeriodGroup.chern _ _ ℓ = n + 2 :=
+  chern_projectiveSpaceGenerator_of_firstChernHom
+    (SmoothTwoForm.IsNondegenerate.homologyFirstChernHom_hurewiczIntHom _)
+
+/-- **The generator of the period group of `CPⁿ⁺¹` has degree `2 (n + 2)`**, twice its first
+Chern number: the Laurent variable `e^(-ℓ)` has raw degree `-2 (n + 2)`. -/
+theorem degree_projectiveSpaceGenerator_fubiniStudyForm :
+    PeriodGroup.degree _ _ ℓ = 2 * (n + 2) :=
+  degree_projectiveSpaceGenerator_of_firstChernHom
+    (SmoothTwoForm.IsNondegenerate.homologyFirstChernHom_hurewiczIntHom _)
+
+/-- The generator of the period group of `CPⁿ⁺¹` has positive first Chern number. -/
+theorem chern_projectiveSpaceGenerator_fubiniStudyForm_pos : 0 < PeriodGroup.chern _ _ ℓ := by
+  rw [chern_projectiveSpaceGenerator_fubiniStudyForm]
+  positivity
+
+end SphericalPeriodGroup
+
+end Floer
+
+namespace ComplexProjectiveSpace
+
+open Floer Floer.SphericalPeriodGroup
+
+/-- **`CPⁿ⁺¹` is spherically monotone with constant `1 / (n + 2)`.** For the Fubini–Study form,
+the symplectic area of every class of `H₂(CPⁿ⁺¹; ℤ)` is its first Chern number divided by
+`n + 2`. -/
+theorem homologySphereIntegralHom_fubiniStudyForm_eq_inv_mul
+    (A : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+      (TopCat.of (ComplexProjectiveSpace (n + 1)))) :
+    ω_FS A = (n + 2 : ℝ)⁻¹ * c₁_FS A := by
+  have h := area_eq_mul_chern_projectiveSpace (affineUnitVector 1 0) (Nat.add_one_ne_zero n)
+    chern_projectiveSpaceGenerator_fubiniStudyForm_pos.ne' ⟨A, by simp⟩
+  rw [area_projectiveSpaceGenerator_fubiniStudyForm, chern_projectiveSpaceGenerator_fubiniStudyForm]
+    at h
+  simpa using h
+
+end ComplexProjectiveSpace
+
+namespace Floer
+
+open NovikovSeries PeriodGroup ComplexProjectiveSpace
+
+namespace SphericalPeriodGroup
+
+/-- **On the period group of `CPⁿ⁺¹`, area is the first Chern number divided by `n + 2`**, for the
+Fubini–Study form and its first Chern number. -/
+theorem area_eq_inv_mul_chern_projectiveSpace_fubiniStudyForm
+    (γ : SphericalPeriodGroup ω_FS c₁_FS) :
+    PeriodGroup.area _ _ γ = (n + 2 : ℝ)⁻¹ * PeriodGroup.chern _ _ γ :=
+  PeriodGroup.area_eq_mul_chern (ω := AddMonoidHom.comp ω_FS (sphericalClasses _ 1).subtype)
+    (c := AddMonoidHom.comp c₁_FS (sphericalClasses _ 1).subtype)
+    (fun s ↦ homologySphereIntegralHom_fubiniStudyForm_eq_inv_mul (n := n) s) γ
+
+/-- **On the period group of `CPⁿ⁺¹`, the first Chern number is injective**, for the Fubini–Study
+form: a class of the period group is determined by its first Chern number. -/
+theorem chern_injective_projectiveSpace_fubiniStudyForm :
+    Function.Injective (PeriodGroup.chern _ _ : SphericalPeriodGroup ω_FS c₁_FS →+ ℤ) :=
+  PeriodGroup.degree_injective_iff.1 <| degree_injective_projectiveSpace_of_firstChernHom
+    (SmoothTwoForm.IsNondegenerate.homologyFirstChernHom_hurewiczIntHom _)
+
+/-- **On the period group of `CPⁿ⁺¹`, area is injective**, for the Fubini–Study form: a class of
+the period group is determined by its area. -/
+theorem area_injective_projectiveSpace_fubiniStudyForm :
+    Function.Injective (PeriodGroup.area _ _ : SphericalPeriodGroup ω_FS c₁_FS →+ ℝ) :=
+  PeriodGroup.area_injective_of_area_eq_mul_chern
+    (fun s ↦ homologySphereIntegralHom_fubiniStudyForm_eq_inv_mul (n := n) s) (by positivity)
+
+/-- **The class of a line in the period group.** The Hurewicz class of the coordinate line of
+`CPⁿ⁺¹` is sent to the generator `ℓ`. Not a simp lemma: simp already rewrites its left-hand side
+by `SphericalPeriodGroup.ofSingularHomology_hurewiczIntHom`. -/
+theorem ofSingularHomology_hurewiczIntHom_lineSquare :
+    ofSingularHomology ω_FS c₁_FS (sphericalClasses_eq_top_of_simplyConnectedSpace _) lineH₂ =
+      ℓ := by
+  rw [ofSingularHomology_hurewiczIntHom, projectiveSpaceGenerator_eq_ofHomotopyGroup_lineSquare]
+
+/-- On `CPⁿ⁺¹`, every spherical class of vanishing first Chern number has vanishing Fubini–Study
+area, the hypothesis of the integer coordinates `TauCeti.Floer.PeriodGroup.chernEquivInt`. -/
+theorem ker_chern_le_ker_area_projectiveSpace_fubiniStudyForm :
+    (AddMonoidHom.comp c₁_FS (sphericalClasses (ComplexProjectiveSpace (n + 1)) 1).subtype).ker ≤
+      (AddMonoidHom.comp ω_FS (sphericalClasses (ComplexProjectiveSpace (n + 1)) 1).subtype).ker :=
+  ker_le_ker_of_area_eq_mul_chern
+    fun s ↦ homologySphereIntegralHom_fubiniStudyForm_eq_inv_mul (n := n) s
+
+/-- On `CPⁿ⁺¹` the first Chern number does not vanish on spherical classes. -/
+theorem chern_ne_zero_projectiveSpace_fubiniStudyForm :
+    AddMonoidHom.comp c₁_FS (sphericalClasses (ComplexProjectiveSpace (n + 1)) 1).subtype ≠ 0 :=
+  fun h ↦ chern_projectiveSpaceGenerator_fubiniStudyForm_pos.ne' <| by
+    rw [projectiveSpaceGenerator_eq_ofHomotopyGroup_lineSquare, chern_ofHomotopyGroup]
+    exact DFunLike.congr_fun h ⟨_, hurewiczIntHom_mem_sphericalClasses _ _⟩
+
+/-- **The class of a line is the positive Chern generator** of the period group of `CPⁿ⁺¹`: its
+integer coordinate is `1`, so `Γ = ℤ ℓ` and the minimal Chern number is `n + 2`. -/
+theorem chernEquivInt_projectiveSpaceGenerator_fubiniStudyForm :
+    chernEquivInt ker_chern_le_ker_area_projectiveSpace_fubiniStudyForm
+      chern_ne_zero_projectiveSpace_fubiniStudyForm ℓ = 1 :=
+  chernEquivInt_projectiveSpaceGenerator _ _ _ _
+    chern_projectiveSpaceGenerator_fubiniStudyForm_pos
 
 end SphericalPeriodGroup
 
