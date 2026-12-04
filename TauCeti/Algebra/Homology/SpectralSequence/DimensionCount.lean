@@ -65,7 +65,7 @@ variable {κ : Type*} {c : ℤ → ComplexShape κ} {r₀ : ℤ}
   (E : SpectralSequence (ModuleCat.{v} K) c r₀)
 
 /-- Passing to the next page does not increase the dimension of a finite-dimensional object. -/
-lemma finrank_page_add_one_le {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
+lemma finrank_page_X_add_one_le {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
     [Module.Finite K ((E.page r hr).X pq)] :
     finrank K ((E.page (r + 1) (hr.trans (Int.le_add_one le_rfl))).X pq) ≤
       finrank K ((E.page r hr).X pq) := by
@@ -74,7 +74,7 @@ lemma finrank_page_add_one_le {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
 
 /-- A finite-dimensional object keeps its dimension on the next page exactly when both
 differentials of the page at its position vanish. -/
-lemma finrank_page_add_one_eq_iff {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
+lemma finrank_page_X_add_one_eq_iff {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
     [Module.Finite K ((E.page r hr).X pq)] :
     finrank K ((E.page (r + 1) (hr.trans (Int.le_add_one le_rfl))).X pq) =
         finrank K ((E.page r hr).X pq) ↔
@@ -84,14 +84,14 @@ lemma finrank_page_add_one_eq_iff {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
 
 /-- On the pages after a page with a finite-dimensional object, the dimension of the object at the
 same position does not increase. -/
-lemma finrank_page_le_of_le {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
+lemma finrank_page_X_le_of_le {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
     [Module.Finite K ((E.page r hr).X pq)] (r' : ℤ) (hrr' : r ≤ r') :
     finrank K ((E.page r' (hr.trans hrr')).X pq) ≤ finrank K ((E.page r hr).X pq) := by
   induction r', hrr' using Int.leInduction with
   | base => exact le_rfl
   | succ t hrt ih =>
     have := E.finite_page_X_of_le hr ‹_› t hrt
-    exact (E.finrank_page_add_one_le (hr.trans hrt) pq).trans ih
+    exact (E.finrank_page_X_add_one_le (hr.trans hrt) pq).trans ih
 
 /-- If from the page `s` on the dimension at `pq` does not change, `E` stabilises at `pq` from the
 page `s`. -/
@@ -103,7 +103,7 @@ private lemma stabilisesAt_of_forall_finrank_eq {s : ℤ} (hs : r₀ ≤ s) (pq 
   refine (E.stabilisesAt_iff pq s hs).2 fun t hst ↦ ?_
   have := E.finite_page_X_of_le hs ‹_› t hst
   have h' := (h (t + 1) (by lia)).trans (h t hst).symm
-  exact ((E.finrank_page_add_one_eq_iff (hs.trans hst) pq).1 h').symm
+  exact ((E.finrank_page_X_add_one_eq_iff (hs.trans hst) pq).1 h').symm
 
 /-- **Finite-dimensional positions stabilise.** If the object at `pq` of the page `r` is
 finite-dimensional, there is a page `s ≥ r` of least dimension at `pq` among the pages `t ≥ r`, and
@@ -120,7 +120,7 @@ theorem exists_stabilisesAt_of_module_finite {r : ℤ} (hr : r₀ ≤ r) (pq : �
     hs ▸ Nat.sInf_le ⟨t, hrt, rfl⟩
   have := E.finite_page_X_of_le hr ‹_› s hrs
   refine ⟨s, hrs, E.stabilisesAt_of_forall_finrank_eq _ pq fun t hst ↦ ?_, hmin⟩
-  exact le_antisymm (E.finrank_page_le_of_le _ pq t hst) (hmin t (hrs.trans hst))
+  exact le_antisymm (E.finrank_page_X_le_of_le _ pq t hst) (hmin t (hrs.trans hst))
 
 /-- The limit page at a position whose object on the page `r` is finite-dimensional is
 finite-dimensional. -/
@@ -136,7 +136,7 @@ theorem finrank_limitPage_le {r : ℤ} (hr : r₀ ≤ r) (pq : κ) [Module.Finit
     finrank K (E.limitPage pq) ≤ finrank K ((E.page r hr).X pq) := by
   obtain ⟨s, hrs, hstab, -⟩ := E.exists_stabilisesAt_of_module_finite hr pq
   rw [(E.limitPageIsoPageX pq s _ hstab).toLinearEquiv.finrank_eq]
-  exact E.finrank_page_le_of_le hr pq s hrs
+  exact E.finrank_page_X_le_of_le hr pq s hrs
 
 /-- At a position whose object on the page `r` is finite-dimensional, the limit page has the
 dimension of the page `r` exactly when `E` stabilises at the position from the page `r`, that is,
@@ -148,7 +148,7 @@ theorem finrank_limitPage_eq_iff {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
   obtain ⟨s, hrs, hstab, hmin⟩ := E.exists_stabilisesAt_of_module_finite hr pq
   rw [(E.limitPageIsoPageX pq s _ hstab).toLinearEquiv.finrank_eq] at h
   exact E.stabilisesAt_of_forall_finrank_eq hr pq fun t hrt ↦
-    le_antisymm (E.finrank_page_le_of_le hr pq t hrt) (h ▸ hmin t hrt)
+    le_antisymm (E.finrank_page_X_le_of_le hr pq t hrt) (h ▸ hmin t hrt)
 
 end CategoryTheory.SpectralSequence
 
