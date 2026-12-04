@@ -12,6 +12,7 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Normed.MulAction
 
@@ -427,8 +428,7 @@ theorem setAverage_ball_newtonianKernel_sub_lt (hn : n ≠ 2) {x c : EuclideanSp
     {R : ℝ} (hxc : x ≠ c) (hR : ‖x - c‖ < R) :
     ⨍ y in ball c R, newtonianKernel n (x - y) < newtonianKernel n (x - c) := by
   have hpos : 0 < volume.real (ball c R) :=
-    ENNReal.toReal_pos (measure_ball_pos volume c ((norm_nonneg _).trans_lt hR)).ne'
-      measure_ball_lt_top.ne
+    Metric.measureReal_ball_pos volume c ((norm_nonneg _).trans_lt hR)
   rw [setAverage_eq, smul_eq_mul, inv_mul_lt_iff₀ hpos]
   exact setIntegral_ball_newtonianKernel_sub_lt hn hxc hR
 
@@ -460,6 +460,11 @@ theorem setAverage_ball_newtonianKernel_sub_self (x z : EuclideanSpace ℝ (Fin 
   field_simp
   ring
 
+/-- `setAverage_ball_newtonianKernel_sub_self` with the radius written as the norm of a vector. -/
+private theorem setAverage_ball_norm_newtonianKernel_sub (x v : EuclideanSpace ℝ (Fin n)) :
+    ⨍ y in ball x ‖v‖, newtonianKernel n (x - y) = n / 2 * newtonianKernel n v := by
+  simpa only [sub_sub_cancel] using setAverage_ball_newtonianKernel_sub_self x (x - v)
+
 /-- **No value at the pole gives the mean-value property.** For `n = 1` or `n ≥ 3`, the average of
 the Newtonian kernel `y ↦ Gₙ(x - y)` over the ball `B(x, R)` centred at its pole is a strictly
 decreasing function of the radius `R > 0`. So whatever value is assigned at the pole, it is the
@@ -469,14 +474,12 @@ theorem strictAntiOn_setAverage_ball_newtonianKernel_sub (hn : n ≠ 2) (hn0 : n
     StrictAntiOn (fun R ↦ ⨍ y in ball x R, newtonianKernel n (x - y)) (Ioi 0) := by
   have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn0⟩⟩
   intro R₁ hR₁ R₂ hR₂ hR
-  -- Write the radii as distances `‖x - (x - vᵢ)‖` from the pole to points of the spheres.
+  -- Write the radii as norms of vectors `vᵢ`.
   obtain ⟨v₁, hv₁⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin n)) (le_of_lt hR₁)
   obtain ⟨v₂, hv₂⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin n)) (le_of_lt hR₂)
-  have h₁ : ‖x - (x - v₁)‖ = R₁ := by rw [sub_sub_cancel, hv₁]
-  have h₂ : ‖x - (x - v₂)‖ = R₂ := by rw [sub_sub_cancel, hv₂]
   dsimp only
-  rw [← h₁, ← h₂, setAverage_ball_newtonianKernel_sub_self,
-    setAverage_ball_newtonianKernel_sub_self, sub_sub_cancel, sub_sub_cancel]
+  rw [← hv₁, ← hv₂, setAverage_ball_norm_newtonianKernel_sub,
+    setAverage_ball_norm_newtonianKernel_sub]
   have hn' : (0 : ℝ) < n / 2 := by positivity
   exact mul_lt_mul_of_pos_left (newtonianKernel_lt_newtonianKernel_of_norm_lt n hn
     (norm_pos_iff.1 (hv₁ ▸ hR₁)) (by rw [hv₁, hv₂]; exact hR)) hn'
@@ -488,29 +491,21 @@ theorem strictAntiOn_setAverage_ball_newtonianKernel_sub (hn : n ≠ 2) (hn0 : n
 theorem setAverage_ball_newtonianKernel_sub_eq_iff (hn : n ≠ 2) (hn0 : n ≠ 0)
     {x c : EuclideanSpace ℝ (Fin n)} {R : ℝ} (hR : 0 < R) :
     ⨍ y in ball c R, newtonianKernel n (x - y) = newtonianKernel n (x - c) ↔ R ≤ ‖x - c‖ := by
-  have hpos : 0 < volume.real (ball c R) :=
-    ENNReal.toReal_pos (measure_ball_pos volume c hR).ne' measure_ball_lt_top.ne
+  have hpos : 0 < volume.real (ball c R) := Metric.measureReal_ball_pos volume c hR
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · by_contra hlt
     rw [not_le] at hlt
     rcases eq_or_ne x c with rfl | hxc
     · -- At the pole the average is `n / 2` times the value of the kernel on a sphere of radius
-      -- `R`, which is not the value `0` at the pole, since `Rⁿ |B(0, 1)| Gₙ(v) = R² / (n (n - 2))`
-      -- for `‖v‖ = R`.
+      -- `R`, which is not the value `0` at the pole.
       have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn0⟩⟩
-      have hn2 : (n : ℝ) - 2 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hn)
       obtain ⟨v, hv⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin n)) hR.le
-      have hxv : ‖x - (x - v)‖ = R := by rw [sub_sub_cancel, hv]
-      rw [← hxv, setAverage_ball_newtonianKernel_sub_self, sub_self, newtonianKernel_zero,
-        sub_sub_cancel, mul_eq_zero, div_eq_zero_iff] at h
-      have hG := pow_norm_mul_measureReal_ball_mul_newtonianKernel v
+      rw [← hv, setAverage_ball_norm_newtonianKernel_sub, sub_self, newtonianKernel_zero,
+        mul_eq_zero, div_eq_zero_iff] at h
       rcases h with (h | h) | h
       · exact hn0 (by exact_mod_cast h)
       · norm_num at h
-      · rw [h, mul_zero, hv, eq_comm, div_eq_zero_iff] at hG
-        rcases hG with hG | hG
-        · exact hR.ne' (pow_eq_zero_iff two_ne_zero |>.1 hG)
-        · exact mul_ne_zero (Nat.cast_ne_zero.2 hn0) hn2 hG
+      · exact newtonianKernel_ne_zero n hn (norm_pos_iff.1 (hv ▸ hR)) h
     · exact (setAverage_ball_newtonianKernel_sub_lt hn hxc hlt).ne h
   · rw [setAverage_eq, setIntegral_ball_newtonianKernel_sub_of_le_norm_sub h, smul_eq_mul,
       inv_mul_cancel_left₀ hpos.ne']
