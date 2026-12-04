@@ -19,8 +19,6 @@ positive element.
 
 ## Main statements
 
-* `CStarModule.isCountablyGenerated_iff_of_starAlgEquiv`: countable generation read on any
-  C⋆-algebra `⋆`-isomorphic to `K_A(E)`.
 * `CStarModule.isCountablyGenerated_self_iff`: `A` is countably generated as a right Hilbert
   module over itself if and only if `A` has a strictly positive element.
 * `CStarModule.isCountablyGenerated_self`: a unital C⋆-algebra is countably generated over itself.
@@ -36,22 +34,6 @@ public section
 open TauCeti TauCeti.AdjointableMap
 
 namespace CStarModule
-
-/-- Countable generation through a model of `K_A(E)`: if `K_A(E)` is `⋆`-isomorphic to a
-C⋆-algebra `B`, then a complete Hilbert `A`-module `E` is countably generated if and only if `B` has
-a strictly positive element. -/
-theorem isCountablyGenerated_iff_of_starAlgEquiv {A E B : Type*} [NonUnitalCStarAlgebra A]
-    [PartialOrder A] [StarOrderedRing A] [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E]
-    [CStarModule A E] [CompleteSpace E] [NonUnitalCStarAlgebra B] [PartialOrder B]
-    [StarOrderedRing B] (e : B ≃⋆ₐ[ℂ] compactOperatorIdeal A E) :
-    IsCountablyGenerated A E ↔ ∃ b : B, CStarAlgebra.IsStrictlyPositive b := by
-  rw [isCountablyGenerated_iff_exists_isStrictlyPositive]
-  let f : compactOperatorIdeal A E →⋆ₙₐ[ℂ] B := e.symm.toNonUnitalStarAlgHom
-  have hf : DenseRange f := e.symm.surjective.denseRange
-  let g : B →⋆ₙₐ[ℂ] compactOperatorIdeal A E := e.toNonUnitalStarAlgHom
-  have hg : DenseRange g := e.surjective.denseRange
-  exact ⟨fun ⟨k, hk⟩ => ⟨f k, hk.map f hf⟩,
-    fun ⟨b, hb⟩ => ⟨g b, hb.map g hg⟩⟩
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
