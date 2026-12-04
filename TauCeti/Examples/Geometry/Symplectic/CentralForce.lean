@@ -162,8 +162,9 @@ theorem norm_fst_eq_of_centralForceHamiltonian_eq {x : V × V}
     ‖x.1‖ = 1 / 4 / (1 + √3 / 2 * cos (InnerProductGeometry.angle (rungeLenz 1 1 x) x.1)) := by
   have h := norm_fst_eq_div_one_add_sqrt_mul_cos_angle (m := 1) (κ := 1) one_pos one_pos
     (x := x) (by rw [hℓ]; norm_num)
-  norm_num [hE, hℓ, sqrt_four] at h
-  exact h
+  refine h.trans ?_
+  rw [hℓ, hE]
+  norm_num [sqrt_four]
 
 /-- **Kepler's third law for the orbit.** Every motion of the Kepler problem with `m = κ = 1` and
 energy `-1/2` which is defined for all time and never collides with the centre is periodic with
