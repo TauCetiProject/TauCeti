@@ -52,6 +52,12 @@ open Module Submodule
 
 variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [FiniteDimensional K E]
 
+omit [FiniteDimensional K E] in
+/-- The linear map `g - c` on the domain of `g`, evaluated through the coercion. -/
+private theorem sub_smul_subtype_apply (g : E →ₗ.[K] E) (c : K) (z : g.domain) :
+    (g.toFun - c • g.domain.subtype) z = g z - c • (z : E) := by
+  rw [LinearMap.sub_apply, toFun_eq_coe, LinearMap.smul_apply, Submodule.subtype_apply]
+
 /-- One step of the flag: a submodule `N` invariant under `f` and not contained in its domain
 has a hyperplane `N'` that is again invariant, contains `(f - c) x` for each domain vector `x`
 of `N`, and misses some vector `y` of `N`. -/
@@ -64,13 +70,13 @@ private theorem exists_hyperplane {f : E →ₗ.[K] E} {N : Submodule K E} (hNf 
   set R := LinearMap.range (F.toFun - c • F.domain.subtype)
   have hFx (x : f.domain) (hx : (x : E) ∈ N) : f x - c • (x : E) ∈ R := by
     refine ⟨⟨x, hx, x.property⟩, ?_⟩
-    rw [LinearMap.sub_apply, toFun_eq_coe, LinearMap.smul_apply, Submodule.subtype_apply]
+    rw [sub_smul_subtype_apply]
     exact congrArg (· - c • (x : E)) (domRestrict_apply rfl)
   have hRN : R ≤ N := by
     rintro _ ⟨z, rfl⟩
     have hz := z.property
     have hFz : F z = f ⟨z, hz.2⟩ := domRestrict_apply rfl
-    rw [LinearMap.sub_apply, toFun_eq_coe, LinearMap.smul_apply, Submodule.subtype_apply, hFz]
+    rw [sub_smul_subtype_apply, hFz]
     refine N.sub_mem ?_ (N.smul_mem c hz.1)
     exact hNf.apply_mem ⟨z, hz.2⟩ hz.1
   have hR : finrank K R < finrank K N :=
@@ -83,9 +89,8 @@ private theorem exists_hyperplane {f : E →ₗ.[K] E} {N : Submodule K E} (hNf 
     fun x hx ↦ ⟨hRN (hFx x hx), hRφ (hFx x hx)⟩⟩
   -- `N` is spanned by the hyperplane `N ∩ ker φ` and `y`.
   have hsup : N ⊓ LinearMap.ker φ ⊔ K ∙ y = N := by
-    have h := sup_inf_assoc_of_le (LinearMap.ker φ) ((span_singleton_le_iff_mem _ _).2 hyN)
-    rwa [LinearMap.span_singleton_sup_ker_eq_top φ hφy, top_inf_eq, inf_comm, sup_comm,
-      eq_comm] at h
+    rw [inf_sup_assoc_of_le _ ((span_singleton_le_iff_mem _ _).2 hyN), sup_comm (LinearMap.ker φ),
+      LinearMap.span_singleton_sup_ker_eq_top φ hφy, inf_top_eq]
   rw [← finrank_sup_span_singleton (p := N ⊓ LinearMap.ker φ) fun h ↦ hφy h.2, hsup]
 
 omit [FiniteDimensional K E] in
@@ -113,9 +118,7 @@ private theorem exists_glue {f : E →ₗ.[K] E} {N N' : Submodule K E} {c : K}
     exact N'.add_mem (hfN' ⟨a, ha.2⟩ ha.1) (N'.sub_mem (hB'N' b hb) (N'.smul_mem c hb))
   -- Extend `D - c` to a map `E → N'` and add `c` back.
   obtain ⟨g, hg⟩ := LinearMap.exists_extend <|
-    (D.toFun - c • D.domain.subtype).codRestrict N' fun z ↦ by
-      simpa only [LinearMap.sub_apply, toFun_eq_coe, LinearMap.smul_apply,
-        Submodule.subtype_apply] using hD z
+    (D.toFun - c • D.domain.subtype).codRestrict N' fun z ↦ sub_smul_subtype_apply D c z ▸ hD z
   set B : Module.End K E := c • 1 + N'.subtype ∘ₗ g
   have hBD (z : D.domain) : B z = D z := by
     have hgz : (g z : E) = D z - c • (z : E) := congr(($hg z : E))
