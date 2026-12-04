@@ -31,8 +31,8 @@ trilinear estimate behind the Prodi–Serrin condition for the Navier–Stokes e
 ## Main declarations
 
 * `TauCeti.exists_eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_hasWeakFDerivOn`: the
-  Gagliardo–Nirenberg inequality `‖u‖_q ≤ C ‖u‖₂ ^ (1 - θ) ‖U‖₂ ^ θ` for `1 / q = 1 / 2 - θ / d` in
-  every dimension `d ≥ 2`.
+  Gagliardo–Nirenberg inequality `‖u‖_q ≤ C ‖u‖₂ ^ (1 - θ) ‖U‖₂ ^ θ` for a finite `q` with
+  `1 / q = 1 / 2 - θ / d` in every dimension `d ≥ 2`.
 * `TauCeti.exists_lintegral_enorm_mul_enorm_mul_enorm_le_of_hasWeakFDerivOn`: the bound
   `∫ ‖u‖ ‖U‖ ‖v‖ ≤ C ‖v‖_p ‖u‖₂ ^ (1 - d / p) ‖U‖₂ ^ (1 + d / p)`.
 -/
@@ -59,7 +59,11 @@ with values in a real inner product space and with a weak derivative `U ∈ L²`
 where `‖U‖₂` is the `L²` norm of the pointwise operator norm. This combines
 `TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_finrank_eq_two` in
 dimension two with `TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow` in
-dimension at least three. -/
+dimension at least three.
+
+The exponent `q : ℝ≥0` is finite. In dimension two the case `θ = 1` would be the false endpoint
+`q = ∞` (`H¹ ⊄ L∞` in the plane); with `0⁻¹ = 0` the hypothesis on `q` then forces `q = 0`, where
+the bound is trivial. So for `d = 2` the statement has content only for `θ < 1`. -/
 theorem exists_eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_hasWeakFDerivOn
     (hd : 2 ≤ finrank ℝ E) {θ : ℝ} (hθ : θ ∈ Icc (0 : ℝ) 1) {q : ℝ≥0}
     (hq : (q : ℝ)⁻¹ = 2⁻¹ - θ / finrank ℝ E) :
