@@ -103,18 +103,13 @@ theorem dunfordLinftyCLM_toLp {g : S → 𝕜} (hg : MemLp g ∞ μ) (x' : Stron
   filter_upwards [hg.coeFn_toLp] with s hs
   rw [hs]
 
-/-- The integral of a constant multiple of an indicator against a scalar function. -/
-private theorem integral_indicator_const_mul {A : Set S} (hA : NullMeasurableSet A μ) (c : 𝕜)
-    (h : S → 𝕜) : ∫ s, A.indicator (fun _ ↦ c) s * h s ∂μ = c * ∫ s in A, h s ∂μ := by
-  simp_rw [← indicator_mul_left, integral_indicator₀ hA, integral_const_mul]
-
 /-- The functional of the class of `c 𝟙_A` is `c` times the Dunford set integral over `A`. -/
 theorem dunfordLinftyCLM_toLp_indicator {A : Set S} (hA : NullMeasurableSet A μ) (c : 𝕜) :
     dunfordLinftyCLM f hf (((memLp_top_const c).indicator hA).toLp _) =
       c • dunfordSetIntegral f hf A :=
   ContinuousLinearMap.ext fun x' ↦ by
-    rw [dunfordLinftyCLM_toLp, integral_indicator_const_mul hA, smul_apply,
-      dunfordSetIntegral_apply, smul_eq_mul]
+    rw [dunfordLinftyCLM_toLp, smul_apply, dunfordSetIntegral_apply, smul_eq_mul]
+    simp_rw [← indicator_mul_left _ _ fun s ↦ x' (f s), integral_indicator₀ hA, integral_const_mul]
 
 /-- Hölder's inequality for the bidual functionals: the functional of `g` has norm at most
 `‖T_f‖ ‖g‖_∞`, where `T_f` is the scalar-evaluation operator `x' ↦ [x' ∘ f]` into `L¹(μ)`. -/
@@ -157,7 +152,8 @@ private theorem dunfordLinftyCLM_mem_range [CompleteSpace X] (hP : PettisIntegra
     rw [dual_def, map_smul, hx, smul_eq_mul, hD]
     simp only [SimpleFunc.const_zero, SimpleFunc.coe_piecewise, SimpleFunc.coe_const,
       FunLike.coe_zero, Set.piecewise_eq_indicator]
-    exact (integral_indicator_const_mul hA.nullMeasurableSet c _).symm
+    simp_rw [← indicator_mul_left _ _ fun s ↦ x' (f s), Function.const_apply,
+      integral_indicator hA, integral_const_mul]
   | add _ hφ hψ =>
     obtain ⟨x, hx⟩ := hφ
     obtain ⟨y, hy⟩ := hψ
