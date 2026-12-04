@@ -50,17 +50,14 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField L]
 
 /-- **A continuous homomorphism from a compact monoid into `Lˣ` takes values of valuation `1`.**
-The normalized valuation of its image is a compact, hence finite, submonoid of the torsion-free
-group `ℤ`, so it is trivial. -/
+A continuous homomorphism from a compact monoid into the discrete torsion-free group `ℤ` is
+trivial. -/
 theorem _root_.ContinuousMonoidHom.normalizedValuation_apply_eq_one_of_compactSpace {M : Type*}
     [Monoid M] [TopologicalSpace M] [CompactSpace M] (f : M →ₜ* Lˣ) (g : M) :
-    normalizedValuation L (f g) = 1 := by
-  let φ : M →* Multiplicative ℤ := (normalizedValuation L).comp f
-  have hfin : (MonoidHom.mrange φ : Set (Multiplicative ℤ)).Finite := by
-    rw [MonoidHom.coe_mrange]
-    exact (isCompact_range
-      ((continuous_normalizedValuation L).comp f.continuous)).finite_of_discrete
-  exact (finite_powers.1 (hfin.subset (Submonoid.powers_le.2 ⟨g, rfl⟩))).eq_one'
+    normalizedValuation L (f g) = 1 :=
+  DFunLike.congr_fun (ContinuousMonoidHom.eq_one_of_isMulTorsionFree
+    (⟨(normalizedValuation L).comp f.toMonoidHom,
+      (continuous_normalizedValuation L).comp f.continuous⟩ : M →ₜ* Multiplicative ℤ)) g
 
 /-- **A continuous character of `Kˣ` is integral on the units.** A continuous homomorphism
 `χ : Kˣ → Lˣ` sends `𝒪[K]ˣ = U(K,0)` into `𝒪[L]ˣ`, since `U(K,0)` is compact. -/
