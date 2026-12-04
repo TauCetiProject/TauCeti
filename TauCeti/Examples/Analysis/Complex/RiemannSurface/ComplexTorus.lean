@@ -18,9 +18,10 @@ Two checks on lattices in `ℂ` and the maps of complex tori they allow:
 * for `τ` in the upper half-plane, the lattice `ℤ + τℤ` of the complex torus `ℂ / (ℤ + τℤ)` is
   free of rank two over `ℤ`, isomorphic to `ℤ²`, twice the complex dimension of `ℂ`
   (`TauCeti.ZLattice.finrank_eq_two_mul_finrank_complex`), not a rank-one lattice;
-* multiplication by `√2` does not preserve the Gaussian lattice `ℤ + iℤ`, so no map of the torus
-  `ℂ / (ℤ + iℤ)` to itself is induced by `z ↦ √2 z + b`: such a map would identify the images of
-  `0` and `1`, forcing `√2 ∈ ℤ + iℤ`. Holomorphic maps of complex tori are induced by affine maps
+* multiplication by `√2` does not preserve the Gaussian lattice `ℤ i + ℤ` (the lattice of
+  `UpperHalfPlane.periodPair` at `i`), so no map of the torus `ℂ / (ℤ i + ℤ)` to itself is induced
+  by `z ↦ √2 z + b`: such a map would identify the images of `0` and `1`, forcing
+  `√2 ∈ ℤ i + ℤ`. Holomorphic maps of complex tori are induced by affine maps
   whose linear part preserves the lattices (`ContMDiff.exists_apply_mk_eq_mul_add`), so `√2` is
   not the linear part of any of them.
 -/
@@ -49,41 +50,37 @@ example (τ : UpperHalfPlane) :
 example (τ : UpperHalfPlane) : Module.finrank ℤ (UpperHalfPlane.periodPair τ).lattice ≠ 1 := by
   simp
 
-/-! ### Multiplication by `√2` on `ℂ / (ℤ + iℤ)` -/
+/-! ### Multiplication by `√2` on `ℂ / (ℤ i + ℤ)` -/
 
-/-- The Gaussian lattice `ℤ + iℤ ⊆ ℂ`. -/
-abbrev gaussianLattice : Submodule ℤ ℂ :=
-  Submodule.span ℤ {1, I}
-
-/-- The elements of `ℤ + iℤ` are the `m + n i` with `m n : ℤ`. -/
-theorem mem_gaussianLattice {z : ℂ} : z ∈ gaussianLattice ↔ ∃ m n : ℤ, (m : ℂ) + n * I = z := by
-  simp [Submodule.mem_span_pair, zsmul_eq_mul]
-
-/-- `√2 ∉ ℤ + iℤ`: its real part `√2` is irrational. -/
-theorem sqrt_two_notMem_gaussianLattice : ((√2 : ℝ) : ℂ) ∉ gaussianLattice := by
+/-- `√2 ∉ ℤ i + ℤ`: its real part `√2` is irrational. -/
+theorem sqrt_two_notMem_lattice_periodPair_I :
+    ((√2 : ℝ) : ℂ) ∉ UpperHalfPlane.I.periodPair.lattice := by
   rintro h
-  obtain ⟨m, n, h⟩ := mem_gaussianLattice.1 h
-  exact irrational_sqrt_two.ne_int m (by simpa using (congrArg re h).symm)
+  obtain ⟨m, n, h⟩ := PeriodPair.mem_lattice.1 h
+  exact irrational_sqrt_two.ne_int n (by simpa using (congrArg re h).symm)
 
-/-- **Multiplication by `√2` does not preserve `ℤ + iℤ`**: it sends `1` outside the lattice. -/
-theorem not_forall_sqrt_two_mul_mem_gaussianLattice :
-    ¬ ∀ l ∈ gaussianLattice, ((√2 : ℝ) : ℂ) * l ∈ gaussianLattice := fun h ↦
-  sqrt_two_notMem_gaussianLattice (by
-    simpa using h 1 (Submodule.subset_span (Set.mem_insert _ _)))
+/-- **Multiplication by `√2` does not preserve `ℤ i + ℤ`**: it sends `1` outside the lattice. -/
+theorem not_forall_sqrt_two_mul_mem_lattice_periodPair_I :
+    ¬ ∀ l ∈ UpperHalfPlane.I.periodPair.lattice,
+      ((√2 : ℝ) : ℂ) * l ∈ UpperHalfPlane.I.periodPair.lattice := fun h ↦
+  sqrt_two_notMem_lattice_periodPair_I (by
+    simpa using h 1 (by simpa using UpperHalfPlane.I.periodPair.ω₂_mem_lattice))
 
-/-- **Multiplication by `√2` does not descend to `ℂ / (ℤ + iℤ)`**: no self-map of the torus is
+/-- **Multiplication by `√2` does not descend to `ℂ / (ℤ i + ℤ)`**: no self-map of the torus is
 induced by `z ↦ √2 z + b`, since it would send `[0] = [1]` to both `[b]` and `[√2 + b]`. -/
 theorem not_exists_apply_mk_eq_sqrt_two_mul_add (b : ℂ) :
-    ¬ ∃ f : AddAction.orbitRel.Quotient gaussianLattice ℂ →
-        AddAction.orbitRel.Quotient gaussianLattice ℂ,
+    ¬ ∃ f : AddAction.orbitRel.Quotient UpperHalfPlane.I.periodPair.lattice ℂ →
+        AddAction.orbitRel.Quotient UpperHalfPlane.I.periodPair.lattice ℂ,
       ∀ z, f (Quotient.mk _ z) =
-        Quotient.mk (AddAction.orbitRel gaussianLattice ℂ) ((√2 : ℝ) * z + b) := by
+        Quotient.mk (AddAction.orbitRel UpperHalfPlane.I.periodPair.lattice ℂ)
+          ((√2 : ℝ) * z + b) := by
   rintro ⟨f, hf⟩
-  have h01 : Quotient.mk (AddAction.orbitRel gaussianLattice ℂ) (1 : ℂ) = Quotient.mk _ 0 :=
-    gaussianLattice.orbitRelQuotient_mk_eq_mk_iff.2
-      (by simpa using Submodule.subset_span (Set.mem_insert _ _))
+  have h01 : Quotient.mk (AddAction.orbitRel UpperHalfPlane.I.periodPair.lattice ℂ) (1 : ℂ) =
+      Quotient.mk _ 0 :=
+    UpperHalfPlane.I.periodPair.lattice.orbitRelQuotient_mk_eq_mk_iff.2
+      (by simpa using UpperHalfPlane.I.periodPair.ω₂_mem_lattice)
   have h := (hf 1).symm.trans ((congrArg f h01).trans (hf 0))
-  rw [gaussianLattice.orbitRelQuotient_mk_eq_mk_iff] at h
-  exact sqrt_two_notMem_gaussianLattice (by simpa using h)
+  rw [UpperHalfPlane.I.periodPair.lattice.orbitRelQuotient_mk_eq_mk_iff] at h
+  exact sqrt_two_notMem_lattice_periodPair_I (by simpa using h)
 
 end TauCeti.Examples.ComplexTorusLattice
