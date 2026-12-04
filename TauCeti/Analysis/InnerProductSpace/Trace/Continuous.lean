@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
+public import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Normed.Operator.Bilinear
@@ -38,6 +39,16 @@ the second Fréchet derivative (`TauCeti.laplacian_eq_traceL`).
 -/
 
 public section
+
+/-- The metric trace of a scaled bilinear form agrees with the scaled metric trace after
+passing to continuous bilinear maps. -/
+theorem LinearMap.BilinForm.metricTrace_toLinearMap₁₂_smul_toContinuousBilinearMap
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    (c : ℝ) (B : LinearMap.BilinForm ℝ V) :
+    LinearMap.BilinMap.metricTrace
+      (ContinuousLinearMap.toLinearMap₁₂ (c • B.toContinuousBilinearMap)) =
+      c * LinearMap.BilinMap.metricTrace B := by
+  simp only [map_smul, LinearMap.BilinForm.toLinearMap₁₂_toContinuousBilinearMap, smul_eq_mul]
 
 namespace TauCeti
 
