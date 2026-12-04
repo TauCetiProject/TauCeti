@@ -31,8 +31,9 @@ The proof is the martingale argument. The information `-log μ(Pⁿ(x))` telesco
 into the sum over `k < n` of the conditional informations of `a` given the next `n - 1 - k` steps,
 evaluated at `T^[k] x` (`TauCeti.ae_atomInformation_iteratedPartitionLabel_eq_sum`). By Lévy's
 upward theorem these conditional informations converge almost everywhere to the conditional
-information given the whole future (`TauCeti.ae_tendsto_condInformation_iSup`), and their
-supremum is integrable (`TauCeti.lintegral_iSup_condInformation_lt_top`), so Maker's ergodic
+information given the whole future (`TauCeti.ae_tendsto_toReal_condInformation_iSup`), and their
+supremum is an integrable dominating function (`TauCeti.integrable_toReal_iSup_condInformation`,
+`TauCeti.ae_norm_toReal_condInformation_le_iSup`), so Maker's ergodic
 theorem (`MeasureTheory.MeasurePreserving.ae_tendsto_inv_smul_sum_comp_iterate_condExp`) gives the
 convergence. The integral of the limit is the conditional entropy given the future
 (`TauCeti.integral_toReal_condInformation`), which is the entropy rate by the future formula
@@ -52,6 +53,8 @@ does not affect the statement.
 * `TauCeti.integrable_informationRate`, `TauCeti.informationRate_nonneg`,
   `TauCeti.informationRate_comp`, `TauCeti.integral_informationRate`: the limit is integrable,
   almost everywhere nonnegative, invariant under `T`, and integrates to the entropy rate.
+* `TauCeti.informationRate_ae_eq_partitionEntropyRate`: for ergodic `T`, the limit is almost
+  everywhere the constant `h_μ(T, P)`.
 * `TauCeti.ae_tendsto_neg_log_measureReal_div_partitionEntropyRate`: the ergodic form, with the
   constant limit `h_μ(T, P)`.
 
@@ -69,15 +72,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {X ι : Type*} {mX : MeasurableSpace X} {μ : Measure X}
-
-/-- On a probability space, the real part of the information `atomInformation (μ s)` is
-`-log μ(s)`, also for `μ s = 0`, where both sides are `0`. -/
-theorem toReal_atomInformation_measure [IsProbabilityMeasure μ] (s : Set X) :
-    (atomInformation (μ s)).toReal = -log (μ.real s) := by
-  by_cases h : μ s = 0
-  · simp [h, Measure.real]
-  rw [atomInformation_of_ne_zero h]
-  exact ENNReal.toReal_ofReal (neg_nonneg.2 (log_nonpos measureReal_nonneg measureReal_le_one))
 
 section SMB
 
@@ -106,6 +100,12 @@ theorem stronglyMeasurable_informationRate :
 /-- The limit function is invariant under `T`. -/
 theorem informationRate_comp : informationRate μ T a ∘ T = informationRate μ T a :=
   MeasurableSpace.comp_eq_of_measurable_invariants stronglyMeasurable_informationRate.measurable
+
+/-- The limit function is invariant under `T`, pointwise. -/
+@[simp]
+theorem informationRate_comp_apply (x : X) :
+    informationRate μ T a (T x) = informationRate μ T a x :=
+  congrFun informationRate_comp x
 
 /-- The limit function is integrable. -/
 theorem integrable_informationRate : Integrable (informationRate μ T a) μ :=
@@ -142,26 +142,11 @@ theorem ae_tendsto_neg_log_measureReal_div_informationRate [Finite ι] [Measurab
   set ℱ := futureFiltration hT.measurable ha
   have hℱ (n : ℕ) : ℱ n = futureMeasurableSpace T a n := futureFiltration_apply _ _ n
   have hsup : (⨆ n, ℱ n) = ⨆ n, futureMeasurableSpace T a n := iSup_congr hℱ
-  have hmeas (n : ℕ) : Measurable (condInformation μ (ℱ n) a) :=
-    measurable_condInformation (ℱ.le n) ha'
-  have hsup_meas : Measurable fun x ↦ ⨆ n, condInformation μ (ℱ n) a x := Measurable.iSup hmeas
-  have hsup_lt := lintegral_iSup_condInformation_lt_top (μ := μ) ha' ℱ
-  have hsup_fin : ∀ᵐ x ∂μ, ⨆ n, condInformation μ (ℱ n) a x < ∞ :=
-    ae_lt_top hsup_meas hsup_lt.ne
-  have hG : Integrable (fun x ↦ (⨆ n, condInformation μ (ℱ n) a x).toReal) μ :=
-    integrable_toReal_of_lintegral_ne_top hsup_meas.aemeasurable hsup_lt.ne
   have hg (n : ℕ) : AEStronglyMeasurable (fun x ↦ (condInformation μ (ℱ n) a x).toReal) μ :=
-    (hmeas n).ennreal_toReal.aestronglyMeasurable
+    (measurable_condInformation (ℱ.le n) ha').ennreal_toReal.aestronglyMeasurable
   have hgG (n : ℕ) : ∀ᵐ x ∂μ, ‖(condInformation μ (ℱ n) a x).toReal‖ ≤
-      (⨆ n, condInformation μ (ℱ n) a x).toReal := by
-    filter_upwards [hsup_fin] with x hx
-    rw [Real.norm_of_nonneg ENNReal.toReal_nonneg]
-    exact ENNReal.toReal_mono hx.ne (le_iSup (fun n ↦ condInformation μ (ℱ n) a x) n)
-  have hgf : ∀ᵐ x ∂μ, Tendsto (fun n ↦ (condInformation μ (ℱ n) a x).toReal)
-      atTop (𝓝 (condInformation μ (⨆ n, ℱ n) a x).toReal) := by
-    filter_upwards [ae_tendsto_condInformation_iSup (μ := μ) ℱ a,
-      ae_condInformation_lt_top (μ := μ) (iSup_le ℱ.le) ha'] with x hx hfin
-    exact (ENNReal.tendsto_toReal hfin.ne).comp hx
+      (⨆ n, condInformation μ (ℱ n) a x).toReal :=
+    (ae_norm_toReal_condInformation_le_iSup ℱ ha').mono fun _ hx ↦ hx n
   have htel : ∀ᵐ x ∂μ, ∀ n, atomInformation (μ (iteratedPartitionLabel T a n ⁻¹'
       {iteratedPartitionLabel T a n x})) = ∑ k ∈ Finset.range n,
         condInformation μ (futureMeasurableSpace T a (n - 1 - k)) a (T^[k] x) :=
@@ -169,7 +154,9 @@ theorem ae_tendsto_neg_log_measureReal_div_informationRate [Finite ι] [Measurab
   have hpos : ∀ᵐ x ∂μ, ∀ n,
       μ.real (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x}) ≠ 0 :=
     ae_all_iff.2 fun n ↦ ae_measureReal_preimage_ne_zero
-  filter_upwards [hT.ae_tendsto_inv_smul_sum_comp_iterate_condExp hg hG hgG hgf, htel, hpos]
+  filter_upwards [hT.ae_tendsto_inv_smul_sum_comp_iterate_condExp hg
+      (integrable_toReal_iSup_condInformation ℱ ha') hgG
+      (ae_tendsto_toReal_condInformation_iSup ℱ ha'), htel, hpos]
     with x hx htel hpos
   rw [hsup] at hx
   refine hx.congr fun n ↦ ?_
@@ -182,6 +169,18 @@ theorem ae_tendsto_neg_log_measureReal_div_informationRate [Finite ι] [Measurab
   rw [smul_eq_mul, inv_mul_eq_div, ← toReal_atomInformation_measure, htel n,
     ENNReal.toReal_sum (ENNReal.sum_ne_top.1 hne)]
 
+/-- For an ergodic `T`, the limit function is almost everywhere the constant entropy rate
+`h_μ(T, P)`. -/
+theorem informationRate_ae_eq_partitionEntropyRate [Finite ι] [MeasurableSingletonClass ι]
+    [IsProbabilityMeasure μ] (hT : Ergodic T μ) (ha : Measurable a) :
+    informationRate μ T a =ᵐ[μ] fun _ ↦ (partitionEntropyRate μ T a).toReal := by
+  have hint : ∫ x, (condInformation μ (⨆ n, futureMeasurableSpace T a n) a x).toReal ∂μ =
+      (partitionEntropyRate μ T a).toReal := by
+    rw [← integral_informationRate hT.toMeasurePreserving ha, informationRate_def,
+      integral_condExp (MeasurableSpace.invariants_le T)]
+  rw [informationRate_def, ← hint]
+  exact hT.toPreErgodic.condExp_invariants_ae_eq_integral _
+
 /-- **The Shannon–McMillan–Breiman theorem, ergodic form.** For an ergodic measure-preserving map
 `T` of a probability space and a measurable label `a` with finitely many values,
 `-log μ(Pⁿ(x)) / n` converges almost everywhere to the entropy rate `h_μ(T, P)`. -/
@@ -190,15 +189,9 @@ theorem ae_tendsto_neg_log_measureReal_div_partitionEntropyRate [Finite ι]
     ∀ᵐ x ∂μ, Tendsto (fun n : ℕ ↦
         -log (μ.real (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x})) / n)
       atTop (𝓝 (partitionEntropyRate μ T a).toReal) := by
-  have hint : ∫ x, (condInformation μ (⨆ n, futureMeasurableSpace T a n) a x).toReal ∂μ =
-      (partitionEntropyRate μ T a).toReal := by
-    rw [← integral_informationRate hT.toMeasurePreserving ha, informationRate_def,
-      integral_condExp (MeasurableSpace.invariants_le T)]
   filter_upwards [ae_tendsto_neg_log_measureReal_div_informationRate hT.toMeasurePreserving ha,
-    hT.toPreErgodic.condExp_invariants_ae_eq_integral
-      fun x ↦ (condInformation μ (⨆ n, futureMeasurableSpace T a n) a x).toReal] with x hx hc
-  rw [informationRate_def, hc] at hx
-  simpa only [hint] using hx
+    informationRate_ae_eq_partitionEntropyRate hT ha] with x hx hc
+  rwa [hc] at hx
 
 end SMB
 
