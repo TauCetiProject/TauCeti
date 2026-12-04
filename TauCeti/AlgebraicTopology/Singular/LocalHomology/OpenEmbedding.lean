@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Excision
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.System
+import TauCeti.CategoryTheory.Preadditive.NSMul
 
 /-!
 # Local homology along open embeddings
@@ -57,6 +58,10 @@ restrict to open subsets and are compared along homeomorphisms.
   `localHomologyAlong` is the map induced by the restriction of `g` to `U`, after excision.
 * `TauCeti.localHomologyIsoOfIsOpenEmbedding_id`,
   `TauCeti.localHomologyIsoOfIsOpenEmbedding_trans`: these isomorphisms are functorial.
+* `TauCeti.localHomologyIsoOfIsOpenEmbedding_hom_comp_localHomologyMap`: these isomorphisms
+  intertwine the maps induced by maps `f : M → M'` and `F : N → N'` with `F ∘ j = j' ∘ f`.
+* `TauCeti.localHomologyMap_eq_zsmul_id_iff_of_isOpenEmbedding`: such an `F` acts on the local
+  homology at `j x` by an integer exactly when `f` acts by the same integer at `x`.
 * `TauCeti.localHomologyTransport_comp_localHomologyIsoOfIsOpenEmbedding_hom`: open embeddings
   intertwine the transport of local homology.
 
@@ -190,6 +195,38 @@ lemma localHomologyIsoOfIsOpenEmbedding_trans [T1Space N] [T1Space P] {j : M →
   ext : 1
   simp only [Iso.trans_hom, localHomologyIsoOfIsOpenEmbedding_hom, localHomologyMap_comp]
   rfl
+
+/-- **Naturality of the local isomorphisms of open embeddings.** If open embeddings
+`j : M → N` and `j' : M' → N'` intertwine maps `f : M → M'` and `F : N → N'`, `F ∘ j = j' ∘ f`,
+then the isomorphisms `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {j x})` and
+`Hₖ(M', M' ∖ {x'}) ≅ Hₖ(N', N' ∖ {j' x'})` intertwine the maps they induce on the local homology
+at `x` and `j x`. -/
+@[reassoc]
+lemma localHomologyIsoOfIsOpenEmbedding_hom_comp_localHomologyMap {M' N' : Type w}
+    [TopologicalSpace M'] [TopologicalSpace N'] [T1Space N] [T1Space N'] {j : M → N}
+    {j' : M' → N'} (hj : IsOpenEmbedding j) (hj' : IsOpenEmbedding j') (x : M) (x' : M')
+    {f : C(M, M')} {F : C(N, N')} (hfF : ∀ z, F (j z) = j' (f z)) (hf : f ⁻¹' {x'} ⊆ {x})
+    (hF : F ⁻¹' {j' x'} ⊆ {j x}) (k : ℕ) :
+    (localHomologyIsoOfIsOpenEmbedding R hj x k).hom ≫ localHomologyMap R F hF k =
+      localHomologyMap R f hf k ≫ (localHomologyIsoOfIsOpenEmbedding R hj' x' k).hom := by
+  rw [localHomologyIsoOfIsOpenEmbedding_hom, localHomologyIsoOfIsOpenEmbedding_hom,
+    localHomologyMap_comp, localHomologyMap_comp]
+  exact localHomologyMap_congr R (ContinuousMap.ext hfF) _ k
+
+/-- **Multiplication by an integer on the local homology at a point of an open subset.** If an
+open embedding `j : M → N` intertwines self-maps `f` of `M` and `F` of `N`, `F ∘ j = j ∘ f`, then
+`F` acts on the local homology of `N` at `j x` as multiplication by an integer `c` exactly when
+`f` acts on the local homology of `M` at `x` as multiplication by `c`. -/
+lemma localHomologyMap_eq_zsmul_id_iff_of_isOpenEmbedding [T1Space N] {j : M → N}
+    (hj : IsOpenEmbedding j) (x : M) {f : C(M, M)} {F : C(N, N)} (hfF : ∀ z, F (j z) = j (f z))
+    (hf : f ⁻¹' {x} ⊆ {x}) (hF : F ⁻¹' {j x} ⊆ {j x}) (k : ℕ) (c : ℤ) :
+    localHomologyMap R F hF k = c • 𝟙 _ ↔ localHomologyMap R f hf k = c • 𝟙 _ := by
+  have hcomm :=
+    localHomologyIsoOfIsOpenEmbedding_hom_comp_localHomologyMap R hj hj x x hfF hf hF k
+  refine ⟨fun h ↦ (localHomologyIsoOfIsOpenEmbedding R hj x k).symm.eq_zsmul_id_of_zsmul_id_comp_hom
+    c ?_, fun h ↦ (localHomologyIsoOfIsOpenEmbedding R hj x k).eq_zsmul_id_of_zsmul_id_comp_hom
+    c (by rw [hcomm, h])⟩
+  rw [Iso.symm_hom, ← h, Iso.eq_inv_comp, reassoc_of% hcomm, Iso.hom_inv_id, Category.comp_id]
 
 /-- **A map that is an open embedding near a point induces an isomorphism of local homology.**
 Let `j : M → N` be an open embedding and `g : N → P` a map such that `g ∘ j` is an open embedding
