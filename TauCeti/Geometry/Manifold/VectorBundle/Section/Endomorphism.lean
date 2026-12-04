@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Opens
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 import TauCeti.Topology.VectorBundle.Coordinates
 
@@ -118,11 +119,10 @@ theorem continuous_frameTopology_of_apply_eq_hom_param [LocallyCompactSpace E]
           (((continuous_frameCoordinates T U' hU' x₀).comp hA').prodMk
             ((continuous_frameCoordinates T U' hU' x₀).comp hB')))))
     (fun p y ↦ ?_) (fun p y ↦ ?_)
-  -- The constant map `ContMDiffMap.const (c p)` takes the value `c p` by definition.
-  · simp only [ContMDiffMap.prodMkSpace_apply,
+  · simp only [ContMDiffMap.prodMkSpace_apply, ContMDiffMap.const_apply,
       Bundle.Trivialization.frameCoordinates_apply, T, hconj y]
     exact hAB p y _
-  · simp only [ContMDiffMap.prodMkSpace_apply,
+  · simp only [ContMDiffMap.prodMkSpace_apply, ContMDiffMap.const_apply,
       Bundle.Trivialization.frameCoordinates_apply, T, hconj y]
     exact hS p y _
 
