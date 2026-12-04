@@ -101,7 +101,9 @@ private theorem measurable_of_forall_mk_eq {F : ℂ × ℂ → ℝ≥0∞} (hF :
     {G : MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε) → ℝ≥0∞}
     (hG : ∀ z : weightedEllipsoid a b ε, G (Quotient.mk _ z) = F z) : Measurable G := by
   refine measurable_from_quotient.2 ?_
-  rw [show G ∘ Quotient.mk'' = F ∘ Subtype.val from funext hG]
+  have hGF : G ∘ Quotient.mk'' = F ∘ Subtype.val := funext fun z ↦ by
+    rw [Function.comp_apply, Quotient.mk''_eq_mk, hG, Function.comp_apply]
+  rw [hGF]
   exact hF.comp measurable_subtypeVal
 
 /-- **Rotating `z₁` onto the positive real axis.** For a function invariant under the weighted
@@ -187,9 +189,7 @@ private theorem lintegral_eq_ofReal_two_pi_mul_lintegral_setLIntegral_Ioi [NeZer
     hF.comp ((Complex.measurable_ofReal.comp measurable_fst).prodMk measurable_snd)
   have hΦ : Measurable fun ρ : ℝ ↦ ∫⁻ w, F ((ρ : ℂ), w) := hFρ.lintegral_prod_right'
   have hfin : (Module.finrank ℝ ℂ : ℝ≥0∞) * volume (ball (0 : ℂ) 1) = ENNReal.ofReal (2 * π) := by
-    rw [Complex.finrank_real_complex, Complex.volume_ball, ENNReal.ofReal_one, one_pow, one_mul,
-      ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ← NNReal.coe_real_pi,
-      ENNReal.ofReal_coe_nnreal, Nat.cast_ofNat]
+    simp [Complex.volume_ball, ENNReal.ofReal_mul, ← NNReal.coe_real_pi]
   calc ∫⁻ z, F z = ∫⁻ z₁ : ℂ, ∫⁻ z₂, F (z₁, z₂) := by
         rw [Measure.volume_eq_prod, lintegral_prod _ hF.aemeasurable]
     _ = ∫⁻ z₁ : ℂ, ∫⁻ w, F ((‖z₁‖ : ℂ), w) :=
@@ -221,24 +221,14 @@ private theorem lintegral_setLIntegral_Ioi_eq_setLIntegral_setLIntegral_weighted
         rw [← inter_eq_left.2 (Ioi_subset_Ioi (by positivity) : Ioi (b * ‖w‖ ^ 2 / 2) ⊆ Ioi 0),
           ← setLIntegral_indicator measurableSet_Ioi]
         refine setLIntegral_congr_fun measurableSet_Ioi fun ε _ ↦ ?_
-        simp only [K]
-        by_cases hw : b * ‖w‖ ^ 2 < 2 * ε
-        · rw [indicator_of_mem (show ε ∈ Ioi (b * ‖w‖ ^ 2 / 2) by rw [mem_Ioi]; linarith),
-            indicator_of_mem (show (ε, w) ∈ S from hw)]
-        · rw [indicator_of_notMem (show ε ∉ Ioi (b * ‖w‖ ^ 2 / 2) by rw [mem_Ioi]; linarith),
-            indicator_of_notMem (show (ε, w) ∉ S from hw)]
+        simp [K, S, indicator_apply, div_lt_iff₀']
     _ = ∫⁻ ε in Ioi 0, ∫⁻ w, K (ε, w) :=
         lintegral_lintegral_swap (μ := volume) (ν := volume.restrict (Ioi 0))
           (f := fun w ε ↦ K (ε, w)) (hK.comp measurable_swap).aemeasurable
     _ = _ := setLIntegral_congr_fun measurableSet_Ioi fun ε _ ↦ by
         rw [← lintegral_indicator (weightedSliceDisc b ε).isOpen.measurableSet]
         refine lintegral_congr fun w ↦ ?_
-        simp only [K]
-        by_cases hw : b * ‖w‖ ^ 2 < 2 * ε
-        · rw [indicator_of_mem (show (ε, w) ∈ S from hw),
-            indicator_of_mem (mem_weightedSliceDisc.2 hw)]
-        · rw [indicator_of_notMem (show (ε, w) ∉ S from hw),
-            indicator_of_notMem (mt mem_weightedSliceDisc.1 hw)]
+        simp [K, S, indicator, mem_weightedSliceDisc]
 
 /-- **Lebesgue measure on `ℂ²` disintegrates over the moment map into the reduced measures times
 the orbit period `2π`.** Let `F` be a measurable function on `ℂ²` that descends to a function `G ε`
