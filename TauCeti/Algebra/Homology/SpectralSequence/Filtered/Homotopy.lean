@@ -42,19 +42,19 @@ classical homological numbering in which Mathlib's page `r` is `E_{r-1}`, from `
 complexes whose two homotopies raise the filtrations by at most `s` induces isomorphisms on the
 pages `r ≥ s + 2` (`CochainComplex.isIso_spectralSequenceMap_filtrationFunctorMap_hom`).
 
-On the abutments no condition on the homotopy is needed. The pieces `F_q H^n` of the filtration
-of the abutment are subobjects of the cohomology `H^n`, on which homotopic maps agree, so any
-homotopy from `f` to `g` gives equal maps on these pieces and on the graded pieces
-`F_{q+1} H^n / F_q H^n`
-(`CochainComplex.abutmentGradedMap_spectralObjectMap_filtrationFunctorMap_eq_of_homotopy`), even
-when the morphisms of spectral sequences differ on every page.
-
 The proof compares the two maps on representatives. The object at `(p, q)` of page `r` is the
 image of `H^n(F_{q+1}/F_{q-r+2}) ⟶ H^n(F_{q+r-1}/F_q)` (`CochainComplex.toSpectralSequencePageX`,
 `CochainComplex.fromSpectralSequencePageX`), so it suffices that `f` and `g` induce the same map
 `H^n(F_{q+1}/F_{q-r+2}) ⟶ H^n(G_{q+r-1}/G_q)`. For `r ≥ s + 2` the homotopy sends `F_{q+1}` into
 `G_{q+r-1}` and `F_{q-r+2}` into `G_q`, so it restricts (`Homotopy.restrict`) and descends
 (`Homotopy.descCokernel`) to a homotopy between the induced maps of quotient complexes.
+
+On the abutments no condition on the homotopy is needed. The pieces `F_q H^n` of the filtration
+of the abutment are subobjects of the cohomology `H^n`, on which homotopic maps agree, so any
+homotopy from `f` to `g` gives equal maps on these pieces and on the graded pieces
+`F_{q+1} H^n / F_q H^n`
+(`CochainComplex.abutmentGradedMap_spectralObjectMap_filtrationFunctorMap_eq_of_homotopy`), even
+when the morphisms of spectral sequences differ on every page.
 
 ## Main definitions
 

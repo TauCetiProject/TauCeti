@@ -21,11 +21,11 @@ differential graded right module `ℳ`. The index spectral sequences of its twis
 `E₂` on, form a functor on `ι` (`TauCeti.ContinuationSystem.indexSpectralSequenceFunctor`), whose
 colimit has as second page the direct limit of the classical homologies
 (`TauCeti.ContinuationSystem.isColimitColimitSecondPageXCocone`). This file identifies the later
-pages of the colimit with the direct limit of the graded pieces of the abutments, under the
-bounds of condition (A) of Barraud–Damian–Humilière–Oancea, Theorem 3.49(ii), in a chain-level
-form: the coefficients are concentrated in cohomological degrees `≤ 0` (in homological grading,
-`ℳ` is bounded below), and the generators of all the twisted complexes of the system have index
-greater than a common bound `a`.
+pages of the colimit with the direct limit of the graded pieces of the abutments, under
+chain-level bounds strictly stronger than condition (A) of Barraud–Damian–Humilière–Oancea,
+Theorem 3.49(ii), which only bounds homology: the coefficients are concentrated in cohomological
+degrees `≤ 0` (in homological grading, `ℳ` is bounded below), and the generators of all the
+twisted complexes of the system have index greater than a common bound `a`.
 
 * For a single twisting cocycle whose generators have index greater than `a`, with such
   coefficients, the index spectral sequence converges strongly: on every page `r ≥ 2` with
@@ -42,7 +42,7 @@ greater than a common bound `a`.
   one that does not preserve the index filtrations, induces the same maps on the graded pieces of
   the abutments
   (`CochainComplex.abutmentGradedMap_spectralObjectMap_filtrationFunctorMap_eq_of_homotopy`).
-* Under the bounds of condition (A), on every such page `r ≥ 3` the strong convergence
+* Under these chain-level bounds, on every such page `r ≥ 3` the strong convergence
   isomorphisms form a natural isomorphism between the terms at `(p, q)` of the index spectral
   sequences and the graded pieces in degree `p + q`
   (`TauCeti.ContinuationSystem.indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded`). So when
@@ -65,9 +65,9 @@ colimit of the graded pieces both vanish, while the direct limit does not
 * `TauCeti.ContinuationSystem.indexAbutmentGradedFunctor`: the graded pieces of the abutments of a
   continuation system, as a functor on `ι`.
 * `TauCeti.ContinuationSystem.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded`: under the
-  bounds of condition (A), a term of a late page at a stage is the graded piece of its abutment.
+  chain-level bounds, a term of a late page at a stage is the graded piece of its abutment.
 * `TauCeti.ContinuationSystem.indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded`: under the
-  bounds of condition (A), the terms of a late page of the index spectral sequences are naturally
+  chain-level bounds, the terms of a late page of the index spectral sequences are naturally
   the graded pieces of the abutments.
 * `TauCeti.ContinuationSystem.colimitPageXAbutmentGradedCocone`: the term of a late page of the
   colimit spectral sequence, as a cocone over the graded pieces.
