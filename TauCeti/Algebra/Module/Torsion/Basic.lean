@@ -106,6 +106,8 @@ submodule.
   compatible system of `p`-power roots `r (k + 1) ^ p = r k` have the annihilator of `r 0`.
 * `Submodule.mk_mem_nonZeroDivisors_quotient_torsionBy`: in a reduced commutative ring, the class
   of `a` is a nonzerodivisor of `R ⧸ R[a]`.
+* `Submodule.mk_mem_nonZeroDivisors_quotient_torsion'_powers`: in a commutative ring, the class of
+  `a` is a nonzerodivisor of `R ⧸ R[a^∞]`.
 * `Ideal.isTorsion_quotient_of_mem`: the quotient of a commutative ring by an ideal
   containing a nonzerodivisor is a torsion module.
 * `Ideal.torsionOf_eq_span_pow_of_prime`: over a principal ideal domain, if `p ^ m` kills `t` but
@@ -631,6 +633,21 @@ theorem mk_mem_nonZeroDivisors_quotient_torsionBy {R : Type*} [CommRing R] [IsRe
   rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, mem_torsionBy_self_iff] at hx
   rw [Ideal.Quotient.eq_zero_iff_mem, mem_torsionBy_self_iff, mul_comm]
   exact TauCeti.mul_eq_zero_of_mul_pow_eq_zero (k := 2) (by rw [← hx]; ring)
+
+/-- In a commutative ring `R`, the class of `a` is a nonzerodivisor of `R ⧸ R[a^∞]`: if `a x` is
+killed by a power of `a`, then so is `x`. -/
+theorem mk_mem_nonZeroDivisors_quotient_torsion'_powers {R : Type*} [CommRing R] (a : R) :
+    Ideal.Quotient.mk (torsion' R R (Submonoid.powers a)) a ∈
+      (R ⧸ torsion' R R (Submonoid.powers a))⁰ := by
+  refine mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ ?_
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, mem_torsion'_iff] at hx
+  rw [Ideal.Quotient.eq_zero_iff_mem, mem_torsion'_iff]
+  obtain ⟨⟨b, hb⟩, hbx⟩ := hx
+  obtain ⟨n, rfl⟩ := (Submonoid.mem_powers_iff _ _).mp hb
+  refine ⟨⟨a ^ (n + 1), pow_mem (Submonoid.mem_powers a) _⟩, ?_⟩
+  rw [Submonoid.mk_smul, smul_eq_mul, ← hbx, Submonoid.mk_smul, smul_eq_mul]
+  ring
 
 end Submodule
 

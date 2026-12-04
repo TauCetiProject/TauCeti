@@ -53,8 +53,13 @@ is an isomorphism `A♭[t] ≅ A[π]` (`PreTilt.torsionByEquiv`); and relative F
   to a divisor `π` of `p`, every element killed by `π` is the `p`-th power of one killed by `π`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.isReduced`: an integral perfectoid ring is reduced.
 * `TauCeti.Perfectoid.isIntegralPerfectoid_quotient_torsionBy`: if `ϖ ^ p ∣ p` and `A` is
-  `ϖ`-adically complete, then `A ⧸ A[ϖ]` is integral perfectoid; it is `ϖ`-torsion-free, and
-  `A[ϖ] = A[ϖ^∞]`.
+  `ϖ`-adically complete, then `A ⧸ A[ϖ]` is integral perfectoid.
+* `TauCeti.Perfectoid.isIntegralPerfectoid_quotient_torsion'_powers`: under the same hypotheses,
+  the `ϖ`-torsion-free quotient `A ⧸ A[ϖ^∞]` is integral perfectoid. The class of `ϖ` is a
+  nonzerodivisor there (`Submodule.mk_mem_nonZeroDivisors_quotient_torsion'_powers`), and
+  `A[ϖ^∞] = A[ϖ]` because `A` is reduced
+  (`Submodule.torsion'_powers_eq_torsionBy_of_isReduced` with
+  `TauCeti.Perfectoid.IsIntegralPerfectoid.isReduced`).
 
 ## References
 
@@ -68,6 +73,14 @@ open Ideal
 
 namespace TauCeti.Perfectoid
 
+/-- The `p`-th power map is additive along `p`-torsion: if `p w = 0` for a prime `p`, then
+`(y - w) ^ p = y ^ p - w ^ p`. -/
+private theorem sub_pow_eq_of_natCast_mul_eq_zero {R : Type*} [CommRing R] {p : ℕ}
+    (hp : p.Prime) {y w : R} (hw : (p : R) * w = 0) : (y - w) ^ p = y ^ p - w ^ p := by
+  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp (y - w) w
+  rw [sub_add_cancel] at hr
+  linear_combination -hr - (y - w) * r * hw
+
 namespace IsIntegralPerfectoid
 
 variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [IsIntegralPerfectoid p A]
@@ -78,16 +91,11 @@ variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [IsIntegralPerfe
 theorem exists_pow_eq_of_mul_eq_zero [Fact ¬IsUnit (p : A)] {t : PreTilt A p} {π : A}
     (ht : Associated t.untilt π) (hπ : π ∣ (p : A)) {y : A} (hy : π * y = 0) :
     ∃ w : A, π * w = 0 ∧ w ^ p = y := by
-  have := TauCeti.isReduced_of_perfectRing (PreTilt A p) p
   -- Write `y = σ♯` with `t σ = 0`, and take the `p`-th root `τ` of `σ` in the perfect ring `A♭`.
-  obtain ⟨σ, hσ, rfl⟩ : ∃ σ : PreTilt A p, t * σ = 0 ∧ σ.untilt = y :=
-    ⟨(PreTilt.torsionByEquiv ht hπ).symm ⟨y, Submodule.mem_torsionBy_self_iff.mpr hy⟩,
-      Submodule.mem_torsionBy_self_iff.mp ((PreTilt.torsionByEquiv ht hπ).symm _).property,
-      PreTilt.untilt_torsionByEquiv_symm_apply ht hπ _⟩
+  obtain ⟨σ, hσ, rfl⟩ := PreTilt.exists_mul_eq_zero_untilt_eq_of_associated ht hπ hy
   set τ := (frobeniusEquiv (PreTilt A p) p).symm σ
-  have hτ : t * τ = 0 := IsReduced.eq_zero _ ⟨p, by
-    rw [mul_pow, frobeniusEquiv_symm_pow_p, ← pow_sub_one_mul hp.out.ne_zero, mul_assoc, hσ,
-      mul_zero]⟩
+  have hτ : t * τ = 0 := TauCeti.mul_eq_zero_of_mul_pow_eq_zero_of_perfectRing (p := p)
+    (by rw [frobeniusEquiv_symm_pow_p]; exact hσ)
   obtain ⟨u, rfl⟩ := ht
   refine ⟨τ.untilt, ?_, ?_⟩
   · rw [mul_right_comm, ← map_mul, hτ, PreTilt.untilt_zero, zero_mul]
@@ -116,9 +124,7 @@ private theorem natCast_mul_eq_zero_of_natCast_mul_pow_eq_zero {x : A} (hx : (p 
   have step (y : A) (hy : (p : A) * y ^ p = 0) :
       ∃ z w : A, (p : A) * z ^ p = 0 ∧ (p : A) * w = 0 ∧ y = π * z + w := by
     obtain ⟨w, hw, hwy⟩ := exists_pow_eq_of_mul_eq_zero ht dvd_rfl hy
-    obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp.out (y - w) w
-    rw [sub_add_cancel] at hr
-    have h0 : (y - w) ^ p = 0 := by linear_combination -hr - hwy - (y - w) * r * hw
+    have h0 : (y - w) ^ p = 0 := by rw [sub_pow_eq_of_natCast_mul_eq_zero hp.out hw, hwy, sub_self]
     obtain ⟨z, hz⟩ := (frobeniusModPow_injective_iff hπ.dvd).mp
       (frobeniusModPow_injective hπ.dvd) (y - w) (h0 ▸ dvd_zero _)
     refine ⟨z, w, ?_, hw, by rw [← hz, sub_add_cancel]⟩
@@ -151,10 +157,7 @@ theorem isReduced : IsReduced A := by
   obtain ⟨t, ht⟩ := exists_associated_untilt_natCast (p := p) (A := A)
   -- Write `x = σ♯` with `t σ = 0`; then `(σ ^ p)♯ = x ^ p = 0`, so `σ ^ p = 0`.
   let e := PreTilt.torsionByEquiv ht dvd_rfl
-  obtain ⟨σ, hσ, rfl⟩ : ∃ σ : PreTilt A p, t * σ = 0 ∧ σ.untilt = x :=
-    ⟨e.symm ⟨x, Submodule.mem_torsionBy_self_iff.mpr hpx⟩,
-      Submodule.mem_torsionBy_self_iff.mp (e.symm _).property,
-      PreTilt.untilt_torsionByEquiv_symm_apply ht dvd_rfl _⟩
+  obtain ⟨σ, hσ, rfl⟩ := PreTilt.exists_mul_eq_zero_untilt_eq_of_associated ht dvd_rfl hpx
   have hσp : t * σ ^ p = 0 := by
     rw [← pow_sub_one_mul hp.out.ne_zero, mul_left_comm, hσ, mul_zero]
   have h0 : e ⟨σ ^ p, Submodule.mem_torsionBy_self_iff.mpr hσp⟩ = 0 :=
@@ -204,11 +207,9 @@ theorem isIntegralPerfectoid_quotient_torsionBy {ϖ : A} (hϖ : ϖ ^ p ∣ (p : 
       obtain ⟨d, hd⟩ := hϖp
       rw [hd, mul_right_comm, hw, zero_mul]
     -- As `p` kills `w`, `(y - w) ^ p = y ^ p - w ^ p = ϖ ^ p c`, so `ϖ ∣ y - w`.
-    obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp.out (y - w) w
-    rw [sub_add_cancel] at hr
     obtain ⟨d, hd⟩ := (frobeniusModPow_injective_iff hϖ).mp
       (IsIntegralPerfectoid.frobeniusModPow_injective hϖ) (y - w)
-      ⟨c, by linear_combination -hr - hwy - (y - w) * r * hpw⟩
+      ⟨c, by rw [sub_pow_eq_of_natCast_mul_eq_zero hp.out hpw, hwy, sub_sub_cancel]⟩
     refine ⟨Ideal.Quotient.mk T d, ?_⟩
     rw [← map_mul, ← hd, map_sub,
       Ideal.Quotient.eq_zero_iff_mem.mpr (Submodule.mem_torsionBy_self_iff.mpr hw), sub_zero]
@@ -219,5 +220,18 @@ theorem isIntegralPerfectoid_quotient_torsionBy {ϖ : A} (hϖ : ϖ ^ p ∣ (p : 
       (IsIntegralPerfectoid.frobeniusModPow_surjective hϖ) x
     exact ⟨Ideal.Quotient.mk T y, by
       simpa only [map_pow, map_sub] using map_dvd (Ideal.Quotient.mk T) hy⟩
+
+/-- **The `ϖ`-torsion-free quotient of an integral perfectoid ring** (Česnavičius–Scholze, *Purity
+for flat cohomology*, §2.1.3). Let `A` be integral perfectoid and `ϖ`-adically complete with
+`ϖ ^ p ∣ p`. Then the quotient `A ⧸ A[ϖ^∞]` of `A` by its `ϖ`-power torsion is integral
+perfectoid, and the class of `ϖ` is a nonzerodivisor there
+(`Submodule.mk_mem_nonZeroDivisors_quotient_torsion'_powers`). As `A` is reduced, this is the
+quotient `A ⧸ A[ϖ]` of `TauCeti.Perfectoid.isIntegralPerfectoid_quotient_torsionBy`. -/
+theorem isIntegralPerfectoid_quotient_torsion'_powers {ϖ : A} (hϖ : ϖ ^ p ∣ (p : A))
+    [IsAdicComplete (span {ϖ}) A] :
+    IsIntegralPerfectoid p (A ⧸ Submodule.torsion' A A (Submonoid.powers ϖ)) := by
+  have := isReduced p (A := A)
+  rw [Submodule.torsion'_powers_eq_torsionBy_of_isReduced]
+  exact isIntegralPerfectoid_quotient_torsionBy hϖ
 
 end TauCeti.Perfectoid
