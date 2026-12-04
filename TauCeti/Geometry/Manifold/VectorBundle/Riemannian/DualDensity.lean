@@ -43,6 +43,9 @@ integrates to `∫ g(t, s) dV` against the Riemannian volume
 
 ## Main results
 
+* `TauCeti.inner_dualDensityEquiv_symm_apply_smul`,
+  `TauCeti.inner_dualDensitySectionEquiv_symm_apply_smul`: the inverses send `φ` to the `v` with
+  `g(v, ·) μ = φ`.
 * `TauCeti.contMDiff_dualDensityEquiv`: the fibre isomorphisms are smooth on total spaces.
 * `TauCeti.dualDensitySectionEquiv_mem_differentialOperators`,
   `TauCeti.dualDensitySectionEquiv_symm_mem_differentialOperators`: the isomorphism of sections
@@ -128,6 +131,14 @@ theorem dualDensityEquiv_apply_apply (g : ContMDiffRiemannianMetric I ∞ F V)
   rw [dualDensityEquiv, LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.ofBijective_apply,
     dualDensityMap_apply_apply]
 
+/-- The inverse fibre isomorphism sends a dual density `φ` to the vector `v` with
+`g(v, w) μ_x = φ w` for every `w`. -/
+@[simp]
+theorem inner_dualDensityEquiv_symm_apply_smul (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0) (x : M) (φ : V x →L[ℝ] DensityBundle I M x) (w : V x) :
+    g.inner x ((dualDensityEquiv g hμ x).symm φ) w • μ x = φ w := by
+  rw [← dualDensityEquiv_apply_apply g hμ, ContinuousLinearEquiv.apply_symm_apply]
+
 /-- The identification of `V` with its dual-density bundle is smooth on total spaces. -/
 theorem contMDiff_dualDensityEquiv (g : ContMDiffRiemannianMetric I ∞ F V)
     (hμ : ∀ x, μ x ≠ 0) :
@@ -166,6 +177,15 @@ theorem dualDensitySectionEquiv_apply_apply (g : ContMDiffRiemannianMetric I ∞
     (hμ : ∀ x, μ x ≠ 0) (t : Cₛ^∞⟮I; F, V⟯) (x : M) (v : V x) :
     dualDensitySectionEquiv g hμ t x v = g.inner x (t x) v • μ x := by
   simp [dualDensitySectionEquiv, dualDensityEquiv_apply_apply]
+
+/-- The inverse isomorphism of sections sends a dual-density section `σ` to the section `t` with
+`g(t x, v) μ x = σ x v` for every `x` and `v`. -/
+@[simp]
+theorem inner_dualDensitySectionEquiv_symm_apply_smul (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0)
+    (σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯) (x : M) (v : V x) :
+    g.inner x ((dualDensitySectionEquiv g hμ).symm σ x) v • μ x = σ x v := by
+  rw [← dualDensitySectionEquiv_apply_apply g hμ, LinearEquiv.apply_symm_apply]
 
 /-- The identification of the smooth sections of `V` with those of its dual-density bundle is a
 differential operator of order `0`. -/
