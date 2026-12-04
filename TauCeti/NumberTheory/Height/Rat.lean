@@ -269,9 +269,9 @@ theorem abs_prod_den_mul_le_pow_card (hx : ∀ i, mulHeight₁ (x i) ≤ H) (i :
   -- `(∏ⱼ den xⱼ) xᵢ = num xᵢ · ∏_{j ≠ i} den xⱼ`, a product of `N` factors of size at most `H`.
   have hnum : ((x i).den : ℝ) * x i = (x i).num := by exact_mod_cast den_mul_eq_num (x i)
   have hrest := prod_den_le_pow_card (s := Finset.univ.erase i) fun j _ ↦ hx j
-  rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ] at hrest
   rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), Nat.cast_mul, mul_right_comm, hnum,
-    abs_mul, Nat.abs_cast, ← Nat.sub_add_cancel (Fintype.card_pos_iff.mpr ⟨i⟩), pow_succ']
+    abs_mul, Nat.abs_cast, ← Finset.card_univ, ← Finset.card_erase_add_one (Finset.mem_univ i),
+    pow_succ']
   have hH : 0 ≤ H := zero_le_one.trans ((one_le_mulHeight₁ (x i)).trans (hx i))
   exact mul_le_mul ((abs_num_le_mulHeight₁ (x i)).trans (hx i)) hrest (by positivity) hH
 
