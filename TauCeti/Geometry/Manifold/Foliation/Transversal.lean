@@ -148,8 +148,7 @@ variable (hn : 1 ≤ n)
 theorem isTransversal_slope (θ c : ℝ) :
     (ofSubmodule (Submodule.span ℝ {((1 : ℝ), θ)}) hn).IsTransversal 𝓘(ℝ, ℝ)
       (fun v : ℝ ↦ (c, v)) := by
-  have hL : Function.Injective (ContinuousLinearMap.inr ℝ ℝ ℝ) := fun a b hab ↦ by
-    simpa using congrArg Prod.snd hab
+  have hL : Function.Injective (ContinuousLinearMap.inr ℝ ℝ ℝ) := LinearMap.inr_injective
   -- The line spanned by `(1, θ)` is the graph of `a ↦ a • θ`, a complement of `0 × ℝ`.
   have hgraph : Submodule.span ℝ {((1 : ℝ), θ)} = (LinearMap.toSpanSingleton ℝ ℝ θ).graph := by
     ext ⟨a, b⟩

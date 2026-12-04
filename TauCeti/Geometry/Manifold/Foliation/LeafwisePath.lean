@@ -101,7 +101,7 @@ variable (F) in
 @[simp]
 theorem isLeafwisePath_const (x : M) : F.IsLeafwisePath fun _ : ℝ ↦ x := by
   refine ⟨contMDiffOn_const, fun t _ ↦ ?_⟩
-  rw [curveVelocityWithin_apply, mfderivWithin_const]
+  rw [curveVelocityWithin_const]
   exact zero_mem _
 
 /-- The reverse `t ↦ γ (1 - t)` of a leafwise path is leafwise. -/
