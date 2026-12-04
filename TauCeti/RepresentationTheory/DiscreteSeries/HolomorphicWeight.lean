@@ -94,6 +94,7 @@ theorem diagChar_def (w : n → ℤ) (b : Matrix n n ℂ) :
 
 omit [DecidableEq n] [Fintype Φ] in
 /-- The diagonal character of the zero weight is `1`. -/
+@[simp]
 theorem diagChar_zero (b : Matrix n n ℂ) : diagChar (0 : n → ℤ) b = 1 := by
   simp [diagChar]
 
@@ -112,6 +113,7 @@ theorem isBorelMatrix_iff {o : n → ℤ} {b : Matrix n n ℂ} :
     IsBorelMatrix o b ↔ b.BlockTriangular o ∧ b.det ≠ 0 := Iff.rfl
 
 /-- The identity matrix is a Borel matrix for every ordering. -/
+@[simp]
 theorem isBorelMatrix_one (o : n → ℤ) : IsBorelMatrix o (1 : Matrix n n ℂ) :=
   ⟨Matrix.blockTriangular_one, by simp⟩
 
@@ -177,6 +179,7 @@ theorem mem_blockDiagAlg {ε : n → ℤˣ} {x : Matrix n n ℂ} :
 matrix `diag 1` is the identity, which commutes with every matrix. This is the sense in which
 the `ε'` side condition of `TauCeti.DiscreteSeries.IsHolOfWeight` is vacuous at the
 default. -/
+@[simp]
 theorem blockDiagAlg_one : blockDiagAlg (1 : n → ℤˣ) = ⊤ := by
   have h1 : TauCeti.Fock.signMatrix (1 : n → ℤˣ) = 1 := by
     simp [TauCeti.Fock.signMatrix_eq_diagonal]
@@ -218,17 +221,20 @@ theorem isHolOfWeight_iff {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → �
           AnalyticAt ℂ F' z ∧ F' z = (∏ τ : Φ, diagChar (u τ) (b τ)) * F h :=
   Iff.rfl
 
-/-- The zero function is holomorphic of every weight, with extension `F' = 0`. -/
-theorem isHolOfWeight_zero (ε : n → ℤˣ) (o : n → ℤ) (u : Φ → n → ℤ) :
-    IsHolOfWeight ε o u (0 : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ) := by
+/-- The zero function is holomorphic of every weight, for every second sign vector `ε'`, with
+extension `F' = 0`. -/
+@[simp]
+theorem isHolOfWeight_zero (ε : n → ℤˣ) (o : n → ℤ) (u : Φ → n → ℤ) (ε' : n → ℤˣ := 1) :
+    IsHolOfWeight ε o u (0 : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ) ε' := by
   refine ⟨0, fun h b _ _ ↦ ⟨?_, ?_⟩⟩
   · exact analyticAt_const
   · simp
 
-/-- The constant function `1` is holomorphic of weight `0`, with constant extension
-`F' = 1`: the transformation factor is `diagChar 0 b = 1`. -/
-theorem isHolOfWeight_const_one (ε : n → ℤˣ) (o : n → ℤ) :
-    IsHolOfWeight ε o (0 : Φ → n → ℤ) (fun _ ↦ (1 : ℂ)) := by
+/-- The constant function `1` is holomorphic of weight `0`, for every second sign vector `ε'`,
+with constant extension `F' = 1`: the transformation factor is `diagChar 0 b = 1`. -/
+@[simp]
+theorem isHolOfWeight_const_one (ε : n → ℤˣ) (o : n → ℤ) (ε' : n → ℤˣ := 1) :
+    IsHolOfWeight ε o (0 : Φ → n → ℤ) (fun _ ↦ (1 : ℂ)) ε' := by
   refine ⟨fun _ ↦ 1, fun h b _ _ ↦ ⟨?_, ?_⟩⟩
   · exact analyticAt_const
   · simp [diagChar_zero]
