@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Sym.Sym2
+public import TauCeti.Data.Sym.Sym2
 public import TauCeti.Dynamics.HardSphere.Configurations
 
 /-!
@@ -14,6 +15,11 @@ public import TauCeti.Dynamics.HardSphere.Configurations
 Contact pairs record the distinct particle labels whose positions are exactly one diameter apart.
 A contact matching has no two different contact pairs sharing a particle. The definitions apply
 to arbitrary pseudometric positions and arbitrary velocity labels.
+
+The contact partner of a particle `i` (`TauCeti.HardSphere.contactPartner`) is a particle at
+contact with `i`, or `i` itself when there is none. For a contact matching it is the unique
+particle at contact with `i`, and the partner function is an involution
+(`TauCeti.HardSphere.contactPartner_involutive`).
 -/
 
 public section
@@ -111,5 +117,70 @@ theorem isContactMatching_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X �
     (h : contactPairs ε Z = ∅) : IsContactMatching ε Z := by
   rw [IsContactMatching, h]
   exact Set.pairwise_empty _
+
+/-! ### Contact partners -/
+
+/-- The **contact partner** of `i`: a particle at contact with `i`, or `i` itself if there is
+none. When the contact pairs form a matching it is the unique particle at contact with `i`. -/
+noncomputable def contactPartner (ε : ℝ) (Z : Fin N → X × V) : Fin N → Fin N :=
+  (contactPairs ε Z).pairPartner
+
+/-- A particle with a contact is at contact with its partner. -/
+theorem mk_contactPartner_mem_contactPairs {ε : ℝ} {Z : Fin N → X × V} {i : Fin N}
+    (h : ∃ j, s(i, j) ∈ contactPairs ε Z) : s(i, contactPartner ε Z i) ∈ contactPairs ε Z :=
+  Set.mk_pairPartner_mem h
+
+/-- A particle without contacts is its own partner. -/
+theorem contactPartner_of_not_exists {ε : ℝ} {Z : Fin N → X × V} {i : Fin N}
+    (h : ¬ ∃ j, s(i, j) ∈ contactPairs ε Z) : contactPartner ε Z i = i :=
+  Set.pairPartner_of_not_exists h
+
+/-- A particle different from its partner is at contact with it. -/
+theorem mk_contactPartner_mem_contactPairs_of_ne {ε : ℝ} {Z : Fin N → X × V} {i : Fin N}
+    (h : contactPartner ε Z i ≠ i) : s(i, contactPartner ε Z i) ∈ contactPairs ε Z := by
+  by_contra h'
+  exact h (contactPartner_of_not_exists fun hex ↦ h' (mk_contactPartner_mem_contactPairs hex))
+
+/-- For a contact matching, the partner of `i` is the particle at contact with `i`. -/
+theorem contactPartner_eq_of_mem {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z)
+    {i j : Fin N} (h : s(i, j) ∈ contactPairs ε Z) : contactPartner ε Z i = j := by
+  have hk := mk_contactPartner_mem_contactPairs ⟨j, h⟩
+  by_contra hne
+  have hpq : s(i, contactPartner ε Z i) ≠ s(i, j) := fun he ↦ hne (Sym2.congr_right.1 he)
+  exact (isContactMatching_iff ε Z).1 hM hk h hpq i (Sym2.mem_mk_left _ _) (Sym2.mem_mk_left _ _)
+
+/-- For a contact matching, the partner function is an involution. -/
+theorem contactPartner_involutive {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z) :
+    Function.Involutive (contactPartner ε Z) := by
+  intro i
+  by_cases h : ∃ j, s(i, j) ∈ contactPairs ε Z
+  · have hk := mk_contactPartner_mem_contactPairs h
+    exact contactPartner_eq_of_mem hM (Sym2.eq_swap ▸ hk)
+  · rw [contactPartner_of_not_exists h, contactPartner_of_not_exists h]
+
+/-- Without contacts every particle is its own partner. -/
+theorem contactPartner_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X × V}
+    (h : contactPairs ε Z = ∅) (i : Fin N) : contactPartner ε Z i = i :=
+  contactPartner_of_not_exists fun ⟨j, hj⟩ ↦ by simp [h] at hj
+
+/-- The contact partner depends only on the positions. -/
+theorem contactPartner_congr {ε : ℝ} {Z Z' : Fin N → X × V} (h : ∀ i, (Z i).1 = (Z' i).1) :
+    contactPartner ε Z = contactPartner ε Z' := by
+  rw [contactPartner, contactPartner, contactPairs_congr h]
+
+/-- For a contact matching, relabelling by `e` conjugates the partner function by `e`. -/
+theorem contactPartner_comp {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z)
+    (e : Equiv.Perm (Fin N)) (i : Fin N) :
+    contactPartner ε (Z ∘ e) i = e.symm (contactPartner ε Z (e i)) := by
+  by_cases h : ∃ j, s(e i, j) ∈ contactPairs ε Z
+  · refine contactPartner_eq_of_mem (hM.comp e) ?_
+    have hk := mk_mem_contactPairs.1 (mk_contactPartner_mem_contactPairs h)
+    rw [mk_mem_contactPairs]
+    refine ⟨fun hi ↦ hk.1 ?_, by simpa using hk.2⟩
+    have := congrArg e hi
+    rwa [Equiv.apply_symm_apply] at this
+  · rw [contactPartner_of_not_exists h, Equiv.symm_apply_apply]
+    refine contactPartner_of_not_exists fun ⟨j, hj⟩ ↦ h ⟨e j, ?_⟩
+    simpa [mk_mem_contactPairs, e.injective.ne_iff] using hj
 
 end TauCeti.HardSphere

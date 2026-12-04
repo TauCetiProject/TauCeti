@@ -13,10 +13,9 @@ public import TauCeti.Dynamics.HardSphere.Scattering.Matching
 # Contact scattering and time reversal
 
 For a phase point `Z = (X, V)` of `N` hard spheres of diameter `ε` in a flat position space,
-the **contact partner** of a particle `i` (`TauCeti.HardSphere.contactPartner`) is a particle `j`
-at contact with `i` (`‖x_i − x_j‖ = ε`, `j ≠ i`), or `i` itself when there is none. When the contact
-pairs of `X` form a matching, the partner is the unique particle at contact with `i`, and the
-partner function is an involution (`TauCeti.HardSphere.contactPartner_involutive`).
+the **partner normal** of a particle `i` (`TauCeti.HardSphere.partnerNormal`) is the contact
+normal between `i` and its contact partner (`TauCeti.HardSphere.contactPartner`), a particle `j`
+at contact with `i` (`‖x_i − x_j‖ = ε`, `j ≠ i`), or `i` itself when there is none.
 
 The **contact scattering** `σ_M(X, V)` (`TauCeti.HardSphere.contactScatter`) keeps the positions
 and, when the contact pairs form a matching, replaces each pair of velocities `(v_i, v_j)` of
@@ -47,95 +46,6 @@ open Function
 namespace TauCeti.HardSphere
 
 open _root_.HardSphere FlatPositionSpace
-
-section Partner
-
-variable {X V : Type*} [PseudoMetricSpace X] {N : ℕ}
-
-open Classical in
-/-- A partner of `i` for a set `P` of unordered pairs: some `j` with `{i, j} ∈ P`, or `i` itself
-if there is none. -/
-noncomputable def pairPartner (P : Set (Sym2 (Fin N))) (i : Fin N) : Fin N :=
-  if h : ∃ j, s(i, j) ∈ P then h.choose else i
-
-/-- If `i` belongs to a pair of `P`, it forms a pair of `P` with its partner. -/
-theorem mk_pairPartner_mem {P : Set (Sym2 (Fin N))} {i : Fin N} (h : ∃ j, s(i, j) ∈ P) :
-    s(i, pairPartner P i) ∈ P := by
-  rw [pairPartner]
-  split_ifs
-  exact h.choose_spec
-
-/-- If `i` belongs to no pair of `P`, it is its own partner. -/
-theorem pairPartner_of_not_exists {P : Set (Sym2 (Fin N))} {i : Fin N}
-    (h : ¬ ∃ j, s(i, j) ∈ P) : pairPartner P i = i := by
-  rw [pairPartner]
-  split_ifs
-  rfl
-
-/-- The **contact partner** of `i`: a particle at contact with `i`, or `i` itself if there is
-none. When the contact pairs form a matching it is the unique particle at contact with `i`. -/
-noncomputable def contactPartner (ε : ℝ) (Z : Fin N → X × V) : Fin N → Fin N :=
-  pairPartner (contactPairs ε Z)
-
-/-- A particle with a contact is at contact with its partner. -/
-theorem mk_contactPartner_mem_contactPairs {ε : ℝ} {Z : Fin N → X × V} {i : Fin N}
-    (h : ∃ j, s(i, j) ∈ contactPairs ε Z) : s(i, contactPartner ε Z i) ∈ contactPairs ε Z :=
-  mk_pairPartner_mem h
-
-/-- A particle without contacts is its own partner. -/
-theorem contactPartner_of_not_exists {ε : ℝ} {Z : Fin N → X × V} {i : Fin N}
-    (h : ¬ ∃ j, s(i, j) ∈ contactPairs ε Z) : contactPartner ε Z i = i :=
-  pairPartner_of_not_exists h
-
-/-- A particle different from its partner is at contact with it. -/
-theorem mk_contactPartner_mem_contactPairs_of_ne {ε : ℝ} {Z : Fin N → X × V} {i : Fin N}
-    (h : contactPartner ε Z i ≠ i) : s(i, contactPartner ε Z i) ∈ contactPairs ε Z := by
-  by_contra h'
-  exact h (contactPartner_of_not_exists fun hex ↦ h' (mk_contactPartner_mem_contactPairs hex))
-
-/-- For a contact matching, the partner of `i` is the particle at contact with `i`. -/
-theorem contactPartner_eq_of_mem {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z)
-    {i j : Fin N} (h : s(i, j) ∈ contactPairs ε Z) : contactPartner ε Z i = j := by
-  have hk := mk_contactPartner_mem_contactPairs ⟨j, h⟩
-  by_contra hne
-  have hpq : s(i, contactPartner ε Z i) ≠ s(i, j) := fun he ↦ hne (Sym2.congr_right.1 he)
-  exact (isContactMatching_iff ε Z).1 hM hk h hpq i (Sym2.mem_mk_left _ _) (Sym2.mem_mk_left _ _)
-
-/-- For a contact matching, the partner function is an involution. -/
-theorem contactPartner_involutive {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z) :
-    Involutive (contactPartner ε Z) := by
-  intro i
-  by_cases h : ∃ j, s(i, j) ∈ contactPairs ε Z
-  · have hk := mk_contactPartner_mem_contactPairs h
-    exact contactPartner_eq_of_mem hM (Sym2.eq_swap ▸ hk)
-  · rw [contactPartner_of_not_exists h, contactPartner_of_not_exists h]
-
-/-- Without contacts every particle is its own partner. -/
-theorem contactPartner_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X × V}
-    (h : contactPairs ε Z = ∅) (i : Fin N) : contactPartner ε Z i = i :=
-  contactPartner_of_not_exists fun ⟨j, hj⟩ ↦ by simp [h] at hj
-
-/-- The contact partner depends only on the positions. -/
-theorem contactPartner_congr {ε : ℝ} {Z Z' : Fin N → X × V} (h : ∀ i, (Z i).1 = (Z' i).1) :
-    contactPartner ε Z = contactPartner ε Z' := by
-  rw [contactPartner, contactPartner, contactPairs_congr h]
-
-/-- For a contact matching, relabelling by `e` conjugates the partner function by `e`. -/
-theorem contactPartner_comp {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z)
-    (e : Equiv.Perm (Fin N)) (i : Fin N) :
-    contactPartner ε (Z ∘ e) i = e.symm (contactPartner ε Z (e i)) := by
-  by_cases h : ∃ j, s(e i, j) ∈ contactPairs ε Z
-  · refine contactPartner_eq_of_mem (hM.comp e) ?_
-    have hk := mk_mem_contactPairs.1 (mk_contactPartner_mem_contactPairs h)
-    rw [mk_mem_contactPairs]
-    refine ⟨fun hi ↦ hk.1 ?_, by simpa using hk.2⟩
-    have := congrArg e hi
-    rwa [Equiv.apply_symm_apply] at this
-  · rw [contactPartner_of_not_exists h, Equiv.symm_apply_apply]
-    refine contactPartner_of_not_exists fun ⟨j, hj⟩ ↦ h ⟨e j, ?_⟩
-    simpa [mk_mem_contactPairs, e.injective.ne_iff] using hj
-
-end Partner
 
 variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureTheory.MeasureSpace X]
   [BorelSpace X] [FlatPositionSpace d X]
@@ -214,6 +124,19 @@ theorem contactScatter_of_not_isContactMatching {ε : ℝ}
     contactScatter d ε Z = Z := by
   simp only [contactScatter, hM, ↓reduceIte]
 
+/-- For a contact matching, the contact scattering replaces each velocity by its contact
+velocity. -/
+theorem contactScatter_snd_of_isContactMatching {ε : ℝ}
+    {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} (hM : IsContactMatching ε Z) (i : Fin N) :
+    (contactScatter d ε Z i).2 = contactVelocity d ε Z i := by
+  rw [contactScatter_of_isContactMatching hM]
+
+/-- When the contacts are not a matching, the contact scattering keeps every velocity. -/
+theorem contactScatter_snd_of_not_isContactMatching {ε : ℝ}
+    {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} (hM : ¬ IsContactMatching ε Z) (i : Fin N) :
+    (contactScatter d ε Z i).2 = (Z i).2 := by
+  rw [contactScatter_of_not_isContactMatching hM]
+
 theorem reversal_apply (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i : Fin N) :
     reversal d ε Z i = ((Z i).1, -(contactScatter d ε Z i).2) :=
   (rfl)
@@ -284,7 +207,7 @@ theorem reversal_reversal (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin
     have hv : (fun j ↦ (reversal d ε Z j).2) =
         -matchingVelocityScatter (contactPartner ε Z) (partnerNormal d ε Z) fun j ↦ (Z j).2 := by
       funext j
-      simp [reversal_apply, contactScatter_of_isContactMatching hM, contactVelocity_def]
+      simp [contactScatter_snd_of_isContactMatching hM, contactVelocity_def]
     simp only [hv, matchingVelocityScatter_neg, Pi.neg_apply, neg_neg]
     rw [matchingVelocityScatter_contactPartner_involutive hM, reversal_fst]
   · have hM' : ¬ IsContactMatching ε (reversal d ε Z) := (isContactMatching_congr hpos).not.1 hM

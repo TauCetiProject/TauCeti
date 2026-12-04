@@ -14,7 +14,8 @@ This file supplies elementary lemmas for transporting endpoint properties across
 unordered pairs and for distinguishing unordered pairs by membership, and the equivalence of
 unordered pairs induced by an equivalence of their entries. It also lifts injectivity of a map on a
 set `s` to injectivity of `Sym2.map` on the set `s.sym2` of unordered pairs with entries in `s`
-(`Set.InjOn.sym2Map`).
+(`Set.InjOn.sym2Map`). Finally, `Set.pairPartner P a` chooses a partner of `a` for a set `P` of
+unordered pairs: some `b` with `s(a, b) ∈ P`, or `a` itself if there is none.
 -/
 
 public section
@@ -65,3 +66,29 @@ theorem _root_.Set.InjOn.sym2Map {f : α → β} {s : Set α} (hf : Set.InjOn f 
   exact attachWith_inj.1 (map.injective hf.injective h)
 
 end Sym2
+
+namespace Set
+
+variable {α : Type*}
+
+open Classical in
+/-- A partner of `a` for a set `P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a` itself
+if there is none. -/
+noncomputable def pairPartner (P : Set (Sym2 α)) (a : α) : α :=
+  if h : ∃ b, s(a, b) ∈ P then h.choose else a
+
+/-- If `a` belongs to a pair of `P`, it forms a pair of `P` with its partner. -/
+theorem mk_pairPartner_mem {P : Set (Sym2 α)} {a : α} (h : ∃ b, s(a, b) ∈ P) :
+    s(a, P.pairPartner a) ∈ P := by
+  rw [pairPartner]
+  split_ifs
+  exact h.choose_spec
+
+/-- If `a` belongs to no pair of `P`, it is its own partner. -/
+theorem pairPartner_of_not_exists {P : Set (Sym2 α)} {a : α} (h : ¬ ∃ b, s(a, b) ∈ P) :
+    P.pairPartner a = a := by
+  rw [pairPartner]
+  split_ifs
+  rfl
+
+end Set
