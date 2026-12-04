@@ -40,6 +40,8 @@ coprime. Under the functor from isocrystals to vector bundles on the Fargues–F
   is an isocrystal.
 * `TauCeti.standardBlockFrobenius_iterate_rank_apply`: if `σ` fixes `π`, then
   `Φ ^ r = π ^ s • σ ^ r`, with `σ ^ r` acting on coordinates.
+* `TauCeti.standardBlockFrobenius_one_iterate`: if `σ` fixes `π`, then the `f`-th power of the
+  Frobenius of `D(s, 1)` over `σ` is the Frobenius of `D(s * f, 1)` over `σ ^ f`.
 * `TauCeti.eq_zero_of_intertwines_standardBlock`: if `σ` fixes `π ≠ 0` and preserves a valuation
   `v` with `v π ≠ 1`, there is no nonzero Frobenius-equivariant `L`-linear map `D(s, r) → D(s', r')`
   between blocks of different slopes `s / r ≠ s' / r'`.
@@ -195,6 +197,19 @@ theorem standardBlockFrobenius_iterate_rank_mul_apply (hσπ : σ π = π) (m : 
       iterate_map_mul, iterate_fixed hσs, ← iterate_add_apply σ]
     simp only [zpow_mul, zpow_natCast, pow_succ]
     ring
+
+/-- If `σ` fixes `π` and `ρ = σ ^ f`, then the `f`-th power of the Frobenius of `D(s, 1)` over `σ`
+is the Frobenius of `D(s * f, 1)` over `ρ`. -/
+theorem standardBlockFrobenius_one_iterate {ρ : L ≃+* L} {f : ℕ}
+    (hρ : (ρ : L →+* L) = (σ : L →+* L) ^ f) (hσπ : σ π = π) (x : Fin 1 → L) :
+    (standardBlockFrobenius σ π s 1)^[f] x = standardBlockFrobenius ρ π (s * f) 1 x := by
+  ext i
+  have h := standardBlockFrobenius_iterate_rank_mul_apply (s := s) hσπ f x i
+  rw [one_mul] at h
+  have hρa : ρ (x 0) = σ^[f] (x 0) := by simpa using DFunLike.congr_fun hρ (x 0)
+  rw [h, Subsingleton.elim i 0, standardBlockFrobenius_apply,
+    Subsingleton.elim ((finRotate 1).symm 0) 0, hρa]
+  simp
 
 end Iterate
 

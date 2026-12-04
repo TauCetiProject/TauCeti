@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.GroupTheory.GroupAction.Hom
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Function.Iterate
 
 /-!
 # Pull and induction of finite isocrystals along a power of Frobenius
@@ -51,8 +52,8 @@ between the Fargues–Fontaine curves of `E'` and `E`.
   preserves the rank and induction multiplies it by `f`.
 * `TauCeti.FiniteIsocrystal.indStandardBlockEquiv_indFrobenius`: the induction of `D(s, r)` is
   `D(s, r * f)`.
-* `TauCeti.FiniteIsocrystal.standardBlockFrobenius_one_iterate`: the pull of `D(s, 1)` is
-  `D(s * f, 1)`.
+* `TauCeti.standardBlockFrobenius_one_iterate` (in
+  `TauCeti.RingTheory.Isocrystal.StandardBlock`): the pull of `D(s, 1)` is `D(s * f, 1)`.
 
 ## References
 
@@ -73,21 +74,10 @@ namespace TauCeti.FiniteIsocrystal
 variable {E E' L : Type*} [CommRing E] [CommRing E'] [Field L] [Algebra E L] [Algebra E' L]
   {σ : L ≃ₐ[E] L} {σ' : L ≃ₐ[E'] L} {f : ℕ}
 
-/-- If `g` is a right inverse of `φ`, then `φ ^ (n + 1) ∘ g ^ n = φ`. -/
-private theorem iterate_succ_apply_iterate {α : Type*} {φ g : α → α} (h : RightInverse g φ)
-    (n : ℕ) (x : α) : φ^[n + 1] (g^[n] x) = φ x := by
-  rw [iterate_succ_apply', (h.iterate n) x]
-
-/-- If `g` is a left inverse of `φ`, then `g ^ (n + 1) ∘ φ = g ^ n`. -/
-private theorem iterate_succ_apply_of_leftInverse {α : Type*} {φ g : α → α}
-    (h : LeftInverse g φ) (n : ℕ) (x : α) : g^[n + 1] (φ x) = g^[n] x := by
-  rw [iterate_succ_apply, h x]
-
 /-- A ring endomorphism equal to `σ ^ f` acts as the `f`-th iterate of `σ`. -/
 private theorem apply_eq_iterate {τ : L →+* L} (hτ : τ = (σ : L →+* L) ^ f) (a : L) :
     τ a = σ^[f] a := by
-  rw [hτ, RingHom.coe_pow]
-  rfl
+  rw [hτ, RingHom.coe_pow, RingHom.coe_coe]
 
 /-- The `n`-th iterate of the Frobenius is `σ ^ n`-semilinear. -/
 private theorem frobenius_iterate_smul (D : FiniteIsocrystal.{u} σ) (n : ℕ) (a : L) (x : D) :
@@ -209,11 +199,16 @@ theorem sum_apply {ι : Type*} (s : Finset ι) (y : ι → IndSpace σ f V) (i :
   | insert k s hk ih => simp [Finset.sum_insert hk, ih]
 
 /-- The element of `IndSpace σ f V` with `v` in the copy of index `i` and zero elsewhere. -/
-def single [DecidableEq (Fin f)] (i : Fin f) (v : V) : IndSpace σ f V := mk (Pi.single i v)
+def single (i : Fin f) (v : V) : IndSpace σ f V := mk (Pi.single i v)
 
 @[simp]
 theorem single_apply (i j : Fin f) (v : V) :
     (single i v : IndSpace σ f V) j = Pi.single (M := fun _ => V) i v j := (rfl)
+
+@[simp]
+theorem single_add (i : Fin f) (v w : V) :
+    (single i (v + w) : IndSpace σ f V) = single i v + single i w :=
+  ext fun j => by simp [Pi.single_add]
 
 /-- Every element is the sum of its copies. -/
 theorem sum_single (y : IndSpace σ f V) : ∑ i, single i (y i) = y := by
@@ -245,26 +240,6 @@ theorem single_smul (i : Fin f) (a : L) (v : V) :
   · simp [(LeftInverse.iterate (fun x => σ.symm_apply_apply x) _) a]
   · simp [h]
 
-/-- The inclusion of `V` as the copy of index `i`, a `σ ^ i`-semilinear map. -/
-private def singleₛₗ (i : Fin f) :
-    V →ₛₗ[((σ ^ (i : ℕ) : L ≃ₐ[E] L) : L →+* L)] IndSpace σ f V where
-  toFun v := single i v
-  map_add' v w := ext fun j => by simp [Pi.single_apply]; split_ifs <;> simp
-  map_smul' a v := by simp [single_smul]
-
-instance [Module.Finite L V] : Module.Finite L (IndSpace σ f V) := by
-  classical
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := L) (M := V)
-  refine ⟨⟨Finset.univ.biUnion fun i => s.image (singleₛₗ (σ := σ) i), eq_top_iff.2 ?_⟩⟩
-  rintro y -
-  rw [← sum_single y]
-  refine Submodule.sum_mem _ fun i _ => Submodule.span_mono (fun z hz => ?_)
-    (Submodule.image_span_subset_span (singleₛₗ (σ := σ) i) s ⟨y i, by simp [hs], rfl⟩)
-  obtain ⟨v, hv, rfl⟩ := hz
-  simp only [Finset.coe_biUnion, Finset.coe_univ, Set.mem_univ, Set.iUnion_true,
-    Finset.coe_image, Set.mem_iUnion, Set.mem_image]
-  exact ⟨i, v, hv, rfl⟩
-
 /-- The projection onto the copy of index `0`, an `L`-linear map. -/
 private def proj₀ [NeZero f] : IndSpace σ f V →ₗ[L] V where
   toFun y := y 0
@@ -277,7 +252,7 @@ private theorem proj₀_apply [NeZero f] (y : IndSpace σ f V) : proj₀ y = y 0
 /-- The inclusion of the copy of index `0`, an `L`-linear map. -/
 private def single₀ [NeZero f] : V →ₗ[L] IndSpace σ f V where
   toFun v := single 0 v
-  map_add' v w := ext fun j => by simp [Pi.single_apply]; split_ifs <;> simp
+  map_add' := single_add 0
   map_smul' a v := by simp [single_smul]
 
 @[simp]
@@ -338,6 +313,9 @@ theorem basis_apply (b : Module.Basis ι L V) (i : Fin f) (k : ι) :
     split_ifs <;> simp [iterate_map_one, iterate_map_zero]
   · simp [hj, Ne.symm hj, iterate_map_zero]
 
+instance [Module.Finite L V] : Module.Finite L (IndSpace σ f V) :=
+  .of_basis (basis (σ := σ) (Module.finBasis L V))
+
 /-- The space of the induction has `f` times the rank of `V`. -/
 theorem finrank_eq [Module.Finite L V] :
     Module.finrank L (IndSpace σ f V) = f * Module.finrank L V := by
@@ -367,14 +345,12 @@ def indFrobenius (Φ' : V →ₛₗ[τ] V) :
     simp only [IndSpace.mk_apply, Equiv.symm_apply_apply, IndSpace.smul_apply, RingHom.coe_coe]
     split_ifs with h
     · simp only [h, ↓reduceIte] at hj
-      have key : ∀ m n, m = n + 1 → σ^[m] (σ.symm^[n] a) = σ a := by
-        rintro m n rfl
-        exact iterate_succ_apply_iterate (fun x => σ.apply_symm_apply x) n a
-      rw [hj, map_smulₛₗ, apply_eq_iterate hτ, key f j h.symm]
+      rw [hj, map_smulₛₗ, apply_eq_iterate hτ,
+        LeftInverse.iterate_iterate_of_ge (fun x => σ.apply_symm_apply x) j.isLt.le,
+        show f - j = 1 by omega, iterate_one]
       rfl
     · simp only [h, ↓reduceIte] at hj
-      rw [hj, iterate_succ_apply_of_leftInverse (fun x => σ.symm_apply_apply x)]
-
+      rw [hj, iterate_succ_apply, σ.symm_apply_apply]
 
 /-- The induced Frobenius sends the copy of index `j` to the copy of index `j + 1`, applying `Φ'`
 at the wraparound `j + 1 = f`. -/
@@ -431,7 +407,7 @@ theorem indFrobenius_iterate_single_zero [NeZero f]
   | zero => rfl
   | succ k ih =>
     have hrot : finRotate f ⟨k, by omega⟩ = ⟨k + 1, hk⟩ :=
-      Fin.ext (by rw [Fin.coe_finRotate_eq_ite]; simp [hk.ne])
+      Fin.ext (Fin.coe_finRotate_of_add_one_lt hk)
     rw [iterate_succ_apply', ih (by omega), indFrobenius_single, hrot]
     simp [hk.ne]
 
@@ -445,30 +421,28 @@ theorem indFrobenius_iterate_apply_self [NeZero f]
   | zero => rfl
   | succ k ih =>
     have hrot : finRotate f ⟨k, by omega⟩ = ⟨k + 1, hk⟩ :=
-      Fin.ext (by rw [Fin.coe_finRotate_eq_ite]; simp [hk.ne])
+      Fin.ext (Fin.coe_finRotate_of_add_one_lt hk)
     have h := indFrobenius_apply_finRotate hτ Φ' ((indFrobenius hτ Φ')^[k] y) ⟨k, by omega⟩
     simp only [hrot, hk.ne, ↓reduceIte] at h
     rw [iterate_succ_apply', h, ih]
 
 /-- The `f`-th iterate of the induced Frobenius acts on the copy of index `0` by `Φ'`. -/
-theorem indFrobenius_iterate_rank_apply_zero [NeZero f]
+theorem indFrobenius_iterate_degree_apply_zero [NeZero f]
     (Φ' : V →ₛₗ[τ] V) (y : IndSpace σ f V) :
     (indFrobenius hτ Φ')^[f] y 0 = Φ' (y 0) := by
   obtain ⟨n, rfl⟩ : ∃ n, f = n + 1 := Nat.exists_eq_succ_of_ne_zero (NeZero.ne f)
-  have hrot : finRotate (n + 1) ⟨n, by omega⟩ = 0 :=
-    Fin.ext (by rw [Fin.coe_finRotate_eq_ite]; simp)
+  have hrot : finRotate (n + 1) ⟨n, by omega⟩ = 0 := finRotate_last'
   have h := indFrobenius_apply_finRotate hτ Φ' ((indFrobenius hτ Φ')^[n] y) ⟨n, by omega⟩
   simp only [hrot, ↓reduceIte] at h
   rw [iterate_succ_apply', h]
   exact congrArg Φ' (indFrobenius_iterate_apply_self hτ Φ' y ⟨n, by omega⟩)
 
 /-- The `f`-th iterate of the induced Frobenius maps the copy of index `0` to itself by `Φ'`. -/
-theorem indFrobenius_iterate_rank_single_zero [NeZero f]
+theorem indFrobenius_iterate_degree_single_zero [NeZero f]
     (Φ' : V →ₛₗ[τ] V) (v : V) :
     (indFrobenius hτ Φ')^[f] (IndSpace.single 0 v) = IndSpace.single 0 (Φ' v) := by
   obtain ⟨n, rfl⟩ : ∃ n, f = n + 1 := Nat.exists_eq_succ_of_ne_zero (NeZero.ne f)
-  have hrot : finRotate (n + 1) ⟨n, by omega⟩ = 0 :=
-    Fin.ext (by rw [Fin.coe_finRotate_eq_ite]; simp)
+  have hrot : finRotate (n + 1) ⟨n, by omega⟩ = 0 := finRotate_last'
   rw [iterate_succ_apply', indFrobenius_iterate_single_zero _ _ _ ⟨n, by omega⟩,
     indFrobenius_single, hrot]
   simp
@@ -509,28 +483,6 @@ section StandardBlock
 
 variable {ρ : L ≃+* L} (hρ : (ρ : L →+* L) = (σ : L →+* L) ^ f) (π : L) (s : ℤ) (r : ℕ)
 
-/-- The cyclic successor of the position `i + f * k` in `Fin (r * f)`: the position
-`(i + 1) + f * k` inside a block of length `f`, and `0 + f * (k + 1)` after its end. -/
-private theorem finRotate_finProdFinEquiv (k : Fin r) (j : Fin f) :
-    finRotate (r * f) (finProdFinEquiv (k, j)) =
-      finProdFinEquiv (if (j : ℕ) + 1 = f then finRotate r k else k, finRotate f j) := by
-  apply Fin.ext
-  have hk := k.isLt
-  have hj := j.isLt
-  have hle : f * k + f ≤ f * r := by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left f hk
-  simp only [Fin.coe_finRotate_eq_ite, finProdFinEquiv_apply_val, Nat.mul_comm r f]
-  by_cases hj1 : (j : ℕ) + 1 = f
-  · by_cases hk1 : (k : ℕ) + 1 = r
-    · have hr : f * r = f * k + f := by rw [← Nat.mul_succ]; congr 1; omega
-      simp only [hj1, hk1, ↓reduceIte, Fin.coe_finRotate_eq_ite]
-      split_ifs <;> omega
-    · have hlt : f * k + f < f * r := by
-        rw [← Nat.mul_succ]; exact Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
-      simp only [hj1, hk1, ↓reduceIte, Fin.coe_finRotate_eq_ite, Nat.mul_succ]
-      split_ifs <;> omega
-  · simp only [hj1, ↓reduceIte]
-    split_ifs <;> omega
-
 /-- The coordinates of the induction of `D(s, r)`: the coordinate `k` of the copy of index `i` is
 sent to position `i + f * k` and twisted by `σ ^ i`. -/
 noncomputable def indStandardBlockEquiv : IndSpace σ f (Fin r → L) ≃ₗ[L] (Fin (r * f) → L) :=
@@ -542,6 +494,13 @@ theorem indStandardBlockEquiv_apply (y : IndSpace σ f (Fin r → L)) (k : Fin r
     indStandardBlockEquiv (σ := σ) r y (finProdFinEquiv (k, i)) = σ^[i] (y i k) := by
   simp [indStandardBlockEquiv, LinearEquiv.funCongrLeft_apply]
 
+@[simp]
+theorem indStandardBlockEquiv_symm_apply (z : Fin (r * f) → L) (i : Fin f) (k : Fin r) :
+    (indStandardBlockEquiv (σ := σ) r).symm z i k = σ.symm^[i] (z (finProdFinEquiv (k, i))) := by
+  obtain ⟨y, rfl⟩ := (indStandardBlockEquiv (σ := σ) r).surjective z
+  rw [LinearEquiv.symm_apply_apply, indStandardBlockEquiv_apply,
+    (LeftInverse.iterate (fun x => σ.symm_apply_apply x) _) _]
+
 /-- **The induction of a standard block.** `indStandardBlockEquiv` intertwines the Frobenius of
 the induction of `D(s, r)` along `ρ = σ ^ f` with the Frobenius of `D(s, r * f)`. -/
 theorem indStandardBlockEquiv_indFrobenius (y : IndSpace σ f (Fin r → L)) :
@@ -550,7 +509,7 @@ theorem indStandardBlockEquiv_indFrobenius (y : IndSpace σ f (Fin r → L)) :
   ext m
   obtain ⟨m, rfl⟩ := (finRotate _).surjective m
   obtain ⟨⟨k, j⟩, rfl⟩ := finProdFinEquiv.surjective m
-  rw [standardBlockFrobenius_apply_finRotate, finRotate_finProdFinEquiv,
+  rw [standardBlockFrobenius_apply_finRotate, Fin.finRotate_finProdFinEquiv,
     indStandardBlockEquiv_apply, indStandardBlockEquiv_apply, indFrobenius_apply_finRotate,
     finProdFinEquiv_apply_val, Fin.coe_finRotate_eq_ite, AlgEquiv.coe_toRingEquiv]
   have hk := k.isLt
@@ -560,29 +519,11 @@ theorem indStandardBlockEquiv_indFrobenius (y : IndSpace σ f (Fin r → L)) :
   · have hcond : (j : ℕ) + f * k + 1 = r * f ↔ (k : ℕ) + 1 = r := by
       rw [Nat.mul_comm r f, show (j : ℕ) + f * k + 1 = f * (k + 1) by rw [Nat.mul_succ]; omega]
       exact Nat.mul_left_cancel_iff (by omega)
-    have key : ∀ m, m = (j : ℕ) + 1 → σ^[m] (y j k) = σ (σ^[j] (y j k)) := by
-      rintro m rfl
-      exact iterate_succ_apply' _ _ _
     simp only [hj1, ↓reduceIte, iterate_zero_apply, standardBlockFrobenius_apply_finRotate, hcond]
     have hρa : ρ (y j k) = σ^[f] (y j k) := apply_eq_iterate hρ _
-    rw [hρa, key f hj1.symm]
+    rw [hρa, ← iterate_succ_apply' σ, Nat.succ_eq_add_one, hj1]
   · simp only [hj1, ↓reduceIte, iterate_succ_apply', show (j : ℕ) + f * k + 1 ≠ r * f by omega,
       one_mul]
-
-include hρ in
-/-- **The pull of a rank-one block.** If `σ` fixes `π`, then the `f`-th power of the Frobenius of
-`D(s, 1)` over `σ` is the Frobenius of `D(s * f, 1)` over `ρ = σ ^ f`. -/
-theorem standardBlockFrobenius_one_iterate (hσπ : σ π = π) (x : Fin 1 → L) :
-    (standardBlockFrobenius σ.toRingEquiv π s 1)^[f] x =
-      standardBlockFrobenius ρ π (s * f) 1 x := by
-  ext i
-  have h := standardBlockFrobenius_iterate_rank_mul_apply (σ := σ.toRingEquiv) (π := π) (s := s)
-    hσπ f x i
-  rw [one_mul] at h
-  have hρa : ρ (x 0) = σ^[f] (x 0) := apply_eq_iterate hρ _
-  rw [h, Subsingleton.elim i 0, standardBlockFrobenius_apply,
-    Subsingleton.elim ((finRotate 1).symm 0) 0, hρa]
-  simp
 
 end StandardBlock
 
@@ -622,13 +563,10 @@ private theorem toInd_frobenius {D : FiniteIsocrystal.{u} σ} {D' : FiniteIsocry
   · simp only [h, ↓reduceIte] at hj
     have hg := g.hom_frobenius (D.frobeniusEquiv.symm^[j] x)
     rw [pull_obj_frobenius] at hg
-    have key : ∀ m, m = (j : ℕ) + 1 →
-        D.frobenius^[m] (D.frobeniusEquiv.symm^[j] x) = D.frobenius x := by
-      rintro m rfl
-      exact iterate_succ_apply_iterate (fun y => D.frobenius_frobeniusEquiv_symm y) _ x
-    rw [← hg, key f h.symm, hj, iterate_zero_apply]
+    rw [← hg, LeftInverse.iterate_iterate_of_ge (fun y => D.frobenius_frobeniusEquiv_symm y)
+      j.isLt.le, show f - j = 1 by omega, iterate_one, hj, iterate_zero_apply]
   · simp only [h, ↓reduceIte] at hj
-    rw [hj, iterate_succ_apply_of_leftInverse (fun y => D.frobeniusEquiv_symm_frobenius y)]
+    rw [hj, iterate_succ_apply, D.frobeniusEquiv_symm_frobenius]
 
 /-- Pull is left adjoint to induction: a morphism `g : pull D ⟶ D'` corresponds to the morphism
 `D ⟶ ind D'` whose copy of index `i` is `g ∘ Φ⁻ⁱ`, and a morphism `h : D ⟶ ind D'` to its copy of
@@ -639,7 +577,7 @@ noncomputable def pullIndAdjunction : pull hσ ⊣ ind hσ :=
         { toFun g := ofHom (toInd hσ g) (toInd_frobenius hσ g)
           invFun h := ofHom (IndSpace.proj₀ ∘ₗ h.hom) fun x => by
             have hx := Semiconj.iterate_right h.hom_frobenius f x
-            simp [hx, indFrobenius_iterate_rank_apply_zero]
+            simp [hx, indFrobenius_iterate_degree_apply_zero]
           left_inv g := by ext x; simp [toInd_apply]
           right_inv h := by
             ext x i
@@ -692,11 +630,7 @@ private theorem fromInd_frobenius {D : FiniteIsocrystal.{u} σ} {D' : FiniteIsoc
   · simp only [h, ↓reduceIte] at hj
     have hg := g.hom_frobenius (y j)
     rw [pull_obj_frobenius] at hg
-    have key : ∀ m, m = (j : ℕ) + 1 →
-        D.frobenius^[m] (g.hom (y j)) = D.frobenius^[(j : ℕ) + 1] (g.hom (y j)) := by
-      rintro m rfl
-      rfl
-    rw [hj, iterate_zero_apply, hg, key f h.symm]
+    rw [hj, iterate_zero_apply, hg, Nat.succ_eq_add_one, h]
   · simp only [h, ↓reduceIte] at hj
     rw [hj]
 
@@ -708,7 +642,7 @@ def indPullAdjunction : ind hσ ⊣ pull hσ :=
     { homEquiv D' D :=
         { toFun h := ofHom (h.hom ∘ₗ IndSpace.single₀) fun v => by
             have hv := Semiconj.iterate_right h.hom_frobenius f (IndSpace.single 0 v)
-            simp only [indFrobenius_iterate_rank_single_zero] at hv
+            simp only [indFrobenius_iterate_degree_single_zero] at hv
             simpa using hv
           invFun g := ofHom (fromInd hσ g) (fromInd_frobenius hσ g)
           left_inv h := by
