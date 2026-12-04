@@ -335,7 +335,7 @@ theorems on `u' + A(t) u = f`, such as the uniqueness theorems
 `‖A(t)‖ ≤ Λ + |β| + |γ|` and Gårding's inequality holds with the constants `λ/2 > 0` and
 `λ/2 + |γ| + β²/(2λ) ≥ 0`. A weak solution satisfies `u' + A(t) u = f` by
 `TauCeti.PDE.ae_add_apply_eq_of_energyFormH1`. -/
-theorem exists_garding_of_energyFormH1 :
+theorem exists_garding_energyFormH1_of_lt :
     ∃ A : ℝ → W1p0 mu Omega 2 →L[ℝ] StrongDual ℝ (W1p0 mu Omega 2),
       0 < lam / 2 ∧ 0 ≤ lam / 2 + |gamma| + beta ^ 2 / (2 * lam) ∧
       (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ u v : W1p0 mu Omega 2,
@@ -393,7 +393,7 @@ theorem eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
   · intro t hst
     rw [le_antisymm (hst.2.trans h) hst.1, h₀]
   obtain ⟨A, hα, hβ, hA_apply, -, hA⟩ :=
-    exists_garding_of_energyFormH1 ht ha hb hc hell hb_bound hc_bound
+    exists_garding_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
   have hA₁ := ae_add_apply_eq_of_energyFormH1 hA_apply heq₁
   have hA₂ := ae_add_apply_eq_of_energyFormH1 hA_apply heq₂
   exact HasWeakLineDerivOn.eqOn_of_gelfandDual h₁ h₂ hu₁ hu₁' hu₂ hu₂' hα hβ hA hA₁ hA₂ hw₁ hae₁
@@ -432,7 +432,7 @@ theorem ae_eq_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
   rcases le_or_gt t₁ t₀ with h | ht
   · simp [Ioo_eq_empty_of_le h, Filter.EventuallyEq]
   obtain ⟨A, hα, hβ, hA_apply, -, hA⟩ :=
-    exists_garding_of_energyFormH1 ht ha hb hc hell hb_bound hc_bound
+    exists_garding_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
   have hA₁ := ae_add_apply_eq_of_energyFormH1 hA_apply heq₁
   have hA₂ := ae_add_apply_eq_of_energyFormH1 hA_apply heq₂
   exact HasWeakLineDerivOn.ae_eq_of_gelfandDual h₁ h₂ hu₁ hu₁' hu₂ hu₂' hα hβ hA hA₁ hA₂ hw₁ hae₁

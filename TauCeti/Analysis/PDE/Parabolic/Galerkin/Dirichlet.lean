@@ -143,7 +143,7 @@ theorem tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin_energyFo
     Tendsto (fun m ↦ ∫ t in Ioo t₀ t₁, ‖u t - uW m t‖ ^ 2) atTop (𝓝 0) ∧
       TendstoUniformlyOn wW w atTop (Icc t₀ t₁) := by
   obtain ⟨A, hα, hβ, hA_apply, hΛ, hG⟩ :=
-    exists_garding_of_energyFormH1 ht ha hb hc hell hb_bound hc_bound
+    exists_garding_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
   have heqA := ae_add_apply_eq_of_energyFormH1 hA_apply heq
   refine
     HasWeakLineDerivOn.tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin_eigenbasis
