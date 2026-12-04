@@ -153,7 +153,8 @@ theorem torsion_eq_rootsOfUnity_two_of_isSemireal [IsSemireal K] :
 /-- In a semireal field, the torsion order is `2`. -/
 theorem torsionOrder_eq_two_of_isSemireal [IsSemireal K] : torsionOrder K = 2 := by
   have : IsSemireal (𝓞 K) := .of_ringHom (algebraMap (𝓞 K) K)
-  rw [torsionOrder, torsion_eq_rootsOfUnity_two_of_isSemireal, card_rootsOfUnity_two two_ne_zero]
+  rw [torsionOrder, torsion_eq_rootsOfUnity_two_of_isSemireal,
+    card_rootsOfUnity_two_eq_two_iff.2 two_ne_zero]
 
 /-- In a field with a real infinite place, the torsion order is `2`. -/
 theorem torsionOrder_eq_two_of_isReal {w : InfinitePlace K} (hw : w.IsReal) :
