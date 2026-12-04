@@ -41,8 +41,10 @@ of the traces of these powers. Over a field of characteristic zero the **Lefsche
 `ζ_f = exp (∑ₙ L(fⁿ) tⁿ / n)`
 
 (`ContinuousMap.lefschetzZeta`) is a formal power series defined for every continuous map, whether
-or not its fixed points are isolated. For a space of finite CW type it is the alternating product
-of the reversed characteristic polynomials `det (1 - t f_*)` of the actions of `f` on homology:
+or not its fixed points are isolated. Homotopic maps have homotopic iterates, so it is a homotopy
+invariant as well (`ContinuousMap.lefschetzZeta_eq_of_homotopic`). For a space of finite CW type
+it is the alternating product of the reversed characteristic polynomials `det (1 - t f_*)` of the
+actions of `f` on homology:
 
 `ζ_f = ∏ₙ det (1 - t f_* | Hₙ(X; k)) ^ (-1) ^ (n + 1)`
 
@@ -68,6 +70,9 @@ dynamical zeta function of `f`; that theorem is not proved here.
   characteristic.
 * `ContinuousMap.lefschetzNumber_of_contractibleSpace`: a self-map of a contractible space has
   Lefschetz number one.
+* `ContinuousMap.lefschetzNumber_iterate_eq_of_homotopic`,
+  `ContinuousMap.lefschetzZeta_eq_of_homotopic`: homotopy invariance of the Lefschetz numbers of
+  the iterates and of the Lefschetz zeta function.
 * `ContinuousMap.lefschetzZeta_eq_prod_odd_mul_inv`: the Lefschetz zeta function is the
   alternating product of the polynomials `det (1 - t f_* | Hₙ(X; k))`.
 * `ContinuousMap.lefschetzZeta_of_contractibleSpace`: on a contractible space it is `(1 - t)⁻¹`.
@@ -185,6 +190,29 @@ private theorem lefschetzZeta_eq_subst [Algebra ℚ k] {s : Finset ℕ}
     f.lefschetzZeta k = (PowerSeries.exp k).subst (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ •
       ∑ i ∈ s, (-1) ^ i * LinearMap.trace k _ (singularHomologyMap k i f ^ n)) := by
   simp_rw [lefschetzZeta_def, lefschetzNumber_eq_sum hs, singularHomologyMap_iterate]
+
+/-- Homotopic self-maps have iterates with the same Lefschetz numbers, since the iterates of
+homotopic maps are homotopic. -/
+theorem lefschetzNumber_iterate_eq_of_homotopic {f g : C(X, X)} (H : f.Homotopic g) (n : ℕ) :
+    (⟨f^[n], f.continuous.iterate n⟩ : C(X, X)).lefschetzNumber k =
+      (⟨g^[n], g.continuous.iterate n⟩ : C(X, X)).lefschetzNumber k := by
+  refine lefschetzNumber_eq_of_homotopic ?_
+  induction n with
+  | zero => exact ContinuousMap.Homotopic.refl _
+  | succ n ih =>
+    rw [show (⟨f^[n + 1], f.continuous.iterate (n + 1)⟩ : C(X, X)) =
+        (⟨f^[n], f.continuous.iterate n⟩ : C(X, X)).comp f from
+        ContinuousMap.ext (Function.iterate_succ_apply f n),
+      show (⟨g^[n + 1], g.continuous.iterate (n + 1)⟩ : C(X, X)) =
+        (⟨g^[n], g.continuous.iterate n⟩ : C(X, X)).comp g from
+        ContinuousMap.ext (Function.iterate_succ_apply g n)]
+    exact ih.comp H
+
+/-- **Homotopy invariance of the Lefschetz zeta function.** Homotopic self-maps have the same
+Lefschetz zeta function: their iterates have the same Lefschetz numbers. -/
+theorem lefschetzZeta_eq_of_homotopic [Algebra ℚ k] {f g : C(X, X)} (H : f.Homotopic g) :
+    f.lefschetzZeta k = g.lefschetzZeta k := by
+  simp_rw [lefschetzZeta_def, lefschetzNumber_iterate_eq_of_homotopic H]
 
 /-- **The Lefschetz zeta function as a product**, stated without inverses. Let `X` have
 finite-dimensional singular homology over a field `k` of characteristic zero, vanishing outside a
