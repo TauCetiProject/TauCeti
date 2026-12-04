@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Basic
-public import TauCeti.GroupTheory.Coxeter.Parabolic.DoubleCoset
 
 /-!
 # Double-coset reduction for parabolic Hecke sandwiches
