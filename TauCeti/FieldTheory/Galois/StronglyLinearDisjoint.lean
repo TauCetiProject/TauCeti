@@ -89,31 +89,15 @@ theorem stronglyLinearDisjoint_iff_surjective :
     StronglyLinearDisjoint K ↔ Function.Surjective (restrictNormalHomISupPi K) :=
   and_iff_right (restrictNormalHomISupPi_injective K)
 
-/-- Restricting an automorphism of `⨆ i, K i` to the compositum of the subfamily indexed by `s`
-and then to a member agrees with restricting it to that member directly. -/
-@[simp]
-theorem restrictNormalHomISupPi_restrictNormalHom_inclusion (s : Set ι)
-    (σ : Gal(↥(⨆ i, K i)/k)) (i : s) :
-    restrictNormalHomISupPi (fun i : s ↦ K i)
-        ((inclusion (iSup_comp_le K ((↑) : s → ι))).restrictNormalHom σ) i =
-      restrictNormalHomISupPi K σ i := by
-  have hcomp : (inclusion (iSup_comp_le K ((↑) : s → ι))).comp
-      (inclusion (le_iSup (fun i : s ↦ K i) i)) = inclusion (le_iSup K i) :=
-    AlgHom.ext fun _ ↦ rfl
-  rw [restrictNormalHomISupPi_apply, restrictNormalHomISupPi_apply,
-    AlgHom.restrictNormalHom_restrictNormalHom, hcomp]
-
-/-- Restricting an automorphism of `Ω` to the compositum `⨆ i, K i` and then to a member agrees
-with restricting it to that member directly. -/
-@[simp]
-theorem restrictNormalHomISupPi_restrictNormalHom (σ : Gal(Ω/k)) (i : ι) :
-    restrictNormalHomISupPi K (AlgEquiv.restrictNormalHom ↥(⨆ i, K i) σ) i =
-      AlgEquiv.restrictNormalHom (K i) σ := by
-  rw [restrictNormalHomISupPi_apply, restrictNormalHom_inclusion]
-
 variable {K}
 
 namespace StronglyLinearDisjoint
+
+/-- Restriction from the compositum to the members of a strongly linearly disjoint family is
+surjective. -/
+theorem surjective (h : StronglyLinearDisjoint K) :
+    Function.Surjective (restrictNormalHomISupPi K) :=
+  (stronglyLinearDisjoint_iff_surjective K).1 h
 
 /-- The isomorphism `Gal((⨆ i, K i) / k) ≃* ∏ i, Gal(K i / k)` given by restriction to the members
 of a strongly linearly disjoint family. -/
@@ -140,7 +124,7 @@ theorem subtype (h : StronglyLinearDisjoint K) (s : Set ι) :
   classical
   refine (stronglyLinearDisjoint_iff_surjective _).2 fun σ ↦ ?_
   -- Extend `σ` by the identity outside `s`, lift to the whole compositum, and restrict back.
-  obtain ⟨τ, hτ⟩ := h.2 fun i ↦ if hi : i ∈ s then σ ⟨i, hi⟩ else 1
+  obtain ⟨τ, hτ⟩ := h.surjective fun i ↦ if hi : i ∈ s then σ ⟨i, hi⟩ else 1
   refine ⟨(inclusion (iSup_comp_le K ((↑) : s → ι))).restrictNormalHom τ, funext fun i ↦ ?_⟩
   simp [hτ]
 
@@ -154,7 +138,7 @@ theorem inf_biSup_eq_bot (h : StronglyLinearDisjoint K) {j : ι} [IsGalois k (K 
   -- Every automorphism `g` of `K j` fixes `x`: lift `g`, extended by the identity on the other
   -- members, to the compositum; that lift fixes `⨆ i ∈ I, K i`, which contains `x`.
   have hfix (g : Gal(K j/k)) : g ⟨x, hx.1⟩ = ⟨x, hx.1⟩ := by
-    obtain ⟨τ, hτ⟩ := h.2 (Pi.mulSingle j g)
+    obtain ⟨τ, hτ⟩ := h.surjective (Pi.mulSingle j g)
     have hτx : τ (inclusion (le_iSup K j) ⟨x, hx.1⟩) = inclusion (le_iSup K j) ⟨x, hx.1⟩ :=
       apply_eq_self_of_restrictNormalHomISupPi_eq_one
         (fun i hi ↦ by rw [hτ, Pi.mulSingle_eq_of_ne (ne_of_mem_of_not_mem hi hj)]) hx.2
@@ -223,7 +207,7 @@ theorem stronglyLinearDisjoint_iff_forall_finset :
     exact isClosed_biInter fun i _ ↦ isClosed_iInter fun x ↦
       (Algebra.IsIntegral.isIntegral _).isLocallyConstant_apply.isClosed_fiber _
   have hA_nonempty (s : Finset ι) : (A s).Nonempty := by
-    obtain ⟨τ, hτ⟩ := (h s).2 fun i ↦ σ i
+    obtain ⟨τ, hτ⟩ := (h s).surjective fun i ↦ σ i
     obtain ⟨τ, rfl⟩ := AlgHom.restrictNormalHom_surjective
       (inclusion (iSup_comp_le K ((↑) : ↥(s : Set ι) → ι))) τ
     exact ⟨τ, fun i hi ↦ by
@@ -251,7 +235,7 @@ theorem StronglyLinearDisjoint.linearDisjoint_biSup [Finite ι] [∀ i, FiniteDi
       (⨆ i ∈ I', K i : IntermediateField k Ω) := by
   refine linearDisjoint_biSup_of_surjective (J := Set.univ) (fun σ ↦ ?_)
     (Set.subset_univ I) (Set.subset_univ I') hII'
-  obtain ⟨τ, hτ⟩ := h.2 fun i ↦ σ ⟨i, Set.mem_univ i⟩
+  obtain ⟨τ, hτ⟩ := h.surjective fun i ↦ σ ⟨i, Set.mem_univ i⟩
   exact ⟨τ, funext fun j ↦ by rw [restrictNormalHomBiSupPi_apply, hτ]⟩
 
 /-- **The degree criterion for strong linear disjointness.** Finitely many finite Galois
