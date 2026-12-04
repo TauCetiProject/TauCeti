@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Infinite
-public import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Basis
 public import TauCeti.GroupTheory.Coxeter.Hecke.Reverse
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The reversal anti-automorphisms of the type-A Hecke algebras
@@ -266,6 +267,20 @@ theorem reverse_Tw {W : Type*} [Group W] (cs : CoxeterSystem (CoxeterMatrix.A (n
   (algEquivHeckeAlgebra R q n).injective <| by
     rw [algEquivHeckeAlgebra_reverse, algEquivHeckeAlgebra_Tw, algEquivHeckeAlgebra_Tw,
       CoxeterMatrix.HeckeAlgebra.reverse_Tw]
+
+/-- Reversal inverts the group element indexing each PBW coordinate. -/
+@[simp↓]
+theorem basisTw_repr_reverse {W : Type*} [Group W]
+    (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)
+    (x : TypeAHeckeAlgebra R q n) (w : W) :
+    (basisTw q cs).repr (reverse q x) w = (basisTw q cs).repr x w⁻¹ := by
+  have h (y : TypeAHeckeAlgebra R q n) :
+      (CoxeterMatrix.HeckeAlgebra.basisTw _ cs).repr (algEquivHeckeAlgebra R q n y) =
+        (basisTw q cs).repr y :=
+    Module.Basis.repr_map_eq_of_map_basis (basisTw q cs) _
+      (algEquivHeckeAlgebra R q n).toLinearMap (fun v => by simp) y
+  simpa only [← algEquivHeckeAlgebra_reverse, h] using
+    CoxeterMatrix.HeckeAlgebra.basisTw_repr_reverse cs (algEquivHeckeAlgebra R q n x) w
 
 /-- The reversal is an involution. -/
 @[simp]
