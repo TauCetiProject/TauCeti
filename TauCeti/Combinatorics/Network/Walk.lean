@@ -511,6 +511,7 @@ theorem exists_eq_comp_comp_of_not_isPath {s t : V} {p : ArrowWalk Q s t} (hp : 
 /-- Induction on closed walks by splitting off positive-length closed subwalks.
 It suffices to handle the empty walk, a path with its closing arrow, and insertion of a
 closed subwalk into another nonempty closed walk. -/
+@[elab_as_elim]
 theorem closed_induction {motive : ∀ a : V, ArrowWalk Q a a → Prop}
     (nil : ∀ a, motive a (.nil a))
     (cycle : ∀ {a b} (p : ArrowWalk Q a b) (e : Q b a), p.IsPath → motive a (p.cons e))
