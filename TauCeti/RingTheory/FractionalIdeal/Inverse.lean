@@ -10,8 +10,9 @@ public import Mathlib.RingTheory.FractionalIdeal.Inverse
 /-!
 # Inversion of fractional ideals
 
-Using Mathlib's fractional-ideal division, `FractionalIdeal.inv_mul_of_isUnit` shows how
-the inverse of an arbitrary fractional ideal changes under multiplication by an invertible ideal.
+`FractionalIdeal.mul_inv_of_isUnit` states that `(J * I)⁻¹ = J⁻¹ * I⁻¹`
+for invertible `J` and arbitrary `I`. This describes how inversion changes
+when a fractional ideal is rescaled by an invertible factor.
 -/
 
 public section
@@ -24,7 +25,7 @@ variable {R K : Type*} [CommRing R] [IsDomain R] [Field K] [Algebra R K] [IsFrac
 
 /-- Multiplication by an invertible fractional ideal `J` transforms the inverse of `I` by
 multiplication by `J⁻¹`, even when `I` is not invertible. -/
-theorem inv_mul_of_isUnit (I : FractionalIdeal R⁰ K) {J : FractionalIdeal R⁰ K}
+theorem mul_inv_of_isUnit (I : FractionalIdeal R⁰ K) {J : FractionalIdeal R⁰ K}
     (hJ : IsUnit J) : (J * I)⁻¹ = J⁻¹ * I⁻¹ := by
   have hcancel : J * J⁻¹ = 1 := (mul_inv_cancel_iff_isUnit K).mpr hJ
   have hrecover (L : FractionalIdeal R⁰ K) : J⁻¹ * (J * L) = L := by
