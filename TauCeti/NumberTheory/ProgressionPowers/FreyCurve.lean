@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FreyCurve.Basic
 public import TauCeti.NumberTheory.ProgressionPowers.Basic
+import TauCeti.Data.Nat.Prime.Basic
 
 /-!
 # The Frey curve of a progression triple
@@ -43,7 +44,8 @@ every prime `p` at least the length, so `ℓ` divides the valuation of `Δ` at `
 * `PrimitiveSolution.isElliptic_progressionFreyCurve`: the Frey curve of a progression triple of a
   primitive solution is elliptic.
 * `PrimitiveSolution.tripleGcd_pos`: the normalizing gcd of such a triple is positive.
-* `padicValRat_progressionFreyCurve_Δ`: at an odd prime, `v_p(Δ) = 2 (v_p(a) + v_p(b) + v_p(c))`.
+* `padicValRat_progressionFreyCurve_Δ`: at an odd prime, when `a b c ≠ 0`,
+  `v_p(Δ) = 2 (v_p(a) + v_p(b) + v_p(c))`.
 * `dvd_padicValRat_progressionFreyCurve_Δ`: at a prime at least the length, `ℓ` divides the
   valuation of the discriminant.
 
@@ -174,6 +176,12 @@ theorem tripleCoeffB_eq_neg_add (hs : i + h = 2 * j) :
     tripleCoeffB n d i j h = -(tripleCoeffA n d i j h + tripleCoeffC n d i j h) := by
   linear_combination tripleCoeffA_add_tripleCoeffB_add_tripleCoeffC (n := n) (d := d) hs
 
+/-- A common divisor of `tᵢ`, `2 tⱼ` and `tₕ` divides the normalizing gcd. -/
+theorem dvd_tripleGcd {e : ℤ} (hi : e ∣ n.progressionTerm d i)
+    (hj : e ∣ 2 * n.progressionTerm d j) (hh : e ∣ n.progressionTerm d h) :
+    e ∣ tripleGcd n d i j h :=
+  Int.dvd_coe_gcd hi (Int.dvd_coe_gcd hj hh)
+
 /-- A common divisor of the three normalized coefficients is a unit. -/
 private theorem isUnit_of_dvd_tripleCoeff (hg : tripleGcd n d i j h ≠ 0) {e : ℤ}
     (ha : e ∣ tripleCoeffA n d i j h) (hb : e ∣ tripleCoeffB n d i j h)
@@ -191,7 +199,7 @@ private theorem isUnit_of_dvd_tripleCoeff (hg : tripleGcd n d i j h ≠ 0) {e : 
     exact mul_dvd_mul_left g hc
   have hdvd : g * e ∣ g * 1 := by
     rw [mul_one]
-    exact Int.dvd_coe_gcd h1 (Int.dvd_coe_gcd h2 h3)
+    exact dvd_tripleGcd h1 h2 h3
   exact isUnit_of_dvd_one ((mul_dvd_mul_iff_left hg').mp hdvd)
 
 /-- The first two normalized coefficients are coprime unless the three terms vanish. -/
@@ -287,14 +295,8 @@ theorem PrimitiveSolution.tripleGcd_pos (hS : PrimitiveSolution n d k y ℓ)
 
 /-! ### Valuations of the discriminant at large primes -/
 
-/-- An odd prime does not divide a power of `2`. -/
-private theorem not_dvd_two_pow {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (m : ℕ) :
-    ¬ (p : ℤ) ∣ 2 ^ m := by
-  exact_mod_cast fun h ↦ hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp
-    (hp.dvd_of_dvd_pow h))
-
-/-- At an odd prime, the valuation of the discriminant of the Frey curve of a progression triple
-is twice the sum of the valuations of the normalized coefficients. -/
+/-- At an odd prime, when `a b c ≠ 0`, the valuation of the discriminant of the Frey curve of a
+progression triple is twice the sum of the valuations of the normalized coefficients. -/
 theorem padicValRat_progressionFreyCurve_Δ (hs : i + h = 2 * j) {p : ℕ} [Fact p.Prime]
     (hp2 : p ≠ 2)
     (habc : tripleCoeffA n d i j h * tripleCoeffB n d i j h * tripleCoeffC n d i j h ≠ 0) :
@@ -303,8 +305,9 @@ theorem padicValRat_progressionFreyCurve_Δ (hs : i + h = 2 * j) {p : ℕ} [Fact
         padicValInt p (tripleCoeffC n d i j h)) := by
   obtain ⟨⟨ha, hb⟩, hc⟩ := (mul_ne_zero_iff.mp habc).imp_left mul_ne_zero_iff.mp
   have h16 : padicValRat p 16 = 0 := by
+    have h2 : ¬ (p : ℤ) ∣ 2 ^ 4 := by exact_mod_cast (Fact.out : p.Prime).not_dvd_two_pow hp2 4
     have := padicValRat.of_int (p := p) (z := 2 ^ 4)
-    rw [padicValInt.eq_zero_of_not_dvd (not_dvd_two_pow Fact.out hp2 4)] at this
+    rw [padicValInt.eq_zero_of_not_dvd h2] at this
     simpa using this
   rw [progressionFreyCurve_Δ hs]
   simp [padicValRat.mul, padicValRat.pow, h16, ha, hb, hc]
@@ -338,7 +341,8 @@ theorem dvd_padicValRat_progressionFreyCurve_Δ (hgcd : n.gcd d = 1)
   have hc : (ℓ : ℤ) ∣ padicValInt p (tripleCoeffC n d i j h) := by
     rw [← padicValInt.mul_of_not_dvd_left hg, tripleGcd_mul_tripleCoeffC]
     exact hval h hm'.2.2.1
-  have h2 : ¬ (p : ℤ) ∣ -2 := by simpa using not_dvd_two_pow hp hp2 1
+  have h2 : ¬ (p : ℤ) ∣ -2 := by
+    simpa [Int.natCast_dvd_ofNat] using hp.not_dvd_two_pow hp2 1
   have hb : (ℓ : ℤ) ∣ padicValInt p (tripleCoeffB n d i j h) := by
     rw [← padicValInt.mul_of_not_dvd_left hg, tripleGcd_mul_tripleCoeffB, neg_mul_eq_neg_mul,
       padicValInt.mul_of_not_dvd_left h2]
