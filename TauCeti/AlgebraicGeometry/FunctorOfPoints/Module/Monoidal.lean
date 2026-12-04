@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ExtendScalars
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Basic
+public import TauCeti.CategoryTheory.Monoidal.EqToHom
 
 /-!
 # Tensor products of modules over a functor
@@ -44,13 +45,6 @@ namespace Module
 
 variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
 
-omit [CommRing R] in
-private lemma eqToHom_tensorHom_eqToHom {C : Type*} [Category* C] [MonoidalCategory C]
-    {X X' Y Y' : C} (h₁ : X = X') (h₂ : Y = Y') (h₃ : X ⊗ Y = X' ⊗ Y') :
-    eqToHom h₁ ⊗ₘ eqToHom h₂ = eqToHom h₃ := by
-  subst h₁ h₂
-  simp
-
 /-- The pointwise tensor product of two modules over `F`. -/
 @[simps obj, implicit_reducible]
 noncomputable def tensorObj (M N : Module F) : Module F where
@@ -65,7 +59,7 @@ noncomputable def tensorObj (M N : Module F) : Module F where
     -- Abstract the unitor, whose statement only typechecks up to unfolding.
     generalize ModuleCat.extendScalarsId'
       (rfl : ((𝟙 A : A ⟶ A).hom : A →+* A) = RingHom.id A) = e at key ⊢
-    rw [reassoc_of% key, eqToHom_tensorHom_eqToHom (by simp) (by simp)]
+    rw [reassoc_of% key, TauCeti.eqToHom_tensorHom_eqToHom (by simp) (by simp)]
   baseChange_comp {A B C} φ ψ x := by
     have key := ModuleCat.δ_extendScalarsComp'_hom_app (φ.hom : A →+* B) (ψ.hom : B →+* C)
       ((φ ≫ ψ).hom : A →+* C) rfl (M.obj x) (N.obj x)
@@ -75,7 +69,7 @@ noncomputable def tensorObj (M N : Module F) : Module F where
     -- Abstract the compositor, whose statement only typechecks up to unfolding.
     generalize ModuleCat.extendScalarsComp' (φ.hom : A →+* B) (ψ.hom : B →+* C)
       ((φ ≫ ψ).hom : A →+* C) rfl = c at key ⊢
-    rw [reassoc_of% key, δ_natural_assoc, eqToHom_tensorHom_eqToHom (by simp) (by simp)]
+    rw [reassoc_of% key, δ_natural_assoc, TauCeti.eqToHom_tensorHom_eqToHom (by simp) (by simp)]
 
 variable {M M' N N' P : Module F}
 
