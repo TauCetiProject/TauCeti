@@ -82,10 +82,9 @@ theorem cgf_le_of_entropy_le [IsProbabilityMeasure μ] (hX : Integrable X μ) {v
         ((∫ ω, X ω * exp (s * X ω) ∂μ) / mgf X μ s - m) s := by
     have hi : s ∈ interior (integrableExpSet X μ) :=
       interior_mono (fun r hr ↦ hint r hr) (by rwa [interior_Ioi])
-    have hcgf : cgf X μ = fun r ↦ log (mgf X μ r) := funext fun r ↦ by rw [cgf]
-    have := ((hasDerivAt_mgf hi).log (mgf_pos (hint s hs)).ne').sub
-      ((hasDerivAt_id' s).mul_const m)
-    rwa [one_mul, ← hcgf] at this
+    have h := (analyticAt_cgf hi).differentiableAt.hasDerivAt
+    rw [deriv_cgf hi] at h
+    exact (h.sub ((hasDerivAt_id' s).mul_const m)).congr_deriv (by rw [one_mul])
   have hlim : Tendsto (fun s ↦ (cgf X μ s - s * m) / s) (𝓝[>] 0) (𝓝 0) := by
     have h := (tendsto_cgf_div_nhdsGT_zero hX one_pos (by simpa using hint 1 one_pos)).sub_const m
     rw [sub_self] at h
