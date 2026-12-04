@@ -112,6 +112,29 @@ theorem IsComplexLinearMap.isComplexPositiveDetLine_iff (hF : IsComplexLinearMap
       hF.toComplexLinearMap.IsComplexPositiveDetLine z :=
   Iff.rfl
 
+/-- The complex orientation of the determinant line of `F`, read through the explicit
+identification `LinearMap.detLineCongrOfEq` of the determinant lines of `F` and of the real map
+underlying the complex-linear map `F`
+(`TauCeti.IsComplexLinearMap.restrictScalars_toComplexLinearMap`). -/
+theorem IsComplexLinearMap.isComplexPositiveDetLine_iff_detLineCongrOfEq
+    (hF : IsComplexLinearMap J J' F) (z : F.detLine) :
+    hF.IsComplexPositiveDetLine z ↔
+      letI := J.complexModule
+      letI := J'.complexModule
+      letI := J.complexModule_isScalarTower
+      letI := J'.complexModule_isScalarTower
+      hF.toComplexLinearMap.IsComplexPositiveDetLine
+        (LinearMap.detLineCongrOfEq hF.restrictScalars_toComplexLinearMap.symm z) := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  -- The real map underlying `hF.toComplexLinearMap` is `F` by definition, across the
+  -- `restrictScalars` wrapper and the real module structures induced by `J` and `J'`, so the
+  -- identification `detLineCongrOfEq` is the identity (`LinearMap.detLineCongrOfEq_rfl`).
+  exact iff_of_eq
+    (congrArg _ (LinearEquiv.congr_fun (LinearMap.detLineCongrOfEq_rfl (f := F)) z).symm)
+
 /-- **Complex coordinates of the kernel read off the complex orientation.** Let `F` intertwine the
 almost complex structures `J` and `J'` and be onto, and let `e` be a real isomorphism from the
 kernel of `F` to a complex vector space `K` with `e (J v) = i • e v`. Then an element of the
@@ -450,18 +473,8 @@ theorem IsComplexLinearMap.IsComplexPositiveDetLine.detLineProdMapEquiv_symm_tmu
   -- definition, and unfolding that inside the direct sum is expensive.
   have hf := hF.restrictScalars_toComplexLinearMap
   have hg := hG.restrictScalars_toComplexLinearMap
-  have hz₀ :
-      hF.toComplexLinearMap.IsComplexPositiveDetLine (LinearMap.detLineCongrOfEq hf.symm z) := by
-    have k : LinearMap.detLineCongrOfEq hf.symm z = z :=
-      LinearEquiv.congr_fun (LinearMap.detLineCongrOfEq_rfl (f := F)) z
-    rw [k]
-    exact (hF.isComplexPositiveDetLine_iff z).1 hz
-  have hw₀ :
-      hG.toComplexLinearMap.IsComplexPositiveDetLine (LinearMap.detLineCongrOfEq hg.symm w) := by
-    have k : LinearMap.detLineCongrOfEq hg.symm w = w :=
-      LinearEquiv.congr_fun (LinearMap.detLineCongrOfEq_rfl (f := G)) w
-    rw [k]
-    exact (hG.isComplexPositiveDetLine_iff w).1 hw
+  have hz₀ := (hF.isComplexPositiveDetLine_iff_detLineCongrOfEq z).1 hz
+  have hw₀ := (hG.isComplexPositiveDetLine_iff_detLineCongrOfEq w).1 hw
   -- For the product complex module structures, their direct sum is complex positive.
   have hsum := hz₀.detLineCongrOfEq_detLineProdMapEquiv_symm_tmul
     (h := hF.toComplexLinearMap.prodMap hG.toComplexLinearMap) (LinearMap.ext fun _ ↦ rfl) hw₀
