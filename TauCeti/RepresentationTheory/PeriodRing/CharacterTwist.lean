@@ -45,6 +45,12 @@ open scoped TensorProduct Polynomial
 
 namespace Representation
 
+private lemma baseChangeHom_apply {F B M : Type*} [CommSemiring F] [Semiring B] [Algebra F B]
+    [AddCommMonoid M] [Module F M] (f : Module.End F M) :
+    Module.End.baseChangeHom F B M f = f.baseChange B :=
+  -- `Module.End.baseChangeHom` is defined via `AlgHom.ofLinearMap` on `LinearMap.baseChangeHom`.
+  rfl
+
 section CharacterTwist
 
 variable {F G : Type*} (B E : Type*) {R V : Type*} [Field F] [Monoid G]
@@ -136,19 +142,11 @@ theorem eval₂_periodLinearExt_eq_zero_of_characterTwist (hμ : ∀ g a, ρ_μ 
   have hc : ρ_μ.periodLinearExt B E hbij_μ (ρ_μ.periodInvariantsEnd B E φ f_μ hφE hmem_μ)
       ((1 : B) ⊗ₜ[F] (1 : R)) = (1 : B) ⊗ₜ[F] c := by
     rw [eval₂_sub, eval₂_X, eval₂_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply,
-      sub_eq_zero] at hkill_μ
-    have hbc : Module.End.baseChangeHom F B R (Algebra.lsmul F F R c) =
-        (Algebra.lsmul F F R c).baseChange B :=
-      (LinearMap.congr_fun (AlgHom.toLinearMap_ofLinearMap (LinearMap.baseChangeHom F B R R)
-        (LinearMap.baseChange_one F R) LinearMap.baseChange_mul) _).trans
-        (LinearMap.baseChangeHom_apply F B R R _)
-    simpa [hbc] using LinearMap.congr_fun hkill_μ ((1 : B) ⊗ₜ[F] (1 : R))
+      baseChangeHom_apply, sub_eq_zero] at hkill_μ
+    simpa using LinearMap.congr_fun hkill_μ ((1 : B) ⊗ₜ[F] (1 : R))
   have hval : ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom c =
       (Algebra.lsmul F F V c).baseChange B := by
-    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply]
-    exact (LinearMap.congr_fun (AlgHom.toLinearMap_ofLinearMap (LinearMap.baseChangeHom F B V V)
-      (LinearMap.baseChange_one F V) LinearMap.baseChange_mul) _).trans
-      (LinearMap.baseChangeHom_apply F B V V _)
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply, baseChangeHom_apply]
   have hcomm : Commute
       (((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom c)
       (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) := by
