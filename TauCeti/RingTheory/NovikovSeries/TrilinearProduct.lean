@@ -144,8 +144,8 @@ theorem coeff_trilinearProduct_single_zero_right (a : NovikovSeries V H N) (y : 
   rw [trilinearProduct_apply, convolutionₗ_apply, coeff_convolution_single_zero_right,
     coeff_convolutionₗ_eq_sum _ (s := (finite_setOf_add_eq Ω a h).toFinset)
       (fun q hq => ((Set.Finite.mem_toFinset _).1 hq).1) fun A u hAu hA hu =>
-        (Set.Finite.mem_toFinset _).2 ⟨hAu, fun hΩ => hA (by
-          rw [coeff_mapLinearEquiv, hΩ, map_zero]), hu⟩]
+        (Set.Finite.mem_toFinset _).2
+          ⟨hAu, fun hΩ => hA ((coeff_mapLinearEquiv_eq_zero_iff _ _ _).2 hΩ), hu⟩]
   simp
 
 /-- **A constant series on the left.** The coefficient of `x ⋆ b` at `h`, for a constant series
@@ -164,8 +164,7 @@ theorem coeff_trilinearProduct_single_zero_left (x : V) (b : NovikovSeries W H N
   rw [trilinearProduct_apply,
     coeff_convolutionₗ_eq_sum _ (s := (finite_setOf_add_eq Ω b h).toFinset)
       (fun q hq => ((Set.Finite.mem_toFinset _).1 hq).1) fun A u hAu hA hu =>
-      (Set.Finite.mem_toFinset _).2 ⟨hAu, fun hΩ => hA (by
-        rw [hx, hΩ, map_zero, LinearMap.zero_apply]), hu⟩]
+      (Set.Finite.mem_toFinset _).2 ⟨hAu, fun hΩ => hA (by simp [hx, hΩ]), hu⟩]
   simp [hx]
 
 /-- **The product of constant series.** The coefficient of `q^A` in the product of the constant
@@ -216,8 +215,8 @@ theorem coeff_trilinearProduct (a : NovikovSeries V H N) (b : NovikovSeries W H 
   have hT : (finite_setOf_add_add_eq (mapLinearEquiv p.trilinearProduct Ω) a b h).toFinset =
       (finite_setOf_add_add_eq Ω a b h).toFinset := by
     ext t
-    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, coeff_mapLinearEquiv, ne_eq,
-      LinearEquiv.map_eq_zero_iff]
+    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq,
+      coeff_mapLinearEquiv_eq_zero_iff]
   rw [trilinearProduct_apply, convolutionₗ_apply, convolutionₗ_apply,
     coeff_convolution_convolution_eq_sum, hT]
   simp
