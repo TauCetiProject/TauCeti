@@ -106,7 +106,7 @@ theorem exists_aut_gen_eq_iff [Finite ι] [NeZero (2 : K)]
   refine ⟨fun ⟨σ, hσ⟩ S hS ↦ prod_eq_one_of_aut_gen_eq hroot hσ hS, fun hε ↦ ?_⟩
   -- A maximal independent subfamily `s` of the square classes spans all of them, and the roots it
   -- indexes generate `M`; realise the signs `ε` on `s`.
-  obtain ⟨s, hs, hmem, hfield⟩ := exists_linearIndepOn_squareClass_adjoin_eq hroot
+  obtain ⟨s, hs, hspan, hfield⟩ := exists_linearIndepOn_squareClass_adjoin_eq hroot
   obtain ⟨σ, hσ⟩ := exists_aut_gen_eq_on hroot hs hfield ε
   -- The signs `η` by which `σ` acts on the generators agree with `ε` on `s`.
   let η i : ℤˣ := (-1) ^ (signPattern root σ i).val
@@ -120,7 +120,8 @@ theorem exists_aut_gen_eq_iff [Finite ι] [NeZero (2 : K)]
   refine ⟨σ, fun i ↦ ?_⟩
   -- Off `s`, `dᵢ` times a subproduct over `s` is a square, and both sign patterns satisfy the sign
   -- condition there.
-  obtain ⟨T, hTs, hsq⟩ := squareClass_mem_span_image_iff.1 (hmem i)
+  obtain ⟨T, hTs, hsq⟩ :=
+    squareClass_mem_span_image_iff.1 (hspan.ge (Submodule.subset_span ⟨i, rfl⟩))
   by_cases hiT : i ∈ T
   · rw [hη, hs_eq i (hTs hiT)]
   have hsq' : IsSquare (∏ j ∈ insert i T, (d j : K)) := by

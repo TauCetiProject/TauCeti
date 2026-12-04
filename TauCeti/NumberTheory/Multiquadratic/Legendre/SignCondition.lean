@@ -125,17 +125,14 @@ private theorem exists_maximal_independent [Finite ι] (d : ι → ℤ) (hd : �
       (∀ S : Finset s, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ))) ∧
       ∀ i, ∃ T : Finset ι, ↑T ⊆ s ∧ IsSquare ((d i : ℚ) * ∏ j ∈ T, (d j : ℚ)) := by
   classical
-  -- Extend the empty family to an independent set `s` of indices whose classes span every class.
-  obtain ⟨s, -, -, hspan, hs⟩ := exists_linearIndepOn_extension
-    (linearIndepOn_empty (ZMod 2) fun i ↦ squareClass (ratUnits d hd i)) (Set.empty_subset Set.univ)
+  obtain ⟨s, hs, hspan⟩ := exists_linearIndepOn_squareClass_span_eq (ratUnits d hd)
   let := Fintype.ofFinite s
   refine ⟨s, ?_, fun S hS hsq ↦ ?_, fun i ↦ ?_⟩
-  · rw [← Set.image_univ, le_antisymm (Submodule.span_le.2 hspan)
-      (Submodule.span_mono (Set.image_mono (Set.subset_univ s))),
-      Set.image_eq_range, finrank_span_eq_card hs, Nat.card_eq_fintype_card]
+  · rw [← hspan, Set.image_eq_range, finrank_span_eq_card hs, Nat.card_eq_fintype_card]
   · exact (linearIndependent_squareClass_iff fun i : s ↦ ratUnits d hd i).1 hs S hS
       (by simpa [← Units.isSquare_coe_iff] using hsq)
-  · obtain ⟨T, hT, hsq⟩ := squareClass_mem_span_image_iff.1 (hspan ⟨i, trivial, rfl⟩)
+  · obtain ⟨T, hT, hsq⟩ :=
+      squareClass_mem_span_image_iff.1 (hspan.ge (Submodule.subset_span ⟨i, rfl⟩))
     exact ⟨T, hT, by simpa [← Units.isSquare_coe_iff] using hsq⟩
 
 /-- Under the sign condition, if the symbols `(d k/n)` are the signs `ε k` on a subfamily `s`, then
