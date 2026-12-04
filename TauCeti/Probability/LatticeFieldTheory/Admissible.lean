@@ -12,6 +12,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Admissible single-site measures
@@ -82,15 +83,6 @@ theorem isAdmissible_iff_integrableExpSet :
 @[simp]
 theorem isAdmissible_zero : IsAdmissible (0 : Measure ℝ) :=
   fun _ ↦ integrable_zero_measure
-
-/-- `exp ∘ f` is integrable when `f` is a.e.-measurable and bounded above a.e. by `g + b` for a
-function `g` with `exp ∘ g` integrable. -/
-private theorem integrable_exp_of_ae_le_add {μ : Measure ℝ} {f g : ℝ → ℝ} (hf : AEMeasurable f μ)
-    (hg : Integrable (fun φ ↦ Real.exp (g φ)) μ) (b : ℝ) (hfg : ∀ᵐ φ ∂μ, f φ ≤ g φ + b) :
-    Integrable (fun φ ↦ Real.exp (f φ)) μ := by
-  refine (hg.const_mul (Real.exp b)).mono' (by fun_prop) (hfg.mono fun φ hφ ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
-  exact Real.exp_le_exp.mpr (by linarith)
 
 namespace IsAdmissible
 
