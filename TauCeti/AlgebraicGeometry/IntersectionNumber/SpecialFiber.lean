@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 public import TauCeti.AlgebraicGeometry.SpecialFiber.LinearEquivalence
-import TauCeti.AlgebraicGeometry.Curves.Normalization
 
 /-!
 # The special fibre of a regular model is numerically trivial
@@ -161,10 +160,6 @@ theorem intersectionNumber_self_nonpos_of_base_eq_closedPoint (hη : toBase (gen
   refine nonpos_of_mul_nonpos_right ?_ (Nat.cast_pos.mpr hm)
   rw [toBase.specialFiberMultiplicity_mul_intersectionNumber_self k hη hπ hj, neg_nonpos]
   -- Every other component meets `Cⱼ` nonnegatively.
-  let C := (vanishingIdeal ⟨closure {(j : X)}, isClosed_closure⟩).subscheme
-  have hC := (relativeDimensionLE_iff_of_field (C ↘ Spec (.of k))).mp
-    (inferInstance : RelativeDimensionLE 1 (C ↘ Spec (.of k)))
-  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hC
   classical
   exact Finset.sum_nonneg fun η hη' ↦ mul_nonneg (Nat.cast_nonneg _)
     (LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_nonneg_of_ne k
