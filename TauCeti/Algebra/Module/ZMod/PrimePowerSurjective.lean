@@ -42,7 +42,7 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, 
 Copyright 2026 Anthropic, PBC), `grh/src/New/Congruences/FirstOrder/TrianglePrimes.lean`
 (`New.Selmer.surjective_of_linearIndependent_cast`), generalized by dropping `[Fact p.Prime]`,
 `0 < ν`, and `[Finite ι]` from the lifting criterion (replacing Nakayama's lemma by direct
-nilpotent induction on `p ^ k`), weakening `[Group A]` to `[AddZero A]` (and `AddSubgroup` to
+nilpotent induction on `p ^ k`), weakening `[Group A]` to `[AddZeroClass A]` (and `AddSubgroup` to
 `AddSubmonoid`), and dropping `0 < ν` and `[Fintype ι]` (to `[Finite ι]`) in the
 linear-independence corollary.
 -/
@@ -96,57 +96,42 @@ theorem AddSubmonoid.eq_top_of_surjective_cast {p ν : ℕ} {ι : Type*}
 
 /-- An additive homomorphism `f : A →+ ι → ZMod (p ^ ν)` is surjective if its reduction modulo `p`
 is surjective. -/
-theorem AddMonoidHom.surjective_of_surjective_cast {p ν : ℕ} {A ι : Type*} [AddZero A]
+theorem AddMonoidHom.surjective_of_surjective_cast {p ν : ℕ} {A ι : Type*} [AddZeroClass A]
     (f : A →+ ι → ZMod (p ^ ν))
     (hsurj : Function.Surjective fun a i ↦ ((f a i).cast : ZMod p)) :
-    Function.Surjective f := by
-  let S : AddSubmonoid (ι → ZMod (p ^ ν)) :=
-    { carrier := Set.range f
-      zero_mem' := ⟨0, f.map_zero⟩
-      add_mem' := by rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩; exact ⟨a + b, f.map_add a b⟩ }
-  have htop : S = ⊤ := S.eq_top_of_surjective_cast fun v ↦ by
-    obtain ⟨a, ha⟩ := hsurj v
-    exact ⟨⟨f a, a, rfl⟩, ha⟩
-  intro v
-  have hv : v ∈ S := htop.symm ▸ AddSubmonoid.mem_top v
-  exact hv
+    Function.Surjective f :=
+  AddMonoidHom.mrange_eq_top.mp <| (AddMonoidHom.mrange f).eq_top_of_surjective_cast fun v ↦
+    let ⟨a, ha⟩ := hsurj v
+    ⟨⟨f a, AddMonoidHom.mem_mrange.mpr ⟨a, rfl⟩⟩, ha⟩
 
 /-- For a prime `p` and a finite family `ψ : ι → A →+ ZMod (p ^ ν)` of additive homomorphisms, if
 their reductions modulo `p` are `ZMod p`-linearly independent, then `fun a i ↦ ψ i a` is
 surjective onto `ι → ZMod (p ^ ν)`. -/
 theorem LinearIndependent.surjective_pi_of_cast {p ν : ℕ} [Fact p.Prime] {A ι : Type*}
-    [AddZero A] [Finite ι] {ψ : ι → A →+ ZMod (p ^ ν)}
+    [AddZeroClass A] [Finite ι] {ψ : ι → A →+ ZMod (p ^ ν)}
     (h : LinearIndependent (ZMod p) fun i a ↦ ((ψ i a).cast : ZMod p)) :
     Function.Surjective fun a i ↦ ψ i a := by
   rcases Nat.eq_zero_or_pos ν with rfl | hν
   · have : Subsingleton (ZMod (p ^ 0)) := by rw [pow_zero]; infer_instance
     exact fun v ↦ ⟨0, Subsingleton.elim _ v⟩
-  let f : A →+ ι → ZMod (p ^ ν) :=
-    { toFun := fun a i ↦ ψ i a
-      map_zero' := funext fun i ↦ (ψ i).map_zero
-      map_add' := fun a b ↦ funext fun i ↦ (ψ i).map_add a b }
+  let f : A →+ ι → ZMod (p ^ ν) := AddMonoidHom.pi ψ
   refine f.surjective_of_surjective_cast ?_
-  let red : ZMod (p ^ ν) →+* ZMod p := ZMod.castHom (dvd_pow_self p hν.ne') (ZMod p)
-  have hred (x : ZMod (p ^ ν)) : red x = x.cast := ZMod.castHom_apply x
-  let S₁ : AddSubmonoid (ι → ZMod p) :=
-    { carrier := Set.range fun a i ↦ ((ψ i a).cast : ZMod p)
-      zero_mem' := ⟨0, funext fun i ↦ by dsimp only; rw [← hred, (ψ i).map_zero, map_zero]; rfl⟩
-      add_mem' := by
-        rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
-        refine ⟨a + b, funext fun i ↦ ?_⟩
-        dsimp only
-        rw [← hred, (ψ i).map_add, map_add, hred, hred]
-        rfl }
+  let red : ZMod (p ^ ν) →+ ZMod p :=
+    (ZMod.castHom (dvd_pow_self p hν.ne') (ZMod p)).toAddMonoidHom
+  let g : A →+ ι → ZMod p := AddMonoidHom.pi fun i ↦ red.comp (ψ i)
+  have hg (a : A) : g a = fun i ↦ ((ψ i a).cast : ZMod p) :=
+    funext fun i ↦ by simp [g, red, ZMod.castHom_apply]
   let M : Submodule (ZMod p) (ι → ZMod p) :=
-    { carrier := S₁
-      zero_mem' := S₁.zero_mem
-      add_mem' := fun ha hb ↦ S₁.add_mem ha hb
+    { AddMonoidHom.mrange g with
       smul_mem' := fun c x hx ↦ by
         have hc : c • x = c.val • x := by ext i; simp [nsmul_eq_mul]
         rw [hc]
-        exact S₁.nsmul_mem hx c.val }
+        exact (AddMonoidHom.mrange g).nsmul_mem hx c.val }
   have hspan : (⊤ : Submodule (ZMod p) (ι → ZMod p)) ≤ M := by
     rw [← span_flip_eq_top_iff_linearIndependent.2 h, Submodule.span_le]
     rintro _ ⟨a, rfl⟩
-    exact ⟨a, rfl⟩
-  exact fun v ↦ hspan Submodule.mem_top
+    exact (Submodule.mem_mk _).mpr (AddMonoidHom.mem_mrange.mpr ⟨a, hg a⟩)
+  intro v
+  obtain ⟨a, ha⟩ := AddMonoidHom.mem_mrange.mp <|
+    (Submodule.mem_mk _).mp (hspan (Submodule.mem_top (x := v)))
+  exact ⟨a, by simpa only [f, AddMonoidHom.pi_apply, hg] using ha⟩
