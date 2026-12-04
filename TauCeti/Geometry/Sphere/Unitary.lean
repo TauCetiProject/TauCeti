@@ -36,6 +36,8 @@ to `-1`.
 
 * `Unitary.linearIsometryEquiv_smul_unitSphere`: on the sphere, a unitary operator and the
   corresponding linear isometry equivalence act in the same way.
+* `Unitary.coe_symm_linearIsometryEquiv_smul_sphere`: on any sphere centred at zero, the unitary
+  operator corresponding to a linear isometry equivalence `e` acts as `e`.
 * `Unitary.isPretransitive_unitSphere`: the action is transitive.
 * `TauCeti.isPretransitive_specialOrthogonalGroup_sphere`: over `ℝ` and away from dimension one,
   the special orthogonal group acts transitively on every sphere centred at zero.
@@ -56,6 +58,15 @@ theorem linearIsometryEquiv_smul_unitSphere (U : unitary (E →L[𝕜] E)) (x : 
   Subtype.ext <| by
     rw [TauCeti.Sphere.coe_smul_of_isIsometricSMul, LinearIsometryEquiv.coe_smul_unitSphere]
     exact congr($(coe_linearIsometryEquiv_apply U) (x : E))
+
+variable {r : ℝ} in
+/-- On a sphere centred at zero, the unitary operator corresponding to a linear isometry
+equivalence `e` acts as `e`. -/
+theorem coe_symm_linearIsometryEquiv_smul_sphere (e : E ≃ₗᵢ[𝕜] E) (x : sphere (0 : E) r) :
+    ((linearIsometryEquiv.symm e • x : sphere (0 : E) r) : E) = e x := by
+  rw [TauCeti.Sphere.coe_smul_of_isIsometricSMul, Submonoid.smul_def, ContinuousLinearMap.smul_def,
+    coe_symm_linearIsometryEquiv_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv]
 
 /-- The unitary group of `E →L[𝕜] E` acts transitively on the unit sphere of `E`. -/
 instance isPretransitive_unitSphere :
@@ -81,8 +92,6 @@ instance isPretransitive_specialOrthogonalGroup_sphere [Fact (Module.finrank ℝ
     refine ⟨⟨Unitary.linearIsometryEquiv.symm e, by
       rw [mem_specialOrthogonalGroup_iff, Unitary.det_coe_symm_linearIsometryEquiv, he]⟩,
       Subtype.ext ?_⟩
-    rw [Subgroup.mk_smul, Sphere.coe_smul_of_isIsometricSMul, Submonoid.smul_def,
-      ContinuousLinearMap.smul_def, Unitary.coe_symm_linearIsometryEquiv_apply,
-      ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv, hex]
+    rw [Subgroup.mk_smul, Unitary.coe_symm_linearIsometryEquiv_smul_sphere, hex]
 
 end TauCeti

@@ -36,6 +36,7 @@ public section
 namespace LinearIsometryEquiv
 
 /-- The determinant of a product of linear isometries is the product of their determinants. -/
+@[simp]
 theorem det_toLinearEquiv_mul {R E : Type*} [CommRing R] [SeminormedAddCommGroup E] [Module R E]
     (e f : E ≃ₗᵢ[R] E) :
     LinearEquiv.det (e * f).toLinearEquiv =
