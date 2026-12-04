@@ -361,7 +361,8 @@ private theorem surjective_shiftedL_of_contraction_one (hp : 1 < p) (hp_top : p 
   have hf := Lp.coeFn_neg f
   rw [← hw] at hf
   rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top] at hf ⊢
-  filter_upwards [hf, Wkp.smul_valueL_sub_laplacianL_ae μ w, hT (Wkp.iteratedGradient 1 w),
+  filter_upwards [hf, (Wkp.smul_valueL_sub_laplacianL_ae μ w).filter_mono
+      Measure.ae_le_ae_restrict_coe_opens_top, hT (Wkp.iteratedGradient 1 w),
     coeFn_shiftedL T μ w] with x h₁ h₂ h₃ h₄
   rw [h₂, Pi.neg_apply] at h₁
   rw [h₄, h₃, contraction_one, traceCLM_apply]
