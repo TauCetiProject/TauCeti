@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import Mathlib.RingTheory.Valuation.Basic
+import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.NumberTheory.Padics.PadicNumbers
 
 /-!
 # Determinants of matrices with valuation-dominant diagonals
@@ -45,10 +47,11 @@ determinant `1` and satisfies every hypothesis.
   `v (M i j) < v (M j j)` for `j < i`, then `v M.det = ∏ j, v (M j j)`.
 * `Matrix.valuation_det_eq_prod_diag`: the row form, with strict inequality to the right of
   the diagonal.
-* `Matrix.det_ne_zero_of_valuation'`: in the column form, nonzero diagonal valuations give a
-  nonzero determinant.
-* `Matrix.det_ne_zero_of_padicValRat`, `Matrix.padicValRat_det_eq_sum_diag`: the `p`-adic
-  criterion for rational matrices, and the valuation of the determinant.
+* `Matrix.det_ne_zero_of_valuation'`, `Matrix.det_ne_zero_of_valuation`: in the column and row
+  forms, nonzero diagonal valuations give a nonzero determinant.
+* `Matrix.padicValuation_det_eq_prod_diag`, `Matrix.det_ne_zero_of_padicValRat`,
+  `Matrix.padicValRat_det_eq_sum_diag`: the `p`-adic criterion for rational matrices, and the
+  valuation of the determinant.
 
 ## References
 
@@ -59,16 +62,6 @@ determinant `1` and satisfies every hypothesis.
 public section
 
 open Equiv Finset
-
-/-- A nontrivial permutation of a finite linear order moves some element strictly upward. -/
-private theorem Equiv.Perm.exists_lt_apply_of_ne_one {n : Type*} [LinearOrder n] [Finite n]
-    {σ : Perm n} (hσ : σ ≠ 1) : ∃ j, j < σ j := by
-  by_contra! h
-  refine hσ (Perm.ext fun i => ?_)
-  induction i using WellFoundedLT.induction with
-  | _ i ih =>
-    refine (h i).antisymm (not_lt.1 fun hlt => hlt.ne ?_)
-    exact σ.injective (ih _ hlt)
 
 namespace Matrix
 
@@ -128,61 +121,64 @@ theorem det_ne_zero_of_valuation' (v : Valuation R Γ₀) {M : Matrix n n R}
   obtain ⟨j, -, hj⟩ := this
   exact hdiag j hj
 
+/-- **Nonvanishing of a determinant with a dominant diagonal, row form.** In the row form of
+`Matrix.valuation_det_eq_prod_diag`, if moreover no diagonal entry has valuation zero, then the
+determinant is nonzero. -/
+theorem det_ne_zero_of_valuation (v : Valuation R Γ₀) {M : Matrix n n R}
+    (hdiag : ∀ i, v (M i i) ≠ 0) (hle : ∀ i j, j < i → v (M i j) ≤ v (M i i))
+    (hlt : ∀ i j, i < j → v (M i j) < v (M i i)) : M.det ≠ 0 := by
+  simpa only [det_transpose] using
+    det_ne_zero_of_valuation' v (M := Mᵀ) hdiag (fun i j h => hle j i h) fun i j h => hlt j i h
+
 /-! ### The `p`-adic criterion -/
 
 section Padic
 
 variable {p : ℕ} [Fact p.Prime]
 
-private theorem padicValuation_eq_exp {x : ℚ} (hx : x ≠ 0) :
-    Rat.padicValuation p x = WithZero.exp (-padicValRat p x) := by
-  simp [Rat.padicValuation, hx]
+/-- **The multiplicative `p`-adic valuation of a determinant with a dominant diagonal.** Let `M`
+be a square rational matrix with nonzero diagonal entries such that the diagonal entry of each
+column has `p`-adic valuation at most that of every nonzero entry above it, and strictly less than
+that of every nonzero entry below it. Then `Rat.padicValuation p M.det` is the product of the
+valuations of the diagonal entries. -/
+theorem padicValuation_det_eq_prod_diag {M : Matrix n n ℚ} (hdiag : ∀ j, M j j ≠ 0)
+    (hle : ∀ i j, i < j → M i j ≠ 0 → padicValRat p (M j j) ≤ padicValRat p (M i j))
+    (hlt : ∀ i j, j < i → M i j ≠ 0 → padicValRat p (M j j) < padicValRat p (M i j)) :
+    Rat.padicValuation p M.det = ∏ j, Rat.padicValuation p (M j j) := by
+  refine valuation_det_eq_prod_diag' _ (fun i j h => ?_) fun i j h => ?_
+  · rcases eq_or_ne (M i j) 0 with h0 | h0
+    · simp [h0]
+    · exact (Rat.padicValuation_le_padicValuation_iff h0 (hdiag j)).2 (hle i j h h0)
+  · rcases eq_or_ne (M i j) 0 with h0 | h0
+    · simpa [h0, pos_iff_ne_zero] using hdiag j
+    · exact (Rat.padicValuation_lt_padicValuation_iff h0 (hdiag j)).2 (hlt i j h h0)
 
-private theorem padicValuation_le_padicValuation {x y : ℚ} (hy : y ≠ 0)
-    (h : x ≠ 0 → padicValRat p y ≤ padicValRat p x) :
-    Rat.padicValuation p x ≤ Rat.padicValuation p y := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  rw [padicValuation_eq_exp hx, padicValuation_eq_exp hy, WithZero.exp_le_exp, neg_le_neg_iff]
-  exact h hx
-
-private theorem padicValuation_lt_padicValuation {x y : ℚ} (hy : y ≠ 0)
-    (h : x ≠ 0 → padicValRat p y < padicValRat p x) :
-    Rat.padicValuation p x < Rat.padicValuation p y := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simpa [pos_iff_ne_zero] using hy
-  rw [padicValuation_eq_exp hx, padicValuation_eq_exp hy, WithZero.exp_lt_exp, neg_lt_neg_iff]
-  exact h hx
-
-/-- **The `p`-adic determinant criterion.** Let `M` be a square rational matrix with nonzero
-diagonal entries such that the diagonal entry of each column has `p`-adic valuation at most that
-of every nonzero entry above it, and strictly less than that of every nonzero entry below it.
-Then `det M ≠ 0`. -/
+/-- **The `p`-adic determinant criterion.** Under the hypotheses of
+`Matrix.padicValuation_det_eq_prod_diag`, `det M ≠ 0`. -/
 theorem det_ne_zero_of_padicValRat {M : Matrix n n ℚ} (hdiag : ∀ j, M j j ≠ 0)
     (hle : ∀ i j, i < j → M i j ≠ 0 → padicValRat p (M j j) ≤ padicValRat p (M i j))
     (hlt : ∀ i j, j < i → M i j ≠ 0 → padicValRat p (M j j) < padicValRat p (M i j)) :
-    M.det ≠ 0 :=
-  det_ne_zero_of_valuation' (Rat.padicValuation p) (fun j => by simpa using hdiag j)
-    (fun i j h => padicValuation_le_padicValuation (hdiag j) (hle i j h))
-    fun i j h => padicValuation_lt_padicValuation (hdiag j) (hlt i j h)
+    M.det ≠ 0 := by
+  rw [← (Rat.padicValuation p).ne_zero_iff, padicValuation_det_eq_prod_diag hdiag hle hlt,
+    prod_ne_zero_iff]
+  exact fun j _ => (Rat.padicValuation p).ne_zero_iff.2 (hdiag j)
 
 /-- **The `p`-adic valuation of a determinant with a dominant diagonal.** Under the hypotheses of
-`Matrix.det_ne_zero_of_padicValRat`, the `p`-adic valuation of `det M` is the sum of those of the
-diagonal entries. -/
+`Matrix.padicValuation_det_eq_prod_diag`, the `p`-adic valuation of `det M` is the sum of those of
+the diagonal entries. -/
 theorem padicValRat_det_eq_sum_diag {M : Matrix n n ℚ} (hdiag : ∀ j, M j j ≠ 0)
     (hle : ∀ i j, i < j → M i j ≠ 0 → padicValRat p (M j j) ≤ padicValRat p (M i j))
     (hlt : ∀ i j, j < i → M i j ≠ 0 → padicValRat p (M j j) < padicValRat p (M i j)) :
     padicValRat p M.det = ∑ j, padicValRat p (M j j) := by
-  have hv := valuation_det_eq_prod_diag' (Rat.padicValuation p) (M := M)
-    (fun i j h => padicValuation_le_padicValuation (hdiag j) (hle i j h))
-    fun i j h => padicValuation_lt_padicValuation (hdiag j) (hlt i j h)
+  have hv := padicValuation_det_eq_prod_diag hdiag hle hlt
   have hprod (s : Finset n) : ∏ j ∈ s, Rat.padicValuation p (M j j) =
       WithZero.exp (-∑ j ∈ s, padicValRat p (M j j)) := by
     induction s using Finset.cons_induction with
     | empty => simp
     | cons a s ha ih =>
-      rw [prod_cons, sum_cons, ih, padicValuation_eq_exp (hdiag a), neg_add, WithZero.exp_add]
-  rwa [padicValuation_eq_exp (det_ne_zero_of_padicValRat hdiag hle hlt), hprod,
+      rw [prod_cons, sum_cons, ih, Rat.padicValuation_of_ne_zero (hdiag a), neg_add,
+        WithZero.exp_add]
+  rwa [Rat.padicValuation_of_ne_zero (det_ne_zero_of_padicValRat hdiag hle hlt), hprod,
     WithZero.exp_inj, neg_inj] at hv
 
 end Padic
