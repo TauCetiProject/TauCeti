@@ -22,11 +22,11 @@ Let `M_q(t, z) = [[A, B], [C, D]]` be the fundamental matrix of the Dirac system
   `w ↦ Im (conj u(t) v(t))` is a real quadratic function of `w` whose quadratic part is
   `|w|² Im (conj A C)`, and `Im (conj A(t, z) C(t, z)) = Im z ∫₀ᵗ |Θ(s, z)|² ds > 0`, so it is
   strictly convex and cannot attain the value `0` at an interior point of `D_t(z)`.
-* `TauCeti.diracFundamentalMatrix_zero_zero_ne_zero`,
-  `TauCeti.diracFundamentalMatrix_one_zero_ne_zero`: `A(t, z)` and `C(t, z)` do not vanish.
 * `TauCeti.neg_div_one_zero_mem_frontier_diracWeylDisc`,
   `TauCeti.neg_div_zero_zero_mem_frontier_diracWeylDisc`: the points `-D(t, z) / C(t, z)`, where
-  `v(t) = 0`, and `-B(t, z) / A(t, z)`, where `u(t) = 0`, lie on the boundary circle.
+  `v(t) = 0`, and `-B(t, z) / A(t, z)`, where `u(t) = 0`, lie on the boundary circle, since
+  `A(t, z)` and `C(t, z)` do not vanish (`TauCeti.diracFundamentalMatrix_zero_zero_ne_zero`,
+  `TauCeti.diracFundamentalMatrix_one_zero_ne_zero`).
 * `TauCeti.neg_div_mem_interior_diracWeylDisc`: the point `-E~(t, z) / E(t, z)`, where
   `u(t) - i v(t)` vanishes, lies in the interior of `D_t(z)`, since there `u = iv` with `v ≠ 0`
   and `Im (conj u v) = -|v|²`.
@@ -59,22 +59,18 @@ private theorem im_conj_mul_add_add_sub (a b c d w h : ℂ) :
   simp only [normSq_apply, add_im, sub_im, mul_im, mul_re, add_re, sub_re, conj_re, conj_im]
   ring
 
-/-- For `t > 0` and `Im z > 0`, `Im (conj A(t, z) C(t, z)) > 0`. -/
-private theorem im_conj_mul_diracFundamentalMatrix_pos (hq : IntegrableOn q (Icc 0 t))
-    (ht : 0 < t) (hz : 0 < z.im) :
-    0 < (conj (diracFundamentalMatrix q t z 0 0) * diracFundamentalMatrix q t z 1 0).im := by
-  rw [im_conj_mul_diracFundamentalMatrix (uIcc_of_le ht.le ▸ hq)]
-  exact mul_pos hz (integral_norm_sq_diracFundamentalMatrix_pos hq ht z 0)
+/-- The function `w ↦ Im (conj u(t) v(t))`, for `(u, v) = Φ + wΘ`, is continuous. -/
+private theorem continuous_im_conj_mul_diracFundamentalMatrix_mulVec :
+    Continuous fun w : ℂ ↦ (conj ((diracFundamentalMatrix q t z *ᵥ ![w, 1]) 0) *
+      (diracFundamentalMatrix q t z *ᵥ ![w, 1]) 1).im := by
+  simp only [mulVec, dotProduct, Fin.sum_univ_two, cons_val_zero, cons_val_one, mul_one]
+  fun_prop
 
-/-- `A(t, z) ≠ 0` for `t > 0` and `Im z > 0`. -/
-theorem diracFundamentalMatrix_zero_zero_ne_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t)
-    (hz : 0 < z.im) : diracFundamentalMatrix q t z 0 0 ≠ 0 := fun h ↦ by
-  simpa [h] using im_conj_mul_diracFundamentalMatrix_pos hq ht hz
-
-/-- `C(t, z) ≠ 0` for `t > 0` and `Im z > 0`. -/
-theorem diracFundamentalMatrix_one_zero_ne_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t)
-    (hz : 0 < z.im) : diracFundamentalMatrix q t z 1 0 ≠ 0 := fun h ↦ by
-  simpa [h] using im_conj_mul_diracFundamentalMatrix_pos hq ht hz
+/-- The Weyl disc `D_t(z)` is the sublevel set `{w | Im (conj u(t) v(t)) ≤ 0}`. -/
+private theorem diracWeylDisc_eq_setOf_im_conj_mul_nonpos (hq : IntegrableOn q (uIcc 0 t)) :
+    diracWeylDisc q t z = {w | (conj ((diracFundamentalMatrix q t z *ᵥ ![w, 1]) 0) *
+      (diracFundamentalMatrix q t z *ᵥ ![w, 1]) 1).im ≤ 0} :=
+  Set.ext fun _ ↦ mem_diracWeylDisc_iff_im_conj_mul_nonpos hq
 
 /-- **The boundary circle of a Weyl disc.** For `t > 0` and `Im z > 0`, `w` lies on the boundary
 of `D_t(z)` iff the solution `(u, v) = Φ + wΘ` satisfies `Im (conj u(t) v(t)) = 0`. By
@@ -84,31 +80,28 @@ theorem mem_frontier_diracWeylDisc_iff (hq : IntegrableOn q (Icc 0 t)) (ht : 0 <
     w ∈ frontier (diracWeylDisc q t z) ↔
       (conj ((diracFundamentalMatrix q t z *ᵥ ![w, 1]) 0) *
         (diracFundamentalMatrix q t z *ᵥ ![w, 1]) 1).im = 0 := by
-  set M := diracFundamentalMatrix q t z
-  set g : ℂ → ℝ := fun w ↦ (conj (M 0 0 * w + M 0 1) * (M 1 0 * w + M 1 1)).im
-  have hgM (w : ℂ) : (conj ((M *ᵥ ![w, 1]) 0) * (M *ᵥ ![w, 1]) 1).im = g w := by
-    simp only [g, mulVec, dotProduct, Fin.sum_univ_two, cons_val_zero, cons_val_one, mul_one]
-  have hD : diracWeylDisc q t z = {w | g w ≤ 0} := by
-    ext w
-    rw [mem_diracWeylDisc_iff_im_conj_mul_nonpos (uIcc_of_le ht.le ▸ hq), hgM, mem_ofPred_eq]
-  have hg : Continuous g := by fun_prop
-  rw [hgM, hD]
-  refine ⟨fun hw ↦ frontier_le_subset_eq hg continuous_const hw, fun hw ↦ ?_⟩
-  refine ⟨subset_closure (show g w ≤ 0 from hw.le), fun hint ↦ ?_⟩
-  -- At an interior point, `g` would be `≤ 0` at `w ± h`, contradicting strict convexity.
+  rw [diracWeylDisc_eq_setOf_im_conj_mul_nonpos (uIcc_of_le ht.le ▸ hq)]
+  refine ⟨fun hw ↦ frontier_le_subset_eq continuous_im_conj_mul_diracFundamentalMatrix_mulVec
+    continuous_const hw, fun hw ↦ ?_⟩
+  rw [frontier, Set.mem_sdiff]
+  refine ⟨subset_closure hw.le, fun hint ↦ ?_⟩
+  -- At an interior point, `Im (conj u v)` would be `≤ 0` at `w ± h`, contradicting strict
+  -- convexity.
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 isOpen_interior w hint
   set h : ℂ := ((ε / 2 : ℝ) : ℂ)
   have hh : ‖h‖ < ε := by
     rw [norm_real, Real.norm_of_nonneg (by positivity)]
     linarith
-  have hmem (s : ℂ) (hs : ‖s‖ = ‖h‖) : g (w + s) ≤ 0 :=
-    interior_subset (hball (by simpa [dist_eq_norm, hs] using hh))
+  have hmem (s : ℂ) (hs : ‖s‖ = ‖h‖) :=
+    interior_subset (hball (a := w + s) (by simpa [dist_eq_norm, hs] using hh))
   have h1 := hmem h rfl
   have h2 := hmem (-h) (norm_neg h)
+  set M := diracFundamentalMatrix q t z
   have hkey := im_conj_mul_add_add_sub (M 0 0) (M 0 1) (M 1 0) (M 1 1) w h
-  have hpos := im_conj_mul_diracFundamentalMatrix_pos hq ht hz
+  have hpos := im_conj_mul_diracFundamentalMatrix_pos hq ht hz 0
   have hh0 : 0 < normSq h := normSq_pos.2 (ofReal_ne_zero.2 (by positivity))
-  simp only [g, ← sub_eq_add_neg] at h1 h2 hw
+  simp only [mem_ofPred_eq, mulVec, dotProduct, Fin.sum_univ_two, cons_val_zero, cons_val_one,
+    mul_one, ← sub_eq_add_neg] at h1 h2 hw
   nlinarith [mul_pos hh0 hpos]
 
 /-- For `t > 0` and `Im z > 0`, the point `-D(t, z) / C(t, z)`, where `v(t) = 0`, lies on the
@@ -167,15 +160,10 @@ theorem neg_div_mem_interior_diracWeylDisc (hq : IntegrableOn q (Icc 0 t)) (ht :
     (hz : 0 ≤ z.im) :
     -diracHermiteBiehlerDirichlet q t z / diracHermiteBiehler q t z ∈
       interior (diracWeylDisc q t z) := by
-  set g : ℂ → ℝ := fun w ↦ (conj ((diracFundamentalMatrix q t z *ᵥ ![w, 1]) 0) *
-    (diracFundamentalMatrix q t z *ᵥ ![w, 1]) 1).im
-  have hg : Continuous g := by
-    simp only [g, mulVec, dotProduct, Fin.sum_univ_two, cons_val_zero, cons_val_one, mul_one]
-    fun_prop
-  have hsub : {w | g w < 0} ⊆ diracWeylDisc q t z := fun w hw ↦
-    (mem_diracWeylDisc_iff_im_conj_mul_nonpos (uIcc_of_le ht ▸ hq)).2 (le_of_lt hw)
-  exact interior_mono hsub ((isOpen_lt hg continuous_const).interior_eq.symm ▸
-    im_conj_mul_diracFundamentalMatrix_mulVec_neg_div_neg hq ht hz)
+  rw [diracWeylDisc_eq_setOf_im_conj_mul_nonpos (uIcc_of_le ht ▸ hq)]
+  exact interior_maximal (ofPred_subset_ofPred.2 fun _ ↦ le_of_lt)
+    (isOpen_lt continuous_im_conj_mul_diracFundamentalMatrix_mulVec continuous_const)
+    (im_conj_mul_diracFundamentalMatrix_mulVec_neg_div_neg hq ht hz)
 
 /-- On the real axis, `det M_q(t, x) = 1` gives `Im (E(t, x) conj E~(t, x)) = 1`. -/
 private theorem im_diracHermiteBiehler_mul_conj_ofReal (hq : IntegrableOn q (Icc 0 t))
