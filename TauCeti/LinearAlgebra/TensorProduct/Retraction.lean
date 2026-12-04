@@ -28,9 +28,9 @@ inverse.
 
 * `LinearMap.comp_mk_apply_of_leftInverse_baseChange`,
   `LinearMap.exists_leftInverse_baseChange_iff`,
-  `LinearMap.exists_leftInverse_baseChange_iff_exists_restrictScalars`: `A`-linear retractions of
-  `f.baseChange A` correspond to `R`-linear retractions and to `R`-linear maps `L` with
-  `L (f y) = 1 ⊗ₜ y`.
+  `LinearMap.exists_leftInverse_baseChange_iff_exists_leftInverse_restrictScalars`: `A`-linear
+  retractions of `f.baseChange A` correspond to `R`-linear retractions and to `R`-linear maps `L`
+  with `L (f y) = 1 ⊗ₜ y`.
 * `TauCeti.piRight_comp_baseChange_pi`,
   `TauCeti.exists_leftInverse_pi_baseChange_iff_baseChange_pi`: finite-family naturality and
   retraction equivalence along `TensorProduct.piRight`.
@@ -84,7 +84,7 @@ theorem exists_leftInverse_baseChange_iff (f : M →ₗ[R] N) :
     | add x y hx hy => simp [hx, hy]
 
 /-- `f.baseChange A` admits an `A`-linear left inverse iff it admits an `R`-linear left inverse. -/
-theorem exists_leftInverse_baseChange_iff_exists_restrictScalars (f : M →ₗ[R] N) :
+theorem exists_leftInverse_baseChange_iff_exists_leftInverse_restrictScalars (f : M →ₗ[R] N) :
     (∃ Ψ : A ⊗[R] N →ₗ[A] A ⊗[R] M, Function.LeftInverse Ψ (f.baseChange A)) ↔
       ∃ Φ : A ⊗[R] N →ₗ[R] A ⊗[R] M, Function.LeftInverse Φ ((f.baseChange A).restrictScalars R) :=
   ⟨fun ⟨Ψ, hΨ⟩ ↦ ⟨Ψ.restrictScalars R, hΨ⟩, fun ⟨Φ, hΦ⟩ ↦
@@ -155,7 +155,7 @@ theorem exists_leftInverse_baseChange_iff_injective (f : M →ₗ[R] N) :
   have hcoe : (Φ : A ⊗[R] M → A ⊗[R] N) = f.baseChange A := by
     rw [TensorProduct.AlgebraTensorModule.coe_lTensor, LinearMap.baseChange_eq_lTensor]
   have hΦ : LinearMap.ker Φ = ⊥ := LinearMap.ker_eq_bot.mpr (hcoe.symm ▸ hf)
-  exact (LinearMap.exists_leftInverse_baseChange_iff_exists_restrictScalars f).mpr
+  exact (LinearMap.exists_leftInverse_baseChange_iff_exists_leftInverse_restrictScalars f).mpr
     ⟨Φ.leftInverse.restrictScalars R, fun x ↦ by
       simp only [LinearMap.restrictScalars_apply]
       rw [← congrFun hcoe x]
