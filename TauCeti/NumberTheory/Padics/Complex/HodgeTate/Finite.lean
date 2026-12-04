@@ -24,8 +24,18 @@ weightwise finiteness, the total-multiplicity bound, and finite support all foll
   `∑ u ∈ s, hodgeTateJump j ρ γ u ≤ Module.finrank ℂ_[p] (T →ₛₗ[γ] ℂ_[p])`.
 * `PadicComplex.finite_support_hodgeTateJump`: only finitely many weights `u : ℤ` have nonzero
   `hodgeTateJump j ρ γ u`.
+* `PadicComplex.hodgeTateJump_eq_zero_of_forall_mem_range_pullback`: vanishing of
+  `hodgeTateJump j ρ γ k` pulled back via eventually equivariant semilinear maps from a source `L`
+  whose space of semilinear maps `L →ₛₗ[γ₀] ℂ_[p]` is finite-dimensional over `ℂ_[p]`.
+* `PadicComplex.finite_setOf_exists_hodgeTateJump_ne_zero`: uniform finiteness of the union of
+  Hodge–Tate jump supports across all `γ : K →ₐ[O] ℂ_[p]` via eventually equivariant semilinear
+  maps from a source `L` whose space of semilinear maps `L →ₛₗ[algebraMap O ℂ_[p]] ℂ_[p]` is
+  finite-dimensional over `ℂ_[p]`.
 * `PadicComplex.exists_bound_of_hodgeTateJump_ne_zero`: all weights with nonzero jump lie in
   `[-a, a]` for some `a : ℕ`.
+* `PadicComplex.exists_common_bound_of_hodgeTateJump_ne_zero`: common bound `d : ℕ` on `k.natAbs`
+  across a representation `r` and a family `ρ η i` with finite combined jump supports over all
+  `γ : K →ₐ[O] ℂ_[p]`.
 * `PadicComplex.exists_hasHodgeTateJumps`: existence of the Hodge–Tate jump multiset (which
   records every nontrivial weight space once `finite_hodgeTateMaps` holds).
 
@@ -33,13 +43,15 @@ weightwise finiteness, the total-multiplicity bound, and finite support all foll
 
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
 Copyright 2026 Anthropic, PBC), files `src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean`
-(`New.Period.finite_hodgeTateMaps`) and `src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`
-(`New.Period.exists_jump_bound`).
+(`New.Period.finite_hodgeTateMaps`), `src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`
+(`New.Period.exists_jump_bound`), and `src/Lib/PadicHodge/Limit/TraceLimit.lean` at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` (`finite_setOf_jump_ne_zero`,
+`IsTraceLimit.finite_setOf_jump_approx_ne_zero`).
 -/
 
 public section
 
-open Topology Module
+open Filter Topology Module
 
 namespace PadicComplex
 
@@ -108,6 +120,46 @@ theorem finite_support_hodgeTateJump (hj : Set.range j ∈ 𝓝 1)
   obtain ⟨i⟩ := Fintype.card_pos_iff.mp hpos
   exact ⟨⟨u, i⟩, rfl⟩
 
+section UniformJumpBounds
+
+variable {O K L V : Type*} [CommSemiring O] [CommSemiring K]
+  [AddCommMonoid L] [Module O L] [AddCommMonoid V] [Module K V]
+
+/-- If `L →ₛₗ[γ₀] ℂ_[p]` is finite-dimensional over `ℂ_[p]`, `γ : K →+* ℂ_[p]` is compatible with
+`γ₀ : O →+* ℂ_[p]` via `φ : O →+* K`, and every vector of `V` lies in the image of an eventually
+equivariant `φ`-semilinear map from `L`, then `hodgeTateJump j ρL γ₀ k = 0` forces
+`hodgeTateJump j ρ γ k = 0`. -/
+theorem hodgeTateJump_eq_zero_of_forall_mem_range_pullback {φ : O →+* K} {γ₀ : O →+* ℂ_[p]}
+    {γ : K →+* ℂ_[p]} [RingHomCompTriple φ γ γ₀] {ρL : Representation O Γ L}
+    {ρ : Representation K Γ V} (hj : Set.range j ∈ 𝓝 1) [Module.Finite ℂ_[p] (L →ₛₗ[γ₀] ℂ_[p])]
+    (hfac : ∀ v : V, ∃ u : L →ₛₗ[φ] V,
+      (∀ y : L, ∀ᶠ g in comap j (𝓝 1), u (ρL g y) = ρ g (u y)) ∧ v ∈ Set.range u)
+    {k : ℤ} (hk : hodgeTateJump j ρL γ₀ k = 0) : hodgeTateJump j ρ γ k = 0 := by
+  have : Module.Finite (PadicAlgCl p) (hodgeTateMaps j ρL γ₀ k) := finite_hodgeTateMaps hj k
+  have hbotL : hodgeTateMaps j ρL γ₀ k = ⊥ := (hodgeTateJump_eq_zero_iff k).mp hk
+  have hbotV : hodgeTateMaps j ρ γ k = ⊥ := eq_bot_iff.mpr fun f hf ↦ LinearMap.ext fun v ↦ by
+    obtain ⟨u, hu_eq, y, rfl⟩ := hfac v
+    exact (hodgeTateMaps.pull_eq_zero_iff k u hu_eq ⟨f, hf⟩).mp
+      (Subtype.ext <| by simpa [hbotL] using (hodgeTateMaps.pull k u hu_eq ⟨f, hf⟩).property) y
+  rw [hodgeTateJump_def, hbotV, finrank_bot]
+
+/-- If `L →ₛₗ[algebraMap O ℂ_[p]] ℂ_[p]` is finite-dimensional over `ℂ_[p]` and every vector of `V`
+lies in the image of an eventually equivariant `algebraMap O K`-semilinear map from `L`, then the
+union of the Hodge–Tate jump supports of `ρ` across all `γ : K →ₐ[O] ℂ_[p]` is finite. -/
+theorem finite_setOf_exists_hodgeTateJump_ne_zero [Algebra O K] [Algebra O ℂ_[p]]
+    {ρL : Representation O Γ L} {ρ : Representation K Γ V} (hj : Set.range j ∈ 𝓝 1)
+    [Module.Finite ℂ_[p] (L →ₛₗ[algebraMap O ℂ_[p]] ℂ_[p])]
+    (hfac : ∀ v : V, ∃ u : L →ₛₗ[algebraMap O K] V,
+      (∀ y : L, ∀ᶠ g in comap j (𝓝 1), u (ρL g y) = ρ g (u y)) ∧ v ∈ Set.range u) :
+    {k : ℤ | ∃ γ : K →ₐ[O] ℂ_[p], hodgeTateJump j ρ γ.toRingHom k ≠ 0}.Finite := by
+  refine (finite_support_hodgeTateJump (ρ := ρL) (γ := algebraMap O ℂ_[p]) hj).subset ?_
+  rintro k ⟨γ, hk⟩
+  have : RingHomCompTriple (algebraMap O K) γ.toRingHom (algebraMap O ℂ_[p]) :=
+    ⟨γ.comp_algebraMap_of_tower O⟩
+  exact fun h0 ↦ hk (hodgeTateJump_eq_zero_of_forall_mem_range_pullback hj hfac h0)
+
+end UniformJumpBounds
+
 /-- If `Set.range j ∈ 𝓝 1` and `T →ₛₗ[γ] ℂ_[p]` is finite-dimensional over `ℂ_[p]`, then all
 weights `u : ℤ` with nonzero `hodgeTateJump j ρ γ u` lie in `[-a, a]` for some `a : ℕ`. -/
 theorem exists_bound_of_hodgeTateJump_ne_zero (hj : Set.range j ∈ 𝓝 1)
@@ -119,6 +171,24 @@ theorem exists_bound_of_hodgeTateJump_ne_zero (hj : Set.range j ∈ 𝓝 1)
   have hle : u.natAbs ≤ hfin.toFinset.sup Int.natAbs :=
     Finset.le_sup (f := Int.natAbs) (hfin.mem_toFinset.mpr (Function.mem_support.mpr hu))
   omega
+
+/-- If `r` has finitely many Hodge–Tate jumps across `R →ₐ[O] ℂ_[p]` and the union of the
+Hodge–Tate jump supports of a family `ρ η i` across all `η`, `i`, and `γ : R →ₐ[O] ℂ_[p]` is
+finite, then there is a common bound `d : ℕ` on `k.natAbs` for all jumps of `r` and all
+`ρ η i`. -/
+theorem exists_common_bound_of_hodgeTateJump_ne_zero {O I : Type*} {ι : I → Type*}
+    {W : (η : I) → ι η → Type*} [CommSemiring O] [Algebra O R] [Algebra O ℂ_[p]]
+    [∀ η i, AddCommMonoid (W η i)] [∀ η i, Module R (W η i)]
+    {r : Representation R Γ T} {ρ : (η : I) → (i : ι η) → Representation R Γ (W η i)}
+    (hr : {k : ℤ | ∃ γ : R →ₐ[O] ℂ_[p], hodgeTateJump j r γ.toRingHom k ≠ 0}.Finite)
+    (hρ : {k : ℤ | ∃ (η : I) (i : ι η) (γ : R →ₐ[O] ℂ_[p]),
+      hodgeTateJump j (ρ η i) γ.toRingHom k ≠ 0}.Finite) :
+    ∃ d : ℕ, (∀ (γ : R →ₐ[O] ℂ_[p]) (k : ℤ), hodgeTateJump j r γ.toRingHom k ≠ 0 → k.natAbs ≤ d) ∧
+      (∀ η i (γ : R →ₐ[O] ℂ_[p]) (k : ℤ),
+        hodgeTateJump j (ρ η i) γ.toRingHom k ≠ 0 → k.natAbs ≤ d) := by
+  obtain ⟨d, hd⟩ := ((hr.union hρ).image Int.natAbs).bddAbove
+  exact ⟨d, fun γ k hk ↦ hd ⟨k, Or.inl ⟨γ, hk⟩, rfl⟩,
+    fun η i γ k hk ↦ hd ⟨k, Or.inr ⟨η, i, γ, hk⟩, rfl⟩⟩
 
 /-- Whenever `Set.range j ∈ 𝓝 1` and `T →ₛₗ[γ] ℂ_[p]` is finite-dimensional over `ℂ_[p]`, there
 exists a multiset `J : Multiset ℤ` of Hodge–Tate jumps (`HasHodgeTateJumps j ρ γ J`). -/
