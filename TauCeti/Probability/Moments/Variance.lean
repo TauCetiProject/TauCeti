@@ -23,6 +23,7 @@ import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Moments.Covariance
 
 /-!
@@ -280,17 +281,18 @@ theorem MemLp.tendsto_integral_norm_sub_integral_sq_cond [IsProbabilityMeasure �
   · -- Without completeness every `E`-valued integral vanishes, leaving second moments only.
     have hm₀ : m = 0 := by rw [hm, integral_of_not_completeSpace hE]
     simp only [hm₀, sub_zero] at hsq ⊢
-    simpa only [integral_of_not_completeSpace hE, sub_zero, ProbabilityTheory.cond,
-      ← setAverage_eq'] using hsq
+    simpa only [integral_of_not_completeSpace hE, sub_zero, integral_cond_eq_setAverage] using hsq
   -- Once `B i` has positive mass, the conditional variance splits orthogonally about `m`.
   refine Tendsto.congr' ?_ (by simpa using hsq.sub hdev)
   filter_upwards [hmassB.eventually_ne one_ne_zero] with i hi
   have h := TauCeti.setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add
     (measure_ne_top μ (B i)) hf₁.integrableOn hg.integrableOn
-  simp only [ProbabilityTheory.cond, ← setAverage_eq']
-  rw [setAverage_eq (f := fun x ↦ ‖f x - m‖ ^ 2),
-    setAverage_eq (f := fun x ↦ ‖f x - ⨍ y in B i, f y ∂μ‖ ^ 2), h, smul_eq_mul, smul_eq_mul,
-    mul_add, inv_mul_cancel_left₀ hi, add_sub_cancel_right]
+  simp only [integral_cond_eq_setAverage]
+  -- Naming the mean keeps `setAverage_eq` to the two real averages of squares.
+  set a := ⨍ y in B i, f y ∂μ
+  rw [setAverage_eq, setAverage_eq, h, smul_eq_mul, smul_eq_mul]
+  field_simp
+  ring
 
 end Centering
 
