@@ -7,6 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.RingTheory.MarkedIdeal.Basic
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.Topology.Semicontinuity.Basic
+
+import Mathlib.Topology.LocalAtTarget
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+import TauCeti.RingTheory.Derivation.Order.Topology
 
 /-!
 # Stalk-order threshold loci of ideal sheaves for marked ideals
@@ -18,6 +24,14 @@ the order of the ideal of sections at the corresponding prime, and
 `IdealSheafData.mem_cosupport_iff_mem_cosupport_of_mem` identifies it with ring-level
 cosupport membership for positive marks
 (cf. Bierstone–Milman, *Canonical desingularization in characteristic zero*, §§4.1–4.2).
+
+On a smooth scheme over a characteristic-zero field, stalk order is upper semicontinuous.
+In particular, every cosupport is Zariski closed.
+
+## References
+
+* AxiomMath, *MMP*, `MMP/AlgebraicGeometry/Resolution/OrderUpperSemicontinuous.lean`,
+  `isClosed_setOf_le_multAt` at commit `53e5ba1a99cff54a19cae10b910942ef991710e2`.
 -/
 
 public section
@@ -105,5 +119,36 @@ theorem cosupport_top {d : ℕ} (hd : 0 < d) : (⊤ : X.IdealSheafData).cosuppor
   have hdENat : (0 : ℕ∞) < d := by exact_mod_cast hd
   ext x
   simp only [mem_cosupport_iff, stalkOrder_top, not_le.mpr hdENat, Set.mem_empty_iff_false]
+
+open CategoryTheory Opposite in
+/-- The stalk order of an ideal sheaf on a smooth scheme over a characteristic-zero field is
+upper semicontinuous, including at the infinite threshold. -/
+theorem upperSemicontinuous_stalkOrder {k : Type u} [Field k] [CharZero k]
+    (I : X.IdealSheafData) (f : X ⟶ Spec (.of k)) [Smooth f] :
+    UpperSemicontinuous I.stalkOrder := by
+  refine upperSemicontinuous_iff_isClosed_preimage.mpr fun r ↦
+    (TopologicalSpace.IsOpenCover.isClosed_iff_coe_preimage (iSup_affineOpens_eq_top X)).mpr ?_
+  intro U
+  let : X.Over (Spec (.of k)) := ⟨f⟩
+  let : Smooth (X ↘ Spec (.of k)) := ‹Smooth f›
+  let φ : k →+* Γ(X, U.val) := ((X.baseRingToStructurePresheaf k).app (op U.val)).hom
+  have hφ : φ.Smooth :=
+    TauCeti.AlgebraicGeometry.smooth_baseRingToStructurePresheaf_app k U.property
+  algebraize [φ]
+  have heq : (Subtype.val ⁻¹' (I.stalkOrder ⁻¹' Set.Ici r) : Set U.val) =
+      U.property.primeIdealOf ⁻¹' {p | r ≤ (I.ideal U).orderAt p} := by
+    exact Set.ext fun x ↦ Iff.of_eq (congrArg (r ≤ ·)
+      (I.stalkOrder_eq_orderAt U x.val x.property))
+  exact heq.symm ▸ (Ideal.isClosed_setOf_le_orderAt_of_smooth k (I.ideal U) r).preimage
+    U.property.isoSpec.hom.continuous
+
+open CategoryTheory in
+/-- Every marked-ideal cosupport on a smooth scheme over a characteristic-zero field is
+Zariski closed. -/
+theorem isClosed_cosupport {k : Type u} [Field k] [CharZero k]
+    (I : X.IdealSheafData) (f : X ⟶ Spec (.of k)) [Smooth f] (d : ℕ) :
+    IsClosed (I.cosupport d) := by
+  rw [I.cosupport_def]
+  exact (I.upperSemicontinuous_stalkOrder f).isClosed_preimage (d : ℕ∞)
 
 end AlgebraicGeometry.Scheme.IdealSheafData
