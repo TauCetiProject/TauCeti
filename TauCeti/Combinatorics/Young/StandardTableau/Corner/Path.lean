@@ -30,19 +30,6 @@ open YoungTableau
 
 variable {n : ℕ}
 
-private theorem labelContent_cast {μ ν : YoungDiagram} (h : μ = ν)
-    (T : StandardYoungTableau μ) (i : Fin μ.card) :
-    labelContent (h ▸ T).toTableau (Fin.cast (congrArg YoungDiagram.card h) i) =
-      labelContent T.toTableau i := by
-  subst ν
-  rfl
-
-private theorem apply_cast_val {μ ν : YoungDiagram} (h : μ = ν)
-    (T : StandardYoungTableau μ) (d : ↥ν.cells) :
-    ((h ▸ T) d).val = (T ⟨d.val, h.symm ▸ d.property⟩).val := by
-  subst ν
-  rfl
-
 private noncomputable def pack {μ : YoungDiagram} (T : StandardYoungTableau μ)
     (h : μ.card = n) : Σ p : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition p) :=
   ⟨μ.toPartition h, (YoungDiagram.ofPartition_toPartition h).symm ▸ T⟩

@@ -114,6 +114,15 @@ end YoungTableau
 
 namespace StandardYoungTableau
 
+/-- Transporting a standard tableau across a shape equality preserves label contents. -/
+@[simp]
+theorem labelContent_cast {μ ν : YoungDiagram} (h : μ = ν)
+    (T : StandardYoungTableau μ) (i : Fin μ.card) :
+    YoungTableau.labelContent (h ▸ T).toTableau (Fin.cast (congrArg YoungDiagram.card h) i) =
+      YoungTableau.labelContent T.toTableau i := by
+  subst ν
+  rfl
+
 variable {μ : YoungDiagram} (T : StandardYoungTableau μ)
 
 /-- The label `0` of a standard Young tableau has content `0`: it is carried by the cell
@@ -341,6 +350,7 @@ theorem labelContent_extend (hc : YoungDiagram.IsCorner μ c)
     YoungTableau.labelContent_apply]
 
 /-- The largest label in a tableau obtained by restoring a corner has that corner's content. -/
+@[simp]
 theorem labelContent_extend_last
     (hc : YoungDiagram.IsCorner μ c) (T : StandardYoungTableau (μ.erase c))
     (i : Fin μ.card) (hi : i.val + 1 = μ.card) :
