@@ -38,11 +38,6 @@ namespace CategoryTheory.Functor
 
 open Limits
 
-private theorem nontrivial_end_of_not_isZero {D : Type*} [Category* D] [HasZeroMorphisms D]
-    {Z : D} (hZ : ¬ IsZero Z) : Nontrivial (End Z) :=
-  have : Nontrivial (Z ⟶ Z) := nontrivial_of_ne (𝟙 Z) 0 (mt (IsZero.iff_id_eq_zero Z).mpr hZ)
-  End.homEquiv.nontrivial
-
 variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
 variable (F : C ⥤ D) [F.Additive] {X Y : C}
 
@@ -52,7 +47,7 @@ theorem isIso_of_map_eq_id_of_isLocalRing_end [IsLocalRing (End X)]
     (hX : ¬ IsZero (F.obj X)) (f : X ⟶ X) (hf : F.map f = 𝟙 (F.obj X)) : IsIso f := by
   rcases IsLocalRing.isUnit_or_isUnit_one_sub_self (End.of f) with hu | hu
   · exact (isUnit_iff_isIso (End.of f)).mp hu
-  · have : Nontrivial (End (F.obj X)) := nontrivial_end_of_not_isZero hX
+  · have : Nontrivial (End (F.obj X)) := TauCeti.nontrivial_end_of_not_isZero hX
     have hunit := hu.map (F.mapEnd X)
     have hzero : F.mapEnd X (1 - End.of f) = 0 := by
       apply End.ext
@@ -67,7 +62,7 @@ theorem isLocalRing_end_obj_of_map_surjective [IsLocalRing (End X)]
     (hX : ¬ IsZero (F.obj X))
     (hF : Function.Surjective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X))) :
     IsLocalRing (End (F.obj X)) := by
-  have : Nontrivial (End (F.obj X)) := nontrivial_end_of_not_isZero hX
+  have : Nontrivial (End (F.obj X)) := TauCeti.nontrivial_end_of_not_isZero hX
   exact IsLocalRing.of_surjective' (F.mapEndRingHom X)
     (by simpa only [coe_mapEndRingHom] using (F.mapEnd_surjective_iff X).2 hF)
 
