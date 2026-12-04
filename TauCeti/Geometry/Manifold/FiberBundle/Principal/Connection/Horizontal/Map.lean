@@ -215,12 +215,10 @@ theorem eqOn_op_smul_of_mfderiv_mem_horizontalDistribution (hA : IsConnectionFor
     cast (congrArg P h) ((homeomorph G P).symm (q x)).snd else p' x
   have hp' (x : M) : homeomorph G P ⟨f x, p' x⟩ = p x := Homeomorph.apply_symm_apply _ _
   have hq' (x : M) (hx : x ∈ s) : homeomorph G P ⟨f x, q' x⟩ = q x := by
-    have hmk (z : TotalSpace G P) (b : B) (h : z.proj = b) :
-        (⟨b, cast (congrArg P h) z.snd⟩ : TotalSpace G P) = z := by
-      subst h; rfl
     simp only [q']
     split
-    · rw [hmk _ _ ‹_›, Homeomorph.apply_symm_apply]
+    · exact (congrArg (homeomorph G P) (TotalSpace.mk_cast ‹_› _)).trans
+        (Homeomorph.apply_symm_apply _ _)
     · exact absurd (hpq x hx).symm ‹_›
   -- On `s`, `q = p · k` for the division map `k` of `p` and `q`, which is differentiable.
   let k : M → G := fun x ↦ division G (p' x) (q' x)
