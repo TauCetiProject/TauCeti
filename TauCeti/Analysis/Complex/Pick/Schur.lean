@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
+public import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
@@ -22,9 +23,10 @@ the basic objects of the Schur algorithm and Nevanlinna–Pick interpolation.
 A Schur function with `‖f 0‖ = 1` is constant on the disc
 (`IsSchurFunction.eqOn_const_of_norm_apply_zero_eq_one`), and the norm of its `n`-th derivative
 at zero is at most `n.factorial` (`IsSchurFunction.norm_iteratedDeriv_zero_le_factorial`).
-The Schur step `schurStep` is again a Schur function by `isSchurFunction_schurStep`,
-using the Schwarz–Pick conjugate at zero and `IsSchurFunction.dslope_zero`, which combines the
-holomorphic extension of a divided difference with Schwarz’s lemma.
+The Schur step `schurStep` agrees with a divided difference of the Schwarz–Pick conjugate
+(`schurStep_eq_dslope_schwarzPickConjugate`). It is again a Schur function
+(`IsSchurFunction.schurStep`), using divided-difference closure (`IsSchurFunction.dslope_zero`)
+and vanishing at unit modulus (`IsSchurFunction.eqOn_schurStep_zero_of_norm_apply_zero_eq_one`).
 -/
 
 public section
@@ -112,10 +114,32 @@ theorem schurStep_apply_of_ne {f : ℂ → ℂ} {z : ℂ} (hz : z ≠ 0) :
     schurStep f z = ((f z - f 0) / (1 - (starRingEnd ℂ) (f 0) * f z)) / z := by
   rw [schurStep, dslope_of_ne _ hz, slope_def_field, sub_zero, div_right_comm]
 
+/-- The Schur step is the divided difference at zero of the Schwarz–Pick conjugate centered
+at zero, including the totalized derivative at zero. -/
+theorem schurStep_eq_dslope_schwarzPickConjugate (f : ℂ → ℂ) :
+    schurStep f = dslope (schwarzPickConjugate f 0) 0 := by
+  ext z
+  rcases eq_or_ne z 0 with rfl | hne
+  · rw [schurStep_apply_zero, dslope_same, deriv_schwarzPickConjugate_zero_center]
+  · simp only [schurStep_apply_of_ne hne, dslope_of_ne _ hne, slope_def_field,
+      schwarzPickConjugate_apply_zero, sub_zero, schwarzPickConjugate_zero_apply]
+
+/-- If `‖f 0‖ = 1` for a Schur function `f`, its Schur step vanishes on the open unit disc. -/
+theorem IsSchurFunction.eqOn_schurStep_zero_of_norm_apply_zero_eq_one {f : ℂ → ℂ}
+    (hf : IsSchurFunction f) (h₀ : ‖f 0‖ = 1) :
+    EqOn (schurStep f) 0 (ball 0 1) := by
+  have hc := hf.eqOn_const_of_norm_apply_zero_eq_one h₀
+  intro z hz
+  rcases eq_or_ne z 0 with rfl | hne
+  · have hd : deriv f 0 = 0 := ((hc.deriv isOpen_ball) hz).trans (deriv_const _ _)
+    simp only [schurStep_apply_zero, hd, zero_div, Pi.zero_apply]
+  · simp only [schurStep_apply_of_ne hne, hc hz, Function.const_apply, sub_self, zero_div,
+      Pi.zero_apply]
+
 /-- The Schur step preserves holomorphic maps from the open unit disc into the closed unit disc.
 For `‖f 0‖ < 1` this is the Schur algorithm step of Simon, *OPUC on one foot*, (3.1);
 for `‖f 0‖ = 1` the step is zero on the disc. -/
-theorem isSchurFunction_schurStep {f : ℂ → ℂ} (hf : IsSchurFunction f) :
+theorem IsSchurFunction.schurStep {f : ℂ → ℂ} (hf : IsSchurFunction f) :
     IsSchurFunction (schurStep f) := by
   have hmem : (0 : ℂ) ∈ ball 0 1 := mem_ball_self zero_lt_one
   rcases (hf.norm_apply_le_one hmem).lt_or_eq with h₀ | h₀
@@ -125,28 +149,10 @@ theorem isSchurFunction_schurStep {f : ℂ → ℂ} (hf : IsSchurFunction f) :
         (hf.mapsTo_ball_of_norm_apply_zero_lt_one h₀) hnorm
     have hs : IsSchurFunction (schwarzPickConjugate f 0) :=
       ⟨hg, hmaps.mono_right ball_subset_closedBall⟩
-    refine (hs.dslope_zero hg₀).congr fun z hz ↦ ?_
-    rcases eq_or_ne z 0 with rfl | hne
-    · have hden := one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one h₀.le h₀
-      have hd : HasDerivAt f (deriv f 0) 0 :=
-        (hf.differentiableOn.differentiableAt (isOpen_ball.mem_nhds hmem)).hasDerivAt
-      have hgd : HasDerivAt (schwarzPickConjugate f 0)
-          (deriv f 0 / (1 - (starRingEnd ℂ) (f 0) * f 0)) 0 := by
-        simpa only [mul_zero, sub_zero, mul_one] using hasDerivAt_schwarzPickConjugate_zero hden hd
-      rw [dslope_same, hgd.deriv, schurStep_apply_zero]
-    · have hval : schwarzPickConjugate f 0 z = (f z - f 0) / (1 - (starRingEnd ℂ) (f 0) * f z) := by
-        simpa only [sub_zero, map_zero, zero_mul, div_one] using
-          schwarzPickConjugate_apply_unitDiscMoebiusFormula hnorm (mem_ball_zero_iff.mp hz)
-      have hdiv : dslope (schwarzPickConjugate f 0) 0 z = schwarzPickConjugate f 0 z / z := by
-        simp only [dslope_of_ne _ hne, slope_def_field, hg₀, sub_zero]
-      rw [hdiv, hval, schurStep_apply_of_ne hne]
-  · have hc := hf.eqOn_const_of_norm_apply_zero_eq_one h₀
-    have hzero : IsSchurFunction (Function.const ℂ (0 : ℂ)) :=
+    rw [schurStep_eq_dslope_schwarzPickConjugate]
+    exact hs.dslope_zero hg₀
+  · have hzero : IsSchurFunction (0 : ℂ → ℂ) :=
       ⟨differentiableOn_const 0, fun _ _ ↦ mem_closedBall_self zero_le_one⟩
-    refine hzero.congr fun z hz ↦ ?_
-    rcases eq_or_ne z 0 with rfl | hne
-    · have hd : deriv f 0 = 0 := ((hc.deriv isOpen_ball) hmem).trans (deriv_const _ _)
-      simp only [schurStep_apply_zero, hd, zero_div, Function.const_apply]
-    · simp only [schurStep_apply_of_ne hne, hc hz, Function.const_apply, sub_self, zero_div]
+    exact hzero.congr (hf.eqOn_schurStep_zero_of_norm_apply_zero_eq_one h₀).symm
 
 end TauCeti
