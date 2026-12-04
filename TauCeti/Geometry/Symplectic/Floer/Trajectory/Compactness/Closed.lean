@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
 import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.MetricSpace.Pseudo.Prod
 
 /-!
 # Compactness of Floer trajectories in a closed manifold off finitely many bubbling points
@@ -56,7 +57,15 @@ statement on the cylinder by
 threshold `δ / 2` of the result. The limit is read back in `M` through `e`
 (`IsCompact.exists_tendsto_of_tendsto_comp`).
 
-The three results, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, are:
+The solutions need not be defined as solutions on the whole cylinder: it is enough that `uₖ` solves
+the equation on a half-cylinder `s ≥ σₖ`, with `σₖ → -∞` and the energy over the half-strip
+`[σₖ, ∞) × [0, 1)` bounded. Each unit disc about an integer point then lies in all but finitely
+many of these half-cylinders, and the energy densities restricted to the half-cylinders are
+nonnegative and of period one in `t`, which is what the assembly uses. Such sequences arise when a
+piece of a broken limit, such as a PSS plane at the long-neck end of a neck-stretching family, is
+read in coordinates that move with the neck length.
+
+The four results, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, are:
 
 * `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_periodic`:
   compactness off finitely many bubbling points on the cylinder, for data invariant under integer
@@ -66,9 +75,13 @@ The three results, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, are
   structures `J` of period one in `t` and independent of `s` for `s ≤ a` and for `s ≥ b`; the
   constants come from the compactness of `M` and of the closed unit discs. Its case of continuation
   cylinders is in `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Closed`.
+* `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_Ici`: the
+  same for solutions on half-cylinders `s ≥ σₖ` with `σₖ → -∞`; the previous result is its case
+  `σₖ = -k`.
 * `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_cylindrical`:
   the case of Floer trajectories, `K = H_t dt` with `J_t` depending on `t` only, both of period
-  one; it is the case `a = b = 0` of the previous result.
+  one; it is the case `a = b = 0` of
+  `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends`.
 
 The data `J_t` and `H_t dt` of a Floer cylinder are `C^n` in the charts of `M` when `J_t` is `C^n`
 and `H` is `C^{n+1}`
@@ -195,17 +208,55 @@ private theorem exists_pos_forall_subseq_ball_of_eqOn_comp_add (hω : ω.IsNonde
   · obtain ⟨A, hA⟩ := hbd C hC hCZ
     exact ⟨A, fun n y hy ↦ (hf (φ n) y (hCZ hy).1).trans_le (hA n y hy)⟩
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- The Floer energy density of a solution on the half-cylinder `s ≥ σ`, restricted to that
+half-cylinder, is nonnegative everywhere. -/
+private theorem indicator_floerEnergyDensity_nonneg (hω : ω.IsNondegenerate)
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) {u : ℝ × ℝ → M} {σ : ℝ}
+    (hfl : ∀ z, σ ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) (y : ℝ × ℝ) :
+    0 ≤ (Ici σ ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt u) y :=
+  indicator_nonneg (fun y (hy : y ∈ Ici σ ×ˢ (univ : Set ℝ)) ↦
+    floerEnergyDensity_nonneg hω (hJt _ _) (hfl y hy.1)) y
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- The Floer energy density of a solution on the half-cylinder `s ≥ σ`, of period one in `t` for
+data of period one in `t`, restricted to that half-cylinder, is of period one in `t`, and
+integrable over the strip `ℝ × [0, 1)` with integral at most `E₀` when the density is integrable
+over the half-strip `[σ, ∞) × [0, 1)` with integral at most `E₀`. These are the hypotheses on the
+densities of the assembly of windows on the cylinder. -/
+private theorem periodic_and_integrableOn_and_setIntegral_indicator_le {u : ℝ × ℝ → M} {σ E₀ : ℝ}
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (Ici σ ×ˢ Ico 0 1))
+    (hE : ∫ z in Ici σ ×ˢ Ico 0 1, ω.floerEnergyDensity Ks Kt u z ≤ E₀) :
+    (∀ s t, (Ici σ ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt u) (s, t + 1) =
+      (Ici σ ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt u) (s, t)) ∧
+    IntegrableOn ((Ici σ ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt u)) (univ ×ˢ Ico 0 1) ∧
+    ∫ z in univ ×ˢ Ico 0 1, (Ici σ ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt u) z ≤ E₀ := by
+  have hSm : MeasurableSet (Ici σ ×ˢ (univ : Set ℝ)) := measurableSet_Ici.prod MeasurableSet.univ
+  have hstrip : univ ×ˢ Ico (0 : ℝ) 1 ∩ Ici σ ×ˢ univ = Ici σ ×ˢ Ico 0 1 := by
+    rw [prod_inter_prod, univ_inter, inter_univ]
+  -- The energy density is `1`-periodic in `t`.
+  have hρ := ω.floerEnergyDensity_add_one_of_periodic hKsper hKtper hper
+  refine ⟨fun s t ↦ by simp only [indicator, mem_prod, mem_Ici, mem_univ, and_true, hρ],
+    (integrable_indicator_iff hSm).2 ?_, ?_⟩
+  · rw [IntegrableOn, Measure.restrict_restrict hSm, inter_comm, hstrip]
+    exact hint
+  · rw [setIntegral_indicator hSm, hstrip]
+    exact hE
+
 /-- The windows of the compactness theorems on the cylinder. Let `R` be a finite set of integer
 points such that on the unit disc about every integer point `c = (m, n)` the data `K_s`, `K_t` and
 `J` are the translates of the data on the unit disc about some point `r ∈ R`, and let the
 structures be uniformly tame with respect to `e`, and the pushforwards through `e` of the
 Hamiltonian vector fields bounded, on the closed unit disc about every point of `R`. Then one
 threshold `δ`, the least of the thresholds of the closed unit discs about the points of `R`, serves
-for the open unit disc about every integer point. Solutions with energy at most `E₀` over each of
-these discs have a subsequence and a finite set `Z` in the unit disc `ball 0 1` such that, off the
-translate `Z + c` of `Z`, the energy densities are uniformly bounded on compact subsets of the disc
-about `c` and the solutions read through `e` converge locally uniformly there, and energy at least
-`δ` concentrates at the points of `Z + c`. -/
+for the open unit disc about every integer point. Solutions on the disc about `c` with energy at
+most `E₀` there have a subsequence and a finite set `Z` in the unit disc `ball 0 1` such that, off
+the translate `Z + c` of `Z`, the energy densities are uniformly bounded on compact subsets of the
+disc about `c` and the solutions read through `e` converge locally uniformly there, and energy at
+least `δ` concentrates at the points of `Z + c` inside that disc. -/
 private theorem exists_pos_forall_subseq_ball_add_int (hω : ω.IsNondegenerate)
     (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e)
     (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
@@ -223,14 +274,14 @@ private theorem exists_pos_forall_subseq_ball_add_int (hω : ω.IsNondegenerate)
       Ks (z + ((m.1 : ℝ), (m.2 : ℝ))) = Ks (z + ((r.1 : ℝ), (r.2 : ℝ))) ∧
       Kt (z + ((m.1 : ℝ), (m.2 : ℝ))) = Kt (z + ((r.1 : ℝ), (r.2 : ℝ))) ∧
       J (z + ((m.1 : ℝ), (m.2 : ℝ))) = J (z + ((r.1 : ℝ), (r.2 : ℝ)))) :
-    ∃ δ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k)) →
-      (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
-        (ω.perturbedMFDeriv Ks Kt (u k) z).toLinearMap) →
-      (∀ k (m : ℤ × ℤ),
-        ∫ z in ball ((m.1 : ℝ), (m.2 : ℝ)) 1, ω.floerEnergyDensity Ks Kt (u k) z ≤ E₀) →
-      ∀ m : ℤ × ℤ, ∃ (ψ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → F), StrictMono ψ ∧
-        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ k in atTop, δ ≤ ∫ y in ball (z + ((m.1 : ℝ), (m.2 : ℝ))) ε,
-          ω.floerEnergyDensity Ks Kt (u (ψ k)) y) ∧
+    ∃ δ > 0, ∀ (m : ℤ × ℤ) ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k)) →
+      (∀ k, ∀ z ∈ ball ((m.1 : ℝ), (m.2 : ℝ)) 1,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
+          (ω.perturbedMFDeriv Ks Kt (u k) z).toLinearMap) →
+      (∀ k, ∫ z in ball ((m.1 : ℝ), (m.2 : ℝ)) 1, ω.floerEnergyDensity Ks Kt (u k) z ≤ E₀) →
+      ∃ (ψ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → F), StrictMono ψ ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ k in atTop, δ ≤ ∫ y in ball z ε ∩ ball 0 1,
+          ω.floerEnergyDensity Ks Kt (u (ψ k)) (y + ((m.1 : ℝ), (m.2 : ℝ)))) ∧
         (∀ C, IsCompact C → C ⊆ (· - ((m.1 : ℝ), (m.2 : ℝ))) ⁻¹' (ball 0 1 \ ↑Z) →
           ∃ A, ∀ k, ∀ y ∈ C, ω.floerEnergyDensity Ks Kt (u (ψ k)) y ≤ A) ∧
         TendstoLocallyUniformlyOn (fun k ↦ e ∘ u (ψ k)) v atTop
@@ -241,17 +292,11 @@ private theorem exists_pos_forall_subseq_ball_add_int (hω : ω.IsNondegenerate)
     hJ hXs hXt hJt ((r.1 : ℝ), (r.2 : ℝ)) (hc r hr) (hcB r hr)
   obtain ⟨r₀, hr₀, -⟩ := hR 0
   have hRne : R.Nonempty := ⟨r₀, hr₀⟩
-  refine ⟨R.inf' hRne δ, (Finset.lt_inf'_iff hRne).2 hδ, fun u E₀ hu hfl hE m ↦ ?_⟩
+  refine ⟨R.inf' hRne δ, (Finset.lt_inf'_iff hRne).2 hδ, fun m u E₀ hu hfl hE ↦ ?_⟩
   obtain ⟨r, hr, hdat⟩ := hR m
   set c : ℝ × ℝ := ((m.1 : ℝ), (m.2 : ℝ))
   -- The window `z ↦ u k (z + c)` solves the Floer equation of the translated data, whose energy
   -- density is a translate; on the unit disc these are the data translated by `r`.
-  have hint (k : ℕ) (z : ℝ × ℝ) (ε : ℝ) :
-      IntegrableOn (fun y ↦ ω.floerEnergyDensity Ks Kt (u k) (y + c)) (ball z ε) :=
-    ((continuous_floerEnergyDensity_of_contDiffOn_inChartAt hXs hXt
-      ((hu k).of_le (by norm_num))).comp (continuous_id.add continuous_const)
-      |>.continuousOn.integrableOn_compact (isCompact_closedBall z ε)).mono_set
-        ball_subset_closedBall
   have hfw (k : ℕ) :
       ω.floerEnergyDensity (fun y ↦ Ks (y + c)) (fun y ↦ Kt (y + c)) (fun y ↦ u k (y + c)) =
         fun y ↦ ω.floerEnergyDensity Ks Kt (u k) (y + c) :=
@@ -260,32 +305,103 @@ private theorem exists_pos_forall_subseq_ball_add_int (hω : ω.IsNondegenerate)
     (Kt' := fun y ↦ Kt (y + c)) (J' := fun y ↦ J (y + c)) (u := fun k y ↦ u k (y + c))
     (E₀ := E₀) hdat
     (fun k ↦ ((hu k).comp (contDiff_id.add contDiff_const).contMDiff).contMDiffOn)
-    (fun k y _ ↦ by rw [ω.perturbedMFDeriv_comp_add_right]; exact hfl k (y + c))
-    (fun k ↦ by rw [hfw]; exact hint k 0 1)
+    (fun k y hy ↦ by
+      rw [ω.perturbedMFDeriv_comp_add_right]
+      exact hfl k (y + c)
+        (mem_ball_iff_norm.2 (by rwa [add_sub_cancel_right, ← mem_ball_zero_iff])))
+    (fun k ↦ by
+      rw [hfw]
+      exact (((continuous_floerEnergyDensity_of_contDiffOn_inChartAt hXs hXt
+        ((hu k).of_le (by norm_num))).comp (continuous_id.add continuous_const)).continuousOn
+        |>.integrableOn_compact (isCompact_closedBall 0 1)).mono_set ball_subset_closedBall)
     (fun k ↦ by
       simp only [hfw]
       rw [setIntegral_ball_comp_add_right, zero_add]
-      exact hE k m)
+      exact hE k)
   -- Carry the conclusions back from the window to the plane.
   refine ⟨ψ, Z, fun y ↦ e (v (y - c)), hψ, fun z hz ε hε ↦ (hconc z hz ε hε).mono fun k hk ↦ ?_,
     fun C hC hCZ ↦ ?_, (hlim.comp (· - c) (mapsTo_preimage _ _)
       (continuous_sub_right _).continuousOn).congr fun k y _ ↦ ?_⟩
   · simp only [hfw] at hk
-    refine (Finset.inf'_le δ hr).trans <| (hk.trans (setIntegral_mono_set (hint _ z ε)
-      (Eventually.of_forall fun y ↦ floerEnergyDensity_nonneg hω (hJt _ _) (hfl _ _))
-      inter_subset_left.eventuallySubset)).trans_eq (setIntegral_ball_comp_add_right _ z c ε)
+    exact (Finset.inf'_le δ hr).trans hk
   · obtain ⟨A, hA⟩ := hbd _ (hC.image (continuous_sub_right c)) (image_subset_iff.2 hCZ)
     refine ⟨A, fun k y hy ↦ ?_⟩
     simpa [hfw] using hA k (y - c) (mem_image_of_mem _ hy)
   · simp
+
+/-- The windows of the compactness theorems on the cylinder, for solutions on half-cylinders. With
+the data of `exists_pos_forall_subseq_ball_add_int`, let the `uₖ` solve the Floer equation on the
+half-cylinders `s ≥ aₖ`, with `aₖ → -∞`, with energy at most `E₀` over each unit disc about an
+integer point lying there. Every unit disc about an integer point lies in all these half-cylinders
+from some index on, so the conclusion of `exists_pos_forall_subseq_ball_add_int` holds on it, with
+energy at least `δ` of the densities restricted to the half-cylinders concentrating at the points
+of `Z + c`. -/
+private theorem exists_pos_forall_subseq_ball_add_int_Ici (hω : ω.IsNondegenerate)
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
+      (univ ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) {R : Finset (ℤ × ℤ)}
+    (hcB : ∀ r ∈ R, ∃ c > 0, ∃ B, ∀ z ∈ closedBall ((r.1 : ℝ), (r.2 : ℝ)) 1, ∀ x,
+      (∀ v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v)) ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B)
+    (hR : ∀ m : ℤ × ℤ, ∃ r ∈ R, ∀ z ∈ ball (0 : ℝ × ℝ) 1,
+      Ks (z + ((m.1 : ℝ), (m.2 : ℝ))) = Ks (z + ((r.1 : ℝ), (r.2 : ℝ))) ∧
+      Kt (z + ((m.1 : ℝ), (m.2 : ℝ))) = Kt (z + ((r.1 : ℝ), (r.2 : ℝ))) ∧
+      J (z + ((m.1 : ℝ), (m.2 : ℝ))) = J (z + ((r.1 : ℝ), (r.2 : ℝ)))) :
+    ∃ δ > 0, ∀ ⦃a : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, Tendsto a atTop atBot →
+      (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k)) →
+      (∀ k z, a k ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
+        (ω.perturbedMFDeriv Ks Kt (u k) z).toLinearMap) →
+      (∀ k (m : ℤ × ℤ), ball ((m.1 : ℝ), (m.2 : ℝ)) 1 ⊆ Ici (a k) ×ˢ univ →
+        ∫ z in ball ((m.1 : ℝ), (m.2 : ℝ)) 1, ω.floerEnergyDensity Ks Kt (u k) z ≤ E₀) →
+      ∀ m : ℤ × ℤ, ∃ (ψ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → F), StrictMono ψ ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ k in atTop, δ ≤ ∫ y in ball (z + ((m.1 : ℝ), (m.2 : ℝ))) ε,
+          (Ici (a (ψ k)) ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt (u (ψ k))) y) ∧
+        (∀ C, IsCompact C → C ⊆ (· - ((m.1 : ℝ), (m.2 : ℝ))) ⁻¹' (ball 0 1 \ ↑Z) →
+          ∃ A, ∀ k, ∀ y ∈ C, ω.floerEnergyDensity Ks Kt (u (ψ k)) y ≤ A) ∧
+        TendstoLocallyUniformlyOn (fun k ↦ e ∘ u (ψ k)) v atTop
+          ((· - ((m.1 : ℝ), (m.2 : ℝ))) ⁻¹' (ball 0 1 \ ↑Z)) := by
+  obtain ⟨δ, hδ, hwin⟩ := hω.exists_pos_forall_subseq_ball_add_int he he_inj hJ hXs hXt hJt hcB hR
+  refine ⟨δ, hδ, fun a u E₀ ha hu hfl hE m ↦ ?_⟩
+  set c : ℝ × ℝ := ((m.1 : ℝ), (m.2 : ℝ))
+  -- From some index `N` on, the unit disc about `c` lies in the half-cylinders `s ≥ aₖ`.
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (ha.eventually_le_atBot ((m.1 : ℝ) - 1))
+  have hball (k : ℕ) : ball c 1 ⊆ Ici (a (k + N)) ×ˢ univ :=
+    Prod.ball_subset_Ici_prod (hN _ (Nat.le_add_left N k))
+  obtain ⟨ψ, Z, v, hψ, hconc, hbd, hlim⟩ := hwin m (u := fun k ↦ u (k + N)) (fun k ↦ hu _)
+    (fun k z hz ↦ hfl _ z (hball k hz).1) fun k ↦ hE _ m (hball k)
+  refine ⟨fun k ↦ ψ k + N, Z, v, fun _ _ h ↦ Nat.add_lt_add_right (hψ h) N,
+    fun z hz ε hε ↦ (hconc z hz ε hε).mono fun k hk ↦ ?_, hbd, hlim⟩
+  -- On the unit disc the density is its restriction to the half-cylinder, which is nonnegative;
+  -- the restriction is integrable on discs as the restriction of a continuous density.
+  have hint : IntegrableOn (fun y ↦ (Ici (a (ψ k + N)) ×ˢ univ).indicator
+      (ω.floerEnergyDensity Ks Kt (u (ψ k + N))) (y + c)) (ball z ε) :=
+    (((((continuous_floerEnergyDensity_of_contDiffOn_inChartAt hXs hXt
+      ((hu _).of_le (by norm_num))).comp (continuous_id.add continuous_const)).continuousOn
+      |>.integrableOn_compact (isCompact_closedBall z ε)).mono_set ball_subset_closedBall).indicator
+      ((measurableSet_Ici.prod MeasurableSet.univ).preimage (measurable_add_const c))).congr_fun
+      (fun y _ ↦ indicator_comp_right (· + c)) measurableSet_ball
+  refine (hk.trans_eq (setIntegral_congr_fun (measurableSet_ball.inter measurableSet_ball)
+    fun y hy ↦ (indicator_of_mem (hball _ (mem_ball_iff_norm.2 (by
+      rw [add_sub_cancel_right]; exact mem_ball_zero_iff.1 hy.2))) _).symm)).trans <|
+    (setIntegral_mono_set hint (Eventually.of_forall fun y ↦
+      indicator_floerEnergyDensity_nonneg hω hJt (hfl _) _)
+      inter_subset_left.eventuallySubset).trans_eq (setIntegral_ball_comp_add_right _ z c ε)
+
 /-- **Assembly of the windows on the cylinder.** For data of period one in `t` whose restrictions
 to the unit discs about the integer points are translates of their restrictions to the discs about
 the points of a finite set `R`, with the constants of tameness and boundedness on the closed unit
-discs about the points of `R`, the conclusion of
-`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_periodic` holds. The two
-compactness theorems on the cylinder below are its cases `R = {0}`, for data invariant under all
-integer translations, and `R` a finite segment of the real axis, for data independent of `s` near
-the two ends of the cylinder. -/
+discs about the points of `R`, solutions on half-cylinders `s ≥ aₖ` with `aₖ → -∞` and energy at
+most `E₀` over the half-strips `[aₖ, ∞) × [0, 1)` converge off the translates of finitely many
+bubbling points. The compactness theorems on the cylinder below are its cases `R = {0}`, for data
+invariant under all integer translations, and `R` a finite segment of the real axis, for data
+independent of `s` near the two ends of the cylinder; solutions on the whole cylinder are the case
+`aₖ = -k`. -/
 private theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_ball_add_int
     (hω : ω.IsNondegenerate) (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e)
     (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
@@ -305,12 +421,13 @@ private theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       Ks (z + ((m.1 : ℝ), (m.2 : ℝ))) = Ks (z + ((r.1 : ℝ), (r.2 : ℝ))) ∧
       Kt (z + ((m.1 : ℝ), (m.2 : ℝ))) = Kt (z + ((r.1 : ℝ), (r.2 : ℝ))) ∧
       J (z + ((m.1 : ℝ), (m.2 : ℝ))) = J (z + ((r.1 : ℝ), (r.2 : ℝ)))) :
-    ∃ δ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k)) →
+    ∃ δ > 0, ∀ ⦃a : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, Tendsto a atTop atBot →
+      (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k)) →
       (∀ k s t, u k (s, t + 1) = u k (s, t)) →
-      (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
+      (∀ k z, a k ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
         (ω.perturbedMFDeriv Ks Kt (u k) z).toLinearMap) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity Ks Kt (u k)) (univ ×ˢ Ico 0 1)) →
-      (∀ k, ∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity Ks Kt (u k) z ≤ E₀) →
+      (∀ k, IntegrableOn (ω.floerEnergyDensity Ks Kt (u k)) (Ici (a k) ×ˢ Ico 0 1)) →
+      (∀ k, ∫ z in Ici (a k) ×ˢ Ico 0 1, ω.floerEnergyDensity Ks Kt (u k) z ≤ E₀) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧
         (Z : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Z.card * δ ≤ E₀ ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop,
@@ -323,25 +440,31 @@ private theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_fins
           {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
         ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
           Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
-  obtain ⟨δ, hδ, hwin⟩ := hω.exists_pos_forall_subseq_ball_add_int he he_inj hJ hXs hXt hJt hcB hR
-  refine ⟨δ / 2, half_pos hδ, fun u E₀ hu hper hfl hint hE ↦ ?_⟩
-  set f : ℕ → ℝ × ℝ → ℝ := fun k ↦ ω.floerEnergyDensity Ks Kt (u k)
-  have hf0 (k : ℕ) (y : ℝ × ℝ) : 0 ≤ f k y := floerEnergyDensity_nonneg hω (hJt y _) (hfl k y)
-  -- The energy densities are `1`-periodic in `t`.
-  have hfk (k : ℕ) (s t : ℝ) : f k (s, t + 1) = f k (s, t) :=
-    ω.floerEnergyDensity_add_one_of_periodic hKsper hKtper (hper k) s t
-  -- The energy over the unit disc about each integer point is at most `2 * E₀`, so the windows
-  -- apply to every subsequence; they are assembled into one subsequence on the cylinder.
-  have hE2 (k : ℕ) (m : ℤ × ℤ) : ∫ z in ball ((m.1 : ℝ), (m.2 : ℝ)) 1, f k z ≤ 2 * E₀ :=
-    setIntegral_ball_intCast_le_two_mul_of_periodic (μ := volume) (hf0 k) (hfk k) (hint k) (hE k)
-      (m.1 : ℝ) m.2
+  obtain ⟨δ, hδ, hwin⟩ :=
+    hω.exists_pos_forall_subseq_ball_add_int_Ici he he_inj hJ hXs hXt hJt hcB hR
+  refine ⟨δ / 2, half_pos hδ, fun a u E₀ ha hu hper hfl hint hE ↦ ?_⟩
+  -- The energy densities, restricted to the half-cylinders where the solutions are given, are
+  -- nonnegative and of period one in `t`, with energy at most `E₀` over the strip.
+  have hf0 (k : ℕ) := indicator_floerEnergyDensity_nonneg hω hJt (hfl k)
+  have hf (k : ℕ) := periodic_and_integrableOn_and_setIntegral_indicator_le hKsper hKtper
+    (hper k) (hint k) (hE k)
+  -- The energy over the unit disc about each integer point in the half-cylinder is at most
+  -- `2 * E₀`, so the windows apply to every subsequence; they are assembled into one subsequence
+  -- on the cylinder.
+  have hE2 (k : ℕ) (m : ℤ × ℤ) (hm : ball ((m.1 : ℝ), (m.2 : ℝ)) 1 ⊆ Ici (a k) ×ˢ univ) :
+      ∫ z in ball ((m.1 : ℝ), (m.2 : ℝ)) 1, ω.floerEnergyDensity Ks Kt (u k) z ≤ 2 * E₀ := by
+    rw [setIntegral_congr_fun measurableSet_ball fun y hy ↦ (indicator_of_mem (hm hy) _).symm]
+    exact setIntegral_ball_intCast_le_two_mul_of_periodic (μ := volume) (hf0 k) (hf k).1
+      (hf k).2.1 (hf k).2.2 (m.1 : ℝ) m.2
   obtain ⟨φ, Z, w, hφ, hZ, hcard, hconc, hbd, -, hlim⟩ :=
     exists_tendstoLocallyUniformlyOn_subseq_off_finset_of_periodic (F := fun k ↦ e ∘ u k)
-      hδ hf0 hfk hint hE (fun k s t ↦ by simp [hper])
+      hδ hf0 (fun k ↦ (hf k).1) (fun k ↦ (hf k).2.1) (fun k ↦ (hf k).2.2)
+      (fun k s t ↦ by simp [hper])
       (fun k ↦ continuous_floerEnergyDensity_of_contDiffOn_inChartAt hXs hXt
-        ((hu k).of_le (by norm_num))) fun m ψ _ ↦ by
-        obtain ⟨φ, Z, v, hφ, hconc, hbd, hlim⟩ := hwin (u := fun k ↦ u (ψ k)) (fun k ↦ hu _)
-          (fun k ↦ hfl _) (fun k ↦ hE2 _) m
+        ((hu k).of_le (by norm_num))) fun m ψ hψ ↦ by
+        obtain ⟨φ, Z, v, hφ, hconc, hbd, hlim⟩ := hwin (a := fun k ↦ a (ψ k))
+          (u := fun k ↦ u (ψ k)) (ha.comp hψ.tendsto_atTop) (fun k ↦ hu _) (fun k ↦ hfl _)
+          (fun k ↦ hE2 _) m
         exact ⟨φ, hφ, Z, v, hconc, hbd, hlim⟩
   -- The limit is read back in `M` through `e`; as a pointwise limit it has period one in `t`.
   have hec : Continuous e := continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt
@@ -354,11 +477,30 @@ private theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_fins
   have hvv : EqOn (fun y ↦ limUnder atTop fun n ↦ u (φ n) y) v
       {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} := fun y hy ↦ (hpt y hy).limUnder_eq
   refine ⟨φ, Z, fun y ↦ limUnder atTop fun n ↦ u (φ n) y, hφ, hZ, by linarith,
-    fun z hz ε hε ↦ (hconc z hz ε hε).mono fun n hn ↦ (half_le_self hδ.le).trans hn, hbd,
-    hv.congr hvv, fun s t ↦ by simp only [hper], hlim.congr_right fun y hy ↦ ?_,
-    fun y hy ↦ hvv hy ▸ hpt y hy⟩
-  simp only [comp_apply, hvv hy]
-  exact (hev hy).symm
+    fun z hz ε hε ↦ ?_, hbd, hv.congr hvv, fun s t ↦ by simp only [hper],
+    hlim.congr_right fun y hy ↦ ?_, fun y hy ↦ hvv hy ▸ hpt y hy⟩
+  · -- Eventually the disc lies in the half-cylinder, where the restricted density is the density.
+    filter_upwards [hconc z hz ε hε, (ha.comp hφ.tendsto_atTop).eventually_le_atBot (z.1 - ε)]
+      with n hn han
+    exact (half_le_self hδ.le).trans (hn.trans_eq (setIntegral_congr_fun measurableSet_ball
+      fun y hy ↦ indicator_of_mem (Prod.ball_subset_Ici_prod han hy) _))
+  · simp only [comp_apply, hvv hy]
+    exact (hev hy).symm
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- A solution on the whole cylinder is a solution on every half-cylinder `s ≥ a`, with energy at
+most its energy over the strip `ℝ × [0, 1)` on the half-strip `[a, ∞) × [0, 1)`. -/
+private theorem integrableOn_and_setIntegral_Ici_prod_le (hω : ω.IsNondegenerate)
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) {u : ℝ × ℝ → M} {E₀ : ℝ}
+    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (univ ×ˢ Ico 0 1))
+    (hE : ∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity Ks Kt u z ≤ E₀) (a : ℝ) :
+    IntegrableOn (ω.floerEnergyDensity Ks Kt u) (Ici a ×ˢ Ico 0 1) ∧
+      ∫ z in Ici a ×ˢ Ico 0 1, ω.floerEnergyDensity Ks Kt u z ≤ E₀ := by
+  have hsub : Ici a ×ˢ Ico (0 : ℝ) 1 ⊆ univ ×ˢ Ico 0 1 := prod_mono (subset_univ _) subset_rfl
+  exact ⟨hint.mono_set hsub, (setIntegral_mono_set hint (Eventually.of_forall fun z ↦
+    floerEnergyDensity_nonneg hω (hJt z _) (hfl z)) hsub.eventuallySubset).trans hE⟩
 
 /-- **Floer cylinders in a closed manifold with doubly periodic data converge off finitely many
 bubbling points.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, let
@@ -414,12 +556,18 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_pe
           {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
         ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
           Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
-  exact exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_ball_add_int hω he
-    he_inj hJ hXs hXt hJt (fun s t ↦ by simpa using hKsper 0 1 (s, t))
-    (fun s t ↦ by simpa using hKtper 0 1 (s, t)) (R := {0})
-    (fun _ _ ↦ ⟨c, hc, B, fun z _ x ↦ ⟨hJc z x, hBs z x, hBt z x⟩⟩)
-    fun m ↦ ⟨0, Finset.mem_singleton_self _, fun z _ ↦ by
-      simp [hKsper, hKtper, hJper, Prod.mk_zero_zero]⟩
+  obtain ⟨δ, hδ, hconv⟩ :=
+    exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_ball_add_int hω he
+      he_inj hJ hXs hXt hJt (fun s t ↦ by simpa using hKsper 0 1 (s, t))
+      (fun s t ↦ by simpa using hKtper 0 1 (s, t)) (R := {0})
+      (fun _ _ ↦ ⟨c, hc, B, fun z _ x ↦ ⟨hJc z x, hBs z x, hBt z x⟩⟩)
+      fun m ↦ ⟨0, Finset.mem_singleton_self _, fun z _ ↦ by
+        simp [hKsper, hKtper, hJper, Prod.mk_zero_zero]⟩
+  -- Solutions on the whole cylinder are solutions on the half-cylinders `s ≥ -k`.
+  exact ⟨δ, hδ, fun u E₀ hu hper hfl hint hE ↦ hconv (a := fun k ↦ -(k : ℝ))
+    (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) hu hper (fun k z _ ↦ hfl k z)
+    (fun k ↦ (integrableOn_and_setIntegral_Ici_prod_le hω hJt (hfl k) (hint k) (hE k) _).1)
+    fun k ↦ (integrableOn_and_setIntegral_Ici_prod_le hω hJt (hfl k) (hint k) (hE k) _).2⟩
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- The data `J_t` and `H_t dt` of a Floer cylinder, read in the chart at `α` as functions of
@@ -480,6 +628,83 @@ private theorem apply_add_eq_apply_add_endWindowIndex {X : Type*} {f : ℝ × �
       hb (x + ((⌈b⌉ + 1 : ℤ) : ℝ)) y (by push_cast; linarith [Int.le_ceil b])]
   · rfl
 
+/-- **Floer solutions on half-cylinders with data independent of `s` near the ends converge off
+finitely many bubbling points.** Let `ω` be a nondegenerate two-form on a compact boundaryless
+manifold `M`. Let `K = K_s ds + K_t dt` have `C³` components and let `J(z, x)` be almost complex
+structures tamed by `ω` and `C²` in the charts of `M`, all of period one in `t` and independent of
+`s` for `s ≤ a` and for `s ≥ b`: there they are the data at `(a, t)` and at `(b, t)`. Let
+`e : M → F` be an injective `C¹` map into a normed space, such as the Whitney embedding. There is a
+threshold `δ > 0` with the following property. Let `σₖ → -∞`, and let `uₖ : ℝ × ℝ → M` be `C³`
+maps of period one in `t` which solve the Floer equation `(du - X_K)^{0,1} = 0` for `J(z, u)` on
+the half-cylinders `s ≥ σₖ`, with integrable Floer energy density over the half-strips
+`[σₖ, ∞) × [0, 1)` and Floer energy over them at most `E₀`. Then there are a subsequence `φ`, a
+finite set `Z` in the strip `ℝ × [0, 1)` with `#Z * δ ≤ E₀`, and a map `v` of period one in `t`,
+continuous off the translates `Z + (0, n)` of `Z`, such that along `φ` every disc about a point of
+`Z` eventually carries Floer energy at least `δ`, the energy densities are uniformly bounded on
+every compact set disjoint from the translates of `Z`, and the solutions converge to `v` off the
+translates of `Z`, locally uniformly after applying `e` and pointwise in `M`. Such sequences arise
+when the pieces of a broken limit are read in coordinates that move with the neck length. -/
+theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_Ici
+    (hω : ω.IsNondegenerate) (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Ks))
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Kt))
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) {a b : ℝ}
+    (hKsa : ∀ s t, s ≤ a → Ks (s, t) = Ks (a, t)) (hKta : ∀ s t, s ≤ a → Kt (s, t) = Kt (a, t))
+    (hJa : ∀ s t, s ≤ a → J (s, t) = J (a, t)) (hKsb : ∀ s t, b ≤ s → Ks (s, t) = Ks (b, t))
+    (hKtb : ∀ s t, b ≤ s → Kt (s, t) = Kt (b, t)) (hJb : ∀ s t, b ≤ s → J (s, t) = J (b, t))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) :
+    ∃ δ > 0, ∀ ⦃σ : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, Tendsto σ atTop atBot →
+      (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k)) →
+      (∀ k s t, u k (s, t + 1) = u k (s, t)) →
+      (∀ k z, σ k ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
+        (ω.perturbedMFDeriv Ks Kt (u k) z).toLinearMap) →
+      (∀ k, IntegrableOn (ω.floerEnergyDensity Ks Kt (u k)) (Ici (σ k) ×ˢ Ico 0 1)) →
+      (∀ k, ∫ z in Ici (σ k) ×ˢ Ico 0 1, ω.floerEnergyDensity Ks Kt (u k) z ≤ E₀) →
+      ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧
+        (Z : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Z.card * δ ≤ E₀ ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop,
+          δ ≤ ∫ y in ball z ε, ω.floerEnergyDensity Ks Kt (u (φ n)) y) ∧
+        (∀ C, IsCompact C → C ⊆ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} →
+          ∃ A, ∀ n, ∀ y ∈ C, ω.floerEnergyDensity Ks Kt (u (φ n)) y ≤ A) ∧
+        ContinuousOn v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
+        (∀ s t, v (s, t + 1) = v (s, t)) ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
+          {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
+        ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
+          Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
+  have hX {K : ℝ × ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry K))
+      (α : M) :
+      ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α K) (univ ×ˢ (extChartAt I α).target) :=
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦ hK.contMDiffAt) α
+  -- On every closed unit disc the structures are uniformly tame and the vector fields bounded.
+  have hcB (r : ℤ × ℤ) : ∃ c > 0, ∃ B, ∀ z ∈ closedBall ((r.1 : ℝ), (r.2 : ℝ)) 1, ∀ x,
+      (∀ v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v)) ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B := by
+    have hD := isCompact_closedBall ((r.1 : ℝ), (r.2 : ℝ)) 1
+    obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD isCompact_univ
+      (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun z _ x _ ↦ hJt z x) he
+    obtain ⟨Bs, hBs⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
+      he fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num)
+    obtain ⟨Bt, hBt⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
+      he fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)
+    exact ⟨c, hc, max Bs Bt, fun z hz x ↦ ⟨hJc z hz x (mem_univ x),
+      (hBs z hz x).trans (le_max_left _ _), (hBt z hz x).trans (le_max_right _ _)⟩⟩
+  -- The windows are read about the finitely many integer points of the real axis between the
+  -- ends, moved there by `endWindowIndex`.
+  exact exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_ball_add_int hω
+    (he.mdifferentiable one_ne_zero) he_inj hJ (hX hKs) (hX hKt) hJt hKsper hKtper
+    (R := Finset.Icc (min (⌊a⌋ - 1) (⌈b⌉ + 1)) (max (⌊a⌋ - 1) (⌈b⌉ + 1)) ×ˢ {0})
+    (fun r _ ↦ hcB r) fun m ↦ ⟨(endWindowIndex a b m.1, 0),
+      Finset.mem_product.2 ⟨endWindowIndex_mem a b m.1, Finset.mem_singleton_self _⟩,
+      fun z hz ↦ ⟨apply_add_eq_apply_add_endWindowIndex hKsper hKsa hKsb m hz,
+        apply_add_eq_apply_add_endWindowIndex hKtper hKta hKtb m hz,
+        apply_add_eq_apply_add_endWindowIndex hJper hJa hJb m hz⟩⟩
+
 /-- **Floer cylinders in a closed manifold with data independent of `s` near the ends converge off
 finitely many bubbling points.** Let `ω` be a nondegenerate two-form on a compact boundaryless
 manifold `M`. Let `K = K_s ds + K_t dt` have `C³` components and let `J(z, x)` be almost complex
@@ -525,35 +750,14 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_trans
           {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
         ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
           Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
-  have hX {K : ℝ × ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry K))
-      (α : M) :
-      ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α K) (univ ×ˢ (extChartAt I α).target) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦ hK.contMDiffAt) α
-  -- On every closed unit disc the structures are uniformly tame and the vector fields bounded.
-  have hcB (r : ℤ × ℤ) : ∃ c > 0, ∃ B, ∀ z ∈ closedBall ((r.1 : ℝ), (r.2 : ℝ)) 1, ∀ x,
-      (∀ v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v)) ∧
-      ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B ∧
-      ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B := by
-    have hD := isCompact_closedBall ((r.1 : ℝ), (r.2 : ℝ)) 1
-    obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD isCompact_univ
-      (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
-      (fun z _ x _ ↦ hJt z x) he
-    obtain ⟨Bs, hBs⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
-      he fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num)
-    obtain ⟨Bt, hBt⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
-      he fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)
-    exact ⟨c, hc, max Bs Bt, fun z hz x ↦ ⟨hJc z hz x (mem_univ x),
-      (hBs z hz x).trans (le_max_left _ _), (hBt z hz x).trans (le_max_right _ _)⟩⟩
-  -- The windows are read about the finitely many integer points of the real axis between the
-  -- ends, moved there by `endWindowIndex`.
-  exact exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_ball_add_int hω
-    (he.mdifferentiable one_ne_zero) he_inj hJ (hX hKs) (hX hKt) hJt hKsper hKtper
-    (R := Finset.Icc (min (⌊a⌋ - 1) (⌈b⌉ + 1)) (max (⌊a⌋ - 1) (⌈b⌉ + 1)) ×ˢ {0})
-    (fun r _ ↦ hcB r) fun m ↦ ⟨(endWindowIndex a b m.1, 0),
-      Finset.mem_product.2 ⟨endWindowIndex_mem a b m.1, Finset.mem_singleton_self _⟩,
-      fun z hz ↦ ⟨apply_add_eq_apply_add_endWindowIndex hKsper hKsa hKsb m hz,
-        apply_add_eq_apply_add_endWindowIndex hKtper hKta hKtb m hz,
-        apply_add_eq_apply_add_endWindowIndex hJper hJa hJb m hz⟩⟩
+  obtain ⟨δ, hδ, hconv⟩ :=
+    hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_Ici
+      hKs hKt hJ hJt hKsper hKtper hJper hKsa hKta hJa hKsb hKtb hJb he he_inj
+  -- Solutions on the whole cylinder are solutions on the half-cylinders `s ≥ -k`.
+  exact ⟨δ, hδ, fun u E₀ hu hper hfl hint hE ↦ hconv (σ := fun k ↦ -(k : ℝ))
+    (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) hu hper (fun k z _ ↦ hfl k z)
+    (fun k ↦ (integrableOn_and_setIntegral_Ici_prod_le hω hJt (hfl k) (hint k) (hE k) _).1)
+    fun k ↦ (integrableOn_and_setIntegral_Ici_prod_le hω hJt (hfl k) (hint k) (hE k) _).2⟩
 
 /-- **Floer trajectories in a closed manifold converge off finitely many bubbling points.** Let `ω`
 be a nondegenerate two-form on a compact boundaryless manifold `M`, let `H` be a `C³` Hamiltonian
