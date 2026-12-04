@@ -36,7 +36,7 @@ when `H < 1 - 1/(2q)` or `H = 1/2`. The summability criterion rests on the asymp
 
 ## Main statements
 
-* `TauCeti.fgnCov_zero`, `TauCeti.fgnCov_neg`: `ρ_H(0) = 1` for `H ≠ 0`, and `ρ_H` is even.
+* `TauCeti.fgnCov_zero_right`, `TauCeti.fgnCov_neg`: `ρ_H(0) = 1` for `H ≠ 0`, and `ρ_H` is even.
 * `TauCeti.fgnCov_half`: at `H = 1/2`, `ρ_{1/2}(v)` is `1` at `v = 0` and `0` otherwise.
 * `TauCeti.fgnCov_one`: at `H = 1`, `ρ_1 ≡ 1`.
 * `TauCeti.fgnCov_posSemidef`: `∑ᵢ ∑ⱼ cᵢ cⱼ ρ_H(tᵢ - tⱼ) ≥ 0` for `0 ≤ H ≤ 1`.
@@ -87,7 +87,7 @@ theorem fgnCov_neg (H : ℝ) (v : ℤ) : fgnCov H (-v) = fgnCov H v := by
   ring
 
 /-- Fractional Gaussian noise has unit variance. -/
-theorem fgnCov_zero {H : ℝ} (hH : H ≠ 0) : fgnCov H 0 = 1 := by
+theorem fgnCov_zero_right {H : ℝ} (hH : H ≠ 0) : fgnCov H 0 = 1 := by
   simp [fgnCov_def, zero_rpow (mul_ne_zero two_ne_zero hH)]
 
 /-- At `H = 1/2` fractional Gaussian noise is white noise: `ρ_{1/2}(v)` is `1` at `v = 0` and
@@ -108,7 +108,7 @@ theorem fgnCov_half (v : ℤ) : fgnCov (1 / 2) v = if v = 0 then 1 else 0 := by
 /-- At `H = 1` all the increments of fractional Brownian motion coincide: `ρ_1 ≡ 1`. -/
 @[simp]
 theorem fgnCov_one (v : ℤ) : fgnCov 1 v = 1 := by
-  rw [fgnCov_def, mul_one, rpow_two, rpow_two, rpow_two, sq_abs, sq_abs, sq_abs]
+  simp [fgnCov_def]
   ring
 
 /-- **Fractional Gaussian noise is a covariance.** For `0 ≤ H ≤ 1`, the function `ρ_H` is positive
@@ -123,25 +123,16 @@ theorem fgnCov_posSemidef {H : ℝ} (hH0 : 0 ≤ H) (hH1 : H ≤ 1) {ι : Type*}
     (Sum.elim (fun i => (t i : ℝ) + 1) fun i => (t i : ℝ)) (Sum.elim c (-c))
     (by simp [Fintype.sum_sum_type])
   simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Matrix.of_apply, star_trivial,
-    Real.norm_eq_abs, Pi.neg_apply] at h
-  have hterm (i j : ι) : c i * c j * fgnCov H (t i - t j) * 2 =
-      -(c i * |(t i : ℝ) + 1 - (t j + 1)| ^ (2 * H) * c j +
-          c i * |(t i : ℝ) + 1 - t j| ^ (2 * H) * -c j +
-        (-c i * |(t i : ℝ) - (t j + 1)| ^ (2 * H) * c j +
-          -c i * |(t i : ℝ) - t j| ^ (2 * H) * -c j)) := by
-    rw [fgnCov_def, show (t i : ℝ) + 1 - (t j + 1) = t i - t j by ring,
-      show (t i : ℝ) + 1 - t j = t i - t j + 1 by ring,
-      show (t i : ℝ) - (t j + 1) = t i - t j - 1 by ring]
-    push_cast
-    ring
-  have hsum : (∑ i, ∑ j, c i * c j * fgnCov H (t i - t j)) * 2 = -(∑ i, ∑ j,
-      (c i * |(t i : ℝ) + 1 - (t j + 1)| ^ (2 * H) * c j +
-          c i * |(t i : ℝ) + 1 - t j| ^ (2 * H) * -c j +
-        (-c i * |(t i : ℝ) - (t j + 1)| ^ (2 * H) * c j +
-          -c i * |(t i : ℝ) - t j| ^ (2 * H) * -c j))) := by
-    simp only [Finset.sum_mul, hterm, Finset.sum_neg_distrib]
-  simp only [Finset.sum_add_distrib] at h hsum
-  linarith
+    Real.norm_eq_abs, Pi.neg_apply, ← Finset.sum_add_distrib] at h
+  refine (mul_nonneg_iff_of_pos_left (two_pos (α := ℝ))).1 ?_
+  convert neg_nonneg.2 h using 1
+  simp only [Finset.mul_sum, ← Finset.sum_neg_distrib]
+  refine Fintype.sum_congr _ _ fun i => Fintype.sum_congr _ _ fun j => ?_
+  rw [fgnCov_def, show (t i : ℝ) + 1 - (t j + 1) = t i - t j by ring,
+    show (t i : ℝ) + 1 - t j = t i - t j + 1 by ring,
+    show (t i : ℝ) - (t j + 1) = t i - t j - 1 by ring]
+  push_cast
+  ring
 
 /-- **Asymptotics of `ρ_H`.** For `v ≥ 2`, `ρ_H(v) = H (2H - 1) ξ ^ (2H - 2)` for some
 `ξ ∈ (v - 1, v + 1)`. This is the mean value form of the asymptotics
@@ -193,8 +184,8 @@ private theorem abs_fgnCov_mem_Icc {H : ℝ} (hH1 : H ≤ 1) {v : ℤ} (hv : 2 �
   · calc ξ ^ (2 * H - 2) ≤ ((v : ℝ) / 2) ^ (2 * H - 2) :=
           rpow_le_rpow_of_nonpos (by linarith) (by linarith [hξ.1]) hp
       _ = 2 ^ (2 - 2 * H) * (v : ℝ) ^ (2 * H - 2) := by
-          rw [div_rpow (by linarith) (by norm_num), div_eq_mul_inv, ← rpow_neg (by norm_num),
-            neg_sub, mul_comm]
+          rw [div_rpow (by linarith) zero_le_two]
+          simp [div_eq_mul_inv, ← rpow_neg, mul_comm]
 
 /-- The bounds of `abs_fgnCov_mem_Icc` at `v = n + 2`, raised to the power `q`. -/
 private theorem abs_fgnCov_pow_mem_Icc {H : ℝ} (hH1 : H ≤ 1) (q n : ℕ) :
@@ -213,8 +204,7 @@ private theorem summable_abs_fgnCov_pow_iff_nat (H : ℝ) (q : ℕ) :
   rw [summable_int_iff_summable_nat_and_neg]
   simp only [fgnCov_neg, and_self]
   rw [← summable_nat_add_iff 2]
-  push_cast
-  rfl
+  simp only [Nat.cast_add, Nat.cast_ofNat]
 
 /-- **Summability of powers of `ρ_H`.** For `H ≤ 1` and `q ≥ 1`, `∑_v |ρ_H(v)| ^ q < ∞` if
 and only if `H < 1 - 1/(2q)` or `H = 1/2`. -/
