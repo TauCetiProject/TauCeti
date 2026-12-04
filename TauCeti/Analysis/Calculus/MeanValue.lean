@@ -22,7 +22,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Normed.Module.Basic
-import TauCeti.Analysis.Normed.Module.RCLike.Basic
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Topology.LocallyConstant.Preconnected
 
 /-!
@@ -538,8 +538,10 @@ the point leaves the support. -/
 theorem _root_.HasCompactSupport.eq_zero_of_fderiv_apply_eq_zero {g : F → G}
     (hc : HasCompactSupport g) (hg : Differentiable 𝕂 g) {v : F} (hv : v ≠ 0)
     (h0 : ∀ w, fderiv 𝕂 g w v = 0) (z : F) : g z = 0 := by
-  -- Along the ray from `z` in the direction `v`, `g` is constant and leaves its support.
-  obtain ⟨c, -, hc⟩ := hc.isCompact.isBounded.exists_add_smul_notMem (𝕜 := 𝕂) z hv
+  -- Along the ray from `z` in the direction `v`, `g` is constant and leaves its support. The ray
+  -- is read with real scalars, `c • v = (c : 𝕂) • v`.
+  let : NormedSpace ℝ F := .restrictScalars ℝ 𝕂 F
+  obtain ⟨c, -, hc⟩ := hc.isCompact.isBounded.exists_pos_add_smul_notMem z (norm_ne_zero_iff.2 hv)
   have hconst := apply_add_eq_of_fderiv_apply_eq_zero (z := z) (v := (c : 𝕂) • v)
     (fun _ _ ↦ hg _) fun _ _ ↦ by rw [map_smul, h0, smul_zero]
   rw [← hconst]

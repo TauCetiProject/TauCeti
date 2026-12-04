@@ -9,7 +9,7 @@ public import Mathlib.Analysis.ConstantSpeed
 public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.LocallyConstant
 public import TauCeti.Topology.FilledHull
 import TauCeti.Analysis.Contour.Winding.UnboundedComponent
-import TauCeti.Analysis.Normed.Module.RCLike.Basic
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Function.MetricDerivative.ConstantSpeed
 
 /-!
@@ -109,8 +109,8 @@ theorem _root_.AbsolutelyContinuousOnInterval.windingNumber_eq_zero_of_ray
     (isPreconnected_Ici.image _ (Continuous.continuousOn (by fun_prop))).subset_connectedComponentIn
       ⟨0, self_mem_Ici, by simp⟩ (image_subset_iff.2 fun c hc ↦ hray c hc)
   refine hγ.windingNumber_eq_zero_of_unbounded_component hclosed fun hbdd => ?_
-  obtain ⟨c, hc, hcw⟩ := hbdd.exists_add_smul_notMem (𝕜 := ℂ) w hv
-  exact hcw (hsub ⟨c, hc, by simp⟩)
+  obtain ⟨c, hc, hcw⟩ := hbdd.exists_pos_add_smul_notMem w (norm_ne_zero_iff.2 hv)
+  exact hcw (hsub ⟨c, hc.le, by rw [Complex.real_smul]⟩)
 
 /-- **A closed curve whose filled hull lies in a set is null-homologous there.** If the filled hull
 of the trace of a closed absolutely continuous curve lies in `U`, the curve has winding number zero
