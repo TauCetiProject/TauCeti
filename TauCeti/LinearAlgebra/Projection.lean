@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Order.SupIndep
+import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
 # Projections onto the summands of an internal direct sum
@@ -257,11 +258,7 @@ namespace LinearMap
 kernel of `g` are complementary. -/
 theorem isCompl_range_ker_of_leftInverse {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] {f : M →ₗ[R] N} {g : N →ₗ[R] M}
-    (h : Function.LeftInverse g f) : IsCompl (range f) (ker g) := by
-  rw [← ker_comp_of_ker_eq_bot g ((ker_rangeRestrict f).trans (ker_eq_bot.2 h.injective))]
-  refine isCompl_of_proj fun ⟨_, v, hv⟩ ↦ ?_
-  subst hv
-  ext1
-  simp [h v]
+    (h : Function.LeftInverse g f) : IsCompl (range f) (ker g) :=
+  (bijective_comp_iff.1 (by rw [coe_comp, h.id]; exact Function.bijective_id)).2.1
 
 end LinearMap

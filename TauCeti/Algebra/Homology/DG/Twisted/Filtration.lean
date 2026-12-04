@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.CategoryTheory.Subobject.Lattice
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import TauCeti.Algebra.Homology.Subobject
+import TauCeti.LinearAlgebra.ExtendByZero
 public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
@@ -167,7 +168,7 @@ theorem indexExtend_apply_of_ne (f : {x : P // ind x = p} → M) {x : P} (hx : i
 theorem funLeft_indexExtend (f : {x : P // ind x = p} → M) :
     LinearMap.funLeft R M (Subtype.val : {x : P // ind x = p} → P) (indexExtend R M ind p f) =
       f :=
-  funext fun x ↦ indexExtend_apply_of_eq (R := R) f x.property
+  Function.ExtendByZero.funLeft_linearMap R Subtype.val_injective f
 
 /-- A sum over all generators of terms that vanish where the family vanishes only sees the
 generators of index `p` when the family is extended by zero from them. -/

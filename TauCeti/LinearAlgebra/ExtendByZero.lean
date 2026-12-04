@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Pi
-import TauCeti.LinearAlgebra.Projection
 import TauCeti.Logic.Function.Extend
 
 /-!
@@ -16,8 +15,7 @@ Mathlib's `Function.ExtendByZero.linearMap` along an injective index map `e` eva
 to the `i`-th coordinate. Along `Fin.castSucc` it views `M^N` as the coordinate hyperplane of
 `M^(N + 1)` with vanishing last coordinate, `v ↦ Fin.snoc v 0`, and `Fin.init` inverts it.
 Along any injective index map `e`, restriction `LinearMap.funLeft` along `e` inverts the
-extension by zero, whose range is therefore complementary to the functions vanishing on the range
-of `e`.
+extension by zero.
 Along `Fin.succ` it is the coordinate shift `e_i ↦ e_(i + 1)`, which together with the first
 basis vector `e₀ = Pi.single 0 1` splits `R^(N + 1)`: every vector is its first coordinate times
 `e₀` plus the shift of its tail. Along the inclusion `Subtype.val` of a set `s`, the extension of
@@ -39,14 +37,7 @@ theorem linearMap_apply_of_injective {ι κ : Type*} {e : ι → κ} (he : Injec
 /-- Restricting along an injective index map undoes the extension by zero. -/
 theorem funLeft_linearMap {ι κ : Type*} {e : ι → κ} (he : Injective e) (v : ι → M) :
     LinearMap.funLeft R M e (linearMap R M e v) = v :=
-  funext (linearMap_apply_of_injective R he v)
-
-/-- Along an injective index map `e`, the extensions by zero are complementary to the functions
-vanishing on the range of `e`. -/
-theorem isCompl_range_linearMap_ker_funLeft {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    {ι κ : Type*} {e : ι → κ} (he : Injective e) :
-    IsCompl (LinearMap.range (linearMap R M e)) (LinearMap.ker (LinearMap.funLeft R M e)) :=
-  LinearMap.isCompl_range_ker_of_leftInverse (funLeft_linearMap R he)
+  Function.extend_comp he v 0
 
 /-- Extension by zero vanishes outside the range of the index map. -/
 theorem linearMap_apply_of_notMem_range {ι κ : Type*} {e : ι → κ} (v : ι → M)

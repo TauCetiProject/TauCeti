@@ -186,9 +186,9 @@ private theorem sum_sq_norm_mul_inner_nonneg {b : E} {z : ι → ℂ}
 theorem fderiv_norm_add_sum_smul_sq_apply (x v : W × (ι → ℂ)) :
     fderiv ℝ (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x v =
       2 * ⟪ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i, v.1 + ∑ i, (2 * ⟪x.2 i, v.2 i⟫) • w i⟫ := by
-  have h := hasFDerivAt_residual W ν w x
-  rw [h.norm_sq.fderiv, ← h.fderiv,
-    smul_apply, ContinuousLinearMap.comp_apply, fderiv_residual_apply,
+  have h := ((contDiff_residual W ν w (n := 1)).differentiable one_ne_zero x).hasFDerivAt
+  rw [h.norm_sq.fderiv]
+  simp only [smul_apply, ContinuousLinearMap.comp_apply, fderiv_residual_apply,
     innerSL_apply_apply, nsmul_eq_mul, Nat.cast_ofNat]
 
 /-- **The critical points of the norm square of a weight moment map.** A point `x = (η, z)` is
@@ -434,8 +434,10 @@ private theorem descExt_apply (b : E) (g : {i // ⟪b, w i⟫ < 0} → ℂ) :
   ext i
   · simp [descExt]
   · by_cases h : ⟪b, w i⟫ < 0
-    · simpa [descExt, h] using Subtype.val_injective.extend_apply g 0 ⟨i, h⟩
-    · simp [descExt, h]
+    · simpa [descExt, h] using
+        Function.ExtendByZero.linearMap_apply_of_injective ℝ Subtype.val_injective g ⟨i, h⟩
+    · simp only [descExt, LinearMap.comp_apply, LinearMap.inr_apply, h, ↓reduceDIte]
+      exact Function.ExtendByZero.linearMap_apply_of_notMem_range ℝ g (by simpa using h)
 
 omit [Fintype ι] in
 private theorem descRestr_descExt (b : E) (g : {i // ⟪b, w i⟫ < 0} → ℂ) :
@@ -457,9 +459,9 @@ omit [Fintype ι] in
 private theorem finrank_range_descExt [Finite ι] (b : E) :
     finrank ℝ (LinearMap.range (descExt W w b)) = 2 * {i | ⟪b, w i⟫ < 0}.ncard := by
   have := Fintype.ofFinite {i // ⟪b, w i⟫ < 0}
-  rw [LinearMap.finrank_range_of_inj (Function.LeftInverse.injective (descRestr_descExt b)),
-    Module.finrank_pi_fintype, Complex.finrank_real_complex, Finset.sum_const, smul_eq_mul,
-    Finset.card_univ, mul_comm, ← Nat.card_eq_fintype_card]
+  rw [LinearMap.finrank_range_of_inj (Function.LeftInverse.injective (descRestr_descExt b))]
+  simp only [Module.finrank_pi_fintype, Complex.finrank_real_complex, Finset.sum_const,
+    Finset.card_univ, smul_eq_mul, mul_comm, ← Nat.card_eq_fintype_card]
   exact congrArg _ (Nat.card_coe_set_eq {i | ⟪b, w i⟫ < 0})
 
 variable [FiniteDimensional ℝ W]
