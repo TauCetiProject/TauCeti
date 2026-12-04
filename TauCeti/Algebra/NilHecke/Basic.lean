@@ -254,7 +254,7 @@ theorem Relations.map (h : Relations X D) {B : Type*} [Semiring B]
   d_mul_x r := by simpa using congrArg f (h.d_mul_x r)
 
 /-- Every map is the universal map for its generator images. -/
-theorem lift_comp_generators (f : NilHeckeAlgebra R n →ₐ[R] A) :
+theorem lift_comp_x_comp_d (f : NilHeckeAlgebra R n →ₐ[R] A) :
     lift (fun i ↦ f (x i)) (fun r ↦ f (d r)) (relations.map f.toRingHom) = f :=
   (lift_unique _ f (fun _ ↦ rfl) (fun _ ↦ rfl)).symm
 
@@ -276,40 +276,40 @@ section Small
 variable (R)
 
 /-- The algebra map from the zero-strand nilHecke algebra to its coefficient ring. -/
-def zeroHom : NilHeckeAlgebra R 0 →ₐ[R] R :=
+def zeroStrandAlgHom : NilHeckeAlgebra R 0 →ₐ[R] R :=
   lift Fin.elim0 Fin.elim0 (Relations.of_le_one (by decide) (fun i ↦ Fin.elim0 i))
 
 /-- The nilHecke algebra on zero strands is the coefficient ring. -/
-def zeroEquiv : NilHeckeAlgebra R 0 ≃ₐ[R] R :=
-  AlgEquiv.ofAlgHom (zeroHom R) (Algebra.ofId R _)
+def zeroStrandAlgEquiv : NilHeckeAlgebra R 0 ≃ₐ[R] R :=
+  AlgEquiv.ofAlgHom (zeroStrandAlgHom R) (Algebra.ofId R _)
     (by ext) (hom_ext (fun i ↦ Fin.elim0 i) (fun r ↦ Fin.elim0 r))
 
 /-- The algebra map sending the unique dot to the polynomial variable. -/
-def oneHom : NilHeckeAlgebra R 1 →ₐ[R] Polynomial R :=
+def oneStrandAlgHom : NilHeckeAlgebra R 1 →ₐ[R] Polynomial R :=
   lift (fun _ ↦ Polynomial.X) Fin.elim0
     (Relations.of_le_one (by decide) (fun _ _ ↦ Commute.refl _))
 
 /-- The unique dot maps to the polynomial variable. -/
 @[simp]
-theorem oneHom_x (i : Fin 1) : oneHom R (x i) = Polynomial.X :=
+theorem oneStrandAlgHom_x (i : Fin 1) : oneStrandAlgHom R (x i) = Polynomial.X :=
   lift_x _ i
 
 /-- The nilHecke algebra on one strand is the polynomial ring, with its dot mapping to `X`. -/
-def oneEquiv : NilHeckeAlgebra R 1 ≃ₐ[R] Polynomial R :=
-  AlgEquiv.ofAlgHom (oneHom R) (Polynomial.aeval (x 0))
+def oneStrandAlgEquiv : NilHeckeAlgebra R 1 ≃ₐ[R] Polynomial R :=
+  AlgEquiv.ofAlgHom (oneStrandAlgHom R) (Polynomial.aeval (x 0))
     (Polynomial.algHom_ext (by simp))
     (hom_ext (fun i ↦ by have : i = 0 := Subsingleton.elim _ _; subst i; simp)
       (fun r ↦ Fin.elim0 r))
 
 /-- The unique dot corresponds to the polynomial variable. -/
 @[simp]
-theorem oneEquiv_x (i : Fin 1) : oneEquiv R (x i) = Polynomial.X := by
-  simpa only [oneEquiv, AlgEquiv.ofAlgHom_apply] using oneHom_x R i
+theorem oneStrandAlgEquiv_x (i : Fin 1) : oneStrandAlgEquiv R (x i) = Polynomial.X := by
+  simpa only [oneStrandAlgEquiv, AlgEquiv.ofAlgHom_apply] using oneStrandAlgHom_x R i
 
 /-- The inverse identification sends the polynomial variable to the unique dot. -/
 @[simp]
-theorem oneEquiv_symm_X : (oneEquiv R).symm Polynomial.X = x 0 := by
-  simp only [oneEquiv, AlgEquiv.ofAlgHom_symm_apply, Polynomial.aeval_X]
+theorem oneStrandAlgEquiv_symm_X : (oneStrandAlgEquiv R).symm Polynomial.X = x 0 := by
+  simp only [oneStrandAlgEquiv, AlgEquiv.ofAlgHom_symm_apply, Polynomial.aeval_X]
 
 end Small
 
