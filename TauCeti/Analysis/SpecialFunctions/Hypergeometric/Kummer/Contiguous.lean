@@ -173,12 +173,10 @@ theorem regularizedHGFun_singleton_sub_mul_add_one_left (a b z : ℂ) :
 `𝐌(a, b, z) = (b - a) 𝐌(a, b + 1, z) + a 𝐌(a + 1, b + 1, z)`, for all `a, b, z : ℂ`. -/
 theorem regularizedHGFun_singleton_eq_sub_mul_add_mul (a b z : ℂ) :
     regularizedHGFun {a} {b} z =
-      (b - a) * regularizedHGFun {a} {b + 1} z + a * regularizedHGFun {a + 1} {b + 1} z := by
-  have h1 := regularizedHGFun_add_one_singleton_sub a (b + 1) z
-  have h2 := regularizedHGFun_singleton_sub_mul a b z
-  have hb : b + 1 + 1 = b + 2 := by ring
-  rw [hb] at h1
-  linear_combination h2 - a * h1
+      (b - a) * regularizedHGFun {a} {b + 1} z + a * regularizedHGFun {a + 1} {b + 1} z :=
+  (hasSum_regularizedHGFun (by simp) z).unique <|
+    hasSum_regularizedHGFunCoeff_shift_bottom (a := 0) (b := 0)
+      (hasSum_regularizedHGFun (by simp) z) (hasSum_regularizedHGFun (by simp) z)
 
 /-- **Kummer's equation** (DLMF 13.2.1): `w = 𝐌(a, b, ·)` satisfies
 `z w''(z) + (b - z) w'(z) - a w(z) = 0`, for all `a, b, z : ℂ`. -/
