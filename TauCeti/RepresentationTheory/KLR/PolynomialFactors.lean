@@ -61,15 +61,10 @@ theorem monic_normalized_Q {i j : I} (h : i ≠ j) (f : k →+* S) (v : S) :
     intro m hm
     have hm' : edgeDegree A i j < m := by exact_mod_cast hm
     have hpm (p : Fin (edgeDegree A i j)) : m ≠ (p : ℕ) := by omega
-    simp only [mul_add, Polynomial.coeff_add, Polynomial.coeff_C_mul,
-      Polynomial.finsetSum_coeff, Polynomial.coeff_mul_C, Polynomial.coeff_X_pow,
-      Polynomial.coeff_C]
-    simp [ne_of_gt hm', (lt_trans hn hm').ne', hpm]
+    simp [-map_pow, mul_add, mul_assoc, Polynomial.coeff_C,
+      ne_of_gt hm', (lt_trans hn hm').ne', hpm]
   · have hpn (p : Fin (edgeDegree A i j)) : edgeDegree A i j ≠ (p : ℕ) := by omega
-    simp only [mul_add, Polynomial.coeff_add, Polynomial.coeff_C_mul,
-      Polynomial.finsetSum_coeff, Polynomial.coeff_mul_C, Polynomial.coeff_X_pow,
-      Polynomial.coeff_C]
-    simp [hn.ne', hpn, ← map_mul]
+    simp [-map_pow, mul_add, mul_assoc, Polynomial.coeff_C, hn.ne', hpn, ← map_mul]
 
 /-- `Q(X,v)` is regular after arbitrary specialization of the coefficient ring and second
 variable, because its leading coefficient is a unit. -/
@@ -203,8 +198,9 @@ regularity input in the triangular proof of faithfulness of the polynomial actio
 theorem offDiagonalCrossing_injective {i j : I} (h : i ≠ j) {a b : σ} (hab : a ≠ b) :
     Function.Injective (P.offDiagonalCrossing i j a b) := by
   intro p q hpq
-  apply (renameEquiv k (Equiv.swap a b)).injective
-  exact (P.isRegular_rename_crossingFactor h hab.symm).left hpq
+  rw [offDiagonalCrossing_apply, offDiagonalCrossing_apply] at hpq
+  exact rename_injective _ (Equiv.swap a b).injective
+    ((P.isRegular_rename_crossingFactor h hab.symm).left hpq)
 
 end Ordered
 
