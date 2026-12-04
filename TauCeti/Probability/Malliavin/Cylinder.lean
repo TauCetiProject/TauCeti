@@ -56,7 +56,7 @@ integration by parts allows a singular covariance.
 ## References
 
 * D. Nualart, *The Malliavin Calculus and Related Topics*, 2nd ed., Springer, 2006, Definition
-  1.2.1, (1.29), and Lemma 1.2.1, (1.30), p. 25.
+  1.2.1, (1.29), Lemma 1.2.1, (1.30), and Lemma 1.2.2, (1.31), p. 25.
 * I. Nourdin and G. Peccati, *Normal Approximations with Malliavin Calculus*, Cambridge University
   Press, 2012, Definition 2.3.2, p. 29.
 * G. Da Prato, *Introduction to Stochastic Analysis and Malliavin Calculus*, Edizioni della
@@ -264,8 +264,10 @@ theorem integral_mul_inner_cylinderGrad {κ : Type*} [Fintype ι] [DecidableEq �
   let q : EuclideanSpace ℝ (ι ⊕ κ) → ℝ := fun x ↦ f (π x) * g (ρ x)
   have hq : q.HasTemperateGrowth :=
     (hf.comp π.hasTemperateGrowth).mul (hg.comp ρ.hasTemperateGrowth)
-  have hπ (ω : Ω) : π (wVec W s ω) = wVec W k ω := by ext i; rfl
-  have hρ (ω : Ω) : ρ (wVec W s ω) = wVec W l ω := by ext i; rfl
+  have hπ (ω : Ω) : π (wVec W s ω) = wVec W k ω := by
+    ext i; simp [π, e, s, EuclideanSpace.sumEquivProd, wVec_apply]
+  have hρ (ω : Ω) : ρ (wVec W s ω) = wVec W l ω := by
+    ext i; simp [ρ, e, s, EuclideanSpace.sumEquivProd, wVec_apply]
   have hvalue (ω : Ω) : q (wVec W s ω) = f (wVec W k ω) * g (wVec W l ω) := by
     simp only [q, hπ, hρ]
   have hd (ω : Ω) : ⟪cylinderGrad W s q ω, h⟫ =
