@@ -16,7 +16,8 @@ base-changes along any map `g : B' ⟶ B` to a fibre homotopy equivalence over `
 pullbacks `TopCat.pullbackFst g p` and `TopCat.pullbackFst g p'`
 (`TauCeti.FiberHomotopyEquiv.pullbackTopCat`). Its forward map is the map
 `TopCat.pullbackMapOfCompEq` of the pullbacks induced by `Φ`
-(`TauCeti.FiberHomotopyEquiv.ofHom_pullbackTopCat_toFun`).
+(`TauCeti.FiberHomotopyEquiv.ofHom_pullbackTopCat_toFun`), and its inverse map is the one
+induced by the inverse of `Φ` (`TauCeti.FiberHomotopyEquiv.ofHom_pullbackTopCat_invFun`).
 -/
 
 public noncomputable section
@@ -46,6 +47,7 @@ def pullbackTopCat (Φ : FiberHomotopyEquiv p.hom p'.hom) (g : B' ⟶ B) :
 /-- The forward map of the base change `TauCeti.FiberHomotopyEquiv.pullbackTopCat` of a fibre
 homotopy equivalence `Φ` along `g` is the map `B' ×_B E ⟶ B' ×_B E'` of the pullbacks in
 `TopCat` induced by `Φ`. -/
+@[simp]
 theorem ofHom_pullbackTopCat_toFun (Φ : FiberHomotopyEquiv p.hom p'.hom) (g : B' ⟶ B) :
     TopCat.ofHom (Φ.pullbackTopCat g).toFun =
       TopCat.pullbackMapOfCompEq (f := TopCat.ofHom Φ.toFun) g (TopCat.hom_ext Φ.comp_toFun) := by
@@ -57,5 +59,20 @@ theorem ofHom_pullbackTopCat_toFun (Φ : FiberHomotopyEquiv p.hom p'.hom) (g : B
       (congrArg Prod.fst (TopCat.coe_pullbackMapOfCompEq_apply g _ x)).symm
   · simpa [pullbackTopCat] using (congrArg Prod.snd (TopCat.coe_pullbackMapOfCompEq_apply
       (f := TopCat.ofHom Φ.toFun) g _ x)).symm
+
+/-- The inverse map of the base change `TauCeti.FiberHomotopyEquiv.pullbackTopCat` of a fibre
+homotopy equivalence `Φ` along `g` is the map `B' ×_B E' ⟶ B' ×_B E` of the pullbacks in
+`TopCat` induced by the inverse of `Φ`. -/
+@[simp]
+theorem ofHom_pullbackTopCat_invFun (Φ : FiberHomotopyEquiv p.hom p'.hom) (g : B' ⟶ B) :
+    TopCat.ofHom (Φ.pullbackTopCat g).invFun =
+      TopCat.pullbackMapOfCompEq (f := TopCat.ofHom Φ.invFun) g
+        (TopCat.hom_ext Φ.comp_invFun) := by
+  ext x
+  -- As for `ofHom_pullbackTopCat_toFun`, both sides send `(c, e')` to `(c, Φ⁻¹ e')`.
+  · simpa [pullbackTopCat] using
+      (congrArg Prod.fst (TopCat.coe_pullbackMapOfCompEq_apply g _ x)).symm
+  · simpa [pullbackTopCat] using (congrArg Prod.snd (TopCat.coe_pullbackMapOfCompEq_apply
+      (f := TopCat.ofHom Φ.invFun) g _ x)).symm
 
 end TauCeti.FiberHomotopyEquiv
