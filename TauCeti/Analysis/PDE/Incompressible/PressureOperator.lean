@@ -209,7 +209,7 @@ private theorem integral_laplacian_mul_realRieszTransform₂ (v w : E)
   have h := congrArg Complex.reCLM
     (integral_laplacian_smul_rieszTransform_rieszTransform v w g φ)
   rw [map_neg, ← Complex.reCLM.integral_comp_comm
-      (φ.integrable_laplacian_smul_of_memLp (Lp.memLp G)),
+      (φ.integrable_laplacian_smul_of_memLp le_top (Lp.memLp G)),
     ← Complex.reCLM.integral_comp_comm
       ((∂_{v} (∂_{w} φ)).integrable_smul_of_memLp (Lp.memLp g))] at h
   refine (integral_congr_ae ?_).trans (h.trans (congrArg Neg.neg (integral_congr_ae ?_)))
