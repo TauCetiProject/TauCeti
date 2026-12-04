@@ -34,8 +34,9 @@ passes to the nontangential boundary values: for almost every real `x`,
   `|a(∞, x)|² - |b(∞, x)|² = |a₂(x)|² - |b₂(x)|²`.
 
 The last identity uses the pseudo-hyperbolic identity
-`TauCeti.one_sub_norm_sq_add_div_one_add_mul_conj` and `|a₁(x)|² - |b₁(x)|² = 1` on the real axis
-(`TauCeti.norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq`).
+`TauCeti.one_sub_norm_sq_add_div_one_add_mul_conj` and `|a₁(x)|² - |b₁(x)|² = 1` on the real axis,
+in the form `|a₁(x)|² (1 - |ρ₁(x)|²) = 1`
+(`TauCeti.norm_diracScatteringA_sq_mul_one_sub_norm_diracScatteringRho_sq`).
 
 ## References
 
@@ -54,10 +55,6 @@ variable {q : ℝ → ℂ} {s : ℝ}
 
 variable (hq : MemLp q 2 (volume.restrict (Ici 0))) (hs : 0 ≤ s)
 include hq hs
-
-/-- The transmission coefficient of `q` at time `s ≥ 0` does not vanish on the real axis. -/
-private theorem diracScatteringA_ofReal_ne_zero (x : ℝ) : diracScatteringA q s x ≠ 0 :=
-  diracScatteringA_ne_zero_of_im_nonneg (hq.integrableOn_Icc_of_Ici one_le_two) hs (by simp)
 
 /-- The finite-time data of `q` at time `s` and their reflections are continuous at a real
 point, as `z` tends to it nontangentially. -/
@@ -85,6 +82,24 @@ private theorem tendsto_finite_data (α x : ℝ) :
   refine ⟨(hA.tendsto _).mono_left hle, (hB.tendsto _).mono_left hle, hc _ hA, hc _ hB,
     ((Continuous.tendsto (by fun_prop) (x : ℂ)).mono_left hle)⟩
 
+/-- The denominator `1 + e^{2isz} ρ₂ b₁# / a₁` of the upper half-plane concatenation law tends,
+nontangentially at a real point `x` where `ρ₂` has the boundary value `ρ₂(x)`, to the boundary
+denominator `1 + u ρ₂(x) conj ρ₁`. -/
+private theorem tendsto_one_add_mul_conj_div (x : ℝ)
+    (hρ₂ : Tendsto (diracScatteringRhoLimit (fun u ↦ q (s + u))) (nontangentialFilter 1 x)
+      (𝓝 (diracNonlinearFourierBoundary (fun u ↦ q (s + u)) x))) :
+    Tendsto (fun z ↦ 1 + exp (2 * I * (s * z)) * diracScatteringRhoLimit (fun u ↦ q (s + u)) z *
+        conj (diracScatteringB q s (conj z)) / diracScatteringA q s z) (nontangentialFilter 1 x)
+      (𝓝 (1 + exp (2 * I * (s * x)) * conj (diracScatteringA q s x) / diracScatteringA q s x *
+        diracNonlinearFourierBoundary (fun u ↦ q (s + u)) x *
+          conj (diracScatteringRho q s x))) := by
+  obtain ⟨hA, -, -, hB', he⟩ := tendsto_finite_data hq hs 1 x
+  have hA₀ := diracScatteringA_ne_zero_of_memLp hq hs (z := x) (by simp)
+  have hA₀' : conj (diracScatteringA q s x) ≠ 0 := (map_ne_zero _).2 hA₀
+  convert (tendsto_const_nhds (x := (1 : ℂ))).add (((he.mul hρ₂).mul hB').div hA hA₀) using 2
+  rw [diracScatteringRho_def, map_div₀]
+  field_simp
+
 /-- **Concatenation law for `a(∞, ·)` at the boundary.** For a square-integrable potential, a
 time `s ≥ 0` and almost every real `x`, `a(∞, x) = a₂(x) a₁(x) (1 + u ρ₂ conj ρ₁)`, where
 `a₁ = a(s, x)`, `ρ₁ = ρ(s, x)`, `u = e^{2isx} conj a₁ / a₁`, and `a₂`, `ρ₂` are the boundary values
@@ -101,16 +116,11 @@ theorem ae_diracScatteringABoundary_eq_mul_one_add :
     ae_ne_zero_and_tendsto_nontangentialFilter_diracScatteringABoundary hq₂,
     ae_tendsto_nontangentialFilter_diracNonlinearFourierBoundary hq₂] with x ha ha₂ hρ₂
   have := nontangentialFilter_neBot one_pos x
-  obtain ⟨hA, -, -, hB', he⟩ := tendsto_finite_data hq hs 1 x
-  have hA₀ := diracScatteringA_ofReal_ne_zero hq hs x
-  have hA₀' : conj (diracScatteringA q s x) ≠ 0 := (map_ne_zero _).2 hA₀
-  have hlim := ((ha₂.2 1).mul hA).mul
-    ((tendsto_const_nhds (x := (1 : ℂ))).add ((((he.mul (hρ₂ 1)).mul hB').div hA hA₀)))
-  refine tendsto_nhds_unique (ha.2 1) (hlim.congr' ?_) |>.trans ?_
-  · filter_upwards [eventually_nontangentialFilter_abs_re_sub_le 1 x one_pos] with z hz
-    exact (diracScatteringALimit_eq_mul_one_add hq hs hz.1).symm
-  · rw [diracScatteringRho_def, map_div₀]
-    field_simp
+  obtain ⟨hA, -, -, -, -⟩ := tendsto_finite_data hq hs 1 x
+  have hlim := ((ha₂.2 1).mul hA).mul (tendsto_one_add_mul_conj_div hq hs x (hρ₂ 1))
+  refine tendsto_nhds_unique (ha.2 1) (hlim.congr' ?_)
+  filter_upwards [eventually_nontangentialFilter_abs_re_sub_le 1 x one_pos] with z hz
+  exact (diracScatteringALimit_eq_mul_one_add hq hs hz.1).symm
 
 /-- The denominator `1 + u ρ₂ conj ρ₁` of the boundary concatenation law does not vanish at
 almost every real `x`, since `a(∞, x)` does not
@@ -140,17 +150,9 @@ theorem ae_diracNonlinearFourierBoundary_eq_add_div :
     ae_tendsto_nontangentialFilter_diracNonlinearFourierBoundary hq₂,
     ae_one_add_mul_conj_ne_zero hq hs] with x hρ hρ₂ hD
   have := nontangentialFilter_neBot one_pos x
-  obtain ⟨hA, hB, hA', hB', he⟩ := tendsto_finite_data hq hs 1 x
-  have hA₀ := diracScatteringA_ofReal_ne_zero hq hs x
-  have hA₀' : conj (diracScatteringA q s x) ≠ 0 := (map_ne_zero _).2 hA₀
-  set D := 1 + exp (2 * I * (s * x)) * conj (diracScatteringA q s x) / diracScatteringA q s x *
-    diracNonlinearFourierBoundary (fun u ↦ q (s + u)) x * conj (diracScatteringRho q s x)
-  have hD' : 1 + exp (2 * I * (s * x)) * diracNonlinearFourierBoundary (fun u ↦ q (s + u)) x *
-      conj (diracScatteringB q s x) / diracScatteringA q s x = D := by
-    simp only [D, diracScatteringRho_def, map_div₀]
-    field_simp
-  have hden := (tendsto_const_nhds (x := (1 : ℂ))).add (((he.mul (hρ₂ 1)).mul hB').div hA hA₀)
-  rw [hD'] at hden
+  obtain ⟨hA, hB, hA', -, he⟩ := tendsto_finite_data hq hs 1 x
+  have hA₀ := diracScatteringA_ne_zero_of_memLp hq hs (z := x) (by simp)
+  have hden := tendsto_one_add_mul_conj_div hq hs x (hρ₂ 1)
   have hnum := (((he.mul (hρ₂ 1)).mul hA').div hA hA₀).add (hB.div hA hA₀)
   refine tendsto_nhds_unique (hρ 1) ((hnum.div hden hD).congr' ?_) |>.trans ?_
   · filter_upwards [eventually_nontangentialFilter_abs_re_sub_le 1 x one_pos] with z hz
@@ -172,7 +174,7 @@ theorem ae_norm_diracScatteringABoundary_sq_mul_one_sub_eq :
   filter_upwards [ae_diracScatteringABoundary_eq_mul_one_add hq hs,
     ae_diracNonlinearFourierBoundary_eq_add_div hq hs, ae_one_add_mul_conj_ne_zero hq hs]
     with x hfac hρ hD
-  have hA₀ := diracScatteringA_ofReal_ne_zero hq hs x
+  have hA₀ := diracScatteringA_ne_zero_of_memLp hq hs (z := x) (by simp)
   set u := exp (2 * I * (s * x)) * conj (diracScatteringA q s x) / diracScatteringA q s x
   set ρ₂ := diracNonlinearFourierBoundary (fun u ↦ q (s + u)) x
   set ρ₁ := diracScatteringRho q s x
@@ -181,13 +183,8 @@ theorem ae_norm_diracScatteringABoundary_sq_mul_one_sub_eq :
       Complex.norm_exp]
     simp
   have hdef := one_sub_norm_sq_add_div_one_add_mul_conj hu hD
-  have hρ₁ : ‖diracScatteringA q s x‖ ^ 2 * (1 - ‖ρ₁‖ ^ 2) = 1 := by
-    have h := norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq
-      (hq.integrableOn_Icc_of_Ici one_le_two) hs x
-    have hn : ‖diracScatteringA q s x‖ ≠ 0 := norm_ne_zero_iff.2 hA₀
-    simp only [ρ₁, diracScatteringRho_def, norm_div, div_pow]
-    field_simp
-    linarith
+  have hρ₁ := norm_diracScatteringA_sq_mul_one_sub_norm_diracScatteringRho_sq
+    (hq.integrableOn_Icc_of_Ici one_le_two) hs x
   have hDn : ‖1 + u * ρ₂ * conj ρ₁‖ ≠ 0 := norm_ne_zero_iff.2 hD
   rw [hρ, hdef, hfac, norm_mul, norm_mul, mul_pow, mul_pow]
   field_simp

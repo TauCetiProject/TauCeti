@@ -65,6 +65,12 @@ private theorem eq_add_of_tendsto (s : ℝ) {F B A : ℝ → ℂ} {L β α e c d
   filter_upwards [h] with t ht
   simp [ht, sub_eq_add_neg]
 
+/-- For `q` square-integrable on `[0, ∞)`, the transmission coefficient of `q` at time `s ≥ 0`
+does not vanish on the closed upper half-plane `Im z ≥ 0`. -/
+theorem diracScatteringA_ne_zero_of_memLp (hq : MemLp q 2 (volume.restrict (Ici 0))) (hs : 0 ≤ s)
+    (hz : 0 ≤ z.im) : diracScatteringA q s z ≠ 0 :=
+  diracScatteringA_ne_zero_of_im_nonneg (hq.integrableOn_Icc_of_Ici one_le_two) hs hz
+
 variable (hq : MemLp q 2 (volume.restrict (Ici 0))) (hs : 0 ≤ s) (hz : 0 < z.im)
 include hq hs hz
 
@@ -98,10 +104,6 @@ theorem diracScatteringBLimit_eq_add :
   filter_upwards [eventually_ge_atTop s] with t ht
   exact diracScatteringB_eq_add (hq.integrableOn_Icc_of_Ici one_le_two) ⟨hs, ht⟩ z
 
-/-- The transmission coefficient of `q` at time `s ≥ 0` does not vanish for `Im z > 0`. -/
-private theorem diracScatteringA_ne_zero_of_memLp : diracScatteringA q s z ≠ 0 :=
-  diracScatteringA_ne_zero_of_im_nonneg (hq.integrableOn_Icc_of_Ici one_le_two) hs hz.le
-
 /-- **Factorization of `a(∞, ·)`.** For `s ≥ 0` and `Im z > 0`,
 `a(∞, z) = a₂(∞, z) a₁(s, z) (1 + e^{2isz} ρ₂(∞, z) b₁#(s, z) / a₁(s, z))`, with the notation of
 `TauCeti.diracScatteringALimit_eq_add` and `ρ₂` the infinite-time reflection ratio of the tail. -/
@@ -110,7 +112,7 @@ theorem diracScatteringALimit_eq_mul_one_add :
       diracScatteringALimit (fun u ↦ q (s + u)) z * diracScatteringA q s z *
         (1 + exp (2 * I * (s * z)) * diracScatteringRhoLimit (fun u ↦ q (s + u)) z *
           conj (diracScatteringB q s (conj z)) / diracScatteringA q s z) := by
-  have ha := diracScatteringA_ne_zero_of_memLp hq hs hz
+  have ha := diracScatteringA_ne_zero_of_memLp hq hs hz.le
   rw [diracScatteringALimit_eq_add hq hs hz, diracScatteringBLimit_def]
   field_simp
   ring
@@ -126,7 +128,7 @@ theorem diracScatteringRhoLimit_eq_add_div :
           diracScatteringRho q s z) /
         (1 + exp (2 * I * (s * z)) * diracScatteringRhoLimit (fun u ↦ q (s + u)) z *
           conj (diracScatteringB q s (conj z)) / diracScatteringA q s z) := by
-  have ha := diracScatteringA_ne_zero_of_memLp hq hs hz
+  have ha := diracScatteringA_ne_zero_of_memLp hq hs hz.le
   have hA := diracScatteringALimit_eq_mul_one_add hq hs hz
   have hA₀ := diracScatteringALimit_ne_zero q z
   rw [hA] at hA₀
