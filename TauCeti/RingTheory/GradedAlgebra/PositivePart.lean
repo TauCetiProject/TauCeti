@@ -74,7 +74,7 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
 * `TauCeti.positivePart_mul_positivePart_eq_iSup`,
   `TauCeti.inf_positivePart_mul_positivePart`: in a graded algebra, `A⁺ · A⁺` is the sum of the
   decomposables of each degree, and its elements of degree `p` are the decomposables of degree
-  `p`.
+  `p`; `TauCeti.positivePart_mul_positivePart_le`: `A⁺ · A⁺ ≤ A⁺`.
 * `TauCeti.Indecomposables.isInternal_homogeneousSubmodule`: `Q(A)` is the internal direct sum
   of the degree-`p` indecomposables `Qᵖ(A)`, which vanish for `p ≤ 0`
   (`TauCeti.Indecomposables.homogeneousSubmodule_eq_bot`).
@@ -386,6 +386,13 @@ theorem homogeneousDecomposables_le [SetLike.GradedMul 𝒜] (p : ℤ) :
 theorem homogeneousDecomposables_le_positivePart_mul_positivePart (p : ℤ) :
     homogeneousDecomposables 𝒜 p ≤ positivePart 𝒜 * positivePart 𝒜 :=
   positivePart_mul_positivePart_eq_iSup (𝒜 := 𝒜) ▸ le_iSup (homogeneousDecomposables 𝒜) p
+
+/-- The decomposables have positive degree: `A⁺ · A⁺ ≤ A⁺`. -/
+theorem positivePart_mul_positivePart_le [SetLike.GradedMul 𝒜] :
+    positivePart 𝒜 * positivePart 𝒜 ≤ positivePart 𝒜 := by
+  rw [positivePart_mul_positivePart_eq_iSup]
+  exact iSup_le fun _ => homogeneousDecomposables_le_iff.2 fun _ _ hi hj _ _ ha _ hb =>
+    mem_positivePart_of_mem (add_pos hi hj) (SetLike.GradedMul.mul_mem ha hb)
 
 variable [GradedAlgebra 𝒜]
 
