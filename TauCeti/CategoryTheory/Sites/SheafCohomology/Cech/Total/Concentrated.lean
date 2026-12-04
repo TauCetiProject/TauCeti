@@ -107,8 +107,7 @@ lemma cechTotalComplexMap_comp_cechTotalComplexIsoOfIsZero_hom
   rw [reassoc_of% hflip, reassoc_of% hshift.symm, ← Functor.map_comp,
     extendedCechRowIso_hom_comp_cechComplexMap, Functor.map_comp, Category.assoc,
     Category.assoc]
-  -- the two sides differ only in writing the flip as `flipFunctor.obj`, which unfolds to `flip`
-  rfl
+  simp only [HomologicalComplex₂.flipFunctor_obj]
 
 end FixedFamily
 
