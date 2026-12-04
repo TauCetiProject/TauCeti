@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.LinearAlgebra.End.Invariant
 import Mathlib.Algebra.Module.PID
 import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.BilinearForm.PolynomialQuotient
 
 /-!
@@ -200,6 +201,14 @@ noncomputable def rep (c : SimilarityClass k) : Module.End k (Fin c.dim → k) :
 @[simp]
 theorem ofEnd_rep (c : SimilarityClass k) : ofEnd c.rep = c := by
   rw [rep, ofEnd_toLin', Classical.choose_spec (ConjClasses.exists_rep c.2)]
+
+/-- The chosen representative of the class of `g` is the identity exactly when `g` is. -/
+@[simp]
+theorem rep_ofEnd_eq_one_iff {V : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V]
+    {g : Module.End k V} : (ofEnd g).rep = 1 ↔ g = 1 :=
+  let ⟨e, he⟩ := ofEnd_eq_iff.1 (ofEnd_rep (ofEnd g))
+  ⟨fun h ↦ LinearMap.ext fun x ↦ by simpa [h] using (he (e.symm x)).symm,
+    fun h ↦ LinearMap.ext fun y ↦ e.injective (by simpa [h] using he y)⟩
 
 /-- Two classes of size `0` are equal. -/
 theorem eq_of_dim_eq_zero {c c' : SimilarityClass k} (h : c.dim = 0) (h' : c'.dim = 0) :
@@ -402,8 +411,7 @@ theorem ofEnd_blockTriangular_eq_of_sylvester (hgT : Commute g T)
   have hι (v : V) : ι (Submodule.Quotient.mk v) = T v := Submodule.liftQ_apply _ _ _
   have hι_inj : Function.Injective ι := by
     rw [← LinearMap.ker_eq_bot, Submodule.ker_liftQ_eq_bot' _ _ hCT.symm]
-  have hTg (v : V) : T (g v) = g (T v) := by
-    rw [← mul_apply_eq_comp, ← hgT.eq, mul_apply_eq_comp]
+  have hTg (v : V) : T (g v) = g (T v) := (hgT.apply_apply v).symm
   let E : (C × (V ⧸ C)) →ₗ[k] V := C.subtype.coprod (C.subtype ∘ₗ y + ι)
   have hE_inj : Function.Injective E := by
     refine (injective_iff_map_eq_zero E).2 fun p hp ↦ ?_

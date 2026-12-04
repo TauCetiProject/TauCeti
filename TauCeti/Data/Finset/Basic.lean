@@ -107,6 +107,7 @@ import TauCeti.Data.Set.PowersetCard
   `Finset.sq_mul_card_filter_ne_product_le` says that a rectangle with `ε`-fraction sides carries
   an `ε²`-fraction of the distinct pairs of a disjoint block, and `Finset.card_offDiag_le_sq`
   states `#s.offDiag ≤ #s ^ 2`.
+* `Finset.mapsTo_sub_offDiag_erase_zero`: differences of off-diagonal pairs are nonzero.
 * `TauCeti.sum_piecewise_eq_sum_update_of_card_eq_succ` reindexes a sum of `Finset.piecewise` terms
   over the subsets of size one less than `card ι` as a sum of `Function.update` terms over `ι`. It
   is what turns a formula indexed by "all but one point" into one indexed by the omitted point, as
@@ -268,6 +269,14 @@ theorem sq_mul_card_filter_ne_product_le {α R : Type*} [DecidableEq α] [Semiri
 theorem card_offDiag_le_sq {α : Type*} (s : Finset α) : #s.offDiag ≤ #s ^ 2 := by
   rw [offDiag_card, sq]
   exact Nat.sub_le _ _
+
+/-- Subtraction sends off-diagonal pairs to the nonzero elements of a finite group. -/
+theorem mapsTo_sub_offDiag_erase_zero {G : Type*} [AddGroup G] [DecidableEq G] [Fintype G]
+    (A : Finset G) :
+    Set.MapsTo (fun p : G × G => p.1 - p.2) A.offDiag (univ.erase (0 : G) : Finset G) := by
+  intro p hp
+  rw [mem_coe, mem_offDiag] at hp
+  simpa [sub_eq_zero] using hp.2.2
 
 /-- Counting the pairs with distinct coordinates in `s ×ˢ t` by their first coordinate: each
 `u ∈ s` is paired with the elements of `t` other than `u`. -/

@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.Finset.Interval
+public import Mathlib.Data.Set.Card
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Sym.Card
 import TauCeti.Combinatorics.SimpleGraph.Basic
@@ -26,6 +29,8 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
 
 * `SimpleGraph.neighborSetFintypeOfFinite` — a `Fintype` structure on the neighbour sets of a graph
   on a finite vertex type, for local selection where decidable adjacency is unavailable.
+* `SimpleGraph.card_commonNeighbors_eq_card_filter` — common neighbours counted by filtering
+  vertices adjacent to both endpoints.
 * `SimpleGraph.exists_minimum_weight_edge` — a finite nonempty edge set has a minimum-weight edge.
 * `SimpleGraph.Iso.sum_neighborFinset_comp` — neighbour sums commute with graph isomorphisms.
 * `SimpleGraph.sum_neighborFinset_comm` — swapping the order of summation in a double sum over
@@ -39,6 +44,8 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
 * `SimpleGraph.edgeFinset_symmDiff` — the edge finset of `G₁ ∆ G₂` is
   `G₁.edgeFinset ∆ G₂.edgeFinset`.
 * `SimpleGraph.degree_sup_of_disjoint` — degrees add over the union of edge-disjoint graphs.
+* `SimpleGraph.sum_ncard_edgeSet_induce_compl_singleton` — summing edge counts over vertex
+  deletions counts each edge once for every vertex other than its two endpoints.
 * `SimpleGraph.card_edgeFinset_top_inter_sym2` — the complete graph has `(#s).choose 2` edges
   inside a finset `s` of vertices.
 * `SimpleGraph.prod_filter_le_le_eq_prod_Icc_edgeFinset` and its additive version
@@ -66,6 +73,13 @@ record the unfolded `Fintype.ofFinite`, and importers must see the body to match
 noncomputable def neighborSetFintypeOfFinite [Finite V] (G : SimpleGraph V) (v : V) :
     Fintype (G.neighborSet v) :=
   Fintype.ofFinite _
+
+/-- The number of common neighbours is the number of vertices adjacent to both endpoints. -/
+theorem card_commonNeighbors_eq_card_filter (G : SimpleGraph V) [Fintype V]
+    [DecidableRel G.Adj] (v w : V) :
+    Fintype.card (G.commonNeighbors v w) = #{u | G.Adj v u ∧ G.Adj w u} := by
+  rw [Fintype.card_subtype]
+  simp only [mem_commonNeighbors]
 
 /-- A graph with a finite nonempty edge set has an edge of minimum weight. -/
 theorem exists_minimum_weight_edge (G : SimpleGraph V) [Finite G.edgeSet] (hG : G ≠ ⊥)
@@ -144,6 +158,18 @@ theorem degree_sup_of_disjoint {G₁ G₂ : SimpleGraph V} (v : V)
     (h : Disjoint G₁ G₂) : (G₁ ⊔ G₂).degree v = G₁.degree v + G₂.degree v := by
   simp only [← card_neighborFinset_eq_degree, neighborFinset_sup_of_disjoint _ h,
     card_disjUnion]
+
+/-- On a finite vertex type, summing the edge counts of the vertex-deleted induced subgraphs
+counts each edge once for every vertex other than its two endpoints. -/
+theorem sum_ncard_edgeSet_induce_compl_singleton [Fintype V] (G : SimpleGraph V) :
+    (∑ v : V, (G.induce ({v}ᶜ : Set V)).edgeSet.ncard) =
+      (Fintype.card V - 2) * G.edgeSet.ncard := by
+  classical
+  simp only [← coe_edgeFinset, Set.ncard_coe_finset]
+  simp_rw [G.card_edgeFinset_induce_compl_singleton, G.card_edgeFinset_deleteIncidenceSet]
+  rw [Finset.sum_tsub_distrib _ (fun v _ ↦ G.degree_le_card_edgeFinset v),
+    G.sum_degrees_eq_twice_card_edges]
+  simp only [Finset.sum_const, Finset.card_univ, Nat.nsmul_eq_mul, Nat.sub_mul]
 
 variable [Fintype V] [DecidableEq V]
 

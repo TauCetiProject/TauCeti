@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GraphOfGroups.Presentation
 public import TauCeti.Combinatorics.Graph.Serre.Path.Group
-public import TauCeti.Combinatorics.Quiver.PathWeight
+public import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Paths in a graph of groups and the fundamental group at a vertex

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
 
 /-!
 # Leading terms of Siegel functions at infinity
@@ -102,7 +103,7 @@ theorem tendsto_norm_siegelFunction_div_rpow {r : Fin 2 → ℝ}
   simp only [apply_ite norm, norm_one] at h
   convert h using 1
   funext τ
-  rw [UpperHalfPlane.norm_exp_two_pi_I_mul, ← Real.exp_mul, div_eq_mul_inv,
+  rw [Complex.norm_exp_two_pi_mul_I_mul, ← Real.exp_mul, div_eq_mul_inv,
     ← Real.exp_neg, Complex.norm_exp]
   congr 2
   simp only [neg_re, mul_re, mul_im, Complex.I_re, Complex.I_im, ofReal_re, ofReal_im,
@@ -139,7 +140,7 @@ theorem tendsto_log_norm_siegelFunction_div_log_norm_q {r : Fin 2 → ℝ}
   have him : Tendsto (fun τ : ℍ ↦ τ.im) atImInfty atTop := tendsto_comap
   have hden : Tendsto (fun τ : ℍ ↦ Real.log ‖cexp (2 * π * I * (τ : ℂ))‖)
       atImInfty atBot := by
-    simpa [UpperHalfPlane.norm_exp_two_pi_I_mul, Real.log_exp, coe_im, neg_mul] using
+    simpa [Complex.norm_exp_two_pi_mul_I_mul, Real.log_exp, coe_im, neg_mul] using
       him.const_mul_atTop_of_neg (neg_neg_of_pos (by positivity : 0 < 2 * π))
   have hlim := hlog.div_atBot hden
   have h := hlim.add_const (bernoulliFun 2 (r 0) / 2)
@@ -189,7 +190,7 @@ theorem isBigO_siegelFunction_zpow {r : Fin 2 → ℝ} (hr : ∀ s : Fin 2 → �
   have hA : 0 < ‖cexp (2 * π * I * (τ : ℂ))‖ := norm_pos_iff.mpr (Complex.exp_ne_zero _)
   have hpow : (‖cexp (2 * π * I * (τ : ℂ))‖ ^ (bernoulliFun 2 (r' 0) / 2)) ^ m =
       Real.exp (-(π * m * bernoulliFun 2 (Int.fract (r 0))) * τ.im) := by
-    rw [← Real.rpow_intCast, ← Real.rpow_mul hA.le, UpperHalfPlane.norm_exp_two_pi_I_mul,
+    rw [← Real.rpow_intCast, ← Real.rpow_mul hA.le, Complex.norm_exp_two_pi_mul_I_mul,
       ← Real.exp_mul]
     simp only [r', Matrix.cons_val_zero, coe_im]
     ring_nf
