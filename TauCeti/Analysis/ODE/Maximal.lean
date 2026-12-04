@@ -161,12 +161,21 @@ theorem self_mem_odeMaximalInterval_iff [CompleteSpace E] (hU : IsOpen U)
 `z' t = -V (-t, z t)` in the reflected set `{(t, x) | (-t, x) ∈ U}` on `Ioo (-b) (-a)`. -/
 private theorem hasDerivAt_neg_and_mem
     (hz : ∀ s ∈ Ioo a b, HasDerivAt z (V (s, z s)) s ∧ (s, z s) ∈ U) :
-    ∀ s ∈ Ioo (-b) (-a), HasDerivAt (fun u ↦ z (-u)) (-V (-s, z (-s))) s ∧ (-s, z (-s)) ∈ U := by
-  intro s hs
-  have h := hz (-s) ⟨by linarith [hs.2], by linarith [hs.1]⟩
-  have hd := h.1.scomp s (hasDerivAt_neg s)
-  rw [neg_one_smul] at hd
-  exact ⟨hd, h.2⟩
+    ∀ s ∈ Ioo (-b) (-a), HasDerivAt (fun u ↦ z (-u)) (-V (-s, z (-s))) s ∧ (-s, z (-s)) ∈ U :=
+  fun s hs ↦ ⟨ode_hasDerivAt_comp_neg (fun u hu ↦ (hz u hu).1) s hs,
+    (hz (-s) ⟨by linarith [hs.2], by linarith [hs.1]⟩).2⟩
+
+omit [NormedSpace ℝ E] in
+/-- The reflected set `{(t, x) | (-t, x) ∈ U}` of an open set is open. -/
+private theorem isOpen_neg_domain (hU : IsOpen U) : IsOpen {p : ℝ × E | (-p.1, p.2) ∈ U} :=
+  hU.preimage (by fun_prop)
+
+omit [NormedSpace ℝ E] in
+/-- The time-reversed field of a field continuous on `U` is continuous on the reflected set. -/
+private theorem continuousOn_neg_field (hVc : ContinuousOn V U) :
+    ContinuousOn (fun p : ℝ × E ↦ -V (-p.1, p.2)) {p | (-p.1, p.2) ∈ U} :=
+  (hVc.comp (by fun_prop : Continuous fun p : ℝ × E ↦ (-p.1, p.2)).continuousOn
+    fun _ hp ↦ hp).neg
 
 private theorem neg_odeMaximalInterval_subset :
     -odeMaximalInterval V U t₀ x₀ ⊆
@@ -323,17 +332,6 @@ theorem hasDerivAt_odeMaximalSolution (h : t ∈ odeMaximalInterval V U t₀ x�
   rw [heq ht]
   exact (hz t ht).1.congr_of_eventuallyEq (heq.eventuallyEq_of_mem (Ioo_mem_nhds ht.1 ht.2))
 
-omit [NormedSpace ℝ E] in
-/-- The time-reversed field inherits the Lipschitz bound in the state on the reflected set. -/
-private theorem exists_lipschitzOnWith_neg :
-    ∀ p ∈ {p : ℝ × E | (-p.1, p.2) ∈ U}, ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
-      ∀ r, LipschitzOnWith K (fun x ↦ -V (-r, x)) {x | (r, x) ∈ s} := by
-  intro p hp
-  obtain ⟨K, s, hs, hK⟩ := hVL _ hp
-  exact ⟨K, (fun q : ℝ × E ↦ (-q.1, q.2)) ⁻¹' s,
-    (by fun_prop : Continuous fun q : ℝ × E ↦ (-q.1, q.2)).continuousAt.preimage_mem_nhds hs,
-    fun r ↦ (hK (-r)).neg⟩
-
 /-- **Time reversal of the maximal solution.** If `V` is Lipschitz in the state, locally uniformly
 in time, on `U`, then `t ↦ TauCeti.odeMaximalSolution V U t₀ x₀ (-t)` is the maximal solution of
 `z' t = -V (-t, z t)` in the reflected set `{(t, x) | (-t, x) ∈ U}` through `x₀` at time `-t₀`. -/
@@ -343,9 +341,9 @@ theorem odeMaximalSolution_neg (t : ℝ) :
   by_cases h : -t ∈ odeMaximalInterval V U t₀ x₀
   · obtain ⟨z, a, b, hz, hx, h₀, ht, heq⟩ := exists_odeMaximalSolution_eq h
     rw [heq]
-    exact (eqOn_odeMaximalSolution (exists_lipschitzOnWith_neg hVL) (z := fun u ↦ z (-u))
-      (hasDerivAt_neg_and_mem hz) ⟨neg_lt_neg h₀.2, neg_lt_neg h₀.1⟩ (by simpa using hx)
-      ⟨by linarith [ht.2], by linarith [ht.1]⟩).symm
+    exact (eqOn_odeMaximalSolution (fun _ hp ↦ ode_lipschitzOnWith_neg (hVL _ hp))
+      (z := fun u ↦ z (-u)) (hasDerivAt_neg_and_mem hz) ⟨neg_lt_neg h₀.2, neg_lt_neg h₀.1⟩
+      (by simpa using hx) ⟨by linarith [ht.2], by linarith [ht.1]⟩).symm
   · have h' : t ∉ odeMaximalInterval (fun p ↦ -V (-p.1, p.2)) {p | (-p.1, p.2) ∈ U} (-t₀) x₀ := by
       rwa [← neg_odeMaximalInterval, Set.mem_neg]
     rw [odeMaximalSolution_of_notMem h, odeMaximalSolution_of_notMem h']
@@ -386,11 +384,10 @@ theorem not_mapClusterPt_nhdsGT_odeMaximalSolution
     ¬ MapClusterPt y (𝓝[>] a) (odeMaximalSolution V U t₀ x₀) := by
   -- Reverse time and apply the result at the finite right endpoint `-a`.
   intro hcl
-  have hσ : Continuous fun p : ℝ × E ↦ (-p.1, p.2) := by fun_prop
   rw [← isLUB_neg', neg_odeMaximalInterval] at ha
   refine not_mapClusterPt_nhdsLT_odeMaximalSolution (V := fun p ↦ -V (-p.1, p.2))
-    (U := {p | (-p.1, p.2) ∈ U}) (exists_lipschitzOnWith_neg hVL)
-    (hU.preimage hσ) (hVc.comp hσ.continuousOn fun _ hp ↦ hp).neg ha (y := y)
+    (U := {p | (-p.1, p.2) ∈ U}) (fun _ hp ↦ ode_lipschitzOnWith_neg (hVL _ hp))
+    (isOpen_neg_domain hU) (continuousOn_neg_field hVc) ha (y := y)
     (by simpa using hy) ?_
   refine MapClusterPt.of_comp (φ := Neg.neg) (p := 𝓝[>] a)
     (by simpa using tendsto_neg_nhdsGT_neg (a := -a)) ?_
@@ -442,9 +439,9 @@ theorem mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ioc (h₀ : (t₀, x₀) �
   have hσ : Continuous fun p : ℝ × E ↦ (-p.1, p.2) := by fun_prop
   rw [← Set.neg_mem_neg, neg_odeMaximalInterval]
   refine mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ico (V := fun p ↦ -V (-p.1, p.2))
-    (U := {p | (-p.1, p.2) ∈ U}) (exists_lipschitzOnWith_neg hVL)
-    (hU.preimage hσ) (hVc.comp hσ.continuousOn fun _ hp ↦ hp).neg (by simpa using h₀)
-    (neg_le_neg ha) (hC.image hσ) ?_ ?_
+    (U := {p | (-p.1, p.2) ∈ U}) (fun _ hp ↦ ode_lipschitzOnWith_neg (hVL _ hp))
+    (isOpen_neg_domain hU) (continuousOn_neg_field hVc) (by simpa using h₀) (neg_le_neg ha)
+    (hC.image hσ) ?_ ?_
   · rintro _ ⟨p, hp, rfl⟩
     simpa using hCU hp
   · rintro t ⟨ht, ht'⟩

@@ -181,16 +181,23 @@ theorem mem_graphLiftDomain {p : ℝ × F} :
     p ∈ graphLiftDomain U γ T ↔ p.1 ∈ T ∧ (γ p.1, p.2) ∈ U :=
   Iff.rfl
 
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] in
+/-- The domain of the horizontal-lift equation is the preimage of `U` under
+`(t, y) ↦ (γ t, y)` on the times of `T`. -/
+theorem graphLiftDomain_eq_inter_preimage :
+    graphLiftDomain U γ T = T ×ˢ univ ∩ (fun p : ℝ × F ↦ (γ p.1, p.2)) ⁻¹' U := by
+  ext
+  simp
+
 omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
 /-- Along a path continuous on an open set of times, the domain of the horizontal-lift equation
 over an open set is open. -/
 theorem isOpen_graphLiftDomain (hU : IsOpen U) (hγ : ContinuousOn γ T) (hT : IsOpen T) :
     IsOpen (graphLiftDomain U γ T) := by
   have hfst : MapsTo Prod.fst (T ×ˢ (univ : Set F)) T := fun _ hp ↦ hp.1
-  convert ((hγ.comp continuousOn_fst hfst).prodMk continuousOn_snd).isOpen_inter_preimage
-    (hT.prod isOpen_univ) hU using 1
-  ext
-  simp
+  rw [graphLiftDomain_eq_inter_preimage]
+  exact ((hγ.comp continuousOn_fst hfst).prodMk continuousOn_snd).isOpen_inter_preimage
+    (hT.prod isOpen_univ) hU
 
 /-- **Horizontal curves over a path.** For a path `γ` differentiable at `t`, the curve
 `s ↦ (γ s, y s)` has at `t` the velocity `(γ' t, A (γ t, y t) (γ' t))`, the horizontal lift of
@@ -287,10 +294,9 @@ theorem isCompact_graphLiftDomain (hT : IsCompact T) (hγ : ContinuousOn γ T) {
   have hfst : MapsTo Prod.fst (T ×ˢ (univ : Set F)) T := fun _ hp ↦ hp.1
   refine (hT.prod (hK.image continuous_snd)).of_isClosed_subset ?_
     fun p hp ↦ ⟨hp.1, (γ p.1, p.2), hp.2, rfl⟩
-  convert ((hγ.comp continuousOn_fst hfst).prodMk continuousOn_snd).preimage_isClosed_of_isClosed
-    (hT.isClosed.prod isClosed_univ) hK.isClosed using 1
-  ext
-  simp
+  rw [graphLiftDomain_eq_inter_preimage]
+  exact ((hγ.comp continuousOn_fst hfst).prodMk continuousOn_snd).preimage_isClosed_of_isClosed
+    (hT.isClosed.prod isClosed_univ) hK.isClosed
 
 variable [CompleteSpace F]
 
