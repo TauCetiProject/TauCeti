@@ -13,7 +13,13 @@ public import Mathlib.Algebra.Module.Submodule.Defs
 A submodule of a semimodule is `Submodule.IsSubtractive` if `a + b ∈ I` and `b ∈ I`
 force `a ∈ I`. Using the semiring submodule API, `Submodule.subtractiveClosure` constructs
 the least subtractive submodule containing `I`, as characterized by
-`Submodule.subtractiveClosure_le_iff`. This applies in particular to left ideals of semirings.
+`Submodule.subtractiveClosure_le_iff`. For left ideals of semirings, subtractive ideals are
+also called `k`-ideals, and their subtractive closure is called the `k`-closure.
+
+## References
+
+* J. S. Golan, *Semirings and their Applications*, Kluwer, 1999, chapter 6,
+  *Ideals in Semirings*, pp. 65–83 (subtractive ideals and their closure).
 -/
 
 public section
