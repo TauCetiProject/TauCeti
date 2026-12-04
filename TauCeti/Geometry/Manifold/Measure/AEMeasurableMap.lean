@@ -20,7 +20,8 @@ measurable space `N` is *chart almost-everywhere measurable*,
 `volume` on the model. Neither a metric nor a measure on `M`, nor any structure on `N` beyond its
 measurable sets, enters the definition; `N` need not be a manifold.
 
-The notion depends on no choice made in its definition.
+When the model `E` is finite-dimensional with its Borel sets and `volume` is an additive Haar
+measure, the notion is independent of the choices made in its definition, in the following sense.
 
 * It does not depend on the additive Haar measure on the model
   (`TauCeti.isChartAEMeasurableMap_iff_of_isAddHaarMeasure`).
