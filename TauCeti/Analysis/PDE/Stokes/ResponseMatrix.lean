@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Stokes.BoxBoundaryWork
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.MeasureTheory.Constructions.Pi.Restriction
-import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-! # Stokes boundary-response matrix on a coordinate box
 
@@ -46,9 +45,9 @@ variable {a b : Fin (n + 1) → ℝ} {μ : ℝ}
   {u : κ → (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
   {p : κ → (Fin (n + 1) → ℝ) → ℝ}
 
-/-- The response entry is a strain pairing if the column traction has divergence zero and the
-row velocity is incompressible in the open box. The fields are smooth to the stated orders at
-points of the closed box. -/
+/-- On an ordered box, the response entry is an integrated strain pairing if the column stress
+is divergence-free and the row velocity is incompressible in the open box. The fields are smooth
+to the stated orders at points of the closed box. -/
 theorem boxBoundaryResponse_apply_eq_setIntegral (hab : a ≤ b) (i j : κ)
     (hu : ∀ x ∈ Icc a b, ContDiffAt ℝ 2 (u j) x)
     (hp : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 (p j) x)
@@ -79,8 +78,9 @@ theorem boxBoundaryResponse_isSymm (hab : a ≤ b)
   simpa only [boxBoundaryResponse_apply] using
     boxBoundaryWork_reciprocity_of_force_eq_zero hab μ (hu i) (hp i) (hu j) (hp j) (hsol i) (hsol j)
 
-/-- The quadratic form of the response matrix is the integrated strain square of the
-coefficient-weighted velocity. The Stokes equations are required only in the open box. -/
+/-- The quadratic form of the response matrix is the viscous dissipation of the
+coefficient-weighted velocity: `2 * μ` times its integrated strain square. The Stokes
+equations are required only in the open box. -/
 theorem dotProduct_boxBoundaryResponse_mulVec [Fintype κ] (hab : a ≤ b)
     (hu : ∀ i x, x ∈ Icc a b → ContDiffAt ℝ 2 (u i) x)
     (hp : ∀ i x, x ∈ Icc a b → ContDiffAt ℝ 1 (p i) x)
@@ -95,7 +95,8 @@ theorem dotProduct_boxBoundaryResponse_mulVec [Fintype κ] (hab : a ≤ b)
     (hu i x hx).of_le (by norm_num)
   have hentry i j : boxBoundaryResponse a b μ u p i j = ∫ x in Icc a b, g i j x :=
     boxBoundaryResponse_apply_eq_setIntegral hab i j (hu j) (hp j) (hu₁ i)
-      (fun x hx ↦ by simpa using (hsol j x hx).stressDivergence_add_eq_zero)
+      (fun x hx ↦ by
+         simpa only [Pi.zero_apply, add_zero] using (hsol j x hx).stressDivergence_add_eq_zero)
       (fun x hx ↦ (hsol i x hx).trace_velocityGradient_eq_zero)
   have hg (i j : κ) : IntegrableOn (fun x ↦ c i * (g i j x * c j)) (Icc a b) := by
     have hi : IntegrableOn (g i j) (Icc a b) := by
@@ -111,17 +112,16 @@ theorem dotProduct_boxBoundaryResponse_mulVec [Fintype κ] (hab : a ≤ b)
       exact Finset.sum_congr rfl fun i _ ↦ (integral_finsetSum _ fun j _ ↦ hg i j).symm
     _ = _ := by
       rw [← integral_const_mul]
-      apply setIntegral_congr_fun measurableSet_Icc
-      intro x hx
+      refine setIntegral_congr_fun measurableSet_Icc fun x hx ↦ ?_
       have hd i : DifferentiableAt ℝ (u i) x := (hu₁ i x hx).differentiableAt one_ne_zero
       have hgrad : velocityGradient (fun y ↦ ∑ i, c i • u i y) x =
           ∑ i, c i • velocityGradient (u i) x := by
         have hsum : fderiv ℝ (fun y ↦ ∑ i, c i • u i y) x =
-            ∑ i, fderiv ℝ (fun y ↦ c i • u i y) x :=
+            ∑ i, fderiv ℝ (c i • u i) x :=
           fderiv_fun_sum (A := fun i y ↦ c i • u i y) (fun i _ ↦ (hd i).const_smul (c i))
         ext k l
-        simp only [velocityGradient_apply, hsum, fderiv_fun_const_smul (hd _), sum_apply,
-          smul_apply, Finset.sum_apply, Pi.smul_apply, Matrix.sum_apply, Matrix.smul_apply]
+        simp only [← velocityGradient_const_smul, velocityGradient_apply, hsum, sum_apply,
+          Finset.sum_apply, Matrix.sum_apply]
       simp only [hgrad, coefficientSymmetricPart_sum, coefficientSymmetricPart_smul,
         Matrix.transpose_sum, Matrix.transpose_smul]
       rw [Matrix.sum_mul]
