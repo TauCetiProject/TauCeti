@@ -10,6 +10,7 @@ public import Mathlib.Order.Bounds.Defs
 public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 public import TauCeti.Geometry.Neuromanifold.MLP.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -97,6 +98,16 @@ theorem ibpAffine_snd (W : Matrix m n 𝕜) (b : m → 𝕜) (l u : n → 𝕜) 
     (ibpAffine W b l u).2 =
       W *ᵥ ((2 : 𝕜)⁻¹ • (l + u)) + b + W.map abs *ᵥ ((2 : 𝕜)⁻¹ • (u - l)) :=
   (rfl)
+
+omit [LinearOrder 𝕜] in
+/-- The affine layer with the rows `W i - W j` and the biases `b i - b j` computes the gaps
+`(W *ᵥ x + b) i - (W *ᵥ x + b) j` of the layer `x ↦ W *ᵥ x + b`. -/
+private theorem of_sub_mulVec_add_sub (W : Matrix m n 𝕜) (b : m → 𝕜) (x : n → 𝕜) (i : m) :
+    (Matrix.of fun j => W i - W j) *ᵥ x + (fun j => b i - b j) =
+      fun j => (W *ᵥ x + b) i - (W *ᵥ x + b) j := by
+  ext j
+  simp only [Pi.add_apply, mulVec, of_apply, sub_dotProduct]
+  ring
 
 section Ordered
 
@@ -202,15 +213,13 @@ theorem ibpAffine_fst_sub_ibpAffine_snd_le (hlu : l ≤ u) (i j : m) :
       (ibpAffine (Matrix.of fun j => W i - W j) (fun j => b i - b j) l u).1 j := by
   -- The two sides have the same centre term, and `|W i q - W j q| ≤ |W i q| + |W j q|` bounds
   -- the radius of the gap by the sum of the radii of the two coordinates.
-  have key : ∑ q, |W i q - W j q| * ((2 : 𝕜)⁻¹ * (u q - l q)) ≤
-      ∑ q, |W i q| * ((2 : 𝕜)⁻¹ * (u q - l q)) + ∑ q, |W j q| * ((2 : 𝕜)⁻¹ * (u q - l q)) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_le_sum fun q _ => ?_
-    rw [← add_mul]
-    exact mul_le_mul_of_nonneg_right (abs_sub _ _)
-      (mul_nonneg (inv_nonneg.2 zero_le_two) (sub_nonneg.2 (hlu q)))
-  simp only [ibpAffine, Pi.add_apply, Pi.sub_apply, mulVec, dotProduct, map_apply, of_apply,
-    Pi.smul_apply, smul_eq_mul, sub_mul, Finset.sum_sub_distrib]
+  have key : ((Matrix.of fun j => W i - W j).map abs *ᵥ ((2 : 𝕜)⁻¹ • (u - l))) j ≤
+      (W.map abs *ᵥ ((2 : 𝕜)⁻¹ • (u - l))) i + (W.map abs *ᵥ ((2 : 𝕜)⁻¹ • (u - l))) j := by
+    simp only [mulVec, ← add_dotProduct]
+    exact dotProduct_le_dotProduct_of_nonneg_right (fun q => abs_sub _ _)
+      fun q => mul_nonneg (inv_nonneg.2 zero_le_two) (sub_nonneg.2 (hlu q))
+  rw [ibpAffine_fst, ibpAffine_fst, ibpAffine_snd, of_sub_mulVec_add_sub]
+  simp only [Pi.add_apply, Pi.sub_apply]
   linarith
 
 end Ordered
@@ -328,10 +337,9 @@ theorem ibpGapBounds_le_realize_sub (A : MLPSpec 𝕜 (L + 1)) (θ : A.Parameter
     (W := Matrix.of fun j => (θ (Fin.last L)).1 i - (θ (Fin.last L)).1 j)
     (b := fun j => (θ (Fin.last L)).2 i - (θ (Fin.last L)).2 j)
     (A.evalPrefix_mem_ibpBounds θ hσ hx (Fin.last L).castSucc)).1 j
+  rw [of_sub_mulVec_add_sub] at h
   rw [realize_succ, ibpGapBounds_def]
-  simp only [Pi.add_apply, mulVec, dotProduct, of_apply, Pi.sub_apply, sub_mul,
-    Finset.sum_sub_distrib] at h ⊢
-  linarith
+  exact h
 
 /-- **The specification layer is never worse than the output box.** If the last hidden box is
 nonempty, then the specification-layer bound `A.ibpGapBounds θ l u i j` of the gap `y i - y j` is
@@ -345,7 +353,9 @@ theorem ibpBounds_fst_sub_snd_le_ibpGapBounds (A : MLPSpec 𝕜 (L + 1)) (θ : A
       A.ibpGapBounds θ l u i j := by
   have h := ibpAffine_fst_sub_ibpAffine_snd_le (W := (θ (Fin.last L)).1)
     (b := (θ (Fin.last L)).2) hlu i j
-  -- The output box is the box of the output layer, whose activation is the identity.
+  -- The output box is the box of the output layer, whose activation is the identity. The
+  -- ascription relies on `(Fin.last L).succ` reducing to `Fin.last (L + 1)`; rewriting with
+  -- `Fin.succ_last` instead would hit a dependent-type motive through `A.width`.
   have e : A.ibpBounds θ l u (Fin.last (L + 1)) = _ := A.ibpBounds_succ θ l u (Fin.last L)
   rw [e, ibpGapBounds_def]
   simpa only [layerActivation_last, Function.id_comp] using h
