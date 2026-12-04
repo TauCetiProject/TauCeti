@@ -68,21 +68,21 @@ theorem IsClosedSubfunctor.relativelyRepresentable {G : Subfunctor F}
   rw [Equiv.symm_apply_apply] at h
   exact ⟨_, _, fst, h⟩
 
-/-- Restricting along `φ` and then along `ψ` stays in a subfunctor; `map_comp_mem` on the
-affine site, stated with the composite `φ ≫ ψ` of algebra maps. -/
+/-- Restricting along `φ` and then along `ψ` stays in a subfunctor, stated with the composite
+`φ ≫ ψ` of algebra maps. -/
 private theorem map_op_op_comp_mem {G : Subfunctor F} {A B C : CommAlgCat.{u} R}
     {x : F.obj (op (op A))} {φ : A ⟶ B} (ψ : B ⟶ C) (h : F.map φ.op.op x ∈ G.obj (op (op B))) :
     F.map (φ ≫ ψ).op.op x ∈ G.obj (op (op C)) := by
-  rw [op_comp, op_comp]
-  exact G.map_comp_mem ψ.op.op h
+  rw [op_comp, op_comp, Functor.map_comp_apply]
+  exact G.map ψ.op.op h
 
-/-- `toFunctor_map_mk` on the affine site, stated with the composite `φ ≫ ψ` of algebra maps. -/
+/-- Mapping the element `F.map φ x` of `G` along `ψ` gives `F.map (φ ≫ ψ) x`. -/
 private theorem toFunctor_map_op_op {G : Subfunctor F} {A B C : CommAlgCat.{u} R}
     {x : F.obj (op (op A))} {φ : A ⟶ B} (ψ : B ⟶ C) (h : F.map φ.op.op x ∈ G.obj (op (op B))) :
     G.toFunctor.map ψ.op.op ⟨_, h⟩ = ⟨_, map_op_op_comp_mem ψ h⟩ := by
-  rw [G.toFunctor_map_mk ψ.op.op h]
-  have e : φ.op.op ≫ ψ.op.op = (φ ≫ ψ).op.op := by rw [op_comp, op_comp]
-  exact Subtype.ext (congrArg (fun g ↦ F.map g x) e)
+  have e : F.map ψ.op.op (F.map φ.op.op x) = F.map (φ ≫ ψ).op.op x := by
+    rw [op_comp, op_comp, Functor.map_comp_apply]
+  exact Subtype.ext ((Subfunctor.toFunctor_map_val G ψ.op.op _).trans e)
 
 /-- A closed subfunctor of a closed subfunctor is closed: at a point `x ∈ F(A)` where `G` is
 `V(I)`, the composite is `V(J')` for the preimage `J'` in `A` of the ideal `J` of `A ⧸ I` that cuts
