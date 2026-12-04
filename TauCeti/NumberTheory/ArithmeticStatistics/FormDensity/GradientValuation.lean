@@ -11,10 +11,16 @@ import Mathlib.Data.Nat.Find
 /-!
 # Capped valuations for gradient strata
 
-The `cappedValuation` uses `Nat.findGreatest` to take the largest exponent of the base
-that divides every coordinate representative, bounded by the exponent of the modulus.
-The lemma `le_cappedValuation_iff` tests divisibility up to the cap, and
-`cappedValuation_eq_iff_of_lt` characterizes equality at levels below the cap.
+For a residue vector `v : ι → ZMod (p ^ r)`, `cappedValuation v` is the largest
+exponent at most `r` for which that power of `p` divides every coordinate
+representative. For prime `p`, this is the minimum of the coordinatewise
+`p`-adic valuations capped at `r`, with zero coordinates imposing no constraint.
+
+This quantity sorts vectors such as hypersurface gradients into valuation strata
+modulo `p ^ r`. The lemma `le_cappedValuation_iff` tests divisibility up to the cap.
+The lemmas `cappedValuation_eq_iff_of_lt` and `cappedValuation_eq_self_iff`
+characterize the strata below and at the cap, respectively. In particular,
+`cappedValuation_zero` puts the zero vector in the top stratum.
 -/
 
 public section
@@ -55,6 +61,23 @@ theorem le_cappedValuation_iff (v : ι → ZMod (p ^ r)) :
 /-- The capped valuation of `v` is at most the modulus exponent `r`. -/
 theorem cappedValuation_le (v : ι → ZMod (p ^ r)) : cappedValuation v ≤ r :=
   ((le_cappedValuation_iff v).mp le_rfl).1
+
+/-- The capped valuation reaches the cap exactly when the modulus divides every
+coordinate representative. -/
+@[simp]
+theorem cappedValuation_eq_self_iff (v : ι → ZMod (p ^ r)) :
+    cappedValuation v = r ↔ ∀ i, p ^ r ∣ (v i).val := by
+  constructor
+  · intro h
+    exact ((le_cappedValuation_iff v).mp h.ge).2
+  · intro h
+    exact le_antisymm (cappedValuation_le v) ((le_cappedValuation_iff v).mpr ⟨le_rfl, h⟩)
+
+/-- The zero residue vector has capped valuation equal to the cap. -/
+@[simp]
+theorem cappedValuation_zero : cappedValuation (0 : ι → ZMod (p ^ r)) = r := by
+  rw [cappedValuation_eq_self_iff]
+  simp only [Pi.zero_apply, ZMod.val_zero, dvd_zero, implies_true]
 
 /-- Below the cap `r`, the capped valuation of `v` equals `e` precisely when
 `p ^ e` divides every coordinate representative but `p ^ (e + 1)` fails to divide one. -/
