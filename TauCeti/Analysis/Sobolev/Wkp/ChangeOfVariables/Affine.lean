@@ -54,16 +54,6 @@ theorem IsChangeOfVariables.continuousLinearEquiv_add (B : E ≃L[ℝ] E) (b : E
   pos := abs_pos.2 (LinearEquiv.isUnit_det' B.toLinearEquiv).ne_zero
   le_abs_det x _ := by rw [fderiv_add_const, B.fderiv]
 
-/-- Truncating a Sobolev function after precomposition is precomposition after truncation. -/
-theorem toOrderL_compL {Φ : E → E} {L c : ℝ} (h : IsChangeOfVariables k U V Φ L c)
-    {j : ℕ} (hj : j ≤ k) (u : Wkp mu V p k) :
-    toOrderL hj (compL h u) = compL (h.mono hj) (toOrderL hj u) := by
-  apply ext j
-  apply Lp.ext
-  rw [value_toOrderL]
-  filter_upwards [value_compL_ae h u, value_compL_ae (h.mono hj) (toOrderL hj u)] with x hx hy
-  rw [hx, hy, value_toOrderL]
-
 /-- The highest weak derivative of a Sobolev function pulled back by an invertible affine map is
 the pullback of the original derivative evaluated at that affine map, almost everywhere. -/
 theorem iteratedGradient_compL_continuousLinearEquiv_add_ae
