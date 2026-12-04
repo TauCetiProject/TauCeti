@@ -17,7 +17,11 @@ public import TauCeti.CategoryTheory.Sites.Descent.Yoneda
 The projection `ModObj.actionQuotient.π` is locally essentially surjective, and
 `ModObj.actionQuotient.homEquiv` identifies arrows between embedded points with action labels.
 The identifications `ModObj.actionQuotient.πAppIso` of the values of `π` with embedded points are
-compatible with restriction (`ModObj.actionQuotient.π_naturality_hom_app_comp_map_πAppIso_hom`).
+compatible with restriction (`ModObj.actionQuotient.π_naturality_hom_app_comp_map_πAppIso_hom`),
+and the identifications `ModObj.actionQuotient.pointPullbackIso` of restricted points with
+points are compatible with the unit and composition isomorphisms of `[X/G]`
+(`ModObj.actionQuotient.pointPullbackIso_id_hom` and
+`ModObj.actionQuotient.pointPullbackIso_comp_hom`).
 
 ## References
 
@@ -322,6 +326,97 @@ theorem π_naturality_hom_app_comp_map_πAppIso_hom (x : T ⟶ X) (f : V ⟶ T) 
   have h1 : (1 : V ⟶ G) * (f ≫ ((1 : T ⟶ G) * 1)) * 1 = (1 : V ⟶ G) * 1 := by
     rw [mul_one, mul_one, one_mul, mul_one, MonObj.comp_one]
   exact h1
+
+/-- The identifications `pointPullbackIso` are compatible with the composition isomorphisms of
+`[X/G]`: restricting the point of `x` along `h ≫ f` and identifying it with the point of
+`(h ≫ f) ≫ x` is the same as restricting along `f`, then along `h`, and identifying in two
+steps. -/
+theorem pointPullbackIso_comp_hom {W : C} (x : T ⟶ X) (f : V ⟶ T) (h : W ⟶ V) :
+    (pointPullbackIso J x (h ≫ f)).hom ≫
+      eqToHom (congrArg (point J (G := G)) (Category.assoc h f x)) =
+    ((actionQuotient G X J).mapComp' f.op.toLoc h.op.toLoc (h ≫ f).op.toLoc).hom.toNatTrans.app
+        (point J (G := G) x) ≫
+      ((actionQuotient G X J).map h.op.toLoc).toFunctor.map (pointPullbackIso J x f).hom ≫
+        (pointPullbackIso J (f ≫ x) h).hom := by
+  symm
+  simp only [stackification_mapComp'_hom_toNatTrans_app, pointPullbackIso_hom]
+  -- Move the `eqToHom` restricted along `h` past `toStackificationNatIso h` and apply the
+  -- composition condition of the naturality isomorphisms of the stackification embedding, with
+  -- an identity as the middle morphism; the first goal splits the restricted composite to match.
+  refine Eq.trans ?_ ((comp_map_eqToHom_naturality (Obj.toObjFunctor.{v} J (actionCategory G X) V)
+    (Obj.toObjFunctor.{v} J (actionCategory G X) W) (Obj.pullFunctor J (actionCategory G X) h)
+    ((actionCategory G X).map h.op.toLoc).toFunctor
+    (toStackificationNatIso.{v} J (actionCategory G X) h) _ _ (𝟙 _)
+    (actionCategory_map_obj_objEquiv G x f)
+    (eqToHom (actionCategory_map_obj_objEquiv G (f ≫ x) h)) _ _
+    (pullFunctorComp_hom_app_comp_toStackificationNatIso_inv_app.{v} J
+      (actionCategory G X) f h _)).trans ?_)
+  · erw [Functor.map_id, Functor.map_id, Category.comp_id, ← Functor.map_comp, eqToHom_map]
+    rfl
+  -- It remains to compare two morphisms of the fibre of the action prestack, through labels.
+  have hcomp : (actionCategory G X).mapComp' f.op.toLoc h.op.toLoc (h ≫ f).op.toLoc =
+      eqToIso ((actionCategoryFunctor G X).map_comp f.op h.op) := by
+    rw [Pseudofunctor.mapComp', PrelaxFunctor.map₂Iso_eqToIso, Functor.toPseudofunctor'_mapComp]
+    exact eqToIso_trans _ _
+  refine Eq.trans ?_ (comp_map_comp_eqToHom _ _ _ (congrArg _ (Category.assoc h f x))).symm
+  congr 2
+  apply Functor.Elements.hom_ext
+  rw [hcomp]
+  simp only [eqToIso.hom, Cat.eqToHom_app]
+  -- As in `π_naturality_hom_app_comp_map_πAppIso_hom`, the label lemmas are applied by `erw`.
+  erw [ActionCategory.comp_hom, ActionCategory.comp_hom, ActionCategory.map_map_hom]
+  erw [ActionCategory.eqToHom_hom, ActionCategory.eqToHom_hom, ActionCategory.comp_hom]
+  erw [ActionCategory.comp_hom, ActionCategory.eqToHom_hom, ActionCategory.eqToHom_hom (Eq.refl _)]
+  have h1 : (1 : W ⟶ G) * (h ≫ ((1 : V ⟶ G) * 1)) * 1 = (1 : W ⟶ G) * 1 := by
+    rw [mul_one, mul_one, one_mul, mul_one, MonObj.comp_one]
+  -- The two labels left on the right side are those of `eqToHom`s, hence `1`.
+  exact h1.trans (congrArg₂ (· * ·) (ActionCategory.eqToHom_hom _).symm
+    (ActionCategory.eqToHom_hom _).symm)
+
+/-- The identification `pointPullbackIso` along an identity is the unit isomorphism of `[X/G]`. -/
+theorem pointPullbackIso_id_hom (x : T ⟶ X) :
+    (pointPullbackIso J x (𝟙 T)).hom ≫
+      eqToHom (congrArg (point J (G := G)) (Category.id_comp x)) =
+    ((actionQuotient G X J).mapId (.mk (op T))).hom.toNatTrans.app (point J (G := G) x) := by
+  simp only [stackification_mapId_hom_toNatTrans_app, pointPullbackIso_hom]
+  refine (comp_map_comp_eqToHom (Obj.toObjFunctor.{v} J (actionCategory G X) T) _ _
+    (congrArg (pt) (Category.id_comp x))).trans ?_
+  refine (Iso.inv_comp_eq ((toStackificationNatIso.{v} J (actionCategory G X) (𝟙 T)).app
+    (pt x))).2 ?_
+  refine Eq.trans ?_ (toStackificationNatIso_hom_app_comp_pullFunctorId_hom_app.{v} J
+    (actionCategory G X) (pt x)).symm
+  congr 1
+  apply Functor.Elements.hom_ext
+  have hid : (actionCategory G X).mapId' (𝟙 T).op.toLoc (by simp) =
+      eqToIso ((actionCategoryFunctor G X).map_id (op T)) := by
+    simp only [Pseudofunctor.mapId', PrelaxFunctor.map₂Iso_eqToIso,
+      Functor.toPseudofunctor'_mapId]
+    exact eqToIso_trans _ _
+  rw [hid]
+  simp only [eqToIso.hom, Cat.eqToHom_app]
+  -- As in `pointPullbackIso_comp_hom`, the label lemmas are applied by `erw`.
+  erw [ActionCategory.comp_hom, ActionCategory.eqToHom_hom, ActionCategory.eqToHom_hom]
+  erw [ActionCategory.eqToHom_hom]
+  exact mul_one (1 : T ⟶ G)
+
+/-- `pointPullbackIso_id_hom` with the identification inverted. -/
+theorem pointPullbackIso_inv_comp_mapId (x : T ⟶ X) :
+    (pointPullbackIso J x (𝟙 T)).inv ≫
+      ((actionQuotient G X J).mapId (.mk (op T))).hom.toNatTrans.app (point J (G := G) x) =
+    eqToHom (congrArg (point J (G := G)) (Category.id_comp x)) := by
+  rw [← pointPullbackIso_id_hom, Iso.inv_hom_id_assoc]
+
+/-- `pointPullbackIso_comp_hom` with the identification along `h ≫ f` inverted. -/
+theorem pointPullbackIso_inv_comp_mapComp' {W : C} (x : T ⟶ X) (f : V ⟶ T) (h : W ⟶ V) :
+    (pointPullbackIso J x (h ≫ f)).inv ≫
+      ((actionQuotient G X J).mapComp' f.op.toLoc h.op.toLoc (h ≫ f).op.toLoc).hom.toNatTrans.app
+        (point J (G := G) x) =
+    eqToHom (congrArg (point J (G := G)) (Category.assoc h f x)) ≫
+      (pointPullbackIso J (f ≫ x) h).inv ≫
+        ((actionQuotient G X J).map h.op.toLoc).toFunctor.map (pointPullbackIso J x f).inv := by
+  rw [Iso.inv_comp_eq, reassoc_of% pointPullbackIso_comp_hom, Iso.hom_inv_id_assoc]
+  exact (Category.comp_id _).symm.trans (congrArg _ (((actionQuotient G X J).map
+    h.op.toLoc).toFunctor.mapIso (pointPullbackIso J x f)).hom_inv_id.symm)
 
 /-- Every quotient object is locally in the essential image of the projection
 (cf. the construction in Stacks, Lemmas 044R and 044S). -/
