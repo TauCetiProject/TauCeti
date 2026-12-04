@@ -99,7 +99,7 @@ theorem eq_periodLatticeFamily_of_torusBundle
 /-- **The torus bundle models of a regular Lagrangian torus fibration.** For a closed lattice
 family `Λ` on `B`, there is a diffeomorphism `T*B/Λ ≃ M` over `B` pulling `σ` back to the
 symplectic form of `T*B/Λ` exactly when `Λ` is the period lattice of `π` and the Lagrangian class
-of `π` in `H¹(B; Z¹/Λ)` vanishes. -/
+of `π` in `H¹(B; Z¹/Λ_π)` vanishes. -/
 theorem exists_torusBundle_iff_eq_periodLatticeFamily_and_lagrangianClass_eq_zero :
     (∃ Ψ : TorusBundle Λ hΛ ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M,
         (∀ y, π (Ψ y) = TorusBundle.proj hΛ y) ∧
