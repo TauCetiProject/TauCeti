@@ -13,7 +13,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Separation
 
 The matrix `ι = !![-1, 0; 0, 1]` has determinant `-1` and square `1`. It acts on the cusps by
 `x ↦ -x`, fixing `0` and `∞`, and it lies in the monoid `Σ₀(N)` of
-`TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Hecke` (`HeckeRing.GL2.Sigma0.iota`). So when
+`TauCeti.NumberTheory.HeckeRing.GL2.Sigma0` (`HeckeRing.GL2.Sigma0.iota`). So when
 `Σ₀(N)` acts on the right on the coefficients `V` through `act`, every additive map `φ : Δ₀ → V` has
 the slash `(φ ∣ ι)(D) = φ(ι D) ∣ ι`, and `φ ∣ ι ∣ ι = φ`.
 
@@ -37,8 +37,6 @@ the two eigenspaces contains `2 φ` for every `φ`
 
 ## Main results
 
-* `HeckeRing.GL2.Sigma0.toGL_iota_smul_infty`, `HeckeRing.GL2.Sigma0.toGL_iota_smul_coe`: `ι`
-  fixes `∞` and acts on the rational cusps by `x ↦ -x`.
 * `TauCeti.ModularSymbol.slash_iota_slash_iota`: `φ ∣ ι ∣ ι = φ`.
 * `TauCeti.ModularSymbol.slash_iota_mem_symb`: for `Γ ≤ Γ₀(N)` stable under `conjJ`, the slash by
   `ι` preserves `Symb_Γ(V)`.
@@ -60,27 +58,8 @@ the two eigenspaces contains `2 φ` for every `φ`
 
 public section
 
-open MonoidAlgebra Matrix.SpecialLinearGroup OnePoint MulOpposite CongruenceSubgroup HeckeRing.GL2
+open MonoidAlgebra Matrix.SpecialLinearGroup MulOpposite CongruenceSubgroup HeckeRing.GL2
 open scoped MatrixGroups
-
-namespace HeckeRing.GL2.Sigma0
-
-variable {N : ℕ}
-
-/-- `ι` fixes the cusp `∞`. -/
-@[simp]
-theorem toGL_iota_smul_infty : toGL N (iota N) • (∞ : OnePoint ℚ) = ∞ := by
-  rw [smul_infty_eq_self_iff, coe_toGL]
-  simp
-
-/-- `ι` acts on the rational cusps by `x ↦ -x`. -/
-@[simp]
-theorem toGL_iota_smul_coe (x : ℚ) :
-    toGL N (iota N) • (x : OnePoint ℚ) = ((-x : ℚ) : OnePoint ℚ) := by
-  rw [smul_some_eq_ite, coe_toGL]
-  simp
-
-end HeckeRing.GL2.Sigma0
 
 namespace TauCeti.ModularSymbol
 
@@ -114,17 +93,9 @@ theorem slash_iota_mem_symb (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma
     (hΓι : ∀ γ ∈ Γ, conjJ γ ∈ Γ) {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) :
     slash act (Sigma0.iota N) φ ∈ symb ρ := by
   refine (mem_symb_iff_slash_eq hact hΓ).mpr fun γ ↦ ?_
-  have hγ' : conjJ (γ : SL(2, ℤ)) ∈ Γ := hΓι _ γ.property
-  -- `ι γ ι = conjJ γ` in `Σ₀(N)`, so `ι γ = (conjJ γ) ι`.
-  have hconj : Sigma0.iota N * gamma0ToSigma0 N (Subgroup.inclusion hΓ γ) * Sigma0.iota N =
-      gamma0ToSigma0 N ⟨conjJ (γ : SL(2, ℤ)), hΓ hγ'⟩ :=
-    Subtype.ext <| by
-      rw [Sigma0.coe_iota_mul_gamma0ToSigma0_mul_iota, coe_gamma0ToSigma0, Subgroup.coe_inclusion]
-  have hcomm : Sigma0.iota N * gamma0ToSigma0 N (Subgroup.inclusion hΓ γ) =
-      gamma0ToSigma0 N ⟨conjJ (γ : SL(2, ℤ)), hΓ hγ'⟩ * Sigma0.iota N := by
-    rw [← hconj, mul_assoc _ (Sigma0.iota N), Sigma0.iota_mul_iota, mul_one]
-  rw [← LinearMap.comp_apply, ← slash_mul, hcomm, slash_mul, LinearMap.comp_apply,
-    slash_gamma0ToSigma0_eq_self hact hφ (γ := ⟨_, hΓ hγ'⟩) hγ']
+  have hγ' : conjJ ((Subgroup.inclusion hΓ γ : Gamma0 N) : SL(2, ℤ)) ∈ Γ := hΓι _ γ.property
+  rw [← LinearMap.comp_apply, ← slash_mul, Sigma0.iota_mul_gamma0ToSigma0, slash_mul,
+    LinearMap.comp_apply, slash_gamma0ToSigma0_eq_self hact hφ (γ := ⟨_, hΓ hγ'⟩) hγ']
 
 /-- **The involution at infinity** `φ ↦ φ ∣ ι` of the modular symbols `Symb_Γ(V)`, for a subgroup
 `Γ ≤ Γ₀(N)` stable under conjugation by `ι` and a right action `act` of `Σ₀(N)` extending the
@@ -190,21 +161,18 @@ theorem heckeT_slash_iota (hact : IsSlashExtension act ρ) (p : ℕ) [Fact p.Pri
   · simp
 
 /-- **`U_q` commutes with the involution at infinity** on `Symb_{Γ₀(N)}(V)`, for a prime `q ∣ N`. -/
-theorem commute_iotaSymb_heckeUSymb (hact : IsSlashExtension act ρ)
-    (hΓι : ∀ γ ∈ Gamma0 N, conjJ γ ∈ Gamma0 N) (q : ℕ) [Fact q.Prime] (hqN : q ∣ N) :
-    Commute (iotaSymb hact le_rfl hΓι) (heckeUSymb hact q hqN) := by
-  refine LinearMap.ext fun φ ↦ Subtype.ext ?_
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, coe_iotaSymb_apply, coe_heckeUSymb_apply,
-    coe_heckeUSymb_apply, coe_iotaSymb_apply, heckeU_slash_iota hact q φ.property]
+theorem commute_iotaSymb_heckeUSymb (hact : IsSlashExtension act ρ) (q : ℕ) [Fact q.Prime]
+    (hqN : q ∣ N) :
+    Commute (iotaSymb hact le_rfl fun _ ↦ TauCeti.conjJ_mem_Gamma0) (heckeUSymb hact q hqN) :=
+  LinearMap.ext fun φ ↦ Subtype.ext <| by
+    simp [heckeU_slash_iota hact q φ.property]
 
 /-- **`T_p` commutes with the involution at infinity** on `Symb_{Γ₀(N)}(V)`, for every prime `p`.
 -/
-theorem commute_iotaSymb_heckeTSymb (hact : IsSlashExtension act ρ)
-    (hΓι : ∀ γ ∈ Gamma0 N, conjJ γ ∈ Gamma0 N) (p : ℕ) [Fact p.Prime] :
-    Commute (iotaSymb hact le_rfl hΓι) (heckeTSymb hact p) := by
-  refine LinearMap.ext fun φ ↦ Subtype.ext ?_
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, coe_iotaSymb_apply, coe_heckeTSymb_apply,
-    coe_heckeTSymb_apply, coe_iotaSymb_apply, heckeT_slash_iota hact p φ.property]
+theorem commute_iotaSymb_heckeTSymb (hact : IsSlashExtension act ρ) (p : ℕ) [Fact p.Prime] :
+    Commute (iotaSymb hact le_rfl fun _ ↦ TauCeti.conjJ_mem_Gamma0) (heckeTSymb hact p) :=
+  LinearMap.ext fun φ ↦ Subtype.ext <| by
+    simp [heckeT_slash_iota hact p φ.property]
 
 end CommSemiring
 

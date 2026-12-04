@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
+public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 public import TauCeti.NumberTheory.HeckeRing.GL2.CosetDecomposition
 public import TauCeti.NumberTheory.HeckeRing.GL2.Delta0
 public import TauCeti.NumberTheory.HeckeRing.GLn.OfIntMatrix
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
 
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+
 import Mathlib.Data.ZMod.Units
--- the `Γ₀(N)` divisibility and unit-entry lemmas, only inside proofs
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 
 /-!
 # The monoid `Σ₀(N)` of integral matrices
@@ -61,7 +62,10 @@ positive-determinant part of `Σ₀(N)`.
   `upperTriRep p b` and `scaleRep p` of the right cosets of the Hecke double cosets.
 * `HeckeRing.GL2.Sigma0.iota_mul_iota`, `HeckeRing.GL2.Sigma0.coe_iota_mul_mul_iota`: `ι² = 1`, and
   conjugation by `ι` negates the off-diagonal entries; on `Γ₀(N)` it is
-  `Matrix.SpecialLinearGroup.conjJ` (`HeckeRing.GL2.Sigma0.coe_iota_mul_gamma0ToSigma0_mul_iota`).
+  `Matrix.SpecialLinearGroup.conjJ` (`HeckeRing.GL2.Sigma0.coe_iota_mul_gamma0ToSigma0_mul_iota`),
+  so `ι γ = conjJ γ ι` (`HeckeRing.GL2.Sigma0.iota_mul_gamma0ToSigma0`).
+* `HeckeRing.GL2.Sigma0.toGL_iota_smul_infty`, `HeckeRing.GL2.Sigma0.toGL_iota_smul_coe`: `ι`
+  fixes `∞` and acts on the rational cusps by `x ↦ -x`.
 * `HeckeRing.GL2.Sigma0.commute_iota_scale`, `HeckeRing.GL2.Sigma0.exists_upperTri_mul_iota_eq`:
   `ι` commutes with `!![p, 0; 0, 1]`, and `!![1, b; 0, p] ι` lies in the right coset of `Γ₀(N)` of
   `ι !![1, -b; 0, p]`, so conjugation by `ι` permutes the right cosets of the Hecke operators.
@@ -274,6 +278,29 @@ theorem coe_iota_mul_gamma0ToSigma0_mul_iota (γ : Gamma0 N) :
       ((conjJ (γ : SL(2, ℤ)) : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) := by
   rw [coe_iota_mul_mul_iota, coe_gamma0ToSigma0, coe_conjJ]
 
+/-- **`ι γ = conjJ γ ι`** for `γ ∈ Γ₀(N)`: conjugation by `ι` is `Matrix.SpecialLinearGroup.conjJ`
+on `Γ₀(N)`, and `ι² = 1`. -/
+theorem iota_mul_gamma0ToSigma0 (γ : Gamma0 N) :
+    iota N * gamma0ToSigma0 N γ =
+      gamma0ToSigma0 N ⟨conjJ (γ : SL(2, ℤ)), TauCeti.conjJ_mem_Gamma0 γ.property⟩ * iota N := by
+  rw [← mul_one (iota N * _), ← iota_mul_iota (N := N), ← mul_assoc]
+  congr 1
+  exact Subtype.ext <| by rw [coe_iota_mul_gamma0ToSigma0_mul_iota, coe_gamma0ToSigma0]
+
+/-- `ι` fixes the cusp `∞`. -/
+@[simp]
+theorem toGL_iota_smul_infty :
+    toGL N (iota N) • (OnePoint.infty : OnePoint ℚ) = OnePoint.infty := by
+  rw [OnePoint.smul_infty_eq_self_iff, coe_toGL]
+  simp
+
+/-- `ι` acts on the rational cusps by `x ↦ -x`. -/
+@[simp]
+theorem toGL_iota_smul_coe (x : ℚ) :
+    toGL N (iota N) • (x : OnePoint ℚ) = ((-x : ℚ) : OnePoint ℚ) := by
+  rw [OnePoint.smul_some_eq_ite, coe_toGL]
+  simp
+
 /-- `ι` commutes with the diagonal matrix `!![p, 0; 0, 1]`. -/
 theorem commute_iota_scale (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) :
     Commute (iota N) (scale N p hp hpN) :=
@@ -298,9 +325,13 @@ theorem exists_upperTri_mul_iota_eq (p : ℕ) (b : Fin p) :
   rw [Submonoid.coe_mul, Submonoid.coe_mul, Submonoid.coe_mul, coe_gamma0ToSigma0,
     ModularGroup.coe_T_zpow, coe_iota, coe_upperTri, coe_upperTri]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-  -- Only the upper-right entry remains: `b = -(-b mod p) + m p`.
-  linear_combination hm
+  fin_cases i <;> fin_cases j
+  · simp
+  · -- The upper-right entry: `b = -(-b mod p) + m p`.
+    simp [Matrix.mul_apply, Fin.sum_univ_two]
+    linear_combination hm
+  · simp
+  · simp
 
 /-- The image of `Σ₀(N)` in `GL₂(ℚ)` has integer entries. -/
 theorem toGL_mem_intEntries (A : Sigma0 N) : toGL N A ∈ intEntries 2 :=

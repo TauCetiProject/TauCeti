@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
 
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Factorization.Basic
@@ -121,6 +122,8 @@ infrastructure independent of the diamond operators.
   finite index in every subgroup of `SL(2, ℤ)` after mapping to `GL₂(ℝ)`.
 * `TauCeti.Gamma1_one_map_eq_SL`: at level one, the image of `Γ₁(1)` in `GL₂(ℝ)` is the full
   modular group `𝒮ℒ`.
+* `TauCeti.conjJ_mem_Gamma0`, `TauCeti.conjJ_mem_Gamma1`: conjugation by `diag(-1, 1)`
+  (`Matrix.SpecialLinearGroup.conjJ`) preserves `Γ₀(N)` and `Γ₁(N)`.
 * `CongruenceSubgroup.mapGL_mem_normalizer_Gamma1_map` and
   `CongruenceSubgroup.Gamma1_map_inv_conjAct_eq`:
   `(Gamma1 N).map (mapGL S)` is invariant under conjugation by `Γ₀(N)` elements in `GL₂(S)`,
@@ -1423,5 +1426,15 @@ theorem Gamma1_one_map_eq_SL : (CongruenceSubgroup.Gamma1 1).map (mapGL ℝ) = �
   have h : CongruenceSubgroup.Gamma1 1 = ⊤ :=
     top_unique (CongruenceSubgroup.Gamma_one_top ▸ CongruenceSubgroup.Gamma_le_Gamma1 1)
   simp [h, MonoidHom.range_eq_map]
+
+/-- Conjugation by `diag(-1, 1)` negates the off-diagonal entries, so it preserves `Γ₀(N)`. -/
+lemma conjJ_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma0 N) :
+    conjJ γ ∈ CongruenceSubgroup.Gamma0 N := by
+  simpa [CongruenceSubgroup.Gamma0_mem] using hγ
+
+/-- Conjugation by `diag(-1, 1)` negates the off-diagonal entries, so it preserves `Γ₁(N)`. -/
+lemma conjJ_mem_Gamma1 {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma1 N) :
+    conjJ γ ∈ CongruenceSubgroup.Gamma1 N := by
+  simpa [CongruenceSubgroup.Gamma1_mem] using hγ
 
 end TauCeti
