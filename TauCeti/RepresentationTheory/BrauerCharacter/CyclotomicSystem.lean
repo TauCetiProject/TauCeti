@@ -62,27 +62,22 @@ theorem exists_brauerCharacter_baseChange_eq {G M : Type*} [Monoid G] [AddCommGr
     ∃ c : F, algebraMap F Fv c = algebraMap O Fv (LinearMap.trace O M (σ g)) ∧
       (σ.baseChange (ResidueField O)).brauerCharacter p
         (residueRootsOfUnityEquivComplex v hm hmv) g = (c : ℂ) := by
-  have := complexField.hasEnoughRootsOfUnity_of_dvd hm
-  have : HasEnoughRootsOfUnity O m := .of_injective (FaithfulSMul.algebraMap_injective (𝓞 F) O)
-  have hmO := (v.isUnit_natCast_adicCompletionIntegers_iff (K := F) m).2 hmv
-  set τF := residueRootsOfUnityEquivField v hm hmv
-  set τv := (rootsOfUnityEquivResidueField hmO).symm.trans
-    (rootsOfUnityEquivOfPrimitiveRoots (FaithfulSMul.algebraMap_injective O Fv)
-      (HasEnoughRootsOfUnity.primitiveRoots_nonempty O m))
-  refine ⟨(σ.baseChange (ResidueField O)).brauerCharacter p τF g, ?_, ?_⟩
-  · -- Read in `F_v`, the Brauer character for `τF` is the one for `τv`, which is the trace.
-    rw [← Representation.brauerCharacter_eq_map p τF _ (algebraMap F Fv) τv (fun ζ ↦ ?_) g,
-      Representation.brauerCharacter_baseChange_eq_character p τv σ (algebraMap O Fv)
+  have := hasEnoughRootsOfUnity_adicCompletionIntegers_of_dvd v hm
+  refine ⟨(σ.baseChange (ResidueField O)).brauerCharacter p
+    (residueRootsOfUnityEquivField v hm hmv) g, ?_, ?_⟩
+  · -- Read in `F_v`, the Brauer character with values in `F` is the one with values in `F_v`,
+    -- which is the trace.
+    rw [← Representation.brauerCharacter_eq_map p _ _ (algebraMap F Fv)
+      (residueRootsOfUnityEquivAdicCompletion v hm hmv)
+      (fun ζ ↦ (algebraMap_residueRootsOfUnityEquivField v hm hmv ζ).symm) g,
+      Representation.brauerCharacter_baseChange_eq_character p _ σ (algebraMap O Fv)
         (fun x hx ↦ ?_) hg hgm]
-    · rw [TauCeti.rootsOfUnityLift_of_pow_eq_one τv
-        (by rw [← map_pow, hx, map_one] : (algebraMap O (ResidueField O) x) ^ m = 1)]
-      simp only [τv, MulEquiv.trans_apply, IsLocalRing.ResidueField.algebraMap_eq,
-        rootsOfUnityEquivResidueField_symm_mkOfPowEq hmO hx,
-        val_rootsOfUnityEquivOfPrimitiveRoots_apply_coe, rootsOfUnity.val_mkOfPowEq_coe]
-    · rw [algebraMap_residueRootsOfUnityEquivField, MulEquiv.trans_apply,
-        val_rootsOfUnityEquivOfPrimitiveRoots_apply_coe]
-  · -- Read in `ℂ`, the Brauer character for `τF` is the one for the root bijection.
-    exact Representation.brauerCharacter_eq_map p τF _ (complexField e).val.toRingHom _
+    rw [TauCeti.rootsOfUnityLift_of_pow_eq_one _
+      (by rw [← map_pow, hx, map_one] : (algebraMap O (ResidueField O) x) ^ m = 1),
+      IsLocalRing.ResidueField.algebraMap_eq, residueRootsOfUnityEquivAdicCompletion_residue v hm
+        hmv hx]
+  · -- Read in `ℂ`, the Brauer character with values in `F` is the one for the root bijection.
+    exact Representation.brauerCharacter_eq_map p _ _ (complexField e).val.toRingHom _
       (coe_residueRootsOfUnityEquivComplex v hm hmv) g
 
 end TauCeti.Cyclotomic

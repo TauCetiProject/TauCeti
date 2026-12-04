@@ -71,6 +71,8 @@ follows from the tensor product of eigenbases.
   the Brauer character of a tensor product is the product at every element of order dividing `m`.
 * `Representation.brauerCharacter_eq_of_dvd`: compatibility with a change of `m` to a multiple and
   of `τ` to an isomorphism that agrees with it on the `m`-th roots of unity.
+* `Representation.brauerCharacter_eq_map`: changing the target ring of `τ` along a ring
+  homomorphism maps the Brauer character.
 * `Representation.brauerCharacter_baseChange`: when `k` contains a primitive `m`-th root of
   unity, invariance under scalar extension to `k'` with an isomorphism `τ'` compatible with `τ`, at
   every element of order dividing `m`.
