@@ -53,17 +53,15 @@ theorem integral_sub_inv_smul_eq_inv_smul_setIntegral_ball {f : ℂ → V}
   by_cases hV : CompleteSpace V
   swap
   · simp [integral_of_not_completeSpace hV]
-  -- The radial profile of `f`.
-  set g : ℝ → V := fun r ↦ f r
-  have hfg (z : ℂ) : f z = g ‖z‖ := (Function.isRadial_def f).1 hf (by simp)
   -- In polar coordinates, the circle of radius `r` contributes `2π r a⁻¹ g(r)` when `r < ‖a‖`
   -- and nothing when `r > ‖a‖`.
   have heq : (fun r : ℝ ↦ r • ∫ θ in -π..π, (a - circleMap 0 r θ)⁻¹ • f (circleMap 0 r θ))
-      =ᵐ[volume.restrict (Ioi 0)] (Iio ‖a‖).indicator fun r ↦ a⁻¹ • (2 * π * r) • g r := by
+      =ᵐ[volume.restrict (Ioi 0)]
+        (Iio ‖a‖).indicator fun r ↦ a⁻¹ • (2 * π * r) • f.radialPart r := by
     filter_upwards [ae_restrict_mem measurableSet_Ioi,
       ae_restrict_of_ae (volume.ae_ne ‖a‖)] with r hr hne
-    have hcirc (θ : ℝ) : f (circleMap 0 r θ) = g r := by
-      rw [hfg, norm_circleMap_zero, abs_of_pos hr]
+    have hcirc (θ : ℝ) : f (circleMap 0 r θ) = f.radialPart r := by
+      rw [← hf.radialPart_norm, norm_circleMap_zero, abs_of_pos hr]
     simp_rw [hcirc]
     rw [intervalIntegral.integral_smul_const,
       integral_neg_pi_pi_circleMap_sub_inv hr (Ne.symm hne)]
@@ -74,11 +72,11 @@ theorem integral_sub_inv_smul_eq_inv_smul_setIntegral_ball {f : ℂ → V}
       ring
     · rw [ite_eq_right h, indicator_of_notMem h, zero_smul, smul_zero]
   -- The integral over the disc in polar coordinates.
-  have hball : ∫ z in ball (0 : ℂ) ‖a‖, f z = ∫ r in Ioo 0 ‖a‖, (2 * π * r) • g r := by
-    have hind : (ball (0 : ℂ) ‖a‖).indicator f = fun z ↦ (Iio ‖a‖).indicator g ‖z‖ := by
+  have hball : ∫ z in ball (0 : ℂ) ‖a‖, f z = ∫ r in Ioo 0 ‖a‖, (2 * π * r) • f.radialPart r := by
+    have hind : (ball (0 : ℂ) ‖a‖).indicator f = fun z ↦ (Iio ‖a‖).indicator f.radialPart ‖z‖ := by
       ext z
       by_cases h : ‖z‖ < ‖a‖
-      · rw [indicator_of_mem (mem_ball_zero_iff.2 h), indicator_of_mem h, hfg]
+      · rw [indicator_of_mem (mem_ball_zero_iff.2 h), indicator_of_mem h, hf.radialPart_norm]
       · rw [indicator_of_notMem (mt mem_ball_zero_iff.1 h), indicator_of_notMem h]
     rw [← integral_indicator measurableSet_ball, hind, integral_fun_norm_complex,
       ← integral_smul, ← Ioi_inter_Iio, ← setIntegral_indicator measurableSet_Iio]
