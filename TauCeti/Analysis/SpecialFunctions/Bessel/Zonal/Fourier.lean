@@ -64,11 +64,12 @@ theorem fourier_radial_eq_integral_besselZonal [Nontrivial E] (φ : ℝ → ℂ)
   -- on the sphere of radius `r` the integrand is the plane wave `e^{2πi⟨-rξ, u⟩}` times `φ(r)`
   have hsphere : ∀ u : Metric.sphere (0 : E) 1, 𝐞 (-⟪r • (u : E), ξ⟫_ℝ) • φ ‖r • (u : E)‖ =
       cexp (I * (2 * π) * (⟪-(r • ξ), (u : E)⟫_ℝ : ℝ)) * φ r := fun u ↦ by
-    rw [Circle.smul_def, Real.fourierChar_apply, smul_eq_mul, norm_smul,
-      mem_sphere_zero_iff_norm.mp u.property, Real.norm_of_nonneg hr.le, mul_one,
-      real_inner_smul_left, inner_neg_left, real_inner_smul_left, real_inner_comm]
-    push_cast
-    ring_nf
+    rw [norm_smul, mem_sphere_zero_iff_norm.mp u.property, Real.norm_of_nonneg hr.le,
+      mul_one]
+    simp only [Circle.smul_def, Real.fourierChar_apply, smul_eq_mul]
+    congr 2
+    simp [real_inner_smul_right, real_inner_comm]
+    ring
   have hnorm : ‖-(r • ξ)‖ = ‖ξ‖ * r := by
     rw [norm_neg, norm_smul, Real.norm_of_nonneg hr.le, mul_comm]
   simp_rw [hsphere]
@@ -102,9 +103,8 @@ theorem fourier_radial_finrank (φ : ℝ → ℂ)
     push_cast
     ring_nf
   have hgamma : Complex.Gamma ((n : ℂ) / 2) = (Real.Gamma ((n : ℝ) / 2) : ℂ) := by
-    rw [← Complex.Gamma_ofReal]
-    push_cast
-    rfl
+    simpa only [ofReal_div, ofReal_natCast, ofReal_ofNat] using
+      Complex.Gamma_ofReal ((n : ℝ) / 2)
   -- the sphere area, the Bessel normalization and the radial Jacobian give `2π q^{1-c} r^c`
   have hcoef : r ^ (n - 1) * (2 * π ^ ((n : ℝ) / 2) / Real.Gamma ((n : ℝ) / 2)) *
       (Real.Gamma ((n : ℝ) / 2) * (2 / (2 * π * ‖ξ‖ * r)) ^ ((n : ℝ) / 2 - 1)) =
