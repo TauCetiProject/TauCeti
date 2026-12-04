@@ -43,8 +43,7 @@ theorem IsPreconnected.subset_image_of_isometry_graph
   have hleft : LeftInvOn a σ (ball 0 ρ) := by
     intro y hy
     dsimp only [a]
-    rw [hgraph y hy, add_assoc, add_sub_cancel_left, map_add, L.leftInverseProj_apply_self,
-      L.leftInverseProj_apply_of_mem_orthogonal (horth y hy), add_zero]
+    simp [hgraph y hy, L.leftInverseProj_apply_of_mem_orthogonal (horth y hy)]
   exact hU.subset_image_of_leftInvOn hσ
     (L.leftInverseProj.continuous.comp_continuousOn (hf.sub continuousOn_const))
     haD hleft hopen hmeets
