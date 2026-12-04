@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+import TauCeti.AlgebraicGeometry.Modules.Sections
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Pullback of local sections
@@ -26,9 +28,16 @@ sections of the pullback (`Scheme.Modules.bijective_pullbackSectionsLE_ι`). Mor
 an open immersion the comparison of restriction with pullback sends a restricted section to the
 pulled-back section (`Scheme.Modules.restrictFunctorIsoPullback_hom_app_restrictAppIso_inv`).
 A morphism out of a pullback is determined by its values on pulled-back sections
-(`Scheme.Modules.pullback_hom_ext`), with its adjunction transpose evaluated by
+(`Scheme.Modules.pullback_hom_ext`), even by its values on sections over affine opens
+(`Scheme.Modules.pullback_hom_ext_of_isAffineOpen`), with its adjunction transpose evaluated by
 `Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply` and composite morphisms out of
 iterated pullbacks evaluated by `Scheme.Modules.pullbackComp_inv_comp_app_pullbackSections`.
+Along equal morphisms, the identifications of pullbacks carry pulled-back sections to pulled-back
+sections (`Scheme.Modules.eqToHom_comp_app_pullbackSections`,
+`Scheme.Modules.pullbackCongr_comp_app_pullbackSections`).
+Finally, pulling a morphism back along a section `r ≫ m` of `πF : Q ⟶ T` can be computed in two
+steps, along `m` and then along `r`
+(`Scheme.Modules.pullbackCompIsoId_inv_app_comp_pullback_map_eq`).
 -/
 
 public section
@@ -323,6 +332,22 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackPushforwardAdjunction_homE
   exact (ConcreteCategory.comp_apply _ _ s).trans
     (congrArg (φ.app (f ⁻¹ᵁ V)) (f.pullbackSections_apply M V s).symm)
 
+/-- A morphism out of a pullback `g^* M` is determined by its values on the pullbacks of the
+sections of `M` over affine opens. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.pullback_hom_ext_of_isAffineOpen {g : Y ⟶ X}
+    {M : X.Modules} {N : Y.Modules} {φ ψ : (pullback g).obj M ⟶ N}
+    (h : ∀ U : X.Opens, IsAffineOpen U → ∀ s : Γ(M, U),
+      φ.app (g ⁻¹ᵁ U) (pullbackSections g M U s) = ψ.app (g ⁻¹ᵁ U) (pullbackSections g M U s)) :
+    φ = ψ := by
+  apply ((pullbackPushforwardAdjunction g).homEquiv _ _).injective
+  refine Scheme.Modules.hom_ext _ _ fun V ↦ ?_
+  ext s
+  refine Scheme.Modules.sections_ext_of_isAffineOpen fun U hU hUV ↦ ?_
+  rw [← Scheme.Modules.Hom.naturality_apply, ← Scheme.Modules.Hom.naturality_apply,
+    pullbackPushforwardAdjunction_homEquiv_app_apply,
+    pullbackPushforwardAdjunction_homEquiv_app_apply]
+  exact h U hU _
+
 /-- Evaluating a composite morphism `(f ≫ g)^* M ⟶ f^* g^* M ⟶ f^* N ⟶ P` on a pulled-back
 section computes the iterated pullback and application of `α` and `β`. -/
 lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackComp_inv_comp_app_pullbackSections
@@ -340,6 +365,33 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackComp_inv_comp_app_pullback
   exact congrArg (β.app (f ⁻¹ᵁ (g ⁻¹ᵁ W)))
     (Scheme.Hom.pullbackSections_naturality f _ (g ⁻¹ᵁ W) α (g.pullbackSections M W s))
 
+/-- Along a morphism `f` equal to `g`, the identification `f^* M = g^* M` carries pulled-back
+sections to pulled-back sections. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.eqToHom_comp_app_pullbackSections
+    {X Y : Scheme.{u}} {f g : X ⟶ Y} (h : f = g) (M : Y.Modules) {N : X.Modules}
+    (β : (pullback g).obj M ⟶ N) (V : Y.Opens) (t : Γ(M, V)) :
+    (eqToHom (congrArg (fun k ↦ (pullback k).obj M) h) ≫ β).app (f ⁻¹ᵁ V)
+        (f.pullbackSections M V t) =
+      N.presheaf.map (eqToHom (by rw [h])).op (β.app (g ⁻¹ᵁ V) (g.pullbackSections M V t)) := by
+  subst h
+  simp
+
+/-- For equal morphisms `g = g'`, a morphism `g^* M ⟶ g'^* M ⟶ g'^* N ⟶ P` built from `q : M ⟶ N`
+sends the pullback of a section `s` along `g` to the restriction of the image of the pullback of
+`q s` along `g'`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackCongr_comp_app_pullbackSections
+    {X Y : Scheme.{u}} {g g' : X ⟶ Y} (h : g = g') {M N : Y.Modules} (q : M ⟶ N) {P : X.Modules}
+    (β : (pullback g').obj N ⟶ P) (U : Y.Opens) (s : Γ(M, U)) :
+    ((pullbackCongr h).hom.app M ≫ (pullback g').map q ≫ β).app (g ⁻¹ᵁ U)
+        (g.pullbackSections M U s) =
+      P.presheaf.map (eqToHom (by rw [h])).op
+        (β.app (g' ⁻¹ᵁ U) (g'.pullbackSections N U (q.app U s))) := by
+  subst h
+  simp only [pullbackCongr, eqToIso_refl, Iso.refl_hom, NatTrans.id_app, Category.id_comp,
+    eqToHom_refl, op_id, CategoryTheory.Functor.map_id, Scheme.Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply, Scheme.Hom.pullbackSections_naturality]
+  rfl
+
 /-- Around a commutative square `t ≫ r = l ≫ b`, the comparison `t^* r^* ≅ l^* b^*` sends the
 iterated pullback of a section along `r` and `t` to its iterated pullback along `b` and `l`, on
 any open of the corner contained in both inverse images. -/
@@ -355,3 +407,45 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pu
     pullbackSectionsLE_comp b M U l V' hV' hO']
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+variable {X Y : Scheme.{u}}
+
+/-- For equal sections `s = s'` of `p`, the identifications `M ≅ s^* p^* M` and `M ≅ s'^* p^* M`
+agree through `s^* = s'^*`. -/
+@[reassoc]
+lemma pullbackCompIsoId_inv_app_pullbackCongr_hom_app {s s' : X ⟶ Y} {p : Y ⟶ X} (h : s = s')
+    (hs : s ≫ p = 𝟙 X) (hs' : s' ≫ p = 𝟙 X) (M : X.Modules) :
+    (pullbackCompIsoId hs).inv.app M ≫ (pullbackCongr h).hom.app ((pullback p).obj M) =
+      (pullbackCompIsoId hs').inv.app M := by
+  subst h
+  simp [pullbackCongr]
+
+/-- **Pulling a quotient back along a composite section.** Let `r ≫ m` be a section of
+`πF : Q ⟶ T`, where `m : P ⟶ Q` lies over `πL : P ⟶ T` and `r` is a section of `πL`. If the
+pullback along `m` of `uF : πF^* F ⟶ O`, followed by `ψ`, is `πL^* q` followed by an isomorphism
+`uL`, then pulling `uF` back along `r ≫ m` and following it by `r^* (ψ ≫ uL⁻¹)` recovers `q`,
+through the identifications `F ≅ (r ≫ m)^* πF^* F` and `r^* πL^* L ≅ L`. -/
+lemma pullbackCompIsoId_inv_app_comp_pullback_map_eq {T P Q : Scheme.{u}} {r : T ⟶ P}
+    {m : P ⟶ Q} {πF : Q ⟶ T} {πL : P ⟶ T} (hm : m ≫ πF = πL) (hr : r ≫ πL = 𝟙 T)
+    (hs : (r ≫ m) ≫ πF = 𝟙 T) {F L : T.Modules} {O : Q.Modules} {OL : P.Modules} (q : F ⟶ L)
+    (uF : (pullback πF).obj F ⟶ O) (ψ : (pullback m).obj O ⟶ OL) (uL : (pullback πL).obj L ⟶ OL)
+    [IsIso uL]
+    (hM : (pullbackComp m πF).inv.app F ≫ (pullback m).map uF ≫ ψ =
+      (pullbackCongr hm).hom.app F ≫ (pullback πL).map q ≫ uL) :
+    (pullbackCompIsoId hs).inv.app F ≫ (pullback (r ≫ m)).map uF ≫
+        (pullbackComp r m).inv.app O ≫ (pullback r).map (ψ ≫ inv uL) ≫
+          (pullbackCompIsoId hr).hom.app L = q := by
+  have h2 : (pullback m).map uF ≫ ψ =
+      (pullbackComp m πF).hom.app F ≫ (pullbackCongr hm).hom.app F ≫ (pullback πL).map q ≫ uL := by
+    rw [← hM, Iso.hom_inv_id_app_assoc]
+  have h1 := (pullbackComp r m).inv.naturality uF
+  have h3 := (pullbackCompIsoId hr).hom.naturality q
+  dsimp only [Functor.comp_map, Functor.id_map] at h1 h3
+  rw [reassoc_of% h1, ← Functor.map_comp_assoc, reassoc_of% h2, IsIso.hom_inv_id,
+    Category.comp_id, Functor.map_comp, Functor.map_comp, Category.assoc, Category.assoc, h3]
+  subst hm
+  simp [pullbackCongr, pullbackComp_inv_app_comp_pullback_map_pullbackComp_hom_app_assoc]
+
+end AlgebraicGeometry.Scheme.Modules
