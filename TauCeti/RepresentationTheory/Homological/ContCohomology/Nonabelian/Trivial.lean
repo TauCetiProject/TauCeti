@@ -124,6 +124,11 @@ theorem quotientConjSetoidEquiv_mk (φ : G →ₜ* A) :
     quotientConjSetoidEquiv (Quotient.mk _ φ) = φ :=
   (rfl)
 
+@[simp]
+theorem quotientConjSetoidEquiv_symm_apply (φ : G →ₜ* A) :
+    quotientConjSetoidEquiv.symm φ = Quotient.mk _ φ :=
+  (rfl)
+
 end Comm
 
 section Congr
@@ -148,6 +153,12 @@ theorem quotientConjSetoidCongr_mk (e : A ≃ₜ* B) (φ : G →ₜ* A) :
     quotientConjSetoidCongr e (Quotient.mk _ φ) =
       Quotient.mk _ (e.continuousMonoidHomCongrRightEquiv φ) :=
   (rfl)
+
+@[simp]
+theorem quotientConjSetoidCongr_symm (e : A ≃ₜ* B) :
+    (quotientConjSetoidCongr (G := G) e).symm = quotientConjSetoidCongr e.symm :=
+  Equiv.ext <| Quotient.ind fun φ ↦ congrArg (Quotient.mk _)
+    (DFunLike.congr_fun e.continuousMonoidHomCongrRightEquiv_symm φ)
 
 end Congr
 

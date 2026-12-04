@@ -81,6 +81,7 @@ theorem nonempty_galoisSiteFunctor_obj_left {T : ContAction FintypeCat.{u} Gal(�
     Nonempty ((galoisSiteFunctor K Ω).obj T).left := by
   rw [← not_isEmpty_iff]
   intro h
+  rw [Functor.comp_obj, toEtale_obj_left] at h
   obtain ⟨hi⟩ := (isInitial_iff_isEmpty (X := (galoisEquivalence K Ω).inverse.obj T)).2 h
   exact PreGaloisCategory.not_initial_of_inhabited
     (forget₂ (ContAction FintypeCat.{u} Gal(Ω/K)) FintypeCat.{u}) t
