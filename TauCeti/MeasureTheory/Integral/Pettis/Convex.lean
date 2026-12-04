@@ -189,13 +189,6 @@ namespace TauCeti
 
 variable {t : Set α}
 
-/-- The scalar tests of the Pettis average `(μ.real t)⁻¹ • pettisIntegral 𝕜 (μ.restrict t) f` of
-`f` over `t` are the set averages over `t` of the scalar tests of `f`. -/
-theorem PettisIntegrable.strongDual_apply_inv_smul_pettisIntegral_restrict
-    (hf : PettisIntegrable 𝕜 f (μ.restrict t)) (ℓ : StrongDual 𝕜 X) :
-    ℓ ((μ.real t)⁻¹ • pettisIntegral 𝕜 (μ.restrict t) f) = ⨍ a in t, ℓ (f a) ∂μ := by
-  rw [ℓ.map_smul_of_tower, hf.strongDual_apply_pettisIntegral, setAverage_eq]
-
 /-- The Pettis integral of `f` against a probability measure lies in the closed convex hull of the
 values of `f` on any set of full measure. -/
 theorem PettisIntegrable.pettisIntegral_mem_closedConvexHull_image [IsProbabilityMeasure μ]
