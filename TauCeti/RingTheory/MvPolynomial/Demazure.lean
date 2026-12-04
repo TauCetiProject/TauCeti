@@ -306,7 +306,7 @@ theorem demazure_X_left_sq (h : i ≠ j) : demazure R h (X i ^ 2) = X i + X j :=
 
 /-- Dividing a power of the first variable gives the complete homogeneous polynomial in the two
 transposed variables. -/
-theorem demazure_X_pow (h : i ≠ j) (m : ℕ) :
+theorem demazure_X_left_pow (h : i ≠ j) (m : ℕ) :
     demazure R h (X i ^ m) = ∑ a ∈ Finset.range m, X i ^ a * X j ^ (m - 1 - a) := by
   rw [demazure_eq_iff, (Commute.all _ _).mul_geom_sum₂, map_pow, rename_X,
     Equiv.swap_apply_left]
