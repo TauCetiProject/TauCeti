@@ -13,21 +13,25 @@ import Mathlib.Topology.Order.IsLUB
 # A function is bounded by its essential suprema on left half-lines
 
 For every measure `μ` on `ℝ` and any `u : ℝ → ℝ≥0∞`, almost every `t` satisfies
-`u t ≤ ‖u 1_{(-∞, t]}‖_∞`: the value at `t` is at most the essential supremum of `u` on the
-half-line ending at `t`.
+`u t ≤ eLpNormEssSup ((Iic t).indicator u) μ`: the value at `t` is at most the essential supremum
+of `u` on the half-line ending at `t`. Since `eLpNorm f ∞ μ` is at least `eLpNormEssSup f μ` (it is
+equal for almost everywhere strongly measurable `f` and `∞` otherwise), the same bound holds with
+`eLpNorm ((Iic t).indicator u) ∞ μ`.
 
 ## Main results
 
+* `TauCeti.ae_le_eLpNormEssSup_indicator_Iic`: `u t ≤ eLpNormEssSup ((Iic t).indicator u) μ` for
+  `μ`-almost every `t`.
 * `TauCeti.ae_le_eLpNorm_top_indicator_Iic`: `u t ≤ eLpNorm ((Iic t).indicator u) ∞ μ` for
   `μ`-almost every `t`.
 
 ## Proof
 
-The exceptional set is the union over rationals `r` of `S_r = {t | ‖u 1_{(-∞, t]}‖_∞ < r < u t}`.
-For `t ∈ S_r`, every `s ∈ S_r` with `s ≤ t` has `u s > r > ‖u 1_{(-∞, t]}‖_∞`, so `S_r ∩ (-∞, t]`
-is null. A set `S` all of whose truncations `S ∩ (-∞, t]`, `t ∈ S`, are null is null: if `sup S`
-lies in `S` it is one of them, and otherwise `S` is covered by countably many of them, along a
-sequence in `S` tending to `sup S`.
+Write `g t = eLpNormEssSup ((Iic t).indicator u) μ`. The exceptional set is the union over
+rationals `r` of `S_r = {t | g t < r < u t}`. For `t ∈ S_r`, every `s ∈ S_r` with `s ≤ t` has
+`u s > r > g t`, so `S_r ∩ (-∞, t]` is null. A set `S` all of whose truncations `S ∩ (-∞, t]`,
+`t ∈ S`, are null is null: if `sup S` lies in `S` it is one of them, and otherwise `S` is covered by
+countably many of them, along a sequence in `S` tending to `sup S`.
 -/
 
 public section
@@ -65,16 +69,17 @@ private theorem measure_eq_zero_of_forall_inter_Iic {S : Set ℝ}
       exact mem_iUnion.2 ⟨n, hs, hn.trans (hnt n)⟩
     exact measure_mono_null hcover (measure_iUnion_null fun n ↦ h _ (htS n))
 
-/-- For every measure on `ℝ`, almost every `t` satisfies `u t ≤ ‖u 1_{(-∞, t]}‖_∞`. -/
-theorem ae_le_eLpNorm_top_indicator_Iic (u : ℝ → ℝ≥0∞) :
-    ∀ᵐ t ∂μ, u t ≤ eLpNorm ((Iic t).indicator u) ∞ μ := by
-  set g : ℝ → ℝ≥0∞ := fun t ↦ eLpNorm ((Iic t).indicator u) ∞ μ
+/-- For every measure `μ` on `ℝ`, almost every `t` satisfies
+`u t ≤ eLpNormEssSup ((Iic t).indicator u) μ`. -/
+theorem ae_le_eLpNormEssSup_indicator_Iic (u : ℝ → ℝ≥0∞) :
+    ∀ᵐ t ∂μ, u t ≤ eLpNormEssSup ((Iic t).indicator u) μ := by
+  set g : ℝ → ℝ≥0∞ := fun t ↦ eLpNormEssSup ((Iic t).indicator u) μ
   set S : ℚ → Set ℝ := fun r ↦ {t | g t < ENNReal.ofReal r ∧ ENNReal.ofReal r < u t}
   -- For `t ∈ S r`, `u ≤ g t` almost everywhere on `(-∞, t]`, so `S r ∩ (-∞, t]` is null.
   have hS : ∀ r t, t ∈ S r → μ (S r ∩ Iic t) = 0 := fun r t ht ↦ by
     have hae : ∀ᵐ s ∂μ, (Iic t).indicator u s ≤ g t :=
       (ae_le_eLpNormEssSup (μ := μ) (f := (Iic t).indicator u)).mono fun s hs ↦
-        (eNorm_eq_self (x := (Iic t).indicator u s) ▸ hs).trans eLpNormEssSup_le_eLpNorm_top
+        eNorm_eq_self (x := (Iic t).indicator u s) ▸ hs
     refine measure_mono_null (fun s hs ↦ ?_) (ae_iff.1 hae)
     have hst : (Iic t).indicator u s = u s := indicator_of_mem hs.2 u
     simp only [mem_ofPred_eq, hst, not_le]
@@ -84,5 +89,11 @@ theorem ae_le_eLpNorm_top_indicator_Iic (u : ℝ → ℝ≥0∞) :
   refine measure_mono_null (fun t ht ↦ ?_) hnull
   obtain ⟨r, -, hr1, hr2⟩ := ENNReal.lt_iff_exists_rat_btwn.1 (not_le.1 ht)
   exact mem_iUnion.2 ⟨r, hr1, hr2⟩
+
+/-- For every measure `μ` on `ℝ`, almost every `t` satisfies
+`u t ≤ eLpNorm ((Iic t).indicator u) ∞ μ`. -/
+theorem ae_le_eLpNorm_top_indicator_Iic (u : ℝ → ℝ≥0∞) :
+    ∀ᵐ t ∂μ, u t ≤ eLpNorm ((Iic t).indicator u) ∞ μ :=
+  (ae_le_eLpNormEssSup_indicator_Iic u).mono fun _ ht ↦ ht.trans eLpNormEssSup_le_eLpNorm_top
 
 end TauCeti
