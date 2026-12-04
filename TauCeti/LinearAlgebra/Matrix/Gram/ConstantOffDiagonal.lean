@@ -9,22 +9,31 @@ public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Gram matrices with constant off-diagonal entries
 
-`linearIndependent_of_dotProduct_eq_ite_add` gives a linear independence criterion
-when the Gram matrix is a nonnegative diagonal matrix plus a nonnegative constant matrix.
+`TauCeti.linearIndependent_of_dotProduct_self_eq_add_of_dotProduct_eq` gives a linear independence
+criterion for a Gram matrix that is the sum of a nonnegative diagonal matrix and a nonnegative
+constant matrix. The Gram diagonal must be positive, and the diagonal summand may have at most
+one zero on its diagonal.
+
+## References
+
+* J. Matoušek, *Thirty-three Miniatures*, Miniature 4, p. 9 (quadratic-form argument).
 -/
 
 public section
 
 open scoped BigOperators
 
+namespace TauCeti
+
 /-- A family with Gram matrix given by a nonnegative diagonal `d` plus a nonnegative constant
 `t` is linearly independent if the Gram diagonal is positive and at most one entry
 of `d` is zero. -/
-theorem linearIndependent_of_dotProduct_eq_ite_add {R ι α : Type*}
+theorem linearIndependent_of_dotProduct_self_eq_add_of_dotProduct_eq {R ι α : Type*}
     [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Fintype α]
     {v : ι → α → R} {d : ι → R} {t : R}
     (hdiagGram : ∀ i, v i ⬝ᵥ v i = d i + t) (hoffGram : ∀ i j, i ≠ j → v i ⬝ᵥ v j = t)
@@ -37,17 +46,23 @@ theorem linearIndependent_of_dotProduct_eq_ite_add {R ι α : Type*}
   have hgram (i j : ι) : v i ⬝ᵥ v j = (if j = i then d i else 0) + t := by
     by_cases hji : j = i
     · subst j
-      simpa only [ite_true, add_comm] using hdiagGram i
+      simpa only [ite_true] using hdiagGram i
     · simpa only [hji, ite_false, zero_add] using hoffGram i j (Ne.symm hji)
   have hrow (j : ι) (hj : j ∈ s) : d j * c j + t * (∑ k ∈ s, c k) = 0 := by
-    rw [Finset.mul_sum]
-    simpa only [dotProduct_sum, dotProduct_smul, smul_eq_mul, dotProduct_zero, hgram, mul_add,
-      Finset.sum_add_distrib, mul_ite, mul_zero, Finset.sum_ite_eq', hj, ite_true,
-      mul_comm] using congrArg (dotProduct (v j)) hc
+    have h := congrArg (dotProduct (v j)) hc
+    simp only [dotProduct_sum, dotProduct_smul, smul_eq_mul, dotProduct_zero, hgram] at h
+    simp only [mul_add, Finset.sum_add_distrib, mul_ite, mul_zero, Finset.sum_ite_eq',
+      ite_eq_left hj, ← Finset.sum_mul] at h
+    linear_combination h
   -- Multiply each row equation by its coefficient and add the equations.
   have hquad : (∑ j ∈ s, d j * c j ^ 2) + t * (∑ j ∈ s, c j) ^ 2 = 0 := by
-    simpa only [add_mul, mul_assoc, ← Finset.mul_sum, Finset.sum_add_distrib, pow_two] using
-      (Finset.sum_eq_zero fun j hj ↦ mul_eq_zero_of_left (hrow j hj) (c j))
+    calc
+      _ = ∑ j ∈ s, (d j * c j + t * (∑ k ∈ s, c k)) * c j := by
+        simp only [add_mul, Finset.sum_add_distrib, ← Finset.mul_sum]
+        congr 1
+        · exact Finset.sum_congr rfl fun j _ ↦ by ring
+        · ring
+      _ = 0 := Finset.sum_eq_zero fun j hj ↦ mul_eq_zero_of_left (hrow j hj) (c j)
   have hnonneg (j : ι) : 0 ≤ d j * c j ^ 2 := mul_nonneg (hd j) (sq_nonneg _)
   have hz : (∑ j ∈ s, d j * c j ^ 2) = 0 :=
     ((add_eq_zero_iff_of_nonneg (Finset.sum_nonneg fun j _ ↦ hnonneg j)
@@ -62,3 +77,5 @@ theorem linearIndependent_of_dotProduct_eq_ite_add {R ι α : Type*}
     simpa only [hdi, zero_mul, zero_add, Finset.sum_eq_single_of_mem i hi hothers, mul_eq_zero,
       ht0, false_or] using hrow i hi
   · exact hcoeff i hi hdi
+
+end TauCeti
