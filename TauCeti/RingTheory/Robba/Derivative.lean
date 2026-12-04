@@ -159,8 +159,7 @@ theorem derivative_monomial (n : ℤ) (c : R) :
 instance over a field of characteristic zero. -/
 theorem derivative_eq_zero_iff [IsAddTorsionFree R] {f : S} :
     derivative hS f = 0 ↔ f = algebraMap R S ((f : ℤ → R) 0) := by
-  rw [Subtype.ext_iff, Subtype.ext_iff, coe_derivative, coe_algebraMap, Submodule.coe_zero,
-    laurentDerivative_eq_zero_iff_eq_single]
+  simp [Subtype.ext_iff, laurentDerivative_eq_zero_iff_eq_single]
 
 end CommRing
 
@@ -174,9 +173,8 @@ variable [NormedCommRing R] [IsUltrametricDist R] [NormOneClass R]
 too. -/
 theorem derivative_mem_integral (hS : ∀ a ∈ S, laurentDerivative R a ∈ S) {f : S}
     (hf : f ∈ integral S) : derivative hS f ∈ integral S :=
-  mem_integral.2 fun n ↦ by
-    rw [coe_derivative, laurentDerivative_apply]
-    exact (IsUltrametricDist.norm_zsmul_le _ _).trans (mem_integral.1 hf (n + 1))
+  mem_integral.2 fun n ↦
+    (norm_laurentDerivative_apply_le (f : ℤ → R) n).trans (mem_integral.1 hf (n + 1))
 
 end Integral
 
@@ -204,18 +202,15 @@ theorem laurentDerivative_mem_robbaCoeff (ha : a ∈ robbaCoeff R) :
 theorem bddAbove_laurentDerivative (ha : BddAbove (Set.range fun n ↦ ‖a n‖)) :
     BddAbove (Set.range fun n ↦ ‖laurentDerivative S a n‖) :=
   let ⟨A, hA⟩ := ha
-  ⟨A, Set.forall_mem_range.2 fun n ↦ by
-    rw [laurentDerivative_apply]
-    exact (IsUltrametricDist.norm_zsmul_le _ _).trans (hA ⟨n + 1, rfl⟩)⟩
+  ⟨A, Set.forall_mem_range.2 fun n ↦
+    (norm_laurentDerivative_apply_le a n).trans (hA ⟨n + 1, rfl⟩)⟩
 
 /-- The termwise derivative of an Amice coefficient family is an Amice coefficient family. -/
 theorem laurentDerivative_mem_amiceCoeff (ha : a ∈ amiceCoeff R) :
     laurentDerivative S a ∈ amiceCoeff R := by
   rw [mem_amiceCoeff] at ha ⊢
-  refine ⟨bddAbove_laurentDerivative ha.1, squeeze_zero_norm (a := fun n ↦ ‖a (n + 1)‖)
-    (fun n ↦ ?_) ?_⟩
-  · rw [laurentDerivative_apply]
-    exact IsUltrametricDist.norm_zsmul_le _ _
+  refine ⟨bddAbove_laurentDerivative ha.1,
+    squeeze_zero_norm (norm_laurentDerivative_apply_le a) ?_⟩
   simpa using (ha.2.comp (tendsto_atBot_add_const_right atBot 1 tendsto_id)).norm
 
 end Coeff
@@ -282,9 +277,7 @@ inclusion into the Robba ring intertwines `TauCeti.PowerSeries.OnOpenDisc.deriva
 `d / dt`. -/
 theorem ofOnOpenDisc_derivative (f : PowerSeries.OnOpenDisc.subring R 1) :
     ofOnOpenDisc R (PowerSeries.OnOpenDisc.derivative f) = derivative R (ofOnOpenDisc R f) :=
-  Subtype.ext <| by
-    rw [coe_derivative, coe_ofOnOpenDisc, coe_ofOnOpenDisc, PowerSeries.OnOpenDisc.coe_derivative,
-      _root_.PowerSeries.coe_derivative, laurentDerivative_coeff]
+  Subtype.ext <| by simp [coe_ofOnOpenDisc, laurentDerivative_coeff]
 
 section Field
 
