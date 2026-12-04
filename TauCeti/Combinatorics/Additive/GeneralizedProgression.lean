@@ -12,6 +12,7 @@ public import Mathlib.Data.Pi.Interval
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 
 import Mathlib.Tactic.Linarith
+import TauCeti.Data.Pi.Interval
 
 /-!
 # Symmetric generalized arithmetic progressions
@@ -82,30 +83,12 @@ theorem isProperGAP_iff (v : ι → G) (N : ι → ℕ) :
     IsProperGAP v N ↔ Set.InjOn (fun n : ι → ℤ ↦ ∑ i, n i • v i) {n | ∀ i, |n i| ≤ (N i : ℤ)} :=
   Iff.rfl
 
-/-- The coefficient box of a symmetric progression is the set of integer vectors bounded
-coordinatewise in absolute value by the dimensions. -/
-private theorem mem_Icc_neg_iff (N : ι → ℕ) (n : ι → ℤ) :
-    n ∈ Icc (fun i ↦ -(N i : ℤ)) (fun i ↦ (N i : ℤ)) ↔ ∀ i, |n i| ≤ (N i : ℤ) := by
-  simp only [mem_Icc, Pi.le_def, abs_le, forall_and]
-
-private theorem coe_Icc_neg (N : ι → ℕ) :
-    (Icc (fun i ↦ -(N i : ℤ)) (fun i ↦ (N i : ℤ)) : Set (ι → ℤ)) =
-      {n | ∀ i, |n i| ≤ (N i : ℤ)} := by
-  ext n
-  exact mem_Icc_neg_iff N n
-
-private theorem card_Icc_neg (N : ι → ℕ) :
-    #(Icc (fun i ↦ -(N i : ℤ)) (fun i ↦ (N i : ℤ))) = ∏ i, (2 * N i + 1) := by
-  rw [Pi.card_Icc]
-  refine prod_congr rfl fun i _ ↦ ?_
-  rw [Int.card_Icc]
-  omega
-
 /-- An element lies in a symmetric progression if and only if it is the sum `∑ i, nᵢ • vᵢ` for an
 integer coefficient vector `n` with `|nᵢ| ≤ Nᵢ` for every `i`. -/
 theorem mem_symmetricGAP {v : ι → G} {N : ι → ℕ} {x : G} :
     x ∈ symmetricGAP v N ↔ ∃ n : ι → ℤ, (∀ i, |n i| ≤ (N i : ℤ)) ∧ ∑ i, n i • v i = x := by
-  simp only [symmetricGAP, mem_image, mem_Icc_neg_iff]
+  simp only [symmetricGAP, mem_image]
+  exact exists_congr fun _ ↦ and_congr_left' mem_Icc_neg_iff_forall_abs_le
 
 /-- A symmetric progression contains `0`. -/
 @[simp]
@@ -181,13 +164,15 @@ theorem image_symmetricGAP (f : G →+ H) (v : ι → G) (N : ι → ℕ) :
 /-- A symmetric progression has at most as many elements as its volume `∏ i, (2 Nᵢ + 1)`. -/
 theorem card_symmetricGAP_le (v : ι → G) (N : ι → ℕ) :
     #(symmetricGAP v N) ≤ ∏ i, (2 * N i + 1) :=
-  card_image_le.trans_eq (card_Icc_neg N)
+  card_image_le.trans_eq (Pi.card_Icc_neg_natCast N)
 
 /-- A symmetric progression has exactly as many elements as its volume `∏ i, (2 Nᵢ + 1)` if and
 only if it is proper. -/
 theorem card_symmetricGAP_eq_iff {v : ι → G} {N : ι → ℕ} :
     #(symmetricGAP v N) = ∏ i, (2 * N i + 1) ↔ IsProperGAP v N := by
-  rw [symmetricGAP, ← card_Icc_neg N, card_image_iff, coe_Icc_neg, isProperGAP_iff]
+  have hbox : ((Icc (fun i ↦ -(N i : ℤ)) fun i ↦ (N i : ℤ) : Finset (ι → ℤ)) : Set (ι → ℤ)) =
+      {n | ∀ i, |n i| ≤ (N i : ℤ)} := Set.ext fun _ ↦ mem_Icc_neg_iff_forall_abs_le
+  rw [symmetricGAP, ← Pi.card_Icc_neg_natCast N, card_image_iff, hbox, isProperGAP_iff]
 
 /-- Dilating the dimensions of a progression of rank `r` by a factor `k ≥ 1` gives a progression
 with at most `k ^ r` times the volume of the original one. -/
