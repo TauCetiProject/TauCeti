@@ -123,6 +123,12 @@ theorem isMinimalExponentialFamily_iff :
     IsMinimalExponentialFamily ν T ↔
       ∀ u : E, u ≠ 0 → ∀ c : ℝ, ¬ ∀ᵐ x ∂ν, ⟪u, T x⟫ = c := (Iff.rfl)
 
+/-- A minimal exponential family with a nonzero parameter direction has nonzero reference
+measure. -/
+theorem IsMinimalExponentialFamily.neZero (hmin : IsMinimalExponentialFamily ν T)
+    {v : E} (hv : v ≠ 0) : NeZero ν :=
+  ⟨fun h0 ↦ hmin v hv 0 (by simp [h0])⟩
+
 /-- Convex combinations of parameters with integrable weights again have integrable weights. -/
 theorem convex_naturalParameterSpace (ν : Measure X) (T : X → E) :
     Convex ℝ (naturalParameterSpace ν T) := by
@@ -163,12 +169,6 @@ theorem logPartition_eq_cgf (T : X → ℝ) : logPartition ν T = cgf T ν := by
   funext t
   simp [logPartition_def, cgf, mgf, mul_comm]
 
-/-- The midpoint of two natural parameters is a natural parameter. -/
-theorem inv_two_smul_add_mem_naturalParameterSpace {ζ : E} (hζ : ζ ∈ naturalParameterSpace ν T)
-    (hη : η ∈ naturalParameterSpace ν T) : (2⁻¹ : ℝ) • (ζ + η) ∈ naturalParameterSpace ν T := by
-  simpa [smul_add] using convex_naturalParameterSpace ν T hζ hη (by norm_num : (0 : ℝ) ≤ 2⁻¹)
-    (by norm_num : (0 : ℝ) ≤ 2⁻¹) (by norm_num)
-
 /-- **Strict Cauchy–Schwarz inequality for the partition function** of a minimal family: at two
 distinct natural parameters `ζ ≠ η`, the square of the normalizing integral at the midpoint is
 strictly less than the product of the normalizing integrals at `ζ` and `η`. This is the equality
@@ -176,10 +176,11 @@ case of the Cauchy–Schwarz inequality for `exp (⟪ζ, T x⟫ / 2)` and `exp (
 theorem IsMinimalExponentialFamily.sq_integral_exp_inner_midpoint_lt
     (hmin : IsMinimalExponentialFamily ν T) {ζ : E} (hζ : ζ ∈ naturalParameterSpace ν T)
     (hη : η ∈ naturalParameterSpace ν T) (hζη : ζ ≠ η) :
-    (∫ x, exp ⟪(2⁻¹ : ℝ) • (ζ + η), T x⟫ ∂ν) ^ 2 <
+    (∫ x, exp ⟪midpoint ℝ ζ η, T x⟫ ∂ν) ^ 2 <
       (∫ x, exp ⟪ζ, T x⟫ ∂ν) * ∫ x, exp ⟪η, T x⟫ ∂ν := by
-  have : NeZero ν := ⟨fun h0 ↦ hmin (ζ - η) (sub_ne_zero.2 hζη) 0 (by simp [h0])⟩
-  have hm := inv_two_smul_add_mem_naturalParameterSpace hζ hη
+  have : NeZero ν := hmin.neZero (sub_ne_zero.2 hζη)
+  have hm := (convex_naturalParameterSpace ν T).midpoint_mem hζ hη
+  rw [midpoint_eq_smul_add, invOf_eq_inv] at hm ⊢
   rw [mem_naturalParameterSpace] at hζ hη hm
   set A := ∫ x, exp ⟪ζ, T x⟫ ∂ν with hA_def
   set B := ∫ x, exp ⟪η, T x⟫ ∂ν with hB_def
@@ -227,9 +228,9 @@ below the average of its values at `ζ` and `η`. -/
 theorem IsMinimalExponentialFamily.logPartition_midpoint_lt (hmin : IsMinimalExponentialFamily ν T)
     {ζ : E} (hζ : ζ ∈ naturalParameterSpace ν T) (hη : η ∈ naturalParameterSpace ν T)
     (hζη : ζ ≠ η) :
-    logPartition ν T ((2⁻¹ : ℝ) • (ζ + η)) < (logPartition ν T ζ + logPartition ν T η) / 2 := by
-  have : NeZero ν := ⟨fun h0 ↦ hmin (ζ - η) (sub_ne_zero.2 hζη) 0 (by simp [h0])⟩
-  have hm := inv_two_smul_add_mem_naturalParameterSpace hζ hη
+    logPartition ν T (midpoint ℝ ζ η) < (logPartition ν T ζ + logPartition ν T η) / 2 := by
+  have : NeZero ν := hmin.neZero (sub_ne_zero.2 hζη)
+  have hm := (convex_naturalParameterSpace ν T).midpoint_mem hζ hη
   have hlog := log_lt_log (pow_pos (integral_exp_pos hm) 2)
     (hmin.sq_integral_exp_inner_midpoint_lt hζ hη hζη)
   rw [log_pow, log_mul (integral_exp_pos hζ).ne' (integral_exp_pos hη).ne'] at hlog

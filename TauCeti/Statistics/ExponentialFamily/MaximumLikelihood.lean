@@ -11,8 +11,8 @@ public import TauCeti.Statistics.ExponentialFamily.LogPartition
 
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Convex.Separation
+import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
 /-!
 # Maximum likelihood in natural exponential families
@@ -71,13 +71,14 @@ theorem MeasureTheory.Measure.exists_mul_exp_mul_norm_le_lintegral_exp_inner_sub
     [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] (ν : Measure E) {t : E}
     (ht : t ∈ interior (convexHull ℝ ν.support)) :
     ∃ ρ > 0, ∃ m : ℝ≥0∞, 0 < m ∧ ∀ η : E,
-      ENNReal.ofReal (exp (ρ * ‖η‖)) * m ≤ ∫⁻ x, ENNReal.ofReal (exp ⟪η, x - t⟫) ∂ν := by
+      m * ENNReal.ofReal (exp (ρ * ‖η‖)) ≤ ∫⁻ x, ENNReal.ofReal (exp ⟪η, x - t⟫) ∂ν := by
   obtain ⟨F, hF, κ, hκ, hdir⟩ := TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub ht
   refine ⟨κ / 2, half_pos hκ, F.inf fun y ↦ ν (Metric.ball y (κ / 2)), ?_, fun η ↦ ?_⟩
   · rw [Finset.lt_inf_iff ENNReal.zero_lt_top]
     exact fun y hy ↦ (Measure.mem_support_iff_forall y).1 (hF hy) _
       (Metric.ball_mem_nhds y (half_pos hκ))
   obtain ⟨y, hy, hyη⟩ := hdir η
+  rw [mul_comm]
   calc ENNReal.ofReal (exp (κ / 2 * ‖η‖)) * F.inf (fun y ↦ ν (Metric.ball y (κ / 2)))
       ≤ ENNReal.ofReal (exp (κ / 2 * ‖η‖)) * ν (Metric.ball y (κ / 2)) := by
         gcongr; exact Finset.inf_le hy
@@ -143,13 +144,11 @@ theorem exists_isMaxOn_logLikelihood_of_mem_interior_convexHull_support
   set Φ : E → ℝ≥0∞ := fun ζ ↦ ∫⁻ x, ENNReal.ofReal (exp ⟪ζ, x - t⟫) ∂ν
   -- `Φ` is lower semicontinuous, by Fatou's lemma
   have hlsc : LowerSemicontinuous Φ := by
-    have hc (x : E) : Continuous fun ζ : E ↦ ENNReal.ofReal (exp ⟪ζ, x - t⟫) :=
-      ENNReal.continuous_ofReal.comp (by fun_prop)
-    refine lowerSemicontinuous_iff_le_liminf.2 fun η ↦ ?_
-    calc Φ η = ∫⁻ x, liminf (fun ζ ↦ ENNReal.ofReal (exp ⟪ζ, x - t⟫)) (𝓝 η) ∂ν :=
-          lintegral_congr fun x ↦ ((hc x).tendsto η).liminf_eq.symm
-      _ ≤ liminf Φ (𝓝 η) := lintegral_liminf_le fun ζ ↦
-          (ENNReal.continuous_ofReal.comp (by fun_prop)).measurable
+    intro η
+    exact lowerSemicontinuousAt_lintegral
+      (fun ζ ↦ (ENNReal.continuous_ofReal.comp (by fun_prop)).aemeasurable)
+      (ae_of_all _ fun x ↦
+        (ENNReal.continuous_ofReal.comp (by fun_prop)).lowerSemicontinuous.lowerSemicontinuousAt η)
   -- `Φ` has a compact sublevel set at a natural parameter `η₀`
   obtain ⟨ρ, hρ, m, hm, hcoer⟩ := ν.exists_mul_exp_mul_norm_le_lintegral_exp_inner_sub ht
   obtain ⟨η₀, hη₀⟩ := hNne
@@ -161,11 +160,11 @@ theorem exists_isMaxOn_logLikelihood_of_mem_interior_convexHull_support
     refine (Metric.isBounded_closedBall (x := (0 : E))
       (r := (Φ η₀).toReal / ((min m 1).toReal * ρ))).subset fun η hη ↦ ?_
     rw [mem_closedBall_zero_iff, le_div_iff₀ (by positivity)]
-    have h1 : ENNReal.ofReal (exp (ρ * ‖η‖) * (min m 1).toReal) ≤ Φ η₀ := by
-      rw [ENNReal.ofReal_mul (exp_pos _).le, ENNReal.ofReal_toReal hm']
-      exact (mul_le_mul_right (min_le_left _ _) _).trans ((hcoer η).trans hη)
+    have h1 : ENNReal.ofReal ((min m 1).toReal * exp (ρ * ‖η‖)) ≤ Φ η₀ := by
+      rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hm']
+      exact (mul_le_mul_left (min_le_left _ _) _).trans ((hcoer η).trans hη)
     rw [ENNReal.ofReal_le_iff_le_toReal hΦ₀] at h1
-    nlinarith [mul_le_mul_of_nonneg_right (add_one_le_exp (ρ * ‖η‖)) hm'0.le]
+    nlinarith [mul_le_mul_of_nonneg_left (add_one_le_exp (ρ * ‖η‖)) hm'0.le]
   -- a minimizer of `Φ` on the sublevel set maximizes the likelihood
   obtain ⟨η, hηK, hmin⟩ := LowerSemicontinuousOn.exists_isMinOn ⟨η₀, le_refl (Φ η₀)⟩ hKc
     (hlsc.lowerSemicontinuousOn _)
@@ -271,11 +270,12 @@ theorem IsMinimalExponentialFamily.eq_of_isMaxOn (hmin : IsMinimalExponentialFam
     (hηmax : IsMaxOn (fun ζ ↦ ⟪ζ, t⟫ - logPartition ν T ζ) (naturalParameterSpace ν T) η) :
     ζ = η := by
   by_contra hζη
-  have h1 := hηmax (inv_two_smul_add_mem_naturalParameterSpace hζ hη)
+  have h1 := hηmax ((convex_naturalParameterSpace ν T).midpoint_mem hζ hη)
   have h2 := hηmax hζ
   have h3 := hζmax hη
   have hlt := hmin.logPartition_midpoint_lt hζ hη hζη
-  simp only [mem_ofPred_eq, real_inner_smul_left, inner_add_left] at h1 h2 h3
+  simp only [mem_ofPred_eq, midpoint_eq_smul_add, invOf_eq_inv,
+    real_inner_smul_left, inner_add_left] at h1 h2 h3 hlt
   linarith
 
 end Statistic
