@@ -56,9 +56,10 @@ end RoundCircle
 
 open scoped TauCeti.RoundCircle
 
-/-- The Riemannian bundle carrying the induced round metric on the complex unit circle. -/
--- The body is exposed so that results about the round unit sphere of `ℂ`, such as the Laplacian of
--- its Fourier modes, apply to the circle by unfolding.
+/-- The Riemannian bundle carrying the induced round metric on the complex unit circle.
+
+Its body is exposed so that, as for the sphere chart above, results about the round unit sphere
+of `ℂ` apply to `Circle` by unfolding. -/
 @[expose, instance_reducible]
 noncomputable def roundMetricCircle :
     RiemannianBundle (fun x : Circle ↦ TangentSpace (𝓡 1) x) :=

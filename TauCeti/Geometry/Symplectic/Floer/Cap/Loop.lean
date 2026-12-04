@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Floer.SphericalPeriodGroup
 public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 public import TauCeti.Topology.PathSpace.Prepend
+import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace.Reversal
 
 /-!
 # Caps of contractible loops
@@ -43,6 +44,12 @@ morphisms from `γ` to the constant loop in the fundamental groupoid of `Ω X x`
   (`TauCeti.Floer.RawCap.glue₂_vadd_left`, `TauCeti.Floer.RawCap.glue₂_vadd_right`), because
   concatenating every loop of a loop of loops with the constant loop does not change its class
   (`Path.Homotopic.Quotient.cast_map_trans_prod_refl`).
+* Reversing every loop of a cap `D` of `γ` gives the **reflected cap**
+  `TauCeti.Floer.RawCap.reflect D` of the reversed loop `γ.symm`, the disc `(s, t) ↦ D_s (1 - t)`.
+  Reversing the loops of a double loop inverts its class in `π₂(X, x)`
+  (`HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_fromPath_mk_map_symm`), so reflection turns
+  gluing a sphere `a` into gluing `-a` (`TauCeti.Floer.RawCap.reflect_vadd`), and it is a bijection
+  of raw caps (`TauCeti.Floer.RawCap.reflect_bijective`).
 
 Capped Hamiltonian Floer theory works with caps modulo spheres of zero symplectic area and zero
 first Chern number. For homomorphisms `ω` and `c` on `H₂(X; ℤ)`, the *cap classes* of `γ`
@@ -64,7 +71,9 @@ as `TauCeti.Floer.productClass_eq_add_sub`. The product class of the classes of 
 `D₀` is the class of the sphere `D₀ -ᵥ RawCap.glue₂ u D₁ D₂`
 (`TauCeti.Floer.SphericalCapClass.productClass_glue₂_mk`). Functions on raw caps that
 obey a recapping law descend to cap classes (`TauCeti.Floer.SphericalCapClass.lift`); this is how
-the action and the grading of a capped orbit descend.
+the action and the grading of a capped orbit descend. Reflection descends to cap classes as well
+(`TauCeti.Floer.SphericalCapClass.reflect`), turning recapping by `g` into recapping by `-g`
+(`TauCeti.Floer.SphericalCapClass.reflect_vadd`).
 
 The torsors constructed here satisfy the hypotheses of the cap-class API of
 `TauCeti.Geometry.Symplectic.Floer.Cap.Basic`, such as `TauCeti.Floer.productClass` and
@@ -78,6 +87,8 @@ cap classes of actual loops.
   `π₂(X, x)`.
 * `TauCeti.Floer.RawCap.glue₂`, `TauCeti.Floer.SphericalCapClass.glue₂`: gluing caps of the inputs
   of a pair of pants to a cap of its output.
+* `TauCeti.Floer.RawCap.reflect`, `TauCeti.Floer.SphericalCapClass.reflect`: the reflected cap of
+  the reversed loop.
 * `TauCeti.Floer.SphericalCapClass ω c γ`: the cap classes of `γ` with respect to `ω` and `c`.
 * `TauCeti.Floer.SphericalCapClass.instAddTorsor`: on a path-connected space, the cap classes of a
   null-homotopic loop form a torsor under the spherical period group.
@@ -105,6 +116,14 @@ cap classes of actual loops.
   `TauCeti.Floer.SphericalCapClass.glue₂_vadd_left`,
   `TauCeti.Floer.SphericalCapClass.glue₂_vadd_right`: gluing along a pair of pants is equivariant
   in each input.
+* `TauCeti.Floer.RawCap.reflect_vadd`, `TauCeti.Floer.RawCap.reflect_vsub_reflect`,
+  `TauCeti.Floer.SphericalCapClass.reflect_vadd`,
+  `TauCeti.Floer.SphericalCapClass.reflect_vsub_reflect`: reflection reverses recapping and the
+  differences of caps.
+* `TauCeti.Floer.RawCap.reflect_comp`, `TauCeti.Floer.SphericalCapClass.reflect_glue`: reflection
+  turns gluing a homotopy of loops into gluing the homotopy of reversed loops.
+* `TauCeti.Floer.RawCap.reflect_bijective`, `TauCeti.Floer.SphericalCapClass.reflect_bijective`:
+  reflection is a bijection onto the caps of the reversed loop.
 * `TauCeti.Floer.SphericalCapClass.productClass_glue₂_mk`: the product class of actual caps is the
   class of the sphere by which the output cap differs from the glued cap.
 * `TauCeti.Floer.SphericalCapClass.existsUnique_zsmul_vadd_eq`: when a nonzero class `σ` generates
@@ -256,6 +275,66 @@ theorem glue₂_vadd_right (u : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶
     Path.Homotopic.Quotient.map_trans_cast _ _ rfl Path.refl_trans_refl.symm
       Path.refl_trans_refl.symm]
   exact congrArg _ (Path.Homotopic.Quotient.cast_map_trans_refl_prod _)
+
+/-- **The reflected raw cap.** A raw cap `D` of `γ`, a path `s ↦ D_s` in the loop space from `γ` to
+the constant loop, reflects to the raw cap `s ↦ D_s.symm` of the reversed loop `γ.symm`: the image
+of `D` under the reversal of loops, which fixes the constant loop. As a disc it is
+`(s, t) ↦ D_s (1 - t)`. -/
+def reflect (D : RawCap γ) : RawCap γ.symm :=
+  (FundamentalGroupoid.map ⟨Path.symm, Path.continuous_symm⟩).map D
+
+/-- The reflected raw cap of the class of a path in the loop space is the class of the path of
+reversed loops. -/
+theorem reflect_mk (p : Path γ (Path.refl x)) :
+    reflect (Path.Homotopic.Quotient.mk p : RawCap γ) =
+      Path.Homotopic.Quotient.mk ((p.map Path.continuous_symm).cast rfl Path.refl_symm.symm) :=
+  (rfl)
+
+/-- **Reflection reverses the spheres glued to a cap.** Gluing a sphere `a` to a raw cap and then
+reflecting is gluing `-a` to the reflected cap: reversing the loops of a double loop inverts its
+class in `π₂(X, x)`. -/
+@[simp]
+theorem reflect_vadd (a : Additive (π_ 2 X x)) (D : RawCap γ) :
+    reflect (a +ᵥ D) = -a +ᵥ reflect D := by
+  obtain ⟨β, hβ⟩ := fundamentalGroupLoopSpaceMulEquiv_fromPath_mk_surjective (X := X) (x := x)
+    a.toMul
+  rw [vadd_def, vadd_def, reflect, Functor.map_comp, reflect, toMul_neg, ← hβ,
+    ← fundamentalGroupLoopSpaceMulEquiv_fromPath_mk_map_symm, MulEquiv.symm_apply_apply,
+    MulEquiv.symm_apply_apply]
+  -- Both sides are the class of the double loop of reversed loops: the image of a class under
+  -- `FundamentalGroupoid.map` is by definition the class of the image path.
+  rfl
+
+/-- Reflection preserves differences of raw caps up to sign: the sphere by which two reflected
+caps differ is the reverse of the sphere by which the caps differ. -/
+@[simp]
+theorem reflect_vsub_reflect (D' D : RawCap γ) : reflect D' -ᵥ reflect D = -(D' -ᵥ D) := by
+  have : Nonempty (RawCap γ) := ⟨D⟩
+  have : Nonempty (RawCap γ.symm) := ⟨reflect D⟩
+  conv_lhs => rw [← vsub_vadd D' D, reflect_vadd]
+  exact vadd_vsub _ _
+
+/-- **Reflection commutes with gluing a cylinder.** Gluing a homotopy of loops `p` to a raw cap and
+then reflecting is gluing the homotopy of reversed loops to the reflected cap. -/
+@[simp]
+theorem reflect_comp (p : (⟨γ₁⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₂⟩) (D : RawCap γ₂) :
+    reflect (p ≫ D) = (p.map ⟨Path.symm, Path.continuous_symm⟩ :
+      (⟨γ₁.symm⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₂.symm⟩) ≫ reflect D :=
+  Functor.map_comp _ _ _
+
+/-- Reflection is a bijection from the raw caps of `γ` to those of the reversed loop `γ.symm`. -/
+theorem reflect_bijective : Function.Bijective (reflect : RawCap γ → RawCap γ.symm) := by
+  refine ⟨fun D' D h => ?_, fun E => ?_⟩
+  · have : Nonempty (RawCap γ) := ⟨D⟩
+    have : Nonempty (RawCap γ.symm) := ⟨reflect D⟩
+    rw [← vsub_eq_zero_iff_eq, ← neg_eq_zero, ← reflect_vsub_reflect, h, vsub_self]
+  · -- `γ` is null-homotopic, as its reverse is.
+    obtain ⟨D⟩ : Nonempty (RawCap γ) := nonempty_iff.2 <| by
+      simpa using (nonempty_iff.1 ⟨E⟩).symm₂
+    exact ⟨-(E -ᵥ reflect D) +ᵥ D, by
+      have : Nonempty (RawCap γ) := ⟨D⟩
+      have : Nonempty (RawCap γ.symm) := ⟨E⟩
+      rw [reflect_vadd, neg_neg, vsub_vadd]⟩
 
 end RawCap
 
@@ -413,6 +492,51 @@ theorem glue₂_mk (u : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ�
     glue₂ u (mk ω c D₁) (mk ω c D₂) = mk ω c (RawCap.glue₂ u D₁ D₂) :=
   (rfl)
 
+/-- **The reflected cap class.** Reflecting raw caps (`TauCeti.Floer.RawCap.reflect`) descends to
+cap classes: a cap class of `γ` reflects to a cap class of the reversed loop `γ.symm`. It is well
+defined because reflection reverses the sphere glued to a cap, and the reverse of a sphere of zero
+area and zero first Chern number is again one. -/
+def reflect : SphericalCapClass ω c γ → SphericalCapClass ω c γ.symm :=
+  Quotient.map' RawCap.reflect fun _ D' ⟨k, hk⟩ =>
+    ⟨-k, by simp only [← hk, AddSubgroup.vadd_def, RawCap.reflect_vadd, AddSubgroup.coe_neg]⟩
+
+/-- The reflection of the cap class of a raw cap is the cap class of the reflected raw cap. -/
+@[simp]
+theorem reflect_mk (D : RawCap γ) : reflect (mk ω c D) = mk ω c (RawCap.reflect D) :=
+  (rfl)
+
+/-- The class by which two reflected cap classes differ is the negative of the class by which they
+differ. -/
+@[simp]
+theorem reflect_vsub_reflect (q' q : SphericalCapClass ω c γ) :
+    reflect q' -ᵥ reflect q = -(q' -ᵥ q) := by
+  induction q' using induction_on with | h D' =>
+  induction q using induction_on with
+  | h D => rw [reflect_mk, reflect_mk, mk_vsub_mk, mk_vsub_mk, RawCap.reflect_vsub_reflect, map_neg]
+
+/-- **Reflection commutes with gluing a cylinder.** Gluing a homotopy of loops `p` to a cap class
+and then reflecting is gluing the homotopy of reversed loops to the reflected cap class. -/
+@[simp]
+theorem reflect_glue (p : (⟨γ₁⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₂⟩)
+    (q : SphericalCapClass ω c γ₂) :
+    reflect (glue p q) =
+      glue (p.map ⟨Path.symm, Path.continuous_symm⟩ :
+        (⟨γ₁.symm⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₂.symm⟩) (reflect q) := by
+  induction q using induction_on with
+  | h D => exact congrArg (mk ω c) (RawCap.reflect_comp p D)
+
+/-- Reflection is a bijection from the cap classes of `γ` to those of the reversed loop
+`γ.symm`. -/
+theorem reflect_bijective :
+    Function.Bijective (reflect : SphericalCapClass ω c γ → SphericalCapClass ω c γ.symm) := by
+  refine ⟨fun q' q h => ?_, fun q => ?_⟩
+  · rw [← SphericalCapClass.vsub_eq_zero_iff_eq, ← neg_eq_zero, ← reflect_vsub_reflect, h,
+      SphericalCapClass.vsub_eq_zero_iff_eq]
+  · induction q using induction_on with
+    | h E =>
+      obtain ⟨D, rfl⟩ := RawCap.reflect_bijective.2 E
+      exact ⟨mk ω c D, reflect_mk D⟩
+
 variable [PathConnectedSpace X]
 
 /-- Recapping a cap class by a class of the period group: `[a] +ᵥ mk D = mk (a +ᵥ D)` for any
@@ -493,6 +617,16 @@ theorem glue₂_vadd_right (u : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶
   induction q₂ using induction_on with
   | h D₂ => rw [ofHomotopyGroup_vadd_mk, glue₂_mk, glue₂_mk, ofHomotopyGroup_vadd_mk,
       RawCap.glue₂_vadd_right]
+
+/-- **Reflection reverses recapping.** Recapping by a class `g` of the period group and then
+reflecting is recapping the reflected class by `-g`. -/
+@[simp]
+theorem reflect_vadd (g : SphericalPeriodGroup ω c) (q : SphericalCapClass ω c γ) :
+    reflect (g +ᵥ q) = -g +ᵥ reflect q := by
+  obtain ⟨a, rfl⟩ := SphericalPeriodGroup.ofHomotopyGroup_surjective (ω := ω) (c := c) x g
+  induction q using induction_on with
+  | h D => rw [ofHomotopyGroup_vadd_mk, reflect_mk, reflect_mk, ← map_neg,
+      ofHomotopyGroup_vadd_mk, RawCap.reflect_vadd]
 
 /-- The class `A = D₀ + u − D₁ − D₂` of a pair of pants `u` relative to caps `D₁`, `D₂` of its
 inputs and `D₀` of its output is the class of the sphere `D₀ -ᵥ RawCap.glue₂ u D₁ D₂` by which

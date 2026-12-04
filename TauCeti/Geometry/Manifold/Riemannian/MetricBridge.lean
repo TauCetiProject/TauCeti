@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Topology.EMetricSpace.Lipschitz.Compact
 
 /-!
 # Coordinate displacement is bounded by Riemannian path length
@@ -57,6 +58,8 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
   neighborhood, this chart and a left inverse on its image are both `r`-Lipschitz.
 * `TauCeti.Manifold.edist_le_mul_riemannianEDist`: a `C¹` map whose differential stretches tangent
   vectors by at most `C ≠ 0` is `C`-Lipschitz from the Riemannian distance.
+* `TauCeti.Manifold.norm_sub_le_mul_toReal_riemannianEDist`: the same bound in real numbers for
+  points at finite Riemannian distance, where `C = 0` is allowed.
 * `TauCeti.Manifold.norm_sub_le_mul_dist_of_mem_ball`: a uniform differential bound on a ball
   controls distances from its center.
 * `TauCeti.Manifold.exists_open_lipschitzOnWith_extChartAt` and
@@ -66,6 +69,11 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
   `TauCeti.Manifold.exists_eventually_dist_le_mul_dist_extChartAt`: for the ambient distance of a
   Riemannian manifold, the extended chart at `x` is bi-Lipschitz at its centre, comparing the
   distance from `x` to nearby points with the distance of their images from the image of `x`.
+* `ContMDiffAt.exists_lipschitzOnWith`, `ContMDiff.locallyLipschitz` and
+  `ContMDiff.exists_lipschitzWith`: a `C¹` map between Riemannian manifolds, with boundary and
+  corners allowed, is Lipschitz near each point, and globally when the source is compact and
+  preconnected. Read in charts, it is a `C¹` map on the convex range of the model, which is
+  Lipschitz there, and the charts compare the Riemannian distances with the model distances.
 
 ## References
 
@@ -222,6 +230,38 @@ theorem edist_le_mul_riemannianEDist {f : M → F}
   calc edist (f x) (f y) = C * (edist (f x) (f y) / C) :=
         (ENNReal.mul_div_cancel hC0' ENNReal.coe_ne_top).symm
     _ ≤ C * riemannianEDist I x y := by gcongr
+
+/-- **A map with bounded differential is Lipschitz for finite Riemannian distances.** If a `C¹` map
+`f` to a real normed space stretches every tangent vector by a factor at most `C`, then
+`‖f x - f y‖ ≤ C d(x, y)` whenever the Riemannian distance `d(x, y)` is finite. (For a continuous
+metric, this is exactly when `y` lies in the connected component of `x`.) Unlike
+`TauCeti.Manifold.edist_le_mul_riemannianEDist`, the constant `C` may vanish, since the distance is
+finite. -/
+theorem norm_sub_le_mul_toReal_riemannianEDist {f : M → F}
+    (hf : ContMDiff I 𝓘(ℝ, F) 1 f) {C : ℝ≥0}
+    (hC : ∀ x (v : TangentSpace I x), ‖mvfderiv I f x v‖ ≤ C * ‖v‖) {x y : M}
+    (hxy : riemannianEDist I x y ≠ ⊤) :
+    ‖f x - f y‖ ≤ C * (riemannianEDist I x y).toReal := by
+  set d := (riemannianEDist I x y).toReal
+  -- For every nonzero bound `K ≥ C`, this is `edist_le_mul_riemannianEDist` in real numbers.
+  have key : ∀ K : ℝ≥0, C ≤ K → K ≠ 0 → ‖f x - f y‖ ≤ K * d := fun K hCK hK0 ↦ by
+    have hKe : ∀ z (v : TangentSpace I z), ‖mvfderiv I f z v‖ₑ ≤ K * ‖v‖ₑ := fun z v ↦ by
+      rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
+        ← ENNReal.ofReal_mul K.coe_nonneg]
+      exact ENNReal.ofReal_le_ofReal ((hC z v).trans (by gcongr))
+    rw [← dist_eq_norm, dist_edist, ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
+    exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hxy)
+      (edist_le_mul_riemannianEDist hf hK0 hKe x y)
+  -- Letting `K` decrease to `C` gives the bound with `C`, also when `C = 0`.
+  refine le_of_forall_pos_lt_add fun δ hδ ↦ ?_
+  have hε : 0 < δ / (d + 1) := by positivity
+  have h := key (C + (δ / (d + 1)).toNNReal) le_self_add
+    ((Real.toNNReal_pos.2 hε).trans_le le_add_self).ne'
+  rw [NNReal.coe_add, Real.coe_toNNReal _ hε.le, add_mul] at h
+  have hδd : δ / (d + 1) * d < δ := by
+    rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+    nlinarith
+  linarith
 
 end Path
 
@@ -589,6 +629,64 @@ theorem exists_eventually_dist_le_mul_dist_extChartAt (x : M) :
   simpa [edist_dist, ENNReal.toReal_mul] using ENNReal.toReal_mono (by finiteness) hy
 
 end Centre
+
+section ContMDiff
+
+variable {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
+  [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} {N : Type*} [PseudoEMetricSpace N] [ChartedSpace H' N]
+  [IsManifold J 1 N] [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [IsRiemannianManifold J N]
+  [IsContinuousRiemannianBundle E' (fun y : N ↦ TangentSpace J y)] {f : M → N}
+
+/-- A map between Riemannian manifolds is Lipschitz for the Riemannian distances on a
+neighbourhood of each point at which it is `C¹`. This holds at boundary and corner points too. -/
+theorem _root_.ContMDiffAt.exists_lipschitzOnWith {x : M} (hf : ContMDiffAt I J 1 f x) :
+    ∃ K, ∃ t ∈ 𝓝 x, LipschitzOnWith K f t := by
+  set c := extChartAt I x
+  set d := extChartAt J (f x)
+  -- Near `x`, `f` is read in the charts `c` at `x` and `d` at `f x` as the `C¹` map
+  -- `h = d ∘ f ∘ c.symm` on the convex set `range I`. The chart `c` is Lipschitz near `x`, `h` is
+  -- Lipschitz near `c x` within `range I`, and distances near `f x` are bounded by those of their
+  -- images under `d`, read in the tangent norm at `f x`.
+  have hh : ContDiffWithinAt ℝ 1 (d ∘ f ∘ c.symm) (range I) (c x) := (contMDiffAt_iff.1 hf).2
+  obtain ⟨L, t, ht, hL⟩ := hh.exists_lipschitzOnWith I.convex_range
+  have ht' : c ⁻¹' t ∈ 𝓝 x := Filter.mem_map.1 (by rwa [map_extChartAt_nhds])
+  obtain ⟨K, V, hV, hK⟩ := locallyLipschitzOn_extChartAt (I := I) x (mem_extChartAt_source x)
+  rw [nhdsWithin_eq_nhds.2 (extChartAt_source_mem_nhds x)] at hV
+  obtain ⟨U, hU, hfxU, hUd⟩ :=
+    exists_open_edist_le_mul_edist_extChartAt_tangentSpace (I := J) (f x) one_lt_two
+  set T := (trivializationAt E' (fun y : N ↦ TangentSpace J y) (f x)).symmL ℝ (f x)
+  have hfc : ContinuousAt f x := hf.continuousAt
+  refine ⟨2 * ‖T‖₊ * L * K, V ∩ c.source ∩ c ⁻¹' t ∩ f ⁻¹' U,
+    inter_mem (inter_mem (inter_mem hV (extChartAt_source_mem_nhds x)) ht')
+      (hfc.preimage_mem_nhds (hU.mem_nhds hfxU)), ?_⟩
+  rintro y ⟨⟨⟨hyV, hyc⟩, hyt⟩, hyU⟩ z ⟨⟨⟨hzV, hzc⟩, hzt⟩, hzU⟩
+  have hdh (w : M) (hw : w ∈ c.source) : d (f w) = (d ∘ f ∘ c.symm) (c w) := by
+    simp only [Function.comp_apply, c.left_inv hw]
+  calc edist (f y) (f z) ≤ 2 * edist (T (d (f y))) (T (d (f z))) := hUd _ hyU _ hzU
+    _ ≤ 2 * (‖T‖₊ * edist (d (f y)) (d (f z))) := by gcongr; exact T.lipschitzWith _ _
+    _ ≤ 2 * (‖T‖₊ * (L * (K * edist y z))) := by
+        rw [hdh y hyc, hdh z hzc]
+        gcongr
+        exact hL.edist_le_mul_of_le hyt hzt (hK hyV hzV)
+    _ = (2 * ‖T‖₊ * L * K : ℝ≥0) * edist y z := by push_cast; ring
+
+/-- A `C¹` map between Riemannian manifolds is locally Lipschitz for the Riemannian
+distances. -/
+theorem _root_.ContMDiff.locallyLipschitz (hf : ContMDiff I J 1 f) : LocallyLipschitz f :=
+  fun x ↦ (hf x).exists_lipschitzOnWith
+
+/-- A `C¹` map from a compact preconnected Riemannian manifold to a Riemannian manifold is
+Lipschitz for the Riemannian distances. -/
+theorem _root_.ContMDiff.exists_lipschitzWith [CompactSpace M] [PreconnectedSpace M]
+    (hf : ContMDiff I J 1 f) : ∃ C, LipschitzWith C f := by
+  obtain ⟨C, hC⟩ := hf.locallyLipschitz.locallyLipschitzOn
+    |>.exists_lipschitzOnWith_of_compact_isPreconnected isCompact_univ isPreconnected_univ
+  exact ⟨C, lipschitzOnWith_univ.1 hC⟩
+
+end ContMDiff
 
 end Manifold
 end TauCeti

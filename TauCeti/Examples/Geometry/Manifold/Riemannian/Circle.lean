@@ -73,7 +73,7 @@ circle. -/
 theorem one_mem_spectrum_negLaplacian_circle :
     (1 : ℝ) ∈ (SobolevH1.negLaplacian (𝓡 1) Circle).spectrum := by
   have h := sq_mem_spectrum_negLaplacian_circle 1
-  rwa [Nat.cast_one, one_pow] at h
+  rwa [Int.cast_one, one_pow] at h
 
 /-- `-1` does not lie in the spectrum of the self-adjoint Laplacian `Δ⁺` of the circle: the
 realization is the nonnegative Laplacian `-div grad`, not `div grad`. -/
@@ -87,18 +87,18 @@ theorem neg_one_not_mem_spectrum_negLaplacian_circle :
 /-- **The invariant mode of frequency `d j` has eigenvalue `d² j²` on both sides**: on the circle
 and on its quotient by the rotations by `d`-th roots of unity. -/
 theorem sq_mul_sq_mem_spectrum_negLaplacian_circle_and_circleQuotient (d : ℕ) [NeZero d]
-    (j : ℕ) :
+    (j : ℤ) :
     ((d : ℝ) ^ 2 * j ^ 2) ∈ (SobolevH1.negLaplacian (𝓡 1) Circle).spectrum ∧
       ((d : ℝ) ^ 2 * j ^ 2) ∈ (SobolevH1.negLaplacian (𝓡 1) (CircleQuotient d)).spectrum := by
-  have h : ((d * j : ℕ) ^ 2 : ℝ) = (d : ℝ) ^ 2 * j ^ 2 := by push_cast; ring
+  have h : (((d * j : ℤ) : ℝ) ^ 2) = (d : ℝ) ^ 2 * j ^ 2 := by push_cast; ring
   exact ⟨h ▸ sq_mem_spectrum_negLaplacian_circle (d * j),
-    h ▸ CircleQuotient.sq_mem_spectrum_negLaplacian d j⟩
+    CircleQuotient.sq_mul_sq_mem_spectrum_negLaplacian d j⟩
 
 /-- On the quotient of the circle by the rotation by `π`, a circle of length `π`, the descended
 mode `cos (2x)` gives the eigenvalue `4` of the self-adjoint Laplacian. -/
 theorem four_mem_spectrum_negLaplacian_circleQuotient_two :
     (4 : ℝ) ∈ (SobolevH1.negLaplacian (𝓡 1) (CircleQuotient 2)).spectrum := by
-  have h := CircleQuotient.sq_mem_spectrum_negLaplacian 2 1
-  rwa [show (((2 * 1 : ℕ) : ℝ) ^ 2) = 4 by norm_num] at h
+  have h := CircleQuotient.sq_mul_sq_mem_spectrum_negLaplacian 2 1
+  rwa [show ((2 : ℕ) : ℝ) ^ 2 * ((1 : ℤ) : ℝ) ^ 2 = 4 by norm_num] at h
 
 end TauCeti.CircleSpectrumExample
