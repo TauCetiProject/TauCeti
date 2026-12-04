@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Algebra.Order.Floor.Abs
 import TauCeti.Analysis.Complex.VerticalStrip.Basic
 import TauCeti.Analysis.Complex.VerticalStrip.Gaussian
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Data.ENNReal.InterpolatedExponent
 
