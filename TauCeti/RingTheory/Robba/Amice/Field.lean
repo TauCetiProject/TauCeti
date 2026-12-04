@@ -45,6 +45,8 @@ such index `N`; every earlier coefficient has norm at most `‖ϖ‖ |f|` for a 
 * `TauCeti.AmiceRing.isField` and the instance `TauCeti.AmiceRing.instField`: over a complete
   discretely valued field the Amice ring is a field. The instance keeps the coefficientwise
   actions of `ℚ≥0` and `ℚ`.
+* `TauCeti.AmiceRing.laurentGaussNorm_inv`: the Gauss norm of an inverse is the inverse of the
+  Gauss norm.
 * `TauCeti.AmiceRing.valuationSubring`: the integral subring `O_E` is a valuation ring of the
   Amice field.
 
@@ -250,20 +252,32 @@ theorem isField : IsField (AmiceRing K) where
 
 /-- The field structure of the Amice ring over a complete discretely valued field. Its actions of
 `ℚ≥0` and `ℚ` are the coefficientwise ones, which the Amice ring has as a submodule of `ℤ → K`. -/
-noncomputable instance instField : Field (AmiceRing K) where
-  __ := isField.toField
-  nnqsmul := (· • ·)
-  qsmul := (· • ·)
-  nnqsmul_def q f := by
-    let : Field (AmiceRing K) := isField.toField
-    rw [← map_nnratCast (algebraMap K (AmiceRing K)), ← Algebra.smul_def]
-    ext n
-    simp [NNRat.smul_def]
-  qsmul_def q f := by
-    let : Field (AmiceRing K) := isField.toField
-    rw [← map_ratCast (algebraMap K (AmiceRing K)), ← Algebra.smul_def]
-    ext n
-    simp [Rat.smul_def]
+noncomputable instance instField : Field (AmiceRing K) :=
+  -- The casts from `ℚ≥0` and `ℚ` are those of `F`, which is a local instance here so that
+  -- `map_nnratCast` and `map_ratCast` can identify them with the images under `algebraMap K`.
+  letI F : Field (AmiceRing K) := isField.toField
+  { F with
+    nnqsmul := (· • ·)
+    qsmul := (· • ·)
+    nnqsmul_def q f := by
+      rw [← map_nnratCast (algebraMap K (AmiceRing K)), ← Algebra.smul_def]
+      ext n
+      simp [NNRat.smul_def]
+    qsmul_def q f := by
+      rw [← map_ratCast (algebraMap K (AmiceRing K)), ← Algebra.smul_def]
+      ext n
+      simp [Rat.smul_def] }
+
+/-- The Gauss norm of an inverse in the Amice field is the inverse of the Gauss norm:
+`|f⁻¹| = |f|⁻¹`. -/
+theorem laurentGaussNorm_inv (f : AmiceRing K) :
+    laurentGaussNorm 1 ((f⁻¹ : AmiceRing K) : ℤ → K) = (laurentGaussNorm 1 (f : ℤ → K))⁻¹ := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  have h := laurentGaussNorm_mul f f⁻¹
+  rw [mul_inv_cancel₀ hf, coe_one, laurentGaussNorm_single zero_le_one, norm_one, one_zpow,
+    mul_one] at h
+  exact eq_inv_of_mul_eq_one_right h.symm
 
 variable (K) in
 /-- **The valuation ring `O_E` of the Amice field**: the elements of the Amice ring over a complete
@@ -276,16 +290,10 @@ noncomputable def valuationSubring : ValuationSubring (AmiceRing K) where
     have hint (g : AmiceRing K) (hg : laurentGaussNorm 1 (g : ℤ → K) ≤ 1) :
         ∀ n, ‖(g : ℤ → K) n‖ ≤ 1 :=
       fun n ↦ (norm_coe_apply_le_laurentGaussNorm g n).trans hg
-    rcases eq_or_ne f 0 with rfl | hf
-    · exact .inl (hint 0 (by simp))
-    -- `|f| |f⁻¹| = |1| = 1`, so one of the two Gauss norms is at most `1`.
-    have h := laurentGaussNorm_mul f f⁻¹
-    rw [mul_inv_cancel₀ hf, coe_one, laurentGaussNorm_single zero_le_one, norm_one, one_zpow,
-      mul_one] at h
+    -- `|f⁻¹| = |f|⁻¹`, so one of the two Gauss norms is at most `1`.
     rcases le_total (laurentGaussNorm 1 (f : ℤ → K)) 1 with h₁ | h₁
     · exact .inl (hint f h₁)
-    · refine .inr (hint f⁻¹ ?_)
-      nlinarith [laurentGaussNorm_nonneg 1 ((f⁻¹ : AmiceRing K) : ℤ → K)]
+    · exact .inr (hint f⁻¹ (laurentGaussNorm_inv f ▸ inv_le_one_of_one_le₀ h₁))
 
 @[simp]
 theorem mem_valuationSubring {f : AmiceRing K} :
