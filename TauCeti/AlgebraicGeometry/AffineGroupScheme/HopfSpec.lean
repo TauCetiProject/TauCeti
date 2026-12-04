@@ -205,12 +205,9 @@ theorem _root_.CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff {S 
     {A B : _root_.CommHopfAlgCat.{u} S} {f : A ⟶ B} :
     IsSchemeTheoreticallyDominant ((hopfSpec S).map f.op).hom.hom.left ↔
       Function.Injective f.hom := by
-  have h := isSchemeTheoreticallyDominant_SpecMap_iff
-    (CommRingCat.ofHom f.hom.toAlgHom.toRingHom)
-  rw [CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-    BialgHom.coe_toAlgHom] at h
   rw [hopfSpec_map_hom_hom_left]
-  exact h
+  exact (isSchemeTheoreticallyDominant_SpecMap_iff
+    (CommRingCat.ofHom f.hom.toAlgHom.toRingHom)).trans (by simp)
 
 /-- Mathlib's `hopfSpec` object is the group object on the ordinary spectrum.
 

@@ -37,8 +37,13 @@ theorem isDiagonalizable_iff_diagonalizableGroupSchemeProperty {k : Type u} [Fie
     exact ⟨op D, ⟨eqToIso (schemeFunctor_obj k (op D)) ≪≫
       (diagonalizableSpecIso M k).symm ≪≫ e.symm⟩⟩
   · rintro ⟨M, ⟨e⟩⟩
+    let D := FGCommGrpCat.of (Multiplicative (Additive M.unop))
+    have c : D ≅ M.unop :=
+      ObjectProperty.isoMk CommGrpCat.isFG
+        (MulEquiv.multiplicativeAdditive (H := M.unop)).toCommGrpIso
     exact (isDiagonalizable_diagonalizable (Additive M.unop)).of_iso
       (diagonalizableSpecIso (Additive M.unop) k ≪≫
-        (eqToIso (schemeFunctor_obj k M)).symm ≪≫ e)
+        (eqToIso (schemeFunctor_obj k (op D))).symm ≪≫
+        (schemeFunctor k).mapIso c.op.symm ≪≫ e)
 
 end TauCeti.GroupScheme
