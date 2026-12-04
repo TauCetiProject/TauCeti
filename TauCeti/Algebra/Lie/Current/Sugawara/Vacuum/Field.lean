@@ -9,7 +9,6 @@ module
 public import TauCeti.Algebra.Lie.Current.NormalOrder.Field
 public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Basic
 public import TauCeti.Algebra.Lie.Current.Vacuum.VertexAlgebra
-public import TauCeti.Algebra.Vertex.StateFieldProduct
 public import TauCeti.Algebra.Lie.Killing.Basic
 
 /-!
