@@ -189,19 +189,19 @@ theorem complexificationOfRealₗᵢ_apply (x : X) :
 variable (X) in
 /-- The real part `x + i y ↦ x` of the `L²` complexification, as a continuous real-linear map. It
 is a left inverse of `WithLp.complexificationOfRealₗᵢ`. -/
-def complexificationReL : WithLp 2 (Complexification X) →L[ℝ] X :=
+def complexificationReCLM : WithLp 2 (Complexification X) →L[ℝ] X :=
   ContinuousLinearMap.fst ℝ X X ∘L
     (WithLp.prodContinuousLinearEquiv 2 ℝ X X).toContinuousLinearMap ∘L
       (complexificationEquivProd X).toContinuousLinearEquiv.toContinuousLinearMap
 
 /-- The real part of `z` is the real part of the underlying element of the complexification. -/
 @[simp]
-theorem complexificationReL_apply (z : WithLp 2 (Complexification X)) :
-    complexificationReL X z = z.ofLp.re := (rfl)
+theorem complexificationReCLM_apply (z : WithLp 2 (Complexification X)) :
+    complexificationReCLM X z = z.ofLp.re := (rfl)
 
 /-- The real part is a left inverse of the real embedding `x ↦ x + i 0`. -/
-theorem complexificationReL_complexificationOfRealₗᵢ (x : X) :
-    complexificationReL X (complexificationOfRealₗᵢ X x) = x := by
+theorem complexificationReCLM_complexificationOfRealₗᵢ (x : X) :
+    complexificationReCLM X (complexificationOfRealₗᵢ X x) = x := by
   simp
 
 /-- The complex dimension of the complexification of `X` is the real dimension of `X`. -/
