@@ -209,6 +209,7 @@ theorem eventually_notMem_of_notMem {K : ConvexBody V} {x : V} (hx : x ∉ K) :
     ∀ᶠ L in 𝓝 K, x ∉ L := by
   have hpos := (K.isClosed.notMem_iff_infDist_pos K.nonempty).1 hx
   filter_upwards [ball_mem_nhds K hpos] with L hL hxL
+  rw [mem_ball, ← hausdorffDist_coe] at hL
   exact (infDist_le_hausdorffDist_of_mem hxL hausdorffEDist_ne_top).not_gt hL
 
 /-- An interior point of a convex body `K` lies in every convex body close enough to `K` in the
