@@ -12,10 +12,13 @@ public import Mathlib.Algebra.Group.Equiv.Defs
 
 `MulEquiv.cast h : M i ≃* M j` transports an element along an equality `h : i = j` of indices.
 Like `cast`, it leaves the element unchanged up to heterogeneous equality
-(`MulEquiv.cast_heq`, with additive version `AddEquiv.cast_heq`).
+(`MulEquiv.cast_heq`, with additive version `AddEquiv.cast_heq`), so two transports are
+heterogeneously equal exactly when the transported elements are (`MulEquiv.cast_heq_cast_iff`).
 -/
 
 public section
+
+universe u
 
 namespace MulEquiv
 
@@ -27,5 +30,16 @@ theorem cast_heq {ι : Type*} {M : ι → Type*} [∀ i, Mul (M i)] {i j : ι} (
     HEq (MulEquiv.cast (M := M) h a) a := by
   subst h
   rfl
+
+/-- Transports of two elements along equalities of indices are heterogeneously equal exactly when
+the elements are. -/
+@[to_additive /-- Transports of two elements along equalities of indices are heterogeneously equal
+exactly when the elements are. -/]
+theorem cast_heq_cast_iff {ι κ : Type*} {M : ι → Type u} {N : κ → Type u}
+    [∀ i, Mul (M i)] [∀ k, Mul (N k)] {i i' : ι} {k k' : κ} (h : i = i') (h' : k = k')
+    {a : M i} {b : N k} :
+    HEq (MulEquiv.cast (M := M) h a) (MulEquiv.cast (M := N) h' b) ↔ HEq a b :=
+  ⟨fun hab => (cast_heq h a).symm.trans (hab.trans (cast_heq h' b)),
+    fun hab => (cast_heq h a).trans (hab.trans (cast_heq h' b).symm)⟩
 
 end MulEquiv
