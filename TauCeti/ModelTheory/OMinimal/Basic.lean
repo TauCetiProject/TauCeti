@@ -333,12 +333,13 @@ theorem Definable.exists_append {p : (Fin (m + n) → R) → Prop}
     S.Definable m {x | ∃ y : Fin n → R, p (Fin.append x y)} := by
   convert hp.image_comp (Fin.castAdd n) using 1
   ext x
+  simp only [Set.mem_image, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨y, hy⟩
     exact ⟨Fin.append x y, hy, funext (Fin.append_left x y)⟩
   · rintro ⟨z, hz, rfl⟩
     exact ⟨z ∘ Fin.natAdd m, by
-      simpa only [Function.comp_def, Fin.append_castAdd_natAdd, mem_ofPred_eq] using hz⟩
+      simpa only [Function.comp_def, Fin.append_castAdd_natAdd] using hz⟩
 
 end Coordinate
 

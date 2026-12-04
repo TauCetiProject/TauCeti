@@ -12,11 +12,13 @@ public import Mathlib.Topology.Order.WithTop
 
 `nhds_basis_Ioo_imp` presents the interval basis of an order topology using endpoints
 in the original order, by applying `nhds_basis_Ioo'` in the order with endpoints adjoined.
+`mem_closure_iff_forall_box_meets` uses that basis to characterize closure in finite products.
 -/
 
 open Filter Set
 open scoped Topology
 
+namespace TauCeti
 /-- In an order topology, intervals with optional lower and upper bounds form a neighborhood
 basis. A bound that does not strictly bound the center on the specified side is ignored. -/
 public theorem nhds_basis_Ioo_imp {R : Type*} [LinearOrder R] [TopologicalSpace R]
@@ -48,7 +50,10 @@ public theorem nhds_basis_Ioo_imp {R : Type*} [LinearOrder R] [TopologicalSpace 
           exact ⟨b, fun y hy => by simpa [e] using hy (by simpa [e] using hu)⟩
     obtain ⟨a, ha⟩ := lower
     obtain ⟨b, hb⟩ := upper
-    exact ⟨(a, b), trivial, fun y hy => ⟨ha y hy.1, hb y hy.2⟩⟩
+    refine ⟨(a, b), trivial, ?_⟩
+    intro y hy
+    simp only [Function.comp_apply, Set.mem_preimage, Set.mem_Ioo]
+    exact ⟨ha y hy.1, hb y hy.2⟩
   · rintro ⟨a, b⟩ -
     have hlo : {y | a < x → a < y} ∈ 𝓝 x := by
       by_cases h : a < x
@@ -60,4 +65,29 @@ public theorem nhds_basis_Ioo_imp {R : Type*} [LinearOrder R] [TopologicalSpace 
       · simp only [h, true_implies]
         exact Iio_mem_nhds h
       · simp only [h, false_implies, ofPred_true, univ_mem]
+    rw [Set.ofPred_and]
     exact inter_mem hlo hhi
+
+/-- The box around `x` that uses only the bounds in `p` strictly below or above `x`
+on their specified side. -/
+public def orderBox {ι R : Type*} [LT R] (x : ι → R) (p : ι → R × R) : Set (ι → R) :=
+  {y | ∀ i, ((p i).1 < x i → (p i).1 < y i) ∧ (x i < (p i).2 → y i < (p i).2)}
+
+/-- Membership in `orderBox` tests the active lower and upper bounds in each coordinate. -/
+@[simp] public theorem orderBox_apply {ι R : Type*} [LT R] {x y : ι → R} {p : ι → R × R} :
+    y ∈ orderBox x p ↔
+      ∀ i, ((p i).1 < x i → (p i).1 < y i) ∧ (x i < (p i).2 → y i < (p i).2) := Iff.rfl
+
+/-- In a finite product of order topologies, a point belongs to the closure of `s`
+exactly when every optional-bound box around it meets `s`.
+This is not tagged `@[simp]`: it expands closure membership into quantification over boxes. -/
+public theorem mem_closure_iff_forall_box_meets {ι R : Type*} [Finite ι] [LinearOrder R]
+    [TopologicalSpace R] [OrderTopology R] {s : Set (ι → R)} {x : ι → R} :
+    x ∈ closure s ↔ ∀ p : ι → R × R, ∃ y ∈ s, y ∈ orderBox x p := by
+  have hb := Filter.HasBasis.iInf_of_finite fun i : ι =>
+    (nhds_basis_Ioo_imp (x i)).comap (fun y : ι → R => y i)
+  rw [← Filter.pi, ← nhds_pi] at hb
+  simp only [mem_closure_iff_nhds_basis hb, forall_const, mem_iInter, mem_preimage,
+    orderBox_apply, mem_ofPred_eq]
+
+end TauCeti
