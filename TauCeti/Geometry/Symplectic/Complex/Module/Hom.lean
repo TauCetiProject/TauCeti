@@ -174,6 +174,11 @@ theorem IsComplexLinearMap.even_finrank_quotient_range {J : AlmostComplexStructu
   let := J'.complexModule
   let := J.complexModule_isScalarTower
   let := J'.complexModule_isScalarTower
+  -- This closes the goal by definitional unfolding: `hF.toComplexLinearMap.restrictScalars ℝ` is
+  -- `F` by definition (`restrictScalars_toComplexLinearMap` is proved pointwise by `rfl`), and the
+  -- real module structure on `W` restricted from `J'.complexModule` is by definition the original
+  -- one. Rewriting with `restrictScalars_toComplexLinearMap` instead fails, because its statement
+  -- carries the restricted `Module ℝ W` instance.
   exact hF.toComplexLinearMap.even_finrank_quotient_range_restrictScalars
 
 /-- Forgetting a `ℂ`-linear map down to the real scalars and repackaging recovers the original

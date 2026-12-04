@@ -569,10 +569,12 @@ private theorem map_detLineCongrOfEq_rayOfNeZero_prodMap {T T₁ : E →L[ℝ] F
             (T₁.prodMap S₁ : E × E' →ₗ[ℝ] F × F').detLine))
         (LinearMap.neg_one_pow_smul_detLineProdMapEquiv_symm_tmul_ne_zero _ _ _
           ((LinearEquiv.map_ne_zero_iff _).2 hx) ((LinearEquiv.map_ne_zero_iff _).2 hy)) := by
-  have e := LinearMap.detLineCongrOfEq_neg_one_pow_smul_detLineProdMapEquiv_symm_tmul h h' x y
   refine (Module.Ray.map_apply _ _ _).trans ?_
-  -- The two vectors agree by `e`, read through `ContinuousLinearMap.coe_prodMap`.
   congr 1
+  -- `LinearMap.detLineCongrOfEq hTS` and `LinearMap.detLineCongrOfEq (congrArg₂ _ h h')` agree by
+  -- proof irrelevance, since `↑(T.prodMap S)` is `(↑T).prodMap ↑S` by definition
+  -- (`ContinuousLinearMap.coe_prodMap` is proved by `rfl`).
+  exact LinearMap.detLineCongrOfEq_neg_one_pow_smul_detLineProdMapEquiv_symm_tmul h h' x y
 
 omit [CompleteSpace E] [CompleteSpace F] [CompleteSpace E'] [CompleteSpace F'] in
 /-- For `T₁ = T` and `S₁ = S`, the identification of the determinant lines of `T ⊕ S` and
@@ -603,12 +605,15 @@ private theorem map_detLineCongrOfEq_rayOfNeZero_prodMap_coe {T T₁ : E →L[�
           finrank ℝ (F' ⧸ LinearMap.range (S₁ : E' →ₗ[ℝ] F'))) •
         (LinearMap.detLineProdMapEquiv (T₁ : E →ₗ[ℝ] F) (S₁ : E' →ₗ[ℝ] F')).symm (x ⊗ₜ y))
         (LinearMap.neg_one_pow_smul_detLineProdMapEquiv_symm_tmul_ne_zero _ _ _ hx hy) := by
-  have e := LinearMap.detLineCongrOfEq_neg_one_pow_smul_detLineProdMapEquiv_symm_tmul h.symm
-    h'.symm (LinearMap.detLineCongrOfEq h x) (LinearMap.detLineCongrOfEq h' y)
+  have e := map_detLineCongrOfEq_rayOfNeZero_prodMap h.symm h'.symm
+    (congrArg ((↑) : (E × E' →L[ℝ] F × F') → E × E' →ₗ[ℝ] F × F') hTS)
+    ((LinearEquiv.map_ne_zero_iff (LinearMap.detLineCongrOfEq h)).2 hx)
+    ((LinearEquiv.map_ne_zero_iff (LinearMap.detLineCongrOfEq h')).2 hy)
   simp only [LinearMap.detLineCongrOfEq_apply_detLineCongrOfEq] at e
-  refine (Module.Ray.map_apply _ _ _).trans ?_
-  -- The two vectors agree by `e`, read through `ContinuousLinearMap.coe_prodMap`.
-  congr 1
+  -- `e` is the claim: `↑(T₁.prodMap S₁)` is `(↑T₁).prodMap ↑S₁` by definition
+  -- (`ContinuousLinearMap.coe_prodMap` is proved by `rfl`), and the two proofs passed to
+  -- `LinearMap.detLineCongrOfEq` agree by proof irrelevance.
+  exact e
 
 /-- The segment `t ↦ A + t (B - A)` of Fredholm operators, as a function given only through its
 values. Keeping it opaque avoids unfolding it when determinant lines of its values are compared. -/
