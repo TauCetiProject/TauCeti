@@ -124,17 +124,15 @@ theorem norm_sub_representatives₈ :
 
 /-- Twice the injectivity radius of the unit circle `𝕋¹` is `1`. -/
 theorem two_mul_radius_circle : 2 * radius 1 (UnitFlatTorus 1) = 1 := by
-  rw [UnitFlatTorus.radius_eq one_pos, ← ENNReal.ofReal_ofNat 2,
-    ← ENNReal.ofReal_mul (by norm_num)]
-  norm_num
+  simp [UnitFlatTorus.radius_eq one_pos, ENNReal.mul_inv_cancel]
 
 /-- On the unit circle `𝕋¹` the packing threshold `vol / (ω_1 (ε/2))` is `1/ε`. -/
 theorem volume_univ_div_circle {ε : ℝ} (hε : 0 < ε) :
     volume (univ : Set (UnitFlatTorus 1)) / (unitBallVolume 1 * ENNReal.ofReal (ε / 2) ^ 1) =
       ENNReal.ofReal (1 / ε) := by
-  rw [UnitFlatTorus.volume_univ, unitBallVolume_one, pow_one, ← ENNReal.ofReal_ofNat 2,
-    ← ENNReal.ofReal_mul (by norm_num), mul_div_cancel₀ ε two_ne_zero, one_div, one_div,
-    ENNReal.ofReal_inv_of_pos hε]
+  rw [UnitFlatTorus.volume_univ, unitBallVolume_one]
+  simp [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul, ENNReal.ofReal_inv_of_pos hε,
+    mul_div_cancel₀]
 
 /-- **Check: packing needs `ε ≤ 2ρ`.** On the unit circle with `ε = 3/2 > 2ρ = 1`, the packing
 threshold `vol / (ω_1 (ε/2))` is `2/3 < 1`, yet `hardCoreSet (3/2) 1` is everything. -/
