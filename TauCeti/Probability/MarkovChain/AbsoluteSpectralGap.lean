@@ -177,6 +177,7 @@ theorem mem_spectrum_of_pow_period_eq_one (x : S) {ζ : ℂ} (hζ : ζ ^ κ.peri
     obtain ⟨c, hc⟩ := exists_pos_pow_apply_singleton (κ := κ) z x
     have hmod : n y + 1 ≡ n z [MOD κ.period x] :=
       modEq_period_of_pos (pow_add_apply_pos (hn y) (by rwa [pow_one])) (hn z) hc
+    unfold Nat.ModEq at hmod
     rw [pow_eq_pow_mod _ hζ, hmod, ← pow_eq_pow_mod _ hζ]
   have hζ0 : ζ ≠ 0 := by
     rintro rfl
