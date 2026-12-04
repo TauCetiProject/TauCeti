@@ -7,10 +7,15 @@ module
 
 public import TauCeti.RingTheory.Prismatic.FrobeniusIdeal
 public import TauCeti.RingTheory.Prismatic.Prism
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Order.Lattice.Nat
+import Mathlib.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Quotient.Regular
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.PicardGroup.Submodule
+import TauCeti.RingTheory.Regular.Pair
 
 /-!
 # The ideals `I_r` of a transversal prism
@@ -64,6 +69,22 @@ section Chain
 
 variable {R : Type*} [CommRing R] {p : ℕ}
 
+/-- If `a` is a nonzerodivisor and `b` is a nonzerodivisor modulo `a`, then `a` is a
+nonzerodivisor modulo `b`: the swap of the weakly regular pair `(a, b)`. -/
+private theorem mem_span_singleton_of_mul_mem_swap {a b : R} (ha : ∀ z, a * z = 0 → z = 0)
+    (hb : ∀ z, b * z ∈ span {a} → z ∈ span {a}) {z : R} (hz : a * z ∈ span {b}) :
+    z ∈ span {b} := by
+  have h : RingTheory.Sequence.IsWeaklyRegular R [a, b] := by
+    rw [RingTheory.Sequence.isWeaklyRegular_cons_iff,
+      RingTheory.Sequence.isWeaklyRegular_singleton_iff]
+    refine ⟨isSMulRegular_iff_right_eq_zero_of_smul.mpr ha,
+      (isSMulRegular_quotient_iff_mem_of_smul_mem _ b).mpr fun y hy => ?_⟩
+    rw [← Submodule.ideal_span_singleton_smul, smul_eq_mul, mul_top] at hy ⊢
+    exact hb y hy
+  have := h.isSMulRegular_quotient_pow_smul_top 1
+  rw [pow_one, smul_eq_mul, mul_top, isSMulRegular_quotient_iff_mem_of_smul_mem] at this
+  exact this z hz
+
 /-- If `p` is a nonzerodivisor modulo an element `d` of the Jacobson radical, then
 `p ∈ (d, d ^ p + p v)` forces `v` to be a unit. This is how transversality makes a local
 generator of the ideal of a prism distinguished. -/
@@ -112,12 +133,8 @@ private theorem mk_eq (h : IsTransversalChain p e v) (k : ℕ) :
 /-- `e 0` is a nonzerodivisor modulo `p`. -/
 private theorem mem_span_natCast_of_mul_mem (h : IsTransversalChain p e v) {z : R}
     (hz : e 0 * z ∈ span {(p : R)}) :
-    z ∈ span {(p : R)} := by
-  obtain ⟨w, hw⟩ := mem_span_singleton'.mp hz
-  obtain ⟨c, rfl⟩ := mem_span_singleton'.mp
-    (h.mem_of_natCast_mul_mem w (mem_span_singleton'.mpr ⟨z, by linear_combination -hw⟩))
-  have := h.mul_eq_zero (z - c * p) (by linear_combination -hw)
-  exact mem_span_singleton'.mpr ⟨c, (sub_eq_zero.mp this).symm⟩
+    z ∈ span {(p : R)} :=
+  mem_span_singleton_of_mul_mem_swap h.mul_eq_zero h.mem_of_natCast_mul_mem hz
 
 /-- Each `e k` is a nonzerodivisor modulo `p`. -/
 private theorem mem_span_natCast_of_mul_mem' (h : IsTransversalChain p e v) (k : ℕ) {z : R}
@@ -137,13 +154,9 @@ private theorem mem_span_natCast_of_mul_mem' (h : IsTransversalChain p e v) (k :
 /-- `p` is a nonzerodivisor modulo each `e k`. -/
 private theorem mem_of_natCast_mul_mem' (h : IsTransversalChain p e v) (k : ℕ) {z : R}
     (hz : (p : R) * z ∈ span {e k}) :
-    z ∈ span {e k} := by
-  obtain ⟨b, hb⟩ := mem_span_singleton'.mp hz
-  obtain ⟨c, rfl⟩ := mem_span_singleton'.mp
-    (h.mem_span_natCast_of_mul_mem' k (z := b)
-      (mem_span_singleton'.mpr ⟨z, by linear_combination -hb⟩))
-  have := h.natCast_mul_eq_zero (z - c * e k) (by linear_combination -hb)
-  exact mem_span_singleton'.mpr ⟨c, (sub_eq_zero.mp this).symm⟩
+    z ∈ span {e k} :=
+  mem_span_singleton_of_mul_mem_swap h.natCast_mul_eq_zero
+    (fun _ => h.mem_span_natCast_of_mul_mem' k) hz
 
 /-- For `s < r`, `e r ≡ p u` modulo `e s` for a unit `u`. -/
 private theorem exists_eq_natCast_mul_add (h : IsTransversalChain p e v) (s : ℕ) {r : ℕ}
@@ -224,38 +237,6 @@ namespace Prism
 
 variable {p : ℕ} [hp : Fact p.Prime] {B : Type*} [CommRing B] [DeltaRing p B] {P : Prism p B}
 
-omit hp [DeltaRing p B] in
-/-- `p` is a nonzerodivisor on `B ⧸ L` exactly when `p a ∈ L` implies `a ∈ L`. -/
-private theorem isLeftRegular_natCast_quotient_iff {L : Ideal B} :
-    IsLeftRegular (p : B ⧸ L) ↔ ∀ a : B, (p : B) * a ∈ L → a ∈ L := by
-  rw [isLeftRegular_iff_right_eq_zero_of_mul]
-  refine ⟨fun h a ha => ?_, fun h x hx => ?_⟩
-  · rw [← Ideal.Quotient.eq_zero_iff_mem] at ha ⊢
-    exact h _ (by rwa [map_mul, map_natCast] at ha)
-  · obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [← map_natCast (Ideal.Quotient.mk L), ← map_mul, Ideal.Quotient.eq_zero_iff_mem] at hx
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (h a hx)
-
-/-- If `x a ∈ L` implies `a ∈ L`, the same holds for the extension of `L` to a localization. -/
-private theorem mem_map_of_mul_mem {S : Type*} [CommRing S] [Algebra B S] (M : Submonoid B)
-    [IsLocalization M S] {L : Ideal B} {x : B} (hL : ∀ a, x * a ∈ L → a ∈ L) {z : S}
-    (hz : algebraMap B S x * z ∈ L.map (algebraMap B S)) : z ∈ L.map (algebraMap B S) := by
-  obtain ⟨⟨a, s⟩, rfl⟩ := IsLocalization.mk'_surjective M z
-  rw [IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.mk'_mem_map_algebraMap_iff] at hz
-  obtain ⟨t, ht, hta⟩ := hz
-  refine (IsLocalization.mk'_mem_map_algebraMap_iff M S L a s).mpr ⟨t, ht, hL _ ?_⟩
-  rwa [mul_left_comm]
-
-/-- Over a radical ideal `m` containing `p`, the iterates of the Frobenius preserve and reflect
-membership in `m`. -/
-private theorem frobenius_pow_mem_iff {m : Ideal B} (hm : m.IsRadical) (hpm : (p : B) ∈ m)
-    (k : ℕ) {x : B} : (frobenius p B ^ k) x ∈ m ↔ x ∈ m := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', RingHom.mul_def, RingHom.comp_apply, frobenius_mem_iff_of_natCast_mem hm hpm,
-      ih]
-
 /-- Near a maximal ideal `m`, the ideal `φ^k(I) B` of a prism is generated by `φ^k(d)` for a local
 generator `d` of `I`. -/
 private theorem map_frobeniusIdeal_eq_span (m : Ideal B) [m.IsMaximal] {d t : B}
@@ -279,7 +260,7 @@ private theorem map_frobeniusIdeal_eq_span (m : Ideal B) [m.IsMaximal] {d t : B}
     have := Submodule.mem_colon_singleton.mp (hle hy)
     rwa [smul_eq_mul, mul_comm] at this
   · exact (IsLocalization.AtPrime.isUnit_to_map_iff _ m _).mpr
-      ((frobenius_pow_mem_iff hm hpm k).not.mpr ht)
+      ((frobenius_pow_mem_iff_of_natCast_mem hm hpm k).not.mpr ht)
 
 /-- Near a maximal ideal `m`, the ideal `I_r` of a prism is generated by the product of the
 generators of the ideals `φ^s(I) B_m` for `s < r`. -/
@@ -316,8 +297,8 @@ private theorem exists_isTransversalChain (hP : P.IsTransversal) (m : Ideal B) [
   obtain ⟨d, hd, t, ht, htd⟩ := Ideal.exists_mul_mem_span_singleton P.ideal m
   have hpm : (p : B) ∈ m := Ring.jacobson_le_of_isMaximal m P.natCast_mem_jacobson
   have hm := (Ideal.IsMaximal.isPrime ‹_›).isRadical
-  have hB : IsRegular (p : B) := isLeftRegular_iff_isRegular.mp hP.isLeftRegular_natCast
-  have hI := isLeftRegular_natCast_quotient_iff.mp (P.isTransversal_iff.mp hP)
+  have hI := Ideal.Quotient.isLeftRegular_mk_iff.mp
+    ((map_natCast (Ideal.Quotient.mk P.ideal) p).symm ▸ P.isTransversal_iff.mp hP)
   let S := Localization.AtPrime m
   let e : ℕ → S := fun k => algebraMap B S ((frobenius p B ^ k) d)
   let v : ℕ → S := fun k => algebraMap B S ((frobenius p B ^ k) (delta p d))
@@ -333,7 +314,7 @@ private theorem exists_isTransversalChain (hP : P.IsTransversal) (m : Ideal B) [
     exact (IsLocalization.AtPrime.to_map_mem_maximal_iff S m x).mpr hx
   have hpd : ∀ z : S, (p : S) * z ∈ span {e 0} → z ∈ span {e 0} := fun z hz => by
     rw [← hspan0] at hz ⊢
-    exact mem_map_of_mul_mem m.primeCompl hI (by rwa [map_natCast])
+    exact mem_map_of_algebraMap_mul_mem m.primeCompl hI (by rwa [map_natCast])
   have he0 : e 0 ∈ Ring.jacobson S :=
     hJ _ ((P.ideal_le_jacobson.trans (Ring.jacobson_le_of_isMaximal m)) (by simpa using hd))
   -- Transversality makes `d` distinguished near `m`: `δ(d) ∉ m`.
@@ -344,12 +325,12 @@ private theorem exists_isTransversalChain (hP : P.IsTransversal) (m : Ideal B) [
     simpa [v] using (IsLocalization.AtPrime.isUnit_to_map_iff S m _).mp this
   refine ⟨e, v, ⟨hp.out.two_le, fun z hz => ?_, fun z hz => ?_, hpd, hsucc, fun k => ?_,
     by simpa using hJ _ hpm, he0⟩, hspan⟩
-  · have := mem_map_of_mul_mem (L := ⊥) m.primeCompl (x := (p : B))
-      (fun a ha => hB.left (by simpa using ha)) (z := z) (by rw [map_natCast, hz]; exact zero_mem _)
-    simpa using this
+  · have : IsSMulRegular S (p : S) := map_natCast (algebraMap B S) p ▸
+      hP.isLeftRegular_natCast.isSMulRegular.of_isLocalization S m.primeCompl
+    exact IsSMulRegular.right_eq_zero_of_smul this hz
   · exact eq_zero_of_algebraMap_mul_eq_zero m ht htd (by simpa [e] using hz)
   · exact (IsLocalization.AtPrime.isUnit_to_map_iff S m _).mpr
-      ((frobenius_pow_mem_iff hm hpm k).not.mpr hδ)
+      ((frobenius_pow_mem_iff_of_natCast_mem hm hpm k).not.mpr hδ)
 
 namespace IsTransversal
 
@@ -360,7 +341,8 @@ include hP
 (Bhatt and Lurie, §2.2). -/
 theorem isLeftRegular_natCast_quotient_frobeniusIdeal (k : ℕ) :
     IsLeftRegular (p : B ⧸ frobeniusIdeal (frobenius p B) P.ideal k) := by
-  refine isLeftRegular_natCast_quotient_iff.mpr fun a ha =>
+  rw [← map_natCast (Ideal.Quotient.mk _)]
+  refine Ideal.Quotient.isLeftRegular_mk_iff.mpr fun a ha =>
     Ideal.mem_of_localization_maximal fun m _ => ?_
   obtain ⟨e, v, h, hspan⟩ := exists_isTransversalChain hP m
   have := mem_map_of_mem (algebraMap B (Localization.AtPrime m)) ha
@@ -389,11 +371,12 @@ theorem Ir_inf_frobeniusIdeal (r : ℕ) :
 (Bhatt and Lurie, §2.2). -/
 theorem isLeftRegular_natCast_quotient_Ir (r : ℕ) :
     IsLeftRegular (p : B ⧸ Ir (frobenius p B) P.ideal r) := by
-  refine isLeftRegular_natCast_quotient_iff.mpr fun a ha => ?_
+  rw [← map_natCast (Ideal.Quotient.mk _)]
+  refine Ideal.Quotient.isLeftRegular_mk_iff.mpr fun a ha => ?_
   rw [hP.Ir_eq_iInf] at ha ⊢
   simp only [Submodule.mem_iInf] at ha ⊢
-  exact fun s hs => isLeftRegular_natCast_quotient_iff.mp
-    (hP.isLeftRegular_natCast_quotient_frobeniusIdeal s) a (ha s hs)
+  exact fun s hs => Ideal.Quotient.isLeftRegular_mk_iff.mp (by
+    rw [map_natCast]; exact hP.isLeftRegular_natCast_quotient_frobeniusIdeal s) a (ha s hs)
 
 /-- For a transversal prism `(B, I)`, `φ^r(I) B + I_r = (p) + I_r`: the image of `φ^r(I) B` in
 `B ⧸ I_r` is generated by `p`. -/
