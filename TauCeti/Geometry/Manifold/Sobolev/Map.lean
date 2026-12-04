@@ -121,7 +121,7 @@ theorem _root_.ContMDiff.isSobolevMap [FiniteDimensional ℝ E] [BorelSpace E]
 
 /-- The identity of a manifold is a Sobolev map for every exponent. -/
 theorem isSobolevMap_id [FiniteDimensional ℝ E] [BorelSpace E]
-    [(volume : Measure E).IsAddHaarMeasure] [CompleteSpace E] :
+    [(volume : Measure E).IsAddHaarMeasure] :
     IsSobolevMap I I p (id : M → M) :=
   ⟨continuous_id, fun x ↦ ContDiffOn.memW1pLoc
     (((contDiffOn_id (s := (extChartAt I x).target)).congr fun _ hy ↦
