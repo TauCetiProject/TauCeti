@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Convex.Jensen
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Analysis.Optimization.Online.Regret
-import TauCeti.Analysis.Convex.Integral
 import TauCeti.Probability.Independence.CondExp
 
 /-!
@@ -125,7 +124,7 @@ theorem integral_risk_weightedAverage_le [IsProbabilityMeasure P] [NormedAddComm
     simpa using norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ fun z ↦
       (Real.norm_eq_abs _).trans_le (hfM y hy z))
   have hFconv : ConvexOn ℝ K fun y ↦ ∫ z, f y z ∂μ :=
-    convexOn_integral hK (ae_of_all _ hconv) fun y hy ↦
+    integral_convexOn_of_integrand_ae (f := fun z y ↦ f y z) hK (ae_of_all _ hconv) fun y hy ↦
       .of_bound hf.of_uncurry_left.aestronglyMeasurable M (ae_of_all _ (hfM y hy))
   have hrisk : ∀ t < T, Integrable (fun ω ↦ ∫ z, f (x t ω) z ∂μ) P := fun t ht ↦
     .of_bound (hFmeas.comp (hx' t ht)).aestronglyMeasurable M
