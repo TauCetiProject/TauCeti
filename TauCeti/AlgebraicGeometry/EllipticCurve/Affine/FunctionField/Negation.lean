@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Neg
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint.Reduction
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Translation.Automorphism
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.GenericPoint
 
 /-!
@@ -33,20 +33,25 @@ variable {F : Type*} [Field F] (W : Affine F)
 
 /-- Pullback by negation, as an automorphism of the function field over the coefficient field. -/
 noncomputable def negFunctionFieldEquiv : W.FunctionField ≃ₐ[F] W.FunctionField :=
-  AlgEquiv.ofBijective (negIsogeny W).fieldPullback
-    ⟨(negIsogeny W).fieldPullback.injective, (degree_eq_one_iff _).mp (degree_negIsogeny W)⟩
+  W.autGroupToAlgEquiv ⟨W.negVariableChange, W.negVariableChange_smul_self⟩
 
 /-- The automorphism induced by negation is the function-field pullback of the negation isogeny. -/
 theorem negFunctionFieldEquiv_apply (f : W.FunctionField) :
-    W.negFunctionFieldEquiv f = (negIsogeny W).fieldPullback f :=
-  (rfl)
+    W.negFunctionFieldEquiv f = (negIsogeny W).fieldPullback f := by
+  simp only [negFunctionFieldEquiv, autGroupToAlgEquiv_apply, Subgroup.coe_inv,
+    W.negVariableChange_inv, variableChangeIsogeny_negVariableChange]
 
 /-- Negating the curve twice fixes each rational function. -/
 @[simp]
 theorem negFunctionFieldEquiv_apply_apply (f : W.FunctionField) :
     W.negFunctionFieldEquiv (W.negFunctionFieldEquiv f) = f := by
-  rw [W.negFunctionFieldEquiv_apply, W.negFunctionFieldEquiv_apply, ← AlgHom.comp_apply,
-    ← comp_fieldPullback, negIsogeny_comp_negIsogeny, id_fieldPullback, AlgHom.id_apply]
+  let C : W.autGroup := ⟨W.negVariableChange, W.negVariableChange_smul_self⟩
+  have hC : C * C = 1 := Subtype.ext W.negVariableChange_mul_self
+  calc
+    W.negFunctionFieldEquiv (W.negFunctionFieldEquiv f) =
+        W.autGroupToAlgEquiv (C * C) f := by
+      rw [map_mul, AlgEquiv.mul_apply, negFunctionFieldEquiv]
+    _ = f := by rw [hC, map_one, AlgEquiv.one_apply]
 
 /-- Pullback by negation moves the place of a rational point to the place of its negative. -/
 @[simp]
