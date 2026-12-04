@@ -67,19 +67,23 @@ theorem ulift_iff : BalancedFlat A (ULift.{w} M) ↔ BalancedFlat A M := by
   let F := (moduleCatEquivModCat.{v} A).functor.obj (ModuleCat.of A M)
   rw [balancedFlat_iff_flat_singleObj, balancedFlat_iff_flat_singleObj,
     ← ModCat.flat_uliftFunctor_obj_iff.{v, u, 0, w} F]
-  refine ModCat.flat_iff_of_iso ?_
-  -- Both modules over `SingleObj Aᵐᵒᵖ` have value `ULift M`, on which `op a` acts as `a • -`.
-  have hobj := ModCat.uliftFunctor_obj_obj.{v, u, 0, w} F
-  generalize ModCat.uliftFunctor.{v, u, 0, w}.obj F = L at hobj ⊢
-  obtain ⟨G, hG⟩ := L
-  obtain rfl := hobj
-  refine ObjectProperty.isoMk _ (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ ?_)
+  -- Both modules over `SingleObj Aᵐᵒᵖ` have values identified with `M` through
+  -- `AddEquiv.ulift` and `ModCat.uliftFunctorObjEquiv`, and `op a` acts on both as `a • -`.
+  refine ModCat.flat_iff_of_iso (ObjectProperty.isoMk _ (NatIso.ofComponents (fun X ↦
+    (AddEquiv.ulift.trans (ModCat.uliftFunctorObjEquiv.{v, u, 0, w} F X)).toAddCommGrpIso)
+    fun f ↦ ?_))
   -- The action of `f`, with scalar `a`, is `a • -` on `ULift M` and the lift of `a • -` on `M`.
-  refine (Category.comp_id _).trans (Eq.trans ?_ (Category.id_comp _).symm)
-  rw [Functor.comp_map, moduleCatEquivModCat_functor_obj_obj_map,
+  refine AddCommGrpCat.ext fun x ↦ ?_
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
     moduleCatEquivModCat_functor_obj_obj_map]
-  ext ⟨x⟩
-  exact ULift.smul_down (ULift.up.{w} x) (MulOpposite.unop f.unop)
+  obtain ⟨x⟩ := x
+  -- Lower `a • ULift.up x` to `a • x`, then move the lifted action inside the equivalence.
+  refine (congrArg (ModCat.uliftFunctorObjEquiv.{v, u, 0, w} F _)
+    ((ULift.smul_down (ULift.up.{w} x) _).trans ?_)).trans
+      (ModCat.uliftFunctor_obj_map_uliftFunctorObjEquiv F f x).symm
+  -- What remains is `a • x = DistribSMul.toAddMonoidHom M a x`, true by definition.
+  rw [moduleCatEquivModCat_functor_obj_obj_map]
+  rfl
 
 /-- The universe lift of a flat module is flat. -/
 instance ulift [BalancedFlat A M] : BalancedFlat A (ULift.{w} M) :=
