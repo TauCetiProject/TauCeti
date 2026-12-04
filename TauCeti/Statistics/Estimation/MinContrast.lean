@@ -43,10 +43,10 @@ namespace TauCeti
 /-- **Consistency of minimum contrast estimators.** On a compact parameter set `Θ`, let the
 contrast process `U` separate every `α ∈ Θ` other than `θ₀` from `θ₀` asymptotically by
 `K α > 0` (for every `ε > 0` the measure of `U n α - U n θ₀ ≤ K α - ε` tends to `0`), and let its
-modulus of continuity on `Θ` be small with measure tending to one, all along a filter `l` on the
-index type. Then every family `θhat` that lies almost everywhere in `Θ` with contrast at most that
-at `θ₀` tends to `θ₀` in measure along `l`. When `θ₀ ∈ Θ`, this applies to every family of
-minimizers of the contrast over `Θ`; the usual case is `n : ℕ` along `atTop`. -/
+modulus of continuity on `Θ` be small outside events whose measure tends to `0`, all along
+a filter `l` on the index type. Then every family `θhat` that lies almost everywhere in `Θ`
+with contrast at most that at `θ₀` tends to `θ₀` in measure along `l`. When `θ₀ ∈ Θ`, this applies
+to every family of minimizers of the contrast over `Θ`; the usual case is `n : ℕ` along `atTop`. -/
 theorem tendstoInMeasure_of_isMinContrast {ι Ω E : Type*} [MeasurableSpace Ω]
     [PseudoMetricSpace E] {l : Filter ι} {μ : Measure Ω} {Θ : Set E} (hΘ : IsCompact Θ) {θ₀ : E}
     (U : ι → E → Ω → ℝ) (K : E → ℝ) (hK : ∀ α ∈ Θ, α ≠ θ₀ → 0 < K α)
