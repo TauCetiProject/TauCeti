@@ -20,7 +20,7 @@ For a ring homomorphism `ι : A →+* B` (such as `B⁺ → B_max`) and a subsem
 matrices of crystalline lattices: fixed-element lifting
 (`RingHom.exists_mem_subsemiring_of_pow_mul_eq`), `σ`-invariance and invertible lifting of
 `M⁻¹ * N` (`RingHom.map_inv_mul_eq_self_of_mul_map_eq`,
-`exists_transition_matrix_inv_of_mul_map_eq`, `exists_transition_matrix_of_isRegularPeriodRing`),
+`exists_transition_matrix_of_mul_map_eq`, `TauCeti.IsRegularPeriodRing.exists_transition_matrix`),
 Frobenius-twist invariance (`mul_map_map_eq_of_commute`), height product
 (`mul_eq_pow_smul_one_of_map_eq_pow_smul`), Galois scaling (`smul_mul_map_eq_of_map_eq_pow_smul`),
 and the Frobenius transition matrix `U.map φA = v ^ a • (U * F)`
@@ -71,7 +71,7 @@ variable {κ A B : Type*} [Semiring A] [Semiring B]
 /-- If `M, N` satisfy `R g * M.map (σ g) = M` and `R g * N.map (σ g) = N`, and `σ`-fixed elements
 lift to `S ⊆ A` along injective `ι`, then `M⁻¹ * N` and `N⁻¹ * M` lift to mutual inverses over
 `S`. -/
-theorem exists_transition_matrix_inv_of_mul_map_eq [Fintype κ] [DecidableEq κ] {G : Type*}
+theorem exists_transition_matrix_of_mul_map_eq [Fintype κ] [DecidableEq κ] {G : Type*}
     {ι : A →+* B} (hι : Function.Injective ι) {S : Subsemiring A} {σ : G → B →+* B}
     {R : G → Matrix κ κ B} {M N : (Matrix κ κ B)ˣ} (hM : ∀ g, R g * M.val.map (σ g) = M.val)
     (hN : ∀ g, R g * N.val.map (σ g) = N.val)
@@ -87,23 +87,6 @@ theorem exists_transition_matrix_inv_of_mul_map_eq [Fintype κ] [DecidableEq κ]
   refine ⟨Matrix.of X, Matrix.of X', hX_mem, hX'_mem, hXm, hX'm, Matrix.map_injective hι ?_,
     Matrix.map_injective hι ?_⟩ <;>
     simp [Matrix.map_mul, hXm, hX'm, mul_assoc]
-
-/-- Over a regular period ring `B` for `G` with invariant field `E`, the transition matrix
-`M⁻¹ * N` between two solutions of `R g * g(M) = M` lifts to an invertible matrix over `E`. -/
-theorem exists_transition_matrix_of_isRegularPeriodRing [Fintype κ] [DecidableEq κ]
-    {F E G B : Type*} [Field F] [Field E] [CommRing B] [Algebra F B] [Algebra E B]
-    [Monoid G] [MulSemiringAction G B] (h : IsRegularPeriodRing F E G B)
-    {R : G → Matrix κ κ B} {M N : (Matrix κ κ B)ˣ}
-    (hM : ∀ g, R g * M.val.map (MulSemiringAction.toRingHom G B g) = M.val)
-    (hN : ∀ g, R g * N.val.map (MulSemiringAction.toRingHom G B g) = N.val) :
-    ∃ X X' : Matrix κ κ E, X.map (algebraMap E B) = M⁻¹.val * N.val ∧
-      X'.map (algebraMap E B) = N⁻¹.val * M.val ∧ X' * X = 1 ∧ X * X' = 1 := by
-  have := h.isDomain
-  obtain ⟨X, X', -, -, hX, hX', h1, h2⟩ := exists_transition_matrix_inv_of_mul_map_eq
-    (S := ⊤) (algebraMap E B).injective hM hN fun b hb ↦ by
-      obtain ⟨e, he⟩ := h.exists_algebraMap_mul_eq one_ne_zero fun g ↦ by simpa using hb g
-      exact ⟨e, trivial, by simpa using he⟩
-  exact ⟨X, X', hX, hX', h1, h2⟩
 
 /-- If `φ` commutes with `σ` and fixes `R`, then `R * M.map σ = M` passes to `M.map φ`. -/
 theorem mul_map_map_eq_of_commute [Fintype κ] {φ σ : B →+* B} {R M : Matrix κ κ B}
@@ -175,3 +158,25 @@ theorem exists_map_eq_pow_smul_mul_of_map_eq_pow_smul [DecidableEq κ] {ι : A �
 end CommSemiring
 
 end TauCeti.PeriodMatrix
+
+namespace TauCeti.IsRegularPeriodRing
+
+/-- Over a regular period ring `B` for `G` with invariant field `E`, the transition matrix
+`M⁻¹ * N` between two solutions of `R g * g(M) = M` lifts to an invertible matrix over `E`. -/
+theorem exists_transition_matrix {κ F E G B : Type*} [Fintype κ] [DecidableEq κ]
+    [Field F] [Field E] [CommRing B] [Algebra F B] [Algebra E B]
+    [Monoid G] [MulSemiringAction G B] (h : IsRegularPeriodRing F E G B)
+    {R : G → Matrix κ κ B} {M N : (Matrix κ κ B)ˣ}
+    (hM : ∀ g, R g * M.val.map (MulSemiringAction.toRingHom G B g) = M.val)
+    (hN : ∀ g, R g * N.val.map (MulSemiringAction.toRingHom G B g) = N.val) :
+    ∃ X X' : Matrix κ κ E, X.map (algebraMap E B) = M⁻¹.val * N.val ∧
+      X'.map (algebraMap E B) = N⁻¹.val * M.val ∧ X' * X = 1 ∧ X * X' = 1 := by
+  have := h.isDomain
+  obtain ⟨X, X', -, -, hX, hX', h1, h2⟩ :=
+    PeriodMatrix.exists_transition_matrix_of_mul_map_eq
+      (S := ⊤) (algebraMap E B).injective hM hN fun b hb ↦ by
+        obtain ⟨e, he⟩ := h.exists_algebraMap_mul_eq one_ne_zero fun g ↦ by simpa using hb g
+        exact ⟨e, trivial, by simpa using he⟩
+  exact ⟨X, X', hX, hX', h1, h2⟩
+
+end TauCeti.IsRegularPeriodRing
