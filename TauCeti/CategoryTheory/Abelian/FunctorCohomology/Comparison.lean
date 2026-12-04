@@ -9,6 +9,9 @@ public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+public import TauCeti.Algebra.Category.ModuleCat.Basic
+public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
 /-!
 # Comparisons between cohomology theories of functors
@@ -187,5 +190,113 @@ lemma extComparison_whiskerRight_comp {φ ψ : C' ⥤ C} (η : φ ⟶ ψ) (β : 
   rw [extComparison_apply, extComparison_apply, ← Ext.mk₀_comp_mk₀,
     ← Ext.comp_assoc_of_third_deg_zero _ (Ext.mk₀ (whiskerRight η F)), h,
     Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀_assoc]
+
+/-! ### Module-valued coefficients -/
+
+variable {S : Type w} [CommRing S] {Φ : C ⥤ ModuleCat.{w} S} {Φ' : C' ⥤ ModuleCat.{w} S}
+  {a : S}
+
+/-- The map of abelian-group-valued coefficient functors induced by a map `β : φ ⋙ Φ ⟶ Φ'`
+of module-valued coefficient functors. -/
+abbrev moduleCoeffMap {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') :
+    φ ⋙ moduleCoeff Φ ⟶ moduleCoeff Φ' :=
+  Functor.whiskerRight β (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w})
+
+omit [HasExt (C ⥤ AddCommGrpCat.{w})] [HasExt (C' ⥤ AddCommGrpCat.{w})] in
+/-- The components of the coefficient map induced by `β` are the underlying additive maps
+of the components of `β`. -/
+@[simp]
+lemma moduleCoeffMap_app {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (A : C') :
+    (moduleCoeffMap β).app A =
+      (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}).map (β.app A) :=
+  rfl
+
+omit [HasExt (C ⥤ AddCommGrpCat.{w})] [HasExt (C' ⥤ AddCommGrpCat.{w})] in
+/-- The coefficient map induced by `β`, applied to an element, is the component of `β`
+applied to that element. -/
+@[simp]
+lemma moduleCoeffMap_app_apply {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (A : C')
+    (x : (φ ⋙ moduleCoeff Φ).obj A) :
+    (moduleCoeffMap β).app A x = (β.app A).hom x :=
+  rfl
+
+omit [HasExt (C ⥤ AddCommGrpCat.{w})] [HasExt (C' ⥤ AddCommGrpCat.{w})] in
+/-- The coefficient map induced by `β` commutes with the scalar endomorphisms: `β` is a map
+of module-valued functors, so each of its components is `S`-linear. -/
+lemma moduleCoeffMap_comp_smulHom {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') :
+    φ.whiskerLeft (moduleScalarAction Φ a).asHom ≫ moduleCoeffMap β =
+      moduleCoeffMap β ≫ (moduleScalarAction Φ' a).asHom := by
+  ext A x
+  -- `change` unfolds the applications of the whiskered maps and of the forgetful functor
+  -- to the pointwise maps; no rewrite lemma reaches through the `End` wrapper here.
+  change (β.app A).hom (((moduleScalarAction Φ a).asHom.app (φ.obj A)) x) =
+    ((moduleScalarAction Φ' a).asHom.app A) ((β.app A).hom x)
+  rw [moduleScalarAction_app_apply, moduleScalarAction_app_apply]
+  exact _root_.map_smul _ _ _
+
+/-- The comparison map `Extⁿ(N, Φ) → Extⁿ(N', Φ')` along `φ`, `β` and `α`, as an `S`-linear
+map between the cohomology groups with their scalar actions. -/
+noncomputable def extComparisonLinearMap {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (α : N' ⟶ φ ⋙ N)
+    (n : ℕ) :
+    TauCeti.Abelian.ExtWithAction (moduleScalarAction Φ) N n →ₗ[S]
+      TauCeti.Abelian.ExtWithAction (moduleScalarAction Φ') N' n where
+  toFun x := (TauCeti.Abelian.ExtWithAction.toExt _).symm
+    (extComparison φ (moduleCoeffMap β) α n (TauCeti.Abelian.ExtWithAction.toExt _ x))
+  map_add' x y := by
+    -- The field goal mentions the provided `toFun` unapplied; `change` beta-reduces it.
+    change (TauCeti.Abelian.ExtWithAction.toExt _).symm (extComparison φ (moduleCoeffMap β) α n
+        (TauCeti.Abelian.ExtWithAction.toExt _ (x + y))) = _
+    simp only [_root_.map_add]
+  map_smul' a x := by
+    have hsm : ∀ z : Ext N' (moduleCoeff Φ') n,
+        a • (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ')).symm z =
+          (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ')).symm (z.comp
+            (Ext.mk₀ (moduleScalarAction Φ' a).asHom) (add_zero n)) := by
+      intro z
+      apply (TauCeti.Abelian.ExtWithAction.toExt _).injective
+      rw [TauCeti.Abelian.ExtWithAction.toExt_smul, AddEquiv.apply_symm_apply,
+        AddEquiv.apply_symm_apply]
+    change (TauCeti.Abelian.ExtWithAction.toExt _).symm (extComparison φ (moduleCoeffMap β) α n
+        (TauCeti.Abelian.ExtWithAction.toExt _ (a • x))) =
+      a • (TauCeti.Abelian.ExtWithAction.toExt _).symm
+        (extComparison φ (moduleCoeffMap β) α n (TauCeti.Abelian.ExtWithAction.toExt _ x))
+    rw [hsm, TauCeti.Abelian.ExtWithAction.toExt_smul,
+      extComparison_comp_mk₀ φ (moduleCoeffMap_comp_smulHom β) α _]
+
+/-- The linear comparison map is the Ext comparison map, under the identification of
+cohomology groups with Ext groups. -/
+lemma extComparisonLinearMap_apply {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (α : N' ⟶ φ ⋙ N)
+    (n : ℕ) (x : TauCeti.Abelian.ExtWithAction (moduleScalarAction Φ) N n) :
+    TauCeti.Abelian.ExtWithAction.toExt _ (extComparisonLinearMap β α n x) =
+      extComparison φ (moduleCoeffMap β) α n (TauCeti.Abelian.ExtWithAction.toExt _ x) := by
+  have h : extComparisonLinearMap β α n x = (TauCeti.Abelian.ExtWithAction.toExt _).symm
+      (extComparison φ (moduleCoeffMap β) α n (TauCeti.Abelian.ExtWithAction.toExt _ x)) := rfl
+  rw [h, AddEquiv.apply_symm_apply]
+
+/-- Comparison maps commute with the connecting homomorphisms of the long exact sequences
+of two short exact sequences of coefficients related by a ladder `(β₁, β₂, γ)`. -/
+lemma extComparison_comp_extClass {φ : C' ⥤ C}
+    {S : ShortComplex (C ⥤ AddCommGrpCat.{w})} {S' : ShortComplex (C' ⥤ AddCommGrpCat.{w})}
+    (hS : S.ShortExact) (hS' : S'.ShortExact)
+    {β₁ : φ ⋙ S.X₁ ⟶ S'.X₁} {β₂ : φ ⋙ S.X₂ ⟶ S'.X₂} {γ : φ ⋙ S.X₃ ⟶ S'.X₃}
+    (h₁₂ : β₁ ≫ S'.f = (S.map ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).f ≫ β₂)
+    (h₂₃ : β₂ ≫ S'.g = (S.map ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).g ≫ γ)
+    (α : N' ⟶ φ ⋙ N) {n : ℕ} (x : Ext N S.X₃ n) :
+    extComparison φ β₁ α (n + 1) (x.comp hS.extClass rfl) =
+      (extComparison φ γ α n x).comp hS'.extClass rfl := by
+  classical
+  let F : (C ⥤ AddCommGrpCat.{w}) ⥤ (C' ⥤ AddCommGrpCat.{w}) :=
+    (whiskeringLeft C' C AddCommGrpCat.{w}).obj φ
+  let Ψ : S.map F ⟶ S' :=
+    { τ₁ := β₁, τ₂ := β₂, τ₃ := γ, comm₁₂ := h₁₂, comm₂₃ := h₂₃ }
+  have hnat : (hS.map_of_exact F).extClass.comp (Ext.mk₀ β₁) (add_zero 1) =
+      (Ext.mk₀ γ).comp hS'.extClass (zero_add 1) :=
+    ShortComplex.ShortExact.extClass_naturality (hS.map_of_exact F) hS' Ψ
+  have hext : hS.extClass.mapExactFunctor F = (hS.map_of_exact F).extClass :=
+    Ext.mapExactFunctor_extClass ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) hS
+  rw [extComparison_apply, extComparison_apply, Ext.mapExactFunctor_comp, hext]
+  rw [Ext.comp_assoc_of_third_deg_zero, hnat, ← Ext.comp_assoc_of_second_deg_zero,
+    ← Ext.comp_assoc]
+  omega
 
 end CategoryTheory.Functor

@@ -63,6 +63,21 @@ open CategoryTheory Abelian Function TauCeti TauCeti.Abelian
 
 universe t t' w v u u'
 
+namespace TauCeti
+
+/-- A type `M` with an action of `R` is *`c`-divisible* if multiplication by `c` is surjective
+on `M`. -/
+def IsSMulDivisible {R : Type*} (c : R) (M : Type*) [SMul R M] : Prop :=
+  Function.Surjective (c • · : M → M)
+
+/-- The defining property of `c`-divisibility, stated as an `Iff` so that it can be used
+from other modules. -/
+theorem isSMulDivisible_iff {R : Type*} (c : R) (M : Type*) [SMul R M] :
+    IsSMulDivisible c M ↔ Function.Surjective (c • · : M → M) :=
+  Iff.rfl
+
+end TauCeti
+
 namespace CategoryTheory.Functor
 
 variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
@@ -70,22 +85,18 @@ variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
   {S : Type w} [CommRing S] {Φ : C ⥤ ModuleCat.{w} S} {Φ' : C' ⥤ ModuleCat.{w} S}
   {N : C ⥤ AddCommGrpCat.{w}} {N' : C' ⥤ AddCommGrpCat.{w}} {a : S}
 
-/-- The functor of abelian groups underlying a functor `Φ : C ⥤ ModuleCat S` of module-valued
-coefficients. -/
-abbrev moduleCoeff (Φ : C ⥤ ModuleCat.{w} S) : C ⥤ AddCommGrpCat.{w} :=
-  Φ ⋙ forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}
-
 /-- A function `f : A → B`, where `A` carries an action of `R`, is a *reduction modulo `m`* if
 it is surjective and `f x = 0` exactly when `x` is a multiple of `m`. This is the notion of
 that name in the source formalization; it is unrelated to `TauCeti.IsReductionMod`, which
 concerns ring homomorphisms. -/
 def IsReductionMod {R A B : Type*} [SMul R A] [Zero B] (m : R) (f : A → B) : Prop :=
-  Surjective f ∧ Exact (m • ·) f
+  Function.Surjective f ∧ Function.Exact (m • ·) f
 
-/-- A type `M` with an action of `R` is *`c`-divisible* if multiplication by `c` is surjective
-on `M`. -/
-def IsSMulDivisible {R : Type*} (c : R) (M : Type*) [SMul R M] : Prop :=
-  Surjective (c • · : M → M)
+/-- The defining property of a reduction modulo `m`, stated as an `Iff` so that it can be
+used from other modules. -/
+theorem isReductionMod_iff {R A B : Type*} [SMul R A] [Zero B] (m : R) (f : A → B) :
+    IsReductionMod m f ↔ Function.Surjective f ∧ Function.Exact (m • ·) f :=
+  Iff.rfl
 
 /-- The sequence `0 → Φ → Φ → G → 0` whose first map is multiplication by `a` on the
 coefficients `Φ` and whose second map is `q` is short exact. -/
@@ -93,28 +104,34 @@ def ModShortExact (a : S) {G : C ⥤ AddCommGrpCat.{w}} (q : moduleCoeff Φ ⟶ 
   ∃ zero_comp : (moduleScalarAction Φ a).asHom ≫ q = 0,
     (ShortComplex.mk (moduleScalarAction Φ a).asHom q zero_comp).ShortExact
 
+omit [HasExt (C ⥤ AddCommGrpCat)] in
+/-- The defining property of the mod-`a` short exact sequence, stated as an `Iff` so that
+it can be used from other modules. -/
+theorem modShortExact_iff {G : C ⥤ AddCommGrpCat.{w}} (q : moduleCoeff Φ ⟶ G) :
+    ModShortExact a q ↔ ∃ zero_comp : (moduleScalarAction Φ a).asHom ≫ q = 0,
+      (ShortComplex.mk (moduleScalarAction Φ a).asHom q zero_comp).ShortExact :=
+  Iff.rfl
+
 /-! ### The mod-`a` short exact sequence -/
 
 omit [HasExt (C ⥤ AddCommGrpCat)] in
-/-- If every `Φ A` is `m`-torsion-free and `q` is a reduction modulo `m` at every `A`, then
-`0 → Φ → Φ → G → 0` is short exact, the first map being multiplication by `m`. -/
+/-- If every `Φ A` is `b`-torsion-free and `q` is a reduction modulo `b` at every `A`, then
+`0 → Φ → Φ → G → 0` is short exact, the first map being multiplication by `b`. -/
 theorem modShortExact_of_isSMulRegular_of_isReductionMod {G : C ⥤ AddCommGrpCat.{w}}
-    {q : moduleCoeff Φ ⟶ G} {m : ℕ}
-    (h_regular : ∀ A : C, IsSMulRegular (Φ.obj A) m)
-    (h_reduction : ∀ A : C, IsReductionMod m (q.app A : Φ.obj A → G.obj A)) :
-    ModShortExact (m : S) q := by
+    {q : moduleCoeff Φ ⟶ G} {b : S}
+    (h_regular : ∀ A : C, IsSMulRegular (Φ.obj A) b)
+    (h_reduction : ∀ A : C, IsReductionMod b (fun x : Φ.obj A ↦ (q.app A) x)) :
+    ModShortExact b q := by
   have h_act (A : C) (x : Φ.obj A) :
-      ((moduleScalarAction Φ (m : S)).asHom.app A) x = m • x := by
-    have h1 : ((moduleScalarAction Φ (m : S)).asHom.app A) x = (m : S) • x := by
-      rw [moduleScalarAction_app]
-      rfl
-    rw [h1]
-    exact Nat.cast_smul_eq_nsmul S m x
-  have h_zero : (moduleScalarAction Φ (m : S)).asHom ≫ q = 0 := by
+      ((moduleScalarAction Φ b).asHom.app A) x = b • x :=
+    moduleScalarAction_app_apply Φ b A x
+  have h_zero : (moduleScalarAction Φ b).asHom ≫ q = 0 := by
     ext A x
-    change (q.app A) (((moduleScalarAction Φ (m : S)).asHom.app A) x) = 0
+    -- `change` unfolds the application of the composite morphism to its pointwise form;
+    -- the composite's hom is not a rewrite normal form here.
+    change (q.app A) (((moduleScalarAction Φ b).asHom.app A) x) = 0
     rw [h_act]
-    exact ((h_reduction A).2 (m • x)).2 ⟨x, rfl⟩
+    exact ((h_reduction A).2 _).2 ⟨x, rfl⟩
   refine ⟨h_zero, ShortComplex.shortExact_of_forall_function_exact ?_ ?_ ?_⟩
   · intro A x y hxy
     exact h_regular A (by rwa [h_act A x, h_act A y] at hxy)
@@ -125,7 +142,7 @@ theorem modShortExact_of_isSMulRegular_of_isReductionMod {G : C ⥤ AddCommGrpCa
       exact ⟨y, by rw [h_act]; exact hy⟩
     · rintro ⟨y, hy⟩
       rw [← hy, h_act]
-      exact ((h_reduction A).2 (m • y)).2 ⟨y, rfl⟩
+      exact ((h_reduction A).2 _).2 ⟨y, rfl⟩
   · intro A
     exact (h_reduction A).1
 
@@ -133,9 +150,10 @@ omit [HasExt (C ⥤ AddCommGrpCat)] in
 /-- `modShortExact_of_isSMulRegular_of_isReductionMod` with both conditions in one
 hypothesis. -/
 theorem modShortExact_of_isReductionMod {G : C ⥤ AddCommGrpCat.{w}}
-    {q : moduleCoeff Φ ⟶ G} {m : ℕ}
-    (h : ∀ A : C, IsSMulRegular (Φ.obj A) m ∧ IsReductionMod m (q.app A : Φ.obj A → G.obj A)) :
-    ModShortExact (m : S) q :=
+    {q : moduleCoeff Φ ⟶ G} {b : S}
+    (h : ∀ A : C, IsSMulRegular (Φ.obj A) b ∧
+      IsReductionMod b (fun x : Φ.obj A ↦ (q.app A) x)) :
+    ModShortExact b q :=
   modShortExact_of_isSMulRegular_of_isReductionMod (fun A ↦ (h A).1) fun A ↦ (h A).2
 
 /-- A class of `Extⁿ(N, Φ)` killed by the reduction `q` modulo `a` is a multiple of `a`. -/
@@ -147,6 +165,9 @@ theorem ModShortExact.exists_smul_eq_of_push_eq_zero {G : C ⥤ AddCommGrpCat.{w
   obtain ⟨zero_comp, h_short⟩ := h_exact
   obtain ⟨y, hy⟩ := Abelian.Ext.covariant_sequence_exact₂ N h_short
     (ExtWithAction.toExt _ x) hx
+  -- The exactness lemma states its witness over the short complex's first object, which is
+  -- `moduleCoeff Φ` by the definition of the complex; the ascription records this
+  -- identification so that the scalar action on cohomology applies to `y`.
   set y' : ExtWithAction (moduleScalarAction Φ) N n := y
   refine ⟨y', ?_⟩
   apply (ExtWithAction.toExt _).injective
@@ -154,21 +175,6 @@ theorem ModShortExact.exists_smul_eq_of_push_eq_zero {G : C ⥤ AddCommGrpCat.{w
   exact hy
 
 /-! ### Derived completeness of cohomology -/
-
-/-- The inverse of the telescope map commutes with postcomposition by a linear map. -/
-private lemma telescope_symm_compLeft {M M' : Type*} [AddCommGroup M] [Module S M]
-    [AddCommGroup M'] [Module S M'] {f : S} (hM : Bijective (telescope M f))
-    (hM' : Bijective (telescope M' f)) (u : M →ₗ[S] M') (s : ℕ → M) :
-    (LinearEquiv.ofBijective (telescope M' f) hM').symm (fun j ↦ u (s j)) =
-      fun j ↦ u ((LinearEquiv.ofBijective (telescope M f) hM).symm s j) := by
-  apply (LinearEquiv.ofBijective (telescope M' f) hM').injective
-  rw [LinearEquiv.apply_symm_apply]
-  funext j
-  change u (s j) = telescope M' f
-    (fun j ↦ u ((LinearEquiv.ofBijective (telescope M f) hM).symm s j)) j
-  rw [telescope_apply_compLeft]
-  congr 1
-  exact (congrFun ((LinearEquiv.ofBijective (telescope M f) hM).apply_symm_apply s) j).symm
 
 omit [HasExt (C ⥤ AddCommGrpCat)] in
 /-- Injectivity of the telescope map on sequences of morphisms `N ⟶ Φ`: a sequence killed
@@ -179,9 +185,8 @@ private lemma injective_telescope_hom {f : S} (hf : f ∈ Ideal.span {a})
       g j - g (j + 1) ≫ (moduleScalarAction Φ f).asHom := by
   classical
   have h_act (A : C) (x : Φ.obj A) :
-      ((moduleScalarAction Φ f).asHom.app A) x = f • x := by
-    rw [moduleScalarAction_app]
-    rfl
+      ((moduleScalarAction Φ f).asHom.app A) x = f • x :=
+    moduleScalarAction_app_apply Φ f A x
   intro g₁ g₂ h
   funext j
   ext A x
@@ -212,9 +217,8 @@ private lemma surjective_telescope_hom {f : S} (hf : f ∈ Ideal.span {a})
   set e : ∀ A : C, (ℕ → Φ.obj A) ≃ₗ[S] (ℕ → Φ.obj A) :=
     fun A ↦ LinearEquiv.ofBijective (telescope (Φ.obj A) f) ((hΦ A).bijective hf)
   have h_act (A : C) (x : Φ.obj A) :
-      ((moduleScalarAction Φ f).asHom.app A) x = f • x := by
-    rw [moduleScalarAction_app]
-    rfl
+      ((moduleScalarAction Φ f).asHom.app A) x = f • x :=
+    moduleScalarAction_app_apply Φ f A x
   intro h
   let g : ℕ → (N ⟶ moduleCoeff Φ) := fun j ↦
     { app := fun A ↦ AddCommGrpCat.ofHom
@@ -231,6 +235,9 @@ private lemma surjective_telescope_hom {f : S} (hf : f ∈ Ideal.span {a})
       naturality := by
         intro A B φ
         ext x
+        -- `change` unfolds the applications of the two composite morphisms to the
+        -- pointwise telescope-inverse expressions; the composites' homs are not a
+        -- rewrite normal form here.
         change (e B).symm (fun k ↦ (h k).app B ((N.map φ) x)) j =
           (Φ.map φ).hom ((e A).symm (fun k ↦ (h k).app A x) j)
         rw [show (fun k ↦ (h k).app B ((N.map φ) x)) =
@@ -241,6 +248,7 @@ private lemma surjective_telescope_hom {f : S} (hf : f ∈ Ideal.span {a})
   refine ⟨g, funext fun j ↦ ?_⟩
   ext A x
   have hg (i : ℕ) : ((g i).app A) x = (e A).symm (fun k ↦ (h k).app A x) i := rfl
+  -- `change` unfolds the application of the difference of the two morphisms pointwise.
   change ((g j).app A) x - ((moduleScalarAction Φ f).asHom.app A) (((g (j + 1)).app A) x) =
     ((h j).app A) x
   rw [hg, hg, h_act]
@@ -271,6 +279,9 @@ private lemma bijective_telescope_extWithAction_zero {f : S} (hf : f ∈ Ideal.s
   let E : (ℕ → ExtWithAction (moduleScalarAction Φ) N 0) ≃ (ℕ → (N ⟶ moduleCoeff Φ)) :=
     Equiv.piCongrRight fun _ ↦
       ((ExtWithAction.toExt (moduleScalarAction Φ)).trans Ext.addEquiv₀).toEquiv
+  -- The identification `E` is the composite of the two wrappers `toExt` and `addEquiv₀`;
+  -- its pointwise form is a definitional unfolding of the wrappers, recorded by `change`
+  -- and the `rfl` identification below, since no rewrite lemma crosses the wrappers.
   have hE : ∀ (x : ℕ → ExtWithAction (moduleScalarAction Φ) N 0) (j : ℕ),
       E x j = Ext.addEquiv₀ (ExtWithAction.toExt (moduleScalarAction Φ) (x j)) := by
     intro x j
@@ -290,6 +301,7 @@ private lemma bijective_telescope_extWithAction_zero {f : S} (hf : f ∈ Ideal.s
         g j - g (j + 1) ≫ (moduleScalarAction Φ f).asHom) (E x) := by
     intro x
     funext j
+    -- `change` beta-reduces the application of the telescope-shaped lambda on the right.
     change E (telescope _ f x) j =
       E x j - E x (j + 1) ≫ (moduleScalarAction Φ f).asHom
     rw [hE, hE, hE, telescope_apply, _root_.map_sub, ExtWithAction.toExt_smul,
@@ -305,11 +317,11 @@ private lemma bijective_telescope_extWithAction_zero {f : S} (hf : f ∈ Ideal.s
   exact (E.bijective.of_comp_iff' _).1 hcomp
 
 /-- (a) If every value of `Φ` is derived `a`-complete, then every cohomology group
-`Extⁿ(N, Φ)` is derived `a`-complete. The proof is by induction on `n`: degree `0` is
-`bijective_telescope_extWithAction_zero`, and the induction step shifts dimension along a
-projective presentation of `N`, using that derived completeness passes to quotients. The
-two size hypotheses are what the projective presentation of a functor consumes: coproducts
-in `AddCommGrpCat` over the objects and the morphisms of `C`. -/
+`Extⁿ(N, Φ)` is derived `a`-complete: derived completeness of the coefficients passes to
+functor cohomology in every degree. This is the completeness input that the adic
+comparison step `IsExtComparisonBijective.of_mod` consumes. The two size hypotheses are
+what the projective presentation of a functor consumes: coproducts in `AddCommGrpCat`
+over the objects and the morphisms of `C`. -/
 theorem isDerivedComplete_extWithAction
     [Limits.HasColimitsOfShape (Discrete C) AddCommGrpCat.{w}]
     [∀ a b : C, Limits.HasCoproductsOfShape (a ⟶ b) AddCommGrpCat.{w}]
@@ -325,6 +337,10 @@ theorem isDerivedComplete_extWithAction
       exact isDerivedComplete_iff.mpr
         (fun f hf ↦ bijective_telescope_extWithAction_zero hf hΦ N)
     | succ n ih =>
+      -- Dimension shifting: for a projective presentation `0 → K → P → N → 0`, the
+      -- connecting homomorphism identifies `Extⁿ⁺¹(N, Φ)` with the quotient of
+      -- `Extⁿ(K, Φ)` by the image of `Extⁿ(P, Φ)`, and derived completeness passes to
+      -- that quotient (`IsDerivedComplete.quotient_range`).
       intro N
       classical
       obtain ⟨pres⟩ :=
@@ -365,88 +381,6 @@ theorem isDerivedComplete_extWithAction
   exact key n N
 
 /-! ### The adic step -/
-
-/-- The map of abelian-group-valued coefficient functors induced by a map `β : φ ⋙ Φ ⟶ Φ'`
-of module-valued coefficient functors. -/
-def moduleCoeffMap {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') :
-    φ ⋙ moduleCoeff Φ ⟶ moduleCoeff Φ' :=
-  Functor.whiskerRight β (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w})
-
-omit [HasExt (C ⥤ AddCommGrpCat)] [HasExt (C' ⥤ AddCommGrpCat)] in
-/-- The coefficient map induced by `β` commutes with the scalar endomorphisms: `β` is a map
-of module-valued functors, so each of its components is `S`-linear. -/
-lemma moduleCoeffMap_comp_smulHom {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') :
-    φ.whiskerLeft (moduleScalarAction Φ a).asHom ≫ moduleCoeffMap β =
-      moduleCoeffMap β ≫ (moduleScalarAction Φ' a).asHom := by
-  ext A x
-  change (β.app A).hom (((moduleScalarAction Φ a).asHom.app (φ.obj A)) x) =
-    ((moduleScalarAction Φ' a).asHom.app A) ((β.app A).hom x)
-  rw [moduleScalarAction_app, moduleScalarAction_app]
-  exact _root_.map_smul _ _ _
-
-/-- The comparison map `Extⁿ(N, Φ) → Extⁿ(N', Φ')` along `φ`, `β` and `α`, as an `S`-linear
-map between the cohomology groups with their scalar actions. -/
-noncomputable def extComparisonLinearMap {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (α : N' ⟶ φ ⋙ N)
-    (n : ℕ) :
-    ExtWithAction (moduleScalarAction Φ) N n →ₗ[S]
-      ExtWithAction (moduleScalarAction Φ') N' n where
-  toFun x := (ExtWithAction.toExt _).symm
-    (extComparison φ (moduleCoeffMap β) α n (ExtWithAction.toExt _ x))
-  map_add' x y := by
-    change (ExtWithAction.toExt _).symm (extComparison φ (moduleCoeffMap β) α n
-        (ExtWithAction.toExt _ (x + y))) = _
-    simp only [_root_.map_add]
-  map_smul' a x := by
-    have hsm : ∀ z : Ext N' (moduleCoeff Φ') n,
-        a • (ExtWithAction.toExt (moduleScalarAction Φ')).symm z =
-          (ExtWithAction.toExt (moduleScalarAction Φ')).symm (z.comp
-            (Ext.mk₀ (moduleScalarAction Φ' a).asHom) (add_zero n)) := by
-      intro z
-      apply (ExtWithAction.toExt _).injective
-      rw [ExtWithAction.toExt_smul, AddEquiv.apply_symm_apply,
-        AddEquiv.apply_symm_apply]
-    change (ExtWithAction.toExt _).symm (extComparison φ (moduleCoeffMap β) α n
-        (ExtWithAction.toExt _ (a • x))) =
-      a • (ExtWithAction.toExt _).symm
-        (extComparison φ (moduleCoeffMap β) α n (ExtWithAction.toExt _ x))
-    rw [hsm, ExtWithAction.toExt_smul,
-      extComparison_comp_mk₀ φ (moduleCoeffMap_comp_smulHom β) α _]
-
-/-- The linear comparison map is the Ext comparison map, under the identification of
-cohomology groups with Ext groups. -/
-lemma extComparisonLinearMap_apply {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (α : N' ⟶ φ ⋙ N)
-    (n : ℕ) (x : ExtWithAction (moduleScalarAction Φ) N n) :
-    ExtWithAction.toExt _ (extComparisonLinearMap β α n x) =
-      extComparison φ (moduleCoeffMap β) α n (ExtWithAction.toExt _ x) := by
-  have h : extComparisonLinearMap β α n x = (ExtWithAction.toExt _).symm
-      (extComparison φ (moduleCoeffMap β) α n (ExtWithAction.toExt _ x)) := rfl
-  rw [h, AddEquiv.apply_symm_apply]
-
-/-- Comparison maps commute with the connecting homomorphisms of the long exact sequences
-of two short exact sequences of coefficients related by a ladder `(β₁, β₂, γ)`. -/
-private lemma extComparison_comp_extClass {φ : C' ⥤ C}
-    {S : ShortComplex (C ⥤ AddCommGrpCat.{w})} {S' : ShortComplex (C' ⥤ AddCommGrpCat.{w})}
-    (hS : S.ShortExact) (hS' : S'.ShortExact)
-    {β₁ : φ ⋙ S.X₁ ⟶ S'.X₁} {β₂ : φ ⋙ S.X₂ ⟶ S'.X₂} {γ : φ ⋙ S.X₃ ⟶ S'.X₃}
-    (h₁₂ : β₁ ≫ S'.f = (S.map ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).f ≫ β₂)
-    (h₂₃ : β₂ ≫ S'.g = (S.map ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).g ≫ γ)
-    (α : N' ⟶ φ ⋙ N) {n : ℕ} (x : Ext N S.X₃ n) :
-    extComparison φ β₁ α (n + 1) (x.comp hS.extClass rfl) =
-      (extComparison φ γ α n x).comp hS'.extClass rfl := by
-  classical
-  let F : (C ⥤ AddCommGrpCat.{w}) ⥤ (C' ⥤ AddCommGrpCat.{w}) :=
-    (whiskeringLeft C' C AddCommGrpCat.{w}).obj φ
-  let Ψ : S.map F ⟶ S' :=
-    { τ₁ := β₁, τ₂ := β₂, τ₃ := γ, comm₁₂ := h₁₂, comm₂₃ := h₂₃ }
-  have hnat : (hS.map_of_exact F).extClass.comp (Ext.mk₀ β₁) (add_zero 1) =
-      (Ext.mk₀ γ).comp hS'.extClass (zero_add 1) :=
-    ShortComplex.ShortExact.extClass_naturality (hS.map_of_exact F) hS' Ψ
-  have hext : hS.extClass.mapExactFunctor F = (hS.map_of_exact F).extClass :=
-    Ext.mapExactFunctor_extClass ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) hS
-  rw [extComparison_apply, extComparison_apply, Ext.mapExactFunctor_comp, hext]
-  rw [Ext.comp_assoc_of_third_deg_zero, hnat, ← Ext.comp_assoc_of_second_deg_zero,
-    ← Ext.comp_assoc]
-  omega
 
 /-- (c) The adic step. Let `0 → Φ → Φ → G → 0` and `0 → Φ' → Φ' → G' → 0` be the mod-`a`
 short exact sequences, let `β : φ ⋙ Φ ⟶ Φ'` induce `γ : φ ⋙ G ⟶ G'` on the quotients, and
@@ -552,6 +486,7 @@ theorem IsExtComparisonBijective.of_mod {φ : C' ⥤ C} {G : C ⥤ AddCommGrpCat
             ExtWithAction.toExt _ x.val := by
       cases n with
       | zero => exact ⟨z, injA'₀ (by
+          -- `change` beta-reduces the injective map's lambda application.
           change (extComparison φ (moduleCoeffMap β) α 0 z).comp
               (Ext.mk₀ (moduleScalarAction Φ' a).asHom) (add_zero 0) =
             (0 : Ext N' (moduleCoeff Φ') 0).comp
@@ -571,6 +506,7 @@ theorem IsExtComparisonBijective.of_mod {φ : C' ⥤ C} {G : C ⥤ AddCommGrpCat
       rw [extComparisonLinearMap_apply, AddEquiv.apply_symm_apply, map_zero]
       exact hv0
     · apply Subtype.ext
+      -- `change` unfolds the submodule's scalar action to the ambient one.
       change a • (ExtWithAction.toExt _).symm v = x.val
       apply (ExtWithAction.toExt _).injective
       rw [ExtWithAction.toExt_smul, AddEquiv.apply_symm_apply]

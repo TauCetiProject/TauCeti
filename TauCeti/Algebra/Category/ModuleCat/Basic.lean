@@ -75,4 +75,11 @@ theorem moduleScalarAction_app {C : Type u} [Category.{v} C] {S : Type*} [Ring S
     (Φ : C ⥤ ModuleCat.{w} S) (s : S) (c : C) :
     (moduleScalarAction Φ s).asHom.app c = ((Φ.obj c).smul s).asHom := by rfl
 
+/-- Evaluation of `moduleScalarAction` on an element is the scalar multiplication. -/
+theorem moduleScalarAction_app_apply {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    (Φ : C ⥤ ModuleCat.{w} S) (s : S) (c : C) (x : Φ.obj c) :
+    ((moduleScalarAction Φ s).asHom.app c) x = s • x := by
+  rw [moduleScalarAction_app]
+  rfl
+
 end CategoryTheory.Functor
