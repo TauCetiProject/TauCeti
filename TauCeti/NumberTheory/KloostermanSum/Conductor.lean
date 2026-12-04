@@ -7,8 +7,8 @@ module
 
 public import Mathlib.RingTheory.Multiplicity
 public import TauCeti.Data.Nat.Factorization.OddExponentPart
-import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.Data.Nat.Factorization.Basic
+import TauCeti.Data.Nat.Interval
 
 /-!
 # Degrees and conductors of the symmetric-power moments of Kloosterman sums
@@ -58,6 +58,9 @@ of `9` is `3`, and the even conductor at `k = 6` is `3`.
   `(k + 1)/2 − |Θ⁺_p| − |Θ⁻_p|`.
 * `TauCeti.kloostermanMomentDegree_of_even`: for even `k` the degree is `k/2 − ⌊k/(2p)⌋` at every
   `p`, including `p = 2`, where `k/2 − ⌊k/4⌋ = ⌊(k + 2)/4⌋`.
+* `TauCeti.factorization_kloostermanOddConductor`, `TauCeti.factorization_kloostermanEvenConductor`:
+  the exponent of a prime `q` in the conductors is `|Θ⁻_q|`, respectively `⌊k/(2q)⌋`, for odd `q`,
+  and `0` for `q = 2`.
 * `TauCeti.kloostermanOddConductor_eq_prod_oddExpPart`: the odd conductor is the product of the
   squarefree parts `Nat.oddExpPart 1 j` of the odd `j ≤ k`.
 * `TauCeti.kloostermanEvenConductor_eq_prod_prod_primeFactors`: the even conductor is the
@@ -139,15 +142,8 @@ theorem kloostermanThetaPlus_union_kloostermanThetaMinus (hp : p ≠ 0) :
 theorem card_kloostermanThetaPlus_add_card_kloostermanThetaMinus (hp : p ≠ 0) :
     #(kloostermanThetaPlus k p) + #(kloostermanThetaMinus k p) = (k + p) / (2 * p) := by
   rw [← card_union_of_disjoint (disjoint_kloostermanThetaPlus_kloostermanThetaMinus k p),
-    kloostermanThetaPlus_union_kloostermanThetaMinus hp]
-  -- there are `⌊n/2⌋` odd numbers below `n`
-  have hodd (n : ℕ) : #((range n).filter Odd) = n / 2 := by
-    have h := Nat.count_modEq_card n two_pos 1
-    simp only [Nat.count_eq_card_filter_range, show ¬ 1 % 2 < n % 2 by omega, ite_false,
-      add_zero] at h
-    rw [← h]
-    exact congrArg card (filter_congr fun x _ ↦ Nat.odd_iff)
-  rw [hodd, ← Nat.add_div_right k (Nat.pos_of_ne_zero hp), Nat.div_div_eq_div_mul, mul_comm]
+    kloostermanThetaPlus_union_kloostermanThetaMinus hp, Nat.card_filter_odd_range,
+    ← Nat.add_div_right k (Nat.pos_of_ne_zero hp), Nat.div_div_eq_div_mul, mul_comm]
 
 /-! ### The degree of the moment generating series -/
 
@@ -217,6 +213,49 @@ noncomputable def kloostermanOddConductor (k : ℕ) : ℕ :=
 def kloostermanEvenConductor (k : ℕ) : ℕ :=
   ∏ p ∈ (range (k + 1)).filter (fun p ↦ p.Prime ∧ p ≠ 2), p ^ (k / (2 * p))
 
+/-- A product `∏_{p ≤ k odd prime} p^{e(p)}` has exponent `e(q)` at an odd prime `q` and `0`
+elsewhere, provided `e` vanishes beyond `k`. -/
+private theorem factorization_prod_pow_oddPrime (k : ℕ) (e : ℕ → ℕ) (he : ∀ q, k < q → e q = 0)
+    (q : ℕ) :
+    (∏ p ∈ (range (k + 1)).filter (fun p ↦ p.Prime ∧ p ≠ 2), p ^ e p).factorization q =
+      if q.Prime ∧ q ≠ 2 then e q else 0 := by
+  rw [Nat.factorization_prod fun p hp ↦ pow_ne_zero _ (mem_filter.mp hp).2.1.ne_zero,
+    sum_apply', sum_congr rfl fun p hp ↦ by
+      rw [(mem_filter.mp hp).2.1.factorization_pow, Finsupp.single_apply], sum_ite_eq']
+  simp only [mem_filter, mem_range, Nat.lt_succ_iff]
+  by_cases hqk : q ≤ k
+  · simp [hqk]
+  · simp [hqk, he q (by omega)]
+
+theorem kloostermanOddConductor_ne_zero (k : ℕ) : kloostermanOddConductor k ≠ 0 :=
+  prod_ne_zero_iff.mpr fun _ hp ↦ pow_ne_zero _ (mem_filter.mp hp).2.1.ne_zero
+
+theorem kloostermanEvenConductor_ne_zero (k : ℕ) : kloostermanEvenConductor k ≠ 0 :=
+  prod_ne_zero_iff.mpr fun _ hp ↦ pow_ne_zero _ (mem_filter.mp hp).2.1.ne_zero
+
+/-- The exponent of a prime `q` in the odd conductor is `|Θ⁻_q|` for odd `q`, and `0` for
+`q = 2` [FSY, (5.14)]. -/
+theorem factorization_kloostermanOddConductor (k q : ℕ) :
+    (kloostermanOddConductor k).factorization q =
+      if q.Prime ∧ q ≠ 2 then #(kloostermanThetaMinus k q) else 0 := by
+  refine factorization_prod_pow_oddPrime k _ (fun q hq ↦ ?_) q
+  refine card_eq_zero.mpr (filter_false_of_mem fun a _ ⟨ha, _, _⟩ ↦ ?_)
+  have := Nat.le_mul_of_pos_left q ha.pos
+  omega
+
+/-- The exponent of a prime `q` in the even conductor is `⌊k/(2q)⌋` for odd `q`, and `0` for
+`q = 2` [FSY, §5.1.4]. -/
+theorem factorization_kloostermanEvenConductor (k q : ℕ) :
+    (kloostermanEvenConductor k).factorization q =
+      if q.Prime ∧ q ≠ 2 then k / (2 * q) else 0 :=
+  factorization_prod_pow_oddPrime k _ (fun q hq ↦ Nat.div_eq_of_lt (by omega)) q
+
+/-- For a prime `p` and `a ≠ 0`, the `p`-adic valuation of `a p` is `v_p(a) + 1`. -/
+private theorem factorization_mul_self_apply (hp : p.Prime) (ha : a ≠ 0) :
+    (a * p).factorization p = multiplicity p a + 1 := by
+  rw [Nat.factorization_mul ha hp.ne_zero, Finsupp.add_apply, hp.factorization_self,
+    Nat.factorization_def a hp]
+
 /-- Multiplication by an odd prime `p` matches `Θ⁻_p` with the odd `j ≤ k` of odd `p`-adic
 valuation. -/
 private theorem card_kloostermanThetaMinus_eq_card_filter (hp : p.Prime) (hp2 : p ≠ 2) :
@@ -229,27 +268,19 @@ private theorem card_kloostermanThetaMinus_eq_card_filter (hp : p.Prime) (hp2 : 
   · beta_reduce
     rw [mem_coe, mem_kloostermanThetaMinus hp.ne_zero] at ha
     obtain ⟨ha, hak, hv⟩ := ha
-    rw [mem_coe, mem_filter, mem_range,
-      Nat.factorization_mul (by rintro rfl; exact Nat.not_odd_zero ha) hp.ne_zero,
-      Finsupp.add_apply, hp.factorization_self, Nat.factorization_def a hp]
+    rw [mem_coe, mem_filter, mem_range, factorization_mul_self_apply hp ha.pos.ne']
     exact ⟨by omega, ha.mul hpo, hv.add_one⟩
   · beta_reduce
     rw [mem_coe, mem_filter, mem_range] at hj
     obtain ⟨hjk, hj, hv⟩ := hj
-    have hj' : j / p * p = j :=
-      Nat.div_mul_cancel (Nat.dvd_of_factorization_pos fun h ↦ by simp [h] at hv)
+    have hj' : j / p * p = j := Nat.div_mul_cancel (Nat.dvd_of_factorization_pos hv.pos.ne')
     rw [← hj'] at hj hv
-    have hj0 : j / p ≠ 0 := by
-      rintro h
-      rw [h, zero_mul] at hj
-      exact Nat.not_odd_zero hj
-    rw [Nat.factorization_mul hj0 hp.ne_zero, Finsupp.add_apply, hp.factorization_self,
-      Nat.factorization_def _ hp] at hv
+    rw [factorization_mul_self_apply hp (Nat.Odd.of_mul_left hj).pos.ne'] at hv
     rw [mem_coe, mem_kloostermanThetaMinus hp.ne_zero]
     exact ⟨Nat.Odd.of_mul_left hj, by omega, Nat.not_odd_iff_even.mp (Nat.odd_add_one.mp hv)⟩
   · exact Nat.mul_div_cancel a hp.pos
   · rw [mem_coe, mem_filter] at hj
-    exact Nat.div_mul_cancel (Nat.dvd_of_factorization_pos fun h ↦ by simp [h] at hj)
+    exact Nat.div_mul_cancel (Nat.dvd_of_factorization_pos hj.2.2.pos.ne')
 
 /-- **The odd conductor as a product of squarefree parts** [FSY, Remark 5.15]. The conductor of
 the odd moment motive is `∏_{j ≤ k odd} sf(j)`, where the squarefree part `sf(j)`, the product of
@@ -262,9 +293,7 @@ theorem kloostermanOddConductor_eq_prod_oddExpPart (k : ℕ) :
   have hsf : ∀ j ∈ J, Nat.oddExpPart 1 j = ∏ p ∈ P, if Odd (j.factorization p) then p else 1 := by
     intro j hj
     rw [mem_filter, mem_range] at hj
-    have hj0 : j ≠ 0 := by
-      rintro rfl
-      exact Nat.not_odd_zero hj.2
+    have hj0 : j ≠ 0 := hj.2.pos.ne'
     rw [← prod_filter, Nat.oddExpPart_def]
     refine prod_congr (ext fun p ↦ ?_) fun _ _ ↦ rfl
     simp only [mem_filter, Nat.mem_primeFactors, mem_range, Nat.dvd_one, P]
@@ -273,7 +302,7 @@ theorem kloostermanOddConductor_eq_prod_oddExpPart (k : ℕ) :
       have := Nat.le_of_dvd (Nat.pos_of_ne_zero hj0) hpj
       exact ⟨⟨by omega, hp⟩, hv⟩
     · rintro ⟨⟨-, hp⟩, hv⟩
-      exact ⟨⟨hp, Nat.dvd_of_factorization_pos fun h ↦ by simp [h] at hv, hj0⟩, hp.ne_one, hv⟩
+      exact ⟨⟨hp, Nat.dvd_of_factorization_pos hv.pos.ne', hj0⟩, hp.ne_one, hv⟩
   rw [prod_congr rfl hsf, prod_comm]
   simp_rw [← prod_filter, prod_const]
   -- the prime `2` contributes nothing, and an odd prime `p` contributes `p ^ |Θ⁻_p|`
