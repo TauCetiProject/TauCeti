@@ -198,11 +198,10 @@ theorem singularHomologyCoefficientMap_singularHomologyComplZeroPairCross_dualOr
   rw [hmor, TopPair.singularHomologyCoefficientMap_comp, ConcreteCategory.comp_apply]
   refine singularHomologyCoefficientMap_toSpanSingleton_eq_dualOrientationClass k _ v ?_
   -- `(λ ∘ cross) (zE ⊗ zF)` corresponds to `Ψ (trivE⁻¹ 1 ⊗ trivF⁻¹ 1)`, where `v` is `1`.
-  have hZ :=
-    baseChangeOrientationModuleLocalHomologyEquiv_baseChangeOrientationModuleCrossEquiv_tmul k E F
-      (trivE.symm 1) (trivF.symm 1)
-  rw [hτE, hτF] at hZ
-  rw [← hZ, LinearEquiv.symm_apply_apply,
+  have h := baseChangeOrientationModuleLocalHomologyEquiv_baseChangeOrientationModuleCrossEquiv_tmul
+    k E F (trivE.symm 1) (trivF.symm 1)
+  rw [hτE, hτF] at h
+  rw [← h, LinearEquiv.symm_apply_apply,
     dualOrientationModuleCross_apply_baseChangeOrientationModuleCrossEquiv]
   simp
 
