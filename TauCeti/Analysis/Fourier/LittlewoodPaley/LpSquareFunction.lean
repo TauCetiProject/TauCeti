@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.SequenceValued
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.Lp.SquareFunction
 
 /-!
 # The Littlewood–Paley square function theorem on `Lᵖ`
@@ -112,9 +112,6 @@ theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le (hp : 1 < p)
     littlewoodPaleyBlockLp H φ p
   set G : ℕ → Lp H p (volume : Measure E) → E → ℝ≥0∞ :=
     fun n u x ↦ (∑ j ∈ Finset.range n, ‖B j u x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)
-  have hmeas : ∀ n u, AEMeasurable (G n u) volume := fun n u ↦
-    (Finset.aemeasurable_fun_sum _ fun j _ ↦
-      (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _
   -- The truncated square function is the pointwise norm of `(Δⱼ u)_{j < n}` in `ℓ²`.
   have hT : ∀ n u, eLpNorm (G n u) p volume = ‖Lp.lpPi 2 (Finset.range n) B u‖ₑ := fun n u ↦ by
     rw [Lp.eNorm_def, ← eLpNorm_eNorm _ (Lp.aestronglyMeasurable _)]
@@ -130,12 +127,7 @@ theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le (hp : 1 < p)
     rw [SchwartzMap.toLpCLM_apply, ← hT, Lp.eNorm_def, eLpNorm_congr_ae (g.coeFn_toLp p volume)]
     exact hC _ g
   -- The full square function is the increasing limit of the truncated ones.
-  have hsup : ∀ x, (∑' j, ‖B j f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) = ⨆ n, G n f x := fun x ↦ by
-    rw [← ENNReal.iSup_rpow_of_pos (by norm_num), ENNReal.tsum_eq_iSup_nat]
-  have hmono : ∀ x, Monotone fun n ↦ G n f x := fun x a b hab ↦ ENNReal.rpow_le_rpow
-    (Finset.sum_le_sum_of_subset (Finset.range_mono hab)) (by norm_num)
-  simp_rw [hsup]
-  rw [eLpNorm_iSup_eq_iSup_eLpNorm (fun n ↦ hmeas n f) (.of_forall hmono)]
+  rw [TauCeti.eLpNorm_tsum_enorm_sq_rpow_eq_iSup fun j ↦ Lp.aestronglyMeasurable _]
   exact iSup_le hG
 
 /-- **The Littlewood–Paley square function is subadditive.** Almost everywhere,
