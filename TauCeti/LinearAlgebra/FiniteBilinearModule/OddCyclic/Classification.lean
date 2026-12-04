@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Basic
 import Mathlib.Data.ZMod.Units
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticCongruence
+import TauCeti.NumberTheory.LegendreSymbol.SquareClass
 
 /-!
 # Classification of odd cyclic quadratic modules
