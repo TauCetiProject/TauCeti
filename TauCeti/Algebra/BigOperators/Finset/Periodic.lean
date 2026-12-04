@@ -101,8 +101,9 @@ theorem prod_range_mul_eq_pow_of_periodic {f : ℕ → M} {l : ℕ} (hf : Functi
     (j k : ℕ) : ∏ m ∈ range (l * k), f (j + m) = (∏ m ∈ range l, f m) ^ k := by
   have hj : Function.Periodic (fun m ↦ f (j + m)) l := fun m ↦ by
     simp only [← add_assoc, hf (j + m)]
-  simpa [mul_comm l k, ← prod_Ico_add_of_periodic hf j, prod_Ico_eq_prod_range] using
-    prod_range_mul_add_of_periodic hj k 0
+  have h1 : ∏ m ∈ range l, f (j + m) = ∏ m ∈ range l, f m := by
+    rw [← prod_Ico_add_of_periodic hf j, prod_Ico_eq_prod_range, Nat.add_sub_cancel_left]
+  simpa [mul_comm l k, h1] using prod_range_mul_add_of_periodic hj k 0
 
 section PositivePeriodic
 

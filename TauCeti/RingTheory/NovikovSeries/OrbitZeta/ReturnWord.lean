@@ -75,11 +75,6 @@ variable {J : Type*}
 private abbrev PeriodicPair (J : Type*) :=
   {q : ℕ × (ℕ → J) // 0 < q.1 ∧ IsPeriodicPt (shift (1 : ℕ)) q.1 q.2}
 
-/-- The periodic sequence of a word reads the word on its first letters. -/
-private theorem wordEquivPeriodicPair_val_snd {n : ℕ} (w : Fin (n + 1) → J) (i : Fin (n + 1)) :
-    (wordEquivPeriodicPair ⟨n, w⟩).val.2 i = w i := by
-  simp [Nat.mod_eq_of_lt i.isLt]
-
 end Word
 
 variable {J H : Type*} [AddCommMonoid H] {N : H →+ ℝ} (K : Type*) [CommRing K] [Algebra ℚ K]
@@ -108,7 +103,7 @@ private theorem single_wordEquivPeriodicPair (β : J → ℤ) (c : ℤ) {n : ℕ
   rw [hprod, smul_single]
   simp only [pairExponent, pairSign, hlen, ← Fin.sum_univ_eq_sum_range
     (fun m ↦ A ((wordEquivPeriodicPair ⟨n, w⟩).val.2 m)), ← Fin.prod_univ_eq_prod_range
-    (fun m ↦ β ((wordEquivPeriodicPair ⟨n, w⟩).val.2 m)), wordEquivPeriodicPair_val_snd]
+    (fun m ↦ β ((wordEquivPeriodicPair ⟨n, w⟩).val.2 m)), wordEquivPeriodicPair_apply_snd_coe]
   congr 1
   rw [Algebra.smul_def, ← Int.cast_prod, ← map_intCast (algebraMap ℚ K),
     ← (algebraMap ℚ K).map_mul]
@@ -131,21 +126,11 @@ private theorem le_period_pairExponent {a : ℝ} (ha : ∀ j, a ≤ N (A j)) (q 
   rw [pairExponent, map_sum]
   simpa using card_nsmul_le_sum (range q.val.1) (fun m ↦ N (A (q.val.2 m))) a fun m _ ↦ ha _
 
-/-- Only finitely many periodic pairs have period below a given bound. -/
-private theorem finite_setOf_pair_lt [Finite J] (M : ℕ) :
-    {q : PeriodicPair J | q.val.1 < M}.Finite := by
-  have := Fintype.ofFinite J
-  refine (((range M).sigma fun _ ↦ univ).finite_toSet.image wordEquivPeriodicPair).subset
-    fun q hq ↦ ?_
-  obtain ⟨s, rfl⟩ := wordEquivPeriodicPair.surjective q
-  have hq' : s.fst + 1 < M := by simpa using hq
-  exact ⟨s, by simpa using (Nat.lt_succ_self s.fst).trans hq', rfl⟩
-
 /-- Only finitely many periodic pairs have an exponent of period below a given bound. -/
 private theorem finite_setOf_period_pairExponent_lt [Finite J] (hA : ∀ j, 0 < N (A j)) (C : ℝ) :
     {q : PeriodicPair J | N (pairExponent A q) < C}.Finite := by
   obtain ⟨a, ha, haA⟩ := exists_pos_le_period hA
-  refine (finite_setOf_pair_lt ⌈C / a⌉₊).subset fun q hq ↦ Nat.lt_ceil.2 ?_
+  refine (finite_setOf_periodicPair_fst_lt ⌈C / a⌉₊).subset fun q hq ↦ Nat.lt_ceil.2 ?_
   rw [lt_div_iff₀ ha]
   exact (le_period_pairExponent haA q).trans_lt hq
 
@@ -208,10 +193,8 @@ theorem hasSum_single_div_neg_zsmul_log_one_sub (hA : ∀ j, 0 < N (A j)) (β : 
           (wordEquivPeriodicPair ⟨n, w⟩).val.1)) : NovikovSeries K H N))
       (((c : ℚ) / (n + 1 : ℕ)) •
         (∑ j, (single (A j) (β j : K) : NovikovSeries K H N)) ^ (n + 1)) := by
-    simpa only [single_wordEquivPeriodicPair, ← smul_sum, Fintype.sum_pow] using
-      hasSum_fintype (fun w : Fin (n + 1) → J ↦ (single (pairExponent A (wordEquivPeriodicPair
-        ⟨n, w⟩)) (algebraMap ℚ K ((pairSign β c (wordEquivPeriodicPair ⟨n, w⟩) : ℚ) /
-          (wordEquivPeriodicPair ⟨n, w⟩).val.1)) : NovikovSeries K H N))
+    simp only [single_wordEquivPeriodicPair, Fintype.sum_pow, smul_sum]
+    exact hasSum_fintype _
   -- Summed over `n`, these are the terms of the series `-c log (1 - b)`.
   have hlog : HasSum (fun n : ℕ ↦ ((c : ℚ) / (n + 1 : ℕ)) •
       (∑ j, (single (A j) (β j : K) : NovikovSeries K H N)) ^ (n + 1))
@@ -222,10 +205,7 @@ theorem hasSum_single_div_neg_zsmul_log_one_sub (hA : ∀ j, 0 < N (A j)) (β : 
     · simp only [neg_smul, Int.cast_smul_eq_zsmul]
   have h := hsum.hasSum
   rw [(h.sigma hfib).unique hlog] at h
-  -- The family indexed by the words is the family of the periodic pairs composed with
-  -- `SymbolicDynamics.FullShift.wordEquivPeriodicPair`, by the definitions of `pairExponent` and
-  -- `pairSign`.
-  exact h
+  simpa only [pairExponent, pairSign, Function.comp_def] using h
 
 variable {ι : Type*} {x : ι → ℕ → J}
 
@@ -282,8 +262,9 @@ theorem orbitZeta_shift_mul_one_sub_pow_eq_one (hx : ∀ i, x i ∈ periodicPts 
       ((↑(unitsOneSub (sum_single_mem_posIdeal K hA β) ^ c) : nonnegSubring K N) :
         NovikovSeries K H N) := by
     simp
-  rw [orbitZeta_def, h, ← neg_smul, exp_zsmul_log_one_sub_sum_single K hA β, zpow_neg,
-    zpow_natCast, hU, ← MulMemClass.coe_mul, Units.inv_mul, OneMemClass.coe_one]
+  rw [orbitZeta_def, h, ← neg_smul, exp_zsmul_log_one_sub_sum_single K hA β, hU]
+  norm_cast
+  simp [zpow_neg]
 
 /-- **With negated signs, the orbit zeta function of the closed words is `(1 - b) ^ c`.** With the
 classes and the signs `-c (∏_{m < d i} β (x i m)) ^ k` of

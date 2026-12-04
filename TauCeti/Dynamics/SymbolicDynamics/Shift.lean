@@ -38,6 +38,8 @@ the shift by `g⁻¹`.
 * `SymbolicDynamics.FullShift.wordEquivPeriodicPair`: the words of positive length correspond to
   the pairs of a positive period `n` and a periodic point of period `n` of the one-sided shift
   `shift 1` on `ℕ → A`.
+* `SymbolicDynamics.FullShift.finite_setOf_periodicPair_fst_lt`: on a finite alphabet, only
+  finitely many such pairs have period below a given bound.
 * `SymbolicDynamics.FullShift.mulShift_inv_eq`, `SymbolicDynamics.FullShift.shift_neg_eq`: on a
   commutative group, `mulShift g⁻¹ x = (h ↦ x (h / g))` and `shift (-g) x = (h ↦ x (h - g))`.
 * `SymbolicDynamics.FullShift.arrowAction_smul_eq_mulShift`: under `arrowAction`,
@@ -107,6 +109,36 @@ theorem coe_wordEquivPeriodicPair_apply (s : (n : ℕ) × (Fin (n + 1) → A)) :
     (wordEquivPeriodicPair s : ℕ × (ℕ → A)) =
       (s.1 + 1, fun m ↦ s.2 ⟨m % (s.1 + 1), Nat.mod_lt _ s.1.succ_pos⟩) :=
   (rfl)
+
+/-- The periodic sequence that `SymbolicDynamics.FullShift.wordEquivPeriodicPair` assigns to a
+word `w` reads `w i` at each index `i` of the word. -/
+theorem wordEquivPeriodicPair_apply_snd_coe {n : ℕ} (w : Fin (n + 1) → A) (i : Fin (n + 1)) :
+    (wordEquivPeriodicPair ⟨n, w⟩ : ℕ × (ℕ → A)).2 i = w i := by
+  simp [Nat.mod_eq_of_lt i.isLt]
+
+/-- The word that `SymbolicDynamics.FullShift.wordEquivPeriodicPair` assigns to a pair `(n, y)`
+consists of the first `n` letters of `y`. -/
+@[simp]
+theorem wordEquivPeriodicPair_symm_apply
+    (q : {q : ℕ × (ℕ → A) // 0 < q.1 ∧ Function.IsPeriodicPt (shift (1 : ℕ)) q.1 q.2}) :
+    wordEquivPeriodicPair.symm q = ⟨q.val.1 - 1, fun i ↦ q.val.2 i⟩ := by
+  obtain ⟨⟨m, y⟩, hm, hy⟩ := q
+  obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
+  have hper : Function.Periodic y (n + 1) := by simpa using isPeriodicPt_shift_iff.1 hy
+  rw [Equiv.symm_apply_eq]
+  exact Subtype.ext (Prod.ext rfl (funext fun m ↦ (hper.map_mod_nat m).symm))
+
+/-- On a finite alphabet, only finitely many pairs `(n, y)` of a period `n > 0` and a periodic
+point `y` of period `n` of the one-sided shift have `n < M`. -/
+theorem finite_setOf_periodicPair_fst_lt [Finite A] (M : ℕ) :
+    {q : {q : ℕ × (ℕ → A) // 0 < q.1 ∧ Function.IsPeriodicPt (shift (1 : ℕ)) q.1 q.2} |
+      q.val.1 < M}.Finite := by
+  have := Fintype.ofFinite A
+  refine (((Finset.range M).sigma fun _ ↦ Finset.univ).finite_toSet.image
+    wordEquivPeriodicPair).subset fun q hq ↦ ?_
+  obtain ⟨s, rfl⟩ := wordEquivPeriodicPair.surjective q
+  have hq' : s.fst + 1 < M := by simpa using hq
+  exact ⟨s, by simpa using (Nat.lt_succ_self s.fst).trans hq', rfl⟩
 
 section Group
 
