@@ -177,6 +177,11 @@ theorem algebraMap_T_zpow {R B : Type*} [CommSemiring R] [DivisionRing B] [Algeb
   | succ n ih => rw [T_add, map_mul, ih, zpow_add_one₀ h₀]
   | pred n ih => rw [sub_eq_add_neg, T_add, map_mul, ih, h₁, zpow_add₀ h₀, zpow_neg_one]
 
+/-- `C (u^a) * C (u^(-a)) = 1` in `K[T;T⁻¹]` for `u ≠ 0`. -/
+theorem C_zpow_mul_C_zpow_neg {K : Type*} [Field K] {u : K} (hu : u ≠ 0) (a : ℤ) :
+    C (u ^ a) * C (u ^ (-a)) = (1 : K[T;T⁻¹]) := by
+  rw [← map_mul, ← zpow_add₀ hu, add_neg_cancel, zpow_zero, map_one]
+
 end LaurentPolynomial
 
 namespace TauCeti

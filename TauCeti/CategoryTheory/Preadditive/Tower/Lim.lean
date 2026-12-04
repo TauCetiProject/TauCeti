@@ -31,6 +31,8 @@ in particular for a constant tower. None of this uses exactness of products.
   `CategoryTheory.Functor.towerLimIsoLimit`: `towerLim F` with its projections is a limit of `F`.
 * `CategoryTheory.Functor.towerLimMap`, `CategoryTheory.Functor.towerLimOneMap`: the morphisms
   induced by a morphism of towers, with their identity and composition laws.
+* `CategoryTheory.Functor.towerLimMapIso`, `CategoryTheory.Functor.towerLimOneMapIso`: the
+  isomorphisms induced by an isomorphism of towers.
 * `CategoryTheory.Functor.IsProZero.isZero_towerLim`,
   `CategoryTheory.Functor.IsProZero.isZero_towerLimOne`: pro-zero towers have `lim = lim¹ = 0`.
 * `CategoryTheory.Functor.isSplitEpi_towerDifference`,
@@ -142,6 +144,32 @@ lemma towerLimOneMap_comp [HasCokernel F.towerDifference] [HasCokernel G.towerDi
   ext
   simp [towerLimOneMap, ← Limits.Pi.map_comp_map]
 
+@[simp]
+lemma towerLimMap_zero [HasKernel F.towerDifference] [HasKernel G.towerDifference] :
+    towerLimMap (0 : F ⟶ G) = 0 := by
+  ext
+  simp [towerLimMap]
+
+@[simp]
+lemma towerLimOneMap_zero [HasCokernel F.towerDifference] [HasCokernel G.towerDifference] :
+    towerLimOneMap (0 : F ⟶ G) = 0 := by
+  have : (Limits.Pi.map fun n ↦ (0 : F.obj (op n) ⟶ G.obj (op n))) = 0 :=
+    Pi.hom_ext _ _ fun n ↦ by simp
+  ext
+  simp [towerLimOneMap, this]
+
+/-- A vanishing composite of morphisms of towers induces a vanishing composite on `lim`. -/
+lemma towerLimMap_comp_eq_zero [HasKernel F.towerDifference] [HasKernel G.towerDifference]
+    [HasKernel H.towerDifference] {α : F ⟶ G} {β : G ⟶ H} (h : α ≫ β = 0) :
+    towerLimMap α ≫ towerLimMap β = 0 := by
+  rw [← towerLimMap_comp, h, towerLimMap_zero]
+
+/-- A vanishing composite of morphisms of towers induces a vanishing composite on `lim¹`. -/
+lemma towerLimOneMap_comp_eq_zero [HasCokernel F.towerDifference] [HasCokernel G.towerDifference]
+    [HasCokernel H.towerDifference] {α : F ⟶ G} {β : G ⟶ H} (h : α ≫ β = 0) :
+    towerLimOneMap α ≫ towerLimOneMap β = 0 := by
+  rw [← towerLimOneMap_comp, h, towerLimOneMap_zero]
+
 /-- The morphism induced on `lim` is the morphism of limits of the towers. -/
 @[reassoc]
 lemma towerLimMap_ι_π [HasKernel F.towerDifference] [HasKernel G.towerDifference] (α : F ⟶ G)
@@ -157,6 +185,24 @@ lemma π_towerLimOneMap [HasCokernel F.towerDifference] [HasCokernel G.towerDiff
     cokernel.π F.towerDifference ≫ towerLimOneMap α =
       Limits.Pi.map (fun n ↦ α.app (op n)) ≫ cokernel.π G.towerDifference := by
   simp [towerLimOneMap]
+
+/-- The isomorphism `lim F ≅ lim G` induced by an isomorphism of towers. -/
+@[expose, simps]
+def towerLimMapIso [HasKernel F.towerDifference] [HasKernel G.towerDifference] (e : F ≅ G) :
+    F.towerLim ≅ G.towerLim where
+  hom := towerLimMap e.hom
+  inv := towerLimMap e.inv
+  hom_inv_id := by rw [← towerLimMap_comp, e.hom_inv_id, towerLimMap_id]
+  inv_hom_id := by rw [← towerLimMap_comp, e.inv_hom_id, towerLimMap_id]
+
+/-- The isomorphism `lim¹ F ≅ lim¹ G` induced by an isomorphism of towers. -/
+@[expose, simps]
+def towerLimOneMapIso [HasCokernel F.towerDifference] [HasCokernel G.towerDifference]
+    (e : F ≅ G) : F.towerLimOne ≅ G.towerLimOne where
+  hom := towerLimOneMap e.hom
+  inv := towerLimOneMap e.inv
+  hom_inv_id := by rw [← towerLimOneMap_comp, e.hom_inv_id, towerLimOneMap_id]
+  inv_hom_id := by rw [← towerLimOneMap_comp, e.inv_hom_id, towerLimOneMap_id]
 
 end Map
 

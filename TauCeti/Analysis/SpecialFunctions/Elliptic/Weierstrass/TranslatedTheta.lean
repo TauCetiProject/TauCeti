@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Meromorphic.Order
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.ReducedSigma
+import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
 
 /-!
 # The translated theta function of a plane lattice
@@ -19,8 +20,16 @@ of the dilated theta function by its `q`-th power has a pole of order exactly `q
 that coset when `q ≥ 2`. The loss of one pole order comes from a numerator zero, and is
 needed when bounding the degree of a polynomial in the shifted Weierstrass `℘` function.
 
+The translated theta function depends only on the lattice and on the class of `t` modulo it
+(`PeriodPair.translatedTheta_add_of_mem`, `PeriodPair.translatedTheta_eq_of_lattice_eq_of_sub_mem`),
+and the norms `‖(T_u (L.translatedTheta t))(0)‖` of its twisted translates form a compact set
+(`PeriodPair.isCompact_range_norm_twistedTranslate_translatedTheta`), computed via the explicit
+formula `ZLattice.norm_twistedTranslate_appellHumbertData_apply_zero`.
+
 The normalization and the pole count are those used in `New.CMLattice.theta` and
-`New.CMLattice.exists_rescale_theta_eq_pow_mul_aeval` in [grh-lean][short-proof].
+`New.CMLattice.exists_rescale_theta_eq_pow_mul_aeval` in [grh-lean][short-proof]. The lattice
+invariance generalizes `New.CMLattice.theta_eq_of_latticeModule_eq` there from CM points to
+arbitrary base points.
 
 [short-proof]: https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src
 -/
@@ -76,6 +85,89 @@ theorem translatedTheta_mem_thetaSpace (t : ℂ) :
     simp only [translatedTheta, Pi.smul_apply, smul_eq_mul, div_eq_inv_mul, D]
   rw [heq]
   exact Submodule.smul_mem _ _ h
+
+/-! ### Invariance under lattice translates and basis changes -/
+
+/-- Translating the base point `t` by a lattice element leaves `L.translatedTheta t` unchanged. -/
+@[simp]
+theorem translatedTheta_add_of_mem (t : ℂ) {l : ℂ} (hl : l ∈ L.lattice) :
+    L.translatedTheta (t + l) = L.translatedTheta t := by
+  obtain ⟨c, hc, h⟩ : ∃ c : ℂ, c ≠ 0 ∧
+      (ZLattice.sigmaSignData L.lattice).twistedTranslate (t + l) L.reducedSigma =
+        c • (ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma :=
+    ⟨_, mul_ne_zero (exp_ne_zero _) (Circle.coe_ne_zero _),
+      AppellHumbertData.twistedTranslate_add_eq_smul_of_mem_thetaSpace
+        L.reducedSigma_mem_thetaSpace_sigmaSignData t ⟨l, hl⟩⟩
+  ext z
+  simp only [translatedTheta, h, Pi.smul_apply, smul_eq_mul]
+  exact mul_div_mul_left _ _ hc
+
+/-- Two base points congruent modulo `L.lattice` define the same translated theta function. -/
+theorem translatedTheta_eq_of_sub_mem {L : PeriodPair} {t t' : ℂ} (h : t - t' ∈ L.lattice) :
+    L.translatedTheta t = L.translatedTheta t' := by
+  have ht : t = t' + (t - t') := (add_sub_cancel t' t).symm
+  rw [ht, L.translatedTheta_add_of_mem t' h]
+
+/-- The translated theta function at a given base point `t` depends only on the lattice of `L`. -/
+theorem translatedTheta_eq_of_lattice_eq {L L' : PeriodPair} (hL : L.lattice = L'.lattice)
+    (t : ℂ) : L.translatedTheta t = L'.translatedTheta t := by
+  ext z
+  rw [translatedTheta_def, translatedTheta_def, ZLattice.form_sigmaSignData_apply,
+    ZLattice.form_sigmaSignData_apply, hL, reducedSigma_eq_of_lattice_eq hL]
+
+/-- The translated theta function depends only on the underlying lattice and the class of the base
+point modulo the lattice. -/
+theorem translatedTheta_eq_of_lattice_eq_of_sub_mem {L L' : PeriodPair} {t t' : ℂ}
+    (hL : L.lattice = L'.lattice) (ht : t - t' ∈ L.lattice) :
+    L.translatedTheta t = L'.translatedTheta t' :=
+  (translatedTheta_eq_of_sub_mem ht).trans (translatedTheta_eq_of_lattice_eq hL t')
+
+/-! ### Compactness of twisted translates -/
+
+/-- For any period pair `L` and base point `t`, the normalised twisted-translate values
+`u ↦ ‖(T_u (L.translatedTheta t))(0)‖` form a compact subset of `ℝ`. -/
+theorem isCompact_range_norm_twistedTranslate_translatedTheta (t : ℂ) :
+    IsCompact (Set.range fun u : ℂ ↦
+      ‖(ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0‖) := by
+  let D := ZLattice.sigmaSignData L.lattice
+  let D' := D + AppellHumbertData.ofAddChar (D.riemannChar t)
+  have htw (u : ℂ) : D.twistedTranslate u = D'.twistedTranslate u :=
+    D.twistedTranslate_eq_of_form_eq
+      (AppellHumbertData.form_add_ofAddChar D (D.riemannChar t)).symm u
+  simpa only [D, htw] using
+    AppellHumbertData.isCompact_range_norm_twistedTranslate (L.translatedTheta_mem_thetaSpace t)
+
+/-- **Uniform bound over finitely many lattices and their `N`-torsion points.** For any finite set
+`S` of lattices in `ℂ` and any `N ≠ 0`, the values `‖(T_u (L.translatedTheta t))(0)‖` are bounded
+uniformly over all period pairs `L` with `L.lattice ∈ S`, all `N`-torsion points `t`
+(`(N : ℂ) * t ∈ L.lattice`), and all `u ∈ ℂ`. -/
+theorem exists_norm_twistedTranslate_translatedTheta_le_of_finite {S : Set (Submodule ℤ ℂ)}
+    (hS : S.Finite) {N : ℕ} (hN : N ≠ 0) :
+    ∃ M : ℝ, ∀ (L : PeriodPair) (t : ℂ), L.lattice ∈ S → (N : ℂ) * t ∈ L.lattice → ∀ u : ℂ,
+      ‖(ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0‖ ≤ M := by
+  let T : Set (Submodule ℤ ℂ) := {Λ ∈ S | ∃ L : PeriodPair, L.lattice = Λ}
+  have _ : Finite T := (hS.subset (Set.sep_subset S _)).to_subtype
+  choose B hB using fun x : T ↦ x.property.2
+  let rep (x : T) (p : Fin N × Fin N) : ℂ :=
+    (p.1 : ℕ) * ((B x).ω₁ / N) + (p.2 : ℕ) * ((B x).ω₂ / N)
+  obtain ⟨M, hM⟩ :=
+    (isCompact_iUnion fun q : T × (Fin N × Fin N) ↦
+      (B q.1).isCompact_range_norm_twistedTranslate_translatedTheta (rep q.1 q.2)).bddAbove
+  refine ⟨M, fun L t hmem hNt u ↦ ?_⟩
+  let x : T := ⟨L.lattice, hmem, L, rfl⟩
+  have hBx : (B x).lattice = L.lattice := hB x
+  have hNt' : (N : ℂ) * t ∈ (B x).lattice := by rwa [hBx]
+  obtain ⟨p, hp⟩ := (B x).exists_fin_sub_mem_of_natCast_mul_mem hN hNt'
+  have hθ : L.translatedTheta t = (B x).translatedTheta (rep x p) :=
+    translatedTheta_eq_of_lattice_eq_of_sub_mem hBx.symm (hBx ▸ hp)
+  have hval :
+      ‖(ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0‖ =
+        ‖(ZLattice.sigmaSignData (B x).lattice).twistedTranslate u
+          ((B x).translatedTheta (rep x p)) 0‖ := by
+    rw [ZLattice.norm_twistedTranslate_sigmaSignData_apply_zero,
+      ZLattice.norm_twistedTranslate_sigmaSignData_apply_zero, hBx, hθ]
+  rw [hval]
+  exact hM (Set.mem_iUnion.mpr ⟨(x, p), ⟨u, rfl⟩⟩)
 
 /-- The translated theta function is entire (also in the totalized case). -/
 @[fun_prop] theorem differentiable_translatedTheta (t : ℂ) :

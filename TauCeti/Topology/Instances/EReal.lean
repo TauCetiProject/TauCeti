@@ -27,14 +27,6 @@ semicontinuity lemmas for `EReal`-valued families:
   upper limits in `EReal` are finite is eventually bounded in absolute value.
 * `EReal.Tendsto.add`: limits of sums of `EReal`-valued families add, whenever the sum of the
   limits is defined.
-* `EReal.eq_add_of_tendsto_coe_sub`, `EReal.eq_neg_of_tendsto_coe_sub`: extended-real limits of
-  differences of real families add, whenever the sum is defined, and change sign under exchange.
-* `EReal.eq_zero_of_tendsto_coe_sub_self`, `EReal.eq_top_of_tendsto_coe_sub_of_eq_bot`: the limit
-  of the differences of a real family with itself is `0`, and exchanging a difference with limit
-  `⊥` gives limit `⊤`.
-* `EReal.eq_top_of_tendsto_coe_sub_of_eq_top_of_ne_bot`,
-  `EReal.eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top`: a limit `⊤` of differences passes on to
-  the sum with a limit other than `⊥`.
 * `LowerSemicontinuous.ereal_add`: sums of lower semicontinuous extended-real functions are lower
   semicontinuous.
 -/
@@ -140,55 +132,6 @@ theorem isBoundedUnder_abs_of_limsup_ne_top_of_liminf_ne_bot {α : Type*} {f : F
   rw [EReal.coe_lt_coe_iff] at hxz hyz
   exact abs_le.2 ⟨by linarith [neg_abs_le y, le_max_right |x| |y|],
     by linarith [le_abs_self x, le_max_left |x| |y|]⟩
-
-/-- **Limits of differences add** in `EReal`, whenever the sum of the limits is defined: if
-`x - y → a`, `y - z → b` and `x - z → c` in `EReal`, then `c = a + b`. -/
-theorem eq_add_of_tendsto_coe_sub {α : Type*} {l : Filter α} [l.NeBot] {x y z : α → ℝ}
-    {a b c : EReal} (ha : Tendsto (fun n ↦ ((x n - y n : ℝ) : EReal)) l (𝓝 a))
-    (hb : Tendsto (fun n ↦ ((y n - z n : ℝ) : EReal)) l (𝓝 b))
-    (hc : Tendsto (fun n ↦ ((x n - z n : ℝ) : EReal)) l (𝓝 c)) (h : a ≠ ⊤ ∨ b ≠ ⊥)
-    (h' : a ≠ ⊥ ∨ b ≠ ⊤) : c = a + b := by
-  refine tendsto_nhds_unique hc <| (EReal.Tendsto.add ha hb h h').congr fun n ↦ ?_
-  rw [← coe_add, sub_add_sub_cancel]
-
-/-- **Limits of opposite differences are opposite** in `EReal`: if `x - y → a` and `y - x → b`,
-then `b = -a`. -/
-theorem eq_neg_of_tendsto_coe_sub {α : Type*} {l : Filter α} [l.NeBot] {x y : α → ℝ}
-    {a b : EReal} (ha : Tendsto (fun n ↦ ((x n - y n : ℝ) : EReal)) l (𝓝 a))
-    (hb : Tendsto (fun n ↦ ((y n - x n : ℝ) : EReal)) l (𝓝 b)) : b = -a := by
-  refine tendsto_nhds_unique hb (((continuous_neg.tendsto a).comp ha).congr fun n ↦ ?_)
-  rw [Function.comp_apply, ← coe_neg, _root_.neg_sub]
-
-/-- The limit of the differences of a real family with itself is `0`. -/
-theorem eq_zero_of_tendsto_coe_sub_self {α : Type*} {l : Filter α} [l.NeBot] {x : α → ℝ}
-    {a : EReal} (ha : Tendsto (fun n ↦ ((x n - x n : ℝ) : EReal)) l (𝓝 a)) : a = 0 :=
-  tendsto_nhds_unique ha (by simp)
-
-/-- If `x - y → ⊥` and `y - x → b` in `EReal`, then `b = ⊤`. -/
-theorem eq_top_of_tendsto_coe_sub_of_eq_bot {α : Type*} {l : Filter α} [l.NeBot] {x y : α → ℝ}
-    {a b : EReal} (ha : Tendsto (fun n ↦ ((x n - y n : ℝ) : EReal)) l (𝓝 a))
-    (hb : Tendsto (fun n ↦ ((y n - x n : ℝ) : EReal)) l (𝓝 b)) (ha' : a = ⊥) : b = ⊤ := by
-  rw [eq_neg_of_tendsto_coe_sub ha hb, ha', neg_bot]
-
-/-- **Limits of differences pass `⊤` on**: if `x - y → ⊤` and `y - z → b ≠ ⊥` in `EReal`, then
-`x - z → ⊤`. -/
-theorem eq_top_of_tendsto_coe_sub_of_eq_top_of_ne_bot {α : Type*} {l : Filter α} [l.NeBot]
-    {x y z : α → ℝ} {a b c : EReal} (ha : Tendsto (fun n ↦ ((x n - y n : ℝ) : EReal)) l (𝓝 a))
-    (hb : Tendsto (fun n ↦ ((y n - z n : ℝ) : EReal)) l (𝓝 b))
-    (hc : Tendsto (fun n ↦ ((x n - z n : ℝ) : EReal)) l (𝓝 c)) (ha' : a = ⊤) (hb' : b ≠ ⊥) :
-    c = ⊤ := by
-  rw [eq_add_of_tendsto_coe_sub ha hb hc (.inr hb') (.inl (by simp [ha'])), ha',
-    top_add_of_ne_bot hb']
-
-/-- **Limits of differences pass `⊤` on**: if `x - y → a ≠ ⊥` and `y - z → ⊤` in `EReal`, then
-`x - z → ⊤`. -/
-theorem eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top {α : Type*} {l : Filter α} [l.NeBot]
-    {x y z : α → ℝ} {a b c : EReal} (ha : Tendsto (fun n ↦ ((x n - y n : ℝ) : EReal)) l (𝓝 a))
-    (hb : Tendsto (fun n ↦ ((y n - z n : ℝ) : EReal)) l (𝓝 b))
-    (hc : Tendsto (fun n ↦ ((x n - z n : ℝ) : EReal)) l (𝓝 c)) (ha' : a ≠ ⊥) (hb' : b = ⊤) :
-    c = ⊤ := by
-  rw [eq_add_of_tendsto_coe_sub ha hb hc (.inr (by simp [hb'])) (.inl ha'), hb',
-    add_top_of_ne_bot ha']
 
 end EReal
 

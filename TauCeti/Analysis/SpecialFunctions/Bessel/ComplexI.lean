@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.Analysis.SpecialFunctions.Bessel.I
-import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -30,19 +33,34 @@ integer orders.
 * `Complex.besselI_ofReal`: `I_ν(x)` is Tau Ceti's `Real.besselI ν x` for real `ν` and `x ≥ 0`;
 * `Complex.besselI_zero`: `I_ν(0)` is `1` for `ν = 0` and `0` otherwise;
 * `Complex.hasSum_besselI`: the power series of `I_ν(z)`, for every `z`;
+* `Complex.besselI_one_half_eq_sinh_div`: the order-`1/2` formula in terms of `sinh` divided by
+  a principal square root, valid on all of `ℂ`;
+* `Complex.besselI_one_half`, `Real.besselI_one_half`: the order-`1/2` formula in terms of `sinh`
+  (DLMF 10.39.1), on the complex slit plane and on the whole real line, respectively;
 * `Complex.analyticOnNhd_besselI`: `I_ν` is holomorphic on the slit plane;
   `Complex.analyticAt_besselI_int`: `I_n` is entire for `n ∈ ℤ`;
 * `Complex.besselI_neg_int`: `I_{−n} = I_n` for `n ∈ ℤ` (DLMF 10.27.1);
 * `Complex.besselI_int_neg`: `I_n(−z) = (−1)ⁿ I_n(z)` for `n ∈ ℤ` (DLMF 10.34.1);
 * `Complex.two_mul_self_mul_besselI`, `Complex.hasDerivAt_besselI`,
   `Complex.besselI_sub_one_add_besselI_add_one`: the recurrences DLMF 10.29.1–10.29.2;
+* `Complex.hasDerivAt_cpow_mul_besselI`, `Complex.hasDerivAt_cpow_neg_mul_besselI`: the
+  derivatives of `z^ν I_ν(z)` and `z^{−ν} I_ν(z)` (DLMF 10.29.4 with `k = 1`);
 * `Complex.besselI_ode`: the modified Bessel equation DLMF 10.25.1,
-  `z² I_ν′′ + z I_ν′ − (z² + ν²) I_ν = 0` on the slit plane, for every complex `ν`.
+  `z² I_ν′′ + z I_ν′ − (z² + ν²) I_ν = 0` on the slit plane, for every complex `ν`;
+* `Complex.besselI_eq_exp_mul_besselJ_I_mul`, `Complex.besselI_eq_exp_mul_besselJ_neg_I_mul`:
+  `I_ν(z) = e^{∓νπi/2} J_ν(z e^{±πi/2})` (DLMF 10.27.6), for those `z` for which `z e^{±πi/2}` has
+  principal argument `arg z ± π / 2`;
+* `Real.besselI_eq_re_besselI`: at every real `x`, `Real.besselI ν x` is the real part of
+  `Complex.besselI ν x`.
 
 ## References
 
 * NIST Digital Library of Mathematical Functions, §§10.25, 10.27, 10.29,
   <https://dlmf.nist.gov/10.25>.
+* N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
+  Physics*, Wiley, 1996, (9.25)–(9.31) and (9.34)–(9.36).
+* G. E. Andrews, R. Askey and R. Roy, *Special Functions*, Cambridge University Press, 1999,
+  (4.12.1)–(4.12.3).
 
 The definition and the statements follow the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), files `DLMF/Bessel/Basic/Definitions.lean` (`besselI`),
@@ -57,7 +75,7 @@ public section
 noncomputable section
 
 open Filter
-open scoped Topology Nat
+open scoped Topology Nat Real
 
 namespace Complex
 
@@ -102,6 +120,54 @@ theorem hasSum_besselI (ν z : ℂ) :
   convert h using 2 with j
   rw [div_eq_mul_inv]
   ring
+
+/-- At every complex argument, the order-`1/2` modified Bessel function is
+`sinh z / (√π * (z / 2)^{1/2})`, with the principal power (DLMF 10.39.1).
+The quotient is totalized to zero at `z = 0`. -/
+theorem besselI_one_half_eq_sinh_div (z : ℂ) :
+    besselI (1 / 2) z = sinh z / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) := by
+  rcases eq_or_ne z 0 with rfl | hz₀
+  · norm_num [besselI_zero]
+  have hs : ((√π : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (ne_of_gt (Real.sqrt_pos.mpr Real.pi_pos))
+  have hp : (z / 2) ^ (1 / 2 : ℂ) * (z / 2) ^ (1 / 2 : ℂ) = z / 2 := by
+    simpa only [one_div, Nat.cast_ofNat, pow_two] using
+      cpow_nat_inv_pow (z / 2) (n := 2) (by decide)
+  refine (hasSum_besselI (1 / 2) z).unique ((z.hasSum_sinh.div_const _).congr_fun ?_)
+  intro j
+  have hg : (1 / 2 : ℂ) + 1 + j = ((j + 1 : ℕ) : ℂ) + 1 / 2 := by push_cast; ring
+  have hn : 2 * (j + 1) = (2 * j + 1) + 1 := by omega
+  have hΓ : Gamma ((1 / 2 : ℂ) + 1 + j) = (2 * j + 1)! * (√π : ℝ) / (2 * 4 ^ j * j !) := by
+    rw [hg, Gamma_natCast_add_half_eq_factorial, hn]
+    rw [Nat.factorial_succ (2 * j + 1), Nat.factorial_succ j, pow_succ (4 : ℂ)]
+    push_cast
+    field
+  have hpow : ((z / 2) ^ 2) ^ j = z ^ (2 * j) / (4 : ℂ) ^ j := by
+    norm_num [div_pow, ← pow_mul]
+  have hf : (↑(j !) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j)
+  have hq : (z / 2) ^ (1 / 2 : ℂ) ≠ 0 :=
+    cpow_ne_zero_iff.mpr (Or.inl (div_ne_zero hz₀ (by norm_num)))
+  have hodd : z ^ (2 * j + 1) = z ^ (2 * j) * (2 * ((z / 2) ^ (1 / 2 : ℂ) *
+      (z / 2) ^ (1 / 2 : ℂ))) := by
+    rw [pow_succ, hp, mul_div_cancel₀ _ (by norm_num : (2 : ℂ) ≠ 0)]
+  rw [hΓ, hpow, hodd]
+  field
+
+/-- On the slit plane, the order-`1/2` modified Bessel function satisfies
+`I_{1/2}(z) = (2/(πz))^{1/2} sinh z` with the principal power (DLMF 10.39.1). -/
+theorem besselI_one_half {z : ℂ} (hz : z ∈ slitPlane) :
+    besselI (1 / 2) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * sinh z := by
+  have hz₀ : z ≠ 0 := slitPlane_ne_zero hz
+  have harg : (z / 2).arg ≠ π := by simpa only [arg_div_ofNat] using slitPlane_arg_ne_pi hz
+  have hc : (2 / (π * z)) ^ (1 / 2 : ℂ) = 1 / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) := by
+    have hbase : 2 / (π * z) = ((π⁻¹ : ℝ) : ℂ) / (z / 2) := by
+      push_cast
+      field_simp [hz₀, ofReal_ne_zero.mpr Real.pi_ne_zero]
+    have h := TauCeti.one_div_cpow_mul_ofReal_rpow harg (inv_nonneg.mpr Real.pi_pos.le) (1 / 2)
+    rw [← Real.sqrt_eq_rpow, Real.sqrt_inv, ofReal_inv] at h
+    norm_num only [ofReal_div, ofReal_one, ofReal_ofNat] at h
+    rw [hbase, ← h]
+    simp only [one_div, ← mul_inv, mul_comm]
+  rw [hc, besselI_one_half_eq_sinh_div, div_eq_mul_one_div, mul_comm]
 
 /-! ### Analyticity -/
 
@@ -237,4 +303,78 @@ theorem besselI_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
   field_simp
   ring
 
+/-- The derivative of `z^ν I_ν(z)` on the slit plane is `z^ν I_{ν−1}(z)` (DLMF 10.29.4 with
+`k = 1`). -/
+theorem hasDerivAt_cpow_mul_besselI (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun w => w ^ ν * besselI ν w) (z ^ ν * besselI (ν - 1) z) z := by
+  have hz0 := slitPlane_ne_zero hz
+  refine (((hasDerivAt_id' z).cpow_const (c := ν) hz).mul (hasDerivAt_besselI' ν hz)).congr_deriv
+    ?_
+  rw [cpow_sub _ _ hz0, cpow_one]
+  field_simp
+  ring
+
+/-- The derivative of `z^{−ν} I_ν(z)` on the slit plane is `z^{−ν} I_{ν+1}(z)` (DLMF 10.29.4 with
+`k = 1`). -/
+theorem hasDerivAt_cpow_neg_mul_besselI (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun w => w ^ (-ν) * besselI ν w) (z ^ (-ν) * besselI (ν + 1) z) z := by
+  have hz0 := slitPlane_ne_zero hz
+  refine (((hasDerivAt_id' z).cpow_const (c := -ν) hz).mul (hasDerivAt_besselI ν hz)).congr_deriv
+    ?_
+  rw [cpow_sub _ _ hz0, cpow_one]
+  field_simp
+  ring
+
+/-- DLMF 10.27.6 with the upper signs: `I_ν(z) = e^{−νπi/2} J_ν(i z)` whenever `arg z ≤ π / 2`, so
+that `i z` has the principal argument `arg z + π / 2`. -/
+theorem besselI_eq_exp_mul_besselJ_I_mul (ν : ℂ) {z : ℂ} (hz : arg z ≤ π / 2) :
+    besselI ν z = exp (-(ν * π * I / 2)) * besselJ ν (I * z) := by
+  have harg : arg I + arg (z / 2) ∈ Set.Ioc (-π) π := by
+    rw [arg_I, arg_div_ofNat]
+    constructor <;> linarith [neg_pi_lt_arg z, Real.pi_pos]
+  have hJ : besselJ ν (I * z) = (I * (z / 2)) ^ ν * regularizedHGFun 0 {ν + 1} ((z / 2) ^ 2) := by
+    simp only [besselJ_def, mul_div_assoc, mul_pow, I_sq, neg_one_mul, neg_neg]
+  rw [hJ, mul_cpow harg, I_cpow, besselI_def]
+  simp [← mul_assoc, ← exp_add]
+
+/-- DLMF 10.27.6 with the lower signs: `I_ν(z) = e^{νπi/2} J_ν(−i z)` whenever `−π / 2 < arg z`, so
+that `−i z` has the principal argument `arg z − π / 2`. -/
+theorem besselI_eq_exp_mul_besselJ_neg_I_mul (ν : ℂ) {z : ℂ} (hz : -(π / 2) < arg z) :
+    besselI ν z = exp (ν * π * I / 2) * besselJ ν (-I * z) := by
+  have harg : arg (-I) + arg (z / 2) ∈ Set.Ioc (-π) π := by
+    rw [arg_neg_I, arg_div_ofNat]
+    constructor <;> linarith [arg_le_pi z, Real.pi_pos]
+  have hJ : besselJ ν (-I * z) =
+      (-I * (z / 2)) ^ ν * regularizedHGFun 0 {ν + 1} ((z / 2) ^ 2) := by
+    simp only [besselJ_def, mul_div_assoc, mul_pow, neg_sq, I_sq, neg_one_mul, neg_neg]
+  rw [hJ, mul_cpow harg, neg_I_cpow, besselI_def]
+  simp [← mul_assoc, ← exp_add]
+
 end Complex
+
+/-- At every real order `ν` and real argument `x`, `Real.besselI ν x` is the real part of
+`Complex.besselI ν x`. -/
+theorem Real.besselI_eq_re_besselI (ν x : ℝ) : Real.besselI ν x = (Complex.besselI ν x).re := by
+  rw [Real.besselI_def, Complex.besselI_def]
+
+/-- The order-`1/2` modified Bessel function satisfies `I_{1/2}(x) = √(2/(πx)) sinh x`
+(DLMF 10.39.1). Both sides vanish for `x ≤ 0` with the real totalizations. -/
+theorem Real.besselI_one_half (x : ℝ) : Real.besselI (1 / 2) x = √(2 / (π * x)) * Real.sinh x := by
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · have hcos : Real.cos ((1 / 2 : ℝ) * π) = 0 := by
+      rw [mul_comm, mul_one_div, Real.cos_pi_div_two]
+    have hs : 2 / (π * x) ≤ 0 := div_nonpos_of_nonneg_of_nonpos (by norm_num)
+      (mul_nonpos_of_nonneg_of_nonpos Real.pi_pos.le hx.le)
+    have hp : (x / 2) ^ (1 / 2 : ℝ) = 0 := by
+      rw [Real.rpow_def_of_neg (div_neg_of_neg_of_pos hx (by norm_num)), hcos, mul_zero]
+    rw [Real.besselI_eq_rpow_mul, hp, Real.sqrt_eq_zero_of_nonpos hs, zero_mul, zero_mul]
+  · norm_num [Real.besselI_zero]
+  · have hs : 0 ≤ 2 / (π * x) := by positivity
+    rw [Real.besselI_eq_re_besselI]
+    push_cast
+    rw [Complex.besselI_one_half (Complex.ofReal_mem_slitPlane.mpr hx)]
+    have hp : (2 / (π * (x : ℂ))) ^ (1 / 2 : ℂ) = (√(2 / (π * x)) : ℝ) := by
+      rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow hs]
+      norm_num only [Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_ofNat,
+        Complex.ofReal_mul]
+    rw [hp, ← Complex.ofReal_sinh, ← Complex.ofReal_mul, Complex.ofReal_re]
