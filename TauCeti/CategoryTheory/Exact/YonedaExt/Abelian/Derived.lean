@@ -78,7 +78,6 @@ theorem toExt_mk (e : E.Extension Z X) :
   simp [toExt]
 
 /-- The Yoneda extension of a short exact sequence represents its derived extension class. -/
-@[simp]
 theorem toExt_mk_ofShortExact (S : ShortComplex C) (hS : S.ShortExact) :
     (mk (Extension.ofShortExact S hS)).toExt = hS.extClass := by
   let e : (abelian C).Extension S.X₃ S.X₁ := ⟨_, S.f, S.g, S.zero, (abelian_conflation S).mpr hS⟩
