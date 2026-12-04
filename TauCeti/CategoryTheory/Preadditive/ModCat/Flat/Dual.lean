@@ -9,8 +9,6 @@ public import Mathlib.CategoryTheory.Abelian.Injective.Dimension
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Dimension
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.ExtDuality
 
-import Mathlib.Algebra.Category.Grp.Zero
-
 /-!
 # Flat dimension through injective duals
 
@@ -60,10 +58,7 @@ variable (R : Type*) [CommRing R] [Linear R C] (E : ModuleCat.{v} R)
 theorem subsingleton_ext_dual_of_isZero_tor [Injective E] {n : ℕ} {G : ModCat.{v} Cᵒᵖ}
     {F : ModCat.{v} C} (h : IsZero (((tor n).obj G).obj F)) :
     Subsingleton (Abelian.Ext G ((dual R E).obj (op F)) n) := by
-  have hT : IsZero (((linearTor (C := C) R n).obj G).obj F) := by
-    rw [ModuleCat.isZero_iff_subsingleton]
-    exact AddCommGrpCat.isZero_iff_subsingleton.mp
-      (h.of_iso (((linearTorForgetIso (C := C) R n).app G).app F))
+  have hT := (isZero_linearTor_iff R n G F).mpr h
   exact (torExtDualityLinearEquiv R E n G F).subsingleton_congr.mp
     ⟨fun _ _ ↦ hT.eq_of_src _ _⟩
 
@@ -75,11 +70,9 @@ theorem isZero_tor_iff_subsingleton_ext_dual [Injective E] (hE : IsCoseparator E
   refine ⟨subsingleton_ext_dual_of_isZero_tor R E, fun h ↦ ?_⟩
   have := (torExtDualityLinearEquiv R E n G F).subsingleton_congr.mpr h
   -- A cogenerator admitting only the zero map out of `Tor_n(G, F)` forces it to vanish.
-  have hT : IsZero (((linearTor (C := C) R n).obj G).obj F) := by
-    rw [IsZero.iff_id_eq_zero]
-    exact hE.def _ _ fun _ ↦ Subsingleton.elim _ _
-  exact ((forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map_isZero hT).of_iso
-    (((linearTorForgetIso (C := C) R n).app G).app F).symm
+  refine (isZero_linearTor_iff R n G F).mp ?_
+  rw [IsZero.iff_id_eq_zero]
+  exact hE.def _ _ fun _ ↦ Subsingleton.elim _ _
 
 /-- If `F` has flat dimension `< n`, then its dual `F^E` into an injective `R`-module `E` has
 injective dimension `< n`. -/
