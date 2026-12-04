@@ -84,6 +84,13 @@ theorem IsLyndon.lt_of_suffix (hw : w.IsLyndon) (hv : v <:+ w) (hv₀ : v ≠ []
   obtain ⟨u, rfl⟩ := hv
   exact hw.lt_of_append (by rintro rfl; simp at hne) hv₀
 
+/-- A Lyndon word is at most each of its nonempty suffixes. -/
+theorem IsLyndon.le_of_suffix (hw : w.IsLyndon) (hv : v <:+ w) (hv₀ : v ≠ []) :
+    w ≤ v := by
+  rcases eq_or_ne v w with rfl | hne
+  · exact le_rfl
+  · exact (hw.lt_of_suffix hv hv₀ hne).le
+
 /-- A proper border of a Lyndon word is empty. -/
 theorem IsLyndon.eq_nil_of_prefix_of_suffix (hw : w.IsLyndon) (hp : v <+: w)
     (hs : v <:+ w) (hne : v ≠ w) : v = [] := by

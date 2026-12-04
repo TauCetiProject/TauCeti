@@ -175,6 +175,18 @@ theorem measurable_kakutaniTowerMap (hS : Measurable S) (hh : Measurable fun y �
     (measurable_fst.prodMk (measurable_snd.add_const 1))
     ((hS.comp measurable_fst).prodMk measurable_const)
 
+/-- A property holding `ν`-almost everywhere on the base holds almost everywhere on the tower. -/
+theorem ae_kakutaniTowerMeasure_of_ae {ν : Measure Y} {P : Y → Prop} (hP : ∀ᵐ y ∂ν, P y) :
+    ∀ᵐ p ∂kakutaniTowerMeasure ν h, P p.1 := by
+  rw [kakutaniTowerMeasure_def]
+  exact ae_restrict_of_ae (Measure.quasiMeasurePreserving_fst.ae hP)
+
+/-- Almost every point for the tower measure lies in the tower. -/
+theorem ae_mem_kakutaniTowerSet (ν : Measure Y) (hh : Measurable fun y ↦ (h y : ℕ)) :
+    ∀ᵐ p ∂kakutaniTowerMeasure ν h, p ∈ kakutaniTowerSet h := by
+  rw [kakutaniTowerMeasure_def]
+  exact ae_restrict_mem (measurableSet_kakutaniTowerSet hh)
+
 variable {ν : Measure Y} [SFinite ν]
 
 /-- **The tower measure level by level.** The tower measure of a measurable set `E` is the sum

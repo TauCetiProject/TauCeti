@@ -8,10 +8,12 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Basic.Finite.Sum
+public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Mathlib.Combinatorics.SimpleGraph.Matching
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
 import TauCeti.Combinatorics.SimpleGraph.Subgraph
 import TauCeti.Combinatorics.SimpleGraph.Sum
@@ -64,6 +66,9 @@ relative of the characteristic polynomial of the adjacency matrix, and for fores
 
 * `SimpleGraph.matchingPolynomial_eq_X_mul_sub_sum`: the vertex-deletion recurrence
   `μ(G) = x μ(G - u) - Σ_(w ~ u) μ(G - u - w)` (Godsil, Theorem 2.1 (c)).
+* `SimpleGraph.matchingPolynomial_eq_deleteEdges_sub`: the edge-deletion recurrence
+  `μ(G) = μ(G - uv) - μ(G - u - v)` (Godsil, Theorem 2.1 (b)), obtained by comparing the
+  vertex recurrences at `u` before and after deleting `uv`.
 
 ## References
 
@@ -425,6 +430,50 @@ theorem matchingPolynomial_eq_X_mul_sub_sum [Finite V] (G : SimpleGraph V) (u : 
   have hedge (w : G.neighborSet u) := sum_matchingPolynomial_summand_of_adj w.property
   simp_rw [hedge]
   rw [Finset.sum_neg_distrib, sub_eq_add_neg]
+
+/-! ### Edge deletion -/
+
+/-- The edge-deletion recurrence for the matching polynomial: deleting an edge adds the matching
+polynomial of the graph with both endpoints removed. -/
+theorem matchingPolynomial_eq_deleteEdges_sub [Finite V] (G : SimpleGraph V)
+    {u v : V} (huv : G.Adj u v) :
+    G.matchingPolynomial = (G.deleteEdges {s(u, v)}).matchingPolynomial -
+      (G.induce ({u, v}ᶜ : Set V)).matchingPolynomial := by
+  classical
+  let := Fintype.ofFinite V
+  let D := G.deleteEdges {s(u, v)}
+  have hind (s : Set V) (hs : u ∉ s) : D.induce s = G.induce s := by
+    ext a b
+    simp only [D, induce_adj, deleteEdges_adj, Set.mem_singleton_iff, Sym2.eq_iff]
+    have ha : (a : V) ≠ u := fun h ↦ hs (h ▸ a.property)
+    have hb : (b : V) ≠ u := fun h ↦ hs (h ▸ b.property)
+    tauto
+  have hrec (H : SimpleGraph V) :
+      H.matchingPolynomial = X * (H.induce ({u}ᶜ : Set V)).matchingPolynomial -
+        ∑ w : V, if H.Adj u w then (H.induce ({u, w}ᶜ : Set V)).matchingPolynomial else 0 := by
+    have h := H.matchingPolynomial_eq_X_mul_sub_sum u
+    rw [← finsum_eq_sum_of_fintype] at h
+    rw [finsum_set_coe_eq_finsum_mem (f := fun w : V ↦
+      (H.induce ({u, w}ᶜ : Set V)).matchingPolynomial) (H.neighborSet u)] at h
+    simp only [finsum_eq_if, finsum_eq_sum_of_fintype, mem_neighborSet] at h
+    exact h
+  have hD := hrec D
+  rw [hind _ (by simp)] at hD
+  have hindPair (w : V) := hind ({u, w}ᶜ : Set V) (by simp)
+  simp_rw [hindPair] at hD
+  have hsplit (w : V) :
+      (if G.Adj u w then (G.induce ({u, w}ᶜ : Set V)).matchingPolynomial else 0) =
+        (if D.Adj u w then (G.induce ({u, w}ᶜ : Set V)).matchingPolynomial else 0) +
+          (if w = v then (G.induce ({u, w}ᶜ : Set V)).matchingPolynomial else 0) := by
+    by_cases hw : w = v
+    · subst w
+      simp [D, deleteEdges_adj, huv]
+    · simp [D, deleteEdges_adj, hw, huv.ne]
+  have hG := hrec G
+  simp_rw [hsplit] at hG
+  rw [Finset.sum_add_distrib] at hG
+  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true] at hG
+  linear_combination hG - hD
 
 /-! ### Small graphs -/
 

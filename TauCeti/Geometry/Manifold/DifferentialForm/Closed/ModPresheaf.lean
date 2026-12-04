@@ -23,8 +23,8 @@ set `V`, its sections are the families `τ b ∈ T*_b B ⧸ Λ b`, `b ∈ V`, wh
 are the classes of a smooth one-form closed near that point (`TauCeti.closedFormModSections`).
 This concrete description of the quotient of the sheaf of closed one-forms by its subsheaf of
 `Λ`-valued ones needs no sheafification, and `Z¹/Λ` is a sheaf
-(`TauCeti.closedFormModPresheaf.isSheaf`): being near every point the class of a closed one-form
-is a local condition.
+(`TauCeti.closedFormModPresheaf.isSheaf`, bundled as `TauCeti.closedFormModSheaf`): being near
+every point the class of a closed one-form is a local condition.
 
 A closed two-form `η` on `B` determines a Čech one-cocycle with values in `Z¹/Λ`. Choose an open
 cover `(U i)` of `B` and smooth one-forms `α i` with `dα i = η` on `U i` (such a cover exists
@@ -427,6 +427,17 @@ theorem isSheaf : TopCat.Presheaf.IsSheaf (closedFormModPresheaf J Λ) := by
     (closedFormModPresheaf_map_apply J Λ f _ y).symm)
 
 end closedFormModPresheaf
+
+/-- **The sheaf `Z¹/Λ` of closed one-forms modulo `Λ`**: the presheaf
+`TauCeti.closedFormModPresheaf J Λ`, which is a sheaf (`TauCeti.closedFormModPresheaf.isSheaf`). -/
+@[expose] def closedFormModSheaf : TopCat.Sheaf (ModuleCat.{max u v} ℤ) (TopCat.of B) where
+  obj := closedFormModPresheaf J Λ
+  property := closedFormModPresheaf.isSheaf J Λ
+
+/-- The underlying presheaf of `Z¹/Λ` is `TauCeti.closedFormModPresheaf J Λ`. -/
+@[simp]
+theorem closedFormModSheaf_obj : (closedFormModSheaf J Λ).obj = closedFormModPresheaf J Λ :=
+  (rfl)
 
 /-! ### The primitive cocycle of a closed two-form -/
 

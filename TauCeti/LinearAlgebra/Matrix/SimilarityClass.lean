@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.LinearAlgebra.End.Invariant
 import Mathlib.Algebra.Module.PID
 import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.BilinearForm.PolynomialQuotient
 
 /-!
@@ -38,6 +39,12 @@ These classes index the class functions on all square matrices of the Hall algeb
 
 * `TauCeti.SimilarityClass.ofEnd_eq_iff`: two endomorphisms have the same class if and only if a
   linear isomorphism intertwines them.
+* `TauCeti.SimilarityClass.ofEnd_prodMap_congr`, `TauCeti.SimilarityClass.ofEnd_prodMap_comm`,
+  `TauCeti.SimilarityClass.ofEnd_prodMap_rep_left`,
+  `TauCeti.SimilarityClass.ofEnd_prodMap_rep_right`,
+  `TauCeti.SimilarityClass.ofEnd_prodMap_mulLeft_cons`: direct sums of endomorphisms respect
+  similarity classes, commute, absorb chosen representatives, and combine left multiplications along
+  `Fin.cons`.
 * `TauCeti.SimilarityClass.ofEnd_invtRestrict_eq_of_injective`,
   `TauCeti.SimilarityClass.ofEnd_invtQuot_eq_of_surjective`: classes of the endomorphisms induced
   on invariant subspaces and quotients (`Module.End.invtRestrict`, `Module.End.invtQuot`), computed
@@ -83,6 +90,9 @@ These classes index the class functions on all square matrices of the Hall algeb
   of the Sylvester equation on a Fitting component, from the proof of
   `New.Hall.IsCuspidal.exists_charpoly_eq_pow`, here with `Submodule.liftQ` instead of
   `quotKerEquivRange`.
+* Adapted from grh-lean as above (commit `72fead102f663d5c7a407964a13dc0cf9d977207`):
+  `simClassOf_prodMap_mulLeft` in `src/Lib/LocalGL/Shintani/LiftingGreenCharacters.lean`, for
+  `ofEnd_prodMap_mulLeft_cons` and the accompanying `ofEnd_prodMap` helper lemmas.
 -/
 
 public section
@@ -190,6 +200,38 @@ theorem ofEnd_eq_of_finrank_eq_zero {g : Module.End k V} {g' : Module.End k V'}
   have := finrank_zero_iff.1 h'
   exact ofEnd_eq_of_apply_eq (LinearEquiv.ofSubsingleton V V') (fun _ ↦ Subsingleton.elim _ _)
 
+/-- Direct sum of endomorphisms respects similarity classes. -/
+theorem ofEnd_prodMap_congr {V₁ V₂ W₁ W₂ : Type*}
+    [AddCommGroup V₁] [Module k V₁] [FiniteDimensional k V₁]
+    [AddCommGroup V₂] [Module k V₂] [FiniteDimensional k V₂]
+    [AddCommGroup W₁] [Module k W₁] [FiniteDimensional k W₁]
+    [AddCommGroup W₂] [Module k W₂] [FiniteDimensional k W₂]
+    {f₁ : Module.End k V₁} {f₂ : Module.End k V₂} {g₁ : Module.End k W₁} {g₂ : Module.End k W₂}
+    (hf : ofEnd f₁ = ofEnd f₂) (hg : ofEnd g₁ = ofEnd g₂) :
+    ofEnd (f₁.prodMap g₁) = ofEnd (f₂.prodMap g₂) := by
+  obtain ⟨e₁, he₁⟩ := ofEnd_eq_iff.mp hf
+  obtain ⟨e₂, he₂⟩ := ofEnd_eq_iff.mp hg
+  exact ofEnd_eq_of_apply_eq (e₁.prodCongr e₂) fun ⟨v, w⟩ ↦ by
+    simp only [LinearEquiv.prodCongr_apply, LinearMap.prodMap_apply, he₁, he₂]
+
+/-- Swapping the factors of a direct sum of endomorphisms does not change the similarity class. -/
+theorem ofEnd_prodMap_comm {V W : Type*} [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+    [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    (f : Module.End k V) (g : Module.End k W) :
+    ofEnd (f.prodMap g) = ofEnd (g.prodMap f) :=
+  ofEnd_eq_of_apply_eq (LinearEquiv.prodComm k V W) fun ⟨_, _⟩ ↦ rfl
+
+/-- The direct sum of left multiplication by `a₀` on `A 0` and componentwise left multiplication
+by `a` on `∀ j : Fin b, A j.succ` has the same similarity class as componentwise left
+multiplication by `Fin.cons a₀ a` on `∀ j : Fin (b + 1), A j`. -/
+theorem ofEnd_prodMap_mulLeft_cons {b : ℕ} (A : Fin (b + 1) → Type*)
+    [∀ j, Ring (A j)] [∀ j, Algebra k (A j)] [∀ j, FiniteDimensional k (A j)]
+    (a₀ : A 0) (a : ∀ j : Fin b, A j.succ) :
+    ofEnd ((LinearMap.mulLeft k a₀).prodMap (LinearMap.mulLeft k a)) =
+      ofEnd (LinearMap.mulLeft k (Fin.cons a₀ a)) :=
+  ofEnd_eq_of_apply_eq (Fin.consLinearEquiv k A) fun ⟨_, _⟩ ↦ by
+    ext j; cases j using Fin.cases <;> simp
+
 end OfEnd
 
 /-- A chosen endomorphism of `Fin c.dim → k` in the class `c`. -/
@@ -200,6 +242,24 @@ noncomputable def rep (c : SimilarityClass k) : Module.End k (Fin c.dim → k) :
 @[simp]
 theorem ofEnd_rep (c : SimilarityClass k) : ofEnd c.rep = c := by
   rw [rep, ofEnd_toLin', Classical.choose_spec (ConjClasses.exists_rep c.2)]
+
+/-- Replacing the left factor of a direct sum by its chosen representative does not change the
+similarity class. -/
+@[simp]
+theorem ofEnd_prodMap_rep_left {V W : Type*} [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+    [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    (f : Module.End k V) (g : Module.End k W) :
+    ofEnd ((ofEnd f).rep.prodMap g) = ofEnd (f.prodMap g) :=
+  ofEnd_prodMap_congr (ofEnd_rep (ofEnd f)) rfl
+
+/-- Replacing the right factor of a direct sum by its chosen representative does not change the
+similarity class. -/
+@[simp]
+theorem ofEnd_prodMap_rep_right {V W : Type*} [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+    [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    (f : Module.End k V) (g : Module.End k W) :
+    ofEnd (f.prodMap (ofEnd g).rep) = ofEnd (f.prodMap g) :=
+  ofEnd_prodMap_congr rfl (ofEnd_rep (ofEnd g))
 
 /-- The chosen representative of the class of `g` is the identity exactly when `g` is. -/
 @[simp]
@@ -410,8 +470,7 @@ theorem ofEnd_blockTriangular_eq_of_sylvester (hgT : Commute g T)
   have hι (v : V) : ι (Submodule.Quotient.mk v) = T v := Submodule.liftQ_apply _ _ _
   have hι_inj : Function.Injective ι := by
     rw [← LinearMap.ker_eq_bot, Submodule.ker_liftQ_eq_bot' _ _ hCT.symm]
-  have hTg (v : V) : T (g v) = g (T v) := by
-    rw [← mul_apply_eq_comp, ← hgT.eq, mul_apply_eq_comp]
+  have hTg (v : V) : T (g v) = g (T v) := (hgT.apply_apply v).symm
   let E : (C × (V ⧸ C)) →ₗ[k] V := C.subtype.coprod (C.subtype ∘ₗ y + ι)
   have hE_inj : Function.Injective E := by
     refine (injective_iff_map_eq_zero E).2 fun p hp ↦ ?_
