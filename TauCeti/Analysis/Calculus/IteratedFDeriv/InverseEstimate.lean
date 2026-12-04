@@ -117,7 +117,9 @@ finite-dimensional space of functions from a finite-dimensional real normed spac
 complete space, analytic on the whole of `E`, and let `m ≤ l` and `1 ≤ p, q ≤ ∞`. Let `S` have
 nonempty interior, with `μ` positive on open sets and finite on compact sets, and let `T` be
 bounded with `ν T < ∞`. Then there is a constant `C` such that
-`‖D^l v‖_{L^q(ν, T)} ≤ C ‖D^m v‖_{L^p(μ, S)}` for every `v ∈ V`. -/
+`‖D^l v‖_{L^q(ν, T)} ≤ C ‖D^m v‖_{L^p(μ, S)}` for every `v ∈ V`, an inequality between extended
+`Lᵖ` seminorms (`eLpNorm`). The left-hand side is finite, while the right-hand side may be infinite
+when `S` is unbounded. -/
 theorem exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_iteratedFDeriv [CompleteSpace F]
     [FiniteDimensional ℝ V] (hV : ∀ v ∈ V, AnalyticOnNhd ℝ v univ) {m l : ℕ} (hml : m ≤ l)
     {p q : ℝ≥0∞} (hp : 1 ≤ p) (hq : 1 ≤ q) {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
