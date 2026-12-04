@@ -62,7 +62,6 @@ namespace TauCeti
 
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [TopologicalSpace A]
   [StarOrderedRing A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A]
 
 variable {f : ℝ → ℝ} {a b : A}
 
@@ -126,12 +125,18 @@ theorem opMean_add {g : ℝ → ℝ} (hf : ContinuousOn f (Set.Ici 0))
   have hs := spectrum_conjSqrt_subset_Ici a⁻¹ʳ hb
   rw [opMean_def, opMean_def, opMean_def, cfc_add _ f g (hf.mono hs) (hg.mono hs), map_add]
 
-/-- For nonnegative `b`, the operator mean commutes with scaling a function continuous on
-`[0, ∞)`. -/
-theorem opMean_const_mul (r : ℝ) (hf : ContinuousOn f (Set.Ici 0)) (hb : 0 ≤ b := by cfc_tac) :
-    opMean (fun x ↦ r * f x) a b = r • opMean f a b := by
-  rw [opMean_def, opMean_def,
-    cfc_const_mul r f _ (hf.mono (spectrum_conjSqrt_subset_Ici _ hb)), map_smul]
+/-- The operator mean commutes with scaling the function, for every function `f`. -/
+theorem opMean_const_mul (r : ℝ) : opMean (fun x ↦ r * f x) a b = r • opMean f a b := by
+  rw [opMean_def, opMean_def, ← map_smul]
+  congr 1
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  by_cases hf : ContinuousOn f (spectrum ℝ (conjSqrt a⁻¹ʳ b))
+  · exact cfc_const_mul r f _ hf
+  -- Scaling by `r ≠ 0` preserves discontinuity, so both sides take the junk value `0`.
+  have hrf : ¬ContinuousOn (fun x ↦ r * f x) (spectrum ℝ (conjSqrt a⁻¹ʳ b)) := fun h ↦
+    hf <| (continuousOn_const.mul h).congr fun x _ ↦ (inv_mul_cancel_left₀ hr (f x)).symm
+  rw [cfc_apply_of_not_continuousOn _ hf, cfc_apply_of_not_continuousOn _ hrf, smul_zero]
 
 /-- The weighted geometric mean `wgm t a b = a #ₜ b = √a * (√a⁻¹ * b * √a⁻¹) ^ t * √a`, the
 operator mean of the power function `x ↦ x ^ t`. The intended range of the definition is `a`
