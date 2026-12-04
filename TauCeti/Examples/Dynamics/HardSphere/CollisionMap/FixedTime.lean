@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.TwoBody.Collision.FixedTime
-public import TauCeti.Examples.Dynamics.HardSphere.CollisionMap
+public import TauCeti.Examples.Dynamics.HardSphere.CollisionMap.Basic
 import TauCeti.Analysis.InnerProductSpace.Reflection
 
 /-!
@@ -22,8 +22,8 @@ with the time held fixed has determinant `1`
 (`TauCeti.Examples.HardSphere.det_fderiv_twoBodyMap_headOn`).
 
 **The time must be fixed.** In dimension one with `ε = 1`, for `u < 0` the collision time
-is `τ = (1 − a)/u` and the contact point is `1`
-(`TauCeti.Examples.HardSphere.collisionTime_real`). For `a > 0` (the physical states have
+is `τ = (1 − a)/u` (`TauCeti.Examples.HardSphere.collisionTime_real`) and the contact point is
+`1` (`TauCeti.Examples.HardSphere.collisionPoint_real`). For `a > 0` (the physical states have
 `a > 1`) and `τ < s`, the fixed-time map is `B_s(a, u) = (2 − a − s u, −u)`
 (`TauCeti.Examples.HardSphere.twoBodyMap_real`), with determinant `1`. On `{a > 0, u < 0}` the
 variable-time map `(a, u) ↦ B_{τ(a, u) + 7/10}(a, u) = (1 − (7/10) u, −u)`
@@ -80,28 +80,25 @@ end HeadOn
 
 section Real
 
-private theorem inner_real (x y : ℝ) : ⟪x, y⟫_ℝ = x * y := by
-  rw [RCLike.inner_apply', conj_trivial]
+/-- In dimension one with `ε = 1`, the reduced discriminant is `u²`. -/
+theorem collisionDiscriminant_real (a u : ℝ) : collisionDiscriminant 1 a u = u ^ 2 := by
+  rw [collisionDiscriminant_def, Real.norm_eq_abs, sq_abs, Real.norm_eq_abs, sq_abs,
+    Real.inner_apply]
+  ring
 
-/-- **Check: the collision time in dimension one.** For `ε = 1` and `u < 0`, the reduced
-discriminant is `u²` and the collision time is `(1 − a)/u`. -/
-theorem collisionTime_real {a u : ℝ} (hu : u < 0) :
-    collisionDiscriminant 1 a u = u ^ 2 ∧ collisionTime 1 a u = (1 - a) / u := by
-  have hD : collisionDiscriminant 1 a u = u ^ 2 := by
-    rw [collisionDiscriminant_def, Real.norm_eq_abs, sq_abs, Real.norm_eq_abs, sq_abs,
-      inner_real]
-    ring
-  refine ⟨hD, ?_⟩
+/-- **Check: the collision time in dimension one.** For `ε = 1` and `u < 0`, the collision time
+is `(1 − a)/u`. -/
+theorem collisionTime_real {a u : ℝ} (hu : u < 0) : collisionTime 1 a u = (1 - a) / u := by
   have hu0 : u ≠ 0 := hu.ne
-  rw [collisionTime_def, hD, Real.sqrt_sq_eq_abs, abs_of_neg hu, Real.norm_eq_abs, sq_abs,
-    inner_real]
+  rw [collisionTime_def, collisionDiscriminant_real, Real.sqrt_sq_eq_abs, abs_of_neg hu,
+    Real.norm_eq_abs, sq_abs, Real.inner_apply]
   field_simp
   ring
 
 /-- In dimension one with `ε = 1` and `u < 0`, the contact point is `1`. -/
 theorem collisionPoint_real {a u : ℝ} (hu : u < 0) : collisionPoint 1 a u = 1 := by
   have hu0 : u ≠ 0 := hu.ne
-  rw [collisionPoint_def, (collisionTime_real hu).2, smul_eq_mul]
+  rw [collisionPoint_def, collisionTime_real hu, smul_eq_mul]
   field_simp
   ring
 
@@ -109,12 +106,12 @@ theorem collisionPoint_real {a u : ℝ} (hu : u < 0) : collisionPoint 1 a u = 1 
 theorem collisionMap_real {a u : ℝ} (hu : u < 0) :
     collisionMap 1 (a, u) = (2 - a, -u) := by
   have hR : (ℝ ∙ (1 : ℝ))ᗮ.reflection u = -u := by
-    rw [reflection_orthogonal_singleton_apply_div_norm_sq, inner_real, norm_one,
+    rw [reflection_orthogonal_singleton_apply_div_norm_sq, Real.inner_apply, norm_one,
       smul_eq_mul]
     ring
   have hu0 : u ≠ 0 := hu.ne
   rw [collisionMap_def]
-  simp only [collisionPoint_real hu, hR, (collisionTime_real hu).2, smul_eq_mul]
+  simp only [collisionPoint_real hu, hR, collisionTime_real hu, smul_eq_mul]
   refine Prod.ext ?_ rfl
   dsimp only
   field_simp
@@ -125,11 +122,11 @@ strictly before time `s`; the physical states are those with `a > 1`. -/
 theorem mem_collidesBefore_real {a u s : ℝ} (ha : 0 < a) (hu : u < 0) (hs : (1 - a) / u < s) :
     ((a, u) : ℝ × ℝ) ∈ collidesBefore 1 s := by
   refine mem_collidesBefore.2 ⟨?_, ?_, ?_⟩
-  · rw [inner_real]
+  · rw [Real.inner_apply]
     nlinarith
-  · rw [(collisionTime_real hu).1]
+  · rw [collisionDiscriminant_real]
     nlinarith
-  · rwa [(collisionTime_real hu).2]
+  · rwa [collisionTime_real hu]
 
 /-- **Check: the fixed-time map in dimension one.** For `ε = 1`, `a > 0`, `u < 0` and
 `(1 − a)/u < s`, `B_s(a, u) = (2 − a − s u, −u)`. -/
@@ -145,7 +142,7 @@ theorem twoBodyMap_real {a u s : ℝ} (ha : 0 < a) (hu : u < 0) (hs : (1 - a) / 
 theorem twoBodyMap_collisionTime_add_real {a u : ℝ} (ha : 0 < a) (hu : u < 0) :
     twoBodyMap 1 (collisionTime 1 a u + 7 / 10) a u = (1 - 7 / 10 * u, -u) := by
   have hu0 : u ≠ 0 := hu.ne
-  rw [(collisionTime_real hu).2, twoBodyMap_real ha hu (by linarith)]
+  rw [collisionTime_real hu, twoBodyMap_real ha hu (by linarith)]
   simp only [Prod.mk.injEq, and_true]
   field_simp
   ring
@@ -164,16 +161,16 @@ theorem det_fderiv_twoBodyMap_collisionTime_add_real {p : ℝ × ℝ} (ha : 0 < 
       fun z ↦ ((1 : ℝ), (0 : ℝ)) + L z := by
     filter_upwards [hU.mem_nhds ⟨ha, hu⟩] with z hz
     rw [twoBodyMap_collisionTime_add_real hz.1 hz.2]
-    refine Prod.ext ?_ ?_ <;> simp [L]
-    ring
+    refine Prod.ext ?_ ?_
+    · simp [L]
+      ring
+    · simp [L]
   have hL : HasFDerivAt (fun z : ℝ × ℝ ↦ ((1 : ℝ), (0 : ℝ)) + L z) L p :=
     L.hasFDerivAt.const_add _
-  rw [(hL.congr_of_eventuallyEq heq).fderiv]
-  by_contra h
-  have hinj := (LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 h)
-  have h0 := (Module.End.isUnit_iff _).1 hinj |>.1
-    (a₁ := ((1 : ℝ), (0 : ℝ))) (a₂ := 0) (by simp [L])
-  simp at h0
+  rw [(hL.congr_of_eventuallyEq heq).fderiv, LinearMap.det_eq_zero_iff_ker_ne_bot,
+    Submodule.ne_bot_iff]
+  -- `L` kills the position direction `(1, 0)`.
+  exact ⟨((1 : ℝ), (0 : ℝ)), by simp [L], by simp⟩
 
 end Real
 
