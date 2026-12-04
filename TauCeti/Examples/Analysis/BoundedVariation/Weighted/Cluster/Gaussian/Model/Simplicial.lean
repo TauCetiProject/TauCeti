@@ -28,15 +28,6 @@ namespace TauCeti.Examples.GaussianModelSimplicial
 
 variable {q : ℕ}
 
-/-- The standard basis vectors are at distance `√2` from each other. -/
-theorem norm_single_sub_single {i j : Fin q} (hij : i ≠ j) :
-    ‖EuclideanSpace.single i (1 : ℝ) - EuclideanSpace.single j 1‖ = √2 := by
-  have h : ‖EuclideanSpace.single i (1 : ℝ) - EuclideanSpace.single j 1‖ ^ 2 = 2 := by
-    rw [norm_sub_sq_real, EuclideanSpace.inner_single_left]
-    simp [hij.symm]
-    norm_num
-  rw [← h, Real.sqrt_sq (norm_nonneg _)]
-
 /-- For the standard basis the embedding `ι` is the inclusion of the sum-zero hyperplane. -/
 theorem simplicialEmbedding_single (z : simplexTangent (Fin q)) :
     simplicialEmbedding (fun k => EuclideanSpace.single k (1 : ℝ)) √2 z = z := by

@@ -95,18 +95,13 @@ theorem inner_simplicialEmbedding {p : Fin q → E} {d : ℝ} (hd : 0 < d)
   -- The Gram matrix: `⟪p_k, p_l⟫ = (‖p_k‖² + ‖p_l‖² − d²)/2 + (d²/2) δ_kl`.
   have hgram (k l : Fin q) : ⟪p k, p l⟫ =
       (‖p k‖ ^ 2 + ‖p l‖ ^ 2 - d ^ 2) / 2 + (if k = l then d ^ 2 / 2 else 0) := by
-    rw [real_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two]
+    rw [real_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two]
     by_cases hkl : k = l
     · subst hkl
-      simp only [↓reduceIte]
-      rw [← two_smul ℝ (p k), norm_smul]
-      norm_num
+      simp only [sub_self, norm_zero, ↓reduceIte]
       ring
-    · simp only [hkl, ↓reduceIte, add_zero]
-      have hsub := norm_sub_sq_real (p k) (p l)
-      have hadd := norm_add_sq_real (p k) (p l)
-      rw [hp k l hkl] at hsub
-      nlinarith
+    · simp only [hp k l hkl, hkl, ↓reduceIte, add_zero]
+      ring
   have key : ⟪∑ k, z.val k • p k, ∑ l, w.val l • p l⟫ = d ^ 2 / 2 * ∑ k, z.val k * w.val k := by
     simp_rw [sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right, hgram]
     have h (k l : Fin q) : z.val k * (w.val l * ((‖p k‖ ^ 2 + ‖p l‖ ^ 2 - d ^ 2) / 2 +
