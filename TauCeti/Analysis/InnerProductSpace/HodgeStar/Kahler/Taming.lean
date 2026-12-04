@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.ComplexLineCone
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Analysis.Convex.Cone.InfDist
 
 /-!
 # Mass control of approximately positive fields by a taming form
@@ -157,23 +158,7 @@ end TwoVector
 
 section KahlerForm
 
-variable {ξ : X → ⋀[ℝ]^2 V}
-
-/-- `0` lies in the positive cone, so the distance to it is at most the norm. -/
-private theorem infDist_positiveCone_le_norm (J₀ : AlmostComplexStructure V) (κ : ⋀[ℝ]^2 V) :
-    infDist κ (J₀.positiveCone : Set (⋀[ℝ]^2 V)) ≤ ‖κ‖ := by
-  simpa using infDist_le_dist_of_mem (zero_mem J₀.positiveCone) (x := κ)
-
-/-- An integrable field of two-vectors has integrable distance to the positive cone. -/
-private theorem integrable_infDist_positiveCone (J₀ : AlmostComplexStructure V)
-    (hξ : Integrable ξ μ) :
-    Integrable (fun x ↦ infDist (ξ x) (J₀.positiveCone : Set (⋀[ℝ]^2 V))) μ :=
-  hξ.norm.mono' ((continuous_infDist_pt _).comp_aestronglyMeasurable hξ.aestronglyMeasurable)
-    (ae_of_all _ fun x ↦ by
-      rw [Real.norm_of_nonneg infDist_nonneg]
-      exact infDist_positiveCone_le_norm J₀ (ξ x))
-
-variable [Fact (finrank ℝ V = 4)]
+variable {ξ : X → ⋀[ℝ]^2 V} [Fact (finrank ℝ V = 4)]
 
 /-- **Mass control by the Kähler form.** For an orthogonal almost complex structure `J₀` on a
 four-dimensional space, the Kähler two-vector `ω` tames `J₀` with constant one,
@@ -197,7 +182,7 @@ theorem integral_norm_le_integral_inner_kahlerForm_add_mul_integral_infDist
     (ae_of_all _ fun _ v ↦ by simp [norm_apply hJ]) (ae_of_all _ fun _ ↦ hω.le) hξ.norm
     (by simpa using (innerSL ℝ J₀.kahlerForm).integrable_comp hξ)
     (by simpa only [complexLineCone_eq_positiveCone hJ] using
-      integrable_infDist_positiveCone J₀ hξ)
+      hξ.infDist_of_zero_mem (zero_mem J₀.positiveCone))
   simpa only [one_mul, complexLineCone_eq_positiveCone hJ] using h
 
 /-- **The pairing with the Kähler form is almost nonnegative.** For an orthogonal almost complex
@@ -210,8 +195,8 @@ theorem neg_sqrt_two_mul_integral_infDist_le_integral_inner_kahlerForm
     -(√2 * ∫ x, infDist (ξ x) (J₀.positiveCone : Set (⋀[ℝ]^2 V)) ∂μ) ≤
       ∫ x, ⟪J₀.kahlerForm, ξ x⟫ ∂μ := by
   -- The distance to the cone is at most the norm, so it absorbs the `+ 1` of the mass bound.
-  have hD := integral_mono (integrable_infDist_positiveCone J₀ hξ) hξ.norm
-    fun x ↦ infDist_positiveCone_le_norm J₀ (ξ x)
+  have hD := integral_mono (hξ.infDist_of_zero_mem (zero_mem J₀.positiveCone)) hξ.norm
+    fun x ↦ infDist_le_norm_of_zero_mem (zero_mem J₀.positiveCone) (ξ x)
   linarith [integral_norm_le_integral_inner_kahlerForm_add_mul_integral_infDist hJ hξ]
 
 /-- **No large parameters for negative pairing.** Let `J₀` be orthogonal and let `ξ` be an
