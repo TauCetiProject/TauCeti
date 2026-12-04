@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetParameter
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Parameter
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 public import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Data.Fintype.Fin
