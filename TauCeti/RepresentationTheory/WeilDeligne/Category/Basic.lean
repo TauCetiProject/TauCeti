@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Preadditive.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 
@@ -16,7 +15,7 @@ public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 `TauCeti.WeilDeligneCat E W deg q` bundles an `E`-vector space `V` with a raw Weil–Deligne
 parameter `(V, r, N)` (`TauCeti.WeilDeligneParameter`). Its morphisms are the morphisms of
 parameters, `TauCeti.WeilDeligneParameter.Hom`: linear maps intertwining the Weil actions and the
-monodromy operators. The category is concrete, `E`-linear, and forgets to `ModuleCat E`.
+monodromy operators. The category is concrete, preadditive, and forgets to `ModuleCat E`.
 Isomorphisms of parameters (`TauCeti.WeilDeligneParameter.Iso`) and categorical isomorphisms
 determine each other.
 
@@ -31,7 +30,7 @@ determine each other.
 * `TauCeti.WeilDeligneParameter.Iso.toWeilDeligneCatIso` and
   `CategoryTheory.Iso.toWeilDeligneParameterIso`: conversion between isomorphisms of parameters
   and categorical isomorphisms, with round-trip laws.
-* The `Preadditive` and `Linear E` instances, with pointwise operations on morphisms.
+* The `Preadditive` instance, with pointwise addition of morphisms.
 
 ## References
 
@@ -217,23 +216,6 @@ theorem hom_zsmul (n : ℤ) (f : X ⟶ Y) : (n • f).hom = n • f.hom :=
 instance : Preadditive (WeilDeligneCat.{u} E W deg q) where
   add_comp _ _ _ f f' g := hom_ext (WeilDeligneParameter.Hom.comp_add g.hom f.hom f'.hom)
   comp_add _ _ _ f g g' := hom_ext (WeilDeligneParameter.Hom.add_comp g.hom g'.hom f.hom)
-
-instance : SMul E (X ⟶ Y) :=
-  ⟨fun c f ↦ ofHom (c • f.hom)⟩
-
-@[simp]
-theorem hom_smul (c : E) (f : X ⟶ Y) : (c • f).hom = c • f.hom :=
-  (rfl)
-
-instance : Module E (X ⟶ Y) :=
-  Function.Injective.module E
-    { toFun := Hom.hom, map_zero' := rfl, map_add' := fun _ _ ↦ rfl :
-      (X ⟶ Y) →+ WeilDeligneParameter.Hom X.param Y.param }
-    (fun _ _ h ↦ hom_ext h) hom_smul
-
-instance : Linear E (WeilDeligneCat.{u} E W deg q) where
-  smul_comp _ _ _ c f g := hom_ext (WeilDeligneParameter.Hom.comp_smul c g.hom f.hom)
-  comp_smul _ _ _ f c g := hom_ext (WeilDeligneParameter.Hom.smul_comp c g.hom f.hom)
 
 end WeilDeligneCat
 
