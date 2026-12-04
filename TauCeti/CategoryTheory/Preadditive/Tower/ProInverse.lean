@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.Tower.Lim
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Order.PartialSups
+import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 import TauCeti.CategoryTheory.Functor.InverseSystem
 
 /-!
@@ -22,10 +24,10 @@ No exactness of products, and no abelian structure, is needed.
 
 The proof is a homotopy equivalence of two-term complexes. The products of `α` and of the `β n`
 give morphisms between the product–difference maps `∏ₙ Fₙ ⟶ ∏ₙ Fₙ` and `∏ₙ Gₙ ⟶ ∏ₙ Gₙ` in both
-directions, and both composites differ from the identity by a homotopy whose `n`-th component is
-a finite sum `∑_{n ≤ k < τ n} πₖ ≫ (Fₖ ⟶ Fₙ)`. For this the `β n` are first made compatible
-with the transitions, after replacing `σ` by a monotone majorant `τ` and then by `τ ∘ τ`; the
-compatibility is not assumed. A morphism of arrows that is a homotopy
+directions. For this the `β n` are first made compatible with the transitions, after replacing
+`σ` by its monotone majorant `τ n = max_{k ≤ n} σ k` and then by `τ ∘ τ`; the compatibility is
+not assumed. Both composites then differ from the identity by a homotopy whose `n`-th component is
+a finite sum `∑_{n ≤ k < τ (τ n)} πₖ ≫ (Fₖ ⟶ Fₙ)`. A morphism of arrows that is a homotopy
 equivalence induces isomorphisms of kernels and of cokernels
 (`CategoryTheory.Limits.kernel.mapIsoOfHomotopy`,
 `CategoryTheory.Limits.cokernel.mapIsoOfHomotopy`).
@@ -37,9 +39,6 @@ does not change `lim` and `lim¹`.
 
 ## Main declarations
 
-* `CategoryTheory.Limits.kernel.mapIsoOfHomotopy`,
-  `CategoryTheory.Limits.cokernel.mapIsoOfHomotopy`: a homotopy equivalence of arrows induces
-  isomorphisms of kernels and of cokernels.
 * `CategoryTheory.Functor.TowerProInverse`: a levelwise pro-inverse of a morphism of towers.
 * `CategoryTheory.Functor.TowerProInverse.towerLimIso`,
   `CategoryTheory.Functor.TowerProInverse.towerLimOneIso`,
@@ -67,56 +66,13 @@ open Limits Opposite
 
 universe v u
 
-variable {C : Type u} [Category.{v} C] [Preadditive C]
-
-namespace Limits
-
-variable {A B A' B' : C} {f : A ⟶ B} {g : A' ⟶ B'} {p : A ⟶ A'} {q : B ⟶ B'} {p' : A' ⟶ A}
-  {q' : B' ⟶ B}
-
-/-- A morphism `(p, q)` from an arrow `f` to an arrow `g` that has a morphism `(p', q')` back
-such that `p ≫ p'` and `p' ≫ p` are homotopic to the identities induces an isomorphism of
-kernels. -/
-@[expose, simps]
-def kernel.mapIsoOfHomotopy [HasKernel f] [HasKernel g] (w : f ≫ q = p ≫ g)
-    (w' : g ≫ q' = p' ≫ f) (h : B ⟶ A) (hh : f ≫ h = 𝟙 A - p ≫ p') (h' : B' ⟶ A')
-    (hh' : g ≫ h' = 𝟙 A' - p' ≫ p) : kernel f ≅ kernel g where
-  hom := kernel.map f g p q w
-  inv := kernel.map g f p' q' w'
-  hom_inv_id := by
-    ext
-    simp [show p ≫ p' = 𝟙 A - f ≫ h by rw [hh]; abel, Preadditive.comp_sub]
-  inv_hom_id := by
-    ext
-    simp [show p' ≫ p = 𝟙 A' - g ≫ h' by rw [hh']; abel, Preadditive.comp_sub]
-
-/-- A morphism `(p, q)` from an arrow `f` to an arrow `g` that has a morphism `(p', q')` back
-such that `q ≫ q'` and `q' ≫ q` are homotopic to the identities induces an isomorphism of
-cokernels. -/
-@[expose, simps]
-def cokernel.mapIsoOfHomotopy [HasCokernel f] [HasCokernel g] (w : p ≫ g = f ≫ q)
-    (w' : p' ≫ f = g ≫ q') (h : B ⟶ A) (hh : h ≫ f = 𝟙 B - q ≫ q') (h' : B' ⟶ A')
-    (hh' : h' ≫ g = 𝟙 B' - q' ≫ q) : cokernel f ≅ cokernel g where
-  hom := cokernel.map f g p q w
-  inv := cokernel.map g f p' q' w'
-  hom_inv_id := by
-    ext
-    simp only [cokernel.π_desc_assoc, Category.assoc, cokernel.π_desc, Category.comp_id]
-    rw [← Category.assoc, show q ≫ q' = 𝟙 B - h ≫ f by rw [hh]; abel]
-    simp [Preadditive.sub_comp]
-  inv_hom_id := by
-    ext
-    simp only [cokernel.π_desc_assoc, Category.assoc, cokernel.π_desc, Category.comp_id]
-    rw [← Category.assoc, show q' ≫ q = 𝟙 B' - h' ≫ g by rw [hh']; abel]
-    simp [Preadditive.sub_comp]
-
-end Limits
+variable {C : Type u} [Category.{v} C]
 
 namespace Functor
 
 section Sum
 
-variable (F : ℕᵒᵖ ⥤ C)
+variable [Preadditive C] (F : ℕᵒᵖ ⥤ C)
 
 /-- The transition `Fₖ ⟶ Fₙ` of a tower when `n ≤ k`, and `0` otherwise. -/
 private def towerTransition (n k : ℕ) : F.obj (op k) ⟶ F.obj (op n) :=
@@ -164,6 +120,18 @@ private lemma towerSum_comp {n m a b : ℕ} (hnm : n ≤ m) (hma : m ≤ a) :
 private lemma towerSum_self_succ (n : ℕ) : F.towerSum n n (n + 1) = Pi.π _ n := by
   simp [towerSum, towerTransition_of_le F le_rfl]
 
+/-- Splitting `∑_{n ≤ k < b}` at `n + 1` and at `a`. -/
+private lemma towerSum_sub_towerSum_comp {n a b : ℕ} (hna : n ≤ a) (hab : a ≤ b)
+    (hnb : n + 1 ≤ b) :
+    F.towerSum n n a - F.towerSum (n + 1) (n + 1) b ≫ F.map (homOfLE (Nat.le_succ n)).op =
+      Pi.π _ n - F.towerSum a a b ≫ F.map (homOfLE hna).op := by
+  have hsplit₁ := F.towerSum_add (n := n) (Nat.le_succ n) hnb
+  have hsplit₂ := F.towerSum_add (n := n) hna hab
+  rw [towerSum_self_succ, ← F.towerSum_comp (Nat.le_succ n) le_rfl,
+    towerTransition_of_le F (Nat.le_succ n)] at hsplit₁
+  rw [← F.towerSum_comp hna le_rfl, towerTransition_of_le F hna] at hsplit₂
+  rw [sub_eq_sub_iff_add_eq_add, hsplit₁, ← hsplit₂]
+
 variable {F} in
 @[reassoc]
 private lemma map_comp_towerSum {G : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ ↦ G.obj (op n)]
@@ -198,29 +166,14 @@ section Compatible
 
 variable {F G : ℕᵒᵖ ⥤ C} {α : F ⟶ G} (e : TowerProInverse α)
 
-/-! The proofs first replace `σ` by the monotone majorant `n ↦ max_{k ≤ n} σ k`, and `β n` by
-its composite with the transition `G_{max_{k ≤ n} σ k} ⟶ G_{σ n}`. -/
+/-! The proofs first replace `σ` by the monotone majorant `partialSups σ`, `n ↦ max_{k ≤ n} σ k`,
+and `β n` by its composite with the transition `G_{max_{k ≤ n} σ k} ⟶ G_{σ n}`. -/
 
-/-- The monotone majorant `n ↦ max_{k ≤ n} σ k` of the offset. -/
-private def σm : ℕ → ℕ
-  | 0 => e.σ 0
-  | n + 1 => max (σm n) (e.σ (n + 1))
-
-omit [Preadditive C] in
-private lemma le_σm (n : ℕ) : e.σ n ≤ e.σm n := by
-  cases n with
-  | zero => exact le_rfl
-  | succ n => exact le_max_right _ _
-
-omit [Preadditive C] in
-private lemma monotone_σm : Monotone e.σm :=
-  monotone_nat_of_le_succ fun _ ↦ le_max_left _ _
-
-/-- The pro-inverse with the monotone offset `n ↦ max_{k ≤ n} σ k`. -/
+/-- The pro-inverse with the monotone offset `partialSups σ`, `n ↦ max_{k ≤ n} σ k`. -/
 private def toMonotone : TowerProInverse α where
-  σ := e.σm
-  le_σ n := (e.le_σ n).trans (e.le_σm n)
-  β n := G.map (homOfLE (e.le_σm n)).op ≫ e.β n
+  σ := partialSups e.σ
+  le_σ n := (e.le_σ n).trans (le_partialSups e.σ n)
+  β n := G.map (homOfLE (le_partialSups e.σ n)).op ≫ e.β n
   β_comp_app n := by
     rw [Category.assoc, e.β_comp_app, map_homOfLE_op_comp_map_homOfLE_op]
   app_comp_β n := by
@@ -231,34 +184,31 @@ monotone `σ`, which is also compatible with the transitions. -/
 
 private abbrev σ₂ (n : ℕ) : ℕ := e.toMonotone.σ (e.toMonotone.σ n)
 
-omit [Preadditive C] in
 private lemma le_σ₂ (n : ℕ) : n ≤ e.σ₂ n :=
   (e.toMonotone.le_σ n).trans (e.toMonotone.le_σ (e.toMonotone.σ n))
 
-omit [Preadditive C] in
-private lemma monotone_σ₂ : Monotone e.σ₂ := e.monotone_σm.comp e.monotone_σm
+private lemma monotone_σ₂ : Monotone e.σ₂ :=
+  (partialSups e.σ).monotone.comp (partialSups e.σ).monotone
 
 private def β₂ (n : ℕ) : G.obj (op (e.σ₂ n)) ⟶ F.obj (op n) :=
   G.map (homOfLE (e.toMonotone.le_σ (e.toMonotone.σ n))).op ≫ e.toMonotone.β n
 
-omit [Preadditive C] in
 private lemma β₂_comp_app (n : ℕ) :
     e.β₂ n ≫ α.app (op n) = G.map (homOfLE (e.le_σ₂ n)).op := by
   rw [β₂, Category.assoc, e.toMonotone.β_comp_app, map_homOfLE_op_comp_map_homOfLE_op]
 
-omit [Preadditive C] in
 private lemma app_comp_β₂ (n : ℕ) :
     α.app (op (e.σ₂ n)) ≫ e.β₂ n = F.map (homOfLE (e.le_σ₂ n)).op := by
   rw [β₂, ← α.naturality_assoc, e.toMonotone.app_comp_β, map_homOfLE_op_comp_map_homOfLE_op]
 
-omit [Preadditive C] in
 /-- `β₂` is compatible with the transitions: both sides are `β_{σ (n + 1)}` followed by the
 transition `F_{σ (n + 1)} ⟶ Fₙ`, since the transition `G_{σ (σ (n + 1))} ⟶ G_{σ (n + 1)}` is
 `β_{σ (n + 1)} ≫ α_{σ (n + 1)}`. -/
 private lemma β₂_comp_map (n : ℕ) :
     e.β₂ (n + 1) ≫ F.map (homOfLE (Nat.le_succ n)).op =
       G.map (homOfLE (e.monotone_σ₂ (Nat.le_succ n))).op ≫ e.β₂ n := by
-  have h₂ : e.toMonotone.σ n ≤ e.toMonotone.σ (n + 1) := e.monotone_σm (Nat.le_succ n)
+  have h₂ : e.toMonotone.σ n ≤ e.toMonotone.σ (n + 1) :=
+    (partialSups e.σ).monotone (Nat.le_succ n)
   have h₃ := e.toMonotone.le_σ (e.toMonotone.σ (n + 1))
   have key : G.map (homOfLE h₃).op =
       e.toMonotone.β (e.toMonotone.σ (n + 1)) ≫ α.app (op (e.toMonotone.σ (n + 1))) :=
@@ -270,7 +220,7 @@ private lemma β₂_comp_map (n : ℕ) :
 
 end Compatible
 
-variable {F G : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ ↦ F.obj (op n)]
+variable [Preadditive C] {F G : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ ↦ F.obj (op n)]
   [HasProduct fun n : ℕ ↦ G.obj (op n)] {α : F ⟶ G} (e : TowerProInverse α)
 
 /-- The product of the components of the pro-inverse, `∏ₙ Gₙ ⟶ ∏ₙ Fₙ`. -/
@@ -317,37 +267,20 @@ private lemma homotopy_comp_towerDifference_left :
     e.homotopy F ≫ F.towerDifference =
       𝟙 _ - Limits.Pi.map (fun n ↦ α.app (op n)) ≫ e.piβ' := by
   refine Pi.hom_ext _ _ fun n ↦ ?_
-  have h₁ := e.le_σ₂ n
-  have h₂ := e.monotone_σ₂ (Nat.le_succ n)
-  have h₃ := e.le_σ₂ (n + 1)
-  -- Split `∑_{n ≤ k < σ (n + 1)}` at `n + 1` and at `σ n`.
-  have hsplit₁ := F.towerSum_add (n := n) (Nat.le_succ n) h₃
-  have hsplit₂ := F.towerSum_add (n := n) h₁ h₂
-  rw [towerSum_self_succ, ← F.towerSum_comp (Nat.le_succ n) le_rfl,
-    towerTransition_of_le F (Nat.le_succ n)] at hsplit₁
-  rw [← F.towerSum_comp h₁ le_rfl, towerTransition_of_le F h₁] at hsplit₂
   simp only [homotopy, piβ', Category.assoc, towerDifference_π, Preadditive.comp_sub,
     Pi.lift_comp_π_assoc, Pi.lift_comp_π, Preadditive.sub_comp, Category.id_comp,
     map_comp_towerSum_assoc α le_rfl, e.app_comp_β₂]
-  rw [sub_eq_sub_iff_add_eq_add, hsplit₁, ← hsplit₂]
+  exact F.towerSum_sub_towerSum_comp (e.le_σ₂ n) (e.monotone_σ₂ (Nat.le_succ n)) (e.le_σ₂ (n + 1))
 
 /-- On the side of `G`: `h ≫ (1 - s) = 1 - β' ≫ α`. -/
 private lemma homotopy_comp_towerDifference_right :
     e.homotopy G ≫ G.towerDifference =
       𝟙 _ - e.piβ' ≫ Limits.Pi.map (fun n ↦ α.app (op n)) := by
   refine Pi.hom_ext _ _ fun n ↦ ?_
-  have h₁ := e.le_σ₂ n
-  have h₂ := e.monotone_σ₂ (Nat.le_succ n)
-  have h₃ := e.le_σ₂ (n + 1)
-  have hsplit₁ := G.towerSum_add (n := n) (Nat.le_succ n) h₃
-  have hsplit₂ := G.towerSum_add (n := n) h₁ h₂
-  rw [towerSum_self_succ, ← G.towerSum_comp (Nat.le_succ n) le_rfl,
-    towerTransition_of_le G (Nat.le_succ n)] at hsplit₁
-  rw [← G.towerSum_comp h₁ le_rfl, towerTransition_of_le G h₁] at hsplit₂
   simp only [homotopy, piβ', Category.assoc, towerDifference_π, Preadditive.comp_sub,
     Pi.lift_comp_π_assoc, Pi.lift_comp_π, Preadditive.sub_comp, Category.id_comp, Limits.Pi.map_π,
     e.β₂_comp_app]
-  rw [sub_eq_sub_iff_add_eq_add, hsplit₁, ← hsplit₂]
+  exact G.towerSum_sub_towerSum_comp (e.le_σ₂ n) (e.monotone_σ₂ (Nat.le_succ n)) (e.le_σ₂ (n + 1))
 
 /-- A morphism of towers with a pro-inverse induces an isomorphism `lim F ≅ lim G`. -/
 def towerLimIso [HasKernel F.towerDifference] [HasKernel G.towerDifference] :
@@ -400,7 +333,8 @@ def towerSubsequenceHom : hφ.functor.op ⋙ F ⟶ F where
   app k := F.map (homOfLE (hle k.unop)).op
   naturality _ _ _ := by
     simp only [Functor.comp_map, ← F.map_comp]
-    rfl
+    -- Morphisms of `ℕᵒᵖ` with the same source and target are equal (a subsingleton).
+    congr 1
 
 /-- The identities `F_{φ k} ⟶ F_{φ k}` form a pro-inverse with offset `φ` of the morphism from a
 cofinal subsequence of a tower to the tower. -/
@@ -410,6 +344,8 @@ def towerSubsequenceProInverse : TowerProInverse (F.towerSubsequenceHom hφ hle)
   β k := 𝟙 (F.obj (op (φ k)))
   β_comp_app _ := Category.id_comp _
   app_comp_β _ := Category.comp_id _
+
+variable [Preadditive C]
 
 /-- A cofinal subsequence `k ↦ F_{φ k}` of a tower has the same `lim`, through the transitions
 `F_{φ k} ⟶ F_k`. -/
