@@ -33,10 +33,25 @@ for `u z / ‖z‖ → 0` and `Du z → 0` at infinity:
 * `Du = G ⋆ Dφ`, and `Dφ` has integral zero, so `Du z = (G ⋆ Dφ) z - G z • ∫ Dφ → 0`
   (`TauCeti.tendsto_fderiv_planarNewtonianKernel_convolution_cocompact`).
 
+The identity holds on every two-dimensional real inner product space `E`, such as
+`EuclideanSpace ℝ (Fin 2)`, and not only on `ℂ`. For a linear isometry `e : E ≃ ℂ` the Newtonian
+potential on `E` is `u = (G ∘ e) ⋆ φ`, with kernel `(G ∘ e) x = -(2π)⁻¹ log ‖x‖`; it is the planar
+potential of `φ ∘ e⁻¹` read in the coordinates `e`
+(`TauCeti.planarNewtonianKernel_comp_convolution`), so it has the same growth at infinity, and
+`D²u(v, w) = R_v R_w φ` on `E`
+(`TauCeti.coeFn_rieszTransform_rieszTransform_toLp_planarNewtonianKernel_comp`). In the form
+`T_{m_{v,w}} φ = -D²u(v, w)` for the Hessian multiplier with symbol `⟪ξ, v⟫ ⟪ξ, w⟫ / ‖ξ‖²` this is
+`TauCeti.coeFn_fourierMultiplierCLM_hessianSymbolLp_toLp_planarNewtonianKernel_comp`.
+
 ## Main declarations
 
+* `TauCeti.coeFn_rieszTransform_rieszTransform_toLp_planarNewtonianKernel_comp`:
+  `D²((G ∘ e) ⋆ φ)(v, w) = R_v R_w φ` on a two-dimensional space `E`, for a linear isometry
+  `e : E ≃ ℂ`.
+* `TauCeti.coeFn_fourierMultiplierCLM_hessianSymbolLp_toLp_planarNewtonianKernel_comp`:
+  `T_{m_{v,w}} φ = -D²((G ∘ e) ⋆ φ)(v, w)`.
 * `TauCeti.coeFn_rieszTransform_rieszTransform_toLp_planarNewtonianKernel`:
-  `D²(G ⋆ φ)(v, w) = R_v R_w φ`.
+  `D²(G ⋆ φ)(v, w) = R_v R_w φ` on `ℂ`.
 
 ## References
 
@@ -92,6 +107,80 @@ private theorem tendsto_rpow_mul_norm_planarNewtonianKernel_convolution
         rw [norm_smul, norm_planarNewtonianKernel, abs_div, abs_of_pos hz0]
         ring
 
+/-! ### In the coordinates of a linear isometry -/
+
+section LinearIsometryEquiv
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] (e : E ≃ₗᵢ[ℝ] ℂ) {g : E → F}
+
+/-- On a two-dimensional space identified with `ℂ` by `e`, the potential `(G ∘ e) ⋆ g` grows
+sublinearly, since it is the planar potential of `g ∘ e⁻¹` read in the coordinates `e`. -/
+private theorem tendsto_rpow_mul_norm_planarNewtonianKernel_comp_convolution
+    (hc : HasCompactSupport g) :
+    Tendsto (fun x => ‖x‖ ^ ((finrank ℝ E : ℝ) / 2 - 2) * ‖((planarNewtonianKernel ∘ e) ⋆ g) x‖)
+      (cocompact E) (𝓝 0) := by
+  rw [planarNewtonianKernel_comp_convolution, e.toLinearEquiv.finrank_eq]
+  refine ((tendsto_rpow_mul_norm_planarNewtonianKernel_convolution
+    (hc.comp_homeomorph e.symm.toHomeomorph)).comp e.toHomeomorph.map_cocompact.le).congr
+    fun x => ?_
+  simp
+
+/-- On a two-dimensional space identified with `ℂ` by `e`, the derivative of the potential
+`(G ∘ e) ⋆ g` tends to zero at infinity. -/
+private theorem tendsto_norm_fderiv_planarNewtonianKernel_comp_convolution
+    (hg : ContDiff ℝ 1 g) (hc : HasCompactSupport g) :
+    Tendsto (fun x => ‖x‖ ^ ((finrank ℝ E : ℝ) / 2 - 1) *
+        ‖fderiv ℝ ((planarNewtonianKernel ∘ e) ⋆ g) x‖) (cocompact E) (𝓝 0) := by
+  have h := ((tendsto_fderiv_planarNewtonianKernel_convolution_cocompact
+    (hg.comp e.symm.contDiff) (hc.comp_homeomorph e.symm.toHomeomorph)).norm.comp
+      e.toHomeomorph.map_cocompact.le)
+  rw [norm_zero] at h
+  refine h.congr fun x => ?_
+  rw [e.toLinearEquiv.finrank_eq, Complex.finrank_real_complex,
+    planarNewtonianKernel_comp_convolution, ← LinearIsometryEquiv.coe_toContinuousLinearEquiv e,
+    ContinuousLinearEquiv.comp_right_fderiv]
+  norm_num
+
+variable [CompleteSpace F]
+
+/-- **The Hessian multiplier on the planar Newtonian potential.** On a real inner product space
+`E` identified with `ℂ` by a linear isometry `e`, such as `EuclideanSpace ℝ (Fin 2)`, let `φ` be
+smooth with compact support. The Fourier multiplier `T_{m_{v,w}}` with symbol
+`⟪ξ, v⟫ ⟪ξ, w⟫ / ‖ξ‖²` sends `φ` to `-D²u(v, w)` almost everywhere, where `u = (G ∘ e) ⋆ φ` is the
+Newtonian potential with kernel `(G ∘ e) x = -(2π)⁻¹ log ‖x‖`, the solution of `-Δu = φ`. -/
+theorem coeFn_fourierMultiplierCLM_hessianSymbolLp_toLp_planarNewtonianKernel_comp
+    (hg : ContDiff ℝ ∞ g) (hc : HasCompactSupport g) (v w : E) :
+    Lp.fourierMultiplierCLM F (hessianSymbolLp v w)
+        ((hg.continuous.memLp_of_hasCompactSupport (μ := volume) (p := 2) hc).toLp g) =ᵐ[volume]
+      fun x => -iteratedFDeriv ℝ 2 ((planarNewtonianKernel ∘ e) ⋆ g) x ![v, w] :=
+  coeFn_fourierMultiplierCLM_hessianSymbolLp_toLp_of_laplacian_eq_neg
+    (contDiff_planarNewtonianKernel_comp_convolution e hg hc)
+    (laplacian_planarNewtonianKernel_comp_convolution e (hg.of_le (by simp)) hc) _ hc
+    (tendsto_rpow_mul_norm_planarNewtonianKernel_comp_convolution e hc)
+    (tendsto_norm_fderiv_planarNewtonianKernel_comp_convolution e (hg.of_le (by simp)) hc) v w
+
+/-- **Second derivatives of the planar Newtonian potential are Riesz transforms**, on every real
+inner product space `E` identified with `ℂ` by a linear isometry `e`, such as
+`EuclideanSpace ℝ (Fin 2)`. For `φ` smooth with compact support on `E`, the Newtonian potential
+`u = (G ∘ e) ⋆ φ`, with kernel `(G ∘ e) x = -(2π)⁻¹ log ‖x‖`, has second derivatives
+
+`D²u(v, w) = R_v R_w φ`
+
+almost everywhere, where `R_v` is the Riesz transform with symbol `-i ⟪ξ, v⟫ / ‖ξ‖`. -/
+theorem coeFn_rieszTransform_rieszTransform_toLp_planarNewtonianKernel_comp
+    (hg : ContDiff ℝ ∞ g) (hc : HasCompactSupport g) (v w : E) :
+    rieszTransform F v (rieszTransform F w
+        ((hg.continuous.memLp_of_hasCompactSupport (μ := volume) (p := 2) hc).toLp g)) =ᵐ[volume]
+      fun x => iteratedFDeriv ℝ 2 ((planarNewtonianKernel ∘ e) ⋆ g) x ![v, w] :=
+  coeFn_rieszTransform_rieszTransform_toLp_of_laplacian_eq_neg
+    (contDiff_planarNewtonianKernel_comp_convolution e hg hc)
+    (laplacian_planarNewtonianKernel_comp_convolution e (hg.of_le (by simp)) hc) _ hc
+    (tendsto_rpow_mul_norm_planarNewtonianKernel_comp_convolution e hc)
+    (tendsto_norm_fderiv_planarNewtonianKernel_comp_convolution e (hg.of_le (by simp)) hc) v w
+
+end LinearIsometryEquiv
+
 variable [CompleteSpace F]
 
 /-- **Second derivatives of the planar Newtonian potential are Riesz transforms.** For `φ`
@@ -105,13 +194,9 @@ theorem coeFn_rieszTransform_rieszTransform_toLp_planarNewtonianKernel (hφ : Co
     (hc : HasCompactSupport φ) (v w : ℂ) :
     rieszTransform F v (rieszTransform F w
         ((hφ.continuous.memLp_of_hasCompactSupport (μ := volume) (p := 2) hc).toLp φ)) =ᵐ[volume]
-      fun z => iteratedFDeriv ℝ 2 (planarNewtonianKernel ⋆ φ) z ![v, w] :=
-  coeFn_rieszTransform_rieszTransform_toLp_of_laplacian_eq_neg
-    (contDiff_planarNewtonianKernel_convolution hφ hc)
-    (laplacian_planarNewtonianKernel_convolution (hφ.of_le (by simp)) hc) _ hc
-    (tendsto_rpow_mul_norm_planarNewtonianKernel_convolution hc)
-    (by simpa [Complex.finrank_real_complex] using
-      (tendsto_fderiv_planarNewtonianKernel_convolution_cocompact (hφ.of_le (by simp)) hc).norm)
-    v w
+      fun z => iteratedFDeriv ℝ 2 (planarNewtonianKernel ⋆ φ) z ![v, w] := by
+  have h := coeFn_rieszTransform_rieszTransform_toLp_planarNewtonianKernel_comp
+    (LinearIsometryEquiv.refl ℝ ℂ) hφ hc v w
+  rwa [LinearIsometryEquiv.coe_refl, Function.comp_id] at h
 
 end TauCeti

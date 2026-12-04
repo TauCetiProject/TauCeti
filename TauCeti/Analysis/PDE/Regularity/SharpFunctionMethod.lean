@@ -208,10 +208,11 @@ private theorem lintegral_enorm_rpow_le {g : EuclideanSpace ℝ (Fin (n + 1)) �
             (maximalFunctionConst (n + 1) (s / γ) * ∫⁻ x, ‖G x‖ₑ ^ s)) +
       deviationCoeff n c₃ L γ κ q q' δ ^ (s / γ) *
         (maximalFunctionConst (n + 1) (s / γ / q) * ∫⁻ x, ‖g x‖ₑ ^ s))) := by
-  have hy1 : ∀ y : ℝ≥0∞, (y ^ γ) ^ (s / γ) = y ^ s := ENNReal.rpow_rpow_div hγ.ne' s
+  have hy1 : ∀ y : ℝ≥0∞, (y ^ γ) ^ (s / γ) = y ^ s := fun y =>
+    ENNReal.rpow_rpow_div_cancel y s hγ.ne'
   have hq0 : q ≠ 0 := (zero_lt_one.trans hq).ne'
   have hy3 : ∀ y : ℝ≥0∞, (y ^ (γ * q)) ^ (s / γ / q) = y ^ s := fun y => by
-    rw [div_div]; exact ENNReal.rpow_rpow_div (mul_ne_zero hγ.ne' hq0) s y
+    rw [div_div]; exact ENNReal.rpow_rpow_div_cancel y s (mul_ne_zero hγ.ne' hq0)
   have hbound := lintegral_rpow_le_of_rpow_le_maximalFunction (g := fun x =>
       sharpMaximalFunction volume g x) volume
     (h₁ := fun y => ‖g y‖ₑ ^ γ) (h₂ := fun y => ‖G y‖ₑ ^ γ) (h₃ := fun y => ‖g y‖ₑ ^ (γ * q))

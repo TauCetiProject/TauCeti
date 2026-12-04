@@ -1012,9 +1012,8 @@ theorem isSmoothing_kernelCutoff_sub (hχ : ⇑χ =ᶠ[𝓝 0] 1) (b : Symbol n 
   refine ⟨C, hC0, fun x hx ξ ↦ ?_⟩
   have hd : mixedDeriv α β (kernelCutoff χ b - b).coefficient x ξ =
       cutoffCoeff χ b' (2 * π) (x, ξ) - b'.coefficient (x, ξ) := by
-    rw [coefficient_sub, sub_eq_add_neg, mixedDeriv_add (a := (kernelCutoff χ b).coefficient)
-      (b := -b.coefficient) (kernelCutoff χ b).contDiff_coefficient b.contDiff_coefficient.neg,
-      mixedDeriv_neg, ← sub_eq_add_neg, ← hb, ← hc, coefficient_kernelCutoff_eq_cutoffCoeff]
+    rw [coefficient_sub, mixedDeriv_sub (kernelCutoff χ b).contDiff_coefficient
+      b.contDiff_coefficient, ← hb, ← hc, coefficient_kernelCutoff_eq_cutoffCoeff]
   have h := hC (2 * π) ⟨Real.two_pi_pos.le, le_rfl⟩ x hx ξ
   rw [h0, one_smul] at h
   rw [hd]

@@ -134,7 +134,7 @@ private theorem eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable [ContinuousENorm �
     rw [← ENNReal.rpow_mul]
     congr 1
     field_simp
-  simp only [ENNReal.rpow_rpow_div ha.ne' b] at key
+  simp only [ENNReal.rpow_rpow_div_cancel _ b ha.ne'] at key
   simp only [e₂, e₃]
   rw [e₄]
   exact ENNReal.rpow_le_rpow key (by positivity)

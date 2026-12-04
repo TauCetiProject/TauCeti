@@ -36,6 +36,8 @@ vectors indexed by `ι`.
   intertwines them everywhere.
 * `Module.Basis.coord_map_apply`: the coordinates with respect to a basis transported along a
   linear equivalence are the coordinates of the vector transported back.
+* `Module.Basis.repr_equiv_apply`: the coordinates in a basis `b'` of the image of a vector under
+  the linear equivalence `b.equiv b'` that sends a basis `b` to `b'` are its coordinates in `b`.
 * `Module.Basis.coord_injective_of_subsingleton`: for a basis indexed by a subsingleton type, the
   coordinate along any basis vector is injective.
 * `Module.Basis.linearIndependent_coe_basis`: the vectors of a basis of a submodule `U`, viewed in
@@ -158,6 +160,17 @@ theorem coord_map_apply {R M M' ι : Type*} [Semiring R] [AddCommMonoid M] [Modu
     [AddCommMonoid M'] [Module R M'] (b : Module.Basis ι R M) (f : M ≃ₗ[R] M') (i : ι) (x : M') :
     (b.map f).coord i x = b.coord i (f.symm x) := by
   simp only [coord_apply, map_repr, LinearEquiv.trans_apply]
+
+/-- The coordinates in a basis `b'` of the image of `x` under the linear equivalence `b.equiv b'`,
+which sends the basis `b` to the basis `b'` with the same index type, are the coordinates of `x`
+in `b`. -/
+@[simp]
+theorem repr_equiv_apply {R M M' ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid M'] [Module R M'] (b : Module.Basis ι R M) (b' : Module.Basis ι R M') (x : M) :
+    b'.repr (b.equiv b' (Equiv.refl ι) x) = b.repr x := by
+  have h : b'.repr.toLinearMap ∘ₗ (b.equiv b' (Equiv.refl ι)).toLinearMap = b.repr.toLinearMap :=
+    b.ext fun i ↦ by simp
+  exact LinearMap.congr_fun h x
 
 /-- For a basis indexed by a subsingleton type, the coordinate along any basis vector is
 injective, since it is the only coordinate. -/
