@@ -144,7 +144,7 @@ private lemma exists_eraseIdx_prod_eq_mul_ofIdx (hf : ∀ k, f (P.root k) ≠ 0)
         (reflectionPerm_mem_positiveSystem hf a.property hpos hne)).not_gt h
     refine ⟨0, by omega, ?_⟩
     rw [List.eraseIdx_cons_zero, ← ha, weylGroup.ofIdx_weylGroupToPerm_eq_conj,
-      inv_mul_cancel_right, mul_assoc, weylGroup.ofIdx_mul_self, mul_one]
+      inv_mul_cancel_right, weylGroup.mul_ofIdx_mul_ofIdx_cancel_right]
 
 /-- Every element of the Weyl group is spelled by a word in the simple reflections. -/
 private lemma simpleSystemCoxeterHom_surjective (hf : ∀ k, f (P.root k) ≠ 0) :
@@ -175,7 +175,7 @@ private lemma simpleWordLength_lt_mul_ofIdx (hf : ∀ k, f (P.root k) ≠ 0) (w 
     rw [hω, root_weylGroupToPerm_mul_ofIdx_self, map_neg]
     exact neg_neg_of_pos h
   obtain ⟨k, hk, hprod⟩ := exists_eraseIdx_prod_eq_mul_ofIdx hf ω j hneg
-  rw [hω, mul_assoc, weylGroup.ofIdx_mul_self, mul_one] at hprod
+  rw [hω, weylGroup.mul_ofIdx_mul_ofIdx_cancel_right] at hprod
   have hle := (isLeast_simpleWordLength hf w).2
     ⟨ω.eraseIdx k, by rw [simpleSystemCoxeterHom_wordProd, hprod], rfl⟩
   rw [List.length_eraseIdx_of_lt hk] at hle
@@ -253,7 +253,7 @@ theorem isRightDescent_simpleSystemCoxeterSystem_iff (w : P.weylGroup) (j : P.si
     have := length_lt_length_mul_ofIdx hf (w * weylGroup.ofIdx P j) j (by
       rw [root_weylGroupToPerm_mul_ofIdx_self, map_neg]
       exact neg_pos.mpr h)
-    rwa [mul_assoc, weylGroup.ofIdx_mul_self, mul_one] at this
+    rwa [weylGroup.mul_ofIdx_mul_ofIdx_cancel_right] at this
 
 /-- Multiplying `w` on the right by a simple reflection `sⱼ` with `w αⱼ` positive adds the simple
 root `αⱼ` to the positive roots that `w` sends to negative roots, transported by `sⱼ`. -/
@@ -316,7 +316,7 @@ theorem length_simpleSystemCoxeterSystem_eq (w : P.weylGroup) :
       have hn := ncard_mul_ofIdx hf _ j h'
       have hl := (isRightDescent_simpleSystemCoxeterSystem_iff hf w j).mpr h
       rw [CoxeterSystem.IsRightDescent, simpleSystemCoxeterSystem_simple] at hl
-      rw [mul_assoc, weylGroup.ofIdx_mul_self, mul_one] at hn
+      rw [weylGroup.mul_ofIdx_mul_ofIdx_cancel_right] at hn
       have := (P.simpleSystemCoxeterSystem hf).length_mul_simple w j
       rw [simpleSystemCoxeterSystem_simple] at this
       omega

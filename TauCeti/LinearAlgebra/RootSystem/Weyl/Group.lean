@@ -55,7 +55,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   sums of two roots.
 * `RootPairing.weylGroup.mk_reflection_eq_ofIdx` identifies the Weyl-group subtype element
   constructed from `Equiv.reflection P i` with `weylGroup.ofIdx P i`.
-* `RootPairing.weylGroup.ofIdx_mul_self` says a simple reflection is an involution.
+* `RootPairing.weylGroup.ofIdx_mul_self` says a simple reflection is an involution, and
+  `RootPairing.weylGroup.mul_ofIdx_mul_ofIdx_cancel_right` says `w sᵢ sᵢ = w`.
 * `RootPairing.weylGroup.ofIdx_ne_one` says a simple reflection is not the identity over a
   ring with no zero divisors in which `2 ≠ 0`.
 * `RootPairing.weylGroup.smul_sub_mem_rootSpan` says every Weyl-group element moves each weight by
@@ -389,6 +390,12 @@ lemma weylGroup.ofIdx_inv_eq (i : ι) :
 lemma weylGroup.ofIdx_mul_self (i : ι) :
     weylGroup.ofIdx P i * weylGroup.ofIdx P i = 1 := by
   rw [mul_eq_one_iff_eq_inv, weylGroup.ofIdx_inv_eq]
+
+/-- Multiplying `w` on the right by a simple reflection twice gives back `w`. -/
+@[simp]
+lemma weylGroup.mul_ofIdx_mul_ofIdx_cancel_right (w : P.weylGroup) (i : ι) :
+    w * weylGroup.ofIdx P i * weylGroup.ofIdx P i = w := by
+  rw [mul_assoc, weylGroup.ofIdx_mul_self, mul_one]
 
 /-- **A simple reflection is not the identity** over a ring with no zero divisors in which
 `2 ≠ 0`. -/
