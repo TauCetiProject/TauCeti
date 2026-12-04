@@ -71,7 +71,7 @@ weights over the hidden layer gives the free energy:
 ## References
 
 * A. Fischer and C. Igel, *Training restricted Boltzmann machines: an introduction*, Pattern
-  Recognition **47** (2014), 25–39, eqs. (18)–(25), pp. 10–12.
+  Recognition **47** (2014), 25–39, eqs. (18)–(25).
 * N. Le Roux and Y. Bengio, *Representational power of restricted Boltzmann machines and deep
   belief networks*, Neural Computation **20** (2008), 1631–1649, §1.1.1.
 
