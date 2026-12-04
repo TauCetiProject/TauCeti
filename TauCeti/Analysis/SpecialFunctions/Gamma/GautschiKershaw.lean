@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 import TauCeti.Analysis.SpecialFunctions.Log.LogarithmicMean
+import TauCeti.Analysis.SpecialFunctions.Log.OneAddInv
+import TauCeti.Topology.Order.Monotone.Step
 
 /-!
 # Gautschi's and Kershaw's inequalities
@@ -16,12 +18,15 @@ For `0 < s < 1` the ratio `Γ(x + 1)/Γ(x + s)` satisfies Gautschi's inequality 
 
 `x^{1−s} < Γ(x + 1)/Γ(x + s) < (x + 1)^{1−s}`, for `x ≥ 0`,
 
-and, for `0 ≤ s ≤ 1`, Kershaw's inequality (DLMF 5.6.5, due to Elezović, Giordano and Pečarić)
+and, for `0 ≤ s ≤ 1`, Kershaw's inequality (DLMF 5.6.5, due to Kershaw)
 
 `exp((1 − s) ψ(x + √s)) ≤ Γ(x + 1)/Γ(x + s) ≤ exp((1 − s) ψ(x + (s + 1)/2))`, for `x > 0`.
 
+Elezović, Giordano and Pečarić later studied optimal bounds and sharpened the lower bound.
+
 Gautschi's inequality is the strict form of Wendel's inequalities, from the strict bound
-`Γ(y + a)/Γ(y) < y^a` (`Real.Gamma_add_div_Gamma_lt_rpow`). For Kershaw's inequality, the step
+`Γ(y + a)/Γ(y) < y^a` (`Real.Gamma_add_div_Gamma_lt_rpow`). Following Kershaw's
+step-and-limit argument, the step
 `y ↦ y + 1` changes `log (Γ(y + 1)/Γ(y + s)) − (1 − s) ψ(y + c)` by
 `log ((y + 1)/(y + s)) − (1 − s)/(y + c)`, whose sign is fixed for `c = √s` and `c = (s + 1)/2`
 by the comparison of the logarithmic mean of `y + s` and `y + 1` with their geometric and
@@ -42,6 +47,10 @@ Apache-2.0).
 ## References
 
 * NIST *Digital Library of Mathematical Functions*, 5.6.4–5.6.5, <https://dlmf.nist.gov/5.6>.
+* W. Gautschi, *Some elementary inequalities relating to the gamma and incomplete gamma
+  function*, J. Math. Phys. 38 (1959), 77–81.
+* D. Kershaw, *Some extensions of W. Gautschi's inequalities for the gamma function*,
+  Math. Comp. 41 (1983), 607–611.
 * N. Elezović, C. Giordano, J. Pečarić, *The best bounds in Gautschi's inequality*, Math.
   Inequal. Appl. 3 (2000), 239–252.
 -/
@@ -91,19 +100,7 @@ theorem tendsto_log_Gamma_add_one_div_Gamma_add_sub_mul_digamma (s c : ℝ) :
       (div_pos (Gamma_pos_of_pos (by linarith)) (Gamma_pos_of_pos hxs)).ne'
     simp only [Function.comp_apply, Pi.div_apply]
     rw [log_div hr (rpow_pos_of_pos hx0 _).ne', log_rpow hx0]
-  -- `ψ(x + c) − log x → 0`
-  have hψ : Tendsto (fun x : ℝ => digamma (x + c) - log x) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun x : ℝ => digamma x - log x) atTop (𝓝 0) := by
-      refine squeeze_zero_norm' ?_ tendsto_inv_atTop_zero
-      filter_upwards [eventually_gt_atTop 0] with x hx
-      simpa [one_div] using abs_digamma_sub_log_le hx
-    have h2 := (h1.comp (tendsto_atTop_add_const_right _ c tendsto_id)).add
-      (tendsto_log_comp_add_sub_log c)
-    rw [add_zero] at h2
-    refine h2.congr fun x => ?_
-    simp only [Function.comp_apply, id]
-    ring
-  have h := hΓ.sub (hψ.const_mul (1 - s))
+  have h := hΓ.sub ((tendsto_digamma_add_sub_log_atTop c).const_mul (1 - s))
   rw [mul_zero, sub_zero] at h
   refine h.congr fun x => ?_
   ring
@@ -132,18 +129,12 @@ theorem kershaw {x s : ℝ} (hx : 0 < x) (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) :
     rw [add_right_comm, digamma_apply_add_one fun m hm => by
       linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]]
   have hsq := sqrt_nonneg s
-  -- a function with `F (y + 1) ≤ F y` for `y > 0` and `F y → 0` as `y → ∞` is nonnegative at `x`
-  have hnonneg {F : ℝ → ℝ} (hstep : ∀ y, 0 < y → F (y + 1) ≤ F y)
-      (hlim : Tendsto F atTop (𝓝 0)) : 0 ≤ F x := by
-    have hanti : Antitone fun k : ℕ => F (x + k) := antitone_nat_of_succ_le fun k => by
-      rw [Nat.cast_succ, ← add_assoc]
-      exact hstep _ (by positivity)
-    simpa using hanti.le_of_tendsto
-      (hlim.comp (tendsto_atTop_add_const_left _ x tendsto_natCast_atTop_atTop)) 0
   constructor
   · rw [← le_log_iff_exp_le hR, ← sub_nonneg]
-    refine hnonneg (fun y hy => ?_)
+    refine TauCeti.le_of_add_one_le_of_tendsto (f := fun y =>
+      log (Gamma (y + 1) / Gamma (y + s)) - (1 - s) * digamma (y + √s)) (fun y hxy => ?_)
       (tendsto_log_Gamma_add_one_div_Gamma_add_sub_mul_digamma s √s)
+    have hy : 0 < y := hx.trans_le hxy
     rw [log_Gamma_add_one_div_Gamma_add_step (s := s) (by linarith) (by linarith),
       hψ (c := √s) (by linarith)]
     -- `log ((y + 1)/(y + s)) ≤ (1 − s)/√((y + s)(y + 1)) ≤ (1 − s)/(y + √s)`
@@ -156,16 +147,18 @@ theorem kershaw {x s : ℝ} (hx : 0 < x) (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) :
       exact div_le_div_of_nonneg_left (by linarith) (by positivity) hgeo
     linarith
   · rw [← log_le_iff_le_exp hR, ← sub_nonneg]
-    refine hnonneg (F := fun y => (1 - s) * digamma (y + (s + 1) / 2) -
-      log (Gamma (y + 1) / Gamma (y + s))) (fun y hy => ?_)
+    refine TauCeti.le_of_add_one_le_of_tendsto (f := fun y => (1 - s) * digamma (y + (s + 1) / 2) -
+      log (Gamma (y + 1) / Gamma (y + s))) (fun y hxy => ?_)
       (by simpa using (tendsto_log_Gamma_add_one_div_Gamma_add_sub_mul_digamma s
         ((s + 1) / 2)).neg)
+    have hy : 0 < y := hx.trans_le hxy
     rw [log_Gamma_add_one_div_Gamma_add_step (s := s) (by linarith) (by linarith),
       hψ (c := (s + 1) / 2) (by linarith)]
     -- `(1 − s)/(y + (s + 1)/2) = 2 (1 − s)/((y + s) + (y + 1)) ≤ log ((y + 1)/(y + s))`
     have hmean :=
-      two_mul_sub_div_add_le_log_div (b := y + 1) (by linarith : 0 < y + s) (by linarith)
-    have harith : 2 * (y + 1 - (y + s)) / (y + s + (y + 1)) =
+      two_mul_sub_one_div_add_one_le_log (x := (y + 1) / (y + s))
+        ((one_le_div (by linarith)).2 (by linarith))
+    have harith : 2 * ((y + 1) / (y + s) - 1) / ((y + 1) / (y + s) + 1) =
         (1 - s) * (1 / (y + (s + 1) / 2)) := by
       field_simp
       ring

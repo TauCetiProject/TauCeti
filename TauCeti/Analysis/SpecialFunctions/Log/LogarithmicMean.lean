@@ -6,30 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import TauCeti.Analysis.SpecialFunctions.Artanh
 
 /-!
-# The logarithmic mean between the geometric and arithmetic means
+# The logarithmic mean and the geometric mean
 
-For `0 < a ≤ b`, the logarithmic mean `(b − a)/log (b/a)` lies between the geometric mean
-`√(ab)` and the arithmetic mean `(a + b)/2`. Written without the quotient, which is undefined at
-`a = b`, these are the two bounds
+For `0 < a < b`, the logarithmic mean `(b − a)/log (b/a)` is at least the geometric mean
+`√(ab)`. Written without dividing by the logarithm, the bound also holds when `a = b`:
 
-`2 (b − a)/(a + b) ≤ log (b/a) ≤ (b − a)/√(ab)`.
+`log (b/a) ≤ (b − a)/√(ab)`.
 
-The upper bound is `t ≤ sinh t` at `t = log √(b/a)`, and the lower bound is `x ≤ artanh x` at
-`x = (b − a)/(a + b)`.
+The bound is `t ≤ sinh t` at `t = log √(b/a)` and is used in estimates for Gamma ratios.
 
-## Main results
+## Main result
 
 * `Real.log_div_le_sub_div_sqrt_mul`: `log (b/a) ≤ (b − a)/√(ab)`.
-* `Real.two_mul_sub_div_add_le_log_div`: `2 (b − a)/(a + b) ≤ log (b/a)`.
 
-The two bounds are adapted from `log_div_le_sub_div_sqrt` and `two_mul_sub_div_add_le_log` in
-`DLMF/Gamma/Inequalities.lean` of B. Braams' lean-DLMF (<https://github.com/bjbraams/lean-DLMF>,
-Apache-2.0), with new proofs through `sinh` and `artanh`.
+Adapted from `log_div_le_sub_div_sqrt` in `DLMF/Gamma/Inequalities.lean` of B. Braams'
+lean-DLMF (<https://github.com/bjbraams/lean-DLMF>, Apache-2.0), with a new proof through `sinh`.
 -/
 
 public section
@@ -53,17 +48,5 @@ theorem log_div_le_sub_div_sqrt_mul {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
   rw [sinh_log hy0] at hsinh
   rw [hlog, hsqrt, hba, show a * (y ^ 2 - 1) / (a * y) = y - y⁻¹ by field_simp]
   linarith
-
-/-- **The logarithmic mean is at most the arithmetic mean**: for `0 < a ≤ b`,
-`2 (b − a)/(a + b) ≤ log (b/a)`. -/
-theorem two_mul_sub_div_add_le_log_div {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    2 * (b - a) / (a + b) ≤ log (b / a) := by
-  have hx : (b / a - 1) / (b / a + 1) = (b - a) / (a + b) := by
-    field_simp
-    ring
-  rw [log_eq_two_mul_artanh (div_nonneg (ha.le.trans hab) ha.le), hx, mul_div_assoc]
-  have h0 : 0 ≤ (b - a) / (a + b) := div_nonneg (by linarith) (by linarith)
-  have h1 : (b - a) / (a + b) < 1 := (div_lt_one (by linarith)).2 (by linarith)
-  linarith [self_le_artanh h0 h1]
 
 end Real
