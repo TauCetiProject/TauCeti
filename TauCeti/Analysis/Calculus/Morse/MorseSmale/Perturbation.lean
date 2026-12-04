@@ -39,11 +39,10 @@ for parameters in the closed unit ball.
   `TauCeti.gradient_perturb`, `TauCeti.hessianOperator_perturb` and `TauCeti.contDiff_perturb`;
   `TauCeti.perturb_perturb`: perturbing by the same family adds the parameters, and
   `TauCeti.perturb_perturb_sumElim`: perturbing by a second family is perturbing once by the two
-  families together, with a parameter of norm at most the sum of the two norms
-  (`TauCeti.norm_sumPiLpEquivProdLpPiLp_symm_toLp_le`); `TauCeti.perturb_perturb_comm`:
-  perturbations by two families commute.
+  families together; `TauCeti.perturb_perturb_comm`: perturbations by two families commute.
 * `TauCeti.perturb_apply_of_forall_notMem_tsupport`: a perturbation agrees with `f` outside the
-  supports of the family, in particular where `c ≤ f` for a family supported where `f < c`
+  supports of the family, in particular at the critical points of `f` for an admissible family
+  (`TauCeti.perturb_apply_of_fderiv_eq_zero`) and where `c ≤ f` for a family supported where `f < c`
   (`TauCeti.perturb_apply_of_tsupport_subset_preimage_Iio`,
   `TauCeti.preimage_subset_preimage_perturb`).
 * `TauCeti.perturb_eventuallyEq_of_fderiv_eq_zero`: near each critical point of `f` the
@@ -87,9 +86,9 @@ for parameters in the closed unit ball.
 * `TauCeti.eventually_perturbedFlow_perturb_apply_eq`,
   `TauCeti.fderiv_perturbedFlow_perturb_comp_inr`,
   `TauCeti.range_fst_fderiv_perturbedFlow_perturb_sup_span`: if an orbit segment of `f` avoids the
-  supports of a family `k`, then perturbing `f` by `k` changes neither the perturbed flow by a
-  second family near that orbit, nor its parameter derivative at `0`, nor the span of that
-  derivative with the flow direction.
+  supports of a family `k`, then perturbing `f` by `k` changes neither the time-`T` perturbed flow
+  by a second family at the start point of that orbit, for small parameters, nor its parameter
+  derivative at `0`, nor the span of that derivative with the flow direction.
 * `TauCeti.range_fst_fderiv_perturbedFlow_inr_le`: at the parameter `0`, a family whose members
   all belong to a second family moves the perturbed flow in no more directions than the second.
 * `TauCeti.negativeGradientFlow_perturb_apply_eq`, `TauCeti.mem_stableSet_perturb_iff`,
@@ -185,18 +184,6 @@ theorem perturb_perturb_comm {κ : Type*} [Fintype κ] (f : E → ℝ) (h : ι �
   simp only [perturb_apply]
   ring
 
-/-- The concatenated parameter of `TauCeti.perturb_perturb_sumElim` has norm at most the sum of the
-norms of the two parameters. -/
-theorem norm_sumPiLpEquivProdLpPiLp_symm_toLp_le {κ : Type*} [Fintype κ]
-    (s : EuclideanSpace ℝ ι) (s' : EuclideanSpace ℝ κ) :
-    ‖(PiLp.sumPiLpEquivProdLpPiLp (𝕜 := ℝ) 2 fun _ : ι ⊕ κ ↦ ℝ).symm (WithLp.toLp 2 (s, s'))‖ ≤
-      ‖s‖ + ‖s'‖ := by
-  rw [LinearIsometryEquiv.norm_map, WithLp.prod_norm_eq_of_L2]
-  refine (Real.sqrt_le_sqrt ?_).trans_eq
-    (Real.sqrt_sq (add_nonneg (norm_nonneg s) (norm_nonneg s')))
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd]
-  nlinarith [norm_nonneg s, norm_nonneg s']
-
 end Perturb
 
 section Topological
@@ -291,6 +278,13 @@ family vanish on a neighbourhood of each critical point. -/
 theorem perturb_eventuallyEq_of_fderiv_eq_zero (hh : ∀ i, IsAdmissiblePerturbation f (h i))
     (s : EuclideanSpace ℝ ι) {x : E} (hx : fderiv ℝ f x = 0) : perturb f h s =ᶠ[𝓝 x] f :=
   perturb_eventuallyEq_of_forall_notMem_tsupport s fun i hmem ↦
+    Set.disjoint_left.1 (hh i).disjoint hmem hx
+
+/-- A perturbation of any function `F` by a family admissible for `f` agrees with `F` at the
+critical points of `f`. -/
+theorem perturb_apply_of_fderiv_eq_zero {F : E → ℝ} (hh : ∀ i, IsAdmissiblePerturbation f (h i))
+    (s : EuclideanSpace ℝ ι) {x : E} (hx : fderiv ℝ f x = 0) : perturb F h s x = F x :=
+  perturb_apply_of_forall_notMem_tsupport s fun i hmem ↦
     Set.disjoint_left.1 (hh i).disjoint hmem hx
 
 /-- **Small perturbations keep the critical points.** For a family of compactly supported `C¹`
