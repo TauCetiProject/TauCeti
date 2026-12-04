@@ -14,6 +14,8 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 Multiplying the first letter of a word by its remaining letters gives a map from
 the degree-one bimodule tensored over degree zero with each homogeneous component.
 The strand in suffix degree zero identifies with the degree-one piece by the tensor unit.
+
+This module is adapted from an earlier unpublished formalization by The Tau Ceti contributors.
 -/
 
 public noncomputable section

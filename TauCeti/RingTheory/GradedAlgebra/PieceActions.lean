@@ -15,6 +15,9 @@ Left and right multiplication by degree-zero elements preserves every homogeneou
 The two actions commute and are compatible with the ground semiring action. The instances in
 this file can be enabled locally when treating a homogeneous piece as a bimodule or the ambient
 algebra as a graded module under multiplication.
+
+These actions support a presentation adapted from an earlier unpublished formalization by
+The Tau Ceti contributors.
 -/
 
 public noncomputable section

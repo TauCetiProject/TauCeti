@@ -19,6 +19,8 @@ any graded module generated in degree one, provided its map onto the positive id
 the degree-one piece. The proof tests the quotient of the kernel by the submodule generated in
 degree two.
 
+This module is adapted from an earlier unpublished formalization by The Tau Ceti contributors.
+
 ## References
 
 * A. Beilinson, V. Ginzburg and W. Soergel, *Koszul duality patterns in representation theory*,

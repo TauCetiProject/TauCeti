@@ -16,6 +16,9 @@ Multiplication on each side gives each homogeneous piece a bimodule structure ov
 degree-zero ring. Evaluating words gives an algebra map from the tensor algebra on the
 degree-one piece to the original algebra. This map is surjective when degrees zero and one
 generate the algebra, in particular for a right Koszul algebra.
+
+This construction accompanies the first-presentation development adapted from an earlier
+unpublished formalization by The Tau Ceti contributors.
 -/
 
 public noncomputable section
