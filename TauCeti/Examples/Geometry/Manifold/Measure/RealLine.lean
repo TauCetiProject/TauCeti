@@ -47,7 +47,7 @@ seen as a manifold over itself.
   (`TauCeti.RealLineMeasureCheck.isNullSet_singleton`,
   `TauCeti.RealLineMeasureCheck.not_isNullSet_univ`), so a constant map `ℝ → ℝ` has a non-null
   preimage of a null set (`TauCeti.RealLineMeasureCheck.not_isNullSet_preimage_const`). For the
-  covering `t ↦ e^{2πit}` of the circle, the preimage of a point is `ℤ`
+  covering `t ↦ e^{2πit}` of the circle, the preimage of the point `1` is `ℤ`
   (`TauCeti.RealLineMeasureCheck.preimage_circleExp_one`), which is null
   (`TauCeti.RealLineMeasureCheck.isNullSet_range_intCast`).
 -/

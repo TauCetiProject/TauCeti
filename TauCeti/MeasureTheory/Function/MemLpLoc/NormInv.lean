@@ -18,8 +18,8 @@ of the origin if and only if `p < Module.finrank ℝ E` (`TauCeti.memLpLoc_norm_
 For finite `p`, the norm power `x ↦ ‖x‖ ^ s` belongs to `TauCeti.MemLpLoc p U` if and only if
 `-Module.finrank ℝ E < s * p.toReal` (`TauCeti.memLpLoc_norm_rpow_iff_lt_finrank`).
 
-This characterization is kept apart from `TauCeti/MeasureTheory/Function/MemLpLoc.lean`
-because its proof uses the radial integral bounds in `TauCeti.MeasureTheory.Integral.NormRpow`.
+These characterizations are kept apart from `TauCeti/MeasureTheory/Function/MemLpLoc.lean`
+because their proofs use the radial integral bounds in `TauCeti.MeasureTheory.Integral.NormRpow`.
 -/
 
 public section

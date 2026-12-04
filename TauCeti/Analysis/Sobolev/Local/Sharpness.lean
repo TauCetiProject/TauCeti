@@ -40,7 +40,9 @@ At `p = 4 / 3`:
 
 ## Main declarations
 
-* `TauCeti.memLpLoc_norm_rpow_iff`: local `Lᵖ` membership of a norm power near the origin.
+* `TauCeti.memLpLoc_norm_rpow`, `TauCeti.not_memLpLoc_norm_rpow`: local `Lᵖ` membership of a
+  norm power on every set, and its failure near the origin. Together they give the planar case of
+  `TauCeti.memLpLoc_norm_rpow_iff_lt_finrank`.
 * `TauCeti.memWkpLoc_one_norm_rpow_iff`: local `W^{1,p}` membership of a norm power near the
   origin.
 * `TauCeti.memLpLoc_memWkpLoc_not_memLpLoc_mul_norm_rpow`: the mixed-exponent product fails at
@@ -87,13 +89,6 @@ theorem not_memLpLoc_norm_rpow (hU : U ∈ 𝓝 (0 : ℂ))
   rw [Complex.finrank_real_complex] at h2
   push_cast at h2
   linarith
-
-/-- **Local `Lᵖ` membership of a norm power.** For `p < ∞` and a neighbourhood `U` of the
-origin, `z ↦ ‖z‖ ^ s` is locally `Lᵖ` on `U` exactly when `s p > -2`. -/
-theorem memLpLoc_norm_rpow_iff (hp : p ≠ ∞) (hU : U ∈ 𝓝 (0 : ℂ)) :
-    MemLpLoc p U (fun z : ℂ => ‖z‖ ^ s) ↔ -2 < s * p.toReal :=
-  ⟨fun h => not_le.1 fun hs => not_memLpLoc_norm_rpow hU hs h,
-    memLpLoc_norm_rpow hp⟩
 
 /-- For `1 ≤ p < ∞`, the norm power `z ↦ ‖z‖ ^ s` is in `W^{1,p}_loc` on every subset of the
 plane when `(s - 1) p > -2`. Its weak derivative is `s ‖z‖ ^ (s - 2) ⟪z, ·⟫`. -/
