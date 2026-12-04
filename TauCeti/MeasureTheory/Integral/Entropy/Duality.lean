@@ -15,8 +15,9 @@ import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 For an a.e. nonnegative function `g` with `g` and `g log g` integrable, the entropy
 `Ent_μ(g) = ∫ g log g dμ - (∫ g dμ) log (∫ g dμ)` has two variational descriptions.
 
-* **Duality.** `Ent_μ(g)` is the least upper bound of `∫ U g dμ` over the functions `U` with
-  `∫ exp U dμ = 1` and `U g` integrable. The upper bound is the Fenchel–Young inequality
+* **Duality.** For a finite nonzero measure, `Ent_μ(g)` is the least upper bound of `∫ U g dμ`
+  over the functions `U` with `∫ exp U dμ = 1` and `U g` integrable. The upper bound is the
+  Fenchel–Young inequality
   `x U ≤ x log x - x log m - x + m exp U` for `x ≥ 0` and `m > 0`, integrated with
   `x = g` and `m = ∫ g`; the supremum is approached by `U = log ((g + s) / (∫ g + s μ(univ)))`
   as `s → 0⁺`, which comes within `s μ(univ)` of `Ent_μ(g)`.
@@ -104,14 +105,6 @@ theorem isLUB_entropy (μ : Measure α) [IsFiniteMeasure μ] [NeZero μ] {g : α
   set c := μ.real Set.univ
   have hm : 0 ≤ m := integral_nonneg_of_ae hg
   have hc : 0 < c := measureReal_univ_pos
-  -- For `x ≥ 0` and `s > 0`: `x log x ≤ x log (x + s) ≤ x log x + s`.
-  have hle (x s : ℝ) (hx : 0 ≤ x) (hs : 0 < s) : x * log (x + s) ≤ x * log x + s := by
-    linarith [sub_le_mul_log_sub_mul_log hx (add_pos_of_nonneg_of_pos hx hs).le
-      (fun h ↦ by linarith)]
-  have hge (x s : ℝ) (hx : 0 ≤ x) (hs : 0 < s) : x * log x ≤ x * log (x + s) := by
-    rcases hx.eq_or_lt with rfl | hx
-    · simp
-    exact mul_le_mul_of_nonneg_left (log_le_log hx (by linarith)) hx.le
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   -- The function `U = log ((g + s) / (m + s c))` with `s c = ε`.
   set s := ε / c
@@ -123,7 +116,8 @@ theorem isLUB_entropy (μ : Measure α) [IsFiniteMeasure μ] [NeZero μ] {g : α
       (hgi.1.aemeasurable.add_const s)).aestronglyMeasurable) ?_
     filter_upwards [hg] with x hx
     rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [hle _ _ hx hs, hge _ _ hx hs, le_abs_self (g x * log (g x)),
+    constructor <;> linarith [mul_log_add_le_mul_log_add hx hs.le,
+      mul_log_le_mul_log_add hx hs.le, le_abs_self (g x * log (g x)),
       neg_abs_le (g x * log (g x))]
   set U : α → ℝ := fun x ↦ log ((g x + s) / (m + s * c))
   have hexp : (fun x ↦ exp (U x)) =ᵐ[μ] fun x ↦ (g x + s) / (m + s * c) := by
@@ -142,8 +136,9 @@ theorem isLUB_entropy (μ : Measure α) [IsFiniteMeasure μ] [NeZero μ] {g : α
     (hgs.sub (hgi.mul_const _)).congr hUg.symm, rfl⟩
   rw [integral_congr_ae hUg, integral_sub hgs (hgi.mul_const _), integral_mul_const,
     ← hm_def] at hval
-  have h₁ := integral_mono_ae hgl hgs (by filter_upwards [hg] with x hx using hge _ _ hx hs)
-  have h₂ := hle m (s * c) hm (mul_pos hs hc)
+  have h₁ := integral_mono_ae hgl hgs
+    (by filter_upwards [hg] with x hx using mul_log_le_mul_log_add hx hs.le)
+  have h₂ := mul_log_add_le_mul_log_add hm (mul_nonneg hs.le hc.le)
   have hsc : s * c = ε := div_mul_cancel₀ ε hc.ne'
   rw [entropy_def, ← hm_def]
   linarith
