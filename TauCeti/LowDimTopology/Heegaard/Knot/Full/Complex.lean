@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.HomologicalComplex
+public import TauCeti.Algebra.Homology.ModuleCat.IsoOfLinearEquiv
 public import TauCeti.LowDimTopology.Heegaard.Knot.Full.Grading
 
 /-!
@@ -31,7 +31,8 @@ family of such subspaces is a filtration of the Maslov-graded full complex by su
 A family of `𝔽₂`-linear equivalences of the terms with those of another chain complex which
 intertwines the differentials gives an isomorphism of chain complexes
 (`TauCeti.HeegaardRegionSystem.fullGradedComplexIsoOfLinearEquiv` and
-`TauCeti.HeegaardRegionSystem.fullGradedSubcomplexIsoOfLinearEquiv`).
+`TauCeti.HeegaardRegionSystem.fullGradedSubcomplexIsoOfLinearEquiv`), by the general
+`ChainComplex.isoOfLinearEquiv`.
 
 The construction of these complexes and inclusions follows the grid-side
 `TauCeti.GridDiagram.gradedFilteredComplex` and
@@ -319,16 +320,8 @@ noncomputable def fullGradedComplexIsoOfLinearEquiv
     (e : ∀ m : ℤ, H.fullGradedPiece gr (m : ℚ) ≃ₗ[ZMod 2] V m)
     (he : ∀ m c, e m (fullGradedDifferential hgr m c) = δ m (e (m + 1) c)) :
     fullGradedComplex hgr hsq ≅ C :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun m => eqToIso (fullGradedComplex_X hgr hsq m) ≪≫ (e m).toModuleIso ≪≫
-      eqToIso (hX m).symm) (by
-    rintro _ m rfl
-    rw [fullGradedComplex_d, hd]
-    simp only [Iso.trans_hom, eqToIso.hom, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
-      Category.id_comp]
-    rw [cancel_epi, ← Category.assoc, ← Category.assoc, cancel_mono]
-    ext c
-    exact (he m c).symm)
+  ChainComplex.isoOfLinearEquiv (fullGradedComplex_X hgr hsq) (fullGradedComplex_d hgr hsq) hX hd
+    e he
 
 /-- The isomorphism with `C` is `e m` in degree `m`. -/
 @[simp]
@@ -338,7 +331,7 @@ theorem fullGradedComplexIsoOfLinearEquiv_hom_f
     (fullGradedComplexIsoOfLinearEquiv hgr hsq hX hd e he).hom.f m =
       eqToHom (fullGradedComplex_X hgr hsq m) ≫ ModuleCat.ofHom (e m).toLinearMap ≫
         eqToHom (hX m).symm :=
-  (rfl)
+  ChainComplex.isoOfLinearEquiv_hom_f ..
 
 /-- The inverse of the isomorphism with `C` is `(e m).symm` in degree `m`. -/
 @[simp]
@@ -348,7 +341,7 @@ theorem fullGradedComplexIsoOfLinearEquiv_inv_f
     (fullGradedComplexIsoOfLinearEquiv hgr hsq hX hd e he).inv.f m =
       eqToHom (hX m) ≫ ModuleCat.ofHom (e m).symm.toLinearMap ≫
         eqToHom (fullGradedComplex_X hgr hsq m).symm :=
-  (rfl)
+  ChainComplex.isoOfLinearEquiv_inv_f ..
 
 include hd in
 /-- The isomorphism of the subcomplex cut out by `F` with a chain complex `C` whose term in degree
@@ -358,16 +351,8 @@ noncomputable def fullGradedSubcomplexIsoOfLinearEquiv (hF : ∀ c ∈ F, H.full
     (e : ∀ m : ℤ, ↥(H.fullGradedPiece gr (m : ℚ) ⊓ F) ≃ₗ[ZMod 2] V m)
     (he : ∀ m c, e m (fullGradedSubcomplexDifferential hgr hF m c) = δ m (e (m + 1) c)) :
     fullGradedSubcomplex hgr hsq hF ≅ C :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun m => eqToIso (fullGradedSubcomplex_X hgr hsq hF m) ≪≫ (e m).toModuleIso ≪≫
-      eqToIso (hX m).symm) (by
-    rintro _ m rfl
-    rw [fullGradedSubcomplex_d, hd]
-    simp only [Iso.trans_hom, eqToIso.hom, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
-      Category.id_comp]
-    rw [cancel_epi, ← Category.assoc, ← Category.assoc, cancel_mono]
-    ext c
-    exact (he m c).symm)
+  ChainComplex.isoOfLinearEquiv (fullGradedSubcomplex_X hgr hsq hF)
+    (fullGradedSubcomplex_d hgr hsq hF) hX hd e he
 
 /-- The isomorphism of the subcomplex with `C` is `e m` in degree `m`. -/
 @[simp]
@@ -378,7 +363,7 @@ theorem fullGradedSubcomplexIsoOfLinearEquiv_hom_f (hF : ∀ c ∈ F, H.fullDiff
     (fullGradedSubcomplexIsoOfLinearEquiv hgr hsq hX hd hF e he).hom.f m =
       eqToHom (fullGradedSubcomplex_X hgr hsq hF m) ≫ ModuleCat.ofHom (e m).toLinearMap ≫
         eqToHom (hX m).symm :=
-  (rfl)
+  ChainComplex.isoOfLinearEquiv_hom_f ..
 
 /-- The inverse of the isomorphism of the subcomplex with `C` is `(e m).symm` in degree `m`. -/
 @[simp]
@@ -389,7 +374,7 @@ theorem fullGradedSubcomplexIsoOfLinearEquiv_inv_f (hF : ∀ c ∈ F, H.fullDiff
     (fullGradedSubcomplexIsoOfLinearEquiv hgr hsq hX hd hF e he).inv.f m =
       eqToHom (hX m) ≫ ModuleCat.ofHom (e m).symm.toLinearMap ≫
         eqToHom (fullGradedSubcomplex_X hgr hsq hF m).symm :=
-  (rfl)
+  ChainComplex.isoOfLinearEquiv_inv_f ..
 
 end IsoOfLinearEquiv
 
