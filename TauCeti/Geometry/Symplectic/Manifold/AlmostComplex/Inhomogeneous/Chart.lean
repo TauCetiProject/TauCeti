@@ -551,10 +551,9 @@ private theorem tangentHom_mfderiv_symm_apply_one {φ φ' : OpenPartialHomeomorp
   -- The coordinate vector `∂ₛ` of `φ'` is, in `φ`, the derivative of the transition.
   have hone : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ'.symm z (1 : ℂ) =
       mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ.symm (φ'.symm.trans φ z)
-        (deriv (F := ℂ) (φ'.symm.trans φ) z) :=
-    (mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul hφ' hφ hz 1).trans
-      (congrArg (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ.symm (φ'.symm.trans φ z))
-        (mul_one (deriv (φ'.symm.trans φ) z)))
+        (deriv (F := ℂ) (φ'.symm.trans φ) z) := by
+    rw [mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul hφ' hφ hz 1, mul_one,
+      OpenPartialHomeomorph.coe_trans, Function.comp_apply]
   -- A real-linear map on `ℂ` is determined by its values on `1` and `i`.
   have hlin : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ.symm (φ'.symm.trans φ z)
         (deriv (F := ℂ) (φ'.symm.trans φ) z) =

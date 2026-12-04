@@ -172,20 +172,22 @@ the differential of `e⁻¹` at `ζ`, as a map of the underlying real manifolds,
 theorem mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
     (he' : e' ∈ maximalAtlas 𝓘(ℂ) 1 X) {ζ : ℂ} (hζ : ζ ∈ (e.symm ≫ₕ e').source) (v : ℂ) :
     mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm ζ v =
-      mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e'.symm ((e.symm ≫ₕ e') ζ) (deriv (e' ∘ e.symm) ζ * v) := by
+      mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e'.symm (e' (e.symm ζ)) (deriv (e' ∘ e.symm) ζ * v) := by
   have hτ := hasDerivAt_symm_trans he he' hζ
   have hτζ : (e.symm ≫ₕ e') ζ ∈ e'.target := ((e.symm ≫ₕ e').map_source hζ).1
+  have hτ' : DifferentiableAt ℝ (e.symm ≫ₕ e') ζ := by
+    rw [OpenPartialHomeomorph.coe_trans]
+    exact hτ.differentiableAt.restrictScalars ℝ
   have hd : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm ζ v =
       mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e'.symm ((e.symm ≫ₕ e') ζ) (fderiv ℝ (e.symm ≫ₕ e') ζ v) :=
     DFunLike.congr_fun (e.mfderiv_symm_eq_mfderiv_symm_comp_fderiv_symm_trans hζ
       (mdifferentiableAt_symm_of_mem_maximalAtlas
-        (maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero he') hτζ)
-      (hτ.differentiableAt.restrictScalars ℝ)) v
+        (maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero he') hτζ) hτ') v
   -- The real derivative of the transition, applied to `v`, is `v • τ' = τ' * v`.
   have hτv : fderiv ℝ (e.symm ≫ₕ e') ζ v = deriv (e' ∘ e.symm) ζ * v := by
     rw [OpenPartialHomeomorph.coe_trans, (hτ.hasFDerivAt.restrictScalars ℝ).fderiv]
     exact mul_comm v _
-  rw [hd, hτv]
+  rw [hd, hτv, OpenPartialHomeomorph.coe_trans, Function.comp_apply]
 
 /-- **The differential of the inverse of a chart.** In the tangent coordinates of the preferred
 chart at `x`, the differential of the inverse of a chart `e` of the maximal atlas at `e x`, as a
@@ -196,9 +198,9 @@ theorem mfderiv_symm_apply_eq_deriv_chartAt_comp_symm_mul [IsManifold 𝓘(ℂ) 
     mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm (e x) a = deriv (chartAt ℂ x ∘ e.symm) (e x) * a := by
   have hζ : e x ∈ (e.symm ≫ₕ chartAt ℂ x).source :=
     e.toPartialEquiv.mem_symm_trans_source hx (mem_chart_source ℂ x)
-  have hτζ : (e.symm ≫ₕ chartAt ℂ x) (e x) = chartAt ℂ x x := by simp [e.left_inv hx]
+  have hτζ : chartAt ℂ x (e.symm (e x)) = chartAt ℂ x x := by rw [e.left_inv hx]
   have hd : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm (e x) a =
-      mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (chartAt ℂ x).symm ((e.symm ≫ₕ chartAt ℂ x) (e x))
+      mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (chartAt ℂ x).symm (chartAt ℂ x (e.symm (e x)))
         (deriv (chartAt ℂ x ∘ e.symm) (e x) * a) :=
     mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul he (chart_mem_maximalAtlas x) hζ a
   -- The differential of the inverse of the preferred chart at its own point is the identity.
@@ -242,14 +244,13 @@ after the transition `τ` in real coordinates. -/
 theorem comp_symm_comp_equivRealProdCLM_symm_eventuallyEq_comp_realChart {Z : Type*} (u : X → Z)
     {w : ℝ × ℝ} (hw : Complex.equivRealProdCLM.symm w ∈ (e.symm ≫ₕ e').source) :
     (u ∘ e.symm ∘ Complex.equivRealProdCLM.symm) =ᶠ[𝓝 w]
-      (u ∘ e'.symm ∘ Complex.equivRealProdCLM.symm) ∘ Complex.realChart (e.symm ≫ₕ e') := by
+      (u ∘ e'.symm ∘ Complex.equivRealProdCLM.symm) ∘ Complex.realChart (e' ∘ e.symm) := by
   have hopen : (Complex.equivRealProdCLM.symm ⁻¹' (e.symm ≫ₕ e').source) ∈ 𝓝 w :=
     ((e.symm ≫ₕ e').open_source.preimage Complex.equivRealProdCLM.symm.continuous).mem_nhds hw
   filter_upwards [hopen] with v hv
   have hv' : Complex.equivRealProdCLM.symm v ∈ e.target ∧
       e.symm (Complex.equivRealProdCLM.symm v) ∈ e'.source := by simpa using hv
-  simp only [Function.comp_apply, Complex.realChart_apply, ContinuousLinearEquiv.symm_apply_apply,
-    OpenPartialHomeomorph.coe_trans]
+  simp only [Function.comp_apply, Complex.realChart_apply, ContinuousLinearEquiv.symm_apply_apply]
   rw [e'.left_inv hv'.2]
 
 end RealCoordinates

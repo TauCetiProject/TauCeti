@@ -117,12 +117,10 @@ theorem perturbationInChart_apply_eq_apply_deriv_mul (he : e ∈ IsManifold.maxi
     (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 S) {ζ : ℂ}
     (hζ : ζ ∈ (e.symm.trans e').source) (x : M) (v : ℂ) :
     perturbationInChart K e ζ x v =
-      perturbationInChart K e' (e.symm.trans e' ζ) x (deriv (e.symm.trans e') ζ * v) := by
+      perturbationInChart K e' (e' (e.symm ζ)) x (deriv (e' ∘ e.symm) ζ * v) := by
   have hζ' : ζ ∈ e.target ∧ e.symm ζ ∈ e'.source := by simpa using hζ
-  have hx : e.symm ζ = e'.symm (e.symm.trans e' ζ) := by simp [e'.left_inv hζ'.2]
   rw [perturbationInChart_apply, perturbationInChart_apply,
-    mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul he he' hζ, ← hx,
-    OpenPartialHomeomorph.coe_trans]
+    mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul he he' hζ, e'.left_inv hζ'.2]
 
 /-- The components of the perturbation read in `e`, in the real coordinates `ℝ × ℝ` of `ℂ`, are
 the pullbacks along the transition `τ = e' ∘ e⁻¹` of the components of the perturbation read in
@@ -133,13 +131,13 @@ theorem perturbationInChart_eq_perturbationPullback
     (x : M) :
     perturbationInChart K e (Complex.equivRealProdCLM.symm w) x
         (Complex.equivRealProdCLM.symm v) =
-      perturbationPullback (realChart (e.symm.trans e'))
+      perturbationPullback (realChart (e' ∘ e.symm))
         (fun z y ↦ perturbationInChart K e' (Complex.equivRealProdCLM.symm z) y 1)
         (fun z y ↦ perturbationInChart K e' (Complex.equivRealProdCLM.symm z) y Complex.I)
         v w x := by
   rw [perturbationPullback_realChart (P := perturbationInChart K e')
-    (f := e.symm.trans e') (hasDerivAt_symm_trans he he' hw),
-    perturbationInChart_apply_eq_apply_deriv_mul he he' hw, OpenPartialHomeomorph.coe_trans]
+    (hasDerivAt_symm_trans he he' hw), perturbationInChart_apply_eq_apply_deriv_mul he he' hw,
+    comp_apply]
 
 /-- Near every point of the source of the transition `τ = e' ∘ e⁻¹`, the components of the
 perturbation read in `e` are the pullbacks along `τ` of the components read in `e'`. -/
@@ -148,7 +146,7 @@ theorem perturbationInChart_eventuallyEq_perturbationPullback
     {w : ℝ × ℝ} (hw : Complex.equivRealProdCLM.symm w ∈ (e.symm.trans e').source) (v : ℝ × ℝ) :
     (fun z y ↦ perturbationInChart K e (Complex.equivRealProdCLM.symm z) y
         (Complex.equivRealProdCLM.symm v)) =ᶠ[𝓝 w]
-      perturbationPullback (realChart (e.symm.trans e'))
+      perturbationPullback (realChart (e' ∘ e.symm))
         (fun z y ↦ perturbationInChart K e' (Complex.equivRealProdCLM.symm z) y 1)
         (fun z y ↦ perturbationInChart K e' (Complex.equivRealProdCLM.symm z) y Complex.I) v := by
   have hopen : (Complex.equivRealProdCLM.symm ⁻¹' (e.symm.trans e').source) ∈ 𝓝 w :=
@@ -163,12 +161,12 @@ private theorem components_eventuallyEq_perturbationPullback
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 S) (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 S)
     {w : ℝ × ℝ} (hw : Complex.equivRealProdCLM.symm w ∈ (e.symm.trans e').source) :
     (fun z y ↦ perturbationInChart K e (Complex.equivRealProdCLM.symm z) y 1) =ᶠ[𝓝 w]
-        perturbationPullback (realChart (e.symm.trans e'))
+        perturbationPullback (realChart (e' ∘ e.symm))
           (fun z y ↦ perturbationInChart K e' (Complex.equivRealProdCLM.symm z) y 1)
           (fun z y ↦ perturbationInChart K e' (Complex.equivRealProdCLM.symm z) y Complex.I)
           stdComplexLineReal ∧
       (fun z y ↦ perturbationInChart K e (Complex.equivRealProdCLM.symm z) y Complex.I) =ᶠ[𝓝 w]
-        perturbationPullback (realChart (e.symm.trans e'))
+        perturbationPullback (realChart (e' ∘ e.symm))
           (fun z y ↦ perturbationInChart K e' (Complex.equivRealProdCLM.symm z) y 1)
           (fun z y ↦ perturbationInChart K e' (Complex.equivRealProdCLM.symm z) y Complex.I)
           stdComplexLineImag := by
@@ -219,25 +217,25 @@ theorem hamiltonianCurvatureInChart_eq_normSq_mul (ω : SmoothTwoForm I M)
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 S) (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 S)
     {ζ : ℂ} (hζ : ζ ∈ (e.symm.trans e').source) {x : M}
     (hK : ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
-      (fun p : ℂ × M ↦ perturbationInChart K e' p.1 p.2) (e.symm.trans e' ζ, x)) :
+      (fun p : ℂ × M ↦ perturbationInChart K e' p.1 p.2) (e' (e.symm ζ), x)) :
     ω.hamiltonianCurvatureInChart K e ζ x =
-      Complex.normSq (deriv (e.symm.trans e') ζ) *
-        ω.hamiltonianCurvatureInChart K e' (e.symm.trans e' ζ) x := by
-  set τ := e.symm.trans e'
+      Complex.normSq (deriv (e' ∘ e.symm) ζ) *
+        ω.hamiltonianCurvatureInChart K e' (e' (e.symm ζ)) x := by
+  set τ := e' ∘ e.symm with hτ
   set w := Complex.equivRealProdCLM ζ
   have hwζ : Complex.equivRealProdCLM.symm w = ζ := Complex.equivRealProdCLM.symm_apply_apply ζ
-  have hw : Complex.equivRealProdCLM.symm w ∈ τ.source := by rw [hwζ]; exact hζ
+  have hw : Complex.equivRealProdCLM.symm w ∈ (e.symm.trans e').source := by rw [hwζ]; exact hζ
   have hτw : HasDerivAt τ (deriv τ ζ) (Complex.equivRealProdCLM.symm w) := by
     rw [hwζ]; exact hasDerivAt_symm_trans he he' hζ
   -- The transition is `C²` over `ℝ` in real coordinates.
   have hτ2 : ContDiffAt ℝ 2 (realChart τ) w := by
     refine TauCeti.Complex.contDiffAt_realChart ?_
-    rw [hwζ]
+    rw [hwζ, hτ, ← OpenPartialHomeomorph.coe_trans]
     exact contDiffAt_symm_trans_of_mem_maximalAtlas
       (IsManifold.mem_maximalAtlas_of_ne_zero one_ne_zero he)
       (IsManifold.mem_maximalAtlas_of_ne_zero one_ne_zero he') hζ
-  have hφw : realChart τ w = Complex.equivRealProdCLM (τ ζ) :=
-    TauCeti.Complex.realChart_equivRealProdCLM τ ζ
+  have hφw : realChart τ w = Complex.equivRealProdCLM (e' (e.symm ζ)) := by
+    rw [TauCeti.Complex.realChart_equivRealProdCLM, hτ, comp_apply]
   have hK' : ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
       (fun p : ℂ × M ↦ perturbationInChart K e' p.1 p.2)
       (Complex.equivRealProdCLM.symm (realChart τ w), x) := by
@@ -292,12 +290,12 @@ theorem hamiltonianCurvatureForm_mfderiv_symm_apply [IsManifold 𝓘(ℂ) 1 S]
   have hc : c ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 S := IsManifold.chart_mem_maximalAtlas z
   have hcz : c z ∈ (c.symm.trans e).source :=
     c.toPartialEquiv.mem_symm_trans_source (mem_chart_source ℂ z) hz
-  have hσz : c.symm.trans e (c z) = e z := by simp [c.left_inv (mem_chart_source ℂ z)]
+  have hσz : e (c.symm (c z)) = e z := by rw [c.left_inv (mem_chart_source ℂ z)]
   -- The curvature read in the preferred chart is `|σ'|²` times the curvature read in `e`, for the
   -- transition `σ` from the preferred chart to `e`, whose derivative inverts that of `σ⁻¹`.
   have hR := ω.hamiltonianCurvatureInChart_eq_normSq_mul hc he hcz (K := K)
     (by rw [hσz]; exact hK)
-  rw [hσz, OpenPartialHomeomorph.coe_trans] at hR
+  rw [hσz] at hR
   have hinv := deriv_comp_symm_mul_deriv_comp_symm_eq_one he hc hz (mem_chart_source ℂ z)
   rw [mfderiv_symm_apply_eq_deriv_chartAt_comp_symm_mul he hz a,
     mfderiv_symm_apply_eq_deriv_chartAt_comp_symm_mul he hz b, hamiltonianCurvatureForm_apply, hR]
@@ -349,13 +347,13 @@ private theorem IsFloerAtInChart.of_isFloerAtInChart (ω : SmoothTwoForm I M)
     (hz : z ∈ e.source) (hz' : z ∈ e'.source) (hu : MDifferentiableAt 𝓘(ℝ, ℂ) I u z)
     (hK : MDifferentiableAt I 𝓘(ℝ, ℂ →L[ℝ] ℝ) (K z) (u z))
     (h : ω.IsFloerAtInChart K J u e' z) : ω.IsFloerAtInChart K J u e z := by
-  set τ := e.symm.trans e'
+  set τ := e' ∘ e.symm
   set w := Complex.equivRealProdCLM (e z)
   have hez : e.symm (e z) = z := e.left_inv hz
   have hwζ : Complex.equivRealProdCLM.symm w = e z :=
     Complex.equivRealProdCLM.symm_apply_apply (e z)
-  have hζ : e z ∈ τ.source := e.toPartialEquiv.mem_symm_trans_source hz hz'
-  have hw : Complex.equivRealProdCLM.symm w ∈ τ.source := by rwa [hwζ]
+  have hζ : e z ∈ (e.symm.trans e').source := e.toPartialEquiv.mem_symm_trans_source hz hz'
+  have hw : Complex.equivRealProdCLM.symm w ∈ (e.symm.trans e').source := by rwa [hwζ]
   have hτ : HasDerivAt τ (deriv τ (e z)) (Complex.equivRealProdCLM.symm w) := by
     rw [hwζ]
     exact hasDerivAt_symm_trans he he' hζ
