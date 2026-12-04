@@ -448,20 +448,6 @@ private theorem contMDiff_verticalProj_codRestrict :
   exact (contMDiff_hom_bundle_iff _).2 fun p ↦
     hD.contMDiffAt_totalSpace_mk (hP p) fun p ↦ verticalProj_mem _ _
 
-/-- The inclusion `V → T X_φ`, as a smooth section of the bundle of linear maps from `V` to the
-tangent bundle. -/
-private theorem contMDiff_suspensionVerticalSubspace_subtypeL :
-    ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (ℝ × (ℝ × E)))) ∞
-      (fun q ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (ℝ × (ℝ × E)))
-        (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-          suspensionVerticalSubspace φ q →L[ℝ] TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
-        q (suspensionVerticalSubspace φ q).subtypeL) := by
-  have hD := isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)
-  have : IsManifold (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((∞ : WithTop ℕ∞) + 1)
-      (UnitAddCircle × SmoothMappingTorus φ) := .of_le (n := ∞) (by simp)
-  exact (contMDiff_hom_bundle_iff _).2 hD.contMDiff_totalSpace_inclusion
-
 /-- The block endomorphisms of a family of endomorphisms of `V` along a smooth map `f` into `X_φ`,
 smooth as a section along `f`, are smooth as a section along `f`. -/
 private theorem contMDiff_blockEndomorphism_comp {f : P → UnitAddCircle × SmoothMappingTorus φ}
@@ -479,6 +465,11 @@ private theorem contMDiff_blockEndomorphism_comp {f : P → UnitAddCircle × Smo
           TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
             TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
         (f p) (blockEndomorphism (f p) (A p))) := by
+  have : IsManifold (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((∞ : WithTop ℕ∞) + 1)
+      (UnitAddCircle × SmoothMappingTorus φ) := .of_le (n := ∞) (by simp)
+  have hι := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞)
+    (by simp)).inclusionHom.contMDiff
+  simp only [IsContMDiffDistribution.inclusionHom_apply] at hι
   -- The vertical part `ξ ↦ A ξ_V` composes the vertical projection, `A` and the inclusion.
   have hπA : ContMDiff IP
       ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
@@ -497,7 +488,7 @@ private theorem contMDiff_blockEndomorphism_comp {f : P → UnitAddCircle × Smo
             TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
         (f p) ((suspensionVerticalSubspace φ (f p)).subtypeL ∘L
           ((A p).comp ((verticalProj φ (f p)).codRestrict _ (verticalProj_mem (f p)))))) :=
-    (contMDiff_suspensionVerticalSubspace_subtypeL.comp hf).clm_bundle_comp
+    (hι.comp hf).clm_bundle_comp
       (V₁ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
       (V₂ := fun q ↦ suspensionVerticalSubspace φ q)
       (V₃ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) hπA
@@ -586,6 +577,12 @@ def blockAlmostComplexStructure :
   { toEndomorphism := ⟨fun q ↦ blockEndomorphism q (J q), contMDiff_blockEndomorphism_comp
       contMDiff_id hJ⟩
     square_neg := fun q ↦ blockEndomorphism_comp_self q (J q) (J.comp_self q) }
+
+/-- The endomorphism section of the block structure is the block endomorphism of `J`. -/
+private theorem blockAlmostComplexStructure_toEndomorphism_apply
+    (q : UnitAddCircle × SmoothMappingTorus φ) :
+    (blockAlmostComplexStructure φ J hJ).toEndomorphism q = blockEndomorphism q (J q) :=
+  (rfl)
 
 /-- The block structure in the splitting `ξ = v + a ∂_s + b T` of a tangent vector. -/
 private theorem blockAlmostComplexStructure_add_smul_add_smul
@@ -836,6 +833,11 @@ private theorem contMDiff_totalSpace_verticalBlock :
             (suspensionVerticalSubspace φ p.proj).subtypeL⟩ :
           TotalSpace ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
             (fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q))) := by
+  have : IsManifold (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((∞ : WithTop ℕ∞) + 1)
+      (UnitAddCircle × SmoothMappingTorus φ) := .of_le (n := ∞) (by simp)
+  have hι := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞)
+    (by simp)).inclusionHom.contMDiff
+  simp only [IsContMDiffDistribution.inclusionHom_apply] at hι
   have hBι : ContMDiff ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
         𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E))))
       ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (ℝ × (ℝ × E)))) ∞
@@ -850,7 +852,7 @@ private theorem contMDiff_totalSpace_verticalBlock :
     contMDiff_id.clm_bundle_comp (V₁ := fun q ↦ suspensionVerticalSubspace φ q)
       (V₂ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
       (V₃ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
-      ((contMDiff_suspensionVerticalSubspace_subtypeL (φ := φ)).comp (Bundle.contMDiff_proj _))
+      (hι.comp (Bundle.contMDiff_proj _))
   exact ((contMDiff_verticalProj_codRestrict (φ := φ)).comp
     (Bundle.contMDiff_proj _)).clm_bundle_comp
     (V₁ := fun q ↦ suspensionVerticalSubspace φ q)
@@ -908,8 +910,8 @@ theorem continuous_blockAlmostComplexStructure_frameTopology
     e U hU e' U' hU' hcover).comp hSc using 1
   funext p
   ext q : 1
-  simp only [Function.comp_apply, ContMDiffSection.map_apply, hS]
-  rfl
+  simp only [Function.comp_apply, ContMDiffSection.map_apply, hS,
+    blockAlmostComplexStructure_toEndomorphism_apply]
 
 /-- **The vertical structures converge exactly when their block structures do.** For complex
 structures `J p` on the vertical bundle `V` of `X_φ` with smooth sections `S p` of its
@@ -930,11 +932,9 @@ theorem continuous_blockAlmostComplexStructure_frameTopology_iff
   have hblock (p : Λ) (q : UnitAddCircle × SmoothMappingTorus φ)
       (v : suspensionVerticalSubspace φ q) :
       (verticalProj φ q).codRestrict _ (verticalProj_mem q)
-          ((blockAlmostComplexStructure φ (J p) (hJ p)).toEndomorphism q v) = S p q v := by
+          (blockAlmostComplexStructure φ (J p) (hJ p) q v) = S p q v := by
     refine Subtype.ext ?_
     rw [ContinuousLinearMap.coe_codRestrict_apply, hS,
-      show (blockAlmostComplexStructure φ (J p) (hJ p)).toEndomorphism q v =
-        (J p q v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) from
       blockAlmostComplexStructure_apply_of_mem (J p) (hJ p) q v.property,
       verticalProj_of_mem (J p q v).property]
   have hS' : S = fun p ↦ ContMDiffSection.map
@@ -944,6 +944,7 @@ theorem continuous_blockAlmostComplexStructure_frameTopology_iff
     funext fun p ↦ ContMDiffSection.ext fun q ↦ ContinuousLinearMap.ext fun v ↦ by
       simp only [ContMDiffSection.map_apply, ContinuousLinearMap.comp_apply,
         Submodule.subtypeL_apply]
+      -- `J_X p q v` is notation for `(J_X p).toEndomorphism q v` (the `CoeFun` instance).
       exact (hblock p q v).symm
   let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (n := ∞) e' U' hU'
   rw [hS']
