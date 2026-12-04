@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
+import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 
 /-!
 # Integrals over sets of bounded overlap
@@ -16,6 +18,13 @@ point, summing the integrals of a nonnegative function over the sets costs at mo
 times its integral. For sets of uniformly bounded measure, this also controls the sum of
 powers of local `L¹` masses by a single global moment. In particular, one can count the
 sets on which the integral of a product is large but one of its factors is bounded.
+
+Conversely, the integral of a nonnegative function over a set covered by finitely many sets is
+at most the sum of its integrals over them
+(`MeasureTheory.setIntegral_le_sum_setIntegral_of_subset_biUnion`), without any disjointness or
+measurability, and its average is at most the sum of its averages over them weighted by the ratios
+of the measures (`MeasureTheory.setAverage_le_sum_div_mul_setAverage_of_subset_biUnion`). This is
+how local estimates on the balls of a finite cover give a global one.
 -/
 
 public section
@@ -47,6 +56,48 @@ theorem sum_setIntegral_le_of_card_filter_le {α ι : Type*} [MeasurableSpace α
       simp only [Set.indicator, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (by exact_mod_cast hx) hx₀
     _ = _ := integral_const_mul _ _
+
+/-- **Integrals over a finite cover.** If a set `s` is covered by finitely many sets `t i`, `f` is
+integrable on each `t i` and nonnegative almost everywhere on their union, then
+`∫_s f ≤ ∑ᵢ ∫_{t i} f`. The sets need not be disjoint or measurable. -/
+theorem setIntegral_le_sum_setIntegral_of_subset_biUnion {α ι : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} {s : Set α} {I : Finset ι} {t : ι → Set α}
+    (hst : s ⊆ ⋃ i ∈ I, t i) (hf : ∀ i ∈ I, IntegrableOn f (t i) μ)
+    (hf₀ : ∀ᵐ x ∂μ.restrict (⋃ i ∈ I, t i), 0 ≤ f x) :
+    ∫ x in s, f x ∂μ ≤ ∑ i ∈ I, ∫ x in t i, f x ∂μ := by
+  have hU : IntegrableOn f (⋃ i ∈ I, t i) μ := integrableOn_finset_iUnion.2 hf
+  have hf₀' : ∀ i ∈ I, 0 ≤ᵐ[μ.restrict (t i)] f := fun i hi =>
+    ae_restrict_of_ae_restrict_of_subset (fun x hx => Set.mem_iUnion₂.2 ⟨i, hi, hx⟩) hf₀
+  calc ∫ x in s, f x ∂μ ≤ ∫ x in ⋃ i ∈ I, t i, f x ∂μ :=
+        setIntegral_mono_set hU hf₀ (.of_forall hst)
+    _ = (∫⁻ x in ⋃ i ∈ I, t i, ENNReal.ofReal (f x) ∂μ).toReal :=
+        integral_eq_lintegral_of_nonneg_ae hf₀ hU.aestronglyMeasurable
+    _ ≤ (∑ i ∈ I, ∫⁻ x in t i, ENNReal.ofReal (f x) ∂μ).toReal :=
+        ENNReal.toReal_mono (ENNReal.sum_ne_top.2 fun i hi => (hf i hi).lintegral_lt_top.ne)
+          (TauCeti.lintegral_biUnion_finset_le I t _)
+    _ = ∑ i ∈ I, ∫ x in t i, f x ∂μ := by
+        rw [ENNReal.toReal_sum fun i hi => (hf i hi).lintegral_lt_top.ne]
+        exact Finset.sum_congr rfl fun i hi =>
+          (integral_eq_lintegral_of_nonneg_ae (hf₀' i hi) (hf i hi).aestronglyMeasurable).symm
+
+/-- **Averages over a finite cover.** If a set `s` is covered by finitely many sets `t i` of
+finite measure, `f` is integrable on each `t i` and nonnegative almost everywhere on their union,
+then `⨍_s f ≤ ∑ᵢ (μ (t i) / μ s) ⨍_{t i} f`. -/
+theorem setAverage_le_sum_div_mul_setAverage_of_subset_biUnion {α ι : Type*}
+    [MeasurableSpace α] {μ : Measure α} {f : α → ℝ} {s : Set α} {I : Finset ι} {t : ι → Set α}
+    (hst : s ⊆ ⋃ i ∈ I, t i) (ht : ∀ i ∈ I, μ (t i) ≠ ∞) (hf : ∀ i ∈ I, IntegrableOn f (t i) μ)
+    (hf₀ : ∀ᵐ x ∂μ.restrict (⋃ i ∈ I, t i), 0 ≤ f x) :
+    ⨍ x in s, f x ∂μ ≤ ∑ i ∈ I, μ.real (t i) / μ.real s * ⨍ x in t i, f x ∂μ := by
+  rw [setAverage_eq, smul_eq_mul]
+  refine (mul_le_mul_of_nonneg_left (setIntegral_le_sum_setIntegral_of_subset_biUnion hst hf hf₀)
+    (inv_nonneg.2 measureReal_nonneg)).trans_eq ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  rw [setAverage_eq, smul_eq_mul]
+  rcases eq_or_ne (μ (t i)) 0 with h0 | h0
+  · simp [Measure.restrict_eq_zero.2 h0]
+  · have : μ.real (t i) ≠ 0 := (ENNReal.toReal_pos h0 (ht i hi)).ne'
+    field_simp
 
 /-- The power-mean inequality on a finite-measure set: the `(n + 1)`-st power of the local
 `L¹` mass is bounded by the `n`-th power of the measure times the local `(n + 1)`-st moment. -/
