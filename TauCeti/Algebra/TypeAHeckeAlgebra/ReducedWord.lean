@@ -155,13 +155,9 @@ theorem Tw_mul_T_of_isRightDescent {w : W} {i : Fin (n - 1)} (h : cs.IsRightDesc
 including when multiplication decreases length. -/
 theorem T_mul_Tw_eq_Tw_mul_T {w : W} {i j : Fin (n - 1)}
     (h : cs.simple i * w = w * cs.simple j) :
-    T q i * Tw q cs w = (Tw q cs w * T q j : TypeAHeckeAlgebra R q n) := by
-  have hd : cs.IsLeftDescent w i ↔ cs.IsRightDescent w j := by
-    rw [cs.isLeftDescent_iff, cs.isRightDescent_iff, h]
-  by_cases hi : cs.IsLeftDescent w i
-  · rw [T_mul_Tw_of_isLeftDescent cs hi, Tw_mul_T_of_isRightDescent cs (hd.mp hi), h]
-  · rw [T_mul_Tw_of_not_isLeftDescent cs hi,
-      Tw_mul_T_of_not_isRightDescent cs (fun hj ↦ hi (hd.mpr hj)), h]
+    T q i * Tw q cs w = (Tw q cs w * T q j : TypeAHeckeAlgebra R q n) :=
+  (algEquivHeckeAlgebra R q n).injective <| by
+    simpa using CoxeterMatrix.HeckeAlgebra.T_mul_Tw_eq_Tw_mul_T h
 
 /-- The span of the elements `T_w`, `w ∈ S`, is the image under the inverse of
 `TauCeti.TypeAHeckeAlgebra.algEquivHeckeAlgebra` of the span of the corresponding elements of the

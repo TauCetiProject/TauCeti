@@ -42,10 +42,8 @@ private theorem weighted_pair_mul_eq_zero {a b : R} (hab : a * b = -1)
     {w : W} (hw : ¬cs.IsRightDescent w i) :
     (a ^ cs.length w • Tw q cs w) * x +
       (a ^ cs.length (w * cs.simple i) • Tw q cs (w * cs.simple i)) * x = 0 := by
-  rw [cs.not_isRightDescent_iff.mp hw, ← Tw_mul_T_of_not_isRightDescent cs hw,
-    smul_mul_assoc, smul_mul_assoc, mul_assoc, hx, mul_smul_comm, smul_smul,
-    pow_succ, mul_assoc, hab]
-  simp
+  rw [cs.not_isRightDescent_iff.mp hw, ← Tw_mul_T_of_not_isRightDescent cs hw]
+  simp [mul_assoc, hx, smul_smul, pow_succ, hab]
 
 /-- A weighted parabolic sum annihilates an opposite eigenvector of any one of its generators.
 The relation `a * b = -1` suffices; neither weight has to be a distinct Hecke root. -/
@@ -58,11 +56,13 @@ theorem parabolicEigenSum_mul_eq_zero_of_T_mul_eq_smul
   let := Fintype.ofFinite (cs.parabolic J)
   let g : cs.parabolic J → cs.parabolic J :=
     fun w ↦ ⟨w * cs.simple i, mul_mem w.property (cs.simple_mem_parabolic hi)⟩
+  have hgw (w : cs.parabolic J) : (g w : W) = w * cs.simple i := rfl
   have hg (w : cs.parabolic J) : g (g w) = w :=
     Subtype.ext (cs.simple_mul_simple_cancel_right i)
   have hpair (w : cs.parabolic J) :
       (a ^ cs.length w • Tw q cs w) * x +
         (a ^ cs.length (g w) • Tw q cs (g w)) * x = 0 := by
+    rw [hgw]
     by_cases hw : cs.IsRightDescent (w : W) i
     · have h := weighted_pair_mul_eq_zero cs hab hx
         (cs.isRightDescent_iff_not_isRightDescent_mul.mp hw)
