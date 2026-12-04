@@ -78,7 +78,7 @@ theorem groupAlgebraEval_neg (y : Y) (x : R[T;T⁻¹]) :
 
 /-- Sending `e_y` to `T^(s y)` along an additive map `s : Y → ℤ` turns evaluation at `T = e_y` into
 evaluation at `T = T^(s y)`. -/
-@[simp] theorem mapDomainAlgHom_groupAlgebraEval (s : Y →+ ℤ) (y : Y) (p : R[T;T⁻¹]) :
+theorem mapDomainAlgHom_groupAlgebraEval (s : Y →+ ℤ) (y : Y) (p : R[T;T⁻¹]) :
     AddMonoidAlgebra.mapDomainAlgHom R R s (groupAlgebraEval R y p) =
       laurentEval (genericUnit R ^ s y) p := by
   rw [← AlgHom.comp_apply, comp_laurentEval]
