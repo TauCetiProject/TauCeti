@@ -17,7 +17,7 @@ import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Algebra.Polynomial.Semiconj
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # `P`-finite vectors and vectors of infinite slope

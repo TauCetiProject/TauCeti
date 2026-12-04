@@ -230,6 +230,16 @@ theorem coe_graphSpaceRepresentation_apply (g : G) (z : f.graphSpace) :
       WithLp.toLp 2 (π g (z : WithLp 2 (E × F)).fst, ρ g (z : WithLp 2 (E × F)).snd) :=
   (coe_subrepresentation_apply g z).trans (withLpProd_apply g _)
 
+/-- The representation on the graph space acts on the first coordinate as `π`. -/
+theorem graphFst_graphSpaceRepresentation_apply (g : G) (z : f.graphSpace) :
+    f.graphFst (f.graphSpaceRepresentation π ρ hf g z) = π g (f.graphFst z) := by
+  rw [graphFst_apply, coe_graphSpaceRepresentation_apply, WithLp.toLp_fst, graphFst_apply]
+
+/-- The representation on the graph space acts on the second coordinate as `ρ`. -/
+theorem graphSnd_graphSpaceRepresentation_apply (g : G) (z : f.graphSpace) :
+    f.graphSnd (f.graphSpaceRepresentation π ρ hf g z) = ρ g (f.graphSnd z) := by
+  rw [graphSnd_apply, coe_graphSpaceRepresentation_apply, WithLp.toLp_snd, graphSnd_apply]
+
 /-- The representation on the graph space acts on the domain of `f` as `π`. -/
 @[simp]
 theorem graphSpaceRepresentation_toGraphSpace (g : G) (x : f.domain) :
