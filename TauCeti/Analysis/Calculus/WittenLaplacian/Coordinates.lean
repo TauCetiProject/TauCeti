@@ -189,10 +189,9 @@ theorem euclideanWittenLaplacian_alternatingFormCoeffs_of_degree_zero {n : ℕ}
         (fun y ↦ b.alternatingFormCoeffs 0 (ω (b.toBasis.equivFunL.symm y))) x =
       b.alternatingFormCoeffs 0
         (o.wittenCodifferential hkl f t (wittenExtDeriv f t ω) (b.toBasis.equivFunL.symm x)) := by
-  have h₀ : euclideanWittenExtDeriv (fun y ↦ f (b.toBasis.equivFunL.symm y)) t 0 x = 0 := by
-    simp [euclideanWittenExtDeriv_apply]
   rw [euclideanWittenLaplacian_def, Pi.add_apply,
-    euclideanWittenCodifferential_alternatingFormCoeffs_zero, h₀, zero_add,
+    euclideanWittenCodifferential_alternatingFormCoeffs_zero, euclideanWittenExtDeriv_zero_right,
+    Pi.zero_apply, zero_add,
     ← b.alternatingFormCoeffs_comp_wittenExtDeriv, ← b.alternatingFormCoeffs_wittenCodifferential o]
 
 /-- **The Witten Laplacian in coordinates**, in the top degree: the coordinate Witten Laplacian of
@@ -208,12 +207,13 @@ theorem euclideanWittenLaplacian_alternatingFormCoeffs_of_eq_finrank {n : ℕ}
   -- `d_t ω` is a form of degree `k + 2 > dim V`, so it vanishes.
   have h₀ : wittenExtDeriv f t ω = 0 := funext fun y ↦
     (wittenExtDeriv f t ω y).eq_zero_of_finrank_lt (by rw [Fintype.card_fin]; omega)
-  have h₁ : euclideanWittenCodifferential (fun y ↦ f (b.toBasis.equivFunL.symm y)) t 0 x = 0 := by
-    simp [euclideanWittenCodifferential_apply]
+  have h₁ : (fun y ↦ b.alternatingFormCoeffs (k + 1 + 1)
+      (wittenExtDeriv f t ω (b.toBasis.equivFunL.symm y))) = 0 := by
+    funext y
+    simp [h₀]
   rw [euclideanWittenLaplacian_def, Pi.add_apply, ← b.alternatingFormCoeffs_comp_wittenExtDeriv,
-    h₀]
-  simp only [Pi.zero_apply, map_zero]
-  rw [← Pi.zero_def, h₁, add_zero, ← b.alternatingFormCoeffs_comp_wittenCodifferential o hkl,
+    h₁, euclideanWittenCodifferential_zero_right, Pi.zero_apply, add_zero,
+    ← b.alternatingFormCoeffs_comp_wittenCodifferential o hkl,
     ← b.alternatingFormCoeffs_wittenExtDeriv]
 
 /-- **The quadratic form of the Witten Laplacian in coordinates**, in intermediate degree: the

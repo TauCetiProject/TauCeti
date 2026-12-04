@@ -110,10 +110,9 @@ by vectors of that submodule does not change the product.
 * `ExteriorAlgebra.ι_mul_ιMulti`: prepending a vector to a pure wedge in `ExteriorAlgebra R M`.
 * `ExteriorAlgebra.basis_mem_exteriorPower`: every wedge-basis element `b.ExteriorAlgebra S`
   lies in `⋀[R]^S.card M`.
-* `Module.Basis.exteriorAlgebra_repr_coe_eq_dite`: the coordinates of an element of `⋀ⁿ M` in
-  the basis `b.ExteriorAlgebra` are its coordinates in the basis `b.exteriorPower n` at the index
-  sets of cardinality `n` (`Module.Basis.exteriorAlgebra_repr_coe`), and vanish at the others
-  (`Module.Basis.exteriorAlgebra_repr_coe_of_card_ne`).
+* `Module.Basis.exteriorAlgebra_repr_coe`: the coordinates of an element of `⋀ⁿ M` in the basis
+  `b.ExteriorAlgebra` are its coordinates in the basis `b.exteriorPower n` at the index sets of
+  cardinality `n`, and vanish at the others (`Module.Basis.exteriorAlgebra_repr_coe_of_card_ne`).
 * `TauCeti.ExteriorAlgebra.linearMap_ext_exteriorPower` and
   `TauCeti.ExteriorAlgebra.linearMap_ext₂_exteriorPower`: semilinear and sesquilinear maps out of
   `ExteriorAlgebra R M` are determined on homogeneous exterior powers.
@@ -761,45 +760,23 @@ theorem _root_.ExteriorAlgebra.basis_mem_exteriorPower {I : Type*} [LinearOrder 
   rw [_root_.ExteriorAlgebra.basis_eq_coe_basis b ⟨S, rfl⟩]
   exact (b.exteriorPower S.card ⟨S, rfl⟩).property
 
-/-- **The exterior-basis coordinates of an element of `⋀ⁿ M`**: at an index set of cardinality `n`
-they are its coordinates in the basis `b.exteriorPower n` of `⋀ⁿ M`, and at the other index sets
-they vanish. -/
-theorem _root_.Module.Basis.exteriorAlgebra_repr_coe_eq_dite {I : Type*} [LinearOrder I]
-    (b : Module.Basis I R M) {n : ℕ} (x : ⋀[R]^n M) (s : Finset I) :
-    b.ExteriorAlgebra.repr x s =
-      if h : s.card = n then (b.exteriorPower n).repr x ⟨s, Set.powersetCard.mem_iff.mpr h⟩
-      else 0 := by
-  classical
-  have key := (b.exteriorPower n).ext
-    (f₁ := Finsupp.lapply s ∘ₗ b.ExteriorAlgebra.repr.toLinearMap ∘ₗ (⋀[R]^n M).subtype)
-    (f₂ := if h : s.card = n then
-        Finsupp.lapply (⟨s, Set.powersetCard.mem_iff.mpr h⟩ : Set.powersetCard I n) ∘ₗ
-          (b.exteriorPower n).repr.toLinearMap
-      else 0) fun t ↦ by
-      split_ifs with h
-      · simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
-          Finsupp.lapply_apply, ← _root_.ExteriorAlgebra.basis_eq_coe_basis,
-          Module.Basis.repr_self, Finsupp.single_apply, Subtype.ext_iff]
-      · have hts : (t : Finset I) ≠ s := fun hts ↦ h (hts ▸ t.property)
-        simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
-          Finsupp.lapply_apply, ← _root_.ExteriorAlgebra.basis_eq_coe_basis,
-          Module.Basis.repr_self, Finsupp.single_apply, ite_eq_right hts, LinearMap.zero_apply]
-  refine (LinearMap.congr_fun key x).trans ?_
-  split_ifs <;> rfl
-
 /-- **The exterior-basis coordinates of an element of `⋀ⁿ M`** at an index set of cardinality `n`
 are its coordinates in the basis `b.exteriorPower n` of `⋀ⁿ M`. -/
 theorem _root_.Module.Basis.exteriorAlgebra_repr_coe {I : Type*} [LinearOrder I]
     (b : Module.Basis I R M) {n : ℕ} (x : ⋀[R]^n M) (s : Set.powersetCard I n) :
-    b.ExteriorAlgebra.repr x s = (b.exteriorPower n).repr x s :=
-  (b.exteriorAlgebra_repr_coe_eq_dite x s).trans (dite_eq_left s.property)
+    b.ExteriorAlgebra.repr x s = (b.exteriorPower n).repr x s := by
+  rw [Module.Basis.ExteriorAlgebra, Module.Basis.repr_reindex_apply,
+    (Set.powersetCard.prodEquiv.symm_apply_eq (x := s) (y := ⟨n, s⟩)).mpr rfl]
+  exact DirectSum.IsInternal.collectedBasis_repr_of_mem _ _ x.property
 
 /-- **The exterior-basis coordinates of an element of `⋀ⁿ M`** vanish at every index set whose
 cardinality is not `n`. -/
 theorem _root_.Module.Basis.exteriorAlgebra_repr_coe_of_card_ne {I : Type*} [LinearOrder I]
     (b : Module.Basis I R M) {n : ℕ} (x : ⋀[R]^n M) {s : Finset I} (hs : s.card ≠ n) :
-    b.ExteriorAlgebra.repr x s = 0 :=
-  (b.exteriorAlgebra_repr_coe_eq_dite x s).trans (dite_eq_right hs)
+    b.ExteriorAlgebra.repr x s = 0 := by
+  rw [Module.Basis.ExteriorAlgebra, Module.Basis.repr_reindex_apply,
+    Set.powersetCard.prodEquiv_symm_apply]
+  exact DirectSum.IsInternal.collectedBasis_repr_of_mem_ne _ _ hs.symm x.property
 
 /-- Two semilinear maps out of `ExteriorAlgebra R M` that agree on all homogeneous exterior powers
 `⋀[R]^p M` are equal. -/
