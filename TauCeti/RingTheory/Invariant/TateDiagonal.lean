@@ -129,9 +129,8 @@ theorem apply_cyclicTransfer (hσ : σ ^ p = 1) (a : A) :
   have hper : (⇑σ.toAddEquiv)^[p] = id := by
     simpa [← RingAut.coe_pow] using congrArg DFunLike.coe hσ
   have h := DFunLike.congr_fun (σ.toAddEquiv.oneSubPow_comp_cyclicNormHom hper) a
-  rw [AddMonoidHom.comp_apply, AddEquiv.oneSubPow_apply, Function.iterate_one,
-    AddMonoidHom.zero_apply, sub_eq_zero] at h
-  exact h.symm
+  symm
+  simpa [cyclicTransfer, AddEquiv.oneSubPow_apply, sub_eq_zero] using h
 
 /-- If `σ ^ p = 1`, every norm is fixed by `σ`. -/
 theorem apply_cyclicNorm (hσ : σ ^ p = 1) (a : A) :
@@ -279,13 +278,13 @@ def tateDiagonal [Fact p.Prime] (hσ : σ ^ p = 1) :
   toFun a := Ideal.Quotient.mk _ ⟨σ.cyclicNorm p a, cyclicNorm_mem_eqLocus hσ a⟩
   map_one' := by
     rw [← map_one (Ideal.Quotient.mk _)]
-    exact congrArg _ (Subtype.ext (map_one _))
+    exact congrArg _ (Subtype.ext (by simp))
   map_mul' a b := by
     rw [← map_mul]
-    exact congrArg _ (Subtype.ext (map_mul _ a b))
+    exact congrArg _ (Subtype.ext (by simp))
   map_zero' := by
     rw [← map_zero (Ideal.Quotient.mk _)]
-    exact congrArg _ (Subtype.ext cyclicNorm_zero)
+    exact congrArg _ (Subtype.ext (by simp))
   map_add' a b := by
     rw [← map_add, Ideal.Quotient.eq]
     obtain ⟨c, hc⟩ := exists_cyclicNorm_add_eq hσ a b
