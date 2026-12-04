@@ -11,22 +11,33 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
 import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
 
 /-!
-# Strong-exchange shortening for lifted Weyl words of Chevalley data
+# Strong-exchange shortening for lifted Weyl words
 
-For a Chevalley datum `D` of any valid Dynkin type `t` (including `G₂`) over an arbitrary
-commutative ring `A`, conjugating Steinberg's Weyl element `n_γ(s)` by `n_{αᵢ}(1)` produces
-`n_{sᵢ γ}(ε s)` (`ChevalleyDatum.weylElement_conj_weylElement`), so conjugating by a word of
-pinned simple Weyl representatives transports `n_γ(s)` to `n_{w γ}(s')`.
+Let `G` be a group with a subgroup `T`, elements `nᵢ` lifting the simple reflections of the Weyl
+group of a valid Dynkin type `t` (including `G₂`), and for each root `γ` a set `W γ` of lifts of
+the reflection `s_γ`, such that
 
-Transporting the strong-exchange witness
+* conjugation by `nᵢ` carries `W γ` into `W (sᵢ γ)`,
+* each `nᵢ` normalizes `T`, and `nᵢ` times an element of `W αᵢ` lies in `T`,
+* `nᵢ` itself lies in `W αᵢ`.
+
+Then every word in the `nᵢ` spelling `1` in the Weyl group lies in `T`
+(`TauCeti.DynkinType.list_prod_mem_of_simplyConnectedWeylWordProd_eq_one`). The proof transports
+the strong-exchange witness
 (`RootPairing.exists_wordProd_drop_apply_eq_and_wordProd_eraseIdx_eq_mul_ofIdx`) from
-`TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange` to lifted words in `D.points A`
-and tracking the resulting torus correction shows that any word of pinned simple Weyl
-representatives spelling `1` in the Weyl group lies in the actual character-lattice torus `T_D(A)`
-(`ChevalleyDatum.weylWord_mem_range_torusPoints_of_simplyConnectedWeylWordProd_eq_one`).
+`TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange` to lifted words, deleting a crossing
+letter up to a factor in `T`.
+
+For a Chevalley datum `D` over an arbitrary commutative ring `A`, conjugating Steinberg's Weyl
+element `n_γ(s)` by `n_{αᵢ}(1)` produces `n_{sᵢ γ}(ε s)`
+(`ChevalleyDatum.weylElement_conj_weylElement`), so the hypotheses hold for the pinned simple Weyl
+representatives, the elements `n_γ(s)` and the actual character-lattice torus `T_D(A)`. The same
+statement serves Steinberg's presented group, whose relations give these identities as well.
 
 ## Main results
 
+* `TauCeti.DynkinType.list_prod_mem_of_simplyConnectedWeylWordProd_eq_one`: under the hypotheses
+  above, a lifted word spelling `1` in the Weyl group lies in `T`.
 * `ChevalleyDatum.weylWord_mem_range_torusPoints_of_simplyConnectedWeylWordProd_eq_one`: any
   word of pinned simple Weyl representatives spelling `1` in the Weyl group lies in
   `(D.torusPoints A).range`, over every commutative ring `A` and for every valid Dynkin type.
@@ -40,93 +51,45 @@ representatives spelling `1` in the Weyl group lies in the actual character-latt
 
 public section
 
-namespace TauCeti.DynkinType.ChevalleyDatum
+namespace TauCeti.DynkinType
 
-universe v
+variable {t : DynkinType} {ht : t.Valid} {G : Type*} [Group G] {T : Subgroup G}
+  {n : Fin t.rank → G} {W : Fin t.numRoots → Set G}
 
-variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
-
-private theorem exists_unit_weylWord_conj_weylElement (A : Type v) [CommRing A]
-    (l : List (Fin t.rank)) (γ : Fin t.numRoots) (s : Aˣ) :
-    ∃ s' : Aˣ,
-      (l.map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod * D.weylElement γ A s *
-          ((l.map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod)⁻¹ =
-        D.weylElement
-          ((t.simplyConnectedRootDatum ht).weylGroupToPerm (t.simplyConnectedWeylWordProd ht l) γ)
-          A s' := by
-  induction l generalizing γ s with
-  | nil => exact ⟨s, by simp⟩
+/-- Conjugating an element of `W γ` by a lifted word lands in `W (w γ)`, for `w` the Weyl element
+the word spells. -/
+private theorem list_prod_conj_mem
+    (hconj : ∀ i γ, ∀ x ∈ W γ, n i * x * (n i)⁻¹ ∈
+      W ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ))
+    (l : List (Fin t.rank)) {γ : Fin t.numRoots} {x : G} (hx : x ∈ W γ) :
+    (l.map n).prod * x * ((l.map n).prod)⁻¹ ∈
+      W ((t.simplyConnectedRootDatum ht).weylGroupToPerm
+        (t.simplyConnectedWeylWordProd ht l) γ) := by
+  induction l with
+  | nil => simpa using hx
   | cons i l ih =>
-    obtain ⟨s₁, hs₁⟩ := ih γ s
-    refine ⟨Units.map (Int.castRingHom A).toMonoidHom
-      (t.chevalleyWeylSign ht (t.simpleIndex ht i)
-        ((t.simplyConnectedRootDatum ht).weylGroupToPerm
-          (t.simplyConnectedWeylWordProd ht l) γ)) * s₁, ?_⟩
+    have h := hconj i _ _ ih
     rw [List.map_cons, List.prod_cons, mul_inv_rev, simplyConnectedWeylWordProd_cons,
       RootPairing.weylGroupToPerm_ofIdx_mul_apply]
-    calc
-      D.weylElement (t.simpleIndex ht i) A 1 *
-            (l.map fun j => D.weylElement (t.simpleIndex ht j) A 1).prod *
-            D.weylElement γ A s *
-            (((l.map fun j => D.weylElement (t.simpleIndex ht j) A 1).prod)⁻¹ *
-              (D.weylElement (t.simpleIndex ht i) A 1)⁻¹)
-          = D.weylElement (t.simpleIndex ht i) A 1 *
-              ((l.map fun j => D.weylElement (t.simpleIndex ht j) A 1).prod *
-                D.weylElement γ A s *
-                ((l.map fun j => D.weylElement (t.simpleIndex ht j) A 1).prod)⁻¹) *
-              (D.weylElement (t.simpleIndex ht i) A 1)⁻¹ := by group
-      _ = _ := by rw [hs₁, D.weylElement_conj_weylElement]
+    simpa only [mul_assoc] using h
 
-private theorem exists_torusPoints_mul_list_prod (A : Type v) [CommRing A]
-    (l : List (Fin t.rank)) (r : Fin t.rank → Aˣ) :
-    ∃ r' : Fin t.rank → Aˣ,
-      (l.map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod * D.torusPoints A r =
-        D.torusPoints A r' *
-          (l.map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod := by
-  have hnorm := D.weylSubgroup_le_normalizer_range_torusPoints A
-    (D.list_prod_map_weylElement_mem_weylSubgroup A l)
-  obtain ⟨r', hr'⟩ := (Subgroup.mem_normalizer_iff.mp hnorm (D.torusPoints A r)).mp ⟨r, rfl⟩
-  exact ⟨r', by rw [hr']; group⟩
-
-/-- Rank-one torus cancellation across a crossing suffix: given the suffix conjugation identity
-`suf_lift * n_γ(1) * suf_lift⁻¹ = n_{αᵢ}(s')`, cancelling `nᵢ(1)` against `n_{αᵢ}(s')` produces
-a left factor in the actual torus `T_D(A)`. -/
-private theorem exists_weylElement_mul_list_prod_mul_eq_torusPoints_mul
-    (A : Type v) [CommRing A] (i : Fin t.rank) (suf : List (Fin t.rank)) {γ : Fin t.numRoots}
-    {s' : Aˣ}
-    (hsuf : (suf.map fun j => D.weylElement (t.simpleIndex ht j) A 1).prod *
-        D.weylElement γ A 1 *
-        ((suf.map fun j => D.weylElement (t.simpleIndex ht j) A 1).prod)⁻¹ =
-      D.weylElement (t.simpleIndex ht i) A s') :
-    ∃ r₀ : Fin t.rank → Aˣ,
-      D.weylElement (t.simpleIndex ht i) A 1 *
-          (suf.map fun j => D.weylElement (t.simpleIndex ht j) A 1).prod *
-          D.weylElement γ A 1 =
-        D.torusPoints A r₀ *
-          (suf.map fun j => D.weylElement (t.simpleIndex ht j) A 1).prod := by
-  rw [D.weylElement_simpleIndex_eq_torusPoints_mul] at hsuf
-  have hW := mul_inv_eq_iff_eq_mul.mp hsuf
-  refine ⟨D.simpleReflectionTorusParameter i A (D.simpleCorootParameter i A s') *
-    D.simpleCorootParameter i A (-1), ?_⟩
-  rw [mul_assoc, hW, map_mul, ← D.simpleCorootPoints_eq_torusPoints i A (-1),
-    ← D.weylElement_mul_self, ← D.weylElement_conj_torusPoints]
-  group
-
-/-- **Strong-exchange shortening of Weyl words in `D.points A`.** If `l` spells a Weyl element
-sending a positive root `γ` to a negative root, multiplying the lifted word on the right by
-`n_γ(1)` deletes a letter from `l` up to a left factor in the actual torus `T_D(A)`. -/
-private theorem exists_eraseIdx_weylWord_mul_weylElement (A : Type v) [CommRing A]
+/-- **Strong-exchange shortening of lifted words.** If `l` spells a Weyl element sending a positive
+root `γ` to a negative root, multiplying the lifted word on the right by an element of `W γ`
+deletes a letter from `l` up to a left factor in `T`. -/
+private theorem exists_eraseIdx_list_prod_mul
+    (hconj : ∀ i γ, ∀ x ∈ W γ, n i * x * (n i)⁻¹ ∈
+      W ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ))
+    (hnorm : ∀ i, n i ∈ Subgroup.normalizer (T : Set G))
+    (hcancel : ∀ i, ∀ x ∈ W (t.simpleIndex ht i), n i * x ∈ T)
     {γ : Fin t.numRoots} (hγ : (t.simplyConnectedBase ht).IsPos γ) (l : List (Fin t.rank))
     (h : ¬(t.simplyConnectedBase ht).IsPos
-      ((t.simplyConnectedRootDatum ht).weylGroupToPerm (t.simplyConnectedWeylWordProd ht l) γ)) :
+      ((t.simplyConnectedRootDatum ht).weylGroupToPerm (t.simplyConnectedWeylWordProd ht l) γ))
+    {x : G} (hx : x ∈ W γ) :
     ∃ p < l.length,
       t.simplyConnectedWeylWordProd ht (l.eraseIdx p) =
         t.simplyConnectedWeylWordProd ht l *
           RootPairing.weylGroup.ofIdx (t.simplyConnectedRootDatum ht) γ ∧
-      ∃ r : Fin t.rank → Aˣ,
-        (l.map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod * D.weylElement γ A 1 =
-          D.torusPoints A r *
-            ((l.eraseIdx p).map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod := by
+      ∃ y ∈ T, (l.map n).prod * x = y * ((l.eraseIdx p).map n).prod := by
   let _ := t.isReduced_simplyConnectedRootDatum ht
   let e := t.simpleSupportEquivSimplyConnectedBase ht
   rw [← t.wordProd_map_simpleSupportEquiv ht] at h
@@ -144,53 +107,54 @@ private theorem exists_eraseIdx_weylWord_mul_weylElement (A : Type v) [CommRing 
         t.simplyConnectedWeylWordProd ht l *
           RootPairing.weylGroup.ofIdx (t.simplyConnectedRootDatum ht) γ := by
     simpa [e, List.eraseIdx_map] using hwp
-  obtain ⟨s', hs'⟩ := D.exists_unit_weylWord_conj_weylElement A (l.drop (p + 1)) γ 1
-  rw [hdrop'] at hs'
-  obtain ⟨r₀, hmid⟩ :=
-    D.exists_weylElement_mul_list_prod_mul_eq_torusPoints_mul A l[p] (l.drop (p + 1)) hs'
-  obtain ⟨r, hr⟩ := D.exists_torusPoints_mul_list_prod A (l.take p) r₀
-  refine ⟨p, hp', hwp', r, ?_⟩
+  -- The suffix after the crossing letter carries `x` into `W αᵢ` for that letter `i`, where it
+  -- cancels against `nᵢ` up to `T`; the prefix then moves the factor in `T` to the left.
+  let pre := ((l.take p).map n).prod
+  let suf := ((l.drop (p + 1)).map n).prod
+  have hmid : n l[p] * (suf * x * suf⁻¹) ∈ T :=
+    hcancel _ _ (hdrop' ▸ list_prod_conj_mem hconj (l.drop (p + 1)) hx)
+  have hpre : pre ∈ Subgroup.normalizer (T : Set G) :=
+    list_prod_mem fun _ hy => by
+      obtain ⟨i, -, rfl⟩ := List.mem_map.mp hy
+      exact hnorm i
+  refine ⟨p, hp', hwp', pre * (n l[p] * (suf * x * suf⁻¹)) * pre⁻¹,
+    (Subgroup.mem_normalizer_iff.mp hpre _).mp hmid, ?_⟩
   have hl_split : l.take p ++ l[p] :: l.drop (p + 1) = l := by
     rw [← List.drop_eq_getElem_cons hp', List.take_append_drop]
   calc
-    (l.map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod * D.weylElement γ A 1
-        = ((l.take p).map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod *
-            (D.weylElement (t.simpleIndex ht l[p]) A 1 *
-              ((l.drop (p + 1)).map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod *
-              D.weylElement γ A 1) := by
+    (l.map n).prod * x = pre * (n l[p] * suf * x) := by
           conv_lhs => rw [← hl_split]
-          simp only [List.map_append, List.map_cons, List.prod_append, List.prod_cons, mul_assoc]
-    _ = ((l.take p).map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod *
-            D.torusPoints A r₀ *
-            ((l.drop (p + 1)).map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod := by
-          rw [hmid, mul_assoc]
-    _ = D.torusPoints A r *
-            ((l.eraseIdx p).map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod := by
-          rw [hr, List.eraseIdx_eq_take_drop_succ, List.map_append, List.prod_append, mul_assoc]
+          simp only [pre, suf, List.map_append, List.map_cons, List.prod_append, List.prod_cons,
+            mul_assoc]
+    _ = pre * (n l[p] * (suf * x * suf⁻¹)) * pre⁻¹ * (pre * suf) := by group
+    _ = _ := by
+          rw [List.eraseIdx_eq_take_drop_succ, List.map_append, List.prod_append]
 
-/-- **Any word of simple Weyl representatives spelling `1` in the Weyl group lies in the actual
-torus `T_D(A)`**, over an arbitrary commutative ring `A` and for every valid Dynkin type. -/
-theorem weylWord_mem_range_torusPoints_of_simplyConnectedWeylWordProd_eq_one (A : Type v)
-    [CommRing A] (l : List (Fin t.rank)) (hl : t.simplyConnectedWeylWordProd ht l = 1) :
-    (l.map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod ∈ (D.torusPoints A).range := by
+/-- **A lifted word spelling `1` in the Weyl group lies in `T`.** Let `nᵢ ∈ G` lift the simple
+reflections and `W γ ⊆ G` the reflection in each root `γ`, so that conjugation by `nᵢ` carries
+`W γ` into `W (sᵢ γ)`, each `nᵢ` normalizes `T`, `nᵢ` times an element of `W αᵢ` lies in `T`, and
+`nᵢ ∈ W αᵢ`. Then every word in the `nᵢ` whose product of simple reflections is `1` lies in `T`. -/
+theorem list_prod_mem_of_simplyConnectedWeylWordProd_eq_one
+    (hconj : ∀ i γ, ∀ x ∈ W γ, n i * x * (n i)⁻¹ ∈
+      W ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ))
+    (hnorm : ∀ i, n i ∈ Subgroup.normalizer (T : Set G))
+    (hcancel : ∀ i, ∀ x ∈ W (t.simpleIndex ht i), n i * x ∈ T)
+    (hsimple : ∀ i, n i ∈ W (t.simpleIndex ht i))
+    (l : List (Fin t.rank)) (hl : t.simplyConnectedWeylWordProd ht l = 1) :
+    (l.map n).prod ∈ T := by
   let _ := t.isReduced_simplyConnectedRootDatum ht
   let P := t.simplyConnectedRootDatum ht
   let b := t.simplyConnectedBase ht
-  suffices ∀ n (l' : List (Fin t.rank)), l'.length = n → t.simplyConnectedWeylWordProd ht l' = 1 →
-      (l'.map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod ∈ (D.torusPoints A).range from
-    this l.length l rfl hl
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro l' hlen hl'
-    rcases List.eq_nil_or_concat l' with rfl | ⟨l₁, k, rfl⟩
-    · exact ⟨1, by simp⟩
+  induction h : l.length using Nat.strong_induction_on generalizing l with
+  | _ m ih =>
+    rcases List.eq_nil_or_concat l with rfl | ⟨l₁, k, rfl⟩
+    · simp
     · rw [List.concat_eq_append, simplyConnectedWeylWordProd_append,
-        simplyConnectedWeylWordProd_cons, simplyConnectedWeylWordProd_nil, mul_one] at hl'
+        simplyConnectedWeylWordProd_cons, simplyConnectedWeylWordProd_nil, mul_one] at hl
       have hl₁ :
           t.simplyConnectedWeylWordProd ht l₁ =
             RootPairing.weylGroup.ofIdx P (t.simpleIndex ht k) :=
-        (eq_inv_of_mul_eq_one_left hl').trans (RootPairing.weylGroup.ofIdx_inv_eq P _)
+        (eq_inv_of_mul_eq_one_left hl).trans (RootPairing.weylGroup.ofIdx_inv_eq P _)
       have hkpos : b.IsPos (t.simpleIndex ht k) := by
         rw [← mem_posRoots, ← posRoots_rationalRootSystem]
         exact simpleIndex_mem_posRoots k
@@ -199,15 +163,42 @@ theorem weylWord_mem_range_torusPoints_of_simplyConnectedWeylWordProd_eq_one (A 
             (P.weylGroupToPerm (t.simplyConnectedWeylWordProd ht l₁) (t.simpleIndex ht k)) := by
         rw [hl₁, RootPairing.weylGroupToPerm_ofIdx_apply, ← mem_posRoots]
         exact reflectionPerm_self_notMem_posRoots P b ((mem_posRoots P b _).mpr hkpos)
-      obtain ⟨p, hp, hwp, r, hr⟩ :=
-        D.exists_eraseIdx_weylWord_mul_weylElement A hkpos l₁ hkneg
-      have hlen_lt : (l₁.eraseIdx p).length < n := by
+      obtain ⟨p, hp, hwp, y, hy, hr⟩ :=
+        exists_eraseIdx_list_prod_mul hconj hnorm hcancel hkpos l₁ hkneg (hsimple k)
+      have hlen_lt : (l₁.eraseIdx p).length < m := by
         have hlen' := List.length_eraseIdx_add_one hp
-        rw [← hlen, List.concat_eq_append, List.length_append]
+        rw [← h, List.concat_eq_append, List.length_append]
         omega
-      obtain ⟨s, hs⟩ := ih _ hlen_lt (l₁.eraseIdx p) rfl (hwp.trans hl')
       rw [List.concat_eq_append, List.map_append, List.prod_append, List.map_singleton,
-        List.prod_singleton, hr, ← hs, ← map_mul]
-      exact ⟨r * s, rfl⟩
+        List.prod_singleton, hr]
+      exact mul_mem hy (ih _ hlen_lt (l₁.eraseIdx p) (hwp.trans hl) rfl)
 
-end TauCeti.DynkinType.ChevalleyDatum
+namespace ChevalleyDatum
+
+universe v
+
+variable (D : ChevalleyDatum t ht)
+
+/-- **Any word of simple Weyl representatives spelling `1` in the Weyl group lies in the actual
+torus `T_D(A)`**, over an arbitrary commutative ring `A` and for every valid Dynkin type. -/
+theorem weylWord_mem_range_torusPoints_of_simplyConnectedWeylWordProd_eq_one (A : Type v)
+    [CommRing A] (l : List (Fin t.rank)) (hl : t.simplyConnectedWeylWordProd ht l = 1) :
+    (l.map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod ∈ (D.torusPoints A).range := by
+  refine list_prod_mem_of_simplyConnectedWeylWordProd_eq_one
+    (W := fun γ => Set.range (D.weylElement γ A))
+    (fun i γ _ ⟨s, hs⟩ => ⟨_, hs ▸ (D.weylElement_conj_weylElement i γ A s).symm⟩)
+    (fun i => D.weylElement_mem_normalizer_range_torusPoints i A) (fun i _ ⟨s, hs⟩ => ?_)
+    (fun i => ⟨1, rfl⟩) l hl
+  have h : D.weylElement (t.simpleIndex ht i) A 1 * D.weylElement (t.simpleIndex ht i) A s =
+      D.weylElement (t.simpleIndex ht i) A 1 * D.torusPoints A (D.simpleCorootParameter i A s) *
+          (D.weylElement (t.simpleIndex ht i) A 1)⁻¹ *
+        (D.weylElement (t.simpleIndex ht i) A 1 * D.weylElement (t.simpleIndex ht i) A 1) := by
+    rw [D.weylElement_simpleIndex_eq_torusPoints_mul A i s]
+    group
+  rw [← hs, h, D.weylElement_conj_torusPoints, D.weylElement_mul_self,
+    D.simpleCorootPoints_eq_torusPoints, ← map_mul]
+  exact ⟨_, rfl⟩
+
+end ChevalleyDatum
+
+end TauCeti.DynkinType
