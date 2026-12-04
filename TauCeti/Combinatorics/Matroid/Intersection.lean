@@ -35,7 +35,8 @@ For this the rank of a set in a contraction is computed:
 
 * `Matroid.eRk_contract_add_eRk`: the rank in a contraction.
 * `Matroid.IsNonloop.eRk_contractElem_add_one`: the rank in the contraction of a nonloop.
-* `Matroid.Indep.encard_le_eRk_add_eRk_compl`: weak duality for matroid intersection.
+* `Matroid.Indep.encard_le_eRk_add_eRk_compl`, `Matroid.Indep.encard_le_eRk_add_eRk_sdiff`:
+  weak duality for matroid intersection.
 * `Matroid.exists_indep_encard_eq_eRk_add_eRk_compl`: Edmonds' matroid intersection theorem.
 * `Matroid.exists_indep_encard_eq_eRk_add_eRk_sdiff`,
   `Matroid.exists_indep_encard_eq_eRk_sdiff_add_eRk`: the same theorem with `A` inside the
@@ -66,11 +67,9 @@ theorem eRk_contract_add_eRk (M : Matroid α) (C X : Set α) :
   have hKC : (M ／ C).IsBasis' (K \ C) ((X ∪ C) \ C) :=
     hK.contract_isBasis' hJ (hK.indep.subset (union_subset sdiff_subset hJK))
   have hX : (M ／ C).eRk X = (M ／ C).eRk ((X ∪ C) \ C) := by
-    rw [← eRk_inter_ground, ← eRk_inter_ground _ ((X ∪ C) \ C), contract_ground]
+    rw [union_sdiff_right, ← eRk_inter_ground, ← eRk_inter_ground _ (X \ C), contract_ground]
     congr 1
-    ext x
-    simp
-    tauto
+    grind
   rw [hX, ← hKC.encard_eq_eRk, ← hK.encard_eq_eRk, ← encard_sdiff_add_encard_inter K C]
   congr 1
   refine le_antisymm ?_ ?_
@@ -84,13 +83,20 @@ theorem IsNonloop.eRk_contractElem_add_one (he : M.IsNonloop e) (X : Set α) :
     (M ／ {e}).eRk X + 1 = M.eRk (insert e X) := by
   rw [← he.eRk_eq, eRk_contract_add_eRk, union_singleton]
 
+/-- **Weak duality for matroid intersection**, relative to a set `E`. A set `I ⊆ E` independent
+in two matroids `M₁` and `M₂` has at most `M₁.eRk A + M₂.eRk (E \ A)` elements, for every set
+`A`. -/
+theorem Indep.encard_le_eRk_add_eRk_sdiff {E : Set α} (h₁ : M₁.Indep I) (h₂ : M₂.Indep I)
+    (hIE : I ⊆ E) (A : Set α) : I.encard ≤ M₁.eRk A + M₂.eRk (E \ A) := by
+  rw [← encard_sdiff_add_encard_inter I A, add_comm]
+  exact add_le_add ((h₁.subset inter_subset_left).encard_le_eRk_of_subset inter_subset_right)
+    ((h₂.subset sdiff_subset).encard_le_eRk_of_subset (sdiff_subset_sdiff_left hIE))
+
 /-- **Weak duality for matroid intersection.** A set independent in two matroids `M₁` and `M₂`
 has at most `M₁.eRk A + M₂.eRk Aᶜ` elements, for every set `A`. -/
 theorem Indep.encard_le_eRk_add_eRk_compl (h₁ : M₁.Indep I) (h₂ : M₂.Indep I) (A : Set α) :
     I.encard ≤ M₁.eRk A + M₂.eRk Aᶜ := by
-  rw [← encard_sdiff_add_encard_inter I A, add_comm, sdiff_eq]
-  exact add_le_add ((h₁.subset inter_subset_left).encard_le_eRk_of_subset inter_subset_right)
-    ((h₂.subset inter_subset_left).encard_le_eRk_of_subset inter_subset_right)
+  simpa only [compl_eq_univ_sdiff] using h₁.encard_le_eRk_add_eRk_sdiff h₂ (subset_univ I) A
 
 /-- If the sum of ranks `N₁.eRk A + N₂.eRk (E \ A)` is positive for every `A ⊆ E`, some element
 is a nonloop of both matroids. -/
@@ -128,10 +134,7 @@ private theorem forall_delete_or_forall_contract {N₁ N₂ : Matroid α} (hE : 
   have hsub₁ := N₁.eRk_inter_add_eRk_union_le A (insert e B)
   have hsub₂ := N₂.eRk_compl_union_add_eRk_compl_inter_le (insert e A) B
   rw [inter_insert_of_notMem heA, union_insert] at hsub₁
-  have hA' : N₁.E \ insert e A = (N₁.E \ {e}) \ A := by
-    ext x
-    simp
-    tauto
+  have hA' : N₁.E \ insert e A = (N₁.E \ {e}) \ A := by grind
   have hB' : N₁.E \ B = insert e ((N₁.E \ {e}) \ B) := by
     ext x
     by_cases hx : x = e <;> simp [hx, heE, heB]
@@ -201,11 +204,7 @@ theorem exists_indep_encard_eq_eRk_add_eRk_sdiff (M₁ M₂ : Matroid α) [M₁.
     exists_indep_le_encard _ (N₁ := M₁) (N₂ := M₂ ↾ E) rfl hfin rfl k fun B hB ↦ hk ▸ hAmin B hB
   have hI₂ := (restrict_indep_iff.1 hI₂).1
   refine ⟨I, A, hAE, hI₁, hI₂, le_antisymm ?_ ?_⟩
-  · -- weak duality, using that `I` lies in `E`
-    rw [← encard_sdiff_add_encard_inter I A, add_comm]
-    exact add_le_add ((hI₁.subset inter_subset_left).encard_le_eRk_of_subset inter_subset_right)
-      ((hI₂.subset sdiff_subset).encard_le_eRk_of_subset
-        (sdiff_subset_sdiff_left hI₁.subset_ground))
+  · exact hI₁.encard_le_eRk_add_eRk_sdiff hI₂ hI₁.subset_ground A
   rwa [← restrict_eRk_eq M₂ (sdiff_subset : E \ A ⊆ E), ← hk]
 
 /-- **Edmonds' matroid intersection theorem**, in the form over the ground set `E` of `M₂`. For
@@ -228,13 +227,8 @@ theorem exists_indep_encard_eq_eRk_add_eRk_compl (M₁ M₂ : Matroid α) [M₁.
   have h₁ : M₁.eRk (A ∪ M₁.Eᶜ) = M₁.eRk A := by
     rw [← eRk_inter_ground, ← M₁.eRk_inter_ground A]
     congr 1
-    ext x
-    simp
-    tauto
-  have h₂ : (A ∪ M₁.Eᶜ)ᶜ = M₁.E \ A := by
-    ext x
-    simp
-    tauto
+    grind
+  have h₂ : (A ∪ M₁.Eᶜ)ᶜ = M₁.E \ A := by grind
   rw [hI, h₁, h₂]
 
 end Matroid
