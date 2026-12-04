@@ -166,7 +166,7 @@ theorem isInvertible_differentialSymbol_filter_smul_id {E : Type*} [NormedAddCom
   simp_rw [smul_smul]
   rw [← Finset.sum_smul, hsum, ContinuousLinearMap.isInvertible_smul_iff
     (mul_ne_zero (pow_ne_zero _ Complex.I_ne_zero) h)]
-  simpa using ContinuousLinearMap.isInvertible_equiv (f := ContinuousLinearEquiv.refl ℂ V)
+  simp
 
 /-- **Differential symbols are polynomial in the frequency.** The frequency derivatives of the
 symbol of a differential operator along a word longer than the order of each of its summands
@@ -848,7 +848,7 @@ theorem isElliptic_ofDifferentialOperator_iff [Nontrivial V] :
   · intro h
     rw [ContinuousLinearMap.isInvertible_smul_iff (mul_ne_zero (pow_ne_zero _ Complex.I_ne_zero)
       (Complex.ofReal_ne_zero.2 h))]
-    simpa using ContinuousLinearMap.isInvertible_equiv (f := ContinuousLinearEquiv.refl ℂ V)
+    simp
 
 /-! ### Matrices of differential operators -/
 
