@@ -194,8 +194,9 @@ private noncomputable def conjAut : specialUnitaryGroup (Fin r) ℂ →*
 variable (u : specialUnitaryGroup (Fin r) ℂ) (Y M : Matrix (Fin r) (Fin r) ℂ)
 
 private theorem conjAut_inv_apply :
-    (conjAut u)⁻¹ Y = star (u : Matrix (Fin r) (Fin r) ℂ) * Y * u :=
-  Unitary.conjStarAlgAut_symm_apply _ Y
+    (conjAut u)⁻¹ Y = star (u : Matrix (Fin r) (Fin r) ℂ) * Y * u := by
+  rw [StarAlgEquiv.aut_inv, conjAut, MonoidHom.comp_apply, Unitary.conjStarAlgAut_symm_apply,
+    Submonoid.coe_inclusion]
 
 /-- `(conjAut u)⁻¹` fixes `Y` exactly when `Y` commutes with `u`. -/
 private theorem conjAut_inv_apply_eq_self_iff :
