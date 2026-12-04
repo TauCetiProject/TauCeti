@@ -345,6 +345,26 @@ theorem exists_eq_const_add_z_mul {s : WittVector p (PreTilt A p)} (hs : s ∈ c
   exact ⟨constantCoeff F, c.seriesMap (PowerSeries.mk fun n ↦ coeff (n + 1) F),
     c.seriesMap_mem_S _, c.seriesMap_eq_const_add_z_mul F⟩
 
+/-- The chart power-series map restricted in codomain to the chart ring `c.S`. -/
+noncomputable def seriesMapS :
+    (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧ →+* c.S :=
+  (RingEquiv.subringCongr c.S_def.symm).toRingHom.comp c.seriesMap.rangeRestrict
+
+/-- Coercing `c.seriesMapS F` to `W(A♭)` equals `c.seriesMap F`. -/
+@[simp]
+theorem coe_seriesMapS (F : (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧) :
+    (c.seriesMapS F : WittVector p (PreTilt A p)) = c.seriesMap F := by
+  rfl
+
+/-- `c.seriesMapS` is surjective onto `c.S`. -/
+theorem seriesMapS_surjective : Function.Surjective c.seriesMapS :=
+  (RingEquiv.subringCongr c.S_def.symm).surjective.comp c.seriesMap.rangeRestrict_surjective
+
+/-- `c.seriesMapS` sends `X` to `⟨c.z, c.z_mem_S⟩`. -/
+@[simp]
+theorem seriesMapS_X : c.seriesMapS X = ⟨c.z, c.z_mem_S⟩ :=
+  Subtype.ext c.seriesMap_X_eq_z
+
 end Chart
 
 end Chart

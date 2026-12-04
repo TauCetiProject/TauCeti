@@ -7,22 +7,31 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Basic
 public import TauCeti.Analysis.PDE.Incompressible.LambOseen
+public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import TauCeti.Analysis.InnerProductSpace.TwoDim
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Planar
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 import TauCeti.Dynamics.Flow.LogLipschitz
+import TauCeti.MeasureTheory.Integral.Circle.Average
+import TauCeti.MeasureTheory.Integral.Circle.Reciprocal
+import TauCeti.MeasureTheory.Integral.PolarCoord
 import TauCeti.MeasureTheory.Integral.Radial.Plane
 
 /-!
 # Radial vortices in the plane
 
-In an oriented Euclidean plane with quarter turn `J`, a radial vorticity `ω(x) = W(‖x‖²)` induces
-a circular flow: its Biot–Savart velocity `ω ⋆ K` is
+In an oriented Euclidean plane with quarter turn `J`, a radial vorticity `ω` induces a circular
+flow: at every point `x` where its Biot–Savart integral converges, the velocity `ω ⋆ K` is
 
 `(ω ⋆ K)(x) = (1 / (2π ‖x‖²)) (∫_{‖y‖ ≤ ‖x‖} ω) J x`,
 
 so each circle about the origin turns rigidly, at the angular velocity given by the total vorticity
-it encloses, counterclockwise where that vorticity is positive. In the notation of
+it encloses, counterclockwise where that vorticity is positive. The velocity at `x` is that of the
+circulation inside the circle through `x`, placed at the origin; the vorticity outside that circle
+does not contribute. For a radial vorticity `ω(x) = W(‖x‖²)` with `W` of class `C¹` and `ω`
+bounded and integrable, in the notation of
 `TauCeti/Analysis/PDE/Incompressible/CircularFlow.lean`, `ω ⋆ K` is the circular flow with the
 angular velocity profile `ρ_W(s) = ½ ∫₀¹ W(s t) dt`, whose circulation function is
 `s ρ_W(s) = ½ ∫₀ˢ W`.
@@ -35,9 +44,22 @@ angular velocity profile `ρ_W(s) = ½ ∫₀¹ W(s t) dt`, whose circulation fu
 * `Orientation.convolution_biotSavartKernel_eq_circularFlow`: for a `C¹` profile `W` with
   `ω = W(‖·‖²)` bounded and integrable, `ω ⋆ K` is this circular flow, at every point.
 * `Orientation.convolution_biotSavartKernel_apply_eq_setIntegral_closedBall_smul`: the formula
-  above.
+  above, for any radial `ω` whose Biot–Savart integral converges at `x`.
+* `Orientation.areaForm_convolution_biotSavartKernel`,
+  `Orientation.areaForm_convolution_biotSavartKernel_nonneg`: for a radial `ω` whose Biot–Savart
+  integral converges at `x`, the angular velocity of the circle through `x` is
+  `(1 / (2π ‖x‖²)) ∫_{‖y‖ ≤ ‖x‖} ω`, so the flow of a nonnegative radial vorticity is
+  counterclockwise at every such point.
+* `Complex.intervalIntegral_biotSavartKernel_sub_circleMap_of_abs_lt_norm`,
+  `Complex.intervalIntegral_biotSavartKernel_sub_circleMap_of_norm_lt_abs`: the planar shell
+  theorem. A uniform vortex ring induces the velocity of its circulation placed at its centre
+  outside it, and no velocity inside it.
 * `Orientation.lambOseenVelocity_eq_convolution_biotSavartKernel`: for `ω = Γ K_τ` the velocity is
   the Lamb–Oseen velocity.
+
+The remaining results assume, like `Orientation.convolution_biotSavartKernel_eq_circularFlow`, a
+`C¹` profile `W` with `ω = W(‖·‖²)` bounded and integrable:
+
 * `Orientation.trace_fderiv_convolution_biotSavartKernel`,
   `Orientation.fderiv_convolution_biotSavartKernel_apply_self_add_gradient_circularPressure`:
   `ω ⋆ K` with the circular pressure is a stationary solution of the Euler equations.
@@ -47,6 +69,17 @@ angular velocity profile `ρ_W(s) = ½ ∫₀¹ W(s t) dt`, whose circulation fu
 * `Orientation.isFlowOn_convolution_biotSavartKernel_rotation` and
   `Orientation.eq_rotation_of_isFlowOn_convolution_biotSavartKernel`: the flow of `ω ⋆ K` turns
   the circle of radius `r` at the angular velocity `(1 / (2π r²)) ∫_{‖y‖ ≤ r} ω`.
+
+## The argument for a general radial vorticity
+
+Identify the plane with `ℂ` by an orientation-preserving isometry, under which
+`K w = (i / 2π) conj (w⁻¹)`. In polar coordinates the velocity is an integral over circles
+`|y| = r`. The average of the Cauchy kernel `y ↦ (y - x)⁻¹` over such a circle is `-x⁻¹` if
+`r < |x|` and `0` if `r > |x|` (`Complex.circleAverage_sub_inv_of_notMem_closedBall`,
+`Complex.circleAverage_sub_inv_of_mem_ball`), which gives the shell theorem. This is the planar
+analogue of Newton's theorem on the attraction of spherical shells. For a `C¹` profile `W` with
+`ω` bounded and integrable, the circular flow is instead identified with `ω ⋆ K` by the planar
+Biot–Savart law, which also gives its regularity.
 
 ## References
 
@@ -150,6 +183,90 @@ end Plane
 
 end TauCeti
 
+namespace Complex
+
+open scoped ComplexConjugate
+
+attribute [local instance] Complex.finrank_real_complex_fact
+
+/-- The angular integral of the Biot–Savart kernel `y ↦ K (x - y)` of `ℂ` over the circle
+`circleMap 0 r` is `i / (2π)` times the conjugate of minus the angular integral of the Cauchy kernel
+`y ↦ (y - x)⁻¹`. -/
+private theorem intervalIntegral_biotSavartKernel_sub_circleMap (x : ℂ) (r : ℝ) :
+    ∫ θ in -π..π, Complex.orientation.biotSavartKernel (x - circleMap 0 r θ) =
+      I / (2 * π) * conj (-∫ θ in -π..π, (circleMap 0 r θ - x)⁻¹) := by
+  simp_rw [biotSavartKernel_eq_mul_conj_inv, intervalIntegral.integral_const_mul,
+    intervalIntegral.intervalIntegral_conj, ← neg_sub _ x, inv_neg, intervalIntegral.integral_neg]
+
+/-- The angular integral of the Biot–Savart kernel `y ↦ K (x - y)` of `ℂ` over a circle
+`|y| = |r|` with `|r| < |x|` is `2π K x`: the velocity at `x` of a uniform vortex ring that `x`
+lies outside is that of its total circulation placed at the centre. -/
+theorem intervalIntegral_biotSavartKernel_sub_circleMap_of_abs_lt_norm {x : ℂ} {r : ℝ}
+    (h : |r| < ‖x‖) :
+    ∫ θ in -π..π, Complex.orientation.biotSavartKernel (x - circleMap 0 r θ) =
+      (2 * π) • Complex.orientation.biotSavartKernel x := by
+  have hx : x ∉ closedBall 0 |r| := by simpa using h
+  have havg := circleAverage_sub_inv_of_notMem_closedBall hx
+  rw [TauCeti.circleAverage_eq_integral_neg_pi_pi, inv_smul_eq_iff₀ (by positivity)] at havg
+  rw [intervalIntegral_biotSavartKernel_sub_circleMap, havg, biotSavartKernel_eq_mul_conj_inv x]
+  simp only [zero_sub, inv_neg, real_smul, map_mul, map_neg, conj_ofReal]
+  ring
+
+/-- The angular integral of the Biot–Savart kernel `y ↦ K (x - y)` of `ℂ` over a circle
+`|y| = |r|` that encloses `x` vanishes: a uniform vortex ring induces no velocity inside it. -/
+theorem intervalIntegral_biotSavartKernel_sub_circleMap_of_norm_lt_abs {x : ℂ} {r : ℝ}
+    (h : ‖x‖ < |r|) :
+    ∫ θ in -π..π, Complex.orientation.biotSavartKernel (x - circleMap 0 r θ) = 0 := by
+  have hx : x ∈ ball 0 |r| := by simpa using h
+  have havg := circleAverage_sub_inv_of_mem_ball hx
+  rw [TauCeti.circleAverage_eq_integral_neg_pi_pi, smul_eq_zero_iff_right (by positivity)] at havg
+  rw [intervalIntegral_biotSavartKernel_sub_circleMap, havg, neg_zero, map_zero, mul_zero]
+
+/-- The radial formula on `ℂ`, assuming integrability on the disc. -/
+private theorem integral_smul_biotSavartKernel_sub_of_radial {ω : ℂ → ℝ}
+    (hω : ∀ z w : ℂ, ‖z‖ = ‖w‖ → ω z = ω w) {x : ℂ}
+    (hint : Integrable fun z ↦ ω z • Complex.orientation.biotSavartKernel (x - z))
+    (hball : IntegrableOn ω (closedBall 0 ‖x‖)) :
+    ∫ z, ω z • Complex.orientation.biotSavartKernel (x - z) =
+      (∫ z in closedBall 0 ‖x‖, ω z) • Complex.orientation.biotSavartKernel x := by
+  -- On the circle of radius `r ≥ 0`, the vorticity takes its value at `r`.
+  have hrad {r : ℝ} (hr : 0 ≤ r) (θ : ℝ) : ω (circleMap 0 r θ) = ω r :=
+    hω _ _ (by simp [norm_circleMap_zero, abs_of_nonneg hr])
+  -- Each circle of radius `r ≠ ‖x‖` contributes `2π r ω(r) K x` if `r < ‖x‖`, and `0` otherwise.
+  have hslice : ∀ᵐ r : ℝ, r ∈ Ioi 0 →
+      r • ∫ θ in -π..π,
+          ω (circleMap 0 r θ) • Complex.orientation.biotSavartKernel (x - circleMap 0 r θ) =
+        (Iio ‖x‖).indicator
+          (fun r ↦ (2 * π * (r * ω r)) • Complex.orientation.biotSavartKernel x) r := by
+    filter_upwards [Measure.ae_ne volume ‖x‖] with r hrx hr
+    have hr0 : 0 ≤ r := le_of_lt hr
+    rw [intervalIntegral.integral_congr (g := fun θ ↦
+        ω r • Complex.orientation.biotSavartKernel (x - circleMap 0 r θ))
+      fun θ _ ↦ by rw [hrad hr0], intervalIntegral.integral_smul]
+    rcases hrx.lt_or_gt with h | h
+    · rw [indicator_of_mem (mem_Iio.2 h),
+        intervalIntegral_biotSavartKernel_sub_circleMap_of_abs_lt_norm (by rwa [abs_of_nonneg hr0]),
+        smul_smul, smul_smul]
+      congr 1
+      ring
+    · rw [indicator_of_notMem (by simpa using h.le),
+        intervalIntegral_biotSavartKernel_sub_circleMap_of_norm_lt_abs (by rwa [abs_of_nonneg hr0]),
+        smul_zero, smul_zero]
+  have hdisk : closedBall (0 : ℂ) ‖x‖ = {z : ℂ | 0 ≤ ‖z - 0‖ ∧ ‖z - 0‖ ≤ ‖x‖} := by
+    ext z
+    simp
+  rw [hint.integral_eq_integral_circleMap 0, setIntegral_congr_ae measurableSet_Ioi hslice,
+    setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio, integral_smul_const, hdisk,
+    TauCeti.integral_annulus_eq_integral_circleMap le_rfl (norm_nonneg x) (hdisk ▸ hball),
+    intervalIntegral.integral_of_le (norm_nonneg x), ← integral_Ioc_eq_integral_Ioo]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioc fun r hr ↦ ?_
+  rw [intervalIntegral.integral_congr (g := fun _ ↦ ω r) fun θ _ ↦ by rw [hrad hr.1.le],
+    intervalIntegral.integral_const, smul_eq_mul, smul_eq_mul]
+  ring
+
+end Complex
+
 namespace Orientation
 
 open TauCeti
@@ -248,20 +365,82 @@ theorem convolution_biotSavartKernel_eq_circularFlow (hW : ContDiff ℝ 1 W)
     (o.logLipschitzWith_convolution_biotSavartKernel hω hM').continuous hu.continuous).1
     hae.symm)
 
-/-- **The velocity of a radial vortex.** For a `C¹` function `W` with `ω(x) = W(‖x‖²)` bounded and
-integrable, the Biot–Savart velocity is
+section RadialVorticity
 
-`(ω ⋆ K)(x) = (1 / (2π ‖x‖²)) (∫_{‖y‖ ≤ ‖x‖} ω) J x`,
+attribute [local instance] Complex.finrank_real_complex_fact
 
-a counterclockwise rotation of each circle about the origin when `ω ≥ 0`. -/
-theorem convolution_biotSavartKernel_apply_eq_setIntegral_closedBall_smul (hW : ContDiff ℝ 1 W)
-    (hω : Integrable fun y : E ↦ W (‖y‖ ^ 2)) (hM : ∀ y : E, |W (‖y‖ ^ 2)| ≤ M) (x : E) :
-    ((fun y : E ↦ W (‖y‖ ^ 2)) ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x =
-      ((2 * π * ‖x‖ ^ 2)⁻¹ * ∫ y in closedBall (0 : E) ‖x‖, W (‖y‖ ^ 2)) • J x := by
-  rw [o.convolution_biotSavartKernel_eq_circularFlow hW hω hM, circularFlow_apply]
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  rw [radialVortexProfile_norm_sq_eq hW.continuous hx]
+variable {ω : E → ℝ} {x : E}
+
+/-- **The velocity of a radial vortex.** If `ω y` depends only on `‖y‖` and the Biot–Savart
+integral of `ω` converges at `x`, then the velocity at `x` is that of the circulation inside the
+circle through `x`, placed at the origin:
+
+`(ω ⋆ K)(x) = (∫_{‖y‖ ≤ ‖x‖} ω) K x = (1 / (2π ‖x‖²)) (∫_{‖y‖ ≤ ‖x‖} ω) J x`,
+
+a counterclockwise rotation of each circle about the origin when `ω ≥ 0`
+(`Orientation.areaForm_convolution_biotSavartKernel_nonneg`). No regularity of `ω` is assumed. -/
+theorem convolution_biotSavartKernel_apply_eq_setIntegral_closedBall_smul
+    (hω : ∀ y z : E, ‖y‖ = ‖z‖ → ω y = ω z)
+    (hx : ConvolutionExistsAt ω o.biotSavartKernel x (lsmul ℝ ℝ)) :
+    (ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x =
+      ((2 * π * ‖x‖ ^ 2)⁻¹ * ∫ y in closedBall (0 : E) ‖x‖, ω y) • J x := by
+  rw [mul_comm _ (∫ y in closedBall (0 : E) ‖x‖, ω y), ← smul_smul, ← biotSavartKernel_apply]
+  -- Transport to `ℂ` by an orientation-preserving isometry `f`.
+  obtain ⟨f, hf⟩ : ∃ f : E ≃ₗᵢ[ℝ] ℂ,
+      Orientation.map (Fin 2) f.toLinearEquiv o = Complex.orientation := by
+    set b := o.finOrthonormalBasis (by norm_num) Fact.out
+    refine ⟨(Complex.isometryOfOrthonormal b).symm, ?_⟩
+    rw [← Complex.map_isometryOfOrthonormal_symm_orientation b, o.finOrthonormalBasis_orientation]
+  have hK (w : E) : f (o.biotSavartKernel w) = Complex.orientation.biotSavartKernel (f w) := by
+    rw [← hf, o.biotSavartKernel_map]
+  have hmp : MeasurePreserving f.symm := f.symm.measurePreserving
+  have hemb : MeasurableEmbedding f.symm := f.symm.toHomeomorph.measurableEmbedding
+  have hxint : Integrable fun y ↦ ω y • o.biotSavartKernel (x - y) := by
+    simpa only [lsmul_apply] using hx.integrable
+  have hint : Integrable fun z ↦ ω (f.symm z) • Complex.orientation.biotSavartKernel (f x - z) := by
+    refine ((f.integrable_comp_iff (φ := (fun y ↦ ω y • o.biotSavartKernel (x - y)) ∘ f.symm)).2
+      ((hmp.integrable_comp_emb hemb).2 hxint)).congr (ae_of_all _ fun z ↦ ?_)
+    simp [hK]
+  have hpre : f.symm ⁻¹' closedBall 0 ‖x‖ = closedBall 0 ‖f x‖ := by
+    rw [f.symm.preimage_closedBall, LinearIsometryEquiv.symm_symm, map_zero, f.norm_map]
+  have hball : IntegrableOn (ω ∘ f.symm) (closedBall 0 ‖f x‖) := by
+    rw [← hpre, hmp.integrableOn_comp_preimage hemb]
+    exact o.integrableOn_closedBall_of_convolutionExistsAt hx
+  have hcomm : f (∫ y, ω y • o.biotSavartKernel (x - y)) =
+      ∫ y, f (ω y • o.biotSavartKernel (x - y)) :=
+    (f.toLinearIsometry.integral_comp_comm _).symm
+  apply f.injective
+  rw [convolution_lsmul, hcomm, ← hmp.integral_comp hemb, map_smul, hK,
+    ← hmp.setIntegral_preimage_emb hemb, hpre]
+  simp_rw [map_smul, hK, map_sub, LinearIsometryEquiv.apply_symm_apply]
+  exact Complex.integral_smul_biotSavartKernel_sub_of_radial
+    (fun z w h ↦ hω _ _ (by simpa using h)) hint hball
+
+/-- At every point `x` where the Biot–Savart integral of a radial vorticity `ω` converges, its
+velocity turns the circle through `x` at the angular velocity `(1 / (2π ‖x‖²)) ∫_{‖y‖ ≤ ‖x‖} ω`
+about the origin: its area form with the position `x` is the circulation inside the circle through
+`x`, divided by `2π`. -/
+theorem areaForm_convolution_biotSavartKernel (hω : ∀ y z : E, ‖y‖ = ‖z‖ → ω y = ω z)
+    (hx : ConvolutionExistsAt ω o.biotSavartKernel x (lsmul ℝ ℝ)) :
+    o.areaForm x ((ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) =
+      (2 * π)⁻¹ * ∫ y in closedBall 0 ‖x‖, ω y := by
+  rw [o.convolution_biotSavartKernel_apply_eq_setIntegral_closedBall_smul hω hx, map_smul,
+    smul_eq_mul, areaForm_rightAngleRotation_right, real_inner_self_eq_norm_sq]
+  rcases eq_or_ne x 0 with rfl | hx0
+  · have := nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ E = 2)
+    simp [closedBall_zero, measure_singleton]
+  · field_simp
+
+/-- **The Biot–Savart flow of a nonnegative radial vorticity is counterclockwise**: if `ω` is
+almost everywhere nonnegative, its velocity has a nonnegative component along `J x` at every point
+where the Biot–Savart integral converges. -/
+theorem areaForm_convolution_biotSavartKernel_nonneg (hω : ∀ y z : E, ‖y‖ = ‖z‖ → ω y = ω z)
+    (hω₀ : 0 ≤ᵐ[volume] ω) (hx : ConvolutionExistsAt ω o.biotSavartKernel x (lsmul ℝ ℝ)) :
+    0 ≤ o.areaForm x ((ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) := by
+  rw [o.areaForm_convolution_biotSavartKernel hω hx]
+  exact mul_nonneg (by positivity) (setIntegral_nonneg_of_ae hω₀)
+
+end RadialVorticity
 
 /-- **The Lamb–Oseen vortex is the Biot–Savart velocity of a heat kernel.** For `τ > 0`, the
 vorticity `Γ K_τ` has the Lamb–Oseen velocity of circulation `Γ` at heat time `τ`. -/
