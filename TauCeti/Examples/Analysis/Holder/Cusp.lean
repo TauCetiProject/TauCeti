@@ -111,10 +111,11 @@ theorem memLittleHolder_abs_rpow {α β : ℝ≥0} (hαβ : α < β) (hβ : β �
   simp only [Real.norm_eq_abs] at h
   exact h.memLittleHolder hαβ
 
-/-- For `0 < β < 1`, the power `|x|^β` is not differentiable at `0`: its `α`-Hölder quotients at
-`0` tend to `∞` for `β < α < 1`, whereas those of a function differentiable at `0` tend to `0`. -/
+/-- For `0 < β < 1`, the power `|x|^β` is not differentiable at `0`. -/
 theorem not_differentiableAt_abs_rpow {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) :
     ¬ DifferentiableAt ℝ (fun x : ℝ ↦ |x| ^ β) 0 := by
+  -- For `β < α < 1`, the `α`-Hölder quotients of `|x|^β` at `0` tend to `∞`, whereas those of a
+  -- function differentiable at `0` tend to `0`.
   intro hd
   set α : ℝ≥0 := ⟨(β + 1) / 2, by positivity⟩
   have hα : (α : ℝ) = (β + 1) / 2 := NNReal.coe_mk _ _
