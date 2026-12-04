@@ -11,28 +11,38 @@ import Mathlib.RingTheory.Finiteness.Cardinality
 /-!
 # Finite-dimensional polynomial quotients
 
-Using the standard monomial basis from `MonomialOrder.IsGroebnerBasis.basisQuotient`,
-`MonomialOrder.finite_quotient_iff_finite_standardMonomials` characterizes finite-dimensional
-quotients over a field by finiteness of the set of standard monomials.
+Using `MonomialOrder.IsGroebnerBasis.basisQuotient`,
+`MonomialOrder.IsGroebnerBasis.finite_quotient_iff` characterizes module-finite quotients for ideals
+with a Gröbner basis whose nonzero members have unit leading coefficients.
+`MonomialOrder.finite_quotient_iff_finite_standardMonomials` specializes this to all ideals over a
+field.
 -/
 
 public section
 
 namespace MonomialOrder
 
+/-- If `G` is a Gröbner basis of `I` and every nonzero member of `G` has unit leading
+coefficient, the quotient by `I` is module-finite if and only if `I` has finitely many
+standard monomials for `m`. -/
+theorem IsGroebnerBasis.finite_quotient_iff {σ R : Type*} [CommRing R] [Nontrivial R]
+    {m : MonomialOrder σ} {G : Set (MvPolynomial σ R)} {I : Ideal (MvPolynomial σ R)}
+    (h : m.IsGroebnerBasis G I) (hG : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g)) :
+    Module.Finite R (MvPolynomial σ R ⧸ I) ↔ (m.standardMonomials I).Finite := by
+  have basis : Module.Basis (m.standardMonomials I) R (MvPolynomial σ R ⧸ I) :=
+    h.basisQuotient hG
+  constructor
+  · intro hfin
+    exact Set.finite_coe_iff.mp (Module.Finite.finite_basis basis)
+  · intro hfin
+    have : Finite (m.standardMonomials I) := Set.finite_coe_iff.mpr hfin
+    exact Module.Finite.of_basis basis
+
 /-- Over a field, the quotient by an ideal `I` is finite-dimensional if and only if `I` has
 finitely many standard monomials for the monomial order `m`. -/
 theorem finite_quotient_iff_finite_standardMonomials {σ k : Type*} [Field k]
     (m : MonomialOrder σ) (I : Ideal (MvPolynomial σ k)) :
-    Module.Finite k (MvPolynomial σ k ⧸ I) ↔ (m.standardMonomials I).Finite := by
-  have basis : Module.Basis (m.standardMonomials I) k (MvPolynomial σ k ⧸ I) :=
-    (m.isGroebnerBasis_self I).basisQuotient fun g _ hg ↦
-      (m.leadingCoeff_ne_zero_iff.mpr hg).isUnit
-  constructor
-  · intro h
-    exact Set.finite_coe_iff.mp (Module.Finite.finite_basis basis)
-  · intro h
-    have : Finite (m.standardMonomials I) := Set.finite_coe_iff.mpr h
-    exact Module.Finite.of_basis basis
+    Module.Finite k (MvPolynomial σ k ⧸ I) ↔ (m.standardMonomials I).Finite :=
+  (m.isGroebnerBasis_self I).finite_quotient_iff fun _ _ ↦ m.isUnit_leadingCoeff.2
 
 end MonomialOrder
