@@ -97,7 +97,7 @@ private theorem sectionRatio_mem_sections_comap
     have hxr : x ∈ X.basicOpen (L.sectionRatio s i j) := by
       rw [← L.projectiveMap_appLE_awayXRatio s c hcover i j, Scheme.basicOpen_appLE]
       exact ⟨hx, g.mem_preimage.mpr (hxp.symm ▸ hp)⟩
-    obtain ⟨z, rfl⟩ := E.range_subschemeι.ge (show x ∈ (E.support : Set X) from hxE)
+    obtain ⟨z, rfl⟩ := E.range_subschemeι.ge hxE
     have hz := E.subschemeι.mem_preimage.mpr hxr
     rw [Scheme.preimage_basicOpen, E.mem_sections_iff.mp hvan, Scheme.basicOpen_zero] at hz
     exact hz

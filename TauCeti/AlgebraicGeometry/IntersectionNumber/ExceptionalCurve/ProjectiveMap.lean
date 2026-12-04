@@ -80,7 +80,7 @@ private theorem exists_closedPoint_preimage_eq (hE : E.IsExceptionalCurveOfFirst
     have he : g x = p := hx
     have h := (hmem (a j) _).mp (he ▸ (hmem (a j) x).mpr hj)
     exact ((ha (E.subschemeι z)).mpr ⟨j, h⟩) z.property
-  · obtain ⟨w, rfl⟩ := E.range_subschemeι.ge (show x ∈ (E.support : Set X) from hx)
+  · obtain ⟨w, rfl⟩ := E.range_subschemeι.ge hx
     exact hp w
 
 /-- A linear system with a section generating along an exceptional curve, coordinate sections whose
