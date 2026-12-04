@@ -42,12 +42,6 @@ noncomputable abbrev plusMinus : SignedHermitianSpace ℂ (Fin 2 → ℂ) (Compl
   diagonal _ 1 ![1, -1] (fun i ↦ by fin_cases i <;> simp)
     (fun i ↦ by fin_cases i <;> simp)
 
-/-- Complex conjugation is not the identity. -/
-theorem conjAe_ne_one : (Complex.conjAe : ℂ ≃ₐ[ℝ] ℂ) ≠ 1 := fun h ↦ by
-  have := congrArg (fun σ : ℂ ≃ₐ[ℝ] ℂ ↦ σ Complex.I) h
-  simp only [AlgEquiv.one_apply, Complex.conjAe_coe, Complex.conj_I] at this
-  exact Complex.I_ne_zero (by linear_combination (-1 / 2 : ℂ) * this)
-
 /-- A tensor product of two weighted sums of squares in two variables is the weighted sum of
 squares on `Fin 2 × Fin 2` with weights `u i * w j`. -/
 theorem tmul_equivalent {u w : Fin 2 → ℝ} :
@@ -81,7 +75,7 @@ theorem plusMinus_toQuadraticForm_equivalent :
     (plusMinus.toQuadraticForm (F := ℝ) (σ := Complex.conjAe)).Equivalent
       (weightedSumSquares ℝ fun p : Fin 2 × Fin 2 ↦
         (![1, 1] : Fin 2 → ℝ) p.1 * (![1, -1] : Fin 2 → ℝ) p.2) := by
-  have h := plusMinus.toQuadraticForm_equivalent_tmul conjAe_ne_one (d := -1)
+  have h := plusMinus.toQuadraticForm_equivalent_tmul TauCeti.conjAe_ne_one (d := -1)
     (by simp) (s := Complex.I) (by simp)
     (Pi.basisFun ℂ (Fin 2))
     (fun i j hij ↦ by fin_cases i <;> fin_cases j <;> simp [Function.onFun] at hij ⊢)
@@ -136,7 +130,7 @@ theorem plane_toQuadraticForm_equivalent :
     (plane.toQuadraticForm (F := ℝ) (σ := Complex.conjAe)).Equivalent
       (weightedSumSquares ℝ fun p : Fin 2 × Fin 2 ↦
         (![1, 1] : Fin 2 → ℝ) p.1 * ![2, -2] p.2) := by
-  have h := plane.toQuadraticForm_equivalent_tmul conjAe_ne_one (d := -1)
+  have h := plane.toQuadraticForm_equivalent_tmul TauCeti.conjAe_ne_one (d := -1)
     (by simp) (s := Complex.I) (by simp) planeBasis
     (fun i j hij ↦ by
       fin_cases i <;> fin_cases j <;> simp [Function.onFun, planeBasis_apply] at hij ⊢)
