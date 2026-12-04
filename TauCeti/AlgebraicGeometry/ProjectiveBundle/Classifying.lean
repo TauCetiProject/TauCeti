@@ -27,11 +27,8 @@ the section of `P(f^* E)` attached to `q` followed by the base change `P(f^* E) 
 
 The key input is that the closed immersion `P(G) ⟶ P(F)` induced by an epimorphism `q : F ⟶ G`
 pulls the tautological quotient of `P(F)` back to the tautological quotient of `P(G)` precomposed
-with `q` (`projectiveBundle.mapOfEpi_pullback_universalQuotient`). It is checked on the affine
-charts, where the twisting sheaves are those of the projective spectra of graded rings and the
-tautological quotients send a section `e` to the fraction `e / 1`; for a morphism of graded algebras
-`φ`, the comparison of twisting sheaves sends `e / 1` to `φ e / 1`
-(`CommMon.relativeProjTwistingSheafMap_app_pullbackSections_relativeProjToTwistingSheaf`).
+with `q` (`projectiveBundle.mapOfEpi_pullback_universalQuotient`, in
+`TauCeti.AlgebraicGeometry.ProjectiveBundle.Map`).
 
 ## Main definitions
 
@@ -44,8 +41,6 @@ tautological quotients send a section `e` to the fraction `e / 1`; for a morphis
 
 ## Main results
 
-* `projectiveBundle.mapOfEpi_pullback_universalQuotient`: compatibility of `mapOfEpi` with the
-  tautological quotients.
 * `projectiveBundle.pullback_universalQuotient_sectionOfQuotient`: the section attached to `q`
   pulls the tautological quotient back to `q`.
 * `projectiveBundle.classifyingMap_projection`: the morphism attached to an invertible quotient of
@@ -68,91 +63,6 @@ universe u
 namespace TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
 
 open _root_.AlgebraicGeometry Scheme.Modules
-
-section MapOfEpi
-
-variable {S : Scheme.{u}} {F G : QuasicoherentSheaf S} (q : F.obj ⟶ G.obj) [Epi q]
-
-/-- The comparison of twists along `mapOfEpi` is the comparison of twisting sheaves of the
-induced morphism of relative `Proj`s. -/
-private theorem mapOfEpiTwistingSheafHom_one_eq :
-    mapOfEpiTwistingSheafHom q 1 =
-      eqToHom (congrArg (fun g ↦ (pullback g).obj (twistingSheaf S F.obj 1).obj) (mapOfEpi_def q)) ≫
-      CommMon.relativeProjTwistingSheafMap ((gradedSymmetricAlgebra S).map
-        (ObjectProperty.homMk q)).hom (irrelevant_le_map_of_epi q) 1 := by
-  have h := mapOfEpiTwistingSheafHom_def q 1
-  have hF : eqToHom (twistingSheaf_obj S F.obj 1) = 𝟙 (twistingSheaf S F.obj 1).obj :=
-    eqToHom_refl _ _
-  have hG : eqToHom (twistingSheaf_obj S G.obj 1) = 𝟙 (twistingSheaf S G.obj 1).obj :=
-    eqToHom_refl _ _
-  rw [hF, hG] at h
-  simp only [pullbackCongr, eqToIso.hom, eqToHom_app] at h
-  -- `h` mixes the category instances of `S.Modules` and `SheafOfModules S.ringCatSheaf`, which
-  -- agree only up to unfolding, so the identity laws need `erw`
-  erw [Category.comp_id, CategoryTheory.Functor.map_id, Category.id_comp] at h
-  exact h
-
-/-- The comparison of twists along `mapOfEpi` sends the pullback of the section `e / 1` of `𝒪(1)`
-attached to a section `e` of `F` over an affine open to the section `q e / 1`. -/
-private theorem relativeProjTwistingSheafMap_app_pullbackSections_xOne (U : S.Opens)
-    (hU : IsAffineOpen U) (s : Γ(F.obj, U)) :
-    (CommMon.relativeProjTwistingSheafMap ((gradedSymmetricAlgebra S).map
-        (ObjectProperty.homMk q)).hom (irrelevant_le_map_of_epi q) 1).app
-        (CommMon.relativeProjMap ((gradedSymmetricAlgebra S).map (ObjectProperty.homMk q)).hom
-          (irrelevant_le_map_of_epi q) ⁻¹ᵁ projection S F.obj ⁻¹ᵁ U)
-        ((CommMon.relativeProjMap ((gradedSymmetricAlgebra S).map (ObjectProperty.homMk q)).hom
-          (irrelevant_le_map_of_epi q)).pullbackSections (twistingSheaf S F.obj 1).obj
-          (projection S F.obj ⁻¹ᵁ U)
-          ((((gradedSymmetricAlgebra S).obj ⟨F.obj, inferInstance⟩).obj.relativeProjToTwistingSheaf
-            Nat.cast_one).app U
-            ((gradedSymmetricAlgebraXOneIso ⟨F.obj, inferInstance⟩).inv.app U s))) =
-      (((gradedSymmetricAlgebra S).obj G).obj.relativeProjTwistingSheaf 1).presheaf.map
-        (homOfLE (CommMon.preimage_relativeProjToBase
-          ((gradedSymmetricAlgebra S).map (ObjectProperty.homMk q)).hom
-          (irrelevant_le_map_of_epi q) U).le).op
-        ((((gradedSymmetricAlgebra S).obj G).obj.relativeProjToTwistingSheaf Nat.cast_one).app U
-          ((gradedSymmetricAlgebraXOneIso G).inv.app U (Scheme.Modules.Hom.app q U s))) := by
-  refine (CommMon.relativeProjTwistingSheafMap_app_pullbackSections_relativeProjToTwistingSheaf
-    ((gradedSymmetricAlgebra S).map (ObjectProperty.homMk q)).hom (irrelevant_le_map_of_epi q) 1
-    Nat.cast_one ⟨U, hU⟩ _).trans ?_
-  congr 2
-  exact congrArg (fun f ↦ f.app U s)
-    (gradedSymmetricAlgebraXOneIso_inv_naturality (ObjectProperty.homMk q))
-
-/-- **The closed immersion `P(G) ⟶ P(F)` induced by an epimorphism `q : F ⟶ G` pulls the
-tautological quotient back to the tautological quotient precomposed with `q`.** Through the
-identifications of pullbacks along `P(G) ⟶ P(F) ⟶ S` and `P(G) ⟶ S`, the pullback of
-`π^* F ⟶ 𝒪(1)` followed by the comparison of twists `mapOfEpiTwistingSheafHom q 1` is
-`π^* q : π^* F ⟶ π^* G` followed by the tautological quotient of `P(G)`. -/
-theorem mapOfEpi_pullback_universalQuotient :
-    (pullbackComp (mapOfEpi q) (projection S F.obj)).inv.app F.obj ≫
-        (pullback (mapOfEpi q)).map (universalQuotient S F.obj) ≫ mapOfEpiTwistingSheafHom q 1 =
-      (pullbackCongr (mapOfEpi_projection q)).hom.app F.obj ≫
-        (pullback (projection S G.obj)).map q ≫ universalQuotient S G.obj := by
-  refine pullback_hom_ext_of_isAffineOpen fun U hU s ↦ ?_
-  refine (pullbackComp_inv_comp_app_pullbackSections (mapOfEpi q) (projection S F.obj)
-    (universalQuotient S F.obj) (mapOfEpiTwistingSheafHom q 1) U s).trans ?_
-  refine (congrArg (fun t ↦ (mapOfEpiTwistingSheafHom q 1).app _
-    ((mapOfEpi q).pullbackSections (twistingSheaf S F.obj 1).obj (projection S F.obj ⁻¹ᵁ U) t))
-    (universalQuotient_app_pullbackSections S F.obj U s)).trans ?_
-  rw [mapOfEpiTwistingSheafHom_one_eq]
-  refine (eqToHom_comp_app_pullbackSections (mapOfEpi_def q) (twistingSheaf S F.obj 1).obj
-    (CommMon.relativeProjTwistingSheafMap ((gradedSymmetricAlgebra S).map
-      (ObjectProperty.homMk q)).hom (irrelevant_le_map_of_epi q) 1) _ _).trans ?_
-  have hV : mapOfEpi q ⁻¹ᵁ projection S F.obj ⁻¹ᵁ U =
-      CommMon.relativeProjMap ((gradedSymmetricAlgebra S).map (ObjectProperty.homMk q)).hom
-        (irrelevant_le_map_of_epi q) ⁻¹ᵁ projection S F.obj ⁻¹ᵁ U :=
-    congrArg (· ⁻¹ᵁ projection S F.obj ⁻¹ᵁ U) (mapOfEpi_def q)
-  refine (congrArg (fun x ↦ (((gradedSymmetricAlgebra S).obj G).obj.relativeProjTwistingSheaf
-    1).presheaf.map (eqToHom hV).op x)
-    (relativeProjTwistingSheafMap_app_pullbackSections_xOne q U hU s)).trans ?_
-  refine Eq.trans ?_ ((pullbackCongr_comp_app_pullbackSections (mapOfEpi_projection q) q
-    (universalQuotient S G.obj) U s).trans
-    (congrArg _ (universalQuotient_app_pullbackSections S G.obj U
-      (Scheme.Modules.Hom.app q U s)))).symm
-  exact (Functor.map_comp_apply _ _ _ _).symm
-
-end MapOfEpi
 
 section SectionOfQuotient
 
